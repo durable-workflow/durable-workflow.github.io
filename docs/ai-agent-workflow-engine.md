@@ -67,10 +67,13 @@ official Avro language packages. The [2.0 Capability Index](/docs/capabilities/)
 records exact floors and deliberate gaps such as Rust's current schedule-management
 and fleet-wide visibility boundary.
 
+For agent applications using embedded Laravel, the prerelease [`durable-workflow/ai`](https://github.com/durable-workflow/ai#install)
+provides sandbox lifecycle, snapshot recovery, and model and tool activities.
+Install it with `composer require 'durable-workflow/ai:^2.0@RC'`.
+
 ## Does a Python or Rust team need Laravel?
 
-No. The published standalone Server is implemented
-in PHP and deployed as infrastructure. Python- or Rust-only application teams
+No. Standalone Server runs as a native Rust process deployed as infrastructure. Python- or Rust-only application teams
 run native SDK workers against its versioned HTTP+JSON protocol; their
 application code does not embed Laravel and does not become a Laravel
 application.

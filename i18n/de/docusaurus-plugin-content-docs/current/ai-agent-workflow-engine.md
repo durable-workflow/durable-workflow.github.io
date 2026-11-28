@@ -42,9 +42,11 @@ PHP, Python und Rust sind offizielle eigenständige SDKs der stabilen 2.0-Versio
 
 Alle drei verwenden dasselbe dauerhafte Ausführungsmodell und öffentliche Protokoll. Sprachübergreifende untergeordnete Workflows und Aktivitäten verwenden registrierte Typnamen als Zeichenketten und die gemeinsame Avro-Hülle. Die offiziellen Avro-Sprachpakete erhalten dabei die festgelegte typisierte Value-Semantik. Die [Fähigkeitsübersicht für 2.0](/docs/capabilities/) nennt genaue Mindeststände und bewusste Lücken wie Rusts aktuelle Grenzen bei Zeitplanverwaltung und flottenweiter Sichtbarkeit.
 
+Für Agentenanwendungen mit eingebettetem Laravel bietet die Vorabversion von [`durable-workflow/ai`](https://github.com/durable-workflow/ai#install) Sandbox-Lebenszyklen, Wiederherstellung aus Snapshots sowie Modell- und Tool-Aktivitäten. Installiere das Paket mit `composer require 'durable-workflow/ai:^2.0@RC'`.
+
 ## Braucht ein Python- oder Rust-Team Laravel? {#does-a-python-or-rust-team-need-laravel}
 
-Nein. Der veröffentlichte eigenständige Server ist in PHP implementiert und wird als Infrastruktur bereitgestellt. Anwendungsteams, die nur Python oder Rust verwenden, betreiben native SDK-Worker gegen sein versioniertes HTTP+JSON-Protokoll. Ihr Anwendungscode bettet Laravel nicht ein und wird dadurch nicht zu einer Laravel-Anwendung.
+Nein. Der eigenständige Server läuft als nativer Rust-Prozess und wird als Infrastruktur bereitgestellt. Anwendungsteams, die nur Python oder Rust verwenden, betreiben native SDK-Worker gegen sein versioniertes HTTP+JSON-Protokoll. Ihr Anwendungscode bettet Laravel nicht ein und wird dadurch nicht zu einer Laravel-Anwendung.
 
 Es gibt drei Bereitstellungs-/Control-Plane-Optionen:
 

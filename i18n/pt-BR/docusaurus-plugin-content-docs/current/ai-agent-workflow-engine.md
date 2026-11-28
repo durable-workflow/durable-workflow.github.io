@@ -71,9 +71,11 @@ O [Índice de capacidades 2.0](/docs/capabilities/) registra as versões mínima
 exatas e as lacunas deliberadas, como os limites atuais do Rust para gestão
 de agendamentos e visibilidade de toda a frota.
 
+Para aplicações de agentes com Laravel incorporado, a versão de pré-lançamento de [`durable-workflow/ai`](https://github.com/durable-workflow/ai#install) oferece gerenciamento do ciclo de vida de sandboxes, restauração de snapshots e atividades de modelos e ferramentas. Instale com `composer require 'durable-workflow/ai:^2.0@RC'`.
+
 ## Uma equipe Python ou Rust precisa de Laravel? {#does-a-python-or-rust-team-need-laravel}
 
-Não. O Server independente publicado é implementado em PHP e implantado
+Não. O Server independente é executado como um processo nativo em Rust e implantado
 como infraestrutura. Equipes cuja aplicação usa apenas Python ou Rust
 executam workers nativos de SDK contra seu protocolo HTTP+JSON versionado;
 o código da aplicação não incorpora Laravel nem se torna uma aplicação Laravel.

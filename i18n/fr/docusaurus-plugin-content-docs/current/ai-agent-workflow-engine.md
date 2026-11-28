@@ -72,9 +72,11 @@ L’[index des capacités 2.0](/docs/capabilities/) consigne les versions minima
 exactes et les limites délibérées, comme celles du SDK Rust actuel pour la
 gestion des planifications et la visibilité de l’ensemble de la flotte.
 
+Pour les applications d’agents utilisant Laravel en mode embarqué, la préversion de [`durable-workflow/ai`](https://github.com/durable-workflow/ai#install) fournit la gestion du cycle de vie des sandboxes, la restauration depuis des snapshots ainsi que des activités de modèle et d’outil. Installez-la avec `composer require 'durable-workflow/ai:^2.0@RC'`.
+
 ## Une équipe Python ou Rust a-t-elle besoin de Laravel ? {#does-a-python-or-rust-team-need-laravel}
 
-Non. Le Server autonome publié est implémenté en PHP et déployé comme
+Non. Le Server autonome s’exécute comme processus natif Rust et se déploie comme
 infrastructure. Les équipes dont l’application est uniquement en Python ou
 Rust exécutent des workers SDK natifs sur son protocole HTTP+JSON versionné.
 Leur code applicatif n’embarque pas Laravel et ne devient pas une application Laravel.

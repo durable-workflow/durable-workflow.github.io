@@ -42,9 +42,11 @@ PHP、Python 和 Rust 在稳定版 2.0 发布系列中均有官方独立 SDK。W
 
 三个 SDK 使用相同的持久执行模型和公开协议。跨语言子工作流和活动使用已注册的字符串类型和共享 Avro 封装，通过各语言的官方 Avro 包保持固定的类型化 Value 语义。[2.0 能力索引](/docs/capabilities/)记录确切的最低版本要求和有意保留的功能缺口，例如 Rust 当前的计划管理和整个 Worker 集群可见性的边界。
 
+对于使用嵌入式 Laravel 的代理应用，[`durable-workflow/ai`](https://github.com/durable-workflow/ai#install) 的预发布版本提供沙箱生命周期管理、快照恢复以及模型和工具 Activity。使用 `composer require 'durable-workflow/ai:^2.0@RC'` 安装。
+
 ## Python 或 Rust 团队需要 Laravel 吗？ {#does-a-python-or-rust-team-need-laravel}
 
-不需要。已发布的独立 Server 使用 PHP 实现，并作为基础设施部署。仅使用 Python 或 Rust 的应用团队运行原生 SDK Worker，通过版本化的 HTTP+JSON 协议连接 Server。其应用代码不嵌入 Laravel，也不会变成 Laravel 应用。
+不需要。独立 Server 以原生 Rust 进程运行，并作为基础设施部署。仅使用 Python 或 Rust 的应用团队运行原生 SDK Worker，通过版本化的 HTTP+JSON 协议连接 Server。其应用代码不嵌入 Laravel，也不会变成 Laravel 应用。
 
 部署和控制平面有三种选择：
 
