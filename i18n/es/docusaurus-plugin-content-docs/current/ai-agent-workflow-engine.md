@@ -71,9 +71,11 @@ mediante los paquetes oficiales de Avro de cada lenguaje. El
 mínimas exactas y las carencias deliberadas, como la gestión de programaciones
 y la visibilidad de toda la flota en Rust.
 
+Para aplicaciones de agentes con Laravel integrado, la versión preliminar de [`durable-workflow/ai`](https://github.com/durable-workflow/ai#install) ofrece el ciclo de vida de los sandboxes, restauración desde snapshots y actividades de modelos y herramientas. Instálala con `composer require 'durable-workflow/ai:^2.0@RC'`.
+
 ## ¿Necesita Laravel un equipo de Python o Rust? {#does-a-python-or-rust-team-need-laravel}
 
-No. El Server independiente publicado está implementado en PHP y se despliega
+No. El Server independiente se ejecuta como un proceso nativo de Rust y se despliega
 como infraestructura. Los equipos cuyas aplicaciones solo usan Python o Rust
 ejecutan workers SDK nativos contra su protocolo HTTP+JSON versionado. Su código
 de aplicación no integra Laravel ni se convierte en una aplicación Laravel.
