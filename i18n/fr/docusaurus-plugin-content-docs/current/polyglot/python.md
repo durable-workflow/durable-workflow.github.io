@@ -876,6 +876,11 @@ mode service (`WorkflowContext::replayNow()`) fournissent la même horloge.
   groupes validés.
 - Les lectures répétées entre étapes durables renvoient la même valeur, et chaque replay du run renvoie les mêmes valeurs. L'horloge n'est pas garantie monotone : une limite prouvée ultérieure peut porter une heure enregistrée antérieure.
 
+En Python, un groupe parallèle terminé qui ne contient que des temporisateurs
+durables simples utilise l'heure de déclenchement enregistrée la plus récente,
+à la milliseconde près. En cas d'égalité, l'horloge renvoie l'heure enregistrée
+du premier temporisateur déclaré, avec sa précision d'origine.
+
 Une boucle à échéance autour d'un temporisateur durable se termine donc, et
 l'écart entre des lectures effectuées après deux étapes durables mesure leur
 temps écoulé enregistré :

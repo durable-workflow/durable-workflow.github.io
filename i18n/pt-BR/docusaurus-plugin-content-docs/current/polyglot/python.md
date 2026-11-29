@@ -874,6 +874,11 @@ de serviço (`WorkflowContext::replayNow()`) oferecem o mesmo relógio.
   de sinais e condições onde o SDK as suporta, e grupos validados.
 - Leituras repetidas entre passos duráveis retornam o mesmo valor, e cada replay do run retorna os mesmos valores. Não há garantia de que o relógio seja monotônico: um limite comprovado posterior pode trazer um horário registrado anterior.
 
+Em Python, um grupo paralelo concluído que contém apenas temporizadores duráveis
+simples usa o horário de disparo registrado mais recente, com precisão de
+milissegundos. Em caso de empate, o relógio retorna o horário registrado do
+primeiro temporizador definido, com a precisão original.
+
 Por isso, um loop com prazo em torno de um temporizador durável termina, e a
 diferença entre leituras feitas após dois passos duráveis mede o tempo
 decorrido registrado entre eles:

@@ -876,6 +876,11 @@ PHP im Service-Modus (`WorkflowContext::replayNow()`) bieten dieselbe Uhr.
 - Wiederholte Lesevorgänge zwischen dauerhaften Schritten liefern denselben
   Wert, und jedes Replay des Runs liefert dieselben Werte. Die Uhr ist nicht garantiert monoton: Eine spätere nachgewiesene Grenze kann eine frühere aufgezeichnete Zeit tragen.
 
+In Python verwendet eine abgeschlossene Parallelgruppe mit ausschließlich
+einfachen dauerhaften Timern die späteste aufgezeichnete Auslösezeit mit
+Millisekundengenauigkeit. Bei Gleichstand gibt die Uhr die aufgezeichnete Zeit
+des zuerst definierten Timers in ihrer ursprünglichen Genauigkeit zurück.
+
 Eine Fristschleife um einen dauerhaften Timer endet daher, und die Differenz
 zwischen Lesevorgängen nach zwei dauerhaften Schritten misst deren
 aufgezeichnete verstrichene Zeit:

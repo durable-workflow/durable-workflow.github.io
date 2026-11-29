@@ -936,6 +936,10 @@ The Rust (`WorkflowContext::replay_now()`) and PHP service-mode
   waits where the SDK supports them, and validated groups.
 - Repeated reads between durable steps return the same value, and every replay of the run returns the same values. The clock is not guaranteed to be monotonic: a later proved boundary can carry an earlier recorded time.
 
+In Python, a completed parallel group containing only plain durable timers uses
+the latest recorded firing time at millisecond precision. On a tie, the clock
+returns the first authored timer's recorded time at its original precision.
+
 A deadline loop around a durable timer therefore terminates, and the
 difference between reads after two durable steps measures their recorded
 elapsed time:
