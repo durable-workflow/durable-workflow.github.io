@@ -139,7 +139,7 @@ Search attributes appear in:
 - **History timeline** — each `SearchAttributesUpserted` event appears as a typed entry in the run timeline
 - **History export** — search attributes are included in JSON history exports
 
-For Server-side typed comparisons, time ranges, membership, quoting and HTTP pagination, use the [Visibility Query Language](../polyglot/visibility-query-language.md). Current embedded listing and Waterline saved-view filters do not implement that full grammar. Shared parity remains pending in [the visibility-query feature](https://github.com/durable-workflow/.github/issues/224).
+Use the [Visibility Query Language](../polyglot/visibility-query-language.md) for typed comparisons, time ranges, membership, and quoting in Server, Embedded Workflow, and Waterline.
 
 ### Parent and child list filters {#parent-child-list-filters}
 

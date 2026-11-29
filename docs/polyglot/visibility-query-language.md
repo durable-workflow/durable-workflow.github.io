@@ -139,6 +139,16 @@ A recognized expression that fails parsing, field lookup or type checking return
 
 ## Embedded mode and Waterline {#mode-support}
 
-This language is available through the Server workflow-list API. Current embedded listing and Waterline saved-view filters do not implement this full grammar. Their existing exact `key=value` metadata filters and substring fields do not establish range, `IN`, `!=` or boolean-expression support. Service-mode Waterline also needs explicit UI/API support before a saved view can be treated as this query language. Shared parity work remains open in [the visibility-query feature](https://github.com/durable-workflow/.github/issues/224).
+Embedded Workflow 2.45.0 exposes `WorkflowVisibilityQuery` for listing runs in one namespace. Declare types under `workflows.v2.visibility_search_attribute_types`, keyed by namespace. Embedded can also infer a consistent type from previously stored values.
 
-The reference follows the [published native parser and its unit tests](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility_query.rs), [HTTP pagination implementation](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility.rs), and [listing API tests](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/tests/execution/visibility.rs). These describe the published Server behavior, not completion of embedded or Waterline parity.
+```php
+use Workflow\V2\Support\WorkflowVisibilityQuery;
+
+$runs = app(WorkflowVisibilityQuery::class)
+    ->query('default', 'Status = Failed AND Amount > 1000')
+    ->paginate(25);
+```
+
+In Waterline 2.24.0, open the workflow list’s filters and enter an expression in **Visibility Query**. Save a view to reuse the expression with its other filters. Embedded mode requires Workflow 2.45.0 for this field. Service mode sends the expression to the Server for the selected namespace.
+
+The reference follows the [published native parser and its unit tests](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility_query.rs), [HTTP pagination implementation](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility.rs), and [listing API tests](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/tests/execution/visibility.rs).

@@ -139,6 +139,16 @@ fi
 
 ## Embedded モードと Waterline {#mode-support}
 
-この言語は Server のワークフロー一覧 API で利用できます。現在の embedded 一覧と Waterline の保存ビュー用フィルターは、この文法全体を実装していません。既存の完全一致メタデータ `key=value` フィルターや部分文字列フィールドは、範囲、`IN`、`!=`、真偽式の対応を意味しません。サービスモード Waterline も、保存ビューをこの言語として扱うには明示的な UI/API 対応が必要です。共通の同等性対応は[可視性クエリ機能](https://github.com/durable-workflow/.github/issues/224)で未完了です。
+Embedded Workflow 2.45.0 では、`WorkflowVisibilityQuery` を使って単一の名前空間の実行を一覧表示できます。型は `workflows.v2.visibility_search_attribute_types` に名前空間ごとに指定します。保存済みの値の型がそろっている場合は、その型も使用できます。
 
-この参考は[公開済みネイティブパーサーと単体テスト](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility_query.rs)、[HTTP ページング実装](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility.rs)、[一覧 API テスト](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/tests/execution/visibility.rs)に基づきます。これらは公開 Server の動作であり、embedded や Waterline の同等性対応の完了を示しません。
+```php
+use Workflow\V2\Support\WorkflowVisibilityQuery;
+
+$runs = app(WorkflowVisibilityQuery::class)
+    ->query('default', 'Status = Failed AND Amount > 1000')
+    ->paginate(25);
+```
+
+Waterline 2.24.0 では、ワークフロー一覧のフィルターを開き、**Visibility Query** に式を入力します。ビューを保存すると、ほかのフィルターと一緒に式を再利用できます。Embedded モードでこのフィールドを使うには Workflow 2.45.0 が必要です。サービスモードでは、選択した名前空間の式を Waterline が Server に送信します。
+
+この参考は[公開済みネイティブパーサーと単体テスト](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility_query.rs)、[HTTP ページング実装](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility.rs)、[一覧 API テスト](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/tests/execution/visibility.rs)に基づきます。

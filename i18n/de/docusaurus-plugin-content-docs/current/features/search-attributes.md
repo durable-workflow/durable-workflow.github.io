@@ -155,7 +155,7 @@ Suchattribute erscheinen in:
 - **Historienzeitleiste**: Jedes `SearchAttributesUpserted`-Ereignis erscheint als typisierter Eintrag in der Laufzeitleiste.
 - **Historienexport**: Suchattribute sind in JSON-Historienexporten enthalten.
 
-Für typisierte Vergleiche, Zeitbereiche, Mitgliedschaft, Anführungszeichen und HTTP-Seitennavigation auf dem Server verwenden Sie die [Visibility-Abfragesprache](../polyglot/visibility-query-language.md). Aktuelle Embedded-Listen und gespeicherte Waterline-Ansichtsfilter implementieren nicht die vollständige Grammatik. Die gemeinsame Parität bleibt im [Visibility-Query-Feature](https://github.com/durable-workflow/.github/issues/224) offen.
+Die [Visibility-Abfragesprache](../polyglot/visibility-query-language.md) beschreibt typisierte Vergleiche, Zeitbereiche, Mitgliedschaft und Anführungszeichen in Server, Embedded Workflow und Waterline.
 
 ### Listenfilter für Eltern und Kinder {#parent-child-list-filters}
 

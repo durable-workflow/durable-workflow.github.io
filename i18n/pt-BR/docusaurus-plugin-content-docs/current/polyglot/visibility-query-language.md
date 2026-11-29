@@ -139,6 +139,16 @@ Uma expressão reconhecida que falha no parsing, na resolução de campos ou na 
 
 ## Modo embedded e Waterline {#mode-support}
 
-Esta linguagem está disponível pela API de listagem de workflows do Server. A listagem embedded atual e os filtros de vistas salvas do Waterline não implementam toda essa gramática. Os filtros exatos de metadados `key=value` e campos de substring existentes não comprovam suporte a intervalos, `IN`, `!=` ou expressões booleanas. Waterline em modo serviço também precisa de suporte explícito na interface/API antes de tratar uma vista salva como essa linguagem. O trabalho de paridade continua aberto no [recurso de consultas de visibilidade](https://github.com/durable-workflow/.github/issues/224).
+O Embedded Workflow 2.45.0 oferece `WorkflowVisibilityQuery` para listar execuções em um namespace. Declare os tipos em `workflows.v2.visibility_search_attribute_types`, por namespace. O Embedded também pode inferir um tipo consistente a partir dos valores já armazenados.
 
-A referência segue o [parser nativo publicado e seus testes unitários](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility_query.rs), a [implementação de paginação HTTP](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility.rs) e os [testes da API de listagem](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/tests/execution/visibility.rs). Eles descrevem o comportamento publicado do Server, não a conclusão da paridade embedded ou Waterline.
+```php
+use Workflow\V2\Support\WorkflowVisibilityQuery;
+
+$runs = app(WorkflowVisibilityQuery::class)
+    ->query('default', 'Status = Failed AND Amount > 1000')
+    ->paginate(25);
+```
+
+No Waterline 2.24.0, abra os filtros da lista de workflows e digite uma expressão em **Visibility Query**. Salve a visualização para reutilizar a expressão com os demais filtros. No modo embedded, esse campo exige o Workflow 2.45.0. No modo de serviço, o Waterline envia a expressão ao Server para o namespace selecionado.
+
+A referência segue o [parser nativo publicado e seus testes unitários](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility_query.rs), a [implementação de paginação HTTP](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility.rs) e os [testes da API de listagem](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/tests/execution/visibility.rs).

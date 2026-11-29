@@ -139,7 +139,7 @@ upsertSearchAttributes(['temporary_flag' => null]);
 - **Хронологія історії** — кожна подія `SearchAttributesUpserted` відображається як типізований запис у хронології запуску
 - **Експорт історії** — атрибути пошуку входять до експорту історії у JSON
 
-Для типізованих порівнянь, часових діапазонів, належності, лапок і HTTP-пагінації на Server використовуйте [мову запитів видимості](../polyglot/visibility-query-language.md). Поточні embedded-списки та фільтри збережених подань Waterline не реалізують усю граматику. Спільний паритет залишається незавершеним у [функції запитів видимості](https://github.com/durable-workflow/.github/issues/224).
+[Мова запитів видимості](../polyglot/visibility-query-language.md) описує типізовані порівняння, часові діапазони, належність і лапки в Server, Embedded Workflow та Waterline.
 
 ### Фільтри списку батьків і дітей {#parent-child-list-filters}
 
