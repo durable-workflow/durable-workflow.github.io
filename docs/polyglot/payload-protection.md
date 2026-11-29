@@ -8,7 +8,7 @@ tags:
 
 Use payload protection when a workflow's business values should stay unreadable to the runtime and its operators. A configured SDK client seals supported values before sending them to Native Server. Workers open inputs and seal new values using keys held by your application. Enable protection only on the clients and workers serving the chosen workload.
 
-Use a released Native Server that advertises `payload_protection_v1` in cluster info and the corresponding SDK release. The examples start a protected workflow with one key, stop its worker, then start a replacement with both keys and send a signal using the new write key.
+Use a released Native Server that advertises `protected_signal_validation_v1` in cluster info and the corresponding SDK release. The examples start a protected workflow with one key, stop its worker, then start a replacement with both keys and send a signal using the new write key.
 
 ## Run a key rotation example
 

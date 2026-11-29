@@ -8,7 +8,7 @@ tags:
 
 Utilisez la protection des charges utiles pour rendre les données métier d’un workflow illisibles pour l’environnement d’exécution et ses opérateurs. Un client SDK configuré chiffre les valeurs prises en charge avant de les envoyer au serveur natif. Les workers déchiffrent les entrées et chiffrent les nouvelles valeurs avec les clés détenues par votre application. Activez la protection uniquement pour les clients et workers de la charge de travail choisie.
 
-Utilisez une version publiée du serveur natif qui annonce `payload_protection_v1` dans les informations du cluster, ainsi que la version correspondante du SDK. Les exemples démarrent un workflow protégé avec une clé, arrêtent son worker et lancent un remplaçant qui possède les deux clés avant d’envoyer un signal chiffré avec la nouvelle clé d’écriture.
+Utilisez une version publiée du serveur natif qui annonce `protected_signal_validation_v1` dans les informations du cluster, ainsi que la version correspondante du SDK. Les exemples démarrent un workflow protégé avec une clé, arrêtent son worker et lancent un remplaçant qui possède les deux clés avant d’envoyer un signal chiffré avec la nouvelle clé d’écriture.
 
 ## Exécuter un exemple de rotation des clés
 

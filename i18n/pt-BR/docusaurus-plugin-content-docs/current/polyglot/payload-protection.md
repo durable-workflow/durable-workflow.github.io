@@ -8,7 +8,7 @@ tags:
 
 Use a proteção de payloads quando o ambiente de execução e seus operadores não devem ler os dados de negócio de um workflow. Um cliente do SDK configurado criptografa os valores compatíveis antes de enviá-los ao Server nativo. Os workers abrem as entradas e criptografam os novos valores com chaves mantidas pela aplicação. Ative a proteção apenas nos clientes e workers que atendem à carga de trabalho escolhida.
 
-Use uma versão publicada do Server nativo que anuncie `payload_protection_v1` nas informações do cluster e a versão correspondente do SDK. Os exemplos iniciam um workflow protegido com uma chave, param seu worker e iniciam um substituto com ambas as chaves antes de enviar um sinal com a nova chave de gravação.
+Use uma versão publicada do Server nativo que anuncie `protected_signal_validation_v1` nas informações do cluster e a versão correspondente do SDK. Os exemplos iniciam um workflow protegido com uma chave, param seu worker e iniciam um substituto com ambas as chaves antes de enviar um sinal com a nova chave de gravação.
 
 ## Execute um exemplo de troca de chaves
 

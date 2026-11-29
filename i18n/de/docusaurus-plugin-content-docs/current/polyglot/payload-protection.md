@@ -8,7 +8,7 @@ tags:
 
 Verwende den Nutzdatenschutz, wenn die Laufzeit und ihre Betreiber die Geschäftsdaten eines Workflows nicht lesen sollen. Ein entsprechend konfigurierter SDK-Client verschlüsselt unterstützte Werte, bevor er sie an den nativen Server sendet. Worker entschlüsseln Eingaben und verschlüsseln neue Werte mit Schlüsseln deiner Anwendung. Aktiviere den Schutz nur für Clients und Worker der vorgesehenen Arbeitslast.
 
-Verwende eine veröffentlichte Version des nativen Servers, die `payload_protection_v1` in den Clusterinformationen meldet, und die passende SDK-Version. Die Beispiele starten einen geschützten Workflow mit einem Schlüssel, halten seinen Worker an und senden anschließend mit einem neuen Schreibschlüssel ein Signal an den Ersatz-Worker, der beide Schlüssel hat.
+Verwende eine veröffentlichte Version des nativen Servers, die `protected_signal_validation_v1` in den Clusterinformationen meldet, und die passende SDK-Version. Die Beispiele starten einen geschützten Workflow mit einem Schlüssel, halten seinen Worker an und senden anschließend mit einem neuen Schreibschlüssel ein Signal an den Ersatz-Worker, der beide Schlüssel hat.
 
 ## Ein Beispiel zur Schlüsselrotation ausführen
 
