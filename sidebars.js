@@ -23,6 +23,7 @@ const sidebars = {
         'polyglot/cancellation',
         'polyglot/workflow-streams',
         'polyglot/service-operations',
+        'polyglot/payload-protection',
         'polyglot/workflow-signals',
         'polyglot/polling-patterns',
         {
@@ -119,6 +120,7 @@ const sidebars = {
             'features/events',
             'features/versioning',
             'features/external-payload-storage',
+            'features/payload-protection',
             'features/activity-execution-model',
             'features/local-activities',
             'features/worker-sessions',
