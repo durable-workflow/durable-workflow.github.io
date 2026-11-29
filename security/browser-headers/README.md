@@ -13,11 +13,9 @@ Each rule matches HTTPS with the `ssl` field, for example
 Cloudflare Free plan, which accepts `ssl` and rejects `http.request.scheme`
 in response-header rule expressions.
 
-GitHub Pages cannot set response headers, and an HTML meta tag cannot carry
-HSTS, `frame-ancestors` or a Report-Only policy. The headers therefore need the
-Cloudflare proxy in front of Pages. On November 25, 2026 all five records
-were switched to Proxied (SSL mode Full) and the first rule was applied. The
-four Report-Only rules follow it.
+The Cloudflare proxy sets response headers for GitHub Pages on all five
+hostnames. The records use Proxied DNS and Full SSL. Four resource-policy
+rules follow the common rule.
 
 The first rule sets these headers on all five hostnames:
 
@@ -30,10 +28,10 @@ The first rule sets these headers on all five hostnames:
 | `Referrer-Policy` | `strict-origin-when-cross-origin` |
 | `Permissions-Policy` | disables accelerometer, camera, geolocation, gyroscope, magnetometer, microphone, payment and USB |
 
-The other four rules each set one site's resource policy as
-`Content-Security-Policy-Report-Only`. Each policy starts from
-`default-src 'self'` and allows only what that site's build output and scripts
-load:
+The four resource rules set `Content-Security-Policy` for their respective
+hostnames and preserve `frame-ancestors 'none'`. Each policy starts from
+`default-src 'self'` and allows the resources that site's build output and
+scripts load.
 
 - **All sites:** the Cloudflare Web Analytics beacon, plus requests to
   cloudflareinsights.com, the cloud.durable-workflow.com promotion endpoint
@@ -49,25 +47,18 @@ load:
   served from the site itself (sdk-php #483), so no third-party script or
   style origin remains.
 
-### Rollout
+### Verification and changes
 
-1. Turn on the proxy for the five records with SSL mode Full. Confirm that the
-   Pages custom domains, the www redirect and the certificates still work.
-2. Read the zone's current `http_response_headers_transform` entrypoint. A PUT
-   replaces every rule in that phase, so merge any existing rules first. Then
-   apply `zone-rules.json`.
-3. Record evidence from all five hostnames:
-   `node scripts/docs-security-headers.js check-live --json`. The command
-   exits non-zero until every header matches.
-4. Browse navigation, versioned pages, search, code samples and fonts on each
-   site with the browser console open. Report-Only violations appear there.
-   Once a site is clean, change its rule's header to
-   `content-security-policy` with the same value. That value already includes
-   `frame-ancestors 'none'`, so it replaces the first rule's frame-only policy
-   for that host.
-5. Raise the HSTS max-age in steps, for example a day, then a week, then a
-   year. Add `includeSubDomains` only after every subdomain and rollback path
-   has been verified.
+1. Exercise navigation, versioned pages, search, code samples and fonts under
+   the candidate policy. Inspect browser CSP violations and failed requests.
+2. Read the zone's current `http_response_headers_transform` entrypoint.
+   Update the selected host rule individually and preserve the ruleset order.
+   Keep the previous rule body available for rollback.
+3. Run `node scripts/docs-security-headers.js check-live --json` and check the
+   five live hostnames, including the `www` redirect. Rerun the browser journeys
+   against the enforced responses.
+4. Keep HSTS at `max-age=300` for this rollout. A longer policy needs separate
+   hostname and rollback verification.
 
 `node scripts/docs-security-headers.js validate` and the unit tests in
 `scripts/docs-security-headers.test.js` keep these invariants. After a site's

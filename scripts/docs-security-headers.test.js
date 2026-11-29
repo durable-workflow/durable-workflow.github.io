@@ -11,15 +11,15 @@ test('the committed ruleset sets every required header on all five hostnames', (
   for (const host of HOSTS) {
     const headers = expectedHeaders(rules(), host);
     assert.equal(headers['strict-transport-security'], 'max-age=300');
-    assert.equal(headers['content-security-policy'], "frame-ancestors 'none'");
-    assert.match(headers['content-security-policy-report-only'], /frame-ancestors 'none'/);
+    assert.match(headers['content-security-policy'], /default-src 'self'.*frame-ancestors 'none'/);
+    assert.equal(headers['content-security-policy-report-only'], undefined);
   }
 });
 
-test('each hostname gets exactly one Report-Only resource policy', () => {
+test('each hostname gets exactly one enforced resource policy after the common policy', () => {
   for (const host of HOSTS) {
-    const matching = rules().rules.filter((rule) => hostsIn(rule.expression).includes(host)
-      && rule.action_parameters.headers['content-security-policy-report-only']);
+    const matching = rules().rules.slice(1).filter((rule) => rule.enabled && hostsIn(rule.expression).includes(host)
+      && rule.action_parameters.headers['content-security-policy']);
     assert.equal(matching.length, 1, host);
   }
 });
@@ -28,7 +28,12 @@ test('refuses HSTS beyond max-age, a broad enforced CSP and unscoped expressions
   const cases = [
     [(r) => { header(r, 'docs-security-headers-v1', 'strict-transport-security').value = 'max-age=300; includeSubDomains'; }, /HSTS must be max-age only/],
     [(r) => { header(r, 'docs-security-headers-v1', 'strict-transport-security').value = 'max-age=300; preload'; }, /HSTS must be max-age only/],
-    [(r) => { header(r, 'docs-security-headers-v1', 'content-security-policy').value = "default-src 'self'; frame-ancestors 'none'"; }, /enforced CSP must be frame-ancestors 'none'/],
+    [(r) => { header(r, 'docs-csp-report-only-rust-v1', 'content-security-policy').value = "frame-ancestors 'none'"; }, /CSP default-src must be 'self'/],
+    [(r) => {
+      const headers = r.rules.find((rule) => rule.ref === 'docs-csp-report-only-rust-v1').action_parameters.headers;
+      headers['content-security-policy-report-only'] = headers['content-security-policy'];
+      delete headers['content-security-policy'];
+    }, /resource policy must be enforced/],
     [(r) => { r.rules[0].expression = '(http.host eq "durable-workflow.com")'; }, /HTTPS requests to named hosts only/],
     [(r) => { r.rules[0].expression = r.rules[0].expression.replace('(ssl and ', '(http.request.scheme eq "https" and '); }, /HTTPS requests to named hosts only/],
     [(r) => { r.rules[0].expression = r.rules[0].expression.replace('(ssl and ', '(not ssl and '); }, /HTTPS requests to named hosts only/],
@@ -45,9 +50,9 @@ test('refuses HSTS beyond max-age, a broad enforced CSP and unscoped expressions
   }
 });
 
-test('refuses Report-Only policies that allow eval, any origin, objects or framing', () => {
+test('refuses resource policies that allow eval, any origin, objects or framing', () => {
   const ref = 'docs-csp-report-only-rust-v1';
-  const name = 'content-security-policy-report-only';
+  const name = 'content-security-policy';
   const cases = [
     [(value) => value.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'"), /allows eval/],
     [(value) => value.replace("img-src 'self'", "img-src 'self' https:"), /allows any origin/],
@@ -78,6 +83,13 @@ test('live check passes only when every hostname returns the ruleset headers', a
   results = await checkLive(ruleset, serving('php.durable-workflow.com'));
   const php = results.find((result) => result.host === 'php.durable-workflow.com');
   assert.deepEqual(php.headers.filter((entry) => !entry.matches).map((entry) => entry.name), ['x-frame-options']);
+  results = await checkLive(ruleset, async (host) => {
+    const response = await serving(null)(host);
+    if (host === 'rust.durable-workflow.com') response.headers['content-security-policy-report-only'] = "default-src 'self'";
+    return response;
+  });
+  const rust = results.find((result) => result.host === 'rust.durable-workflow.com');
+  assert.deepEqual(rust.headers.filter((entry) => !entry.matches).map((entry) => entry.name), ['content-security-policy-report-only']);
   results = await checkLive(ruleset, async () => ({status: 200, location: null, server: 'GitHub.com', headers: {}}));
-  assert.ok(results.every((result) => result.headers.every((entry) => !entry.matches && entry.actual === null)));
+  assert.ok(results.every((result) => result.headers.every((entry) => entry.matches === (entry.expected === null) && entry.actual === null)));
 });
