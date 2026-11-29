@@ -4,7 +4,7 @@
 // headers come from one Cloudflare response-header ruleset for the zone,
 // security/browser-headers/zone-rules.json. This script never calls a
 // provider API. It validates that ruleset, checks the live responses against
-// it, and inventories a built site so its Report-Only policy can be updated.
+// it, and inventories a built site so its resource policy can be updated.
 //
 //   node scripts/docs-security-headers.js validate
 //   node scripts/docs-security-headers.js check-live [--json]
@@ -28,6 +28,7 @@ const COMMON_HEADERS = [
   'permissions-policy',
   'x-frame-options',
 ];
+const REPORT_ONLY_HEADER = 'content-security-policy-report-only';
 // Cloudflare limits a set header value to 4 KB.
 const HEADER_LIMIT = 4096;
 
@@ -61,7 +62,7 @@ function expectedHeaders(rules, host) {
 // The zone's Free plan rejects http.request.scheme; the ssl field selects HTTPS.
 const EXPRESSION = /^\(ssl and http\.host (in \{[^}]+\}|eq "[^"]+")\)$/;
 const REQUIRED_FEATURES = ['camera', 'microphone', 'geolocation', 'payment', 'usb'];
-const REPORT_ONLY_FIXED = [['default-src', "'self'"], ['object-src', "'none'"], ['base-uri', "'self'"], ['frame-ancestors', "'none'"]];
+const RESOURCE_POLICY_FIXED = [['default-src', "'self'"], ['object-src', "'none'"], ['base-uri', "'self'"], ['frame-ancestors', "'none'"]];
 const ANY_ORIGIN = new Set(['*', 'https:', 'http:']);
 const compareText = (left, right) => left.localeCompare(right, 'en');
 
@@ -89,14 +90,14 @@ function ruleProblems(rule) {
 
 function commonHeaderProblems(host, headers) {
   const problems = [];
-  for (const name of [...COMMON_HEADERS, 'content-security-policy-report-only'].filter((key) => !headers[key])) {
+  for (const name of COMMON_HEADERS.filter((key) => !headers[key])) {
     problems.push(`${host}: ${name} is not set`);
   }
+  if (headers[REPORT_ONLY_HEADER]) problems.push(`${host}: resource policy must be enforced`);
   const expectations = [
     [/^max-age=\d+$/.test(headers['strict-transport-security'] || ''), 'HSTS must be max-age only, without includeSubDomains or preload'],
     [headers['x-content-type-options'] === 'nosniff', 'X-Content-Type-Options must be nosniff'],
     [headers['x-frame-options'] === 'DENY', 'X-Frame-Options must be DENY'],
-    [headers['content-security-policy'] === "frame-ancestors 'none'", "the enforced CSP must be frame-ancestors 'none' until the resource policy is enforced"],
     [headers['referrer-policy'] === 'strict-origin-when-cross-origin', 'unexpected Referrer-Policy'],
   ];
   for (const [, message] of expectations.filter(([passes]) => !passes)) problems.push(`${host}: ${message}`);
@@ -107,15 +108,15 @@ function commonHeaderProblems(host, headers) {
   return problems;
 }
 
-function reportOnlyProblems(host, policy) {
-  const report = directives(policy || '');
+function resourcePolicyProblems(host, policy) {
+  const resource = directives(policy || '');
   const problems = [];
-  for (const [name, value] of REPORT_ONLY_FIXED.filter(([key, expected]) => (report.get(key) || []).join(' ') !== expected)) {
-    problems.push(`${host}: Report-Only ${name} must be ${value}`);
+  for (const [name, value] of RESOURCE_POLICY_FIXED.filter(([key, expected]) => (resource.get(key) || []).join(' ') !== expected)) {
+    problems.push(`${host}: CSP ${name} must be ${value}`);
   }
-  for (const [name, values] of report) {
-    if (values.includes("'unsafe-eval'")) problems.push(`${host}: Report-Only ${name} allows eval`);
-    if (values.some((value) => ANY_ORIGIN.has(value))) problems.push(`${host}: Report-Only ${name} allows any origin`);
+  for (const [name, values] of resource) {
+    if (values.includes("'unsafe-eval'")) problems.push(`${host}: CSP ${name} allows eval`);
+    if (values.some((value) => ANY_ORIGIN.has(value))) problems.push(`${host}: CSP ${name} allows any origin`);
   }
   return problems;
 }
@@ -126,15 +127,15 @@ function validateRules(rules) {
   for (const host of HOSTS) {
     const headers = expectedHeaders(rules, host);
     problems.push(...commonHeaderProblems(host, headers),
-      ...reportOnlyProblems(host, headers['content-security-policy-report-only']));
+      ...resourcePolicyProblems(host, headers['content-security-policy']));
   }
   return problems;
 }
 
 function compareLive(rules, host, actual) {
-  const expected = expectedHeaders(rules, host);
+  const expected = {...expectedHeaders(rules, host), [REPORT_ONLY_HEADER]: null};
   return Object.entries(expected).map(([name, value]) => ({
-    name, expected: value, actual: actual[name] ?? null, matches: actual[name] === value,
+    name, expected: value, actual: actual[name] ?? null, matches: (actual[name] ?? null) === value,
   }));
 }
 
@@ -193,7 +194,7 @@ function runValidate() {
 
 function describeHeader(header) {
   if (header.matches) return `  ok      ${header.name}`;
-  return `  MISSING ${header.name}: ${header.actual ?? 'absent'}`;
+  return `  MISMATCH ${header.name}: ${header.actual ?? 'absent'}`;
 }
 
 async function runCheckLive(rest) {
