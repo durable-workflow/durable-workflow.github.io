@@ -119,6 +119,7 @@ const sidebars = {
             'features/events',
             'features/versioning',
             'features/external-payload-storage',
+            'features/payload-protection',
             'features/activity-execution-model',
             'features/local-activities',
             'features/worker-sessions',
