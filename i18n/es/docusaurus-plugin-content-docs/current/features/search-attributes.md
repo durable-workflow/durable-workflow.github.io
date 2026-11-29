@@ -139,7 +139,7 @@ Los atributos aparecen en:
 - **Cronología de historial**: cada `SearchAttributesUpserted` aparece como entrada tipada.
 - **Exportación del historial**: se incluyen en las exportaciones JSON.
 
-Para comparaciones tipadas, rangos temporales, pertenencia, comillas y paginación HTTP del Server, use el [Lenguaje de consultas de visibilidad](../polyglot/visibility-query-language.md). El listado embedded actual y los filtros de vistas guardadas de Waterline no implementan toda esa gramática. La paridad sigue pendiente en la [función de consultas de visibilidad](https://github.com/durable-workflow/.github/issues/224).
+El [Lenguaje de consultas de visibilidad](../polyglot/visibility-query-language.md) describe las comparaciones tipadas, los intervalos temporales, la pertenencia y las comillas en Server, Embedded Workflow y Waterline.
 
 ### Filtros de lista de padres e hijos {#parent-child-list-filters}
 

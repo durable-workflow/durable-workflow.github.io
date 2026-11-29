@@ -139,7 +139,7 @@ upsertSearchAttributes(['temporary_flag' => null]);
 - **履歴タイムライン**: 各 `SearchAttributesUpserted` を型付き項目として表示。
 - **履歴エクスポート**: JSON 履歴に含む。
 
-Server 側の型付き比較、時間範囲、所属、引用符、HTTP ページングには[可視性クエリ言語](../polyglot/visibility-query-language.md)を使います。現在の embedded 一覧と Waterline の保存ビュー用フィルターは文法全体を実装していません。共通の同等性対応は[可視性クエリ機能](https://github.com/durable-workflow/.github/issues/224)で未完了です。
+Server、Embedded Workflow、Waterline の型付き比較、時間範囲、所属、引用符については、[可視性クエリ言語](../polyglot/visibility-query-language.md)を参照してください。
 
 ### 親子の一覧フィルター {#parent-child-list-filters}
 

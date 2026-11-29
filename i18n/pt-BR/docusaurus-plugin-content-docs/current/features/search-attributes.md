@@ -139,7 +139,7 @@ Atributos de busca aparecem em:
 - **Linha do tempo do histórico**: cada evento `SearchAttributesUpserted` aparece como entrada tipada na linha do tempo da execução
 - **Exportação de histórico**: os atributos de busca são incluídos nas exportações de histórico em JSON
 
-Para comparações tipadas, intervalos de tempo, pertencimento, aspas e paginação HTTP no Server, use a [Linguagem de consultas de visibilidade](../polyglot/visibility-query-language.md). A listagem embedded atual e os filtros de vistas salvas do Waterline não implementam toda essa gramática. A paridade continua pendente no [recurso de consultas de visibilidade](https://github.com/durable-workflow/.github/issues/224).
+A [Linguagem de consultas de visibilidade](../polyglot/visibility-query-language.md) descreve comparações tipadas, intervalos de tempo, pertencimento e aspas no Server, no Embedded Workflow e no Waterline.
 
 ### Filtros de lista de pais e filhos {#parent-child-list-filters}
 

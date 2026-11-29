@@ -139,7 +139,7 @@ Les attributs apparaissent dans :
 - la **chronologie d’historique** : chaque `SearchAttributesUpserted` apparaît comme une entrée typée
 - l’**export d’historique** : les attributs sont inclus dans les exports JSON
 
-Pour les comparaisons typées, intervalles temporels, appartenance, guillemets et pagination HTTP côté Server, utilisez le [Langage de requêtes de visibilité](../polyglot/visibility-query-language.md). Les listes embedded actuelles et les filtres de vues enregistrées de Waterline n’implémentent pas toute cette grammaire. La parité reste en attente dans la [fonction de requêtes de visibilité](https://github.com/durable-workflow/.github/issues/224).
+Le [Langage de requêtes de visibilité](../polyglot/visibility-query-language.md) décrit les comparaisons typées, les intervalles temporels, l’appartenance et les guillemets dans Server, Embedded Workflow et Waterline.
 
 ### Filtres de liste parent/enfant {#parent-child-list-filters}
 

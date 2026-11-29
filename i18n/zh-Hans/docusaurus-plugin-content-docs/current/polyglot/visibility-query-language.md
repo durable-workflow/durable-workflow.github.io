@@ -139,6 +139,16 @@ fi
 
 ## 嵌入模式和 Waterline {#mode-support}
 
-Server 的工作流列表 API 提供此语言。当前嵌入模式列表和 Waterline 已保存视图筛选器没有实现完整语法。现有精确 `key=value` 元数据筛选和子串字段不代表支持范围、`IN`、`!=` 或布尔表达式。服务模式 Waterline 也需要明确的 UI/API 支持，才能将已保存视图视为此查询语言。共享一致性工作仍在[可见性查询功能](https://github.com/durable-workflow/.github/issues/224)中跟踪。
+嵌入式 Workflow 2.45.0 提供 `WorkflowVisibilityQuery`，用于列出单个命名空间中的运行。在 `workflows.v2.visibility_search_attribute_types` 中按命名空间声明类型。嵌入模式也可从类型一致的已存储值中推断类型。
 
-本参考依据[已发布的原生解析器及其单元测试](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility_query.rs)、[HTTP 分页实现](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility.rs)和[列表 API 测试](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/tests/execution/visibility.rs)。它们描述已发布 Server 的行为，不表示嵌入模式或 Waterline 一致性工作已完成。
+```php
+use Workflow\V2\Support\WorkflowVisibilityQuery;
+
+$runs = app(WorkflowVisibilityQuery::class)
+    ->query('default', 'Status = Failed AND Amount > 1000')
+    ->paginate(25);
+```
+
+在 Waterline 2.24.0 中，打开工作流列表的筛选器，在 **Visibility Query** 中输入表达式。保存视图后，可以将表达式与其他筛选条件一起复用。嵌入模式下，此字段需要 Workflow 2.45.0。服务模式下，Waterline 会将表达式发送给 Server，用于所选命名空间。
+
+本参考依据[已发布的原生解析器及其单元测试](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility_query.rs)、[HTTP 分页实现](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility.rs)和[列表 API 测试](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/tests/execution/visibility.rs)。

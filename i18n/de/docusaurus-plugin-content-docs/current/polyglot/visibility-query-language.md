@@ -139,6 +139,16 @@ Ein erkannter Ausdruck mit Parser-, Feld- oder Typfehler liefert HTTP `422` mit 
 
 ## Embedded-Modus und Waterline {#mode-support}
 
-Diese Sprache ist über die Workflow-Listen-API des Servers verfügbar. Aktuelle Embedded-Listen und Filter gespeicherter Waterline-Ansichten implementieren nicht die vollständige Grammatik. Ihre exakten Metadatenfilter `key=value` und Teilstringfelder belegen keine Unterstützung für Bereiche, `IN`, `!=` oder boolesche Ausdrücke. Auch Waterline im Service-Modus benötigt explizite UI-/API-Unterstützung, bevor eine gespeicherte Ansicht als diese Abfragesprache gelten kann. Die gemeinsame Paritätsarbeit bleibt im [Visibility-Query-Feature](https://github.com/durable-workflow/.github/issues/224) offen.
+Embedded Workflow 2.45.0 stellt `WorkflowVisibilityQuery` bereit, um Ausführungen in einem Namespace aufzulisten. Legen Sie die Typen unter `workflows.v2.visibility_search_attribute_types` nach Namespace fest. Embedded kann einen einheitlichen Typ auch aus bereits gespeicherten Werten ableiten.
 
-Diese Referenz folgt dem [veröffentlichten nativen Parser mit Unit-Tests](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility_query.rs), der [HTTP-Seitennavigation](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility.rs) und den [Listen-API-Tests](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/tests/execution/visibility.rs). Sie beschreiben veröffentlichtes Server-Verhalten, keinen Abschluss der Embedded- oder Waterline-Parität.
+```php
+use Workflow\V2\Support\WorkflowVisibilityQuery;
+
+$runs = app(WorkflowVisibilityQuery::class)
+    ->query('default', 'Status = Failed AND Amount > 1000')
+    ->paginate(25);
+```
+
+Öffnen Sie in Waterline 2.24.0 die Filter der Workflow-Liste und geben Sie unter **Visibility Query** einen Ausdruck ein. Speichern Sie die Ansicht, um den Ausdruck zusammen mit den anderen Filtern wiederzuverwenden. Im Embedded-Modus setzt dieses Feld Workflow 2.45.0 voraus. Im Service-Modus sendet Waterline den Ausdruck für den ausgewählten Namespace an den Server.
+
+Diese Referenz folgt dem [veröffentlichten nativen Parser mit Unit-Tests](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility_query.rs), der [HTTP-Seitennavigation](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility.rs) und den [Listen-API-Tests](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/tests/execution/visibility.rs).
