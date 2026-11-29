@@ -8,13 +8,13 @@ tags:
 
 Use a proteção de payloads quando o ambiente de execução e seus operadores não devem ler os dados de negócio de um workflow. Um cliente do SDK configurado criptografa os valores compatíveis antes de enviá-los ao Server nativo. Os workers abrem as entradas e criptografam os novos valores com chaves mantidas pela aplicação. Ative a proteção apenas nos clientes e workers que atendem à carga de trabalho escolhida.
 
-Use uma versão publicada do Server nativo que anuncie `protected_signal_validation_v1` nas informações do cluster e a versão correspondente do SDK. Os exemplos iniciam um workflow protegido com uma chave, param seu worker e iniciam um substituto com ambas as chaves antes de enviar um sinal com a nova chave de gravação.
+Use Server nativo 3.33.1 ou posterior que anuncie `protected_signal_validation_v1` nas informações do cluster e a versão correspondente do SDK. Os exemplos iniciam um workflow protegido com uma chave, param seu worker e iniciam um substituto com ambas as chaves antes de enviar um sinal com a nova chave de gravação.
 
 ## Execute um exemplo de troca de chaves
 
-- [PHP](https://php.durable-workflow.com/build/payload-protection/)
-- [Python](https://python.durable-workflow.com/guides/payload-protection/)
-- [Rust](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
+- [PHP SDK 3.35.0](https://php.durable-workflow.com/build/payload-protection/)
+- [Python SDK 2.27.0](https://python.durable-workflow.com/guides/payload-protection/)
+- [Rust SDK 4.27.0](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
 
 ## Troque a chave e preserve o acesso para reprodução
 

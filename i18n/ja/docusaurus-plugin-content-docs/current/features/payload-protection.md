@@ -9,7 +9,7 @@ tags:
 
 Laravel の組み込みモードでは、`withPayloadProtection()` でワークフローごとに保護を有効にします。アプリケーションは永続化する Avro 値を、保存前に認証付き暗号化で保護します。各フレームには鍵 ID が入ります。呼び出し元とキューワーカーは、名前空間ごとのアプリケーションの鍵プロバイダーから鍵を取得します。
 
-`WorkflowStub::withPayloadProtection()` を含む Workflow リリースの V2、`ext-sodium` を有効にした PHP、[Laravel クイックスタート](../quickstart.md)で設定したキューとデータベースを使います。
+Workflow 2.46.0 以降の V2、`ext-sodium` を有効にした PHP、[Laravel クイックスタート](../quickstart.md)で設定したキューとデータベースを使います。
 
 ## アプリケーションの鍵を設定する
 

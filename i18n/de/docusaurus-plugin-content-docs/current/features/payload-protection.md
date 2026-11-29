@@ -9,7 +9,7 @@ tags:
 
 Aktiviere den Schutz in einer eingebetteten Laravel-Anwendung pro Workflow mit `withPayloadProtection()`. Die Anwendung verschlüsselt persistente Avro-Werte authentifiziert, bevor sie sie speichert. Jeder verschlüsselte Frame trägt die ID seines Schlüssels. Aufrufende Prozesse und Queue-Worker beziehen die Schlüssel vom anwendungseigenen Anbieter für den jeweiligen Namespace.
 
-Du brauchst V2 aus einer Workflow-Version mit `WorkflowStub::withPayloadProtection()`, PHP mit `ext-sodium` sowie die Queue und Datenbank aus dem [Laravel-Schnellstart](../quickstart.md).
+Du brauchst V2 aus Workflow ab Version 2.46.0, PHP mit `ext-sodium` sowie die Queue und Datenbank aus dem [Laravel-Schnellstart](../quickstart.md).
 
 ## Anwendungseigene Schlüssel konfigurieren
 

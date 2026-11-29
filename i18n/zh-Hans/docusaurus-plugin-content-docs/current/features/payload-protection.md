@@ -9,7 +9,7 @@ tags:
 
 在 Laravel 嵌入模式下，用 `withPayloadProtection()` 按工作流启用载荷保护。应用在记录持久化 Avro 值之前对其进行认证加密。每个数据帧都包含所用密钥的 ID。调用方和队列工作进程从应用为对应命名空间配置的提供程序获取密钥。
 
-请使用包含 `WorkflowStub::withPayloadProtection()` 的 Workflow V2 版本、启用了 `ext-sodium` 的 PHP，以及 [Laravel 快速入门](../quickstart.md) 中的队列和数据库。
+请使用Workflow 2.46.0 或更高版本的 V2、启用了 `ext-sodium` 的 PHP，以及 [Laravel 快速入门](../quickstart.md) 中的队列和数据库。
 
 ## 配置应用密钥
 

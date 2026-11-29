@@ -9,7 +9,7 @@ tags:
 
 No Laravel integrado, use `withPayloadProtection()` para ativar a proteção em cada workflow. A aplicação usa criptografia autenticada para proteger valores Avro duráveis antes de gravá-los. Cada quadro contém o ID da chave usada. Os clientes e os workers de fila obtêm as chaves do provedor da aplicação para o namespace.
 
-Use o V2 de uma versão do Workflow que inclua `WorkflowStub::withPayloadProtection()`, o PHP com `ext-sodium` e a fila e o banco de dados do [guia de início rápido do Laravel](../quickstart.md).
+Use o V2 de Workflow 2.46.0 ou posterior, o PHP com `ext-sodium` e a fila e o banco de dados do [guia de início rápido do Laravel](../quickstart.md).
 
 ## Configure as chaves da aplicação
 

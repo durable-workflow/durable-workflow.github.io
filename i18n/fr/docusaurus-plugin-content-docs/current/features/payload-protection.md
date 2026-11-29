@@ -9,7 +9,7 @@ tags:
 
 Dans Laravel embarqué, activez la protection par workflow avec `withPayloadProtection()`. L’application chiffre et authentifie les valeurs Avro durables avant de les enregistrer. Chaque trame porte l’identifiant de sa clé. Les appelants et les workers de file d’attente obtiennent leurs clés auprès du fournisseur d’application pour leur espace de noms.
 
-Utilisez V2 dans une version de Workflow qui expose `WorkflowStub::withPayloadProtection()`, PHP avec `ext-sodium` ainsi que la file d’attente et la base de données du [guide de démarrage Laravel](../quickstart.md).
+Utilisez V2 de Workflow 2.46.0 ou d’une version ultérieure, PHP avec `ext-sodium` ainsi que la file d’attente et la base de données du [guide de démarrage Laravel](../quickstart.md).
 
 ## Configurer les clés de l’application
 

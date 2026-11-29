@@ -8,13 +8,13 @@ tags:
 
 Використовуйте захист, коли середовище виконання та його оператори не повинні читати бізнес-дані робочого процесу. Налаштований клієнт SDK шифрує підтримувані значення перед надсиланням до нативного Server. Обробники розшифровують вхідні дані та шифрують нові значення ключами застосунку. Вмикайте захист лише для клієнтів і обробників вибраного навантаження.
 
-Використовуйте опубліковану версію нативного Server, що оголошує `protected_signal_validation_v1` у відомостях про кластер, і відповідну версію SDK. Приклади запускають захищений процес з одним ключем, зупиняють його обробник і запускають новий з обома ключами, перш ніж надіслати сигнал із новим ключем запису.
+Використовуйте нативний Server версії 3.33.1 або новішої, що оголошує `protected_signal_validation_v1` у відомостях про кластер, і відповідну версію SDK. Приклади запускають захищений процес з одним ключем, зупиняють його обробник і запускають новий з обома ключами, перш ніж надіслати сигнал із новим ключем запису.
 
 ## Запустіть приклад заміни ключа
 
-- [PHP](https://php.durable-workflow.com/build/payload-protection/)
-- [Python](https://python.durable-workflow.com/guides/payload-protection/)
-- [Rust](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
+- [PHP SDK 3.35.0](https://php.durable-workflow.com/build/payload-protection/)
+- [Python SDK 2.27.0](https://python.durable-workflow.com/guides/payload-protection/)
+- [Rust SDK 4.27.0](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
 
 ## Замініть ключ і збережіть можливість відтворення
 

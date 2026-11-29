@@ -8,13 +8,13 @@ tags:
 
 如果运行时及其运维人员不应读取工作流的业务数据，请启用载荷保护。配置了保护的 SDK 客户端会加密支持的值，再将其发送给原生 Server。工作进程使用应用保管的密钥解密输入，并加密新值。仅在处理目标工作负载的客户端和工作进程中启用保护。
 
-使用已发布且在集群信息中声明 `protected_signal_validation_v1` 的原生 Server，以及对应的 SDK 版本。示例先用一把密钥启动受保护的工作流，然后停止其工作进程，启动持有两把密钥的新进程，最后用新的写入密钥发送信号。
+使用在集群信息中声明 `protected_signal_validation_v1` 的原生 Server 3.33.1 或更高版本，以及对应的 SDK 版本。示例先用一把密钥启动受保护的工作流，然后停止其工作进程，启动持有两把密钥的新进程，最后用新的写入密钥发送信号。
 
 ## 运行密钥轮换示例
 
-- [PHP](https://php.durable-workflow.com/build/payload-protection/)
-- [Python](https://python.durable-workflow.com/guides/payload-protection/)
-- [Rust](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
+- [PHP SDK 3.35.0](https://php.durable-workflow.com/build/payload-protection/)
+- [Python SDK 2.27.0](https://python.durable-workflow.com/guides/payload-protection/)
+- [Rust SDK 4.27.0](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
 
 ## 轮换密钥并保留重放能力
 

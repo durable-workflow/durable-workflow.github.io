@@ -8,13 +8,13 @@ tags:
 
 Use payload protection when a workflow's business values should stay unreadable to the runtime and its operators. A configured SDK client seals supported values before sending them to Native Server. Workers open inputs and seal new values using keys held by your application. Enable protection only on the clients and workers serving the chosen workload.
 
-Use a released Native Server that advertises `protected_signal_validation_v1` in cluster info and the corresponding SDK release. The examples start a protected workflow with one key, stop its worker, then start a replacement with both keys and send a signal using the new write key.
+Use Native Server 3.33.1 or later that advertises `protected_signal_validation_v1` in cluster info and the corresponding SDK release. The examples start a protected workflow with one key, stop its worker, then start a replacement with both keys and send a signal using the new write key.
 
 ## Run a key rotation example
 
-- [PHP](https://php.durable-workflow.com/build/payload-protection/)
-- [Python](https://python.durable-workflow.com/guides/payload-protection/)
-- [Rust](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
+- [PHP SDK 3.35.0](https://php.durable-workflow.com/build/payload-protection/)
+- [Python SDK 2.27.0](https://python.durable-workflow.com/guides/payload-protection/)
+- [Rust SDK 4.27.0](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
 
 ## Rotate without losing replay access
 

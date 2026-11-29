@@ -9,7 +9,7 @@ tags:
 
 En Laravel integrado, activa la protección para cada flujo con `withPayloadProtection()`. La aplicación cifra de forma autenticada los valores Avro duraderos antes de guardarlos. Cada trama lleva el identificador de su clave. Los procesos que hacen llamadas y los workers de cola obtienen las claves del proveedor de la aplicación para ese espacio de nombres.
 
-Usa V2 de una versión de Workflow que incluya `WorkflowStub::withPayloadProtection()`, PHP con `ext-sodium` y la cola y la base de datos de la [guía de inicio rápido de Laravel](../quickstart.md).
+Usa V2 de Workflow 2.46.0 o posterior, PHP con `ext-sodium` y la cola y la base de datos de la [guía de inicio rápido de Laravel](../quickstart.md).
 
 ## Configurar las claves de la aplicación
 

@@ -8,13 +8,13 @@ tags:
 
 Utilisez la protection des charges utiles pour rendre les données métier d’un workflow illisibles pour l’environnement d’exécution et ses opérateurs. Un client SDK configuré chiffre les valeurs prises en charge avant de les envoyer au serveur natif. Les workers déchiffrent les entrées et chiffrent les nouvelles valeurs avec les clés détenues par votre application. Activez la protection uniquement pour les clients et workers de la charge de travail choisie.
 
-Utilisez une version publiée du serveur natif qui annonce `protected_signal_validation_v1` dans les informations du cluster, ainsi que la version correspondante du SDK. Les exemples démarrent un workflow protégé avec une clé, arrêtent son worker et lancent un remplaçant qui possède les deux clés avant d’envoyer un signal chiffré avec la nouvelle clé d’écriture.
+Utilisez Native Server 3.33.1 ou une version ultérieure qui annonce `protected_signal_validation_v1` dans les informations du cluster, ainsi que la version correspondante du SDK. Les exemples démarrent un workflow protégé avec une clé, arrêtent son worker et lancent un remplaçant qui possède les deux clés avant d’envoyer un signal chiffré avec la nouvelle clé d’écriture.
 
 ## Exécuter un exemple de rotation des clés
 
-- [PHP](https://php.durable-workflow.com/build/payload-protection/)
-- [Python](https://python.durable-workflow.com/guides/payload-protection/)
-- [Rust](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
+- [PHP SDK 3.35.0](https://php.durable-workflow.com/build/payload-protection/)
+- [Python SDK 2.27.0](https://python.durable-workflow.com/guides/payload-protection/)
+- [Rust SDK 4.27.0](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
 
 ## Changer de clé en gardant la capacité de rejouer
 

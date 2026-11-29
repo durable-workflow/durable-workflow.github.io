@@ -9,7 +9,7 @@ tags:
 
 In embedded Laravel, opt in per workflow with `withPayloadProtection()`. The application seals durable Avro values with authenticated encryption before recording them. Each frame identifies its key by ID. Callers and queue workers obtain keys from the application's namespace-specific provider.
 
-Use V2 from a Workflow release that includes `WorkflowStub::withPayloadProtection()`, PHP with `ext-sodium`, and the queue and database from the [Laravel quickstart](../quickstart.md).
+Use V2 from Workflow 2.46.0 or later, PHP with `ext-sodium`, and the queue and database from the [Laravel quickstart](../quickstart.md).
 
 ## Configure application-owned keys
 
