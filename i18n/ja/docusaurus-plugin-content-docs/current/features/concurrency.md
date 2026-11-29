@@ -76,6 +76,39 @@ class MyWorkflow extends Workflow
 
 違いは中断の場所です。直列では各 `activity()` が直接中断・再開します。並列ではクロージャが先にバリア全体を記述し、`all()` がグループ全体で1度中断するため、再開前に全メンバーを並列実行できます。
 
+### メンバーが失敗した場合の動作を選ぶ {#choose-what-happens-when-a-member-fails}
+
+デフォルトでは、ワークフローが再開できるようになると、`all()` は最初に記録された
+メンバーの失敗を伝えます。残りのメンバーは、完了またはキャンセルされるまで実行を
+続けます。ワークフローが終了した場合は、各メンバーの終了時ポリシーが適用されます。
+
+`failurePolicy: 'cancel_remaining'` を指定すると、エンジンは未完了でキャンセル可能な
+メンバーをキャンセルしてから、親ワークフローを再開します。親は元の失敗を受け取ります。
+キャンセルポリシーが `abandon` のアクティビティや子ワークフローは実行を続けます。
+親にキャンセルの完了を待たせるメンバーは、このグループに含められません。
+
+`failurePolicy: 'settle'` を指定すると、すべての結果がそろうまで待機します。その後、
+各メンバーの `ParallelOutcome` を宣言順に確認できます。入れ子になったグループの構造は
+維持されます。
+
+```php
+use function Workflow\V2\{activity, all};
+
+[$profile, $invoices] = all([
+    fn () => activity(LoadProfile::class, $customerId),
+    fn () => activity(LoadInvoices::class, $customerId),
+], failurePolicy: 'settle');
+
+if ($profile->succeeded()) {
+    $customer = $profile->value;
+} else {
+    $profileFailure = $profile->failure;
+}
+```
+
+エンジンはグループの履歴にポリシーを記録します。入れ子になった各バリアには同じ
+ポリシーを指定し、すでにメンバーをスケジュールした実行ではそのポリシーを維持します。
+
 ## 最初の完了の選択 {#first-completion-selection}
 
 `select([...])` は独立したアクティビティ、子、タイマー、シグナル待機、条件待機、入れ子の通常バリアを開始し、1つが対象の結果や型付き失敗をコミットすると再開します。後で区別・再参照するメンバーには安定したアプリキーを付けます。キーは空でない文字列か非負整数です。

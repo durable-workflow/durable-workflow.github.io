@@ -76,6 +76,38 @@ class MyWorkflow extends Workflow
 
 串行与并行示例的主要区别在于暂停发生的位置。串行示例中，每次 `activity()` 调用直接暂停并恢复工作流。并行示例中，闭包先描述整个屏障，`all()` 再为整个组暂停一次，因此工作流恢复前，每个成员均可并行运行。
 
+### 选择成员失败时的处理方式 {#choose-what-happens-when-a-member-fails}
+
+默认情况下，工作流一旦可以恢复，`all()` 就会抛出最先记录的成员失败。
+其余成员会继续运行，直至完成或被取消。如果工作流关闭，则按各成员的
+关闭策略处理。
+
+使用 `failurePolicy: 'cancel_remaining'` 时，引擎会先取消仍未完成且允许取消
+的成员，再恢复父工作流。父工作流收到原始失败。取消策略为 `abandon`
+的活动和子工作流会继续运行。要求父工作流等待取消完成的成员不能加入
+此类分组。
+
+使用 `failurePolicy: 'settle'` 时，工作流会等待每个成员返回结果，然后按声明
+顺序查看各成员的 `ParallelOutcome`。嵌套分组保留其原有结构。
+
+```php
+use function Workflow\V2\{activity, all};
+
+[$profile, $invoices] = all([
+    fn () => activity(LoadProfile::class, $customerId),
+    fn () => activity(LoadInvoices::class, $customerId),
+], failurePolicy: 'settle');
+
+if ($profile->succeeded()) {
+    $customer = $profile->value;
+} else {
+    $profileFailure = $profile->failure;
+}
+```
+
+引擎会将策略记录在分组历史中。每层嵌套屏障都应使用同一策略，并且已经调度
+成员的运行应继续使用原来的策略。
+
 ## 首个完成的选择 {#first-completion-selection}
 
 `select([...])` 启动独立活动、子工作流、定时器、信号等待、条件等待或嵌套普通屏障，并在某个成员提交符合条件的结果或类型化故障时恢复。后续代码需要区分或再次访问成员时，为成员提供稳定的应用键。成员键必须是非空字符串或非负整数。

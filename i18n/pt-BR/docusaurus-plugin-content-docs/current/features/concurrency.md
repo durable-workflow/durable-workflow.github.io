@@ -85,6 +85,42 @@ class MyWorkflow extends Workflow
 
 A principal diferença entre os exemplos em série e em paralelo é onde a suspensão ocorre. No exemplo em série, cada chamada `activity()` suspende e retoma o workflow diretamente. No exemplo em paralelo, as closures primeiro descrevem a barreira inteira, e `all()` suspende uma única vez para todo o grupo. Assim, todos os membros podem executar em paralelo antes da retomada do workflow.
 
+### Escolher o que acontece quando um membro falha {#choose-what-happens-when-a-member-fails}
+
+Por padrão, `all()` propaga a primeira falha registrada assim que o workflow
+pode retomar a execução. Os demais membros continuam em execução até
+terminarem ou serem cancelados. Se o workflow for encerrado, aplicam-se as
+políticas de encerramento desses membros.
+
+Com `failurePolicy: 'cancel_remaining'`, o mecanismo cancela os membros
+pendentes que permitem cancelamento antes de retomar o workflow pai.
+O pai recebe a falha original. Atividades e workflows filhos com a política
+de cancelamento `abandon` continuam em execução. Os membros que exigem que
+o pai aguarde o término do cancelamento não podem integrar esse grupo.
+
+Com `failurePolicy: 'settle'`, o workflow aguarda todos os resultados. Em
+seguida, é possível consultar o `ParallelOutcome` de cada membro na ordem
+em que foi declarado. Os grupos aninhados mantêm a estrutura original.
+
+```php
+use function Workflow\V2\{activity, all};
+
+[$profile, $invoices] = all([
+    fn () => activity(LoadProfile::class, $customerId),
+    fn () => activity(LoadInvoices::class, $customerId),
+], failurePolicy: 'settle');
+
+if ($profile->succeeded()) {
+    $customer = $profile->value;
+} else {
+    $profileFailure = $profile->failure;
+}
+```
+
+O mecanismo registra a política no histórico do grupo. Use a mesma política
+em todas as barreiras aninhadas e preserve-a nas execuções que já tiverem
+agendado membros.
+
 ## Seleção pela primeira conclusão {#first-completion-selection}
 
 `select([...])` inicia atividades independentes, workflows filhos,
