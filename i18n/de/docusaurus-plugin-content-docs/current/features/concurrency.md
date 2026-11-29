@@ -93,6 +93,43 @@ die Closures zuerst die gesamte Barriere. `all()` unterbricht dann einmal für
 die ganze Gruppe, sodass jedes Mitglied parallel laufen kann, bevor der
 Workflow fortgesetzt wird.
 
+### Verhalten bei Fehlern einzelner Mitglieder {#choose-what-happens-when-a-member-fails}
+
+Standardmäßig gibt `all()` den ersten aufgezeichneten Fehler eines Mitglieds
+weiter, sobald der Workflow fortgesetzt werden kann. Die übrigen Mitglieder
+laufen weiter, bis sie abgeschlossen oder abgebrochen werden. Beim Schließen
+des Workflows gelten ihre jeweiligen Abschlussrichtlinien.
+
+Mit `failurePolicy: 'cancel_remaining'` bricht die Engine alle übrigen offenen
+Mitglieder ab, deren Richtlinie einen Abbruch zulässt, bevor der übergeordnete
+Workflow fortgesetzt wird. Er erhält den ursprünglichen Fehler. Aktivitäten
+und Kind-Workflows mit der Abbruchrichtlinie `abandon` laufen weiter.
+Mitglieder, bei denen der übergeordnete Workflow auf den Abschluss des Abbruchs
+warten muss, können dieser Gruppe nicht angehören.
+
+Mit `failurePolicy: 'settle'` wartet der Workflow auf alle Ergebnisse. Danach
+kann er für jedes Mitglied das zugehörige `ParallelOutcome` in der
+Deklarationsreihenfolge auswerten. Verschachtelte Gruppen behalten ihre Struktur.
+
+```php
+use function Workflow\V2\{activity, all};
+
+[$profile, $invoices] = all([
+    fn () => activity(LoadProfile::class, $customerId),
+    fn () => activity(LoadInvoices::class, $customerId),
+], failurePolicy: 'settle');
+
+if ($profile->succeeded()) {
+    $customer = $profile->value;
+} else {
+    $profileFailure = $profile->failure;
+}
+```
+
+Die Engine zeichnet die Richtlinie in der Gruppenhistorie auf. Verwende
+dieselbe Richtlinie für alle verschachtelten Barrieren. Behalte sie bei
+Läufen bei, die bereits Mitglieder eingeplant haben.
+
 ## Auswahl des ersten Abschlusses {#first-completion-selection}
 
 `select([...])` startet unabhängige Aktivitäten, untergeordnete Workflows,

@@ -85,6 +85,39 @@ class MyWorkflow extends Workflow
 
 The main difference between the serial example and the parallel execution example is where suspension happens. In the serial example, each `activity()` call suspends and resumes the workflow directly. In the parallel example, the closures describe the whole barrier first and `all()` suspends once for the whole group, so every member can run in parallel before the workflow resumes.
 
+### Choose what happens when a member fails
+
+By default, `all()` raises the first recorded member failure as soon as the
+workflow can resume. The remaining members keep running unless cancelled.
+If the workflow closes, their existing close policies apply.
+
+Use `failurePolicy: 'cancel_remaining'` to ask the engine to cancel eligible
+open siblings before the parent resumes. The parent receives the original
+failure. An activity or child configured to abandon cancellation continues.
+Members that require the parent to wait for cancellation completion cannot
+join this group.
+
+Use `failurePolicy: 'settle'` to wait for every result, then inspect each
+`ParallelOutcome` in declaration order. Nested groups retain their shape.
+
+```php
+use function Workflow\V2\{activity, all};
+
+[$profile, $invoices] = all([
+    fn () => activity(LoadProfile::class, $customerId),
+    fn () => activity(LoadInvoices::class, $customerId),
+], failurePolicy: 'settle');
+
+if ($profile->succeeded()) {
+    $customer = $profile->value;
+} else {
+    $profileFailure = $profile->failure;
+}
+```
+
+The engine records the policy in group history. Use the same policy on each
+nested barrier, and keep it stable for runs that have already scheduled members.
+
 ## First-completion selection
 
 `select([...])` starts independent activities, child workflows, timers, signal

@@ -85,6 +85,43 @@ class MyWorkflow extends Workflow
 
 La différence principale tient au moment de la suspension. En série, chaque appel `activity()` suspend et reprend directement le workflow. En parallèle, les fermetures décrivent d’abord la barrière entière et `all()` suspend une seule fois pour le groupe complet. Tous les membres peuvent ainsi s’exécuter en parallèle avant la reprise du workflow.
 
+### Choisir le comportement en cas d’échec d’un membre {#choose-what-happens-when-a-member-fails}
+
+Par défaut, `all()` propage le premier échec enregistré dès que le workflow
+peut reprendre. Les autres membres continuent de s’exécuter jusqu’à leur
+achèvement ou leur annulation. Si le workflow se termine, les politiques de
+clôture propres à ces membres s’appliquent.
+
+Avec `failurePolicy: 'cancel_remaining'`, le moteur annule les membres encore
+ouverts qui peuvent être annulés avant de reprendre le workflow parent.
+Le parent reçoit l’échec d’origine. Les activités et les workflows enfants
+dont la politique d’annulation est `abandon` poursuivent leur exécution.
+Un membre qui impose au parent d’attendre la fin de l’annulation ne peut
+pas rejoindre ce groupe.
+
+Avec `failurePolicy: 'settle'`, le workflow attend tous les résultats puis
+consulte le `ParallelOutcome` de chaque membre dans l’ordre de déclaration.
+Les groupes imbriqués conservent leur structure.
+
+```php
+use function Workflow\V2\{activity, all};
+
+[$profile, $invoices] = all([
+    fn () => activity(LoadProfile::class, $customerId),
+    fn () => activity(LoadInvoices::class, $customerId),
+], failurePolicy: 'settle');
+
+if ($profile->succeeded()) {
+    $customer = $profile->value;
+} else {
+    $profileFailure = $profile->failure;
+}
+```
+
+Le moteur inscrit la politique dans l’historique du groupe. Utilisez la
+même politique pour chaque barrière imbriquée et conservez-la pour les
+exécutions qui ont déjà planifié des membres.
+
 ## Sélection du premier achèvement {#first-completion-selection}
 
 `select([...])` démarre des activités indépendantes, workflows enfants,

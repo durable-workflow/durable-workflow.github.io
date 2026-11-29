@@ -76,6 +76,43 @@ class MyWorkflow extends Workflow
 
 La diferencia principal es dónde ocurre la suspensión. En serie, cada `activity()` suspende y reanuda directamente el workflow. En paralelo, las clausuras describen primero toda la barrera y `all()` suspende una vez para el grupo completo. Así todos los miembros pueden ejecutarse en paralelo antes de reanudar el workflow.
 
+### Elegir qué ocurre cuando falla un miembro {#choose-what-happens-when-a-member-fails}
+
+De forma predeterminada, `all()` propaga el primer fallo registrado de un
+miembro en cuanto el workflow puede reanudarse. Los demás miembros siguen
+ejecutándose hasta que finalizan o se cancelan. Si se cierra el workflow,
+se aplican las políticas de cierre de esos miembros.
+
+Con `failurePolicy: 'cancel_remaining'`, el motor cancela los miembros
+pendientes que admiten la cancelación antes de reanudar el workflow padre.
+El padre recibe el fallo original. Las actividades y los workflows hijos
+con la política de cancelación `abandon` siguen ejecutándose. Los miembros
+que obligan al padre a esperar a que termine la cancelación no pueden
+pertenecer a este grupo.
+
+Con `failurePolicy: 'settle'` se espera a todos los resultados. Después
+puedes consultar el `ParallelOutcome` de cada miembro en el orden en que
+se declaró. Los grupos anidados conservan su estructura.
+
+```php
+use function Workflow\V2\{activity, all};
+
+[$profile, $invoices] = all([
+    fn () => activity(LoadProfile::class, $customerId),
+    fn () => activity(LoadInvoices::class, $customerId),
+], failurePolicy: 'settle');
+
+if ($profile->succeeded()) {
+    $customer = $profile->value;
+} else {
+    $profileFailure = $profile->failure;
+}
+```
+
+El motor registra la política en el historial del grupo. Usa la misma
+política en todas las barreras anidadas y consérvala durante las ejecuciones
+que ya hayan programado miembros.
+
 ## Selección de la primera finalización {#first-completion-selection}
 
 `select([...])` inicia actividades, hijos, temporizadores, esperas de señal, esperas por condición o barreras ordinarias anidadas independientes. Reanuda cuando un miembro confirma un resultado apto o fallo tipado. Asigna claves de aplicación estables si el código posterior necesita distinguirlos o volver a acceder a ellos. Las claves deben ser cadenas no vacías o enteros no negativos.
