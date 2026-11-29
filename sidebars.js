@@ -23,6 +23,7 @@ const sidebars = {
         'polyglot/cancellation',
         'polyglot/workflow-streams',
         'polyglot/service-operations',
+        'polyglot/payload-protection',
         'polyglot/workflow-signals',
         'polyglot/polling-patterns',
         {
