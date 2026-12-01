@@ -693,8 +693,9 @@ HTTP 或 `get_result()` 的等待超时只限制该本地请求，并不能替�
   3.6.0 及更高版本会在每个工作流任务中以 `replay_clock` 发送该时刻。绝不会改用
   历史插入时间、派发时间或租约时间。
 - 在受支持的持久步骤之后，它返回该步骤的记录时间：所有 SDK 中的活动、定时器、
-  子工作流、经过验证的组和持久选择，PHP SDK 和 Rust SDK 中的条件等待，以及 Rust
-  中已持久化的信号等待。Python 在条件等待之后会报告时钟不可用。
+  子工作流、经过验证的组和持久选择，以及 Rust 中已持久化的信号等待。
+- 已满足的条件等待不会移动时钟，超时的条件等待返回其超时定时器的记录时间。参见
+  [条件等待](#condition-wait-clock)。
 - 在持久步骤之间重复读取会返回同一个值，该运行的每次重放都会返回相同的值。该时钟不保证单调：之后被证明的边界可能带有更早的记录时间。
 
 在 Python 中，只包含普通持久定时器的并行组完成后，会按毫秒精度选取记录的最晚
@@ -710,6 +711,33 @@ HTTP 或 `get_result()` 的等待超时只限制该本地请求，并不能替�
 这需要 Python SDK 2.30.0、Rust SDK 4.29.0、PHP SDK 3.36.0 或 Workflow 2.46.5；
 更早的版本在选择返回后会报告时钟不可用。
 [Python 验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326) · [PHP 验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Rust 验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Workflow 验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
+
+##### 条件等待 {#condition-wait-clock}
+
+以已满足状态返回的条件等待会让时钟保持原位：等待之后的读取返回工作流在等待
+之前刚读取的值，包括不可用的值。首次执行和每次重放都是如此。这涵盖已经为真的
+谓词、由信号或更新满足的等待，以及在满足之前被重新打开的等待。
+
+原因在于 Server 记录解析结果的时机。对于外部 Worker，Server 只有在评估该谓词
+的工作流任务完成时才写入 `ConditionWaitSatisfied`。此时等待之后的代码已经运行，
+因此首次执行无法读取该时间，而读取该时间的重放会返回不同的值。
+
+超时的条件等待返回其条件超时 `TimerFired` 的记录时间。Server 在定时器触发时
+记录该事件，早于恢复代码的工作流任务，因此首次执行和每次重放读取的是同一时刻。
+Core 的 `ConditionWaitTimedOut` 事件只有在携带同一时刻时才会被使用。在其他时间
+记录的超时会保留之前的值。这包括有序输入等待，其 Worker 在任务完成时才写入
+超时。
+
+Python SDK、PHP SDK、Rust SDK 以及 Workflow 外部工作进程运行器的版本化时钟都
+遵循此规则。这需要 Python SDK 2.31.0、PHP SDK 3.37.0 或 Rust SDK 4.31.0。嵌入式
+`Workflow::now()` 保持不变：它会移动到条件解析的记录时间，因此在已满足的条件
+等待之后立即读取时钟，在嵌入式引擎和服务 SDK 之间不可移植。
+
+**升级。** 更早的 Python 版本在条件等待之后会报告时钟不可用。更早的 PHP 和
+Rust 版本会重放 `ConditionWaitSatisfied` 的时间，而它们的首次执行无法读取该
+时间。根据条件等待之后的读取进行分支的运行中工作流，在这些版本下重放时会走另
+一个分支。请将此类代码放在版本检查之后，或先让这些运行结束。
+[共享一致性用例](https://github.com/durable-workflow/.github/tree/main/conformance/replay-clock)
 
 因此，围绕持久定时器的截止时间循环会结束，两个持久步骤之后读取值的差可以衡量
 它们之间记录的经过时间：
@@ -794,7 +822,9 @@ Server 从不在这些任务上发送它），查询或验证会失败，而不�
 
 服务模式的时钟共享同一份契约。嵌入式 `Workflow::now()` 还会移动到
 副作用等内联步骤的记录时间，而服务模式的时钟会将该时间报告为不可用，因此这种
-读取不可移植（参见[内联步骤之后的时钟读取不可移植](#inline-step-clock-reads)）。请移植持久
+读取不可移植（参见[内联步骤之后的时钟读取不可移植](#inline-step-clock-reads)）。它还会
+移动到已满足条件等待的解析时间，而服务模式的时钟会保留之前的值（参见
+[条件等待](#condition-wait-clock)）。请移植持久
 操作和截止时间策略，而不要假设每个时钟辅助方法的行为都相同。
 
 #### 使用序列值排列发出的事件 {#order-emitted-events-with-sequence-values}

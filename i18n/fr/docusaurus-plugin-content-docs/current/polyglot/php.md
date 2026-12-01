@@ -347,8 +347,11 @@ répertorie toutes les unités.
 `WorkflowContext::replayNow()` renvoie l'heure métier UTC sûre pour le replay
 sous la forme d'un `DateTimeImmutable`. À l'entrée ordinaire, c'est le début du run (pour un successeur de redrive, le début du run d'origine) issu du `replay_clock` de la tâche (Server 3.6.0 et ultérieur). Après chaque
 étape durable consommée prise en charge (activités, temporisateurs, workflows
-enfants, attentes de conditions, groupes validés), c'est l'heure enregistrée de
-cette étape. Les lectures répétées entre étapes durables renvoient la même
+enfants, groupes validés), c'est l'heure enregistrée de cette étape. Une
+attente de condition satisfaite conserve la valeur précédente, et une attente
+de condition qui expire renvoie l'heure enregistrée de son temporisateur
+d'expiration (PHP SDK 3.37.0 et ultérieur ; voir
+[Attentes de conditions](./python.md#condition-wait-clock)). Les lectures répétées entre étapes durables renvoient la même
 valeur, et chaque replay renvoie les mêmes valeurs. Après `select()`, l'horloge renvoie l'heure enregistrée de la décision de sélection (PHP SDK 3.36.0 et ultérieur), même si un membre perdant se termine plus tard. Ordonnez les événements émis par offset de stream, séquence de l'outbox ou compteur local au workflow, et non par cet horodatage.
 
 Lorsque le SDK ne peut pas prouver l'heure, il lève

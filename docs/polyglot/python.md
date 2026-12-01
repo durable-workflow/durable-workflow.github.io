@@ -933,8 +933,10 @@ The Rust (`WorkflowContext::replay_now()`) and PHP service-mode
   used instead.
 - After a supported durable step it returns that step's recorded time:
   activities, timers, child workflows, validated groups and durable selections
-  in every SDK, condition waits in the PHP and Rust SDKs, and persisted signal
-  waits in Rust. Python reports the clock as unavailable after a condition wait.
+  in every SDK, and persisted signal waits in Rust.
+- A satisfied condition wait does not move the clock, and a condition wait that
+  times out returns the recorded time of its timeout timer. See
+  [Condition waits](#condition-wait-clock).
 - Repeated reads between durable steps return the same value, and every replay of the run returns the same values. The clock is not guaranteed to be monotonic: a later proved boundary can carry an earlier recorded time.
 
 In Python, a completed parallel group containing only plain durable timers uses
@@ -953,6 +955,43 @@ precision when a losing member finishes later. This needs Python SDK 2.30.0,
 Rust SDK 4.29.0, PHP SDK 3.36.0 or Workflow 2.46.5; earlier releases report
 the clock as unavailable after a selection.
 [Python verification](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326) · [PHP verification](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Rust verification](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Workflow verification](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
+
+##### Condition waits {#condition-wait-clock}
+
+A condition wait that returns satisfied leaves the clock where it was: the read
+after the wait returns the value the workflow read just before it, including
+an unavailable value. This is the same on the first execution and on every
+replay. It covers a predicate that was already true, a wait that a signal or
+update satisfies, and a wait that was reopened before it was satisfied.
+
+The reason is when the Server records the resolution. For an external worker,
+the Server writes `ConditionWaitSatisfied` only when the workflow task that
+evaluated the predicate completes. The code after the wait has already run by
+then, so the first execution cannot read that time, and a replay that read it
+would return a different value.
+
+A condition wait that times out returns the recorded time of its
+condition-timeout `TimerFired`. The Server records that event when the timer
+fires, before the workflow task that resumes the code, so the first execution
+and every replay read the same instant. A Core `ConditionWaitTimedOut` event is
+used only when it carries that same instant. A timeout recorded at a different
+time keeps the previous value. That includes an ordered-input wait, whose
+worker writes the timeout when its task completes.
+
+The Python SDK, the PHP SDK, the Rust SDK and the versioned clock of the
+Workflow external-worker runner follow this rule. It needs Python SDK 2.31.0,
+PHP SDK 3.37.0 or Rust SDK 4.31.0. Embedded `Workflow::now()` is unchanged: it
+moves to the condition resolution's recorded time, so a clock read right after
+a satisfied condition wait is not portable between the embedded engine and the
+service SDKs.
+
+**Upgrading.** Earlier Python releases report the clock as unavailable after a
+condition wait. Earlier PHP and Rust releases replay the `ConditionWaitSatisfied`
+time, which their first execution could not read. A running workflow that
+branches on the read after a condition wait takes the other branch when it
+replays under these releases. Put such code behind a version check or drain
+those runs first.
+[Shared conformance case](https://github.com/durable-workflow/.github/tree/main/conformance/replay-clock)
 
 A deadline loop around a durable timer therefore terminates, and the
 difference between reads after two durable steps measures their recorded
@@ -1049,7 +1088,10 @@ These APIs are deterministic where provided, but they do not share one clock:
 The service-mode clocks share one contract. Embedded `Workflow::now()` also moves to the recorded time of an inline step such as a
 side effect, where the service-mode clocks report the time as unavailable, so
 such a read is not portable (see
-[Clock reads after inline steps are not portable](#inline-step-clock-reads)). Port
+[Clock reads after inline steps are not portable](#inline-step-clock-reads)).
+It also moves to a satisfied condition wait's resolution time, where the
+service-mode clocks keep the previous value (see
+[Condition waits](#condition-wait-clock)). Port
 the durable operation and deadline policy rather than assuming that every clock
 helper behaves identically.
 

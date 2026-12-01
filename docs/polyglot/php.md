@@ -335,8 +335,11 @@ lists every unit.
 `WorkflowContext::replayNow()` returns replay-safe UTC business time as a
 `DateTimeImmutable`. At ordinary entry it is the run's start (for a redrive successor, the original run's start) from the task's
 `replay_clock` (Server 3.6.0 and later). After each supported consumed durable
-step (activities, timers, child workflows, condition waits, validated groups)
-it is that step's recorded time. Repeated reads between durable steps return
+step (activities, timers, child workflows, validated groups) it is that step's
+recorded time. A satisfied condition wait keeps the previous value, and a
+condition wait that times out returns its timeout timer's recorded time (PHP SDK
+3.37.0 and later; see [Condition waits](./python.md#condition-wait-clock)).
+Repeated reads between durable steps return
 the same value, and every replay returns the same values. After `select()`, the
 clock returns the recorded selection decision's time (PHP SDK 3.36.0 and later),
 even when a losing member finishes later. Order emitted events by stream offset,

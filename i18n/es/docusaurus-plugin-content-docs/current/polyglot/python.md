@@ -849,9 +849,11 @@ servicio (`WorkflowContext::replayNow()`) ofrecen el mismo reloj.
   lugar las horas de inserción en el historial, de despacho ni de lease.
 - Después de un paso duradero compatible devuelve la hora registrada de ese
   paso: actividades, temporizadores, workflows hijos, grupos validados y
-  selecciones duraderas en todos los SDK, esperas de condiciones en los SDK de
-  PHP y Rust, y esperas de señales persistidas en Rust. Python informa que el
-  reloj no está disponible después de una espera de condición.
+  selecciones duraderas en todos los SDK, y esperas de señales persistidas en
+  Rust.
+- Una espera de condición satisfecha no mueve el reloj, y una espera de
+  condición que agota su tiempo devuelve la hora registrada de su temporizador
+  de timeout. Consulta [Esperas de condiciones](#condition-wait-clock).
 - Las lecturas repetidas entre pasos duraderos devuelven el mismo valor, y cada replay del run devuelve los mismos valores. No se garantiza que el reloj sea monótono: un límite demostrado posterior puede llevar una hora registrada anterior.
 
 En Python, un grupo paralelo completado que solo contiene temporizadores
@@ -872,6 +874,47 @@ necesita Python SDK 2.30.0, Rust SDK 4.29.0, PHP SDK 3.36.0 o Workflow 2.46.5;
 las versiones anteriores informan que el reloj no está disponible después de
 una selección.
 [Verificación de Python](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326) · [Verificación de PHP](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Verificación de Rust](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Verificación de Workflow](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
+
+##### Esperas de condiciones {#condition-wait-clock}
+
+Una espera de condición que vuelve satisfecha deja el reloj donde estaba: la
+lectura posterior a la espera devuelve el valor que el workflow leyó justo
+antes, incluido un valor no disponible. Esto es igual en la primera ejecución y
+en cada replay. Abarca un predicado que ya era verdadero, una espera que
+satisface una señal o una actualización, y una espera que se reabrió antes de
+satisfacerse.
+
+El motivo es el momento en que Server registra la resolución. Para un worker
+externo, Server escribe `ConditionWaitSatisfied` solo cuando se completa la
+tarea de workflow que evaluó el predicado. Para entonces el código posterior a
+la espera ya se ha ejecutado, así que la primera ejecución no puede leer esa
+hora, y un replay que la leyera devolvería un valor distinto.
+
+Una espera de condición que agota su tiempo devuelve la hora registrada de su
+`TimerFired` de timeout de condición. Server registra ese evento cuando se
+dispara el temporizador, antes de la tarea de workflow que reanuda el código,
+así que la primera ejecución y cada replay leen el mismo instante. Un evento
+`ConditionWaitTimedOut` de Core solo se usa cuando lleva ese mismo instante. Un
+timeout registrado en otro momento conserva el valor anterior. Eso incluye una
+espera de entrada ordenada, cuyo worker escribe el timeout cuando se completa
+su tarea.
+
+El SDK de Python, el SDK de PHP, el SDK de Rust y el reloj versionado del
+ejecutor de Workflow para workers externos siguen esta regla. Se necesita
+Python SDK 2.31.0, PHP SDK 3.37.0 o Rust SDK 4.31.0. `Workflow::now()`
+integrado no cambia: pasa a la hora registrada de la resolución de la
+condición, así que una lectura del reloj justo después de una espera de
+condición satisfecha no es portable entre el motor integrado y los SDK de
+servicio.
+
+**Al actualizar.** Las versiones anteriores de Python informan que el reloj no
+está disponible después de una espera de condición. Las versiones anteriores de
+PHP y Rust reproducen la hora de `ConditionWaitSatisfied`, que su primera
+ejecución no podía leer. Un workflow en ejecución que ramifica según la lectura
+posterior a una espera de condición toma la otra rama cuando hace replay con
+estas versiones. Pon ese código detrás de una comprobación de versión o drena
+primero esos runs.
+[Caso de conformidad compartido](https://github.com/durable-workflow/.github/tree/main/conformance/replay-clock)
 
 Por eso un bucle con plazo alrededor de un temporizador duradero termina, y la
 diferencia entre lecturas después de dos pasos duraderos mide el tiempo
@@ -976,7 +1019,9 @@ Los relojes del modo servicio comparten un contrato. `Workflow::now()` integrado
 como un efecto secundario, donde los relojes del modo servicio informan la hora
 como no disponible, así que esa lectura no es portable (consulta
 [Las lecturas del reloj tras pasos en línea no son portables](#inline-step-clock-reads)).
-Traslada la operación duradera y la política de plazos en
+También pasa a la hora de resolución de una espera de condición satisfecha,
+donde los relojes del modo servicio conservan el valor anterior (consulta
+[Esperas de condiciones](#condition-wait-clock)). Traslada la operación duradera y la política de plazos en
 lugar de suponer que todos los helpers de reloj se comportan igual.
 
 #### Ordena eventos emitidos mediante secuencias {#order-emitted-events-with-sequence-values}
