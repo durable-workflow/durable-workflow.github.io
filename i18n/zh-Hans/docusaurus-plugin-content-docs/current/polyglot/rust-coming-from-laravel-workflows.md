@@ -94,7 +94,7 @@ async fn decide(
 - **continue-as-new**，用于长时间运行和循环的工作流，并带有历史大小预算。
 - **心跳和已确认的检查点**，用于长时间运行的活动。
 - **版本控制**，在部署修改后的工作流代码之前使用 `ctx.patched` 和重放测试（`durable_workflow::testing`）。
-- **inbox 和 outbox 模式**。消息流按顺序传递入站消息，副作用只记录一次。inbox 和 outbox 模式源自 Durable Workflow（[durable-workflow/workflow#309](https://github.com/durable-workflow/workflow/pull/309) 和 [#311](https://github.com/durable-workflow/workflow/pull/311)，2026 年 2 月）。
+- **inbox 和 outbox 模式**。消息流按顺序传递入站消息，副作用只记录一次。Durable Workflow 于 2026 年 2 月添加了 Inbox 和 Outbox 原语（[durable-workflow/workflow#309](https://github.com/durable-workflow/workflow/pull/309) 和 [#311](https://github.com/durable-workflow/workflow/pull/311)）。
 - **多语言 Worker**。由于负载使用同一个 Avro 值模式，同一个工作流可以调用用 PHP、Python 或 Rust 编写的活动。
 - **独立的运行时**。自托管 [Server](./server.md) 或 Durable Workflow Cloud 保存历史、定时器和任务队列，**Waterline** 显示每次运行及其历史和失败。
 
