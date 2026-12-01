@@ -21,6 +21,8 @@ import ProductPromotion from '@site/src/components/ProductPromotion';
 
 Utiliza esta guía para la interfaz del SDK de acceso general y continúa en la referencia generada de la API para tipos y métodos concretos. No necesitas una cuenta Cloud: la ruta principal utiliza el crate Rust publicado con un Server autohospedado. Los desarrolladores ya inscritos en el acceso anticipado controlado de Durable Workflow Cloud pueden elegir la ruta separada del [inicio rápido de runtime gestionado](./rust-cloud-quickstart.md).
 
+¿Vienes de los workflows de Laravel for Rust? Consulta [Migrar desde los workflows de Laravel (Rust)](./rust-coming-from-laravel-workflows.md).
+
 El SDK oficial de Rust permite crear workflows, además de ofrecer compatibilidad de protocolo. Rust permite escribir workflows deterministas, actividades y servicios de worker de larga duración con el mismo modelo de ejecución duradera que PHP y Python. El cliente asíncrono del plano de control inicia, señaliza, consulta, actualiza, cancela, termina y espera ejecuciones; el runtime del worker reproduce el historial, ejecuta manejadores de workflow/actividad/actualización, envía latidos de worker y actividad e intercambia cargas útiles independientes del lenguaje con Server autohospedado o un runtime de espacio de nombres de Cloud.
 
 La [página principal de documentación de Rust](https://rust.durable-workflow.com/) ofrece el índice del SDK y los puntos de entrada generales. Para módulos, structs, traits y métodos del crate, continúa en la [referencia generada de la API del SDK de Rust](https://rust.durable-workflow.com/durable_workflow/).
@@ -116,6 +118,8 @@ terminando esa espera lógica. Los workers anteriores pueden rechazar estos
 historiales. Mantén las ejecuciones afectadas en 4.12.0 o posterior y prueba
 la reproducción con el worker anterior previsto antes de revertir. Consulta las
 [notas de compatibilidad de la etiqueta 4.12.0](https://github.com/durable-workflow/sdk-rust/blob/4.12.0/CHANGELOG.md#4120).
+
+`ctx.wait_signal` espera una señal entregada después de que se abre la espera. Si una señal puede llegar antes, por ejemplo una aprobación enviada mientras una actividad todavía se ejecuta, espera con `wait_condition!` sobre `ctx.signals(..)`. `ctx.signals(name)` devuelve todas las señales con ese nombre que ha recibido la ejecución, así que la condición también ve las señales entregadas antes de la espera.
 
 ## Listas de workflows e historial completo de una ejecución {#workflow-lists-and-history}
 

@@ -26,6 +26,9 @@ Server sob sua administração. Desenvolvedores já inscritos no acesso
 antecipado controlado do Durable Workflow Cloud podem escolher o
 [início rápido com runtime gerenciado](./rust-cloud-quickstart.md), claramente separado.
 
+Vem dos workflows do Laravel for Rust? Veja [Vindo dos workflows do Laravel
+(Rust)](./rust-coming-from-laravel-workflows.md).
+
 O SDK Rust de primeira parte é uma interface de autoria de workflows, não
 apenas um cliente de compatibilidade de protocolo. Rust permite criar
 workflows determinísticos, atividades e serviços worker de longa duração no
@@ -166,6 +169,13 @@ essa espera lógica. Workers anteriores podem recusar esses históricos.
 Mantenha as execuções afetadas em 4.12.0 ou posterior e teste o replay com o
 worker anterior pretendido antes de reverter. Veja as
 [notas de compatibilidade da tag 4.12.0](https://github.com/durable-workflow/sdk-rust/blob/4.12.0/CHANGELOG.md#4120).
+
+`ctx.wait_signal` espera um sinal entregue depois que a espera é aberta. Quando
+um sinal pode chegar antes, por exemplo uma aprovação enviada enquanto uma
+atividade ainda está em execução, espere em `ctx.signals(..)` com
+`wait_condition!`. `ctx.signals(name)` retorna todos os sinais com esse nome
+recebidos pela execução, então a condição também vê sinais entregues antes da
+espera.
 
 ## Listas de workflows e histórico completo de uma execução {#workflow-lists-and-history}
 
