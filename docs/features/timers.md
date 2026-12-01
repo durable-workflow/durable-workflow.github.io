@@ -94,3 +94,7 @@ class DurationAwareWorkflow extends Workflow
 `Workflow::now()` advances as the executor replays history events — it returns `recorded_at` of the last activity completion, timer fire, signal receipt, condition resolution, or child workflow completion the replay has consumed. Before any event is consumed, it returns the run's `started_at`. Outside a workflow fiber (for example in an activity or a query method that forwards to a non-workflow helper), it falls back to wall-clock `now()`.
 
 Using `Workflow::now()` keeps your workflow deterministic: two replays of the same history produce the same time values, even if wall-clock time has advanced between them.
+
+Repeated reads between durable steps return the same value. A deadline loop around a durable timer therefore terminates, and the difference between reads after two durable steps is their recorded elapsed time. An inline step such as `sideEffect()` also moves `Workflow::now()` to its recorded time; the service-mode SDK clocks report that read as unavailable, so see [clock differences across SDKs](../polyglot/python.md#clock-differences-across-sdks) before porting such code.
+
+Don't use workflow time to order emitted events: several events can carry the same value. Order them by [Workflow Stream offset](../polyglot/workflow-streams.md), [outbox sequence](./message-streams.md) or a workflow-local counter.

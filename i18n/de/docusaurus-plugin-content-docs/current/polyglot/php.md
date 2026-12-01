@@ -346,7 +346,7 @@ listet alle Einheiten auf.
 verarbeiteten dauerhaften Schritt (Aktivitäten, Timer, Child-Workflows,
 Bedingungswartevorgänge, validierte Gruppen) ist es dessen aufgezeichnete Zeit.
 Wiederholte Lesevorgänge zwischen dauerhaften Schritten liefern denselben Wert,
-und jedes Replay liefert dieselben Werte.
+und jedes Replay liefert dieselben Werte. Nach `select()` liefert die Uhr die aufgezeichnete Zeit der Auswahlentscheidung (PHP SDK 3.36.0 und neuer), auch wenn ein unterlegenes Element später fertig wird. Ordnen Sie ausgegebene Ereignisse nach Stream-Offset, Outbox-Sequenz oder einem Workflow-lokalen Zähler, nicht nach diesem Zeitstempel.
 
 Wo das SDK die Zeit nicht nachweisen kann, wirft es
 `DurableWorkflow\Exception\ReplayClockUnavailable`. Das umfasst Seiteneffekte,

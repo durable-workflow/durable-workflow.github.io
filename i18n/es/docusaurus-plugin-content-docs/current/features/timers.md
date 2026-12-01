@@ -96,3 +96,7 @@ class DurationAwareWorkflow extends Workflow
 `Workflow::now()` avanza al reproducir eventos: devuelve el `recorded_at` de la última finalización de actividad, disparo de temporizador, recepción de señal, resolución de condición o finalización de hijo que haya consumido la reproducción. Antes de consumir eventos devuelve el `started_at` de la ejecución. Fuera de una fibra de workflow (por ejemplo, en una actividad o un método de consulta que delega en un helper ajeno al workflow), recurre al `now()` del reloj real.
 
 Usar `Workflow::now()` conserva el determinismo: dos reproducciones del mismo historial producen los mismos valores de tiempo aunque el reloj real haya avanzado.
+
+Las lecturas repetidas entre pasos duraderos devuelven el mismo valor. Por eso un bucle con plazo alrededor de un temporizador duradero termina, y la diferencia entre las lecturas tras dos pasos duraderos es el tiempo transcurrido registrado entre ellos. Un paso en línea como `sideEffect()` también mueve `Workflow::now()` a su hora registrada; los relojes de los SDK en modo servicio informan esa lectura como no disponible, así que consulta las [diferencias entre los relojes de los SDK](../polyglot/python.md#clock-differences-across-sdks) antes de portar ese código.
+
+No uses la hora del workflow para ordenar los eventos emitidos: varios eventos pueden llevar el mismo valor. Ordénalos por [offset de Workflow Stream](../polyglot/workflow-streams.md), [secuencia del outbox](./message-streams.md) o un contador local al workflow.

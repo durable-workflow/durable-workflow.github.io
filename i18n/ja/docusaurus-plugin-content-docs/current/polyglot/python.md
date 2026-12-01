@@ -707,26 +707,26 @@ Python で `ctx.now()` 同士を引いても、実処理時間や実時間での
   `replay_clock` として送ります。履歴の挿入時刻、ディスパッチ時刻、リース時刻が
   代わりに使われることはありません。
 - サポートされる永続ステップの後は、そのステップの記録時刻を返します。対象は
-  すべての SDK のアクティビティ、タイマー、子ワークフローに加え、SDK が対応する
-  シグナル待機と条件待機、および検証済みグループです。
+  すべての SDK のアクティビティ、タイマー、子ワークフロー、検証済みグループ、
+  永続的な選択に加え、PHP SDK と Rust SDK の条件待機、および Rust の永続化された
+  シグナル待機です。Python では、条件待機の後の時計は利用できないと報告されます。
 - 永続ステップの間で繰り返し読み取っても同じ値が返り、実行のどのリプレイでも同じ値が返ります。この時計の単調性は保証されません。後で証明された境界が、より早い記録時刻を持つことがあります。
 
 Python では、単純な永続タイマーだけを含む並列グループが完了すると、記録された
 発火時刻のうちミリ秒単位で最も遅いものを使います。同じミリ秒に発火した場合は、
 最初に定義されたタイマーの記録時刻を元の精度で返します。
 
-公開済みの PHP SDK、Rust SDK、Workflow の外部ワーカー用ランナーでは、アクティビティと
-タイマーを含む混在グループで同じリプレイ時刻が返りました。記録時刻を正規化して丸めた
-ミリ秒値が等しい場合、定義順で最初の要素の記録時刻を元の精度で返します。
-[公開版のリプレイ検証](https://github.com/durable-workflow/.github/issues/215#issuecomment-7302367138)
+公開済みの Python SDK、PHP SDK、Rust SDK、Workflow の外部ワーカー用ランナーでは、
+アクティビティとタイマーを含む混在グループで同じリプレイ時刻が返りました。記録時刻を
+正規化して丸めたミリ秒値が等しい場合、定義順で最初の要素の記録時刻を元の精度で返します。
+[公開版のリプレイ検証](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326)
 
-検証済みの永続的な選択の後、PHP SDK、Rust SDK、Workflow の外部ワーカー用
-ランナーは、記録された `SelectionResolved` の時刻を返します。他の要素が後で
-完了しても、元の精度の時刻がそのまま返ります。
-[PHP の検証](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Rust の検証](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Workflow の検証](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
-
-Python 2.29.0 では、選択の後に `ReplayClockUnavailable` が発生します。この
-変更は Python SDK のメインブランチにマージされています。[Python SDK の変更](https://github.com/durable-workflow/sdk-python/pull/404)
+検証済みの永続的な選択の後、すべての SDK と Workflow の外部ワーカー用ランナーは、
+記録された `SelectionResolved` の時刻を返します。他の要素が後で完了しても、元の精度の
+時刻がそのまま返ります。これには Python SDK 2.30.0、Rust SDK 4.29.0、PHP SDK 3.36.0、
+または Workflow 2.46.5 が必要です。それより前のリリースでは、選択の後の時計は利用
+できないと報告されます。
+[Python の検証](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326) · [PHP の検証](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Rust の検証](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Workflow の検証](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
 
 そのため、永続タイマーを囲む期限ループは終了し、2 つの永続ステップの後の
 読み取り値の差は、記録された経過時間を表します。

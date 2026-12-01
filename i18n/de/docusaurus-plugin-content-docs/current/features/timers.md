@@ -110,3 +110,7 @@ Nicht-Workflow-Helfer delegiert, fällt es auf die Echtzeit `now()` zurück.
 Mit `Workflow::now()` bleibt Ihr Workflow deterministisch: Zwei Replays
 derselben Historie erzeugen dieselben Zeitwerte, selbst wenn dazwischen reale
 Zeit vergangen ist.
+
+Wiederholte Lesevorgänge zwischen dauerhaften Schritten liefern denselben Wert. Eine Fristschleife um einen dauerhaften Timer endet daher, und die Differenz zwischen Lesevorgängen nach zwei dauerhaften Schritten ist deren aufgezeichnete verstrichene Zeit. Auch ein Inline-Schritt wie `sideEffect()` setzt `Workflow::now()` auf seine aufgezeichnete Zeit; die Uhren der SDKs im Service-Modus melden diesen Lesevorgang als nicht verfügbar. Lesen Sie daher die [Unterschiede zwischen den SDK-Uhren](../polyglot/python.md#clock-differences-across-sdks), bevor Sie solchen Code portieren.
+
+Verwenden Sie die Workflow-Zeit nicht, um ausgegebene Ereignisse zu ordnen: Mehrere Ereignisse können denselben Wert tragen. Ordnen Sie sie nach [Workflow-Stream-Offset](../polyglot/workflow-streams.md), [Outbox-Sequenz](./message-streams.md) oder einem Workflow-lokalen Zähler.

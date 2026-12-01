@@ -871,9 +871,10 @@ mode service (`WorkflowContext::replayNow()`) fournissent la même horloge.
   d'insertion dans l'historique, de distribution et de bail ne sont jamais
   utilisées à la place.
 - Après une étape durable prise en charge, elle renvoie l'heure enregistrée de
-  cette étape : activités, temporisateurs et workflows enfants dans chaque SDK,
-  attentes de signaux et de conditions là où le SDK les prend en charge, et
-  groupes validés.
+  cette étape : activités, temporisateurs, workflows enfants, groupes validés et
+  sélections durables dans chaque SDK, attentes de conditions dans les SDK PHP
+  et Rust, et attentes de signaux persistées dans Rust. Python signale
+  l'horloge comme indisponible après une attente de condition.
 - Les lectures répétées entre étapes durables renvoient la même valeur, et chaque replay du run renvoie les mêmes valeurs. L'horloge n'est pas garantie monotone : une limite prouvée ultérieure peut porter une heure enregistrée antérieure.
 
 En Python, un groupe parallèle terminé qui ne contient que des temporisateurs
@@ -881,21 +882,20 @@ durables simples utilise l'heure de déclenchement enregistrée la plus récente
 à la milliseconde près. En cas d'égalité, l'horloge renvoie l'heure enregistrée
 du premier temporisateur déclaré, avec sa précision d'origine.
 
-Les versions publiées des SDK PHP et Rust et de l'exécuteur Workflow pour
-workers externes ont renvoyé la même heure de replay pour un groupe mêlant une
-activité et un temporisateur. Si les heures enregistrées s'arrondissent à la
-même milliseconde canonique, l'horloge renvoie celle du premier élément
+Les versions publiées des SDK Python, PHP et Rust et de l'exécuteur Workflow
+pour workers externes ont renvoyé la même heure de replay pour un groupe mêlant
+une activité et un temporisateur. Si les heures enregistrées s'arrondissent à
+la même milliseconde canonique, l'horloge renvoie celle du premier élément
 déclaré avec sa précision d'origine.
-[Test de replay des versions publiées](https://github.com/durable-workflow/.github/issues/215#issuecomment-7302367138)
+[Test de replay des versions publiées](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326)
 
-Après une sélection durable validée, les SDK PHP et Rust et l'exécuteur
-Workflow pour les workers externes renvoient l'heure enregistrée de
-`SelectionResolved`. Elle garde toute sa précision si un autre membre
-se termine plus tard.
-[Vérification PHP](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Vérification Rust](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Vérification Workflow](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
-
-Python 2.29.0 lève `ReplayClockUnavailable` après une sélection. La
-modification figure dans la branche principale du SDK. [Modification Python](https://github.com/durable-workflow/sdk-python/pull/404)
+Après une sélection durable validée, chaque SDK et l'exécuteur Workflow pour
+les workers externes renvoient l'heure enregistrée de `SelectionResolved`.
+Elle garde toute sa précision si un autre membre se termine plus tard. Il faut
+pour cela Python SDK 2.30.0, Rust SDK 4.29.0, PHP SDK 3.36.0 ou Workflow
+2.46.5 ; les versions antérieures signalent l'horloge comme indisponible après
+une sélection.
+[Vérification Python](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326) · [Vérification PHP](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Vérification Rust](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Vérification Workflow](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
 
 Une boucle à échéance autour d'un temporisateur durable se termine donc, et
 l'écart entre des lectures effectuées après deux étapes durables mesure leur

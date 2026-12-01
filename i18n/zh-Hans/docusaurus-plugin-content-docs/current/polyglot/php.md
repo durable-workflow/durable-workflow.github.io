@@ -247,7 +247,7 @@ $receipt = $ctx->activity('payments.capture', [$orderId], [
 `WorkflowContext::replayNow()` 以 `DateTimeImmutable` 返回对重放安全的 UTC
 业务时间。在普通入口处，它是任务 `replay_clock`（Server 3.6.0 及更高版本）中的运行开始时间（对重新驱动的后继运行而言，是原始运行的开始时间）。在每个受支持的已消费持久步骤（活动、定时器、子工作流、条件等待、
 经过验证的组）之后，它是该步骤的记录时间。在持久步骤之间重复读取会返回同一个
-值，每次重放都会返回相同的值。
+值，每次重放都会返回相同的值。在 `select()` 之后，时钟返回已记录的选择决定时间（PHP SDK 3.36.0 及更高版本），即使落选成员稍后才完成也是如此。请按流偏移量、发件箱序列或工作流本地计数器排列发出的事件，而不要按此时间戳排序。
 
 当 SDK 无法证明时间时，它会抛出 `DurableWorkflow\Exception\ReplayClockUnavailable`。
 这包括副作用、版本标记和本地活动，在 Core 为其定义持久化时间之前，它们保持

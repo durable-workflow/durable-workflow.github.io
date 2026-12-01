@@ -348,7 +348,7 @@ replay como `DateTimeImmutable`. Na entrada normal, é o início do run (para um
 durável consumido compatível (atividades, temporizadores, workflows filhos,
 esperas de condições, grupos validados), é o horário registrado desse passo.
 Leituras repetidas entre passos duráveis retornam o mesmo valor, e cada replay
-retorna os mesmos valores.
+retorna os mesmos valores. Depois de `select()`, o relógio retorna o horário registrado da decisão de seleção (PHP SDK 3.36.0 e posteriores), mesmo quando um membro perdedor termina mais tarde. Ordene os eventos emitidos por offset do stream, sequência da outbox ou um contador local ao workflow, não por este horário.
 
 Quando o SDK não consegue comprovar o horário, ele lança
 `DurableWorkflow\Exception\ReplayClockUnavailable`. Isso inclui efeitos
