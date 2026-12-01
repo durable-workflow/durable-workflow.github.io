@@ -128,6 +128,10 @@ Añade el crate a tu aplicación de Laravel for Rust:
 
 ```sh
 cargo add durable-workflow-laravel
+# Laravel for Rust needs a newer compiler, so skip the core crate's default
+# Rust 1.86 dependency pin, as the integration does.
+cargo add durable-workflow --no-default-features
+cargo add laravel-rust@=0.1.2 --rename laravel
 ```
 
 ## Registrar el provider {#register-the-provider}
