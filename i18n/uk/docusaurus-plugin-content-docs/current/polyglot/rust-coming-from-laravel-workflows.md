@@ -111,10 +111,7 @@ async fn decide(
 - **Версіонування** з `ctx.patched` і replay-тестами (`durable_workflow::testing`) перед
   розгортанням зміненого коду workflow.
 - **Патерни inbox і outbox**. Потоки повідомлень передають вхідні повідомлення по порядку, а
-  побічні ефекти записуються один раз. Durable Workflow додав примітиви Inbox і Outbox у
-  лютому 2026 року
-  ([durable-workflow/workflow#309](https://github.com/durable-workflow/workflow/pull/309) і
-  [#311](https://github.com/durable-workflow/workflow/pull/311)).
+  побічні ефекти записуються один раз.
 - **Поліглотні workers**. Той самий workflow може викликати activities, написані на PHP, Python
   або Rust, бо payloads використовують одну схему значень Avro.
 - **Власний runtime**. Самостійно розгорнутий [Server](./server.md) або Durable Workflow Cloud

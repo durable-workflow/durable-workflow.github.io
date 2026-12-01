@@ -113,10 +113,7 @@ aussi les signaux livrés avant l’attente.
 - **La gestion des versions** avec `ctx.patched` et des tests de relecture
   (`durable_workflow::testing`) avant de déployer du code de workflow modifié.
 - **Les patterns inbox et outbox**. Les flux de messages transportent les messages entrants dans
-  l’ordre, et les effets de bord sont enregistrés une seule fois. Durable Workflow a ajouté
-  les primitives Inbox et Outbox en février 2026
-  ([durable-workflow/workflow#309](https://github.com/durable-workflow/workflow/pull/309) et
-  [#311](https://github.com/durable-workflow/workflow/pull/311)).
+  l’ordre, et les effets de bord sont enregistrés une seule fois.
 - **Des workers polyglottes**. Le même workflow peut appeler des activités écrites en PHP,
   Python ou Rust, car les payloads utilisent un seul schéma de valeurs Avro.
 - **Un runtime dédié**. Le [Server](./server.md) auto-hébergé ou Durable Workflow Cloud conserve

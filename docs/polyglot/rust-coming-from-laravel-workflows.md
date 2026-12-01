@@ -110,9 +110,7 @@ delivered before the wait.
 - **Versioning** with `ctx.patched` and replay tests (`durable_workflow::testing`) before you
   deploy changed workflow code.
 - **Inbox and outbox patterns**. Message streams carry ordered inbound messages, and side
-  effects are recorded once. Durable Workflow added Inbox and Outbox primitives in February
-  2026 ([durable-workflow/workflow#309](https://github.com/durable-workflow/workflow/pull/309)
-  and [#311](https://github.com/durable-workflow/workflow/pull/311)).
+  effects are recorded once.
 - **Polyglot workers**. The same workflow can call activities written in PHP, Python or Rust,
   because payloads use one Avro value schema.
 - **A runtime of its own**. The self-hosted [Server](./server.md) or Durable Workflow Cloud
