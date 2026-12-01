@@ -881,6 +881,13 @@ durables simples utilise l'heure de déclenchement enregistrée la plus récente
 à la milliseconde près. En cas d'égalité, l'horloge renvoie l'heure enregistrée
 du premier temporisateur déclaré, avec sa précision d'origine.
 
+Les versions publiées des SDK PHP et Rust et de l'exécuteur Workflow pour
+workers externes ont renvoyé la même heure de replay pour un groupe mêlant une
+activité et un temporisateur. Si les heures enregistrées s'arrondissent à la
+même milliseconde canonique, l'horloge renvoie celle du premier élément
+déclaré avec sa précision d'origine.
+[Test de replay des versions publiées](https://github.com/durable-workflow/.github/issues/215#issuecomment-7302367138)
+
 Une boucle à échéance autour d'un temporisateur durable se termine donc, et
 l'écart entre des lectures effectuées après deux étapes durables mesure leur
 temps écoulé enregistré :

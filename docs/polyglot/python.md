@@ -940,6 +940,12 @@ In Python, a completed parallel group containing only plain durable timers uses
 the latest recorded firing time at millisecond precision. On a tie, the clock
 returns the first authored timer's recorded time at its original precision.
 
+Published releases of the PHP SDK, Rust SDK, and Workflow external-worker
+runner returned the same replay time for a mixed activity and timer group.
+When the members' recorded times round to the same canonical millisecond,
+the clock returns the first member in the written order, at its original
+precision. [Published replay check](https://github.com/durable-workflow/.github/issues/215#issuecomment-7302367138)
+
 A deadline loop around a durable timer therefore terminates, and the
 difference between reads after two durable steps measures their recorded
 elapsed time:

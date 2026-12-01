@@ -881,6 +881,13 @@ einfachen dauerhaften Timern die späteste aufgezeichnete Auslösezeit mit
 Millisekundengenauigkeit. Bei Gleichstand gibt die Uhr die aufgezeichnete Zeit
 des zuerst definierten Timers in ihrer ursprünglichen Genauigkeit zurück.
 
+Die veröffentlichten Versionen des PHP-SDK, des Rust-SDK und des
+Workflow-Runners für externe Worker lieferten dieselbe Replay-Zeit für eine
+gemischte Gruppe aus Aktivität und Timer. Werden die aufgezeichneten Zeiten
+auf dieselbe kanonische Millisekunde gerundet, gibt die Uhr die Zeit des
+zuerst definierten Elements mit ihrer ursprünglichen Genauigkeit zurück.
+[Replay-Prüfung der veröffentlichten Versionen](https://github.com/durable-workflow/.github/issues/215#issuecomment-7302367138)
+
 Eine Fristschleife um einen dauerhaften Timer endet daher, und die Differenz
 zwischen Lesevorgängen nach zwei dauerhaften Schritten misst deren
 aufgezeichnete verstrichene Zeit:

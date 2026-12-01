@@ -857,6 +857,12 @@ duraderos simples usa la hora de disparo registrada más reciente, con precisió
 de milisegundos. En caso de empate, el reloj devuelve la hora registrada del
 primer temporizador definido con su precisión original.
 
+Las versiones publicadas de los SDK de PHP y Rust y del ejecutor de Workflow
+para workers externos devolvieron la misma hora de replay para un grupo mixto
+de actividad y temporizador. Si las horas registradas se redondean al mismo
+milisegundo canónico, el reloj devuelve la del primer elemento definido con su
+precisión original. [Prueba de replay de las versiones publicadas](https://github.com/durable-workflow/.github/issues/215#issuecomment-7302367138)
+
 Por eso un bucle con plazo alrededor de un temporizador duradero termina, y la
 diferencia entre lecturas después de dos pasos duraderos mide el tiempo
 transcurrido registrado entre ellos:

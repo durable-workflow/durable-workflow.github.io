@@ -879,6 +879,13 @@ simples usa o horário de disparo registrado mais recente, com precisão de
 milissegundos. Em caso de empate, o relógio retorna o horário registrado do
 primeiro temporizador definido, com a precisão original.
 
+As versões publicadas dos SDKs de PHP e Rust e do executor do Workflow para
+workers externos retornaram o mesmo horário de replay para um grupo misto de
+atividade e temporizador. Se os horários registrados forem arredondados para
+o mesmo milissegundo canônico, o relógio retorna o do primeiro elemento
+definido com a precisão original.
+[Teste de replay das versões publicadas](https://github.com/durable-workflow/.github/issues/215#issuecomment-7302367138)
+
 Por isso, um loop com prazo em torno de um temporizador durável termina, e a
 diferença entre leituras feitas após dois passos duráveis mede o tempo
 decorrido registrado entre eles:
