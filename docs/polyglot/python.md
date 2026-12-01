@@ -933,10 +933,12 @@ The Rust (`WorkflowContext::replay_now()`) and PHP service-mode
   used instead.
 - After a supported durable step it returns that step's recorded time:
   activities, timers, child workflows, validated groups and durable selections
-  in every SDK, and persisted signal waits in Rust.
+  in every SDK.
 - A satisfied condition wait does not move the clock, and a condition wait that
   times out returns the recorded time of its timeout timer. See
-  [Condition waits](#condition-wait-clock).
+  [Condition waits](#condition-wait-clock). A satisfied signal wait in Rust
+  (Rust SDK 4.32.0 and later) also keeps the previous value, for the same
+  reason.
 - Repeated reads between durable steps return the same value, and every replay of the run returns the same values. The clock is not guaranteed to be monotonic: a later proved boundary can carry an earlier recorded time.
 
 In Python, a completed parallel group containing only plain durable timers uses

@@ -916,11 +916,14 @@ Consultez le [guide de journalisation publié](https://github.com/durable-workfl
 `WorkflowContext::replay_now()` renvoie l'heure métier UTC sûre pour le replay
 sous la forme `Result<DateTime<Utc>>`. À l'entrée ordinaire, c'est le début du run (pour un successeur de redrive, le début du run d'origine) issu du `replay_clock` de la tâche (Server 3.6.0 et ultérieur). Après chaque
 étape durable consommée prise en charge (activités, temporisateurs, workflows
-enfants, attentes de signaux, groupes validés), c'est l'heure enregistrée de
-cette étape. Une attente de condition satisfaite conserve la valeur précédente,
+enfants, groupes validés), c'est l'heure enregistrée de cette étape. Une attente de condition satisfaite conserve la valeur précédente,
 et une attente de condition qui expire renvoie l'heure enregistrée de son
 temporisateur d'expiration (Rust SDK 4.31.0 et ultérieur ; voir
-[Attentes de conditions](./python.md#condition-wait-clock)). Les lectures répétées entre étapes durables
+[Attentes de conditions](./python.md#condition-wait-clock)). Une attente de
+signal satisfaite conserve aussi la valeur précédente (Rust SDK 4.32.0 et
+ultérieur), car le Server n'enregistre `SignalApplied` qu'à la fin de la tâche
+de workflow qui reprend l'exécution. Les versions antérieures rejouent l'heure
+de `SignalApplied`, que leur première exécution ne pouvait pas lire. Les lectures répétées entre étapes durables
 renvoient la même valeur, et chaque replay renvoie les mêmes valeurs. Après `select()` ou `select_keyed()`, l'horloge renvoie l'heure enregistrée de la décision de sélection (Rust SDK 4.29.0 et ultérieur), même si un membre perdant se termine plus tard. Ordonnez les événements émis par offset de stream, séquence de l'outbox ou compteur local au workflow, et non par cet horodatage.
 
 Lorsque le SDK ne peut pas prouver l'heure, il renvoie

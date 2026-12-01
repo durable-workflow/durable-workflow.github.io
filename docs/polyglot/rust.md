@@ -906,11 +906,14 @@ See the [published logging guide](https://github.com/durable-workflow/sdk-rust/b
 
 `WorkflowContext::replay_now()` returns replay-safe UTC business time as
 `Result<DateTime<Utc>>`. At ordinary entry it is the run's start (for a redrive successor, the original run's start) from the task's `replay_clock` (Server 3.6.0 and later). After each supported consumed
-durable step (activities, timers, child workflows, signal waits, validated
-groups) it is that step's recorded time. A satisfied condition wait keeps the
-previous value, and a condition wait that times out returns its timeout timer's
-recorded time (Rust SDK 4.31.0 and later; see
-[Condition waits](./python.md#condition-wait-clock)). Repeated reads between
+durable step (activities, timers, child workflows, validated groups) it is that
+step's recorded time. A satisfied condition wait keeps the previous value, and a
+condition wait that times out returns its timeout timer's recorded time (Rust
+SDK 4.31.0 and later; see [Condition waits](./python.md#condition-wait-clock)).
+A satisfied signal wait also keeps the previous value (Rust SDK 4.32.0 and
+later), because the Server records `SignalApplied` only when the resuming
+workflow task completes. Earlier releases replay the `SignalApplied` time, which
+their first execution could not read. Repeated reads between
 durable steps return the same value, and every replay returns the same values.
 After `select()` or `select_keyed()`, the clock returns the recorded selection
 decision's time (Rust SDK 4.29.0 and later), even when a losing member finishes

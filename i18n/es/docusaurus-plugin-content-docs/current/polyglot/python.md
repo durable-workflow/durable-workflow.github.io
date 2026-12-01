@@ -849,11 +849,12 @@ servicio (`WorkflowContext::replayNow()`) ofrecen el mismo reloj.
   lugar las horas de inserción en el historial, de despacho ni de lease.
 - Después de un paso duradero compatible devuelve la hora registrada de ese
   paso: actividades, temporizadores, workflows hijos, grupos validados y
-  selecciones duraderas en todos los SDK, y esperas de señales persistidas en
-  Rust.
+  selecciones duraderas en todos los SDK.
 - Una espera de condición satisfecha no mueve el reloj, y una espera de
   condición que agota su tiempo devuelve la hora registrada de su temporizador
-  de timeout. Consulta [Esperas de condiciones](#condition-wait-clock).
+  de timeout. Consulta [Esperas de condiciones](#condition-wait-clock). Una
+  espera de señal satisfecha en Rust (Rust SDK 4.32.0 y posteriores) también
+  conserva el valor anterior, por el mismo motivo.
 - Las lecturas repetidas entre pasos duraderos devuelven el mismo valor, y cada replay del run devuelve los mismos valores. No se garantiza que el reloj sea monótono: un límite demostrado posterior puede llevar una hora registrada anterior.
 
 En Python, un grupo paralelo completado que solo contiene temporizadores
