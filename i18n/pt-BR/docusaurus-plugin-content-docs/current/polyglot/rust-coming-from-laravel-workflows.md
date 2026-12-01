@@ -1,0 +1,293 @@
+---
+sidebar_position: 6
+title: Vindo dos workflows do Laravel (Rust)
+description: Mova workflows do Laravel for Rust para o Durable Workflow com o crate durable-workflow-laravel e associe cada conceito de workflow ao seu equivalente no Durable Workflow.
+tags:
+  - Rust
+  - Laravel
+  - migration
+  - workers
+keywords:
+  - Laravel for Rust
+  - laravel-rust
+  - durable-workflow-laravel
+  - migração de workflows em Rust
+  - cargo artisan
+---
+
+# Vindo dos workflows do Laravel (Rust) {#coming-from-laravel-workflows-rust}
+
+O Laravel for Rust (`laravel-rust`) inclui workflows duráveis. O método `handle` de uma struct
+`#[workflow]` grava cada `run.step` em um armazenamento e retoma a partir do último passo
+gravado. Isso atende muitas aplicações. Esta página é para o momento em que você precisa de mais
+do que uma sequência de passos, esperas e pausas em uma fila. Alguns exemplos são workflows
+filhos, sinais e consultas, passos em paralelo, continue-as-new, heartbeats de atividades,
+versionamento, workers em outras linguagens ou um runtime com histórico e interface próprios.
+
+O Durable Workflow roda na mesma aplicação. O crate `durable-workflow-laravel` adiciona um
+service provider, um ponto de entrada `DurableWorkflow` injetável, um comando
+`durable-workflow:work` e um fake para testes. Os dois tipos de workflow podem rodar lado a lado
+enquanto você os migra um de cada vez.
+
+## Conceitos lado a lado {#concepts-side-by-side}
+
+| Laravel for Rust | Durable Workflow | Observações |
+| --- | --- | --- |
+| `#[workflow] impl Checkout { async fn handle(self, run: &Run) }` | `worker.register_typed_workflow("orders.checkout", checkout)` | O corpo do workflow é reexecutado a partir do histórico do Server, então precisa ser determinístico. |
+| `run.step("charge card", work)` | `ctx.activity_typed("orders.charge", input)` | Uma atividade roda em qualquer worker que consulte sua fila de tarefas, com política de novas tentativas e timeouts próprios (`ActivityOptions`). |
+| `Step::tries` / `Step::backoff` / `Step::timeout` | `ActivityOptions::retry_policy`, `start_to_close_timeout`, `schedule_to_close_timeout`, `heartbeat_timeout` | Atividades podem informar progresso por heartbeat e retomar a partir de um checkpoint. |
+| `run.sleep(3.days())` | `ctx.sleep(Duration::from_secs(3 * 86_400))` | Um temporizador durável mantido pelo Server. |
+| `run.wait_for::<T>(token)` e `workflow::resume(token, value)` | Um sinal: `workflows.signal(id, "approve", value)` e, no workflow, `wait_condition!` sobre `ctx.signals("approve")` | Sinais são endereçados pelo ID do workflow e pelo nome, não por um token. |
+| `run.inbox_for::<T>(token)` e `Inbox::next` | Sinais repetidos lidos com `ctx.signals(name)`, ou um fluxo de mensagens (`ctx.message_stream(name)`) | Ambos mantêm cada valor na ordem de chegada. |
+| `Wait::resume_url` / `webhook_url` | Uma rota da sua aplicação que chama `DurableWorkflow::signal` ou `update` | Você escolhe a URL, a autenticação e a validação. |
+| `Wait::timeout(5.days())` | `wait_condition!(ctx, "approved", timeout: Duration::from_secs(5 * 86_400), ...)` | Retorna `ConditionWaitResult::TimedOut` em vez de `None`. |
+| `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | Escopos de cancelamento cooperativo também estão disponíveis. |
+| `workflow::find(run_id)` / `RunInfo` | `client.describe_workflow(id)`, o histórico da execução e o Waterline | |
+| `OnboardUser { .. }.start().await` | `workflows.start("users.onboard", input).await` | Inicia na fila de tarefas configurada com um ID gerado, a menos que `StartOptions` defina outros valores. |
+| `workflow::fake()` e `assert_started` | `DurableWorkflow::fake(&app)` e `assert_workflow_started` | Veja [Testar com o fake](#test-with-the-fake). |
+| `cargo artisan queue:work` executa os avanços | `cargo artisan durable-workflow:work` | Workers consultam o Server. Seu banco de dados não precisa de tabelas de workflow. |
+
+### Esperar uma aprovação {#waiting-for-an-approval}
+
+Um workflow do Laravel espera um token e retoma a partir de uma URL:
+
+```rust
+let decision = run.wait::<Decision>();
+let approve = decision.resume_url(Decision::Approved)?.to_string();
+run.step("email the manager", email(approve)).await?;
+let decision = decision.timeout(3.days()).await?;
+```
+
+No Durable Workflow, o workflow espera um sinal, e uma rota comum o envia:
+
+```rust
+worker.register_typed_workflow("expenses.approve", |ctx, expense: Expense| async move {
+    ctx.activity_typed::<_, ()>("expenses.email_manager", expense.clone()).await?;
+
+    let signals = ctx.clone();
+    let outcome = wait_condition!(
+        ctx,
+        "decision",
+        timeout: Duration::from_secs(3 * 86_400),
+        move || Ok(!signals.signals("decide")?.is_empty()),
+    )
+    .await?;
+
+    Ok(outcome.is_timed_out())
+});
+worker.declare_workflow_signals("expenses.approve", &["decide"])?;
+```
+
+```rust
+async fn decide(
+    workflows: Inject<DurableWorkflow>,
+    Params(id): Params<String>,
+    Json(decision): Json<Decision>,
+) -> laravel::Result<StatusCode> {
+    workflows.signal(&id, "decide", decision).await?;
+
+    Ok(StatusCode::ACCEPTED)
+}
+```
+
+### Sinais que chegam antes da espera {#signals-before-the-wait}
+
+`ctx.wait_signal` espera um sinal entregue depois que a espera é aberta. Um sinal pode chegar
+antes, como uma aprovação enquanto uma atividade anterior ainda está em execução. Nesse caso,
+espere em `ctx.signals(..)` com `wait_condition!`, como faz o exemplo acima.
+`ctx.signals(name)` retorna todos os sinais com esse nome recebidos pela execução, então a
+condição também vê sinais entregues antes da espera.
+
+## O que você ganha {#what-you-gain}
+
+- **Workflows filhos** com histórico, novas tentativas, políticas de encerramento do pai e
+  cancelamento próprios.
+- **Sinais, consultas e atualizações**. Envie dados, leia o estado atual e altere o estado com
+  um resultado validado e confirmado.
+- **Passos em paralelo** com `ctx.parallel`, `join` e `select`, com uma política de falha por
+  grupo, e sagas com compensação.
+- **Continue-as-new** para workflows longos e em loop, com orçamentos de tamanho de histórico.
+- **Heartbeats e checkpoints confirmados** para atividades longas.
+- **Versionamento** com `ctx.patched` e testes de replay (`durable_workflow::testing`) antes de
+  implantar código de workflow alterado.
+- **Padrões inbox e outbox**. Fluxos de mensagens levam mensagens recebidas em ordem, e efeitos
+  colaterais são gravados uma única vez. Os padrões inbox e outbox surgiram no Durable Workflow
+  ([durable-workflow/workflow#309](https://github.com/durable-workflow/workflow/pull/309) e
+  [#311](https://github.com/durable-workflow/workflow/pull/311), fevereiro de 2026).
+- **Workers poliglotas**. O mesmo workflow pode chamar atividades escritas em PHP, Python ou
+  Rust, porque os payloads usam um único esquema de valores Avro.
+- **Um runtime próprio**. O [Server](./server.md) auto-hospedado ou o Durable Workflow Cloud
+  mantém o histórico, os temporizadores e as filas de tarefas, e o **Waterline** mostra cada
+  execução, seu histórico e suas falhas.
+
+## Instalação {#install}
+
+Adicione o crate à sua aplicação Laravel for Rust:
+
+```toml
+[dependencies]
+# Until durable-workflow-laravel is on crates.io, take both Durable Workflow
+# crates from its release tag, so they share one durable-workflow package.
+# Laravel for Rust needs a newer compiler, so skip the core crate's default
+# Rust 1.86 dependency pin, as the integration does.
+durable-workflow = { git = "https://github.com/durable-workflow/sdk-rust", tag = "durable-workflow-laravel-0.1.0", default-features = false }
+durable-workflow-laravel = { git = "https://github.com/durable-workflow/sdk-rust", tag = "durable-workflow-laravel-0.1.0" }
+laravel = { package = "laravel-rust", version = "=0.1.2" }
+```
+
+## Registrar o provider {#register-the-provider}
+
+O código de workflows e atividades usa tipos e macros do crate principal `durable-workflow`,
+então a aplicação também depende dele. A integração fixa uma versão exata do `laravel-rust`,
+porque a API do Laravel for Rust pode mudar em qualquer versão menor. Ela exige a mesma versão
+mínima de Rust que o Laravel for Rust.
+
+Registre o `DurableWorkflowServiceProvider` e adicione seus workflows e atividades no callback
+`worker`:
+
+```rust
+use durable_workflow_laravel::DurableWorkflowServiceProvider;
+
+fn main() -> std::process::ExitCode {
+    laravel::Application::configure()
+        .with_providers(|providers| {
+            providers.add(DurableWorkflowServiceProvider::new().worker(|mut worker, _app| {
+                worker.register_typed_workflow("orders.checkout", |ctx, order_id: u64| async move {
+                    ctx.activity_typed::<_, String>("orders.charge", order_id).await
+                });
+                worker.register_typed_activity("orders.charge", |_ctx, order_id: u64| async move {
+                    Ok(format!("charged order {order_id}"))
+                });
+                Ok(worker)
+            }));
+        })
+        .run()
+}
+```
+
+O callback `worker` recebe o `durable_workflow::Worker` que o `durable-workflow:work` executa,
+então pode registrar workflows, atividades, consultas e atualizações e definir qualquer opção do
+worker. Ele também recebe a `Application`. Atividades rodam fora do contexto de requisição do
+Laravel. Uma atividade que precisa de um serviço do Laravel executa seu corpo em
+`app.scope(..)`.
+
+Configure a conexão com `DURABLE_WORKFLOW_RUNTIME_URL`, `DURABLE_WORKFLOW_NAMESPACE`,
+`DURABLE_WORKFLOW_TASK_QUEUE` e as variáveis de credenciais `DURABLE_WORKFLOW_TOKEN`,
+`DURABLE_WORKFLOW_CLIENT_TOKEN` e `DURABLE_WORKFLOW_WORKER_TOKEN`. As configurações formam a
+seção `DurableWorkflowConfig`. O cliente da aplicação nunca recebe o token do worker, então um
+processo web pode rodar sem a credencial do worker. O
+[README do crate](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)
+lista cada configuração e seu valor padrão.
+
+## Executar um worker {#run-a-worker}
+
+```sh
+cargo artisan durable-workflow:work
+cargo artisan durable-workflow:work --queue orders --poll-timeout 10 --worker-id web-1
+```
+
+O comando cria um worker com a credencial do worker, executa os callbacks `worker` e consulta o
+Server. Ctrl+C ou SIGTERM para o worker depois das tarefas em andamento. O comando se recusa a
+iniciar sem workflows ou atividades registrados, ou com um nome de handler registrado duas
+vezes.
+
+## Iniciar workflows e interagir com eles {#start-and-interact}
+
+Os handlers recebem `Inject<DurableWorkflow>`:
+
+```rust
+use durable_workflow_laravel::{DurableWorkflow, StartOptions};
+use laravel::prelude::*;
+
+async fn checkout(workflows: Inject<DurableWorkflow>, Params(order_id): Params<u64>) -> laravel::Result<String> {
+    let workflow = workflows
+        .start_with("orders.checkout", order_id, StartOptions::new().id(format!("order-{order_id}")))
+        .await?;
+
+    Ok(workflow.id().to_owned())
+}
+
+async fn approve(workflows: Inject<DurableWorkflow>, Params(id): Params<String>) -> laravel::Result<()> {
+    workflows.signal(&id, "approve", ()).await?;
+    let status: String = workflows.query(&id, "status", ()).await?;
+    let note: String = workflows.update(&id, "note", "gift wrap").await?;
+
+    Ok(())
+}
+
+async fn receipt(workflows: Inject<DurableWorkflow>, Params(id): Params<String>) -> laravel::Result<String> {
+    let receipt: String = workflows.workflow(id).result().await?;
+
+    Ok(receipt)
+}
+```
+
+`start` usa a fila de tarefas configurada e um ID de workflow gerado, como
+`orders-checkout-<uuid>`. `start_with` aceita `StartOptions` para o ID, a fila de tarefas e os
+timeouts. Ambos retornam uma `WorkflowInstance`, que envia sinais, consultas e atualizações,
+cancela e espera o resultado tipado com `result::<T>()`. `DurableWorkflow::workflow(id)`
+retorna uma `WorkflowInstance` para um ID de workflow existente. Esperar um resultado funciona
+tanto com a instância de `start` quanto com uma de `workflow(id)`.
+`DurableWorkflow::client()` retorna o cliente do SDK para todo o resto.
+
+Fora de um handler, por exemplo em um job ou em uma tarefa agendada, resolva o mesmo ponto de
+entrada com `durable_workflow_laravel::workflows()`:
+
+```rust
+durable_workflow_laravel::workflows()
+    .await?
+    .signal("order-42", "approve", ())
+    .await?;
+```
+
+## Testar com o fake {#test-with-the-fake}
+
+`DurableWorkflow::fake(&app)` coloca um fake no contêiner e o retorna. Coloque o fake antes das
+requisições ou comandos que usam o serviço:
+
+```rust
+use durable_workflow_laravel::DurableWorkflow;
+use laravel::testing::prelude::*;
+use serde_json::json;
+
+#[laravel::test]
+async fn checkout_starts_the_workflow(app: Application) {
+    let workflows = DurableWorkflow::fake(&app);
+    workflows.set_query_result("order-42", "status", "approved");
+
+    app.post("/api/orders/42/checkout").await.assert_ok();
+
+    workflows
+        .assert_workflow_started_with("orders.checkout", 42)
+        .assert_workflow_started_where("orders.checkout", |started| started.workflow_id == "order-42");
+}
+```
+
+O fake grava inícios, sinais, consultas, atualizações, esperas de resultado e cancelamentos. Ele
+responde a consultas, atualizações e resultados com os valores definidos por
+`set_query_result`, `set_update_result` e `set_workflow_result`. Suas asserções são
+`assert_workflow_started`, `assert_workflow_started_with`, `assert_workflow_started_where`,
+`assert_workflow_started_times`, `assert_workflow_not_started`, `assert_nothing_started`,
+`assert_signal_sent`, `assert_signal_sent_with`, `assert_signal_not_sent`,
+`assert_query_requested`, `assert_query_requested_with`, `assert_update_requested`,
+`assert_update_requested_with`, `assert_result_requested` e `assert_cancel_requested`. Cada
+asserção retorna o fake, então as asserções podem ser encadeadas.
+
+Teste o próprio código do workflow com `durable_workflow::testing::WorkflowEnvironment`, que
+executa workflows e atividades sem um Server e reexecuta históricos gravados. Veja
+[Testes offline e replay](./rust.md#offline-testing-and-replay).
+
+## Migrar um workflow {#move-a-workflow-over}
+
+1. Registre a versão do Durable Workflow com um novo tipo de workflow e direcione novos inícios
+   para ela.
+2. Deixe terminar as execuções do Laravel em andamento. Os dois tipos rodam lado a lado.
+3. Substitua closures de `run.step` por atividades, `run.sleep` por `ctx.sleep`, e tokens e URLs
+   de retomada por sinais e rotas próprias.
+4. Mude os testes de `workflow::fake()` para `DurableWorkflow::fake(&app)`.
+
+## Referência {#reference}
+
+- [Guia do SDK de Rust](./rust.md)
+- [Referência da API de Rust](https://rust.durable-workflow.com/)
+- [Código-fonte e README do `durable-workflow-laravel`](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)

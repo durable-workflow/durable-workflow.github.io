@@ -26,6 +26,9 @@ mit selbst gehostetem Server. Bereits zum kontrollierten Vorabzugang von
 Durable Workflow Cloud zugelassene Entwickler können stattdessen den klar
 getrennten [Schnellstart für verwaltete Laufzeitumgebungen](./rust-cloud-quickstart.md) wählen.
 
+Sie kommen von Workflows in Laravel for Rust? Lesen Sie [Von Laravel-Workflows
+umsteigen (Rust)](./rust-coming-from-laravel-workflows.md).
+
 Das offizielle Rust SDK dient der Workflow-Implementierung und ist mehr als
 ein Protokollkompatibilitätsclient. Rust implementiert deterministische
 Workflows, Aktivitäten und langlebige Worker-Dienste mit demselben dauerhaften
@@ -168,6 +171,13 @@ aufgezeichnetes Timeout beendet diese logische Warteoperation weiterhin.
 Version 4.12.0 oder neuer und testen Sie das Replay mit dem vorgesehenen
 älteren Worker vor einem Rollback. Siehe die
 [Kompatibilitätshinweise zum Tag 4.12.0](https://github.com/durable-workflow/sdk-rust/blob/4.12.0/CHANGELOG.md#4120).
+
+`ctx.wait_signal` wartet auf ein Signal, das nach dem Öffnen der Warteoperation
+zugestellt wird. Kann ein Signal früher eintreffen, etwa eine Genehmigung,
+während noch eine Aktivität läuft, warten Sie stattdessen mit `wait_condition!`
+auf `ctx.signals(..)`. `ctx.signals(name)` liefert jedes Signal mit diesem
+Namen, das der Lauf erhalten hat. So sieht die Bedingung auch Signale, die vor
+der Warteoperation zugestellt wurden.
 
 ## Workflow-Listen und vollständiger Laufverlauf {#workflow-lists-and-history}
 
