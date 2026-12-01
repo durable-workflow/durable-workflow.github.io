@@ -872,9 +872,11 @@ PHP im Service-Modus (`WorkflowContext::replayNow()`) bieten dieselbe Uhr.
   und Lease-Zeiten der Historie werden nie stattdessen verwendet.
 - Nach einem unterstützten dauerhaften Schritt liefert sie dessen aufgezeichnete
   Zeit: Aktivitäten, Timer, Child-Workflows, validierte Gruppen und dauerhafte
-  Auswahlen in jedem SDK, Bedingungswartevorgänge im PHP- und Rust-SDK sowie
-  persistierte Signalwartevorgänge in Rust. Python meldet die Uhr nach einem
-  Bedingungswartevorgang als nicht verfügbar.
+  Auswahlen in jedem SDK sowie persistierte Signalwartevorgänge in Rust.
+- Ein erfüllter Bedingungswartevorgang bewegt die Uhr nicht, und ein
+  Bedingungswartevorgang mit Zeitüberschreitung liefert die aufgezeichnete
+  Zeit seines Timeout-Timers. Siehe
+  [Bedingungswartevorgänge](#condition-wait-clock).
 - Wiederholte Lesevorgänge zwischen dauerhaften Schritten liefern denselben
   Wert, und jedes Replay des Runs liefert dieselben Werte. Die Uhr ist nicht garantiert monoton: Eine spätere nachgewiesene Grenze kann eine frühere aufgezeichnete Zeit tragen.
 
@@ -897,6 +899,49 @@ anderes Element später fertig wird. Dafür sind Python SDK 2.30.0, Rust SDK
 4.29.0, PHP SDK 3.36.0 oder Workflow 2.46.5 nötig; ältere Versionen melden die
 Uhr nach einer Auswahl als nicht verfügbar.
 [Python-Prüfung](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326) · [PHP-Prüfung](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Rust-Prüfung](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Workflow-Prüfung](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
+
+##### Bedingungswartevorgänge {#condition-wait-clock}
+
+Ein Bedingungswartevorgang, der erfüllt zurückkehrt, lässt die Uhr, wo sie war:
+Die Lesung nach dem Wartevorgang liefert den Wert, den der Workflow unmittelbar
+davor gelesen hat, einschließlich eines nicht verfügbaren Werts. Das gilt bei
+der ersten Ausführung ebenso wie bei jedem Replay. Es umfasst ein Prädikat, das
+bereits wahr war, einen Wartevorgang, den ein Signal oder ein Update erfüllt,
+und einen Wartevorgang, der vor seiner Erfüllung erneut geöffnet wurde.
+
+Der Grund ist der Zeitpunkt, zu dem der Server die Auflösung aufzeichnet. Für
+einen externen Worker schreibt der Server `ConditionWaitSatisfied` erst, wenn
+die Workflow-Aufgabe abgeschlossen ist, die das Prädikat ausgewertet hat. Der
+Code nach dem Wartevorgang ist dann bereits gelaufen, daher kann die erste
+Ausführung diese Zeit nicht lesen, und ein Replay, das sie läse, würde einen
+anderen Wert liefern.
+
+Ein Bedingungswartevorgang mit Zeitüberschreitung liefert die aufgezeichnete
+Zeit seines `TimerFired` für die Bedingungs-Zeitüberschreitung. Der Server
+zeichnet dieses Ereignis auf, wenn der Timer auslöst, also vor der
+Workflow-Aufgabe, die den Code fortsetzt. Daher lesen die erste Ausführung und
+jedes Replay denselben Zeitpunkt. Ein Core-Ereignis `ConditionWaitTimedOut`
+wird nur verwendet, wenn es genau diesen Zeitpunkt trägt. Eine zu einer anderen
+Zeit aufgezeichnete Zeitüberschreitung behält den vorherigen Wert. Dazu gehört
+ein Wartevorgang mit geordneter Eingabe, dessen Worker die Zeitüberschreitung
+schreibt, wenn seine Aufgabe abgeschlossen ist.
+
+Das Python-SDK, das PHP-SDK, das Rust-SDK und die versionierte Uhr des
+Workflow-Runners für externe Worker folgen dieser Regel. Dafür sind Python SDK
+2.31.0, PHP SDK 3.37.0 oder Rust SDK 4.31.0 nötig. Das eingebettete
+`Workflow::now()` bleibt unverändert: Es springt zur aufgezeichneten Zeit der
+Bedingungsauflösung, daher ist eine Uhrlesung direkt nach einem erfüllten
+Bedingungswartevorgang zwischen der eingebetteten Engine und den Service-SDKs
+nicht portabel.
+
+**Upgrade.** Ältere Python-Versionen melden die Uhr nach einem
+Bedingungswartevorgang als nicht verfügbar. Ältere PHP- und Rust-Versionen
+spielen die Zeit von `ConditionWaitSatisfied` wieder ab, die ihre erste
+Ausführung nicht lesen konnte. Ein laufender Workflow, der anhand der Lesung
+nach einem Bedingungswartevorgang verzweigt, nimmt beim Replay unter diesen
+Versionen den anderen Zweig. Stellen Sie solchen Code hinter eine
+Versionsprüfung oder lassen Sie diese Runs zuerst auslaufen.
+[Gemeinsamer Konformitätsfall](https://github.com/durable-workflow/.github/tree/main/conformance/replay-clock)
 
 Eine Fristschleife um einen dauerhaften Timer endet daher, und die Differenz
 zwischen Lesevorgängen nach zwei dauerhaften Schritten misst deren
@@ -1001,7 +1046,9 @@ Die Uhren im Service-Modus teilen einen Vertrag. Das eingebettete `Workflow::now
 Inline-Schritts wie eines Seiteneffekts, wo die Uhren im Service-Modus die Zeit
 als nicht verfügbar melden; eine solche Lesung ist daher nicht portabel (siehe
 [Uhrlesungen nach Inline-Schritten sind nicht portabel](#inline-step-clock-reads)).
-Übertragen Sie die dauerhafte Operation und
+Es springt außerdem zur Auflösungszeit eines erfüllten Bedingungswartevorgangs,
+wo die Uhren im Service-Modus den vorherigen Wert behalten (siehe
+[Bedingungswartevorgänge](#condition-wait-clock)). Übertragen Sie die dauerhafte Operation und
 Fristenregel, statt anzunehmen, dass sich jeder Uhrhelfer gleich verhält.
 
 #### Ausgegebene Ereignisse mit Sequenzwerten ordnen {#order-emitted-events-with-sequence-values}

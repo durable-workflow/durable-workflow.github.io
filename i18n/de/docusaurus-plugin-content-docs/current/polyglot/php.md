@@ -344,7 +344,11 @@ listet alle Einheiten auf.
 `DateTimeImmutable`. Beim normalen Einstieg ist es der Start des Runs (bei einem Redrive-Nachfolger der Start des ursprünglichen Runs) aus dem
 `replay_clock` der Aufgabe (Server 3.6.0 und neuer). Nach jedem unterstützten
 verarbeiteten dauerhaften Schritt (Aktivitäten, Timer, Child-Workflows,
-Bedingungswartevorgänge, validierte Gruppen) ist es dessen aufgezeichnete Zeit.
+validierte Gruppen) ist es dessen aufgezeichnete Zeit. Ein erfüllter
+Bedingungswartevorgang behält den vorherigen Wert, und ein
+Bedingungswartevorgang mit Zeitüberschreitung liefert die aufgezeichnete Zeit
+seines Timeout-Timers (PHP SDK 3.37.0 und neuer; siehe
+[Bedingungswartevorgänge](./python.md#condition-wait-clock)).
 Wiederholte Lesevorgänge zwischen dauerhaften Schritten liefern denselben Wert,
 und jedes Replay liefert dieselben Werte. Nach `select()` liefert die Uhr die aufgezeichnete Zeit der Auswahlentscheidung (PHP SDK 3.36.0 und neuer), auch wenn ein unterlegenes Element später fertig wird. Ordnen Sie ausgegebene Ereignisse nach Stream-Offset, Outbox-Sequenz oder einem Workflow-lokalen Zähler, nicht nach diesem Zeitstempel.
 

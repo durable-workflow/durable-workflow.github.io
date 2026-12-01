@@ -888,8 +888,11 @@ Veja o [guia publicado de logging](https://github.com/durable-workflow/sdk-rust/
 `WorkflowContext::replay_now()` retorna o horário de negócio UTC seguro para
 replay como `Result<DateTime<Utc>>`. Na entrada normal, é o início do run (para um sucessor de redrive, o início do run original) vindo do `replay_clock` da tarefa (Server 3.6.0 e posteriores). Depois de cada passo
 durável consumido compatível (atividades, temporizadores, workflows filhos,
-esperas de sinais e condições, grupos validados), é o horário registrado desse
-passo. Leituras repetidas entre passos duráveis retornam o mesmo valor, e cada
+esperas de sinais, grupos validados), é o horário registrado desse passo. Uma
+espera de condição satisfeita mantém o valor anterior, e uma espera de condição
+que expira retorna o horário registrado do seu temporizador de timeout (Rust
+SDK 4.31.0 e posteriores; veja
+[Esperas de condições](./python.md#condition-wait-clock)). Leituras repetidas entre passos duráveis retornam o mesmo valor, e cada
 replay retorna os mesmos valores. Depois de `select()` ou `select_keyed()`, o relógio retorna o horário registrado da decisão de seleção (Rust SDK 4.29.0 e posteriores), mesmo quando um membro perdedor termina mais tarde. Ordene os eventos emitidos por offset do stream, sequência da outbox ou um contador local ao workflow, não por este horário.
 
 Quando o SDK não consegue comprovar o horário, ele retorna
