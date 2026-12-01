@@ -692,24 +692,24 @@ HTTP 或 `get_result()` 的等待超时只限制该本地请求，并不能替�
 - 在普通工作流入口处、任何持久步骤之前，它返回运行的规范开始时间（对重新驱动的后继运行而言，是原始运行的开始时间）。Server
   3.6.0 及更高版本会在每个工作流任务中以 `replay_clock` 发送该时刻。绝不会改用
   历史插入时间、派发时间或租约时间。
-- 在受支持的持久步骤之后，它返回该步骤的记录时间：所有 SDK 中的活动、定时器和
-  子工作流，SDK 支持时的信号等待和条件等待，以及经过验证的组。
+- 在受支持的持久步骤之后，它返回该步骤的记录时间：所有 SDK 中的活动、定时器、
+  子工作流、经过验证的组和持久选择，PHP SDK 和 Rust SDK 中的条件等待，以及 Rust
+  中已持久化的信号等待。Python 在条件等待之后会报告时钟不可用。
 - 在持久步骤之间重复读取会返回同一个值，该运行的每次重放都会返回相同的值。该时钟不保证单调：之后被证明的边界可能带有更早的记录时间。
 
 在 Python 中，只包含普通持久定时器的并行组完成后，会按毫秒精度选取记录的最晚
 触发时间。如果毫秒值相同，时钟会返回最先定义的定时器所记录的原始精度时间。
 
-已发布的 PHP SDK、Rust SDK 和 Workflow 外部工作进程运行器在包含活动和定时器的同一
-混合组中返回了相同的重放时间。如果各成员的记录时间舍入到相同的规范化毫秒值，
-时钟会按定义顺序选取第一个成员，并返回其原始精度的记录时间。
-[已发布版本的重放验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7302367138)
+已发布的 Python SDK、PHP SDK、Rust SDK 和 Workflow 外部工作进程运行器在包含活动和
+定时器的同一混合组中返回了相同的重放时间。如果各成员的记录时间舍入到相同的规范化
+毫秒值，时钟会按定义顺序选取第一个成员，并返回其原始精度的记录时间。
+[已发布版本的重放验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326)
 
-经过验证的持久选择返回后，PHP SDK、Rust SDK 和 Workflow 外部工作进程运行器会
-返回 `SelectionResolved` 的记录时间。其他成员稍后完成时，该时间仍保持原有精度。
-[PHP 验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Rust 验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Workflow 验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
-
-Python 2.29.0 在选择返回后抛出 `ReplayClockUnavailable`。此变更已合并到
-Python SDK 的主分支。[Python SDK 变更](https://github.com/durable-workflow/sdk-python/pull/404)
+经过验证的持久选择返回后，所有 SDK 和 Workflow 外部工作进程运行器都会返回
+`SelectionResolved` 的记录时间。其他成员稍后完成时，该时间仍保持原有精度。
+这需要 Python SDK 2.30.0、Rust SDK 4.29.0、PHP SDK 3.36.0 或 Workflow 2.46.5；
+更早的版本在选择返回后会报告时钟不可用。
+[Python 验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326) · [PHP 验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Rust 验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Workflow 验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
 
 因此，围绕持久定时器的截止时间循环会结束，两个持久步骤之后读取值的差可以衡量
 它们之间记录的经过时间：

@@ -914,7 +914,7 @@ Siehe den [veröffentlichten Logging-Guide](https://github.com/durable-workflow/
 unterstützten verarbeiteten dauerhaften Schritt (Aktivitäten, Timer,
 Child-Workflows, Signal- und Bedingungswartevorgänge, validierte Gruppen) ist
 es dessen aufgezeichnete Zeit. Wiederholte Lesevorgänge zwischen dauerhaften
-Schritten liefern denselben Wert, und jedes Replay liefert dieselben Werte.
+Schritten liefern denselben Wert, und jedes Replay liefert dieselben Werte. Nach `select()` oder `select_keyed()` liefert die Uhr die aufgezeichnete Zeit der Auswahlentscheidung (Rust SDK 4.29.0 und neuer), auch wenn ein unterlegenes Element später fertig wird. Ordnen Sie ausgegebene Ereignisse nach Stream-Offset, Outbox-Sequenz oder einem Workflow-lokalen Zähler, nicht nach diesem Zeitstempel.
 
 Wo das SDK die Zeit nicht nachweisen kann, liefert es
 `Error::ReplayClockUnavailable`. Das umfasst Inline- und lokale Operationen

@@ -871,8 +871,10 @@ PHP im Service-Modus (`WorkflowContext::replayNow()`) bieten dieselbe Uhr.
   Zeitpunkt mit jeder Workflow-Aufgabe als `replay_clock`. Einfüge-, Dispatch-
   und Lease-Zeiten der Historie werden nie stattdessen verwendet.
 - Nach einem unterstützten dauerhaften Schritt liefert sie dessen aufgezeichnete
-  Zeit: Aktivitäten, Timer und Child-Workflows in jedem SDK, Signal- und
-  Bedingungswartevorgänge, wo das SDK sie unterstützt, sowie validierte Gruppen.
+  Zeit: Aktivitäten, Timer, Child-Workflows, validierte Gruppen und dauerhafte
+  Auswahlen in jedem SDK, Bedingungswartevorgänge im PHP- und Rust-SDK sowie
+  persistierte Signalwartevorgänge in Rust. Python meldet die Uhr nach einem
+  Bedingungswartevorgang als nicht verfügbar.
 - Wiederholte Lesevorgänge zwischen dauerhaften Schritten liefern denselben
   Wert, und jedes Replay des Runs liefert dieselben Werte. Die Uhr ist nicht garantiert monoton: Eine spätere nachgewiesene Grenze kann eine frühere aufgezeichnete Zeit tragen.
 
@@ -881,21 +883,20 @@ einfachen dauerhaften Timern die späteste aufgezeichnete Auslösezeit mit
 Millisekundengenauigkeit. Bei Gleichstand gibt die Uhr die aufgezeichnete Zeit
 des zuerst definierten Timers in ihrer ursprünglichen Genauigkeit zurück.
 
-Die veröffentlichten Versionen des PHP-SDK, des Rust-SDK und des
-Workflow-Runners für externe Worker lieferten dieselbe Replay-Zeit für eine
+Die veröffentlichten Versionen des Python-SDK, des PHP-SDK, des Rust-SDK und
+des Workflow-Runners für externe Worker lieferten dieselbe Replay-Zeit für eine
 gemischte Gruppe aus Aktivität und Timer. Werden die aufgezeichneten Zeiten
 auf dieselbe kanonische Millisekunde gerundet, gibt die Uhr die Zeit des
 zuerst definierten Elements mit ihrer ursprünglichen Genauigkeit zurück.
-[Replay-Prüfung der veröffentlichten Versionen](https://github.com/durable-workflow/.github/issues/215#issuecomment-7302367138)
+[Replay-Prüfung der veröffentlichten Versionen](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326)
 
-Nach einer validierten dauerhaften Auswahl geben das PHP SDK, das Rust SDK
-und der Workflow-Runner für externe Worker die aufgezeichnete Zeit des
-Ereignisses `SelectionResolved` zurück. Die Zeit behält ihre volle
-Genauigkeit, wenn ein anderes Element später fertig wird.
-[PHP-Prüfung](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Rust-Prüfung](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Workflow-Prüfung](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
-
-Python 2.29.0 löst nach einer Auswahl `ReplayClockUnavailable` aus. Die
-Änderung ist im Hauptbranch des Python SDK enthalten. [Python-Änderung](https://github.com/durable-workflow/sdk-python/pull/404)
+Nach einer validierten dauerhaften Auswahl geben jedes SDK und der
+Workflow-Runner für externe Worker die aufgezeichnete Zeit des Ereignisses
+`SelectionResolved` zurück. Die Zeit behält ihre volle Genauigkeit, wenn ein
+anderes Element später fertig wird. Dafür sind Python SDK 2.30.0, Rust SDK
+4.29.0, PHP SDK 3.36.0 oder Workflow 2.46.5 nötig; ältere Versionen melden die
+Uhr nach einer Auswahl als nicht verfügbar.
+[Python-Prüfung](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326) · [PHP-Prüfung](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Rust-Prüfung](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Workflow-Prüfung](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
 
 Eine Fristschleife um einen dauerhaften Timer endet daher, und die Differenz
 zwischen Lesevorgängen nach zwei dauerhaften Schritten misst deren

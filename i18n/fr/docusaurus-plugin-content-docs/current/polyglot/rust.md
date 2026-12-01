@@ -909,7 +909,7 @@ sous la forme `Result<DateTime<Utc>>`. À l'entrée ordinaire, c'est le début d
 étape durable consommée prise en charge (activités, temporisateurs, workflows
 enfants, attentes de signaux et de conditions, groupes validés), c'est l'heure
 enregistrée de cette étape. Les lectures répétées entre étapes durables
-renvoient la même valeur, et chaque replay renvoie les mêmes valeurs.
+renvoient la même valeur, et chaque replay renvoie les mêmes valeurs. Après `select()` ou `select_keyed()`, l'horloge renvoie l'heure enregistrée de la décision de sélection (Rust SDK 4.29.0 et ultérieur), même si un membre perdant se termine plus tard. Ordonnez les événements émis par offset de stream, séquence de l'outbox ou compteur local au workflow, et non par cet horodatage.
 
 Lorsque le SDK ne peut pas prouver l'heure, il renvoie
 `Error::ReplayClockUnavailable`. Cela inclut les opérations en ligne et locales

@@ -856,8 +856,10 @@ class WaitWithoutClockLoop:
   завданням workflow як `replay_clock`. Час вставлення в історію, диспетчеризації
   чи lease ніколи не використовується замість нього.
 - Після підтримуваного стійкого кроку він повертає записаний час цього кроку:
-  activity, timer і дочірні workflow у кожному SDK, очікування сигналів і умов
-  там, де SDK їх підтримує, а також перевірені групи.
+  activity, timer, дочірні workflow, перевірені групи та стійкі вибори в кожному
+  SDK, очікування умов у SDK для PHP і Rust, а також збережені очікування
+  сигналів у Rust. Python повідомляє, що годинник недоступний після очікування
+  умови.
 - Повторні читання між стійкими кроками повертають те саме значення, а кожен replay цього run повертає ті самі значення. Монотонність годинника не гарантується: пізніша доведена межа може мати раніший записаний час.
 
 У Python завершена паралельна група з одних лише простих стійких таймерів
@@ -865,20 +867,19 @@ class WaitWithoutClockLoop:
 Якщо ці значення збігаються, годинник повертає час спрацювання першого
 визначеного таймера з початковою точністю.
 
-Опубліковані версії PHP SDK, Rust SDK і виконавця Workflow для зовнішніх
-worker-процесів повернули той самий час replay для змішаної групи з activity і
-timer. Якщо записані значення округлюються до тієї самої канонічної
+Опубліковані версії Python SDK, PHP SDK, Rust SDK і виконавця Workflow для
+зовнішніх worker-процесів повернули той самий час replay для змішаної групи з
+activity і timer. Якщо записані значення округлюються до тієї самої канонічної
 мілісекунди, годинник повертає час першого визначеного елемента з початковою
-точністю. [Перевірка replay опублікованих версій](https://github.com/durable-workflow/.github/issues/215#issuecomment-7302367138)
+точністю. [Перевірка replay опублікованих версій](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326)
 
-Після перевіреного стійкого вибору SDK для PHP і Rust та виконавець
-Workflow для зовнішніх worker-процесів повертають записаний час події
-`SelectionResolved`. Час зберігає початкову точність, коли інший
-учасник завершується пізніше.
-[Перевірка PHP](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Перевірка Rust](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Перевірка Workflow](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
-
-Python 2.29.0 породжує `ReplayClockUnavailable` після вибору. Зміну
-внесено до основної гілки Python SDK. [Зміна в Python SDK](https://github.com/durable-workflow/sdk-python/pull/404)
+Після перевіреного стійкого вибору кожен SDK і виконавець Workflow для
+зовнішніх worker-процесів повертають записаний час події `SelectionResolved`.
+Час зберігає початкову точність, коли інший учасник завершується пізніше.
+Для цього потрібні Python SDK 2.30.0, Rust SDK 4.29.0, PHP SDK 3.36.0 або
+Workflow 2.46.5; раніші випуски повідомляють, що годинник недоступний після
+вибору.
+[Перевірка Python](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326) · [Перевірка PHP](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Перевірка Rust](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Перевірка Workflow](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
 
 Тож цикл із крайнім терміном довкола стійкого timer завершується, а різниця між
 читаннями після двох стійких кроків вимірює записаний час, що минув між ними:

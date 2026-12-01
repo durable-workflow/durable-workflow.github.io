@@ -932,27 +932,27 @@ The Rust (`WorkflowContext::replay_now()`) and PHP service-mode
   task as `replay_clock`. History insertion, dispatch and lease times are never
   used instead.
 - After a supported durable step it returns that step's recorded time:
-  activities, timers and child workflows in every SDK, signal and condition
-  waits where the SDK supports them, and validated groups.
+  activities, timers, child workflows, validated groups and durable selections
+  in every SDK, condition waits in the PHP and Rust SDKs, and persisted signal
+  waits in Rust. Python reports the clock as unavailable after a condition wait.
 - Repeated reads between durable steps return the same value, and every replay of the run returns the same values. The clock is not guaranteed to be monotonic: a later proved boundary can carry an earlier recorded time.
 
 In Python, a completed parallel group containing only plain durable timers uses
 the latest recorded firing time at millisecond precision. On a tie, the clock
 returns the first authored timer's recorded time at its original precision.
 
-Published releases of the PHP SDK, Rust SDK, and Workflow external-worker
-runner returned the same replay time for a mixed activity and timer group.
-When the members' recorded times round to the same canonical millisecond,
-the clock returns the first member in the written order, at its original
-precision. [Published replay check](https://github.com/durable-workflow/.github/issues/215#issuecomment-7302367138)
+Published releases of the Python SDK, PHP SDK, Rust SDK, and Workflow
+external-worker runner returned the same replay time for a mixed activity and
+timer group. When the members' recorded times round to the same canonical
+millisecond, the clock returns the first member in the written order, at its
+original precision. [Published replay check](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326)
 
-After a validated durable selection, the PHP SDK, Rust SDK and Workflow
-external-worker runner return the recorded `SelectionResolved` time. It
-retains its full precision when a losing member finishes later.
-[PHP verification](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Rust verification](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Workflow verification](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
-
-Python 2.29.0 raises `ReplayClockUnavailable` after a selection. The
-selection-clock change has merged to Python main. [Python SDK change](https://github.com/durable-workflow/sdk-python/pull/404)
+After a validated durable selection, every SDK and the Workflow external-worker
+runner return the recorded `SelectionResolved` time. It retains its full
+precision when a losing member finishes later. This needs Python SDK 2.30.0,
+Rust SDK 4.29.0, PHP SDK 3.36.0 or Workflow 2.46.5; earlier releases report
+the clock as unavailable after a selection.
+[Python verification](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326) · [PHP verification](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Rust verification](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Workflow verification](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
 
 A deadline loop around a durable timer therefore terminates, and the
 difference between reads after two durable steps measures their recorded

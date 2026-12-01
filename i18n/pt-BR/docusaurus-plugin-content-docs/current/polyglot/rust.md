@@ -890,7 +890,7 @@ replay como `Result<DateTime<Utc>>`. Na entrada normal, é o início do run (par
 durável consumido compatível (atividades, temporizadores, workflows filhos,
 esperas de sinais e condições, grupos validados), é o horário registrado desse
 passo. Leituras repetidas entre passos duráveis retornam o mesmo valor, e cada
-replay retorna os mesmos valores.
+replay retorna os mesmos valores. Depois de `select()` ou `select_keyed()`, o relógio retorna o horário registrado da decisão de seleção (Rust SDK 4.29.0 e posteriores), mesmo quando um membro perdedor termina mais tarde. Ordene os eventos emitidos por offset do stream, sequência da outbox ou um contador local ao workflow, não por este horário.
 
 Quando o SDK não consegue comprovar o horário, ele retorna
 `Error::ReplayClockUnavailable`. Isso inclui operações inline e locais (efeitos

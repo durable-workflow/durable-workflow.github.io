@@ -900,6 +900,10 @@ See the [published logging guide](https://github.com/durable-workflow/sdk-rust/b
 durable step (activities, timers, child workflows, signal and condition waits,
 validated groups) it is that step's recorded time. Repeated reads between
 durable steps return the same value, and every replay returns the same values.
+After `select()` or `select_keyed()`, the clock returns the recorded selection
+decision's time (Rust SDK 4.29.0 and later), even when a losing member finishes
+later. Order emitted events by stream offset, outbox sequence or a
+workflow-local counter, not by this timestamp.
 
 Where the SDK cannot prove the time, it returns `Error::ReplayClockUnavailable`.
 That includes inline and local operations (side effects, version markers, local

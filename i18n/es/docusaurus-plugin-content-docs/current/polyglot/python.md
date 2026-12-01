@@ -848,8 +848,10 @@ servicio (`WorkflowContext::replayNow()`) ofrecen el mismo reloj.
   instante en cada tarea de workflow como `replay_clock`. Nunca se usan en su
   lugar las horas de inserción en el historial, de despacho ni de lease.
 - Después de un paso duradero compatible devuelve la hora registrada de ese
-  paso: actividades, temporizadores y workflows hijos en todos los SDK, esperas
-  de señales y condiciones donde el SDK las admite, y grupos validados.
+  paso: actividades, temporizadores, workflows hijos, grupos validados y
+  selecciones duraderas en todos los SDK, esperas de condiciones en los SDK de
+  PHP y Rust, y esperas de señales persistidas en Rust. Python informa que el
+  reloj no está disponible después de una espera de condición.
 - Las lecturas repetidas entre pasos duraderos devuelven el mismo valor, y cada replay del run devuelve los mismos valores. No se garantiza que el reloj sea monótono: un límite demostrado posterior puede llevar una hora registrada anterior.
 
 En Python, un grupo paralelo completado que solo contiene temporizadores
@@ -857,20 +859,19 @@ duraderos simples usa la hora de disparo registrada más reciente, con precisió
 de milisegundos. En caso de empate, el reloj devuelve la hora registrada del
 primer temporizador definido con su precisión original.
 
-Las versiones publicadas de los SDK de PHP y Rust y del ejecutor de Workflow
-para workers externos devolvieron la misma hora de replay para un grupo mixto
-de actividad y temporizador. Si las horas registradas se redondean al mismo
-milisegundo canónico, el reloj devuelve la del primer elemento definido con su
-precisión original. [Prueba de replay de las versiones publicadas](https://github.com/durable-workflow/.github/issues/215#issuecomment-7302367138)
+Las versiones publicadas de los SDK de Python, PHP y Rust y del ejecutor de
+Workflow para workers externos devolvieron la misma hora de replay para un
+grupo mixto de actividad y temporizador. Si las horas registradas se redondean
+al mismo milisegundo canónico, el reloj devuelve la del primer elemento
+definido con su precisión original. [Prueba de replay de las versiones publicadas](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326)
 
-Tras una selección duradera validada, los SDK de PHP y Rust y el ejecutor
-de Workflow para workers externos devuelven la hora registrada de
-`SelectionResolved`. La hora conserva toda su precisión cuando otro
-miembro termina más tarde.
-[Verificación de PHP](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Verificación de Rust](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Verificación de Workflow](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
-
-Python 2.29.0 lanza `ReplayClockUnavailable` después de una selección. El
-cambio del reloj ya está en la rama principal del SDK. [Cambio en Python](https://github.com/durable-workflow/sdk-python/pull/404)
+Tras una selección duradera validada, todos los SDK y el ejecutor de Workflow
+para workers externos devuelven la hora registrada de `SelectionResolved`. La
+hora conserva toda su precisión cuando otro miembro termina más tarde. Se
+necesita Python SDK 2.30.0, Rust SDK 4.29.0, PHP SDK 3.36.0 o Workflow 2.46.5;
+las versiones anteriores informan que el reloj no está disponible después de
+una selección.
+[Verificación de Python](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326) · [Verificación de PHP](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Verificación de Rust](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Verificación de Workflow](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
 
 Por eso un bucle con plazo alrededor de un temporizador duradero termina, y la
 diferencia entre lecturas después de dos pasos duraderos mide el tiempo
