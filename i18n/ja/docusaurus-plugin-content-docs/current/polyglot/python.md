@@ -720,6 +720,14 @@ Python では、単純な永続タイマーだけを含む並列グループが�
 ミリ秒値が等しい場合、定義順で最初の要素の記録時刻を元の精度で返します。
 [公開版のリプレイ検証](https://github.com/durable-workflow/.github/issues/215#issuecomment-7302367138)
 
+検証済みの永続的な選択の後、PHP SDK、Rust SDK、Workflow の外部ワーカー用
+ランナーは、記録された `SelectionResolved` の時刻を返します。他の要素が後で
+完了しても、元の精度の時刻がそのまま返ります。
+[PHP の検証](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Rust の検証](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Workflow の検証](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
+
+Python 2.29.0 では、選択の後に `ReplayClockUnavailable` が発生します。この
+変更は Python SDK のメインブランチにマージされています。[Python SDK の変更](https://github.com/durable-workflow/sdk-python/pull/404)
+
 そのため、永続タイマーを囲む期限ループは終了し、2 つの永続ステップの後の
 読み取り値の差は、記録された経過時間を表します。
 
@@ -810,8 +818,8 @@ Worker プロトコルランナー（`WorkflowFiberRunner`）は Workflow 2.42.0
 | Python `ctx.now()` | タイマーやアクティビティの後も、この実行の永続化された開始時刻に固定されます。 | 後続実行の開始時刻を基準にします。 |
 | Python `ctx.replay_now()` | 実行の開始時刻から始まり、サポートされる消費済みステップごとの記録時刻へ進みます。[進行するリプレイ時計](#advancing-replay-clock)を参照してください。 | 後続実行自身の開始時刻から始まります。 |
 | 組み込み PHP `Workflow::now()` | 実行の開始時刻から始まり、リプレイが消費したイベントの記録時刻へ進みます。[ワークフロー時刻](../features/timers.md#reading-deterministic-time)を参照してください。 | 新しい実行から始まり、その実行で消費したイベントに沿って進みます。 |
-| PHP サービスモード `WorkflowContext::replayNow()` | Python の `ctx.replay_now()` と同じセマンティクスです。 | 後続実行自身の開始時刻から始まります。 |
-| Rust サービスモード `WorkflowContext::replay_now()` | Python の `ctx.replay_now()` と同じセマンティクスです。 | 後続実行自身の開始時刻から始まります。 |
+| PHP サービスモード `WorkflowContext::replayNow()` | 対応するステップの記録時刻を返します。 | 後続実行自身の開始時刻から始まります。 |
+| Rust サービスモード `WorkflowContext::replay_now()` | 対応するステップの記録時刻を返します。 | 後続実行自身の開始時刻から始まります。 |
 
 サービスモードの時計は 1 つの契約を共有します。組み込み版の
 `Workflow::now()` は、サイドエフェクトなどのインラインステップの

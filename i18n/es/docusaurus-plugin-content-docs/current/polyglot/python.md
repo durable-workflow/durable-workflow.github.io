@@ -863,6 +863,15 @@ de actividad y temporizador. Si las horas registradas se redondean al mismo
 milisegundo canónico, el reloj devuelve la del primer elemento definido con su
 precisión original. [Prueba de replay de las versiones publicadas](https://github.com/durable-workflow/.github/issues/215#issuecomment-7302367138)
 
+Tras una selección duradera validada, los SDK de PHP y Rust y el ejecutor
+de Workflow para workers externos devuelven la hora registrada de
+`SelectionResolved`. La hora conserva toda su precisión cuando otro
+miembro termina más tarde.
+[Verificación de PHP](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Verificación de Rust](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Verificación de Workflow](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
+
+Python 2.29.0 lanza `ReplayClockUnavailable` después de una selección. El
+cambio del reloj ya está en la rama principal del SDK. [Cambio en Python](https://github.com/durable-workflow/sdk-python/pull/404)
+
 Por eso un bucle con plazo alrededor de un temporizador duradero termina, y la
 diferencia entre lecturas después de dos pasos duraderos mide el tiempo
 transcurrido registrado entre ellos:
@@ -959,8 +968,8 @@ Estas API son deterministas cuando existen, pero no comparten un único reloj:
 | Python `ctx.now()` | Fija la hora de inicio persistida de este run, incluso después de un temporizador o actividad. | Usa el ancla inicial del run sucesor. |
 | Python `ctx.replay_now()` | Empieza en el inicio del run y avanza a la hora registrada de cada paso consumido compatible. Consulta [Reloj de replay que avanza](#advancing-replay-clock). | Empieza en el inicio propio del run sucesor. |
 | PHP integrado `Workflow::now()` | Parte de la hora inicial del run y avanza a la hora registrada del evento consumido durante la reproducción. Consulta [tiempo del workflow](../features/timers.md#reading-deterministic-time). | Parte del nuevo run y avanza por sus propios eventos consumidos. |
-| PHP en modo servicio `WorkflowContext::replayNow()` | La misma semántica que Python `ctx.replay_now()`. | Empieza en el inicio propio del run sucesor. |
-| Rust en modo servicio `WorkflowContext::replay_now()` | La misma semántica que Python `ctx.replay_now()`. | Empieza en el inicio propio del run sucesor. |
+| PHP en modo servicio `WorkflowContext::replayNow()` | Devuelve la hora registrada en los pasos compatibles. | Empieza en el inicio propio del run sucesor. |
+| Rust en modo servicio `WorkflowContext::replay_now()` | Devuelve la hora registrada en los pasos compatibles. | Empieza en el inicio propio del run sucesor. |
 
 Los relojes del modo servicio comparten un contrato. `Workflow::now()` integrado también pasa a la hora registrada de un paso en línea
 como un efecto secundario, donde los relojes del modo servicio informan la hora

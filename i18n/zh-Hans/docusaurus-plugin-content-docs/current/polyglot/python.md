@@ -704,6 +704,13 @@ HTTP 或 `get_result()` 的等待超时只限制该本地请求，并不能替�
 时钟会按定义顺序选取第一个成员，并返回其原始精度的记录时间。
 [已发布版本的重放验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7302367138)
 
+经过验证的持久选择返回后，PHP SDK、Rust SDK 和 Workflow 外部工作进程运行器会
+返回 `SelectionResolved` 的记录时间。其他成员稍后完成时，该时间仍保持原有精度。
+[PHP 验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Rust 验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Workflow 验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
+
+Python 2.29.0 在选择返回后抛出 `ReplayClockUnavailable`。此变更已合并到
+Python SDK 的主分支。[Python SDK 变更](https://github.com/durable-workflow/sdk-python/pull/404)
+
 因此，围绕持久定时器的截止时间循环会结束，两个持久步骤之后读取值的差可以衡量
 它们之间记录的经过时间：
 
@@ -782,8 +789,8 @@ Server 从不在这些任务上发送它），查询或验证会失败，而不�
 | Python `ctx.now()` | 固定为本次运行的持久化开始时间，定时器或活动之后也不变。 | 使用后继运行的开始时间基准。 |
 | Python `ctx.replay_now()` | 从运行的开始时间开始，并前进到每个受支持的已消费步骤的记录时间。参见[会前进的重放时钟](#advancing-replay-clock)。 | 从后继运行自己的开始时间开始。 |
 | 嵌入式 PHP `Workflow::now()` | 从运行开始时间起步，并推进到重放已消费事件的记录时间。参见[工作流时间](../features/timers.md#reading-deterministic-time)。 | 从新运行开始，随后沿该运行已消费的事件推进。 |
-| 服务模式 PHP `WorkflowContext::replayNow()` | 与 Python `ctx.replay_now()` 语义相同。 | 从后继运行自己的开始时间开始。 |
-| 服务模式 Rust `WorkflowContext::replay_now()` | 与 Python `ctx.replay_now()` 语义相同。 | 从后继运行自己的开始时间开始。 |
+| 服务模式 PHP `WorkflowContext::replayNow()` | 返回受支持步骤的记录时间。 | 从后继运行自己的开始时间开始。 |
+| 服务模式 Rust `WorkflowContext::replay_now()` | 返回受支持步骤的记录时间。 | 从后继运行自己的开始时间开始。 |
 
 服务模式的时钟共享同一份契约。嵌入式 `Workflow::now()` 还会移动到
 副作用等内联步骤的记录时间，而服务模式的时钟会将该时间报告为不可用，因此这种
