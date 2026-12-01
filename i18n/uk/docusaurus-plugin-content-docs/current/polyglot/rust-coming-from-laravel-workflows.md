@@ -124,15 +124,12 @@ async fn decide(
 
 Додайте crate до свого застосунку Laravel for Rust:
 
-```toml
-[dependencies]
-# Until durable-workflow-laravel is on crates.io, take both Durable Workflow
-# crates from its release tag, so they share one durable-workflow package.
+```sh
+cargo add durable-workflow-laravel
 # Laravel for Rust needs a newer compiler, so skip the core crate's default
 # Rust 1.86 dependency pin, as the integration does.
-durable-workflow = { git = "https://github.com/durable-workflow/sdk-rust", tag = "durable-workflow-laravel-0.1.0", default-features = false }
-durable-workflow-laravel = { git = "https://github.com/durable-workflow/sdk-rust", tag = "durable-workflow-laravel-0.1.0" }
-laravel = { package = "laravel-rust", version = "=0.1.2" }
+cargo add durable-workflow --no-default-features
+cargo add laravel-rust@=0.1.2 --rename laravel
 ```
 
 ## Реєстрація provider {#register-the-provider}
