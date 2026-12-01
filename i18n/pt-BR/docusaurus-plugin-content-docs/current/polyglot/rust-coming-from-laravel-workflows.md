@@ -111,9 +111,7 @@ condição também vê sinais entregues antes da espera.
 - **Versionamento** com `ctx.patched` e testes de replay (`durable_workflow::testing`) antes de
   implantar código de workflow alterado.
 - **Padrões inbox e outbox**. Fluxos de mensagens levam mensagens recebidas em ordem, e efeitos
-  colaterais são gravados uma única vez. Os padrões inbox e outbox surgiram no Durable Workflow
-  ([durable-workflow/workflow#309](https://github.com/durable-workflow/workflow/pull/309) e
-  [#311](https://github.com/durable-workflow/workflow/pull/311), fevereiro de 2026).
+  colaterais são gravados uma única vez.
 - **Workers poliglotas**. O mesmo workflow pode chamar atividades escritas em PHP, Python ou
   Rust, porque os payloads usam um único esquema de valores Avro.
 - **Um runtime próprio**. O [Server](./server.md) auto-hospedado ou o Durable Workflow Cloud

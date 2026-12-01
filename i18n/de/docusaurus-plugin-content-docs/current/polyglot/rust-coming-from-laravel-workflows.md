@@ -113,10 +113,7 @@ hat. So sieht die Bedingung auch Signale, die vor der Warteoperation zugestellt 
 - **Versionierung** mit `ctx.patched` und Replay-Tests (`durable_workflow::testing`), bevor
   Sie geänderten Workflow-Code ausliefern.
 - **Inbox- und Outbox-Muster**. Nachrichtenströme übertragen eingehende Nachrichten in
-  Reihenfolge, und Nebeneffekte werden einmal aufgezeichnet. Die Inbox- und Outbox-Muster
-  stammen aus Durable Workflow
-  ([durable-workflow/workflow#309](https://github.com/durable-workflow/workflow/pull/309) und
-  [#311](https://github.com/durable-workflow/workflow/pull/311), Februar 2026).
+  Reihenfolge, und Nebeneffekte werden einmal aufgezeichnet.
 - **Polyglotte Worker**. Derselbe Workflow kann Aktivitäten in PHP, Python oder Rust aufrufen,
   weil Nutzlasten ein gemeinsames Avro-Wertschema verwenden.
 - **Eine eigene Laufzeitumgebung**. Der selbst gehostete [Server](./server.md) oder Durable
