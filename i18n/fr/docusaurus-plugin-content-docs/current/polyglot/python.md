@@ -872,11 +872,12 @@ mode service (`WorkflowContext::replayNow()`) fournissent la même horloge.
   utilisées à la place.
 - Après une étape durable prise en charge, elle renvoie l'heure enregistrée de
   cette étape : activités, temporisateurs, workflows enfants, groupes validés et
-  sélections durables dans chaque SDK, et attentes de signaux persistées dans
-  Rust.
+  sélections durables dans chaque SDK.
 - Une attente de condition satisfaite ne fait pas avancer l'horloge, et une
   attente de condition qui expire renvoie l'heure enregistrée de son
   temporisateur d'expiration. Voir [Attentes de conditions](#condition-wait-clock).
+  Une attente de signal satisfaite dans Rust (Rust SDK 4.32.0 et ultérieur)
+  conserve aussi la valeur précédente, pour la même raison.
 - Les lectures répétées entre étapes durables renvoient la même valeur, et chaque replay du run renvoie les mêmes valeurs. L'horloge n'est pas garantie monotone : une limite prouvée ultérieure peut porter une heure enregistrée antérieure.
 
 En Python, un groupe parallèle terminé qui ne contient que des temporisateurs

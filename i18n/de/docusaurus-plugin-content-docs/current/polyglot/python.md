@@ -872,11 +872,13 @@ PHP im Service-Modus (`WorkflowContext::replayNow()`) bieten dieselbe Uhr.
   und Lease-Zeiten der Historie werden nie stattdessen verwendet.
 - Nach einem unterstützten dauerhaften Schritt liefert sie dessen aufgezeichnete
   Zeit: Aktivitäten, Timer, Child-Workflows, validierte Gruppen und dauerhafte
-  Auswahlen in jedem SDK sowie persistierte Signalwartevorgänge in Rust.
+  Auswahlen in jedem SDK.
 - Ein erfüllter Bedingungswartevorgang bewegt die Uhr nicht, und ein
   Bedingungswartevorgang mit Zeitüberschreitung liefert die aufgezeichnete
   Zeit seines Timeout-Timers. Siehe
-  [Bedingungswartevorgänge](#condition-wait-clock).
+  [Bedingungswartevorgänge](#condition-wait-clock). Ein erfüllter
+  Signalwartevorgang in Rust (Rust SDK 4.32.0 und neuer) behält aus demselben
+  Grund ebenfalls den vorherigen Wert.
 - Wiederholte Lesevorgänge zwischen dauerhaften Schritten liefern denselben
   Wert, und jedes Replay des Runs liefert dieselben Werte. Die Uhr ist nicht garantiert monoton: Eine spätere nachgewiesene Grenze kann eine frühere aufgezeichnete Zeit tragen.
 
