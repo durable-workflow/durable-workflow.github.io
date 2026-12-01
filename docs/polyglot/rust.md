@@ -26,6 +26,9 @@ Server. Developers already enrolled in Durable Workflow Cloud controlled early
 access can instead choose the clearly separate [managed-runtime
 quickstart](./rust-cloud-quickstart.md).
 
+Coming from Laravel for Rust workflows? See [Coming from Laravel workflows
+(Rust)](./rust-coming-from-laravel-workflows.md).
+
 The first-party Rust SDK is a workflow-authoring surface, not only a protocol
 compatibility client. Rust authors deterministic workflows, activities, and
 long-running worker services against the same durable execution model used by
@@ -174,6 +177,12 @@ timer between members. A timeout recorded before the next open still ends
 that logical wait. Earlier workers can refuse these histories. Keep affected
 runs on 4.12.0 or later, and test replay with the intended older worker before rollback. See
 the [tagged 4.12.0 compatibility notes](https://github.com/durable-workflow/sdk-rust/blob/4.12.0/CHANGELOG.md#4120).
+
+`ctx.wait_signal` waits for a signal delivered after the wait opens. When a
+signal can arrive earlier, for example an approval sent while an activity
+still runs, wait on `ctx.signals(..)` with `wait_condition!` instead.
+`ctx.signals(name)` returns every signal the run has received with that name,
+so the condition also sees signals delivered before the wait.
 
 ## Workflow lists and complete run history {#workflow-lists-and-history}
 

@@ -21,6 +21,8 @@ import ProductPromotion from '@site/src/components/ProductPromotion';
 
 一般に利用できる SDK サーフェスにはこのガイドを使い、個々の型とメソッドは生成 API リファレンスへ進んでください。Cloud アカウントは不要です。主な手順は、公開された Rust crate をセルフホスト Server と使います。Durable Workflow Cloud の制限付き早期アクセスに参加済みの開発者は、明確に別の[管理ランタイムクイックスタート](./rust-cloud-quickstart.md)も選べます。
 
+Laravel for Rust のワークフローから移行しますか？[Laravel ワークフローからの移行 (Rust)](./rust-coming-from-laravel-workflows.md)を参照してください。
+
 ファーストパーティの Rust SDK は、プロトコル互換クライアントだけでなくワークフローを記述するサーフェスです。Rust は PHP と Python と同じ永続実行モデルで、決定的なワークフロー、アクティビティ、長時間動く Worker サービスを記述できます。非同期コントロールプレーンクライアントは実行の開始、シグナル、クエリ、更新、キャンセル、終了、待機を行います。Worker ランタイムはワークフロー履歴をリプレイし、ワークフロー・アクティビティ・更新ハンドラーを実行し、Worker とアクティビティのハートビートを報告し、セルフホスト Server または Durable Workflow Cloud 名前空間ランタイムと言語に依存しないペイロードを交換します。
 
 [Rust ドキュメントのトップページ](https://rust.durable-workflow.com/)は SDK インデックスと一般的な入口を提供します。crate のモジュール、構造体、トレイト、メソッドは生成された [Rust SDK API リファレンス](https://rust.durable-workflow.com/durable_workflow/)へ進んでください。
@@ -106,6 +108,8 @@ Rust SDK 4.12.0 は、条件待機がまだ開いている間に記録された�
 場合があります。該当する実行は 4.12.0 以降で処理し、ロールバックの前に、
 戻す予定の古い Worker でリプレイをテストしてください。
 [4.12.0 タグの互換性に関する注記](https://github.com/durable-workflow/sdk-rust/blob/4.12.0/CHANGELOG.md#4120)を参照してください。
+
+`ctx.wait_signal` は、待機を開始した後に配信されたシグナルを待ちます。アクティビティの実行中に承認が届く場合など、シグナルがそれより前に届く可能性があるときは、`wait_condition!` で `ctx.signals(..)` を待ってください。`ctx.signals(name)` は実行が受け取ったその名前のシグナルをすべて返すため、条件は待機前に配信されたシグナルも参照できます。
 
 ## ワークフロー一覧と実行の全履歴 {#workflow-lists-and-history}
 

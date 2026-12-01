@@ -21,6 +21,8 @@ import ProductPromotion from '@site/src/components/ProductPromotion';
 
 本指南介绍正式提供的 SDK 接口，各个类型和方法请继续查看生成的 API 参考。无需 Cloud 账号：主要路径使用已发布 Rust crate 和自托管 Server。已加入 Durable Workflow Cloud 受控早期访问的开发者，也可选择明确独立的[托管运行时快速入门](./rust-cloud-quickstart.md)。
 
+从 Laravel for Rust 工作流迁移？请参阅[从 Laravel 工作流迁移（Rust）](./rust-coming-from-laravel-workflows.md)。
+
 第一方 Rust SDK 提供工作流编写接口，不仅是协议兼容客户端。Rust 可以使用与 PHP 和 Python 相同的持久执行模型，编写确定性工作流、活动和长时间运行的 Worker 服务。异步控制平面客户端启动、发送信号、查询、更新、取消、终止及等待执行；Worker 运行时重放工作流历史，运行工作流/活动/更新处理器，报告 Worker 和活动心跳，并与自托管 Server 或 Durable Workflow Cloud 命名空间运行时交换语言中立的负载。
 
 [Rust 文档首页](https://rust.durable-workflow.com/)提供 SDK 索引及常用入口。crate 模块、结构体、trait 和方法请继续查看生成的 [Rust SDK API 参考](https://rust.durable-workflow.com/durable_workflow/)。
@@ -101,6 +103,8 @@ Server 2.x 上被同一个信号唤醒的 `parallel` 或 `select` 条件组。�
 4.12.0 或更高版本处理受影响的运行，并在回退之前使用计划采用的旧版 Worker
 测试重放。参阅
 [4.12.0 标签中的兼容性说明](https://github.com/durable-workflow/sdk-rust/blob/4.12.0/CHANGELOG.md#4120)。
+
+`ctx.wait_signal` 等待在等待开始之后送达的信号。如果信号可能更早到达，例如活动仍在运行时发送的审批，请使用 `wait_condition!` 等待 `ctx.signals(..)`。`ctx.signals(name)` 返回该运行收到的所有同名信号，因此条件也能看到等待开始前送达的信号。
 
 ## 工作流列表与完整运行历史 {#workflow-lists-and-history}
 

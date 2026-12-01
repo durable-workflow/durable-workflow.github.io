@@ -26,6 +26,9 @@ import ProductPromotion from '@site/src/components/ProductPromotion';
 у контрольованому ранньому доступі Durable Workflow Cloud, можуть вибрати
 окремий [quickstart керованого runtime](./rust-cloud-quickstart.md).
 
+Переходите з workflow у Laravel for Rust? Див. [Перехід з workflow Laravel
+(Rust)](./rust-coming-from-laravel-workflows.md).
+
 Офіційний Rust SDK надає написання workflow разом із протокольною сумісністю.
 Rust дає змогу створювати детерміновані workflows, activities та довготривалі
 worker services з тією самою моделлю durable-виконання, що й PHP та Python.
@@ -166,6 +169,12 @@ Rust SDK 4.12.0 також відтворює повторні відкритт�
 версії та перевіряйте відтворення з цільовим старішим worker перед
 відкочуванням. Див.
 [примітки щодо сумісності для тегу 4.12.0](https://github.com/durable-workflow/sdk-rust/blob/4.12.0/CHANGELOG.md#4120).
+
+`ctx.wait_signal` чекає на signal, доставлений після відкриття очікування.
+Якщо signal може надійти раніше, наприклад схвалення, надіслане під час
+виконання activity, очікуйте на `ctx.signals(..)` через `wait_condition!`.
+`ctx.signals(name)` повертає кожен signal із цією назвою, який отримав запуск,
+тому умова бачить і signals, доставлені до початку очікування.
 
 ## Списки workflow та повна історія запуску {#workflow-lists-and-history}
 

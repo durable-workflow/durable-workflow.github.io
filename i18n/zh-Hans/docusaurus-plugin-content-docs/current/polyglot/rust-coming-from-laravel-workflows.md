@@ -1,0 +1,227 @@
+---
+sidebar_position: 6
+title: 从 Laravel 工作流迁移（Rust）
+description: 使用 durable-workflow-laravel crate 将 Laravel for Rust 工作流迁移到 Durable Workflow，并将每个工作流概念对应到 Durable Workflow 中的等价功能。
+tags:
+  - Rust
+  - Laravel
+  - migration
+  - workers
+keywords:
+  - Laravel for Rust
+  - laravel-rust
+  - durable-workflow-laravel
+  - Rust 工作流迁移
+  - cargo artisan
+---
+
+# 从 Laravel 工作流迁移（Rust） {#coming-from-laravel-workflows-rust}
+
+Laravel for Rust（`laravel-rust`）包含持久工作流。`#[workflow]` struct 的 `handle` 方法会把每个 `run.step` 记录到存储中，并从最后记录的步骤继续执行。这已能满足许多应用。本页面向的是你需要的不再只是一个队列上的一串步骤、等待和休眠的时候。例如子工作流、信号和查询、并行步骤、continue-as-new、活动心跳、版本控制、其他语言的 Worker，或者拥有独立历史和界面的运行时。
+
+Durable Workflow 运行在同一个应用中。`durable-workflow-laravel` crate 提供一个服务提供者、一个可注入的 `DurableWorkflow` 入口、一个 `durable-workflow:work` 命令和一个测试 fake。在你逐个迁移工作流期间，两种工作流可以并行运行。
+
+## 概念对照 {#concepts-side-by-side}
+
+| Laravel for Rust | Durable Workflow | 说明 |
+| --- | --- | --- |
+| `#[workflow] impl Checkout { async fn handle(self, run: &Run) }` | `worker.register_typed_workflow("orders.checkout", checkout)` | 工作流主体会根据 Server 的历史重放，因此必须是确定性的。 |
+| `run.step("charge card", work)` | `ctx.activity_typed("orders.charge", input)` | 活动在任何轮询其任务队列的 Worker 上运行，并拥有自己的重试策略和超时（`ActivityOptions`）。 |
+| `Step::tries` / `Step::backoff` / `Step::timeout` | `ActivityOptions::retry_policy`、`start_to_close_timeout`、`schedule_to_close_timeout`、`heartbeat_timeout` | 活动可以通过心跳报告进度，并从检查点继续。 |
+| `run.sleep(3.days())` | `ctx.sleep(Duration::from_secs(3 * 86_400))` | 由 Server 保存的持久定时器。 |
+| `run.wait_for::<T>(token)` 和 `workflow::resume(token, value)` | 信号：发送 `workflows.signal(id, "approve", value)`，并在工作流中用 `wait_condition!` 等待 `ctx.signals("approve")` | 信号按工作流 ID 和名称寻址，而不是按令牌寻址。 |
+| `run.inbox_for::<T>(token)` 和 `Inbox::next` | 用 `ctx.signals(name)` 读取的重复信号，或消息流（`ctx.message_stream(name)`） | 两者都按到达顺序保留每个值。 |
+| `Wait::resume_url` / `webhook_url` | 应用中调用 `DurableWorkflow::signal` 或 `update` 的路由 | URL、认证方式和校验都由你决定。 |
+| `Wait::timeout(5.days())` | `wait_condition!(ctx, "approved", timeout: Duration::from_secs(5 * 86_400), ...)` | 返回 `ConditionWaitResult::TimedOut`，而不是 `None`。 |
+| `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | 也可以使用协作式取消作用域。 |
+| `workflow::find(run_id)` / `RunInfo` | `client.describe_workflow(id)`、运行历史和 Waterline | |
+| `OnboardUser { .. }.start().await` | `workflows.start("users.onboard", input).await` | 除非 `StartOptions` 另有指定，否则在配置的任务队列上以生成的 ID 启动。 |
+| `workflow::fake()` 和 `assert_started` | `DurableWorkflow::fake(&app)` 和 `assert_workflow_started` | 请参阅[使用 fake 测试](#test-with-the-fake)。 |
+| `cargo artisan queue:work` 推进执行 | `cargo artisan durable-workflow:work` | Worker 轮询 Server。数据库不需要工作流表。 |
+
+### 等待审批 {#waiting-for-an-approval}
+
+Laravel 工作流等待一个令牌，并通过 URL 继续执行：
+
+```rust
+let decision = run.wait::<Decision>();
+let approve = decision.resume_url(Decision::Approved)?.to_string();
+run.step("email the manager", email(approve)).await?;
+let decision = decision.timeout(3.days()).await?;
+```
+
+在 Durable Workflow 中，工作流等待信号，由普通路由发送该信号：
+
+```rust
+worker.register_typed_workflow("expenses.approve", |ctx, expense: Expense| async move {
+    ctx.activity_typed::<_, ()>("expenses.email_manager", expense.clone()).await?;
+
+    let signals = ctx.clone();
+    let outcome = wait_condition!(
+        ctx,
+        "decision",
+        timeout: Duration::from_secs(3 * 86_400),
+        move || Ok(!signals.signals("decide")?.is_empty()),
+    )
+    .await?;
+
+    Ok(outcome.is_timed_out())
+});
+worker.declare_workflow_signals("expenses.approve", &["decide"])?;
+```
+
+```rust
+async fn decide(
+    workflows: Inject<DurableWorkflow>,
+    Params(id): Params<String>,
+    Json(decision): Json<Decision>,
+) -> laravel::Result<StatusCode> {
+    workflows.signal(&id, "decide", decision).await?;
+
+    Ok(StatusCode::ACCEPTED)
+}
+```
+
+### 在等待开始前到达的信号 {#signals-before-the-wait}
+
+`ctx.wait_signal` 等待在等待开始之后送达的信号。信号可能更早到达，例如前一个活动仍在运行时就收到了审批。这种情况下，请像上面的示例一样，使用 `wait_condition!` 等待 `ctx.signals(..)`。`ctx.signals(name)` 返回该运行收到的所有同名信号，因此条件也能看到等待开始前送达的信号。
+
+## 你将获得 {#what-you-gain}
+
+- **子工作流**，拥有独立的历史、重试、父工作流关闭策略和取消。
+- **信号、查询和更新**。向工作流发送数据，读取当前状态，并以经过校验和确认的结果修改状态。
+- **并行步骤**，使用 `ctx.parallel`、`join` 和 `select`，每组可设置失败策略，并支持带补偿的 saga。
+- **continue-as-new**，用于长时间运行和循环的工作流，并带有历史大小预算。
+- **心跳和已确认的检查点**，用于长时间运行的活动。
+- **版本控制**，在部署修改后的工作流代码之前使用 `ctx.patched` 和重放测试（`durable_workflow::testing`）。
+- **inbox 和 outbox 模式**。消息流按顺序传递入站消息，副作用只记录一次。inbox 和 outbox 模式源自 Durable Workflow（[durable-workflow/workflow#309](https://github.com/durable-workflow/workflow/pull/309) 和 [#311](https://github.com/durable-workflow/workflow/pull/311)，2026 年 2 月）。
+- **多语言 Worker**。由于负载使用同一个 Avro 值模式，同一个工作流可以调用用 PHP、Python 或 Rust 编写的活动。
+- **独立的运行时**。自托管 [Server](./server.md) 或 Durable Workflow Cloud 保存历史、定时器和任务队列，**Waterline** 显示每次运行及其历史和失败。
+
+## 安装 {#install}
+
+将 crate 添加到 Laravel for Rust 应用中：
+
+```sh
+cargo add durable-workflow-laravel
+```
+
+## 注册服务提供者 {#register-the-provider}
+
+工作流和活动代码使用核心 `durable-workflow` crate 中的类型和宏，因此应用也依赖该 crate。由于 Laravel for Rust 的 API 可能在任何次版本中变化，本集成固定依赖 `laravel-rust` 的一个确切版本。它所需的最低 Rust 版本与 Laravel for Rust 相同。
+
+注册 `DurableWorkflowServiceProvider`，并在它的 `worker` 回调中添加工作流和活动：
+
+```rust
+use durable_workflow_laravel::DurableWorkflowServiceProvider;
+
+fn main() -> std::process::ExitCode {
+    laravel::Application::configure()
+        .with_providers(|providers| {
+            providers.add(DurableWorkflowServiceProvider::new().worker(|mut worker, _app| {
+                worker.register_typed_workflow("orders.checkout", |ctx, order_id: u64| async move {
+                    ctx.activity_typed::<_, String>("orders.charge", order_id).await
+                });
+                worker.register_typed_activity("orders.charge", |_ctx, order_id: u64| async move {
+                    Ok(format!("charged order {order_id}"))
+                });
+                Ok(worker)
+            }));
+        })
+        .run()
+}
+```
+
+`worker` 回调接收 `durable-workflow:work` 运行的 `durable_workflow::Worker`，因此可以注册工作流、活动、查询和更新，并设置任何 Worker 选项。它还会接收 `Application`。活动在 Laravel 请求上下文之外运行。需要 Laravel 服务的活动应在 `app.scope(..)` 中运行其主体。
+
+使用 `DURABLE_WORKFLOW_RUNTIME_URL`、`DURABLE_WORKFLOW_NAMESPACE`、`DURABLE_WORKFLOW_TASK_QUEUE` 以及凭据变量 `DURABLE_WORKFLOW_TOKEN`、`DURABLE_WORKFLOW_CLIENT_TOKEN` 和 `DURABLE_WORKFLOW_WORKER_TOKEN` 配置连接。这些设置组成 `DurableWorkflowConfig` 配置节。应用的客户端永远不会收到 Worker 令牌，因此 Web 进程可以在没有 Worker 凭据的情况下运行。[crate 的 README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel) 列出了每项设置及其默认值。
+
+## 运行 Worker {#run-a-worker}
+
+```sh
+cargo artisan durable-workflow:work
+cargo artisan durable-workflow:work --queue orders --poll-timeout 10 --worker-id web-1
+```
+
+该命令使用 Worker 凭据创建 Worker，运行 `worker` 回调并轮询 Server。Ctrl+C 或 SIGTERM 会在当前任务完成后停止 Worker。如果没有注册任何工作流或活动，或者某个处理器名称注册了两次，命令会拒绝启动。
+
+## 启动工作流并与之交互 {#start-and-interact}
+
+处理器接收 `Inject<DurableWorkflow>`：
+
+```rust
+use durable_workflow_laravel::{DurableWorkflow, StartOptions};
+use laravel::prelude::*;
+
+async fn checkout(workflows: Inject<DurableWorkflow>, Params(order_id): Params<u64>) -> laravel::Result<String> {
+    let workflow = workflows
+        .start_with("orders.checkout", order_id, StartOptions::new().id(format!("order-{order_id}")))
+        .await?;
+
+    Ok(workflow.id().to_owned())
+}
+
+async fn approve(workflows: Inject<DurableWorkflow>, Params(id): Params<String>) -> laravel::Result<()> {
+    workflows.signal(&id, "approve", ()).await?;
+    let status: String = workflows.query(&id, "status", ()).await?;
+    let note: String = workflows.update(&id, "note", "gift wrap").await?;
+
+    Ok(())
+}
+
+async fn receipt(workflows: Inject<DurableWorkflow>, Params(id): Params<String>) -> laravel::Result<String> {
+    let receipt: String = workflows.workflow(id).result().await?;
+
+    Ok(receipt)
+}
+```
+
+`start` 使用配置的任务队列和生成的工作流 ID，例如 `orders-checkout-<uuid>`。`start_with` 接收 `StartOptions`，用于指定 ID、任务队列和超时。两者都返回 `WorkflowInstance`，它可以发送信号、查询、更新、取消，并通过 `result::<T>()` 等待类型化结果。`DurableWorkflow::workflow(id)` 为现有工作流 ID 返回 `WorkflowInstance`。无论实例来自 `start` 还是来自 `workflow(id)`，都可以等待结果。其他操作请使用 `DurableWorkflow::client()` 返回的 SDK 客户端。
+
+在处理器之外，例如在 job 或计划任务中，使用 `durable_workflow_laravel::workflows()` 解析同一个入口：
+
+```rust
+durable_workflow_laravel::workflows()
+    .await?
+    .signal("order-42", "approve", ())
+    .await?;
+```
+
+## 使用 fake 测试 {#test-with-the-fake}
+
+`DurableWorkflow::fake(&app)` 将容器中的服务替换为 fake 并返回该 fake。请在使用该服务的请求或命令之前完成替换：
+
+```rust
+use durable_workflow_laravel::DurableWorkflow;
+use laravel::testing::prelude::*;
+use serde_json::json;
+
+#[laravel::test]
+async fn checkout_starts_the_workflow(app: Application) {
+    let workflows = DurableWorkflow::fake(&app);
+    workflows.set_query_result("order-42", "status", "approved");
+
+    app.post("/api/orders/42/checkout").await.assert_ok();
+
+    workflows
+        .assert_workflow_started_with("orders.checkout", 42)
+        .assert_workflow_started_where("orders.checkout", |started| started.workflow_id == "order-42");
+}
+```
+
+fake 会记录启动、信号、查询、更新、结果等待和取消。它使用 `set_query_result`、`set_update_result` 和 `set_workflow_result` 设置的值响应查询、更新和结果请求。它的断言包括 `assert_workflow_started`、`assert_workflow_started_with`、`assert_workflow_started_where`、`assert_workflow_started_times`、`assert_workflow_not_started`、`assert_nothing_started`、`assert_signal_sent`、`assert_signal_sent_with`、`assert_signal_not_sent`、`assert_query_requested`、`assert_query_requested_with`、`assert_update_requested`、`assert_update_requested_with`、`assert_result_requested` 和 `assert_cancel_requested`。每个断言都返回 fake，因此断言可以链式调用。
+
+使用 `durable_workflow::testing::WorkflowEnvironment` 测试工作流代码本身。它无需 Server 即可运行工作流和活动，并能重放记录的历史。请参阅[离线测试与重放](./rust.md#offline-testing-and-replay)。
+
+## 迁移一个工作流 {#move-a-workflow-over}
+
+1. 以新的工作流类型注册 Durable Workflow 版本，并将新的启动请求路由到该类型。
+2. 让正在进行的 Laravel 运行完成。两种工作流并行运行。
+3. 将 `run.step` 闭包替换为活动，将 `run.sleep` 替换为 `ctx.sleep`，将令牌和恢复 URL 替换为信号和你自己的路由。
+4. 将测试从 `workflow::fake()` 迁移到 `DurableWorkflow::fake(&app)`。
+
+## 参考 {#reference}
+
+- [Rust SDK 指南](./rust.md)
+- [Rust API 参考](https://rust.durable-workflow.com/)
+- [`durable-workflow-laravel` 源代码和 README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)
