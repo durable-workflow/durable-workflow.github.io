@@ -160,7 +160,7 @@ raise ActivityFailure("ledger.period_closed", "The ledger period is closed.", no
 
 Uma atividade pode informar o mesmo tipo sem ativar o indicador de bloqueio. Para interromper as tentativas no workflow, inclua `ledger.period_closed` em `non_retryable_error_types`. A comparação usa o tipo completo e diferencia maiúsculas de minúsculas em atividades remotas e locais. Consulte `exception_type` e `non_retryable` no evento terminal `ActivityFailed` do histórico.
 
-Os [testes com os SDKs de PHP e Rust instalados](https://github.com/durable-workflow/.github/issues/530#issuecomment-7358919036) e o [teste com o SDK de Python instalado](https://github.com/durable-workflow/.github/issues/530#issuecomment-7357036617) confirmaram o tipo e uma única tentativa.
+Os testes com os SDKs instalados confirmaram o tipo informado e uma única tentativa. [PHP e Rust](https://github.com/durable-workflow/.github/issues/530#issuecomment-7358919036) · [Python](https://github.com/durable-workflow/.github/issues/530#issuecomment-7357036617)
 
 ## Páginas relacionadas {#related-pages}
 

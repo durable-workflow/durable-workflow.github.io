@@ -155,7 +155,7 @@ raise ActivityFailure("ledger.period_closed", "The ledger period is closed.", no
 
 An activity can also report the same type with its retry flag unset. To stop retries from the workflow, list `ledger.period_closed` in `non_retryable_error_types`. The match uses the complete, case-sensitive type in both remote and local activities. Inspect `exception_type` and `non_retryable` on the terminal `ActivityFailed` history event.
 
-The [installed PHP and Rust checks](https://github.com/durable-workflow/.github/issues/530#issuecomment-7358919036) and the [installed Python check](https://github.com/durable-workflow/.github/issues/530#issuecomment-7357036617) verified the type and one attempt.
+The installed checks confirmed the reported type and a single attempt. [PHP and Rust](https://github.com/durable-workflow/.github/issues/530#issuecomment-7358919036) · [Python](https://github.com/durable-workflow/.github/issues/530#issuecomment-7357036617)
 
 ## Related pages {#related-pages}
 

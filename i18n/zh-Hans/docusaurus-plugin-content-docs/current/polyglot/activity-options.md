@@ -134,7 +134,7 @@ raise ActivityFailure("ledger.period_closed", "The ledger period is closed.", no
 
 活动也可以报告相同的类型，而不设置禁止重试的标志。要由工作流停止重试，请将 `ledger.period_closed` 加入 `non_retryable_error_types`。远程活动和本地活动都会匹配完整类型，并区分大小写。可以在历史记录的终止事件 `ActivityFailed` 中查看 `exception_type` 和 `non_retryable`。
 
-[使用已安装的 PHP 和 Rust SDK 进行的验证](https://github.com/durable-workflow/.github/issues/530#issuecomment-7358919036)与[使用已安装的 Python SDK 进行的验证](https://github.com/durable-workflow/.github/issues/530#issuecomment-7357036617)确认了失败类型和仅一次尝试。
+使用已安装的 SDK 进行的验证确认了报告的类型和仅一次尝试。 [PHP 与 Rust](https://github.com/durable-workflow/.github/issues/530#issuecomment-7358919036) · [Python](https://github.com/durable-workflow/.github/issues/530#issuecomment-7357036617)
 
 ## 相关页面 {#related-pages}
 

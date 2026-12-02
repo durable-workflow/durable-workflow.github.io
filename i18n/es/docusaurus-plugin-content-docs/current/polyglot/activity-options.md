@@ -157,7 +157,7 @@ raise ActivityFailure("ledger.period_closed", "The ledger period is closed.", no
 
 Una actividad también puede comunicar el mismo tipo sin activar la marca de no reintento. Para detener los reintentos desde el workflow, incluye `ledger.period_closed` en `non_retryable_error_types`. Tanto las actividades remotas como las locales comparan el tipo completo y distinguen mayúsculas y minúsculas. Consulta `exception_type` y `non_retryable` en el evento terminal `ActivityFailed` del historial.
 
-Las [pruebas con los SDK de PHP y Rust instalados](https://github.com/durable-workflow/.github/issues/530#issuecomment-7358919036) y la [prueba con el SDK de Python instalado](https://github.com/durable-workflow/.github/issues/530#issuecomment-7357036617) confirmaron el tipo y un único intento.
+Las pruebas con los SDK instalados confirmaron el tipo informado y un único intento. [PHP y Rust](https://github.com/durable-workflow/.github/issues/530#issuecomment-7358919036) · [Python](https://github.com/durable-workflow/.github/issues/530#issuecomment-7357036617)
 
 ## Páginas relacionadas {#related-pages}
 

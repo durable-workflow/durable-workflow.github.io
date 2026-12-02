@@ -157,7 +157,7 @@ raise ActivityFailure("ledger.period_closed", "The ledger period is closed.", no
 
 Активність може повідомити той самий тип і залишити прапорець повторних спроб невстановленим. Щоб зупинити повторні спроби на рівні воркфлоу, додайте `ledger.period_closed` до `non_retryable_error_types`. Для віддалених і локальних активностей порівнюється повний тип з урахуванням регістру. Поля `exception_type` і `non_retryable` доступні в завершальній події історії `ActivityFailed`.
 
-[Перевірки з установленими SDK PHP і Rust](https://github.com/durable-workflow/.github/issues/530#issuecomment-7358919036) та [перевірка з установленим SDK Python](https://github.com/durable-workflow/.github/issues/530#issuecomment-7357036617) підтвердили тип і одну спробу.
+Перевірки з установленими SDK підтвердили повідомлений тип і одну спробу. [PHP і Rust](https://github.com/durable-workflow/.github/issues/530#issuecomment-7358919036) · [Python](https://github.com/durable-workflow/.github/issues/530#issuecomment-7357036617)
 
 ## Пов’язані сторінки {#related-pages}
 
