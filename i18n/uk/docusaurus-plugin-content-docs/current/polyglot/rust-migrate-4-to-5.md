@@ -9,13 +9,19 @@ description: Оновлення часових позначок годинник
 | --- | --- |
 | `WorkflowContext::replay_now()`, `QueryContext::replay_now()` | `Result<Timestamp>` |
 | `ActivityHeartbeatCheckpoint::acknowledged_at()` | `&Timestamp` |
-| `ActivityContext::last_heartbeat_at()` | `Option<&Timestamp>` |
+| `ActivityContext::last_heartbeat_at()` | `Result<Option<&Timestamp>, ActivityHeartbeatResumeUnavailable>` |
 | `CancellationContext::requested_at()`, `deadline()` | `Timestamp` |
 | `ScopedCancellationLineage::deadline()` | `Timestamp` |
 | `ScopedCancellationContext::requested_at()`, `root_deadline()`, `deadline()` | `Timestamp` |
 | `CancellationScopeDeliveryBudget::restrict(deadline)` | `Timestamp` як аргумент |
 | `CancellationScopeDeliveryReceipt::authority_deadline()` | `Timestamp` |
 
-Розбирайте рядок RFC 3339 за допомогою `text.parse::<Timestamp>()`. Виклик `later.duration_since(earlier)` повертає `jiff::SignedDuration`. Для виведення в UTC із шістьма цифрами дробової частини використовуйте `format!("{timestamp:.6}")`.
+Виклик `later.duration_since(earlier)` повертає `jiff::SignedDuration`. Для виведення в UTC із шістьма цифрами дробової частини використовуйте `format!("{timestamp:.6}")`.
+
+SDK читає записану секунду координації як наступну секунду. `2016-12-31T23:59:60.5Z` перетворюється на `2017-01-01T00:00:00.5Z`. Моменти після `9999-12-30T22:00:00.999999999Z` виходять за допустимий діапазон.
+
+Типове текстове подання змінюється з `2026-11-18 09:15:42.123400 UTC` на `2026-11-18T09:15:42.1234Z`. Якщо workflow форматує або серіалізує результат `replay_now()` у стійкі значення, явно задайте формат і звірте байти із записаними історіями, перш ніж замінити воркери.
+
+Для вхідних даних застосунку `text.parse::<Timestamp>()` у Jiff читає `:60` як `:59`. Він також приймає скорочені зміщення UTC на кшталт `+05`, дробову частину з комою на кшталт `,5`, час без секунд і часові пояси в квадратних дужках. Для даних workflow парсер протоколу SDK застосовує власні правила.
 
 Видаліть `chrono` з маніфесту, якщо ваш застосунок використовував його лише для цих API SDK.

@@ -9,13 +9,19 @@ Installez la version majeure 5 de `durable-workflow`. Remplacez `chrono::DateTim
 | --- | --- |
 | `WorkflowContext::replay_now()`, `QueryContext::replay_now()` | `Result<Timestamp>` |
 | `ActivityHeartbeatCheckpoint::acknowledged_at()` | `&Timestamp` |
-| `ActivityContext::last_heartbeat_at()` | `Option<&Timestamp>` |
+| `ActivityContext::last_heartbeat_at()` | `Result<Option<&Timestamp>, ActivityHeartbeatResumeUnavailable>` |
 | `CancellationContext::requested_at()`, `deadline()` | `Timestamp` |
 | `ScopedCancellationLineage::deadline()` | `Timestamp` |
 | `ScopedCancellationContext::requested_at()`, `root_deadline()`, `deadline()` | `Timestamp` |
 | `CancellationScopeDeliveryBudget::restrict(deadline)` | `Timestamp` en argument |
 | `CancellationScopeDeliveryReceipt::authority_deadline()` | `Timestamp` |
 
-Analysez une chaîne RFC 3339 avec `text.parse::<Timestamp>()`. Utilisez `later.duration_since(earlier)` pour obtenir une `jiff::SignedDuration`. Utilisez `format!("{timestamp:.6}")` pour produire une chaîne en UTC avec six chiffres après la virgule.
+Utilisez `later.duration_since(earlier)` pour obtenir une `jiff::SignedDuration`. Utilisez `format!("{timestamp:.6}")` pour produire une chaîne en UTC avec six chiffres après la virgule.
+
+Le SDK lit une seconde intercalaire enregistrée comme la seconde suivante. `2016-12-31T23:59:60.5Z` devient `2017-01-01T00:00:00.5Z`. Les instants postérieurs à `9999-12-30T22:00:00.999999999Z` sont hors plage.
+
+La représentation textuelle par défaut passe de `2026-11-18 09:15:42.123400 UTC` à `2026-11-18T09:15:42.1234Z`. Si un workflow met en forme ou sérialise `replay_now()` dans des valeurs durables, choisissez un format explicite et comparez ses octets aux historiques enregistrés avant de remplacer les workers.
+
+Pour les entrées de votre application, `text.parse::<Timestamp>()` de Jiff lit `:60` comme `:59`. Il accepte aussi les décalages UTC abrégés comme `+05`, les fractions à virgule comme `,5`, les heures sans secondes et les indications de fuseau entre crochets. Le parseur du protocole du SDK applique ses propres règles aux données des workflows.
 
 Supprimez `chrono` de votre manifeste si votre application l’utilisait uniquement pour ces API du SDK.
