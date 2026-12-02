@@ -1,7 +1,7 @@
 ---
 sidebar_position: 19
 title: SDK 中立性
-description: 长期有效的语言无关契约，让未来的 TypeScript、Go、Java 或 .NET SDK 无需重新设计协议即可使用 Durable Workflow 的公开接口。
+description: 适用于 Go SDK 原型及未来 Durable Workflow SDK 的语言中立契约。
 tags:
   - compatibility
   - protocols
@@ -27,24 +27,22 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 本页是平台级 SDK 中立性契约的可读指南，列出 Durable Workflow 每个公开接口必须满足的最低中立性规则，以及发布审查者对新的 Server、Workflow、CLI、Waterline 和 MCP 接口执行的长期语言无关性审查。
 
-上游架构指南位于 [`sdk-neutrality.md`](https://github.com/durable-workflow/workflow/blob/main/docs/architecture/sdk-neutrality.md)。供使用方消费的机器可读权威契约由本站发布在 [`/sdk-neutrality-contract.json`](/sdk-neutrality-contract.json)，schema ID 为 `durable-workflow.v2.sdk-neutrality.contract`。其协议和 SDK 覆盖范围的权威来源是 Workflow Composer 软件包中的 `resources/sdk-neutrality-contract.json`。公开镜像从集中维护的文档产物组合中补充当前软件包分发元数据。独立 Durable Workflow Server 在 `GET /api/cluster/info` 的 `sdk_neutrality_contract` 下重新导出软件包内的基础清单。如果本页与已发布 JSON 契约不一致，以 JSON 契约为准，并将不一致视为文档错误。
+上游架构指南位于 [`sdk-neutrality.md`](https://github.com/durable-workflow/workflow/blob/main/docs/architecture/sdk-neutrality.md)。供使用方消费的机器可读权威契约由本站发布在 [`/sdk-neutrality-contract.json`](/sdk-neutrality-contract.json)，schema ID 为 `durable-workflow.v2.sdk-neutrality.contract`。其协议和 SDK 覆盖范围的权威来源是 Workflow Composer 软件包中的 `resources/sdk-neutrality-contract.json`。公开镜像与该文件逐字节一致。独立 Durable Workflow Server 在 `GET /api/cluster/info` 的 `sdk_neutrality_contract` 下重新导出软件包内的基础清单。如果本页与已发布 JSON 契约不一致，以 JSON 契约为准，并将不一致视为文档错误。
 
 本契约遵循[版本兼容性](/docs/compatibility)的权威规则（定义*哪些*接口公开，以及*如何*变更），以及[平台协议规范](/docs/platform-protocol-specs)目录（定义每个接口的规范性规范*位于何处*）。本契约规定这些规范允许采用*何种形式*，让当前 PHP、Python 和 Rust 之外的未来 SDK 能够使用它们而无需重新设计协议。
 
 ## 为什么需要它 {#why-this-exists}
 
-Durable 提供三个第一方独立 SDK：PHP `durable-workflow/sdk` 软件包、Python `durable_workflow` 软件包，以及 Rust `durable-workflow` crate。单独的 PHP `durable-workflow/workflow` 软件包仍是嵌入式 Laravel 引擎和重放的负责方，它不是与框架无关的 PHP SDK。构建或维护广泛的第一方 SDK 阵容**不是**发布目标。TypeScript、Go、Java 和 .NET 生态的 SDK 需求尚未得到证实，而维护广泛官方 SDK 阵容的成本很高。
-
-本契约防范的是另一种故障：这些 SDK 底层的公开契约悄悄固化了特定语言的假设。如果未来值得构建 TypeScript 或 Go SDK，工作应是“根据已发布的线协议编写新客户端”，而不应是“重新设计协议，使另一种语言能够与之通信”。
+Durable 提供三个第一方独立 SDK：PHP 软件包 `durable-workflow/sdk`、Python 软件包 `durable_workflow` 和 Rust crate `durable-workflow`。`durable-workflow/workflow` 软件包负责 Laravel 中的嵌入式执行和重放。Go 客户端和 Worker 原型已获批准，一致性验证尚待完成。TypeScript、Java 和 .NET 仍由需求驱动。已发布的线协议是 Go 原型和未来 SDK 的共同基础。
 
 ## 范围 {#scope}
 
 | 范围键 | 含义 |
 | --- | --- |
-| `goal` | 保持协议和契约中立性，让未来的 TypeScript、Go、Java 或 .NET SDK 无需重新设计协议即可存在。 |
+| `goal` | 保持协议中立，使 Go 原型与未来的 TypeScript、Java 和 .NET SDK 都能使用已发布的线协议。 |
 | `non_goal` | 交付庞大的官方 SDK 组合。第一方 SDK 覆盖范围刻意收窄，只有实际采用需求足以支撑时才扩展。 |
 | `present_priority` | 对现有用户而言，Python 是当前价值最高的非 PHP 路径，视为一致性覆盖的优先接口。 |
-| `future_posture` | TypeScript、Go、Java、.NET 和其他语言以需求为驱动。它们没有预留发布名额，但每个公开契约都必须允许未来用这些语言编写 SDK，而不破坏线协议。 |
+| `future_posture` | Go 已有获准的原型和指定维护者。TypeScript、Java、.NET 及其他语言仍由需求驱动。 |
 
 ## 官方 SDK 覆盖范围策略 {#official-sdk-breadth-policy}
 
@@ -56,9 +54,11 @@ Durable 提供三个第一方独立 SDK：PHP `durable-workflow/sdk` 软件包�
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json)，参与方 `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json)，参与方 `rust_sdk`、`rust_worker` 和 `rust_sdk_client` |
 | TypeScript | `demand_driven` | 无 | 公开契约必须能够在 TypeScript 中实现，无需重新设计协议。 |
-| Go | `demand_driven` | 无 | 公开契约必须能够在 Go 中实现，无需重新设计协议。 |
+| Go | `approved_prototype` | 尚未发布。模块 `github.com/durable-workflow/sdk-go` | [Go v0 验证计划](https://github.com/durable-workflow/sdk-go/issues/1) |
 | Java | `demand_driven` | 无 | 公开契约必须能够在 Java 中实现，无需重新设计协议。 |
 | .NET | `demand_driven` | 无 | 公开契约必须能够在 .NET 中实现，无需重新设计协议。 |
+
+`approved_prototypes.go_sdk` 将 Laravel Go 发布持久工作流功能作为采用信号。sdk-go 维护者负责验证。条目中的链接跟踪共享契约的四项新增内容：载荷映射、历史中的行为标志、分阶段启用补丁，以及编译型 SDK 的定义标识。
 
 JSON 契约列出构成 `first_party.php_sdk`、`first_party.python_sdk` 和 `first_party.rust_sdk` 覆盖范围的确切 `scenario_ids`。它单独将 Laravel 软件包跟踪为 `embedded_engines.php_workflow_engine`，其重放覆盖位于参与方 `workflow_php_runtime` 下。使用方可以直接在链接的目录中解析这些标识符，无需克隆 SDK 仓库或阅读其测试套件。
 
