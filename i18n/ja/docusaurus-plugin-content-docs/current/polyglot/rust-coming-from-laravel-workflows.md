@@ -31,7 +31,8 @@ Durable Workflow は同じアプリケーションの中で動きます。`durab
 | `run.sleep(3.days())` | `ctx.sleep(Duration::from_secs(3 * 86_400))` | Server が保持する永続タイマーです。 |
 | `run.wait_for::<T>(token)` と `workflow::resume(token, value)` | シグナル。`workflows.signal(id, "approve", value)` を送り、ワークフローでは `ctx.next_signal("approve")` を呼び出します | シグナルはトークンではなく、ワークフロー ID と名前で宛先を指定します。 |
 | `run.inbox_for::<T>(token)` と `Inbox::next` | ループ内の `ctx.next_signal(name)`、またはメッセージストリーム (`ctx.message_stream(name)`) | 各呼び出しは次のシグナルを到着順に返します。ワークフローがその呼び出しに到達する前に送られたシグナルも含まれます。 |
-| `Wait::resume_url` / `webhook_url` | `DurableWorkflow::signal` または `update` を呼ぶアプリケーションのルート | URL、その認証、その検証は自分で選びます。 |
+| `Wait::resume_url` | `DurableWorkflow::signal_url(id, run_id, name, value, expires)` と `signal_url::routes` | 1 つの実行に 1 つのシグナルを送る署名付きリンクです。`GET` は確認を求め、`POST` はシグナルを 1 回送ります。 |
+| `webhook_url` | `DurableWorkflow::signal` または `update` を呼ぶアプリケーションのルート | URL、その認証、その検証は自分で選びます。 |
 | `Wait::timeout(5.days())` | `ctx.next_signal("approve").timeout(Duration::from_secs(5 * 86_400))` | Laravel と同じく、期限が過ぎると `None` を返します。 |
 | `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | 協調キャンセルのスコープも使えます。 |
 | `workflow::find(run_id)` / `RunInfo` | `client.describe_workflow(id)`、実行履歴、Waterline | |
@@ -83,6 +84,25 @@ async fn decide(
 `ctx.next_signal` は、ワークフローが呼び出しに到達する前に届いたシグナルも返します。メールのアクティビティの実行中に承認が届く場合などです。Laravel の inbox と同様に、各呼び出しはその名前の次のシグナルを到着順に返し、タイムアウトした呼び出しは何も消費しません。Laravel のトークンは、実行がそれを確保した後にしか値を保持しません。Durable Workflow の実行は、開いている間に送られたすべてのシグナルを保持します。
 
 `ctx.wait_signal` は異なります。待機を開始した後に配信されたシグナルだけを待ちます。各シグナル名は `next_signal` と `wait_signal` のどちらか一方で読んでください。`ctx.next_signal` には Rust SDK 4.33.0 以降が必要です。
+
+### メールのリンクから判断を送る {#send-a-signal-from-a-link}
+
+`DurableWorkflow::signal_url` が `resume_url` の代わりになります。固定の引数を持つ 1 つのシグナルを 1 つの実行に送る署名付きリンクを、期限が切れるまで有効な形で作ります。
+
+```rust
+let approve = workflows
+    .signal_url(workflow.id(), run_id, "decide", Decision::Approved, 3.days())?
+    .build()?;
+```
+
+`durable_workflow_laravel::signal_url::routes` は、セッションや CSRF トークンを必要とするグループの外に登録してください。署名が認可になるためです。Laravel はワークフロー ID、実行 ID、シグナル名、引数、リクエスト ID、有効期限を `APP_KEY` で署名します。そのため、変更されたリンクや期限切れのリンクには `403` が返ります。
+
+- リンクへの `GET` は確認ページを表示し、何も送りません。リンクを開くメールスキャナーが何かを承認することはありません。ページのボタンがリンクに POST し、それによってシグナルが送られます。
+- 同じリンクへの POST はすべて同じリクエスト ID を持つため、Server はシグナルを 1 回だけ記録します。そのため、シグナル URL にはリクエスト ID を重複排除する Server (`capabilities.command_request_keys`、ネイティブ Server 3.9.0 以降) が必要です。それ以外の Server では、POST は `501 Not Implemented` で拒否され、何も送られません。どちらに当たるかは `workflows.signal_urls_supported()` で確認できます。
+- 使用済みのリンクは、実行が閉じた後も `202 Accepted` を返し続けます。Server がそのリクエスト ID に対して保存済みの受領結果を返すためです。未使用のリンクは、実行が終了するか、新しい実行として継続された後は `410 Gone` を返します。
+- リンクを持っている人は誰でも、期限が切れるまでシグナルを送れ、その引数も読めます。有効期限は短くし、引数に秘密情報を入れないでください。引数は JSON で 2 KiB までです。
+- リンクの `signature` クエリパラメーターが認証情報です。リバースプロキシやロードバランサーのアクセスログではマスクしてください。この統合がこれをログに記録することはありません。
+- ルートはクライアントの IP アドレスごとに 1 分あたり 30 リクエストまで受け付けます (サインインしたユーザーはユーザーごと)。ロードバランサーやプロキシの背後では、Laravel の信頼済みプロキシ (`MiddlewareConfig::trust_proxies`) を設定して、プロキシではなく各クライアントごとに制限が数えられるようにしてください。
 
 ## 得られるもの {#what-you-gain}
 

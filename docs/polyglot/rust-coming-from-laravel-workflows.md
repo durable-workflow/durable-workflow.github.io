@@ -39,7 +39,8 @@ one at a time.
 | `run.sleep(3.days())` | `ctx.sleep(Duration::from_secs(3 * 86_400))` | A durable timer kept by the Server. |
 | `run.wait_for::<T>(token)` and `workflow::resume(token, value)` | A signal: `workflows.signal(id, "approve", value)` and, in the workflow, `ctx.next_signal("approve")` | Signals are addressed by workflow ID and name, not by a token. |
 | `run.inbox_for::<T>(token)` and `Inbox::next` | `ctx.next_signal(name)` in a loop, or a message stream (`ctx.message_stream(name)`) | Each call returns the next signal in arrival order, including signals sent before the workflow reached it. |
-| `Wait::resume_url` / `webhook_url` | A route in your application that calls `DurableWorkflow::signal` or `update` | You choose the URL, its authentication and its validation. |
+| `Wait::resume_url` | `DurableWorkflow::signal_url(id, run_id, name, value, expires)` and `signal_url::routes` | A signed link for one signal to one run. `GET` asks for confirmation, and `POST` sends the signal once. |
+| `webhook_url` | A route in your application that calls `DurableWorkflow::signal` or `update` | You choose the URL, its authentication and its validation. |
 | `Wait::timeout(5.days())` | `ctx.next_signal("approve").timeout(Duration::from_secs(5 * 86_400))` | Returns `None` when the deadline passes, as Laravel does. |
 | `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | Cooperative cancellation scopes are available too. |
 | `workflow::find(run_id)` / `RunInfo` | `client.describe_workflow(id)`, run history and Waterline | |
@@ -97,6 +98,40 @@ signal sent to it while it is open.
 `ctx.wait_signal` is different. It waits only for a signal delivered after the wait opens. Read
 each signal name with either `next_signal` or `wait_signal`. `ctx.next_signal` requires Rust
 SDK 4.33.0 or later.
+
+### Send the decision from an email link {#send-a-signal-from-a-link}
+
+`DurableWorkflow::signal_url` takes the place of `resume_url`. It builds a signed link that sends
+one signal with fixed arguments to one run, until it expires:
+
+```rust
+let approve = workflows
+    .signal_url(workflow.id(), run_id, "decide", Decision::Approved, 3.days())?
+    .build()?;
+```
+
+Register `durable_workflow_laravel::signal_url::routes` outside groups that need a session or
+CSRF token, because the signature is the authorization. Laravel signs the workflow ID, run ID,
+signal name, arguments, request ID and expiry with `APP_KEY`, so a changed or expired link gets
+`403`.
+
+- A `GET` of the link shows a confirmation page and sends nothing, so mail scanners that open
+  links don't approve anything. The page's button posts the link, which sends the signal.
+- Every post of one link carries the same request ID, so the Server records the signal once.
+  Signal URLs therefore need a Server that deduplicates request IDs
+  (`capabilities.command_request_keys`, native Server 3.9.0 and later). Against any other
+  Server, a post is refused with `501 Not Implemented` and sends nothing.
+  `workflows.signal_urls_supported()` reports which case applies.
+- A link that was already used keeps answering `202 Accepted`, even after the run closes,
+  because the Server returns the stored receipt for its request ID. An unused link answers
+  `410 Gone` once the run has finished or continued as new.
+- Anyone with the link can send the signal until it expires and can read its arguments. Choose a
+  short expiry, and put no secrets in the arguments, which are limited to 2 KiB of JSON.
+- The link's `signature` query parameter is the credential. Redact it in reverse-proxy and
+  load-balancer access logs. The integration never logs it.
+- The routes allow 30 requests a minute per client IP address (per user for signed-in users).
+  Behind a load balancer or proxy, configure Laravel's trusted proxies
+  (`MiddlewareConfig::trust_proxies`) so the limit counts each client, not the proxy.
 
 ## What you gain {#what-you-gain}
 

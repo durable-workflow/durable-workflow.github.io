@@ -39,7 +39,8 @@ service provider, точку входу `DurableWorkflow`, яку можна і�
 | `run.sleep(3.days())` | `ctx.sleep(Duration::from_secs(3 * 86_400))` | Durable timer, який зберігає Server. |
 | `run.wait_for::<T>(token)` і `workflow::resume(token, value)` | Signal: `workflows.signal(id, "approve", value)`, а у workflow `ctx.next_signal("approve")` | Signals адресуються за ID workflow та назвою, а не за токеном. |
 | `run.inbox_for::<T>(token)` і `Inbox::next` | `ctx.next_signal(name)` у циклі або потік повідомлень (`ctx.message_stream(name)`) | Кожен виклик повертає наступний signal у порядку надходження, зокрема signals, надіслані до того, як workflow дійшов до виклику. |
-| `Wait::resume_url` / `webhook_url` | Маршрут у вашому застосунку, який викликає `DurableWorkflow::signal` або `update` | Ви обираєте URL, його автентифікацію та валідацію. |
+| `Wait::resume_url` | `DurableWorkflow::signal_url(id, run_id, name, value, expires)` і `signal_url::routes` | Підписане посилання для одного signal до одного запуску. `GET` просить підтвердження, а `POST` надсилає signal один раз. |
+| `webhook_url` | Маршрут у вашому застосунку, який викликає `DurableWorkflow::signal` або `update` | Ви обираєте URL, його автентифікацію та валідацію. |
 | `Wait::timeout(5.days())` | `ctx.next_signal("approve").timeout(Duration::from_secs(5 * 86_400))` | Повертає `None`, коли минає строк, як і Laravel. |
 | `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | Також доступні cooperative cancellation scopes. |
 | `workflow::find(run_id)` / `RunInfo` | `client.describe_workflow(id)`, історія запуску та Waterline | |
@@ -97,6 +98,44 @@ async fn decide(
 `ctx.wait_signal` працює інакше. Він чекає лише на signal, доставлений після відкриття
 очікування. Читайте кожну назву signal або через `next_signal`, або через `wait_signal`.
 `ctx.next_signal` потребує Rust SDK 4.33.0 або новішого.
+
+### Надсилання рішення з посилання в листі {#send-a-signal-from-a-link}
+
+`DurableWorkflow::signal_url` замінює `resume_url`. Він створює підписане посилання, яке
+надсилає один signal із фіксованими аргументами до одного запуску, доки посилання не спливе:
+
+```rust
+let approve = workflows
+    .signal_url(workflow.id(), run_id, "decide", Decision::Approved, 3.days())?
+    .build()?;
+```
+
+Реєструйте `durable_workflow_laravel::signal_url::routes` поза групами, яким потрібні сесія або
+CSRF-токен, бо підпис і є авторизацією. Laravel підписує ID workflow, ID запуску, назву signal,
+аргументи, ID запиту та строк дії за допомогою `APP_KEY`, тому змінене або прострочене посилання
+отримує `403`.
+
+- `GET` посилання показує сторінку підтвердження й нічого не надсилає, тож поштові сканери, які
+  відкривають посилання, нічого не схвалюють. Кнопка на сторінці надсилає POST на посилання, і
+  це надсилає signal.
+- Кожен POST одного посилання містить той самий ID запиту, тому Server записує signal один раз.
+  Отже, signal URLs потребують Server, який дедуплікує ID запитів
+  (`capabilities.command_request_keys`, нативний Server 3.9.0 і новіші). З будь-яким іншим
+  Server POST відхиляється з `501 Not Implemented` і нічого не надсилає.
+  `workflows.signal_urls_supported()` повідомляє, який випадок застосовується.
+- Уже використане посилання й далі відповідає `202 Accepted`, навіть після закриття запуску,
+  бо Server повертає збережену квитанцію для його ID запиту. Невикористане посилання відповідає
+  `410 Gone`, щойно запуск завершився або продовжився як новий.
+- Будь-хто з посиланням може надіслати signal, доки воно не спливе, і може прочитати його
+  аргументи. Обирайте короткий строк дії й не кладіть секрети в аргументи, які обмежені 2 KiB
+  JSON.
+- Параметр запиту `signature` у посиланні є обліковими даними. Приховуйте його в журналах
+  доступу зворотного проксі й балансувальника навантаження. Інтеграція ніколи не записує його в
+  журнал.
+- Маршрути дозволяють 30 запитів на хвилину для однієї IP-адреси клієнта (для одного
+  користувача, якщо він увійшов у систему). За балансувальником навантаження або проксі
+  налаштуйте довірені проксі Laravel (`MiddlewareConfig::trust_proxies`), щоб ліміт рахував
+  кожного клієнта, а не проксі.
 
 ## Що ви отримуєте {#what-you-gain}
 

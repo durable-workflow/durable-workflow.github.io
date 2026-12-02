@@ -40,7 +40,8 @@ laufen, während Sie sie einzeln umstellen.
 | `run.sleep(3.days())` | `ctx.sleep(Duration::from_secs(3 * 86_400))` | Ein dauerhafter Timer, den der Server verwaltet. |
 | `run.wait_for::<T>(token)` und `workflow::resume(token, value)` | Ein Signal: `workflows.signal(id, "approve", value)` und im Workflow `ctx.next_signal("approve")` | Signale werden über Workflow-ID und Namen adressiert, nicht über ein Token. |
 | `run.inbox_for::<T>(token)` und `Inbox::next` | `ctx.next_signal(name)` in einer Schleife oder ein Nachrichtenstrom (`ctx.message_stream(name)`) | Jeder Aufruf liefert das nächste Signal in Eingangsreihenfolge, auch Signale, die gesendet wurden, bevor der Workflow den Aufruf erreicht hat. |
-| `Wait::resume_url` / `webhook_url` | Eine Route in Ihrer Anwendung, die `DurableWorkflow::signal` oder `update` aufruft | Sie wählen die URL, ihre Authentifizierung und ihre Validierung. |
+| `Wait::resume_url` | `DurableWorkflow::signal_url(id, run_id, name, value, expires)` und `signal_url::routes` | Ein signierter Link für ein Signal an einen Lauf. `GET` fragt nach einer Bestätigung, und `POST` sendet das Signal einmal. |
+| `webhook_url` | Eine Route in Ihrer Anwendung, die `DurableWorkflow::signal` oder `update` aufruft | Sie wählen die URL, ihre Authentifizierung und ihre Validierung. |
 | `Wait::timeout(5.days())` | `ctx.next_signal("approve").timeout(Duration::from_secs(5 * 86_400))` | Liefert `None`, wenn die Frist abläuft, wie in Laravel. |
 | `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | Kooperative Abbruchbereiche stehen ebenfalls zur Verfügung. |
 | `workflow::find(run_id)` / `RunInfo` | `client.describe_workflow(id)`, Laufhistorie und Waterline | |
@@ -99,6 +100,45 @@ gesendet wird, solange er offen ist.
 `ctx.wait_signal` verhält sich anders. Es wartet nur auf ein Signal, das nach dem Öffnen der
 Warteoperation zugestellt wird. Lesen Sie jeden Signalnamen entweder mit `next_signal` oder mit
 `wait_signal`. `ctx.next_signal` erfordert Rust SDK 4.33.0 oder neuer.
+
+### Die Entscheidung über einen E-Mail-Link senden {#send-a-signal-from-a-link}
+
+`DurableWorkflow::signal_url` tritt an die Stelle von `resume_url`. Es erzeugt einen signierten
+Link, der ein Signal mit festen Argumenten an einen Lauf sendet, bis er abläuft:
+
+```rust
+let approve = workflows
+    .signal_url(workflow.id(), run_id, "decide", Decision::Approved, 3.days())?
+    .build()?;
+```
+
+Registrieren Sie `durable_workflow_laravel::signal_url::routes` außerhalb von Gruppen, die eine
+Session oder ein CSRF-Token erfordern, denn die Signatur ist die Autorisierung. Laravel signiert
+Workflow-ID, Lauf-ID, Signalnamen, Argumente, Request-ID und Ablaufzeit mit `APP_KEY`. Ein
+veränderter oder abgelaufener Link erhält daher `403`.
+
+- Ein `GET` des Links zeigt eine Bestätigungsseite und sendet nichts. So genehmigen Mail-Scanner,
+  die Links öffnen, nichts. Die Schaltfläche der Seite sendet einen POST an den Link, der das
+  Signal sendet.
+- Jeder POST desselben Links trägt dieselbe Request-ID, daher zeichnet der Server das Signal
+  einmal auf. Signal-URLs brauchen deshalb einen Server, der Request-IDs dedupliziert
+  (`capabilities.command_request_keys`, nativer Server 3.9.0 und neuer). Bei jedem anderen
+  Server wird ein POST mit `501 Not Implemented` abgelehnt und sendet nichts.
+  `workflows.signal_urls_supported()` meldet, welcher Fall vorliegt.
+- Ein bereits benutzter Link antwortet weiterhin mit `202 Accepted`, auch nachdem der Lauf
+  geschlossen wurde, weil der Server die gespeicherte Empfangsbestätigung für seine Request-ID
+  zurückgibt. Ein unbenutzter Link antwortet mit `410 Gone`, sobald der Lauf beendet ist oder als
+  neuer Lauf fortgesetzt wurde.
+- Jeder, der den Link hat, kann das Signal senden, bis er abläuft, und kann seine Argumente lesen.
+  Wählen Sie eine kurze Ablaufzeit und legen Sie keine Geheimnisse in die Argumente, die auf
+  2 KiB JSON begrenzt sind.
+- Der Query-Parameter `signature` des Links ist die Zugangsberechtigung. Schwärzen Sie ihn in den
+  Zugriffsprotokollen von Reverse-Proxys und Load-Balancern. Die Integration protokolliert ihn
+  nie.
+- Die Routen erlauben 30 Anfragen pro Minute und Client-IP-Adresse (pro Benutzer bei
+  angemeldeten Benutzern). Hinter einem Load-Balancer oder Proxy konfigurieren Sie die
+  vertrauenswürdigen Proxys von Laravel (`MiddlewareConfig::trust_proxies`), damit das Limit
+  jeden Client zählt und nicht den Proxy.
 
 ## Was Sie gewinnen {#what-you-gain}
 
