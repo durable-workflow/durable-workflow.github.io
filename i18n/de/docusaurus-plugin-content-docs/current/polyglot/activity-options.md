@@ -128,6 +128,40 @@ warten 1, 2, 2 und 2 Sekunden. Der Server speichert die Richtlinie, wenn er die 
 einplant, und Wiederholungen behalten diese gespeicherte Richtlinie, auch wenn sich der
 Workflow-Code später ändert.
 
+## Fehler SDK-übergreifend klassifizieren {#portable-activity-failures}
+
+Eine geschlossene Buchungsperiode ist ein fachlicher Fehler. Melden Sie in allen Activity-Handlern im Service-Modus denselben Typ und dieselbe Meldung. In diesen Beispielen beendet der Worker die Wiederholungsversuche.
+
+**PHP**
+
+```php
+use DurableWorkflow\Exception\ActivityFailure;
+
+throw ActivityFailure::nonRetryable('ledger.period_closed', 'The ledger period is closed.');
+```
+
+**Rust**
+
+```rust
+use durable_workflow::ActivityError;
+
+return Err(ActivityError::new("ledger.period_closed", "The ledger period is closed.")
+    .non_retryable(true)
+    .into());
+```
+
+**Python**
+
+```python
+from durable_workflow import ActivityFailure
+
+raise ActivityFailure("ledger.period_closed", "The ledger period is closed.", non_retryable=True)
+```
+
+Eine Activity kann denselben Typ auch ohne gesetztes Flag melden. Wenn der Workflow die Wiederholungsversuche beenden soll, tragen Sie `ledger.period_closed` in `non_retryable_error_types` ein. Bei entfernten und lokalen Activities wird der vollständige Typ unter Beachtung der Groß- und Kleinschreibung verglichen. Die Felder `exception_type` und `non_retryable` stehen im abschließenden History-Ereignis `ActivityFailed`.
+
+Die [Tests mit den installierten PHP- und Rust-SDKs](https://github.com/durable-workflow/.github/issues/530#issuecomment-7358919036) und der [Test mit dem installierten Python-SDK](https://github.com/durable-workflow/.github/issues/530#issuecomment-7357036617) bestätigten den Typ und genau einen Versuch.
+
 ## Verwandte Seiten {#related-pages}
 
 - [Dauerangaben im PHP SDK](./php.md#durations)

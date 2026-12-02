@@ -123,6 +123,40 @@ delays, the last delay repeats, so five attempts with `backoff_seconds` `[1, 2]`
 2 seconds. The Server records the policy when it schedules the activity, and retries keep that
 recorded policy even after the workflow code changes.
 
+## Classify a failure across SDKs {#portable-activity-failures}
+
+A closed ledger period is a business failure. Report the same type and message in each service-mode activity handler. These examples tell the worker to stop retrying.
+
+**PHP**
+
+```php
+use DurableWorkflow\Exception\ActivityFailure;
+
+throw ActivityFailure::nonRetryable('ledger.period_closed', 'The ledger period is closed.');
+```
+
+**Rust**
+
+```rust
+use durable_workflow::ActivityError;
+
+return Err(ActivityError::new("ledger.period_closed", "The ledger period is closed.")
+    .non_retryable(true)
+    .into());
+```
+
+**Python**
+
+```python
+from durable_workflow import ActivityFailure
+
+raise ActivityFailure("ledger.period_closed", "The ledger period is closed.", non_retryable=True)
+```
+
+An activity can also report the same type with its retry flag unset. To stop retries from the workflow, list `ledger.period_closed` in `non_retryable_error_types`. The match uses the complete, case-sensitive type in both remote and local activities. Inspect `exception_type` and `non_retryable` on the terminal `ActivityFailed` history event.
+
+The [installed PHP and Rust checks](https://github.com/durable-workflow/.github/issues/530#issuecomment-7358919036) and the [installed Python check](https://github.com/durable-workflow/.github/issues/530#issuecomment-7357036617) verified the type and one attempt.
+
 ## Related pages {#related-pages}
 
 - [PHP SDK durations](./php.md#durations)

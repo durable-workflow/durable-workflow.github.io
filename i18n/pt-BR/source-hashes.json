@@ -29,7 +29,7 @@
   "defining-workflows/workflow-status.md": "8e8cb27ff44c890d489d89bf166375acfdfaecabd990a2235e106fab1592d529",
   "defining-workflows/workflows.md": "f467bc73de32aa5d722c61ce085065460382ae7dd44cea4625847d9fcdc4c97c",
   "deployment.md": "8607de7a60c963af7620e7573e8e28653bdb44a8a952f6d282625a2e6b6e8d99",
-  "failures-and-recovery.md": "f36882d22adf0b035216013696cc0af5a8ed4b125f9777d997ad1158faee188e",
+  "failures-and-recovery.md": "e0fb85f79e9ab00d3499ec1c05b0c78e3465d2a6c1fcb46614475be2dbab2361",
   "features/activity-execution-model.md": "e8c37520ae46a7efb30438f4fc06bf893c1df430cb1f92c48963697adaf09082",
   "features/business-state-machines.md": "54b9d59c658013fb36704c81e36bac32c1f02a7f4c107936c81827320d1e97c5",
   "features/cancel-and-terminate.md": "cedd1e6c51dfa551e00edc1d39739ff1f67d558d2a0be92143f478cb6111536b",
@@ -116,5 +116,5 @@
   "support.md": "706807b3902599dda6080f632ec1f893017ea18bbe9585f533dcdbd6d85f4621",
   "testing.md": "6fe407d91efb8dbfb2d501a0d97632379fa6783bc54ce2752b630a48f063c760",
   "waterline-operator-api.md": "2aca03b2c14100060b40be0bb033a82525ba924908834e9060ec746ead26f36d",
-  "polyglot/activity-options.md": "5477a738f4763f1529b6ccee8f3c2f53021dfa73e33ebbf72eeb14da63f6e322"
+  "polyglot/activity-options.md": "2a2df2988f6938a2816de3517ad199b112d93c815a30abdecf09ad39a5af4fe6"
 }

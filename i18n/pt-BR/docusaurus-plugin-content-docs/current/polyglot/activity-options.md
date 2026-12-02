@@ -128,6 +128,40 @@ tentativas do que esperas, a última espera se repete: cinco tentativas com `bac
 e as novas tentativas mantêm essa política registrada mesmo que o código do workflow mude
 depois.
 
+## Classificar uma falha em diferentes SDKs {#portable-activity-failures}
+
+Um período contábil encerrado é uma falha de negócio. Informe o mesmo tipo e a mesma mensagem em cada manipulador de atividades no modo de serviço. Estes exemplos instruem o worker a interromper as novas tentativas.
+
+**PHP**
+
+```php
+use DurableWorkflow\Exception\ActivityFailure;
+
+throw ActivityFailure::nonRetryable('ledger.period_closed', 'The ledger period is closed.');
+```
+
+**Rust**
+
+```rust
+use durable_workflow::ActivityError;
+
+return Err(ActivityError::new("ledger.period_closed", "The ledger period is closed.")
+    .non_retryable(true)
+    .into());
+```
+
+**Python**
+
+```python
+from durable_workflow import ActivityFailure
+
+raise ActivityFailure("ledger.period_closed", "The ledger period is closed.", non_retryable=True)
+```
+
+Uma atividade pode informar o mesmo tipo sem ativar o indicador de bloqueio. Para interromper as tentativas no workflow, inclua `ledger.period_closed` em `non_retryable_error_types`. A comparação usa o tipo completo e diferencia maiúsculas de minúsculas em atividades remotas e locais. Consulte `exception_type` e `non_retryable` no evento terminal `ActivityFailed` do histórico.
+
+Os [testes com os SDKs de PHP e Rust instalados](https://github.com/durable-workflow/.github/issues/530#issuecomment-7358919036) e o [teste com o SDK de Python instalado](https://github.com/durable-workflow/.github/issues/530#issuecomment-7357036617) confirmaram o tipo e uma única tentativa.
+
 ## Páginas relacionadas {#related-pages}
 
 - [Durações no SDK de PHP](./php.md#durations)

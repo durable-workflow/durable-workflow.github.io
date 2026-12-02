@@ -78,6 +78,8 @@ class MyNonRetryableActivity extends Activity
 }
 ```
 
+对于在服务模式下运行的 PHP、Rust 或 Python 工作进程，请参阅[跨 SDK 分类失败](./polyglot/activity-options.md#portable-activity-failures)。
+
 ## 恢复流程 {#recovery-process}
 
 先检查所选运行的持久状态和活动重试策略。使用默认单次尝试时，未处理的活动失败已经使运行进入终态。部署修复或调用 `repair()` 不会重新打开这个已失败的运行。

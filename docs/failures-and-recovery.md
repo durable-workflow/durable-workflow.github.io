@@ -81,6 +81,8 @@ class MyNonRetryableActivity extends Activity
 }
 ```
 
+For PHP, Rust, or Python workers in service mode, see [Classify a failure across SDKs](./polyglot/activity-options.md#portable-activity-failures).
+
 ## Recovery Process
 
 First inspect the selected run's durable status and activity retry policy. With the default single attempt, an uncaught activity failure has already made the run terminal. Deploying a fix or calling `repair()` does not reopen that failed run.

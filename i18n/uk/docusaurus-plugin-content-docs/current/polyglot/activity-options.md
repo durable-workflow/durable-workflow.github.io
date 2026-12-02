@@ -125,6 +125,40 @@ Server зберігає кожен timeout і кожну затримку пер
 секунди. Server зберігає політику, коли планує activity, і повторні спроби дотримуються цієї
 збереженої політики, навіть якщо код workflow згодом зміниться.
 
+## Класифікуйте помилку в різних SDK {#portable-activity-failures}
+
+Закритий обліковий період є бізнес-помилкою. Повідомляйте той самий тип і текст помилки в кожному обробнику активностей у сервісному режимі. У цих прикладах воркер припиняє повторні спроби.
+
+**PHP**
+
+```php
+use DurableWorkflow\Exception\ActivityFailure;
+
+throw ActivityFailure::nonRetryable('ledger.period_closed', 'The ledger period is closed.');
+```
+
+**Rust**
+
+```rust
+use durable_workflow::ActivityError;
+
+return Err(ActivityError::new("ledger.period_closed", "The ledger period is closed.")
+    .non_retryable(true)
+    .into());
+```
+
+**Python**
+
+```python
+from durable_workflow import ActivityFailure
+
+raise ActivityFailure("ledger.period_closed", "The ledger period is closed.", non_retryable=True)
+```
+
+Активність може повідомити той самий тип і залишити прапорець повторних спроб невстановленим. Щоб зупинити повторні спроби на рівні воркфлоу, додайте `ledger.period_closed` до `non_retryable_error_types`. Для віддалених і локальних активностей порівнюється повний тип з урахуванням регістру. Поля `exception_type` і `non_retryable` доступні в завершальній події історії `ActivityFailed`.
+
+[Перевірки з установленими SDK PHP і Rust](https://github.com/durable-workflow/.github/issues/530#issuecomment-7358919036) та [перевірка з установленим SDK Python](https://github.com/durable-workflow/.github/issues/530#issuecomment-7357036617) підтвердили тип і одну спробу.
+
 ## Пов’язані сторінки {#related-pages}
 
 - [Тривалості в PHP SDK](./php.md#durations)

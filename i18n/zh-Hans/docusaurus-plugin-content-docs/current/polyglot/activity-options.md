@@ -102,6 +102,40 @@ Server 以整数秒记录每个超时和每个重试前的等待时间。
 
 `max_attempts` 计算所有尝试，包括首次尝试。重试次数多于等待时间的个数时，最后一个等待时间会重复使用：`backoff_seconds` 为 `[1, 2]` 且尝试 5 次时，依次等待 1、2、2、2 秒。Server 在调度活动时记录该策略，即使之后工作流代码发生变化，重试仍沿用记录下来的策略。
 
+## 跨 SDK 分类失败 {#portable-activity-failures}
+
+会计期间已经关闭属于业务失败。在服务模式下，让各语言的活动处理程序报告相同的类型和消息。以下示例会让工作进程停止重试。
+
+**PHP**
+
+```php
+use DurableWorkflow\Exception\ActivityFailure;
+
+throw ActivityFailure::nonRetryable('ledger.period_closed', 'The ledger period is closed.');
+```
+
+**Rust**
+
+```rust
+use durable_workflow::ActivityError;
+
+return Err(ActivityError::new("ledger.period_closed", "The ledger period is closed.")
+    .non_retryable(true)
+    .into());
+```
+
+**Python**
+
+```python
+from durable_workflow import ActivityFailure
+
+raise ActivityFailure("ledger.period_closed", "The ledger period is closed.", non_retryable=True)
+```
+
+活动也可以报告相同的类型，而不设置禁止重试的标志。要由工作流停止重试，请将 `ledger.period_closed` 加入 `non_retryable_error_types`。远程活动和本地活动都会匹配完整类型，并区分大小写。可以在历史记录的终止事件 `ActivityFailed` 中查看 `exception_type` 和 `non_retryable`。
+
+[使用已安装的 PHP 和 Rust SDK 进行的验证](https://github.com/durable-workflow/.github/issues/530#issuecomment-7358919036)与[使用已安装的 Python SDK 进行的验证](https://github.com/durable-workflow/.github/issues/530#issuecomment-7357036617)确认了失败类型和仅一次尝试。
+
 ## 相关页面 {#related-pages}
 
 - [PHP SDK 时长](./php.md#durations)
