@@ -482,6 +482,31 @@ let mut worker = Worker::new(client.clone(), "payments")
 
 Обробники є async future у Tokio і повинні віддавати керування. Для блокувальної роботи використовуйте `tokio::task::spawn_blocking` або окремий процес із явними межами скасування та завершення. Більша паралельність не ізолює CPU і не робить від’єднаний потік скасовуваним. Перегляньте [Worker API](https://rust.durable-workflow.com/durable_workflow/struct.Worker.html) для встановленої версії SDK.
 
+## Позиційні аргументи activity {#positional-activity-arguments}
+
+Activity отримує впорядкований список аргументів. Позиції елементів
+кортежу в Rust відповідають позиціям у масиві аргументів PHP. Обидва
+виклики передають ідентифікатор замовлення та суму як два аргументи.
+
+```rust
+let receipt: String = context
+    .activity_typed("orders.charge", ("order-42", 500_u64))
+    .await?;
+```
+
+```php
+$receipt = $context->activity('orders.charge', ['order-42', 500]);
+```
+
+Скористайтеся `Worker::register_typed_activity_args` із кортежем на зразок
+`(String, u64)`, щоб прочитати обидва аргументи в Rust activity. У PHP
+оголосіть ці два параметри після контексту activity.
+
+Якщо єдиний аргумент є списком, передайте `(vec![12_u64, 34],)` у Rust
+або `[[12, 34]]` у PHP. Наявний API `Worker::register_typed_activity`
+може отримати цей список як `Vec<u64>`. Для позиційного API вкажіть
+тип вхідних даних `(Vec<u64>,)`.
+
 ## Отримані бюджети retries для activity {#activity-retry-info}
 
 Rust SDK **4.8.0 або новіший** надає `ActivityContext::retry_info()` в обробниках service activity. Перевірте встановлений crate у `Cargo.lock`: окремо вибрана версія встановлення вище може бути старішою. Повернений `ActivityRetryInfo` зберігає початковий `attempt_number()` та отриманий JSON `policy()`, включно з невідомими полями. Це незмінний snapshot цього виклику, незалежний від змінюваних полів сумісності контексту.

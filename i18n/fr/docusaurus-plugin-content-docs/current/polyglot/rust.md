@@ -491,6 +491,31 @@ La disponibilité des heartbeats suit les tâches réellement réclamées : char
 
 Les handlers sont des futures async Tokio et doivent céder la main. Utilisez `tokio::task::spawn_blocking` ou un processus séparé pour le travail bloquant, avec une limite explicite d’annulation et d’arrêt. Augmenter la concurrence n’isole pas le CPU et ne rend pas un thread détaché annulable. Voir l’[API Worker](https://rust.durable-workflow.com/durable_workflow/struct.Worker.html) du SDK installé.
 
+## Arguments positionnels d’une activité {#positional-activity-arguments}
+
+Une activité reçoit une liste ordonnée d’arguments. Un tuple Rust fournit
+les mêmes positions que le tableau d’arguments PHP. Les deux appels
+transmettent l’identifiant de la commande et le montant comme deux arguments.
+
+```rust
+let receipt: String = context
+    .activity_typed("orders.charge", ("order-42", 500_u64))
+    .await?;
+```
+
+```php
+$receipt = $context->activity('orders.charge', ['order-42', 500]);
+```
+
+Utilisez `Worker::register_typed_activity_args` avec un tuple tel que
+`(String, u64)` pour lire les deux arguments dans une activité Rust. En PHP,
+déclarez ces deux paramètres après le contexte de l’activité.
+
+Pour transmettre une liste comme argument unique, utilisez
+`(vec![12_u64, 34],)` en Rust ou `[[12, 34]]` en PHP. L’API existante
+`Worker::register_typed_activity` peut recevoir cette liste sous la forme
+`Vec<u64>`. Avec l’API positionnelle, le type d’entrée est `(Vec<u64>,)`.
+
 ## Budgets de tentatives reçus par une activité {#activity-retry-info}
 
 Rust SDK **4.8.0 ou ultérieur** expose `ActivityContext::retry_info()` dans les gestionnaires d’activités en mode service. Vérifiez le crate installé dans `Cargo.lock` : la version d’installation sélectionnée séparément ci-dessus peut être plus ancienne. Le `ActivityRetryInfo` renvoyé conserve le `attempt_number()` original et le JSON `policy()` reçu, y compris les champs inconnus. Cet instantané immuable de l’invocation est indépendant des champs de compatibilité modifiables du contexte.

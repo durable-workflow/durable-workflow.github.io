@@ -356,6 +356,29 @@ let mut worker = Worker::new(client.clone(), "payments")
 
 处理函数作为 Tokio async future 执行，必须让出执行权。阻塞工作应使用 `tokio::task::spawn_blocking` 或独立进程，并设置明确的取消和关闭边界。提高并发不会隔离 CPU，也不会使脱离管理的线程可取消。参见已安装 SDK 的 [Worker API](https://rust.durable-workflow.com/durable_workflow/struct.Worker.html)。
 
+## 活动的位置参数 {#positional-activity-arguments}
+
+活动接收有序参数列表。Rust 元组与 PHP 参数数组中的元素按位置一一对应。
+下面两种调用都将订单 ID 和金额作为两个参数传递。
+
+```rust
+let receipt: String = context
+    .activity_typed("orders.charge", ("order-42", 500_u64))
+    .await?;
+```
+
+```php
+$receipt = $context->activity('orders.charge', ['order-42', 500]);
+```
+
+在 Rust 活动中，使用 `Worker::register_typed_activity_args` 注册接收
+`(String, u64)` 等元组的处理程序，即可读取两个参数。在 PHP 中，在活动
+上下文之后声明这两个参数。
+
+若唯一的参数本身是列表，Rust 使用 `(vec![12_u64, 34],)`，PHP 使用
+`[[12, 34]]`。现有的 `Worker::register_typed_activity` API 可以用
+`Vec<u64>` 接收该列表。使用位置参数 API 时，输入类型为 `(Vec<u64>,)`。
+
 ## 活动收到的重试预算 {#activity-retry-info}
 
 Rust SDK **4.8.0 或更新版本**在服务模式活动处理函数中提供 `ActivityContext::retry_info()`。请检查 `Cargo.lock` 中实际安装的 crate：上方独立选择的安装版本可能更旧。返回的 `ActivityRetryInfo` 保留原始 `attempt_number()` 和收到的 `policy()` JSON，包括未知字段。这是本次调用的不可变快照，不受上下文中可变兼容字段影响。
