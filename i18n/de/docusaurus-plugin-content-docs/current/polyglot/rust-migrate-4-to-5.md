@@ -22,6 +22,6 @@ Das SDK liest eine aufgezeichnete Schaltsekunde als die folgende Sekunde. Aus `2
 
 Die Standarddarstellung ändert sich von `2026-11-18 09:15:42.123400 UTC` zu `2026-11-18T09:15:42.1234Z`. Wenn der Workflow `replay_now()` für dauerhaft gespeicherte Werte formatiert oder serialisiert, wählen Sie ein ausdrückliches Format und prüfen Sie die erzeugten Bytes anhand aufgezeichneter Verläufe, bevor Sie Worker austauschen.
 
-Bei Anwendungseingaben liest Jiffs `text.parse::<Timestamp>()` die Sekunde `:60` als `:59`. Der Parser akzeptiert außerdem kurze Zeitzonenoffsets wie `+05`, Dezimalstellen mit Komma wie `,5`, Uhrzeiten ohne Sekunden und Zeitzonenangaben in eckigen Klammern. Der SDK-Wire-Parser wendet auf Workflow-Daten eigene Zeitstempelregeln an.
+Bei kanonischen Server-Zeitstempeln (`YYYY-MM-DDTHH:MM:SS.ffffffZ`) liefert `text.parse::<Timestamp>()` denselben Zeitpunkt wie das SDK. Schaltsekunden und nicht kanonische Schreibweisen können abweichen. Jiff liest `:60` als `:59` und akzeptiert kurze Offsets wie `+05`, Dezimalstellen mit Komma wie `,5`, Uhrzeiten ohne Sekunden und Zeitzonenangaben in eckigen Klammern. Jiff lehnt mehr als neun Nachkommastellen und das Unicode-Minuszeichen U+2212 in Offsets ab. Der SDK-Wire-Parser akzeptiert beides.
 
 Entfernen Sie `chrono` aus Ihrem Manifest, wenn Ihre Anwendung es nur für diese SDK-APIs verwendet hat.

@@ -22,6 +22,6 @@ Le SDK lit une seconde intercalaire enregistrée comme la seconde suivante. `201
 
 La représentation textuelle par défaut passe de `2026-11-18 09:15:42.123400 UTC` à `2026-11-18T09:15:42.1234Z`. Si un workflow met en forme ou sérialise `replay_now()` dans des valeurs durables, choisissez un format explicite et comparez ses octets aux historiques enregistrés avant de remplacer les workers.
 
-Pour les entrées de votre application, `text.parse::<Timestamp>()` de Jiff lit `:60` comme `:59`. Il accepte aussi les décalages UTC abrégés comme `+05`, les fractions à virgule comme `,5`, les heures sans secondes et les indications de fuseau entre crochets. Le parseur du protocole du SDK applique ses propres règles aux données des workflows.
+Pour les horodatages canoniques de Server (`YYYY-MM-DDTHH:MM:SS.ffffffZ`), `text.parse::<Timestamp>()` renvoie le même instant que le SDK. Les secondes intercalaires et les écritures non canoniques peuvent donner des résultats différents. Jiff lit `:60` comme `:59` et accepte les décalages abrégés comme `+05`, les fractions à virgule comme `,5`, les heures sans secondes et les indications de fuseau entre crochets. Jiff rejette les fractions de plus de neuf chiffres et le signe moins Unicode U+2212 dans les décalages. Le parseur du protocole du SDK accepte les deux.
 
 Supprimez `chrono` de votre manifeste si votre application l’utilisait uniquement pour ces API du SDK.
