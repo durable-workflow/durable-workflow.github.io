@@ -324,10 +324,19 @@ final class InvoiceActivities
 
 List both classes under `handlers` in `config/durable-workflow.php`, and start
 the workflow through the injected
-`DurableWorkflow\Bridge\Laravel\LaravelWorkflowClientInterface`:
+`DurableWorkflow\Bridge\Laravel\LaravelWorkflowClientInterface`. A run times
+out after ten minutes unless its start sets longer timeouts, so give this one
+more than the render's two-hour limit:
 
 ```php
-$workflows->start(InvoicePdfWorkflow::class, [$invoice->id], workflowId: "invoice-pdf-{$invoice->id}");
+use DurableWorkflow\Bridge\Laravel\WorkflowStartOptions;
+
+$workflows->start(
+    InvoicePdfWorkflow::class,
+    [$invoice->id],
+    workflowId: "invoice-pdf-{$invoice->id}",
+    options: new WorkflowStartOptions(executionTimeoutSeconds: 3 * 3600, runTimeoutSeconds: 3 * 3600),
+);
 ```
 
 The Rust application registers the renderer. It reports progress with a typed
@@ -703,6 +712,11 @@ deadline passes, and `ctx.sleep(...)` is a durable timer. The Rust integration
 can also build a signed link that sends one signal to one run, such as an
 "Approve" button in an email; see
 [Coming from Laravel workflows (Rust)](/docs/polyglot/rust-coming-from-laravel-workflows/#send-a-signal-from-a-link).
+
+Both SDKs end a run after ten minutes and an execution after an hour by
+default, so start a workflow that waits for days with longer timeouts:
+`WorkflowStartOptions` in PHP, or `StartOptions::run_timeout_seconds` and
+`execution_timeout_seconds` in Rust.
 
 ### The two apps deploy on different days while processes are in flight
 
