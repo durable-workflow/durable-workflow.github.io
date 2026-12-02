@@ -29,8 +29,14 @@ npm run build
 
 `npm run check:dependency-security` checks the recorded dependency version
 floors, blocked build-asset formats and stale HTTP-cache wildcard handling.
-Run `npm audit` separately for current advisories. Passing this preflight does
-not mean every dependency is free of reported vulnerabilities.
+Passing this preflight does not mean every dependency is free of reported
+vulnerabilities.
+
+The Documentation Qualification workflow also runs `npm audit` and fails on any
+high or critical advisory (`scripts/check-npm-audit.js`). The only exceptions
+are advisory and package pairs that `scripts/dependency-security-policy.json`
+records with an `accepted_*` disposition. To reproduce locally:
+`npm audit --json | node scripts/check-npm-audit.js`.
 
 The [unpatched braces advisory](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm)
 affects build/development glob processing. This repository supplies those
