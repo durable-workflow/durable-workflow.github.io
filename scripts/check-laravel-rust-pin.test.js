@@ -79,3 +79,15 @@ test('the published pin is read from the newest crate release', async () => {
     'https://crates.io/api/v1/crates/durable-workflow-laravel/0.3.0/dependencies',
   ]);
 });
+
+test('an unreachable crates.io fails after bounded retries with a clear message', async () => {
+  let attempts = 0;
+  const fetchImpl = async (_url, options) => {
+    attempts += 1;
+    assert.ok(options.signal, 'each request has a timeout');
+    return {ok: false, status: 503, json: async () => ({})};
+  };
+  await assert.rejects(publishedPin(fetchImpl, {retryDelayMs: 0}),
+    /Could not read the published durable-workflow-laravel release from crates\.io: GET https:\/\/crates\.io\/api\/v1\/crates\/durable-workflow-laravel failed after 3 attempts: HTTP 503/);
+  assert.equal(attempts, 3);
+});

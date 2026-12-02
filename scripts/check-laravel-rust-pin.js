@@ -94,26 +94,38 @@ function exactRequirement(dependencies) {
   return versionParts(match[1]).join('.');
 }
 
-async function getJson(url, fetchImpl, attempt = 1, attempts = 3) {
+const REQUEST_ATTEMPTS = 3;
+const REQUEST_TIMEOUT_MS = 15000;
+
+// crates.io is outside this repository, so a slow or failing registry gets a bounded number of
+// attempts, each with its own timeout, and then a failure that says what could not be read.
+async function getJson(url, fetchImpl, retryDelayMs, attempt = 1) {
   try {
-    const response = await fetchImpl(url, {headers: {'User-Agent': USER_AGENT, Accept: 'application/json'}});
+    const response = await fetchImpl(url, {
+      headers: {'User-Agent': USER_AGENT, Accept: 'application/json'},
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
     if (!response.ok) {
-      throw new Error(`GET ${url} returned ${response.status}`);
+      throw new Error(`HTTP ${response.status}`);
     }
     return await response.json();
   } catch (error) {
-    if (attempt >= attempts) {
-      throw error;
+    if (attempt < REQUEST_ATTEMPTS) {
+      await new Promise(resolve => setTimeout(resolve, attempt * retryDelayMs));
+      return getJson(url, fetchImpl, retryDelayMs, attempt + 1);
     }
-    await new Promise(resolve => setTimeout(resolve, attempt * 2000));
-    return getJson(url, fetchImpl, attempt + 1, attempts);
+    const cause = error.cause?.message ? ` (${error.cause.message})` : '';
+    throw new Error(`Could not read the published ${INTEGRATION_CRATE} release from crates.io: `
+      + `GET ${url} failed after ${REQUEST_ATTEMPTS} attempts: ${error.message}${cause}. `
+      + 'Re-run the job when crates.io is reachable.');
   }
 }
 
-async function publishedPin(fetchImpl = fetch) {
-  const crate = await getJson(`${CRATES_API}/${INTEGRATION_CRATE}`, fetchImpl);
+async function publishedPin(fetchImpl = fetch, {retryDelayMs = 2000} = {}) {
+  const crate = await getJson(`${CRATES_API}/${INTEGRATION_CRATE}`, fetchImpl, retryDelayMs);
   const crateVersion = newestStableVersion(crate.versions || []);
-  const {dependencies} = await getJson(`${CRATES_API}/${INTEGRATION_CRATE}/${crateVersion}/dependencies`, fetchImpl);
+  const {dependencies} = await getJson(`${CRATES_API}/${INTEGRATION_CRATE}/${crateVersion}/dependencies`,
+    fetchImpl, retryDelayMs);
   return {crateVersion, version: exactRequirement(dependencies || [])};
 }
 
