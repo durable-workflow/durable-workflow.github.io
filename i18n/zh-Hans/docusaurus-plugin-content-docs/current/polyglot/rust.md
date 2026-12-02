@@ -23,6 +23,8 @@ import ProductPromotion from '@site/src/components/ProductPromotion';
 
 从 Laravel for Rust 工作流迁移？请参阅[从 Laravel 工作流迁移（Rust）](./rust-coming-from-laravel-workflows.md)。
 
+正在从 Rust SDK 4 升级？请参阅[从 Rust SDK 4 迁移到 5](./rust-migrate-4-to-5.md)。
+
 第一方 Rust SDK 提供工作流编写接口，不仅是协议兼容客户端。Rust 可以使用与 PHP 和 Python 相同的持久执行模型，编写确定性工作流、活动和长时间运行的 Worker 服务。异步控制平面客户端启动、发送信号、查询、更新、取消、终止及等待执行；Worker 运行时重放工作流历史，运行工作流/活动/更新处理器，报告 Worker 和活动心跳，并与自托管 Server 或 Durable Workflow Cloud 命名空间运行时交换语言中立的负载。
 
 [Rust 文档首页](https://rust.durable-workflow.com/)提供 SDK 索引及常用入口。crate 模块、结构体、trait 和方法请继续查看生成的 [Rust SDK API 参考](https://rust.durable-workflow.com/durable_workflow/)。

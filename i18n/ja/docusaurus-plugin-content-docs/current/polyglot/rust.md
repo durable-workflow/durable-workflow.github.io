@@ -23,6 +23,8 @@ import ProductPromotion from '@site/src/components/ProductPromotion';
 
 Laravel for Rust のワークフローから移行しますか？[Laravel ワークフローからの移行 (Rust)](./rust-coming-from-laravel-workflows.md)を参照してください。
 
+Rust SDK 4 から更新する場合は、[Rust SDK 4 から 5 への移行](./rust-migrate-4-to-5.md)を参照してください。
+
 ファーストパーティの Rust SDK は、プロトコル互換クライアントだけでなくワークフローを記述するサーフェスです。Rust は PHP と Python と同じ永続実行モデルで、決定的なワークフロー、アクティビティ、長時間動く Worker サービスを記述できます。非同期コントロールプレーンクライアントは実行の開始、シグナル、クエリ、更新、キャンセル、終了、待機を行います。Worker ランタイムはワークフロー履歴をリプレイし、ワークフロー・アクティビティ・更新ハンドラーを実行し、Worker とアクティビティのハートビートを報告し、セルフホスト Server または Durable Workflow Cloud 名前空間ランタイムと言語に依存しないペイロードを交換します。
 
 [Rust ドキュメントのトップページ](https://rust.durable-workflow.com/)は SDK インデックスと一般的な入口を提供します。crate のモジュール、構造体、トレイト、メソッドは生成された [Rust SDK API リファレンス](https://rust.durable-workflow.com/durable_workflow/)へ進んでください。

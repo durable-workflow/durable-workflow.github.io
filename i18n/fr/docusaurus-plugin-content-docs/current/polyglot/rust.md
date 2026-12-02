@@ -29,6 +29,8 @@ contrôlé Durable Workflow Cloud peuvent choisir le
 Vous venez des workflows de Laravel for Rust ? Consultez [Venir des workflows
 Laravel (Rust)](./rust-coming-from-laravel-workflows.md).
 
+Vous utilisez la version 4 du SDK Rust ? Consultez le [guide de migration vers la version 5](./rust-migrate-4-to-5.md).
+
 Le SDK Rust officiel permet d’écrire des workflows, au-delà du rôle de client
 compatible avec le protocole. Rust permet de créer des workflows déterministes,
 des activités et des services worker de longue durée selon le même modèle

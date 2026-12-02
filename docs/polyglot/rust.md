@@ -29,6 +29,8 @@ quickstart](./rust-cloud-quickstart.md).
 Coming from Laravel for Rust workflows? See [Coming from Laravel workflows
 (Rust)](./rust-coming-from-laravel-workflows.md).
 
+Upgrading from Rust SDK 4? See [Migrate from Rust SDK 4 to 5](./rust-migrate-4-to-5.md).
+
 The first-party Rust SDK is a workflow-authoring surface, not only a protocol
 compatibility client. Rust authors deterministic workflows, activities, and
 long-running worker services against the same durable execution model used by
