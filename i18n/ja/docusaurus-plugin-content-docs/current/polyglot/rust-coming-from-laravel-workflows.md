@@ -12,7 +12,7 @@ keywords:
   - laravel-rust
   - durable-workflow-laravel
   - Rust ワークフローの移行
-  - cargo artisan
+  - durable-workflow:work
 ---
 
 # Laravel ワークフローからの移行 (Rust) {#coming-from-laravel-workflows-rust}
@@ -38,7 +38,7 @@ Durable Workflow は同じアプリケーションの中で動きます。`durab
 | `workflow::find(run_id)` / `RunInfo` | `client.describe_workflow(id)`、実行履歴、Waterline | |
 | `OnboardUser { .. }.start().await` | `workflows.start("users.onboard", input).await` | `StartOptions` で指定しない限り、設定済みのタスクキューで、生成された ID を使って開始します。 |
 | `workflow::fake()` と `assert_started` | `DurableWorkflow::fake(&app)` と `assert_workflow_started` | [fake でテストする](#test-with-the-fake)を参照してください。 |
-| `cargo artisan queue:work` が処理を進める | `cargo artisan durable-workflow:work` | Worker は Server をポーリングします。データベースにワークフロー用のテーブルは不要です。 |
+| `laravel queue:work` が処理を進める | `laravel durable-workflow:work` | Worker は Server をポーリングします。データベースにワークフロー用のテーブルは不要です。 |
 
 ### 承認を待つ {#waiting-for-an-approval}
 
@@ -125,8 +125,12 @@ cargo add durable-workflow-laravel
 # Laravel for Rust needs a newer compiler, so skip the core crate's default
 # Rust 1.86 dependency pin, as the integration does.
 cargo add durable-workflow --no-default-features
-cargo add laravel-rust@=0.1.2 --rename laravel
+cargo add laravel-rust@=0.1.4 --rename laravel
+cargo add serde --features derive
+cargo add serde_json
 ```
+
+このページの例では `Serialize` と `Deserialize` を derive した構造体を渡し、テストでは `serde_json::json` をインポートします。そのため、アプリケーションは Cargo feature `derive` を有効にした `serde` と、`serde_json` に直接依存します。
 
 ## プロバイダーを登録する {#register-the-provider}
 
@@ -160,12 +164,18 @@ fn main() -> std::process::ExitCode {
 
 ## Worker を実行する {#run-a-worker}
 
+開発中は `laravel` CLI で Worker を実行します。
+
 ```sh
-cargo artisan durable-workflow:work
-cargo artisan durable-workflow:work --queue orders --poll-timeout 10 --worker-id web-1
+laravel durable-workflow:work
+laravel durable-workflow:work --queue orders --poll-timeout 10 --worker-id web-1
 ```
 
+`laravel` CLI がない環境では、Cargo 経由で `cargo run -- durable-workflow:work` を実行します。本番環境では、プロジェクト名が付いたリリースバイナリにコマンドを渡します（例: `./example-app durable-workflow:work`）。
+
 このコマンドは Worker の認証情報で Worker を作成し、`worker` コールバックを実行して Server をポーリングします。Ctrl+C または SIGTERM を受けると、Worker は実行中のタスクを終えてから停止します。ワークフローもアクティビティも登録されていない場合や、同じハンドラー名が2回登録されている場合、コマンドは起動しません。
+
+`durable-workflow:work` はサービスプロバイダー自身が登録するため、crate の名前にかかわらず使えます。一方、ワークフローを開始するコマンドなど、自分で書いた `#[command]` 関数は事情が異なります。Laravel for Rust がこれらを検出するのは、`app` という名前のアプリケーションのライブラリ crate の中だけです。`laravel new` で作成したアプリケーションは最初からこの名前を使っています。ライブラリの名前が異なる場合は、`Cargo.toml` の `[lib]` に `name = "app"` を設定するか、それらのコマンドをコマンド構造体として書き、`commands.add` で登録してください。
 
 ## ワークフローを開始して操作する {#start-and-interact}
 
@@ -245,5 +255,6 @@ fake は開始、シグナル、クエリ、更新、結果の待機、キャン
 ## リファレンス {#reference}
 
 - [Rust SDK ガイド](./rust.md)
+- [SDK 間のアクティビティオプション](./activity-options.md)
 - [Rust API リファレンス](https://rust.durable-workflow.com/)
 - [`durable-workflow-laravel` のソースと README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)

@@ -49,6 +49,7 @@ const sidebars = {
             'polyglot/php',
             'polyglot/python',
             'polyglot/rust',
+            'polyglot/activity-options',
           ],
         },
         'polyglot/cli-python-parity',

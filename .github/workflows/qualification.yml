@@ -86,6 +86,8 @@ jobs:
           node scripts/check-npm-audit.js < "$RUNNER_TEMP/npm-audit.json"
       - name: Apply reviewed dependency patches
         run: npx --no-install patch-package
+      - name: Match the Laravel for Rust pin to the published integration
+        run: node scripts/check-laravel-rust-pin.js
       - name: Build routes and validate links
         env:
           DOCS_TRANSLATION_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}

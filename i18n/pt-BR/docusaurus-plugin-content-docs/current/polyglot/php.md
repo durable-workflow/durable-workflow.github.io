@@ -393,6 +393,37 @@ modo de serviço distribuída, incluindo drenagem e rollback. Use
 [Modos de implantação](/docs/polyglot/deployment-modes/) para a comparação
 mais ampla dos limites de runtime.
 
+### Registrar os handlers da integração Laravel {#laravel-bridge-handlers}
+
+O worker Laravel em modo de serviço atende apenas as classes listadas em `handlers` no
+`config/durable-workflow.php`. Ele resolve cada classe listada pelo container e registra os
+métodos `#[Workflow]` e `#[Activity]` dela. Ele não procura classes com atributos na aplicação,
+então uma classe que não está na lista nunca é atendida, e o worker não avisa sobre isso.
+Adicione cada nova classe de workflow ou de atividade à lista na mesma alteração:
+
+```php
+// config/durable-workflow.php
+'handlers' => [
+    App\Workflows\OrderWorkflow::class,
+    App\Activities\OrderActivities::class,
+],
+```
+
+Depois que `php artisan durable-workflow:worker` se registra no Server, ele exibe os tipos de
+workflow e de atividade que atende:
+
+```text
+Registered and polling: runtime=localhost:8080 namespace=default queue=php-workers workflows=[orders.process] activities=[orders.charge, orders.refund] credential_role=worker.
+```
+
+Confira se cada tipo de que a implantação precisa aparece em `workflows=[...]` ou
+`activities=[...]`, inclusive atividades chamadas por workflows em Rust ou Python. O worker
+também registra os mesmos valores no log como `worker.registered_and_polling`, com
+`workflow_types` e `activity_types` no contexto, para que uma verificação de implantação possa
+lê-los do log. Com a lista `handlers` vazia, o worker se recusa a iniciar.
+[Opções de atividade entre SDKs](./activity-options.md) relaciona as opções que workflows em
+PHP, Rust e Python passam para a mesma atividade.
+
 ## Interceptadores de worker {#worker-interceptors}
 
 Os interceptadores de worker estão disponíveis a partir do SDK PHP 3.32.0. Passe
