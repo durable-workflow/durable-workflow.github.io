@@ -37,10 +37,10 @@ service provider, точку входу `DurableWorkflow`, яку можна і�
 | `run.step("charge card", work)` | `ctx.activity_typed("orders.charge", input)` | Activity виконується на будь-якому worker, що опитує її task queue, з власною політикою повторів і timeouts (`ActivityOptions`). |
 | `Step::tries` / `Step::backoff` / `Step::timeout` | `ActivityOptions::retry_policy`, `start_to_close_timeout`, `schedule_to_close_timeout`, `heartbeat_timeout` | Activities можуть повідомляти прогрес через heartbeat і продовжувати з checkpoint. |
 | `run.sleep(3.days())` | `ctx.sleep(Duration::from_secs(3 * 86_400))` | Durable timer, який зберігає Server. |
-| `run.wait_for::<T>(token)` і `workflow::resume(token, value)` | Signal: `workflows.signal(id, "approve", value)`, а у workflow `wait_condition!` на `ctx.signals("approve")` | Signals адресуються за ID workflow та назвою, а не за токеном. |
-| `run.inbox_for::<T>(token)` і `Inbox::next` | Повторні signals, які читає `ctx.signals(name)`, або потік повідомлень (`ctx.message_stream(name)`) | Обидва варіанти зберігають кожне значення в порядку надходження. |
+| `run.wait_for::<T>(token)` і `workflow::resume(token, value)` | Signal: `workflows.signal(id, "approve", value)`, а у workflow `ctx.next_signal("approve")` | Signals адресуються за ID workflow та назвою, а не за токеном. |
+| `run.inbox_for::<T>(token)` і `Inbox::next` | `ctx.next_signal(name)` у циклі або потік повідомлень (`ctx.message_stream(name)`) | Кожен виклик повертає наступний signal у порядку надходження, зокрема signals, надіслані до того, як workflow дійшов до виклику. |
 | `Wait::resume_url` / `webhook_url` | Маршрут у вашому застосунку, який викликає `DurableWorkflow::signal` або `update` | Ви обираєте URL, його автентифікацію та валідацію. |
-| `Wait::timeout(5.days())` | `wait_condition!(ctx, "approved", timeout: Duration::from_secs(5 * 86_400), ...)` | Повертає `ConditionWaitResult::TimedOut` замість `None`. |
+| `Wait::timeout(5.days())` | `ctx.next_signal("approve").timeout(Duration::from_secs(5 * 86_400))` | Повертає `None`, коли минає строк, як і Laravel. |
 | `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | Також доступні cooperative cancellation scopes. |
 | `workflow::find(run_id)` / `RunInfo` | `client.describe_workflow(id)`, історія запуску та Waterline | |
 | `OnboardUser { .. }.start().await` | `workflows.start("users.onboard", input).await` | Запускає у налаштованій task queue зі згенерованим ID, якщо `StartOptions` не задають інше. |
@@ -64,16 +64,12 @@ let decision = decision.timeout(3.days()).await?;
 worker.register_typed_workflow("expenses.approve", |ctx, expense: Expense| async move {
     ctx.activity_typed::<_, ()>("expenses.email_manager", expense.clone()).await?;
 
-    let signals = ctx.clone();
-    let outcome = wait_condition!(
-        ctx,
-        "decision",
-        timeout: Duration::from_secs(3 * 86_400),
-        move || Ok(!signals.signals("decide")?.is_empty()),
-    )
-    .await?;
+    let decision = ctx
+        .next_signal("decide")
+        .timeout(Duration::from_secs(3 * 86_400))
+        .await?;
 
-    Ok(outcome.is_timed_out())
+    Ok(decision.is_none())
 });
 worker.declare_workflow_signals("expenses.approve", &["decide"])?;
 ```
@@ -92,11 +88,15 @@ async fn decide(
 
 ### Signals, що надходять до очікування {#signals-before-the-wait}
 
-`ctx.wait_signal` чекає на signal, доставлений після відкриття очікування. Signal може надійти
-раніше, як-от схвалення, поки попередня activity ще виконується. У такому разі очікуйте на
-`ctx.signals(..)` через `wait_condition!`, як у прикладі вище. `ctx.signals(name)` повертає
-кожен signal із цією назвою, який отримав запуск, тому умова бачить і signals, доставлені до
-початку очікування.
+`ctx.next_signal` також повертає signal, що надійшов до того, як workflow дійшов до виклику,
+як-от схвалення, поки ще виконується activity надсилання листа. Як і Laravel inbox, кожен
+виклик повертає наступний signal із цією назвою в порядку надходження, а виклик, у якого минув
+тайм-аут, нічого не споживає. Токен Laravel зберігає значення лише після того, як запуск його
+зайняв. Запуск Durable Workflow зберігає кожен signal, надісланий йому, поки він відкритий.
+
+`ctx.wait_signal` працює інакше. Він чекає лише на signal, доставлений після відкриття
+очікування. Читайте кожну назву signal або через `next_signal`, або через `wait_signal`.
+`ctx.next_signal` потребує Rust SDK 4.33.0 або новішого.
 
 ## Що ви отримуєте {#what-you-gain}
 

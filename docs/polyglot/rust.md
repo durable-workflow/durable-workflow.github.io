@@ -178,11 +178,50 @@ that logical wait. Earlier workers can refuse these histories. Keep affected
 runs on 4.12.0 or later, and test replay with the intended older worker before rollback. See
 the [tagged 4.12.0 compatibility notes](https://github.com/durable-workflow/sdk-rust/blob/4.12.0/CHANGELOG.md#4120).
 
-`ctx.wait_signal` waits for a signal delivered after the wait opens. When a
-signal can arrive earlier, for example an approval sent while an activity
-still runs, wait on `ctx.signals(..)` with `wait_condition!` instead.
-`ctx.signals(name)` returns every signal the run has received with that name,
-so the condition also sees signals delivered before the wait.
+## Read signals in arrival order {#next-signal}
+
+Rust SDK 4.33.0 adds `ctx.next_signal(name)`. It returns the earliest signal
+with that name that no earlier `next_signal` call in the run has returned.
+Signals delivered before the call count, for example an approval sent while an
+activity still runs. If none is waiting, the call opens a durable condition
+wait keyed `next_signal:<name>` and resumes when one arrives. Each awaited call
+returns one signal's argument list, so a loop reads every signal of that name
+once, in the order the run received them:
+
+```rust
+use durable_workflow::{json, Worker};
+use std::time::Duration;
+
+fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
+    worker.register_workflow("expenses.approve", |ctx, _input| async move {
+        let mut approvals = 0;
+        while approvals < 2 {
+            match ctx
+                .next_signal("vote")
+                .timeout(Duration::from_secs(5 * 86_400))
+                .await?
+            {
+                Some(vote) if vote.first() == Some(&json!(true)) => approvals += 1,
+                Some(_) => return Ok(json!("rejected")),
+                None => return Ok(json!("expired")),
+            }
+        }
+        Ok(json!("approved"))
+    });
+    worker.declare_workflow_signals("expenses.approve", &["vote"])
+}
+```
+
+Which signal a call returns depends only on the run's history and the order of
+its `next_signal` calls, so replay returns the same values. A call whose
+`timeout` passes returns `None` and consumes nothing, so the next call returns
+the signal that arrives later.
+
+`ctx.wait_signal` keeps its behavior: it waits only for a signal delivered
+after the wait opens. Read each signal name with either `next_signal` or
+`wait_signal`, and await one `next_signal` call per name at a time.
+`ctx.signals(name)` still returns every signal the run has received with that
+name, for use in `wait_condition!` predicates.
 
 ## Workflow lists and complete run history {#workflow-lists-and-history}
 

@@ -178,11 +178,51 @@ version ultérieure et testez la relecture avec l’ancien worker prévu avant
 tout retour en arrière. Consultez les
 [notes de compatibilité du tag 4.12.0](https://github.com/durable-workflow/sdk-rust/blob/4.12.0/CHANGELOG.md#4120).
 
-`ctx.wait_signal` attend un signal livré après l’ouverture de l’attente. Si un
-signal peut arriver plus tôt, par exemple une approbation envoyée pendant
-qu’une activité s’exécute encore, attendez plutôt `ctx.signals(..)` avec
-`wait_condition!`. `ctx.signals(name)` renvoie chaque signal de ce nom reçu par
-l’exécution. La condition voit donc aussi les signaux livrés avant l’attente.
+## Lire les signaux dans l’ordre d’arrivée {#next-signal}
+
+Le SDK Rust 4.33.0 ajoute `ctx.next_signal(name)`. Cette méthode renvoie le plus
+ancien signal de ce nom qu’aucun appel `next_signal` précédent dans l’exécution
+n’a encore renvoyé. Les signaux livrés avant l’appel comptent, par exemple une
+approbation envoyée pendant qu’une activité s’exécute encore. Si aucun signal
+n’attend, l’appel ouvre une attente de condition durable de clé
+`next_signal:<name>` et reprend à l’arrivée d’un signal. Chaque appel attendu
+renvoie la liste d’arguments d’un signal. Une boucle lit donc chaque signal de
+ce nom une seule fois, dans l’ordre où l’exécution les a reçus :
+
+```rust
+use durable_workflow::{json, Worker};
+use std::time::Duration;
+
+fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
+    worker.register_workflow("expenses.approve", |ctx, _input| async move {
+        let mut approvals = 0;
+        while approvals < 2 {
+            match ctx
+                .next_signal("vote")
+                .timeout(Duration::from_secs(5 * 86_400))
+                .await?
+            {
+                Some(vote) if vote.first() == Some(&json!(true)) => approvals += 1,
+                Some(_) => return Ok(json!("rejected")),
+                None => return Ok(json!("expired")),
+            }
+        }
+        Ok(json!("approved"))
+    });
+    worker.declare_workflow_signals("expenses.approve", &["vote"])
+}
+```
+
+Le signal renvoyé par un appel dépend uniquement de l’historique de l’exécution
+et de l’ordre de ses appels `next_signal`. La relecture renvoie donc les mêmes
+valeurs. Un appel dont le `timeout` expire renvoie `None` et ne consomme rien.
+L’appel suivant renvoie alors le signal qui arrive plus tard.
+
+`ctx.wait_signal` conserve son comportement : il attend uniquement un signal
+livré après l’ouverture de l’attente. Lisez chaque nom de signal soit avec
+`next_signal`, soit avec `wait_signal`, et n’attendez qu’un seul appel
+`next_signal` à la fois par nom. `ctx.signals(name)` renvoie toujours chaque
+signal de ce nom reçu par l’exécution, pour les prédicats de `wait_condition!`.
 
 ## Listes de workflows et historique complet d’une exécution {#workflow-lists-and-history}
 

@@ -38,10 +38,10 @@ pendant que vous les migrez un par un.
 | `run.step("charge card", work)` | `ctx.activity_typed("orders.charge", input)` | Une activité s’exécute sur n’importe quel worker qui interroge sa file de tâches, avec sa propre politique de nouvelles tentatives et ses propres délais (`ActivityOptions`). |
 | `Step::tries` / `Step::backoff` / `Step::timeout` | `ActivityOptions::retry_policy`, `start_to_close_timeout`, `schedule_to_close_timeout`, `heartbeat_timeout` | Les activités peuvent signaler leur progression par heartbeat et reprendre depuis un point de contrôle. |
 | `run.sleep(3.days())` | `ctx.sleep(Duration::from_secs(3 * 86_400))` | Un temporisateur durable géré par le Server. |
-| `run.wait_for::<T>(token)` et `workflow::resume(token, value)` | Un signal : `workflows.signal(id, "approve", value)` et, dans le workflow, `wait_condition!` sur `ctx.signals("approve")` | Les signaux sont adressés par ID de workflow et par nom, pas par un jeton. |
-| `run.inbox_for::<T>(token)` et `Inbox::next` | Des signaux répétés lus avec `ctx.signals(name)`, ou un flux de messages (`ctx.message_stream(name)`) | Les deux conservent chaque valeur dans l’ordre d’arrivée. |
+| `run.wait_for::<T>(token)` et `workflow::resume(token, value)` | Un signal : `workflows.signal(id, "approve", value)` et, dans le workflow, `ctx.next_signal("approve")` | Les signaux sont adressés par ID de workflow et par nom, pas par un jeton. |
+| `run.inbox_for::<T>(token)` et `Inbox::next` | `ctx.next_signal(name)` dans une boucle, ou un flux de messages (`ctx.message_stream(name)`) | Chaque appel renvoie le signal suivant dans l’ordre d’arrivée, y compris les signaux envoyés avant que le workflow n’atteigne l’appel. |
 | `Wait::resume_url` / `webhook_url` | Une route de votre application qui appelle `DurableWorkflow::signal` ou `update` | Vous choisissez l’URL, son authentification et sa validation. |
-| `Wait::timeout(5.days())` | `wait_condition!(ctx, "approved", timeout: Duration::from_secs(5 * 86_400), ...)` | Renvoie `ConditionWaitResult::TimedOut` au lieu de `None`. |
+| `Wait::timeout(5.days())` | `ctx.next_signal("approve").timeout(Duration::from_secs(5 * 86_400))` | Renvoie `None` quand l’échéance passe, comme Laravel. |
 | `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | Des portées d’annulation coopérative sont aussi disponibles. |
 | `workflow::find(run_id)` / `RunInfo` | `client.describe_workflow(id)`, l’historique d’exécution et Waterline | |
 | `OnboardUser { .. }.start().await` | `workflows.start("users.onboard", input).await` | Démarre sur la file de tâches configurée avec un ID généré, sauf si `StartOptions` indique d’autres valeurs. |
@@ -65,16 +65,12 @@ Dans Durable Workflow, le workflow attend un signal, et une route ordinaire l’
 worker.register_typed_workflow("expenses.approve", |ctx, expense: Expense| async move {
     ctx.activity_typed::<_, ()>("expenses.email_manager", expense.clone()).await?;
 
-    let signals = ctx.clone();
-    let outcome = wait_condition!(
-        ctx,
-        "decision",
-        timeout: Duration::from_secs(3 * 86_400),
-        move || Ok(!signals.signals("decide")?.is_empty()),
-    )
-    .await?;
+    let decision = ctx
+        .next_signal("decide")
+        .timeout(Duration::from_secs(3 * 86_400))
+        .await?;
 
-    Ok(outcome.is_timed_out())
+    Ok(decision.is_none())
 });
 worker.declare_workflow_signals("expenses.approve", &["decide"])?;
 ```
@@ -93,11 +89,16 @@ async fn decide(
 
 ### Signaux reçus avant l’attente {#signals-before-the-wait}
 
-`ctx.wait_signal` attend un signal livré après l’ouverture de l’attente. Un signal peut arriver
-plus tôt, comme une approbation pendant qu’une activité précédente s’exécute encore. Dans ce
-cas, attendez `ctx.signals(..)` avec `wait_condition!`, comme dans l’exemple ci-dessus.
-`ctx.signals(name)` renvoie chaque signal de ce nom reçu par l’exécution. La condition voit donc
-aussi les signaux livrés avant l’attente.
+`ctx.next_signal` renvoie aussi un signal arrivé avant que le workflow n’atteigne l’appel,
+comme une approbation pendant que l’activité d’e-mail s’exécute encore. Comme une inbox
+Laravel, chaque appel renvoie le signal suivant de ce nom dans l’ordre d’arrivée, et un appel
+qui expire ne consomme rien. Un jeton Laravel ne conserve des valeurs qu’après qu’une exécution
+l’a réclamé. Une exécution Durable Workflow conserve chaque signal qui lui est envoyé tant
+qu’elle est ouverte.
+
+`ctx.wait_signal` est différent. Il attend uniquement un signal livré après l’ouverture de
+l’attente. Lisez chaque nom de signal soit avec `next_signal`, soit avec `wait_signal`.
+`ctx.next_signal` nécessite le SDK Rust 4.33.0 ou une version ultérieure.
 
 ## Ce que vous gagnez {#what-you-gain}
 

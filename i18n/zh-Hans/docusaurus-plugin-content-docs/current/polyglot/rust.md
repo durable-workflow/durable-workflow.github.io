@@ -104,7 +104,37 @@ Server 2.x 上被同一个信号唤醒的 `parallel` 或 `select` 条件组。�
 测试重放。参阅
 [4.12.0 标签中的兼容性说明](https://github.com/durable-workflow/sdk-rust/blob/4.12.0/CHANGELOG.md#4120)。
 
-`ctx.wait_signal` 等待在等待开始之后送达的信号。如果信号可能更早到达，例如活动仍在运行时发送的审批，请使用 `wait_condition!` 等待 `ctx.signals(..)`。`ctx.signals(name)` 返回该运行收到的所有同名信号，因此条件也能看到等待开始前送达的信号。
+## 按到达顺序读取信号 {#next-signal}
+
+Rust SDK 4.33.0 新增了 `ctx.next_signal(name)`。它返回该名称下最早的、且尚未被该运行中之前的 `next_signal` 调用返回过的信号。调用之前送达的信号也算在内，例如活动仍在运行时发送的审批。如果没有等待中的信号，该调用会打开一个键为 `next_signal:<name>` 的持久条件等待，并在信号到达时恢复。每次 await 的调用返回一个信号的参数列表，因此循环会按运行收到的顺序，将该名称的每个信号各读取一次：
+
+```rust
+use durable_workflow::{json, Worker};
+use std::time::Duration;
+
+fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
+    worker.register_workflow("expenses.approve", |ctx, _input| async move {
+        let mut approvals = 0;
+        while approvals < 2 {
+            match ctx
+                .next_signal("vote")
+                .timeout(Duration::from_secs(5 * 86_400))
+                .await?
+            {
+                Some(vote) if vote.first() == Some(&json!(true)) => approvals += 1,
+                Some(_) => return Ok(json!("rejected")),
+                None => return Ok(json!("expired")),
+            }
+        }
+        Ok(json!("approved"))
+    });
+    worker.declare_workflow_signals("expenses.approve", &["vote"])
+}
+```
+
+调用返回哪个信号只取决于运行的历史及其 `next_signal` 调用的顺序，因此重放会返回相同的值。`timeout` 到期的调用返回 `None`，且不消费任何信号，因此下一次调用会返回之后到达的信号。
+
+`ctx.wait_signal` 的行为保持不变：它只等待在等待开始之后送达的信号。每个信号名称只能用 `next_signal` 或 `wait_signal` 之一读取，并且每个名称同一时间只 await 一个 `next_signal` 调用。`ctx.signals(name)` 仍返回该运行收到的所有同名信号，供 `wait_condition!` 谓词使用。
 
 ## 工作流列表与完整运行历史 {#workflow-lists-and-history}
 

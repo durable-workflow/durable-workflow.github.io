@@ -29,10 +29,10 @@ Durable Workflow 运行在同一个应用中。`durable-workflow-laravel` crate 
 | `run.step("charge card", work)` | `ctx.activity_typed("orders.charge", input)` | 活动在任何轮询其任务队列的 Worker 上运行，并拥有自己的重试策略和超时（`ActivityOptions`）。 |
 | `Step::tries` / `Step::backoff` / `Step::timeout` | `ActivityOptions::retry_policy`、`start_to_close_timeout`、`schedule_to_close_timeout`、`heartbeat_timeout` | 活动可以通过心跳报告进度，并从检查点继续。 |
 | `run.sleep(3.days())` | `ctx.sleep(Duration::from_secs(3 * 86_400))` | 由 Server 保存的持久定时器。 |
-| `run.wait_for::<T>(token)` 和 `workflow::resume(token, value)` | 信号：发送 `workflows.signal(id, "approve", value)`，并在工作流中用 `wait_condition!` 等待 `ctx.signals("approve")` | 信号按工作流 ID 和名称寻址，而不是按令牌寻址。 |
-| `run.inbox_for::<T>(token)` 和 `Inbox::next` | 用 `ctx.signals(name)` 读取的重复信号，或消息流（`ctx.message_stream(name)`） | 两者都按到达顺序保留每个值。 |
+| `run.wait_for::<T>(token)` 和 `workflow::resume(token, value)` | 信号：发送 `workflows.signal(id, "approve", value)`，并在工作流中调用 `ctx.next_signal("approve")` | 信号按工作流 ID 和名称寻址，而不是按令牌寻址。 |
+| `run.inbox_for::<T>(token)` 和 `Inbox::next` | 在循环中调用 `ctx.next_signal(name)`，或消息流（`ctx.message_stream(name)`） | 每次调用按到达顺序返回下一个信号，包括工作流到达该调用之前发送的信号。 |
 | `Wait::resume_url` / `webhook_url` | 应用中调用 `DurableWorkflow::signal` 或 `update` 的路由 | URL、认证方式和校验都由你决定。 |
-| `Wait::timeout(5.days())` | `wait_condition!(ctx, "approved", timeout: Duration::from_secs(5 * 86_400), ...)` | 返回 `ConditionWaitResult::TimedOut`，而不是 `None`。 |
+| `Wait::timeout(5.days())` | `ctx.next_signal("approve").timeout(Duration::from_secs(5 * 86_400))` | 截止时间过后返回 `None`，与 Laravel 一致。 |
 | `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | 也可以使用协作式取消作用域。 |
 | `workflow::find(run_id)` / `RunInfo` | `client.describe_workflow(id)`、运行历史和 Waterline | |
 | `OnboardUser { .. }.start().await` | `workflows.start("users.onboard", input).await` | 除非 `StartOptions` 另有指定，否则在配置的任务队列上以生成的 ID 启动。 |
@@ -56,16 +56,12 @@ let decision = decision.timeout(3.days()).await?;
 worker.register_typed_workflow("expenses.approve", |ctx, expense: Expense| async move {
     ctx.activity_typed::<_, ()>("expenses.email_manager", expense.clone()).await?;
 
-    let signals = ctx.clone();
-    let outcome = wait_condition!(
-        ctx,
-        "decision",
-        timeout: Duration::from_secs(3 * 86_400),
-        move || Ok(!signals.signals("decide")?.is_empty()),
-    )
-    .await?;
+    let decision = ctx
+        .next_signal("decide")
+        .timeout(Duration::from_secs(3 * 86_400))
+        .await?;
 
-    Ok(outcome.is_timed_out())
+    Ok(decision.is_none())
 });
 worker.declare_workflow_signals("expenses.approve", &["decide"])?;
 ```
@@ -84,7 +80,9 @@ async fn decide(
 
 ### 在等待开始前到达的信号 {#signals-before-the-wait}
 
-`ctx.wait_signal` 等待在等待开始之后送达的信号。信号可能更早到达，例如前一个活动仍在运行时就收到了审批。这种情况下，请像上面的示例一样，使用 `wait_condition!` 等待 `ctx.signals(..)`。`ctx.signals(name)` 返回该运行收到的所有同名信号，因此条件也能看到等待开始前送达的信号。
+`ctx.next_signal` 也会返回在工作流到达该调用之前就已到达的信号，例如邮件活动仍在运行时就收到了审批。与 Laravel inbox 一样，每次调用按到达顺序返回该名称的下一个信号，超时的调用不会消费任何信号。Laravel 令牌只有在运行认领它之后才保留值。Durable Workflow 运行在打开期间会保留发送给它的每个信号。
+
+`ctx.wait_signal` 则不同。它只等待在等待开始之后送达的信号。每个信号名称只能用 `next_signal` 或 `wait_signal` 之一读取。`ctx.next_signal` 要求 Rust SDK 4.33.0 或更高版本。
 
 ## 你将获得 {#what-you-gain}
 
