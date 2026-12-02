@@ -222,6 +222,26 @@ Un processus web peut donc fonctionner sans l’identifiant du worker. Le
 [README du crate](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)
 liste chaque réglage et sa valeur par défaut.
 
+## Développement local {#local-development}
+
+Démarrez le serveur de développement dans un terminal.
+
+```sh
+dw server:start-dev
+```
+
+Lancez votre application Laravel et démarrez son worker dans un terminal séparé.
+
+```sh
+laravel durable-workflow:work
+```
+
+Avec `APP_ENV=local` et un serveur sur une adresse de bouclage, l’intégration utilise
+l’identifiant de développement du serveur si aucun des trois paramètres d’authentification
+de Durable Workflow n’est défini. Pour un serveur distant, configurez
+`DURABLE_WORKFLOW_RUNTIME_URL` et l’identifiant de chaque processus. Une erreur
+d’authentification indique le serveur, l’espace de noms et le paramètre à vérifier.
+
 ## Exécuter un worker {#run-a-worker}
 
 Pendant le développement, exécutez le worker avec la CLI `laravel` :

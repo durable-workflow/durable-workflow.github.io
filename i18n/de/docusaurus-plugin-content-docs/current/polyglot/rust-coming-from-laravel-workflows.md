@@ -223,6 +223,26 @@ nie das Worker-Token, daher kann ein Webprozess ohne die Worker-Zugangsdaten lau
 [README der Crate](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)
 listet jede Einstellung und ihren Standardwert auf.
 
+## Lokale Entwicklung {#local-development}
+
+Starte den Entwicklungsserver in einem Terminal.
+
+```sh
+dw server:start-dev
+```
+
+Starte deine Laravel-Anwendung und führe ihren Worker in einem separaten Terminal aus.
+
+```sh
+laravel durable-workflow:work
+```
+
+Mit `APP_ENV=local` und einer Loopback-Adresse verwendet die Integration den
+Entwicklungszugang des Servers, wenn keine der drei Durable-Workflow-Zugangsdaten
+konfiguriert ist. Setze für einen entfernten Server `DURABLE_WORKFLOW_RUNTIME_URL` und
+die Zugangsdaten für jeden Prozess. Ein Authentifizierungsfehler nennt den Server,
+den Namespace und die zu prüfende Einstellung.
+
 ## Einen Worker ausführen {#run-a-worker}
 
 Führen Sie den Worker während der Entwicklung mit der `laravel`-CLI aus:

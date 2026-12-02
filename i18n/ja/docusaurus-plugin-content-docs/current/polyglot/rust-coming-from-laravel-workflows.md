@@ -162,6 +162,25 @@ fn main() -> std::process::ExitCode {
 
 接続は `DURABLE_WORKFLOW_RUNTIME_URL`、`DURABLE_WORKFLOW_NAMESPACE`、`DURABLE_WORKFLOW_TASK_QUEUE` と、認証情報の変数 `DURABLE_WORKFLOW_TOKEN`、`DURABLE_WORKFLOW_CLIENT_TOKEN`、`DURABLE_WORKFLOW_WORKER_TOKEN` で設定します。これらの設定は `DurableWorkflowConfig` セクションになります。アプリケーションのクライアントは Worker トークンを受け取らないため、Web プロセスは Worker の認証情報なしで動かせます。すべての設定とその既定値は [crate の README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel) にあります。
 
+## ローカル開発 {#local-development}
+
+ターミナルで開発用 Server を起動します。
+
+```sh
+dw server:start-dev
+```
+
+Laravel アプリケーションを実行し、別のターミナルで Worker を起動します。
+
+```sh
+laravel durable-workflow:work
+```
+
+`APP_ENV=local` で接続先がループバックアドレスの場合、Durable Workflow の認証情報に
+関する 3 つの設定がすべて未設定なら、連携機能は Server の開発用認証情報を使います。
+リモートの Server には `DURABLE_WORKFLOW_RUNTIME_URL` と各プロセスの認証情報を設定します。
+認証エラーには接続先、名前空間、確認すべき認証設定が表示されます。
+
 ## Worker を実行する {#run-a-worker}
 
 開発中は `laravel` CLI で Worker を実行します。
