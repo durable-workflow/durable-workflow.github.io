@@ -33,7 +33,7 @@ a worker that polls its own task queue:
 | Application | Integration | Worker command | Task queue |
 | --- | --- | --- | --- |
 | Laravel PHP | PHP SDK Laravel bridge (`durable-workflow/sdk`) | `php artisan durable-workflow:worker` | `php-workers` |
-| Laravel for Rust | `durable-workflow-laravel` crate | `cargo artisan durable-workflow:work` | `rust-workers` |
+| Laravel for Rust | `durable-workflow-laravel` crate | `cargo run -- durable-workflow:work` | `rust-workers` |
 
 A workflow runs on its own application's queue. When it needs the other
 application, it schedules an activity on the other application's queue by
@@ -48,7 +48,8 @@ Laravel still builds your workflow and activity classes through its container,
 and Artisan, logging and test fakes work as before. The SDK installs beside
 the code you already have, and existing workflows keep running where they
 started. The [Laravel adoption guide](/docs/laravel-adoption/) covers that
-transition. The bridge needs Laravel 12.72 or later, or 13.41 or later; see the
+transition. The bridge runs on PHP 8.2 or later with Laravel 12.72 or later,
+or on PHP 8.3 or later with Laravel 13.41 or later; see the
 [PHP SDK requirements](/docs/polyglot/php/#requirements).
 
 Install each side:
@@ -58,10 +59,22 @@ Install each side:
 composer require durable-workflow/sdk
 php artisan vendor:publish --tag=durable-workflow-config
 
-# Laravel for Rust application
+# Laravel for Rust application (the package is named `app`)
+cargo new app
+cd app
 cargo add durable-workflow-laravel
 cargo add durable-workflow --no-default-features
 cargo add laravel-rust@=0.1.4 --rename laravel
+cargo add serde --features derive
+```
+
+The Laravel for Rust application's package is named `app`, which is how
+Laravel for Rust discovers its console commands, including the
+`durable-workflow:work` command that this crate adds:
+
+```toml
+[package]
+name = "app"
 ```
 
 Both integrations read the same environment variables. Give each application
@@ -202,7 +215,7 @@ use std::time::Duration;
 use durable_workflow::{ActivityOptions, ActivityRetryPolicy};
 use serde::{Deserialize, Serialize};
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, laravel::validation::Validate)]
 struct CloseInvoice {
     invoice_id: i64,
     customer_id: i64,
@@ -296,7 +309,6 @@ final class LedgerActivities
     #[Activity('legacy.ledger.post_invoice')]
     public function postInvoice(ActivityContext $context, array $posting): array
     {
-        // ledger_entries.operation_key has a unique index.
         $entry = LedgerEntry::createOrFirst(
             ['operation_key' => $posting['operation_key']],
             [
@@ -324,10 +336,47 @@ Add the class to `handlers`, and start the workflow from a Laravel for Rust
 handler through `Inject<DurableWorkflow>`:
 
 ```rust
-let id = format!("close-invoice-{}", invoice.invoice_id);
-workflows
-    .start_with("billing.close_invoice", invoice, StartOptions::new().id(id))
-    .await?;
+use durable_workflow_laravel::{DurableWorkflow, StartOptions};
+use laravel::prelude::*;
+
+async fn close_invoice(
+    workflows: Inject<DurableWorkflow>,
+    Json(invoice): Json<CloseInvoice>,
+) -> laravel::Result<String> {
+    let id = format!("close-invoice-{}", invoice.invoice_id);
+    let workflow = workflows
+        .start_with("billing.close_invoice", invoice, StartOptions::new().id(id))
+        .await?;
+
+    Ok(workflow.id().to_owned())
+}
+```
+
+The ledger is an ordinary Eloquent model. The unique index on `operation_key`
+is what makes the posting idempotent:
+
+```php
+// database/migrations/..._create_ledger_entries_table.php
+Schema::create('ledger_entries', function (Blueprint $table) {
+    $table->id();
+    $table->string('operation_key')->unique();
+    $table->unsignedBigInteger('customer_id');
+    $table->bigInteger('total_cents');
+    $table->timestamp('reversed_at')->nullable();
+    $table->timestamps();
+});
+```
+
+```php
+// app/Models/LedgerEntry.php
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+final class LedgerEntry extends Model
+{
+    protected $fillable = ['operation_key', 'customer_id', 'total_cents', 'reversed_at'];
+}
 ```
 
 Both directions follow the cross-language paths that the
@@ -563,7 +612,7 @@ DURABLE_WORKFLOW_NAMESPACE=default DURABLE_WORKFLOW_TOKEN=dev-token \
 
 # Laravel for Rust application
 DURABLE_WORKFLOW_NAMESPACE=default DURABLE_WORKFLOW_TOKEN=dev-token \
-  cargo artisan durable-workflow:work
+  cargo run -- durable-workflow:work
 ```
 
 For a fuller reference, the sample app's
