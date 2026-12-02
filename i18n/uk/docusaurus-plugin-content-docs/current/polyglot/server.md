@@ -657,7 +657,7 @@ curl http://localhost:8080/api/cluster/info \
   від `1.0` до `1.20`.
 - Команди workflow-task містяться в
   `worker_protocol.server_capabilities.supported_workflow_task_commands`.
-- Починаючи з 3.5.0, `worker_protocol.server_capabilities` оголошує `sticky_execution` і `sticky_history_suffix`. Починаючи з 3.4.0, воно оголошує `activity_workflow_continuation`, яке worker використовує лише після власного ввімкнення. Наразі його ввімкнення знижує пропускну здатність: у нашому бенчмарку виконання під навантаженням були на 24–49% повільнішими ([вимірювання](https://github.com/durable-workflow/server/issues/1078)).
+- Починаючи з 3.5.0, `worker_protocol.server_capabilities` оголошує `sticky_execution` і `sticky_history_suffix`. Починаючи з 3.4.0, воно оголошує `activity_workflow_continuation`. Починаючи з 3.31.2, цей об'єкт також містить `2` у `supported_versions` і член `v2`. Workers PHP SDK 3.38.0 і новіших версій за замовчуванням використовують версію 2, коли Server її оголошує, а інакше завершують activities звичайним способом. Workers старіших версій PHP SDK використовують цю можливість лише після власного ввімкнення. У нашому бенчмарку з 200 workflows по п'ять кроків версія 2 скоротила медіанний час виконання на 27–29% ([вимірювання](https://github.com/durable-workflow/server/issues/1181#issuecomment-7236357754)).
 - Прапорець можливості зі значенням `false` позначає функцію чи опублікований
   контракт, який нативний Server не обслуговує. `response_compression`
   порожній, бо нативний Server надсилає нестиснені відповіді.

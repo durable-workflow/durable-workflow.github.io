@@ -722,9 +722,12 @@ Key field notes for client code:
   `worker_protocol.server_capabilities.supported_workflow_task_commands`.
 - Since 3.5.0, `worker_protocol.server_capabilities` advertises
   `sticky_execution` and `sticky_history_suffix`. Since 3.4.0 it advertises
-  `activity_workflow_continuation`, which a worker uses only after its own
-  opt-in. Enabling it currently costs throughput: in our benchmark, runs
-  were 24–49% slower under load ([measurement](https://github.com/durable-workflow/server/issues/1078)).
+  `activity_workflow_continuation`. Since 3.31.2 that object also lists `2` in
+  `supported_versions` and carries a `v2` member. PHP SDK 3.38.0 and later
+  workers use version 2 by default when the Server advertises it, and
+  otherwise complete activities the ordinary way. Older PHP SDK workers use the
+  capability only after their own opt-in. In our benchmark of 200 five-step
+  workflows, version 2 cut median wall time by 27–29% ([measurement](https://github.com/durable-workflow/server/issues/1181#issuecomment-7236357754)).
 - A capability flag set to `false` names a feature or published contract that
   native does not serve. `response_compression` is empty because native sends
   uncompressed responses.

@@ -616,6 +616,9 @@ New in these releases:
   load, workflows ran 24–49% slower with it on and used twice as many database
   transactions ([measurement](https://github.com/durable-workflow/server/issues/1078)). Use 3.12.1 or later if you enable it, and drain or disable
   opted-in workers before downgrading the Server or adding older Server nodes.
+  From PHP SDK 3.38.0, an omitted option uses activity continuation version 2
+  when the Server negotiates it and otherwise keeps the ordinary completion.
+  Pass `false` to opt out ([worker guide](https://github.com/durable-workflow/sdk-php/blob/main/docs/portal/build/workers.md#activity-continuations)).
 
 See the [3.14.0 changelog](https://github.com/durable-workflow/sdk-php/blob/3.14.0/CHANGELOG.md)
 for the complete list.

@@ -512,7 +512,7 @@ curl http://localhost:8080/api/cluster/info \
 
 - ビルドバージョンは `server_version` ではなく `version` です。ネイティブ Server では `implementation` が `"rust"` です。
 - API を呼び出す前に `control_plane.version` と `worker_protocol.version` を確認してください。ネイティブ 3.5.0 はコントロールプレーン `2` と Worker プロトコル `1.20` を提供し、`1.0` から `1.20` までの任意のプロトコルバージョンを送る Worker 要求を受け付けます。
-- 3.5.0 以降、`worker_protocol.server_capabilities` は `sticky_execution` と `sticky_history_suffix` を示します。3.4.0 以降は `activity_workflow_continuation` も示しますが、ワーカーが使うのは自身でオプトインした場合だけです。現在は有効にするとスループットが下がります。ベンチマークでは負荷時の実行が 24〜49% 遅くなりました（[測定結果](https://github.com/durable-workflow/server/issues/1078)）。
+- 3.5.0 以降、`worker_protocol.server_capabilities` は `sticky_execution` と `sticky_history_suffix` を示します。3.4.0 以降は `activity_workflow_continuation` も示します。3.31.2 以降、このオブジェクトは `supported_versions` に `2` を含み、`v2` メンバーも持ちます。PHP SDK 3.38.0 以降のワーカーは、Server がバージョン 2 を示している場合は既定でそれを使い、示していない場合は通常の方法でアクティビティを完了します。それより前の PHP SDK のワーカーは、自身でオプトインした場合だけこの機能を使います。5 ステップのワークフロー 200 件のベンチマークでは、バージョン 2 により中央値の所要時間が 27〜29% 短縮されました（[測定結果](https://github.com/durable-workflow/server/issues/1181#issuecomment-7236357754)）。
 - ワークフロータスクのコマンドは `worker_protocol.server_capabilities.supported_workflow_task_commands` にあります。
 - `false` の能力フラグは、ネイティブが提供しない機能や公開契約を示します。ネイティブは圧縮しない応答を送るため、`response_compression` は空です。
 - `native_unqualified` は、PHP 2.x の応答のうちネイティブが含めない各メンバーを理由とともに列挙します。`topology` が含まれます。
