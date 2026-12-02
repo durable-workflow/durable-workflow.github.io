@@ -172,12 +172,53 @@ Version 4.12.0 oder neuer und testen Sie das Replay mit dem vorgesehenen
 älteren Worker vor einem Rollback. Siehe die
 [Kompatibilitätshinweise zum Tag 4.12.0](https://github.com/durable-workflow/sdk-rust/blob/4.12.0/CHANGELOG.md#4120).
 
-`ctx.wait_signal` wartet auf ein Signal, das nach dem Öffnen der Warteoperation
-zugestellt wird. Kann ein Signal früher eintreffen, etwa eine Genehmigung,
-während noch eine Aktivität läuft, warten Sie stattdessen mit `wait_condition!`
-auf `ctx.signals(..)`. `ctx.signals(name)` liefert jedes Signal mit diesem
-Namen, das der Lauf erhalten hat. So sieht die Bedingung auch Signale, die vor
-der Warteoperation zugestellt wurden.
+## Signale in Eingangsreihenfolge lesen {#next-signal}
+
+Rust SDK 4.33.0 ergänzt `ctx.next_signal(name)`. Die Methode liefert das
+früheste Signal mit diesem Namen, das noch kein früherer `next_signal`-Aufruf im
+Lauf geliefert hat. Signale, die vor dem Aufruf zugestellt wurden, zählen mit,
+etwa eine Genehmigung, die gesendet wird, während noch eine Aktivität läuft.
+Wartet keines, öffnet der Aufruf eine dauerhafte Bedingungswarteoperation mit
+dem Schlüssel `next_signal:<name>` und setzt fort, sobald eines eintrifft. Jeder
+abgewartete Aufruf liefert die Argumentliste eines Signals. Eine Schleife liest
+so jedes Signal dieses Namens genau einmal, in der Reihenfolge, in der der Lauf
+sie erhalten hat:
+
+```rust
+use durable_workflow::{json, Worker};
+use std::time::Duration;
+
+fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
+    worker.register_workflow("expenses.approve", |ctx, _input| async move {
+        let mut approvals = 0;
+        while approvals < 2 {
+            match ctx
+                .next_signal("vote")
+                .timeout(Duration::from_secs(5 * 86_400))
+                .await?
+            {
+                Some(vote) if vote.first() == Some(&json!(true)) => approvals += 1,
+                Some(_) => return Ok(json!("rejected")),
+                None => return Ok(json!("expired")),
+            }
+        }
+        Ok(json!("approved"))
+    });
+    worker.declare_workflow_signals("expenses.approve", &["vote"])
+}
+```
+
+Welches Signal ein Aufruf liefert, hängt nur vom Verlauf des Laufs und von der
+Reihenfolge seiner `next_signal`-Aufrufe ab. Ein Replay liefert daher dieselben
+Werte. Ein Aufruf, dessen `timeout` abläuft, liefert `None` und verbraucht
+nichts. Der nächste Aufruf liefert dann das Signal, das später eintrifft.
+
+`ctx.wait_signal` behält sein Verhalten: Es wartet nur auf ein Signal, das nach
+dem Öffnen der Warteoperation zugestellt wird. Lesen Sie jeden Signalnamen
+entweder mit `next_signal` oder mit `wait_signal`, und warten Sie pro Name immer
+nur auf einen `next_signal`-Aufruf gleichzeitig. `ctx.signals(name)` liefert
+weiterhin jedes Signal mit diesem Namen, das der Lauf erhalten hat, zur
+Verwendung in Prädikaten von `wait_condition!`.
 
 ## Workflow-Listen und vollständiger Laufverlauf {#workflow-lists-and-history}
 

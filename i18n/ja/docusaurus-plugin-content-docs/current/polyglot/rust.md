@@ -109,7 +109,37 @@ Rust SDK 4.12.0 は、条件待機がまだ開いている間に記録された�
 戻す予定の古い Worker でリプレイをテストしてください。
 [4.12.0 タグの互換性に関する注記](https://github.com/durable-workflow/sdk-rust/blob/4.12.0/CHANGELOG.md#4120)を参照してください。
 
-`ctx.wait_signal` は、待機を開始した後に配信されたシグナルを待ちます。アクティビティの実行中に承認が届く場合など、シグナルがそれより前に届く可能性があるときは、`wait_condition!` で `ctx.signals(..)` を待ってください。`ctx.signals(name)` は実行が受け取ったその名前のシグナルをすべて返すため、条件は待機前に配信されたシグナルも参照できます。
+## シグナルを到着順に読む {#next-signal}
+
+Rust SDK 4.33.0 で `ctx.next_signal(name)` が追加されました。このメソッドは、その名前のシグナルのうち、実行内の以前の `next_signal` 呼び出しがまだ返していない最も早いものを返します。アクティビティの実行中に送られた承認など、呼び出しより前に配信されたシグナルも対象です。待機中のシグナルがない場合、呼び出しは `next_signal:<name>` をキーとする永続的な条件待機を開始し、シグナルが届くと再開します。await した各呼び出しは1つのシグナルの引数リストを返すため、ループはその名前のシグナルを、実行が受け取った順に1回ずつ読みます。
+
+```rust
+use durable_workflow::{json, Worker};
+use std::time::Duration;
+
+fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
+    worker.register_workflow("expenses.approve", |ctx, _input| async move {
+        let mut approvals = 0;
+        while approvals < 2 {
+            match ctx
+                .next_signal("vote")
+                .timeout(Duration::from_secs(5 * 86_400))
+                .await?
+            {
+                Some(vote) if vote.first() == Some(&json!(true)) => approvals += 1,
+                Some(_) => return Ok(json!("rejected")),
+                None => return Ok(json!("expired")),
+            }
+        }
+        Ok(json!("approved"))
+    });
+    worker.declare_workflow_signals("expenses.approve", &["vote"])
+}
+```
+
+呼び出しが返すシグナルは、実行の履歴とその `next_signal` 呼び出しの順序だけで決まるため、リプレイでも同じ値が返ります。`timeout` が経過した呼び出しは `None` を返して何も消費しないため、次の呼び出しは後から届いたシグナルを返します。
+
+`ctx.wait_signal` の動作は変わりません。待機を開始した後に配信されたシグナルだけを待ちます。各シグナル名は `next_signal` と `wait_signal` のどちらか一方で読み、`next_signal` の呼び出しは名前ごとに一度に1つだけ await してください。`ctx.signals(name)` は引き続き、実行が受け取ったその名前のシグナルをすべて返すため、`wait_condition!` の述語で使えます。
 
 ## ワークフロー一覧と実行の全履歴 {#workflow-lists-and-history}
 

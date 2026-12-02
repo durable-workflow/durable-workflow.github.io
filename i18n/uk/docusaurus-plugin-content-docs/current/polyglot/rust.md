@@ -170,11 +170,51 @@ Rust SDK 4.12.0 також відтворює повторні відкритт�
 відкочуванням. Див.
 [примітки щодо сумісності для тегу 4.12.0](https://github.com/durable-workflow/sdk-rust/blob/4.12.0/CHANGELOG.md#4120).
 
-`ctx.wait_signal` чекає на signal, доставлений після відкриття очікування.
-Якщо signal може надійти раніше, наприклад схвалення, надіслане під час
-виконання activity, очікуйте на `ctx.signals(..)` через `wait_condition!`.
-`ctx.signals(name)` повертає кожен signal із цією назвою, який отримав запуск,
-тому умова бачить і signals, доставлені до початку очікування.
+## Читання signals у порядку надходження {#next-signal}
+
+Rust SDK 4.33.0 додає `ctx.next_signal(name)`. Він повертає найраніший signal із
+цією назвою, який ще не повернув жоден попередній виклик `next_signal` у
+запуску. Враховуються й signals, доставлені до виклику, наприклад схвалення,
+надіслане під час виконання activity. Якщо жоден signal не очікує, виклик
+відкриває durable очікування умови з ключем `next_signal:<name>` і
+продовжується, коли signal надійде. Кожен очікуваний виклик повертає список
+аргументів одного signal, тому цикл читає кожен signal із цією назвою один раз,
+у порядку, в якому запуск їх отримав:
+
+```rust
+use durable_workflow::{json, Worker};
+use std::time::Duration;
+
+fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
+    worker.register_workflow("expenses.approve", |ctx, _input| async move {
+        let mut approvals = 0;
+        while approvals < 2 {
+            match ctx
+                .next_signal("vote")
+                .timeout(Duration::from_secs(5 * 86_400))
+                .await?
+            {
+                Some(vote) if vote.first() == Some(&json!(true)) => approvals += 1,
+                Some(_) => return Ok(json!("rejected")),
+                None => return Ok(json!("expired")),
+            }
+        }
+        Ok(json!("approved"))
+    });
+    worker.declare_workflow_signals("expenses.approve", &["vote"])
+}
+```
+
+Який signal повертає виклик, залежить лише від історії запуску та порядку його
+викликів `next_signal`, тому відтворення повертає ті самі значення. Виклик, у
+якого минає `timeout`, повертає `None` і нічого не споживає, тому наступний
+виклик повертає signal, що надійде пізніше.
+
+`ctx.wait_signal` зберігає свою поведінку: він чекає лише на signal, доставлений
+після відкриття очікування. Читайте кожну назву signal або через `next_signal`,
+або через `wait_signal`, і очікуйте лише один виклик `next_signal` для кожної
+назви водночас. `ctx.signals(name)` і далі повертає кожен signal із цією назвою,
+який отримав запуск, для використання в предикатах `wait_condition!`.
 
 ## Списки workflow та повна історія запуску {#workflow-lists-and-history}
 

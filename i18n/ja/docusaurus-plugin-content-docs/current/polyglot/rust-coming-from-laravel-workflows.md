@@ -29,10 +29,10 @@ Durable Workflow は同じアプリケーションの中で動きます。`durab
 | `run.step("charge card", work)` | `ctx.activity_typed("orders.charge", input)` | アクティビティは、そのタスクキューをポーリングする任意の Worker で、独自のリトライポリシーとタイムアウト (`ActivityOptions`) を持って実行されます。 |
 | `Step::tries` / `Step::backoff` / `Step::timeout` | `ActivityOptions::retry_policy`、`start_to_close_timeout`、`schedule_to_close_timeout`、`heartbeat_timeout` | アクティビティはハートビートで進捗を報告し、チェックポイントから再開できます。 |
 | `run.sleep(3.days())` | `ctx.sleep(Duration::from_secs(3 * 86_400))` | Server が保持する永続タイマーです。 |
-| `run.wait_for::<T>(token)` と `workflow::resume(token, value)` | シグナル。`workflows.signal(id, "approve", value)` を送り、ワークフローでは `ctx.signals("approve")` を `wait_condition!` で待ちます | シグナルはトークンではなく、ワークフロー ID と名前で宛先を指定します。 |
-| `run.inbox_for::<T>(token)` と `Inbox::next` | `ctx.signals(name)` で読む繰り返しのシグナル、またはメッセージストリーム (`ctx.message_stream(name)`) | どちらもすべての値を到着順に保持します。 |
+| `run.wait_for::<T>(token)` と `workflow::resume(token, value)` | シグナル。`workflows.signal(id, "approve", value)` を送り、ワークフローでは `ctx.next_signal("approve")` を呼び出します | シグナルはトークンではなく、ワークフロー ID と名前で宛先を指定します。 |
+| `run.inbox_for::<T>(token)` と `Inbox::next` | ループ内の `ctx.next_signal(name)`、またはメッセージストリーム (`ctx.message_stream(name)`) | 各呼び出しは次のシグナルを到着順に返します。ワークフローがその呼び出しに到達する前に送られたシグナルも含まれます。 |
 | `Wait::resume_url` / `webhook_url` | `DurableWorkflow::signal` または `update` を呼ぶアプリケーションのルート | URL、その認証、その検証は自分で選びます。 |
-| `Wait::timeout(5.days())` | `wait_condition!(ctx, "approved", timeout: Duration::from_secs(5 * 86_400), ...)` | `None` ではなく `ConditionWaitResult::TimedOut` を返します。 |
+| `Wait::timeout(5.days())` | `ctx.next_signal("approve").timeout(Duration::from_secs(5 * 86_400))` | Laravel と同じく、期限が過ぎると `None` を返します。 |
 | `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | 協調キャンセルのスコープも使えます。 |
 | `workflow::find(run_id)` / `RunInfo` | `client.describe_workflow(id)`、実行履歴、Waterline | |
 | `OnboardUser { .. }.start().await` | `workflows.start("users.onboard", input).await` | `StartOptions` で指定しない限り、設定済みのタスクキューで、生成された ID を使って開始します。 |
@@ -56,16 +56,12 @@ Durable Workflow では、ワークフローがシグナルを待ち、通常の
 worker.register_typed_workflow("expenses.approve", |ctx, expense: Expense| async move {
     ctx.activity_typed::<_, ()>("expenses.email_manager", expense.clone()).await?;
 
-    let signals = ctx.clone();
-    let outcome = wait_condition!(
-        ctx,
-        "decision",
-        timeout: Duration::from_secs(3 * 86_400),
-        move || Ok(!signals.signals("decide")?.is_empty()),
-    )
-    .await?;
+    let decision = ctx
+        .next_signal("decide")
+        .timeout(Duration::from_secs(3 * 86_400))
+        .await?;
 
-    Ok(outcome.is_timed_out())
+    Ok(decision.is_none())
 });
 worker.declare_workflow_signals("expenses.approve", &["decide"])?;
 ```
@@ -84,7 +80,9 @@ async fn decide(
 
 ### 待機より前に届くシグナル {#signals-before-the-wait}
 
-`ctx.wait_signal` は、待機を開始した後に配信されたシグナルを待ちます。前のアクティビティの実行中に承認が届く場合のように、シグナルがそれより前に届くことがあります。その場合は、上の例のように `wait_condition!` で `ctx.signals(..)` を待ってください。`ctx.signals(name)` は実行が受け取ったその名前のシグナルをすべて返すため、条件は待機前に配信されたシグナルも参照できます。
+`ctx.next_signal` は、ワークフローが呼び出しに到達する前に届いたシグナルも返します。メールのアクティビティの実行中に承認が届く場合などです。Laravel の inbox と同様に、各呼び出しはその名前の次のシグナルを到着順に返し、タイムアウトした呼び出しは何も消費しません。Laravel のトークンは、実行がそれを確保した後にしか値を保持しません。Durable Workflow の実行は、開いている間に送られたすべてのシグナルを保持します。
+
+`ctx.wait_signal` は異なります。待機を開始した後に配信されたシグナルだけを待ちます。各シグナル名は `next_signal` と `wait_signal` のどちらか一方で読んでください。`ctx.next_signal` には Rust SDK 4.33.0 以降が必要です。
 
 ## 得られるもの {#what-you-gain}
 
