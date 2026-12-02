@@ -965,10 +965,14 @@ Siehe den [veröffentlichten Logging-Guide](https://github.com/durable-workflow/
 `WorkflowContext::replay_now()` liefert replay-sichere UTC-Geschäftszeit als
 `Result<DateTime<Utc>>`. Beim normalen Einstieg ist es der Start des Runs (bei einem Redrive-Nachfolger der Start des ursprünglichen Runs) aus dem `replay_clock` der Aufgabe (Server 3.6.0 und neuer). Nach jedem
 unterstützten verarbeiteten dauerhaften Schritt (Aktivitäten, Timer,
-Child-Workflows, validierte Gruppen) ist es dessen aufgezeichnete Zeit. Ein erfüllter Bedingungswartevorgang behält den vorherigen
-Wert, und ein Bedingungswartevorgang mit Zeitüberschreitung liefert die
-aufgezeichnete Zeit seines Timeout-Timers (Rust SDK 4.31.0 und neuer; siehe
-[Bedingungswartevorgänge](./python.md#condition-wait-clock)).
+Child-Workflows, validierte Gruppen) ist es dessen aufgezeichnete Zeit. Ein
+Bedingungswartevorgang, der für die v1-Auflösungsuhr markiert ist, liefert
+seinen aufgezeichneten Auflösungszeitpunkt, wenn ein Signal ihn erfüllt (Rust
+SDK 5.1.0 und neuer, mit nativem Server 3.34.0 oder Workflow 2.48.0). Jeder
+andere erfüllte Bedingungswartevorgang behält den vorherigen Wert, und ein
+Bedingungswartevorgang mit Zeitüberschreitung liefert die aufgezeichnete Zeit
+seines Timeout-Timers (Rust SDK 4.31.0 und neuer). Siehe
+[Bedingungswartevorgänge](./python.md#condition-wait-clock).
 Ein erfüllter Signalwartevorgang behält ebenfalls den vorherigen Wert (Rust SDK
 4.32.0 und neuer), weil der Server `SignalApplied` erst aufzeichnet, wenn die
 fortsetzende Workflow-Aufgabe abgeschlossen ist. Ältere Versionen spielen die

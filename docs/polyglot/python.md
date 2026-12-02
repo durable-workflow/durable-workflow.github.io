@@ -934,8 +934,10 @@ The Rust (`WorkflowContext::replay_now()`) and PHP service-mode
 - After a supported durable step it returns that step's recorded time:
   activities, timers, child workflows, validated groups and durable selections
   in every SDK.
-- A satisfied condition wait does not move the clock, and a condition wait that
-  times out returns the recorded time of its timeout timer. See
+- A condition wait marked for the v1 resolution clock returns its recorded
+  resolution instant when a signal satisfies it. Any other satisfied condition
+  wait keeps the previous value. A condition wait that times out returns the
+  recorded time of its timeout timer. See
   [Condition waits](#condition-wait-clock). A satisfied signal wait in Rust
   (Rust SDK 4.32.0 and later) also keeps the previous value, for the same
   reason.
@@ -960,19 +962,66 @@ the clock as unavailable after a selection.
 
 ##### Condition waits {#condition-wait-clock}
 
-A condition wait that returns satisfied leaves the clock where it was: the read
-after the wait returns the value the workflow read just before it, including
-an unavailable value. This is the same on the first execution and on every
-replay. It covers a predicate that was already true, a wait that a signal or
-update satisfies, and a wait that was reopened before it was satisfied.
+What the clock returns after a satisfied condition wait depends on whether the
+wait is marked for the v1 resolution clock.
 
-The reason is when the Server records the resolution. For an external worker,
-the Server writes `ConditionWaitSatisfied` only when the workflow task that
-evaluated the predicate completes. The code after the wait has already run by
-then, so the first execution cannot read that time, and a replay that read it
-would return a different value.
+**Marked waits.** A worker that registers the
+`condition_wait_resolution_clock` capability marks each new root condition wait
+it opens with `condition_wait_resolution_clock_policy: "task_start_v1"`, when
+the Server allows it on that workflow task. The opening records the policy, and
+every reopen of the same wait keeps it. A wait inside a cancellation scope or
+a selection is not marked.
 
-A condition wait that times out returns the recorded time of its
+When a signal satisfies a marked wait, the read after the wait returns the
+instant the Server fixed for that resolution. The Server fixes it when it
+creates the workflow task for the signal or for the predicate evaluation that
+follows it, before any workflow code runs. It keeps that instant across poll
+retries, re-leases and task retries, so the first execution can read it. The
+worker confirms the wait in the task that first runs past it, and the Server
+records the same instant on `ConditionWaitSatisfied`:
+
+```json
+{
+  "condition_wait_resolution_clock": {
+    "schema": "durable-workflow.condition-wait-resolution-clock/v1",
+    "resolved_at": "2026-11-12T10:00:00.123456Z"
+  }
+}
+```
+
+Replay reads this payload, so the first execution, a replacement worker and
+an offline replay of the exported history read the same instant. The event's
+`recorded_at` still records when the event was inserted. On native Server, an
+update that satisfies a marked ordered-input wait uses the same instant through
+the wait's explicit resolution. An update does not move the clock after any
+other wait.
+
+A marked wait keeps the previous value, and its satisfaction is recorded
+without a clock, when no instant is bound to it:
+
+- a timer, an activity result or any other task that is not that wait's signal
+  is the first task to run past the wait;
+- more than one marked wait is open when the task is leased;
+- the fixed instant predates the wait's opening.
+
+A wake that leaves the predicate false records no satisfaction and does not
+move the clock. If the recorded `condition_wait_resolution_clock` is present
+but invalid, for example an unknown schema version or a `resolved_at` that is
+not canonical UTC with six fractional digits, the clock is unavailable from
+that point.
+
+**Other satisfied waits.** A wait without the policy, and every satisfaction
+recorded without the clock, leaves the clock where it was: the read after the
+wait returns the value the workflow read just before it, including an
+unavailable value. This is the same on the first execution and on every
+replay. It covers histories recorded before the v1 clock, waits opened by
+older workers or Servers, a predicate that was already true, and a wait that
+was reopened before it was satisfied. Without the fixed instant, the Server
+writes `ConditionWaitSatisfied` only when the workflow task that evaluated the
+predicate completes. The code after the wait has already run by then, so the
+first execution cannot read that time.
+
+**Timeouts.** A condition wait that times out returns the recorded time of its
 condition-timeout `TimerFired`. The Server records that event when the timer
 fires, before the workflow task that resumes the code, so the first execution
 and every replay read the same instant. A Core `ConditionWaitTimedOut` event is
@@ -980,20 +1029,36 @@ used only when it carries that same instant. A timeout recorded at a different
 time keeps the previous value. That includes an ordered-input wait, whose
 worker writes the timeout when its task completes.
 
-The Python SDK, the PHP SDK, the Rust SDK and the versioned clock of the
-Workflow external-worker runner follow this rule. It needs Python SDK 2.31.0,
-PHP SDK 3.37.0 or Rust SDK 4.31.0. Embedded `Workflow::now()` is unchanged: it
-moves to the condition resolution's recorded time, so a clock read right after
-a satisfied condition wait is not portable between the embedded engine and the
-service SDKs.
+**Versions.** The marked-wait clock needs Python SDK 2.32.0, PHP SDK 3.39.0 or
+Rust SDK 5.1.0, with native Server 3.34.0 or Workflow 2.48.0. The timeout rule
+and the previous-value rule need Python SDK 2.31.0, PHP SDK 3.37.0 or Rust SDK
+4.31.0. The versioned clock of the Workflow external-worker runner follows the
+same rules. Embedded execution on Workflow 2.48.0 records the same
+`condition_wait_resolution_clock` when a root condition wait is satisfied, at
+the instant `Workflow::now()` reads, so a service SDK that replays that history
+reads the same value. Earlier embedded histories have no recorded clock, and
+the service SDKs keep the previous value after those waits.
 
-**Upgrading.** Earlier Python releases report the clock as unavailable after a
-condition wait. Earlier PHP and Rust releases replay the `ConditionWaitSatisfied`
-time, which their first execution could not read. A running workflow that
-branches on the read after a condition wait takes the other branch when it
-replays under these releases. Put such code behind a version check or drain
-those runs first.
-[Shared conformance case](https://github.com/durable-workflow/.github/tree/main/conformance/replay-clock)
+**Mixed worker pools.** A run that records the policy or a resolution clock
+needs the `condition_wait_resolution_clock` capability for its workflow tasks,
+queries and update validations, including after an embedded history with a
+recorded clock is imported. While the run's task queue has no active worker
+with the capability for its workflow type, the task waits and run diagnostics
+report `condition_wait_resolution_clock_worker_unavailable`. Upgrade every Server
+replica that serves the queue before deploying workers that author the policy.
+On Workflow, run `php artisan migrate` and upgrade every Core replica first.
+
+**Upgrading.** A wait keeps the choice recorded when it opened, so runs in
+flight replay unchanged. After the upgrade, a signal-satisfied wait that a
+capable worker opens returns its resolution instant instead of the previous
+value. Python releases before 2.31.0 report the clock as unavailable after a
+condition wait. PHP releases before 3.37.0 and Rust releases before 4.31.0
+replay the `ConditionWaitSatisfied` time, which their first execution could not
+read. A running workflow that branches on the read after a condition wait
+takes the other branch when it replays under a different rule. Put such code
+behind a version check or drain those runs first.
+[Shared conformance case](https://github.com/durable-workflow/.github/tree/main/conformance/replay-clock) ·
+[Published verification](https://github.com/durable-workflow/.github/pull/526#issuecomment-7357693913)
 
 A deadline loop around a durable timer therefore terminates, and the
 difference between reads after two durable steps measures their recorded
@@ -1024,6 +1089,8 @@ Where the SDK cannot prove the time, `ctx.replay_now()` raises
   memo and search-attribute updates, and local activities. These stay
   unavailable until Core defines a persisted time for those steps;
 - after other group modes and in cancellation scopes;
+- after a satisfied condition wait whose recorded resolution clock is present
+  but invalid;
 - in query handlers: always in PHP, and in Python and Rust unless the queried history ends at a supported scalar boundary (grouped boundaries give no query time).
 
 An unhandled `ReplayClockUnavailable` fails the workflow like any other
@@ -1091,8 +1158,9 @@ The service-mode clocks share one contract. Embedded `Workflow::now()` also move
 side effect, where the service-mode clocks report the time as unavailable, so
 such a read is not portable (see
 [Clock reads after inline steps are not portable](#inline-step-clock-reads)).
-It also moves to a satisfied condition wait's resolution time, where the
-service-mode clocks keep the previous value (see
+It also moves to a satisfied condition wait's resolution time. The
+service-mode clocks read that time only when the satisfaction records a v1
+resolution clock, and otherwise keep the previous value (see
 [Condition waits](#condition-wait-clock)). Port
 the durable operation and deadline policy rather than assuming that every clock
 helper behaves identically.

@@ -873,9 +873,11 @@ PHP im Service-Modus (`WorkflowContext::replayNow()`) bieten dieselbe Uhr.
 - Nach einem unterstützten dauerhaften Schritt liefert sie dessen aufgezeichnete
   Zeit: Aktivitäten, Timer, Child-Workflows, validierte Gruppen und dauerhafte
   Auswahlen in jedem SDK.
-- Ein erfüllter Bedingungswartevorgang bewegt die Uhr nicht, und ein
-  Bedingungswartevorgang mit Zeitüberschreitung liefert die aufgezeichnete
-  Zeit seines Timeout-Timers. Siehe
+- Ein Bedingungswartevorgang, der für die v1-Auflösungsuhr markiert ist,
+  liefert seinen aufgezeichneten Auflösungszeitpunkt, wenn ein Signal ihn
+  erfüllt. Jeder andere erfüllte Bedingungswartevorgang behält den vorherigen
+  Wert. Ein Bedingungswartevorgang mit Zeitüberschreitung liefert die
+  aufgezeichnete Zeit seines Timeout-Timers. Siehe
   [Bedingungswartevorgänge](#condition-wait-clock). Ein erfüllter
   Signalwartevorgang in Rust (Rust SDK 4.32.0 und neuer) behält aus demselben
   Grund ebenfalls den vorherigen Wert.
@@ -904,46 +906,121 @@ Uhr nach einer Auswahl als nicht verfügbar.
 
 ##### Bedingungswartevorgänge {#condition-wait-clock}
 
-Ein Bedingungswartevorgang, der erfüllt zurückkehrt, lässt die Uhr, wo sie war:
-Die Lesung nach dem Wartevorgang liefert den Wert, den der Workflow unmittelbar
-davor gelesen hat, einschließlich eines nicht verfügbaren Werts. Das gilt bei
-der ersten Ausführung ebenso wie bei jedem Replay. Es umfasst ein Prädikat, das
-bereits wahr war, einen Wartevorgang, den ein Signal oder ein Update erfüllt,
-und einen Wartevorgang, der vor seiner Erfüllung erneut geöffnet wurde.
+Was die Uhr nach einem erfüllten Bedingungswartevorgang liefert, hängt davon
+ab, ob der Wartevorgang für die v1-Auflösungsuhr markiert ist.
 
-Der Grund ist der Zeitpunkt, zu dem der Server die Auflösung aufzeichnet. Für
-einen externen Worker schreibt der Server `ConditionWaitSatisfied` erst, wenn
+**Markierte Wartevorgänge.** Ein Worker, der die Capability
+`condition_wait_resolution_clock` registriert, markiert jeden neuen
+Bedingungswartevorgang auf oberster Ebene, den er öffnet, mit
+`condition_wait_resolution_clock_policy: "task_start_v1"`, sofern der Server
+dies für diese Workflow-Aufgabe zulässt. Das Öffnen zeichnet die Richtlinie
+auf, und jedes erneute Öffnen desselben Wartevorgangs behält sie bei. Ein
+Wartevorgang innerhalb eines Abbruchbereichs oder einer Auswahl wird nicht
+markiert.
+
+Wenn ein Signal einen markierten Wartevorgang erfüllt, liefert die Lesung nach
+dem Wartevorgang den Zeitpunkt, den der Server für diese Auflösung festgelegt
+hat. Der Server legt ihn fest, wenn er die Workflow-Aufgabe für das Signal oder
+für die darauf folgende Prädikatauswertung erstellt, bevor Workflow-Code läuft.
+Er behält diesen Zeitpunkt über Poll-Wiederholungen, erneute Leases und
+Aufgabenwiederholungen hinweg bei, sodass die erste Ausführung ihn lesen kann.
+Der Worker bestätigt den Wartevorgang in der Aufgabe, die als erste über ihn
+hinausläuft, und der Server zeichnet denselben Zeitpunkt in
+`ConditionWaitSatisfied` auf:
+
+```json
+{
+  "condition_wait_resolution_clock": {
+    "schema": "durable-workflow.condition-wait-resolution-clock/v1",
+    "resolved_at": "2026-11-12T10:00:00.123456Z"
+  }
+}
+```
+
+Das Replay liest diese Nutzlast, daher lesen die erste Ausführung, ein
+Ersatz-Worker und ein Offline-Replay der exportierten Historie denselben
+Zeitpunkt. Das Feld `recorded_at` des Ereignisses hält weiterhin fest, wann das
+Ereignis eingefügt wurde. Auf dem nativen Server verwendet ein Update, das
+einen markierten Wartevorgang mit geordneter Eingabe erfüllt, über die
+explizite Auflösung des Wartevorgangs denselben Zeitpunkt. Nach jedem anderen
+Wartevorgang bewegt ein Update die Uhr nicht.
+
+Ein markierter Wartevorgang behält den vorherigen Wert, und seine Erfüllung
+wird ohne Uhr aufgezeichnet, wenn ihm kein Zeitpunkt zugeordnet ist:
+
+- ein Timer, ein Aktivitätsergebnis oder eine andere Aufgabe, die nicht das
+  Signal dieses Wartevorgangs ist, ist die erste Aufgabe, die über den
+  Wartevorgang hinausläuft;
+- beim Leasen der Aufgabe ist mehr als ein markierter Wartevorgang offen;
+- der festgelegte Zeitpunkt liegt vor dem Öffnen des Wartevorgangs.
+
+Ein Aufwecken, nach dem das Prädikat falsch bleibt, zeichnet keine Erfüllung
+auf und bewegt die Uhr nicht. Ist das aufgezeichnete
+`condition_wait_resolution_clock` vorhanden, aber ungültig, etwa wegen einer
+unbekannten Schemaversion oder eines `resolved_at`, das keine kanonische
+UTC-Zeit mit sechs Nachkommastellen ist, ist die Uhr ab diesem Punkt nicht
+verfügbar.
+
+**Andere erfüllte Wartevorgänge.** Ein Wartevorgang ohne die Richtlinie und
+jede ohne die Uhr aufgezeichnete Erfüllung lassen die Uhr, wo sie war: Die
+Lesung nach dem Wartevorgang liefert den Wert, den der Workflow unmittelbar
+davor gelesen hat, einschließlich eines nicht verfügbaren Werts. Das gilt bei
+der ersten Ausführung ebenso wie bei jedem Replay. Es umfasst Historien, die
+vor der v1-Uhr aufgezeichnet wurden, Wartevorgänge, die ältere Worker oder
+Server geöffnet haben, ein Prädikat, das bereits wahr war, und einen
+Wartevorgang, der vor seiner Erfüllung erneut geöffnet wurde. Ohne den
+festgelegten Zeitpunkt schreibt der Server `ConditionWaitSatisfied` erst, wenn
 die Workflow-Aufgabe abgeschlossen ist, die das Prädikat ausgewertet hat. Der
 Code nach dem Wartevorgang ist dann bereits gelaufen, daher kann die erste
-Ausführung diese Zeit nicht lesen, und ein Replay, das sie läse, würde einen
-anderen Wert liefern.
+Ausführung diese Zeit nicht lesen.
 
-Ein Bedingungswartevorgang mit Zeitüberschreitung liefert die aufgezeichnete
-Zeit seines `TimerFired` für die Bedingungs-Zeitüberschreitung. Der Server
-zeichnet dieses Ereignis auf, wenn der Timer auslöst, also vor der
-Workflow-Aufgabe, die den Code fortsetzt. Daher lesen die erste Ausführung und
-jedes Replay denselben Zeitpunkt. Ein Core-Ereignis `ConditionWaitTimedOut`
-wird nur verwendet, wenn es genau diesen Zeitpunkt trägt. Eine zu einer anderen
-Zeit aufgezeichnete Zeitüberschreitung behält den vorherigen Wert. Dazu gehört
-ein Wartevorgang mit geordneter Eingabe, dessen Worker die Zeitüberschreitung
-schreibt, wenn seine Aufgabe abgeschlossen ist.
+**Zeitüberschreitungen.** Ein Bedingungswartevorgang mit Zeitüberschreitung
+liefert die aufgezeichnete Zeit seines `TimerFired` für die
+Bedingungs-Zeitüberschreitung. Der Server zeichnet dieses Ereignis auf, wenn
+der Timer auslöst, also vor der Workflow-Aufgabe, die den Code fortsetzt. Daher
+lesen die erste Ausführung und jedes Replay denselben Zeitpunkt. Ein
+Core-Ereignis `ConditionWaitTimedOut` wird nur verwendet, wenn es genau diesen
+Zeitpunkt trägt. Eine zu einer anderen Zeit aufgezeichnete Zeitüberschreitung
+behält den vorherigen Wert. Dazu gehört ein Wartevorgang mit geordneter
+Eingabe, dessen Worker die Zeitüberschreitung schreibt, wenn seine Aufgabe
+abgeschlossen ist.
 
-Das Python-SDK, das PHP-SDK, das Rust-SDK und die versionierte Uhr des
-Workflow-Runners für externe Worker folgen dieser Regel. Dafür sind Python SDK
-2.31.0, PHP SDK 3.37.0 oder Rust SDK 4.31.0 nötig. Das eingebettete
-`Workflow::now()` bleibt unverändert: Es springt zur aufgezeichneten Zeit der
-Bedingungsauflösung, daher ist eine Uhrlesung direkt nach einem erfüllten
-Bedingungswartevorgang zwischen der eingebetteten Engine und den Service-SDKs
-nicht portabel.
+**Versionen.** Für die Uhr markierter Wartevorgänge sind Python SDK 2.32.0, PHP
+SDK 3.39.0 oder Rust SDK 5.1.0 mit nativem Server 3.34.0 oder Workflow 2.48.0
+nötig. Für die Zeitüberschreitungsregel und die Regel des vorherigen Werts sind
+Python SDK 2.31.0, PHP SDK 3.37.0 oder Rust SDK 4.31.0 nötig. Die versionierte
+Uhr des Workflow-Runners für externe Worker folgt denselben Regeln. Die
+eingebettete Ausführung unter Workflow 2.48.0 zeichnet dasselbe
+`condition_wait_resolution_clock` auf, wenn ein Bedingungswartevorgang auf
+oberster Ebene erfüllt wird, und zwar mit dem Zeitpunkt, den `Workflow::now()`
+liest. Ein Service-SDK, das diese Historie wiedergibt, liest daher denselben
+Wert. Ältere eingebettete Historien haben keine aufgezeichnete Uhr, und die
+Service-SDKs behalten nach diesen Wartevorgängen den vorherigen Wert.
 
-**Upgrade.** Ältere Python-Versionen melden die Uhr nach einem
-Bedingungswartevorgang als nicht verfügbar. Ältere PHP- und Rust-Versionen
-spielen die Zeit von `ConditionWaitSatisfied` wieder ab, die ihre erste
-Ausführung nicht lesen konnte. Ein laufender Workflow, der anhand der Lesung
-nach einem Bedingungswartevorgang verzweigt, nimmt beim Replay unter diesen
-Versionen den anderen Zweig. Stellen Sie solchen Code hinter eine
-Versionsprüfung oder lassen Sie diese Runs zuerst auslaufen.
-[Gemeinsamer Konformitätsfall](https://github.com/durable-workflow/.github/tree/main/conformance/replay-clock)
+**Gemischte Worker-Pools.** Ein Run, der die Richtlinie oder eine
+Auflösungsuhr aufzeichnet, benötigt für seine Workflow-Aufgaben, Abfragen und
+Update-Validierungen die Capability `condition_wait_resolution_clock`, auch
+nachdem eine eingebettete Historie mit aufgezeichneter Uhr importiert wurde.
+Solange die Task-Warteschlange des Runs keinen aktiven Worker mit dieser
+Capability für seinen Workflow-Typ hat, wartet die Aufgabe, und die
+Run-Diagnosen melden `condition_wait_resolution_clock_worker_unavailable`.
+Aktualisieren Sie jedes Server-Replikat, das die Warteschlange bedient, bevor
+Sie Worker bereitstellen, die die Richtlinie setzen. Führen Sie unter Workflow
+`php artisan migrate` aus und aktualisieren Sie zuerst jedes Core-Replikat.
+
+**Upgrade.** Ein Wartevorgang behält die Wahl, die beim Öffnen aufgezeichnet
+wurde, daher verhalten sich laufende Runs im Replay unverändert. Nach
+dem Upgrade liefert ein durch ein Signal erfüllter Wartevorgang, den ein
+Worker mit der Capability öffnet, seinen Auflösungszeitpunkt statt des
+vorherigen Werts. Python-Versionen vor 2.31.0 melden die Uhr nach einem
+Bedingungswartevorgang als nicht verfügbar. PHP-Versionen vor 3.37.0 und
+Rust-Versionen vor 4.31.0 spielen die Zeit von `ConditionWaitSatisfied` wieder
+ab, die ihre erste Ausführung nicht lesen konnte. Ein laufender Workflow, der
+anhand der Lesung nach einem Bedingungswartevorgang verzweigt, nimmt beim
+Replay unter einer anderen Regel den anderen Zweig. Stellen Sie solchen Code
+hinter eine Versionsprüfung oder lassen Sie diese Runs zuerst auslaufen.
+[Gemeinsamer Konformitätsfall](https://github.com/durable-workflow/.github/tree/main/conformance/replay-clock) ·
+[Veröffentlichte Prüfung](https://github.com/durable-workflow/.github/pull/526#issuecomment-7357693913)
 
 Eine Fristschleife um einen dauerhaften Timer endet daher, und die Differenz
 zwischen Lesevorgängen nach zwei dauerhaften Schritten misst deren
@@ -975,6 +1052,8 @@ Wo das SDK die Zeit nicht nachweisen kann, löst `ctx.replay_now()`
   bleiben nicht verfügbar, bis Core für diese Schritte eine gespeicherte Zeit
   festlegt;
 - nach anderen Gruppenmodi und in Abbruchbereichen;
+- nach einem erfüllten Bedingungswartevorgang, dessen aufgezeichnete
+  Auflösungsuhr vorhanden, aber ungültig ist;
 - in Query-Handlern: in PHP immer, in Python und Rust, sofern die abgefragte Historie nicht an einer unterstützten skalaren Grenze endet (gruppierte Grenzen liefern keine Query-Zeit).
 
 Ein nicht behandeltes `ReplayClockUnavailable` lässt den Workflow wie jede
@@ -1048,8 +1127,9 @@ Die Uhren im Service-Modus teilen einen Vertrag. Das eingebettete `Workflow::now
 Inline-Schritts wie eines Seiteneffekts, wo die Uhren im Service-Modus die Zeit
 als nicht verfügbar melden; eine solche Lesung ist daher nicht portabel (siehe
 [Uhrlesungen nach Inline-Schritten sind nicht portabel](#inline-step-clock-reads)).
-Es springt außerdem zur Auflösungszeit eines erfüllten Bedingungswartevorgangs,
-wo die Uhren im Service-Modus den vorherigen Wert behalten (siehe
+Es springt außerdem zur Auflösungszeit eines erfüllten Bedingungswartevorgangs.
+Die Uhren im Service-Modus lesen diese Zeit nur, wenn die Erfüllung eine
+v1-Auflösungsuhr aufzeichnet, und behalten andernfalls den vorherigen Wert (siehe
 [Bedingungswartevorgänge](#condition-wait-clock)). Übertragen Sie die dauerhafte Operation und
 Fristenregel, statt anzunehmen, dass sich jeder Uhrhelfer gleich verhält.
 

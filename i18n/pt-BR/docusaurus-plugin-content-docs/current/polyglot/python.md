@@ -872,9 +872,11 @@ de serviço (`WorkflowContext::replayNow()`) oferecem o mesmo relógio.
 - Depois de um passo durável compatível, ele retorna o horário registrado desse
   passo: atividades, temporizadores, workflows filhos, grupos validados e
   seleções duráveis em todos os SDKs.
-- Uma espera de condição satisfeita não move o relógio, e uma espera de
-  condição que expira retorna o horário registrado do seu temporizador de
-  timeout. Veja [Esperas de condições](#condition-wait-clock). Uma espera de
+- Uma espera de condição marcada para o relógio de resolução v1 retorna seu
+  instante de resolução registrado quando um sinal a satisfaz. Qualquer outra
+  espera de condição satisfeita mantém o valor anterior. Uma espera de condição
+  que expira retorna o horário registrado do seu temporizador de timeout. Veja
+  [Esperas de condições](#condition-wait-clock). Uma espera de
   sinal satisfeita em Rust (Rust SDK 4.32.0 e posteriores) também mantém o valor
   anterior, pelo mesmo motivo.
 - Leituras repetidas entre passos duráveis retornam o mesmo valor, e cada replay do run retorna os mesmos valores. Não há garantia de que o relógio seja monotônico: um limite comprovado posterior pode trazer um horário registrado anterior.
@@ -901,20 +903,68 @@ uma seleção.
 
 ##### Esperas de condições {#condition-wait-clock}
 
-Uma espera de condição que retorna satisfeita deixa o relógio onde estava: a
-leitura após a espera retorna o valor que o workflow leu logo antes dela,
-inclusive um valor indisponível. Isso vale igualmente na primeira execução e em
-cada replay. Abrange um predicado que já era verdadeiro, uma espera satisfeita
-por um sinal ou uma atualização e uma espera reaberta antes de ser satisfeita.
+O que o relógio retorna após uma espera de condição satisfeita depende de a
+espera estar marcada ou não para o relógio de resolução v1.
 
-O motivo é o momento em que o Server registra a resolução. Para um worker
-externo, o Server grava `ConditionWaitSatisfied` somente quando a tarefa de
-workflow que avaliou o predicado é concluída. Nesse momento, o código após a
-espera já foi executado, então a primeira execução não consegue ler esse
-horário, e um replay que o lesse retornaria um valor diferente.
+**Esperas marcadas.** Um worker que registra a capability
+`condition_wait_resolution_clock` marca cada nova espera de condição raiz que
+abre com `condition_wait_resolution_clock_policy: "task_start_v1"`, quando o
+Server permite isso naquela tarefa de workflow. A abertura registra a política,
+e cada reabertura da mesma espera a mantém. Uma espera dentro de um escopo de
+cancelamento ou de uma seleção não é marcada.
 
-Uma espera de condição que expira retorna o horário registrado do seu
-`TimerFired` de timeout da condição. O Server registra esse evento quando o
+Quando um sinal satisfaz uma espera marcada, a leitura após a espera retorna o
+instante que o Server fixou para essa resolução. O Server fixa esse instante ao
+criar a tarefa de workflow para o sinal ou para a avaliação do predicado que vem
+em seguida, antes que qualquer código do workflow seja executado. Ele mantém
+esse instante entre novas tentativas de poll, novos leases e novas tentativas
+da tarefa, então a primeira execução consegue lê-lo. O worker confirma a espera
+na primeira tarefa que avança além dela, e o Server registra o mesmo instante em
+`ConditionWaitSatisfied`:
+
+```json
+{
+  "condition_wait_resolution_clock": {
+    "schema": "durable-workflow.condition-wait-resolution-clock/v1",
+    "resolved_at": "2026-11-12T10:00:00.123456Z"
+  }
+}
+```
+
+O replay lê esse payload, então a primeira execução, um worker substituto e um
+replay offline do histórico exportado leem o mesmo instante. O `recorded_at` do
+evento continua registrando quando o evento foi inserido. No Server nativo, uma
+atualização que satisfaz uma espera de entrada ordenada marcada usa o mesmo
+instante por meio da resolução explícita da espera. Após qualquer outra espera,
+uma atualização não move o relógio.
+
+Uma espera marcada mantém o valor anterior, e sua satisfação é registrada sem
+relógio, quando nenhum instante está vinculado a ela:
+
+- um temporizador, um resultado de atividade ou qualquer outra tarefa que não
+  seja o sinal dessa espera é a primeira tarefa a avançar além da espera;
+- há mais de uma espera marcada aberta no momento do lease da tarefa;
+- o instante fixado é anterior à abertura da espera.
+
+Um despertar que deixa o predicado falso não registra satisfação e não move o
+relógio. Se o `condition_wait_resolution_clock` registrado estiver presente,
+mas for inválido, por exemplo com uma versão de schema desconhecida ou um
+`resolved_at` que não esteja em UTC canônico com seis dígitos fracionários, o
+relógio fica indisponível a partir desse ponto.
+
+**Outras esperas satisfeitas.** Uma espera sem a política, e toda satisfação
+registrada sem o relógio, deixa o relógio onde estava: a leitura após a espera
+retorna o valor que o workflow leu logo antes dela, inclusive um valor
+indisponível. Isso vale igualmente na primeira execução e em cada replay.
+Abrange históricos registrados antes do relógio v1, esperas abertas por workers
+ou Servers mais antigos, um predicado que já era verdadeiro e uma espera
+reaberta antes de ser satisfeita. Sem o instante fixado, o Server grava
+`ConditionWaitSatisfied` somente quando a tarefa de workflow que avaliou o
+predicado é concluída. Nesse momento, o código após a espera já foi executado,
+então a primeira execução não consegue ler esse horário.
+
+**Timeouts.** Uma espera de condição que expira retorna o horário registrado do
+seu `TimerFired` de timeout da condição. O Server registra esse evento quando o
 temporizador dispara, antes da tarefa de workflow que retoma o código, então a
 primeira execução e cada replay leem o mesmo instante. Um evento
 `ConditionWaitTimedOut` do Core só é usado quando traz esse mesmo instante. Um
@@ -922,21 +972,41 @@ timeout registrado em outro momento mantém o valor anterior. Isso inclui uma
 espera de entrada ordenada, cujo worker grava o timeout quando sua tarefa é
 concluída.
 
-O SDK de Python, o SDK de PHP, o SDK de Rust e o relógio versionado do executor
-do Workflow para workers externos seguem essa regra. Isso requer Python SDK
-2.31.0, PHP SDK 3.37.0 ou Rust SDK 4.31.0. `Workflow::now()` embutido não muda:
-ele passa para o horário registrado da resolução da condição, então uma leitura
-do relógio logo após uma espera de condição satisfeita não é portável entre o
-mecanismo embutido e os SDKs do modo de serviço.
+**Versões.** O relógio de esperas marcadas requer Python SDK 2.32.0, PHP SDK
+3.39.0 ou Rust SDK 5.1.0, com o Server nativo 3.34.0 ou o Workflow 2.48.0. A
+regra de timeout e a regra do valor anterior requerem Python SDK 2.31.0, PHP SDK
+3.37.0 ou Rust SDK 4.31.0. O relógio versionado do executor do Workflow para
+workers externos segue as mesmas regras. A execução embutida no Workflow 2.48.0
+registra o mesmo `condition_wait_resolution_clock` quando uma espera de condição
+raiz é satisfeita, no instante que `Workflow::now()` lê, então um SDK do modo de
+serviço que faz replay desse histórico lê o mesmo valor. Históricos embutidos
+anteriores não têm relógio registrado, e os SDKs do modo de serviço mantêm o
+valor anterior após essas esperas.
 
-**Ao atualizar.** Versões anteriores do Python informam que o relógio está
-indisponível depois de uma espera de condição. Versões anteriores de PHP e Rust
+**Pools de workers mistos.** Um run que registra a política ou um relógio de
+resolução precisa da capability `condition_wait_resolution_clock` para suas
+tarefas de workflow, consultas e validações de atualização, inclusive depois que
+um histórico embutido com um relógio registrado é importado. Enquanto a fila de
+tarefas do run não tiver nenhum worker ativo com a capability para o seu tipo de
+workflow, a tarefa aguarda e os diagnósticos do run informam
+`condition_wait_resolution_clock_worker_unavailable`. Atualize todas as réplicas
+do Server que atendem a fila antes de implantar workers que emitem a política.
+No Workflow, execute `php artisan migrate` e atualize primeiro todas as réplicas
+do Core.
+
+**Ao atualizar.** Uma espera mantém a escolha registrada quando foi aberta,
+então os runs em andamento fazem replay sem alteração. Depois da atualização,
+uma espera satisfeita por sinal que um worker com a capability abre retorna seu
+instante de resolução em vez do valor anterior. Versões do Python anteriores à
+2.31.0 informam que o relógio está indisponível depois de uma espera de
+condição. Versões do PHP anteriores à 3.37.0 e do Rust anteriores à 4.31.0
 reproduzem o horário de `ConditionWaitSatisfied`, que a primeira execução delas
 não conseguia ler. Um workflow em execução que ramifica com base na leitura após
-uma espera de condição segue o outro ramo quando faz replay com essas versões.
-Coloque esse código atrás de uma verificação de versão ou drene esses runs
-primeiro.
-[Caso de conformidade compartilhado](https://github.com/durable-workflow/.github/tree/main/conformance/replay-clock)
+uma espera de condição segue o outro ramo quando faz replay sob uma regra
+diferente. Coloque esse código atrás de uma verificação de versão ou drene esses
+runs primeiro.
+[Caso de conformidade compartilhado](https://github.com/durable-workflow/.github/tree/main/conformance/replay-clock) ·
+[Verificação publicada](https://github.com/durable-workflow/.github/pull/526#issuecomment-7357693913)
 
 Por isso, um loop com prazo em torno de um temporizador durável termina, e a
 diferença entre leituras feitas após dois passos duráveis mede o tempo
@@ -968,6 +1038,8 @@ Quando o SDK não consegue comprovar o horário, `ctx.replay_now()` lança
   Elas continuam indisponíveis até que o Core defina um horário persistido para
   esses passos;
 - depois de outros modos de grupo e em escopos de cancelamento;
+- depois de uma espera de condição satisfeita cujo relógio de resolução
+  registrado está presente, mas é inválido;
 - em handlers de consulta: sempre no PHP, e no Python e no Rust a menos que o histórico consultado termine em um limite escalar compatível (limites agrupados não fornecem horário de consulta).
 
 Um `ReplayClockUnavailable` não tratado faz o workflow falhar como qualquer
@@ -1041,7 +1113,9 @@ inline, como um efeito colateral, onde os relógios do modo de serviço informam
 o horário como indisponível, então essa leitura não é portável (veja
 [Leituras do relógio após passos inline não são portáveis](#inline-step-clock-reads)).
 Ele também passa para o horário de resolução de uma espera de condição
-satisfeita, onde os relógios do modo de serviço mantêm o valor anterior (veja
+satisfeita. Os relógios do modo de serviço leem esse horário somente quando a
+satisfação registra um relógio de resolução v1 e, caso contrário, mantêm o
+valor anterior (veja
 [Esperas de condições](#condition-wait-clock)). Leve a operação durável e a política de prazo em
 vez de presumir que todo helper de relógio se comporta igual.
 
