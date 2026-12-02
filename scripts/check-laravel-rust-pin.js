@@ -60,9 +60,14 @@ function pinFailures(pins, expected) {
       + `but ${INTEGRATION_CRATE} requires ${PINNED_CRATE} =${expected}`);
 }
 
+// Rebuilding a registry version from its numeric parts keeps only digits and dots.
+function versionParts(version) {
+  return STABLE_VERSION.exec(version).slice(1).map(Number);
+}
+
 function compareVersions(left, right) {
-  const a = STABLE_VERSION.exec(left).slice(1).map(Number);
-  const b = STABLE_VERSION.exec(right).slice(1).map(Number);
+  const a = versionParts(left);
+  const b = versionParts(right);
   return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 }
 
@@ -74,7 +79,7 @@ function newestStableVersion(versions) {
   if (stable.length === 0) {
     throw new Error(`${INTEGRATION_CRATE} has no published stable release`);
   }
-  return stable.at(-1);
+  return versionParts(stable.at(-1)).join('.');
 }
 
 function exactRequirement(dependencies) {
@@ -86,23 +91,22 @@ function exactRequirement(dependencies) {
   if (!match) {
     throw new Error(`${INTEGRATION_CRATE} requires ${PINNED_CRATE} ${dependency.req}, not one exact release`);
   }
-  return match[1];
+  return versionParts(match[1]).join('.');
 }
 
-async function getJson(url, fetchImpl, attempts = 3) {
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      const response = await fetchImpl(url, {headers: {'User-Agent': USER_AGENT, Accept: 'application/json'}});
-      if (!response.ok) {
-        throw new Error(`GET ${url} returned ${response.status}`);
-      }
-      return await response.json();
-    } catch (error) {
-      if (attempt >= attempts) {
-        throw error;
-      }
-      await new Promise(resolve => setTimeout(resolve, attempt * 2000));
+async function getJson(url, fetchImpl, attempt = 1, attempts = 3) {
+  try {
+    const response = await fetchImpl(url, {headers: {'User-Agent': USER_AGENT, Accept: 'application/json'}});
+    if (!response.ok) {
+      throw new Error(`GET ${url} returned ${response.status}`);
     }
+    return await response.json();
+  } catch (error) {
+    if (attempt >= attempts) {
+      throw error;
+    }
+    await new Promise(resolve => setTimeout(resolve, attempt * 2000));
+    return getJson(url, fetchImpl, attempt + 1, attempts);
   }
 }
 
