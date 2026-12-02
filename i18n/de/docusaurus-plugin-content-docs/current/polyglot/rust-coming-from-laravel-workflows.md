@@ -163,45 +163,38 @@ veränderter oder abgelaufener Link erhält daher `403`.
 
 ## Installation {#install}
 
-Fügen Sie die Crate Ihrer Laravel-for-Rust-Anwendung hinzu:
+Füge Durable Workflow zu deiner Laravel-for-Rust-Anwendung hinzu.
 
 ```sh
 cargo add durable-workflow-laravel
-# Laravel for Rust needs a newer compiler, so skip the core crate's default
-# Rust 1.86 dependency pin, as the integration does.
-cargo add durable-workflow --no-default-features
-cargo add laravel-rust@=0.1.4 --rename laravel
-cargo add serde --features derive
-cargo add serde_json
 ```
 
-Die Beispiele auf dieser Seite übergeben Structs, die `Serialize` und `Deserialize`
-ableiten, und der Test importiert `serde_json::json`. Die Anwendung hängt deshalb direkt von
-`serde` mit dem Cargo-Feature `derive` und von `serde_json` ab.
+Die Integration exportiert das Kern-SDK als `durable_workflow_laravel::durable_workflow`. Eine mit `laravel new --rust` erstellte Anwendung enthält bereits Laravel for Rust und Serde mit `derive`. Setze die vorhandene Laravel-Abhängigkeit auf `=0.1.4` und behalte ihre Features bei. Ergänze die Framework-Abhängigkeiten bei einer manuell erstellten Anwendung nach Bedarf.
+
+```sh
+cargo add laravel-rust@=0.1.4 --rename laravel
+cargo add serde --features derive
+```
 
 ## Den Provider registrieren {#register-the-provider}
 
-Workflow- und Aktivitätscode verwendet Typen und Makros aus der Kern-Crate `durable-workflow`,
-daher hängt die Anwendung auch von ihr ab. Die Integration fixiert genau eine Version von
-`laravel-rust`, weil sich die API von Laravel for Rust in jeder Minor-Version ändern kann. Sie
-braucht dieselbe Mindestversion von Rust wie Laravel for Rust.
-
-Registrieren Sie `DurableWorkflowServiceProvider` und fügen Sie Ihre Workflows und Aktivitäten
-im Callback `worker` hinzu:
+Importiere die gängigen Typen für Workflows, Aktivitäten und Handler aus der Prelude der Integration. Registriere `DurableWorkflowServiceProvider` und füge Workflows und Aktivitäten im Callback `worker` hinzu.
 
 ```rust
-use durable_workflow_laravel::DurableWorkflowServiceProvider;
+use durable_workflow_laravel::prelude::*;
+
+async fn charge(_ctx: ActivityContext, order_id: u64) -> laravel::Result<String> {
+    Ok(format!("charged order {order_id}"))
+}
 
 fn main() -> std::process::ExitCode {
     laravel::Application::configure()
         .with_providers(|providers| {
-            providers.add(DurableWorkflowServiceProvider::new().worker(|mut worker, _app| {
+            providers.add(DurableWorkflowServiceProvider::new().worker(|mut worker, app| {
                 worker.register_typed_workflow("orders.checkout", |ctx, order_id: u64| async move {
                     ctx.activity_typed::<_, String>("orders.charge", order_id).await
                 });
-                worker.register_typed_activity("orders.charge", |_ctx, order_id: u64| async move {
-                    Ok(format!("charged order {order_id}"))
-                });
+                worker.register_typed_laravel_activity("orders.charge", app, charge);
                 Ok(worker)
             }));
         })
@@ -209,11 +202,7 @@ fn main() -> std::process::ExitCode {
 }
 ```
 
-Der Callback `worker` erhält den `durable_workflow::Worker`, den `durable-workflow:work`
-ausführt. Er kann also Workflows, Aktivitäten, Abfragen und Updates registrieren und jede
-Worker-Option setzen. Außerdem erhält er die `Application`. Aktivitäten laufen außerhalb des
-Request-Kontexts von Laravel. Eine Aktivität, die einen Laravel-Dienst braucht, führt ihren
-Code in `app.scope(..)` aus.
+`register_typed_laravel_activity` führt jeden Versuch im Anwendungskontext von Laravel aus. Die Aktivität kann `laravel::resolve`, die Datenbank und die Konfiguration verwenden. Für dynamische JSON-Handler gibt es `register_laravel_activity`. Ein `laravel::Error` wird zu einem wiederholbaren `LaravelActivityError` mit der festen Meldung `Laravel activity failed`. Gib einen `ActivityError` zurück, um den öffentlichen Typ, die Meldung und das Wiederholungsmerkmal festzulegen.
 
 Konfigurieren Sie die Verbindung mit `DURABLE_WORKFLOW_RUNTIME_URL`,
 `DURABLE_WORKFLOW_NAMESPACE`, `DURABLE_WORKFLOW_TASK_QUEUE` und den Zugangsdaten-Variablen
@@ -325,9 +314,9 @@ durable_workflow_laravel::workflows()
 Sie das Fake vor den Requests oder Befehlen ein, die den Dienst verwenden:
 
 ```rust
-use durable_workflow_laravel::DurableWorkflow;
+use durable_workflow_laravel::prelude::{DurableWorkflow, json};
 use laravel::testing::prelude::*;
-use serde_json::json;
+
 
 #[laravel::test]
 async fn checkout_starts_the_workflow(app: Application) {
@@ -352,7 +341,7 @@ beantwortet Abfragen, Updates und Ergebnisse mit Werten, die `set_query_result`,
 `assert_update_requested_with`, `assert_result_requested` und `assert_cancel_requested`. Jede
 Assertion gibt das Fake zurück, daher lassen sich Assertions verketten.
 
-Testen Sie den Workflow-Code selbst mit `durable_workflow::testing::WorkflowEnvironment`. Es
+Testen Sie den Workflow-Code selbst mit `durable_workflow_laravel::durable_workflow::testing::WorkflowEnvironment`. Es
 führt Workflows und Aktivitäten ohne Server aus und spielt aufgezeichnete Historien erneut ab.
 Siehe [Offline-Tests und Replay](./rust.md#offline-testing-and-replay).
 
