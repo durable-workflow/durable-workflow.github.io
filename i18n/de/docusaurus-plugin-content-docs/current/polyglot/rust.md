@@ -29,6 +29,8 @@ getrennten [Schnellstart für verwaltete Laufzeitumgebungen](./rust-cloud-quicks
 Sie kommen von Workflows in Laravel for Rust? Lesen Sie [Von Laravel-Workflows
 umsteigen (Rust)](./rust-coming-from-laravel-workflows.md).
 
+Beim Upgrade von Rust SDK 4 hilft der Leitfaden [Von Rust SDK 4 auf 5 umsteigen](./rust-migrate-4-to-5.md).
+
 Das offizielle Rust SDK dient der Workflow-Implementierung und ist mehr als
 ein Protokollkompatibilitätsclient. Rust implementiert deterministische
 Workflows, Aktivitäten und langlebige Worker-Dienste mit demselben dauerhaften

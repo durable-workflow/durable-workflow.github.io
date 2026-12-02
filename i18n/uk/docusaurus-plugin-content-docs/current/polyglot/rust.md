@@ -29,6 +29,8 @@ import ProductPromotion from '@site/src/components/ProductPromotion';
 Переходите з workflow у Laravel for Rust? Див. [Перехід з workflow Laravel
 (Rust)](./rust-coming-from-laravel-workflows.md).
 
+Оновлюєте Rust SDK 4? Див. [Перехід з Rust SDK 4 на 5](./rust-migrate-4-to-5.md).
+
 Офіційний Rust SDK надає написання workflow разом із протокольною сумісністю.
 Rust дає змогу створювати детерміновані workflows, activities та довготривалі
 worker services з тією самою моделлю durable-виконання, що й PHP та Python.
