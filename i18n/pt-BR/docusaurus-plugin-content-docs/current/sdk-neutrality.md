@@ -1,7 +1,7 @@
 ---
 sidebar_position: 19
 title: Neutralidade dos SDKs
-description: Contrato permanente de independência de linguagem que permite implementar as interfaces públicas do Durable Workflow em um futuro SDK TypeScript, Go, Java ou .NET sem redesenhar o protocolo.
+description: Contrato independente de linguagem para o protótipo do SDK Go e os futuros SDKs do Durable Workflow.
 tags:
   - compatibility
   - protocols
@@ -37,9 +37,7 @@ A fonte normativa legível por máquina para consumidores é publicada neste sit
 [`/sdk-neutrality-contract.json`](/sdk-neutrality-contract.json), sob o ID de
 esquema `durable-workflow.v2.sdk-neutrality.contract`. Sua autoridade sobre
 protocolo e abrangência de SDKs vem do JSON distribuído no pacote Composer
-Workflow em `resources/sdk-neutrality-contract.json`. A cópia pública adiciona
-metadados atuais de distribuição de pacotes a partir da combinação centralizada
-de artefatos da documentação. O servidor independente Durable Workflow reexpõe
+Workflow em `resources/sdk-neutrality-contract.json`. A cópia pública é idêntica a esse arquivo, byte a byte. O servidor independente Durable Workflow reexpõe
 o manifesto-base do pacote em `GET /api/cluster/info`, no campo
 `sdk_neutrality_contract`. Quando esta página diverge do contrato JSON
 publicado, o contrato JSON prevalece e a divergência é um bug de documentação.
@@ -55,30 +53,16 @@ exigir um redesenho do protocolo.
 
 ## Por que este contrato existe {#why-this-exists}
 
-O Durable distribui três SDKs oficiais independentes: o pacote PHP
-`durable-workflow/sdk`, o pacote Python `durable_workflow` e a crate Rust
-`durable-workflow`. O pacote PHP separado `durable-workflow/workflow`
-continua sendo a engine Laravel embutida e responsável pelo replay; ele
-não é o SDK PHP independente de framework. Criar ou manter um conjunto
-amplo de SDKs oficiais **não** é um objetivo de release. Ainda não há
-demanda demonstrada por SDKs nos ecossistemas TypeScript, Go, Java e .NET,
-e o custo de manutenção de um conjunto oficial amplo é alto.
-
-Este contrato protege contra outro modo de falha: os contratos públicos
-subjacentes a esses SDKs incorporarem silenciosamente premissas específicas
-de uma linguagem. Se valer a pena criar um futuro SDK TypeScript ou Go,
-o trabalho deve ser "escrever um novo cliente contra o protocolo de
-transmissão publicado", e não "redesenhar o protocolo para que outra
-linguagem sequer consiga usá-lo".
+O Durable oferece três SDKs próprios e independentes: o pacote PHP `durable-workflow/sdk`, o pacote Python `durable_workflow` e o crate Rust `durable-workflow`. O pacote `durable-workflow/workflow` cuida da execução incorporada ao Laravel e do replay. O protótipo de cliente e worker em Go foi aprovado, com a conformidade pendente. TypeScript, Java e .NET continuam dependendo da demanda. O protocolo de transmissão publicado serve de base comum para o protótipo em Go e os futuros SDKs.
 
 ## Escopo {#scope}
 
 | Chave de escopo | Significado |
 | --- | --- |
-| `goal` | Preservar a neutralidade de protocolos e contratos para que um futuro SDK TypeScript, Go, Java ou .NET não exija redesenhar o protocolo para existir. |
+| `goal` | Preservar a neutralidade do protocolo para que o protótipo em Go e os futuros SDKs TypeScript, Java e .NET possam usar o protocolo publicado. |
 | `non_goal` | Distribuir um portfólio amplo de SDKs oficiais. A abrangência dos SDKs oficiais é intencionalmente restrita e cresce somente quando a demanda de adoção justifica. |
 | `present_priority` | Python é atualmente o caminho de maior valor fora do PHP para os usuários existentes e é tratado como interface prioritária para cobertura de paridade. |
-| `future_posture` | TypeScript, Go, Java, .NET e outras linguagens dependem da demanda. Não têm espaço reservado em releases, mas todos os contratos públicos devem permitir escrever um futuro SDK nessas linguagens sem quebrar o protocolo de transmissão. |
+| `future_posture` | Go tem um protótipo aprovado e uma equipe responsável. TypeScript, Java, .NET e outras linguagens continuam dependendo da demanda. |
 
 ## Política de abrangência dos SDKs oficiais {#official-sdk-breadth-policy}
 
@@ -90,9 +74,11 @@ O conjunto de SDKs oficiais é intencionalmente restrito:
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json), ator `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), atores `rust_sdk`, `rust_worker` e `rust_sdk_client` |
 | TypeScript | `demand_driven` | Nenhum | Os contratos públicos devem continuar implementáveis em TypeScript sem redesenhar o protocolo. |
-| Go | `demand_driven` | Nenhum | Os contratos públicos devem continuar implementáveis em Go sem redesenhar o protocolo. |
+| Go | `approved_prototype` | Pendente. Módulo `github.com/durable-workflow/sdk-go` | [Plano de qualificação do Go v0](https://github.com/durable-workflow/sdk-go/issues/1) |
 | Java | `demand_driven` | Nenhum | Os contratos públicos devem continuar implementáveis em Java sem redesenhar o protocolo. |
 | .NET | `demand_driven` | Nenhum | Os contratos públicos devem continuar implementáveis em .NET sem redesenhar o protocolo. |
+
+A entrada `approved_prototypes.go_sdk` registra o lançamento do Laravel Go com workflows duráveis como sinal de adoção. A equipe mantenedora do sdk-go é responsável pela qualificação. As issues vinculadas acompanham quatro complementos ao contrato compartilhado: mapeamento de dados, indicadores de comportamento no histórico, ativação gradual de patches e identidade de definições compiladas.
 
 O contrato JSON lista os `scenario_ids` exatos que constituem a cobertura de
 `first_party.php_sdk`, `first_party.python_sdk` e `first_party.rust_sdk`.

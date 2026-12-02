@@ -1,7 +1,7 @@
 ---
 sidebar_position: 19
 title: SDK Neutrality
-description: Standing language-agnosticism contract that keeps Durable Workflow public surfaces buildable from a future TypeScript, Go, Java, or .NET SDK without a protocol redesign.
+description: The language-neutral contract behind the Go SDK prototype and future Durable Workflow SDKs.
 tags:
   - compatibility
   - protocols
@@ -37,9 +37,8 @@ The consumable machine-readable authority is published from this site at
 [`/sdk-neutrality-contract.json`](/sdk-neutrality-contract.json) under
 the schema id `durable-workflow.v2.sdk-neutrality.contract`. Its protocol and
 SDK-breadth authority comes from the JSON shipped in the Workflow Composer
-package at `resources/sdk-neutrality-contract.json`. The public mirror adds
-current package-distribution metadata from the centralized docs artifact
-tuple. The standalone Durable Workflow server re-exports the packaged base
+package at `resources/sdk-neutrality-contract.json`. The public mirror is a
+byte-for-byte copy of that file. The standalone Durable Workflow server re-exports the packaged
 manifest from `GET /api/cluster/info` under `sdk_neutrality_contract`. When
 this page disagrees with the published JSON contract, the JSON contract wins
 and the disagreement is a documentation bug.
@@ -59,26 +58,19 @@ Durable ships three first-party standalone SDKs: the PHP `durable-workflow/sdk`
 package, Python `durable_workflow` package, and Rust `durable-workflow` crate.
 The separate PHP `durable-workflow/workflow` package remains the embedded
 Laravel engine and replay owner; it is not the framework-neutral PHP SDK.
-Building or maintaining a wide first-party SDK roster is **not** a release goal.
-Demand for SDKs in TypeScript, Go, Java, and .NET ecosystems has not
-yet been demonstrated, and the maintenance cost of a broad official
-roster is high.
-
-What this contract protects against is a different failure mode: the
-public contracts under those SDKs quietly hard-coding language-specific
-assumptions. If a future TypeScript or Go SDK becomes worth
-building, the work should be "write a new client against the published
-wire protocol", not "redesign the protocol so another language can speak it
-at all".
+Go is an approved client and worker prototype with conformance pending.
+TypeScript, Java, and .NET remain demand-driven. The published wire
+protocol gives the Go prototype and future SDKs a shared contract for
+clients and workers.
 
 ## Scope
 
 | Scope key | Meaning |
 | --- | --- |
-| `goal` | Preserve protocol and contract neutrality so a future TypeScript, Go, Java, or .NET SDK does not require a protocol redesign to exist. |
+| `goal` | Preserve protocol neutrality so the Go prototype and future TypeScript, Java, and .NET SDKs can use the published wire protocol. |
 | `non_goal` | Ship a broad official SDK portfolio. First-party SDK breadth is intentionally narrow and grows only when adoption demand justifies it. |
 | `present_priority` | Python is the current highest-value non-PHP path for existing users and is treated as a priority surface for parity coverage. |
-| `future_posture` | TypeScript, Go, Java, .NET and other languages are demand-driven. They have no reserved release slot, but every public contract must be shaped so a future SDK in those languages can be written without breaking the wire protocol. |
+| `future_posture` | Go has an approved, owned prototype. TypeScript, Java, .NET, and other languages are demand-driven. |
 
 ## Official SDK breadth policy
 
@@ -90,9 +82,15 @@ The official-SDK roster is intentionally narrow:
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json), actor `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), actors `rust_sdk`, `rust_worker`, and `rust_sdk_client` |
 | TypeScript | `demand_driven` | None | Public contracts must remain implementable in TypeScript without protocol redesign. |
-| Go | `demand_driven` | None | Public contracts must remain implementable in Go without protocol redesign. |
+| Go | `approved_prototype` | Pending. Module `github.com/durable-workflow/sdk-go` | [Go v0 qualification plan](https://github.com/durable-workflow/sdk-go/issues/1) |
 | Java | `demand_driven` | None | Public contracts must remain implementable in Java without protocol redesign. |
 | .NET | `demand_driven` | None | Public contracts must remain implementable in .NET without protocol redesign. |
+
+The Go entry at `approved_prototypes.go_sdk` records the Laravel Go release
+with durable workflows as the adoption signal. The sdk-go maintainer owns
+qualification. The issues linked from that entry track four additions to the
+shared contract for payload mapping, history flags, staged patch activation,
+and compiled definition identity.
 
 The JSON contract lists the exact `scenario_ids` that constitute coverage for
 `first_party.php_sdk`, `first_party.python_sdk`, and `first_party.rust_sdk`.
