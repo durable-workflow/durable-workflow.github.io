@@ -273,6 +273,26 @@ Worker 会自动声明 `workflow_entry_arguments_validation`。在配套 Server 
 
 这些桥接不同于[嵌入式 Laravel 工作流](/docs/installation/)；后者通过 `durable-workflow/workflow` 使 Laravel 应用自身管理持久状态并通过 Laravel 队列执行。参见 [Laravel 采用与运行时迁移](/docs/laravel-adoption/)，了解同一个典型 Laravel 用例如何使用 v1、v2 嵌入式及已提供的服务模式桥接，包括排空和回滚。更全面的运行时边界比较见[部署模式](/docs/polyglot/deployment-modes/)。
 
+### 注册 Laravel 桥接的处理器 {#laravel-bridge-handlers}
+
+Laravel 服务模式 Worker 只处理 `config/durable-workflow.php` 中 `handlers` 列出的类。它从容器中解析每个列出的类，并注册其 `#[Workflow]` 和 `#[Activity]` 方法。它不会在应用中查找带属性的类，因此未列出的类永远不会被处理，Worker 也不会发出警告。新增工作流类或活动类时，请在同一次变更中把它加入列表：
+
+```php
+// config/durable-workflow.php
+'handlers' => [
+    App\Workflows\OrderWorkflow::class,
+    App\Activities\OrderActivities::class,
+],
+```
+
+`php artisan durable-workflow:worker` 在 Server 上完成注册后，会输出它处理的工作流类型和活动类型：
+
+```text
+Registered and polling: runtime=localhost:8080 namespace=default queue=php-workers workflows=[orders.process] activities=[orders.charge, orders.refund] credential_role=worker.
+```
+
+请确认部署所需的每个类型都出现在 `workflows=[...]` 或 `activities=[...]` 中，包括 Rust 或 Python 工作流调用的活动。Worker 还会以 `worker.registered_and_polling` 记录相同的值，并在日志上下文中包含 `workflow_types` 和 `activity_types`，以便部署检查从日志中读取。`handlers` 列表为空时，Worker 会拒绝启动。PHP、Rust 和 Python 工作流传给同一活动的选项如何对应，见[各 SDK 的活动选项](./activity-options.md)。
+
 ## Worker 拦截器 {#worker-interceptors}
 
 Worker 拦截器从 PHP SDK 3.32.0 开始提供。向 `Worker::create()`（或 `Worker` 构造函数）传入有序的 `interceptors`，即可围绕每个任务统一添加审计日志、指标标签、租户上下文或追踪，而无需在每个处理器中分别实现。每个拦截器都实现 `DurableWorkflow\Worker\Interceptor\WorkerInterceptor`；继承 `PassthroughWorkerInterceptor` 即可只实现所需的钩子。钩子的形式与 [Python](./python.md#worker-interceptors) 和 [Rust](./rust.md#worker-interceptors) SDK 拦截器一致。

@@ -283,6 +283,26 @@ Worker は `workflow_entry_arguments_validation` を自動的に通知します�
 
 これらのブリッジは、`durable-workflow/workflow` によって Laravel アプリケーション自体が永続状態を所有し Laravel キューで実行する[組み込み Laravel ワークフロー](/docs/installation/)とは別です。ドレインとロールバックを含め、v1、v2 組み込み、同梱サービスモードブリッジで同じ代表的な Laravel ユースケースを比較するには、[Laravel の採用とランタイム移行](/docs/laravel-adoption/)を参照してください。より広いランタイム境界の比較には[デプロイモード](/docs/polyglot/deployment-modes/)を使います。
 
+### Laravel ブリッジのハンドラーを登録する {#laravel-bridge-handlers}
+
+Laravel のサービスモード Worker が処理するのは、`config/durable-workflow.php` の `handlers` に列挙したクラスだけです。列挙した各クラスをコンテナから解決し、その `#[Workflow]` メソッドと `#[Activity]` メソッドを登録します。アプリケーション内の属性付きクラスを探すことはしないため、列挙されていないクラスは処理されず、Worker も警告を出しません。新しいワークフローやアクティビティのクラスは、同じ変更の中でリストに追加してください。
+
+```php
+// config/durable-workflow.php
+'handlers' => [
+    App\Workflows\OrderWorkflow::class,
+    App\Activities\OrderActivities::class,
+],
+```
+
+`php artisan durable-workflow:worker` は Server への登録が済むと、処理するワークフロー型とアクティビティ型を出力します。
+
+```text
+Registered and polling: runtime=localhost:8080 namespace=default queue=php-workers workflows=[orders.process] activities=[orders.charge, orders.refund] credential_role=worker.
+```
+
+デプロイに必要なすべての型が `workflows=[...]` または `activities=[...]` に含まれていることを確認してください。Rust や Python のワークフローが呼び出すアクティビティも対象です。Worker は同じ値を `worker.registered_and_polling` としてログにも記録し、ログのコンテキストに `workflow_types` と `activity_types` を含めるため、デプロイ時のチェックでログから読み取れます。`handlers` のリストが空の場合、Worker は起動しません。PHP、Rust、Python のワークフローが同じアクティビティに渡すオプションの対応は、[SDK 間のアクティビティオプション](./activity-options.md)を参照してください。
+
 ## Worker インターセプター {#worker-interceptors}
 
 Worker インターセプターは PHP SDK 3.32.0 以降で利用できます。順序付きの `interceptors` を `Worker::create()`（または `Worker` コンストラクター）に渡すと、監査ログ、メトリクスタグ、テナントコンテキスト、トレースを各ハンドラーではなく、すべてのタスクの前後に一度だけ追加できます。各インターセプターは `DurableWorkflow\Worker\Interceptor\WorkerInterceptor` を実装します。必要なフックだけを実装するには `PassthroughWorkerInterceptor` を継承します。フックの形は [Python](./python.md#worker-interceptors) と [Rust](./rust.md#worker-interceptors) の SDK インターセプターと同じです。
