@@ -78,6 +78,12 @@ jobs:
           cache: npm
       - name: Install dependencies without lifecycle scripts
         run: npm ci --ignore-scripts
+      - name: Test the npm audit gate
+        run: node --test scripts/check-npm-audit.test.js
+      - name: Fail on unreviewed high or critical npm advisories
+        run: |
+          npm audit --json > "$RUNNER_TEMP/npm-audit.json" || true
+          node scripts/check-npm-audit.js < "$RUNNER_TEMP/npm-audit.json"
       - name: Apply reviewed dependency patches
         run: npx --no-install patch-package
       - name: Build routes and validate links
