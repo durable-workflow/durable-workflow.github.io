@@ -78,6 +78,8 @@ class MyNonRetryableActivity extends Activity
 }
 ```
 
+サービスモードの PHP、Rust、Python ワーカーについては、[SDK 間で失敗を分類する](./polyglot/activity-options.md#portable-activity-failures)を参照してください。
+
 ## 復旧手順 {#recovery-process}
 
 まず、選択した実行の永続的な状態と、アクティビティの再試行ポリシーを確認します。既定の 1 回の試行では、捕捉されないアクティビティ失敗によって、その実行はすでに終端状態になっています。修正のデプロイや `repair()` の呼び出しで、その失敗した実行が再開されることはありません。
