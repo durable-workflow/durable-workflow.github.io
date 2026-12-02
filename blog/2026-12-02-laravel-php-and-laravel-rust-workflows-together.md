@@ -1,65 +1,202 @@
 ---
 slug: laravel-php-and-laravel-rust-workflows-together
 title: "Laravel PHP and Laravel Rust Workflows, Side by Side"
-description: "Your team is building a new service in Laravel for Rust, but the Laravel PHP app stays for another year. Here is what usually goes wrong when two apps in two languages share business processes, and how Durable Workflow handles each problem."
+description: "Move one heavy job from a Laravel PHP app into Laravel for Rust without writing queue consumers, retry loops or callback state machines. A PHP workflow calls a Rust activity, a Rust workflow calls PHP activities, and both survive a crash or deploy of either app."
 authors: [richard]
 tags: [polyglot, laravel, rust, php, service-mode]
 ---
 
 Your team is building the new service in Laravel for Rust. The Laravel PHP
-application is not going away for a year. It owns the ledger, the customer
-tables and the rules that nobody wants to port in one sprint. Until it is
-retired, the two applications share business processes: an invoice is approved
-in PHP and rendered in Rust, a month-end close runs in Rust and posts to the
-PHP ledger.
+application is not going away for a year. It owns the invoices, the ledger
+and the customer tables, and the rules around them took years to get right.
+Until it is retired, the two applications share business processes.
 
-Teams usually connect two such applications with HTTP calls between them, or
-with jobs that one side dispatches and hopes the other side picks up. That
-works until one side deploys during a call, or a request times out after the
-write succeeded, or a payload changes shape. This post shows a different
-approach. Both applications run workflows and activities on one Durable
-Workflow runtime. A PHP workflow calls a Rust activity, a Rust workflow calls
-a PHP activity, and the runtime keeps the state between them.
+This post shows how to connect them with Durable Workflow: a PHP workflow that
+hands heavy work to a Rust activity, a Rust workflow that writes through PHP
+activities, and what each side gets from the runtime between them. Here is the
+whole idea in two pairs of files.
 
 <!-- truncate -->
 
-## The setup
+## At a glance
 
-Both applications connect to one Durable Workflow runtime: a
+A PHP workflow in the Laravel app calls an activity that the Laravel for Rust
+app implements:
+
+<div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 22rem), 1fr))', gap: '1rem'}}>
+<div style={{minWidth: 0}}>
+
+```php
+// Laravel PHP: app/Workflows/InvoicePdfWorkflow.php
+#[Workflow('billing.invoice_pdf')]
+public function run(WorkflowContext $context, int $invoiceId): array
+{
+    $document = $context->activity('billing.load_invoice', [$invoiceId]);
+
+    $rendered = $context->activity(
+        'billing.render_invoice_pdf',
+        [$document],
+        ['queue' => 'rust-workers', 'start_to_close_timeout' => '5 minutes'],
+    );
+
+    $context->activity('billing.attach_invoice_pdf', [$rendered]);
+
+    return $rendered;
+}
+```
+
+</div>
+<div style={{minWidth: 0}}>
+
+```rust
+// Laravel for Rust: src/main.rs
+worker.register_typed_activity(
+    "billing.render_invoice_pdf",
+    |_ctx, doc: InvoiceDocument| async move {
+        // Lay out and write the PDF.
+        Ok(RenderedInvoice {
+            invoice_id: doc.invoice_id,
+            path: format!("invoices/{}.pdf", doc.invoice_id),
+        })
+    },
+);
+```
+
+</div>
+</div>
+
+And the reverse: a Rust workflow calls an activity that the PHP app implements
+with Eloquent:
+
+<div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 22rem), 1fr))', gap: '1rem'}}>
+<div style={{minWidth: 0}}>
+
+```rust
+// Laravel for Rust: src/main.rs
+worker.register_typed_workflow(
+    "billing.close_invoice",
+    |ctx, invoice: CloseInvoice| async move {
+        let posted: Posted = ctx
+            .activity_typed_with_options(
+                "legacy.ledger.post_invoice",
+                ActivityOptions::new().task_queue("php-workers"),
+                LedgerPosting::from(&invoice),
+            )
+            .await?;
+        Ok(posted)
+    },
+);
+```
+
+</div>
+<div style={{minWidth: 0}}>
+
+```php
+// Laravel PHP: app/Activities/LedgerActivities.php
+#[Activity('legacy.ledger.post_invoice')]
+public function postInvoice(ActivityContext $context, array $posting): array
+{
+    $entry = LedgerEntry::createOrFirst(
+        ['operation_key' => $posting['operation_key']],
+        [
+            'customer_id' => $posting['customer_id'],
+            'total_cents' => $posting['total_cents'],
+        ],
+    );
+
+    return ['ledger_entry_id' => $entry->id];
+}
+```
+
+</div>
+</div>
+
+Neither application calls the other. Each workflow names an activity and a
+task queue. The Durable Workflow runtime records the call in the workflow's
+history, gives the task to a worker in the other application, and records the
+result. Complete versions of both pairs follow below.
+
+## One process, or several applications
+
+Inside one Rust process, async code can already coordinate work: spawn tokio
+tasks, join them, retry in a loop. That state lives in the process. When the
+process stops for a deploy or a crash, the tasks stop with it.
+
+Laravel for Rust also has durable workflows of its own. A `#[workflow]` struct's
+`handle` method records each `run.step` in a store and resumes from the last
+recorded step, advanced by the application's queue jobs. For processes that
+live inside one Laravel for Rust application, that is a good fit, and it can
+run beside Durable Workflow in the same application. See
+[Coming from Laravel workflows (Rust)](/docs/polyglot/rust-coming-from-laravel-workflows/)
+for how the two map to each other.
+
+Production processes rarely live in one application. Here the invoice data is
+in the PHP application's database, the PDF renderer is in the Rust service,
+and the result has to go back to PHP. A `run.step` runs a Rust future inside
+the Rust application, so the PHP half of the process would still need its own
+integration.
+
+Durable Workflow is the layer between applications. One runtime, a
 [self-hosted Server](/docs/polyglot/server/) or a
-[Cloud namespace](/docs/polyglot/cloud-control-plane/). Each application runs
-a worker that polls its own task queue:
+[Cloud namespace](/docs/polyglot/cloud-control-plane/), keeps the history.
+Workers in PHP and in Rust connect to it and execute the steps written in
+their language. A workflow can start in either application, call activities in
+both, and continue after either application restarts.
 
-| Application | Integration | Worker command | Task queue |
-| --- | --- | --- | --- |
-| Laravel PHP | PHP SDK Laravel bridge (`durable-workflow/sdk`) | `php artisan durable-workflow:worker` | `php-workers` |
-| Laravel for Rust | `durable-workflow-laravel` crate | `cargo run -- durable-workflow:work` | `rust-workers` |
+## Move one job to Rust without writing glue
 
-A workflow runs on its own application's queue. When it needs the other
-application, it schedules an activity on the other application's queue by
-name. The runtime records the call in the workflow's history, gives the task
-to a worker that registered that activity type, and records the result. The
-applications never call each other directly.
+The safe way to adopt a new language is one job at a time, with the old
+application still in charge of everything else. Take invoice PDF generation:
+it is CPU-heavy, it has no business rules of its own, and it is a good first
+job for Rust.
 
-The PHP application joins through the PHP SDK's Laravel bridge. This is
-Durable Workflow's [service mode](/docs/polyglot/deployment-modes/), in which
-workers in any language connect to the runtime over its worker protocol.
-Laravel still builds your workflow and activity classes through its container,
-and Artisan, logging and test fakes work as before. The SDK installs beside
-the code you already have, and existing workflows keep running where they
-started. The [Laravel adoption guide](/docs/laravel-adoption/) covers that
-transition. The bridge runs on PHP 8.2 or later with Laravel 12.72 or later,
-or on PHP 8.3 or later with Laravel 13.41 or later; see the
-[PHP SDK requirements](/docs/polyglot/php/#requirements).
+Moved with ordinary infrastructure, that job usually needs:
 
-Install each side:
+- a message queue, a Rust consumer for render requests, and a reply channel,
+  either a callback endpoint in PHP or a second queue and PHP consumer;
+- a status column on `invoices` and code that moves it from `requested` to
+  `rendering` to `done` or `failed`;
+- retries with backoff, a dead-letter path, and a scheduled sweep for requests
+  that never got an answer;
+- deduplication for redelivered messages, on both sides.
+
+With Durable Workflow, the same move is the three activity calls in the PHP
+workflow above:
+
+| Concern | Where it lives |
+| --- | --- |
+| Request and reply between the apps | `$context->activity(...)` with `'queue' => 'rust-workers'` |
+| Progress of each invoice | The workflow's recorded history |
+| Retries, backoff and deadlines | Options on the activity call |
+| A worker or app that is down | The task waits on its queue for the next worker |
+| Duplicate delivery | The Server accepts one result per activity; the write-back is repeatable |
+
+The PHP application keeps loading and saving invoices through Eloquent. The
+Rust service sees only a typed struct and returns another. When the next job
+moves, it is another activity on `rust-workers`.
+
+## Set up both applications
+
+Install the PHP SDK and its Laravel bridge in the Laravel application. The
+bridge runs on PHP 8.2 or later with Laravel 12.72 or later, or on PHP 8.3 or
+later with Laravel 13.41 or later; see the
+[PHP SDK requirements](/docs/polyglot/php/#requirements). It is Durable
+Workflow's [service mode](/docs/polyglot/deployment-modes/), in which workers
+in any language connect to the runtime over its worker protocol. Laravel still
+builds your workflow and activity classes through its container, and the SDK
+installs beside the code you already have. The
+[Laravel adoption guide](/docs/laravel-adoption/) covers moving existing
+workflows.
 
 ```bash
-# Laravel PHP application
 composer require durable-workflow/sdk
 php artisan vendor:publish --tag=durable-workflow-config
+```
 
-# Laravel for Rust application (the package is named `app`)
+The Laravel for Rust application's package is named `app`, which is how
+Laravel for Rust finds the console commands that the integration adds:
+
+```bash
 cargo new app
 cd app
 cargo add durable-workflow-laravel
@@ -68,17 +205,8 @@ cargo add laravel-rust@=0.1.4 --rename laravel
 cargo add serde --features derive
 ```
 
-The Laravel for Rust application's package is named `app`, which is how
-Laravel for Rust discovers its console commands, including the
-`durable-workflow:work` command that this crate adds:
-
-```toml
-[package]
-name = "app"
-```
-
-Both integrations read the same environment variables. Give each application
-the same runtime URL and namespace, and its own task queue:
+Both integrations read the same environment variables. Give the two
+applications the same runtime URL and namespace, and each its own task queue:
 
 ```bash
 # Laravel PHP .env
@@ -93,88 +221,145 @@ DURABLE_WORKFLOW_TASK_QUEUE=rust-workers
 ```
 
 Web processes get `DURABLE_WORKFLOW_CLIENT_TOKEN`, and worker processes get
-`DURABLE_WORKFLOW_WORKER_TOKEN`. Both integrations keep the worker credential
-out of the application's client.
+`DURABLE_WORKFLOW_WORKER_TOKEN`. Run the workers with
+`php artisan durable-workflow:worker` and `cargo run -- durable-workflow:work`.
 
-## A PHP workflow that calls a Rust activity
+## The invoice PDF, end to end
 
-The PHP application owns invoicing. A person approves an invoice in the PHP
-back office, and the Rust service renders the PDF.
+The workflow starts in the PHP application, loads the invoice with Eloquent,
+hands rendering to Rust, and writes the result back through Eloquent.
 
 ```php
 <?php
 
 namespace App\Workflows;
 
-use DurableWorkflow\Attribute\Signal;
 use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Exception\ActivityFailed;
 use DurableWorkflow\Worker\WorkflowContext;
 
-final class InvoiceWorkflow
+final class InvoicePdfWorkflow
 {
-    #[Workflow('billing.invoice')]
-    public function run(WorkflowContext $context, int $orderId, int $totalCents): array
+    #[Workflow('billing.invoice_pdf')]
+    public function run(WorkflowContext $context, int $invoiceId): array
     {
-        $approved = $context->waitCondition(
-            static fn (): bool => $context->signals('approve') !== [],
-            key: 'invoice-approved',
-            timeout: '3 days',
-        );
+        $local = [
+            'start_to_close_timeout' => '30 seconds',
+            'retry_policy' => ['max_attempts' => 5, 'backoff_seconds' => [5, 30]],
+        ];
 
-        if (! $approved) {
-            return ['order_id' => $orderId, 'status' => 'expired'];
+        $document = $context->activity('billing.load_invoice', [$invoiceId], $local);
+
+        try {
+            $rendered = $context->activity('billing.render_invoice_pdf', [$document], [
+                'queue' => 'rust-workers',
+                'start_to_close_timeout' => '5 minutes',
+                'heartbeat_timeout' => '30 seconds',
+                'schedule_to_close_timeout' => '2 hours',
+                'retry_policy' => ['max_attempts' => 5, 'backoff_seconds' => [10, 60, 300]],
+            ]);
+        } catch (ActivityFailed $failure) {
+            $context->activity('billing.flag_invoice_pdf', [[
+                'invoice_id' => $invoiceId,
+                'reason' => $failure->failure['timeout_kind'] ?? $failure->failureType,
+            ]], $local);
+
+            return ['invoice_id' => $invoiceId, 'status' => 'needs_attention'];
         }
 
-        $pdf = $context->activity(
-            'billing.render_invoice_pdf',
-            [['order_id' => $orderId, 'total_cents' => $totalCents]],
-            [
-                'queue' => 'rust-workers',
-                'start_to_close_timeout' => '30 seconds',
-                'retry_policy' => ['max_attempts' => 3, 'backoff_seconds' => [2, 10]],
-            ],
-        );
+        $context->activity('billing.attach_invoice_pdf', [$rendered], $local);
 
-        return ['order_id' => $orderId, 'status' => 'rendered', 'pdf' => $pdf['path']];
-    }
-
-    #[Signal('approve')]
-    public function approve(string $approvedBy): void
-    {
+        return ['invoice_id' => $invoiceId, 'status' => 'attached', 'path' => $rendered['path']];
     }
 }
 ```
 
-Add the class to `handlers` in `config/durable-workflow.php`. Start and signal
-it through the injected `DurableWorkflow\Bridge\Laravel\LaravelWorkflowClientInterface`:
+The PHP activities are ordinary Eloquent code. Each one can run again safely:
+loading reads, and attaching writes the same values a second time.
 
 ```php
-$workflows->start(
-    InvoiceWorkflow::class,
-    [$order->id, $order->total_cents],
-    workflowId: "invoice-{$order->id}",
-);
+<?php
 
-// Later, from the approval controller:
-$workflows->handle(InvoiceWorkflow::class, "invoice-{$order->id}")
-    ->signal('approve', [$request->user()->email]);
+namespace App\Activities;
+
+use App\Models\Invoice;
+use DurableWorkflow\Attribute\Activity;
+use DurableWorkflow\Worker\ActivityContext;
+
+final class InvoiceActivities
+{
+    #[Activity('billing.load_invoice')]
+    public function load(ActivityContext $context, int $invoiceId): array
+    {
+        $invoice = Invoice::with('customer', 'lines')->findOrFail($invoiceId);
+
+        return [
+            'invoice_id' => $invoice->id,
+            'customer_name' => $invoice->customer->name,
+            'lines' => $invoice->lines->map(fn ($line): array => [
+                'description' => $line->description,
+                'quantity' => (int) $line->quantity,
+                'unit_price_cents' => (int) $line->unit_price_cents,
+            ])->values()->all(),
+        ];
+    }
+
+    #[Activity('billing.attach_invoice_pdf')]
+    public function attach(ActivityContext $context, array $rendered): array
+    {
+        Invoice::whereKey($rendered['invoice_id'])->update(['pdf_path' => $rendered['path']]);
+
+        return ['invoice_id' => $rendered['invoice_id']];
+    }
+
+    #[Activity('billing.flag_invoice_pdf')]
+    public function flag(ActivityContext $context, array $flag): array
+    {
+        Invoice::whereKey($flag['invoice_id'])->update(['pdf_error' => $flag['reason']]);
+
+        return $flag;
+    }
+}
 ```
 
-The Rust application registers the activity in the provider's `worker`
-callback:
+List both classes under `handlers` in `config/durable-workflow.php`, and start
+the workflow through the injected
+`DurableWorkflow\Bridge\Laravel\LaravelWorkflowClientInterface`:
+
+```php
+$workflows->start(InvoicePdfWorkflow::class, [$invoice->id], workflowId: "invoice-pdf-{$invoice->id}");
+```
+
+The Rust application registers the renderer. It reports progress with a typed
+heartbeat, so a renderer that stops responding is retried after 30 seconds
+instead of after the full five minutes:
 
 ```rust
 use durable_workflow_laravel::DurableWorkflowServiceProvider;
 use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize)]
-struct RenderInvoice {
-    order_id: i64,
-    total_cents: i64,
+struct InvoiceDocument {
+    invoice_id: i64,
+    customer_name: String,
+    lines: Vec<InvoiceLine>,
+}
+
+#[derive(Deserialize)]
+struct InvoiceLine {
+    description: String,
+    quantity: i64,
+    unit_price_cents: i64,
+}
+
+#[derive(Serialize)]
+struct RenderProgress {
+    lines_done: i64,
 }
 
 #[derive(Serialize)]
 struct RenderedInvoice {
+    invoice_id: i64,
     path: String,
 }
 
@@ -184,10 +369,17 @@ fn main() -> std::process::ExitCode {
             providers.add(DurableWorkflowServiceProvider::new().worker(|mut worker, _app| {
                 worker.register_typed_activity(
                     "billing.render_invoice_pdf",
-                    |_ctx, request: RenderInvoice| async move {
-                        // Render and store the PDF here.
+                    |ctx, doc: InvoiceDocument| async move {
+                        let mut lines_done = 0;
+                        for _line in &doc.lines {
+                            // Lay out one line of the invoice for doc.customer_name.
+                            lines_done += 1;
+                            ctx.heartbeat(RenderProgress { lines_done }).await?;
+                        }
+                        // Write the PDF to storage that the PHP app can read.
                         Ok(RenderedInvoice {
-                            path: format!("invoices/{}.pdf", request.order_id),
+                            invoice_id: doc.invoice_id,
+                            path: format!("invoices/{}.pdf", doc.invoice_id),
                         })
                     },
                 );
@@ -198,16 +390,16 @@ fn main() -> std::process::ExitCode {
 }
 ```
 
-An activity that needs a Laravel service runs its body in `app.scope(...)`.
-The crate's
+An activity that needs a Laravel service runs its body in `app.scope(...)`;
+the crate's
 [example application](https://github.com/durable-workflow/sdk-rust/blob/main/integrations/laravel/tests/support/app.rs)
 shows the pattern.
 
-## A Rust workflow that calls PHP activities
+## A Rust workflow that writes through PHP
 
-The Rust service owns month-end billing. To close an invoice, it posts the
-amount to the PHP ledger and then charges the customer from Rust. If the charge
-fails, the ledger entry is reversed.
+The Rust service now owns month-end billing. To close an invoice it posts the
+amount to the PHP ledger, then charges the customer from Rust. If the charge
+fails, a PHP activity reverses the ledger entry.
 
 ```rust
 use std::time::Duration;
@@ -227,6 +419,17 @@ struct LedgerPosting {
     operation_key: String,
     customer_id: i64,
     total_cents: i64,
+}
+
+impl From<&CloseInvoice> for LedgerPosting {
+    fn from(invoice: &CloseInvoice) -> Self {
+        Self {
+            // Derived from workflow input, so every replay and retry uses the same key.
+            operation_key: format!("invoice-{}", invoice.invoice_id),
+            customer_id: invoice.customer_id,
+            total_cents: invoice.total_cents,
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -257,11 +460,7 @@ worker.register_typed_workflow("billing.close_invoice", |ctx, invoice: CloseInvo
             .activity_typed_with_options(
                 "legacy.ledger.post_invoice",
                 php_ledger(),
-                LedgerPosting {
-                    operation_key: format!("invoice-{}", invoice.invoice_id),
-                    customer_id: invoice.customer_id,
-                    total_cents: invoice.total_cents,
-                },
+                LedgerPosting::from(&invoice),
             )
             .await?;
         saga.add_compensation_with_options("legacy.ledger.reverse_entry", php_ledger(), &posted)?;
@@ -293,7 +492,52 @@ worker.register_typed_activity("payments.charge", |ctx, invoice: CloseInvoice| a
 });
 ```
 
-The PHP application implements both ledger activities:
+Start it from a Laravel for Rust route handler:
+
+```rust
+use durable_workflow_laravel::{DurableWorkflow, StartOptions};
+use laravel::prelude::*;
+
+async fn close_invoice(
+    workflows: Inject<DurableWorkflow>,
+    Json(invoice): Json<CloseInvoice>,
+) -> laravel::Result<String> {
+    let id = format!("close-invoice-{}", invoice.invoice_id);
+    let workflow = workflows
+        .start_with("billing.close_invoice", invoice, StartOptions::new().id(id))
+        .await?;
+
+    Ok(workflow.id().to_owned())
+}
+```
+
+On the PHP side, the ledger is an Eloquent model whose `operation_key` column
+has a unique index. That index is what makes the posting idempotent:
+
+```php
+// database/migrations/..._create_ledger_entries_table.php
+Schema::create('ledger_entries', function (Blueprint $table) {
+    $table->id();
+    $table->string('operation_key')->unique();
+    $table->unsignedBigInteger('customer_id');
+    $table->bigInteger('total_cents');
+    $table->timestamp('reversed_at')->nullable();
+    $table->timestamps();
+});
+```
+
+```php
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+final class LedgerEntry extends Model
+{
+    protected $fillable = ['operation_key', 'customer_id', 'total_cents', 'reversed_at'];
+}
+```
 
 ```php
 <?php
@@ -332,127 +576,69 @@ final class LedgerActivities
 }
 ```
 
-Add the class to `handlers`, and start the workflow from a Laravel for Rust
-handler through `Inject<DurableWorkflow>`:
-
-```rust
-use durable_workflow_laravel::{DurableWorkflow, StartOptions};
-use laravel::prelude::*;
-
-async fn close_invoice(
-    workflows: Inject<DurableWorkflow>,
-    Json(invoice): Json<CloseInvoice>,
-) -> laravel::Result<String> {
-    let id = format!("close-invoice-{}", invoice.invoice_id);
-    let workflow = workflows
-        .start_with("billing.close_invoice", invoice, StartOptions::new().id(id))
-        .await?;
-
-    Ok(workflow.id().to_owned())
-}
-```
-
-The ledger is an ordinary Eloquent model. The unique index on `operation_key`
-is what makes the posting idempotent:
-
-```php
-// database/migrations/..._create_ledger_entries_table.php
-Schema::create('ledger_entries', function (Blueprint $table) {
-    $table->id();
-    $table->string('operation_key')->unique();
-    $table->unsignedBigInteger('customer_id');
-    $table->bigInteger('total_cents');
-    $table->timestamp('reversed_at')->nullable();
-    $table->timestamps();
-});
-```
-
-```php
-// app/Models/LedgerEntry.php
-namespace App\Models;
-
-use Illuminate\Database\Eloquent\Model;
-
-final class LedgerEntry extends Model
-{
-    protected $fillable = ['operation_key', 'customer_id', 'total_cents', 'reversed_at'];
-}
-```
-
 Both directions follow the cross-language paths that the
 [sample app's polyglot stack](https://github.com/durable-workflow/sample-app/tree/main/polyglot)
 runs in CI against the published Server and SDKs, with a
 [PHP worker](https://github.com/durable-workflow/sample-app/blob/main/polyglot/php_worker/worker.php)
 and a [Rust worker](https://github.com/durable-workflow/sample-app/blob/main/polyglot/rust_worker/src/main.rs).
-The two Laravel integrations configure and run the same SDK `Worker` types.
+The two Laravel integrations run the same SDK `Worker` types.
 
-## What usually goes wrong, and how this setup handles it
+## What usually goes wrong between two apps, and how this handles it
 
-### One app is down or deploying when the other needs it
+### One app crashes or deploys in the middle of a process
 
-With a direct HTTP call, a deploy of the PHP application fails the Rust
-request in the middle of the process. Someone has to notice and rerun it. With
-a fire-and-forget job, the work can be lost or run twice, and nobody knows
-which.
+Scheduling an activity writes a task to the runtime, not a request to the
+other application. If the Rust service is deploying when the PHP workflow
+reaches `billing.render_invoice_pdf`, the task waits on `rust-workers`. When a
+Rust worker that registered that type starts, it claims the task, and the PHP
+workflow continues from the same line. The same holds in the other direction
+for the ledger activities on `php-workers`.
 
-Here, scheduling an activity writes a task to the runtime, not a request to
-the other application. If no PHP worker is running when the Rust workflow
-schedules `legacy.ledger.post_invoice`, the task waits on `php-workers`. When
-a PHP worker that registered that type starts, it claims the task, runs it,
-and the Rust workflow continues from the same line. The workflow's own worker
-can also restart in the meantime. Its next worker replays the recorded history
-and continues without running completed activities again.
-
-The `start_to_close_timeout` and retry policy in the examples handle a worker
-that dies during an attempt. The attempt ends at its deadline, and the retry
-runs on a live worker with the same arguments. Durable timers, such as the
-three-day approval window, keep running in the Server while every worker is
-stopped.
+The workflow's own application can restart too. Its next worker replays the
+recorded history, receives the recorded results of completed activities
+without running them again, and continues. A worker that dies during an
+attempt is covered by the attempt's deadline (`start_to_close_timeout`, or
+`heartbeat_timeout` for a long render), after which the retry runs on a live
+worker with the same arguments. When a process should not wait forever,
+`schedule_to_close_timeout` bounds it, and the workflow handles the result as
+an `ActivityFailed` whose `failure['timeout_kind']` names the deadline, as the
+PDF workflow does.
 
 The sample app tests these cases with the published packages. Its
 [activity suites](https://github.com/durable-workflow/sample-app/blob/main/polyglot/activities/README.md)
-run all nine PHP, Python and Rust directions. In one, workflows wait with an
+cover all nine PHP, Python and Rust directions. In one, workflows wait with an
 activity that no running worker handles; new workers start, run each activity
-once and complete the original workflow. In another, an activity worker is
-killed with SIGKILL during an attempt, and the retry completes the original run.
+once, and complete the original workflows. In another, an activity worker is
+killed with SIGKILL during an attempt, and the retry completes the original
+run.
 
 ### A failure halfway through leaves two databases inconsistent
 
-When the PHP ledger has the entry but the Rust charge failed, a hand-written
-integration needs a cleanup job, and someone has to know it exists.
-
-The Rust workflow above uses a saga. Each compensation is registered only
-after its forward step succeeds. `saga.finish(outcome)` returns the result on
-success. On failure, it runs the registered compensations in reverse order and
-then returns the original failure. A compensation is an ordinary activity, so
-it can run in either language: here a Rust workflow compensates with a PHP
-activity. The PHP SDK has the same feature through `$context->saga()->run(...)`
-and `$saga->addCompensation(...)`, with the same activity options. Compensation
-progress is recorded in history, so a worker restart during compensation
-continues with the next step. See the
+The ledger entry is in PHP's database and the charge failed in Rust. The close
+workflow uses a saga: each compensation is registered after its forward step
+succeeds, and `saga.finish(outcome)` runs the registered compensations in
+reverse order on failure, then returns the original failure. A compensation is
+an ordinary activity, so a Rust workflow can compensate through a PHP activity.
+The PHP SDK has the same feature through `$context->saga()->run(...)` and
+`$saga->addCompensation(...)`. Compensation progress is recorded in history, so
+a restart during compensation continues with the next step. See the
 [PHP SDK saga guide](https://php.durable-workflow.com/build/workflows-activities/)
 and the [Rust `Saga` reference](https://rust.durable-workflow.com/durable_workflow/struct.Saga.html).
 
-### A retry charges the customer twice
+### A retry writes twice
 
-Retries are what make the system resilient, and also what can write the same
-row twice. An attempt can finish its write and then lose its worker before the
-result is recorded.
+Each activity call states its own retry policy: attempts, delays between them,
+and failure types that end retries immediately, such as `CardDeclined`. The
+Server refuses a result from an attempt that has already been replaced, so the
+history records one outcome per activity. For the external write, each
+activity has a stable identity to deduplicate on:
 
-Each activity call states its own retry policy: how many attempts, the delay
-between them, and which failure types end retries immediately, such as
-`CardDeclined` above. The Server refuses a result from an attempt that has
-already been replaced, so the workflow's history records exactly one outcome.
-
-For the write itself, both SDKs give the activity a stable identity:
-
-- The ledger posting uses an **operation key** derived from workflow input,
-  `invoice-{id}`. With a unique index and `createOrFirst()`, a second attempt
-  finds the first attempt's row and returns the same entry.
-- The charge uses the **activity execution ID**, which stays the same across
-  retries of one activity. PHP exposes it as `$context->activityExecutionId`,
-  and Rust as `ctx.activity_execution_id()`. The documented pattern falls back
-  to a business key when the ID is not available, as the Rust activity does.
+- an **operation key** derived from workflow input, as `LedgerPosting` does,
+  with a unique index and `createOrFirst()`;
+- the **activity execution ID**, which stays the same across retries of one
+  activity: `$context->activityExecutionId` in PHP and
+  `ctx.activity_execution_id()` in Rust. The documented pattern falls back to
+  a business key when it is not available, as `payments.charge` does.
 
 The sample app's external-effects suite runs this in every PHP, Python and Rust
 direction: an activity commits an effect under an operation key, its worker is
@@ -462,21 +648,17 @@ killed, and the retry produces exactly one business effect. See
 
 ### The two apps disagree about the payload format
 
-Between two applications, every message format is a contract that someone
-writes and maintains: JSON shapes, field names, how dates and money are
-encoded. In two languages, each side keeps its own copy.
-
 Durable Workflow uses one [Avro value schema](/docs/polyglot/avro-value-protocol/)
 for every workflow input, activity argument, result, signal and failure detail,
 in every SDK. You do not write or register schemas between your applications.
 The Rust struct and the PHP array are two views of the same value:
 
 ```rust
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize)]
 struct LedgerPosting {
-    operation_key: String,   // PHP string
-    customer_id: i64,        // PHP int
-    total_cents: i64,        // PHP int
+    operation_key: String, // PHP string
+    customer_id: i64,      // PHP int
+    total_cents: i64,      // PHP int
 }
 ```
 
@@ -484,63 +666,59 @@ struct LedgerPosting {
 ['operation_key' => 'invoice-42', 'customer_id' => 7, 'total_cents' => 1999]
 ```
 
-The schema has separate types for integers and doubles, text and bytes, and
-lists and maps, so `7` stays an integer and a list stays a list in both
-languages. Send money as integer cents, dates as ISO-8601 UTC strings, and enums
-as their `->value`. Pass one struct, or one associative array, as each
-activity's argument: a Rust typed handler takes exactly one request value. A
-value the schema cannot carry, such as a PHP object or a map with integer keys,
-is refused at the sender with a named error, for example
-`unsupported_value_type` or `invalid_map_key`. Nothing is silently converted.
-In Rust, field names match the struct as written, and Serde's `rename_all`
-attribute maps them if the PHP side uses another style.
+The schema keeps integers and doubles, text and bytes, and lists and maps
+distinct, so `7` stays an integer and a list stays a list in both languages.
+Send money as integer cents, dates as ISO-8601 UTC strings and enums as their
+`->value`, and pass one struct or one associative array per activity call,
+because a Rust typed handler takes one request value. A value the schema
+cannot carry, such as a PHP object or a map with integer keys, is refused at
+the sender with a named error such as `unsupported_value_type` or
+`invalid_map_key`, rather than converted. Rust field names match the struct as
+written; Serde's `rename_all` maps them if the PHP side uses another style.
 
-### A process waits for days, across both apps
+### A process waits for days
 
-Approvals, webhooks and payment settlements take hours or days. Without a
-workflow engine, each application stores a status column and runs a scheduled
-job to poll it.
+Approvals and settlements take days. A workflow waits without holding a
+worker: the Server keeps the wait and its timer. In PHP, a workflow declares a
+signal and waits for it with a timeout:
 
-The invoice workflow above waits with `waitCondition()` for an `approve` signal,
-with a three-day timeout. While it waits, no worker holds the run in memory.
-The Server keeps the wait and the timer, and the PHP controller's `signal()`
-call resumes the run. Rust workflows have the same tools:
+```php
+#[Signal('approve')]
+public function approve(string $approvedBy): void
+{
+}
 
-```rust
-let decision = ctx
-    .next_signal("decide")
-    .timeout(Duration::from_secs(3 * 86_400))
-    .await?;  // None when the three days pass
-
-ctx.sleep(Duration::from_secs(86_400)).await?;
+// In the workflow method:
+$approved = $context->waitCondition(
+    static fn (): bool => $context->signals('approve') !== [],
+    key: 'invoice-approved',
+    timeout: '3 days',
+);
 ```
 
-Register the signal name with `worker.declare_workflow_signals(...)`. The Rust
-integration can also build a signed link that sends one signal to one run,
-such as an "Approve" button in an email. See
+The back office resumes it with
+`$workflows->handle(InvoicePdfWorkflow::class, $id)->signal('approve', [$email])`.
+In Rust, `ctx.next_signal("approve").timeout(...)` returns `None` when the
+deadline passes, and `ctx.sleep(...)` is a durable timer. The Rust integration
+can also build a signed link that sends one signal to one run, such as an
+"Approve" button in an email; see
 [Coming from Laravel workflows (Rust)](/docs/polyglot/rust-coming-from-laravel-workflows/#send-a-signal-from-a-link).
 
 ### The two apps deploy on different days while processes are in flight
 
-Each application deploys on its own schedule, and a three-day approval will
-cross several deploys.
-
-The runtime records every activity's arguments when it is scheduled and its
-result when it completes. A deploy does not change either, so an in-flight run
-replays against its own history. The
+The runtime records each activity's arguments when it is scheduled and its
+result when it completes, and a deploy changes neither. The
 [versioning guide](/docs/features/versioning/#evolving-activity-arguments-and-results)
-gives the rollout order, and it is the same in both languages: deploy the
-reader of a value before the writer.
+gives one rollout order for both languages: deploy the reader of a value
+before the writer.
 
-1. To add a field to an activity's input, make the activity accept it as
-   optional (a Rust `Option` or `#[serde(default)]`, or
-   `$posting['currency'] ?? 'USD'` in PHP), deploy that worker, then deploy the
-   workflow that sends it.
-2. To add a field to a result, make the workflow accept results with and
-   without it, deploy that, then deploy the activity that returns it.
+1. To add an input field, make the activity accept it as optional (a Rust
+   `Option` or `#[serde(default)]`, or `$posting['currency'] ?? 'USD'` in PHP),
+   deploy that worker, then deploy the workflow that sends it.
+2. To add a result field, make the workflow accept results with and without
+   it, then deploy the activity that returns it.
 3. To change what a call does, register a new activity type and choose it with
-   `patched()` at the call site. In-flight runs keep the old path and new runs
-   take the new one:
+   `patched()`. In-flight runs keep the old path and new runs take the new one:
 
 ```php
 $type = $context->patched('ledger-v2') ? 'legacy.ledger.post_invoice_v2' : 'legacy.ledger.post_invoice';
@@ -550,25 +728,21 @@ $type = $context->patched('ledger-v2') ? 'legacy.ledger.post_invoice_v2' : 'lega
 let activity = if ctx.patched("ledger-v2")? { "legacy.ledger.post_invoice_v2" } else { "legacy.ledger.post_invoice" };
 ```
 
-Replay also checks itself. If deployed Rust workflow code would schedule a
-different activity type, queue or retry policy than the history records, the
-SDK stops that workflow task with a named replay error, such as
+Replay checks itself. If deployed Rust workflow code would schedule a different
+activity type, queue or retry policy than the history records, the SDK stops
+that workflow task with a named replay error such as
 `activity_task_queue_mismatch`. The PHP SDK raises `NonDeterministicWorkflow`
 when recorded operations change. Neither continues on a diverged path. See
 [failures and recovery](/docs/failures-and-recovery/).
 
 ### Nobody can tell where a cross-app process is stuck
 
-With HTTP between two applications, a stuck process means reading two sets of
-logs and lining up timestamps.
-
-Here, one run has one history, whichever language ran each step. The Rust
-workflow's history holds the PHP ledger posting, the Rust charge and any
-compensation, in order, with their arguments, results, attempts and failures.
-Cloud includes Managed Waterline for browsing runs. A self-hosted Server can
-have Waterline deployed beside it in service mode, as the sample app's
-polyglot stack does. For a run that is waiting, the Server's debug view names
-the reason:
+One run has one history, whichever language ran each step. The PDF workflow's
+history holds the PHP load, the Rust render with its heartbeats and attempts,
+and the PHP write-back, in order. Cloud includes Managed Waterline for browsing
+runs, and a self-hosted Server can have Waterline deployed beside it, as the
+sample app's polyglot stack does. For a run that is waiting, the Server's debug
+view names the reason:
 
 ```bash
 curl -fsS "$DW_SERVER_URL/api/workflows/$WORKFLOW_ID/runs/$RUN_ID/debug" \
@@ -581,8 +755,8 @@ A pending activity with no worker on its queue is reported as
 `pending_activity_queue_without_active_pollers`. A queue whose workers do not
 register that activity type is reported as `pending_activity_type_unsupported`,
 with each active worker's ID, runtime (`php` or `rust`) and registered types.
-The PHP worker also prints its queue and registered types when it starts,
-and the Rust worker prints its queue. See
+The PHP worker also prints its queue and registered types when it starts, and
+the Rust worker prints its queue. See
 [recorded queue diagnostics](/docs/polyglot/task-matching-dispatch/#recorded-queue-diagnostics).
 
 ## Run both apps against one local Server
@@ -600,10 +774,10 @@ docker run -d --name durable-workflow-server \
 until curl -sf http://localhost:8080/api/ready >/dev/null; do sleep 1; done
 ```
 
-The Server creates the `default` namespace on first start. Use
-`DURABLE_WORKFLOW_NAMESPACE=default` locally, then run one worker from each
-application in its own terminal. Locally, `DURABLE_WORKFLOW_TOKEN` can serve
-as both the client and worker credential:
+The Server creates the `default` namespace on first start, so use
+`DURABLE_WORKFLOW_NAMESPACE=default` locally. Run one worker from each
+application in its own terminal. Locally, `DURABLE_WORKFLOW_TOKEN` serves as
+both the client and the worker credential:
 
 ```bash
 # Laravel PHP application
@@ -615,11 +789,11 @@ DURABLE_WORKFLOW_NAMESPACE=default DURABLE_WORKFLOW_TOKEN=dev-token \
   cargo run -- durable-workflow:work
 ```
 
-For a fuller reference, the sample app's
+Stop either worker while a PDF workflow is running and start it again: the
+run continues where it was. For a fuller reference, the sample app's
 [polyglot Compose file](https://github.com/durable-workflow/sample-app/blob/main/polyglot/docker-compose.yml)
 runs the native Server on MySQL with PHP, Python and Rust workers on their own
-queues and a Waterline service. `scripts/polyglot.sh` starts it and runs a PHP
-workflow that calls a Python activity and then a Rust activity.
+queues and a Waterline service.
 
 ## Read next
 
