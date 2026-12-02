@@ -125,10 +125,19 @@ l’expiration avec `APP_KEY`. Un lien modifié ou expiré reçoit donc `403`.
   (`capabilities.command_request_keys`, Server natif 3.9.0 et versions ultérieures). Avec tout
   autre Server, un POST est refusé avec `501 Not Implemented` et n’envoie rien.
   `workflows.signal_urls_supported()` indique quel cas s’applique.
-- Une fois l’exécution terminée ou continuée comme nouvelle, le lien répond `410 Gone`.
+- Un lien déjà utilisé continue de répondre `202 Accepted`, même après la fermeture de
+  l’exécution, car le Server renvoie le reçu enregistré pour son ID de requête. Un lien inutilisé
+  répond `410 Gone` une fois l’exécution terminée ou continuée comme nouvelle.
 - Toute personne qui possède le lien peut envoyer le signal jusqu’à son expiration et peut lire
   ses arguments. Choisissez une expiration courte et ne mettez aucun secret dans les arguments,
-  limités à 2 KiB de JSON. Les routes autorisent 30 requêtes par minute et par client.
+  limités à 2 KiB de JSON.
+- Le paramètre de requête `signature` du lien est l’identifiant d’accès. Masquez-le dans les
+  journaux d’accès du proxy inverse et de l’équilibreur de charge. L’intégration ne le journalise
+  jamais.
+- Les routes autorisent 30 requêtes par minute et par adresse IP de client (par utilisateur pour
+  les utilisateurs connectés). Derrière un équilibreur de charge ou un proxy, configurez les
+  proxys de confiance de Laravel (`MiddlewareConfig::trust_proxies`) pour que la limite compte
+  chaque client et non le proxy.
 
 ## Ce que vous gagnez {#what-you-gain}
 

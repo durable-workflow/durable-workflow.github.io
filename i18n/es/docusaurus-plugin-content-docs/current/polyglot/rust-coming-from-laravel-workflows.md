@@ -124,10 +124,18 @@ con `APP_KEY`, así que un enlace modificado o caducado recibe `403`.
   solicitud (`capabilities.command_request_keys`, Server nativo 3.9.0 y posteriores). Con
   cualquier otro Server, un POST se rechaza con `501 Not Implemented` y no envía nada.
   `workflows.signal_urls_supported()` indica qué caso aplica.
-- Cuando la ejecución ha terminado o ha continuado como nueva, el enlace responde `410 Gone`.
+- Un enlace que ya se usó sigue respondiendo `202 Accepted`, incluso después de que la ejecución
+  se cierre, porque el Server devuelve el recibo guardado para su ID de solicitud. Un enlace sin
+  usar responde `410 Gone` cuando la ejecución ha terminado o ha continuado como nueva.
 - Cualquiera que tenga el enlace puede enviar la señal hasta que caduque y puede leer sus
   argumentos. Elige una caducidad corta y no pongas secretos en los argumentos, que están
-  limitados a 2 KiB de JSON. Las rutas permiten 30 solicitudes por minuto por cliente.
+  limitados a 2 KiB de JSON.
+- El parámetro de consulta `signature` del enlace es la credencial. Ocúltalo en los registros de
+  acceso del proxy inverso y del balanceador de carga. La integración nunca lo registra.
+- Las rutas permiten 30 solicitudes por minuto por dirección IP de cliente (por usuario para los
+  usuarios que han iniciado sesión). Detrás de un balanceador de carga o proxy, configura los
+  proxies de confianza de Laravel (`MiddlewareConfig::trust_proxies`) para que el límite cuente
+  cada cliente y no el proxy.
 
 ## Lo que ganas {#what-you-gain}
 

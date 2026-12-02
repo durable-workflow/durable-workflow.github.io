@@ -124,10 +124,18 @@ então um link alterado ou expirado recebe `403`.
   (`capabilities.command_request_keys`, Server nativo 3.9.0 e posteriores). Com qualquer outro
   Server, um POST é recusado com `501 Not Implemented` e não envia nada.
   `workflows.signal_urls_supported()` informa qual caso se aplica.
-- Depois que a execução termina ou continua como nova, o link responde `410 Gone`.
+- Um link que já foi usado continua respondendo `202 Accepted`, mesmo depois que a execução é
+  encerrada, porque o Server devolve o recibo armazenado para o ID de requisição dele. Um link não
+  usado responde `410 Gone` depois que a execução termina ou continua como nova.
 - Qualquer pessoa com o link pode enviar o sinal até ele expirar e pode ler seus argumentos.
   Escolha uma expiração curta e não coloque segredos nos argumentos, que são limitados a 2 KiB
-  de JSON. As rotas permitem 30 requisições por minuto por cliente.
+  de JSON.
+- O parâmetro de consulta `signature` do link é a credencial. Oculte-o nos logs de acesso do
+  proxy reverso e do balanceador de carga. A integração nunca o registra em log.
+- As rotas permitem 30 requisições por minuto por endereço IP de cliente (por usuário para
+  usuários autenticados). Atrás de um balanceador de carga ou proxy, configure os proxies
+  confiáveis do Laravel (`MiddlewareConfig::trust_proxies`) para que o limite conte cada
+  cliente, e não o proxy.
 
 ## O que você ganha {#what-you-gain}
 

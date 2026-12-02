@@ -125,11 +125,20 @@ veränderter oder abgelaufener Link erhält daher `403`.
   (`capabilities.command_request_keys`, nativer Server 3.9.0 und neuer). Bei jedem anderen
   Server wird ein POST mit `501 Not Implemented` abgelehnt und sendet nichts.
   `workflows.signal_urls_supported()` meldet, welcher Fall vorliegt.
-- Sobald der Lauf beendet ist oder als neuer Lauf fortgesetzt wurde, antwortet der Link mit
-  `410 Gone`.
+- Ein bereits benutzter Link antwortet weiterhin mit `202 Accepted`, auch nachdem der Lauf
+  geschlossen wurde, weil der Server die gespeicherte Empfangsbestätigung für seine Request-ID
+  zurückgibt. Ein unbenutzter Link antwortet mit `410 Gone`, sobald der Lauf beendet ist oder als
+  neuer Lauf fortgesetzt wurde.
 - Jeder, der den Link hat, kann das Signal senden, bis er abläuft, und kann seine Argumente lesen.
   Wählen Sie eine kurze Ablaufzeit und legen Sie keine Geheimnisse in die Argumente, die auf
-  2 KiB JSON begrenzt sind. Die Routen erlauben 30 Anfragen pro Minute und Client.
+  2 KiB JSON begrenzt sind.
+- Der Query-Parameter `signature` des Links ist die Zugangsberechtigung. Schwärzen Sie ihn in den
+  Zugriffsprotokollen von Reverse-Proxys und Load-Balancern. Die Integration protokolliert ihn
+  nie.
+- Die Routen erlauben 30 Anfragen pro Minute und Client-IP-Adresse (pro Benutzer bei
+  angemeldeten Benutzern). Hinter einem Load-Balancer oder Proxy konfigurieren Sie die
+  vertrauenswürdigen Proxys von Laravel (`MiddlewareConfig::trust_proxies`), damit das Limit
+  jeden Client zählt und nicht den Proxy.
 
 ## Was Sie gewinnen {#what-you-gain}
 
