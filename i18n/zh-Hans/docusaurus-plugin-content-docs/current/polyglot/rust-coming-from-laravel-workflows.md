@@ -31,7 +31,8 @@ Durable Workflow 运行在同一个应用中。`durable-workflow-laravel` crate 
 | `run.sleep(3.days())` | `ctx.sleep(Duration::from_secs(3 * 86_400))` | 由 Server 保存的持久定时器。 |
 | `run.wait_for::<T>(token)` 和 `workflow::resume(token, value)` | 信号：发送 `workflows.signal(id, "approve", value)`，并在工作流中调用 `ctx.next_signal("approve")` | 信号按工作流 ID 和名称寻址，而不是按令牌寻址。 |
 | `run.inbox_for::<T>(token)` 和 `Inbox::next` | 在循环中调用 `ctx.next_signal(name)`，或消息流（`ctx.message_stream(name)`） | 每次调用按到达顺序返回下一个信号，包括工作流到达该调用之前发送的信号。 |
-| `Wait::resume_url` / `webhook_url` | 应用中调用 `DurableWorkflow::signal` 或 `update` 的路由 | URL、认证方式和校验都由你决定。 |
+| `Wait::resume_url` | `DurableWorkflow::signal_url(id, run_id, name, value, expires)` 和 `signal_url::routes` | 向一个运行发送一个信号的签名链接。`GET` 请求确认，`POST` 只发送一次信号。 |
+| `webhook_url` | 应用中调用 `DurableWorkflow::signal` 或 `update` 的路由 | URL、认证方式和校验都由你决定。 |
 | `Wait::timeout(5.days())` | `ctx.next_signal("approve").timeout(Duration::from_secs(5 * 86_400))` | 截止时间过后返回 `None`，与 Laravel 一致。 |
 | `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | 也可以使用协作式取消作用域。 |
 | `workflow::find(run_id)` / `RunInfo` | `client.describe_workflow(id)`、运行历史和 Waterline | |
@@ -83,6 +84,23 @@ async fn decide(
 `ctx.next_signal` 也会返回在工作流到达该调用之前就已到达的信号，例如邮件活动仍在运行时就收到了审批。与 Laravel inbox 一样，每次调用按到达顺序返回该名称的下一个信号，超时的调用不会消费任何信号。Laravel 令牌只有在运行认领它之后才保留值。Durable Workflow 运行在打开期间会保留发送给它的每个信号。
 
 `ctx.wait_signal` 则不同。它只等待在等待开始之后送达的信号。每个信号名称只能用 `next_signal` 或 `wait_signal` 之一读取。`ctx.next_signal` 要求 Rust SDK 4.33.0 或更高版本。
+
+### 通过邮件链接发送决定 {#send-a-signal-from-a-link}
+
+`DurableWorkflow::signal_url` 取代 `resume_url`。它生成一个签名链接，在过期之前向一个运行发送一个带固定参数的信号：
+
+```rust
+let approve = workflows
+    .signal_url(workflow.id(), run_id, "decide", Decision::Approved, 3.days())?
+    .build()?;
+```
+
+请在需要会话或 CSRF 令牌的路由组之外注册 `durable_workflow_laravel::signal_url::routes`，因为签名本身就是授权。Laravel 使用 `APP_KEY` 对工作流 ID、运行 ID、信号名称、参数、请求 ID 和过期时间签名，因此被改动或已过期的链接会得到 `403`。
+
+- 对链接发起 `GET` 会显示确认页面，不发送任何内容，因此打开链接的邮件扫描器不会批准任何事情。页面上的按钮向该链接发起 POST，从而发送信号。
+- 同一链接的每次 POST 都带有相同的请求 ID，因此 Server 只记录一次信号。所以，信号 URL 需要能对请求 ID 去重的 Server（`capabilities.command_request_keys`，原生 Server 3.9.0 及更高版本）。对于其他 Server，POST 会以 `501 Not Implemented` 被拒绝，不发送任何内容。`workflows.signal_urls_supported()` 会报告属于哪种情况。
+- 运行结束或以新运行继续之后，链接会返回 `410 Gone`。
+- 任何拿到链接的人都可以在过期前发送该信号，并能读取其参数。请选择较短的过期时间，不要在参数中放入机密信息，参数限制为 2 KiB 的 JSON。这些路由对每个客户端允许每分钟 30 次请求。
 
 ## 你将获得 {#what-you-gain}
 

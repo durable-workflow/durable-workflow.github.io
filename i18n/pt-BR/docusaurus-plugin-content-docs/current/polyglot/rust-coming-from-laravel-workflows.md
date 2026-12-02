@@ -39,7 +39,8 @@ enquanto você os migra um de cada vez.
 | `run.sleep(3.days())` | `ctx.sleep(Duration::from_secs(3 * 86_400))` | Um temporizador durável mantido pelo Server. |
 | `run.wait_for::<T>(token)` e `workflow::resume(token, value)` | Um sinal: `workflows.signal(id, "approve", value)` e, no workflow, `ctx.next_signal("approve")` | Sinais são endereçados pelo ID do workflow e pelo nome, não por um token. |
 | `run.inbox_for::<T>(token)` e `Inbox::next` | `ctx.next_signal(name)` em um loop, ou um fluxo de mensagens (`ctx.message_stream(name)`) | Cada chamada retorna o próximo sinal na ordem de chegada, incluindo sinais enviados antes de o workflow chegar à chamada. |
-| `Wait::resume_url` / `webhook_url` | Uma rota da sua aplicação que chama `DurableWorkflow::signal` ou `update` | Você escolhe a URL, a autenticação e a validação. |
+| `Wait::resume_url` | `DurableWorkflow::signal_url(id, run_id, name, value, expires)` e `signal_url::routes` | Um link assinado para um sinal a uma execução. `GET` pede confirmação, e `POST` envia o sinal uma vez. |
+| `webhook_url` | Uma rota da sua aplicação que chama `DurableWorkflow::signal` ou `update` | Você escolhe a URL, a autenticação e a validação. |
 | `Wait::timeout(5.days())` | `ctx.next_signal("approve").timeout(Duration::from_secs(5 * 86_400))` | Retorna `None` quando o prazo passa, como no Laravel. |
 | `workflow::cancel(run_id)` | `workflows.cancel(id, Some("reason"))` | Escopos de cancelamento cooperativo também estão disponíveis. |
 | `workflow::find(run_id)` / `RunInfo` | `client.describe_workflow(id)`, o histórico da execução e o Waterline | |
@@ -98,6 +99,35 @@ todos os sinais enviados a ela enquanto está aberta.
 `ctx.wait_signal` é diferente. Ele espera apenas um sinal entregue depois que a espera é
 aberta. Leia cada nome de sinal ou com `next_signal` ou com `wait_signal`. `ctx.next_signal`
 requer o SDK Rust 4.33.0 ou posterior.
+
+### Enviar a decisão por um link de e-mail {#send-a-signal-from-a-link}
+
+`DurableWorkflow::signal_url` substitui `resume_url`. Ele gera um link assinado que envia um
+sinal com argumentos fixos a uma execução, até expirar:
+
+```rust
+let approve = workflows
+    .signal_url(workflow.id(), run_id, "decide", Decision::Approved, 3.days())?
+    .build()?;
+```
+
+Registre `durable_workflow_laravel::signal_url::routes` fora de grupos que exigem sessão ou
+token CSRF, porque a assinatura é a autorização. O Laravel assina o ID do workflow, o ID da
+execução, o nome do sinal, os argumentos, o ID da requisição e a expiração com `APP_KEY`,
+então um link alterado ou expirado recebe `403`.
+
+- Um `GET` do link mostra uma página de confirmação e não envia nada, então scanners de e-mail
+  que abrem links não aprovam nada. O botão da página faz um POST para o link, que envia o
+  sinal.
+- Todo POST de um mesmo link leva o mesmo ID de requisição, então o Server registra o sinal uma
+  vez. Por isso, URLs de sinal precisam de um Server que deduplique IDs de requisição
+  (`capabilities.command_request_keys`, Server nativo 3.9.0 e posteriores). Com qualquer outro
+  Server, um POST é recusado com `501 Not Implemented` e não envia nada.
+  `workflows.signal_urls_supported()` informa qual caso se aplica.
+- Depois que a execução termina ou continua como nova, o link responde `410 Gone`.
+- Qualquer pessoa com o link pode enviar o sinal até ele expirar e pode ler seus argumentos.
+  Escolha uma expiração curta e não coloque segredos nos argumentos, que são limitados a 2 KiB
+  de JSON. As rotas permitem 30 requisições por minuto por cliente.
 
 ## O que você ganha {#what-you-gain}
 
