@@ -12,7 +12,7 @@ keywords:
   - laravel-rust
   - durable-workflow-laravel
   - Rust 工作流迁移
-  - cargo artisan
+  - durable-workflow:work
 ---
 
 # 从 Laravel 工作流迁移（Rust） {#coming-from-laravel-workflows-rust}
@@ -38,7 +38,7 @@ Durable Workflow 运行在同一个应用中。`durable-workflow-laravel` crate 
 | `workflow::find(run_id)` / `RunInfo` | `client.describe_workflow(id)`、运行历史和 Waterline | |
 | `OnboardUser { .. }.start().await` | `workflows.start("users.onboard", input).await` | 除非 `StartOptions` 另有指定，否则在配置的任务队列上以生成的 ID 启动。 |
 | `workflow::fake()` 和 `assert_started` | `DurableWorkflow::fake(&app)` 和 `assert_workflow_started` | 请参阅[使用 fake 测试](#test-with-the-fake)。 |
-| `cargo artisan queue:work` 推进执行 | `cargo artisan durable-workflow:work` | Worker 轮询 Server。数据库不需要工作流表。 |
+| `laravel queue:work` 推进执行 | `laravel durable-workflow:work` | Worker 轮询 Server。数据库不需要工作流表。 |
 
 ### 等待审批 {#waiting-for-an-approval}
 
@@ -125,8 +125,12 @@ cargo add durable-workflow-laravel
 # Laravel for Rust needs a newer compiler, so skip the core crate's default
 # Rust 1.86 dependency pin, as the integration does.
 cargo add durable-workflow --no-default-features
-cargo add laravel-rust@=0.1.2 --rename laravel
+cargo add laravel-rust@=0.1.4 --rename laravel
+cargo add serde --features derive
+cargo add serde_json
 ```
+
+本页示例传递派生了 `Serialize` 和 `Deserialize` 的结构体，测试还导入了 `serde_json::json`，因此应用需要直接依赖启用 Cargo feature `derive` 的 `serde` 以及 `serde_json`。
 
 ## 注册服务提供者 {#register-the-provider}
 
@@ -160,12 +164,18 @@ fn main() -> std::process::ExitCode {
 
 ## 运行 Worker {#run-a-worker}
 
+开发时，使用 `laravel` CLI 运行 Worker：
+
 ```sh
-cargo artisan durable-workflow:work
-cargo artisan durable-workflow:work --queue orders --poll-timeout 10 --worker-id web-1
+laravel durable-workflow:work
+laravel durable-workflow:work --queue orders --poll-timeout 10 --worker-id web-1
 ```
 
+没有 `laravel` CLI 时，通过 Cargo 运行：`cargo run -- durable-workflow:work`。在生产环境中，把命令传给以项目名称命名的发布二进制文件：`./example-app durable-workflow:work`。
+
 该命令使用 Worker 凭据创建 Worker，运行 `worker` 回调并轮询 Server。Ctrl+C 或 SIGTERM 会在当前任务完成后停止 Worker。如果没有注册任何工作流或活动，或者某个处理器名称注册了两次，命令会拒绝启动。
+
+`durable-workflow:work` 由服务提供者自行注册，因此无论 crate 叫什么名字，该命令都可用。你自己编写的 `#[command]` 函数（例如启动工作流的命令）则不同：Laravel for Rust 只会在名为 `app` 的应用库 crate 中发现它们。用 `laravel new` 创建的应用已经使用这个名称。如果你的库使用其他名称，请在 `Cargo.toml` 的 `[lib]` 中设置 `name = "app"`，或者把这些命令写成命令结构体，再用 `commands.add` 注册。
 
 ## 启动工作流并与之交互 {#start-and-interact}
 
@@ -245,5 +255,6 @@ fake 会记录启动、信号、查询、更新、结果等待和取消。它使
 ## 参考 {#reference}
 
 - [Rust SDK 指南](./rust.md)
+- [各 SDK 的活动选项](./activity-options.md)
 - [Rust API 参考](https://rust.durable-workflow.com/)
 - [`durable-workflow-laravel` 源代码和 README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)

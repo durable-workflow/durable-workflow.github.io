@@ -392,6 +392,38 @@ ausgelieferten Service-Modus-Brücke, einschließlich Auslaufen und Rollback.
 [Bereitstellungsmodi](/docs/polyglot/deployment-modes/) vergleicht die
 Laufzeitgrenzen umfassender.
 
+### Handler der Laravel-Brücke registrieren {#laravel-bridge-handlers}
+
+Der Laravel-Worker im Service-Modus bedient nur die Klassen, die unter `handlers` in
+`config/durable-workflow.php` aufgeführt sind. Er löst jede aufgeführte Klasse aus dem
+Container auf und registriert ihre `#[Workflow]`- und `#[Activity]`-Methoden. Die Anwendung
+wird nicht nach attributierten Klassen durchsucht. Eine Klasse, die nicht aufgeführt ist, wird
+daher nie bedient, und der Worker warnt nicht davor. Tragen Sie jede neue Workflow- oder
+Aktivitätsklasse in derselben Änderung in die Liste ein:
+
+```php
+// config/durable-workflow.php
+'handlers' => [
+    App\Workflows\OrderWorkflow::class,
+    App\Activities\OrderActivities::class,
+],
+```
+
+Sobald sich `php artisan durable-workflow:worker` beim Server registriert hat, gibt er die
+Workflow- und Aktivitätstypen aus, die er bedient:
+
+```text
+Registered and polling: runtime=localhost:8080 namespace=default queue=php-workers workflows=[orders.process] activities=[orders.charge, orders.refund] credential_role=worker.
+```
+
+Prüfen Sie, dass jeder Typ, den das Deployment braucht, in `workflows=[...]` oder
+`activities=[...]` erscheint, auch Aktivitäten, die Rust- oder Python-Workflows aufrufen. Der
+Worker protokolliert dieselben Werte außerdem als `worker.registered_and_polling`, mit
+`workflow_types` und `activity_types` im Log-Kontext, sodass eine Deployment-Prüfung sie aus dem
+Log lesen kann. Mit einer leeren `handlers`-Liste startet der Worker nicht.
+[Aktivitätsoptionen in den SDKs](./activity-options.md) ordnet die Optionen einander zu, die
+PHP-, Rust- und Python-Workflows an dieselbe Aktivität übergeben.
+
 ## Worker-Interceptors {#worker-interceptors}
 
 Worker-Interceptors sind ab PHP SDK 3.32.0 verfügbar. Übergeben

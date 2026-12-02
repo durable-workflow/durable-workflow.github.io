@@ -1,0 +1,135 @@
+---
+sidebar_position: 6
+title: Opciones de actividad entre SDKs
+description: Relaciona las opciones de cola, reintentos y timeouts de las actividades entre los SDKs de PHP, Rust y Python, con sus unidades y el campo del Server que fija cada una.
+tags:
+  - PHP
+  - Rust
+  - Python
+  - activities
+keywords:
+  - opciones de actividad
+  - política de reintentos
+  - backoff_seconds
+  - backoff_intervals
+  - start_to_close_timeout
+---
+
+# Opciones de actividad entre SDKs {#activity-options-across-sdks}
+
+Un workflow escrito en un lenguaje puede llamar a una actividad que ejecuta un worker en otro
+lenguaje. Los SDKs de PHP, Rust y Python nombran algunas opciones de actividad de forma distinta
+y usan unidades distintas, pero cada opción fija el mismo campo del comando `schedule_activity`.
+El Server aplica ese campo igual, sea cual sea el SDK que lo envió.
+
+## La misma llamada a una actividad en cada SDK {#the-same-call}
+
+Cada llamada de abajo ejecuta `payments.capture` en la cola `payments`. Permite cinco intentos
+con esperas de 1, 2, 4 y 8 segundos entre reintentos, nunca reintenta un fallo `CardDeclined` y
+limita un intento a 30 segundos y la actividad completa a 10 minutos.
+
+```php
+$receipt = $context->activity('payments.capture', [$orderId], [
+    'queue' => 'payments',
+    'start_to_close_timeout' => 30,
+    'schedule_to_close_timeout' => '10 minutes',
+    'retry_policy' => [
+        'max_attempts' => 5,
+        'backoff_seconds' => [1, 2, 4, 8],
+        'non_retryable_error_types' => ['CardDeclined'],
+    ],
+]);
+```
+
+```rust
+use std::time::Duration;
+
+use durable_workflow::{ActivityOptions, ActivityRetryPolicy};
+
+let receipt: String = ctx
+    .activity_typed_with_options(
+        "payments.capture",
+        ActivityOptions::new()
+            .task_queue("payments")
+            .start_to_close_timeout(Duration::from_secs(30))
+            .schedule_to_close_timeout(Duration::from_secs(10 * 60))
+            .retry_policy(
+                ActivityRetryPolicy::new(5)
+                    .backoff_intervals([1, 2, 4, 8].map(Duration::from_secs))
+                    .non_retryable_error_type("CardDeclined"),
+            ),
+        order_id,
+    )
+    .await?;
+```
+
+```python
+from durable_workflow import ActivityRetryPolicy
+
+receipt = yield ctx.schedule_activity(
+    "payments.capture",
+    [order_id],
+    queue="payments",
+    start_to_close_timeout=30,
+    schedule_to_close_timeout=600,
+    retry_policy=ActivityRetryPolicy(
+        max_attempts=5,
+        backoff_seconds=[1, 2, 4, 8],
+        non_retryable_error_types=["CardDeclined"],
+    ),
+)
+```
+
+## Correspondencia de opciones {#option-mapping}
+
+En PHP, las opciones son claves del array de opciones que se pasa a `$context->activity()`. En
+Rust, son métodos de `ActivityOptions` y `ActivityRetryPolicy` que se pasan a
+`ctx.activity_with_options` o `ctx.activity_typed_with_options`. En Python, son argumentos con
+nombre de `ctx.schedule_activity()`, y los campos de reintento están en `ActivityRetryPolicy`.
+Cada opción fija el [campo de `schedule_activity`](./worker-protocol.md#command-types) de la
+última columna.
+
+| Opción | PHP | Rust | Python | Campo del Server |
+| --- | --- | --- | --- | --- |
+| Cola de tareas | `'queue' => 'payments'` | `.task_queue("payments")` | `queue="payments"` | `queue` |
+| Intentos, incluido el primero | `'retry_policy' => ['max_attempts' => 5]` | `ActivityRetryPolicy::new(5)` | `ActivityRetryPolicy(max_attempts=5)` | `retry_policy.max_attempts` |
+| Esperas entre reintentos | `'backoff_seconds' => [1, 2, 4]` en `retry_policy`, segundos enteros | `.backoff_intervals([..])` con valores `Duration`, o `.exponential_backoff(initial, coefficient, maximum)` | `backoff_seconds=[1, 2, 4]`, segundos enteros, o `ActivityRetryPolicy.exponential(..)` | `retry_policy.backoff_seconds` |
+| Tipos de fallo que no se reintentan | `'non_retryable_error_types' => [..]` en `retry_policy` | `.non_retryable_error_types([..])` o `.non_retryable_error_type(..)` | `non_retryable_error_types=[..]` | `retry_policy.non_retryable_error_types` |
+| Un intento, de principio a fin | `'start_to_close_timeout' => 30` | `.start_to_close_timeout(Duration)` | `start_to_close_timeout=30` | `start_to_close_timeout` |
+| Espera en la cola antes de que empiece un intento | `'schedule_to_start_timeout' => 60` | `.schedule_to_start_timeout(Duration)` | `schedule_to_start_timeout=60` | `schedule_to_start_timeout` |
+| La actividad completa, en todos los intentos | `'schedule_to_close_timeout' => 600` | `.schedule_to_close_timeout(Duration)` | `schedule_to_close_timeout=600` | `schedule_to_close_timeout` |
+| Intervalo máximo entre heartbeats | `'heartbeat_timeout' => 15` | `.heartbeat_timeout(Duration)` | `heartbeat_timeout=15` | `heartbeat_timeout` |
+
+La opción de cola se llama `queue` en PHP y Python, y `task_queue` en Rust. Las tres fijan el
+mismo campo `queue`.
+
+## Unidades {#units}
+
+El Server guarda cada timeout y cada espera entre reintentos en segundos enteros.
+
+- En **PHP**, los timeouts aceptan segundos como entero o decimal, una cadena como
+  `'10 minutes'`, o un `DateInterval` o `CarbonInterval`. Las formas de duración distintas de
+  los segundos requieren PHP SDK 3.9.0 o posterior. Cada valor se redondea hacia arriba a
+  segundos enteros, y el timeout de una actividad debe ser de al menos un segundo.
+  `backoff_seconds` es una lista de segundos enteros.
+- En **Rust**, los timeouts y las esperas son valores `std::time::Duration`. Cada uno se
+  redondea hacia arriba a segundos enteros, así que `Duration::from_millis(100)` se convierte en
+  un segundo. Un timeout debe ser mayor que cero.
+- En **Python**, los timeouts son segundos enteros y deben ser de al menos un segundo.
+  `backoff_seconds` es una lista de segundos enteros. `ActivityRetryPolicy.exponential(..)` y
+  los campos `initial_interval_seconds` y `maximum_interval_seconds` aceptan fracciones de
+  segundo, y cada espera generada se redondea hacia arriba a segundos enteros.
+
+`max_attempts` cuenta todos los intentos, incluido el primero. Cuando hay más reintentos que
+esperas, se repite la última: cinco intentos con `backoff_seconds` `[1, 2]` esperan 1, 2, 2 y 2
+segundos. El Server guarda la política al programar la actividad, y los reintentos conservan
+esa política guardada aunque el código del workflow cambie después.
+
+## Páginas relacionadas {#related-pages}
+
+- [Duraciones en el SDK de PHP](./php.md#durations)
+- [Esperas entre reintentos de actividades en el SDK de Rust](./rust.md#activity-retry-backoff)
+- [SDK de Python](./python.md)
+- [Tipos de comando del protocolo de workers](./worker-protocol.md#command-types)
+- [Registrar los handlers del puente de Laravel](./php.md#laravel-bridge-handlers), para que el
+  worker de PHP atienda las actividades que llaman otros lenguajes

@@ -386,6 +386,36 @@ service mode, включно з drain і rollback.
 Ширше порівняння меж runtime наведено в
 [режимах розгортання](/docs/polyglot/deployment-modes/).
 
+### Реєстрація обробників інтеграції Laravel {#laravel-bridge-handlers}
+
+Laravel worker у service mode обслуговує лише класи, перелічені в `handlers` у
+`config/durable-workflow.php`. Він отримує кожен перелічений клас із контейнера й реєструє його
+методи `#[Workflow]` і `#[Activity]`. Він не шукає класи з атрибутами в застосунку, тому клас,
+якого немає в переліку, ніколи не обслуговується, і worker про це не попереджає. Додавайте
+кожен новий клас workflow чи activity до переліку в тій самій зміні:
+
+```php
+// config/durable-workflow.php
+'handlers' => [
+    App\Workflows\OrderWorkflow::class,
+    App\Activities\OrderActivities::class,
+],
+```
+
+Коли `php artisan durable-workflow:worker` зареєструється на Server, він виводить типи
+workflows і activities, які обслуговує:
+
+```text
+Registered and polling: runtime=localhost:8080 namespace=default queue=php-workers workflows=[orders.process] activities=[orders.charge, orders.refund] credential_role=worker.
+```
+
+Перевірте, що кожен тип, потрібний розгортанню, є у `workflows=[...]` або `activities=[...]`,
+зокрема activities, які викликають workflows на Rust чи Python. Worker також записує ті самі
+значення в лог як `worker.registered_and_polling` з `workflow_types` і `activity_types` у
+контексті, тож перевірка розгортання може прочитати їх із логу. Якщо перелік `handlers`
+порожній, worker не запускається. [Параметри activity у різних SDK](./activity-options.md)
+зіставляють параметри, які workflows на PHP, Rust і Python передають тій самій activity.
+
 ## Перехоплювачі worker {#worker-interceptors}
 
 Перехоплювачі worker доступні починаючи з PHP SDK 3.32.0. Передайте

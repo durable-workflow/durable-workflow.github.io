@@ -389,6 +389,37 @@ mismo caso representativo en v1, v2 integrado y este puente de modo servicio,
 incluidos drenaje y reversión. Utiliza [Modos de despliegue](/docs/polyglot/deployment-modes/)
 para una comparación más amplia de límites del runtime.
 
+### Registrar los handlers del puente de Laravel {#laravel-bridge-handlers}
+
+El worker de Laravel en modo servicio solo atiende las clases listadas en `handlers` de
+`config/durable-workflow.php`. Resuelve cada clase listada desde el contenedor y registra sus
+métodos `#[Workflow]` y `#[Activity]`. No busca clases con atributos en la aplicación, así que
+una clase que no esté en la lista nunca se atiende, y el worker no avisa de ello. Añade cada
+nueva clase de workflow o de actividad a la lista en el mismo cambio:
+
+```php
+// config/durable-workflow.php
+'handlers' => [
+    App\Workflows\OrderWorkflow::class,
+    App\Activities\OrderActivities::class,
+],
+```
+
+Cuando `php artisan durable-workflow:worker` se ha registrado en el Server, muestra los tipos
+de workflow y de actividad que atiende:
+
+```text
+Registered and polling: runtime=localhost:8080 namespace=default queue=php-workers workflows=[orders.process] activities=[orders.charge, orders.refund] credential_role=worker.
+```
+
+Comprueba que cada tipo que necesita el despliegue aparezca en `workflows=[...]` o
+`activities=[...]`, incluidas las actividades que llaman los workflows de Rust o Python. El
+worker también registra los mismos valores en el log como `worker.registered_and_polling`, con
+`workflow_types` y `activity_types` en el contexto, para que una comprobación de despliegue
+pueda leerlos del log. Con una lista `handlers` vacía, el worker no arranca.
+[Opciones de actividad entre SDKs](./activity-options.md) relaciona las opciones que los
+workflows de PHP, Rust y Python pasan a la misma actividad.
+
 ## Interceptores de worker {#worker-interceptors}
 
 Los interceptores de worker están disponibles a partir del SDK de PHP 3.32.0. Pasa `interceptors` ordenados a `Worker::create()` (o al constructor

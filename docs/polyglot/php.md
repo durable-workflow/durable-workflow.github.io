@@ -385,6 +385,36 @@ service-mode bridge, including drain and rollback. Use
 [Deployment Modes](/docs/polyglot/deployment-modes/) for the wider runtime
 boundary comparison.
 
+### Register Laravel bridge handlers {#laravel-bridge-handlers}
+
+The Laravel service-mode worker serves only the classes listed under `handlers` in
+`config/durable-workflow.php`. It resolves each listed class from the container and registers
+its `#[Workflow]` and `#[Activity]` methods. It does not search the application for attributed
+classes, so a class that is not listed is never served, and the worker does not warn about it.
+Add each new workflow or activity class to the list in the same change:
+
+```php
+// config/durable-workflow.php
+'handlers' => [
+    App\Workflows\OrderWorkflow::class,
+    App\Activities\OrderActivities::class,
+],
+```
+
+When `php artisan durable-workflow:worker` has registered with the Server, it prints the
+workflow and activity types it serves:
+
+```text
+Registered and polling: runtime=localhost:8080 namespace=default queue=php-workers workflows=[orders.process] activities=[orders.charge, orders.refund] credential_role=worker.
+```
+
+Check that every type the deployment needs appears in `workflows=[...]` or `activities=[...]`,
+including activities that Rust or Python workflows call. The worker also logs the same values as
+`worker.registered_and_polling`, with `workflow_types` and `activity_types` in the log context,
+so a deployment check can read them from the log. With an empty `handlers` list, the worker
+refuses to start. [Activity options across SDKs](./activity-options.md) maps the options that
+PHP, Rust and Python workflows pass to the same activity.
+
 ## Worker interceptors {#worker-interceptors}
 
 Worker interceptors are available in PHP SDK 3.32.0 and later. Pass ordered
