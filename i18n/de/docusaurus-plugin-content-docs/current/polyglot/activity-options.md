@@ -1,0 +1,138 @@
+---
+sidebar_position: 6
+title: Aktivitätsoptionen in den SDKs
+description: Task Queue, Wiederholungs- und Timeout-Optionen von Aktivitäten zwischen den SDKs für PHP, Rust und Python zuordnen, mit Einheiten und dem Server-Feld, das jede Option setzt.
+tags:
+  - PHP
+  - Rust
+  - Python
+  - activities
+keywords:
+  - Aktivitätsoptionen
+  - Wiederholungsrichtlinie
+  - backoff_seconds
+  - backoff_intervals
+  - start_to_close_timeout
+---
+
+# Aktivitätsoptionen in den SDKs {#activity-options-across-sdks}
+
+Ein Workflow in einer Sprache kann eine Aktivität aufrufen, die ein Worker in einer anderen
+Sprache ausführt. Die SDKs für PHP, Rust und Python benennen einige Aktivitätsoptionen
+unterschiedlich und erwarten unterschiedliche Einheiten, aber jede Option setzt dasselbe Feld
+des Befehls `schedule_activity`. Der Server wendet dieses Feld gleich an, egal welches SDK es
+gesendet hat.
+
+## Derselbe Aktivitätsaufruf in jedem SDK {#the-same-call}
+
+Jeder der folgenden Aufrufe führt `payments.capture` auf der Queue `payments` aus. Er erlaubt
+fünf Versuche mit Wartezeiten von 1, 2, 4 und 8 Sekunden zwischen den Wiederholungen,
+wiederholt einen `CardDeclined`-Fehler nie und begrenzt einen Versuch auf 30 Sekunden und die
+gesamte Aktivität auf 10 Minuten.
+
+```php
+$receipt = $context->activity('payments.capture', [$orderId], [
+    'queue' => 'payments',
+    'start_to_close_timeout' => 30,
+    'schedule_to_close_timeout' => '10 minutes',
+    'retry_policy' => [
+        'max_attempts' => 5,
+        'backoff_seconds' => [1, 2, 4, 8],
+        'non_retryable_error_types' => ['CardDeclined'],
+    ],
+]);
+```
+
+```rust
+use std::time::Duration;
+
+use durable_workflow::{ActivityOptions, ActivityRetryPolicy};
+
+let receipt: String = ctx
+    .activity_typed_with_options(
+        "payments.capture",
+        ActivityOptions::new()
+            .task_queue("payments")
+            .start_to_close_timeout(Duration::from_secs(30))
+            .schedule_to_close_timeout(Duration::from_secs(10 * 60))
+            .retry_policy(
+                ActivityRetryPolicy::new(5)
+                    .backoff_intervals([1, 2, 4, 8].map(Duration::from_secs))
+                    .non_retryable_error_type("CardDeclined"),
+            ),
+        order_id,
+    )
+    .await?;
+```
+
+```python
+from durable_workflow import ActivityRetryPolicy
+
+receipt = yield ctx.schedule_activity(
+    "payments.capture",
+    [order_id],
+    queue="payments",
+    start_to_close_timeout=30,
+    schedule_to_close_timeout=600,
+    retry_policy=ActivityRetryPolicy(
+        max_attempts=5,
+        backoff_seconds=[1, 2, 4, 8],
+        non_retryable_error_types=["CardDeclined"],
+    ),
+)
+```
+
+## Zuordnung der Optionen {#option-mapping}
+
+In PHP sind die Optionen Schlüssel des Options-Arrays, das an `$context->activity()` übergeben
+wird. In Rust sind es Methoden von `ActivityOptions` und `ActivityRetryPolicy`, die an
+`ctx.activity_with_options` oder `ctx.activity_typed_with_options` übergeben werden. In Python
+sind es Schlüsselwortargumente von `ctx.schedule_activity()`, die Wiederholungsfelder liegen auf
+`ActivityRetryPolicy`. Jede Option setzt das
+[Feld von `schedule_activity`](./worker-protocol.md#command-types) in der letzten Spalte.
+
+| Option | PHP | Rust | Python | Server-Feld |
+| --- | --- | --- | --- | --- |
+| Task Queue | `'queue' => 'payments'` | `.task_queue("payments")` | `queue="payments"` | `queue` |
+| Versuche, einschließlich des ersten | `'retry_policy' => ['max_attempts' => 5]` | `ActivityRetryPolicy::new(5)` | `ActivityRetryPolicy(max_attempts=5)` | `retry_policy.max_attempts` |
+| Wartezeiten vor Wiederholungen | `'backoff_seconds' => [1, 2, 4]` in `retry_policy`, ganze Sekunden | `.backoff_intervals([..])` mit `Duration`-Werten oder `.exponential_backoff(initial, coefficient, maximum)` | `backoff_seconds=[1, 2, 4]`, ganze Sekunden, oder `ActivityRetryPolicy.exponential(..)` | `retry_policy.backoff_seconds` |
+| Fehlertypen, die nicht wiederholt werden | `'non_retryable_error_types' => [..]` in `retry_policy` | `.non_retryable_error_types([..])` oder `.non_retryable_error_type(..)` | `non_retryable_error_types=[..]` | `retry_policy.non_retryable_error_types` |
+| Ein Versuch, vom Start bis zum Ende | `'start_to_close_timeout' => 30` | `.start_to_close_timeout(Duration)` | `start_to_close_timeout=30` | `start_to_close_timeout` |
+| Wartezeit in der Queue, bevor ein Versuch startet | `'schedule_to_start_timeout' => 60` | `.schedule_to_start_timeout(Duration)` | `schedule_to_start_timeout=60` | `schedule_to_start_timeout` |
+| Die gesamte Aktivität über alle Versuche | `'schedule_to_close_timeout' => 600` | `.schedule_to_close_timeout(Duration)` | `schedule_to_close_timeout=600` | `schedule_to_close_timeout` |
+| Längste Pause zwischen Heartbeats | `'heartbeat_timeout' => 15` | `.heartbeat_timeout(Duration)` | `heartbeat_timeout=15` | `heartbeat_timeout` |
+
+Die Queue-Option heißt in PHP und Python `queue` und in Rust `task_queue`. Alle drei setzen
+dasselbe Feld `queue`.
+
+## Einheiten {#units}
+
+Der Server speichert jeden Timeout und jede Wartezeit vor einer Wiederholung in ganzen Sekunden.
+
+- **PHP**-Timeouts nehmen Sekunden als Integer oder Float, eine Zeichenkette wie
+  `'10 minutes'` oder ein `DateInterval` bzw. `CarbonInterval` an. Andere Dauerformen als
+  Sekunden setzen PHP SDK 3.9.0 oder neuer voraus. Jeder Wert wird auf ganze Sekunden
+  aufgerundet, und ein Aktivitäts-Timeout muss mindestens eine Sekunde betragen.
+  `backoff_seconds` enthält ganze Sekunden.
+- **Rust**-Timeouts und -Wartezeiten sind `std::time::Duration`-Werte. Jeder wird auf ganze
+  Sekunden aufgerundet, sodass `Duration::from_millis(100)` zu einer Sekunde wird. Ein Timeout
+  muss größer als null sein.
+- **Python**-Timeouts sind ganze Sekunden und müssen mindestens eine Sekunde betragen.
+  `backoff_seconds` enthält ganze Sekunden. `ActivityRetryPolicy.exponential(..)` sowie die
+  Felder `initial_interval_seconds` und `maximum_interval_seconds` akzeptieren Sekundenbruchteile,
+  und jede erzeugte Wartezeit wird auf ganze Sekunden aufgerundet.
+
+`max_attempts` zählt jeden Versuch, einschließlich des ersten. Gibt es mehr Wiederholungen als
+Wartezeiten, wiederholt sich die letzte Wartezeit: Fünf Versuche mit `backoff_seconds` `[1, 2]`
+warten 1, 2, 2 und 2 Sekunden. Der Server speichert die Richtlinie, wenn er die Aktivität
+einplant, und Wiederholungen behalten diese gespeicherte Richtlinie, auch wenn sich der
+Workflow-Code später ändert.
+
+## Verwandte Seiten {#related-pages}
+
+- [Dauerangaben im PHP SDK](./php.md#durations)
+- [Wartezeiten bei Aktivitätswiederholungen im Rust SDK](./rust.md#activity-retry-backoff)
+- [Python SDK](./python.md)
+- [Befehlstypen im Worker-Protokoll](./worker-protocol.md#command-types)
+- [Handler der Laravel-Brücke registrieren](./php.md#laravel-bridge-handlers), damit der
+  PHP-Worker die Aktivitäten bedient, die andere Sprachen aufrufen

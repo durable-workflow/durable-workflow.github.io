@@ -12,7 +12,7 @@ keywords:
   - laravel-rust
   - durable-workflow-laravel
   - migración de workflows en Rust
-  - cargo artisan
+  - durable-workflow:work
 ---
 
 # Migrar desde los workflows de Laravel (Rust) {#coming-from-laravel-workflows-rust}
@@ -46,7 +46,7 @@ mientras los migras de uno en uno.
 | `workflow::find(run_id)` / `RunInfo` | `client.describe_workflow(id)`, el historial de ejecución y Waterline | |
 | `OnboardUser { .. }.start().await` | `workflows.start("users.onboard", input).await` | Inicia en la cola de tareas configurada con un ID generado, salvo que `StartOptions` indique otros valores. |
 | `workflow::fake()` y `assert_started` | `DurableWorkflow::fake(&app)` y `assert_workflow_started` | Consulta [Probar con el fake](#test-with-the-fake). |
-| `cargo artisan queue:work` ejecuta los avances | `cargo artisan durable-workflow:work` | Los workers consultan el Server. Tu base de datos no necesita tablas de workflows. |
+| `laravel queue:work` ejecuta los avances | `laravel durable-workflow:work` | Los workers consultan el Server. Tu base de datos no necesita tablas de workflows. |
 
 ### Esperar una aprobación {#waiting-for-an-approval}
 
@@ -167,8 +167,14 @@ cargo add durable-workflow-laravel
 # Laravel for Rust needs a newer compiler, so skip the core crate's default
 # Rust 1.86 dependency pin, as the integration does.
 cargo add durable-workflow --no-default-features
-cargo add laravel-rust@=0.1.2 --rename laravel
+cargo add laravel-rust@=0.1.4 --rename laravel
+cargo add serde --features derive
+cargo add serde_json
 ```
+
+Los ejemplos de esta página pasan structs que derivan `Serialize` y `Deserialize`, y la
+prueba importa `serde_json::json`, así que la aplicación depende directamente de `serde`, con
+su feature `derive`, y de `serde_json`.
 
 ## Registrar el provider {#register-the-provider}
 
@@ -216,15 +222,29 @@ enumera cada ajuste y su valor predeterminado.
 
 ## Ejecutar un worker {#run-a-worker}
 
+Durante el desarrollo, ejecuta el worker con la CLI `laravel`:
+
 ```sh
-cargo artisan durable-workflow:work
-cargo artisan durable-workflow:work --queue orders --poll-timeout 10 --worker-id web-1
+laravel durable-workflow:work
+laravel durable-workflow:work --queue orders --poll-timeout 10 --worker-id web-1
 ```
+
+Sin la CLI `laravel`, ejecútalo con Cargo mediante `cargo run -- durable-workflow:work`. En
+producción, pasa el comando al binario de release, que lleva el nombre de tu proyecto:
+`./example-app durable-workflow:work`.
 
 El comando crea un worker con la credencial del worker, ejecuta los callbacks `worker` y
 consulta el Server. Ctrl+C o SIGTERM detiene el worker después de sus tareas en curso. El
 comando no arranca si no hay workflows ni actividades registrados, o si un nombre de handler
 está registrado dos veces.
+
+El provider registra `durable-workflow:work` por sí mismo, así que el comando está
+disponible se llame como se llame tu crate. Con tus propias funciones `#[command]`, como un
+comando que inicia workflows, no ocurre lo mismo: Laravel for Rust solo las descubre en el
+crate de biblioteca de la aplicación llamado `app`. Una aplicación creada con `laravel new` ya
+usa ese nombre. Si tu biblioteca tiene otro nombre, define `name = "app"` en la sección `[lib]`
+de `Cargo.toml`, o escribe esos comandos como structs de comando y regístralos con
+`commands.add`.
 
 ## Iniciar workflows e interactuar con ellos {#start-and-interact}
 
@@ -324,5 +344,6 @@ workflows y actividades sin un Server y reproduce historiales grabados. Consulta
 ## Referencia {#reference}
 
 - [Guía del SDK de Rust](./rust.md)
+- [Opciones de actividad entre SDKs](./activity-options.md)
 - [Referencia de la API de Rust](https://rust.durable-workflow.com/)
 - [Código fuente y README de `durable-workflow-laravel`](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)

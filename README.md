@@ -25,6 +25,12 @@ Build the same static site and validate the same links as CI:
 npm run build
 ```
 
+`node scripts/check-laravel-rust-pin.js` compares every `laravel-rust@=` install
+pin in the docs with the exact `laravel-rust` release that the newest published
+`durable-workflow-laravel` crate requires. CI runs it before the build. When the
+integration moves to a new Laravel for Rust release, update the pin in the
+English guide and all seven translations together.
+
 ## Dependency security
 
 `npm run check:dependency-security` checks the recorded dependency version

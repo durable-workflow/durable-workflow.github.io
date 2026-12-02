@@ -84,7 +84,7 @@
   "polyglot/invocable-carrier.md": "00bcf878b7bac1be90718b73f0a626a99cf0e111414ac0854c6491d159798c01",
   "polyglot/invocable-php-handler.md": "3b678eb1d69fe32dfcfdc05d36b33e49e01b79d7216bd784f6a61a6f1c3c3a13",
   "polyglot/namespace-auth-workers.md": "fee5e52a18637814f60aeb419f7ebc99ce4927089dfb748073697a8218bd47bb",
-  "polyglot/php.md": "95436bd07efa97db8529679d0e21edde7845ef8955111c7af2025a1281940110",
+  "polyglot/php.md": "81f78e588a3f27319778b809fb7148b2d4ce001200bf483f21673d5b8c023a2f",
   "polyglot/payload-protection.md": "240635d95e1b678918df5a0a05099d4d7ef49a8abe446a645c56dd35f98d5271",
   "polyglot/polling-patterns.md": "337ff147fe9588f305180ad8c3fc0a73499db6ea98c7ce555630a5551c8ae598",
   "polyglot/portable-worker-affinity.md": "40973c6a31a76845b4f95e9a505e68ad76abd5174bbdccf37993cdebc8904959",
@@ -92,7 +92,7 @@
   "polyglot/python.md": "0080d662f1f37baab52d05759b8edd539e2efb11bb7034e18a189693c8f2f1e8",
   "polyglot/runtime-migration.md": "5a78713bb8cb74aea58f6d5d826400d968a405f69c6ff17fdf2f7decb1d14b71",
   "polyglot/rust-cloud-quickstart.md": "2303434fc9302a81a8381ad4836423ef9952eb3201a4574c432254e3cb68c5f3",
-  "polyglot/rust-coming-from-laravel-workflows.md": "e7027165a3fcd47288f7d502517b7539bd73f69764de185723a074fc3460cc79",
+  "polyglot/rust-coming-from-laravel-workflows.md": "b64cbbe40cdfd7a71e9a5202c7a9a3401558d547018469bc5e91b83dbbd67527",
   "polyglot/rust-migrate-4-to-5.md": "96cd68a5a6274391d6c5c43f3aee5a5cd66618d5483d2113fdddf67833dbe019",
   "polyglot/rust.md": "291105dc752d26295a2306ea719c1602bc467be8bbaf4848750b1fa8b3e5a5cb",
   "polyglot/server-api-reference.md": "dab6924c622276373f69185295cb78b19a3a1c531db304e5106d0f02fdfe987c",
@@ -115,5 +115,6 @@
   "sponsors.md": "e85e14375743ca8fa50e3a48f894b160e28272573aa88480064f74010ebee98a",
   "support.md": "706807b3902599dda6080f632ec1f893017ea18bbe9585f533dcdbd6d85f4621",
   "testing.md": "6fe407d91efb8dbfb2d501a0d97632379fa6783bc54ce2752b630a48f063c760",
-  "waterline-operator-api.md": "2aca03b2c14100060b40be0bb033a82525ba924908834e9060ec746ead26f36d"
+  "waterline-operator-api.md": "2aca03b2c14100060b40be0bb033a82525ba924908834e9060ec746ead26f36d",
+  "polyglot/activity-options.md": "5477a738f4763f1529b6ccee8f3c2f53021dfa73e33ebbf72eeb14da63f6e322"
 }
