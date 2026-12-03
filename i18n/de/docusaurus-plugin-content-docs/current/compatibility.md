@@ -66,21 +66,28 @@ Das eingebettete Paket und das Service-Modus-SDK haben eigene Supportverträge.
 
 | Paketlinie | PHP | Laravel |
 | --- | --- | --- |
-| Aktuelles eingebettetes Workflow %%artifact.workflowVersion%% | PHP 8.2+ in 8.x; PHP 8.3+ für Laravel 13 | `^12.72.0` oder `^13.41.0` |
+| Eingebettetes Workflow 2.48.2 und später | PHP 8.2+ in 8.x; PHP 8.3+ für Laravel 13 | `^12.74.0` oder `^13.43.0` |
+| Eingebettetes Workflow 2.28.1 bis 2.48.1 | PHP 8.2+ in 8.x; PHP 8.3+ für Laravel 13 | `^12.72.0` oder `^13.41.0` |
 | Eingebettetes Workflow 2.20.5 | PHP `^8.1`, zusätzlich gilt das Framework-Minimum | `^10.50.4`, `^11.56.1`, `^12.69.0` oder `^13.30.0` |
 | Veröffentlichtes PHP-SDK 3.14 | Reines SDK PHP `^8.1`; die Laravel-Bridge benötigt PHP `^8.2` und für Laravel 13 PHP 8.3+ | `^12.69.0` oder `^13.30.0` |
 | PHP-SDK 3.9.5 | Reines SDK PHP `^8.1`; die Laravel-Bridge beachtet ebenfalls das Framework-Minimum | `^10.50.4`, `^11.56.1`, `^12.69.0` oder `^13.30.0` |
 
 Die älteren Zeilen dokumentieren die Anforderungen ihrer benannten Versionen.
 
-Maßgeblich sind der [veröffentlichte eingebettete Upgrade-Vertrag](https://github.com/durable-workflow/workflow/blob/2.28.1/resources/laravel-embedded-upgrade-contract.json)
+Maßgeblich sind der [veröffentlichte eingebettete Upgrade-Vertrag](https://github.com/durable-workflow/workflow/blob/2.48.2/resources/laravel-embedded-upgrade-contract.json)
 und die jeweilige `composer.json`. Das aktuelle eingebettete Release wurde mit
 Laravel 12/PHP 8.2–8.4 und Laravel 13/PHP 8.3–8.4 geprüft. Es entfernt PHP 8.1
 und Laravel 10/11. Die [historische stabile v1-Anleitung](/docs/1.x/installation/)
 und die [eigenen PHP-SDK-Anforderungen](https://php.durable-workflow.com/) bleiben getrennt.
 
-Workflow 2.28.1 ist ein reines Sicherheitsupdate, das die oben angegebenen
-Laravel-Mindestversionen anhebt. Laufzeit- und Schemadateien sind mit 2.28.0
+Workflow 2.48.2 hebt die Laravel-Mindestversionen auf 12.74.0 und 13.43.0 an,
+die Releases mit zwei Sicherheitskorrekturen des Frameworks. Laufzeit- und
+Schemadateien sind mit 2.48.1 identisch, daher fügt ein Upgrade von 2.48.1
+keine Datenbankmigration hinzu. Das eigenständige Waterline-2.25.4-Image
+enthält Laravel 12.75.0.
+
+Workflow 2.28.1, ein reines Sicherheitsupdate, hob die Laravel-Mindestversionen
+auf 12.72.0 und 13.41.0 an. Laufzeit- und Schemadateien sind mit 2.28.0
 identisch, daher fügt ein Upgrade von 2.28.0 keine Datenbankmigration hinzu.
 Die [Verifikation des veröffentlichten Pakets und fünf Upgrade-/Rollback-Abläufe](https://github.com/durable-workflow/workflow/pull/1141#issuecomment-6871390667)
 qualifizieren dieses Paket.

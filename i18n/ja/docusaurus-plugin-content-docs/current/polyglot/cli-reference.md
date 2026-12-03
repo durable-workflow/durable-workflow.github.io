@@ -52,19 +52,60 @@ Server を利用するすべてのコマンドは、スタンドアロン Server
 | `dw server:info` | Server バージョン、ロールトポロジー・プロトコルマニフェスト、要求契約、Worker プロトコル、Worker 群の事実、互換性メタデータを表示。 | グローバルオプション、`--json` |
 | `dw doctor` | 解決したプロファイル・Server・トークン・TLS 状態、リモート互換性警告、次の対応を説明。 | グローバルオプション、`--json` |
 | `dw debug workflow <workflow-id>` | 停滞した1ワークフローの状態、保留タスク、キュー情報、失敗、互換性メタデータを取得。 | `--run-id`、グローバルオプション、`--json` |
-| `dw server:start-dev` | 設定済みの既存 Laravel プロジェクトの HTTP アプリケーションを提供。外部 PHP が必要。 | `--port`、`--host`（既定 `127.0.0.1`）、`--db=sqlite\|mysql\|pgsql` |
+| `dw server:start-dev` | `dw` に組み込まれたローカル開発用 Server を、同梱の SQLite で実行。PHP、Docker、別途の Server インストールは不要。 | `--port`（既定 `8080`、`0` で空きポートを選択）、`--host`（ループバックのみ、既定 `127.0.0.1`）、`--data-dir`、`--token-file`、`--token`、`--db=sqlite` |
 | `dw watch workflow <workflow-id>` | 終了状態または設定したポーリング上限までワークフローをポーリング。 | `--run-id`, `--interval`, `--max-polls`、グローバルオプション |
 | `dw upgrade` | 稼働中の単独 `dw` バイナリを新しい（または指定した）リリースへ置換。Composer vendor と Homebrew cellar の書き換えは拒否。 | `--tag`, `--dry-run`, `--force`, `--output=table\|json` |
 
 契約構造の検証には `server:info`、CLI が Server と通信できない理由の説明には `doctor`、サポートに機械可読な実行記録が必要な場合には `debug workflow` を使います。
 
-### ローカルプロジェクトの HTTP Server {#local-project-http-server}
+### ローカル開発用 Server {#local-development-server}
 
-`artisan` があるインストール済み Laravel プロジェクトのディレクトリから `dw server:start-dev` を実行します。このコマンドではネイティブ CLI と別に `PATH` 上の PHP 実行ファイルが必要です。先にデータベース設定と移行を行います。選択した `--db` は `DB_CONNECTION` として渡すため、ドライバー変更時は Laravel の設定キャッシュを消してください。必要なキュー Worker とスケジューラーは別で動かします。`.env` 編集後はコマンドを再起動します。Artisan の `--no-reload` モードによって、選択したドライバーは HTTP 要求にも適用し続けます。
+`dw server:start-dev` は、`dw` にコンパイル済みの Durable Workflow Server と同梱の SQLite データベースを実行します。どのディレクトリからでも起動でき、PHP、Docker、Redis、別途の Server インストール、ランタイムのダウンロードは不要です。スキーマと `default` 名前空間を作成し、タイマーとメンテナンスを自身で実行します。ワークフローとアクティビティのコードは、引き続き SDK の Worker が別に実行します。ローカル開発専用であり、共有する環境では公開版の Server を実行してください。
 
-既定のバインドはループバックです。全インターフェースには明示的に `--host=0.0.0.0` を使います。MySQL と PostgreSQL モードには、それぞれ `mysql` または `pgsql`、および `redis` というプロジェクトの Compose サービスが必要です。依存プロセスや HTTP プロセスの失敗は非ゼロを返します。HTTP プロセス終了後も Compose サービスは稼働を続けます。
+```bash
+dw server:start-dev
+dw server:start-dev --port=9000 --data-dir=./workflow-data
+```
 
-POSIX ネイティブバイナリは SIGINT と SIGTERM を有効な子へ転送し、そのプロセスグループの停止を最大5秒待ちます。Windows はコンソール割り込み動作を使います。
+| オプション | 既定値 | 動作 |
+| --- | --- | --- |
+| `--host` | `127.0.0.1` | バインドアドレス。`127.0.0.1`、`::1`、`localhost` のみ受け付けます。 |
+| `--port`、`-p` | `8080` | 待ち受けポート。`--port=0` で空きポートを選びます。 |
+| `--data-dir` | CLI 設定ファイルと同じ場所の `dev-server` | SQLite データベースとペイロード保存領域を置くディレクトリ。 |
+| `--token-file` | なし | 独自の Bearer トークンを非公開ファイルから、または `--token-file=-` でパイプされた標準入力から読み込みます。 |
+| `--token` | `dev-token` | コマンドラインで指定する独自の Bearer トークン。ほかのローカルユーザーがプロセス一覧で読めるため、`--token-file` を推奨します。 |
+| `--db` | `sqlite` | 同梱のデータベースドライバー。指定できる値は `sqlite` のみです。 |
+
+起動時、コマンドは待ち受けアドレスを `Durable Workflow development Server listening on http://127.0.0.1:8080` のように表示し、データディレクトリも表示します。`--port=0` の場合、この行に選ばれたポートが表示されます。既定のトークンでは、そのアドレス用にそのまま実行できる `dw env:set` コマンドも表示します。別のターミナルから接続します。
+
+```bash
+dw env:set local --server=http://127.0.0.1:8080 --token=dev-token --make-default
+dw doctor
+```
+
+データは実行をまたいで保持されます。プロファイルが既定の場所にある場合、データディレクトリは `~/.config/dw/dev-server` です。プロファイルファイルと同様に `XDG_CONFIG_HOME` と `DW_CONFIG_HOME` に従います。1つのデータディレクトリを同時に使える開発用 Server は1つだけです。古い `dw` のデータディレクトリは初回起動時にその場でアップグレードされ、新しい `dw` が書き込んだものは拒否されます。Ctrl+C または SIGTERM で Server が停止し、データは保持されます。
+
+認証は常に有効です。既定のトークンは `dev-token` です。`--token` または `--token-file` で指定した独自のトークンは表示されず、エラーにはトークンファイル名が示されますが内容は示されません。トークンファイルは所有者だけがアクセスできる権限で作成します。
+
+```bash
+(umask 077; printf '%s\n' "$DEV_TOKEN" > ./dev.token)
+dw server:start-dev --port=0 --token-file=./dev.token
+printf '%s\n' "$DEV_TOKEN" | dw server:start-dev --token-file=-
+```
+
+トークンファイルには、トークンだけを1行の UTF-8 テキストとして書きます。末尾の改行1つは無視されます。標準入力から読む場合は `--token-file=-` と書いてください。`--token-file -` は値の指定なしとして扱われます。
+
+次の場合、コマンドは終了コード 2 で起動を拒否します。
+
+- `--host` がループバックアドレスでない、または `--db` が `sqlite` でない。
+- `--token` と `--token-file` を同時に指定した、またはトークンが空である。
+- 標準入力が端末のときに `--token-file=-` を使った（入力したトークンが画面に表示されるため）。
+- トークンファイルが通常ファイルでない、または Unix でほかのユーザーが所有しているか、グループやその他のユーザーの権限ビットが立っている（`chmod 600` を使います）。
+- トークンファイルが有効な UTF-8 でない、バイトオーダーマークで始まる、4096 バイトを超える、または複数行や前後の空白を含む。
+
+トークンの問題は、データディレクトリやデータベースを作成する前に拒否されます。ほかの開発用 Server が使用中のデータディレクトリや、共有・リンク・置き換えられたデータディレクトリも拒否します。トークンファイルの規則の全一覧は [CLI 2.15.0 のリリースノート](https://github.com/durable-workflow/cli/releases/tag/2.15.0)を参照してください。
+
+2.9.0 より前の `dw` リリースの `server:start-dev` は別物です。設定済みの既存 Laravel プロジェクトで `php artisan serve` を実行し、`PATH` 上の PHP が必要です。ここで説明した開発用 Server を使うには、[CLI ガイド](/docs/polyglot/cli)に従って `dw` を更新してください。
 
 公開イメージを使うスタンドアロン Durable Workflow Server は、[サービスクイックスタート](/docs/quickstart)に従ってください。
 
