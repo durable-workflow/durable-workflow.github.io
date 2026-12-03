@@ -1266,6 +1266,8 @@ fn round_trip() -> Result<()> {
 auf ihre serialisierbare Eingabe an. Verwenden Sie die öffentlichen Hilfsmethoden
 nur, wenn ein Programm direkt eine Envelope austauschen muss.
 
+Wenn der gewünschte Serde-Typ eine Map wie `BTreeMap` oder `HashMap` ist, kann Rust ein leeres PHP-Array (`[]`) als leere Map dekodieren. Das gilt auch für verschachtelte Felder. Eine nicht leere Liste lässt sich weiterhin nicht als Map dekodieren. Rust kodiert eine leere Map als Avro-Map. Beim Dekodieren als `serde_json::Value` bleiben `[]` und `{}` unterscheidbar.
+
 ## Aktivitäts-Heartbeats {#activity-heartbeats}
 
 Für entfernte Aktivitäten gibt `ActivityContext::heartbeat(...).await` einen `Result<ActivityHeartbeatResponse>` zurück. Geben Sie Fehler weiter und prüfen Sie bei einer erfolgreichen Antwort `should_stop()`. Fehler direkter Anfragen umfassen `Error::Transport` und typisierte HTTP-Ablehnungen als `Error::ActivityTaskRejected`. Eine kooperativ überwachte Beanspruchung kann stattdessen bei fehlgeschlagenen Heartbeat- oder Besitzprüfungen `Error::ActivityExecutionAbandoned` zurückgeben. Stoppen Sie externe Arbeit nach Verlust der Befugnis. Verlassen Sie sich nicht darauf, dass ein Callback immer den Bereinigungscode der Anwendung erreicht.

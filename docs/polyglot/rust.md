@@ -1246,6 +1246,8 @@ fn round_trip() -> Result<()> {
 automatically to their serializable input. Use the public helpers only when a
 program needs to exchange an envelope directly.
 
+When the requested Serde type is a map such as `BTreeMap` or `HashMap`, Rust can decode an empty PHP array (`[]`) as an empty map, including in a nested field. A nonempty list still fails to decode into a map. Rust encodes an empty map as an Avro map, and decoding to `serde_json::Value` preserves the distinction between `[]` and `{}`.
+
 ## Activity heartbeats {#activity-heartbeats}
 
 For remote activities, `ActivityContext::heartbeat(...).await` returns a `Result<ActivityHeartbeatResponse>`. Propagate errors and inspect `should_stop()` on a successful response. Direct request failures include `Error::Transport` and typed `Error::ActivityTaskRejected` HTTP refusals. A cooperatively supervised claim can instead return `Error::ActivityExecutionAbandoned` when heartbeat or ownership checks fail. Stop external work after losing authority. Do not assume a callback always reaches application cleanup code.

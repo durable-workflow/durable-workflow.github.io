@@ -1238,6 +1238,8 @@ fn round_trip() -> Result<()> {
 automaticamente à entrada serializável. Use os auxiliares públicos somente
 quando um programa precisar trocar um envelope diretamente.
 
+Quando o tipo Serde solicitado é um mapa como `BTreeMap` ou `HashMap`, o Rust pode decodificar um array PHP vazio (`[]`) como um mapa vazio, inclusive em campos aninhados. A decodificação de uma lista com elementos como mapa continua falhando. O Rust codifica um mapa vazio como mapa Avro, e a decodificação em `serde_json::Value` mantém a distinção entre `[]` e `{}`.
+
 ## Heartbeats de atividade {#activity-heartbeats}
 
 Para atividades remotas, `ActivityContext::heartbeat(...).await` retorna `Result<ActivityHeartbeatResponse>`. Propague erros e inspecione `should_stop()` em uma resposta bem-sucedida. Falhas de requisições diretas incluem `Error::Transport` e recusas HTTP tipadas como `Error::ActivityTaskRejected`. Uma reivindicação com supervisão cooperativa pode retornar `Error::ActivityExecutionAbandoned` quando heartbeats ou verificações de posse falham. Pare o trabalho externo ao perder autoridade. Não suponha que um callback sempre alcance o código de limpeza da aplicação.

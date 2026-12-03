@@ -1262,6 +1262,8 @@ fn round_trip() -> Result<()> {
 l’enveloppe à leur entrée sérialisable. Utilisez les fonctions publiques
 uniquement lorsqu’un programme doit échanger directement une enveloppe.
 
+Lorsque le type Serde demandé est une map comme `BTreeMap` ou `HashMap`, Rust peut décoder un tableau PHP vide (`[]`) en map vide, y compris dans un champ imbriqué. Une liste non vide provoque toujours une erreur au décodage en map. Rust encode une map vide au format map Avro. Le décodage en `serde_json::Value` conserve la distinction entre `[]` et `{}`.
+
 ## Heartbeats d’activité {#activity-heartbeats}
 
 Pour les activités distantes, `ActivityContext::heartbeat(...).await` renvoie `Result<ActivityHeartbeatResponse>`. Propagez les erreurs et vérifiez `should_stop()` sur une réponse réussie. Les erreurs des requêtes directes comprennent `Error::Transport` et les refus HTTP typés `Error::ActivityTaskRejected`. Une tâche à supervision coopérative peut renvoyer `Error::ActivityExecutionAbandoned` lorsque les heartbeats ou les vérifications de possession échouent. Arrêtez le travail externe après la perte d’autorité. Ne supposez pas qu’un callback atteint toujours le nettoyage applicatif.

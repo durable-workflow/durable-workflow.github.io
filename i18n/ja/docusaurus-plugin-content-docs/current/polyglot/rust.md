@@ -947,6 +947,8 @@ fn round_trip() -> Result<()> {
 
 `start_workflow` と `start_workflow_with_options` は、シリアライズ可能な入力にこのエンベロープを自動適用します。プログラムが直接エンベロープを交換する必要がある場合だけ公開ヘルパーを使います。
 
+指定した Serde 型が `BTreeMap` や `HashMap` などのマップ型であれば、Rust は PHP の空配列 (`[]`) を空のマップとしてデコードできます。ネストされたフィールドにも適用されます。要素があるリストをマップにデコードすると引き続きエラーになります。Rust は空のマップを Avro マップとしてエンコードします。`serde_json::Value` にデコードした場合は `[]` と `{}` の区別が保たれます。
+
 ## アクティビティのハートビート {#activity-heartbeats}
 
 リモートアクティビティでは、`ActivityContext::heartbeat(...).await` は `Result<ActivityHeartbeatResponse>` を返します。エラーを伝播し、成功応答では `should_stop()` を確認してください。直接リクエストの失敗には `Error::Transport` と、型付き HTTP 拒否の `Error::ActivityTaskRejected` があります。協調的な監督下のタスクは、ハートビートや所有権の確認に失敗すると `Error::ActivityExecutionAbandoned` を返す場合があります。権限を失ったら外部処理を止めてください。コールバックが必ずアプリケーションの後始末に到達するとは考えないでください。
