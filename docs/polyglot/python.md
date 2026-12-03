@@ -822,6 +822,11 @@ newly claimed update or bind them to a typed handler, it fails the update
 before calling the handler. The worker reports `update_argument_decode_failed`
 with a fixed message, and the workflow run continues.
 
+Without payload protection, Native Server refuses arguments that do not match
+the run's handler contract at submission with `invalid_update_arguments`. The
+worker never claims that update. With payload protection, the worker checks
+the arguments.
+
 On Native Server 3.35.0, the caller's failed update receipt carries a failure
 message and ID. The exception type appears in the unprotected
 `UpdateCompleted` history event only. With payload protection, Native records

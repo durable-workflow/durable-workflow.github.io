@@ -1224,6 +1224,8 @@ diretamente. Uma atualização é uma mutação durável de workflow com resulta
 
 ### Falhas de entrada e replay de atualizações {#update-input-and-replay-failures}
 
+Esse comportamento vale a partir do SDK Rust 5.4.0.
+
 Se o worker não conseguir decodificar os argumentos de uma atualização
 aceita, a atualização falha com `update_argument_decode_failed` e uma
 mensagem fixa. A execução do workflow continua. Os clientes podem chamar
@@ -1231,6 +1233,8 @@ mensagem fixa. A execução do workflow continua. Os clientes podem chamar
 identificadores do workflow, da execução, da atualização e da falha. Um
 handler Avro que faz a conversão dos próprios argumentos pode retornar
 `Error::UpdateArgumentDecode` se essa conversão falhar.
+
+Sem proteção de payload, o Native Server recusa, no envio, argumentos que não correspondem ao contrato do handler da execução e retorna `invalid_update_arguments`. A atualização não é atribuída a nenhum worker. Com proteção de payload, o worker verifica os argumentos.
 
 No Native Server 3.35.0, o recibo de falha entregue ao chamador contém uma mensagem e um ID de falha. O tipo de exceção aparece somente no evento de histórico `UpdateCompleted` sem proteção. Com proteção de payload, o Native registra `ProtectedUpdateFailed` e devolve a mensagem genérica “Protected update execution failed.”. [Server #1508](https://github.com/durable-workflow/server/issues/1508) acompanha a preservação do código fixo em falhas protegidas.
 

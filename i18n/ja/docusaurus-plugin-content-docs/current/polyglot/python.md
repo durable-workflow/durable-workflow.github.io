@@ -595,6 +595,8 @@ Python Worker は Server へクエリタスク結果を返して、ルーティ�
 
 Python SDK 2.37.0 以降では、ワーカーが新しく割り当てられた更新の引数をデコードできない場合や、型付きハンドラーに結び付けられない場合、ハンドラーを呼び出す前に更新を失敗させます。ワーカーは固定メッセージ付きで `update_argument_decode_failed` を報告し、ワークフローの実行は続行します。
 
+ペイロード保護を使わない場合、Native Server は実行に登録されたハンドラーの契約に合わない引数を送信時に `invalid_update_arguments` で拒否します。その更新はワーカーに割り当てられません。ペイロード保護を使う場合は、ワーカーが引数を検査します。
+
 Native Server 3.35.0 では、呼び出し元に返る更新失敗のレシートに失敗メッセージと ID が含まれます。例外タイプは、保護されていない更新の履歴イベント `UpdateCompleted` にのみ記録されます。ペイロード保護を使うと、Native は `ProtectedUpdateFailed` を記録し、汎用メッセージ「Protected update execution failed.」を返します。[Server #1508](https://github.com/durable-workflow/server/issues/1508) では、保護された失敗に固定コードを保持する作業を追跡しています。
 
 リプレイ中に履歴に確定した更新の入力または結果を読み取れない場合、ワークフロータスクは履歴イベントのシーケンス番号とともに `payload_type_mismatch` で失敗します。ハンドラーが存在しない場合は `update_handler_unavailable` で失敗します。どちらの場合も互換性のあるワーカーが同じ実行を再開できます。成功として記録された更新のリプレイでハンドラーが例外を送出した場合、結果をエンコードできない場合、または異なる結果が返る場合は、`recorded_command_detail_mismatch` によりリプレイが停止し、修復が必要です。

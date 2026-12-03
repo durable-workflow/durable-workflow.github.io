@@ -1040,6 +1040,8 @@ Los workers registran manejadores con nombre mediante `Worker::register_update`;
 
 ### Fallos de entrada y reproducción de actualizaciones {#update-input-and-replay-failures}
 
+Este comportamiento está disponible desde la versión 5.4.0 del SDK de Rust.
+
 Si el worker no puede decodificar los argumentos de una actualización
 aceptada, la actualización falla con `update_argument_decode_failed` y un
 mensaje fijo. La ejecución del workflow continúa. Los clientes pueden llamar a
@@ -1047,6 +1049,8 @@ mensaje fijo. La ejecución del workflow continúa. Los clientes pueden llamar a
 los identificadores del workflow, la ejecución, la actualización y el fallo.
 Un manejador Avro que asigna sus propios argumentos puede devolver
 `Error::UpdateArgumentDecode` si esa asignación falla.
+
+Sin protección de payloads, Native Server rechaza al enviar la actualización los argumentos que no coinciden con el contrato del manejador de la ejecución y devuelve `invalid_update_arguments`. Ningún worker recibe esa actualización. Con protección de payloads, el worker comprueba los argumentos.
 
 En Native Server 3.35.0, el recibo de la actualización fallida incluye un mensaje y un ID de fallo. El tipo de excepción solo aparece en el evento de historial `UpdateCompleted` sin protección. Con protección de payloads, Native registra `ProtectedUpdateFailed` y devuelve el mensaje genérico «Protected update execution failed.». [Server #1508](https://github.com/durable-workflow/server/issues/1508) sigue el trabajo para conservar el código fijo en los fallos protegidos.
 
