@@ -595,7 +595,7 @@ async fn start(client: &Client) -> Result<()> {
 }
 ```
 
-两个值均以秒为单位，必须为正数，且运行超时不能超过执行超时。现有 `Client::start_workflow` 便捷方法使用 `WorkflowStartOptions::default()`：执行超时 3600 秒，运行超时 600 秒。Server 的截止时间及继续为新运行语义见[超时](/docs/features/timeouts)。
+`Client::start_workflow` 默认不设置这两个超时。若要指定截止时间，请使用整数秒。传入 `0` 可清除对应设置。同时设置二者时，运行超时不能超过执行超时。SDK 会在请求中省略未设置的超时，服务器会应用命名空间策略。若无适用的限制，则该超时没有期限。截止时间和继续为新运行的行为见[超时](/docs/features/timeouts)。
 
 这些是工作流策略，不是 HTTP 或结果轮询超时。尤其是 `WorkflowResultOptions::timeout` 仅停止本地 `result()` 调用等待。它不会关闭、取消或以其他方式更改工作流运行。调用方可以检查返回标识并再次等待。通过 `WorkflowStartOptions` 配置的执行或运行截止时间是持久 Server 状态；到期时，Server 以终态 `timed_out` 结果关闭运行。
 
@@ -933,6 +933,8 @@ fn round_trip() -> Result<()> {
 ```
 
 `start_workflow` 和 `start_workflow_with_options` 自动将此封装应用到其可序列化输入。仅在程序需要直接交换封装时使用公开辅助函数。
+
+当目标 Serde 类型为 `BTreeMap` 或 `HashMap` 等映射类型时，Rust 可以将 PHP 空数组 (`[]`) 解码为空映射，嵌套字段也适用。非空列表仍无法解码为映射。Rust 将空映射编码为 Avro 映射。解码为 `serde_json::Value` 时，`[]` 与 `{}` 仍可区分。
 
 ## 活动心跳 {#activity-heartbeats}
 

@@ -794,11 +794,7 @@ async fn start(client: &Client) -> Result<()> {
 }
 ```
 
-Ambos os valores são em segundos, devem ser positivos e o timeout de run não
-pode exceder o timeout de execução. O método de conveniência existente
-`Client::start_workflow` usa `WorkflowStartOptions::default()`: timeout de
-execução de 3600 segundos e de run de 600 segundos. Veja
-[Timeouts](/docs/features/timeouts) para a semântica de prazos e continuar como novo do servidor.
+`Client::start_workflow` deixa os dois timeouts sem valor. Defina o prazo em segundos inteiros ou passe `0` para limpar a opção. Quando ambos estiverem definidos, o timeout do run não pode exceder o timeout da execução. O SDK omite os timeouts sem valor. O servidor aplica a política do namespace, e um timeout sem limite aplicável fica sem prazo. Veja [Timeouts](/docs/features/timeouts) para os prazos e o comportamento de continue-as-new.
 
 Esses são parâmetros de política do workflow, não timeouts HTTP ou de polling
 de resultado. Em particular, `WorkflowResultOptions::timeout` apenas faz a
@@ -1241,6 +1237,8 @@ fn round_trip() -> Result<()> {
 `start_workflow` e `start_workflow_with_options` aplicam esse envelope
 automaticamente à entrada serializável. Use os auxiliares públicos somente
 quando um programa precisar trocar um envelope diretamente.
+
+Quando o tipo Serde solicitado é um mapa como `BTreeMap` ou `HashMap`, o Rust pode decodificar um array PHP vazio (`[]`) como um mapa vazio, inclusive em campos aninhados. A decodificação de uma lista com elementos como mapa continua falhando. O Rust codifica um mapa vazio como mapa Avro, e a decodificação em `serde_json::Value` mantém a distinção entre `[]` e `{}`.
 
 ## Heartbeats de atividade {#activity-heartbeats}
 
