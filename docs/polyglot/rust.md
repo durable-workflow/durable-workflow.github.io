@@ -495,6 +495,31 @@ Heartbeat availability follows actual claimed tasks, including input/history loa
 
 Handlers are async futures on Tokio and must yield for other work to progress. Use `tokio::task::spawn_blocking` or a separate process for blocking work, with an explicit cancellation and shutdown boundary. Raising concurrency does not provide CPU isolation or make a detached thread cancellable. See the [Worker API](https://rust.durable-workflow.com/durable_workflow/struct.Worker.html) for the installed SDK's controls.
 
+## Positional activity arguments {#positional-activity-arguments}
+
+An activity receives an ordered list of arguments. A Rust tuple supplies
+the same positions as the PHP argument array. Both calls below pass the
+order ID and the amount as two arguments.
+
+```rust
+let receipt: String = context
+    .activity_typed("orders.charge", ("order-42", 500_u64))
+    .await?;
+```
+
+```php
+$receipt = $context->activity('orders.charge', ['order-42', 500]);
+```
+
+Use `Worker::register_typed_activity_args` with a tuple such as `(String, u64)`
+to read both arguments in a Rust activity. In PHP, declare those two
+parameters after the activity context.
+
+For one argument whose value is a list, pass `(vec![12_u64, 34],)` in Rust
+or `[[12, 34]]` in PHP. The existing `Worker::register_typed_activity`
+API can receive that list as `Vec<u64>`. With the positional API, declare
+the input as `(Vec<u64>,)`.
+
 ## Received activity retry budgets {#activity-retry-info}
 
 Rust SDK **4.8.0 or newer** exposes `ActivityContext::retry_info()` in service activity handlers. Check the installed crate in `Cargo.lock`: the separately selected installation pin above can be older. The returned `ActivityRetryInfo` preserves the original `attempt_number()` and received `policy()` JSON, including unknown fields. It is an immutable snapshot of this invocation, independent of mutable compatibility fields on the context.

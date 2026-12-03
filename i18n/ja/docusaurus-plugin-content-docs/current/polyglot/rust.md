@@ -361,6 +361,31 @@ let mut worker = Worker::new(client.clone(), "payments")
 
 ハンドラーは Tokio の async future であり、他の処理が進むよう実行権を譲る必要があります。ブロックする処理には `tokio::task::spawn_blocking` または別プロセスを使い、キャンセルと終了の境界を明示してください。並行数を増やしても CPU は分離されず、切り離されたスレッドがキャンセル可能になるわけでもありません。インストールした SDK の [Worker API](https://rust.durable-workflow.com/durable_workflow/struct.Worker.html) を参照してください。
 
+## アクティビティの位置引数 {#positional-activity-arguments}
+
+アクティビティは順序付きの引数リストを受け取ります。Rust のタプルの各要素は、
+PHP の引数配列の同じ位置に対応します。以下のどちらの呼び出しも、注文 ID と
+金額を 2 つの引数として渡します。
+
+```rust
+let receipt: String = context
+    .activity_typed("orders.charge", ("order-42", 500_u64))
+    .await?;
+```
+
+```php
+$receipt = $context->activity('orders.charge', ['order-42', 500]);
+```
+
+Rust のアクティビティで両方の引数を受け取るには、`(String, u64)` などの
+タプルを入力型として `Worker::register_typed_activity_args` で登録します。
+PHP では、アクティビティコンテキストの後に 2 つの引数を宣言します。
+
+リストを 1 つの引数として渡すには、Rust では `(vec![12_u64, 34],)`、PHP では
+`[[12, 34]]` を使います。既存の `Worker::register_typed_activity` では、
+そのリストを `Vec<u64>` として受け取れます。位置引数の API では入力型を
+`(Vec<u64>,)` にします。
+
 ## 受信したアクティビティのリトライ予算 {#activity-retry-info}
 
 Rust SDK **4.8.0 以降**では、サービスモードのアクティビティハンドラーで `ActivityContext::retry_info()` を使えます。`Cargo.lock` でインストール済み crate を確認してください。上の独立したインストール指定は旧版の場合があります。返される `ActivityRetryInfo` は、元の `attempt_number()` と受信した `policy()` JSON を未知のフィールドも含めて保持します。この呼び出しの変更不能なスナップショットであり、コンテキストの変更可能な互換性フィールドには依存しません。

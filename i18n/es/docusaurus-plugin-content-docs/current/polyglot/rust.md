@@ -432,6 +432,31 @@ La disponibilidad anunciada en heartbeats sigue las tareas realmente reclamadas,
 
 Los handlers son futures async de Tokio y deben ceder el control. Use `tokio::task::spawn_blocking` o un proceso separado para trabajo bloqueante, con límites explícitos de cancelación y apagado. Aumentar concurrencia no aísla CPU ni hace cancelable un thread desacoplado. Consulte la [API de Worker](https://rust.durable-workflow.com/durable_workflow/struct.Worker.html) del SDK instalado.
 
+## Argumentos posicionales de una actividad {#positional-activity-arguments}
+
+Una actividad recibe una lista ordenada de argumentos. Una tupla de Rust
+ocupa las mismas posiciones que el array de argumentos de PHP. Las dos
+llamadas pasan el identificador del pedido y el importe como dos argumentos.
+
+```rust
+let receipt: String = context
+    .activity_typed("orders.charge", ("order-42", 500_u64))
+    .await?;
+```
+
+```php
+$receipt = $context->activity('orders.charge', ['order-42', 500]);
+```
+
+Usa `Worker::register_typed_activity_args` con una tupla como `(String, u64)`
+para leer ambos argumentos en una actividad de Rust. En PHP, declara esos
+dos parámetros después del contexto de la actividad.
+
+Si el único argumento es una lista, pasa `(vec![12_u64, 34],)` en Rust o
+`[[12, 34]]` en PHP. La API existente `Worker::register_typed_activity`
+puede recibir la lista como `Vec<u64>`. Con la API posicional, declara
+la entrada como `(Vec<u64>,)`.
+
 ## Presupuestos de reintento recibidos por la actividad {#activity-retry-info}
 
 Rust SDK **4.8.0 o posterior** ofrece `ActivityContext::retry_info()` en los manejadores de actividades del servicio. Comprueba el crate instalado en `Cargo.lock`: la versión de instalación seleccionada por separado arriba puede ser anterior. El `ActivityRetryInfo` devuelto conserva el `attempt_number()` original y el JSON de `policy()` recibido, incluidos los campos desconocidos. Es una instantánea inmutable de esta invocación, independiente de los campos de compatibilidad mutables del contexto.
