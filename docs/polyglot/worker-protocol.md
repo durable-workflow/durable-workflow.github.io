@@ -291,7 +291,7 @@ When completing a workflow task, the external worker submits a list of typed com
 | `record_version_marker` | `change_id`, `version`, `min_supported`, `max_supported` | Record a versioning decision |
 | `upsert_search_attributes` | `attributes` | Upsert indexed metadata on the workflow run |
 
-`schedule_activity` accepts optional `retry_policy`, `start_to_close_timeout`,
+`schedule_activity` accepts optional `queue`, `retry_policy`, `start_to_close_timeout`,
 `schedule_to_start_timeout`, `schedule_to_close_timeout`, and
 `heartbeat_timeout` fields. `retry_policy` uses `max_attempts`,
 `backoff_seconds`, and `non_retryable_error_types`.

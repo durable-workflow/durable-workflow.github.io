@@ -247,7 +247,7 @@ Worker は `task` についてルート固有の想定をする前に `poll_stat
 | `record_version_marker` | `change_id`, `version`, `min_supported`, `max_supported` | バージョニング判断を記録 |
 | `upsert_search_attributes` | `attributes` | ワークフロー実行のインデックス付きメタデータを upsert |
 
-`schedule_activity` は任意の `retry_policy`、`start_to_close_timeout`、`schedule_to_start_timeout`、`schedule_to_close_timeout`、`heartbeat_timeout` を受け入れます。`retry_policy` は `max_attempts`、`backoff_seconds`、`non_retryable_error_types` を使います。
+`schedule_activity` は任意の `queue`、`retry_policy`、`start_to_close_timeout`、`schedule_to_start_timeout`、`schedule_to_close_timeout`、`heartbeat_timeout` を受け入れます。`retry_policy` は `max_attempts`、`backoff_seconds`、`non_retryable_error_types` を使います。
 
 `max_attempts` は初回を含む総試行回数です。`backoff_seconds` を使い切ると、最後の値を繰り返します。`max_attempts: 5` と `backoff_seconds: [1, 2]` の場合、4 回のリトライ前の待機時間は `[1, 2, 2, 2]` 秒です。空のリスト `backoff_seconds: []` は、試行回数とタイムアウトの制限内で、バックオフなしの即時リトライを要求します。
 
