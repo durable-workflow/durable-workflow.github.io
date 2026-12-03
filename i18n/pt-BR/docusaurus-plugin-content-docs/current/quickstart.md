@@ -44,11 +44,8 @@ exibe um identificador de workflow, `status=completed` e `Hello, <language>!`.
 O modo serviço não exige Laravel. O caminho para Laravel integrado aparece
 separadamente no fim deste guia.
 
-O SDK Go está em prévia e ainda não tem versão com tag, por isso este guia de
-início rápido com artefatos publicados não o inclui. Para experimentar Go, siga
-o [guia do SDK Go](/docs/polyglot/go/#run-from-source) e execute o primeiro
-workflow a partir de uma cópia do código-fonte com um servidor de
-desenvolvimento local.
+O [guia do SDK Go](/docs/polyglot/go/#run-from-source) mostra como instalar a prévia `v0.1.0` e executar o primeiro workflow em um servidor de desenvolvimento local.
+[Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 ## 1. Escolha seu runtime em modo serviço {#1-choose-your-service-mode-runtime}
 

@@ -62,10 +62,11 @@ versionado por separado.
   tiempos de espera de actividades, señales, consultas mediante reproducción,
   cancelación/terminación y resultados tipados en la versión mínima actual.
   Su alcance supera el de un adaptador de protocolo.
-- Go está en versión preliminar y no tiene ninguna versión etiquetada. Permite
-  escribir workflows, actividades, señales, consultas y actualizaciones tipados
-  con el mismo protocolo; consulta la [guía del SDK de Go](/docs/polyglot/go/)
-  para conocer su alcance actual.
+- Go `v0.1.0` está disponible como versión preliminar instalable. Admite
+  workflows, actividades, señales, consultas y actualizaciones tipadas con el
+  mismo protocolo. Consulta la [guía del SDK de Go](/docs/polyglot/go/) para
+  conocer su alcance actual.
+  [Calificación de la versión preliminar](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 Los SDK publicados y la versión preliminar de Go usan el mismo modelo de
 ejecución duradera y protocolo público. Los workflows hijos y actividades entre lenguajes usan tipos de cadena registrados

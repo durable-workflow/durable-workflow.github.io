@@ -40,7 +40,8 @@ import ProductPromotion from '@site/src/components/ProductPromotion';
 
 サービスモードに Laravel は不要です。Laravel 組み込みモードは、このガイドの最後で説明します。
 
-Go SDK はプレビュー版でタグ付きリリースがないため、公開済み成果物を使うこのクイックスタートには含まれていません。Go を試すには、[Go SDK ガイド](/docs/polyglot/go/#run-from-source)に従い、ソースのチェックアウトからローカルの開発用サーバーに対して最初のワークフローを実行してください。
+[Go SDK ガイド](/docs/polyglot/go/#run-from-source)に従ってプレビュー `v0.1.0` をインストールし、ローカルの開発用サーバーで最初のワークフローを実行できます。
+[プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 ## 1. サービスモードのランタイムを選ぶ {#1-choose-your-service-mode-runtime}
 

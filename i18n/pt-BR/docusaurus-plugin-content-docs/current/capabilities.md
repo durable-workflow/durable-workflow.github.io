@@ -30,7 +30,7 @@ metadados de release, não a este resumo de capacidades.
 | Engine Laravel embutida | 2.0 estável | Modo de implantação separado dentro da aplicação com `durable-workflow/workflow`, com seu próprio runtime de autoria, engine de persistência, filas e replay. |
 | SDK Python | 2.0 estável | SDK oficial de workflows/atividades determinísticos no modo de serviço, além de cliente operacional e do plano de controle para o runtime de um namespace Cloud ou Server auto-hospedado. Exige Python 3.10 ou mais recente. |
 | SDK Rust | 2.0 estável | SDK oficial de workflows/atividades determinísticos no modo de serviço, serviço de worker e cliente do plano de controle para o runtime de um namespace Cloud ou Server auto-hospedado. Exige Rust 1.86 ou mais recente. |
-| SDK Go | Prévia, sem versão com tag | Cliente e worker de workflows/atividades `go.durable-workflow.com/sdk` no modo de serviço para um Server nativo auto-hospedado. Não deve ser usado em produção. Exige Go 1.26 ou 1.27. |
+| SDK Go | Prévia `v0.1.0` | Cliente e worker de workflows/atividades `go.durable-workflow.com/sdk` no modo de serviço para um Server nativo auto-hospedado. Não deve ser usado em produção. Exige Go 1.26 ou 1.27. |
 | Server | 2.0 estável | Runtime auto-hospedado, implementado em PHP e neutro em relação à linguagem, para os protocolos v2 do plano de controle e de workers. |
 | Waterline | 2.0 estável | O Cloud inclui Managed Waterline; operadores auto-hospedados implantam separadamente a imagem do serviço contra um namespace do Server; o modo Laravel embutido instala o pacote Composer e lê em processo o estado pertencente à aplicação. |
 
@@ -45,7 +45,7 @@ atividades e serviços de worker, não apenas chamadas brutas de protocolo.
 Python combina autoria de workflows com interfaces de cliente para namespaces,
 agendamentos, workers, filas, histórico, reparo e outras operações.
 
-Go está em prévia e ainda não tem versão com tag. O
+Go `v0.1.0` está disponível como prévia para desenvolvimento e avaliação. O
 [guia do SDK Go](/docs/polyglot/go/) descreve o que ele suporta hoje:
 workflows e atividades tipados, temporizadores duráveis, sinais, condições,
 consultas, atualizações, efeitos colaterais, continue-as-new, pedidos de
@@ -53,6 +53,7 @@ cancelamento cooperativo, heartbeats de atividade, replay offline e as
 métricas compartilhadas. Ele ainda não oferece workflows filhos, grupos
 paralelos, marcadores de versão, sagas, opções de atividade nem streams de
 workflow, e as linhas abaixo não o abrangem.
+[Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 O modo Laravel embutido continua sendo uma implantação PHP separada dentro
 da aplicação; ele não é necessário para clientes ou workers PHP no modo de

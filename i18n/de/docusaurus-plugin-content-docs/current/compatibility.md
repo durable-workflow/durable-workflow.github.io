@@ -329,7 +329,7 @@ Jede Veröffentlichung muss Paketmetadaten, Veröffentlichungshinweise, Installa
 - [PHP-SDK](/docs/polyglot/php): PHP-Client und -Worker
 - [Python-SDK](/docs/polyglot/python): Python-Client und -Worker
 - [Rust-SDK](/docs/polyglot/rust): Rust-Client und -Worker
-- [Go-SDK (Vorschau)](/docs/polyglot/go): Go-Client und -Worker, noch kein getaggtes Release
+- [Go-SDK (Vorschau)](/docs/polyglot/go) — Go-Client und -Worker, veröffentlichte Vorschau `v0.1.0`. [Qualifizierung der Vorschau](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - [CLI](/docs/polyglot/cli): Befehlszeilenschnittstelle
 - [Migrationsleitfaden](/docs/migration): Migration von v1 zu v2
 - [PHP-Workflow `docs/api-stability.md`](https://github.com/durable-workflow/workflow/blob/main/docs/api-stability.md): paketspezifische Stabilität des PHP-Workflow-Pakets

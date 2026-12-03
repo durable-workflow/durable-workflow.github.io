@@ -19,10 +19,7 @@ keywords:
 
 :::caution プレビュー
 
-Go SDK にはまだタグ付きリリースがありません。API は予告なく変更される可能性があり、
-本番環境での利用には適していません。最初のタグ付きリリースは `v0.1.0` を予定しています。
-本番のワークロードには [PHP](./php.md)、[Python](./python.md)、
-[Rust](./rust.md) の SDK を使ってください。
+Go SDK `v0.1.0` は開発および評価向けのプレビューです。API は v1 までに変更される可能性があります。バージョン間のリプレイ、デコードエラーからの完全な復旧、インストール済み SDK でのワーカーのライフサイクル試験は、プレビュー終了までに検証が必要です。[プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739)を参照してください。
 
 :::
 
@@ -59,18 +56,15 @@ Go SDK が現在対応している内容だけを扱います。
 
 ## インストール {#install}
 
-まだタグ付きのバージョンがないため、`go get` でインストールできるものはありません。
-`v0.1.0` の公開後は、次のコマンドでモジュールに SDK を追加します。
+Go モジュールで公開済みのプレビューをインストールします。
 
 ```sh
 go get go.durable-workflow.com/sdk@v0.1.0
 ```
 
-それまでは、ソースのチェックアウトから SDK を実行してください。
+## 最初のワークフローを実行する {#run-from-source}
 
-## ソースから最初のワークフローを実行する {#run-from-source}
-
-Go 1.26 または 1.27、Git、そして開発用サーバーを提供する
+Go 1.26 または 1.27、`curl`、そして開発用サーバーを提供する
 [Durable Workflow CLI](./cli.mdx) が必要です。SDK は例とテストのために CLI 2.15.0 を
 固定しています。一つ目のターミナルで、非公開のトークンファイルを使ってサーバーを起動します。
 
@@ -82,17 +76,19 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
   --data-dir="$workdir/data" --token-file="$workdir/token"
 ```
 
-二つ目のターミナルで SDK をクローンし、その例を実行します。`PORT` はサーバーが表示した
-ポートに、`/path/to/workdir` は一つ目のターミナルに表示されたディレクトリに置き換えてください。
+別のターミナルで空のディレクトリを開きます。`PORT` をサーバーが表示したポート番号に、`/path/to/workdir` を最初のターミナルで表示されたディレクトリに置き換えます。
 
 ```sh
-git clone https://github.com/durable-workflow/sdk-go.git
-cd sdk-go
-DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run ./examples/firstworkflow
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.1.0/examples/firstworkflow/main.go
+go mod init hello-workflow
+go get go.durable-workflow.com/sdk@v0.1.0
+DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 この例は Go の Worker を登録して実行を開始し、そのワークフロータスクを完了して
 `Hello, Durable Workflow!` を表示します。
+
+リポジトリをクローンしてサンプルを実行する方法は、[リポジトリのクイックスタート](https://github.com/durable-workflow/sdk-go/tree/v0.1.0#run-your-first-workflow)を参照してください。
 
 ## ワークフローとアクティビティに名前を付ける {#typed-references}
 
@@ -504,7 +500,6 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 プレビュー版では、次の機能をまだ提供していません。
 
-- タグ付きリリースと `go get` によるインストール
 - 子ワークフロー、並列グループ、最初に完了したものの選択
 - タイムアウトや再試行ポリシーなどの呼び出しごとのアクティビティオプションと、
   ローカルアクティビティ

@@ -72,7 +72,7 @@ L'ensemble de SDK officiels reste volontairement limité :
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json), acteur `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), acteurs `rust_sdk`, `rust_worker` et `rust_sdk_client` |
 | TypeScript | `demand_driven` | Aucun | Les contrats publics doivent rester implémentables en TypeScript sans refonte du protocole. |
-| Go | `approved_prototype` | En attente. Module `go.durable-workflow.com/sdk`, voir le [guide du SDK Go](/docs/polyglot/go/) | [Plan de qualification Go v0](https://github.com/durable-workflow/sdk-go/issues/1) |
+| Go | `approved_prototype` | `go.durable-workflow.com/sdk` `v0.1.0` (préversion), voir le [guide du SDK Go](/docs/polyglot/go/) | [Plan de qualification Go v0](https://github.com/durable-workflow/sdk-go/issues/1) |
 | Java | `demand_driven` | Aucun | Les contrats publics doivent rester implémentables en Java sans refonte du protocole. |
 | .NET | `demand_driven` | Aucun | Les contrats publics doivent rester implémentables en .NET sans refonte du protocole. |
 

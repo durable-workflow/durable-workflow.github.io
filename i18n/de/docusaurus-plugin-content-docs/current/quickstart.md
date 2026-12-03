@@ -40,7 +40,8 @@ import ProductPromotion from '@site/src/components/ProductPromotion';
 
 Der Dienstmodus benötigt Laravel nicht. Der Weg für eingebettetes Laravel steht am Ende dieses Leitfadens.
 
-Das Go-SDK befindet sich in der Vorschau und hat noch kein getaggtes Release. Dieser Schnellstart mit veröffentlichten Artefakten enthält es deshalb nicht. Um Go auszuprobieren, folgen Sie dem [Leitfaden zum Go-SDK](/docs/polyglot/go/#run-from-source) und führen den ersten Workflow aus einem Quellcode-Checkout gegen einen lokalen Entwicklungsserver aus.
+Im [Leitfaden zum Go-SDK](/docs/polyglot/go/#run-from-source) installieren Sie die Vorschau `v0.1.0` und führen den ersten Workflow auf einem lokalen Entwicklungsserver aus.
+[Qualifizierung der Vorschau](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 ## 1. Eine Laufzeitumgebung im Dienstmodus wählen {#1-choose-your-service-mode-runtime}
 

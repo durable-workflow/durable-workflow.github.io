@@ -656,7 +656,7 @@
     "message": "попередня версія"
   },
   "identity.sdkPreviewGuide": {
-    "message": "Посібник попередньої версії SDK, релізу ще немає"
+    "message": "Посібник попередньої версії SDK, v0.1.0"
   },
   "identity.runtimeNote": {
     "message": "Запускайте власний Server або підключайтеся до керованого Cloud."

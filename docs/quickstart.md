@@ -44,10 +44,8 @@ prints a workflow ID, `status=completed`, and `Hello, <language>!`.
 You do not need Laravel for service mode. The embedded Laravel path is separate
 at the end of this guide.
 
-The Go SDK is in preview and has no tagged release, so this published-artifact
-quickstart does not include it. To try Go, follow the
-[Go SDK guide](/docs/polyglot/go/#run-from-source) and run its first workflow
-from a source checkout against a local development server.
+Use the [Go SDK guide](/docs/polyglot/go/#run-from-source) to install preview `v0.1.0` and run its first workflow on a local development Server.
+[Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 ## 1. Choose your service-mode runtime
 

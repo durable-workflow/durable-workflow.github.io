@@ -59,9 +59,10 @@ separately versioned embedded Laravel engine and standalone-server core.
   supports durable timers, child workflows, activity retries/timeouts,
   signals, replayed queries, cancellation/termination, and typed outcomes at
   the current floor. It is not merely a protocol adapter.
-- Go is in preview and has no tagged release. It authors typed workflows,
-  activities, signals, queries, and updates against the same protocol; see
-  the [Go SDK guide](/docs/polyglot/go/) for its current scope.
+- Go `v0.1.0` is an installable preview. It supports typed workflows, activities,
+  signals, queries, and updates through the same protocol. See the
+  [Go SDK guide](/docs/polyglot/go/) for its current scope.
+  [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 The released SDKs and the Go preview use the same durable execution model and
 public protocol.

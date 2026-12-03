@@ -30,7 +30,7 @@ métadonnées de publication, pas de ce résumé des capacités.
 | Moteur Laravel embarqué | 2.0 stable | Mode de déploiement distinct `durable-workflow/workflow` dans l'application, avec son propre runtime d'écriture, moteur de persistance, files et relecture. |
 | SDK Python | 2.0 stable | SDK officiel de workflows et d'activités déterministes en mode service, avec client d'exploitation et du plan de contrôle pour un runtime Cloud ou un Server auto-hébergé. Nécessite Python 3.10 ou ultérieur. |
 | SDK Rust | 2.0 stable | SDK officiel de workflows et d'activités déterministes en mode service, service worker et client du plan de contrôle pour un runtime Cloud ou un Server auto-hébergé. Nécessite Rust 1.86 ou ultérieur. |
-| SDK Go | Préversion, aucune version publiée avec un tag | Client `go.durable-workflow.com/sdk` en mode service et worker de workflows et d'activités pour un Server natif auto-hébergé. Non destiné à la production. Nécessite Go 1.26 ou 1.27. |
+| SDK Go | Préversion `v0.1.0` | Client `go.durable-workflow.com/sdk` en mode service et worker de workflows et d'activités pour un Server natif auto-hébergé. Non destiné à la production. Nécessite Go 1.26 ou 1.27. |
 | Server | 2.0 stable | Runtime auto-hébergé indépendant des langages, implémenté en PHP, pour les protocoles v2 du plan de contrôle et des workers. |
 | Waterline | 2.0 stable | Cloud inclut Managed Waterline. Les opérateurs auto-hébergés déploient séparément l'image de service pour un espace de noms Server. Laravel embarqué installe le paquet Composer et lit l'état de l'application dans son processus. |
 
@@ -45,7 +45,7 @@ déterministe, des activités et des services workers, au-delà des appels bruts
 au protocole. Python associe l'écriture de workflows à des clients d'exploitation
 des espaces de noms, planifications, workers, files, historiques, réparations et autres opérations.
 
-Go est en préversion et n'a pas encore de version publiée avec un tag. Le
+Go `v0.1.0` est disponible en préversion pour le développement et l’évaluation. Le
 [guide du SDK Go](/docs/polyglot/go/) décrit ce qu'il prend en charge
 aujourd'hui : workflows et activités typés, temporisateurs durables, signaux,
 conditions, requêtes de lecture, mises à jour, effets de bord, continue-as-new,
@@ -54,6 +54,7 @@ hors ligne et métriques partagées. Il ne fournit pas encore les workflows
 enfants, les groupes parallèles, les marqueurs de version, les sagas, les
 options d'activité ni les Workflow Streams, et les lignes ci-dessous ne le
 couvrent pas.
+[Qualification de la préversion](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 Laravel embarqué reste un mode PHP distinct dans l'application. Il n'est pas
 requis pour les clients ou workers PHP en mode service. Le SDK PHP indépendant

@@ -19,10 +19,7 @@ keywords:
 
 :::caution Prévia
 
-O SDK Go ainda não tem nenhuma versão publicada com tag. Sua API pode mudar sem
-aviso prévio, e ele não está pronto para produção. A primeira versão com tag
-está prevista como `v0.1.0`. Use o SDK [PHP](./php.md), [Python](./python.md)
-ou [Rust](./rust.md) para cargas de trabalho em produção.
+O SDK Go `v0.1.0` é uma prévia para desenvolvimento e avaliação. A API pode mudar antes da v1. O replay entre versões, a recuperação completa de erros de decodificação e os testes do ciclo de vida dos workers com o SDK instalado ainda precisam ser validados para encerrar a fase de prévia. [Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 :::
 
@@ -61,18 +58,15 @@ resultados com workers PHP, Python e Rust.
 
 ## Instalação {#install}
 
-Ainda não há nenhuma versão com tag, então `go get` não tem o que instalar.
-Depois que a `v0.1.0` for publicada, adicione o SDK a um módulo com:
+Instale a prévia publicada no seu módulo Go:
 
 ```sh
 go get go.durable-workflow.com/sdk@v0.1.0
 ```
 
-Até lá, execute o SDK a partir de uma cópia do código-fonte.
+## Execute o primeiro workflow {#run-from-source}
 
-## Execute o primeiro workflow a partir do código-fonte {#run-from-source}
-
-Você precisa do Go 1.26 ou 1.27, do Git e do
+Você precisa do Go 1.26 ou 1.27, do `curl` e do
 [CLI do Durable Workflow](./cli.mdx), que fornece o servidor de
 desenvolvimento. O SDK fixa o CLI 2.15.0 para seu exemplo e seus testes. Inicie
 o servidor em um terminal com um arquivo de token privado:
@@ -85,18 +79,19 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
   --data-dir="$workdir/data" --token-file="$workdir/token"
 ```
 
-Em um segundo terminal, clone o SDK e execute o exemplo. Substitua `PORT` pela
-porta que o servidor exibe e `/path/to/workdir` pelo diretório exibido no
-primeiro terminal:
+Em um segundo terminal, abra um diretório vazio. Substitua `PORT` pela porta anunciada pelo servidor e `/path/to/workdir` pelo diretório exibido no primeiro terminal:
 
 ```sh
-git clone https://github.com/durable-workflow/sdk-go.git
-cd sdk-go
-DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run ./examples/firstworkflow
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.1.0/examples/firstworkflow/main.go
+go mod init hello-workflow
+go get go.durable-workflow.com/sdk@v0.1.0
+DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 O exemplo registra um worker Go, inicia uma execução, conclui a tarefa de
 workflow e exibe `Hello, Durable Workflow!`.
+
+O [guia de início rápido do repositório](https://github.com/durable-workflow/sdk-go/tree/v0.1.0#run-your-first-workflow) também mostra como executar o exemplo a partir de uma cópia local do repositório.
 
 ## Dê nomes a workflows e atividades {#typed-references}
 
@@ -538,7 +533,6 @@ exportação de histórico para `worker.ReplayExport`.
 
 A prévia ainda não oferece:
 
-- versões com tag e instalação com `go get`
 - workflows filhos, grupos paralelos e seleção da primeira conclusão
 - opções de atividade por chamada, como tempos limite e políticas de novas
   tentativas, e atividades locais

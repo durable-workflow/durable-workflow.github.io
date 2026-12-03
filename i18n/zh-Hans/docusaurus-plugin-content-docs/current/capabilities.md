@@ -29,13 +29,14 @@ keywords:
 | 嵌入式 Laravel 引擎 | 2.0 稳定版 | 独立的应用内 `durable-workflow/workflow` 部署模式，具有自己的编写运行时、持久化引擎、队列和重放。 |
 | Python SDK | 2.0 稳定版 | 官方服务模式确定性工作流和活动 SDK，以及面向 Cloud 命名空间运行时或自托管 Server 的运维和控制平面客户端。要求 Python 3.10 或更新版本。 |
 | Rust SDK | 2.0 稳定版 | 官方服务模式确定性工作流和活动 SDK、Worker 服务及控制平面客户端，面向 Cloud 命名空间运行时或自托管 Server。要求 Rust 1.86 或更新版本。 |
-| Go SDK | 预览版，尚无带标签的发布版本 | 服务模式 `go.durable-workflow.com/sdk` 客户端及工作流和活动 Worker，面向自托管原生 Server。不适用于生产环境。要求 Go 1.26 或 1.27。 |
+| Go SDK | 预览版 `v0.1.0` | 服务模式 `go.durable-workflow.com/sdk` 客户端及工作流和活动 Worker，面向自托管原生 Server。不适用于生产环境。要求 Go 1.26 或 1.27。 |
 | Server | 2.0 稳定版 | 使用 PHP 实现、与语言无关的自托管运行时，提供 v2 控制平面和 Worker 协议。 |
 | Waterline | 2.0 稳定版 | Cloud 包含 Managed Waterline；自托管运维人员单独部署服务镜像，连接 Server 命名空间；嵌入式 Laravel 安装 Composer 包，在进程内读取应用管理的状态。 |
 
 PHP、Python 和 Rust 是三种官方服务模式 SDK 语言。只要运行时发现结果报告已发布能力，每个 SDK 都可以连接已配置的 Durable Workflow Cloud 命名空间运行时或自托管 Server。它们共享稳定的字符串类型名、同一持久命令和历史模型、控制平面版本 `2`、Worker 协议主版本 `1`，以及公开负载封装。Rust 是工作流 SDK：它运行确定性工作流代码、活动和 Worker 服务，不仅提供原始协议调用。Python 同时提供工作流编写，以及命名空间、计划、Worker、队列、历史、修复等运维客户端接口。
 
-Go 目前处于预览阶段，尚无带标签的发布版本。[Go SDK 指南](/docs/polyglot/go/)介绍了它目前支持的功能：类型化的工作流和活动、持久定时器、信号、条件、查询、更新、副作用、continue-as-new、协作式取消请求、活动心跳、离线重放以及共享指标。它尚未提供子工作流、并行组、版本标记、Saga、活动选项或工作流流，下表各行也不涵盖 Go。
+Go `v0.1.0` 已作为面向开发和评估的预览版发布。[Go SDK 指南](/docs/polyglot/go/)介绍了它目前支持的功能：类型化的工作流和活动、持久定时器、信号、条件、查询、更新、副作用、continue-as-new、协作式取消请求、活动心跳、离线重放以及共享指标。它尚未提供子工作流、并行组、版本标记、Saga、活动选项或工作流流，下表各行也不涵盖 Go。
+[预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 嵌入式 Laravel 仍是独立的应用内 PHP 部署模式；PHP 服务模式客户端或 Worker 不需要使用它。框架无关的 PHP SDK 与嵌入式 Laravel 引擎分别进行版本管理。
 
