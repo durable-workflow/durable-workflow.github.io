@@ -317,7 +317,7 @@ No máximo um comando terminal é permitido por conclusão.
 | `record_version_marker` | `change_id`, `version`, `min_supported`, `max_supported` | Registra uma decisão de versionamento |
 | `upsert_search_attributes` | `attributes` | Insere ou atualiza metadados indexados na execução |
 
-`schedule_activity` aceita campos opcionais `retry_policy`,
+`schedule_activity` aceita campos opcionais `queue`, `retry_policy`,
 `start_to_close_timeout`, `schedule_to_start_timeout`,
 `schedule_to_close_timeout` e `heartbeat_timeout`. `retry_policy` usa
 `max_attempts`, `backoff_seconds` e `non_retryable_error_types`.

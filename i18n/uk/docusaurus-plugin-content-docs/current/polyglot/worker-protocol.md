@@ -324,7 +324,7 @@ Endpoints і тіла запитів:
 | `record_version_marker` | `change_id`, `version`, `min_supported`, `max_supported` | Запис рішення версіювання |
 | `upsert_search_attributes` | `attributes` | Upsert індексованих metadata run workflow |
 
-`schedule_activity` приймає необов'язкові `retry_policy`,
+`schedule_activity` приймає необов'язкові `queue`, `retry_policy`,
 `start_to_close_timeout`, `schedule_to_start_timeout`,
 `schedule_to_close_timeout` та `heartbeat_timeout`.
 `retry_policy` використовує `max_attempts`, `backoff_seconds`

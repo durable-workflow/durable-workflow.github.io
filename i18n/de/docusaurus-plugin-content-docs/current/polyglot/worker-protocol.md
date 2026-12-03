@@ -298,7 +298,7 @@ Beim Workflow-Task-Abschluss übermittelt der externe Worker eine Liste typisier
 | `record_version_marker` | `change_id`, `version`, `min_supported`, `max_supported` | Versionierungsentscheidung aufzeichnen |
 | `upsert_search_attributes` | `attributes` | Indizierte Metadaten am Workflow-Lauf einfügen oder aktualisieren |
 
-`schedule_activity` akzeptiert optional `retry_policy`, `start_to_close_timeout`,
+`schedule_activity` akzeptiert optional `queue`, `retry_policy`, `start_to_close_timeout`,
 `schedule_to_start_timeout`, `schedule_to_close_timeout` und `heartbeat_timeout`.
 `retry_policy` verwendet `max_attempts`, `backoff_seconds` und `non_retryable_error_types`.
 
