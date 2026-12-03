@@ -1,9 +1,9 @@
 ---
 slug: laravel-php-and-laravel-rust-workflows-together
-title: "Laravel PHP and Laravel Rust Workflows, Side by Side"
-description: "Move one heavy job from a Laravel PHP app into Laravel for Rust without writing queue consumers, retry loops or callback state machines. A PHP workflow calls a Rust activity, a Rust workflow calls PHP activities, and both survive a crash or deploy of either app."
+title: "Laravel PHP, Laravel Rust and Laravel Go Workflows, Side by Side"
+description: "Move one heavy job from a Laravel PHP app into Laravel for Rust without writing queue consumers, retry loops or callback state machines. A PHP workflow calls a Rust activity, a Rust workflow calls PHP activities, a Laravel Go app joins with one package, and every process survives a crash or deploy of any app."
 authors: [richard]
-tags: [polyglot, laravel, rust, php, service-mode]
+tags: [polyglot, laravel, rust, php, go, service-mode]
 ---
 
 Your team is building the new service in Laravel for Rust. The Laravel PHP
@@ -13,7 +13,8 @@ Until it is retired, the two applications share business processes.
 
 This post shows how to connect them with Durable Workflow: a PHP workflow that
 hands heavy work to a Rust activity, a Rust workflow that writes through PHP
-activities, and what each side gets from the runtime between them. Here is the
+activities, and what each side gets from the runtime between them. A Laravel
+Go application joins the same way, shown near the end. Here is the
 whole idea in two pairs of files.
 
 <!-- truncate -->
@@ -222,7 +223,7 @@ DURABLE_WORKFLOW_TASK_QUEUE=rust-workers
 
 Web processes get `DURABLE_WORKFLOW_CLIENT_TOKEN`, and worker processes get
 `DURABLE_WORKFLOW_WORKER_TOKEN`. Run the workers with
-`php artisan durable-workflow:worker` and `cargo run -- durable-workflow:work`.
+`php artisan durable-workflow:work` and `cargo run -- durable-workflow:work`.
 
 ## The invoice PDF, end to end
 
@@ -592,6 +593,116 @@ runs in CI against the published Server and SDKs, with a
 and a [Rust worker](https://github.com/durable-workflow/sample-app/blob/main/polyglot/rust_worker/src/main.rs).
 The two Laravel integrations run the same SDK `Worker` types.
 
+## Add a Laravel Go application
+
+The same runtime takes a third language. Durable Workflow for
+[Laravel Go](https://laravel.com/go/docs) is one package, and a Laravel Go app
+registers activities that PHP and Rust workflows call by name. Here the PHP
+side asks a Laravel Go service for an invoice preview.
+
+Create the app with the Laravel CLI and add the integration:
+
+```bash
+laravel new --go invoice-previews
+cd invoice-previews
+go get go.durable-workflow.com/sdk/integrations/laravel@v0.1.0
+```
+
+In `bootstrap/app.go`, import `dwlaravel "go.durable-workflow.com/sdk/integrations/laravel"`
+and the app's `durable` package, then add the integration to `laravel.Options`:
+
+```go
+Packages: []laravel.Package{dwlaravel.New(durable.Register)},
+```
+
+The activity is a typed Go function bound to its name. A bad input returns a
+non-retryable application error with structured details:
+
+```go
+// Laravel Go: durable/invoice.go
+package durable
+
+import (
+	"context"
+	"fmt"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/worker"
+)
+
+type Invoice struct {
+	ID         int64 `json:"invoice_id"`
+	TotalCents int64 `json:"total_cents"`
+}
+
+type InvoicePreview struct {
+	ID          int64  `json:"invoice_id"`
+	TotalCents  int64  `json:"total_cents"`
+	PreviewName string `json:"preview_name"`
+}
+
+var RenderPreview = dw.Activity[Invoice, InvoicePreview]("go.invoice.render_preview")
+
+func Register(registry *worker.Registry) error {
+	return worker.RegisterActivity(registry, RenderPreview, renderPreview)
+}
+
+func renderPreview(_ context.Context, invoice Invoice) (InvoicePreview, error) {
+	if invoice.ID <= 0 {
+		return InvoicePreview{}, &dw.ApplicationError{
+			Type: "billing.invalid_invoice_id", Message: "Invoice ID must be positive",
+			NonRetryable: true, Details: map[string]int64{"invoice_id": invoice.ID},
+		}
+	}
+	return InvoicePreview{
+		ID: invoice.ID, TotalCents: invoice.TotalCents,
+		PreviewName: fmt.Sprintf("invoice-%d-preview.pdf", invoice.ID),
+	}, nil
+}
+```
+
+A PHP workflow calls it like any other activity, and catches its failure with
+the type, flag and details the Go code set:
+
+```php
+// Laravel PHP: app/Workflows/InvoicePreviewWorkflow.php
+#[Workflow('billing.invoice_preview')]
+public function run(WorkflowContext $context, int $invoiceId): array
+{
+    try {
+        return $context->activity('go.invoice.render_preview', [[
+            'invoice_id' => $invoiceId,
+            'total_cents' => 12500,
+        ]], ['retry_policy' => ['max_attempts' => 2]]);
+    } catch (ActivityFailed $failure) {
+        return [
+            'status' => 'needs_attention',
+            'type' => $failure->failureType,
+            'non_retryable' => $failure->nonRetryable,
+            'details' => (new AvroPayloadCodec())->decodeEnvelope($failure->failure['exception']['details']),
+        ];
+    }
+}
+```
+
+The Laravel Go app reads the same `DURABLE_WORKFLOW_*` settings as the other
+two, uses the `default` queue unless you set one, and starts its worker with
+the same command name:
+
+```bash
+laravel durable-workflow:work
+```
+
+Once the runtime confirms the worker's registration, it prints the same
+`Registered and polling: …` line as the PHP worker. Invoice 42 returns
+`{"invoice_id":42,"preview_name":"invoice-42-preview.pdf","total_cents":12500}`.
+Invoice 0 comes back to PHP as `billing.invalid_invoice_id` with
+`non_retryable: true` and `{"invoice_id":0}` after one attempt, even though the
+call allowed two.
+
+The Go SDK and its Laravel integration are in preview. The
+[Go guide](/docs/polyglot/go/) describes what the preview covers.
+
 ## What usually goes wrong between two apps, and how this handles it
 
 ### One app crashes or deploys in the middle of a process
@@ -773,7 +884,7 @@ The PHP worker also prints its queue and registered types when it starts, and
 the Rust worker prints its queue. See
 [recorded queue diagnostics](/docs/polyglot/task-matching-dispatch/#recorded-queue-diagnostics).
 
-## Run both apps against one local Server
+## Run the apps against one local Server
 
 Start a Server with Docker. The [quickstart](/docs/quickstart/) has the current
 image pin:
@@ -796,11 +907,15 @@ both the client and the worker credential:
 ```bash
 # Laravel PHP application
 DURABLE_WORKFLOW_NAMESPACE=default DURABLE_WORKFLOW_TOKEN=dev-token \
-  php artisan durable-workflow:worker
+  php artisan durable-workflow:work
 
 # Laravel for Rust application
 DURABLE_WORKFLOW_NAMESPACE=default DURABLE_WORKFLOW_TOKEN=dev-token \
   cargo run -- durable-workflow:work
+
+# Laravel Go application
+DURABLE_WORKFLOW_NAMESPACE=default DURABLE_WORKFLOW_TOKEN=dev-token \
+  laravel durable-workflow:work
 ```
 
 Stop either worker while a PDF workflow is running and start it again: the
@@ -815,5 +930,7 @@ queues and a Waterline service.
   [Laravel adoption guide](/docs/laravel-adoption/)
 - [Coming from Laravel workflows (Rust)](/docs/polyglot/rust-coming-from-laravel-workflows/)
   and the [`durable-workflow-laravel` README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)
+- [Go guide](/docs/polyglot/go/) and the
+  [Laravel Go integration README](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.1.0/integrations/laravel)
 - [Avro value protocol](/docs/polyglot/avro-value-protocol/)
 - [Versioning](/docs/features/versioning/)
