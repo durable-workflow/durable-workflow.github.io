@@ -544,13 +544,31 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 Кожна можливість з'являється в цьому посібнику, щойно стає доступною
 в основній гілці SDK.
 
-## Інтеграція з Laravel Go (запланована) {#laravel-go}
+## Інтеграція з Laravel Go {#laravel-go}
 
-Інтеграцію Durable Workflow для [Laravel Go](https://laravel.com/go/docs)
-заплановано за шляхом `go.durable-workflow.com/sdk/integrations/laravel`.
-Це проєктна пропозиція, її ще не реалізовано.
-[Проєктний документ](https://github.com/durable-workflow/sdk-go/blob/main/docs/laravel-go-integration.md)
-описує заплановані встановлення, конфігурацію та команду worker.
+[Попередня версія інтеграції з Laravel Go](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.1.0) підключає застосунок Laravel до Durable Workflow у сервісному режимі. Вона потребує Go 1.27 і використовує Go SDK `v0.1.1`. У новому застосунку Laravel:
+
+```sh
+laravel new --go my-app
+cd my-app
+go get go.durable-workflow.com/sdk/integrations/laravel@v0.1.0
+```
+
+Імпортуйте інтеграцію під іменем `dwlaravel` і додайте `dwlaravel.New(durable.Register)` до `laravel.Options.Packages`. Прив’яжіть обробники робочих процесів і активностей у функції `durable.Register`. У запиті або команді Laravel виклик `dwlaravel.Client(ctx)` повертає клієнт площини керування застосунку.
+
+Запустіть локальний сервер для розробки в одному терміналі.
+
+```sh
+dw server:start-dev
+```
+
+У другому терміналі запустіть воркер із каталогу застосунку.
+
+```sh
+laravel durable-workflow:work
+```
+
+Типова черга завдань має назву `default`. Якщо задано `APP_ENV=local`, кінцева точка використовує loopback, а облікові дані не задано, пакет використовує облікові дані для розробки. Див. [налаштування пакета й параметри середовища](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.1.0/integrations/laravel) та [завдання інтеграції](https://github.com/durable-workflow/sdk-go/issues/72) щодо перезапуску після змін файлів.
 
 ## Дивіться також {#further-reading}
 

@@ -559,13 +559,31 @@ Die Vorschau bietet noch nicht:
 Jede dieser Funktionen wird in diesem Leitfaden beschrieben, sobald sie auf dem
 Main-Branch des SDK verfügbar ist.
 
-## Laravel-Go-Integration (geplant) {#laravel-go}
+## Laravel-Go-Integration {#laravel-go}
 
-Eine Durable-Workflow-Integration für [Laravel Go](https://laravel.com/go/docs)
-ist unter `go.durable-workflow.com/sdk/integrations/laravel` geplant. Sie ist
-ein Designvorschlag und noch nicht implementiert. Das
-[Designdokument](https://github.com/durable-workflow/sdk-go/blob/main/docs/laravel-go-integration.md)
-beschreibt die geplante Installation, die Konfiguration und den Worker-Befehl.
+Die [Vorschau der Laravel-Go-Integration](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.1.0) verbindet eine Laravel-Anwendung im Service Mode mit Durable Workflow. Sie erfordert Go 1.27 und verwendet das Go-SDK `v0.1.1`. In einer neuen Laravel-Anwendung:
+
+```sh
+laravel new --go my-app
+cd my-app
+go get go.durable-workflow.com/sdk/integrations/laravel@v0.1.0
+```
+
+Importiere die Integration als `dwlaravel` und füge `dwlaravel.New(durable.Register)` zu `laravel.Options.Packages` hinzu. Registriere Workflow- und Activity-Handler in deiner Funktion `durable.Register`. In einem Laravel-Request oder -Befehl stellt `dwlaravel.Client(ctx)` den Control-Plane-Client der Anwendung bereit.
+
+Starte den lokalen Entwicklungsserver in einem Terminal.
+
+```sh
+dw server:start-dev
+```
+
+Starte den Worker in einem zweiten Terminal aus dem Anwendungsverzeichnis.
+
+```sh
+laravel durable-workflow:work
+```
+
+Die Standard-Task-Queue heißt `default`. Mit `APP_ENV=local`, einem Loopback-Endpunkt und ohne konfigurierte Zugangsdaten verwendet das Paket die Entwicklungszugangsdaten. Siehe die [Paketeinrichtung und Umgebungsoptionen](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.1.0/integrations/laravel) sowie das [Integrations-Issue](https://github.com/durable-workflow/sdk-go/issues/72) zum Neustart bei Dateiänderungen.
 
 ## Weitere Informationen {#further-reading}
 

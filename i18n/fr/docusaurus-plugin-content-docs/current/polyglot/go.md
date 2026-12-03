@@ -556,13 +556,31 @@ La préversion ne fournit pas encore :
 Chaque fonctionnalité est ajoutée à ce guide lorsqu’elle est disponible sur la
 branche principale du SDK.
 
-## Intégration Laravel Go (prévue) {#laravel-go}
+## Intégration Laravel Go {#laravel-go}
 
-Une intégration Durable Workflow pour [Laravel Go](https://laravel.com/go/docs)
-est prévue sous `go.durable-workflow.com/sdk/integrations/laravel`. Il s’agit
-d’une proposition de conception, qui n’est pas implémentée. Le
-[document de conception](https://github.com/durable-workflow/sdk-go/blob/main/docs/laravel-go-integration.md)
-décrit l’installation, la configuration et la commande worker prévues.
+La [préversion de l’intégration Laravel Go](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.1.0) relie une application Laravel à Durable Workflow en mode service. Elle nécessite Go 1.27 et utilise le SDK Go `v0.1.1`. Dans une nouvelle application Laravel :
+
+```sh
+laravel new --go my-app
+cd my-app
+go get go.durable-workflow.com/sdk/integrations/laravel@v0.1.0
+```
+
+Importez l’intégration sous le nom `dwlaravel` et ajoutez `dwlaravel.New(durable.Register)` à `laravel.Options.Packages`. Associez les gestionnaires de workflows et d’activités dans votre fonction `durable.Register`. Dans une requête ou une commande Laravel, `dwlaravel.Client(ctx)` renvoie le client du plan de contrôle de l’application.
+
+Démarrez le serveur de développement local dans un terminal.
+
+```sh
+dw server:start-dev
+```
+
+Dans un second terminal, démarrez le worker depuis le répertoire de l’application.
+
+```sh
+laravel durable-workflow:work
+```
+
+La file de tâches par défaut est `default`. Avec `APP_ENV=local`, une adresse de bouclage et des identifiants non définis, le package utilise les identifiants de développement. Consultez la [configuration du package et les options d’environnement](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.1.0/integrations/laravel) ainsi que le [suivi de l’intégration](https://github.com/durable-workflow/sdk-go/issues/72) pour le redémarrage lors d’une modification de fichier.
 
 ## Pour aller plus loin
 
