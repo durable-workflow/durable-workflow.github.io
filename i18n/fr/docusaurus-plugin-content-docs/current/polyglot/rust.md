@@ -1234,14 +1234,12 @@ Les anciens runtimes peuvent renvoyer un message générique et omettre le
 motif pour une mise à jour protégée.
 
 Si un worker ne peut pas décoder l’entrée ou le résultat d’une mise à jour
-enregistrée, la tâche de workflow signale `payload_type_mismatch` et le
-numéro de séquence de l’événement dans l’historique. Si le gestionnaire de
-cette mise à jour est absent, la tâche signale `update_handler_unavailable`.
-Dans les deux cas, un worker compatible peut reprendre la même exécution.
-Si l’historique enregistre une réussite et que le gestionnaire renvoie
-désormais une erreur, déclenche une panique ou ne peut pas encoder son
-résultat, la relecture signale `recorded_command_detail_mismatch`. Un résultat
-recalculé différent produit le même écart.
+enregistrée, la tâche de workflow signale `payload_type_mismatch` et le numéro
+de séquence de l’événement dans l’historique. Un worker compatible peut
+reprendre la même exécution. Pendant la relecture, le workflow lit les
+arguments enregistrés avec `WorkflowContext::updates` ou
+`updates_avro_value`. Les gestionnaires s’exécutent uniquement pour les
+mises à jour qui viennent d’être attribuées.
 
 ### Validateurs de mise à jour {#update-validators}
 

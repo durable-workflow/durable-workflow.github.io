@@ -1025,13 +1025,11 @@ para una actualización protegida.
 
 Si un worker no puede decodificar la entrada o el resultado de una
 actualización persistida, la tarea del workflow informa
-`payload_type_mismatch` y la secuencia del evento en el historial. Si falta
-el manejador de una actualización persistida, la tarea informa
-`update_handler_unavailable`. En ambos casos, un worker compatible puede
-reanudar la misma ejecución. Si el historial registra que el manejador tuvo
-éxito y este ahora devuelve un error, entra en pánico o no puede codificar su
-resultado, la reproducción informa `recorded_command_detail_mismatch`. Un
-resultado recalculado distinto también produce esta discrepancia.
+`payload_type_mismatch` y la secuencia del evento en el historial. Un worker
+compatible puede reanudar la misma ejecución. Durante la reproducción,
+el workflow lee los argumentos persistidos mediante `WorkflowContext::updates`
+o `updates_avro_value`. Los manejadores solo se ejecutan para actualizaciones
+recién asignadas.
 
 ### Validadores de actualización {#update-validators}
 

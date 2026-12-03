@@ -1220,13 +1220,10 @@ Older runtimes may return a generic message and omit the reason for a
 protected update.
 
 If a worker cannot decode a committed update's input or result, the workflow
-task reports `payload_type_mismatch` and the history event sequence. If the
-handler for a committed update is missing, the task reports
-`update_handler_unavailable`. A compatible worker can resume the same run in
-both cases. If the handler runs successfully only in the recorded history and
-now returns an error, panics, or cannot encode its result, replay reports
-`recorded_command_detail_mismatch`. A different recomputed result also reports
-this mismatch.
+task reports `payload_type_mismatch` and the history event sequence. A
+compatible worker can resume the same run. During replay, the workflow reads
+committed arguments through `WorkflowContext::updates` or
+`updates_avro_value`. Update handlers run only for newly claimed updates.
 
 ### Update validators {#update-validators}
 

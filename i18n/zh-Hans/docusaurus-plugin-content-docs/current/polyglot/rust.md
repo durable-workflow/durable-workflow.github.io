@@ -927,12 +927,9 @@ Worker 用 `Worker::register_update` 注册具名处理器；处理器直接消�
 较旧的运行时可能会为受保护的更新返回通用消息，并省略失败原因。
 
 如果 Worker 无法解码已持久化更新的输入或结果，工作流任务会报告
-`payload_type_mismatch` 和历史事件的序列号。如果已持久化更新的处理器
-缺失，任务会报告 `update_handler_unavailable`。这两种情况下，兼容的
-Worker 都可以恢复同一次运行。如果历史记录显示处理成功，但当前处理器
-返回错误、触发 panic 或无法编码结果，重放会报告
-`recorded_command_detail_mismatch`。重新计算的结果与记录不一致时，
-也会报告此错误。
+`payload_type_mismatch` 和历史事件的序列号。兼容的 Worker 可以恢复同一次运行。
+重放时，工作流通过 `WorkflowContext::updates` 或 `updates_avro_value` 读取
+已持久化的参数。更新处理器只处理刚领取的更新。
 
 ### 更新验证器 {#update-validators}
 

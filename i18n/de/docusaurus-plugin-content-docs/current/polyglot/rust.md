@@ -1240,13 +1240,10 @@ zurückgeben und den Fehlergrund auslassen.
 
 Kann ein Worker die Eingabe oder das Ergebnis eines festgeschriebenen Updates
 nicht dekodieren, meldet der Workflow-Task `payload_type_mismatch` und die
-Sequenznummer des Verlaufsereignisses. Fehlt der Handler für ein
-festgeschriebenes Update, meldet der Task `update_handler_unavailable`. Ein
-kompatibler Worker kann in beiden Fällen denselben Lauf fortsetzen. War der
-Handler laut Verlauf erfolgreich und liefert beim Replay einen Fehler, löst
-eine Panic aus oder kann sein Ergebnis nicht kodieren, meldet das Replay
-`recorded_command_detail_mismatch`. Ein abweichendes neu berechnetes Ergebnis
-führt ebenfalls zu dieser Meldung.
+Sequenznummer des Verlaufsereignisses. Ein kompatibler Worker kann denselben
+Lauf fortsetzen. Beim Replay liest der Workflow festgeschriebene Argumente
+mit `WorkflowContext::updates` oder `updates_avro_value`. Update-Handler
+werden nur für neu zugewiesene Updates ausgeführt.
 
 ### Update-Validatoren {#update-validators}
 

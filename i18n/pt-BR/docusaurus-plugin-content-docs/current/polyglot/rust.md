@@ -1213,13 +1213,10 @@ uma atualização protegida.
 
 Se um worker não conseguir decodificar a entrada ou o resultado de uma
 atualização persistida, a tarefa do workflow informa `payload_type_mismatch`
-e a sequência do evento no histórico. Se o handler de uma atualização
-persistida estiver ausente, a tarefa informa `update_handler_unavailable`.
-Nos dois casos, um worker compatível pode retomar a mesma execução. Se o
-histórico registrar sucesso e o handler agora retornar um erro, entrar em
-pânico ou não conseguir codificar o resultado, o replay informa
-`recorded_command_detail_mismatch`. Um resultado recalculado diferente
-também causa essa divergência.
+e a sequência do evento no histórico. Um worker compatível pode retomar a
+mesma execução. Durante o replay, o workflow lê os argumentos persistidos
+com `WorkflowContext::updates` ou `updates_avro_value`. Os handlers são
+executados somente para atualizações recém-atribuídas.
 
 ### Validadores de atualização {#update-validators}
 
