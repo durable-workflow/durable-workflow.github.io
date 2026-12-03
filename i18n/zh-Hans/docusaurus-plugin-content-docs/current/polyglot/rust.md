@@ -147,6 +147,8 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
 
 ### 读取带类型的信号参数 {#typed-signal-readers}
 
+这些方法需要 Rust SDK 5.5.0 或更高版本。
+
 使用 `ctx.wait_signal_as::<T>` 等待信号，使用 `ctx.signals_as::<T>`
 读取信号历史记录，也可以在条件谓词中读取。两个方法都会绑定完整的位置参数列表。对于单个布尔参数，请使用 `(bool,)`。如果 Worker
 无法将已记录的信号绑定到请求的类型，任务会在该事件的序列号处报告 `payload_type_mismatch`，兼容的 Worker 可以恢复运行。

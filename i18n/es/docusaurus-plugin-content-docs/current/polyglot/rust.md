@@ -166,6 +166,8 @@ reanudarla.
 
 ### Lectura de argumentos de señales tipados {#typed-signal-readers}
 
+Estos métodos requieren la versión 5.5.0 o posterior del SDK de Rust.
+
 Usa `ctx.wait_signal_as::<T>` para esperar una señal y `ctx.signals_as::<T>`
 para leer el historial de señales, incluso desde un predicado de condición.
 Ambos vinculan toda la lista de argumentos posicionales. Para un único

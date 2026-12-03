@@ -236,6 +236,8 @@ The run needs repair before a compatible worker can resume it.
 
 ### Read typed signal arguments {#typed-signal-readers}
 
+These readers require Rust SDK 5.5.0 or later.
+
 Use `ctx.wait_signal_as::<T>` to wait for a signal and `ctx.signals_as::<T>`
 to read signal history, including from a condition predicate. Both bind the
 full positional argument list. For one boolean argument, use `(bool,)`. If a

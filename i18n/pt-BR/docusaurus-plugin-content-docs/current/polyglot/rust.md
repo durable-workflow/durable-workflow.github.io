@@ -229,6 +229,8 @@ A execução precisa de reparo antes que um worker compatível possa retomá-la.
 
 ### Leitura de argumentos de sinais com tipo {#typed-signal-readers}
 
+Esses métodos exigem a versão 5.5.0 ou posterior do SDK Rust.
+
 Use `ctx.wait_signal_as::<T>` para aguardar um sinal e `ctx.signals_as::<T>`
 para ler o histórico de sinais, inclusive em um predicado de condição. Ambos
 vinculam toda a lista de argumentos posicionais. Para um único argumento

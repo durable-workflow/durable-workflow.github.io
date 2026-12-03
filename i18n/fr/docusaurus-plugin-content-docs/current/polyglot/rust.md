@@ -239,6 +239,8 @@ reprendre.
 
 ### Lecture des arguments de signal typés {#typed-signal-readers}
 
+Ces méthodes nécessitent la version 5.5.0 ou ultérieure du SDK Rust.
+
 Utilisez `ctx.wait_signal_as::<T>` pour attendre un signal et
 `ctx.signals_as::<T>` pour lire l’historique des signaux, y compris depuis un
 prédicat de condition. Les deux méthodes lient la liste complète des

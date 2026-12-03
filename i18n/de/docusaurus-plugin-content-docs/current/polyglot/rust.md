@@ -235,6 +235,8 @@ kann.
 
 ### Typisierte Signalargumente lesen {#typed-signal-readers}
 
+Diese Methoden setzen das Rust SDK ab Version 5.5.0 voraus.
+
 Verwende `ctx.wait_signal_as::<T>`, um auf ein Signal zu warten, und
 `ctx.signals_as::<T>`, um den Signalverlauf zu lesen, auch in einem
 Bedingungsprädikat. Beide binden die vollständige Liste der

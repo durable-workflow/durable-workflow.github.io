@@ -152,6 +152,8 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
 
 ### 型付きのシグナル引数を読み取る {#typed-signal-readers}
 
+これらのメソッドには Rust SDK 5.5.0 以降が必要です。
+
 シグナルを待つには `ctx.wait_signal_as::<T>`、条件述語などからシグナル履歴を読むには `ctx.signals_as::<T>`
 を使用します。どちらも位置引数のリスト全体を型にバインドします。真偽値の引数が一つなら `(bool,)`
 を使用します。ワーカーが記録済みのシグナルを要求された型にバインドできないと、タスクは記録されたイベントのシーケンス番号とともに
