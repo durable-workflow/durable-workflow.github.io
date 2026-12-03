@@ -232,6 +232,7 @@ uses the application's types. When deploying a new worker, keep that
 conversion compatible with arguments already recorded in history. If the
 workflow propagates a conversion error during replay, the Server can park the
 run with `recorded_commands_unconsumed`.
+The run needs repair before a compatible worker can resume it.
 
 ## Workflow lists and complete run history {#workflow-lists-and-history}
 

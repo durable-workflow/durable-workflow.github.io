@@ -225,6 +225,7 @@ desserialização posterior usa os tipos da aplicação. Ao implantar um novo
 worker, mantenha essa conversão compatível com os argumentos já gravados no
 histórico. Se o workflow propagar um erro de conversão durante o replay, o
 Server pode suspender a execução com `recorded_commands_unconsumed`.
+A execução precisa de reparo antes que um worker compatível possa retomá-la.
 
 ## Listas de workflows e histórico completo de uma execução {#workflow-lists-and-history}
 

@@ -161,6 +161,8 @@ desplegar un worker nuevo, mantén esa conversión compatible con los
 argumentos ya registrados en el historial. Si el workflow propaga un error de
 conversión durante la reproducción, el servidor puede dejar la ejecución en
 espera con `recorded_commands_unconsumed`.
+La ejecución requiere una reparación antes de que un worker compatible pueda
+reanudarla.
 
 ## Listas de workflows e historial completo de una ejecución {#workflow-lists-and-history}
 

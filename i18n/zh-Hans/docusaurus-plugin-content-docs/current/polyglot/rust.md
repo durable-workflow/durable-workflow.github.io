@@ -143,6 +143,7 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
 信号读取方法会将参数返回给工作流代码。后续反序列化使用应用的类型。部署新的 Worker
 时，请确保转换仍兼容已经写入历史的参数。如果工作流在重放过程中传播转换错误，Server 可能会以
 `recorded_commands_unconsumed` 为原因暂停本次运行。
+兼容的 Worker 必须等到这次运行修复后才能恢复执行。
 
 ## 工作流列表与完整运行历史 {#workflow-lists-and-history}
 

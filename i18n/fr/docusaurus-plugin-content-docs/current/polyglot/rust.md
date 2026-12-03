@@ -234,6 +234,8 @@ déploiement d’un nouveau worker, gardez cette conversion compatible avec les
 arguments déjà enregistrés dans l’historique. Si le workflow propage une
 erreur de conversion pendant la relecture, le serveur peut suspendre
 l’exécution avec `recorded_commands_unconsumed`.
+L’exécution doit être réparée avant qu’un worker compatible puisse la
+reprendre.
 
 ## Listes de workflows et historique complet d’une exécution {#workflow-lists-and-history}
 

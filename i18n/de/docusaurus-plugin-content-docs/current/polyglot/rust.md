@@ -230,6 +230,8 @@ eines neuen Workers muss diese Konvertierung weiterhin die bereits im Verlauf
 aufgezeichneten Argumente lesen können. Gibt der Workflow bei der Wiedergabe
 einen Konvertierungsfehler weiter, kann der Server den Lauf mit
 `recorded_commands_unconsumed` anhalten.
+Der Lauf muss repariert werden, bevor ihn ein kompatibler Worker fortsetzen
+kann.
 
 ## Workflow-Listen und vollständiger Laufverlauf {#workflow-lists-and-history}
 
