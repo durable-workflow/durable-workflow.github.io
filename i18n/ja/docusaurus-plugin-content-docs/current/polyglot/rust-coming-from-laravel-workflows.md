@@ -118,39 +118,40 @@ let approve = workflows
 
 ## インストール {#install}
 
-Laravel for Rust アプリケーションに crate を追加します。
+Laravel for Rust アプリケーションに Durable Workflow を追加します。
 
 ```sh
 cargo add durable-workflow-laravel
-# Laravel for Rust needs a newer compiler, so skip the core crate's default
-# Rust 1.86 dependency pin, as the integration does.
-cargo add durable-workflow --no-default-features
-cargo add laravel-rust@=0.1.4 --rename laravel
-cargo add serde --features derive
-cargo add serde_json
 ```
 
-このページの例では `Serialize` と `Deserialize` を derive した構造体を渡し、テストでは `serde_json::json` をインポートします。そのため、アプリケーションは Cargo feature `derive` を有効にした `serde` と、`serde_json` に直接依存します。
+この統合はコア SDK を `durable_workflow_laravel::durable_workflow` として再エクスポートします。`laravel new --rust` で作成したアプリケーションには Laravel for Rust と `derive` を有効にした Serde が含まれています。既存の Laravel 依存関係のバージョンを `=0.1.4` に固定し、機能フラグを維持してください。手動で作成したアプリケーションでは、必要な依存関係を追加します。
+
+```sh
+cargo add laravel-rust@=0.1.4 --rename laravel
+cargo add serde --features derive
+```
+
+コア SDK のオプション機能は統合を通じて有効にします。`payload-protection`、`telemetry`、`metrics-prometheus` から選びます。たとえば、`cargo add durable-workflow-laravel --features payload-protection` を実行します。
 
 ## プロバイダーを登録する {#register-the-provider}
 
-ワークフローとアクティビティのコードはコアの `durable-workflow` crate の型とマクロを使うため、アプリケーションはこの crate にも依存します。Laravel for Rust の API はどのマイナーリリースでも変わる可能性があるため、この統合は `laravel-rust` の特定の1リリースに固定しています。必要な Rust の最小バージョンは Laravel for Rust と同じです。
-
-`DurableWorkflowServiceProvider` を登録し、その `worker` コールバックでワークフローとアクティビティを追加します。
+ワークフロー、アクティビティ、ハンドラーでよく使う型を統合のプレリュードからインポートします。`DurableWorkflowServiceProvider` を登録し、`worker` コールバックでワークフローとアクティビティを追加します。
 
 ```rust
-use durable_workflow_laravel::DurableWorkflowServiceProvider;
+use durable_workflow_laravel::prelude::*;
+
+async fn charge(_ctx: ActivityContext, order_id: u64) -> laravel::Result<String> {
+    Ok(format!("charged order {order_id}"))
+}
 
 fn main() -> std::process::ExitCode {
     laravel::Application::configure()
         .with_providers(|providers| {
-            providers.add(DurableWorkflowServiceProvider::new().worker(|mut worker, _app| {
+            providers.add(DurableWorkflowServiceProvider::new().worker(|mut worker, app| {
                 worker.register_typed_workflow("orders.checkout", |ctx, order_id: u64| async move {
                     ctx.activity_typed::<_, String>("orders.charge", order_id).await
                 });
-                worker.register_typed_activity("orders.charge", |_ctx, order_id: u64| async move {
-                    Ok(format!("charged order {order_id}"))
-                });
+                worker.register_typed_laravel_activity("orders.charge", app, charge);
                 Ok(worker)
             }));
         })
@@ -158,9 +159,28 @@ fn main() -> std::process::ExitCode {
 }
 ```
 
-`worker` コールバックは、`durable-workflow:work` が実行する `durable_workflow::Worker` を受け取ります。そのため、ワークフロー、アクティビティ、クエリ、更新を登録し、任意の Worker オプションを設定できます。`Application` も受け取ります。アクティビティは Laravel のリクエストコンテキストの外で実行されます。Laravel のサービスが必要なアクティビティは、本体を `app.scope(..)` の中で実行します。
+`register_typed_laravel_activity` は各試行を Laravel アプリケーションのスコープ内で実行します。アクティビティは `laravel::resolve`、データベース、設定を利用できます。動的な JSON ハンドラーには `register_laravel_activity` を使用します。`laravel::Error` は固定メッセージ `Laravel activity failed` を持つ再試行可能な `LaravelActivityError` に変換されます。公開する型とメッセージ、再試行フラグを指定するには `ActivityError` を返します。 ワーカーがアクティビティの実行権を失った場合は、SDK の通常の処理が適用されます。
 
 接続は `DURABLE_WORKFLOW_RUNTIME_URL`、`DURABLE_WORKFLOW_NAMESPACE`、`DURABLE_WORKFLOW_TASK_QUEUE` と、認証情報の変数 `DURABLE_WORKFLOW_TOKEN`、`DURABLE_WORKFLOW_CLIENT_TOKEN`、`DURABLE_WORKFLOW_WORKER_TOKEN` で設定します。これらの設定は `DurableWorkflowConfig` セクションになります。アプリケーションのクライアントは Worker トークンを受け取らないため、Web プロセスは Worker の認証情報なしで動かせます。すべての設定とその既定値は [crate の README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel) にあります。
+
+## ローカル開発 {#local-development}
+
+ターミナルで開発用 Server を起動します。
+
+```sh
+dw server:start-dev
+```
+
+Laravel アプリケーションを実行し、別のターミナルで Worker を起動します。
+
+```sh
+laravel durable-workflow:work
+```
+
+`APP_ENV=local` で接続先がループバックアドレスの場合、Durable Workflow の認証情報に
+関する 3 つの設定がすべて未設定なら、連携機能は Server の開発用認証情報を使います。
+リモートの Server には `DURABLE_WORKFLOW_RUNTIME_URL` と各プロセスの認証情報を設定します。
+認証エラーには接続先、名前空間、確認すべき認証設定が表示されます。
 
 ## Worker を実行する {#run-a-worker}
 
@@ -224,9 +244,9 @@ durable_workflow_laravel::workflows()
 `DurableWorkflow::fake(&app)` はコンテナー内のサービスを fake に差し替え、その fake を返します。サービスを使うリクエストやコマンドより前に差し替えてください。
 
 ```rust
-use durable_workflow_laravel::DurableWorkflow;
+use durable_workflow_laravel::prelude::{DurableWorkflow, json};
 use laravel::testing::prelude::*;
-use serde_json::json;
+
 
 #[laravel::test]
 async fn checkout_starts_the_workflow(app: Application) {
@@ -243,7 +263,7 @@ async fn checkout_starts_the_workflow(app: Application) {
 
 fake は開始、シグナル、クエリ、更新、結果の待機、キャンセルを記録します。クエリ、更新、結果には、`set_query_result`、`set_update_result`、`set_workflow_result` で設定した値を返します。アサーションは `assert_workflow_started`、`assert_workflow_started_with`、`assert_workflow_started_where`、`assert_workflow_started_times`、`assert_workflow_not_started`、`assert_nothing_started`、`assert_signal_sent`、`assert_signal_sent_with`、`assert_signal_not_sent`、`assert_query_requested`、`assert_query_requested_with`、`assert_update_requested`、`assert_update_requested_with`、`assert_result_requested`、`assert_cancel_requested` です。各アサーションは fake を返すため、アサーションをつなげて書けます。
 
-ワークフローのコード自体は `durable_workflow::testing::WorkflowEnvironment` でテストします。これは Server なしでワークフローとアクティビティを実行し、記録された履歴をリプレイします。[オフラインテストとリプレイ](./rust.md#offline-testing-and-replay)を参照してください。
+ワークフローのコード自体は `durable_workflow_laravel::durable_workflow::testing::WorkflowEnvironment` でテストします。これは Server なしでワークフローとアクティビティを実行し、記録された履歴をリプレイします。[オフラインテストとリプレイ](./rust.md#offline-testing-and-replay)を参照してください。
 
 ## ワークフローを移す {#move-a-workflow-over}
 

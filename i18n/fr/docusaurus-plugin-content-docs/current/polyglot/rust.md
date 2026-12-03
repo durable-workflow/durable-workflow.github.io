@@ -833,12 +833,7 @@ async fn start(client: &Client) -> Result<()> {
 }
 ```
 
-Les deux valeurs sont en secondes et doivent être positives. Le délai d’une
-exécution ne peut pas dépasser le délai global de l’instance.
-La méthode `Client::start_workflow` utilise
-`WorkflowStartOptions::default()` : 3 600 secondes pour l’instance et
-600 secondes par exécution. Les [délais d’expiration](/docs/features/timeouts)
-décrivent les échéances Server et la continuation avec une nouvelle exécution.
+`Client::start_workflow` laisse les deux délais non définis. Spécifiez un délai en secondes entières ou passez `0` pour effacer cette option. Si les deux délais sont définis, celui d’une exécution ne peut pas dépasser celui de l’instance. Le SDK omet les délais non définis. Le serveur applique la politique de l’espace de noms. Sans limite applicable, le délai reste illimité. Consultez [Délais d’attente](/docs/features/timeouts) pour les échéances et le comportement de continue-as-new.
 
 Ce sont des politiques de workflow. `WorkflowResultOptions::timeout`
 interrompt uniquement l’attente locale de `result()`. Il ne ferme,
@@ -1291,6 +1286,8 @@ fn round_trip() -> Result<()> {
 `start_workflow` et `start_workflow_with_options` appliquent automatiquement
 l’enveloppe à leur entrée sérialisable. Utilisez les fonctions publiques
 uniquement lorsqu’un programme doit échanger directement une enveloppe.
+
+Lorsque le type Serde demandé est une map comme `BTreeMap` ou `HashMap`, Rust peut décoder un tableau PHP vide (`[]`) en map vide, y compris dans un champ imbriqué. Une liste non vide provoque toujours une erreur au décodage en map. Rust encode une map vide au format map Avro. Le décodage en `serde_json::Value` conserve la distinction entre `[]` et `{}`.
 
 ## Heartbeats d’activité {#activity-heartbeats}
 

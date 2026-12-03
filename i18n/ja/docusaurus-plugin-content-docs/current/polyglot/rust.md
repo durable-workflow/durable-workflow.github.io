@@ -628,7 +628,7 @@ async fn start(client: &Client) -> Result<()> {
 }
 ```
 
-両値は秒単位の正の数で、個別実行のタイムアウトは実行全体のタイムアウトを超えられません。既存の便利メソッド `Client::start_workflow` は `WorkflowStartOptions::default()` を使い、実行全体のタイムアウトは3600秒、個別実行のタイムアウトは600秒です。Server の期限と continue-as-new の意味は[タイムアウト](/docs/features/timeouts)を参照してください。
+`Client::start_workflow` は両方のタイムアウトを未設定のままにします。期限は整数の秒で指定し、`0` を渡すとその設定を解除できます。両方を設定する場合、個別実行のタイムアウトは実行全体のタイムアウト以下にします。SDK は未設定のタイムアウトをリクエストから省略します。サーバーは名前空間のポリシーを適用し、適用される上限がなければ期限はありません。期限と continue-as-new の詳細は[タイムアウト](/docs/features/timeouts)を参照してください。
 
 これらはワークフローポリシーであり、HTTP や結果ポーリングのタイムアウトではありません。特に `WorkflowResultOptions::timeout` は、ローカルの `result()` 呼び出しの待機を止めるだけです。ワークフロー実行を閉じたりキャンセルしたり変更したりしません。呼び出し元は返された ID を検査し、再び待機できます。`WorkflowStartOptions` で設定した実行全体または個別実行の期限は永続的な Server 状態で、期限切れになると Server は終了結果 `timed_out` で実行を閉じます。
 
@@ -971,6 +971,8 @@ fn round_trip() -> Result<()> {
 ```
 
 `start_workflow` と `start_workflow_with_options` は、シリアライズ可能な入力にこのエンベロープを自動適用します。プログラムが直接エンベロープを交換する必要がある場合だけ公開ヘルパーを使います。
+
+指定した Serde 型が `BTreeMap` や `HashMap` などのマップ型であれば、Rust は PHP の空配列 (`[]`) を空のマップとしてデコードできます。ネストされたフィールドにも適用されます。要素があるリストをマップにデコードすると引き続きエラーになります。Rust は空のマップを Avro マップとしてエンコードします。`serde_json::Value` にデコードした場合は `[]` と `{}` の区別が保たれます。
 
 ## アクティビティのハートビート {#activity-heartbeats}
 

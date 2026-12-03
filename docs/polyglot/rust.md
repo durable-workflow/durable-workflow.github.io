@@ -828,11 +828,7 @@ async fn start(client: &Client) -> Result<()> {
 }
 ```
 
-Both values are seconds, must be positive, and the run timeout cannot exceed
-the execution timeout. The existing `Client::start_workflow` convenience
-method uses `WorkflowStartOptions::default()`: a 3600-second execution timeout
-and a 600-second run timeout. See [Timeouts](/docs/features/timeouts) for
-the server's deadline and continue-as-new semantics.
+`Client::start_workflow` leaves both timeouts unset. Use whole seconds to set a deadline, or pass `0` to clear that option. When both timeouts are set, the run timeout cannot exceed the execution timeout. The SDK omits unset timeouts. The server applies its policy for the namespace, and a timeout with no applicable limit is unbounded. See [Timeouts](/docs/features/timeouts) for deadline and continue-as-new behavior.
 
 These are workflow policy, not HTTP or result-polling timeouts. In particular,
 `WorkflowResultOptions::timeout` only stops the local `result()` call from
@@ -1274,6 +1270,8 @@ fn round_trip() -> Result<()> {
 `start_workflow` and `start_workflow_with_options` apply this envelope
 automatically to their serializable input. Use the public helpers only when a
 program needs to exchange an envelope directly.
+
+When the requested Serde type is a map such as `BTreeMap` or `HashMap`, Rust can decode an empty PHP array (`[]`) as an empty map, including in a nested field. A nonempty list still fails to decode into a map. Rust encodes an empty map as an Avro map, and decoding to `serde_json::Value` preserves the distinction between `[]` and `{}`.
 
 ## Activity heartbeats {#activity-heartbeats}
 

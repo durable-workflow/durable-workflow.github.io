@@ -86,6 +86,8 @@ class MyNonRetryableActivity extends Activity
 }
 ```
 
+Pour les workers PHP, Rust ou Python en mode service, consultez [Classifier un échec dans plusieurs SDK](./polyglot/activity-options.md#portable-activity-failures).
+
 ## Procédure de reprise {#recovery-process}
 
 Consultez d’abord l’état durable de l’exécution sélectionnée et la politique de nouvelles tentatives de l’activité. Avec l’unique tentative par défaut, un échec d’activité non géré a déjà rendu l’exécution terminale. Déployer une correction ou appeler `repair()` ne rouvre pas cette exécution échouée.

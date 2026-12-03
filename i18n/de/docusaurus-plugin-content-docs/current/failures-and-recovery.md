@@ -78,6 +78,8 @@ class MyNonRetryableActivity extends Activity
 }
 ```
 
+Für PHP-, Rust- oder Python-Worker im Service-Modus siehe [Fehler SDK-übergreifend klassifizieren](./polyglot/activity-options.md#portable-activity-failures).
+
 ## Wiederherstellungsverfahren {#recovery-process}
 
 Prüfen Sie zuerst den dauerhaften Status des ausgewählten Laufs und die Wiederholungsrichtlinie der Aktivität. Mit dem standardmäßigen Einzelversuch hat ein unbehandelter Aktivitätsfehler den Lauf bereits terminal gemacht. Eine Fehlerkorrektur bereitzustellen oder `repair()` aufzurufen öffnet diesen fehlgeschlagenen Lauf nicht erneut.
