@@ -960,11 +960,14 @@ Veja o [guia publicado de logging](https://github.com/durable-workflow/sdk-rust/
 `WorkflowContext::replay_now()` retorna o horário de negócio UTC seguro para
 replay como `Result<DateTime<Utc>>`. Na entrada normal, é o início do run (para um sucessor de redrive, o início do run original) vindo do `replay_clock` da tarefa (Server 3.6.0 e posteriores). Depois de cada passo
 durável consumido compatível (atividades, temporizadores, workflows filhos,
-grupos validados), é o horário registrado desse passo. Uma
-espera de condição satisfeita mantém o valor anterior, e uma espera de condição
-que expira retorna o horário registrado do seu temporizador de timeout (Rust
-SDK 4.31.0 e posteriores; veja
-[Esperas de condições](./python.md#condition-wait-clock)). Uma espera de sinal
+grupos validados), é o horário registrado desse passo. Uma espera de condição
+marcada para o relógio de resolução v1 retorna seu instante de resolução
+registrado quando um sinal a satisfaz (Rust SDK 5.1.0 e posteriores, com o
+Server nativo 3.34.0 ou o Workflow 2.48.0). Qualquer outra espera de condição
+satisfeita mantém o valor anterior, e uma espera de condição que expira retorna
+o horário registrado do seu temporizador de timeout (Rust SDK 4.31.0 e
+posteriores). Veja [Esperas de condições](./python.md#condition-wait-clock).
+Uma espera de sinal
 satisfeita também mantém o valor anterior (Rust SDK 4.32.0 e posteriores),
 porque o Server registra `SignalApplied` somente quando a tarefa de workflow que
 retoma a execução é concluída. Versões anteriores reproduzem o horário de

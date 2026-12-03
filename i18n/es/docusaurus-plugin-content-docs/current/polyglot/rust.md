@@ -803,10 +803,13 @@ Consulte la [guía de logging publicada](https://github.com/durable-workflow/sdk
 replay como `Result<DateTime<Utc>>`. En la entrada normal es el inicio del run (para un sucesor de redrive, el inicio del run original) tomado del `replay_clock` de la tarea (Server 3.6.0 y posteriores). Después de
 cada paso duradero consumido compatible (actividades, temporizadores, workflows
 hijos, grupos validados) es la hora registrada de ese paso.
-Una espera de condición satisfecha conserva el valor anterior, y una espera de
+Una espera de condición marcada para el reloj de resolución v1 devuelve su
+instante de resolución registrado cuando una señal la satisface (Rust SDK 5.1.0
+y posteriores, con Server nativo 3.34.0 o Workflow 2.48.0). Cualquier otra
+espera de condición satisfecha conserva el valor anterior, y una espera de
 condición que agota su tiempo devuelve la hora registrada de su temporizador de
-timeout (Rust SDK 4.31.0 y posteriores; consulta
-[Esperas de condiciones](./python.md#condition-wait-clock)). Una espera de
+timeout (Rust SDK 4.31.0 y posteriores). Consulta
+[Esperas de condiciones](./python.md#condition-wait-clock). Una espera de
 señal satisfecha también conserva el valor anterior (Rust SDK 4.32.0 y
 posteriores), porque Server registra `SignalApplied` solo cuando se completa la
 tarea de workflow que reanuda la ejecución. Las versiones anteriores reproducen

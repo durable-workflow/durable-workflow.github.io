@@ -344,10 +344,13 @@ enumera todas las unidades.
 replay como `DateTimeImmutable`. En la entrada normal es el inicio del run (para un sucesor de redrive, el inicio del run original) tomado del `replay_clock` de la tarea (Server 3.6.0 y posteriores). Después de
 cada paso duradero consumido compatible (actividades, temporizadores, workflows
 hijos, grupos validados) es la hora registrada de ese paso. Una espera de
-condición satisfecha conserva el valor anterior, y una espera de condición que
-agota su tiempo devuelve la hora registrada de su temporizador de timeout (PHP
-SDK 3.37.0 y posteriores; consulta
-[Esperas de condiciones](./python.md#condition-wait-clock)). Las lecturas repetidas entre pasos duraderos devuelven el mismo valor, y
+condición marcada para el reloj de resolución v1 devuelve su instante de
+resolución registrado cuando una señal la satisface (PHP SDK 3.39.0 y
+posteriores, con Server nativo 3.34.0 o Workflow 2.48.0). Cualquier otra espera
+de condición satisfecha conserva el valor anterior, y una espera de condición
+que agota su tiempo devuelve la hora registrada de su temporizador de timeout
+(PHP SDK 3.37.0 y posteriores). Consulta
+[Esperas de condiciones](./python.md#condition-wait-clock). Las lecturas repetidas entre pasos duraderos devuelven el mismo valor, y
 cada replay devuelve los mismos valores. Después de `select()`, el reloj devuelve la hora registrada de la decisión de selección (PHP SDK 3.36.0 y posteriores), aunque un miembro perdedor termine más tarde. Ordena los eventos emitidos por offset del stream, secuencia del outbox o un contador local al workflow, no por esta marca temporal.
 
 Cuando el SDK no puede demostrar la hora, lanza

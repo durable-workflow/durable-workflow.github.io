@@ -873,9 +873,11 @@ mode service (`WorkflowContext::replayNow()`) fournissent la même horloge.
 - Après une étape durable prise en charge, elle renvoie l'heure enregistrée de
   cette étape : activités, temporisateurs, workflows enfants, groupes validés et
   sélections durables dans chaque SDK.
-- Une attente de condition satisfaite ne fait pas avancer l'horloge, et une
-  attente de condition qui expire renvoie l'heure enregistrée de son
-  temporisateur d'expiration. Voir [Attentes de conditions](#condition-wait-clock).
+- Une attente de condition marquée pour l'horloge de résolution v1 renvoie son
+  instant de résolution enregistré lorsqu'un signal la satisfait. Toute autre
+  attente de condition satisfaite conserve la valeur précédente. Une attente de
+  condition qui expire renvoie l'heure enregistrée de son temporisateur
+  d'expiration. Voir [Attentes de conditions](#condition-wait-clock).
   Une attente de signal satisfaite dans Rust (Rust SDK 4.32.0 et ultérieur)
   conserve aussi la valeur précédente, pour la même raison.
 - Les lectures répétées entre étapes durables renvoient la même valeur, et chaque replay du run renvoie les mêmes valeurs. L'horloge n'est pas garantie monotone : une limite prouvée ultérieure peut porter une heure enregistrée antérieure.
@@ -902,20 +904,69 @@ une sélection.
 
 ##### Attentes de conditions {#condition-wait-clock}
 
-Une attente de condition qui revient satisfaite laisse l'horloge là où elle
-était : la lecture après l'attente renvoie la valeur que le workflow a lue juste
-avant, y compris une valeur indisponible. Il en va de même à la première
-exécution et à chaque replay. Cela couvre un prédicat déjà vrai, une attente
-satisfaite par un signal ou une mise à jour, et une attente rouverte avant
-d'être satisfaite.
+Ce que renvoie l'horloge après une attente de condition satisfaite dépend du
+marquage de l'attente pour l'horloge de résolution v1.
 
-La raison tient au moment où le Server enregistre la résolution. Pour un worker
-externe, le Server écrit `ConditionWaitSatisfied` seulement quand la tâche de
-workflow qui a évalué le prédicat se termine. Le code qui suit l'attente s'est
-alors déjà exécuté : la première exécution ne peut donc pas lire cette heure,
-et un replay qui la lirait renverrait une valeur différente.
+**Attentes marquées.** Un worker qui enregistre la capacité
+`condition_wait_resolution_clock` marque chaque nouvelle attente de condition
+racine qu'il ouvre avec `condition_wait_resolution_clock_policy: "task_start_v1"`,
+lorsque le Server l'autorise sur cette tâche de workflow. L'ouverture enregistre
+la politique, et chaque réouverture de la même attente la conserve. Une attente
+située dans une portée d'annulation ou dans une sélection n'est pas marquée.
 
-Une attente de condition qui expire renvoie l'heure enregistrée de son
+Lorsqu'un signal satisfait une attente marquée, la lecture après l'attente
+renvoie l'instant que le Server a fixé pour cette résolution. Le Server le fixe
+lorsqu'il crée la tâche de workflow pour le signal ou pour l'évaluation du
+prédicat qui le suit, avant l'exécution de tout code du workflow. Il conserve
+cet instant à travers les nouvelles tentatives de poll, les nouveaux baux et
+les nouvelles tentatives de tâche ; la première exécution peut donc le lire. Le
+worker confirme l'attente dans la première tâche qui s'exécute au-delà de
+celle-ci, et le Server enregistre le même instant sur `ConditionWaitSatisfied` :
+
+```json
+{
+  "condition_wait_resolution_clock": {
+    "schema": "durable-workflow.condition-wait-resolution-clock/v1",
+    "resolved_at": "2026-11-12T10:00:00.123456Z"
+  }
+}
+```
+
+Le replay lit cette charge utile : la première exécution, un worker de
+remplacement et un replay hors ligne de l'historique exporté lisent donc le même
+instant. Le `recorded_at` de l'événement enregistre toujours le moment où
+l'événement a été inséré. Sur le Server natif, une mise à jour qui satisfait une
+attente marquée à entrées ordonnées utilise le même instant via la résolution
+explicite de l'attente. Une mise à jour ne fait pas avancer l'horloge après
+toute autre attente.
+
+Une attente marquée conserve la valeur précédente, et sa satisfaction est
+enregistrée sans horloge, lorsqu'aucun instant ne lui est associé :
+
+- un temporisateur, un résultat d'activité ou toute autre tâche qui n'est pas
+  le signal de cette attente est la première tâche à s'exécuter au-delà de
+  l'attente ;
+- plus d'une attente marquée est ouverte au moment où la tâche est prise à bail ;
+- l'instant fixé est antérieur à l'ouverture de l'attente.
+
+Un réveil qui laisse le prédicat faux n'enregistre aucune satisfaction et ne
+fait pas avancer l'horloge. Si le `condition_wait_resolution_clock` enregistré
+est présent mais invalide, par exemple avec une version de schéma inconnue ou un
+`resolved_at` qui n'est pas en UTC canonique avec six décimales, l'horloge est
+indisponible à partir de ce point.
+
+**Autres attentes satisfaites.** Une attente sans la politique, ainsi que toute
+satisfaction enregistrée sans l'horloge, laisse l'horloge là où elle était : la
+lecture après l'attente renvoie la valeur que le workflow a lue juste avant, y
+compris une valeur indisponible. Il en va de même à la première exécution et à
+chaque replay. Cela couvre les historiques enregistrés avant l'horloge v1, les
+attentes ouvertes par des workers ou des Servers plus anciens, un prédicat déjà
+vrai et une attente rouverte avant d'être satisfaite. Sans l'instant fixé, le
+Server écrit `ConditionWaitSatisfied` seulement quand la tâche de workflow qui a
+évalué le prédicat se termine. Le code qui suit l'attente s'est alors déjà
+exécuté : la première exécution ne peut donc pas lire cette heure.
+
+**Expirations.** Une attente de condition qui expire renvoie l'heure enregistrée de son
 `TimerFired` d'expiration de condition. Le Server enregistre cet événement
 quand le temporisateur se déclenche, avant la tâche de workflow qui reprend le
 code ; la première exécution et chaque replay lisent donc le même instant. Un
@@ -924,22 +975,42 @@ instant. Une expiration enregistrée à un autre moment conserve la valeur
 précédente. Cela inclut une attente à entrées ordonnées, dont le worker écrit
 l'expiration quand sa tâche se termine.
 
-Le SDK Python, le SDK PHP, le SDK Rust et l'horloge versionnée de l'exécuteur
-Workflow pour les workers externes suivent cette règle. Il faut pour cela
-Python SDK 2.31.0, PHP SDK 3.37.0 ou Rust SDK 4.31.0. `Workflow::now()` intégré
-ne change pas : il passe à l'heure enregistrée de la résolution de la
-condition, donc une lecture d'horloge juste après une attente de condition
-satisfaite n'est pas portable entre le moteur intégré et les SDK du mode
-service.
+**Versions.** L'horloge des attentes marquées nécessite Python SDK 2.32.0, PHP
+SDK 3.39.0 ou Rust SDK 5.1.0, avec Server natif 3.34.0 ou Workflow 2.48.0. La
+règle d'expiration et la règle de la valeur précédente nécessitent Python SDK
+2.31.0, PHP SDK 3.37.0 ou Rust SDK 4.31.0. L'horloge versionnée de l'exécuteur
+Workflow pour les workers externes suit les mêmes règles. L'exécution intégrée
+sur Workflow 2.48.0 enregistre le même `condition_wait_resolution_clock`
+lorsqu'une attente de condition racine est satisfaite, à l'instant que lit
+`Workflow::now()` ; un SDK en mode service qui rejoue cet historique lit donc la
+même valeur. Les historiques intégrés antérieurs n'ont pas d'horloge
+enregistrée, et les SDK du mode service conservent la valeur précédente après
+ces attentes.
 
-**Mise à niveau.** Les versions antérieures de Python signalent l'horloge comme
-indisponible après une attente de condition. Les versions antérieures de PHP et
-de Rust rejouent l'heure de `ConditionWaitSatisfied`, que leur première
-exécution ne pouvait pas lire. Un workflow en cours qui bifurque selon la
-lecture faite après une attente de condition prend l'autre branche lors de son
-replay avec ces versions. Placez ce code derrière une vérification de version
-ou laissez d'abord ces runs se terminer.
-[Cas de conformité partagé](https://github.com/durable-workflow/.github/tree/main/conformance/replay-clock)
+**Flottes de workers mixtes.** Un run qui enregistre la politique ou une
+horloge de résolution nécessite la capacité `condition_wait_resolution_clock`
+pour ses tâches de workflow, ses requêtes et ses validations de mise à jour, y
+compris après l'import d'un historique intégré doté d'une horloge enregistrée.
+Tant que la file de tâches du run n'a aucun worker actif doté de cette capacité
+pour son type de workflow, la tâche attend et les diagnostics du run signalent
+`condition_wait_resolution_clock_worker_unavailable`. Mettez à niveau chaque
+réplique du Server qui sert la file avant de déployer des workers qui écrivent
+la politique. Sur Workflow, exécutez `php artisan migrate` et mettez d'abord à
+niveau chaque réplique de Core.
+
+**Mise à niveau.** Une attente conserve le choix enregistré à son ouverture :
+les runs en cours sont donc rejoués sans changement. Après la mise à niveau,
+une attente satisfaite par un signal et ouverte par un worker doté de la
+capacité renvoie son instant de résolution au lieu de la valeur précédente. Les
+versions de Python antérieures à 2.31.0 signalent l'horloge comme indisponible
+après une attente de condition. Les versions de PHP antérieures à 3.37.0 et de
+Rust antérieures à 4.31.0 rejouent l'heure de `ConditionWaitSatisfied`, que
+leur première exécution ne pouvait pas lire. Un workflow en cours qui bifurque
+selon la lecture faite après une attente de condition prend l'autre branche
+lorsqu'il est rejoué sous une règle différente. Placez ce code derrière une
+vérification de version ou laissez d'abord ces runs se terminer.
+[Cas de conformité partagé](https://github.com/durable-workflow/.github/tree/main/conformance/replay-clock) ·
+[Vérification publiée](https://github.com/durable-workflow/.github/pull/526#issuecomment-7357693913)
 
 Une boucle à échéance autour d'un temporisateur durable se termine donc, et
 l'écart entre des lectures effectuées après deux étapes durables mesure leur
@@ -971,6 +1042,8 @@ Lorsque le SDK ne peut pas prouver l'heure, `ctx.replay_now()` lève
   et les activités locales. Elles restent indisponibles jusqu'à ce que Core
   définisse une heure persistée pour ces étapes ;
 - après d'autres modes de groupe et dans les portées d'annulation ;
+- après une attente de condition satisfaite dont l'horloge de résolution
+  enregistrée est présente mais invalide ;
 - dans les gestionnaires de requête : toujours en PHP, et en Python et Rust sauf si l'historique interrogé se termine sur une limite scalaire prise en charge (les limites groupées ne donnent pas d'heure de requête).
 
 Une `ReplayClockUnavailable` non gérée fait échouer le workflow comme toute
@@ -1046,8 +1119,10 @@ Les horloges du mode service partagent un contrat. `Workflow::now()` intégré p
 de bord, là où les horloges du mode service signalent l'heure comme
 indisponible ; une telle lecture n'est donc pas portable (voir
 [Les lectures d'horloge après une étape en ligne ne sont pas portables](#inline-step-clock-reads)).
-Il passe aussi à l'heure de résolution d'une attente de condition satisfaite,
-là où les horloges du mode service conservent la valeur précédente (voir
+Il passe aussi à l'heure de résolution d'une attente de condition satisfaite.
+Les horloges du mode service ne lisent cette heure que lorsque la satisfaction
+enregistre une horloge de résolution v1, et conservent sinon la valeur
+précédente (voir
 [Attentes de conditions](#condition-wait-clock)). Transposez l'opération durable et la politique d'échéance plutôt
 que de supposer que chaque assistant d'horloge se comporte de la même façon.
 

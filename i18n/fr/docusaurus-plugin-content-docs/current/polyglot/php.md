@@ -348,10 +348,13 @@ répertorie toutes les unités.
 sous la forme d'un `DateTimeImmutable`. À l'entrée ordinaire, c'est le début du run (pour un successeur de redrive, le début du run d'origine) issu du `replay_clock` de la tâche (Server 3.6.0 et ultérieur). Après chaque
 étape durable consommée prise en charge (activités, temporisateurs, workflows
 enfants, groupes validés), c'est l'heure enregistrée de cette étape. Une
-attente de condition satisfaite conserve la valeur précédente, et une attente
-de condition qui expire renvoie l'heure enregistrée de son temporisateur
-d'expiration (PHP SDK 3.37.0 et ultérieur ; voir
-[Attentes de conditions](./python.md#condition-wait-clock)). Les lectures répétées entre étapes durables renvoient la même
+attente de condition marquée pour l'horloge de résolution v1 renvoie son instant
+de résolution enregistré lorsqu'un signal la satisfait (PHP SDK 3.39.0 et
+ultérieur, avec Server natif 3.34.0 ou Workflow 2.48.0). Toute autre attente de
+condition satisfaite conserve la valeur précédente, et une attente de condition
+qui expire renvoie l'heure enregistrée de son temporisateur d'expiration (PHP
+SDK 3.37.0 et ultérieur). Voir
+[Attentes de conditions](./python.md#condition-wait-clock). Les lectures répétées entre étapes durables renvoient la même
 valeur, et chaque replay renvoie les mêmes valeurs. Après `select()`, l'horloge renvoie l'heure enregistrée de la décision de sélection (PHP SDK 3.36.0 et ultérieur), même si un membre perdant se termine plus tard. Ordonnez les événements émis par offset de stream, séquence de l'outbox ou compteur local au workflow, et non par cet horodatage.
 
 Lorsque le SDK ne peut pas prouver l'heure, il lève
