@@ -589,6 +589,8 @@ Python Worker 通过向 Server 返回查询任务结果来完成 Server 路由�
 
 从 Python SDK 2.37.0 开始，如果 Worker 无法解码新领取的更新参数，或无法将它们绑定到类型化处理器，Worker 会在调用处理器之前让该更新失败。Worker 会报告 `update_argument_decode_failed` 和固定消息，工作流运行会继续。
 
+未启用载荷保护时，如果参数不符合该次运行的处理器约定，Native Server 会在提交时以 `invalid_update_arguments` 拒绝这些参数。Worker 不会领取该更新。启用载荷保护时，由 Worker 检查参数。
+
 在 Native Server 3.35.0 中，调用方收到的更新失败回执包含失败消息和 ID。异常类型只出现在未受保护的 `UpdateCompleted` 历史事件中。启用载荷保护后，Native 会记录 `ProtectedUpdateFailed`，并返回通用消息“Protected update execution failed.”。[Server #1508](https://github.com/durable-workflow/server/issues/1508) 跟踪为受保护的失败保留固定代码的工作。
 
 重放时如果无法读取已持久化更新的输入或结果，工作流任务会以 `payload_type_mismatch` 失败，并报告历史事件的序列号。如果缺少处理器，任务会以 `update_handler_unavailable` 失败。两种情况下，兼容的 Worker 都可以恢复同一次运行。重放历史中已成功的更新时，如果处理器抛出异常、结果编码失败或结果不同，`recorded_command_detail_mismatch` 会阻止重放，并需要修复。

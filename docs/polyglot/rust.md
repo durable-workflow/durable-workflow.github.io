@@ -1233,12 +1233,19 @@ separate from fire-and-forget signals and read-only replayed queries.
 
 ### Update input and replay failures {#update-input-and-replay-failures}
 
+This behavior applies to Rust SDK 5.4.0 and later.
+
 If the worker cannot decode the arguments of an accepted update, it fails that
 update with `update_argument_decode_failed` and a fixed message. The workflow
 run continues. Clients can call `Error::update_execution_failure()` to read the
 failure receipt and its workflow, run, update, and failure IDs. When an Avro
 update handler binds its own arguments, it can return
 `Error::UpdateArgumentDecode` for a failed binding.
+
+Without payload protection, Native Server refuses arguments that do not match
+the run's handler contract at submission with `invalid_update_arguments`. The
+worker never claims that update. With payload protection, the worker checks
+the arguments.
 
 On Native Server 3.35.0, the caller's failed update receipt carries a failure
 message and ID. The exception type appears in the unprotected

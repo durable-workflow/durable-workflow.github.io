@@ -752,6 +752,8 @@ Validator-Parität zu beanspruchen.
 
 Seit Python SDK 2.37.0 lässt ein Worker das neu zugewiesene Update vor dem Handler-Aufruf fehlschlagen, wenn er dessen Argumente nicht dekodieren oder an einen typisierten Handler binden kann. Er meldet `update_argument_decode_failed` mit einer festen Meldung. Der Workflow-Lauf wird fortgesetzt.
 
+Ohne Payload-Schutz lehnt Native Server beim Absenden Argumente, die nicht zum Handler-Vertrag des Laufs passen, mit `invalid_update_arguments` ab. Das Update wird keinem Worker zugewiesen. Mit Payload-Schutz prüft der Worker die Argumente.
+
 In Native Server 3.35.0 enthält der Fehlerbeleg für den Aufrufer eine Meldung und eine Fehler-ID. Der Ausnahmetyp steht nur beim ungeschützten Ereignis `UpdateCompleted` im Verlauf. Mit Payload-Schutz zeichnet Native `ProtectedUpdateFailed` auf und gibt die allgemeine Meldung „Protected update execution failed.“ zurück. [Server #1508](https://github.com/durable-workflow/server/issues/1508) verfolgt den Erhalt des festen Codes für geschützte Fehler.
 
 Kann der Worker beim Replay die Eingabe oder das Ergebnis eines festgeschriebenen Updates nicht lesen, schlägt der Workflow-Task mit `payload_type_mismatch` und der Sequenznummer des Verlaufsereignisses fehl. Bei einem fehlenden Handler lautet der Fehler `update_handler_unavailable`. In beiden Fällen kann ein kompatibler Worker denselben Lauf fortsetzen. Führt das Replay eines aufgezeichneten Erfolgs zu einer Handler-Ausnahme, einem Kodierungsfehler oder einem abweichenden Ergebnis, blockiert `recorded_command_detail_mismatch` das Replay und erfordert eine Reparatur.
