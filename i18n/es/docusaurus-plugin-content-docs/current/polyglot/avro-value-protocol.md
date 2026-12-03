@@ -55,6 +55,10 @@ valor duradero que contienen utiliza este esquema fijo y la trama de objeto
 etiquetar se rechazan con `unsupported_payload_codec`; los runtimes nunca
 transcodifican ni hacen suposiciones.
 
+Una lista vacía, un mapa vacío y null tienen codificaciones Avro distintas. PHP envía un array vacío normal (`[]`) como lista. Un decodificador cuyo tipo de destino es un mapa puede leer esa lista vacía como un mapa vacío. Rust también lo admite en campos tipados. Las listas no vacías siguen fallando para destinos de tipo mapa y las lecturas sin tipo conservan la clase de valor original.
+
+Para enviar un mapa vacío explícito desde PHP, usa `AvroMapValue::fromPairs([])`. Un manejador PHP gestionado con un parámetro `array` recibe un array nativo. PHP aplica sus reglas habituales para las claves. `"42"` se convierte en la clave entera `42` y `"042"` sigue siendo una cadena. Conserva el `AvroMapValue` decodificado cuando necesites mantener las claves de cadena originales o la codificación como mapa vacío al reenviarlo.
+
 ## Proyección JSON para inspección {#json-inspection-projection}
 
 Las descripciones de ejecución conservan `input_envelope`, `output_envelope` y

@@ -53,6 +53,18 @@ documents uses this fixed schema and single-object frame. A `json` codec tag,
 an unknown codec, or an untagged raw durable blob fails closed with
 `unsupported_payload_codec`; runtimes never transcode or guess.
 
+An empty list, an empty map and null have distinct Avro encodings. PHP sends
+an ordinary empty array (`[]`) as a list. A declared map decoder may accept
+that empty list as an empty map. Rust does this even inside a typed field.
+Nonempty lists still fail for map targets, and untyped reads retain the
+original value kind.
+
+To send an explicit empty map from PHP, use `AvroMapValue::fromPairs([])`. A
+managed PHP handler with an `array` parameter receives a native array. PHP
+then applies its usual key rules. `"42"` becomes integer key `42` and `"042"`
+stays a string. Keep the decoded `AvroMapValue` when the original string keys
+or the empty map encoding must survive forwarding.
+
 ## JSON inspection projection
 
 Run descriptions retain `input_envelope`, `output_envelope`, and result

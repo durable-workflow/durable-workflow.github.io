@@ -54,6 +54,10 @@ Ein `json`-Codec-Tag, ein unbekannter Codec oder ein roher dauerhafter Blob ohne
 Tag wird mit `unsupported_payload_codec` strikt abgelehnt. Runtimes konvertieren
 nicht zwischen Codecs und raten nicht.
 
+Eine leere Liste, eine leere Map und null haben unterschiedliche Avro-Kodierungen. PHP sendet ein gewöhnliches leeres Array (`[]`) als Liste. Ein Decoder mit deklariertem Map-Ziel darf diese leere Liste als leere Map lesen. Rust unterstützt dies auch in typisierten Feldern. Nichtleere Listen schlagen bei Map-Zielen weiterhin fehl, und untypisierte Lesevorgänge behalten die ursprüngliche Wertart bei.
+
+Um in PHP eine explizite leere Map zu senden, verwende `AvroMapValue::fromPairs([])`. Ein verwalteter PHP-Handler mit einem `array`-Parameter erhält ein natives Array. PHP wendet seine üblichen Schlüsselregeln an. Aus `"42"` wird der ganzzahlige Schlüssel `42`, und `"042"` bleibt ein String. Behalte den dekodierten `AvroMapValue`, wenn die ursprünglichen String-Schlüssel oder die Kodierung als leere Map beim Weitergeben erhalten bleiben sollen.
+
 ## JSON-Projektion zur Inspektion {#json-inspection-projection}
 
 Laufbeschreibungen behalten `input_envelope`, `output_envelope` und

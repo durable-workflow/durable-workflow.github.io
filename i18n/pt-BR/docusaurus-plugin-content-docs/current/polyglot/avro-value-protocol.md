@@ -57,6 +57,10 @@ tag de codec `json`, um codec desconhecido ou um blob durável bruto sem tag é
 rejeitado com `unsupported_payload_codec`; os runtimes nunca transcodificam
 nem tentam adivinhar.
 
+Uma lista vazia, um mapa vazio e null têm codificações Avro distintas. O PHP envia um array vazio comum (`[]`) como lista. Um decodificador cujo destino declarado é um mapa pode ler essa lista vazia como um mapa vazio. O Rust faz isso até em campos tipados. Listas não vazias continuam falhando para destinos do tipo mapa, e leituras sem tipo mantêm a categoria original do valor.
+
+Para enviar um mapa vazio explícito do PHP, use `AvroMapValue::fromPairs([])`. Um handler PHP gerenciado com um parâmetro `array` recebe um array nativo. O PHP aplica as regras habituais de chaves. `"42"` vira a chave inteira `42` e `"042"` continua sendo uma string. Preserve o `AvroMapValue` decodificado quando precisar manter as chaves string originais ou a codificação de mapa vazio ao encaminhar o valor.
+
 ## Projeção JSON para inspeção {#json-inspection-projection}
 
 As descrições das execuções mantêm `input_envelope`, `output_envelope` e os

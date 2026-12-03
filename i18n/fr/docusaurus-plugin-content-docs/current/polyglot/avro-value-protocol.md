@@ -57,6 +57,10 @@ single-object. Une étiquette de codec `json`, un codec inconnu ou un blob
 durable brut sans étiquette provoque un rejet avec `unsupported_payload_codec`.
 Les runtimes ne transcodent jamais et ne font aucune supposition.
 
+Une liste vide, une map vide et null ont des encodages Avro distincts. PHP envoie un tableau vide ordinaire (`[]`) sous la forme d’une liste. Un décodeur dont le type cible est une map peut lire cette liste vide comme une map vide. Rust le fait aussi dans un champ typé. Les listes non vides échouent toujours pour une cible de type map et les lectures non typées conservent la catégorie de valeur d’origine.
+
+Pour envoyer explicitement une map vide depuis PHP, utilisez `AvroMapValue::fromPairs([])`. Un gestionnaire PHP géré qui déclare un paramètre `array` reçoit un tableau natif. PHP applique ses règles habituelles pour les clés. `"42"` devient la clé entière `42` et `"042"` reste une chaîne. Gardez l’objet `AvroMapValue` décodé lorsque la retransmission doit conserver les clés de type chaîne ou l’encodage de map vide.
+
 ## Projection JSON pour l'inspection {#json-inspection-projection}
 
 Les descriptions des exécutions conservent `input_envelope`, `output_envelope`
