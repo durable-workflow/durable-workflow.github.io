@@ -31,6 +31,10 @@ schema v1 的指纹为 `e2a33dff55802237`。SDK 内置各个受支持指纹对�
 
 Avro 是 Durable Workflow 2.0 唯一的负载编解码器。HTTP 请求和响应文档仍以 JSON 传输，但其中的每个持久值都使用该固定 schema 和单对象帧。`json` 编解码器标签、未知编解码器或未标记的原始持久 blob，都会以 `unsupported_payload_codec` 拒绝处理。运行时绝不转码或猜测。
 
+空列表、空映射和 null 具有各自独立的 Avro 编码。PHP 会将普通空数组（`[]`）作为列表发送。如果声明的解码目标是映射，解码器可以将该空列表读为空映射。Rust 在类型化字段中也支持这种转换。非空列表仍不能解码到映射类型，非类型化读取会保留原有值类别。
+
+要从 PHP 发送显式空映射，请使用 `AvroMapValue::fromPairs([])`。声明了 `array` 参数的托管 PHP 处理器会收到原生数组。PHP 会应用自身的键规则，`"42"` 会变成整数键 `42`，而 `"042"` 仍是字符串。转发时若需保留原有字符串键或空映射编码，请保留已解码的 `AvroMapValue`。
+
 ## 用于检查的 JSON 投影 {#json-inspection-projection}
 
 运行详情保留 `input_envelope`、`output_envelope` 和结果封装，作为无损负载的权威来源。CLI 和 Waterline 等面向 JSON 的检查接口，使用类型化投影显示 JSON 无法表示的值：
