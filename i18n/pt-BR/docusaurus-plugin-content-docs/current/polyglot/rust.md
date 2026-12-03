@@ -1208,6 +1208,9 @@ identificadores do workflow, da execução, da atualização e da falha. Um
 handler Avro que faz a conversão dos próprios argumentos pode retornar
 `Error::UpdateArgumentDecode` se essa conversão falhar.
 
+Runtimes antigos podem retornar uma mensagem genérica e omitir o motivo de
+uma atualização protegida.
+
 Se um worker não conseguir decodificar a entrada ou o resultado de uma
 atualização persistida, a tarefa do workflow informa `payload_type_mismatch`
 e a sequência do evento no histórico. Se o handler de uma atualização

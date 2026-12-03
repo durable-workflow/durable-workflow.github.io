@@ -1235,6 +1235,9 @@ des Laufs, des Updates und des Fehlers abrufen. Bindet ein Avro-Update-Handler
 seine Argumente selbst, kann er bei einem Bindungsfehler
 `Error::UpdateArgumentDecode` zurückgeben.
 
+Ältere Laufzeiten können bei einem geschützten Update eine allgemeine Meldung
+zurückgeben und den Fehlergrund auslassen.
+
 Kann ein Worker die Eingabe oder das Ergebnis eines festgeschriebenen Updates
 nicht dekodieren, meldet der Workflow-Task `payload_type_mismatch` und die
 Sequenznummer des Verlaufsereignisses. Fehlt der Handler für ein

@@ -1020,6 +1020,9 @@ los identificadores del workflow, la ejecución, la actualización y el fallo.
 Un manejador Avro que asigna sus propios argumentos puede devolver
 `Error::UpdateArgumentDecode` si esa asignación falla.
 
+Los runtimes antiguos pueden devolver un mensaje genérico y omitir el motivo
+para una actualización protegida.
+
 Si un worker no puede decodificar la entrada o el resultado de una
 actualización persistida, la tarea del workflow informa
 `payload_type_mismatch` y la secuencia del evento en el historial. Si falta

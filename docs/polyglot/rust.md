@@ -1216,6 +1216,9 @@ failure receipt and its workflow, run, update, and failure IDs. When an Avro
 update handler binds its own arguments, it can return
 `Error::UpdateArgumentDecode` for a failed binding.
 
+Older runtimes may return a generic message and omit the reason for a
+protected update.
+
 If a worker cannot decode a committed update's input or result, the workflow
 task reports `payload_type_mismatch` and the history event sequence. If the
 handler for a committed update is missing, the task reports

@@ -1230,6 +1230,9 @@ identifiants du workflow, de l’exécution, de la mise à jour et de l’échec
 Un gestionnaire Avro qui convertit lui-même ses arguments peut renvoyer
 `Error::UpdateArgumentDecode` si cette conversion échoue.
 
+Les anciens runtimes peuvent renvoyer un message générique et omettre le
+motif pour une mise à jour protégée.
+
 Si un worker ne peut pas décoder l’entrée ou le résultat d’une mise à jour
 enregistrée, la tâche de workflow signale `payload_type_mismatch` et le
 numéro de séquence de l’événement dans l’historique. Si le gestionnaire de
