@@ -346,6 +346,8 @@ err := client.Signal(ctx, handle, Approve, Approval{Approved: true})
 
 ## クエリ {#queries}
 
+Go のクエリには Native Server 3.30.0 以降が必要です。ワーカーはクエリタスクとともに送信されるリプレイクロックを使います。CLI 2.15.0 に同梱の開発サーバーで Go のクエリを実行すると、HTTP 409 (`query_rejected`) が返ります。
+
 `worker.RegisterQuery` でクエリハンドラーを登録し、`client.Query` で呼び出します。
 
 ```go
@@ -501,6 +503,7 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 プレビュー版では、次の機能をまだ提供していません。
 
+- CLI 2.15.0 に同梱の開発サーバーでの Go クエリ（[クエリ](#queries)を参照）
 - 子ワークフロー、並列グループ、最初に完了したものの選択
 - ローカルアクティビティ
 - バージョンマーカーと Saga 補償

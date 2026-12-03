@@ -363,6 +363,11 @@ operações duráveis.
 
 ## Consultas {#queries}
 
+As consultas do Go exigem o Native Server 3.30.0 ou posterior. O worker
+precisa do relógio de replay enviado com as tarefas de consulta. O servidor de
+desenvolvimento incluído na CLI 2.15.0 responde às consultas do Go com HTTP 409
+(`query_rejected`).
+
 Registre um handler de consulta com `worker.RegisterQuery` e chame-o com
 `client.Query`:
 
@@ -532,6 +537,7 @@ exportação de histórico para `worker.ReplayExport`.
 
 A prévia ainda não oferece:
 
+- consultas do Go no servidor de desenvolvimento incluído na CLI 2.15.0 (veja [Consultas](#queries))
 - workflows filhos, grupos paralelos e seleção da primeira conclusão
 - atividades locais
 - marcadores de versão e compensação de saga

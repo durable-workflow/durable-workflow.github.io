@@ -363,6 +363,11 @@ durable-операції.
 
 ## Queries {#queries}
 
+Для запитів Go потрібен Native Server 3.30.0 або новішої версії. Worker
+потребує годинника replay, який Server передає разом із завданнями запиту.
+Сервер розробки, що постачається з CLI 2.15.0, повертає HTTP 409
+(`query_rejected`) на запити Go.
+
 Зареєструйте обробник query через `worker.RegisterQuery` і викликайте його
 через `client.Query`:
 
@@ -530,6 +535,7 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 Попередня версія поки не надає:
 
+- запитів Go на сервері розробки, що постачається з CLI 2.15.0 (див. [Queries](#queries))
 - дочірніх workflows, паралельних груп і вибору першого завершення
 - локальних activities
 - маркерів версій і компенсації saga

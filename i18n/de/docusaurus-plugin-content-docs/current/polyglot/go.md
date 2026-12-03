@@ -369,6 +369,11 @@ auslösen.
 
 ## Abfragen {#queries}
 
+Go-Abfragen erfordern Native Server 3.30.0 oder höher. Der Worker benötigt
+die Replay-Uhr, die mit Abfrageaufgaben gesendet wird. Der mit CLI 2.15.0
+gelieferte Entwicklungsserver antwortet auf Go-Abfragen mit HTTP 409
+(`query_rejected`).
+
 Registrieren Sie einen Abfrage-Handler mit `worker.RegisterQuery` und rufen Sie
 ihn mit `client.Query` auf:
 
@@ -544,6 +549,7 @@ Historienexport für `worker.ReplayExport`.
 
 Die Vorschau bietet noch nicht:
 
+- Go-Abfragen auf dem mit CLI 2.15.0 gelieferten Entwicklungsserver (siehe [Abfragen](#queries))
 - Kind-Workflows, parallele Gruppen und Auswahl des ersten Abschlusses
 - lokale Aktivitäten
 - Versionsmarker und Saga-Kompensation

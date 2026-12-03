@@ -356,6 +356,10 @@ with the workflow's values and cannot issue durable operations.
 
 ## Queries {#queries}
 
+Go queries require Native Server 3.30.0 or later. The worker needs the replay
+clock sent with query tasks. The development server bundled with CLI 2.15.0
+returns HTTP 409 (`query_rejected`) for Go queries.
+
 Register a query handler with `worker.RegisterQuery` and call it with
 `client.Query`:
 
@@ -519,6 +523,7 @@ export for `worker.ReplayExport`.
 
 The preview does not yet provide:
 
+- Go queries on the development server bundled with CLI 2.15.0 (see [Queries](#queries))
 - child workflows, parallel groups and first-completion selection
 - local activities
 - version markers and saga compensation

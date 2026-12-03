@@ -366,6 +366,11 @@ et ne peut pas lancer d’opérations durables.
 
 ## Requêtes de lecture {#queries}
 
+Les requêtes de lecture Go nécessitent Native Server 3.30.0 ou une version
+ultérieure. Le worker a besoin de l’horloge de replay transmise avec les tâches
+de requête. Le serveur de développement fourni avec CLI 2.15.0 répond par
+HTTP 409 (`query_rejected`) aux requêtes de lecture Go.
+
 Enregistrez un gestionnaire de requête de lecture avec `worker.RegisterQuery`
 et appelez-le avec `client.Query` :
 
@@ -540,6 +545,7 @@ forme d’export d’historique pour `worker.ReplayExport`.
 
 La préversion ne fournit pas encore :
 
+- les requêtes de lecture Go sur le serveur de développement fourni avec CLI 2.15.0 (voir [Requêtes de lecture](#queries))
 - de workflows enfants, de groupes parallèles ni de sélection de la première
   complétion
 - d’activités locales

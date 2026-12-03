@@ -293,6 +293,8 @@ err := client.Signal(ctx, handle, Approve, Approval{Approved: true})
 
 ## 查询 {#queries}
 
+Go 查询需要 Native Server 3.30.0 或更高版本。工作器需要查询任务附带的重放时钟。CLI 2.15.0 附带的开发服务器会对 Go 查询返回 HTTP 409（`query_rejected`）。
+
 使用 `worker.RegisterQuery` 注册查询处理器，并通过 `client.Query` 调用它：
 
 ```go
@@ -397,6 +399,7 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 预览版尚未提供：
 
+- 在 CLI 2.15.0 附带的开发服务器上执行 Go 查询（参见[查询](#queries)）
 - 子工作流、并行组和首个完成选择
 - 本地活动
 - 版本标记和 Saga 补偿
