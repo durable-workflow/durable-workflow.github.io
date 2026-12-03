@@ -83,6 +83,8 @@ class MyNonRetryableActivity extends Activity
 }
 ```
 
+Para workers de PHP, Rust ou Python no modo de serviço, consulte [Classificar uma falha em diferentes SDKs](./polyglot/activity-options.md#portable-activity-failures).
+
 ## Processo de recuperação {#recovery-process}
 
 Primeiro, consulte o estado durável da execução selecionada e a política de novas tentativas da atividade. Com a tentativa única padrão, uma falha de atividade não tratada já tornou a execução terminal. Implantar uma correção ou chamar `repair()` não reabre essa execução com falha.

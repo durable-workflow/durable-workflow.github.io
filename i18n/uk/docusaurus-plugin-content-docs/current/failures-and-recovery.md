@@ -83,6 +83,8 @@ class MyNonRetryableActivity extends Activity
 }
 ```
 
+Для воркерів PHP, Rust або Python у сервісному режимі див. [Класифікуйте помилку в різних SDK](./polyglot/activity-options.md#portable-activity-failures).
+
 ## Процес відновлення {#recovery-process}
 
 Спочатку перевірте стійкий статус вибраного запуску й політику повторних спроб activity. За типової єдиної спроби необроблена помилка activity вже зробила запуск термінальним. Розгортання виправлення чи виклик `repair()` не відкриває цей невдалий запуск знову.

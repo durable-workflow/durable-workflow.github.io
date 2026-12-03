@@ -102,6 +102,40 @@ Server は、すべてのタイムアウトとリトライ前の待機時間を�
 
 `max_attempts` は初回を含むすべての試行を数えます。リトライの回数が待機時間の数より多い場合は、最後の待機時間が繰り返されます。たとえば、`backoff_seconds` が `[1, 2]` で 5 回試行する場合、待機時間は 1、2、2、2 秒です。Server はアクティビティをスケジュールした時点でポリシーを記録し、その後ワークフローのコードが変わっても、リトライは記録済みのポリシーに従います。
 
+## SDK 間で失敗を分類する {#portable-activity-failures}
+
+締め済みの会計期間は業務上の失敗です。サービスモードの各アクティビティハンドラーで、同じ失敗型とメッセージを報告します。次の例では、ワーカーに再試行を停止させます。
+
+**PHP**
+
+```php
+use DurableWorkflow\Exception\ActivityFailure;
+
+throw ActivityFailure::nonRetryable('ledger.period_closed', 'The ledger period is closed.');
+```
+
+**Rust**
+
+```rust
+use durable_workflow::ActivityError;
+
+return Err(ActivityError::new("ledger.period_closed", "The ledger period is closed.")
+    .non_retryable(true)
+    .into());
+```
+
+**Python**
+
+```python
+from durable_workflow import ActivityFailure
+
+raise ActivityFailure("ledger.period_closed", "The ledger period is closed.", non_retryable=True)
+```
+
+アクティビティは再試行を停止するフラグを立てずに、同じ型を報告することもできます。ワークフロー側で再試行を止めるには、`non_retryable_error_types` に `ledger.period_closed` を指定します。リモートとローカルのどちらのアクティビティでも、型の文字列全体を大文字と小文字を区別して照合します。履歴の終端イベント `ActivityFailed` で `exception_type` と `non_retryable` を確認できます。
+
+インストール済みの SDK による検証で、報告された失敗型と試行が 1 回であることを確認しました。 [PHP・Rust](https://github.com/durable-workflow/.github/issues/530#issuecomment-7358919036) · [Python](https://github.com/durable-workflow/.github/issues/530#issuecomment-7357036617)
+
 ## 関連ページ {#related-pages}
 
 - [PHP SDK の期間指定](./php.md#durations)

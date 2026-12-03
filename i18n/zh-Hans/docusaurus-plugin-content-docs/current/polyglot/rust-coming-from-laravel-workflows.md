@@ -118,39 +118,40 @@ let approve = workflows
 
 ## 安装 {#install}
 
-将 crate 添加到 Laravel for Rust 应用中：
+将 Durable Workflow 添加到 Laravel for Rust 应用。
 
 ```sh
 cargo add durable-workflow-laravel
-# Laravel for Rust needs a newer compiler, so skip the core crate's default
-# Rust 1.86 dependency pin, as the integration does.
-cargo add durable-workflow --no-default-features
-cargo add laravel-rust@=0.1.4 --rename laravel
-cargo add serde --features derive
-cargo add serde_json
 ```
 
-本页示例传递派生了 `Serialize` 和 `Deserialize` 的结构体，测试还导入了 `serde_json::json`，因此应用需要直接依赖启用 Cargo feature `derive` 的 `serde` 以及 `serde_json`。
+集成以 `durable_workflow_laravel::durable_workflow` 的名称重新导出核心 SDK。通过 `laravel new --rust` 创建的应用已经包含 Laravel for Rust 和启用了 `derive` 的 Serde。将现有的 Laravel 依赖版本固定为 `=0.1.4`，并保留它已启用的特性。对于手动创建的应用，请按需添加依赖。
+
+```sh
+cargo add laravel-rust@=0.1.4 --rename laravel
+cargo add serde --features derive
+```
+
+可通过集成启用核心 SDK 的可选特性。请选择 `payload-protection`、`telemetry` 或 `metrics-prometheus`。例如，运行 `cargo add durable-workflow-laravel --features payload-protection`。
 
 ## 注册服务提供者 {#register-the-provider}
 
-工作流和活动代码使用核心 `durable-workflow` crate 中的类型和宏，因此应用也依赖该 crate。由于 Laravel for Rust 的 API 可能在任何次版本中变化，本集成固定依赖 `laravel-rust` 的一个确切版本。它所需的最低 Rust 版本与 Laravel for Rust 相同。
-
-注册 `DurableWorkflowServiceProvider`，并在它的 `worker` 回调中添加工作流和活动：
+从集成的 prelude 导入工作流、活动和处理函数的常用类型。注册 `DurableWorkflowServiceProvider`，然后在其 `worker` 回调中添加工作流和活动。
 
 ```rust
-use durable_workflow_laravel::DurableWorkflowServiceProvider;
+use durable_workflow_laravel::prelude::*;
+
+async fn charge(_ctx: ActivityContext, order_id: u64) -> laravel::Result<String> {
+    Ok(format!("charged order {order_id}"))
+}
 
 fn main() -> std::process::ExitCode {
     laravel::Application::configure()
         .with_providers(|providers| {
-            providers.add(DurableWorkflowServiceProvider::new().worker(|mut worker, _app| {
+            providers.add(DurableWorkflowServiceProvider::new().worker(|mut worker, app| {
                 worker.register_typed_workflow("orders.checkout", |ctx, order_id: u64| async move {
                     ctx.activity_typed::<_, String>("orders.charge", order_id).await
                 });
-                worker.register_typed_activity("orders.charge", |_ctx, order_id: u64| async move {
-                    Ok(format!("charged order {order_id}"))
-                });
+                worker.register_typed_laravel_activity("orders.charge", app, charge);
                 Ok(worker)
             }));
         })
@@ -158,9 +159,28 @@ fn main() -> std::process::ExitCode {
 }
 ```
 
-`worker` 回调接收 `durable-workflow:work` 运行的 `durable_workflow::Worker`，因此可以注册工作流、活动、查询和更新，并设置任何 Worker 选项。它还会接收 `Application`。活动在 Laravel 请求上下文之外运行。需要 Laravel 服务的活动应在 `app.scope(..)` 中运行其主体。
+`register_typed_laravel_activity` 在 Laravel 应用作用域内执行每次尝试。活动可以使用 `laravel::resolve`、数据库和配置。对于动态 JSON 处理函数，使用 `register_laravel_activity`。`laravel::Error` 会转换为允许重试的 `LaravelActivityError`，消息固定为 `Laravel activity failed`。返回 `ActivityError` 可以指定公开的类型、消息和重试标志。 工作进程失去活动执行权时，SDK 仍按其原有规则处理这次尝试。
 
 使用 `DURABLE_WORKFLOW_RUNTIME_URL`、`DURABLE_WORKFLOW_NAMESPACE`、`DURABLE_WORKFLOW_TASK_QUEUE` 以及凭据变量 `DURABLE_WORKFLOW_TOKEN`、`DURABLE_WORKFLOW_CLIENT_TOKEN` 和 `DURABLE_WORKFLOW_WORKER_TOKEN` 配置连接。这些设置组成 `DurableWorkflowConfig` 配置节。应用的客户端永远不会收到 Worker 令牌，因此 Web 进程可以在没有 Worker 凭据的情况下运行。[crate 的 README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel) 列出了每项设置及其默认值。
+
+## 本地开发 {#local-development}
+
+在一个终端中启动开发服务器。
+
+```sh
+dw server:start-dev
+```
+
+运行 Laravel 应用，并在另一个终端启动 Worker。
+
+```sh
+laravel durable-workflow:work
+```
+
+当 `APP_ENV=local` 且连接地址是环回地址时，如果未设置任何一项 Durable Workflow
+凭据配置，集成会使用服务器的开发凭据。连接远程服务器时，请设置
+`DURABLE_WORKFLOW_RUNTIME_URL` 和每个进程所需的凭据。身份验证失败时，错误会
+指出服务器、命名空间以及需要检查的凭据配置。
 
 ## 运行 Worker {#run-a-worker}
 
@@ -224,9 +244,9 @@ durable_workflow_laravel::workflows()
 `DurableWorkflow::fake(&app)` 将容器中的服务替换为 fake 并返回该 fake。请在使用该服务的请求或命令之前完成替换：
 
 ```rust
-use durable_workflow_laravel::DurableWorkflow;
+use durable_workflow_laravel::prelude::{DurableWorkflow, json};
 use laravel::testing::prelude::*;
-use serde_json::json;
+
 
 #[laravel::test]
 async fn checkout_starts_the_workflow(app: Application) {
@@ -243,7 +263,7 @@ async fn checkout_starts_the_workflow(app: Application) {
 
 fake 会记录启动、信号、查询、更新、结果等待和取消。它使用 `set_query_result`、`set_update_result` 和 `set_workflow_result` 设置的值响应查询、更新和结果请求。它的断言包括 `assert_workflow_started`、`assert_workflow_started_with`、`assert_workflow_started_where`、`assert_workflow_started_times`、`assert_workflow_not_started`、`assert_nothing_started`、`assert_signal_sent`、`assert_signal_sent_with`、`assert_signal_not_sent`、`assert_query_requested`、`assert_query_requested_with`、`assert_update_requested`、`assert_update_requested_with`、`assert_result_requested` 和 `assert_cancel_requested`。每个断言都返回 fake，因此断言可以链式调用。
 
-使用 `durable_workflow::testing::WorkflowEnvironment` 测试工作流代码本身。它无需 Server 即可运行工作流和活动，并能重放记录的历史。请参阅[离线测试与重放](./rust.md#offline-testing-and-replay)。
+使用 `durable_workflow_laravel::durable_workflow::testing::WorkflowEnvironment` 测试工作流代码本身。它无需 Server 即可运行工作流和活动，并能重放记录的历史。请参阅[离线测试与重放](./rust.md#offline-testing-and-replay)。
 
 ## 迁移一个工作流 {#move-a-workflow-over}
 

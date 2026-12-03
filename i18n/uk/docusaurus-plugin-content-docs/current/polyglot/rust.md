@@ -482,6 +482,31 @@ let mut worker = Worker::new(client.clone(), "payments")
 
 Обробники є async future у Tokio і повинні віддавати керування. Для блокувальної роботи використовуйте `tokio::task::spawn_blocking` або окремий процес із явними межами скасування та завершення. Більша паралельність не ізолює CPU і не робить від’єднаний потік скасовуваним. Перегляньте [Worker API](https://rust.durable-workflow.com/durable_workflow/struct.Worker.html) для встановленої версії SDK.
 
+## Позиційні аргументи activity {#positional-activity-arguments}
+
+Activity отримує впорядкований список аргументів. Позиції елементів
+кортежу в Rust відповідають позиціям у масиві аргументів PHP. Обидва
+виклики передають ідентифікатор замовлення та суму як два аргументи.
+
+```rust
+let receipt: String = context
+    .activity_typed("orders.charge", ("order-42", 500_u64))
+    .await?;
+```
+
+```php
+$receipt = $context->activity('orders.charge', ['order-42', 500]);
+```
+
+Скористайтеся `Worker::register_typed_activity_args` із кортежем на зразок
+`(String, u64)`, щоб прочитати обидва аргументи в Rust activity. У PHP
+оголосіть ці два параметри після контексту activity.
+
+Якщо єдиний аргумент є списком, передайте `(vec![12_u64, 34],)` у Rust
+або `[[12, 34]]` у PHP. Наявний API `Worker::register_typed_activity`
+може отримати цей список як `Vec<u64>`. Для позиційного API вкажіть
+тип вхідних даних `(Vec<u64>,)`.
+
 ## Отримані бюджети retries для activity {#activity-retry-info}
 
 Rust SDK **4.8.0 або новіший** надає `ActivityContext::retry_info()` в обробниках service activity. Перевірте встановлений crate у `Cargo.lock`: окремо вибрана версія встановлення вище може бути старішою. Повернений `ActivityRetryInfo` зберігає початковий `attempt_number()` та отриманий JSON `policy()`, включно з невідомими полями. Це незмінний snapshot цього виклику, незалежний від змінюваних полів сумісності контексту.
@@ -799,12 +824,7 @@ async fn start(client: &Client) -> Result<()> {
 }
 ```
 
-Обидва значення задаються в секундах і мають бути додатними.
-Run timeout не може перевищувати execution timeout.
-Наявний зручний метод `Client::start_workflow` використовує
-`WorkflowStartOptions::default()`: execution timeout 3600 секунд
-і run timeout 600 секунд. Серверні deadlines та семантику continue-as-new
-описано в [timeouts](/docs/features/timeouts).
+`Client::start_workflow` залишає обидва тайм-аути невстановленими. Укажіть термін у цілих секундах або передайте `0`, щоб скинути параметр. Якщо встановлено обидва тайм-аути, тайм-аут запуску не може перевищувати тайм-аут виконання. SDK пропускає невстановлені тайм-аути в запиті. Сервер застосовує політику простору імен. Якщо відповідного обмеження немає, тайм-аут не обмежений. Дивіться [Тайм-аути](/docs/features/timeouts) щодо термінів і поведінки continue-as-new.
 
 Це політика workflow, а не HTTP timeout чи timeout polling результату.
 Зокрема, `WorkflowResultOptions::timeout` лише припиняє локальне очікування
@@ -1253,6 +1273,8 @@ fn round_trip() -> Result<()> {
 застосовують цю оболонку до серіалізовуваних вхідних даних.
 Використовуйте публічні helpers лише коли програма має
 безпосередньо обмінюватися оболонкою.
+
+Якщо цільовий тип Serde є мапою, наприклад `BTreeMap` або `HashMap`, Rust може декодувати порожній масив PHP (`[]`) як порожню мапу, зокрема у вкладеному полі. Декодування непорожнього списку в мапу й далі завершується помилкою. Rust кодує порожню мапу як мапу Avro. Під час декодування в `serde_json::Value` різниця між `[]` і `{}` зберігається.
 
 ## Heartbeat activity {#activity-heartbeats}
 

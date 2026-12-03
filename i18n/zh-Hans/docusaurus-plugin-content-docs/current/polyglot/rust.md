@@ -356,6 +356,29 @@ let mut worker = Worker::new(client.clone(), "payments")
 
 处理函数作为 Tokio async future 执行，必须让出执行权。阻塞工作应使用 `tokio::task::spawn_blocking` 或独立进程，并设置明确的取消和关闭边界。提高并发不会隔离 CPU，也不会使脱离管理的线程可取消。参见已安装 SDK 的 [Worker API](https://rust.durable-workflow.com/durable_workflow/struct.Worker.html)。
 
+## 活动的位置参数 {#positional-activity-arguments}
+
+活动接收有序参数列表。Rust 元组与 PHP 参数数组中的元素按位置一一对应。
+下面两种调用都将订单 ID 和金额作为两个参数传递。
+
+```rust
+let receipt: String = context
+    .activity_typed("orders.charge", ("order-42", 500_u64))
+    .await?;
+```
+
+```php
+$receipt = $context->activity('orders.charge', ['order-42', 500]);
+```
+
+在 Rust 活动中，使用 `Worker::register_typed_activity_args` 注册接收
+`(String, u64)` 等元组的处理程序，即可读取两个参数。在 PHP 中，在活动
+上下文之后声明这两个参数。
+
+若唯一的参数本身是列表，Rust 使用 `(vec![12_u64, 34],)`，PHP 使用
+`[[12, 34]]`。现有的 `Worker::register_typed_activity` API 可以用
+`Vec<u64>` 接收该列表。使用位置参数 API 时，输入类型为 `(Vec<u64>,)`。
+
 ## 活动收到的重试预算 {#activity-retry-info}
 
 Rust SDK **4.8.0 或更新版本**在服务模式活动处理函数中提供 `ActivityContext::retry_info()`。请检查 `Cargo.lock` 中实际安装的 crate：上方独立选择的安装版本可能更旧。返回的 `ActivityRetryInfo` 保留原始 `attempt_number()` 和收到的 `policy()` JSON，包括未知字段。这是本次调用的不可变快照，不受上下文中可变兼容字段影响。
@@ -595,7 +618,7 @@ async fn start(client: &Client) -> Result<()> {
 }
 ```
 
-两个值均以秒为单位，必须为正数，且运行超时不能超过执行超时。现有 `Client::start_workflow` 便捷方法使用 `WorkflowStartOptions::default()`：执行超时 3600 秒，运行超时 600 秒。Server 的截止时间及继续为新运行语义见[超时](/docs/features/timeouts)。
+`Client::start_workflow` 默认不设置这两个超时。若要指定截止时间，请使用整数秒。传入 `0` 可清除对应设置。同时设置二者时，运行超时不能超过执行超时。SDK 会在请求中省略未设置的超时，服务器会应用命名空间策略。若无适用的限制，则该超时没有期限。截止时间和继续为新运行的行为见[超时](/docs/features/timeouts)。
 
 这些是工作流策略，不是 HTTP 或结果轮询超时。尤其是 `WorkflowResultOptions::timeout` 仅停止本地 `result()` 调用等待。它不会关闭、取消或以其他方式更改工作流运行。调用方可以检查返回标识并再次等待。通过 `WorkflowStartOptions` 配置的执行或运行截止时间是持久 Server 状态；到期时，Server 以终态 `timed_out` 结果关闭运行。
 
@@ -935,6 +958,8 @@ fn round_trip() -> Result<()> {
 ```
 
 `start_workflow` 和 `start_workflow_with_options` 自动将此封装应用到其可序列化输入。仅在程序需要直接交换封装时使用公开辅助函数。
+
+当目标 Serde 类型为 `BTreeMap` 或 `HashMap` 等映射类型时，Rust 可以将 PHP 空数组 (`[]`) 解码为空映射，嵌套字段也适用。非空列表仍无法解码为映射。Rust 将空映射编码为 Avro 映射。解码为 `serde_json::Value` 时，`[]` 与 `{}` 仍可区分。
 
 ## 活动心跳 {#activity-heartbeats}
 

@@ -60,7 +60,7 @@ que o servidor ainda receba o array canônico `input`.
 | `dw server:info` | Mostra versão do servidor, manifesto de topologia de papéis, manifestos de protocolo, contrato de requisições, protocolo de workers, fatos da frota e metadados de compatibilidade. | opções globais, `--json` |
 | `dw doctor` | Explica o estado resolvido de perfil/servidor/token/TLS, avisos remotos de compatibilidade e próximos passos. | opções globais, `--json` |
 | `dw debug workflow <workflow-id>` | Captura diagnóstico de execução presa: estado, tarefas pendentes, fatos da fila, falhas e metadados de compatibilidade. | `--run-id`, opções globais, `--json` |
-| `dw server:start-dev` | Serve a aplicação HTTP de um projeto Laravel existente configurado. Exige PHP externo. | `--port`, `--host` (padrão `127.0.0.1`), `--db=sqlite\|mysql\|pgsql` |
+| `dw server:start-dev` | Executa um Server de desenvolvimento local embutido no `dw`, com SQLite incluído. Não exige PHP, Docker nem uma instalação separada do Server. | `--port` (padrão `8080`; `0` escolhe uma porta livre), `--host` (somente loopback, padrão `127.0.0.1`), `--data-dir`, `--token-file`, `--token`, `--db=sqlite` |
 | `dw watch workflow <workflow-id>` | Consulta um workflow até estado terminal ou limite de polling configurado. | `--run-id`, `--interval`, `--max-polls`, opções globais |
 | `dw upgrade` | Substitui o binário independente `dw` em execução por um release mais novo (ou fixado). Recusa reescrever instalações no vendor do Composer e no cellar do Homebrew. | `--tag`, `--dry-run`, `--force`, `--output=table\|json` |
 
@@ -68,25 +68,84 @@ Use `server:info` para validar o formato do contrato, `doctor` para explicar
 por que uma CLI não se comunica com um servidor e `debug workflow` quando o
 suporte precisar de uma captura de execução legível por máquina.
 
-### Servidor HTTP de projeto local {#local-project-http-server}
+### Server de desenvolvimento local {#local-development-server}
 
-Execute `dw server:start-dev` no diretório de um projeto Laravel instalado que
-contenha `artisan`. A CLI nativa exige um executável PHP separado no `PATH`
-para esse comando. Configure o banco e execute migrações antes. O `--db`
-selecionado é passado como `DB_CONNECTION`, portanto limpe a configuração em
-cache do Laravel ao trocar drivers. Execute workers de fila e agendador
-separadamente quando necessário. Reinicie o comando após editar `.env`. O
-driver selecionado continua aplicado a requisições HTTP pelo modo `--no-reload` do Artisan.
+`dw server:start-dev` executa um Durable Workflow Server e um banco SQLite
+incluído, compilados dentro do `dw`. Inicie-o de qualquer diretório; PHP,
+Docker, Redis, uma instalação separada do Server e downloads de runtime não são
+necessários. Ele cria seu schema e o namespace `default`, e executa seus
+próprios temporizadores e tarefas de manutenção. Seus workers do SDK continuam
+executando o código de workflows e atividades separadamente. Use-o apenas para
+desenvolvimento local; para qualquer ambiente compartilhado, execute um Server
+publicado.
 
-O padrão é loopback. Use `--host=0.0.0.0` explicitamente para escutar em todas
-as interfaces. Modos MySQL e PostgreSQL exigem serviços Compose do projeto
-chamados respectivamente `mysql` ou `pgsql`, além de `redis`. Falhas de
-dependências ou processos HTTP retornam código não zero. Serviços Compose
-continuam executando quando o processo HTTP termina.
+```bash
+dw server:start-dev
+dw server:start-dev --port=9000 --data-dir=./workflow-data
+```
 
-Binários nativos POSIX encaminham SIGINT e SIGTERM ao filho ativo e aguardam
-até cinco segundos para seu grupo de processos parar. Windows usa seu
-comportamento de interrupção do console.
+| Opção | Padrão | Comportamento |
+| --- | --- | --- |
+| `--host` | `127.0.0.1` | Endereço de escuta. Somente `127.0.0.1`, `::1` e `localhost` são aceitos. |
+| `--port`, `-p` | `8080` | Porta de escuta. `--port=0` escolhe uma porta livre. |
+| `--data-dir` | `dev-server` ao lado do arquivo de configuração da CLI | Diretório que guarda o banco SQLite e o armazenamento de payloads. |
+| `--token-file` | nenhum | Lê um token bearer personalizado de um arquivo privado, ou do stdin redirecionado com `--token-file=-`. |
+| `--token` | `dev-token` | Token bearer personalizado na linha de comando. Outros usuários locais podem lê-lo na lista de processos, por isso prefira `--token-file`. |
+| `--db` | `sqlite` | Driver de banco incluído. `sqlite` é o único valor. |
+
+Ao iniciar, o comando mostra o endereço em que está escutando, por exemplo
+`Durable Workflow development Server listening on http://127.0.0.1:8080`, e o
+diretório de dados. Com `--port=0`, essa linha mostra a porta escolhida. Com o
+token padrão, ele também mostra um comando `dw env:set` pronto para executar
+com esse endereço. Conecte-se de outro terminal:
+
+```bash
+dw env:set local --server=http://127.0.0.1:8080 --token=dev-token --make-default
+dw doctor
+```
+
+Os dados persistem entre execuções. Com o local padrão dos perfis, o diretório
+de dados é `~/.config/dw/dev-server`; ele segue `XDG_CONFIG_HOME` e
+`DW_CONFIG_HOME` como o arquivo de perfis. Apenas um Server de desenvolvimento
+pode usar um diretório de dados por vez. Um diretório de dados de um `dw` mais
+antigo é atualizado no local na primeira inicialização, e um gravado por um
+`dw` mais novo é recusado. Ctrl+C ou SIGTERM para o Server e mantém os dados.
+
+A autenticação está sempre ativa. O token padrão é `dev-token`. Um token
+personalizado de `--token` ou `--token-file` nunca é exibido, e os erros citam o
+arquivo de token, mas não seu conteúdo. Crie o arquivo de token com permissões
+apenas para o dono:
+
+```bash
+(umask 077; printf '%s\n' "$DEV_TOKEN" > ./dev.token)
+dw server:start-dev --port=0 --token-file=./dev.token
+printf '%s\n' "$DEV_TOKEN" | dw server:start-dev --token-file=-
+```
+
+O arquivo de token contém apenas o token em uma linha, como texto UTF-8; uma
+quebra de linha final é ignorada. Escreva a forma para stdin como
+`--token-file=-`, porque `--token-file -` é lido como valor ausente.
+
+O comando se recusa a iniciar, com código de saída 2, quando:
+
+- `--host` não é um endereço de loopback, ou `--db` não é `sqlite`;
+- `--token` e `--token-file` são informados juntos, ou o token está vazio;
+- `--token-file=-` é usado enquanto o stdin é um terminal, que exibiria o token;
+- o arquivo de token não é um arquivo comum ou, no Unix, pertence a outro
+  usuário ou tem algum bit de permissão de grupo ou de outros (use `chmod 600`);
+- o arquivo de token não é UTF-8 válido, começa com uma marca de ordem de bytes,
+  tem mais de 4096 bytes, ou contém mais de uma linha ou espaços ao redor.
+
+Problemas de token são recusados antes de qualquer diretório de dados ou banco
+ser criado. O comando também recusa um diretório de dados em uso por outro
+Server de desenvolvimento, ou que seja compartilhado, vinculado ou substituído.
+As [notas da versão 2.15.0 da CLI](https://github.com/durable-workflow/cli/releases/tag/2.15.0)
+listam todas as regras do arquivo de token.
+
+Versões do `dw` anteriores à 2.9.0 têm um `server:start-dev` diferente: ele
+executa `php artisan serve` em um projeto Laravel existente e configurado, e
+exige PHP no `PATH`. Atualize o `dw` com o [guia da CLI](/docs/polyglot/cli)
+para usar o Server de desenvolvimento descrito aqui.
 
 Para um Durable Workflow Server independente com imagens publicadas, siga o
 [início rápido de serviço](/docs/quickstart).

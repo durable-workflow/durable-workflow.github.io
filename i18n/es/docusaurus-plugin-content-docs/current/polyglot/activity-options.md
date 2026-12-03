@@ -125,6 +125,40 @@ esperas, se repite la última: cinco intentos con `backoff_seconds` `[1, 2]` esp
 segundos. El Server guarda la política al programar la actividad, y los reintentos conservan
 esa política guardada aunque el código del workflow cambie después.
 
+## Clasificar un fallo en varios SDK {#portable-activity-failures}
+
+Un periodo contable cerrado es un fallo de negocio. Informa del mismo tipo y mensaje en cada manejador de actividades en modo servicio. Estos ejemplos indican al worker que detenga los reintentos.
+
+**PHP**
+
+```php
+use DurableWorkflow\Exception\ActivityFailure;
+
+throw ActivityFailure::nonRetryable('ledger.period_closed', 'The ledger period is closed.');
+```
+
+**Rust**
+
+```rust
+use durable_workflow::ActivityError;
+
+return Err(ActivityError::new("ledger.period_closed", "The ledger period is closed.")
+    .non_retryable(true)
+    .into());
+```
+
+**Python**
+
+```python
+from durable_workflow import ActivityFailure
+
+raise ActivityFailure("ledger.period_closed", "The ledger period is closed.", non_retryable=True)
+```
+
+Una actividad también puede comunicar el mismo tipo sin activar la marca de no reintento. Para detener los reintentos desde el workflow, incluye `ledger.period_closed` en `non_retryable_error_types`. Tanto las actividades remotas como las locales comparan el tipo completo y distinguen mayúsculas y minúsculas. Consulta `exception_type` y `non_retryable` en el evento terminal `ActivityFailed` del historial.
+
+Las pruebas con los SDK instalados confirmaron el tipo informado y un único intento. [PHP y Rust](https://github.com/durable-workflow/.github/issues/530#issuecomment-7358919036) · [Python](https://github.com/durable-workflow/.github/issues/530#issuecomment-7357036617)
+
 ## Páginas relacionadas {#related-pages}
 
 - [Duraciones en el SDK de PHP](./php.md#durations)
