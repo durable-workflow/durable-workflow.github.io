@@ -52,19 +52,60 @@ keywords:
 | `dw server:info` | 展示 Server 版本、角色拓扑清单、协议清单、请求契约、Worker 协议、Worker 集群信息及兼容性元数据。 | 全局选项, `--json` |
 | `dw doctor` | 解释解析后的配置档/Server/令牌/TLS 状态、远程兼容性警告及后续步骤。 | 全局选项, `--json` |
 | `dw debug workflow <workflow-id>` | 采集一个工作流卡住运行的诊断：状态、待处理任务、队列信息、失败及兼容性元数据。 | `--run-id`, 全局选项, `--json` |
-| `dw server:start-dev` | 为已配置的现有 Laravel 项目提供 HTTP 应用服务。要求外部 PHP。 | `--port`, `--host` （默认 `127.0.0.1`）, `--db=sqlite\|mysql\|pgsql` |
+| `dw server:start-dev` | 运行内置于 `dw` 的本地开发 Server，使用捆绑的 SQLite。无需 PHP、Docker 或单独安装 Server。 | `--port` （默认 `8080`；`0` 选择空闲端口）, `--host` （仅限回环地址，默认 `127.0.0.1`）, `--data-dir`, `--token-file`, `--token`, `--db=sqlite` |
 | `dw watch workflow <workflow-id>` | 轮询工作流，直到终态或达到配置的轮询限制。 | `--run-id`, `--interval`, `--max-polls`, 全局选项 |
 | `dw upgrade` | 用更新或固定发布替换当前独立 `dw` 二进制文件。拒绝重写 Composer vendor 和 Homebrew cellar 安装。 | `--tag`, `--dry-run`, `--force`, `--output=table\|json` |
 
 验证契约结构时使用 `server:info`，分析 CLI 无法连接 Server 的原因时使用 `doctor`，支持团队需要单次运行的机器可读采集时使用 `debug workflow`。
 
-### 本地项目 HTTP 服务 {#local-project-http-server}
+### 本地开发 Server {#local-development-server}
 
-在已安装 Laravel 项目中包含 `artisan` 的目录运行 `dw server:start-dev`。原生 CLI 执行此命令要求 `PATH` 中有独立的 PHP 可执行文件。先配置数据库并运行迁移。选定的 `--db` 值作为 `DB_CONNECTION` 传入，因此更换驱动时需清除 Laravel 缓存配置。按需单独运行队列 Worker 和调度器。编辑 `.env` 后重启命令。选定驱动通过 Artisan 的 `--no-reload` 模式持续应用于 HTTP 请求。
+`dw server:start-dev` 运行编译进 `dw` 的 Durable Workflow Server 和捆绑的 SQLite 数据库。可从任意目录启动，无需 PHP、Docker、Redis、单独安装的 Server 或下载运行时。它会创建自身的数据库结构和 `default` 命名空间，并自行运行定时器和维护任务。你的 SDK Worker 仍然单独运行工作流和活动代码。它仅用于本地开发；任何共享环境都应运行已发布的 Server。
 
-命令默认绑定回环地址。显式使用 `--host=0.0.0.0` 才绑定所有接口。MySQL 和 PostgreSQL 模式分别要求项目 Compose 服务名为 `mysql` 或 `pgsql`，并且有 `redis`。依赖或 HTTP 进程失败返回非零值。HTTP 进程结束后，Compose 服务继续运行。
+```bash
+dw server:start-dev
+dw server:start-dev --port=9000 --data-dir=./workflow-data
+```
 
-POSIX 原生二进制文件将 SIGINT 和 SIGTERM 转发给活动子进程，并最多等待五秒让其进程组停止。Windows 使用自身的控制台中断行为。
+| 选项 | 默认值 | 行为 |
+| --- | --- | --- |
+| `--host` | `127.0.0.1` | 绑定地址。只接受 `127.0.0.1`、`::1` 和 `localhost`。 |
+| `--port`, `-p` | `8080` | 监听端口。`--port=0` 选择一个空闲端口。 |
+| `--data-dir` | CLI 配置文件旁的 `dev-server` | 存放 SQLite 数据库和载荷存储的目录。 |
+| `--token-file` | 无 | 从私有文件读取自定义 Bearer 令牌，或通过 `--token-file=-` 从管道传入的标准输入读取。 |
+| `--token` | `dev-token` | 在命令行上指定的自定义 Bearer 令牌。其他本地用户可在进程列表中读取它，因此优先使用 `--token-file`。 |
+| `--db` | `sqlite` | 捆绑的数据库驱动。`sqlite` 是唯一取值。 |
+
+启动时，命令会打印正在监听的地址，例如 `Durable Workflow development Server listening on http://127.0.0.1:8080`，以及数据目录。使用 `--port=0` 时，该行显示所选端口。使用默认令牌时，还会打印一条针对该地址、可直接运行的 `dw env:set` 命令。在另一个终端中连接：
+
+```bash
+dw env:set local --server=http://127.0.0.1:8080 --token=dev-token --make-default
+dw doctor
+```
+
+数据在多次运行之间保留。配置文件位于默认位置时，数据目录是 `~/.config/dw/dev-server`；它与配置文件一样遵循 `XDG_CONFIG_HOME` 和 `DW_CONFIG_HOME`。同一时间只有一个开发 Server 可以使用某个数据目录。较旧 `dw` 的数据目录会在首次启动时原地升级，较新 `dw` 写入的数据目录会被拒绝。Ctrl+C 或 SIGTERM 会停止 Server 并保留数据。
+
+身份验证始终开启。默认令牌是 `dev-token`。来自 `--token` 或 `--token-file` 的自定义令牌永远不会被打印，错误信息只会指出令牌文件，而不会包含其内容。请以仅所有者可访问的权限创建令牌文件：
+
+```bash
+(umask 077; printf '%s\n' "$DEV_TOKEN" > ./dev.token)
+dw server:start-dev --port=0 --token-file=./dev.token
+printf '%s\n' "$DEV_TOKEN" | dw server:start-dev --token-file=-
+```
+
+令牌文件中只包含单独一行令牌，内容为 UTF-8 文本；末尾的一个换行符会被忽略。从标准输入读取时请写成 `--token-file=-`，因为 `--token-file -` 会被视为缺少取值。
+
+出现以下情况时，命令拒绝启动并以退出码 2 退出：
+
+- `--host` 不是回环地址，或 `--db` 不是 `sqlite`；
+- 同时提供了 `--token` 和 `--token-file`，或令牌为空；
+- 标准输入是终端时使用了 `--token-file=-`，这会让输入的令牌回显出来；
+- 令牌文件不是普通文件，或者在 Unix 上属于其他用户，或设置了任何组或其他用户的权限位（请使用 `chmod 600`）；
+- 令牌文件不是有效的 UTF-8、以字节顺序标记开头、超过 4096 字节，或包含多行或首尾空格。
+
+令牌问题会在创建任何数据目录或数据库之前被拒绝。命令还会拒绝正被另一个开发 Server 使用的数据目录，以及共享、链接或被替换的数据目录。[CLI 2.15.0 发布说明](https://github.com/durable-workflow/cli/releases/tag/2.15.0)列出了令牌文件的全部规则。
+
+2.9.0 之前的 `dw` 版本中的 `server:start-dev` 不同：它在已配置的现有 Laravel 项目中运行 `php artisan serve`，并要求 `PATH` 中有 PHP。要使用这里介绍的开发 Server，请按照 [CLI 指南](/docs/polyglot/cli)升级 `dw`。
 
 使用已发布镜像运行独立 Durable Workflow Server 时，请按[服务快速入门](/docs/quickstart)操作。
 
