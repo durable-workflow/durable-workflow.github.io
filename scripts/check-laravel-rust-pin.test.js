@@ -25,8 +25,20 @@ test('a matching exact pin passes', () => {
   assert.deepEqual(pinFailures(pins, '0.1.4'), []);
 });
 
-test('a caret pin fails because the integration needs one exact release', () => {
-  const pins = pinsInText('cargo add laravel-rust@0.1.4 --rename laravel\n', guide);
+test('compatible Cargo requirements accept the published exact release', () => {
+  for (const requirement of ['0.1', '0.1.3', '^0.1', '~0.1.3']) {
+    const pins = pinsInText(`cargo add laravel-rust@${requirement} --rename laravel\n`, guide);
+    assert.deepEqual(pinFailures(pins, '0.1.4'), []);
+  }
+});
+
+test('an incompatible Cargo series fails', () => {
+  const pins = pinsInText('cargo add laravel-rust@0.2 --rename laravel\n', guide);
+  assert.equal(pinFailures(pins, '0.1.4').length, 1);
+});
+
+test('an npm-only requirement is refused', () => {
+  const pins = pinsInText('cargo add laravel-rust@0.1||0.2 --rename laravel\n', guide);
   assert.equal(pinFailures(pins, '0.1.4').length, 1);
 });
 
@@ -43,7 +55,8 @@ test('the English guide and every translation carry the same pin', () => {
       `${locale} guide has no laravel-rust pin`);
   }
   const english = pins.find(pin => pin.file === guide);
-  assert.deepEqual(pinFailures(pins, english.version), []);
+  assert.deepEqual(new Set(pins.map(pin => pin.requirement)), new Set([english.requirement]));
+  assert.deepEqual(pinFailures(pins, '0.1.4'), []);
 });
 
 test('the newest stable, unyanked release is compared', () => {

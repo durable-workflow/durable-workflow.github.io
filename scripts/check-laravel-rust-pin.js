@@ -1,15 +1,16 @@
-// The Rust Laravel guide tells readers to install `laravel-rust@=X` next to
-// `durable-workflow-laravel`. That crate pins one exact `laravel-rust` release, and
-// Cargo accepts only one 0.1.x release per build, so a stale pin breaks the install.
-// This check compares every docs pin with the pin in the newest published crate.
+// The Rust Laravel guide installs `laravel-rust` alongside
+// `durable-workflow-laravel`, whose normal dependency pins the framework.
+// Each documented Cargo requirement must accept that published pin.
 const fs = require('node:fs');
 const path = require('node:path');
+const semver = require('semver');
 
 const INTEGRATION_CRATE = 'durable-workflow-laravel';
 const PINNED_CRATE = 'laravel-rust';
 const CRATES_API = 'https://crates.io/api/v1/crates';
 const USER_AGENT = 'durable-workflow-docs-qualification (https://github.com/durable-workflow/durable-workflow.github.io)';
-const PIN_PATTERN = /laravel-rust@(=?)([^\s`'"]+)/g;
+const PIN_PATTERN = /laravel-rust@([^\s`'"]+)/g;
+const CARGO_REQUIREMENT = /^(?<operator>[=~^]?)(?<version>\d+(?:\.\d+){0,2})$/;
 const STABLE_VERSION = /^(\d+)\.(\d+)\.(\d+)$/;
 
 function docRoots(root) {
@@ -27,7 +28,7 @@ function pinsInText(text, file) {
   const pins = [];
   text.split('\n').forEach((line, index) => {
     for (const match of line.matchAll(PIN_PATTERN)) {
-      pins.push({file, line: index + 1, exact: match[1] === '=', version: match[2]});
+      pins.push({file, line: index + 1, requirement: match[1]});
     }
   });
   return pins;
@@ -52,12 +53,20 @@ function docPins(root) {
 
 function pinFailures(pins, expected) {
   if (pins.length === 0) {
-    return [`no ${PINNED_CRATE}@=<version> install pin found in the docs`];
+    return [`no ${PINNED_CRATE}@<requirement> install example found in the docs`];
   }
   return pins
-    .filter(pin => !pin.exact || pin.version !== expected)
-    .map(pin => `${pin.file}:${pin.line}: installs ${PINNED_CRATE}@${pin.exact ? '=' : ''}${pin.version}, `
+    .filter(pin => !acceptsPublishedPin(pin.requirement, expected))
+    .map(pin => `${pin.file}:${pin.line}: installs ${PINNED_CRATE}@${pin.requirement}, `
       + `but ${INTEGRATION_CRATE} requires ${PINNED_CRATE} =${expected}`);
+}
+
+function acceptsPublishedPin(requirement, expected) {
+  const match = CARGO_REQUIREMENT.exec(requirement);
+  if (!match) return false;
+  const {operator, version} = match.groups;
+  // Cargo treats a bare requirement as a caret range, including a full version.
+  return semver.satisfies(expected, `${operator || '^'}${version}`);
 }
 
 // Rebuilding a registry version from its numeric parts keeps only digits and dots.
@@ -140,7 +149,7 @@ async function main() {
     process.exitCode = 1;
     return;
   }
-  console.log(`${pins.length} docs pins match ${INTEGRATION_CRATE} ${crateVersion}: ${PINNED_CRATE} =${version}.`);
+  console.log(`${pins.length} documented requirements accept ${INTEGRATION_CRATE} ${crateVersion}: ${PINNED_CRATE} =${version}.`);
 }
 
 module.exports = {docPins, pinsInText, pinFailures, newestStableVersion, exactRequirement, publishedPin};
