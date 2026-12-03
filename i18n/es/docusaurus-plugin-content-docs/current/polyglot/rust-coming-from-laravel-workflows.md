@@ -220,6 +220,26 @@ un proceso web puede ejecutarse sin la credencial del worker. El
 [README del crate](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)
 enumera cada ajuste y su valor predeterminado.
 
+## Desarrollo local {#local-development}
+
+Inicia el servidor de desarrollo en una terminal.
+
+```sh
+dw server:start-dev
+```
+
+Ejecuta tu aplicación Laravel e inicia su worker en otra terminal.
+
+```sh
+laravel durable-workflow:work
+```
+
+Con `APP_ENV=local` y un servidor en la interfaz de bucle local, la integración usa la
+credencial de desarrollo si ninguna de las tres opciones de credenciales de Durable Workflow
+está configurada. Para un servidor remoto, configura `DURABLE_WORKFLOW_RUNTIME_URL` y
+la credencial de cada proceso. Un error de autenticación indica el servidor, el espacio
+de nombres y la opción de credenciales que debes revisar.
+
 ## Ejecutar un worker {#run-a-worker}
 
 Durante el desarrollo, ejecuta el worker con la CLI `laravel`:

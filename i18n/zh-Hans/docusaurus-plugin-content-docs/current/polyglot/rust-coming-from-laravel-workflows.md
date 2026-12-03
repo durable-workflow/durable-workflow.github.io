@@ -162,6 +162,25 @@ fn main() -> std::process::ExitCode {
 
 使用 `DURABLE_WORKFLOW_RUNTIME_URL`、`DURABLE_WORKFLOW_NAMESPACE`、`DURABLE_WORKFLOW_TASK_QUEUE` 以及凭据变量 `DURABLE_WORKFLOW_TOKEN`、`DURABLE_WORKFLOW_CLIENT_TOKEN` 和 `DURABLE_WORKFLOW_WORKER_TOKEN` 配置连接。这些设置组成 `DurableWorkflowConfig` 配置节。应用的客户端永远不会收到 Worker 令牌，因此 Web 进程可以在没有 Worker 凭据的情况下运行。[crate 的 README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel) 列出了每项设置及其默认值。
 
+## 本地开发 {#local-development}
+
+在一个终端中启动开发服务器。
+
+```sh
+dw server:start-dev
+```
+
+运行 Laravel 应用，并在另一个终端启动 Worker。
+
+```sh
+laravel durable-workflow:work
+```
+
+当 `APP_ENV=local` 且连接地址是环回地址时，如果未设置任何一项 Durable Workflow
+凭据配置，集成会使用服务器的开发凭据。连接远程服务器时，请设置
+`DURABLE_WORKFLOW_RUNTIME_URL` 和每个进程所需的凭据。身份验证失败时，错误会
+指出服务器、命名空间以及需要检查的凭据配置。
+
 ## 运行 Worker {#run-a-worker}
 
 开发时，使用 `laravel` CLI 运行 Worker：

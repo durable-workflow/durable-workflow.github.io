@@ -218,6 +218,26 @@ Callback `worker` отримує `durable_workflow::Worker`, який запус
 [README crate](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)
 перелічує кожен параметр і його типове значення.
 
+## Локальна розробка {#local-development}
+
+Запустіть сервер для розробки в одному терміналі.
+
+```sh
+dw server:start-dev
+```
+
+Запустіть застосунок Laravel і його worker в окремих терміналах.
+
+```sh
+laravel durable-workflow:work
+```
+
+Якщо встановлено `APP_ENV=local`, а сервер доступний за адресою зворотної петлі,
+інтеграція використовує облікові дані для розробки, коли не задано жодного з трьох
+параметрів облікових даних Durable Workflow. Для віддаленого сервера налаштуйте
+`DURABLE_WORKFLOW_RUNTIME_URL` і облікові дані кожного процесу. Помилка автентифікації
+вказує сервер, простір імен і параметр, який слід перевірити.
+
 ## Запуск worker {#run-a-worker}
 
 Під час розробки запускайте worker через CLI `laravel`:
