@@ -19,7 +19,7 @@ keywords:
 
 :::caution Versión preliminar
 
-El SDK de Go `v0.1.0` es una versión preliminar para desarrollo y evaluación. La API puede cambiar antes de v1. Para salir de la fase preliminar, aún deben completarse las pruebas de replay entre versiones, de recuperación ante errores de decodificación y del ciclo de vida de workers con el SDK instalado. [Calificación de la versión preliminar](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+El SDK de Go `v0.2.0` es una versión preliminar para desarrollo y evaluación. La API puede cambiar antes de v1. Para salir de la fase preliminar, aún deben completarse las pruebas de replay entre versiones, de recuperación ante errores de decodificación y del ciclo de vida de workers con el SDK instalado. [Calificación de la versión preliminar](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 :::
 
@@ -61,7 +61,7 @@ intercambia entradas y resultados con workers de PHP, Python y Rust.
 Instala la versión preliminar publicada desde tu módulo de Go:
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.1.0
+go get go.durable-workflow.com/sdk@v0.2.0
 ```
 
 ## Ejecutar el primer workflow {#run-from-source}
@@ -82,16 +82,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 En una segunda terminal, abre un directorio vacío. Sustituye `PORT` por el puerto que anuncia el servidor y `/path/to/workdir` por el directorio que imprime la primera terminal:
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.1.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.2.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.1.0
+go get go.durable-workflow.com/sdk@v0.2.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 El ejemplo registra un worker de Go, inicia una ejecución, completa su tarea de
 workflow e imprime `Hello, Durable Workflow!`.
 
-La [guía de inicio rápido del repositorio](https://github.com/durable-workflow/sdk-go/tree/v0.1.0#run-your-first-workflow) también explica cómo ejecutar el ejemplo desde una copia local del repositorio.
+La [guía de inicio rápido del repositorio](https://github.com/durable-workflow/sdk-go/tree/v0.2.0#run-your-first-workflow) también explica cómo ejecutar el ejemplo desde una copia local del repositorio.
 
 ## Nombrar workflows y actividades {#typed-references}
 
@@ -142,6 +142,7 @@ entrada. Las operaciones duraderas son funciones del paquete `workflow`:
 | Operación | Comportamiento |
 | --- | --- |
 | `workflow.CallActivity(ctx, ref, input)` | Programa una actividad remota y espera su resultado tipado. |
+| `workflow.CallActivityWithOptions(ctx, ref, input, options)` | Define la cola, los tiempos límite y la política de reintentos de la actividad para esta llamada. |
 | `workflow.Sleep(ctx, duration)` | Espera en un temporizador duradero. La duración es un número entero positivo de segundos. |
 | `workflow.AwaitSignal(ctx, ref)` | Espera la siguiente entrada de una señal. |
 | `workflow.AwaitCondition(ctx, options, predicate)` | Espera hasta que un predicado sobre el estado del workflow sea verdadero, con un tiempo de espera opcional. |
@@ -207,10 +208,7 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 }
 ```
 
-La versión preliminar reproduce una operación cada vez. Todavía no ofrece
-workflows hijos, grupos paralelos o de primera finalización, marcadores de
-versión, sagas, opciones de actividad ni gestión de la cancelación en el lado
-del workflow. Consulta [Todavía no admitido](#not-yet-supported).
+La versión preliminar reproduce una operación cada vez. Consulta [Todavía no admitido](#not-yet-supported) para ver las limitaciones restantes.
 
 ## Actividades {#activities}
 
@@ -240,9 +238,7 @@ func chargeCard(ctx context.Context, input ChargeInput) (string, error) {
   `worker.ErrActivityWorkerLost` cuando el Server rechaza la reclamación del
   worker, `worker.ErrWorkerShutdown` cuando el worker se detiene, o un
   `*worker.ActivityTimeoutError` con el `Kind` del tiempo de espera.
-- **Reintentos y tiempos de espera.** La versión preliminar no tiene opciones
-  de actividad por llamada, así que se aplican los valores predeterminados del
-  Server.
+- **Reintentos y tiempos de espera.** Usa `workflow.CallActivityWithOptions(ctx, ref, input, options)` para definir la cola, los tiempos límite y la política de reintentos. Los tiempos de espera y los intervalos entre reintentos se indican en segundos enteros.
 
 ## Registrar y ejecutar un worker {#worker}
 
@@ -446,11 +442,11 @@ SDK para terminar una ejecución.
   sigue disponible para `errors.Is` y `errors.As` dentro del proceso.
   `NonRetryable` se respeta en cualquier punto de una cadena de errores
   envueltos. Los demás errores se notifican con el tipo `GoActivityFailure`.
+- **Resultados de actividad.** En el código del workflow, usa `errors.As` para leer un fallo definitivo o un tiempo de espera agotado registrado como `*dw.ActivityError`. Para los fallos de aplicación, `Cause` contiene el tipo portable, el mensaje, el indicador de reintento y los detalles decodificados. Si se agota el tiempo de espera, consulta `TimeoutKind`.
 - **Errores de workflow.** En la versión preliminar, un error devuelto por el
   código de workflow, un pánico o una discrepancia de reproducción hacen fallar
   la tarea de workflow, no la ejecución. La ejecución sigue abierta y un worker
-  corregido puede reanudarla. Un workflow todavía no puede capturar el fallo
-  definitivo de una actividad.
+  corregido puede reanudarla.
 - **Divergencia de reproducción.** `*worker.ShapeMismatch` informa del comando
   escrito y del registrado, la secuencia del historial, la línea del código
   fuente y un `Reason` estable, como `recorded_command_mismatch`,
@@ -538,11 +534,9 @@ exportación del historial para `worker.ReplayExport`.
 La versión preliminar todavía no ofrece:
 
 - workflows hijos, grupos paralelos ni selección de la primera finalización
-- opciones de actividad por llamada, como tiempos de espera y políticas de
-  reintento, ni actividades locales
+- actividades locales
 - marcadores de versión ni compensación de sagas
-- gestión en el lado del workflow de la cancelación y de los fallos de
-  actividad
+- gestión de la cancelación en el lado del workflow
 - operaciones de terminación, descripción y listado en el cliente
 - Workflow Streams, programaciones, protección de cargas útiles, sesiones de
   worker ni ejecución sticky

@@ -19,7 +19,7 @@ keywords:
 
 :::caution Prévia
 
-O SDK Go `v0.1.0` é uma prévia para desenvolvimento e avaliação. A API pode mudar antes da v1. O replay entre versões, a recuperação completa de erros de decodificação e os testes do ciclo de vida dos workers com o SDK instalado ainda precisam ser validados para encerrar a fase de prévia. [Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+O SDK Go `v0.2.0` é uma prévia para desenvolvimento e avaliação. A API pode mudar antes da v1. O replay entre versões, a recuperação completa de erros de decodificação e os testes do ciclo de vida dos workers com o SDK instalado ainda precisam ser validados para encerrar a fase de prévia. [Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 :::
 
@@ -61,7 +61,7 @@ resultados com workers PHP, Python e Rust.
 Instale a prévia publicada no seu módulo Go:
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.1.0
+go get go.durable-workflow.com/sdk@v0.2.0
 ```
 
 ## Execute o primeiro workflow {#run-from-source}
@@ -82,16 +82,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 Em um segundo terminal, abra um diretório vazio. Substitua `PORT` pela porta anunciada pelo servidor e `/path/to/workdir` pelo diretório exibido no primeiro terminal:
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.1.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.2.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.1.0
+go get go.durable-workflow.com/sdk@v0.2.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 O exemplo registra um worker Go, inicia uma execução, conclui a tarefa de
 workflow e exibe `Hello, Durable Workflow!`.
 
-O [guia de início rápido do repositório](https://github.com/durable-workflow/sdk-go/tree/v0.1.0#run-your-first-workflow) também mostra como executar o exemplo a partir de uma cópia local do repositório.
+O [guia de início rápido do repositório](https://github.com/durable-workflow/sdk-go/tree/v0.2.0#run-your-first-workflow) também mostra como executar o exemplo a partir de uma cópia local do repositório.
 
 ## Dê nomes a workflows e atividades {#typed-references}
 
@@ -142,6 +142,7 @@ entrada. As operações duráveis são funções do pacote `workflow`:
 | Operação | Comportamento |
 | --- | --- |
 | `workflow.CallActivity(ctx, ref, input)` | Agenda uma atividade remota e aguarda seu resultado tipado. |
+| `workflow.CallActivityWithOptions(ctx, ref, input, options)` | Define a fila, os prazos e a política de novas tentativas para esta chamada de atividade. |
 | `workflow.Sleep(ctx, duration)` | Aguarda um temporizador durável. A duração é um número inteiro positivo de segundos. |
 | `workflow.AwaitSignal(ctx, ref)` | Aguarda a próxima entrada de um sinal. |
 | `workflow.AwaitCondition(ctx, options, predicate)` | Aguarda até que um predicado sobre o estado do workflow seja verdadeiro, com tempo limite opcional. |
@@ -207,10 +208,7 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 }
 ```
 
-A prévia faz o replay de uma operação por vez. Ela ainda não oferece workflows
-filhos, grupos paralelos ou de primeira conclusão, marcadores de versão, sagas,
-opções de atividade nem tratamento de cancelamento no lado do workflow.
-Consulte [Ainda não suportado](#not-yet-supported).
+A prévia faz o replay de uma operação por vez. Consulte [Ainda não suportado](#not-yet-supported) para ver os limites restantes.
 
 ## Atividades {#activities}
 
@@ -240,8 +238,7 @@ func chargeCard(ctx context.Context, input ChargeInput) (string, error) {
   `worker.ErrActivityWorkerLost` quando o Server recusa a reivindicação do
   worker, `worker.ErrWorkerShutdown` quando o worker para, ou um
   `*worker.ActivityTimeoutError` com o `Kind` do tempo limite.
-- **Novas tentativas e tempos limite.** A prévia não tem opções de atividade
-  por chamada, então valem os padrões do Server.
+- **Novas tentativas e tempos limite.** Use `workflow.CallActivityWithOptions(ctx, ref, input, options)` para definir a fila, os prazos e a política de novas tentativas. Os tempos limite e os intervalos entre tentativas usam segundos inteiros.
 
 ## Registre e execute um worker {#worker}
 
@@ -444,10 +441,10 @@ SDK para terminar uma execução.
   `Cause` continua disponível para `errors.Is` e `errors.As` no processo.
   `NonRetryable` é respeitado em qualquer ponto de uma cadeia de wrapping.
   Outros erros são informados com o tipo `GoActivityFailure`.
+- **Resultados da atividade.** No código do workflow, use `errors.As` para ler uma falha final ou um tempo limite registrado como `*dw.ActivityError`. Em uma falha da aplicação, `Cause` contém o tipo portável, a mensagem, o indicador de nova tentativa e os detalhes decodificados. Quando o tempo limite é atingido, consulte `TimeoutKind`.
 - **Erros de workflow.** Na prévia, um erro devolvido pelo código de workflow,
   um panic ou uma divergência de replay faz falhar a tarefa de workflow, não a
-  execução. A execução continua aberta e um worker corrigido pode retomá-la. Um
-  workflow ainda não consegue capturar a falha final de uma atividade.
+  execução. A execução continua aberta e um worker corrigido pode retomá-la.
 - **Divergência de replay.** `*worker.ShapeMismatch` informa o comando escrito
   e o registrado, a sequência do histórico, a linha do código-fonte e um
   `Reason` estável, como `recorded_command_mismatch`,
@@ -534,10 +531,9 @@ exportação de histórico para `worker.ReplayExport`.
 A prévia ainda não oferece:
 
 - workflows filhos, grupos paralelos e seleção da primeira conclusão
-- opções de atividade por chamada, como tempos limite e políticas de novas
-  tentativas, e atividades locais
+- atividades locais
 - marcadores de versão e compensação de saga
-- tratamento, no lado do workflow, de cancelamentos e falhas de atividades
+- tratamento de cancelamentos no lado do workflow
 - operações de término forçado, descrição e listagem no cliente
 - streams de workflow, agendamentos, proteção de payload, sessões de worker e
   execução sticky
