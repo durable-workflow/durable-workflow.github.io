@@ -1225,6 +1225,26 @@ Worker registrieren benannte Handler mit `Worker::register_update`.
 liefern. Ein Update ist eine dauerhafte Workflow-Änderung mit Ergebnis,
 getrennt von Fire-and-forget-Signalen und schreibgeschützten Abfragen mit Replay.
 
+### Fehler bei Update-Eingaben und beim Replay {#update-input-and-replay-failures}
+
+Kann der Worker die Argumente eines angenommenen Updates nicht dekodieren,
+schlägt dieses Update mit `update_argument_decode_failed` und einer festen
+Meldung fehl. Der Workflow-Lauf wird fortgesetzt. Clients können mit
+`Error::update_execution_failure()` den Fehlerbeleg und die IDs des Workflows,
+des Laufs, des Updates und des Fehlers abrufen. Bindet ein Avro-Update-Handler
+seine Argumente selbst, kann er bei einem Bindungsfehler
+`Error::UpdateArgumentDecode` zurückgeben.
+
+Ältere Laufzeiten können bei einem geschützten Update eine allgemeine Meldung
+zurückgeben und den Fehlergrund auslassen.
+
+Kann ein Worker die Eingabe oder das Ergebnis eines festgeschriebenen Updates
+nicht dekodieren, meldet der Workflow-Task `payload_type_mismatch` und die
+Sequenznummer des Verlaufsereignisses. Ein kompatibler Worker kann denselben
+Lauf fortsetzen. Beim Replay liest der Workflow festgeschriebene Argumente
+mit `WorkflowContext::updates` oder `updates_avro_value`. Update-Handler
+werden nur für neu zugewiesene Updates ausgeführt.
+
 ### Update-Validatoren {#update-validators}
 
 Ab Rust SDK 4.25.0 kann ein Worker ein Update ablehnen, bevor es angenommen

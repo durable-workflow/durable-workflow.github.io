@@ -932,6 +932,23 @@ Rust はアプリケーションクライアント、選択ハンドル、Worker
 
 Worker は `Worker::register_update` で名前付きハンドラーを登録します。Avro 値を直接受け取り返すハンドラーには `register_update_avro_value` を使います。更新は永続的で結果を伴うワークフロー変更です。送信後に結果を待たないシグナルや、読み取り専用でリプレイされるクエリとは別です。
 
+### 更新の入力エラーとリプレイエラー {#update-input-and-replay-failures}
+
+ワーカーが受理済みの更新の引数をデコードできない場合、その更新は
+`update_argument_decode_failed` と固定メッセージで失敗します。ワークフローの
+実行は続行します。クライアントは `Error::update_execution_failure()` で失敗の
+レシートと、ワークフロー、実行、更新、失敗の各 ID を取得できます。引数を
+自ら変換する Avro 更新ハンドラーは、変換に失敗したときに
+`Error::UpdateArgumentDecode` を返せます。
+
+古いランタイムでは、保護された更新に汎用メッセージが返り、理由が省略されることがあります。
+
+ワーカーが履歴に確定した更新の入力や結果をデコードできない場合、ワークフロー
+タスクは `payload_type_mismatch` と履歴イベントのシーケンス番号を報告します。
+互換性のあるワーカーが同じ実行を再開できます。リプレイ中、ワークフローは
+`WorkflowContext::updates` または `updates_avro_value` で確定した引数を読みます。
+更新ハンドラーは新しく割り当てられた更新に対してのみ実行されます。
+
 ### 更新バリデーター {#update-validators}
 
 Rust SDK 4.25.0 以降では、Worker は更新を受理前に拒否できます。同じ名前の更新ハンドラーの後で、`Worker::register_update_validator` によりバリデーターを登録します。

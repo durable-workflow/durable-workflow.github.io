@@ -1220,6 +1220,27 @@ Une mise à jour est une mutation durable de workflow qui produit un résultat.
 Elle se distingue des signaux sans attente de réponse et des requêtes de
 lecture relues sans mutation.
 
+### Échecs d’entrée et de relecture des mises à jour {#update-input-and-replay-failures}
+
+Si le worker ne peut pas décoder les arguments d’une mise à jour acceptée,
+celle-ci échoue avec `update_argument_decode_failed` et un message fixe.
+L’exécution du workflow se poursuit. Les clients peuvent appeler
+`Error::update_execution_failure()` pour lire le reçu d’échec et les
+identifiants du workflow, de l’exécution, de la mise à jour et de l’échec.
+Un gestionnaire Avro qui convertit lui-même ses arguments peut renvoyer
+`Error::UpdateArgumentDecode` si cette conversion échoue.
+
+Les anciens runtimes peuvent renvoyer un message générique et omettre le
+motif pour une mise à jour protégée.
+
+Si un worker ne peut pas décoder l’entrée ou le résultat d’une mise à jour
+enregistrée, la tâche de workflow signale `payload_type_mismatch` et le numéro
+de séquence de l’événement dans l’historique. Un worker compatible peut
+reprendre la même exécution. Pendant la relecture, le workflow lit les
+arguments enregistrés avec `WorkflowContext::updates` ou
+`updates_avro_value`. Les gestionnaires s’exécutent uniquement pour les
+mises à jour qui viennent d’être attribuées.
+
 ### Validateurs de mise à jour {#update-validators}
 
 À partir du Rust SDK 4.25.0, un worker peut refuser une mise à jour avant
