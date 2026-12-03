@@ -60,7 +60,7 @@ canonical `input` array.
 | `dw server:info` | Show server version, the role-topology manifest, protocol manifests, request contract, worker protocol, worker-fleet facts, and compatibility metadata. | global options, `--json` |
 | `dw doctor` | Explain the resolved profile/server/token/TLS state, remote compatibility warnings, and next steps. | global options, `--json` |
 | `dw debug workflow <workflow-id>` | Capture stuck-run diagnostics for one workflow: state, pending tasks, queue facts, failures, and compatibility metadata. | `--run-id`, global options, `--json` |
-| `dw server:start-dev` | Serve an existing, configured Laravel project's HTTP application. Requires external PHP. | `--port`, `--host` (default `127.0.0.1`), `--db=sqlite\|mysql\|pgsql` |
+| `dw server:start-dev` | Run a local development Server built into `dw`, with bundled SQLite. Needs no PHP, Docker or separate Server installation. | `--port` (default `8080`; `0` picks a free port), `--host` (loopback only, default `127.0.0.1`), `--data-dir`, `--token-file`, `--token`, `--db=sqlite` |
 | `dw watch workflow <workflow-id>` | Poll a workflow until terminal or until a configured polling limit. | `--run-id`, `--interval`, `--max-polls`, global options |
 | `dw upgrade` | Replace the running standalone `dw` binary with a newer (or pinned) release. Refuses to rewrite Composer vendor and Homebrew cellar installs. | `--tag`, `--dry-run`, `--force`, `--output=table\|json` |
 
@@ -68,24 +68,81 @@ Use `server:info` when validating contract shape, `doctor` when explaining why
 a CLI cannot talk to a server, and `debug workflow` when support needs one
 machine-readable run capture.
 
-### Local Project HTTP Server
+### Local Development Server
 
-Run `dw server:start-dev` from an installed Laravel project's directory containing
-`artisan`. The native CLI requires a separate PHP executable on `PATH` for this
-command. Configure the database and run migrations first. The selected `--db`
-value is passed as `DB_CONNECTION`, so clear Laravel's cached configuration when
-changing drivers. Run queue workers and the scheduler separately when required.
-Restart the command after editing `.env`. The selected driver stays applied to
-HTTP requests through Artisan's `--no-reload` mode.
+`dw server:start-dev` runs a Durable Workflow Server and a bundled SQLite
+database that are compiled into `dw`. Start it from any directory; PHP, Docker,
+Redis, a separate Server installation and runtime downloads are not needed. It
+creates its schema and the `default` namespace, and runs its own timers and
+maintenance. Your SDK workers still run workflow and activity code separately.
+Use it for local development only; for anything shared, run a published Server.
 
-The command defaults to loopback. Use `--host=0.0.0.0` explicitly to bind to all
-interfaces. MySQL and PostgreSQL modes require project Compose services named
-`mysql` or `pgsql`, respectively, and `redis`. Failed dependency or HTTP processes
-return nonzero. Compose services remain running when the HTTP process ends.
+```bash
+dw server:start-dev
+dw server:start-dev --port=9000 --data-dir=./workflow-data
+```
 
-POSIX native binaries forward SIGINT and SIGTERM to the active child and wait
-up to five seconds for its process group to stop. Windows uses its console
-interruption behavior.
+| Option | Default | Behavior |
+| --- | --- | --- |
+| `--host` | `127.0.0.1` | Bind address. Only `127.0.0.1`, `::1` and `localhost` are accepted. |
+| `--port`, `-p` | `8080` | Listen port. `--port=0` picks a free port. |
+| `--data-dir` | `dev-server` beside the CLI config file | Directory that holds the SQLite database and payload storage. |
+| `--token-file` | none | Read a custom bearer token from a private file, or from piped stdin with `--token-file=-`. |
+| `--token` | `dev-token` | Custom bearer token on the command line. Other local users can read it in the process list, so prefer `--token-file`. |
+| `--db` | `sqlite` | Bundled database driver. `sqlite` is the only value. |
+
+On startup the command prints the address it is listening on, for example
+`Durable Workflow development Server listening on http://127.0.0.1:8080`, and
+the data directory. With `--port=0`, that line shows the port it picked. With
+the default token, it also prints a ready-to-run `dw env:set` command for that
+address. Connect from another terminal:
+
+```bash
+dw env:set local --server=http://127.0.0.1:8080 --token=dev-token --make-default
+dw doctor
+```
+
+Data persists between runs. With the default profile location the data
+directory is `~/.config/dw/dev-server`; it follows `XDG_CONFIG_HOME` and
+`DW_CONFIG_HOME` like the profile file. Only one development Server can use a
+data directory at a time. A data directory from an older `dw` is upgraded in
+place on first start, and one written by a newer `dw` is refused. Ctrl+C or
+SIGTERM stops the Server and keeps the data.
+
+Authentication is always on. The default token is `dev-token`. A custom token
+from `--token` or `--token-file` is never printed, and errors name the token
+file but not its contents. Create the token file with owner-only permissions:
+
+```bash
+(umask 077; printf '%s\n' "$DEV_TOKEN" > ./dev.token)
+dw server:start-dev --port=0 --token-file=./dev.token
+printf '%s\n' "$DEV_TOKEN" | dw server:start-dev --token-file=-
+```
+
+The token file holds the token alone on one line, as UTF-8 text; one trailing
+line ending is ignored. Write the stdin form as `--token-file=-`, because
+`--token-file -` is read as a missing value.
+
+The command refuses to start, with exit code 2, when:
+
+- `--host` is not a loopback address, or `--db` is not `sqlite`;
+- `--token` and `--token-file` are both given, or the token is empty;
+- `--token-file=-` is used while stdin is a terminal, which would echo the token;
+- the token file is not a regular file, or, on Unix, is owned by another user
+  or has any group or world permission bit (use `chmod 600`);
+- the token file is not valid UTF-8, starts with a byte order mark, is larger
+  than 4096 bytes, or holds more than one line or surrounding spaces.
+
+Token problems are refused before any data directory or database is created.
+It also refuses a data directory that another development Server is using, or
+one that is shared, linked or replaced. The
+[CLI 2.15.0 release notes](https://github.com/durable-workflow/cli/releases/tag/2.15.0)
+list every token-file rule.
+
+`dw` releases before 2.9.0 have a different `server:start-dev`: it runs
+`php artisan serve` in an existing, configured Laravel project and needs PHP on
+`PATH`. Upgrade `dw` with the [CLI guide](/docs/polyglot/cli) to use the
+development Server described here.
 
 For a standalone Durable Workflow Server using published images, follow the
 [service quickstart](/docs/quickstart).
