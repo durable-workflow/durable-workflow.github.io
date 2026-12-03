@@ -108,7 +108,7 @@
   "identity.embedded": {"message": "嵌入您的应用"},
   "identity.sdkGuide": {"message": "SDK 指南与 API 参考"},
   "identity.sdkPreview": {"message": "预览版"},
-  "identity.sdkPreviewGuide": {"message": "预览版 SDK 指南，尚未发布"},
+  "identity.sdkPreviewGuide": {"message": "预览版 SDK 指南（v0.1.0）"},
   "identity.runtimeNote": {"message": "自行托管 Server，或连接托管式 Cloud。"},
   "identity.footerDescription": {"message": "自行托管 Server，或在 Cloud 上运行。"},
   "identity.run": {"message": "运行"},

@@ -327,7 +327,7 @@
     "message": "Vorschau"
   },
   "identity.sdkPreviewGuide": {
-    "message": "Anleitung zum Vorschau-SDK, noch kein Release"
+    "message": "Anleitung zum Vorschau-SDK, v0.1.0"
   },
   "identity.runtimeNote": {
     "message": "Betreiben Sie den Server selbst oder nutzen Sie die verwaltete Cloud."

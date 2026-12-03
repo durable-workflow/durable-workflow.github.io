@@ -327,7 +327,7 @@
     "message": "préversion"
   },
   "identity.sdkPreviewGuide": {
-    "message": "Guide du SDK en préversion, aucune version publiée"
+    "message": "Guide du SDK en préversion, v0.1.0"
   },
   "identity.runtimeNote": {
     "message": "Hébergez Server vous-même ou connectez-vous à Cloud géré."

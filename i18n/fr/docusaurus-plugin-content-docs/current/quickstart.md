@@ -45,11 +45,8 @@ affiche un identifiant de workflow, `status=completed` et
 Laravel n’est pas nécessaire en mode service. Le parcours Laravel intégré est
 présenté séparément à la fin de ce guide.
 
-Le SDK Go est en préversion et n’a pas de version publiée avec un tag : ce
-démarrage rapide, fondé sur les artefacts publiés, ne l’inclut donc pas. Pour
-essayer Go, suivez le [guide du SDK Go](/docs/polyglot/go/#run-from-source) et
-exécutez son premier workflow depuis une copie du code source avec un serveur
-de développement local.
+Le [guide du SDK Go](/docs/polyglot/go/#run-from-source) explique comment installer la préversion `v0.1.0` et exécuter le premier workflow sur un serveur de développement local.
+[Qualification de la préversion](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 ## 1. Choisir le runtime en mode service {#1-choose-your-service-mode-runtime}
 

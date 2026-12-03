@@ -39,7 +39,8 @@ PHP、Python 和 Rust 在稳定版 2.0 发布系列中均有官方独立 SDK。W
 - 框架无关的 PHP 应用和远程 Worker 使用 [`durable-workflow/sdk`](/docs/polyglot/php/)；嵌入式 Laravel 应用使用 `durable-workflow/workflow`。
 - Python 可编写确定性工作流和活动，也提供工作流、计划、命名空间、Worker、队列、历史和修复的运维及控制平面接口。
 - Rust 可编写确定性工作流、活动和 Worker 服务。当前最低支持版本提供持久定时器、子工作流、活动重试和超时、信号、重放查询、取消与终止，以及类型化结果。它不只是协议适配器。
-- Go 处于预览阶段，尚无带标签的发布版本。它可基于同一协议编写类型化的工作流、活动、信号、查询和更新；其当前范围请参阅 [Go SDK 指南](/docs/polyglot/go/)。
+- Go `v0.1.0` 是可安装的预览版。它通过同一协议支持类型化的工作流、活动、信号、查询和更新。请参阅 [Go SDK 指南](/docs/polyglot/go/) 了解当前支持范围。
+  [预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 已发布的 SDK 和 Go 预览版使用相同的持久执行模型和公开协议。跨语言子工作流和活动使用已注册的字符串类型和共享 Avro 封装，通过各语言的官方 Avro 包保持固定的类型化 Value 语义。[2.0 能力索引](/docs/capabilities/)记录确切的最低版本要求和有意保留的功能缺口，例如 Rust 当前的计划管理和整个 Worker 集群可见性的边界。
 

@@ -39,7 +39,11 @@ PHP, Python und Rust sind offizielle eigenständige SDKs der stabilen 2.0-Versio
 - Frameworkneutrale PHP-Anwendungen und entfernte Worker verwenden [`durable-workflow/sdk`](/docs/polyglot/php/). Eingebettete Laravel-Anwendungen verwenden `durable-workflow/workflow`.
 - Python ermöglicht deterministische Workflows und Aktivitäten sowie Betriebs-/Control-Plane-Operationen für Workflows, Zeitpläne, Namespaces, Worker, Warteschlangen, Verlauf und Reparatur.
 - Rust ermöglicht deterministische Workflows, Aktivitäten und Worker-Dienste. Auf dem aktuellen Mindeststand unterstützt es dauerhafte Timer, untergeordnete Workflows, Aktivitätswiederholungen und -timeouts, Signale, per Replay ausgeführte Abfragen, Abbruch/Terminierung und typisierte Ergebnisse. Es ist mehr als ein Protokolladapter.
-- Go befindet sich in der Vorschau und hat noch kein getaggtes Release. Es ermöglicht typisierte Workflows, Aktivitäten, Signale, Abfragen und Updates über dasselbe Protokoll. Den aktuellen Umfang beschreibt der [Leitfaden zum Go-SDK](/docs/polyglot/go/).
+- Go `v0.1.0` ist als installierbare Vorschau verfügbar. Es unterstützt
+  typisierte Workflows, Aktivitäten, Signale, Abfragen und Updates über
+  dasselbe Protokoll. Den aktuellen Umfang beschreibt der
+  [Leitfaden zum Go-SDK](/docs/polyglot/go/).
+  [Qualifizierung der Vorschau](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 Die veröffentlichten SDKs und die Go-Vorschau verwenden dasselbe dauerhafte Ausführungsmodell und öffentliche Protokoll. Sprachübergreifende untergeordnete Workflows und Aktivitäten verwenden registrierte Typnamen als Zeichenketten und die gemeinsame Avro-Hülle. Die offiziellen Avro-Sprachpakete erhalten dabei die festgelegte typisierte Value-Semantik. Die [Fähigkeitsübersicht für 2.0](/docs/capabilities/) nennt genaue Mindeststände und bewusste Lücken wie Rusts aktuelle Grenzen bei Zeitplanverwaltung und flottenweiter Sichtbarkeit.
 

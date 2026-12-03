@@ -461,7 +461,7 @@ and cross-language examples synchronized.
 - [PHP SDK](/docs/polyglot/php) — PHP client and worker
 - [Python SDK](/docs/polyglot/python) — Python client and worker
 - [Rust SDK](/docs/polyglot/rust) — Rust client and worker
-- [Go SDK (preview)](/docs/polyglot/go) — Go client and worker, no tagged release yet
+- [Go SDK (preview)](/docs/polyglot/go) — Go client and worker, published preview `v0.1.0`. [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - [CLI](/docs/polyglot/cli) — Command-line interface
 - [Migration Guide](/docs/migration) — Migrating from v1 to v2
 - [PHP workflow `docs/api-stability.md`](https://github.com/durable-workflow/workflow/blob/main/docs/api-stability.md) — per-package stability for the PHP workflow package

@@ -108,7 +108,7 @@
   "identity.embedded": {"message": "アプリケーションに組み込み"},
   "identity.sdkGuide": {"message": "SDK ガイドと API リファレンス"},
   "identity.sdkPreview": {"message": "プレビュー"},
-  "identity.sdkPreviewGuide": {"message": "プレビュー版 SDK ガイド（未リリース）"},
+  "identity.sdkPreviewGuide": {"message": "プレビュー版 SDK ガイド（v0.1.0）"},
   "identity.runtimeNote": {"message": "Server をセルフホストするか、マネージド Cloud に接続します。"},
   "identity.footerDescription": {"message": "Server のセルフホスト、または Cloud での実行。"},
   "identity.run": {"message": "実行"},

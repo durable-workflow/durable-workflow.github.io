@@ -425,7 +425,7 @@ Minor releases можуть додавати поля, маршрути, ком�
 - [PHP SDK](/docs/polyglot/php) — PHP-клієнт і worker
 - [Python SDK](/docs/polyglot/python) — Python-клієнт і worker
 - [Rust SDK](/docs/polyglot/rust) — Rust-клієнт і worker
-- [Go SDK (попередня версія)](/docs/polyglot/go) — Go-клієнт і worker, тегованого релізу ще немає
+- [Go SDK (попередня версія)](/docs/polyglot/go) — Go-клієнт і worker, опублікована попередня версія `v0.1.0`. [Кваліфікація попередньої версії](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - [CLI](/docs/polyglot/cli) — інтерфейс командного рядка
 - [Настанова міграції](/docs/migration) — перехід із v1 до v2
 - [PHP workflow `docs/api-stability.md`](https://github.com/durable-workflow/workflow/blob/main/docs/api-stability.md) — стабільність пакета PHP workflow
