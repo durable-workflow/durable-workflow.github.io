@@ -751,6 +751,8 @@ contrats au lieu de revendiquer la parité.
 
 Depuis la version 2.37.0 du SDK Python, si un worker ne peut pas décoder les arguments d’une mise à jour qui vient de lui être attribuée ou les associer à un gestionnaire typé, il fait échouer la mise à jour avant d’appeler le gestionnaire. Le worker signale `update_argument_decode_failed` avec un message fixe et l’exécution du workflow se poursuit.
 
+Sans protection des payloads, Native Server refuse à la soumission les arguments qui ne respectent pas le contrat du gestionnaire de l’exécution et renvoie `invalid_update_arguments`. Aucun worker ne reçoit cette mise à jour. Avec la protection des payloads, le worker vérifie les arguments.
+
 Sur Native Server 3.35.0, le reçu d’échec renvoyé à l’appelant contient un message et un identifiant d’échec. Le type d’exception apparaît uniquement dans l’événement d’historique `UpdateCompleted` sans protection. Avec la protection des charges utiles, Native enregistre `ProtectedUpdateFailed` et renvoie le message générique « Protected update execution failed. ». [Server #1508](https://github.com/durable-workflow/server/issues/1508) suit la conservation du code fixe pour les échecs protégés.
 
 Si l’entrée ou le résultat d’une mise à jour enregistrée est illisible pendant la relecture, la tâche de workflow échoue avec `payload_type_mismatch` et le numéro de séquence de l’événement d’historique. Si le gestionnaire est absent, elle échoue avec `update_handler_unavailable`. Dans les deux cas, un worker compatible peut reprendre la même exécution. Lors de la relecture d’un succès enregistré, une exception du gestionnaire, un échec d’encodage ou un résultat différent produit `recorded_command_detail_mismatch`, qui bloque la relecture et nécessite une réparation.

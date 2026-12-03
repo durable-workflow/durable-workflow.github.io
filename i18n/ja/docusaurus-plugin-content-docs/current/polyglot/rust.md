@@ -953,12 +953,16 @@ Worker は `Worker::register_update` で名前付きハンドラーを登録し�
 
 ### 更新の入力エラーとリプレイエラー {#update-input-and-replay-failures}
 
+この動作は Rust SDK 5.4.0 以降に適用されます。
+
 ワーカーが受理済みの更新の引数をデコードできない場合、その更新は
 `update_argument_decode_failed` と固定メッセージで失敗します。ワークフローの
 実行は続行します。クライアントは `Error::update_execution_failure()` で失敗の
 レシートと、ワークフロー、実行、更新、失敗の各 ID を取得できます。引数を
 自ら変換する Avro 更新ハンドラーは、変換に失敗したときに
 `Error::UpdateArgumentDecode` を返せます。
+
+ペイロード保護を使わない場合、Native Server は実行に登録されたハンドラーの契約に合わない引数を送信時に `invalid_update_arguments` で拒否します。その更新はワーカーに割り当てられません。ペイロード保護を使う場合は、ワーカーが引数を検査します。
 
 Native Server 3.35.0 では、呼び出し元に返る更新失敗のレシートに失敗メッセージと ID が含まれます。例外タイプは、保護されていない更新の履歴イベント `UpdateCompleted` にのみ記録されます。ペイロード保護を使うと、Native は `ProtectedUpdateFailed` を記録し、汎用メッセージ「Protected update execution failed.」を返します。[Server #1508](https://github.com/durable-workflow/server/issues/1508) では、保護された失敗に固定コードを保持する作業を追跡しています。
 

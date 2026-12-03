@@ -423,6 +423,8 @@ PHP SDK 3.18.2 は、入れ子の `AvroBinaryValue` バイトを含む正当な 
 
 PHP SDK 3.44.0 以降では、割り当てられた更新の引数をデコードまたはバインドできないワーカーは、ハンドラーを呼び出す前に固定メッセージ付きの `update_argument_decode_failed` を報告します。更新は失敗し、ワークフローの実行は続行します。リプレイ中に履歴に確定した更新の引数を読み取れないと、ワークフロータスクは履歴イベントのシーケンス番号とともに `payload_type_mismatch` で失敗します。互換性のあるワーカーが同じ実行を再開できます。PHP は `updates()` で記録済みの更新を読み取り、ハンドラーを再実行しません。
 
+ペイロード保護を使わない場合、Native Server は実行に登録されたハンドラーの契約に合わない引数を送信時に `invalid_update_arguments` で拒否します。その更新はワーカーに割り当てられません。ペイロード保護を使う場合は、ワーカーが引数を検査します。
+
 Native Server 3.35.0 では、呼び出し元に返る更新失敗のレシートに失敗メッセージと ID が含まれます。例外タイプは、保護されていない更新の履歴イベント `UpdateCompleted` にのみ記録されます。ペイロード保護を使うと、Native は `ProtectedUpdateFailed` を記録し、汎用メッセージ「Protected update execution failed.」を返します。[Server #1508](https://github.com/durable-workflow/server/issues/1508) では、保護された失敗に固定コードを保持する作業を追跡しています。
 
 ## PHP SDK 3.12 から 3.14 へのアップグレード {#upgrade-to-3-12-through-3-14}

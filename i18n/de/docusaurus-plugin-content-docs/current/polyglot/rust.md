@@ -1255,6 +1255,8 @@ getrennt von Fire-and-forget-Signalen und schreibgeschützten Abfragen mit Repla
 
 ### Fehler bei Update-Eingaben und beim Replay {#update-input-and-replay-failures}
 
+Dieses Verhalten gilt ab Rust SDK 5.4.0.
+
 Kann der Worker die Argumente eines angenommenen Updates nicht dekodieren,
 schlägt dieses Update mit `update_argument_decode_failed` und einer festen
 Meldung fehl. Der Workflow-Lauf wird fortgesetzt. Clients können mit
@@ -1262,6 +1264,8 @@ Meldung fehl. Der Workflow-Lauf wird fortgesetzt. Clients können mit
 des Laufs, des Updates und des Fehlers abrufen. Bindet ein Avro-Update-Handler
 seine Argumente selbst, kann er bei einem Bindungsfehler
 `Error::UpdateArgumentDecode` zurückgeben.
+
+Ohne Payload-Schutz lehnt Native Server beim Absenden Argumente, die nicht zum Handler-Vertrag des Laufs passen, mit `invalid_update_arguments` ab. Das Update wird keinem Worker zugewiesen. Mit Payload-Schutz prüft der Worker die Argumente.
 
 In Native Server 3.35.0 enthält der Fehlerbeleg für den Aufrufer eine Meldung und eine Fehler-ID. Der Ausnahmetyp steht nur beim ungeschützten Ereignis `UpdateCompleted` im Verlauf. Mit Payload-Schutz zeichnet Native `ProtectedUpdateFailed` auf und gibt die allgemeine Meldung „Protected update execution failed.“ zurück. [Server #1508](https://github.com/durable-workflow/server/issues/1508) verfolgt den Erhalt des festen Codes für geschützte Fehler.
 

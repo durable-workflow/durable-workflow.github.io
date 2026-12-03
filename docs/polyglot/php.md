@@ -614,6 +614,11 @@ unreadable committed update arguments fault the workflow task with
 can resume the same run. PHP reads recorded updates through `updates()`
 without running the update handlers again.
 
+Without payload protection, Native Server refuses arguments that do not match
+the run's handler contract at submission with `invalid_update_arguments`. The
+worker never claims that update. With payload protection, the worker checks
+the arguments.
+
 On Native Server 3.35.0, the caller's failed update receipt carries a failure
 message and ID. The exception type appears in the unprotected
 `UpdateCompleted` history event only. With payload protection, Native records

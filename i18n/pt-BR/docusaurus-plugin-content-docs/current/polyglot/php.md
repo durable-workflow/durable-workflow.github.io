@@ -593,6 +593,8 @@ O [guia PHP publicado](https://php.durable-workflow.com/build/messages/#apply-a-
 
 A partir do SDK PHP 3.44.0, um worker que não conseguir decodificar ou vincular os argumentos de uma atualização atribuída informa `update_argument_decode_failed` com texto fixo antes de chamar o handler. A atualização falha e a execução continua. Durante o replay, argumentos ilegíveis de uma atualização persistida fazem a tarefa do workflow falhar com `payload_type_mismatch` e a sequência do evento no histórico. Um worker compatível pode retomar a mesma execução. O PHP lê atualizações registradas com `updates()` sem executar novamente seus handlers.
 
+Sem proteção de payload, o Native Server recusa, no envio, argumentos que não correspondem ao contrato do handler da execução e retorna `invalid_update_arguments`. A atualização não é atribuída a nenhum worker. Com proteção de payload, o worker verifica os argumentos.
+
 No Native Server 3.35.0, o recibo de falha entregue ao chamador contém uma mensagem e um ID de falha. O tipo de exceção aparece somente no evento de histórico `UpdateCompleted` sem proteção. Com proteção de payload, o Native registra `ProtectedUpdateFailed` e devolve a mensagem genérica “Protected update execution failed.”. [Server #1508](https://github.com/durable-workflow/server/issues/1508) acompanha a preservação do código fixo em falhas protegidas.
 
 ## Atualizar para o SDK PHP 3.12 a 3.14 {#upgrade-to-3-12-through-3-14}

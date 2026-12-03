@@ -1250,6 +1250,8 @@ lecture relues sans mutation.
 
 ### Échecs d’entrée et de relecture des mises à jour {#update-input-and-replay-failures}
 
+Ce comportement s’applique à partir de la version 5.4.0 du SDK Rust.
+
 Si le worker ne peut pas décoder les arguments d’une mise à jour acceptée,
 celle-ci échoue avec `update_argument_decode_failed` et un message fixe.
 L’exécution du workflow se poursuit. Les clients peuvent appeler
@@ -1257,6 +1259,8 @@ L’exécution du workflow se poursuit. Les clients peuvent appeler
 identifiants du workflow, de l’exécution, de la mise à jour et de l’échec.
 Un gestionnaire Avro qui convertit lui-même ses arguments peut renvoyer
 `Error::UpdateArgumentDecode` si cette conversion échoue.
+
+Sans protection des payloads, Native Server refuse à la soumission les arguments qui ne respectent pas le contrat du gestionnaire de l’exécution et renvoie `invalid_update_arguments`. Aucun worker ne reçoit cette mise à jour. Avec la protection des payloads, le worker vérifie les arguments.
 
 Sur Native Server 3.35.0, le reçu d’échec renvoyé à l’appelant contient un message et un identifiant d’échec. Le type d’exception apparaît uniquement dans l’événement d’historique `UpdateCompleted` sans protection. Avec la protection des charges utiles, Native enregistre `ProtectedUpdateFailed` et renvoie le message générique « Protected update execution failed. ». [Server #1508](https://github.com/durable-workflow/server/issues/1508) suit la conservation du code fixe pour les échecs protégés.
 

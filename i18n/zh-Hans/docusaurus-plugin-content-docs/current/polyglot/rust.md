@@ -935,11 +935,15 @@ Worker 用 `Worker::register_update` 注册具名处理器；处理器直接消�
 
 ### 更新输入和重放失败 {#update-input-and-replay-failures}
 
+此行为适用于 Rust SDK 5.4.0 及更高版本。
+
 如果 Worker 无法解码已接受更新的参数，该更新会以
 `update_argument_decode_failed` 和固定消息失败。工作流运行会继续。
 客户端可以调用 `Error::update_execution_failure()` 读取失败回执，获取
 工作流、运行、更新和失败的标识符。自行绑定参数的 Avro 更新处理器可以在
 绑定失败时返回 `Error::UpdateArgumentDecode`。
+
+未启用载荷保护时，如果参数不符合该次运行的处理器约定，Native Server 会在提交时以 `invalid_update_arguments` 拒绝这些参数。Worker 不会领取该更新。启用载荷保护时，由 Worker 检查参数。
 
 在 Native Server 3.35.0 中，调用方收到的更新失败回执包含失败消息和 ID。异常类型只出现在未受保护的 `UpdateCompleted` 历史事件中。启用载荷保护后，Native 会记录 `ProtectedUpdateFailed`，并返回通用消息“Protected update execution failed.”。[Server #1508](https://github.com/durable-workflow/server/issues/1508) 跟踪为受保护的失败保留固定代码的工作。
 

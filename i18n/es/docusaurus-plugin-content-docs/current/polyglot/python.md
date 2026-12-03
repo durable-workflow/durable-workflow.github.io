@@ -734,6 +734,8 @@ paridad de validación.
 
 A partir del SDK de Python 2.37.0, si un worker no puede decodificar los argumentos de una actualización recién asignada o vincularlos a un manejador tipado, hace fallar la actualización antes de llamar al manejador. El worker informa de `update_argument_decode_failed` con un mensaje fijo y la ejecución del workflow continúa.
 
+Sin protección de payloads, Native Server rechaza al enviar la actualización los argumentos que no coinciden con el contrato del manejador de la ejecución y devuelve `invalid_update_arguments`. Ningún worker recibe esa actualización. Con protección de payloads, el worker comprueba los argumentos.
+
 En Native Server 3.35.0, el recibo de la actualización fallida incluye un mensaje y un ID de fallo. El tipo de excepción solo aparece en el evento de historial `UpdateCompleted` sin protección. Con protección de payloads, Native registra `ProtectedUpdateFailed` y devuelve el mensaje genérico «Protected update execution failed.». [Server #1508](https://github.com/durable-workflow/server/issues/1508) sigue el trabajo para conservar el código fijo en los fallos protegidos.
 
 Si durante la reproducción no se pueden leer la entrada o el resultado de una actualización confirmada, la tarea del workflow falla con `payload_type_mismatch` y la secuencia del evento en el historial. Si falta el manejador, falla con `update_handler_unavailable`. En ambos casos, un worker compatible puede reanudar la misma ejecución. Al reproducir un éxito registrado, una excepción del manejador, un fallo de codificación o un resultado diferente produce `recorded_command_detail_mismatch`, que bloquea la reproducción y requiere reparación.

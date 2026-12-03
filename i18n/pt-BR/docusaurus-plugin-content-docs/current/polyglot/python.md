@@ -753,6 +753,8 @@ e anunciam essa ausência nos contratos de workflow em vez de declarar paridade 
 
 A partir do SDK Python 2.37.0, se um worker não conseguir decodificar os argumentos de uma atualização recém-atribuída ou vinculá-los a um handler tipado, ele faz a atualização falhar antes de chamar o handler. O worker informa `update_argument_decode_failed` com uma mensagem fixa e a execução do workflow continua.
 
+Sem proteção de payload, o Native Server recusa, no envio, argumentos que não correspondem ao contrato do handler da execução e retorna `invalid_update_arguments`. A atualização não é atribuída a nenhum worker. Com proteção de payload, o worker verifica os argumentos.
+
 No Native Server 3.35.0, o recibo de falha entregue ao chamador contém uma mensagem e um ID de falha. O tipo de exceção aparece somente no evento de histórico `UpdateCompleted` sem proteção. Com proteção de payload, o Native registra `ProtectedUpdateFailed` e devolve a mensagem genérica “Protected update execution failed.”. [Server #1508](https://github.com/durable-workflow/server/issues/1508) acompanha a preservação do código fixo em falhas protegidas.
 
 Se a entrada ou o resultado de uma atualização persistida estiver ilegível durante o replay, a tarefa do workflow falha com `payload_type_mismatch` e a sequência do evento no histórico. Se o handler estiver ausente, a tarefa falha com `update_handler_unavailable`. Nos dois casos, um worker compatível pode retomar a mesma execução. Ao reproduzir um sucesso registrado, uma exceção no handler, uma falha de codificação ou um resultado diferente produz `recorded_command_detail_mismatch`, que bloqueia o replay e exige reparo.

@@ -1233,6 +1233,8 @@ Workers реєструють іменовані обробники через `W
 
 ### Помилки вхідних даних і відтворення update {#update-input-and-replay-failures}
 
+Ця поведінка діє з Rust SDK 5.4.0.
+
 Якщо worker не може декодувати аргументи прийнятого update, цей update
 завершується з `update_argument_decode_failed` і фіксованим повідомленням.
 Запуск workflow триває. Клієнти можуть викликати
@@ -1240,6 +1242,8 @@ Workers реєструють іменовані обробники через `W
 та ідентифікатори workflow, запуску, update і помилки. Обробник Avro, який
 сам перетворює аргументи, може повернути `Error::UpdateArgumentDecode`,
 якщо перетворення завершилося помилкою.
+
+Без захисту payload Native Server під час надсилання відхиляє аргументи, які не відповідають контракту обробника цього запуску, з кодом `invalid_update_arguments`. Жоден worker не отримує такий update. Із захистом payload аргументи перевіряє worker.
 
 У Native Server 3.35.0 квитанція про помилку update для клієнта містить повідомлення та ідентифікатор помилки. Тип винятку є лише в незахищеній події історії `UpdateCompleted`. Із захистом payload Native записує `ProtectedUpdateFailed` і повертає загальне повідомлення «Protected update execution failed.». У [Server #1508](https://github.com/durable-workflow/server/issues/1508) відстежується збереження фіксованого коду для захищених помилок.
 
