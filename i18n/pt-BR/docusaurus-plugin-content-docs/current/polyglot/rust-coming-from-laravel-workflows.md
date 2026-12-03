@@ -165,10 +165,10 @@ Adicione o Durable Workflow ao aplicativo Laravel para Rust.
 cargo add durable-workflow-laravel
 ```
 
-A integração reexporta o SDK principal como `durable_workflow_laravel::durable_workflow`. Um aplicativo criado com `laravel new --rust` já inclui Laravel para Rust e Serde com `derive`. Fixe a dependência existente do Laravel em `=0.1.4` e mantenha suas funcionalidades habilitadas. Em um aplicativo criado manualmente, adicione as dependências necessárias.
+A integração reexporta o SDK principal como `durable_workflow_laravel::durable_workflow`. Um aplicativo criado com `laravel new --rust` já inclui Laravel para Rust e Serde com `derive`. Com o requisito `0.1` do projeto inicial, o Cargo seleciona a versão do framework exigida pela integração e mantém as funcionalidades habilitadas no seu aplicativo. Se o aplicativo fixar uma versão exata do framework, ajuste-a à integração que você instalar. Em um aplicativo criado manualmente, adicione as dependências necessárias.
 
 ```sh
-cargo add laravel-rust@=0.1.4 --rename laravel
+cargo add laravel-rust@0.1 --rename laravel
 cargo add serde --features derive
 ```
 
