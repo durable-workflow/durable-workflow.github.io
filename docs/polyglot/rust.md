@@ -234,6 +234,21 @@ workflow propagates a conversion error during replay, the Server can park the
 run with `recorded_commands_unconsumed`.
 The run needs repair before a compatible worker can resume it.
 
+### Read typed signal arguments {#typed-signal-readers}
+
+These readers require Rust SDK 5.5.0 or later.
+
+Use `ctx.wait_signal_as::<T>` to wait for a signal and `ctx.signals_as::<T>`
+to read signal history, including from a condition predicate. Both bind the
+full positional argument list. For one boolean argument, use `(bool,)`. If a
+worker cannot bind a recorded signal to the requested type, the task reports
+`payload_type_mismatch` at the recorded event sequence and a compatible
+worker can resume the run.
+
+Replay uses the recorded result of a satisfied condition wait. Call
+`ctx.signals_as::<T>` after the wait as well, so the typed read runs on
+replay after the condition has been satisfied.
+
 ## Workflow lists and complete run history {#workflow-lists-and-history}
 
 These APIs require Rust SDK **4.6.0 or later**; check `Cargo.lock` because the separate installation tuple above may select an older crate. The [normal installed-package acceptance](https://github.com/durable-workflow/sdk-rust/issues/122#issuecomment-6363352910) verifies three list pages, six history pages, a 128 KiB payload, export/replay and the read-only example against published Server 2.11.0. Offline testing helpers require 4.5.0; these listing/history methods and iterators require 4.6.0. This does not change the selected Server/SDK tuple.

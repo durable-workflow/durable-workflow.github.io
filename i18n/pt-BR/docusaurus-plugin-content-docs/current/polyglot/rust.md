@@ -227,6 +227,21 @@ histórico. Se o workflow propagar um erro de conversão durante o replay, o
 Server pode suspender a execução com `recorded_commands_unconsumed`.
 A execução precisa de reparo antes que um worker compatível possa retomá-la.
 
+### Leitura de argumentos de sinais com tipo {#typed-signal-readers}
+
+Esses métodos exigem a versão 5.5.0 ou posterior do SDK Rust.
+
+Use `ctx.wait_signal_as::<T>` para aguardar um sinal e `ctx.signals_as::<T>`
+para ler o histórico de sinais, inclusive em um predicado de condição. Ambos
+vinculam toda a lista de argumentos posicionais. Para um único argumento
+booleano, use `(bool,)`. Se um worker não conseguir vincular um sinal
+registrado ao tipo solicitado, a tarefa informa `payload_type_mismatch` na
+sequência do evento, e um worker compatível pode retomar a execução.
+
+O replay usa o resultado registrado quando a condição já foi satisfeita.
+Chame `ctx.signals_as::<T>` também depois da espera para que a leitura tipada
+seja executada no replay após a condição ter sido satisfeita.
+
 ## Listas de workflows e histórico completo de uma execução {#workflow-lists-and-history}
 
 Estas APIs exigem Rust SDK **4.6.0 ou posterior**; confira `Cargo.lock`, pois a combinação de instalação acima pode selecionar um crate mais antigo. A [aceitação do pacote instalado normalmente](https://github.com/durable-workflow/sdk-rust/issues/122#issuecomment-6363352910) verifica três páginas de lista, seis de histórico, payload de 128 KiB, exportação/replay e o exemplo somente leitura com Server 2.11.0 publicado. Testes sem servidor exigem 4.5.0; estes métodos e iteradores de lista/histórico exigem 4.6.0. A combinação selecionada Server/SDK não muda.

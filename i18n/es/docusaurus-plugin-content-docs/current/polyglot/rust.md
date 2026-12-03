@@ -164,6 +164,23 @@ espera con `recorded_commands_unconsumed`.
 La ejecución requiere una reparación antes de que un worker compatible pueda
 reanudarla.
 
+### Lectura de argumentos de señales tipados {#typed-signal-readers}
+
+Estos métodos requieren la versión 5.5.0 o posterior del SDK de Rust.
+
+Usa `ctx.wait_signal_as::<T>` para esperar una señal y `ctx.signals_as::<T>`
+para leer el historial de señales, incluso desde un predicado de condición.
+Ambos vinculan toda la lista de argumentos posicionales. Para un único
+argumento booleano, usa `(bool,)`. Si un worker no puede vincular una señal
+registrada al tipo solicitado, la tarea indica `payload_type_mismatch` en la
+secuencia del evento registrado y un worker compatible puede reanudar la
+ejecución.
+
+Al reproducir una espera por condición ya satisfecha, se usa el resultado
+registrado. Llama también a `ctx.signals_as::<T>` después de la espera para
+que la lectura tipada se ejecute al reproducir una condición que ya se
+cumplió.
+
 ## Listas de workflows e historial completo de una ejecución {#workflow-lists-and-history}
 
 Estas API requieren Rust SDK **4.6.0 o posterior**; revise `Cargo.lock`, pues la combinación de instalación anterior puede seleccionar un crate más antiguo. La [aceptación del paquete instalado normalmente](https://github.com/durable-workflow/sdk-rust/issues/122#issuecomment-6363352910) verifica tres páginas de lista, seis de historial, un payload de 128 KiB, exportación/reproducción y el ejemplo de solo lectura con Server 2.11.0 publicado. Las pruebas sin servidor requieren 4.5.0; estos métodos e iteradores de listas/historial requieren 4.6.0. La combinación seleccionada de Server/SDK no cambia.

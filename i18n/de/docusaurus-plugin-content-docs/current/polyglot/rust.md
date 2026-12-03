@@ -233,6 +233,23 @@ einen Konvertierungsfehler weiter, kann der Server den Lauf mit
 Der Lauf muss repariert werden, bevor ihn ein kompatibler Worker fortsetzen
 kann.
 
+### Typisierte Signalargumente lesen {#typed-signal-readers}
+
+Diese Methoden setzen das Rust SDK ab Version 5.5.0 voraus.
+
+Verwende `ctx.wait_signal_as::<T>`, um auf ein Signal zu warten, und
+`ctx.signals_as::<T>`, um den Signalverlauf zu lesen, auch in einem
+Bedingungsprädikat. Beide binden die vollständige Liste der
+Positionsargumente. Verwende `(bool,)` für ein einzelnes boolesches Argument.
+Kann ein Worker ein aufgezeichnetes Signal nicht an den angeforderten Typ
+binden, meldet der Task `payload_type_mismatch` mit der Sequenznummer des
+Ereignisses. Ein kompatibler Worker kann den Lauf fortsetzen.
+
+Bei der Wiedergabe wird das aufgezeichnete Ergebnis einer erfüllten
+Wartebedingung verwendet. Rufe `ctx.signals_as::<T>` auch nach dem Warten
+auf, damit der typisierte Lesezugriff bei der Wiedergabe nach Erfüllung der
+Bedingung ausgeführt wird.
+
 ## Workflow-Listen und vollständiger Laufverlauf {#workflow-lists-and-history}
 
 Diese APIs benötigen Rust SDK **4.6.0 oder neuer**. Prüfen Sie `Cargo.lock`, da die separate Installationskombination oben ein älteres Crate wählen kann. Die [Abnahme des normal installierten Pakets](https://github.com/durable-workflow/sdk-rust/issues/122#issuecomment-6363352910) bestätigt drei Listenseiten, sechs Verlaufsseiten, 128 KiB Payload, Export/Replay und das Nur-Lese-Beispiel mit veröffentlichtem Server 2.11.0. Offline-Testhelfer benötigen 4.5.0; diese Listen-/Verlaufsmethoden und Iteratoren benötigen 4.6.0. Die ausgewählte Server/SDK-Kombination bleibt unverändert.
