@@ -19,10 +19,7 @@ keywords:
 
 :::caution Попередня версія
 
-Go SDK ще не має тегованого релізу. Його API може змінитися без попередження,
-і SDK не готовий до production. Перший тегований реліз заплановано як
-`v0.1.0`. Для production-навантажень використовуйте [PHP](./php.md),
-[Python](./python.md) або [Rust](./rust.md) SDK.
+Go SDK `v0.1.0` — попередня версія для розробки й оцінювання. API може змінитися до v1. Перш ніж завершити етап попередньої версії, ще потрібно перевірити replay між релізами, повне відновлення після помилок декодування та життєвий цикл воркерів із встановленим SDK. [Кваліфікація попередньої версії](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 :::
 
@@ -61,18 +58,15 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 
 ## Встановлення {#install}
 
-Жодної версії ще не позначено тегом, тож `go get` поки нічого не встановить.
-Після публікації `v0.1.0` додайте SDK до модуля так:
+Установіть опубліковану попередню версію у своєму модулі Go:
 
 ```sh
 go get go.durable-workflow.com/sdk@v0.1.0
 ```
 
-До того часу запускайте SDK з checkout вихідного коду.
+## Запуск першого workflow {#run-from-source}
 
-## Запуск першого workflow з вихідного коду {#run-from-source}
-
-Вам потрібні Go 1.26 або 1.27, Git і
+Вам потрібні Go 1.26 або 1.27, `curl` і
 [Durable Workflow CLI](./cli.mdx), який надає сервер розробки. Для свого
 прикладу й тестів SDK фіксує CLI 2.15.0. В одному терміналі запустіть сервер
 із приватним файлом токена:
@@ -85,18 +79,19 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
   --data-dir="$workdir/data" --token-file="$workdir/token"
 ```
 
-У другому терміналі клонуйте SDK і запустіть його приклад. Замініть `PORT` на
-порт, який виведе сервер, а `/path/to/workdir` — на каталог, виведений
-у першому терміналі:
+У другому терміналі відкрийте порожній каталог. Замініть `PORT` на порт, оголошений сервером, а `/path/to/workdir` — на каталог, який було виведено в першому терміналі:
 
 ```sh
-git clone https://github.com/durable-workflow/sdk-go.git
-cd sdk-go
-DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run ./examples/firstworkflow
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.1.0/examples/firstworkflow/main.go
+go mod init hello-workflow
+go get go.durable-workflow.com/sdk@v0.1.0
+DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 Приклад реєструє Go worker, запускає run, завершує його завдання workflow
 і виводить `Hello, Durable Workflow!`.
+
+[Короткий посібник у репозиторії](https://github.com/durable-workflow/sdk-go/tree/v0.1.0#run-your-first-workflow) також показує, як запустити приклад із локальної копії репозиторію.
 
 ## Імена workflows та activities {#typed-references}
 
@@ -536,7 +531,6 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 Попередня версія поки не надає:
 
-- тегованих релізів і встановлення через `go get`
 - дочірніх workflows, паралельних груп і вибору першого завершення
 - параметрів activity для окремих викликів, як-от тайм-аутів і політик
   повторних спроб, а також локальних activities

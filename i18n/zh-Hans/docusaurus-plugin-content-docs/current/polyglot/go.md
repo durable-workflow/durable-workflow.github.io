@@ -19,7 +19,7 @@ keywords:
 
 :::caution 预览版
 
-Go SDK 尚无带标签的发布版本。其 API 可能随时变更且不另行通知，也尚不适合用于生产环境。首个带标签的发布版本计划为 `v0.1.0`。生产工作负载请使用 [PHP](./php.md)、[Python](./python.md) 或 [Rust](./rust.md) SDK。
+Go SDK `v0.1.0` 是面向开发和评估的预览版。API 在 v1 之前可能发生变化。退出预览阶段前，仍需验证跨版本重放、完整的解码错误恢复流程，以及安装 SDK 后的工作器生命周期。请参阅[预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739)。
 
 :::
 
@@ -49,17 +49,15 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 
 ## 安装 {#install}
 
-目前尚未标记任何版本，因此 `go get` 没有可安装的内容。`v0.1.0` 发布后，可通过以下命令将 SDK 添加到模块：
+在 Go 模块中安装已发布的预览版：
 
 ```sh
 go get go.durable-workflow.com/sdk@v0.1.0
 ```
 
-在此之前，请从源码检出运行 SDK。
+## 运行第一个工作流 {#run-from-source}
 
-## 从源码运行第一个工作流 {#run-from-source}
-
-你需要 Go 1.26 或 1.27、Git，以及提供开发服务器的 [Durable Workflow CLI](./cli.mdx)。SDK 的示例和测试固定使用 CLI 2.15.0。在一个终端中使用私有令牌文件启动服务器：
+你需要 Go 1.26 或 1.27、`curl`，以及提供开发服务器的 [Durable Workflow CLI](./cli.mdx)。SDK 的示例和测试固定使用 CLI 2.15.0。在一个终端中使用私有令牌文件启动服务器：
 
 ```sh
 workdir=$(mktemp -d)
@@ -69,15 +67,18 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
   --data-dir="$workdir/data" --token-file="$workdir/token"
 ```
 
-在第二个终端中克隆 SDK 并运行其示例。将 `PORT` 替换为服务器输出的端口，将 `/path/to/workdir` 替换为第一个终端输出的目录：
+在第二个终端中打开一个空目录。将 `PORT` 替换为服务器公布的端口，将 `/path/to/workdir` 替换为第一个终端中显示的目录：
 
 ```sh
-git clone https://github.com/durable-workflow/sdk-go.git
-cd sdk-go
-DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run ./examples/firstworkflow
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.1.0/examples/firstworkflow/main.go
+go mod init hello-workflow
+go get go.durable-workflow.com/sdk@v0.1.0
+DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 该示例注册一个 Go Worker，启动一次运行，完成其工作流任务，并输出 `Hello, Durable Workflow!`。
+
+[仓库快速入门](https://github.com/durable-workflow/sdk-go/tree/v0.1.0#run-your-first-workflow)也介绍了如何从本地克隆的仓库运行示例。
 
 ## 命名工作流和活动 {#typed-references}
 
@@ -392,7 +393,6 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 预览版尚未提供：
 
-- 带标签的发布版本，以及通过 `go get` 安装
 - 子工作流、并行组和首个完成选择
 - 按调用设置的活动选项（例如超时和重试策略），以及本地活动
 - 版本标记和 Saga 补偿
