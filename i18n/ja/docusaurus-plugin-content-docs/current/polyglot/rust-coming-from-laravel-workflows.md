@@ -256,7 +256,7 @@ async fn checkout_starts_the_workflow(app: Application) {
     app.post("/api/orders/42/checkout").await.assert_ok();
 
     workflows
-        .assert_workflow_started_with("orders.checkout", 42)
+        .assert_workflow_started_with("orders.checkout", json!(42))
         .assert_workflow_started_where("orders.checkout", |started| started.workflow_id == "order-42");
 }
 ```

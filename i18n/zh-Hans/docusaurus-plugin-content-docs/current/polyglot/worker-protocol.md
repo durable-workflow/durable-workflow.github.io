@@ -247,7 +247,7 @@ Worker 应先按 `poll_status` 分支处理，再对 `task` 做路由专用假�
 | `record_version_marker` | `change_id`, `version`, `min_supported`, `max_supported` | 记录版本决策 |
 | `upsert_search_attributes` | `attributes` | 在工作流运行上插入或更新索引元数据 |
 
-`schedule_activity` 接受可选的 `retry_policy`、`start_to_close_timeout`、`schedule_to_start_timeout`、`schedule_to_close_timeout` 和 `heartbeat_timeout` 字段。`retry_policy` 使用 `max_attempts`、`backoff_seconds` 和 `non_retryable_error_types`。
+`schedule_activity` 接受可选的 `queue`、`retry_policy`、`start_to_close_timeout`、`schedule_to_start_timeout`、`schedule_to_close_timeout` 和 `heartbeat_timeout` 字段。`retry_policy` 使用 `max_attempts`、`backoff_seconds` 和 `non_retryable_error_types`。
 
 `max_attempts` 表示包含首次尝试在内的总尝试次数。`backoff_seconds` 用尽后会重复最后一项。对于 `max_attempts: 5` 和 `backoff_seconds: [1, 2]`，四次重试前的延迟为 `[1, 2, 2, 2]` 秒。空列表 `backoff_seconds: []` 请求在尝试次数和超时限制内立即重试，不增加退避时间。
 

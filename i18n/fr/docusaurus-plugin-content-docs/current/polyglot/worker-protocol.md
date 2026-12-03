@@ -326,7 +326,7 @@ commandes typées. Au plus une commande terminale est autorisée par finalisatio
 | `record_version_marker` | `change_id`, `version`, `min_supported`, `max_supported` | Enregistrer une décision de versionnement |
 | `upsert_search_attributes` | `attributes` | Insérer ou mettre à jour des métadonnées indexées de l'exécution |
 
-`schedule_activity` accepte les champs facultatifs `retry_policy`,
+`schedule_activity` accepte les champs facultatifs `queue`, `retry_policy`,
 `start_to_close_timeout`, `schedule_to_start_timeout`,
 `schedule_to_close_timeout` et `heartbeat_timeout`. `retry_policy` utilise
 `max_attempts`, `backoff_seconds` et `non_retryable_error_types`.
