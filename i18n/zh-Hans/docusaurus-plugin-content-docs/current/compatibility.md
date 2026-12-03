@@ -314,6 +314,7 @@ SDK 注册 Worker 前验证发现信息。Server 不兼容时会产生明确的�
 - [PHP SDK](/docs/polyglot/php)：PHP 客户端和 Worker
 - [Python SDK](/docs/polyglot/python)：Python 客户端和 Worker
 - [Rust SDK](/docs/polyglot/rust)：Rust 客户端和 Worker
+- [Go SDK（预览版）](/docs/polyglot/go)：Go 客户端和 Worker，尚无带标签的发布版本
 - [CLI](/docs/polyglot/cli)：命令行界面
 - [迁移指南](/docs/migration)：从 v1 迁移到 v2
 - [PHP Workflow 的 `docs/api-stability.md`](https://github.com/durable-workflow/workflow/blob/main/docs/api-stability.md)：PHP 工作流软件包的稳定性规则

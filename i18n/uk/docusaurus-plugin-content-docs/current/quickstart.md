@@ -44,6 +44,12 @@ import ProductPromotion from '@site/src/components/ProductPromotion';
 Сервісний режим не потребує Laravel. Окремий шлях вбудованого Laravel
 наведено наприкінці посібника.
 
+Go SDK перебуває в попередній версії й не має тегованого релізу, тому цей
+швидкий старт на опублікованих артефактах його не охоплює. Щоб спробувати Go,
+скористайтеся [посібником Go SDK](/docs/polyglot/go/#run-from-source)
+і запустіть перший workflow з checkout вихідного коду на локальному сервері
+розробки.
+
 ## 1. Оберіть runtime сервісного режиму {#1-choose-your-service-mode-runtime}
 
 | Runtime | Коли обрати | Наступна дія |

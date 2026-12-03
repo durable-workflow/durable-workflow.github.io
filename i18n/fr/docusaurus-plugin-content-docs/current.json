@@ -6,7 +6,7 @@
     "message": "Mode service"
   },
   "sidebar.tutorialSidebar.category.Service Mode.link.generated-index.description": {
-    "message": "Connectez clients et workers officiels PHP, Python ou Rust à Durable Workflow Cloud ou à un Server auto-hébergé. Cloud inclut Managed Waterline. En auto-hébergement, Waterline se déploie séparément pour un espace de noms Server."
+    "message": "Connectez clients et workers officiels PHP, Python ou Rust, ou la préversion du SDK Go, à Durable Workflow Cloud ou à un Server auto-hébergé. Cloud inclut Managed Waterline. En auto-hébergement, Waterline se déploie séparément pour un espace de noms Server."
   },
   "sidebar.tutorialSidebar.category.CLI": {
     "message": "CLI"
@@ -18,7 +18,7 @@
     "message": "SDK"
   },
   "sidebar.tutorialSidebar.category.SDKs.link.generated-index.description": {
-    "message": "Créez des clients et des workers en mode service avec les SDK officiels PHP, Python et Rust."
+    "message": "Créez des clients et des workers en mode service avec les SDK officiels PHP, Python et Rust et la préversion du SDK Go."
   },
   "sidebar.tutorialSidebar.category.Embedded": {
     "message": "Mode embarqué"

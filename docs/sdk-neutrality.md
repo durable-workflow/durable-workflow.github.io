@@ -82,7 +82,7 @@ The official-SDK roster is intentionally narrow:
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json), actor `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), actors `rust_sdk`, `rust_worker`, and `rust_sdk_client` |
 | TypeScript | `demand_driven` | None | Public contracts must remain implementable in TypeScript without protocol redesign. |
-| Go | `approved_prototype` | Pending. Module `github.com/durable-workflow/sdk-go` | [Go v0 qualification plan](https://github.com/durable-workflow/sdk-go/issues/1) |
+| Go | `approved_prototype` | Pending. Module `go.durable-workflow.com/sdk`, see the [Go SDK guide](/docs/polyglot/go/) | [Go v0 qualification plan](https://github.com/durable-workflow/sdk-go/issues/1) |
 | Java | `demand_driven` | None | Public contracts must remain implementable in Java without protocol redesign. |
 | .NET | `demand_driven` | None | Public contracts must remain implementable in .NET without protocol redesign. |
 

@@ -9,6 +9,7 @@ tags:
 keywords:
   - Durable Workflow 2.0 Fähigkeiten
   - PHP Python Rust SDK
+  - Go SDK Vorschau
   - Workflow-Engine Funktionsmatrix
   - genaue Funktionsmindeststände
 ---
@@ -28,10 +29,19 @@ Genaue Artefaktidentitäten gehören in Paketregistries und Veröffentlichungsme
 | Eingebettete Laravel-Engine | 2.0 stabil | Separater Bereitstellungsmodus innerhalb der Anwendung mit `durable-workflow/workflow`, eigener Programmierlaufzeit, Persistenzengine, Warteschlangen und Replay. |
 | Python-SDK | 2.0 stabil | Offizielles deterministisches Workflow-/Aktivitäts-SDK für den Dienstmodus sowie Betriebs- und Control-Plane-Client für eine Cloud-Namespace-Laufzeit oder einen selbst gehosteten Server. Erfordert Python 3.10 oder neuer. |
 | Rust-SDK | 2.0 stabil | Offizielles deterministisches Workflow-/Aktivitäts-SDK für den Dienstmodus, Worker-Dienst und Control-Plane-Client für eine Cloud-Namespace-Laufzeit oder einen selbst gehosteten Server. Erfordert Rust 1.86 oder neuer. |
+| Go-SDK | Vorschau, kein getaggtes Release | Dienstmodus-Client `go.durable-workflow.com/sdk` und Workflow-/Aktivitäts-Worker für einen selbst gehosteten nativen Server. Nicht für den Produktionseinsatz. Erfordert Go 1.26 oder 1.27. |
 | Server | 2.0 stabil | Selbst gehostete, in PHP implementierte sprachneutrale Laufzeit für die v2-Control-Plane- und Worker-Protokolle. |
 | Waterline | 2.0 stabil | Cloud enthält Managed Waterline. Selbsthosting-Operatoren stellen das Dienstimage separat gegen einen Server-Namespace bereit. Eingebettetes Laravel installiert das Composer-Paket und liest anwendungseigenen Zustand im Prozess. |
 
 PHP, Python und Rust sind die drei offiziellen SDK-Sprachen für den Dienstmodus. Jede kann eine bereitgestellte Durable-Workflow-Cloud-Namespace-Laufzeit oder einen selbst gehosteten Server ansprechen, dessen Laufzeitermittlung die veröffentlichte Fähigkeit ausweist. Sie teilen stabile Typnamen als Zeichenketten, ein dauerhaftes Befehls-/Historienmodell, Control-Plane-Version `2`, Worker-Protokollhauptversion `1` und die öffentliche Nutzdatenhülle. Rust ist ein Workflow-SDK: Es führt deterministischen Workflow-Code, Aktivitäten und Worker-Dienste aus und beschränkt sich nicht auf rohe Protokollaufrufe. Python verbindet Workflow-Programmierung mit Clientschnittstellen für Namespace, Zeitplan, Worker, Warteschlange, Historie, Reparatur und weitere Betriebsaufgaben.
+
+Go befindet sich in der Vorschau und hat noch kein getaggtes Release. Der
+[Leitfaden zum Go-SDK](/docs/polyglot/go/) beschreibt, was es heute unterstützt: typisierte
+Workflows und Aktivitäten, dauerhafte Timer, Signale, Bedingungen, Abfragen,
+Updates, Seiteneffekte, Continue-as-new, kooperative Abbruchanforderungen,
+Aktivitäts-Heartbeats, Offline-Replay und die gemeinsamen Metriken. Es bietet noch keine
+Kind-Workflows, parallelen Gruppen, Versionsmarker, Sagas, Aktivitätsoptionen
+oder Workflow-Streams, und die folgenden Zeilen decken es nicht ab.
 
 Eingebettetes Laravel bleibt ein separater PHP-Bereitstellungsmodus innerhalb der Anwendung. PHP-Dienstmodus-Clients und -Worker benötigen es nicht. Das frameworkneutrale PHP-SDK wird unabhängig von der eingebetteten Laravel-Engine versioniert.
 

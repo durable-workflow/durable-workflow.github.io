@@ -108,8 +108,8 @@ async function run() {
           await trigger.focus(); await page.keyboard.press('Enter');
           assert.equal(await trigger.getAttribute('aria-expanded'),'true');
           const links = page.locator(selector+' .dw-sdk-links a');
-          assert.equal(await links.count(),3);
-          assert.deepEqual(await links.evaluateAll(nodes=>nodes.map(n=>n.href)),['https://python.durable-workflow.com/','https://rust.durable-workflow.com/','https://php.durable-workflow.com/']);
+          assert.equal(await links.count(),4);
+          assert.deepEqual(await links.evaluateAll(nodes=>nodes.map(n=>n.href)),['https://python.durable-workflow.com/','https://rust.durable-workflow.com/','https://php.durable-workflow.com/','https://go.durable-workflow.com/']);
           await page.keyboard.press('Tab'); await page.keyboard.press('Escape');
           assert.equal(await trigger.getAttribute('aria-expanded'),'false');
           assert.equal(await trigger.evaluate(node=>node===document.activeElement),true);

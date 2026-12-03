@@ -1,0 +1,568 @@
+---
+sidebar_position: 6
+title: Go SDK (попередня версія)
+description: Ознайомтеся з попередньою версією Go SDK для Durable Workflow, її типізованим API для workflow, activity, signal, query та update і з тим, що вона вже підтримує.
+tags:
+  - Go
+  - SDK
+  - workers
+  - polyglot
+keywords:
+  - Go SDK
+  - Durable Workflow Go
+  - go.durable-workflow.com/sdk
+  - Go worker
+  - Go workflow client
+---
+
+# Go SDK (попередня версія) {#go-sdk-preview}
+
+:::caution Попередня версія
+
+Go SDK ще не має тегованого релізу. Його API може змінитися без попередження,
+і SDK не готовий до production. Перший тегований реліз заплановано як
+`v0.1.0`. Для production-навантажень використовуйте [PHP](./php.md),
+[Python](./python.md) або [Rust](./rust.md) SDK.
+
+:::
+
+Go SDK дає змогу писати workflows, activities і workers мовою Go з тією самою
+моделлю durable-виконання та тим самим публічним протоколом, що й інші SDK.
+Код workflow — це звичайний Go: одна вхідна структура, один результат,
+`workflow.Context` і помилки, які повертаються викликачу. SDK відтворює кожне
+завдання workflow з історії, звіряє його із записаними командами й повідомляє
+про розбіжність як про типізовану помилку.
+
+- Шлях модуля: `go.durable-workflow.com/sdk`
+- Сайт документації: [go.durable-workflow.com](https://go.durable-workflow.com/)
+- Вихідний код: [durable-workflow/sdk-go](https://github.com/durable-workflow/sdk-go)
+- Версії Go: два останні мажорні релізи, Go 1.26 і Go 1.27
+- Середовище виконання: власний native Server або `dw server:start-dev`, що
+  оголошує протокол worker `1.20`
+
+Для порівняння SDK використовуйте [каталог можливостей 2.0](/docs/capabilities/).
+Ця сторінка описує лише те, що Go SDK підтримує вже зараз.
+
+## Пакети {#packages}
+
+| Шлях імпорту | Вміст |
+| --- | --- |
+| `go.durable-workflow.com/sdk` | Типізовані посилання (`Workflow`, `Activity`, `Signal`, `Query`, `Update`), `Unit` і `ApplicationError`. Пакет називається `durableworkflow`; у прикладах його імпортовано як `dw`. |
+| `go.durable-workflow.com/sdk/workflow` | Безпечні для replay операції workflow і `workflow.Context`. |
+| `go.durable-workflow.com/sdk/worker` | Реєстр, керований `Worker`, допоміжні функції activity та офлайн-replayer. |
+| `go.durable-workflow.com/sdk/client` | Запуск runs і надсилання signals, queries, updates та запитів на скасування. Клієнт ніколи не імпортує код worker. |
+| `go.durable-workflow.com/sdk/metrics` | Інтерфейс `Recorder` і спільні назви метрик. |
+| `go.durable-workflow.com/sdk/otel` | Окремий модуль, що адаптує meter OpenTelemetry до `metrics.Recorder`. |
+| `go.durable-workflow.com/sdk/workflowtest` | Окремий модуль, що запускає ізольований сервер розробки для тестів. |
+
+Основний модуль залежить лише від стандартної бібліотеки Go. Payload
+використовують спільний формат Avro `Value`, тому Go worker обмінюється
+вхідними даними й результатами з workers на PHP, Python і Rust.
+
+## Встановлення {#install}
+
+Жодної версії ще не позначено тегом, тож `go get` поки нічого не встановить.
+Після публікації `v0.1.0` додайте SDK до модуля так:
+
+```sh
+go get go.durable-workflow.com/sdk@v0.1.0
+```
+
+До того часу запускайте SDK з checkout вихідного коду.
+
+## Запуск першого workflow з вихідного коду {#run-from-source}
+
+Вам потрібні Go 1.26 або 1.27, Git і
+[Durable Workflow CLI](./cli.mdx), який надає сервер розробки. Для свого
+прикладу й тестів SDK фіксує CLI 2.15.0. В одному терміналі запустіть сервер
+із приватним файлом токена:
+
+```sh
+workdir=$(mktemp -d)
+printf '%s\n' "$workdir"
+(umask 077; openssl rand -hex 24 > "$workdir/token")
+dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
+  --data-dir="$workdir/data" --token-file="$workdir/token"
+```
+
+У другому терміналі клонуйте SDK і запустіть його приклад. Замініть `PORT` на
+порт, який виведе сервер, а `/path/to/workdir` — на каталог, виведений
+у першому терміналі:
+
+```sh
+git clone https://github.com/durable-workflow/sdk-go.git
+cd sdk-go
+DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run ./examples/firstworkflow
+```
+
+Приклад реєструє Go worker, запускає run, завершує його завдання workflow
+і виводить `Hello, Durable Workflow!`.
+
+## Імена workflows та activities {#typed-references}
+
+Кожен workflow, activity, signal, query і update має явне wire-ім'я,
+прив'язане до його типів Go через типізоване посилання. Імена ніколи не
+беруться із символів функцій Go, тому перейменування функції не змінює
+історію. Workflow або activity, написані в іншому SDK, викликаються за тим
+самим іменем.
+
+```go
+package orders
+
+import dw "go.durable-workflow.com/sdk"
+
+type OrderInput struct {
+	OrderID string
+}
+
+type ChargeInput struct {
+	OrderID string
+}
+
+type Approval struct {
+	Approved bool
+}
+
+var (
+	ProcessOrder = dw.Workflow[OrderInput, string]("orders.process")
+	ChargeCard   = dw.Activity[ChargeInput, string]("orders.charge")
+	Approve      = dw.Signal[Approval]("orders.approve")
+	Status       = dw.Query[dw.Unit, string]("orders.status")
+	SetNote      = dw.Update[Note, string]("orders.set-note")
+)
+
+type Note struct {
+	Text string
+}
+```
+
+Кожен вхід — це одна структура. Використовуйте `dw.Unit`, коли операція не
+приймає вхідних даних або не повертає результату.
+
+## Workflows {#workflows}
+
+Workflow — це функція, що приймає `workflow.Context` і вхідну структуру.
+Durable-операції — це функції пакета `workflow`:
+
+| Операція | Поведінка |
+| --- | --- |
+| `workflow.CallActivity(ctx, ref, input)` | Планує віддалену activity й очікує її типізований результат. |
+| `workflow.Sleep(ctx, duration)` | Очікує на durable timer. Тривалість — додатне ціле число секунд. |
+| `workflow.AwaitSignal(ctx, ref)` | Очікує наступні вхідні дані signal. |
+| `workflow.AwaitCondition(ctx, options, predicate)` | Очікує, доки предикат над станом workflow стане істинним, з необов'язковим тайм-аутом. |
+| `workflow.SideEffect(ctx, callback)` | Один раз записує недетерміноване значення й повторно використовує його під час replay. |
+| `workflow.ContinueAsNew(ctx, input)` | Закриває run і запускає новий run того самого workflow у тій самій черзі. |
+| `ctx.Now()` | Повертає відтворений час workflow. |
+| `workflow.WithValue(ctx, key, value)` | Додає значення в межах workflow, яке можуть читати обробники signal та update. |
+
+```go
+package orders
+
+import (
+	"time"
+
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+func processOrder(ctx workflow.Context, input OrderInput) (string, error) {
+	approval, err := workflow.AwaitSignal(ctx, Approve)
+	if err != nil {
+		return "", err
+	}
+	if !approval.Approved {
+		return "rejected", nil
+	}
+	if err := workflow.Sleep(ctx, 30*time.Second); err != nil {
+		return "", err
+	}
+	return workflow.CallActivity(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID})
+}
+```
+
+Одразу повертайте помилку кожної durable-операції. SDK використовує її, щоб
+призупинити workflow на цій операції та відновити його в наступному завданні.
+
+Код workflow має бути детермінованим. Читайте час через `ctx.Now()`,
+генеруйте випадкові значення всередині `workflow.SideEffect`, а введення-виведення
+виконуйте в activities. Не запускайте goroutines, не використовуйте канали чи
+`select` між durable-операціями й не читайте системний годинник. Worker
+володіє goroutines кожного завдання workflow і щоразу відтворює завдання
+з нуля за історією.
+
+`AwaitCondition` приймає сталий `Key`, `Revision`, який змінюється, коли
+змінюється поведінка предиката під час replay, і необов'язковий `Timeout`
+у цілих секундах. Він повертає `false`, якщо тайм-аут спливає раніше, ніж
+предикат стане істинним. Обробники signal, зареєстровані через
+`worker.RegisterSignal`, виконуються перед кожним повторним обчисленням:
+
+```go
+type approvedKey struct{}
+
+func waitForApproval(ctx workflow.Context, _ dw.Unit) (bool, error) {
+	approved := false
+	ctx = workflow.WithValue(ctx, approvedKey{}, &approved)
+	return workflow.AwaitCondition(ctx, workflow.ConditionOptions{
+		Key: "orders.approved", Revision: "r1", Timeout: time.Hour,
+	}, func() bool { return approved })
+}
+
+func applyApproval(ctx workflow.Context, input Approval) error {
+	*ctx.Value(approvedKey{}).(*bool) = input.Approved
+	return nil
+}
+```
+
+Попередня версія відтворює операції по одній. Вона ще не надає дочірніх
+workflows, паралельних груп і груп першого завершення, маркерів версій, sagas,
+параметрів activity чи обробки скасування на боці workflow. Див.
+[Ще не підтримується](#not-yet-supported).
+
+## Activities {#activities}
+
+Activity — це звичайна функція Go, що приймає `context.Context` і вхідну
+структуру. Вона може виконувати введення-виведення, викликати інші сервіси
+й блокуватися.
+
+```go
+func chargeCard(ctx context.Context, input ChargeInput) (string, error) {
+	worker.ActivityLogger(ctx).Info("charging card", "order", input.OrderID)
+	if err := worker.RecordActivityHeartbeat(ctx, worker.ActivityProgress{Message: "authorizing"}); err != nil {
+		return "", err
+	}
+	return "charge-" + input.OrderID, nil
+}
+```
+
+- **Heartbeats.** `worker.RecordActivityHeartbeat` повідомляє про прогрес
+  і подовжує lease завдання, якщо Server оголошує підтримку подовження lease.
+  Крайній строк виконання спроби лишається незмінним. Функція повертає
+  `worker.ErrActivityHeartbeatUnavailable`, коли контекст не має відправника
+  heartbeat, наприклад поза callback activity, і
+  `worker.ErrActivityHeartbeatTooLarge`, коли прогрес перевищує оголошений
+  ліміт payload.
+- **Скасування і крайні строки.** Контекст activity завершується, коли
+  спроба зупиняється. `context.Cause(ctx)` повідомляє причину:
+  `worker.ErrActivityCancelled`, коли Server скасовує спробу,
+  `worker.ErrActivityWorkerLost`, коли Server відхиляє claim worker,
+  `worker.ErrWorkerShutdown`, коли worker зупиняється, або
+  `*worker.ActivityTimeoutError` із видом тайм-ауту в `Kind`.
+- **Retries і тайм-аути.** Попередня версія не має параметрів activity для
+  окремих викликів, тому діють типові значення Server.
+
+## Реєстрація та запуск worker {#worker}
+
+Прив'яжіть кожне посилання до його обробника в `worker.Registry`, а потім
+запустіть `worker.Worker` на task queue. Ще до початку опитування реєстрація
+відхиляє недійсні wire-імена, вхідні дані, які не є структурами, nil-обробники,
+дублікати імен і колізії псевдонімів. Помилка колізії називає обидва місця
+реєстрації.
+
+```go
+package main
+
+import (
+	"context"
+	"errors"
+	"log"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	var registry worker.Registry
+	if err := worker.RegisterWorkflow(&registry, ProcessOrder, processOrder); err != nil {
+		log.Fatal(err)
+	}
+	if err := worker.RegisterSignal(&registry, ProcessOrder, Approve, func(workflow.Context, Approval) error { return nil }); err != nil {
+		log.Fatal(err)
+	}
+	if err := worker.RegisterActivity(&registry, ChargeCard, chargeCard); err != nil {
+		log.Fatal(err)
+	}
+
+	w := worker.New(&registry, worker.RegistrationConfig{
+		Endpoint:        os.Getenv("DW_ENDPOINT"),
+		Token:           os.Getenv("DW_AUTH_TOKEN"),
+		TaskQueue:       "orders",
+		WorkerID:        "orders-worker-1",
+		ShutdownTimeout: 20 * time.Second,
+	})
+	if err := w.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
+		log.Fatal(err)
+	}
+}
+```
+
+`Run` реєструє worker, опитує завдання workflow, activity і query з одним
+слотом для кожного виду та повертає керування, коли worker завершить поточну
+роботу й скасує реєстрацію. Коли `ctx` завершується або викликано `Stop(ctx)`,
+worker припиняє опитування, дає активним activities час `ShutdownTimeout`
+(типово 20 секунд), перш ніж скасувати їх із `worker.ErrWorkerShutdown`,
+чекає на їхні звіти й скасовує реєстрацію. Worker запускається лише один раз.
+
+`RegistrationConfig` також приймає `Namespace` (типово `default`),
+`HTTPClient`, `Logger` (`*slog.Logger`), recorder `Metrics` і
+`WorkflowWarningAfter`, що записує в журнал попередження, коли код workflow
+виконується довше п'яти секунд, не дійшовши до durable-операції.
+
+Повторне використання `WorkerID` замінює fence попереднього екземпляра
+worker у тому самому namespace. Для скриптів і тестів `worker.Register`
+повертає `Registration`, методи якої `RunOneWorkflow`, `RunOneActivity`
+і `RunOneQuery` обробляють по одному завданню, а `Deregister` звільняє
+реєстрацію.
+
+Використовуйте `worker.RegisterWorkflowWithRevision`, щоб задати workflow
+авторську ревізію replay. Зберігайте ревізію, коли еквівалентна збірка
+переміщує або перекомпільовує workflow, і змінюйте її після навмисної зміни
+його поведінки під час replay.
+
+## Запуск workflow через клієнт {#client}
+
+```go
+sdk, err := client.New(client.Config{
+	Endpoint: os.Getenv("DW_ENDPOINT"),
+	Token:    os.Getenv("DW_AUTH_TOKEN"),
+})
+if err != nil {
+	return err
+}
+handle, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+	WorkflowID: "order-1042",
+	TaskQueue:  "orders",
+}, OrderInput{OrderID: "1042"})
+if err != nil {
+	return err
+}
+result, err := handle.Result(ctx)
+```
+
+`client.Start` повертає `*client.Handle` для вибраного run з його
+`WorkflowID` і `RunID`. `Result` очікує закриття run і декодує типізований
+результат. `client.Config` також приймає `Namespace`, `HTTPClient`, `Logger`
+і `Metrics`. Якщо `HTTPClient` не задано, клієнт відхиляє перенаправлення.
+
+Щоб запустити workflow за іменем, наприклад зареєстрований іншим SDK,
+використовуйте `sdk.StartNamed(ctx, name, options, arguments...)`, що
+повертає `*client.Handle[any]`.
+
+## Signals {#signals}
+
+Оголосіть signal на його workflow через `worker.RegisterSignal`, щоб Server
+його приймав, а потім надішліть його з клієнта:
+
+```go
+err := client.Signal(ctx, handle, Approve, Approval{Approved: true})
+```
+
+У коді workflow `workflow.AwaitSignal` безпосередньо повертає наступні вхідні
+дані. Обробник signal, зареєстрований для очікування `AwaitCondition`,
+виконується синхронно зі значеннями workflow і не може виконувати
+durable-операції.
+
+## Queries {#queries}
+
+Зареєструйте обробник query через `worker.RegisterQuery` і викликайте його
+через `client.Query`:
+
+```go
+status, err := client.Query(ctx, handle, Status, dw.Unit{})
+```
+
+Перед викликом обробника worker відтворює історію run, а
+`workflow.ReadOnlyContext` обробника повертає з `Now()` час цієї історії.
+У попередній версії контекст query не містить значень у межах workflow, тому
+query поки не може читати стан, який workflow зберігає в пам'яті.
+
+## Updates {#updates}
+
+Обробник update виконується в записаній точці durable-очікування, успадковує
+годинник і значення workflow та повертає типізований результат. Він не може
+виконувати durable-операції. Якщо обробник повертає помилку, нічого не
+записується, а наступний replay відкидає його зміни в пам'яті. У цьому
+прикладі workflow зберіг `*string` під ключем `noteKey{}` через
+`workflow.WithValue`.
+
+```go
+type noteKey struct{}
+
+err := worker.RegisterUpdate(&registry, ProcessOrder, SetNote,
+	func(ctx workflow.Context, input Note) (string, error) {
+		*ctx.Value(noteKey{}).(*string) = input.Text
+		return "saved", nil
+	})
+```
+
+```go
+update, err := client.StartUpdate(ctx, handle, SetNote, Note{Text: "gift wrap"}, client.UpdateOptions{})
+if err != nil {
+	return err
+}
+result, err := update.Result(ctx)
+```
+
+`StartUpdate` очікує прийняття update й повертає `*client.UpdateHandle`
+з `UpdateID` і `RequestID`, який ідентифікує подання між повторними спробами.
+Щоб вибрати його самостійно, задайте `UpdateOptions.RequestID`. `Result` читає
+результат без повторного подання, зокрема після того, як run продовжиться як
+новий.
+
+Якщо запит не вдається, `*client.UpdateRequestError` зберігає `RequestID`,
+щоб ви могли повторити те саме подання. Невдалий update повертає
+`*client.UpdateFailedError` з `FailureID` і `FailureMessage`. Коли worker не
+може декодувати вхідні дані нового update, він завершує цей update з помилкою
+`update_argument_decode_failed` ще до виклику обробника, а run продовжується.
+
+## Скасування {#cancellation}
+
+Запросіть кооперативне скасування вибраного run з клієнта:
+
+```go
+receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
+	Reason:         "customer cancelled",
+	CleanupTimeout: 30 * time.Second,
+})
+```
+
+Квитанція містить `RequestID`, `RequestedAt`, `CleanupDeadline` і прапорець
+`Duplicate` для повторного запиту. Скасування доходить до activities через
+`worker.ErrActivityCancelled` на worker, який виконує лише activities, бо
+тільки такий worker погоджується на кооперативне скасування. Код workflow
+поки не може побачити запит на скасування: завдання workflow, яке його
+містить, завершується помилкою. Примусове завершення (termination) у клієнті
+Go поки недоступне. Щоб примусово завершити run, використовуйте
+[CLI `dw`](./cli-reference.md) або інший SDK.
+
+## Помилки {#errors}
+
+- **Помилки activity.** Повертайте `*dw.ApplicationError`, щоб керувати тим,
+  як помилка перетинає межі процесів. Її `Type`, `Message`, прапорець
+  `NonRetryable` і `Details` передаються в Server, а `Cause` лишається
+  доступним для `errors.Is` і `errors.As` усередині процесу.
+  `NonRetryable` враховується в будь-якому місці ланцюжка обгорток. Інші
+  помилки передаються з типом `GoActivityFailure`.
+- **Помилки workflow.** У попередній версії помилка, повернена з коду workflow,
+  panic або розбіжність під час replay спричиняють збій завдання workflow, а не
+  run. Run лишається відкритим, і виправлений worker може його відновити.
+  Workflow поки не може перехопити остаточний збій activity.
+- **Розбіжність replay.** `*worker.ShapeMismatch` повідомляє авторську
+  й записану команди, порядковий номер в історії, рядок вихідного коду та
+  сталий `Reason`, наприклад `recorded_command_mismatch`,
+  `recorded_command_detail_mismatch`, `timer_delay_mismatch` або
+  `activity_identity_mismatch`. Payload, які не вдається декодувати під час
+  replay, дають `payload_type_mismatch` із записаним порядковим номером
+  в історії.
+- **Помилки клієнта.** Невдалі запити повертають `*client.Error` з
+  `Operation`, `Endpoint`, `Code`, `StatusCode` і `RetryAfterSeconds`, якщо
+  він є. Якщо run не завершився успішно, `Result` повертає `*client.Error`,
+  у якого `Code` дорівнює `failed`, `cancelled` або `terminated`.
+- **Помилки реєстрації.** `*worker.RegistrationError` називає конфліктні
+  місця реєстрації.
+
+## Replay {#replay}
+
+Перед розгортанням зміни workflow відтворіть експортовану історію з поточним
+кодом. Експортуйте run через `dw workflow:history-export` або `workflowtest`,
+а потім відтворіть каталог експортів:
+
+```go
+var registry worker.Registry
+if err := worker.RegisterWorkflow(&registry, ProcessOrder, processOrder); err != nil {
+	return err
+}
+root, err := os.OpenRoot("testdata/histories")
+if err != nil {
+	return err
+}
+defer root.Close()
+if err := worker.ReplayDirectory(ctx, &registry, root.FS()); err != nil {
+	return err
+}
+```
+
+`worker.ReplayExport` відтворює один експорт історії Native. Офлайн-replayer
+використовує той самий механізм зіставлення команд і той самий реєстр, що
+й робочий worker, а `ReplayOptions.MaxBundleBytes` обмежує розмір експорту.
+
+## Метрики та журналювання {#metrics}
+
+Задайте в `client.Config.Metrics` і `worker.RegistrationConfig.Metrics`
+реалізацію `metrics.Recorder`. Вона отримує спільні лічильники клієнта
+й worker та гістограми в секундах:
+
+- `durable_workflow_client_requests` і
+  `durable_workflow_client_request_duration_seconds` з мітками `method`,
+  `route`, `plane`, `status_code` і `outcome`
+- `durable_workflow_worker_polls`,
+  `durable_workflow_worker_poll_duration_seconds`,
+  `durable_workflow_worker_tasks` і
+  `durable_workflow_worker_task_duration_seconds` з мітками
+  `task_kind`, `task_queue` і `outcome`
+- `durable_workflow_worker_task_schedule_to_start_seconds` з мітками
+  `task_kind` і `task_queue`
+
+Маршрути — це обмежені шаблони, наприклад
+`/workflows/{workflow_id}/runs/{run_id}`. Тримайте кількість назв task queue
+обмеженою, щоб контролювати кардинальність міток. Щоб вимкнути запис,
+залиште `Metrics` рівним nil. Модуль `otel` надає `NewRecorder` для meter
+OpenTelemetry.
+
+Клієнт і worker приймають `*slog.Logger`. Журнали збоїв завдань worker містять
+ідентичність завдання й типізований код збою, а не текст помилки, який може
+містити значення payload.
+
+## Тестування із сервером розробки {#testing}
+
+Модуль `workflowtest` запускає для кожного тесту ізольований сервер розробки
+`dw` зафіксованої версії з вільним loopback-портом, власними даними SQLite
+і новим токеном:
+
+```go
+server := workflowtest.StartDevServer(t)
+cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
+```
+
+`server.ExportHistory(ctx, workflowID, runID)` зберігає run як експорт історії
+для `worker.ReplayExport`.
+
+## Ще не підтримується {#not-yet-supported}
+
+Попередня версія поки не надає:
+
+- тегованих релізів і встановлення через `go get`
+- дочірніх workflows, паралельних груп і вибору першого завершення
+- параметрів activity для окремих викликів, як-от тайм-аутів і політик
+  повторних спроб, а також локальних activities
+- маркерів версій і компенсації saga
+- обробки скасування та збоїв activity на боці workflow
+- операцій termination, describe і list у клієнті
+- потоків workflow, schedules, захисту payload, сеансів worker і sticky
+  execution
+- доступу query до стану workflow
+
+Кожна можливість з'являється в цьому посібнику, щойно стає доступною
+в основній гілці SDK.
+
+## Інтеграція з Laravel Go (запланована) {#laravel-go}
+
+Інтеграцію Durable Workflow для [Laravel Go](https://laravel.com/go/docs)
+заплановано за шляхом `go.durable-workflow.com/sdk/integrations/laravel`.
+Це проєктна пропозиція, її ще не реалізовано.
+[Проєктний документ](https://github.com/durable-workflow/sdk-go/blob/main/docs/laravel-go-integration.md)
+описує заплановані встановлення, конфігурацію та команду worker.
+
+## Дивіться також {#further-reading}
+
+- [Сайт Go SDK](https://go.durable-workflow.com/)
+- [Вихідний код і README Go SDK](https://github.com/durable-workflow/sdk-go)
+- [Каталог можливостей 2.0](/docs/capabilities/)
+- [Worker-протокол](./worker-protocol.md)
+- [Протокол Avro Value](./avro-value-protocol.md)
+- [Незалежність від SDK](/docs/sdk-neutrality/)

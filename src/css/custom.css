@@ -806,6 +806,7 @@ div[class*='codeBlockContainer'] button { color: #e8edea; background: #172019; b
 .dw-sdk-links[hidden] { display: none; }
 .dw-sdk-links a { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: .5rem .75rem; color: var(--dw-ink); border-radius: 6px; }
 .dw-sdk-links a:hover { background: var(--dw-tint); text-decoration: none; }
+.dw-sdk-preview { color: var(--dw-muted); font-weight: 400; }
 .dw-sdk-switcher-mobile .dw-sdk-links { position: static; margin: .5rem 0; }
 .dw-sdk-switcher-mobile > button { width: 100%; }
 .dw-footer { background: var(--dw-surface); border-top: 1px solid var(--dw-line); padding: 4rem 0 2rem; font-size: .875rem; color: var(--dw-ink-2); }

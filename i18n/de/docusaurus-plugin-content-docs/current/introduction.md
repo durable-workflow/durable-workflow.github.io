@@ -17,7 +17,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 # Einführung {#introduction}
 
-Durable Workflow 2.0 speichert den Zustand und die Historie von Workflows außerhalb kurzlebiger Anwendungsprozesse. So können PHP-, Python- und Rust-Worker nach einem Neustart sicher fortfahren. Beginnen Sie beim ersten Besuch mit dem [Schnellstart](/docs/quickstart/). Er führt einen Workflow bis zum Zustand `completed`, bevor Sie den umfangreicheren [Funktionsindex](/docs/capabilities/) lesen.
+Durable Workflow 2.0 speichert den Zustand und die Historie von Workflows außerhalb kurzlebiger Anwendungsprozesse. So können PHP-, Python-, Rust- und Go-Worker nach einem Neustart sicher fortfahren. Beginnen Sie beim ersten Besuch mit dem [Schnellstart](/docs/quickstart/). Er führt einen Workflow bis zum Zustand `completed`, bevor Sie den umfangreicheren [Funktionsindex](/docs/capabilities/) lesen.
 
 ## Ein Bereitstellungsmodell wählen {#choose-a-deployment-model}
 
@@ -55,7 +55,7 @@ Der [Schnellstart](/docs/quickstart/) nennt zuerst Ziel, Laufzeitumgebung, Vorau
 Eine Bereitstellung im Dienstmodus besteht aus drei Teilen:
 
 - **Die Laufzeitumgebung** verwaltet dauerhaften Zustand, Befehle und Historie, Aufgabenzuordnung, Timer, Zeitpläne, Namespaces und authentifizierte Protokolle. Für verwaltete Namespaces übernimmt Cloud den Betrieb. Beim Selbstbetrieb ist Ihr Team zuständig.
-- **Anwendungs-Worker** führen Workflow- und Aktivitätscode über das PHP-, Python- oder Rust-SDK aus. Sie können zusammen mit der Anwendung oder als eigenständige Dienste bereitgestellt und unabhängig von der Laufzeitumgebung skaliert werden.
+- **Anwendungs-Worker** führen Workflow- und Aktivitätscode über das PHP-, Python- oder Rust-SDK oder die [Go-SDK-Vorschau](/docs/polyglot/go/) aus. Sie können zusammen mit der Anwendung oder als eigenständige Dienste bereitgestellt und unabhängig von der Laufzeitumgebung skaliert werden.
 - **Clients und Betriebswerkzeuge** starten, prüfen und steuern denselben Laufzeitzustand über SDK-Clients, die `dw`-CLI, HTTP-APIs, maschinenlesbare Schemas, Waterline und Agentenschnittstellen.
 
 ## Ein öffentlicher Vertrag für dauerhafte Ausführung {#one-public-durable-execution-contract}
@@ -66,7 +66,7 @@ Workflow-Worker rekonstruieren Entscheidungen aus dauerhaft gespeicherten Befehl
 
 ## Die passenden Beispiele verwenden {#learn-from-the-matching-examples}
 
-- **Dienstmodus und mehrere Sprachen:** Nutzen Sie den [Schnellstart](/docs/quickstart/) und den PHP-, Python- oder Rust-SDK-Leitfaden.
+- **Dienstmodus und mehrere Sprachen:** Nutzen Sie den [Schnellstart](/docs/quickstart/) und den SDK-Leitfaden für PHP, Python, Rust oder [Go (Vorschau)](/docs/polyglot/go/).
 - **Einbettung in Laravel:** Die [Beispielanwendung](/docs/sample-app/) zeigt Laravel-spezifische Workflow-Muster und deren Darstellung in Waterline.
 
 Die eingebettete Beispielgalerie richtet sich an Laravel-Nutzer. Für Cloud und den selbst betriebenen Dienstmodus beginnt der passende Weg beim Schnellstart.

@@ -432,6 +432,7 @@ notas de publicación, los comandos de instalación y los ejemplos entre lenguaj
 - [SDK PHP](/docs/polyglot/php): cliente y worker PHP
 - [SDK Python](/docs/polyglot/python): cliente y worker Python
 - [SDK Rust](/docs/polyglot/rust): cliente y worker Rust
+- [SDK Go (versión preliminar)](/docs/polyglot/go): cliente y worker Go, todavía sin versión etiquetada
 - [CLI](/docs/polyglot/cli): interfaz de línea de comandos
 - [Guía de migración](/docs/migration): migración de v1 a v2
 - [`docs/api-stability.md` del workflow PHP](https://github.com/durable-workflow/workflow/blob/main/docs/api-stability.md): estabilidad del paquete Workflow PHP

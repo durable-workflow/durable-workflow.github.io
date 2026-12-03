@@ -54,7 +54,7 @@ Durable は、PHP の `durable-workflow/sdk`、Python の `durable_workflow`、R
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json)、アクター `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json)、アクター `rust_sdk`、`rust_worker`、`rust_sdk_client` |
 | TypeScript | `demand_driven` | なし | 公開契約は、プロトコル再設計なしで TypeScript に実装可能でなければならない。 |
-| Go | `approved_prototype` | 公開前。モジュール `github.com/durable-workflow/sdk-go` | [Go v0 の適合性確認計画](https://github.com/durable-workflow/sdk-go/issues/1) |
+| Go | `approved_prototype` | 公開前。モジュール `go.durable-workflow.com/sdk`。[Go SDK ガイド](/docs/polyglot/go/)を参照 | [Go v0 の適合性確認計画](https://github.com/durable-workflow/sdk-go/issues/1) |
 | Java | `demand_driven` | なし | 公開契約は、プロトコル再設計なしで Java に実装可能でなければならない。 |
 | .NET | `demand_driven` | なし | 公開契約は、プロトコル再設計なしで .NET に実装可能でなければならない。 |
 

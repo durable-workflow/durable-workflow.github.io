@@ -18,8 +18,8 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 # Introducción {#introduction}
 
 Durable Workflow 2.0 guarda el estado y el historial de los workflows fuera de
-los procesos de corta duración de la aplicación. Así, los workers de PHP, Python
-y Rust pueden reanudar su trabajo con seguridad después de un reinicio. Empieza con la
+los procesos de corta duración de la aplicación. Así, los workers de PHP, Python,
+Rust y Go pueden reanudar su trabajo con seguridad después de un reinicio. Empieza con la
 [Guía de inicio rápido](/docs/quickstart/) para llevar un workflow a `completed` antes de
 consultar el [Índice de capacidades](/docs/capabilities/).
 
@@ -93,7 +93,8 @@ Un despliegue en modo servicio tiene tres partes:
   los espacios de nombres y los protocolos autenticados. Cloud lo opera en
   los espacios gestionados. Tu equipo lo opera en un despliegue autogestionado.
 - **Los workers de la aplicación** ejecutan workflows y actividades con los
-  SDK de PHP, Python o Rust. Pueden desplegarse junto a la aplicación o como
+  SDK de PHP, Python o Rust, o con la
+  [versión preliminar del SDK de Go](/docs/polyglot/go/). Pueden desplegarse junto a la aplicación o como
   servicios independientes, y escalar por separado.
 - **Los clientes y las herramientas de operación** inician, inspeccionan y
   controlan el mismo estado mediante los SDK, el CLI `dw`, las API HTTP, los
@@ -116,7 +117,8 @@ antes de depender de una función concreta de un SDK.
 ## Aprende con los ejemplos de tu modelo {#learn-from-the-matching-examples}
 
 - **Modo servicio y varios lenguajes:** sigue la
-  [Guía de inicio rápido](/docs/quickstart/) y la guía del SDK elegido.
+  [Guía de inicio rápido](/docs/quickstart/) y la guía del SDK de PHP, Python,
+  Rust o [Go (versión preliminar)](/docs/polyglot/go/).
 - **Laravel integrado:** explora los patrones nativos de Laravel y la
   información de Waterline en la galería [Sample App](/docs/sample-app/).
 

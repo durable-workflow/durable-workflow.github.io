@@ -325,6 +325,7 @@ SDK は Worker 登録前に検出結果を検証します。非互換 Server で
 - [PHP SDK](/docs/polyglot/php): PHP クライアントと Worker
 - [Python SDK](/docs/polyglot/python): Python クライアントと Worker
 - [Rust SDK](/docs/polyglot/rust): Rust クライアントと Worker
+- [Go SDK（プレビュー）](/docs/polyglot/go): Go クライアントと Worker。タグ付きリリースはまだありません
 - [CLI](/docs/polyglot/cli): コマンドラインインターフェース
 - [移行ガイド](/docs/migration): v1 から v2 への移行
 - [PHP Workflow の `docs/api-stability.md`](https://github.com/durable-workflow/workflow/blob/main/docs/api-stability.md): PHP Workflow パッケージごとの安定性

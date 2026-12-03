@@ -63,11 +63,15 @@ avec son propre versionnage.
   temporisateurs durables, workflows enfants, nouvelles tentatives et délais
   d’activité, signaux, requêtes de lecture par relecture, annulations, arrêts
   forcés et résultats typés. Il ne se limite pas à adapter le protocole.
+- Go est en préversion et n’a pas de version publiée avec un tag. Il permet
+  d’écrire des workflows, activités, signaux, requêtes de lecture et mises à
+  jour typés sur le même protocole ; consultez le
+  [guide du SDK Go](/docs/polyglot/go/) pour son périmètre actuel.
 
-Les trois reposent sur le même modèle d’exécution durable et le même protocole
-public. Les workflows enfants et activités entre langages utilisent des types
-chaîne enregistrés et l’enveloppe Avro commune. Ils préservent la sémantique
-Value typée fixe via les paquets Avro officiels de chaque langage.
+Les SDK publiés et la préversion Go reposent sur le même modèle d’exécution
+durable et le même protocole public. Les workflows enfants et activités entre
+langages utilisent des types chaîne enregistrés et l’enveloppe Avro commune.
+Ils préservent la sémantique Value typée fixe via les paquets Avro officiels de chaque langage.
 L’[index des capacités 2.0](/docs/capabilities/) consigne les versions minimales
 exactes et les limites délibérées, comme celles du SDK Rust actuel pour la
 gestion des planifications et la visibilité de l’ensemble de la flotte.

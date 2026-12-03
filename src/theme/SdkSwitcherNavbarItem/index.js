@@ -1,5 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import Link from '@docusaurus/Link';
+import Translate from '@docusaurus/Translate';
 
 export default function SdkSwitcherNavbarItem({items, mobile, label = 'SDKs', onClick}) {
   const [open, setOpen] = useState(false);
@@ -36,7 +37,7 @@ export default function SdkSwitcherNavbarItem({items, mobile, label = 'SDKs', on
         {label}<span aria-hidden="true"> ▾</span>
       </button>
       <ul className="dw-sdk-links" hidden={!open}>
-        {items.map(item => <li key={item.label}><Link to={item.href} onKeyDown={handleKey} onClick={onClick}>{item.label}<span aria-hidden="true"> ↗</span></Link></li>)}
+        {items.map(item => <li key={item.label}><Link to={item.href} onKeyDown={handleKey} onClick={onClick}><span>{item.label}{item.preview && <> <small className="dw-sdk-preview">(<Translate id="identity.sdkPreview">preview</Translate>)</small></>}</span><span aria-hidden="true"> ↗</span></Link></li>)}
       </ul>
     </div>
   );

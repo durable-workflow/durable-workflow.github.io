@@ -12,7 +12,7 @@ const sidebars = {
       label: 'Service Mode',
       link: {
         type: 'generated-index',
-        description: 'Connect first-party PHP, Python, or Rust clients and workers to Durable Workflow Cloud or a self-hosted Server. Cloud includes Managed Waterline; self-hosted operators deploy Waterline separately against a Server-owned namespace.',
+        description: 'Connect first-party PHP, Python, or Rust clients and workers, or the Go SDK preview, to Durable Workflow Cloud or a self-hosted Server. Cloud includes Managed Waterline; self-hosted operators deploy Waterline separately against a Server-owned namespace.',
       },
       items: [
         'polyglot/deployment-modes',
@@ -43,12 +43,13 @@ const sidebars = {
           label: 'SDKs',
           link: {
             type: 'generated-index',
-            description: 'Build service-mode clients and workers with the first-party PHP, Python, and Rust SDKs.',
+            description: 'Build service-mode clients and workers with the first-party PHP, Python, and Rust SDKs and the Go SDK preview.',
           },
           items: [
             'polyglot/php',
             'polyglot/python',
             'polyglot/rust',
+            'polyglot/go',
             'polyglot/activity-options',
           ],
         },

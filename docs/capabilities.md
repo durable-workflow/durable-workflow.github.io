@@ -9,6 +9,7 @@ tags:
 keywords:
   - Durable Workflow 2.0 capabilities
   - PHP Python Rust SDK
+  - Go SDK preview
   - workflow engine feature matrix
   - exact feature floors
 ---
@@ -29,6 +30,7 @@ not this capability summary.
 | Embedded Laravel engine | 2.0 stable | Separate in-application `durable-workflow/workflow` deployment mode with its own authoring runtime, persistence engine, queues, and replay. |
 | Python SDK | 2.0 stable | First-party service-mode deterministic workflow/activity SDK plus operational and control-plane client for a Cloud namespace runtime or self-hosted Server. Requires Python 3.10 or newer. |
 | Rust SDK | 2.0 stable | First-party service-mode deterministic workflow/activity SDK, worker service, and control-plane client for a Cloud namespace runtime or self-hosted Server. Requires Rust 1.86 or newer. |
+| Go SDK | Preview, no tagged release | Service-mode `go.durable-workflow.com/sdk` client and workflow/activity worker for a self-hosted native Server. Not for production use. Requires Go 1.26 or 1.27. |
 | Server | 2.0 stable | Self-hosted, PHP-implemented language-neutral runtime for the v2 control-plane and worker protocols. |
 | Waterline | 2.0 stable | Cloud includes Managed Waterline; self-hosted operators separately deploy the service image against a Server namespace; embedded Laravel installs the Composer package and reads application-owned state in process. |
 
@@ -41,6 +43,14 @@ Rust is a workflow SDK: it runs deterministic workflow code, activities, and
 worker services, not only raw protocol calls. Python combines workflow
 authoring with namespace, schedule, worker, queue, history, repair, and other
 operational client surfaces.
+
+Go is in preview and has no tagged release yet. The
+[Go SDK guide](/docs/polyglot/go/) covers what it supports today: typed
+workflows and activities, durable timers, signals, conditions, queries,
+updates, side effects, continue-as-new, cooperative cancellation requests,
+activity heartbeats, offline replay and the shared metrics. It does not yet
+provide child workflows, parallel groups, version markers, sagas, activity
+options or workflow streams, and the rows below do not cover it.
 
 Embedded Laravel remains a separate in-application PHP deployment mode; it is
 not required for PHP service-mode clients or workers. The framework-neutral PHP

@@ -1,11 +1,11 @@
 {
   "version.label": {"message": "2.x"},
   "sidebar.tutorialSidebar.category.Service Mode": {"message": "Modo servicio"},
-  "sidebar.tutorialSidebar.category.Service Mode.link.generated-index.description": {"message": "Conecta clientes y workers oficiales de PHP, Python o Rust a Cloud o Server autogestionado. Cloud incluye Managed Waterline. Para Server, Waterline se despliega por separado."},
+  "sidebar.tutorialSidebar.category.Service Mode.link.generated-index.description": {"message": "Conecta clientes y workers oficiales de PHP, Python o Rust, o la versión preliminar del SDK de Go, a Cloud o Server autogestionado. Cloud incluye Managed Waterline. Para Server, Waterline se despliega por separado."},
   "sidebar.tutorialSidebar.category.CLI": {"message": "CLI"},
   "sidebar.tutorialSidebar.category.CLI.link.generated-index.description": {"message": "Instala el cliente de operación dw y consulta sus comandos."},
   "sidebar.tutorialSidebar.category.SDKs": {"message": "SDK"},
-  "sidebar.tutorialSidebar.category.SDKs.link.generated-index.description": {"message": "Crea clientes y workers en modo servicio con los SDK oficiales de PHP, Python y Rust."},
+  "sidebar.tutorialSidebar.category.SDKs.link.generated-index.description": {"message": "Crea clientes y workers en modo servicio con los SDK oficiales de PHP, Python y Rust y la versión preliminar del SDK de Go."},
   "sidebar.tutorialSidebar.category.Embedded": {"message": "Modo integrado"},
   "sidebar.tutorialSidebar.category.Embedded.link.generated-index.description": {"message": "Instala, desarrolla, prueba y configura workflows dentro de una aplicación Laravel."},
   "sidebar.tutorialSidebar.category.Defining Workflows": {"message": "Definición de workflows"},
