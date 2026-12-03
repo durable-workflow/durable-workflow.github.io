@@ -403,9 +403,31 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 每项功能在 SDK 的 main 分支上可用后，都会加入本指南。
 
-## Laravel Go 集成（计划中） {#laravel-go}
+## Laravel Go 集成 {#laravel-go}
 
-面向 [Laravel Go](https://laravel.com/go/docs) 的 Durable Workflow 集成计划以 `go.durable-workflow.com/sdk/integrations/laravel` 提供。它目前是一项设计提案，尚未实现。[设计文档](https://github.com/durable-workflow/sdk-go/blob/main/docs/laravel-go-integration.md)介绍了计划中的安装、配置和 Worker 命令。
+[Laravel Go 集成预览版](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.1.0)将 Laravel 应用连接到 Durable Workflow 服务模式。它需要 Go 1.27，并使用 Go SDK `v0.1.1`。在新的 Laravel 应用中运行：
+
+```sh
+laravel new --go my-app
+cd my-app
+go get go.durable-workflow.com/sdk/integrations/laravel@v0.1.0
+```
+
+将集成以 `dwlaravel` 的名称导入，并把 `dwlaravel.New(durable.Register)` 添加到 `laravel.Options.Packages`。在应用的 `durable.Register` 函数中绑定工作流和活动处理程序。在 Laravel 请求或命令中，`dwlaravel.Client(ctx)` 会返回应用的控制平面客户端。
+
+在一个终端中启动本地开发服务器。
+
+```sh
+dw server:start-dev
+```
+
+在另一个终端的应用目录中启动 Worker。
+
+```sh
+laravel durable-workflow:work
+```
+
+默认任务队列为 `default`。当 `APP_ENV=local`、端点使用回环地址且未配置凭据时，软件包会使用开发凭据。有关设置，请参阅[软件包配置和环境选项](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.1.0/integrations/laravel)。文件变更触发重启的进展见[集成跟踪问题](https://github.com/durable-workflow/sdk-go/issues/72)。
 
 ## 延伸阅读 {#further-reading}
 

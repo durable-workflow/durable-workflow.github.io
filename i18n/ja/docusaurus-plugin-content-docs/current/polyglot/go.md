@@ -512,13 +512,31 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 各機能は、SDK の main ブランチで利用できるようになった時点でこのガイドに追加されます。
 
-## Laravel Go との統合（計画中） {#laravel-go}
+## Laravel Go との統合 {#laravel-go}
 
-[Laravel Go](https://laravel.com/go/docs) 向けの Durable Workflow 統合を
-`go.durable-workflow.com/sdk/integrations/laravel` として計画しています。これは設計提案で、
-まだ実装されていません。
-[設計ドキュメント](https://github.com/durable-workflow/sdk-go/blob/main/docs/laravel-go-integration.md)
-では、予定しているインストール、設定、Worker コマンドを説明しています。
+[Laravel Go 統合のプレビュー](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.1.0)は、Laravel アプリケーションを Durable Workflow のサービスモードに接続します。Go 1.27 が必要で、Go SDK `v0.1.1` を使用します。新しい Laravel アプリケーションでは、次を実行します。
+
+```sh
+laravel new --go my-app
+cd my-app
+go get go.durable-workflow.com/sdk/integrations/laravel@v0.1.0
+```
+
+統合を `dwlaravel` としてインポートし、`laravel.Options.Packages` に `dwlaravel.New(durable.Register)` を追加します。ワークフローとアクティビティのハンドラーは `durable.Register` 関数で登録します。Laravel のリクエストやコマンドでは、`dwlaravel.Client(ctx)` でアプリケーションのコントロールプレーンクライアントを取得できます。
+
+ターミナルでローカル開発サーバーを起動します。
+
+```sh
+dw server:start-dev
+```
+
+別のターミナルでアプリケーションのディレクトリに移動し、ワーカーを起動します。
+
+```sh
+laravel durable-workflow:work
+```
+
+既定のタスクキューは `default` です。`APP_ENV=local` で、エンドポイントがループバックを指し、認証情報が設定されていない場合は、開発用の認証情報が使われます。[パッケージの設定と環境変数](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.1.0/integrations/laravel)を参照してください。ファイル変更時の再起動については[統合の進捗](https://github.com/durable-workflow/sdk-go/issues/72)で確認できます。
 
 ## 関連資料 {#further-reading}
 

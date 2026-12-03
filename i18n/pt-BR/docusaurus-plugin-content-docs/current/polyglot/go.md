@@ -546,13 +546,31 @@ A prévia ainda não oferece:
 Cada recurso chega a este guia quando fica disponível no branch principal do
 SDK.
 
-## Integração com Laravel Go (planejada) {#laravel-go}
+## Integração com Laravel Go {#laravel-go}
 
-Uma integração do Durable Workflow com o [Laravel Go](https://laravel.com/go/docs)
-está planejada em `go.durable-workflow.com/sdk/integrations/laravel`. Ela é uma
-proposta de design e não está implementada. O
-[documento de design](https://github.com/durable-workflow/sdk-go/blob/main/docs/laravel-go-integration.md)
-descreve a instalação, a configuração e o comando de worker planejados.
+A [prévia da integração com Laravel Go](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.1.0) conecta uma aplicação Laravel ao Durable Workflow em modo de serviço. Ela requer Go 1.27 e usa o SDK Go `v0.1.1`. Em uma aplicação Laravel nova:
+
+```sh
+laravel new --go my-app
+cd my-app
+go get go.durable-workflow.com/sdk/integrations/laravel@v0.1.0
+```
+
+Importe a integração como `dwlaravel` e adicione `dwlaravel.New(durable.Register)` a `laravel.Options.Packages`. Vincule os manipuladores de workflows e atividades na função `durable.Register` da aplicação. Em uma requisição ou um comando Laravel, `dwlaravel.Client(ctx)` retorna o cliente do plano de controle da aplicação.
+
+Inicie o servidor de desenvolvimento local em um terminal.
+
+```sh
+dw server:start-dev
+```
+
+Em um segundo terminal, inicie o worker no diretório da aplicação.
+
+```sh
+laravel durable-workflow:work
+```
+
+A fila de tarefas padrão é `default`. Com `APP_ENV=local`, um endereço de loopback e credenciais sem configuração, o pacote usa a credencial de desenvolvimento. Veja a [configuração do pacote e as opções de ambiente](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.1.0/integrations/laravel) e o [acompanhamento da integração](https://github.com/durable-workflow/sdk-go/issues/72) para o trabalho sobre reinícios após alterações de arquivos.
 
 ## Leitura complementar
 

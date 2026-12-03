@@ -551,14 +551,31 @@ La versión preliminar todavía no ofrece:
 Cada funcionalidad se incorpora a esta guía cuando está disponible en la rama
 principal del SDK.
 
-## Integración con Laravel Go (planificada) {#laravel-go}
+## Integración con Laravel Go {#laravel-go}
 
-Hay prevista una integración de Durable Workflow para
-[Laravel Go](https://laravel.com/go/docs) en
-`go.durable-workflow.com/sdk/integrations/laravel`. Es una propuesta de diseño
-y no está implementada. El
-[documento de diseño](https://github.com/durable-workflow/sdk-go/blob/main/docs/laravel-go-integration.md)
-describe la instalación, la configuración y el comando de worker previstos.
+La [versión preliminar de la integración con Laravel Go](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.1.0) conecta una aplicación Laravel con Durable Workflow en modo de servicio. Requiere Go 1.27 y usa el SDK de Go `v0.1.1`. En una aplicación Laravel nueva:
+
+```sh
+laravel new --go my-app
+cd my-app
+go get go.durable-workflow.com/sdk/integrations/laravel@v0.1.0
+```
+
+Importa la integración como `dwlaravel` y añade `dwlaravel.New(durable.Register)` a `laravel.Options.Packages`. Vincula los gestores de workflows y actividades en tu función `durable.Register`. En una petición o un comando de Laravel, `dwlaravel.Client(ctx)` devuelve el cliente del plano de control de la aplicación.
+
+Inicia el servidor de desarrollo local en un terminal.
+
+```sh
+dw server:start-dev
+```
+
+En otro terminal, inicia el worker desde el directorio de la aplicación.
+
+```sh
+laravel durable-workflow:work
+```
+
+La cola de tareas predeterminada es `default`. Con `APP_ENV=local`, un endpoint de loopback y las credenciales sin configurar, el paquete usa la credencial de desarrollo. Consulta la [configuración del paquete y las opciones de entorno](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.1.0/integrations/laravel) y el [seguimiento de la integración](https://github.com/durable-workflow/sdk-go/issues/72) para el reinicio al cambiar archivos.
 
 ## Lecturas adicionales
 
