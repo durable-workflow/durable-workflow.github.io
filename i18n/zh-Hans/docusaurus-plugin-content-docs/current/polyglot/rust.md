@@ -138,6 +138,13 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
 
 `ctx.wait_signal` 的行为保持不变：它只等待在等待开始之后送达的信号。每个信号名称只能用 `next_signal` 或 `wait_signal` 之一读取，并且每个名称同一时间只 await 一个 `next_signal` 调用。`ctx.signals(name)` 仍返回该运行收到的所有同名信号，供 `wait_condition!` 谓词使用。
 
+### 重放时转换信号参数 {#signal-arguments-on-replay}
+
+信号读取方法会将参数返回给工作流代码。后续反序列化使用应用的类型。部署新的 Worker
+时，请确保转换仍兼容已经写入历史的参数。如果工作流在重放过程中传播转换错误，Server 可能会以
+`recorded_commands_unconsumed` 为原因暂停本次运行。
+兼容的 Worker 必须等到这次运行修复后才能恢复执行。
+
 ## 工作流列表与完整运行历史 {#workflow-lists-and-history}
 
 这些 API 要求 Rust SDK **4.6.0 或更新版本**；请检查 `Cargo.lock`，因为上面的独立安装组合可能选择更旧的 crate。[普通安装包验收](https://github.com/durable-workflow/sdk-rust/issues/122#issuecomment-6363352910)已用发布的 Server 2.11.0 验证三页列表、六页历史、128 KiB payload、导出/replay 和只读示例。离线测试辅助 API 要求 4.5.0；这里的列表/历史方法和迭代器要求 4.6.0。这不改变所选 Server/SDK 组合。
