@@ -604,6 +604,23 @@ verify pending-to-completed-null reads without a second update admission, plus
 This evidence does not establish full request-key acceptance under shared #216
 or native timeout-cleanup support.
 
+### Update input and replay failures {#update-input-and-replay-failures}
+
+From PHP SDK 3.44.0, a worker that cannot decode or bind a claimed update's
+arguments reports `update_argument_decode_failed` with fixed text before
+calling the handler. The update fails and the run continues. During replay,
+unreadable committed update arguments fault the workflow task with
+`payload_type_mismatch` at the history event sequence. A compatible worker
+can resume the same run. PHP reads recorded updates through `updates()`
+without running the update handlers again.
+
+On Native Server 3.35.0, the caller's failed update receipt carries a failure
+message and ID. The exception type appears in the unprotected
+`UpdateCompleted` history event only. With payload protection, Native records
+`ProtectedUpdateFailed` and returns the generic message “Protected update
+execution failed.” [Server #1508](https://github.com/durable-workflow/server/issues/1508)
+tracks preserving the fixed code for protected failures.
+
 ## Upgrade to PHP SDK 3.12 through 3.14 {#upgrade-to-3-12-through-3-14}
 
 PHP `^8.1`, the Laravel bridge floors, worker protocol `1.20` and control plane

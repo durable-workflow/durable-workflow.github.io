@@ -749,6 +749,14 @@ duplicada ou antiga isolada por fencing continuam sendo resultados tipados
 explícitos. PHP e Rust atualmente não expõem APIs de autoria de validadores
 e anunciam essa ausência nos contratos de workflow em vez de declarar paridade de validadores.
 
+### Falhas de entrada e replay de atualizações {#update-input-and-replay-failures}
+
+A partir do SDK Python 2.37.0, se um worker não conseguir decodificar os argumentos de uma atualização recém-atribuída ou vinculá-los a um handler tipado, ele faz a atualização falhar antes de chamar o handler. O worker informa `update_argument_decode_failed` com uma mensagem fixa e a execução do workflow continua.
+
+No Native Server 3.35.0, o recibo de falha entregue ao chamador contém uma mensagem e um ID de falha. O tipo de exceção aparece somente no evento de histórico `UpdateCompleted` sem proteção. Com proteção de payload, o Native registra `ProtectedUpdateFailed` e devolve a mensagem genérica “Protected update execution failed.”. [Server #1508](https://github.com/durable-workflow/server/issues/1508) acompanha a preservação do código fixo em falhas protegidas.
+
+Se a entrada ou o resultado de uma atualização persistida estiver ilegível durante o replay, a tarefa do workflow falha com `payload_type_mismatch` e a sequência do evento no histórico. Se o handler estiver ausente, a tarefa falha com `update_handler_unavailable`. Nos dois casos, um worker compatível pode retomar a mesma execução. Ao reproduzir um sucesso registrado, uma exceção no handler, uma falha de codificação ou um resultado diferente produz `recorded_command_detail_mismatch`, que bloqueia o replay e exige reparo.
+
 ### Ciclo de vida dos handlers {#handler-lifecycle}
 
 **Validação publicada.** O SDK Python 2.6.2 introduziu as proteções de handlers abaixo. Consultas assíncronas e validadores de atualização roteados pelo Server continuam suportados. Veja o escopo corrigido em [SDK #177](https://github.com/durable-workflow/sdk-python/issues/177#issuecomment-6296781770).
@@ -758,7 +766,7 @@ Cada replay constrói uma nova instância do workflow antes de executar `run()`.
 | Handler | Forma suportada e resultado de uma falha |
 | --- | --- |
 | `@workflow.signal` | Função síncrona. Uma exceção ao aplicar o sinal durante o replay faz a execução do workflow falhar. |
-| `@workflow.update` | Função síncrona. Uma exceção do handler faz essa atualização falhar. |
+| `@workflow.update` | Função síncrona. Uma exceção do handler durante uma atualização recém-atribuída faz essa atualização falhar. |
 | `@workflow.update_validator` ou `@update_method.validator` | Função síncrona ou `async def` no Worker. Uma exceção rejeita a atualização antes da aceitação. |
 | `@workflow.query` | Função síncrona ou `async def` no Worker. Uma exceção do handler faz a consulta falhar, não a execução do workflow. |
 

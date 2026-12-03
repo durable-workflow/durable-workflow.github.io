@@ -591,6 +591,14 @@ class ApprovalWorkflow:
 
 Python Worker は Server へクエリタスク結果を返して、ルーティングされたクエリを完了します。宣言済み更新バリデーターの場合は、代わりに専用検証タスクを受け取り、正本のワークフロー状態をリプレイし、バリデーターだけを呼びます。検証に成功するまで、Server は受理済み更新を記録せず、更新ハンドラーもディスパッチしません。バリデーターを持つ Worker は、ディスカバリーが同期事前受理契約を広告しない限り登録を拒否します。拒否、互換 Worker の欠落や不一致、Worker 喪失、タイムアウト、フェンシングされた重複・古い完了は、明示的な型付き結果になります。PHP と Rust は現在更新バリデーター記述 API を公開せず、同等対応を主張するのではなく、その不在をワークフロー契約で広告します。
 
+### 更新の入力エラーとリプレイエラー {#update-input-and-replay-failures}
+
+Python SDK 2.37.0 以降では、ワーカーが新しく割り当てられた更新の引数をデコードできない場合や、型付きハンドラーに結び付けられない場合、ハンドラーを呼び出す前に更新を失敗させます。ワーカーは固定メッセージ付きで `update_argument_decode_failed` を報告し、ワークフローの実行は続行します。
+
+Native Server 3.35.0 では、呼び出し元に返る更新失敗のレシートに失敗メッセージと ID が含まれます。例外タイプは、保護されていない更新の履歴イベント `UpdateCompleted` にのみ記録されます。ペイロード保護を使うと、Native は `ProtectedUpdateFailed` を記録し、汎用メッセージ「Protected update execution failed.」を返します。[Server #1508](https://github.com/durable-workflow/server/issues/1508) では、保護された失敗に固定コードを保持する作業を追跡しています。
+
+リプレイ中に履歴に確定した更新の入力または結果を読み取れない場合、ワークフロータスクは履歴イベントのシーケンス番号とともに `payload_type_mismatch` で失敗します。ハンドラーが存在しない場合は `update_handler_unavailable` で失敗します。どちらの場合も互換性のあるワーカーが同じ実行を再開できます。成功として記録された更新のリプレイでハンドラーが例外を送出した場合、結果をエンコードできない場合、または異なる結果が返る場合は、`recorded_command_detail_mismatch` によりリプレイが停止し、修復が必要です。
+
 ### ハンドラーのライフサイクル {#handler-lifecycle}
 
 **公開済みの検証機能です。** Python SDK 2.6.2 で以下のハンドラー検査が導入されました。Server がルーティングする非同期クエリと更新バリデーターは引き続きサポートされます。修正された範囲は [SDK #177](https://github.com/durable-workflow/sdk-python/issues/177#issuecomment-6296781770) を参照してください。
@@ -600,7 +608,7 @@ Python Worker は Server へクエリタスク結果を返して、ルーティ�
 | ハンドラー | サポートされる形式と失敗時の結果 |
 | --- | --- |
 | `@workflow.signal` | 同期関数。リプレイ中にシグナルを適用して例外が発生すると、ワークフロー実行が失敗します。 |
-| `@workflow.update` | 同期関数。ハンドラーの例外は、その更新を失敗させます。 |
+| `@workflow.update` | 同期関数。新しく割り当てられた更新でハンドラーが例外を送出すると、その更新が失敗します。 |
 | `@workflow.update_validator` または `@update_method.validator` | Worker 配下の同期関数または `async def`。例外は受付前に更新を拒否します。 |
 | `@workflow.query` | Worker 配下の同期関数または `async def`。ハンドラーの例外はクエリを失敗させ、ワークフロー実行は失敗させません。 |
 

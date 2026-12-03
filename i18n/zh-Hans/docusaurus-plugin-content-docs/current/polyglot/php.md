@@ -408,6 +408,12 @@ PHP SDK 3.18.2 修复了包含嵌套 `AvroBinaryValue` 字节的有效 Avro 结�
 
 [已发布的 PHP 指南](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update)展示处理器和客户端流程。[已安装 PHP 3.18.1 / 原生 Server 3.9.1 的验证](https://github.com/durable-workflow/sdk-php/pull/411#issuecomment-6855609359)确认从待完成到完成 null 的读取没有第二次更新受理，并验证了[完成请求大小处理](./server-config-reference.md#workflow-task-completion-size)。这些证据不代表共享 #216 的完整请求键验收或原生超时清理支持。
 
+### 更新输入和重放失败 {#update-input-and-replay-failures}
+
+从 PHP SDK 3.44.0 开始，如果 Worker 无法解码或绑定已领取更新的参数，它会在调用处理器之前报告 `update_argument_decode_failed` 和固定消息。该更新会失败，运行会继续。重放时，如果无法读取已持久化更新的参数，工作流任务会以 `payload_type_mismatch` 失败，并报告历史事件的序列号。兼容的 Worker 可以恢复同一次运行。PHP 使用 `updates()` 读取已记录的更新，而不会重新运行更新处理器。
+
+在 Native Server 3.35.0 中，调用方收到的更新失败回执包含失败消息和 ID。异常类型只出现在未受保护的 `UpdateCompleted` 历史事件中。启用载荷保护后，Native 会记录 `ProtectedUpdateFailed`，并返回通用消息“Protected update execution failed.”。[Server #1508](https://github.com/durable-workflow/server/issues/1508) 跟踪为受保护的失败保留固定代码的工作。
+
 ## 升级到 PHP SDK 3.12 至 3.14 {#upgrade-to-3-12-through-3-14}
 
 PHP `^8.1`、Laravel 桥接的下限、worker 协议 `1.20` 和控制平面 `2` 与 3.11 相同。部署前请检查以下行为变化：

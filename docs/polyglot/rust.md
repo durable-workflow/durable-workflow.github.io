@@ -1240,8 +1240,12 @@ failure receipt and its workflow, run, update, and failure IDs. When an Avro
 update handler binds its own arguments, it can return
 `Error::UpdateArgumentDecode` for a failed binding.
 
-Older runtimes may return a generic message and omit the reason for a
-protected update.
+On Native Server 3.35.0, the caller's failed update receipt carries a failure
+message and ID. The exception type appears in the unprotected
+`UpdateCompleted` history event only. With payload protection, Native records
+`ProtectedUpdateFailed` and returns the generic message “Protected update
+execution failed.” [Server #1508](https://github.com/durable-workflow/server/issues/1508)
+tracks preserving the fixed code for protected failures.
 
 If a worker cannot decode a committed update's input or result, the workflow
 task reports `payload_type_mismatch` and the history event sequence. A

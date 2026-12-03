@@ -730,6 +730,14 @@ siendo resultados tipados explícitos. PHP y Rust no ofrecen actualmente API de
 creación de validadores y anuncian esa ausencia en sus contratos, sin afirmar
 paridad de validación.
 
+### Fallos de entrada y reproducción de actualizaciones {#update-input-and-replay-failures}
+
+A partir del SDK de Python 2.37.0, si un worker no puede decodificar los argumentos de una actualización recién asignada o vincularlos a un manejador tipado, hace fallar la actualización antes de llamar al manejador. El worker informa de `update_argument_decode_failed` con un mensaje fijo y la ejecución del workflow continúa.
+
+En Native Server 3.35.0, el recibo de la actualización fallida incluye un mensaje y un ID de fallo. El tipo de excepción solo aparece en el evento de historial `UpdateCompleted` sin protección. Con protección de payloads, Native registra `ProtectedUpdateFailed` y devuelve el mensaje genérico «Protected update execution failed.». [Server #1508](https://github.com/durable-workflow/server/issues/1508) sigue el trabajo para conservar el código fijo en los fallos protegidos.
+
+Si durante la reproducción no se pueden leer la entrada o el resultado de una actualización confirmada, la tarea del workflow falla con `payload_type_mismatch` y la secuencia del evento en el historial. Si falta el manejador, falla con `update_handler_unavailable`. En ambos casos, un worker compatible puede reanudar la misma ejecución. Al reproducir un éxito registrado, una excepción del manejador, un fallo de codificación o un resultado diferente produce `recorded_command_detail_mismatch`, que bloquea la reproducción y requiere reparación.
+
 ### Ciclo de vida de los manejadores {#handler-lifecycle}
 
 **Validación publicada.** El SDK Python 2.6.2 incorporó las protecciones de manejadores descritas a continuación. Las consultas asíncronas y los validadores de actualización enrutados por Server siguen admitidos. Consulte el alcance corregido en [SDK #177](https://github.com/durable-workflow/sdk-python/issues/177#issuecomment-6296781770).
@@ -739,7 +747,7 @@ Cada replay construye una nueva instancia del workflow antes de ejecutar `run()`
 | Manejador | Forma admitida y resultado de un fallo |
 | --- | --- |
 | `@workflow.signal` | Función síncrona. Una excepción al aplicar la señal durante el replay hace fallar la ejecución del workflow. |
-| `@workflow.update` | Función síncrona. Una excepción del manejador hace fallar esa actualización. |
+| `@workflow.update` | Función síncrona. Una excepción del manejador durante una actualización recién asignada hace fallar esa actualización. |
 | `@workflow.update_validator` o `@update_method.validator` | Función síncrona o `async def` en el Worker. Una excepción rechaza la actualización antes de aceptarla. |
 | `@workflow.query` | Función síncrona o `async def` en el Worker. Una excepción del manejador hace fallar la consulta, no la ejecución del workflow. |
 

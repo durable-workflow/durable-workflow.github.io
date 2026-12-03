@@ -1258,8 +1258,7 @@ identifiants du workflow, de l’exécution, de la mise à jour et de l’échec
 Un gestionnaire Avro qui convertit lui-même ses arguments peut renvoyer
 `Error::UpdateArgumentDecode` si cette conversion échoue.
 
-Les anciens runtimes peuvent renvoyer un message générique et omettre le
-motif pour une mise à jour protégée.
+Sur Native Server 3.35.0, le reçu d’échec renvoyé à l’appelant contient un message et un identifiant d’échec. Le type d’exception apparaît uniquement dans l’événement d’historique `UpdateCompleted` sans protection. Avec la protection des charges utiles, Native enregistre `ProtectedUpdateFailed` et renvoie le message générique « Protected update execution failed. ». [Server #1508](https://github.com/durable-workflow/server/issues/1508) suit la conservation du code fixe pour les échecs protégés.
 
 Si un worker ne peut pas décoder l’entrée ou le résultat d’une mise à jour
 enregistrée, la tâche de workflow signale `payload_type_mismatch` et le numéro

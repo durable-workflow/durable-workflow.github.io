@@ -591,6 +591,12 @@ Ces lectures GET exigent la capacité `update_outcome_reads` (Server natif 3.6.0
 
 Le [guide PHP publié](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update) présente le gestionnaire et le parcours client. Les [contrôles avec PHP 3.18.1 installé / Server natif 3.9.1](https://github.com/durable-workflow/sdk-php/pull/411#issuecomment-6855609359) vérifient le passage d’attente à un résultat terminé null sans seconde admission, ainsi que le [traitement de la taille de finalisation](./server-config-reference.md#workflow-task-completion-size). Ces preuves n’établissent ni l’acceptation complète des clés du #216 partagé, ni le nettoyage natif après timeout.
 
+### Échecs d’entrée et de relecture des mises à jour {#update-input-and-replay-failures}
+
+Depuis la version 3.44.0 du SDK PHP, un worker qui ne peut pas décoder ou associer les arguments d’une mise à jour attribuée signale `update_argument_decode_failed` avec un message fixe avant d’appeler le gestionnaire. La mise à jour échoue et l’exécution se poursuit. Pendant la relecture, des arguments de mise à jour enregistrés illisibles font échouer la tâche du workflow avec `payload_type_mismatch` et le numéro de séquence de l’événement d’historique. Un worker compatible peut reprendre la même exécution. PHP lit les mises à jour enregistrées avec `updates()` sans réexécuter leurs gestionnaires.
+
+Sur Native Server 3.35.0, le reçu d’échec renvoyé à l’appelant contient un message et un identifiant d’échec. Le type d’exception apparaît uniquement dans l’événement d’historique `UpdateCompleted` sans protection. Avec la protection des charges utiles, Native enregistre `ProtectedUpdateFailed` et renvoie le message générique « Protected update execution failed. ». [Server #1508](https://github.com/durable-workflow/server/issues/1508) suit la conservation du code fixe pour les échecs protégés.
+
 ## Mettre à niveau vers le SDK PHP 3.12 à 3.14 {#upgrade-to-3-12-through-3-14}
 
 PHP `^8.1`, les planchers du pont Laravel, le protocole de worker `1.20` et le plan de contrôle `2` sont inchangés depuis 3.11. Vérifiez ces changements de comportement avant le déploiement :

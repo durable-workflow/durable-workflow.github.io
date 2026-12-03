@@ -595,6 +595,12 @@ Diese GET-Lesezugriffe benötigen die Capability `update_outcome_reads` (nativer
 
 Der [veröffentlichte PHP-Leitfaden](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update) zeigt Handler und Client-Ablauf. [Kontrollen mit installiertem PHP 3.18.1 / nativem Server 3.9.1](https://github.com/durable-workflow/sdk-php/pull/411#issuecomment-6855609359) prüfen den Übergang von ausstehend zu abgeschlossenem null ohne zweite Update-Annahme sowie die [Behandlung der Completion-Größe](./server-config-reference.md#workflow-task-completion-size). Diese Nachweise belegen weder die vollständige Request-Key-Akzeptanz unter dem gemeinsamen #216 noch native Timeout-Cleanup-Unterstützung.
 
+### Fehler bei Update-Eingaben und beim Replay {#update-input-and-replay-failures}
+
+Seit PHP-SDK 3.44.0 meldet ein Worker, der die Argumente eines zugewiesenen Updates nicht dekodieren oder binden kann, vor dem Handler-Aufruf `update_argument_decode_failed` mit einem festen Text. Das Update schlägt fehl und der Lauf wird fortgesetzt. Beim Replay führen unlesbare, festgeschriebene Update-Argumente zu einem Workflow-Task-Fehler mit `payload_type_mismatch` und der Sequenznummer des Verlaufsereignisses. Ein kompatibler Worker kann denselben Lauf fortsetzen. PHP liest aufgezeichnete Updates mit `updates()`, ohne ihre Handler erneut auszuführen.
+
+In Native Server 3.35.0 enthält der Fehlerbeleg für den Aufrufer eine Meldung und eine Fehler-ID. Der Ausnahmetyp steht nur beim ungeschützten Ereignis `UpdateCompleted` im Verlauf. Mit Payload-Schutz zeichnet Native `ProtectedUpdateFailed` auf und gibt die allgemeine Meldung „Protected update execution failed.“ zurück. [Server #1508](https://github.com/durable-workflow/server/issues/1508) verfolgt den Erhalt des festen Codes für geschützte Fehler.
+
 ## Upgrade auf PHP-SDK 3.12 bis 3.14 {#upgrade-to-3-12-through-3-14}
 
 PHP `^8.1`, die Mindestanforderungen der Laravel-Bridge, Worker-Protokoll `1.20` und Steuerungsebene `2` sind gegenüber 3.11 unverändert. Prüfen Sie vor dem Deployment diese Verhaltensänderungen:

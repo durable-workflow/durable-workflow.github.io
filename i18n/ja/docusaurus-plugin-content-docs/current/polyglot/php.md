@@ -419,6 +419,12 @@ PHP SDK 3.18.2 は、入れ子の `AvroBinaryValue` バイトを含む正当な 
 
 [公開済み PHP ガイド](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update)にハンドラーとクライアントの手順があります。[インストール済み PHP 3.18.1 / native Server 3.9.1 の検証](https://github.com/durable-workflow/sdk-php/pull/411#issuecomment-6855609359)は、2 回目の Update 受理なしで保留から完了 null への読み取りと、[完了サイズの処理](./server-config-reference.md#workflow-task-completion-size)を確認しています。この証拠は共有 #216 のリクエストキー全体の検証や native timeout-cleanup 対応を意味しません。
 
+### 更新の入力エラーとリプレイエラー {#update-input-and-replay-failures}
+
+PHP SDK 3.44.0 以降では、割り当てられた更新の引数をデコードまたはバインドできないワーカーは、ハンドラーを呼び出す前に固定メッセージ付きの `update_argument_decode_failed` を報告します。更新は失敗し、ワークフローの実行は続行します。リプレイ中に履歴に確定した更新の引数を読み取れないと、ワークフロータスクは履歴イベントのシーケンス番号とともに `payload_type_mismatch` で失敗します。互換性のあるワーカーが同じ実行を再開できます。PHP は `updates()` で記録済みの更新を読み取り、ハンドラーを再実行しません。
+
+Native Server 3.35.0 では、呼び出し元に返る更新失敗のレシートに失敗メッセージと ID が含まれます。例外タイプは、保護されていない更新の履歴イベント `UpdateCompleted` にのみ記録されます。ペイロード保護を使うと、Native は `ProtectedUpdateFailed` を記録し、汎用メッセージ「Protected update execution failed.」を返します。[Server #1508](https://github.com/durable-workflow/server/issues/1508) では、保護された失敗に固定コードを保持する作業を追跡しています。
+
 ## PHP SDK 3.12 から 3.14 へのアップグレード {#upgrade-to-3-12-through-3-14}
 
 PHP `^8.1`、Laravel ブリッジの下限、ワーカープロトコル `1.20`、コントロールプレーン `2` は 3.11 から変わりません。デプロイ前に次の動作の変更を確認してください。
