@@ -65,8 +65,8 @@ go get go.durable-workflow.com/sdk@v0.2.0
 ## 最初のワークフローを実行する {#run-from-source}
 
 Go 1.26 または 1.27、`curl`、そして開発用サーバーを提供する
-[Durable Workflow CLI](./cli.mdx) が必要です。SDK は例とテストのために CLI 2.15.0 を
-固定しています。一つ目のターミナルで、非公開のトークンファイルを使ってサーバーを起動します。
+[Durable Workflow CLI](./cli.mdx) が必要です。この例では CLI 2.16.0 を使います。
+一つ目のターミナルで、非公開のトークンファイルを使ってサーバーを起動します。
 
 ```sh
 workdir=$(mktemp -d)

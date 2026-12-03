@@ -67,8 +67,8 @@ go get go.durable-workflow.com/sdk@v0.2.0
 ## Run your first workflow {#run-from-source}
 
 You need Go 1.26 or 1.27, `curl`, and the
-[Durable Workflow CLI](./cli.mdx), which provides the development server. The
-SDK pins CLI 2.15.0 for its example and tests. Start the server in one terminal with a private token file:
+[Durable Workflow CLI](./cli.mdx), which provides the development server. Use
+CLI 2.16.0 for this example. Start the server in one terminal with a private token file:
 
 ```sh
 workdir=$(mktemp -d)
