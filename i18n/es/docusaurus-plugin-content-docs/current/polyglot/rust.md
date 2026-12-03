@@ -1010,6 +1010,26 @@ Rust admite actualizaciones duraderas en las funciones de cliente de aplicación
 
 Los workers registran manejadores con nombre mediante `Worker::register_update`; utiliza `register_update_avro_value` si el manejador consume y devuelve valores Avro directamente. Una actualización modifica el workflow de forma duradera y devuelve un resultado. Es distinta de las señales sin espera y las consultas de solo lectura mediante reproducción.
 
+### Fallos de entrada y reproducción de actualizaciones {#update-input-and-replay-failures}
+
+Si el worker no puede decodificar los argumentos de una actualización
+aceptada, la actualización falla con `update_argument_decode_failed` y un
+mensaje fijo. La ejecución del workflow continúa. Los clientes pueden llamar a
+`Error::update_execution_failure()` para obtener el comprobante del fallo y
+los identificadores del workflow, la ejecución, la actualización y el fallo.
+Un manejador Avro que asigna sus propios argumentos puede devolver
+`Error::UpdateArgumentDecode` si esa asignación falla.
+
+Si un worker no puede decodificar la entrada o el resultado de una
+actualización persistida, la tarea del workflow informa
+`payload_type_mismatch` y la secuencia del evento en el historial. Si falta
+el manejador de una actualización persistida, la tarea informa
+`update_handler_unavailable`. En ambos casos, un worker compatible puede
+reanudar la misma ejecución. Si el historial registra que el manejador tuvo
+éxito y este ahora devuelve un error, entra en pánico o no puede codificar su
+resultado, la reproducción informa `recorded_command_detail_mismatch`. Un
+resultado recalculado distinto también produce esta discrepancia.
+
 ### Validadores de actualización {#update-validators}
 
 Rust SDK 4.25.0 y posteriores permiten que un worker rechace una actualización

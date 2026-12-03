@@ -1207,6 +1207,24 @@ Workers register named handlers with `Worker::register_update`; use
 directly. An update is a durable, result-bearing workflow mutation. It is
 separate from fire-and-forget signals and read-only replayed queries.
 
+### Update input and replay failures {#update-input-and-replay-failures}
+
+If the worker cannot decode the arguments of an accepted update, it fails that
+update with `update_argument_decode_failed` and a fixed message. The workflow
+run continues. Clients can call `Error::update_execution_failure()` to read the
+failure receipt and its workflow, run, update, and failure IDs. When an Avro
+update handler binds its own arguments, it can return
+`Error::UpdateArgumentDecode` for a failed binding.
+
+If a worker cannot decode a committed update's input or result, the workflow
+task reports `payload_type_mismatch` and the history event sequence. If the
+handler for a committed update is missing, the task reports
+`update_handler_unavailable`. A compatible worker can resume the same run in
+both cases. If the handler runs successfully only in the recorded history and
+now returns an error, panics, or cannot encode its result, replay reports
+`recorded_command_detail_mismatch`. A different recomputed result also reports
+this mismatch.
+
 ### Update validators {#update-validators}
 
 Rust SDK 4.25.0 and later let a worker refuse an update before it is

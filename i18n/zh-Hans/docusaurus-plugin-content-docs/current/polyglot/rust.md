@@ -916,6 +916,22 @@ Rust 在应用客户端、选定句柄及 Worker 编写角色中均支持持久�
 
 Worker 用 `Worker::register_update` 注册具名处理器；处理器直接消费和返回 Avro 值时，使用 `register_update_avro_value`。更新是持久的、带结果的工作流变更，区别于发送后无需等待的信号和只读的经重放查询。
 
+### 更新输入和重放失败 {#update-input-and-replay-failures}
+
+如果 Worker 无法解码已接受更新的参数，该更新会以
+`update_argument_decode_failed` 和固定消息失败。工作流运行会继续。
+客户端可以调用 `Error::update_execution_failure()` 读取失败回执，获取
+工作流、运行、更新和失败的标识符。自行绑定参数的 Avro 更新处理器可以在
+绑定失败时返回 `Error::UpdateArgumentDecode`。
+
+如果 Worker 无法解码已持久化更新的输入或结果，工作流任务会报告
+`payload_type_mismatch` 和历史事件的序列号。如果已持久化更新的处理器
+缺失，任务会报告 `update_handler_unavailable`。这两种情况下，兼容的
+Worker 都可以恢复同一次运行。如果历史记录显示处理成功，但当前处理器
+返回错误、触发 panic 或无法编码结果，重放会报告
+`recorded_command_detail_mismatch`。重新计算的结果与记录不一致时，
+也会报告此错误。
+
 ### 更新验证器 {#update-validators}
 
 从 Rust SDK 4.25.0 起，Worker 可以在接受更新之前拒绝它。在同名的更新处理程序之后，使用 `Worker::register_update_validator` 注册验证器：

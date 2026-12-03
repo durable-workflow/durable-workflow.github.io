@@ -1198,6 +1198,26 @@ Workers registram handlers nomeados com `Worker::register_update`; use
 diretamente. Uma atualização é uma mutação durável de workflow com resultado.
 É separada dos sinais sem espera de resposta e das consultas somente leitura com replay.
 
+### Falhas de entrada e replay de atualizações {#update-input-and-replay-failures}
+
+Se o worker não conseguir decodificar os argumentos de uma atualização
+aceita, a atualização falha com `update_argument_decode_failed` e uma
+mensagem fixa. A execução do workflow continua. Os clientes podem chamar
+`Error::update_execution_failure()` para ler o recibo da falha e os
+identificadores do workflow, da execução, da atualização e da falha. Um
+handler Avro que faz a conversão dos próprios argumentos pode retornar
+`Error::UpdateArgumentDecode` se essa conversão falhar.
+
+Se um worker não conseguir decodificar a entrada ou o resultado de uma
+atualização persistida, a tarefa do workflow informa `payload_type_mismatch`
+e a sequência do evento no histórico. Se o handler de uma atualização
+persistida estiver ausente, a tarefa informa `update_handler_unavailable`.
+Nos dois casos, um worker compatível pode retomar a mesma execução. Se o
+histórico registrar sucesso e o handler agora retornar um erro, entrar em
+pânico ou não conseguir codificar o resultado, o replay informa
+`recorded_command_detail_mismatch`. Um resultado recalculado diferente
+também causa essa divergência.
+
 ### Validadores de atualização {#update-validators}
 
 A partir do Rust SDK 4.25.0, um worker pode recusar uma atualização antes que ela
