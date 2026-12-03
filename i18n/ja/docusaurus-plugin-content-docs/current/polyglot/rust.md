@@ -150,6 +150,16 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
 は `recorded_commands_unconsumed` を理由に実行を保留することがあります。
 互換性のあるワーカーが実行を再開するには、先に実行を修復する必要があります。
 
+### 型付きのシグナル引数を読み取る {#typed-signal-readers}
+
+シグナルを待つには `ctx.wait_signal_as::<T>`、条件述語などからシグナル履歴を読むには `ctx.signals_as::<T>`
+を使用します。どちらも位置引数のリスト全体を型にバインドします。真偽値の引数が一つなら `(bool,)`
+を使用します。ワーカーが記録済みのシグナルを要求された型にバインドできないと、タスクは記録されたイベントのシーケンス番号とともに
+`payload_type_mismatch` を報告します。互換性のあるワーカーが実行を再開できます。
+
+リプレイでは、条件が成立した待機について記録済みの結果を使用します。条件の成立後にリプレイしても型付きの読み取りが実行されるよう、待機の後にも
+`ctx.signals_as::<T>` を呼び出してください。
+
 ## ワークフロー一覧と実行の全履歴 {#workflow-lists-and-history}
 
 この API には Rust SDK **4.6.0 以降**が必要です。上の独立したインストール構成は古い crate を選ぶ場合があるため、`Cargo.lock` を確認してください。[通常インストールしたパッケージの受け入れ検証](https://github.com/durable-workflow/sdk-rust/issues/122#issuecomment-6363352910)では、公開 Server 2.11.0 に対して一覧3ページ、履歴6ページ、128 KiB payload、エクスポート/replay、読み取り専用の例を確認しています。オフラインテストの補助 API は4.5.0、ここで扱う一覧/履歴メソッドとイテレーターは4.6.0が必要です。選択済み Server/SDK 構成は変えません。
