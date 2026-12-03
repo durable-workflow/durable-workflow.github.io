@@ -54,7 +54,7 @@ Durable 提供三个第一方独立 SDK：PHP 软件包 `durable-workflow/sdk`�
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json)，参与方 `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json)，参与方 `rust_sdk`、`rust_worker` 和 `rust_sdk_client` |
 | TypeScript | `demand_driven` | 无 | 公开契约必须能够在 TypeScript 中实现，无需重新设计协议。 |
-| Go | `approved_prototype` | 尚未发布。模块 `github.com/durable-workflow/sdk-go` | [Go v0 验证计划](https://github.com/durable-workflow/sdk-go/issues/1) |
+| Go | `approved_prototype` | 尚未发布。模块 `go.durable-workflow.com/sdk`，参见 [Go SDK 指南](/docs/polyglot/go/) | [Go v0 验证计划](https://github.com/durable-workflow/sdk-go/issues/1) |
 | Java | `demand_driven` | 无 | 公开契约必须能够在 Java 中实现，无需重新设计协议。 |
 | .NET | `demand_driven` | 无 | 公开契约必须能够在 .NET 中实现，无需重新设计协议。 |
 

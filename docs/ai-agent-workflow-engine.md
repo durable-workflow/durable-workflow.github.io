@@ -59,8 +59,12 @@ separately versioned embedded Laravel engine and standalone-server core.
   supports durable timers, child workflows, activity retries/timeouts,
   signals, replayed queries, cancellation/termination, and typed outcomes at
   the current floor. It is not merely a protocol adapter.
+- Go is in preview and has no tagged release. It authors typed workflows,
+  activities, signals, queries, and updates against the same protocol; see
+  the [Go SDK guide](/docs/polyglot/go/) for its current scope.
 
-All three use the same durable execution model and public protocol.
+The released SDKs and the Go preview use the same durable execution model and
+public protocol.
 Cross-language child workflows and activities use registered string types and
 the shared Avro envelope, preserving fixed typed Value semantics through the
 official Avro language packages. The [2.0 Capability Index](/docs/capabilities/)

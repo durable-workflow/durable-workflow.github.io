@@ -39,7 +39,7 @@
     "message": "Lire en anglais"
   },
   "homepage.tagline": {
-    "message": "L’exécution durable pour PHP, Python et Rust."
+    "message": "L’exécution durable pour PHP, Python, Rust et Go."
   },
   "homepage.getStarted": {
     "message": "Commencer"
@@ -48,7 +48,7 @@
     "message": "Choisir un déploiement"
   },
   "homepage.description": {
-    "message": "Une plateforme d’exécution durable indépendante des langages pour PHP, Python et Rust, disponible en Cloud géré, Server auto-hébergé ou runtime Laravel embarqué."
+    "message": "Une plateforme d’exécution durable indépendante des langages pour PHP, Python, Rust et Go (préversion), disponible en Cloud géré, Server auto-hébergé ou runtime Laravel embarqué."
   },
   "homepage.cloudDescription": {
     "message": "Exécution gérée : Cloud Dev à $0.075/heure, plafonné à $50/mois, sans frais par workflow."
@@ -57,7 +57,7 @@
     "message": "Prix en USD par runtime, facturation à la minute pendant le provisionnement, avec un minimum de $2 par mois actif et 5 Go de stockage inclus. Dev n’a pas de SLA de disponibilité."
   },
   "homepage.features.languages.title": {
-    "message": "Développez en PHP, Python ou Rust"
+    "message": "Développez en PHP, Python, Rust ou Go"
   },
   "homepage.features.languages.description": {
     "message": "Créez clients, workflows et activités avec les SDK officiels. Partagez un protocole public et un format Avro utilisable entre langages."
@@ -322,6 +322,12 @@
   },
   "identity.sdkGuide": {
     "message": "Guide du SDK et référence API"
+  },
+  "identity.sdkPreview": {
+    "message": "préversion"
+  },
+  "identity.sdkPreviewGuide": {
+    "message": "Guide du SDK en préversion, aucune version publiée"
   },
   "identity.runtimeNote": {
     "message": "Hébergez Server vous-même ou connectez-vous à Cloud géré."

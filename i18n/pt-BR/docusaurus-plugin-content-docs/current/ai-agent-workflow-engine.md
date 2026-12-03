@@ -62,8 +62,13 @@ com versionamento separado.
   filhos, novas tentativas/tempos limite de atividades, sinais, consultas por
   replay, cancelamento/término forçado e resultados tipados. Não é apenas
   um adaptador de protocolo.
+- Go está em prévia e ainda não tem versão com tag. Permite criar workflows,
+  atividades, sinais, consultas e atualizações tipados sobre o mesmo
+  protocolo; consulte o [guia do SDK Go](/docs/polyglot/go/) para conhecer
+  seu escopo atual.
 
-Os três usam o mesmo modelo de execução durável e protocolo público.
+Os SDKs publicados e a prévia do Go usam o mesmo modelo de execução durável e
+protocolo público.
 Workflows filhos e atividades entre linguagens usam nomes de tipo em string
 registrados e o envelope Avro compartilhado, preservando a semântica fixa
 do Value tipado por meio dos pacotes Avro oficiais de cada linguagem.

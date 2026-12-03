@@ -62,9 +62,13 @@ versionado por separado.
   tiempos de espera de actividades, señales, consultas mediante reproducción,
   cancelación/terminación y resultados tipados en la versión mínima actual.
   Su alcance supera el de un adaptador de protocolo.
+- Go está en versión preliminar y no tiene ninguna versión etiquetada. Permite
+  escribir workflows, actividades, señales, consultas y actualizaciones tipados
+  con el mismo protocolo; consulta la [guía del SDK de Go](/docs/polyglot/go/)
+  para conocer su alcance actual.
 
-Los tres usan el mismo modelo de ejecución duradera y protocolo público. Los
-workflows hijos y actividades entre lenguajes usan tipos de cadena registrados
+Los SDK publicados y la versión preliminar de Go usan el mismo modelo de
+ejecución duradera y protocolo público. Los workflows hijos y actividades entre lenguajes usan tipos de cadena registrados
 y el sobre Avro compartido, conservando la semántica fija y tipada de Value
 mediante los paquetes oficiales de Avro de cada lenguaje. El
 [Índice de capacidades de 2.0](/docs/capabilities/) registra las versiones

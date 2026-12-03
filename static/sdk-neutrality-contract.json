@@ -105,7 +105,7 @@
         "language": "go",
         "posture": "approved_prototype",
         "repository_url": "https://github.com/durable-workflow/sdk-go",
-        "module_path": "github.com/durable-workflow/sdk-go",
+        "module_path": "go.durable-workflow.com/sdk",
         "owner": "sdk-go",
         "adoption_signal": "Laravel Go v0.1.0 shipped durable workflows on 2026-12-02. The operator approved sdk-go as a priority on 2026-12-02.",
         "maintenance_commitment": "The sdk-go maintainer owns qualification and keeping the SDK represented in the conformance harness, protocol-spec catalog, and release authority manifest.",

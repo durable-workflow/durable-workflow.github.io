@@ -64,7 +64,8 @@ These controls reduce the identified storage-route exposure; they do not install
 
 ## Is this only for PHP teams?
 
-No. PHP, Python, and Rust are first-party SDK surfaces. A Python- or Rust-only
+No. PHP, Python, and Rust are first-party SDK surfaces, and the
+[Go SDK](./go.md) is in preview. A Python- or Rust-only
 application team can deploy the published standalone server as infrastructure,
 write application workflows and activities with its native SDK, and communicate
 through the public protocol. Its application does not embed Laravel and does
@@ -96,7 +97,7 @@ with [Deployment Modes](/docs/polyglot/deployment-modes). This page covers
 the service-mode distribution.
 
 Use the standalone server when you need:
-- **Polyglot workflows** — PHP, Python, and Rust workflow and activity workers sharing one durable runtime
+- **Polyglot workflows** — PHP, Python, Rust, and Go (preview) workflow and activity workers sharing one durable runtime
 - **Microservice orchestration** — orchestrate services written in different languages
 - **Centralized workflow runtime** — multiple applications sharing one workflow engine
 - **Non-Laravel environments** — use Durable Workflow outside Laravel

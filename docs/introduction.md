@@ -18,8 +18,8 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 # Introduction
 
 Durable Workflow 2.0 keeps workflow state and history outside short-lived
-application processes so PHP, Python, and Rust workers can resume safely after
-a restart. If this is your first visit, take the
+application processes so PHP, Python, Rust, and Go workers can resume safely
+after a restart. If this is your first visit, take the
 [Durable Workflow 2.0 Quickstart](/docs/quickstart/) first: it gets one workflow
 to `completed` before you enter the reference-heavy
 [Capability Index](/docs/capabilities/).
@@ -96,7 +96,7 @@ A service-mode deployment has three parts:
   matching, timers, schedules, namespaces, and authenticated protocols. Cloud
   operates it for managed namespaces; your team operates it when self-hosting.
 - **Application workers** run workflow and activity code through the PHP,
-  Python, or Rust SDK. They can deploy with an application or as independent
+  Python, or Rust SDK, or the [Go SDK preview](/docs/polyglot/go/). They can deploy with an application or as independent
   services and scale separately from the runtime.
 - **Clients and operational tools** start, inspect, and command the same
   runtime-owned state through SDK clients, the `dw` CLI, HTTP APIs,
@@ -118,7 +118,8 @@ discovery before depending on a specific SDK surface.
 ## Learn from the matching examples
 
 - **Service mode and polyglot:** use the
-  [Quickstart](/docs/quickstart/) and the PHP, Python, or Rust SDK guide.
+  [Quickstart](/docs/quickstart/) and the PHP, Python, Rust, or
+  [Go (preview)](/docs/polyglot/go/) SDK guide.
 - **Embedded Laravel:** use the [Sample App](/docs/sample-app/) gallery to
   explore Laravel-native workflow patterns and Waterline evidence.
 

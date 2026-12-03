@@ -40,6 +40,8 @@ import ProductPromotion from '@site/src/components/ProductPromotion';
 
 服务模式不需要 Laravel。本指南末尾单独介绍 Laravel 内嵌模式。
 
+Go SDK 处于预览阶段，尚无带标签的发布版本，因此本快速开始使用已发布制品，不包含 Go。若要试用 Go，请按照 [Go SDK 指南](/docs/polyglot/go/#run-from-source)，从源码检出针对本地开发服务器运行第一个工作流。
+
 ## 1. 选择服务模式运行时 {#1-choose-your-service-mode-runtime}
 
 | 运行时 | 适用情况 | 下一步 |

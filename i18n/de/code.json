@@ -39,7 +39,7 @@
     "message": "Auf Englisch lesen"
   },
   "homepage.tagline": {
-    "message": "Dauerhafte Ausführung für PHP, Python und Rust."
+    "message": "Dauerhafte Ausführung für PHP, Python, Rust und Go."
   },
   "homepage.getStarted": {
     "message": "Erste Schritte"
@@ -48,7 +48,7 @@
     "message": "Bereitstellung wählen"
   },
   "homepage.description": {
-    "message": "Eine Plattform für dauerhafte Ausführung in PHP, Python und Rust. Verwaltete Cloud, selbst betriebener Server oder Einbettung in Laravel."
+    "message": "Eine sprachneutrale Plattform für dauerhafte Ausführung in PHP, Python, Rust und Go (Vorschau). Verfügbar als verwaltete Cloud, selbst betriebener Server oder eingebettete Laravel-Laufzeit."
   },
   "homepage.cloudDescription": {
     "message": "Verwaltet ausführen: Cloud Dev für $0.075/Stunde, begrenzt auf $50/Monat, ohne Gebühren pro Workflow."
@@ -57,7 +57,7 @@
     "message": "Preise in USD pro Laufzeitumgebung, minutengenaue Abrechnung während der Bereitstellung, mindestens $2 pro aktivem Monat und 5 GB Speicher inklusive. Dev hat kein Verfügbarkeits-SLA."
   },
   "homepage.features.languages.title": {
-    "message": "Entwickeln Sie mit PHP, Python oder Rust"
+    "message": "Entwickeln Sie mit PHP, Python, Rust oder Go"
   },
   "homepage.features.languages.description": {
     "message": "Erstellen Sie Clients, Workflows und Aktivitäten mit den offiziellen SDKs. Nutzen Sie ein gemeinsames öffentliches Protokoll und ein sprachübergreifendes Avro-Format."
@@ -322,6 +322,12 @@
   },
   "identity.sdkGuide": {
     "message": "SDK-Anleitung und API-Referenz"
+  },
+  "identity.sdkPreview": {
+    "message": "Vorschau"
+  },
+  "identity.sdkPreviewGuide": {
+    "message": "Anleitung zum Vorschau-SDK, noch kein Release"
   },
   "identity.runtimeNote": {
     "message": "Betreiben Sie den Server selbst oder nutzen Sie die verwaltete Cloud."

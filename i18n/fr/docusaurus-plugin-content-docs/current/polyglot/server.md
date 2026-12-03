@@ -54,7 +54,7 @@ Ces contrôles réduisent l’exposition identifiée des routes de stockage ; il
 
 ## Est-ce réservé aux équipes PHP ? {#is-this-only-for-php-teams}
 
-Non. PHP, Python et Rust disposent de SDK officiels. Une équipe dont l’application utilise uniquement Python ou Rust peut déployer Server comme infrastructure, écrire ses workflows et activités avec son SDK natif et communiquer par le protocole public. Son application n’intègre pas Laravel et ne devient pas une application Laravel.
+Non. PHP, Python et Rust disposent de SDK officiels, et le [SDK Go](./go.md) est en préversion. Une équipe dont l’application utilise uniquement Python ou Rust peut déployer Server comme infrastructure, écrire ses workflows et activités avec son SDK natif et communiquer par le protocole public. Son application n’intègre pas Laravel et ne devient pas une application Laravel.
 
 Les parcours d’adoption sont distincts :
 
@@ -67,7 +67,7 @@ Les trois choix partagent les mêmes concepts d’exécution durable. Les worker
 Pour choisir entre Server autonome et package intégré, commencez par [Modes de déploiement](/docs/polyglot/deployment-modes). Cette page décrit la distribution en mode service.
 
 Utilisez Server autonome pour :
-- **Workflows polyglottes** : partager un runtime entre workers PHP, Python et Rust
+- **Workflows polyglottes** : partager un runtime entre workers de workflows et d’activités PHP, Python, Rust et Go (préversion)
 - **Orchestration de microservices** : coordonner des services de langages différents
 - **Runtime centralisé** : partager un moteur entre plusieurs applications
 - **Applications hors Laravel** : utiliser Durable Workflow sans Laravel

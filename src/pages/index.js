@@ -15,8 +15,8 @@ function HomepageHeader() {
         <div>
           <p className="dw-eyebrow"><Translate id="identity.durableExecution">Durable execution</Translate></p>
           <h1><Translate id="identity.heroTitle">Work that keeps going.</Translate></h1>
-          <p className={styles.lede}><Translate id="homepage.tagline">Durable execution for PHP, Python, and Rust.</Translate></p>
-          <p className={styles.description}><Translate id="homepage.description">A language-neutral durable execution platform for PHP, Python, and Rust, available as managed Cloud, self-hosted Server, or an embedded Laravel runtime.</Translate></p>
+          <p className={styles.lede}><Translate id="homepage.tagline">Durable execution for PHP, Python, Rust, and Go.</Translate></p>
+          <p className={styles.description}><Translate id="homepage.description">A language-neutral durable execution platform for PHP, Python, Rust, and Go (preview), available as managed Cloud, self-hosted Server, or an embedded Laravel runtime.</Translate></p>
           <div className={styles.buttons}>
             <Link className="button button--primary" data-homepage-action="get-started" data-action-priority="primary" to="/docs/introduction/">
               <Translate id="homepage.getStarted">Get started</Translate><span aria-hidden="true"> →</span>
@@ -37,6 +37,9 @@ function HomepageHeader() {
               <span><strong>{language === 'php' ? 'PHP' : language[0].toUpperCase() + language.slice(1)}</strong><small><Translate id="identity.sdkGuide">SDK guide and API reference</Translate></small></span><span aria-hidden="true">↗</span>
             </Link>
           ))}
+          <Link className={styles.startLink} to={identityLinks.go}>
+            <span><strong>Go</strong><small><Translate id="identity.sdkPreviewGuide">Preview SDK guide, no release yet</Translate></small></span><span aria-hidden="true">↗</span>
+          </Link>
           <p className={styles.cardNote}><Translate id="identity.runtimeNote">Run the Server yourself or connect to managed Cloud.</Translate></p>
         </div>
       </div>
@@ -45,7 +48,7 @@ function HomepageHeader() {
 }
 
 export default function Home() {
-  const description = translate({id: 'homepage.description', message: 'A language-neutral durable execution platform for PHP, Python, and Rust, available as managed Cloud, self-hosted Server, or an embedded Laravel runtime.'});
+  const description = translate({id: 'homepage.description', message: 'A language-neutral durable execution platform for PHP, Python, Rust, and Go (preview), available as managed Cloud, self-hosted Server, or an embedded Laravel runtime.'});
   return (
     <Layout title={translate({id: 'identity.heroTitle', message: 'Work that keeps going.'})} description={description}>
       <Head><meta property="og:title" content="Durable Workflow" /><meta name="twitter:title" content="Durable Workflow" /></Head>

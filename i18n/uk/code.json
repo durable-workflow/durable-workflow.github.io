@@ -368,7 +368,7 @@
     "description": "The title of the tag list page"
   },
   "homepage.tagline": {
-    "message": "Стійке виконання для PHP, Python та Rust."
+    "message": "Стійке виконання для PHP, Python, Rust і Go."
   },
   "homepage.getStarted": {
     "message": "Почати"
@@ -377,7 +377,7 @@
     "message": "Обрати режим розгортання"
   },
   "homepage.description": {
-    "message": "Платформа стійкого виконання для PHP, Python та Rust, незалежна від мови клієнта, доступна як керований Cloud, власний Server або вбудоване середовище виконання Laravel."
+    "message": "Платформа стійкого виконання для PHP, Python, Rust і Go (попередня версія), незалежна від мови клієнта, доступна як керований Cloud, власний Server або вбудоване середовище виконання Laravel."
   },
   "homepage.cloudDescription": {
     "message": "Керований запуск: Cloud Dev за $0.075/годину, не більше $50/місяць, без плати за окремі workflow."
@@ -386,7 +386,7 @@
     "message": "Ціни в USD за середовище виконання, похвилинний облік за час його надання, мінімум $2 за активний місяць та 5 ГБ сховища включено. Dev не має SLA доступності."
   },
   "homepage.features.languages.title": {
-    "message": "Розробляйте на PHP, Python або Rust"
+    "message": "Розробляйте на PHP, Python, Rust або Go"
   },
   "homepage.features.languages.description": {
     "message": "Створюйте клієнти, workflow й activity з офіційними SDK, які мають спільний публічний протокол та переносиму модель даних Avro."
@@ -651,6 +651,12 @@
   },
   "identity.sdkGuide": {
     "message": "Посібник SDK та довідник API"
+  },
+  "identity.sdkPreview": {
+    "message": "попередня версія"
+  },
+  "identity.sdkPreviewGuide": {
+    "message": "Посібник попередньої версії SDK, релізу ще немає"
   },
   "identity.runtimeNote": {
     "message": "Запускайте власний Server або підключайтеся до керованого Cloud."

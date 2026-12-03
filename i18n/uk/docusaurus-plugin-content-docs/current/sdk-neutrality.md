@@ -73,7 +73,7 @@ Durable випускає три власні самостійні SDK: паке�
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json), учасник `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), учасники `rust_sdk`, `rust_worker` і `rust_sdk_client` |
 | TypeScript | `demand_driven` | Немає | Публічні контракти мають залишатися придатними до реалізації в TypeScript без зміни протоколу. |
-| Go | `approved_prototype` | Очікується. Модуль `github.com/durable-workflow/sdk-go` | [План кваліфікації Go v0](https://github.com/durable-workflow/sdk-go/issues/1) |
+| Go | `approved_prototype` | Очікується. Модуль `go.durable-workflow.com/sdk`, див. [посібник Go SDK](/docs/polyglot/go/) | [План кваліфікації Go v0](https://github.com/durable-workflow/sdk-go/issues/1) |
 | Java | `demand_driven` | Немає | Публічні контракти мають залишатися придатними до реалізації в Java без зміни протоколу. |
 | .NET | `demand_driven` | Немає | Публічні контракти мають залишатися придатними до реалізації в .NET без зміни протоколу. |
 
