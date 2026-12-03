@@ -167,6 +167,8 @@ cargo add laravel-rust@=0.1.4 --rename laravel
 cargo add serde --features derive
 ```
 
+Enable optional core features through the integration. Choose `payload-protection`, `telemetry` or `metrics-prometheus`. For example, run `cargo add durable-workflow-laravel --features payload-protection`.
+
 ## Register the provider {#register-the-provider}
 
 Import the common workflow, activity and handler types from the integration prelude. Register `DurableWorkflowServiceProvider` and add your workflows and activities in its `worker` callback.
@@ -193,7 +195,7 @@ fn main() -> std::process::ExitCode {
 }
 ```
 
-`register_typed_laravel_activity` runs each attempt in a Laravel application scope. The activity can use `laravel::resolve`, the database and config. Use `register_laravel_activity` for a dynamic JSON handler. A `laravel::Error` becomes a retryable `LaravelActivityError` with the fixed message `Laravel activity failed`. Return an `ActivityError` to choose its public type, message and retry marker.
+`register_typed_laravel_activity` runs each attempt in a Laravel application scope. The activity can use `laravel::resolve`, the database and config. Use `register_laravel_activity` for a dynamic JSON handler. A `laravel::Error` becomes a retryable `LaravelActivityError` with the fixed message `Laravel activity failed`. Return an `ActivityError` to choose its public type, message and retry marker. An SDK error for a lost activity claim keeps the SDK's existing settlement.
 
 Configure the connection with `DURABLE_WORKFLOW_RUNTIME_URL`, `DURABLE_WORKFLOW_NAMESPACE`,
 `DURABLE_WORKFLOW_TASK_QUEUE` and the credential variables `DURABLE_WORKFLOW_TOKEN`,

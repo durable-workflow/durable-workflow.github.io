@@ -678,7 +678,7 @@ async fn start(client: &Client) -> Result<()> {
 }
 ```
 
-Ambos valores se expresan en segundos, deben ser positivos y el tiempo de espera de una ejecución no puede superar al de la instancia completa. El método auxiliar existente `Client::start_workflow` utiliza `WorkflowStartOptions::default()`: 3600 segundos para la instancia y 600 segundos para una ejecución. Consulta [Tiempos de espera](/docs/features/timeouts) para los plazos del servidor y la semántica de continuar como nuevo.
+`Client::start_workflow` deja ambos tiempos de espera sin configurar. Indica un plazo en segundos enteros o usa `0` para quitar ese valor. Si configuras ambos, el tiempo de espera de una ejecución no puede superar el de la instancia completa. El SDK omite los tiempos sin configurar. El servidor aplica la política del espacio de nombres y, si no hay un límite aplicable, ese tiempo de espera queda sin límite. Consulta [Tiempos de espera](/docs/features/timeouts) para los plazos y el comportamiento al continuar como nuevo.
 
 Son políticas de workflow, no tiempos de espera HTTP ni de sondeo de resultados. En particular, `WorkflowResultOptions::timeout` solo detiene la espera de la llamada local `result()`. No cierra, cancela ni modifica la ejecución. Quien llama puede inspeccionar la identidad devuelta y volver a esperar. Un plazo configurado con `WorkflowStartOptions` es estado duradero del servidor; al vencer, el servidor cierra la ejecución con resultado terminal `timed_out`.
 

@@ -175,6 +175,8 @@ cargo add laravel-rust@=0.1.4 --rename laravel
 cargo add serde --features derive
 ```
 
+Activez les fonctionnalités facultatives du SDK principal via l’intégration. Choisissez `payload-protection`, `telemetry` ou `metrics-prometheus`. Par exemple, exécutez `cargo add durable-workflow-laravel --features payload-protection`.
+
 ## Enregistrer le provider {#register-the-provider}
 
 Importez les types courants de workflows, d’activités et de handlers depuis le prélude de l’intégration. Enregistrez `DurableWorkflowServiceProvider`, puis ajoutez vos workflows et activités dans son callback `worker`.
@@ -201,7 +203,7 @@ fn main() -> std::process::ExitCode {
 }
 ```
 
-`register_typed_laravel_activity` exécute chaque tentative dans le contexte de l’application Laravel. L’activité peut utiliser `laravel::resolve`, la base de données et la configuration. Pour un handler JSON dynamique, utilisez `register_laravel_activity`. Une `laravel::Error` devient une `LaravelActivityError` réessayable avec le message fixe `Laravel activity failed`. Renvoyez une `ActivityError` pour choisir le type et le message publics et l’indicateur de nouvelle tentative.
+`register_typed_laravel_activity` exécute chaque tentative dans le contexte de l’application Laravel. L’activité peut utiliser `laravel::resolve`, la base de données et la configuration. Pour un handler JSON dynamique, utilisez `register_laravel_activity`. Une `laravel::Error` devient une `LaravelActivityError` réessayable avec le message fixe `Laravel activity failed`. Renvoyez une `ActivityError` pour choisir le type et le message publics et l’indicateur de nouvelle tentative. En cas de perte de l’attribution d’une activité, le SDK conserve son traitement habituel de la tentative.
 
 Configurez la connexion avec `DURABLE_WORKFLOW_RUNTIME_URL`, `DURABLE_WORKFLOW_NAMESPACE`,
 `DURABLE_WORKFLOW_TASK_QUEUE` et les variables d’identifiants `DURABLE_WORKFLOW_TOKEN`,

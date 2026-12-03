@@ -799,12 +799,7 @@ async fn start(client: &Client) -> Result<()> {
 }
 ```
 
-Обидва значення задаються в секундах і мають бути додатними.
-Run timeout не може перевищувати execution timeout.
-Наявний зручний метод `Client::start_workflow` використовує
-`WorkflowStartOptions::default()`: execution timeout 3600 секунд
-і run timeout 600 секунд. Серверні deadlines та семантику continue-as-new
-описано в [timeouts](/docs/features/timeouts).
+`Client::start_workflow` залишає обидва тайм-аути невстановленими. Укажіть термін у цілих секундах або передайте `0`, щоб скинути параметр. Якщо встановлено обидва тайм-аути, тайм-аут запуску не може перевищувати тайм-аут виконання. SDK пропускає невстановлені тайм-аути в запиті. Сервер застосовує політику простору імен. Якщо відповідного обмеження немає, тайм-аут не обмежений. Дивіться [Тайм-аути](/docs/features/timeouts) щодо термінів і поведінки continue-as-new.
 
 Це політика workflow, а не HTTP timeout чи timeout polling результату.
 Зокрема, `WorkflowResultOptions::timeout` лише припиняє локальне очікування

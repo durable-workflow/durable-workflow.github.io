@@ -803,11 +803,7 @@ async fn start(client: &Client) -> Result<()> {
 }
 ```
 
-Both values are seconds, must be positive, and the run timeout cannot exceed
-the execution timeout. The existing `Client::start_workflow` convenience
-method uses `WorkflowStartOptions::default()`: a 3600-second execution timeout
-and a 600-second run timeout. See [Timeouts](/docs/features/timeouts) for
-the server's deadline and continue-as-new semantics.
+`Client::start_workflow` leaves both timeouts unset. Use whole seconds to set a deadline, or pass `0` to clear that option. When both timeouts are set, the run timeout cannot exceed the execution timeout. The SDK omits unset timeouts. The server applies its policy for the namespace, and a timeout with no applicable limit is unbounded. See [Timeouts](/docs/features/timeouts) for deadline and continue-as-new behavior.
 
 These are workflow policy, not HTTP or result-polling timeouts. In particular,
 `WorkflowResultOptions::timeout` only stops the local `result()` call from

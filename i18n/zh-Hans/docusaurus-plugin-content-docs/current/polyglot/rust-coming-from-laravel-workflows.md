@@ -131,6 +131,8 @@ cargo add laravel-rust@=0.1.4 --rename laravel
 cargo add serde --features derive
 ```
 
+可通过集成启用核心 SDK 的可选特性。请选择 `payload-protection`、`telemetry` 或 `metrics-prometheus`。例如，运行 `cargo add durable-workflow-laravel --features payload-protection`。
+
 ## 注册服务提供者 {#register-the-provider}
 
 从集成的 prelude 导入工作流、活动和处理函数的常用类型。注册 `DurableWorkflowServiceProvider`，然后在其 `worker` 回调中添加工作流和活动。
@@ -157,7 +159,7 @@ fn main() -> std::process::ExitCode {
 }
 ```
 
-`register_typed_laravel_activity` 在 Laravel 应用作用域内执行每次尝试。活动可以使用 `laravel::resolve`、数据库和配置。对于动态 JSON 处理函数，使用 `register_laravel_activity`。`laravel::Error` 会转换为允许重试的 `LaravelActivityError`，消息固定为 `Laravel activity failed`。返回 `ActivityError` 可以指定公开的类型、消息和重试标志。
+`register_typed_laravel_activity` 在 Laravel 应用作用域内执行每次尝试。活动可以使用 `laravel::resolve`、数据库和配置。对于动态 JSON 处理函数，使用 `register_laravel_activity`。`laravel::Error` 会转换为允许重试的 `LaravelActivityError`，消息固定为 `Laravel activity failed`。返回 `ActivityError` 可以指定公开的类型、消息和重试标志。 工作进程失去活动执行权时，SDK 仍按其原有规则处理这次尝试。
 
 使用 `DURABLE_WORKFLOW_RUNTIME_URL`、`DURABLE_WORKFLOW_NAMESPACE`、`DURABLE_WORKFLOW_TASK_QUEUE` 以及凭据变量 `DURABLE_WORKFLOW_TOKEN`、`DURABLE_WORKFLOW_CLIENT_TOKEN` 和 `DURABLE_WORKFLOW_WORKER_TOKEN` 配置连接。这些设置组成 `DurableWorkflowConfig` 配置节。应用的客户端永远不会收到 Worker 令牌，因此 Web 进程可以在没有 Worker 凭据的情况下运行。[crate 的 README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel) 列出了每项设置及其默认值。
 

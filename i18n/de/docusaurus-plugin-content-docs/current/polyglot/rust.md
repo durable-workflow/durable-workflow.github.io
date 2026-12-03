@@ -815,12 +815,7 @@ async fn start(client: &Client) -> Result<()> {
 }
 ```
 
-Beide Werte sind Sekunden und müssen positiv sein. Der Lauf-Timeout darf den
-Ausführungs-Timeout nicht überschreiten. Die bestehende Komfortmethode
-`Client::start_workflow` verwendet `WorkflowStartOptions::default()`:
-3600 Sekunden Ausführungs-Timeout und 600 Sekunden Lauf-Timeout. Die
-Server-Fristen und Continue-as-new-Semantik beschreibt
-[Timeouts](/docs/features/timeouts).
+`Client::start_workflow` lässt beide Timeouts offen. Gib eine Frist in ganzen Sekunden an oder verwende `0`, um die Einstellung zurückzusetzen. Sind beide Timeouts gesetzt, darf das Lauf-Timeout das Ausführungs-Timeout nicht überschreiten. Das SDK lässt nicht gesetzte Timeouts in der Anfrage weg. Der Server wendet die Richtlinie des Namespace an. Ohne passende Grenze bleibt das jeweilige Timeout unbeschränkt. Siehe [Timeouts](/docs/features/timeouts) für Fristen und das Verhalten bei Continue-as-new.
 
 Dies sind Workflow-Richtlinien, keine HTTP- oder Ergebnisabfrage-Timeouts.
 Insbesondere beendet `WorkflowResultOptions::timeout` nur das lokale Warten

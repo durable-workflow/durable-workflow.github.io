@@ -595,7 +595,7 @@ async fn start(client: &Client) -> Result<()> {
 }
 ```
 
-两个值均以秒为单位，必须为正数，且运行超时不能超过执行超时。现有 `Client::start_workflow` 便捷方法使用 `WorkflowStartOptions::default()`：执行超时 3600 秒，运行超时 600 秒。Server 的截止时间及继续为新运行语义见[超时](/docs/features/timeouts)。
+`Client::start_workflow` 默认不设置这两个超时。若要指定截止时间，请使用整数秒。传入 `0` 可清除对应设置。同时设置二者时，运行超时不能超过执行超时。SDK 会在请求中省略未设置的超时，服务器会应用命名空间策略。若无适用的限制，则该超时没有期限。截止时间和继续为新运行的行为见[超时](/docs/features/timeouts)。
 
 这些是工作流策略，不是 HTTP 或结果轮询超时。尤其是 `WorkflowResultOptions::timeout` 仅停止本地 `result()` 调用等待。它不会关闭、取消或以其他方式更改工作流运行。调用方可以检查返回标识并再次等待。通过 `WorkflowStartOptions` 配置的执行或运行截止时间是持久 Server 状态；到期时，Server 以终态 `timed_out` 结果关闭运行。
 

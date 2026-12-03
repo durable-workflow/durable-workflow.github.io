@@ -172,6 +172,8 @@ cargo add laravel-rust@=0.1.4 --rename laravel
 cargo add serde --features derive
 ```
 
+Увімкніть додаткові можливості основного SDK через інтеграцію. Виберіть `payload-protection`, `telemetry` або `metrics-prometheus`. Наприклад, виконайте `cargo add durable-workflow-laravel --features payload-protection`.
+
 ## Реєстрація provider {#register-the-provider}
 
 Імпортуйте поширені типи робочих процесів, активностей і обробників із прелюдії інтеграції. Зареєструйте `DurableWorkflowServiceProvider` і додайте робочі процеси та активності в його функції `worker`.
@@ -198,7 +200,7 @@ fn main() -> std::process::ExitCode {
 }
 ```
 
-`register_typed_laravel_activity` виконує кожну спробу в контексті застосунку Laravel. Активність може використовувати `laravel::resolve`, базу даних і конфігурацію. Для динамічного обробника JSON використовуйте `register_laravel_activity`. Помилка `laravel::Error` перетворюється на `LaravelActivityError` із дозволеним повтором і фіксованим повідомленням `Laravel activity failed`. Поверніть `ActivityError`, щоб задати публічний тип, повідомлення й ознаку повтору.
+`register_typed_laravel_activity` виконує кожну спробу в контексті застосунку Laravel. Активність може використовувати `laravel::resolve`, базу даних і конфігурацію. Для динамічного обробника JSON використовуйте `register_laravel_activity`. Помилка `laravel::Error` перетворюється на `LaravelActivityError` із дозволеним повтором і фіксованим повідомленням `Laravel activity failed`. Поверніть `ActivityError`, щоб задати публічний тип, повідомлення й ознаку повтору. Якщо воркер втрачає право виконувати активність, SDK обробляє цю спробу за звичайними правилами.
 
 Налаштуйте з'єднання через `DURABLE_WORKFLOW_RUNTIME_URL`, `DURABLE_WORKFLOW_NAMESPACE`,
 `DURABLE_WORKFLOW_TASK_QUEUE` і змінні облікових даних `DURABLE_WORKFLOW_TOKEN`,
