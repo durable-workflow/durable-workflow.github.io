@@ -153,6 +153,15 @@ Qué señal devuelve una llamada depende solo del historial de la ejecución y d
 
 `ctx.wait_signal` mantiene su comportamiento: solo espera una señal entregada después de que se abre la espera. Lee cada nombre de señal o bien con `next_signal` o bien con `wait_signal`, y espera una sola llamada a `next_signal` por nombre a la vez. `ctx.signals(name)` sigue devolviendo todas las señales con ese nombre que ha recibido la ejecución, para usarlas en predicados de `wait_condition!`.
 
+### Conversión de argumentos de señales durante la reproducción {#signal-arguments-on-replay}
+
+Los lectores de señales devuelven los argumentos al código del workflow.
+Cualquier deserialización posterior usa los tipos de la aplicación. Al
+desplegar un worker nuevo, mantén esa conversión compatible con los
+argumentos ya registrados en el historial. Si el workflow propaga un error de
+conversión durante la reproducción, el servidor puede dejar la ejecución en
+espera con `recorded_commands_unconsumed`.
+
 ## Listas de workflows e historial completo de una ejecución {#workflow-lists-and-history}
 
 Estas API requieren Rust SDK **4.6.0 o posterior**; revise `Cargo.lock`, pues la combinación de instalación anterior puede seleccionar un crate más antiguo. La [aceptación del paquete instalado normalmente](https://github.com/durable-workflow/sdk-rust/issues/122#issuecomment-6363352910) verifica tres páginas de lista, seis de historial, un payload de 128 KiB, exportación/reproducción y el ejemplo de solo lectura con Server 2.11.0 publicado. Las pruebas sin servidor requieren 4.5.0; estos métodos e iteradores de listas/historial requieren 4.6.0. La combinación seleccionada de Server/SDK no cambia.

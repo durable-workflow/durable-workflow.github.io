@@ -222,6 +222,15 @@ nur auf einen `next_signal`-Aufruf gleichzeitig. `ctx.signals(name)` liefert
 weiterhin jedes Signal mit diesem Namen, das der Lauf erhalten hat, zur
 Verwendung in Prädikaten von `wait_condition!`.
 
+### Konvertierung von Signalargumenten bei der Wiedergabe {#signal-arguments-on-replay}
+
+Die Signalleser geben die Argumente an den Workflow-Code zurück. Eine weitere
+Deserialisierung verwendet die Typen der Anwendung. Bei der Bereitstellung
+eines neuen Workers muss diese Konvertierung weiterhin die bereits im Verlauf
+aufgezeichneten Argumente lesen können. Gibt der Workflow bei der Wiedergabe
+einen Konvertierungsfehler weiter, kann der Server den Lauf mit
+`recorded_commands_unconsumed` anhalten.
+
 ## Workflow-Listen und vollständiger Laufverlauf {#workflow-lists-and-history}
 
 Diese APIs benötigen Rust SDK **4.6.0 oder neuer**. Prüfen Sie `Cargo.lock`, da die separate Installationskombination oben ein älteres Crate wählen kann. Die [Abnahme des normal installierten Pakets](https://github.com/durable-workflow/sdk-rust/issues/122#issuecomment-6363352910) bestätigt drei Listenseiten, sechs Verlaufsseiten, 128 KiB Payload, Export/Replay und das Nur-Lese-Beispiel mit veröffentlichtem Server 2.11.0. Offline-Testhelfer benötigen 4.5.0; diese Listen-/Verlaufsmethoden und Iteratoren benötigen 4.6.0. Die ausgewählte Server/SDK-Kombination bleibt unverändert.

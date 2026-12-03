@@ -143,6 +143,12 @@ fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
 
 `ctx.wait_signal` の動作は変わりません。待機を開始した後に配信されたシグナルだけを待ちます。各シグナル名は `next_signal` と `wait_signal` のどちらか一方で読み、`next_signal` の呼び出しは名前ごとに一度に1つだけ await してください。`ctx.signals(name)` は引き続き、実行が受け取ったその名前のシグナルをすべて返すため、`wait_condition!` の述語で使えます。
 
+### リプレイ時のシグナル引数の変換 {#signal-arguments-on-replay}
+
+シグナルの読み取り API
+は、引数をワークフローコードに返します。その後のデシリアライズには、アプリケーションの型が使われます。新しいワーカーをデプロイする際は、履歴に記録済みの引数を引き続き変換できるようにしてください。リプレイ中にワークフローが変換エラーを伝播すると、Server
+は `recorded_commands_unconsumed` を理由に実行を保留することがあります。
+
 ## ワークフロー一覧と実行の全履歴 {#workflow-lists-and-history}
 
 この API には Rust SDK **4.6.0 以降**が必要です。上の独立したインストール構成は古い crate を選ぶ場合があるため、`Cargo.lock` を確認してください。[通常インストールしたパッケージの受け入れ検証](https://github.com/durable-workflow/sdk-rust/issues/122#issuecomment-6363352910)では、公開 Server 2.11.0 に対して一覧3ページ、履歴6ページ、128 KiB payload、エクスポート/replay、読み取り専用の例を確認しています。オフラインテストの補助 API は4.5.0、ここで扱う一覧/履歴メソッドとイテレーターは4.6.0が必要です。選択済み Server/SDK 構成は変えません。
