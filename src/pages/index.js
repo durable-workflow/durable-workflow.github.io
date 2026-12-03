@@ -38,7 +38,7 @@ function HomepageHeader() {
             </Link>
           ))}
           <Link className={styles.startLink} to={identityLinks.go}>
-            <span><strong>Go</strong><small><Translate id="identity.sdkPreviewGuide">Preview SDK guide, no release yet</Translate></small></span><span aria-hidden="true">↗</span>
+            <span><strong>Go</strong><small><Translate id="identity.sdkPreviewGuide">Preview SDK guide, v0.1.0</Translate></small></span><span aria-hidden="true">↗</span>
           </Link>
           <p className={styles.cardNote}><Translate id="identity.runtimeNote">Run the Server yourself or connect to managed Cloud.</Translate></p>
         </div>

@@ -62,10 +62,10 @@ com versionamento separado.
   filhos, novas tentativas/tempos limite de atividades, sinais, consultas por
   replay, cancelamento/término forçado e resultados tipados. Não é apenas
   um adaptador de protocolo.
-- Go está em prévia e ainda não tem versão com tag. Permite criar workflows,
-  atividades, sinais, consultas e atualizações tipados sobre o mesmo
-  protocolo; consulte o [guia do SDK Go](/docs/polyglot/go/) para conhecer
-  seu escopo atual.
+- Go `v0.1.0` está disponível como prévia instalável. O SDK oferece workflows,
+  atividades, sinais, consultas e atualizações tipados com o mesmo protocolo.
+  Consulte o [guia do SDK Go](/docs/polyglot/go/) para conhecer o escopo atual.
+  [Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 Os SDKs publicados e a prévia do Go usam o mesmo modelo de execução durável e
 protocolo público.

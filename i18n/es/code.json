@@ -107,7 +107,7 @@
   "identity.embedded": {"message": "Integrado en tu aplicación"},
   "identity.sdkGuide": {"message": "Guía del SDK y referencia de la API"},
   "identity.sdkPreview": {"message": "versión preliminar"},
-  "identity.sdkPreviewGuide": {"message": "Guía del SDK en versión preliminar, aún sin versión publicada"},
+  "identity.sdkPreviewGuide": {"message": "Guía del SDK en versión preliminar, v0.1.0"},
   "identity.runtimeNote": {"message": "Ejecuta tu propio Server o conéctate a Cloud administrado."},
   "identity.footerDescription": {"message": "Aloja Server o utiliza Cloud."},
   "identity.run": {"message": "Ejecución"},

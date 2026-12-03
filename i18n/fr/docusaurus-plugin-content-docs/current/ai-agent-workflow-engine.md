@@ -63,10 +63,11 @@ avec son propre versionnage.
   temporisateurs durables, workflows enfants, nouvelles tentatives et délais
   d’activité, signaux, requêtes de lecture par relecture, annulations, arrêts
   forcés et résultats typés. Il ne se limite pas à adapter le protocole.
-- Go est en préversion et n’a pas de version publiée avec un tag. Il permet
-  d’écrire des workflows, activités, signaux, requêtes de lecture et mises à
-  jour typés sur le même protocole ; consultez le
-  [guide du SDK Go](/docs/polyglot/go/) pour son périmètre actuel.
+- Go `v0.1.0` est disponible en préversion installable. Il prend en charge les
+  workflows, activités, signaux, requêtes et mises à jour typés via le même
+  protocole. Consultez le [guide du SDK Go](/docs/polyglot/go/) pour connaître
+  son périmètre actuel.
+  [Qualification de la préversion](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 Les SDK publiés et la préversion Go reposent sur le même modèle d’exécution
 durable et le même protocole public. Les workflows enfants et activités entre

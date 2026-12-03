@@ -38,8 +38,9 @@ The logo sits on an unchanging Paper chip (`#F6F7F5`, 8px radius, 4px padding)
 in dark mode. The main brand link returns to the site's landing page.
 
 Global navigation order: **Docs / SDKs / Cloud / Pricing / Status**. SDKs opens
-Python / Rust / PHP / Go, with Go marked as a preview until its first tagged
-release. Indicate the current surface with bold Ink and an accessible
+Python / Rust / PHP / Go, with Go marked as a preview at `v0.1.0`. Keep the
+preview label until the [qualification gates](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739) are met. Indicate the
+current surface with bold Ink and an accessible
 current-page state. Include GitHub and a contextual action (Get started,
 Dashboard or Subscribe). Keep keyboard focus visible. The switcher must open
 with keyboard and pointer, close with Escape, and retain ordinary link behavior.
