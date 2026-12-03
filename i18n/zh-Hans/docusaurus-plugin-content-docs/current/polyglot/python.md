@@ -585,6 +585,14 @@ class ApprovalWorkflow:
 
 Python Worker 通过向 Server 返回查询任务结果来完成 Server 路由的查询。对于声明的更新验证器，Worker 改为接收专用验证任务，重放权威工作流状态，并仅调用验证器。验证成功之前，Server 不会记录已接受更新，也不会派发更新处理器。除非发现结果公布同步接受前契约，否则带验证器的 Worker 拒绝注册；拒绝、缺失或不兼容 Worker、Worker 丢失、超时，以及被隔离的重复或过时完成，仍是明确的类型化结果。PHP 和 Rust 当前不提供更新验证器编写 API，会在其工作流契约中公布这一缺失，而不是声称验证器对等。
 
+### 更新输入和重放失败 {#update-input-and-replay-failures}
+
+从 Python SDK 2.37.0 开始，如果 Worker 无法解码新领取的更新参数，或无法将它们绑定到类型化处理器，Worker 会在调用处理器之前让该更新失败。Worker 会报告 `update_argument_decode_failed` 和固定消息，工作流运行会继续。
+
+在 Native Server 3.35.0 中，调用方收到的更新失败回执包含失败消息和 ID。异常类型只出现在未受保护的 `UpdateCompleted` 历史事件中。启用载荷保护后，Native 会记录 `ProtectedUpdateFailed`，并返回通用消息“Protected update execution failed.”。[Server #1508](https://github.com/durable-workflow/server/issues/1508) 跟踪为受保护的失败保留固定代码的工作。
+
+重放时如果无法读取已持久化更新的输入或结果，工作流任务会以 `payload_type_mismatch` 失败，并报告历史事件的序列号。如果缺少处理器，任务会以 `update_handler_unavailable` 失败。两种情况下，兼容的 Worker 都可以恢复同一次运行。重放历史中已成功的更新时，如果处理器抛出异常、结果编码失败或结果不同，`recorded_command_detail_mismatch` 会阻止重放，并需要修复。
+
 ### 处理器生命周期 {#handler-lifecycle}
 
 **已发布的验证功能。** Python SDK 2.6.2 引入了以下处理器保护。Server 路由的异步查询和更新验证器仍然受支持。修正后的范围见 [SDK #177](https://github.com/durable-workflow/sdk-python/issues/177#issuecomment-6296781770)。
@@ -594,7 +602,7 @@ Python Worker 通过向 Server 返回查询任务结果来完成 Server 路由�
 | 处理器 | 支持的形式及失败结果 |
 | --- | --- |
 | `@workflow.signal` | 同步函数。重放期间应用信号时抛出异常，会导致工作流运行失败。 |
-| `@workflow.update` | 同步函数。处理器异常会导致该更新失败。 |
+| `@workflow.update` | 同步函数。处理新领取的更新时，处理器抛出的异常会导致该更新失败。 |
 | `@workflow.update_validator` 或 `@update_method.validator` | Worker 下的同步函数或 `async def`。异常会在接受更新前将其拒绝。 |
 | `@workflow.query` | Worker 下的同步函数或 `async def`。处理器异常会使查询失败，而不是使工作流运行失败。 |
 

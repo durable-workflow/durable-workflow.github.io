@@ -960,7 +960,7 @@ Worker は `Worker::register_update` で名前付きハンドラーを登録し�
 自ら変換する Avro 更新ハンドラーは、変換に失敗したときに
 `Error::UpdateArgumentDecode` を返せます。
 
-古いランタイムでは、保護された更新に汎用メッセージが返り、理由が省略されることがあります。
+Native Server 3.35.0 では、呼び出し元に返る更新失敗のレシートに失敗メッセージと ID が含まれます。例外タイプは、保護されていない更新の履歴イベント `UpdateCompleted` にのみ記録されます。ペイロード保護を使うと、Native は `ProtectedUpdateFailed` を記録し、汎用メッセージ「Protected update execution failed.」を返します。[Server #1508](https://github.com/durable-workflow/server/issues/1508) では、保護された失敗に固定コードを保持する作業を追跡しています。
 
 ワーカーが履歴に確定した更新の入力や結果をデコードできない場合、ワークフロー
 タスクは `payload_type_mismatch` と履歴イベントのシーケンス番号を報告します。

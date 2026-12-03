@@ -1263,8 +1263,7 @@ des Laufs, des Updates und des Fehlers abrufen. Bindet ein Avro-Update-Handler
 seine Argumente selbst, kann er bei einem Bindungsfehler
 `Error::UpdateArgumentDecode` zurückgeben.
 
-Ältere Laufzeiten können bei einem geschützten Update eine allgemeine Meldung
-zurückgeben und den Fehlergrund auslassen.
+In Native Server 3.35.0 enthält der Fehlerbeleg für den Aufrufer eine Meldung und eine Fehler-ID. Der Ausnahmetyp steht nur beim ungeschützten Ereignis `UpdateCompleted` im Verlauf. Mit Payload-Schutz zeichnet Native `ProtectedUpdateFailed` auf und gibt die allgemeine Meldung „Protected update execution failed.“ zurück. [Server #1508](https://github.com/durable-workflow/server/issues/1508) verfolgt den Erhalt des festen Codes für geschützte Fehler.
 
 Kann ein Worker die Eingabe oder das Ergebnis eines festgeschriebenen Updates
 nicht dekodieren, meldet der Workflow-Task `payload_type_mismatch` und die

@@ -1232,8 +1232,7 @@ identificadores do workflow, da execução, da atualização e da falha. Um
 handler Avro que faz a conversão dos próprios argumentos pode retornar
 `Error::UpdateArgumentDecode` se essa conversão falhar.
 
-Runtimes antigos podem retornar uma mensagem genérica e omitir o motivo de
-uma atualização protegida.
+No Native Server 3.35.0, o recibo de falha entregue ao chamador contém uma mensagem e um ID de falha. O tipo de exceção aparece somente no evento de histórico `UpdateCompleted` sem proteção. Com proteção de payload, o Native registra `ProtectedUpdateFailed` e devolve a mensagem genérica “Protected update execution failed.”. [Server #1508](https://github.com/durable-workflow/server/issues/1508) acompanha a preservação do código fixo em falhas protegidas.
 
 Se um worker não conseguir decodificar a entrada ou o resultado de uma
 atualização persistida, a tarefa do workflow informa `payload_type_mismatch`

@@ -941,7 +941,7 @@ Worker 用 `Worker::register_update` 注册具名处理器；处理器直接消�
 工作流、运行、更新和失败的标识符。自行绑定参数的 Avro 更新处理器可以在
 绑定失败时返回 `Error::UpdateArgumentDecode`。
 
-较旧的运行时可能会为受保护的更新返回通用消息，并省略失败原因。
+在 Native Server 3.35.0 中，调用方收到的更新失败回执包含失败消息和 ID。异常类型只出现在未受保护的 `UpdateCompleted` 历史事件中。启用载荷保护后，Native 会记录 `ProtectedUpdateFailed`，并返回通用消息“Protected update execution failed.”。[Server #1508](https://github.com/durable-workflow/server/issues/1508) 跟踪为受保护的失败保留固定代码的工作。
 
 如果 Worker 无法解码已持久化更新的输入或结果，工作流任务会报告
 `payload_type_mismatch` 和历史事件的序列号。兼容的 Worker 可以恢复同一次运行。

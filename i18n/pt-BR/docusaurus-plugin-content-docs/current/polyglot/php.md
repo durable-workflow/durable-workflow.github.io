@@ -589,6 +589,12 @@ Essas leituras GET exigem a capability `update_outcome_reads` (Server nativo 3.6
 
 O [guia PHP publicado](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update) mostra o handler e a jornada do cliente. Os [controles com PHP 3.18.1 instalado / Server nativo 3.9.1](https://github.com/durable-workflow/sdk-php/pull/411#issuecomment-6855609359) verificam leituras de pendente até concluído com null sem uma segunda admissão, além do [tratamento do tamanho de conclusão](./server-config-reference.md#workflow-task-completion-size). Essa evidência não estabelece aceitação completa de chaves no #216 compartilhado nem suporte nativo a limpeza por timeout.
 
+### Falhas de entrada e replay de atualizações {#update-input-and-replay-failures}
+
+A partir do SDK PHP 3.44.0, um worker que não conseguir decodificar ou vincular os argumentos de uma atualização atribuída informa `update_argument_decode_failed` com texto fixo antes de chamar o handler. A atualização falha e a execução continua. Durante o replay, argumentos ilegíveis de uma atualização persistida fazem a tarefa do workflow falhar com `payload_type_mismatch` e a sequência do evento no histórico. Um worker compatível pode retomar a mesma execução. O PHP lê atualizações registradas com `updates()` sem executar novamente seus handlers.
+
+No Native Server 3.35.0, o recibo de falha entregue ao chamador contém uma mensagem e um ID de falha. O tipo de exceção aparece somente no evento de histórico `UpdateCompleted` sem proteção. Com proteção de payload, o Native registra `ProtectedUpdateFailed` e devolve a mensagem genérica “Protected update execution failed.”. [Server #1508](https://github.com/durable-workflow/server/issues/1508) acompanha a preservação do código fixo em falhas protegidas.
+
 ## Atualizar para o SDK PHP 3.12 a 3.14 {#upgrade-to-3-12-through-3-14}
 
 PHP `^8.1`, os pisos da ponte Laravel, o protocolo de workers `1.20` e o plano de controle `2` não mudam em relação à 3.11. Verifique estas mudanças de comportamento antes de implantar:

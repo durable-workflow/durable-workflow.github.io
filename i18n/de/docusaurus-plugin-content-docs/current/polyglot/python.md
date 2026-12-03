@@ -748,6 +748,14 @@ Ergebnisse. PHP und Rust bieten derzeit keine APIs zur Update-Validator-Implemen
 und melden diese Abwesenheit in ihren Workflow-Verträgen, statt
 Validator-Parität zu beanspruchen.
 
+### Fehler bei Update-Eingaben und beim Replay {#update-input-and-replay-failures}
+
+Seit Python SDK 2.37.0 lässt ein Worker das neu zugewiesene Update vor dem Handler-Aufruf fehlschlagen, wenn er dessen Argumente nicht dekodieren oder an einen typisierten Handler binden kann. Er meldet `update_argument_decode_failed` mit einer festen Meldung. Der Workflow-Lauf wird fortgesetzt.
+
+In Native Server 3.35.0 enthält der Fehlerbeleg für den Aufrufer eine Meldung und eine Fehler-ID. Der Ausnahmetyp steht nur beim ungeschützten Ereignis `UpdateCompleted` im Verlauf. Mit Payload-Schutz zeichnet Native `ProtectedUpdateFailed` auf und gibt die allgemeine Meldung „Protected update execution failed.“ zurück. [Server #1508](https://github.com/durable-workflow/server/issues/1508) verfolgt den Erhalt des festen Codes für geschützte Fehler.
+
+Kann der Worker beim Replay die Eingabe oder das Ergebnis eines festgeschriebenen Updates nicht lesen, schlägt der Workflow-Task mit `payload_type_mismatch` und der Sequenznummer des Verlaufsereignisses fehl. Bei einem fehlenden Handler lautet der Fehler `update_handler_unavailable`. In beiden Fällen kann ein kompatibler Worker denselben Lauf fortsetzen. Führt das Replay eines aufgezeichneten Erfolgs zu einer Handler-Ausnahme, einem Kodierungsfehler oder einem abweichenden Ergebnis, blockiert `recorded_command_detail_mismatch` das Replay und erfordert eine Reparatur.
+
 ### Lebenszyklus der Handler {#handler-lifecycle}
 
 **Veröffentlichte Validierung.** Python SDK 2.6.2 hat die folgenden Handler-Schutzprüfungen eingeführt. Asynchrone, vom Server geroutete Abfragen und Update-Validatoren werden weiterhin unterstützt. Den korrigierten Umfang beschreibt [SDK #177](https://github.com/durable-workflow/sdk-python/issues/177#issuecomment-6296781770).
@@ -757,7 +765,7 @@ Jedes Replay erstellt vor der Ausführung von `run()` eine neue Workflow-Instanz
 | Handler | Unterstützte Form und Fehlerfolge |
 | --- | --- |
 | `@workflow.signal` | Synchrone Funktion. Eine Ausnahme beim Anwenden des Signals während des Replays lässt den Workflow-Lauf fehlschlagen. |
-| `@workflow.update` | Synchrone Funktion. Eine Handler-Ausnahme lässt dieses Update fehlschlagen. |
+| `@workflow.update` | Synchrone Funktion. Eine Handler-Ausnahme bei einem neu zugewiesenen Update lässt dieses Update fehlschlagen. |
 | `@workflow.update_validator` oder `@update_method.validator` | Synchrone Funktion oder `async def` unter dem Worker. Eine Ausnahme lehnt das Update vor seiner Annahme ab. |
 | `@workflow.query` | Synchrone Funktion oder `async def` unter dem Worker. Eine Handler-Ausnahme lässt die Abfrage fehlschlagen, nicht den Workflow-Lauf. |
 

@@ -593,6 +593,12 @@ Estas lecturas GET requieren la capacidad `update_outcome_reads` (Server nativo 
 
 La [guía PHP publicada](https://php.durable-workflow.com/build/messages/#apply-a-tracked-update) muestra el manejador y el recorrido del cliente. Los [controles con PHP 3.18.1 instalado / Server nativo 3.9.1](https://github.com/durable-workflow/sdk-php/pull/411#issuecomment-6855609359) verifican lecturas de pendiente a completado con null sin una segunda admisión, además del [manejo del tamaño de finalización](./server-config-reference.md#workflow-task-completion-size). Esta evidencia no establece aceptación completa de claves bajo el #216 compartido ni soporte nativo de limpieza por timeout.
 
+### Fallos de entrada y reproducción de actualizaciones {#update-input-and-replay-failures}
+
+A partir del SDK de PHP 3.44.0, un worker que no puede decodificar o vincular los argumentos de una actualización asignada informa de `update_argument_decode_failed` con texto fijo antes de llamar al manejador. La actualización falla y la ejecución continúa. Durante la reproducción, los argumentos ilegibles de una actualización confirmada hacen fallar la tarea del workflow con `payload_type_mismatch` y la secuencia del evento en el historial. Un worker compatible puede reanudar la misma ejecución. PHP lee las actualizaciones registradas con `updates()` sin volver a ejecutar sus manejadores.
+
+En Native Server 3.35.0, el recibo de la actualización fallida incluye un mensaje y un ID de fallo. El tipo de excepción solo aparece en el evento de historial `UpdateCompleted` sin protección. Con protección de payloads, Native registra `ProtectedUpdateFailed` y devuelve el mensaje genérico «Protected update execution failed.». [Server #1508](https://github.com/durable-workflow/server/issues/1508) sigue el trabajo para conservar el código fijo en los fallos protegidos.
+
 ## Actualizar a PHP SDK 3.12 a 3.14 {#upgrade-to-3-12-through-3-14}
 
 PHP `^8.1`, los mínimos del puente Laravel, el protocolo de workers `1.20` y el plano de control `2` no cambian respecto a 3.11. Revise estos cambios de comportamiento antes de desplegar:

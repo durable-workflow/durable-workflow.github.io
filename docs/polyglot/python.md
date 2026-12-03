@@ -815,6 +815,28 @@ duplicate or stale completion remain explicit typed outcomes. PHP and Rust do
 not currently expose update-validator authoring APIs and advertise that absence
 in their workflow contracts rather than claiming validator parity.
 
+### Update input and replay failures {#update-input-and-replay-failures}
+
+With Python SDK 2.37.0 or later, if a worker cannot decode the arguments of a
+newly claimed update or bind them to a typed handler, it fails the update
+before calling the handler. The worker reports `update_argument_decode_failed`
+with a fixed message, and the workflow run continues.
+
+On Native Server 3.35.0, the caller's failed update receipt carries a failure
+message and ID. The exception type appears in the unprotected
+`UpdateCompleted` history event only. With payload protection, Native records
+`ProtectedUpdateFailed` and returns the generic message “Protected update
+execution failed.” [Server #1508](https://github.com/durable-workflow/server/issues/1508)
+tracks preserving the fixed code for protected failures.
+
+An unreadable input or result from a committed update during replay faults the
+workflow task with `payload_type_mismatch` and the history event sequence. A
+missing handler faults it with `update_handler_unavailable`. A compatible
+worker can resume the same run in either case. During replay of a recorded
+success, a handler exception, an encoding failure, or a changed result
+produces `recorded_command_detail_mismatch`, which blocks replay and requires
+repair.
+
 ### Handler lifecycle {#handler-lifecycle}
 
 **Released validation.** Python SDK 2.6.2 introduced the handler guards below. Server-routed asynchronous queries and update validators remain supported. See [SDK #177](https://github.com/durable-workflow/sdk-python/issues/177#issuecomment-6296781770) for the corrected scope.
@@ -824,7 +846,7 @@ Every replay constructs a fresh workflow instance before executing `run()`. Sign
 | Handler | Supported form and failure outcome |
 | --- | --- |
 | `@workflow.signal` | Synchronous function. An exception while applying the signal during replay fails the workflow run. |
-| `@workflow.update` | Synchronous function. A handler exception fails that update. |
+| `@workflow.update` | Synchronous function. A handler exception during a newly claimed update fails that update. |
 | `@workflow.update_validator` or `@update_method.validator` | Synchronous function or `async def` under the Worker. An exception rejects the update before acceptance. |
 | `@workflow.query` | Synchronous function or `async def` under the Worker. A handler exception fails the query, not the workflow run. |
 
