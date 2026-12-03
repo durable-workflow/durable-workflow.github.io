@@ -103,6 +103,8 @@ abgeleitet, daher ändert das Umbenennen einer Funktion die Historie nicht. Ein
 in einem anderen SDK geschriebener Workflow oder eine dort geschriebene
 Aktivität wird unter demselben Namen aufgerufen.
 
+Das SDK bereinigt Namen nach den Regeln des Servers, bevor es sie überträgt.
+
 ```go
 package orders
 
@@ -450,7 +452,7 @@ terminieren.
   bleibt im Prozess für `errors.Is` und `errors.As` verfügbar. `NonRetryable`
   wird an jeder Stelle einer Wrap-Kette berücksichtigt. Andere Fehler werden
   mit dem Typ `GoActivityFailure` gemeldet.
-- **Aktivitätsergebnisse.** Verwenden Sie im Workflow-Code `errors.As`, um einen gespeicherten endgültigen Fehler oder Timeout als `*dw.ActivityError` auszulesen. Bei Anwendungsfehlern enthält `Cause` den übertragbaren Typ, die Meldung, das Wiederholungsflag und die decodierten Details. Bei einem Timeout lesen Sie `TimeoutKind`.
+- **Aktivitätsergebnisse.** Verwenden Sie im Workflow-Code `errors.As`, um einen gespeicherten endgültigen Fehler oder Timeout als `*dw.ActivityError` auszulesen. Bei Anwendungsfehlern enthält `Cause` den übertragbaren Typ, die Meldung, das Wiederholungsflag und die decodierten Details. Ein Timeout hat einen `TimeoutKind` und `Cause` ist `nil`. Verwenden Sie `errors.As` mit dem Zieltyp `*dw.ApplicationError` für einen Anwendungsfehler.
 - **Workflow-Fehler.** In der Vorschau lässt ein vom Workflow-Code
   zurückgegebener Fehler, ein Panic oder eine Replay-Abweichung den
   Workflow-Task fehlschlagen, nicht die Ausführung. Die Ausführung bleibt

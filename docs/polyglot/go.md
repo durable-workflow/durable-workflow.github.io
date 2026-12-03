@@ -99,6 +99,8 @@ bound to its Go types through a typed reference. Names never come from Go
 function symbols, so renaming a function does not change history. A workflow
 or activity written in another SDK is called by the same name.
 
+The SDK trims names using the Server’s rules before using them on the wire.
+
 ```go
 package orders
 
@@ -431,7 +433,7 @@ fails. Termination is not available in the Go client yet. Use the
   stays available to `errors.Is` and `errors.As` in the process.
   `NonRetryable` is honored anywhere in a wrap chain. Other errors are
   reported with the type `GoActivityFailure`.
-- **Activity outcomes.** In workflow code, use `errors.As` to read a recorded terminal failure or timeout as `*dw.ActivityError`. For an application failure, `Cause` contains the portable type, message, retry flag and decoded details. For a timeout, read `TimeoutKind`.
+- **Activity outcomes.** In workflow code, use `errors.As` to read a recorded terminal failure or timeout as `*dw.ActivityError`. For an application failure, `Cause` contains the portable type, message, retry flag and decoded details. A timeout has a `TimeoutKind` and a nil `Cause`. Use `errors.As` with an `*dw.ApplicationError` target for an application failure.
 - **Workflow errors.** In the preview, an error returned from workflow code,
   a panic, or a replay mismatch fails the workflow task, not the run. The run
   stays open and a fixed worker can resume it.

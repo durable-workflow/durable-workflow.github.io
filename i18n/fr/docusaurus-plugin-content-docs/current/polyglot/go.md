@@ -101,6 +101,8 @@ proviennent jamais des symboles de fonction Go : renommer une fonction ne
 modifie donc pas l’historique. Un workflow ou une activité écrit avec un autre
 SDK s’appelle par le même nom.
 
+Le SDK supprime les caractères aux extrémités des noms selon les règles du Server avant de les transmettre.
+
 ```go
 package orders
 
@@ -447,7 +449,7 @@ autre SDK pour arrêter de force une exécution.
   processus. `NonRetryable` est respecté à n’importe quel niveau d’une chaîne
   d’enveloppement. Les autres erreurs sont signalées avec le type
   `GoActivityFailure`.
-- **Résultats d’activité.** Dans le code du workflow, utilisez `errors.As` pour lire un échec définitif ou un dépassement de délai enregistré sous la forme d’une `*dw.ActivityError`. Pour une erreur applicative, `Cause` contient le type portable, le message, l’indicateur de nouvelle tentative et les détails décodés. En cas de dépassement de délai, lisez `TimeoutKind`.
+- **Résultats d’activité.** Dans le code du workflow, utilisez `errors.As` pour lire un échec définitif ou un dépassement de délai enregistré sous la forme d’une `*dw.ActivityError`. Pour une erreur applicative, `Cause` contient le type portable, le message, l’indicateur de nouvelle tentative et les détails décodés. Un dépassement de délai renseigne `TimeoutKind` et laisse `Cause` à `nil`. Pour une erreur applicative, utilisez `errors.As` avec une cible de type `*dw.ApplicationError`.
 - **Erreurs de workflow.** Dans la préversion, une erreur renvoyée par le code
   de workflow, une panique ou une divergence de relecture fait échouer la
   tâche de workflow, et non l’exécution. L’exécution reste ouverte et un

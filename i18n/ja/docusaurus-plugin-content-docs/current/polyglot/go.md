@@ -97,6 +97,8 @@ DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)
 関数名を変更しても履歴は変わりません。別の SDK で記述したワークフローやアクティビティも、
 同じ名前で呼び出します。
 
+SDK は送信前に、Server と同じ規則で名前の前後にある文字を取り除きます。
+
 ```go
 package orders
 
@@ -415,7 +417,7 @@ receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
   `Details` は Server に報告され、`Cause` はプロセス内で `errors.Is` と `errors.As` から
   引き続き利用できます。`NonRetryable` はラップチェーンのどこにあっても尊重されます。
   その他のエラーは `GoActivityFailure` という型で報告されます。
-- **アクティビティの結果。** ワークフローコードでは、`errors.As` で記録された最終的な失敗やタイムアウトを `*dw.ActivityError` として読み取れます。アプリケーションエラーの場合、`Cause` には移植可能な型、メッセージ、再試行フラグ、デコードされた詳細が含まれます。タイムアウトの場合は `TimeoutKind` を参照します。
+- **アクティビティの結果。** ワークフローコードでは、`errors.As` で記録された最終的な失敗やタイムアウトを `*dw.ActivityError` として読み取れます。アプリケーションエラーの場合、`Cause` には移植可能な型、メッセージ、再試行フラグ、デコードされた詳細が含まれます。タイムアウトには `TimeoutKind` があり、`Cause` は `nil` です。アプリケーションエラーを取得するには、`*dw.ApplicationError` を対象として `errors.As` を使います。
 - **ワークフローのエラー。** プレビュー版では、ワークフローコードが返したエラー、panic、
   リプレイの不一致は、実行ではなくワークフロータスクを失敗させます。実行は開いたままで、
   修正済みの Worker が再開できます。

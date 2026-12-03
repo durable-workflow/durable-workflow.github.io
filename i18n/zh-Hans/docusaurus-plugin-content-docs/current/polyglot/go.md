@@ -84,6 +84,8 @@ DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)
 
 每个工作流、活动、信号、查询和更新都有一个显式的传输名称，并通过类型化引用绑定到对应的 Go 类型。名称从不取自 Go 函数符号，因此重命名函数不会改变历史。用其他 SDK 编写的工作流或活动也通过相同的名称调用。
 
+SDK 在传输前按照与 Server 相同的规则修剪名称首尾的字符。
+
 ```go
 package orders
 
@@ -341,7 +343,7 @@ receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
 ## 错误 {#errors}
 
 - **活动失败。** 返回 `*dw.ApplicationError` 可以控制失败如何跨越进程边界。它的 `Type`、`Message`、`NonRetryable` 标志和 `Details` 会报告给 Server，而 `Cause` 在进程内仍可供 `errors.Is` 和 `errors.As` 使用。`NonRetryable` 在包装链中的任何位置都会生效。其他错误以类型 `GoActivityFailure` 报告。
-- **活动结果。** 在工作流代码中，使用 `errors.As` 将已记录的最终失败或超时读取为 `*dw.ActivityError`。对于应用错误，`Cause` 包含可跨 SDK 传递的类型、消息、重试标志和解码后的详情。发生超时时，请读取 `TimeoutKind`。
+- **活动结果。** 在工作流代码中，使用 `errors.As` 将已记录的最终失败或超时读取为 `*dw.ActivityError`。对于应用错误，`Cause` 包含可跨 SDK 传递的类型、消息、重试标志和解码后的详情。超时会记录 `TimeoutKind`，且 `Cause` 为 `nil`。要获取应用错误，请以 `*dw.ApplicationError` 为目标类型调用 `errors.As`。
 - **工作流错误。** 在预览版中，工作流代码返回的错误、panic 或重放不匹配会使工作流任务失败，而不会使运行失败。运行保持打开状态，修复后的 Worker 可以恢复它。
 - **重放偏差。** `*worker.ShapeMismatch` 会报告编写的命令和已记录的命令、历史序号、源代码行，以及稳定的 `Reason`，例如 `recorded_command_mismatch`、`recorded_command_detail_mismatch`、`timer_delay_mismatch` 或 `activity_identity_mismatch`。重放期间无法解码的负载会产生 `payload_type_mismatch`，并附带已记录的历史序号。
 - **客户端错误。** 失败的请求返回 `*client.Error`，其中包含 `Operation`、`Endpoint`、`Code`、`StatusCode`，以及可能存在的 `RetryAfterSeconds`。运行未完成时，`Result` 返回一个 `*client.Error`，其 `Code` 为 `failed`、`cancelled` 或 `terminated`。
