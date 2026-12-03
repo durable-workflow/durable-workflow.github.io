@@ -19,7 +19,7 @@ keywords:
 
 :::caution Попередня версія
 
-Go SDK `v0.1.0` — попередня версія для розробки й оцінювання. API може змінитися до v1. Перш ніж завершити етап попередньої версії, ще потрібно перевірити replay між релізами, повне відновлення після помилок декодування та життєвий цикл воркерів із встановленим SDK. [Кваліфікація попередньої версії](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+Go SDK `v0.2.0` — попередня версія для розробки й оцінювання. API може змінитися до v1. Перш ніж завершити етап попередньої версії, ще потрібно перевірити replay між релізами, повне відновлення після помилок декодування та життєвий цикл воркерів із встановленим SDK. [Кваліфікація попередньої версії](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 :::
 
@@ -61,7 +61,7 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 Установіть опубліковану попередню версію у своєму модулі Go:
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.1.0
+go get go.durable-workflow.com/sdk@v0.2.0
 ```
 
 ## Запуск першого workflow {#run-from-source}
@@ -82,16 +82,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 У другому терміналі відкрийте порожній каталог. Замініть `PORT` на порт, оголошений сервером, а `/path/to/workdir` — на каталог, який було виведено в першому терміналі:
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.1.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.2.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.1.0
+go get go.durable-workflow.com/sdk@v0.2.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 Приклад реєструє Go worker, запускає run, завершує його завдання workflow
 і виводить `Hello, Durable Workflow!`.
 
-[Короткий посібник у репозиторії](https://github.com/durable-workflow/sdk-go/tree/v0.1.0#run-your-first-workflow) також показує, як запустити приклад із локальної копії репозиторію.
+[Короткий посібник у репозиторії](https://github.com/durable-workflow/sdk-go/tree/v0.2.0#run-your-first-workflow) також показує, як запустити приклад із локальної копії репозиторію.
 
 ## Імена workflows та activities {#typed-references}
 
@@ -100,6 +100,8 @@ DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)
 беруться із символів функцій Go, тому перейменування функції не змінює
 історію. Workflow або activity, написані в іншому SDK, викликаються за тим
 самим іменем.
+
+Перед передаванням імен SDK обрізає їх за тими самими правилами, що й Server.
 
 ```go
 package orders
@@ -142,6 +144,7 @@ Durable-операції — це функції пакета `workflow`:
 | Операція | Поведінка |
 | --- | --- |
 | `workflow.CallActivity(ctx, ref, input)` | Планує віддалену activity й очікує її типізований результат. |
+| `workflow.CallActivityWithOptions(ctx, ref, input, options)` | Задає чергу, граничні строки та політику повторних спроб для цього виклику activity. |
 | `workflow.Sleep(ctx, duration)` | Очікує на durable timer. Тривалість — додатне ціле число секунд. |
 | `workflow.AwaitSignal(ctx, ref)` | Очікує наступні вхідні дані signal. |
 | `workflow.AwaitCondition(ctx, options, predicate)` | Очікує, доки предикат над станом workflow стане істинним, з необов'язковим тайм-аутом. |
@@ -207,10 +210,7 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 }
 ```
 
-Попередня версія відтворює операції по одній. Вона ще не надає дочірніх
-workflows, паралельних груп і груп першого завершення, маркерів версій, sagas,
-параметрів activity чи обробки скасування на боці workflow. Див.
-[Ще не підтримується](#not-yet-supported).
+Попередня версія відтворює операції по одній. Решту обмежень описано в розділі [Ще не підтримується](#not-yet-supported).
 
 ## Activities {#activities}
 
@@ -241,8 +241,7 @@ func chargeCard(ctx context.Context, input ChargeInput) (string, error) {
   `worker.ErrActivityWorkerLost`, коли Server відхиляє claim worker,
   `worker.ErrWorkerShutdown`, коли worker зупиняється, або
   `*worker.ActivityTimeoutError` із видом тайм-ауту в `Kind`.
-- **Retries і тайм-аути.** Попередня версія не має параметрів activity для
-  окремих викликів, тому діють типові значення Server.
+- **Повторні спроби й тайм-аути.** Використовуйте `workflow.CallActivityWithOptions(ctx, ref, input, options)`, щоб задати чергу, граничні строки та політику повторних спроб. Тайм-аути й затримки між спробами задаються цілими секундами.
 
 ## Реєстрація та запуск worker {#worker}
 
@@ -364,6 +363,11 @@ durable-операції.
 
 ## Queries {#queries}
 
+Для запитів Go потрібен Native Server 3.30.0 або новішої версії. Worker
+потребує годинника replay, який Server передає разом із завданнями запиту.
+Сервер розробки, що постачається з CLI 2.15.0, повертає HTTP 409
+(`query_rejected`) на запити Go.
+
 Зареєструйте обробник query через `worker.RegisterQuery` і викликайте його
 через `client.Query`:
 
@@ -443,10 +447,10 @@ Go поки недоступне. Щоб примусово завершити r
   доступним для `errors.Is` і `errors.As` усередині процесу.
   `NonRetryable` враховується в будь-якому місці ланцюжка обгорток. Інші
   помилки передаються з типом `GoActivityFailure`.
+- **Результати activity.** У коді workflow використовуйте `errors.As`, щоб прочитати записаний остаточний збій або тайм-аут як `*dw.ActivityError`. Для помилки застосунку `Cause` містить переносний тип, повідомлення, прапорець повторної спроби й декодовані деталі. Тайм-аут має `TimeoutKind`, а його `Cause` дорівнює `nil`. Для помилки застосунку використовуйте `errors.As` із цільовим типом `*dw.ApplicationError`.
 - **Помилки workflow.** У попередній версії помилка, повернена з коду workflow,
   panic або розбіжність під час replay спричиняють збій завдання workflow, а не
   run. Run лишається відкритим, і виправлений worker може його відновити.
-  Workflow поки не може перехопити остаточний збій activity.
 - **Розбіжність replay.** `*worker.ShapeMismatch` повідомляє авторську
   й записану команди, порядковий номер в історії, рядок вихідного коду та
   сталий `Reason`, наприклад `recorded_command_mismatch`,
@@ -531,11 +535,11 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 Попередня версія поки не надає:
 
+- запитів Go на сервері розробки, що постачається з CLI 2.15.0 (див. [Queries](#queries))
 - дочірніх workflows, паралельних груп і вибору першого завершення
-- параметрів activity для окремих викликів, як-от тайм-аутів і політик
-  повторних спроб, а також локальних activities
+- локальних activities
 - маркерів версій і компенсації saga
-- обробки скасування та збоїв activity на боці workflow
+- обробки скасування на боці workflow
 - операцій termination, describe і list у клієнті
 - потоків workflow, schedules, захисту payload, сеансів worker і sticky
   execution

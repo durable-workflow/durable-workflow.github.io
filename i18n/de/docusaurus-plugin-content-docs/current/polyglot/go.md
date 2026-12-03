@@ -19,7 +19,7 @@ keywords:
 
 :::caution Vorschau
 
-Das Go SDK `v0.1.0` ist eine Vorschau für Entwicklung und Evaluierung. Die API kann sich vor v1 ändern. Releaseübergreifendes Replay, die vollständige Wiederherstellung nach Decodierfehlern und die Worker-Lebenszyklustests mit dem installierten SDK müssen für das Ende der Vorschau noch geprüft werden. [Qualifizierung der Vorschau](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+Das Go SDK `v0.2.0` ist eine Vorschau für Entwicklung und Evaluierung. Die API kann sich vor v1 ändern. Releaseübergreifendes Replay, die vollständige Wiederherstellung nach Decodierfehlern und die Worker-Lebenszyklustests mit dem installierten SDK müssen für das Ende der Vorschau noch geprüft werden. [Qualifizierung der Vorschau](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 :::
 
@@ -62,7 +62,7 @@ Ergebnisse mit PHP-, Python- und Rust-Workern austauscht.
 Installieren Sie die veröffentlichte Vorschau in Ihrem Go-Modul:
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.1.0
+go get go.durable-workflow.com/sdk@v0.2.0
 ```
 
 ## Den ersten Workflow ausführen {#run-from-source}
@@ -83,16 +83,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 Öffnen Sie in einem zweiten Terminal ein leeres Verzeichnis. Ersetzen Sie `PORT` durch den vom Server ausgegebenen Port und `/path/to/workdir` durch das im ersten Terminal ausgegebene Verzeichnis:
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.1.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.2.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.1.0
+go get go.durable-workflow.com/sdk@v0.2.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 Das Beispiel registriert einen Go-Worker, startet eine Ausführung, schließt
 deren Workflow-Task ab und gibt `Hello, Durable Workflow!` aus.
 
-Die [Schnellstartanleitung im Repository](https://github.com/durable-workflow/sdk-go/tree/v0.1.0#run-your-first-workflow) zeigt auch, wie Sie das Beispiel aus einer lokalen Kopie des Repositorys ausführen.
+Die [Schnellstartanleitung im Repository](https://github.com/durable-workflow/sdk-go/tree/v0.2.0#run-your-first-workflow) zeigt auch, wie Sie das Beispiel aus einer lokalen Kopie des Repositorys ausführen.
 
 ## Workflows und Aktivitäten benennen {#typed-references}
 
@@ -102,6 +102,8 @@ zugehörigen Go-Typen gebunden ist. Namen werden nie aus Go-Funktionssymbolen
 abgeleitet, daher ändert das Umbenennen einer Funktion die Historie nicht. Ein
 in einem anderen SDK geschriebener Workflow oder eine dort geschriebene
 Aktivität wird unter demselben Namen aufgerufen.
+
+Das SDK bereinigt Namen nach den Regeln des Servers, bevor es sie überträgt.
 
 ```go
 package orders
@@ -145,6 +147,7 @@ Eingabe-Struct entgegennimmt. Dauerhafte Operationen sind Funktionen im Paket
 | Operation | Verhalten |
 | --- | --- |
 | `workflow.CallActivity(ctx, ref, input)` | Plant eine entfernte Aktivität ein und wartet auf ihr typisiertes Ergebnis. |
+| `workflow.CallActivityWithOptions(ctx, ref, input, options)` | Legt die Aktivitätswarteschlange, Fristen und Wiederholungsrichtlinie für diesen Aufruf fest. |
 | `workflow.Sleep(ctx, duration)` | Wartet auf einen dauerhaften Timer. Die Dauer ist eine positive ganze Zahl von Sekunden. |
 | `workflow.AwaitSignal(ctx, ref)` | Wartet auf die nächste Eingabe eines Signals. |
 | `workflow.AwaitCondition(ctx, options, predicate)` | Wartet, bis ein Prädikat über den Workflow-Zustand wahr ist, optional mit Timeout. |
@@ -211,11 +214,7 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 }
 ```
 
-Die Vorschau gibt Operationen beim Replay einzeln nacheinander wieder. Sie
-bietet noch keine Kind-Workflows, keine parallelen Gruppen oder Gruppen mit
-Auswahl des ersten Abschlusses, keine Versionsmarker, Sagas oder
-Aktivitätsoptionen und keine workflowseitige Behandlung von Abbrüchen. Siehe
-[Noch nicht unterstützt](#not-yet-supported).
+Die Vorschau gibt Operationen beim Replay einzeln nacheinander wieder. Weitere Einschränkungen stehen unter [Noch nicht unterstützt](#not-yet-supported).
 
 ## Aktivitäten {#activities}
 
@@ -246,8 +245,7 @@ func chargeCard(ctx context.Context, input ChargeInput) (string, error) {
   der Server den Anspruch des Workers zurückweist, `worker.ErrWorkerShutdown`,
   wenn der Worker stoppt, oder einen `*worker.ActivityTimeoutError` mit der
   Timeout-Art in `Kind`.
-- **Wiederholungen und Timeouts.** Die Vorschau hat keine Aktivitätsoptionen
-  pro Aufruf, daher gelten die Standardwerte des Servers.
+- **Wiederholungen und Timeouts.** Mit `workflow.CallActivityWithOptions(ctx, ref, input, options)` legen Sie die Warteschlange, Fristen und Wiederholungsrichtlinie fest. Timeouts und Wartezeiten vor Wiederholungen werden in ganzen Sekunden angegeben.
 
 ## Einen Worker registrieren und ausführen {#worker}
 
@@ -371,6 +369,11 @@ auslösen.
 
 ## Abfragen {#queries}
 
+Go-Abfragen erfordern Native Server 3.30.0 oder höher. Der Worker benötigt
+die Replay-Uhr, die mit Abfrageaufgaben gesendet wird. Der mit CLI 2.15.0
+gelieferte Entwicklungsserver antwortet auf Go-Abfragen mit HTTP 409
+(`query_rejected`).
+
 Registrieren Sie einen Abfrage-Handler mit `worker.RegisterQuery` und rufen Sie
 ihn mit `client.Query` auf:
 
@@ -454,11 +457,11 @@ terminieren.
   bleibt im Prozess für `errors.Is` und `errors.As` verfügbar. `NonRetryable`
   wird an jeder Stelle einer Wrap-Kette berücksichtigt. Andere Fehler werden
   mit dem Typ `GoActivityFailure` gemeldet.
+- **Aktivitätsergebnisse.** Verwenden Sie im Workflow-Code `errors.As`, um einen gespeicherten endgültigen Fehler oder Timeout als `*dw.ActivityError` auszulesen. Bei Anwendungsfehlern enthält `Cause` den übertragbaren Typ, die Meldung, das Wiederholungsflag und die decodierten Details. Ein Timeout hat einen `TimeoutKind` und `Cause` ist `nil`. Verwenden Sie `errors.As` mit dem Zieltyp `*dw.ApplicationError` für einen Anwendungsfehler.
 - **Workflow-Fehler.** In der Vorschau lässt ein vom Workflow-Code
   zurückgegebener Fehler, ein Panic oder eine Replay-Abweichung den
   Workflow-Task fehlschlagen, nicht die Ausführung. Die Ausführung bleibt
-  offen, und ein korrigierter Worker kann sie fortsetzen. Ein Workflow kann
-  den endgültigen Fehlschlag einer Aktivität noch nicht abfangen.
+  offen, und ein korrigierter Worker kann sie fortsetzen.
 - **Replay-Abweichungen.** `*worker.ShapeMismatch` meldet den im Code
   geschriebenen und den aufgezeichneten Befehl, die Historiensequenz, die
   Quellzeile und einen stabilen `Reason`, etwa `recorded_command_mismatch`,
@@ -546,11 +549,11 @@ Historienexport für `worker.ReplayExport`.
 
 Die Vorschau bietet noch nicht:
 
+- Go-Abfragen auf dem mit CLI 2.15.0 gelieferten Entwicklungsserver (siehe [Abfragen](#queries))
 - Kind-Workflows, parallele Gruppen und Auswahl des ersten Abschlusses
-- Aktivitätsoptionen pro Aufruf, etwa Timeouts und Wiederholungsrichtlinien,
-  sowie lokale Aktivitäten
+- lokale Aktivitäten
 - Versionsmarker und Saga-Kompensation
-- workflowseitige Behandlung von Abbrüchen und Aktivitätsfehlschlägen
+- workflowseitige Behandlung von Abbrüchen
 - Terminierung sowie Describe- und List-Operationen im Client
 - Workflow-Streams, Zeitpläne, Nutzlastschutz, Worker-Sitzungen und
   Sticky-Ausführung

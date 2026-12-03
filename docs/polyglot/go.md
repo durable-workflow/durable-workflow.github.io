@@ -19,7 +19,7 @@ keywords:
 
 :::caution Preview
 
-Go SDK `v0.1.0` is a preview for development and evaluation. The API may change before v1. Cross-release replay, full decode recovery, and the installed worker lifecycle matrix remain gates for leaving preview. [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+Go SDK `v0.2.0` is a preview for development and evaluation. The API may change before v1. Cross-release replay, full decode recovery, and the installed worker lifecycle matrix remain gates for leaving preview. [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 :::
 
@@ -61,7 +61,7 @@ PHP, Python and Rust workers.
 Install the published preview from your Go module:
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.1.0
+go get go.durable-workflow.com/sdk@v0.2.0
 ```
 
 ## Run your first workflow {#run-from-source}
@@ -81,16 +81,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 In a second terminal, open an empty directory. Replace `PORT` with the port announced by the Server and `/path/to/workdir` with the directory printed in the first terminal:
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.1.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.2.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.1.0
+go get go.durable-workflow.com/sdk@v0.2.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 The example registers a Go worker, starts a run, completes its workflow task
 and prints `Hello, Durable Workflow!`.
 
-The [repository quickstart](https://github.com/durable-workflow/sdk-go/tree/v0.1.0#run-your-first-workflow) also shows how to run the example from a checkout.
+The [repository quickstart](https://github.com/durable-workflow/sdk-go/tree/v0.2.0#run-your-first-workflow) also shows how to run the example from a checkout.
 
 ## Name workflows and activities {#typed-references}
 
@@ -98,6 +98,8 @@ Every workflow, activity, signal, query and update has an explicit wire name,
 bound to its Go types through a typed reference. Names never come from Go
 function symbols, so renaming a function does not change history. A workflow
 or activity written in another SDK is called by the same name.
+
+The SDK trims names using the Server’s rules before using them on the wire.
 
 ```go
 package orders
@@ -140,6 +142,7 @@ struct. Durable operations are functions in the `workflow` package:
 | Operation | Behavior |
 | --- | --- |
 | `workflow.CallActivity(ctx, ref, input)` | Schedules a remote activity and waits for its typed result. |
+| `workflow.CallActivityWithOptions(ctx, ref, input, options)` | Sets the activity queue, deadlines and retry policy for this call. |
 | `workflow.Sleep(ctx, duration)` | Waits on a durable timer. The duration is a positive whole number of seconds. |
 | `workflow.AwaitSignal(ctx, ref)` | Waits for the next input of a signal. |
 | `workflow.AwaitCondition(ctx, options, predicate)` | Waits until a predicate over workflow state is true, with an optional timeout. |
@@ -204,10 +207,7 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 }
 ```
 
-The preview replays one operation at a time. It does not yet provide child
-workflows, parallel or first-completion groups, version markers, sagas,
-activity options or workflow-side cancellation handling. See
-[Not yet supported](#not-yet-supported).
+The preview replays one operation at a time. See [Not yet supported](#not-yet-supported) for the remaining limits.
 
 ## Activities {#activities}
 
@@ -236,8 +236,7 @@ func chargeCard(ctx context.Context, input ChargeInput) (string, error) {
   when the Server cancels the attempt, `worker.ErrActivityWorkerLost` when
   the Server refuses the worker's claim, `worker.ErrWorkerShutdown` when the
   worker stops, or a `*worker.ActivityTimeoutError` with the timeout `Kind`.
-- **Retries and timeouts.** The preview has no per-call activity options, so
-  the Server's defaults apply.
+- **Retries and timeouts.** Use `workflow.CallActivityWithOptions(ctx, ref, input, options)` to set the queue, deadlines and retry policy. Timeouts and retry backoff use whole seconds.
 
 ## Register and run a worker {#worker}
 
@@ -357,6 +356,10 @@ with the workflow's values and cannot issue durable operations.
 
 ## Queries {#queries}
 
+Go queries require Native Server 3.30.0 or later. The worker needs the replay
+clock sent with query tasks. The development server bundled with CLI 2.15.0
+returns HTTP 409 (`query_rejected`) for Go queries.
+
 Register a query handler with `worker.RegisterQuery` and call it with
 `client.Query`:
 
@@ -434,10 +437,10 @@ fails. Termination is not available in the Go client yet. Use the
   stays available to `errors.Is` and `errors.As` in the process.
   `NonRetryable` is honored anywhere in a wrap chain. Other errors are
   reported with the type `GoActivityFailure`.
+- **Activity outcomes.** In workflow code, use `errors.As` to read a recorded terminal failure or timeout as `*dw.ActivityError`. For an application failure, `Cause` contains the portable type, message, retry flag and decoded details. A timeout has a `TimeoutKind` and a nil `Cause`. Use `errors.As` with an `*dw.ApplicationError` target for an application failure.
 - **Workflow errors.** In the preview, an error returned from workflow code,
   a panic, or a replay mismatch fails the workflow task, not the run. The run
-  stays open and a fixed worker can resume it. A workflow cannot yet catch an
-  activity's final failure.
+  stays open and a fixed worker can resume it.
 - **Replay drift.** `*worker.ShapeMismatch` reports the authored and
   recorded command, the history sequence, the source line, and a stable
   `Reason`, such as `recorded_command_mismatch`,
@@ -520,11 +523,11 @@ export for `worker.ReplayExport`.
 
 The preview does not yet provide:
 
+- Go queries on the development server bundled with CLI 2.15.0 (see [Queries](#queries))
 - child workflows, parallel groups and first-completion selection
-- per-call activity options, such as timeouts and retry policies, and local
-  activities
+- local activities
 - version markers and saga compensation
-- workflow-side handling of cancellation and activity failures
+- workflow-side handling of cancellation
 - termination, describe and list operations in the client
 - workflow streams, schedules, payload protection, worker sessions and
   sticky execution

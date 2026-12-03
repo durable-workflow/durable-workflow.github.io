@@ -19,7 +19,7 @@ keywords:
 
 :::caution プレビュー
 
-Go SDK `v0.1.0` は開発および評価向けのプレビューです。API は v1 までに変更される可能性があります。バージョン間のリプレイ、デコードエラーからの完全な復旧、インストール済み SDK でのワーカーのライフサイクル試験は、プレビュー終了までに検証が必要です。[プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739)を参照してください。
+Go SDK `v0.2.0` は開発および評価向けのプレビューです。API は v1 までに変更される可能性があります。バージョン間のリプレイ、デコードエラーからの完全な復旧、インストール済み SDK でのワーカーのライフサイクル試験は、プレビュー終了までに検証が必要です。[プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739)を参照してください。
 
 :::
 
@@ -59,7 +59,7 @@ Go SDK が現在対応している内容だけを扱います。
 Go モジュールで公開済みのプレビューをインストールします。
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.1.0
+go get go.durable-workflow.com/sdk@v0.2.0
 ```
 
 ## 最初のワークフローを実行する {#run-from-source}
@@ -79,16 +79,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 別のターミナルで空のディレクトリを開きます。`PORT` をサーバーが表示したポート番号に、`/path/to/workdir` を最初のターミナルで表示されたディレクトリに置き換えます。
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.1.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.2.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.1.0
+go get go.durable-workflow.com/sdk@v0.2.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 この例は Go の Worker を登録して実行を開始し、そのワークフロータスクを完了して
 `Hello, Durable Workflow!` を表示します。
 
-リポジトリをクローンしてサンプルを実行する方法は、[リポジトリのクイックスタート](https://github.com/durable-workflow/sdk-go/tree/v0.1.0#run-your-first-workflow)を参照してください。
+リポジトリをクローンしてサンプルを実行する方法は、[リポジトリのクイックスタート](https://github.com/durable-workflow/sdk-go/tree/v0.2.0#run-your-first-workflow)を参照してください。
 
 ## ワークフローとアクティビティに名前を付ける {#typed-references}
 
@@ -96,6 +96,8 @@ DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)
 型付き参照によって Go の型に結び付けられます。名前が Go の関数シンボルから決まることはないため、
 関数名を変更しても履歴は変わりません。別の SDK で記述したワークフローやアクティビティも、
 同じ名前で呼び出します。
+
+SDK は送信前に、Server と同じ規則で名前の前後にある文字を取り除きます。
 
 ```go
 package orders
@@ -138,6 +140,7 @@ type Note struct {
 | 操作 | 動作 |
 | --- | --- |
 | `workflow.CallActivity(ctx, ref, input)` | リモートアクティビティをスケジュールし、その型付きの結果を待ちます。 |
+| `workflow.CallActivityWithOptions(ctx, ref, input, options)` | このアクティビティ呼び出しのキュー、期限、再試行ポリシーを指定します。 |
 | `workflow.Sleep(ctx, duration)` | 永続タイマーで待機します。期間は正の整数の秒数です。 |
 | `workflow.AwaitSignal(ctx, ref)` | シグナルの次の入力を待ちます。 |
 | `workflow.AwaitCondition(ctx, options, predicate)` | ワークフローの状態に対する述語が真になるまで待ちます。タイムアウトは任意です。 |
@@ -200,9 +203,7 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 }
 ```
 
-プレビュー版は操作を一つずつリプレイします。子ワークフロー、並列グループや最初の完了を待つ
-グループ、バージョンマーカー、Saga、アクティビティオプション、ワークフロー側でのキャンセル処理には
-まだ対応していません。[未対応の機能](#not-yet-supported)を参照してください。
+プレビュー版は操作を一つずつリプレイします。その他の制約は[未対応の機能](#not-yet-supported)を参照してください。
 
 ## アクティビティ {#activities}
 
@@ -229,8 +230,7 @@ func chargeCard(ctx context.Context, input ChargeInput) (string, error) {
   `worker.ErrActivityCancelled`、Server が Worker の claim を拒否した場合は
   `worker.ErrActivityWorkerLost`、Worker が停止した場合は `worker.ErrWorkerShutdown`、
   タイムアウトの場合はその `Kind` を持つ `*worker.ActivityTimeoutError` です。
-- **再試行とタイムアウト。** プレビュー版には呼び出しごとのアクティビティオプションがないため、
-  Server の既定値が適用されます。
+- **再試行とタイムアウト。** `workflow.CallActivityWithOptions(ctx, ref, input, options)` でキュー、期限、再試行ポリシーを指定できます。タイムアウトと再試行までの待ち時間は整数秒で指定します。
 
 ## Worker を登録して実行する {#worker}
 
@@ -346,6 +346,8 @@ err := client.Signal(ctx, handle, Approve, Approval{Approved: true})
 
 ## クエリ {#queries}
 
+Go のクエリには Native Server 3.30.0 以降が必要です。ワーカーはクエリタスクとともに送信されるリプレイクロックを使います。CLI 2.15.0 に同梱の開発サーバーで Go のクエリを実行すると、HTTP 409 (`query_rejected`) が返ります。
+
 `worker.RegisterQuery` でクエリハンドラーを登録し、`client.Query` で呼び出します。
 
 ```go
@@ -417,9 +419,10 @@ receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
   `Details` は Server に報告され、`Cause` はプロセス内で `errors.Is` と `errors.As` から
   引き続き利用できます。`NonRetryable` はラップチェーンのどこにあっても尊重されます。
   その他のエラーは `GoActivityFailure` という型で報告されます。
+- **アクティビティの結果。** ワークフローコードでは、`errors.As` で記録された最終的な失敗やタイムアウトを `*dw.ActivityError` として読み取れます。アプリケーションエラーの場合、`Cause` には移植可能な型、メッセージ、再試行フラグ、デコードされた詳細が含まれます。タイムアウトには `TimeoutKind` があり、`Cause` は `nil` です。アプリケーションエラーを取得するには、`*dw.ApplicationError` を対象として `errors.As` を使います。
 - **ワークフローのエラー。** プレビュー版では、ワークフローコードが返したエラー、panic、
   リプレイの不一致は、実行ではなくワークフロータスクを失敗させます。実行は開いたままで、
-  修正済みの Worker が再開できます。ワークフローはアクティビティの最終的な失敗をまだ捕捉できません。
+  修正済みの Worker が再開できます。
 - **リプレイのずれ。** `*worker.ShapeMismatch` は、コードが生成したコマンドと記録済みのコマンド、
   履歴のシーケンス番号、ソースの行、そして `recorded_command_mismatch`、
   `recorded_command_detail_mismatch`、`timer_delay_mismatch`、
@@ -500,11 +503,11 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 プレビュー版では、次の機能をまだ提供していません。
 
+- CLI 2.15.0 に同梱の開発サーバーでの Go クエリ（[クエリ](#queries)を参照）
 - 子ワークフロー、並列グループ、最初に完了したものの選択
-- タイムアウトや再試行ポリシーなどの呼び出しごとのアクティビティオプションと、
-  ローカルアクティビティ
+- ローカルアクティビティ
 - バージョンマーカーと Saga 補償
-- ワークフロー側でのキャンセルとアクティビティの失敗の処理
+- ワークフロー側でのキャンセル処理
 - クライアントでの終了、詳細取得、一覧の操作
 - ワークフローストリーム、スケジュール、ペイロード保護、Worker セッション、
   スティッキー実行

@@ -19,7 +19,7 @@ keywords:
 
 :::caution Préversion
 
-Le SDK Go `v0.1.0` est une préversion destinée au développement et à l’évaluation. L’API peut changer avant la v1. Le replay entre versions, la récupération complète après les erreurs de décodage et les tests du cycle de vie des workers avec le SDK installé restent à valider pour sortir de la phase de préversion. [Qualification de la préversion](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+Le SDK Go `v0.2.0` est une préversion destinée au développement et à l’évaluation. L’API peut changer avant la v1. Le replay entre versions, la récupération complète après les erreurs de décodage et les tests du cycle de vie des workers avec le SDK installé restent à valider pour sortir de la phase de préversion. [Qualification de la préversion](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 :::
 
@@ -61,7 +61,7 @@ entrées et résultats avec les workers PHP, Python et Rust.
 Installez la préversion publiée depuis votre module Go :
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.1.0
+go get go.durable-workflow.com/sdk@v0.2.0
 ```
 
 ## Exécuter le premier workflow {#run-from-source}
@@ -82,16 +82,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 Dans un deuxième terminal, ouvrez un répertoire vide. Remplacez `PORT` par le port annoncé par le serveur et `/path/to/workdir` par le répertoire affiché dans le premier terminal :
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.1.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.2.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.1.0
+go get go.durable-workflow.com/sdk@v0.2.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 L’exemple enregistre un worker Go, démarre une exécution, termine sa tâche de
 workflow et affiche `Hello, Durable Workflow!`.
 
-Le [guide de démarrage rapide du dépôt](https://github.com/durable-workflow/sdk-go/tree/v0.1.0#run-your-first-workflow) explique aussi comment exécuter l’exemple depuis une copie locale du dépôt.
+Le [guide de démarrage rapide du dépôt](https://github.com/durable-workflow/sdk-go/tree/v0.2.0#run-your-first-workflow) explique aussi comment exécuter l’exemple depuis une copie locale du dépôt.
 
 ## Nommer les workflows et les activités {#typed-references}
 
@@ -100,6 +100,8 @@ un nom wire explicite, lié à ses types Go par une référence typée. Les noms
 proviennent jamais des symboles de fonction Go : renommer une fonction ne
 modifie donc pas l’historique. Un workflow ou une activité écrit avec un autre
 SDK s’appelle par le même nom.
+
+Le SDK supprime les caractères aux extrémités des noms selon les règles du Server avant de les transmettre.
 
 ```go
 package orders
@@ -142,6 +144,7 @@ d’entrée. Les opérations durables sont des fonctions du paquet `workflow` :
 | Opération | Comportement |
 | --- | --- |
 | `workflow.CallActivity(ctx, ref, input)` | Planifie une activité distante et attend son résultat typé. |
+| `workflow.CallActivityWithOptions(ctx, ref, input, options)` | Définit la file d’attente, les délais et la politique de nouvelle tentative pour cet appel d’activité. |
 | `workflow.Sleep(ctx, duration)` | Attend sur un temporisateur durable. La durée est un nombre entier positif de secondes. |
 | `workflow.AwaitSignal(ctx, ref)` | Attend la prochaine entrée d’un signal. |
 | `workflow.AwaitCondition(ctx, options, predicate)` | Attend qu’un prédicat sur l’état du workflow soit vrai, avec un délai d’expiration facultatif. |
@@ -207,11 +210,7 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 }
 ```
 
-La préversion relit une opération à la fois. Elle ne fournit pas encore les
-workflows enfants, les groupes parallèles ou de première complétion, les
-marqueurs de version, les sagas, les options d’activité ni la gestion de
-l’annulation côté workflow. Consultez
-[Pas encore pris en charge](#not-yet-supported).
+La préversion relit une opération à la fois. Consultez [Pas encore pris en charge](#not-yet-supported) pour les limites restantes.
 
 ## Activités {#activities}
 
@@ -242,8 +241,7 @@ func chargeCard(ctx context.Context, input ChargeInput) (string, error) {
   `worker.ErrActivityWorkerLost` lorsque le Server refuse la revendication du
   worker, `worker.ErrWorkerShutdown` lorsque le worker s’arrête, ou une
   `*worker.ActivityTimeoutError` avec le `Kind` du délai expiré.
-- **Nouvelles tentatives et délais.** La préversion n’a pas d’options
-  d’activité par appel : les valeurs par défaut du Server s’appliquent.
+- **Nouvelles tentatives et délais.** Utilisez `workflow.CallActivityWithOptions(ctx, ref, input, options)` pour définir la file d’attente, les délais et la politique de nouvelle tentative. Les délais et les intervalles entre les tentatives sont exprimés en secondes entières.
 
 ## Enregistrer et exécuter un worker {#worker}
 
@@ -368,6 +366,11 @@ et ne peut pas lancer d’opérations durables.
 
 ## Requêtes de lecture {#queries}
 
+Les requêtes de lecture Go nécessitent Native Server 3.30.0 ou une version
+ultérieure. Le worker a besoin de l’horloge de replay transmise avec les tâches
+de requête. Le serveur de développement fourni avec CLI 2.15.0 répond par
+HTTP 409 (`query_rejected`) aux requêtes de lecture Go.
+
 Enregistrez un gestionnaire de requête de lecture avec `worker.RegisterQuery`
 et appelez-le avec `client.Query` :
 
@@ -451,11 +454,11 @@ autre SDK pour arrêter de force une exécution.
   processus. `NonRetryable` est respecté à n’importe quel niveau d’une chaîne
   d’enveloppement. Les autres erreurs sont signalées avec le type
   `GoActivityFailure`.
+- **Résultats d’activité.** Dans le code du workflow, utilisez `errors.As` pour lire un échec définitif ou un dépassement de délai enregistré sous la forme d’une `*dw.ActivityError`. Pour une erreur applicative, `Cause` contient le type portable, le message, l’indicateur de nouvelle tentative et les détails décodés. Un dépassement de délai renseigne `TimeoutKind` et laisse `Cause` à `nil`. Pour une erreur applicative, utilisez `errors.As` avec une cible de type `*dw.ApplicationError`.
 - **Erreurs de workflow.** Dans la préversion, une erreur renvoyée par le code
   de workflow, une panique ou une divergence de relecture fait échouer la
   tâche de workflow, et non l’exécution. L’exécution reste ouverte et un
-  worker corrigé peut la reprendre. Un workflow ne peut pas encore intercepter
-  l’échec final d’une activité.
+  worker corrigé peut la reprendre.
 - **Dérive de relecture.** `*worker.ShapeMismatch` indique la commande écrite
   et la commande enregistrée, la séquence d’historique, la ligne de code
   source et une `Reason` stable, comme `recorded_command_mismatch`,
@@ -542,12 +545,12 @@ forme d’export d’historique pour `worker.ReplayExport`.
 
 La préversion ne fournit pas encore :
 
+- les requêtes de lecture Go sur le serveur de développement fourni avec CLI 2.15.0 (voir [Requêtes de lecture](#queries))
 - de workflows enfants, de groupes parallèles ni de sélection de la première
   complétion
-- d’options d’activité par appel, comme les délais d’expiration et les
-  politiques de nouvelle tentative, ni d’activités locales
+- d’activités locales
 - de marqueurs de version ni de compensation de saga
-- de gestion côté workflow de l’annulation et des échecs d’activité
+- de gestion de l’annulation côté workflow
 - d’opérations d’arrêt forcé, de description et de liste dans le client
 - de flux de workflow, de planifications, de protection des payloads, de
   sessions de worker ni d’exécution sticky

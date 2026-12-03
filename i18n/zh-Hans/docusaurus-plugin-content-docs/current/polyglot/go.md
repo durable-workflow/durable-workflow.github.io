@@ -19,7 +19,7 @@ keywords:
 
 :::caution 预览版
 
-Go SDK `v0.1.0` 是面向开发和评估的预览版。API 在 v1 之前可能发生变化。退出预览阶段前，仍需验证跨版本重放、完整的解码错误恢复流程，以及安装 SDK 后的工作器生命周期。请参阅[预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739)。
+Go SDK `v0.2.0` 是面向开发和评估的预览版。API 在 v1 之前可能发生变化。退出预览阶段前，仍需验证跨版本重放、完整的解码错误恢复流程，以及安装 SDK 后的工作器生命周期。请参阅[预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739)。
 
 :::
 
@@ -52,7 +52,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 在 Go 模块中安装已发布的预览版：
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.1.0
+go get go.durable-workflow.com/sdk@v0.2.0
 ```
 
 ## 运行第一个工作流 {#run-from-source}
@@ -70,19 +70,21 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 在第二个终端中打开一个空目录。将 `PORT` 替换为服务器公布的端口，将 `/path/to/workdir` 替换为第一个终端中显示的目录：
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.1.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.2.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.1.0
+go get go.durable-workflow.com/sdk@v0.2.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 该示例注册一个 Go Worker，启动一次运行，完成其工作流任务，并输出 `Hello, Durable Workflow!`。
 
-[仓库快速入门](https://github.com/durable-workflow/sdk-go/tree/v0.1.0#run-your-first-workflow)也介绍了如何从本地克隆的仓库运行示例。
+[仓库快速入门](https://github.com/durable-workflow/sdk-go/tree/v0.2.0#run-your-first-workflow)也介绍了如何从本地克隆的仓库运行示例。
 
 ## 命名工作流和活动 {#typed-references}
 
 每个工作流、活动、信号、查询和更新都有一个显式的传输名称，并通过类型化引用绑定到对应的 Go 类型。名称从不取自 Go 函数符号，因此重命名函数不会改变历史。用其他 SDK 编写的工作流或活动也通过相同的名称调用。
+
+SDK 在传输前按照与 Server 相同的规则修剪名称首尾的字符。
 
 ```go
 package orders
@@ -123,6 +125,7 @@ type Note struct {
 | 操作 | 行为 |
 | --- | --- |
 | `workflow.CallActivity(ctx, ref, input)` | 调度一个远程活动并等待其类型化结果。 |
+| `workflow.CallActivityWithOptions(ctx, ref, input, options)` | 为本次活动调用设置队列、期限和重试策略。 |
 | `workflow.Sleep(ctx, duration)` | 在持久定时器上等待。时长必须是正整数秒。 |
 | `workflow.AwaitSignal(ctx, ref)` | 等待某个信号的下一个输入。 |
 | `workflow.AwaitCondition(ctx, options, predicate)` | 等待基于工作流状态的谓词变为 true，可选设置超时。 |
@@ -178,7 +181,7 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 }
 ```
 
-预览版一次只重放一个操作。它尚未提供子工作流、并行组或首个完成组、版本标记、Saga、活动选项，也不支持在工作流端处理取消。请参阅[尚不支持的功能](#not-yet-supported)。
+预览版一次只重放一个操作。请参阅[尚不支持的功能](#not-yet-supported)了解其余限制。
 
 ## 活动 {#activities}
 
@@ -196,7 +199,7 @@ func chargeCard(ctx context.Context, input ChargeInput) (string, error) {
 
 - **心跳。** `worker.RecordActivityHeartbeat` 报告进度，并在 Server 公布支持租约续期时续期任务租约。该次尝试的执行截止时间保持不变。如果上下文没有心跳发送器（例如在活动回调之外），它返回 `worker.ErrActivityHeartbeatUnavailable`；如果进度超过公布的负载上限，则返回 `worker.ErrActivityHeartbeatTooLarge`。
 - **取消和截止时间。** 尝试停止时，活动上下文随之结束。`context.Cause(ctx)` 会说明原因：Server 取消该尝试时为 `worker.ErrActivityCancelled`，Server 拒绝 Worker 的认领时为 `worker.ErrActivityWorkerLost`，Worker 停止时为 `worker.ErrWorkerShutdown`，超时则为带有超时 `Kind` 的 `*worker.ActivityTimeoutError`。
-- **重试和超时。** 预览版没有按调用设置的活动选项，因此沿用 Server 的默认值。
+- **重试和超时。** 使用 `workflow.CallActivityWithOptions(ctx, ref, input, options)` 设置队列、期限和重试策略。超时与重试间隔均以整秒为单位。
 
 ## 注册并运行 Worker {#worker}
 
@@ -290,6 +293,8 @@ err := client.Signal(ctx, handle, Approve, Approval{Approved: true})
 
 ## 查询 {#queries}
 
+Go 查询需要 Native Server 3.30.0 或更高版本。工作器需要查询任务附带的重放时钟。CLI 2.15.0 附带的开发服务器会对 Go 查询返回 HTTP 409（`query_rejected`）。
+
 使用 `worker.RegisterQuery` 注册查询处理器，并通过 `client.Query` 调用它：
 
 ```go
@@ -340,7 +345,8 @@ receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
 ## 错误 {#errors}
 
 - **活动失败。** 返回 `*dw.ApplicationError` 可以控制失败如何跨越进程边界。它的 `Type`、`Message`、`NonRetryable` 标志和 `Details` 会报告给 Server，而 `Cause` 在进程内仍可供 `errors.Is` 和 `errors.As` 使用。`NonRetryable` 在包装链中的任何位置都会生效。其他错误以类型 `GoActivityFailure` 报告。
-- **工作流错误。** 在预览版中，工作流代码返回的错误、panic 或重放不匹配会使工作流任务失败，而不会使运行失败。运行保持打开状态，修复后的 Worker 可以恢复它。工作流还无法捕获活动的最终失败。
+- **活动结果。** 在工作流代码中，使用 `errors.As` 将已记录的最终失败或超时读取为 `*dw.ActivityError`。对于应用错误，`Cause` 包含可跨 SDK 传递的类型、消息、重试标志和解码后的详情。超时会记录 `TimeoutKind`，且 `Cause` 为 `nil`。要获取应用错误，请以 `*dw.ApplicationError` 为目标类型调用 `errors.As`。
+- **工作流错误。** 在预览版中，工作流代码返回的错误、panic 或重放不匹配会使工作流任务失败，而不会使运行失败。运行保持打开状态，修复后的 Worker 可以恢复它。
 - **重放偏差。** `*worker.ShapeMismatch` 会报告编写的命令和已记录的命令、历史序号、源代码行，以及稳定的 `Reason`，例如 `recorded_command_mismatch`、`recorded_command_detail_mismatch`、`timer_delay_mismatch` 或 `activity_identity_mismatch`。重放期间无法解码的负载会产生 `payload_type_mismatch`，并附带已记录的历史序号。
 - **客户端错误。** 失败的请求返回 `*client.Error`，其中包含 `Operation`、`Endpoint`、`Code`、`StatusCode`，以及可能存在的 `RetryAfterSeconds`。运行未完成时，`Result` 返回一个 `*client.Error`，其 `Code` 为 `failed`、`cancelled` 或 `terminated`。
 - **注册错误。** `*worker.RegistrationError` 会指出发生冲突的注册位置。
@@ -393,10 +399,11 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 预览版尚未提供：
 
+- 在 CLI 2.15.0 附带的开发服务器上执行 Go 查询（参见[查询](#queries)）
 - 子工作流、并行组和首个完成选择
-- 按调用设置的活动选项（例如超时和重试策略），以及本地活动
+- 本地活动
 - 版本标记和 Saga 补偿
-- 在工作流端处理取消和活动失败
+- 在工作流端处理取消
 - 客户端中的终止、描述和列表操作
 - 工作流流、计划、负载保护、Worker 会话和粘性执行
 - 通过查询访问工作流状态
