@@ -56,7 +56,7 @@ test('the English guide and every translation carry the same pin', () => {
   }
   const english = pins.find(pin => pin.file === guide);
   assert.deepEqual(new Set(pins.map(pin => pin.requirement)), new Set([english.requirement]));
-  assert.deepEqual(pinFailures(pins, '0.1.4'), []);
+  assert.deepEqual(pinFailures(pins, '0.2.0'), []);
 });
 
 test('the newest stable, unyanked release is compared', () => {
