@@ -540,29 +540,28 @@ branch.
 
 ## Laravel Go integration {#laravel-go}
 
-The [Laravel Go integration preview](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.1.0) connects a Laravel application to Durable Workflow service mode. It requires Go 1.27 and uses Go SDK `v0.1.1`. In a new Laravel application:
+The [Laravel Go integration preview](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.3.0) connects a Laravel Go application to Durable Workflow. It requires Go 1.27 or later. Create an app, preview the installer's changes, then apply them.
 
 ```sh
 laravel new --go my-app
 cd my-app
-go get go.durable-workflow.com/sdk/integrations/laravel@v0.1.0
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.3.0 --dry-run
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.3.0
 ```
 
-Import the integration as `dwlaravel` and add `dwlaravel.New(durable.Register)` to `laravel.Options.Packages`. Use your `durable.Register` function to bind workflow and activity handlers. In a Laravel request or command, `dwlaravel.Client(ctx)` returns the application's control-plane client.
-
-Start the local development Server in one terminal.
+The installer registers the package and creates a `durable.Register` function for your workflows and activities. Add your handlers there and [configure the Laravel application database](https://laravel.com/go/docs/installation#databases-and-migrations). Start the local Durable Workflow Server in one terminal.
 
 ```sh
 dw server:start-dev
 ```
 
-From the application directory in a second terminal, start the worker.
+Start Laravel from the application directory in a second terminal.
 
 ```sh
-laravel durable-workflow:work
+laravel dev
 ```
 
-The default task queue is `default`. With `APP_ENV=local`, a loopback endpoint and empty credential settings, the package uses the development credential. See the [package setup and environment options](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.1.0/integrations/laravel) and the [integration tracking issue](https://github.com/durable-workflow/sdk-go/issues/72) for the file-watch restart work.
+Laravel starts the worker and reloads it when Go source changes. At shutdown the worker stops polling and gives work in progress time to finish. The default task queue is `default`. For local credentials, custom bootstraps and request handlers, see the [manual setup](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.3.0/integrations/laravel#manual-setup) and the [approval example](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.3.0/integrations/laravel/examples/approval).
 
 ## Further reading
 
