@@ -67,7 +67,7 @@ go get go.durable-workflow.com/sdk@v0.2.0
 ## Exécuter le premier workflow {#run-from-source}
 
 Il vous faut Go 1.26 ou 1.27, `curl` et la
-[CLI Durable Workflow](./cli.mdx), qui fournit le serveur de développement. Utilisez la CLI 2.16.0 pour
+[CLI Durable Workflow](./cli.mdx), qui fournit le serveur de développement. Utilisez la CLI 2.16.1 pour
 cet exemple. Démarrez le serveur dans
 un premier terminal avec un fichier de jeton privé :
 
