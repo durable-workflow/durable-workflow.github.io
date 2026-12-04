@@ -311,6 +311,8 @@ Repair does not reopen a closed run, grant extra business retries or reset origi
 
 ## Activity timeouts
 
+For remote activities on Native Server, see the [default attempt deadline and namespace setting](../polyglot/activity-options.md#default-remote-activity-deadline).
+
 Activity timeouts let you bound how long individual activity executions are allowed to take. There are four activity timeout scopes:
 
 - **Schedule-to-start** — caps the time from scheduling to the first worker claim. Enforced while the activity is `Pending`.

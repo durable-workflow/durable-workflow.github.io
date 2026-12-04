@@ -1152,6 +1152,8 @@ Les lectures répétées de `ctx.replay_now()` entre étapes durables renvoient 
 
 ### Tentatives et délais d'activité {#activity-retries-and-timeouts}
 
+Depuis Native Server 3.35.0, les activités distantes nouvellement planifiées sans délai start-to-close, schedule-to-close ou de heartbeat disposent d’une heure par tentative. Consultez les [règles de délai et le paramètre de namespace](./activity-options.md#default-remote-activity-deadline).
+
 Utilisez `ActivityRetryPolicy` et les arguments nommés de délai de
 `ctx.schedule_activity(...)` si un appel nécessite un budget ou une échéance
 différents du comportement par défaut à tentative unique :

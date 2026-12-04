@@ -1159,6 +1159,8 @@ Wiederholte Lesevorgänge von `ctx.replay_now()` zwischen dauerhaften Schritten 
 
 ### Aktivitätswiederholungen und -Timeouts {#activity-retries-and-timeouts}
 
+Seit Native Server 3.35.0 gilt für neu geplante Remote-Aktivitäten ohne Start-to-close-, Schedule-to-close- oder Heartbeat-Zeitlimit eine Stunde pro Versuch. Siehe [Namespace-Einstellung und Zeitlimitregeln](./activity-options.md#default-remote-activity-deadline).
+
 Verwenden Sie `ActivityRetryPolicy` und Timeout-Schlüsselwortargumente an
 `ctx.schedule_activity(...)`, wenn ein Aufruf ein anderes Wiederholungsbudget
 oder eine andere Frist als das standardmäßige Ein-Versuch-Verhalten benötigt:

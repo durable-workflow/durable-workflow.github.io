@@ -185,6 +185,8 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 
 ## 活动 {#activities}
 
+从 Native Server 3.35.0 开始，未设置 start-to-close、schedule-to-close 或心跳超时的新远程活动，每次尝试的默认期限为一小时。请参阅[命名空间设置和期限规则](./activity-options.md#default-remote-activity-deadline)。
+
 活动是普通的 Go 函数，接受 `context.Context` 和输入结构体。它可以执行 I/O、调用其他服务，也可以阻塞。
 
 ```go

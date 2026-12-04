@@ -215,6 +215,8 @@ Repair不会重新打开已关闭的运行，不会授予额外的业务重试�
 
 ## 活动超时 {#activity-timeouts}
 
+有关 Native Server 上的远程活动，请参阅[默认尝试期限和命名空间设置](../polyglot/activity-options.md#default-remote-activity-deadline)。
+
 活动超时限制单个活动执行的时长，共有四种范围：
 
 - **调度到开始**：限制调度到 Worker 首次领取之间的时间。在活动为 `Pending` 时执行。

@@ -217,6 +217,8 @@ La reparación no reabre una ejecución cerrada, no concede reintentos de negoci
 
 ## Tiempos de espera de las actividades {#activity-timeouts}
 
+Para las actividades remotas en Native Server, consulta el [plazo predeterminado por intento y la configuración del namespace](../polyglot/activity-options.md#default-remote-activity-deadline).
+
 Los tiempos de espera de las actividades permiten limitar la duración de cada actividad. Hay cuatro alcances:
 
 - **Schedule-to-start**: limita el tiempo desde la programación hasta la primera reclamación del worker. Se aplica mientras la actividad está `Pending`.

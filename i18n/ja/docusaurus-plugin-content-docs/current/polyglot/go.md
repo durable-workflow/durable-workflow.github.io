@@ -207,6 +207,8 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 
 ## アクティビティ {#activities}
 
+Native Server 3.35.0 以降では、start-to-close、schedule-to-close、ハートビートのタイムアウトがない新規リモートアクティビティに、試行ごとに 1 時間の期限が適用されます。[名前空間の設定と期限のルール](./activity-options.md#default-remote-activity-deadline)を参照してください。
+
 アクティビティは、`context.Context` と入力構造体を受け取る通常の Go 関数です。I/O を行ったり、
 他のサービスを呼び出したり、ブロックしたりできます。
 

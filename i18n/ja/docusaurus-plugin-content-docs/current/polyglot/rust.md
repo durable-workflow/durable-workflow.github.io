@@ -500,6 +500,8 @@ pub fn register_charge(worker: &mut Worker) {
 
 ## アクティビティ再試行のバックオフ {#activity-retry-backoff}
 
+Native Server 3.35.0 以降では、start-to-close、schedule-to-close、ハートビートのタイムアウトがない新規リモートアクティビティに、試行ごとに 1 時間の期限が適用されます。[名前空間の設定と期限のルール](./activity-options.md#default-remote-activity-deadline)を参照してください。
+
 `ActivityRetryPolicy::new(max_attempts)` は、最初の試行を含む総試行回数を数えます。
 `exponential_backoff(initial, coefficient, maximum_interval)` に `None` を渡すと、
 待機間隔の上限は設定されません。明示的に上限を設けるには `Some(maximum)` を

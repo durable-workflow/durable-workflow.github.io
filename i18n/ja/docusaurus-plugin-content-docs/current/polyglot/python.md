@@ -964,6 +964,8 @@ continue-as-new で明示的に引き継ぎます。独立したストリーム�
 
 ### アクティビティの再試行とタイムアウト {#activity-retries-and-timeouts}
 
+Native Server 3.35.0 以降では、start-to-close、schedule-to-close、ハートビートのタイムアウトがない新規リモートアクティビティに、試行ごとに 1 時間の期限が適用されます。[名前空間の設定と期限のルール](./activity-options.md#default-remote-activity-deadline)を参照してください。
+
 アクティビティ呼び出しに、既定の単一試行とは異なる再試行上限や期限が必要な場合、`ctx.schedule_activity(...)` の `ActivityRetryPolicy` とタイムアウトのキーワード引数を使います。
 
 ```python

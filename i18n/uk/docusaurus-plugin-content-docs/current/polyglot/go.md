@@ -214,6 +214,8 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 
 ## Activities {#activities}
 
+Починаючи з Native Server 3.35.0, для нових віддалених активностей без тайм-аутів start-to-close, schedule-to-close або heartbeat типовий строк спроби становить одну годину. Див. [параметр простору імен і правила строків виконання](./activity-options.md#default-remote-activity-deadline).
+
 Activity — це звичайна функція Go, що приймає `context.Context` і вхідну
 структуру. Вона може виконувати введення-виведення, викликати інші сервіси
 й блокуватися.

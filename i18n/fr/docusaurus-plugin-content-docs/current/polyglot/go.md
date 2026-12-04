@@ -214,6 +214,8 @@ La préversion relit une opération à la fois. Consultez [Pas encore pris en ch
 
 ## Activités {#activities}
 
+Depuis Native Server 3.35.0, les activités distantes nouvellement planifiées sans délai start-to-close, schedule-to-close ou de heartbeat disposent d’une heure par tentative. Consultez les [règles de délai et le paramètre de namespace](./activity-options.md#default-remote-activity-deadline).
+
 Une activité est une fonction Go ordinaire qui reçoit un `context.Context` et
 une structure d’entrée. Elle peut effectuer des entrées/sorties, appeler
 d’autres services et bloquer.

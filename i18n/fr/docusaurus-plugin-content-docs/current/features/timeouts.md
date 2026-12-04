@@ -217,6 +217,8 @@ La réparation ne rouvre pas un run fermé, n’accorde pas de nouvelles tentati
 
 ## Délais des activités {#activity-timeouts}
 
+Pour les activités distantes sur Native Server, consultez le [délai par tentative par défaut et le paramètre de namespace](../polyglot/activity-options.md#default-remote-activity-deadline).
+
 Les délais d’activité limitent la durée autorisée de chaque activité. Ils ont quatre portées :
 
 - **Schedule-to-start** : limite le temps entre la planification et la première attribution à un worker. S’applique lorsque l’activité est `Pending`.

@@ -92,6 +92,12 @@ PHP のオプションは、`$context->activity()` に渡すオプション配�
 
 キューのオプション名は、PHP と Python では `queue`、Rust では `task_queue` です。3 つとも同じ `queue` フィールドを設定します。
 
+## リモートアクティビティのデフォルト期限 {#default-remote-activity-deadline}
+
+Native Server 3.35.0 以降では、新しくスケジュールするリモートアクティビティに start-to-close、schedule-to-close、ハートビートのいずれのタイムアウトも指定しない場合、1 時間の start-to-close タイムアウトが適用されます。schedule-to-start タイムアウトはキューでの待機時間を制限し、このデフォルト値は引き続き適用されます。このルールは単独のリモートアクティビティにも適用されます。
+
+名前空間の作成時または更新時に、`default_activity_start_to_close_timeout_seconds` に正の整数を指定します。`null` を渡すと 3,600 秒に戻ります。サーバーはスケジュール時に有効なタイムアウトを記録し、再試行を含むすべての試行に適用します。スケジュール済みのアクティビティには、記録済みのポリシーが引き続き適用されます。
+
 ## 単位 {#units}
 
 Server は、すべてのタイムアウトとリトライ前の待機時間を整数秒で記録します。

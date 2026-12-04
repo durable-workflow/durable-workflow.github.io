@@ -214,6 +214,8 @@ La versión preliminar reproduce una operación cada vez. Consulta [Todavía no 
 
 ## Actividades {#activities}
 
+Desde Native Server 3.35.0, las actividades remotas recién programadas sin plazo de inicio a fin, de programación a fin ni de heartbeat tienen un plazo predeterminado de una hora por intento. Consulta la [configuración del namespace y las reglas de plazos](./activity-options.md#default-remote-activity-deadline).
+
 Una actividad es una función de Go normal que recibe un `context.Context` y una
 struct de entrada. Puede realizar E/S, llamar a otros servicios y bloquearse.
 

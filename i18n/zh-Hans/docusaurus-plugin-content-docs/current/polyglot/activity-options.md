@@ -92,6 +92,12 @@ PHP 的选项是传给 `$context->activity()` 的选项数组中的键。Rust �
 
 队列选项在 PHP 和 Python 中名为 `queue`，在 Rust 中名为 `task_queue`。三者设置的都是同一个 `queue` 字段。
 
+## 远程活动的默认期限 {#default-remote-activity-deadline}
+
+从 Native Server 3.35.0 开始，新调度的远程活动如果未设置 start-to-close、schedule-to-close 或心跳超时，则使用一小时的 start-to-close 超时。schedule-to-start 超时限制在队列中的等待时间，默认超时仍然适用。此规则也适用于独立的远程活动。
+
+创建或更新命名空间时，将 `default_activity_start_to_close_timeout_seconds` 设为正整数。传入 `null` 可恢复为 3,600 秒。服务器在调度时记录生效的超时值，每次尝试（包括重试）都使用该值。已调度的活动保留原来记录的策略。
+
 ## 单位 {#units}
 
 Server 以整数秒记录每个超时和每个重试前的等待时间。

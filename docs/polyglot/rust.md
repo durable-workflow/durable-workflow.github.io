@@ -639,6 +639,8 @@ These SDK reporting bounds do not establish a Core derived-summary storage fix, 
 
 ## Activity retry backoff {#activity-retry-backoff}
 
+On Native Server 3.35.0 and later, newly scheduled remote activities without a start-to-close, schedule-to-close or heartbeat timeout have a one-hour default attempt deadline. See the [namespace setting and deadline rules](./activity-options.md#default-remote-activity-deadline).
+
 `ActivityRetryPolicy::new(max_attempts)` counts total attempts, including the
 first. With `exponential_backoff(initial, coefficient, maximum_interval)`,
 passing `None` selects no interval cap. Pass `Some(maximum)` to cap the
