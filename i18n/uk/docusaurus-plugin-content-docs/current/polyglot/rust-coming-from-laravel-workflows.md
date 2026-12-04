@@ -165,10 +165,10 @@ CSRF-токен, бо підпис і є авторизацією. Laravel пі�
 cargo add durable-workflow-laravel
 ```
 
-Інтеграція реекспортує основний SDK як `durable_workflow_laravel::durable_workflow`. Застосунок, створений командою `laravel new --rust`, уже містить Laravel для Rust і Serde з `derive`. З вимогою `0.1` у шаблоні Cargo вибирає версію фреймворку, потрібну інтеграції, і зберігає ввімкнені можливості застосунку. Якщо застосунок фіксує точну версію фреймворку, узгодьте її з інтеграцією, яку встановлюєте. Якщо ви створили застосунок вручну, додайте потрібні залежності.
+Інтеграція реекспортує основний SDK як `durable_workflow_laravel::durable_workflow`. Застосунок, створений командою `laravel new --rust`, уже містить Laravel для Rust і Serde з `derive`. Інтеграція 0.5.0 потребує Laravel для Rust 0.2.0. Змініть вимогу до версії фреймворку з `0.1` на `=0.2.0` і збережіть увімкнені можливості застосунку. Якщо ви створили застосунок вручну, додайте потрібні залежності.
 
 ```sh
-cargo add laravel-rust@0.1 --rename laravel
+cargo add laravel-rust@=0.2.0 --rename laravel
 cargo add serde --features derive
 ```
 

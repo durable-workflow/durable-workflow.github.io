@@ -124,10 +124,10 @@ Laravel for Rust アプリケーションに Durable Workflow を追加します
 cargo add durable-workflow-laravel
 ```
 
-この統合はコア SDK を `durable_workflow_laravel::durable_workflow` として再エクスポートします。`laravel new --rust` で作成したアプリケーションには Laravel for Rust と `derive` を有効にした Serde が含まれています。ひな形のバージョン要件が `0.1` なら、Cargo は統合に必要なフレームワークのバージョンを選び、アプリケーションで有効な機能フラグを維持します。アプリケーションでフレームワークのバージョンを固定している場合は、インストールする統合に合わせてください。手動で作成したアプリケーションでは、必要な依存関係を追加します。
+この統合はコア SDK を `durable_workflow_laravel::durable_workflow` として再エクスポートします。`laravel new --rust` で作成したアプリケーションには Laravel for Rust と `derive` を有効にした Serde が含まれています。統合 0.5.0 には Laravel for Rust 0.2.0 が必要です。フレームワークのバージョン要件が `0.1` の場合は `=0.2.0` に変更し、アプリケーションで有効な機能フラグを維持してください。手動で作成したアプリケーションでは、必要な依存関係を追加します。
 
 ```sh
-cargo add laravel-rust@0.1 --rename laravel
+cargo add laravel-rust@=0.2.0 --rename laravel
 cargo add serde --features derive
 ```
 
