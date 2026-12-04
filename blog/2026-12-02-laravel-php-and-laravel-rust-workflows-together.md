@@ -600,26 +600,22 @@ The same runtime takes a third language. Durable Workflow for
 registers activities that PHP and Rust workflows call by name. Here the PHP
 side asks a Laravel Go service for an invoice preview.
 
-Create the app with the Laravel CLI and add the integration:
+Create the app with the Laravel CLI and run the integration installer.
 
 ```bash
 laravel new --go invoice-previews
 cd invoice-previews
-go get go.durable-workflow.com/sdk/integrations/laravel@v0.1.0
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.3.0
 ```
 
-In `bootstrap/app.go`, import `dwlaravel "go.durable-workflow.com/sdk/integrations/laravel"`
-and the app's `durable` package, then add the integration to `laravel.Options`:
-
-```go
-Packages: []laravel.Package{dwlaravel.New(durable.Register)},
-```
+The installer registers the package in `bootstrap/app.go`. Replace the generated
+`durable/durable.go` registry with the example below.
 
 The activity is a typed Go function bound to its name. A bad input returns a
 non-retryable application error with structured details:
 
 ```go
-// Laravel Go: durable/invoice.go
+// Laravel Go: durable/durable.go
 package durable
 
 import (
@@ -686,8 +682,9 @@ public function run(WorkflowContext $context, int $invoiceId): array
 ```
 
 The Laravel Go app reads the same `DURABLE_WORKFLOW_*` settings as the other
-two, uses the `default` queue unless you set one, and starts its worker with
-the same command name:
+two and uses the `default` queue unless you set one. With the installer,
+`laravel dev` also runs the worker and reloads it when Go files change. Start
+just the worker with the following command.
 
 ```bash
 laravel durable-workflow:work
@@ -931,6 +928,6 @@ queues and a Waterline service.
 - [Coming from Laravel workflows (Rust)](/docs/polyglot/rust-coming-from-laravel-workflows/)
   and the [`durable-workflow-laravel` README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)
 - [Go guide](/docs/polyglot/go/) and the
-  [Laravel Go integration README](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.1.0/integrations/laravel)
+  [Laravel Go integration README](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.3.0/integrations/laravel)
 - [Avro value protocol](/docs/polyglot/avro-value-protocol/)
 - [Versioning](/docs/features/versioning/)

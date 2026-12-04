@@ -519,29 +519,28 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 ## Laravel Go との統合 {#laravel-go}
 
-[Laravel Go 統合のプレビュー](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.1.0)は、Laravel アプリケーションを Durable Workflow のサービスモードに接続します。Go 1.27 が必要で、Go SDK `v0.1.1` を使用します。新しい Laravel アプリケーションでは、次を実行します。
+[Laravel Go 統合のプレビュー版](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.3.0)は、Laravel Go アプリケーションを Durable Workflow に接続します。Go 1.27 以降が必要です。アプリを作成し、インストーラーによる変更を確認してから適用します。
 
 ```sh
 laravel new --go my-app
 cd my-app
-go get go.durable-workflow.com/sdk/integrations/laravel@v0.1.0
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.3.0 --dry-run
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.3.0
 ```
 
-統合を `dwlaravel` としてインポートし、`laravel.Options.Packages` に `dwlaravel.New(durable.Register)` を追加します。ワークフローとアクティビティのハンドラーは `durable.Register` 関数で登録します。Laravel のリクエストやコマンドでは、`dwlaravel.Client(ctx)` でアプリケーションのコントロールプレーンクライアントを取得できます。
-
-ターミナルでローカル開発サーバーを起動します。
+インストーラーはパッケージを登録し、ワークフローとアクティビティを登録するための `durable.Register` 関数を作成します。この関数にハンドラーを追加し、[Laravel アプリケーションのデータベースを設定](https://laravel.com/go/docs/installation#databases-and-migrations)します。端末を一つ開き、ローカルの Durable Workflow Server を起動します。
 
 ```sh
 dw server:start-dev
 ```
 
-別のターミナルでアプリケーションのディレクトリに移動し、ワーカーを起動します。
+別の端末を開き、アプリケーションのディレクトリから Laravel を起動します。
 
 ```sh
-laravel durable-workflow:work
+laravel dev
 ```
 
-既定のタスクキューは `default` です。`APP_ENV=local` で、エンドポイントがループバックを指し、認証情報が設定されていない場合は、開発用の認証情報が使われます。[パッケージの設定と環境変数](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.1.0/integrations/laravel)を参照してください。ファイル変更時の再起動については[統合の進捗](https://github.com/durable-workflow/sdk-go/issues/72)で確認できます。
+Laravel はワーカーを起動し、Go ソースコードが変更されると再読み込みします。シャットダウン時にはワーカーがポーリングを停止し、処理中のタスクが完了するまで猶予を設けます。既定のタスクキューは `default` です。ローカルの認証情報、独自の起動設定、リクエストハンドラーについては、[手動セットアップ](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.3.0/integrations/laravel#manual-setup)と[承認の例](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.3.0/integrations/laravel/examples/approval)を参照してください。
 
 ## 関連資料 {#further-reading}
 

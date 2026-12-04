@@ -557,29 +557,28 @@ principal del SDK.
 
 ## Integración con Laravel Go {#laravel-go}
 
-La [versión preliminar de la integración con Laravel Go](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.1.0) conecta una aplicación Laravel con Durable Workflow en modo de servicio. Requiere Go 1.27 y usa el SDK de Go `v0.1.1`. En una aplicación Laravel nueva:
+La [versión preliminar de la integración con Laravel Go](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.3.0) conecta una aplicación Laravel Go con Durable Workflow. Requiere Go 1.27 o posterior. Crea una aplicación, revisa los cambios del instalador y aplícalos.
 
 ```sh
 laravel new --go my-app
 cd my-app
-go get go.durable-workflow.com/sdk/integrations/laravel@v0.1.0
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.3.0 --dry-run
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.3.0
 ```
 
-Importa la integración como `dwlaravel` y añade `dwlaravel.New(durable.Register)` a `laravel.Options.Packages`. Vincula los gestores de workflows y actividades en tu función `durable.Register`. En una petición o un comando de Laravel, `dwlaravel.Client(ctx)` devuelve el cliente del plano de control de la aplicación.
-
-Inicia el servidor de desarrollo local en un terminal.
+El instalador registra el paquete y crea una función `durable.Register` para tus workflows y actividades. Añade allí los manejadores y [configura la base de datos de la aplicación Laravel](https://laravel.com/go/docs/installation#databases-and-migrations). Inicia el servidor local de Durable Workflow en una terminal.
 
 ```sh
 dw server:start-dev
 ```
 
-En otro terminal, inicia el worker desde el directorio de la aplicación.
+Inicia Laravel desde el directorio de la aplicación en una segunda terminal.
 
 ```sh
-laravel durable-workflow:work
+laravel dev
 ```
 
-La cola de tareas predeterminada es `default`. Con `APP_ENV=local`, un endpoint de loopback y las credenciales sin configurar, el paquete usa la credencial de desarrollo. Consulta la [configuración del paquete y las opciones de entorno](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.1.0/integrations/laravel) y el [seguimiento de la integración](https://github.com/durable-workflow/sdk-go/issues/72) para el reinicio al cambiar archivos.
+Laravel inicia el worker y lo vuelve a cargar cuando cambia el código Go. Al apagarse, el worker deja de consultar la cola y da tiempo a que termine el trabajo en curso. La cola de tareas predeterminada es `default`. Consulta la [configuración manual](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.3.0/integrations/laravel#manual-setup) y el [ejemplo de aprobación](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.3.0/integrations/laravel/examples/approval) para las credenciales locales, la inicialización personalizada y los manejadores de solicitudes.
 
 ## Lecturas adicionales
 

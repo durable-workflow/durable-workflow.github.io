@@ -552,29 +552,28 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 ## Інтеграція з Laravel Go {#laravel-go}
 
-[Попередня версія інтеграції з Laravel Go](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.1.0) підключає застосунок Laravel до Durable Workflow у сервісному режимі. Вона потребує Go 1.27 і використовує Go SDK `v0.1.1`. У новому застосунку Laravel:
+[Попередня версія інтеграції з Laravel Go](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.3.0) підключає застосунок Laravel Go до Durable Workflow. Потрібна версія Go 1.27 або новіша. Створіть застосунок, перегляньте зміни інсталятора й застосуйте їх.
 
 ```sh
 laravel new --go my-app
 cd my-app
-go get go.durable-workflow.com/sdk/integrations/laravel@v0.1.0
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.3.0 --dry-run
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.3.0
 ```
 
-Імпортуйте інтеграцію під іменем `dwlaravel` і додайте `dwlaravel.New(durable.Register)` до `laravel.Options.Packages`. Прив’яжіть обробники робочих процесів і активностей у функції `durable.Register`. У запиті або команді Laravel виклик `dwlaravel.Client(ctx)` повертає клієнт площини керування застосунку.
-
-Запустіть локальний сервер для розробки в одному терміналі.
+Інсталятор реєструє пакет і створює функцію `durable.Register` для ваших робочих процесів і дій. Додайте до неї обробники й [налаштуйте базу даних застосунку Laravel](https://laravel.com/go/docs/installation#databases-and-migrations). Запустіть локальний сервер Durable Workflow в одному терміналі.
 
 ```sh
 dw server:start-dev
 ```
 
-У другому терміналі запустіть воркер із каталогу застосунку.
+У другому терміналі запустіть Laravel із каталогу застосунку.
 
 ```sh
-laravel durable-workflow:work
+laravel dev
 ```
 
-Типова черга завдань має назву `default`. Якщо задано `APP_ENV=local`, кінцева точка використовує loopback, а облікові дані не задано, пакет використовує облікові дані для розробки. Див. [налаштування пакета й параметри середовища](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.1.0/integrations/laravel) та [завдання інтеграції](https://github.com/durable-workflow/sdk-go/issues/72) щодо перезапуску після змін файлів.
+Laravel запускає воркер і перезапускає його після змін у коді Go. Під час завершення роботи воркер припиняє опитування черги й дає поточним завданням час завершитися. Типова черга завдань — `default`. Локальні облікові дані, власну конфігурацію запуску й обробники запитів описано в [посібнику з ручного налаштування](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.3.0/integrations/laravel#manual-setup) та [прикладі погодження](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.3.0/integrations/laravel/examples/approval).
 
 ## Дивіться також {#further-reading}
 

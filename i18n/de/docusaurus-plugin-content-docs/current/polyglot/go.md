@@ -565,29 +565,28 @@ Main-Branch des SDK verfügbar ist.
 
 ## Laravel-Go-Integration {#laravel-go}
 
-Die [Vorschau der Laravel-Go-Integration](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.1.0) verbindet eine Laravel-Anwendung im Service Mode mit Durable Workflow. Sie erfordert Go 1.27 und verwendet das Go-SDK `v0.1.1`. In einer neuen Laravel-Anwendung:
+Die [Vorschau der Laravel-Go-Integration](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.3.0) verbindet eine Laravel-Go-Anwendung mit Durable Workflow. Sie setzt Go 1.27 oder neuer voraus. Erstelle eine Anwendung, sieh dir die Änderungen des Installers an und wende sie anschließend an.
 
 ```sh
 laravel new --go my-app
 cd my-app
-go get go.durable-workflow.com/sdk/integrations/laravel@v0.1.0
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.3.0 --dry-run
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.3.0
 ```
 
-Importiere die Integration als `dwlaravel` und füge `dwlaravel.New(durable.Register)` zu `laravel.Options.Packages` hinzu. Registriere Workflow- und Activity-Handler in deiner Funktion `durable.Register`. In einem Laravel-Request oder -Befehl stellt `dwlaravel.Client(ctx)` den Control-Plane-Client der Anwendung bereit.
-
-Starte den lokalen Entwicklungsserver in einem Terminal.
+Der Installer registriert das Paket und legt die Funktion `durable.Register` für deine Workflows und Aktivitäten an. Füge dort deine Handler hinzu und [konfiguriere die Datenbank der Laravel-Anwendung](https://laravel.com/go/docs/installation#databases-and-migrations). Starte den lokalen Durable Workflow Server in einem Terminal.
 
 ```sh
 dw server:start-dev
 ```
 
-Starte den Worker in einem zweiten Terminal aus dem Anwendungsverzeichnis.
+Starte Laravel in einem zweiten Terminal aus dem Anwendungsverzeichnis.
 
 ```sh
-laravel durable-workflow:work
+laravel dev
 ```
 
-Die Standard-Task-Queue heißt `default`. Mit `APP_ENV=local`, einem Loopback-Endpunkt und ohne konfigurierte Zugangsdaten verwendet das Paket die Entwicklungszugangsdaten. Siehe die [Paketeinrichtung und Umgebungsoptionen](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.1.0/integrations/laravel) sowie das [Integrations-Issue](https://github.com/durable-workflow/sdk-go/issues/72) zum Neustart bei Dateiänderungen.
+Laravel startet den Worker und lädt ihn bei Änderungen am Go-Quellcode neu. Beim Herunterfahren beendet der Worker das Polling und gibt laufenden Aufgaben Zeit zum Abschluss. Die Standard-Task-Queue heißt `default`. Hinweise zu lokalen Anmeldedaten, eigener Bootstrap-Konfiguration und Request-Handlern findest du in der [manuellen Einrichtung](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.3.0/integrations/laravel#manual-setup) und im [Freigabebeispiel](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.3.0/integrations/laravel/examples/approval).
 
 ## Weitere Informationen {#further-reading}
 
