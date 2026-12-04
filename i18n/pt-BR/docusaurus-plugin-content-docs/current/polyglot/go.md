@@ -214,6 +214,8 @@ A prévia faz o replay de uma operação por vez. Consulte [Ainda não suportado
 
 ## Atividades {#activities}
 
+A partir do Native Server 3.35.0, atividades remotas recém-agendadas sem prazo de início à conclusão, de agendamento à conclusão ou de heartbeat têm um prazo padrão de uma hora por tentativa. Consulte a [configuração do namespace e as regras de prazo](./activity-options.md#default-remote-activity-deadline).
+
 Uma atividade é uma função Go comum que recebe um `context.Context` e uma
 struct de entrada. Ela pode fazer I/O, chamar outros serviços e bloquear.
 

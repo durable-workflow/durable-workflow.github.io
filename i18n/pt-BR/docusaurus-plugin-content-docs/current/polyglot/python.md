@@ -1145,6 +1145,8 @@ Leituras repetidas de `ctx.replay_now()` entre passos duráveis também retornam
 
 ### Novas tentativas e timeouts de atividades {#activity-retries-and-timeouts}
 
+A partir do Native Server 3.35.0, atividades remotas recém-agendadas sem prazo de início à conclusão, de agendamento à conclusão ou de heartbeat têm um prazo padrão de uma hora por tentativa. Consulte a [configuração do namespace e as regras de prazo](./activity-options.md#default-remote-activity-deadline).
+
 Use `ActivityRetryPolicy` e argumentos nomeados de timeout em
 `ctx.schedule_activity(...)` quando uma chamada precisar de orçamento de novas
 tentativas ou prazo diferente do comportamento padrão de tentativa única:

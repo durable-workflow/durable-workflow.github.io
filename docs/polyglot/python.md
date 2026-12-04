@@ -1206,6 +1206,8 @@ Repeated `ctx.replay_now()` reads between durable steps also return one value, s
 
 ### Activity Retries and Timeouts
 
+On Native Server 3.35.0 and later, newly scheduled remote activities without a start-to-close, schedule-to-close or heartbeat timeout have a one-hour default attempt deadline. See the [namespace setting and deadline rules](./activity-options.md#default-remote-activity-deadline).
+
 Use `ActivityRetryPolicy` and timeout keyword arguments on `ctx.schedule_activity(...)`
 when one activity call needs a different retry budget or deadline than the
 default single-attempt behavior:

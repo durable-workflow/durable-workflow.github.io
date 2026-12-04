@@ -105,6 +105,12 @@ sind es Schlüsselwortargumente von `ctx.schedule_activity()`, die Wiederholungs
 Die Queue-Option heißt in PHP und Python `queue` und in Rust `task_queue`. Alle drei setzen
 dasselbe Feld `queue`.
 
+## Standardzeitlimit für Remote-Aktivitäten {#default-remote-activity-deadline}
+
+Seit Native Server 3.35.0 erhalten neu geplante Remote-Aktivitäten ein Start-to-close-Zeitlimit von einer Stunde, wenn kein Start-to-close-, Schedule-to-close- oder Heartbeat-Zeitlimit angegeben ist. Ein Schedule-to-start-Zeitlimit begrenzt die Wartezeit in der Warteschlange und lässt diesen Standardwert bestehen. Die Regel gilt auch für eigenständige Remote-Aktivitäten.
+
+Setzen Sie `default_activity_start_to_close_timeout_seconds` beim Anlegen oder Aktualisieren eines Namespace auf eine positive Ganzzahl. Mit `null` stellen Sie den Standardwert von 3.600 Sekunden wieder her. Der Server speichert das wirksame Zeitlimit bei der Planung und verwendet es für jeden Versuch, einschließlich Wiederholungen. Bereits geplante Aktivitäten behalten ihre gespeicherte Richtlinie.
+
 ## Einheiten {#units}
 
 Der Server speichert jeden Timeout und jede Wartezeit vor einer Wiederholung in ganzen Sekunden.

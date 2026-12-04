@@ -217,6 +217,8 @@ O reparo não reabre uma execução fechada, não concede tentativas de negócio
 
 ## Tempos limite das atividades {#activity-timeouts}
 
+Para atividades remotas no Native Server, consulte o [prazo padrão por tentativa e a configuração do namespace](../polyglot/activity-options.md#default-remote-activity-deadline).
+
 Os tempos limite das atividades permitem limitar a duração de cada atividade. Há quatro escopos:
 
 - **Schedule-to-start**: limita o tempo entre o agendamento e a primeira reivindicação do worker. Aplica-se enquanto a atividade está `Pending`.

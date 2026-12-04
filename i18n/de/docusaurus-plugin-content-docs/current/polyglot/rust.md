@@ -645,6 +645,8 @@ Diese SDK-Grenzen belegen keine Core-Korrektur abgeleiteter Zusammenfassungen, L
 
 ## Backoff für Aktivitätswiederholungen {#activity-retry-backoff}
 
+Seit Native Server 3.35.0 gilt für neu geplante Remote-Aktivitäten ohne Start-to-close-, Schedule-to-close- oder Heartbeat-Zeitlimit eine Stunde pro Versuch. Siehe [Namespace-Einstellung und Zeitlimitregeln](./activity-options.md#default-remote-activity-deadline).
+
 `ActivityRetryPolicy::new(max_attempts)` zählt alle Versuche einschließlich
 des ersten. Bei `exponential_backoff(initial, coefficient, maximum_interval)`
 wählt `None` keine Intervallobergrenze. Übergeben Sie `Some(maximum)`, um

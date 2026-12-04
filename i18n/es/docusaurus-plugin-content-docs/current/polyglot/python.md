@@ -1123,6 +1123,8 @@ Las lecturas repetidas de `ctx.replay_now()` entre pasos duraderos también devu
 
 ### Reintentos y plazos de actividades {#activity-retries-and-timeouts}
 
+Desde Native Server 3.35.0, las actividades remotas recién programadas sin plazo de inicio a fin, de programación a fin ni de heartbeat tienen un plazo predeterminado de una hora por intento. Consulta la [configuración del namespace y las reglas de plazos](./activity-options.md#default-remote-activity-deadline).
+
 Usa `ActivityRetryPolicy` y argumentos de plazo en `ctx.schedule_activity(...)`
 cuando una llamada necesite otro presupuesto o límite que el intento único
 predeterminado:

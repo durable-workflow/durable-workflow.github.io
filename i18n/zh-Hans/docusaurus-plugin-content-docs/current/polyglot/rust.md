@@ -491,6 +491,8 @@ pub fn register_charge(worker: &mut Worker) {
 
 ## 活动重试退避 {#activity-retry-backoff}
 
+从 Native Server 3.35.0 开始，未设置 start-to-close、schedule-to-close 或心跳超时的新远程活动，每次尝试的默认期限为一小时。请参阅[命名空间设置和期限规则](./activity-options.md#default-remote-activity-deadline)。
+
 `ActivityRetryPolicy::new(max_attempts)` 计算包括首次尝试在内的总尝试次数。
 对于 `exponential_backoff(initial, coefficient, maximum_interval)`，传入 `None`
 表示不设置间隔上限。请传入 `Some(maximum)` 来显式限制间隔。默认策略仍为一次尝试

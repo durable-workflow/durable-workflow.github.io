@@ -215,6 +215,8 @@ Repairは閉じたrunを開き直さず、業務上の追加リトライを与�
 
 ## アクティビティのタイムアウト {#activity-timeouts}
 
+Native Server のリモートアクティビティについては、[試行ごとのデフォルト期限と名前空間の設定](../polyglot/activity-options.md#default-remote-activity-deadline)を参照してください。
+
 アクティビティのタイムアウトは、個別のアクティビティ実行時間を制限します。四つの範囲があります。
 
 - **スケジュールから開始まで**：スケジュールから最初の Worker 取得までを制限します。アクティビティが `Pending` の間に適用します。

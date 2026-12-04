@@ -234,6 +234,8 @@ Repair не відкриває закритий запуск, не надає д
 
 ## Тайм-аути activity {#activity-timeouts}
 
+Для віддалених активностей на Native Server див. [типовий строк спроби й параметр простору імен](../polyglot/activity-options.md#default-remote-activity-deadline).
+
 Тайм-аути activity обмежують допустиму тривалість окремих виконань activity. Є чотири типи тайм-аутів:
 
 - **Schedule-to-start** — обмежує час від планування до першого отримання завдання worker. Діє, поки activity має стан `Pending`.

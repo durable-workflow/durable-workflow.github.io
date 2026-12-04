@@ -217,6 +217,8 @@ Die Vorschau gibt Operationen beim Replay einzeln nacheinander wieder. Weitere E
 
 ## Aktivitäten {#activities}
 
+Seit Native Server 3.35.0 gilt für neu geplante Remote-Aktivitäten ohne Start-to-close-, Schedule-to-close- oder Heartbeat-Zeitlimit eine Stunde pro Versuch. Siehe [Namespace-Einstellung und Zeitlimitregeln](./activity-options.md#default-remote-activity-deadline).
+
 Eine Aktivität ist eine gewöhnliche Go-Funktion, die einen `context.Context`
 und eine Eingabe-Struct entgegennimmt. Sie kann I/O ausführen, andere Dienste
 aufrufen und blockieren.

@@ -105,6 +105,12 @@ sur `ActivityRetryPolicy`. Chaque option définit le
 L’option de file s’appelle `queue` en PHP et en Python, et `task_queue` en Rust. Toutes trois
 définissent le même champ `queue`.
 
+## Délai par défaut des activités distantes {#default-remote-activity-deadline}
+
+Depuis Native Server 3.35.0, une activité distante nouvellement planifiée dispose d’une heure à compter du début de la tentative si aucun délai start-to-close, schedule-to-close ou de heartbeat n’est défini. Un délai schedule-to-start limite l’attente en file et laisse ce délai par défaut en vigueur. Cette règle s’applique aussi aux activités distantes autonomes.
+
+Attribuez un entier positif à `default_activity_start_to_close_timeout_seconds` lors de la création ou de la mise à jour d’un namespace. Utilisez `null` pour rétablir la valeur de 3 600 secondes. Le serveur enregistre le délai effectif à la planification et l’applique à chaque tentative, y compris les nouvelles tentatives. Les activités déjà planifiées conservent leur politique enregistrée.
+
 ## Unités {#units}
 
 Le Server enregistre chaque timeout et chaque délai de nouvelle tentative en secondes entières.

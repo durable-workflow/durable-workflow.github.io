@@ -217,6 +217,8 @@ Reparatur öffnet keinen geschlossenen Lauf erneut, gewährt keine zusätzlichen
 
 ## Aktivitätszeitlimits {#activity-timeouts}
 
+Für Remote-Aktivitäten auf Native Server siehe [Standardzeitlimit pro Versuch und Namespace-Einstellung](../polyglot/activity-options.md#default-remote-activity-deadline).
+
 Aktivitätszeitlimits begrenzen die zulässige Dauer einzelner Aktivitätsausführungen. Es gibt vier Geltungsbereiche:
 
 - **Schedule-to-start**: begrenzt die Zeit zwischen Planung und erster Beanspruchung durch einen Worker. Gilt im Status `Pending`.

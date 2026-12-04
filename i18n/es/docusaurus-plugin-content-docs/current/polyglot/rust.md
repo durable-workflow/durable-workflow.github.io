@@ -580,6 +580,8 @@ Estos límites SDK no demuestran una corrección del almacenamiento de resúmene
 
 ## Backoff de reintentos de actividades {#activity-retry-backoff}
 
+Desde Native Server 3.35.0, las actividades remotas recién programadas sin plazo de inicio a fin, de programación a fin ni de heartbeat tienen un plazo predeterminado de una hora por intento. Consulta la [configuración del namespace y las reglas de plazos](./activity-options.md#default-remote-activity-deadline).
+
 `ActivityRetryPolicy::new(max_attempts)` cuenta los intentos totales, incluido
 el primero. Con `exponential_backoff(initial, coefficient, maximum_interval)`,
 pasar `None` no establece un límite de intervalo. Pase `Some(maximum)` para

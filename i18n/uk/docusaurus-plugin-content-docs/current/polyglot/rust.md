@@ -627,6 +627,8 @@ pub fn register_charge(worker: &mut Worker) {
 
 ## Затримки повторних спроб activity {#activity-retry-backoff}
 
+Починаючи з Native Server 3.35.0, для нових віддалених активностей без тайм-аутів start-to-close, schedule-to-close або heartbeat типовий строк спроби становить одну годину. Див. [параметр простору імен і правила строків виконання](./activity-options.md#default-remote-activity-deadline).
+
 `ActivityRetryPolicy::new(max_attempts)` рахує загальну кількість спроб разом
 із першою. У `exponential_backoff(initial, coefficient, maximum_interval)`
 значення `None` не задає верхньої межі інтервалу. Передайте `Some(maximum)`,

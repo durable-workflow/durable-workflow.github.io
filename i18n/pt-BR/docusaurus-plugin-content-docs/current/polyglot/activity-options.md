@@ -105,6 +105,12 @@ nomeados de `ctx.schedule_activity()`, e os campos de nova tentativa ficam em
 A opção de fila se chama `queue` em PHP e Python e `task_queue` em Rust. As três definem o
 mesmo campo `queue`.
 
+## Prazo padrão para atividades remotas {#default-remote-activity-deadline}
+
+A partir do Native Server 3.35.0, atividades remotas recém-agendadas recebem um prazo de uma hora do início à conclusão quando não definem prazos de início à conclusão, de agendamento à conclusão ou de heartbeat. Um prazo de agendamento ao início limita a espera na fila e mantém esse padrão em vigor. A regra também se aplica a atividades remotas independentes.
+
+Defina `default_activity_start_to_close_timeout_seconds` como um inteiro positivo ao criar ou atualizar um namespace. Use `null` para restaurar o valor de 3.600 segundos. O servidor registra o prazo efetivo no agendamento e o usa em cada tentativa, inclusive nas novas tentativas. Atividades já agendadas mantêm a política registrada.
+
 ## Unidades {#units}
 
 O Server registra cada timeout e cada espera entre novas tentativas em segundos inteiros.

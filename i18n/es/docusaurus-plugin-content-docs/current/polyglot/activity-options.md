@@ -103,6 +103,12 @@ Cada opción fija el [campo de `schedule_activity`](./worker-protocol.md#command
 La opción de cola se llama `queue` en PHP y Python, y `task_queue` en Rust. Las tres fijan el
 mismo campo `queue`.
 
+## Plazo predeterminado para las actividades remotas {#default-remote-activity-deadline}
+
+Desde Native Server 3.35.0, las actividades remotas recién programadas tienen un plazo de una hora desde el inicio hasta la finalización si omiten los plazos de inicio a fin, de programación a fin y de heartbeat. El plazo de programación a inicio limita la espera en cola y deja vigente ese valor predeterminado. Esta regla también se aplica a las actividades remotas independientes.
+
+Al crear o actualizar un namespace, asigna un entero positivo a `default_activity_start_to_close_timeout_seconds`. Usa `null` para restablecer los 3600 segundos. El servidor guarda el plazo efectivo al programar la actividad y lo usa en cada intento, incluidos los reintentos. Las actividades ya programadas conservan su política registrada.
+
 ## Unidades {#units}
 
 El Server guarda cada timeout y cada espera entre reintentos en segundos enteros.

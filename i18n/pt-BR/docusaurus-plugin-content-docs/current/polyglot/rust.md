@@ -626,6 +626,8 @@ Estes limites SDK não comprovam correção de armazenamento de resumo Core, ent
 
 ## Backoff de novas tentativas de atividade {#activity-retry-backoff}
 
+A partir do Native Server 3.35.0, atividades remotas recém-agendadas sem prazo de início à conclusão, de agendamento à conclusão ou de heartbeat têm um prazo padrão de uma hora por tentativa. Consulte a [configuração do namespace e as regras de prazo](./activity-options.md#default-remote-activity-deadline).
+
 `ActivityRetryPolicy::new(max_attempts)` conta todas as tentativas, incluindo
 a primeira. Com `exponential_backoff(initial, coefficient, maximum_interval)`,
 passar `None` não define um limite de intervalo. Passe `Some(maximum)` para

@@ -102,6 +102,12 @@ the [`schedule_activity` field](./worker-protocol.md#command-types) in the last 
 The queue option is named `queue` in PHP and Python and `task_queue` in Rust. All three set the
 same `queue` field.
 
+## Default deadline for remote activities {#default-remote-activity-deadline}
+
+Starting with Native Server 3.35.0, newly scheduled remote activities get a one-hour start-to-close timeout when they omit the start-to-close, schedule-to-close and heartbeat timeouts. A schedule-to-start timeout controls queue wait and still leaves this default in effect. The rule also applies to standalone remote activities.
+
+Set `default_activity_start_to_close_timeout_seconds` to a positive integer when creating or updating a namespace. Pass `null` to restore 3,600 seconds. The Server records the effective timeout at scheduling and uses it for each attempt, including retries. Activities already scheduled keep their recorded policy.
+
 ## Units {#units}
 
 The Server records every timeout and retry delay in whole seconds.

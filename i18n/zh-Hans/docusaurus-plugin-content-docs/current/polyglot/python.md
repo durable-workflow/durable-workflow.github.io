@@ -905,6 +905,8 @@ continue-as-new 明确传递。独立流或运行不会因拥有时间戳而获�
 
 ### 活动重试与超时 {#activity-retries-and-timeouts}
 
+从 Native Server 3.35.0 开始，未设置 start-to-close、schedule-to-close 或心跳超时的新远程活动，每次尝试的默认期限为一小时。请参阅[命名空间设置和期限规则](./activity-options.md#default-remote-activity-deadline)。
+
 某个活动调用需要不同于默认单次尝试行为的重试预算或截止时间时，在 `ctx.schedule_activity(...)` 上使用 `ActivityRetryPolicy` 和超时关键字参数：
 
 ```python

@@ -211,6 +211,8 @@ The preview replays one operation at a time. See [Not yet supported](#not-yet-su
 
 ## Activities {#activities}
 
+On Native Server 3.35.0 and later, newly scheduled remote activities without a start-to-close, schedule-to-close or heartbeat timeout have a one-hour default attempt deadline. See the [namespace setting and deadline rules](./activity-options.md#default-remote-activity-deadline).
+
 An activity is an ordinary Go function that takes a `context.Context` and an
 input struct. It can do I/O, call other services and block.
 
