@@ -567,13 +567,13 @@ Main-Branch des SDK verfügbar ist.
 
 ## Laravel-Go-Integration {#laravel-go}
 
-Die [Vorschau der Laravel-Go-Integration](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.3.0) verbindet eine Laravel-Go-Anwendung mit Durable Workflow. Sie setzt Go 1.27 oder neuer voraus. Erstelle eine Anwendung, sieh dir die Änderungen des Installers an und wende sie anschließend an.
+Die [Vorschau der Laravel-Go-Integration](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.4.0) verbindet eine Laravel-Go-Anwendung mit Durable Workflow. Sie setzt Go 1.27 oder neuer voraus. Erstelle eine Anwendung, sieh dir die Änderungen des Installers an und wende sie anschließend an.
 
 ```sh
 laravel new --go my-app
 cd my-app
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.3.0 --dry-run
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.3.0
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.4.0 --dry-run
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.4.0
 ```
 
 Der Installer registriert das Paket und legt die Funktion `durable.Register` für deine Workflows und Aktivitäten an. Füge dort deine Handler hinzu und [konfiguriere die Datenbank der Laravel-Anwendung](https://laravel.com/go/docs/installation#databases-and-migrations). Starte den lokalen Durable Workflow Server in einem Terminal.
@@ -588,7 +588,9 @@ Starte Laravel in einem zweiten Terminal aus dem Anwendungsverzeichnis.
 laravel dev
 ```
 
-Laravel startet den Worker und lädt ihn bei Änderungen am Go-Quellcode neu. Beim Herunterfahren beendet der Worker das Polling und gibt laufenden Aufgaben Zeit zum Abschluss. Die Standard-Task-Queue heißt `default`. Hinweise zu lokalen Anmeldedaten, eigener Bootstrap-Konfiguration und Request-Handlern findest du in der [manuellen Einrichtung](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.3.0/integrations/laravel#manual-setup) und im [Freigabebeispiel](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.3.0/integrations/laravel/examples/approval).
+Laravel startet den Worker und lädt ihn bei Änderungen am Go-Quellcode neu. Beim Herunterfahren beendet der Worker das Polling und gibt laufenden Aufgaben Zeit zum Abschluss. Die Standard-Task-Queue heißt `default`. Hinweise zu lokalen Anmeldedaten, eigener Bootstrap-Konfiguration und Request-Handlern findest du in der [manuellen Einrichtung](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.4.0/integrations/laravel#manual-setup) und im [Freigabebeispiel](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.4.0/integrations/laravel/examples/approval).
+
+Für eine per E-Mail verschickte Genehmigung können Sie einen signierten Signallink verwenden. Beim Öffnen erscheint ein Bestätigungsformular. Auch bei wiederholtem Absenden wird für den ausgewählten Lauf nur ein Signal gespeichert. [Signierte Signallinks](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.4.0/integrations/laravel/README.md#signed-signal-links)
 
 ## Weitere Informationen {#further-reading}
 
