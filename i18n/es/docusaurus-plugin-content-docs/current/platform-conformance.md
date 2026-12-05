@@ -272,6 +272,8 @@ con hallazgos. Solo cuenta `pass`.
 Identificadores y criterios:
 [`static/platform-conformance/replay-runtime-scenarios.json`](pathname:///platform-conformance/replay-runtime-scenarios.json).
 
+El [catálogo preliminar de reproducción de Go](pathname:///platform-conformance/go-replay-preview-scenarios.json) define los escenarios de marcadores de versión para historiales completos y reinicios del worker en frío. Go v0.3.1 y v0.4.0 superaron las pruebas en ambas direcciones con Native Server 3.38.1. La vista previa es opcional para la categoría estable de reproducción. Las familias restantes y la reproducción entre entornos de ejecución se siguen en [Server #1476](https://github.com/durable-workflow/server/issues/1476).
+
 `namespace_runtime_contract` es estable. Con artefactos publicados cubre
 creación/actualización/detalle/listado, limpieza y recreación, aislamiento de
 visibilidad y mutaciones, colas de workers PHP, contexto CLI y ámbito

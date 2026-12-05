@@ -1,0 +1,65 @@
+{
+  "schema": "durable-workflow.v2.platform-conformance.runtime-scenarios",
+  "version": 1,
+  "suite_schema": "durable-workflow.v2.platform-conformance.suite",
+  "suite_version": 47,
+  "category": "history_replay_bundles",
+  "fixture_type": "published_artifact_runtime_scenario_manifest",
+  "status": "preview",
+  "required_for_category_pass": false,
+  "description": "Installed Go version-marker replay against Native Server on SQLite.",
+  "artifact_policy": {
+    "published_artifacts_only": true,
+    "requires_resolved_versions": true,
+    "implementation_tests_are_not_sources": true
+  },
+  "result_statuses": ["pass", "fail", "unsupported", "not_covered", "runner_blocked"],
+  "common_result_evidence": [
+    "suite_version",
+    "scenario_id",
+    "status",
+    "published_artifact_versions",
+    "implementation_identity",
+    "runtime_matrix",
+    "observed_outputs",
+    "history_dumps",
+    "replay_diagnostics",
+    "linked_findings"
+  ],
+  "scenarios": [
+    {
+      "id": "go_completed_history_version_marker_replay",
+      "title": "Go completed-history version marker replay",
+      "claim_targets": ["official_sdk", "worker_protocol_implementation"],
+      "actors": ["server", "go_sdk_runtime"],
+      "operations": [
+        "replay each complete portable schema-3 history with the opposite installed Go SDK and network access disabled"
+      ],
+      "pass_criteria": [
+        "legacy and patched branches replay from their recorded marker values",
+        "the replayed completion matches the recorded result in both release directions"
+      ],
+      "unsupported_when": [
+        "the implementation does not claim the runtime or surface under test"
+      ]
+    },
+    {
+      "id": "go_worker_restart_version_marker_state",
+      "title": "Go version marker state after worker restart",
+      "claim_targets": ["official_sdk", "worker_protocol_implementation"],
+      "actors": ["server", "go_sdk_runtime"],
+      "operations": [
+        "record the version marker before a pending signal wait",
+        "resume the same run with a cold process using the opposite installed Go SDK",
+        "activate the patch between workers for the legacy case and deliver the signal"
+      ],
+      "pass_criteria": [
+        "the recorded legacy or patched branch determines the terminal result",
+        "the history prefix is retained with one marker and one applied signal in both release directions"
+      ],
+      "unsupported_when": [
+        "the implementation does not claim the runtime or surface under test"
+      ]
+    }
+  ]
+}

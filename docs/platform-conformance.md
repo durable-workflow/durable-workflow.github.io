@@ -305,6 +305,13 @@ passing category.
 Those replay scenario ids and their pass criteria are published at
 [`static/platform-conformance/replay-runtime-scenarios.json`](pathname:///platform-conformance/replay-runtime-scenarios.json).
 
+The [Go replay preview catalog](pathname:///platform-conformance/go-replay-preview-scenarios.json)
+defines completed-history and cold worker-restart scenarios for version
+markers. Go v0.3.1 and v0.4.0 passed both directions on Native Server
+3.38.1. The preview is optional for the stable replay category. The
+remaining families and cross-runtime readers are tracked in
+[Server #1476](https://github.com/durable-workflow/server/issues/1476).
+
 The `namespace_runtime_contract` category is a stable runtime scenario
 category. A result for it must use published artifacts, cover namespace
 create/update/describe/list, lifecycle cleanup and recreate, workflow

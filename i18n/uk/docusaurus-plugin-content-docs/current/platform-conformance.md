@@ -281,6 +281,8 @@ version-marker, saga-компенсацію, явну відмову розбі�
 ID сценаріїв replay та критерії успіху опубліковані в
 [`static/platform-conformance/replay-runtime-scenarios.json`](pathname:///platform-conformance/replay-runtime-scenarios.json).
 
+[Попередній каталог відтворення Go](pathname:///platform-conformance/go-replay-preview-scenarios.json) визначає сценарії для маркерів версії в завершених історіях і після холодного перезапуску воркера. Go v0.3.1 і v0.4.0 пройшли перевірку в обох напрямках на Native Server 3.38.1. Попередня перевірка є необов’язковою для стабільної категорії відтворення. Решту сімейств і відтворення між середовищами виконання відстежує [Server #1476](https://github.com/durable-workflow/server/issues/1476).
+
 `namespace_runtime_contract` є стабільною категорією runtime сценаріїв.
 Результат використовує опубліковані артефакти й охоплює create/update/describe/list
 namespace, очищення й повторне створення, ізоляцію видимості й змін workflow,

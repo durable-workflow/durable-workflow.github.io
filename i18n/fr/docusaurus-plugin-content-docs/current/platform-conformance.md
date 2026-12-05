@@ -306,6 +306,8 @@ constats liés. Seules les cellules `pass` comptent dans la réussite.
 Ces identifiants de scénarios de relecture et leurs critères sont publiés à
 [`static/platform-conformance/replay-runtime-scenarios.json`](pathname:///platform-conformance/replay-runtime-scenarios.json).
 
+Le [catalogue préliminaire de relecture Go](pathname:///platform-conformance/go-replay-preview-scenarios.json) définit les scénarios de marqueurs de version pour les historiques terminés et les redémarrages à froid du worker. Go v0.3.1 et v0.4.0 ont réussi les tests dans les deux sens avec Native Server 3.38.1. Cet aperçu est facultatif pour la catégorie stable de relecture. Les autres familles et les relecteurs inter-environnements sont suivis dans [Server #1476](https://github.com/durable-workflow/server/issues/1476).
+
 La catégorie `namespace_runtime_contract` est stable. Son résultat doit
 utiliser des artefacts publiés et couvrir création/mise à jour/description/
 listage des espaces de noms, nettoyage et recréation, isolation de la
