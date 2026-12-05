@@ -19,7 +19,7 @@ keywords:
 
 :::caution Попередня версія
 
-Go SDK `v0.2.0` — попередня версія для розробки й оцінювання. API може змінитися до v1. Перш ніж завершити етап попередньої версії, ще потрібно перевірити replay між релізами, повне відновлення після помилок декодування та життєвий цикл воркерів із встановленим SDK. [Кваліфікація попередньої версії](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+Go SDK `v0.3.0` — попередня версія для розробки й оцінювання. API може змінитися до v1. Перш ніж завершити етап попередньої версії, ще потрібно перевірити replay між релізами, повне відновлення після помилок декодування та життєвий цикл воркерів із встановленим SDK. [Кваліфікація попередньої версії](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 :::
 
@@ -61,7 +61,7 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 Установіть опубліковану попередню версію у своєму модулі Go:
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.2.0
+go get go.durable-workflow.com/sdk@v0.3.0
 ```
 
 ## Запуск першого workflow {#run-from-source}
@@ -82,16 +82,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 У другому терміналі відкрийте порожній каталог. Замініть `PORT` на порт, оголошений сервером, а `/path/to/workdir` — на каталог, який було виведено в першому терміналі:
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.2.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.3.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.2.0
+go get go.durable-workflow.com/sdk@v0.3.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 Приклад реєструє Go worker, запускає run, завершує його завдання workflow
 і виводить `Hello, Durable Workflow!`.
 
-[Короткий посібник у репозиторії](https://github.com/durable-workflow/sdk-go/tree/v0.2.0#run-your-first-workflow) також показує, як запустити приклад із локальної копії репозиторію.
+[Короткий посібник у репозиторії](https://github.com/durable-workflow/sdk-go/tree/v0.3.0#run-your-first-workflow) також показує, як запустити приклад із локальної копії репозиторію.
 
 ## Імена workflows та activities {#typed-references}
 
@@ -145,10 +145,12 @@ Durable-операції — це функції пакета `workflow`:
 | --- | --- |
 | `workflow.CallActivity(ctx, ref, input)` | Планує віддалену activity й очікує її типізований результат. |
 | `workflow.CallActivityWithOptions(ctx, ref, input, options)` | Задає чергу, граничні строки та політику повторних спроб для цього виклику activity. |
+| `workflow.CallChildWorkflow(ctx, ref, input)` | Запускає дочірній workflow у черзі батьківського workflow й очікує його типізований результат. |
 | `workflow.Sleep(ctx, duration)` | Очікує на durable timer. Тривалість — додатне ціле число секунд. |
 | `workflow.AwaitSignal(ctx, ref)` | Очікує наступні вхідні дані signal. |
 | `workflow.AwaitCondition(ctx, options, predicate)` | Очікує, доки предикат над станом workflow стане істинним, з необов'язковим тайм-аутом. |
 | `workflow.SideEffect(ctx, callback)` | Один раз записує недетерміноване значення й повторно використовує його під час replay. |
+| `workflow.Patched(ctx, changeID)` | Відтворює записане рішення щодо патча. Поетапна активація потребує Native Server, який узгоджує протокол 1.24. |
 | `workflow.ContinueAsNew(ctx, input)` | Закриває run і запускає новий run того самого workflow у тій самій черзі. |
 | `ctx.Now()` | Повертає відтворений час workflow. |
 | `workflow.WithValue(ctx, key, value)` | Додає значення в межах workflow, яке можуть читати обробники signal та update. |
@@ -538,9 +540,9 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 Попередня версія поки не надає:
 
 - запитів Go на сервері розробки, що постачається з CLI 2.15.0 (див. [Queries](#queries))
-- дочірніх workflows, паралельних груп і вибору першого завершення
+- паралельних груп і вибору першого завершення
 - локальних activities
-- маркерів версій і компенсації saga
+- компенсації saga
 - обробки скасування на боці workflow
 - операцій termination, describe і list у клієнті
 - потоків workflow, schedules, захисту payload, сеансів worker і sticky

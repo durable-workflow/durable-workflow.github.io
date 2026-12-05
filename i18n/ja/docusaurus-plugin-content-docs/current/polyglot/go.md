@@ -19,7 +19,7 @@ keywords:
 
 :::caution プレビュー
 
-Go SDK `v0.2.0` は開発および評価向けのプレビューです。API は v1 までに変更される可能性があります。バージョン間のリプレイ、デコードエラーからの完全な復旧、インストール済み SDK でのワーカーのライフサイクル試験は、プレビュー終了までに検証が必要です。[プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739)を参照してください。
+Go SDK `v0.3.0` は開発および評価向けのプレビューです。API は v1 までに変更される可能性があります。バージョン間のリプレイ、デコードエラーからの完全な復旧、インストール済み SDK でのワーカーのライフサイクル試験は、プレビュー終了までに検証が必要です。[プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739)を参照してください。
 
 :::
 
@@ -59,7 +59,7 @@ Go SDK が現在対応している内容だけを扱います。
 Go モジュールで公開済みのプレビューをインストールします。
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.2.0
+go get go.durable-workflow.com/sdk@v0.3.0
 ```
 
 ## 最初のワークフローを実行する {#run-from-source}
@@ -79,16 +79,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 別のターミナルで空のディレクトリを開きます。`PORT` をサーバーが表示したポート番号に、`/path/to/workdir` を最初のターミナルで表示されたディレクトリに置き換えます。
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.2.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.3.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.2.0
+go get go.durable-workflow.com/sdk@v0.3.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 この例は Go の Worker を登録して実行を開始し、そのワークフロータスクを完了して
 `Hello, Durable Workflow!` を表示します。
 
-リポジトリをクローンしてサンプルを実行する方法は、[リポジトリのクイックスタート](https://github.com/durable-workflow/sdk-go/tree/v0.2.0#run-your-first-workflow)を参照してください。
+リポジトリをクローンしてサンプルを実行する方法は、[リポジトリのクイックスタート](https://github.com/durable-workflow/sdk-go/tree/v0.3.0#run-your-first-workflow)を参照してください。
 
 ## ワークフローとアクティビティに名前を付ける {#typed-references}
 
@@ -141,10 +141,12 @@ type Note struct {
 | --- | --- |
 | `workflow.CallActivity(ctx, ref, input)` | リモートアクティビティをスケジュールし、その型付きの結果を待ちます。 |
 | `workflow.CallActivityWithOptions(ctx, ref, input, options)` | このアクティビティ呼び出しのキュー、期限、再試行ポリシーを指定します。 |
+| `workflow.CallChildWorkflow(ctx, ref, input)` | 親ワークフローと同じキューで子ワークフローを開始し、型付きの結果を待ちます。 |
 | `workflow.Sleep(ctx, duration)` | 永続タイマーで待機します。期間は正の整数の秒数です。 |
 | `workflow.AwaitSignal(ctx, ref)` | シグナルの次の入力を待ちます。 |
 | `workflow.AwaitCondition(ctx, options, predicate)` | ワークフローの状態に対する述語が真になるまで待ちます。タイムアウトは任意です。 |
 | `workflow.SideEffect(ctx, callback)` | 非決定的な値を一度だけ記録し、リプレイ時にはその値を再利用します。 |
+| `workflow.Patched(ctx, changeID)` | 記録済みのパッチの判断をリプレイします。段階的に有効化するには、プロトコル 1.24 をネゴシエートできる Native Server が必要です。 |
 | `workflow.ContinueAsNew(ctx, input)` | 実行を閉じ、同じキューで同じワークフローの新しい実行を開始します。 |
 | `ctx.Now()` | リプレイされたワークフロー時刻を返します。 |
 | `workflow.WithValue(ctx, key, value)` | シグナルハンドラーや更新ハンドラーから読める、ワークフロースコープの値を付加します。 |
@@ -506,9 +508,9 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 プレビュー版では、次の機能をまだ提供していません。
 
 - CLI 2.15.0 に同梱の開発サーバーでの Go クエリ（[クエリ](#queries)を参照）
-- 子ワークフロー、並列グループ、最初に完了したものの選択
+- 並列グループ、最初に完了したものの選択
 - ローカルアクティビティ
-- バージョンマーカーと Saga 補償
+- Saga 補償
 - ワークフロー側でのキャンセル処理
 - クライアントでの終了、詳細取得、一覧の操作
 - ワークフローストリーム、スケジュール、ペイロード保護、Worker セッション、

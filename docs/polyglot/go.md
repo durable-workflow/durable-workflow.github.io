@@ -19,7 +19,7 @@ keywords:
 
 :::caution Preview
 
-Go SDK `v0.2.0` is a preview for development and evaluation. The API may change before v1. Cross-release replay, full decode recovery, and the installed worker lifecycle matrix remain gates for leaving preview. [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+Go SDK `v0.3.0` is a preview for development and evaluation. The API may change before v1. Cross-release replay, full decode recovery, and the installed worker lifecycle matrix remain gates for leaving preview. [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 :::
 
@@ -61,7 +61,7 @@ PHP, Python and Rust workers.
 Install the published preview from your Go module:
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.2.0
+go get go.durable-workflow.com/sdk@v0.3.0
 ```
 
 ## Run your first workflow {#run-from-source}
@@ -81,16 +81,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 In a second terminal, open an empty directory. Replace `PORT` with the port announced by the Server and `/path/to/workdir` with the directory printed in the first terminal:
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.2.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.3.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.2.0
+go get go.durable-workflow.com/sdk@v0.3.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 The example registers a Go worker, starts a run, completes its workflow task
 and prints `Hello, Durable Workflow!`.
 
-The [repository quickstart](https://github.com/durable-workflow/sdk-go/tree/v0.2.0#run-your-first-workflow) also shows how to run the example from a checkout.
+The [repository quickstart](https://github.com/durable-workflow/sdk-go/tree/v0.3.0#run-your-first-workflow) also shows how to run the example from a checkout.
 
 ## Name workflows and activities {#typed-references}
 
@@ -143,10 +143,12 @@ struct. Durable operations are functions in the `workflow` package:
 | --- | --- |
 | `workflow.CallActivity(ctx, ref, input)` | Schedules a remote activity and waits for its typed result. |
 | `workflow.CallActivityWithOptions(ctx, ref, input, options)` | Sets the activity queue, deadlines and retry policy for this call. |
+| `workflow.CallChildWorkflow(ctx, ref, input)` | Starts a child on the parent's queue and waits for its typed result. |
 | `workflow.Sleep(ctx, duration)` | Waits on a durable timer. The duration is a positive whole number of seconds. |
 | `workflow.AwaitSignal(ctx, ref)` | Waits for the next input of a signal. |
 | `workflow.AwaitCondition(ctx, options, predicate)` | Waits until a predicate over workflow state is true, with an optional timeout. |
 | `workflow.SideEffect(ctx, callback)` | Records a nondeterministic value once and reuses it on replay. |
+| `workflow.Patched(ctx, changeID)` | Replays a recorded patch decision. Staged activation requires a Native Server that negotiates protocol 1.24. |
 | `workflow.ContinueAsNew(ctx, input)` | Closes the run and starts a fresh run of the same workflow on the same queue. |
 | `ctx.Now()` | Returns the replayed workflow time. |
 | `workflow.WithValue(ctx, key, value)` | Attaches a workflow-scoped value that signal and update handlers can read. |
@@ -526,9 +528,9 @@ export for `worker.ReplayExport`.
 The preview does not yet provide:
 
 - Go queries on the development server bundled with CLI 2.15.0 (see [Queries](#queries))
-- child workflows, parallel groups and first-completion selection
+- parallel groups and first-completion selection
 - local activities
-- version markers and saga compensation
+- saga compensation
 - workflow-side handling of cancellation
 - termination, describe and list operations in the client
 - workflow streams, schedules, payload protection, worker sessions and
