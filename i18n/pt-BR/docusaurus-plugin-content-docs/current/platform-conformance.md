@@ -312,6 +312,8 @@ vínculos para os achados. Somente células `pass` contam para aprovar uma categ
 Esses IDs de cenário de replay e seus critérios de aprovação são publicados em
 [`static/platform-conformance/replay-runtime-scenarios.json`](pathname:///platform-conformance/replay-runtime-scenarios.json).
 
+O [catálogo de prévia de reprodução do Go](pathname:///platform-conformance/go-replay-preview-scenarios.json) define cenários de marcadores de versão para históricos concluídos e reinicializações a frio do worker. As versões v0.3.1 e v0.4.0 do SDK Go passaram nos dois sentidos com o Native Server 3.38.1. A prévia é opcional para a categoria estável de reprodução. As demais famílias e a reprodução entre runtimes são acompanhadas em [Server #1476](https://github.com/durable-workflow/server/issues/1476).
+
 A categoria `namespace_runtime_contract` é uma categoria estável de cenários
 de runtime. Um resultado deve usar artefatos publicados e cobrir criação,
 atualização, descrição e listagem de namespaces; limpeza de ciclo de vida e

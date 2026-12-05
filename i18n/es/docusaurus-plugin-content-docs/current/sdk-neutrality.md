@@ -74,7 +74,7 @@ La gama de SDK oficiales se mantiene limitada deliberadamente:
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json), actor `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), actores `rust_sdk`, `rust_worker` y `rust_sdk_client` |
 | TypeScript | `demand_driven` | Ninguno | Los contratos públicos deben seguir siendo implementables en TypeScript sin rediseñar el protocolo. |
-| Go | `approved_prototype` | `go.durable-workflow.com/sdk` `v0.1.0` (versión preliminar), consulta la [guía del SDK de Go](/docs/polyglot/go/) | [Plan de cualificación de Go v0](https://github.com/durable-workflow/sdk-go/issues/1) |
+| Go | `approved_prototype` | `go.durable-workflow.com/sdk` (versión preliminar), consulta la [guía del SDK de Go](/docs/polyglot/go/) | [Vista previa de la reproducción de marcadores de versión en Go](pathname:///platform-conformance/go-replay-preview-scenarios.json) (`go_sdk_runtime`) · [Plan de cualificación de Go v0](https://github.com/durable-workflow/sdk-go/issues/1) |
 | Java | `demand_driven` | Ninguno | Los contratos públicos deben seguir siendo implementables en Java sin rediseñar el protocolo. |
 | .NET | `demand_driven` | Ninguno | Los contratos públicos deben seguir siendo implementables en .NET sin rediseñar el protocolo. |
 

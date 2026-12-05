@@ -137,6 +137,8 @@ ID・基準は [`static/platform-conformance/schedules-runtime-scenarios.json`](
 
 ID・基準は [`static/platform-conformance/replay-runtime-scenarios.json`](pathname:///platform-conformance/replay-runtime-scenarios.json) にあります。
 
+[Go 再生プレビューカタログ](pathname:///platform-conformance/go-replay-preview-scenarios.json)では、完了済みの履歴とワーカーのコールド再起動時のバージョンマーカーを検証します。Native Server 3.38.1 で Go v0.3.1 と v0.4.0 の両方向の検証に合格しました。このプレビューは安定版の再生カテゴリでは任意です。残りのファミリーとランタイム間の再生は [Server #1476](https://github.com/durable-workflow/server/issues/1476) で追跡しています。
+
 `namespace_runtime_contract` は安定ランタイムカテゴリです。公開成果物で作成・更新・詳細・一覧、終了時除去と再作成、可視性・変更分離、PHP Worker キュー分離、CLI の名前空間文脈と既定範囲、SDK 選択同等性、検索属性スキーマ・値クエリ分離、スケジュール分離、Waterline・運用範囲、明示 Nexus 名前空間横断呼出、予約名拒否、製品知見の結果記録先を検証します。全必須セルを `pass`、`fail`、`unsupported`、`not_covered`、`runner_blocked` とリンク付きで記録するまで、名前空間 smoke は不適合です。`pass` だけを合格に数えます。
 
 Waterline・運用範囲の非規範実装補足は、公開 Waterline または専用シャードから得られます。有用な記録は、範囲付き一覧・詳細、提供する場合のスケジュール、検索属性値、ダッシュボード範囲、運用 API stats、製品が通知する既定・範囲なしビューの文書化した判定です。規範基準は `waterline_operator_namespace_visibility` シナリオのままです。

@@ -111,7 +111,16 @@
         "maintenance_commitment": "The sdk-go maintainer owns qualification and keeping the SDK represented in the conformance harness, protocol-spec catalog, and release authority manifest.",
         "conformance": {
           "status": "pending",
-          "qualification_plan_url": "https://github.com/durable-workflow/sdk-go/issues/1"
+          "qualification_plan_url": "https://github.com/durable-workflow/sdk-go/issues/1",
+          "replay_preview": {
+            "scenario_catalog_url": "https://durable-workflow.github.io/platform-conformance/go-replay-preview-scenarios.json",
+            "actor_ids": ["go_sdk_runtime"],
+            "scenario_ids": [
+              "go_completed_history_version_marker_replay",
+              "go_worker_restart_version_marker_state"
+            ],
+            "evidence_url": "https://github.com/durable-workflow/server/actions/runs/47576865574"
+          }
         },
         "protocol_contract_additions": {
           "payload_mapping_and_map_key_order": "https://github.com/durable-workflow/workflow/issues/1380",
