@@ -19,7 +19,7 @@ keywords:
 
 :::caution Préversion
 
-Le SDK Go `v0.2.0` est une préversion destinée au développement et à l’évaluation. L’API peut changer avant la v1. Le replay entre versions, la récupération complète après les erreurs de décodage et les tests du cycle de vie des workers avec le SDK installé restent à valider pour sortir de la phase de préversion. [Qualification de la préversion](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+Le SDK Go `v0.3.0` est une préversion destinée au développement et à l’évaluation. L’API peut changer avant la v1. Le replay entre versions, la récupération complète après les erreurs de décodage et les tests du cycle de vie des workers avec le SDK installé restent à valider pour sortir de la phase de préversion. [Qualification de la préversion](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 :::
 
@@ -61,7 +61,7 @@ entrées et résultats avec les workers PHP, Python et Rust.
 Installez la préversion publiée depuis votre module Go :
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.2.0
+go get go.durable-workflow.com/sdk@v0.3.0
 ```
 
 ## Exécuter le premier workflow {#run-from-source}
@@ -82,16 +82,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 Dans un deuxième terminal, ouvrez un répertoire vide. Remplacez `PORT` par le port annoncé par le serveur et `/path/to/workdir` par le répertoire affiché dans le premier terminal :
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.2.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.3.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.2.0
+go get go.durable-workflow.com/sdk@v0.3.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 L’exemple enregistre un worker Go, démarre une exécution, termine sa tâche de
 workflow et affiche `Hello, Durable Workflow!`.
 
-Le [guide de démarrage rapide du dépôt](https://github.com/durable-workflow/sdk-go/tree/v0.2.0#run-your-first-workflow) explique aussi comment exécuter l’exemple depuis une copie locale du dépôt.
+Le [guide de démarrage rapide du dépôt](https://github.com/durable-workflow/sdk-go/tree/v0.3.0#run-your-first-workflow) explique aussi comment exécuter l’exemple depuis une copie locale du dépôt.
 
 ## Nommer les workflows et les activités {#typed-references}
 
@@ -145,10 +145,12 @@ d’entrée. Les opérations durables sont des fonctions du paquet `workflow` :
 | --- | --- |
 | `workflow.CallActivity(ctx, ref, input)` | Planifie une activité distante et attend son résultat typé. |
 | `workflow.CallActivityWithOptions(ctx, ref, input, options)` | Définit la file d’attente, les délais et la politique de nouvelle tentative pour cet appel d’activité. |
+| `workflow.CallChildWorkflow(ctx, ref, input)` | Démarre un workflow enfant dans la file du parent et attend son résultat typé. |
 | `workflow.Sleep(ctx, duration)` | Attend sur un temporisateur durable. La durée est un nombre entier positif de secondes. |
 | `workflow.AwaitSignal(ctx, ref)` | Attend la prochaine entrée d’un signal. |
 | `workflow.AwaitCondition(ctx, options, predicate)` | Attend qu’un prédicat sur l’état du workflow soit vrai, avec un délai d’expiration facultatif. |
 | `workflow.SideEffect(ctx, callback)` | Enregistre une seule fois une valeur non déterministe et la réutilise lors de la relecture. |
+| `workflow.Patched(ctx, changeID)` | Rejoue une décision de patch enregistrée. L’activation progressive exige un serveur natif qui négocie le protocole 1.24. |
 | `workflow.ContinueAsNew(ctx, input)` | Clôt l’exécution et démarre une nouvelle exécution du même workflow sur la même file. |
 | `ctx.Now()` | Renvoie l’heure du workflow issue de la relecture. |
 | `workflow.WithValue(ctx, key, value)` | Associe une valeur propre au workflow, lisible par les gestionnaires de signal et de mise à jour. |
@@ -548,10 +550,9 @@ forme d’export d’historique pour `worker.ReplayExport`.
 La préversion ne fournit pas encore :
 
 - les requêtes de lecture Go sur le serveur de développement fourni avec CLI 2.15.0 (voir [Requêtes de lecture](#queries))
-- de workflows enfants, de groupes parallèles ni de sélection de la première
-  complétion
+- de groupes parallèles ni de sélection de la première complétion
 - d’activités locales
-- de marqueurs de version ni de compensation de saga
+- de compensation de saga
 - de gestion de l’annulation côté workflow
 - d’opérations d’arrêt forcé, de description et de liste dans le client
 - de flux de workflow, de planifications, de protection des payloads, de

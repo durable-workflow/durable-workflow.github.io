@@ -19,7 +19,7 @@ keywords:
 
 :::caution Prévia
 
-O SDK Go `v0.2.0` é uma prévia para desenvolvimento e avaliação. A API pode mudar antes da v1. O replay entre versões, a recuperação completa de erros de decodificação e os testes do ciclo de vida dos workers com o SDK instalado ainda precisam ser validados para encerrar a fase de prévia. [Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+O SDK Go `v0.3.0` é uma prévia para desenvolvimento e avaliação. A API pode mudar antes da v1. O replay entre versões, a recuperação completa de erros de decodificação e os testes do ciclo de vida dos workers com o SDK instalado ainda precisam ser validados para encerrar a fase de prévia. [Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 :::
 
@@ -61,7 +61,7 @@ resultados com workers PHP, Python e Rust.
 Instale a prévia publicada no seu módulo Go:
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.2.0
+go get go.durable-workflow.com/sdk@v0.3.0
 ```
 
 ## Execute o primeiro workflow {#run-from-source}
@@ -82,16 +82,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 Em um segundo terminal, abra um diretório vazio. Substitua `PORT` pela porta anunciada pelo servidor e `/path/to/workdir` pelo diretório exibido no primeiro terminal:
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.2.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.3.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.2.0
+go get go.durable-workflow.com/sdk@v0.3.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 O exemplo registra um worker Go, inicia uma execução, conclui a tarefa de
 workflow e exibe `Hello, Durable Workflow!`.
 
-O [guia de início rápido do repositório](https://github.com/durable-workflow/sdk-go/tree/v0.2.0#run-your-first-workflow) também mostra como executar o exemplo a partir de uma cópia local do repositório.
+O [guia de início rápido do repositório](https://github.com/durable-workflow/sdk-go/tree/v0.3.0#run-your-first-workflow) também mostra como executar o exemplo a partir de uma cópia local do repositório.
 
 ## Dê nomes a workflows e atividades {#typed-references}
 
@@ -145,10 +145,12 @@ entrada. As operações duráveis são funções do pacote `workflow`:
 | --- | --- |
 | `workflow.CallActivity(ctx, ref, input)` | Agenda uma atividade remota e aguarda seu resultado tipado. |
 | `workflow.CallActivityWithOptions(ctx, ref, input, options)` | Define a fila, os prazos e a política de novas tentativas para esta chamada de atividade. |
+| `workflow.CallChildWorkflow(ctx, ref, input)` | Inicia um workflow filho na fila do pai e aguarda seu resultado tipado. |
 | `workflow.Sleep(ctx, duration)` | Aguarda um temporizador durável. A duração é um número inteiro positivo de segundos. |
 | `workflow.AwaitSignal(ctx, ref)` | Aguarda a próxima entrada de um sinal. |
 | `workflow.AwaitCondition(ctx, options, predicate)` | Aguarda até que um predicado sobre o estado do workflow seja verdadeiro, com tempo limite opcional. |
 | `workflow.SideEffect(ctx, callback)` | Registra uma vez um valor não determinístico e o reutiliza no replay. |
+| `workflow.Patched(ctx, changeID)` | Reproduz uma decisão de patch registrada. A ativação gradual exige um servidor nativo que negocie o protocolo 1.24. |
 | `workflow.ContinueAsNew(ctx, input)` | Encerra a execução e inicia uma nova execução do mesmo workflow na mesma fila. |
 | `ctx.Now()` | Devolve o horário do workflow reproduzido no replay. |
 | `workflow.WithValue(ctx, key, value)` | Anexa um valor com escopo de workflow que os handlers de sinal e de atualização podem ler. |
@@ -540,9 +542,9 @@ exportação de histórico para `worker.ReplayExport`.
 A prévia ainda não oferece:
 
 - consultas do Go no servidor de desenvolvimento incluído na CLI 2.15.0 (veja [Consultas](#queries))
-- workflows filhos, grupos paralelos e seleção da primeira conclusão
+- grupos paralelos e seleção da primeira conclusão
 - atividades locais
-- marcadores de versão e compensação de saga
+- compensação de saga
 - tratamento de cancelamentos no lado do workflow
 - operações de término forçado, descrição e listagem no cliente
 - streams de workflow, agendamentos, proteção de payload, sessões de worker e

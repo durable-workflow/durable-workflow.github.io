@@ -19,7 +19,7 @@ keywords:
 
 :::caution 预览版
 
-Go SDK `v0.2.0` 是面向开发和评估的预览版。API 在 v1 之前可能发生变化。退出预览阶段前，仍需验证跨版本重放、完整的解码错误恢复流程，以及安装 SDK 后的工作器生命周期。请参阅[预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739)。
+Go SDK `v0.3.0` 是面向开发和评估的预览版。API 在 v1 之前可能发生变化。退出预览阶段前，仍需验证跨版本重放、完整的解码错误恢复流程，以及安装 SDK 后的工作器生命周期。请参阅[预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739)。
 
 :::
 
@@ -52,7 +52,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 在 Go 模块中安装已发布的预览版：
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.2.0
+go get go.durable-workflow.com/sdk@v0.3.0
 ```
 
 ## 运行第一个工作流 {#run-from-source}
@@ -70,15 +70,15 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 在第二个终端中打开一个空目录。将 `PORT` 替换为服务器公布的端口，将 `/path/to/workdir` 替换为第一个终端中显示的目录：
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.2.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.3.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.2.0
+go get go.durable-workflow.com/sdk@v0.3.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 该示例注册一个 Go Worker，启动一次运行，完成其工作流任务，并输出 `Hello, Durable Workflow!`。
 
-[仓库快速入门](https://github.com/durable-workflow/sdk-go/tree/v0.2.0#run-your-first-workflow)也介绍了如何从本地克隆的仓库运行示例。
+[仓库快速入门](https://github.com/durable-workflow/sdk-go/tree/v0.3.0#run-your-first-workflow)也介绍了如何从本地克隆的仓库运行示例。
 
 ## 命名工作流和活动 {#typed-references}
 
@@ -126,10 +126,12 @@ type Note struct {
 | --- | --- |
 | `workflow.CallActivity(ctx, ref, input)` | 调度一个远程活动并等待其类型化结果。 |
 | `workflow.CallActivityWithOptions(ctx, ref, input, options)` | 为本次活动调用设置队列、期限和重试策略。 |
+| `workflow.CallChildWorkflow(ctx, ref, input)` | 在父工作流所在的队列上启动子工作流，并等待其类型化结果。 |
 | `workflow.Sleep(ctx, duration)` | 在持久定时器上等待。时长必须是正整数秒。 |
 | `workflow.AwaitSignal(ctx, ref)` | 等待某个信号的下一个输入。 |
 | `workflow.AwaitCondition(ctx, options, predicate)` | 等待基于工作流状态的谓词变为 true，可选设置超时。 |
 | `workflow.SideEffect(ctx, callback)` | 只记录一次非确定性值，并在重放时复用。 |
+| `workflow.Patched(ctx, changeID)` | 重放已记录的补丁决策。分阶段激活需要能够协商协议 1.24 的 Native Server。 |
 | `workflow.ContinueAsNew(ctx, input)` | 关闭当前运行，并在同一队列上启动同一工作流的新运行。 |
 | `ctx.Now()` | 返回重放的工作流时间。 |
 | `workflow.WithValue(ctx, key, value)` | 附加一个工作流作用域的值，供信号和更新处理器读取。 |
@@ -402,9 +404,9 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 预览版尚未提供：
 
 - 在 CLI 2.15.0 附带的开发服务器上执行 Go 查询（参见[查询](#queries)）
-- 子工作流、并行组和首个完成选择
+- 并行组和首个完成选择
 - 本地活动
-- 版本标记和 Saga 补偿
+- Saga 补偿
 - 在工作流端处理取消
 - 客户端中的终止、描述和列表操作
 - 工作流流、计划、负载保护、Worker 会话和粘性执行

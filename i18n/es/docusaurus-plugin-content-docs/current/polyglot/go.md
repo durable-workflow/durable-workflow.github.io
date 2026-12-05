@@ -19,7 +19,7 @@ keywords:
 
 :::caution Versión preliminar
 
-El SDK de Go `v0.2.0` es una versión preliminar para desarrollo y evaluación. La API puede cambiar antes de v1. Para salir de la fase preliminar, aún deben completarse las pruebas de replay entre versiones, de recuperación ante errores de decodificación y del ciclo de vida de workers con el SDK instalado. [Calificación de la versión preliminar](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+El SDK de Go `v0.3.0` es una versión preliminar para desarrollo y evaluación. La API puede cambiar antes de v1. Para salir de la fase preliminar, aún deben completarse las pruebas de replay entre versiones, de recuperación ante errores de decodificación y del ciclo de vida de workers con el SDK instalado. [Calificación de la versión preliminar](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 :::
 
@@ -61,7 +61,7 @@ intercambia entradas y resultados con workers de PHP, Python y Rust.
 Instala la versión preliminar publicada desde tu módulo de Go:
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.2.0
+go get go.durable-workflow.com/sdk@v0.3.0
 ```
 
 ## Ejecutar el primer workflow {#run-from-source}
@@ -82,16 +82,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 En una segunda terminal, abre un directorio vacío. Sustituye `PORT` por el puerto que anuncia el servidor y `/path/to/workdir` por el directorio que imprime la primera terminal:
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.2.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.3.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.2.0
+go get go.durable-workflow.com/sdk@v0.3.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 El ejemplo registra un worker de Go, inicia una ejecución, completa su tarea de
 workflow e imprime `Hello, Durable Workflow!`.
 
-La [guía de inicio rápido del repositorio](https://github.com/durable-workflow/sdk-go/tree/v0.2.0#run-your-first-workflow) también explica cómo ejecutar el ejemplo desde una copia local del repositorio.
+La [guía de inicio rápido del repositorio](https://github.com/durable-workflow/sdk-go/tree/v0.3.0#run-your-first-workflow) también explica cómo ejecutar el ejemplo desde una copia local del repositorio.
 
 ## Nombrar workflows y actividades {#typed-references}
 
@@ -145,10 +145,12 @@ entrada. Las operaciones duraderas son funciones del paquete `workflow`:
 | --- | --- |
 | `workflow.CallActivity(ctx, ref, input)` | Programa una actividad remota y espera su resultado tipado. |
 | `workflow.CallActivityWithOptions(ctx, ref, input, options)` | Define la cola, los tiempos límite y la política de reintentos de la actividad para esta llamada. |
+| `workflow.CallChildWorkflow(ctx, ref, input)` | Inicia un workflow hijo en la cola del padre y espera su resultado tipado. |
 | `workflow.Sleep(ctx, duration)` | Espera en un temporizador duradero. La duración es un número entero positivo de segundos. |
 | `workflow.AwaitSignal(ctx, ref)` | Espera la siguiente entrada de una señal. |
 | `workflow.AwaitCondition(ctx, options, predicate)` | Espera hasta que un predicado sobre el estado del workflow sea verdadero, con un tiempo de espera opcional. |
 | `workflow.SideEffect(ctx, callback)` | Registra una vez un valor no determinista y lo reutiliza en la reproducción. |
+| `workflow.Patched(ctx, changeID)` | Reproduce una decisión de parche registrada. La activación gradual requiere un servidor nativo que negocie el protocolo 1.24. |
 | `workflow.ContinueAsNew(ctx, input)` | Cierra la ejecución e inicia una ejecución nueva del mismo workflow en la misma cola. |
 | `ctx.Now()` | Devuelve la hora reproducida del workflow. |
 | `workflow.WithValue(ctx, key, value)` | Adjunta un valor con ámbito de workflow que los manejadores de señales y actualizaciones pueden leer. |
@@ -543,9 +545,9 @@ exportación del historial para `worker.ReplayExport`.
 La versión preliminar todavía no ofrece:
 
 - consultas de Go en el servidor de desarrollo incluido en CLI 2.15.0 (véase [Consultas](#queries))
-- workflows hijos, grupos paralelos ni selección de la primera finalización
+- grupos paralelos ni selección de la primera finalización
 - actividades locales
-- marcadores de versión ni compensación de sagas
+- compensación de sagas
 - gestión de la cancelación en el lado del workflow
 - operaciones de terminación, descripción y listado en el cliente
 - Workflow Streams, programaciones, protección de cargas útiles, sesiones de
