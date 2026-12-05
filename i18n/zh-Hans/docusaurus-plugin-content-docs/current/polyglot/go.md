@@ -416,13 +416,13 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 ## Laravel Go 集成 {#laravel-go}
 
-[Laravel Go 集成预览版](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.3.0)可将 Laravel Go 应用连接到 Durable Workflow。它需要 Go 1.27 或更高版本。创建应用后，先预览安装程序的更改，再应用这些更改。
+[Laravel Go 集成预览版](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.4.0)可将 Laravel Go 应用连接到 Durable Workflow。它需要 Go 1.27 或更高版本。创建应用后，先预览安装程序的更改，再应用这些更改。
 
 ```sh
 laravel new --go my-app
 cd my-app
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.3.0 --dry-run
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.3.0
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.4.0 --dry-run
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.4.0
 ```
 
 安装程序会注册软件包并创建 `durable.Register` 函数，用来注册工作流和活动。请在此函数中添加处理程序，并[配置 Laravel 应用的数据库](https://laravel.com/go/docs/installation#databases-and-migrations)。在一个终端中启动本地 Durable Workflow Server。
@@ -437,7 +437,9 @@ dw server:start-dev
 laravel dev
 ```
 
-Laravel 会启动 Worker，并在 Go 源代码更改时重新加载。关闭时，Worker 会停止轮询，并留出时间让正在执行的任务完成。默认任务队列为 `default`。有关本地凭据、自定义启动配置和请求处理程序，请参阅[手动设置](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.3.0/integrations/laravel#manual-setup)和[审批示例](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.3.0/integrations/laravel/examples/approval)。
+Laravel 会启动 Worker，并在 Go 源代码更改时重新加载。关闭时，Worker 会停止轮询，并留出时间让正在执行的任务完成。默认任务队列为 `default`。有关本地凭据、自定义启动配置和请求处理程序，请参阅[手动设置](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.4.0/integrations/laravel#manual-setup)和[审批示例](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.4.0/integrations/laravel/examples/approval)。
+
+通过电子邮件发送审批请求时，可以使用签名信号链接。打开链接会显示确认表单。重复提交表单只会在选定的运行中记录一条信号。 [签名信号链接](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.4.0/integrations/laravel/README.md#signed-signal-links)
 
 ## 延伸阅读 {#further-reading}
 
