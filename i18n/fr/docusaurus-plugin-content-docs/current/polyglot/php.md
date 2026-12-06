@@ -1,7 +1,6 @@
 ---
 sidebar_position: 9
 title: SDK PHP
-description: Connectez les applications PHP indépendantes du framework et les workers distants à un Server auto-hébergé ou au runtime Cloud géré.
 tags:
   - php
   - sdk
@@ -14,23 +13,15 @@ keywords:
   - client PHP serveur autonome
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
-
 # SDK PHP {#php-sdk}
 
-Utilisez `durable-workflow/sdk` lorsqu’une application PHP ou un worker distant
-se connecte au Server autonome Durable Workflow ou à l’URL de runtime d’un
-espace de noms Durable Workflow Cloud. Ce SDK officiel est indépendant du
+Ce SDK officiel est indépendant du
 framework. Il fournit le client du plan de contrôle, l’authentification, le
 transport, le codec public de données utiles, le gestionnaire de relecture et
 le cycle de vie du worker distant géré, sans nécessiter Laravel ni le paquet
 du moteur embarqué.
 
 ## Essayer l’environnement local de l’application d’exemple {#try-the-local-sample-app-playground}
-
-Pour le parcours de création le plus court sans Cloud, ouvrez la
-[branche `main` de l’application d’exemple dans GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
-et exécutez :
 
 <!-- docs-example id="sdk.php.sample-app-playground" -->
 ```bash
@@ -49,11 +40,6 @@ Le démarrage rapide et la référence d’API gérés par le paquet, ci-dessous
 restent le parcours direct pour ajouter le SDK à un projet existant sans
 application d’exemple.
 
-<ProductPromotion source="docs-v2-php-sdk">
-Exécutez des clients et workers PHP sur un espace de noms Cloud géré avec des
-identifiants distincts limités par rôle.
-</ProductPromotion>
-
 Pour l’intégration pas à pas, les parcours des frameworks, les tests, le
 déploiement et le dépannage, consultez le
 [portail de développement PHP](https://php.durable-workflow.com/).
@@ -64,10 +50,7 @@ du portail identifie le paquet, les formes de runtime, les rôles des identifian
 les fichiers source livrés, le résultat attendu et le test sur artefacts
 publiés comme un seul parcours testé.
 
-Les clients Cloud utilisent l’URL de runtime et l’espace de noms retournés au
-provisionnement, avec des identifiants client et worker distincts.
-Le [runtime Cloud géré](/docs/polyglot/cloud-control-plane) décrit cette
-frontière de connexion. Les exemples ci-dessous utilisent le même SDK avec
+Les exemples ci-dessous utilisent le même SDK avec
 des valeurs locales auto-hébergées.
 
 Utilisez `durable-workflow/workflow` pour le parcours Laravel embarqué distinct,
@@ -82,7 +65,6 @@ et exécute le travail via ses files Laravel. Les
   ultérieur et Laravel 12.72 ou ultérieur en 12.x, ou Laravel 13.41 ou ultérieur
   en 13.x avec PHP 8.3 ou ultérieur
 - Un [Server auto-hébergé](/docs/polyglot/server/) accessible ou un
-  [runtime d’espace de noms Cloud](/docs/polyglot/cloud-control-plane) provisionné
 
 ## Installation {#install}
 
@@ -113,7 +95,6 @@ Choisissez uniquement la valeur de connexion au runtime :
 | Runtime | Valeur transmise à `Client` | Comportement du chemin des requêtes SDK |
 | --- | --- | --- |
 | Server auto-hébergé | Origine seule, comme `http://localhost:8080` | Ajoute un segment `/api`. L’appelant ne doit pas ajouter `/api`. |
-| Durable Workflow Cloud | URI provisionnée complète, comme `https://cloud.example/api/runtime/v1/namespaces/<runtime-id>` | Conserve le chemin du runtime d’espace de noms et y ajoute le segment de point de terminaison `/api`. |
 
 Ouvrez le [parcours PHP testé](https://php.durable-workflow.com/) pour les
 commandes exactes et le code visible. Les opérations client lisent
@@ -386,8 +367,6 @@ Inspectez l’original avec `Client::describeWorkflow($workflowId, $runId)` et l
 Le même paquet fournit les ponts officiels
 [Laravel en mode service](https://github.com/durable-workflow/sdk-php#laravel-service-mode)
 et [Symfony en mode service](https://github.com/durable-workflow/sdk-php#symfony-service-mode).
-Ils conservent l’injection de dépendances, la configuration, la journalisation,
-les workers en console et les fakes de test du framework en se connectant à Cloud ou Server.
 
 Ces ponts sont distincts des [workflows Laravel embarqués](/docs/installation/),
 où `durable-workflow/workflow` fait de l’application Laravel la propriétaire

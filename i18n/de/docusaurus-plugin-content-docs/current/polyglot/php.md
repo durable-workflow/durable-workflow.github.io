@@ -1,7 +1,6 @@
 ---
 sidebar_position: 9
 title: PHP SDK
-description: Frameworkunabhängige PHP-Anwendungen und entfernte Worker mit einem selbst gehosteten Server oder einer verwalteten Cloud-Laufzeitumgebung verbinden.
 tags:
   - php
   - sdk
@@ -14,22 +13,14 @@ keywords:
   - PHP-Client für eigenständigen Server
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
-
 # PHP SDK {#php-sdk}
 
-Verwenden Sie `durable-workflow/sdk`, wenn eine PHP-Anwendung oder ein entfernter
-Worker eine Verbindung zum eigenständigen Durable Workflow Server oder zu einer
-Namespace-Laufzeit-URL von Durable Workflow Cloud herstellt. Dieses offizielle
+Dieses offizielle
 SDK ist frameworkunabhängig: Es bietet Control-Plane-Client, Authentifizierung,
 Transport, öffentlichen Nutzlast-Codec, Replay-Handler und verwalteten
 Remote-Worker-Lebenszyklus, ohne Laravel oder das eingebettete Engine-Paket vorauszusetzen.
 
 ## Die lokale Testumgebung der Sample App ausprobieren {#try-the-local-sample-app-playground}
-
-Für den kürzesten Einstieg in die Implementierung ohne Cloud öffnen Sie den
-aktuellen [`main`-Branch der Sample App in GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
-und führen Sie aus:
 
 <!-- docs-example id="sdk.php.sample-app-playground" -->
 ```bash
@@ -48,11 +39,6 @@ JSON-Nachweis aus.
 Der paketeigene Schnellstart und die API-Referenz unten bleiben der direkte Weg,
 um das SDK ohne Sample App zu einem bestehenden Projekt hinzuzufügen.
 
-<ProductPromotion source="docs-v2-php-sdk">
-Führen Sie PHP-Clients und -Worker mit getrennten rollenspezifischen Zugangsdaten
-gegen einen Cloud-verwalteten Namespace aus.
-</ProductPromotion>
-
 Für schrittweisen Einstieg, Framework-Wege, Tests, Bereitstellung und
 Fehlerbehebung nutzen Sie das redaktionelle
 [PHP-Entwicklerportal](https://php.durable-workflow.com/). Genaue
@@ -63,9 +49,6 @@ des Portals beschreibt Paket, Laufzeitformen, Rollen-Zugangsdaten, mitgelieferte
 Quelldateien, erwartetes Ergebnis und Smoke-Test veröffentlichter Artefakte als
 einen getesteten Weg.
 
-Cloud-Kunden verwenden die bei der Bereitstellung zurückgegebene Laufzeit-URL
-und den Namespace mit getrennten Client- und Worker-Zugangsdaten. Die
-Verbindungsgrenze beschreibt [Verwaltete Cloud-Laufzeitumgebung](/docs/polyglot/cloud-control-plane).
 Die Beispiele unten verwenden dasselbe SDK mit lokalen selbst gehosteten Werten.
 
 Verwenden Sie `durable-workflow/workflow` für den separaten eingebetteten
@@ -81,7 +64,6 @@ vollständigen Zuständigkeitsvergleich finden Sie unter
   Laravel 12.72 oder neuer in 12.x oder Laravel 13.41 oder neuer in 13.x mit
   PHP 8.3 oder neuer
 - Ein erreichbarer [selbst gehosteter Server](/docs/polyglot/server/) oder eine
-  bereitgestellte [Cloud-Namespace-Laufzeitumgebung](/docs/polyglot/cloud-control-plane)
 
 ## Installation {#install}
 
@@ -113,7 +95,6 @@ Wählen Sie nur den Verbindungswert zur Laufzeitumgebung:
 | Laufzeitumgebung | An `Client` übergebener Wert | Verhalten des SDK-Anfragepfads |
 | --- | --- | --- |
 | Selbst gehosteter Server | Bloßer Ursprung wie `http://localhost:8080` | Fügt ein `/api`-Segment hinzu; Aufrufer hängen `/api` nicht an. |
-| Durable Workflow Cloud | Vollständige bereitgestellte URI wie `https://cloud.example/api/runtime/v1/namespaces/<runtime-id>` | Erhält den Namespace-Laufzeitpfad und hängt dahinter das Endpunkt-`/api` an. |
 
 Öffnen Sie den [getesteten PHP-Weg](https://php.durable-workflow.com/) für genaue
 Befehle und sichtbaren Quellcode. Client-Operationen lesen
@@ -384,8 +365,6 @@ Prüfen Sie das Original mit `Client::describeWorkflow($workflowId, $runId)` und
 Dasselbe Paket liefert offizielle Brücken für den
 [Laravel-Service-Modus](https://github.com/durable-workflow/sdk-php#laravel-service-mode)
 und den [Symfony-Service-Modus](https://github.com/durable-workflow/sdk-php#symfony-service-mode).
-Sie erhalten Dependency Injection, Konfiguration, Logging, Konsolen-Worker und
-Test-Fakes der Frameworks bei der Verbindung zu Cloud oder Server.
 
 Diese Brücken unterscheiden sich von
 [eingebetteten Laravel-Workflows](/docs/installation/), bei denen

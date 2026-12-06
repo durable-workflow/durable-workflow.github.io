@@ -53,14 +53,6 @@ O Durable Workflow foi projetado para ser útil sem uma conversa com vendas. A d
 - **Manifestos Kubernetes**  
   Use os manifestos fornecidos quando sua equipe já operar Kubernetes e precisar de um ponto de partida nativo dessa plataforma.
 
-O Durable Workflow Cloud hospedado é um
-[serviço de orquestração gerenciado](/docs/polyglot/cloud-control-plane) separado.
-O Cloud opera seu runtime, persistência, alocação em uma única região e
-recuperação; os clientes executam os clientes de SDK e os workers. Os clientes
-não conectam um Server auto-hospedado ao Cloud. Replicação entre regiões,
-failover regional e retorno à região original não fazem parte do contrato
-atual do Cloud.
-
 A distribuição pública prioriza intencionalmente o desenvolvimento local,
 a produção em nó único e o contrato restrito de pequenos clusters descrito
 no guia de auto-hospedagem. Os manifestos Kubernetes atendem às equipes que
@@ -105,7 +97,6 @@ Os serviços de suporte comercial são conduzidos pelo mantenedor do projeto e n
   Ajuda com premissas de capacidade, estratégia de backup e restauração, ordem de inicialização e migração, segurança da implantação gradual e procedimentos operacionais.
 
 - **Suporte a topologias avançadas**  
-  Trabalho de projeto acompanhado pelo suporte para alterações personalizadas em charts Helm, infraestrutura Kubernetes específica de provedor, sobreposições personalizadas, projetos com agendadores duplicados, modo multinó sem Redis, implantações de alta disponibilidade, multirregião ativa/passiva ou ativa/ativa, failover regional automático auto-hospedado e replicação síncrona entre regiões. O chart publicado continua sendo um caminho de instalação autônomo; o [guia de auto-hospedagem](/docs/deployment#activepassive-multi-region) mantém o material de arquitetura e procedimentos de operação ativa/passiva para avaliação acompanhada pelo suporte. O [contrato separado do runtime gerenciado do Cloud](/docs/polyglot/cloud-control-plane) documenta os limites de alocação em uma única região, recuperação e conectividade do serviço hospedado.
 
 - **Revisão de segurança**  
   Ajuda com credenciais limitadas por função, exposição de rede, endpoints internos e públicos, terminação TLS e limites de acesso de operadores e workers.

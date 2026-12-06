@@ -18,8 +18,7 @@ const FeatureList = [
     title: <Translate id="homepage.features.runtime.title">Choose who operates the runtime</Translate>,
     description: (
       <Translate id="homepage.features.runtime.description">
-        Use Durable Workflow Cloud, run the standalone Server, or keep the
-        Laravel-native embedded runtime inside your application.
+        Run the standalone Server or embed the Laravel runtime in your application.
       </Translate>
     ),
   },

@@ -15,30 +15,19 @@ keywords:
   - crates.io
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
-
 # Rust SDK {#rust-sdk}
 
 Ця настанова описує загальнодоступну поверхню SDK. Для окремих типів
-і методів переходьте до згенерованого довідника API. Обліковий запис Cloud
-не потрібний: основний шлях використовує опублікований Rust crate
-із самостійно розгорнутим Server. Розробники, які вже беруть участь
-у контрольованому ранньому доступі Durable Workflow Cloud, можуть вибрати
-окремий [quickstart керованого runtime](./rust-cloud-quickstart.md).
+і методів переходьте до згенерованого довідника API.
 
 Переходите з workflow у Laravel for Rust? Див. [Перехід з workflow Laravel
 (Rust)](./rust-coming-from-laravel-workflows.md).
 
 Оновлюєте Rust SDK 4? Див. [Перехід з Rust SDK 4 на 5](./rust-migrate-4-to-5.md).
 
-Офіційний Rust SDK надає написання workflow разом із протокольною сумісністю.
-Rust дає змогу створювати детерміновані workflows, activities та довготривалі
-worker services з тією самою моделлю durable-виконання, що й PHP та Python.
-Асинхронний клієнт площини керування запускає executions, надсилає signals,
+Офіційний Rust SDK надає написання workflow разом із протокольною сумісністю. Rust дає змогу створювати детерміновані workflows, activities та довготривалі
+worker services з тією самою моделлю durable-виконання, що й PHP та Python. Асинхронний клієнт площини керування запускає executions, надсилає signals,
 виконує queries та updates, скасовує, terminate й очікує результати.
-Worker runtime replay історію workflow, виконує обробники workflow/activity/update,
-повідомляє heartbeats worker та activity й обмінюється мовно-незалежними
-payload із самостійно розгорнутим Server або namespace runtime Durable Workflow Cloud.
 
 [Початкова сторінка документації Rust](https://rust.durable-workflow.com/)
 надає індекс SDK та загальні точки входу. Modules, structs, traits і methods
@@ -59,10 +48,6 @@ workflow, типізовані side effects, маркери версій, update
 а не припускайте однаковий набір можливостей у кожному SDK.
 
 ## Спробуйте локальний playground Sample App {#try-the-local-sample-app-playground}
-
-Для найкоротшого шляху до написання workflow без Cloud відкрийте
-[`main` поточного Sample App у GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
-і виконайте:
 
 <!-- docs-example id="sdk.rust.sample-app-playground" -->
 ```bash
@@ -721,11 +706,8 @@ Local activities не можуть використовувати session routin
 
 [Приклад `hello_world`](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs)
 репозиторію реєструє Rust worker, починає workflow, надсилає signal,
-виконує activity, повідомляє heartbeat activity й очікує завершеного результату.
-Оскільки приклад запускає клієнт застосунку та worker в одному процесі,
+виконує activity, повідомляє heartbeat activity й очікує завершеного результату. Оскільки приклад запускає клієнт застосунку та worker в одному процесі,
 шлях без облікового запису нижче підключає його до самостійно розгорнутого Server.
-Підготовлений Cloud namespace є необов'язковим другим runtime
-з окремими обліковими даними для ролей.
 
 Для відтворюваної вправи отримайте точний код crate, записаний
 у перевіреному наборі. Значення нижче генерується з цього машиночитаного
@@ -756,72 +738,6 @@ cargo run --example hello_world
 
 Приклад використовує namespace `default`, підготовлений локальним quickstart
 Server. Задайте `TASK_QUEUE`, щоб перевизначити стандартну чергу `rust-workers`.
-Цей шлях не потребує участі в Cloud або облікових даних Cloud.
-
-## Необов'язковий другий шлях: Durable Workflow Cloud {#optional-secondary-path-connect-to-durable-workflow-cloud}
-
-Для найкоротшої перевірки керованого runtime використовуйте
-[Rust Cloud quickstart](./rust-cloud-quickstart.md).
-Він запускає той самий playground Sample App, що доступний PHP та Python,
-динамічно вибирає поточні стабільні артефакти, перевіряє точну готовність
-worker і очікує завершеного результату.
-
-<ProductPromotion source="docs-v2-rust-sdk">
-Уже берете участь у Cloud? Запустіть спільний Rust playground
-у підготовленому namespace з окремими обліковими даними ролей runtime.
-</ProductPromotion>
-
-Нижчий рівень спільного прикладу SDK нижче корисний для адаптації
-наявного Rust-процесу. Експортуйте значення, повернуті Cloud
-під час підготовки namespace та створення двох його runtime credentials:
-
-Межу керованого підключення описано в
-[керованому Cloud runtime](/docs/polyglot/cloud-control-plane).
-
-<!-- docs-example id="rust.sdk.cloud.environment" -->
-```bash
-export DURABLE_WORKFLOW_RUNTIME_URL='https://your-runtime-url'
-export DURABLE_WORKFLOW_RUNTIME_NAMESPACE='orders'
-export DURABLE_WORKFLOW_CLIENT_TOKEN='dwr_client_credential'
-export DURABLE_WORKFLOW_WORKER_TOKEN='dwr_worker_credential'
-```
-
-У `$DURABLE_WORKFLOW_RUST_EXAMPLE_DIR/examples/hello_world.rs`
-замініть наявні налаштування `server_url`, `token` та `Client::builder(...)`
-на цю конфігурацію builder з окремими токенами:
-
-<!-- docs-example id="rust.sdk.cloud.client" -->
-```rust
-let runtime_url = std::env::var("DURABLE_WORKFLOW_RUNTIME_URL")
-    .expect("DURABLE_WORKFLOW_RUNTIME_URL must be set");
-let runtime_namespace = std::env::var("DURABLE_WORKFLOW_RUNTIME_NAMESPACE")
-    .expect("DURABLE_WORKFLOW_RUNTIME_NAMESPACE must be set");
-let client_token = std::env::var("DURABLE_WORKFLOW_CLIENT_TOKEN")
-    .expect("DURABLE_WORKFLOW_CLIENT_TOKEN must be set");
-let worker_token = std::env::var("DURABLE_WORKFLOW_WORKER_TOKEN")
-    .expect("DURABLE_WORKFLOW_WORKER_TOKEN must be set");
-
-let client = Client::builder(runtime_url)
-    .namespace(runtime_namespace)
-    .control_token(Some(client_token))
-    .worker_token(Some(worker_token))
-    .build()?;
-```
-
-Потім запустіть приклад як звичайно:
-
-<!-- docs-example id="rust.sdk.cloud.run" -->
-```bash
-cd "$DURABLE_WORKFLOW_RUST_EXAMPLE_DIR"
-cargo run --example hello_world
-```
-
-Виклики start, signal, describe і result workflow прикладу використовують
-`control_token`. Реєстрація, polling, heartbeat і completion `Worker`
-використовують `worker_token`. Обидві ролі використовують однакові runtime URL,
-runtime namespace та task queue від Cloud, але різні облікові дані.
-Не замінюйте жодні облікові дані Cloud на `.token(...)`.
-Цей метод є загальним single-token fallback власного Server вище.
 
 ## Запуск із серверними тайм-аутами workflow {#start-with-server-enforced-workflow-timeouts}
 

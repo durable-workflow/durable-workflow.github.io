@@ -16,7 +16,7 @@ keywords:
 
 # Laravel-Einführung und Laufzeitwechsel {#laravel-adoption-and-runtime-transition}
 
-Laravel-Anwendungen haben zwei offizielle Ziele in Durable Workflow 2.0. Der eingebettete Modus hält dauerhafte Ausführung innerhalb der Anwendung. Im Dienstmodus bleibt Laravel das Anwendungs- und Worker-Framework, während Cloud oder ein selbst gehosteter Server den dauerhaften Zustand verwaltet.
+Laravel-Anwendungen haben zwei offizielle Ziele in Durable Workflow 2.0. Der eingebettete Modus hält dauerhafte Ausführung innerhalb der Anwendung.
 
 Diese Seite behandelt Entscheidung und Übergang für drei Wege:
 
@@ -31,7 +31,7 @@ Für ein unmittelbares v1-Upgrade auf Paketebene halten Sie den ausführlichen [
 | Ausgangspunkt | Ziel | Wann es passt | Erste Übergangsgrenze |
 | --- | --- | --- | --- |
 | Stabiles v1-Laravel | Eingebettetes 2.0 | Die Laravel-Anwendung soll Workflow-Persistenz, Warteschlangen, Ausführung und eingebettetes Waterline weiter verwalten. | Das gepflegte Paket `durable-workflow/workflow` auf die 2.0-Linie aktualisieren. Bestehende v1-Läufe schließen über den v1-Kompatibilitätspfad des Pakets ab. Neue Starts verwenden v2. |
-| Stabiles v1-Laravel | PHP-SDK-Dienstmodus | Laravel soll Dependency Injection, Konfiguration, Artisan, Logging, Ereignisse und Test-Fakes behalten, Cloud oder Server aber den dauerhaften Zustand verwalten. | `durable-workflow/sdk` als separate Dienstclient-/Worker-Grenze installieren. v1-Historie und dauerhafte Laravel-Warteschlangenjobs bleiben bis zum terminalen Zustand auf der v1-Laufzeit. |
+| Stabiles v1-Laravel | PHP-SDK-Dienstmodus | | `durable-workflow/sdk` als separate Dienstclient-/Worker-Grenze installieren. v1-Historie und dauerhafte Laravel-Warteschlangenjobs bleiben bis zum terminalen Zustand auf der v1-Laufzeit. |
 | Eingebettetes 2.0-Laravel | PHP-SDK-Dienstmodus | Die Anwendung soll die Orchestrierungslaufzeit nicht mehr verwalten oder benötigt eine gemeinsame/mehrsprachige Laufzeitgrenze. | Neue Starts nach Bereitschaft der Worker an die Dienstlaufzeit leiten. Eingebettete Läufe an ihrem Ursprungsort abschließen lassen oder für selbst gehosteten Server das explizite Importverfahren für geeignete eingebettete v2-Läufe verwenden. |
 
 Prüfen Sie vor der Zielwahl die [veröffentlichten Laravel-Supportlinien](./compatibility.md#laravel-support).
@@ -46,16 +46,16 @@ Linien wechselt. Bewahren Sie dabei ihre v1-Laufzeit und offenen Läufe.
 
 | Thema | Stabiles v1-Laravel | Eingebettetes 2.0-Laravel | 2.0-PHP-SDK-Dienstmodus |
 | --- | --- | --- | --- |
-| Laufzeitverantwortlicher | Die Laravel-Anwendung verwaltet Orchestrierung und Replay. | Die Laravel-Anwendung verwaltet v2-Engine, Historie, Matching, Timer und Replay. | Cloud betreibt die Namespace-Laufzeit oder Ihr Team einen selbst gehosteten Server. Laravel betreibt Clients und entfernte Worker, nicht die Laufzeit. |
+| Laufzeitverantwortlicher | Die Laravel-Anwendung verwaltet Orchestrierung und Replay. | Die Laravel-Anwendung verwaltet v2-Engine, Historie, Matching, Timer und Replay. | |
 | Composer-Paket | `durable-workflow/workflow` der stabilen 1.x-Linie. | `durable-workflow/workflow` aus der maßgeblichen 2.0-Artefaktquelle. | `durable-workflow/sdk` aus der unabhängig veröffentlichten maßgeblichen PHP-SDK-Quelle. Es hängt nicht von der eingebetteten Engine ab. |
-| Erforderliche Prozesse | Laravel-Web-/CLI-Prozesse und Laravel-Warteschlangen-Worker oder Horizon. | Laravel-Web-/CLI-Prozesse und Warteschlangen-Worker oder Horizon. Scheduler- und Reparaturrollen folgen der eingebetteten Bereitstellungskonfiguration. | Laravel-Anwendungsprozesse und ein oder mehrere Prozesse `php artisan durable-workflow:worker`. Cloud stellt die Laufzeit. Selbsthosting benötigt zusätzlich Server und dessen Persistenz. |
-| Warteschlangen und Speicher | Workflow-Zeilen und PHP-orientierte Historie liegen in konfigurierten Laravel-Datenbanken. Workflow-, Aktivitäts-, Wiederholungs- und Timerjobs liegen in Laravel-Warteschlangenbackends. | Ereignishistorie und Projektionen liegen in der konfigurierten Anwendungsdatenbank. Eingebettete Aufgaben verwenden normalerweise Laravel-Warteschlangen. | Dauerhafte Historie und Aufgabenzustand liegen in Cloud- oder Serverpersistenz. `DURABLE_WORKFLOW_TASK_QUEUE` ist eine entfernte Aufgabenwarteschlangenidentität, die der SDK-Worker abfragt, keine Laravel-Warteschlangenverbindung. |
+| Erforderliche Prozesse | Laravel-Web-/CLI-Prozesse und Laravel-Warteschlangen-Worker oder Horizon. | Laravel-Web-/CLI-Prozesse und Warteschlangen-Worker oder Horizon. Scheduler- und Reparaturrollen folgen der eingebetteten Bereitstellungskonfiguration. | |
+| Warteschlangen und Speicher | Workflow-Zeilen und PHP-orientierte Historie liegen in konfigurierten Laravel-Datenbanken. Workflow-, Aktivitäts-, Wiederholungs- und Timerjobs liegen in Laravel-Warteschlangenbackends. | Ereignishistorie und Projektionen liegen in der konfigurierten Anwendungsdatenbank. Eingebettete Aufgaben verwenden normalerweise Laravel-Warteschlangen. | |
 | Workflow-/Aktivitätsidentität | PHP-Workflow- und Aktivitätsklassen sind dauerhafte Identitäten. | Stabile Aliasse unter `workflows.v2.types` konfigurieren. Klassen bleiben lokale Implementierungen. | `#[Workflow('orders.fulfill')]` und `#[Activity('orders.reserve')]` veröffentlichen bei der Worker-Registrierung stabile Typenschlüssel als Zeichenketten. PHP-FQCNs sind kein laufzeitübergreifender Vertrag. |
-| Zugangsdaten | Laravel-Anwendungs-, Datenbank-, Cache- und Warteschlangenzugangsdaten. Der ursprüngliche `APP_KEY` bleibt Teil der v1-Wiederherstellung. | Laravel-Anwendungszugangsdaten sowie Datenbank, Cache, Warteschlange und die Authentifizierung eines eingebetteten Waterline der Hostanwendung. | Cloud-Anwendungsprozesse erhalten nur ein Steuerungszugangsmerkmal und Worker-Prozesse nur ein Worker-Zugangsmerkmal. Selbsthosting kann einen gemeinsamen Token oder gleichwertige abgegrenzte Zugangsdaten verwenden. Zugangsdaten sind Prozesseingaben und fehlen bewusst in der zwischengespeicherten Laravel-Konfiguration. |
-| Betriebswerkzeuge | Laravel-Logs/-Ereignisse, Warteschlangenwerkzeuge, Horizon, v1-Waterline und `workflow:v1:list`, soweit verfügbar. | Laravel-Logs/-Ereignisse, Warteschlangenwerkzeuge, `workflow:v2:doctor`, Historien-/Reparaturbefehle und eingebettetes Waterline. | SDK-Diagnosen laufen über Laravels PSR-Logger und `WorkerDiagnosticEvent`. Cloud enthält Managed Waterline. Selbsthosting-Operatoren verwenden Server-APIs/CLI und können Waterline separat gegen den Server-Namespace bereitstellen. |
-| Verantwortung für Umstellung und Rollback | Ihr Team erhält v1-Datenbank, Warteschlangenzustand, Konfiguration und Geheimnisse als gemeinsamen Wiederherstellungssatz. | Ihr Team trennt v1- und v2-Starts, erhält v1-Weckpfade und entscheidet über die Stilllegung alter Tabellen/Warteschlangen. | Ihr Team leitet jeden Befehl an die Laufzeit, die seinen Lauf verwaltet. Cloud verantwortet Laufzeit-Rollback im verwalteten Dienst, Selbsthosting-Operatoren Serverpersistenz und -Rollback. Anwendungs-Rollback muss alte und neue Laufzeitrouten erhalten, bis deren Läufe terminal sind. |
+| Zugangsdaten | Laravel-Anwendungs-, Datenbank-, Cache- und Warteschlangenzugangsdaten. Der ursprüngliche `APP_KEY` bleibt Teil der v1-Wiederherstellung. | Laravel-Anwendungszugangsdaten sowie Datenbank, Cache, Warteschlange und die Authentifizierung eines eingebetteten Waterline der Hostanwendung. | |
+| Betriebswerkzeuge | Laravel-Logs/-Ereignisse, Warteschlangenwerkzeuge, Horizon, v1-Waterline und `workflow:v1:list`, soweit verfügbar. | Laravel-Logs/-Ereignisse, Warteschlangenwerkzeuge, `workflow:v2:doctor`, Historien-/Reparaturbefehle und eingebettetes Waterline. | |
+| Verantwortung für Umstellung und Rollback | Ihr Team erhält v1-Datenbank, Warteschlangenzustand, Konfiguration und Geheimnisse als gemeinsamen Wiederherstellungssatz. | Ihr Team trennt v1- und v2-Starts, erhält v1-Weckpfade und entscheidet über die Stilllegung alter Tabellen/Warteschlangen. | |
 
-Cloud und selbst gehosteter Server sind Alternativen innerhalb des Dienstmodus. Cloud-Nutzer installieren weder Server noch separaten Waterline-Dienst. Selbsthosting-Operatoren stellen Server bereit, sichern ihn ab, sichern seine Daten, skalieren und aktualisieren ihn. Waterline ist eine separate optionale Bereitstellung gegen den serververwalteten Namespace.
+Selbsthosting-Operatoren stellen Server bereit, sichern ihn ab, sichern seine Daten, skalieren und aktualisieren ihn. Waterline ist eine separate optionale Bereitstellung gegen den serververwalteten Namespace.
 
 ## Ein Laravel-Anwendungsfall in allen drei Modi {#one-laravel-use-case-in-all-three-modes}
 
@@ -409,7 +409,7 @@ final class StartOrderFulfillment
 }
 ```
 
-Speichern Sie nach der Konfigurationsveröffentlichung ausschließlich nicht geheime Einstellungen im Konfigurationscache. Setzen Sie `RUNTIME_URL` auf die vollständige bereitgestellte Cloud-Namespace-Laufzeit-URI oder den Ursprung des selbst gehosteten Servers. Hängen Sie `/api` nicht an.
+Speichern Sie nach der Konfigurationsveröffentlichung ausschließlich nicht geheime Einstellungen im Konfigurationscache. Hängen Sie `/api` nicht an.
 
 Starten Sie den Worker ausschließlich mit seinem Worker-Rollen-Zugangsmerkmal:
 
@@ -457,7 +457,7 @@ $workflows->assertWorkflowStarted(
 $workflows->assertResultRequested('order-1001');
 ```
 
-Dieser Fake weist die Laravel-Anwendungsinteraktion ohne Cloud oder Server nach. Verwenden Sie für Workflow-/Aktivitätshandlerbefehle die Worker-Testumgebung des SDKs. Der Client-Fake führt keinen entfernten Worker-Code aus.
+Verwenden Sie für Workflow-/Aktivitätshandlerbefehle die Worker-Testumgebung des SDKs. Der Client-Fake führt keinen entfernten Worker-Code aus.
 
 Dauerangaben lassen sich aus eingebetteten Workflows übernehmen. Ab PHP SDK 3.9.0 akzeptieren Timer, Zeitlimits von Bedingungswarteoperationen sowie Zeitlimits von Aktivitäten und Kind-Workflows im Dienstmodus dieselben `'30 minutes'`-Strings wie eingebettetes `timer()` und `await()`, mit derselben Rundung auf ganze Sekunden, sowie `DateInterval`- und `CarbonInterval`-Werte. Schreiben Sie ISO-8601-Strings als `new DateInterval(...)` um, und halten Sie Zeitlimits von Aktivitäten und Kind-Workflows bei mindestens einer Sekunde. Siehe [Dauerangaben im PHP SDK](/docs/polyglot/php/#durations).
 
@@ -479,20 +479,13 @@ Vor der Verkehrsänderung:
 | Übergang | Bestehende nichtterminale Läufe | Neue Läufe nach der Umstellung | Rollback-Grenze |
 | --- | --- | --- | --- |
 | v1 zu eingebettetem 2.0 | Über den v1-Kompatibilitätspfad abschließen. v1-Tabellen, PHP-Dekodierungsanforderungen, Laravel-Warteschlangenverbraucher und Warteschlangenzustand bis zum terminalen Zustand erhalten. | Erst nach bestandenem v2-Canary über `Workflow\V2\WorkflowStub` starten. | Zusammengehörigen v1-SQL-/Warteschlangen-Wiederherstellungsstand und genaue Anwendungskonfiguration wiederherstellen oder vorwärts korrigieren. SQL nicht über neueren Warteschlangenzustand wiederherstellen. |
-| v1 zu Cloud oder selbst gehostetem Dienstmodus | Auf v1 belassen. v1-Historie lässt sich weder in die Dienstlaufzeit importieren noch von entfernten Workern per Replay ausführen. | Mit `LaravelWorkflowClientInterface` starten, nachdem ein registrierter SDK-Worker die erwarteten Typenschlüssel ausweist. | Neue Starts nur bei weiterhin gesunder v1-Laufzeit zurück auf v1 leiten. Vom Dienstmodus bereits angenommene Läufe bleiben dort. |
-| Eingebettetes v2 zu Cloud | Eingebettete Läufe vor Ort abschließen lassen. Cloud-Einstieg macht eine Paketänderung nicht zum Historienimport. | Nach bestandenen Prüfungen für Client-/Worker-Zugangsdaten und Aufgabenwarteschlange im bereitgestellten Cloud-Namespace starten. | Neue Starts bei Bedarf zurück zu eingebettet leiten. Befehle für von Cloud angenommene Läufe weiter an Cloud senden. |
 | Eingebettetes v2 zu selbst gehostetem Server | Vor Ort abschließen lassen oder separat unterstützten Export, Probelauf und atomaren Import eines geeigneten stillgelegten eingebetteten v2-Laufes ausführen. Eignung niemals aus einer Paketinstallation ableiten. | Nach bestandener Serverermittlung, Namespace-, Worker-Registrierungs- und Warteschlangenprüfung über das SDK starten. | Ein fehlgeschlagener Import schreibt keinen Teillauf. Nach einem bestätigten Import verwaltet Server diesen Lauf. Die eingebettete Kopie nicht wieder aufnehmen. |
 
 Verwenden Sie für den Selbsthosting-Import das vollständige [Migrationsverfahren von eingebettet zu Server](/docs/polyglot/embedded-to-server/#phase-e-import-eligible-embedded-v2-runs). Es lehnt v1, geschwärzte Historie, Aufgaben mit Lease, laufende Aktivitätsversuche und andere unsichere Momentaufnahmen ab. Ein Historienexport allein sind Audit-/Debugdaten. Nur diese explizite validierte Importoperation erzeugt serververwalteten Zustand.
 
 ### 3. Ziel vor dem Verkehrswechsel nachweisen {#3-prove-the-destination-before-switching-traffic}
 
-1. Einen Namespace, eine Aufgabenwarteschlange und einen stabilen Workflow-/Aktivitätstypensatz konfigurieren.
-2. Ziellaufzeit und ihre SDK-Worker neben der alten Laufzeit starten.
-3. Serverermittlung oder Cloud-Bereitstellung, Rollenzugangsdaten, Worker-Registrierung, ausgewiesene Typenschlüssel, Aufgabenwarteschlangensichtbarkeit und Laravel-Diagnosen prüfen.
-4. Einen eindeutig identifizierten Shadow-/Canary-Auftrag senden und in der Operatoroberfläche des Ziels auf ein terminales Ergebnis warten.
-5. Neue Starts Workflow-Familie für Workflow-Familie umstellen. Den Start desselben Geschäftsschlüssels in beiden Laufzeiten verhindern.
-6. Quell-Worker, Warteschlangenzustand, Zugangsdaten, Logs/Ereignisse und alte Operatoroberfläche erhalten, bis jeder quellverwaltete Lauf terminal ist oder einen unterstützten Selbsthosting-Import abgeschlossen hat.
+1. Einen Namespace, eine Aufgabenwarteschlange und einen stabilen Workflow-/Aktivitätstypensatz konfigurieren. 2. Ziellaufzeit und ihre SDK-Worker neben der alten Laufzeit starten. 3. 4. Einen eindeutig identifizierten Shadow-/Canary-Auftrag senden und in der Operatoroberfläche des Ziels auf ein terminales Ergebnis warten. 5. Neue Starts Workflow-Familie für Workflow-Familie umstellen. Den Start desselben Geschäftsschlüssels in beiden Laufzeiten verhindern. 6. Quell-Worker, Warteschlangenzustand, Zugangsdaten, Logs/Ereignisse und alte Operatoroberfläche erhalten, bis jeder quellverwaltete Lauf terminal ist oder einen unterstützten Selbsthosting-Import abgeschlossen hat.
 
 Ein altes Paket, eine Warteschlange, Tabelle, ein Geheimnis oder eine Waterline-Bereitstellung wird zuletzt stillgelegt. Dies ist nie der Umstellungsmechanismus.
 
@@ -505,6 +498,5 @@ Für Wechsel zwischen Laufzeiten im Service-Modus verwenden Sie [Workloads zwisc
 - [Eingebettete 2.0-Installation](/docs/installation/)
 - [Ausführliche Paketmigration von v1 zu v2](/docs/migration/)
 - [PHP-SDK-Dienstmodus](/docs/polyglot/php/)
-- [Verwaltete Cloud-Laufzeit](/docs/polyglot/cloud-control-plane/)
 - [Selbst gehosteter Server](/docs/polyglot/server/)
 - [Eingebettetes v2 zu selbst gehostetem Server](/docs/polyglot/embedded-to-server/)

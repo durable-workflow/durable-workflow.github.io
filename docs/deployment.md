@@ -4,11 +4,9 @@ title: Self-Hosting Deployments
 description: Choose a supported Durable Workflow v2 self-hosting path and the artifact to start from.
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
-
 # Self-Hosting Deployments
 
-For self-hosted or Cloud runtime changes, follow [moving between runtimes](/docs/polyglot/runtime-migration/). Keep existing runs at their source while new starts move.
+Keep existing runs at their source while new starts move.
 
 Durable Workflow v2 supports several self-hosted shapes. Pick the smallest path
 that matches the environment you operate, then keep the image, database, cache,
@@ -16,19 +14,11 @@ auth, readiness, and upgrade contract explicit.
 
 This guide covers the standalone server distribution. If you run the Laravel
 package embedded in your own app, use the package installation and configuration
-pages instead. Durable Workflow Cloud is a separate managed-service choice in
-which Cloud operates the runtime, persistence, placement, and recovery; a
-self-hosted Server is never attached to Cloud. See
-[Cloud Managed Runtime](/docs/polyglot/cloud-control-plane). The current
-Cloud contract is a single-region managed runtime and recovery boundary; it
-does not promise multi-region replication, automatic regional failover, or
-failback.
+pages instead.
 
-The self-hosted Server distribution does not bundle or operate Waterline.
-Deploy Waterline separately only when you want its operator UI, and connect it
+The self-hosted Server distribution does not bundle or operate Waterline. Deploy Waterline separately only when you want its operator UI, and connect it
 to a Server-owned namespace using the
 [Waterline deployment and monitoring guide](/docs/monitoring/#waterline-service).
-Cloud instead includes Managed Waterline for its managed namespace.
 
 The current Server is the native 3.x Server (`%%artifact.serverDockerHubImage%%`).
 It runs as one process per node: it creates and checks its own database schema
@@ -72,19 +62,12 @@ queue worker, a scheduler or bootstrap describe the PHP 2.x topology.
 | Active/passive multi-region evaluation | A validated single-node or small-cluster deployment per region, plus asynchronous database replication from active to standby and a reviewed failover/failback runbook | Support-led architecture evaluation and environment-specific rehearsal for regional disaster recovery | A proven self-serve 2.0 contract, active/active multi-region, automatic or hands-free regional failover, synchronous cross-region replication (RPO=0), cross-region active visibility or federated search, or region-pinned task queues as an engine-enforced routing axis | Before relying on cross-region replication, failover, failback, RPO, or RTO in production |
 | Support-led topologies | A reviewed design based on your environment | Self-hosted active/passive or active/active multi-region, hands-free regional failover, RPO=0 cross-writer replication, duplicate scheduler runners as a steady-state topology, bespoke security/networking, private SLOs, custom overlays, migration planning | Self-serve copy/paste operation | The topology itself is part of the product risk |
 
-<ProductPromotion source="docs-v2-deployment">
-Skip operating it yourself: Cloud operates the runtime, persistence,
-placement, and recovery for a managed namespace, and your PHP, Python, or Rust
-workers connect with role-scoped credentials.
-</ProductPromotion>
-
 The public distribution is intentionally optimized for local development,
 single-node production, and small clustered deployments. Kubernetes manifests
 are provided for teams that already operate Kubernetes. Active/passive
 multi-region material is available as a support-led evaluation guide (see
 [Active/passive multi-region](#activepassive-multi-region) below), not as a
-proven self-serve 2.0 contract.
-Single-region HA failover — managed-database failover, managed-Redis failover,
+proven self-serve 2.0 contract. Single-region HA failover — managed-database failover, managed-Redis failover,
 API-node loss, worker loss, and scheduler-runner restart inside one region —
 is currently support-led while its exact-release evidence gate remains closed
 (see
@@ -94,10 +77,7 @@ automatic regional failover, duplicate scheduler runners as a steady-state
 topology, and provider-specific managed-Kubernetes validation remain
 support-led because they depend on your database, cache, networking, security,
 runner, and upgrade choices. The published Helm chart is a self-serve packaging
-path within those same operator-owned boundaries. Cloud currently provides
-single-region managed operation and recovery, not multi-region replication or
-regional failover; see
-[Cloud Managed Runtime](/docs/polyglot/cloud-control-plane). See the
+path within those same operator-owned boundaries. See the
 [support boundary](/docs/support) for the commercial support model.
 
 ## Production recovery deliverables
@@ -1361,9 +1341,7 @@ automatic regional failover, synchronous cross-region replication (RPO=0),
 cross-region active visibility, and region-pinned task queues as an
 engine-enforced routing axis remain
 [support-led](/docs/support) because the topology itself is part of the
-product risk. The current
-[Cloud managed-runtime contract](/docs/polyglot/cloud-control-plane) is
-single-region and does not supply those multi-region guarantees.
+product risk.
 
 ## Readiness contract
 

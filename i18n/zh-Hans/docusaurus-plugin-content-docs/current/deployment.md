@@ -4,17 +4,9 @@ title: 自托管部署
 description: 选择受支持的 Durable Workflow v2 自托管路径及起始产物。
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
-
 # 自托管部署 {#self-hosting-deployments}
 
-在自托管与 Cloud 运行时之间迁移时，请遵循[运行时迁移指南](/docs/polyglot/runtime-migration/)。新启动切换期间，现有运行仍保留在来源端。
-
 Durable Workflow v2 支持多种自托管形态。选择与你运维环境相符的最小路径，然后明确镜像、数据库、缓存、身份验证、就绪和升级契约。
-
-本指南涵盖独立 Server 发行版。如果将 Laravel 软件包嵌入自己的应用中运行，请改用软件包安装和配置页面。Durable Workflow Cloud 是独立的托管服务选择，由 Cloud 运维运行时、持久化、放置和恢复；自托管 Server 绝不会接入 Cloud。参见 [Cloud 托管运行时](/docs/polyglot/cloud-control-plane)。当前 Cloud 契约是单区域托管运行时和恢复边界，不承诺多区域复制、自动区域故障转移或故障回切。
-
-自托管 Server 发行版不捆绑或运维 Waterline。仅在需要其操作 UI 时单独部署 Waterline，并按照 [Waterline 部署与监控指南](/docs/monitoring/#waterline-service)连接到 Server 管理的命名空间。Cloud 则为托管命名空间提供 Managed Waterline。
 
 当前 Server 为原生 3.x Server（`%%artifact.serverDockerHubImage%%`）。它在每个节点上以单个进程运行：启动时自行创建并检查数据库模式，并自行触发定时器和计划、执行维护任务，因此无需 bootstrap 任务、队列 Worker、调度器或 Redis。PHP Server 2.x 已冻结在 2.11.8，不再发布新版本。
 
@@ -38,12 +30,7 @@ PHP 2.x 栈（Server、队列 Worker、调度器、bootstrap 任务和 Redis）�
 | 主备多区域评估 | 每区域一个已验证单节点或小型集群部署，加主区域到备用区域的异步数据库复制，以及已审查的故障转移/回切手册 | 支持团队指导下的区域灾难恢复架构评估和环境特定演练 | 已验证的自助 2.0 契约、双活多区域、自动或无人值守区域故障转移、同步跨区域复制（RPO=0）、跨区域活动可见性或联合搜索，或引擎强制的区域固定任务队列路由轴 | 在生产中依赖跨区域复制、故障转移、回切、RPO 或 RTO 之前 |
 | 支持团队指导的拓扑 | 针对你的环境审查过的设计 | 自托管主备或双活多区域、无人值守区域故障转移、RPO=0 跨写入方复制、以重复调度器运行器作为稳态拓扑、定制安全/网络、私有 SLO、自定义覆盖配置、迁移规划 | 自助复制粘贴式运维 | 拓扑本身属于产品风险的一部分 |
 
-<ProductPromotion source="docs-v2-deployment">
-无需自行运营：Cloud 负责运营托管命名空间的运行时、持久化、放置和恢复，你的 PHP、Python 或 Rust Worker 使用角色限定凭据连接。
-</ProductPromotion>
-
 公开发行版重点优化本地开发、单节点生产和小型集群部署。Kubernetes 清单面向已运维 Kubernetes 的团队。主备多区域材料是支持团队指导的评估指南（参见下方[主备多区域](#activepassive-multi-region)），不是已验证的自助 2.0 契约。
-单区域高可用故障转移，即区域内的托管数据库故障转移、托管 Redis 故障转移、API 节点丢失、Worker 丢失和调度器运行器重启，在确切发布证据门槛未开放时仍需支持团队指导（参见下方[单区域高可用与故障转移](#single-region-high-availability-and-failover)）。对自托管 Server，双活多区域、自动区域故障转移、以重复调度器运行器作为稳态拓扑，以及提供商特定托管 Kubernetes 验证仍需支持团队指导，因为它们依赖你的数据库、缓存、网络、安全、运行器和升级选择。已发布 Helm chart 是这些相同操作人员负责边界内的自助打包路径。Cloud 当前提供单区域托管运维和恢复，不提供多区域复制或区域故障转移，参见 [Cloud 托管运行时](/docs/polyglot/cloud-control-plane)。商业支持模型参见[支持边界](/docs/support)。
 
 ## 生产恢复交付物 {#production-recovery-deliverables}
 
@@ -759,8 +746,6 @@ scripts/conformance/single-region-failover-published-artifacts.sh \
 
 灾难恢复边界必须明确：候选设计不能替代备份或证据。[操作运行边界](/docs/operator-operating-envelope)所述恢复资料包仍然必需，并应额外补充复制滞后 SLO、提升手册耗时、最近成功故障转移演练日期，以及恢复原主库的隔离流程。
 
-对自托管部署，主备和双活多区域、自动区域故障转移、同步跨区域复制（RPO=0）、跨区域活动可见性，以及引擎强制的区域固定任务队列路由轴仍由[支持团队指导](/docs/support)，因为拓扑本身属于产品风险。当前 [Cloud 托管运行时契约](/docs/polyglot/cloud-control-plane)是单区域契约，不提供这些多区域保证。
-
 ## 就绪契约 {#readiness-contract}
 
 同时使用健康和就绪检查：
@@ -771,4 +756,3 @@ scripts/conformance/single-region-failover-published-artifacts.sh \
 - `POST /api/worker/register` 证明 Worker 能通过身份验证进入预期命名空间和任务队列。
 
 不要仅根据 `/api/health` 切换流量。
-

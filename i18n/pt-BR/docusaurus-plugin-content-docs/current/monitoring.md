@@ -17,9 +17,7 @@ keywords:
 # Monitoramento {#monitoring}
 
 O [Waterline](https://github.com/durable-workflow/waterline) é a interface
-visual e API de operação do estado dos workflows. Sua entrega acompanha os
-limites do runtime escolhido: o Cloud inclui Managed Waterline, enquanto
-o operador auto-hospedado implanta Waterline separadamente se desejar essa interface.
+visual e API de operação do estado dos workflows.
 
 O Waterline é um único produto de operação com três formas de consumo:
 
@@ -29,14 +27,9 @@ O Waterline é um único produto de operação com três formas de consumo:
   `durableworkflow/waterline` e lê o estado pertencente ao
   [servidor independente](./polyglot/server.md) por meio do SDK PHP e da API
   pública do servidor. A distribuição do Server não inclui nem opera Waterline.
-- **Cloud Managed Waterline** é a experiência de operação limitada por
-  namespace incluída no [Durable Workflow Cloud](./polyglot/cloud-control-plane.md).
-  O Cloud opera Managed Waterline e o runtime do namespace que o sustenta.
 
 As formas embutida e de serviço auto-hospedado expõem a mesma interface
-principal do Waterline e as famílias de rotas de operação `/waterline/api/...`.
-O Cloud fornece as capacidades de operação por sua interface gerenciada,
-em vez de um host de rotas Waterline implantado pelo cliente. Nenhuma forma
+principal do Waterline e as famílias de rotas de operação `/waterline/api/...`. Nenhuma forma
 combina estados de runtimes: cada visualização limita-se às execuções
 pertencentes ao seu runtime e namespace. Para operar o Server auto-hospedado,
 a API nativa, CLI e interfaces operacionais dos SDKs continuam disponíveis
@@ -72,7 +65,7 @@ junto deste guia. Esse contrato separa a incerteza do transporte pelo menos
 uma vez de resultados duráveis duplicados, evitando conclusões operacionais
 erradas a partir de evidências que parecem duplicadas.
 
-Rust SDK **4.7.0 ou posterior** oferece recorders de métricas intercambiáveis e o adaptador opcional `metrics-prometheus`. O padrão é no-op; a aplicação controla endpoint scrape e ciclo do exporter. Veja a [configuração Rust e o exemplo publicado](./polyglot/rust.md#rust-sdk-metrics) para nomes, tags limitados e limites de observação. Isso não configura métricas do Server ou Cloud.
+Rust SDK **4.7.0 ou posterior** oferece recorders de métricas intercambiáveis e o adaptador opcional `metrics-prometheus`. O padrão é no-op; a aplicação controla endpoint scrape e ciclo do exporter. Veja a [configuração Rust e o exemplo publicado](./polyglot/rust.md#rust-sdk-metrics) para nomes, tags limitados e limites de observação.
 
 ## Rastreamento com OpenTelemetry {#opentelemetry-tracing}
 
@@ -109,7 +102,6 @@ Configure o provedor, a amostragem, os propagadores e a exportação limitada an
 | Servidor PHP | O [guia do servidor](https://github.com/durable-workflow/server/blob/2.10.0/docs/observability-context.md) exige imagem da aplicação com API opcional, opção ativada e esquema nullable real. |
 | SDKs PHP, Python e Rust | Spans opcionais de tarefa/tentativa e correlação de logs com escopo. A propagação durável exige a capacidade exata anunciada pelo servidor. Capacidade ausente ou malformada gera traces de tarefa independentes. |
 | Servidor Rust nativo | Esta versão PHP não qualifica carriers nativos nem conversão de catálogo. |
-| Cloud | Esta versão não inclui implantação no Cloud. Confirme o suporte do runtime gerenciado. |
 
 IDs de trace, run, atividade, tentativa e requisição permanecem distintos. Baggage usa lista permitida, vazia por padrão; links não contêm baggage. Provedores e exportadores pertencem à aplicação. Encerramento abrupto pode perder telemetria; replay não garante exportação exatamente uma vez. Use o histórico durável para resultados de negócio.
 
@@ -270,7 +262,7 @@ Incorpore esta configuração a `config/waterline.php`:
 
 Implante a configuração resolvida do host e reconstrua o cache com `php artisan config:cache`; mudar apenas o ambiente não atualiza configurações em cache ou literais. Instale o pacote qualificado e publique os assets correspondentes pelas [etapas normais de instalação](./waterline-operator-api.md#installation). Gravações negadas retornam HTTP 403 com `reason=waterline_action_forbidden` ou `reason=waterline_read_only` e uma `capability`. A interface oculta controles de execução indisponíveis e explica ações/controles de agendamento desabilitados; o backend também protege URLs de mutação legadas e de execução exata.
 
-São **controles de usuários do host integrado**. O modo serviço mantém `WATERLINE_ACCESS_MODE=read_only` e permissões do token upstream em vez de gates Laravel do host. O recurso não altera os mínimos de dependências SDK/Core nem configura Cloud Managed Waterline.
+São **controles de usuários do host integrado**. O modo serviço mantém `WATERLINE_ACCESS_MODE=read_only` e permissões do token upstream em vez de gates Laravel do host.
 
 ### Serviço Waterline {#waterline-service}
 
@@ -412,30 +404,6 @@ php artisan config:cache
 
 Se o banner diferir de `.env`, inspecione a configuração resolvida do Waterline. O cache continua valendo até ser reconstruído. No modo serviço independente, atualize o ambiente do deploy do Waterline e recrie ou faça novo deploy do contêiner para carregar os valores. São configurações visuais do Waterline; aplique-as ao serviço Waterline descrito acima.
 
-### Cloud Managed Waterline {#cloud-managed-waterline}
-
-Clientes Cloud abrem Cloud Managed Waterline pela interface gerenciada de
-operação limitada ao namespace. Eles não implantam nem configuram Waterline,
-Server, PHP ou endpoints internos, e não mantêm um segundo login do Waterline.
-A imagem auto-hospedada, configurações `WATERLINE_*`, token do Server, banco
-de dados e instruções de autenticação de entrada acima não se aplicam a esse caminho.
-
-A autenticação do cliente no Cloud estabelece a identidade do operador.
-A autorização na organização, projeto, ambiente e namespace Cloud determina
-qual escopo do Waterline gerenciado essa identidade pode abrir. Dentro desse
-limite, operadores podem usar listas e busca de workflows, detalhes de
-execuções e histórico durável, saúde do namespace e ações operacionais
-suportadas por sua função. A interface gerenciada permanece limitada ao
-namespace selecionado; ela não combina dados de outros ambientes ou namespaces.
-
-Mutações são controladas por função. O Cloud atribui cada mutação suportada
-ao ator Cloud autenticado nos dados de auditoria, enquanto a transição durável
-resultante permanece visível no histórico do workflow. Por exemplo, um
-arquivamento bem-sucedido recebe atribuição na auditoria Cloud e registra
-o evento durável `WorkflowArchived` no histórico. Operadores nunca precisam
-de uma credencial privada do runtime ou de conhecer sua implantação interna
-para usar essa interface.
-
 ## API de listagem e detalhes {#list-and-detail-api}
 
 As listagens do Waterline (`/waterline/api/flows/{bucket}`) e o endpoint de
@@ -499,9 +467,7 @@ Mutações exigem tanto `WATERLINE_ACCESS_MODE=operator` quanto uma credencial
 do servidor autorizada para o comando. Operadores sempre podem usar diretamente
 a API do servidor ou CLI quando o Waterline não estiver implantado.
 
-No Cloud Managed Waterline, a função no Cloud e a autorização de namespace
-controlam cada mutação suportada, e a identidade Cloud autenticada fornece
-a atribuição na auditoria. Clientes não configuram uma credencial
+Clientes não configuram uma credencial
 Waterline-Server para a interface gerenciada.
 
 ## Guias relacionados {#related-guides}

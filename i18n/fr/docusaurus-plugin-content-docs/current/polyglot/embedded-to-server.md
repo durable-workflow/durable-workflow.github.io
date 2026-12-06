@@ -15,7 +15,7 @@ se terminer sur le moteur v1.
 Consultez d’abord le [guide d’adoption Laravel et de transition du runtime](/docs/laravel-adoption/)
 si la destination n’est pas encore choisie ou si l’intégration au framework
 Laravel fait partie de la décision. Cette page décrit la procédure Server
-auto-hébergé après ce choix. Elle ne décrit pas une migration vers Cloud.
+auto-hébergé après ce choix.
 
 La migration est un parcours d’adoption, sans déplacement en place de la base.
 Le serveur autonome prend en charge les nouveaux démarrages du plan de
@@ -35,10 +35,7 @@ conservent le code des workflows et activités.
   Consultez le <a href="/docs/polyglot/avro-value-protocol/">protocole Avro Value</a>.
 </div>
 
-Ce guide décrit une migration auto-hébergée. Il ne transforme pas le déploiement
-embarqué en espace de noms Cloud et le Server obtenu n’est pas raccordé à
-Durable Workflow Cloud. Le [runtime Cloud géré](/docs/polyglot/cloud-control-plane)
-décrit le choix distinct de service géré.
+Ce guide décrit une migration auto-hébergée.
 
 ## Périmètre actuel {#current-boundary}
 

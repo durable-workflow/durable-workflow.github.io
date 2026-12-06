@@ -14,8 +14,6 @@
     'rust.durable-workflow.com',
   ]);
   const PUBLIC_ROUTE_HOSTS = Object.freeze({
-    'cloud.durable-workflow.com': new Set(['/', '/early-access', '/early-access/']),
-    'status.durable-workflow.com': new Set(['/']),
   });
 
   function isPublicPage(hostname, pathname) {

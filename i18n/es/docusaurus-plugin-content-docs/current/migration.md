@@ -16,10 +16,7 @@ keywords:
 # Migración a 2.0 {#migrating-to-20}
 
 Esta guía cubre los cambios principales al actualizar una aplicación Laravel v1
-a v2. Primero decide si Laravel seguirá operando el entorno o se conectará a
-Cloud o Server mediante el SDK PHP en la
-[guía de adopción y transición de Laravel](/docs/laravel-adoption/).
-Esta página detalla después la actualización del paquete integrado de v1 a v2.
+a v2. Esta página detalla después la actualización del paquete integrado de v1 a v2.
 
 ## Procedimiento de actualización {#upgrade-procedure}
 

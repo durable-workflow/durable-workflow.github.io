@@ -1,7 +1,6 @@
 ---
 sidebar_position: 9
 title: PHP SDK
-description: フレームワークに依存しない PHP アプリケーションとリモート Worker を、セルフホストの Server または Cloud 管理ランタイムに接続します。
 tags:
   - php
   - sdk
@@ -14,15 +13,9 @@ keywords:
   - PHP スタンドアロン Server クライアント
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
-
 # PHP SDK {#php-sdk}
 
-PHP アプリケーションやリモート Worker を、スタンドアロンの Durable Workflow Server または Durable Workflow Cloud 名前空間ランタイム URL に接続する場合は、`durable-workflow/sdk` を使います。このファーストパーティ SDK はフレームワークに依存しません。Laravel や組み込みエンジンのパッケージを必要とせず、コントロールプレーンクライアント、認証、トランスポート、公開ペイロードコーデック、リプレイハンドラー、管理されたリモート Worker ライフサイクルを提供します。
-
 ## ローカルの Sample App プレイグラウンドを試す {#try-the-local-sample-app-playground}
-
-Cloud を使わず最短で記述を試すには、現在の [Sample App の `main` ブランチを GitHub Codespaces で開き](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)、次を実行します。
 
 <!-- docs-example id="sdk.php.sample-app-playground" -->
 ```bash
@@ -33,13 +26,7 @@ scripts/playground php
 
 Sample App を使わず既存プロジェクトへ SDK を追加したい利用者には、以下のパッケージ所有のクイックスタートと API リファレンスが直接の経路です。
 
-<ProductPromotion source="docs-v2-php-sdk">
-別々のロール別認証情報を使い、Cloud 管理の名前空間に対して PHP クライアントと Worker を実行します。
-</ProductPromotion>
-
 段階的なオンボーディング、フレームワークごとの手順、テスト、デプロイ、トラブルシューティングには、執筆された [PHP 開発者ポータル](https://php.durable-workflow.com/)を使います。正確なコンストラクターシグネチャ、戻り値の型、例外クラスには、別の[生成 API リファレンス](https://php.durable-workflow.com/api/)を使います。ポータルの[機械可読契約](https://php.durable-workflow.com/quickstart-contract.json)は、パッケージ、ランタイム形式、ロール認証情報、同梱ソースファイル、期待結果、公開成果物のスモークテストを、1つのテスト済み経路として特定します。
-
-Cloud の利用者は、プロビジョニングで返されたランタイム URL と名前空間を、別々のクライアントと Worker の認証情報で使います。この接続境界は [Cloud 管理ランタイム](/docs/polyglot/cloud-control-plane)を参照してください。以下の例は同じ SDK をローカルのセルフホスト値で使います。
 
 別の組み込み Laravel 経路には `durable-workflow/workflow` を使います。アプリケーションが既存のデータベースにワークフロー状態を所有し、Laravel キューで処理を実行します。所有権の完全な比較は[デプロイモード](/docs/polyglot/deployment-modes/)を参照してください。
 
@@ -47,7 +34,6 @@ Cloud の利用者は、プロビジョニングで返されたランタイム U
 
 - フレームワーク非依存の SDK は PHP 8.1 以降
 - PHP SDK 3.10 以降の Laravel サービスモードブリッジは、PHP 8.2 以降と 12.x の Laravel 12.72 以降、または PHP 8.3 以降と 13.x の Laravel 13.41 以降
-- 到達可能な[セルフホスト Server](/docs/polyglot/server/)、またはプロビジョニング済みの [Cloud 名前空間ランタイム](/docs/polyglot/cloud-control-plane)
 
 ## インストール {#install}
 
@@ -69,7 +55,6 @@ SDK 所有のクイックスタートは、空の Composer プロジェクトを
 | ランタイム | `Client` へ渡す値 | SDK リクエストパスの動作 |
 | --- | --- | --- |
 | セルフホスト Server | `http://localhost:8080` などのオリジンのみ | `/api` を1つ追加する。呼び出し元は `/api` を付けない。 |
-| Durable Workflow Cloud | `https://cloud.example/api/runtime/v1/namespaces/<runtime-id>` などの完全なプロビジョニング済み URI | 名前空間ランタイムパスを保持し、その後にエンドポイントの `/api` を追加する。 |
 
 正確なコマンドと確認できるソースは[テスト済み PHP 手順](https://php.durable-workflow.com/)を開いてください。クライアント操作は `DURABLE_WORKFLOW_CLIENT_TOKEN` を読み、Worker のポーリングは `DURABLE_WORKFLOW_WORKER_TOKEN` を読みます。ガイドは両認証情報を別プロセスに保持し、値を表示もコミットもしません。
 
@@ -283,8 +268,6 @@ Worker は `workflow_entry_arguments_validation` を自動的に通知します�
 `Client::describeWorkflow($workflowId, $runId)` と実行指定のデバッグエンドポイントで元の実行を調べます。互換コードに戻してから `Client::repairWorkflow($workflowId, $runId)` を呼び、入力、履歴、ルーティング識別情報、期限を変えずに同じ実行が再開することを確認してください。この失敗をワークフロー本体で捕捉したり、互換性のないコードに対して修復を繰り返したりしてはいけません。[サービスモードの復旧手順](../failures-and-recovery.md#service-entry-recovery)と[定義ルーティング](./worker-compatibility-routing.md#definition-fingerprint-evolution)を参照してください。
 
 ## フレームワークのサービスモードと組み込み Laravel {#framework-service-mode-and-embedded-laravel}
-
-同じパッケージはファーストパーティの [Laravel サービスモード](https://github.com/durable-workflow/sdk-php#laravel-service-mode)と [Symfony サービスモード](https://github.com/durable-workflow/sdk-php#symfony-service-mode)のブリッジを同梱します。Cloud または Server に接続しながら、フレームワークの依存性注入、設定、ログ、コンソール Worker、テスト用 fake を維持します。
 
 これらのブリッジは、`durable-workflow/workflow` によって Laravel アプリケーション自体が永続状態を所有し Laravel キューで実行する[組み込み Laravel ワークフロー](/docs/installation/)とは別です。ドレインとロールバックを含め、v1、v2 組み込み、同梱サービスモードブリッジで同じ代表的な Laravel ユースケースを比較するには、[Laravel の採用とランタイム移行](/docs/laravel-adoption/)を参照してください。より広いランタイム境界の比較には[デプロイモード](/docs/polyglot/deployment-modes/)を使います。
 

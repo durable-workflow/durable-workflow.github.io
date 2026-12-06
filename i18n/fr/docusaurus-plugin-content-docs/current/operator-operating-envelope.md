@@ -20,7 +20,7 @@ keywords:
 
 Ce guide définit le contrat d’exploitation de Durable Workflow v2 : diagnostics bloquant une mise à jour ou simplement indicatifs, séparation entre état des files dans Waterline et télémétrie worker, vérification des reconstructions et exports, et formes de déploiement couvertes.
 
-Ces procédures s’appliquent à Laravel intégré et Server auto-hébergé. Cloud est un service géré distinct qui exploite persistance, placement monorégion, sauvegarde et récupération. Ses clients exploitent clients SDK et workers via l’URL du namespace. N’utilisez pas ce guide pour raccorder Server à Cloud. Voir [Runtime Cloud géré](/docs/polyglot/cloud-control-plane).
+Ces procédures s’appliquent à Laravel intégré et Server auto-hébergé. Ses clients exploitent clients SDK et workers via l’URL du namespace.
 
 ## Interfaces faisant autorité {#source-of-truth-surfaces}
 
@@ -404,7 +404,7 @@ Sauvegarde, restauration et récupération après sinistre font partie du contra
 4. Les vérifications : `/api/ready` ou `/waterline/api/v2/health`, `/api/cluster/info` si applicable, un enregistrement worker et un export représentatifs de l’état restauré.
 5. La réparation : projections, contrats si nécessaire, puis retour des métriques de file, compatibilité et réparation à la référence avant de déclarer la santé.
 
-Multirégion et doubles autorités restent hors du contrat 2.0. Le [guide auto-hébergé](/docs/deployment#activepassive-multi-region) conserve l’architecture actif/passif pour évaluation accompagnée, sans garantir réplication, basculement, retour, RPO ou RTO autonomes. Le [contrat Cloud](/docs/polyglot/cloud-control-plane) exploite également chaque namespace dans une seule région et ne promet pas de réplication ou basculement interrégional.
+Multirégion et doubles autorités restent hors du contrat 2.0. Le [guide auto-hébergé](/docs/deployment#activepassive-multi-region) conserve l’architecture actif/passif pour évaluation accompagnée, sans garantir réplication, basculement, retour, RPO ou RTO autonomes.
 
 La cadence des exercices de restauration fait aussi partie du contrat public. Répétez au minimum la procédure :
 

@@ -15,17 +15,11 @@ keywords:
   - crates.io
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
-
 # Rust SDK {#rust-sdk}
-
-一般に利用できる SDK サーフェスにはこのガイドを使い、個々の型とメソッドは生成 API リファレンスへ進んでください。Cloud アカウントは不要です。主な手順は、公開された Rust crate をセルフホスト Server と使います。Durable Workflow Cloud の制限付き早期アクセスに参加済みの開発者は、明確に別の[管理ランタイムクイックスタート](./rust-cloud-quickstart.md)も選べます。
 
 Laravel for Rust のワークフローから移行しますか？[Laravel ワークフローからの移行 (Rust)](./rust-coming-from-laravel-workflows.md)を参照してください。
 
 Rust SDK 4 から更新する場合は、[Rust SDK 4 から 5 への移行](./rust-migrate-4-to-5.md)を参照してください。
-
-ファーストパーティの Rust SDK は、プロトコル互換クライアントだけでなくワークフローを記述するサーフェスです。Rust は PHP と Python と同じ永続実行モデルで、決定的なワークフロー、アクティビティ、長時間動く Worker サービスを記述できます。非同期コントロールプレーンクライアントは実行の開始、シグナル、クエリ、更新、キャンセル、終了、待機を行います。Worker ランタイムはワークフロー履歴をリプレイし、ワークフロー・アクティビティ・更新ハンドラーを実行し、Worker とアクティビティのハートビートを報告し、セルフホスト Server または Durable Workflow Cloud 名前空間ランタイムと言語に依存しないペイロードを交換します。
 
 [Rust ドキュメントのトップページ](https://rust.durable-workflow.com/)は SDK インデックスと一般的な入口を提供します。crate のモジュール、構造体、トレイト、メソッドは生成された [Rust SDK API リファレンス](https://rust.durable-workflow.com/durable_workflow/)へ進んでください。
 
@@ -38,8 +32,6 @@ raw リクエストは一度だけ試行します。アプリケーションコ�
 安定版 Rust SDK は、永続タイマー、子ワークフロー、アクティビティの再試行とタイムアウト、ローカルアクティビティ、Worker セッション、スティッキー実行、シグナル、リプレイされるクエリハンドラー、キャンセルと終了、Server が強制するワークフロー期限、型付き副作用、バージョンマーカー、更新、型付きの終了・リプレイ失敗に対応します。スケジュール管理の提供はまだ表明していません。全 SDK が同じ機能範囲を持つと想定せず、[2.0 機能インデックス](/docs/capabilities/)を使ってください。
 
 ## ローカルの Sample App プレイグラウンドを試す {#try-the-local-sample-app-playground}
-
-Cloud を使わず最短で記述を試すには、現在の [Sample App の `main` ブランチを GitHub Codespaces で開き](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)、次を実行します。
 
 <!-- docs-example id="sdk.rust.sample-app-playground" -->
 ```bash
@@ -549,8 +541,6 @@ Server はコールドリプレイのために終了結果を記録します。�
 
 ## リリース済みリポジトリ例の準備 {#prepare-the-released-repository-example}
 
-リポジトリの [`hello_world` 例](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs)は、Rust Worker の登録、ワークフロー開始、シグナル送信、アクティビティ実行、アクティビティハートビート報告を行い、完了結果を待ちます。この例はアプリケーションクライアントと Worker を同一プロセスで動かすため、以下のアカウント不要の手順ではセルフホスト Server に接続します。プロビジョニング済み Cloud 名前空間は、別々のロール別認証情報を持つ任意の第2ランタイムです。
-
 再現可能なソース演習には、認定済みの組に記録された正確な crate ソースを取得します。以下の値は機械可読の正本から生成されます。どちらの接続手順からも直接移動できるよう、例のディレクトリは絶対パスです。
 
 <!-- docs-example id="rust.sdk.repository-source" -->
@@ -572,58 +562,6 @@ DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080 \
 DURABLE_WORKFLOW_TOKEN=dev-token \
 cargo run --example hello_world
 ```
-
-この例はローカル Server クイックスタートが作成した `default` 名前空間を使います。既定の `rust-workers` タスクキューを変えるには `TASK_QUEUE` を使います。この手順に Cloud 参加や Cloud 認証情報は関係しません。
-
-## 任意の第2経路: Durable Workflow Cloud に接続する {#optional-secondary-path-connect-to-durable-workflow-cloud}
-
-管理ランタイムを最短で検証するには [Rust Cloud クイックスタート](./rust-cloud-quickstart.md)を使います。PHP と Python と同じ対称的な Sample App プレイグラウンドを使い、現在の安定版成果物を動的に選択し、正確な Worker 準備状態を検証し、完了結果を待ちます。
-
-<ProductPromotion source="docs-v2-rust-sdk">
-Cloud に参加済みですか。別々のロール別ランタイム認証情報で、プロビジョニング済み名前空間に対して共有 Rust プレイグラウンドを実行できます。
-</ProductPromotion>
-
-以下の低レベルな統合 SDK 例は、既存の Rust プロセスを適応させる際に有用です。Cloud が名前空間と2つのランタイム認証情報を作成したときに返した値をエクスポートします。
-
-管理接続の境界は [Cloud 管理ランタイム](/docs/polyglot/cloud-control-plane)を参照してください。
-
-<!-- docs-example id="rust.sdk.cloud.environment" -->
-```bash
-export DURABLE_WORKFLOW_RUNTIME_URL='https://your-runtime-url'
-export DURABLE_WORKFLOW_RUNTIME_NAMESPACE='orders'
-export DURABLE_WORKFLOW_CLIENT_TOKEN='dwr_client_credential'
-export DURABLE_WORKFLOW_WORKER_TOKEN='dwr_worker_credential'
-```
-
-`$DURABLE_WORKFLOW_RUST_EXAMPLE_DIR/examples/hello_world.rs` で、既存の `server_url`、`token`、`Client::builder(...)` のセットアップを次の分離トークンのビルダー設定に置き換えます。
-
-<!-- docs-example id="rust.sdk.cloud.client" -->
-```rust
-let runtime_url = std::env::var("DURABLE_WORKFLOW_RUNTIME_URL")
-    .expect("DURABLE_WORKFLOW_RUNTIME_URL must be set");
-let runtime_namespace = std::env::var("DURABLE_WORKFLOW_RUNTIME_NAMESPACE")
-    .expect("DURABLE_WORKFLOW_RUNTIME_NAMESPACE must be set");
-let client_token = std::env::var("DURABLE_WORKFLOW_CLIENT_TOKEN")
-    .expect("DURABLE_WORKFLOW_CLIENT_TOKEN must be set");
-let worker_token = std::env::var("DURABLE_WORKFLOW_WORKER_TOKEN")
-    .expect("DURABLE_WORKFLOW_WORKER_TOKEN must be set");
-
-let client = Client::builder(runtime_url)
-    .namespace(runtime_namespace)
-    .control_token(Some(client_token))
-    .worker_token(Some(worker_token))
-    .build()?;
-```
-
-次に通常どおり例を実行します。
-
-<!-- docs-example id="rust.sdk.cloud.run" -->
-```bash
-cd "$DURABLE_WORKFLOW_RUST_EXAMPLE_DIR"
-cargo run --example hello_world
-```
-
-例のワークフロー開始、シグナル、説明、結果の呼び出しは `control_token` を使います。`Worker` の登録、ポーリング、ハートビート、完了は `worker_token` を使います。両ロールは同じ Cloud 提供のランタイム URL、ランタイム名前空間、タスクキューを使いますが、認証情報は再利用しません。どちらの Cloud 認証情報も `.token(...)` に置き換えないでください。そのメソッドは、上のセルフホスト設定で使う汎用の単一トークンフォールバックです。
 
 ## Server が強制するワークフロータイムアウトで開始する {#start-with-server-enforced-workflow-timeouts}
 

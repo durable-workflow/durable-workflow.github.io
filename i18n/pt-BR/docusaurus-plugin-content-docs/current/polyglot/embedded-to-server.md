@@ -13,8 +13,7 @@ mantenha execuções v1 existentes no motor v1 até terminarem.
 
 Use primeiro [Adoção do Laravel e transição de runtime](/docs/laravel-adoption/)
 quando o destino ainda não estiver escolhido ou a integração com Laravel fizer
-parte da decisão. Esta página é o runbook de Server sob sua administração
-após essa escolha; não é o caminho de migração para Cloud.
+parte da decisão.
 
 A migração é um caminho de adoção, não uma movimentação do banco no local.
 O servidor independente controla novos inícios pelo plano de controle,
@@ -33,10 +32,7 @@ workflow e atividade.
   e não podem ser selecionados para novas execuções v2. Veja o <a href="/docs/polyglot/avro-value-protocol/">protocolo Avro Value</a>.
 </div>
 
-Este é um guia de migração para infraestrutura própria. Ele não transforma a
-implantação embarcada em namespace Cloud, e o Server resultante não é
-conectado ao Durable Workflow Cloud. Para a opção separada de serviço
-gerenciado, veja [Runtime gerenciado do Cloud](/docs/polyglot/cloud-control-plane).
+Este é um guia de migração para infraestrutura própria.
 
 ## Limite atual {#current-boundary}
 

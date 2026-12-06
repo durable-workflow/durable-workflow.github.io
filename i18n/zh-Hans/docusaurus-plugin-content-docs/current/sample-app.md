@@ -22,7 +22,6 @@ https://github.com/durable-workflow/sample-app
 
 | 部署模式 | 示例路径 |
 | --- | --- |
-| Durable Workflow Cloud | 从 [Cloud 托管运行时](/docs/polyglot/cloud-control-plane/)开始，再使用已提供的命名空间凭据，选择 PHP、Python 或 Rust SDK 指南。Cloud 用户不运行 Server。 |
 | 自托管服务模式 | 使用 [Durable Workflow 2.0 快速入门](/docs/quickstart/)，获取针对本地 Server、使用已发布产物的完整 PHP、Python 和 Rust 示例。 |
 | 嵌入式 Laravel | 继续阅读本示例集和[嵌入式安装](/docs/installation/)。 |
 
@@ -237,4 +236,3 @@ MCP 服务器由 Laravel MCP 软件包在 `routes/ai.php` 中注册。公开的�
 ```
 
 无需凭据的冒烟测试使用 `simple` 或 `elapsed`。`prism` 工作流有意作为 AI 示例公开，但 Worker 需要 `OPENAI_API_KEY` 才能完成它。
-

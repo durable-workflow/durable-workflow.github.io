@@ -7,10 +7,6 @@
     "message": "Режим сервісу",
     "description": "The label for category 'Service Mode' in sidebar 'tutorialSidebar'"
   },
-  "sidebar.tutorialSidebar.category.Service Mode.link.generated-index.description": {
-    "message": "Підключайте офіційні клієнти й worker на PHP, Python або Rust чи попередню версію Go SDK до Durable Workflow Cloud чи власного Server. Cloud містить Managed Waterline. Для самостійного розгортання оператори встановлюють Waterline окремо й підключають його до простору імен, яким керує Server.",
-    "description": "The generated-index page description for category 'Service Mode' in sidebar 'tutorialSidebar'"
-  },
   "sidebar.tutorialSidebar.category.CLI": {
     "message": "CLI",
     "description": "The label for category 'CLI' in sidebar 'tutorialSidebar'"

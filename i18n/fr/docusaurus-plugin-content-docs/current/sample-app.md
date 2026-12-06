@@ -26,7 +26,6 @@ Choisissez les exemples qui correspondent à votre runtime :
 
 | Modèle de déploiement | Parcours d'exemple |
 | --- | --- |
-| Durable Workflow Cloud | Commencez par le [runtime Cloud géré](/docs/polyglot/cloud-control-plane/), puis choisissez le guide SDK PHP, Python ou Rust avec les identifiants de l'espace de noms provisionné. Les utilisateurs Cloud n'exécutent pas Server. |
 | Mode service auto-hébergé | Utilisez le [démarrage rapide Durable Workflow 2.0](/docs/quickstart/) pour des exemples complets PHP, Python et Rust avec les artefacts publiés et un Server local. |
 | Laravel embarqué | Poursuivez avec cette galerie et l'[installation embarquée](/docs/installation/). |
 

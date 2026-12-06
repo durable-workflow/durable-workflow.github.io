@@ -1,6 +1,5 @@
 ---
 sidebar_position: 1
-description: Escolha Durable Workflow Cloud, um Server sob sua administração ou Laravel integrado e conclua seu primeiro workflow com um SDK oficial.
 tags:
   - concepts
   - getting-started
@@ -30,10 +29,6 @@ e Go podem retomar o trabalho com segurança após um reinício. Comece pelo
 As aplicações acessam um ambiente de execução durável remoto pelos SDKs
 oficiais. Escolha quem opera esse ambiente:
 
-- **[Durable Workflow Cloud](/docs/polyglot/cloud-control-plane/)** é a opção
-  gerenciada. O Durable Workflow opera a orquestração, a persistência e o
-  Managed Waterline. Sua equipe executa os clientes e workers do SDK no
-  namespace provisionado. **Usuários do Cloud não instalam nem executam
   Durable Workflow Server ou um serviço Waterline separado.**
 - **[Server sob sua administração](/docs/polyglot/server/)** oferece a mesma
   interface de serviço. Sua equipe implanta, protege, dimensiona, faz backups
@@ -49,8 +44,7 @@ para entender as responsabilidades de cada modelo.
 
 O modo integrado é um modelo de implantação para aplicações Laravel que
 mantêm o estado dos workflows, as filas, a configuração e as ferramentas de
-operação na própria infraestrutura. Ele instala `durable-workflow/workflow`,
-sem se conectar ao Cloud ou exigir um Server separado. O pacote Waterline
+operação na própria infraestrutura. O pacote Waterline
 integrado lê o estado da aplicação no mesmo processo.
 
 Siga a [Instalação integrada](/docs/installation/) quando quiser que a aplicação
@@ -83,8 +77,7 @@ explica os recursos disponíveis e as diferenças entre as interfaces.
 O [Guia de início rápido](/docs/quickstart/) apresenta o objetivo, a escolha do
 ambiente, os requisitos, o tempo estimado e o resultado esperado. Você pode
 seguir um caminho em PHP, Python ou Rust, um de cada vez. O caminho local usa
-artefatos publicados sem exigir o código-fonte do produto. O caminho do Cloud
-usa os dados de conexão do namespace gerenciado, sem executar Server.
+artefatos publicados sem exigir o código-fonte do produto.
 
 ## Como as partes do modo de serviço se conectam {#how-service-mode-fits-together}
 
@@ -92,7 +85,6 @@ Uma implantação no modo de serviço tem três partes:
 
 - **O ambiente de execução** mantém o estado durável, os comandos e o
   histórico, a atribuição de tarefas, os temporizadores, os agendamentos, os
-  namespaces e os protocolos autenticados. O Cloud opera os namespaces
   gerenciados. Sua equipe opera o ambiente quando administra o Server.
 - **Os workers da aplicação** executam workflows e atividades pelos SDKs de
   PHP, Python ou Rust, ou pela [prévia do SDK Go](/docs/polyglot/go/). Eles podem ser implantados junto com a aplicação ou
@@ -123,8 +115,7 @@ um SDK.
 - **Laravel integrado:** explore os padrões nativos do Laravel e as
   informações do Waterline na galeria [Sample App](/docs/sample-app/).
 
-Para Cloud ou Server sob sua administração, comece pelo guia do modo de
-serviço. A galeria integrada é voltada ao Laravel.
+A galeria integrada é voltada ao Laravel.
 
 ## Operação por agentes com um contrato explícito {#agent-operable-by-contract}
 

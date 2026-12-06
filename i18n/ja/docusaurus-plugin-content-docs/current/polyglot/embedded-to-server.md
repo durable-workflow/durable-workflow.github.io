@@ -8,8 +8,6 @@ description: Laravel 組み込み v2 デプロイをスタンドアロンの Dur
 
 このガイドは、すでに Laravel アプリケーション内で Durable Workflow v2 を実行し、新しいワークフロートラフィックをスタンドアロン Server へ移すチーム向けです。まだ v1 の場合は [2.0 への移行](/docs/migration)から始め、既存の v1 実行は完了まで v1 エンジンに残してください。
 
-移行先が未定、または Laravel フレームワーク統合が判断に関わる場合は、まず [Laravel の採用とランタイム移行](/docs/laravel-adoption/)を使います。このページはセルフホスト Server を選んだ後の運用手順書であり、Cloud 移行手順ではありません。
-
 この移行は採用経路であり、データベースをその場で移すものではありません。スタンドアロン Server は、新しいコントロールプレーンの開始、永続履歴、スケジュール、Worker 登録、HTTP によるタスク配信を所有します。アプリケーション Worker は引き続きワークフローとアクティビティのコードを所有します。
 
 <div
@@ -20,8 +18,6 @@ description: Laravel 組み込み v2 デプロイをスタンドアロンの Dur
   Durable Workflow 2.0 の公開ペイロードコーデックは <code data-payload-codec-field="codec">avro</code> だけです。
   JSON は HTTP ドキュメントのトランスポートであり、永続ペイロードコーデックではありません。PHP 専用の v1 reader はインポート・既存実行完了の内部経路に残り、新しい v2 実行には選択できません。<a href="/docs/polyglot/avro-value-protocol/">Avro Value プロトコル</a>を参照してください。
 </div>
-
-これはセルフホストの移行ガイドです。組み込みデプロイを Cloud 名前空間に変換せず、結果の Server も Durable Workflow Cloud に接続されません。別の管理サービスの選択肢は [Cloud 管理ランタイム](/docs/polyglot/cloud-control-plane)を参照してください。
 
 ## 現在の境界 {#current-boundary}
 

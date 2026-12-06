@@ -13,22 +13,15 @@ keywords:
   - asynchroner Workflow-Client
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
 import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
 
 # Python SDK {#python-sdk}
 
-Das Python SDK ist ein schlanker, vorrangig asynchroner Client für einen selbst
-gehosteten Durable Workflow Server oder eine Cloud-Namespace-Laufzeitumgebung.
 Python-Prozesse können über deren Control-Plane-API Workflows starten,
 beobachten, signalisieren und abbrechen sowie sich als Worker zur Ausführung
 von Workflow-Tasks und Aktivitäten registrieren.
 
 ## Die lokale Testumgebung der Sample App ausprobieren {#try-the-local-sample-app-playground}
-
-Für den kürzesten Implementierungsweg ohne Cloud öffnen Sie den aktuellen
-[`main`-Branch der Sample App in GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
-und führen Sie aus:
 
 <!-- docs-example id="sdk.python.sample-app-playground" -->
 ```bash
@@ -47,11 +40,6 @@ JSON-Nachweis aus.
 Paketinstallation, Inline-Schnellstart, API-Referenz und Repository-Beispiel
 unten bleiben die direkten Wege ohne Sample App.
 
-<ProductPromotion source="docs-v2-python-sdk">
-Führen Sie Python-Clients und -Worker mit getrennten rollenspezifischen
-Zugangsdaten gegen einen Cloud-verwalteten Namespace aus.
-</ProductPromotion>
-
 Das SDK verwendet dasselbe dauerhafte Modell wie das PHP-Paket: Instanz-IDs, Lauf-IDs, Historienereignisse, Task-Warteschlangen und Typschlüssel sind sprachübergreifend gemeinsam. Ein Python-Worker kann Aktivitäten eines in PHP implementierten Workflows bedienen und umgekehrt.
 
 Den Fähigkeitsvergleich von Python SDK, PHP SDK, Rust SDK und `dw` bietet
@@ -65,9 +53,6 @@ Sticky-Ausführung. Verwenden Sie Server 2.5.10 oder neuer und aktivieren Sie
 ihn auf jedem Worker. Siehe [Portable Worker-Affinität](/docs/polyglot/portable-worker-affinity)
 und den [Python-Leitfaden mit ausführbarem Beispiel](https://python.durable-workflow.com/guides/sticky-execution/).
 
-Cloud-Kunden verwenden Laufzeit-URL und Namespace des bereitgestellten
-Namespace mit getrennten Client- und Worker-Zugangsdaten. Die Verbindungsgrenze
-beschreibt [Verwaltete Cloud-Laufzeitumgebung](/docs/polyglot/cloud-control-plane).
 Der Schnellstart unten verwendet lokale selbst gehostete Werte.
 
 ## Voraussetzungen {#requirements}
@@ -75,7 +60,6 @@ Der Schnellstart unten verwendet lokale selbst gehostete Werte.
 - Python 3.10 oder neuer
 - Docker für den lokalen Server dieses Schnellstarts, ein bestehender
   [selbst gehosteter Server](/docs/polyglot/server) oder eine bereitgestellte
-  [Cloud-Namespace-Laufzeitumgebung](/docs/polyglot/cloud-control-plane)
 
 ## Installation {#installation}
 
@@ -276,7 +260,7 @@ Normale `Client`- und `Worker`-Operationen verwenden automatisch den authentifiz
 
 Die Runtime-Referenz verwendet Schema `durable-workflow.v2.runtime-external-payload-reference.v1` und eine opake `reference_id`. Sie enthält keine Anbieter-`uri`. Upload und Abruf verwenden normale Rollen-Zugangsdaten und den Namespace, prüfen Größe und SHA-256 und erhalten die Aufgabenversuchs- und Lease-Abgrenzung beim Worker-Abschluss. Der [HTTP-Vertrag](./server-api-reference.md#runtime-external-payload-transport) beschreibt Routen, Limits und typisierte Ablehnungen. Unterstützung erfordert einen verfügbaren kompatiblen Transport, nicht nur einen konfigurierten Treiber.
 
-Die folgenden **direkten Anbieterhelfer** dienen anwendungseigenem Speicher und Tests, die bewusst auf ihren eigenen Anbieter zugreifen. Sie verwenden ein anderes URI-Schema. Normale Server- oder Cloud-Clients benötigen sie nicht. Server lehnt Anbieter-Envelopes `external_storage` mit HTTP `422` und `external_payload_unsupported` ab.
+Die folgenden **direkten Anbieterhelfer** dienen anwendungseigenem Speicher und Tests, die bewusst auf ihren eigenen Anbieter zugreifen. Sie verwenden ein anderes URI-Schema. Server lehnt Anbieter-Envelopes `external_storage` mit HTTP `422` und `external_payload_unsupported` ab.
 
 | API | Rolle | Fehleroberfläche |
 | --- | --- | --- |
@@ -291,7 +275,7 @@ Die folgenden **direkten Anbieterhelfer** dienen anwendungseigenem Speicher und 
 | `fetch_external_payload()` | Ruft referenzierte Bytes ab und prüft vor Decodierung Größe und SHA-256. | `ExternalPayloadIntegrityError` bei Größen-/Hashabweichung. |
 | `delete_external_payload()` | Löscht das referenzierte Objekt und verdrängt den Cache-Eintrag. | Vom Treiber ausgelöste Speicherfehler. |
 | `external_storage_envelope()` | Codiert einen Wert bis zur Schwelle inline und schreibt danach Bytes über einen Treiber. | `ValueError` bei ungültiger Schwelle oder fehlendem Treiber zur Referenzauflösung. |
-| `external_storage_driver_from_policy()` | Erstellt einen direkten Treiber aus expliziter Richtlinie und anwendungseigenen Anbieter-Clients. Gewährt keinen direkten Anbieterzugriff auf Server oder Cloud. | `ValueError` bei deaktivierter/nicht unterstützter Richtlinie oder fehlendem Client/Bucket/Container. |
+| `external_storage_driver_from_policy()` | | `ValueError` bei deaktivierter/nicht unterstützter Richtlinie oder fehlendem Client/Bucket/Container. |
 
 ```python
 from durable_workflow import (
@@ -321,7 +305,7 @@ reference = store_external_payload(
 payload_bytes = fetch_external_payload(storage, reference, cache=cache)
 ```
 
-Für diese direkten Helfer lautet das Referenzschema `EXTERNAL_PAYLOAD_REFERENCE_SCHEMA` (`durable-workflow.v2.external-payload-reference.v1`). Anbieteradapter fügen `durable-workflow` keine Cloud-SDK-Abhängigkeiten hinzu; Anwendungen stellen ihre konfigurierten S3-, GCS- oder Azure-Clients bereit.
+Für diese direkten Helfer lautet das Referenzschema `EXTERNAL_PAYLOAD_REFERENCE_SCHEMA` (`durable-workflow.v2.external-payload-reference.v1`).
 
 Ihre Anbieterreferenz enthält diese Felder. Sie ist nicht die Runtime-Referenz der Server-HTTP-Routen:
 
@@ -1153,7 +1137,6 @@ deterministischen Workflow-lokalen Zähler. Kombinieren Sie einen Run-lokalen
 Zähler mit `run_id`; übergeben Sie ihn bei Continue-as-new ausdrücklich, wenn
 die Anwendung eine logische Sequenz benötigt. Zeitstempel geben unabhängigen
 Streams oder Runs keine globale Reihenfolge.
-
 
 Wiederholte Lesevorgänge von `ctx.replay_now()` zwischen dauerhaften Schritten liefern ebenfalls einen einzigen Wert; verwenden Sie es daher auch nicht zum Ordnen von Ereignissen.
 
@@ -2487,12 +2470,7 @@ und verwenden Sie dessen ausgestellte Zugangsdaten. Der Server-Betrieb
 verwaltet die Namespace-Erstellung. Details stehen im
 [Server-Leitfaden](/docs/polyglot/server).
 
-Derselbe Konstruktor unterstützt eine Cloud-verwaltete Laufzeitumgebung.
-Verwenden Sie die von Cloud gelieferte Laufzeit-URL und den Namespace-Wert,
-setzen Sie `control_token` auf die Client-Laufzeit-Zugangsdaten und
-`worker_token` auf die Worker-Laufzeit-Zugangsdaten. Cloud stellt den Namespace
-bereit. Setzen Sie keine selbst gehostete Server-Adresse ein. Siehe
-[Verwaltete Cloud-Laufzeitumgebung](/docs/polyglot/cloud-control-plane).
+Setzen Sie keine selbst gehostete Server-Adresse ein.
 
 ## Seiten für Workflow-Listen und Verlauf {#workflow-list-and-history-pages}
 

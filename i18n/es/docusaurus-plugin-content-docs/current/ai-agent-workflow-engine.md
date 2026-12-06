@@ -87,16 +87,9 @@ de aplicación no integra Laravel ni se convierte en una aplicación Laravel.
 
 Hay tres opciones de despliegue y plano de control:
 
-1. **Independiente:** aloja el servidor publicado y conecta workers SDK nativos.
-   Consulta [Server independiente](/docs/polyglot/server/).
-2. **Integrado:** instala el motor PHP en una aplicación Laravel y reutiliza
+1. **Independiente:** aloja el servidor publicado y conecta workers SDK nativos. Consulta [Server independiente](/docs/polyglot/server/). 2. **Integrado:** instala el motor PHP en una aplicación Laravel y reutiliza
    sus colas, base de datos, configuración y despliegue. Es una opción específica
-   y nativa de Laravel, no la categoría de toda la plataforma.
-3. **Durable Workflow Cloud:** provisiona un namespace gestionado. Cloud opera
-   el runtime de orquestación, estado, historial, programaciones, ubicación y
-   recuperación mientras los equipos ejecutan clientes SDK y workers. No se
-   conecta un Server autogestionado a Cloud. Evalúa únicamente el contrato exacto
-   de [Entorno gestionado de Cloud](/docs/polyglot/cloud-control-plane/).
+   y nativa de Laravel, no la categoría de toda la plataforma. 3.
 
 ## Qué existe actualmente {#what-exists-now}
 
@@ -119,10 +112,7 @@ son más jóvenes que los de plataformas consolidadas de ejecución duradera.
 Evalúa las capacidades exactas y el ámbito operativo documentado para el
 despliegue que pretendas ejecutar.
 
-Durable Workflow 2.0 resulta atractivo cuando son decisivos la operación por
-agentes, el alojamiento propio, un protocolo HTTP+JSON público accesible, la
-elección entre operación independiente, integrada y Cloud gestionado, o un
-núcleo PHP comprensible. La comparación trata de adecuación y madurez, no de
+La comparación trata de adecuación y madurez, no de
 si ambos productos implementan ejecución duradera basada en reproducción.
 
 ## ¿Quién debería elegirlo? {#who-should-choose-it}
@@ -134,7 +124,6 @@ Elige Durable Workflow 2.0 para evaluarlo cuando:
 - El código de workflow y aplicación Python, Rust y PHP deba compartir un
   modelo de ejecución duradera y un contrato de códec.
 - Tenga valor alojarlo por tu cuenta o elegir entre despliegue independiente,
-  Laravel integrado y el contrato actual exacto del runtime gestionado de Cloud.
 - El equipo pueda validar las capacidades mínimas que requiere contra los
   manifiestos publicados del runtime.
 
@@ -146,4 +135,3 @@ No lo elijas todavía cuando:
   más evidencia acumulada de producción de la que proporciona la versión actual.
 - Necesites capacidades gestionadas, regiones, SLA, certificaciones,
   conectividad privada, responsabilidades de workers y runtime u otras garantías
-  que superen el [contrato actual exacto de Durable Workflow Cloud](/docs/polyglot/cloud-control-plane/).

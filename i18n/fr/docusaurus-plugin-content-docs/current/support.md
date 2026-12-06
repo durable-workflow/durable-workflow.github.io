@@ -53,12 +53,7 @@ Durable Workflow est conçu pour être utile sans entretien commercial. La distr
 - **Manifestes Kubernetes**  
   Utilisez les manifestes fournis si votre équipe exploite déjà Kubernetes et souhaite un point de départ natif Kubernetes.
 
-Durable Workflow Cloud est un
-[service d'orchestration géré](/docs/polyglot/cloud-control-plane) distinct. Cloud
-exploite son runtime, sa persistance, son placement dans une seule région et sa
-reprise. Les clients exécutent les clients SDK et les workers. Ils ne raccordent
-pas de Server auto-hébergé à Cloud. La réplication multirégion, le basculement
-régional et le retour à la région initiale ne font pas partie du contrat Cloud actuel.
+Les clients exécutent les clients SDK et les workers.
 
 La distribution publique est volontairement optimisée pour le développement local,
 la production sur un nœud et le contrat limité de petit cluster décrit dans le
@@ -103,7 +98,6 @@ Les prestations sont assurées par le mainteneur du projet et couvrent général
   Aide sur les hypothèses de capacité, les sauvegardes et restaurations, l'ordre d'initialisation et des migrations, la sécurité des déploiements et les procédures d'exploitation.
 
 - **Topologies avancées**  
-  Conception accompagnée pour les modifications de chart Helm, l'infrastructure Kubernetes propre à un fournisseur, les surcouches personnalisées, les ordonnanceurs en double, le mode multinœud sans Redis, la haute disponibilité, le multirégion actif/passif ou actif/actif, le basculement régional automatique en auto-hébergement et la réplication synchrone entre régions. Le chart publié reste un parcours d'installation autonome. Le [guide d'auto-hébergement](/docs/deployment#activepassive-multi-region) conserve l'architecture actif/passif et les procédures pour une évaluation accompagnée. Le [contrat du runtime Cloud géré](/docs/polyglot/cloud-control-plane) décrit séparément le placement dans une seule région, la reprise et le périmètre de connectivité du service hébergé.
 
 - **Revue de sécurité**  
   Aide sur les identifiants limités par rôle, l'exposition réseau, les points de terminaison internes ou publics, la terminaison TLS et les limites d'accès des opérateurs et workers.

@@ -1,130 +1,323 @@
 {
-  "theme.SearchPage.existingResultsTitle": {"message": "「{query}」の検索結果"},
-  "theme.SearchPage.emptyResultsTitle": {"message": "ドキュメントを検索"},
-  "theme.SearchPage.searchContext.everywhere": {"message": "すべてのドキュメント"},
-  "theme.SearchPage.documentsFound.plurals": {"message": "{count} 件のドキュメントが見つかりました"},
-  "theme.SearchPage.noResultsText": {"message": "ドキュメントが見つかりませんでした"},
-  "theme.SearchBar.noResultsText": {"message": "検索結果がありません"},
-  "theme.SearchBar.seeAllOutsideContext": {"message": "「{context}」以外の結果をすべて表示"},
-  "theme.SearchBar.searchInContext": {"message": "「{context}」の結果をすべて表示"},
-  "theme.SearchBar.seeAll": {"message": "すべての結果を表示"},
-  "theme.SearchBar.label": {"message": "検索"},
-  "theme.navbar.mobileLanguageDropdown.label": {"message": "言語"},
-  "docs.translationFallback": {"message": "このページは現在、英語でのみ提供しています。"},
-  "docs.readInEnglish": {"message": "英語版を読む"},
-  "homepage.tagline": {"message": "PHP、Python、Rust、Go のための永続実行。"},
-  "homepage.getStarted": {"message": "はじめる"},
-  "homepage.deploymentModes": {"message": "デプロイ方法を選ぶ"},
-  "homepage.description": {"message": "PHP、Python、Rust、Go（プレビュー）向けの永続実行プラットフォーム。マネージド Cloud、セルフホスト Server、Laravel 組み込みモードに対応。"},
-  "homepage.cloudDescription": {"message": "運用を任せるなら Cloud Dev。$0.075/時間、月額上限 $50、ワークフロー単位の課金はありません。"},
-  "homepage.cloudTerms": {"message": "料金はランタイムごとの USD 表示。プロビジョニング中は分単位で計測し、利用月の最低料金は $2、ストレージ 5 GB を含みます。Dev に稼働率 SLA はありません。"},
-  "homepage.features.languages.title": {"message": "PHP、Python、Rust、Go で開発"},
-  "homepage.features.languages.description": {"message": "公式 SDK でクライアント、ワークフロー、アクティビティを作成。共通の公開プロトコルと、言語をまたいで利用できる Avro 形式を使います。"},
-  "homepage.features.runtime.title": {"message": "ランタイムの運用方法を選ぶ"},
-  "homepage.features.runtime.description": {"message": "Durable Workflow Cloud を使う、独立した Server を自分で運用する、既存の Laravel アプリにランタイムを組み込む。用途に応じて選べます。"},
-  "homepage.features.recovery.title": {"message": "障害後も処理を続ける"},
-  "homepage.features.recovery.description": {"message": "永続履歴、決定的なリプレイ、タイマー、リトライ、シグナル、更新、子ワークフロー、Saga で、長時間の処理を継続できます。"},
-  "promotion.eyebrow": {"message": "マネージドランタイム"},
-  "promotion.title": {"message": "Durable Workflow Cloud"},
-  "promotion.pricing": {"message": "Cloud Dev の料金を見る"},
-  "navbar.github.repository": {"message": "GitHub リポジトリ"},
-  "navbar.github.starRepository": {"message": "GitHub で Durable Workflow にスターを付ける"},
-  "navbar.github.repositoryStars": {"message": "{repository}（スター {count} 件）"},
-  "navbar.github.starCount": {"message": "GitHub スター：{count} 件"},
-  "navbar.github.stars": {"message": "GitHub スター"},
-  "cliInstall.windowsNote": {"message": "%USERPROFILE%\\.durable-workflow\\bin にインストールし、ユーザーの PATH に追加します。"},
-  "cliInstall.unixNote": {"message": "~/.local/bin にインストールします。変更するには DURABLE_WORKFLOW_INSTALL_DIR を設定します。"},
-  "cliInstall.detected": {"message": "検出した環境：{platform}。"},
-  "cliInstall.switchBack": {"message": "検出した環境に戻す"},
-  "cliInstall.verification": {"message": "インストーラーはバイナリを書き込む前に、リリースの SHA256SUMS マニフェストを検証します。"},
-  "cliInstall.directDownload": {"message": "バイナリを直接ダウンロードする"},
-  "cliInstall.fromRelease": {"message": "公開元："},
-  "cliInstall.stableRelease": {"message": "安定版リリース"},
-  "simulator.passingData.title": {"message": "Hello World シミュレーター"},
-  "simulator.try": {"message": "試してみる"},
-  "simulator.runningArrow": {"message": "▶️ 実行中..."},
-  "simulator.runningHourglass": {"message": "⏳ 実行中..."},
-  "simulator.play": {"message": "▶ 実行"},
-  "simulator.stop": {"message": "⏹ 停止"},
-  "simulator.reset": {"message": "🔄 リセット"},
-  "simulator.output": {"message": "出力："},
-  "simulator.ready": {"message": "⏸️ 実行準備完了"},
-  "simulator.pending": {"message": "⏳ 保留中"},
-  "simulator.running": {"message": "▶️ 実行中"},
-  "simulator.waiting": {"message": "⏸️ 待機中..."},
-  "simulator.completed": {"message": "✅ 完了"},
-  "simulator.executing": {"message": "実行箇所："},
-  "simulator.query.title": {"message": "クエリとシグナルのシミュレーター"},
-  "simulator.sendSignal": {"message": "📤 シグナルを送信："},
-  "simulator.waitingSignal": {"message": "⏳ シグナルを待機中"},
-  "simulator.timer.title": {"message": "タイマー実行シミュレーター"},
-  "simulator.series.title": {"message": "逐次実行"},
-  "simulator.mode": {"message": "モード："},
-  "simulator.mode.series": {"message": "逐次"},
-  "simulator.mode.mix": {"message": "混合"},
-  "simulator.mode.parallel": {"message": "並列"},
-  "simulator.heartbeat.title": {"message": "ハートビートシミュレーター"},
-  "simulator.withHeartbeat": {"message": "ハートビートあり"},
-  "simulator.withoutHeartbeat": {"message": "ハートビートなし"},
-  "simulator.loopIterations": {"message": "ループ回数："},
-  "simulator.totalTime": {"message": "合計時間："},
-  "simulator.heartbeatElapsed": {"message": "最後のハートビートからの経過時間：{elapsed} / タイムアウト 5 秒"},
-  "simulator.noHeartbeat": {"message": "❌ タイムアウト：ハートビートがありません"},
-  "simulator.heartbeatActive": {"message": "💓 ハートビート送信中"},
-  "simulator.signal.title": {"message": "シグナル実行シミュレーター"},
-  "simulator.signalTimer.title": {"message": "シグナルとタイマーのシミュレーター"},
-  "simulator.timeoutIn": {"message": "タイムアウトまで："},
-  "simulator.waitingSignalTimeout": {"message": "⏳ シグナルまたはタイムアウトを待機中"},
-  "simulator.signalReceived": {"message": "シグナルを受信"},
-  "simulator.queryAction": {"message": "🔍 クエリ："},
-  "simulator.signalAccepted": {"message": "シグナル {signal} を受理しました"},
-  "simulator.signalWaitReceived": {"message": "await() がシグナルを受信しました"},
-  "simulator.timeoutReached": {"message": "タイムアウトに到達"},
-  "protocolCatalog.specId": {"message": "仕様 ID"},
-  "protocolCatalog.publicSpec": {"message": "公開仕様"},
-  "protocolCatalog.formatStatus": {"message": "形式とステータス"},
-  "protocolCatalog.owner": {"message": "契約の担当"},
-  "protocolCatalog.objectFamilies": {"message": "オブジェクト分類と担当する契約"},
-  "authority.identity": {"message": "機械可読の規範は {manifest} に、スキーマ {schema}、バージョン {version} として公開されています。"},
-  "workerAuthority.title": {"message": "Worker プロトコルの規範の役割"},
-  "workerAuthority.description": {"message": "ランタイム検出と適合性検証では、別々のプロトコル規範を使います。行う作業に合った行を選んでください。バージョン表記が同じでも、過去のバージョン付きリゾルバーが、バージョンなしの Server 規範の別名になるわけではありません。"},
-  "workerAuthority.role": {"message": "役割"},
-  "workerAuthority.marker": {"message": "現在のマーカー"},
-  "workerAuthority.resolver": {"message": "リゾルバーの規範"},
-  "workerAuthority.currentServer": {"message": "現在公開されている Server プロトコル"},
-  "workerAuthority.serverMirrors": {"message": "Server を正本とするバージョンなしのミラー："},
-  "workerAuthority.currentConformance": {"message": "現在の Workflow 適合性検証の対象"},
-  "workerAuthority.suiteTarget": {"message": "スイート {suite} の対象はプロトコル {protocol}"},
-  "workerAuthority.fixtures": {"message": "バージョンとダイジェストで固定されたフィクスチャ："},
-  "workerAuthority.historicalConformance": {"message": "保持されている過去の適合性の対応関係"},
-  "workerAuthority.historicalBindings": {"message": "プロトコル {protocols} について {marker} と記された対応関係"},
-  "workerAuthority.historicalRecords": {"message": "不変のリゾルバーとダイジェストの記録："},
-  "workerAuthority.manifest": {"message": "適合性マニフェスト"},
-  "identity.documentation": {"message": "ドキュメント"},
-  "identity.durableExecution": {"message": "耐久性のある実行"},
-  "identity.heroTitle": {"message": "止まらずに進むワークフロー。"},
-  "identity.startEyebrow": {"message": "次のステップ"},
-  "identity.startTitle": {"message": "使い慣れた環境から始める。"},
-  "identity.embedded": {"message": "アプリケーションに組み込み"},
-  "identity.sdkGuide": {"message": "SDK ガイドと API リファレンス"},
-  "identity.sdkPreview": {"message": "プレビュー"},
-  "identity.sdkPreviewGuide": {"message": "プレビュー版 SDK ガイド（v0.1.0）"},
-  "identity.runtimeNote": {"message": "Server をセルフホストするか、マネージド Cloud に接続します。"},
-  "identity.footerDescription": {"message": "Server のセルフホスト、または Cloud での実行。"},
-  "identity.run": {"message": "実行"},
-  "identity.selfHosted": {"message": "セルフホストの Server"},
-  "identity.pricing": {"message": "料金"},
-  "identity.status": {"message": "ステータス"},
-  "identity.project": {"message": "プロジェクト"},
-  "identity.compatibility": {"message": "バージョン互換性"},
-  "identity.terms": {"message": "利用規約"},
-  "identity.privacy": {"message": "プライバシーポリシー"},
-  "identity.statusUnknown": {"message": "ステータス不明"},
-  "identity.statusOperational": {"message": "すべてのシステムが正常稼働中"},
-  "identity.statusDegraded": {"message": "サービスの一部が低下"},
-  "identity.statusIncident": {"message": "サービス障害"},
-  "identity.statusMaintenance": {"message": "メンテナンス"},
-  "identity.statusStale": {"message": "ステータス情報が古くなっています"},
-  "identity.statusUnverified": {"message": "ステータス未確認"},
-  "identity.statusUnavailable": {"message": "ステータスを取得できません"}
+  "theme.SearchPage.existingResultsTitle": {
+    "message": "「{query}」の検索結果"
+  },
+  "theme.SearchPage.emptyResultsTitle": {
+    "message": "ドキュメントを検索"
+  },
+  "theme.SearchPage.searchContext.everywhere": {
+    "message": "すべてのドキュメント"
+  },
+  "theme.SearchPage.documentsFound.plurals": {
+    "message": "{count} 件のドキュメントが見つかりました"
+  },
+  "theme.SearchPage.noResultsText": {
+    "message": "ドキュメントが見つかりませんでした"
+  },
+  "theme.SearchBar.noResultsText": {
+    "message": "検索結果がありません"
+  },
+  "theme.SearchBar.seeAllOutsideContext": {
+    "message": "「{context}」以外の結果をすべて表示"
+  },
+  "theme.SearchBar.searchInContext": {
+    "message": "「{context}」の結果をすべて表示"
+  },
+  "theme.SearchBar.seeAll": {
+    "message": "すべての結果を表示"
+  },
+  "theme.SearchBar.label": {
+    "message": "検索"
+  },
+  "theme.navbar.mobileLanguageDropdown.label": {
+    "message": "言語"
+  },
+  "docs.translationFallback": {
+    "message": "このページは現在、英語でのみ提供しています。"
+  },
+  "docs.readInEnglish": {
+    "message": "英語版を読む"
+  },
+  "homepage.tagline": {
+    "message": "PHP、Python、Rust、Go のための永続実行。"
+  },
+  "homepage.getStarted": {
+    "message": "はじめる"
+  },
+  "homepage.deploymentModes": {
+    "message": "デプロイ方法を選ぶ"
+  },
+  "homepage.features.languages.title": {
+    "message": "PHP、Python、Rust、Go で開発"
+  },
+  "homepage.features.languages.description": {
+    "message": "公式 SDK でクライアント、ワークフロー、アクティビティを作成。共通の公開プロトコルと、言語をまたいで利用できる Avro 形式を使います。"
+  },
+  "homepage.features.runtime.title": {
+    "message": "ランタイムの運用方法を選ぶ"
+  },
+  "homepage.features.recovery.title": {
+    "message": "障害後も処理を続ける"
+  },
+  "homepage.features.recovery.description": {
+    "message": "永続履歴、決定的なリプレイ、タイマー、リトライ、シグナル、更新、子ワークフロー、Saga で、長時間の処理を継続できます。"
+  },
+  "navbar.github.repository": {
+    "message": "GitHub リポジトリ"
+  },
+  "navbar.github.starRepository": {
+    "message": "GitHub で Durable Workflow にスターを付ける"
+  },
+  "navbar.github.repositoryStars": {
+    "message": "{repository}（スター {count} 件）"
+  },
+  "navbar.github.starCount": {
+    "message": "GitHub スター：{count} 件"
+  },
+  "navbar.github.stars": {
+    "message": "GitHub スター"
+  },
+  "cliInstall.windowsNote": {
+    "message": "%USERPROFILE%\\.durable-workflow\\bin にインストールし、ユーザーの PATH に追加します。"
+  },
+  "cliInstall.unixNote": {
+    "message": "~/.local/bin にインストールします。変更するには DURABLE_WORKFLOW_INSTALL_DIR を設定します。"
+  },
+  "cliInstall.detected": {
+    "message": "検出した環境：{platform}。"
+  },
+  "cliInstall.switchBack": {
+    "message": "検出した環境に戻す"
+  },
+  "cliInstall.verification": {
+    "message": "インストーラーはバイナリを書き込む前に、リリースの SHA256SUMS マニフェストを検証します。"
+  },
+  "cliInstall.directDownload": {
+    "message": "バイナリを直接ダウンロードする"
+  },
+  "cliInstall.fromRelease": {
+    "message": "公開元："
+  },
+  "cliInstall.stableRelease": {
+    "message": "安定版リリース"
+  },
+  "simulator.passingData.title": {
+    "message": "Hello World シミュレーター"
+  },
+  "simulator.try": {
+    "message": "試してみる"
+  },
+  "simulator.runningArrow": {
+    "message": "▶️ 実行中..."
+  },
+  "simulator.runningHourglass": {
+    "message": "⏳ 実行中..."
+  },
+  "simulator.play": {
+    "message": "▶ 実行"
+  },
+  "simulator.stop": {
+    "message": "⏹ 停止"
+  },
+  "simulator.reset": {
+    "message": "🔄 リセット"
+  },
+  "simulator.output": {
+    "message": "出力："
+  },
+  "simulator.ready": {
+    "message": "⏸️ 実行準備完了"
+  },
+  "simulator.pending": {
+    "message": "⏳ 保留中"
+  },
+  "simulator.running": {
+    "message": "▶️ 実行中"
+  },
+  "simulator.waiting": {
+    "message": "⏸️ 待機中..."
+  },
+  "simulator.completed": {
+    "message": "✅ 完了"
+  },
+  "simulator.executing": {
+    "message": "実行箇所："
+  },
+  "simulator.query.title": {
+    "message": "クエリとシグナルのシミュレーター"
+  },
+  "simulator.sendSignal": {
+    "message": "📤 シグナルを送信："
+  },
+  "simulator.waitingSignal": {
+    "message": "⏳ シグナルを待機中"
+  },
+  "simulator.timer.title": {
+    "message": "タイマー実行シミュレーター"
+  },
+  "simulator.series.title": {
+    "message": "逐次実行"
+  },
+  "simulator.mode": {
+    "message": "モード："
+  },
+  "simulator.mode.series": {
+    "message": "逐次"
+  },
+  "simulator.mode.mix": {
+    "message": "混合"
+  },
+  "simulator.mode.parallel": {
+    "message": "並列"
+  },
+  "simulator.heartbeat.title": {
+    "message": "ハートビートシミュレーター"
+  },
+  "simulator.withHeartbeat": {
+    "message": "ハートビートあり"
+  },
+  "simulator.withoutHeartbeat": {
+    "message": "ハートビートなし"
+  },
+  "simulator.loopIterations": {
+    "message": "ループ回数："
+  },
+  "simulator.totalTime": {
+    "message": "合計時間："
+  },
+  "simulator.heartbeatElapsed": {
+    "message": "最後のハートビートからの経過時間：{elapsed} / タイムアウト 5 秒"
+  },
+  "simulator.noHeartbeat": {
+    "message": "❌ タイムアウト：ハートビートがありません"
+  },
+  "simulator.heartbeatActive": {
+    "message": "💓 ハートビート送信中"
+  },
+  "simulator.signal.title": {
+    "message": "シグナル実行シミュレーター"
+  },
+  "simulator.signalTimer.title": {
+    "message": "シグナルとタイマーのシミュレーター"
+  },
+  "simulator.timeoutIn": {
+    "message": "タイムアウトまで："
+  },
+  "simulator.waitingSignalTimeout": {
+    "message": "⏳ シグナルまたはタイムアウトを待機中"
+  },
+  "simulator.signalReceived": {
+    "message": "シグナルを受信"
+  },
+  "simulator.queryAction": {
+    "message": "🔍 クエリ："
+  },
+  "simulator.signalAccepted": {
+    "message": "シグナル {signal} を受理しました"
+  },
+  "simulator.signalWaitReceived": {
+    "message": "await() がシグナルを受信しました"
+  },
+  "simulator.timeoutReached": {
+    "message": "タイムアウトに到達"
+  },
+  "protocolCatalog.specId": {
+    "message": "仕様 ID"
+  },
+  "protocolCatalog.publicSpec": {
+    "message": "公開仕様"
+  },
+  "protocolCatalog.formatStatus": {
+    "message": "形式とステータス"
+  },
+  "protocolCatalog.owner": {
+    "message": "契約の担当"
+  },
+  "protocolCatalog.objectFamilies": {
+    "message": "オブジェクト分類と担当する契約"
+  },
+  "authority.identity": {
+    "message": "機械可読の規範は {manifest} に、スキーマ {schema}、バージョン {version} として公開されています。"
+  },
+  "workerAuthority.title": {
+    "message": "Worker プロトコルの規範の役割"
+  },
+  "workerAuthority.description": {
+    "message": "ランタイム検出と適合性検証では、別々のプロトコル規範を使います。行う作業に合った行を選んでください。バージョン表記が同じでも、過去のバージョン付きリゾルバーが、バージョンなしの Server 規範の別名になるわけではありません。"
+  },
+  "workerAuthority.role": {
+    "message": "役割"
+  },
+  "workerAuthority.marker": {
+    "message": "現在のマーカー"
+  },
+  "workerAuthority.resolver": {
+    "message": "リゾルバーの規範"
+  },
+  "workerAuthority.currentServer": {
+    "message": "現在公開されている Server プロトコル"
+  },
+  "workerAuthority.serverMirrors": {
+    "message": "Server を正本とするバージョンなしのミラー："
+  },
+  "workerAuthority.currentConformance": {
+    "message": "現在の Workflow 適合性検証の対象"
+  },
+  "workerAuthority.suiteTarget": {
+    "message": "スイート {suite} の対象はプロトコル {protocol}"
+  },
+  "workerAuthority.fixtures": {
+    "message": "バージョンとダイジェストで固定されたフィクスチャ："
+  },
+  "workerAuthority.historicalConformance": {
+    "message": "保持されている過去の適合性の対応関係"
+  },
+  "workerAuthority.historicalBindings": {
+    "message": "プロトコル {protocols} について {marker} と記された対応関係"
+  },
+  "workerAuthority.historicalRecords": {
+    "message": "不変のリゾルバーとダイジェストの記録："
+  },
+  "workerAuthority.manifest": {
+    "message": "適合性マニフェスト"
+  },
+  "identity.documentation": {
+    "message": "ドキュメント"
+  },
+  "identity.durableExecution": {
+    "message": "耐久性のある実行"
+  },
+  "identity.heroTitle": {
+    "message": "止まらずに進むワークフロー。"
+  },
+  "identity.startEyebrow": {
+    "message": "次のステップ"
+  },
+  "identity.startTitle": {
+    "message": "使い慣れた環境から始める。"
+  },
+  "identity.embedded": {
+    "message": "アプリケーションに組み込み"
+  },
+  "identity.sdkGuide": {
+    "message": "SDK ガイドと API リファレンス"
+  },
+  "identity.sdkPreview": {
+    "message": "プレビュー"
+  },
+  "identity.sdkPreviewGuide": {
+    "message": "プレビュー版 SDK ガイド（v0.1.0）"
+  },
+  "identity.run": {
+    "message": "実行"
+  },
+  "identity.selfHosted": {
+    "message": "セルフホストの Server"
+  },
+  "identity.project": {
+    "message": "プロジェクト"
+  },
+  "identity.compatibility": {
+    "message": "バージョン互換性"
+  }
 }

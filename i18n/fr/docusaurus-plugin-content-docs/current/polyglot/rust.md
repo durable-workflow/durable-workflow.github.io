@@ -15,16 +15,10 @@ keywords:
   - crates.io
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
-
 # SDK Rust {#rust-sdk}
 
 Ce guide présente le SDK accessible à tous. Consultez ensuite la référence
-d’API générée pour les types et méthodes individuels. Aucun compte Cloud
-n’est nécessaire : le parcours principal utilise la crate Rust publiée avec
-un Server auto-hébergé. Les développeurs déjà inscrits à l’accès anticipé
-contrôlé Durable Workflow Cloud peuvent choisir le
-[démarrage rapide avec runtime géré](./rust-cloud-quickstart.md), clairement séparé.
+d’API générée pour les types et méthodes individuels.
 
 Vous venez des workflows de Laravel for Rust ? Consultez [Venir des workflows
 Laravel (Rust)](./rust-coming-from-laravel-workflows.md).
@@ -36,11 +30,7 @@ compatible avec le protocole. Rust permet de créer des workflows déterministes
 des activités et des services worker de longue durée selon le même modèle
 d’exécution durable que PHP et Python. Le client asynchrone du plan de contrôle
 démarre les exécutions, envoie des signaux, effectue des requêtes de lecture et
-mises à jour, annule, arrête de force et attend les résultats. Le runtime
-worker relit l’historique, exécute les gestionnaires de workflow, d’activité
-et de mise à jour, émet les battements de cœur worker et activité et échange
-des données indépendantes du langage avec un Server auto-hébergé ou un runtime
-d’espace de noms Durable Workflow Cloud.
+mises à jour, annule, arrête de force et attend les résultats.
 
 L’[accueil de la documentation Rust](https://rust.durable-workflow.com/)
 fournit l’index du SDK et les points d’entrée généraux. Pour les modules,
@@ -63,10 +53,6 @@ planifications. Consultez l’[index des capacités 2.0](/docs/capabilities/)
 pour connaître l’étendue exacte de chaque SDK.
 
 ## Essayer l’environnement local de l’application d’exemple {#try-the-local-sample-app-playground}
-
-Pour le parcours de création le plus court sans Cloud, ouvrez la
-[branche `main` de l’application d’exemple dans GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
-et exécutez :
 
 <!-- docs-example id="sdk.rust.sample-app-playground" -->
 ```bash
@@ -732,10 +718,8 @@ et le [guide d’affinité portable des workers](./portable-worker-affinity.md).
 
 L’[exemple `hello_world`](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs)
 enregistre un worker Rust, démarre un workflow, envoie un signal, exécute une
-activité, émet un battement d’activité et attend le résultat terminé.
-Comme il exécute client applicatif et worker dans un même processus, le parcours
-sans compte ci-dessous utilise un Server auto-hébergé. Un espace Cloud
-provisionné est un runtime secondaire facultatif avec des identifiants distincts par rôle.
+activité, émet un battement d’activité et attend le résultat terminé. Comme il exécute client applicatif et worker dans un même processus, le parcours
+sans compte ci-dessous utilise un Server auto-hébergé.
 
 Pour un exercice source reproductible, récupérez le code exact de la crate
 indiqué par la combinaison qualifiée. La valeur ci-dessous est générée depuis
@@ -766,73 +750,7 @@ cargo run --example hello_world
 
 L’exemple utilise l’espace de noms `default` provisionné par le démarrage
 rapide Server local. Utilisez `TASK_QUEUE` pour remplacer sa file
-`rust-workers` par défaut. Ce parcours ne nécessite ni inscription
-ni identifiants Cloud.
-
-## Parcours secondaire facultatif : Durable Workflow Cloud {#optional-secondary-path-connect-to-durable-workflow-cloud}
-
-Pour la preuve la plus courte sur runtime géré, utilisez le
-[démarrage rapide Rust Cloud](./rust-cloud-quickstart.md). Il exécute le même
-environnement symétrique d’exemple que PHP et Python, sélectionne dynamiquement
-les artefacts stables, vérifie exactement la disponibilité du worker et attend
-un résultat terminé.
-
-<ProductPromotion source="docs-v2-rust-sdk">
-Déjà inscrit à Cloud ? Exécutez l’environnement Rust commun sur votre espace de
-noms provisionné avec des identifiants de runtime distincts et limités par rôle.
-</ProductPromotion>
-
-L’exemple SDK combiné de plus bas niveau ci-dessous convient pour adapter
-un processus Rust existant. Exportez les valeurs retournées lorsque Cloud
-provisionne l’espace de noms et crée ses deux identifiants de runtime.
-
-Le [runtime Cloud géré](/docs/polyglot/cloud-control-plane) décrit la frontière
-de connexion gérée.
-
-<!-- docs-example id="rust.sdk.cloud.environment" -->
-```bash
-export DURABLE_WORKFLOW_RUNTIME_URL='https://your-runtime-url'
-export DURABLE_WORKFLOW_RUNTIME_NAMESPACE='orders'
-export DURABLE_WORKFLOW_CLIENT_TOKEN='dwr_client_credential'
-export DURABLE_WORKFLOW_WORKER_TOKEN='dwr_worker_credential'
-```
-
-Dans `$DURABLE_WORKFLOW_RUST_EXAMPLE_DIR/examples/hello_world.rs`, remplacez
-la configuration existante de `server_url`, `token` et
-`Client::builder(...)` par ce constructeur à jetons séparés :
-
-<!-- docs-example id="rust.sdk.cloud.client" -->
-```rust
-let runtime_url = std::env::var("DURABLE_WORKFLOW_RUNTIME_URL")
-    .expect("DURABLE_WORKFLOW_RUNTIME_URL must be set");
-let runtime_namespace = std::env::var("DURABLE_WORKFLOW_RUNTIME_NAMESPACE")
-    .expect("DURABLE_WORKFLOW_RUNTIME_NAMESPACE must be set");
-let client_token = std::env::var("DURABLE_WORKFLOW_CLIENT_TOKEN")
-    .expect("DURABLE_WORKFLOW_CLIENT_TOKEN must be set");
-let worker_token = std::env::var("DURABLE_WORKFLOW_WORKER_TOKEN")
-    .expect("DURABLE_WORKFLOW_WORKER_TOKEN must be set");
-
-let client = Client::builder(runtime_url)
-    .namespace(runtime_namespace)
-    .control_token(Some(client_token))
-    .worker_token(Some(worker_token))
-    .build()?;
-```
-
-Exécutez ensuite l’exemple normalement :
-
-<!-- docs-example id="rust.sdk.cloud.run" -->
-```bash
-cd "$DURABLE_WORKFLOW_RUST_EXAMPLE_DIR"
-cargo run --example hello_world
-```
-
-Les appels de démarrage, signal, description et résultat utilisent
-`control_token`. L’enregistrement, l’interrogation, les battements et les
-fins de tâches du `Worker` utilisent `worker_token`. Les deux rôles
-partagent l’URL Cloud, l’espace de noms et la file, mais pas leur identifiant.
-Ne remplacez aucun identifiant Cloud par `.token(...)`, mécanisme générique
-à jeton unique du parcours auto-hébergé précédent.
+`rust-workers` par défaut.
 
 ## Démarrer avec des délais de workflow appliqués par Server {#start-with-server-enforced-workflow-timeouts}
 

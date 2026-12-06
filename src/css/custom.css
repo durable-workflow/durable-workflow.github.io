@@ -819,8 +819,6 @@ div[class*='codeBlockContainer'] button { color: #e8edea; background: #172019; b
 .dw-footer li a { color: var(--dw-ink-2); display: inline-block; padding: .15rem 0; }
 .dw-footer a:hover { color: var(--dw-action); }
 .dw-footer-bottom { border-top: 1px solid var(--dw-line); padding-top: 1.5rem; margin-top: 2rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; color: var(--dw-muted); font-size: .8125rem; }
-.dw-status-pill { display: inline-flex; align-items: center; gap: .5rem; min-height: 36px; border-radius: 999px; padding: .4rem .85rem; color: var(--dw-muted); background: var(--dw-paper); font: 500 .75rem/1.5 var(--dw-font-mono); }
-.dw-status-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 @media (max-width: 1200px) and (min-width: 997px) {
   .dw-global-navigation { padding: 0 1rem; }
   .navbar__brand { margin-right: .5rem; }
@@ -851,13 +849,6 @@ div[class*='codeBlockContainer'] button { color: #e8edea; background: #172019; b
   .dw-footer-grid > :first-child { grid-column: 1 / -1; }
   .dw-footer .dw-footer-brand + p { max-width: 100%; }
 }
-.dw-status-pill[data-status='operational'] { color: var(--dw-action); background: var(--dw-tint); }
-.dw-status-pill[data-status='degraded'] { color: #7a4405; background: #fcefd9; }
-.dw-status-pill[data-status='incident'], .dw-status-pill[data-status='unavailable'] { color: #8e1b12; background: #fbe4e1; }
-.dw-status-pill[data-status='maintenance'] { color: #2f3e78; background: #e6eaf5; }
-[data-theme='dark'] .dw-status-pill[data-status='degraded'] { color: #f5c575; background: #352b19; }
-[data-theme='dark'] .dw-status-pill[data-status='incident'], [data-theme='dark'] .dw-status-pill[data-status='unavailable'] { color: #ffb4ab; background: #3b2423; }
-[data-theme='dark'] .dw-status-pill[data-status='maintenance'] { color: #becbfa; background: #232c43; }
 @media (max-width: 360px) {
   .dw-global-navigation, .dw-docs-toolbar { padding-left: .75rem; padding-right: .75rem; }
   .dw-docs-search .navbar__search-input { width: 7rem; }

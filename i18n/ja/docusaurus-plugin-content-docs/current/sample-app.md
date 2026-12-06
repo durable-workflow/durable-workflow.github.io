@@ -22,7 +22,6 @@ https://github.com/durable-workflow/sample-app
 
 | デプロイモデル | 例への経路 |
 | --- | --- |
-| Durable Workflow Cloud | [Cloud マネージドランタイム](/docs/polyglot/cloud-control-plane/)から始め、プロビジョニングされた名前空間認証情報で PHP、Python、Rust SDK ガイドを選びます。Cloud ユーザーは Server を実行しません。 |
 | セルフホストのサービスモード | ローカル Server に対する PHP、Python、Rust の公開成果物による完全な例には、[Durable Workflow 2.0 クイックスタート](/docs/quickstart/)を使います。 |
 | 組み込み Laravel | このギャラリーと[組み込みのインストール](/docs/installation/)に進みます。 |
 

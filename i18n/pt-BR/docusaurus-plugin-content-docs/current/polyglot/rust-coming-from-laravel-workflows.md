@@ -153,8 +153,6 @@ então um link alterado ou expirado recebe `403`.
   colaterais são gravados uma única vez.
 - **Workers poliglotas**. O mesmo workflow pode chamar atividades escritas em PHP, Python ou
   Rust, porque os payloads usam um único esquema de valores Avro.
-- **Um runtime próprio**. O [Server](./server.md) auto-hospedado ou o Durable Workflow Cloud
-  mantém o histórico, os temporizadores e as filas de tarefas, e o **Waterline** mostra cada
   execução, seu histórico e suas falhas.
 
 ## Instalação {#install}

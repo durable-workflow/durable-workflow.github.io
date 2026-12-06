@@ -50,9 +50,6 @@ Laravel 注册带签名的 `GET /storage/{path}` 和 `PUT /storage/{path}` 路�
 
 - **独立部署**：运维部署已发布的 Server 镜像及其数据库。应用团队运行 PHP、Python 或 Rust Worker 连接该端点。Server 拥有编排状态及公开控制平面/Worker 边界。
 - **嵌入式部署**：Laravel 应用安装 PHP Workflow 包，通过自己的队列、数据库、配置和部署管理引擎。这是 Laravel 原生方案的优势，不是独立部署的前提。
-- **托管 Cloud**：Durable Workflow Cloud 管理编排运行时、持久化、资源放置及恢复。应用团队将 SDK 客户端和 Worker 连接到已配置的 Cloud 命名空间，不为 Cloud 部署此 Server，也不把自托管 Server 接入 Cloud。参阅 [Cloud 托管运行时](/docs/polyglot/cloud-control-plane/)。
-
-三种方式采用相同的持久化执行概念。独立和 Cloud 托管的外部 Worker 使用稳定字符串类型名称及共享编解码信封，使跨语言子工作流或活动保持载荷形态，而不暴露 PHP 序列化。
 
 在独立 Server 与嵌入包之间选择时，请先阅读[部署模式](/docs/polyglot/deployment-modes)。本页介绍服务模式发行版。
 
@@ -72,8 +69,6 @@ Laravel 注册带签名的 `GET /storage/{path}` 和 `PUT /storage/{path}` 路�
 
 :::info 托管方案
 
-[选择托管运行：Cloud Dev 每小时 $0.075，每月最高 $50，不按工作流收费。](https://cloud.durable-workflow.com/pricing)
-配置期间的小时费率按分钟计量，每个使用月份最低 $2，包含 5 GB 存储。
 每个运行时以 USD 计价。Dev 没有可用性 SLA。HA 套餐仍在规划中，尚不可配置。
 
 :::

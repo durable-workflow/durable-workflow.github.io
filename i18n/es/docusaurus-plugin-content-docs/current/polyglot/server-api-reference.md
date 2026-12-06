@@ -594,7 +594,7 @@ Server controla la retención. No hay ruta de borrado para el cliente. Desalojar
 | SDK Rust | Subida y descarga automáticas descubiertas con referencias opacas. | Server. |
 | HTTP directo | Subida y descarga explícitas del runtime y referencia devuelta en un campo de carga admitido. | Server. |
 
-Todos los SDK requieren un transporte del runtime compatible y disponible. Los helpers de proveedores sirven para integraciones embebidas o directas con almacenamiento de la aplicación. Su disponibilidad no convierte los sobres de proveedor en un formato de entrada admitido por Server o Cloud.
+Todos los SDK requieren un transporte del runtime compatible y disponible. Los helpers de proveedores sirven para integraciones embebidas o directas con almacenamiento de la aplicación.
 
 El contrato completo de autoridad de solicitudes, resolución de espacios de nombres, credenciales por rol y registro de workers está en [Espacios de nombres, autenticación y registro de workers](/docs/polyglot/namespace-auth-workers).
 

@@ -12,12 +12,11 @@ const sidebars = {
       label: 'Service Mode',
       link: {
         type: 'generated-index',
-        description: 'Connect first-party PHP, Python, or Rust clients and workers, or the Go SDK preview, to Durable Workflow Cloud or a self-hosted Server. Cloud includes Managed Waterline; self-hosted operators deploy Waterline separately against a Server-owned namespace.',
+        description: 'Connect first-party PHP, Python, or Rust clients and workers, or the Go SDK preview, to a self-hosted Server. Deploy Waterline separately against a Server-owned namespace.',
       },
       items: [
         'polyglot/deployment-modes',
         'polyglot/runtime-migration',
-        'polyglot/cloud-control-plane',
         'polyglot/server',
         'polyglot/database-support',
         'polyglot/cancellation',

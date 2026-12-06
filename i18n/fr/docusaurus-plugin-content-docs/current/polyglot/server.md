@@ -60,9 +60,8 @@ Les parcours d’adoption sont distincts :
 
 - **Server autonome** : les opérateurs déploient l’image publiée et sa base. Les équipes applicatives connectent leurs workers PHP, Python ou Rust. Server possède l’état d’orchestration et les frontières publiques de contrôle et de worker.
 - **Mode intégré** : une application Laravel installe le package PHP Workflow et exploite le moteur avec sa propre file, base, configuration et procédure de déploiement. Cet avantage natif de Laravel n’est pas un prérequis du mode autonome.
-- **Cloud géré** : Durable Workflow Cloud exploite le runtime, la persistance, le placement et la récupération. Les équipes exécutent clients SDK et workers contre un namespace Cloud provisionné. Elles ne déploient pas cette distribution Server pour Cloud et n’y raccordent pas un Server auto-hébergé. Voir [Runtime Cloud géré](/docs/polyglot/cloud-control-plane/).
 
-Les trois choix partagent les mêmes concepts d’exécution durable. Les workers externes autonomes ou Cloud utilisent des noms de types workflow/activité stables et une enveloppe de codec commune. Un enfant ou une activité entre langages conserve ainsi la forme du payload sans exposer la sérialisation PHP.
+Les trois choix partagent les mêmes concepts d’exécution durable. Un enfant ou une activité entre langages conserve ainsi la forme du payload sans exposer la sérialisation PHP.
 
 Pour choisir entre Server autonome et package intégré, commencez par [Modes de déploiement](/docs/polyglot/deployment-modes). Cette page décrit la distribution en mode service.
 
@@ -82,9 +81,7 @@ Consultez [Topologie des rôles Server](/docs/polyglot/server-role-topology) pou
 
 :::info Alternative gérée
 
-[Exécution gérée : Cloud Dev à $0.075/heure, plafonné à $50/mois, sans frais par workflow.](https://cloud.durable-workflow.com/pricing)
-Le tarif par heure provisionnée est mesuré à la minute, avec un minimum de $2
-par mois actif et 5 Go de stockage inclus. Les prix sont en USD par runtime. Dev n’a pas de
+Les prix sont en USD par runtime. Dev n’a pas de
 SLA de disponibilité. Les offres HA sont prévues mais ne sont pas encore disponibles.
 
 :::

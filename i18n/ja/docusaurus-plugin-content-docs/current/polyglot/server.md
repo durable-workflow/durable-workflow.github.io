@@ -50,9 +50,6 @@ Laravel は署名付きの `GET /storage/{path}` と `PUT /storage/{path}` を�
 
 - **独立 Server**：運用者は公開 Server イメージとそのデータベースをデプロイします。アプリケーションはその接続先に PHP、Python、Rust Worker を接続します。オーケストレーション状態と公開コントロールプレーン・Worker 境界は Server が管理します。
 - **組み込み**：Laravel アプリケーションが PHP Workflow パッケージを導入し、自身のキュー、データベース、設定、デプロイでエンジンを管理します。これは Laravel 固有の利点であり、独立 Server の前提ではありません。
-- **マネージド Cloud**：Durable Workflow Cloud が runtime、永続化、配置、復旧を管理します。アプリケーションは払い出された Cloud Namespace に SDK クライアントと Worker を接続します。Cloud 用にこの Server をデプロイしたり、自社 Server を接続したりはしません。[Cloud マネージド runtime](/docs/polyglot/cloud-control-plane/)を参照してください。
-
-三つの方法は同じ永続実行の概念を使います。独立 Server と Cloud の外部 Worker は、安定した文字列のワークフロー・アクティビティ型名と共通のコーデックエンベロープを使います。そのため、言語間の子ワークフローやアクティビティでも PHP のシリアライズを公開せずにペイロードの型を維持できます。
 
 独立 Server とパッケージ組み込みを選ぶ場合は、[デプロイモード](/docs/polyglot/deployment-modes)から始めてください。このページは service モードの配布物を説明します。
 
@@ -72,9 +69,6 @@ PHP Server 2.x が `GET /api/cluster/info` で公開するロール名、プロ�
 
 :::info マネージドの選択肢
 
-[運用を任せるなら Cloud Dev。$0.075/時間、月額上限 $50、ワークフロー単位の課金はありません。](https://cloud.durable-workflow.com/pricing)
-プロビジョニング中の時間を分単位で計測し、利用月の最低料金は $2、
-ストレージ 5 GB を含みます。料金はランタイムごとの USD 表示です。Dev に稼働率 SLA はありません。
 HA プランは計画中で、まだプロビジョニングできません。
 
 :::

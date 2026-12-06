@@ -726,7 +726,7 @@ O Server controla a retenção. Não há rota de exclusão para clientes. Uma re
 | SDK Rust | Envio e busca automáticos descobertos com referências opacas. | Server. |
 | HTTP direto | Envio e busca explícitos do runtime e referência retornada em um campo de payload suportado. | Server. |
 
-Todos os SDKs exigem transporte do runtime compatível e disponível. Helpers de provedor servem para integrações embutidas ou diretas com armazenamento da aplicação. Sua disponibilidade não torna envelopes de provedor um formato de entrada suportado pelo Server ou Cloud.
+Todos os SDKs exigem transporte do runtime compatível e disponível. Helpers de provedor servem para integrações embutidas ou diretas com armazenamento da aplicação.
 
 O contrato completo de autoridade de solicitações, resolução de namespaces, credenciais por papel e registro de workers está em [Namespaces, autenticação e registro de workers](/docs/polyglot/namespace-auth-workers).
 

@@ -5,8 +5,6 @@ title: Database Compatibility
 # Database compatibility and qualification
 
 Use this table for embedded Laravel and self-hosted Server database choices.
-Cloud owns its runtime persistence. Cloud customers configure SDK clients and
-workers rather than a runtime database.
 
 A declared compatibility baseline is not proof that every later version is
 qualified. Source tests and installed, published artifacts are different

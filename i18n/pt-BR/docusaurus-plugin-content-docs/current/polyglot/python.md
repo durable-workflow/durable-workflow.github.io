@@ -13,22 +13,15 @@ keywords:
   - cliente assíncrono de workflow
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
 import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
 
 # SDK Python {#python-sdk}
 
-O SDK Python é um cliente simples com foco em operações assíncronas para um
-Durable Workflow Server sob sua administração ou runtime de namespace do
-Durable Workflow Cloud. Ele permite que processos Python iniciem, observem,
+Ele permite que processos Python iniciem, observem,
 sinalizem e cancelem workflows pela API do plano de controle do runtime e se
 registrem como workers que executam tarefas de workflow e atividades.
 
 ## Experimentar o playground local da Sample App {#try-the-local-sample-app-playground}
-
-Para o caminho mais curto de autoria sem Cloud, abra a
-[branch `main` atual da Sample App no GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
-e execute:
 
 <!-- docs-example id="sdk.python.sample-app-playground" -->
 ```bash
@@ -46,11 +39,6 @@ A instalação do pacote, o início rápido inline, a referência da API e o
 exemplo do repositório abaixo continuam sendo os caminhos diretos para quem
 não deseja a Sample App.
 
-<ProductPromotion source="docs-v2-python-sdk">
-Execute clientes e workers Python em um namespace gerenciado pelo Cloud com
-credenciais separadas com escopo por papel.
-</ProductPromotion>
-
 O SDK usa o mesmo modelo durável do pacote PHP: IDs de instância, IDs de
 execução, eventos de histórico, filas de tarefas e chaves de tipos são
 compartilhados entre linguagens. Um worker Python pode executar atividades de
@@ -67,17 +55,11 @@ execução sticky. Use Server 2.5.10 ou posterior e habilite-o em cada worker.
 Veja [Afinidade portátil de workers](/docs/polyglot/portable-worker-affinity) e
 o [guia Python e exemplo executável](https://python.durable-workflow.com/guides/sticky-execution/).
 
-Clientes do Cloud usam a URL de runtime e o namespace provisionados com
-credenciais separadas de cliente e worker. Veja
-[Runtime gerenciado do Cloud](/docs/polyglot/cloud-control-plane) para esse
-limite de conexão; o início rápido abaixo usa valores locais de infraestrutura própria.
-
 ## Requisitos {#requirements}
 
 - Python 3.10 ou posterior
 - Docker (para o Server local deste início rápido), um
   [Server sob sua administração](/docs/polyglot/server) existente ou um
-  [runtime de namespace do Cloud](/docs/polyglot/cloud-control-plane) provisionado
 
 ## Instalação {#installation}
 
@@ -282,7 +264,7 @@ Operações normais de `Client` e `Worker` usam automaticamente o transporte aut
 
 A referência do runtime usa o esquema `durable-workflow.v2.runtime-external-payload-reference.v1` e um `reference_id` opaco. Ela não contém `uri` do provedor. Envio e busca usam a credencial e o namespace normais, verificam tamanho e SHA-256 e preservam as barreiras de tentativa da tarefa e lease na conclusão. O [contrato HTTP](./server-api-reference.md#runtime-external-payload-transport) descreve rotas, limites e recusas tipadas. O suporte exige transporte compatível disponível, não apenas um driver configurado.
 
-Os seguintes **helpers diretos de provedor** servem para armazenamento e testes de aplicações que acessam deliberadamente o próprio provedor. Eles usam outro esquema com URI. Não são necessários para clientes normais do Server ou Cloud. O Server recusa envelopes de provedor `external_storage` com HTTP `422` e `external_payload_unsupported`.
+Os seguintes **helpers diretos de provedor** servem para armazenamento e testes de aplicações que acessam deliberadamente o próprio provedor. Eles usam outro esquema com URI. O Server recusa envelopes de provedor `external_storage` com HTTP `422` e `external_payload_unsupported`.
 
 | API | Papel | Interface de falha |
 | --- | --- | --- |
@@ -297,7 +279,7 @@ Os seguintes **helpers diretos de provedor** servem para armazenamento e testes 
 | `fetch_external_payload()` | Busca bytes referenciados e verifica tamanho e SHA-256 antes de decodificar. | `ExternalPayloadIntegrityError` em divergência de tamanho/hash. |
 | `delete_external_payload()` | Exclui o objeto referenciado e remove sua entrada de cache. | Erros de armazenamento lançados pelo driver. |
 | `external_storage_envelope()` | Codifica inline até ultrapassar o limite; depois grava os bytes por um driver. | `ValueError` quando o limite é inválido ou nenhum driver pode resolver uma referência. |
-| `external_storage_driver_from_policy()` | Constrói um driver direto com uma política explícita e clientes do provedor da aplicação. Não autoriza acesso direto ao provedor no Server ou Cloud. | `ValueError` se a política estiver desativada, não for suportada ou faltar cliente/bucket/contêiner. |
+| `external_storage_driver_from_policy()` | | `ValueError` se a política estiver desativada, não for suportada ou faltar cliente/bucket/contêiner. |
 
 ```python
 from durable_workflow import (
@@ -1139,7 +1121,6 @@ um contador determinístico local ao workflow. Combine um contador local ao run
 com `run_id`; passe-o explicitamente por continue-as-new se a aplicação
 precisar de uma sequência lógica única. Streams ou runs independentes não
 ganham uma ordem global a partir de seus horários.
-
 
 Leituras repetidas de `ctx.replay_now()` entre passos duráveis também retornam um único valor; portanto, também não o use para ordenar eventos.
 
@@ -2474,12 +2455,6 @@ Defina `namespace` para o namespace de tenant provisionado para sua equipe no
 servidor compartilhado e use as credenciais emitidas para ele. O operador do
 Server gerencia a criação de namespaces; veja o
 [guia do Server](/docs/polyglot/server) para detalhes.
-
-O mesmo construtor suporta um runtime gerenciado do Cloud. Use a URL de
-runtime e o valor de namespace fornecidos pelo Cloud, defina `control_token`
-para a credencial de runtime de cliente e `worker_token` para a de worker.
-O Cloud provisiona o namespace; não substitua por um endereço de Server sob
-sua administração. Veja [Runtime gerenciado do Cloud](/docs/polyglot/cloud-control-plane).
 
 ## Páginas de lista e histórico de workflows {#workflow-list-and-history-pages}
 

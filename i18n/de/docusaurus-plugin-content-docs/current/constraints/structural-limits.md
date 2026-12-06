@@ -328,7 +328,7 @@ Grenzart, aktuellen Wert und konfigurierte Obergrenze.
 
 ## Grenzen im Service Mode {#server-request-boundary-limits}
 
-Die HTTP-Anfragegrenzen von Server und Cloud gelten getrennt von diesen eingebetteten Laravel-Grenzen. Siehe die [Server-Anfragereferenz](../polyglot/server-config-reference.md#server-request-boundary-limits).
+Siehe die [Server-Anfragereferenz](../polyglot/server-config-reference.md#server-request-boundary-limits).
 
 Die Grenzen für Namen und IDs nativer Worker-Befehle stehen in den [Feldgrenzen](../polyglot/server-config-reference.md#native-worker-command-name-limits).
 

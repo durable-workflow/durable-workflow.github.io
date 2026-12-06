@@ -13,16 +13,11 @@ keywords:
   - 非同期ワークフロークライアント
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
 import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
 
 # Python SDK {#python-sdk}
 
-Python SDK は、セルフホスト Durable Workflow Server または Durable Workflow Cloud 名前空間ランタイム向けの軽量な非同期優先クライアントです。Python プロセスはランタイムのコントロールプレーン API からワークフローの開始、観測、シグナル、キャンセルを行い、ワークフロータスクとアクティビティを実行する Worker として登録できます。
-
 ## ローカルの Sample App プレイグラウンドを試す {#try-the-local-sample-app-playground}
-
-Cloud を使わず最短で記述を試すには、現在の [Sample App の `main` ブランチを GitHub Codespaces で開き](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)、次を実行します。
 
 <!-- docs-example id="sdk.python.sample-app-playground" -->
 ```bash
@@ -33,10 +28,6 @@ scripts/playground python
 
 Sample App を使わない利用者には、以下のパッケージインストール、インラインのクイックスタート、API リファレンス、リポジトリ例が直接の経路です。
 
-<ProductPromotion source="docs-v2-python-sdk">
-別々のロール別認証情報を使い、Cloud 管理の名前空間に対して Python クライアントと Worker を実行します。
-</ProductPromotion>
-
 SDK は PHP パッケージと同じ永続モデルを対象にします。インスタンス ID、実行 ID、履歴イベント、タスクキュー、型キーは言語間で共有されます。Python Worker は PHP で記述したワークフローのアクティビティを処理でき、その逆も可能です。
 
 Python SDK、PHP SDK、Rust SDK、`dw` の機能比較は[クライアントと Worker の機能](/docs/polyglot/cli-python-parity/)を参照してください。
@@ -45,12 +36,9 @@ Python SDK、PHP SDK、Rust SDK、`dw` の機能比較は[クライアントと 
 
 Python SDK 2.5.0 はスティッキー実行向けに任意の上限付き履歴キャッシュを追加します。Server 2.5.10 以降を使い、各 Worker で有効にしてください。[ポータブル Worker アフィニティ](/docs/polyglot/portable-worker-affinity)と [Python ガイドおよび実行可能な例](https://python.durable-workflow.com/guides/sticky-execution/)を参照してください。
 
-Cloud の利用者は、プロビジョニング済み名前空間のランタイム URL と名前空間を、別々のクライアントと Worker の認証情報で使います。接続境界は [Cloud 管理ランタイム](/docs/polyglot/cloud-control-plane)を参照してください。以下のクイックスタートはローカルのセルフホスト値を使います。
-
 ## 要件 {#requirements}
 
 - Python 3.10 以降
-- Docker（このクイックスタートのローカル Server 用）、既存の[セルフホスト Server](/docs/polyglot/server)、またはプロビジョニング済みの [Cloud 名前空間ランタイム](/docs/polyglot/cloud-control-plane)
 
 ## インストール {#installation}
 
@@ -229,8 +217,6 @@ async with Client(
 
 ランタイム参照は `durable-workflow.v2.runtime-external-payload-reference.v1` スキーマと不透明な `reference_id` を持ち、プロバイダーの `uri` は含みません。アップロードと取得は通常のロール認証情報と名前空間を使い、サイズと SHA-256 を検証し、Worker 完了時のタスク試行とリースのフェンスを維持します。経路、上限、型付き拒否は [HTTP 契約](./server-api-reference.md#runtime-external-payload-transport)を参照してください。SDK の対応には利用可能な互換転送が必要であり、ドライバー設定だけでは足りません。
 
-以下の**直接プロバイダーヘルパー**は、アプリケーションが所有するプロバイダーを意図的に使う保存処理やテスト用です。別の URI スキーマを使います。通常の Server、Cloud クライアントには不要です。Server はプロバイダーの `external_storage` エンベロープを HTTP `422`、`external_payload_unsupported` で拒否します。
-
 | API | 役割 | 失敗サーフェス |
 | --- | --- | --- |
 | `ExternalStorageDriver` | `put(data, sha256=..., codec=...)`、`get(uri)`、`delete(uri)` のプロトコル。 | ドライバーが送出するストレージエラー。 |
@@ -244,7 +230,7 @@ async with Client(
 | `fetch_external_payload()` | 参照されたバイト列を取得し、デコード前にサイズと SHA-256 を検証する。 | サイズ・ハッシュ不一致で `ExternalPayloadIntegrityError`。 |
 | `delete_external_payload()` | 参照オブジェクトを削除し、キャッシュエントリーも削除する。 | ドライバーが送出するストレージエラー。 |
 | `external_storage_envelope()` | しきい値までは値をインラインにエンコードし、超えたらドライバーでバイト列を書き込む。 | 不正なしきい値や参照を解決できるドライバーがない場合は `ValueError`。 |
-| `external_storage_driver_from_policy()` | 明示されたポリシーとアプリケーション所有のプロバイダークライアントから直接ドライバーを構築します。Server、Cloud 上の直接プロバイダーアクセスを許可しません。 | ポリシー無効、未対応、または必要なクライアント、バケット、コンテナーがない場合に `ValueError`。 |
+| `external_storage_driver_from_policy()` | | ポリシー無効、未対応、または必要なクライアント、バケット、コンテナーがない場合に `ValueError`。 |
 
 ```python
 from durable_workflow import (
@@ -958,7 +944,6 @@ Worker プロトコルランナー（`WorkflowFiberRunner`）は Workflow 2.42.0
 を組み合わせます。アプリケーションが1つの論理シーケンスを必要とする場合は、
 continue-as-new で明示的に引き継ぎます。独立したストリームや実行のタイムスタンプから、
 全体的な順序が得られるわけではありません。
-
 
 永続ステップの間で `ctx.replay_now()` を繰り返し読み取っても 1 つの値しか返らないため、これもイベントの順序付けには使わないでください。
 
@@ -2143,8 +2128,6 @@ client = Client(
 ```
 
 `namespace` 引数を、共有 Server がチーム用にプロビジョニングしたテナント名前空間に設定し、その名前空間用に発行された認証情報を使います。名前空間作成は Server の運用担当者が管理します。詳細は [Server ガイド](/docs/polyglot/server)を参照してください。
-
-同じコンストラクターは Cloud 管理ランタイムにも対応します。Cloud が提供した名前空間のランタイム URL と名前空間値を使い、`control_token` にクライアントランタイム認証情報、`worker_token` に Worker ランタイム認証情報を設定します。名前空間は Cloud がプロビジョニングします。セルフホスト Server アドレスへ置き換えないでください。[Cloud 管理ランタイム](/docs/polyglot/cloud-control-plane)を参照してください。
 
 ## ワークフロー一覧と履歴のページ {#workflow-list-and-history-pages}
 

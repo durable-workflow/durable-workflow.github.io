@@ -8,8 +8,6 @@ description: 将 Laravel 嵌入式 v2 部署迁移到独立 Durable Workflow Ser
 
 本指南适用于已在 Laravel 应用中运行 Durable Workflow v2、并将新工作流流量迁移到独立 Server 的团队。如果应用仍使用 v1，请先阅读[迁移到 2.0](/docs/migration)，并将现有 v1 运行保留在 v1 引擎上直到完成。
 
-如果尚未选择目标，或 Laravel 框架集成是决策的一部分，请先阅读 [Laravel 采用与运行时迁移](/docs/laravel-adoption/)。本页是作出选择后的自托管 Server 操作手册，不是 Cloud 迁移路径。
-
 迁移是一条采用路径，不是原地数据库搬迁。独立 Server 负责新的控制平面启动、持久历史、计划、Worker 注册及通过 HTTP 交付任务。应用 Worker 继续负责工作流和活动代码。
 
 <div
@@ -20,8 +18,6 @@ description: 将 Laravel 嵌入式 v2 部署迁移到独立 Durable Workflow Ser
   Durable Workflow 2.0 只有一种公开负载编解码器：<code data-payload-codec-field="codec">avro</code>。
   JSON 是 HTTP 文档传输格式，不是持久负载编解码器。仅支持 PHP 的 v1 读取器保留在导入/排空路径内部，不能用于新的 v2 运行。参见 <a href="/docs/polyglot/avro-value-protocol/">Avro Value 协议</a>。
 </div>
-
-这是自托管迁移指南。它不会将嵌入式部署变成 Cloud 命名空间，迁移得到的 Server 也不会连接到 Durable Workflow Cloud。独立的托管服务选择见 [Cloud 托管运行时](/docs/polyglot/cloud-control-plane)。
 
 ## 当前边界 {#current-boundary}
 

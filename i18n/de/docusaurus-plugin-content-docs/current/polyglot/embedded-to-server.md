@@ -14,8 +14,7 @@ Abschluss auf der v1-Engine.
 
 Lesen Sie zuerst [Laravel-Einstieg und Laufzeitwechsel](/docs/laravel-adoption/),
 wenn das Ziel noch offen ist oder die Laravel-Framework-Integration Teil der
-Entscheidung ist. Diese Seite ist die Betriebsanleitung für selbst gehosteten
-Server nach dieser Wahl, nicht der Cloud-Migrationsweg.
+Entscheidung ist.
 
 Die Migration ist ein Einführungsweg, keine Datenbankverschiebung am selben Ort.
 Der eigenständige Server verantwortet neue Control-Plane-Starts, dauerhafte
@@ -33,10 +32,7 @@ Anwendungs-Worker behalten die Verantwortung für Workflow- und Aktivitätscode.
   v2-Läufe nicht ausgewählt werden. Siehe das <a href="/docs/polyglot/avro-value-protocol/">Avro-Value-Protokoll</a>.
 </div>
 
-Dies ist ein Leitfaden für selbst gehostete Migration. Er verwandelt die
-eingebettete Bereitstellung nicht in einen Cloud-Namespace. Der resultierende
-Server ist nicht mit Durable Workflow Cloud verbunden. Die separate verwaltete
-Dienstoption beschreibt [Verwaltete Cloud-Laufzeitumgebung](/docs/polyglot/cloud-control-plane).
+Dies ist ein Leitfaden für selbst gehostete Migration.
 
 ## Aktuelle Grenze {#current-boundary}
 

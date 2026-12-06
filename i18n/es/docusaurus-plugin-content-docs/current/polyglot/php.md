@@ -1,7 +1,6 @@
 ---
 sidebar_position: 9
 title: SDK de PHP
-description: Conecta aplicaciones PHP independientes del framework y workers remotos a Server autohospedado o a un runtime gestionado de Cloud.
 tags:
   - php
   - sdk
@@ -14,22 +13,14 @@ keywords:
   - cliente PHP del servidor independiente
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
-
 # SDK de PHP {#php-sdk}
 
-Utiliza `durable-workflow/sdk` cuando una aplicación PHP o un worker remoto se
-conecte a Durable Workflow Server independiente o a la URL del runtime de un
-espacio de nombres de Durable Workflow Cloud. Este SDK oficial es independiente
+Este SDK oficial es independiente
 del framework: ofrece cliente del plano de control, autenticación, transporte,
 códec público de cargas útiles, manejador de reproducción y ciclo de vida
 gestionado de workers remotos sin necesitar Laravel ni el paquete del motor integrado.
 
 ## Probar el entorno local de Sample App {#try-the-local-sample-app-playground}
-
-Para la ruta de autoría más breve sin Cloud, abre la
-[rama `main` actual de Sample App en GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
-y ejecuta:
 
 <!-- docs-example id="sdk.php.sample-app-playground" -->
 ```bash
@@ -47,11 +38,6 @@ y la ruta a la evidencia JSON estructurada.
 El inicio rápido y la referencia de API mantenidos por el paquete siguen siendo
 la ruta directa para añadir el SDK a un proyecto existente sin Sample App.
 
-<ProductPromotion source="docs-v2-php-sdk">
-Ejecuta clientes y workers PHP contra un espacio de nombres gestionado por Cloud
-con credenciales separadas por rol.
-</ProductPromotion>
-
 Para incorporación paso a paso, integración de frameworks, pruebas, despliegue
 y resolución de problemas, utiliza el [portal para desarrolladores PHP](https://php.durable-workflow.com/).
 Para firmas exactas de constructores, tipos de retorno y clases de excepción,
@@ -60,12 +46,6 @@ independiente. El [contrato legible por máquinas](https://php.durable-workflow.
 identifica paquete, formas de runtime, credenciales por rol, archivos de código
 incluidos, resultado esperado y prueba básica con artefactos publicados como una
 única ruta probada.
-
-Los clientes de Cloud utilizan la URL del runtime y el espacio de nombres
-devueltos al aprovisionar, con credenciales separadas de cliente y worker.
-Consulta [Runtime gestionado de Cloud](/docs/polyglot/cloud-control-plane) para
-ese límite de conexión; los ejemplos siguientes utilizan el mismo SDK con
-valores locales autohospedados.
 
 Utiliza `durable-workflow/workflow` para la ruta independiente de Laravel
 integrado, donde la aplicación posee el estado de workflows en su base de datos
@@ -79,7 +59,6 @@ y ejecuta el trabajo mediante sus colas Laravel. Consulta
   8.2 o posterior y Laravel 12.72 o posterior en 12.x, o Laravel 13.41 o
   posterior en 13.x con PHP 8.3 o posterior
 - Un [Server autohospedado](/docs/polyglot/server/) accesible o un
-  [runtime de espacio de nombres de Cloud](/docs/polyglot/cloud-control-plane) aprovisionado
 
 ## Instalar {#install}
 
@@ -109,7 +88,6 @@ Elige únicamente el valor de conexión al runtime:
 | Runtime | Valor pasado a `Client` | Comportamiento de las rutas de solicitud del SDK |
 | --- | --- | --- |
 | Server autohospedado | Origen sin ruta, como `http://localhost:8080` | Añade un segmento `/api`; quien llama no añade `/api`. |
-| Durable Workflow Cloud | URI aprovisionada completa, como `https://cloud.example/api/runtime/v1/namespaces/<runtime-id>` | Conserva la ruta del runtime del espacio de nombres y añade después `/api` del endpoint. |
 
 Abre la [ruta PHP probada](https://php.durable-workflow.com/) para los comandos
 exactos y el código visible. Las operaciones de cliente leen
@@ -383,8 +361,6 @@ Inspeccione el original con `Client::describeWorkflow($workflowId, $runId)` y el
 El mismo paquete incluye puentes oficiales de
 [modo servicio para Laravel](https://github.com/durable-workflow/sdk-php#laravel-service-mode)
 y [modo servicio para Symfony](https://github.com/durable-workflow/sdk-php#symfony-service-mode).
-Conservan la inyección de dependencias, configuración, registros, workers de
-consola y dobles de prueba del framework al conectarse a Cloud o Server.
 
 Estos puentes se distinguen de los [workflows integrados en Laravel](/docs/installation/),
 donde `durable-workflow/workflow` hace que la propia aplicación posea el estado

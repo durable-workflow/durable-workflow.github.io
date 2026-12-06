@@ -60,9 +60,8 @@ Os caminhos de adoção são separados:
 
 - **Servidor independente:** os operadores implantam a imagem publicada do Server e seu banco de dados. As equipes executam workers PHP, Python ou Rust nesse endpoint. O Server controla o estado de orquestração e a fronteira pública do plano de controle e dos workers.
 - **Incorporação ao Laravel:** uma aplicação Laravel instala o pacote PHP de workflows e controla o motor por sua própria fila, banco de dados, configuração e implantação. Essa é a vantagem da integração nativa ao Laravel, não um requisito do servidor independente.
-- **Cloud gerenciado:** o Durable Workflow Cloud opera o runtime de orquestração, sua persistência, localização e recuperação. As equipes executam clientes e workers dos SDKs em um namespace do Cloud provisionado. Elas não implantam esta distribuição do Server para o Cloud nem conectam um Server próprio a ele. Consulte [Runtime gerenciado do Cloud](/docs/polyglot/cloud-control-plane/).
 
-As três opções usam os mesmos conceitos de execução durável. Os workers externos do Server e do Cloud usam nomes estáveis de texto para tipos de workflow e atividade e o envelope compartilhado do codec. Assim, um workflow filho ou uma atividade entre linguagens preserva o formato dos dados sem expor a serialização do PHP.
+As três opções usam os mesmos conceitos de execução durável. Assim, um workflow filho ou uma atividade entre linguagens preserva o formato dos dados sem expor a serialização do PHP.
 
 Se estiver escolhendo entre o Server independente e a incorporação do pacote, comece por [Modos de implantação](/docs/polyglot/deployment-modes). Esta página trata da distribuição no modo de serviço.
 
@@ -82,9 +81,7 @@ Consulte [Topologia de papéis do Server](/docs/polyglot/server-role-topology) p
 
 :::info Alternativa gerenciada
 
-[Execução gerenciada: Cloud Dev por $0.075/hora, limitado a $50/mês, sem cobrança por workflow.](https://cloud.durable-workflow.com/pricing)
-A tarifa por hora provisionada é medida por minuto, com mínimo de $2 por mês
-ativo e 5 GB de armazenamento incluídos. Os preços são em USD por runtime. Dev não tem SLA
+Os preços são em USD por runtime. Dev não tem SLA
 de disponibilidade. Os planos HA estão previstos e ainda não podem ser provisionados.
 
 :::

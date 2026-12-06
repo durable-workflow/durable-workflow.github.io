@@ -4,7 +4,7 @@ title: Compatibilidade de bancos de dados
 
 # Compatibilidade e qualificação de bancos de dados
 
-Use esta tabela para escolher o banco do Laravel embutido e do Server autogerenciado. Cloud gerencia a persistência do runtime. Clientes Cloud configuram clientes SDK e workers, não um banco do runtime.
+Use esta tabela para escolher o banco do Laravel embutido e do Server autogerenciado.
 
 Uma base de compatibilidade declarada não prova que toda versão posterior foi qualificada. Testes de código e artefatos publicados instalados são evidências diferentes. Este retrato vincula o código Workflow 2.20.3 e os recibos de release Server 3.3.2. Não muda a compatibilidade nem estabelece uma faixa mínima/máxima testada.
 

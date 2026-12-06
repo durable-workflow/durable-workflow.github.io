@@ -1,6 +1,5 @@
 ---
 sidebar_position: 1
-description: Elige Durable Workflow Cloud, Server 2.0 autogestionado o Laravel integrado y completa tu primer workflow con un SDK oficial.
 tags:
   - concepts
   - getting-started
@@ -30,10 +29,6 @@ consultar el [Índice de capacidades](/docs/capabilities/).
 Las aplicaciones se conectan a un entorno de ejecución remoto mediante los
 SDK oficiales. Elige quién se encarga de operarlo:
 
-- **[Durable Workflow Cloud](/docs/polyglot/cloud-control-plane/)** es la
-  opción gestionada. Durable Workflow opera la orquestación, la persistencia
-  y Managed Waterline. Tu equipo ejecuta los clientes y workers del SDK en el
-  espacio de nombres provisionado. **Los usuarios de Cloud no instalan ni
   ejecutan Server ni un servicio Waterline separado.**
 - **[Server autogestionado](/docs/polyglot/server/)** ofrece la misma interfaz
   de servicio. Tu equipo despliega, protege, escala, respalda y actualiza el
@@ -49,8 +44,7 @@ para conocer las responsabilidades de cada modelo.
 
 El modo integrado permite que una aplicación Laravel mantenga el estado, las
 colas, la configuración y las herramientas de operación en su propia
-infraestructura. Instala `durable-workflow/workflow`, sin conectarse a Cloud ni
-necesitar un Server separado. El paquete Waterline integrado lee ese estado
+infraestructura. El paquete Waterline integrado lee ese estado
 dentro de la aplicación.
 
 Elige la [Instalación integrada](/docs/installation/) cuando quieras que la
@@ -79,10 +73,8 @@ qué funciones admiten y dónde difieren sus interfaces.
 ## Tu primer workflow completado {#your-first-completed-workflow}
 
 La [Guía de inicio rápido](/docs/quickstart/) indica el objetivo, la elección
-del entorno, los requisitos, el tiempo estimado y el resultado esperado.
-Puedes seguir una ruta de PHP, Python o Rust. La ruta local usa artefactos
-publicados sin descargar el código fuente. La ruta de Cloud usa los datos de
-conexión del espacio de nombres gestionado, sin ejecutar Server.
+del entorno, los requisitos, el tiempo estimado y el resultado esperado. Puedes seguir una ruta de PHP, Python o Rust. La ruta local usa artefactos
+publicados sin descargar el código fuente.
 
 ## Cómo encajan las piezas del modo servicio {#how-service-mode-fits-together}
 
@@ -90,7 +82,6 @@ Un despliegue en modo servicio tiene tres partes:
 
 - **El entorno de ejecución** mantiene el estado duradero, los comandos y el
   historial, la asignación de tareas, los temporizadores, las programaciones,
-  los espacios de nombres y los protocolos autenticados. Cloud lo opera en
   los espacios gestionados. Tu equipo lo opera en un despliegue autogestionado.
 - **Los workers de la aplicación** ejecutan workflows y actividades con los
   SDK de PHP, Python o Rust, o con la
@@ -122,8 +113,7 @@ antes de depender de una función concreta de un SDK.
 - **Laravel integrado:** explora los patrones nativos de Laravel y la
   información de Waterline en la galería [Sample App](/docs/sample-app/).
 
-La galería integrada está orientada a Laravel. Para Cloud o Server
-autogestionado, empieza con la guía del modo servicio.
+La galería integrada está orientada a Laravel.
 
 ## Operación por agentes mediante un contrato explícito {#agent-operable-by-contract}
 

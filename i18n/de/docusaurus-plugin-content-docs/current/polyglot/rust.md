@@ -15,16 +15,10 @@ keywords:
   - crates.io
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
-
 # Rust SDK {#rust-sdk}
 
 Dieser Leitfaden beschreibt die allgemein verfügbare SDK-Oberfläche. Einzelne
-Typen und Methoden erklärt die generierte API-Referenz. Ein Cloud-Konto ist
-nicht erforderlich: Der primäre Weg verwendet die veröffentlichte Rust-Crate
-mit selbst gehostetem Server. Bereits zum kontrollierten Vorabzugang von
-Durable Workflow Cloud zugelassene Entwickler können stattdessen den klar
-getrennten [Schnellstart für verwaltete Laufzeitumgebungen](./rust-cloud-quickstart.md) wählen.
+Typen und Methoden erklärt die generierte API-Referenz.
 
 Sie kommen von Workflows in Laravel for Rust? Lesen Sie [Von Laravel-Workflows
 umsteigen (Rust)](./rust-coming-from-laravel-workflows.md).
@@ -36,10 +30,7 @@ ein Protokollkompatibilitätsclient. Rust implementiert deterministische
 Workflows, Aktivitäten und langlebige Worker-Dienste mit demselben dauerhaften
 Ausführungsmodell wie PHP und Python. Der asynchrone Control-Plane-Client
 startet, signalisiert, fragt ab, aktualisiert, bricht ab, terminiert und wartet
-auf Ausführungen. Die Worker-Laufzeitumgebung gibt Workflow-Historie wieder,
-führt Workflow-/Aktivitäts-/Update-Handler aus, meldet Worker- und
-Aktivitäts-Heartbeats und tauscht sprachneutrale Nutzlasten mit selbst gehostetem
-Server oder einer Cloud-Namespace-Laufzeitumgebung aus.
+auf Ausführungen.
 
 Die [Rust-Dokumentationsstartseite](https://rust.durable-workflow.com/) bietet
 SDK-Index und allgemeine Einstiegspunkte. Crate-Module, Structs, Traits und
@@ -60,10 +51,6 @@ noch keine Zeitplanverwaltung. Verwenden Sie den
 aller SDKs anzunehmen.
 
 ## Die lokale Testumgebung der Sample App ausprobieren {#try-the-local-sample-app-playground}
-
-Für den kürzesten Implementierungsweg ohne Cloud öffnen Sie den aktuellen
-[`main`-Branch der Sample App in GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
-und führen Sie aus:
 
 <!-- docs-example id="sdk.rust.sample-app-playground" -->
 ```bash
@@ -740,9 +727,7 @@ Das [`hello_world`-Beispiel](https://github.com/durable-workflow/sdk-rust/blob/4
 registriert einen Rust-Worker, startet einen Workflow, sendet ein Signal,
 führt eine Aktivität aus, meldet einen Aktivitäts-Heartbeat und wartet auf das
 abgeschlossene Ergebnis. Da Anwendungsclient und Worker in einem Prozess laufen,
-verbindet der kontofreie Weg unten mit selbst gehostetem Server. Ein
-bereitgestellter Cloud-Namespace ist eine optionale zweite Laufzeitumgebung
-mit getrennten rollenspezifischen Zugangsdaten.
+verbindet der kontofreie Weg unten mit selbst gehostetem Server.
 
 Für eine reproduzierbare Quellcodeübung holen Sie genau den im qualifizierten
 Tupel vermerkten Crate-Quellcode. Der Wert unten wird aus dieser maschinenlesbaren
@@ -773,74 +758,7 @@ cargo run --example hello_world
 
 Das Beispiel verwendet den durch den lokalen Server-Schnellstart angelegten
 Namespace `default`. Mit `TASK_QUEUE` überschreiben Sie die Standardwarteschlange
-`rust-workers`. Dieser Weg benötigt weder Cloud-Anmeldung noch Cloud-Zugangsdaten.
-
-## Optionaler zweiter Weg: Verbindung zu Durable Workflow Cloud {#optional-secondary-path-connect-to-durable-workflow-cloud}
-
-Für den kürzesten Nachweis mit verwalteter Laufzeitumgebung verwenden Sie den
-[Rust-Cloud-Schnellstart](./rust-cloud-quickstart.md). Er führt dieselbe
-symmetrische Sample-App-Testumgebung wie PHP und Python aus, wählt aktuelle
-stabile Artefakte dynamisch, prüft genaue Worker-Bereitschaft und wartet auf
-ein abgeschlossenes Ergebnis.
-
-<ProductPromotion source="docs-v2-rust-sdk">
-Bereits bei Cloud angemeldet? Führen Sie die gemeinsame Rust-Testumgebung gegen
-Ihren bereitgestellten Namespace mit getrennten rollenspezifischen Laufzeit-Zugangsdaten aus.
-</ProductPromotion>
-
-Das kombinierte SDK-Beispiel auf niedrigerer Ebene hilft beim Anpassen eines
-bestehenden Rust-Prozesses. Exportieren Sie die von Cloud bei
-Namespace-Bereitstellung und Erstellung beider Laufzeit-Zugangsdaten
-zurückgegebenen Werte:
-
-Die verwaltete Verbindungsgrenze beschreibt
-[Verwaltete Cloud-Laufzeitumgebung](/docs/polyglot/cloud-control-plane).
-
-<!-- docs-example id="rust.sdk.cloud.environment" -->
-```bash
-export DURABLE_WORKFLOW_RUNTIME_URL='https://your-runtime-url'
-export DURABLE_WORKFLOW_RUNTIME_NAMESPACE='orders'
-export DURABLE_WORKFLOW_CLIENT_TOKEN='dwr_client_credential'
-export DURABLE_WORKFLOW_WORKER_TOKEN='dwr_worker_credential'
-```
-
-Ersetzen Sie in `$DURABLE_WORKFLOW_RUST_EXAMPLE_DIR/examples/hello_world.rs`
-die bestehende Einrichtung von `server_url`, `token` und `Client::builder(...)`
-durch diese Builder-Konfiguration mit getrennten Tokens:
-
-<!-- docs-example id="rust.sdk.cloud.client" -->
-```rust
-let runtime_url = std::env::var("DURABLE_WORKFLOW_RUNTIME_URL")
-    .expect("DURABLE_WORKFLOW_RUNTIME_URL must be set");
-let runtime_namespace = std::env::var("DURABLE_WORKFLOW_RUNTIME_NAMESPACE")
-    .expect("DURABLE_WORKFLOW_RUNTIME_NAMESPACE must be set");
-let client_token = std::env::var("DURABLE_WORKFLOW_CLIENT_TOKEN")
-    .expect("DURABLE_WORKFLOW_CLIENT_TOKEN must be set");
-let worker_token = std::env::var("DURABLE_WORKFLOW_WORKER_TOKEN")
-    .expect("DURABLE_WORKFLOW_WORKER_TOKEN must be set");
-
-let client = Client::builder(runtime_url)
-    .namespace(runtime_namespace)
-    .control_token(Some(client_token))
-    .worker_token(Some(worker_token))
-    .build()?;
-```
-
-Führen Sie das Beispiel dann normal aus:
-
-<!-- docs-example id="rust.sdk.cloud.run" -->
-```bash
-cd "$DURABLE_WORKFLOW_RUST_EXAMPLE_DIR"
-cargo run --example hello_world
-```
-
-Workflow-Start-, Signal-, Beschreibungs- und Ergebnisaufrufe verwenden
-`control_token`. `Worker`-Registrierung, Abfragen, Heartbeats und Abschlüsse
-verwenden `worker_token`. Beide Rollen nutzen dieselbe von Cloud gelieferte
-Laufzeit-URL, denselben Laufzeit-Namespace und dieselbe Task-Warteschlange,
-aber keine gemeinsamen Zugangsdaten. Ersetzen Sie keines der Cloud-Tokens durch
-`.token(...)`. Diese Methode ist der allgemeine Ein-Token-Rückfall der obigen
-selbst gehosteten Konfiguration.
+`rust-workers`.
 
 ## Mit serverseitig erzwungenen Workflow-Timeouts starten {#start-with-server-enforced-workflow-timeouts}
 

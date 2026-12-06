@@ -148,8 +148,6 @@ signal name, arguments, request ID and expiry with `APP_KEY`, so a changed or ex
   effects are recorded once.
 - **Polyglot workers**. The same workflow can call activities written in PHP, Python or Rust,
   because payloads use one Avro value schema.
-- **A runtime of its own**. The self-hosted [Server](./server.md) or Durable Workflow Cloud
-  keeps history, timers and task queues, and **Waterline** shows every run, its history and its
   failures.
 
 ## Install {#install}

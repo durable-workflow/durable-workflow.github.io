@@ -16,15 +16,10 @@ keywords:
 
 # 监控 {#monitoring}
 
-[Waterline](https://github.com/durable-workflow/waterline) 是查看工作流状态的操作人员 UI 和 API。其交付方式遵循所选运行时边界：Cloud 包含 Managed Waterline，自托管操作人员则在需要时单独部署 Waterline。
-
 Waterline 是同一个运维产品，有三种使用形式：
 
 - **嵌入模式**：将 Composer 软件包安装到拥有工作流的 Laravel 应用中，在进程内读取该应用的持久状态。
 - **自托管服务模式**：运行已发布的 `durableworkflow/waterline` 镜像，通过 PHP SDK 和公开 Server API 读取[独立 Server](./polyglot/server.md) 拥有的状态。Server 发行版不捆绑或运维 Waterline。
-- **Cloud Managed Waterline**：[Durable Workflow Cloud](./polyglot/cloud-control-plane.md) 包含的命名空间级运维体验。Cloud 负责运维 Managed Waterline 及其背后的命名空间运行时。
-
-嵌入和自托管服务形式公开相同的核心 Waterline UI 和 `/waterline/api/...` 操作路由族。Cloud 通过托管界面提供操作能力，无需客户部署 Waterline 路由主机。任何形式都不会合并运行时状态：每个视图仅限于其运行时和命名空间拥有的运行实例。对于自托管 Server 运维，无论是否部署 Waterline，都可使用原生 API、CLI 和 SDK 操作接口。原生路由参见 [Server API 参考](./polyglot/server-api-reference.md)，Waterline 路由和响应契约参见 [Waterline 操作 API 参考](./waterline-operator-api.md)。
 
 Durable Workflow 有两个可观测性平面：
 
@@ -38,8 +33,6 @@ Waterline 刻意不替代 Worker 指标。如果自定义指标在活动或 Work
 Worker 和客户端的配置也独立于运维界面。将应用客户端和 Worker 连接到拥有命名空间的运行时时，应结合语言指南阅读生成的 [PHP SDK API 参考](https://php.durable-workflow.com/api/)、[Python SDK API 参考](https://python.durable-workflow.com/)或 [Rust SDK API 参考](https://rust.durable-workflow.com/)。
 
 如果 Worker 遥测显示重复领取、延迟完成的竞争或卡住的租约，请结合本指南阅读[执行保证与幂等性](./constraints/execution-guarantees.md)。该契约区分至少一次传输的不确定性和重复的持久结果，避免对看似重复的证据作出错误运维判断。
-
-Rust SDK **4.7.0 或更新版本**提供可插拔指标 recorder 和可选 `metrics-prometheus` 适配器。默认 no-op，scrape 端点和 exporter 生命周期由应用负责。参见 [Rust 指标配置及发布示例](./polyglot/rust.md#rust-sdk-metrics)，了解准确名称、有界标签和进程观测边界。它不会配置 Server 或 Cloud 指标。
 
 ## OpenTelemetry 追踪 {#opentelemetry-tracing}
 
@@ -73,7 +66,6 @@ Rust SDK **4.7.0 或更新版本**提供可插拔指标 recorder 和可选 `metr
 | PHP Server | [Server 指南](https://github.com/durable-workflow/server/blob/2.10.0/docs/observability-context.md)要求应用镜像安装可选 API、启用配置开关，并具备实际的 nullable 数据库结构。 |
 | PHP、Python 和 Rust SDK | 可选的任务与尝试 span，以及作用域内日志关联。持久传播调用方上下文需要 Server 明确声明的精确 capability。缺失或格式无效时，使用独立的任务追踪。 |
 | 原生 Rust Server | 此 PHP 追踪版本不代表原生 carrier 支持或目录转换已通过验证。 |
-| Cloud | 此版本不包含 Cloud 部署。请确认托管 runtime 的支持情况。 |
 
 trace、run、activity、attempt 和 request ID 保持独立。baggage 使用默认空的允许列表，link 不携带 baggage。provider 和 exporter 由应用管理。进程突然终止可能丢失遥测，replay 不保证恰好一次导出。请使用持久历史确认业务结果。
 
@@ -218,8 +210,6 @@ Gate::define('waterline-operations', fn ($user) => $user->can('operate-workflows
 
 部署宿主解析后的配置，并用 `php artisan config:cache` 重建缓存；仅修改环境变量不会更新已缓存或字面量配置。安装经过验证的包，并按普通[安装步骤](./waterline-operator-api.md#installation)发布匹配的 assets。被拒绝的写入返回 HTTP 403，包含 `reason=waterline_action_forbidden` 或 `reason=waterline_read_only` 以及 `capability`。界面隐藏不可用的运行操作，并解释被禁用的操作/调度控件；后端也保护旧版和精确运行的变更 URL。
 
-这些是**嵌入式宿主用户权限控制**。服务模式继续使用 `WATERLINE_ACCESS_MODE=read_only` 和上游 token 权限，而不是宿主 Laravel gate。此功能不改变 SDK/Core 的最低依赖版本，也不配置 Cloud Managed Waterline。
-
 ### Waterline 服务 {#waterline-service}
 
 已发布镜像内含自己的 PHP 和 Laravel 运行时。容器宿主无需安装 PHP、Composer 或工作流软件包，Waterline 也从不连接独立 Server 的数据库。
@@ -318,14 +308,6 @@ php artisan config:cache
 
 横幅与 `.env` 不一致时，检查 Waterline 最终解析的配置；重建前仍会使用缓存值。在独立服务模式中，更新 Waterline 部署环境并重新创建或重新部署其容器，使新值生效。这些是 Waterline 显示设置，应配置在上文的 Waterline 服务中。
 
-### Cloud 中的 Managed Waterline {#cloud-managed-waterline}
-
-Cloud 客户从命名空间级托管操作界面打开 Cloud Managed Waterline。他们无需部署或配置 Waterline、Server、PHP 或内部端点，也无需维护第二套 Waterline 登录。上述自托管镜像、`WATERLINE_*` 设置、Server 令牌、数据库和入口身份验证说明不适用于此路径。
-
-客户的 Cloud 身份验证确立操作人员身份。Cloud 组织、项目、环境和命名空间范围的授权决定该身份可打开哪个托管 Waterline 范围。在此边界内，操作人员可使用工作流列表和搜索、运行详情和持久历史、命名空间健康，以及其角色支持的操作。托管界面始终限于所选命名空间，不会合并其他环境或命名空间的数据。
-
-变更操作受角色限制。Cloud 在审计数据中将每项受支持的操作变更归属到已验证的 Cloud 操作者，同时产生的持久工作流转换仍在工作流历史中可见。例如，成功归档会在 Cloud 审计数据中记录操作者，并记录持久的 `WorkflowArchived` 历史事件。操作人员无需私有运行时凭据，也无需了解托管运行时的内部部署就能使用此界面。
-
 ## 列表与详情 API {#list-and-detail-api}
 
 Waterline 列表视图（`/waterline/api/flows/{bucket}`）和所选运行详情端点（`/waterline/api/flows/{id}`）返回类型化 JSON 契约，可直接供自己的仪表板或脚本使用。[Waterline 操作 API 参考](./waterline-operator-api.md)说明端点列表、所选运行字段族、历史导出、可操作性、计划任务、已保存视图、偏好和操作契约。
@@ -363,8 +345,6 @@ Waterline 以带版本的可操作性契约标注列表行、所选运行详情�
 操作人员可直接在详情视图中取消、终止、修复和归档工作流。每项操作都映射到针对相同运行 ID 的 `POST`，返回 `200` 和结果状态，或在操作对当前运行状态无效时返回 `409`。
 
 服务模式下，Waterline 通过 PHP SDK 转发受支持命令。变更操作既需要 `WATERLINE_ACCESS_MODE=operator`，也需要被授权执行该命令的 Server 凭据。未部署 Waterline 时，操作人员始终可以直接使用 Server API 或 CLI。
-
-Cloud Managed Waterline 通过 Cloud 角色和命名空间授权限制每项受支持的变更，并使用已验证的 Cloud 身份记录审计归属。客户无需为托管界面配置 Waterline 到 Server 的凭据。
 
 ## 相关指南 {#related-guides}
 

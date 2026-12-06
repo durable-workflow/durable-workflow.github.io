@@ -53,8 +53,6 @@ Durable Workflow 的目标是无需先联系销售也能使用。公开发行版
 - **Kubernetes 清单**  
   如果团队已经运维 Kubernetes，并希望从 Kubernetes 原生配置入手，可使用提供的清单。
 
-托管的 Durable Workflow Cloud 是独立的[托管编排服务](/docs/polyglot/cloud-control-plane)。Cloud 负责其运行时、持久化、单区域放置和恢复；客户运行 SDK 客户端和 Worker。客户不能将自托管 Server 接入 Cloud。多区域复制、区域故障转移和故障回切不属于当前 Cloud 契约。
-
 公开发行版重点优化本地开发、单节点生产以及自托管指南中界定的小型集群契约。Kubernetes 清单面向已经运维 Kubernetes 的团队。小型集群在满足[滚动升级](/docs/rolling-upgrades)页面的全部保证时支持滚动升级。由操作人员执行区域故障转移的主备多区域方案仍属于支持团队指导下的评估内容，参见自托管指南中的[主备多区域](/docs/deployment#activepassive-multi-region)。已发布的 Helm chart 提供自助打包和发布路径；自定义 chart 修改、提供商基础设施、重复调度器、无 Redis 的多节点运行、提供商故障转移、主备或双活多区域、自托管自动区域故障转移，以及高级高可用拓扑仍需要支持团队参与，因为它们需要针对环境决定容量、数据库、网络、安全和升级方案。
 
 具体支持矩阵、已发布镜像的 Compose 配方、原始 Kubernetes 清单的边界、就绪检查，以及何处需要支持团队介入，请参见[自托管部署指南](/docs/deployment)。
@@ -80,7 +78,6 @@ Durable Workflow 的目标是无需先联系销售也能使用。公开发行版
   协助审视容量假设、备份与恢复策略、引导与迁移顺序、发布安全和运维手册。
 
 - **高级拓扑支持**  
-  在支持团队指导下设计自定义 Helm chart 修改、提供商特定的 Kubernetes 基础设施、自定义覆盖配置、重复调度器、无 Redis 多节点模式、高可用部署、主备或双活多区域、自托管自动区域故障转移及同步跨区域复制。已发布的 chart 仍是自助安装路径；[自托管指南](/docs/deployment#activepassive-multi-region)保留主备架构和运维手册材料，供支持团队指导下的评估使用。独立的 [Cloud 托管运行时契约](/docs/polyglot/cloud-control-plane)说明托管服务的单区域放置、恢复和连接边界。
 
 - **安全审查**  
   协助审查按角色限定权限的凭据、网络暴露、内部与公开端点、TLS 终止以及操作人员和 Worker 的访问边界。

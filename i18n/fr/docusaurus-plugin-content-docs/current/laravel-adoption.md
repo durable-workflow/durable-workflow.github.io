@@ -18,8 +18,6 @@ keywords:
 
 Les applications Laravel disposent de deux destinations officielles Durable
 Workflow 2.0. Le mode embarqué conserve l'exécution durable dans l'application.
-Le mode service conserve Laravel comme framework applicatif et worker, tandis
-que Cloud ou un Server auto-hébergé possède l'état durable.
 
 Cette page aide à décider et à effectuer trois transitions :
 
@@ -38,7 +36,7 @@ choisi ici votre politique de transition.
 | Point de départ | Destination | À choisir si | Première frontière de transition |
 | --- | --- | --- | --- |
 | Laravel v1 stable | 2.0 embarqué | L'application Laravel doit rester propriétaire de la persistance, des files, de l'exécution et de Waterline embarqué. | Mettez à niveau le paquet maintenu `durable-workflow/workflow` vers la branche 2.0. Les exécutions v1 finissent via son parcours de compatibilité v1. Les nouveaux démarrages utilisent v2. |
-| Laravel v1 stable | SDK PHP en mode service | Laravel doit conserver injection de dépendances, configuration, Artisan, journaux, événements et simulations de test, mais Cloud ou Server doit posséder l'état durable. | Installez `durable-workflow/sdk` comme frontière distincte de client/worker de service. L'historique v1 et les jobs Laravel durables restent sur le runtime v1 jusqu'à leur état terminal. |
+| Laravel v1 stable | SDK PHP en mode service | | Installez `durable-workflow/sdk` comme frontière distincte de client/worker de service. L'historique v1 et les jobs Laravel durables restent sur le runtime v1 jusqu'à leur état terminal. |
 | Laravel 2.0 embarqué | SDK PHP en mode service | L'application doit cesser de posséder le runtime d'orchestration ou nécessite un runtime partagé ou polyglotte. | Dirigez les nouveaux démarrages vers le service une fois ses workers prêts. Terminez les exécutions embarquées là où elles ont démarré, ou utilisez la procédure explicite d'import embarqué-v2 éligible pour Server auto-hébergé. |
 
 Consultez les [branches publiées compatibles avec Laravel](./compatibility.md#laravel-support)
@@ -55,17 +53,16 @@ mise à niveau.
 
 | Sujet | Laravel v1 stable | Laravel 2.0 embarqué | SDK PHP 2.0 en mode service |
 | --- | --- | --- | --- |
-| Propriétaire du runtime | L'application Laravel possède orchestration et relecture. | L'application possède moteur v2, historique, mise en correspondance, temporisateurs et relecture. | Cloud exploite le runtime de l'espace de noms, ou votre équipe exploite Server. Laravel exécute clients et workers distants, pas le runtime. |
+| Propriétaire du runtime | L'application Laravel possède orchestration et relecture. | L'application possède moteur v2, historique, mise en correspondance, temporisateurs et relecture. | |
 | Paquet Composer | `durable-workflow/workflow` stable 1.x. | `durable-workflow/workflow` de la référence d'artefacts 2.0. | `durable-workflow/sdk` de la référence SDK PHP publiée indépendamment. Il ne dépend pas du moteur embarqué. |
-| Processus requis | Processus web/CLI Laravel et workers de file ou Horizon. | Processus web/CLI Laravel et workers de file ou Horizon. Ordonnanceur et réparation suivent la configuration embarquée. | Processus applicatifs Laravel et un ou plusieurs `php artisan durable-workflow:worker`. Cloud fournit le runtime. L'auto-hébergement nécessite aussi Server et sa persistance. |
-| Files et stockage | Lignes de workflows et historique orienté PHP dans les bases Laravel configurées. Jobs de workflow, activité, tentative et temporisateur dans les backends de file Laravel. | Historique d'événements et projections dans la base de l'application. Les tâches embarquées utilisent normalement les files Laravel. | Historique et état durable des tâches dans la persistance Cloud ou Server. `DURABLE_WORKFLOW_TASK_QUEUE` identifie une file distante interrogée par le worker SDK, pas une connexion de file Laravel. |
+| Processus requis | Processus web/CLI Laravel et workers de file ou Horizon. | Processus web/CLI Laravel et workers de file ou Horizon. Ordonnanceur et réparation suivent la configuration embarquée. | |
+| Files et stockage | Lignes de workflows et historique orienté PHP dans les bases Laravel configurées. Jobs de workflow, activité, tentative et temporisateur dans les backends de file Laravel. | Historique d'événements et projections dans la base de l'application. Les tâches embarquées utilisent normalement les files Laravel. | |
 | Identité workflow/activité | Les classes PHP sont les identités durables. | Configurez des alias stables sous `workflows.v2.types`. Les classes restent des implémentations locales. | `#[Workflow('orders.fulfill')]` et `#[Activity('orders.reserve')]` publient des clés de type stables lors de l'enregistrement. N'utilisez pas les FQCN PHP comme contrat entre runtimes. |
-| Identifiants | Identifiants Laravel, base, cache et files. L'`APP_KEY` d'origine reste nécessaire à la reprise v1. | Identifiants applicatifs, de base, cache, files et authentification Waterline embarquée de l'hôte. | Les processus applicatifs Cloud reçoivent uniquement un identifiant de contrôle, les workers uniquement un identifiant worker. L'auto-hébergement peut utiliser un jeton partagé ou des identifiants limités équivalents. Ces entrées de processus sont volontairement absentes du cache de configuration Laravel. |
-| Outils d'exploitation | Journaux/événements Laravel, outils de file, Horizon, Waterline v1 et `workflow:v1:list` si disponible. | Journaux/événements Laravel, outils de file, `workflow:v2:doctor`, commandes d'historique/réparation et Waterline embarqué. | Diagnostics SDK via le logger PSR Laravel et `WorkerDiagnosticEvent`. Cloud inclut Managed Waterline. Les opérateurs auto-hébergés utilisent API/CLI Server et peuvent déployer Waterline séparément pour l'espace de noms Server. |
-| Responsable de transition et retour arrière | Votre équipe conserve base v1, état des files, configuration et secrets comme un même ensemble de reprise. | Votre équipe sépare les démarrages v1 et v2, conserve les réveils v1 et décide du retrait des anciennes tables/files. | Votre équipe dirige chaque commande vers le runtime de son exécution. Cloud gère le retour arrière du runtime géré. Les opérateurs auto-hébergés gèrent persistance et retour arrière Server. Le retour arrière applicatif conserve les routes des anciens et nouveaux runtimes jusqu'à la fin de leurs exécutions. |
+| Identifiants | Identifiants Laravel, base, cache et files. L'`APP_KEY` d'origine reste nécessaire à la reprise v1. | Identifiants applicatifs, de base, cache, files et authentification Waterline embarquée de l'hôte. | |
+| Outils d'exploitation | Journaux/événements Laravel, outils de file, Horizon, Waterline v1 et `workflow:v1:list` si disponible. | Journaux/événements Laravel, outils de file, `workflow:v2:doctor`, commandes d'historique/réparation et Waterline embarqué. | |
+| Responsable de transition et retour arrière | Votre équipe conserve base v1, état des files, configuration et secrets comme un même ensemble de reprise. | Votre équipe sépare les démarrages v1 et v2, conserve les réveils v1 et décide du retrait des anciennes tables/files. | |
 
-Cloud et Server auto-hébergé sont deux alternatives du mode service. Les
-utilisateurs Cloud n'installent ni Server ni service Waterline distinct. En
+En
 auto-hébergement, les opérateurs déploient, sécurisent, sauvegardent,
 dimensionnent et mettent à niveau Server. Waterline est un déploiement facultatif
 distinct sur l'espace de noms Server.
@@ -453,8 +450,7 @@ final class StartOrderFulfillment
 ```
 
 Après publication de la configuration, ne mettez en cache que les paramètres
-non secrets. Définissez `RUNTIME_URL` sur l'URI complète du runtime de l'espace
-de noms Cloud provisionné ou sur l'origine Server auto-hébergée. N'ajoutez pas `/api`.
+non secrets. N'ajoutez pas `/api`.
 
 Démarrez le worker avec seulement son identifiant de rôle worker :
 
@@ -513,9 +509,8 @@ $workflows->assertWorkflowStarted(
 $workflows->assertResultRequested('order-1001');
 ```
 
-Elle vérifie l'interaction Laravel sans Cloud ni Server. Utilisez le banc de
-test worker du SDK pour les commandes des gestionnaires de workflow/activité.
-La simulation client n'exécute pas le code du worker distant.
+Utilisez le banc de
+test worker du SDK pour les commandes des gestionnaires de workflow/activité. La simulation client n'exécute pas le code du worker distant.
 
 Les durées se transposent depuis les workflows embarqués. À partir du SDK PHP 3.9.0,
 les temporisateurs, les délais d'attente conditionnelle et les délais des activités
@@ -555,8 +550,6 @@ Avant de changer le trafic :
 | Transition | Exécutions non terminales existantes | Nouvelles exécutions après transition | Frontière de retour arrière |
 | --- | --- | --- | --- |
 | v1 vers 2.0 embarqué | Terminent via la compatibilité v1. Conservez tables v1, exigences de décodage PHP, consommateurs Laravel et état des files jusqu'à la fin. | Démarrent via `Workflow\V2\WorkflowStub` uniquement après réussite du canari v2. | Restaurez le point cohérent SQL/files v1 et la configuration exacte, ou corrigez en avant. Ne restaurez pas SQL sur un état de file plus récent. |
-| v1 vers Cloud ou mode service auto-hébergé | Restent sur v1. L'historique v1 ne peut être importé dans le service ni relu par des workers distants. | Démarrent avec `LaravelWorkflowClientInterface` après qu'un worker SDK enregistré annonce les clés attendues. | Redirigez les nouveaux démarrages vers v1 seulement si son runtime reste sain. Les exécutions déjà acceptées par le service y restent. |
-| v2 embarqué vers Cloud | Terminent sur place. L'adoption Cloud ne transforme pas un changement de paquet en import d'historique. | Démarrent dans l'espace Cloud provisionné après contrôle des identifiants client/worker et des files. | Redirigez les nouveaux démarrages vers l'embarqué si nécessaire. Gardez les commandes des exécutions acceptées par Cloud dirigées vers Cloud. |
 | v2 embarqué vers Server auto-hébergé | Terminent sur place, ou suivent séparément l'export, la simulation et l'import atomique d'une exécution v2 éligible immobilisée. Ne déduisez jamais l'éligibilité d'une installation de paquet. | Démarrent via le SDK après vérification de découverte Server, espace de noms, enregistrement worker et file. | Un import échoué n'écrit aucune exécution partielle. Après validation de l'import, Server possède l'exécution. Ne reprenez pas sa copie embarquée. |
 
 Pour l'option d'import auto-hébergé, suivez la
@@ -567,15 +560,9 @@ de diagnostic. Seule cette opération explicite et validée crée l'état Server
 
 ### 3. Vérifier la destination avant de changer le trafic {#3-prove-the-destination-before-switching-traffic}
 
-1. Configurez un espace de noms, une file et un ensemble stable de types workflow/activité.
-2. Démarrez le runtime de destination et ses workers SDK à côté de l'ancien.
-3. Vérifiez découverte Server ou provisionnement Cloud, identifiants de rôle,
-   enregistrement worker, clés annoncées, visibilité de la file et diagnostics Laravel.
-4. Envoyez une commande fantôme ou canari avec identité unique et attendez un
-   résultat terminal dans l'interface opérateur de destination.
-5. Basculez les nouveaux démarrages une famille de workflows à la fois. Empêchez
-   une même clé métier de démarrer dans les deux runtimes.
-6. Conservez workers source, état des files, identifiants, journaux/événements
+1. Configurez un espace de noms, une file et un ensemble stable de types workflow/activité. 2. Démarrez le runtime de destination et ses workers SDK à côté de l'ancien. 3. 4. Envoyez une commande fantôme ou canari avec identité unique et attendez un
+   résultat terminal dans l'interface opérateur de destination. 5. Basculez les nouveaux démarrages une famille de workflows à la fois. Empêchez
+   une même clé métier de démarrer dans les deux runtimes. 6. Conservez workers source, état des files, identifiants, journaux/événements
    et ancienne interface opérateur jusqu'à la fin de chaque exécution source
    ou la réussite de son import auto-hébergé pris en charge.
 
@@ -591,6 +578,5 @@ Pour changer de runtime en mode service, consultez [déplacer les charges entre 
 - [Installation 2.0 embarquée](/docs/installation/)
 - [Migration détaillée du paquet v1 vers v2](/docs/migration/)
 - [SDK PHP en mode service](/docs/polyglot/php/)
-- [Runtime Cloud géré](/docs/polyglot/cloud-control-plane/)
 - [Server auto-hébergé](/docs/polyglot/server/)
 - [v2 embarqué vers Server auto-hébergé](/docs/polyglot/embedded-to-server/)

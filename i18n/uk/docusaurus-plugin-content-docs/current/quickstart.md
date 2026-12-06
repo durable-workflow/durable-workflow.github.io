@@ -20,7 +20,6 @@ keywords:
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
-import ProductPromotion from '@site/src/components/ProductPromotion';
 
 # Швидкий старт Durable Workflow 2.0 {#durable-workflow-20-quickstart}
 
@@ -38,7 +37,6 @@ import ProductPromotion from '@site/src/components/ProductPromotion';
 
 - `curl` і термінал;
 - Docker для локального власного розгортання або підготовлений простір
-  імен Durable Workflow Cloud;
 - інструменти однієї мови: PHP 8.1+ із Composer, Python 3.10+ або Rust 1.86+.
 
 Сервісний режим не потребує Laravel. Окремий шлях вбудованого Laravel
@@ -51,24 +49,14 @@ import ProductPromotion from '@site/src/components/ProductPromotion';
 
 | Runtime | Коли обрати | Наступна дія |
 | --- | --- | --- |
-| Durable Workflow Cloud | Ви хочете, щоб Durable Workflow обслуговував runtime, збереження стану та Managed Waterline. | Виконайте [перший workflow Cloud](/docs/polyglot/cloud-control-plane/#cloud-first-workflow), що зіставляє повні приклади PHP, Python і Rust з наданими обліковими даними та результатом `completed`. **Не запускайте Server або окрему службу Waterline.** |
 | Власний Server | Ви хочете обслуговувати runtime самостійно або виконати цей точний локальний приклад на опублікованих артефактах. | Продовжіть нижче з Docker і `curl`. Окремо розгортайте Waterline лише за потреби його UI оператора. |
 
 Виконуваний код нижче використовує локальний власний Server, щоб приклад
-працював без облікового запису чи checkout вихідного коду. Cloud використовує
-ту саму модель SDK та worker. Замініть локальне підключення розробки на
-надані значення з [керованого runtime Cloud](/docs/polyglot/cloud-control-plane/).
+працював без облікового запису чи checkout вихідного коду.
 
 ## 2. Запустіть локальний Server {#2-start-the-local-server}
 
-<ProductPromotion source="docs-v2-quickstart">
-Не запускайте локальний Server: Cloud керує середовищем виконання,
-збереженням стану та Managed Waterline, а ті самі PHP-, Python- або
-Rust-workers підключаються до наданого namespace з обліковими даними для
-кожної ролі.
-</ProductPromotion>
-
-Пропустіть цю дію, якщо обрали Cloud. Для власного розгортання розгорніть
+Для власного розгортання розгорніть
 і виконайте точне закріплене налаштування. Воно запускає нативний Server без
 вихідного checkout із SQLite та токеном розробки.
 
@@ -433,7 +421,7 @@ cargo run
 
 ## 4. Приберіть локальний Server {#4-clean-up-the-local-server}
 
-Користувачам Cloud не потрібно видаляти локальний Server. Для прикладу
+Для прикладу
 власного розгортання:
 
 ```bash
@@ -491,7 +479,6 @@ SDK сервісного режиму.
 - Порівняйте життєвий цикл, повідомлення, розклади, видимість і виконання
   worker у [можливостях клієнтів і worker](/docs/polyglot/cli-python-parity/).
 - Обслуговуйте відповідний runtime через
-  [керований runtime Cloud](/docs/polyglot/cloud-control-plane/) або
   [власний Server](/docs/polyglot/server/), потім додайте
   [CLI](/docs/polyglot/cli/) за потреби автоматизації shell.
 - Плануйте безпечне розгортання сервісних worker через

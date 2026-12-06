@@ -16,15 +16,14 @@ keywords:
 
 # Überwachung {#monitoring}
 
-[Waterline](https://github.com/durable-workflow/waterline) ist die Operatoroberfläche und API für den Workflow-Zustand. Seine Bereitstellung folgt der gewählten Laufzeitgrenze: Cloud enthält Managed Waterline. Beim Selbsthosting stellt der Operator Waterline bei Bedarf separat bereit.
+[Waterline](https://github.com/durable-workflow/waterline) ist die Operatoroberfläche und API für den Workflow-Zustand. Beim Selbsthosting stellt der Operator Waterline bei Bedarf separat bereit.
 
 Waterline ist ein Operatorprodukt mit drei Nutzungsformen:
 
 - **Eingebetteter Modus** installiert das Composer-Paket in der Laravel-Anwendung, die die Workflows verwaltet, und liest deren dauerhaften Zustand im Prozess.
 - **Selbst gehosteter Dienstmodus** betreibt das veröffentlichte Image `durableworkflow/waterline` und liest den vom [eigenständigen Server](./polyglot/server.md) verwalteten Zustand über PHP-SDK und öffentliche Server-API. Die Serverdistribution enthält und betreibt Waterline nicht.
-- **Cloud Managed Waterline** ist die Namespace-bezogene Operatoroberfläche in [Durable Workflow Cloud](./polyglot/cloud-control-plane.md). Cloud betreibt Managed Waterline und die dahinterliegende Namespace-Laufzeit.
 
-Eingebetteter Modus und selbst gehosteter Dienstmodus stellen dieselbe Waterline-Kernoberfläche und dieselben Operatorroutenfamilien `/waterline/api/...` bereit. Cloud bietet diese Operatorfähigkeiten über seine verwaltete Oberfläche statt über einen vom Kunden bereitgestellten Waterline-Routenhost. Keine der Schnittstellen führt Laufzeitzustände zusammen: Jede Ansicht ist auf Läufe ihrer Laufzeit und ihres Namespace begrenzt. Beim selbst gehosteten Server bleiben native API-, CLI- und SDK-Operatorschnittstellen verfügbar, unabhängig von Waterline. Die [Server-API-Referenz](./polyglot/server-api-reference.md) beschreibt diese nativen Routen, die [Waterline-Operator-API-Referenz](./waterline-operator-api.md) Waterline-Routen und Antwortverträge.
+Eingebetteter Modus und selbst gehosteter Dienstmodus stellen dieselbe Waterline-Kernoberfläche und dieselben Operatorroutenfamilien `/waterline/api/...` bereit. Keine der Schnittstellen führt Laufzeitzustände zusammen: Jede Ansicht ist auf Läufe ihrer Laufzeit und ihres Namespace begrenzt. Beim selbst gehosteten Server bleiben native API-, CLI- und SDK-Operatorschnittstellen verfügbar, unabhängig von Waterline. Die [Server-API-Referenz](./polyglot/server-api-reference.md) beschreibt diese nativen Routen, die [Waterline-Operator-API-Referenz](./waterline-operator-api.md) Waterline-Routen und Antwortverträge.
 
 Durable Workflow hat zwei Beobachtbarkeitsebenen:
 
@@ -39,7 +38,7 @@ Die Einrichtung von Workern und Clients bleibt ebenfalls von der Operatoroberfl�
 
 Zeigt Worker-Telemetrie wiederholte Übernahmen, Rennen um verspätete Abschlüsse oder feststeckende Leases, lesen Sie zusätzlich [Ausführungsgarantien und Idempotenz](./constraints/execution-guarantees.md). Dieser Vertrag trennt Unsicherheit des At-least-once-Transports von doppelten dauerhaften Ergebnissen, damit scheinbar doppelte Nachweise nicht zu falschen Betriebsentscheidungen führen.
 
-Rust SDK **4.7.0 oder neuer** bietet austauschbare Recorder und den optionalen Adapter `metrics-prometheus`. Standard ist no-op; Scrape-Endpunkt und Exporter-Lebenszyklus gehören der Anwendung. Siehe [Rust-Einrichtung und veröffentlichtes Beispiel](./polyglot/rust.md#rust-sdk-metrics) für genaue Namen, begrenzte Tags und Beobachtungsgrenzen. Server- oder Cloud-Metriken werden dadurch nicht konfiguriert.
+Rust SDK **4.7.0 oder neuer** bietet austauschbare Recorder und den optionalen Adapter `metrics-prometheus`. Standard ist no-op; Scrape-Endpunkt und Exporter-Lebenszyklus gehören der Anwendung. Siehe [Rust-Einrichtung und veröffentlichtes Beispiel](./polyglot/rust.md#rust-sdk-metrics) für genaue Namen, begrenzte Tags und Beobachtungsgrenzen.
 
 ## OpenTelemetry-Tracing {#opentelemetry-tracing}
 
@@ -77,7 +76,6 @@ Konfigurieren Sie Provider, Sampling, Propagatoren und begrenzten Export, bevor 
 | PHP Server | Der [Server-Leitfaden](https://github.com/durable-workflow/server/blob/2.10.0/docs/observability-context.md) erfordert ein Anwendungsimage mit optionaler API, aktiviertem Schalter und tatsächlichem nullable Schema. |
 | PHP-, Python- und Rust-SDKs | Optionale Task-/Versuchs-Spans und begrenzter Log-Kontext. Dauerhafte Aufruferpropagation erfordert die exakt angekündigte Server-Fähigkeit. Fehlt sie oder ist sie fehlerhaft, entstehen unabhängige Task-Traces. |
 | Nativer Rust Server | Diese PHP-Tracing-Version qualifiziert weder native Carrier noch Katalogkonvertierung. |
-| Cloud | Diese Version enthält kein Cloud-Deployment. Prüfen Sie die Unterstützung der verwalteten Runtime. |
 
 Trace-, Run-, Activity-, Versuchs- und Anfrage-IDs bleiben getrennt. Baggage ist auf eine standardmäßig leere Positivliste beschränkt; Links enthalten kein Baggage. Provider und Exporter gehören der Anwendung. Abrupte Beendigung kann Telemetrie verlieren; Replay garantiert keinen genau einmaligen Export. Für Geschäftsergebnisse gilt die dauerhafte History.
 
@@ -222,7 +220,7 @@ Führen Sie diese Konfiguration mit `config/waterline.php` zusammen:
 
 Stellen Sie die aufgelöste Host-Konfiguration bereit und bauen Sie den Cache mit `php artisan config:cache` neu auf. Allein eine Umgebungsänderung aktualisiert keine zwischengespeicherten oder wörtlich gesetzten Werte. Installieren Sie das qualifizierte Paket und veröffentlichen Sie passende Assets nach den üblichen [Installationsschritten](./waterline-operator-api.md#installation). Verweigerte Schreibzugriffe liefern HTTP 403 mit `reason=waterline_action_forbidden` oder `reason=waterline_read_only` und einer `capability`. Die Oberfläche verbirgt nicht verfügbare Laufaktionen und erläutert deaktivierte Aktionen/Zeitplan-Steuerelemente; das Backend schützt auch alte und laufgenaue Änderungs-URLs.
 
-Dies sind **Benutzerkontrollen des eingebetteten Hosts**. Der Servicemodus verwendet weiterhin `WATERLINE_ACCESS_MODE=read_only` und die Rechte des Upstream-Tokens statt Laravel-Gates des Hosts. Die Funktion ändert keine SDK/Core-Mindestabhängigkeit und konfiguriert Cloud Managed Waterline nicht.
+Dies sind **Benutzerkontrollen des eingebetteten Hosts**. Der Servicemodus verwendet weiterhin `WATERLINE_ACCESS_MODE=read_only` und die Rechte des Upstream-Tokens statt Laravel-Gates des Hosts.
 
 ### Waterline-Dienst {#waterline-service}
 
@@ -322,14 +320,6 @@ php artisan config:cache
 
 Wenn das Banner von `.env` abweicht, prüfen Sie die aufgelöste Waterline-Konfiguration. Der Cache bleibt bis zur Neuerstellung wirksam. Aktualisieren Sie im eigenständigen Service-Modus die Waterline-Deployment-Umgebung und erstellen oder deployen Sie den Waterline-Container neu, damit er die Werte lädt. Dies sind Waterline-Anzeigeeinstellungen; wenden Sie sie auf den oben beschriebenen Waterline-Service an.
 
-### Cloud Managed Waterline {#cloud-managed-waterline}
-
-Cloud-Kunden öffnen Cloud Managed Waterline über die Namespace-bezogene verwaltete Operatoroberfläche. Sie stellen Waterline, Server, PHP oder interne Endpunkte weder bereit noch konfigurieren sie diese und pflegen keine zweite Waterline-Anmeldung. Die obigen Anweisungen zu selbst gehostetem Image, `WATERLINE_*`, Servertoken, Datenbank und äußerer Authentifizierung gelten für diesen Weg nicht.
-
-Die Cloud-Authentifizierung des Kunden legt die Operatoridentität fest. Die Autorisierung über Cloud-Organisation, Projekt, Umgebung und Namespace bestimmt, welchen verwalteten Waterline-Bereich diese Identität öffnen kann. Innerhalb dieser Grenze können Operatoren Workflow-Listen und Suche, Laufdetails und dauerhafte Historie, Namespace-Zustand und die für ihre Rolle unterstützten Aktionen verwenden. Die verwaltete Oberfläche bleibt auf den ausgewählten Namespace beschränkt und vereinigt keine Daten anderer Umgebungen oder Namespaces.
-
-Mutationen sind rollenbeschränkt. Cloud ordnet jede unterstützte Operatormutation in seinen Auditdaten dem authentifizierten Cloud-Akteur zu. Der resultierende dauerhafte Workflow-Übergang bleibt in der Historie sichtbar. Beispielsweise wird eine erfolgreiche Archivierung in Cloud-Auditdaten zugeordnet und zeichnet das dauerhafte Historienereignis `WorkflowArchived` auf. Operatoren benötigen dafür weder private Laufzeitzugangsdaten noch Kenntnisse der internen Bereitstellung der verwalteten Laufzeit.
-
 ## Listen- und Detail-API {#list-and-detail-api}
 
 Waterlines Listenansichten (`/waterline/api/flows/{bucket}`) und der Detailendpunkt für ausgewählte Läufe (`/waterline/api/flows/{id}`) liefern typisierte JSON-Verträge, die Sie direkt aus eigenen Dashboards oder Skripten nutzen können. Die [Waterline-Operator-API-Referenz](./waterline-operator-api.md) dokumentiert Endpunktliste, Feldfamilien ausgewählter Läufe, Historienexport, Handlungsmöglichkeiten, Zeitpläne, gespeicherte Ansichten, Einstellungen und den Operatoraktionsvertrag.
@@ -368,7 +358,7 @@ Operatoren können Workflows direkt aus der Detailansicht abbrechen, terminieren
 
 Im Dienstmodus leitet Waterline unterstützte Befehle über das PHP-SDK weiter. Mutationen erfordern sowohl `WATERLINE_ACCESS_MODE=operator` als auch Serverzugangsdaten mit Berechtigung für den Befehl. Ist Waterline nicht bereitgestellt, können Operatoren immer direkt Server-API oder CLI verwenden.
 
-In Cloud Managed Waterline begrenzen Cloud-Rolle und Namespace-Autorisierung jede unterstützte Mutation. Die authentifizierte Cloud-Identität liefert die Auditzuordnung. Kunden konfigurieren für die verwaltete Oberfläche keine Waterline-zu-Server-Zugangsdaten.
+Kunden konfigurieren für die verwaltete Oberfläche keine Waterline-zu-Server-Zugangsdaten.
 
 ## Verwandte Leitfäden {#related-guides}
 

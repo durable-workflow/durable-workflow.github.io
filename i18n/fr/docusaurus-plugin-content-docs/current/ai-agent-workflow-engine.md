@@ -89,15 +89,9 @@ Leur code applicatif n’embarque pas Laravel et ne devient pas une application 
 Trois choix de déploiement et de plan de contrôle existent :
 
 1. **Autonome :** auto-hébergez le serveur publié et connectez des workers SDK
-   natifs. Consultez le [serveur autonome](/docs/polyglot/server/).
-2. **Embarqué :** installez le moteur PHP dans une application Laravel et
-   réutilisez ses files, sa base de données, sa configuration et son déploiement.
-   Ce parcours natif Laravel est une option distinctive, sans définir à lui seul la plateforme.
-3. **Durable Workflow Cloud :** provisionnez un espace de noms géré. Cloud
-   exploite le runtime d’orchestration, l’état, l’historique, les planifications,
-   le placement et la reprise. Les équipes applicatives exécutent les clients
-   SDK et workers. Un Server auto-hébergé ne se raccorde pas à Cloud. Évaluez
-   uniquement le contrat exact du [runtime Cloud géré](/docs/polyglot/cloud-control-plane/).
+   natifs. Consultez le [serveur autonome](/docs/polyglot/server/). 2. **Embarqué :** installez le moteur PHP dans une application Laravel et
+   réutilisez ses files, sa base de données, sa configuration et son déploiement. Ce parcours natif Laravel est une option distinctive, sans définir à lui seul la plateforme. 3. Les équipes applicatives exécutent les clients
+   SDK et workers.
 
 ## Fonctionnalités disponibles {#what-exists-now}
 
@@ -121,9 +115,6 @@ production sont plus récents que ceux des plateformes d’exécution durable
 établies. Évaluez les capacités exactes et le périmètre d’exploitation documentés
 pour le déploiement envisagé.
 
-Durable Workflow 2.0 est pertinent si l’exploitation par des agents,
-l’auto-hébergement, un protocole public HTTP+JSON accessible, le choix entre
-mode autonome, embarqué et Cloud géré, ou un cœur PHP lisible sont décisifs.
 La comparaison porte sur l’adéquation et la maturité, sans remettre en cause
 le fait que les deux produits implémentent une exécution durable par relecture.
 
@@ -136,7 +127,6 @@ le fait que les deux produits implémentent une exécution durable par relecture
 - le code de workflow et d’application Python, Rust et PHP doit partager un
   modèle d’exécution durable et un contrat de codec
 - l’auto-hébergement ou le choix entre mode autonome, embarqué Laravel et contrat
-  actuel précis du runtime Cloud géré présente un intérêt
 - l’équipe peut vérifier ses versions minimales et capacités requises dans les
   manifestes du runtime publié
 
@@ -148,5 +138,4 @@ Ne le choisissez pas encore lorsque :
   davantage de preuves de production accumulées que la version actuelle
 - elle exige des capacités gérées, régions, SLA, certifications, connexions
   privées, engagements de responsabilité worker/runtime ou autres garanties
-  au-delà du [contrat Durable Workflow Cloud actuel](/docs/polyglot/cloud-control-plane/)
   exact

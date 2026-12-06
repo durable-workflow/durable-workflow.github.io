@@ -10,8 +10,6 @@
 .startLink:hover { text-decoration: none; color: var(--dw-action); }
 .startLink strong { font-weight: 600; }
 .startLink small { display: block; color: var(--dw-muted); margin-top: .25rem; font-size: .8125rem; }
-.cardNote { margin: 1rem 0 0; color: var(--dw-muted); font-size: .8125rem; }
-.cloudSection { padding-top: 2rem; padding-bottom: 5rem; }
 @media (max-width: 996px) {
   .heroBanner { padding: 3.5rem 0; }
   .heroGrid { gap: 2rem; grid-template-columns: 1.1fr 1fr; }
@@ -21,5 +19,4 @@
   .heroBanner h1 { font-size: clamp(2.75rem, 11vw, 3.5rem); }
   .startCard { padding: 1.5rem; }
   .buttons { flex-direction: column; align-items: stretch; }
-  .cloudSection { padding-bottom: 3rem; }
 }

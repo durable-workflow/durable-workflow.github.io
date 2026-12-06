@@ -795,7 +795,7 @@ Server gère la rétention. Aucune route de suppression cliente n’existe. L’
 | SDK Rust | Téléversement/récupération automatiques découverts avec références opaques. | Server. |
 | HTTP direct | Téléversement/récupération explicites et référence renvoyée dans un champ de charge pris en charge. | Server. |
 
-Tous les SDK exigent un transport du runtime compatible et disponible. Les utilitaires fournisseur servent aux intégrations de stockage embarquées ou directes appartenant à l’application. Leur présence ne fait pas des enveloppes fournisseur un format d’entrée pris en charge par Server ou Cloud.
+Tous les SDK exigent un transport du runtime compatible et disponible. Les utilitaires fournisseur servent aux intégrations de stockage embarquées ou directes appartenant à l’application.
 
 Le contrat complet d’autorité des requêtes, de résolution des espaces de noms, d’identifiants par rôle et d’enregistrement des workers figure dans [Espaces de noms, authentification et enregistrement des workers](/docs/polyglot/namespace-auth-workers).
 

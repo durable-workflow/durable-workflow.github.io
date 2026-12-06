@@ -13,8 +13,7 @@ and keep existing v1 runs on the v1 engine until they finish.
 
 Use [Laravel Adoption and Runtime Transition](/docs/laravel-adoption/) first
 when the destination is not yet chosen or when Laravel framework integration is
-part of the decision. This page is the self-hosted Server runbook after that
-choice; it is not the Cloud migration path.
+part of the decision.
 
 The migration is an adoption path, not an in-place database move. The
 standalone server owns new control-plane starts, durable history, schedules,
@@ -32,10 +31,7 @@ continue to own workflow and activity code.
   new v2 runs. See the <a href="/docs/polyglot/avro-value-protocol/">Avro Value protocol</a>.
 </div>
 
-This is a self-hosted migration guide. It does not turn the embedded deployment
-into a Cloud namespace, and the resulting Server is not attached to Durable
-Workflow Cloud. For the separate managed-service choice, see
-[Cloud Managed Runtime](/docs/polyglot/cloud-control-plane).
+This is a self-hosted migration guide.
 
 ## Current Boundary
 

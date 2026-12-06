@@ -114,7 +114,6 @@ let approve = workflows
 - **バージョン管理**。変更したワークフローコードをデプロイする前に、`ctx.patched` とリプレイテスト (`durable_workflow::testing`) を使います。
 - **inbox と outbox のパターン**。メッセージストリームは受信メッセージを順序どおりに運び、副作用は1回だけ記録されます。
 - **ポリグロット Worker**。ペイロードは1つの Avro 値スキーマを使うため、同じワークフローから PHP、Python、Rust で書いたアクティビティを呼べます。
-- **専用のランタイム**。セルフホストの [Server](./server.md) または Durable Workflow Cloud が履歴、タイマー、タスクキューを保持し、**Waterline** がすべての実行とその履歴、失敗を表示します。
 
 ## インストール {#install}
 

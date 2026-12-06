@@ -20,7 +20,7 @@ keywords:
 
 Dieser Leitfaden beschreibt den betrieblichen Vertrag von Durable Workflow v2: blockierende und hinweisende Rollout-Diagnosen, Queue-Fakten in Waterline gegenüber Worker-Telemetrie, Prüfung von Neubau und Export sowie abgedeckte Bereitstellungsformen.
 
-Diese Bereitstellungs- und Wiederherstellungsverfahren gelten für eingebettetes Laravel und selbst betriebenen Server. Cloud ist ein eigener verwalteter Dienst und betreibt Persistenz, Einzelregionsplatzierung, Sicherung und Wiederherstellung. Kunden betreiben SDK-Clients und Worker über die Namespace-URL. Dieser Leitfaden verbindet keinen Server mit Cloud; siehe [Cloud-Laufzeit](/docs/polyglot/cloud-control-plane).
+Diese Bereitstellungs- und Wiederherstellungsverfahren gelten für eingebettetes Laravel und selbst betriebenen Server. Kunden betreiben SDK-Clients und Worker über die Namespace-URL.
 
 ## Maßgebliche Oberflächen {#source-of-truth-surfaces}
 
@@ -404,7 +404,7 @@ Sicherung, Wiederherstellung und Notfallwiederanlauf gehören zum Betriebsrahmen
 4. Prüfung: `/api/ready` oder `/waterline/api/v2/health`, gegebenenfalls `/api/cluster/info`, repräsentative Worker-Registrierung und Historienexport aus wiederhergestelltem Zustand.
 5. Reparatur: Projektionen und gegebenenfalls Vertrags-Backfill; Queue-, Kompatibilitäts- und Reparaturmetriken müssen vor Gesundmeldung zum Basiswert zurückkehren.
 
-Mehrregionenbetrieb und Split Brain bleiben außerhalb des 2.0-Rahmens. Der [Selbstbetriebsleitfaden](/docs/deployment#activepassive-multi-region) enthält Aktiv/passiv nur zur betreuten Evaluierung, ohne selbstbediente Replikations-, Failover-, Failback-, RPO- oder RTO-Garantien. Der [Cloud-Vertrag](/docs/polyglot/cloud-control-plane) betreibt ebenfalls jeden Namespace in einer Region ohne Zusage regionsübergreifender Replikation oder Umschaltung.
+Mehrregionenbetrieb und Split Brain bleiben außerhalb des 2.0-Rahmens. Der [Selbstbetriebsleitfaden](/docs/deployment#activepassive-multi-region) enthält Aktiv/passiv nur zur betreuten Evaluierung, ohne selbstbediente Replikations-, Failover-, Failback-, RPO- oder RTO-Garantien.
 
 Auch der Rhythmus von Wiederherstellungsproben gehört zum öffentlichen Vertrag. Erproben Sie das Verfahren mindestens:
 

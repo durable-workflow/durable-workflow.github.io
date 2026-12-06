@@ -16,10 +16,7 @@ keywords:
 # Migrer vers 2.0 {#migrating-to-20}
 
 Ce guide couvre les changements essentiels pour passer une application Laravel
-v1 existante à v2. Choisissez d'abord si Laravel garde la responsabilité du
-runtime ou se connecte à Cloud ou Server auto-hébergé via le SDK PHP dans le
-[guide d'adoption Laravel et de transition du runtime](/docs/laravel-adoption/).
-Cette page détaille ensuite la migration du paquet embarqué v1 vers v2.
+v1 existante à v2. Cette page détaille ensuite la migration du paquet embarqué v1 vers v2.
 
 ## Procédure de mise à niveau {#upgrade-procedure}
 

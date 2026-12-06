@@ -262,7 +262,7 @@ Waterline affiche les échecs de limite structurelle dans la table des exception
 
 ## Limites du mode service {#server-request-boundary-limits}
 
-Les limites HTTP de Server et Cloud sont distinctes de ces contrôles Laravel embarqués. Consultez la [référence des requêtes du Server](../polyglot/server-config-reference.md#server-request-boundary-limits).
+Consultez la [référence des requêtes du Server](../polyglot/server-config-reference.md#server-request-boundary-limits).
 
 Pour les noms et identifiants des commandes des workers natifs, consultez les [limites par champ](../polyglot/server-config-reference.md#native-worker-command-name-limits).
 

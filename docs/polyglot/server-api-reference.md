@@ -822,7 +822,7 @@ export containing a reference is not a self-contained backup of its bytes.
 
 All SDK rows require an available compatible runtime transport. Provider driver
 helpers serve application-owned embedded/direct storage integrations. Their
-availability does not make provider envelopes a supported Server or Cloud ingress
+availability does not make provider envelopes a supported Server ingress
 format.
 
 For the full request-authority contract, including namespace resolution,

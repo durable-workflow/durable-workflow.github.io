@@ -1,129 +1,320 @@
 {
-  "theme.SearchPage.existingResultsTitle": {"message": "Resultados de búsqueda de «{query}»"},
-  "theme.SearchPage.emptyResultsTitle": {"message": "Buscar en la documentación"},
-  "theme.SearchPage.searchContext.everywhere": {"message": "En todas partes"},
-  "theme.SearchPage.documentsFound.plurals": {"message": "Se ha encontrado {count} documento|Se han encontrado {count} documentos"},
-  "theme.SearchPage.noResultsText": {"message": "No se han encontrado documentos"},
-  "theme.SearchBar.noResultsText": {"message": "No hay resultados"},
-  "theme.SearchBar.seeAllOutsideContext": {"message": "Ver todos los resultados fuera de «{context}»"},
-  "theme.SearchBar.searchInContext": {"message": "Ver todos los resultados en «{context}»"},
-  "theme.SearchBar.seeAll": {"message": "Ver todos los resultados"},
-  "theme.SearchBar.label": {"message": "Buscar"},
-  "docs.translationFallback": {"message": "Esta página está disponible en inglés."},
-  "docs.readInEnglish": {"message": "Leer en inglés"},
-  "homepage.tagline": {"message": "Ejecución duradera para PHP, Python, Rust y Go."},
-  "homepage.getStarted": {"message": "Empieza aquí"},
-  "homepage.deploymentModes": {"message": "Elige un modelo de despliegue"},
-  "homepage.description": {"message": "Plataforma de ejecución duradera para PHP, Python, Rust y Go (versión preliminar), disponible como Cloud gestionado, Server autogestionado o entorno integrado en Laravel."},
-  "homepage.cloudDescription": {"message": "Ejecución gestionada: Cloud Dev a $0.075/hora, con un máximo de $50/mes y sin cargos por workflow."},
-  "homepage.cloudTerms": {"message": "Precios en USD por runtime, facturación por minuto mientras está aprovisionado, con un mínimo de $2 por mes activo y 5 GB de almacenamiento incluidos. Dev no tiene SLA de disponibilidad."},
-  "homepage.features.languages.title": {"message": "Desarrolla con PHP, Python, Rust o Go"},
-  "homepage.features.languages.description": {"message": "Crea clientes, workflows y actividades con SDK oficiales que comparten un protocolo público y un modelo de datos Avro portable."},
-  "homepage.features.runtime.title": {"message": "Elige quién opera el entorno"},
-  "homepage.features.runtime.description": {"message": "Usa Durable Workflow Cloud, ejecuta un Server independiente o conserva el entorno integrado dentro de tu aplicación Laravel."},
-  "homepage.features.recovery.title": {"message": "Recupera el trabajo después de un fallo"},
-  "homepage.features.recovery.description": {"message": "El historial duradero, la reproducción determinista, los temporizadores, los reintentos, las señales, las actualizaciones, los workflows hijos y las sagas permiten continuar procesos largos."},
-  "promotion.eyebrow": {"message": "Entorno de ejecución gestionado"},
-  "promotion.title": {"message": "Durable Workflow Cloud"},
-  "promotion.pricing": {"message": "Ver precios de Cloud Dev"},
-  "navbar.github.repository": {"message": "Repositorio de GitHub"},
-  "navbar.github.starRepository": {"message": "Dale una estrella a Durable Workflow en GitHub"},
-  "navbar.github.repositoryStars": {"message": "{repository} ({count} estrellas)"},
-  "navbar.github.starCount": {"message": "Estrellas en GitHub: {count}"},
-  "navbar.github.stars": {"message": "Estrellas en GitHub"},
-  "authority.identity": {"message": "La autoridad legible por máquina se publica en {manifest} con el esquema {schema}, versión {version}."},
-  "protocolCatalog.specId": {"message": "ID de especificación"},
-  "protocolCatalog.publicSpec": {"message": "Especificación pública"},
-  "protocolCatalog.formatStatus": {"message": "Formato y estado"},
-  "protocolCatalog.owner": {"message": "Contrato responsable"},
-  "protocolCatalog.objectFamilies": {"message": "Familias de objetos y contratos responsables"},
-  "workerAuthority.title": {"message": "Funciones de las autoridades del protocolo de workers"},
-  "workerAuthority.description": {"message": "El descubrimiento del runtime y la cualificación de conformidad utilizan autoridades de protocolo distintas. Elige la fila correspondiente a tu tarea. Que coincida la etiqueta de versión no convierte una referencia histórica versionada en un alias de la autoridad de Server sin versión."},
-  "workerAuthority.role": {"message": "Función"},
-  "workerAuthority.marker": {"message": "Marcador actual"},
-  "workerAuthority.resolver": {"message": "Autoridad de resolución"},
-  "workerAuthority.currentServer": {"message": "Protocolo actual de Server publicado"},
-  "workerAuthority.serverMirrors": {"message": "Copias sin versión respaldadas por Server:"},
-  "workerAuthority.currentConformance": {"message": "Objetivo actual de conformidad de Workflow"},
-  "workerAuthority.suiteTarget": {"message": "La suite {suite} tiene como objetivo el protocolo {protocol}"},
-  "workerAuthority.fixtures": {"message": "Fixtures versionados vinculados a una huella:"},
-  "workerAuthority.historicalConformance": {"message": "Vinculaciones históricas de conformidad conservadas"},
-  "workerAuthority.historicalBindings": {"message": "Vinculaciones marcadas como {marker} para los protocolos {protocols}"},
-  "workerAuthority.historicalRecords": {"message": "Registros inmutables de resolución y huellas en el"},
-  "workerAuthority.manifest": {"message": "manifiesto de conformidad"},
-  "cliInstall.windowsNote": {"message": "Se instala en %USERPROFILE%\\.durable-workflow\\bin y añade esa ruta al PATH de tu usuario."},
-  "cliInstall.unixNote": {"message": "Se instala en ~/.local/bin. Configura DURABLE_WORKFLOW_INSTALL_DIR para usar otra ubicación."},
-  "cliInstall.detected": {"message": "Se ha detectado {platform}."},
-  "cliInstall.switchBack": {"message": "Volver a la plataforma detectada"},
-  "cliInstall.verification": {"message": "El instalador verifica el manifiesto SHA256SUMS de la versión antes de escribir el binario."},
-  "cliInstall.directDownload": {"message": "O descarga directamente el binario"},
-  "cliInstall.fromRelease": {"message": "de la"},
-  "cliInstall.stableRelease": {"message": "versión estable"},
-  "simulator.try": {"message": "¡Pruébalo!"},
-  "simulator.play": {"message": "▶ Ejecutar"},
-  "simulator.reset": {"message": "🔄 Reiniciar"},
-  "simulator.stop": {"message": "⏹ Detener"},
-  "simulator.ready": {"message": "⏸️ Listo"},
-  "simulator.pending": {"message": "⏳ Pendiente"},
-  "simulator.running": {"message": "▶️ En ejecución"},
-  "simulator.runningArrow": {"message": "▶️ En ejecución..."},
-  "simulator.runningHourglass": {"message": "⏳ En ejecución..."},
-  "simulator.completed": {"message": "✅ Completado"},
-  "simulator.executing": {"message": "Ejecutando:"},
-  "simulator.output": {"message": "Resultado:"},
-  "simulator.mode": {"message": "Modo:"},
-  "simulator.mode.series": {"message": "En serie"},
-  "simulator.mode.mix": {"message": "Mixto"},
-  "simulator.mode.parallel": {"message": "En paralelo"},
-  "simulator.passingData.title": {"message": "Simulador de Hola mundo"},
-  "simulator.series.title": {"message": "Ejecución en serie"},
-  "simulator.timer.title": {"message": "Simulador de ejecución de temporizadores"},
-  "simulator.signal.title": {"message": "Simulador de ejecución de señales"},
-  "simulator.signalTimer.title": {"message": "Simulador de señal y temporizador"},
-  "simulator.query.title": {"message": "Simulador de consultas y señales"},
-  "simulator.queryAction": {"message": "🔍 Consultar:"},
-  "simulator.signalAccepted": {"message": "Señal {signal} aceptada"},
-  "simulator.signalWaitReceived": {"message": "await() recibió la señal"},
-  "simulator.heartbeat.title": {"message": "Simulador de latidos"},
-  "simulator.waiting": {"message": "⏸️ Esperando..."},
-  "simulator.sendSignal": {"message": "📤 Enviar señal:"},
-  "simulator.waitingSignal": {"message": "⏳ Esperando una señal"},
-  "simulator.waitingSignalTimeout": {"message": "⏳ Esperando una señal o el vencimiento del plazo"},
-  "simulator.timeoutIn": {"message": "El plazo vence en:"},
-  "simulator.signalReceived": {"message": "señal recibida"},
-  "simulator.timeoutReached": {"message": "plazo vencido"},
-  "simulator.withHeartbeat": {"message": "Con latidos"},
-  "simulator.withoutHeartbeat": {"message": "Sin latidos"},
-  "simulator.loopIterations": {"message": "Iteraciones del bucle:"},
-  "simulator.totalTime": {"message": "Tiempo total:"},
-  "simulator.heartbeatElapsed": {"message": "Tiempo desde el último latido: {elapsed} / plazo de 5s"},
-  "simulator.noHeartbeat": {"message": "❌ ¡Plazo vencido por falta de latidos!"},
-  "simulator.heartbeatActive": {"message": "💓 Latido activo"},
-  "identity.documentation": {"message": "Documentación"},
-  "identity.durableExecution": {"message": "Ejecución duradera"},
-  "identity.heroTitle": {"message": "Trabajo que sigue adelante."},
-  "identity.startEyebrow": {"message": "Tu próximo paso"},
-  "identity.startTitle": {"message": "Empieza donde desarrollas."},
-  "identity.embedded": {"message": "Integrado en tu aplicación"},
-  "identity.sdkGuide": {"message": "Guía del SDK y referencia de la API"},
-  "identity.sdkPreview": {"message": "versión preliminar"},
-  "identity.sdkPreviewGuide": {"message": "Guía del SDK en versión preliminar, v0.1.0"},
-  "identity.runtimeNote": {"message": "Ejecuta tu propio Server o conéctate a Cloud administrado."},
-  "identity.footerDescription": {"message": "Aloja Server o utiliza Cloud."},
-  "identity.run": {"message": "Ejecución"},
-  "identity.selfHosted": {"message": "Server autogestionado"},
-  "identity.pricing": {"message": "Precios"},
-  "identity.status": {"message": "Estado"},
-  "identity.project": {"message": "Proyecto"},
-  "identity.compatibility": {"message": "Compatibilidad de versiones"},
-  "identity.terms": {"message": "Términos del servicio"},
-  "identity.privacy": {"message": "Política de privacidad"},
-  "identity.statusUnknown": {"message": "Estado desconocido"},
-  "identity.statusOperational": {"message": "Todos los sistemas operativos"},
-  "identity.statusDegraded": {"message": "Servicio degradado"},
-  "identity.statusIncident": {"message": "Incidente del servicio"},
-  "identity.statusMaintenance": {"message": "Mantenimiento"},
-  "identity.statusStale": {"message": "Estado desactualizado"},
-  "identity.statusUnverified": {"message": "Estado sin verificar"},
-  "identity.statusUnavailable": {"message": "Estado no disponible"}
+  "theme.SearchPage.existingResultsTitle": {
+    "message": "Resultados de búsqueda de «{query}»"
+  },
+  "theme.SearchPage.emptyResultsTitle": {
+    "message": "Buscar en la documentación"
+  },
+  "theme.SearchPage.searchContext.everywhere": {
+    "message": "En todas partes"
+  },
+  "theme.SearchPage.documentsFound.plurals": {
+    "message": "Se ha encontrado {count} documento|Se han encontrado {count} documentos"
+  },
+  "theme.SearchPage.noResultsText": {
+    "message": "No se han encontrado documentos"
+  },
+  "theme.SearchBar.noResultsText": {
+    "message": "No hay resultados"
+  },
+  "theme.SearchBar.seeAllOutsideContext": {
+    "message": "Ver todos los resultados fuera de «{context}»"
+  },
+  "theme.SearchBar.searchInContext": {
+    "message": "Ver todos los resultados en «{context}»"
+  },
+  "theme.SearchBar.seeAll": {
+    "message": "Ver todos los resultados"
+  },
+  "theme.SearchBar.label": {
+    "message": "Buscar"
+  },
+  "docs.translationFallback": {
+    "message": "Esta página está disponible en inglés."
+  },
+  "docs.readInEnglish": {
+    "message": "Leer en inglés"
+  },
+  "homepage.tagline": {
+    "message": "Ejecución duradera para PHP, Python, Rust y Go."
+  },
+  "homepage.getStarted": {
+    "message": "Empieza aquí"
+  },
+  "homepage.deploymentModes": {
+    "message": "Elige un modelo de despliegue"
+  },
+  "homepage.features.languages.title": {
+    "message": "Desarrolla con PHP, Python, Rust o Go"
+  },
+  "homepage.features.languages.description": {
+    "message": "Crea clientes, workflows y actividades con SDK oficiales que comparten un protocolo público y un modelo de datos Avro portable."
+  },
+  "homepage.features.runtime.title": {
+    "message": "Elige quién opera el entorno"
+  },
+  "homepage.features.recovery.title": {
+    "message": "Recupera el trabajo después de un fallo"
+  },
+  "homepage.features.recovery.description": {
+    "message": "El historial duradero, la reproducción determinista, los temporizadores, los reintentos, las señales, las actualizaciones, los workflows hijos y las sagas permiten continuar procesos largos."
+  },
+  "navbar.github.repository": {
+    "message": "Repositorio de GitHub"
+  },
+  "navbar.github.starRepository": {
+    "message": "Dale una estrella a Durable Workflow en GitHub"
+  },
+  "navbar.github.repositoryStars": {
+    "message": "{repository} ({count} estrellas)"
+  },
+  "navbar.github.starCount": {
+    "message": "Estrellas en GitHub: {count}"
+  },
+  "navbar.github.stars": {
+    "message": "Estrellas en GitHub"
+  },
+  "authority.identity": {
+    "message": "La autoridad legible por máquina se publica en {manifest} con el esquema {schema}, versión {version}."
+  },
+  "protocolCatalog.specId": {
+    "message": "ID de especificación"
+  },
+  "protocolCatalog.publicSpec": {
+    "message": "Especificación pública"
+  },
+  "protocolCatalog.formatStatus": {
+    "message": "Formato y estado"
+  },
+  "protocolCatalog.owner": {
+    "message": "Contrato responsable"
+  },
+  "protocolCatalog.objectFamilies": {
+    "message": "Familias de objetos y contratos responsables"
+  },
+  "workerAuthority.title": {
+    "message": "Funciones de las autoridades del protocolo de workers"
+  },
+  "workerAuthority.description": {
+    "message": "El descubrimiento del runtime y la cualificación de conformidad utilizan autoridades de protocolo distintas. Elige la fila correspondiente a tu tarea. Que coincida la etiqueta de versión no convierte una referencia histórica versionada en un alias de la autoridad de Server sin versión."
+  },
+  "workerAuthority.role": {
+    "message": "Función"
+  },
+  "workerAuthority.marker": {
+    "message": "Marcador actual"
+  },
+  "workerAuthority.resolver": {
+    "message": "Autoridad de resolución"
+  },
+  "workerAuthority.currentServer": {
+    "message": "Protocolo actual de Server publicado"
+  },
+  "workerAuthority.serverMirrors": {
+    "message": "Copias sin versión respaldadas por Server:"
+  },
+  "workerAuthority.currentConformance": {
+    "message": "Objetivo actual de conformidad de Workflow"
+  },
+  "workerAuthority.suiteTarget": {
+    "message": "La suite {suite} tiene como objetivo el protocolo {protocol}"
+  },
+  "workerAuthority.fixtures": {
+    "message": "Fixtures versionados vinculados a una huella:"
+  },
+  "workerAuthority.historicalConformance": {
+    "message": "Vinculaciones históricas de conformidad conservadas"
+  },
+  "workerAuthority.historicalBindings": {
+    "message": "Vinculaciones marcadas como {marker} para los protocolos {protocols}"
+  },
+  "workerAuthority.historicalRecords": {
+    "message": "Registros inmutables de resolución y huellas en el"
+  },
+  "workerAuthority.manifest": {
+    "message": "manifiesto de conformidad"
+  },
+  "cliInstall.windowsNote": {
+    "message": "Se instala en %USERPROFILE%\\.durable-workflow\\bin y añade esa ruta al PATH de tu usuario."
+  },
+  "cliInstall.unixNote": {
+    "message": "Se instala en ~/.local/bin. Configura DURABLE_WORKFLOW_INSTALL_DIR para usar otra ubicación."
+  },
+  "cliInstall.detected": {
+    "message": "Se ha detectado {platform}."
+  },
+  "cliInstall.switchBack": {
+    "message": "Volver a la plataforma detectada"
+  },
+  "cliInstall.verification": {
+    "message": "El instalador verifica el manifiesto SHA256SUMS de la versión antes de escribir el binario."
+  },
+  "cliInstall.directDownload": {
+    "message": "O descarga directamente el binario"
+  },
+  "cliInstall.fromRelease": {
+    "message": "de la"
+  },
+  "cliInstall.stableRelease": {
+    "message": "versión estable"
+  },
+  "simulator.try": {
+    "message": "¡Pruébalo!"
+  },
+  "simulator.play": {
+    "message": "▶ Ejecutar"
+  },
+  "simulator.reset": {
+    "message": "🔄 Reiniciar"
+  },
+  "simulator.stop": {
+    "message": "⏹ Detener"
+  },
+  "simulator.ready": {
+    "message": "⏸️ Listo"
+  },
+  "simulator.pending": {
+    "message": "⏳ Pendiente"
+  },
+  "simulator.running": {
+    "message": "▶️ En ejecución"
+  },
+  "simulator.runningArrow": {
+    "message": "▶️ En ejecución..."
+  },
+  "simulator.runningHourglass": {
+    "message": "⏳ En ejecución..."
+  },
+  "simulator.completed": {
+    "message": "✅ Completado"
+  },
+  "simulator.executing": {
+    "message": "Ejecutando:"
+  },
+  "simulator.output": {
+    "message": "Resultado:"
+  },
+  "simulator.mode": {
+    "message": "Modo:"
+  },
+  "simulator.mode.series": {
+    "message": "En serie"
+  },
+  "simulator.mode.mix": {
+    "message": "Mixto"
+  },
+  "simulator.mode.parallel": {
+    "message": "En paralelo"
+  },
+  "simulator.passingData.title": {
+    "message": "Simulador de Hola mundo"
+  },
+  "simulator.series.title": {
+    "message": "Ejecución en serie"
+  },
+  "simulator.timer.title": {
+    "message": "Simulador de ejecución de temporizadores"
+  },
+  "simulator.signal.title": {
+    "message": "Simulador de ejecución de señales"
+  },
+  "simulator.signalTimer.title": {
+    "message": "Simulador de señal y temporizador"
+  },
+  "simulator.query.title": {
+    "message": "Simulador de consultas y señales"
+  },
+  "simulator.queryAction": {
+    "message": "🔍 Consultar:"
+  },
+  "simulator.signalAccepted": {
+    "message": "Señal {signal} aceptada"
+  },
+  "simulator.signalWaitReceived": {
+    "message": "await() recibió la señal"
+  },
+  "simulator.heartbeat.title": {
+    "message": "Simulador de latidos"
+  },
+  "simulator.waiting": {
+    "message": "⏸️ Esperando..."
+  },
+  "simulator.sendSignal": {
+    "message": "📤 Enviar señal:"
+  },
+  "simulator.waitingSignal": {
+    "message": "⏳ Esperando una señal"
+  },
+  "simulator.waitingSignalTimeout": {
+    "message": "⏳ Esperando una señal o el vencimiento del plazo"
+  },
+  "simulator.timeoutIn": {
+    "message": "El plazo vence en:"
+  },
+  "simulator.signalReceived": {
+    "message": "señal recibida"
+  },
+  "simulator.timeoutReached": {
+    "message": "plazo vencido"
+  },
+  "simulator.withHeartbeat": {
+    "message": "Con latidos"
+  },
+  "simulator.withoutHeartbeat": {
+    "message": "Sin latidos"
+  },
+  "simulator.loopIterations": {
+    "message": "Iteraciones del bucle:"
+  },
+  "simulator.totalTime": {
+    "message": "Tiempo total:"
+  },
+  "simulator.heartbeatElapsed": {
+    "message": "Tiempo desde el último latido: {elapsed} / plazo de 5s"
+  },
+  "simulator.noHeartbeat": {
+    "message": "❌ ¡Plazo vencido por falta de latidos!"
+  },
+  "simulator.heartbeatActive": {
+    "message": "💓 Latido activo"
+  },
+  "identity.documentation": {
+    "message": "Documentación"
+  },
+  "identity.durableExecution": {
+    "message": "Ejecución duradera"
+  },
+  "identity.heroTitle": {
+    "message": "Trabajo que sigue adelante."
+  },
+  "identity.startEyebrow": {
+    "message": "Tu próximo paso"
+  },
+  "identity.startTitle": {
+    "message": "Empieza donde desarrollas."
+  },
+  "identity.embedded": {
+    "message": "Integrado en tu aplicación"
+  },
+  "identity.sdkGuide": {
+    "message": "Guía del SDK y referencia de la API"
+  },
+  "identity.sdkPreview": {
+    "message": "versión preliminar"
+  },
+  "identity.sdkPreviewGuide": {
+    "message": "Guía del SDK en versión preliminar, v0.1.0"
+  },
+  "identity.run": {
+    "message": "Ejecución"
+  },
+  "identity.selfHosted": {
+    "message": "Server autogestionado"
+  },
+  "identity.project": {
+    "message": "Proyecto"
+  },
+  "identity.compatibility": {
+    "message": "Compatibilidad de versiones"
+  }
 }

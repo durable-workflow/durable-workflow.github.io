@@ -20,7 +20,7 @@ keywords:
 
 Este guia define o contrato operacional do Durable Workflow v2. Use-o para decidir quais diagnósticos bloqueiam uma implantação e quais são indicativos, quais dados de filas pertencem ao Waterline ou à telemetria dos workers, como verificar reconstruções e exportações e quais topologias são documentadas.
 
-Estes procedimentos de implantação e recuperação se aplicam ao Laravel incorporado e ao Server autogerenciado. O Durable Workflow Cloud é um serviço gerenciado separado: o Cloud controla persistência, localização em uma região, backups, restauração e recuperação do runtime. Os clientes operam clientes e workers dos SDKs pela URL de seu namespace. Não use este guia para conectar um Server ao Cloud. Consulte [Runtime gerenciado do Cloud](/docs/polyglot/cloud-control-plane) para essa fronteira do cliente.
+Estes procedimentos de implantação e recuperação se aplicam ao Laravel incorporado e ao Server autogerenciado. Os clientes operam clientes e workers dos SDKs pela URL de seu namespace.
 
 ## Interfaces de referência oficial {#source-of-truth-surfaces}
 
@@ -407,7 +407,7 @@ Backups, restauração e recuperação de desastres fazem parte do contrato oper
 4. Verificação: `/api/ready` ou `/waterline/api/v2/health`, `/api/cluster/info` quando aplicável, um registro representativo de worker e uma exportação representativa do estado restaurado.
 5. Reparo posterior: reconstrua projeções, preencha contratos se necessário e confirme que as métricas de fila, compatibilidade e reparo voltem à referência antes de declarar o ambiente saudável.
 
-A operação multirregião e split-brain continuam fora do escopo 2.0 aceito. O [guia de autogerenciamento](/docs/deployment#activepassive-multi-region) mantém arquitetura e procedimentos ativo/passivo apenas para avaliação com suporte. Não garante replicação, failover, retorno, RPO ou RTO de autosserviço. O [contrato atual do Cloud](/docs/polyglot/cloud-control-plane) opera cada namespace em uma região gerenciada e também não promete replicação multirregião, failover regional ou retorno.
+A operação multirregião e split-brain continuam fora do escopo 2.0 aceito. O [guia de autogerenciamento](/docs/deployment#activepassive-multi-region) mantém arquitetura e procedimentos ativo/passivo apenas para avaliação com suporte. Não garante replicação, failover, retorno, RPO ou RTO de autosserviço.
 
 A frequência dos ensaios também faz parte do contrato público. No mínimo, ensaie a sequência documentada:
 

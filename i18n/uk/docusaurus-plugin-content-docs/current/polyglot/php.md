@@ -1,7 +1,6 @@
 ---
 sidebar_position: 9
 title: PHP SDK
-description: Підключення незалежних від фреймворку PHP-застосунків і віддалених workers до самостійно розгорнутого Server або керованого Cloud runtime.
 tags:
   - php
   - sdk
@@ -14,22 +13,14 @@ keywords:
   - PHP клієнт окремого Server
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
-
 # PHP SDK {#php-sdk}
 
-Використовуйте `durable-workflow/sdk`, коли PHP-застосунок або віддалений worker
-підключається до окремого Durable Workflow Server чи runtime URL namespace
-у Durable Workflow Cloud. Цей офіційний SDK не залежить від фреймворку:
+Цей офіційний SDK не залежить від фреймворку:
 він надає клієнт площини керування, автентифікацію, транспорт, публічний codec
 payload, обробник replay та керований життєвий цикл віддаленого worker,
 не потребуючи Laravel або пакета вбудованого рушія.
 
 ## Спробуйте локальний playground Sample App {#try-the-local-sample-app-playground}
-
-Для найкоротшого шляху до написання workflow без Cloud відкрийте
-[`main` у GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
-для поточного Sample App і виконайте:
 
 <!-- docs-example id="sdk.php.sample-app-playground" -->
 ```bash
@@ -47,11 +38,6 @@ scripts/playground php
 Наведені нижче quickstart і довідник API самого пакета залишаються прямим шляхом
 для тих, хто додає SDK до наявного проєкту без Sample App.
 
-<ProductPromotion source="docs-v2-php-sdk">
-Запускайте PHP-клієнти та workers у керованому Cloud namespace з окремими
-обліковими даними для кожної ролі.
-</ProductPromotion>
-
 Покрокові настанови щодо початку роботи, інтеграції з фреймворками, тестування,
 розгортання й діагностики наведено на
 [порталі PHP-розробника](https://php.durable-workflow.com/). Точні сигнатури
@@ -62,10 +48,6 @@ scripts/playground php
 очікуваний результат і smoke-перевірку опублікованого артефакту як єдиний
 перевірений шлях.
 
-Клієнти Cloud використовують runtime URL та namespace, повернуті під час
-підготовки середовища, з окремими обліковими даними клієнта і worker.
-Цю межу підключення описано в
-[керованому Cloud runtime](/docs/polyglot/cloud-control-plane).
 Приклади нижче показують той самий SDK із локальними значеннями
 для самостійно розгорнутого Server.
 
@@ -82,7 +64,6 @@ scripts/playground php
   новіший та Laravel 12.72 або новіший у 12.x, або Laravel 13.41 чи новіший у 13.x
   з PHP 8.3 або новішим
 - Доступний [самостійно розгорнутий Server](/docs/polyglot/server/) або підготовлений
-  [runtime простору імен Cloud](/docs/polyglot/cloud-control-plane)
 
 ## Встановлення {#install}
 
@@ -112,7 +93,6 @@ Quickstart SDK створює чистий Composer-проєкт, визнача
 | Runtime | Значення для `Client` | Формування шляху запиту SDK |
 | --- | --- | --- |
 | Самостійно розгорнутий Server | Адреса origin без шляху, наприклад `http://localhost:8080` | Додає один сегмент `/api`. Користувач не додає `/api` самостійно. |
-| Durable Workflow Cloud | Повний підготовлений URI, наприклад `https://cloud.example/api/runtime/v1/namespaces/<runtime-id>` | Зберігає шлях namespace runtime і додає після нього endpoint `/api`. |
 
 Точні команди й відкритий вихідний код наведено в
 [перевіреному PHP-сценарії](https://php.durable-workflow.com/).
@@ -378,8 +358,6 @@ Worker автоматично оголошує `workflow_entry_arguments_validat
 Той самий пакет містить офіційні інтеграції
 [Laravel service mode](https://github.com/durable-workflow/sdk-php#laravel-service-mode)
 та [Symfony service mode](https://github.com/durable-workflow/sdk-php#symfony-service-mode).
-Вони зберігають dependency injection фреймворку, конфігурацію, логування,
-консольні workers і тестові fakes, підключаючись до Cloud або Server.
 
 Ці інтеграції відрізняються від
 [вбудованих Laravel workflows](/docs/installation/), де

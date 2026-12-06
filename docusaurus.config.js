@@ -216,9 +216,6 @@ const config = {
               {label: 'Go', href: identityLinks.go, preview: true},
             ],
           },
-          {href: identityLinks.cloud, label: 'Cloud', position: 'left'},
-          {href: identityLinks.pricing, label: 'Pricing', position: 'left'},
-          {href: identityLinks.status, label: 'Status', position: 'left'},
           {href: identityLinks.github, label: 'GitHub', position: 'right'},
           {
             to: '/docs/introduction/', label: 'Get started', position: 'right',

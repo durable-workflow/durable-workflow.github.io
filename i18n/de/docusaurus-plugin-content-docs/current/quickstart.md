@@ -20,7 +20,6 @@ keywords:
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
-import ProductPromotion from '@site/src/components/ProductPromotion';
 
 # Schnellstart mit Durable Workflow 2.0 {#durable-workflow-20-quickstart}
 
@@ -35,7 +34,6 @@ import ProductPromotion from '@site/src/components/ProductPromotion';
 **Voraussetzungen:**
 
 - `curl` und ein Terminal
-- Docker für den lokalen Selbstbetrieb oder ein bereitgestellter Durable Workflow Cloud-Namespace
 - eine Sprachumgebung: PHP 8.1+ mit Composer, Python 3.10+ oder Rust 1.86+
 
 Der Dienstmodus benötigt Laravel nicht. Der Weg für eingebettetes Laravel steht am Ende dieses Leitfadens.
@@ -47,21 +45,13 @@ Im [Leitfaden zum Go-SDK](/docs/polyglot/go/#run-from-source) installieren Sie d
 
 | Laufzeitumgebung | Wann sie passt | Nächster Schritt |
 | --- | --- | --- |
-| Durable Workflow Cloud | Durable Workflow soll Laufzeitumgebung, dauerhafte Speicherung und Managed Waterline betreiben. | Folgen Sie dem ausführbaren [ersten Cloud-Workflow](/docs/polyglot/cloud-control-plane/#cloud-first-workflow). Er verbindet die vollständigen PHP-, Python- und Rust-Beispiele mit bereitgestellten Zugangsdaten und einem `completed`-Ergebnis. **Betreiben Sie keinen Server oder separaten Waterline-Dienst.** |
 | Selbst betriebener Server | Sie möchten die Laufzeitumgebung selbst betreiben oder dieses lokale Beispiel mit veröffentlichten Paketen und Images ausführen. | Folgen Sie den Docker- und `curl`-Schritten unten. Waterline wird nur bei Bedarf als separate Betriebsoberfläche bereitgestellt. |
 
-Das folgende Beispiel verwendet einen lokalen Server und benötigt weder ein Konto noch einen Quellcode-Checkout. Cloud nutzt dasselbe SDK- und Worker-Modell. Ersetzen Sie dort die lokale Entwicklungsverbindung durch die bereitgestellten Werte aus der [Cloud-Laufzeitumgebung](/docs/polyglot/cloud-control-plane/).
+Das folgende Beispiel verwendet einen lokalen Server und benötigt weder ein Konto noch einen Quellcode-Checkout.
 
 ## 2. Den lokalen Server starten {#2-start-the-local-server}
 
-<ProductPromotion source="docs-v2-quickstart">
-Sie müssen keinen lokalen Server betreiben: Cloud betreibt Laufzeit,
-Persistenz und Managed Waterline, und dieselben PHP-, Python- oder Rust-Worker
-verbinden sich mit rollenspezifischen Zugangsdaten mit einem bereitgestellten
-Namespace.
-</ProductPromotion>
-
-Überspringen Sie diesen Schritt bei Cloud. Für den Selbstbetrieb klappen Sie die festgelegte Konfiguration auf und führen sie aus. Sie startet einen nativen Server ohne Quellcode mit SQLite und einem Entwicklungstoken.
+Für den Selbstbetrieb klappen Sie die festgelegte Konfiguration auf und führen sie aus. Sie startet einen nativen Server ohne Quellcode mit SQLite und einem Entwicklungstoken.
 
 <details>
 <summary>Das festgelegte Server-Image starten</summary>
@@ -404,7 +394,7 @@ Fahren Sie mit dem [Rust-SDK-Leitfaden](/docs/polyglot/rust/) fort.
 
 ## 4. Den lokalen Server entfernen {#4-clean-up-the-local-server}
 
-Cloud-Nutzer haben keinen lokalen Server zu entfernen. Für das lokale Beispiel:
+Für das lokale Beispiel:
 
 ```bash
 docker rm -f durable-workflow-server
@@ -443,7 +433,6 @@ Konfigurieren Sie mit der [eingebetteten Installation](/docs/installation/) eine
 - Prüfen Sie im [Funktionsindex](/docs/capabilities/) die unterstützten Funktionen Ihrer Laufzeitumgebung und Ihres SDKs.
 - Lesen Sie den Leitfaden zum [PHP-SDK](/docs/polyglot/php/), [Python-SDK](/docs/polyglot/python/) oder [Rust-SDK](/docs/polyglot/rust/).
 - Vergleichen Sie Lebenszyklus, Nachrichten, Zeitpläne, Sichtbarkeit und Worker-Ausführung unter [Client- und Worker-Funktionen](/docs/polyglot/cli-python-parity/).
-- Nutzen Sie die passende Betriebsanleitung für [Cloud](/docs/polyglot/cloud-control-plane/) oder [Server](/docs/polyglot/server/). Ergänzen Sie die [CLI](/docs/polyglot/cli/), wenn Sie Shell-Automatisierung benötigen.
 - Planen Sie sichere Worker-Bereitstellungen mit [Worker-Kompatibilität und Routing](/docs/polyglot/worker-compatibility-routing/) sowie [Build-ID-Rollouts](/docs/polyglot/worker-build-id-rollout/).
 
 Funktionen für eingebettetes Laravel wie Timer, Signale, Abfragen, Aktivitäten und untergeordnete Workflows finden Sie in der [Dokumentation des eingebetteten Modus](/docs/category/embedded/).

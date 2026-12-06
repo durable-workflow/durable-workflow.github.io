@@ -1,7 +1,7 @@
 ---
 sidebar_position: 9
 title: PHP SDK
-description: Connect framework-neutral PHP applications and remote workers to a self-hosted Server or Cloud managed runtime.
+description: Connect framework-neutral PHP applications and remote workers to a self-hosted Server.
 tags:
   - php
   - sdk
@@ -14,20 +14,17 @@ keywords:
   - PHP standalone server client
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
-
 # PHP SDK
 
 Use `durable-workflow/sdk` when a PHP application or remote worker connects to
-the standalone Durable Workflow Server or a Durable Workflow Cloud namespace
-runtime URL. This first-party SDK is framework-neutral: it provides the
+the standalone Durable Workflow Server. This first-party SDK is framework-neutral: it provides the
 control-plane client, authentication, transport, public payload codec, replay
 handler, and managed remote-worker lifecycle without requiring Laravel or the
 embedded engine package.
 
 ## Try the local Sample App playground
 
-For the shortest no-Cloud authoring journey, open the current Sample App
+For the shortest local authoring path, open the current Sample App
 [`main` branch in GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
 and run:
 
@@ -47,11 +44,6 @@ path to structured JSON evidence.
 The package-owned quickstart and API reference below remain the direct path for
 users who want to add the SDK to an existing project without Sample App.
 
-<ProductPromotion source="docs-v2-php-sdk">
-Run PHP clients and workers against a Cloud-managed namespace with separate
-role-scoped credentials.
-</ProductPromotion>
-
 For step-by-step onboarding, framework paths, testing, deployment, and
 troubleshooting, use the authored
 [PHP developer portal](https://php.durable-workflow.com/). For exact
@@ -60,12 +52,6 @@ constructor signatures, return types, and exception classes, use its distinct
 [machine-readable contract](https://php.durable-workflow.com/quickstart-contract.json)
 identifies the package, runtime forms, role credentials, shipped source files,
 expected result, and published-artifact smoke as one tested path.
-
-Cloud customers use the runtime URL and namespace returned during provisioning,
-with separate client and worker credentials. See
-[Cloud Managed Runtime](/docs/polyglot/cloud-control-plane) for that
-connection boundary; the examples below show the same SDK against local
-self-hosted values.
 
 Use `durable-workflow/workflow` for the separate embedded Laravel path, where
 the application owns workflow state in its existing database and executes work
@@ -78,8 +64,7 @@ for the complete ownership comparison.
 - For the Laravel service-mode bridge in PHP SDK 3.10 and later: PHP 8.2 or
   later and Laravel 12.72 or later in 12.x, or Laravel 13.41 or later in 13.x
   with PHP 8.3 or later
-- A reachable [self-hosted Server](/docs/polyglot/server/) or provisioned
-  [Cloud namespace runtime](/docs/polyglot/cloud-control-plane)
+- A reachable [self-hosted Server](/docs/polyglot/server/)
 
 ## Install
 
@@ -109,7 +94,6 @@ Choose only the runtime connection value:
 | Runtime | Value passed to `Client` | SDK request path behavior |
 | --- | --- | --- |
 | Self-hosted Server | Bare origin such as `http://localhost:8080` | Adds one `/api` segment; callers do not append `/api`. |
-| Durable Workflow Cloud | Complete provisioned URI such as `https://cloud.example/api/runtime/v1/namespaces/<runtime-id>` | Preserves the namespace runtime path and appends endpoint `/api` after it. |
 
 Open the [tested PHP path](https://php.durable-workflow.com/) for the exact
 commands and visible source. Client operations read
@@ -378,7 +362,7 @@ The same package ships first-party
 and
 [Symfony service-mode](https://github.com/durable-workflow/sdk-php#symfony-service-mode)
 bridges. They retain framework dependency injection, configuration, logging,
-console workers, and test fakes while connecting to Cloud or Server.
+console workers, and test fakes while connecting to Server.
 
 Those bridges are distinct from
 [embedded Laravel workflows](/docs/installation/), where

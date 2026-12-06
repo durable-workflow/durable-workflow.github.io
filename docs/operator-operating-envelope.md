@@ -25,13 +25,7 @@ rebuild and export workflows, and which deployment shapes are part of the
 documented operating envelope.
 
 The deployment and recovery procedures here apply to embedded Laravel and
-self-hosted Server. Durable Workflow Cloud is a separate managed service: Cloud
-owns runtime persistence, single-region placement, backup, restore, and
-recovery, while
-customers operate SDK clients and workers through the namespace runtime URL.
-Do not use this guide to attach a Server to Cloud; use the
-[Cloud Managed Runtime](/docs/polyglot/cloud-control-plane) guide for that
-customer boundary.
+self-hosted Server.
 
 ## Source-of-truth surfaces
 
@@ -656,10 +650,7 @@ Multi-region operation and split-brain behavior remain outside the supported
 [self-hosting guide](/docs/deployment#activepassive-multi-region) retains
 active/passive architecture and runbook material only for support-led
 evaluation; it does not establish self-serve replication, failover, failback,
-RPO, or RTO guarantees. The current
-[Cloud managed-runtime contract](/docs/polyglot/cloud-control-plane)
-operates each namespace in one managed region and likewise does not promise
-multi-region replication, regional failover, or failback.
+RPO, or RTO guarantees.
 
 Treat restore rehearsal cadence as part of the public operating contract too.
 At minimum, rehearse the documented restore sequence:

@@ -15,8 +15,6 @@ keywords:
 
 # 迁移到 2.0 {#migrating-to-20}
 
-本指南介绍现有 Laravel v1 应用升级至 v2 时的主要变化。首先在 [Laravel 采用与运行时迁移指南](/docs/laravel-adoption/)中选择：继续由 Laravel 拥有运行时，还是通过 PHP SDK 连接 Cloud 或自托管 Server。本页随后提供详细的 v1 到 v2 嵌入式软件包操作流程。
-
 ## 升级流程 {#upgrade-procedure}
 
 ### 升级之前 {#before-upgrading}
@@ -628,4 +626,3 @@ DROP TABLE IF EXISTS workflows;
 - **v2** 将工作流状态存为事件溯源历史及投影（`workflow_instances`、`workflow_runs`、`workflow_history_events`）
 
 将进行中的 v1 工作流转换为 v2 历史，需要从 v1 日志重建事件序列，有数据丢失和重放不一致风险。在 v1 上完成的方式让 v1 工作流在原引擎上安全完成，而新工作立即转向 v2。
-

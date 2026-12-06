@@ -22,7 +22,6 @@ Wählen Sie die zu Ihrer Laufzeit passenden Beispiele:
 
 | Bereitstellungsmodell | Beispielweg |
 | --- | --- |
-| Durable Workflow Cloud | Beginnen Sie mit [Verwaltete Cloud-Laufzeit](/docs/polyglot/cloud-control-plane/) und wählen Sie dann den PHP-, Python- oder Rust-SDK-Leitfaden mit den bereitgestellten Namespace-Zugangsdaten. Cloud-Nutzer betreiben keinen Server. |
 | Selbst gehosteter Dienstmodus | Verwenden Sie den [Durable-Workflow-2.0-Schnellstart](/docs/quickstart/) mit vollständigen PHP-, Python- und Rust-Beispielen aus veröffentlichten Artefakten gegen einen lokalen Server. |
 | Eingebettetes Laravel | Fahren Sie mit dieser Galerie und der [eingebetteten Installation](/docs/installation/) fort. |
 
