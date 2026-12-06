@@ -8,7 +8,7 @@ description: Traslada un despliegue Laravel integrado v2 al servidor independien
 
 Esta guía está dirigida a equipos que ya ejecutan Durable Workflow v2 en una aplicación Laravel y trasladan el tráfico de nuevos workflows al servidor independiente. Si la aplicación sigue en v1, empieza con [Migración a 2.0](/docs/migration) y mantén las ejecuciones v1 existentes en su motor hasta que terminen.
 
-Consulta primero [Adopción de Laravel y transición de runtime](/docs/laravel-adoption/) si aún no has elegido el destino o la integración con Laravel forma parte de la decisión. Esta página es el procedimiento de Server autohospedado después de elegirlo; no es la ruta de migración a Cloud.
+Consulta primero [Adopción de Laravel y transición de runtime](/docs/laravel-adoption/) si aún no has elegido el destino o la integración con Laravel forma parte de la decisión.
 
 La migración es una ruta de adopción, no un traslado de base de datos sobre la misma instalación. El servidor independiente posee los nuevos inicios del plano de control, el historial duradero, las programaciones, los registros de workers y la entrega de tareas por HTTP. Los workers de tu aplicación siguen siendo responsables del código de workflows y actividades.
 
@@ -24,7 +24,7 @@ La migración es una ruta de adopción, no un traslado de base de datos sobre la
   <a href="/docs/polyglot/avro-value-protocol/">protocolo Avro Value</a>.
 </div>
 
-Esta guía de migración es autohospedada. No convierte el despliegue integrado en un espacio de nombres Cloud ni conecta el Server resultante a Durable Workflow Cloud. Para elegir por separado el servicio gestionado, consulta [Runtime gestionado de Cloud](/docs/polyglot/cloud-control-plane).
+Esta guía de migración es autohospedada.
 
 ## Alcance actual {#current-boundary}
 

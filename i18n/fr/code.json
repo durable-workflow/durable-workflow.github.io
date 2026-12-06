@@ -47,15 +47,6 @@
   "homepage.deploymentModes": {
     "message": "Choisir un déploiement"
   },
-  "homepage.description": {
-    "message": "Une plateforme d’exécution durable indépendante des langages pour PHP, Python, Rust et Go (préversion), disponible en Cloud géré, Server auto-hébergé ou runtime Laravel embarqué."
-  },
-  "homepage.cloudDescription": {
-    "message": "Exécution gérée : Cloud Dev à $0.075/heure, plafonné à $50/mois, sans frais par workflow."
-  },
-  "homepage.cloudTerms": {
-    "message": "Prix en USD par runtime, facturation à la minute pendant le provisionnement, avec un minimum de $2 par mois actif et 5 Go de stockage inclus. Dev n’a pas de SLA de disponibilité."
-  },
   "homepage.features.languages.title": {
     "message": "Développez en PHP, Python, Rust ou Go"
   },
@@ -65,23 +56,11 @@
   "homepage.features.runtime.title": {
     "message": "Choisissez qui exploite le runtime"
   },
-  "homepage.features.runtime.description": {
-    "message": "Utilisez Durable Workflow Cloud, exploitez le Server autonome ou gardez le runtime embarqué natif Laravel dans votre application."
-  },
   "homepage.features.recovery.title": {
     "message": "Reprenez après une défaillance"
   },
   "homepage.features.recovery.description": {
     "message": "Historique durable, relecture déterministe, temporisateurs, nouvelles tentatives, signaux, mises à jour, workflows enfants et sagas pour vos processus de longue durée."
-  },
-  "promotion.eyebrow": {
-    "message": "Runtime géré"
-  },
-  "promotion.title": {
-    "message": "Durable Workflow Cloud"
-  },
-  "promotion.pricing": {
-    "message": "Voir les tarifs Cloud Dev"
   },
   "navbar.github.repository": {
     "message": "Dépôt GitHub"
@@ -329,58 +308,16 @@
   "identity.sdkPreviewGuide": {
     "message": "Guide du SDK en préversion, v0.1.0"
   },
-  "identity.runtimeNote": {
-    "message": "Hébergez Server vous-même ou connectez-vous à Cloud géré."
-  },
-  "identity.footerDescription": {
-    "message": "Hébergez Server ou utilisez Cloud."
-  },
   "identity.run": {
     "message": "Exécution"
   },
   "identity.selfHosted": {
     "message": "Server auto-hébergé"
   },
-  "identity.pricing": {
-    "message": "Tarifs"
-  },
-  "identity.status": {
-    "message": "État"
-  },
   "identity.project": {
     "message": "Projet"
   },
   "identity.compatibility": {
     "message": "Compatibilité des versions"
-  },
-  "identity.terms": {
-    "message": "Conditions d’utilisation"
-  },
-  "identity.privacy": {
-    "message": "Politique de confidentialité"
-  },
-  "identity.statusUnknown": {
-    "message": "État inconnu"
-  },
-  "identity.statusOperational": {
-    "message": "Tous les systèmes sont opérationnels"
-  },
-  "identity.statusDegraded": {
-    "message": "Service dégradé"
-  },
-  "identity.statusIncident": {
-    "message": "Incident de service"
-  },
-  "identity.statusMaintenance": {
-    "message": "Maintenance"
-  },
-  "identity.statusStale": {
-    "message": "État obsolète"
-  },
-  "identity.statusUnverified": {
-    "message": "État non vérifié"
-  },
-  "identity.statusUnavailable": {
-    "message": "État indisponible"
   }
 }

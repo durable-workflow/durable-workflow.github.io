@@ -4,7 +4,7 @@ title: Compatibilidad de bases de datos
 
 # Compatibilidad y cualificación de bases de datos
 
-Use esta tabla para elegir bases de datos de Laravel embebido y Server autogestionado. Cloud gestiona su persistencia de runtime. Sus clientes configuran clientes SDK y workers en lugar de una base de datos del runtime.
+Use esta tabla para elegir bases de datos de Laravel embebido y Server autogestionado. Sus clientes configuran clientes SDK y workers en lugar de una base de datos del runtime.
 
 Una base de compatibilidad declarada no demuestra que todas las versiones posteriores estén cualificadas. Las pruebas de código y los artefactos publicados e instalados son evidencias distintas. Esta instantánea vincula el código de Workflow 2.20.3 y los recibos de Server 3.3.2. No cambia la compatibilidad ni establece un intervalo mínimo/máximo probado.
 

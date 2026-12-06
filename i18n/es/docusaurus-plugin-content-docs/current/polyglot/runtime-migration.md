@@ -1,6 +1,5 @@
 ---
 title: "Trasladar cargas entre runtimes"
-description: "Drene las ejecuciones existentes y dirija nuevos inicios entre Server autogestionados y Cloud."
 tags:
   - migration
   - operations
@@ -16,12 +15,10 @@ Dirija nuevos inicios al destino mientras las ejecuciones existentes terminan en
 | Traslado | Preparación del destino |
 | --- | --- |
 | Server autogestionado a otro Server autogestionado | Despliegue el destino con su propia base de datos autoritativa, almacenamiento de payloads y credenciales. Siga la [guía de despliegue](../deployment.md). |
-| Server autogestionado a Cloud | Aprovisione el namespace de destino y compruebe la URL del runtime, credenciales y capacidades devueltas. Siga la [configuración de Cloud](./cloud-control-plane.md). |
-| Cloud a Server autogestionado | Prepare el destino autogestionado y sus workers SDK antes de cambiar el tráfico de la aplicación. Mantenga el origen Cloud aprovisionado mientras se drenan sus ejecuciones. |
 
 ## Preparar ambos runtimes {#prepare}
 
-Registre cada endpoint de origen, namespace, ID de instancia y ejecución, cola de tareas, tipos de workflow/activity y dependencias del almacén de payloads. Conserve una vía de recuperación probada para el almacenamiento autogestionado. Trasladarse desde Cloud no concede acceso a una copia de la base de datos ni copia sus credenciales al destino. Verifique la versión y capacidades reales del destino, credenciales por rol, registros de workers y tipos anunciados.
+Registre cada endpoint de origen, namespace, ID de instancia y ejecución, cola de tareas, tipos de workflow/activity y dependencias del almacén de payloads. Conserve una vía de recuperación probada para el almacenamiento autogestionado. Verifique la versión y capacidades reales del destino, credenciales por rol, registros de workers y tipos anunciados.
 
 ## Cambiar nuevos inicios en grupos pequeños {#cutover}
 
@@ -35,13 +32,13 @@ Registre cada endpoint de origen, namespace, ID de instancia y ejecución, cola 
 
 Exporte el historial que deba conservar, incluida cada ejecución de continuación necesaria, los bytes originales de payload y los codecs. Compruebe integridad y completitud con un consumidor compatible y conserve la identidad exacta del productor. La [guía de exportación y replay](../testing.md#service-sdk-replay) explica las comprobaciones separadas. Los archivos de auditoría no habilitan la importación activa de ejecuciones originadas en Server.
 
-Use el productor que realmente sirve la exportación. Core 2.11.4 por sí solo no califica las exportaciones de Server, CLI incluido, SDK HTTP o Cloud. Siga la [calificación independiente del productor HTTP y la imagen de Server](https://github.com/durable-workflow/server/issues/692). Los paquetes antiguos con pérdida siguen siendo inválidos. No cambie números ni checksums para forzar su aceptación, ni destruya el origen autoritativo mientras la evidencia necesaria no esté disponible o no pueda verificarse.
+Use el productor que realmente sirve la exportación. Siga la [calificación independiente del productor HTTP y la imagen de Server](https://github.com/durable-workflow/server/issues/692). Los paquetes antiguos con pérdida siguen siendo inválidos. No cambie números ni checksums para forzar su aceptación, ni destruya el origen autoritativo mientras la evidencia necesaria no esté disponible o no pueda verificarse.
 
 ## Retirar el origen al final {#retire-source}
 
 Confirme que no quedan ejecuciones no terminales del origen en todos los namespaces relevantes y todas las páginas de listas. Incluya padres/hijos en espera y ejecuciones creadas por productores restantes. Un endpoint sano, una primera página vacía o métricas no disponibles no prueban que no haya trabajo abierto. Confirme que ningún cliente, callback o worker depende del origen y que los archivos necesarios se pueden leer.
 
-Solo entonces retire recursos autogestionados o desaprovisione el runtime Cloud. Los cargos de capacidad Cloud continúan mientras esté aprovisionado, incluso inactivo o drenando. Desaprovisionar elimina datos activos y credenciales; no es pausar y reanudar. Use los términos devueltos por el plan vigente; este procedimiento no crea reembolsos automáticos ni excepciones de facturación.
+Desaprovisionar elimina datos activos y credenciales; no es pausar y reanudar. Use los términos devueltos por el plan vigente; este procedimiento no crea reembolsos automáticos ni excepciones de facturación.
 
 ## Revertir el enrutamiento sin trasladar ejecuciones {#rollback}
 

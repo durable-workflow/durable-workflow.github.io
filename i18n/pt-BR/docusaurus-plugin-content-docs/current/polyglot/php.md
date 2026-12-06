@@ -1,7 +1,6 @@
 ---
 sidebar_position: 9
 title: SDK PHP
-description: Conecte aplicações PHP independentes de framework e workers remotos a um Server sob sua administração ou runtime gerenciado do Cloud.
 tags:
   - php
   - sdk
@@ -14,22 +13,14 @@ keywords:
   - cliente PHP do servidor independente
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
-
 # SDK PHP {#php-sdk}
 
-Use `durable-workflow/sdk` quando uma aplicação PHP ou worker remoto se
-conectar ao Durable Workflow Server independente ou à URL de runtime de um
-namespace do Durable Workflow Cloud. Este SDK de primeira parte é independente
+Este SDK de primeira parte é independente
 de framework: fornece cliente do plano de controle, autenticação, transporte,
 codec público de payload, handler de replay e ciclo de vida gerenciado de
 worker remoto sem exigir Laravel nem o pacote do motor embarcado.
 
 ## Experimentar o playground local da Sample App {#try-the-local-sample-app-playground}
-
-Para o caminho mais curto de autoria sem Cloud, abra a
-[branch `main` atual da Sample App no GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
-e execute:
 
 <!-- docs-example id="sdk.php.sample-app-playground" -->
 ```bash
@@ -48,11 +39,6 @@ O início rápido e a referência da API mantidos pelo pacote abaixo continuam
 sendo o caminho direto para quem deseja adicionar o SDK a um projeto existente
 sem a Sample App.
 
-<ProductPromotion source="docs-v2-php-sdk">
-Execute clientes e workers PHP em um namespace gerenciado pelo Cloud com
-credenciais separadas com escopo por papel.
-</ProductPromotion>
-
 Para integração inicial passo a passo, caminhos de frameworks, testes,
 implantação e solução de problemas, use o
 [portal do desenvolvedor PHP](https://php.durable-workflow.com/). Para
@@ -63,12 +49,6 @@ separada do portal. O
 do portal identifica pacote, formatos de runtime, credenciais por papel,
 arquivos-fonte distribuídos, resultado esperado e teste de fumaça com artefato
 publicado como um único caminho testado.
-
-Clientes do Cloud usam a URL de runtime e o namespace retornados no
-provisionamento, com credenciais separadas de cliente e worker. Veja
-[Runtime gerenciado do Cloud](/docs/polyglot/cloud-control-plane) para esse
-limite de conexão; os exemplos abaixo mostram o mesmo SDK com valores locais
-de infraestrutura própria.
 
 Use `durable-workflow/workflow` para o caminho separado de Laravel embarcado,
 no qual a aplicação possui o estado de workflow em seu banco existente e
@@ -83,7 +63,6 @@ completa de responsabilidades.
   ou posterior e Laravel 12.72 ou posterior na 12.x, ou Laravel 13.41 ou
   posterior na 13.x com PHP 8.3 ou posterior
 - Um [Server sob sua administração](/docs/polyglot/server/) acessível ou
-  [runtime de namespace do Cloud](/docs/polyglot/cloud-control-plane) provisionado
 
 ## Instalar {#install}
 
@@ -114,7 +93,6 @@ Escolha apenas o valor da conexão de runtime:
 | Runtime | Valor passado a `Client` | Comportamento do caminho de requisição do SDK |
 | --- | --- | --- |
 | Server sob sua administração | Origem simples como `http://localhost:8080` | Adiciona um segmento `/api`; chamadores não acrescentam `/api`. |
-| Durable Workflow Cloud | URI provisionado completo como `https://cloud.example/api/runtime/v1/namespaces/<runtime-id>` | Preserva o caminho de runtime do namespace e acrescenta o endpoint `/api` depois dele. |
 
 Abra o [caminho PHP testado](https://php.durable-workflow.com/) para os
 comandos exatos e o código visível. Operações de cliente leem
@@ -385,8 +363,6 @@ Inspecione o original com `Client::describeWorkflow($workflowId, $runId)` e o en
 O mesmo pacote distribui integrações de primeira parte para
 [modo de serviço Laravel](https://github.com/durable-workflow/sdk-php#laravel-service-mode)
 e [modo de serviço Symfony](https://github.com/durable-workflow/sdk-php#symfony-service-mode).
-Elas preservam injeção de dependências, configuração, logging, workers de
-console e fakes de teste do framework enquanto se conectam ao Cloud ou Server.
 
 Essas integrações são distintas de
 [workflows Laravel embarcados](/docs/installation/), nos quais

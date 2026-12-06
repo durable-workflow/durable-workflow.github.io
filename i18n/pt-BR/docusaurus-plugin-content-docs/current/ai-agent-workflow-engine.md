@@ -88,15 +88,9 @@ o código da aplicação não incorpora Laravel nem se torna uma aplicação Lar
 Há três opções de implantação/plano de controle:
 
 1. **Independente:** auto-hospede o servidor publicado e conecte workers
-   nativos dos SDKs. Consulte [Servidor independente](/docs/polyglot/server/).
-2. **Embutido:** instale a engine PHP em uma aplicação Laravel e reutilize
+   nativos dos SDKs. Consulte [Servidor independente](/docs/polyglot/server/). 2. **Embutido:** instale a engine PHP em uma aplicação Laravel e reutilize
    suas filas, banco de dados, configuração e implantação. É um caminho
-   diferenciado e nativo de Laravel, não a categoria inteira da plataforma.
-3. **Durable Workflow Cloud:** provisione um namespace gerenciado. O Cloud
-   opera o runtime de orquestração, estado, histórico, agendamentos, alocação
-   e recuperação, enquanto as equipes executam clientes dos SDKs e workers.
-   Um Server auto-hospedado não é conectado ao Cloud. Avalie somente o contrato
-   exato de [Runtime gerenciado do Cloud](/docs/polyglot/cloud-control-plane/).
+   diferenciado e nativo de Laravel, não a categoria inteira da plataforma. 3.
 
 ## O que existe hoje {#what-exists-now}
 
@@ -119,10 +113,7 @@ produção são mais recentes que os das plataformas de execução durável
 consolidadas. Avalie as capacidades exatas e os limites operacionais
 documentados para a implantação pretendida.
 
-O Durable Workflow 2.0 é atraente quando operação por agentes,
-auto-hospedagem, um protocolo público HTTP+JSON amplamente acessível,
-a escolha entre operação independente, embutida e gerenciada no Cloud,
-ou um núcleo PHP compreensível são fatores decisivos. A comparação é
+A comparação é
 sobre adequação e maturidade, não sobre ambas as opções implementarem
 execução durável baseada em replay.
 
@@ -135,7 +126,6 @@ Escolha o Durable Workflow 2.0 para avaliação quando:
 - o código de workflows/aplicações Python, Rust e PHP precisar compartilhar
   um modelo de execução durável e um contrato de codec;
 - houver valor na auto-hospedagem ou na escolha entre operação independente,
-  embutida em Laravel e o contrato exato do runtime gerenciado atual do Cloud;
 - a equipe puder validar as versões mínimas de capacidade necessárias
   contra os manifestos publicados pelo runtime.
 
@@ -147,4 +137,3 @@ Ainda não o escolha quando:
   ou mais evidências acumuladas de produção do que a versão atual oferece;
 - exigir capacidades gerenciadas, regiões, SLAs, certificações, conectividade
   privada, responsabilidade sobre workers/runtime ou outras garantias além
-  do [contrato atual exato do Durable Workflow Cloud](/docs/polyglot/cloud-control-plane/).

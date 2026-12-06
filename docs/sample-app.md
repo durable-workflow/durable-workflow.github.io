@@ -26,7 +26,6 @@ Choose the examples that match your runtime:
 
 | Deployment model | Example path |
 | --- | --- |
-| Durable Workflow Cloud | Start with [Cloud Managed Runtime](/docs/polyglot/cloud-control-plane/), then choose the PHP, Python, or Rust SDK guide using the provisioned namespace credentials. Cloud users do not run Server. |
 | Self-hosted service mode | Use the [Durable Workflow 2.0 Quickstart](/docs/quickstart/) for complete PHP, Python, and Rust published-artifact examples against a local Server. |
 | Embedded Laravel | Continue with this gallery and [Embedded Installation](/docs/installation/). |
 
@@ -80,7 +79,6 @@ page to the matching runnable workflow.
 | [Side Effects](/docs/features/side-effects) | `App\Workflows\Elapsed\ElapsedTimeWorkflow` (`php artisan app:elapsed`) |
 | [Webhooks](/docs/features/webhooks) | `App\Workflows\Webhooks\WebhookWorkflow` (`php artisan app:webhook`) |
 | [MCP Workflows](/docs/mcp-workflows) | every gallery entry, exposed through `config/workflow_mcp.php` |
-
 
 **Step 1**
 

@@ -4,29 +4,21 @@ title: Despliegues autogestionados
 description: Elige una opción admitida de alojamiento propio de Durable Workflow v2 y el artefacto del que partir.
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
-
 # Despliegues autogestionados {#self-hosting-deployments}
 
-Para cambiar entre runtimes autogestionados o Cloud, siga [trasladar cargas entre runtimes](/docs/polyglot/runtime-migration/). Las ejecuciones existentes permanecen en el origen mientras se trasladan los nuevos inicios.
+Las ejecuciones existentes permanecen en el origen mientras se trasladan los nuevos inicios.
 
 Durable Workflow v2 admite varias topologías autogestionadas. Elige la más
 sencilla que corresponda al entorno que operas y define explícitamente el
 contrato de imagen, base de datos, caché, autenticación, disponibilidad y actualización.
 
 Esta guía cubre la distribución del servidor independiente. Si integras el
-paquete Laravel en tu aplicación, usa sus páginas de instalación y configuración.
-Durable Workflow Cloud es una alternativa gestionada: Cloud opera el entorno,
-persistencia, ubicación y recuperación. Nunca se conecta un Server autogestionado
-a Cloud. Consulta [Entorno gestionado de Cloud](/docs/polyglot/cloud-control-plane).
-El contrato actual de Cloud cubre una sola región y su recuperación. No promete
+paquete Laravel en tu aplicación, usa sus páginas de instalación y configuración. No promete
 replicación multirregión, conmutación regional automática ni retorno a la región original.
 
-La distribución autogestionada de Server no incluye ni opera Waterline.
-Despliégalo por separado si quieres su interfaz de operador y conéctalo a un
+La distribución autogestionada de Server no incluye ni opera Waterline. Despliégalo por separado si quieres su interfaz de operador y conéctalo a un
 namespace de Server siguiendo la
 [guía de despliegue y supervisión de Waterline](/docs/monitoring/#waterline-service).
-Cloud incluye Managed Waterline para su namespace gestionado.
 
 El Server actual es el Server nativo 3.x (`%%artifact.serverDockerHubImage%%`).
 Se ejecuta como un único proceso por nodo: crea y comprueba su propio esquema de
@@ -74,28 +66,17 @@ inicialización describen la topología de PHP 2.x.
 | Evaluación multirregión activo/pasivo | Un despliegue validado de un nodo o clúster pequeño por región, replicación asíncrona de base de datos de activo a reserva y procedimientos revisados de conmutación y retorno | Evaluación de arquitectura con soporte y ensayo específico de recuperación de desastres regionales | Contrato 2.0 autónomo probado, multirregión activo/activo, conmutación automática o sin intervención, replicación síncrona entre regiones (RPO=0), visibilidad activa entre regiones o búsqueda federada, ni colas fijadas a región impuestas por el motor | Antes de depender en producción de replicación, conmutación, retorno, RPO o RTO entre regiones |
 | Topologías con soporte | Diseño revisado para tu entorno | Multirregión autogestionada activo/pasivo o activo/activo, conmutación regional sin intervención, replicación multiescritor RPO=0, programadores duplicados permanentes, seguridad/redes a medida, SLO privados, capas propias y planificación de migración | Operación autónoma mediante copiar y pegar | La propia topología forma parte del riesgo del producto |
 
-<ProductPromotion source="docs-v2-deployment">
-Omite operarlo tú mismo: Cloud opera el runtime, la persistencia, la ubicación
-y la recuperación de un espacio de nombres gestionado, y tus workers PHP,
-Python o Rust se conectan con credenciales separadas por rol.
-</ProductPromotion>
-
 La distribución pública está optimizada para desarrollo local, un nodo en
 producción y clústeres pequeños. Los manifiestos Kubernetes son para equipos que
 ya lo operan. El material [multirregión activo/pasivo](#activepassive-multi-region)
-es una guía de evaluación con soporte, no un contrato 2.0 autónomo probado.
-La conmutación de alta disponibilidad en una región (base de datos gestionada,
+es una guía de evaluación con soporte, no un contrato 2.0 autónomo probado. La conmutación de alta disponibilidad en una región (base de datos gestionada,
 Redis gestionado, pérdida de nodo API o worker y reinicio de programador) requiere
 actualmente soporte mientras su control de evidencia de versión exacta siga
-cerrado. Consulta [Alta disponibilidad y conmutación en una región](#single-region-high-availability-and-failover).
-En alojamiento propio, multirregión activo/activo, conmutación regional automática,
+cerrado. Consulta [Alta disponibilidad y conmutación en una región](#single-region-high-availability-and-failover). En alojamiento propio, multirregión activo/activo, conmutación regional automática,
 programadores duplicados permanentes y validación de proveedores Kubernetes
 requieren soporte por sus dependencias de base de datos, caché, redes, seguridad,
 procesos y actualizaciones. El chart Helm publicado permite empaquetado autónomo
-dentro de los mismos límites bajo responsabilidad del operador. Cloud ofrece
-operación y recuperación gestionadas en una región, sin replicación ni conmutación
-entre regiones. Consulta [Entorno gestionado de Cloud](/docs/polyglot/cloud-control-plane)
-y el [alcance del soporte](/docs/support) comercial.
+dentro de los mismos límites bajo responsabilidad del operador.
 
 ## Entregables de recuperación para producción {#production-recovery-deliverables}
 
@@ -1028,9 +1009,7 @@ invocación y el manifiesto en `single_region_failover_contract` de
 
 Un resultado solo valida interrupción y recuperación contra la imagen publicada
 si supera el control de evidencia anterior. Fallos, resultados parciales o
-ejecutores bloqueados son evidencia diagnóstica, no validación. Incluso una base
-que pasa no convierte el reinicio local de MySQL o Redis en evidencia de la
-promoción de un proveedor Cloud. Conserva junto a ella evidencia nativa del
+ejecutores bloqueados son evidencia diagnóstica, no validación. Conserva junto a ella evidencia nativa del
 proveedor sobre promoción, aislamiento, RPO y tiempo transcurrido antes de
 afirmar alta disponibilidad gestionada.
 
@@ -1151,9 +1130,7 @@ fecha del último ensayo correcto y aislamiento del primario recuperado.
 En alojamiento propio, multirregión activo/pasivo y activo/activo, conmutación
 regional automática, replicación síncrona (RPO=0), visibilidad activa entre
 regiones y colas regionales impuestas por el motor siguen requiriendo
-[soporte](/docs/support), pues la topología es parte del riesgo. El
-[contrato gestionado de Cloud](/docs/polyglot/cloud-control-plane) actual es de
-una región y no aporta esas garantías multirregión.
+[soporte](/docs/support), pues la topología es parte del riesgo.
 
 ## Contrato de disponibilidad {#readiness-contract}
 

@@ -1,6 +1,5 @@
 ---
 sidebar_position: 1
-description: 选择 Durable Workflow Cloud、自托管 Server 或 Laravel 内嵌模式，再用官方 SDK 完成第一个工作流。
 tags:
   - concepts
   - getting-started
@@ -25,14 +24,11 @@ Durable Workflow 2.0 将工作流的状态和历史保存在短生命周期的�
 
 应用通过官方 SDK 使用远程持久运行时。你可以选择由谁运维运行时：
 
-- **[Durable Workflow Cloud](/docs/polyglot/cloud-control-plane/)** 是托管选项。Durable Workflow 负责工作流编排、持久存储和 Managed Waterline。你的团队在已配置的命名空间中运行 SDK 客户端和 Worker。**Cloud 用户无需安装或运行 Durable Workflow Server，也无需部署单独的 Waterline 服务。**
 - **[自托管 Server](/docs/polyglot/server/)** 提供相同的服务接口，由你的团队负责部署、安全、扩容、备份和升级。Waterline 是可选的独立观测服务，连接到由 Server 管理的命名空间。
 
 两种选择提供相同的版本化 HTTP+JSON 控制平面、Worker 协议、命名空间模型和跨语言载荷封装。[部署模式](/docs/polyglot/deployment-modes/)说明各方负责的边界。
 
 ### Laravel 内嵌模式 {#embedded-laravel}
-
-内嵌模式适用于希望在自身基础设施内管理工作流状态、队列、配置和运维工具的 Laravel 应用。它安装 `durable-workflow/workflow`，无需连接 Cloud 或运行单独的 Server。内嵌 Waterline 包在应用进程内读取该应用管理的状态。
 
 如果你希望由应用直接管理运行时，请从[内嵌模式安装](/docs/installation/)开始。
 
@@ -50,13 +46,10 @@ Durable Workflow 2.0 将工作流的状态和历史保存在短生命周期的�
 
 [快速开始](/docs/quickstart/)先说明目标、运行时选择、前提条件、所需时间和预期结果。PHP、Python 和 Rust 都有完整可执行的路径，每次只显示你选择的语言。
 
-本地自托管路径使用已发布的包和镜像，无需获取产品源码。Cloud 路径使用托管命名空间的连接信息，无需运行 Server。
-
 ## 服务模式的组成 {#how-service-mode-fits-together}
 
 服务模式部署包含三部分：
 
-- **运行时**管理持久状态、命令与历史记录、任务匹配、定时器、调度、命名空间和认证协议。托管命名空间由 Cloud 运维，自托管运行时由你的团队运维。
 - **应用 Worker**通过 PHP、Python 或 Rust SDK，或 [Go SDK 预览版](/docs/polyglot/go/)，执行工作流和活动代码。它们可以与应用一起部署，也可以作为独立服务部署，并独立于运行时扩容。
 - **客户端与运维工具**通过 SDK、`dw` CLI、HTTP API、机器可读模式、Waterline 和智能体接口，启动、检查和控制同一份运行时状态。
 
@@ -70,8 +63,6 @@ Durable Workflow 2.0 将工作流的状态和历史保存在短生命周期的�
 
 - **服务模式与多语言**：阅读[快速开始](/docs/quickstart/)和 PHP、Python、Rust 或 [Go（预览版）](/docs/polyglot/go/) SDK 指南。
 - **Laravel 内嵌模式**：在 [Sample App](/docs/sample-app/)示例集中探索 Laravel 原生工作流模式和 Waterline 观测结果。
-
-Cloud 和自托管服务模式应从服务模式指南开始。内嵌示例集面向 Laravel 应用。
 
 ## 面向智能体的明确操作契约 {#agent-operable-by-contract}
 

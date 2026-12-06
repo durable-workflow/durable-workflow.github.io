@@ -4,7 +4,7 @@ title: Compatibilité des bases de données
 
 # Compatibilité et qualification des bases de données
 
-Utilisez ce tableau pour choisir la base du mode Laravel embarqué ou du Server autohébergé. Cloud gère sa persistance runtime. Les clients Cloud configurent clients SDK et workers, pas une base du runtime.
+Utilisez ce tableau pour choisir la base du mode Laravel embarqué ou du Server autohébergé.
 
 Une base de compatibilité déclarée ne prouve pas la qualification de toutes les versions ultérieures. Tests source et artefacts publiés installés constituent des preuves différentes. Cet état lie le code Workflow 2.20.3 et les reçus de publication Server 3.3.2. Il ne change pas la compatibilité et ne définit pas de plage minimale/maximale testée.
 

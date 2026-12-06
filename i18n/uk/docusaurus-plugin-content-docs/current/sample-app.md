@@ -26,7 +26,6 @@ Laravel та Waterline.
 
 | Модель розгортання | Шлях прикладу |
 | --- | --- |
-| Durable Workflow Cloud | Почніть із [керованого runtime Cloud](/docs/polyglot/cloud-control-plane/), потім оберіть посібник SDK PHP, Python або Rust із наданими обліковими даними простору імен. Користувачі Cloud не запускають Server. |
 | Власний сервісний режим | Використовуйте [швидкий старт Durable Workflow 2.0](/docs/quickstart/) для повних прикладів PHP, Python і Rust на опублікованих артефактах із локальним Server. |
 | Вбудований Laravel | Продовжуйте з цією галереєю та [вбудованим встановленням](/docs/installation/). |
 

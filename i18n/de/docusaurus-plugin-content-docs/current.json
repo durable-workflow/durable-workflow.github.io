@@ -5,9 +5,6 @@
   "sidebar.tutorialSidebar.category.Service Mode": {
     "message": "Dienstmodus"
   },
-  "sidebar.tutorialSidebar.category.Service Mode.link.generated-index.description": {
-    "message": "Verbinden Sie offizielle PHP-, Python- oder Rust-Clients und Worker oder die Go-SDK-Vorschau mit Durable Workflow Cloud oder einem selbst betriebenen Server. Cloud enthält Managed Waterline. Im Selbstbetrieb stellen Betreiber Waterline separat für einen vom Server verwalteten Namespace bereit."
-  },
   "sidebar.tutorialSidebar.category.CLI": {
     "message": "CLI"
   },

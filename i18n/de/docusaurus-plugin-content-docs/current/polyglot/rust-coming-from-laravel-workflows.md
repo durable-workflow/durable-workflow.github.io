@@ -158,7 +158,6 @@ veränderter oder abgelaufener Link erhält daher `403`.
 - **Polyglotte Worker**. Derselbe Workflow kann Aktivitäten in PHP, Python oder Rust aufrufen,
   weil Nutzlasten ein gemeinsames Avro-Wertschema verwenden.
 - **Eine eigene Laufzeitumgebung**. Der selbst gehostete [Server](./server.md) oder Durable
-  Workflow Cloud verwaltet Historie, Timer und Task Queues, und **Waterline** zeigt jeden Lauf,
   seine Historie und seine Fehler.
 
 ## Installation {#install}

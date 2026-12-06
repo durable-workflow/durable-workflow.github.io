@@ -18,8 +18,7 @@ keywords:
 
 Laravel applications have two first-party Durable Workflow 2.0 destinations.
 Embedded mode keeps durable execution inside the application. Service mode
-keeps Laravel as the application and worker framework while Cloud or a
-self-hosted Server owns durable state.
+keeps Laravel as the application and worker framework while a self-hosted Server owns durable state.
 
 This is the decision and transition page for three journeys:
 
@@ -38,7 +37,7 @@ choosing the transition policy here.
 | Starting point | Destination | Choose it when | First transition boundary |
 | --- | --- | --- | --- |
 | Stable v1 Laravel | 2.0 embedded | The Laravel app should continue to own workflow persistence, queues, execution, and embedded Waterline. | Upgrade the maintained `durable-workflow/workflow` package to the 2.0 release line. Existing v1 runs finish through the package's v1 compatibility path; new starts use v2. |
-| Stable v1 Laravel | PHP SDK service mode | Laravel should keep dependency injection, configuration, Artisan, logging, events, and test fakes, but Cloud or Server should own durable state. | Install `durable-workflow/sdk` as a separate service client/worker boundary. v1 history and durable Laravel queue jobs stay on the v1 runtime until terminal. |
+| Stable v1 Laravel | PHP SDK service mode | Laravel should keep dependency injection, configuration, Artisan, logging, events, and test fakes, but Server should own durable state. | Install `durable-workflow/sdk` as a separate service client/worker boundary. v1 history and durable Laravel queue jobs stay on the v1 runtime until terminal. |
 | 2.0 embedded Laravel | PHP SDK service mode | The application should stop owning the orchestration runtime or needs a shared/polyglot runtime boundary. | Route new starts to the service runtime after its workers are ready. Drain embedded runs where they started, or use the explicit eligible embedded-v2 import procedure for self-hosted Server. |
 
 Check the [published Laravel support lines](./compatibility.md#laravel-support)
@@ -54,17 +53,16 @@ Preserve its v1 runtime and open runs during that upgrade.
 
 | Concern | Stable v1 Laravel | 2.0 embedded Laravel | 2.0 PHP SDK service mode |
 | --- | --- | --- | --- |
-| Runtime owner | The Laravel application owns orchestration and replay. | The Laravel application owns the v2 engine, history, matching, timers, and replay. | Cloud operates the namespace runtime, or your team operates a self-hosted Server. Laravel runs clients and remote workers, not the runtime. |
+| Runtime owner | The Laravel application owns orchestration and replay. | The Laravel application owns the v2 engine, history, matching, timers, and replay. | Your team operates a self-hosted Server. Laravel runs clients and remote workers, not the runtime. |
 | Composer package | `durable-workflow/workflow` on the stable 1.x line. | `durable-workflow/workflow` from the 2.0 artifact authority. | `durable-workflow/sdk` from the independently published PHP SDK authority. It does not depend on the embedded engine. |
-| Required processes | Laravel web/CLI processes plus Laravel queue workers or Horizon. | Laravel web/CLI processes plus queue workers or Horizon; scheduler and repair roles follow the embedded deployment configuration. | Laravel application processes plus one or more `php artisan durable-workflow:worker` processes. Cloud supplies the runtime. Self-hosting additionally requires Server and its persistence. |
-| Queues and storage | Workflow rows and PHP-oriented history live in configured Laravel databases; workflow, activity, retry, and timer jobs live in Laravel queue backends. | Event history and projections live in the application's configured database; embedded tasks normally use Laravel queues. | Durable history and task state live in Cloud or Server persistence. `DURABLE_WORKFLOW_TASK_QUEUE` is a remote task-queue identity polled by the SDK worker, not a Laravel queue connection. |
+| Required processes | Laravel web/CLI processes plus Laravel queue workers or Horizon. | Laravel web/CLI processes plus queue workers or Horizon; scheduler and repair roles follow the embedded deployment configuration. | |
+| Queues and storage | Workflow rows and PHP-oriented history live in configured Laravel databases; workflow, activity, retry, and timer jobs live in Laravel queue backends. | Event history and projections live in the application's configured database; embedded tasks normally use Laravel queues. | Durable history and task state live in Server persistence. `DURABLE_WORKFLOW_TASK_QUEUE` is a remote task-queue identity polled by the SDK worker, not a Laravel queue connection. |
 | Workflow/activity identity | PHP workflow and activity classes are durable identities. | Configure stable aliases under `workflows.v2.types`; classes remain local implementations. | `#[Workflow('orders.fulfill')]` and `#[Activity('orders.reserve')]` publish stable string type keys during worker registration. Do not use PHP FQCNs as the cross-runtime contract. |
-| Credentials | Laravel application, database, cache, and queue credentials; the original `APP_KEY` remains part of v1 recovery. | Laravel application credentials plus the database, cache, queue, and any embedded Waterline authentication owned by the host app. | Cloud application processes receive only a control credential and worker processes only a worker credential. A self-hosted deployment may use one shared token or equivalent scoped credentials. Credentials are process inputs and are deliberately absent from cached Laravel configuration. |
-| Operational tooling | Laravel logs/events, queue tooling, Horizon, v1 Waterline, and `workflow:v1:list` where available. | Laravel logs/events, queue tooling, `workflow:v2:doctor`, history/repair commands, and embedded Waterline. | SDK diagnostics flow through Laravel's PSR logger and `WorkerDiagnosticEvent`. Cloud includes Managed Waterline. Self-hosted operators use Server APIs/CLI and may deploy Waterline separately against the Server namespace. |
-| Cutover and rollback owner | Your team preserves the v1 database, queue state, configuration, and secrets as one recovery set. | Your team separates v1 and v2 starts, retains v1 wake paths, and decides when old tables/queues can be retired. | Your team routes each command to the runtime that owns its run. Cloud owns runtime rollback inside the managed service; self-hosted operators own Server persistence and rollback. Application rollback must keep both old and new runtime routes until their runs are terminal. |
+| Credentials | Laravel application, database, cache, and queue credentials; the original `APP_KEY` remains part of v1 recovery. | Laravel application credentials plus the database, cache, queue, and any embedded Waterline authentication owned by the host app. | |
+| Operational tooling | Laravel logs/events, queue tooling, Horizon, v1 Waterline, and `workflow:v1:list` where available. | Laravel logs/events, queue tooling, `workflow:v2:doctor`, history/repair commands, and embedded Waterline. | |
+| Cutover and rollback owner | Your team preserves the v1 database, queue state, configuration, and secrets as one recovery set. | Your team separates v1 and v2 starts, retains v1 wake paths, and decides when old tables/queues can be retired. | |
 
-Cloud and self-hosted Server are alternatives inside service mode. Cloud users
-do not install Server or a separate Waterline service. Self-hosted operators
+self-hosted Server are alternatives inside service mode. Self-hosted operators
 deploy, secure, back up, scale, and upgrade Server; Waterline is a separate
 optional deployment against the Server-owned namespace.
 
@@ -449,9 +447,7 @@ final class StartOrderFulfillment
 }
 ```
 
-After publishing the configuration, cache only non-secret settings. Set
-`RUNTIME_URL` to the complete provisioned Cloud namespace runtime URI or to the
-self-hosted Server origin; do not append `/api`.
+After publishing the configuration, cache only non-secret settings.
 
 Start the worker with only its worker-role credential:
 
@@ -510,8 +506,7 @@ $workflows->assertWorkflowStarted(
 $workflows->assertResultRequested('order-1001');
 ```
 
-This fake proves the Laravel application interaction without requiring Cloud or
-Server. Use the SDK's worker test harness when testing workflow/activity handler
+Use the SDK's worker test harness when testing workflow/activity handler
 commands; the client fake does not execute remote worker code.
 
 Durations carry over from embedded workflows. From PHP SDK 3.9.0, service-mode
@@ -552,8 +547,6 @@ Before changing traffic:
 | Transition | Existing nonterminal runs | New runs after cutover | Rollback boundary |
 | --- | --- | --- | --- |
 | v1 to 2.0 embedded | Finish through the v1 compatibility path. Retain their v1 tables, PHP decoding requirements, Laravel queue consumers, and queue state until terminal. | Start through `Workflow\V2\WorkflowStub` only after the v2 canary passes. | Restore the matched v1 SQL/queue recovery cut and exact app configuration, or fix forward. Do not restore SQL over newer queue state. |
-| v1 to Cloud or self-hosted service mode | Stay on v1. v1 history cannot be imported into the service runtime or replayed by remote workers. | Start with `LaravelWorkflowClientInterface` after a registered SDK worker advertises the expected type keys. | Route new starts back to v1 only if the v1 runtime remains healthy. Runs already accepted by service mode stay there. |
-| Embedded v2 to Cloud | Drain embedded runs in place; Cloud onboarding does not turn a package change into history import. | Start in the provisioned Cloud namespace after client/worker credential and task-queue checks pass. | Route new starts back to embedded if needed; keep commands for Cloud-accepted runs pointed at Cloud. |
 | Embedded v2 to self-hosted Server | Drain in place, or separately perform the supported export, dry-run, and atomic import for an eligible quiesced embedded-v2 run. Never infer eligibility from package installation. | Start through the SDK after Server discovery, namespace, worker registration, and queue checks pass. | A failed import writes no partial run. After a committed import, Server owns that run; do not resume the embedded copy. |
 
 For the self-hosted import option, use the complete
@@ -566,7 +559,7 @@ that explicit validated import operation creates Server-owned state.
 
 1. Configure one namespace, task queue, and stable workflow/activity type set.
 2. Start the destination runtime and its SDK workers beside the old runtime.
-3. Verify Server discovery or Cloud provisioning, role credentials, worker
+3. Verify Server discovery , role credentials, worker
    registration, advertised type keys, task-queue visibility, and Laravel
    diagnostics.
 4. Send a uniquely identified shadow/canary order and wait for a terminal
@@ -589,6 +582,5 @@ For moves between service-mode runtimes, use [moving between runtimes](/docs/pol
 - [2.0 embedded installation](/docs/installation/)
 - [Detailed v1-to-v2 package migration](/docs/migration/)
 - [PHP SDK service mode](/docs/polyglot/php/)
-- [Cloud managed runtime](/docs/polyglot/cloud-control-plane/)
 - [Self-hosted Server](/docs/polyglot/server/)
 - [Embedded v2 to self-hosted Server](/docs/polyglot/embedded-to-server/)

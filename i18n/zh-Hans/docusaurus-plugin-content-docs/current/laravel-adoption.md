@@ -16,8 +16,6 @@ keywords:
 
 # Laravel 采用与运行时迁移 {#laravel-adoption-and-runtime-transition}
 
-Laravel 应用有两个第一方 Durable Workflow 2.0 目标。嵌入模式让持久执行留在应用内。服务模式保留 Laravel 作为应用和 Worker 框架，由 Cloud 或自托管 Server 拥有持久状态。
-
 本页帮助你对以下三种路径作出决策并完成迁移：
 
 1. 稳定 v1 Laravel 到 2.0 嵌入模式。
@@ -31,7 +29,7 @@ Laravel 应用有两个第一方 Durable Workflow 2.0 目标。嵌入模式让�
 | 起点 | 目标 | 何时选择 | 首个迁移边界 |
 | --- | --- | --- | --- |
 | 稳定 v1 Laravel | 2.0 嵌入模式 | Laravel 应用应继续拥有工作流持久化、队列、执行和嵌入式 Waterline。 | 将维护中的 `durable-workflow/workflow` 软件包升级至 2.0 发布系列。现有 v1 运行实例通过软件包的 v1 兼容路径完成；新启动使用 v2。 |
-| 稳定 v1 Laravel | PHP SDK 服务模式 | Laravel 应保留依赖注入、配置、Artisan、日志、事件和测试 fake，但由 Cloud 或 Server 拥有持久状态。 | 安装 `durable-workflow/sdk` 作为独立服务客户端/Worker 边界。v1 历史和持久 Laravel 队列 job 留在 v1 运行时，直到进入终态。 |
+| 稳定 v1 Laravel | PHP SDK 服务模式 | | 安装 `durable-workflow/sdk` 作为独立服务客户端/Worker 边界。v1 历史和持久 Laravel 队列 job 留在 v1 运行时，直到进入终态。 |
 | 2.0 嵌入式 Laravel | PHP SDK 服务模式 | 应用应不再拥有编排运行时，或需要共享/多语言运行时边界。 | 服务 Worker 就绪后，将新启动路由到服务运行时。嵌入运行实例在原处排空，或对自托管 Server 使用明确的符合条件的嵌入 v2 导入流程。 |
 
 选择目标前，请查看[已发布的 Laravel 支持范围](./compatibility.md#laravel-support)。
@@ -44,16 +42,14 @@ PHP SDK 3.9.x 保留其此前的 Laravel 10 至 13 桥接契约。旧版 v1 应�
 
 | 关注点 | 稳定 v1 Laravel | 2.0 嵌入式 Laravel | 2.0 PHP SDK 服务模式 |
 | --- | --- | --- | --- |
-| 运行时负责方 | Laravel 应用负责编排和重放。 | Laravel 应用负责 v2 引擎、历史、匹配、定时器和重放。 | Cloud 运维命名空间运行时，或你的团队运维自托管 Server。Laravel 运行客户端和远程 Worker，不运行编排运行时。 |
+| 运行时负责方 | Laravel 应用负责编排和重放。 | Laravel 应用负责 v2 引擎、历史、匹配、定时器和重放。 | |
 | Composer 软件包 | 稳定 1.x 系列的 `durable-workflow/workflow`。 | 来自 2.0 产物权威来源的 `durable-workflow/workflow`。 | 来自独立发布的 PHP SDK 权威来源的 `durable-workflow/sdk`。它不依赖嵌入引擎。 |
-| 必需进程 | Laravel Web/CLI 进程，加 Laravel 队列 Worker 或 Horizon。 | Laravel Web/CLI 进程，加队列 Worker 或 Horizon；调度器和修复角色遵循嵌入部署配置。 | Laravel 应用进程，加一个或多个 `php artisan durable-workflow:worker` 进程。Cloud 提供运行时。自托管还需要 Server 及其持久化。 |
-| 队列与存储 | 工作流行和面向 PHP 的历史位于配置的 Laravel 数据库；工作流、活动、重试和定时器 job 位于 Laravel 队列后端。 | 事件历史和投影位于应用配置的数据库；嵌入任务通常使用 Laravel 队列。 | 持久历史和任务状态位于 Cloud 或 Server 持久化中。`DURABLE_WORKFLOW_TASK_QUEUE` 是 SDK Worker 轮询的远程任务队列身份，不是 Laravel 队列连接。 |
+| 必需进程 | Laravel Web/CLI 进程，加 Laravel 队列 Worker 或 Horizon。 | Laravel Web/CLI 进程，加队列 Worker 或 Horizon；调度器和修复角色遵循嵌入部署配置。 | |
+| 队列与存储 | 工作流行和面向 PHP 的历史位于配置的 Laravel 数据库；工作流、活动、重试和定时器 job 位于 Laravel 队列后端。 | 事件历史和投影位于应用配置的数据库；嵌入任务通常使用 Laravel 队列。 | |
 | 工作流/活动身份 | PHP 工作流和活动类是持久身份。 | 在 `workflows.v2.types` 下配置稳定别名；类仍是本地实现。 | `#[Workflow('orders.fulfill')]` 和 `#[Activity('orders.reserve')]` 在 Worker 注册时发布稳定字符串类型键。不要把 PHP FQCN 当作跨运行时契约。 |
-| 凭据 | Laravel 应用、数据库、缓存和队列凭据；原始 `APP_KEY` 仍是 v1 恢复的一部分。 | Laravel 应用凭据，以及宿主应用拥有的数据库、缓存、队列和任何嵌入 Waterline 身份验证。 | Cloud 应用进程仅接收控制凭据，Worker 进程仅接收 Worker 凭据。自托管部署可使用一个共享令牌或等价的限定权限凭据。凭据是进程输入，刻意不进入缓存的 Laravel 配置。 |
-| 运维工具 | Laravel 日志/事件、队列工具、Horizon、v1 Waterline，以及可用时的 `workflow:v1:list`。 | Laravel 日志/事件、队列工具、`workflow:v2:doctor`、历史/修复命令和嵌入式 Waterline。 | SDK 诊断通过 Laravel PSR logger 和 `WorkerDiagnosticEvent` 传递。Cloud 包含 Managed Waterline。自托管操作人员使用 Server API/CLI，也可单独部署 Waterline 连接 Server 命名空间。 |
-| 切换与回滚负责方 | 你的团队将 v1 数据库、队列状态、配置和密钥保存为一套恢复集。 | 你的团队区分 v1 与 v2 启动、保留 v1 唤醒路径，并决定何时退役旧表/队列。 | 你的团队将每条命令路由到拥有其运行实例的运行时。Cloud 负责托管服务内的运行时回滚；自托管操作人员负责 Server 持久化和回滚。应用回滚必须保留新旧运行时路由，直到对应运行实例终结。 |
-
-Cloud 和自托管 Server 是服务模式中的两种选择。Cloud 用户不安装 Server 或独立 Waterline 服务。自托管操作人员负责 Server 的部署、安全、备份、扩缩和升级；Waterline 是连接 Server 管理的命名空间的独立可选部署。
+| 凭据 | Laravel 应用、数据库、缓存和队列凭据；原始 `APP_KEY` 仍是 v1 恢复的一部分。 | Laravel 应用凭据，以及宿主应用拥有的数据库、缓存、队列和任何嵌入 Waterline 身份验证。 | |
+| 运维工具 | Laravel 日志/事件、队列工具、Horizon、v1 Waterline，以及可用时的 `workflow:v1:list`。 | Laravel 日志/事件、队列工具、`workflow:v2:doctor`、历史/修复命令和嵌入式 Waterline。 | |
+| 切换与回滚负责方 | 你的团队将 v1 数据库、队列状态、配置和密钥保存为一套恢复集。 | 你的团队区分 v1 与 v2 启动、保留 v1 唤醒路径，并决定何时退役旧表/队列。 | |
 
 ## 同一个 Laravel 用例的三种模式 {#one-laravel-use-case-in-all-three-modes}
 
@@ -407,8 +403,6 @@ final class StartOrderFulfillment
 }
 ```
 
-发布配置后，仅缓存非密钥设置。将 `RUNTIME_URL` 设置为已提供的完整 Cloud 命名空间运行时 URI，或自托管 Server 源地址；不要追加 `/api`。
-
 仅向 Worker 提供其 Worker 角色凭据并启动：
 
 <!-- docs-example id="laravel.adoption.service.worker" -->
@@ -455,8 +449,6 @@ $workflows->assertWorkflowStarted(
 $workflows->assertResultRequested('order-1001');
 ```
 
-此 fake 无需 Cloud 或 Server 即可验证 Laravel 应用交互。测试工作流/活动处理器命令时，使用 SDK Worker 测试框架；客户端 fake 不执行远程 Worker 代码。
-
 时长写法可沿用嵌入式工作流。从 PHP SDK 3.9.0 起，服务模式下的定时器、条件等待超时
 以及活动和子工作流超时，接受与嵌入式 `timer()` 和 `await()` 相同的 `'30 minutes'`
 字符串，并同样向整秒取整，也接受 `DateInterval` 和 `CarbonInterval` 值。请将 ISO 8601 字符串改写为
@@ -481,20 +473,13 @@ $workflows->assertResultRequested('order-1001');
 | 迁移 | 现有非终态运行实例 | 切换后的新运行实例 | 回滚边界 |
 | --- | --- | --- | --- |
 | v1 到 2.0 嵌入模式 | 通过 v1 兼容路径完成。保留 v1 表、PHP 解码要求、Laravel 队列使用方和队列状态，直到终结。 | 仅在 v2 金丝雀验证通过后，通过 `Workflow\V2\WorkflowStub` 启动。 | 恢复匹配的 v1 SQL/队列恢复切点和确切应用配置，或向前修复。不要将 SQL 恢复到更新的队列状态之上。 |
-| v1 到 Cloud 或自托管服务模式 | 留在 v1。v1 历史不能导入服务运行时，也不能由远程 Worker 重放。 | 已注册 SDK Worker 声明预期类型键后，通过 `LaravelWorkflowClientInterface` 启动。 | 仅在 v1 运行时仍健康时将新启动路由回 v1。已被服务模式接受的运行实例留在那里。 |
-| 嵌入 v2 到 Cloud | 原地排空嵌入运行实例；Cloud 入门不会将软件包修改变成历史导入。 | 客户端/Worker 凭据和任务队列检查通过后，在提供的 Cloud 命名空间中启动。 | 必要时将新启动路由回嵌入模式；Cloud 已接受运行实例的命令仍指向 Cloud。 |
 | 嵌入 v2 到自托管 Server | 原地排空，或对符合条件、已静止的嵌入 v2 运行实例单独执行受支持的导出、试运行和原子导入。绝不根据软件包已安装就推断符合条件。 | Server 发现、命名空间、Worker 注册和队列检查通过后，通过 SDK 启动。 | 导入失败不写入部分运行实例。导入提交后，Server 拥有该运行实例；不要恢复嵌入副本。 |
 
 自托管导入选项请使用完整的[嵌入模式到 Server 迁移流程](/docs/polyglot/embedded-to-server/#phase-e-import-eligible-embedded-v2-runs)。它拒绝 v1、脱敏历史、已租出任务、正在运行的活动尝试及其他不安全快照。单独的历史导出是审计/调试数据；只有该明确、经过验证的导入操作才创建由 Server 管理的状态。
 
 ### 3. 切换流量前证明目标可用 {#3-prove-the-destination-before-switching-traffic}
 
-1. 配置一个命名空间、任务队列和稳定工作流/活动类型集。
-2. 在旧运行时旁启动目标运行时及其 SDK Worker。
-3. 验证 Server 发现或 Cloud 开通、角色凭据、Worker 注册、声明的类型键、任务队列可见性和 Laravel 诊断。
-4. 发送有唯一标识的影子/金丝雀订单，等待其在目标操作界面进入终态结果。
-5. 每次切换一个工作流族的新启动。防止同一业务键在两个运行时中都启动。
-6. 保留源 Worker、队列状态、凭据、日志/事件和旧操作界面，直到全部源端运行实例进入终态，或完成受支持的自托管导入。
+1. 配置一个命名空间、任务队列和稳定工作流/活动类型集。 2. 在旧运行时旁启动目标运行时及其 SDK Worker。 3. 4. 发送有唯一标识的影子/金丝雀订单，等待其在目标操作界面进入终态结果。 5. 每次切换一个工作流族的新启动。防止同一业务键在两个运行时中都启动。 6. 保留源 Worker、队列状态、凭据、日志/事件和旧操作界面，直到全部源端运行实例进入终态，或完成受支持的自托管导入。
 
 退役旧软件包、队列、表、密钥或 Waterline 部署是最后一步，绝不是切换机制。
 
@@ -507,7 +492,5 @@ $workflows->assertResultRequested('order-1001');
 - [2.0 嵌入式安装](/docs/installation/)
 - [详细 v1 到 v2 软件包迁移](/docs/migration/)
 - [PHP SDK 服务模式](/docs/polyglot/php/)
-- [Cloud 托管运行时](/docs/polyglot/cloud-control-plane/)
 - [自托管 Server](/docs/polyglot/server/)
 - [嵌入 v2 到自托管 Server](/docs/polyglot/embedded-to-server/)
-

@@ -53,7 +53,7 @@ Durable Workflow soll ohne Vertriebsgespräch nützlich sein. Die öffentliche D
 - **Kubernetes-Manifeste**\
   Verwenden Sie die bereitgestellten Manifeste, wenn Ihr Team bereits Kubernetes betreibt und einen Kubernetes-nativen Ausgangspunkt sucht.
 
-Das gehostete Durable Workflow Cloud ist ein separater [verwalteter Orchestrierungsdienst](/docs/polyglot/cloud-control-plane). Cloud betreibt Laufzeit, Persistenz, Platzierung in einer einzelnen Region und Wiederherstellung. Kunden betreiben SDK-Clients und Worker. Kunden binden keinen selbst gehosteten Server an Cloud an. Replikation über mehrere Regionen, regionales Failover und Failback sind nicht Teil des aktuellen Cloud-Vertrags.
+Kunden betreiben SDK-Clients und Worker.
 
 Wir optimieren die öffentliche Distribution bewusst für lokale Entwicklung, Produktion auf einem Knoten und den eng begrenzten Vertrag für kleine Cluster im Selbsthosting-Leitfaden. Kubernetes-Manifeste stehen Teams zur Verfügung, die Kubernetes bereits betreiben. Der Vertrag für kleine Cluster unterstützt [rollierende Upgrades](/docs/rolling-upgrades), wenn alle Garantien dieser Seite eingehalten werden. Aktiv/Passiv über mehrere Regionen mit operatorgesteuertem regionalem Failover bleibt eine supportbegleitete Evaluierung. Siehe [Aktiv/Passiv über mehrere Regionen](/docs/deployment#activepassive-multi-region) im Selbsthosting-Leitfaden. Das veröffentlichte Helm-Chart bietet einen selbstständig nutzbaren Paketierungs- und Rolloutweg. Individuelle Chart-Änderungen, Providerinfrastruktur, doppelte Scheduler, Mehrknotenbetrieb ohne Redis, Provider-Failover, Aktiv/Passiv oder Aktiv/Aktiv über mehrere Regionen, selbst gehostetes automatisches regionales Failover und erweiterte Hochverfügbarkeitstopologien bleiben supportbegleitet, da sie umgebungsspezifische Entscheidungen zu Dimensionierung, Datenbank, Netzwerk, Sicherheit und Upgrades erfordern.
 
@@ -80,7 +80,6 @@ Kommerzielle Supportaufträge werden vom Projektmaintainer geleitet und umfassen
   Hilfe bei Kapazitätsannahmen, Sicherungs- und Wiederherstellungsstrategie, Bootstrap- und Migrationsreihenfolge, Rolloutsicherheit und Betriebsanleitungen.
 
 - **Unterstützung erweiterter Topologien**\
-  Supportbegleiteter Entwurf für individuelle Helm-Chart-Änderungen, providerspezifische Kubernetes-Infrastruktur, individuelle Overlays, doppelte Scheduler, Mehrknotenbetrieb ohne Redis, Hochverfügbarkeit, Aktiv/Passiv oder Aktiv/Aktiv über mehrere Regionen, selbst gehostetes automatisches regionales Failover und synchrone regionsübergreifende Replikation. Das veröffentlichte Chart bleibt ein selbstständig nutzbarer Installationsweg. Der [Selbsthosting-Leitfaden](/docs/deployment#activepassive-multi-region) enthält weiterhin Architektur- und Betriebsmaterial für die supportbegleitete Aktiv/Passiv-Evaluierung. Der separate [Vertrag für die verwaltete Cloud-Laufzeit](/docs/polyglot/cloud-control-plane) dokumentiert Platzierung in einer einzelnen Region, Wiederherstellung und Konnektivitätsgrenzen des gehosteten Dienstes.
 
 - **Sicherheitsprüfung**\
   Unterstützung bei rollenbezogenen Zugangsdaten, Netzwerkfreigaben, internen und öffentlichen Endpunkten, TLS-Terminierung und Zugriffsgrenzen für Operatoren und Worker.

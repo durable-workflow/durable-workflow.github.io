@@ -13,16 +13,11 @@ keywords:
   - 异步工作流客户端
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
 import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
 
 # Python SDK {#python-sdk}
 
-Python SDK 是面向自托管 Durable Workflow Server 或 Durable Workflow Cloud 命名空间运行时的轻量、异步优先客户端。Python 进程可以通过运行时控制平面 API 启动、观察、发送信号和取消工作流，也可以注册为执行工作流任务和活动的 Worker。
-
 ## 试用本地 Sample App 试验环境 {#try-the-local-sample-app-playground}
-
-若要通过最短路径在不使用 Cloud 的情况下编写工作流，请在 [GitHub Codespaces 中打开当前 Sample App 的 `main` 分支](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)，然后运行：
 
 <!-- docs-example id="sdk.python.sample-app-playground" -->
 ```bash
@@ -33,10 +28,6 @@ scripts/playground python
 
 对于不想使用 Sample App 的用户，下方的包安装、内联快速入门、API 参考及仓库示例仍是直接路径。
 
-<ProductPromotion source="docs-v2-python-sdk">
-使用独立的角色限定凭据，对 Cloud 托管命名空间运行 Python 客户端和 Worker。
-</ProductPromotion>
-
 SDK 面向与 PHP 包相同的持久模型：实例 ID、运行 ID、历史事件、任务队列和类型键跨语言共享。Python Worker 可以处理 PHP 编写工作流的活动，反之亦然。
 
 Python SDK、PHP SDK、Rust SDK 和 `dw` 之间的能力比较见[客户端与 Worker 能力](/docs/polyglot/cli-python-parity/)。
@@ -45,12 +36,9 @@ Python SDK、PHP SDK、Rust SDK 和 `dw` 之间的能力比较见[客户端与 W
 
 Python SDK 2.5.0 为粘性执行增加可选的有界历史缓存。请使用 Server 2.5.10 或更新版本，并在每个 Worker 上启用。参见[可移植 Worker 亲和性](/docs/polyglot/portable-worker-affinity)及 [Python 指南与可运行示例](https://python.durable-workflow.com/guides/sticky-execution/)。
 
-Cloud 客户使用已配置命名空间的运行时 URL 和命名空间，并使用独立的客户端与 Worker 凭据。连接边界见 [Cloud 托管运行时](/docs/polyglot/cloud-control-plane)；下方快速入门使用本地自托管值。
-
 ## 要求 {#requirements}
 
 - Python 3.10 或更高版本
-- Docker（用于本快速入门的本地 Server）、现有的[自托管 Server](/docs/polyglot/server)，或已配置的 [Cloud 命名空间运行时](/docs/polyglot/cloud-control-plane)
 
 ## 安装 {#installation}
 
@@ -226,8 +214,6 @@ async with Client(
 
 运行时引用使用 `durable-workflow.v2.runtime-external-payload-reference.v1` 模式和不透明 `reference_id`，不含提供商 `uri`。上传和获取使用普通角色凭据及命名空间，验证编码字节大小和 SHA-256，并在 Worker 完成时保留任务尝试与租约围栏。路由、上限和类型化拒绝见[运行时 HTTP 契约](./server-api-reference.md#runtime-external-payload-transport)。SDK 支持取决于兼容且可用的传输，而不只是已配置驱动。
 
-以下**直接提供商辅助函数**用于应用有意访问自身提供商的存储和测试场景。它们使用另一种带 URI 的模式，普通 Server 或 Cloud 客户端不需要它们。Server 会以 HTTP `422` 和 `external_payload_unsupported` 拒绝提供商 `external_storage` 封装。
-
 | API | 职责 | 失败接口 |
 | --- | --- | --- |
 | `ExternalStorageDriver` | `put(data, sha256=..., codec=...)`、`get(uri)` 和 `delete(uri)` 的协议。 | 驱动抛出的存储错误。 |
@@ -241,7 +227,7 @@ async with Client(
 | `fetch_external_payload()` | 获取引用字节，然后在解码前验证大小和 SHA-256。 | 大小/哈希不匹配时抛出 `ExternalPayloadIntegrityError`。 |
 | `delete_external_payload()` | 删除引用对象，并驱逐相应缓存条目。 | 驱动抛出的存储错误。 |
 | `external_storage_envelope()` | 阈值内将值内联编码，超过阈值后通过驱动写入字节。 | 阈值无效或没有驱动能解析引用时抛出 `ValueError`。 |
-| `external_storage_driver_from_policy()` | 根据显式策略和应用自有提供商客户端构建直接驱动，不授予 Server 或 Cloud 上的直接提供商访问权。 | 策略禁用、不支持或缺少所需客户端、bucket、容器时抛出 `ValueError`。 |
+| `external_storage_driver_from_policy()` | | 策略禁用、不支持或缺少所需客户端、bucket、容器时抛出 `ValueError`。 |
 
 ```python
 from durable_workflow import (
@@ -899,7 +885,6 @@ Server 从不在这些任务上发送它），查询或验证会失败，而不�
 [嵌入式发件箱序列](../features/message-streams.md)，或确定性的工作流本地计数器。
 运行本地计数器应配合 `run_id` 使用；如果应用需要一个逻辑序列，必须通过
 continue-as-new 明确传递。独立流或运行不会因拥有时间戳而获得全局顺序。
-
 
 在持久步骤之间重复读取 `ctx.replay_now()` 也只会返回一个值，因此同样不要用它来排列事件。
 
@@ -2063,8 +2048,6 @@ client = Client(
 ```
 
 将 `namespace` 参数设为共享 Server 为团队配置的租户命名空间，并使用为该命名空间签发的凭据。Server 运维人员管理命名空间创建；详情见 [Server 指南](/docs/polyglot/server)。
-
-同一构造函数也支持 Cloud 托管运行时。使用 Cloud 为命名空间提供的运行时 URL 和命名空间值，将 `control_token` 设为客户端运行时凭据，将 `worker_token` 设为 Worker 运行时凭据。Cloud 负责配置命名空间；不要替换为自托管 Server 地址。参见 [Cloud 托管运行时](/docs/polyglot/cloud-control-plane)。
 
 ## 工作流列表与历史页面 {#workflow-list-and-history-pages}
 

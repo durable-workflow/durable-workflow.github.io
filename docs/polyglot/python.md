@@ -13,20 +13,19 @@ keywords:
   - async workflow client
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
 import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
 
 # Python SDK
 
 The Python SDK is a thin, async-first client for a self-hosted Durable Workflow
-Server or Durable Workflow Cloud namespace runtime. It lets Python processes
+Server. It lets Python processes
 start, observe, signal, and cancel workflows through the runtime's
 control-plane API, and register as workers that execute workflow tasks and
 activities.
 
 ## Try the local Sample App playground
 
-For the shortest no-Cloud authoring journey, open the current Sample App
+For the shortest local authoring path, open the current Sample App
 [`main` branch in GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
 and run:
 
@@ -46,11 +45,6 @@ path to structured JSON evidence.
 The package installation, inline quickstart, API reference, and repository
 example below remain the direct paths for users who do not want Sample App.
 
-<ProductPromotion source="docs-v2-python-sdk">
-Run Python clients and workers against a Cloud-managed namespace with separate
-role-scoped credentials.
-</ProductPromotion>
-
 The SDK targets the same durable model as the PHP package — instance IDs, run IDs, history events, task queues, and type keys are shared across languages. A Python worker can serve activities for a PHP-authored workflow, and vice versa.
 
 For a capability comparison across the Python SDK, PHP SDK, Rust SDK, and
@@ -65,17 +59,11 @@ Use Server 2.5.10 or newer and enable it on each worker. See
 [Portable Worker Affinity](/docs/polyglot/portable-worker-affinity) and the
 [Python guide and runnable example](https://python.durable-workflow.com/guides/sticky-execution/).
 
-Cloud customers use the provisioned namespace's runtime URL and namespace with
-separate client and worker credentials. See
-[Cloud Managed Runtime](/docs/polyglot/cloud-control-plane) for that
-connection boundary; the quickstart below uses local self-hosted values.
-
 ## Requirements
 
 - Python 3.10 or later
 - Docker (for the local Server used in this quickstart), an existing
-  [self-hosted Server](/docs/polyglot/server), or a provisioned
-  [Cloud namespace runtime](/docs/polyglot/cloud-control-plane)
+  [self-hosted Server](/docs/polyglot/server)
 
 ## Installation
 
@@ -309,7 +297,7 @@ compatible transport, not merely on a configured storage driver.
 
 The following **direct provider helpers** serve application-managed storage
 and test fixtures that deliberately access their own provider. They use a
-different provider-URI schema. They are not required for normal Server or Cloud
+different provider-URI schema. They are not required for normal Server
 clients, and a provider `external_storage` envelope is rejected by Server with
 HTTP `422` and `external_payload_unsupported`.
 
@@ -326,7 +314,7 @@ HTTP `422` and `external_payload_unsupported`.
 | `fetch_external_payload()` | Fetches referenced bytes, then verifies size and SHA-256 before decode. | `ExternalPayloadIntegrityError` on size/hash mismatch. |
 | `delete_external_payload()` | Deletes the referenced object and evicts any cache entry. | Driver-raised storage errors. |
 | `external_storage_envelope()` | Encodes a value inline until the threshold is crossed, then writes bytes through a driver. | `ValueError` when the threshold is invalid or no driver can resolve a reference. |
-| `external_storage_driver_from_policy()` | Builds a direct driver from an explicitly supplied policy and application-owned provider clients. It does not authorize direct provider access on Server or Cloud. | `ValueError` when the policy is disabled, unsupported, or missing the required client/bucket/container. |
+| `external_storage_driver_from_policy()` | Builds a direct driver from an explicitly supplied policy and application-owned provider clients. It does not authorize direct provider access on Server. | `ValueError` when the policy is disabled, unsupported, or missing the required client/bucket/container. |
 
 ```python
 from durable_workflow import (
@@ -2533,13 +2521,6 @@ Set the `namespace` argument to whichever tenant namespace the shared server has
 provisioned for your team, and use the credentials issued for that namespace.
 The Server operator manages namespace creation; see the
 [Server guide](/docs/polyglot/server) for details.
-
-The same constructor supports a Cloud managed runtime. Use the namespace's
-Cloud-provided runtime URL and namespace value, set `control_token` to the
-client runtime credential, and set `worker_token` to the worker runtime
-credential. Cloud provisions the namespace; do not substitute a self-hosted
-Server address. See
-[Cloud Managed Runtime](/docs/polyglot/cloud-control-plane).
 
 ## Workflow list and history pages {#workflow-list-and-history-pages}
 

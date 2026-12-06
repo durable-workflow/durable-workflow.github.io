@@ -320,7 +320,7 @@ Waterline показує помилки структурних обмежень 
 
 ## Обмеження Service Mode {#server-request-boundary-limits}
 
-HTTP-обмеження Server і Cloud відрізняються від цих вбудованих обмежень Laravel. Див. [довідник запитів Server](../polyglot/server-config-reference.md#server-request-boundary-limits).
+Див. [довідник запитів Server](../polyglot/server-config-reference.md#server-request-boundary-limits).
 
 Межі імен та ID команд нативних воркерів наведені в [обмеженнях полів](../polyglot/server-config-reference.md#native-worker-command-name-limits).
 

@@ -4,17 +4,9 @@ title: セルフホストのデプロイ
 description: サポートする Durable Workflow v2 のセルフホスト経路と、出発点となる成果物を選びます。
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
-
 # セルフホストのデプロイ {#self-hosting-deployments}
 
-セルフホストと Cloud のランタイム変更には、[ランタイム間でワークロードを移す](/docs/polyglot/runtime-migration/)を参照してください。新規開始を切り替える間も、既存の実行は移行元に残します。
-
 Durable Workflow v2 は複数のセルフホスト構成に対応します。運用環境に合う最小の経路を選び、イメージ、DB、キャッシュ、認証、準備状態、アップグレードの契約を明示してください。
-
-このガイドはスタンドアロン Server の配布を扱います。Laravel アプリに組み込む場合は、パッケージのインストール・設定ページを使います。Durable Workflow Cloud は、ランタイム、永続化、配置、復旧を Cloud が運用する別のマネージドサービスです。セルフホスト Server を Cloud に接続することはありません。[Cloud マネージドランタイム](/docs/polyglot/cloud-control-plane)を参照してください。現在の契約は単一リージョンのランタイム・復旧境界であり、マルチリージョン複製、自動リージョンフェイルオーバー、フェイルバックを約束しません。
-
-Server は Waterline を同梱・運用しません。運用 UI が必要な場合だけ別途デプロイし、[Waterline デプロイ・監視ガイド](/docs/monitoring/#waterline-service)に従って Server 所有の名前空間へ接続します。Cloud は代わりに Managed Waterline を含みます。
 
 現在の Server はネイティブ 3.x Server（`%%artifact.serverDockerHubImage%%`）です。ノードごとに単一プロセスとして動作し、起動時にデータベーススキーマを自ら作成・確認し、タイマーとスケジュールの発火やメンテナンス処理も自ら実行します。そのため、ブートストラップジョブ、キュー Worker、スケジューラー、Redis はありません。PHP Server 2.x は 2.11.8 で凍結され、今後リリースはありません。
 
@@ -38,13 +30,7 @@ PHP 2.x のスタック（Server、キュー Worker、スケジューラー、�
 | アクティブ/パッシブのマルチリージョン評価 | リージョンごとの検証済み単一ノード・小規模クラスター、アクティブから待機側への非同期 DB 複製、レビュー済み切替・復帰手順 | サポート主導の地域災害復旧設計評価と環境固有リハーサル | 実証済みセルフサービス 2.0 契約、アクティブ/アクティブ、自動・無人リージョン切替、同期複製（RPO=0）、リージョン間アクティブ可視性・連合検索、エンジン強制の地域固定キュー | 本番で複製、切替、復帰、RPO、RTO に依存する前 |
 | サポート主導のトポロジー | 環境に基づくレビュー済み設計 | セルフホストの複数リージョン、無人切替、RPO=0 複数書込複製、定常重複スケジューラー、独自セキュリティ・ネットワーク、非公開 SLO、オーバーレイ、移行計画 | コピーして実行するだけのセルフサービス | トポロジー自体が製品リスクの一部となる |
 
-<ProductPromotion source="docs-v2-deployment">
-自分で運用する必要はありません。Cloud が管理対象の名前空間のランタイム、永続化、配置、復旧を運用し、PHP、Python、Rust の Worker はロール別認証情報で接続します。
-</ProductPromotion>
-
 公開配布は、ローカル、単一ノード本番、小規模クラスターに最適化しています。Kubernetes マニフェストは既存運用チーム向けです。[アクティブ/パッシブのマルチリージョン](#activepassive-multi-region)はサポート主導の評価用で、実証済みセルフサービス契約ではありません。
-
-単一リージョンの HA（管理 DB・Redis の切替、API・Worker 喪失、スケジューラー再起動）は、正確なリリースの証拠ゲートが閉じている間はサポート主導です。[単一リージョンの高可用性とフェイルオーバー](#single-region-high-availability-and-failover)を参照してください。セルフホストのアクティブ/アクティブ、自動リージョン切替、定常重複スケジューラー、プロバイダー固有 Kubernetes 検証は、DB、キャッシュ、ネットワーク、セキュリティ、ランナー、更新の選択に依存するためサポート主導です。Helm は同じ運用者所有境界内のセルフサービスパッケージ化経路です。Cloud は現在単一リージョンの運用・復旧であり、複製・リージョン切替を提供しません。[Cloud マネージドランタイム](/docs/polyglot/cloud-control-plane)と[サポート境界](/docs/support)を参照してください。
 
 ## 本番復旧の成果物 {#production-recovery-deliverables}
 
@@ -769,8 +755,6 @@ scripts/conformance/single-region-failover-published-artifacts.sh \
 - 書込後読取はアクティブ地域内だけ。地域間 read-your-writes・RPO=0 は提供しない。
 
 この候補はバックアップ・証拠の代替ではありません。[運用範囲](/docs/operator-operating-envelope)のパケットに、複製遅延 SLO、昇格手順遅延、最新成功訓練日、回復主系のフェンシング手順を追加します。
-
-セルフホストのアクティブ/パッシブ・アクティブ/アクティブ複数地域、自動切替、同期複製、地域間アクティブ可視性、エンジン強制の地域固定キューは、構成自体がリスクなので[サポート主導](/docs/support)です。現在の [Cloud 契約](/docs/polyglot/cloud-control-plane)は単一地域で、これらを保証しません。
 
 ## 準備状態の契約 {#readiness-contract}
 

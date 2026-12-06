@@ -17,9 +17,7 @@ keywords:
 # Monitoring
 
 [Waterline](https://github.com/durable-workflow/waterline) is the operator UI
-and API for workflow state. Its delivery follows the selected runtime boundary:
-Cloud includes Managed Waterline, while a self-hosted operator deploys
-Waterline separately when that surface is wanted.
+and API for workflow state.
 
 Waterline is one operator product with three consumption surfaces:
 
@@ -30,14 +28,9 @@ Waterline is one operator product with three consumption surfaces:
   `durableworkflow/waterline` image and reads state owned by the
   [standalone server](./polyglot/server.md) through the PHP SDK and public
   server API. The Server distribution does not bundle or operate Waterline.
-- **Cloud Managed Waterline** is the namespace-scoped operator experience
-  included with [Durable Workflow Cloud](./polyglot/cloud-control-plane.md).
-  Cloud operates Managed Waterline and the namespace runtime behind it.
 
 The embedded and self-hosted service surfaces expose the same core Waterline UI
-and `/waterline/api/...` operator route families. Cloud provides the operator
-capabilities through its managed surface instead of a customer-deployed
-Waterline route host. None of the surfaces merge runtime state: each view is
+and `/waterline/api/...` operator route families. None of the surfaces merge runtime state: each view is
 limited to runs owned by its runtime and namespace. For self-hosted Server
 operations, the native API, CLI, and SDK operator surfaces remain available
 whether or not you deploy Waterline. Use the
@@ -71,7 +64,7 @@ alongside this guide. That contract separates at-least-once transport
 uncertainty from duplicate durable outcomes so duplicate-looking evidence does
 not turn into the wrong operational conclusion.
 
-Rust SDK **4.7.0 or later** provides pluggable metrics recorders and an optional `metrics-prometheus` adapter. The default is no-op; applications own the scrape endpoint and exporter lifecycle. See [Rust metrics setup and the released example](./polyglot/rust.md#rust-sdk-metrics) for exact names, bounded tags and process-observation limits. This does not configure Server or Cloud metrics.
+Rust SDK **4.7.0 or later** provides pluggable metrics recorders and an optional `metrics-prometheus` adapter. The default is no-op; applications own the scrape endpoint and exporter lifecycle. See [Rust metrics setup and the released example](./polyglot/rust.md#rust-sdk-metrics) for exact names, bounded tags and process-observation limits.
 
 ## OpenTelemetry tracing {#opentelemetry-tracing}
 
@@ -108,7 +101,6 @@ Configure the application's provider, sampling, propagators and bounded exporter
 | PHP Server | The [Server trace-context guide](https://github.com/durable-workflow/server/blob/2.10.0/docs/observability-context.md) requires an application image with the optional API, enabled flag and actual nullable schema. |
 | PHP, Python and Rust SDKs | Opt-in task/attempt spans and scoped log correlation. Durable caller propagation requires the exact advertised Server capability. Missing or malformed capability uses independent task traces. |
 | Native Rust Server | This PHP tracing release does not qualify native carrier support or catalog conversion. |
-| Cloud | This release includes no Cloud deployment. Confirm support with the managed runtime. |
 
 Trace IDs, durable run/activity/attempt IDs and application request IDs remain distinct. Baggage is allowlisted and empty by default; links carry no baggage. Providers and exporters remain application-owned. Abrupt termination can lose telemetry, and replay does not promise exactly-once export. Use durable history for business outcomes.
 
@@ -275,7 +267,7 @@ Merge this configuration into `config/waterline.php`:
 
 Deploy the host's resolved configuration and rebuild its configuration cache with `php artisan config:cache`; an environment change alone does not update cached or literal settings. Install the qualified package and publish its matching assets through the ordinary [installation steps](./waterline-operator-api.md#installation). Denied writes return HTTP 403 with `reason=waterline_action_forbidden` or `reason=waterline_read_only` and a `capability`. The UI hides unavailable run controls and explains disabled actions/schedule controls; backend enforcement also covers legacy and exact-run mutation URLs.
 
-These are **embedded host-user controls**. Service mode keeps `WATERLINE_ACCESS_MODE=read_only` and its upstream token permissions rather than Laravel host gates. This feature changes no SDK/Core dependency floor and does not configure Cloud Managed Waterline.
+These are **embedded host-user controls**. Service mode keeps `WATERLINE_ACCESS_MODE=read_only` and its upstream token permissions rather than Laravel host gates.
 
 ### Waterline service
 
@@ -416,30 +408,6 @@ php artisan config:cache
 
 Inspect the resolved Waterline configuration when the banner differs from `.env`; cached configuration remains in effect until rebuilt. In standalone service mode, update the Waterline deployment environment and recreate or redeploy the Waterline container so it loads the new values. These are Waterline display settings; apply them to the Waterline service described above.
 
-### Cloud Managed Waterline
-
-Cloud customers open Cloud Managed Waterline from the namespace-scoped managed
-operator surface. They do not deploy or configure Waterline, Server, PHP, or
-internal endpoints, and they do not maintain a second Waterline login. The
-self-hosted image, `WATERLINE_*` settings, Server token, database, and
-front-door authentication instructions above do not apply to this path.
-
-The customer's Cloud authentication establishes the operator identity.
-Authorization across the Cloud organization, project, environment, and
-namespace determines which managed Waterline scope that identity can open.
-Within that boundary, operators can use workflow lists and search, run detail
-and durable history, namespace health, and the operator actions supported for
-their role. The managed surface remains limited to the selected namespace; it
-does not combine data from other environments or namespaces.
-
-Mutations are role-gated. Cloud attributes each supported operator mutation to
-the authenticated Cloud actor in its audit data, while the resulting durable
-workflow transition remains visible in workflow history. For example, a
-successful archive is attributed in Cloud audit data and records the durable
-`WorkflowArchived` history event. Operators never need a private runtime
-credential or knowledge of the managed runtime's internal deployment to use
-this surface.
-
 ## List and detail API
 
 Waterline's list views (`/waterline/api/flows/{bucket}`) and selected-run
@@ -500,9 +468,7 @@ Both `WATERLINE_ACCESS_MODE=operator` and a server credential authorized for
 the command are required for mutations. Operators can always use the server
 API or CLI directly when Waterline is not deployed.
 
-In Cloud Managed Waterline, Cloud role and namespace authorization gate each
-supported mutation, and the authenticated Cloud identity supplies its audit
-attribution. Customers do not configure a Waterline-to-Server credential for
+Customers do not configure a Waterline-to-Server credential for
 the managed surface.
 
 ## Related Guides

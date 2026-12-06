@@ -153,8 +153,6 @@ CSRF-токен, бо підпис і є авторизацією. Laravel пі�
   побічні ефекти записуються один раз.
 - **Поліглотні workers**. Той самий workflow може викликати activities, написані на PHP, Python
   або Rust, бо payloads використовують одну схему значень Avro.
-- **Власний runtime**. Самостійно розгорнутий [Server](./server.md) або Durable Workflow Cloud
-  зберігає історію, timers і task queues, а **Waterline** показує кожен запуск, його історію та
   збої.
 
 ## Встановлення {#install}

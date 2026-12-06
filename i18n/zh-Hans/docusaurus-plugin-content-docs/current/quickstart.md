@@ -20,7 +20,6 @@ keywords:
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
-import ProductPromotion from '@site/src/components/ProductPromotion';
 
 # Durable Workflow 2.0 快速入门 {#durable-workflow-20-quickstart}
 
@@ -35,7 +34,6 @@ import ProductPromotion from '@site/src/components/ProductPromotion';
 **前提条件：**
 
 - `curl` 和终端
-- 本地自托管路径需要 Docker，或使用已经配置好的 Durable Workflow Cloud 命名空间
 - 一种语言工具链：PHP 8.1+ 和 Composer、Python 3.10+，或 Rust 1.86+
 
 服务模式不需要 Laravel。本指南末尾单独介绍 Laravel 内嵌模式。
@@ -47,18 +45,9 @@ import ProductPromotion from '@site/src/components/ProductPromotion';
 
 | 运行时 | 适用情况 | 下一步 |
 | --- | --- | --- |
-| Durable Workflow Cloud | 希望由 Durable Workflow 运维运行时、持久存储和 Managed Waterline。 | 按照可直接执行的 [Cloud 第一个工作流](/docs/polyglot/cloud-control-plane/#cloud-first-workflow)指南，将完整的 PHP、Python、Rust 程序连接到已配置的凭据，并获得 `completed` 结果。**不要运行 Server 或单独的 Waterline 服务。** |
 | 自托管 Server | 希望自行运维运行时，或执行下面这个使用已发布制品的本地示例。 | 继续使用 Docker 和 `curl`。需要操作界面时，再单独部署 Waterline。 |
 
-下面的完整程序使用本地自托管 Server，无需账户或源码检出即可运行。Cloud 使用相同的 SDK 和 Worker 模型，将本地开发连接替换为 [Cloud 托管运行时](/docs/polyglot/cloud-control-plane/)提供的连接信息即可。
-
 ## 2. 启动本地 Server {#2-start-the-local-server}
-
-<ProductPromotion source="docs-v2-quickstart">
-无需运行本地 Server：Cloud 负责运营运行时、持久化和 Managed Waterline，同样的 PHP、Python 或 Rust Worker 使用角色限定凭据连接到已预配的命名空间。
-</ProductPromotion>
-
-如果选择 Cloud，跳过这一步。自托管路径请展开并执行下面固定版本的配置。它会启动一个不挂载源码的原生 Server，使用 SQLite 和开发令牌。
 
 <details>
 <summary>启动固定版本的 Server 镜像</summary>
@@ -393,8 +382,6 @@ cargo run
 
 ## 4. 清理本地 Server {#4-clean-up-the-local-server}
 
-Cloud 用户没有需要移除的本地 Server。自托管示例完成后执行：
-
 ```bash
 docker rm -f durable-workflow-server
 docker volume rm durable-workflow-quickstart
@@ -432,7 +419,6 @@ php artisan waterline:install
 - 在[能力索引](/docs/capabilities/)中检查所选运行时和 SDK 的支持范围。
 - 继续阅读服务模式的 [PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/)或 [Rust SDK](/docs/polyglot/rust/)指南。
 - 在[客户端与 Worker 能力](/docs/polyglot/cli-python-parity/)中比较生命周期、消息、调度、可见性和 Worker 执行。
-- 通过 [Cloud 托管运行时](/docs/polyglot/cloud-control-plane/)或[自托管 Server](/docs/polyglot/server/)运维相应运行时。需要命令行自动化时，添加 [CLI](/docs/polyglot/cli/)。
 - 用 [Worker 兼容性与路由](/docs/polyglot/worker-compatibility-routing/)和 [build-ID 发布](/docs/polyglot/worker-build-id-rollout/)规划安全的服务 Worker 部署。
 
 Laravel 内嵌模式的定时器、信号、查询、活动和子工作流等编写功能，请参考单独的[内嵌文档](/docs/category/embedded/)。

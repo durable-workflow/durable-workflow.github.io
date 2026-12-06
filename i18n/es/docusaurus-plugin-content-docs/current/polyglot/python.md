@@ -13,22 +13,16 @@ keywords:
   - cliente asíncrono de workflows
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
 import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
 
 # SDK Python {#python-sdk}
 
-El SDK Python es un cliente ligero diseñado para uso asíncrono con Server
-autogestionado o un entorno de namespace de Durable Workflow Cloud. Permite
+Permite
 iniciar, observar, señalar y cancelar workflows mediante la API del plano de
 control, y registrar procesos Python como workers que ejecutan tareas de
 workflow y actividades.
 
 ## Prueba el entorno local de Sample App {#try-the-local-sample-app-playground}
-
-Para empezar a crear sin Cloud por el camino más corto, abre la
-[rama `main` actual de Sample App en GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
-y ejecuta:
 
 <!-- docs-example id="sdk.python.sample-app-playground" -->
 ```bash
@@ -44,11 +38,6 @@ enlace local exacto de la ejecución en Waterline y la ruta de evidencia JSON es
 
 La instalación del paquete, inicio rápido, referencia de API y ejemplo del
 repositorio siguientes siguen siendo rutas directas si no quieres usar Sample App.
-
-<ProductPromotion source="docs-v2-python-sdk">
-Ejecuta clientes y workers Python contra un namespace gestionado por Cloud con
-credenciales separadas y limitadas por rol.
-</ProductPromotion>
 
 El SDK usa el mismo modelo duradero que el paquete PHP: identificadores de
 instancia y ejecución, eventos, colas y claves de tipo compartidos entre
@@ -66,9 +55,7 @@ sticky. Usa Server 2.5.10 o posterior y habilítala en cada worker. Consulta
 [Afinidad portable de workers](/docs/polyglot/portable-worker-affinity) y la
 [guía Python y ejemplo ejecutable](https://python.durable-workflow.com/guides/sticky-execution/).
 
-Los clientes Cloud usan URL y namespace provisionados, con credenciales de
-cliente y worker separadas. Consulta
-[Entorno gestionado de Cloud](/docs/polyglot/cloud-control-plane). El inicio rápido
+El inicio rápido
 siguiente usa valores locales autogestionados.
 
 ## Requisitos {#requirements}
@@ -76,7 +63,6 @@ siguiente usa valores locales autogestionados.
 - Python 3.10 o posterior
 - Docker para el Server local del ejemplo, un
   [Server autogestionado](/docs/polyglot/server) existente o un
-  [entorno Cloud de namespace](/docs/polyglot/cloud-control-plane) provisionado
 
 ## Instalación {#installation}
 
@@ -278,7 +264,7 @@ Las operaciones normales de `Client` y `Worker` usan automáticamente el transpo
 
 La referencia del runtime usa el esquema `durable-workflow.v2.runtime-external-payload-reference.v1` y un `reference_id` opaco. No tiene un `uri` de proveedor. La subida y descarga usan la credencial y el espacio de nombres normales, verifican tamaño y SHA-256 y preservan las barreras del intento de tarea y lease al completar trabajo. El [contrato HTTP](./server-api-reference.md#runtime-external-payload-transport) describe rutas, límites y rechazos tipados. El soporte requiere un transporte compatible disponible, no solo un driver configurado.
 
-Los siguientes **helpers directos de proveedor** sirven para almacenamiento y pruebas de aplicaciones que acceden deliberadamente a su propio proveedor. Usan otro esquema con URI. No son necesarios para clientes normales de Server o Cloud. Server rechaza los sobres `external_storage` de proveedor con HTTP `422` y `external_payload_unsupported`.
+Los siguientes **helpers directos de proveedor** sirven para almacenamiento y pruebas de aplicaciones que acceden deliberadamente a su propio proveedor. Usan otro esquema con URI. Server rechaza los sobres `external_storage` de proveedor con HTTP `422` y `external_payload_unsupported`.
 
 | API | Función | Errores |
 | --- | --- | --- |
@@ -293,7 +279,7 @@ Los siguientes **helpers directos de proveedor** sirven para almacenamiento y pr
 | `fetch_external_payload()` | Obtiene bytes y verifica tamaño y SHA-256 antes de decodificar. | `ExternalPayloadIntegrityError` si no coincide tamaño/huella. |
 | `delete_external_payload()` | Elimina el objeto y cualquier entrada de caché. | Errores del controlador. |
 | `external_storage_envelope()` | Codifica en línea hasta superar el umbral; después escribe mediante controlador. | `ValueError` si el umbral es inválido o no hay controlador que resuelva la referencia. |
-| `external_storage_driver_from_policy()` | Construye un driver directo a partir de una política explícita y clientes del proveedor de la aplicación. No autoriza acceso directo al proveedor en Server o Cloud. | `ValueError` si la política está desactivada, no se admite o falta cliente/bucket/contenedor. |
+| `external_storage_driver_from_policy()` | | `ValueError` si la política está desactivada, no se admite o falta cliente/bucket/contenedor. |
 
 ```python
 from durable_workflow import (
@@ -1117,7 +1103,6 @@ o un contador determinista local al workflow. Combina un contador local al run
 con `run_id`; pásalo explícitamente por continue-as-new si la aplicación
 necesita una secuencia lógica única. Los streams o runs independientes no
 obtienen un orden global a partir de sus marcas temporales.
-
 
 Las lecturas repetidas de `ctx.replay_now()` entre pasos duraderos también devuelven un único valor, así que tampoco lo uses para ordenar eventos.
 
@@ -2427,10 +2412,8 @@ Establece `namespace` con el provisionado para tu equipo y usa sus credenciales.
 El operador de Server crea namespaces. Consulta la
 [guía de Server](/docs/polyglot/server).
 
-El mismo constructor sirve para Cloud. Usa su URL y namespace, `control_token`
-con la credencial de cliente y `worker_token` con la de worker. Cloud provisiona
-el namespace: no sustituyas por una dirección autogestionada. Consulta
-[Entorno gestionado de Cloud](/docs/polyglot/cloud-control-plane).
+Usa su URL y namespace, `control_token`
+con la credencial de cliente y `worker_token` con la de worker.
 
 ## Páginas de lista e historial de workflows {#workflow-list-and-history-pages}
 

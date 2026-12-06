@@ -4,17 +4,15 @@ title: Selbsthosting-Bereitstellungen
 description: Einen unterstützten Selbsthosting-Weg für Durable Workflow v2 und das passende Ausgangsartefakt wählen.
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
-
 # Selbsthosting-Bereitstellungen {#self-hosting-deployments}
 
-Für den Wechsel zwischen selbst gehosteten Laufzeiten und Cloud folgen Sie [Workloads zwischen Laufzeiten verschieben](/docs/polyglot/runtime-migration/). Bestehende Läufe bleiben auf der Quelle, während neue Starts verlagert werden.
+Bestehende Läufe bleiben auf der Quelle, während neue Starts verlagert werden.
 
 Durable Workflow v2 unterstützt mehrere selbst gehostete Formen. Wählen Sie den kleinsten Weg, der zu Ihrer Betriebsumgebung passt, und halten Sie Verträge für Image, Datenbank, Cache, Authentifizierung, Bereitschaft und Upgrades explizit.
 
-Dieser Leitfaden behandelt die eigenständige Serverdistribution. Betreiben Sie das Laravel-Paket eingebettet in Ihrer Anwendung, verwenden Sie stattdessen die Seiten zu Paketinstallation und -konfiguration. Durable Workflow Cloud ist eine separate verwaltete Dienstoption, bei der Cloud Laufzeit, Persistenz, Platzierung und Wiederherstellung betreibt. Ein selbst gehosteter Server wird niemals an Cloud angebunden. Siehe [Verwaltete Cloud-Laufzeit](/docs/polyglot/cloud-control-plane). Der aktuelle Cloud-Vertrag umfasst eine verwaltete Laufzeit und Wiederherstellungsgrenze in einer einzelnen Region. Er verspricht keine regionsübergreifende Replikation, automatisches regionales Failover oder Failback.
+Dieser Leitfaden behandelt die eigenständige Serverdistribution. Betreiben Sie das Laravel-Paket eingebettet in Ihrer Anwendung, verwenden Sie stattdessen die Seiten zu Paketinstallation und -konfiguration. Er verspricht keine regionsübergreifende Replikation, automatisches regionales Failover oder Failback.
 
-Die selbst gehostete Serverdistribution enthält und betreibt Waterline nicht. Stellen Sie Waterline nur separat bereit, wenn Sie seine Operatoroberfläche benötigen. Verbinden Sie es nach dem [Leitfaden zu Waterline-Bereitstellung und -Überwachung](/docs/monitoring/#waterline-service) mit einem serververwalteten Namespace. Cloud enthält dagegen Managed Waterline für seinen verwalteten Namespace.
+Die selbst gehostete Serverdistribution enthält und betreibt Waterline nicht. Stellen Sie Waterline nur separat bereit, wenn Sie seine Operatoroberfläche benötigen. Verbinden Sie es nach dem [Leitfaden zu Waterline-Bereitstellung und -Überwachung](/docs/monitoring/#waterline-service) mit einem serververwalteten Namespace.
 
 Der aktuelle Server ist der native Server 3.x (`%%artifact.serverDockerHubImage%%`).
 Er läuft als ein Prozess pro Knoten: Er erstellt und prüft sein Datenbankschema beim Start selbst, löst Timer und Zeitpläne aus und führt seine Wartungsdurchläufe selbst aus. Es gibt daher keinen Bootstrap-Job, keinen Queue-Worker, keinen Scheduler und kein Redis. Der PHP-Server 2.x ist bei 2.11.8 eingefroren und erhält keine weiteren Veröffentlichungen.
@@ -58,15 +56,7 @@ Queue-Worker, einen Scheduler oder Bootstrap erwähnen, beschreiben die PHP-2.x-
 | Aktiv/Passiv-Evaluierung über mehrere Regionen | Validierte Einzelknoten- oder Kleinclusterbereitstellung je Region, asynchrone Datenbankreplikation von aktiv zu Standby und geprüfte Failover-/Failback-Betriebsanleitung | Supportbegleitete Architekturbewertung und umgebungsspezifische Probe regionaler Notfallwiederherstellung | Nachgewiesener selbstständig nutzbarer 2.0-Vertrag, Aktiv/Aktiv über mehrere Regionen, automatisches oder bedienungsfreies regionales Failover, synchrone regionsübergreifende Replikation (RPO=0), aktive regionsübergreifende Sichtbarkeit oder föderierte Suche oder von der Engine erzwungene regionsgebundene Aufgabenwarteschlangen als Routingachse | Bevor Sie in Produktion auf regionsübergreifende Replikation, Failover, Failback, RPO oder RTO vertrauen. |
 | Supportbegleitete Topologien | Geprüfter Entwurf für Ihre Umgebung | Selbst gehostetes Aktiv/Passiv oder Aktiv/Aktiv über mehrere Regionen, bedienungsfreies regionales Failover, RPO=0-Replikation zwischen Schreibern, doppelte Scheduler als Dauertopologie, individuelle Sicherheit/Netzwerke, private SLOs, eigene Overlays, Migrationsplanung | Selbstständig nutzbarer Betrieb durch Kopieren und Einfügen | Die Topologie selbst ist Teil des Produktrisikos. |
 
-<ProductPromotion source="docs-v2-deployment">
-Sie müssen ihn nicht selbst betreiben: Cloud betreibt Laufzeit, Persistenz,
-Platzierung und Wiederherstellung für einen verwalteten Namespace, und Ihre
-PHP-, Python- oder Rust-Worker verbinden sich mit rollenspezifischen
-Zugangsdaten.
-</ProductPromotion>
-
-Die öffentliche Distribution ist bewusst für lokale Entwicklung, Einzelknotenproduktion und kleine Cluster optimiert. Kubernetes-Manifeste stehen Teams zur Verfügung, die Kubernetes bereits betreiben. Material zu Aktiv/Passiv über mehrere Regionen ist ein supportbegleiteter Evaluierungsleitfaden, siehe [Aktiv/Passiv über mehrere Regionen](#activepassive-multi-region), kein nachgewiesener selbstständig nutzbarer 2.0-Vertrag.
-Einregionen-HA-Failover, also Failover verwalteter Datenbank und verwalteten Redis, Verlust eines API-Knotens oder Workers sowie Schedulerneustart innerhalb einer Region, bleibt supportbegleitet, solange die Prüfung exakter Veröffentlichungsnachweise geschlossen ist. Siehe [Hochverfügbarkeit und Failover in einer Region](#single-region-high-availability-and-failover). Für selbst gehostete Server bleiben Aktiv/Aktiv über mehrere Regionen, automatisches regionales Failover, doppelte Scheduler als Dauertopologie und providerspezifische Validierung verwalteten Kubernetes supportbegleitet. Sie hängen von Ihren Entscheidungen zu Datenbank, Cache, Netzwerk, Sicherheit, Ausführungsprozessen und Upgrades ab. Das veröffentlichte Helm-Chart ist ein selbstständig nutzbarer Paketierungsweg innerhalb derselben operatorverwalteten Grenzen. Cloud bietet derzeit verwalteten Betrieb und Wiederherstellung in einer Region, keine regionsübergreifende Replikation oder regionales Failover. Siehe [Verwaltete Cloud-Laufzeit](/docs/polyglot/cloud-control-plane) und die [Supportgrenze](/docs/support) zum kommerziellen Unterstützungsmodell.
+Die öffentliche Distribution ist bewusst für lokale Entwicklung, Einzelknotenproduktion und kleine Cluster optimiert. Kubernetes-Manifeste stehen Teams zur Verfügung, die Kubernetes bereits betreiben. Material zu Aktiv/Passiv über mehrere Regionen ist ein supportbegleiteter Evaluierungsleitfaden, siehe [Aktiv/Passiv über mehrere Regionen](#activepassive-multi-region), kein nachgewiesener selbstständig nutzbarer 2.0-Vertrag. Einregionen-HA-Failover, also Failover verwalteter Datenbank und verwalteten Redis, Verlust eines API-Knotens oder Workers sowie Schedulerneustart innerhalb einer Region, bleibt supportbegleitet, solange die Prüfung exakter Veröffentlichungsnachweise geschlossen ist. Siehe [Hochverfügbarkeit und Failover in einer Region](#single-region-high-availability-and-failover). Für selbst gehostete Server bleiben Aktiv/Aktiv über mehrere Regionen, automatisches regionales Failover, doppelte Scheduler als Dauertopologie und providerspezifische Validierung verwalteten Kubernetes supportbegleitet. Sie hängen von Ihren Entscheidungen zu Datenbank, Cache, Netzwerk, Sicherheit, Ausführungsprozessen und Upgrades ab. Das veröffentlichte Helm-Chart ist ein selbstständig nutzbarer Paketierungsweg innerhalb derselben operatorverwalteten Grenzen.
 
 ## Nachweise zur Produktionswiederherstellung {#production-recovery-deliverables}
 
@@ -775,7 +765,7 @@ Dieser Weg leitet Checkout und `DW_SERVER_IMAGE` bewusst aus einer Veröffentlic
 
 Das resultierende `single-region-failover-result.json` verwendet das Schema `durable-workflow.v2.single-region-failover.result`. Es erfasst genaue Artefakt- und Werkzeugversionen, normalisierte Topologie, Bereitschaftsübergänge, gemessene Wiederherstellungszeiten und Grenzurteile, Workflow-/Lauf-/Aufgaben-/Zeitplanidentitäten sowie Duplikat-/Verlustprüfungen für knotenübergreifenden Abschluss, API-Knotenverlust, Datenbankunterbrechung, Redis-Unterbrechung, Worker-Lease-Verlust und Singleton-Scheduler-Neustart. Externe Runner ermitteln Aufruf und öffentliches Szenariomanifest über `GET /api/cluster/info` unter `single_region_failover_contract`.
 
-Ein Ergebnis validiert engine-sichtbare Unterbrechung und Wiederherstellung gegen das veröffentlichte Image nur nach bestandener obiger Veröffentlichungsnachweisprüfung. Ein fehlgeschlagenes, teilweises oder Runner-blockiertes Ergebnis ist ein diagnostischer Nachweis, keine Validierung. Auch eine bestandene Basisprobe macht den Neustart eines lokalen MySQL- oder Redis-Containers nicht zum Nachweis eines Cloud-Provider-Hochstufungsmechanismus. Bewahren Sie provider-native Nachweise für Hochstufung, Fencing, RPO und verstrichene Zeit neben dem Basisergebnis auf, bevor Sie verwaltete Hochverfügbarkeit beanspruchen.
+Ein Ergebnis validiert engine-sichtbare Unterbrechung und Wiederherstellung gegen das veröffentlichte Image nur nach bestandener obiger Veröffentlichungsnachweisprüfung. Ein fehlgeschlagenes, teilweises oder Runner-blockiertes Ergebnis ist ein diagnostischer Nachweis, keine Validierung. Bewahren Sie provider-native Nachweise für Hochstufung, Fencing, RPO und verstrichene Zeit neben dem Basisergebnis auf, bevor Sie verwaltete Hochverfügbarkeit beanspruchen.
 
 ### Ergänzungen zum Wiederherstellungspaket {#recovery-packet-additions}
 
@@ -835,7 +825,7 @@ Abwägungen zwischen Konsistenz und Latenz im Normalbetrieb:
 
 Die Notfallwiederherstellungsgrenze ist explizit: Dieser Entwurf ersetzt weder Sicherungen noch Nachweise. Das Wiederherstellungspaket aus den [Betriebsgrenzen für Operatoren](/docs/operator-operating-envelope) bleibt erforderlich, ergänzt um Replikationsrückstands-SLO, Latenz der Hochstufungsbetriebsanleitung, Datum der letzten erfolgreichen Failover-Probe und Fencing-Verfahren für den wiederhergestellten Primärknoten.
 
-Für Selbsthosting bleiben Aktiv/Passiv und Aktiv/Aktiv über mehrere Regionen, automatisches regionales Failover, synchrone regionsübergreifende Replikation (RPO=0), aktive regionsübergreifende Sichtbarkeit und von der Engine erzwungene regionsgebundene Aufgabenwarteschlangen als Routingachse [supportbegleitet](/docs/support), weil die Topologie selbst Produktrisiko ist. Der aktuelle [Vertrag für die verwaltete Cloud-Laufzeit](/docs/polyglot/cloud-control-plane) gilt für eine Region und liefert diese Mehrregionengarantien nicht.
+Für Selbsthosting bleiben Aktiv/Passiv und Aktiv/Aktiv über mehrere Regionen, automatisches regionales Failover, synchrone regionsübergreifende Replikation (RPO=0), aktive regionsübergreifende Sichtbarkeit und von der Engine erzwungene regionsgebundene Aufgabenwarteschlangen als Routingachse [supportbegleitet](/docs/support), weil die Topologie selbst Produktrisiko ist.
 
 ## Bereitschaftsvertrag {#readiness-contract}
 

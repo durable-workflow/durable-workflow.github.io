@@ -53,13 +53,7 @@ Durable Workflow está diseñado para ser útil sin una llamada comercial. La di
 - **Manifiestos de Kubernetes**  
   Usa los manifiestos incluidos cuando tu equipo ya opera Kubernetes y necesita un punto de partida nativo de Kubernetes.
 
-Durable Workflow Cloud es un
-[servicio de orquestación gestionado](/docs/polyglot/cloud-control-plane) separado.
-Cloud opera el entorno de ejecución, la persistencia, la ubicación en una sola
-región y la recuperación. Los clientes ejecutan clientes SDK y workers. No se
-conecta un Server autogestionado a Cloud. La replicación multirregión, la
-conmutación por error entre regiones y el retorno a la región original no forman
-parte del contrato actual de Cloud.
+Los clientes ejecutan clientes SDK y workers.
 
 La distribución pública prioriza el desarrollo local, la producción en un solo
 nodo y el contrato acotado de clúster pequeño descrito en la guía de alojamiento
@@ -105,7 +99,6 @@ El mantenedor del proyecto dirige los servicios de soporte comercial, que suelen
   Ayuda con las hipótesis de capacidad, la estrategia de copias y restauración, el orden de inicialización y migración, la seguridad del despliegue y los procedimientos operativos.
 
 - **Soporte para topologías avanzadas**  
-  Diseño con soporte para cambios personalizados del chart Helm, infraestructura Kubernetes específica del proveedor, capas de configuración personalizadas, programadores duplicados, modo multinodo sin Redis, alta disponibilidad, multirregión activo/pasivo o activo/activo, conmutación regional automática autogestionada y replicación síncrona entre regiones. El chart publicado sigue permitiendo la instalación autónoma. La [guía de alojamiento propio](/docs/deployment#activepassive-multi-region) conserva la arquitectura activo/pasivo y los procedimientos para evaluar con soporte. El [contrato del entorno gestionado de Cloud](/docs/polyglot/cloud-control-plane), separado, documenta su ubicación en una sola región, recuperación y límites de conectividad.
 
 - **Revisión de seguridad**  
   Ayuda con credenciales limitadas por rol, exposición de red, endpoints internos y públicos, terminación TLS y límites de acceso para operadores y workers.

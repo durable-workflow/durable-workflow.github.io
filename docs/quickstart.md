@@ -20,7 +20,6 @@ keywords:
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
-import ProductPromotion from '@site/src/components/ProductPromotion';
 
 # Durable Workflow 2.0 Quickstart
 
@@ -37,8 +36,7 @@ prints a workflow ID, `status=completed`, and `Hello, <language>!`.
 **Prerequisites:**
 
 - `curl` and a terminal
-- Docker for the self-hosted local path, or a provisioned Durable Workflow
-  Cloud namespace
+- Docker for the self-hosted local path
 - one language toolchain: PHP 8.1+ with Composer, Python 3.10+, or Rust 1.86+
 
 You do not need Laravel for service mode. The embedded Laravel path is separate
@@ -47,28 +45,16 @@ at the end of this guide.
 Use the [Go SDK guide](/docs/polyglot/go/#run-from-source) to install preview `v0.1.0` and run its first workflow on a local development Server.
 [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
-## 1. Choose your service-mode runtime
+## 1. Prepare for local service mode
 
-| Runtime | Choose it when | Next action |
-| --- | --- | --- |
-| Durable Workflow Cloud | You want Durable Workflow to operate the runtime, persistence, and Managed Waterline. | Follow the executable [Cloud first workflow](/docs/polyglot/cloud-control-plane/#cloud-first-workflow), which maps PHP, Python, and Rust complete sources to provisioned credentials and a `completed` result. **Do not run Server or a separate Waterline service.** |
-| Self-hosted Server | You want to operate the runtime yourself or run this exact local published-artifact exercise. | Continue below with Docker and `curl`; deploy Waterline separately only when you want its operator UI. |
+Use the self-hosted Server. You can deploy Waterline separately for its operator UI.
 
 The runnable source below uses a local self-hosted Server so it can be exercised
-without an account or source checkout. Cloud uses the same SDK and worker model;
-replace the local development connection with the provisioned values shown in
-[Cloud Managed Runtime](/docs/polyglot/cloud-control-plane/).
+without an account or source checkout.
 
 ## 2. Start the local Server
 
-<ProductPromotion source="docs-v2-quickstart">
-Skip running a local Server: Cloud operates the runtime, persistence, and
-Managed Waterline, and the same PHP, Python, or Rust workers connect to a
-provisioned namespace with role-scoped credentials.
-</ProductPromotion>
-
-Skip this action when you chose Cloud. For the self-hosted path, expand and run
-the exact pinned setup. It starts a source-free native Server with SQLite and a
+Expand and run the pinned setup. It starts a source-free native Server with SQLite and a
 development token.
 
 <details>
@@ -432,7 +418,7 @@ Continue with the [Rust SDK guide](/docs/polyglot/rust/).
 
 ## 4. Clean up the local Server
 
-Cloud users have no local Server to remove. For the self-hosted exercise:
+Remove the local Server:
 
 ```bash
 docker rm -f durable-workflow-server
@@ -487,7 +473,6 @@ this specialized route with the service-mode platform.
 - Compare lifecycle, messages, schedules, visibility, and worker execution in
   [Client and Worker Capabilities](/docs/polyglot/cli-python-parity/).
 - Operate the matching runtime through
-  [Cloud Managed Runtime](/docs/polyglot/cloud-control-plane/) or the
   [self-hosted Server](/docs/polyglot/server/), then add the
   [CLI](/docs/polyglot/cli/) when shell automation is useful.
 - Plan safe service-worker deployment with

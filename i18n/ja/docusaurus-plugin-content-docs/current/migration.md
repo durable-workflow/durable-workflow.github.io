@@ -15,8 +15,6 @@ keywords:
 
 # 2.0 への移行 {#migrating-to-20}
 
-このガイドは、既存 Laravel v1 アプリケーションを v2 へ更新する際の主な変更を扱います。まず [Laravel への導入とランタイム移行ガイド](/docs/laravel-adoption/)で、Laravel がランタイムを所有し続けるか、PHP SDK 経由で Cloud・セルフホスト Server に接続するかを選んでください。その後、このページの詳細な v1 から v2 への組み込みパッケージ手順を使います。
-
 ## アップグレード手順 {#upgrade-procedure}
 
 ### アップグレード前 {#before-upgrading}

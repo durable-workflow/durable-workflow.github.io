@@ -1,7 +1,6 @@
 ---
 sidebar_position: 9
 title: PHP SDK
-description: 将框架无关的 PHP 应用和远程 Worker 连接到自托管 Server 或 Cloud 托管运行时。
 tags:
   - php
   - sdk
@@ -14,15 +13,9 @@ keywords:
   - PHP 独立 Server 客户端
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
-
 # PHP SDK {#php-sdk}
 
-PHP 应用或远程 Worker 连接独立 Durable Workflow Server 或 Durable Workflow Cloud 命名空间运行时 URL 时，请使用 `durable-workflow/sdk`。此第一方 SDK 与框架无关：它提供控制平面客户端、认证、传输、公开负载编解码器、重放处理器及受管理的远程 Worker 生命周期，不需要 Laravel 或嵌入式引擎包。
-
 ## 试用本地 Sample App 试验环境 {#try-the-local-sample-app-playground}
-
-若要通过最短路径在不使用 Cloud 的情况下编写工作流，请在 [GitHub Codespaces 中打开当前 Sample App 的 `main` 分支](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)，然后运行：
 
 <!-- docs-example id="sdk.php.sample-app-playground" -->
 ```bash
@@ -33,13 +26,7 @@ scripts/playground php
 
 对于希望不通过 Sample App、直接将 SDK 添加到现有项目的用户，下方由包维护的快速入门和 API 参考仍是直接路径。
 
-<ProductPromotion source="docs-v2-php-sdk">
-使用独立的角色限定凭据，对 Cloud 托管命名空间运行 PHP 客户端和 Worker。
-</ProductPromotion>
-
 分步入门、框架路径、测试、部署及故障排查请使用编写的 [PHP 开发者门户](https://php.durable-workflow.com/)。精确的构造函数签名、返回类型和异常类请查看单独的[生成 API 参考](https://php.durable-workflow.com/api/)。门户的[机器可读契约](https://php.durable-workflow.com/quickstart-contract.json) 将包、运行时形式、角色凭据、随包源码文件、预期结果及已发布制品冒烟测试定义为一条经过测试的路径。
-
-Cloud 客户使用配置时返回的运行时 URL 和命名空间，并使用独立的客户端与 Worker 凭据。该连接边界见 [Cloud 托管运行时](/docs/polyglot/cloud-control-plane)；下方示例展示同一个 SDK 连接本地自托管地址。
 
 独立的嵌入式 Laravel 路径使用 `durable-workflow/workflow`，应用在现有数据库中管理工作流状态，并通过 Laravel 队列执行工作。完整的职责比较见[部署模式](/docs/polyglot/deployment-modes/)。
 
@@ -47,7 +34,6 @@ Cloud 客户使用配置时返回的运行时 URL 和命名空间，并使用独
 
 - 框架无关的 SDK 需要 PHP 8.1 或更高版本
 - PHP SDK 3.10 及更高版本中的 Laravel 服务模式桥接：需要 PHP 8.2 或更高版本，以及 12.x 中的 Laravel 12.72 或更高版本，或 13.x 中的 Laravel 13.41 或更高版本（需 PHP 8.3 或更高版本）
-- 可访问的[自托管 Server](/docs/polyglot/server/) 或已配置的 [Cloud 命名空间运行时](/docs/polyglot/cloud-control-plane)
 
 ## 安装 {#install}
 
@@ -69,7 +55,6 @@ SDK 维护的快速入门创建干净的 Composer 项目，定义带特性的工
 | 运行时 | 传给 `Client` 的值 | SDK 请求路径行为 |
 | --- | --- | --- |
 | 自托管 Server | 不带路径的源地址，如 `http://localhost:8080` | 添加一个 `/api` 段；调用方不追加 `/api`。 |
-| Durable Workflow Cloud | 完整的已配置 URI，如 `https://cloud.example/api/runtime/v1/namespaces/<runtime-id>` | 保留命名空间运行时路径，并在其后追加端点 `/api`。 |
 
 打开[经过测试的 PHP 路径](https://php.durable-workflow.com/) 查看精确命令及可见源码。客户端操作读取 `DURABLE_WORKFLOW_CLIENT_TOKEN`；Worker 轮询读取 `DURABLE_WORKFLOW_WORKER_TOKEN`。指南将凭据保存在独立进程中，不回显或提交任何一个值。
 
@@ -272,8 +257,6 @@ Worker 会自动声明 `workflow_entry_arguments_validation`。在配套 Server 
 使用 `Client::describeWorkflow($workflowId, $runId)` 和指定运行的调试端点检查原运行。先恢复兼容代码，再调用 `Client::repairWorkflow($workflowId, $runId)`，然后确认同一个运行在不改变输入、历史、路由标识和截止时间的情况下继续执行。不要在工作流方法体中捕获此失败，也不要反复修复不兼容代码。请参阅[服务模式恢复流程](../failures-and-recovery.md#service-entry-recovery)和[定义路由](./worker-compatibility-routing.md#definition-fingerprint-evolution)。
 
 ## 框架服务模式与嵌入式 Laravel {#framework-service-mode-and-embedded-laravel}
-
-同一个包提供第一方 [Laravel 服务模式](https://github.com/durable-workflow/sdk-php#laravel-service-mode) 和 [Symfony 服务模式](https://github.com/durable-workflow/sdk-php#symfony-service-mode) 桥接。连接 Cloud 或 Server 时，它们保留框架依赖注入、配置、日志、控制台 Worker 和测试替身。
 
 这些桥接不同于[嵌入式 Laravel 工作流](/docs/installation/)；后者通过 `durable-workflow/workflow` 使 Laravel 应用自身管理持久状态并通过 Laravel 队列执行。参见 [Laravel 采用与运行时迁移](/docs/laravel-adoption/)，了解同一个典型 Laravel 用例如何使用 v1、v2 嵌入式及已提供的服务模式桥接，包括排空和回滚。更全面的运行时边界比较见[部署模式](/docs/polyglot/deployment-modes/)。
 

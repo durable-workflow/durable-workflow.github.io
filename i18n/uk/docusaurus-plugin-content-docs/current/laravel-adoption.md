@@ -16,10 +16,7 @@ keywords:
 
 # Інтеграція Laravel та перехід між середовищами виконання {#laravel-adoption-and-runtime-transition}
 
-Laravel-застосунки мають два офіційні режими Durable Workflow 2.0.
-Вбудований режим зберігає стійке виконання всередині застосунку.
-У сервісному режимі Laravel залишається фреймворком застосунку та worker,
-а Cloud або самостійно розгорнутий Server відповідає за стійкий стан.
+Laravel-застосунки мають два офіційні режими Durable Workflow 2.0. Вбудований режим зберігає стійке виконання всередині застосунку.
 
 Ця сторінка допомагає вибрати та виконати один із трьох переходів:
 
@@ -38,7 +35,7 @@ Laravel-застосунки мають два офіційні режими Dur
 | Початковий режим | Кінцевий режим | Коли вибрати | Перша межа переходу |
 | --- | --- | --- | --- |
 | Стабільний Laravel v1 | Embedded 2.0 | Laravel-застосунок має й далі відповідати за зберігання workflow, черги, виконання та embedded Waterline. | Оновіть підтримуваний пакет `durable-workflow/workflow` до лінії 2.0. Наявні runs v1 завершуються через шлях сумісності v1 пакета, нові запуски використовують v2. |
-| Стабільний Laravel v1 | PHP SDK service mode | Laravel має зберігати dependency injection, конфігурацію, Artisan, логування, events і test fakes, а Cloud чи Server — відповідати за durable-стан. | Установіть `durable-workflow/sdk` як окрему межу service client/worker. Історія v1 та durable Laravel queue jobs залишаються на runtime v1 до термінального стану. |
+| Стабільний Laravel v1 | PHP SDK service mode | | Установіть `durable-workflow/sdk` як окрему межу service client/worker. Історія v1 та durable Laravel queue jobs залишаються на runtime v1 до термінального стану. |
 | Laravel embedded 2.0 | PHP SDK service mode | Застосунок має передати orchestration runtime або потребує спільної/polyglot межі runtime. | Спрямовуйте нові запуски до service runtime після готовності його workers. Завершіть embedded runs там, де вони почалися, або використайте явний import допустимих embedded-v2 runs для власного Server. |
 
 Перед вибором режиму перевірте [опубліковані лінійки підтримки Laravel](./compatibility.md#laravel-support).
@@ -54,17 +51,15 @@ v1 може знадобитися оновлення фреймворку пе�
 
 | Питання | Стабільний Laravel v1 | Laravel embedded 2.0 | PHP SDK 2.0 service mode |
 | --- | --- | --- | --- |
-| Власник runtime | Laravel-застосунок відповідає за orchestration та replay. | Laravel-застосунок відповідає за рушій v2, історію, matching, timers та replay. | Cloud оперує namespace runtime або ваша команда оперує власним Server. Laravel запускає клієнтів і віддалені workers, а не runtime. |
+| Власник runtime | Laravel-застосунок відповідає за orchestration та replay. | Laravel-застосунок відповідає за рушій v2, історію, matching, timers та replay. | |
 | Composer-пакет | `durable-workflow/workflow` стабільної лінії 1.x. | `durable-workflow/workflow` з джерела артефактів 2.0. | `durable-workflow/sdk` з незалежного джерела опублікованого PHP SDK. Він не залежить від embedded-рушія. |
-| Потрібні процеси | Laravel web/CLI та Laravel queue workers або Horizon. | Laravel web/CLI та queue workers або Horizon. Ролі scheduler і repair визначає конфігурація embedded-розгортання. | Процеси Laravel-застосунку та один чи більше `php artisan durable-workflow:worker`. Cloud надає runtime. Власне розгортання також потребує Server та його сховища. |
-| Черги та сховище | Рядки workflow та PHP-орієнтована історія зберігаються в налаштованих базах Laravel. Jobs workflow, activity, retry та timer — у backends черг Laravel. | Історія подій та projections зберігаються в налаштованій базі застосунку. Embedded tasks зазвичай використовують черги Laravel. | Durable-історія та стан tasks зберігаються у Cloud чи Server. `DURABLE_WORKFLOW_TASK_QUEUE` ідентифікує віддалену task queue, яку опитує SDK worker, а не підключення черги Laravel. |
+| Потрібні процеси | Laravel web/CLI та Laravel queue workers або Horizon. | Laravel web/CLI та queue workers або Horizon. Ролі scheduler і repair визначає конфігурація embedded-розгортання. | |
+| Черги та сховище | Рядки workflow та PHP-орієнтована історія зберігаються в налаштованих базах Laravel. Jobs workflow, activity, retry та timer — у backends черг Laravel. | Історія подій та projections зберігаються в налаштованій базі застосунку. Embedded tasks зазвичай використовують черги Laravel. | |
 | Ідентичність workflow/activity | PHP-класи workflow та activity є durable-ідентифікаторами. | Налаштуйте сталі aliases у `workflows.v2.types`. Класи залишаються локальними реалізаціями. | `#[Workflow('orders.fulfill')]` і `#[Activity('orders.reserve')]` публікують сталі рядкові ключі типів під час реєстрації worker. Не використовуйте PHP FQCNs як контракт між runtimes. |
-| Облікові дані | Облікові дані Laravel-застосунку, бази, cache та черги. Початковий `APP_KEY` залишається частиною відновлення v1. | Облікові дані Laravel-застосунку, бази, cache, черги та embedded Waterline, чию автентифікацію визначає host-застосунок. | Процеси застосунку Cloud отримують лише control credential, а workers — лише worker credential. Власне розгортання може використовувати спільний токен або відповідні scoped credentials. Облікові дані передаються процесам і навмисно відсутні в кешованій конфігурації Laravel. |
-| Операційні інструменти | Логи/events Laravel, інструменти черг, Horizon, Waterline v1 та `workflow:v1:list` за наявності. | Логи/events Laravel, інструменти черг, `workflow:v2:doctor`, команди історії/repair та embedded Waterline. | Діагностика SDK проходить через PSR logger Laravel та `WorkerDiagnosticEvent`. Cloud включає Managed Waterline. Власні оператори використовують API/CLI Server і можуть окремо розгорнути Waterline для namespace Server. |
-| Відповідальність за cutover і rollback | Ваша команда зберігає базу v1, стан черг, конфігурацію та секрети як єдиний набір відновлення. | Ваша команда розділяє запуски v1 і v2, зберігає wake-шляхи v1 та вирішує, коли можна прибрати старі таблиці/черги. | Ваша команда спрямовує кожну команду до runtime її run. Cloud відповідає за runtime rollback керованого сервісу, власні оператори — за зберігання та rollback Server. Rollback застосунку має зберігати старі й нові маршрути runtime до термінального стану їхніх runs. |
+| Облікові дані | Облікові дані Laravel-застосунку, бази, cache та черги. Початковий `APP_KEY` залишається частиною відновлення v1. | Облікові дані Laravel-застосунку, бази, cache, черги та embedded Waterline, чию автентифікацію визначає host-застосунок. | |
+| Операційні інструменти | Логи/events Laravel, інструменти черг, Horizon, Waterline v1 та `workflow:v1:list` за наявності. | Логи/events Laravel, інструменти черг, `workflow:v2:doctor`, команди історії/repair та embedded Waterline. | |
+| Відповідальність за cutover і rollback | Ваша команда зберігає базу v1, стан черг, конфігурацію та секрети як єдиний набір відновлення. | Ваша команда розділяє запуски v1 і v2, зберігає wake-шляхи v1 та вирішує, коли можна прибрати старі таблиці/черги. | |
 
-Cloud та власний Server є альтернативами service mode.
-Користувачі Cloud не встановлюють Server чи окремий Waterline service.
 Власні оператори розгортають, захищають, резервують, масштабують
 і оновлюють Server. Waterline є окремим необов'язковим розгортанням
 для namespace, яким володіє Server.
@@ -457,9 +452,7 @@ final class StartOrderFulfillment
 }
 ```
 
-Після публікації конфігурації кешуйте лише несекретні налаштування.
-Задайте `RUNTIME_URL` як повний підготовлений URI Cloud namespace runtime
-або origin власного Server. Не додавайте `/api`.
+Після публікації конфігурації кешуйте лише несекретні налаштування. Не додавайте `/api`.
 
 Запустіть worker лише з обліковими даними ролі worker:
 
@@ -518,7 +511,6 @@ $workflows->assertWorkflowStarted(
 $workflows->assertResultRequested('order-1001');
 ```
 
-Цей fake перевіряє взаємодію Laravel-застосунку без Cloud чи Server.
 Для тестів команд обробників workflow/activity використовуйте worker test harness
 SDK. Fake клієнта не виконує код віддаленого worker.
 
@@ -561,8 +553,6 @@ workflow щонайменше в одну секунду. Див.
 | Перехід | Наявні нетермінальні runs | Нові runs після cutover | Межа rollback |
 | --- | --- | --- | --- |
 | v1 до embedded 2.0 | Завершуються через шлях сумісності v1. Зберігайте таблиці v1, вимоги PHP-декодування, споживачів Laravel queues і стан черг до термінального стану. | Починаються через `Workflow\V2\WorkflowStub` лише після успішного canary v2. | Відновіть узгоджену точку SQL/queue v1 і точну конфігурацію застосунку або виправляйте вперед. Не відновлюйте SQL поверх новішого стану черг. |
-| v1 до Cloud чи власного service mode | Залишаються на v1. Історію v1 не можна імпортувати до service runtime або replay віддаленими workers. | Починаються через `LaravelWorkflowClientInterface` після реєстрації SDK worker з очікуваними ключами типів. | Повертайте нові запуски до v1 лише якщо runtime v1 здоровий. Runs, уже прийняті service mode, залишаються там. |
-| Embedded v2 до Cloud | Завершуються на місці. Cloud onboarding не перетворює зміну пакета на import історії. | Починаються в підготовленому Cloud namespace після перевірок client/worker credentials і task queue. | За потреби поверніть нові запуски до embedded. Команди runs, прийнятих Cloud, залишайте спрямованими до Cloud. |
 | Embedded v2 до власного Server | Завершуються на місці або окремо проходять підтримувані export, dry run та atomic import допустимого спокійного embedded-v2 run. Не визначайте допустимість за встановленням пакета. | Починаються через SDK після перевірок discovery Server, namespace, реєстрації worker і черги. | Невдалий import не записує часткового run. Після зафіксованого import Server володіє run. Не відновлюйте embedded-копію. |
 
 Для власного Server використовуйте повну
@@ -573,15 +563,8 @@ workflow щонайменше в одну секунду. Див.
 
 ### 3. Перевірка кінцевого режиму перед зміною трафіку {#3-prove-the-destination-before-switching-traffic}
 
-1. Налаштуйте один namespace, task queue та сталий набір типів workflow/activity.
-2. Запустіть новий runtime та його SDK workers поруч зі старим runtime.
-3. Перевірте discovery Server чи підготовку Cloud, credentials ролей,
-   реєстрацію worker, оголошені ключі типів, огляд task queue та діагностику Laravel.
-4. Надішліть shadow/canary order з унікальним ID та дочекайтеся термінального
-   результату в операторській поверхні нового режиму.
-5. Переводьте нові запуски по одному сімейству workflow.
-   Не допускайте запуску того самого бізнес-ключа в обох runtimes.
-6. Зберігайте початкові workers, стан черг, credentials, логи/events
+1. Налаштуйте один namespace, task queue та сталий набір типів workflow/activity. 2. Запустіть новий runtime та його SDK workers поруч зі старим runtime. 3. 4. Надішліть shadow/canary order з унікальним ID та дочекайтеся термінального
+   результату в операторській поверхні нового режиму. 5. Переводьте нові запуски по одному сімейству workflow. Не допускайте запуску того самого бізнес-ключа в обох runtimes. 6. Зберігайте початкові workers, стан черг, credentials, логи/events
    та стару операторську поверхню до термінального стану всіх початкових runs
    або завершення підтримуваного import власного Server.
 
@@ -597,6 +580,5 @@ workflow щонайменше в одну секунду. Див.
 - [Встановлення embedded 2.0](/docs/installation/)
 - [Докладна міграція пакета з v1 до v2](/docs/migration/)
 - [PHP SDK service mode](/docs/polyglot/php/)
-- [Керований Cloud runtime](/docs/polyglot/cloud-control-plane/)
 - [Власний Server](/docs/polyglot/server/)
 - [Embedded v2 до власного Server](/docs/polyglot/embedded-to-server/)

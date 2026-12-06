@@ -20,8 +20,6 @@ keywords:
 
 このガイドは Durable Workflow v2 の運用者向け契約を定義します。更新を止める診断と参考診断、Waterline と Worker のテレメトリの分担、再構築とエクスポートの検証、文書化された運用範囲に含まれるデプロイ形態を判断するために使います。
 
-ここでのデプロイ・復旧手順は、Laravel 組み込みとセルフホスト Server に適用します。Durable Workflow Cloud は別のマネージドサービスで、runtime の永続化、単一リージョン配置、バックアップ、復元、復旧を Cloud が管理し、利用者は Namespace URL に接続する SDK と Worker を運用します。このガイドで Server を Cloud へ接続しないでください。利用者の責任境界は [Cloud マネージド runtime](/docs/polyglot/cloud-control-plane)を参照してください。
-
 ## 正式な情報源 {#source-of-truth-surfaces}
 
 次の情報源を併用してください。
@@ -406,8 +404,6 @@ Waterline の対応ルートは [Waterline 運用 API リファレンス](./wate
 3. 復元順序：永続ストレージ、キャッシュ、初期化・移行、単一スケジューラー・保守、API の準備、Worker 登録。
 4. 検証：`/api/ready` または `/waterline/api/v2/health`、該当する `/api/cluster/info`、代表 Worker 登録、復元状態からの履歴エクスポート。
 5. 復元後修復：プロジェクション再構築、必要なコマンド契約バックフィル、キュー・互換性・修復指標が基準へ戻ったことの確認。
-
-複数リージョンとスプリットブレインは 2.0 の対応範囲外です。[セルフホストガイド](/docs/deployment#activepassive-multi-region)の active/passive はサポート主導評価用で、セルフサービスの複製、フェイルオーバー、フェイルバック、RPO、RTO の保証ではありません。[Cloud マネージド契約](/docs/polyglot/cloud-control-plane)も Namespace ごとに単一リージョンで、複数リージョンの複製・切替・復帰を約束しません。
 
 復元演習の間隔も公開運用契約に含めます。少なくとも次の時点で演習します。
 

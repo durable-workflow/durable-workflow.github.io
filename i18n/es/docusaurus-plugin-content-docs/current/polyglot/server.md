@@ -60,9 +60,8 @@ Las vías de adopción son independientes:
 
 - **Servidor independiente:** los operadores despliegan la imagen publicada de Server y su base de datos. Los equipos ejecutan workers PHP, Python o Rust contra ese endpoint. Server controla el estado de orquestación y la frontera pública del plano de control y los workers.
 - **Integración en Laravel:** una aplicación Laravel instala el paquete PHP de workflows y controla el motor mediante su propia cola, base de datos, configuración y despliegue. Esta es la ventaja de la integración nativa en Laravel, no un requisito del servidor independiente.
-- **Cloud gestionado:** Durable Workflow Cloud opera el runtime de orquestación, su persistencia, ubicación y recuperación. Los equipos ejecutan clientes y workers de los SDK contra un namespace de Cloud aprovisionado. No despliegan esta distribución de Server para Cloud ni conectan un Server autogestionado a él. Consulte [Runtime gestionado de Cloud](/docs/polyglot/cloud-control-plane/).
 
-Las tres opciones usan los mismos conceptos de ejecución duradera. Los workers externos de Server y Cloud usan nombres de tipo estables de texto para workflows y actividades y la envoltura compartida del codec. Así, un workflow hijo o una actividad entre lenguajes conserva la forma de los datos sin exponer la serialización de PHP.
+Las tres opciones usan los mismos conceptos de ejecución duradera. Así, un workflow hijo o una actividad entre lenguajes conserva la forma de los datos sin exponer la serialización de PHP.
 
 Si está eligiendo entre Server independiente y la integración del paquete, comience por [Modos de despliegue](/docs/polyglot/deployment-modes). Esta página trata la distribución en modo de servicio.
 
@@ -82,9 +81,7 @@ Consulte [Topología de roles de Server](/docs/polyglot/server-role-topology) pa
 
 :::info Alternativa gestionada
 
-[Ejecución gestionada: Cloud Dev a $0.075/hora, con un máximo de $50/mes y sin cargos por workflow.](https://cloud.durable-workflow.com/pricing)
-La tarifa por hora aprovisionada se mide por minuto, con un mínimo de $2 por mes
-activo y 5 GB de almacenamiento incluidos. Los precios son en USD por runtime. Dev no tiene
+Los precios son en USD por runtime. Dev no tiene
 SLA de disponibilidad. Los planes HA están previstos y aún no se pueden aprovisionar.
 
 :::

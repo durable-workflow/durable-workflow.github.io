@@ -9,25 +9,10 @@ const {createHash} = require('node:crypto');
 const root = path.resolve(process.argv[2]);
 const output = path.resolve(process.argv[3]);
 const types = {'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.woff2':'font/woff2','.png':'image/png','.ico':'image/x-icon','.txt':'text/plain'};
-const report = {checks: [], screenshots: [], browser: null, syntheticStatus: true, sourceRevision: process.env.DW_SOURCE_REVISION || null, clientVersion: require('playwright/package.json').version};
+const report = {checks: [], screenshots: [], browser: null, sourceRevision: process.env.DW_SOURCE_REVISION || null, clientVersion: require('playwright/package.json').version};
 let page;
 const chromeOnly = process.env.DW_PREVIEW_MODE === 'chrome';
 report.mode = chromeOnly ? 'chrome' : 'full';
-function fixture(state = 'operational') {
-  const now = Date.now();
-  const result = {
-    schema:'durable_workflow.status_page_snapshot.v1', product:'cloud', environment:'prod',
-    checked_at: new Date(now - 10000).toISOString(), generated_at: new Date(now - 5000).toISOString(),
-    status:'ok', alert_level:'ok', customer_visible:false, components:[],
-    freshness:{status:'fresh',age_seconds:10,stale_after_seconds:900},
-    customer_impact:{status:'ok',alert_level:'ok',affected_families:[]},
-  };
-  if (state === 'degraded') result.status = result.alert_level = 'warning';
-  if (state === 'incident') {result.status = 'failed'; result.alert_level = 'critical';}
-  if (state === 'stale') {result.checked_at = new Date(now - 901000).toISOString();}
-  if (state === 'unknown') result.status = result.alert_level = 'unknown';
-  return result;
-}
 async function check(name, fn) {
   await fn(); report.checks.push(name); console.log('PASS', name);
 }
@@ -62,15 +47,16 @@ async function run() {
         const context = await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await context.addInitScript(theme => localStorage.setItem('theme',theme),theme);
-        let status = 'operational';
-        await context.route('https://status.durable-workflow.com/api/current.json', route => status === 'offline' ? route.abort('failed') : route.fulfill({contentType:'application/json',body:JSON.stringify(fixture(status))}));
+
         page = await context.newPage();
         const errors = []; page.on('pageerror',error=>errors.push(error.message));
         await page.goto(base+'/',{waitUntil:'networkidle'});
         await page.evaluate(() => document.fonts.ready);
-        await page.waitForFunction(() => document.querySelector('.dw-status-pill')?.dataset.status === 'operational');
+
         await check(`${theme}/${width}: home fits viewport and uses selected theme`,async()=>{
           await noOverflow(); assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
+          const outbound = await page.locator('header a, footer a').evaluateAll(links => links.map(link => link.hostname));
+          assert.ok(!outbound.some(host => ['cloud','status'].map(label => label + '.durable-workflow.com').includes(host)));
           assert.equal(await page.locator('.dw-wordmark').first().innerText(),'Durable Workflow');
           assert.equal(await page.locator('.dw-logo-chip img').first().evaluate(img=>img.naturalWidth),200);
         });
@@ -90,8 +76,8 @@ async function run() {
         if (width !== 320) await screenshot(`home-${theme}-${width}`,true);
         if (chromeOnly) {
           await check(`${theme}/${width}: global nav labels are plain and destinations preserved`,async()=>{
-            const links = await page.locator('.dw-global-navigation a[href^="https://"]').evaluateAll(nodes=>nodes.filter(node=>['Cloud','Pricing','Status','GitHub'].includes(node.textContent.trim())).map(node=>({label:node.textContent.trim(),href:node.href,icons:[...node.querySelectorAll('svg')].map(icon=>getComputedStyle(icon).display)})));
-            assert.deepEqual(links.map(item=>[item.label,item.href]),[['Cloud','https://cloud.durable-workflow.com/'],['Pricing','https://cloud.durable-workflow.com/pricing'],['Status','https://status.durable-workflow.com/'],['GitHub','https://github.com/durable-workflow']]);
+            const links = await page.locator('.dw-global-navigation a[href^="https://"]').evaluateAll(nodes=>nodes.filter(node=>node.textContent.trim()==='GitHub').map(node=>({label:node.textContent.trim(),href:node.href,icons:[...node.querySelectorAll('svg')].map(icon=>getComputedStyle(icon).display)})));
+            assert.deepEqual(links.map(item=>[item.label,item.href]),[['GitHub','https://github.com/durable-workflow']]);
             assert.ok(links.every(item=>item.icons.every(display=>display==='none')));
           });
           await page.goto(base+'/docs/installation/',{waitUntil:'networkidle'});
@@ -146,8 +132,7 @@ async function run() {
     }
     if (chromeOnly) return;
     const context = await browser.newContext({viewport:{width:768,height:1024},colorScheme:'dark'});
-    let status = 'operational';
-    await context.route('https://status.durable-workflow.com/api/current.json',route=>status==='offline'?route.abort('failed'):route.fulfill({contentType:'application/json',body:JSON.stringify(fixture(status))}));
+
     page = await context.newPage();
     await page.goto(base+'/',{waitUntil:'networkidle'});
     await check('light default ignores system dark until user opts in',async()=>{
@@ -157,14 +142,6 @@ async function run() {
       await page.reload({waitUntil:'networkidle'});
       assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
     });
-    for (status of ['operational','degraded','incident','stale','unknown','offline']) {
-      await page.goto(base+'/',{waitUntil:'networkidle'});
-      const expected = status === 'offline' ? 'unknown' : status;
-      await page.waitForFunction(expected=>document.querySelector('.dw-status-pill')?.dataset.status === expected,expected);
-      await check(`built status ${status} => ${expected}`,async()=>{
-        await noOverflow(); assert.equal(await page.locator('.dw-status-pill').getAttribute('href'),'https://status.durable-workflow.com/');
-      });
-    }
     await page.goto(base+'/docs/introduction/',{waitUntil:'networkidle'});
     await check('built search returns navigable documentation results',async()=>{
       const input=page.locator('.navbar__search-input');

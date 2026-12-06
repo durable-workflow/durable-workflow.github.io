@@ -15,17 +15,11 @@ keywords:
   - crates.io
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
-
 # Rust SDK {#rust-sdk}
-
-本指南介绍正式提供的 SDK 接口，各个类型和方法请继续查看生成的 API 参考。无需 Cloud 账号：主要路径使用已发布 Rust crate 和自托管 Server。已加入 Durable Workflow Cloud 受控早期访问的开发者，也可选择明确独立的[托管运行时快速入门](./rust-cloud-quickstart.md)。
 
 从 Laravel for Rust 工作流迁移？请参阅[从 Laravel 工作流迁移（Rust）](./rust-coming-from-laravel-workflows.md)。
 
 正在从 Rust SDK 4 升级？请参阅[从 Rust SDK 4 迁移到 5](./rust-migrate-4-to-5.md)。
-
-第一方 Rust SDK 提供工作流编写接口，不仅是协议兼容客户端。Rust 可以使用与 PHP 和 Python 相同的持久执行模型，编写确定性工作流、活动和长时间运行的 Worker 服务。异步控制平面客户端启动、发送信号、查询、更新、取消、终止及等待执行；Worker 运行时重放工作流历史，运行工作流/活动/更新处理器，报告 Worker 和活动心跳，并与自托管 Server 或 Durable Workflow Cloud 命名空间运行时交换语言中立的负载。
 
 [Rust 文档首页](https://rust.durable-workflow.com/)提供 SDK 索引及常用入口。crate 模块、结构体、trait 和方法请继续查看生成的 [Rust SDK API 参考](https://rust.durable-workflow.com/durable_workflow/)。
 
@@ -36,8 +30,6 @@ raw 请求只尝试一次。应用代码请使用类型化的客户端方法。
 稳定版 Rust SDK 支持持久定时器、子工作流、活动重试和超时、本地活动、Worker 会话、粘性执行、信号、经重放的查询处理器、取消和终止、Server 强制执行的工作流截止时间、类型化副作用、版本标记、更新，以及类型化终态/重放失败。它尚未声明支持计划管理。请使用 [2.0 能力索引](/docs/capabilities/)，不要假定每个 SDK 的功能覆盖范围完全一致。
 
 ## 试用本地 Sample App 试验环境 {#try-the-local-sample-app-playground}
-
-若要通过最短路径在不使用 Cloud 的情况下编写工作流，请在 [GitHub Codespaces 中打开当前 Sample App 的 `main` 分支](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)，然后运行：
 
 <!-- docs-example id="sdk.rust.sample-app-playground" -->
 ```bash
@@ -537,8 +529,6 @@ Server 记录终态结果以供冷重放。Worker 丢失后，未提交的本地
 
 ## 准备已发布的仓库示例 {#prepare-the-released-repository-example}
 
-仓库的 [`hello_world` 示例](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs) 注册 Rust Worker、启动工作流、发送信号、运行活动、报告活动心跳，并等待完成结果。由于示例在一个进程中运行应用客户端和 Worker，下方无需账号的路径将其连接到自托管 Server。已配置 Cloud 命名空间是可选的第二运行时，使用独立的角色限定凭据。
-
 为获得可重复的源码练习，请获取已验证组合记录的精确 crate 源码。下方值由该机器可读权威数据生成。示例目录是绝对路径，因此任一连接路径都能直接进入：
 
 <!-- docs-example id="rust.sdk.repository-source" -->
@@ -560,58 +550,6 @@ DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080 \
 DURABLE_WORKFLOW_TOKEN=dev-token \
 cargo run --example hello_world
 ```
-
-示例使用本地 Server 快速入门配置的 `default` 命名空间。用 `TASK_QUEUE` 覆盖默认的 `rust-workers` 任务队列。此路径不涉及 Cloud 注册或 Cloud 凭据。
-
-## 可选第二路径：连接 Durable Workflow Cloud {#optional-secondary-path-connect-to-durable-workflow-cloud}
-
-若要以最短路径验证托管运行时，请使用 [Rust Cloud 快速入门](./rust-cloud-quickstart.md)。它运行 PHP 和 Python 同样可用的对称 Sample App 试验环境，动态选择当前稳定制品，验证精确 Worker 就绪状态，并等待完成结果。
-
-<ProductPromotion source="docs-v2-rust-sdk">
-已加入 Cloud？使用独立的角色限定运行时凭据，对已配置命名空间运行共享 Rust 试验环境。
-</ProductPromotion>
-
-调整现有 Rust 进程时，下方较底层的组合 SDK 示例很有用。导出 Cloud 配置命名空间及创建两个运行时凭据时返回的值：
-
-托管连接边界见 [Cloud 托管运行时](/docs/polyglot/cloud-control-plane)。
-
-<!-- docs-example id="rust.sdk.cloud.environment" -->
-```bash
-export DURABLE_WORKFLOW_RUNTIME_URL='https://your-runtime-url'
-export DURABLE_WORKFLOW_RUNTIME_NAMESPACE='orders'
-export DURABLE_WORKFLOW_CLIENT_TOKEN='dwr_client_credential'
-export DURABLE_WORKFLOW_WORKER_TOKEN='dwr_worker_credential'
-```
-
-在 `$DURABLE_WORKFLOW_RUST_EXAMPLE_DIR/examples/hello_world.rs` 中，用以下拆分令牌的构建器配置替换现有 `server_url`、`token` 和 `Client::builder(...)` 设置：
-
-<!-- docs-example id="rust.sdk.cloud.client" -->
-```rust
-let runtime_url = std::env::var("DURABLE_WORKFLOW_RUNTIME_URL")
-    .expect("DURABLE_WORKFLOW_RUNTIME_URL must be set");
-let runtime_namespace = std::env::var("DURABLE_WORKFLOW_RUNTIME_NAMESPACE")
-    .expect("DURABLE_WORKFLOW_RUNTIME_NAMESPACE must be set");
-let client_token = std::env::var("DURABLE_WORKFLOW_CLIENT_TOKEN")
-    .expect("DURABLE_WORKFLOW_CLIENT_TOKEN must be set");
-let worker_token = std::env::var("DURABLE_WORKFLOW_WORKER_TOKEN")
-    .expect("DURABLE_WORKFLOW_WORKER_TOKEN must be set");
-
-let client = Client::builder(runtime_url)
-    .namespace(runtime_namespace)
-    .control_token(Some(client_token))
-    .worker_token(Some(worker_token))
-    .build()?;
-```
-
-然后正常运行示例：
-
-<!-- docs-example id="rust.sdk.cloud.run" -->
-```bash
-cd "$DURABLE_WORKFLOW_RUST_EXAMPLE_DIR"
-cargo run --example hello_world
-```
-
-示例的工作流启动、信号、描述和结果调用使用 `control_token`；`Worker` 的注册、轮询、心跳及完成调用使用 `worker_token`。两个角色使用 Cloud 提供的相同运行时 URL、运行时命名空间和任务队列，但不复用凭据。不要将任一 Cloud 凭据替换成 `.token(...)`：此方法是上方自托管配置使用的通用单令牌回退。
 
 ## 使用 Server 强制执行的工作流超时启动 {#start-with-server-enforced-workflow-timeouts}
 

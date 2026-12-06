@@ -263,7 +263,7 @@ Waterline surfaces structural-limit failures in the exceptions table with the `s
 
 ## Service Mode limits {#server-request-boundary-limits}
 
-Server and Cloud HTTP request limits are separate from these embedded Laravel controls. See the [Server request reference](../polyglot/server-config-reference.md#server-request-boundary-limits).
+Server HTTP request limits are separate from these embedded Laravel controls. See the [Server request reference](../polyglot/server-config-reference.md#server-request-boundary-limits).
 
 For native worker-command names and IDs, see the [field bounds](../polyglot/server-config-reference.md#native-worker-command-name-limits).
 

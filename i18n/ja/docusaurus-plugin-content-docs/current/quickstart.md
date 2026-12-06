@@ -20,7 +20,6 @@ keywords:
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
-import ProductPromotion from '@site/src/components/ProductPromotion';
 
 # Durable Workflow 2.0 クイックスタート {#durable-workflow-20-quickstart}
 
@@ -35,7 +34,6 @@ import ProductPromotion from '@site/src/components/ProductPromotion';
 **必要なもの：**
 
 - `curl` とターミナル
-- ローカルのセルフホスト経路には Docker、または準備済みの Durable Workflow Cloud 名前空間
 - PHP 8.1+ と Composer、Python 3.10+、Rust 1.86+ のいずれかのツールチェーン
 
 サービスモードに Laravel は不要です。Laravel 組み込みモードは、このガイドの最後で説明します。
@@ -47,18 +45,9 @@ import ProductPromotion from '@site/src/components/ProductPromotion';
 
 | ランタイム | 適している場合 | 次の手順 |
 | --- | --- | --- |
-| Durable Workflow Cloud | ランタイム、永続ストレージ、Managed Waterline の運用を Durable Workflow に任せたい。 | 実行可能な [Cloud の最初のワークフロー](/docs/polyglot/cloud-control-plane/#cloud-first-workflow)に従います。PHP、Python、Rust の完全なソースを準備済みの認証情報へ接続し、`completed` の結果を得ます。**Server や独立した Waterline サービスを実行する必要はありません。** |
 | セルフホスト Server | ランタイムを自分で運用したい、または公開済み製品だけでこのローカル例を試したい。 | 以下の Docker と `curl` の手順へ進みます。運用 UI が必要な場合だけ、Waterline を別途デプロイします。 |
 
-以下の完全なソースは、アカウントや製品のソース取得なしで試せるローカル Server を使います。Cloud も同じ SDK と Worker モデルです。ローカル開発用の接続を、[Cloud マネージドランタイム](/docs/polyglot/cloud-control-plane/)の接続情報に置き換えてください。
-
 ## 2. ローカル Server を起動する {#2-start-the-local-server}
-
-<ProductPromotion source="docs-v2-quickstart">
-ローカル Server を実行する必要はありません。Cloud がランタイム、永続化、Managed Waterline を運用し、同じ PHP、Python、Rust の Worker がロール別認証情報でプロビジョニング済みの名前空間に接続します。
-</ProductPromotion>
-
-Cloud を選んだ場合は、この手順を省略します。セルフホストでは、固定バージョンの設定を開いて実行します。製品のソースをマウントせず、SQLite と開発用トークンを使うネイティブ Server が起動します。
 
 <details>
 <summary>固定バージョンの Server イメージを起動する</summary>
@@ -393,8 +382,6 @@ cargo run
 
 ## 4. ローカル Server を片付ける {#4-clean-up-the-local-server}
 
-Cloud 利用者には、削除するローカル Server はありません。セルフホストの例を終えたら、次を実行します。
-
 ```bash
 docker rm -f durable-workflow-server
 docker volume rm durable-workflow-quickstart
@@ -432,7 +419,6 @@ php artisan waterline:install
 - [機能一覧](/docs/capabilities/)で、選んだランタイムと SDK の対応範囲を確認します。
 - サービスモードの [PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/)を読みます。
 - [クライアントと Worker の機能](/docs/polyglot/cli-python-parity/)で、ライフサイクル、メッセージ、スケジュール、可視性、Worker 実行を比較します。
-- [Cloud マネージドランタイム](/docs/polyglot/cloud-control-plane/)または[セルフホスト Server](/docs/polyglot/server/)で運用します。シェルによる自動化が必要なら [CLI](/docs/polyglot/cli/)を追加します。
 - [Worker の互換性とルーティング](/docs/polyglot/worker-compatibility-routing/)、[build-ID のロールアウト](/docs/polyglot/worker-build-id-rollout/)で、安全なサービス Worker のデプロイを計画します。
 
 Laravel 組み込みモードのタイマー、シグナル、クエリ、アクティビティ、子ワークフローなどは、別の[組み込みドキュメント](/docs/category/embedded/)を参照してください。

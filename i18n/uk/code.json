@@ -376,15 +376,6 @@
   "homepage.deploymentModes": {
     "message": "Обрати режим розгортання"
   },
-  "homepage.description": {
-    "message": "Платформа стійкого виконання для PHP, Python, Rust і Go (попередня версія), незалежна від мови клієнта, доступна як керований Cloud, власний Server або вбудоване середовище виконання Laravel."
-  },
-  "homepage.cloudDescription": {
-    "message": "Керований запуск: Cloud Dev за $0.075/годину, не більше $50/місяць, без плати за окремі workflow."
-  },
-  "homepage.cloudTerms": {
-    "message": "Ціни в USD за середовище виконання, похвилинний облік за час його надання, мінімум $2 за активний місяць та 5 ГБ сховища включено. Dev не має SLA доступності."
-  },
   "homepage.features.languages.title": {
     "message": "Розробляйте на PHP, Python, Rust або Go"
   },
@@ -394,23 +385,11 @@
   "homepage.features.runtime.title": {
     "message": "Обирайте, хто експлуатує середовище виконання"
   },
-  "homepage.features.runtime.description": {
-    "message": "Використовуйте Durable Workflow Cloud, запускайте окремий Server або залишайте вбудоване середовище виконання Laravel всередині свого застосунку."
-  },
   "homepage.features.recovery.title": {
     "message": "Відновлюйте роботу після збоїв"
   },
   "homepage.features.recovery.description": {
     "message": "Стійка історія, детерміноване відтворення, timer, повторні спроби, signal, update, дочірні workflow та saga забезпечують поступ тривалої роботи."
-  },
-  "promotion.eyebrow": {
-    "message": "Кероване середовище виконання"
-  },
-  "promotion.title": {
-    "message": "Durable Workflow Cloud"
-  },
-  "promotion.pricing": {
-    "message": "Переглянути ціни Cloud Dev"
   },
   "navbar.github.repository": {
     "message": "Репозиторій GitHub"
@@ -658,58 +637,16 @@
   "identity.sdkPreviewGuide": {
     "message": "Посібник попередньої версії SDK, v0.1.0"
   },
-  "identity.runtimeNote": {
-    "message": "Запускайте власний Server або підключайтеся до керованого Cloud."
-  },
-  "identity.footerDescription": {
-    "message": "Розгортайте власний Server або використовуйте Cloud."
-  },
   "identity.run": {
     "message": "Запуск"
   },
   "identity.selfHosted": {
     "message": "Власний Server"
   },
-  "identity.pricing": {
-    "message": "Ціни"
-  },
-  "identity.status": {
-    "message": "Стан"
-  },
   "identity.project": {
     "message": "Проєкт"
   },
   "identity.compatibility": {
     "message": "Сумісність версій"
-  },
-  "identity.terms": {
-    "message": "Умови використання"
-  },
-  "identity.privacy": {
-    "message": "Політика конфіденційності"
-  },
-  "identity.statusUnknown": {
-    "message": "Стан невідомий"
-  },
-  "identity.statusOperational": {
-    "message": "Усі системи працюють"
-  },
-  "identity.statusDegraded": {
-    "message": "Сервіс працює з обмеженнями"
-  },
-  "identity.statusIncident": {
-    "message": "Інцидент сервісу"
-  },
-  "identity.statusMaintenance": {
-    "message": "Технічне обслуговування"
-  },
-  "identity.statusStale": {
-    "message": "Дані про стан застаріли"
-  },
-  "identity.statusUnverified": {
-    "message": "Стан не підтверджено"
-  },
-  "identity.statusUnavailable": {
-    "message": "Стан недоступний"
   }
 }

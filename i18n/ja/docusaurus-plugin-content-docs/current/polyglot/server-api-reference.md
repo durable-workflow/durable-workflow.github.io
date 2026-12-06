@@ -594,8 +594,6 @@ cmp payload.avro.txt fetched.avro.txt
 | Rust SDK | 自動検出したランタイムアップロード・取得と不透明参照。 | Server。 |
 | 直接 HTTP | 明示的なランタイムアップロード・取得と、対応ペイロード欄に渡す返却参照。 | Server。 |
 
-すべての SDK 行には利用可能な互換ランタイム転送が必要です。プロバイダーヘルパーは、アプリケーションが所有する組み込み・直接ストレージ統合に使います。ヘルパーが存在しても、プロバイダーエンベロープが Server や Cloud の対応入力形式になるわけではありません。
-
 名前空間の解決、ロール別認証情報、Worker 登録フィールドを含む完全な要求権限契約は、[名前空間、認証、Worker 登録](/docs/polyglot/namespace-auth-workers)を参照してください。
 
 ## サービスカタログ管理 API {#service-catalog-admin-apis}

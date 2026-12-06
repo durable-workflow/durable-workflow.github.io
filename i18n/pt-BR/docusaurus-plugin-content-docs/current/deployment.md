@@ -4,11 +4,9 @@ title: Implantações sob sua administração
 description: Escolha um caminho suportado de implantação do Durable Workflow v2 sob sua administração e o artefato inicial.
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
-
 # Implantações sob sua administração {#self-hosting-deployments}
 
-Para mudanças entre runtimes próprios ou Cloud, siga [mover cargas entre runtimes](/docs/polyglot/runtime-migration/). As execuções existentes ficam na origem enquanto novos inícios mudam.
+As execuções existentes ficam na origem enquanto novos inícios mudam.
 
 O Durable Workflow v2 suporta várias topologias sob sua administração. Escolha
 o menor caminho que corresponda ao ambiente que você opera e mantenha explícito
@@ -16,19 +14,12 @@ o contrato de imagem, banco de dados, cache, autenticação, prontidão e atuali
 
 Este guia abrange a distribuição do servidor independente. Se você executa o
 pacote Laravel integrado à própria aplicação, use as páginas de instalação e
-configuração do pacote. O Durable Workflow Cloud é uma opção separada de serviço
-gerenciado, na qual o Cloud opera o runtime, a persistência, o posicionamento e
-a recuperação. Um Server sob sua administração nunca é conectado ao Cloud.
-Consulte [Runtime gerenciado do Cloud](/docs/polyglot/cloud-control-plane).
-O contrato atual do Cloud é de runtime gerenciado e fronteira de recuperação
-em uma única região. Ele não promete replicação entre regiões, failover
+configuração do pacote. Ele não promete replicação entre regiões, failover
 regional automático nem retorno à região original.
 
-A distribuição do Server sob sua administração não inclui nem opera o Waterline.
-Implante o Waterline separadamente apenas quando quiser sua interface de
+A distribuição do Server sob sua administração não inclui nem opera o Waterline. Implante o Waterline separadamente apenas quando quiser sua interface de
 operação e conecte-o a um namespace sob responsabilidade do Server usando o
 [guia de implantação e monitoramento do Waterline](/docs/monitoring/#waterline-service).
-O Cloud inclui o Managed Waterline para seu namespace gerenciado.
 
 O Server atual é o Server nativo 3.x (`%%artifact.serverDockerHubImage%%`).
 Ele executa como um único processo por nó: cria e verifica o próprio schema do
@@ -76,19 +67,12 @@ descrevem a topologia do PHP 2.x.
 | Avaliação de múltiplas regiões ativo/passivo | Uma implantação validada em nó único ou cluster pequeno por região, replicação assíncrona do banco de dados do ativo para a reserva e um manual revisado de failover/retorno | Avaliação de arquitetura conduzida pelo suporte e ensaio específico do ambiente para recuperação regional de desastres | Um contrato 2.0 comprovado para operação por conta própria, múltiplas regiões ativo/ativo, failover regional automático ou sem intervenção, replicação síncrona entre regiões (RPO=0), visibilidade ativa entre regiões ou busca federada, ou filas de tarefas fixadas por região como eixo de roteamento imposto pelo mecanismo | Antes de depender de replicação entre regiões, failover, retorno, RPO ou RTO em produção |
 | Topologias conduzidas pelo suporte | Um projeto revisado com base no seu ambiente | Múltiplas regiões ativo/passivo ou ativo/ativo sob sua administração, failover regional sem intervenção, replicação entre escritores com RPO=0, agendadores duplicados como topologia permanente, segurança/rede sob medida, SLOs privados, overlays personalizados, planejamento de migração | Operação por conta própria apenas copiando e colando | A própria topologia faz parte do risco do produto |
 
-<ProductPromotion source="docs-v2-deployment">
-Dispense operá-lo você mesmo: o Cloud opera o runtime, a persistência, o
-posicionamento e a recuperação de um namespace gerenciado, e seus workers PHP,
-Python ou Rust se conectam com credenciais com escopo por papel.
-</ProductPromotion>
-
 A distribuição pública é intencionalmente otimizada para desenvolvimento local,
 produção em nó único e implantações em cluster pequeno. Manifestos Kubernetes
 são fornecidos para equipes que já operam Kubernetes. O material de múltiplas
 regiões ativo/passivo está disponível como guia de avaliação conduzida pelo
 suporte (consulte [Múltiplas regiões ativo/passivo](#activepassive-multi-region)
-abaixo), e não como contrato 2.0 comprovado para operação por conta própria.
-O failover de alta disponibilidade em região única, incluindo failover de banco
+abaixo), e não como contrato 2.0 comprovado para operação por conta própria. O failover de alta disponibilidade em região única, incluindo failover de banco
 gerenciado, Redis gerenciado, perda de nó de API, perda de worker e reinício do
 agendador dentro de uma região, é atualmente conduzido pelo suporte enquanto
 seu critério de evidência da release exata permanece fechado (consulte
@@ -99,10 +83,7 @@ permanente e validação de Kubernetes gerenciado específica de provedor contin
 conduzidos pelo suporte porque dependem das suas escolhas de banco de dados,
 cache, rede, segurança, executor e atualização. O chart Helm publicado é um
 caminho de empacotamento para operação por conta própria dentro desses mesmos
-limites sob responsabilidade do operador. O Cloud fornece atualmente operação
-e recuperação gerenciadas em uma única região, sem replicação entre regiões nem
-failover regional. Consulte [Runtime gerenciado do Cloud](/docs/polyglot/cloud-control-plane).
-Veja os [limites do suporte](/docs/support) para conhecer o modelo de suporte comercial.
+limites sob responsabilidade do operador. Veja os [limites do suporte](/docs/support) para conhecer o modelo de suporte comercial.
 
 ## Entregáveis de recuperação de produção {#production-recovery-deliverables}
 
@@ -1226,8 +1207,7 @@ ativo/ativo, failover regional automático, replicação síncrona entre regiõe
 (RPO=0), visibilidade ativa entre regiões e filas de tarefas fixadas por região
 como eixo de roteamento imposto pelo mecanismo continuam
 [conduzidos pelo suporte](/docs/support), pois a própria topologia faz parte do
-risco do produto. O [contrato atual de runtime gerenciado do Cloud](/docs/polyglot/cloud-control-plane)
-é de região única e não oferece essas garantias de múltiplas regiões.
+risco do produto.
 
 ## Contrato de prontidão {#readiness-contract}
 

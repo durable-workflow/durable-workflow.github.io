@@ -47,15 +47,6 @@
   "homepage.deploymentModes": {
     "message": "Bereitstellung wählen"
   },
-  "homepage.description": {
-    "message": "Eine sprachneutrale Plattform für dauerhafte Ausführung in PHP, Python, Rust und Go (Vorschau). Verfügbar als verwaltete Cloud, selbst betriebener Server oder eingebettete Laravel-Laufzeit."
-  },
-  "homepage.cloudDescription": {
-    "message": "Verwaltet ausführen: Cloud Dev für $0.075/Stunde, begrenzt auf $50/Monat, ohne Gebühren pro Workflow."
-  },
-  "homepage.cloudTerms": {
-    "message": "Preise in USD pro Laufzeitumgebung, minutengenaue Abrechnung während der Bereitstellung, mindestens $2 pro aktivem Monat und 5 GB Speicher inklusive. Dev hat kein Verfügbarkeits-SLA."
-  },
   "homepage.features.languages.title": {
     "message": "Entwickeln Sie mit PHP, Python, Rust oder Go"
   },
@@ -65,23 +56,11 @@
   "homepage.features.runtime.title": {
     "message": "Wählen Sie, wer die Laufzeitumgebung betreibt"
   },
-  "homepage.features.runtime.description": {
-    "message": "Nutzen Sie Durable Workflow Cloud, betreiben Sie einen eigenen Server oder betten Sie die Laufzeitumgebung in Ihre Laravel-Anwendung ein."
-  },
   "homepage.features.recovery.title": {
     "message": "Nach einem Ausfall fortsetzen"
   },
   "homepage.features.recovery.description": {
     "message": "Dauerhafte Historie, deterministisches Replay, Timer, Wiederholungsversuche, Signale, Updates, untergeordnete Workflows und Sagas für lang laufende Prozesse."
-  },
-  "promotion.eyebrow": {
-    "message": "Verwaltete Laufzeitumgebung"
-  },
-  "promotion.title": {
-    "message": "Durable Workflow Cloud"
-  },
-  "promotion.pricing": {
-    "message": "Cloud-Dev-Preise ansehen"
   },
   "navbar.github.repository": {
     "message": "GitHub-Repository"
@@ -329,58 +308,16 @@
   "identity.sdkPreviewGuide": {
     "message": "Anleitung zum Vorschau-SDK, v0.1.0"
   },
-  "identity.runtimeNote": {
-    "message": "Betreiben Sie den Server selbst oder nutzen Sie die verwaltete Cloud."
-  },
-  "identity.footerDescription": {
-    "message": "Betreiben Sie den Server selbst oder nutzen Sie die Cloud."
-  },
   "identity.run": {
     "message": "Betrieb"
   },
   "identity.selfHosted": {
     "message": "Selbst gehosteter Server"
   },
-  "identity.pricing": {
-    "message": "Preise"
-  },
-  "identity.status": {
-    "message": "Status"
-  },
   "identity.project": {
     "message": "Projekt"
   },
   "identity.compatibility": {
     "message": "Versionskompatibilität"
-  },
-  "identity.terms": {
-    "message": "Nutzungsbedingungen"
-  },
-  "identity.privacy": {
-    "message": "Datenschutzerklärung"
-  },
-  "identity.statusUnknown": {
-    "message": "Status unbekannt"
-  },
-  "identity.statusOperational": {
-    "message": "Alle Systeme betriebsbereit"
-  },
-  "identity.statusDegraded": {
-    "message": "Dienst beeinträchtigt"
-  },
-  "identity.statusIncident": {
-    "message": "Dienststörung"
-  },
-  "identity.statusMaintenance": {
-    "message": "Wartung"
-  },
-  "identity.statusStale": {
-    "message": "Status veraltet"
-  },
-  "identity.statusUnverified": {
-    "message": "Status nicht verifiziert"
-  },
-  "identity.statusUnavailable": {
-    "message": "Status nicht verfügbar"
   }
 }

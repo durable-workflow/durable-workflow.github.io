@@ -137,10 +137,7 @@ and the result has to go back to PHP. A `run.step` runs a Rust future inside
 the Rust application, so the PHP half of the process would still need its own
 integration.
 
-Durable Workflow is the layer between applications. One runtime, a
-[self-hosted Server](/docs/polyglot/server/) or a
-[Cloud namespace](/docs/polyglot/cloud-control-plane/), keeps the history.
-Workers in PHP and in Rust connect to it and execute the steps written in
+Durable Workflow is the layer between applications. Workers in PHP and in Rust connect to it and execute the steps written in
 their language. A workflow can start in either application, call activities in
 both, and continue after either application restarts.
 
@@ -861,9 +858,7 @@ when recorded operations change. Neither continues on a diverged path. See
 
 One run has one history, whichever language ran each step. The PDF workflow's
 history holds the PHP load, the Rust render with its heartbeats and attempts,
-and the PHP write-back, in order. Cloud includes Managed Waterline for browsing
-runs, and a self-hosted Server can have Waterline deployed beside it, as the
-sample app's polyglot stack does. For a run that is waiting, the Server's debug
+and the PHP write-back, in order. For a run that is waiting, the Server's debug
 view names the reason:
 
 ```bash

@@ -15,16 +15,10 @@ keywords:
   - crates.io
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
-
 # Rust SDK
 
 Use this guide for the general-access SDK surface, then continue to the
-generated API reference for individual types and methods. No Cloud account is
-required: the primary path uses the published Rust crate with a self-hosted
-Server. Developers already enrolled in Durable Workflow Cloud controlled early
-access can instead choose the clearly separate [managed-runtime
-quickstart](./rust-cloud-quickstart.md).
+generated API reference for individual types and methods.
 
 Coming from Laravel for Rust workflows? See [Coming from Laravel workflows
 (Rust)](./rust-coming-from-laravel-workflows.md).
@@ -38,7 +32,7 @@ PHP and Python. The async control-plane client starts, signals, queries,
 updates, cancels, terminates, and awaits executions; the worker runtime replays
 workflow history, runs workflow/activity/update handlers, reports worker and
 activity heartbeats, and exchanges language-neutral payloads with a self-hosted
-Server or Durable Workflow Cloud namespace runtime.
+Server.
 
 The [Rust documentation landing page](https://rust.durable-workflow.com/)
 provides the SDK index and general entry points. For crate modules, structs,
@@ -60,7 +54,7 @@ has identical feature breadth.
 
 ## Try the local Sample App playground
 
-For the shortest no-Cloud authoring journey, open the current Sample App
+For the shortest local authoring path, open the current Sample App
 [`main` branch in GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
 and run:
 
@@ -728,8 +722,7 @@ The repository's
 registers a Rust worker, starts a workflow, sends a signal, runs an activity,
 reports an activity heartbeat, and waits for the completed result. Because that
 example runs the application client and worker in one process, the no-account
-path below connects it to a self-hosted Server. A provisioned Cloud namespace
-is an optional secondary runtime with separate role-scoped credentials.
+path below connects it to a self-hosted Server.
 
 For a reproducible source exercise, obtain the exact crate source recorded by
 the qualified tuple. The value below is generated from that machine-readable
@@ -760,71 +753,6 @@ cargo run --example hello_world
 
 The example uses the `default` namespace provisioned by the local Server
 quickstart. Use `TASK_QUEUE` to override its default `rust-workers` task queue.
-No Cloud enrollment or Cloud credential is involved in this path.
-
-## Optional secondary path: connect to Durable Workflow Cloud
-
-For the shortest managed-runtime proof, use the [Rust Cloud
-quickstart](./rust-cloud-quickstart.md). It runs the same symmetric Sample App
-playground available to PHP and Python, selects current stable artifacts
-dynamically, verifies exact worker readiness, and waits for a completed result.
-
-<ProductPromotion source="docs-v2-rust-sdk">
-Already enrolled in Cloud? Run the shared Rust playground against your
-provisioned namespace with separate role-scoped runtime credentials.
-</ProductPromotion>
-
-The lower-level combined SDK example below is useful when adapting an existing
-Rust process. Export the values returned when Cloud provisions the namespace
-and creates its two runtime credentials:
-
-See [Cloud Managed Runtime](/docs/polyglot/cloud-control-plane) for the
-managed connection boundary.
-
-<!-- docs-example id="rust.sdk.cloud.environment" -->
-```bash
-export DURABLE_WORKFLOW_RUNTIME_URL='https://your-runtime-url'
-export DURABLE_WORKFLOW_RUNTIME_NAMESPACE='orders'
-export DURABLE_WORKFLOW_CLIENT_TOKEN='dwr_client_credential'
-export DURABLE_WORKFLOW_WORKER_TOKEN='dwr_worker_credential'
-```
-
-In `$DURABLE_WORKFLOW_RUST_EXAMPLE_DIR/examples/hello_world.rs`, replace the
-existing `server_url`, `token`, and `Client::builder(...)` setup with this
-split-token builder configuration:
-
-<!-- docs-example id="rust.sdk.cloud.client" -->
-```rust
-let runtime_url = std::env::var("DURABLE_WORKFLOW_RUNTIME_URL")
-    .expect("DURABLE_WORKFLOW_RUNTIME_URL must be set");
-let runtime_namespace = std::env::var("DURABLE_WORKFLOW_RUNTIME_NAMESPACE")
-    .expect("DURABLE_WORKFLOW_RUNTIME_NAMESPACE must be set");
-let client_token = std::env::var("DURABLE_WORKFLOW_CLIENT_TOKEN")
-    .expect("DURABLE_WORKFLOW_CLIENT_TOKEN must be set");
-let worker_token = std::env::var("DURABLE_WORKFLOW_WORKER_TOKEN")
-    .expect("DURABLE_WORKFLOW_WORKER_TOKEN must be set");
-
-let client = Client::builder(runtime_url)
-    .namespace(runtime_namespace)
-    .control_token(Some(client_token))
-    .worker_token(Some(worker_token))
-    .build()?;
-```
-
-Then run the example normally:
-
-<!-- docs-example id="rust.sdk.cloud.run" -->
-```bash
-cd "$DURABLE_WORKFLOW_RUST_EXAMPLE_DIR"
-cargo run --example hello_world
-```
-
-The example's workflow start, signal, describe, and result calls use
-`control_token`; its `Worker` registration, polling, heartbeat, and completion
-calls use `worker_token`. Both roles use the same Cloud-provided runtime URL,
-runtime namespace, and task queue, but they do not reuse a credential. Do not
-replace either Cloud credential with `.token(...)`: that method is the generic
-single-token fallback used by the self-hosted configuration above.
 
 ## Start with server-enforced workflow timeouts
 

@@ -593,8 +593,6 @@ Server 管理保留，没有客户端删除路由。缓存淘汰不能删除底�
 | Rust SDK | 自动发现的运行时上传、获取及不透明引用。 | Server。 |
 | 直接 HTTP | 显式运行时上传、获取，并把返回引用放入受支持的负载字段。 | Server。 |
 
-所有 SDK 行都要求兼容且可用的运行时传输。提供商辅助函数用于应用自有的嵌入式或直接存储集成。辅助函数存在，不代表提供商封装成为 Server 或 Cloud 支持的输入格式。
-
 包含命名空间解析、角色凭据和 Worker 注册字段的完整请求权限契约见[命名空间、身份验证与 Worker 注册](/docs/polyglot/namespace-auth-workers)。
 
 ## 服务目录管理 API {#service-catalog-admin-apis}

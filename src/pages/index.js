@@ -4,7 +4,6 @@ import Link from '@docusaurus/Link';
 import Translate, {translate} from '@docusaurus/Translate';
 import Layout from '@theme/Layout';
 import HomepageFeatures from '@site/src/components/HomepageFeatures';
-import ProductPromotion from '@site/src/components/ProductPromotion';
 import identityLinks from '@site/static/identity/links.json';
 import styles from './index.module.css';
 
@@ -16,7 +15,7 @@ function HomepageHeader() {
           <p className="dw-eyebrow"><Translate id="identity.durableExecution">Durable execution</Translate></p>
           <h1><Translate id="identity.heroTitle">Work that keeps going.</Translate></h1>
           <p className={styles.lede}><Translate id="homepage.tagline">Durable execution for PHP, Python, Rust, and Go.</Translate></p>
-          <p className={styles.description}><Translate id="homepage.description">A language-neutral durable execution platform for PHP, Python, Rust, and Go (preview), available as managed Cloud, self-hosted Server, or an embedded Laravel runtime.</Translate></p>
+          <p className={styles.description}><Translate id="homepage.description">A language-neutral durable execution platform for PHP, Python, Rust, and Go (preview). Run the Server yourself or embed the Laravel runtime in your application.</Translate></p>
           <div className={styles.buttons}>
             <Link className="button button--primary" data-homepage-action="get-started" data-action-priority="primary" to="/docs/introduction/">
               <Translate id="homepage.getStarted">Get started</Translate><span aria-hidden="true"> →</span>
@@ -40,7 +39,6 @@ function HomepageHeader() {
           <Link className={styles.startLink} to={identityLinks.go}>
             <span><strong>Go</strong><small><Translate id="identity.sdkPreviewGuide">Preview SDK guide, v0.1.0</Translate></small></span><span aria-hidden="true">↗</span>
           </Link>
-          <p className={styles.cardNote}><Translate id="identity.runtimeNote">Run the Server yourself or connect to managed Cloud.</Translate></p>
         </div>
       </div>
     </header>
@@ -48,19 +46,13 @@ function HomepageHeader() {
 }
 
 export default function Home() {
-  const description = translate({id: 'homepage.description', message: 'A language-neutral durable execution platform for PHP, Python, Rust, and Go (preview), available as managed Cloud, self-hosted Server, or an embedded Laravel runtime.'});
+  const description = translate({id: 'homepage.description', message: 'A language-neutral durable execution platform for PHP, Python, Rust, and Go (preview). Run the Server yourself or embed the Laravel runtime in your application.'});
   return (
     <Layout title={translate({id: 'identity.heroTitle', message: 'Work that keeps going.'})} description={description}>
       <Head><meta property="og:title" content="Durable Workflow" /><meta name="twitter:title" content="Durable Workflow" /></Head>
       <main>
         <HomepageHeader />
         <HomepageFeatures />
-        <section className={`container ${styles.cloudSection}`} aria-label="Durable Workflow Cloud">
-          <ProductPromotion source="docs-homepage">
-            <p><Translate id="homepage.cloudDescription">Run it managed: Cloud Dev, $0.075/hour, capped at $50/month, no per-workflow charges.</Translate></p>
-            <p><Translate id="homepage.cloudTerms">USD per runtime, metered by the minute while provisioned, with a $2 minimum per active month and 5 GB included storage. Dev has no uptime SLA.</Translate></p>
-          </ProductPromotion>
-        </section>
       </main>
     </Layout>
   );

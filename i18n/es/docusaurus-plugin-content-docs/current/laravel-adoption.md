@@ -16,10 +16,7 @@ keywords:
 
 # Adopción en Laravel y transición del entorno de ejecución {#laravel-adoption-and-runtime-transition}
 
-Las aplicaciones Laravel tienen dos destinos oficiales en Durable Workflow 2.0.
-El modo integrado mantiene la ejecución duradera dentro de la aplicación. El
-modo servicio conserva Laravel como framework de aplicación y workers, mientras
-Cloud o un Server autogestionado son propietarios del estado duradero.
+Las aplicaciones Laravel tienen dos destinos oficiales en Durable Workflow 2.0. El modo integrado mantiene la ejecución duradera dentro de la aplicación.
 
 Esta página ayuda a decidir y ejecutar tres transiciones:
 
@@ -38,7 +35,7 @@ elegir aquí la política de transición.
 | Punto de partida | Destino | Cuándo elegirlo | Primer límite de transición |
 | --- | --- | --- | --- |
 | Laravel v1 estable | 2.0 integrado | La aplicación debe seguir siendo propietaria de persistencia, colas, ejecución y Waterline integrado. | Actualiza `durable-workflow/workflow` a la línea 2.0. Las ejecuciones v1 terminan mediante la ruta de compatibilidad del paquete; los nuevos inicios usan v2. |
-| Laravel v1 estable | SDK PHP en modo servicio | Laravel debe conservar inyección de dependencias, configuración, Artisan, registros, eventos y simulaciones de prueba, pero Cloud o Server deben poseer el estado duradero. | Instala `durable-workflow/sdk` como límite separado de cliente/worker. El historial v1 y los trabajos duraderos de colas Laravel permanecen en v1 hasta terminar. |
+| Laravel v1 estable | SDK PHP en modo servicio | | Instala `durable-workflow/sdk` como límite separado de cliente/worker. El historial v1 y los trabajos duraderos de colas Laravel permanecen en v1 hasta terminar. |
 | Laravel 2.0 integrado | SDK PHP en modo servicio | La aplicación debe dejar de operar la orquestación o necesita un entorno compartido/políglota. | Dirige los nuevos inicios al servicio tras preparar sus workers. Drena las ejecuciones integradas en origen o usa la importación explícita de ejecuciones v2 elegibles a Server autogestionado. |
 
 Consulta las [líneas publicadas compatibles con Laravel](./compatibility.md#laravel-support)
@@ -55,17 +52,16 @@ esa actualización.
 
 | Aspecto | Laravel v1 estable | Laravel 2.0 integrado | SDK PHP 2.0 en modo servicio |
 | --- | --- | --- | --- |
-| Propietario del entorno | Laravel posee orquestación y reproducción. | Laravel posee motor v2, historial, asignación, temporizadores y reproducción. | Cloud opera el namespace o tu equipo opera Server. Laravel ejecuta clientes y workers remotos, no el entorno de orquestación. |
+| Propietario del entorno | Laravel posee orquestación y reproducción. | Laravel posee motor v2, historial, asignación, temporizadores y reproducción. | |
 | Paquete Composer | `durable-workflow/workflow` estable 1.x. | `durable-workflow/workflow` de la autoridad de artefactos 2.0. | `durable-workflow/sdk` de la autoridad independiente del SDK PHP. No depende del motor integrado. |
-| Procesos necesarios | Procesos web/CLI Laravel y workers de colas o Horizon. | Procesos web/CLI Laravel y workers o Horizon; programador y reparación siguen la configuración integrada. | Procesos Laravel y uno o más `php artisan durable-workflow:worker`. Cloud aporta el entorno. Alojamiento propio exige además Server y su persistencia. |
-| Colas y almacenamiento | Filas e historial orientado a PHP en bases Laravel configuradas; trabajos de workflow, actividad, reintento y temporizador en backends de colas Laravel. | Historial y proyecciones en la base de la aplicación; las tareas integradas usan normalmente colas Laravel. | Historial y tareas en Cloud o Server. `DURABLE_WORKFLOW_TASK_QUEUE` identifica una cola remota sondeada por el worker SDK, no una conexión de cola Laravel. |
+| Procesos necesarios | Procesos web/CLI Laravel y workers de colas o Horizon. | Procesos web/CLI Laravel y workers o Horizon; programador y reparación siguen la configuración integrada. | |
+| Colas y almacenamiento | Filas e historial orientado a PHP en bases Laravel configuradas; trabajos de workflow, actividad, reintento y temporizador en backends de colas Laravel. | Historial y proyecciones en la base de la aplicación; las tareas integradas usan normalmente colas Laravel. | |
 | Identidad de workflow/actividad | Las clases PHP son identidades duraderas. | Configura alias estables bajo `workflows.v2.types`; las clases son implementaciones locales. | `#[Workflow('orders.fulfill')]` y `#[Activity('orders.reserve')]` publican claves de tipo de cadena estables al registrar. No uses nombres PHP plenamente cualificados como contrato entre entornos. |
-| Credenciales | Credenciales de aplicación, base, caché y cola; la `APP_KEY` original sigue siendo parte de la recuperación v1. | Credenciales Laravel y de base, caché, cola y autenticación de Waterline integrado a cargo de la aplicación. | Los procesos de aplicación Cloud reciben solo credencial de control y los workers solo credencial de worker. En alojamiento propio puede usarse un token compartido o credenciales limitadas equivalentes. Se proporcionan por proceso y se excluyen deliberadamente de la configuración Laravel en caché. |
-| Herramientas operativas | Registros/eventos Laravel, herramientas de colas, Horizon, Waterline v1 y `workflow:v1:list` si está disponible. | Registros/eventos, herramientas de colas, `workflow:v2:doctor`, comandos de historial/reparación y Waterline integrado. | Diagnósticos SDK por el logger PSR y `WorkerDiagnosticEvent`. Cloud incluye Managed Waterline. Los operadores propios usan API/CLI de Server y pueden desplegar Waterline aparte contra su namespace. |
-| Transición y reversión | Tu equipo conserva base v1, colas, configuración y secretos como conjunto de recuperación. | Tu equipo separa inicios v1/v2, conserva mecanismos de activación v1 y decide cuándo retirar tablas/colas antiguas. | Tu equipo dirige cada comando al entorno propietario. Cloud revierte su entorno gestionado; los operadores propios se encargan de persistencia y reversión de Server. Al revertir la aplicación conserva rutas a ambos entornos hasta terminar sus ejecuciones. |
+| Credenciales | Credenciales de aplicación, base, caché y cola; la `APP_KEY` original sigue siendo parte de la recuperación v1. | Credenciales Laravel y de base, caché, cola y autenticación de Waterline integrado a cargo de la aplicación. | |
+| Herramientas operativas | Registros/eventos Laravel, herramientas de colas, Horizon, Waterline v1 y `workflow:v1:list` si está disponible. | Registros/eventos, herramientas de colas, `workflow:v2:doctor`, comandos de historial/reparación y Waterline integrado. | |
+| Transición y reversión | Tu equipo conserva base v1, colas, configuración y secretos como conjunto de recuperación. | Tu equipo separa inicios v1/v2, conserva mecanismos de activación v1 y decide cuándo retirar tablas/colas antiguas. | |
 
-Cloud y Server autogestionado son alternativas del modo servicio. Los usuarios de
-Cloud no instalan Server ni otro Waterline. Los operadores propios despliegan,
+Los operadores propios despliegan,
 protegen, respaldan, escalan y actualizan Server. Waterline es un despliegue
 opcional separado contra el namespace de Server.
 
@@ -449,9 +445,7 @@ final class StartOrderFulfillment
 }
 ```
 
-Tras publicar la configuración, guarda en caché solo opciones sin secretos.
-`RUNTIME_URL` debe ser la URI completa del entorno de namespace provisionado en
-Cloud o el origen de Server autogestionado. No añadas `/api`.
+Tras publicar la configuración, guarda en caché solo opciones sin secretos. No añadas `/api`.
 
 Inicia el worker solo con su credencial de rol worker:
 
@@ -506,7 +500,7 @@ $workflows->assertWorkflowStarted(
 $workflows->assertResultRequested('order-1001');
 ```
 
-Esta simulación demuestra la interacción Laravel sin Cloud ni Server. Usa el
+Usa el
 banco de pruebas de workers del SDK para comandos de manejadores. La simulación
 del cliente no ejecuta código de workers remotos.
 
@@ -548,8 +542,6 @@ Antes de cambiar tráfico:
 | Transición | Ejecuciones no terminales existentes | Nuevas ejecuciones tras cambiar | Límite de reversión |
 | --- | --- | --- | --- |
 | v1 a 2.0 integrado | Terminan mediante compatibilidad v1. Conserva tablas, requisitos de decodificación PHP, consumidores de colas y estado hasta terminar. | Inicia mediante `Workflow\V2\WorkflowStub` solo tras superar la prueba canaria v2. | Restaura SQL/colas del mismo punto v1 y configuración exacta, o corrige hacia delante. No restaures SQL sobre colas más nuevas. |
-| v1 a Cloud o servicio autogestionado | Permanecen en v1. Su historial no se importa al servicio ni lo reproducen workers remotos. | Inicia con `LaravelWorkflowClientInterface` después de que un worker SDK registrado anuncie las claves previstas. | Devuelve nuevos inicios a v1 solo si sigue sano. Lo ya aceptado por el servicio permanece allí. |
-| v2 integrado a Cloud | Drena en origen. Incorporarse a Cloud no convierte un cambio de paquete en importación de historial. | Inicia en el namespace provisionado tras verificar credenciales y cola. | Devuelve nuevos inicios al integrado si hace falta, manteniendo los comandos de ejecuciones aceptadas por Cloud dirigidos a Cloud. |
 | v2 integrado a Server propio | Drena en origen o realiza aparte exportación, simulación e importación atómica admitidas de una ejecución elegible en reposo. Instalar el paquete no demuestra elegibilidad. | Usa el SDK tras verificar descubrimiento, namespace, registro y cola de Server. | Una importación fallida no escribe una ejecución parcial. Tras confirmarse, Server es propietario; no reanudes la copia integrada. |
 
 Para importar a alojamiento propio, usa el
@@ -560,15 +552,9 @@ auditoría/depuración. Solo esa importación explícita validada crea estado de
 
 ### 3. Demostrar el destino antes de cambiar tráfico {#3-prove-the-destination-before-switching-traffic}
 
-1. Configura un namespace, cola y conjunto estable de tipos de workflow/actividad.
-2. Inicia el destino y sus workers SDK junto al entorno antiguo.
-3. Verifica descubrimiento de Server o provisión Cloud, credenciales por rol,
-   registro, claves anunciadas, visibilidad de colas y diagnósticos Laravel.
-4. Envía un pedido canario/de sombra con identidad única y espera un resultado
-   terminal en la interfaz de operador del destino.
-5. Cambia los nuevos inicios por familia de workflow. Impide iniciar la misma
-   clave de negocio en ambos entornos.
-6. Conserva workers, colas, credenciales, registros/eventos e interfaz de operador
+1. Configura un namespace, cola y conjunto estable de tipos de workflow/actividad. 2. Inicia el destino y sus workers SDK junto al entorno antiguo. 3. 4. Envía un pedido canario/de sombra con identidad única y espera un resultado
+   terminal en la interfaz de operador del destino. 5. Cambia los nuevos inicios por familia de workflow. Impide iniciar la misma
+   clave de negocio en ambos entornos. 6. Conserva workers, colas, credenciales, registros/eventos e interfaz de operador
    de origen hasta que sus ejecuciones terminen o completen una importación
    autogestionada admitida.
 
@@ -584,6 +570,5 @@ Para traslados entre runtimes de modo servicio, use [trasladar cargas entre runt
 - [Instalación integrada 2.0](/docs/installation/)
 - [Migración detallada del paquete de v1 a v2](/docs/migration/)
 - [SDK PHP en modo servicio](/docs/polyglot/php/)
-- [Entorno gestionado de Cloud](/docs/polyglot/cloud-control-plane/)
 - [Server autogestionado](/docs/polyglot/server/)
 - [De v2 integrado a Server propio](/docs/polyglot/embedded-to-server/)

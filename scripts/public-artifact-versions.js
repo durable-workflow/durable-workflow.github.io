@@ -236,21 +236,20 @@ const ARTIFACT_PINS = Object.freeze({
 
 const SERVICE_MODE_SDK_ARTIFACTS = Object.freeze(['sdk-php', 'sdk-python', 'sdk-rust']);
 const QUALIFIED_ARTIFACT_DEPLOYMENT_PATHS = Object.freeze([
-  Object.freeze({id: 'cloud_service', label: 'Cloud', required_artifacts: Object.freeze([]), choose_one_artifacts: SERVICE_MODE_SDK_ARTIFACTS, optional_artifacts: Object.freeze([]), provisioned_components: Object.freeze(['server_runtime_values', 'managed_waterline']), separately_deployed_components: Object.freeze([])}),
   Object.freeze({id: 'self_hosted_service', label: 'Self-hosted service mode', required_artifacts: Object.freeze(['server']), choose_one_artifacts: SERVICE_MODE_SDK_ARTIFACTS, optional_artifacts: Object.freeze(['cli', 'helm-chart']), provisioned_components: Object.freeze([]), separately_deployed_components: Object.freeze(['waterline_service'])}),
   Object.freeze({id: 'embedded_laravel', label: 'Embedded Laravel', required_artifacts: Object.freeze(['workflow']), choose_one_artifacts: Object.freeze([]), optional_artifacts: Object.freeze(['waterline']), provisioned_components: Object.freeze([]), separately_deployed_components: Object.freeze([])}),
 ]);
 
-const applicability = (cloud, service, embedded) => Object.freeze({cloud_service: cloud, self_hosted_service: service, embedded_laravel: embedded});
+const applicability = (service, embedded) => Object.freeze({self_hosted_service: service, embedded_laravel: embedded});
 const QUALIFIED_ARTIFACT_MATRIX = Object.freeze([
-  Object.freeze({artifact: 'server', label: 'Server', role: 'service_runtime', identity: ARTIFACT_PINS.serverDockerHubImage, packageUrl: ARTIFACT_PINS.serverPackageUrl, applicability: applicability('provisioned_not_installed', 'required', 'not_used')}),
-  Object.freeze({artifact: 'helm-chart', label: 'Helm chart', role: 'optional_kubernetes_deployment', identity: ARTIFACT_PINS.helmChartInstallIdentity, packageUrl: ARTIFACT_PINS.helmChartSourceUrl, applicability: applicability('not_used', 'optional', 'not_used')}),
-  Object.freeze({artifact: 'cli', label: 'CLI', role: 'service_operator_tool', identity: ARTIFACT_PINS.cliInstallerEnv, packageUrl: ARTIFACT_PINS.cliPackageUrl, applicability: applicability('not_in_first_success', 'optional', 'not_used')}),
-  Object.freeze({artifact: 'workflow', label: 'Workflow', role: 'embedded_laravel_engine', identity: ARTIFACT_PINS.workflowComposerPackage, packageUrl: ARTIFACT_PINS.workflowPackageUrl, applicability: applicability('not_used', 'not_used', 'required')}),
-  Object.freeze({artifact: 'waterline', label: 'Waterline Composer package', role: 'embedded_laravel_operator_ui', identity: ARTIFACT_PINS.waterlineComposerPackage, packageUrl: ARTIFACT_PINS.waterlinePackageUrl, applicability: applicability('managed_not_installed', 'separate_service_identity', 'optional')}),
-  Object.freeze({artifact: 'sdk-php', label: 'PHP SDK', role: 'service_mode_sdk', identity: ARTIFACT_PINS.phpSdkComposerPackage, packageUrl: ARTIFACT_PINS.phpSdkPackageUrl, applicability: applicability('choose_one', 'choose_one', 'not_used')}),
-  Object.freeze({artifact: 'sdk-python', label: 'Python SDK', role: 'service_mode_sdk', identity: ARTIFACT_PINS.pythonPackagePin, packageUrl: ARTIFACT_PINS.pythonQualifiedPackageUrl, applicability: applicability('choose_one', 'choose_one', 'not_used')}),
-  Object.freeze({artifact: 'sdk-rust', label: 'Rust SDK', role: 'service_mode_sdk', identity: ARTIFACT_PINS.rustCargoRequirement, packageUrl: ARTIFACT_PINS.rustPackageUrl, applicability: applicability('choose_one', 'choose_one', 'not_used')}),
+  Object.freeze({artifact: 'server', label: 'Server', role: 'service_runtime', identity: ARTIFACT_PINS.serverDockerHubImage, packageUrl: ARTIFACT_PINS.serverPackageUrl, applicability: applicability('required', 'not_used')}),
+  Object.freeze({artifact: 'helm-chart', label: 'Helm chart', role: 'optional_kubernetes_deployment', identity: ARTIFACT_PINS.helmChartInstallIdentity, packageUrl: ARTIFACT_PINS.helmChartSourceUrl, applicability: applicability('optional', 'not_used')}),
+  Object.freeze({artifact: 'cli', label: 'CLI', role: 'service_operator_tool', identity: ARTIFACT_PINS.cliInstallerEnv, packageUrl: ARTIFACT_PINS.cliPackageUrl, applicability: applicability('optional', 'not_used')}),
+  Object.freeze({artifact: 'workflow', label: 'Workflow', role: 'embedded_laravel_engine', identity: ARTIFACT_PINS.workflowComposerPackage, packageUrl: ARTIFACT_PINS.workflowPackageUrl, applicability: applicability('not_used', 'required')}),
+  Object.freeze({artifact: 'waterline', label: 'Waterline Composer package', role: 'embedded_laravel_operator_ui', identity: ARTIFACT_PINS.waterlineComposerPackage, packageUrl: ARTIFACT_PINS.waterlinePackageUrl, applicability: applicability('separate_service_identity', 'optional')}),
+  Object.freeze({artifact: 'sdk-php', label: 'PHP SDK', role: 'service_mode_sdk', identity: ARTIFACT_PINS.phpSdkComposerPackage, packageUrl: ARTIFACT_PINS.phpSdkPackageUrl, applicability: applicability('choose_one', 'not_used')}),
+  Object.freeze({artifact: 'sdk-python', label: 'Python SDK', role: 'service_mode_sdk', identity: ARTIFACT_PINS.pythonPackagePin, packageUrl: ARTIFACT_PINS.pythonQualifiedPackageUrl, applicability: applicability('choose_one', 'not_used')}),
+  Object.freeze({artifact: 'sdk-rust', label: 'Rust SDK', role: 'service_mode_sdk', identity: ARTIFACT_PINS.rustCargoRequirement, packageUrl: ARTIFACT_PINS.rustPackageUrl, applicability: applicability('choose_one', 'not_used')}),
 ]);
 
 const QUALIFIED_ARTIFACT_TUPLE_AUTHORITY = Object.freeze({

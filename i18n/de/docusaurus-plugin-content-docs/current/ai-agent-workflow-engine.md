@@ -55,9 +55,7 @@ Nein. Der eigenständige Server läuft als nativer Rust-Prozess und wird als Inf
 
 Es gibt drei Bereitstellungs-/Control-Plane-Optionen:
 
-1. **Eigenständig:** Den veröffentlichten Server selbst hosten und native SDK-Worker verbinden. Siehe [Eigenständiger Server](/docs/polyglot/server/).
-2. **Eingebettet:** Die PHP-Engine in einer Laravel-Anwendung installieren und deren Warteschlangen, Datenbank, Konfiguration und Bereitstellung wiederverwenden. Dies ist ein eigenständiger Laravel-nativer Weg, nicht die gesamte Plattformkategorie.
-3. **Durable Workflow Cloud:** Einen verwalteten Namespace bereitstellen. Cloud betreibt Orchestrierungslaufzeit, Zustand, Verlauf, Zeitpläne, Platzierung und Wiederherstellung. Anwendungsteams betreiben SDK-Clients und Worker. Ein selbst gehosteter Server wird nicht an Cloud angebunden. Bewerten Sie ausschließlich den genauen Vertrag für die [verwaltete Cloud-Laufzeit](/docs/polyglot/cloud-control-plane/).
+1. **Eigenständig:** Den veröffentlichten Server selbst hosten und native SDK-Worker verbinden. Siehe [Eigenständiger Server](/docs/polyglot/server/). 2. **Eingebettet:** Die PHP-Engine in einer Laravel-Anwendung installieren und deren Warteschlangen, Datenbank, Konfiguration und Bereitstellung wiederverwenden. Dies ist ein eigenständiger Laravel-nativer Weg, nicht die gesamte Plattformkategorie. 3. Anwendungsteams betreiben SDK-Clients und Worker.
 
 ## Was heute vorhanden ist {#what-exists-now}
 
@@ -69,7 +67,7 @@ Lesen Sie die Manifeste der Laufzeit und die genaue [Kompatibilitätsmatrix](/do
 
 Durable Workflow 2.0 ist stabil. Sein Ökosystem und seine Produktionshistorie sind jedoch jünger als die etablierter Plattformen für dauerhafte Ausführung. Prüfen Sie die genauen Fähigkeiten und Betriebsgrenzen der gewünschten Bereitstellung.
 
-Durable Workflow 2.0 ist besonders interessant, wenn Agentenbedienbarkeit, Selbsthosting, ein leicht zugängliches öffentliches HTTP+JSON-Protokoll, die Wahl zwischen eigenständigem, eingebettetem und verwaltetem Cloud-Betrieb oder ein verständlicher PHP-Kern entscheidend sind. Der Vergleich betrifft Eignung und Reifegrad. Beide Produkte können Replay-basierte dauerhafte Ausführung implementieren.
+Der Vergleich betrifft Eignung und Reifegrad. Beide Produkte können Replay-basierte dauerhafte Ausführung implementieren.
 
 ## Für wen ist es geeignet? {#who-should-choose-it}
 
@@ -77,11 +75,9 @@ Ziehen Sie Durable Workflow 2.0 zur Bewertung heran, wenn:
 
 - autonome oder menschliche Operatoren strukturierte Ermittlung, typisierte Diagnose, sichere Mutationen und Überprüfung nach Änderungen benötigen;
 - Workflow-/Anwendungscode in Python, Rust und PHP ein dauerhaftes Ausführungsmodell und einen Codec-Vertrag teilen soll;
-- Selbsthosting oder die Wahl zwischen eigenständigem Betrieb, Laravel-Einbettung und dem genauen aktuellen Vertrag für die verwaltete Cloud-Laufzeit wertvoll ist;
 - das Team die benötigten Mindeststände anhand veröffentlichter Laufzeitmanifeste überprüfen kann.
 
 Wählen Sie es vorerst nicht, wenn:
 
 - Sie eine SDK-Funktion benötigen, die die [Fähigkeitsübersicht](/docs/capabilities/) für die gewählte Sprache als nicht verfügbar ausweist;
 - Sie eine längere Produktionshistorie, ein breiteres Ökosystem oder mehr gesammelte Produktionsnachweise benötigen, als die aktuelle Version bietet;
-- Sie verwaltete Fähigkeiten, Regionen, SLAs, Zertifizierungen, private Konnektivität, Worker-/Laufzeitverantwortung oder andere Garantien jenseits des genauen aktuellen [Durable-Workflow-Cloud-Vertrags](/docs/polyglot/cloud-control-plane/) benötigen.

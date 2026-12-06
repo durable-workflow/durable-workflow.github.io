@@ -15,11 +15,7 @@ keywords:
 
 # Migrando para 2.0 {#migrating-to-20}
 
-Este guia abrange as principais mudanças ao atualizar uma aplicação Laravel v1 existente para v2.
-Primeiro, escolha se o Laravel continuará responsável pelo runtime ou se
-conectará ao Cloud ou a um Server sob sua administração pelo SDK PHP no
-[guia de adoção no Laravel e transição de runtime](/docs/laravel-adoption/).
-Esta página apresenta então o procedimento detalhado do pacote integrado da v1 para v2.
+Este guia abrange as principais mudanças ao atualizar uma aplicação Laravel v1 existente para v2. Esta página apresenta então o procedimento detalhado do pacote integrado da v1 para v2.
 
 ## Procedimento de atualização {#upgrade-procedure}
 

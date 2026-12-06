@@ -47,8 +47,6 @@ connect to it and scale independently in PHP, Python, or Rust.
 
 There are three supported ways to run it:
 
-- **Durable Workflow Cloud** operates the runtime for you. Your clients and
-  workers connect to a managed namespace; you do not run Durable Workflow
   Server.
 - **Standalone Server** gives self-hosted teams the same language-neutral
   runtime boundary in a published container.
@@ -128,8 +126,3 @@ work to survive process failure, and want operations to be equally legible to
 people and software agents. It preserves the Laravel-native experience that
 started the project while adding the standalone and managed runtime boundaries
 needed by a polyglot system.
-
-Start with the [Durable Workflow 2.0 quickstart](/docs/quickstart/), choose
-[Cloud](/docs/polyglot/cloud-control-plane/),
-[Standalone Server](/docs/polyglot/server/), or
-[embedded Laravel](/docs/introduction/), and run your first durable workflow.

@@ -13,22 +13,15 @@ keywords:
   - client de workflow asynchrone
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
 import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
 
 # SDK Python {#python-sdk}
 
-Le SDK Python est un client léger privilégiant l'asynchrone pour un Server
-Durable Workflow auto-hébergé ou un runtime d'espace de noms Durable Workflow
-Cloud. Il permet aux processus Python de démarrer, observer, signaler et annuler
+Il permet aux processus Python de démarrer, observer, signaler et annuler
 des workflows via l'API du plan de contrôle, et de s'enregistrer comme workers
 qui exécutent des tâches de workflow et des activités.
 
 ## Essayer l'environnement local Sample App {#try-the-local-sample-app-playground}
-
-Pour le parcours d'écriture le plus court sans Cloud, ouvrez la
-[branche `main` actuelle de Sample App dans GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
-et lancez :
 
 <!-- docs-example id="sdk.python.sample-app-playground" -->
 ```bash
@@ -45,11 +38,6 @@ locale et le chemin des preuves JSON structurées.
 
 Installation du paquet, démarrage rapide présenté ci-dessous, référence API et exemple de
 dépôt ci-dessous restent les parcours directs sans Sample App.
-
-<ProductPromotion source="docs-v2-python-sdk">
-Exécutez clients et workers Python sur un espace de noms Cloud géré avec des
-identifiants distincts limités par rôle.
-</ProductPromotion>
 
 Le SDK cible le même modèle durable que le paquet PHP : identifiants d'instance
 et d'exécution, événements d'historique, files et clés de type sont partagés
@@ -68,17 +56,13 @@ avec affinité. Utilisez Server 2.5.10 ou ultérieur et activez-le sur chaque wo
 Consultez l'[affinité portable des workers](/docs/polyglot/portable-worker-affinity)
 et le [guide Python avec exemple exécutable](https://python.durable-workflow.com/guides/sticky-execution/).
 
-Les clients Cloud utilisent l'URL et l'espace de noms provisionnés avec des
-identifiants client et worker distincts. Le
-[runtime Cloud géré](/docs/polyglot/cloud-control-plane) définit cette frontière
-de connexion. Le démarrage rapide ci-dessous utilise des valeurs auto-hébergées locales.
+Le démarrage rapide ci-dessous utilise des valeurs auto-hébergées locales.
 
 ## Prérequis {#requirements}
 
 - Python 3.10 ou ultérieur
 - Docker pour le Server local de ce démarrage rapide, un
   [Server auto-hébergé](/docs/polyglot/server) existant ou un
-  [runtime Cloud provisionné](/docs/polyglot/cloud-control-plane)
 
 ## Installation {#installation}
 
@@ -284,7 +268,7 @@ Les opérations ordinaires de `Client` et `Worker` utilisent automatiquement le 
 
 La référence du runtime utilise le schéma `durable-workflow.v2.runtime-external-payload-reference.v1` et un `reference_id` opaque. Elle ne contient aucun `uri` fournisseur. Téléversement et récupération utilisent les identifiants ordinaires du rôle et l’espace de noms, vérifient taille et SHA-256 et préservent les barrières de tentative de tâche et de bail lors de la terminaison. Le [contrat HTTP](./server-api-reference.md#runtime-external-payload-transport) décrit routes, limites et refus typés. La prise en charge exige un transport compatible disponible, pas seulement un pilote configuré.
 
-Les **utilitaires fournisseur directs** suivants servent au stockage et aux tests d’applications accédant délibérément à leur propre fournisseur. Ils utilisent un autre schéma avec URI. Ils ne sont pas nécessaires aux clients ordinaires de Server ou Cloud. Server refuse les enveloppes fournisseur `external_storage` avec HTTP `422` et `external_payload_unsupported`.
+Les **utilitaires fournisseur directs** suivants servent au stockage et aux tests d’applications accédant délibérément à leur propre fournisseur. Ils utilisent un autre schéma avec URI. Server refuse les enveloppes fournisseur `external_storage` avec HTTP `422` et `external_payload_unsupported`.
 
 | API | Rôle | Échecs possibles |
 | --- | --- | --- |
@@ -299,7 +283,7 @@ Les **utilitaires fournisseur directs** suivants servent au stockage et aux test
 | `fetch_external_payload()` | Récupère les octets et vérifie taille et SHA-256 avant décodage. | `ExternalPayloadIntegrityError` si taille ou empreinte divergent. |
 | `delete_external_payload()` | Supprime l'objet référencé et son entrée de cache. | Erreurs de stockage du pilote. |
 | `external_storage_envelope()` | Encode la valeur dans l'enveloppe jusqu'au seuil, puis écrit les octets via le pilote. | `ValueError` si seuil invalide ou aucun pilote ne peut résoudre une référence. |
-| `external_storage_driver_from_policy()` | Construit un pilote direct à partir d’une politique explicite et des clients fournisseur de l’application. N’autorise pas d’accès fournisseur direct sur Server ou Cloud. | `ValueError` si la politique est désactivée, non prise en charge ou si client/bucket/conteneur manque. |
+| `external_storage_driver_from_policy()` | | `ValueError` si la politique est désactivée, non prise en charge ou si client/bucket/conteneur manque. |
 
 ```python
 from durable_workflow import (
@@ -1146,7 +1130,6 @@ compteur déterministe local au workflow. Associez un compteur local au run à
 `run_id` ; transmettez-le explicitement via continue-as-new si l'application
 a besoin d'une séquence logique unique. Les horodatages ne donnent pas d'ordre
 global aux streams ou runs indépendants.
-
 
 Les lectures répétées de `ctx.replay_now()` entre étapes durables renvoient elles aussi une seule valeur ; ne l'utilisez donc pas non plus pour ordonner des événements.
 
@@ -2485,11 +2468,8 @@ Définissez `namespace` sur l'espace provisionné pour votre équipe et utilisez
 ses identifiants. L'opérateur Server gère sa création. Consultez le
 [guide Server](/docs/polyglot/server).
 
-Le même constructeur prend en charge Cloud. Utilisez l'URL et la valeur
-d'espace de noms fournies par Cloud. Définissez `control_token` sur l'identifiant
-runtime client et `worker_token` sur celui du worker. Cloud provisionne
-l'espace. Ne remplacez pas son adresse par un Server auto-hébergé. Consultez le
-[runtime Cloud géré](/docs/polyglot/cloud-control-plane).
+Définissez `control_token` sur l'identifiant
+runtime client et `worker_token` sur celui du worker. Ne remplacez pas son adresse par un Server auto-hébergé.
 
 ## Pages de liste et d’historique des workflows {#workflow-list-and-history-pages}
 

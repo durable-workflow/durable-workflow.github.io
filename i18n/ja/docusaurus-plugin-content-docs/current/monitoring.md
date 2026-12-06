@@ -16,15 +16,10 @@ keywords:
 
 # 監視 {#monitoring}
 
-[Waterline](https://github.com/durable-workflow/waterline) は、ワークフロー状態を扱う運用者 UI と API です。提供形態は選択したランタイム境界に従います。Cloud は Managed Waterline を含み、セルフホストの運用者は必要に応じて Waterline を別途デプロイします。
-
 Waterline は一つの運用製品で、三つの利用形態があります。
 
 - **組み込みモード**では、ワークフローを所有する Laravel アプリケーションに Composer パッケージをインストールし、その永続状態をプロセス内で読みます。
 - **セルフホストのサービスモード**では、公開 `durableworkflow/waterline` イメージを実行し、PHP SDK と公開 Server API を通じて[スタンドアロン Server](./polyglot/server.md) が所有する状態を読みます。Server ディストリビューションは Waterline を同梱・運用しません。
-- **Cloud Managed Waterline** は、[Durable Workflow Cloud](./polyglot/cloud-control-plane.md) に含まれる名前空間単位の運用環境です。Cloud が Managed Waterline とその背後の名前空間ランタイムを運用します。
-
-組み込みとセルフホストサービスは、同じ中核 Waterline UI と `/waterline/api/...` 運用ルート分類を公開します。Cloud は、顧客がデプロイする Waterline のルートホストの代わりに、マネージドインターフェースで運用機能を提供します。いずれもランタイム状態を統合しません。各ビューは、そのランタイムと名前空間が所有する実行だけに限定されます。セルフホスト Server では、Waterline をデプロイしなくても、ネイティブ API、CLI、SDK の運用インターフェースを使えます。ネイティブルートは [Server API リファレンス](./polyglot/server-api-reference.md)、Waterline のルートとレスポンス契約は [Waterline 運用者 API リファレンス](./waterline-operator-api.md)を参照してください。
 
 Durable Workflow には二つの可観測性プレーンがあります。
 
@@ -38,8 +33,6 @@ Waterline は、意図的に Worker メトリクスを置き換えません。�
 Worker・クライアントの設定も運用インターフェースと別です。名前空間を所有するランタイムへ接続する際は、言語ガイドとともに、生成済み [PHP SDK API リファレンス](https://php.durable-workflow.com/api/)、[Python SDK API リファレンス](https://python.durable-workflow.com/)、[Rust SDK API リファレンス](https://rust.durable-workflow.com/)を使用してください。
 
 Worker テレメトリに繰り返しの取得、遅延完了の競合、停止したリースがある場合は、このガイドと[実行保証と冪等性](./constraints/execution-guarantees.md)を併読してください。この契約は、少なくとも一回の配送で生じる不確実性と、永続結果の重複を分離し、重複して見える証拠から誤った運用判断をしないようにします。
-
-Rust SDK **4.7.0 以降**は交換可能なメトリクス recorder と任意の `metrics-prometheus` adapter を提供します。既定は no-op で、scrape endpoint と exporter のライフサイクルはアプリが管理します。[Rust の設定と公開例](./polyglot/rust.md#rust-sdk-metrics)に正確な名前、有界のタグ、プロセス観測の範囲を示しています。Server や Cloud のメトリクスを設定するものではありません。
 
 ## OpenTelemetry によるトレース {#opentelemetry-tracing}
 
@@ -75,7 +68,6 @@ SDK のテレメトリーを有効にする前に、アプリケーションの 
 | PHP Server | [Server ガイド](https://github.com/durable-workflow/server/blob/2.10.0/docs/observability-context.md)に従い、任意の API、有効な設定フラグ、実際の nullable スキーマを備えたアプリケーションイメージが必要です。 |
 | PHP、Python、Rust SDK | 任意のタスク・試行 span とスコープ付きログ相関。呼び出し元コンテキストの永続的な伝播には、Server が通知する正確な capability が必要です。欠落または不正な場合、タスクごとの独立したトレースになります。 |
 | ネイティブ Rust Server | この PHP リリースは、ネイティブ carrier やカタログ変換を認定しません。 |
-| Cloud | このリリースには Cloud へのデプロイを含みません。管理対象 runtime の対応を確認してください。 |
 
 trace、run、activity、attempt、request の ID は別々です。baggage は既定で空の許可リストに制限され、link には含まれません。provider と exporter はアプリケーションが管理します。突然の終了でテレメトリーが失われる場合があり、replay は exactly-once エクスポートを保証しません。業務結果の確認には永続履歴を使用してください。
 
@@ -220,8 +212,6 @@ Gate::define('waterline-operations', fn ($user) => $user->can('operate-workflows
 
 ホストの解決済み設定をデプロイし、`php artisan config:cache` でキャッシュを再構築してください。環境変数だけの変更では、キャッシュ済み設定やリテラル設定は更新されません。検証済みパッケージをインストールし、通常の[インストール手順](./waterline-operator-api.md#installation)で対応する assets を公開します。拒否された書き込みは HTTP 403 と `reason=waterline_action_forbidden` または `reason=waterline_read_only`、`capability` を返します。UI は使用不可の実行操作を隠し、無効な操作やスケジュール操作を説明します。バックエンドは旧 URL と実行を厳密に指定する変更 URL も保護します。
 
-これは**組み込みホストのユーザー権限制御**です。サービスモードではホスト Laravel gate の代わりに `WATERLINE_ACCESS_MODE=read_only` と上流 token の権限を引き続き使います。SDK/Core の最低依存バージョンは変更せず、Cloud Managed Waterline を設定する機能でもありません。
-
 ### Waterline サービス {#waterline-service}
 
 公開イメージは独自の PHP・Laravel ランタイムを含みます。コンテナホストに PHP、Composer、Workflow パッケージは不要で、スタンドアロン Server のデータベースには接続しません。
@@ -320,14 +310,6 @@ php artisan config:cache
 
 バナーが `.env` と異なる場合は Waterline の解決済み設定を確認します。再構築までキャッシュ値が適用されます。独立サービスモードでは Waterline のデプロイ環境を更新し、コンテナーを再作成または再デプロイして新しい値を読み込ませます。これらは Waterline の表示設定なので、前述の Waterline サービスに適用してください。
 
-### Cloud Managed Waterline {#cloud-managed-waterline}
-
-Cloud 顧客は、名前空間単位のマネージド運用インターフェースから Cloud Managed Waterline を開きます。Waterline、Server、PHP、内部エンドポイントをデプロイ・設定せず、二つ目の Waterline ログインも管理しません。上記のセルフホストイメージ、`WATERLINE_*` 設定、Server トークン、データベース、入口認証の手順は適用されません。
-
-顧客の Cloud 認証が運用者の識別情報を確立します。Cloud の組織、プロジェクト、環境、名前空間の権限が、開ける Managed Waterline の範囲を決めます。その境界内で、ワークフロー一覧と検索、実行詳細と永続履歴、名前空間ヘルス、ロールが許す運用操作を使えます。選択名前空間に限定され、他環境・名前空間のデータを統合しません。
-
-変更はロールで制御します。Cloud は、サポートする各運用変更を認証済み Cloud アクターに監査データで関連付けます。結果の永続ワークフロー遷移は履歴にも見えます。例えばアーカイブ成功は Cloud 監査データに主体を記録し、永続 `WorkflowArchived` イベントを記録します。利用にプライベートなランタイム認証情報や内部デプロイの知識は不要です。
-
 ## 一覧・詳細 API {#list-and-detail-api}
 
 Waterline の一覧ビュー（`/waterline/api/flows/{bucket}`）と選択実行詳細（`/waterline/api/flows/{id}`）は、独自ダッシュボードやスクリプトで直接利用できる型付き JSON 契約を返します。[Waterline 運用者 API リファレンス](./waterline-operator-api.md)は、エンドポイント一覧、選択実行のフィールド分類、履歴エクスポート、操作可否、スケジュール、保存済みビュー、設定、運用操作契約を記載します。
@@ -365,8 +347,6 @@ Waterline は一覧行、選択実行詳細、履歴エクスポートに、バ�
 運用者は詳細ビューから直接、キャンセル、強制終了、修復、アーカイブできます。各操作は同じ実行 ID への `POST` に対応し、結果状態付きの `200`、または現在状態で無効なら `409` を返します。
 
 サービスモードでは、PHP SDK を通じてサポートするコマンドを転送します。変更には `WATERLINE_ACCESS_MODE=operator` と、コマンド権限を持つ Server 認証情報の両方が必要です。Waterline がなくても Server API・CLI を直接使用できます。
-
-Cloud Managed Waterline では、Cloud ロールと名前空間権限が変更を制御し、認証済み Cloud 識別情報が監査の主体となります。顧客が Waterline から Server への認証情報を設定することはありません。
 
 ## 関連ガイド {#related-guides}
 

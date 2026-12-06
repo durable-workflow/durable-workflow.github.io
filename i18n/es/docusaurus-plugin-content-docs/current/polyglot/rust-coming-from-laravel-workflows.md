@@ -154,8 +154,6 @@ con `APP_KEY`, así que un enlace modificado o caducado recibe `403`.
   los efectos secundarios se registran una sola vez.
 - **Workers políglotas**. El mismo workflow puede llamar a actividades escritas en PHP, Python
   o Rust, porque los payloads usan un único esquema de valores Avro.
-- **Un runtime propio**. El [Server](./server.md) autohospedado o Durable Workflow Cloud mantiene
-  el historial, los temporizadores y las colas de tareas, y **Waterline** muestra cada ejecución,
   su historial y sus fallos.
 
 ## Instalación {#install}

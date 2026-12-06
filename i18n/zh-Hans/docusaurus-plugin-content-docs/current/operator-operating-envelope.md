@@ -20,8 +20,6 @@ keywords:
 
 本指南定义 Durable Workflow v2 面向运维的契约，用于判断哪些诊断阻断发布、哪些只是建议，哪些队列事实属于 Waterline 或 Worker 遥测，如何验证重建与导出，以及哪些部署形态属于文档中的运维范围。
 
-此处部署与恢复流程适用于嵌入式 Laravel 和自托管 Server。Durable Workflow Cloud 是独立托管服务，负责运行时持久化、单区域放置、备份、恢复及故障恢复；客户通过命名空间运行时 URL 运维 SDK 客户端和 Worker。不要使用本指南把 Server 接入 Cloud；客户边界见 [Cloud 托管运行时](/docs/polyglot/cloud-control-plane)。
-
 ## 权威信息接口 {#source-of-truth-surfaces}
 
 结合使用以下接口：
@@ -406,8 +404,6 @@ Waterline 对应导出与归档路由见 [Waterline 运维 API 参考](./waterli
 3. 恢复顺序：持久存储、缓存、引导/迁移、单例调度/维护、API 就绪、Worker 注册。
 4. 验证：`/api/ready` 或 `/waterline/api/v2/health`、适用的 `/api/cluster/info`、代表 Worker 注册与恢复状态的代表历史导出。
 5. 恢复后修复：重建投影，必要时回填命令契约，确认队列、兼容性和修复指标回归基线后，才宣布健康。
-
-多区域与脑裂不在受支持 2.0 运维范围。[自托管指南](/docs/deployment#activepassive-multi-region)仅为支持团队协助评估保留 active/passive 架构与手册，不确立自助复制、故障转移、故障回切、RPO 或 RTO 保证。当前 [Cloud 托管契约](/docs/polyglot/cloud-control-plane)也在一个托管区域运行各命名空间，不承诺多区域复制、区域切换或回切。
 
 恢复演练频率也属于公开运维契约，至少在以下时点演练：
 

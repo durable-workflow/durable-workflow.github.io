@@ -732,7 +732,7 @@ Der Server steuert die Aufbewahrung. Es gibt keine Client-Löschroute. Cache-Ver
 | Rust-SDK | Automatisch ermittelter Runtime-Upload/-Abruf mit opaken Referenzen. | Server. |
 | Direktes HTTP | Expliziter Runtime-Upload/-Abruf und zurückgegebene Referenz in einem unterstützten Nutzlastfeld. | Server. |
 
-Alle SDK-Zeilen benötigen einen verfügbaren kompatiblen Runtime-Transport. Anbieterhelfer dienen anwendungseigenen eingebetteten oder direkten Speicherintegrationen. Ihre Verfügbarkeit macht Anbieter-Envelopes nicht zu einem unterstützten Eingangsformat von Server oder Cloud.
+Alle SDK-Zeilen benötigen einen verfügbaren kompatiblen Runtime-Transport. Anbieterhelfer dienen anwendungseigenen eingebetteten oder direkten Speicherintegrationen.
 
 Den vollständigen Anfragevertrag einschließlich Namespace-Auflösung, rollenbezogenen Zugangsdaten und Worker-Registrierung beschreibt [Namespace, Authentifizierung und Worker-Registrierung](/docs/polyglot/namespace-auth-workers).
 

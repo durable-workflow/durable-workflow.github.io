@@ -16,10 +16,7 @@ keywords:
 
 # Adoção no Laravel e transição de runtime {#laravel-adoption-and-runtime-transition}
 
-Aplicações Laravel têm dois destinos oficiais no Durable Workflow 2.0.
-O modo integrado mantém a execução durável dentro da aplicação. O modo de
-serviço mantém o Laravel como framework da aplicação e dos workers, enquanto
-o Cloud ou um Server sob sua administração é responsável pelo estado durável.
+Aplicações Laravel têm dois destinos oficiais no Durable Workflow 2.0. O modo integrado mantém a execução durável dentro da aplicação.
 
 Esta página orienta a decisão e a transição em três jornadas:
 
@@ -38,7 +35,7 @@ depois de escolher a política de transição aqui.
 | Ponto de partida | Destino | Quando escolher | Primeira fronteira de transição |
 | --- | --- | --- | --- |
 | Laravel v1 estável | 2.0 integrado | A aplicação Laravel deve continuar responsável pela persistência, filas, execução de workflows e Waterline integrado. | Atualize o pacote mantido `durable-workflow/workflow` para a linha de releases 2.0. Execuções existentes da v1 terminam pelo caminho de compatibilidade v1 do pacote. Novos inícios usam v2. |
-| Laravel v1 estável | SDK PHP em modo de serviço | O Laravel deve manter injeção de dependências, configuração, Artisan, logs, eventos e fakes de teste, mas o Cloud ou Server deve ser responsável pelo estado durável. | Instale `durable-workflow/sdk` como uma fronteira separada de cliente/worker de serviço. O histórico v1 e os jobs duráveis das filas Laravel permanecem no runtime v1 até atingirem estado terminal. |
+| Laravel v1 estável | SDK PHP em modo de serviço | | Instale `durable-workflow/sdk` como uma fronteira separada de cliente/worker de serviço. O histórico v1 e os jobs duráveis das filas Laravel permanecem no runtime v1 até atingirem estado terminal. |
 | Laravel 2.0 integrado | SDK PHP em modo de serviço | A aplicação deve deixar de ser responsável pelo runtime de orquestração ou precisa de uma fronteira de runtime compartilhada/entre linguagens. | Direcione novos inícios ao runtime de serviço depois que seus workers estiverem prontos. Deixe as execuções integradas terminarem onde começaram, ou use o procedimento explícito de importação de execuções elegíveis da v2 integrada para Server sob sua administração. |
 
 Confira as [linhas publicadas de suporte ao Laravel](./compatibility.md#laravel-support)
@@ -54,17 +51,15 @@ runtime v1 e as execuções abertas durante essa atualização.
 
 | Aspecto | Laravel v1 estável | Laravel 2.0 integrado | SDK PHP 2.0 em modo de serviço |
 | --- | --- | --- | --- |
-| Responsável pelo runtime | A aplicação Laravel é responsável pela orquestração e pelo replay. | A aplicação Laravel é responsável pelo mecanismo v2, histórico, matching, temporizadores e replay. | O Cloud opera o runtime do namespace, ou sua equipe opera um Server sob sua administração. O Laravel executa clientes e workers remotos, não o runtime. |
+| Responsável pelo runtime | A aplicação Laravel é responsável pela orquestração e pelo replay. | A aplicação Laravel é responsável pelo mecanismo v2, histórico, matching, temporizadores e replay. | |
 | Pacote Composer | `durable-workflow/workflow` na linha estável 1.x. | `durable-workflow/workflow` da fonte oficial de artefatos 2.0. | `durable-workflow/sdk` da fonte oficial de publicação independente do SDK PHP. Ele não depende do mecanismo integrado. |
-| Processos necessários | Processos web/CLI do Laravel e workers de fila Laravel ou Horizon. | Processos web/CLI do Laravel e workers de fila ou Horizon. Os papéis de agendador e reparo seguem a configuração de implantação integrada. | Processos da aplicação Laravel e um ou mais processos `php artisan durable-workflow:worker`. O Cloud fornece o runtime. A operação sob sua administração exige também Server e sua persistência. |
-| Filas e armazenamento | Registros de workflow e histórico orientado a PHP ficam nos bancos de dados configurados do Laravel. Jobs de workflow, atividade, novas tentativas e temporizador ficam nos backends de fila do Laravel. | O histórico de eventos e as projeções ficam no banco de dados configurado da aplicação. Tarefas integradas normalmente usam filas Laravel. | O histórico durável e o estado das tarefas ficam na persistência do Cloud ou Server. `DURABLE_WORKFLOW_TASK_QUEUE` é uma identidade de fila remota consultada pelo worker do SDK, não uma conexão de fila Laravel. |
+| Processos necessários | Processos web/CLI do Laravel e workers de fila Laravel ou Horizon. | Processos web/CLI do Laravel e workers de fila ou Horizon. Os papéis de agendador e reparo seguem a configuração de implantação integrada. | |
+| Filas e armazenamento | Registros de workflow e histórico orientado a PHP ficam nos bancos de dados configurados do Laravel. Jobs de workflow, atividade, novas tentativas e temporizador ficam nos backends de fila do Laravel. | O histórico de eventos e as projeções ficam no banco de dados configurado da aplicação. Tarefas integradas normalmente usam filas Laravel. | |
 | Identidade de workflow/atividade | Classes PHP de workflow e atividade são identidades duráveis. | Configure aliases estáveis em `workflows.v2.types`. Classes continuam sendo implementações locais. | `#[Workflow('orders.fulfill')]` e `#[Activity('orders.reserve')]` publicam chaves de tipo de string estáveis durante o registro do worker. Não use nomes de classe PHP totalmente qualificados como contrato entre runtimes. |
-| Credenciais | Credenciais da aplicação Laravel, banco de dados, cache e fila. A `APP_KEY` original continua fazendo parte da recuperação da v1. | Credenciais da aplicação Laravel, do banco de dados, cache, fila e de qualquer autenticação do Waterline integrado sob responsabilidade da aplicação hospedeira. | Processos da aplicação no Cloud recebem apenas uma credencial de controle, e processos de worker apenas uma credencial de worker. Uma implantação sob sua administração pode usar um token compartilhado ou credenciais equivalentes com escopo. Credenciais são entradas dos processos e ficam deliberadamente fora da configuração Laravel em cache. |
-| Ferramentas operacionais | Logs/eventos Laravel, ferramentas de fila, Horizon, Waterline v1 e `workflow:v1:list` quando disponível. | Logs/eventos Laravel, ferramentas de fila, `workflow:v2:doctor`, comandos de histórico/reparo e Waterline integrado. | Diagnósticos do SDK passam pelo logger PSR do Laravel e por `WorkerDiagnosticEvent`. O Cloud inclui Managed Waterline. Operadores sob sua administração usam APIs/CLI do Server e podem implantar Waterline separadamente conectado ao namespace do Server. |
-| Responsável pela transição e reversão | Sua equipe preserva o banco de dados v1, estado das filas, configuração e segredos como um único conjunto de recuperação. | Sua equipe separa os inícios de v1 e v2, mantém caminhos de reativação da v1 e decide quando tabelas/filas antigas podem ser retiradas. | Sua equipe direciona cada comando ao runtime responsável pela execução. O Cloud é responsável pela reversão do runtime no serviço gerenciado. Operadores sob sua administração são responsáveis pela persistência e reversão do Server. A reversão da aplicação deve manter as rotas para os runtimes antigo e novo até que suas execuções sejam terminais. |
+| Credenciais | Credenciais da aplicação Laravel, banco de dados, cache e fila. A `APP_KEY` original continua fazendo parte da recuperação da v1. | Credenciais da aplicação Laravel, do banco de dados, cache, fila e de qualquer autenticação do Waterline integrado sob responsabilidade da aplicação hospedeira. | |
+| Ferramentas operacionais | Logs/eventos Laravel, ferramentas de fila, Horizon, Waterline v1 e `workflow:v1:list` quando disponível. | Logs/eventos Laravel, ferramentas de fila, `workflow:v2:doctor`, comandos de histórico/reparo e Waterline integrado. | |
+| Responsável pela transição e reversão | Sua equipe preserva o banco de dados v1, estado das filas, configuração e segredos como um único conjunto de recuperação. | Sua equipe separa os inícios de v1 e v2, mantém caminhos de reativação da v1 e decide quando tabelas/filas antigas podem ser retiradas. | |
 
-O Cloud e o Server sob sua administração são alternativas dentro do modo de
-serviço. Usuários do Cloud não instalam Server nem um serviço Waterline separado.
 Operadores sob sua administração implantam, protegem, fazem backup, escalam e
 atualizam Server. O Waterline é uma implantação opcional separada conectada ao
 namespace sob responsabilidade do Server.
@@ -454,9 +449,7 @@ final class StartOrderFulfillment
 ```
 
 Depois de publicar a configuração, coloque em cache apenas configurações que
-não sejam secretas. Defina `RUNTIME_URL` com o URI completo do runtime do
-namespace provisionado no Cloud ou com a origem do Server sob sua administração.
-Não acrescente `/api`.
+não sejam secretas. Não acrescente `/api`.
 
 Inicie o worker apenas com sua credencial do papel de worker:
 
@@ -515,7 +508,6 @@ $workflows->assertWorkflowStarted(
 $workflows->assertResultRequested('order-1001');
 ```
 
-Esse fake comprova a interação da aplicação Laravel sem exigir Cloud ou Server.
 Use o ambiente de testes de worker do SDK ao testar comandos de handlers de
 workflow/atividade. O fake de cliente não executa código de worker remoto.
 
@@ -559,8 +551,6 @@ Antes de alterar o tráfego:
 | Transição | Execuções não terminais existentes | Novas execuções após a transição | Fronteira de reversão |
 | --- | --- | --- | --- |
 | v1 para 2.0 integrado | Conclua pelo caminho de compatibilidade v1. Mantenha suas tabelas v1, requisitos de decodificação PHP, consumidores de filas Laravel e estado das filas até o estado terminal. | Inicie por `Workflow\V2\WorkflowStub` apenas depois que o teste canário da v2 passar. | Restaure o ponto de recuperação correspondente de SQL/filas da v1 e a configuração exata da aplicação, ou corrija avançando. Não restaure SQL sobre um estado de filas mais novo. |
-| v1 para Cloud ou modo de serviço sob sua administração | Permanecem na v1. O histórico v1 não pode ser importado no runtime de serviço nem passar por replay em workers remotos. | Inicie com `LaravelWorkflowClientInterface` depois que um worker do SDK registrado anunciar as chaves de tipo esperadas. | Direcione novos inícios de volta à v1 apenas se o runtime v1 continuar saudável. Execuções já aceitas pelo modo de serviço permanecem lá. |
-| v2 integrada para Cloud | Deixe as execuções integradas terminarem no lugar. A integração inicial do Cloud não transforma uma mudança de pacote em importação de histórico. | Inicie no namespace provisionado no Cloud após as verificações de credenciais de cliente/worker e fila de tarefas passarem. | Direcione novos inícios de volta ao modo integrado se necessário. Mantenha comandos de execuções aceitas pelo Cloud direcionados ao Cloud. |
 | v2 integrada para Server sob sua administração | Deixe terminar no lugar ou execute separadamente a exportação, simulação e importação atômica suportadas para uma execução quiescente e elegível da v2 integrada. Nunca deduza elegibilidade pela instalação do pacote. | Inicie pelo SDK após as verificações de descoberta do Server, namespace, registro de workers e fila passarem. | Uma importação com falha não grava uma execução parcial. Após a confirmação da importação, o Server é responsável pela execução. Não retome a cópia integrada. |
 
 Para a opção de importação sob sua administração, use o
@@ -572,16 +562,9 @@ validada de importação cria estado sob responsabilidade do Server.
 
 ### 3. Comprove o destino antes de mudar o tráfego {#3-prove-the-destination-before-switching-traffic}
 
-1. Configure um namespace, uma fila de tarefas e um conjunto estável de tipos de workflow/atividade.
-2. Inicie o runtime de destino e seus workers do SDK ao lado do runtime antigo.
-3. Verifique a descoberta do Server ou o provisionamento do Cloud, credenciais
-   de papéis, registro de workers, chaves de tipo anunciadas, visibilidade da
-   fila de tarefas e diagnósticos Laravel.
-4. Envie um pedido de sombra/canário com identificação única e aguarde um
-   resultado terminal na interface do operador do destino.
-5. Mude os novos inícios uma família de workflows por vez. Impeça que a mesma
-   chave de negócio seja iniciada nos dois runtimes.
-6. Mantenha os workers de origem, estado das filas, credenciais, logs/eventos e
+1. Configure um namespace, uma fila de tarefas e um conjunto estável de tipos de workflow/atividade. 2. Inicie o runtime de destino e seus workers do SDK ao lado do runtime antigo. 3. 4. Envie um pedido de sombra/canário com identificação única e aguarde um
+   resultado terminal na interface do operador do destino. 5. Mude os novos inícios uma família de workflows por vez. Impeça que a mesma
+   chave de negócio seja iniciada nos dois runtimes. 6. Mantenha os workers de origem, estado das filas, credenciais, logs/eventos e
    a interface antiga do operador até que toda execução da origem seja terminal
    ou tenha concluído uma importação suportada para Server sob sua administração.
 
@@ -597,6 +580,5 @@ Para mudanças entre runtimes em modo serviço, use [mover cargas entre runtimes
 - [Instalação integrada 2.0](/docs/installation/)
 - [Migração detalhada do pacote da v1 para v2](/docs/migration/)
 - [SDK PHP em modo de serviço](/docs/polyglot/php/)
-- [Runtime gerenciado do Cloud](/docs/polyglot/cloud-control-plane/)
 - [Server sob sua administração](/docs/polyglot/server/)
 - [v2 integrada para Server sob sua administração](/docs/polyglot/embedded-to-server/)

@@ -26,7 +26,6 @@ Escolha os exemplos que correspondem ao seu runtime:
 
 | Modelo de implantação | Caminho de exemplos |
 | --- | --- |
-| Durable Workflow Cloud | Comece com [Runtime gerenciado do Cloud](/docs/polyglot/cloud-control-plane/) e depois escolha o guia do SDK PHP, Python ou Rust usando as credenciais do namespace provisionado. Usuários do Cloud não executam Server. |
 | Modo de serviço auto-hospedado | Use o [Quickstart do Durable Workflow 2.0](/docs/quickstart/) para exemplos completos de PHP, Python e Rust com artefatos publicados contra um Server local. |
 | Laravel embutido | Continue com esta galeria e a [Instalação embutida](/docs/installation/). |
 
@@ -80,7 +79,6 @@ padrão ao workflow executável correspondente.
 | [Efeitos colaterais](/docs/features/side-effects) | `App\Workflows\Elapsed\ElapsedTimeWorkflow` (`php artisan app:elapsed`) |
 | [Webhooks](/docs/features/webhooks) | `App\Workflows\Webhooks\WebhookWorkflow` (`php artisan app:webhook`) |
 | [Workflows MCP](/docs/mcp-workflows) | todas as entradas da galeria, expostas por `config/workflow_mcp.php` |
-
 
 **Etapa 1**
 

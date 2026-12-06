@@ -13,22 +13,15 @@ keywords:
   - асинхронний клієнт workflow
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
 import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
 
 # Python SDK {#python-sdk}
 
-Python SDK є легким клієнтом із пріоритетом асинхронної роботи для власного
-Durable Workflow Server або runtime namespace Durable Workflow Cloud.
 Він дозволяє процесам Python запускати, спостерігати, надсилати signal і
 скасовувати workflow через control-plane API та реєструватися як worker
 для виконання завдань workflow й activity.
 
 ## Спробуйте локальний майданчик Sample App {#try-the-local-sample-app-playground}
-
-Для найкоротшого шляху розробки без Cloud відкрийте поточну
-[гілку `main` Sample App у GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
-і виконайте:
 
 <!-- docs-example id="sdk.python.sample-app-playground" -->
 ```bash
@@ -46,11 +39,6 @@ Server і Waterline. Перед запуском workflow чекає реєст�
 Встановлення пакета, quickstart, довідник API й приклад репозиторію нижче
 залишаються прямими шляхами для користувачів без Sample App.
 
-<ProductPromotion source="docs-v2-python-sdk">
-Запускайте клієнти й worker Python проти керованого Cloud namespace
-з окремими обліковими даними ролей.
-</ProductPromotion>
-
 SDK використовує ту саму надійну модель, що й пакет PHP: спільні ID
 екземплярів і виконань, події історії, черги й ключі типів.
 Worker Python може виконувати activity для workflow PHP і навпаки.
@@ -66,9 +54,6 @@ Python SDK 2.5.0 додає необов'язковий обмежений ке�
 Дивіться [переносну спорідненість workers](/docs/polyglot/portable-worker-affinity) та
 [посібник Python і готовий приклад](https://python.durable-workflow.com/guides/sticky-execution/).
 
-Клієнти Cloud використовують надані URL runtime і namespace з окремими
-обліковими даними клієнта й worker. Цю межу підключення описано в
-[керованому runtime Cloud](/docs/polyglot/cloud-control-plane).
 Quickstart нижче використовує локальні значення самостійного Server.
 
 ## Вимоги {#requirements}
@@ -76,7 +61,6 @@ Quickstart нижче використовує локальні значення
 - Python 3.10 чи новіший
 - Docker для локального Server цього quickstart, наявний
   [самостійний Server](/docs/polyglot/server) або наданий
-  [runtime namespace Cloud](/docs/polyglot/cloud-control-plane)
 
 ## Встановлення {#installation}
 
@@ -277,7 +261,7 @@ async with Client(
 
 Посилання runtime має схему `durable-workflow.v2.runtime-external-payload-reference.v1` і непрозорий `reference_id`. Воно не містить `uri` провайдера. Завантаження й отримання використовують звичайні облікові дані ролі й namespace, перевіряють розмір закодованих байтів і SHA-256 та зберігають обмеження спроби task і lease під час завершення worker. [HTTP-контракт runtime](./server-api-reference.md#runtime-external-payload-transport) описує маршрути, ліміти й типізовані відмови. Підтримка SDK залежить від доступного сумісного транспорту, а не лише налаштованого драйвера.
 
-Наведені нижче **допоміжні функції прямого доступу до провайдера** призначені для сховища застосунку й тестових прикладів, які свідомо звертаються до свого провайдера. Вони використовують іншу схему з URI. Для звичайних клієнтів Server чи Cloud вони не потрібні. Конверт провайдера `external_storage` відхиляється Server із HTTP `422` та `external_payload_unsupported`.
+Наведені нижче **допоміжні функції прямого доступу до провайдера** призначені для сховища застосунку й тестових прикладів, які свідомо звертаються до свого провайдера. Вони використовують іншу схему з URI. Конверт провайдера `external_storage` відхиляється Server із HTTP `422` та `external_payload_unsupported`.
 
 | API | Роль | Помилки |
 | --- | --- | --- |
@@ -292,7 +276,7 @@ async with Client(
 | `fetch_external_payload()` | Отримує байти й перевіряє розмір та SHA-256 до декодування. | `ExternalPayloadIntegrityError` за невідповідності розміру/hash. |
 | `delete_external_payload()` | Видаляє об'єкт і запис кешу. | Помилки сховища драйвера. |
 | `external_storage_envelope()` | Кодує значення всередині до перевищення порогу, потім пише драйвером. | `ValueError` за неправильного порогу чи відсутнього драйвера посилання. |
-| `external_storage_driver_from_policy()` | Створює прямий драйвер із явно переданої політики й клієнтів провайдера застосунку. Не надає прямого доступу до провайдера на Server чи Cloud. | `ValueError`, якщо політику вимкнено, драйвер не підтримується або немає потрібного клієнта/bucket/контейнера. |
+| `external_storage_driver_from_policy()` | | `ValueError`, якщо політику вимкнено, драйвер не підтримується або немає потрібного клієнта/bucket/контейнера. |
 
 ```python
 from durable_workflow import (
@@ -1120,7 +1104,6 @@ Runner протоколу worker у вбудованому пакеті (`Workfl
 `run_id`; явно передавайте його через continue-as-new, якщо застосунку
 потрібна одна логічна послідовність. Незалежні потоки чи run не отримують
 глобального порядку зі своїх часових позначок.
-
 
 Повторні читання `ctx.replay_now()` між стійкими кроками також повертають одне значення, тож не використовуйте його і для впорядкування подій.
 
@@ -2439,11 +2422,7 @@ client = Client(
 для нього облікові дані. Namespace створює оператор Server.
 Докладніше в [посібнику Server](/docs/polyglot/server).
 
-Той самий конструктор підтримує керований runtime Cloud. Використовуйте
-надані Cloud URL runtime і namespace, задайте `control_token` обліковими
-даними клієнта runtime, а `worker_token` обліковими даними worker.
-Cloud створює namespace. Не заміняйте URL адресою самостійного Server.
-Див. [керований runtime Cloud](/docs/polyglot/cloud-control-plane).
+Не заміняйте URL адресою самостійного Server. Див.
 
 ## Сторінки списку workflow та історії {#workflow-list-and-history-pages}
 

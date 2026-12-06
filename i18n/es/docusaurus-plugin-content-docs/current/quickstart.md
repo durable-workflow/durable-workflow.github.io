@@ -20,7 +20,6 @@ keywords:
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
-import ProductPromotion from '@site/src/components/ProductPromotion';
 
 # Inicio rápido de Durable Workflow 2.0 {#durable-workflow-20-quickstart}
 
@@ -38,7 +37,6 @@ el ID del workflow, `status=completed` y `Hello, <language>!`.
 
 - `curl` y una terminal.
 - Docker para la ruta local autogestionada, o un espacio de nombres
-  provisionado en Durable Workflow Cloud.
 - Las herramientas de un lenguaje: PHP 8.1+ con Composer, Python 3.10+ o Rust 1.86+.
 
 El modo servicio no requiere Laravel. La ruta de Laravel integrado aparece
@@ -51,23 +49,14 @@ La [guía del SDK de Go](/docs/polyglot/go/#run-from-source) explica cómo insta
 
 | Entorno | Cuándo elegirlo | Siguiente paso |
 | --- | --- | --- |
-| Durable Workflow Cloud | Quieres que Durable Workflow opere el entorno, la persistencia y Managed Waterline. | Sigue [Tu primer workflow en Cloud](/docs/polyglot/cloud-control-plane/#cloud-first-workflow), con programas completos de PHP, Python y Rust, credenciales provisionadas y un resultado `completed`. **No ejecutes Server ni un servicio Waterline separado.** |
 | Server autogestionado | Quieres operar el entorno o realizar este ejercicio local con artefactos publicados. | Continúa con Docker y `curl`. Despliega Waterline por separado si necesitas su interfaz de operación. |
 
 Los ejemplos siguientes usan un Server local autogestionado, sin cuenta ni
-descarga del código fuente. Cloud usa los mismos SDK y workers. Sustituye la
-conexión local de desarrollo por los datos provisionados que aparecen en
-[Entorno gestionado de Cloud](/docs/polyglot/cloud-control-plane/).
+descarga del código fuente.
 
 ## 2. Inicia el Server local {#2-start-the-local-server}
 
-<ProductPromotion source="docs-v2-quickstart">
-Omite ejecutar un Server local: Cloud opera el runtime, la persistencia y
-Managed Waterline, y los mismos workers PHP, Python o Rust se conectan a un
-espacio de nombres aprovisionado con credenciales separadas por rol.
-</ProductPromotion>
-
-Si elegiste Cloud, pasa al siguiente paso. Para la ruta autogestionada,
+Para la ruta autogestionada,
 despliega y ejecuta la configuración fijada. Inicia el Server nativo con SQLite
 y un token de desarrollo, sin descargar el código fuente.
 
@@ -433,7 +422,7 @@ Continúa con la [Guía del SDK Rust](/docs/polyglot/rust/).
 
 ## 4. Elimina los recursos del Server local {#4-clean-up-the-local-server}
 
-Cloud no necesita un Server local. Al terminar el ejercicio autogestionado:
+Al terminar el ejercicio autogestionado:
 
 ```bash
 docker rm -f durable-workflow-server
@@ -488,8 +477,6 @@ la plataforma en modo servicio.
   [SDK Python](/docs/polyglot/python/) o [SDK Rust](/docs/polyglot/rust/).
 - Compara el ciclo de vida, los mensajes, las programaciones, la visibilidad y
   la ejecución en [Capacidades de clientes y workers](/docs/polyglot/cli-python-parity/).
-- Opera el [Entorno gestionado de Cloud](/docs/polyglot/cloud-control-plane/)
-  o [Server autogestionado](/docs/polyglot/server/). Añade el
   [CLI](/docs/polyglot/cli/) cuando necesites automatización en la terminal.
 - Planifica el despliegue seguro con
   [Compatibilidad y enrutamiento de workers](/docs/polyglot/worker-compatibility-routing/)

@@ -4,11 +4,9 @@ title: Déploiements auto-hébergés
 description: Choisir un parcours d'auto-hébergement Durable Workflow v2 pris en charge et son artefact de départ.
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
-
 # Déploiements auto-hébergés {#self-hosting-deployments}
 
-Pour changer de runtime autohébergé ou Cloud, suivez [déplacer les charges entre runtimes](/docs/polyglot/runtime-migration/). Les exécutions existantes restent à la source pendant que les nouveaux démarrages changent de destination.
+Les exécutions existantes restent à la source pendant que les nouveaux démarrages changent de destination.
 
 Durable Workflow v2 prend en charge plusieurs topologies auto-hébergées.
 Choisissez la plus petite adaptée à votre environnement, puis explicitez les
@@ -17,17 +15,12 @@ mise à niveau.
 
 Ce guide couvre la distribution du serveur autonome. Pour le paquet Laravel
 embarqué dans votre application, utilisez les pages d'installation et de
-configuration du paquet. Durable Workflow Cloud est un service géré distinct
-où Cloud exploite runtime, persistance, placement et reprise. Un Server
-auto-hébergé n'est jamais raccordé à Cloud. Consultez le
-[runtime Cloud géré](/docs/polyglot/cloud-control-plane). Le contrat Cloud actuel
-définit un runtime et une reprise gérés dans une seule région. Il ne promet
+configuration du paquet. Il ne promet
 ni réplication multirégion, ni basculement régional automatique, ni retour à la région initiale.
 
 La distribution Server n'inclut ni n'exploite Waterline. Déployez-le séparément
 si vous souhaitez son interface opérateur et connectez-le à un espace de noms
 Server selon le [guide de déploiement et supervision Waterline](/docs/monitoring/#waterline-service).
-Cloud inclut quant à lui Managed Waterline pour son espace de noms géré.
 
 Le Server actuel est le Server natif 3.x (`%%artifact.serverDockerHubImage%%`).
 Il s'exécute en un seul processus par nœud : il crée et vérifie lui-même son
@@ -75,31 +68,19 @@ l'initialisation décrivent la topologie PHP 2.x.
 | Évaluation multirégion actif/passif | Déploiement validé sur un nœud ou petit cluster par région, réplication asynchrone de la base active vers le secours et procédures revues de basculement/retour | Évaluation d'architecture accompagnée et répétition propre à l'environnement pour la reprise après sinistre régional | Contrat 2.0 autonome éprouvé, multirégion actif/actif, basculement régional automatique ou sans intervention, réplication synchrone interrégion (RPO=0), visibilité active interrégion ou recherche fédérée, files fixées à une région imposée par le moteur | Avant de dépendre en production de réplication interrégion, basculement, retour, RPO ou RTO |
 | Topologies accompagnées | Conception revue pour votre environnement | Multirégion actif/passif ou actif/actif auto-hébergé, basculement sans intervention, réplication entre rédacteurs RPO=0, ordonnanceurs en double en régime établi, sécurité/réseau sur mesure, SLO privés, surcouches et planification de migration | Exploitation autonome par simple copier-coller | La topologie elle-même participe au risque produit |
 
-<ProductPromotion source="docs-v2-deployment">
-Évitez de l’exploiter vous-même : Cloud exploite le runtime, la persistance,
-le placement et la reprise d’un espace de noms géré, et vos workers PHP,
-Python ou Rust se connectent avec des identifiants limités par rôle.
-</ProductPromotion>
-
 La distribution publique est volontairement optimisée pour le développement
 local, la production sur un nœud et les petits clusters. Les manifestes
 Kubernetes s'adressent aux équipes qui exploitent déjà Kubernetes. Le contenu
 multirégion actif/passif est un guide d'évaluation accompagné (voir
 [Multirégion actif/passif](#activepassive-multi-region)), pas un contrat 2.0
-autonome éprouvé.
-Le basculement HA monorégion, couvrant base gérée, Redis géré, perte de nœud
+autonome éprouvé. Le basculement HA monorégion, couvrant base gérée, Redis géré, perte de nœud
 API, perte de worker et redémarrage de l'ordonnanceur dans une région, reste
 accompagné tant que la condition de preuves de publication exacte est fermée
-(voir [Haute disponibilité et basculement monorégion](#single-region-high-availability-and-failover)).
-En auto-hébergement, multirégion actif/actif, basculement régional automatique,
+(voir [Haute disponibilité et basculement monorégion](#single-region-high-availability-and-failover)). En auto-hébergement, multirégion actif/actif, basculement régional automatique,
 ordonnanceurs en double en régime établi et validation Kubernetes géré propre
 au fournisseur restent accompagnés : ils dépendent de vos choix de base, cache,
 réseau, sécurité, processus et mises à niveau. Le chart Helm publié est un
 parcours de packaging autonome dans ces mêmes frontières de responsabilité.
-Cloud offre actuellement exploitation et reprise gérées dans une région, sans
-réplication ni basculement multirégion. Consultez le
-[runtime Cloud géré](/docs/polyglot/cloud-control-plane) et le
-[périmètre d'assistance](/docs/support) pour le modèle commercial.
 
 ## Livrables de reprise en production {#production-recovery-deliverables}
 
@@ -1047,9 +1028,7 @@ public via `GET /api/cluster/info` à `single_region_failover_contract`.
 
 Un résultat ne valide interruption et reprise visibles du moteur sur l'image
 publiée qu'après réussite de la condition de preuves. Un échec, résultat partiel
-ou blocage du lanceur est diagnostique. Même une référence réussie ne transforme
-pas le redémarrage d'un conteneur local MySQL ou Redis en preuve du mécanisme
-de promotion d'un fournisseur Cloud. Gardez les preuves natives de promotion,
+ou blocage du lanceur est diagnostique. Gardez les preuves natives de promotion,
 d'isolement, de RPO et de durée avec ce résultat avant de revendiquer la HA gérée.
 
 ### Compléments au dossier de reprise {#recovery-packet-additions}
@@ -1173,9 +1152,7 @@ date de dernière répétition réussie et procédure d'isolement du primaire r�
 En auto-hébergement, multirégion actif/passif ou actif/actif, basculement régional
 automatique, réplication synchrone interrégion (RPO=0), visibilité active
 interrégion et files régionales imposées par le moteur restent
-[accompagnés](/docs/support), car la topologie participe au risque produit. Le
-[contrat Cloud actuel](/docs/polyglot/cloud-control-plane) est monorégion et ne
-fournit pas ces garanties multirégion.
+[accompagnés](/docs/support), car la topologie participe au risque produit.
 
 ## Contrat de disponibilité {#readiness-contract}
 

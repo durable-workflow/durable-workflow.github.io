@@ -52,9 +52,7 @@ PHP、Python 和 Rust 在稳定版 2.0 发布系列中均有官方独立 SDK。W
 
 部署和控制平面有三种选择：
 
-1. **独立模式：** 自托管已发布的服务器，并连接原生 SDK Worker。参见[独立 Server](/docs/polyglot/server/)。
-2. **嵌入式模式：** 将 PHP 引擎安装到 Laravel 应用，复用其队列、数据库、配置和部署。这是具有自身特点的 Laravel 原生路径，并不代表整个平台仅限于此。
-3. **Durable Workflow Cloud：** 配置托管命名空间。Cloud 负责运行编排运行时、状态、历史、计划、任务放置和恢复，应用团队运行 SDK 客户端和 Worker。自托管 Server 不会接入 Cloud。评估时以确切的 [Cloud 托管运行时](/docs/polyglot/cloud-control-plane/)契约为准。
+1. **独立模式：** 自托管已发布的服务器，并连接原生 SDK Worker。参见[独立 Server](/docs/polyglot/server/)。 2. **嵌入式模式：** 将 PHP 引擎安装到 Laravel 应用，复用其队列、数据库、配置和部署。这是具有自身特点的 Laravel 原生路径，并不代表整个平台仅限于此。 3.
 
 ## 当前已提供的能力 {#what-exists-now}
 
@@ -66,19 +64,15 @@ PHP、Python 和 Rust 在稳定版 2.0 发布系列中均有官方独立 SDK。W
 
 Durable Workflow 2.0 已是稳定版，但其生态和生产运行历史比成熟的持久执行平台更年轻。请评估拟采用部署方式的确切能力和文档规定的运行边界。
 
-如果代理可操作性、自托管、易于使用的 HTTP+JSON 公开协议、独立模式与嵌入式模式及 Cloud 托管之间的选择，或易于理解的 PHP 核心是决策因素，Durable Workflow 2.0 值得考虑。比较的重点是适用性和成熟度，而非两个产品是否都实现基于重放的持久执行。
-
 ## 谁适合选择它？ {#who-should-choose-it}
 
 以下情况适合评估 Durable Workflow 2.0：
 
 - 自主代理或人工操作人员需要结构化发现、类型化诊断、安全变更和变更后验证；
 - Python、Rust 和 PHP 工作流及应用代码需要共享同一持久执行模型和编解码器契约；
-- 自托管，或在独立模式、Laravel 嵌入式模式和确切的当前 Cloud 托管运行时契约之间选择，对团队有价值；
 - 团队能根据已发布的运行时清单验证所需能力的最低版本要求。
 
 以下情况暂不适合选择：
 
 - 所选语言需要[能力索引](/docs/capabilities/)中标记为不可用的 SDK 功能；
 - 需要比当前版本更长的生产运行历史、更广泛的生态或更多积累的生产证据；
-- 需要超出确切的当前 [Durable Workflow Cloud 契约](/docs/polyglot/cloud-control-plane/)的托管能力、区域、SLA、认证、私有连接、Worker 或运行时责任划分，或其他保证。

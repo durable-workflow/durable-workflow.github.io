@@ -81,16 +81,8 @@ The adoption paths are separate:
   package and owns the engine through its own queue, database, configuration,
   and deployment. This is the Laravel-native advantage, not a prerequisite for
   the standalone path.
-- **Managed Cloud adoption:** Durable Workflow Cloud operates the orchestration
-  runtime, persistence, placement, and recovery. Application teams run SDK
-  clients and workers against a provisioned Cloud namespace. They do not deploy
-  this Server distribution for Cloud or attach a self-hosted Server to it. See
-  [Cloud Managed Runtime](/docs/polyglot/cloud-control-plane/).
 
-All three choices use the same durable execution concepts. Standalone and
-Cloud-managed external workers use stable string workflow/activity type
-names and the shared codec envelope, so a cross-language child workflow or
-activity preserves payload shape rather than exposing PHP serialization.
+All three choices use the same durable execution concepts.
 
 If you are deciding between the standalone server and package embedding, start
 with [Deployment Modes](/docs/polyglot/deployment-modes). This page covers
@@ -124,9 +116,7 @@ publishes no topology manifest.
 
 :::info Managed alternative
 
-[Run it managed: Cloud Dev, $0.075/hour, capped at $50/month, no per-workflow charges.](https://cloud.durable-workflow.com/pricing)
-The provisioned-hour rate is metered by the minute, with a $2 minimum per active
-month and 5 GB included storage. Prices are in USD per runtime. Dev has no uptime
+Prices are in USD per runtime. Dev has no uptime
 SLA. HA plans are planned and not yet available to provision.
 
 :::

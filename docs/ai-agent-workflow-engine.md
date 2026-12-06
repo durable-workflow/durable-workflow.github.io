@@ -86,15 +86,9 @@ application.
 There are three deployment/control-plane choices:
 
 1. **Standalone:** self-host the published server and connect native SDK
-   workers. See [Standalone Server](/docs/polyglot/server/).
-2. **Embedded:** install the PHP engine into a Laravel application and reuse its
+   workers. See [Standalone Server](/docs/polyglot/server/). 2. **Embedded:** install the PHP engine into a Laravel application and reuse its
    queues, database, configuration, and deployment. This is a differentiated
-   Laravel-native path, not the platform category.
-3. **Durable Workflow Cloud:** provision a managed namespace. Cloud operates
-   the orchestration runtime, state, history, schedules, placement, and recovery
-   while application teams run SDK clients and workers. A self-hosted Server is
-   not attached to Cloud. Evaluate only the exact
-   [Cloud Managed Runtime](/docs/polyglot/cloud-control-plane/) contract.
+   Laravel-native path, not the platform category. 3.
 
 ## What exists now
 
@@ -116,10 +110,7 @@ younger than established durable-execution platforms. Evaluate the exact
 capabilities and operating envelope documented for the deployment you intend
 to run.
 
-Durable Workflow 2.0 is compelling where agent operability, self-hosting, a
-broadly approachable HTTP+JSON public protocol, a choice among standalone,
-embedded, and managed Cloud operation, or a legible PHP core are deciding
-factors. The comparison is about fit and maturity, not whether both products
+The comparison is about fit and maturity, not whether both products
 implement replay-based durable execution.
 
 ## Who should choose it?
@@ -131,7 +122,6 @@ Choose Durable Workflow 2.0 for evaluation when:
 - Python, Rust, and PHP workflow/application code should share one durable
   execution model and codec contract;
 - self-hosting or choosing among standalone, Laravel-embedded, and the exact
-  current Cloud managed-runtime contract is valuable;
 - the team can validate its required capability floors against the published
   runtime manifests.
 
@@ -143,4 +133,3 @@ Do not choose it yet when:
   accumulated production evidence than the current release provides;
 - it requires managed capabilities, regions, SLAs, certifications, private
   connectivity, worker/runtime ownership, or other guarantees beyond the exact
-  current [Durable Workflow Cloud contract](/docs/polyglot/cloud-control-plane/).

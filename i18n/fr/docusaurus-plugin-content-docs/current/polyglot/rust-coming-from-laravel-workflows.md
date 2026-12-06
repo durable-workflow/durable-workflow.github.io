@@ -156,8 +156,6 @@ l’expiration avec `APP_KEY`. Un lien modifié ou expiré reçoit donc `403`.
   l’ordre, et les effets de bord sont enregistrés une seule fois.
 - **Des workers polyglottes**. Le même workflow peut appeler des activités écrites en PHP,
   Python ou Rust, car les payloads utilisent un seul schéma de valeurs Avro.
-- **Un runtime dédié**. Le [Server](./server.md) auto-hébergé ou Durable Workflow Cloud conserve
-  l’historique, les temporisateurs et les files de tâches, et **Waterline** affiche chaque
   exécution, son historique et ses échecs.
 
 ## Installation {#install}

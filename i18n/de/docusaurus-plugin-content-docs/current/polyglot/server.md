@@ -68,9 +68,8 @@ Die Einführungswege sind getrennt:
 
 - **Eigenständiger Server**: Betreiber stellen das veröffentlichte Server-Image und seine Datenbank bereit. Anwendungsteams verbinden PHP-, Python- oder Rust-Worker. Server verantwortet Orchestrierungszustand und öffentliche Steuerungs-/Worker-Grenzen.
 - **Eingebetteter Modus**: Eine Laravel-Anwendung installiert das PHP-Workflow-Paket und betreibt die Engine über eigene Queue, Datenbank, Konfiguration und Bereitstellung. Dieser Laravel-Vorteil ist keine Voraussetzung für den eigenständigen Weg.
-- **Managed Cloud**: Durable Workflow Cloud betreibt Orchestrierung, Persistenz, Platzierung und Wiederherstellung. Teams führen SDK-Clients und Worker gegen einen bereitgestellten Cloud-Namespace aus. Sie stellen diese Server-Distribution nicht für Cloud bereit und schließen keinen selbst betriebenen Server daran an. Siehe [Verwaltete Cloud-Laufzeit](/docs/polyglot/cloud-control-plane/).
 
-Alle drei Wege verwenden dieselben dauerhaften Ausführungskonzepte. Externe Worker für Server und Cloud verwenden stabile Zeichenfolgen für Workflow-/Aktivitätstypen und eine gemeinsame Codec-Hülle. Sprachübergreifende Kinder und Aktivitäten erhalten damit die Payload-Struktur, statt PHP-Serialisierung offenzulegen.
+Alle drei Wege verwenden dieselben dauerhaften Ausführungskonzepte. Sprachübergreifende Kinder und Aktivitäten erhalten damit die Payload-Struktur, statt PHP-Serialisierung offenzulegen.
 
 Für die Entscheidung zwischen eigenständigem Server und eingebettetem Paket beginnen Sie bei [Bereitstellungsmodi](/docs/polyglot/deployment-modes). Diese Seite behandelt die Distribution im Dienstmodus.
 
@@ -90,9 +89,7 @@ Siehe [Server-Rollentopologie](/docs/polyglot/server-role-topology) für Rollenb
 
 :::info Verwaltete Alternative
 
-[Verwaltet ausführen: Cloud Dev für $0.075/Stunde, begrenzt auf $50/Monat, ohne Gebühren pro Workflow.](https://cloud.durable-workflow.com/pricing)
-Der Preis pro bereitgestellter Stunde wird minutengenau abgerechnet, mit
-mindestens $2 pro aktivem Monat und 5 GB Speicher inklusive. Die Preise sind in
+Die Preise sind in
 USD pro Laufzeitumgebung. Dev hat kein Verfügbarkeits-SLA. HA-Pläne sind geplant
 und noch nicht buchbar.
 

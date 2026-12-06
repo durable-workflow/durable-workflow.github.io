@@ -16,8 +16,6 @@ keywords:
 
 # Laravel への導入とランタイム移行 {#laravel-adoption-and-runtime-transition}
 
-Laravel アプリケーションには、Durable Workflow 2.0 のファーストパーティの移行先が二つあります。組み込みモードは永続実行をアプリケーション内に保ちます。サービスモードは Laravel をアプリ・Worker のフレームワークとして維持し、Cloud またはセルフホスト Server が永続状態を所有します。
-
 このページは、三つの経路の判断と移行を扱います。
 
 1. 安定版 v1 Laravel から 2.0 組み込みへ。
@@ -31,7 +29,7 @@ Laravel アプリケーションには、Durable Workflow 2.0 のファースト
 | 出発点 | 移行先 | 選ぶ場合 | 最初の移行境界 |
 | --- | --- | --- | --- |
 | 安定版 v1 Laravel | 2.0 組み込み | Laravel アプリが引き続き永続化、キュー、実行、組み込み Waterline を所有する。 | 保守中の `durable-workflow/workflow` を 2.0 系列へ更新。既存 v1 実行はパッケージの v1 互換経路で完了し、新規開始は v2 を使う。 |
-| 安定版 v1 Laravel | PHP SDK サービスモード | Laravel の依存注入、設定、Artisan、ログ、イベント、テスト fake を維持し、永続状態は Cloud・Server が所有する。 | `durable-workflow/sdk` を別のサービスクライアント・Worker 境界として追加。v1 履歴と永続 Laravel キュージョブは終端まで v1 に残す。 |
+| 安定版 v1 Laravel | PHP SDK サービスモード | | `durable-workflow/sdk` を別のサービスクライアント・Worker 境界として追加。v1 履歴と永続 Laravel キュージョブは終端まで v1 に残す。 |
 | 2.0 組み込み Laravel | PHP SDK サービスモード | アプリによるオーケストレーションランタイム所有をやめる、または共有・多言語ランタイムが必要。 | Worker 準備後、新規開始をサービスへ振り向ける。組み込み実行は開始元でドレインするか、セルフホスト Server 向けの適格な組み込み v2 の明示的インポートを使う。 |
 
 移行先を選ぶ前に、[公開済み Laravel 対応系列](./compatibility.md#laravel-support)を確認してください。
@@ -46,16 +44,14 @@ Laravel 10～13 向けの従来のブリッジ契約を維持します。古い 
 
 | 項目 | 安定版 v1 Laravel | 2.0 組み込み Laravel | 2.0 PHP SDK サービスモード |
 | --- | --- | --- | --- |
-| ランタイム所有者 | Laravel アプリがオーケストレーション・リプレイを所有。 | Laravel アプリが v2 エンジン、履歴、matching、タイマー、リプレイを所有。 | Cloud が名前空間ランタイムを運用するか、チームがセルフホスト Server を運用。Laravel はクライアント・リモート Worker を実行し、ランタイムは実行しない。 |
+| ランタイム所有者 | Laravel アプリがオーケストレーション・リプレイを所有。 | Laravel アプリが v2 エンジン、履歴、matching、タイマー、リプレイを所有。 | |
 | Composer パッケージ | 安定版 1.x の `durable-workflow/workflow`。 | 2.0 成果物の規範にある `durable-workflow/workflow`。 | 独立公開された PHP SDK 規範の `durable-workflow/sdk`。組み込みエンジンに依存しない。 |
-| 必要なプロセス | Laravel web/CLI と Laravel キュー Worker または Horizon。 | Laravel web/CLI とキュー Worker または Horizon。スケジューラー・修復ロールは組み込み設定に従う。 | Laravel アプリと一つ以上の `php artisan durable-workflow:worker`。Cloud はランタイムを供給。セルフホストは別途 Server と永続化が必要。 |
-| キューとストレージ | ワークフロー行と PHP 向け履歴は設定済み Laravel DB、ワークフロー・アクティビティ・リトライ・タイマージョブは Laravel キュー。 | イベント履歴と投影はアプリの設定 DB、組み込みタスクは通常 Laravel キュー。 | 永続履歴・タスク状態は Cloud・Server 永続化。`DURABLE_WORKFLOW_TASK_QUEUE` は SDK Worker がポーリングするリモートタスクキュー識別情報で、Laravel キュー接続ではない。 |
+| 必要なプロセス | Laravel web/CLI と Laravel キュー Worker または Horizon。 | Laravel web/CLI とキュー Worker または Horizon。スケジューラー・修復ロールは組み込み設定に従う。 | |
+| キューとストレージ | ワークフロー行と PHP 向け履歴は設定済み Laravel DB、ワークフロー・アクティビティ・リトライ・タイマージョブは Laravel キュー。 | イベント履歴と投影はアプリの設定 DB、組み込みタスクは通常 Laravel キュー。 | |
 | ワークフロー・アクティビティの識別 | PHP クラスが永続識別情報。 | `workflows.v2.types` に安定した別名を設定し、クラスはローカル実装とする。 | `#[Workflow('orders.fulfill')]` と `#[Activity('orders.reserve')]` が登録時に安定した文字列型キーを公開。PHP FQCN をランタイム間契約に使わない。 |
-| 認証情報 | Laravel アプリ、DB、キャッシュ、キューの認証情報。元の `APP_KEY` も v1 復旧の一部。 | Laravel アプリと DB・キャッシュ・キュー、ホストが所有する組み込み Waterline 認証。 | Cloud アプリプロセスは制御用、Worker は Worker 用認証情報のみ受け取る。セルフホストは共有トークンまたは同等の限定認証情報を使用可能。プロセス入力であり、意図的に Laravel 設定キャッシュから除外。 |
-| 運用ツール | Laravel ログ・イベント、キューツール、Horizon、v1 Waterline、利用可能なら `workflow:v1:list`。 | Laravel ログ・イベント、キューツール、`workflow:v2:doctor`、履歴・修復コマンド、組み込み Waterline。 | SDK 診断は Laravel の PSR logger と `WorkerDiagnosticEvent` を通る。Cloud は Managed Waterline を含む。セルフホストは Server API・CLI を使い、任意で名前空間向け Waterline を別途デプロイ。 |
-| 切り替え・ロールバック責任 | チームが v1 DB、キュー状態、設定、秘密を一つの復旧セットとして保全。 | チームが新規 v1/v2 開始を分離し、v1 起動経路を維持し、旧テーブル・キューの廃止時点を判断。 | チームが実行を所有するランタイムへコマンドを送る。Cloud は管理サービス内のランタイム復帰を所有し、セルフホストは Server 永続化・復帰を所有。アプリのロールバックでも両方の実行が終端になるまで新旧経路を維持。 |
-
-Cloud とセルフホスト Server は、サービスモード内の選択肢です。Cloud ユーザーは Server や別の Waterline サービスをインストールしません。セルフホスト運用者は Server のデプロイ、保護、バックアップ、拡張、更新を担います。Waterline は Server 所有名前空間向けの別の任意デプロイです。
+| 認証情報 | Laravel アプリ、DB、キャッシュ、キューの認証情報。元の `APP_KEY` も v1 復旧の一部。 | Laravel アプリと DB・キャッシュ・キュー、ホストが所有する組み込み Waterline 認証。 | |
+| 運用ツール | Laravel ログ・イベント、キューツール、Horizon、v1 Waterline、利用可能なら `workflow:v1:list`。 | Laravel ログ・イベント、キューツール、`workflow:v2:doctor`、履歴・修復コマンド、組み込み Waterline。 | |
+| 切り替え・ロールバック責任 | チームが v1 DB、キュー状態、設定、秘密を一つの復旧セットとして保全。 | チームが新規 v1/v2 開始を分離し、v1 起動経路を維持し、旧テーブル・キューの廃止時点を判断。 | |
 
 ## 三つのモードで同じ Laravel 用途を実装する {#one-laravel-use-case-in-all-three-modes}
 
@@ -409,8 +405,6 @@ final class StartOrderFulfillment
 }
 ```
 
-設定公開後、秘密でない設定だけをキャッシュします。`RUNTIME_URL` は、プロビジョニング済み Cloud 名前空間ランタイムの完全 URI、またはセルフホスト Server オリジンにします。`/api` を追加しないでください。
-
 Worker ロールの認証情報だけを与えて開始します。
 
 <!-- docs-example id="laravel.adoption.service.worker" -->
@@ -457,8 +451,6 @@ $workflows->assertWorkflowStarted(
 $workflows->assertResultRequested('order-1001');
 ```
 
-Cloud・Server なしで Laravel アプリのやり取りを検証します。ハンドラーコマンドのテストには SDK の Worker テストハーネスを使います。クライアント fake はリモート Worker コードを実行しません。
-
 期間指定は組み込みワークフローからそのまま引き継げます。PHP SDK 3.9.0 以降、サービスモードの
 タイマー、条件待機のタイムアウト、アクティビティと子ワークフローのタイムアウトは、組み込みの
 `timer()` と `await()` と同じ `'30 minutes'` 形式の文字列を同じく整数秒に切り上げて受け付けるほか、
@@ -484,20 +476,13 @@ Composer 要件の変更では、処理中ワークフロー、履歴、遅延�
 | 移行 | 既存の非終端実行 | 切り替え後の新規実行 | ロールバック境界 |
 | --- | --- | --- | --- |
 | v1 → 2.0 組み込み | v1 互換経路で完了。終端まで v1 テーブル、PHP デコード要件、Laravel キュー消費側と状態を保持。 | v2 カナリア成功後に `Workflow\V2\WorkflowStub` で開始。 | 対応する v1 SQL・キューの同じ復旧時点と正確なアプリ設定を復元するか前進修正。新しいキュー状態の上に古い SQL を戻さない。 |
-| v1 → Cloud・セルフホストのサービスモード | v1 に残す。v1 履歴はサービスへインポート・リモート Worker でリプレイできない。 | 登録済み SDK Worker が期待型キーを通知した後、`LaravelWorkflowClientInterface` で開始。 | v1 が正常な場合だけ新規開始を戻す。サービスで受理済みの実行はそこに残す。 |
-| 組み込み v2 → Cloud | 元の場所でドレイン。Cloud 導入やパッケージ変更は履歴インポートにならない。 | クライアント・Worker 認証情報とキュー確認後、Cloud 名前空間で開始。 | 必要なら新規開始を組み込みに戻すが、Cloud 受理済み実行へのコマンドは Cloud に送る。 |
 | 組み込み v2 → セルフホスト Server | 元の場所でドレインするか、適格で静止済み v2 実行に対し、対応するエクスポート、dry-run、原子的インポートを別途行う。インストールだけから適格性を推測しない。 | Server 検出、名前空間、登録、キュー確認後に SDK で開始。 | インポート失敗は部分実行を書かない。コミット後は Server が所有し、組み込みのコピーを再開しない。 |
 
 セルフホストのインポートには、完全な[組み込みから Server への移行手順](/docs/polyglot/embedded-to-server/#phase-e-import-eligible-embedded-v2-runs)を使います。v1、墨消し済み履歴、リース中タスク、実行中アクティビティ試行など危険なスナップショットを拒否します。履歴エクスポート単独は監査・デバッグデータです。明示的に検証されるインポート操作だけが Server 所有状態を作ります。
 
 ### 3. 切り替え前に移行先を実証する {#3-prove-the-destination-before-switching-traffic}
 
-1. 一つの名前空間、タスクキュー、安定した型集合を設定。
-2. 旧ランタイムの隣で移行先と SDK Worker を開始。
-3. Server 検出または Cloud プロビジョニング、ロール認証情報、登録、通知型キー、キュー可視性、Laravel 診断を検証。
-4. 一意に識別するシャドー・カナリア注文を送り、移行先の運用画面で終端結果を待つ。
-5. ワークフロー系統ごとに新規開始を切り替え、同じビジネスキーを両ランタイムで開始しない。
-6. 全ソース実行が終端か、対応セルフホストインポートを完了するまで、元の Worker、キュー状態、認証情報、ログ・イベント、運用画面を維持。
+1. 一つの名前空間、タスクキュー、安定した型集合を設定。 2. 旧ランタイムの隣で移行先と SDK Worker を開始。 3. 4. 一意に識別するシャドー・カナリア注文を送り、移行先の運用画面で終端結果を待つ。 5. ワークフロー系統ごとに新規開始を切り替え、同じビジネスキーを両ランタイムで開始しない。 6. 全ソース実行が終端か、対応セルフホストインポートを完了するまで、元の Worker、キュー状態、認証情報、ログ・イベント、運用画面を維持。
 
 旧パッケージ、キュー、テーブル、秘密、Waterline の廃止は最後の手順であり、切り替えの仕組みではありません。
 
@@ -510,6 +495,5 @@ Composer 要件の変更では、処理中ワークフロー、履歴、遅延�
 - [2.0 組み込みのインストール](/docs/installation/)
 - [v1 から v2 への詳細なパッケージ移行](/docs/migration/)
 - [PHP SDK サービスモード](/docs/polyglot/php/)
-- [Cloud マネージドランタイム](/docs/polyglot/cloud-control-plane/)
 - [セルフホスト Server](/docs/polyglot/server/)
 - [組み込み v2 からセルフホスト Server](/docs/polyglot/embedded-to-server/)

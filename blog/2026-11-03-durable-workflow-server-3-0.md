@@ -6,7 +6,6 @@ authors: [richard]
 tags: [server, self-hosting, rust, release]
 ---
 
-import ProductPromotion from '@site/src/components/ProductPromotion';
 
 Durable Workflow Server 3.0 is a native implementation of the standalone
 Server, written in Rust. It runs as a single process. You give it a database
@@ -198,18 +197,3 @@ Some things are not yet available in the native Server:
 
 If one of these gaps blocks you, comment on the issue. That helps us decide what
 to build next.
-
-## Or let us run it
-
-Durable Workflow Cloud runs the Server for you. Cloud operates the runtime,
-persistence and recovery for a managed namespace. Your existing PHP, Python or
-Rust workers connect to it with role-scoped credentials. Cloud is in early
-access, and the request form lets you ask to join the launch cohort. If you would rather not
-operate a database, backups and upgrades yourself,
-[request early access](https://cloud.durable-workflow.com/early-access#source=blog-native-server-3-0).
-
-<ProductPromotion source="blog-native-server-3-0">
-Skip operating the Server yourself: Cloud runs the runtime and persistence for
-a managed namespace, and the same SDK workers connect with role-scoped
-credentials.
-</ProductPromotion>

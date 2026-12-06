@@ -1,6 +1,6 @@
 ---
 sidebar_position: 1
-description: Choose Durable Workflow Cloud, a self-hosted 2.0 Server, or embedded Laravel, then complete a first workflow with a first-party SDK.
+description: Choose a self-hosted Server or embedded Laravel, then complete a first workflow with a first-party SDK.
 tags:
   - concepts
   - getting-started
@@ -28,14 +28,7 @@ to `completed` before you enter the reference-heavy
 
 ### Service mode
 
-Applications use a remote durable runtime through first-party SDKs. Choose who
-operates that runtime:
-
-- **[Durable Workflow Cloud](/docs/polyglot/cloud-control-plane/)** is the
-  managed choice. Durable Workflow operates orchestration, persistence, and
-  Managed Waterline; your team runs SDK clients and workers against its
-  provisioned namespace. **Cloud users do not install or run Durable Workflow
-  Server or a separate Waterline service.**
+Applications and workers connect to a remote runtime through first-party SDKs.
 - **[Self-hosted Server](/docs/polyglot/server/)** gives your team the same
   service boundary while you deploy, secure, scale, back up, and upgrade the
   runtime. Waterline observation is a separate service you may deploy against
@@ -50,9 +43,8 @@ boundaries.
 
 Embedded mode is a separate deployment model for a Laravel application that
 wants workflow state, queues, configuration, and operator tooling inside its
-own infrastructure. It installs `durable-workflow/workflow` and does not
-connect to Cloud or require a separate Server. The embedded Waterline package
-reads that application-owned state in process.
+own infrastructure. It installs `durable-workflow/workflow`. The embedded
+Waterline package reads application-owned state in process.
 
 Start with [Embedded Installation](/docs/installation/) only when that
 in-application ownership model is intentional.
@@ -84,17 +76,13 @@ explicit.
 The [Quickstart](/docs/quickstart/) states the goal, runtime choice,
 prerequisites, time, and expected outcome up front. It keeps PHP, Python, and
 Rust equally available while showing one runnable language path at a time.
-Use the local self-hosted path for a source-free published-artifact exercise,
-or use the Cloud onboarding values for a managed namespace without running
-Server.
 
 ## How service mode fits together
 
 A service-mode deployment has three parts:
 
 - **The runtime** owns durable state, command and history recording, task
-  matching, timers, schedules, namespaces, and authenticated protocols. Cloud
-  operates it for managed namespaces; your team operates it when self-hosting.
+  matching, timers, schedules, namespaces, and authenticated protocols.
 - **Application workers** run workflow and activity code through the PHP,
   Python, or Rust SDK, or the [Go SDK preview](/docs/polyglot/go/). They can deploy with an application or as independent
   services and scale separately from the runtime.
@@ -122,9 +110,6 @@ discovery before depending on a specific SDK surface.
   [Go (preview)](/docs/polyglot/go/) SDK guide.
 - **Embedded Laravel:** use the [Sample App](/docs/sample-app/) gallery to
   explore Laravel-native workflow patterns and Waterline evidence.
-
-The embedded gallery is not a universal starting point for Cloud or
-self-hosted service-mode readers.
 
 ## Agent-operable by contract
 
