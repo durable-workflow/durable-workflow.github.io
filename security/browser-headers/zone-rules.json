@@ -45,7 +45,7 @@
         "headers": {
           "content-security-policy": {
             "operation": "set",
-            "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://github.com https://*.githubusercontent.com https://mermaid.ink https://miro.medium.com; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com https://cloud.durable-workflow.com https://status.durable-workflow.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+            "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://github.com https://*.githubusercontent.com https://mermaid.ink https://miro.medium.com; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
           }
         }
       },
@@ -60,7 +60,7 @@
         "headers": {
           "content-security-policy": {
             "operation": "set",
-            "value": "default-src 'self'; script-src 'self' 'sha256-/8wPdzX9q0NNJXyA5lzsLojXFpkeaXVxhbfkUOQaWy8=' 'sha256-DrEMJJ29sL7vIloQzly+VUGMxKcBTMII+OfW7Y8AkG4=' 'sha256-/nhm8p50KJxvwWLggwJ1OF8Xgq5W/b3iKECITLASfOg=' 'sha256-/K9p2JtEqCycL2fSbEonMakkteWpAHv57x2wndLqMNo=' 'sha256-apoQPHefCNWjxbCm+HzVDOAW4CSVWhY7VylQjgOFyfk=' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com https://cloud.durable-workflow.com https://status.durable-workflow.com https://api.github.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+            "value": "default-src 'self'; script-src 'self' 'sha256-/8wPdzX9q0NNJXyA5lzsLojXFpkeaXVxhbfkUOQaWy8=' 'sha256-DrEMJJ29sL7vIloQzly+VUGMxKcBTMII+OfW7Y8AkG4=' 'sha256-/nhm8p50KJxvwWLggwJ1OF8Xgq5W/b3iKECITLASfOg=' 'sha256-/K9p2JtEqCycL2fSbEonMakkteWpAHv57x2wndLqMNo=' 'sha256-apoQPHefCNWjxbCm+HzVDOAW4CSVWhY7VylQjgOFyfk=' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com https://api.github.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
           }
         }
       },
@@ -75,7 +75,7 @@
         "headers": {
           "content-security-policy": {
             "operation": "set",
-            "value": "default-src 'self'; script-src 'self' 'sha256-+ebVpyrVTh0uPCg5ooCzuSzQ/TWuQhK4ND+2KFGm8GQ=' 'sha256-7rtt7qG9XaPj7eGVfa9i/Z7ZqdTTUCSe4NZM81gJJoE=' 'sha256-RslAMi/Kn+9u+7ovAFjDuwAxL6KiLfN/7jKYNmvTkO8=' 'sha256-Fa1zAfWkjUSl3LQwa44BjrN0tMsx+j9NZRYAau0rNVw=' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: https://github.com https://img.shields.io https://sonarcloud.io; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com https://cloud.durable-workflow.com https://status.durable-workflow.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+            "value": "default-src 'self'; script-src 'self' 'sha256-+ebVpyrVTh0uPCg5ooCzuSzQ/TWuQhK4ND+2KFGm8GQ=' 'sha256-7rtt7qG9XaPj7eGVfa9i/Z7ZqdTTUCSe4NZM81gJJoE=' 'sha256-RslAMi/Kn+9u+7ovAFjDuwAxL6KiLfN/7jKYNmvTkO8=' 'sha256-Fa1zAfWkjUSl3LQwa44BjrN0tMsx+j9NZRYAau0rNVw=' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: https://github.com https://img.shields.io https://sonarcloud.io; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
           }
         }
       },
@@ -90,7 +90,7 @@
         "headers": {
           "content-security-policy": {
             "operation": "set",
-            "value": "default-src 'self'; script-src 'self' 'sha256-t8JvE6NMHfLGHH8u6U4YU35LX3uEeuM8pN5f3zihRCU=' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com https://cloud.durable-workflow.com https://status.durable-workflow.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+            "value": "default-src 'self'; script-src 'self' 'sha256-t8JvE6NMHfLGHH8u6U4YU35LX3uEeuM8pN5f3zihRCU=' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
           }
         }
       },
