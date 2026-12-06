@@ -33,9 +33,8 @@ hostnames and preserve `frame-ancestors 'none'`. Each policy starts from
 `default-src 'self'` and allows the resources that site's build output and
 scripts load.
 
-- **All sites:** the Cloudflare Web Analytics beacon, plus requests to
-  cloudflareinsights.com, the cloud.durable-workflow.com promotion endpoint
-  and the status.durable-workflow.com status widget.
+- **All sites:** the Cloudflare Web Analytics beacon and its requests to
+  cloudflareinsights.com.
 - **durable-workflow.com:** `'unsafe-inline'` scripts and styles. The build has
   about 1,700 client-redirect pages, each with its own inline script, and
   roughly 227,000 inline style attributes, so hashes cannot cover it. Images
