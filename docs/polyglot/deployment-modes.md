@@ -73,9 +73,7 @@ surfaces; there is no mandatory gRPC and no second engine.
 - Your operators can use Waterline or host-app tooling as the primary workflow
   surface.
 
-Start with [Embedded Installation](/docs/installation/) and the
-[Embedded documentation](/docs/category/embedded/), including its
-Configuration group.
+Start with [Embedded Installation](/docs/installation/).
 
 ## Choose Service Mode When
 

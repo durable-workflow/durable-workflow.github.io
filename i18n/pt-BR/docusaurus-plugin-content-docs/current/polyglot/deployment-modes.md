@@ -72,9 +72,7 @@ Não há gRPC obrigatório nem um segundo mecanismo.
 - Seus operadores podem usar Waterline ou as ferramentas da aplicação como
   interface principal dos workflows.
 
-Comece por [Instalação integrada](/docs/installation/) e pela
-[Documentação integrada](/docs/category/embedded/), incluindo o grupo de
-configuração.
+Comece por [Instalação integrada](/docs/installation/).
 
 ## Quando escolher o modo serviço {#choose-service-mode-when}
 

@@ -75,9 +75,7 @@ second moteur.
 - Vos opérateurs peuvent utiliser Waterline ou les outils de l’application
   comme interface principale.
 
-Commencez par l’[installation intégrée](/docs/installation/) et la
-[documentation du mode intégré](/docs/category/embedded/), notamment son
-groupe Configuration.
+Commencez par l’[installation intégrée](/docs/installation/).
 
 ## Quand choisir le mode service {#choose-service-mode-when}
 

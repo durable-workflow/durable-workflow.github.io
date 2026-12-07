@@ -28,9 +28,6 @@ function HomepageHeader() {
         <div className={styles.startCard}>
           <p className="dw-eyebrow"><Translate id="identity.startEyebrow">Your next step</Translate></p>
           <h2><Translate id="identity.startTitle">Start where you build.</Translate></h2>
-          <Link className={styles.startLink} to="/docs/installation/">
-            <span><strong>Laravel</strong><small><Translate id="identity.embedded">Embedded in your application</Translate></small></span><span aria-hidden="true">→</span>
-          </Link>
           {['python', 'rust', 'php'].map(language => (
             <Link key={language} className={styles.startLink} to={identityLinks[language]}>
               <span><strong>{language === 'php' ? 'PHP' : language[0].toUpperCase() + language.slice(1)}</strong><small><Translate id="identity.sdkGuide">SDK guide and API reference</Translate></small></span><span aria-hidden="true">↗</span>

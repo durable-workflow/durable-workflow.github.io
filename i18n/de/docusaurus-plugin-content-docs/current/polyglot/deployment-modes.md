@@ -55,7 +55,7 @@ Der eingebettete Modus und der Dienstmodus verwenden denselben v2-Kern. Hosting,
 - Sie möchten eine kleine, eigenständige Laufzeitumgebung ohne sprachunabhängiges Worker-Protokoll.
 - Waterline oder Werkzeuge der Host-Anwendung bilden Ihre primäre Betriebsoberfläche.
 
-Beginnen Sie mit der [eingebetteten Installation](/docs/installation/) und der [Dokumentation des eingebetteten Modus](/docs/category/embedded/), einschließlich der Konfiguration.
+Beginnen Sie mit der [eingebetteten Installation](/docs/installation/).
 
 ## Wann der Dienstmodus passt {#choose-service-mode-when}
 
