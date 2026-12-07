@@ -40,8 +40,7 @@ affiche un identifiant de workflow, `status=completed` et
 - Docker pour le parcours local auto-hébergé, ou un espace de noms
 - les outils d’un langage : PHP 8.1+ avec Composer, Python 3.10+ ou Rust 1.86+
 
-Laravel n’est pas nécessaire en mode service. Le parcours Laravel intégré est
-présenté séparément à la fin de ce guide.
+Laravel n’est pas nécessaire en mode service.
 
 Le [guide du SDK Go](/docs/polyglot/go/#run-from-source) explique comment installer la préversion `v0.1.0` et exécuter le premier workflow sur un serveur de développement local.
 [Qualification de la préversion](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
@@ -428,47 +427,6 @@ docker rm -f durable-workflow-server
 docker volume rm durable-workflow-quickstart
 ```
 
-## Parcours distinct : Laravel intégré {#separate-path-embedded-laravel}
-
-Laravel intégré est un mode de déploiement PHP officiel distinct pour les
-applications qui veulent garder l’état des workflows, l’exécution des files,
-la configuration et les outils opérateur dans leur infrastructure Laravel.
-Il installe `durable-workflow/workflow`. Il n’utilise pas le Server autonome
-ni `durable-workflow/sdk`.
-
-Créez une application intégrée avec le package publié :
-
-```bash
-composer create-project laravel/laravel durable-workflow-laravel-quickstart
-cd durable-workflow-laravel-quickstart
-composer require %%artifact.workflowComposerPackage%%
-php artisan migrate
-php artisan queue:work
-```
-
-Avant de lancer de larges fan-outs, réglez le délai d’expiration des jobs du
-worker comme décrit dans
-[Délai d’expiration du worker](/docs/installation/#worker-timeout).
-
-Pour disposer de l’interface opérateur dans cette même application Laravel,
-ajoutez le package Composer Waterline intégré qualifié :
-
-```bash
-composer require %%artifact.waterlineComposerPackage%%
-php artisan waterline:install
-```
-
-Ce package Composer n’est pas le moyen d’installer le service Waterline
-auto-hébergé déployé séparément. Laravel intégré n’exécute pas Server et
-n’installe aucun des SDK du mode service.
-
-Poursuivez avec l’[installation intégrée](/docs/installation/) pour configurer
-une file Laravel autre que `sync`, puis
-[définissez](/docs/defining-workflows/workflows/) et
-[démarrez](/docs/defining-workflows/starting-workflows/) un workflow intégré.
-Les [modes de déploiement](/docs/polyglot/deployment-modes/) comparent ce
-parcours à la plateforme en mode service.
-
 ## Étapes suivantes {#next-steps}
 
 - Consultez l’[index des capacités](/docs/capabilities/) pour vérifier les
@@ -486,10 +444,6 @@ parcours à la plateforme en mode service.
 - Préparez un déploiement sûr des workers en mode service avec la
   [compatibilité et le routage des workers](/docs/polyglot/worker-compatibility-routing/)
   et le [déploiement par build ID](/docs/polyglot/worker-build-id-rollout/).
-
-Pour écrire des workflows Laravel intégrés utilisant des temporisateurs,
-signaux, requêtes de lecture, activités et workflows enfants, consultez la
-[documentation du mode intégré](/docs/category/embedded/).
 
 La qualification d’une release est séparée de ce guide de premier succès.
 La [suite de conformité de la plateforme](/docs/platform-conformance/)

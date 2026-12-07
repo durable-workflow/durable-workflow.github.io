@@ -36,7 +36,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 - `curl` und ein Terminal
 - eine Sprachumgebung: PHP 8.1+ mit Composer, Python 3.10+ oder Rust 1.86+
 
-Der Dienstmodus benötigt Laravel nicht. Der Weg für eingebettetes Laravel steht am Ende dieses Leitfadens.
+Der Dienstmodus benötigt Laravel nicht.
 
 Im [Leitfaden zum Go-SDK](/docs/polyglot/go/#run-from-source) installieren Sie die Vorschau `v0.1.0` und führen den ersten Workflow auf einem lokalen Entwicklungsserver aus.
 [Qualifizierung der Vorschau](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
@@ -401,40 +401,11 @@ docker rm -f durable-workflow-server
 docker volume rm durable-workflow-quickstart
 ```
 
-## Eigener Weg für eingebettetes Laravel {#separate-path-embedded-laravel}
-
-Eingebettetes Laravel ist ein offizielles PHP-Bereitstellungsmodell für Anwendungen, die Workflow-Zustand, Queue-Ausführung, Konfiguration und Betriebswerkzeuge in ihrer vorhandenen Laravel-Infrastruktur halten möchten. Es installiert `durable-workflow/workflow`. Es verwendet weder den eigenständigen Server noch `durable-workflow/sdk`.
-
-Beginnen Sie eine neue eingebettete Anwendung mit dem veröffentlichten Paket:
-
-```bash
-composer create-project laravel/laravel durable-workflow-laravel-quickstart
-cd durable-workflow-laravel-quickstart
-composer require %%artifact.workflowComposerPackage%%
-php artisan migrate
-php artisan queue:work
-```
-
-Bevor Sie breite Fan-outs ausführen, legen Sie das Job-Timeout des Workers wie unter [Worker-Timeout](/docs/installation/#worker-timeout) beschrieben fest.
-
-Für die Betriebsoberfläche in derselben Laravel-Anwendung installieren Sie das qualifizierte eingebettete Waterline-Composer-Paket:
-
-```bash
-composer require %%artifact.waterlineComposerPackage%%
-php artisan waterline:install
-```
-
-Dieses Composer-Paket installiert den eingebetteten Modus. Der separat bereitgestellte Waterline-Dienst für einen selbst betriebenen Server hat eine andere Installationsform. Eingebettetes Laravel benötigt keinen Server und keines der Dienstmodus-SDKs.
-
-Konfigurieren Sie mit der [eingebetteten Installation](/docs/installation/) eine Laravel-Queue ohne `sync`-Treiber. [Definieren](/docs/defining-workflows/workflows/) und [starten](/docs/defining-workflows/starting-workflows/) Sie anschließend einen eingebetteten Workflow. Die [Bereitstellungsmodelle](/docs/polyglot/deployment-modes/) vergleichen diesen Weg mit der Dienstplattform.
-
 ## Nächste Schritte {#next-steps}
 
 - Prüfen Sie im [Funktionsindex](/docs/capabilities/) die unterstützten Funktionen Ihrer Laufzeitumgebung und Ihres SDKs.
 - Lesen Sie den Leitfaden zum [PHP-SDK](/docs/polyglot/php/), [Python-SDK](/docs/polyglot/python/) oder [Rust-SDK](/docs/polyglot/rust/).
 - Vergleichen Sie Lebenszyklus, Nachrichten, Zeitpläne, Sichtbarkeit und Worker-Ausführung unter [Client- und Worker-Funktionen](/docs/polyglot/cli-python-parity/).
 - Planen Sie sichere Worker-Bereitstellungen mit [Worker-Kompatibilität und Routing](/docs/polyglot/worker-compatibility-routing/) sowie [Build-ID-Rollouts](/docs/polyglot/worker-build-id-rollout/).
-
-Funktionen für eingebettetes Laravel wie Timer, Signale, Abfragen, Aktivitäten und untergeordnete Workflows finden Sie in der [Dokumentation des eingebetteten Modus](/docs/category/embedded/).
 
 Die Veröffentlichungsqualifikation ist vom ersten erfolgreichen Workflow getrennt. Die [Plattform-Konformitätssuite](/docs/platform-conformance/) enthält die exakte Artefaktmatrix, Quellcodeprüfungen, vollständige Ausführungsprotokolle, Zeitkriterien, Bereinigung und den maschinenlesbaren Schnellstartvertrag für die Zertifizierung.

@@ -39,8 +39,7 @@ prints a workflow ID, `status=completed`, and `Hello, <language>!`.
 - Docker for the self-hosted local path
 - one language toolchain: PHP 8.1+ with Composer, Python 3.10+, or Rust 1.86+
 
-You do not need Laravel for service mode. The embedded Laravel path is separate
-at the end of this guide.
+You do not need Laravel for service mode.
 
 Use the [Go SDK guide](/docs/polyglot/go/#run-from-source) to install preview `v0.1.0` and run its first workflow on a local development Server.
 [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
@@ -105,7 +104,7 @@ programs.
 <TabItem value="php" label="PHP" default>
 
 Requirements: PHP 8.1 or newer and Composer. This is the framework-neutral
-`durable-workflow/sdk` package, not the embedded Laravel engine.
+`durable-workflow/sdk` package.
 
 1. **Install the SDK.**
 
@@ -425,44 +424,6 @@ docker rm -f durable-workflow-server
 docker volume rm durable-workflow-quickstart
 ```
 
-## Separate path: embedded Laravel
-
-Embedded Laravel is a separate first-party PHP deployment mode for
-applications that want workflow state, queue execution, configuration, and
-operator tooling inside their existing Laravel infrastructure. It installs
-`durable-workflow/workflow`; it does not use the standalone server or
-`durable-workflow/sdk`.
-
-Start a fresh embedded application with the published package:
-
-```bash
-composer create-project laravel/laravel durable-workflow-laravel-quickstart
-cd durable-workflow-laravel-quickstart
-composer require %%artifact.workflowComposerPackage%%
-php artisan migrate
-php artisan queue:work
-```
-
-Before running wide fan-outs, set the worker's job timeout as described in [Worker timeout](/docs/installation/#worker-timeout).
-
-When you want the operator UI inside that same Laravel application, add the
-qualified embedded Waterline Composer package:
-
-```bash
-composer require %%artifact.waterlineComposerPackage%%
-php artisan waterline:install
-```
-
-This Composer package is not the install identity for the separately deployed
-self-hosted Waterline service. Embedded Laravel does not run Server or install
-one of the service-mode SDKs.
-
-Continue with [Embedded Installation](/docs/installation/) to configure a
-non-`sync` Laravel queue, then [define](/docs/defining-workflows/workflows/)
-and [start](/docs/defining-workflows/starting-workflows/) an embedded
-workflow. [Deployment Modes](/docs/polyglot/deployment-modes/) compares
-this specialized route with the service-mode platform.
-
 ## Next steps
 
 - Use the [Capability Index](/docs/capabilities/) to check the supported
@@ -478,10 +439,6 @@ this specialized route with the service-mode platform.
 - Plan safe service-worker deployment with
   [worker compatibility and routing](/docs/polyglot/worker-compatibility-routing/)
   and [build-ID rollout](/docs/polyglot/worker-build-id-rollout/).
-
-For embedded Laravel authoring features such as timers, signals, queries,
-activities, and child workflows, use the separate
-[Embedded documentation](/docs/category/embedded/).
 
 Release qualification is intentionally separate from this first-success
 guide. The [Platform Conformance Suite](/docs/platform-conformance/)
