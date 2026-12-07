@@ -28,14 +28,6 @@ Anwendungen greifen über die offiziellen SDKs auf eine entfernte Laufzeitumgebu
 
 Beide Angebote verwenden dieselbe versionierte HTTP+JSON-Steuerungsschnittstelle, dasselbe Worker-Protokoll, dasselbe Namespace-Modell und dasselbe sprachunabhängige Payload-Format. Die [Bereitstellungsmodelle](/docs/polyglot/deployment-modes/) erklären die jeweiligen Verantwortlichkeiten.
 
-### Einbettung in Laravel {#embedded-laravel}
-
-Der eingebettete Modus richtet sich an Laravel-Anwendungen, die Workflow-Zustand, Warteschlangen, Konfiguration und Betriebswerkzeuge in ihrer eigenen Infrastruktur halten möchten. Das eingebettete Waterline-Paket liest den anwendungseigenen Zustand direkt im Prozess.
-
-Beginnen Sie mit der [eingebetteten Installation](/docs/installation/), wenn Sie dieses Modell bewusst wählen.
-
-Laravel-Teams, die von der stabilen Version 1 kommen oder eine bestehende eingebettete 2.0-Bereitstellung überprüfen, können mit dem [Leitfaden zur Laravel-Einführung und zum Wechsel der Laufzeitumgebung](/docs/laravel-adoption/) die ausführbaren eingebetteten Beispiele und den PHP-SDK-Weg vergleichen, bevor sie Datenverkehr umstellen.
-
 ## Ein SDK für den Dienstmodus wählen {#choose-a-service-mode-sdk}
 
 - **[PHP-SDK](/docs/polyglot/php/):** Installieren Sie `durable-workflow/sdk` in einer frameworkunabhängigen PHP-Anwendung oder einem entfernten Worker.
@@ -64,7 +56,6 @@ Workflow-Worker rekonstruieren Entscheidungen aus dauerhaft gespeicherten Befehl
 ## Die passenden Beispiele verwenden {#learn-from-the-matching-examples}
 
 - **Dienstmodus und mehrere Sprachen:** Nutzen Sie den [Schnellstart](/docs/quickstart/) und den SDK-Leitfaden für PHP, Python, Rust oder [Go (Vorschau)](/docs/polyglot/go/).
-- **Einbettung in Laravel:** Die [Beispielanwendung](/docs/sample-app/) zeigt Laravel-spezifische Workflow-Muster und deren Darstellung in Waterline.
 
 Die eingebettete Beispielgalerie richtet sich an Laravel-Nutzer.
 

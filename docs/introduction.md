@@ -1,6 +1,6 @@
 ---
 sidebar_position: 1
-description: Choose a self-hosted Server or embedded Laravel, then complete a first workflow with a first-party SDK.
+description: Run the self-hosted Durable Workflow Server and complete your first workflow with a first-party SDK.
 tags:
   - concepts
   - getting-started
@@ -24,37 +24,17 @@ after a restart. If this is your first visit, take the
 to `completed` before you enter the reference-heavy
 [Capability Index](/docs/capabilities/).
 
-## Choose a deployment model
+## Self-hosted Server
 
-### Service mode
+Applications and workers connect to a **[self-hosted Server](/docs/polyglot/server/)**
+through first-party SDKs. Your team deploys, secures, scales, backs up, and
+upgrades the runtime. Waterline observation is a separate service you may
+deploy against the Server-owned namespace.
 
-Applications and workers connect to a remote runtime through first-party SDKs.
-- **[Self-hosted Server](/docs/polyglot/server/)** gives your team the same
-  service boundary while you deploy, secure, scale, back up, and upgrade the
-  runtime. Waterline observation is a separate service you may deploy against
-  the Server-owned namespace.
+The Server exposes a versioned HTTP+JSON control plane, worker protocol,
+namespace model, and language-neutral payload envelope.
 
-Both choices expose the same versioned HTTP+JSON control plane, worker
-protocol, namespace model, and language-neutral payload envelope. See
-[Deployment Modes](/docs/polyglot/deployment-modes/) for their ownership
-boundaries.
-
-### Embedded Laravel
-
-Embedded mode is a separate deployment model for a Laravel application that
-wants workflow state, queues, configuration, and operator tooling inside its
-own infrastructure. It installs `durable-workflow/workflow`. The embedded
-Waterline package reads application-owned state in process.
-
-Start with [Embedded Installation](/docs/installation/) only when that
-in-application ownership model is intentional.
-
-Laravel teams coming from stable v1—or reconsidering an existing 2.0 embedded
-deployment—should use the
-[Laravel adoption and runtime transition guide](/docs/laravel-adoption/)
-to compare the executable embedded and PHP SDK paths before changing traffic.
-
-## Choose a service-mode SDK
+## Choose an SDK
 
 - **[PHP SDK](/docs/polyglot/php/):** install `durable-workflow/sdk` in a
   framework-neutral PHP application or remote worker.
@@ -65,27 +45,30 @@ to compare the executable embedded and PHP SDK paths before changing traffic.
   stable release manifest as the Server quickstart.
 - **[Rust SDK](/docs/polyglot/rust/):** author deterministic workflows and
   activities and run native worker services.
+- **[Go SDK (preview)](/docs/polyglot/go/):** author deterministic workflows
+  and activities in Go against the same public worker protocol.
 
-All three are first-party implementations of the same public service boundary.
+All first-party SDKs implement the same public service boundary.
 The [Client and Worker Capabilities](/docs/polyglot/cli-python-parity/)
 guide makes supported and intentionally different client and worker surfaces
 explicit.
 
 ## Your first completed workflow
 
-The [Quickstart](/docs/quickstart/) states the goal, runtime choice,
-prerequisites, time, and expected outcome up front. It keeps PHP, Python, and
-Rust equally available while showing one runnable language path at a time.
+The [Quickstart](/docs/quickstart/) states the goal, prerequisites, time, and
+expected outcome up front. It keeps PHP, Python, and Rust equally available
+while showing one runnable language path at a time.
 
-## How service mode fits together
+## How Durable Workflow fits together
 
-A service-mode deployment has three parts:
+A Durable Workflow deployment has three parts:
 
 - **The runtime** owns durable state, command and history recording, task
   matching, timers, schedules, namespaces, and authenticated protocols.
 - **Application workers** run workflow and activity code through the PHP,
-  Python, or Rust SDK, or the [Go SDK preview](/docs/polyglot/go/). They can deploy with an application or as independent
-  services and scale separately from the runtime.
+  Python, Rust, or [Go (preview)](/docs/polyglot/go/) SDK. They can deploy
+  with an application or as independent services and scale separately from
+  the runtime.
 - **Clients and operational tools** start, inspect, and command the same
   runtime-owned state through SDK clients, the `dw` CLI, HTTP APIs,
   machine-readable schemas, Waterline, and agent interfaces.
@@ -105,11 +88,9 @@ discovery before depending on a specific SDK surface.
 
 ## Learn from the matching examples
 
-- **Service mode and polyglot:** use the
-  [Quickstart](/docs/quickstart/) and the PHP, Python, Rust, or
-  [Go (preview)](/docs/polyglot/go/) SDK guide.
-- **Embedded Laravel:** use the [Sample App](/docs/sample-app/) gallery to
-  explore Laravel-native workflow patterns and Waterline evidence.
+Use the [Quickstart](/docs/quickstart/) and the [PHP](/docs/polyglot/php/),
+[Python](/docs/polyglot/python/), [Rust](/docs/polyglot/rust/), or
+[Go (preview)](/docs/polyglot/go/) SDK guide to run end-to-end examples.
 
 ## Agent-operable by contract
 

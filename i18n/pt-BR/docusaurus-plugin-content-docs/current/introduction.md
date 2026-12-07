@@ -40,22 +40,6 @@ protocolo de workers, o modelo de namespaces e o envelope de dados independente
 da linguagem. Consulte [Modelos de implantação](/docs/polyglot/deployment-modes/)
 para entender as responsabilidades de cada modelo.
 
-### Laravel integrado {#embedded-laravel}
-
-O modo integrado é um modelo de implantação para aplicações Laravel que
-mantêm o estado dos workflows, as filas, a configuração e as ferramentas de
-operação na própria infraestrutura. O pacote Waterline
-integrado lê o estado da aplicação no mesmo processo.
-
-Siga a [Instalação integrada](/docs/installation/) quando quiser que a aplicação
-seja responsável por esse ambiente.
-
-Equipes Laravel que vêm da versão estável v1 ou estão reconsiderando uma
-implantação integrada de 2.0 podem consultar o
-[Guia de adoção e transição de ambiente no Laravel](/docs/laravel-adoption/)
-para comparar os caminhos executáveis do modo integrado e do SDK PHP antes
-de alterar o tráfego.
-
 ## Escolha um SDK para o modo de serviço {#choose-a-service-mode-sdk}
 
 - **[SDK PHP](/docs/polyglot/php/):** instale `durable-workflow/sdk` em uma
@@ -112,8 +96,6 @@ um SDK.
 - **Modo de serviço e várias linguagens:** siga o
   [Guia de início rápido](/docs/quickstart/) e o guia do SDK escolhido:
   PHP, Python, Rust ou [Go (prévia)](/docs/polyglot/go/).
-- **Laravel integrado:** explore os padrões nativos do Laravel e as
-  informações do Waterline na galeria [Sample App](/docs/sample-app/).
 
 A galeria integrada é voltada ao Laravel.
 

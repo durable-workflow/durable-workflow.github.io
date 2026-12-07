@@ -28,12 +28,6 @@ Durable Workflow 2.0 は、短命なアプリケーションプロセスの外�
 
 どちらも、同じバージョン付き HTTP+JSON コントロールプレーン、Worker プロトコル、名前空間モデル、言語に依存しないペイロード形式を公開します。責任の境界は[デプロイモード](/docs/polyglot/deployment-modes/)を参照してください。
 
-### Laravel 組み込みモード {#embedded-laravel}
-
-アプリ内でランタイムを管理したい場合は、[組み込みモードのインストール](/docs/installation/)から始めてください。
-
-安定版 v1 から移行するチームや、既存の 2.0 組み込み構成を見直す Laravel チームは、[Laravel の導入とランタイム移行](/docs/laravel-adoption/)で、実行可能な組み込みモードと PHP SDK の経路を比較してからトラフィックを切り替えてください。
-
 ## サービスモードの SDK を選ぶ {#choose-a-service-mode-sdk}
 
 - **[PHP SDK](/docs/polyglot/php/)**：フレームワークに依存しない PHP アプリやリモート Worker に `durable-workflow/sdk` をインストールします。
@@ -62,7 +56,6 @@ Durable Workflow 2.0 は、短命なアプリケーションプロセスの外�
 ## モードに合った例を使う {#learn-from-the-matching-examples}
 
 - **サービスモードと多言語構成**：[クイックスタート](/docs/quickstart/)と、PHP、Python、Rust、または [Go（プレビュー）](/docs/polyglot/go/) の SDK ガイドを使います。
-- **Laravel 組み込みモード**：[Sample App](/docs/sample-app/)で、Laravel ネイティブなワークフローパターンと Waterline の表示を確認できます。
 
 ## エージェントが操作できる契約 {#agent-operable-by-contract}
 

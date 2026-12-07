@@ -28,12 +28,6 @@ Durable Workflow 2.0 将工作流的状态和历史保存在短生命周期的�
 
 两种选择提供相同的版本化 HTTP+JSON 控制平面、Worker 协议、命名空间模型和跨语言载荷封装。[部署模式](/docs/polyglot/deployment-modes/)说明各方负责的边界。
 
-### Laravel 内嵌模式 {#embedded-laravel}
-
-如果你希望由应用直接管理运行时，请从[内嵌模式安装](/docs/installation/)开始。
-
-从稳定 v1 升级，或重新评估现有 2.0 内嵌部署的 Laravel 团队，可以通过[Laravel 采用与运行时迁移指南](/docs/laravel-adoption/)比较可执行的内嵌模式与 PHP SDK 路径，再切换流量。
-
 ## 选择服务模式 SDK {#choose-a-service-mode-sdk}
 
 - **[PHP SDK](/docs/polyglot/php/)**：在不依赖特定框架的 PHP 应用或远程 Worker 中安装 `durable-workflow/sdk`。
@@ -62,7 +56,6 @@ Durable Workflow 2.0 将工作流的状态和历史保存在短生命周期的�
 ## 使用对应模式的示例 {#learn-from-the-matching-examples}
 
 - **服务模式与多语言**：阅读[快速开始](/docs/quickstart/)和 PHP、Python、Rust 或 [Go（预览版）](/docs/polyglot/go/) SDK 指南。
-- **Laravel 内嵌模式**：在 [Sample App](/docs/sample-app/)示例集中探索 Laravel 原生工作流模式和 Waterline 观测结果。
 
 ## 面向智能体的明确操作契约 {#agent-operable-by-contract}
 
