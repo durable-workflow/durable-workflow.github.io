@@ -53,7 +53,7 @@ Laravel を使うチームには、[Laravel の導入とランタイム移行ガ
 - 最小限の自己完結したランタイムが必要で、言語中立の Worker プロトコルは不要である。
 - 運用者が Waterline やホストアプリケーションのツールを主なワークフロー操作画面として使える。
 
-[組み込みモードのインストール](/docs/installation/) と、設定ガイドを含む[組み込みモードのドキュメント](/docs/category/embedded/) から始めてください。
+[組み込みモードのインストール](/docs/installation/) から始めてください。
 
 ## サービスモードが適する場合 {#choose-service-mode-when}
 

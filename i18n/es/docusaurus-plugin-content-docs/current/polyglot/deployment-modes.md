@@ -66,8 +66,7 @@ obligatorio ni un segundo motor.
 - Quieres un entorno autocontenido y no necesitas workers de otros lenguajes.
 - Tus operadores pueden usar Waterline integrado o las herramientas de la aplicación.
 
-Empieza con [Instalación integrada](/docs/installation/) y la
-[Documentación del modo integrado](/docs/category/embedded/), incluido su grupo de Configuración.
+Empieza con [Instalación integrada](/docs/installation/).
 
 ## Cuándo elegir el modo servicio {#choose-service-mode-when}
 

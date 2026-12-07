@@ -53,7 +53,7 @@ Laravel 团队可以阅读专门的 [Laravel 采用与运行时迁移指南](/do
 - 希望使用最小的自包含运行时，不需要与语言无关的 Worker 协议。
 - 运维人员可以将 Waterline 或宿主应用工具作为主要工作流操作界面。
 
-从[内嵌安装](/docs/installation/)和[内嵌文档](/docs/category/embedded/)开始，包括其中的配置部分。
+从[内嵌安装](/docs/installation/)开始。
 
 ## 何时选择服务模式 {#choose-service-mode-when}
 
