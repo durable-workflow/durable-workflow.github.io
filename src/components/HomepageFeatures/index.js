@@ -15,10 +15,10 @@ const FeatureList = [
   },
   {
     id: 'runtime',
-    title: <Translate id="homepage.features.runtime.title">Choose who operates the runtime</Translate>,
+    title: <Translate id="homepage.features.runtime.title">Self-host the standalone Server</Translate>,
     description: (
       <Translate id="homepage.features.runtime.description">
-        Run the standalone Server or embed the Laravel runtime in your application.
+        Run the standalone Server yourself with SQLite or PostgreSQL and connect workers over HTTP.
       </Translate>
     ),
   },

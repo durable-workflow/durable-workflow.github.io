@@ -15,13 +15,10 @@ function HomepageHeader() {
           <p className="dw-eyebrow"><Translate id="identity.durableExecution">Durable execution</Translate></p>
           <h1><Translate id="identity.heroTitle">Work that keeps going.</Translate></h1>
           <p className={styles.lede}><Translate id="homepage.tagline">Durable execution for PHP, Python, Rust, and Go.</Translate></p>
-          <p className={styles.description}><Translate id="homepage.description">A language-neutral durable execution platform for PHP, Python, Rust, and Go (preview). Run the Server yourself or embed the Laravel runtime in your application.</Translate></p>
+          <p className={styles.description}><Translate id="homepage.description">A language-neutral durable execution platform for PHP, Python, Rust, and Go (preview). Self-host the standalone Server and run workers in your language.</Translate></p>
           <div className={styles.buttons}>
             <Link className="button button--primary" data-homepage-action="get-started" data-action-priority="primary" to="/docs/introduction/">
               <Translate id="homepage.getStarted">Get started</Translate><span aria-hidden="true"> →</span>
-            </Link>
-            <Link className="button button--secondary" data-homepage-action="deployment-modes" data-action-priority="secondary" to="/docs/polyglot/deployment-modes/">
-              <Translate id="homepage.deploymentModes">Choose a deployment mode</Translate>
             </Link>
           </div>
         </div>
@@ -43,7 +40,7 @@ function HomepageHeader() {
 }
 
 export default function Home() {
-  const description = translate({id: 'homepage.description', message: 'A language-neutral durable execution platform for PHP, Python, Rust, and Go (preview). Run the Server yourself or embed the Laravel runtime in your application.'});
+  const description = translate({id: 'homepage.description', message: 'A language-neutral durable execution platform for PHP, Python, Rust, and Go (preview). Self-host the standalone Server and run workers in your language.'});
   return (
     <Layout title={translate({id: 'identity.heroTitle', message: 'Work that keeps going.'})} description={description}>
       <Head><meta property="og:title" content="Durable Workflow" /><meta name="twitter:title" content="Durable Workflow" /></Head>
