@@ -20,9 +20,6 @@ function HomepageHeader() {
             <Link className="button button--primary" data-homepage-action="get-started" data-action-priority="primary" to="/docs/introduction/">
               <Translate id="homepage.getStarted">Get started</Translate><span aria-hidden="true"> →</span>
             </Link>
-            <Link className="button button--secondary" data-homepage-action="quickstart" data-action-priority="secondary" to="/docs/quickstart/">
-              <Translate id="homepage.quickstart">Quickstart</Translate>
-            </Link>
           </div>
         </div>
         <div className={styles.startCard}>
