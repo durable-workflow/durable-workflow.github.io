@@ -28,14 +28,6 @@ Les applications utilisent un runtime durable distant à travers les SDK officie
 
 Les deux options exposent le même plan de contrôle HTTP+JSON versionné, le même protocole worker, le même modèle d’espaces de noms et une enveloppe de données indépendante du langage. Les [modes de déploiement](/docs/polyglot/deployment-modes/) précisent les responsabilités de chacun.
 
-### Mode intégré à Laravel {#embedded-laravel}
-
-Le mode intégré convient à une application Laravel qui souhaite garder l’état des workflows, les files, la configuration et les outils d’exploitation dans sa propre infrastructure. Le package Waterline intégré lit directement l’état géré par cette application.
-
-Commencez par l’[installation intégrée](/docs/installation/) si vous souhaitez que votre application possède et exploite le runtime.
-
-Les équipes Laravel qui passent de la version stable v1 à v2, ou qui réévaluent leur déploiement intégré 2.0, peuvent comparer les parcours exécutables intégré et PHP SDK dans le [guide d’adoption Laravel et de transition du runtime](/docs/laravel-adoption/) avant de modifier le trafic.
-
 ## Choisir un SDK pour le mode service {#choose-a-service-mode-sdk}
 
 - **[SDK PHP](/docs/polyglot/php/) :** installez `durable-workflow/sdk` dans une application PHP indépendante du framework ou dans un worker distant.
@@ -66,7 +58,6 @@ Les workers de workflows reconstruisent leurs décisions à partir des commandes
 ## Utiliser les exemples adaptés {#learn-from-the-matching-examples}
 
 - **Mode service et plusieurs langages :** utilisez le [démarrage rapide](/docs/quickstart/) et le guide du SDK PHP, Python, Rust ou [Go (préversion)](/docs/polyglot/go/).
-- **Mode intégré à Laravel :** explorez les modèles de workflows Laravel et les observations Waterline dans la [Sample App](/docs/sample-app/).
 
 La galerie intégrée est destinée aux applications Laravel.
 
