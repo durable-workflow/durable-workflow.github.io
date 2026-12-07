@@ -25,7 +25,6 @@ export default function Footer() {
             <h2><Translate id="identity.run">Run</Translate></h2>
             <ul>
               <li><Link to="/docs/polyglot/server/"><Translate id="identity.selfHosted">Self-hosted Server</Translate></Link></li>
-              <li><Link to="/docs/installation/">Laravel</Link></li>
               <li><a href={`https://durable-workflow.com${llmDocs}`}>LLM Docs</a></li>
             </ul>
           </div>
@@ -35,7 +34,6 @@ export default function Footer() {
               <li><a href={links.github}>GitHub</a></li>
               <li><Link to="/docs/compatibility/"><Translate id="identity.compatibility">Version compatibility</Translate></Link></li>
               <li><a href="https://discord.gg/xu5aDDpqVy">Discord</a> · <a href="https://x.com/DurableWorkflow">X</a></li>
-              <li><a href="https://packagist.org/packages/durable-workflow/workflow">Packagist</a></li>
               <li><Link to="/blog/">Blog</Link></li>
             </ul>
           </div>

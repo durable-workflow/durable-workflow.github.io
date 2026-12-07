@@ -240,8 +240,8 @@ const config = {
                 to: '/docs/introduction',
               },
               {
-                label: 'Installation',
-                to: '/docs/installation',
+                label: 'Quickstart',
+                to: '/docs/quickstart',
               },
             ],
           },
@@ -264,10 +264,6 @@ const config = {
               {
                 label: 'LLM Docs',
                 href: 'https://durable-workflow.com/llms-full.txt',
-              },
-              {
-                label: 'Packagist',
-                href: 'https://packagist.org/packages/durable-workflow/workflow',
               },
             ],
           },
