@@ -39,8 +39,7 @@ exibe um identificador de workflow, `status=completed` e `Hello, <language>!`.
 - Docker para o caminho local sob sua administração, ou um namespace provisionado
 - ferramentas de uma linguagem: PHP 8.1+ com Composer, Python 3.10+ ou Rust 1.86+
 
-O modo serviço não exige Laravel. O caminho para Laravel integrado aparece
-separadamente no fim deste guia.
+O modo serviço não exige Laravel.
 
 O [guia do SDK Go](/docs/polyglot/go/#run-from-source) mostra como instalar a prévia `v0.1.0` e executar o primeiro workflow em um servidor de desenvolvimento local.
 [Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
@@ -432,45 +431,6 @@ docker rm -f durable-workflow-server
 docker volume rm durable-workflow-quickstart
 ```
 
-## Caminho separado: Laravel integrado {#separate-path-embedded-laravel}
-
-Laravel integrado é um modo oficial de implantação em PHP para aplicações que
-querem manter o estado dos workflows, a execução em fila, a configuração e as
-ferramentas de operação na infraestrutura Laravel existente. Ele instala
-`durable-workflow/workflow`. Não usa Server nem `durable-workflow/sdk`.
-
-Crie uma aplicação integrada com o pacote publicado:
-
-```bash
-composer create-project laravel/laravel durable-workflow-laravel-quickstart
-cd durable-workflow-laravel-quickstart
-composer require %%artifact.workflowComposerPackage%%
-php artisan migrate
-php artisan queue:work
-```
-
-Antes de executar ramificações amplas, configure o timeout de jobs do worker
-como descrito em [Timeout do worker](/docs/installation/#worker-timeout).
-
-Para usar a interface de operação dentro da mesma aplicação Laravel, adicione
-o pacote Composer qualificado do Waterline integrado:
-
-```bash
-composer require %%artifact.waterlineComposerPackage%%
-php artisan waterline:install
-```
-
-Esse pacote Composer não é a forma de instalar o serviço Waterline separado
-para um Server sob sua administração. Laravel integrado não executa Server nem
-instala um SDK de modo serviço.
-
-Continue em [Instalação integrada](/docs/installation/) para configurar uma fila
-Laravel diferente de `sync`. Depois,
-[defina](/docs/defining-workflows/workflows/) e
-[inicie](/docs/defining-workflows/starting-workflows/) um workflow integrado.
-[Modos de implantação](/docs/polyglot/deployment-modes/) compara esse caminho
-especializado com a plataforma em modo serviço.
-
 ## Próximos passos {#next-steps}
 
 - Consulte o [Índice de capacidades](/docs/capabilities/) para verificar o que
@@ -486,10 +446,6 @@ especializado com a plataforma em modo serviço.
 - Planeje a implantação segura de workers em modo serviço com
   [Compatibilidade e roteamento de workers](/docs/polyglot/worker-compatibility-routing/)
   e [Implantação por build ID](/docs/polyglot/worker-build-id-rollout/).
-
-Para os recursos de código do Laravel integrado, como temporizadores, sinais,
-consultas, atividades e workflows filhos, use a
-[Documentação integrada](/docs/category/embedded/).
 
 A qualificação de releases é separada deste guia de primeiro resultado.
 A [Suíte de conformidade da plataforma](/docs/platform-conformance/) reúne

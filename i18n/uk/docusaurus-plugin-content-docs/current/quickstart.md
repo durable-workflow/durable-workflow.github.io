@@ -39,8 +39,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 - Docker для локального власного розгортання або підготовлений простір
 - інструменти однієї мови: PHP 8.1+ із Composer, Python 3.10+ або Rust 1.86+.
 
-Сервісний режим не потребує Laravel. Окремий шлях вбудованого Laravel
-наведено наприкінці посібника.
+Сервісний режим не потребує Laravel.
 
 У [посібнику Go SDK](/docs/polyglot/go/#run-from-source) описано, як встановити попередню версію `v0.1.0` і запустити перший workflow на локальному сервері розробки.
 [Кваліфікація попередньої версії](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
@@ -429,46 +428,6 @@ docker rm -f durable-workflow-server
 docker volume rm durable-workflow-quickstart
 ```
 
-## Окремий шлях: вбудований Laravel {#separate-path-embedded-laravel}
-
-Вбудований Laravel — окремий офіційний режим розгортання PHP для
-застосунків, яким потрібні стан workflow, виконання черг, налаштування й
-інструменти оператора всередині наявної інфраструктури Laravel. Він
-встановлює `durable-workflow/workflow` без окремого Server або
-`durable-workflow/sdk`.
-
-Створіть новий вбудований застосунок з опублікованим пакетом:
-
-```bash
-composer create-project laravel/laravel durable-workflow-laravel-quickstart
-cd durable-workflow-laravel-quickstart
-composer require %%artifact.workflowComposerPackage%%
-php artisan migrate
-php artisan queue:work
-```
-
-Перед запуском широких розгалужень налаштуйте тайм-аут job для worker, як
-описано в розділі [Тайм-аут worker](/docs/installation/#worker-timeout).
-
-Для UI оператора в тому самому Laravel-застосунку додайте перевірений
-вбудований пакет Waterline Composer:
-
-```bash
-composer require %%artifact.waterlineComposerPackage%%
-php artisan waterline:install
-```
-
-Цей пакет Composer відрізняється від окремо розгорнутої служби Waterline
-для власного Server. Вбудований Laravel не запускає Server і не встановлює
-SDK сервісного режиму.
-
-Продовжіть із [вбудованим встановленням](/docs/installation/) для
-налаштування черги Laravel, відмінної від `sync`, потім
-[визначте](/docs/defining-workflows/workflows/) і
-[запустіть](/docs/defining-workflows/starting-workflows/) вбудований workflow.
-[Режими розгортання](/docs/polyglot/deployment-modes/) порівнюють цей
-спеціалізований шлях із платформою сервісного режиму.
-
 ## Наступні кроки {#next-steps}
 
 - Використовуйте [індекс можливостей](/docs/capabilities/) для перевірки
@@ -484,10 +443,6 @@ SDK сервісного режиму.
 - Плануйте безпечне розгортання сервісних worker через
   [сумісність і маршрутизацію worker](/docs/polyglot/worker-compatibility-routing/)
   та [оновлення build ID](/docs/polyglot/worker-build-id-rollout/).
-
-Для написання вбудованих timer, signal, query, activity та дочірніх
-workflow Laravel використовуйте окрему
-[вбудовану документацію](/docs/category/embedded/).
 
 [Набір перевірок відповідності платформи](/docs/platform-conformance/)
 містить вимоги до перевірки випуску: точну матрицю артефактів, перевірки

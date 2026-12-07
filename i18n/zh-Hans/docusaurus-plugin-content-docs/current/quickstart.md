@@ -36,7 +36,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 - `curl` 和终端
 - 一种语言工具链：PHP 8.1+ 和 Composer、Python 3.10+，或 Rust 1.86+
 
-服务模式不需要 Laravel。本指南末尾单独介绍 Laravel 内嵌模式。
+服务模式不需要 Laravel。
 
 请按照 [Go SDK 指南](/docs/polyglot/go/#run-from-source) 安装预览版 `v0.1.0`，并在本地开发服务器上运行第一个工作流。
 [预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
@@ -387,40 +387,11 @@ docker rm -f durable-workflow-server
 docker volume rm durable-workflow-quickstart
 ```
 
-## 独立路径：Laravel 内嵌模式 {#separate-path-embedded-laravel}
-
-Laravel 内嵌模式是一种第一方 PHP 部署模式，适合希望将工作流状态、队列执行、配置和操作工具放在现有 Laravel 基础设施中的应用。它安装 `durable-workflow/workflow` 包。
-
-使用已发布的包创建一个新的内嵌应用：
-
-```bash
-composer create-project laravel/laravel durable-workflow-laravel-quickstart
-cd durable-workflow-laravel-quickstart
-composer require %%artifact.workflowComposerPackage%%
-php artisan migrate
-php artisan queue:work
-```
-
-运行大规模扇出之前，请按照[Worker 超时](/docs/installation/#worker-timeout)中的说明设置 Worker 的作业超时。
-
-如果需要在同一个 Laravel 应用中使用操作界面，再添加经过验证的 Waterline 内嵌 Composer 包：
-
-```bash
-composer require %%artifact.waterlineComposerPackage%%
-php artisan waterline:install
-```
-
-这个 Composer 包的安装方式用于内嵌模式。自行部署的 Waterline 服务使用另一种安装方式。Laravel 内嵌模式无需运行 Server，也无需安装服务模式 SDK。
-
-继续阅读[内嵌安装](/docs/installation/)，配置非 `sync` 的 Laravel 队列，然后[定义](/docs/defining-workflows/workflows/)并[启动](/docs/defining-workflows/starting-workflows/)内嵌工作流。[部署模式](/docs/polyglot/deployment-modes/)介绍这条路径与服务模式平台的关系。
-
 ## 下一步 {#next-steps}
 
 - 在[能力索引](/docs/capabilities/)中检查所选运行时和 SDK 的支持范围。
 - 继续阅读服务模式的 [PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/)或 [Rust SDK](/docs/polyglot/rust/)指南。
 - 在[客户端与 Worker 能力](/docs/polyglot/cli-python-parity/)中比较生命周期、消息、调度、可见性和 Worker 执行。
 - 用 [Worker 兼容性与路由](/docs/polyglot/worker-compatibility-routing/)和 [build-ID 发布](/docs/polyglot/worker-build-id-rollout/)规划安全的服务 Worker 部署。
-
-Laravel 内嵌模式的定时器、信号、查询、活动和子工作流等编写功能，请参考单独的[内嵌文档](/docs/category/embedded/)。
 
 版本发布验证有独立指南。[平台一致性测试套件](/docs/platform-conformance/)包含用于认证的精确制品矩阵、公开源码检查、完整执行记录、实际耗时标准、清理步骤和机器可读的快速入门契约。

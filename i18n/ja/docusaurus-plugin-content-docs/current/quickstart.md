@@ -36,7 +36,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 - `curl` とターミナル
 - PHP 8.1+ と Composer、Python 3.10+、Rust 1.86+ のいずれかのツールチェーン
 
-サービスモードに Laravel は不要です。Laravel 組み込みモードは、このガイドの最後で説明します。
+サービスモードに Laravel は不要です。
 
 [Go SDK ガイド](/docs/polyglot/go/#run-from-source)に従ってプレビュー `v0.1.0` をインストールし、ローカルの開発用サーバーで最初のワークフローを実行できます。
 [プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
@@ -387,40 +387,11 @@ docker rm -f durable-workflow-server
 docker volume rm durable-workflow-quickstart
 ```
 
-## 別の経路：Laravel 組み込みモード {#separate-path-embedded-laravel}
-
-Laravel 組み込みモードは、ワークフローの状態、キュー実行、設定、運用ツールを既存の Laravel インフラ内に置くための、公式 PHP デプロイモードです。`durable-workflow/workflow` をインストールします。独立した Server や `durable-workflow/sdk` は使いません。
-
-公開済みパッケージで、新しい組み込みアプリを準備します。
-
-```bash
-composer create-project laravel/laravel durable-workflow-laravel-quickstart
-cd durable-workflow-laravel-quickstart
-composer require %%artifact.workflowComposerPackage%%
-php artisan migrate
-php artisan queue:work
-```
-
-大規模なファンアウトを実行する前に、[Worker のタイムアウト](/docs/installation/#worker-timeout)の説明に従って Worker のジョブタイムアウトを設定してください。
-
-同じ Laravel アプリ内に運用 UI を追加したい場合は、検証済みの Waterline 組み込み Composer パッケージを追加します。
-
-```bash
-composer require %%artifact.waterlineComposerPackage%%
-php artisan waterline:install
-```
-
-この Composer パッケージは、組み込みモード用のインストール方法です。独立したセルフホスト Waterline サービスのインストール方法とは異なります。Laravel 組み込みモードでは、Server やサービスモード SDK は不要です。
-
-[組み込みモードのインストール](/docs/installation/)で、`sync` 以外の Laravel キューを設定し、ワークフローを[定義](/docs/defining-workflows/workflows/)して[開始](/docs/defining-workflows/starting-workflows/)してください。[デプロイモード](/docs/polyglot/deployment-modes/)は、この経路とサービスモードを比較しています。
-
 ## 次のステップ {#next-steps}
 
 - [機能一覧](/docs/capabilities/)で、選んだランタイムと SDK の対応範囲を確認します。
 - サービスモードの [PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/)を読みます。
 - [クライアントと Worker の機能](/docs/polyglot/cli-python-parity/)で、ライフサイクル、メッセージ、スケジュール、可視性、Worker 実行を比較します。
 - [Worker の互換性とルーティング](/docs/polyglot/worker-compatibility-routing/)、[build-ID のロールアウト](/docs/polyglot/worker-build-id-rollout/)で、安全なサービス Worker のデプロイを計画します。
-
-Laravel 組み込みモードのタイマー、シグナル、クエリ、アクティビティ、子ワークフローなどは、別の[組み込みドキュメント](/docs/category/embedded/)を参照してください。
 
 リリース検証には専用のガイドがあります。[プラットフォーム適合性テスト](/docs/platform-conformance/)には、適合性検証に使う正確な製品マトリクス、公開ソースチェック、完全な実行記録、実時間の基準、片付け、機械可読のクイックスタート契約が含まれます。
