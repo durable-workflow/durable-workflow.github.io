@@ -322,6 +322,8 @@ Le propriétaire du bail et le numéro de tentative sont visibles par les autres
 
 Les SDK officiels envoient le jeton à partir de PHP 3.49.0, Python 2.42.0, Rust 5.11.0 et Go v0.32.0. Mettez à jour les workers avant le serveur. `DW_WORKER_LEASE_CREDENTIAL=declared` est un réglage temporaire de retour arrière qui n'exige le jeton que des workers déclarant la capacité `lease_registration_token`.
 
+Utilisez Native Server 3.50.1 ou une version ultérieure avec des workers Rust dans des namespaces nommés, et Rust SDK 5.11.1 ou une version ultérieure pour les activités ayant un délai de heartbeat. Ces deux versions corrigent la livraison provisoire d'activités aux workers qui envoient le jeton.
+
 ### Types de commandes {#command-types}
 
 Pour terminer une tâche de workflow, le worker externe soumet une liste de

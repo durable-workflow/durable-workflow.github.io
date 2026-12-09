@@ -244,6 +244,8 @@ Desde Native Server 3.50.0, todos los workers deben enviarlo de forma predetermi
 
 Los SDK oficiales envían el token desde PHP 3.49.0, Python 2.42.0, Rust 5.11.0 y Go v0.32.0. Actualice los workers antes que el servidor. `DW_WORKER_LEASE_CREDENTIAL=declared` es un ajuste temporal de reversión que exige el token solo a los workers que declaran la capacidad `lease_registration_token`.
 
+Use Native Server 3.50.1 o posterior con workers de Rust en namespaces con nombre, y Rust SDK 5.11.1 o posterior para actividades con tiempo de espera de heartbeat. Ambas versiones corrigen la entrega provisional de actividades a los workers que envían el token.
+
 ### Tipos de comando {#command-types}
 
 Al completar una tarea, el worker externo envía una lista de comandos tipados. Se permite como máximo un comando terminal por finalización.

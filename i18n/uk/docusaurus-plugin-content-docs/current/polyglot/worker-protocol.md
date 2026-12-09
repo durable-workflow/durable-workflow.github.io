@@ -319,6 +319,8 @@ Endpoints і тіла запитів:
 
 Офіційні SDK надсилають токен починаючи з PHP 3.49.0, Python 2.42.0, Rust 5.11.0 і Go v0.32.0. Оновіть воркери до сервера. `DW_WORKER_LEASE_CREDENTIAL=declared` — тимчасове налаштування для відкату, яке вимагає токен лише від воркерів, що оголошують можливість `lease_registration_token`.
 
+Використовуйте Native Server 3.50.1 або новішу версію з Rust-worker в іменованих namespace і Rust SDK 5.11.1 або новішу версію для activity з тайм-аутом heartbeat. Обидва випуски виправляють попередню доставку activity до worker, які надсилають токен.
+
 ### Типи команд {#command-types}
 
 Під час completion workflow task зовнішній worker подає список
