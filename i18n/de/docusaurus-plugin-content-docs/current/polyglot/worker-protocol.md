@@ -281,6 +281,20 @@ Beispiel einer Fehleranfrage:
 }
 ```
 
+### Lease-Registrierungstoken {#lease-registration-token}
+
+Lease-Owner und Versuchsnummer sind für andere Worker sichtbar und beweisen daher nicht, welche Registrierung einen Lease hält. Die Worker-Registrierung gibt ein `registration_token` zurück, und die Registrierungsantwort meldet `server_capabilities.lease_registration_token` mit `field: "registration_token"`. Senden Sie dieses Token als `registration_token` mit diesen Anfragen:
+
+- jeder Lease-Anfrage: Abschlüssen, Fehlschlägen und Heartbeats von Workflow-, Activity-, Query- und Update-Validierungsaufgaben;
+- Lease-Verlängerungen sowie Abbruch- und Abbruchbereich-Meldungen;
+- Workflow-Aufgaben- und Continuation-Verlauf;
+- dem Flotten-Heartbeat (`POST /api/worker/heartbeat`);
+- dem Erstellen, Heartbeat und Schließen von Worker-Sitzungen.
+
+Ab Native Server 3.50.0 muss jeder Worker es standardmäßig senden (`DW_WORKER_LEASE_CREDENTIAL=required`). Ein fehlendes oder veraltetes Token wird mit `409 lease_credential_mismatch` abgelehnt (Worker-Sitzungen: `409 stale_worker_registration`), und nichts ändert sich. Ein Worker, der ein Token hält, meldet sich über `POST /api/worker/registrations/{worker_id}/deregister` ab. Eine erneute Registrierung rotiert das Token und gibt die Leases der ersetzten Registrierung frei.
+
+Die offiziellen SDKs senden das Token ab PHP 3.49.0, Python 2.42.0, Rust 5.11.0 und Go v0.32.0. Aktualisieren Sie die Worker vor dem Server. `DW_WORKER_LEASE_CREDENTIAL=declared` ist eine vorübergehende Rollback-Einstellung, die das Token nur von Workern verlangt, die die Capability `lease_registration_token` deklarieren.
+
 ### Befehlstypen {#command-types}
 
 Beim Workflow-Task-Abschluss übermittelt der externe Worker eine Liste typisierter Befehle. Je Abschluss ist höchstens ein terminaler Befehl erlaubt.

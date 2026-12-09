@@ -51,9 +51,9 @@ curl -X POST "https://example.com/webhooks/start/order-workflow" \
 `visibility.memo` é copiado para a instância, execução, histórico tipado de início, detalhes da execução selecionada e exportação de histórico, e execuções posteriores de `continueAsNew()` herdam o mesmo memo por padrão. Ele deve ser um objeto JSON no nível superior, com escalares, `null`, arrays ou objetos aninhados. `memo` é um metadado apenas de retorno, sem servir como campo de filtro de lista ou de busca no resumo da execução.
 
 ## Autenticação de webhooks {#webhook-authentication}
-Por padrão, webhooks não exigem autenticação, mas você pode configurar uma das estratégias em `config/workflows.php`.
+As rotas de webhook falham de forma segura. A partir do Workflow 2.51.0, até que `workflows.webhook_auth.method` (`DW_WEBHOOKS_AUTH_METHOD`) seja definido, toda requisição de webhook é recusada com `503` e a configuração incorreta é registrada em log. Escolha uma das estratégias abaixo em `config/workflows.php`. Escolha `none` somente quando aceitar deliberadamente requisições não autenticadas.
 
-**Importante:** Se URLs de webhook forem compartilhadas com terceiros ou expostas publicamente, habilite autenticação por token ou assinatura HMAC para impedir acesso não autorizado.
+**Importante:** se as URLs de webhook forem compartilhadas com terceiros ou expostas publicamente, use autenticação por token ou assinatura HMAC para impedir acesso não autorizado. Se sua aplicação publicou `config/workflows.php` antes da 2.51.0, a cópia dela pode continuar usando `none` como padrão; verifique-a.
 
 ### Métodos de autenticação {#authentication-methods}
 Há suporte a:
@@ -149,6 +149,8 @@ GET  /workflows/workflow-tasks/poll
 GET  /workflows/activity-tasks/poll
 POST /workflows/control-plane/start
 ```
+
+Um worker remoto que reivindica uma tarefa de workflow ou de atividade recebe um `claim_token` opaco na resposta bem-sucedida da reivindicação. Ele deve enviar esse token com as requisições `complete`, `fail` e `heartbeat` da tarefa. O dono do lease e o ID da tarefa aparecem nas visões de execução e no histórico, então não comprovam a reivindicação sozinhos. Uma requisição sem o token da reivindicação é recusada e não altera nada. Trate tokens de reivindicação como credenciais e mantenha-os fora dos logs de requisições.
 
 ## Webhooks explícitos de comandos e consultas {#explicit-command-and-query-webhooks}
 

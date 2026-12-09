@@ -230,6 +230,20 @@ Worker 应先按 `poll_status` 分支处理，再对 `task` 做路由专用假�
 }
 ```
 
+### 租约注册令牌 {#lease-registration-token}
+
+租约所有者和尝试次数对其他 worker 可见，因此无法证明是哪个注册持有租约。worker 注册会返回 `registration_token`，注册响应会通告带有 `field: "registration_token"` 的 `server_capabilities.lease_registration_token`。在以下请求中将该令牌作为 `registration_token` 发送：
+
+- 每个租约请求：工作流、活动、查询和更新验证任务的完成、失败和心跳；
+- 租约续期，以及取消和取消作用域报告；
+- 工作流任务历史和续接（continuation）历史；
+- 集群心跳（`POST /api/worker/heartbeat`）；
+- worker 会话的创建、心跳和关闭。
+
+从 Native Server 3.50.0 起，每个 worker 默认都必须发送它（`DW_WORKER_LEASE_CREDENTIAL=required`）。缺失或过期的令牌会以 `409 lease_credential_mismatch` 被拒绝（worker 会话为 `409 stale_worker_registration`），且不改变任何内容。持有令牌的 worker 通过 `POST /api/worker/registrations/{worker_id}/deregister` 注销。重新注册会轮换令牌，并释放被替换注册的租约。
+
+官方 SDK 从 PHP 3.49.0、Python 2.42.0、Rust 5.11.0 和 Go v0.32.0 起发送该令牌。请先升级 worker，再升级服务器。`DW_WORKER_LEASE_CREDENTIAL=declared` 是用于回滚的临时设置，只要求声明了 `lease_registration_token` 能力的 worker 发送令牌。
+
 ### 命令类型 {#command-types}
 
 完成工作流任务时，外部 Worker 提交一组类型化命令。每次完成操作最多允许一个终态命令。

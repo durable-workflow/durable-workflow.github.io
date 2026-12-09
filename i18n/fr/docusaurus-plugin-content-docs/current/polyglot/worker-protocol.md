@@ -308,6 +308,20 @@ Exemple de requête d'échec :
 }
 ```
 
+### Jeton d'enregistrement du bail {#lease-registration-token}
+
+Le propriétaire du bail et le numéro de tentative sont visibles par les autres workers ; ils ne prouvent donc pas quel enregistrement détient un bail. L'enregistrement du worker renvoie un `registration_token`, et la réponse d'enregistrement annonce `server_capabilities.lease_registration_token` avec `field: "registration_token"`. Envoyez ce jeton comme `registration_token` dans ces requêtes :
+
+- chaque requête de bail : achèvements, échecs et heartbeats des tâches de workflow, d'activité, de requête et de validation de mise à jour ;
+- le renouvellement du bail et les rapports d'annulation et de portée d'annulation ;
+- l'historique des tâches de workflow et de continuation ;
+- le heartbeat de la flotte (`POST /api/worker/heartbeat`) ;
+- la création, le heartbeat et la fermeture des sessions de worker.
+
+À partir de Native Server 3.50.0, chaque worker doit l'envoyer par défaut (`DW_WORKER_LEASE_CREDENTIAL=required`). Un jeton absent ou périmé est refusé avec `409 lease_credential_mismatch` (sessions de worker : `409 stale_worker_registration`), et rien ne change. Un worker qui détient un jeton se désinscrit via `POST /api/worker/registrations/{worker_id}/deregister`. Un nouvel enregistrement fait tourner le jeton et libère les baux de l'enregistrement remplacé.
+
+Les SDK officiels envoient le jeton à partir de PHP 3.49.0, Python 2.42.0, Rust 5.11.0 et Go v0.32.0. Mettez à jour les workers avant le serveur. `DW_WORKER_LEASE_CREDENTIAL=declared` est un réglage temporaire de retour arrière qui n'exige le jeton que des workers déclarant la capacité `lease_registration_token`.
+
 ### Types de commandes {#command-types}
 
 Pour terminer une tâche de workflow, le worker externe soumet une liste de

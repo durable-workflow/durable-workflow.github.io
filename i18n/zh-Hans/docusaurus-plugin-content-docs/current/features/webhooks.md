@@ -53,10 +53,9 @@ curl -X POST "https://example.com/webhooks/start/order-workflow" \
 `visibility.memo` 复制到实例、运行、类型化启动历史、所选运行详情和历史导出，后续 `continueAsNew()` 运行默认继承同一 memo。顶层必须是 JSON 对象，可嵌套标量、`null`、数组或对象。`memo` 是仅供返回的元数据，不是列表过滤或运行摘要搜索字段。
 
 ## Webhook 身份验证 {#webhook-authentication}
+Webhook 路由默认拒绝（fail closed）。从 Workflow 2.51.0 起，在设置 `workflows.webhook_auth.method`（`DW_WEBHOOKS_AUTH_METHOD`）之前，每个 Webhook 请求都会以 `503` 被拒绝，并记录配置错误。请在 `config/workflows.php` 中选择下面的一种策略。只有在有意接受未认证请求时才选择 `none`。
 
-默认 Webhook 不要求身份验证，但可在 `config/workflows.php` 中配置多种策略之一。
-
-**注意：** Webhook URL 与外部人员共享或公开访问时，应启用令牌或 HMAC 签名身份验证，防止未经授权的访问。
+**重要：** 如果 Webhook URL 与外部方共享或公开暴露，请使用令牌或 HMAC 签名认证，以防止未授权访问。如果你的应用在 2.51.0 之前发布过 `config/workflows.php`，其副本可能仍默认使用 `none`，请检查。
 
 ### 身份验证方法 {#authentication-methods}
 
@@ -161,6 +160,8 @@ GET  /workflows/workflow-tasks/poll
 GET  /workflows/activity-tasks/poll
 POST /workflows/control-plane/start
 ```
+
+领取工作流任务或活动任务的远程 worker 会在领取成功的响应中收到一个不透明的 `claim_token`。它必须在该任务的 `complete`、`fail` 和 `heartbeat` 请求中发送此令牌。租约所有者和任务 ID 会出现在运行视图和历史中，因此它们本身不能证明领取。缺少领取令牌的请求会被拒绝，且不改变任何内容。请将领取令牌视为凭据，不要让它们出现在请求日志中。
 
 ## 显式命令与查询 Webhook {#explicit-command-and-query-webhooks}
 

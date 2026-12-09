@@ -305,6 +305,20 @@ Endpoints і тіла запитів:
 }
 ```
 
+### Реєстраційний токен lease {#lease-registration-token}
+
+Власника lease та номер спроби бачать інші воркери, тож вони не доводять, яка реєстрація тримає lease. Реєстрація воркера повертає `registration_token`, а відповідь реєстрації оголошує `server_capabilities.lease_registration_token` з `field: "registration_token"`. Надсилайте цей токен як `registration_token` у таких запитах:
+
+- кожен запит lease: завершення, збої та heartbeat задач workflow, activity, query і валідації оновлень;
+- подовження lease, звіти про скасування та про області скасування;
+- історія задач workflow та історія продовження (continuation);
+- heartbeat флоту (`POST /api/worker/heartbeat`);
+- створення, heartbeat і закриття сесій воркера.
+
+Починаючи з Native Server 3.50.0, кожен воркер за замовчуванням має його надсилати (`DW_WORKER_LEASE_CREDENTIAL=required`). Відсутній або застарілий токен відхиляється з `409 lease_credential_mismatch` (сесії воркера: `409 stale_worker_registration`), і нічого не змінюється. Воркер, який має токен, знімає реєстрацію через `POST /api/worker/registrations/{worker_id}/deregister`. Повторна реєстрація змінює токен і звільняє lease заміненої реєстрації.
+
+Офіційні SDK надсилають токен починаючи з PHP 3.49.0, Python 2.42.0, Rust 5.11.0 і Go v0.32.0. Оновіть воркери до сервера. `DW_WORKER_LEASE_CREDENTIAL=declared` — тимчасове налаштування для відкату, яке вимагає токен лише від воркерів, що оголошують можливість `lease_registration_token`.
+
 ### Типи команд {#command-types}
 
 Під час completion workflow task зовнішній worker подає список
