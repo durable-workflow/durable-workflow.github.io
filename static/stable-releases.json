@@ -5,9 +5,9 @@
   "artifacts": {
     "cli": "2.16.1",
     "helm-chart": "5.9.0",
-    "sdk-php": "3.49.0",
-    "sdk-python": "2.42.0",
-    "sdk-rust": "5.11.1",
+    "sdk-php": "3.50.0",
+    "sdk-python": "2.43.0",
+    "sdk-rust": "5.12.0",
     "server": "3.50.1",
     "waterline": "2.25.6",
     "workflow": "2.51.0"
