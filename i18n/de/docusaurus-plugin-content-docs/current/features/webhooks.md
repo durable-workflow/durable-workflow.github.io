@@ -70,12 +70,9 @@ zurückgegebenes Metadatum, kein Listenfilter oder Suchfeld der
 Laufzusammenfassung.
 
 ## Webhook-Authentifizierung {#webhook-authentication}
-Standardmäßig verlangen Webhooks keine Authentifizierung. Sie können in
-`config/workflows.php` jedoch eine von mehreren Strategien konfigurieren.
+Webhook-Routen schlagen sicher fehl. Ab Workflow 2.51.0 lehnt jede Webhook-Anfrage mit `503` ab, bis `workflows.webhook_auth.method` (`DW_WEBHOOKS_AUTH_METHOD`) gesetzt ist; die Fehlkonfiguration wird protokolliert. Wählen Sie in `config/workflows.php` eine der folgenden Strategien. Wählen Sie `none` nur, wenn Sie nicht authentifizierte Anfragen bewusst akzeptieren.
 
-**Wichtig:** Aktivieren Sie Authentifizierung per Token oder HMAC-Signatur,
-wenn Webhook-URLs mit externen Parteien geteilt oder öffentlich zugänglich
-gemacht werden, um unbefugten Zugriff zu verhindern.
+**Wichtig:** Verwenden Sie Authentifizierung per Token oder HMAC-Signatur, wenn Webhook-URLs mit externen Parteien geteilt oder öffentlich zugänglich gemacht werden, um unbefugten Zugriff zu verhindern. Wenn Ihre Anwendung `config/workflows.php` vor 2.51.0 veröffentlicht hat, kann ihre Kopie weiterhin `none` als Standard verwenden; prüfen Sie diese.
 
 ### Authentifizierungsmethoden {#authentication-methods}
 Unterstützt werden:
@@ -178,6 +175,8 @@ GET  /workflows/workflow-tasks/poll
 GET  /workflows/activity-tasks/poll
 POST /workflows/control-plane/start
 ```
+
+Ein entfernter Worker, der eine Workflow- oder Activity-Aufgabe beansprucht, erhält in der erfolgreichen Claim-Antwort ein undurchsichtiges `claim_token`. Er muss dieses Token mit den Anfragen `complete`, `fail` und `heartbeat` dieser Aufgabe senden. Lease-Owner und Aufgaben-ID erscheinen in Lauf-Ansichten und im Verlauf und beweisen den Claim daher nicht allein. Eine Anfrage ohne das Token des Claims wird abgelehnt und ändert nichts. Behandeln Sie Claim-Tokens als Zugangsdaten und halten Sie sie aus Anfrageprotokollen heraus.
 
 ## Explizite Befehls- und Abfrage-Webhooks {#explicit-command-and-query-webhooks}
 

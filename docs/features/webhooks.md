@@ -51,9 +51,9 @@ curl -X POST "https://example.com/webhooks/start/order-workflow" \
 `visibility.memo` is copied onto the instance, run, typed start history, selected-run detail, and history export, and later `continueAsNew()` runs inherit the same memo by default. It must be a JSON object at the top level, with nested scalars, `null`, arrays, or objects. `memo` is returned-only metadata, not a list-filter or run-summary search field.
 
 ## Webhook Authentication
-By default, webhooks don't require authentication, but you can configure one of several strategies in `config/workflows.php`.
+Webhook routes fail closed. From Workflow 2.51.0, until `workflows.webhook_auth.method` (`DW_WEBHOOKS_AUTH_METHOD`) is set, every webhook request is refused with `503` and the misconfiguration is logged. Choose one of the strategies below in `config/workflows.php`. Choose `none` only when you deliberately accept unauthenticated requests.
 
-**Important:** If webhook URLs are shared with external parties or exposed publicly, enable authentication (token or HMAC signature) to prevent unauthorized access.
+**Important:** If webhook URLs are shared with external parties or exposed publicly, use token or HMAC signature authentication to prevent unauthorized access. If your application published `config/workflows.php` before 2.51.0, its copy may still default to `none`; check it.
 
 ### Authentication Methods
 It supports:
@@ -149,6 +149,8 @@ GET  /workflows/workflow-tasks/poll
 GET  /workflows/activity-tasks/poll
 POST /workflows/control-plane/start
 ```
+
+A remote worker that claims a workflow task or activity task receives an opaque `claim_token` in the successful claim response. It must send that token with the task's `complete`, `fail` and `heartbeat` requests. The lease owner and task ID appear in run views and history, so they do not prove the claim on their own. A request without the claim's token is refused and changes nothing. Treat claim tokens as credentials and keep them out of request logs.
 
 ## Explicit Command And Query Webhooks
 

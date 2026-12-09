@@ -230,6 +230,20 @@ Worker は `task` についてルート固有の想定をする前に `poll_stat
 }
 ```
 
+### リース登録トークン {#lease-registration-token}
+
+リースオーナーと試行番号は他のワーカーからも見えるため、どの登録がリースを保持しているかの証明にはなりません。ワーカー登録は `registration_token` を返し、登録レスポンスは `field: "registration_token"` を含む `server_capabilities.lease_registration_token` を通知します。次のリクエストでは、このトークンを `registration_token` として送信してください。
+
+- すべてのリースリクエスト: ワークフロー、アクティビティ、クエリ、更新検証タスクの完了、失敗、ハートビート
+- リースの更新、キャンセルおよびキャンセルスコープの報告
+- ワークフロータスクの履歴とコンティニュエーションの履歴
+- フリートハートビート（`POST /api/worker/heartbeat`）
+- ワーカーセッションの作成、ハートビート、クローズ
+
+Native Server 3.50.0 以降、すべてのワーカーは既定でこれを送信する必要があります（`DW_WORKER_LEASE_CREDENTIAL=required`）。トークンがない、または古い場合は `409 lease_credential_mismatch`（ワーカーセッションでは `409 stale_worker_registration`）で拒否され、何も変更されません。トークンを保持するワーカーは `POST /api/worker/registrations/{worker_id}/deregister` で登録を解除します。再登録するとトークンが更新され、置き換えられた登録のリースが解放されます。
+
+公式 SDK は PHP 3.49.0、Python 2.42.0、Rust 5.11.0、Go v0.32.0 からトークンを送信します。サーバーより先にワーカーを更新してください。`DW_WORKER_LEASE_CREDENTIAL=declared` はロールバック用の一時的な設定で、`lease_registration_token` 機能を宣言したワーカーにのみトークンを要求します。
+
 ### コマンド型 {#command-types}
 
 ワークフロータスクの完了時、外部 Worker は型付きコマンドリストを送ります。完了1回につき終了コマンドは最大1つです。

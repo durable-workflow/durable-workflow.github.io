@@ -53,10 +53,9 @@ curl -X POST "https://example.com/webhooks/start/order-workflow" \
 `visibility.memo` se copia a la instancia, ejecución, historial tipado de inicio, detalle seleccionado y exportación; las ejecuciones posteriores de `continueAsNew()` lo heredan por defecto. Debe ser un objeto JSON en el nivel superior, con escalares, `null`, arrays u objetos anidados. `memo` solo se devuelve como metadatos; no es un filtro de listas ni un campo de búsqueda del resumen.
 
 ## Autenticación de webhooks {#webhook-authentication}
+Las rutas de webhook fallan de forma segura. Desde Workflow 2.51.0, hasta que se configure `workflows.webhook_auth.method` (`DW_WEBHOOKS_AUTH_METHOD`), toda solicitud de webhook se rechaza con `503` y se registra la configuración incorrecta. Elija una de las estrategias siguientes en `config/workflows.php`. Elija `none` solo cuando acepte deliberadamente solicitudes sin autenticar.
 
-Por defecto no requieren autenticación, pero puedes configurar varias estrategias en `config/workflows.php`.
-
-**Importante:** si compartes las URL con terceros o las expones públicamente, activa autenticación por token o firma HMAC para impedir accesos no autorizados.
+**Importante:** Si las URL de webhook se comparten con terceros o se exponen públicamente, use autenticación por token o firma HMAC para evitar accesos no autorizados. Si su aplicación publicó `config/workflows.php` antes de 2.51.0, su copia puede seguir usando `none` como valor predeterminado; revísela.
 
 ### Métodos de autenticación {#authentication-methods}
 
@@ -160,6 +159,8 @@ GET  /workflows/workflow-tasks/poll
 GET  /workflows/activity-tasks/poll
 POST /workflows/control-plane/start
 ```
+
+Un worker remoto que reclama una tarea de workflow o de actividad recibe un `claim_token` opaco en la respuesta correcta de la reclamación. Debe enviar ese token con las solicitudes `complete`, `fail` y `heartbeat` de la tarea. El propietario del lease y el ID de la tarea aparecen en las vistas de ejecución y en el historial, así que no prueban la reclamación por sí solos. Una solicitud sin el token de la reclamación se rechaza y no cambia nada. Trate los tokens de reclamación como credenciales y manténgalos fuera de los registros de solicitudes.
 
 ## Webhooks explícitos de comandos y consultas {#explicit-command-and-query-webhooks}
 

@@ -299,6 +299,20 @@ Exemplo de requisição de falha:
 }
 ```
 
+### Token de registro do lease {#lease-registration-token}
+
+O dono do lease e o número da tentativa são visíveis para outros workers, então não comprovam qual registro detém um lease. O registro do worker retorna um `registration_token`, e a resposta de registro anuncia `server_capabilities.lease_registration_token` com `field: "registration_token"`. Envie esse token como `registration_token` nestas requisições:
+
+- toda requisição de lease: conclusões, falhas e heartbeats de tarefas de workflow, de atividade, de consulta e de validação de atualização;
+- a renovação do lease e os relatórios de cancelamento e de escopo de cancelamento;
+- o histórico de tarefas de workflow e de continuação;
+- o heartbeat da frota (`POST /api/worker/heartbeat`);
+- a criação, o heartbeat e o encerramento de sessões de worker.
+
+A partir do Native Server 3.50.0, todo worker deve enviá-lo por padrão (`DW_WORKER_LEASE_CREDENTIAL=required`). Um token ausente ou desatualizado é recusado com `409 lease_credential_mismatch` (sessões de worker: `409 stale_worker_registration`), e nada muda. Um worker que detém um token cancela o registro por `POST /api/worker/registrations/{worker_id}/deregister`. Registrar-se novamente rotaciona o token e libera os leases do registro substituído.
+
+Os SDKs oficiais enviam o token a partir do PHP 3.49.0, Python 2.42.0, Rust 5.11.0 e Go v0.32.0. Atualize os workers antes do servidor. `DW_WORKER_LEASE_CREDENTIAL=declared` é uma configuração temporária de reversão que exige o token apenas de workers que declaram a capability `lease_registration_token`.
+
 ### Tipos de comando {#command-types}
 
 Ao concluir uma tarefa, o worker externo envia uma lista de comandos tipados.

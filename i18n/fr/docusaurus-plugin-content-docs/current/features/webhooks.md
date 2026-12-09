@@ -51,9 +51,9 @@ curl -X POST "https://example.com/webhooks/start/order-workflow" \
 `visibility.memo` est copié sur l’instance, l’exécution, l’historique typé de démarrage, les détails sélectionnés et l’export. Les exécutions ultérieures via `continueAsNew()` héritent du même mémo par défaut. Son premier niveau doit être un objet JSON contenant des scalaires, `null`, tableaux ou objets imbriqués. `memo` est une métadonnée seulement renvoyée, pas un filtre de liste ni un champ de recherche du résumé.
 
 ## Authentification des webhooks {#webhook-authentication}
-Par défaut, les webhooks n’exigent pas d’authentification. Vous pouvez toutefois configurer plusieurs stratégies dans `config/workflows.php`.
+Les routes de webhook échouent de manière sûre. À partir de Workflow 2.51.0, tant que `workflows.webhook_auth.method` (`DW_WEBHOOKS_AUTH_METHOD`) n'est pas défini, chaque requête de webhook est refusée avec `503` et la mauvaise configuration est journalisée. Choisissez l'une des stratégies ci-dessous dans `config/workflows.php`. Ne choisissez `none` que si vous acceptez délibérément des requêtes non authentifiées.
 
-**Important :** Si les URL sont partagées avec des tiers ou exposées publiquement, activez l’authentification par jeton ou signature HMAC pour éviter les accès non autorisés.
+**Important :** si les URL de webhook sont partagées avec des tiers ou exposées publiquement, utilisez l'authentification par jeton ou par signature HMAC pour empêcher tout accès non autorisé. Si votre application a publié `config/workflows.php` avant 2.51.0, sa copie peut encore utiliser `none` par défaut ; vérifiez-la.
 
 ### Méthodes d’authentification {#authentication-methods}
 Les méthodes prises en charge sont :
@@ -149,6 +149,8 @@ GET  /workflows/workflow-tasks/poll
 GET  /workflows/activity-tasks/poll
 POST /workflows/control-plane/start
 ```
+
+Un worker distant qui réclame une tâche de workflow ou d'activité reçoit un `claim_token` opaque dans la réponse de réclamation réussie. Il doit envoyer ce jeton avec les requêtes `complete`, `fail` et `heartbeat` de la tâche. Le propriétaire du bail et l'identifiant de la tâche apparaissent dans les vues d'exécution et dans l'historique ; ils ne prouvent donc pas à eux seuls la réclamation. Une requête sans le jeton de la réclamation est refusée et ne modifie rien. Traitez les jetons de réclamation comme des identifiants et tenez-les à l'écart des journaux de requêtes.
 
 ## Webhooks explicites de commandes et de requêtes de lecture {#explicit-command-and-query-webhooks}
 

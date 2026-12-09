@@ -51,9 +51,9 @@ curl -X POST "https://example.com/webhooks/start/order-workflow" \
 `visibility.memo` はインスタンス、実行、型付き開始履歴、詳細、エクスポートにコピーし、後の `continueAsNew()` も既定で継承します。最上位は JSON オブジェクトで、内部はスカラー、`null`、配列、オブジェクトを使えます。`memo` は返却専用のメタデータで、一覧フィルターやサマリー検索には使いません。
 
 ## Webhook 認証 {#webhook-authentication}
-既定では認証不要ですが、`config/workflows.php` で複数の方式を設定できます。
+Webhook ルートはフェイルクローズで動作します。Workflow 2.51.0 以降、`workflows.webhook_auth.method`（`DW_WEBHOOKS_AUTH_METHOD`）が設定されるまで、すべての Webhook リクエストは `503` で拒否され、設定ミスがログに記録されます。`config/workflows.php` で以下のいずれかの方式を選択してください。未認証のリクエストを意図的に受け入れる場合にのみ `none` を選択してください。
 
-**重要:** 外部に URL を共有したり公開したりする場合は、トークンまたは HMAC 署名の認証を有効にし、不正アクセスを防いでください。
+**重要:** Webhook の URL を外部と共有したり公開したりする場合は、不正アクセスを防ぐためにトークン認証または HMAC 署名認証を使用してください。2.51.0 より前に `config/workflows.php` を公開したアプリケーションでは、そのコピーの既定値が `none` のままの場合があります。確認してください。
 
 ### 認証方式 {#authentication-methods}
 次をサポートします。
@@ -149,6 +149,8 @@ GET  /workflows/workflow-tasks/poll
 GET  /workflows/activity-tasks/poll
 POST /workflows/control-plane/start
 ```
+
+ワークフロータスクまたはアクティビティタスクを取得したリモートワーカーは、取得に成功したレスポンスで不透明な `claim_token` を受け取ります。そのタスクの `complete`、`fail`、`heartbeat` リクエストには、このトークンを送信する必要があります。リースオーナーとタスク ID は実行ビューや履歴に表示されるため、それだけでは取得の証明になりません。取得のトークンがないリクエストは拒否され、何も変更されません。取得トークンは認証情報として扱い、リクエストログに残さないでください。
 
 ## 明示的なコマンドとクエリの Webhook {#explicit-command-and-query-webhooks}
 
