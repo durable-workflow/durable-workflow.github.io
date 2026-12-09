@@ -264,6 +264,10 @@ and Go v0.32.0. Upgrade workers before upgrading the Server.
 requires the token only from workers that declare the
 `lease_registration_token` capability.
 
+Use Native Server 3.50.1 or later with Rust workers in named namespaces, and
+Rust SDK 5.11.1 or later for activities with a heartbeat timeout. Both releases
+fix provisional activity delivery to workers that send the token.
+
 Request endpoints and bodies:
 
 - `POST /api/worker/workflow-tasks/{task_id}/complete` — requires `lease_owner`, `workflow_task_attempt`, and a non-empty `commands` array. See [Command Types](#command-types) for the command shapes.

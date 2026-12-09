@@ -295,6 +295,8 @@ Ab Native Server 3.50.0 muss jeder Worker es standardmäßig senden (`DW_WORKER_
 
 Die offiziellen SDKs senden das Token ab PHP 3.49.0, Python 2.42.0, Rust 5.11.0 und Go v0.32.0. Aktualisieren Sie die Worker vor dem Server. `DW_WORKER_LEASE_CREDENTIAL=declared` ist eine vorübergehende Rollback-Einstellung, die das Token nur von Workern verlangt, die die Capability `lease_registration_token` deklarieren.
 
+Verwenden Sie Native Server 3.50.1 oder neuer mit Rust-Workern in benannten Namespaces und Rust SDK 5.11.1 oder neuer für Activities mit Heartbeat-Timeout. Beide Releases beheben die vorläufige Activity-Zustellung an Worker, die das Token senden.
+
 ### Befehlstypen {#command-types}
 
 Beim Workflow-Task-Abschluss übermittelt der externe Worker eine Liste typisierter Befehle. Je Abschluss ist höchstens ein terminaler Befehl erlaubt.
