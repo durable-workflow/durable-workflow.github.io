@@ -293,7 +293,7 @@ Lease-Owner und Versuchsnummer sind für andere Worker sichtbar und beweisen dah
 
 Ab Native Server 3.50.0 muss jeder Worker es standardmäßig senden (`DW_WORKER_LEASE_CREDENTIAL=required`). Ein fehlendes oder veraltetes Token wird mit `409 lease_credential_mismatch` abgelehnt (Worker-Sitzungen: `409 stale_worker_registration`), und nichts ändert sich. Ein Worker, der ein Token hält, meldet sich über `POST /api/worker/registrations/{worker_id}/deregister` ab. Eine erneute Registrierung rotiert das Token und gibt die Leases der ersetzten Registrierung frei.
 
-Die offiziellen SDKs senden das Token ab PHP 3.49.0, Python 2.42.0, Rust 5.11.0 und Go v0.32.0. Aktualisieren Sie die Worker vor dem Server. `DW_WORKER_LEASE_CREDENTIAL=declared` ist eine vorübergehende Rollback-Einstellung, die das Token nur von Workern verlangt, die die Capability `lease_registration_token` deklarieren.
+Die offiziellen SDKs senden das Token ab Go v0.32.0, PHP 3.49.0, Python 2.42.0 und Rust 5.11.0. Aktualisieren Sie die Worker vor dem Server. `DW_WORKER_LEASE_CREDENTIAL=declared` ist eine vorübergehende Rollback-Einstellung, die das Token nur von Workern verlangt, die die Capability `lease_registration_token` deklarieren.
 
 Verwenden Sie Native Server 3.50.1 oder neuer mit Rust-Workern in benannten Namespaces und Rust SDK 5.11.1 oder neuer für Activities mit Heartbeat-Timeout. Beide Releases beheben die vorläufige Activity-Zustellung an Worker, die das Token senden.
 
@@ -501,7 +501,7 @@ enthalten Heartbeat-, Abschluss- und Fehlerantworten zusätzlich
 
 ## Nutzlast-Codecs {#payload-codecs}
 
-Jede Nutzlast-Bytefolge über die Worker-Protokollgrenze ist mit einem **`payload_codec`** versehen, der das Format des zugehörigen Blobs benennt. v2 nutzt einen sprachneutralen Codec: **`avro`**. So kann jedes SDK (PHP, Python, Go, TypeScript, Rust) Nutzlasten ohne gemeinsame Laufzeitumgebung oder Anwendungsschlüssel codieren und decodieren. Der laufende Server meldet seine Codecs unter **`capabilities.payload_codecs`** in `GET /api/cluster/info`.
+Jede Nutzlast-Bytefolge über die Worker-Protokollgrenze ist mit einem **`payload_codec`** versehen, der das Format des zugehörigen Blobs benennt. v2 nutzt einen sprachneutralen Codec: **`avro`**. So kann jedes SDK (Go, PHP, Python, Rust, TypeScript) Nutzlasten ohne gemeinsame Laufzeitumgebung oder Anwendungsschlüssel codieren und decodieren. Der laufende Server meldet seine Codecs unter **`capabilities.payload_codecs`** in `GET /api/cluster/info`.
 
 ### Der Codec `avro` {#the-avro-codec}
 

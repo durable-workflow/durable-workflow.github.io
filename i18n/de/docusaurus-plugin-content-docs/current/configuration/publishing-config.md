@@ -357,8 +357,8 @@ Workflow-Tasks, Aktivitäten, Abfragen und Update-Validierungen aus, die es in
 den Prozessen Ihrer Anwendung ausführt. Verwenden Sie sie für Audit-Logging,
 Metrik-Tags, Mandantenkontext oder Tracing, das Sie einmal schreiben möchten
 statt in jedem Workflow und jeder Aktivität. Die Form der Hooks entspricht den
-Interceptors des [Python](../polyglot/python.md#worker-interceptors)-,
-[PHP](../polyglot/php.md#worker-interceptors)- und
+Interceptors des [PHP](../polyglot/php.md#worker-interceptors)-,
+[Python](../polyglot/python.md#worker-interceptors)- und
 [Rust](../polyglot/rust.md#worker-interceptors)-SDK.
 
 Listen Sie Interceptor-Klassen unter `workflows.v2.interceptors` in

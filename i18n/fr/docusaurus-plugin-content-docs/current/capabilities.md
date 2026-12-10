@@ -26,11 +26,11 @@ métadonnées de publication, pas de ce résumé des capacités.
 | Interface | Canal pris en charge | Rôle dans cet index |
 | --- | --- | --- |
 | CLI | 2.0 stable | Client opérateur et de diagnostic lisible par machine. |
+| SDK Go | Préversion `v0.1.0` | Client `go.durable-workflow.com/sdk` en mode service et worker de workflows et d'activités pour un Server natif auto-hébergé. Non destiné à la production. Nécessite Go 1.26 ou 1.27. |
 | SDK PHP | 2.0 stable | |
 | Moteur Laravel embarqué | 2.0 stable | Mode de déploiement distinct `durable-workflow/workflow` dans l'application, avec son propre runtime d'écriture, moteur de persistance, files et relecture. |
 | SDK Python | 2.0 stable | |
 | SDK Rust | 2.0 stable | |
-| SDK Go | Préversion `v0.1.0` | Client `go.durable-workflow.com/sdk` en mode service et worker de workflows et d'activités pour un Server natif auto-hébergé. Non destiné à la production. Nécessite Go 1.26 ou 1.27. |
 | Server | 2.0 stable | Runtime auto-hébergé indépendant des langages, implémenté en PHP, pour les protocoles v2 du plan de contrôle et des workers. |
 | Waterline | 2.0 stable | |
 

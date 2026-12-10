@@ -139,7 +139,7 @@ final class ChargeCard extends Activity
 
 ### Ідентичність activity у service mode {#service-activity-identity}
 
-Для Rust activity у service mode SDK **4.9.0 або новіший** надає початкові необов’язкові `activity_execution_id()`, `workflow_id()` (екземпляр) і `run_id()` через `ActivityContext`. Використовуйте логічний ID activity протягом повторів; відсутні поля claim залишаються `None`, а ID окремого завдання чи спроби їх не замінює. [Приклад обробника Rust](../polyglot/rust.md#activity-identity) створює зовнішній ключ і пояснює обмеження старіших Server, local activities та тестів без Server. Ключ усе одно потребує ідемпотентного зовнішнього API або сталого журналу ефектів; ці методи не надають відновлюваних контрольних точок.
+PHP activity у service-mode надають nullable властивість лише для читання `ActivityContext::activityExecutionId` з отриманого claim, а також `workflowId` і `runId` workflow та запуску-власника. Зберігайте логічний ID виконання між повторними спробами. Відсутня ідентичність залишається `null`; ID завдання, спроби чи сесії не є fallback. [PHP-довідник ідентичності](../polyglot/php.md#activity-identity) посилається на SDK-приклад service key і визначає випадки відсутності, сесії, історичного prepared-local, inline-local та Server-free. Ці accessor-и є публічними метаданими, не повноваженням claim. Зовнішні ефекти й далі потребують ідемпотентності цільової системи, окремих ключів для різних ефектів і звіряння результатів.
 
 Activity Python у сервісному режимі надають необов’язкове поле лише для
 читання `activity.context().info.activity_execution_id`, а також `workflow_id`
@@ -155,7 +155,7 @@ activity inline та контекстів без Server. Його квитанц
 зовнішній ефект рівно один раз. Зберігайте ідемпотентність зовнішнього
 сервісу, різні ключі для різних ефектів та узгодження результатів.
 
-PHP activity у service-mode надають nullable властивість лише для читання `ActivityContext::activityExecutionId` з отриманого claim, а також `workflowId` і `runId` workflow та запуску-власника. Зберігайте логічний ID виконання між повторними спробами. Відсутня ідентичність залишається `null`; ID завдання, спроби чи сесії не є fallback. [PHP-довідник ідентичності](../polyglot/php.md#activity-identity) посилається на SDK-приклад service key і визначає випадки відсутності, сесії, історичного prepared-local, inline-local та Server-free. Ці accessor-и є публічними метаданими, не повноваженням claim. Зовнішні ефекти й далі потребують ідемпотентності цільової системи, окремих ключів для різних ефектів і звіряння результатів.
+Для Rust activity у service mode SDK **4.9.0 або новіший** надає початкові необов’язкові `activity_execution_id()`, `workflow_id()` (екземпляр) і `run_id()` через `ActivityContext`. Використовуйте логічний ID activity протягом повторів; відсутні поля claim залишаються `None`, а ID окремого завдання чи спроби їх не замінює. [Приклад обробника Rust](../polyglot/rust.md#activity-identity) створює зовнішній ключ і пояснює обмеження старіших Server, local activities та тестів без Server. Ключ усе одно потребує ідемпотентного зовнішнього API або сталого журналу ефектів; ці методи не надають відновлюваних контрольних точок.
 
 ## Що розробники мають зробити ідемпотентним {#what-developers-must-make-idempotent}
 

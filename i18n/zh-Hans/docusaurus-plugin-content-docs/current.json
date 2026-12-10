@@ -15,7 +15,7 @@
     "message": "SDK"
   },
   "sidebar.tutorialSidebar.category.SDKs.link.generated-index.description": {
-    "message": "通过官方 PHP、Python 和 Rust SDK 以及 Go SDK 预览版编写服务模式的客户端与 Worker。"
+    "message": "通过 Go SDK 预览版以及官方 PHP、Python 和 Rust SDK 编写服务模式的客户端与 Worker。"
   },
   "sidebar.tutorialSidebar.category.Embedded": {
     "message": "内嵌模式"

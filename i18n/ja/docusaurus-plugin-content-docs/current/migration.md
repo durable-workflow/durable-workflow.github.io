@@ -145,7 +145,7 @@ v2 設定は後方互換です。v1 で公開した `config/workflow.php` も引
 
 適切な既定値があります。必要な場合だけ変更してください。詳細は[設定](/docs/configuration/options/)を参照してください。
 
-**ペイロードの既定コーデックは `avro` になりました。** v1 は PHP 専用の `Workflow\Serializers\Y::class` でした。v2 は言語中立の `avro` で、Python、Go、TypeScript Worker が PHP ランタイムを共有せずにデコードできます。新規 v2 に対応する唯一のコーデックで、新規実行は `payload_codec = "avro"` を持ちます。
+**ペイロードの既定コーデックは `avro` になりました。** v1 は PHP 専用の `Workflow\Serializers\Y::class` でした。v2 は言語中立の `avro` で、Go、Python、TypeScript Worker が PHP ランタイムを共有せずにデコードできます。新規 v2 に対応する唯一のコーデックで、新規実行は `payload_codec = "avro"` を持ちます。
 
 公開済み v1 `config/workflows.php` に `'serializer' => Workflow\Serializers\Y::class` がある場合、v2 は移行診断のため読みますが、新規ペイロードは Avro に解決します。更新後に `php artisan workflow:v2:doctor` を実行すると、レガシー設定を v1 ドレイン・インポートの懸念として報告します。
 

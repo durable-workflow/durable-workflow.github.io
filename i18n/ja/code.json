@@ -39,7 +39,7 @@
     "message": "英語版を読む"
   },
   "homepage.tagline": {
-    "message": "PHP、Python、Rust、Go のための永続実行。"
+    "message": "Go、PHP、Python、Rust のための永続実行。"
   },
   "homepage.getStarted": {
     "message": "はじめる"
@@ -48,7 +48,7 @@
     "message": "デプロイ方法を選ぶ"
   },
   "homepage.features.languages.title": {
-    "message": "PHP、Python、Rust、Go で開発"
+    "message": "Go、PHP、Python、Rust で開発"
   },
   "homepage.features.languages.description": {
     "message": "公式 SDK でクライアント、ワークフロー、アクティビティを作成。共通の公開プロトコルと、言語をまたいで利用できる Avro 形式を使います。"

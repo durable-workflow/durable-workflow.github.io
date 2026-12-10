@@ -339,8 +339,8 @@ final class WorkflowHistoryExportRedactor implements HistoryExportRedactor
 процесах вашого застосунку. Використовуйте їх для журналу аудиту, міток метрик,
 контексту tenant чи трасування, які ви хочете написати один раз, а не в кожному
 workflow та activity. Форма hook відповідає перехоплювачам
-[Python](../polyglot/python.md#worker-interceptors),
-[PHP](../polyglot/php.md#worker-interceptors) і
+[PHP](../polyglot/php.md#worker-interceptors),
+[Python](../polyglot/python.md#worker-interceptors) і
 [Rust](../polyglot/rust.md#worker-interceptors) SDK.
 
 Перелічіть класи перехоплювачів у `workflows.v2.interceptors` у

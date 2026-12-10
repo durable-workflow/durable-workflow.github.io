@@ -248,8 +248,8 @@ Embedded Durable Workflow runs ordered worker interceptors around the workflow
 tasks, activities, queries and update validations it executes in your
 application's processes. Use them for audit logging, metric tags, tenant context or tracing that you want to
 write once instead of in every workflow and activity. The hook shape matches the
-[Python](../polyglot/python.md#worker-interceptors),
-[PHP](../polyglot/php.md#worker-interceptors) and
+[PHP](../polyglot/php.md#worker-interceptors),
+[Python](../polyglot/python.md#worker-interceptors) and
 [Rust](../polyglot/rust.md#worker-interceptors) SDK interceptors.
 
 List interceptor classes under `workflows.v2.interceptors` in

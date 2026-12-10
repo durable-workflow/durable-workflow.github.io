@@ -114,7 +114,7 @@ Rust 分片必须执行并报告以下全部单元：
 
 这些场景 ID 和通过标准以机器可读运行时场景清单发布在 [`static/platform-conformance/signal-query-runtime-scenarios.json`](pathname:///platform-conformance/signal-query-runtime-scenarios.json)。实现测试可以执行这些场景，但不是外部测试框架的稳定夹具来源。
 
-Rust 单元从 crates.io 安装运行时场景清单声明的确切 `durable-workflow` crate 版本，并记录 SDK 及解析出的 `apache-avro` 依赖的 Cargo 注册表来源和校验和。基于快照的查询传输由 `rust_worker_rust_php_python_clients` 和 `rust_query_error_and_immutability` 评估。它不是重放后的工作流实例状态。独立的 `rust_replayed_instance_state_query_after_cold_restart` 单元使用 `register_replayed_workflow` 和 `register_replayed_query`，冷停止后启动全新 Rust Worker 进程，恢复持久历史，并通过 Rust、PHP 和 Python 调用方比较运行中、已恢复和已完成状态。成功和失败查询序列都在第一次成功的受测查询前捕获历史与工作流命令数量，并必须使这些数量保持不变。
+Rust 单元从 crates.io 安装运行时场景清单声明的确切 `durable-workflow` crate 版本，并记录 SDK 及解析出的 `apache-avro` 依赖的 Cargo 注册表来源和校验和。基于快照的查询传输由 `rust_worker_rust_php_python_clients` 和 `rust_query_error_and_immutability` 评估。它不是重放后的工作流实例状态。独立的 `rust_replayed_instance_state_query_after_cold_restart` 单元使用 `register_replayed_workflow` 和 `register_replayed_query`，冷停止后启动全新 Rust Worker 进程，恢复持久历史，并通过 PHP、Python 和 Rust 调用方比较运行中、已恢复和已完成状态。成功和失败查询序列都在第一次成功的受测查询前捕获历史与工作流命令数量，并必须使这些数量保持不变。
 
 对于 `completed_run_signal_and_query`，正常完成且有可重放已声明查询处理器的运行实例，必须通过每个声称支持的公开查询接口返回最终查询状态。稳定终态错误仅对明确不受支持的终态或不可用处理器有效；对于可重放的已完成运行实例，通用已完成运行终态错误不能算通过。
 

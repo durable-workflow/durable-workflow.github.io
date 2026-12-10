@@ -51,6 +51,10 @@ PHP, Python e Rust oferecem SDKs oficiais independentes, disponíveis na linha e
 Workflow é a engine Laravel embutida e o núcleo do servidor independente,
 com versionamento separado.
 
+- Go `v0.1.0` está disponível como prévia instalável. O SDK oferece workflows,
+  atividades, sinais, consultas e atualizações tipados com o mesmo protocolo.
+  Consulte o [guia do SDK Go](/docs/polyglot/go/) para conhecer o escopo atual.
+  [Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - Aplicações PHP independentes de framework e workers remotos usam
   [`durable-workflow/sdk`](/docs/polyglot/php/); aplicações Laravel
   embutidas usam `durable-workflow/workflow`.
@@ -62,10 +66,6 @@ com versionamento separado.
   filhos, novas tentativas/tempos limite de atividades, sinais, consultas por
   replay, cancelamento/término forçado e resultados tipados. Não é apenas
   um adaptador de protocolo.
-- Go `v0.1.0` está disponível como prévia instalável. O SDK oferece workflows,
-  atividades, sinais, consultas e atualizações tipados com o mesmo protocolo.
-  Consulte o [guia do SDK Go](/docs/polyglot/go/) para conhecer o escopo atual.
-  [Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 Os SDKs publicados e a prévia do Go usam o mesmo modelo de execução durável e
 protocolo público.
@@ -123,7 +123,7 @@ Escolha o Durable Workflow 2.0 para avaliação quando:
 
 - operadores autônomos ou humanos precisarem de descoberta estruturada,
   diagnósticos tipados, mutações seguras e verificação após alterações;
-- o código de workflows/aplicações Python, Rust e PHP precisar compartilhar
+- o código de workflows/aplicações PHP, Python e Rust precisar compartilhar
   um modelo de execução durável e um contrato de codec;
 - houver valor na auto-hospedagem ou na escolha entre operação independente,
 - a equipe puder validar as versões mínimas de capacidade necessárias

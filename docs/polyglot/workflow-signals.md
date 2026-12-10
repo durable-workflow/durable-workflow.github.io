@@ -224,7 +224,7 @@ worker.register_workflow("orders.approver", |ctx, input| async move {
 });
 ```
 
-Add `.run_id(run_id)` in Rust, `run_id=` in Python or `runId:` in PHP to signal
+Add `runId:` in PHP, `run_id=` in Python or `.run_id(run_id)` in Rust to signal
 only one run of the target.
 
 Run the command on its own. It cannot be a member of a parallel group or a

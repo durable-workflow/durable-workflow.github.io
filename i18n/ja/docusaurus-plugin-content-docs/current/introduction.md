@@ -16,7 +16,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 # はじめに {#introduction}
 
-Durable Workflow 2.0 は、短命なアプリケーションプロセスの外にワークフローの状態と履歴を保存します。PHP、Python、Rust、Go の Worker は、再起動後も安全に処理を再開できます。初めて使う場合は、[クイックスタート](/docs/quickstart/)で一つのワークフローを `completed` まで実行してから、詳しい[機能一覧](/docs/capabilities/)に進んでください。
+Durable Workflow 2.0 は、短命なアプリケーションプロセスの外にワークフローの状態と履歴を保存します。Go、PHP、Python、Rust の Worker は、再起動後も安全に処理を再開できます。初めて使う場合は、[クイックスタート](/docs/quickstart/)で一つのワークフローを `completed` まで実行してから、詳しい[機能一覧](/docs/capabilities/)に進んでください。
 
 ## デプロイ方法を選ぶ {#choose-a-deployment-model}
 
@@ -44,7 +44,7 @@ Durable Workflow 2.0 は、短命なアプリケーションプロセスの外�
 
 サービスモードには三つの部分があります。
 
-- **アプリケーション Worker**は、PHP、Python、Rust SDK、または [Go SDK のプレビュー版](/docs/polyglot/go/)でワークフローとアクティビティのコードを実行します。アプリと一緒に、または独立サービスとしてデプロイでき、ランタイムと別に拡張できます。
+- **アプリケーション Worker**は、[Go SDK のプレビュー版](/docs/polyglot/go/)、または PHP、Python、Rust SDK でワークフローとアクティビティのコードを実行します。アプリと一緒に、または独立サービスとしてデプロイでき、ランタイムと別に拡張できます。
 - **クライアントと運用ツール**は、SDK クライアント、`dw` CLI、HTTP API、機械可読スキーマ、Waterline、エージェントインターフェースを通じて、同じランタイム管理下の状態を開始、確認、操作します。
 
 ## 共通の公開永続実行契約 {#one-public-durable-execution-contract}
@@ -55,7 +55,7 @@ Durable Workflow 2.0 は、短命なアプリケーションプロセスの外�
 
 ## モードに合った例を使う {#learn-from-the-matching-examples}
 
-- **サービスモードと多言語構成**：[クイックスタート](/docs/quickstart/)と、PHP、Python、Rust、または [Go（プレビュー）](/docs/polyglot/go/) の SDK ガイドを使います。
+- **サービスモードと多言語構成**：[クイックスタート](/docs/quickstart/)と、[Go（プレビュー）](/docs/polyglot/go/)、PHP、Python、または Rust の SDK ガイドを使います。
 
 ## エージェントが操作できる契約 {#agent-operable-by-contract}
 

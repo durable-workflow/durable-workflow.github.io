@@ -242,7 +242,7 @@ El propietario del lease y el número de intento son visibles para otros workers
 
 Desde Native Server 3.50.0, todos los workers deben enviarlo de forma predeterminada (`DW_WORKER_LEASE_CREDENTIAL=required`). Un token ausente u obsoleto se rechaza con `409 lease_credential_mismatch` (sesiones de worker: `409 stale_worker_registration`) y no cambia nada. Un worker que tiene un token se da de baja mediante `POST /api/worker/registrations/{worker_id}/deregister`. Registrarse de nuevo rota el token y libera los leases del registro reemplazado.
 
-Los SDK oficiales envían el token desde PHP 3.49.0, Python 2.42.0, Rust 5.11.0 y Go v0.32.0. Actualice los workers antes que el servidor. `DW_WORKER_LEASE_CREDENTIAL=declared` es un ajuste temporal de reversión que exige el token solo a los workers que declaran la capacidad `lease_registration_token`.
+Los SDK oficiales envían el token desde Go v0.32.0, PHP 3.49.0, Python 2.42.0 y Rust 5.11.0. Actualice los workers antes que el servidor. `DW_WORKER_LEASE_CREDENTIAL=declared` es un ajuste temporal de reversión que exige el token solo a los workers que declaran la capacidad `lease_registration_token`.
 
 Use Native Server 3.50.1 o posterior con workers de Rust en namespaces con nombre, y Rust SDK 5.11.1 o posterior para actividades con tiempo de espera de heartbeat. Ambas versiones corrigen la entrega provisional de actividades a los workers que envían el token.
 
@@ -394,7 +394,7 @@ Los latidos de actividad incluyen `can_continue` y `cancel_requested` para respo
 
 ## Códecs de cargas útiles {#payload-codecs}
 
-Toda cadena de bytes que cruza el protocolo lleva **`payload_codec`**, que identifica el formato del blob. V2 utiliza un único códec independiente del lenguaje, **`avro`**, para que cualquier SDK (PHP, Python, Go, TypeScript, Rust) pueda codificar y decodificar sin compartir runtime ni clave de aplicación. El servidor anuncia sus códecs en **`capabilities.payload_codecs`** de `GET /api/cluster/info`.
+Toda cadena de bytes que cruza el protocolo lleva **`payload_codec`**, que identifica el formato del blob. V2 utiliza un único códec independiente del lenguaje, **`avro`**, para que cualquier SDK (Go, PHP, Python, Rust, TypeScript) pueda codificar y decodificar sin compartir runtime ni clave de aplicación. El servidor anuncia sus códecs en **`capabilities.payload_codecs`** de `GET /api/cluster/info`.
 
 ### El códec `avro` {#the-avro-codec}
 

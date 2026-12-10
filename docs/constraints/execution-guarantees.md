@@ -140,7 +140,16 @@ final class ChargeCard extends Activity
 
 ### Service-mode activity identity {#service-activity-identity}
 
-For Rust service-mode activities, SDK **4.9.0 or newer** exposes the original optional `activity_execution_id()`, `workflow_id()` (instance) and `run_id()` through `ActivityContext`. Use the logical activity ID across retries; missing claim fields stay `None`, and a per-attempt task/attempt ID is not a replacement. The [Rust handler recipe](../polyglot/rust.md#activity-identity) derives a downstream key and explains older-Server, local-activity and Server-free-test limits. A key still needs an idempotent downstream API or durable effect ledger; these accessors do not provide resumable checkpoints.
+PHP service-mode activities expose the read-only nullable
+`ActivityContext::activityExecutionId` from the received claim, with `workflowId`
+and `runId` for the owning workflow and run. Keep the logical execution ID
+across retries. Missing identity stays `null`; a task, attempt or session ID is
+not a fallback. The [PHP identity guide](../polyglot/php.md#activity-identity)
+links the SDK-owned service-key example and defines absent, session,
+historical prepared-local, inline-local and Server-free cases. These accessors
+are public metadata, not claim authority. External effects still need
+downstream idempotency, distinct keys for different effects and outcome
+reconciliation.
 
 Python service-mode activities expose the read-only optional
 `activity.context().info.activity_execution_id`, with `workflow_id` and `run_id`
@@ -154,16 +163,7 @@ not claim authority, and does not make an external effect exactly once. Keep
 downstream idempotency, distinct keys for different effects and outcome
 reconciliation.
 
-PHP service-mode activities expose the read-only nullable
-`ActivityContext::activityExecutionId` from the received claim, with `workflowId`
-and `runId` for the owning workflow and run. Keep the logical execution ID
-across retries. Missing identity stays `null`; a task, attempt or session ID is
-not a fallback. The [PHP identity guide](../polyglot/php.md#activity-identity)
-links the SDK-owned service-key example and defines absent, session,
-historical prepared-local, inline-local and Server-free cases. These accessors
-are public metadata, not claim authority. External effects still need
-downstream idempotency, distinct keys for different effects and outcome
-reconciliation.
+For Rust service-mode activities, SDK **4.9.0 or newer** exposes the original optional `activity_execution_id()`, `workflow_id()` (instance) and `run_id()` through `ActivityContext`. Use the logical activity ID across retries; missing claim fields stay `None`, and a per-attempt task/attempt ID is not a replacement. The [Rust handler recipe](../polyglot/rust.md#activity-identity) derives a downstream key and explains older-Server, local-activity and Server-free-test limits. A key still needs an idempotent downstream API or durable effect ledger; these accessors do not provide resumable checkpoints.
 
 ## What Developers Must Make Idempotent
 

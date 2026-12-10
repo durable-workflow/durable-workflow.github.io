@@ -449,7 +449,7 @@ native Server [3.11.0](https://github.com/durable-workflow/server/releases/tag/3
 
 [実際の PHP/Python/Rust コールド Worker コホート](https://github.com/durable-workflow/server/issues/980#issuecomment-6865541932)は、コールド置換と繰り返し redrive で同じワークフロー定義/フィンガープリントを維持する必要があります。非ゼロ小数部を持つ元の `TimerFired` の観測時刻と、完全精度で解析した UTC 時点を比較し、元履歴を保持して元の callback 数、新しいタイマー ID、タイマー処理の再実行がないことを確認します。秒単位の表示では精度を検証できず、その結果を作るためにインストール済み環境の履歴を書き換えてはいけません。制御した時刻を使うソーステストは別の証拠です。
 
-公開済み SDK をインストールしたコールドワーカーの記録は、native Server 3.11.0 に対して Rust SDK 4.18.0、Python SDK 2.17.2、PHP SDK 3.18.3 のすべてで成功しています（[Server #980](https://github.com/durable-workflow/server/issues/980)）。Server はこれらのクロックをミリ秒精度で保存します。[Core の精度/参照の追跡](https://github.com/durable-workflow/workflow/issues/992)は [Server #980](https://github.com/durable-workflow/server/issues/980) の下で別扱いです。この変更は通常エントリーのクロック対応を宣言しない SDK にその対応を追加しません。変更のない SDK は番号合わせだけのリリースを必要としません。プロトコル、OpenAPI、カタログの形は変わりません。
+公開済み SDK をインストールしたコールドワーカーの記録は、native Server 3.11.0 に対して PHP SDK 3.18.3、Python SDK 2.17.2、Rust SDK 4.18.0 のすべてで成功しています（[Server #980](https://github.com/durable-workflow/server/issues/980)）。Server はこれらのクロックをミリ秒精度で保存します。[Core の精度/参照の追跡](https://github.com/durable-workflow/workflow/issues/992)は [Server #980](https://github.com/durable-workflow/server/issues/980) の下で別扱いです。この変更は通常エントリーのクロック対応を宣言しない SDK にその対応を追加しません。変更のない SDK は番号合わせだけのリリースを必要としません。プロトコル、OpenAPI、カタログの形は変わりません。
 
 ## スタンドアロンアクティビティを開始する {#standalone-activities}
 

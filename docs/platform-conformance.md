@@ -221,7 +221,7 @@ state. The separate
 `rust_replayed_instance_state_query_after_cold_restart` cell uses
 `register_replayed_workflow` and `register_replayed_query`, starts a fresh Rust
 worker process after a cold stop, restores durable history, and compares
-running, restored, and completed state through Rust, PHP, and Python callers.
+running, restored, and completed state through PHP, Python, and Rust callers.
 Both successful and failed query sequences capture history and workflow-command
 counts before the first successful measured query and must leave those counts
 unchanged.

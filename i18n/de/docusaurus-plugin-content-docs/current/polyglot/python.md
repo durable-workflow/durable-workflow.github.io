@@ -42,7 +42,7 @@ unten bleiben die direkten Wege ohne Sample App.
 
 Das SDK verwendet dasselbe dauerhafte Modell wie das PHP-Paket: Instanz-IDs, Lauf-IDs, Historienereignisse, Task-Warteschlangen und Typschlüssel sind sprachübergreifend gemeinsam. Ein Python-Worker kann Aktivitäten eines in PHP implementierten Workflows bedienen und umgekehrt.
 
-Den Fähigkeitsvergleich von Python SDK, PHP SDK, Rust SDK und `dw` bietet
+Den Fähigkeitsvergleich von PHP SDK, Python SDK, Rust SDK und `dw` bietet
 [Client- und Worker-Fähigkeiten](/docs/polyglot/cli-python-parity/).
 
 Konstruktorsignaturen, Rückgabetypen, Ausnahmeklassen und Metriknamen stehen
@@ -883,7 +883,7 @@ einfachen dauerhaften Timern die späteste aufgezeichnete Auslösezeit mit
 Millisekundengenauigkeit. Bei Gleichstand gibt die Uhr die aufgezeichnete Zeit
 des zuerst definierten Timers in ihrer ursprünglichen Genauigkeit zurück.
 
-Die veröffentlichten Versionen des Python-SDK, des PHP-SDK, des Rust-SDK und
+Die veröffentlichten Versionen des PHP-SDK, des Python-SDK, des Rust-SDK und
 des Workflow-Runners für externe Worker lieferten dieselbe Replay-Zeit für eine
 gemischte Gruppe aus Aktivität und Timer. Werden die aufgezeichneten Zeiten
 auf dieselbe kanonische Millisekunde gerundet, gibt die Uhr die Zeit des
@@ -893,10 +893,10 @@ zuerst definierten Elements mit ihrer ursprünglichen Genauigkeit zurück.
 Nach einer validierten dauerhaften Auswahl geben jedes SDK und der
 Workflow-Runner für externe Worker die aufgezeichnete Zeit des Ereignisses
 `SelectionResolved` zurück. Die Zeit behält ihre volle Genauigkeit, wenn ein
-anderes Element später fertig wird. Dafür sind Python SDK 2.30.0, Rust SDK
-4.29.0, PHP SDK 3.36.0 oder Workflow 2.46.5 nötig; ältere Versionen melden die
+anderes Element später fertig wird. Dafür sind PHP SDK 3.36.0, Python SDK
+2.30.0, Rust SDK 4.29.0 oder Workflow 2.46.5 nötig; ältere Versionen melden die
 Uhr nach einer Auswahl als nicht verfügbar.
-[Python-Prüfung](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326) · [PHP-Prüfung](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Rust-Prüfung](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Workflow-Prüfung](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
+[PHP-Prüfung](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Python-Prüfung](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326) · [Rust-Prüfung](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Workflow-Prüfung](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
 
 ##### Bedingungswartevorgänge {#condition-wait-clock}
 
@@ -979,10 +979,10 @@ behält den vorherigen Wert. Dazu gehört ein Wartevorgang mit geordneter
 Eingabe, dessen Worker die Zeitüberschreitung schreibt, wenn seine Aufgabe
 abgeschlossen ist.
 
-**Versionen.** Für die Uhr markierter Wartevorgänge sind Python SDK 2.32.0, PHP
-SDK 3.39.0 oder Rust SDK 5.1.0 mit nativem Server 3.34.0 oder Workflow 2.48.0
+**Versionen.** Für die Uhr markierter Wartevorgänge sind PHP SDK 3.39.0, Python
+SDK 2.32.0 oder Rust SDK 5.1.0 mit nativem Server 3.34.0 oder Workflow 2.48.0
 nötig. Für die Zeitüberschreitungsregel und die Regel des vorherigen Werts sind
-Python SDK 2.31.0, PHP SDK 3.37.0 oder Rust SDK 4.31.0 nötig. Die versionierte
+PHP SDK 3.37.0, Python SDK 2.31.0 oder Rust SDK 4.31.0 nötig. Die versionierte
 Uhr des Workflow-Runners für externe Worker folgt denselben Regeln. Die
 eingebettete Ausführung unter Workflow 2.48.0 zeichnet dasselbe
 `condition_wait_resolution_clock` auf, wenn ein Bedingungswartevorgang auf
@@ -1060,7 +1060,7 @@ Suchattribut-Aktualisierungen sowie lokale Aktivitäten. Bis Core für sie eine
 gespeicherte Zeit festlegt, ist eine Uhrlesung unmittelbar nach einem solchen
 Schritt weder zwischen Runnern noch in gemischten Flotten portabel:
 
-- Die SDKs im Service-Modus (Python, Rust und das PHP SDK) melden die Uhr dort
+- Die SDKs im Service-Modus (das PHP SDK, Python und Rust) melden die Uhr dort
   als nicht verfügbar.
 - In der eingebetteten Engine springt `Workflow::now()` zur aufgezeichneten Zeit
   des Schritts.
@@ -1090,8 +1090,8 @@ Workflow-Körper für Queries oder Updates nie neu auf.
 
 Offline-Replay (`replay()`, `Replayer.replay()`, `replay_history()`) übernimmt das Objekt der Aufgabe als `replay_clock_entry`. Das In-Memory-`WorkflowEnvironment` liefert keinen Träger, daher sind Einstiegslesevorgänge dort nicht verfügbar.
 
-**Release-Status.** Der Einstiegswert (alle drei SDKs) und die Regel für Queries und Validierungen (Python und Rust) erscheinen in Python-SDK 2.24.0, Rust-SDK 4.25.0 und
-PHP-SDK 3.32.0 und benötigen Server 3.6.0 oder neuer. Der Träger bei Query- und
+**Release-Status.** Der Einstiegswert (alle drei SDKs) und die Regel für Queries und Validierungen (Python und Rust) erscheinen in PHP-SDK 3.32.0, Python-SDK 2.24.0 und
+Rust-SDK 4.25.0 und benötigen Server 3.6.0 oder neuer. Der Träger bei Query- und
 Validierungsaufgaben erscheint in Server 3.30.0. Der Worker-Protokoll-Runner des
 eingebetteten Pakets (`WorkflowFiberRunner`) akzeptiert den Träger ab Workflow
 2.42.0: Sobald der Code, der den Runner erstellt, ihn übergibt, liefert
@@ -1111,10 +1111,10 @@ Diese APIs sind, soweit vorhanden, deterministisch, teilen aber keine gemeinsame
 
 | Autorenschnittstelle | Wiederholte Aufrufe und dauerhafte Schritte | Continue-as-new-Nachfolger |
 | --- | --- | --- |
-| Python `ctx.now()` | Bleibt auf der gespeicherten Startzeit dieses Runs, auch nach einem Timer oder einer Aktivität. | Verwendet den Startanker des Nachfolger-Runs. |
-| Python `ctx.replay_now()` | Beginnt beim Start des Runs und schreitet zur aufgezeichneten Zeit jedes unterstützten verarbeiteten Schritts fort. Siehe [Fortschreitende Replay-Uhr](#advancing-replay-clock). | Beginnt beim eigenen Start des Nachfolger-Runs. |
 | Embedded PHP `Workflow::now()` | Beginnt mit der Run-Startzeit und schreitet zur aufgezeichneten Ereigniszeit fort, die das Replay verarbeitet hat. Siehe [Workflow-Zeit](../features/timers.md#reading-deterministic-time). | Beginnt mit dem neuen Run und schreitet durch dessen verarbeitete Ereignisse fort. |
 | PHP im Service-Modus `WorkflowContext::replayNow()` | Gibt an unterstützten Schritten die aufgezeichnete Zeit zurück. | Beginnt beim eigenen Start des Nachfolger-Runs. |
+| Python `ctx.now()` | Bleibt auf der gespeicherten Startzeit dieses Runs, auch nach einem Timer oder einer Aktivität. | Verwendet den Startanker des Nachfolger-Runs. |
+| Python `ctx.replay_now()` | Beginnt beim Start des Runs und schreitet zur aufgezeichneten Zeit jedes unterstützten verarbeiteten Schritts fort. Siehe [Fortschreitende Replay-Uhr](#advancing-replay-clock). | Beginnt beim eigenen Start des Nachfolger-Runs. |
 | Rust im Service-Modus `WorkflowContext::replay_now()` | Gibt an unterstützten Schritten die aufgezeichnete Zeit zurück. | Beginnt beim eigenen Start des Nachfolger-Runs. |
 
 Die Uhren im Service-Modus teilen einen Vertrag. Das eingebettete `Workflow::now()` springt außerdem zur aufgezeichneten Zeit eines

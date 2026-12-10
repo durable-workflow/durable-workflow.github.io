@@ -242,7 +242,7 @@ Worker は `task` についてルート固有の想定をする前に `poll_stat
 
 Native Server 3.50.0 以降、すべてのワーカーは既定でこれを送信する必要があります（`DW_WORKER_LEASE_CREDENTIAL=required`）。トークンがない、または古い場合は `409 lease_credential_mismatch`（ワーカーセッションでは `409 stale_worker_registration`）で拒否され、何も変更されません。トークンを保持するワーカーは `POST /api/worker/registrations/{worker_id}/deregister` で登録を解除します。再登録するとトークンが更新され、置き換えられた登録のリースが解放されます。
 
-公式 SDK は PHP 3.49.0、Python 2.42.0、Rust 5.11.0、Go v0.32.0 からトークンを送信します。サーバーより先にワーカーを更新してください。`DW_WORKER_LEASE_CREDENTIAL=declared` はロールバック用の一時的な設定で、`lease_registration_token` 機能を宣言したワーカーにのみトークンを要求します。
+公式 SDK は Go v0.32.0、PHP 3.49.0、Python 2.42.0、Rust 5.11.0 からトークンを送信します。サーバーより先にワーカーを更新してください。`DW_WORKER_LEASE_CREDENTIAL=declared` はロールバック用の一時的な設定で、`lease_registration_token` 機能を宣言したワーカーにのみトークンを要求します。
 
 名前付き名前空間で Rust ワーカーを使う場合は Native Server 3.50.1 以降を、ハートビートタイムアウトのあるアクティビティには Rust SDK 5.11.1 以降を使用してください。どちらのリリースも、トークンを送信するワーカーへのアクティビティの暫定配信を修正します。
 
@@ -394,7 +394,7 @@ Native Server 3.50.0 以降、すべてのワーカーは既定でこれを送�
 
 ## ペイロードコーデック {#payload-codecs}
 
-Worker プロトコル境界を越える各ペイロードバイト文字列には、付属 blob の形式を示す **`payload_codec`** タグが付きます。v2 は言語中立な **`avro`** だけを使います。SDK（PHP、Python、Go、TypeScript、Rust）はランタイムやアプリケーションキーを共有せずエンコード・デコードできます。稼働中 Server は `GET /api/cluster/info` の **`capabilities.payload_codecs`** に対応コーデックを広告します。
+Worker プロトコル境界を越える各ペイロードバイト文字列には、付属 blob の形式を示す **`payload_codec`** タグが付きます。v2 は言語中立な **`avro`** だけを使います。SDK（Go、PHP、Python、Rust、TypeScript）はランタイムやアプリケーションキーを共有せずエンコード・デコードできます。稼働中 Server は `GET /api/cluster/info` の **`capabilities.payload_codecs`** に対応コーデックを広告します。
 
 ### `avro` コーデック {#the-avro-codec}
 

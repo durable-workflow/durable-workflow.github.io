@@ -33,7 +33,7 @@ function mobileNavigationReachabilityPlugin() {
 /** @type {import('@docusaurus/types').Config} */
 const config = {
   title: 'Durable Workflow',
-  tagline: 'Durable execution for PHP, Python, Rust, and Go.',
+  tagline: 'Durable execution for Go, PHP, Python, and Rust.',
   url: 'https://durable-workflow.com',
   baseUrl: '/',
   trailingSlash: true,
@@ -210,10 +210,10 @@ const config = {
           {
             type: 'custom-sdkSwitcher', position: 'left', label: 'SDKs',
             items: [
+              {label: 'Go', href: identityLinks.go, preview: true},
+              {label: 'PHP', href: identityLinks.php},
               {label: 'Python', href: identityLinks.python},
               {label: 'Rust', href: identityLinks.rust},
-              {label: 'PHP', href: identityLinks.php},
-              {label: 'Go', href: identityLinks.go, preview: true},
             ],
           },
           {href: identityLinks.github, label: 'GitHub', position: 'right'},

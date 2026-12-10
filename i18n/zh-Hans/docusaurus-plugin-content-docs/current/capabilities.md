@@ -25,11 +25,11 @@ keywords:
 | 接口或组件 | 受支持渠道 | 在本索引中的角色 |
 | --- | --- | --- |
 | CLI | 2.0 稳定版 | 机器可读的运维和诊断客户端。 |
+| Go SDK | 预览版 `v0.1.0` | 服务模式 `go.durable-workflow.com/sdk` 客户端及工作流和活动 Worker，面向自托管原生 Server。不适用于生产环境。要求 Go 1.26 或 1.27。 |
 | PHP SDK | 2.0 稳定版 | |
 | 嵌入式 Laravel 引擎 | 2.0 稳定版 | 独立的应用内 `durable-workflow/workflow` 部署模式，具有自己的编写运行时、持久化引擎、队列和重放。 |
 | Python SDK | 2.0 稳定版 | |
 | Rust SDK | 2.0 稳定版 | |
-| Go SDK | 预览版 `v0.1.0` | 服务模式 `go.durable-workflow.com/sdk` 客户端及工作流和活动 Worker，面向自托管原生 Server。不适用于生产环境。要求 Go 1.26 或 1.27。 |
 | Server | 2.0 稳定版 | 使用 PHP 实现、与语言无关的自托管运行时，提供 v2 控制平面和 Worker 协议。 |
 | Waterline | 2.0 稳定版 | |
 

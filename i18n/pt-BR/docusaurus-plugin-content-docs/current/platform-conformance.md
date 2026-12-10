@@ -224,8 +224,8 @@ reconstruído por replay. A célula separada
 `rust_replayed_instance_state_query_after_cold_restart` usa
 `register_replayed_workflow` e `register_replayed_query`, inicia um novo
 processo de worker Rust após uma parada a frio, restaura o histórico durável
-e compara o estado em andamento, restaurado e concluído por chamadores Rust,
-PHP e Python. Tanto sequências de consultas bem-sucedidas quanto com falha
+e compara o estado em andamento, restaurado e concluído por chamadores PHP,
+Python e Rust. Tanto sequências de consultas bem-sucedidas quanto com falha
 capturam as contagens de histórico e de comandos de workflow antes da primeira
 consulta medida bem-sucedida e devem deixar essas contagens inalteradas.
 

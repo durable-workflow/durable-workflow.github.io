@@ -242,7 +242,7 @@ Worker 应先按 `poll_status` 分支处理，再对 `task` 做路由专用假�
 
 从 Native Server 3.50.0 起，每个 worker 默认都必须发送它（`DW_WORKER_LEASE_CREDENTIAL=required`）。缺失或过期的令牌会以 `409 lease_credential_mismatch` 被拒绝（worker 会话为 `409 stale_worker_registration`），且不改变任何内容。持有令牌的 worker 通过 `POST /api/worker/registrations/{worker_id}/deregister` 注销。重新注册会轮换令牌，并释放被替换注册的租约。
 
-官方 SDK 从 PHP 3.49.0、Python 2.42.0、Rust 5.11.0 和 Go v0.32.0 起发送该令牌。请先升级 worker，再升级服务器。`DW_WORKER_LEASE_CREDENTIAL=declared` 是用于回滚的临时设置，只要求声明了 `lease_registration_token` 能力的 worker 发送令牌。
+官方 SDK 从 Go v0.32.0、PHP 3.49.0、Python 2.42.0 和 Rust 5.11.0 起发送该令牌。请先升级 worker，再升级服务器。`DW_WORKER_LEASE_CREDENTIAL=declared` 是用于回滚的临时设置，只要求声明了 `lease_registration_token` 能力的 worker 发送令牌。
 
 在命名命名空间中使用 Rust worker 时，请使用 Native Server 3.50.1 或更高版本；对于设置了心跳超时的活动，请使用 Rust SDK 5.11.1 或更高版本。这两个版本都修复了向发送令牌的 worker 进行的临时活动投递。
 
@@ -394,7 +394,7 @@ Worker 应先按 `poll_status` 分支处理，再对 `task` 做路由专用假�
 
 ## 负载编解码器 {#payload-codecs}
 
-跨 Worker 协议边界的每个负载字节串都标有 **`payload_codec`**，指明附带 blob 的格式。v2 使用同一个语言无关编解码器 **`avro`**，使任一 SDK（PHP、Python、Go、TypeScript、Rust）都能在不共享运行时或应用密钥的情况下编码和解码负载。运行中的服务器在 `GET /api/cluster/info` 的 **`capabilities.payload_codecs`** 下声明编解码器支持。
+跨 Worker 协议边界的每个负载字节串都标有 **`payload_codec`**，指明附带 blob 的格式。v2 使用同一个语言无关编解码器 **`avro`**，使任一 SDK（Go、PHP、Python、Rust、TypeScript）都能在不共享运行时或应用密钥的情况下编码和解码负载。运行中的服务器在 `GET /api/cluster/info` 的 **`capabilities.payload_codecs`** 下声明编解码器支持。
 
 ### `avro` 编解码器 {#the-avro-codec}
 

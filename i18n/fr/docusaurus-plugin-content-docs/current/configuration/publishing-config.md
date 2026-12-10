@@ -249,8 +249,8 @@ des activités, des requêtes et des validations de mises à jour qu'il exécute
 pour la journalisation d'audit, les tags de métriques, le contexte de tenant ou le traçage que vous voulez
 écrire une seule fois plutôt que dans chaque workflow et chaque activité. La forme des hooks correspond à celle
 des intercepteurs des SDK
-[Python](../polyglot/python.md#worker-interceptors),
-[PHP](../polyglot/php.md#worker-interceptors) et
+[PHP](../polyglot/php.md#worker-interceptors),
+[Python](../polyglot/python.md#worker-interceptors) et
 [Rust](../polyglot/rust.md#worker-interceptors).
 
 Listez les classes d'intercepteurs sous `workflows.v2.interceptors` dans

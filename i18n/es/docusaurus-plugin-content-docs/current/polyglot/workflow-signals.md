@@ -230,7 +230,7 @@ worker.register_workflow("orders.approver", |ctx, input| async move {
 });
 ```
 
-Añade `.run_id(run_id)` en Rust, `run_id=` en Python o `runId:` en PHP para
+Añade `runId:` en PHP, `run_id=` en Python o `.run_id(run_id)` en Rust para
 enviar la señal solo a una ejecución del destino.
 
 Ejecuta el comando por sí solo. No puede formar parte de un grupo paralelo ni

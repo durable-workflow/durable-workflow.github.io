@@ -429,10 +429,10 @@ comandos de instalação e exemplos entre linguagens.
 
 - [Configuração do Server](/docs/polyglot/server): implantação do servidor independente
 - [Referência da API do Server](/docs/polyglot/server-api-reference): `GET /api/cluster/info` e manifestos de protocolo
+- [SDK Go (prévia)](/docs/polyglot/go) — cliente e worker Go, prévia publicada `v0.1.0`. [Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - [SDK PHP](/docs/polyglot/php): cliente e worker PHP
 - [SDK Python](/docs/polyglot/python): cliente e worker Python
 - [SDK Rust](/docs/polyglot/rust): cliente e worker Rust
-- [SDK Go (prévia)](/docs/polyglot/go) — cliente e worker Go, prévia publicada `v0.1.0`. [Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - [CLI](/docs/polyglot/cli): interface de linha de comando
 - [Guia de migração](/docs/migration): migração da v1 para a v2
 - [`docs/api-stability.md` do Workflow PHP](https://github.com/durable-workflow/workflow/blob/main/docs/api-stability.md): estabilidade específica do pacote Workflow PHP

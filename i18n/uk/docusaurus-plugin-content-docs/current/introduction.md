@@ -17,7 +17,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 # Вступ {#introduction}
 
 Durable Workflow 2.0 зберігає стан та історію workflow поза короткочасними
-процесами застосунку. Завдяки цьому worker на PHP, Python, Rust або Go може
+процесами застосунку. Завдяки цьому worker на Go, PHP, Python або Rust може
 безпечно продовжити роботу після перезапуску. Якщо ви тут уперше, почніть із
 [швидкого старту Durable Workflow 2.0](/docs/quickstart/). Він допоможе довести
 один workflow до стану `completed`, перш ніж ви перейдете до докладного
@@ -74,8 +74,8 @@ Rust доступні на рівних умовах, а кожен прикла
 - **Середовище виконання** відповідає за збережений стан, запис команд та
   історії, зіставлення завдань, timer, розклади, namespace та протоколи з
   власного розгортання ваша команда.
-- **Worker застосунку** виконують код workflow та activity через PHP,
-  Python або Rust SDK чи [попередню версію Go SDK](/docs/polyglot/go/). Їх можна розгортати разом із застосунком або як
+- **Worker застосунку** виконують код workflow та activity через
+  [попередню версію Go SDK](/docs/polyglot/go/) чи PHP, Python або Rust SDK. Їх можна розгортати разом із застосунком або як
   незалежні сервіси та масштабувати окремо від середовища виконання.
 - **Клієнти й інструменти оператора** запускають, перевіряють та керують
   тим самим станом через клієнти SDK, CLI `dw`, HTTP API,
@@ -98,8 +98,8 @@ Worker відновлюють рішення workflow із збережених 
 ## Вивчайте відповідні приклади {#learn-from-the-matching-examples}
 
 - **Сервісний режим та кілька мов:** скористайтеся
-  [швидким стартом](/docs/quickstart/) і посібником PHP, Python, Rust або
-  [Go (попередня версія)](/docs/polyglot/go/) SDK.
+  [швидким стартом](/docs/quickstart/) і посібником
+  [Go (попередня версія)](/docs/polyglot/go/), PHP, Python або Rust SDK.
 
 ## Контракт для роботи агентів {#agent-operable-by-contract}
 

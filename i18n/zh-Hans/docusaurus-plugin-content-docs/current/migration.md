@@ -145,7 +145,7 @@ v2 配置向后兼容。如果 v1 中发布了 `config/workflow.php`，它仍可
 
 这些选项有合理默认值，仅在需要非默认行为时配置。详情参见[配置](/docs/configuration/options/)。
 
-**负载编解码器默认值改为 `avro`。** v1 默认使用仅 PHP 可用的 `Workflow\Serializers\Y::class`；v2 默认使用语言中立的 `avro`，让 Python、Go 和 TypeScript Worker 无需共享 PHP 运行时即可解码负载。新 v2 工作流唯一受支持的编解码器是 `avro`。新启动的 v2 工作流将标记为 `payload_codec = "avro"`。
+**负载编解码器默认值改为 `avro`。** v1 默认使用仅 PHP 可用的 `Workflow\Serializers\Y::class`；v2 默认使用语言中立的 `avro`，让 Go、Python 和 TypeScript Worker 无需共享 PHP 运行时即可解码负载。新 v2 工作流唯一受支持的编解码器是 `avro`。新启动的 v2 工作流将标记为 `payload_codec = "avro"`。
 
 如果从 v1 发布的 `config/workflows.php` 中有 `'serializer' => Workflow\Serializers\Y::class`，v2 仍读取该值，让迁移诊断能够指出它，但新 v2 工作流负载仍解析为 Avro。升级后运行 `php artisan workflow:v2:doctor`，它会将旧编解码器设置标记为 v1 排空/导入相关问题。
 

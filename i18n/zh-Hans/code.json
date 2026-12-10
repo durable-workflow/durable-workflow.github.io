@@ -39,7 +39,7 @@
     "message": "阅读英文版"
   },
   "homepage.tagline": {
-    "message": "面向 PHP、Python、Rust 和 Go 的持久执行。"
+    "message": "面向 Go、PHP、Python 和 Rust 的持久执行。"
   },
   "homepage.getStarted": {
     "message": "开始使用"
@@ -48,7 +48,7 @@
     "message": "选择部署方式"
   },
   "homepage.features.languages.title": {
-    "message": "使用 PHP、Python、Rust 或 Go 开发"
+    "message": "使用 Go、PHP、Python 或 Rust 开发"
   },
   "homepage.features.languages.description": {
     "message": "通过官方 SDK 编写客户端、工作流和活动，共享公开协议与可跨语言使用的 Avro 数据格式。"

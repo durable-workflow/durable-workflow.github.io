@@ -1,11 +1,11 @@
 ---
 sidebar_position: 6
 title: Options d’activité selon le SDK
-description: Faire correspondre les options de file, de nouvelle tentative et de timeout des activités entre les SDK PHP, Rust et Python, avec leurs unités et le champ du Server que chacune définit.
+description: Faire correspondre les options de file, de nouvelle tentative et de timeout des activités entre les SDK PHP, Python et Rust, avec leurs unités et le champ du Server que chacune définit.
 tags:
   - PHP
-  - Rust
   - Python
+  - Rust
   - activities
 keywords:
   - options d’activité
@@ -18,7 +18,7 @@ keywords:
 # Options d’activité selon le SDK {#activity-options-across-sdks}
 
 Un workflow écrit dans un langage peut appeler une activité exécutée par un worker dans un
-autre langage. Les SDK PHP, Rust et Python nomment certaines options d’activité différemment et
+autre langage. Les SDK PHP, Python et Rust nomment certaines options d’activité différemment et
 utilisent des unités différentes, mais chaque option définit le même champ de la commande
 `schedule_activity`. Le Server applique ce champ de la même façon, quel que soit le SDK qui
 l’a envoyé.
@@ -43,6 +43,23 @@ $receipt = $context->activity('payments.capture', [$orderId], [
 ]);
 ```
 
+```python
+from durable_workflow import ActivityRetryPolicy
+
+receipt = yield ctx.schedule_activity(
+    "payments.capture",
+    [order_id],
+    queue="payments",
+    start_to_close_timeout=30,
+    schedule_to_close_timeout=600,
+    retry_policy=ActivityRetryPolicy(
+        max_attempts=5,
+        backoff_seconds=[1, 2, 4, 8],
+        non_retryable_error_types=["CardDeclined"],
+    ),
+)
+```
+
 ```rust
 use std::time::Duration;
 
@@ -65,42 +82,25 @@ let receipt: String = ctx
     .await?;
 ```
 
-```python
-from durable_workflow import ActivityRetryPolicy
-
-receipt = yield ctx.schedule_activity(
-    "payments.capture",
-    [order_id],
-    queue="payments",
-    start_to_close_timeout=30,
-    schedule_to_close_timeout=600,
-    retry_policy=ActivityRetryPolicy(
-        max_attempts=5,
-        backoff_seconds=[1, 2, 4, 8],
-        non_retryable_error_types=["CardDeclined"],
-    ),
-)
-```
-
 ## Correspondance des options {#option-mapping}
 
 En PHP, les options sont les clés du tableau d’options passé à `$context->activity()`. En
-Rust, ce sont des méthodes de `ActivityOptions` et `ActivityRetryPolicy`, passées à
-`ctx.activity_with_options` ou `ctx.activity_typed_with_options`. En Python, ce sont des
-arguments nommés de `ctx.schedule_activity()`, et les champs de nouvelle tentative se trouvent
-sur `ActivityRetryPolicy`. Chaque option définit le
+Python, ce sont des arguments nommés de `ctx.schedule_activity()`, et les champs de nouvelle
+tentative se trouvent sur `ActivityRetryPolicy`. En Rust, ce sont des méthodes de
+`ActivityOptions` et `ActivityRetryPolicy`, passées à `ctx.activity_with_options` ou
+`ctx.activity_typed_with_options`. Chaque option définit le
 [champ de `schedule_activity`](./worker-protocol.md#command-types) de la dernière colonne.
 
-| Option | PHP | Rust | Python | Champ du Server |
+| Option | PHP | Python | Rust | Champ du Server |
 | --- | --- | --- | --- | --- |
-| File de tâches | `'queue' => 'payments'` | `.task_queue("payments")` | `queue="payments"` | `queue` |
-| Tentatives, la première comprise | `'retry_policy' => ['max_attempts' => 5]` | `ActivityRetryPolicy::new(5)` | `ActivityRetryPolicy(max_attempts=5)` | `retry_policy.max_attempts` |
-| Délais avant les nouvelles tentatives | `'backoff_seconds' => [1, 2, 4]` dans `retry_policy`, en secondes entières | `.backoff_intervals([..])` avec des valeurs `Duration`, ou `.exponential_backoff(initial, coefficient, maximum)` | `backoff_seconds=[1, 2, 4]`, en secondes entières, ou `ActivityRetryPolicy.exponential(..)` | `retry_policy.backoff_seconds` |
-| Types d’échec jamais retentés | `'non_retryable_error_types' => [..]` dans `retry_policy` | `.non_retryable_error_types([..])` ou `.non_retryable_error_type(..)` | `non_retryable_error_types=[..]` | `retry_policy.non_retryable_error_types` |
-| Une tentative, du début à la fin | `'start_to_close_timeout' => 30` | `.start_to_close_timeout(Duration)` | `start_to_close_timeout=30` | `start_to_close_timeout` |
-| Attente dans la file avant le début d’une tentative | `'schedule_to_start_timeout' => 60` | `.schedule_to_start_timeout(Duration)` | `schedule_to_start_timeout=60` | `schedule_to_start_timeout` |
-| L’activité entière, toutes tentatives comprises | `'schedule_to_close_timeout' => 600` | `.schedule_to_close_timeout(Duration)` | `schedule_to_close_timeout=600` | `schedule_to_close_timeout` |
-| Intervalle maximal entre deux heartbeats | `'heartbeat_timeout' => 15` | `.heartbeat_timeout(Duration)` | `heartbeat_timeout=15` | `heartbeat_timeout` |
+| File de tâches | `'queue' => 'payments'` | `queue="payments"` | `.task_queue("payments")` | `queue` |
+| Tentatives, la première comprise | `'retry_policy' => ['max_attempts' => 5]` | `ActivityRetryPolicy(max_attempts=5)` | `ActivityRetryPolicy::new(5)` | `retry_policy.max_attempts` |
+| Délais avant les nouvelles tentatives | `'backoff_seconds' => [1, 2, 4]` dans `retry_policy`, en secondes entières | `backoff_seconds=[1, 2, 4]`, en secondes entières, ou `ActivityRetryPolicy.exponential(..)` | `.backoff_intervals([..])` avec des valeurs `Duration`, ou `.exponential_backoff(initial, coefficient, maximum)` | `retry_policy.backoff_seconds` |
+| Types d’échec jamais retentés | `'non_retryable_error_types' => [..]` dans `retry_policy` | `non_retryable_error_types=[..]` | `.non_retryable_error_types([..])` ou `.non_retryable_error_type(..)` | `retry_policy.non_retryable_error_types` |
+| Une tentative, du début à la fin | `'start_to_close_timeout' => 30` | `start_to_close_timeout=30` | `.start_to_close_timeout(Duration)` | `start_to_close_timeout` |
+| Attente dans la file avant le début d’une tentative | `'schedule_to_start_timeout' => 60` | `schedule_to_start_timeout=60` | `.schedule_to_start_timeout(Duration)` | `schedule_to_start_timeout` |
+| L’activité entière, toutes tentatives comprises | `'schedule_to_close_timeout' => 600` | `schedule_to_close_timeout=600` | `.schedule_to_close_timeout(Duration)` | `schedule_to_close_timeout` |
+| Intervalle maximal entre deux heartbeats | `'heartbeat_timeout' => 15` | `heartbeat_timeout=15` | `.heartbeat_timeout(Duration)` | `heartbeat_timeout` |
 
 L’option de file s’appelle `queue` en PHP et en Python, et `task_queue` en Rust. Toutes trois
 définissent le même champ `queue`.
@@ -120,13 +120,13 @@ Le Server enregistre chaque timeout et chaque délai de nouvelle tentative en se
   autres que les secondes nécessitent PHP SDK 3.9.0 ou une version ultérieure. Chaque valeur
   est arrondie à la seconde entière supérieure, et le timeout d’une activité doit être d’au
   moins une seconde. `backoff_seconds` liste des secondes entières.
-- En **Rust**, les timeouts et les délais sont des valeurs `std::time::Duration`. Chacun est
-  arrondi à la seconde entière supérieure : `Duration::from_millis(100)` devient donc une
-  seconde. Un timeout doit être strictement positif.
 - En **Python**, les timeouts sont des secondes entières et doivent être d’au moins une
   seconde. `backoff_seconds` liste des secondes entières. `ActivityRetryPolicy.exponential(..)`
   et les champs `initial_interval_seconds` et `maximum_interval_seconds` acceptent des fractions
   de seconde, et chaque délai généré est arrondi à la seconde entière supérieure.
+- En **Rust**, les timeouts et les délais sont des valeurs `std::time::Duration`. Chacun est
+  arrondi à la seconde entière supérieure : `Duration::from_millis(100)` devient donc une
+  seconde. Un timeout doit être strictement positif.
 
 `max_attempts` compte toutes les tentatives, la première comprise. Quand il y a plus de
 nouvelles tentatives que de délais, le dernier délai se répète : cinq tentatives avec
@@ -146,6 +146,14 @@ use DurableWorkflow\Exception\ActivityFailure;
 throw ActivityFailure::nonRetryable('ledger.period_closed', 'The ledger period is closed.');
 ```
 
+**Python**
+
+```python
+from durable_workflow import ActivityFailure
+
+raise ActivityFailure("ledger.period_closed", "The ledger period is closed.", non_retryable=True)
+```
+
 **Rust**
 
 ```rust
@@ -156,14 +164,6 @@ return Err(ActivityError::new("ledger.period_closed", "The ledger period is clos
     .into());
 ```
 
-**Python**
-
-```python
-from durable_workflow import ActivityFailure
-
-raise ActivityFailure("ledger.period_closed", "The ledger period is closed.", non_retryable=True)
-```
-
 Une activité peut aussi signaler le même type sans activer l’indicateur d’arrêt. Pour arrêter les tentatives depuis le workflow, indiquez `ledger.period_closed` dans `non_retryable_error_types`. La comparaison porte sur le type complet et respecte la casse, pour les activités distantes comme pour les activités locales. Consultez `exception_type` et `non_retryable` dans l’événement terminal `ActivityFailed` de l’historique.
 
 Les essais avec les SDK installés ont confirmé le type signalé et une seule tentative. [PHP et Rust](https://github.com/durable-workflow/.github/issues/530#issuecomment-7358919036) · [Python](https://github.com/durable-workflow/.github/issues/530#issuecomment-7357036617)
@@ -171,8 +171,8 @@ Les essais avec les SDK installés ont confirmé le type signalé et une seule t
 ## Pages associées {#related-pages}
 
 - [Durées dans le SDK PHP](./php.md#durations)
-- [Délais de nouvelle tentative des activités dans le SDK Rust](./rust.md#activity-retry-backoff)
 - [SDK Python](./python.md)
+- [Délais de nouvelle tentative des activités dans le SDK Rust](./rust.md#activity-retry-backoff)
 - [Types de commandes du protocole worker](./worker-protocol.md#command-types)
 - [Enregistrer les handlers du pont Laravel](./php.md#laravel-bridge-handlers), pour que le
   worker PHP serve les activités appelées depuis d’autres langages

@@ -278,7 +278,7 @@ Laravel 服务模式 Worker 只处理 `config/durable-workflow.php` 中 `handler
 Registered and polling: runtime=localhost:8080 namespace=default queue=php-workers workflows=[orders.process] activities=[orders.charge, orders.refund] credential_role=worker.
 ```
 
-请确认部署所需的每个类型都出现在 `workflows=[...]` 或 `activities=[...]` 中，包括 Rust 或 Python 工作流调用的活动。Worker 还会以 `worker.registered_and_polling` 记录相同的值，并在日志上下文中包含 `workflow_types` 和 `activity_types`，以便部署检查从日志中读取。`handlers` 列表为空时，Worker 会拒绝启动。PHP、Rust 和 Python 工作流传给同一活动的选项如何对应，见[各 SDK 的活动选项](./activity-options.md)。
+请确认部署所需的每个类型都出现在 `workflows=[...]` 或 `activities=[...]` 中，包括 Rust 或 Python 工作流调用的活动。Worker 还会以 `worker.registered_and_polling` 记录相同的值，并在日志上下文中包含 `workflow_types` 和 `activity_types`，以便部署检查从日志中读取。`handlers` 列表为空时，Worker 会拒绝启动。PHP、Python 和 Rust 工作流传给同一活动的选项如何对应，见[各 SDK 的活动选项](./activity-options.md)。
 
 ## Worker 拦截器 {#worker-interceptors}
 

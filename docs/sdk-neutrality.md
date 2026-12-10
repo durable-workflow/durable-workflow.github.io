@@ -78,11 +78,11 @@ The official-SDK roster is intentionally narrow:
 
 | Language | Posture | Published package | Conformance authority |
 | --- | --- | --- | --- |
+| Go | `approved_prototype` | `go.durable-workflow.com/sdk` (preview), see the [Go SDK guide](/docs/polyglot/go/) | [Go version-marker replay preview](pathname:///platform-conformance/go-replay-preview-scenarios.json), actor `go_sdk_runtime`. [Go v0 qualification plan](https://github.com/durable-workflow/sdk-go/issues/1) |
 | PHP | `priority` | [`durable-workflow/sdk`](https://packagist.org/packages/durable-workflow/sdk) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), actors `sdk_php`, `php_sdk_client`, and `php_worker` |
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json), actor `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), actors `rust_sdk`, `rust_worker`, and `rust_sdk_client` |
 | TypeScript | `demand_driven` | None | Public contracts must remain implementable in TypeScript without protocol redesign. |
-| Go | `approved_prototype` | `go.durable-workflow.com/sdk` (preview), see the [Go SDK guide](/docs/polyglot/go/) | [Go version-marker replay preview](pathname:///platform-conformance/go-replay-preview-scenarios.json), actor `go_sdk_runtime`. [Go v0 qualification plan](https://github.com/durable-workflow/sdk-go/issues/1) |
 | Java | `demand_driven` | None | Public contracts must remain implementable in Java without protocol redesign. |
 | .NET | `demand_driven` | None | Public contracts must remain implementable in .NET without protocol redesign. |
 

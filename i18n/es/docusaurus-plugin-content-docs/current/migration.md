@@ -224,7 +224,7 @@ comportamiento predeterminado. Consulta [Configuración](/docs/configuration/opt
 
 **El códec de carga predeterminado pasa a `avro`.** v1 usaba por defecto
 `Workflow\Serializers\Y::class`, exclusivo de PHP. v2 usa `avro`, independiente
-del lenguaje, para que workers Python, Go y TypeScript decodifiquen cargas sin
+del lenguaje, para que workers Go, Python y TypeScript decodifiquen cargas sin
 compartir PHP. `avro` es el único códec admitido para workflows v2 nuevos, que
 quedan etiquetados con `payload_codec = "avro"`.
 

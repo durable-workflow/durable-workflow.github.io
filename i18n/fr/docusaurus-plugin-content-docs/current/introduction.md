@@ -16,7 +16,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 # Introduction {#introduction}
 
-Durable Workflow 2.0 conserve l’état et l’historique des workflows en dehors des processus applicatifs de courte durée. Les workers PHP, Python, Rust et Go peuvent ainsi reprendre leur travail après un redémarrage. Pour une première visite, commencez par le [démarrage rapide](/docs/quickstart/) : vous obtiendrez un workflow `completed` avant de consulter l’[index des fonctionnalités](/docs/capabilities/).
+Durable Workflow 2.0 conserve l’état et l’historique des workflows en dehors des processus applicatifs de courte durée. Les workers Go, PHP, Python et Rust peuvent ainsi reprendre leur travail après un redémarrage. Pour une première visite, commencez par le [démarrage rapide](/docs/quickstart/) : vous obtiendrez un workflow `completed` avant de consulter l’[index des fonctionnalités](/docs/capabilities/).
 
 ## Choisir un modèle de déploiement {#choose-a-deployment-model}
 
@@ -46,7 +46,7 @@ Le parcours local auto-hébergé utilise des packages et des images publiés, sa
 
 Un déploiement en mode service comporte trois éléments :
 
-- **Les workers applicatifs** exécutent le code des workflows et des activités avec les SDK PHP, Python ou Rust, ou la [préversion du SDK Go](/docs/polyglot/go/). Ils peuvent être déployés avec l’application ou comme services indépendants, et dimensionnés séparément du runtime.
+- **Les workers applicatifs** exécutent le code des workflows et des activités avec la [préversion du SDK Go](/docs/polyglot/go/) ou les SDK PHP, Python ou Rust. Ils peuvent être déployés avec l’application ou comme services indépendants, et dimensionnés séparément du runtime.
 - **Les clients et outils d’exploitation** démarrent, inspectent et commandent le même état géré par le runtime, avec les clients SDK, la CLI `dw`, les API HTTP, les schémas lisibles par machine, Waterline et les interfaces pour agents.
 
 ## Un contrat public d’exécution durable {#one-public-durable-execution-contract}
@@ -57,7 +57,7 @@ Les workers de workflows reconstruisent leurs décisions à partir des commandes
 
 ## Utiliser les exemples adaptés {#learn-from-the-matching-examples}
 
-- **Mode service et plusieurs langages :** utilisez le [démarrage rapide](/docs/quickstart/) et le guide du SDK PHP, Python, Rust ou [Go (préversion)](/docs/polyglot/go/).
+- **Mode service et plusieurs langages :** utilisez le [démarrage rapide](/docs/quickstart/) et le guide du SDK [Go (préversion)](/docs/polyglot/go/), PHP, Python ou Rust.
 
 La galerie intégrée est destinée aux applications Laravel.
 

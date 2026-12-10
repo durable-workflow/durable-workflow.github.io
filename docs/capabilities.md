@@ -26,11 +26,11 @@ not this capability summary.
 | Surface | Supported channel | Role in this index |
 | --- | --- | --- |
 | CLI | 2.0 stable | Machine-readable operator and diagnostic client. |
+| Go SDK | Preview `v0.1.0` | Service-mode `go.durable-workflow.com/sdk` client and workflow/activity worker for a self-hosted native Server. Not for production use. Requires Go 1.26 or 1.27. |
 | PHP SDK | 2.0 stable | |
 | Embedded Laravel engine | 2.0 stable | Separate in-application `durable-workflow/workflow` deployment mode with its own authoring runtime, persistence engine, queues, and replay. |
 | Python SDK | 2.0 stable | |
 | Rust SDK | 2.0 stable | |
-| Go SDK | Preview `v0.1.0` | Service-mode `go.durable-workflow.com/sdk` client and workflow/activity worker for a self-hosted native Server. Not for production use. Requires Go 1.26 or 1.27. |
 | Server | 2.0 stable | Self-hosted, PHP-implemented language-neutral runtime for the v2 control-plane and worker protocols. |
 | Waterline | 2.0 stable | |
 

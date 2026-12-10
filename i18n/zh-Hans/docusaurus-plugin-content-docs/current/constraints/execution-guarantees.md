@@ -112,7 +112,7 @@ final class ChargeCard extends Activity
 
 ### 服务模式活动标识 {#service-activity-identity}
 
-Rust 服务模式活动可通过 SDK **4.9.0 或更新版本**的 `ActivityContext` 取得原始可选值 `activity_execution_id()`、`workflow_id()`（实例）和 `run_id()`。跨重试使用逻辑活动 ID；claim 缺失字段保持为 `None`，不能用每次尝试的 task/attempt ID 代替。[Rust 处理函数示例](../polyglot/rust.md#activity-identity)生成外部键，并解释旧 Server、本地活动及无 Server 测试的边界。键仍需要支持幂等性的外部 API 或持久化副作用账本；这些方法不提供可恢复检查点。
+PHP 服务模式活动提供来自收到的领取的只读可空 `ActivityContext::activityExecutionId`，以及所属工作流和运行的 `workflowId`、`runId`。请在重试间保持逻辑执行 ID。缺失的标识保持 `null`；任务、尝试或会话 ID 不能作为回退。[PHP 标识指南](../polyglot/php.md#activity-identity)链接 SDK 服务键示例，并定义缺失、会话、历史 prepared-local、inline-local 和 Server-free 情况。这些访问器是公开元数据，不是领取权限。外部副作用仍需要目标系统的幂等性、不同副作用的不同键和结果核对。
 
 Python 服务模式活动提供只读的可选字段
 `activity.context().info.activity_execution_id`，以及所属工作流实例和运行的 `workflow_id`
@@ -123,7 +123,7 @@ Python 服务模式活动提供只读的可选字段
 不是 claim 权限，也不会使外部副作用恰好发生一次。请保留下游幂等性、不同副作用使用
 不同键，以及结果对账。
 
-PHP 服务模式活动提供来自收到的领取的只读可空 `ActivityContext::activityExecutionId`，以及所属工作流和运行的 `workflowId`、`runId`。请在重试间保持逻辑执行 ID。缺失的标识保持 `null`；任务、尝试或会话 ID 不能作为回退。[PHP 标识指南](../polyglot/php.md#activity-identity)链接 SDK 服务键示例，并定义缺失、会话、历史 prepared-local、inline-local 和 Server-free 情况。这些访问器是公开元数据，不是领取权限。外部副作用仍需要目标系统的幂等性、不同副作用的不同键和结果核对。
+Rust 服务模式活动可通过 SDK **4.9.0 或更新版本**的 `ActivityContext` 取得原始可选值 `activity_execution_id()`、`workflow_id()`（实例）和 `run_id()`。跨重试使用逻辑活动 ID；claim 缺失字段保持为 `None`，不能用每次尝试的 task/attempt ID 代替。[Rust 处理函数示例](../polyglot/rust.md#activity-identity)生成外部键，并解释旧 Server、本地活动及无 Server 测试的边界。键仍需要支持幂等性的外部 API 或持久化副作用账本；这些方法不提供可恢复检查点。
 
 ## 开发者需要保证哪些操作幂等 {#what-developers-must-make-idempotent}
 

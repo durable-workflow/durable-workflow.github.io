@@ -17,8 +17,8 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 # Introdução {#introduction}
 
 O Durable Workflow 2.0 mantém o estado e o histórico dos workflows fora dos
-processos de curta duração da aplicação. Assim, workers de PHP, Python, Rust
-e Go podem retomar o trabalho com segurança após um reinício. Comece pelo
+processos de curta duração da aplicação. Assim, workers de Go, PHP, Python
+e Rust podem retomar o trabalho com segurança após um reinício. Comece pelo
 [Guia de início rápido](/docs/quickstart/) para levar um workflow ao estado
 `completed` antes de consultar o [Índice de capacidades](/docs/capabilities/).
 
@@ -70,8 +70,8 @@ Uma implantação no modo de serviço tem três partes:
 - **O ambiente de execução** mantém o estado durável, os comandos e o
   histórico, a atribuição de tarefas, os temporizadores, os agendamentos, os
   gerenciados. Sua equipe opera o ambiente quando administra o Server.
-- **Os workers da aplicação** executam workflows e atividades pelos SDKs de
-  PHP, Python ou Rust, ou pela [prévia do SDK Go](/docs/polyglot/go/). Eles podem ser implantados junto com a aplicação ou
+- **Os workers da aplicação** executam workflows e atividades pela
+  [prévia do SDK Go](/docs/polyglot/go/) ou pelos SDKs de PHP, Python ou Rust. Eles podem ser implantados junto com a aplicação ou
   como serviços independentes e escalar separadamente do ambiente.
 - **Os clientes e as ferramentas de operação** iniciam, inspecionam e
   controlam o mesmo estado pelos SDKs, pelo CLI `dw`, pelas APIs HTTP, pelos
@@ -95,7 +95,7 @@ um SDK.
 
 - **Modo de serviço e várias linguagens:** siga o
   [Guia de início rápido](/docs/quickstart/) e o guia do SDK escolhido:
-  PHP, Python, Rust ou [Go (prévia)](/docs/polyglot/go/).
+  [Go (prévia)](/docs/polyglot/go/), PHP, Python ou Rust.
 
 A galeria integrada é voltada ao Laravel.
 
