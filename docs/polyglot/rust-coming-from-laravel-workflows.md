@@ -158,10 +158,10 @@ Add Durable Workflow to your Laravel for Rust application.
 cargo add durable-workflow-laravel
 ```
 
-The integration re-exports the core SDK as `durable_workflow_laravel::durable_workflow`. An application scaffolded with `laravel new --rust` already has Laravel for Rust and Serde with `derive`. Integration 0.5.0 requires Laravel for Rust 0.2.0. Update a `0.1` framework requirement to `=0.2.0` and keep your app’s enabled features. For an app created by hand, add the framework dependencies if needed.
+The integration re-exports the core SDK as `durable_workflow_laravel::durable_workflow`. An application scaffolded with `laravel new --rust` already has Laravel for Rust and Serde with `derive`. Integration 0.6.0 requires Laravel for Rust 0.3.0. Update a `0.2` framework requirement to `=0.3.0` and keep your app’s enabled features. For an app created by hand, add the framework dependencies if needed.
 
 ```sh
-cargo add laravel-rust@=0.2.0 --rename laravel
+cargo add laravel-rust@=0.3.0 --rename laravel
 cargo add serde --features derive
 ```
 

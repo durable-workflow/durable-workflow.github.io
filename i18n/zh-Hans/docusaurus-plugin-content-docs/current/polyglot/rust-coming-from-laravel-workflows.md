@@ -123,10 +123,10 @@ let approve = workflows
 cargo add durable-workflow-laravel
 ```
 
-集成以 `durable_workflow_laravel::durable_workflow` 的名称重新导出核心 SDK。通过 `laravel new --rust` 创建的应用已经包含 Laravel for Rust 和启用了 `derive` 的 Serde。集成 0.5.0 需要 Laravel for Rust 0.2.0。如果应用的框架版本要求为 `0.1`，请改为 `=0.2.0`，并保留应用中已启用的特性。对于手动创建的应用，请按需添加依赖。
+集成以 `durable_workflow_laravel::durable_workflow` 的名称重新导出核心 SDK。通过 `laravel new --rust` 创建的应用已经包含 Laravel for Rust 和启用了 `derive` 的 Serde。集成 0.6.0 需要 Laravel for Rust 0.3.0。如果应用的框架版本要求为 `0.2`，请改为 `=0.3.0`，并保留应用中已启用的特性。对于手动创建的应用，请按需添加依赖。
 
 ```sh
-cargo add laravel-rust@=0.2.0 --rename laravel
+cargo add laravel-rust@=0.3.0 --rename laravel
 cargo add serde --features derive
 ```
 
