@@ -584,10 +584,10 @@ final class LedgerActivities
 ```
 
 Both directions follow the cross-language paths that the
-[sample app's polyglot stack](https://github.com/durable-workflow/sample-app/tree/main/polyglot)
+[polyglot conformance stack](https://github.com/durable-workflow/.github/tree/main/conformance/polyglot)
 runs in CI against the published Server and SDKs, with a
-[PHP worker](https://github.com/durable-workflow/sample-app/blob/main/polyglot/php_worker/worker.php)
-and a [Rust worker](https://github.com/durable-workflow/sample-app/blob/main/polyglot/rust_worker/src/main.rs).
+[PHP worker](https://github.com/durable-workflow/.github/blob/main/conformance/polyglot/php_worker/worker.php)
+and a [Rust worker](https://github.com/durable-workflow/.github/blob/main/conformance/polyglot/rust_worker/src/main.rs).
 The two Laravel integrations run the same SDK `Worker` types.
 
 ## Add a Laravel Go application
@@ -718,8 +718,8 @@ worker with the same arguments. When a process should not wait forever,
 an `ActivityFailed` whose `failure['timeout_kind']` names the deadline, as the
 PDF workflow does.
 
-The sample app tests these cases with the published packages. Its
-[activity suites](https://github.com/durable-workflow/sample-app/blob/main/polyglot/activities/README.md)
+The polyglot conformance suites test these cases with the published packages.
+The [activity suites](https://github.com/durable-workflow/.github/blob/main/conformance/polyglot/activities/README.md)
 cover all nine PHP, Python and Rust directions. In one, workflows wait with an
 activity that no running worker handles; new workers start, run each activity
 once, and complete the original workflows. In another, an activity worker is
@@ -754,7 +754,7 @@ activity has a stable identity to deduplicate on:
   `ctx.activity_execution_id()` in Rust. The documented pattern falls back to
   a business key when it is not available, as `payments.charge` does.
 
-The sample app's external-effects suite runs this in every PHP, Python and Rust
+The polyglot conformance external-effects suite runs this in every PHP, Python and Rust
 direction: an activity commits an effect under an operation key, its worker is
 killed, and the retry produces exactly one business effect. See
 [logical activity identity](/docs/polyglot/php/#activity-identity) and its
@@ -911,8 +911,8 @@ DURABLE_WORKFLOW_NAMESPACE=default DURABLE_WORKFLOW_TOKEN=dev-token \
 ```
 
 Stop either worker while a PDF workflow is running and start it again: the
-run continues where it was. For a fuller reference, the sample app's
-[polyglot Compose file](https://github.com/durable-workflow/sample-app/blob/main/polyglot/docker-compose.yml)
+run continues where it was. For a fuller reference, the
+[polyglot conformance Compose file](https://github.com/durable-workflow/.github/blob/main/conformance/polyglot/docker-compose.yml)
 runs the native Server on MySQL with PHP, Python and Rust workers on their own
 queues and a Waterline service.
 

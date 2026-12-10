@@ -16,7 +16,8 @@ keywords:
 
 # MCP Workflow Surface
 
-The sample app exposes the reference Durable Workflow v2 MCP server at:
+The [embedded Sample App gallery](./sample-app.md#embedded-laravel-gallery)
+exposes the reference Durable Workflow v2 MCP server at:
 
 ```text
 /mcp/workflows

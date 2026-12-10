@@ -425,7 +425,7 @@ beschreibt [Nachrichtenströme](./message-streams.md).
 
 ## Dieses Muster ausführen {#run-this-pattern}
 
-Der per Webhook gestartete Workflow in der [Beispielanwendung](/docs/sample-app)
+Der per Webhook gestartete Workflow in der [eingebetteten Galerie der Beispielanwendung](/docs/sample-app#embedded-laravel-gallery)
 ist die ausführbare Referenz für das hier beschriebene Warten auf benannte
 Signale:
 

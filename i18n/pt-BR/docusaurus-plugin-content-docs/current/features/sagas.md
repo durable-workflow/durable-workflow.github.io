@@ -187,7 +187,7 @@ $this->setContinueWithError(true);
 
 ## Executar este padrão {#run-this-pattern}
 
-A saga do agente de viagens orientada por sinais da [Sample App](/docs/sample-app) é a referência executável desta página. Clone a aplicação de exemplo, configure `OPENAI_API_KEY` e execute:
+A saga do agente de viagens orientada por sinais da [galeria embutida da Sample App](/docs/sample-app#embedded-laravel-gallery) é a referência executável desta página. Faça checkout do commit da galeria conforme descrito nessa página, configure `OPENAI_API_KEY` e execute:
 
 ```bash
 php artisan app:ai

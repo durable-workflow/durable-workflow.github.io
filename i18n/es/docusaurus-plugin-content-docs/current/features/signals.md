@@ -326,7 +326,7 @@ Para esperar un predicado sobre estado duradero, consulta [Esperas por condició
 
 ## Ejecutar este patrón {#run-this-pattern}
 
-El workflow iniciado mediante webhook de la [Aplicación de ejemplo](/docs/sample-app) es la referencia ejecutable de la espera de señales con nombre:
+El workflow iniciado mediante webhook de la [galería integrada de la aplicación de ejemplo](/docs/sample-app#embedded-laravel-gallery) es la referencia ejecutable de la espera de señales con nombre:
 
 ```bash
 php artisan app:webhook

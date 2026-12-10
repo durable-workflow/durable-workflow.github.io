@@ -39,7 +39,8 @@ Durable Workflow v2 дає людині змогу вивчити модель �
 
 ## Локальний інтерфейс MCP {#local-mcp-surface}
 
-[Sample app](/docs/sample-app) надає Laravel MCP-сервер за
+[Вбудована галерея Sample App](/docs/sample-app#embedded-laravel-gallery)
+надає Laravel MCP-сервер за
 `/mcp/workflows`. Це еталонна інтеграція ШІ-клієнта для локальної розробки
 workflow v2. Сторінка [Інтерфейс MCP Workflow](/docs/mcp-workflows) визначає
 кінцеву точку, набір інструментів, безпечні базові перевірки workflow

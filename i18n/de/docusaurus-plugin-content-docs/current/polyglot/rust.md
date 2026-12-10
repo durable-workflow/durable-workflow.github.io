@@ -8,7 +8,7 @@ tags:
   - workers
   - polyglot
 keywords:
-  - sample-app-playground
+  - sample-app
   - Rust SDK
   - durable-workflow-Crate
   - Rust-Worker
@@ -50,25 +50,27 @@ noch keine Zeitplanverwaltung. Verwenden Sie den
 [2.0-Fähigkeitsindex](/docs/capabilities/), statt identischen Funktionsumfang
 aller SDKs anzunehmen.
 
-## Die lokale Testumgebung der Sample App ausprobieren {#try-the-local-sample-app-playground}
+## Die Sample App ausprobieren {#try-the-sample-app}
 
-<!-- docs-example id="sdk.rust.sample-app-playground" -->
+Die Sample App enthält zwei Rust-Anwendungen:
+[`rust-axum`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-axum), eine axum-Anwendung, und
+[`rust-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-laravel), eine Anwendung mit Laravel for Rust. Beide
+führen ihren Workflow mit dem Rust-SDK aus. Klonen Sie die Sample App oder
+[öffnen Sie sie in GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
+und führen Sie Folgendes aus:
+
+<!-- docs-example id="sdk.rust.sample-app-rust-axum" -->
 ```bash
-scripts/playground rust
+scripts/dev rust-axum
 ```
 
-Die lokale Testumgebung erzeugt Workflow- und Aktivitätsquellcode unter der
-Verantwortung des Aufrufers, wählt aktuelle stabile Artefakte und startet die
-veröffentlichten Server- und Waterline-Versionen. Vor dem Workflow-Start wartet
-sie auf eine Worker-Registrierung, deren Identität, Workflow-Typ, Aktivitätstyp
-und Task-Warteschlange zum erzeugten Vertrag passen. Erfolg erfordert das
-erwartete abgeschlossene Ergebnis und die Historie. Danach gibt das Terminal
-den genauen lokalen Waterline-Lauflink und den Pfad zum strukturierten
-JSON-Nachweis aus.
+Der Befehl startet einen lokalen Server und Waterline, danach die Anwendung und
+ihren Worker. Die README der Anwendung nennt die Dateien, die Sie zuerst lesen
+sollten, und `scripts/dev test rust-axum` führt das gemeinsame
+Bestellfreigabe-Szenario gegen sie aus.
+Für `rust-laravel` führen Sie `scripts/dev rust-laravel` aus.
 
-Dieses bewusst kleine, auf Transport ausgerichtete Gerüst verwendet
-`serde_json::Value`. Es ist nicht der einzige empfohlene Rust-Anwendungsvertrag.
-Fahren Sie mit dem vorhandenen [Beispiel für typisierte Ein-/Ausgaben](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs),
+Für gezielte SDK-Beispiele fahren Sie mit dem vorhandenen [Beispiel für typisierte Ein-/Ausgaben](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs),
 dem [Aktivitätsrichtlinienbeispiel für Wiederholung, Timeout, Heartbeat und terminale Fehler](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/activity_options.rs)
 und dem [Beispiel lokaler Aktivitäten](https://github.com/durable-workflow/sdk-rust/blob/3.1.0/examples/local_activities.rs)
 fort. Paket, Repository-Beispiel und generierte API-Referenz unten bleiben die

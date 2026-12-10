@@ -16,22 +16,35 @@ keywords:
 
 https://github.com/durable-workflow/sample-app
 
-これは組み込み Laravel のギャラリーです。安定版 Durable Workflow 2.0 リリース系列で構築した Laravel 13 サンプルアプリケーションで、GitHub Codespace で実行できるワークフローを備えています。デプロイモデルが**組み込み Laravel**で、Laravel のキュー実行と Waterline を一緒に調べたい場合の出発点です。
+サンプルアプリには、言語とフレームワークごとに一つずつ標準アプリケーションがあります。各アプリはその言語の Durable Workflow SDK を使って Durable Workflow Server に接続し、すべてのアプリが同じ注文承認ワークフローを実装しているため、互いに比較できます。
 
-ランタイムに合った例を選んでください。
+| アプリ | 言語 | フレームワーク |
+| --- | --- | --- |
+| [`go-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/go-laravel) | Go | Laravel for Go |
+| [`go-nethttp`](https://github.com/durable-workflow/sample-app/tree/main/apps/go-nethttp) | Go | `net/http` |
+| [`php-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/php-laravel) | PHP | Laravel、サービスモード |
+| [`python-django`](https://github.com/durable-workflow/sample-app/tree/main/apps/python-django) | Python | Django |
+| [`rust-axum`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-axum) | Rust | axum |
+| [`rust-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-laravel) | Rust | Laravel for Rust |
 
-| デプロイモデル | 例への経路 |
-| --- | --- |
-| セルフホストのサービスモード | ローカル Server に対する PHP、Python、Rust の公開成果物による完全な例には、[Durable Workflow 2.0 クイックスタート](/docs/quickstart/)を使います。 |
-| 組み込み Laravel | このギャラリーと[組み込みのインストール](/docs/installation/)に進みます。 |
+リポジトリをクローンするか、[GitHub Codespaces で開き](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)、`scripts/dev` でアプリを実行します。
 
-このギャラリーは Laravel 内で動くエンジンのエンドツーエンドの証拠であり、サービスモードや多言語デプロイの汎用スターターアプリではありません。組み込み機能が現実的な Laravel 検証を最初に受ける場所であり、このサイトが Laravel ネイティブのパターンを示す際に複製する情報源です。共有したい durable-workflow パターンがある場合は、[サンプルを貢献する](/docs/contribute-a-sample)ガイドが提出手順を説明しています。
+```bash
+scripts/dev list           # the apps and their ports
+scripts/dev python-django  # Server + Waterline, then the app and its worker
+```
+
+各アプリの README に、最初に読むべきファイルが載っています。[apps README](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md) は、共通のシナリオと、すべてのアプリが実装する契約を説明しています。一つの SDK で最初のワークフローを作るには、[Durable Workflow 2.0 クイックスタート](/docs/quickstart/)を使ってください。
+
+## 組み込み Laravel ギャラリー {#embedded-laravel-gallery}
+
+このページの残りでは、組み込み Laravel ギャラリーを説明します。これは組み込みの Durable Workflow 2.0 エンジン上で動く Laravel 13 アプリケーションです。ギャラリーはリポジトリの main ブランチから外されたため、ここでの手順では、ギャラリーを含む最後のコミットである [`181454c`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2) を使います。ギャラリーは今後変更されません。自分の Laravel アプリケーションに組み込みエンジンを追加するには、[組み込みのインストール](/docs/installation/)を使ってください。
 
 > Laravel 12 / Durable Workflow 1.x 版をお探しですか。[`Laravel-12` ブランチ](https://github.com/durable-workflow/sample-app/tree/Laravel-12)に保存されています。v1 パターン（`Workflow\Workflow`、`yield activity(...)`、`Workflow\Activity` など）を参照する古いブログ記事やチュートリアルは、そのブランチを対象とします。
 
-## サンプルギャラリー {#sample-gallery}
+### サンプルギャラリー {#sample-gallery}
 
-各エントリは、サンプルが教えるパターン、実行するワークフロークラス、artisan コマンド、実行のコミットを証明する Waterline 画面を示します。ギャラリーは sample-app リポジトリの README「Sample Index」を複製します。サンプルの追加・移動時は、README とギャラリーをまとめて変更します。
+各エントリは、サンプルが教えるパターン、実行するワークフロークラス、artisan コマンド、実行のコミットを証明する Waterline 画面を示します。
 
 | パターン | ワークフロークラス | コマンド | Waterline 画面 |
 |---------|----------------|---------|------------------|
@@ -46,7 +59,7 @@ https://github.com/durable-workflow/sample-app
 
 Waterline 画面欄は、正常な実行で見えるはずのイベントを示します。ローカル実行で一つ欠けていれば、その差分が Worker 側または環境の問題を絞り込む最短経路です。
 
-## パターンページとの相互リンク {#pattern-page-cross-links}
+### パターンページとの相互リンク {#pattern-page-cross-links}
 
 このサイトのパターンページは、各機能を実行するサンプルワークフローへ直接リンクします。この表でパターンページから対応する実行可能なワークフローへ進めます。
 
@@ -64,7 +77,13 @@ Waterline 画面欄は、正常な実行で見えるはずのイベントを示�
 
 **手順 1**
 
-このリポジトリの main ブランチから Codespace を作成します。
+このリポジトリをフォークします。コミット `181454c` を指すブランチをフォークにプッシュし、そのブランチからフォーク上に Codespace を作成します。
+
+```bash
+git clone https://github.com/<your-account>/sample-app.git
+cd sample-app
+git push origin 181454c522448ea756ef1dc4e40137585f296ce2:refs/heads/embedded-laravel
+```
 
 ![Codespace の作成](https://user-images.githubusercontent.com/1130888/233664377-f300ad50-5436-4bb8-b172-c52e12047264.png)
 
@@ -181,7 +200,7 @@ php artisan workflow:v2:history-export {workflow-instance-id} --run-id={workflow
 
 エクスポートの `selected_run` ブロックは、`waits_projection_source`、`timeline_projection_source`、`timers_projection_source`、`lineage_projection_source` を含みます。`links` ブロックにも `projection_source` があり、`links.parents` / `links.children` は、まず選択実行の型付き系譜履歴から取得します。そのため、ローカル実験中に可変リンク行がずれても、子ワークフローと continue-as-new の関係がバンドル内で見えます。系譜行が古い可変の互換性データだけで残っている場合、エクスポート中に追加のリンクメタデータを黙って復元せず、`history_authority = mutable_open_fallback` と `diagnostic_only = true` を付けます。
 
-## AI ワークフローのメッセージストリーム {#ai-workflow-message-streams}
+### AI ワークフローのメッセージストリーム {#ai-workflow-message-streams}
 
 繰り返し AI や人間の入力を受けるワークフローは、正式な v2 メッセージストリームファサードを記述パターンとして使うべきです。
 
@@ -207,7 +226,7 @@ vendor/bin/phpunit
 
 これでワークフローを作成し、テストできます。
 
-## AI クライアント用 MCP サーバー {#ai-client-mcp-server}
+### AI クライアント用 MCP サーバー {#ai-client-mcp-server}
 
 サンプルアプリは `/mcp/workflows` に Laravel MCP サーバーも公開します。これは Durable Workflow v2 の AI クライアントインターフェースのリファレンスです。エージェントは Waterline をスクレイピングせず、構造化されたワークフロー検出、開始、ステータス、出力、最近の型付き履歴、失敗の事実を取得できます。
 

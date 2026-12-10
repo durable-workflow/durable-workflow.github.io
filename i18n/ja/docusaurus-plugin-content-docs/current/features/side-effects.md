@@ -99,7 +99,7 @@ $setting = sideEffect(fn () => cache('feature.flag'));
 
 ## このパターンの実行 {#run-this-pattern}
 
-[サンプルアプリ](/docs/sample-app)の経過時間ワークフローは、時刻の読み取りを `sideEffect()` 内で行う実行可能な参照例です。
+[サンプルアプリの組み込みギャラリー](/docs/sample-app#embedded-laravel-gallery)の経過時間ワークフローは、時刻の読み取りを `sideEffect()` 内で行う実行可能な参照例です。
 
 ```bash
 php artisan app:elapsed

@@ -216,8 +216,9 @@ $this->setContinueWithError(true);
 ## Run this pattern
 
 The signal-driven travel-agent saga in the
-[Sample App](/docs/sample-app) is the runnable reference for this
-page. Clone the sample app, set `OPENAI_API_KEY`, and run:
+[embedded Sample App gallery](/docs/sample-app#embedded-laravel-gallery) is the runnable reference for this
+page. Check out the gallery's commit as that page describes, set
+`OPENAI_API_KEY`, and run:
 
 ```bash
 php artisan app:ai

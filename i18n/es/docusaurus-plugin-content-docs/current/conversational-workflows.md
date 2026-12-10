@@ -23,12 +23,12 @@ runtime embebido de Laravel. Combina funcionalidades que tienen sus propias guí
 historial. Los workers en modo servicio usan las mismas primitivas a través de
 sus [guías de SDK](./polyglot/deployment-modes.md). La aplicación de ejemplo
 también ejecuta esta conversación en un worker del SDK de PHP; consulta
-[Conversación en un worker de PHP en modo servicio](https://github.com/durable-workflow/sample-app#conversation-on-a-php-service-mode-worker)
+[Conversación en un worker de PHP en modo servicio](https://github.com/durable-workflow/sample-app/blob/181454c522448ea756ef1dc4e40137585f296ce2/README.md#conversation-on-a-php-service-mode-worker)
 (`php artisan app:service-mode-conversation`).
 
 El código fuente es `ConversationWorkflow` en la
-[aplicación de ejemplo](./sample-app.md), en
-[`app/Workflows/Conversation`](https://github.com/durable-workflow/sample-app/tree/main/app/Workflows/Conversation).
+[galería integrada de la aplicación de ejemplo](./sample-app.md#embedded-laravel-gallery), en
+[`app/Workflows/Conversation`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2/app/Workflows/Conversation).
 Usa un modelo falso determinista, por lo que no necesita una cuenta de un
 proveedor de IA ni secretos. Es una referencia del patrón de durabilidad, no un
 chatbot de producción, y no promete nada sobre latencia ni escala.

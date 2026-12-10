@@ -294,7 +294,7 @@ Route::post('/orders/{order}/approve', function (Request $request, Order $order)
 
 ## このパターンの実行 {#run-this-pattern}
 
-[サンプルアプリ](/docs/sample-app)の Webhook 起動ワークフローは、このページの名前付きシグナル待機を実行できる参照例です。
+[サンプルアプリの組み込みギャラリー](/docs/sample-app#embedded-laravel-gallery)の Webhook 起動ワークフローは、このページの名前付きシグナル待機を実行できる参照例です。
 
 ```bash
 php artisan app:webhook

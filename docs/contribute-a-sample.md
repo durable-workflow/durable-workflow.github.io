@@ -13,6 +13,17 @@ keywords:
 
 # Contribute a Sample
 
+:::note
+
+The embedded Laravel gallery is frozen at commit
+[`181454c`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2)
+and no longer accepts samples. The Sample App now holds
+[standard apps](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md),
+one for each language and framework, that all follow one contract. This page
+describes the contract the embedded gallery used.
+
+:::
+
 The [Sample App](/docs/sample-app) is the canonical place to show
 what a Durable Workflow pattern looks like in a real Laravel project.
 If you have a pattern that would help other engineers — a saga shape we
@@ -34,7 +45,7 @@ review until the gaps are filled.
    sample is worth merging *before* the contributor invests in a PR.
 2. **Pick a pattern surface that does not already exist in the sample
    index.** The
-   [README sample index](https://github.com/durable-workflow/sample-app#sample-index)
+   [README sample index](https://github.com/durable-workflow/sample-app/blob/181454c522448ea756ef1dc4e40137585f296ce2/README.md#example-index)
    names every covered pattern. If your idea collapses to "a different
    spelling of the simple workflow," that is not a new sample — that
    is a documentation tweak on `App\Workflows\Simple\SimpleWorkflow`.

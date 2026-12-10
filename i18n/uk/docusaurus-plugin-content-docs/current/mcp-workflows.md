@@ -16,7 +16,8 @@ keywords:
 
 # Інтерфейс workflow MCP {#mcp-workflow-surface}
 
-Sample App надає еталонний MCP-сервер Durable Workflow v2 за адресою:
+[Вбудована галерея Sample App](./sample-app.md#embedded-laravel-gallery)
+надає еталонний MCP-сервер Durable Workflow v2 за адресою:
 
 ```text
 /mcp/workflows

@@ -7,7 +7,7 @@ tags:
   - workers
   - polyglot
 keywords:
-  - sample-app-playground
+  - sample-app
   - Durable Workflow PHP SDK
   - PHP リモート Worker
   - PHP スタンドアロン Server クライアント
@@ -15,14 +15,16 @@ keywords:
 
 # PHP SDK {#php-sdk}
 
-## ローカルの Sample App プレイグラウンドを試す {#try-the-local-sample-app-playground}
+## Sample App を試す {#try-the-sample-app}
 
-<!-- docs-example id="sdk.php.sample-app-playground" -->
+Sample App の [`php-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/php-laravel) アプリは、PHP SDK を使ってサービスモードでワークフローを実行する標準的な Laravel アプリケーションです。Sample App をクローンするか、[GitHub Codespaces で開き](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)、次を実行します。
+
+<!-- docs-example id="sdk.php.sample-app-php-laravel" -->
 ```bash
-scripts/playground php
+scripts/dev php-laravel
 ```
 
-ローカルプレイグラウンドは呼び出し元が所有するワークフローとアクティビティのソースを生成し、現在の安定版成果物を選択し、公開された Server と Waterline を起動します。ID、ワークフロー型、アクティビティ型、タスクキューが生成した契約と一致する Worker 登録を待ってから、ワークフローを開始します。成功には期待した完了結果と履歴が必要です。その後、ターミナルは正確なローカル Waterline 実行リンクと構造化 JSON 証跡のパスを表示します。
+このコマンドはローカルの Server と Waterline を起動し、続いてアプリとその Worker を起動します。アプリの README に最初に読むべきファイルが載っており、`scripts/dev test php-laravel` は共通の注文承認シナリオをアプリに対して実行します。
 
 Sample App を使わず既存プロジェクトへ SDK を追加したい利用者には、以下のパッケージ所有のクイックスタートと API リファレンスが直接の経路です。
 

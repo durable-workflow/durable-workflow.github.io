@@ -8,7 +8,7 @@ tags:
   - workers
   - polyglot
 keywords:
-  - sample-app-playground
+  - sample-app
   - SDK Rust
   - crate durable-workflow
   - worker Rust
@@ -49,23 +49,26 @@ Ele ainda não declara suporte a gerenciamento de agendamentos. Use o
 [Índice de capacidades 2.0](/docs/capabilities/) em vez de presumir que todos
 os SDKs têm a mesma abrangência de recursos.
 
-## Experimentar o playground local da Sample App {#try-the-local-sample-app-playground}
+## Experimentar a Sample App {#try-the-sample-app}
 
-<!-- docs-example id="sdk.rust.sample-app-playground" -->
+A Sample App tem duas aplicações Rust:
+[`rust-axum`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-axum), uma aplicação axum, e
+[`rust-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-laravel), uma aplicação Laravel para Rust. Ambas
+executam seu workflow com o SDK Rust. Clone a Sample App ou
+[abra-a no GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
+e execute:
+
+<!-- docs-example id="sdk.rust.sample-app-rust-axum" -->
 ```bash
-scripts/playground rust
+scripts/dev rust-axum
 ```
 
-O playground local gera código de workflow e atividade pertencente ao chamador,
-seleciona os artefatos estáveis atuais e inicia o Server e Waterline publicados.
-Ele aguarda um registro de worker cuja identidade, tipo de workflow, tipo de
-atividade e fila correspondam ao contrato gerado antes de iniciar o workflow.
-O sucesso exige o resultado concluído esperado e o histórico; então o terminal
-imprime o link local exato da execução no Waterline e o caminho para evidências JSON estruturadas.
+O comando inicia um Server e um Waterline locais e, em seguida, a aplicação e
+seu worker. O README da aplicação lista os arquivos para ler primeiro, e
+`scripts/dev test rust-axum` executa nela o cenário compartilhado de aprovação de pedidos.
+Para `rust-laravel`, execute `scripts/dev rust-laravel`.
 
-Esse scaffold intencionalmente pequeno e focado no transporte usa
-`serde_json::Value`; ele não é o único contrato recomendado para aplicações
-Rust. Continue com o
+Para exemplos focados no SDK, continue com o
 [exemplo existente de entrada/saída tipada](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs),
 o [exemplo de política de atividade com novas tentativas, timeout, heartbeat e falha terminal](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/activity_options.rs)
 e o [exemplo de atividade local](https://github.com/durable-workflow/sdk-rust/blob/3.1.0/examples/local_activities.rs)

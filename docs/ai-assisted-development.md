@@ -38,7 +38,8 @@ Default agent prompts should fetch `/llms.txt` or `/llms-full.txt` for stable
 
 ## Local MCP Surface
 
-The [sample app](/docs/sample-app) exposes a Laravel MCP server at
+The [embedded sample app gallery](/docs/sample-app#embedded-laravel-gallery)
+exposes a Laravel MCP server at
 `/mcp/workflows`. It is the reference AI-client integration for local v2
 workflow development. The dedicated [MCP Workflow Surface](/docs/mcp-workflows)
 page defines the endpoint, tool set, safe smoke workflows, and report shape.

@@ -187,7 +187,7 @@ $this->setContinueWithError(true);
 
 ## Dieses Muster ausführen {#run-this-pattern}
 
-Die signalgesteuerte Reisebüro-Saga in der [Beispielanwendung](/docs/sample-app) ist die ausführbare Referenz dieser Seite. Klonen Sie die Anwendung, setzen Sie `OPENAI_API_KEY` und führen Sie Folgendes aus:
+Die signalgesteuerte Reisebüro-Saga in der [eingebetteten Galerie der Beispielanwendung](/docs/sample-app#embedded-laravel-gallery) ist die ausführbare Referenz dieser Seite. Checken Sie den Commit der Galerie wie dort beschrieben aus, setzen Sie `OPENAI_API_KEY` und führen Sie Folgendes aus:
 
 ```bash
 php artisan app:ai

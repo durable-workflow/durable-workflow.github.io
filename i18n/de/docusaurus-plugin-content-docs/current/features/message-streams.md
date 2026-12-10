@@ -230,7 +230,7 @@ welcher Lauf gerade den Strom-Cursor besitzt.
 
 ## Dieses Muster ausführen {#run-this-pattern}
 
-Der Reiseassistenten-Workflow in der [Beispielanwendung](/docs/sample-app)
+Der Reiseassistenten-Workflow in der [eingebetteten Galerie der Beispielanwendung](/docs/sample-app#embedded-laravel-gallery)
 ist die ausführbare Referenz für die hier beschriebene Inbox-/Outbox-Struktur:
 
 ```bash

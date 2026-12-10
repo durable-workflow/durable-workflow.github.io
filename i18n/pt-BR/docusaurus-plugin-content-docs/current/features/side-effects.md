@@ -99,8 +99,8 @@ Esse comportamento é intencional: o instantâneo fica congelado para garantir o
 
 ## Execute este padrão {#run-this-pattern}
 
-O workflow de tempo decorrido no
-[aplicativo de exemplo](/docs/sample-app) é a referência executável para
+O workflow de tempo decorrido na
+[galeria embutida do aplicativo de exemplo](/docs/sample-app#embedded-laravel-gallery) é a referência executável para
 manter as leituras do relógio dentro de `sideEffect()`:
 
 ```bash

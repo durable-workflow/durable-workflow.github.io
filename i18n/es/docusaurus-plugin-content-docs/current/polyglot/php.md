@@ -7,7 +7,7 @@ tags:
   - workers
   - polyglot
 keywords:
-  - sample-app-playground
+  - sample-app
   - SDK de PHP de Durable Workflow
   - worker remoto PHP
   - cliente PHP del servidor independiente
@@ -20,20 +20,23 @@ del framework: ofrece cliente del plano de control, autenticación, transporte,
 códec público de cargas útiles, manejador de reproducción y ciclo de vida
 gestionado de workers remotos sin necesitar Laravel ni el paquete del motor integrado.
 
-## Probar el entorno local de Sample App {#try-the-local-sample-app-playground}
+## Probar la Sample App {#try-the-sample-app}
 
-<!-- docs-example id="sdk.php.sample-app-playground" -->
+La aplicación [`php-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/php-laravel) de la Sample App es una
+aplicación Laravel estándar que ejecuta su workflow con el SDK de PHP en modo
+servicio. Clona la Sample App o
+[ábrela en GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
+y ejecuta:
+
+<!-- docs-example id="sdk.php.sample-app-php-laravel" -->
 ```bash
-scripts/playground php
+scripts/dev php-laravel
 ```
 
-El entorno local genera código de workflow y actividad propiedad del usuario,
-selecciona los artefactos estables actuales e inicia Server y Waterline
-publicados. Antes de iniciar el workflow, espera un registro de worker cuya
-identidad, tipo de workflow, tipo de actividad y cola coincidan con el contrato
-generado. El éxito exige el resultado completado y el historial esperados;
-después el terminal imprime el enlace local exacto a la ejecución en Waterline
-y la ruta a la evidencia JSON estructurada.
+El comando inicia un Server y Waterline locales y, después, la aplicación y su
+worker. El README de la aplicación indica qué archivos leer primero, y
+`scripts/dev test php-laravel` ejecuta contra ella el escenario compartido de
+aprobación de pedidos.
 
 El inicio rápido y la referencia de API mantenidos por el paquete siguen siendo
 la ruta directa para añadir el SDK a un proyecto existente sin Sample App.

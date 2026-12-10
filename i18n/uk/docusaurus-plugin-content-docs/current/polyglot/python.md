@@ -6,7 +6,7 @@ tags:
   - workers
   - polyglot
 keywords:
-  - sample-app-playground
+  - sample-app
   - Python SDK
   - durable_workflow Client
   - worker Python
@@ -21,20 +21,21 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 скасовувати workflow через control-plane API та реєструватися як worker
 для виконання завдань workflow й activity.
 
-## Спробуйте локальний майданчик Sample App {#try-the-local-sample-app-playground}
+## Спробуйте Sample App {#try-the-sample-app}
 
-<!-- docs-example id="sdk.python.sample-app-playground" -->
+Застосунок [`python-django`](https://github.com/durable-workflow/sample-app/tree/main/apps/python-django) у Sample App — це
+проєкт Django, який виконує свій workflow за допомогою Python SDK. Клонуйте Sample App або
+[відкрийте його в GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
+і виконайте:
+
+<!-- docs-example id="sdk.python.sample-app-python-django" -->
 ```bash
-scripts/playground python
+scripts/dev python-django
 ```
 
-Локальний майданчик генерує вихідний код workflow й activity, який належить
-користувачу, вибирає поточні стабільні артефакти та запускає опубліковані
-Server і Waterline. Перед запуском workflow чекає реєстрації worker з
-ідентичністю, типами workflow/activity й чергою, відповідними згенерованому
-контракту. Успіх потребує очікуваних завершеного результату й історії.
-Термінал показує точне локальне посилання виконання Waterline та шлях
-до структурованих доказів JSON.
+Команда запускає локальні Server і Waterline, а потім застосунок та його worker.
+README застосунку перелічує файли, з яких варто почати читання, а
+`scripts/dev test python-django` запускає на ньому спільний сценарій схвалення замовлення.
 
 Встановлення пакета, quickstart, довідник API й приклад репозиторію нижче
 залишаються прямими шляхами для користувачів без Sample App.

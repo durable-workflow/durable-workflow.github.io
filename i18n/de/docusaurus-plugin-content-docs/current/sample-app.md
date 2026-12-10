@@ -16,22 +16,35 @@ keywords:
 
 https://github.com/durable-workflow/sample-app
 
-Dies ist die eingebettete Laravel-Galerie: eine Laravel-13-Beispielanwendung auf Basis der stabilen Durable-Workflow-2.0-Versionslinie, mit Workflows, die Sie in einem GitHub Codespace ausführen können. Sie ist der passende Ausgangspunkt für **eingebettetes Laravel**, wenn Sie Laravel-Warteschlangenausführung und Waterline gemeinsam untersuchen möchten.
+Die Beispielanwendung enthält Standardanwendungen, je eine pro Sprache und Framework. Jede Anwendung nutzt das Durable-Workflow-SDK ihrer Sprache mit einem Durable Workflow Server, und alle implementieren denselben Bestellfreigabe-Workflow, sodass Sie sie vergleichen können.
 
-Wählen Sie die zu Ihrer Laufzeit passenden Beispiele:
+| Anwendung | Sprache | Framework |
+| --- | --- | --- |
+| [`go-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/go-laravel) | Go | Laravel for Go |
+| [`go-nethttp`](https://github.com/durable-workflow/sample-app/tree/main/apps/go-nethttp) | Go | `net/http` |
+| [`php-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/php-laravel) | PHP | Laravel, Dienstmodus |
+| [`python-django`](https://github.com/durable-workflow/sample-app/tree/main/apps/python-django) | Python | Django |
+| [`rust-axum`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-axum) | Rust | axum |
+| [`rust-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-laravel) | Rust | Laravel for Rust |
 
-| Bereitstellungsmodell | Beispielweg |
-| --- | --- |
-| Selbst gehosteter Dienstmodus | Verwenden Sie den [Durable-Workflow-2.0-Schnellstart](/docs/quickstart/) mit vollständigen PHP-, Python- und Rust-Beispielen aus veröffentlichten Artefakten gegen einen lokalen Server. |
-| Eingebettetes Laravel | Fahren Sie mit dieser Galerie und der [eingebetteten Installation](/docs/installation/) fort. |
+Klonen Sie das Repository oder [öffnen Sie es in GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main) und starten Sie dann eine Anwendung mit `scripts/dev`:
 
-Die Galerie ist ein durchgängiger Nachweis für die in Laravel betriebene Engine und keine universelle Startanwendung für Dienstmodus oder mehrsprachige Bereitstellungen. Hier erhalten eingebettete Funktionen zuerst realistische Laravel-Testabdeckung. Diese Quelle spiegelt die Website, wenn sie ein Laravel-natives Muster zeigt. Der Leitfaden [Ein Beispiel beitragen](/docs/contribute-a-sample) beschreibt den Einreichungsablauf für eigene Durable-Workflow-Muster.
+```bash
+scripts/dev list           # the apps and their ports
+scripts/dev python-django  # Server + Waterline, then the app and its worker
+```
+
+Die README jeder Anwendung nennt die Dateien, die Sie zuerst lesen sollten. Die [README der Anwendungen](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md) beschreibt das gemeinsame Szenario und den Vertrag, den jede Anwendung implementiert. Für einen ersten Workflow mit einem SDK verwenden Sie den [Durable-Workflow-2.0-Schnellstart](/docs/quickstart/).
+
+## Eingebettete Laravel-Galerie {#embedded-laravel-gallery}
+
+Der Rest dieser Seite dokumentiert die eingebettete Laravel-Galerie: eine Laravel-13-Anwendung auf der eingebetteten Durable-Workflow-2.0-Engine. Sie wurde aus dem Hauptbranch des Repositorys entfernt; diese Anleitung verwendet Commit [`181454c`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2), den letzten Commit, der sie enthält. Die Galerie wird nicht mehr geändert. Um die eingebettete Engine in Ihre eigene Laravel-Anwendung aufzunehmen, verwenden Sie die [eingebettete Installation](/docs/installation/).
 
 > Suchen Sie die Version für Laravel 12 / Durable Workflow 1.x? Sie bleibt im [Branch `Laravel-12`](https://github.com/durable-workflow/sample-app/tree/Laravel-12) erhalten. Ältere Blogbeiträge und Anleitungen mit v1-Mustern wie `Workflow\Workflow`, `yield activity(...)` oder `Workflow\Activity` beziehen sich auf diesen Branch.
 
-## Beispielgalerie {#sample-gallery}
+### Beispielgalerie {#sample-gallery}
 
-Jeder Galerieeintrag nennt das vermittelte Muster, die ausführende Workflow-Klasse, den zugehörigen Artisan-Befehl und die Waterline-Ansicht als Nachweis der gespeicherten Ausführung. Die Galerie spiegelt den „Sample Index“ der README im Sample-App-Repository. Wird ein Beispiel aufgenommen oder verschoben, ändern sich README und Galerie gemeinsam.
+Jeder Galerieeintrag nennt das vermittelte Muster, die ausführende Workflow-Klasse, den zugehörigen Artisan-Befehl und die Waterline-Ansicht als Nachweis der gespeicherten Ausführung.
 
 | Muster | Workflow-Klasse | Befehl | Waterline-Ansicht |
 |---------|----------------|---------|------------------|
@@ -46,7 +59,7 @@ Jeder Galerieeintrag nennt das vermittelte Muster, die ausführende Workflow-Kla
 
 Die Spalte zur Waterline-Ansicht nennt die Ereignisse einer gesunden Ausführung. Fehlt eines in Ihrer lokalen Ausführung, lässt sich damit ein Worker- oder Umgebungsproblem am schnellsten eingrenzen.
 
-## Querverweise von Musterseiten {#pattern-page-cross-links}
+### Querverweise von Musterseiten {#pattern-page-cross-links}
 
 Die Musterseiten dieser Website verlinken direkt den Beispiel-Workflow für den jeweiligen Bereich. Diese Tabelle führt von einer Musterseite zum passenden ausführbaren Workflow.
 
@@ -64,7 +77,13 @@ Die Musterseiten dieser Website verlinken direkt den Beispiel-Workflow für den 
 
 **Schritt 1**
 
-Erstellen Sie einen Codespace aus dem Hauptbranch dieses Repositorys.
+Forken Sie dieses Repository. Pushen Sie in Ihren Fork einen Branch, der auf Commit `181454c` zeigt, und erstellen Sie dann aus diesem Branch einen Codespace in Ihrem Fork.
+
+```bash
+git clone https://github.com/<your-account>/sample-app.git
+cd sample-app
+git push origin 181454c522448ea756ef1dc4e40137585f296ce2:refs/heads/embedded-laravel
+```
 
 ![Codespace erstellen](https://user-images.githubusercontent.com/1130888/233664377-f300ad50-5436-4bb8-b172-c52e12047264.png)
 
@@ -181,7 +200,7 @@ Der Export enthält eine SHA-256-Integritätsprüfsumme. Setzen Sie `DW_V2_HISTO
 
 Der exportierte Block `selected_run` enthält `waits_projection_source`, `timeline_projection_source`, `timers_projection_source` und `lineage_projection_source`. Der Block `links` enthält außerdem `projection_source`. Die Abschnitte `links.parents` / `links.children` stammen vorrangig aus dem typisierten Abstammungsverlauf des ausgewählten Laufes. Beziehungen zu untergeordneten Workflows und Continue-As-New bleiben damit sichtbar, auch wenn veränderliche Verknüpfungszeilen während eines lokalen Experiments abgewichen sind. Existiert eine Abstammungszeile nur noch durch ältere veränderliche Kompatibilitätsdaten, kennzeichnet das Bündel den Eintrag nun mit `history_authority = mutable_open_fallback` und `diagnostic_only = true`, statt beim Export stillschweigend zusätzliche Verknüpfungsmetadaten wiederherzustellen.
 
-## KI-Workflow-Nachrichtenströme {#ai-workflow-message-streams}
+### KI-Workflow-Nachrichtenströme {#ai-workflow-message-streams}
 
 Workflows mit wiederholten KI- oder Benutzereingaben sollten die vorrangige v2-Nachrichtenstromfassade als Programmiermuster verwenden:
 
@@ -207,7 +226,7 @@ vendor/bin/phpunit
 
 Nun können Sie Workflows erstellen und testen.
 
-## MCP-Server für KI-Clients {#ai-client-mcp-server}
+### MCP-Server für KI-Clients {#ai-client-mcp-server}
 
 Die Beispielanwendung stellt unter `/mcp/workflows` außerdem einen Laravel-MCP-Server bereit. Dies ist die Referenzschnittstelle für KI-Clients in Durable Workflow v2: Agenten erhalten strukturierte Workflow-Ermittlung, Start, Status, Ausgabe, jüngste typisierte Historie und Fehlerfakten, ohne Waterline auslesen zu müssen.
 

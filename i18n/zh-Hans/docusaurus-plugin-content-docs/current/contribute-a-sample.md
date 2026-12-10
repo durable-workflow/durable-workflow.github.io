@@ -13,6 +13,12 @@ keywords:
 
 # 贡献示例 {#contribute-a-sample}
 
+:::note
+
+嵌入式 Laravel 示例集已冻结在提交 [`181454c`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2)，不再接受新示例。示例应用现在包含多个[标准应用](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md)，每种语言和框架各一个，全部遵循同一套契约。本页介绍嵌入式示例集所使用的契约。
+
+:::
+
 [示例应用](/docs/sample-app)是展示 Durable Workflow 模式在真实 Laravel 项目中如何运作的权威位置。如果你有能帮助其他工程师的模式，例如尚未展示的 saga 形式、消息流的另一种用法，或现有示例未涉及的工具集成，本指南说明如何将它合并进来。
 
 这里的契约刻意保持简短。遵循契约的示例会按可预期的节奏合并。缺少其中部分内容的示例会留在审查阶段，直到补齐缺口。
@@ -20,7 +26,7 @@ keywords:
 ## 编写代码之前 {#before-you-write-code}
 
 1. **先创建 `sample-request` issue。** [`sample-request` 模板](https://github.com/durable-workflow/sample-app/issues/new/choose)会列出模式涉及的功能面、定义它的公开文档页面，以及所需的最低 Durable Workflow 软件包版本。贡献者投入 PR 之前，维护者与贡献者先在 issue 中就示例是否值得合并达成一致。
-2. **选择示例索引中尚不存在的模式功能面。** [README 示例索引](https://github.com/durable-workflow/sample-app#sample-index)列出了所有已覆盖模式。如果想法归根结底只是“简单工作流的另一种写法”，它不是新示例，而是针对 `App\Workflows\Simple\SimpleWorkflow` 的文档调整。
+2. **选择示例索引中尚不存在的模式功能面。** [README 示例索引](https://github.com/durable-workflow/sample-app/blob/181454c522448ea756ef1dc4e40137585f296ce2/README.md#example-index)列出了所有已覆盖模式。如果想法归根结底只是“简单工作流的另一种写法”，它不是新示例，而是针对 `App\Workflows\Simple\SimpleWorkflow` 的文档调整。
 3. **找到最接近的现有工作流类。** 新示例应与相邻示例保持一致：使用相同的 `app/Workflows/<Pattern>/` 目录布局、相同形式的 artisan 命令，以及相同的测试方式。即使展示的模式很好，另起一套新脚手架的示例仍会被拒绝。
 
 ## 可合并示例的样子 {#what-a-merged-sample-looks-like}

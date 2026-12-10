@@ -8,7 +8,7 @@ tags:
   - workers
   - polyglot
 keywords:
-  - sample-app-playground
+  - sample-app
   - Rust SDK
   - durable-workflow crate
   - Rust Worker
@@ -31,16 +31,18 @@ raw リクエストは一度だけ試行します。アプリケーションコ�
 
 安定版 Rust SDK は、永続タイマー、子ワークフロー、アクティビティの再試行とタイムアウト、ローカルアクティビティ、Worker セッション、スティッキー実行、シグナル、リプレイされるクエリハンドラー、キャンセルと終了、Server が強制するワークフロー期限、型付き副作用、バージョンマーカー、更新、型付きの終了・リプレイ失敗に対応します。スケジュール管理の提供はまだ表明していません。全 SDK が同じ機能範囲を持つと想定せず、[2.0 機能インデックス](/docs/capabilities/)を使ってください。
 
-## ローカルの Sample App プレイグラウンドを試す {#try-the-local-sample-app-playground}
+## Sample App を試す {#try-the-sample-app}
 
-<!-- docs-example id="sdk.rust.sample-app-playground" -->
+Sample App には二つの Rust アプリがあります。axum アプリの [`rust-axum`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-axum) と、Laravel for Rust アプリの [`rust-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-laravel) です。どちらも Rust SDK を使ってワークフローを実行します。Sample App をクローンするか、[GitHub Codespaces で開き](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)、次を実行します。
+
+<!-- docs-example id="sdk.rust.sample-app-rust-axum" -->
 ```bash
-scripts/playground rust
+scripts/dev rust-axum
 ```
 
-ローカルプレイグラウンドは呼び出し元が所有するワークフローとアクティビティのソースを生成し、現在の安定版成果物を選択し、公開された Server と Waterline を起動します。ID、ワークフロー型、アクティビティ型、タスクキューが生成した契約と一致する Worker 登録を待ってから、ワークフローを開始します。成功には期待した完了結果と履歴が必要です。その後、ターミナルは正確なローカル Waterline 実行リンクと構造化 JSON 証跡のパスを表示します。
+このコマンドはローカルの Server と Waterline を起動し、続いてアプリとその Worker を起動します。アプリの README に最初に読むべきファイルが載っており、`scripts/dev test rust-axum` は共通の注文承認シナリオをアプリに対して実行します。`rust-laravel` の場合は `scripts/dev rust-laravel` を実行します。
 
-意図的に小さくトランスポートを優先したこのひな形は `serde_json::Value` を使いますが、推奨される Rust アプリケーション契約はこれだけではありません。crate の既存の[型付き入出力例](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs)、[再試行・タイムアウト・ハートビート・終了失敗のアクティビティポリシー例](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/activity_options.rs)、[ローカルアクティビティ例](https://github.com/durable-workflow/sdk-rust/blob/3.1.0/examples/local_activities.rs)へ進んでください。Sample App を使わない利用者には、以下のパッケージ、リポジトリ例、生成 API リファレンスが直接の経路です。
+SDK に絞った例については、crate の既存の[型付き入出力例](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs)、[再試行・タイムアウト・ハートビート・終了失敗のアクティビティポリシー例](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/activity_options.rs)、[ローカルアクティビティ例](https://github.com/durable-workflow/sdk-rust/blob/3.1.0/examples/local_activities.rs)へ進んでください。Sample App を使わない利用者には、以下のパッケージ、リポジトリ例、生成 API リファレンスが直接の経路です。
 
 ## パッケージとソース {#package-and-source}
 

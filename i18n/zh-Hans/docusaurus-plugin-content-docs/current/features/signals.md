@@ -294,7 +294,7 @@ Route::post('/orders/{order}/approve', function (Request $request, Order $order)
 
 ## 运行此模式 {#run-this-pattern}
 
-[示例应用](/docs/sample-app)中由 Webhook 启动的工作流，是本页具名信号等待模式的可运行参考：
+[示例应用的嵌入式示例集](/docs/sample-app#embedded-laravel-gallery)中由 Webhook 启动的工作流，是本页具名信号等待模式的可运行参考：
 
 ```bash
 php artisan app:webhook

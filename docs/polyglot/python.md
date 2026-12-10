@@ -6,7 +6,7 @@ tags:
   - workers
   - polyglot
 keywords:
-  - sample-app-playground
+  - sample-app
   - Python SDK
   - durable_workflow Client
   - Python worker
@@ -23,24 +23,21 @@ start, observe, signal, and cancel workflows through the runtime's
 control-plane API, and register as workers that execute workflow tasks and
 activities.
 
-## Try the local Sample App playground
+## Try the Sample App
 
-For the shortest local authoring path, open the current Sample App
-[`main` branch in GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
+The Sample App's [`python-django`](https://github.com/durable-workflow/sample-app/tree/main/apps/python-django) app is a
+Django project that runs its workflow with the Python SDK. Clone the Sample App or
+[open it in GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
 and run:
 
-<!-- docs-example id="sdk.python.sample-app-playground" -->
+<!-- docs-example id="sdk.python.sample-app-python-django" -->
 ```bash
-scripts/playground python
+scripts/dev python-django
 ```
 
-The local playground generates caller-owned workflow and activity source,
-selects the current stable artifacts, and starts the published
-Server and Waterline. It waits for a worker registration whose identity,
-workflow type, activity type, and task queue match the generated contract before
-starting the workflow. Success requires the expected completed result and
-history; the terminal then prints the exact local Waterline run link and the
-path to structured JSON evidence.
+The command starts a local Server and Waterline, then the app and its worker.
+The app's README lists the files to read first, and
+`scripts/dev test python-django` runs the shared order-approval scenario against it.
 
 The package installation, inline quickstart, API reference, and repository
 example below remain the direct paths for users who do not want Sample App.

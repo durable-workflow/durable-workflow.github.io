@@ -99,7 +99,7 @@ $setting = sideEffect(fn () => cache('feature.flag'));
 
 ## Запуск цього шаблону {#run-this-pattern}
 
-Workflow вимірювання тривалості в [Sample App](/docs/sample-app) — виконуваний приклад читання годинника через `sideEffect()`:
+Workflow вимірювання тривалості у [вбудованій галереї Sample App](/docs/sample-app#embedded-laravel-gallery) — виконуваний приклад читання годинника через `sideEffect()`:
 
 ```bash
 php artisan app:elapsed

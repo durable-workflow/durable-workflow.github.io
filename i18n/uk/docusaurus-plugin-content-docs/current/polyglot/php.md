@@ -7,7 +7,7 @@ tags:
   - workers
   - polyglot
 keywords:
-  - sample-app-playground
+  - sample-app
   - Durable Workflow PHP SDK
   - віддалений PHP worker
   - PHP клієнт окремого Server
@@ -20,20 +20,22 @@ keywords:
 payload, обробник replay та керований життєвий цикл віддаленого worker,
 не потребуючи Laravel або пакета вбудованого рушія.
 
-## Спробуйте локальний playground Sample App {#try-the-local-sample-app-playground}
+## Спробуйте Sample App {#try-the-sample-app}
 
-<!-- docs-example id="sdk.php.sample-app-playground" -->
+Застосунок [`php-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/php-laravel) у Sample App — це
+стандартний застосунок Laravel, який виконує свій workflow за допомогою PHP SDK
+у сервісному режимі. Клонуйте Sample App або
+[відкрийте його в GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
+і виконайте:
+
+<!-- docs-example id="sdk.php.sample-app-php-laravel" -->
 ```bash
-scripts/playground php
+scripts/dev php-laravel
 ```
 
-Локальний playground генерує код workflow та activity, яким володіє користувач,
-вибирає поточні стабільні артефакти й запускає опубліковані Server та Waterline.
-Перед запуском workflow він очікує реєстрації worker, у якого ідентифікатор,
-тип workflow, тип activity і task queue відповідають згенерованому контракту.
-Успішний запуск має повернути очікуваний результат та історію. Після цього
-термінал виводить точне локальне посилання на run у Waterline та шлях
-до структурованих JSON-даних перевірки.
+Команда запускає локальні Server і Waterline, а потім застосунок та його worker.
+README застосунку перелічує файли, з яких варто почати читання, а
+`scripts/dev test php-laravel` запускає на ньому спільний сценарій схвалення замовлення.
 
 Наведені нижче quickstart і довідник API самого пакета залишаються прямим шляхом
 для тих, хто додає SDK до наявного проєкту без Sample App.

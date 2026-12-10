@@ -33,7 +33,7 @@ Durable Workflow v2 的设计让人先理解持久执行模型，再由工具承
 
 ## 本地 MCP 接口 {#local-mcp-surface}
 
-[示例应用](/docs/sample-app) 在 `/mcp/workflows` 提供 Laravel MCP 服务器。它是本地 v2 工作流开发中 AI 客户端集成的参考实现。专门的 [MCP 工作流接口](/docs/mcp-workflows)页面定义了端点、工具集、安全的冒烟测试工作流和报告结构。
+[示例应用的嵌入式示例集](/docs/sample-app#embedded-laravel-gallery)在 `/mcp/workflows` 提供 Laravel MCP 服务器。它是本地 v2 工作流开发中 AI 客户端集成的参考实现。专门的 [MCP 工作流接口](/docs/mcp-workflows)页面定义了端点、工具集、安全的冒烟测试工作流和报告结构。
 
 MCP 服务器向代理提供结构化工作流操作：
 

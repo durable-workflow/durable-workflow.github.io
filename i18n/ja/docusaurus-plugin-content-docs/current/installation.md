@@ -8,7 +8,7 @@ sidebar_position: 3
 
 組み込みパッケージと独立した Server のどちらを使うか検討している場合は、[デプロイモード](/docs/polyglot/deployment-modes)を先に読んでください。このページは Laravel 組み込みモードを扱います。
 
-> **動くアプリから始めたい場合：** [Sample App](/docs/sample-app)は、Durable Workflow 2.0 を使う Laravel 13 プロジェクトです。各パターンのワークフロー、Codespaces と `docker compose` の手順を備えています。クローンして `php artisan app:init` を実行すればインストールできます。自分の Laravel アプリに Durable Workflow を追加するとき、このガイドに戻ってください。
+> **動くアプリから始めたい場合：** [Sample App の組み込みギャラリー](/docs/sample-app#embedded-laravel-gallery)は、Durable Workflow 2.0 を使う Laravel 13 プロジェクトです。各パターンのワークフロー、Codespaces と `docker compose` の手順を備えています。そのコミットをチェックアウトして `php artisan app:init` を実行すればインストールできます。自分の Laravel アプリに Durable Workflow を追加するとき、このガイドに戻ってください。
 
 ## 必要な環境 {#requirements}
 

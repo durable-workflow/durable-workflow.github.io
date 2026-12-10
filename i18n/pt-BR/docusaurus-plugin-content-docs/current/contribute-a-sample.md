@@ -13,6 +13,17 @@ keywords:
 
 # Contribua com um exemplo {#contribute-a-sample}
 
+:::note
+
+A galeria do Laravel embutido está congelada no commit
+[`181454c`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2)
+e não aceita mais exemplos. O Sample App agora reúne
+[aplicações padrão](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md),
+uma para cada linguagem e framework, que seguem todas um mesmo contrato. Esta
+página descreve o contrato usado pela galeria embutida.
+
+:::
+
 O [Sample App](/docs/sample-app) é o local de referência para demonstrar
 um padrão do Durable Workflow em um projeto Laravel real.
 Se você tem um padrão que ajudaria outros engenheiros, como uma estrutura
@@ -33,7 +44,7 @@ até que as lacunas sejam resolvidas.
    Na issue, os mantenedores e o colaborador concordam que vale a pena
    incorporar o exemplo *antes* de o colaborador investir em um PR.
 2. **Escolha um recurso ou padrão que ainda não exista no índice de exemplos.** O
-   [índice de exemplos do README](https://github.com/durable-workflow/sample-app#sample-index)
+   [índice de exemplos do README](https://github.com/durable-workflow/sample-app/blob/181454c522448ea756ef1dc4e40137585f296ce2/README.md#example-index)
    lista todos os padrões cobertos. Se sua ideia se resume a "outra forma de
    escrever o workflow simples", ela não é um novo exemplo, mas um ajuste
    na documentação de `App\Workflows\Simple\SimpleWorkflow`.

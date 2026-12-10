@@ -13,6 +13,17 @@ keywords:
 
 # Додавання прикладу {#contribute-a-sample}
 
+:::note
+
+Галерею вбудованого Laravel заморожено на коміті
+[`181454c`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2),
+і вона більше не приймає нових прикладів. Тепер Sample App містить
+[стандартні застосунки](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md),
+по одному для кожної мови та фреймворку, і всі вони дотримуються одного
+контракту. Ця сторінка описує контракт, який використовувала вбудована галерея.
+
+:::
+
 [Sample App](/docs/sample-app) — це канонічне місце для демонстрації
 шаблонів Durable Workflow у справжньому Laravel-проєкті. Якщо ваш шаблон
 може допомогти іншим інженерам, наприклад нова структура saga, інше
@@ -31,7 +42,7 @@ keywords:
    і мінімальну потрібну версію пакета Durable Workflow. У задачі
    супроводжувачі й автор погоджують цінність прикладу *до* роботи над PR.
 2. **Оберіть можливість, якої ще немає в індексі прикладів.**
-   [Індекс прикладів README](https://github.com/durable-workflow/sample-app#sample-index)
+   [Індекс прикладів README](https://github.com/durable-workflow/sample-app/blob/181454c522448ea756ef1dc4e40137585f296ce2/README.md#example-index)
    перелічує всі показані шаблони. Якщо ідея зводиться до іншого запису
    простого workflow, це зміна документації
    `App\Workflows\Simple\SimpleWorkflow`, а не новий приклад.

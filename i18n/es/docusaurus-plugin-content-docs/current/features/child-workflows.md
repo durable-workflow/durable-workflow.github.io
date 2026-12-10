@@ -267,7 +267,7 @@ Se admiten referencias duraderas a pasos de hijo ya alcanzados, pero aún no hay
 
 ## Ejecutar este patrón {#run-this-pattern}
 
-El workflow de coordinación de microservicios de la [Aplicación de ejemplo](/docs/sample-app) es la referencia ejecutable de orquestación padre/hijo entre aplicaciones:
+El workflow de coordinación de microservicios de la [galería integrada de la aplicación de ejemplo](/docs/sample-app#embedded-laravel-gallery) es la referencia ejecutable de orquestación padre/hijo entre aplicaciones:
 
 ```bash
 php artisan app:microservice

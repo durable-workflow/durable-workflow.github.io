@@ -271,7 +271,7 @@ In other words, durable child handles are supported for already-reached child st
 ## Run this pattern
 
 The microservice coordination workflow in the
-[Sample App](/docs/sample-app) is the runnable reference for
+[embedded Sample App gallery](/docs/sample-app#embedded-laravel-gallery) is the runnable reference for
 parent–child orchestration across application boundaries:
 
 ```bash

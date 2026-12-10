@@ -400,8 +400,8 @@ Para esperar até que um predicado sobre o estado durável se torne verdadeiro, 
 
 ## Execute este padrão {#run-this-pattern}
 
-O workflow iniciado por webhook no
-[aplicativo de exemplo](/docs/sample-app) é a referência executável para o
+O workflow iniciado por webhook na
+[galeria embutida do aplicativo de exemplo](/docs/sample-app#embedded-laravel-gallery) é a referência executável para o
 padrão de espera por sinal nomeado desta página:
 
 ```bash

@@ -23,12 +23,12 @@ Laravel runtime. It combines features that have their own guides:
 workers use the same primitives through their
 [SDK guides](./polyglot/deployment-modes.md). The sample app also runs this
 conversation on a PHP SDK worker; see
-[Conversation on a PHP service-mode worker](https://github.com/durable-workflow/sample-app#conversation-on-a-php-service-mode-worker)
+[Conversation on a PHP service-mode worker](https://github.com/durable-workflow/sample-app/blob/181454c522448ea756ef1dc4e40137585f296ce2/README.md#conversation-on-a-php-service-mode-worker)
 (`php artisan app:service-mode-conversation`).
 
 The source is `ConversationWorkflow` in the
-[sample app](./sample-app.md), under
-[`app/Workflows/Conversation`](https://github.com/durable-workflow/sample-app/tree/main/app/Workflows/Conversation).
+[embedded sample app gallery](./sample-app.md#embedded-laravel-gallery), under
+[`app/Workflows/Conversation`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2/app/Workflows/Conversation).
 It uses a deterministic fake model, so it needs no AI provider account or
 secrets. It is a reference for the durability pattern, not a production chatbot,
 and it makes no latency or scale promises.

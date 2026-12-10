@@ -24,11 +24,11 @@ les [requêtes de lecture](./features/queries.md) pour le statut et la
 borner l’historique. Les workers en mode service utilisent les mêmes primitives
 via leurs [guides SDK](./polyglot/deployment-modes.md). L’application exemple
 exécute aussi cette conversation sur un worker du SDK PHP ; consultez
-[Conversation sur un worker PHP en mode service](https://github.com/durable-workflow/sample-app#conversation-on-a-php-service-mode-worker)
+[Conversation sur un worker PHP en mode service](https://github.com/durable-workflow/sample-app/blob/181454c522448ea756ef1dc4e40137585f296ce2/README.md#conversation-on-a-php-service-mode-worker)
 (`php artisan app:service-mode-conversation`).
 
-La source est `ConversationWorkflow` dans l’[application exemple](./sample-app.md),
-sous [`app/Workflows/Conversation`](https://github.com/durable-workflow/sample-app/tree/main/app/Workflows/Conversation).
+La source est `ConversationWorkflow` dans la [galerie embarquée de l’application exemple](./sample-app.md#embedded-laravel-gallery),
+sous [`app/Workflows/Conversation`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2/app/Workflows/Conversation).
 Elle utilise un modèle factice déterministe : elle ne nécessite donc ni compte
 chez un fournisseur d’IA ni secret. C’est une référence du schéma de durabilité,
 pas un chatbot de production, et elle ne promet rien en matière de latence ni de

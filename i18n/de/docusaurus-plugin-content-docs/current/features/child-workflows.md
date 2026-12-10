@@ -321,7 +321,7 @@ die heutige Oberfläche `child(...)` und `all([...])` hinaus fehlen noch.
 
 ## Dieses Muster ausführen {#run-this-pattern}
 
-Der Workflow zur Microservice-Koordination in der [Beispielanwendung](/docs/sample-app)
+Der Workflow zur Microservice-Koordination in der [eingebetteten Galerie der Beispielanwendung](/docs/sample-app#embedded-laravel-gallery)
 ist die ausführbare Referenz für Eltern-Kind-Orchestrierung über
 Anwendungsgrenzen hinweg:
 

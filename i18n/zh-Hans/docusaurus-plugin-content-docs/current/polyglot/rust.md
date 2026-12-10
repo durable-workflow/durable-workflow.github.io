@@ -8,7 +8,7 @@ tags:
   - workers
   - polyglot
 keywords:
-  - sample-app-playground
+  - sample-app
   - Rust SDK
   - durable-workflow crate
   - Rust Worker
@@ -29,16 +29,18 @@ raw 请求只尝试一次。应用代码请使用类型化的客户端方法。
 
 稳定版 Rust SDK 支持持久定时器、子工作流、活动重试和超时、本地活动、Worker 会话、粘性执行、信号、经重放的查询处理器、取消和终止、Server 强制执行的工作流截止时间、类型化副作用、版本标记、更新，以及类型化终态/重放失败。它尚未声明支持计划管理。请使用 [2.0 能力索引](/docs/capabilities/)，不要假定每个 SDK 的功能覆盖范围完全一致。
 
-## 试用本地 Sample App 试验环境 {#try-the-local-sample-app-playground}
+## 试用 Sample App {#try-the-sample-app}
 
-<!-- docs-example id="sdk.rust.sample-app-playground" -->
+Sample App 包含两个 Rust 应用：axum 应用 [`rust-axum`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-axum)，以及 Laravel for Rust 应用 [`rust-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-laravel)。两者都通过 Rust SDK 运行工作流。克隆 Sample App，或[在 GitHub Codespaces 中打开它](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)，然后运行：
+
+<!-- docs-example id="sdk.rust.sample-app-rust-axum" -->
 ```bash
-scripts/playground rust
+scripts/dev rust-axum
 ```
 
-本地试验环境生成由调用方拥有的工作流和活动源码，选择当前稳定制品，并启动已发布的 Server 和 Waterline。它先等待与生成契约中的标识、工作流类型、活动类型和任务队列完全匹配的 Worker 注册，再启动工作流。成功要求获得预期的完成结果和历史；随后终端输出精确的本地 Waterline 运行链接和结构化 JSON 证据路径。
+该命令先启动本地 Server 和 Waterline，再启动应用及其 Worker。应用的 README 列出了应先阅读的文件，`scripts/dev test rust-axum` 会针对该应用运行共享的订单审批场景。对于 `rust-laravel`，请运行 `scripts/dev rust-laravel`。
 
-这个有意保持简小、先关注传输的脚手架使用 `serde_json::Value`；它不是唯一推荐的 Rust 应用契约。继续查看 crate 现有的[类型化输入/输出示例](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs)、[重试、超时、心跳和终态失败活动策略示例](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/activity_options.rs)，以及[本地活动示例](https://github.com/durable-workflow/sdk-rust/blob/3.1.0/examples/local_activities.rs)。对于不想使用 Sample App 的用户，下方包、仓库示例及生成的 API 参考仍是直接路径。
+如需聚焦于 SDK 的示例，请继续查看 crate 现有的[类型化输入/输出示例](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs)、[重试、超时、心跳和终态失败活动策略示例](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/activity_options.rs)，以及[本地活动示例](https://github.com/durable-workflow/sdk-rust/blob/3.1.0/examples/local_activities.rs)。对于不想使用 Sample App 的用户，下方包、仓库示例及生成的 API 参考仍是直接路径。
 
 ## 包与源码 {#package-and-source}
 

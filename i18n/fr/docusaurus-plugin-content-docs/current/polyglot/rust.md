@@ -8,7 +8,7 @@ tags:
   - workers
   - polyglot
 keywords:
-  - sample-app-playground
+  - sample-app
   - SDK Rust
   - crate durable-workflow
   - worker Rust
@@ -52,24 +52,27 @@ terminaux ou de relecture typés. Il ne revendique pas encore la gestion des
 planifications. Consultez l’[index des capacités 2.0](/docs/capabilities/)
 pour connaître l’étendue exacte de chaque SDK.
 
-## Essayer l’environnement local de l’application d’exemple {#try-the-local-sample-app-playground}
+## Essayer l’application d’exemple {#try-the-sample-app}
 
-<!-- docs-example id="sdk.rust.sample-app-playground" -->
+L’application d’exemple contient deux applications Rust :
+[`rust-axum`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-axum), une application axum, et
+[`rust-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-laravel), une application Laravel for Rust. Toutes
+deux exécutent leur workflow avec le SDK Rust. Clonez l’application d’exemple ou
+[ouvrez-la dans GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
+et exécutez :
+
+<!-- docs-example id="sdk.rust.sample-app-rust-axum" -->
 ```bash
-scripts/playground rust
+scripts/dev rust-axum
 ```
 
-L’environnement local génère le code de workflow et d’activité appartenant à
-l’appelant, sélectionne les artefacts stables actuels et démarre Server et
-Waterline publiés. Il attend un enregistrement de worker dont l’identité,
-le type de workflow, le type d’activité et la file correspondent au contrat
-généré avant de démarrer le workflow. La réussite exige le résultat terminé
-attendu et l’historique requis. Le terminal affiche ensuite le lien exact de
-l’exécution Waterline locale et le chemin des preuves JSON structurées.
+La commande démarre un Server et Waterline en local, puis l’application et son
+worker. Le README de l’application indique les fichiers à lire en premier, et
+`scripts/dev test rust-axum` exécute contre elle le scénario commun d’approbation
+de commande.
+Pour `rust-laravel`, exécutez `scripts/dev rust-laravel`.
 
-Ce modèle volontairement réduit privilégie le transport et utilise
-`serde_json::Value`. Ce n’est pas le seul contrat recommandé pour une
-application Rust. Poursuivez avec l’[exemple d’entrées/sorties typées](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs),
+Pour des exemples ciblés du SDK, poursuivez avec l’[exemple d’entrées/sorties typées](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs),
 l’[exemple de politique d’activité couvrant tentatives, délais, battements
 de cœur et échecs terminaux](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/activity_options.rs)
 et l’[exemple d’activité locale](https://github.com/durable-workflow/sdk-rust/blob/3.1.0/examples/local_activities.rs).

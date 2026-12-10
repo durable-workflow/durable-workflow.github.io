@@ -8,7 +8,7 @@ Ce guide installe le package PHP Durable Workflow dans une application Laravel.
 
 Si vous hésitez entre l’intégration du package et un Server indépendant, commencez par les [modes de déploiement](/docs/polyglot/deployment-modes). Cette page décrit le mode intégré à Laravel.
 
-> **Vous préférez commencer par une application qui fonctionne ?** La [Sample App](/docs/sample-app) est un projet Laravel 13 exécutable avec Durable Workflow 2.0. Elle propose un workflow pour chaque modèle, un parcours Codespaces et un parcours `docker compose`. Clonez-la et exécutez `php artisan app:init` pour appliquer l’installation. Revenez ici pour ajouter Durable Workflow à votre propre application Laravel.
+> **Vous préférez commencer par une application qui fonctionne ?** La [galerie embarquée de la Sample App](/docs/sample-app#embedded-laravel-gallery) est un projet Laravel 13 exécutable avec Durable Workflow 2.0. Elle propose un workflow pour chaque modèle, un parcours Codespaces et un parcours `docker compose`. Récupérez son commit et exécutez `php artisan app:init` pour appliquer l’installation. Revenez ici pour ajouter Durable Workflow à votre propre application Laravel.
 
 ## Prérequis {#requirements}
 

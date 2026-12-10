@@ -116,7 +116,7 @@ soll, verwenden Sie ein Signal oder eine Aktivität.
 
 ## Dieses Muster ausführen {#run-this-pattern}
 
-Der Workflow für verstrichene Zeit in der [Beispielanwendung](/docs/sample-app)
+Der Workflow für verstrichene Zeit in der [eingebetteten Galerie der Beispielanwendung](/docs/sample-app#embedded-laravel-gallery)
 ist die ausführbare Referenz für Uhrzeitabfragen hinter `sideEffect()`:
 
 ```bash
