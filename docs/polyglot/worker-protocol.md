@@ -258,8 +258,8 @@ token deregisters through
 `POST /api/worker/registrations/{worker_id}/deregister`. Registering again
 rotates the token and releases the replaced registration's leases.
 
-The official SDKs send the token from PHP 3.49.0, Python 2.42.0, Rust 5.11.0
-and Go v0.32.0. Upgrade workers before upgrading the Server.
+The official SDKs send the token from Go v0.32.0, PHP 3.49.0, Python 2.42.0
+and Rust 5.11.0. Upgrade workers before upgrading the Server.
 `DW_WORKER_LEASE_CREDENTIAL=declared` is a temporary rollback setting that
 requires the token only from workers that declare the
 `lease_registration_token` capability.
@@ -517,7 +517,7 @@ complete, and fail responses also include `run_closed_reason` and
 
 ## Payload Codecs
 
-Every payload byte string that crosses the worker-protocol boundary is tagged with a **`payload_codec`** naming the format of the accompanying blob. v2 uses one language-neutral codec: **`avro`** — so any SDK (PHP, Python, Go, TypeScript, Rust) can encode and decode payloads without sharing a runtime or an app key. The running server advertises its codec support on `GET /api/cluster/info` under **`capabilities.payload_codecs`**.
+Every payload byte string that crosses the worker-protocol boundary is tagged with a **`payload_codec`** naming the format of the accompanying blob. v2 uses one language-neutral codec: **`avro`** — so any SDK (Go, PHP, Python, Rust, TypeScript) can encode and decode payloads without sharing a runtime or an app key. The running server advertises its codec support on `GET /api/cluster/info` under **`capabilities.payload_codecs`**.
 
 ### The `avro` codec
 

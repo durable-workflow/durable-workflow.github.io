@@ -51,6 +51,11 @@ PHP, Python y Rust son SDK independientes oficiales de la línea estable 2.0.
 Workflow es el motor Laravel integrado y el núcleo del servidor independiente,
 versionado por separado.
 
+- Go `v0.1.0` está disponible como versión preliminar instalable. Admite
+  workflows, actividades, señales, consultas y actualizaciones tipadas con el
+  mismo protocolo. Consulta la [guía del SDK de Go](/docs/polyglot/go/) para
+  conocer su alcance actual.
+  [Calificación de la versión preliminar](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - Las aplicaciones PHP independientes del framework y los workers remotos
   usan [`durable-workflow/sdk`](/docs/polyglot/php/). Las aplicaciones Laravel
   integradas usan `durable-workflow/workflow`.
@@ -62,11 +67,6 @@ versionado por separado.
   tiempos de espera de actividades, señales, consultas mediante reproducción,
   cancelación/terminación y resultados tipados en la versión mínima actual.
   Su alcance supera el de un adaptador de protocolo.
-- Go `v0.1.0` está disponible como versión preliminar instalable. Admite
-  workflows, actividades, señales, consultas y actualizaciones tipadas con el
-  mismo protocolo. Consulta la [guía del SDK de Go](/docs/polyglot/go/) para
-  conocer su alcance actual.
-  [Calificación de la versión preliminar](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 Los SDK publicados y la versión preliminar de Go usan el mismo modelo de
 ejecución duradera y protocolo público. Los workflows hijos y actividades entre lenguajes usan tipos de cadena registrados
@@ -121,7 +121,7 @@ Elige Durable Workflow 2.0 para evaluarlo cuando:
 
 - Los operadores autónomos o humanos necesiten descubrimiento estructurado,
   diagnósticos tipados, modificaciones seguras y verificación posterior.
-- El código de workflow y aplicación Python, Rust y PHP deba compartir un
+- El código de workflow y aplicación PHP, Python y Rust deba compartir un
   modelo de ejecución duradera y un contrato de códec.
 - Tenga valor alojarlo por tu cuenta o elegir entre despliegue independiente,
 - El equipo pueda validar las capacidades mínimas que requiere contra los

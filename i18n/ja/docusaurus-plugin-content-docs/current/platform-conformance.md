@@ -115,7 +115,7 @@ Rust は次の全セルを実行・報告します。
 
 ID と合格基準は、機械可読の [`static/platform-conformance/signal-query-runtime-scenarios.json`](pathname:///platform-conformance/signal-query-runtime-scenarios.json) にあります。実装テストで検証しても構いませんが、外部ハーネスの安定フィクスチャ情報源ではありません。
 
-Rust セルは、シナリオ定義が宣言する正確な `durable-workflow` を crates.io から入れ、SDK と解決済み `apache-avro` の Cargo ソース・チェックサムを記録します。スナップショット由来のクエリ転送は `rust_worker_rust_php_python_clients` と `rust_query_error_and_immutability` で評価し、リプレイしたインスタンス状態ではありません。別セルの `rust_replayed_instance_state_query_after_cold_restart` は `register_replayed_workflow` と `register_replayed_query` を使い、完全停止後に新 Rust プロセスを開始し、履歴を復元し、Rust・PHP・Python から実行中・復元済み・完了状態を比較します。成功・失敗両クエリ列は、最初の成功した測定クエリ前に履歴・コマンド件数を記録し、件数を変えてはいけません。
+Rust セルは、シナリオ定義が宣言する正確な `durable-workflow` を crates.io から入れ、SDK と解決済み `apache-avro` の Cargo ソース・チェックサムを記録します。スナップショット由来のクエリ転送は `rust_worker_rust_php_python_clients` と `rust_query_error_and_immutability` で評価し、リプレイしたインスタンス状態ではありません。別セルの `rust_replayed_instance_state_query_after_cold_restart` は `register_replayed_workflow` と `register_replayed_query` を使い、完全停止後に新 Rust プロセスを開始し、履歴を復元し、PHP・Python・Rust から実行中・復元済み・完了状態を比較します。成功・失敗両クエリ列は、最初の成功した測定クエリ前に履歴・コマンド件数を記録し、件数を変えてはいけません。
 
 `completed_run_signal_and_query` では、正常完了しリプレイ可能な宣言済みハンドラーがある実行は、主張する全公開クエリから最終状態を返さなければなりません。安定した終端エラーが有効なのは、明示的未対応の終端状態または利用不可のハンドラーだけです。一般的な完了済みエラーでは合格になりません。
 

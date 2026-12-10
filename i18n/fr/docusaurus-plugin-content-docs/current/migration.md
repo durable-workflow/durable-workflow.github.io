@@ -235,7 +235,7 @@ pour un autre comportement. Consultez la [configuration](/docs/configuration/opt
 
 **Le codec par défaut devient `avro`.** La v1 utilisait
 `Workflow\Serializers\Y::class`, réservé à PHP. La v2 utilise `avro`, indépendant
-du langage, pour permettre le décodage par des workers Python, Go ou TypeScript
+du langage, pour permettre le décodage par des workers Go, Python ou TypeScript
 sans runtime PHP partagé. `avro` est le seul codec pris en charge pour les
 nouveaux workflows v2. Ils portent `payload_codec = "avro"`.
 

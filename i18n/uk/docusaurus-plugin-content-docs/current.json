@@ -20,7 +20,7 @@
     "description": "The label for category 'SDKs' in sidebar 'tutorialSidebar'"
   },
   "sidebar.tutorialSidebar.category.SDKs.link.generated-index.description": {
-    "message": "Створюйте клієнти й worker для режиму сервісу з офіційними SDK для PHP, Python та Rust і попередньою версією Go SDK.",
+    "message": "Створюйте клієнти й worker для режиму сервісу з попередньою версією Go SDK та офіційними SDK для PHP, Python і Rust.",
     "description": "The generated-index page description for category 'SDKs' in sidebar 'tutorialSidebar'"
   },
   "sidebar.tutorialSidebar.category.Embedded": {

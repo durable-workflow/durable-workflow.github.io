@@ -399,7 +399,7 @@ worker también registra los mismos valores en el log como `worker.registered_an
 `workflow_types` y `activity_types` en el contexto, para que una comprobación de despliegue
 pueda leerlos del log. Con una lista `handlers` vacía, el worker no arranca.
 [Opciones de actividad entre SDKs](./activity-options.md) relaciona las opciones que los
-workflows de PHP, Rust y Python pasan a la misma actividad.
+workflows de PHP, Python y Rust pasan a la misma actividad.
 
 ## Interceptores de worker {#worker-interceptors}
 

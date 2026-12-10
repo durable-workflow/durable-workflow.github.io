@@ -21,8 +21,8 @@ O motor faz o replay de um workflow a partir do histórico toda vez que ele acor
 
 - Workflows embarcados (Workflow 2.42.0 ou posterior): `$this->logger()` retorna um logger PSR-3 que grava pelo logger do Laravel, ou pelo canal que você informar, como em `$this->logger('workflow')`. Cada linha traz `workflow_instance_id`, `workflow_run_id`, `workflow_type` e `namespace`. `$this->replayState()` retorna `Workflow\V2\Enums\WorkflowReplayState` (`Replaying`, `Executing` ou `Unavailable`), e `$this->isReplaying()` é sua forma booleana.
 - PHP SDK: `$context->logger()` grava pelo logger PSR-3 do `Worker`. Veja o [guia do PHP SDK](../polyglot/php.md#workflow-logging).
-- Rust SDK: `ctx.logger()`. Veja o [logger de workflow do Rust SDK 4.17](../polyglot/rust.md#workflow-logging).
 - Python SDK: `ctx.logger`, que fica em silêncio durante o replay, mas não acrescenta a identidade da execução.
+- Rust SDK: `ctx.logger()`. Veja o [logger de workflow do Rust SDK 4.17](../polyglot/rust.md#workflow-logging).
 
 ```php
 use function Workflow\V2\activity;

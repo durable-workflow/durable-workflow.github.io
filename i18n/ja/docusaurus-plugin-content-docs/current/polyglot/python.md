@@ -30,7 +30,7 @@ Sample App を使わない利用者には、以下のパッケージインスト
 
 SDK は PHP パッケージと同じ永続モデルを対象にします。インスタンス ID、実行 ID、履歴イベント、タスクキュー、型キーは言語間で共有されます。Python Worker は PHP で記述したワークフローのアクティビティを処理でき、その逆も可能です。
 
-Python SDK、PHP SDK、Rust SDK、`dw` の機能比較は[クライアントと Worker の機能](/docs/polyglot/cli-python-parity/)を参照してください。
+PHP SDK、Python SDK、Rust SDK、`dw` の機能比較は[クライアントと Worker の機能](/docs/polyglot/cli-python-parity/)を参照してください。
 
 コンストラクターシグネチャ、戻り値の型、例外クラス、メトリクス名は、生成された [Python SDK API リファレンス](https://python.durable-workflow.com/)を参照してください。
 
@@ -716,17 +716,17 @@ Python では、単純な永続タイマーだけを含む並列グループが�
 発火時刻のうちミリ秒単位で最も遅いものを使います。同じミリ秒に発火した場合は、
 最初に定義されたタイマーの記録時刻を元の精度で返します。
 
-公開済みの Python SDK、PHP SDK、Rust SDK、Workflow の外部ワーカー用ランナーでは、
+公開済みの PHP SDK、Python SDK、Rust SDK、Workflow の外部ワーカー用ランナーでは、
 アクティビティとタイマーを含む混在グループで同じリプレイ時刻が返りました。記録時刻を
 正規化して丸めたミリ秒値が等しい場合、定義順で最初の要素の記録時刻を元の精度で返します。
 [公開版のリプレイ検証](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326)
 
 検証済みの永続的な選択の後、すべての SDK と Workflow の外部ワーカー用ランナーは、
 記録された `SelectionResolved` の時刻を返します。他の要素が後で完了しても、元の精度の
-時刻がそのまま返ります。これには Python SDK 2.30.0、Rust SDK 4.29.0、PHP SDK 3.36.0、
+時刻がそのまま返ります。これには PHP SDK 3.36.0、Python SDK 2.30.0、Rust SDK 4.29.0、
 または Workflow 2.46.5 が必要です。それより前のリリースでは、選択の後の時計は利用
 できないと報告されます。
-[Python の検証](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326) · [PHP の検証](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Rust の検証](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Workflow の検証](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
+[PHP の検証](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Python の検証](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326) · [Rust の検証](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Workflow の検証](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
 
 ##### 条件待機 {#condition-wait-clock}
 
@@ -795,10 +795,10 @@ Worker は、Server がそのワークフロータスクで許可する場合、
 前の値が保たれます。これには順序付き入力の待機も含まれます。その Worker は
 タスクの完了時にタイムアウトを書き込むためです。
 
-**バージョン。** マークされた待機の時計には、Python SDK 2.32.0、PHP SDK
-3.39.0、または Rust SDK 5.1.0 と、ネイティブ Server 3.34.0 または Workflow
-2.48.0 が必要です。タイムアウトのルールと前の値のルールには、Python SDK
-2.31.0、PHP SDK 3.37.0、または Rust SDK 4.31.0 が必要です。Workflow の
+**バージョン。** マークされた待機の時計には、PHP SDK 3.39.0、Python SDK
+2.32.0、または Rust SDK 5.1.0 と、ネイティブ Server 3.34.0 または Workflow
+2.48.0 が必要です。タイムアウトのルールと前の値のルールには、PHP SDK
+3.37.0、Python SDK 2.31.0、または Rust SDK 4.31.0 が必要です。Workflow の
 外部ワーカー用ランナーのバージョン付き時計も同じルールに従います。Workflow
 2.48.0 の組み込み実行は、ルートの条件待機が満たされたときに、
 `Workflow::now()` が読み取る時刻で同じ `condition_wait_resolution_clock` を
@@ -870,7 +870,7 @@ SDK が時刻を証明できない場合、`ctx.replay_now()` は他の時刻を
 これらの直後に時計を読み取った結果は、ランナー間や混在フリートで移植可能では
 ありません。
 
-- サービスモードの SDK（Python、Rust、PHP SDK）は、その位置で時計を利用不可として
+- サービスモードの SDK（PHP SDK、Python、Rust）は、その位置で時計を利用不可として
   報告します。
 - 組み込みエンジンでは、`Workflow::now()` はそのステップの記録時刻に移ります。
 - 外部ワーカーランナー（組み込みパッケージのワーカープロトコル用
@@ -897,8 +897,8 @@ Python と Rust は、クエリや受け入れ前の更新検証に応答する�
 
 オフラインリプレイ（`replay()`、`Replayer.replay()`、`replay_history()`）は、タスクのオブジェクトを `replay_clock_entry` として受け取ります。メモリ内の `WorkflowEnvironment` はキャリアを提供しないため、そこではエントリーの読み取りは利用できません。
 
-**リリース状況。** エントリー値（3 つの SDK すべて）と、クエリおよび検証のルール（Python と Rust）は、Python SDK 2.24.0、
-Rust SDK 4.25.0、PHP SDK 3.32.0 で提供され、Server 3.6.0 以降が必要です。クエリと検証の
+**リリース状況。** エントリー値（3 つの SDK すべて）と、クエリおよび検証のルール（Python と Rust）は、PHP SDK 3.32.0、
+Python SDK 2.24.0、Rust SDK 4.25.0 で提供され、Server 3.6.0 以降が必要です。クエリと検証の
 タスクに載るキャリアは、Server 3.30.0 で提供されます。組み込みパッケージの
 Worker プロトコルランナー（`WorkflowFiberRunner`）は Workflow 2.42.0 からキャリアを
 受け取ります。ランナーを構築するコードがキャリアを渡すと、エントリーでの
@@ -917,10 +917,10 @@ Worker プロトコルランナー（`WorkflowFiberRunner`）は Workflow 2.42.0
 
 | 記述インターフェース | 繰り返し呼び出しと永続的なステップ | continue-as-new の後続実行 |
 | --- | --- | --- |
-| Python `ctx.now()` | タイマーやアクティビティの後も、この実行の永続化された開始時刻に固定されます。 | 後続実行の開始時刻を基準にします。 |
-| Python `ctx.replay_now()` | 実行の開始時刻から始まり、サポートされる消費済みステップごとの記録時刻へ進みます。[進行するリプレイ時計](#advancing-replay-clock)を参照してください。 | 後続実行自身の開始時刻から始まります。 |
 | 組み込み PHP `Workflow::now()` | 実行の開始時刻から始まり、リプレイが消費したイベントの記録時刻へ進みます。[ワークフロー時刻](../features/timers.md#reading-deterministic-time)を参照してください。 | 新しい実行から始まり、その実行で消費したイベントに沿って進みます。 |
 | PHP サービスモード `WorkflowContext::replayNow()` | 対応するステップの記録時刻を返します。 | 後続実行自身の開始時刻から始まります。 |
+| Python `ctx.now()` | タイマーやアクティビティの後も、この実行の永続化された開始時刻に固定されます。 | 後続実行の開始時刻を基準にします。 |
+| Python `ctx.replay_now()` | 実行の開始時刻から始まり、サポートされる消費済みステップごとの記録時刻へ進みます。[進行するリプレイ時計](#advancing-replay-clock)を参照してください。 | 後続実行自身の開始時刻から始まります。 |
 | Rust サービスモード `WorkflowContext::replay_now()` | 対応するステップの記録時刻を返します。 | 後続実行自身の開始時刻から始まります。 |
 
 サービスモードの時計は 1 つの契約を共有します。組み込み版の

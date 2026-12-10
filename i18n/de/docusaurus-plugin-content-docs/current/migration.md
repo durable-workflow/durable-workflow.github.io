@@ -147,7 +147,7 @@ Die v2-Konfiguration ist rückwärtskompatibel. Eine in v1 veröffentlichte `con
 
 Diese Optionen haben sinnvolle Standardwerte. Konfigurieren Sie sie nur für abweichendes Verhalten. Einzelheiten stehen unter [Konfiguration](/docs/configuration/options/).
 
-**Der Nutzdaten-Standardcodec ist jetzt `avro`.** v1 verwendete standardmäßig das PHP-exklusive `Workflow\Serializers\Y::class`. v2 verwendet den sprachneutralen Codec `avro`, damit Python-, Go- und TypeScript-Worker Nutzdaten ohne gemeinsame PHP-Laufzeit dekodieren können. `avro` ist der einzige unterstützte Codec für neue v2-Workflows. Neue v2-Workflows werden mit `payload_codec = "avro"` gekennzeichnet.
+**Der Nutzdaten-Standardcodec ist jetzt `avro`.** v1 verwendete standardmäßig das PHP-exklusive `Workflow\Serializers\Y::class`. v2 verwendet den sprachneutralen Codec `avro`, damit Go-, Python- und TypeScript-Worker Nutzdaten ohne gemeinsame PHP-Laufzeit dekodieren können. `avro` ist der einzige unterstützte Codec für neue v2-Workflows. Neue v2-Workflows werden mit `payload_codec = "avro"` gekennzeichnet.
 
 Enthält eine veröffentlichte v1-`config/workflows.php` noch `'serializer' => Workflow\Serializers\Y::class`, liest v2 den Wert für Migrationsdiagnosen weiterhin. Neue v2-Workflow-Nutzdaten werden aber in Avro aufgelöst. Führen Sie nach dem Upgrade `php artisan workflow:v2:doctor` aus. Es kennzeichnet die ältere Codec-Einstellung als Thema für v1-Auslaufen/-Import.
 

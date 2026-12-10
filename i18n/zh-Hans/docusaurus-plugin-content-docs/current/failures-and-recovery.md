@@ -78,7 +78,7 @@ class MyNonRetryableActivity extends Activity
 }
 ```
 
-对于在服务模式下运行的 PHP、Rust 或 Python 工作进程，请参阅[跨 SDK 分类失败](./polyglot/activity-options.md#portable-activity-failures)。
+对于在服务模式下运行的 PHP、Python 或 Rust 工作进程，请参阅[跨 SDK 分类失败](./polyglot/activity-options.md#portable-activity-failures)。
 
 ## 恢复流程 {#recovery-process}
 

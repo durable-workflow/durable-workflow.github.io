@@ -1,9 +1,9 @@
 ---
 slug: laravel-php-and-laravel-rust-workflows-together
-title: "Laravel PHP, Laravel Rust and Laravel Go Workflows, Side by Side"
+title: "Laravel Go, Laravel PHP and Laravel Rust Workflows, Side by Side"
 description: "Move one heavy job from a Laravel PHP app into Laravel for Rust without writing queue consumers, retry loops or callback state machines. A PHP workflow calls a Rust activity, a Rust workflow calls PHP activities, a Laravel Go app joins with one package, and every process survives a crash or deploy of any app."
 authors: [richard]
-tags: [polyglot, laravel, rust, php, go, service-mode]
+tags: [polyglot, laravel, go, php, rust, service-mode]
 ---
 
 Your team is building the new service in Laravel for Rust. The Laravel PHP

@@ -112,7 +112,7 @@ final class ChargeCard extends Activity
 
 ### Identidade de atividade no modo serviço {#service-activity-identity}
 
-Para atividades Rust no modo serviço, SDK **4.9.0 ou posterior** expõe os valores originais opcionais `activity_execution_id()`, `workflow_id()` (instância) e `run_id()` por `ActivityContext`. Use o ID lógico da atividade entre retries; campos ausentes do claim continuam `None`, e um ID de tarefa ou tentativa não os substitui. A [receita do handler Rust](../polyglot/rust.md#activity-identity) deriva uma chave externa e explica os limites de Servers antigos, atividades locais e testes sem Server. A chave ainda exige uma API externa idempotente ou registro durável de efeitos; esses métodos não oferecem checkpoints retomáveis.
+Atividades PHP em modo serviço expõem `ActivityContext::activityExecutionId`, somente leitura e nullable, a partir do claim recebido, com `workflowId` e `runId` do workflow e execução proprietários. Mantenha o ID lógico de execução entre tentativas. Identidade ausente permanece `null`; um ID de tarefa, tentativa ou sessão não é fallback. O [guia de identidade PHP](../polyglot/php.md#activity-identity) vincula o exemplo de chave de serviço do SDK e define os casos ausente, sessão, prepared-local histórico, inline-local e sem Server. Esses acessores são metadados públicos, não autoridade do claim. Efeitos externos continuam exigindo idempotência no destino, chaves distintas para efeitos distintos e reconciliação de resultados.
 
 Atividades Python em modo serviço expõem o campo opcional somente leitura
 `activity.context().info.activity_execution_id`, com `workflow_id` e `run_id`
@@ -128,7 +128,7 @@ público, não autoridade do claim, e não faz um efeito externo ocorrer
 exatamente uma vez. Mantenha a idempotência do destino, chaves distintas
 para efeitos diferentes e reconciliação de resultados.
 
-Atividades PHP em modo serviço expõem `ActivityContext::activityExecutionId`, somente leitura e nullable, a partir do claim recebido, com `workflowId` e `runId` do workflow e execução proprietários. Mantenha o ID lógico de execução entre tentativas. Identidade ausente permanece `null`; um ID de tarefa, tentativa ou sessão não é fallback. O [guia de identidade PHP](../polyglot/php.md#activity-identity) vincula o exemplo de chave de serviço do SDK e define os casos ausente, sessão, prepared-local histórico, inline-local e sem Server. Esses acessores são metadados públicos, não autoridade do claim. Efeitos externos continuam exigindo idempotência no destino, chaves distintas para efeitos distintos e reconciliação de resultados.
+Para atividades Rust no modo serviço, SDK **4.9.0 ou posterior** expõe os valores originais opcionais `activity_execution_id()`, `workflow_id()` (instância) e `run_id()` por `ActivityContext`. Use o ID lógico da atividade entre retries; campos ausentes do claim continuam `None`, e um ID de tarefa ou tentativa não os substitui. A [receita do handler Rust](../polyglot/rust.md#activity-identity) deriva uma chave externa e explica os limites de Servers antigos, atividades locais e testes sem Server. A chave ainda exige uma API externa idempotente ou registro durável de efeitos; esses métodos não oferecem checkpoints retomáveis.
 
 ## O que a aplicação precisa tornar idempotente {#what-developers-must-make-idempotent}
 

@@ -448,7 +448,7 @@ dw workflow:signal order-123 approve --input='["Grace"]' --request-id=approve-or
 
 [实际 PHP/Python/Rust 冷 Worker 验证组](https://github.com/durable-workflow/server/issues/980#issuecomment-6865541932)必须在冷替换和重复重驱动期间保持相同工作流定义/指纹。它将完整精度解析的 UTC 时刻与实际观察到的、含非零小数部分的源 `TimerFired` 比较，保留源历史，并检查原始回调次数、新定时器标识以及没有重复定时器工作。仅显示整秒不能证明该精度；不得改写已安装环境的历史来制造结果。使用受控时间戳的源码测试是独立证据。
 
-使用已发布 SDK 的已安装冷 worker 回执已在原生 Server 3.11.0 上通过：Rust SDK 4.18.0、Python SDK 2.17.2 和 PHP SDK 3.18.3（[Server #980](https://github.com/durable-workflow/server/issues/980)）。Server 以毫秒精度存储这些时钟。[Core 的精度/参考后续工作](https://github.com/durable-workflow/workflow/issues/992)在 [Server #980](https://github.com/durable-workflow/server/issues/980) 下单独跟踪。该变更不会给未声明支持的 SDK 增加普通入口时钟支持；未修改的 SDK 无须仅为版本号对齐而发布。协议、OpenAPI 和目录结构不变。
+使用已发布 SDK 的已安装冷 worker 回执已在原生 Server 3.11.0 上通过：PHP SDK 3.18.3、Python SDK 2.17.2 和 Rust SDK 4.18.0（[Server #980](https://github.com/durable-workflow/server/issues/980)）。Server 以毫秒精度存储这些时钟。[Core 的精度/参考后续工作](https://github.com/durable-workflow/workflow/issues/992)在 [Server #980](https://github.com/durable-workflow/server/issues/980) 下单独跟踪。该变更不会给未声明支持的 SDK 增加普通入口时钟支持；未修改的 SDK 无须仅为版本号对齐而发布。协议、OpenAPI 和目录结构不变。
 
 ## 启动独立活动 {#standalone-activities}
 

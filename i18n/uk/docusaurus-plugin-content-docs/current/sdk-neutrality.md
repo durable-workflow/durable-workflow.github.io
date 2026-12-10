@@ -69,11 +69,11 @@ Durable випускає три власні самостійні SDK: паке�
 
 | Мова | Статус | Опублікований пакет | Джерело вимог відповідності |
 | --- | --- | --- | --- |
+| Go | `approved_prototype` | `go.durable-workflow.com/sdk` (попередня версія), див. [посібник Go SDK](/docs/polyglot/go/) | [Попередня перевірка відтворення маркерів версії в Go](pathname:///platform-conformance/go-replay-preview-scenarios.json) (`go_sdk_runtime`) · [План кваліфікації Go v0](https://github.com/durable-workflow/sdk-go/issues/1) |
 | PHP | `priority` | [`durable-workflow/sdk`](https://packagist.org/packages/durable-workflow/sdk) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), учасники `sdk_php`, `php_sdk_client` і `php_worker` |
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json), учасник `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), учасники `rust_sdk`, `rust_worker` і `rust_sdk_client` |
 | TypeScript | `demand_driven` | Немає | Публічні контракти мають залишатися придатними до реалізації в TypeScript без зміни протоколу. |
-| Go | `approved_prototype` | `go.durable-workflow.com/sdk` (попередня версія), див. [посібник Go SDK](/docs/polyglot/go/) | [Попередня перевірка відтворення маркерів версії в Go](pathname:///platform-conformance/go-replay-preview-scenarios.json) (`go_sdk_runtime`) · [План кваліфікації Go v0](https://github.com/durable-workflow/sdk-go/issues/1) |
 | Java | `demand_driven` | Немає | Публічні контракти мають залишатися придатними до реалізації в Java без зміни протоколу. |
 | .NET | `demand_driven` | Немає | Публічні контракти мають залишатися придатними до реалізації в .NET без зміни протоколу. |
 

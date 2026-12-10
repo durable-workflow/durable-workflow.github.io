@@ -18,7 +18,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 # Introduction
 
 Durable Workflow 2.0 keeps workflow state and history outside short-lived
-application processes so PHP, Python, Rust, and Go workers can resume safely
+application processes so Go, PHP, Python, and Rust workers can resume safely
 after a restart. If this is your first visit, take the
 [Durable Workflow 2.0 Quickstart](/docs/quickstart/) first: it gets one workflow
 to `completed` before you enter the reference-heavy
@@ -36,6 +36,8 @@ namespace model, and language-neutral payload envelope.
 
 ## Choose an SDK
 
+- **[Go SDK (preview)](/docs/polyglot/go/):** author deterministic workflows
+  and activities in Go against the same public worker protocol.
 - **[PHP SDK](/docs/polyglot/php/):** install `durable-workflow/sdk` in a
   framework-neutral PHP application or remote worker.
 - **[Python SDK](/docs/polyglot/python/):** author deterministic workflows
@@ -45,8 +47,6 @@ namespace model, and language-neutral payload envelope.
   stable release manifest as the Server quickstart.
 - **[Rust SDK](/docs/polyglot/rust/):** author deterministic workflows and
   activities and run native worker services.
-- **[Go SDK (preview)](/docs/polyglot/go/):** author deterministic workflows
-  and activities in Go against the same public worker protocol.
 
 All first-party SDKs implement the same public service boundary.
 The [Client and Worker Capabilities](/docs/polyglot/cli-python-parity/)
@@ -65,8 +65,8 @@ A Durable Workflow deployment has three parts:
 
 - **The runtime** owns durable state, command and history recording, task
   matching, timers, schedules, namespaces, and authenticated protocols.
-- **Application workers** run workflow and activity code through the PHP,
-  Python, Rust, or [Go (preview)](/docs/polyglot/go/) SDK. They can deploy
+- **Application workers** run workflow and activity code through the
+  [Go (preview)](/docs/polyglot/go/), PHP, Python, or Rust SDK. They can deploy
   with an application or as independent services and scale separately from
   the runtime.
 - **Clients and operational tools** start, inspect, and command the same
@@ -88,9 +88,9 @@ discovery before depending on a specific SDK surface.
 
 ## Learn from the matching examples
 
-Use the [Quickstart](/docs/quickstart/) and the [PHP](/docs/polyglot/php/),
-[Python](/docs/polyglot/python/), [Rust](/docs/polyglot/rust/), or
-[Go (preview)](/docs/polyglot/go/) SDK guide to run end-to-end examples.
+Use the [Quickstart](/docs/quickstart/) and the [Go (preview)](/docs/polyglot/go/),
+[PHP](/docs/polyglot/php/), [Python](/docs/polyglot/python/), or
+[Rust](/docs/polyglot/rust/) SDK guide to run end-to-end examples.
 
 ## Agent-operable by contract
 

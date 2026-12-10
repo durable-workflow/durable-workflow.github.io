@@ -112,7 +112,7 @@ final class ChargeCard extends Activity
 
 ### サービスモードのアクティビティ識別子 {#service-activity-identity}
 
-Rust のサービスモードでは、SDK **4.9.0 以降**の `ActivityContext` から、元の任意フィールド `activity_execution_id()`、`workflow_id()`（インスタンス）、`run_id()` を取得できます。再試行をまたぐ論理アクティビティ ID を使ってください。claim の欠落フィールドは `None` のままで、試行ごとの task/attempt ID は代用になりません。[Rust ハンドラーの例](../polyglot/rust.md#activity-identity)では外部キーを作り、旧 Server、local activity、Server を使わないテストの制限を説明しています。キーには依然として冪等な外部 API または永続的な副作用台帳が必要です。これらのメソッドは再開可能な checkpoint を提供しません。
+PHP サービスモードのアクティビティは、受信 claim の読み取り専用で nullable な `ActivityContext::activityExecutionId` と、所有ワークフローと実行の `workflowId`、`runId` を公開します。リトライを通じて論理実行 ID を保ってください。ID がなければ `null` のままで、タスク、試行、セッションの ID は代わりになりません。[PHP ID ガイド](../polyglot/php.md#activity-identity)は SDK のサービスキー例にリンクし、ID 不在、セッション、過去の prepared-local、inline-local、Server-free の場合を定義します。アクセサーは公開メタデータであり、claim の権限ではありません。外部効果には引き続き宛先での冪等性、効果ごとに異なるキー、結果の照合が必要です。
 
 Python のサービスモードのアクティビティは、読み取り専用の省略可能な
 `activity.context().info.activity_execution_id` と、所属するワークフローインスタンス
@@ -126,7 +126,7 @@ ID だけです。ID は公開メタデータであり claim の権限ではな�
 厳密に 1 回にするものでもありません。外部サービスの冪等性、異なる副作用ごとの
 別々のキー、結果の照合を維持してください。
 
-PHP サービスモードのアクティビティは、受信 claim の読み取り専用で nullable な `ActivityContext::activityExecutionId` と、所有ワークフローと実行の `workflowId`、`runId` を公開します。リトライを通じて論理実行 ID を保ってください。ID がなければ `null` のままで、タスク、試行、セッションの ID は代わりになりません。[PHP ID ガイド](../polyglot/php.md#activity-identity)は SDK のサービスキー例にリンクし、ID 不在、セッション、過去の prepared-local、inline-local、Server-free の場合を定義します。アクセサーは公開メタデータであり、claim の権限ではありません。外部効果には引き続き宛先での冪等性、効果ごとに異なるキー、結果の照合が必要です。
+Rust のサービスモードでは、SDK **4.9.0 以降**の `ActivityContext` から、元の任意フィールド `activity_execution_id()`、`workflow_id()`（インスタンス）、`run_id()` を取得できます。再試行をまたぐ論理アクティビティ ID を使ってください。claim の欠落フィールドは `None` のままで、試行ごとの task/attempt ID は代用になりません。[Rust ハンドラーの例](../polyglot/rust.md#activity-identity)では外部キーを作り、旧 Server、local activity、Server を使わないテストの制限を説明しています。キーには依然として冪等な外部 API または永続的な副作用台帳が必要です。これらのメソッドは再開可能な checkpoint を提供しません。
 
 ## 開発者が冪等にする処理 {#what-developers-must-make-idempotent}
 

@@ -18,9 +18,9 @@ export default function Footer() {
         <div className="dw-footer-grid">
           <div>
             <Link to="/" className="dw-footer-brand"><span className="dw-logo-chip"><img src={useBaseUrl('/img/logo.svg')} width="28" height="28" alt="" /></span>Durable Workflow</Link>
-            <p><Translate id="homepage.tagline">Durable execution for PHP, Python, Rust, and Go.</Translate></p>
+            <p><Translate id="homepage.tagline">Durable execution for Go, PHP, Python, and Rust.</Translate></p>
           </div>
-          <div><h2>SDKs</h2><ul>{['python', 'rust', 'php', 'go'].map(name => <li key={name}><a href={links[name]}>{name === 'php' ? 'PHP' : name[0].toUpperCase() + name.slice(1)}</a>{name === 'go' && <> (<Translate id="identity.sdkPreview">preview</Translate>)</>}</li>)}</ul></div>
+          <div><h2>SDKs</h2><ul>{['go', 'php', 'python', 'rust'].map(name => <li key={name}><a href={links[name]}>{name === 'php' ? 'PHP' : name[0].toUpperCase() + name.slice(1)}</a>{name === 'go' && <> (<Translate id="identity.sdkPreview">preview</Translate>)</>}</li>)}</ul></div>
           <div>
             <h2><Translate id="identity.run">Run</Translate></h2>
             <ul>

@@ -209,7 +209,7 @@ fixture для зовнішніх harness.
 `rust_replayed_instance_state_query_after_cold_restart` використовує
 `register_replayed_workflow` і `register_replayed_query`, запускає новий
 процес worker Rust після холодної зупинки, відновлює надійну історію й
-порівнює активний, відновлений і завершений стан через виклики Rust, PHP і Python.
+порівнює активний, відновлений і завершений стан через виклики PHP, Python і Rust.
 Успішні й помилкові послідовності query фіксують кількості історії й команд
 workflow до першого успішного вимірюваного query та залишають їх незмінними.
 

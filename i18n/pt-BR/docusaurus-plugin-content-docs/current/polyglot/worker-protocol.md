@@ -311,7 +311,7 @@ O dono do lease e o número da tentativa são visíveis para outros workers, ent
 
 A partir do Native Server 3.50.0, todo worker deve enviá-lo por padrão (`DW_WORKER_LEASE_CREDENTIAL=required`). Um token ausente ou desatualizado é recusado com `409 lease_credential_mismatch` (sessões de worker: `409 stale_worker_registration`), e nada muda. Um worker que detém um token cancela o registro por `POST /api/worker/registrations/{worker_id}/deregister`. Registrar-se novamente rotaciona o token e libera os leases do registro substituído.
 
-Os SDKs oficiais enviam o token a partir do PHP 3.49.0, Python 2.42.0, Rust 5.11.0 e Go v0.32.0. Atualize os workers antes do servidor. `DW_WORKER_LEASE_CREDENTIAL=declared` é uma configuração temporária de reversão que exige o token apenas de workers que declaram a capability `lease_registration_token`.
+Os SDKs oficiais enviam o token a partir do Go v0.32.0, PHP 3.49.0, Python 2.42.0 e Rust 5.11.0. Atualize os workers antes do servidor. `DW_WORKER_LEASE_CREDENTIAL=declared` é uma configuração temporária de reversão que exige o token apenas de workers que declaram a capability `lease_registration_token`.
 
 Use o Native Server 3.50.1 ou posterior com workers Rust em namespaces nomeados, e o Rust SDK 5.11.1 ou posterior para atividades com tempo limite de heartbeat. As duas versões corrigem a entrega provisória de atividades aos workers que enviam o token.
 
@@ -518,8 +518,8 @@ heartbeat, conclusão e falha também incluem `run_closed_reason` e `run_closed_
 
 Cada string de bytes de payload que cruza o limite do protocolo recebe uma
 tag **`payload_codec`** nomeando o formato do blob. A v2 usa um codec
-independente de linguagem: **`avro`**, permitindo que qualquer SDK (PHP,
-Python, Go, TypeScript, Rust) codifique e decodifique sem compartilhar runtime
+independente de linguagem: **`avro`**, permitindo que qualquer SDK (Go,
+PHP, Python, Rust, TypeScript) codifique e decodifique sem compartilhar runtime
 ou chave de aplicação. O servidor anuncia suporte a codecs em
 `GET /api/cluster/info`, em **`capabilities.payload_codecs`**.
 

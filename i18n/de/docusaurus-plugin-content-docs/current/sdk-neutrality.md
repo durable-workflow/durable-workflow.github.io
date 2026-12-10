@@ -50,11 +50,11 @@ Das offizielle SDK-Angebot bleibt bewusst schmal:
 
 | Sprache | Ausrichtung | Veröffentlichtes Paket | Maßgeblicher Konformitätsnachweis |
 | --- | --- | --- | --- |
+| Go | `approved_prototype` | `go.durable-workflow.com/sdk` (Vorschau), siehe [Leitfaden zum Go-SDK](/docs/polyglot/go/) | [Vorschau der Go-Wiedergabe mit Versionsmarkern](pathname:///platform-conformance/go-replay-preview-scenarios.json) (`go_sdk_runtime`) · [Go-v0-Qualifizierungsplan](https://github.com/durable-workflow/sdk-go/issues/1) |
 | PHP | `priority` | [`durable-workflow/sdk`](https://packagist.org/packages/durable-workflow/sdk) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), Akteure `sdk_php`, `php_sdk_client` und `php_worker` |
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json), Akteur `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), Akteure `rust_sdk`, `rust_worker` und `rust_sdk_client` |
 | TypeScript | `demand_driven` | Keines | Öffentliche Verträge müssen ohne Protokollneuentwurf in TypeScript implementierbar bleiben. |
-| Go | `approved_prototype` | `go.durable-workflow.com/sdk` (Vorschau), siehe [Leitfaden zum Go-SDK](/docs/polyglot/go/) | [Vorschau der Go-Wiedergabe mit Versionsmarkern](pathname:///platform-conformance/go-replay-preview-scenarios.json) (`go_sdk_runtime`) · [Go-v0-Qualifizierungsplan](https://github.com/durable-workflow/sdk-go/issues/1) |
 | Java | `demand_driven` | Keines | Öffentliche Verträge müssen ohne Protokollneuentwurf in Java implementierbar bleiben. |
 | .NET | `demand_driven` | Keines | Öffentliche Verträge müssen ohne Protokollneuentwurf in .NET implementierbar bleiben. |
 

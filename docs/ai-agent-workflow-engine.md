@@ -49,6 +49,10 @@ PHP, Python, and Rust are first-party standalone SDK surfaces on the stable
 2.0 release line. Workflow is the
 separately versioned embedded Laravel engine and standalone-server core.
 
+- Go `v0.1.0` is an installable preview. It supports typed workflows, activities,
+  signals, queries, and updates through the same protocol. See the
+  [Go SDK guide](/docs/polyglot/go/) for its current scope.
+  [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - Framework-neutral PHP applications and remote workers use
   [`durable-workflow/sdk`](/docs/polyglot/php/); embedded Laravel
   applications use `durable-workflow/workflow`.
@@ -59,10 +63,6 @@ separately versioned embedded Laravel engine and standalone-server core.
   supports durable timers, child workflows, activity retries/timeouts,
   signals, replayed queries, cancellation/termination, and typed outcomes at
   the current floor. It is not merely a protocol adapter.
-- Go `v0.1.0` is an installable preview. It supports typed workflows, activities,
-  signals, queries, and updates through the same protocol. See the
-  [Go SDK guide](/docs/polyglot/go/) for its current scope.
-  [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 The released SDKs and the Go preview use the same durable execution model and
 public protocol.
@@ -119,7 +119,7 @@ Choose Durable Workflow 2.0 for evaluation when:
 
 - autonomous or human operators need structured discovery, typed diagnostics,
   safe mutations, and post-change verification;
-- Python, Rust, and PHP workflow/application code should share one durable
+- PHP, Python, and Rust workflow/application code should share one durable
   execution model and codec contract;
 - self-hosting or choosing among standalone, Laravel-embedded, and the exact
 - the team can validate its required capability floors against the published

@@ -10,7 +10,7 @@ const {
 
 const FALLBACK_BRANCH = 'main';
 const V2_TAGLINE =
-  'Durable Workflow 2.0 durable execution for PHP, Python, Rust, Go (preview), and AI agents.';
+  'Durable Workflow 2.0 durable execution for Go (preview), PHP, Python, Rust, and AI agents.';
 
 function ensureDir(dir) {
   fs.mkdirSync(dir, { recursive: true });

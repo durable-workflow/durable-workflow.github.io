@@ -317,7 +317,7 @@ Endpoints і тіла запитів:
 
 Починаючи з Native Server 3.50.0, кожен воркер за замовчуванням має його надсилати (`DW_WORKER_LEASE_CREDENTIAL=required`). Відсутній або застарілий токен відхиляється з `409 lease_credential_mismatch` (сесії воркера: `409 stale_worker_registration`), і нічого не змінюється. Воркер, який має токен, знімає реєстрацію через `POST /api/worker/registrations/{worker_id}/deregister`. Повторна реєстрація змінює токен і звільняє lease заміненої реєстрації.
 
-Офіційні SDK надсилають токен починаючи з PHP 3.49.0, Python 2.42.0, Rust 5.11.0 і Go v0.32.0. Оновіть воркери до сервера. `DW_WORKER_LEASE_CREDENTIAL=declared` — тимчасове налаштування для відкату, яке вимагає токен лише від воркерів, що оголошують можливість `lease_registration_token`.
+Офіційні SDK надсилають токен починаючи з Go v0.32.0, PHP 3.49.0, Python 2.42.0 і Rust 5.11.0. Оновіть воркери до сервера. `DW_WORKER_LEASE_CREDENTIAL=declared` — тимчасове налаштування для відкату, яке вимагає токен лише від воркерів, що оголошують можливість `lease_registration_token`.
 
 Використовуйте Native Server 3.50.1 або новішу версію з Rust-worker в іменованих namespace і Rust SDK 5.11.1 або новішу версію для activity з тайм-аутом heartbeat. Обидва випуски виправляють попередню доставку activity до worker, які надсилають токен.
 
@@ -531,8 +531,8 @@ Poll-відповідь:
 
 Кожен рядок bytes payload через межу worker-протоколу позначений
 **`payload_codec`**, що визначає формат blob. V2 використовує один
-мовно-незалежний codec **`avro`**, щоб будь-який SDK (PHP, Python, Go,
-TypeScript, Rust) міг кодувати та декодувати payload без спільного
+мовно-незалежний codec **`avro`**, щоб будь-який SDK (Go, PHP, Python,
+Rust, TypeScript) міг кодувати та декодувати payload без спільного
 runtime чи app key. Активний Server оголошує підтримку codecs у
 **`capabilities.payload_codecs`** відповіді `GET /api/cluster/info`.
 

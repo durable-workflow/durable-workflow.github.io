@@ -32,8 +32,8 @@ sidebar_position: 2
 
 - Вбудовані workflow (Workflow 2.42.0 або новіший): `$this->logger()` повертає PSR-3 логер, що пише через логер Laravel або через переданий канал, як-от `$this->logger('workflow')`. Кожен рядок містить `workflow_instance_id`, `workflow_run_id`, `workflow_type` і `namespace`. `$this->replayState()` повертає `Workflow\V2\Enums\WorkflowReplayState` (`Replaying`, `Executing` або `Unavailable`), а `$this->isReplaying()` — його булеву форму.
 - PHP SDK: `$context->logger()` пише через PSR-3 логер `Worker`. Див. [посібник PHP SDK](../polyglot/php.md#workflow-logging).
-- Rust SDK: `ctx.logger()`. Див. [логер workflow у Rust SDK 4.17](../polyglot/rust.md#workflow-logging).
 - Python SDK: `ctx.logger`, який мовчить під час replay, але не додає ідентичності запуску.
+- Rust SDK: `ctx.logger()`. Див. [логер workflow у Rust SDK 4.17](../polyglot/rust.md#workflow-logging).
 
 ```php
 use function Workflow\V2\activity;

@@ -402,7 +402,7 @@ including activities that Rust or Python workflows call. The worker also logs th
 `worker.registered_and_polling`, with `workflow_types` and `activity_types` in the log context,
 so a deployment check can read them from the log. With an empty `handlers` list, the worker
 refuses to start. [Activity options across SDKs](./activity-options.md) maps the options that
-PHP, Rust and Python workflows pass to the same activity.
+PHP, Python and Rust workflows pass to the same activity.
 
 ## Worker interceptors {#worker-interceptors}
 

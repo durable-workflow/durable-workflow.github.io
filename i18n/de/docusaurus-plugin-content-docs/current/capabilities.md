@@ -25,11 +25,11 @@ Genaue Artefaktidentitäten gehören in Paketregistries und Veröffentlichungsme
 | Schnittstelle | Unterstützter Kanal | Rolle in dieser Übersicht |
 | --- | --- | --- |
 | CLI | 2.0 stabil | Maschinenlesbarer Operator- und Diagnoseclient. |
+| Go-SDK | Vorschau `v0.1.0` | Dienstmodus-Client `go.durable-workflow.com/sdk` und Workflow-/Aktivitäts-Worker für einen selbst gehosteten nativen Server. Nicht für den Produktionseinsatz. Erfordert Go 1.26 oder 1.27. |
 | PHP-SDK | 2.0 stabil | |
 | Eingebettete Laravel-Engine | 2.0 stabil | Separater Bereitstellungsmodus innerhalb der Anwendung mit `durable-workflow/workflow`, eigener Programmierlaufzeit, Persistenzengine, Warteschlangen und Replay. |
 | Python-SDK | 2.0 stabil | |
 | Rust-SDK | 2.0 stabil | |
-| Go-SDK | Vorschau `v0.1.0` | Dienstmodus-Client `go.durable-workflow.com/sdk` und Workflow-/Aktivitäts-Worker für einen selbst gehosteten nativen Server. Nicht für den Produktionseinsatz. Erfordert Go 1.26 oder 1.27. |
 | Server | 2.0 stabil | Selbst gehostete, in PHP implementierte sprachneutrale Laufzeit für die v2-Control-Plane- und Worker-Protokolle. |
 | Waterline | 2.0 stabil | |
 

@@ -237,7 +237,7 @@ A configuração da v2 é compatível com versões anteriores. Se você publicou
 
 Essas opções têm padrões adequados. Configure-as apenas se precisar de comportamento diferente do padrão. Consulte [Configuração](/docs/configuration/options/) para detalhes.
 
-**O codec padrão de payload mudou para `avro`.** A v1 usava por padrão `Workflow\Serializers\Y::class`, exclusivo de PHP. A v2 usa por padrão o codec `avro`, independente de linguagem, para que workers Python, Go e TypeScript possam decodificar payloads sem um runtime PHP compartilhado. `avro` é o único codec suportado para novos workflows v2. Novos workflows v2 iniciados por você serão marcados com `payload_codec = "avro"`.
+**O codec padrão de payload mudou para `avro`.** A v1 usava por padrão `Workflow\Serializers\Y::class`, exclusivo de PHP. A v2 usa por padrão o codec `avro`, independente de linguagem, para que workers Go, Python e TypeScript possam decodificar payloads sem um runtime PHP compartilhado. `avro` é o único codec suportado para novos workflows v2. Novos workflows v2 iniciados por você serão marcados com `payload_codec = "avro"`.
 
 Se você tem um `config/workflows.php` publicado da v1 com `'serializer' => Workflow\Serializers\Y::class`, a v2 ainda lê esse valor para que os diagnósticos de migração possam sinalizá-lo, mas payloads de novos workflows v2 usam Avro. Execute `php artisan workflow:v2:doctor` após atualizar. Ele sinalizará uma configuração legada de codec como uma questão de conclusão/importação da v1.
 

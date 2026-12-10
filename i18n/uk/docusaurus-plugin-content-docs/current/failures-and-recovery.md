@@ -83,7 +83,7 @@ class MyNonRetryableActivity extends Activity
 }
 ```
 
-Для воркерів PHP, Rust або Python у сервісному режимі див. [Класифікуйте помилку в різних SDK](./polyglot/activity-options.md#portable-activity-failures).
+Для воркерів PHP, Python або Rust у сервісному режимі див. [Класифікуйте помилку в різних SDK](./polyglot/activity-options.md#portable-activity-failures).
 
 ## Процес відновлення {#recovery-process}
 

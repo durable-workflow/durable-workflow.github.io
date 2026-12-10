@@ -173,7 +173,7 @@ worker.register_workflow("orders.approver", |ctx, input| async move {
 });
 ```
 
-在 Rust 中添加 `.run_id(run_id)`、在 Python 中添加 `run_id=`、在 PHP 中添加 `runId:`，即可只向目标的某一个运行发送信号。
+在 PHP 中添加 `runId:`、在 Python 中添加 `run_id=`、在 Rust 中添加 `.run_id(run_id)`，即可只向目标的某一个运行发送信号。
 
 请单独运行该命令。它不能作为并行组或持久选择的成员。持有工作流任务的 Worker 可以向该任务命名空间内的任何工作流发送信号，而无需 HTTP 信号所需的操作员角色。不应接收其他工作流代码所发信号的工作流，请放在单独的命名空间中。
 

@@ -173,7 +173,7 @@ worker.register_workflow("orders.approver", |ctx, input| async move {
 });
 ```
 
-対象の1つの実行だけにシグナルを送るには、Rust では `.run_id(run_id)`、Python では `run_id=`、PHP では `runId:` を追加します。
+対象の1つの実行だけにシグナルを送るには、PHP では `runId:`、Python では `run_id=`、Rust では `.run_id(run_id)` を追加します。
 
 このコマンドは単独で実行します。並列グループや永続的な選択のメンバーにはできません。ワークフロータスクを保持する Worker は、HTTP シグナルに必要なオペレーターロールなしで、そのタスクの名前空間内の任意のワークフローへシグナルを送れます。他のワークフローのコードからシグナルを受けてはならないワークフローは、別の名前空間に置いてください。
 

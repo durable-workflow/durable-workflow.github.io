@@ -265,7 +265,7 @@ default. New runs can record a new declaration while old runs retain theirs.
 This application format is separate from the fixed
 [Avro Value wire schema](/docs/polyglot/avro-value-protocol). Service-mode PHP,
 Python and Rust clients encode supported map/list/scalar values through their
-SDKs. A Python dataclass, PHP domain object or Rust struct needs the relevant
+SDKs. A PHP domain object, Python dataclass or Rust struct needs the relevant
 explicit value adapter; an application version field is not a schema registry.
 See the [SDK references](/docs/sdk-neutrality) for the service-mode APIs.
 

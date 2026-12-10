@@ -397,7 +397,7 @@ Registered and polling: runtime=localhost:8080 namespace=default queue=php-worke
 значення в лог як `worker.registered_and_polling` з `workflow_types` і `activity_types` у
 контексті, тож перевірка розгортання може прочитати їх із логу. Якщо перелік `handlers`
 порожній, worker не запускається. [Параметри activity у різних SDK](./activity-options.md)
-зіставляють параметри, які workflows на PHP, Rust і Python передають тій самій activity.
+зіставляють параметри, які workflows на PHP, Python і Rust передають тій самій activity.
 
 ## Перехоплювачі worker {#worker-interceptors}
 

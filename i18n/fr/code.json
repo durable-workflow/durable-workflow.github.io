@@ -39,7 +39,7 @@
     "message": "Lire en anglais"
   },
   "homepage.tagline": {
-    "message": "L’exécution durable pour PHP, Python, Rust et Go."
+    "message": "L’exécution durable pour Go, PHP, Python et Rust."
   },
   "homepage.getStarted": {
     "message": "Commencer"
@@ -48,7 +48,7 @@
     "message": "Choisir un déploiement"
   },
   "homepage.features.languages.title": {
-    "message": "Développez en PHP, Python, Rust ou Go"
+    "message": "Développez en Go, PHP, Python ou Rust"
   },
   "homepage.features.languages.description": {
     "message": "Créez clients, workflows et activités avec les SDK officiels. Partagez un protocole public et un format Avro utilisable entre langages."

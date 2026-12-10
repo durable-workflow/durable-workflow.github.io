@@ -407,7 +407,7 @@ journalise aussi ces valeurs sous `worker.registered_and_polling`, avec `workflo
 `activity_types` dans le contexte du log, pour qu’une vérification de déploiement puisse les
 lire dans le journal. Avec une liste `handlers` vide, le worker refuse de démarrer.
 [Options d’activité selon le SDK](./activity-options.md) met en correspondance les options que
-les workflows PHP, Rust et Python passent à une même activité.
+les workflows PHP, Python et Rust passent à une même activité.
 
 ## Intercepteurs worker {#worker-interceptors}
 

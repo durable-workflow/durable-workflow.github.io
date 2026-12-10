@@ -62,7 +62,7 @@ Diese Maßnahmen verringern die festgestellte Exposition der Speicherrouten; sie
 
 ## Ist dies nur für PHP-Teams? {#is-this-only-for-php-teams}
 
-Nein. PHP, Python und Rust haben offizielle SDKs, und das [Go-SDK](./go.md) befindet sich in der Vorschau. Ein reines Python- oder Rust-Team kann Server als Infrastruktur betreiben, Workflows und Aktivitäten mit seinem nativen SDK schreiben und über das öffentliche Protokoll kommunizieren. Seine Anwendung bettet Laravel nicht ein und wird keine Laravel-Anwendung.
+Nein. Das [Go-SDK](./go.md) befindet sich in der Vorschau, und PHP, Python und Rust haben offizielle SDKs. Ein reines Python- oder Rust-Team kann Server als Infrastruktur betreiben, Workflows und Aktivitäten mit seinem nativen SDK schreiben und über das öffentliche Protokoll kommunizieren. Seine Anwendung bettet Laravel nicht ein und wird keine Laravel-Anwendung.
 
 Die Einführungswege sind getrennt:
 
@@ -74,7 +74,7 @@ Alle drei Wege verwenden dieselben dauerhaften Ausführungskonzepte. Sprachüber
 Für die Entscheidung zwischen eigenständigem Server und eingebettetem Paket beginnen Sie bei [Bereitstellungsmodi](/docs/polyglot/deployment-modes). Diese Seite behandelt die Distribution im Dienstmodus.
 
 Verwenden Sie den eigenständigen Server für:
-- **Mehrsprachige Workflows**: PHP-, Python-, Rust- und Go-Worker (Vorschau) mit gemeinsamer dauerhafter Laufzeit
+- **Mehrsprachige Workflows**: Go- (Vorschau), PHP-, Python- und Rust-Worker mit gemeinsamer dauerhafter Laufzeit
 - **Microservice-Orchestrierung**: Koordination von Diensten unterschiedlicher Sprachen
 - **Zentrale Workflow-Laufzeit**: mehrere Anwendungen mit gemeinsamer Engine
 - **Umgebungen ohne Laravel**: Durable Workflow außerhalb von Laravel

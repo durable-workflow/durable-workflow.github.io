@@ -26,11 +26,11 @@ keywords:
 | Інтерфейс | Підтримуваний канал | Роль в індексі |
 | --- | --- | --- |
 | CLI | 2.0 stable | Машиночитаний клієнт для операторів і діагностики. |
+| Go SDK | Попередня версія `v0.1.0` | Клієнт `go.durable-workflow.com/sdk` і worker workflow/activity сервісного режиму для самостійно розгорнутого native Server. Не призначений для production. Потрібен Go 1.26 або 1.27. |
 | PHP SDK | 2.0 stable | |
 | Вбудований рушій Laravel | 2.0 stable | Окремий режим `durable-workflow/workflow` усередині застосунку з власним середовищем написання workflow, рушієм збереження, чергами та replay. |
 | Python SDK | 2.0 stable | |
 | Rust SDK | 2.0 stable | |
-| Go SDK | Попередня версія `v0.1.0` | Клієнт `go.durable-workflow.com/sdk` і worker workflow/activity сервісного режиму для самостійно розгорнутого native Server. Не призначений для production. Потрібен Go 1.26 або 1.27. |
 | Server | 2.0 stable | Незалежний від мови runtime, реалізований на PHP, для самостійного розгортання протоколів площини керування й worker v2. |
 | Waterline | 2.0 stable | |
 

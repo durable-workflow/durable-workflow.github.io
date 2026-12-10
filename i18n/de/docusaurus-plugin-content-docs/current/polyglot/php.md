@@ -406,7 +406,7 @@ Worker protokolliert dieselben Werte außerdem als `worker.registered_and_pollin
 `workflow_types` und `activity_types` im Log-Kontext, sodass eine Deployment-Prüfung sie aus dem
 Log lesen kann. Mit einer leeren `handlers`-Liste startet der Worker nicht.
 [Aktivitätsoptionen in den SDKs](./activity-options.md) ordnet die Optionen einander zu, die
-PHP-, Rust- und Python-Workflows an dieselbe Aktivität übergeben.
+PHP-, Python- und Rust-Workflows an dieselbe Aktivität übergeben.
 
 ## Worker-Interceptors {#worker-interceptors}
 

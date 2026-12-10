@@ -44,7 +44,7 @@ et d'exécution, événements d'historique, files et clés de type sont partagé
 entre langages. Un worker Python peut servir les activités d'un workflow PHP,
 et inversement.
 
-Pour comparer les SDK Python, PHP, Rust et `dw`, consultez les
+Pour comparer les SDK PHP, Python, Rust et `dw`, consultez les
 [capacités des clients et workers](/docs/polyglot/cli-python-parity/).
 
 Pour les signatures de constructeur, types de retour, classes d'exception et
@@ -881,7 +881,7 @@ durables simples utilise l'heure de déclenchement enregistrée la plus récente
 à la milliseconde près. En cas d'égalité, l'horloge renvoie l'heure enregistrée
 du premier temporisateur déclaré, avec sa précision d'origine.
 
-Les versions publiées des SDK Python, PHP et Rust et de l'exécuteur Workflow
+Les versions publiées des SDK PHP, Python et Rust et de l'exécuteur Workflow
 pour workers externes ont renvoyé la même heure de replay pour un groupe mêlant
 une activité et un temporisateur. Si les heures enregistrées s'arrondissent à
 la même milliseconde canonique, l'horloge renvoie celle du premier élément
@@ -891,10 +891,10 @@ déclaré avec sa précision d'origine.
 Après une sélection durable validée, chaque SDK et l'exécuteur Workflow pour
 les workers externes renvoient l'heure enregistrée de `SelectionResolved`.
 Elle garde toute sa précision si un autre membre se termine plus tard. Il faut
-pour cela Python SDK 2.30.0, Rust SDK 4.29.0, PHP SDK 3.36.0 ou Workflow
+pour cela PHP SDK 3.36.0, Python SDK 2.30.0, Rust SDK 4.29.0 ou Workflow
 2.46.5 ; les versions antérieures signalent l'horloge comme indisponible après
 une sélection.
-[Vérification Python](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326) · [Vérification PHP](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Vérification Rust](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Vérification Workflow](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
+[Vérification PHP](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Vérification Python](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326) · [Vérification Rust](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Vérification Workflow](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
 
 ##### Attentes de conditions {#condition-wait-clock}
 
@@ -969,10 +969,10 @@ instant. Une expiration enregistrée à un autre moment conserve la valeur
 précédente. Cela inclut une attente à entrées ordonnées, dont le worker écrit
 l'expiration quand sa tâche se termine.
 
-**Versions.** L'horloge des attentes marquées nécessite Python SDK 2.32.0, PHP
-SDK 3.39.0 ou Rust SDK 5.1.0, avec Server natif 3.34.0 ou Workflow 2.48.0. La
-règle d'expiration et la règle de la valeur précédente nécessitent Python SDK
-2.31.0, PHP SDK 3.37.0 ou Rust SDK 4.31.0. L'horloge versionnée de l'exécuteur
+**Versions.** L'horloge des attentes marquées nécessite PHP SDK 3.39.0, Python
+SDK 2.32.0 ou Rust SDK 5.1.0, avec Server natif 3.34.0 ou Workflow 2.48.0. La
+règle d'expiration et la règle de la valeur précédente nécessitent PHP SDK
+3.37.0, Python SDK 2.31.0 ou Rust SDK 4.31.0. L'horloge versionnée de l'exécuteur
 Workflow pour les workers externes suit les mêmes règles. L'exécution intégrée
 sur Workflow 2.48.0 enregistre le même `condition_wait_resolution_clock`
 lorsqu'une attente de condition racine est satisfaite, à l'instant que lit
@@ -1051,7 +1051,7 @@ Core ne définit pas d'heure persistée pour elles, une lecture d'horloge
 immédiatement après l'une d'elles n'est portable ni entre runners ni dans des
 flottes mixtes :
 
-- Les SDK en mode service (Python, Rust et le SDK PHP) y signalent l'horloge
+- Les SDK en mode service (le SDK PHP, Python et Rust) y signalent l'horloge
   comme indisponible.
 - Dans le moteur intégré, `Workflow::now()` passe à l'heure enregistrée de
   l'étape.
@@ -1083,8 +1083,8 @@ reconstruit jamais le corps du workflow pour les requêtes ou les mises à jour.
 
 Le replay hors ligne (`replay()`, `Replayer.replay()`, `replay_history()`) reçoit l'objet de la tâche sous la forme `replay_clock_entry`. Le `WorkflowEnvironment` en mémoire ne fournit pas de porteur ; les lectures d'entrée y sont donc indisponibles.
 
-**État de publication.** La valeur d'entrée (les trois SDK) et la règle pour les requêtes et les validations (Python et Rust) arrivent dans le SDK Python 2.24.0, le SDK Rust 4.25.0 et
-le SDK PHP 3.32.0 et nécessitent Server 3.6.0 ou ultérieur. Le porteur sur les tâches de
+**État de publication.** La valeur d'entrée (les trois SDK) et la règle pour les requêtes et les validations (Python et Rust) arrivent dans le SDK PHP 3.32.0, le SDK Python 2.24.0 et
+le SDK Rust 4.25.0 et nécessitent Server 3.6.0 ou ultérieur. Le porteur sur les tâches de
 requête et de validation arrive dans Server 3.30.0. Le runner du protocole worker
 du paquet embarqué (`WorkflowFiberRunner`) accepte le porteur à partir de
 Workflow 2.42.0 : dès que le code qui construit le runner le lui transmet,
@@ -1103,10 +1103,10 @@ Ces API sont déterministes lorsqu'elles existent, mais ne partagent pas une mê
 
 | Surface d'écriture | Appels répétés et étapes durables | Successeur continue-as-new |
 | --- | --- | --- |
-| Python `ctx.now()` | Fixe l'heure de début persistée de ce run, même après un temporisateur ou une activité. | Utilise l'ancrage initial du run successeur. |
-| Python `ctx.replay_now()` | Commence au début du run et avance jusqu'à l'heure enregistrée de chaque étape consommée prise en charge. Voir [Horloge de replay qui avance](#advancing-replay-clock). | Commence au début propre du run successeur. |
 | PHP intégré `Workflow::now()` | Commence à l'heure de début du run et avance vers l'heure enregistrée de l'événement consommé par la relecture. Voir [temps du workflow](../features/timers.md#reading-deterministic-time). | Commence avec le nouveau run, puis avance au fil de ses propres événements consommés. |
 | PHP en mode service `WorkflowContext::replayNow()` | Renvoie l'heure enregistrée aux étapes prises en charge. | Commence au début propre du run successeur. |
+| Python `ctx.now()` | Fixe l'heure de début persistée de ce run, même après un temporisateur ou une activité. | Utilise l'ancrage initial du run successeur. |
+| Python `ctx.replay_now()` | Commence au début du run et avance jusqu'à l'heure enregistrée de chaque étape consommée prise en charge. Voir [Horloge de replay qui avance](#advancing-replay-clock). | Commence au début propre du run successeur. |
 | Rust en mode service `WorkflowContext::replay_now()` | Renvoie l'heure enregistrée aux étapes prises en charge. | Commence au début propre du run successeur. |
 
 Les horloges du mode service partagent un contrat. `Workflow::now()` intégré passe aussi à l'heure enregistrée d'une étape en ligne comme un effet

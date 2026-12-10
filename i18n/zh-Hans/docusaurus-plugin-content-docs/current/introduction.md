@@ -16,7 +16,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 # 简介 {#introduction}
 
-Durable Workflow 2.0 将工作流的状态和历史保存在短生命周期的应用进程之外，让 PHP、Python、Rust 和 Go Worker 能在重启后安全地继续执行。第一次使用时，建议先阅读[快速开始](/docs/quickstart/)，把一个工作流运行到 `completed`，再查阅内容更详细的[能力索引](/docs/capabilities/)。
+Durable Workflow 2.0 将工作流的状态和历史保存在短生命周期的应用进程之外，让 Go、PHP、Python 和 Rust Worker 能在重启后安全地继续执行。第一次使用时，建议先阅读[快速开始](/docs/quickstart/)，把一个工作流运行到 `completed`，再查阅内容更详细的[能力索引](/docs/capabilities/)。
 
 ## 选择部署方式 {#choose-a-deployment-model}
 
@@ -44,7 +44,7 @@ Durable Workflow 2.0 将工作流的状态和历史保存在短生命周期的�
 
 服务模式部署包含三部分：
 
-- **应用 Worker**通过 PHP、Python 或 Rust SDK，或 [Go SDK 预览版](/docs/polyglot/go/)，执行工作流和活动代码。它们可以与应用一起部署，也可以作为独立服务部署，并独立于运行时扩容。
+- **应用 Worker**通过 [Go SDK 预览版](/docs/polyglot/go/)，或 PHP、Python 或 Rust SDK，执行工作流和活动代码。它们可以与应用一起部署，也可以作为独立服务部署，并独立于运行时扩容。
 - **客户端与运维工具**通过 SDK、`dw` CLI、HTTP API、机器可读模式、Waterline 和智能体接口，启动、检查和控制同一份运行时状态。
 
 ## 统一的公开持久执行契约 {#one-public-durable-execution-contract}
@@ -55,7 +55,7 @@ Durable Workflow 2.0 将工作流的状态和历史保存在短生命周期的�
 
 ## 使用对应模式的示例 {#learn-from-the-matching-examples}
 
-- **服务模式与多语言**：阅读[快速开始](/docs/quickstart/)和 PHP、Python、Rust 或 [Go（预览版）](/docs/polyglot/go/) SDK 指南。
+- **服务模式与多语言**：阅读[快速开始](/docs/quickstart/)和 [Go（预览版）](/docs/polyglot/go/)、PHP、Python 或 Rust SDK 指南。
 
 ## 面向智能体的明确操作契约 {#agent-operable-by-contract}
 

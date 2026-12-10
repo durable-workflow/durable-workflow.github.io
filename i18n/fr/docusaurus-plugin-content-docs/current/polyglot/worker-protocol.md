@@ -320,7 +320,7 @@ Le propriétaire du bail et le numéro de tentative sont visibles par les autres
 
 À partir de Native Server 3.50.0, chaque worker doit l'envoyer par défaut (`DW_WORKER_LEASE_CREDENTIAL=required`). Un jeton absent ou périmé est refusé avec `409 lease_credential_mismatch` (sessions de worker : `409 stale_worker_registration`), et rien ne change. Un worker qui détient un jeton se désinscrit via `POST /api/worker/registrations/{worker_id}/deregister`. Un nouvel enregistrement fait tourner le jeton et libère les baux de l'enregistrement remplacé.
 
-Les SDK officiels envoient le jeton à partir de PHP 3.49.0, Python 2.42.0, Rust 5.11.0 et Go v0.32.0. Mettez à jour les workers avant le serveur. `DW_WORKER_LEASE_CREDENTIAL=declared` est un réglage temporaire de retour arrière qui n'exige le jeton que des workers déclarant la capacité `lease_registration_token`.
+Les SDK officiels envoient le jeton à partir de Go v0.32.0, PHP 3.49.0, Python 2.42.0 et Rust 5.11.0. Mettez à jour les workers avant le serveur. `DW_WORKER_LEASE_CREDENTIAL=declared` est un réglage temporaire de retour arrière qui n'exige le jeton que des workers déclarant la capacité `lease_registration_token`.
 
 Utilisez Native Server 3.50.1 ou une version ultérieure avec des workers Rust dans des namespaces nommés, et Rust SDK 5.11.1 ou une version ultérieure pour les activités ayant un délai de heartbeat. Ces deux versions corrigent la livraison provisoire d'activités aux workers qui envoient le jeton.
 
@@ -536,7 +536,7 @@ d'échec incluent aussi `run_closed_reason` et `run_closed_at`.
 Chaque chaîne d'octets de charge utile franchissant la frontière du protocole
 worker est étiquetée avec un **`payload_codec`** nommant le format du blob
 associé. La v2 utilise un codec indépendant du langage : **`avro`**. Tout SDK
-(PHP, Python, Go, TypeScript, Rust) peut ainsi encoder et décoder sans partager
+(Go, PHP, Python, Rust, TypeScript) peut ainsi encoder et décoder sans partager
 de runtime ni de clé applicative. Le serveur en cours annonce ses codecs pris
 en charge dans `GET /api/cluster/info` sous **`capabilities.payload_codecs`**.
 

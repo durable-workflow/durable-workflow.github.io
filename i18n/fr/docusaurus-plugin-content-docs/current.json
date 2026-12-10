@@ -15,7 +15,7 @@
     "message": "SDK"
   },
   "sidebar.tutorialSidebar.category.SDKs.link.generated-index.description": {
-    "message": "Créez des clients et des workers en mode service avec les SDK officiels PHP, Python et Rust et la préversion du SDK Go."
+    "message": "Créez des clients et des workers en mode service avec la préversion du SDK Go et les SDK officiels PHP, Python et Rust."
   },
   "sidebar.tutorialSidebar.category.Embedded": {
     "message": "Mode embarqué"

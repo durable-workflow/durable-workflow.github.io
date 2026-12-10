@@ -30,8 +30,8 @@ El motor reproduce un workflow a partir de su historial cada vez que se despiert
 
 - Workflows embebidos (Workflow 2.42.0 o posterior): `$this->logger()` devuelve un logger PSR-3 que escribe a través del logger de Laravel, o del canal que indiques, como en `$this->logger('workflow')`. Cada línea incluye `workflow_instance_id`, `workflow_run_id`, `workflow_type` y `namespace`. `$this->replayState()` devuelve `Workflow\V2\Enums\WorkflowReplayState` (`Replaying`, `Executing` o `Unavailable`), y `$this->isReplaying()` es su forma booleana.
 - PHP SDK: `$context->logger()` escribe a través del logger PSR-3 del `Worker`. Consulta la [guía del PHP SDK](../polyglot/php.md#workflow-logging).
-- Rust SDK: `ctx.logger()`. Consulta el [logger de workflow del Rust SDK 4.17](../polyglot/rust.md#workflow-logging).
 - Python SDK: `ctx.logger`, que guarda silencio durante la reproducción pero no añade la identidad de la ejecución.
+- Rust SDK: `ctx.logger()`. Consulta el [logger de workflow del Rust SDK 4.17](../polyglot/rust.md#workflow-logging).
 
 ```php
 use function Workflow\V2\activity;

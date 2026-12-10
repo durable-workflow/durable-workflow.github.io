@@ -322,10 +322,10 @@ SDK は Worker 登録前に検出結果を検証します。非互換 Server で
 
 - [Server の設定](/docs/polyglot/server): スタンドアロン Server のデプロイ
 - [Server API リファレンス](/docs/polyglot/server-api-reference): `GET /api/cluster/info` とプロトコルマニフェスト
+- [Go SDK（プレビュー）](/docs/polyglot/go) — Go クライアントと Worker、公開済みプレビュー `v0.1.0`. [プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - [PHP SDK](/docs/polyglot/php): PHP クライアントと Worker
 - [Python SDK](/docs/polyglot/python): Python クライアントと Worker
 - [Rust SDK](/docs/polyglot/rust): Rust クライアントと Worker
-- [Go SDK（プレビュー）](/docs/polyglot/go) — Go クライアントと Worker、公開済みプレビュー `v0.1.0`. [プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - [CLI](/docs/polyglot/cli): コマンドラインインターフェース
 - [移行ガイド](/docs/migration): v1 から v2 への移行
 - [PHP Workflow の `docs/api-stability.md`](https://github.com/durable-workflow/workflow/blob/main/docs/api-stability.md): PHP Workflow パッケージごとの安定性

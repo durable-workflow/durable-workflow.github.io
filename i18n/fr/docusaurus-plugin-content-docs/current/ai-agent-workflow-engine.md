@@ -52,6 +52,11 @@ PHP, Python et Rust disposent de SDK autonomes officiels sur la branche stable
 2.0. Workflow est le moteur Laravel embarqué et le cœur du serveur autonome,
 avec son propre versionnage.
 
+- Go `v0.1.0` est disponible en préversion installable. Il prend en charge les
+  workflows, activités, signaux, requêtes et mises à jour typés via le même
+  protocole. Consultez le [guide du SDK Go](/docs/polyglot/go/) pour connaître
+  son périmètre actuel.
+  [Qualification de la préversion](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - Les applications PHP indépendantes du framework et les workers distants utilisent
   [`durable-workflow/sdk`](/docs/polyglot/php/). Les applications Laravel
   embarquées utilisent `durable-workflow/workflow`.
@@ -63,11 +68,6 @@ avec son propre versionnage.
   temporisateurs durables, workflows enfants, nouvelles tentatives et délais
   d’activité, signaux, requêtes de lecture par relecture, annulations, arrêts
   forcés et résultats typés. Il ne se limite pas à adapter le protocole.
-- Go `v0.1.0` est disponible en préversion installable. Il prend en charge les
-  workflows, activités, signaux, requêtes et mises à jour typés via le même
-  protocole. Consultez le [guide du SDK Go](/docs/polyglot/go/) pour connaître
-  son périmètre actuel.
-  [Qualification de la préversion](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 Les SDK publiés et la préversion Go reposent sur le même modèle d’exécution
 durable et le même protocole public. Les workflows enfants et activités entre
@@ -124,7 +124,7 @@ le fait que les deux produits implémentent une exécution durable par relecture
 
 - des opérateurs autonomes ou humains ont besoin de découverte structurée,
   diagnostics typés, mutations sûres et vérification après modification
-- le code de workflow et d’application Python, Rust et PHP doit partager un
+- le code de workflow et d’application PHP, Python et Rust doit partager un
   modèle d’exécution durable et un contrat de codec
 - l’auto-hébergement ou le choix entre mode autonome, embarqué Laravel et contrat
 - l’équipe peut vérifier ses versions minimales et capacités requises dans les

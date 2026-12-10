@@ -86,7 +86,7 @@ class MyNonRetryableActivity extends Activity
 }
 ```
 
-Pour les workers PHP, Rust ou Python en mode service, consultez [Classifier un échec dans plusieurs SDK](./polyglot/activity-options.md#portable-activity-failures).
+Pour les workers PHP, Python ou Rust en mode service, consultez [Classifier un échec dans plusieurs SDK](./polyglot/activity-options.md#portable-activity-failures).
 
 ## Procédure de reprise {#recovery-process}
 

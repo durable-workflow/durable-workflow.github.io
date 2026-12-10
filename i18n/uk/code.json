@@ -368,7 +368,7 @@
     "description": "The title of the tag list page"
   },
   "homepage.tagline": {
-    "message": "Стійке виконання для PHP, Python, Rust і Go."
+    "message": "Стійке виконання для Go, PHP, Python і Rust."
   },
   "homepage.getStarted": {
     "message": "Почати"
@@ -377,7 +377,7 @@
     "message": "Обрати режим розгортання"
   },
   "homepage.features.languages.title": {
-    "message": "Розробляйте на PHP, Python, Rust або Go"
+    "message": "Розробляйте на Go, PHP, Python або Rust"
   },
   "homepage.features.languages.description": {
     "message": "Створюйте клієнти, workflow й activity з офіційними SDK, які мають спільний публічний протокол та переносиму модель даних Avro."

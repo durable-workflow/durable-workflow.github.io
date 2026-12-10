@@ -205,7 +205,7 @@ No es estado de instancia reproducido. La celda separada
 `rust_replayed_instance_state_query_after_cold_restart` usa
 `register_replayed_workflow` y `register_replayed_query`, inicia otro proceso tras
 parada completa, restaura historial duradero y compara estado activo, restaurado
-y completado mediante clientes Rust, PHP y Python. Las secuencias de consulta
+y completado mediante clientes PHP, Python y Rust. Las secuencias de consulta
 correctas y fallidas capturan recuentos de historial y comandos antes de la
 primera consulta medida correcta y deben dejarlos intactos.
 

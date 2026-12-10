@@ -221,8 +221,8 @@ workflow relu. La cellule distincte
 `rust_replayed_instance_state_query_after_cold_restart` utilise
 `register_replayed_workflow` et `register_replayed_query`, démarre un nouveau
 processus worker Rust après un arrêt à froid, restaure l'historique durable et
-compare les états en cours, restauré et terminé via des appelants Rust, PHP
-et Python. Les séquences de requêtes réussies comme échouées capturent les
+compare les états en cours, restauré et terminé via des appelants PHP,
+Python et Rust. Les séquences de requêtes réussies comme échouées capturent les
 nombres d'événements d'historique et de commandes workflow avant la première
 requête mesurée réussie et doivent les laisser inchangés.
 

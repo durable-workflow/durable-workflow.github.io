@@ -1,10 +1,10 @@
 {
   "home": "https://durable-workflow.com/",
   "docs": "https://durable-workflow.com/docs/introduction/",
+  "go": "https://go.durable-workflow.com/",
+  "php": "https://php.durable-workflow.com/",
   "python": "https://python.durable-workflow.com/",
   "rust": "https://rust.durable-workflow.com/",
-  "php": "https://php.durable-workflow.com/",
-  "go": "https://go.durable-workflow.com/",
   "server": "https://durable-workflow.com/docs/polyglot/server/",
   "github": "https://github.com/durable-workflow",
   "compatibility": "https://durable-workflow.com/docs/compatibility/"

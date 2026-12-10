@@ -30,7 +30,7 @@ scripts/playground python
 
 SDK 面向与 PHP 包相同的持久模型：实例 ID、运行 ID、历史事件、任务队列和类型键跨语言共享。Python Worker 可以处理 PHP 编写工作流的活动，反之亦然。
 
-Python SDK、PHP SDK、Rust SDK 和 `dw` 之间的能力比较见[客户端与 Worker 能力](/docs/polyglot/cli-python-parity/)。
+PHP SDK、Python SDK、Rust SDK 和 `dw` 之间的能力比较见[客户端与 Worker 能力](/docs/polyglot/cli-python-parity/)。
 
 构造函数签名、返回类型、异常类和指标名称见生成的 [Python SDK API 参考](https://python.durable-workflow.com/)。
 
@@ -699,16 +699,16 @@ HTTP 或 `get_result()` 的等待超时只限制该本地请求，并不能替�
 在 Python 中，只包含普通持久定时器的并行组完成后，会按毫秒精度选取记录的最晚
 触发时间。如果毫秒值相同，时钟会返回最先定义的定时器所记录的原始精度时间。
 
-已发布的 Python SDK、PHP SDK、Rust SDK 和 Workflow 外部工作进程运行器在包含活动和
+已发布的 PHP SDK、Python SDK、Rust SDK 和 Workflow 外部工作进程运行器在包含活动和
 定时器的同一混合组中返回了相同的重放时间。如果各成员的记录时间舍入到相同的规范化
 毫秒值，时钟会按定义顺序选取第一个成员，并返回其原始精度的记录时间。
 [已发布版本的重放验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326)
 
 经过验证的持久选择返回后，所有 SDK 和 Workflow 外部工作进程运行器都会返回
 `SelectionResolved` 的记录时间。其他成员稍后完成时，该时间仍保持原有精度。
-这需要 Python SDK 2.30.0、Rust SDK 4.29.0、PHP SDK 3.36.0 或 Workflow 2.46.5；
+这需要 PHP SDK 3.36.0、Python SDK 2.30.0、Rust SDK 4.29.0 或 Workflow 2.46.5；
 更早的版本在选择返回后会报告时钟不可用。
-[Python 验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326) · [PHP 验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Rust 验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Workflow 验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
+[PHP 验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7309831205) · [Python 验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7317452326) · [Rust 验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7310763814) · [Workflow 验证](https://github.com/durable-workflow/.github/issues/215#issuecomment-7311923901)
 
 ##### 条件等待 {#condition-wait-clock}
 
@@ -764,9 +764,9 @@ Server 在为该信号、或为其后的谓词评估创建工作流任务时确�
 时间记录的超时会保留之前的值。这包括有序输入等待，其 Worker 在任务完成时才写入
 超时。
 
-**版本。** 已标记等待的时钟需要 Python SDK 2.32.0、PHP SDK 3.39.0 或 Rust SDK
+**版本。** 已标记等待的时钟需要 PHP SDK 3.39.0、Python SDK 2.32.0 或 Rust SDK
 5.1.0，并搭配原生 Server 3.34.0 或 Workflow 2.48.0。超时规则和保留之前值的规则
-需要 Python SDK 2.31.0、PHP SDK 3.37.0 或 Rust SDK 4.31.0。Workflow 外部工作进程
+需要 PHP SDK 3.37.0、Python SDK 2.31.0 或 Rust SDK 4.31.0。Workflow 外部工作进程
 运行器的版本化时钟遵循相同的规则。Workflow 2.48.0 上的嵌入式执行在根条件等待被
 满足时，会以 `Workflow::now()` 读取的时刻记录同样的
 `condition_wait_resolution_clock`，因此重放该历史的服务 SDK 会读取相同的值。更早
@@ -827,7 +827,7 @@ class PollUntilDeadline:
 定义持久化时间之前，紧接在这类步骤之后读取时钟，在不同运行器之间或混合集群中
 不可移植：
 
-- 服务模式 SDK（Python、Rust 和 PHP SDK）在该位置会将时钟报告为不可用。
+- 服务模式 SDK（PHP SDK、Python 和 Rust）在该位置会将时钟报告为不可用。
 - 在嵌入式引擎中，`Workflow::now()` 会移动到该步骤的记录时间。
 - 在外部 worker 运行器（嵌入式包的 worker 协议 `WorkflowFiberRunner`，外部 PHP
   worker 通过桥接使用它）中，副作用、备忘录和搜索属性更新以及版本标记的行为
@@ -847,7 +847,7 @@ Server 从不在这些任务上发送它），查询或验证会失败，而不�
 
 离线重放（`replay()`、`Replayer.replay()`、`replay_history()`）以 `replay_clock_entry` 接收任务的对象。内存中的 `WorkflowEnvironment` 不提供载体，因此其中的入口读取不可用。
 
-**发布状态。** 入口值（全部三个 SDK）以及查询和验证规则（Python 和 Rust）在 Python SDK 2.24.0、Rust SDK 4.25.0 和 PHP SDK 3.32.0 中
+**发布状态。** 入口值（全部三个 SDK）以及查询和验证规则（Python 和 Rust）在 PHP SDK 3.32.0、Python SDK 2.24.0 和 Rust SDK 4.25.0 中
 提供，并需要 Server 3.6.0 或更高版本。查询和验证任务上的载体在 Server 3.30.0
 中提供。嵌入式包的 Worker 协议运行器（`WorkflowFiberRunner`）从 Workflow 2.42.0
 起接受该载体：一旦构建运行器的代码传入它，入口处的 `Workflow::now()` 就会返回
@@ -864,10 +864,10 @@ Server 从不在这些任务上发送它），查询或验证会失败，而不�
 
 | 编写接口 | 重复调用与持久步骤 | continue-as-new 后继运行 |
 | --- | --- | --- |
-| Python `ctx.now()` | 固定为本次运行的持久化开始时间，定时器或活动之后也不变。 | 使用后继运行的开始时间基准。 |
-| Python `ctx.replay_now()` | 从运行的开始时间开始，并前进到每个受支持的已消费步骤的记录时间。参见[会前进的重放时钟](#advancing-replay-clock)。 | 从后继运行自己的开始时间开始。 |
 | 嵌入式 PHP `Workflow::now()` | 从运行开始时间起步，并推进到重放已消费事件的记录时间。参见[工作流时间](../features/timers.md#reading-deterministic-time)。 | 从新运行开始，随后沿该运行已消费的事件推进。 |
 | 服务模式 PHP `WorkflowContext::replayNow()` | 返回受支持步骤的记录时间。 | 从后继运行自己的开始时间开始。 |
+| Python `ctx.now()` | 固定为本次运行的持久化开始时间，定时器或活动之后也不变。 | 使用后继运行的开始时间基准。 |
+| Python `ctx.replay_now()` | 从运行的开始时间开始，并前进到每个受支持的已消费步骤的记录时间。参见[会前进的重放时钟](#advancing-replay-clock)。 | 从后继运行自己的开始时间开始。 |
 | 服务模式 Rust `WorkflowContext::replay_now()` | 返回受支持步骤的记录时间。 | 从后继运行自己的开始时间开始。 |
 
 服务模式的时钟共享同一份契约。嵌入式 `Workflow::now()` 还会移动到

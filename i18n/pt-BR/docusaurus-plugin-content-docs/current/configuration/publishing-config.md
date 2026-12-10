@@ -250,8 +250,8 @@ de atualizações que executa nos processos da sua aplicação. Use-os para logs
 auditoria, tags de métricas, contexto de tenant ou tracing que você queira
 escrever uma única vez, em vez de em cada workflow e atividade. O formato dos
 hooks corresponde aos interceptadores dos SDKs
-[Python](../polyglot/python.md#worker-interceptors),
-[PHP](../polyglot/php.md#worker-interceptors) e
+[PHP](../polyglot/php.md#worker-interceptors),
+[Python](../polyglot/python.md#worker-interceptors) e
 [Rust](../polyglot/rust.md#worker-interceptors).
 
 Liste as classes de interceptadores em `workflows.v2.interceptors` no
