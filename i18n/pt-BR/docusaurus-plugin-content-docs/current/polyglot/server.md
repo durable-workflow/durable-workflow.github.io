@@ -1136,7 +1136,7 @@ Os comandos de filas mostram o estado de admissão de tarefas de workflow, ativi
 
 ## Interface de operação (Waterline) {#operator-ui-waterline}
 
-O Server 3.52.0 e versões posteriores servem o Waterline, a interface de operação, na própria porta. Ele vem desativado por padrão. Ative-o com uma única configuração:
+O Server 3.52.1 e versões posteriores servem o Waterline, a interface de operação, na própria porta. Ele vem desativado por padrão. Ative-o com uma única configuração:
 
 ```dotenv
 DW_WATERLINE_ENABLED=true
@@ -1144,7 +1144,7 @@ DW_WATERLINE_ENABLED=true
 
 Depois, abra `https://<server>/waterline/` e entre com um token `viewer`, `operator` ou `admin`. `DW_WATERLINE_PATH` o move para outro caminho absoluto. A interface está disponível somente em inglês, não carrega nada de outros hosts e não envia telemetria. [Monitoramento](/docs/monitoring#built-in-waterline) resume login, sessões e proxies.
 
-A imagem de serviço separada `durableworkflow/waterline` está obsoleta a partir da 3.52.0 e recebe correções de segurança até 2027-06-30. Saia dela com [Como migrar para o Waterline integrado ao Server](/docs/waterline-migration/).
+A imagem de serviço separada `durableworkflow/waterline` está obsoleta a partir da 3.52.1 e recebe correções de segurança até 2027-06-30. Saia dela com [Como migrar para o Waterline integrado ao Server](/docs/waterline-migration/).
 
 ## Implantação {#deployment}
 

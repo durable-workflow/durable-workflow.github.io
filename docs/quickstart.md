@@ -46,7 +46,7 @@ Use the [Go SDK guide](/docs/polyglot/go/#run-from-source) to install preview `v
 
 ## 1. Prepare for local service mode
 
-Use the self-hosted Server. From Server 3.52.0, set `DW_WATERLINE_ENABLED=true` to turn on its built-in Waterline operator UI.
+Use the self-hosted Server. From Server 3.52.1, set `DW_WATERLINE_ENABLED=true` to turn on its built-in Waterline operator UI.
 
 The runnable source below uses a local self-hosted Server so it can be exercised
 without an account or source checkout.

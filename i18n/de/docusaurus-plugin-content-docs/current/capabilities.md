@@ -31,7 +31,7 @@ Genaue Artefaktidentitäten gehören in Paketregistries und Veröffentlichungsme
 | Python-SDK | 2.0 stabil | |
 | Rust-SDK | 2.0 stabil | |
 | Server | 2.0 stabil | Selbst gehostete, in PHP implementierte sprachneutrale Laufzeit für die v2-Control-Plane- und Worker-Protokolle. |
-| Waterline | 2.0 stabil | Ab 3.52.0 in den Server integriert, standardmäßig deaktiviert. Das eingebettete Composer-Paket 2.x ist eingefroren: Sicherheitskorrekturen, keine neuen Funktionen. Das Dienst-Image `durableworkflow/waterline` ist abgekündigt und erhält Sicherheitskorrekturen bis 2027-06-30; siehe den [Migrationsleitfaden](/docs/waterline-migration/). |
+| Waterline | 2.0 stabil | Ab 3.52.1 in den Server integriert, standardmäßig deaktiviert. Das eingebettete Composer-Paket 2.x ist eingefroren: Sicherheitskorrekturen, keine neuen Funktionen. Das Dienst-Image `durableworkflow/waterline` ist abgekündigt und erhält Sicherheitskorrekturen bis 2027-06-30; siehe den [Migrationsleitfaden](/docs/waterline-migration/). |
 
 PHP, Python und Rust sind die drei offiziellen SDK-Sprachen für den Dienstmodus. Sie teilen stabile Typnamen als Zeichenketten, ein dauerhaftes Befehls-/Historienmodell, Control-Plane-Version `2`, Worker-Protokollhauptversion `1` und die öffentliche Nutzdatenhülle. Rust ist ein Workflow-SDK: Es führt deterministischen Workflow-Code, Aktivitäten und Worker-Dienste aus und beschränkt sich nicht auf rohe Protokollaufrufe. Python verbindet Workflow-Programmierung mit Clientschnittstellen für Namespace, Zeitplan, Worker, Warteschlange, Historie, Reparatur und weitere Betriebsaufgaben.
 

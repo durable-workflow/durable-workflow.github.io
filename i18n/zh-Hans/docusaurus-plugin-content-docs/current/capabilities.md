@@ -31,7 +31,7 @@ keywords:
 | Python SDK | 2.0 稳定版 | |
 | Rust SDK | 2.0 稳定版 | |
 | Server | 2.0 稳定版 | 使用 PHP 实现、与语言无关的自托管运行时，提供 v2 控制平面和 Worker 协议。 |
-| Waterline | 2.0 稳定版 | 自 3.52.0 起内置于 Server，默认关闭。嵌入式 2.x Composer 软件包已冻结：提供安全修复，不再添加新功能。`durableworkflow/waterline` 服务镜像已弃用，安全修复持续到 2027-06-30；参见[迁移指南](/docs/waterline-migration/)。 |
+| Waterline | 2.0 稳定版 | 自 3.52.1 起内置于 Server，默认关闭。嵌入式 2.x Composer 软件包已冻结：提供安全修复，不再添加新功能。`durableworkflow/waterline` 服务镜像已弃用，安全修复持续到 2027-06-30；参见[迁移指南](/docs/waterline-migration/)。 |
 
 Go `v0.1.0` 已作为面向开发和评估的预览版发布。[Go SDK 指南](/docs/polyglot/go/)介绍了它目前支持的功能：类型化的工作流和活动、持久定时器、信号、条件、查询、更新、副作用、continue-as-new、协作式取消请求、活动心跳、离线重放以及共享指标。它尚未提供子工作流、并行组、版本标记、Saga、活动选项或工作流流，下表各行也不涵盖 Go。
 [预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).

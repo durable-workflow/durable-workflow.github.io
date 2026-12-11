@@ -32,7 +32,7 @@ not this capability summary.
 | Python SDK | 2.0 stable | |
 | Rust SDK | 2.0 stable | |
 | Server | 2.0 stable | Self-hosted, PHP-implemented language-neutral runtime for the v2 control-plane and worker protocols. |
-| Waterline | 2.0 stable | Built into the Server from 3.52.0, off by default. The embedded 2.x Composer package is frozen: security fixes, no new features. The `durableworkflow/waterline` service image is deprecated, with security fixes until 2027-06-30; see the [migration guide](/docs/waterline-migration/). |
+| Waterline | 2.0 stable | Built into the Server from 3.52.1, off by default. The embedded 2.x Composer package is frozen: security fixes, no new features. The `durableworkflow/waterline` service image is deprecated, with security fixes until 2027-06-30; see the [migration guide](/docs/waterline-migration/). |
 
 PHP, Python, and Rust are the three first-party service-mode SDK languages. They share stable string type names, one durable command/history model, control
 plane version `2`, worker protocol major `1`, and the public payload envelope. Rust is a workflow SDK: it runs deterministic workflow code, activities, and

@@ -16,12 +16,12 @@ keywords:
 
 # Wechsel zum in den Server integrierten Waterline {#moving-to-the-servers-built-in-waterline}
 
-Ab Server 3.52.0 liefert der Server Waterline, die Operatoroberfläche, über seinen eigenen Port aus. Sie betreiben keinen separaten Waterline-Container mehr neben dem Server. Dieser Leitfaden überführt eine Bereitstellung des Waterline-Dienst-Images in die integrierte Oberfläche.
+Ab Server 3.52.1 liefert der Server Waterline, die Operatoroberfläche, über seinen eigenen Port aus. Sie betreiben keinen separaten Waterline-Container mehr neben dem Server. Dieser Leitfaden überführt eine Bereitstellung des Waterline-Dienst-Images in die integrierte Oberfläche.
 
 | Distribution | Status | Unterstützung |
 | --- | --- | --- |
-| In den Server integriertes Waterline (3.52.0 und neuer) | Aktuell | Mit jeder Server-Version unterstützt. |
-| Dienst-Image `durableworkflow/waterline` (letzte Version 2.25.8) | **Abgekündigt** seit Server 3.52.0. Angekündigt am 2026-12-11. | Sicherheitskorrekturen bis **2027-06-30**. Nach diesem Datum nicht mehr unterstützt. |
+| In den Server integriertes Waterline (3.52.1 und neuer) | Aktuell | Mit jeder Server-Version unterstützt. |
+| Dienst-Image `durableworkflow/waterline` (letzte Version 2.25.8) | **Abgekündigt** seit Server 3.52.1. Angekündigt am 2026-12-11. | Sicherheitskorrekturen bis **2027-06-30**. Nach diesem Datum nicht mehr unterstützt. |
 | Composer-Paket `durable-workflow/waterline` 2.x (eingebettetes Laravel) | Eingefroren | Unterstützt. Sicherheitskorrekturen werden fortgesetzt. Keine neuen Funktionen, und für bestehende Nutzer wird nichts entfernt. |
 
 Abgekündigt ist nur das Dienst-Image. Wenn Sie das Composer-Paket in einer Laravel-Anwendung installieren, ist nichts in diesem Leitfaden erforderlich: Das Paket funktioniert weiter wie bisher. Das gilt auch für den in Laravel gehosteten Dienstadapter des Pakets (`WATERLINE_BACKEND=service` in Ihrer eigenen Laravel-Anwendung), den Sie auf dieselbe Weise zur integrierten Oberfläche überführen können, sobald Sie bereit sind.
@@ -43,7 +43,7 @@ Die Abkündigung gibt bestehenden Nutzern sechs Monate, bis 2027-06-30, für den
 
 ## Eine Bereitstellung umstellen {#move-a-deployment}
 
-1. **Aktualisieren Sie den Server auf 3.52.0 oder neuer.** 3.52.0 fügt die Tabelle `dw_waterline_sessions` hinzu; führen Sie daher zuerst `schema-upgrade` des neuen Images aus, wie in dessen Versionshinweisen beschrieben.
+1. **Aktualisieren Sie den Server auf 3.52.1 oder neuer.** 3.52.1 fügt die Tabelle `dw_waterline_sessions` hinzu; führen Sie daher zuerst `schema-upgrade` des neuen Images aus, wie in dessen Versionshinweisen beschrieben.
 2. **Aktivieren Sie die Oberfläche.** Fügen Sie `DW_WATERLINE_ENABLED=true` zur Umgebung des Servers hinzu. Setzen Sie `DW_WATERLINE_PATH` nur, wenn sie an einem anderen Ort als `/waterline` ausgeliefert werden soll. Übernehmen Sie das Umgebungsbanner mit `DW_WATERLINE_ENV_NAME` und `DW_WATERLINE_ENV_COLOR`.
 3. **Geben Sie Personen Tokens.** Verwenden Sie `DW_VIEWER_TOKEN` dort, wo das Image mit `WATERLINE_ACCESS_MODE=read_only` lief. Operatoren melden sich mit `DW_OPERATOR_TOKEN` oder `DW_ADMIN_TOKEN` an. Um jeder Person eigene Zugangsdaten zu geben, aktivieren Sie Runtime-Zugangsdaten und stellen Sie pro Person welche mit der Rolle `viewer` oder `operator` aus.
 4. **Leiten Sie den Browser zum Server.** Richten Sie den Hostnamen, den Personen für das Image verwendet haben, auf den Server aus, vorzugsweise auf einem eigenen Origin. Siehe [Reverse Proxys und Basispfad](#reverse-proxy-and-base-path).
@@ -85,7 +85,7 @@ Nachher entfallen der Dienst `waterline` und sein Volume, und der Server-Dienst 
 ```yaml
 services:
   server:
-    image: durableworkflow/server:3.52.0
+    image: durableworkflow/server:3.52.1
     environment:
       # ...the Server's existing settings...
       DW_WATERLINE_ENABLED: "true"
@@ -144,7 +144,7 @@ spec:
 
 Nachher löschen Sie dieses Deployment, seinen Service, seinen PersistentVolumeClaim und sein Secret und fügen die Einstellungen zum Server hinzu.
 
-Verwenden Sie mit dem Helm-Chart des Servers eine Chart-Version, die Server 3.52.0 oder neuer ausführt. Das Chart benötigt keine eigenen Waterline-Werte: `config.extraEnv` erreicht über die gemeinsame ConfigMap jeden Server-Pod, und `auth.extra` fügt dem Secret des Charts Einträge hinzu. Mit `auth.existingSecret` fügen Sie stattdessen einen Schlüssel `DW_VIEWER_TOKEN` zu Ihrem eigenen Secret hinzu.
+Verwenden Sie mit dem Helm-Chart des Servers eine Chart-Version, die Server 3.52.1 oder neuer ausführt. Das Chart benötigt keine eigenen Waterline-Werte: `config.extraEnv` erreicht über die gemeinsame ConfigMap jeden Server-Pod, und `auth.extra` fügt dem Secret des Charts Einträge hinzu. Mit `auth.existingSecret` fügen Sie stattdessen einen Schlüssel `DW_VIEWER_TOKEN` zu Ihrem eigenen Secret hinzu.
 
 ```yaml
 config:

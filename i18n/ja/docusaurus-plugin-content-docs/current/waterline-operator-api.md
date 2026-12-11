@@ -19,7 +19,7 @@ keywords:
 
 Waterline は、組み込み Laravel とスタンドアロン Server デプロイの両方で永続状態を扱う運用インターフェースです。UI もここに記載する同じ HTTP+JSON API を使うため、スクリプト、ダッシュボード、エージェントは HTML をスクレイピングせずに永続ワークフローの事実を読めます。
 
-このページは、Waterline Composer パッケージと `durableworkflow/waterline` サービスイメージの API を説明します。サービスイメージは Server 3.52.0 で非推奨となり、セキュリティ修正は 2027-06-30 まで提供されます。2.x パッケージは凍結されています。Server に組み込まれた Waterline（3.52.0 以降）はこれらのルートを提供しません。その UI は Server 自身の API を読み、Server 上の `{path}/api/*` は Server のレスポンス形式で応答します。スクリプトは代わりに [Server API リファレンス](./polyglot/server-api-reference.md)の API を使ってください。[Server の組み込み Waterline への移行](./waterline-migration.md#scripts-and-api-consumers)も参照してください。
+このページは、Waterline Composer パッケージと `durableworkflow/waterline` サービスイメージの API を説明します。サービスイメージは Server 3.52.1 で非推奨となり、セキュリティ修正は 2027-06-30 まで提供されます。2.x パッケージは凍結されています。Server に組み込まれた Waterline（3.52.1 以降）はこれらのルートを提供しません。その UI は Server 自身の API を読み、Server 上の `{path}/api/*` は Server のレスポンス形式で応答します。スクリプトは代わりに [Server API リファレンス](./polyglot/server-api-reference.md)の API を使ってください。[Server の組み込み Waterline への移行](./waterline-migration.md#scripts-and-api-consumers)も参照してください。
 
 選択実行詳細、履歴エクスポート、操作可否、コマンドの利用可否、保存済みビュー、設定、スケジュールの可視性など、型付きの運用証拠が必要な場合に使ってください。Waterline の永続状態と Worker・ランタイムテレメトリの概念的な区別は、[監視](./monitoring.md)を参照してください。
 

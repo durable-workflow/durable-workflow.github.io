@@ -16,7 +16,7 @@ This guide covers the standalone server distribution. If you run the Laravel
 package embedded in your own app, use the package installation and configuration
 pages instead.
 
-Server 3.52.0 and later include Waterline, the operator UI. It is off by
+Server 3.52.1 and later include Waterline, the operator UI. It is off by
 default; set `DW_WATERLINE_ENABLED=true` on the Server to serve it at
 `/waterline`. See [Waterline built into the Server](/docs/monitoring/#built-in-waterline).
 The separate `durableworkflow/waterline` service image is deprecated and gets

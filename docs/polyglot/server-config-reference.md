@@ -146,7 +146,7 @@ Native also reads settings outside the PHP contract:
   `DW_WATERLINE_SESSION_IDLE_SECONDS` (default `1800`),
   `DW_WATERLINE_ENV_NAME` and `DW_WATERLINE_ENV_COLOR` (legacy
   `WATERLINE_ENV_NAME` and `WATERLINE_ENV_COLOR`): the
-  [built-in Waterline UI](/docs/monitoring#built-in-waterline), from 3.52.0.
+  [built-in Waterline UI](/docs/monitoring#built-in-waterline), from 3.52.1.
 
 
 ## How Changes Take Effect

@@ -16,15 +16,15 @@ keywords:
 
 # Migrar a Waterline incorporado en Server {#moving-to-the-servers-built-in-waterline}
 
-A partir de Server 3.52.0, Server sirve Waterline, la interfaz de operador,
+A partir de Server 3.52.1, Server sirve Waterline, la interfaz de operador,
 desde su propio puerto. Ya no hace falta ejecutar un contenedor de Waterline
 aparte junto a Server. Esta guía traslada un despliegue de la imagen de
 servicio de Waterline a la interfaz incorporada.
 
 | Distribución | Estado | Soporte |
 | --- | --- | --- |
-| Waterline incorporado en Server (3.52.0 y posteriores) | Actual | Mantenido con cada versión de Server. |
-| Imagen de servicio `durableworkflow/waterline` (última versión 2.25.8) | **Obsoleta** desde Server 3.52.0. Anunciado el 2026-12-11. | Correcciones de seguridad hasta el **2027-06-30**. Sin soporte después de esa fecha. |
+| Waterline incorporado en Server (3.52.1 y posteriores) | Actual | Mantenido con cada versión de Server. |
+| Imagen de servicio `durableworkflow/waterline` (última versión 2.25.8) | **Obsoleta** desde Server 3.52.1. Anunciado el 2026-12-11. | Correcciones de seguridad hasta el **2027-06-30**. Sin soporte después de esa fecha. |
 | Paquete Composer `durable-workflow/waterline` 2.x (Laravel integrado) | Congelado | Mantenido. Siguen las correcciones de seguridad. No hay funciones nuevas y no se elimina nada para los usuarios existentes. |
 
 Solo la imagen de servicio está obsoleta. Si instalas el paquete Composer en
@@ -78,7 +78,7 @@ pública.
 
 ## Migrar un despliegue {#move-a-deployment}
 
-1. **Actualiza Server a 3.52.0 o posterior.** 3.52.0 añade la tabla
+1. **Actualiza Server a 3.52.1 o posterior.** 3.52.1 añade la tabla
    `dw_waterline_sessions`, así que ejecuta primero el `schema-upgrade` de la
    nueva imagen, como describen sus notas de versión.
 2. **Activa la interfaz.** Añade `DW_WATERLINE_ENABLED=true` al entorno de
@@ -139,7 +139,7 @@ Server recibe estos ajustes:
 ```yaml
 services:
   server:
-    image: durableworkflow/server:3.52.0
+    image: durableworkflow/server:3.52.1
     environment:
       # ...the Server's existing settings...
       DW_WATERLINE_ENABLED: "true"
@@ -203,7 +203,7 @@ Después, elimina ese Deployment, su Service, su PersistentVolumeClaim y su
 Secret, y añade los ajustes a Server.
 
 Con el chart de Helm de Server, usa una versión del chart que ejecute Server
-3.52.0 o posterior. El chart no necesita valores propios de Waterline:
+3.52.1 o posterior. El chart no necesita valores propios de Waterline:
 `config.extraEnv` llega a todos los pods de Server mediante el ConfigMap
 compartido, y `auth.extra` añade entradas al Secret del chart. Con
 `auth.existingSecret`, añade en su lugar una clave `DW_VIEWER_TOKEN` a tu propio

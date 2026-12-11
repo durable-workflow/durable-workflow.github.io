@@ -1123,7 +1123,7 @@ dw workflow:start --type=my-workflow --input-file=input.json
 
 ## 操作界面（Waterline） {#operator-ui-waterline}
 
-Server 3.52.0 及更高版本从自己的端口提供操作界面 Waterline。它默认关闭，用一个设置即可启用：
+Server 3.52.1 及更高版本从自己的端口提供操作界面 Waterline。它默认关闭，用一个设置即可启用：
 
 ```dotenv
 DW_WATERLINE_ENABLED=true
@@ -1131,7 +1131,7 @@ DW_WATERLINE_ENABLED=true
 
 然后打开 `https://<server>/waterline/`，使用 `viewer`、`operator` 或 `admin` 令牌登录。`DW_WATERLINE_PATH` 可将其移到另一个绝对路径。该 UI 仅提供英文，不从其他主机加载任何内容，也不发送遥测数据。[监控](/docs/monitoring#built-in-waterline)概述了登录、会话和代理。
 
-单独的 `durableworkflow/waterline` 服务镜像自 3.52.0 起已弃用，安全修复持续到 2027-06-30。请按照[迁移到 Server 内置的 Waterline](/docs/waterline-migration/)从它迁移。
+单独的 `durableworkflow/waterline` 服务镜像自 3.52.1 起已弃用，安全修复持续到 2027-06-30。请按照[迁移到 Server 内置的 Waterline](/docs/waterline-migration/)从它迁移。
 
 ## 部署 {#deployment}
 

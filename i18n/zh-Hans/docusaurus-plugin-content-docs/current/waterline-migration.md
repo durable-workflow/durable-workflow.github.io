@@ -16,12 +16,12 @@ keywords:
 
 # 迁移到 Server 内置的 Waterline {#moving-to-the-servers-built-in-waterline}
 
-从 Server 3.52.0 开始，Server 从自己的端口提供操作界面 Waterline。你不再需要在 Server 旁边运行单独的 Waterline 容器。本指南说明如何将 Waterline 服务镜像的部署迁移到内置 UI。
+从 Server 3.52.1 开始，Server 从自己的端口提供操作界面 Waterline。你不再需要在 Server 旁边运行单独的 Waterline 容器。本指南说明如何将 Waterline 服务镜像的部署迁移到内置 UI。
 
 | 发行形式 | 状态 | 支持 |
 | --- | --- | --- |
-| 内置于 Server 的 Waterline（3.52.0 及更高版本） | 当前形式 | 随每个 Server 发布受支持。 |
-| `durableworkflow/waterline` 服务镜像（最后发布 2.25.8） | 自 Server 3.52.0 起**弃用**，于 2026-12-11 公告。 | 安全修复持续到 **2027-06-30**。此日期之后不再受支持。 |
+| 内置于 Server 的 Waterline（3.52.1 及更高版本） | 当前形式 | 随每个 Server 发布受支持。 |
+| `durableworkflow/waterline` 服务镜像（最后发布 2.25.8） | 自 Server 3.52.1 起**弃用**，于 2026-12-11 公告。 | 安全修复持续到 **2027-06-30**。此日期之后不再受支持。 |
 | `durable-workflow/waterline` Composer 软件包 2.x（嵌入式 Laravel） | 已冻结 | 受支持。安全修复继续提供。不再添加新功能，也不会为现有用户移除任何功能。 |
 
 只有服务镜像被弃用。如果你在 Laravel 应用中安装 Composer 软件包，则无需执行本指南中的任何步骤：该软件包会像现在一样继续工作。这也包括该软件包在 Laravel 中托管的服务适配器（在你自己的 Laravel 应用中设置 `WATERLINE_BACKEND=service`），准备就绪时，你可以用同样的方式将其迁移到内置 UI。
@@ -43,7 +43,7 @@ keywords:
 
 ## 迁移部署 {#move-a-deployment}
 
-1. **将 Server 升级到 3.52.0 或更高版本。** 3.52.0 新增 `dw_waterline_sessions` 表，因此请按照发布说明，先运行新镜像的 `schema-upgrade`。
+1. **将 Server 升级到 3.52.1 或更高版本。** 3.52.1 新增 `dw_waterline_sessions` 表，因此请按照发布说明，先运行新镜像的 `schema-upgrade`。
 2. **启用 UI。** 将 `DW_WATERLINE_ENABLED=true` 添加到 Server 的环境中。只有在需要在 `/waterline` 以外的位置提供它时，才设置 `DW_WATERLINE_PATH`。使用 `DW_WATERLINE_ENV_NAME` 和 `DW_WATERLINE_ENV_COLOR` 保留环境标识。
 3. **为人员分配令牌。** 镜像原先以 `WATERLINE_ACCESS_MODE=read_only` 运行的场景，改用 `DW_VIEWER_TOKEN`。运维人员使用 `DW_OPERATOR_TOKEN` 或 `DW_ADMIN_TOKEN` 登录。要为每个人提供各自的凭据，请启用运行时凭据，并为每人签发一个具有 `viewer` 或 `operator` 角色的凭据。
 4. **将浏览器流量路由到 Server。** 将人们访问镜像时使用的主机名指向 Server，最好使用独立的源。参见[反向代理和基础路径](#reverse-proxy-and-base-path)。
@@ -85,7 +85,7 @@ volumes:
 ```yaml
 services:
   server:
-    image: durableworkflow/server:3.52.0
+    image: durableworkflow/server:3.52.1
     environment:
       # ...the Server's existing settings...
       DW_WATERLINE_ENABLED: "true"
@@ -144,7 +144,7 @@ spec:
 
 迁移后，删除该 Deployment、其 Service、PersistentVolumeClaim 和 Secret，并将设置添加到 Server。
 
-使用 Server 的 Helm chart 时，请选用运行 Server 3.52.0 或更高版本的 chart 发布。该 chart 不需要自己的 Waterline 值：`config.extraEnv` 通过共享 ConfigMap 传递到每个 Server Pod，`auth.extra` 向 chart 的 Secret 添加条目。使用 `auth.existingSecret` 时，请改为在你自己的 Secret 中添加 `DW_VIEWER_TOKEN` 键。
+使用 Server 的 Helm chart 时，请选用运行 Server 3.52.1 或更高版本的 chart 发布。该 chart 不需要自己的 Waterline 值：`config.extraEnv` 通过共享 ConfigMap 传递到每个 Server Pod，`auth.extra` 向 chart 的 Secret 添加条目。使用 `auth.existingSecret` 时，请改为在你自己的 Secret 中添加 `DW_VIEWER_TOKEN` 键。
 
 ```yaml
 config:

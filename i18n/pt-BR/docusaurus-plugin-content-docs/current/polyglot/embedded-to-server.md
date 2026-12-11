@@ -48,7 +48,7 @@ Suportado hoje:
 - Observar workflows gerenciados pelo servidor pelas APIs, CLI e SDKs que leem
   seu estado ou ativar a
   [interface Waterline integrada ao Server](/docs/monitoring#built-in-waterline)
-  (3.52.0 e posteriores). O pacote Waterline na
+  (3.52.1 e posteriores). O pacote Waterline na
   aplicação Laravel original continua lendo somente o estado daquele runtime embarcado.
 
 Não suportado como operação automática hoje:

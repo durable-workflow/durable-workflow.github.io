@@ -64,7 +64,7 @@ mise à niveau.
 
 En
 auto-hébergement, les opérateurs déploient, sécurisent, sauvegardent,
-dimensionnent et mettent à niveau Server ; à partir de la version 3.52.0, le
+dimensionnent et mettent à niveau Server ; à partir de la version 3.52.1, le
 Server inclut Waterline, désactivé tant qu'ils ne l'activent pas.
 
 ## Un cas Laravel dans les trois modes {#one-laravel-use-case-in-all-three-modes}

@@ -1136,7 +1136,7 @@ Les commandes de file incluent l’admission des tâches de workflow, activité 
 
 ## Interface opérateur (Waterline) {#operator-ui-waterline}
 
-À partir de la version 3.52.0, le Server sert Waterline, l’interface opérateur,
+À partir de la version 3.52.1, le Server sert Waterline, l’interface opérateur,
 sur son propre port. Elle est désactivée par défaut. Activez-la avec un seul
 réglage :
 
@@ -1152,7 +1152,7 @@ d’autres hôtes et n’envoie aucune télémétrie. La
 sessions et les proxys.
 
 L’image de service distincte `durableworkflow/waterline` est obsolète depuis
-3.52.0 et reçoit des correctifs de sécurité jusqu’au 2027-06-30. Quittez-la en
+3.52.1 et reçoit des correctifs de sécurité jusqu’au 2027-06-30. Quittez-la en
 suivant [Passer au Waterline intégré au Server](/docs/waterline-migration/).
 
 ## Déploiement {#deployment}

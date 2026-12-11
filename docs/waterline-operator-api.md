@@ -24,8 +24,8 @@ without scraping HTML.
 
 This page documents the API of the Waterline Composer package and of the
 `durableworkflow/waterline` service image. The service image is deprecated as
-of Server 3.52.0, with security fixes until 2027-06-30, and the 2.x package is
-frozen. Waterline built into the Server (3.52.0 and later) does not serve
+of Server 3.52.1, with security fixes until 2027-06-30, and the 2.x package is
+frozen. Waterline built into the Server (3.52.1 and later) does not serve
 these routes: its UI reads the Server's own API, and `{path}/api/*` on the
 Server answers with Server response shapes. Point scripts at the
 [Server API Reference](./polyglot/server-api-reference.md) instead. See

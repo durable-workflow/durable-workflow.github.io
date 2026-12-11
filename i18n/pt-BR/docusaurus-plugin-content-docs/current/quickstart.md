@@ -48,7 +48,7 @@ O [guia do SDK Go](/docs/polyglot/go/#run-from-source) mostra como instalar a pr
 
 | Runtime | Quando escolher | Próxima ação |
 | --- | --- | --- |
-| Server sob sua administração | Você quer operar o runtime ou executar este exercício local com os artefatos publicados. | Continue abaixo com Docker e `curl`. A partir do Server 3.52.0, defina `DW_WATERLINE_ENABLED=true` para ativar a interface de operação Waterline integrada a ele. |
+| Server sob sua administração | Você quer operar o runtime ou executar este exercício local com os artefatos publicados. | Continue abaixo com Docker e `curl`. A partir do Server 3.52.1, defina `DW_WATERLINE_ENABLED=true` para ativar a interface de operação Waterline integrada a ele. |
 
 O exemplo abaixo usa um Server local sob sua administração. Assim, você pode
 executá-lo sem criar uma conta nem obter o código-fonte.

@@ -79,7 +79,7 @@ PHP 2.x Server 还使用常规 Laravel 运行时设置，例如 `DB_*`、`REDIS_
 - `DW_UPGRADE_BACKUP_FINGERPRINT` 和 `DW_RUST_UPGRADE_QUEUE_*`：对 PHP 数据库执行单向 [原生接管](%%artifact.serverTakeoverRunbookUrl%%) 时的输入；该接管已在运行手册说明的范围内于已发布的 3.0.4 镜像上通过资格验证。
 - `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`（旧名称 `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`）：在加入 PHP 契约之前即已被遵循。
 - `DW_VIEWER_TOKEN`：只读的 `viewer` 令牌。它必须与其他所有令牌都不同。
-- `DW_WATERLINE_ENABLED`（默认 `false`）、`DW_WATERLINE_PATH`（默认 `/waterline`）、`DW_WATERLINE_COOKIE_SECURE`（默认 `true`）、`DW_WATERLINE_SESSION_TTL_SECONDS`（默认 `28800`）、`DW_WATERLINE_SESSION_IDLE_SECONDS`（默认 `1800`）、`DW_WATERLINE_ENV_NAME` 和 `DW_WATERLINE_ENV_COLOR`（旧名称 `WATERLINE_ENV_NAME` 和 `WATERLINE_ENV_COLOR`）：自 3.52.0 起用于[内置 Waterline UI](/docs/monitoring#built-in-waterline)。
+- `DW_WATERLINE_ENABLED`（默认 `false`）、`DW_WATERLINE_PATH`（默认 `/waterline`）、`DW_WATERLINE_COOKIE_SECURE`（默认 `true`）、`DW_WATERLINE_SESSION_TTL_SECONDS`（默认 `28800`）、`DW_WATERLINE_SESSION_IDLE_SECONDS`（默认 `1800`）、`DW_WATERLINE_ENV_NAME` 和 `DW_WATERLINE_ENV_COLOR`（旧名称 `WATERLINE_ENV_NAME` 和 `WATERLINE_ENV_COLOR`）：自 3.52.1 起用于[内置 Waterline UI](/docs/monitoring#built-in-waterline)。
 
 ## 配置变更何时生效 {#how-changes-take-effect}
 

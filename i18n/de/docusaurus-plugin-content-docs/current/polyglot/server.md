@@ -1190,7 +1190,7 @@ Queue-Befehle enthalten die Zulassungslage für Workflow-, Aktivitäts- und Abfr
 
 ## Operatoroberfläche (Waterline) {#operator-ui-waterline}
 
-Server 3.52.0 und neuer liefern Waterline, die Operatoroberfläche, über ihren eigenen Port aus. Sie ist standardmäßig deaktiviert. Aktivieren Sie sie mit einer einzigen Einstellung:
+Server 3.52.1 und neuer liefern Waterline, die Operatoroberfläche, über ihren eigenen Port aus. Sie ist standardmäßig deaktiviert. Aktivieren Sie sie mit einer einzigen Einstellung:
 
 ```dotenv
 DW_WATERLINE_ENABLED=true
@@ -1198,7 +1198,7 @@ DW_WATERLINE_ENABLED=true
 
 Öffnen Sie dann `https://<server>/waterline/` und melden Sie sich mit einem `viewer`-, `operator`- oder `admin`-Token an. `DW_WATERLINE_PATH` verlegt sie auf einen anderen absoluten Pfad. Die Oberfläche ist nur auf Englisch verfügbar, lädt nichts von anderen Hosts und sendet keine Telemetrie. [Überwachung](/docs/monitoring#built-in-waterline) fasst Anmeldung, Sitzungen und Proxys zusammen.
 
-Das separate Dienst-Image `durableworkflow/waterline` ist seit 3.52.0 abgekündigt und erhält Sicherheitskorrekturen bis 2027-06-30. Wechseln Sie mit [Wechsel zum in den Server integrierten Waterline](/docs/waterline-migration/) davon weg.
+Das separate Dienst-Image `durableworkflow/waterline` ist seit 3.52.1 abgekündigt und erhält Sicherheitskorrekturen bis 2027-06-30. Wechseln Sie mit [Wechsel zum in den Server integrierten Waterline](/docs/waterline-migration/) davon weg.
 
 ## Bereitstellung {#deployment}
 

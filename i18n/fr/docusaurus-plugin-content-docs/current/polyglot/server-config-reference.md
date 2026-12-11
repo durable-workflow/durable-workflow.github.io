@@ -90,7 +90,7 @@ Le natif lit aussi des paramètres hors du contrat PHP :
   `DW_WATERLINE_SESSION_IDLE_SECONDS` (par défaut `1800`),
   `DW_WATERLINE_ENV_NAME` et `DW_WATERLINE_ENV_COLOR` (anciens noms
   `WATERLINE_ENV_NAME` et `WATERLINE_ENV_COLOR`) : l’[interface Waterline
-  intégrée](/docs/monitoring#built-in-waterline), à partir de 3.52.0.
+  intégrée](/docs/monitoring#built-in-waterline), à partir de 3.52.1.
 
 ## Prise en compte des modifications {#how-changes-take-effect}
 

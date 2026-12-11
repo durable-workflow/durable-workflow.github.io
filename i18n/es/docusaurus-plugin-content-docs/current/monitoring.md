@@ -21,7 +21,7 @@ operador y API del estado de los workflows.
 
 Waterline se ofrece de tres formas:
 
-- **Incorporado en Server:** Server 3.52.0 y posteriores sirven Waterline desde
+- **Incorporado en Server:** Server 3.52.1 y posteriores sirven Waterline desde
   su propio puerto cuando defines `DW_WATERLINE_ENABLED=true`. Es la forma de
   usar Waterline con un [Server autogestionado](./polyglot/server.md). Consulta
   [Incorporado en Server](#built-in-waterline).
@@ -32,7 +32,7 @@ Waterline se ofrece de tres formas:
   existentes.
 - **La imagen de servicio** `durableworkflow/waterline` lee el estado de un
   Server independiente mediante el SDK PHP. Está **obsoleta** desde Server
-  3.52.0 y recibe correcciones de seguridad hasta 2027-06-30. Pasa a la
+  3.52.1 y recibe correcciones de seguridad hasta 2027-06-30. Pasa a la
   interfaz incorporada con la [guía de migración](./waterline-migration.md).
 
 El paquete integrado y la imagen de servicio exponen la misma interfaz de
@@ -220,7 +220,7 @@ El hallazgo requiere informes recientes de todos los workers elegibles. Los info
 
 ### Incorporado en Server {#built-in-waterline}
 
-Server 3.52.0 y posteriores incluyen Waterline. Está desactivado de forma
+Server 3.52.1 y posteriores incluyen Waterline. Está desactivado de forma
 predeterminada. Actívalo con un solo ajuste en Server:
 
 ```dotenv
@@ -310,7 +310,7 @@ Son **controles de usuarios del host integrado**. El modo servicio mantiene `WAT
 :::warning Obsoleta
 
 La imagen de servicio `durableworkflow/waterline` está obsoleta desde Server
-3.52.0. Recibe correcciones de seguridad hasta 2027-06-30 y después deja de
+3.52.1. Recibe correcciones de seguridad hasta 2027-06-30 y después deja de
 tener soporte. Usa en su lugar [Waterline incorporado en Server](#built-in-waterline)
 y sigue la [guía de migración](./waterline-migration.md), que asigna cada ajuste
 `WATERLINE_*`. El paquete Composer integrado no está obsoleto.

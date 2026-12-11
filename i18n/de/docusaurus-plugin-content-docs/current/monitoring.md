@@ -20,9 +20,9 @@ keywords:
 
 Waterline gibt es in drei Formen:
 
-- **In den Server integriert.** Server 3.52.0 und neuer liefern Waterline über ihren eigenen Port aus, wenn Sie `DW_WATERLINE_ENABLED=true` setzen. So betreiben Sie Waterline mit einem [selbst gehosteten Server](./polyglot/server.md). Siehe [In den Server integriert](#built-in-waterline).
+- **In den Server integriert.** Server 3.52.1 und neuer liefern Waterline über ihren eigenen Port aus, wenn Sie `DW_WATERLINE_ENABLED=true` setzen. So betreiben Sie Waterline mit einem [selbst gehosteten Server](./polyglot/server.md). Siehe [In den Server integriert](#built-in-waterline).
 - **Eingebetteter Modus** installiert das Composer-Paket in der Laravel-Anwendung, die die Workflows verwaltet, und liest deren dauerhaften Zustand im Prozess. Das Paket 2.x ist eingefroren: Es bleibt unterstützt und erhält Sicherheitskorrekturen, aber keine neuen Funktionen, und für bestehende Nutzer wird nichts entfernt.
-- **Das Dienst-Image** `durableworkflow/waterline` liest den von einem eigenständigen Server verwalteten Zustand über das PHP-SDK. Es ist seit Server 3.52.0 **abgekündigt** und erhält Sicherheitskorrekturen bis 2027-06-30. Wechseln Sie mit dem [Migrationsleitfaden](./waterline-migration.md) zur integrierten Oberfläche.
+- **Das Dienst-Image** `durableworkflow/waterline` liest den von einem eigenständigen Server verwalteten Zustand über das PHP-SDK. Es ist seit Server 3.52.1 **abgekündigt** und erhält Sicherheitskorrekturen bis 2027-06-30. Wechseln Sie mit dem [Migrationsleitfaden](./waterline-migration.md) zur integrierten Oberfläche.
 
 Das eingebettete Paket und das Dienst-Image stellen dieselbe Waterline-Oberfläche und dieselben Operatorroutenfamilien `/waterline/api/...` bereit. Die in den Server integrierte Oberfläche liest stattdessen die eigene API des Servers. Keine der Formen führt Laufzeitzustände zusammen: Jede Ansicht ist auf Läufe ihrer Laufzeit und ihres Namespace begrenzt. Beim selbst gehosteten Server bleiben native API-, CLI- und SDK-Operatorschnittstellen verfügbar, unabhängig davon, ob Sie Waterline aktivieren. Die [Server-API-Referenz](./polyglot/server-api-reference.md) beschreibt diese nativen Routen, die [Waterline-Operator-API-Referenz](./waterline-operator-api.md) die Routen und Antwortverträge des Pakets.
 
@@ -183,7 +183,7 @@ Der Befund setzt aktuelle Slot-Berichte aller geeigneten Worker voraus. Bei fehl
 
 ### In den Server integriert {#built-in-waterline}
 
-Server 3.52.0 und neuer enthalten Waterline. Es ist standardmäßig deaktiviert. Aktivieren Sie es mit einer einzigen Einstellung am Server:
+Server 3.52.1 und neuer enthalten Waterline. Es ist standardmäßig deaktiviert. Aktivieren Sie es mit einer einzigen Einstellung am Server:
 
 ```dotenv
 DW_WATERLINE_ENABLED=true
@@ -245,7 +245,7 @@ Dies sind **Benutzerkontrollen des eingebetteten Hosts**. Der Servicemodus verwe
 
 :::warning Abgekündigt
 
-Das Dienst-Image `durableworkflow/waterline` ist seit Server 3.52.0 abgekündigt. Es erhält Sicherheitskorrekturen bis 2027-06-30 und wird danach nicht mehr unterstützt. Verwenden Sie stattdessen das [in den Server integrierte Waterline](#built-in-waterline) und folgen Sie dem [Migrationsleitfaden](./waterline-migration.md), der jede `WATERLINE_*`-Einstellung zuordnet. Das eingebettete Composer-Paket ist nicht abgekündigt.
+Das Dienst-Image `durableworkflow/waterline` ist seit Server 3.52.1 abgekündigt. Es erhält Sicherheitskorrekturen bis 2027-06-30 und wird danach nicht mehr unterstützt. Verwenden Sie stattdessen das [in den Server integrierte Waterline](#built-in-waterline) und folgen Sie dem [Migrationsleitfaden](./waterline-migration.md), der jede `WATERLINE_*`-Einstellung zuordnet. Das eingebettete Composer-Paket ist nicht abgekündigt.
 
 :::
 

@@ -1136,7 +1136,7 @@ Los comandos de colas muestran el estado de admisión de tareas de workflow, act
 
 ## Interfaz de operador (Waterline) {#operator-ui-waterline}
 
-Server 3.52.0 y posteriores sirven Waterline, la interfaz de operador, desde su propio puerto.
+Server 3.52.1 y posteriores sirven Waterline, la interfaz de operador, desde su propio puerto.
 Está desactivado de forma predeterminada. Actívelo con un solo ajuste:
 
 ```dotenv
@@ -1150,7 +1150,7 @@ telemetría. [Monitorización](/docs/monitoring#built-in-waterline) resume el
 inicio de sesión, las sesiones y los proxies.
 
 La imagen de servicio separada `durableworkflow/waterline` está obsoleta desde
-3.52.0 y recibe correcciones de seguridad hasta 2027-06-30. Abandónela siguiendo
+3.52.1 y recibe correcciones de seguridad hasta 2027-06-30. Abandónela siguiendo
 [Migrar a Waterline incorporado en Server](/docs/waterline-migration/).
 
 ## Despliegue {#deployment}

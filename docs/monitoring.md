@@ -21,7 +21,7 @@ and API for workflow state.
 
 Waterline comes in three forms:
 
-- **Built into the Server.** Server 3.52.0 and later serve Waterline from
+- **Built into the Server.** Server 3.52.1 and later serve Waterline from
   their own port when you set `DW_WATERLINE_ENABLED=true`. This is how to run
   Waterline with a [self-hosted Server](./polyglot/server.md). See
   [Built into the Server](#built-in-waterline).
@@ -31,7 +31,7 @@ Waterline comes in three forms:
   fixes, but no new features, and nothing is removed for existing users.
 - **The service image** `durableworkflow/waterline` reads state owned by a
   standalone Server through the PHP SDK. It is **deprecated** as of Server
-  3.52.0 and gets security fixes until 2027-06-30. Move to the built-in UI
+  3.52.1 and gets security fixes until 2027-06-30. Move to the built-in UI
   with the [migration guide](./waterline-migration.md).
 
 The embedded package and the service image expose the same Waterline UI and
@@ -227,7 +227,7 @@ The busy-slots finding requires a fresh slot report from every eligible worker. 
 
 ### Built into the Server {#built-in-waterline}
 
-Server 3.52.0 and later include Waterline. It is off by default. Turn it on
+Server 3.52.1 and later include Waterline. It is off by default. Turn it on
 with one setting on the Server:
 
 ```dotenv
@@ -316,7 +316,7 @@ These are **embedded host-user controls**. Service mode keeps `WATERLINE_ACCESS_
 :::warning Deprecated
 
 The `durableworkflow/waterline` service image is deprecated as of Server
-3.52.0. It gets security fixes until 2027-06-30 and is unsupported after that.
+3.52.1. It gets security fixes until 2027-06-30 and is unsupported after that.
 Use [Waterline built into the Server](#built-in-waterline) instead, and follow
 the [migration guide](./waterline-migration.md), which maps every
 `WATERLINE_*` setting. The embedded Composer package is not deprecated.

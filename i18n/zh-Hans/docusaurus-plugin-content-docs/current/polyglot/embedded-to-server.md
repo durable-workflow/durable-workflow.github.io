@@ -28,7 +28,7 @@ description: 将 Laravel 嵌入式 v2 部署迁移到独立 Durable Workflow Ser
 - 通过 Worker 协议轮询并完成工作流和活动任务。
 - 将符合条件的嵌入式 v2 历史导出包导入 Server，作为 Server 管理的工作流状态。
 - 从嵌入式 v2 或 Server v2 导出已关闭运行的历史包，用于审计、调试及归档交接。
-- 通过读取 Server 状态的 Server API、CLI 和 SDK 接口观察 Server 管理的工作流，或启用[内置于 Server 的 Waterline UI](/docs/monitoring#built-in-waterline)（3.52.0 及更高版本）。原 Laravel 应用中的 Waterline 包仍只读取该嵌入式运行时的状态。
+- 通过读取 Server 状态的 Server API、CLI 和 SDK 接口观察 Server 管理的工作流，或启用[内置于 Server 的 Waterline UI](/docs/monitoring#built-in-waterline)（3.52.1 及更高版本）。原 Laravel 应用中的 Waterline 包仍只读取该嵌入式运行时的状态。
 
 当前不支持自动执行的操作：
 

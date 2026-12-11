@@ -49,7 +49,7 @@ Le [guide du SDK Go](/docs/polyglot/go/#run-from-source) explique comment instal
 
 | Runtime | Quand le choisir | Étape suivante |
 | --- | --- | --- |
-| Server auto-hébergé | Vous voulez exploiter le runtime ou suivre exactement cet exercice local avec les artefacts publiés. | Continuez ci-dessous avec Docker et `curl`. À partir de Server 3.52.0, définissez `DW_WATERLINE_ENABLED=true` pour activer son interface opérateur Waterline intégrée. |
+| Server auto-hébergé | Vous voulez exploiter le runtime ou suivre exactement cet exercice local avec les artefacts publiés. | Continuez ci-dessous avec Docker et `curl`. À partir de Server 3.52.1, définissez `DW_WATERLINE_ENABLED=true` pour activer son interface opérateur Waterline intégrée. |
 
 Les sources exécutables ci-dessous utilisent un Server local auto-hébergé. Vous pouvez ainsi suivre l’exercice sans compte ni checkout du code source.
 

@@ -16,7 +16,7 @@ Esta guía cubre la distribución del servidor independiente. Si integras el
 paquete Laravel en tu aplicación, usa sus páginas de instalación y configuración. No promete
 replicación multirregión, conmutación regional automática ni retorno a la región original.
 
-Server 3.52.0 y posteriores incluyen Waterline, la interfaz de operador. Está
+Server 3.52.1 y posteriores incluyen Waterline, la interfaz de operador. Está
 desactivado de forma predeterminada; define `DW_WATERLINE_ENABLED=true` en
 Server para servirlo en `/waterline`. Consulta [Waterline incorporado en Server](/docs/monitoring/#built-in-waterline).
 La imagen de servicio separada `durableworkflow/waterline` está obsoleta y

@@ -8,7 +8,7 @@ description: サポートする Durable Workflow v2 のセルフホスト経路�
 
 Durable Workflow v2 は複数のセルフホスト構成に対応します。運用環境に合う最小の経路を選び、イメージ、DB、キャッシュ、認証、準備状態、アップグレードの契約を明示してください。
 
-Server 3.52.0 以降には運用 UI の Waterline が含まれます。既定では無効です。Server に `DW_WATERLINE_ENABLED=true` を設定すると `/waterline` で提供されます。[Server に組み込まれた Waterline](/docs/monitoring/#built-in-waterline) を参照してください。独立した `durableworkflow/waterline` サービスイメージは非推奨で、セキュリティ修正は 2027-06-30 まで提供されます。[移行ガイド](/docs/waterline-migration/)に従って移行してください。
+Server 3.52.1 以降には運用 UI の Waterline が含まれます。既定では無効です。Server に `DW_WATERLINE_ENABLED=true` を設定すると `/waterline` で提供されます。[Server に組み込まれた Waterline](/docs/monitoring/#built-in-waterline) を参照してください。独立した `durableworkflow/waterline` サービスイメージは非推奨で、セキュリティ修正は 2027-06-30 まで提供されます。[移行ガイド](/docs/waterline-migration/)に従って移行してください。
 
 現在の Server はネイティブ 3.x Server（`%%artifact.serverDockerHubImage%%`）です。ノードごとに単一プロセスとして動作し、起動時にデータベーススキーマを自ら作成・確認し、タイマーとスケジュールの発火やメンテナンス処理も自ら実行します。そのため、ブートストラップジョブ、キュー Worker、スケジューラー、Redis はありません。PHP Server 2.x は 2.11.8 で凍結され、今後リリースはありません。
 

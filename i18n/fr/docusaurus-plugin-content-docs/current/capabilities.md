@@ -32,7 +32,7 @@ métadonnées de publication, pas de ce résumé des capacités.
 | SDK Python | 2.0 stable | |
 | SDK Rust | 2.0 stable | |
 | Server | 2.0 stable | Runtime auto-hébergé indépendant des langages, implémenté en PHP, pour les protocoles v2 du plan de contrôle et des workers. |
-| Waterline | 2.0 stable | Intégré au Server à partir de 3.52.0, désactivé par défaut. Le paquet Composer embarqué 2.x est figé : correctifs de sécurité, sans nouvelles fonctionnalités. L'image de service `durableworkflow/waterline` est obsolète et reçoit des correctifs de sécurité jusqu'au 2027-06-30 ; consultez le [guide de migration](/docs/waterline-migration/). |
+| Waterline | 2.0 stable | Intégré au Server à partir de 3.52.1, désactivé par défaut. Le paquet Composer embarqué 2.x est figé : correctifs de sécurité, sans nouvelles fonctionnalités. L'image de service `durableworkflow/waterline` est obsolète et reçoit des correctifs de sécurité jusqu'au 2027-06-30 ; consultez le [guide de migration](/docs/waterline-migration/). |
 
 PHP, Python et Rust sont les trois langages des SDK officiels en mode service. Ils partagent des noms de type stables sous forme de chaînes, un même
 modèle durable de commandes et d'historique, la version `2` du plan de contrôle,

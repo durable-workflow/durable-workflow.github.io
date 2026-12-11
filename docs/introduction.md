@@ -29,7 +29,7 @@ to `completed` before you enter the reference-heavy
 Applications and workers connect to a **[self-hosted Server](/docs/polyglot/server/)**
 through first-party SDKs. Your team deploys, secures, scales, backs up, and
 upgrades the runtime. The Server includes Waterline, the operator UI, from
-3.52.0; it is off until you turn it on.
+3.52.1; it is off until you turn it on.
 
 The Server exposes a versioned HTTP+JSON control plane, worker protocol,
 namespace model, and language-neutral payload envelope.

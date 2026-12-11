@@ -17,7 +17,7 @@ pacote Laravel integrado à própria aplicação, use as páginas de instalaçã
 configuração do pacote. Ele não promete replicação entre regiões, failover
 regional automático nem retorno à região original.
 
-O Server 3.52.0 e versões posteriores incluem o Waterline, a interface de
+O Server 3.52.1 e versões posteriores incluem o Waterline, a interface de
 operação. Ele vem desativado por padrão; defina `DW_WATERLINE_ENABLED=true` no
 Server para servi-lo em `/waterline`. Consulte
 [Waterline integrado ao Server](/docs/monitoring/#built-in-waterline).

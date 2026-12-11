@@ -390,9 +390,9 @@ de compatibilité après la publication stable.
 
 | Distribution | Statut | Prise en charge |
 | --- | --- | --- |
-| Waterline intégré au Server | Actuelle, à partir de Server 3.52.0. Désactivée par défaut ; `DW_WATERLINE_ENABLED=true` l'active. | Publiée et prise en charge avec chaque version du Server. Anglais uniquement. |
+| Waterline intégré au Server | Actuelle, à partir de Server 3.52.1. Désactivée par défaut ; `DW_WATERLINE_ENABLED=true` l'active. | Publiée et prise en charge avec chaque version du Server. Anglais uniquement. |
 | Paquet Composer `durable-workflow/waterline` 2.x | Figé | Pris en charge pour les applications Laravel embarquées. Les correctifs de sécurité continuent ; aucune nouvelle fonctionnalité, et rien n'est retiré pour les utilisateurs existants. |
-| Image de service `durableworkflow/waterline` | Obsolète depuis Server 3.52.0 (annoncé le 2026-12-11) | Correctifs de sécurité jusqu'au 2027-06-30, puis plus de prise en charge. Suivez le [guide de migration](./waterline-migration.md). |
+| Image de service `durableworkflow/waterline` | Obsolète depuis Server 3.52.1 (annoncé le 2026-12-11) | Correctifs de sécurité jusqu'au 2027-06-30, puis plus de prise en charge. Suivez le [guide de migration](./waterline-migration.md). |
 
 La ligne Waterline du tableau ci-dessus correspond au paquet embarqué et,
 jusqu'à la fin de sa prise en charge, à l'image de service. Waterline intégré
