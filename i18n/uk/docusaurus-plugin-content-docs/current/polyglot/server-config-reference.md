@@ -126,6 +126,16 @@ worker і кількість workers. [Допуск черги завдань](/
 - `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` (застаріла назва
   `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`): враховується ще до її
   додавання до контракту PHP.
+- `DW_VIEWER_TOKEN`: токен `viewer` лише для читання. Він має відрізнятися
+  від усіх інших токенів.
+- `DW_WATERLINE_ENABLED` (типово `false`), `DW_WATERLINE_PATH` (типово
+  `/waterline`), `DW_WATERLINE_COOKIE_SECURE` (типово `true`),
+  `DW_WATERLINE_SESSION_TTL_SECONDS` (типово `28800`),
+  `DW_WATERLINE_SESSION_IDLE_SECONDS` (типово `1800`),
+  `DW_WATERLINE_ENV_NAME` і `DW_WATERLINE_ENV_COLOR` (застарілі назви
+  `WATERLINE_ENV_NAME` і `WATERLINE_ENV_COLOR`):
+  [UI Waterline у складі Server](/docs/monitoring#built-in-waterline),
+  починаючи з 3.52.0.
 
 ## Як застосовуються зміни {#how-changes-take-effect}
 

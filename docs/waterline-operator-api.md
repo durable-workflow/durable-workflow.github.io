@@ -22,6 +22,15 @@ standalone-server deployments. The UI uses the same HTTP+JSON API documented
 here, so scripts, dashboards, and agents can read durable workflow facts
 without scraping HTML.
 
+This page documents the API of the Waterline Composer package and of the
+`durableworkflow/waterline` service image. The service image is deprecated as
+of Server 3.52.0, with security fixes until 2027-06-30, and the 2.x package is
+frozen. Waterline built into the Server (3.52.0 and later) does not serve
+these routes: its UI reads the Server's own API, and `{path}/api/*` on the
+Server answers with Server response shapes. Point scripts at the
+[Server API Reference](./polyglot/server-api-reference.md) instead. See
+[Moving to the Server's built-in Waterline](./waterline-migration.md#scripts-and-api-consumers).
+
 Use this reference when you need typed operator evidence: selected-run detail,
 history export, actionability, command affordances, saved views, preferences,
 and schedule visibility. Use [Monitoring](./monitoring.md) for the conceptual
@@ -60,8 +69,8 @@ connection, authentication and persistence inputs are described in
 
 ### Interface Language
 
-Waterline supports English, Brazilian Portuguese, Simplified Chinese, French, German, Japanese, Spanish and Ukrainian in both
-embedded and service mode. Set the language in the Laravel application's environment or the service
+The Waterline package supports English, Brazilian Portuguese, Simplified Chinese, French, German, Japanese, Spanish and Ukrainian in both
+embedded and service mode. Waterline built into the Server is English only. Set the language in the Laravel application's environment or the service
 container's environment:
 
 ```dotenv

@@ -24,7 +24,7 @@ Durable Workflow 2.0 speichert den Zustand und die Historie von Workflows außer
 
 Anwendungen greifen über die offiziellen SDKs auf eine entfernte Laufzeitumgebung zu. Wählen Sie, wer sie betreibt:
 
-- **[Ein selbst betriebener Server](/docs/polyglot/server/)** bietet dieselbe Dienstschnittstelle. Ihr Team übernimmt Bereitstellung, Absicherung, Skalierung, Sicherungen und Upgrades. Bei Bedarf betreiben Sie Waterline als separaten Beobachtungsdienst für einen Namespace dieses Servers.
+- **[Ein selbst betriebener Server](/docs/polyglot/server/)** bietet dieselbe Dienstschnittstelle. Ihr Team übernimmt Bereitstellung, Absicherung, Skalierung, Sicherungen und Upgrades. Ab 3.52.0 enthält der Server Waterline, die Operatoroberfläche; sie bleibt deaktiviert, bis Sie sie aktivieren.
 
 Beide Angebote verwenden dieselbe versionierte HTTP+JSON-Steuerungsschnittstelle, dasselbe Worker-Protokoll, dasselbe Namespace-Modell und dasselbe sprachunabhängige Payload-Format. Die [Bereitstellungsmodelle](/docs/polyglot/deployment-modes/) erklären die jeweiligen Verantwortlichkeiten.
 

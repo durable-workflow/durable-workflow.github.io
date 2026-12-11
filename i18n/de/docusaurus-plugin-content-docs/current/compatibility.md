@@ -264,7 +264,7 @@ Die Tabelle zeigt die für diese Dokumentation geprüfte stabile Kombination aus
 | Helm-Chart | `%%artifact.helmChartVersion%%` | `%%artifact.helmChartInstallIdentity%%` |
 | CLI | `%%artifact.cliVersion%%` | `%%artifact.cliInstallerEnv%%` |
 | Workflow-Engine | `%%artifact.workflowVersion%%` | `%%artifact.workflowComposerPackage%%` |
-| Waterline-Operator | `%%artifact.waterlineVersion%%` | `%%artifact.waterlineComposerPackage%%` |
+| Waterline-Operator (eingebettetes Paket) | `%%artifact.waterlineVersion%%` | `%%artifact.waterlineComposerPackage%%` |
 | PHP-SDK | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | Python-SDK | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
 | Rust-SDK | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
@@ -307,6 +307,16 @@ Der aktuell veröffentlichte Server weist die Worker-Protokollversion aus der ob
 Die übergeordnete Server-`version` ist die Build-Identität. Clients müssen für die Protokollaushandlung die von `GET /api/cluster/info` zurückgegebenen Manifeste `control_plane`, `worker_protocol`, `client_compatibility` und `surface_stability_contract` verwenden.
 
 Workflow und Waterline müssen kompatible 2.x-Versionen verwenden. Laufzeitermittlung und Paketbedingungen bilden nach der stabilen Veröffentlichung die Kompatibilitätsgrenze.
+
+### Waterline-Distributionen {#waterline-distributions}
+
+| Distribution | Status | Unterstützung |
+| --- | --- | --- |
+| In den Server integriertes Waterline | Aktuell, ab Server 3.52.0. Standardmäßig deaktiviert; `DW_WATERLINE_ENABLED=true` aktiviert es. | Mit jeder Server-Version veröffentlicht und unterstützt. Nur auf Englisch. |
+| Composer-Paket `durable-workflow/waterline` 2.x | Eingefroren | Unterstützt für eingebettete Laravel-Anwendungen. Sicherheitskorrekturen werden fortgesetzt; es gibt keine neuen Funktionen, und für bestehende Nutzer wird nichts entfernt. |
+| Dienst-Image `durableworkflow/waterline` | Abgekündigt seit Server 3.52.0 (angekündigt am 2026-12-11) | Sicherheitskorrekturen bis 2027-06-30, danach nicht mehr unterstützt. Folgen Sie dem [Migrationsleitfaden](./waterline-migration.md). |
+
+Die Waterline-Zeile in der obigen Tabelle steht für das eingebettete Paket und, bis zum Ende seiner Unterstützung, für das Dienst-Image. Das in den Server integrierte Waterline hat keine eigene Version: Die Server-Version identifiziert es.
 
 ### Beispiele zur Laufzeitvalidierung {#runtime-validation-examples}
 

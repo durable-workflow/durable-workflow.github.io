@@ -1134,6 +1134,25 @@ Consulte la [página de instalación de la CLI](/docs/polyglot/cli#install) para
 
 Los comandos de colas muestran el estado de admisión de tareas de workflow, actividad y consulta. Úselos para distinguir workers ausentes, slots saturados, restricciones de Server por leases activos o ritmo de despacho y exceso de consultas pendientes.
 
+## Interfaz de operador (Waterline) {#operator-ui-waterline}
+
+Server 3.52.0 y posteriores sirven Waterline, la interfaz de operador, desde su propio puerto.
+Está desactivado de forma predeterminada. Actívelo con un solo ajuste:
+
+```dotenv
+DW_WATERLINE_ENABLED=true
+```
+
+Después abra `https://<server>/waterline/` e inicie sesión con un token `viewer`,
+`operator` o `admin`. `DW_WATERLINE_PATH` lo traslada a otra ruta absoluta.
+La interfaz solo está en inglés, no carga nada de otros hosts y no envía
+telemetría. [Monitorización](/docs/monitoring#built-in-waterline) resume el
+inicio de sesión, las sesiones y los proxies.
+
+La imagen de servicio separada `durableworkflow/waterline` está obsoleta desde
+3.52.0 y recibe correcciones de seguridad hasta 2027-06-30. Abandónela siguiendo
+[Migrar a Waterline incorporado en Server](/docs/waterline-migration/).
+
 ## Despliegue {#deployment}
 
 Use la [guía de despliegue autogestionado](/docs/deployment) para elegir una topología admitida antes de recibir tráfico de producción. Distingue desarrollo local, producción en un nodo, clústeres pequeños, manifiestos Kubernetes directos y topologías guiadas por soporte.

@@ -49,8 +49,9 @@ Les opérations suivantes sont prises en charge :
 - Exporter l’historique d’exécutions clôturées depuis le mode embarqué v2 ou
   Server v2 pour l’audit, le débogage et l’archivage.
 - Observer les workflows gérés par Server via son API, la CLI et les SDK qui
-  lisent son état, ou déployer [Waterline en mode service](/docs/monitoring#waterline-service)
-  comme observateur séparé connecté par le SDK PHP. Le paquet Waterline de
+  lisent son état, ou activer
+  [l’interface Waterline intégrée au Server](/docs/monitoring#built-in-waterline)
+  (3.52.0 et versions ultérieures). Le paquet Waterline de
   l’application Laravel d’origine continue de lire uniquement l’état de son
   runtime embarqué.
 

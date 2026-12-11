@@ -45,11 +45,10 @@ Supported today:
 - Export closed-run history bundles from embedded v2 or server v2 for audit,
   debugging, and archival handoff.
 - Observe server-managed workflows through the server API, CLI, and SDK
-  surfaces that read server state, or deploy
-  [Waterline service mode](/docs/monitoring#waterline-service) as a
-  separate observer connected through the PHP SDK. The Waterline package in
-  the original Laravel app continues to read only that embedded runtime's
-  state.
+  surfaces that read server state, or turn on the
+  [Waterline UI built into the Server](/docs/monitoring#built-in-waterline)
+  (3.52.0 and later). The Waterline package in the original Laravel app
+  continues to read only that embedded runtime's state.
 
 Not supported as an automatic operation today:
 

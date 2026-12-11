@@ -12,7 +12,7 @@ Durable Workflow v2 unterstützt mehrere selbst gehostete Formen. Wählen Sie de
 
 Dieser Leitfaden behandelt die eigenständige Serverdistribution. Betreiben Sie das Laravel-Paket eingebettet in Ihrer Anwendung, verwenden Sie stattdessen die Seiten zu Paketinstallation und -konfiguration. Er verspricht keine regionsübergreifende Replikation, automatisches regionales Failover oder Failback.
 
-Die selbst gehostete Serverdistribution enthält und betreibt Waterline nicht. Stellen Sie Waterline nur separat bereit, wenn Sie seine Operatoroberfläche benötigen. Verbinden Sie es nach dem [Leitfaden zu Waterline-Bereitstellung und -Überwachung](/docs/monitoring/#waterline-service) mit einem serververwalteten Namespace.
+Server 3.52.0 und neuer enthalten Waterline, die Operatoroberfläche. Waterline ist standardmäßig deaktiviert; setzen Sie `DW_WATERLINE_ENABLED=true` am Server, um es unter `/waterline` auszuliefern. Siehe [In den Server integriertes Waterline](/docs/monitoring/#built-in-waterline). Das separate Dienst-Image `durableworkflow/waterline` ist abgekündigt und erhält Sicherheitskorrekturen bis 2027-06-30; wechseln Sie mit dem [Migrationsleitfaden](/docs/waterline-migration/) davon weg.
 
 Der aktuelle Server ist der native Server 3.x (`%%artifact.serverDockerHubImage%%`).
 Er läuft als ein Prozess pro Knoten: Er erstellt und prüft sein Datenbankschema beim Start selbst, löst Timer und Zeitpläne aus und führt seine Wartungsdurchläufe selbst aus. Es gibt daher keinen Bootstrap-Job, keinen Queue-Worker, keinen Scheduler und kein Redis. Der PHP-Server 2.x ist bei 2.11.8 eingefroren und erhält keine weiteren Veröffentlichungen.

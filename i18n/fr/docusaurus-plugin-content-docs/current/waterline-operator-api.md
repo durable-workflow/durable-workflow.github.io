@@ -22,6 +22,15 @@ les déploiements de serveur autonome. Son interface utilise la même API
 HTTP+JSON documentée ici. Scripts, tableaux de bord et agents peuvent donc lire
 les faits durables sans analyser de HTML.
 
+Cette page documente l'API du paquet Composer Waterline et de l'image de service
+`durableworkflow/waterline`. L'image de service est obsolète depuis Server
+3.52.0, avec des correctifs de sécurité jusqu'au 2027-06-30, et le paquet 2.x
+est figé. Waterline intégré au Server (3.52.0 et versions ultérieures) ne sert
+pas ces routes : son interface lit l'API propre du Server, et `{path}/api/*` sur
+le Server répond avec les formats de réponse du Server. Dirigez plutôt les
+scripts vers la [référence API Server](./polyglot/server-api-reference.md).
+Consultez [Passer au Waterline intégré au Server](./waterline-migration.md#scripts-and-api-consumers).
+
 Utilisez cette référence pour des preuves opérateur typées : détail d'exécution,
 export d'historique, actions possibles, commandes disponibles, vues enregistrées,
 préférences et visibilité des planifications. La [supervision](./monitoring.md)
@@ -59,9 +68,9 @@ connexion, d'authentification et de persistance sont décrits dans la
 
 ### Langue de l'interface {#interface-language}
 
-Waterline prend en charge l'anglais, le portugais brésilien, le chinois simplifié,
+Le paquet Waterline prend en charge l'anglais, le portugais brésilien, le chinois simplifié,
 le français, l'allemand, le japonais, l'espagnol et l'ukrainien, en mode embarqué
-et service. Définissez la langue dans l'environnement de l'application Laravel
+et service. Waterline intégré au Server est uniquement en anglais. Définissez la langue dans l'environnement de l'application Laravel
 ou du conteneur de service :
 
 ```dotenv

@@ -22,8 +22,9 @@ Durable Workflow v2 propose deux modes de déploiement :
 - **Mode intégré :** une application Laravel installe
   `durable-workflow/workflow` et prend directement en charge le runtime.
 
-Les opérateurs peuvent déployer Waterline séparément pour observer un espace
-de noms dont Server est responsable.
+À partir de la version 3.52.0, le Server inclut Waterline, l’interface
+opérateur. Activez-la avec `DW_WATERLINE_ENABLED=true`. Les applications en
+mode intégré installent plutôt le paquet Composer Waterline.
 
 Cette page vous aide à choisir le déploiement qui prendra en charge vos
 workflows, à préparer une transition ou à identifier les contrats qui restent
@@ -38,7 +39,7 @@ le pont Laravel du SDK PHP publié et son fake pour les tests Laravel.
 
 | Choix du runtime | Responsable de l’état durable | Ce que votre équipe exécute | Point de départ |
 | --- | --- | --- | --- |
-| Server auto-hébergé | Votre équipe déploie, sécurise, dimensionne, sauvegarde et met à niveau Server et sa persistance. | Server, les clients applicatifs et les workers PHP, Python ou Rust. Si nécessaire, déployez Waterline séparément pour l’espace de noms géré par Server. | [Server auto-hébergé](/docs/polyglot/server/) |
+| Server auto-hébergé | Votre équipe déploie, sécurise, dimensionne, sauvegarde et met à niveau Server et sa persistance. | Server, les clients applicatifs et les workers PHP, Python ou Rust. Si nécessaire, activez l’interface Waterline intégrée au Server. | [Server auto-hébergé](/docs/polyglot/server/) |
 
 Les deux choix utilisent le même modèle de clients et de workers.
 L’exploitation du runtime et les identifiants changent, pas la manière
@@ -59,7 +60,7 @@ second moteur.
 | Transport des workers | Les workers des files Laravel exécutent les tâches de workflow et d’activité dans le déploiement de l’application. | Les workers s’enregistrent, attendent les tâches par long polling, envoient des heartbeats et terminent les tâches via le protocole HTTP+JSON. Les workers PHP distants utilisent `DurableWorkflow\Worker` du package `durable-workflow/sdk`. | Les baux des tâches, les marqueurs de compatibilité, les règles de relecture et l’exécution des activités au moins une fois restent identiques. |
 | Distribution des tâches par défaut | Les tâches sont normalement envoyées à la file Laravel depuis le processus applicatif. | Le runtime du service utilise une distribution par polling pour que les workers externes découvrent les tâches sur HTTP. Les opérateurs d’un Server auto-hébergé peuvent explicitement modifier ce comportement par défaut. | Le cycle prêt/attribué/réparé et le modèle durable des tâches restent identiques. |
 | Clés de type des workflows et activités | Les alias PHP peuvent désigner des classes locales de l’application. | Les workers déclarent les clés de type prises en charge lors de leur enregistrement. | Les clés publiques doivent rester stables et indépendantes du langage. Ne faites pas des noms de classes PHP entièrement qualifiés, ni de leurs classes PHP de substitution, le contrat public. |
-| Interface opérateur | Le package Waterline intégré ou les outils de l’application lisent l’état durable Laravel dans le même processus. | | Les attributs de recherche, les memos, l’état des exécutions, les diagnostics des files et les exports d’historique sont des faits durables du runtime responsable de l’exécution. Waterline ne fusionne pas des runtimes ou des espaces de noms. |
+| Interface opérateur | Le package Waterline intégré ou les outils de l’application lisent l’état durable Laravel dans le même processus. | Activez l’interface Waterline intégrée au Server (3.52.0 et versions ultérieures) avec `DW_WATERLINE_ENABLED=true`. | Les attributs de recherche, les memos, l’état des exécutions, les diagnostics des files et les exports d’historique sont des faits durables du runtime responsable de l’exécution. Waterline ne fusionne pas des runtimes ou des espaces de noms. |
 | Authentification et isolation | L’authentification est celle que l’application Laravel expose pour ses routes et sessions. | La sélection de l’espace de noms et les jetons d’authentification ou signatures Server sont des frontières obligatoires de l’API. | Les noms des espaces de noms, les files de tâches, les marqueurs de compatibilité et le contrat fixe des données Avro doivent rester stables pendant la transition. |
 | Découverte du runtime | L’application résout les services dans son processus ou via sa configuration locale. | Les clients et les workers doivent cibler explicitement une URL distante. | Ne liez pas ces modes à un `APP_URL` ou `APP_KEY` partagé, à des hypothèses sur localhost ou à une découverte dans le même conteneur. |
 | Frontière de migration | Les exécutions intégrées existantes continuent là où elles ont démarré. | | Il n’y a pas de migration automatique à chaud des exécutions en cours entre les modes. L’export sert à l’audit et au diagnostic, pas à importer un état actif. |
@@ -87,7 +88,8 @@ Commencez par l’[installation intégrée](/docs/installation/).
 - Vous voulez dimensionner séparément les entrées API, l’affectation et la
   distribution des tâches, et les workers dans la
   [topologie de rôles Server prise en charge](/docs/polyglot/server-role-topology).
-- Avec Server auto-hébergé, vous voulez déployer Waterline comme observateur
+- Vous voulez Waterline, intégré au Server, comme interface opérateur pour les
+  espaces de noms gérés par Server.
 
 Pour l’auto-hébergement, commencez par [Server](/docs/polyglot/server/) et les
 [déploiements auto-hébergés](/docs/deployment/), puis choisissez le
@@ -95,8 +97,8 @@ Pour l’auto-hébergement, commencez par [Server](/docs/polyglot/server/) et le
 [SDK Python](/docs/polyglot/python/) ou le
 [SDK Rust](/docs/polyglot/rust/). Les opérateurs auto-hébergés peuvent consulter la
 [référence de l’API Server](/docs/polyglot/server-api-reference/) et la
-[supervision](/docs/monitoring#waterline-service) pour déployer un service
-Waterline séparé.
+[supervision](/docs/monitoring#built-in-waterline) pour activer l’interface
+Waterline intégrée.
 
 ## Outils de migration vers un service auto-hébergé {#migration-tooling-to-self-hosted-service-mode}
 

@@ -1121,6 +1121,18 @@ dw workflow:start --type=my-workflow --input-file=input.json
 
 タスクキューコマンドには、ワークフロー、アクティビティ、クエリの受付状態が含まれます。Worker 不在、スロット飽和、Server のリース・配信レート制限、クエリの溢れを区別できます。
 
+## 運用 UI（Waterline） {#operator-ui-waterline}
+
+Server 3.52.0 以降は、運用 UI の Waterline を Server 自身のポートから提供します。既定では無効です。次の設定一つで有効になります。
+
+```dotenv
+DW_WATERLINE_ENABLED=true
+```
+
+その後 `https://<server>/waterline/` を開き、`viewer`、`operator`、`admin` のいずれかのトークンでサインインします。`DW_WATERLINE_PATH` で別の絶対パスへ移せます。UI は英語のみで、他のホストから何も読み込まず、テレメトリも送信しません。サインイン、セッション、プロキシの概要は[監視](/docs/monitoring#built-in-waterline)にあります。
+
+独立した `durableworkflow/waterline` サービスイメージは 3.52.0 で非推奨となり、セキュリティ修正は 2027-06-30 まで提供されます。[Server の組み込み Waterline への移行](/docs/waterline-migration/)に従って移行してください。
+
 ## デプロイ {#deployment}
 
 本番に送る前に、[セルフホストのデプロイガイド](/docs/deployment)で対応トポロジーを選びます。ローカル開発、単一ノード本番、小規模クラスタ、Kubernetes マニフェスト、サポート主導の構成を区別しています。

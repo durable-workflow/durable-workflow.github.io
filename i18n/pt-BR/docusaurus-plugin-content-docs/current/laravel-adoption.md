@@ -61,8 +61,8 @@ runtime v1 e as execuções abertas durante essa atualização.
 | Responsável pela transição e reversão | Sua equipe preserva o banco de dados v1, estado das filas, configuração e segredos como um único conjunto de recuperação. | Sua equipe separa os inícios de v1 e v2, mantém caminhos de reativação da v1 e decide quando tabelas/filas antigas podem ser retiradas. | |
 
 Operadores sob sua administração implantam, protegem, fazem backup, escalam e
-atualizam Server. O Waterline é uma implantação opcional separada conectada ao
-namespace sob responsabilidade do Server.
+atualizam Server; a partir da 3.52.0, o Server inclui o Waterline, que fica
+desativado até que eles o ativem.
 
 ## Um caso de uso Laravel nos três modos {#one-laravel-use-case-in-all-three-modes}
 

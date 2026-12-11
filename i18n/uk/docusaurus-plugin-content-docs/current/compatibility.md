@@ -317,7 +317,7 @@ forward compatibility в документах стабільності паке�
 | Чарт Helm | `%%artifact.helmChartVersion%%` | `%%artifact.helmChartInstallIdentity%%` |
 | CLI | `%%artifact.cliVersion%%` | `%%artifact.cliInstallerEnv%%` |
 | Рушій Workflow | `%%artifact.workflowVersion%%` | `%%artifact.workflowComposerPackage%%` |
-| Операторський Waterline | `%%artifact.waterlineVersion%%` | `%%artifact.waterlineComposerPackage%%` |
+| Операторський Waterline (вбудований пакет) | `%%artifact.waterlineVersion%%` | `%%artifact.waterlineComposerPackage%%` |
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
@@ -380,6 +380,18 @@ CLI перевіряє `control_plane.version: "2"`.
 Workflow та Waterline мають використовувати сумісні випуски 2.x.
 Після стабільного випуску межу сумісності визначають runtime discovery
 та обмеження пакетів.
+
+### Дистрибутиви Waterline {#waterline-distributions}
+
+| Дистрибутив | Статус | Підтримка |
+| --- | --- | --- |
+| Waterline у складі Server | Поточний, починаючи з Server 3.52.0. Типово вимкнений; `DW_WATERLINE_ENABLED=true` вмикає його. | Випускається й підтримується з кожним випуском Server. Лише англійською. |
+| Пакет Composer `durable-workflow/waterline` 2.x | Заморожений | Підтримується для вбудованих Laravel-застосунків. Виправлення безпеки тривають; нових функцій немає, і для наявних користувачів нічого не прибирають. |
+| Сервісний образ `durableworkflow/waterline` | Застарілий починаючи з Server 3.52.0 (оголошено 2026-12-11) | Виправлення безпеки до 2027-06-30, після цього не підтримується. Дотримуйтеся [посібника з переходу](./waterline-migration.md). |
+
+Рядок Waterline у таблиці вище стосується вбудованого пакета, а до
+завершення його підтримки — і сервісного образу. Waterline у складі Server
+не має окремої версії: його ідентифікує версія Server.
 
 ### Приклади перевірки runtime {#runtime-validation-examples}
 

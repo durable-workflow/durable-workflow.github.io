@@ -82,6 +82,8 @@ Der native Server liest außerdem Einstellungen außerhalb des PHP-Vertrags:
 - `DW_RUST_EXPERIMENTAL`: nur von Entwicklungs-Builds ohne Release-Version als `1` verlangt. Release-Images benötigen die Einstellung nicht.
 - `DW_UPGRADE_BACKUP_FINGERPRINT` und `DW_RUST_UPGRADE_QUEUE_*`: Eingaben für die einseitige [native Übernahme](%%artifact.serverTakeoverRunbookUrl%%) einer PHP-Datenbank; die Übernahme ist auf dem veröffentlichten 3.0.4-Image innerhalb des im Runbook angegebenen Umfangs qualifiziert.
 - `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` (alter Name `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`): wird berücksichtigt, bevor die Einstellung in den PHP-Vertrag aufgenommen ist.
+- `DW_VIEWER_TOKEN`: ein schreibgeschütztes `viewer`-Token. Es muss sich von jedem anderen Token unterscheiden.
+- `DW_WATERLINE_ENABLED` (Standard `false`), `DW_WATERLINE_PATH` (Standard `/waterline`), `DW_WATERLINE_COOKIE_SECURE` (Standard `true`), `DW_WATERLINE_SESSION_TTL_SECONDS` (Standard `28800`), `DW_WATERLINE_SESSION_IDLE_SECONDS` (Standard `1800`), `DW_WATERLINE_ENV_NAME` und `DW_WATERLINE_ENV_COLOR` (alte Namen `WATERLINE_ENV_NAME` und `WATERLINE_ENV_COLOR`): die [integrierte Waterline-Oberfläche](/docs/monitoring#built-in-waterline), ab 3.52.0.
 
 ## Wann Änderungen wirksam werden {#how-changes-take-effect}
 

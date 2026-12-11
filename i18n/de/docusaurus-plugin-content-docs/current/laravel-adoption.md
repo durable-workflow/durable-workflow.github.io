@@ -55,7 +55,7 @@ Linien wechselt. Bewahren Sie dabei ihre v1-Laufzeit und offenen Läufe.
 | Betriebswerkzeuge | Laravel-Logs/-Ereignisse, Warteschlangenwerkzeuge, Horizon, v1-Waterline und `workflow:v1:list`, soweit verfügbar. | Laravel-Logs/-Ereignisse, Warteschlangenwerkzeuge, `workflow:v2:doctor`, Historien-/Reparaturbefehle und eingebettetes Waterline. | |
 | Verantwortung für Umstellung und Rollback | Ihr Team erhält v1-Datenbank, Warteschlangenzustand, Konfiguration und Geheimnisse als gemeinsamen Wiederherstellungssatz. | Ihr Team trennt v1- und v2-Starts, erhält v1-Weckpfade und entscheidet über die Stilllegung alter Tabellen/Warteschlangen. | |
 
-Selbsthosting-Operatoren stellen Server bereit, sichern ihn ab, sichern seine Daten, skalieren und aktualisieren ihn. Waterline ist eine separate optionale Bereitstellung gegen den serververwalteten Namespace.
+Selbsthosting-Operatoren stellen Server bereit, sichern ihn ab, sichern seine Daten, skalieren und aktualisieren ihn. Ab 3.52.0 enthält der Server Waterline; es bleibt deaktiviert, bis die Operatoren es aktivieren.
 
 ## Ein Laravel-Anwendungsfall in allen drei Modi {#one-laravel-use-case-in-all-three-modes}
 

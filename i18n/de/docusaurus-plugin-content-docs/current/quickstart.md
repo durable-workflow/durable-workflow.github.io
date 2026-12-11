@@ -45,7 +45,7 @@ Im [Leitfaden zum Go-SDK](/docs/polyglot/go/#run-from-source) installieren Sie d
 
 | Laufzeitumgebung | Wann sie passt | Nächster Schritt |
 | --- | --- | --- |
-| Selbst betriebener Server | Sie möchten die Laufzeitumgebung selbst betreiben oder dieses lokale Beispiel mit veröffentlichten Paketen und Images ausführen. | Folgen Sie den Docker- und `curl`-Schritten unten. Waterline wird nur bei Bedarf als separate Betriebsoberfläche bereitgestellt. |
+| Selbst betriebener Server | Sie möchten die Laufzeitumgebung selbst betreiben oder dieses lokale Beispiel mit veröffentlichten Paketen und Images ausführen. | Folgen Sie den Docker- und `curl`-Schritten unten. Ab Server 3.52.0 aktiviert `DW_WATERLINE_ENABLED=true` die integrierte Waterline-Operatoroberfläche. |
 
 Das folgende Beispiel verwendet einen lokalen Server und benötigt weder ein Konto noch einen Quellcode-Checkout.
 

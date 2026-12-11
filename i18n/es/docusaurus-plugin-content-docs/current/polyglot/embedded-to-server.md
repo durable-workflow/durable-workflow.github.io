@@ -35,7 +35,7 @@ Disponible hoy:
 - Sondear y completar tareas de workflow y actividad mediante el protocolo de workers.
 - Importar paquetes aptos de historial exportado de v2 integrado como estado de workflow gestionado por el servidor.
 - Exportar paquetes de historial de ejecuciones cerradas de v2 integrado o Server v2 para auditoría, depuración y archivo.
-- Observar workflows gestionados por el servidor mediante API, CLI y SDK que lean su estado, o desplegar [Waterline en modo servicio](/docs/monitoring#waterline-service) como observador separado conectado mediante el SDK de PHP. El paquete Waterline de la aplicación Laravel original sigue leyendo solo el estado de su runtime integrado.
+- Observar workflows gestionados por el servidor mediante API, CLI y SDK que lean su estado, o activar la [interfaz Waterline incorporada en Server](/docs/monitoring#built-in-waterline) (3.52.0 y posteriores). El paquete Waterline de la aplicación Laravel original sigue leyendo solo el estado de su runtime integrado.
 
 No está disponible hoy como operación automática:
 

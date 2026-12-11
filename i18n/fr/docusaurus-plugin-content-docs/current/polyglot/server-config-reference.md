@@ -82,6 +82,15 @@ Le natif lit aussi des paramètres hors du contrat PHP :
 - `DW_RUST_EXPERIMENTAL` : requis à `1` uniquement par les builds de développement sans version de release. Les images de release n’en ont pas besoin.
 - `DW_UPGRADE_BACKUP_FINGERPRINT` et `DW_RUST_UPGRADE_QUEUE_*` : entrées de la [reprise native](%%artifact.serverTakeoverRunbookUrl%%) à sens unique d’une base PHP, qualifiée sur l’image publiée 3.0.4 dans le périmètre indiqué par le runbook.
 - `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` (ancien nom `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`) : appliqué avant même son ajout au contrat PHP.
+- `DW_VIEWER_TOKEN` : un jeton `viewer` en lecture seule. Il doit différer de tous
+  les autres jetons.
+- `DW_WATERLINE_ENABLED` (par défaut `false`), `DW_WATERLINE_PATH` (par défaut
+  `/waterline`), `DW_WATERLINE_COOKIE_SECURE` (par défaut `true`),
+  `DW_WATERLINE_SESSION_TTL_SECONDS` (par défaut `28800`),
+  `DW_WATERLINE_SESSION_IDLE_SECONDS` (par défaut `1800`),
+  `DW_WATERLINE_ENV_NAME` et `DW_WATERLINE_ENV_COLOR` (anciens noms
+  `WATERLINE_ENV_NAME` et `WATERLINE_ENV_COLOR`) : l’[interface Waterline
+  intégrée](/docs/monitoring#built-in-waterline), à partir de 3.52.0.
 
 ## Prise en compte des modifications {#how-changes-take-effect}
 

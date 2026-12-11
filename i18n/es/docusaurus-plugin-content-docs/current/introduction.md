@@ -29,11 +29,10 @@ consultar el [Índice de capacidades](/docs/capabilities/).
 Las aplicaciones se conectan a un entorno de ejecución remoto mediante los
 SDK oficiales. Elige quién se encarga de operarlo:
 
-  ejecutan Server ni un servicio Waterline separado.**
 - **[Server autogestionado](/docs/polyglot/server/)** ofrece la misma interfaz
   de servicio. Tu equipo despliega, protege, escala, respalda y actualiza el
-  entorno de ejecución. Puedes desplegar Waterline como servicio separado
-  para observar el espacio de nombres gestionado por Server.
+  entorno de ejecución. Desde 3.52.0, Server incluye Waterline, la interfaz de
+  operador; permanece desactivado hasta que lo activas.
 
 Ambas opciones comparten el plano de control HTTP+JSON versionado, el protocolo
 de workers, el modelo de espacios de nombres y el formato de datos independiente

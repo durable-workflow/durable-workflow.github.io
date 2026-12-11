@@ -18,7 +18,7 @@ Durable Workflow v2 bietet zwei Bereitstellungsmodelle:
 
 - **Eingebetteter Modus:** Eine Laravel-Anwendung installiert `durable-workflow/workflow` und betreibt die Laufzeitumgebung direkt.
 
-Kunden betreiben SDK-Clients und Worker. Betreiber können Waterline separat für einen Namespace dieses Servers bereitstellen.
+Kunden betreiben SDK-Clients und Worker. Der Server enthält ab 3.52.0 Waterline, die Operatoroberfläche. Aktivieren Sie sie mit `DW_WATERLINE_ENABLED=true`. Eingebettete Anwendungen installieren stattdessen das Waterline-Composer-Paket.
 
 Nutzen Sie diese Seite, um Verantwortlichkeiten für eine Workflow-Flotte zu wählen, eine Umstellung zu planen oder gemeinsame Produktverträge beider Modelle festzuhalten.
 
@@ -28,7 +28,7 @@ Laravel-Teams finden im [Leitfaden zur Laravel-Einführung und zum Wechsel der L
 
 | Laufzeitumgebung | Betrieb des dauerhaften Zustands | Was Ihr Team betreibt | Einstieg |
 | --- | --- | --- | --- |
-| Selbst betriebener Server | Ihr Team übernimmt Bereitstellung, Absicherung, Skalierung, Sicherungen und Upgrades von Server und Speicher. | Server, Anwendungsclients und PHP-, Python- oder Rust-Worker. Optional Waterline als separater Dienst für einen Server-Namespace. | [Selbst betriebener Server](/docs/polyglot/server/) |
+| Selbst betriebener Server | Ihr Team übernimmt Bereitstellung, Absicherung, Skalierung, Sicherungen und Upgrades von Server und Speicher. | Server, Anwendungsclients und PHP-, Python- oder Rust-Worker. Optional die in den Server integrierte Waterline-Oberfläche aktivieren. | [Selbst betriebener Server](/docs/polyglot/server/) |
 
 Beide verwenden dasselbe Client- und Worker-Modell. Sie unterscheiden sich in Betriebsverantwortung und Zugangsdaten. Der Workflow-Code folgt demselben Modell.
 
@@ -43,7 +43,7 @@ Der eingebettete Modus und der Dienstmodus verwenden denselben v2-Kern. Hosting,
 | Worker-Transport | Laravel-Queue-Worker führen Aufgaben innerhalb der Anwendung aus. | Worker registrieren sich, warten per Long Poll, senden Heartbeats und melden Ergebnisse über HTTP+JSON. Entfernte PHP-Worker verwenden `DurableWorkflow\Worker` aus `durable-workflow/sdk`. | Aufgaben-Leases, Kompatibilitätsmarker, Replay und mindestens einmal ausgeführte Aktivitäten bleiben gleich. |
 | Standard-Aufgabenzustellung | Aufgaben gehen normalerweise innerhalb der Anwendung an die Laravel-Queue. | Externe Worker finden Aufgaben über HTTP-Polling. Betreiber eines selbst betriebenen Servers können diesen Standard explizit ändern. | Der Lebenszyklus bereit/geleast/Reparatur und das dauerhafte Aufgabenmodell bleiben gleich. |
 | Workflow- und Aktivitätstypen | PHP-Aliasse können lokale Klassen der Anwendung auflösen. | Worker melden unterstützte Typkennungen bei der Registrierung. | Öffentliche Typkennungen bleiben stabil und sprachunabhängig. Vollqualifizierte PHP-Klassennamen oder gespiegelte PHP-Platzhaltertypen dürfen nicht zum öffentlichen Vertrag werden. |
-| Betriebsoberfläche | Das eingebettete Waterline-Paket oder lokale Werkzeuge lesen den Anwendungszustand im Prozess. | | Suchattribute, Memos, Laufstatus, Warteschlangendiagnosen und Historienexport bleiben dauerhafte Fakten der zuständigen Laufzeitumgebung. Waterline führt Laufzeitumgebungen oder Namespaces nicht zusammen. |
+| Betriebsoberfläche | Das eingebettete Waterline-Paket oder lokale Werkzeuge lesen den Anwendungszustand im Prozess. | Die in den Server integrierte Waterline-Oberfläche (3.52.0 und neuer) mit `DW_WATERLINE_ENABLED=true` aktivieren. | Suchattribute, Memos, Laufstatus, Warteschlangendiagnosen und Historienexport bleiben dauerhafte Fakten der zuständigen Laufzeitumgebung. Waterline führt Laufzeitumgebungen oder Namespaces nicht zusammen. |
 | Authentifizierung und Mandantengrenze | Die Laravel-Anwendung bestimmt die Authentifizierung ihrer Routen und Sitzungen. | Namespace-Auswahl sowie Server-Tokens oder Signaturen sind verbindliche API-Grenzen. | Namespace-Namen, Aufgabenwarteschlangen, Kompatibilitätsmarker und der feste Avro-Payload-Vertrag bleiben bei einer Umstellung stabil. |
 | Erkennung der Laufzeitumgebung | Die Anwendung löst Dienste im Prozess oder über lokale Konfiguration auf. | Clients und Worker verwenden eine explizite entfernte Basis-URL. | Koppeln Sie die Modelle nicht an gemeinsame `APP_URL`- oder `APP_KEY`-Werte, localhost-Annahmen oder Erkennung im selben Container. |
 | Migration | Bestehende eingebettete Läufe bleiben dort, wo sie gestartet wurden. | | Es gibt keine automatische Live-Migration laufender Workflows zwischen den Modellen. Export dient Prüfung und Fehlersuche, nicht dem Import laufenden Zustands. |
@@ -63,8 +63,9 @@ Beginnen Sie mit der [eingebetteten Installation](/docs/installation/).
 - Worker, Steuerungsclients oder Betriebswerkzeuge verwenden weitere Sprachen neben Laravel/PHP.
 - Sie benötigen eine explizite entfernte Authentifizierungs- und Namespace-Grenze zwischen Clients und Engine.
 - Sie möchten API-Zugriff, Aufgabenzuordnung und Worker innerhalb der unterstützten [Server-Rollentopologie](/docs/polyglot/server-role-topology) unabhängig skalieren.
+- Sie möchten Waterline, in den Server integriert, als Operatoroberfläche für serververwaltete Namespaces nutzen.
 
-Für den Selbstbetrieb nutzen Sie [Server](/docs/polyglot/server/) und [Selbst gehostete Bereitstellungen](/docs/deployment/). Wählen Sie dann das [PHP-SDK](/docs/polyglot/php/), [Python-SDK](/docs/polyglot/python/) oder [Rust-SDK](/docs/polyglot/rust/). Im Selbstbetrieb helfen die [Server-API-Referenz](/docs/polyglot/server-api-reference/) und [Monitoring](/docs/monitoring#waterline-service) beim Bereitstellen eines separaten Waterline-Dienstes.
+Für den Selbstbetrieb nutzen Sie [Server](/docs/polyglot/server/) und [Selbst gehostete Bereitstellungen](/docs/deployment/). Wählen Sie dann das [PHP-SDK](/docs/polyglot/php/), [Python-SDK](/docs/polyglot/python/) oder [Rust-SDK](/docs/polyglot/rust/). Im Selbstbetrieb helfen die [Server-API-Referenz](/docs/polyglot/server-api-reference/) und [Monitoring](/docs/monitoring#built-in-waterline) beim Aktivieren der integrierten Waterline-Oberfläche.
 
 ## Migration zum selbst betriebenen Dienstmodus {#migration-tooling-to-self-hosted-service-mode}
 

@@ -51,6 +51,8 @@ PHP SDK 3.9.x 保留其此前的 Laravel 10 至 13 桥接契约。旧版 v1 应�
 | 运维工具 | Laravel 日志/事件、队列工具、Horizon、v1 Waterline，以及可用时的 `workflow:v1:list`。 | Laravel 日志/事件、队列工具、`workflow:v2:doctor`、历史/修复命令和嵌入式 Waterline。 | |
 | 切换与回滚负责方 | 你的团队将 v1 数据库、队列状态、配置和密钥保存为一套恢复集。 | 你的团队区分 v1 与 v2 启动、保留 v1 唤醒路径，并决定何时退役旧表/队列。 | |
 
+自托管运维人员负责部署、保护、备份、扩容和升级 Server；自 3.52.0 起，Server 内置 Waterline，在运维人员启用之前保持关闭。
+
 ## 同一个 Laravel 用例的三种模式 {#one-laravel-use-case-in-all-three-modes}
 
 这些示例为 `orders.fulfill` 预留库存。明确地将稳定 v1 类映射到 v2 类型键，之后保持这些 v2 类型键及配置的任务队列稳定。库存预留和业务事件使用方必须幂等，因为重试或完成确认丢失后，活动可能执行多次。

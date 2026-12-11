@@ -1121,6 +1121,18 @@ dw workflow:start --type=my-workflow --input-file=input.json
 
 任务队列命令包含工作流任务、活动任务和查询任务的准入状态，可区分缺少 Worker、槽位饱和、Server 有效租约或分派速率节流，以及查询溢出。
 
+## 操作界面（Waterline） {#operator-ui-waterline}
+
+Server 3.52.0 及更高版本从自己的端口提供操作界面 Waterline。它默认关闭，用一个设置即可启用：
+
+```dotenv
+DW_WATERLINE_ENABLED=true
+```
+
+然后打开 `https://<server>/waterline/`，使用 `viewer`、`operator` 或 `admin` 令牌登录。`DW_WATERLINE_PATH` 可将其移到另一个绝对路径。该 UI 仅提供英文，不从其他主机加载任何内容，也不发送遥测数据。[监控](/docs/monitoring#built-in-waterline)概述了登录、会话和代理。
+
+单独的 `durableworkflow/waterline` 服务镜像自 3.52.0 起已弃用，安全修复持续到 2027-06-30。请按照[迁移到 Server 内置的 Waterline](/docs/waterline-migration/)从它迁移。
+
 ## 部署 {#deployment}
 
 生产部署前，请使用[自托管部署指南](/docs/deployment)选择支持的拓扑。该指南区分本地开发、单节点生产、小集群、原始 Kubernetes 清单及由支持团队协助的拓扑。

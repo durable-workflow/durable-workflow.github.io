@@ -16,10 +16,13 @@ keywords:
 
 # 监控 {#monitoring}
 
-Waterline 是同一个运维产品，有三种使用形式：
+Waterline 有三种形式：
 
-- **嵌入模式**：将 Composer 软件包安装到拥有工作流的 Laravel 应用中，在进程内读取该应用的持久状态。
-- **自托管服务模式**：运行已发布的 `durableworkflow/waterline` 镜像，通过 PHP SDK 和公开 Server API 读取[独立 Server](./polyglot/server.md) 拥有的状态。Server 发行版不捆绑或运维 Waterline。
+- **内置于 Server**：Server 3.52.0 及更高版本在设置 `DW_WATERLINE_ENABLED=true` 后，从自己的端口提供 Waterline。这是搭配[自托管 Server](./polyglot/server.md) 运行 Waterline 的方式。参见[内置于 Server](#built-in-waterline)。
+- **嵌入模式**：将 Composer 软件包安装到拥有工作流的 Laravel 应用中，在进程内读取该应用的持久状态。2.x 软件包已冻结：它继续受支持并获得安全修复，但不再添加新功能，也不会为现有用户移除任何功能。
+- **服务镜像** `durableworkflow/waterline`：通过 PHP SDK 读取独立 Server 拥有的状态。自 Server 3.52.0 起，它已**弃用**，安全修复持续到 2027-06-30。请按照[迁移指南](./waterline-migration.md)迁移到内置 UI。
+
+嵌入式软件包和服务镜像提供相同的 Waterline UI 和 `/waterline/api/...` 操作路由族。内置于 Server 的 UI 则读取 Server 自己的 API。所有形式都不会合并运行时状态：每个视图仅限于其运行时和命名空间拥有的运行实例。对于自托管 Server 运维，无论是否启用 Waterline，原生 API、CLI 和 SDK 操作接口都可用。这些原生路由请参阅 [Server API 参考](./polyglot/server-api-reference.md)，该软件包的路由和响应契约请参阅 [Waterline 操作 API 参考](./waterline-operator-api.md)。
 
 Durable Workflow 有两个可观测性平面：
 
@@ -170,6 +173,24 @@ Server 在 `GET /api/system/metrics` 的 `metrics.dw_workflow_task_consecutive_f
 
 ## Waterline 部署与访问 {#waterline-deployment-and-access}
 
+### 内置于 Server {#built-in-waterline}
+
+Server 3.52.0 及更高版本内置 Waterline。它默认关闭，在 Server 上用一个设置即可启用：
+
+```dotenv
+DW_WATERLINE_ENABLED=true
+```
+
+打开 `https://<server>/waterline/`，用 Server 令牌登录。设置 `DW_WATERLINE_PATH` 可在其他绝对路径下提供它，例如 `/ops/waterline`。每个已发布的 Server 镜像都包含该 UI；它使二进制文件增大约 283 KiB。
+
+- **登录**：每个人粘贴一个 `viewer`、`operator` 或 `admin` 令牌，或具有其中某个角色的运行时凭据。Server 将其换成 `HttpOnly` 会话 Cookie，且从不存储该令牌。viewer（`DW_VIEWER_TOKEN`）可以读取所有页面并运行工作流查询；变更操作需要 operator 或 admin 角色。Worker 凭据和指标凭据无法登录。
+- **会话**最长持续 `DW_WATERLINE_SESSION_TTL_SECONDS`（默认 8 小时），闲置达到 `DW_WATERLINE_SESSION_IDLE_SECONDS`（默认 30 分钟）后结束。会话存储在 Server 的数据库中，因此每个节点都接受它们。
+- **源**：在独立的源上提供 Waterline，前面放置终止 TLS 并原样转发路径的代理。保持 `DW_WATERLINE_COOKIE_SECURE=true`，除非浏览器在开发机上通过纯 HTTP 访问它。
+- **仅英文**：内置 UI 没有其他界面语言。
+- **不依赖外部主机**：它不从 CDN 或任何其他主机加载内容，因此可在隔离网络中运行，也不发送遥测数据。
+
+[Server 参考（英文）](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline)涵盖完整行为，包括反向代理和会话 API。要从服务镜像迁移，请按照[迁移到 Server 内置的 Waterline](./waterline-migration.md)操作。
+
 ### 嵌入式 Laravel {#embedded-laravel}
 
 将 Waterline 和工作流软件包一起安装到 Laravel 应用中，并运行迁移。完整安装和配置指南参见 [durable-workflow/waterline](https://github.com/durable-workflow/waterline)。
@@ -211,6 +232,12 @@ Gate::define('waterline-operations', fn ($user) => $user->can('operate-workflows
 部署宿主解析后的配置，并用 `php artisan config:cache` 重建缓存；仅修改环境变量不会更新已缓存或字面量配置。安装经过验证的包，并按普通[安装步骤](./waterline-operator-api.md#installation)发布匹配的 assets。被拒绝的写入返回 HTTP 403，包含 `reason=waterline_action_forbidden` 或 `reason=waterline_read_only` 以及 `capability`。界面隐藏不可用的运行操作，并解释被禁用的操作/调度控件；后端也保护旧版和精确运行的变更 URL。
 
 ### Waterline 服务 {#waterline-service}
+
+:::warning 已弃用
+
+`durableworkflow/waterline` 服务镜像自 Server 3.52.0 起已弃用。它的安全修复持续到 2027-06-30，此后不再受支持。请改用[内置于 Server 的 Waterline](#built-in-waterline)，并按照[迁移指南](./waterline-migration.md)操作，其中列出了每个 `WATERLINE_*` 设置的对应关系。嵌入式 Composer 软件包未弃用。
+
+:::
 
 已发布镜像内含自己的 PHP 和 Laravel 运行时。容器宿主无需安装 PHP、Composer 或工作流软件包，Waterline 也从不连接独立 Server 的数据库。
 
@@ -280,7 +307,9 @@ Waterline 只显示配置的命名空间和所连接 Server 拥有的运行实�
 
 ### 环境横幅 {#waterline-environment-banner}
 
-使用 Waterline 环境横幅区分生产环境与非生产环境的标签页。以下变量同时适用于嵌入式 Laravel 和独立服务模式：
+使用 Waterline 环境横幅区分生产环境与非生产环境的标签页。内置于 Server 的 Waterline 读取 `DW_WATERLINE_ENV_NAME` 和 `DW_WATERLINE_ENV_COLOR`，颜色取名称：`blue`、`green`、`orange`、`purple`、`red`、`yellow` 或 `neutral`。[迁移指南](./waterline-migration.md#environment-badge-colors)将下方的十六进制值转换为这些名称。
+
+以下变量适用于嵌入式 Laravel 和独立服务镜像：
 
 ```dotenv
 WATERLINE_ENV_NAME=production
@@ -344,10 +373,13 @@ Waterline 以带版本的可操作性契约标注列表行、所选运行详情�
 
 操作人员可直接在详情视图中取消、终止、修复和归档工作流。每项操作都映射到针对相同运行 ID 的 `POST`，返回 `200` 和结果状态，或在操作对当前运行状态无效时返回 `409`。
 
-服务模式下，Waterline 通过 PHP SDK 转发受支持命令。变更操作既需要 `WATERLINE_ACCESS_MODE=operator`，也需要被授权执行该命令的 Server 凭据。未部署 Waterline 时，操作人员始终可以直接使用 Server API 或 CLI。
+内置于 Server 的 Waterline 使用已登录的会话将每条命令发送到 Server。会话的角色决定它提供哪些命令，Server 会检查每个请求。
+
+在服务镜像中，Waterline 通过 PHP SDK 转发受支持命令。变更操作既需要 `WATERLINE_ACCESS_MODE=operator`，也需要被授权执行该命令的 Server 凭据。未部署 Waterline 时，操作人员始终可以直接使用 Server API 或 CLI。
 
 ## 相关指南 {#related-guides}
 
+- [迁移到 Server 内置的 Waterline](./waterline-migration.md)取代已弃用的服务镜像。
 - [执行保证与幂等性](./constraints/execution-guarantees.md)解释形成操作证据的重放、重试、租约过期和持久结果契约。
 - [操作运行边界](./operator-operating-envelope.md)将健康、队列状态、重建、导出、归档和拓扑预期统一为操作契约。
 - [失败与恢复](./failures-and-recovery.md)解释仪表板事实背后的重试耗尽、不可重试失败、超时和修复行为。

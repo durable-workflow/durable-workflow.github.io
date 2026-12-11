@@ -1134,6 +1134,18 @@ Consulte a [página de instalação da CLI](/docs/polyglot/cli#install) para um 
 
 Os comandos de filas mostram o estado de admissão de tarefas de workflow, atividade e consulta. Use-os para distinguir workers ausentes, slots saturados, limites do Server por leases ativos ou ritmo de despacho e excesso de consultas pendentes.
 
+## Interface de operação (Waterline) {#operator-ui-waterline}
+
+O Server 3.52.0 e versões posteriores servem o Waterline, a interface de operação, na própria porta. Ele vem desativado por padrão. Ative-o com uma única configuração:
+
+```dotenv
+DW_WATERLINE_ENABLED=true
+```
+
+Depois, abra `https://<server>/waterline/` e entre com um token `viewer`, `operator` ou `admin`. `DW_WATERLINE_PATH` o move para outro caminho absoluto. A interface está disponível somente em inglês, não carrega nada de outros hosts e não envia telemetria. [Monitoramento](/docs/monitoring#built-in-waterline) resume login, sessões e proxies.
+
+A imagem de serviço separada `durableworkflow/waterline` está obsoleta a partir da 3.52.0 e recebe correções de segurança até 2027-06-30. Saia dela com [Como migrar para o Waterline integrado ao Server](/docs/waterline-migration/).
+
 ## Implantação {#deployment}
 
 Use o [guia de implantação autogerenciada](/docs/deployment) para escolher uma topologia aceita antes de receber tráfego de produção. Ele distingue desenvolvimento local, produção em um nó, clusters pequenos, manifestos Kubernetes diretos e topologias orientadas pelo suporte.

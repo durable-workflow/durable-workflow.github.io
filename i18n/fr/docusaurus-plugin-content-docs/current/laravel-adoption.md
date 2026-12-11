@@ -64,8 +64,8 @@ mise à niveau.
 
 En
 auto-hébergement, les opérateurs déploient, sécurisent, sauvegardent,
-dimensionnent et mettent à niveau Server. Waterline est un déploiement facultatif
-distinct sur l'espace de noms Server.
+dimensionnent et mettent à niveau Server ; à partir de la version 3.52.0, le
+Server inclut Waterline, désactivé tant qu'ils ne l'activent pas.
 
 ## Un cas Laravel dans les trois modes {#one-laravel-use-case-in-all-three-modes}
 

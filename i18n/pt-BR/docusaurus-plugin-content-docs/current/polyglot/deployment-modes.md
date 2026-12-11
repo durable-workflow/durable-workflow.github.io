@@ -21,8 +21,9 @@ Durable Workflow v2 tem dois modos de implantação:
 - **Modo integrado:** uma aplicação Laravel instala
   `durable-workflow/workflow` e opera o runtime diretamente.
 
-Não são componentes para executar juntos. Operadores podem implantá-lo
-separadamente, conectado a um namespace pertencente ao Server.
+O Server inclui o Waterline, a interface de operação, a partir da 3.52.0.
+Ative-o com `DW_WATERLINE_ENABLED=true`. Aplicações no modo integrado instalam
+o pacote Composer do Waterline.
 
 Use esta página para decidir quem deve operar uma frota de workflows, planejar
 a transição entre modos ou documentar quais partes do contrato permanecem
@@ -37,7 +38,7 @@ integração publicada do SDK PHP e seu fake de testes para Laravel.
 
 | Runtime | Quem opera o estado durável | O que sua equipe executa | Comece aqui |
 | --- | --- | --- | --- |
-| Server sob sua administração | Sua equipe implanta, protege, escala, faz backup e atualiza o Server e sua persistência. | Server, clientes da aplicação e workers PHP, Python ou Rust. Se quiser, implante Waterline como serviço separado conectado a um namespace pertencente ao Server. | [Server sob sua administração](/docs/polyglot/server/) |
+| Server sob sua administração | Sua equipe implanta, protege, escala, faz backup e atualiza o Server e sua persistência. | Server, clientes da aplicação e workers PHP, Python ou Rust. Se quiser, ative a interface Waterline integrada ao Server. | [Server sob sua administração](/docs/polyglot/server/) |
 
 As duas opções usam o mesmo modelo de cliente e worker. A diferença está na
 operação do runtime e nas credenciais, não no código dos workflows.
@@ -56,7 +57,7 @@ Não há gRPC obrigatório nem um segundo mecanismo.
 | Transporte dos workers | Workers de fila do Laravel executam tarefas de workflow e atividade na implantação da aplicação. | Workers se registram, fazem long polling, enviam heartbeats e concluem trabalho pelo protocolo HTTP+JSON. Workers PHP remotos usam `DurableWorkflow\Worker` do pacote `durable-workflow/sdk`. | Leases de tarefas, marcadores de compatibilidade, regras de replay e execução de atividades pelo menos uma vez permanecem iguais. |
 | Despacho padrão de tarefas | Normalmente, as tarefas são enviadas à fila Laravel no processo da aplicação. | O runtime de serviço usa despacho por polling para que workers externos encontrem trabalho por HTTP. Operadores de Server sob sua administração podem alterar esse padrão explicitamente. | O ciclo de tarefa pronta, adquirida e reparada e o modelo de tarefa durável permanecem iguais. |
 | Chaves de tipos de workflow e atividade | Aliases PHP podem apontar para classes locais da aplicação. | Workers anunciam as chaves de tipos suportadas no registro. | As chaves públicas devem ser estáveis e independentes de linguagem. Nomes de classe PHP totalmente qualificados ou tipos PHP espelhados não devem ser o contrato público. |
-| Ferramentas de operação | O pacote Waterline integrado ou as ferramentas locais leem o estado durável da aplicação Laravel no próprio processo. | | Atributos de busca, memos, estado da execução, diagnóstico de filas e exportação de histórico são fatos duráveis no runtime que possui a execução. Waterline não combina runtimes nem namespaces. |
+| Ferramentas de operação | O pacote Waterline integrado ou as ferramentas locais leem o estado durável da aplicação Laravel no próprio processo. | Ative a interface Waterline integrada ao Server (3.52.0 e posteriores) com `DW_WATERLINE_ENABLED=true`. | Atributos de busca, memos, estado da execução, diagnóstico de filas e exportação de histórico são fatos duráveis no runtime que possui a execução. Waterline não combina runtimes nem namespaces. |
 | Autenticação e isolamento | A aplicação Laravel define a autenticação de suas próprias rotas e sessões. | A seleção de namespace e os tokens ou assinaturas de autenticação do Server são fronteiras obrigatórias da API. | Nomes de namespace, filas de tarefas, marcadores de compatibilidade e contrato fixo de payload Avro devem permanecer estáveis na transição. |
 | Descoberta do runtime | A aplicação resolve serviços no processo ou pela configuração local. | Workers e clientes usam uma URL base remota explícita. | Não dependa de `APP_URL` ou `APP_KEY` compartilhados, de pressupostos sobre localhost nem de descoberta no mesmo container. |
 | Migração | Execuções integradas existentes continuam onde começaram. | | Não há migração automática de execuções em andamento entre modos. A exportação serve para auditoria e diagnóstico, não para importar estado vivo. |
@@ -84,16 +85,16 @@ Comece por [Instalação integrada](/docs/installation/).
 - Você quer escalar a entrada da API, o matching e despacho e os workers de forma
   independente, dentro da [Topologia de papéis do Server](/docs/polyglot/server-role-topology)
   suportada.
-- Com Server sob sua administração, você quer implantar Waterline como
-  Waterline.
+- Você quer o Waterline, integrado ao Server, como interface de operação dos
+  namespaces pertencentes ao Server.
 
 Para infraestrutura própria, comece por [Server](/docs/polyglot/server/) e
 [Implantações sob sua administração](/docs/deployment/). Depois, escolha o
 [SDK PHP](/docs/polyglot/php/), [SDK Python](/docs/polyglot/python/) ou
 [SDK Rust](/docs/polyglot/rust/). Operadores de Server podem consultar a
 [Referência da API do Server](/docs/polyglot/server-api-reference/) e
-[Monitoramento](/docs/monitoring#waterline-service) ao implantar um serviço
-Waterline separado.
+[Monitoramento](/docs/monitoring#built-in-waterline) ao ativar a interface
+Waterline integrada.
 
 ## Ferramentas de migração para modo serviço sob sua administração {#migration-tooling-to-self-hosted-service-mode}
 

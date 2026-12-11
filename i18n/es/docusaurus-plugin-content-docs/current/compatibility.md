@@ -323,7 +323,7 @@ huellas de imágenes exactas usadas en cada comprobación completada.
 | Chart de Helm | `%%artifact.helmChartVersion%%` | `%%artifact.helmChartInstallIdentity%%` |
 | CLI | `%%artifact.cliVersion%%` | `%%artifact.cliInstallerEnv%%` |
 | Motor Workflow | `%%artifact.workflowVersion%%` | `%%artifact.workflowComposerPackage%%` |
-| Operador Waterline | `%%artifact.waterlineVersion%%` | `%%artifact.waterlineComposerPackage%%` |
+| Operador Waterline (paquete integrado) | `%%artifact.waterlineVersion%%` | `%%artifact.waterlineComposerPackage%%` |
 | SDK PHP | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | SDK Python | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
 | SDK Rust | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
@@ -389,6 +389,18 @@ y `surface_stability_contract` de `GET /api/cluster/info` para negociar protocol
 Workflow y Waterline deben usar versiones 2.x compatibles. El descubrimiento en
 ejecución y las restricciones de paquetes delimitan la compatibilidad después de
 la publicación estable.
+
+### Distribuciones de Waterline {#waterline-distributions}
+
+| Distribución | Estado | Soporte |
+| --- | --- | --- |
+| Waterline incorporado en Server | Actual, desde Server 3.52.0. Desactivado de forma predeterminada; `DW_WATERLINE_ENABLED=true` lo activa. | Se publica y se mantiene con cada versión de Server. Solo en inglés. |
+| Paquete Composer `durable-workflow/waterline` 2.x | Congelado | Mantenido para aplicaciones Laravel integradas. Siguen las correcciones de seguridad; no hay funciones nuevas y no se elimina nada para los usuarios existentes. |
+| Imagen de servicio `durableworkflow/waterline` | Obsoleta desde Server 3.52.0 (anunciado el 2026-12-11) | Correcciones de seguridad hasta 2027-06-30; después, sin soporte. Sigue la [guía de migración](./waterline-migration.md). |
+
+La fila de Waterline de la tabla anterior corresponde al paquete integrado y,
+hasta que termine su soporte, a la imagen de servicio. Waterline incorporado en
+Server no tiene una versión propia: lo identifica la versión de Server.
 
 ### Ejemplos de validación en ejecución {#runtime-validation-examples}
 

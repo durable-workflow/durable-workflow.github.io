@@ -28,7 +28,7 @@ description: Laravel 組み込み v2 デプロイをスタンドアロンの Dur
 - Worker プロトコルでワークフロータスクとアクティビティタスクをポーリングして完了する。
 - 適格な組み込み v2 履歴エクスポートバンドルを、Server 管理のワークフロー状態としてインポートする。
 - 監査、デバッグ、アーカイブの引き継ぎのため、組み込み v2 または Server v2 から閉じた実行の履歴バンドルをエクスポートする。
-- Server 状態を読む Server API、CLI、SDK サーフェスで Server 管理ワークフローを観測するか、PHP SDK 経由で接続する独立した観測サービスとして [Waterline サービスモード](/docs/monitoring#waterline-service)をデプロイする。元の Laravel アプリ内の Waterline パッケージは、その組み込みランタイムの状態だけを引き続き読む。
+- Server 状態を読む Server API、CLI、SDK サーフェスで Server 管理ワークフローを観測するか、[Server に組み込まれた Waterline UI](/docs/monitoring#built-in-waterline)（3.52.0 以降）を有効にする。元の Laravel アプリ内の Waterline パッケージは、その組み込みランタイムの状態だけを引き続き読む。
 
 現在、自動操作として対応しないこと:
 

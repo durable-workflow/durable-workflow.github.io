@@ -16,14 +16,15 @@ keywords:
 
 # Überwachung {#monitoring}
 
-[Waterline](https://github.com/durable-workflow/waterline) ist die Operatoroberfläche und API für den Workflow-Zustand. Beim Selbsthosting stellt der Operator Waterline bei Bedarf separat bereit.
+[Waterline](https://github.com/durable-workflow/waterline) ist die Operatoroberfläche und API für den Workflow-Zustand.
 
-Waterline ist ein Operatorprodukt mit drei Nutzungsformen:
+Waterline gibt es in drei Formen:
 
-- **Eingebetteter Modus** installiert das Composer-Paket in der Laravel-Anwendung, die die Workflows verwaltet, und liest deren dauerhaften Zustand im Prozess.
-- **Selbst gehosteter Dienstmodus** betreibt das veröffentlichte Image `durableworkflow/waterline` und liest den vom [eigenständigen Server](./polyglot/server.md) verwalteten Zustand über PHP-SDK und öffentliche Server-API. Die Serverdistribution enthält und betreibt Waterline nicht.
+- **In den Server integriert.** Server 3.52.0 und neuer liefern Waterline über ihren eigenen Port aus, wenn Sie `DW_WATERLINE_ENABLED=true` setzen. So betreiben Sie Waterline mit einem [selbst gehosteten Server](./polyglot/server.md). Siehe [In den Server integriert](#built-in-waterline).
+- **Eingebetteter Modus** installiert das Composer-Paket in der Laravel-Anwendung, die die Workflows verwaltet, und liest deren dauerhaften Zustand im Prozess. Das Paket 2.x ist eingefroren: Es bleibt unterstützt und erhält Sicherheitskorrekturen, aber keine neuen Funktionen, und für bestehende Nutzer wird nichts entfernt.
+- **Das Dienst-Image** `durableworkflow/waterline` liest den von einem eigenständigen Server verwalteten Zustand über das PHP-SDK. Es ist seit Server 3.52.0 **abgekündigt** und erhält Sicherheitskorrekturen bis 2027-06-30. Wechseln Sie mit dem [Migrationsleitfaden](./waterline-migration.md) zur integrierten Oberfläche.
 
-Eingebetteter Modus und selbst gehosteter Dienstmodus stellen dieselbe Waterline-Kernoberfläche und dieselben Operatorroutenfamilien `/waterline/api/...` bereit. Keine der Schnittstellen führt Laufzeitzustände zusammen: Jede Ansicht ist auf Läufe ihrer Laufzeit und ihres Namespace begrenzt. Beim selbst gehosteten Server bleiben native API-, CLI- und SDK-Operatorschnittstellen verfügbar, unabhängig von Waterline. Die [Server-API-Referenz](./polyglot/server-api-reference.md) beschreibt diese nativen Routen, die [Waterline-Operator-API-Referenz](./waterline-operator-api.md) Waterline-Routen und Antwortverträge.
+Das eingebettete Paket und das Dienst-Image stellen dieselbe Waterline-Oberfläche und dieselben Operatorroutenfamilien `/waterline/api/...` bereit. Die in den Server integrierte Oberfläche liest stattdessen die eigene API des Servers. Keine der Formen führt Laufzeitzustände zusammen: Jede Ansicht ist auf Läufe ihrer Laufzeit und ihres Namespace begrenzt. Beim selbst gehosteten Server bleiben native API-, CLI- und SDK-Operatorschnittstellen verfügbar, unabhängig davon, ob Sie Waterline aktivieren. Die [Server-API-Referenz](./polyglot/server-api-reference.md) beschreibt diese nativen Routen, die [Waterline-Operator-API-Referenz](./waterline-operator-api.md) die Routen und Antwortverträge des Pakets.
 
 Durable Workflow hat zwei Beobachtbarkeitsebenen:
 
@@ -180,6 +181,24 @@ Der Befund setzt aktuelle Slot-Berichte aller geeigneten Worker voraus. Bei fehl
 
 ## Waterline-Bereitstellung und Zugriff {#waterline-deployment-and-access}
 
+### In den Server integriert {#built-in-waterline}
+
+Server 3.52.0 und neuer enthalten Waterline. Es ist standardmäßig deaktiviert. Aktivieren Sie es mit einer einzigen Einstellung am Server:
+
+```dotenv
+DW_WATERLINE_ENABLED=true
+```
+
+Öffnen Sie `https://<server>/waterline/` und melden Sie sich mit einem Server-Token an. Setzen Sie `DW_WATERLINE_PATH`, um Waterline unter einem anderen absoluten Pfad wie `/ops/waterline` auszuliefern. Jedes veröffentlichte Server-Image enthält die Oberfläche; sie vergrößert das Binary um etwa 283 KiB.
+
+- **Anmeldung.** Jede Person fügt ein `viewer`-, `operator`- oder `admin`-Token ein oder Runtime-Zugangsdaten mit einer dieser Rollen. Der Server tauscht sie gegen ein `HttpOnly`-Sitzungscookie und speichert das Token nie. Ein Viewer (`DW_VIEWER_TOKEN`) liest jede Seite und führt Workflow-Abfragen aus; Änderungen erfordern eine Operator- oder Adminrolle. Worker- und Metrik-Zugangsdaten können sich nicht anmelden.
+- **Sitzungen** dauern höchstens `DW_WATERLINE_SESSION_TTL_SECONDS` (Standard 8 Stunden) und enden nach `DW_WATERLINE_SESSION_IDLE_SECONDS` ohne Nutzung (Standard 30 Minuten). Sie liegen in der Datenbank des Servers, daher akzeptiert jeder Knoten sie.
+- **Origin.** Liefern Sie Waterline über einen eigenen Origin aus, hinter einem Proxy, der TLS terminiert und den Pfad unverändert weiterleitet. Behalten Sie `DW_WATERLINE_COOKIE_SECURE=true` bei, außer Browser erreichen Waterline auf einem Entwicklungsrechner über unverschlüsseltes HTTP.
+- **Nur Englisch.** Die integrierte Oberfläche hat keine weiteren Oberflächensprachen.
+- **Keine fremden Hosts.** Sie lädt nichts von einem CDN oder einem anderen Host, funktioniert daher auch in einem vom Internet getrennten Netzwerk und sendet keine Telemetrie.
+
+Die [Server-Referenz](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline) beschreibt das vollständige Verhalten, einschließlich Reverse Proxys und Sitzungs-API. Für den Wechsel vom Dienst-Image folgen Sie [Wechsel zum in den Server integrierten Waterline](./waterline-migration.md).
+
 ### Eingebettetes Laravel {#embedded-laravel}
 
 Installieren Sie Waterline neben dem Workflow-Paket in Ihrer Laravel-Anwendung und führen Sie seine Migrationen aus. Die vollständige Installations- und Konfigurationsanleitung steht unter [durable-workflow/waterline](https://github.com/durable-workflow/waterline).
@@ -223,6 +242,12 @@ Stellen Sie die aufgelöste Host-Konfiguration bereit und bauen Sie den Cache mi
 Dies sind **Benutzerkontrollen des eingebetteten Hosts**. Der Servicemodus verwendet weiterhin `WATERLINE_ACCESS_MODE=read_only` und die Rechte des Upstream-Tokens statt Laravel-Gates des Hosts.
 
 ### Waterline-Dienst {#waterline-service}
+
+:::warning Abgekündigt
+
+Das Dienst-Image `durableworkflow/waterline` ist seit Server 3.52.0 abgekündigt. Es erhält Sicherheitskorrekturen bis 2027-06-30 und wird danach nicht mehr unterstützt. Verwenden Sie stattdessen das [in den Server integrierte Waterline](#built-in-waterline) und folgen Sie dem [Migrationsleitfaden](./waterline-migration.md), der jede `WATERLINE_*`-Einstellung zuordnet. Das eingebettete Composer-Paket ist nicht abgekündigt.
+
+:::
 
 Das veröffentlichte Image enthält eine eigene PHP- und Laravel-Laufzeit. Es benötigt weder PHP noch Composer oder das Workflow-Paket auf dem Containerhost und verbindet sich nie mit der Datenbank des eigenständigen Servers.
 
@@ -292,7 +317,9 @@ Waterline zeigt nur den konfigurierten Namespace und die vom verbundenen Server 
 
 ### Umgebungsbanner {#waterline-environment-banner}
 
-Kennzeichnen Sie Produktions- und Nichtproduktions-Tabs mit dem Waterline-Umgebungsbanner. Diese Variablen funktionieren in eingebettetem Laravel und im eigenständigen Service-Modus:
+Kennzeichnen Sie Produktions- und Nichtproduktions-Tabs mit dem Waterline-Umgebungsbanner. Das in den Server integrierte Waterline liest `DW_WATERLINE_ENV_NAME` und `DW_WATERLINE_ENV_COLOR`; die Farbe ist dort ein Name: `blue`, `green`, `orange`, `purple`, `red`, `yellow` oder `neutral`. Der [Migrationsleitfaden](./waterline-migration.md#environment-badge-colors) ordnet die Hexwerte unten diesen Namen zu.
+
+Diese Variablen funktionieren in eingebettetem Laravel und im eigenständigen Dienst-Image:
 
 ```dotenv
 WATERLINE_ENV_NAME=production
@@ -356,12 +383,15 @@ Automatisierung sollte Reparatur-, Wiederaufnahme- und Replay-Aktionen anhand vo
 
 Operatoren können Workflows direkt aus der Detailansicht abbrechen, terminieren, reparieren und archivieren. Jede Aktion entspricht einem `POST` auf dieselbe Lauf-ID und liefert entweder `200` mit dem resultierenden Zustand oder `409`, wenn sie für den aktuellen Laufzustand ungültig ist.
 
-Im Dienstmodus leitet Waterline unterstützte Befehle über das PHP-SDK weiter. Mutationen erfordern sowohl `WATERLINE_ACCESS_MODE=operator` als auch Serverzugangsdaten mit Berechtigung für den Befehl. Ist Waterline nicht bereitgestellt, können Operatoren immer direkt Server-API oder CLI verwenden.
+Das in den Server integrierte Waterline sendet jeden Befehl mit der angemeldeten Sitzung an den Server. Die Rolle der Sitzung bestimmt, welche Befehle angeboten werden, und der Server prüft jede Anfrage.
+
+Im Dienst-Image leitet Waterline unterstützte Befehle über das PHP-SDK weiter. Mutationen erfordern sowohl `WATERLINE_ACCESS_MODE=operator` als auch Serverzugangsdaten mit Berechtigung für den Befehl. Ist Waterline nicht bereitgestellt, können Operatoren immer direkt Server-API oder CLI verwenden.
 
 Kunden konfigurieren für die verwaltete Oberfläche keine Waterline-zu-Server-Zugangsdaten.
 
 ## Verwandte Leitfäden {#related-guides}
 
+- [Wechsel zum in den Server integrierten Waterline](./waterline-migration.md) ersetzt das abgekündigte Dienst-Image.
 - [Ausführungsgarantien und Idempotenz](./constraints/execution-guarantees.md) erklärt den Vertrag für Replay, Wiederholung, Lease-Ablauf und dauerhafte Ergebnisse, der Operatornachweise prägt.
 - [Betriebsgrenzen für Operatoren](./operator-operating-envelope.md) verbindet Erwartungen an Zustand, Warteschlangen, Neuaufbau, Export, Archivierung und Topologie in einem Operatorvertrag.
 - [Fehler und Wiederherstellung](./failures-and-recovery.md) erklärt erschöpfte Wiederholungen, nicht wiederholbare Fehler, Timeouts und Reparaturverhalten hinter den Dashboard-Fakten.

@@ -17,9 +17,13 @@ pacote Laravel integrado à própria aplicação, use as páginas de instalaçã
 configuração do pacote. Ele não promete replicação entre regiões, failover
 regional automático nem retorno à região original.
 
-A distribuição do Server sob sua administração não inclui nem opera o Waterline. Implante o Waterline separadamente apenas quando quiser sua interface de
-operação e conecte-o a um namespace sob responsabilidade do Server usando o
-[guia de implantação e monitoramento do Waterline](/docs/monitoring/#waterline-service).
+O Server 3.52.0 e versões posteriores incluem o Waterline, a interface de
+operação. Ele vem desativado por padrão; defina `DW_WATERLINE_ENABLED=true` no
+Server para servi-lo em `/waterline`. Consulte
+[Waterline integrado ao Server](/docs/monitoring/#built-in-waterline).
+A imagem de serviço separada `durableworkflow/waterline` está obsoleta e recebe
+correções de segurança até 2027-06-30; saia dela com o
+[guia de migração](/docs/waterline-migration/).
 
 O Server atual é o Server nativo 3.x (`%%artifact.serverDockerHubImage%%`).
 Ele executa como um único processo por nó: cria e verifica o próprio schema do
