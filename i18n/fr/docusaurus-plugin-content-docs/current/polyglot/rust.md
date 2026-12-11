@@ -754,12 +754,12 @@ pour les commandes de workflow et l’interrogation des tâches :
 ```bash
 cd "$DURABLE_WORKFLOW_RUST_EXAMPLE_DIR"
 DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080 \
-DURABLE_WORKFLOW_TOKEN=dev-token \
+DURABLE_WORKFLOW_AUTH_TOKEN=dev-token \
 cargo run --example hello_world
 ```
 
 L’exemple utilise l’espace de noms `default` provisionné par le démarrage
-rapide Server local. Utilisez `TASK_QUEUE` pour remplacer sa file
+rapide Server local. Utilisez `DURABLE_WORKFLOW_TASK_QUEUE` pour remplacer sa file
 `rust-workers` par défaut.
 
 ## Démarrer avec des délais de workflow appliqués par Server {#start-with-server-enforced-workflow-timeouts}

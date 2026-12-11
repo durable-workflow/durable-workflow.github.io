@@ -751,12 +751,13 @@ to make workflow commands and poll for work:
 ```bash
 cd "$DURABLE_WORKFLOW_RUST_EXAMPLE_DIR"
 DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080 \
-DURABLE_WORKFLOW_TOKEN=dev-token \
+DURABLE_WORKFLOW_AUTH_TOKEN=dev-token \
 cargo run --example hello_world
 ```
 
 The example uses the `default` namespace provisioned by the local Server
-quickstart. Use `TASK_QUEUE` to override its default `rust-workers` task queue.
+quickstart. Use `DURABLE_WORKFLOW_TASK_QUEUE` to override its default
+`rust-workers` task queue.
 
 ## Start with server-enforced workflow timeouts
 

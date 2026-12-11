@@ -551,7 +551,7 @@ git clone --depth 1 --single-branch --branch "$DURABLE_WORKFLOW_RUST_VERSION" \
 ```bash
 cd "$DURABLE_WORKFLOW_RUST_EXAMPLE_DIR"
 DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080 \
-DURABLE_WORKFLOW_TOKEN=dev-token \
+DURABLE_WORKFLOW_AUTH_TOKEN=dev-token \
 cargo run --example hello_world
 ```
 

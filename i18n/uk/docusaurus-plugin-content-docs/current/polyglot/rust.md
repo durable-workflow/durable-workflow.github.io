@@ -740,12 +740,12 @@ Durable Workflow Server, чия політика автентифікації д
 ```bash
 cd "$DURABLE_WORKFLOW_RUST_EXAMPLE_DIR"
 DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080 \
-DURABLE_WORKFLOW_TOKEN=dev-token \
+DURABLE_WORKFLOW_AUTH_TOKEN=dev-token \
 cargo run --example hello_world
 ```
 
 Приклад використовує namespace `default`, підготовлений локальним quickstart
-Server. Задайте `TASK_QUEUE`, щоб перевизначити стандартну чергу `rust-workers`.
+Server. Задайте `DURABLE_WORKFLOW_TASK_QUEUE`, щоб перевизначити стандартну чергу `rust-workers`.
 
 ## Запуск із серверними тайм-аутами workflow {#start-with-server-enforced-workflow-timeouts}
 

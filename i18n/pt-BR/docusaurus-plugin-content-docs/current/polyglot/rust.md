@@ -735,12 +735,12 @@ que a mesma credencial faça comandos de workflow e poll por trabalho:
 ```bash
 cd "$DURABLE_WORKFLOW_RUST_EXAMPLE_DIR"
 DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080 \
-DURABLE_WORKFLOW_TOKEN=dev-token \
+DURABLE_WORKFLOW_AUTH_TOKEN=dev-token \
 cargo run --example hello_world
 ```
 
 O exemplo usa o namespace `default` provisionado pelo início rápido local do
-Server. Use `TASK_QUEUE` para substituir sua fila padrão `rust-workers`.
+Server. Use `DURABLE_WORKFLOW_TASK_QUEUE` para substituir sua fila padrão `rust-workers`.
 
 ## Iniciar com timeouts de workflow aplicados pelo servidor {#start-with-server-enforced-workflow-timeouts}
 
