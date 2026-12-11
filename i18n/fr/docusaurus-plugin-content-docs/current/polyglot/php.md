@@ -64,8 +64,8 @@ et exécute le travail via ses files Laravel. Les
 ## Prérequis {#requirements}
 
 - PHP 8.1 ou ultérieur pour le SDK indépendant du framework
-- Pour le pont Laravel en mode service à partir du SDK PHP 3.10 : PHP 8.2 ou
-  ultérieur et Laravel 12.72 ou ultérieur en 12.x, ou Laravel 13.41 ou ultérieur
+- Pour le pont Laravel en mode service à partir du SDK PHP 3.51.0 : PHP 8.2 ou
+  ultérieur et Laravel 12.77.0 ou ultérieur en 12.x, ou Laravel 13.46.0 ou ultérieur
   en 13.x avec PHP 8.3 ou ultérieur
 - Un [Server auto-hébergé](/docs/polyglot/server/) accessible ou un
 
@@ -370,6 +370,10 @@ Inspectez l’original avec `Client::describeWorkflow($workflowId, $runId)` et l
 Le même paquet fournit les ponts officiels
 [Laravel en mode service](https://github.com/durable-workflow/sdk-php#laravel-service-mode)
 et [Symfony en mode service](https://github.com/durable-workflow/sdk-php#symfony-service-mode).
+
+À partir du SDK PHP 3.51.0, le pont Laravel lit les
+[variables d’environnement communes à tous les SDK](./sdk-environment.md) pour
+l’URL du Server, les identifiants, l’espace de noms et la file de tâches.
 
 Ces ponts sont distincts des [workflows Laravel embarqués](/docs/installation/),
 où `durable-workflow/workflow` fait de l’application Laravel la propriétaire

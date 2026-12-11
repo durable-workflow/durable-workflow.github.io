@@ -62,8 +62,8 @@ vollständigen Zuständigkeitsvergleich finden Sie unter
 ## Voraussetzungen {#requirements}
 
 - PHP 8.1 oder neuer für das Framework-neutrale SDK
-- Für die Laravel-Service-Modus-Brücke ab PHP SDK 3.10: PHP 8.2 oder neuer und
-  Laravel 12.72 oder neuer in 12.x oder Laravel 13.41 oder neuer in 13.x mit
+- Für die Laravel-Service-Modus-Brücke ab PHP SDK 3.51.0: PHP 8.2 oder neuer und
+  Laravel 12.77.0 oder neuer in 12.x oder Laravel 13.46.0 oder neuer in 13.x mit
   PHP 8.3 oder neuer
 - Ein erreichbarer [selbst gehosteter Server](/docs/polyglot/server/) oder eine
 
@@ -367,6 +367,10 @@ Prüfen Sie das Original mit `Client::describeWorkflow($workflowId, $runId)` und
 Dasselbe Paket liefert offizielle Brücken für den
 [Laravel-Service-Modus](https://github.com/durable-workflow/sdk-php#laravel-service-mode)
 und den [Symfony-Service-Modus](https://github.com/durable-workflow/sdk-php#symfony-service-mode).
+
+Ab PHP SDK 3.51.0 liest die Laravel-Brücke die
+[Umgebungsvariablen, die alle SDKs gemeinsam verwenden](./sdk-environment.md),
+für Server-URL, Zugangsdaten, Namespace und Task-Queue.
 
 Diese Brücken unterscheiden sich von
 [eingebetteten Laravel-Workflows](/docs/installation/), bei denen

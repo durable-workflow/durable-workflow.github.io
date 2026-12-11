@@ -33,7 +33,7 @@ keywords:
 | 2.0 組み込み Laravel | PHP SDK サービスモード | アプリによるオーケストレーションランタイム所有をやめる、または共有・多言語ランタイムが必要。 | Worker 準備後、新規開始をサービスへ振り向ける。組み込み実行は開始元でドレインするか、セルフホスト Server 向けの適格な組み込み v2 の明示的インポートを使う。 |
 
 移行先を選ぶ前に、[公開済み Laravel 対応系列](./compatibility.md#laravel-support)を確認してください。
-現在の組み込みパッケージには Laravel 12.72 または 13.41 と互換 PHP が必要です。
+現在の組み込みパッケージには Laravel 12.77.0 または 13.46.0 と互換 PHP が必要です。
 サービスモードの Laravel ブリッジは [PHP SDK 独自の要件](./polyglot/php.md#requirements)に従います。
 基本のサービスモードクライアントは PHP 8.1 のサポートを維持します。PHP SDK 3.9.x は
 Laravel 10～13 向けの従来のブリッジ契約を維持します。古い v1 アプリは、いずれかの
@@ -305,7 +305,7 @@ composer require %%artifact.publishedPhpSdkComposerPackage%%
 <?php
 
 return [
-    'runtime_url' => env('DURABLE_WORKFLOW_RUNTIME_URL', 'http://localhost:8080'),
+    'runtime_url' => env('DURABLE_WORKFLOW_SERVER_URL', 'http://localhost:8080'),
     'namespace' => env('DURABLE_WORKFLOW_NAMESPACE', 'production'),
     'task_queue' => env('DURABLE_WORKFLOW_TASK_QUEUE', 'orders'),
     'handlers' => [
@@ -410,10 +410,10 @@ Worker ロールの認証情報だけを与えて開始します。
 <!-- docs-example id="laravel.adoption.service.worker" -->
 ```bash
 php artisan vendor:publish --tag=durable-workflow-config
-env -u DURABLE_WORKFLOW_TOKEN \
+env -u DURABLE_WORKFLOW_AUTH_TOKEN \
   -u DURABLE_WORKFLOW_CLIENT_TOKEN \
   -u DURABLE_WORKFLOW_WORKER_TOKEN \
-  DURABLE_WORKFLOW_RUNTIME_URL="$RUNTIME_URL" \
+  DURABLE_WORKFLOW_SERVER_URL="$SERVER_URL" \
   DURABLE_WORKFLOW_NAMESPACE=production \
   DURABLE_WORKFLOW_TASK_QUEUE=orders \
   php artisan config:cache
@@ -424,7 +424,7 @@ env -u DURABLE_WORKFLOW_CLIENT_TOKEN \
 
 `--queue` 上書きなしでは、Artisan Worker は設定済み `orders` タスクキューをポーリングします。通常ポーリング前の登録・ポーリング診断は、ランタイム、名前空間、キュー、属性付きワークフロー・アクティビティ型、Worker 認証情報ロールを示します。
 
-アプリ・web・キュープロセスには代わりに `DURABLE_WORKFLOW_CLIENT_TOKEN` を渡し、Worker トークンを渡しません。セルフホストでは、意図的に両ロールを許可する一つの認証情報として `DURABLE_WORKFLOW_TOKEN` を使えます。
+アプリ・web・キュープロセスには代わりに `DURABLE_WORKFLOW_CLIENT_TOKEN` を渡し、Worker トークンを渡しません。セルフホストでは、意図的に両ロールを許可する一つの認証情報として `DURABLE_WORKFLOW_AUTH_TOKEN` を使えます。これらは[すべての SDK で共通の環境変数](./polyglot/sdk-environment.md)で、ブリッジは PHP SDK 3.51.0 からこれらを読み取ります。
 
 SDK Worker はライフサイクル、リトライ、ハンドラー失敗、終了の診断を Laravel PSR logger に書き、Laravel イベントで `DurableWorkflow\Bridge\Event\WorkerDiagnosticEvent` を配送します。ビジネスアクティビティは上記の注入済み logger・event dispatcher を使い続けられます。
 

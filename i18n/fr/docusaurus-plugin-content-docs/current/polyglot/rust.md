@@ -106,6 +106,13 @@ minimale du protocole worker, et le plan de contrôle 2. La compatibilité avec
 un Server plus récent est vérifiée séparément. Pendant le déploiement, utilisez
 les manifestes de protocole et capacités annoncés par `GET /api/cluster/info`.
 
+Le SDK de base ne lit aucune variable d’environnement : transmettez l’URL du
+Server, les identifiants et l’espace de noms à `Client::builder`. Les
+applications qui les lisent depuis l’environnement doivent utiliser les
+[noms communs à tous les SDK](./sdk-environment.md). L’[intégration
+`durable-workflow-laravel`](./rust-coming-from-laravel-workflows.md) lit ces
+noms à partir de la version 0.7.0.
+
 Server négocie les en-têtes du protocole worker dans la version majeure `1` :
 un serveur annonçant `1.N` accepte un en-tête `1.M` uniquement si
 `M <= N`. Le SDK Rust 3.5.0 utilise par défaut

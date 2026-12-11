@@ -2519,6 +2519,29 @@ provisioned for your team, and use the credentials issued for that namespace.
 The Server operator manages namespace creation; see the
 [Server guide](/docs/polyglot/server) for details.
 
+To keep the URL, credentials and namespace out of code, set the
+[environment variables shared by every SDK](./sdk-environment.md) and build the
+client with `Client.from_env()`. It needs Python SDK 2.44.0 or later.
+`EnvironmentConfig.from_env()` returns the resolved values, including the task
+queue:
+
+```python
+from durable_workflow import Client, EnvironmentConfig, Worker
+
+config = EnvironmentConfig.from_env()
+async with Client.from_env() as client:
+    worker = Worker(
+        client,
+        task_queue=config.task_queue or "orders",
+        workflows=[OrderWorkflow],
+    )
+```
+
+Arguments passed to `from_env()` win over the environment, and other keyword
+arguments go to the constructor. `durable_workflow.sync.Client.from_env()` does
+the same for the synchronous client. Constructing `Client(...)` directly reads
+no environment.
+
 ## Workflow list and history pages {#workflow-list-and-history-pages}
 
 The selected stable Python SDK provides lazy `Client.iter_workflows`,

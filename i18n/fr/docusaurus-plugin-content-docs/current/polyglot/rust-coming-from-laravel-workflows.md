@@ -203,10 +203,11 @@ fn main() -> std::process::ExitCode {
 
 `register_typed_laravel_activity` exécute chaque tentative dans le contexte de l’application Laravel. L’activité peut utiliser `laravel::resolve`, la base de données et la configuration. Pour un handler JSON dynamique, utilisez `register_laravel_activity`. Une `laravel::Error` devient une `LaravelActivityError` réessayable avec le message fixe `Laravel activity failed`. Renvoyez une `ActivityError` pour choisir le type et le message publics et l’indicateur de nouvelle tentative. En cas de perte de l’attribution d’une activité, le SDK conserve son traitement habituel de la tentative.
 
-Configurez la connexion avec `DURABLE_WORKFLOW_RUNTIME_URL`, `DURABLE_WORKFLOW_NAMESPACE`,
-`DURABLE_WORKFLOW_TASK_QUEUE` et les variables d’identifiants `DURABLE_WORKFLOW_TOKEN`,
-`DURABLE_WORKFLOW_CLIENT_TOKEN` et `DURABLE_WORKFLOW_WORKER_TOKEN`. Ces réglages forment la
-section `DurableWorkflowConfig`. Le client de l’application ne reçoit jamais le jeton du worker.
+Configurez la connexion avec les [variables d’environnement communes à tous les SDK](./sdk-environment.md) :
+`DURABLE_WORKFLOW_SERVER_URL`, `DURABLE_WORKFLOW_NAMESPACE`, `DURABLE_WORKFLOW_TASK_QUEUE`
+et les variables d’identifiants `DURABLE_WORKFLOW_AUTH_TOKEN`, `DURABLE_WORKFLOW_CLIENT_TOKEN`
+et `DURABLE_WORKFLOW_WORKER_TOKEN`. L’intégration 0.7.0 et les versions ultérieures lisent
+ces noms. Ces réglages forment la section `DurableWorkflowConfig`. Le client de l’application ne reçoit jamais le jeton du worker.
 Un processus web peut donc fonctionner sans l’identifiant du worker. Le
 [README du crate](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)
 liste chaque réglage et sa valeur par défaut.
@@ -228,7 +229,7 @@ laravel durable-workflow:work
 Avec `APP_ENV=local` et un serveur sur une adresse de bouclage, l’intégration utilise
 l’identifiant de développement du serveur si aucun des trois paramètres d’authentification
 de Durable Workflow n’est défini. Pour un serveur distant, configurez
-`DURABLE_WORKFLOW_RUNTIME_URL` et l’identifiant de chaque processus. Une erreur
+`DURABLE_WORKFLOW_SERVER_URL` et l’identifiant de chaque processus. Une erreur
 d’authentification indique le serveur, l’espace de noms et le paramètre à vérifier.
 
 ## Exécuter un worker {#run-a-worker}

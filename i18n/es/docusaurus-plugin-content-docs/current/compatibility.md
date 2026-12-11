@@ -100,21 +100,30 @@ El paquete integrado y el SDK de modo servicio tienen contratos distintos.
 
 | Línea del paquete | PHP | Laravel |
 | --- | --- | --- |
-| Workflow integrado 2.48.2 y posteriores | PHP 8.2+ de 8.x; PHP 8.3+ para Laravel 13 | `^12.74.0` o `^13.43.0` |
+| Workflow integrado 2.51.1 y posteriores | PHP 8.2+ de 8.x; PHP 8.3+ para Laravel 13 | `^12.77.0` o `^13.46.0` |
+| Workflow integrado 2.49.0 a 2.51.0 | PHP 8.2+ de 8.x; PHP 8.3+ para Laravel 13 | `^12.74.0` o `^13.44.1` |
+| Workflow integrado 2.48.2 a 2.48.4 | PHP 8.2+ de 8.x; PHP 8.3+ para Laravel 13 | `^12.74.0` o `^13.43.0` |
 | Workflow integrado 2.28.1 a 2.48.1 | PHP 8.2+ de 8.x; PHP 8.3+ para Laravel 13 | `^12.72.0` o `^13.41.0` |
 | Workflow integrado 2.20.5 | PHP `^8.1`, sujeto al mínimo del framework | `^10.50.4`, `^11.56.1`, `^12.69.0` o `^13.30.0` |
+| SDK PHP 3.51.0 publicado y posteriores | SDK básico PHP `^8.1`; el puente Laravel necesita PHP `^8.2`, y PHP 8.3+ para Laravel 13 | `^12.77.0` o `^13.46.0` |
 | SDK PHP 3.14 publicado | SDK básico PHP `^8.1`; el puente Laravel necesita PHP `^8.2`, y PHP 8.3+ para Laravel 13 | `^12.69.0` o `^13.30.0` |
 | SDK PHP 3.9.5 | SDK básico PHP `^8.1`; el puente Laravel también exige el mínimo del framework | `^10.50.4`, `^11.56.1`, `^12.69.0` o `^13.30.0` |
 
 Las filas anteriores registran los requisitos de sus versiones indicadas.
 
-Las autoridades son el [contrato integrado publicado](https://github.com/durable-workflow/workflow/blob/2.48.2/resources/laravel-embedded-upgrade-contract.json)
+Las autoridades son el [contrato integrado publicado](https://github.com/durable-workflow/workflow/blob/2.51.1/resources/laravel-embedded-upgrade-contract.json)
 y el `composer.json` de cada versión. La versión integrada actual se verificó
 con Laravel 12/PHP 8.2–8.4 y Laravel 13/PHP 8.3–8.4. Retira PHP 8.1 y Laravel
 10/11. No cambia la [guía histórica de v1 estable](/docs/1.x/installation/)
 ni los [requisitos independientes del SDK PHP](https://php.durable-workflow.com/).
 
-Workflow 2.48.2 eleva los mínimos de Laravel a 12.74.0 y 13.43.0, las
+Workflow 2.51.1 y el SDK PHP 3.51.0 elevan los mínimos de Laravel a 12.77.0 y
+13.46.0, las versiones que incluyen las correcciones del framework para diez
+avisos de seguridad de Laravel. Workflow 2.51.1 no tiene cambios de código, por
+lo que actualizar desde 2.51.0 no añade migraciones de base de datos. Actualiza
+Laravel antes de actualizar Workflow.
+
+Workflow 2.48.2 elevó los mínimos de Laravel a 12.74.0 y 13.43.0, las
 versiones que incluyen dos correcciones de seguridad del framework. Los
 archivos de runtime y esquema son idénticos a los de 2.48.1, por lo que
 actualizar desde 2.48.1 no añade migraciones de base de datos. La imagen

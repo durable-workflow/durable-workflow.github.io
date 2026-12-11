@@ -63,6 +63,8 @@ scripts/dev rust-axum
 
 crate 要求 Rust 1.86 或更新版本。包元数据记录用于验证该 SDK 发布的 Server 版本，以及 Worker 协议默认版本和最低版本、控制平面版本 2。与更新 Server 的兼容性单独验证。部署期间，请使用 `GET /api/cluster/info` 公布的协议清单及能力。
 
+核心 SDK 不读取任何环境变量：请将 Server URL、凭据和命名空间传给 `Client::builder`。从环境中读取这些值的应用应使用[所有 SDK 共用的变量名](./sdk-environment.md)。[`durable-workflow-laravel` 集成](./rust-coming-from-laravel-workflows.md)从 0.7.0 版起读取这些变量名。
+
 Server 在主版本 `1` 内协商 Worker 协议头：公布 `1.N` 的 Server 仅在 `M <= N` 时接受 Worker 头 `1.M`。Rust SDK 3.5.0 默认使用 `X-Durable-Workflow-Protocol-Version: 1.20`，要求 Server 公布 `1.20` 或更新版本。对于较旧但兼容的 Server，可通过客户端构建器的 `worker_protocol_version` 设置选择 `WorkerProtocolVersion::V119`。SDK 3.4.x 默认使用 `1.19`。可选启用的协作式取消配置要求 `1.20`，并拒绝显式选择 `1.19`。
 
 协商默认拒绝不合规请求。缺失或格式错误的头、不同主版本，或高于 Server 公布次版本的 Worker 次版本都会被拒绝。SDK 和 Server 发布版本独立跟踪，由运行时协议清单决定兼容性。

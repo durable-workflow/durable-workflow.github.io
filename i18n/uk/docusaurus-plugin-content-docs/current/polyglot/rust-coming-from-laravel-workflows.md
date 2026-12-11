@@ -200,9 +200,10 @@ fn main() -> std::process::ExitCode {
 
 `register_typed_laravel_activity` виконує кожну спробу в контексті застосунку Laravel. Активність може використовувати `laravel::resolve`, базу даних і конфігурацію. Для динамічного обробника JSON використовуйте `register_laravel_activity`. Помилка `laravel::Error` перетворюється на `LaravelActivityError` із дозволеним повтором і фіксованим повідомленням `Laravel activity failed`. Поверніть `ActivityError`, щоб задати публічний тип, повідомлення й ознаку повтору. Якщо воркер втрачає право виконувати активність, SDK обробляє цю спробу за звичайними правилами.
 
-Налаштуйте з'єднання через `DURABLE_WORKFLOW_RUNTIME_URL`, `DURABLE_WORKFLOW_NAMESPACE`,
-`DURABLE_WORKFLOW_TASK_QUEUE` і змінні облікових даних `DURABLE_WORKFLOW_TOKEN`,
-`DURABLE_WORKFLOW_CLIENT_TOKEN` та `DURABLE_WORKFLOW_WORKER_TOKEN`. Ці параметри утворюють
+Налаштуйте з'єднання через [змінні середовища, спільні для всіх SDK](./sdk-environment.md):
+`DURABLE_WORKFLOW_SERVER_URL`, `DURABLE_WORKFLOW_NAMESPACE`, `DURABLE_WORKFLOW_TASK_QUEUE`
+і змінні облікових даних `DURABLE_WORKFLOW_AUTH_TOKEN`, `DURABLE_WORKFLOW_CLIENT_TOKEN`
+та `DURABLE_WORKFLOW_WORKER_TOKEN`. Інтеграція 0.7.0 і новіші читають ці назви. Ці параметри утворюють
 секцію `DurableWorkflowConfig`. Клієнт застосунку ніколи не отримує токен worker, тому
 вебпроцес може працювати без облікових даних worker.
 [README crate](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)
@@ -225,7 +226,7 @@ laravel durable-workflow:work
 Якщо встановлено `APP_ENV=local`, а сервер доступний за адресою зворотної петлі,
 інтеграція використовує облікові дані для розробки, коли не задано жодного з трьох
 параметрів облікових даних Durable Workflow. Для віддаленого сервера налаштуйте
-`DURABLE_WORKFLOW_RUNTIME_URL` і облікові дані кожного процесу. Помилка автентифікації
+`DURABLE_WORKFLOW_SERVER_URL` і облікові дані кожного процесу. Помилка автентифікації
 вказує сервер, простір імен і параметр, який слід перевірити.
 
 ## Запуск worker {#run-a-worker}

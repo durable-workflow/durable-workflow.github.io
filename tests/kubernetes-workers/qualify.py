@@ -139,15 +139,15 @@ def main():
             container = document['spec']['template']['spec']['containers'][0]
             container['image'] = image
             for value in container['env']:
-                if value['name'] == 'DW_TASK_QUEUE':
+                if value['name'] == 'DURABLE_WORKFLOW_TASK_QUEUE':
                     value['value'] = name
             apply(document)
             kubectl('rollout', 'status', 'deployment/' + name, '--timeout=90s', timeout=110)
         apply({'apiVersion': 'v1', 'kind': 'Pod', 'metadata': {'name': 'controller', 'namespace': NAMESPACE},
                'spec': {'containers': [{'name': 'controller', 'image': images['python'],
                          'command': ['sleep', 'infinity'], 'env': [
-                             {'name': 'DW_SERVER_URL', 'value': 'http://durable-workflow-server.durable-workflow.svc.cluster.local:8080'},
-                             {'name': 'DW_NAMESPACE', 'value': 'default'}]}]}})
+                             {'name': 'DURABLE_WORKFLOW_SERVER_URL', 'value': 'http://durable-workflow-server.durable-workflow.svc.cluster.local:8080'},
+                             {'name': 'DURABLE_WORKFLOW_NAMESPACE', 'value': 'default'}]}]}})
         kubectl('wait', '--for=condition=Ready', 'pod/controller', '--timeout=60s')
         receipt = json.loads(kubectl('exec', 'controller', '--', 'python', '/app/verify.py', label='completed-workflows', timeout=240))
         collect()

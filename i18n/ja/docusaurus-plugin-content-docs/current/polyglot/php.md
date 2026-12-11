@@ -35,7 +35,7 @@ Sample App を使わず既存プロジェクトへ SDK を追加したい利用�
 ## 要件 {#requirements}
 
 - フレームワーク非依存の SDK は PHP 8.1 以降
-- PHP SDK 3.10 以降の Laravel サービスモードブリッジは、PHP 8.2 以降と 12.x の Laravel 12.72 以降、または PHP 8.3 以降と 13.x の Laravel 13.41 以降
+- PHP SDK 3.51.0 以降の Laravel サービスモードブリッジは、PHP 8.2 以降と 12.x の Laravel 12.77.0 以降、または PHP 8.3 以降と 13.x の Laravel 13.46.0 以降
 
 ## インストール {#install}
 
@@ -270,6 +270,8 @@ Worker は `workflow_entry_arguments_validation` を自動的に通知します�
 `Client::describeWorkflow($workflowId, $runId)` と実行指定のデバッグエンドポイントで元の実行を調べます。互換コードに戻してから `Client::repairWorkflow($workflowId, $runId)` を呼び、入力、履歴、ルーティング識別情報、期限を変えずに同じ実行が再開することを確認してください。この失敗をワークフロー本体で捕捉したり、互換性のないコードに対して修復を繰り返したりしてはいけません。[サービスモードの復旧手順](../failures-and-recovery.md#service-entry-recovery)と[定義ルーティング](./worker-compatibility-routing.md#definition-fingerprint-evolution)を参照してください。
 
 ## フレームワークのサービスモードと組み込み Laravel {#framework-service-mode-and-embedded-laravel}
+
+PHP SDK 3.51.0 以降、Laravel ブリッジは Server URL、認証情報、名前空間、タスクキューを[すべての SDK で共通の環境変数](./sdk-environment.md)から読み取ります。
 
 これらのブリッジは、`durable-workflow/workflow` によって Laravel アプリケーション自体が永続状態を所有し Laravel キューで実行する[組み込み Laravel ワークフロー](/docs/installation/)とは別です。ドレインとロールバックを含め、v1、v2 組み込み、同梱サービスモードブリッジで同じ代表的な Laravel ユースケースを比較するには、[Laravel の採用とランタイム移行](/docs/laravel-adoption/)を参照してください。より広いランタイム境界の比較には[デプロイモード](/docs/polyglot/deployment-modes/)を使います。
 

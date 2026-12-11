@@ -200,10 +200,11 @@ fn main() -> std::process::ExitCode {
 
 `register_typed_laravel_activity` executa cada tentativa no escopo do aplicativo Laravel. A atividade pode usar `laravel::resolve`, o banco de dados e a configuração. Para um handler JSON dinâmico, use `register_laravel_activity`. Um `laravel::Error` vira um `LaravelActivityError` que permite novas tentativas e tem a mensagem fixa `Laravel activity failed`. Retorne um `ActivityError` para escolher o tipo público, a mensagem e o sinalizador de nova tentativa. Se o worker perde a atribuição de uma atividade, o SDK mantém o tratamento habitual dessa tentativa.
 
-Configure a conexão com `DURABLE_WORKFLOW_RUNTIME_URL`, `DURABLE_WORKFLOW_NAMESPACE`,
-`DURABLE_WORKFLOW_TASK_QUEUE` e as variáveis de credenciais `DURABLE_WORKFLOW_TOKEN`,
-`DURABLE_WORKFLOW_CLIENT_TOKEN` e `DURABLE_WORKFLOW_WORKER_TOKEN`. As configurações formam a
-seção `DurableWorkflowConfig`. O cliente da aplicação nunca recebe o token do worker, então um
+Configure a conexão com as [variáveis de ambiente compartilhadas por todos os SDKs](./sdk-environment.md):
+`DURABLE_WORKFLOW_SERVER_URL`, `DURABLE_WORKFLOW_NAMESPACE`, `DURABLE_WORKFLOW_TASK_QUEUE`
+e as variáveis de credenciais `DURABLE_WORKFLOW_AUTH_TOKEN`, `DURABLE_WORKFLOW_CLIENT_TOKEN`
+e `DURABLE_WORKFLOW_WORKER_TOKEN`. A integração 0.7.0 e posteriores leem esses nomes. As
+configurações formam a seção `DurableWorkflowConfig`. O cliente da aplicação nunca recebe o token do worker, então um
 processo web pode rodar sem a credencial do worker. O
 [README do crate](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)
 lista cada configuração e seu valor padrão.
@@ -225,7 +226,7 @@ laravel durable-workflow:work
 Com `APP_ENV=local` e o servidor em um endereço de loopback, a integração usa a
 credencial de desenvolvimento quando nenhuma das três configurações de credenciais
 do Durable Workflow foi definida. Para um servidor remoto, configure
-`DURABLE_WORKFLOW_RUNTIME_URL` e a credencial de cada processo. Um erro de autenticação
+`DURABLE_WORKFLOW_SERVER_URL` e a credencial de cada processo. Um erro de autenticação
 informa o servidor, o namespace e a configuração de credencial a verificar.
 
 ## Executar um worker {#run-a-worker}

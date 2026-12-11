@@ -35,7 +35,7 @@ Für ein unmittelbares v1-Upgrade auf Paketebene halten Sie den ausführlichen [
 | Eingebettetes 2.0-Laravel | PHP-SDK-Dienstmodus | Die Anwendung soll die Orchestrierungslaufzeit nicht mehr verwalten oder benötigt eine gemeinsame/mehrsprachige Laufzeitgrenze. | Neue Starts nach Bereitschaft der Worker an die Dienstlaufzeit leiten. Eingebettete Läufe an ihrem Ursprungsort abschließen lassen oder für selbst gehosteten Server das explizite Importverfahren für geeignete eingebettete v2-Läufe verwenden. |
 
 Prüfen Sie vor der Zielwahl die [veröffentlichten Laravel-Supportlinien](./compatibility.md#laravel-support).
-Das aktuelle eingebettete Paket benötigt Laravel 12.72 oder 13.41 und passendes
+Das aktuelle eingebettete Paket benötigt Laravel 12.77.0 oder 13.46.0 und passendes
 PHP. Die Laravel-Bridge im Dienstmodus folgt ihren [eigenen PHP-SDK-Anforderungen](./polyglot/php.md#requirements).
 Der reine Dienstmodus-Client behält PHP 8.1 bei. PHP-SDK 3.9.x behält seinen
 früheren Laravel-10–13-Bridge-Vertrag. Eine ältere v1-Anwendung benötigt
@@ -309,7 +309,7 @@ Unterstützte Laravel-Versionen erkennen den Provider automatisch. Bei einer nic
 <?php
 
 return [
-    'runtime_url' => env('DURABLE_WORKFLOW_RUNTIME_URL', 'http://localhost:8080'),
+    'runtime_url' => env('DURABLE_WORKFLOW_SERVER_URL', 'http://localhost:8080'),
     'namespace' => env('DURABLE_WORKFLOW_NAMESPACE', 'production'),
     'task_queue' => env('DURABLE_WORKFLOW_TASK_QUEUE', 'orders'),
     'handlers' => [
@@ -416,10 +416,10 @@ Starten Sie den Worker ausschließlich mit seinem Worker-Rollen-Zugangsmerkmal:
 <!-- docs-example id="laravel.adoption.service.worker" -->
 ```bash
 php artisan vendor:publish --tag=durable-workflow-config
-env -u DURABLE_WORKFLOW_TOKEN \
+env -u DURABLE_WORKFLOW_AUTH_TOKEN \
   -u DURABLE_WORKFLOW_CLIENT_TOKEN \
   -u DURABLE_WORKFLOW_WORKER_TOKEN \
-  DURABLE_WORKFLOW_RUNTIME_URL="$RUNTIME_URL" \
+  DURABLE_WORKFLOW_SERVER_URL="$SERVER_URL" \
   DURABLE_WORKFLOW_NAMESPACE=production \
   DURABLE_WORKFLOW_TASK_QUEUE=orders \
   php artisan config:cache
@@ -430,7 +430,7 @@ env -u DURABLE_WORKFLOW_CLIENT_TOKEN \
 
 Ohne Überschreibung durch `--queue` fragt der Artisan-Worker die konfigurierte Aufgabenwarteschlange `orders` ab. Seine Diagnose zu Registrierung und Polling nennt vor dem normalen Polling Laufzeit, Namespace, Warteschlange, mit Attributen versehene Workflow-/Aktivitätstypen und Worker-Zugangsrolle.
 
-Anwendungs-/Web-/Warteschlangenprozesse erhalten stattdessen `DURABLE_WORKFLOW_CLIENT_TOKEN` und keinen Worker-Token. Selbsthosting-Operatoren können `DURABLE_WORKFLOW_TOKEN` verwenden, wenn ein Zugangsmerkmal bewusst für beide Rollen autorisiert ist.
+Anwendungs-/Web-/Warteschlangenprozesse erhalten stattdessen `DURABLE_WORKFLOW_CLIENT_TOKEN` und keinen Worker-Token. Selbsthosting-Operatoren können `DURABLE_WORKFLOW_AUTH_TOKEN` verwenden, wenn ein Zugangsmerkmal bewusst für beide Rollen autorisiert ist. Das sind die [Umgebungsvariablen, die alle SDKs gemeinsam verwenden](./polyglot/sdk-environment.md); die Bridge liest sie ab PHP-SDK 3.51.0.
 
 Der SDK-Worker schreibt Diagnosen zu Lebenszyklus, Wiederholung, Handlerfehler und Herunterfahren über Laravels PSR-Logger und sendet `DurableWorkflow\Bridge\Event\WorkerDiagnosticEvent` über Laravel-Ereignisse. Geschäftsaktivitäten können den injizierten Logger und Ereignisdispatcher wie oben weiterverwenden.
 
