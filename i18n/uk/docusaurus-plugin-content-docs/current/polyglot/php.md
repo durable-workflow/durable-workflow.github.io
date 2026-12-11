@@ -62,8 +62,8 @@ README застосунку перелічує файли, з яких варт�
 ## Вимоги {#requirements}
 
 - PHP 8.1 або новіший для SDK, не прив'язаного до фреймворку
-- Для мосту Laravel сервісного режиму в PHP SDK 3.10 і новіших: PHP 8.2 або
-  новіший та Laravel 12.72 або новіший у 12.x, або Laravel 13.41 чи новіший у 13.x
+- Для мосту Laravel сервісного режиму в PHP SDK 3.51.0 і новіших: PHP 8.2 або
+  новіший та Laravel 12.77.0 або новіший у 12.x, або Laravel 13.46.0 чи новіший у 13.x
   з PHP 8.3 або новішим
 - Доступний [самостійно розгорнутий Server](/docs/polyglot/server/) або підготовлений
 
@@ -360,6 +360,10 @@ Worker автоматично оголошує `workflow_entry_arguments_validat
 Той самий пакет містить офіційні інтеграції
 [Laravel service mode](https://github.com/durable-workflow/sdk-php#laravel-service-mode)
 та [Symfony service mode](https://github.com/durable-workflow/sdk-php#symfony-service-mode).
+
+Починаючи з PHP SDK 3.51.0, міст Laravel читає
+[змінні середовища, спільні для всіх SDK](./sdk-environment.md): URL Server,
+облікові дані, namespace і task queue.
 
 Ці інтеграції відрізняються від
 [вбудованих Laravel workflows](/docs/installation/), де

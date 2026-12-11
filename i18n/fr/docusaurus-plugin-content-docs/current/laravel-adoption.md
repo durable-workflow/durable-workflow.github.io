@@ -41,7 +41,7 @@ choisi ici votre politique de transition.
 
 Consultez les [branches publiées compatibles avec Laravel](./compatibility.md#laravel-support)
 avant de choisir la destination. Le paquet embarqué actuel exige Laravel
-12.72 ou 13.41 et une version PHP compatible. Le pont Laravel en mode service
+12.77.0 ou 13.46.0 et une version PHP compatible. Le pont Laravel en mode service
 suit les [exigences propres au SDK PHP](./polyglot/php.md#requirements). Le client
 de base en mode service conserve PHP 8.1. Le SDK PHP 3.9.x conserve son contrat
 de pont antérieur pour Laravel 10–13. Une ancienne application v1 peut nécessiter
@@ -346,7 +346,7 @@ worker. Publiez la configuration et listez les classes de gestionnaire munies d'
 <?php
 
 return [
-    'runtime_url' => env('DURABLE_WORKFLOW_RUNTIME_URL', 'http://localhost:8080'),
+    'runtime_url' => env('DURABLE_WORKFLOW_SERVER_URL', 'http://localhost:8080'),
     'namespace' => env('DURABLE_WORKFLOW_NAMESPACE', 'production'),
     'task_queue' => env('DURABLE_WORKFLOW_TASK_QUEUE', 'orders'),
     'handlers' => [
@@ -457,10 +457,10 @@ Démarrez le worker avec seulement son identifiant de rôle worker :
 <!-- docs-example id="laravel.adoption.service.worker" -->
 ```bash
 php artisan vendor:publish --tag=durable-workflow-config
-env -u DURABLE_WORKFLOW_TOKEN \
+env -u DURABLE_WORKFLOW_AUTH_TOKEN \
   -u DURABLE_WORKFLOW_CLIENT_TOKEN \
   -u DURABLE_WORKFLOW_WORKER_TOKEN \
-  DURABLE_WORKFLOW_RUNTIME_URL="$RUNTIME_URL" \
+  DURABLE_WORKFLOW_SERVER_URL="$SERVER_URL" \
   DURABLE_WORKFLOW_NAMESPACE=production \
   DURABLE_WORKFLOW_TASK_QUEUE=orders \
   php artisan config:cache
@@ -476,8 +476,10 @@ début de l'interrogation normale.
 
 Les processus applicatifs/web/de file reçoivent au contraire
 `DURABLE_WORKFLOW_CLIENT_TOKEN` sans jeton worker. En auto-hébergement, les
-opérateurs peuvent utiliser `DURABLE_WORKFLOW_TOKEN` si un même identifiant est
-volontairement autorisé pour les deux rôles.
+opérateurs peuvent utiliser `DURABLE_WORKFLOW_AUTH_TOKEN` si un même identifiant
+est volontairement autorisé pour les deux rôles. Ce sont les
+[variables d’environnement communes à tous les SDK](./polyglot/sdk-environment.md),
+que le pont lit à partir du SDK PHP 3.51.0.
 
 Le worker SDK écrit les diagnostics de cycle de vie, tentative, échec de
 gestionnaire et arrêt via le logger PSR Laravel et émet

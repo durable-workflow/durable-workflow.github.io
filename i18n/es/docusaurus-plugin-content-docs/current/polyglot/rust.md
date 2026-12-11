@@ -74,6 +74,12 @@ O declara el mismo requisito cualificado directamente en `Cargo.toml`:
 
 El crate requiere Rust 1.86 o posterior. Sus metadatos registran la versión de Server utilizada para cualificar esa versión del SDK, el protocolo de workers predeterminado y mínimo y el plano de control 2. La compatibilidad con un Server posterior se verifica por separado. Durante el despliegue, utiliza los manifiestos de protocolo y las capacidades anunciadas por `GET /api/cluster/info`.
 
+El SDK principal no lee variables de entorno: pasa la URL del Server, las
+credenciales y el namespace a `Client::builder`. Las aplicaciones que los lean
+del entorno deben usar los [nombres compartidos por todos los SDK](./sdk-environment.md).
+La [integración `durable-workflow-laravel`](./rust-coming-from-laravel-workflows.md)
+lee esos nombres a partir de la versión 0.7.0.
+
 Server negocia las cabeceras del protocolo de workers dentro de la versión principal `1`: si anuncia `1.N`, solo acepta una cabecera de worker `1.M` cuando `M <= N`. El SDK de Rust 3.5.0 utiliza por defecto `X-Durable-Workflow-Protocol-Version: 1.20` y exige un servidor que anuncie `1.20` o posterior. Para un Server anterior compatible, selecciona `WorkerProtocolVersion::V119` mediante `worker_protocol_version` en el builder del cliente. El SDK 3.4.x utiliza `1.19` por defecto. El perfil opcional de cancelación cooperativa exige `1.20` y rechaza una selección explícita de `1.19`.
 
 La negociación rechaza las incompatibilidades. Se rechaza una cabecera ausente o malformada, otra versión principal o una versión menor del worker superior a la anunciada por el servidor. Las versiones del SDK y de Server se gestionan por separado. Sus manifiestos de protocolo en runtime determinan la compatibilidad.

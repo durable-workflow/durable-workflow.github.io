@@ -255,6 +255,9 @@ func chargeCard(ctx context.Context, input ChargeInput) (string, error) {
 дублікати імен і колізії псевдонімів. Помилка колізії називає обидва місця
 реєстрації.
 
+Go SDK не читає змінних середовища. Наведені нижче приклади читають
+[назви, спільні для всіх SDK](./sdk-environment.md), і передають значення явно.
+
 ```go
 package main
 
@@ -287,8 +290,8 @@ func main() {
 	}
 
 	w := worker.New(&registry, worker.RegistrationConfig{
-		Endpoint:        os.Getenv("DW_ENDPOINT"),
-		Token:           os.Getenv("DW_AUTH_TOKEN"),
+		Endpoint:        os.Getenv("DURABLE_WORKFLOW_SERVER_URL"),
+		Token:           os.Getenv("DURABLE_WORKFLOW_AUTH_TOKEN"),
 		TaskQueue:       "orders",
 		WorkerID:        "orders-worker-1",
 		ShutdownTimeout: 20 * time.Second,
@@ -326,8 +329,8 @@ worker у тому самому namespace. Для скриптів і тесті
 
 ```go
 sdk, err := client.New(client.Config{
-	Endpoint: os.Getenv("DW_ENDPOINT"),
-	Token:    os.Getenv("DW_AUTH_TOKEN"),
+	Endpoint: os.Getenv("DURABLE_WORKFLOW_SERVER_URL"),
+	Token:    os.Getenv("DURABLE_WORKFLOW_AUTH_TOKEN"),
 })
 if err != nil {
 	return err
@@ -554,13 +557,13 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 ## Інтеграція з Laravel Go {#laravel-go}
 
-[Попередня версія інтеграції з Laravel Go](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.4.0) підключає застосунок Laravel Go до Durable Workflow. Потрібна версія Go 1.27 або новіша. Створіть застосунок, перегляньте зміни інсталятора й застосуйте їх.
+[Попередня версія інтеграції з Laravel Go](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.10.0) підключає застосунок Laravel Go до Durable Workflow. Потрібна версія Go 1.27 або новіша. Створіть застосунок, перегляньте зміни інсталятора й застосуйте їх.
 
 ```sh
 laravel new --go my-app
 cd my-app
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.4.0 --dry-run
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.4.0
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.10.0 --dry-run
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.10.0
 ```
 
 Інсталятор реєструє пакет і створює функцію `durable.Register` для ваших робочих процесів і дій. Додайте до неї обробники й [налаштуйте базу даних застосунку Laravel](https://laravel.com/go/docs/installation#databases-and-migrations). Запустіть локальний сервер Durable Workflow в одному терміналі.
@@ -575,9 +578,9 @@ dw server:start-dev
 laravel dev
 ```
 
-Laravel запускає воркер і перезапускає його після змін у коді Go. Під час завершення роботи воркер припиняє опитування черги й дає поточним завданням час завершитися. Типова черга завдань — `default`. Локальні облікові дані, власну конфігурацію запуску й обробники запитів описано в [посібнику з ручного налаштування](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.4.0/integrations/laravel#manual-setup) та [прикладі погодження](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.4.0/integrations/laravel/examples/approval).
+Інтеграція читає [спільні змінні середовища SDK](./sdk-environment.md). Laravel запускає воркер і перезапускає його після змін у коді Go. Під час завершення роботи воркер припиняє опитування черги й дає поточним завданням час завершитися. Типова черга завдань — `default`. Локальні облікові дані, власну конфігурацію запуску й обробники запитів описано в [посібнику з ручного налаштування](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.10.0/integrations/laravel#manual-setup) та [прикладі погодження](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.10.0/integrations/laravel/examples/approval).
 
-Для погоджень, надісланих електронною поштою, можна використовувати підписане посилання на сигнал. Відкриття посилання показує форму підтвердження. Повторне надсилання форми записує лише один сигнал для вибраного запуску. [Підписані посилання на сигнали](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.4.0/integrations/laravel/README.md#signed-signal-links)
+Для погоджень, надісланих електронною поштою, можна використовувати підписане посилання на сигнал. Відкриття посилання показує форму підтвердження. Повторне надсилання форми записує лише один сигнал для вибраного запуску. [Підписані посилання на сигнали](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.10.0/integrations/laravel/README.md#signed-signal-links)
 
 ## Дивіться також {#further-reading}
 

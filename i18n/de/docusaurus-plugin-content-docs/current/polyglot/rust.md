@@ -103,6 +103,13 @@ Worker-Protokolls sowie Control Plane 2 fest. Kompatibilität mit einem neueren
 Server wird separat geprüft. Verwenden Sie bei der Bereitstellung die unter
 `GET /api/cluster/info` gemeldeten Protokollmanifeste und Fähigkeiten.
 
+Das Kern-SDK liest keine Umgebungsvariablen: Übergeben Sie Server-URL,
+Zugangsdaten und Namespace an `Client::builder`. Anwendungen, die diese Werte
+aus der Umgebung lesen, sollten die [Namen verwenden, die alle SDKs gemeinsam
+verwenden](./sdk-environment.md). Die
+[Integration `durable-workflow-laravel`](./rust-coming-from-laravel-workflows.md)
+liest diese Namen ab Version 0.7.0.
+
 Server handelt Worker-Protokoll-Header innerhalb von Hauptversion `1` aus:
 Ein Server mit `1.N` akzeptiert den Worker-Header `1.M` nur bei `M <= N`.
 Rust SDK 3.5.0 verwendet standardmäßig

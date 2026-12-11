@@ -2051,6 +2051,22 @@ client = Client(
 
 将 `namespace` 参数设为共享 Server 为团队配置的租户命名空间，并使用为该命名空间签发的凭据。Server 运维人员管理命名空间创建；详情见 [Server 指南](/docs/polyglot/server)。
 
+若不想在代码中写入 URL、凭据和命名空间，请设置[所有 SDK 共用的环境变量](./sdk-environment.md)，并使用 `Client.from_env()` 构建客户端。这需要 Python SDK 2.44.0 或更高版本。`EnvironmentConfig.from_env()` 会返回解析后的值，包括任务队列：
+
+```python
+from durable_workflow import Client, EnvironmentConfig, Worker
+
+config = EnvironmentConfig.from_env()
+async with Client.from_env() as client:
+    worker = Worker(
+        client,
+        task_queue=config.task_queue or "orders",
+        workflows=[OrderWorkflow],
+    )
+```
+
+传给 `from_env()` 的参数优先于环境变量，其他关键字参数会原样传给构造函数。`durable_workflow.sync.Client.from_env()` 为同步客户端提供相同功能。直接构造 `Client(...)` 不会读取任何环境变量。
+
 ## 工作流列表与历史页面 {#workflow-list-and-history-pages}
 
 所选稳定版 Python SDK 提供惰性迭代器 `Client.iter_workflows`、`Client.iter_history` 和 `WorkflowHandle.iter_history`。使用 `async for` 可按 Server 顺序读取工作流运行或历史事件字典。请参阅 [SDK 提供的示例与分页参考](https://python.durable-workflow.com/sdk-reference/#whole-run-histories-and-workflow-lists)和[已发布客户端源码](https://github.com/durable-workflow/sdk-python/blob/2.17.2/src/durable_workflow/client.py)。

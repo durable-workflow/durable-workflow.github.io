@@ -61,8 +61,8 @@ completa de responsabilidades.
 ## Requisitos {#requirements}
 
 - PHP 8.1 ou posterior para o SDK independente de framework
-- Para a ponte Laravel do modo de serviço no SDK PHP 3.10 e posteriores: PHP 8.2
-  ou posterior e Laravel 12.72 ou posterior na 12.x, ou Laravel 13.41 ou
+- Para a ponte Laravel do modo de serviço no SDK PHP 3.51.0 e posteriores: PHP
+  8.2 ou posterior e Laravel 12.77.0 ou posterior na 12.x, ou Laravel 13.46.0 ou
   posterior na 13.x com PHP 8.3 ou posterior
 - Um [Server sob sua administração](/docs/polyglot/server/) acessível ou
 
@@ -365,6 +365,10 @@ Inspecione o original com `Client::describeWorkflow($workflowId, $runId)` e o en
 O mesmo pacote distribui integrações de primeira parte para
 [modo de serviço Laravel](https://github.com/durable-workflow/sdk-php#laravel-service-mode)
 e [modo de serviço Symfony](https://github.com/durable-workflow/sdk-php#symfony-service-mode).
+
+A partir do SDK PHP 3.51.0, a ponte Laravel lê as
+[variáveis de ambiente compartilhadas por todos os SDKs](./sdk-environment.md)
+para a URL do Server, as credenciais, o namespace e a fila de tarefas.
 
 Essas integrações são distintas de
 [workflows Laravel embarcados](/docs/installation/), nos quais

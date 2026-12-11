@@ -2472,6 +2472,29 @@ und verwenden Sie dessen ausgestellte Zugangsdaten. Der Server-Betrieb
 verwaltet die Namespace-Erstellung. Details stehen im
 [Server-Leitfaden](/docs/polyglot/server).
 
+Um URL, Zugangsdaten und Namespace aus dem Code herauszuhalten, setzen Sie die
+[Umgebungsvariablen, die alle SDKs gemeinsam verwenden](./sdk-environment.md),
+und erstellen den Client mit `Client.from_env()`. Dafür ist Python SDK 2.44.0
+oder neuer nötig. `EnvironmentConfig.from_env()` liefert die aufgelösten Werte
+einschließlich der Task-Queue:
+
+```python
+from durable_workflow import Client, EnvironmentConfig, Worker
+
+config = EnvironmentConfig.from_env()
+async with Client.from_env() as client:
+    worker = Worker(
+        client,
+        task_queue=config.task_queue or "orders",
+        workflows=[OrderWorkflow],
+    )
+```
+
+An `from_env()` übergebene Argumente haben Vorrang vor der Umgebung, weitere
+Schlüsselwortargumente gehen unverändert an den Konstruktor.
+`durable_workflow.sync.Client.from_env()` macht dasselbe für den synchronen
+Client. Wer `Client(...)` direkt erzeugt, liest keine Umgebungsvariablen.
+
 Setzen Sie keine selbst gehostete Server-Adresse ein.
 
 ## Seiten für Workflow-Listen und Verlauf {#workflow-list-and-history-pages}

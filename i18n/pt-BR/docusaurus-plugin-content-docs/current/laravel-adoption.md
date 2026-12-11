@@ -39,8 +39,8 @@ depois de escolher a política de transição aqui.
 | Laravel 2.0 integrado | SDK PHP em modo de serviço | A aplicação deve deixar de ser responsável pelo runtime de orquestração ou precisa de uma fronteira de runtime compartilhada/entre linguagens. | Direcione novos inícios ao runtime de serviço depois que seus workers estiverem prontos. Deixe as execuções integradas terminarem onde começaram, ou use o procedimento explícito de importação de execuções elegíveis da v2 integrada para Server sob sua administração. |
 
 Confira as [linhas publicadas de suporte ao Laravel](./compatibility.md#laravel-support)
-antes de escolher o destino. O pacote embutido atual exige Laravel 12.72 ou
-13.41 e PHP compatível. A ponte Laravel do modo de serviço segue seus
+antes de escolher o destino. O pacote embutido atual exige Laravel 12.77.0 ou
+13.46.0 e PHP compatível. A ponte Laravel do modo de serviço segue seus
 [próprios requisitos do SDK PHP](./polyglot/php.md#requirements). O cliente básico
 do modo de serviço continua aceitando PHP 8.1. O SDK PHP 3.9.x mantém seu contrato
 anterior da ponte Laravel 10–13. Uma aplicação v1 antiga pode precisar atualizar
@@ -344,7 +344,7 @@ Publique a configuração do pacote e liste as classes de handlers com atributos
 <?php
 
 return [
-    'runtime_url' => env('DURABLE_WORKFLOW_RUNTIME_URL', 'http://localhost:8080'),
+    'runtime_url' => env('DURABLE_WORKFLOW_SERVER_URL', 'http://localhost:8080'),
     'namespace' => env('DURABLE_WORKFLOW_NAMESPACE', 'production'),
     'task_queue' => env('DURABLE_WORKFLOW_TASK_QUEUE', 'orders'),
     'handlers' => [
@@ -456,10 +456,10 @@ Inicie o worker apenas com sua credencial do papel de worker:
 <!-- docs-example id="laravel.adoption.service.worker" -->
 ```bash
 php artisan vendor:publish --tag=durable-workflow-config
-env -u DURABLE_WORKFLOW_TOKEN \
+env -u DURABLE_WORKFLOW_AUTH_TOKEN \
   -u DURABLE_WORKFLOW_CLIENT_TOKEN \
   -u DURABLE_WORKFLOW_WORKER_TOKEN \
-  DURABLE_WORKFLOW_RUNTIME_URL="$RUNTIME_URL" \
+  DURABLE_WORKFLOW_SERVER_URL="$SERVER_URL" \
   DURABLE_WORKFLOW_NAMESPACE=production \
   DURABLE_WORKFLOW_TASK_QUEUE=orders \
   php artisan config:cache
@@ -475,8 +475,10 @@ de worker antes do início das consultas normais.
 
 Processos de aplicação/web/fila recebem `DURABLE_WORKFLOW_CLIENT_TOKEN`, e não
 o token de worker. Operadores sob sua administração podem usar
-`DURABLE_WORKFLOW_TOKEN` quando uma credencial for intencionalmente autorizada
-para ambos os papéis.
+`DURABLE_WORKFLOW_AUTH_TOKEN` quando uma credencial for intencionalmente
+autorizada para ambos os papéis. Estas são as
+[variáveis de ambiente compartilhadas por todos os SDKs](./polyglot/sdk-environment.md),
+que a ponte lê a partir do SDK PHP 3.51.0.
 
 O worker do SDK grava diagnósticos de ciclo de vida, novas tentativas, falhas
 de handlers e encerramento pelo logger PSR do Laravel e despacha

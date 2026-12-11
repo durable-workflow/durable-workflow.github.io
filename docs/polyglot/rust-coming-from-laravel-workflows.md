@@ -195,10 +195,11 @@ fn main() -> std::process::ExitCode {
 
 `register_typed_laravel_activity` runs each attempt in a Laravel application scope. The activity can use `laravel::resolve`, the database and config. Use `register_laravel_activity` for a dynamic JSON handler. A `laravel::Error` becomes a retryable `LaravelActivityError` with the fixed message `Laravel activity failed`. Return an `ActivityError` to choose its public type, message and retry marker. An SDK error for a lost activity claim keeps the SDK's existing settlement.
 
-Configure the connection with `DURABLE_WORKFLOW_RUNTIME_URL`, `DURABLE_WORKFLOW_NAMESPACE`,
-`DURABLE_WORKFLOW_TASK_QUEUE` and the credential variables `DURABLE_WORKFLOW_TOKEN`,
-`DURABLE_WORKFLOW_CLIENT_TOKEN` and `DURABLE_WORKFLOW_WORKER_TOKEN`. The settings form the
-`DurableWorkflowConfig` section. The application's client never receives the worker token, so
+Configure the connection with the [environment variables shared by every SDK](./sdk-environment.md):
+`DURABLE_WORKFLOW_SERVER_URL`, `DURABLE_WORKFLOW_NAMESPACE`, `DURABLE_WORKFLOW_TASK_QUEUE`
+and the credential variables `DURABLE_WORKFLOW_AUTH_TOKEN`, `DURABLE_WORKFLOW_CLIENT_TOKEN`
+and `DURABLE_WORKFLOW_WORKER_TOKEN`. Integration 0.7.0 and later read these names. The
+settings form the `DurableWorkflowConfig` section. The application's client never receives the worker token, so
 a web process can run without the worker credential. The
 [crate README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)
 lists every setting and its default.
@@ -219,7 +220,7 @@ laravel durable-workflow:work
 
 With `APP_ENV=local` and a loopback runtime, the integration uses the Server's development
 credential when all three Durable Workflow credential settings are absent. For a remote
-runtime, set `DURABLE_WORKFLOW_RUNTIME_URL` and the credential for each process. An
+runtime, set `DURABLE_WORKFLOW_SERVER_URL` and the credential for each process. An
 authentication error names the runtime, namespace and credential setting to check.
 
 ## Run a worker {#run-a-worker}

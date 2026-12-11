@@ -58,8 +58,8 @@ y ejecuta el trabajo mediante sus colas Laravel. Consulta
 ## Requisitos {#requirements}
 
 - PHP 8.1 o posterior para el SDK independiente del framework
-- Para el puente Laravel de modo servicio en el SDK PHP 3.10 y posteriores: PHP
-  8.2 o posterior y Laravel 12.72 o posterior en 12.x, o Laravel 13.41 o
+- Para el puente Laravel de modo servicio en el SDK PHP 3.51.0 y posteriores: PHP
+  8.2 o posterior y Laravel 12.77.0 o posterior en 12.x, o Laravel 13.46.0 o
   posterior en 13.x con PHP 8.3 o posterior
 - Un [Server autohospedado](/docs/polyglot/server/) accesible o un
 
@@ -364,6 +364,10 @@ Inspeccione el original con `Client::describeWorkflow($workflowId, $runId)` y el
 El mismo paquete incluye puentes oficiales de
 [modo servicio para Laravel](https://github.com/durable-workflow/sdk-php#laravel-service-mode)
 y [modo servicio para Symfony](https://github.com/durable-workflow/sdk-php#symfony-service-mode).
+
+Desde el SDK PHP 3.51.0, el puente Laravel lee las
+[variables de entorno compartidas por todos los SDK](./sdk-environment.md) para la
+URL del Server, las credenciales, el namespace y la cola de tareas.
 
 Estos puentes se distinguen de los [workflows integrados en Laravel](/docs/installation/),
 donde `durable-workflow/workflow` hace que la propia aplicación posea el estado

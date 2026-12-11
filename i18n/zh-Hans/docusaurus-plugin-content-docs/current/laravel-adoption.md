@@ -33,7 +33,7 @@ keywords:
 | 2.0 嵌入式 Laravel | PHP SDK 服务模式 | 应用应不再拥有编排运行时，或需要共享/多语言运行时边界。 | 服务 Worker 就绪后，将新启动路由到服务运行时。嵌入运行实例在原处排空，或对自托管 Server 使用明确的符合条件的嵌入 v2 导入流程。 |
 
 选择目标前，请查看[已发布的 Laravel 支持范围](./compatibility.md#laravel-support)。
-当前嵌入式包需要 Laravel 12.72 或 13.41 以及兼容的 PHP。服务模式 Laravel 桥接遵循
+当前嵌入式包需要 Laravel 12.77.0 或 13.46.0 以及兼容的 PHP。服务模式 Laravel 桥接遵循
 [PHP SDK 的独立要求](./polyglot/php.md#requirements)。基础服务模式客户端仍支持 PHP 8.1。
 PHP SDK 3.9.x 保留其此前的 Laravel 10 至 13 桥接契约。旧版 v1 应用可能需要先升级框架
 才能迁移到任一当前版本线。升级期间须保留原 v1 运行时及其未完成的运行。
@@ -303,7 +303,7 @@ composer require %%artifact.publishedPhpSdkComposerPackage%%
 <?php
 
 return [
-    'runtime_url' => env('DURABLE_WORKFLOW_RUNTIME_URL', 'http://localhost:8080'),
+    'runtime_url' => env('DURABLE_WORKFLOW_SERVER_URL', 'http://localhost:8080'),
     'namespace' => env('DURABLE_WORKFLOW_NAMESPACE', 'production'),
     'task_queue' => env('DURABLE_WORKFLOW_TASK_QUEUE', 'orders'),
     'handlers' => [
@@ -408,10 +408,10 @@ final class StartOrderFulfillment
 <!-- docs-example id="laravel.adoption.service.worker" -->
 ```bash
 php artisan vendor:publish --tag=durable-workflow-config
-env -u DURABLE_WORKFLOW_TOKEN \
+env -u DURABLE_WORKFLOW_AUTH_TOKEN \
   -u DURABLE_WORKFLOW_CLIENT_TOKEN \
   -u DURABLE_WORKFLOW_WORKER_TOKEN \
-  DURABLE_WORKFLOW_RUNTIME_URL="$RUNTIME_URL" \
+  DURABLE_WORKFLOW_SERVER_URL="$SERVER_URL" \
   DURABLE_WORKFLOW_NAMESPACE=production \
   DURABLE_WORKFLOW_TASK_QUEUE=orders \
   php artisan config:cache
@@ -422,7 +422,7 @@ env -u DURABLE_WORKFLOW_CLIENT_TOKEN \
 
 没有 `--queue` 覆盖时，Artisan Worker 轮询配置的 `orders` 任务队列。其“已注册并开始轮询”诊断会在正常轮询开始前列出运行时、命名空间、队列、带属性标记的工作流/活动类型和 Worker 凭据角色。
 
-应用/Web/队列进程则接收 `DURABLE_WORKFLOW_CLIENT_TOKEN`，不接收 Worker 令牌。自托管操作人员有意授权一个凭据承担两种角色时，可使用 `DURABLE_WORKFLOW_TOKEN`。
+应用/Web/队列进程则接收 `DURABLE_WORKFLOW_CLIENT_TOKEN`，不接收 Worker 令牌。自托管操作人员有意授权一个凭据承担两种角色时，可使用 `DURABLE_WORKFLOW_AUTH_TOKEN`。这些是[所有 SDK 共用的环境变量](./polyglot/sdk-environment.md)，桥接从 PHP SDK 3.51.0 起读取它们。
 
 SDK Worker 通过 Laravel PSR logger 输出生命周期、重试、处理器失败和关闭诊断，并通过 Laravel 事件分发 `DurableWorkflow\Bridge\Event\WorkerDiagnosticEvent`。业务活动可以继续使用上文中的注入式 logger 和事件 dispatcher。
 

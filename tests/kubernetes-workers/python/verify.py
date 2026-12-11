@@ -10,8 +10,8 @@ from durable_workflow import Client
 
 async def main():
     async with Client(
-        os.environ["DW_SERVER_URL"],
-        namespace=os.environ["DW_NAMESPACE"],
+        os.environ["DURABLE_WORKFLOW_SERVER_URL"],
+        namespace=os.environ["DURABLE_WORKFLOW_NAMESPACE"],
         token="website336-control",
         timeout=5,
     ) as client:

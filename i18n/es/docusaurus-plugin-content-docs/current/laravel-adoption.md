@@ -40,7 +40,7 @@ elegir aquí la política de transición.
 
 Consulta las [líneas publicadas compatibles con Laravel](./compatibility.md#laravel-support)
 antes de elegir un destino. El paquete integrado actual requiere Laravel
-12.72 o 13.41 y un PHP compatible. El puente Laravel de modo servicio sigue
+12.77.0 o 13.46.0 y un PHP compatible. El puente Laravel de modo servicio sigue
 sus [propios requisitos del SDK PHP](./polyglot/php.md#requirements). El cliente
 básico de modo servicio mantiene PHP 8.1. El SDK PHP 3.9.x conserva su contrato
 anterior del puente para Laravel 10–13. Una aplicación v1 antigua puede
@@ -342,7 +342,7 @@ configuración y enumera las clases de manejadores con atributos:
 <?php
 
 return [
-    'runtime_url' => env('DURABLE_WORKFLOW_RUNTIME_URL', 'http://localhost:8080'),
+    'runtime_url' => env('DURABLE_WORKFLOW_SERVER_URL', 'http://localhost:8080'),
     'namespace' => env('DURABLE_WORKFLOW_NAMESPACE', 'production'),
     'task_queue' => env('DURABLE_WORKFLOW_TASK_QUEUE', 'orders'),
     'handlers' => [
@@ -452,10 +452,10 @@ Inicia el worker solo con su credencial de rol worker:
 <!-- docs-example id="laravel.adoption.service.worker" -->
 ```bash
 php artisan vendor:publish --tag=durable-workflow-config
-env -u DURABLE_WORKFLOW_TOKEN \
+env -u DURABLE_WORKFLOW_AUTH_TOKEN \
   -u DURABLE_WORKFLOW_CLIENT_TOKEN \
   -u DURABLE_WORKFLOW_WORKER_TOKEN \
-  DURABLE_WORKFLOW_RUNTIME_URL="$RUNTIME_URL" \
+  DURABLE_WORKFLOW_SERVER_URL="$SERVER_URL" \
   DURABLE_WORKFLOW_NAMESPACE=production \
   DURABLE_WORKFLOW_TASK_QUEUE=orders \
   php artisan config:cache
@@ -469,8 +469,10 @@ sondeo normal, su diagnóstico de registro y sondeo identifica entorno, namespac
 cola, tipos de workflow/actividad con atributos y rol de la credencial.
 
 Los procesos de aplicación/web/colas reciben `DURABLE_WORKFLOW_CLIENT_TOKEN`,
-sin token de worker. En alojamiento propio se puede usar `DURABLE_WORKFLOW_TOKEN`
-cuando se autoriza deliberadamente una credencial para ambos roles.
+sin token de worker. En alojamiento propio se puede usar `DURABLE_WORKFLOW_AUTH_TOKEN`
+cuando se autoriza deliberadamente una credencial para ambos roles. Son las
+[variables de entorno compartidas por todos los SDK](./polyglot/sdk-environment.md),
+que el puente lee a partir del SDK PHP 3.51.0.
 
 El worker SDK escribe diagnósticos de ciclo de vida, reintentos, fallos y cierre
 mediante el logger PSR y despacha

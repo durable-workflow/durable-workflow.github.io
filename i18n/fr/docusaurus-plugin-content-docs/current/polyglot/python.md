@@ -2470,6 +2470,29 @@ Définissez `namespace` sur l'espace provisionné pour votre équipe et utilisez
 ses identifiants. L'opérateur Server gère sa création. Consultez le
 [guide Server](/docs/polyglot/server).
 
+Pour garder l'URL, les identifiants et l'espace de noms hors du code, définissez
+les [variables d'environnement communes à tous les SDK](./sdk-environment.md) et
+construisez le client avec `Client.from_env()`. Il nécessite le SDK Python 2.44.0
+ou ultérieur. `EnvironmentConfig.from_env()` renvoie les valeurs résolues, y
+compris la file de tâches :
+
+```python
+from durable_workflow import Client, EnvironmentConfig, Worker
+
+config = EnvironmentConfig.from_env()
+async with Client.from_env() as client:
+    worker = Worker(
+        client,
+        task_queue=config.task_queue or "orders",
+        workflows=[OrderWorkflow],
+    )
+```
+
+Les arguments passés à `from_env()` l'emportent sur l'environnement, et les
+autres arguments nommés sont transmis au constructeur.
+`durable_workflow.sync.Client.from_env()` fait de même pour le client synchrone.
+Construire `Client(...)` directement ne lit aucune variable d'environnement.
+
 Définissez `control_token` sur l'identifiant
 runtime client et `worker_token` sur celui du worker. Ne remplacez pas son adresse par un Server auto-hébergé.
 
