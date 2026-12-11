@@ -65,4 +65,4 @@ Sticky 亲和性不会为缓存所有者预留就绪任务，也不给它匹配�
 
 已发布的[跨 SDK 场景清单](/platform-conformance/portable-worker-affinity-runtime-scenarios.json)覆盖能力声明真实性、本地活动重放、会话持有者丢失与重新获取、sticky 命中与驱逐、Worker 替换、强制冷重放和零配置工作流。
 
-嵌入式 Laravel 实现参阅[本地活动](/docs/features/local-activities)、[Worker 会话](/docs/features/worker-sessions)和 [Sticky 执行](/docs/features/sticky-execution)。这些 API 属于 Workflow 包，服务模式 Worker 应使用对应 SDK 的 API。
+服务模式 Worker 应使用对应 SDK 的 API。

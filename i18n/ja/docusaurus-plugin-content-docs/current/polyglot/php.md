@@ -30,7 +30,7 @@ Sample App を使わず既存プロジェクトへ SDK を追加したい利用�
 
 段階的なオンボーディング、フレームワークごとの手順、テスト、デプロイ、トラブルシューティングには、執筆された [PHP 開発者ポータル](https://php.durable-workflow.com/)を使います。正確なコンストラクターシグネチャ、戻り値の型、例外クラスには、別の[生成 API リファレンス](https://php.durable-workflow.com/api/)を使います。ポータルの[機械可読契約](https://php.durable-workflow.com/quickstart-contract.json)は、パッケージ、ランタイム形式、ロール認証情報、同梱ソースファイル、期待結果、公開成果物のスモークテストを、1つのテスト済み経路として特定します。
 
-別の組み込み Laravel 経路には `durable-workflow/workflow` を使います。アプリケーションが既存のデータベースにワークフロー状態を所有し、Laravel キューで処理を実行します。所有権の完全な比較は[デプロイモード](/docs/polyglot/deployment-modes/)を参照してください。
+組み込み Laravel ライブラリ（`durable-workflow/workflow`）または Workflow v1 からアプリケーションを移行する場合は、[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってください。
 
 ## 要件 {#requirements}
 
@@ -199,8 +199,8 @@ if ($selected->key === 'deadline') {
 
 ### 期間指定 {#durations}
 
-PHP SDK 3.9.0 以降、ワークフローのタイマーとタイムアウトは組み込み Laravel パッケージと同じ
-期間の形式を受け付けます。`sleep()`、`deferTimer()`、`waitCondition()` と `deferCondition()` の
+PHP SDK 3.9.0 以降、ワークフローのタイマーとタイムアウトは期間の文字列と
+インターバルを受け付けます。`sleep()`、`deferTimer()`、`waitCondition()` と `deferCondition()` の
 `timeout`、アクティビティのタイムアウトオプション、子ワークフローの
 `execution_timeout_seconds` と `run_timeout_seconds` オプション、サービス操作の
 `wait_timeout_seconds` オプションには、int または float の秒数、`'30 minutes'` のような文字列、
@@ -224,14 +224,14 @@ $receipt = $ctx->activity('payments.capture', [$orderId], [
 ```
 
 各値は一度だけ整数秒へ切り上げて変換されます。そのため `'30 minutes'`、`1800`、
-`CarbonInterval::minutes(30)` は同じ履歴を記録します。文字列は組み込みの `timer()` と `await()` と
-まったく同じように変換されます。SDK は `'PT30M'` のような ISO 8601 文字列（代わりに
+`CarbonInterval::minutes(30)` は同じ履歴を記録します。文字列は組み込み Laravel ライブラリの `timer()` と `await()` と
+まったく同じように変換されるため、サービスモードへ移行しても期間はそのまま引き継がれます。SDK は `'PT30M'` のような ISO 8601 文字列（代わりに
 `new DateInterval('PT30M')` を渡してください）、負の値、月またはそれより長い暦単位の端数、
 整数部が 15 桁を超える部分、解析できないテキストを拒否します。`'30'` のような数値文字列は従来の意味を保ちます。
 タイマーと条件タイムアウトでは整数秒に切り上げられ、アクティビティと子ワークフローのオプションでは
 そのまま渡されます。タイマー、条件待機、`wait_timeout_seconds` では 0 の期間も有効ですが、アクティビティと子ワークフローの
 タイムアウトは 1 秒以上が必要です。それ以前の SDK リリースは秒数のみを受け付けます。PHP SDK 3.9.0 では `nesbot/carbon`
-（`^2.72.6|^3.8.4`）が必須の依存関係として追加されたため、期間は組み込みパッケージと同じパーサーで変換されます。
+（`^2.72.6|^3.8.4`）が期間の解析用に必須の依存関係として追加されました。
 すべての単位は [PHP SDK の期間指定リファレンス](https://php.durable-workflow.com/build/workflows-activities/#durations)に記載されています。
 
 ## リプレイ安全なワークフロー時刻 {#replay-safe-workflow-time}
@@ -269,11 +269,11 @@ Worker は `workflow_entry_arguments_validation` を自動的に通知します�
 
 `Client::describeWorkflow($workflowId, $runId)` と実行指定のデバッグエンドポイントで元の実行を調べます。互換コードに戻してから `Client::repairWorkflow($workflowId, $runId)` を呼び、入力、履歴、ルーティング識別情報、期限を変えずに同じ実行が再開することを確認してください。この失敗をワークフロー本体で捕捉したり、互換性のないコードに対して修復を繰り返したりしてはいけません。[サービスモードの復旧手順](../failures-and-recovery.md#service-entry-recovery)と[定義ルーティング](./worker-compatibility-routing.md#definition-fingerprint-evolution)を参照してください。
 
-## フレームワークのサービスモードと組み込み Laravel {#framework-service-mode-and-embedded-laravel}
+## Laravel と Symfony のブリッジ {#laravel-and-symfony-bridges}
 
 PHP SDK 3.51.0 以降、Laravel ブリッジは Server URL、認証情報、名前空間、タスクキューを[すべての SDK で共通の環境変数](./sdk-environment.md)から読み取ります。
 
-これらのブリッジは、`durable-workflow/workflow` によって Laravel アプリケーション自体が永続状態を所有し Laravel キューで実行する[組み込み Laravel ワークフロー](/docs/installation/)とは別です。ドレインとロールバックを含め、v1、v2 組み込み、同梱サービスモードブリッジで同じ代表的な Laravel ユースケースを比較するには、[Laravel の採用とランタイム移行](/docs/laravel-adoption/)を参照してください。より広いランタイム境界の比較には[デプロイモード](/docs/polyglot/deployment-modes/)を使います。
+既存の Laravel アプリケーションを Workflow v1 または組み込みライブラリからこのブリッジへ移行するには、ドレインとロールバックを含めて [Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってください。
 
 ### Laravel ブリッジのハンドラーを登録する {#laravel-bridge-handlers}
 
@@ -392,7 +392,7 @@ durable_workflow:
       - App\Durable\AuditInterceptor
 ```
 
-組み込み Laravel ワークフローは、独自のインターセプターを `workflows.v2.interceptors` に設定します。[組み込み Worker インターセプター](../configuration/publishing-config.md#worker-interceptors)を参照してください。インターセプターの完全な契約は [PHP SDK リファレンス](https://github.com/durable-workflow/sdk-php/blob/main/docs/sdk-reference.md#worker-interceptors)にあります。
+インターセプターの完全な契約は [PHP SDK リファレンス](https://github.com/durable-workflow/sdk-php/blob/main/docs/sdk-reference.md#worker-interceptors)にあります。
 
 ## バイナリ値を含む Query 結果 {#query-binary-results}
 

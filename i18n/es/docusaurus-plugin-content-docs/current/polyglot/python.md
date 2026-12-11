@@ -1080,13 +1080,13 @@ Estas API son deterministas cuando existen, pero no comparten un único reloj:
 
 | Interfaz de autoría | Llamadas repetidas y pasos duraderos | Sucesor de continue-as-new |
 | --- | --- | --- |
-| PHP integrado `Workflow::now()` | Parte de la hora inicial del run y avanza a la hora registrada del evento consumido durante la reproducción. Consulta [tiempo del workflow](../features/timers.md#reading-deterministic-time). | Parte del nuevo run y avanza por sus propios eventos consumidos. |
 | PHP en modo servicio `WorkflowContext::replayNow()` | Devuelve la hora registrada en los pasos compatibles. | Empieza en el inicio propio del run sucesor. |
 | Python `ctx.now()` | Fija la hora de inicio persistida de este run, incluso después de un temporizador o actividad. | Usa el ancla inicial del run sucesor. |
 | Python `ctx.replay_now()` | Empieza en el inicio del run y avanza a la hora registrada de cada paso consumido compatible. Consulta [Reloj de replay que avanza](#advancing-replay-clock). | Empieza en el inicio propio del run sucesor. |
 | Rust en modo servicio `WorkflowContext::replay_now()` | Devuelve la hora registrada en los pasos compatibles. | Empieza en el inicio propio del run sucesor. |
 
-Los relojes del modo servicio comparten un contrato. `Workflow::now()` integrado también pasa a la hora registrada de un paso en línea
+Los relojes del modo servicio comparten un contrato. Si portas un workflow desde
+la biblioteca Laravel integrada, ten en cuenta que su `Workflow::now()` también pasa a la hora registrada de un paso en línea
 como un efecto secundario, donde los relojes del modo servicio informan la hora
 como no disponible, así que esa lectura no es portable (consulta
 [Las lecturas del reloj tras pasos en línea no son portables](#inline-step-clock-reads)).
@@ -1100,9 +1100,8 @@ lugar de suponer que todos los helpers de reloj se comportan igual.
 
 Una marca temporal del workflow no es una clave de orden de eventos. Los
 eventos de Python marcados con `ctx.now()` pueden tener todos la misma hora.
-Usa [offsets de Workflow Streams](./workflow-streams.md), la
-[secuencia del outbox integrado](../features/message-streams.md) correspondiente
-o un contador determinista local al workflow. Combina un contador local al run
+Usa [offsets de Workflow Streams](./workflow-streams.md) o un contador
+determinista local al workflow. Combina un contador local al run
 con `run_id`; pásalo explícitamente por continue-as-new si la aplicación
 necesita una secuencia lógica única. Los streams o runs independientes no
 obtienen un orden global a partir de sus marcas temporales.

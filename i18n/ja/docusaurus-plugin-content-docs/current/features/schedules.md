@@ -4,6 +4,12 @@ sidebar_position: 20
 
 # スケジュール {#schedules}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 cron 式でワークフローを定期的に開始できます。各スケジュールは名前付きの永続エンティティで、エンジンが tick ごとに評価して新しい実行を起動するか決めます。
 
 ## スケジュールの作成 {#creating-a-schedule}

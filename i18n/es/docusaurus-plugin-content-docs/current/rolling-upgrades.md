@@ -265,9 +265,8 @@ Verifica cada fase mediante las interfaces de operador, no mediante registros.
 la flota de servidores independientes. Elige la interfaz adecuada para tu
 trabajo. Un Waterline separado lee el mismo estado del servidor mediante el SDK
 PHP en `/waterline/api/v2/health` y `/waterline/api/stats`. Mantén su endpoint,
-namespace y token alineados con la flota que actualizas. En Laravel integrado,
-esas rutas se exponen desde el paquete del propio proceso. La API y CLI del
-servidor siguen disponibles en ambos casos, como documenta el
+namespace y token alineados con la flota que actualizas. La API y CLI del
+servidor también siguen disponibles, como documenta el
 [ámbito operativo del operador](/docs/operator-operating-envelope).
 
 ## Modos de fallo y medidas {#failure-modes-and-what-to-do}

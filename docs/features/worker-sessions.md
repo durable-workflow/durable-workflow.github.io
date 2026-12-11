@@ -17,6 +17,12 @@ keywords:
 
 # Worker Sessions
 
+:::caution Embedded Laravel library
+
+Some sections of this page cover the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 Worker sessions are the v2 activity-affinity primitive. Use them when several
 durable activity steps must reuse process-local state, GPU memory, a mounted
 filesystem, or another worker-local resource.

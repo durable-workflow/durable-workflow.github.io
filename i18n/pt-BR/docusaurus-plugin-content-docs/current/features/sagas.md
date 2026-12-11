@@ -6,6 +6,12 @@ description: Compensação durável, ordem de desfazer operações e limpeza ant
 
 # Sagas {#sagas}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 Este guia explica a compensação em workflows incorporados ao Laravel que usam `Workflow\V2\Workflow`. Para workers no modo de serviço, consulte o [guia do SDK PHP](https://php.durable-workflow.com/build/workflows-activities/), o [guia do SDK Python](https://python.durable-workflow.com/sdk-reference/#saga-compensation) ou a [referência do SDK Rust](https://rust.durable-workflow.com/durable_workflow/struct.Saga.html).
 
 Sagas são um padrão consolidado para gerenciar operações complexas e prolongadas:

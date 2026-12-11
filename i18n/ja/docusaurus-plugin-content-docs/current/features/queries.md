@@ -6,6 +6,12 @@ import QuerySimulator from '@site/src/components/QuerySimulator';
 
 # クエリ {#queries}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 クエリは実行に影響を与えずに現在の状態を取得でき、監視やデバッグに使えます。
 
 ## 安全にリプレイできるクエリメソッド {#replay-safe-query-methods}

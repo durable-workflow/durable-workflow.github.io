@@ -6,6 +6,12 @@ description: Arquivamento, retenção, exportações verificadas e remoção seg
 
 # Remoção de dados de workflows {#pruning-workflows}
 
+:::caution Biblioteca integrada ao Laravel
+
+Algumas seções desta página tratam da biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 O Workflow v2 distingue duas operações de ciclo de vida:
 
 1. **Arquivar**: marca uma execução terminal como arquivada para excluí-la das visões da frota ativa. Arquivar **não** remove linhas.

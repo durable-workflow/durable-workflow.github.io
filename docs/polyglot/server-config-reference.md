@@ -300,9 +300,9 @@ admission caps, and bounded task dispatch budgets.
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | Maximum expired workflow tasks recovered per pass. | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_TTL_SECONDS` | `5` | Minimum seconds between expired-task recovery passes per queue. | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_TTL_SECONDS` |
 
-Sticky execution has no standalone server-image environment variables. See
-[Sticky Execution](/docs/features/sticky-execution) for the sticky-cache
-lifecycle, worker protocol fields, replay modes, and diagnostics.
+Sticky execution has no standalone server-image environment variables. See the
+[service-mode support matrix](/docs/polyglot/portable-worker-affinity/) for
+sticky execution in each SDK.
 
 Example admission override:
 

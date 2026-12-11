@@ -4,6 +4,12 @@ sidebar_position: 5
 
 # Estado del workflow {#workflow-status}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 `running()` observa el estado cargado en la referencia. Llama a `refresh()` antes
 de observar un workflow que ejecuta otro worker de cola. Usa una espera limitada
 con pausas entre lecturas:

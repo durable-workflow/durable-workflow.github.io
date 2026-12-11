@@ -14,6 +14,12 @@ keywords:
 
 # Referenz für Konversations-Workflows {#conversational-workflow-reference}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Dies ist eine ausführbare Referenz für eine langlebige Konversation in der
 eingebetteten Laravel-Laufzeit. Sie kombiniert Funktionen, die eigene
 Leitfäden haben:

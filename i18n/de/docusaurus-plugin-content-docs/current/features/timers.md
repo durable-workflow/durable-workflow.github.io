@@ -16,6 +16,12 @@ import TimerSimulator from '@site/src/components/TimerSimulator';
 
 # Timer {#timers}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Das Framework kann die Ausführung eines Workflows unterbrechen und später
 fortsetzen. Diese Timer sind dauerhaft: Sie überstehen Neustarts und Fehler
 und bleiben mit der Workflow-Replay-Semantik konsistent. Das ist für

@@ -18,8 +18,7 @@ keywords:
 Ce SDK officiel est indépendant du
 framework. Il fournit le client du plan de contrôle, l’authentification, le
 transport, le codec public de données utiles, le gestionnaire de relecture et
-le cycle de vie du worker distant géré, sans nécessiter Laravel ni le paquet
-du moteur embarqué.
+le cycle de vie du worker distant géré, sans nécessiter Laravel.
 
 ## Essayer l’application d’exemple {#try-the-sample-app}
 
@@ -56,10 +55,9 @@ publiés comme un seul parcours testé.
 Les exemples ci-dessous utilisent le même SDK avec
 des valeurs locales auto-hébergées.
 
-Utilisez `durable-workflow/workflow` pour le parcours Laravel embarqué distinct,
-dans lequel l’application possède l’état des workflows dans sa base existante
-et exécute le travail via ses files Laravel. Les
-[modes de déploiement](/docs/polyglot/deployment-modes/) comparent toutes les responsabilités.
+Vous faites migrer une application depuis la bibliothèque Laravel embarquée
+(`durable-workflow/workflow`) ou Workflow v1 ? Suivez
+[Passer une application Laravel en mode service](/docs/laravel-adoption/).
 
 ## Prérequis {#requirements}
 
@@ -284,8 +282,8 @@ l’opération s’est terminée avant, `await()` retourne toujours ce résultat
 
 ### Durées {#durations}
 
-À partir du SDK PHP 3.9.0, les temporisateurs et délais des workflows acceptent les
-mêmes formes de durée que le paquet Laravel embarqué. `sleep()`, `deferTimer()`, le
+À partir du SDK PHP 3.9.0, les temporisateurs et délais des workflows acceptent des
+chaînes et des intervalles de durée. `sleep()`, `deferTimer()`, le
 `timeout` de `waitCondition()` et `deferCondition()`, les options de délai des
 activités, les options `execution_timeout_seconds` et `run_timeout_seconds` des
 workflows enfants et l’option `wait_timeout_seconds` des opérations de service
@@ -312,7 +310,8 @@ $receipt = $ctx->activity('payments.capture', [$orderId], [
 Chaque valeur est convertie une seule fois en secondes entières, arrondie à la
 seconde supérieure : `'30 minutes'`, `1800` et `CarbonInterval::minutes(30)`
 enregistrent donc le même historique. Les chaînes sont converties exactement comme
-le font `timer()` et `await()` en mode embarqué. Le SDK refuse les chaînes
+le font `timer()` et `await()` dans la bibliothèque Laravel embarquée : les
+durées restent donc inchangées lors du passage en mode service. Le SDK refuse les chaînes
 ISO 8601 comme `'PT30M'` (passez plutôt `new DateInterval('PT30M')`), les valeurs
 négatives, les fractions de mois ou d’une unité calendaire plus longue, les parties
 de plus de 15 chiffres entiers et le texte impossible à analyser. Une chaîne numérique comme
@@ -323,8 +322,7 @@ durée nulle est valide pour les temporisateurs, les attentes conditionnelles et
 `wait_timeout_seconds` ; les délais des activités et des workflows enfants exigent
 au moins une seconde. Les versions antérieures du SDK acceptent uniquement des
 secondes. Le SDK PHP 3.9.0 ajoute `nesbot/carbon` (`^2.72.6|^3.8.4`) comme
-dépendance obligatoire, afin que les durées soient converties avec le même
-analyseur que le paquet embarqué. La
+dépendance obligatoire pour analyser les durées. La
 [référence des durées du SDK PHP](https://php.durable-workflow.com/build/workflows-activities/#durations)
 répertorie toutes les unités.
 
@@ -365,7 +363,7 @@ Le worker annonce automatiquement `workflow_entry_arguments_validation`. Avec la
 
 Inspectez l’original avec `Client::describeWorkflow($workflowId, $runId)` et l’endpoint de débogage ciblant l’exécution. Restaurez du code compatible avant d’appeler `Client::repairWorkflow($workflowId, $runId)`, puis vérifiez que cette même exécution reprend sans modifier son entrée, son historique, son identité de routage ou ses échéances. Ne capturez pas cet échec dans le corps du workflow et ne réparez pas en boucle un code incompatible. Consultez la [procédure de récupération en mode service](../failures-and-recovery.md#service-entry-recovery) et le [routage des définitions](./worker-compatibility-routing.md#definition-fingerprint-evolution).
 
-## Mode service avec framework et Laravel embarqué {#framework-service-mode-and-embedded-laravel}
+## Ponts Laravel et Symfony {#laravel-and-symfony-bridges}
 
 Le même paquet fournit les ponts officiels
 [Laravel en mode service](https://github.com/durable-workflow/sdk-php#laravel-service-mode)
@@ -375,14 +373,9 @@ et [Symfony en mode service](https://github.com/durable-workflow/sdk-php#symfony
 [variables d’environnement communes à tous les SDK](./sdk-environment.md) pour
 l’URL du Server, les identifiants, l’espace de noms et la file de tâches.
 
-Ces ponts sont distincts des [workflows Laravel embarqués](/docs/installation/),
-où `durable-workflow/workflow` fait de l’application Laravel la propriétaire
-de l’état durable et exécute via les files Laravel.
-Le [guide d’adoption Laravel et de transition du runtime](/docs/laravel-adoption/)
-montre le même cas d’usage Laravel en v1, en v2 embarquée et avec ce pont
-mode service livré, y compris le drainage et le retour arrière.
-Les [modes de déploiement](/docs/polyglot/deployment-modes/) comparent plus
-largement les frontières du runtime.
+Pour faire passer une application Laravel existante de Workflow v1 ou de la
+bibliothèque embarquée à ce pont, y compris le drainage et le retour arrière,
+suivez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
 
 ### Enregistrer les handlers du pont Laravel {#laravel-bridge-handlers}
 
@@ -559,9 +552,6 @@ durable_workflow:
       - App\Durable\AuditInterceptor
 ```
 
-Les workflows Laravel embarqués configurent leurs propres intercepteurs sous
-`workflows.v2.interceptors` ; consultez
-[intercepteurs worker embarqués](../configuration/publishing-config.md#worker-interceptors).
 La [référence du SDK PHP](https://github.com/durable-workflow/sdk-php/blob/main/docs/sdk-reference.md#worker-interceptors)
 contient le contrat complet des intercepteurs.
 

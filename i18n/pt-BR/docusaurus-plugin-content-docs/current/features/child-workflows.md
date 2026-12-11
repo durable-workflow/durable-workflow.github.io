@@ -4,6 +4,12 @@ sidebar_position: 9
 
 # Workflows filhos {#child-workflows}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 A implementação atual de `Workflow\V2` oferece workflows filhos duráveis por chamadas sequenciais a `child()` e por barreiras de convergência `all([...])`, que podem conter apenas filhos, misturá-los com atividades ou ficar aninhadas em grupos `all([...])` maiores. Juntas, essas opções dão a um workflow pai uma forma durável de agendar um ou mais subworkflows e esperar seus resultados sem manter vivo o processo do pai.
 
 Uma execução filha continua sendo uma execução normal de workflow, com seu próprio ID de instância e ID de execução. O que a torna filha é o vínculo durável com a execução pai e um `child_call_id` estável emitido pelo pai para essa invocação.

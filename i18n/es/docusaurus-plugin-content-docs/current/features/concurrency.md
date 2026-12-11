@@ -6,6 +6,12 @@ import ConcurrencySimulator from '@site/src/components/ConcurrencySimulator';
 
 # Concurrencia {#concurrency}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 Esta guía cubre la concurrencia de workflows Laravel embebidos con `Workflow\V2\Workflow`. Para workers en modo servicio, usa la [guía del SDK PHP](https://php.durable-workflow.com/build/workflows-activities/), la [guía del SDK Python](https://python.durable-workflow.com/sdk-reference/#deterministic-parallel-groups) o la [referencia del SDK Rust](https://rust.durable-workflow.com/durable_workflow/struct.WorkflowContext.html#method.parallel).
 
 `all([...])` describe el grupo duradero completo antes de suspenderse. El runtime embebido programa sus comandos de actividades e hijos y devuelve los resultados con la estructura anidada original de la entrada.

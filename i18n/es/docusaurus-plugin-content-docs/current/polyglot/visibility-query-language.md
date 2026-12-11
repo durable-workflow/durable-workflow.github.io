@@ -137,18 +137,8 @@ Una expresión reconocida que falla al analizarse, resolver campos o comprobar t
 | `Attempt IN ()`, `Attempt = 1 AND` | Proporcione una lista no vacía o un predicado completo. |
 | `DueAt > "tomorrow"` | Envíe una marca de tiempo concreta. |
 
-## Modo embedded y Waterline {#mode-support}
+## Waterline {#mode-support}
 
-Embedded Workflow 2.45.0 ofrece `WorkflowVisibilityQuery` para listar ejecuciones en un espacio de nombres. Declare los tipos en `workflows.v2.visibility_search_attribute_types` por espacio de nombres. Embedded también puede inferir un tipo uniforme de los valores ya almacenados.
-
-```php
-use Workflow\V2\Support\WorkflowVisibilityQuery;
-
-$runs = app(WorkflowVisibilityQuery::class)
-    ->query('default', 'Status = Failed AND Amount > 1000')
-    ->paginate(25);
-```
-
-En Waterline 2.24.0, abra los filtros de la lista de workflows e introduzca una expresión en **Visibility Query**. Guarde la vista para reutilizar la expresión junto con los demás filtros. En modo embedded, este campo requiere Workflow 2.45.0. En modo servicio, Waterline envía la expresión al Server para el espacio de nombres seleccionado.
+En Waterline 2.24.0, abra los filtros de la lista de workflows e introduzca una expresión en **Visibility Query**. Guarde la vista para reutilizar la expresión junto con los demás filtros. Waterline envía la expresión al Server para el espacio de nombres seleccionado.
 
 La referencia sigue el [parser nativo publicado y sus pruebas unitarias](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility_query.rs), la [implementación de paginación HTTP](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility.rs) y las [pruebas de la API de listado](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/tests/execution/visibility.rs).

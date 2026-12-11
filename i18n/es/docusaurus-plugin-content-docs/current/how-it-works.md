@@ -4,6 +4,12 @@ sidebar_position: 10
 
 # Cómo funciona {#how-it-works}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 En el modo Laravel integrado, Durable Workflow usa trabajos en cola y
 persistencia basada en eventos para crear corrutinas duraderas. Los workflows
 se suspenden mediante funciones basadas en Fiber y se reanudan reproduciendo

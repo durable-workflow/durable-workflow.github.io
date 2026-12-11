@@ -6,6 +6,12 @@ description: Matriz de suporte consolidada para substituições de modelos, conf
 
 # Matriz de personalização {#customization-matrix}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 Esta página consolida o contrato de personalização suportado pelo Durable Workflow v2.
 Use-a quando precisar mover modelos duráveis da v2 para outra conexão,
 trocar subclasses de modelos, substituir o repositório PHP de observabilidade

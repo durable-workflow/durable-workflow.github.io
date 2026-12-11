@@ -4,6 +4,12 @@ sidebar_position: 6
 
 # Identifiant du workflow {#workflow-id}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 ## Identifiants d’instance et d’exécution {#instance-ids-and-run-ids}
 
 Un workflow durable possède deux identifiants dont les cycles de vie diffèrent :

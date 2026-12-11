@@ -4,6 +4,12 @@ sidebar_position: 5
 
 # Sinal + temporizador {#signal--timer}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 `Workflow\V2` oferece tanto `await($condition, timeout: $seconds, conditionKey: $key)` para esperas por condição com tempo limite quanto `await('signal-name', timeout: $seconds)` para esperas por sinais nomeados com tempo limite.
 
 Use quando o workflow precisar continuar assim que alguma condição sobre o estado durável reconstruído por replay se tornar verdadeira, mas também precisar desbloquear após um prazo caso esse estado nunca mude.

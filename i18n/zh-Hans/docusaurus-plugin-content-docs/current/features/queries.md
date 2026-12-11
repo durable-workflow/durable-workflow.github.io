@@ -6,6 +6,12 @@ import QuerySimulator from '@site/src/components/QuerySimulator';
 
 # 查询 {#queries}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 查询可获取工作流当前状态的信息，不影响其执行，适用于监控和调试。
 
 ## 可安全重放的查询方法 {#replay-safe-query-methods}

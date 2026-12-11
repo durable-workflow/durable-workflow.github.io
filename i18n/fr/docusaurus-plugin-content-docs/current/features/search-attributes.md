@@ -4,6 +4,12 @@ sidebar_position: 17
 
 # Attributs de recherche {#search-attributes}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Les attributs de recherche sont des paires clé-valeur typées et indexées qu’un workflow peut insérer ou modifier à tout moment. Contrairement aux étiquettes de visibilité, définies une seule fois au démarrage, ils évoluent avec le workflow. Ils conviennent au suivi du statut, des identifiants clients ou de toute métadonnée visible par les opérateurs qui change pendant une exécution.
 
 ## Insérer ou modifier les attributs de recherche {#upserting-search-attributes}

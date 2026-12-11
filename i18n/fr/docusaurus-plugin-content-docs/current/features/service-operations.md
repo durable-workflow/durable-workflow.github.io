@@ -5,6 +5,12 @@ description: Appeler une opération d’un autre espace de noms depuis un workfl
 
 # Opérations de service {#service-operations}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Utilisez une opération de service lorsqu’un workflow a besoin d’un résultat durable provenant d’un service appartenant à un autre espace de noms. L’appel désigne un endpoint, un service et une opération enregistrés. Le runtime conserve l’appel et son résultat afin qu’un worker de remplacement puisse rejouer le même résultat.
 
 Les workflows enfants et les signaux restent dans leur espace de noms d’origine. Changer le nom du type enfant ou la file de tâches ne franchit pas cette limite. Utilisez une opération de service pour du travail publié dans un autre espace de noms du même cluster Durable Workflow.

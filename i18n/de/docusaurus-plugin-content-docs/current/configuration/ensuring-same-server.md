@@ -15,6 +15,12 @@ keywords:
 
 # Worker-Platzierung und Affinität {#worker-placement-and-affinity}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Ein Queue-Name ist eine Routing-Grenze und garantiert keine Bindung an einen
 physischen Host. Die Eigenschaft `$queue` eines Workflows oder einer Aktivität
 beschränkt, welche Worker die Aufgabe übernehmen dürfen. Jeder kompatible

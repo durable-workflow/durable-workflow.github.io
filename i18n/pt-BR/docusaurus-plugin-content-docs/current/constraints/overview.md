@@ -6,6 +6,12 @@ description: Entenda as regras de determinismo dos workflows e de idempotência 
 
 # Visão geral {#overview}
 
+:::caution Biblioteca integrada ao Laravel
+
+Os conceitos desta página valem para todos os SDKs. Os exemplos usam a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 Workflows e atividades ficam em lados diferentes da fronteira durável e seguem restrições diferentes. O código do workflow passa por **replay**. O código da atividade pode ser **reexecutado em uma nova tentativa**. Essas operações têm regras distintas.
 
 Comece por [Workflows idempotentes e determinísticos](/docs/constraints/idempotent-vs-deterministic/) para comparar as duas propriedades e ver exemplos de por que uma não implica a outra.

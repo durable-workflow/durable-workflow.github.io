@@ -65,4 +65,4 @@ Les workflows ordinaires ne nécessitent aucune configuration de session ou stic
 
 Le [manifeste publié des scénarios multi-SDK](/platform-conformance/portable-worker-affinity-runtime-scenarios.json) couvre la véracité des déclarations, la relecture d’activités locales, la perte et la reprise de sessions, succès et évictions du cache, remplacement de workers, relecture forcée à froid et workflows sans configuration.
 
-Pour Laravel intégré, consultez [Activités locales](/docs/features/local-activities), [Sessions worker](/docs/features/worker-sessions) et [Exécution sticky](/docs/features/sticky-execution). Ces API appartiennent au package Workflow. Utilisez l’API du SDK correspondant pour les workers en mode service.
+Utilisez l’API du SDK correspondant pour les workers en mode service.

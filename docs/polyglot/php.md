@@ -19,8 +19,7 @@ keywords:
 Use `durable-workflow/sdk` when a PHP application or remote worker connects to
 the standalone Durable Workflow Server. This first-party SDK is framework-neutral: it provides the
 control-plane client, authentication, transport, public payload codec, replay
-handler, and managed remote-worker lifecycle without requiring Laravel or the
-embedded engine package.
+handler, and managed remote-worker lifecycle without requiring Laravel.
 
 ## Try the Sample App
 
@@ -51,10 +50,9 @@ constructor signatures, return types, and exception classes, use its distinct
 identifies the package, runtime forms, role credentials, shipped source files,
 expected result, and published-artifact smoke as one tested path.
 
-Use `durable-workflow/workflow` for the separate embedded Laravel path, where
-the application owns workflow state in its existing database and executes work
-through its Laravel queues. See [Deployment Modes](/docs/polyglot/deployment-modes/)
-for the complete ownership comparison.
+Moving an application from the embedded Laravel library
+(`durable-workflow/workflow`) or Workflow v1? Follow
+[Move a Laravel app to service mode](/docs/laravel-adoption/).
 
 ## Requirements
 
@@ -273,8 +271,8 @@ past an unmarked cancel request, and if the operation completed first,
 
 ### Durations {#durations}
 
-From PHP SDK 3.9.0, workflow timers and timeouts take the same duration forms as
-the embedded Laravel package. `sleep()`, `deferTimer()`, the `timeout` of
+From PHP SDK 3.9.0, workflow timers and timeouts take duration strings and
+intervals. `sleep()`, `deferTimer()`, the `timeout` of
 `waitCondition()` and `deferCondition()`, the activity timeout options, the
 child workflow `execution_timeout_seconds` and `run_timeout_seconds` options and
 the service operation `wait_timeout_seconds` option accept int or float
@@ -300,7 +298,8 @@ $receipt = $ctx->activity('payments.capture', [$orderId], [
 
 Each value converts once to whole seconds, rounding up, so `'30 minutes'`,
 `1800` and `CarbonInterval::minutes(30)` record the same history. Strings
-convert exactly as the embedded `timer()` and `await()` do. The SDK rejects
+convert exactly as `timer()` and `await()` in the embedded Laravel library do,
+so durations carry over unchanged when you move to service mode. The SDK rejects
 ISO 8601 strings such as `'PT30M'` (pass `new DateInterval('PT30M')` instead),
 negative values, fractions of a month or a longer calendar unit, parts with more
 than 15 integer digits, and unparseable text. A numeric string such as `'30'` keeps its
@@ -309,8 +308,7 @@ and activity and child workflow options pass it through unchanged. A zero
 duration is valid for timers, condition waits and `wait_timeout_seconds`;
 activity and child workflow timeouts need at least one second. Earlier SDK
 releases accept seconds only. PHP SDK 3.9.0 adds `nesbot/carbon`
-(`^2.72.6|^3.8.4`) as a required dependency, so durations convert with the
-same parser as the embedded package.
+(`^2.72.6|^3.8.4`) as a required dependency to parse durations.
 The [PHP SDK duration reference](https://php.durable-workflow.com/build/workflows-activities/#durations)
 lists every unit.
 
@@ -353,7 +351,7 @@ The worker advertises `workflow_entry_arguments_validation` automatically. With 
 
 Inspect the original with `Client::describeWorkflow($workflowId, $runId)` and the selected-run debug endpoint. Restore compatible code before calling `Client::repairWorkflow($workflowId, $runId)`, then verify that same run resumes without changing input, history, routing identity or deadlines. Do not catch this failure inside the workflow body or repeatedly repair incompatible code. See the [service recovery procedure](../failures-and-recovery.md#service-entry-recovery) and [definition routing](./worker-compatibility-routing.md#definition-fingerprint-evolution).
 
-## Framework service mode and embedded Laravel
+## Laravel and Symfony bridges {#laravel-and-symfony-bridges}
 
 The same package ships first-party
 [Laravel service-mode](https://github.com/durable-workflow/sdk-php#laravel-service-mode)
@@ -366,15 +364,9 @@ From PHP SDK 3.51.0, the Laravel bridge reads the
 [environment variables shared by every SDK](./sdk-environment.md) for the
 Server URL, credentials, namespace and task queue.
 
-Those bridges are distinct from
-[embedded Laravel workflows](/docs/installation/), where
-`durable-workflow/workflow` makes the Laravel application itself own durable
-state and execute through Laravel queues. See
-[Laravel Adoption and Runtime Transition](/docs/laravel-adoption/) for the
-same representative Laravel use case across v1, v2 embedded, and this shipped
-service-mode bridge, including drain and rollback. Use
-[Deployment Modes](/docs/polyglot/deployment-modes/) for the wider runtime
-boundary comparison.
+To move an existing Laravel application from Workflow v1 or the embedded
+library to this bridge, including drain and rollback, follow
+[Move a Laravel app to service mode](/docs/laravel-adoption/).
 
 ### Register Laravel bridge handlers {#laravel-bridge-handlers}
 
@@ -547,9 +539,6 @@ durable_workflow:
       - App\Durable\AuditInterceptor
 ```
 
-Embedded Laravel workflows configure their own interceptors under
-`workflows.v2.interceptors`; see
-[embedded worker interceptors](../configuration/publishing-config.md#worker-interceptors).
 The [PHP SDK reference](https://github.com/durable-workflow/sdk-php/blob/main/docs/sdk-reference.md#worker-interceptors)
 has the full interceptor contract.
 

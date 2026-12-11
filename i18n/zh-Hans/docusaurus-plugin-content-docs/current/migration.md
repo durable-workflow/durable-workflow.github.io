@@ -15,6 +15,12 @@ keywords:
 
 # 迁移到 2.0 {#migrating-to-20}
 
+:::caution 嵌入式 Laravel 库
+
+本指南将 Workflow v1 应用升级到嵌入式 2.0 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。如需改为将 v1 应用迁移到服务模式，请按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)操作。
+
+:::
+
 ## 升级流程 {#upgrade-procedure}
 
 ### 升级之前 {#before-upgrading}

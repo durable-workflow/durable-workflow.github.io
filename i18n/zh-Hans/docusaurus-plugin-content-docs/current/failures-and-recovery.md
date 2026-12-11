@@ -14,6 +14,12 @@ keywords:
 
 # 故障与恢复 {#failures-and-recovery}
 
+:::caution 嵌入式 Laravel 库
+
+本页部分章节介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 排查故障之前，请记住核心执行契约：
 
 - 工作流任务通过重放已提交历史恢复。

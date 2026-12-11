@@ -25,71 +25,6 @@ description: 上限のあるポーリングとコールバックシグナルを�
 
 ワークフローを開始する前にインスタンス ID を選び、認証済みの外部操作、名前空間、**公開ワークフローインスタンス ID**、宣言済みのシグナル名の対応を保存します。開始がコミットされると、アクティビティはすぐにジョブを送信できます。run ID が識別するのは一つの run だけで、continue-as-new をまたぐ安定したコールバック先にはなりません。コールバックを認証し、保存した対応を確認してから転送してください。任意のリクエストが送るルーティングや識別情報を信用してはいけません。
 
-### 組み込み PHP のコールバック {#embedded-php-callback}
-
-`services.jobs.url` にプロバイダーの URL、`services.jobs.callback_url` にアプリケーションの認証済みアダプターを設定します。例の `/jobs` リクエストをプロバイダーの API に合わせてください。送信を速やかに受け付け、`job_id` を返す必要があります。プロバイダー固有の認証を実装し、リクエスト時間に上限を設けます。操作キーによる重複排除は、プロバイダーが実際にそのキーを尊重する場合に限り有効です。
-
-```php
-use Illuminate\Support\Facades\Http;
-use Workflow\V2\Activity;
-use Workflow\V2\Attributes\Signal;
-use Workflow\V2\Attributes\Type;
-use Workflow\V2\Support\ActivityOptions;
-use Workflow\V2\Workflow;
-use function Workflow\V2\activity;
-use function Workflow\V2\await;
-
-#[Type('external.submit')]
-final class SubmitExternalJob extends Activity
-{
-    public function handle(string $workflowId, string $operationId): array
-    {
-        return Http::connectTimeout(2)->timeout(5)
-            ->withHeaders(['Idempotency-Key' => $operationId])
-            ->post(config('services.jobs.url').'/jobs', [
-                'workflow_id' => $workflowId,
-                'operation_id' => $operationId,
-                'signal' => 'job-completed',
-                'callback_url' => config('services.jobs.callback_url'),
-            ])->throw()->json();
-    }
-}
-
-#[Type('external-completion')]
-#[Signal('job-completed', [
-    ['name' => 'operationId', 'type' => 'string'],
-    ['name' => 'result', 'type' => 'array'],
-])]
-final class ExternalCompletion extends Workflow
-{
-    public function handle(string $operationId): array
-    {
-        $job = activity(SubmitExternalJob::class, new ActivityOptions(
-            maxAttempts: 1, startToCloseTimeout: 10, scheduleToCloseTimeout: 15,
-        ), $this->workflowId(), $operationId);
-
-        $received = await('job-completed', timeout: 10);
-        if ($received === null) {
-            return ['status' => 'timed_out', 'job_id' => $job['job_id']];
-        }
-        if ($received[0] !== $operationId) {
-            return ['status' => 'unexpected_operation'];
-        }
-        return ['status' => 'completed', 'result' => $received[1]];
-    }
-}
-```
-
-呼び出し元が選んだインスタンス ID と、run および実行全体の有限なタイムアウトを指定して開始します。`ExternalCompletion` を[認証済み Webhook](../features/webhooks.md)に登録します。アプリケーションのコールバックアダプターは、検証済みの入力をインスタンス指定のシグナルルートへ転送できます。
-
-```bash
-curl -fsS -X POST "$APP_URL/webhooks/instances/external-job-42/signals/job-completed" \
-  -H "Authorization: $WEBHOOK_TOKEN" -H 'Content-Type: application/json' \
-  -d '{"arguments":["op-42",{"value":42}]}'
-```
-
-これは組み込み Webhook の `arguments` 形式であり、Server のペイロードエンベロープではありません。プロバイダーにはアプリケーションの認証済みアダプターを呼び出させ、Server の運用者用・ワーカー用の認証情報を渡さないでください。
-
 ### Python のコールバックと条件 {#python-callback-and-condition}
 
 次のアクティビティは、時間を制限した送信だけを行います。アクティビティの環境に `JOB_API_URL`、`JOB_CALLBACK_URL`、プロバイダーの認証を設定します。両方の定義を [Python ワーカー](./python.md)に登録してください。呼び出し元が知っているワークフローインスタンス ID を明示的に渡します。この例は、ワークフローコンテキストに存在しない ID 取得機能を仮定しません。
@@ -168,11 +103,11 @@ await client.signal_workflow(
 
 プロバイダーはコールバックを再送し、シグナル受け入れ後にネットワークエラーが起きる場合もあります。アプリケーションの操作・イベントキーと正確な意図を保存し、コールバック入口と業務処理の両方で重複を排除し、結果不明の配信を照合用に保持します。Python ハンドラーが保持するのは、この run の各操作の最初の結果です。run をまたぐ重複排除や一度だけの受け入れを保証するものではありません。リクエストを送っただけで、不確かな転送を処理済みにしないでください。native Server 3.9.2 以降では、シグナルのコマンドキーによって転送そのものを安全に再試行できます。[転送したコールバックを再試行する](#retry-a-forwarded-callback)を参照してください。冪等性ヘッダーや一回のアクティビティ試行だけで、外部副作用が一度になる保証はありません。
 
-このレシピでジョブを送信する前にワークフローを開始します。サービスモードの `start(use-existing)` とその後の `signal` は、途中に終了が入り得る**二つの操作**です。native Server 3.15.0 以降では、[signal-with-start](./workflow-signals.md#signal-with-start) が実行を開始または再利用し、1つのトランザクションでシグナルを記録します。組み込みの `signalWithStart` は組み込み用のアトミック API です。
+このレシピでジョブを送信する前にワークフローを開始します。サービスモードの `start(use-existing)` とその後の `signal` は、途中に終了が入り得る**二つの操作**です。native Server 3.15.0 以降では、[signal-with-start](./workflow-signals.md#signal-with-start) が実行を開始または再利用し、1つのトランザクションでシグナルを記録します。
 
 アクティビティ内で保持する HTTP/SSE ソケットは永続的ではありません。ワーカーやプロセスを失うと終了し、アクティビティのスロットを占有し、再接続では外部イベントが重複したり欠落したりします。送信とコールバックも、アクティビティ、シグナル、待機の履歴を増やします。無料でも無制限でもありません。永続的な**ワークフローの出力**には、通信接続をストレージとみなすのではなく、永続化されたシーケンス・カーソルの契約を持つ [Workflow Streams](./workflow-streams.md) を使用します。
 
-上の PHP と Python のコードは、公開済みの **Server 2.9.7 / Core 2.7.2** と通常インストールした **Python SDK 2.6.1** で実行しました。別の PostgreSQL 17.11 の確認では、待機前・待機中のコールバック、遅い通知の拒否、Python ワーカー不在中のコールバックを含む continue-as-new とその後のコールド読み取りを検証しました。組み込み側は実際の Webhook ルートを使いました。これはレシピの根拠であり、全データベース、プロバイダー認証、正常なシャットダウン、ネイティブランタイムの認定ではありません。[検証記録](https://github.com/durable-workflow/durable-workflow.github.io/issues/321#issuecomment-6292485315)には失敗した元の試行も区別して残しています。
+上の Python のコードは、公開済みの **Server 2.9.7 / Core 2.7.2** と通常インストールした **Python SDK 2.6.1** で実行しました。別の PostgreSQL 17.11 の確認では、待機前・待機中のコールバック、遅い通知の拒否、Python ワーカー不在中のコールバックを含む continue-as-new とその後のコールド読み取りを検証しました。これはレシピの根拠であり、全データベース、プロバイダー認証、正常なシャットダウン、ネイティブランタイムの認定ではありません。[検証記録](https://github.com/durable-workflow/durable-workflow.github.io/issues/321#issuecomment-6292485315)には失敗した元の試行も区別して残しています。
 
 ### 転送したコールバックを再試行する {#retry-a-forwarded-callback}
 
@@ -202,53 +137,17 @@ except SignalFailed as failed:
 
 Continue-as-new では、適用済みリビジョンと読み取り済みの保留状態を後続実行の引数に渡します。ネイティブ Server は、リース中に受け取った宣言済みシグナルの配信を優先して移行を延期することがあります。そのタスクをリプレイし、更新された状態を使って継続を再計画します。新しいアトミックな受付は現在の後続実行を選びます。
 
-受付、配信、条件待機、タイマー、アクティビティに必要な履歴を見積もります。連続入力に上限を設け、負荷下で予算を確認します。外部の副作用は `(対象, リビジョン)` などのキーで宛先側で重複排除します。成功した副作用の後でも、再試行で外部要求が繰り返されることがあります。Laravel の実装は[組み込みのレシピ](../features/debouncing.md)を参照してください。
+受付、配信、条件待機、タイマー、アクティビティに必要な履歴を見積もります。連続入力に上限を設け、負荷下で予算を確認します。外部の副作用は `(対象, リビジョン)` などのキーで宛先側で重複排除します。成功した副作用の後でも、再試行で外部要求が繰り返されることがあります。
 
 ## 再試行と履歴に上限を設ける {#bound-retries-and-history}
 
-再試行は明示的な設定が必要です。PHP アクティビティの既定は1回の試行です。たとえば `maxAttempts: 3`、`backoff: [5, 30]`、`startToCloseTimeout: 10`、`scheduleToCloseTimeout: 90` を設定すると、有限の遅延と元の総時間制限のもとでリモート試行を3回行えます。対応する Python のポリシーは `ActivityRetryPolicy(max_attempts=3, backoff_seconds=[5, 30])` で、試行ごととアクティビティ全体のタイムアウトは別に指定します。「まだ準備できていない」という正常な戻り値は失敗ではなく、再試行を起こしません。[失敗と復旧](../failures-and-recovery.md)を参照してください。
+有限の再試行ポリシーを明示的に設定してください。Python では `ActivityRetryPolicy(max_attempts=3, backoff_seconds=[5, 30])` で、有限の遅延のもとでリモート試行を3回行えます。試行ごととアクティビティ全体のタイムアウトは別のオプションで指定します。「まだ準備できていない」という正常な戻り値は失敗ではなく、再試行を起こしません。[SDK 共通のアクティビティオプション](./activity-options.md)を参照してください。
 
 未準備を明示的に再試行可能な結果として扱い、確認間にワークフローコードを実行する必要がなければ、再試行が適しています。無制限の再試行を見えないポーリングループにしないでください。ローカルアクティビティの再試行遅延の整合性は[再試行契約の issue](https://github.com/durable-workflow/.github/issues/219)で追跡しています。ここの例はリモートアクティビティを使います。
 
 ## 意図的に新しい実行へ移る {#roll-over-deliberately}
 
 この実行可能なデモは、1つの run につき1回確認し、待機後に有限の残り確認回数を次の run に渡します。アクティビティの模擬的な状態取得だけを、実際の上限付きリクエストに置き換えてください。確認回数の上限に達しても最後の状態を返すため、呼び出し元は `ready` を確認する必要があります。
-
-### 組み込み PHP {#embedded-php}
-
-```php
-use Workflow\V2\Activity;
-use Workflow\V2\Support\ActivityOptions;
-use Workflow\V2\Workflow;
-use function Workflow\V2\activity;
-use function Workflow\V2\timer;
-use function Workflow\V2\continueAsNew;
-
-final class CheckDemoStatus extends Activity
-{
-    public function handle(int $remaining): array
-    {
-        return ['ready' => $remaining <= 1];
-    }
-}
-
-final class PollDemo extends Workflow
-{
-    public function handle(int $remaining = 2, int $intervalSeconds = 30): array
-    {
-        $status = activity(CheckDemoStatus::class, new ActivityOptions(
-            maxAttempts: 1, startToCloseTimeout: 10, scheduleToCloseTimeout: 15,
-        ), $remaining);
-        if ($status['ready'] || $remaining <= 1) {
-            return $status;
-        }
-        timer($intervalSeconds);
-        return continueAsNew($remaining - 1, $intervalSeconds);
-    }
-}
-```
-
-通常の[組み込みワークフローの設定](../installation.md)から開始し、run と実行全体に有限のタイムアウトを設定します。
 
 ### サービスモードの Python Worker {#python-service-worker}
 
@@ -276,7 +175,7 @@ class PollDemo:
 
 `PollDemo` と `check_status` を同じ [Python Worker](./python.md)に登録し、引数 `[2, 30]` と有限の実行全体・run タイムアウトを指定して開始します。後続 run を追うには現在のワークフローインスタンスを観察します。特定の run に結び付いたハンドルは、引き続き元の run を選択します。
 
-両方の例を公開済みの Server **2.9.7 / Core 2.7.2** と通常インストールした Python **2.6.1**、テスト入力 `[2, 1]` で実行しました。どちらも2つの run にまたがって2回の実際の確認を完了しました。Continue-as-new は run の履歴を新しくし、run とリンクのコストを追加しますが、実行全体の元の期限は維持します。寿命が無制限になるわけではありません。
+Python の例を公開済みの Server **2.9.7 / Core 2.7.2** と通常インストールした Python **2.6.1**、テスト入力 `[2, 1]` で実行しました。この例は2つの run にまたがって2回の実際の確認を完了しました。Continue-as-new は run の履歴を新しくし、run とリンクのコストを追加しますが、実行全体の元の期限は維持します。寿命が無制限になるわけではありません。
 
 ここでは相対的な永続待機を使用します。`ctx.replay_now()`（Python SDK 2.15.0 以降）は消費した永続ステップとともに進み、Python SDK 2.24.0 からはエントリーでも値を持ちます（[進行するリプレイ時計](./python.md#advancing-replay-clock)を参照）。リプレイ時にも安定した履歴予算の読み取りは、引き続き[予算](https://github.com/durable-workflow/workflow/issues/859)の別の課題です。このレシピは `ctx.now()` や再計算した履歴長で分岐しません。`DW_MAX_HISTORY_EVENTS` を強制的な自動切り替えとして扱わないでください。この不足は [Server #504](https://github.com/durable-workflow/server/issues/504) で追跡しています。
 
@@ -294,4 +193,4 @@ class PollDemo:
 | 受理されたハートビートを2回送る1つのアクティビティ | 合計8件：アクティビティ3件、ハートビート2件、ライフサイクル3件 |
 | 1つのタイマーで隔てられた2回の成功した確認 | 合計11件：アクティビティ6件、タイマー2件、ライフサイクル3件 |
 
-切り替え例は Python の各 run に **8 + 5** 件、PHP の各 run に **8 + 6** 件を記録しました。PHP は後続 run にも `StartAccepted` を記録します。これは実測した操作・run のコストであり、普遍的なイベント総数、課金単位、性能結果ではありません。他のコマンド、失敗、キャンセル、ランタイムの受理メタデータによってイベントが追加される場合があります。ループ回数だけで増加量を推測せず、各 run の履歴、保持された試行ポリシー、元の期限を確認してください。正確な観察結果と失敗した検証用プログラムの記録は[検証記録](https://github.com/durable-workflow/durable-workflow.github.io/issues/283#issuecomment-6288504564)に残しています。
+切り替え例は Python の各 run に **8 + 5** 件を記録しました。これは実測した操作・run のコストであり、普遍的なイベント総数、課金単位、性能結果ではありません。他のコマンド、失敗、キャンセル、ランタイムの受理メタデータによってイベントが追加される場合があります。ループ回数だけで増加量を推測せず、各 run の履歴、保持された試行ポリシー、元の期限を確認してください。正確な観察結果と失敗した検証用プログラムの記録は[検証記録](https://github.com/durable-workflow/durable-workflow.github.io/issues/283#issuecomment-6288504564)に残しています。

@@ -15,6 +15,12 @@ keywords:
 
 # 2.0 への移行 {#migrating-to-20}
 
+:::caution Laravel 組み込みライブラリ
+
+このガイドは、Workflow v1 アプリケーションを 2.0 の組み込みライブラリ（`durable-workflow/workflow`）へアップグレードする手順です。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。v1 アプリケーションを代わりにサービスモードへ移行するには、[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってください。
+
+:::
+
 ## アップグレード手順 {#upgrade-procedure}
 
 ### アップグレード前 {#before-upgrading}

@@ -6,6 +6,12 @@ description: Laravel キュー、イベントソーシング、アクティビ�
 
 # 仕組み {#how-it-works}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 Durable Workflow は、Laravel のキュージョブとイベントソーシングによる永続化で、永続コルーチンを実現します。ワークフローは Fiber ベースのヘルパー呼び出しで停止し、永続履歴に従ってリプレイされます。
 
 ## ランタイム {#runtime}

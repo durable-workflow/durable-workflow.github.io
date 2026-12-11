@@ -6,6 +6,12 @@ description: Protocole de transition expérimental pour des états métier parta
 
 # Machines à états métier {#business-state-machines}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 :::warning Expérimental
 
 L’API `Workflow\V2\StateMachine`, ainsi que le démarrage d’enfant confirmé (`Workflow::startChild()`) et `DurableScope::reserveChild()` qu’elle utilise, sont expérimentaux. Ils sont livrés à titre expérimental depuis Workflow 2.29.0, ne sont pas couverts par les garanties de stabilité du paquet et peuvent changer dans une version mineure. Ils constituent une surface `experimental` au sens des [niveaux de stabilité](../compatibility.md#stability-levels). Le reste de l’API de portées de compensation conservées qu’elle utilise est stable depuis Workflow 2.33.0. Le catalogue de liaisons enfants, les explications de transition et `MachineInspection` ont été ajoutés dans Workflow 2.41.0.

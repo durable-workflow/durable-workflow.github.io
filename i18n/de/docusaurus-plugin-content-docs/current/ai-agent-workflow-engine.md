@@ -34,28 +34,25 @@ Der ausführliche [Vertrag für Agentenwerkzeuge](/docs/agent-tooling-contract/)
 
 ## Offizielle SDKs und Anwendungsgrenze {#first-party-sdks-and-application-boundary}
 
-PHP, Python und Rust sind offizielle eigenständige SDKs der stabilen 2.0-Versionslinie. Workflow ist die separat versionierte eingebettete Laravel-Engine und der Kern des eigenständigen Servers.
+PHP, Python und Rust sind offizielle eigenständige SDKs der stabilen 2.0-Versionslinie, Go ist als Vorschau verfügbar.
 
-- Go `v0.1.0` ist als installierbare Vorschau verfügbar. Es unterstützt
+- Go `v0.33.1` ist als installierbare Vorschau verfügbar. Es unterstützt
   typisierte Workflows, Aktivitäten, Signale, Abfragen und Updates über
   dasselbe Protokoll. Den aktuellen Umfang beschreibt der
   [Leitfaden zum Go-SDK](/docs/polyglot/go/).
   [Qualifizierung der Vorschau](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
-- Frameworkneutrale PHP-Anwendungen und entfernte Worker verwenden [`durable-workflow/sdk`](/docs/polyglot/php/). Eingebettete Laravel-Anwendungen verwenden `durable-workflow/workflow`.
+- Frameworkneutrale PHP-Anwendungen und entfernte Worker verwenden [`durable-workflow/sdk`](/docs/polyglot/php/), Laravel-Anwendungen dessen Laravel-Bridge. Anwendungen auf der eingefrorenen eingebetteten Bibliothek (`durable-workflow/workflow`) können der Anleitung [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/) folgen.
 - Python ermöglicht deterministische Workflows und Aktivitäten sowie Betriebs-/Control-Plane-Operationen für Workflows, Zeitpläne, Namespaces, Worker, Warteschlangen, Verlauf und Reparatur.
 - Rust ermöglicht deterministische Workflows, Aktivitäten und Worker-Dienste. Auf dem aktuellen Mindeststand unterstützt es dauerhafte Timer, untergeordnete Workflows, Aktivitätswiederholungen und -timeouts, Signale, per Replay ausgeführte Abfragen, Abbruch/Terminierung und typisierte Ergebnisse. Es ist mehr als ein Protokolladapter.
 
 Die veröffentlichten SDKs und die Go-Vorschau verwenden dasselbe dauerhafte Ausführungsmodell und öffentliche Protokoll. Sprachübergreifende untergeordnete Workflows und Aktivitäten verwenden registrierte Typnamen als Zeichenketten und die gemeinsame Avro-Hülle. Die offiziellen Avro-Sprachpakete erhalten dabei die festgelegte typisierte Value-Semantik. Die [Fähigkeitsübersicht für 2.0](/docs/capabilities/) nennt genaue Mindeststände und bewusste Lücken wie Rusts aktuelle Grenzen bei Zeitplanverwaltung und flottenweiter Sichtbarkeit.
 
-Für Agentenanwendungen mit eingebettetem Laravel bietet die Vorabversion von [`durable-workflow/ai`](https://github.com/durable-workflow/ai#install) Sandbox-Lebenszyklen, Wiederherstellung aus Snapshots sowie Modell- und Tool-Aktivitäten. Installiere das Paket mit `composer require 'durable-workflow/ai:^2.0@RC'`.
-
 ## Braucht ein Python- oder Rust-Team Laravel? {#does-a-python-or-rust-team-need-laravel}
 
 Nein. Der eigenständige Server läuft als nativer Rust-Prozess und wird als Infrastruktur bereitgestellt. Anwendungsteams, die nur Python oder Rust verwenden, betreiben native SDK-Worker gegen sein versioniertes HTTP+JSON-Protokoll. Ihr Anwendungscode bettet Laravel nicht ein und wird dadurch nicht zu einer Laravel-Anwendung.
 
-Es gibt drei Bereitstellungs-/Control-Plane-Optionen:
-
-1. **Eigenständig:** Den veröffentlichten Server selbst hosten und native SDK-Worker verbinden. Siehe [Eigenständiger Server](/docs/polyglot/server/). 2. **Eingebettet:** Die PHP-Engine in einer Laravel-Anwendung installieren und deren Warteschlangen, Datenbank, Konfiguration und Bereitstellung wiederverwenden. Dies ist ein eigenständiger Laravel-nativer Weg, nicht die gesamte Plattformkategorie. 3. Anwendungsteams betreiben SDK-Clients und Worker.
+Hosten Sie den veröffentlichten Server selbst und verbinden Sie native SDK-Worker. Siehe
+[Eigenständiger Server](/docs/polyglot/server/).
 
 ## Was heute vorhanden ist {#what-exists-now}
 

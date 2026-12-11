@@ -117,9 +117,7 @@ For audit inspection, command responses and linked command/history metadata
 expose the recorded principal. The persisted command stores it under
 `context.principal`; this is separate from the signal's arguments and from the
 value a workflow's named signal wait returns. Missing principal metadata is
-not proof of a particular sender. See
-[the embedded signal example](/docs/features/signals#sender-identity-and-authorization)
-for a Laravel policy check and host-side command context.
+not proof of a particular sender.
 
 Use [named principal tokens](/docs/polyglot/server-config-reference#authentication)
 when audit trails need stable actor subjects. A shared role token does not

@@ -4,6 +4,12 @@ sidebar_position: 3
 
 # Updates {#updates}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Updates ermöglichen es, Informationen über den aktuellen Workflow-Zustand
 abzurufen und ihn gleichzeitig zu verändern. Sie verbinden im Wesentlichen
 eine Abfrage und ein Signal in einer Operation.

@@ -616,7 +616,7 @@ Tipo original da exceção, decisão de retry e identidade obrigatória do claim
 
 Falhas locais são limitadas antes da observação pelo workflow, incluindo a normalização de espaços/NUL do Server publicado. A verificação final não reescreve mensagem local já observada nem outro payload de negócio; recusa se esses dados fixos não couberem.
 
-Estes limites SDK não comprovam correção de armazenamento de resumo Core, entrega de outro SDK, comportamento embedded ou adoção em imagem Server. Workers antigos ainda podem não enviar uma falha excessiva. Veja a [política no source publicado](https://github.com/durable-workflow/sdk-rust/blob/dd58dd146f1337c3be24ad18fe65e3bb31d78b58/README.md#failure-report-limits) e a [orientação comum](../failures-and-recovery.md#rust-failure-report-limits).
+Estes limites SDK não comprovam correção de armazenamento de resumo Core, entrega de outro SDK ou adoção em imagem Server. Workers antigos ainda podem não enviar uma falha excessiva. Veja a [política no source publicado](https://github.com/durable-workflow/sdk-rust/blob/dd58dd146f1337c3be24ad18fe65e3bb31d78b58/README.md#failure-report-limits) e a [orientação comum](../failures-and-recovery.md#rust-failure-report-limits).
 
 ## Backoff de novas tentativas de atividade {#activity-retry-backoff}
 

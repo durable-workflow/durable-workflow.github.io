@@ -6,6 +6,12 @@ description: Matrice de prise en charge figée des modèles personnalisés, sér
 
 # Matrice de personnalisation {#customization-matrix}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Cette page fixe le contrat de personnalisation pris en charge par Durable Workflow v2.
 Consultez-la pour déplacer les modèles durables v2 vers une autre connexion,
 remplacer des sous-classes de modèles ou le dépôt PHP d’observabilité destiné

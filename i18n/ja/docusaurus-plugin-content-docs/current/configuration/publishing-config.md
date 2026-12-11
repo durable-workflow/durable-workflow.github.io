@@ -4,6 +4,12 @@ sidebar_position: 1
 
 # 設定の公開 {#publishing-config}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 次のコマンドは `config` フォルダーに `workflows.php` 設定ファイルを作成します。
 
 ```bash

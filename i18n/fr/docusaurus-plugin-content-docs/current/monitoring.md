@@ -25,15 +25,16 @@ Waterline existe sous trois formes :
   sur son propre port lorsque vous définissez `DW_WATERLINE_ENABLED=true`. C'est
   ainsi que l'on utilise Waterline avec un [Server auto-hébergé](./polyglot/server.md).
   Consultez [Intégré au Server](#built-in-waterline).
-- Le **mode embarqué** installe le paquet Composer dans l'application Laravel
-  propriétaire des workflows et lit son état durable dans le même processus.
-  Le paquet 2.x est figé : il reste pris en charge et reçoit les correctifs de
-  sécurité, mais aucune nouvelle fonctionnalité, et rien n'est retiré pour les
-  utilisateurs existants.
 - **L'image de service** `durableworkflow/waterline` lit l'état d'un Server
   autonome via le SDK PHP. Elle est **obsolète** depuis Server 3.52.1 et reçoit
   des correctifs de sécurité jusqu'au 2027-06-30. Passez à l'interface intégrée
   avec le [guide de migration](./waterline-migration.md).
+- **Le paquet Composer** s'exécute dans une application Laravel embarquée
+  existante et lit son état durable dans le même processus. Le paquet 2.x est
+  figé : il reste pris en charge et reçoit les correctifs de sécurité, mais
+  aucune nouvelle fonctionnalité, et rien n'est retiré pour les utilisateurs
+  existants. Pour faire passer l'application et ses exécutions au Server,
+  suivez [Passer une application Laravel en mode service](./laravel-adoption.md).
 
 Le paquet embarqué et l'image de service exposent la même interface Waterline
 et les mêmes familles de routes opérateur `/waterline/api/...`. L'interface
@@ -79,7 +80,7 @@ Rust SDK **4.7.0 ou ultérieur** fournit des recorders interchangeables et un ad
 
 Reliez les requêtes de l’application, les tâches de workflow et les tentatives d’activité entre processus avec le traçage OpenTelemetry facultatif. Choisissez la configuration du runtime qui gère vos exécutions.
 
-### Laravel embarqué {#embedded-tracing}
+### Applications Laravel embarquées existantes {#embedded-tracing}
 
 Pour relier les logs de l'application à une exécution de workflow et à une
 tentative d'activité, configurez l'[intégration facultative de traçage en mode embarqué (en anglais)](https://github.com/durable-workflow/workflow/blob/main/docs/embedded-tracing.md).
@@ -262,10 +263,12 @@ décrit le comportement complet, y compris les proxys inverses et l'API de
 session. Pour quitter l'image de service, suivez
 [Passer au Waterline intégré au Server](./waterline-migration.md).
 
-### Laravel embarqué {#embedded-laravel}
+### Applications Laravel embarquées existantes {#embedded-laravel}
 
-Installez Waterline dans votre application Laravel avec le paquet Workflow et
-exécutez ses migrations. Le guide complet d'installation et de configuration
+Une application qui exécute la bibliothèque de workflows embarquée installe à
+côté le paquet Composer Waterline, désormais figé, et exécute ses migrations.
+Une fois l'application [passée en mode service](./laravel-adoption.md),
+utilisez plutôt [Waterline intégré au Server](#built-in-waterline). Le guide complet d'installation et de configuration
 se trouve dans [durable-workflow/waterline](https://github.com/durable-workflow/waterline).
 
 Le mode embarqué utilise la connexion à la base, les middlewares de route, le

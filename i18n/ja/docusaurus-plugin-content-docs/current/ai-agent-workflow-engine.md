@@ -34,27 +34,23 @@ MCP サーバーが存在するだけで「エージェント対応」になる�
 
 ## ファーストパーティ SDK とアプリケーションの境界 {#first-party-sdks-and-application-boundary}
 
-PHP、Python、Rust は、安定版 2.0 リリース系列のファーストパーティのスタンドアロン SDK です。Workflow は、独立したバージョンで提供する組み込み Laravel エンジンおよびスタンドアロンサーバーのコアです。
+PHP、Python、Rust は安定版 2.0 リリース系列のファーストパーティのスタンドアロン SDK であり、Go はプレビュー版です。
 
-- Go `v0.1.0` はインストール可能なプレビューです。同じプロトコルで、型付きの
+- Go `v0.33.1` はインストール可能なプレビューです。同じプロトコルで、型付きの
   ワークフロー、アクティビティ、シグナル、クエリ、更新を利用できます。現在の
   対応範囲は [Go SDK ガイド](/docs/polyglot/go/)を参照してください。
   [プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
-- フレームワークに依存しない PHP アプリケーションとリモート Worker は [`durable-workflow/sdk`](/docs/polyglot/php/) を使用し、組み込み Laravel アプリケーションは `durable-workflow/workflow` を使用します。
+- フレームワークに依存しない PHP アプリケーションとリモート Worker は [`durable-workflow/sdk`](/docs/polyglot/php/) を使用し、Laravel アプリケーションはその Laravel ブリッジを使用します。凍結された組み込みライブラリ（`durable-workflow/workflow`）を使うアプリケーションは、[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従って移行できます。
 - Python は決定的なワークフローとアクティビティを記述でき、ワークフロー、スケジュール、名前空間、Worker、キュー、履歴、修復の運用・コントロールプレーンインターフェースでもあります。
 - Rust は決定的なワークフロー、アクティビティ、Worker サービスを記述します。現在の最低対応版では、永続タイマー、子ワークフロー、アクティビティのリトライ・タイムアウト、シグナル、リプレイされるクエリ、キャンセル・強制終了、型付き結果をサポートします。単なるプロトコルアダプターではありません。
 
 リリース済みの SDK と Go のプレビュー版は、同じ永続実行モデルと公開プロトコルを使います。言語をまたぐ子ワークフローとアクティビティは、登録された文字列型と共通 Avro エンベロープを使い、公式の各言語用 Avro パッケージを通じて固定された型付き Value の意味を保ちます。[2.0 機能索引](/docs/capabilities/)には、正確な最低対応版と、Rust の現在のスケジュール管理・フリート全体の可視性の境界など、意図された差分を記録しています。
 
-組み込み Laravel を使うエージェントアプリケーション向けに、プレリリース版の [`durable-workflow/ai`](https://github.com/durable-workflow/ai#install) は、サンドボックスのライフサイクル管理、スナップショットからの復元、モデルとツールの Activity を提供します。`composer require 'durable-workflow/ai:^2.0@RC'` でインストールできます。
-
 ## Python や Rust のチームにも Laravel は必要か {#does-a-python-or-rust-team-need-laravel}
 
 いいえ。スタンドアロン Server はネイティブの Rust プロセスとして動作し、インフラとしてデプロイします。Python または Rust のみのアプリケーションチームは、バージョン管理された HTTP+JSON プロトコルに対してネイティブ SDK Worker を実行します。アプリケーションコードに Laravel を組み込む必要はなく、Laravel アプリケーションになるわけでもありません。
 
-デプロイとコントロールプレーンには三つの選択肢があります。
-
-1. **スタンドアロン:** 公開済みサーバーをセルフホストし、ネイティブ SDK Worker を接続します。[スタンドアロン Server](/docs/polyglot/server/)を参照してください。 2. **組み込み:** Laravel アプリケーションに PHP エンジンをインストールし、そのキュー、データベース、設定、デプロイを再利用します。これは Laravel ネイティブという特色のある経路であり、プラットフォーム全体を Laravel に限定するものではありません。 3.
+公開済みサーバーをセルフホストし、ネイティブ SDK Worker を接続します。[スタンドアロン Server](/docs/polyglot/server/)を参照してください。
 
 ## 現在利用できるもの {#what-exists-now}
 

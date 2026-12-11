@@ -29,7 +29,9 @@ está congelado. Waterline incorporado en Server (3.52.1 y posteriores) no sirve
 estas rutas: su interfaz lee la propia API de Server, y `{path}/api/*` en Server
 responde con las estructuras de respuesta de Server. Dirige los scripts a la
 [referencia de la API de Server](./polyglot/server-api-reference.md). Consulta
-[Migrar a Waterline incorporado en Server](./waterline-migration.md#scripts-and-api-consumers).
+[Migrar a Waterline incorporado en Server](./waterline-migration.md#scripts-and-api-consumers)
+y, para una aplicación Laravel integrada,
+[Llevar una aplicación Laravel al modo servicio](./laravel-adoption.md).
 
 Usa esta referencia cuando necesites evidencia tipada: detalle de ejecución
 seleccionada, exportación del historial, acciones y comandos disponibles, vistas

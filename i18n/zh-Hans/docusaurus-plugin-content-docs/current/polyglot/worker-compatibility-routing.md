@@ -13,7 +13,7 @@ keywords: [Worker 兼容性, 构建发布, 兼容性标记, 构建路由, 回滚
 ## 两个相关身份 {#two-related-identities}
 
 - **构建 ID** 是独立 Server 群组注册的 `build_id`，范围为命名空间和任务队列。提升、排空和恢复都作用于该群组。
-- **兼容性标记** 记录在持久工作中。嵌入式 PHP 使用 `DW_V2_CURRENT_COMPATIBILITY` 和 `DW_V2_SUPPORTED_COMPATIBILITIES`；独立 Worker 的构建 ID 提供对应的路由身份。
+- **兼容性标记** 记录在持久工作中；独立 Worker 的构建 ID 提供对应的路由身份。
 
 将身份视为不透明字符串。看起来更新的名称不能证明回放兼容性，也不授权修改已有运行的固定关系。
 
@@ -57,14 +57,7 @@ Worker 请求命名空间、队列和兼容构建群组。poll 选择避免提�
 
 ## 运营者应配置什么 {#what-operators-should-configure}
 
-嵌入式 PHP 应设置当前及显式支持的兼容系列：
-
-```bash
-DW_V2_CURRENT_COMPATIBILITY=orders-2026-04-28
-DW_V2_SUPPORTED_COMPATIBILITIES=orders-2026-04-28,orders-2026-04-21
-```
-
-第一个值固定新的嵌入式运行，第二个允许领取对应系列的任务。只有在明确验证过兼容策略后才使用 `*`。独立 Worker 应注册稳定的 `build_id`，并使用 Server 的提升和生命周期控制。在可兼容回放的重新构建间保持系列不变；更换标签不会使不兼容代码变得可安全回放。
+独立 Worker 应注册稳定的 `build_id`，并使用 Server 的提升和生命周期控制。在可兼容回放的重新构建间保持系列不变；更换标签不会使不兼容代码变得可安全回放。
 
 ## 安全发布流程 {#safe-rollout-pattern}
 

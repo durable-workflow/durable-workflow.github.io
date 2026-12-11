@@ -15,6 +15,12 @@ keywords:
 
 # Worker 放置与亲和性 {#worker-placement-and-affinity}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 队列名规定路由边界，不保证物理主机亲和性。在工作流或活动上设置 `$queue` 属性可限制哪些 Worker 可以认领任务，但轮询该队列的任何兼容 Worker 都可能收到任务。不要通过 Worker 的本地文件系统在普通活动间传递数据，除非数据也存储在持久的共享位置。
 
 ## 将工作路由到专用 Worker 池 {#route-work-to-a-dedicated-worker-pool}

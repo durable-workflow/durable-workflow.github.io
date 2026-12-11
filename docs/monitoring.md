@@ -25,14 +25,16 @@ Waterline comes in three forms:
   their own port when you set `DW_WATERLINE_ENABLED=true`. This is how to run
   Waterline with a [self-hosted Server](./polyglot/server.md). See
   [Built into the Server](#built-in-waterline).
-- **Embedded mode** installs the Composer package in the Laravel application
-  that owns the workflows and reads that application's durable state in
-  process. The 2.x package is frozen: it stays supported and gets security
-  fixes, but no new features, and nothing is removed for existing users.
 - **The service image** `durableworkflow/waterline` reads state owned by a
   standalone Server through the PHP SDK. It is **deprecated** as of Server
   3.52.1 and gets security fixes until 2027-06-30. Move to the built-in UI
   with the [migration guide](./waterline-migration.md).
+- **The Composer package** runs inside an existing embedded Laravel
+  application and reads that application's durable state in process. The 2.x
+  package is frozen: it stays supported and gets security fixes, but no new
+  features, and nothing is removed for existing users. To move the application
+  and its runs to the Server, follow
+  [Move a Laravel app to service mode](./laravel-adoption.md).
 
 The embedded package and the service image expose the same Waterline UI and
 `/waterline/api/...` operator route families. The UI built into the Server
@@ -76,7 +78,7 @@ Rust SDK **4.7.0 or later** provides pluggable metrics recorders and an optional
 
 Connect application requests, workflow tasks and activity attempts across processes with optional OpenTelemetry tracing. Choose the setup for the runtime that owns your runs.
 
-### Embedded Laravel {#embedded-tracing}
+### Existing embedded Laravel applications {#embedded-tracing}
 
 To correlate application logs with a workflow run and activity attempt, configure
 the optional [embedded tracing integration](https://github.com/durable-workflow/workflow/blob/main/docs/embedded-tracing.md).
@@ -261,10 +263,12 @@ covers the full behavior, including reverse proxies and the session API. To
 move from the service image, follow
 [Moving to the Server's built-in Waterline](./waterline-migration.md).
 
-### Embedded Laravel
+### Existing embedded Laravel applications {#embedded-laravel}
 
-Install Waterline into your Laravel application alongside the workflow
-package and run its migrations. See
+An application that runs the embedded workflow library installs the frozen
+Waterline Composer package beside it and runs its migrations. After the
+application [moves to service mode](./laravel-adoption.md), use
+[Waterline built into the Server](#built-in-waterline) instead. See
 [durable-workflow/waterline](https://github.com/durable-workflow/waterline)
 for the full installation and configuration guide.
 

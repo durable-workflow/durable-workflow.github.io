@@ -5,6 +5,12 @@ description: Chame uma operação de outro namespace a partir de um workflow PHP
 
 # Operações de serviço {#service-operations}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 Use uma operação de serviço quando um workflow precisar de um resultado durável de um serviço pertencente a outro namespace. A chamada identifica um endpoint, serviço e operação registrados. O runtime registra a chamada e o resultado para que um worker substituto possa reproduzir o mesmo resultado.
 
 Workflows filhos e sinais permanecem no namespace original. Alterar o nome do tipo filho ou a fila de tarefas não atravessa esse limite. Use uma operação de serviço para trabalho publicado em outro namespace do mesmo cluster Durable Workflow.

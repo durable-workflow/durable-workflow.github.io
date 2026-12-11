@@ -4,6 +4,12 @@ sidebar_position: 6
 
 # Auf Bedingungen warten {#condition-waits}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 `await($condition, $conditionKey = null)` ermöglicht Replay-sicheres Warten auf
 Bedingungen. Verwenden Sie es, wenn das Prädikat nur von Workflow-Zustand
 abhängt, der bereits aus dauerhaften Eingaben wie Updates, Aktivitätsergebnissen

@@ -4,6 +4,12 @@ sidebar_position: 20
 
 # Agendamentos {#schedules}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 Agendamentos permitem iniciar execuções de workflow de forma recorrente usando expressões cron. Cada agendamento é uma entidade durável nomeada que o mecanismo avalia a cada tick para determinar se uma nova execução deve ser disparada.
 
 ## Criação de um agendamento {#creating-a-schedule}

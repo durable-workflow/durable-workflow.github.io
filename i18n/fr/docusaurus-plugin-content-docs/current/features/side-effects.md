@@ -4,6 +4,12 @@ sidebar_position: 7
 
 # Effets de bord {#side-effects}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Un effet de bord est une fermeture contenant du code non déterministe. La fermeture est exécutée une seule fois et son résultat est enregistré. Si le workflow est réessayé, elle ne s’exécute plus et renvoie le résultat enregistré. Le workflow devient ainsi déterministe : sa relecture renvoie toujours la même valeur stockée au lieu de réexécuter le code non déterministe.
 
 ```php

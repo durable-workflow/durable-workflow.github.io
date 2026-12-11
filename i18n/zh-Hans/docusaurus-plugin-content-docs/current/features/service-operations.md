@@ -5,6 +5,12 @@ description: 从嵌入式 PHP 工作流调用其他命名空间的操作。
 
 # 服务操作 {#service-operations}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 工作流需要另一个命名空间所拥有的服务的持久结果时，请使用服务操作。调用方指定已注册的端点、服务和操作。运行时记录调用及其结果，因此替代 Worker 可以重放同一结果。
 
 子工作流和信号仍属于原命名空间。更改子工作流类型名称或任务队列不会跨越这一边界。要在同一个 Durable Workflow 集群的其他命名空间中执行已发布的工作，请使用服务操作。

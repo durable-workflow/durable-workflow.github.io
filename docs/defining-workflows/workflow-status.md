@@ -4,6 +4,12 @@ sidebar_position: 5
 
 # Workflow Status
 
+:::caution Embedded Laravel library
+
+This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 `running()` observes the handle's loaded state. Call `refresh()` before observing
 a workflow that another queue worker is executing. Use a bounded wait with a
 pause between reads:

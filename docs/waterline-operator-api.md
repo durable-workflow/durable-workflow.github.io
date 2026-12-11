@@ -29,7 +29,9 @@ frozen. Waterline built into the Server (3.52.1 and later) does not serve
 these routes: its UI reads the Server's own API, and `{path}/api/*` on the
 Server answers with Server response shapes. Point scripts at the
 [Server API Reference](./polyglot/server-api-reference.md) instead. See
-[Moving to the Server's built-in Waterline](./waterline-migration.md#scripts-and-api-consumers).
+[Moving to the Server's built-in Waterline](./waterline-migration.md#scripts-and-api-consumers),
+and, for an embedded Laravel application,
+[Move a Laravel app to service mode](./laravel-adoption.md).
 
 Use this reference when you need typed operator evidence: selected-run detail,
 history export, actionability, command affordances, saved views, preferences,

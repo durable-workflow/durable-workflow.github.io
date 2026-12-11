@@ -1160,13 +1160,13 @@ These APIs are deterministic where provided, but they do not share one clock:
 
 | Authoring surface | Repeated calls and durable steps | Continue-as-new successor |
 | --- | --- | --- |
-| Embedded PHP `Workflow::now()` | Starts at the run's start time and advances to the recorded event time consumed by replay. See [workflow time](../features/timers.md#reading-deterministic-time). | Starts with the new run, then advances through that run's consumed events. |
 | PHP service-mode `WorkflowContext::replayNow()` | Returns the recorded time at supported boundaries. | Starts at the successor run's own start. |
 | Python `ctx.now()` | Fixed to this run's persisted start time, including after a timer or activity. | Uses the successor run's start anchor. |
 | Python `ctx.replay_now()` | Starts at the run's start and advances to each supported consumed step's recorded time. See [Advancing replay clock](#advancing-replay-clock). | Starts at the successor run's own start. |
 | Rust service-mode `WorkflowContext::replay_now()` | Returns the recorded time at supported boundaries. | Starts at the successor run's own start. |
 
-The service-mode clocks share one contract. Embedded `Workflow::now()` also moves to the recorded time of an inline step such as a
+The service-mode clocks share one contract. When you port a workflow from the
+embedded Laravel library, note that its `Workflow::now()` also moves to the recorded time of an inline step such as a
 side effect, where the service-mode clocks report the time as unavailable, so
 such a read is not portable (see
 [Clock reads after inline steps are not portable](#inline-step-clock-reads)).
@@ -1181,8 +1181,7 @@ helper behaves identically.
 
 A workflow timestamp is not an event ordering key. Python events stamped with
 `ctx.now()` can all have the same timestamp. Use
-[Workflow Stream offsets](./workflow-streams.md), the applicable
-[embedded outbox sequence](../features/message-streams.md), or a deterministic
+[Workflow Stream offsets](./workflow-streams.md) or a deterministic
 workflow-local counter. Pair a run-local counter with `run_id`; carry it through
 continue-as-new explicitly if the application needs one logical sequence.
 Independent streams or runs do not gain a global order from their timestamps.

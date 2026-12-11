@@ -30,7 +30,7 @@ scripts/dev php-laravel
 
 分步入门、框架路径、测试、部署及故障排查请使用编写的 [PHP 开发者门户](https://php.durable-workflow.com/)。精确的构造函数签名、返回类型和异常类请查看单独的[生成 API 参考](https://php.durable-workflow.com/api/)。门户的[机器可读契约](https://php.durable-workflow.com/quickstart-contract.json) 将包、运行时形式、角色凭据、随包源码文件、预期结果及已发布制品冒烟测试定义为一条经过测试的路径。
 
-独立的嵌入式 Laravel 路径使用 `durable-workflow/workflow`，应用在现有数据库中管理工作流状态，并通过 Laravel 队列执行工作。完整的职责比较见[部署模式](/docs/polyglot/deployment-modes/)。
+要将应用从嵌入式 Laravel 库（`durable-workflow/workflow`）或 Workflow v1 迁移出来？请按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)操作。
 
 ## 要求 {#requirements}
 
@@ -199,7 +199,7 @@ if ($selected->key === 'deadline') {
 
 ### 时长 {#durations}
 
-从 PHP SDK 3.9.0 起，工作流定时器和超时接受与嵌入式 Laravel 包相同的时长形式。
+从 PHP SDK 3.9.0 起，工作流定时器和超时接受时长字符串和时间间隔。
 `sleep()`、`deferTimer()`、`waitCondition()` 和 `deferCondition()` 的 `timeout`、活动超时选项、
 子工作流的 `execution_timeout_seconds` 和 `run_timeout_seconds` 选项，以及服务操作的
 `wait_timeout_seconds` 选项，均接受 int 或 float 秒数、`'30 minutes'` 之类的字符串，
@@ -223,12 +223,12 @@ $receipt = $ctx->activity('payments.capture', [$orderId], [
 ```
 
 每个值只转换一次，向上取整为整秒，因此 `'30 minutes'`、`1800` 和
-`CarbonInterval::minutes(30)` 记录的历史相同。字符串的转换方式与嵌入式 `timer()` 和
-`await()` 完全相同。SDK 会拒绝 `'PT30M'` 之类的 ISO 8601 字符串（请改为传入
+`CarbonInterval::minutes(30)` 记录的历史相同。字符串的转换方式与嵌入式 Laravel 库中的 `timer()` 和
+`await()` 完全相同，因此迁移到服务模式时，时长无需修改即可沿用。SDK 会拒绝 `'PT30M'` 之类的 ISO 8601 字符串（请改为传入
 `new DateInterval('PT30M')`）、负值、月或更长日历单位的小数部分、超过 15 位整数数字的部分，
 以及无法解析的文本。`'30'` 之类的数字字符串保持原有含义：定时器和条件超时会将其向上取整为
 整秒，而活动和子工作流选项会原样传递。零时长对定时器、条件等待和 `wait_timeout_seconds` 有效；活动和子工作流超时
-至少需要一秒。更早的 SDK 版本只接受秒数。PHP SDK 3.9.0 将 `nesbot/carbon`（`^2.72.6|^3.8.4`）添加为必需依赖，因此时长使用与嵌入式包相同的解析器进行转换。
+至少需要一秒。更早的 SDK 版本只接受秒数。PHP SDK 3.9.0 将 `nesbot/carbon`（`^2.72.6|^3.8.4`）添加为必需依赖，用于解析时长。
 [PHP SDK 时长参考](https://php.durable-workflow.com/build/workflows-activities/#durations)列出了所有单位。
 
 ## 对重放安全的工作流时间 {#replay-safe-workflow-time}
@@ -258,11 +258,11 @@ Worker 会自动声明 `workflow_entry_arguments_validation`。在配套 Server 
 
 使用 `Client::describeWorkflow($workflowId, $runId)` 和指定运行的调试端点检查原运行。先恢复兼容代码，再调用 `Client::repairWorkflow($workflowId, $runId)`，然后确认同一个运行在不改变输入、历史、路由标识和截止时间的情况下继续执行。不要在工作流方法体中捕获此失败，也不要反复修复不兼容代码。请参阅[服务模式恢复流程](../failures-and-recovery.md#service-entry-recovery)和[定义路由](./worker-compatibility-routing.md#definition-fingerprint-evolution)。
 
-## 框架服务模式与嵌入式 Laravel {#framework-service-mode-and-embedded-laravel}
+## Laravel 和 Symfony 桥接 {#laravel-and-symfony-bridges}
 
 从 PHP SDK 3.51.0 起，Laravel 桥接通过[所有 SDK 共用的环境变量](./sdk-environment.md)读取 Server URL、凭据、命名空间和任务队列。
 
-这些桥接不同于[嵌入式 Laravel 工作流](/docs/installation/)；后者通过 `durable-workflow/workflow` 使 Laravel 应用自身管理持久状态并通过 Laravel 队列执行。参见 [Laravel 采用与运行时迁移](/docs/laravel-adoption/)，了解同一个典型 Laravel 用例如何使用 v1、v2 嵌入式及已提供的服务模式桥接，包括排空和回滚。更全面的运行时边界比较见[部署模式](/docs/polyglot/deployment-modes/)。
+要将现有 Laravel 应用从 Workflow v1 或嵌入式库迁移到此桥接（包括排空和回滚），请按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)操作。
 
 ### 注册 Laravel 桥接的处理器 {#laravel-bridge-handlers}
 
@@ -381,7 +381,7 @@ durable_workflow:
       - App\Durable\AuditInterceptor
 ```
 
-嵌入式 Laravel 工作流在 `workflows.v2.interceptors` 下配置自己的拦截器；参见[嵌入式 Worker 拦截器](../configuration/publishing-config.md#worker-interceptors)。完整的拦截器契约见 [PHP SDK 参考](https://github.com/durable-workflow/sdk-php/blob/main/docs/sdk-reference.md#worker-interceptors)。
+完整的拦截器契约见 [PHP SDK 参考](https://github.com/durable-workflow/sdk-php/blob/main/docs/sdk-reference.md#worker-interceptors)。
 
 ## 含二进制值的查询结果 {#query-binary-results}
 

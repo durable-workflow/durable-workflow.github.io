@@ -17,6 +17,12 @@ keywords:
 
 # Sesiones de worker {#worker-sessions}
 
+:::caution Biblioteca Laravel integrada
+
+Algunas secciones de esta página tratan la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 Las sesiones de worker son la primitiva v2 de afinidad de actividades. Úsalas cuando varios pasos duraderos deban reutilizar estado local al proceso, memoria GPU, un sistema de archivos montado u otro recurso local al worker.
 
 ## Resumen del contrato {#contract-summary}

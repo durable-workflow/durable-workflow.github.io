@@ -65,4 +65,4 @@ Los workflows normales no necesitan configurar sesiones ni sticky. Las flotas co
 
 El [manifiesto publicado de escenarios entre SDK](/platform-conformance/portable-worker-affinity-runtime-scenarios.json) cubre veracidad del manifiesto, replay de actividades locales, pérdida y readquisición del titular de sesión, aciertos y expulsión de caché, reemplazo del worker, replay en frío forzado y workflows sin configuración.
 
-Para implementaciones integradas en Laravel, consulte [Actividades locales](/docs/features/local-activities), [Sesiones de worker](/docs/features/worker-sessions) y [Ejecución sticky](/docs/features/sticky-execution). Esas API pertenecen al paquete Workflow. Use la API del SDK correspondiente para workers de servicio.
+Use la API del SDK correspondiente para workers de servicio.

@@ -4,6 +4,12 @@ sidebar_position: 13
 
 # Webhooks {#webhooks}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 El framework ofrece webhooks para que sistemas externos inicien workflows y envíen señales dinámicamente. Permiten integrarlos con servicios externos, API y herramientas de automatización.
 
 ## Habilitar webhooks {#enabling-webhooks}

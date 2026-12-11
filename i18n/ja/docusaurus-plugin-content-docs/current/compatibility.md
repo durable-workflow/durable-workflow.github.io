@@ -63,6 +63,10 @@ SDK、Server マニフェスト、CI ゲートが一つの正しい情報源に�
 
 PHP と Laravel の要件を比較する前にパッケージのリリースを選びます。
 組み込みパッケージとサービスモード SDK のサポート契約は別です。
+組み込みの行は既存アプリケーション向けです。組み込みライブラリは凍結されており、
+セキュリティ修正は提供されますが、新機能は追加されません。アプリケーションを PHP SDK の
+Laravel ブリッジへ移すには、
+[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってください。
 
 | パッケージ系列 | PHP | Laravel |
 | --- | --- | --- |
@@ -104,7 +108,7 @@ Workflow 2.28.1 はセキュリティ修正のみのパッチで、Laravel の�
 `~2.20.5` は Composer を 2.20 のパッチ系列内に保ちますが、無期限の保守を約束するものではありません。
 `^2.0` はプラットフォームが許可すれば後のマイナーを選ぶ場合があります。
 未完了 v1 実行の元のランタイムを保持し、ドレインまたは共存の手順は
-[Laravel 導入ガイド](/docs/laravel-adoption)に従ってください。
+[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption)に従ってください。
 Composer 制約の変更で永続履歴は移行されません。
 
 PHP SDK 3.10 では、Laravel サービスモードブリッジの PHP と Laravel の最低要件が
@@ -263,7 +267,7 @@ Workflow PHP パッケージは、業務ステートマシン API やネイテ�
 | Server | `%%artifact.serverVersion%%` | `%%artifact.serverDockerHubImage%%` |
 | Helm チャート | `%%artifact.helmChartVersion%%` | `%%artifact.helmChartInstallIdentity%%` |
 | CLI | `%%artifact.cliVersion%%` | `%%artifact.cliInstallerEnv%%` |
-| Workflow エンジン | `%%artifact.workflowVersion%%` | `%%artifact.workflowComposerPackage%%` |
+| Workflow エンジン（組み込みライブラリ、凍結） | `%%artifact.workflowVersion%%` | `%%artifact.workflowComposerPackage%%` |
 | Waterline 運用ツール（組み込みパッケージ） | `%%artifact.waterlineVersion%%` | `%%artifact.waterlineComposerPackage%%` |
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
@@ -340,10 +344,10 @@ SDK は Worker 登録前に検出結果を検証します。非互換 Server で
 
 - [Server の設定](/docs/polyglot/server): スタンドアロン Server のデプロイ
 - [Server API リファレンス](/docs/polyglot/server-api-reference): `GET /api/cluster/info` とプロトコルマニフェスト
-- [Go SDK（プレビュー）](/docs/polyglot/go) — Go クライアントと Worker、公開済みプレビュー `v0.1.0`. [プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+- [Go SDK（プレビュー）](/docs/polyglot/go) — Go クライアントと Worker、公開済みプレビュー `v0.33.1`. [プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - [PHP SDK](/docs/polyglot/php): PHP クライアントと Worker
 - [Python SDK](/docs/polyglot/python): Python クライアントと Worker
 - [Rust SDK](/docs/polyglot/rust): Rust クライアントと Worker
 - [CLI](/docs/polyglot/cli): コマンドラインインターフェース
-- [移行ガイド](/docs/migration): v1 から v2 への移行
+- [Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption): Workflow v1 または組み込みライブラリからの移行
 - [PHP Workflow の `docs/api-stability.md`](https://github.com/durable-workflow/workflow/blob/main/docs/api-stability.md): PHP Workflow パッケージごとの安定性

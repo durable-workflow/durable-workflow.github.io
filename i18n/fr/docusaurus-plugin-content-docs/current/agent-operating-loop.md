@@ -82,8 +82,9 @@ Lorsque vous modifiez le code du workflow, préservez la frontière durable :
 - conservez les décisions d’orchestration dans les méthodes du workflow
 - placez les entrées-sorties, le hasard, les appels réseau et les identifiants externes dans les activités
 - utilisez les signaux, mises à jour, requêtes de lecture, temporisateurs et flux de messages plutôt que des tables ou tâches de file ad hoc
-- traitez les entrées humaines ou IA répétées via le contrat des
-  [flux de messages](./features/message-streams.md)
+- faites passer les entrées humaines ou IA répétées par des signaux ou des mises
+  à jour, et la sortie durable par les
+  [Workflow Streams](./polyglot/workflow-streams.md)
 
 Cette frontière compte davantage que la syntaxe du langage. Les classes
 PHP de workflow, `dw`, le SDK Python et les workers externes doivent tous

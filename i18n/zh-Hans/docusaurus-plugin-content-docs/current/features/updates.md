@@ -4,6 +4,12 @@ sidebar_position: 3
 
 # 更新 {#updates}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 更新允许在获取工作流当前状态信息的同时修改工作流状态，相当于将查询与信号结合为一个操作。
 
 ## 显式更新命令 {#explicit-update-commands}

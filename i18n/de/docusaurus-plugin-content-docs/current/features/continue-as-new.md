@@ -14,6 +14,12 @@ keywords:
 
 # Als neuer Lauf fortsetzen {#continue-as-new}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Das Muster **Continue As New** ermöglicht einem laufenden Workflow, sich selbst
 mit neuen Argumenten neu zu starten. Dies ist nützlich, um:
 

@@ -4,6 +4,12 @@ sidebar_position: 16
 
 # Скасування та примусове завершення {#cancel-and-terminate}
 
+:::caution Вбудована бібліотека Laravel
+
+Ця сторінка описує вбудовану бібліотеку Laravel (`durable-workflow/workflow`), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+
+:::
+
 Цей посібник описує вбудований Laravel API `Workflow\V2\WorkflowStub`.
 Для клієнтів і worker у сервісному режимі використовуйте
 [посібник PHP SDK](https://php.durable-workflow.com/),

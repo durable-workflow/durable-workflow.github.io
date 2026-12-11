@@ -53,7 +53,7 @@ un rediseño del protocolo.
 
 ## Por qué existe {#why-this-exists}
 
-Durable ofrece tres SDK independientes de primera parte: el paquete PHP `durable-workflow/sdk`, el paquete Python `durable_workflow` y el crate Rust `durable-workflow`. El paquete `durable-workflow/workflow` se encarga de la ejecución integrada en Laravel y de la reproducción. Go cuenta con un prototipo de cliente y worker aprobado, con la conformidad aún pendiente. TypeScript, Java y .NET siguen dependiendo de la demanda. El protocolo de intercambio publicado sirve de base común para el prototipo de Go y los futuros SDK.
+Durable ofrece tres SDK independientes de primera parte: el paquete PHP `durable-workflow/sdk`, el paquete Python `durable_workflow` y el crate Rust `durable-workflow`. En cambio, el paquete PHP `durable-workflow/workflow` es el motor Laravel integrado congelado; no es el SDK PHP independiente del framework. Go cuenta con un prototipo de cliente y worker aprobado, con la conformidad aún pendiente. TypeScript, Java y .NET siguen dependiendo de la demanda. El protocolo de intercambio publicado sirve de base común para el prototipo de Go y los futuros SDK.
 
 ## Alcance {#scope}
 

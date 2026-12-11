@@ -13,6 +13,12 @@ keywords:
 
 # 工作流 API {#workflow-api}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 本页提供完整参考。更易阅读的介绍请见各功能页面。
 
 - [工作流](./workflows.md)：工作流类的结构和确定性编排模型。

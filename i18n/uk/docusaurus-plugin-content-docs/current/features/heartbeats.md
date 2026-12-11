@@ -4,6 +4,12 @@ sidebar_position: 8
 
 # Heartbeat {#heartbeats}
 
+:::caution Вбудована бібліотека Laravel
+
+Ця сторінка описує вбудовану бібліотеку Laravel (`durable-workflow/workflow`), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+
+:::
+
 Heartbeat дають тривалій activity змогу повідомляти, що її поточна спроба досі працює.
 
 `heartbeat()` оновлює поточний захоплений рядок `activity_attempts` часом heartbeat і останнім прогресом, віддзеркалює останній heartbeat в активному виконанні activity та подовжує lease цього завдання activity. Подію історії `ActivityHeartbeatRecorded` він записує лише тоді, коли прогрес змінився, і не частіше одного разу за інтервал запису (див. нижче). Детальний перегляд вибраного запуску у Waterline та експорт історії беруть останній heartbeat і прогрес із рядка спроби, а статус спроби, ідентифікатор завдання, worker, lease, скасування й час закриття відновлюють із типізованої історії `ActivityStarted`, `ActivityHeartbeatRecorded`, `ActivityRetryScheduled`, `ActivityCompleted`, `ActivityFailed` і `ActivityCancelled`, а для старіших даних використовують рядки спроб як запасний варіант.

@@ -104,7 +104,7 @@ class PaymentWorkflow:
 
 Un breaker de aplicación abierto lanza `NonRetryableError` antes del pago; fallos de pago reintentables pueden usar como máximo tres intentos con el backoff definido. Los timeouts originales pueden vencer antes. El workflow puede capturar el fallo final según la lógica de negocio; un fallo final sin capturar puede cerrar el workflow. Elija aparte su plazo global.
 
-Mantenga las llamadas protegidas en **actividades normales encoladas**. Las actividades locales inline no crean una tarea de actividad normal y los límites de despacho por cola/namespace/grupo no las miden. Un claim local preparado valida autoridad de ejecución, no este presupuesto. Laravel integrado no tiene admission del Server independiente; use sus controles de despliegue. Véanse [actividades locales](../features/local-activities.md).
+Mantenga las llamadas protegidas en **actividades normales encoladas**. Las actividades locales inline no crean una tarea de actividad normal y los límites de despacho por cola/namespace/grupo no las miden. Un claim local preparado valida autoridad de ejecución, no este presupuesto. Véanse [actividades locales](./portable-worker-affinity.md).
 
 ## Admisión de peticiones por namespace {#namespace-request-admission}
 

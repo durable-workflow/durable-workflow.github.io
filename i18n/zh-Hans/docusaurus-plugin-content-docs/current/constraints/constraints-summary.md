@@ -5,6 +5,12 @@ description: 工作流代码与活动代码允许执行的操作。
 
 # 约束汇总 {#constraints-summary}
 
+:::caution 嵌入式 Laravel 库
+
+本页的概念适用于所有 SDK。示例使用嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 | 约束 | 工作流代码 | 活动代码 |
 | --- | --- | --- |
 | IO | 不允许 | 允许 |

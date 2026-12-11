@@ -51,7 +51,7 @@ des langages PHP, Python et Rust actuels puisse les cibler sans refondre le prot
 
 ## Pourquoi ce contrat existe {#why-this-exists}
 
-Durable publie trois SDK autonomes officiels : le paquet PHP `durable-workflow/sdk`, le paquet Python `durable_workflow` et la crate Rust `durable-workflow`. Le paquet `durable-workflow/workflow` assure l’exécution intégrée à Laravel et le rejeu. Le prototype de client et de worker Go est approuvé. Sa conformité reste à établir. TypeScript, Java et .NET restent conditionnés par la demande. Le protocole d’échange publié sert de base commune au prototype Go et aux futurs SDK.
+Durable publie trois SDK autonomes officiels : le paquet PHP `durable-workflow/sdk`, le paquet Python `durable_workflow` et la crate Rust `durable-workflow`. Le paquet PHP distinct `durable-workflow/workflow` est le moteur Laravel embarqué, désormais gelé ; ce n’est pas le SDK PHP indépendant du framework. Le prototype de client et de worker Go est approuvé. Sa conformité reste à établir. TypeScript, Java et .NET restent conditionnés par la demande. Le protocole d’échange publié sert de base commune au prototype Go et aux futurs SDK.
 
 ## Périmètre {#scope}
 

@@ -4,6 +4,12 @@ sidebar_position: 6
 
 # Attentes conditionnelles {#condition-waits}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 `await($condition, $conditionKey = null)` fournit des attentes conditionnelles sûres à relire. Utilisez cette fonction lorsque le prédicat dépend uniquement d’un état de workflow déjà dérivé d’entrées durables, comme des mises à jour, résultats d’activités ou résultats de workflows enfants. Pour obtenir directement la valeur d’un signal externe nommé, appelez `await('name')`. Consultez [Signaux](./signals.md).
 
 Les attentes conditionnelles sont pilotées par une méthode de mise à jour plutôt que par des méthodes de mutation de signal :

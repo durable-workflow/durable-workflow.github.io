@@ -80,7 +80,7 @@ printf '%s' "$DW_WORKER_TOKEN" | kubectl create secret generic durable-workflow-
 
 Server 从已认证的凭据派生命令的 `principal`。`approvedBy` 等信号参数仍是应用数据，即使其拼写与参与者主体相同。使用单一服务令牌的网关记录的是该服务的主体，不一定是请求背后的人。任何人工审批字段都应从网关已认证用户及授权决定中派生，不应直接接受客户端提供的值。
 
-为了审计检查，命令响应及关联的命令/历史元数据提供已记录的主体。持久化命令将它存储在 `context.principal` 下；它与信号参数，以及工作流具名信号等待所返回的值相互独立。缺少主体元数据不能证明某个特定发送者。Laravel 策略检查及宿主端命令上下文见[嵌入式信号示例](/docs/features/signals#sender-identity-and-authorization)。
+为了审计检查，命令响应及关联的命令/历史元数据提供已记录的主体。持久化命令将它存储在 `context.principal` 下；它与信号参数，以及工作流具名信号等待所返回的值相互独立。缺少主体元数据不能证明某个特定发送者。
 
 审计轨迹需要稳定的参与者主体时，请使用[具名主体令牌](/docs/polyglot/server-config-reference#authentication)。共享角色令牌不能标识单个应用用户，禁用认证的开发模式也不提供经过认证的人类身份。转发的调用方/认证归属头可以添加配置的审计标签，但不提供经 Server 认证的主体。除非满足[可信网关要求](/docs/polyglot/server-config-reference#command-attribution)，否则保持禁用转发归属信息。
 

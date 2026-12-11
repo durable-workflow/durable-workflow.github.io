@@ -137,18 +137,8 @@ A recognized expression that fails parsing, field lookup or type checking return
 | `Attempt IN ()`, `Attempt = 1 AND` | Supply a nonempty list or complete predicate. |
 | `DueAt > "tomorrow"` | Send a concrete timestamp. |
 
-## Embedded mode and Waterline {#mode-support}
+## Waterline {#mode-support}
 
-Embedded Workflow 2.45.0 exposes `WorkflowVisibilityQuery` for listing runs in one namespace. Declare types under `workflows.v2.visibility_search_attribute_types`, keyed by namespace. Embedded can also infer a consistent type from previously stored values.
-
-```php
-use Workflow\V2\Support\WorkflowVisibilityQuery;
-
-$runs = app(WorkflowVisibilityQuery::class)
-    ->query('default', 'Status = Failed AND Amount > 1000')
-    ->paginate(25);
-```
-
-In Waterline 2.24.0, open the workflow list’s filters and enter an expression in **Visibility Query**. Save a view to reuse the expression with its other filters. Embedded mode requires Workflow 2.45.0 for this field. Service mode sends the expression to the Server for the selected namespace.
+In Waterline 2.24.0, open the workflow list’s filters and enter an expression in **Visibility Query**. Save a view to reuse the expression with its other filters. Waterline sends the expression to the Server for the selected namespace.
 
 The reference follows the [published native parser and its unit tests](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility_query.rs), [HTTP pagination implementation](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility.rs), and [listing API tests](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/tests/execution/visibility.rs).

@@ -15,6 +15,12 @@ keywords:
 
 # Almacenamiento externo de cargas {#external-payload-storage}
 
+:::caution Biblioteca Laravel integrada
+
+Algunas secciones de esta página tratan la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 En Laravel embebido, el almacenamiento externo sustituye los valores codificados grandes del historial del workflow por referencias verificadas al almacenamiento de la aplicación. Esta página describe ese ámbito. Los clientes y workers en modo servicio utilizan el [transporte del runtime de Server](../polyglot/server-api-reference.md#runtime-external-payload-transport): Server conserva las credenciales del proveedor y los SDK intercambian identificadores opacos por HTTP autenticado. Un URI del proveedor no es un sobre de carga válido para Server.
 
 ## Cuándo utilizarlo {#when-to-use-it}

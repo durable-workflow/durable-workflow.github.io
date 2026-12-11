@@ -137,18 +137,8 @@ fi
 | `Attempt IN ()`, `Attempt = 1 AND` | 提供非空列表或完整谓词。 |
 | `DueAt > "tomorrow"` | 发送具体时间戳。 |
 
-## 嵌入模式和 Waterline {#mode-support}
+## Waterline {#mode-support}
 
-嵌入式 Workflow 2.45.0 提供 `WorkflowVisibilityQuery`，用于列出单个命名空间中的运行。在 `workflows.v2.visibility_search_attribute_types` 中按命名空间声明类型。嵌入模式也可从类型一致的已存储值中推断类型。
-
-```php
-use Workflow\V2\Support\WorkflowVisibilityQuery;
-
-$runs = app(WorkflowVisibilityQuery::class)
-    ->query('default', 'Status = Failed AND Amount > 1000')
-    ->paginate(25);
-```
-
-在 Waterline 2.24.0 中，打开工作流列表的筛选器，在 **Visibility Query** 中输入表达式。保存视图后，可以将表达式与其他筛选条件一起复用。嵌入模式下，此字段需要 Workflow 2.45.0。服务模式下，Waterline 会将表达式发送给 Server，用于所选命名空间。
+在 Waterline 2.24.0 中，打开工作流列表的筛选器，在 **Visibility Query** 中输入表达式。保存视图后，可以将表达式与其他筛选条件一起复用。Waterline 会将表达式发送给 Server，用于所选命名空间。
 
 本参考依据[已发布的原生解析器及其单元测试](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility_query.rs)、[HTTP 分页实现](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility.rs)和[列表 API 测试](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/tests/execution/visibility.rs)。

@@ -4,6 +4,12 @@ sidebar_position: 18
 
 # memo {#memo}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 memo 是未索引的键值元数据，工作流可在执行期间随时读取和更新。与已索引、可过滤的[搜索属性](./search-attributes.md)不同，memo 适合更丰富的结构化元数据，在详情视图和历史导出中展示，但按契约不参与集群范围的过滤与排序。
 
 ## 插入或更新 memo {#upserting-memos}

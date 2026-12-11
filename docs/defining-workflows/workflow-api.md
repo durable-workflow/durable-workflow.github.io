@@ -13,6 +13,12 @@ keywords:
 
 # Workflow API
 
+:::caution Embedded Laravel library
+
+This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 This page is the complete reference. For an easier to read version, please look at the individual feature page.
 
 - [Workflows](./workflows.md) for the workflow class shape and deterministic

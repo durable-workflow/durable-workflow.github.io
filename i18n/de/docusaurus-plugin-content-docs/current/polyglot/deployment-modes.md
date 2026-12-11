@@ -1,6 +1,7 @@
 ---
 sidebar_position: 2
 title: Bereitstellungsmodelle
+description: Durable Workflow im Dienstmodus mit einem selbst betriebenen Server ausführen und erfahren, was sich ändert, wenn eine eingebettete Laravel-Bereitstellung dorthin wechselt.
 tags:
   - deployment
   - server
@@ -8,33 +9,27 @@ tags:
   - polyglot
 keywords:
   - Durable Workflow Bereitstellungsmodelle
-  - eingebetteter Modus
   - Dienstmodus
+  - Wechsel vom eingebetteten Modus
 ---
 
 # Bereitstellungsmodelle {#deployment-modes}
 
-Durable Workflow v2 bietet zwei Bereitstellungsmodelle:
+Durable Workflow läuft im Dienstmodus: Anwendungen und Worker verbinden sich über SDKs mit einem [selbst betriebenen Server](/docs/polyglot/server/), der den dauerhaften Zustand verwaltet. Der Server enthält ab 3.52.1 Waterline, die Operatoroberfläche. Aktivieren Sie sie mit `DW_WATERLINE_ENABLED=true`.
 
-- **Eingebetteter Modus:** Eine Laravel-Anwendung installiert `durable-workflow/workflow` und betreibt die Laufzeitumgebung direkt.
-
-Kunden betreiben SDK-Clients und Worker. Der Server enthält ab 3.52.1 Waterline, die Operatoroberfläche. Aktivieren Sie sie mit `DW_WATERLINE_ENABLED=true`. Eingebettete Anwendungen installieren stattdessen das Waterline-Composer-Paket.
-
-Nutzen Sie diese Seite, um Verantwortlichkeiten für eine Workflow-Flotte zu wählen, eine Umstellung zu planen oder gemeinsame Produktverträge beider Modelle festzuhalten.
-
-Laravel-Teams finden im [Leitfaden zur Laravel-Einführung und zum Wechsel der Laufzeitumgebung](/docs/laravel-adoption/) die Wege von v1 zu v2 und vom eingebetteten Modus zum Dienstmodus, einschließlich der veröffentlichten PHP-SDK-Brücke und ihres Laravel-Test-Fakes.
+Die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`), bei der eine Laravel-Anwendung die Laufzeitumgebung direkt betrieb, ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Laravel-Teams, die eine bestehende Anwendung von Workflow v1 oder der eingebetteten Bibliothek umstellen, folgen [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/), einschließlich der veröffentlichten PHP-SDK-Brücke und ihres Laravel-Test-Fakes.
 
 ## Eine Laufzeitumgebung im Dienstmodus wählen {#choose-a-service-mode-runtime}
 
 | Laufzeitumgebung | Betrieb des dauerhaften Zustands | Was Ihr Team betreibt | Einstieg |
 | --- | --- | --- | --- |
-| Selbst betriebener Server | Ihr Team übernimmt Bereitstellung, Absicherung, Skalierung, Sicherungen und Upgrades von Server und Speicher. | Server, Anwendungsclients und PHP-, Python- oder Rust-Worker. Optional die in den Server integrierte Waterline-Oberfläche aktivieren. | [Selbst betriebener Server](/docs/polyglot/server/) |
+| Selbst betriebener Server | Ihr Team übernimmt Bereitstellung, Absicherung, Skalierung, Sicherungen und Upgrades von Server und Speicher. | Server, Anwendungsclients und Go-, PHP-, Python- oder Rust-Worker. Optional die in den Server integrierte Waterline-Oberfläche aktivieren. | [Selbst betriebener Server](/docs/polyglot/server/) |
 
 Beide verwenden dasselbe Client- und Worker-Modell. Sie unterscheiden sich in Betriebsverantwortung und Zugangsdaten. Der Workflow-Code folgt demselben Modell.
 
-## Gemeinsames dauerhaftes Modell, unterschiedliche Grenzen {#same-durable-model-different-boundary}
+## Was sich beim Wechsel einer eingebetteten Bereitstellung ändert {#same-durable-model-different-boundary}
 
-Der eingebettete Modus und der Dienstmodus verwenden denselben v2-Kern. Hosting, Authentifizierung und Transport bilden unterschiedliche Grenzen darum. Im Dienstmodus liegt derselbe Kern hinter HTTP+JSON-Steuerungs- und Worker-Schnittstellen. Es gibt keine Pflicht zu gRPC und keine zweite Engine.
+Die eingebettete Bibliothek und der Dienstmodus verwenden denselben v2-Kern. Wechselt eine bestehende eingebettete Bereitstellung in den Dienstmodus, ändern sich die Grenzen, die Hosting, Authentifizierung und Transport darum bilden. Im Dienstmodus liegt derselbe Kern hinter HTTP+JSON-Steuerungs- und Worker-Schnittstellen. Es gibt keine Pflicht zu gRPC und keine zweite Engine.
 
 | Bereich | Eingebetteter Modus | Dienstmodus | In beiden Modellen stabil |
 | --- | --- | --- | --- |
@@ -48,30 +43,21 @@ Der eingebettete Modus und der Dienstmodus verwenden denselben v2-Kern. Hosting,
 | Erkennung der Laufzeitumgebung | Die Anwendung löst Dienste im Prozess oder über lokale Konfiguration auf. | Clients und Worker verwenden eine explizite entfernte Basis-URL. | Koppeln Sie die Modelle nicht an gemeinsame `APP_URL`- oder `APP_KEY`-Werte, localhost-Annahmen oder Erkennung im selben Container. |
 | Migration | Bestehende eingebettete Läufe bleiben dort, wo sie gestartet wurden. | | Es gibt keine automatische Live-Migration laufender Workflows zwischen den Modellen. Export dient Prüfung und Fehlersuche, nicht dem Import laufenden Zustands. |
 
-## Wann der eingebettete Modus passt {#choose-embedded-mode-when}
+## Erste Schritte im Dienstmodus {#get-started}
 
-- Ihre Laravel-Anwendung vereint Workflow-Code, Worker-Ausführung und Betriebszugriff in einer Bereitstellung.
-- Das vorhandene Queue- und Authentifizierungsmodell bildet die passende Grenze.
-- Sie möchten eine kleine, eigenständige Laufzeitumgebung ohne sprachunabhängiges Worker-Protokoll.
-- Waterline oder Werkzeuge der Host-Anwendung bilden Ihre primäre Betriebsoberfläche.
+- Ein Server kann mehrere Anwendungen und Teams bedienen.
+- Worker, Steuerungsclients und Betriebswerkzeuge können jede unterstützte Sprache verwenden.
+- Namespaces und Authentifizierungstokens bilden eine explizite entfernte Grenze zwischen Clients und Workflow-Engine.
+- API-Zugriff, Aufgabenzuordnung und Worker skalieren innerhalb der unterstützten [Server-Rollentopologie](/docs/polyglot/server-role-topology) unabhängig voneinander.
+- Waterline, in den Server integriert, ist die Operatoroberfläche für serververwaltete Namespaces.
 
-Beginnen Sie mit der [eingebetteten Installation](/docs/installation/).
-
-## Wann der Dienstmodus passt {#choose-service-mode-when}
-
-- Mehrere Anwendungen oder Teams sollen eine Workflow-Laufzeitumgebung nutzen.
-- Worker, Steuerungsclients oder Betriebswerkzeuge verwenden weitere Sprachen neben Laravel/PHP.
-- Sie benötigen eine explizite entfernte Authentifizierungs- und Namespace-Grenze zwischen Clients und Engine.
-- Sie möchten API-Zugriff, Aufgabenzuordnung und Worker innerhalb der unterstützten [Server-Rollentopologie](/docs/polyglot/server-role-topology) unabhängig skalieren.
-- Sie möchten Waterline, in den Server integriert, als Operatoroberfläche für serververwaltete Namespaces nutzen.
-
-Für den Selbstbetrieb nutzen Sie [Server](/docs/polyglot/server/) und [Selbst gehostete Bereitstellungen](/docs/deployment/). Wählen Sie dann das [PHP-SDK](/docs/polyglot/php/), [Python-SDK](/docs/polyglot/python/) oder [Rust-SDK](/docs/polyglot/rust/). Im Selbstbetrieb helfen die [Server-API-Referenz](/docs/polyglot/server-api-reference/) und [Monitoring](/docs/monitoring#built-in-waterline) beim Aktivieren der integrierten Waterline-Oberfläche.
+Beginnen Sie mit dem [Schnellstart](/docs/quickstart/), danach mit [Server](/docs/polyglot/server/) und [Selbst gehostete Bereitstellungen](/docs/deployment/). Wählen Sie dann das [Go-SDK](/docs/polyglot/go/), [PHP-SDK](/docs/polyglot/php/), [Python-SDK](/docs/polyglot/python/) oder [Rust-SDK](/docs/polyglot/rust/). Im Selbstbetrieb helfen die [Server-API-Referenz](/docs/polyglot/server-api-reference/) und [Monitoring](/docs/monitoring#built-in-waterline) beim Aktivieren der integrierten Waterline-Oberfläche.
 
 ## Migration zum selbst betriebenen Dienstmodus {#migration-tooling-to-self-hosted-service-mode}
 
 Der unterstützte Wechsel erfolgt schrittweise. Bereits laufender Zustand wird nicht live übergeben:
 
-- Folgen Sie der [Migration vom eingebetteten Modus zum Server](/docs/polyglot/embedded-to-server).
+- Folgen Sie für die Änderungen an der Anwendung [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/) und für die serverseitige Umstellung der [Migration vom eingebetteten Modus zum Server](/docs/polyglot/embedded-to-server).
 - Prüfen Sie mit `GET /api/cluster/info` Server-Build, Topologie und Funktionsvertrag, bevor Sie Datenverkehr umstellen.
 - Prüfen Sie mit `POST /api/worker/register` und dem Worker-Protokoll, ob externe Worker die gewählten stabilen Typkennungen ausführen können.
 - Prüfen Sie mit `GET /api/system/operator-metrics`, `dw worker:list` oder Waterline die Worker-Registrierung und kompatible Flottenabdeckung, bevor Sie Produktionsverkehr verlagern.
@@ -85,7 +71,7 @@ Drei Regeln sind verbindlich:
 
 ## Weitere Referenzen {#related-references}
 
-- [Installation](/docs/installation)
+- [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/)
 - [Server](/docs/polyglot/server)
 - [PHP-SDK](/docs/polyglot/php)
 - [Migration vom eingebetteten Modus zum Server](/docs/polyglot/embedded-to-server)

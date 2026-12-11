@@ -14,6 +14,12 @@ keywords:
 
 # Referencia de workflows conversacionales {#conversational-workflow-reference}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 Esta es una referencia ejecutable de una conversación de larga duración en el
 runtime embebido de Laravel. Combina funcionalidades que tienen sus propias guías:
 [señales](./features/signals.md) para la entrada ordenada,

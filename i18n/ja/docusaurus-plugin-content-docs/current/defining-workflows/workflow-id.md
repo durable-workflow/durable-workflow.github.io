@@ -4,6 +4,12 @@ sidebar_position: 6
 
 # ワークフロー ID {#workflow-id}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 ## インスタンス ID と実行 ID {#instance-ids-and-run-ids}
 
 永続ワークフローには、ライフサイクルが異なる2つの識別子があります。

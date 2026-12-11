@@ -14,6 +14,12 @@ keywords:
 
 # 继续为新运行 {#continue-as-new}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 **继续为新运行（Continue As New）**模式允许正在运行的工作流用新参数重新启动自身。适用于：
 
 * 防止工作流历史无限增长。

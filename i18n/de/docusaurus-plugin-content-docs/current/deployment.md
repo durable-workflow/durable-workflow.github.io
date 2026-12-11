@@ -10,7 +10,7 @@ Bestehende Läufe bleiben auf der Quelle, während neue Starts verlagert werden.
 
 Durable Workflow v2 unterstützt mehrere selbst gehostete Formen. Wählen Sie den kleinsten Weg, der zu Ihrer Betriebsumgebung passt, und halten Sie Verträge für Image, Datenbank, Cache, Authentifizierung, Bereitschaft und Upgrades explizit.
 
-Dieser Leitfaden behandelt die eigenständige Serverdistribution. Betreiben Sie das Laravel-Paket eingebettet in Ihrer Anwendung, verwenden Sie stattdessen die Seiten zu Paketinstallation und -konfiguration. Er verspricht keine regionsübergreifende Replikation, automatisches regionales Failover oder Failback.
+Dieser Leitfaden behandelt die eigenständige Serverdistribution. Um eine Anwendung, die die eingebettete Laravel-Bibliothek ausführt, auf den Server umzustellen, folgen Sie [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/). Er verspricht keine regionsübergreifende Replikation, automatisches regionales Failover oder Failback.
 
 Server 3.52.1 und neuer enthalten Waterline, die Operatoroberfläche. Waterline ist standardmäßig deaktiviert; setzen Sie `DW_WATERLINE_ENABLED=true` am Server, um es unter `/waterline` auszuliefern. Siehe [In den Server integriertes Waterline](/docs/monitoring/#built-in-waterline). Das separate Dienst-Image `durableworkflow/waterline` ist abgekündigt und erhält Sicherheitskorrekturen bis 2027-06-30; wechseln Sie mit dem [Migrationsleitfaden](/docs/waterline-migration/) davon weg.
 

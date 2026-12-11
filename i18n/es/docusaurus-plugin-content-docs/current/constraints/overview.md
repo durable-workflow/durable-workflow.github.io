@@ -4,6 +4,12 @@ sidebar_position: 1
 
 # Resumen {#overview}
 
+:::caution Biblioteca Laravel integrada
+
+Los conceptos de esta página se aplican a todos los SDK. Sus ejemplos usan la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 Los workflows y las actividades tienen restricciones distintas. El código de
 un workflow se **reproduce a partir del historial**. El código de una actividad
 puede **volver a intentarse**. Las reglas dependen de estas dos formas de

@@ -4,6 +4,12 @@ sidebar_position: 9
 
 # 测试 {#testing}
 
+:::caution 嵌入式 Laravel 库
+
+本页部分章节介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 ## 部署或回滚前进行重放 {#replay-before-deployment}
 
 为具有代表性的运行中和最近关闭的运行保存指定运行的导出文件。覆盖候选代码可能遇到的活动、重试、信号、更新、子工作流、定时器和版本标记路径，并保留所需的每一代 continue-as-new 运行。使用未经裁剪、原始载荷字节和编解码器均可用的历史。单靠导出标志不能证明完整性。请参阅[保留限制](./configuration/pruning-workflows.md)。

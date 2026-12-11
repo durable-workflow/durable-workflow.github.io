@@ -4,6 +4,12 @@ sidebar_position: 5
 
 # 结构限制 {#structural-limits}
 
+:::caution 嵌入式 Laravel 库
+
+本页的概念适用于所有 SDK。示例使用嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 结构限制约束单次工作流运行的资源消耗。当操作将超出配置的限制时，引擎会记录类型化故障，包含机器可读的 `structural_limit` 故障类别和具体限制类型，然后将运行标记为失败。这可保护系统，避免无界扇出、过大载荷和元数据膨胀。
 
 ## 限制类型 {#limit-kinds}

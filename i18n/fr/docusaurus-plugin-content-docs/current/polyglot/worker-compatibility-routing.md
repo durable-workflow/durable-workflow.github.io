@@ -13,7 +13,7 @@ La compatibilité est un contrat de routage. Gardez des workers capables de rejo
 ## Deux identités liées {#two-related-identities}
 
 - L'**identifiant de build** est le `build_id` enregistré d'une cohorte du Server autonome, dans un namespace et une file. Promotion, drainage et reprise ciblent cette cohorte.
-- Le **marqueur de compatibilité** est conservé dans le travail durable. PHP embarqué utilise `DW_V2_CURRENT_COMPATIBILITY` et `DW_V2_SUPPORTED_COMPATIBILITIES` ; les builds des workers autonomes fournissent l'identité de routage correspondante.
+- Le **marqueur de compatibilité** est conservé dans le travail durable ; les builds des workers autonomes fournissent l'identité de routage correspondante.
 
 Traitez ces identités comme des chaînes opaques. Un nom apparemment plus récent ne prouve pas la compatibilité au replay et n'autorise pas à changer le pin d'une exécution existante.
 
@@ -57,14 +57,7 @@ Le détail d’exécution, le débogage ciblant l’exécution, les réponses de
 
 ## Configuration opérateur {#what-operators-should-configure}
 
-Pour PHP embarqué, configurez la famille courante et celles explicitement prises en charge :
-
-```bash
-DW_V2_CURRENT_COMPATIBILITY=orders-2026-04-28
-DW_V2_SUPPORTED_COMPATIBILITIES=orders-2026-04-28,orders-2026-04-21
-```
-
-La première valeur épingle les nouveaux workflows embarqués ; la seconde autorise les prises pour ces familles. Utilisez `*` seulement avec une politique de compatibilité volontairement vérifiée. Pour les workers autonomes, enregistrez un `build_id` stable et utilisez la promotion et les contrôles de cycle de vie du Server. Gardez la même famille entre reconstructions compatibles au replay ; changer l'étiquette ne rend pas du code incompatible rejouable.
+Pour les workers autonomes, enregistrez un `build_id` stable et utilisez la promotion et les contrôles de cycle de vie du Server. Gardez la même famille entre reconstructions compatibles au replay ; changer l'étiquette ne rend pas du code incompatible rejouable.
 
 ## Schéma de déploiement sûr {#safe-rollout-pattern}
 

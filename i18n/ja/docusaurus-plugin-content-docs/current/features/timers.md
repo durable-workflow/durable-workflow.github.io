@@ -16,6 +16,12 @@ import TimerSimulator from '@site/src/components/TimerSimulator';
 
 # タイマー {#timers}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 ワークフローの実行を中断し、後で再開できます。永続タイマーは再起動や障害を越えて存続し、ワークフローのリプレイの意味論とも整合します。遅延、リトライ処理、タイムアウトの実装に使えます。
 
 タイマーを使うには、ワークフロー内で `timer($duration)` を呼びます。

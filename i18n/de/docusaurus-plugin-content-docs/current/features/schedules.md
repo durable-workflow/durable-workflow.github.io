@@ -4,6 +4,12 @@ sidebar_position: 20
 
 # Zeitpläne {#schedules}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Zeitpläne starten Workflow-Läufe regelmäßig anhand von Cron-Ausdrücken.
 Jeder Zeitplan ist eine benannte dauerhafte Entität, die die Engine bei jedem
 Tick auswertet, um über das Auslösen eines neuen Laufs zu entscheiden.

@@ -4,6 +4,12 @@ sidebar_position: 2
 
 # Options {#options}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Plusieurs options sont disponibles pour définir vos workflows et activités. Elles incluent le nombre de tentatives autorisées avant un échec, la connexion et la file, ainsi que la durée maximale d’exécution en secondes.
 
 ```php

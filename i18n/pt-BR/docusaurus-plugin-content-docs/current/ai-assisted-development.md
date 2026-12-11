@@ -40,9 +40,8 @@ uma aplicação 1.x.
 
 ## Interface MCP local {#local-mcp-surface}
 
-A [galeria embutida do aplicativo de exemplo](/docs/sample-app#embedded-laravel-gallery)
-expõe um servidor MCP Laravel em `/mcp/workflows`. Ele é a integração de referência de clientes de IA para
-desenvolvimento local de workflows v2. A página específica
+A [galeria embutida do aplicativo de exemplo](/docs/sample-app#embedded-laravel-gallery), congelada,
+expõe um servidor MCP Laravel em `/mcp/workflows`. A página específica
 [Interface MCP para workflows](/docs/mcp-workflows) define o endpoint, as
 ferramentas, os workflows seguros para verificações básicas e o formato dos relatórios.
 
@@ -61,11 +60,9 @@ Use workflows com credenciais externas somente depois que o ambiente local
 contiver as chaves necessárias.
 
 Quando um agente editar workflows com interações repetidas de IA ou entrada
-humana, indique o contrato v2 de
-[Fluxos de mensagens](/docs/features/message-streams). O padrão estável de
-autoria é `Workflow::inbox()` / `Workflow::outbox()` / `MessageStream`;
-gravações diretas em `MessageService`, `WorkflowMessage` ou linhas de cursor
-são detalhes internos do runtime, não padrões para código de exemplo.
+humana, indique sinais ou atualizações para a entrada e
+[Workflow Streams](/docs/polyglot/workflow-streams/) para a saída durável,
+por meio da API pública do SDK selecionado.
 
 ## Contratos de comandos e diagnóstico {#command-and-diagnostic-contracts}
 

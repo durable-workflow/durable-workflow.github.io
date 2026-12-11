@@ -4,6 +4,12 @@ sidebar_position: 6
 
 # 工作流清理 {#pruning-workflows}
 
+:::caution 嵌入式 Laravel 库
+
+本页部分章节介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 Workflow v2 区分两种生命周期操作：
 
 1. **归档**：将终态运行标记为已归档，从活动运行概览中移除。归档**不删除**任何行。

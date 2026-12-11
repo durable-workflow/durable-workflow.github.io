@@ -6,6 +6,12 @@ import QuerySimulator from '@site/src/components/QuerySimulator';
 
 # Query {#queries}
 
+:::caution Вбудована бібліотека Laravel
+
+Ця сторінка описує вбудовану бібліотеку Laravel (`durable-workflow/workflow`), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+
+:::
+
 Query дозволяють отримувати інформацію про поточний стан workflow без впливу на його виконання. Це корисно для спостереження та налагодження.
 
 ## Методи query, безпечні для відтворення {#replay-safe-query-methods}

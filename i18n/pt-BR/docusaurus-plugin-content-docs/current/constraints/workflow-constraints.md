@@ -6,6 +6,12 @@ description: Mantenha o replay determinístico e identifique chamadas inseguras 
 
 # Restrições dos workflows {#workflow-constraints}
 
+:::caution Biblioteca integrada ao Laravel
+
+Os conceitos desta página valem para todos os SDKs. Os exemplos usam a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 Uma classe de workflow não deve depender de estado externo ou de serviços que possam mudar ao longo do tempo. Isso inclui operações que dependam da data e hora atuais, do usuário conectado, de recursos de rede externos ou de qualquer outra fonte de estado variável.
 
 Evite estas operações dentro de uma classe de workflow:

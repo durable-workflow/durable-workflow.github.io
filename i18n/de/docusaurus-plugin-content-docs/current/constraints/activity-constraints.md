@@ -4,6 +4,12 @@ sidebar_position: 3
 
 # Aktivitäts-Einschränkungen {#activity-constraints}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Die Konzepte auf dieser Seite gelten für jedes SDK. Die Beispiele verwenden die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Aktivitäten führen Ein- und Ausgabe sowie externe Nebenwirkungen aus. Sie werden nicht wie Workflow-Code per Replay durchlaufen. Ihre Ausführung erfolgt **mindestens einmal**. Wiederholungsversuche, abgelaufene Leases und erneute Zustellung können dieselbe logische Arbeit mehrfach ausführen.
 
 Das ist normales Verhalten. Wenn eine Aktivität eine Zahlung auslöst, eine E-Mail sendet, in ein anderes System schreibt oder eine externe Ressource verändert, muss eine Wiederholung sicher sein.

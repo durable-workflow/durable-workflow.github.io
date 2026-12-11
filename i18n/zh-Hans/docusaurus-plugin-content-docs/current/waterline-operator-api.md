@@ -19,7 +19,7 @@ keywords:
 
 Waterline 是嵌入式 Laravel 和独立 Server 部署的持久状态操作界面。UI 使用的就是本页记录的 HTTP+JSON API，因此脚本、仪表板和代理可以读取持久工作流事实，无需抓取 HTML。
 
-本页记录 Waterline Composer 软件包和 `durableworkflow/waterline` 服务镜像的 API。服务镜像自 Server 3.52.1 起已弃用，安全修复持续到 2027-06-30；2.x 软件包已冻结。内置于 Server 的 Waterline（3.52.1 及更高版本）不提供这些路由：它的 UI 读取 Server 自己的 API，Server 上的 `{path}/api/*` 以 Server 响应结构作答。请改为让脚本指向 [Server API 参考](./polyglot/server-api-reference.md)。参见[迁移到 Server 内置的 Waterline](./waterline-migration.md#scripts-and-api-consumers)。
+本页记录 Waterline Composer 软件包和 `durableworkflow/waterline` 服务镜像的 API。服务镜像自 Server 3.52.1 起已弃用，安全修复持续到 2027-06-30；2.x 软件包已冻结。内置于 Server 的 Waterline（3.52.1 及更高版本）不提供这些路由：它的 UI 读取 Server 自己的 API，Server 上的 `{path}/api/*` 以 Server 响应结构作答。请改为让脚本指向 [Server API 参考](./polyglot/server-api-reference.md)。参见[迁移到 Server 内置的 Waterline](./waterline-migration.md#scripts-and-api-consumers)；对于嵌入式 Laravel 应用，另请参见[将 Laravel 应用迁移到服务模式](./laravel-adoption.md)。
 
 需要类型化操作证据时使用本参考，包括所选运行详情、历史导出、可操作性、命令可用操作、已保存视图、偏好和计划可见性。Waterline 持久状态与 Worker/运行时遥测的概念区别参见[监控](./monitoring.md)。
 

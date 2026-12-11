@@ -4,6 +4,12 @@ sidebar_position: 6
 
 # Pruning Workflows
 
+:::caution Embedded Laravel library
+
+Some sections of this page cover the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 Workflow v2 separates two distinct lifecycle operations:
 
 1. **Archive** — marks a terminal run as archived so it is excluded from active fleet views. Archiving does **not** delete any rows.

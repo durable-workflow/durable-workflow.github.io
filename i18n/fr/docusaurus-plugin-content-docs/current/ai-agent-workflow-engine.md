@@ -49,17 +49,18 @@ une procédure plus détaillée.
 ## SDK officiels et frontière applicative {#first-party-sdks-and-application-boundary}
 
 PHP, Python et Rust disposent de SDK autonomes officiels sur la branche stable
-2.0. Workflow est le moteur Laravel embarqué et le cœur du serveur autonome,
-avec son propre versionnage.
+2.0, et Go est en préversion.
 
-- Go `v0.1.0` est disponible en préversion installable. Il prend en charge les
+- Go `v0.33.1` est disponible en préversion installable. Il prend en charge les
   workflows, activités, signaux, requêtes et mises à jour typés via le même
   protocole. Consultez le [guide du SDK Go](/docs/polyglot/go/) pour connaître
   son périmètre actuel.
   [Qualification de la préversion](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - Les applications PHP indépendantes du framework et les workers distants utilisent
-  [`durable-workflow/sdk`](/docs/polyglot/php/). Les applications Laravel
-  embarquées utilisent `durable-workflow/workflow`.
+  [`durable-workflow/sdk`](/docs/polyglot/php/), et les applications Laravel
+  utilisent son bridge Laravel. Les applications reposant sur la bibliothèque
+  embarquée gelée (`durable-workflow/workflow`) peuvent suivre
+  [Passer une application Laravel en mode service](/docs/laravel-adoption/).
 - Python permet d’écrire des workflows et activités déterministes. Il expose
   aussi des opérations d’exploitation et de plan de contrôle pour les workflows,
   planifications, espaces de noms, workers, files, historiques et réparations.
@@ -77,8 +78,6 @@ L’[index des capacités 2.0](/docs/capabilities/) consigne les versions minima
 exactes et les limites délibérées, comme celles du SDK Rust actuel pour la
 gestion des planifications et la visibilité de l’ensemble de la flotte.
 
-Pour les applications d’agents utilisant Laravel en mode embarqué, la préversion de [`durable-workflow/ai`](https://github.com/durable-workflow/ai#install) fournit la gestion du cycle de vie des sandboxes, la restauration depuis des snapshots ainsi que des activités de modèle et d’outil. Installez-la avec `composer require 'durable-workflow/ai:^2.0@RC'`.
-
 ## Une équipe Python ou Rust a-t-elle besoin de Laravel ? {#does-a-python-or-rust-team-need-laravel}
 
 Non. Le Server autonome s’exécute comme processus natif Rust et se déploie comme
@@ -86,12 +85,8 @@ infrastructure. Les équipes dont l’application est uniquement en Python ou
 Rust exécutent des workers SDK natifs sur son protocole HTTP+JSON versionné.
 Leur code applicatif n’embarque pas Laravel et ne devient pas une application Laravel.
 
-Trois choix de déploiement et de plan de contrôle existent :
-
-1. **Autonome :** auto-hébergez le serveur publié et connectez des workers SDK
-   natifs. Consultez le [serveur autonome](/docs/polyglot/server/). 2. **Embarqué :** installez le moteur PHP dans une application Laravel et
-   réutilisez ses files, sa base de données, sa configuration et son déploiement. Ce parcours natif Laravel est une option distinctive, sans définir à lui seul la plateforme. 3. Les équipes applicatives exécutent les clients
-   SDK et workers.
+Auto-hébergez le serveur publié et connectez des workers SDK natifs.
+Consultez le [serveur autonome](/docs/polyglot/server/).
 
 ## Fonctionnalités disponibles {#what-exists-now}
 
@@ -126,7 +121,7 @@ le fait que les deux produits implémentent une exécution durable par relecture
   diagnostics typés, mutations sûres et vérification après modification
 - le code de workflow et d’application PHP, Python et Rust doit partager un
   modèle d’exécution durable et un contrat de codec
-- l’auto-hébergement ou le choix entre mode autonome, embarqué Laravel et contrat
+- l’équipe veut auto-héberger le Server autonome ;
 - l’équipe peut vérifier ses versions minimales et capacités requises dans les
   manifestes du runtime publié
 

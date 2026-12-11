@@ -4,6 +4,12 @@ sidebar_position: 1
 
 # Publier la configuration {#publishing-config}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Cette commande crée un fichier de configuration `workflows.php` dans votre dossier `config`.
 
 ```bash

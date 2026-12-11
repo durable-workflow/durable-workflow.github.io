@@ -14,6 +14,12 @@ keywords:
 
 # 对话式工作流参考 {#conversational-workflow-reference}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 本页是嵌入式 Laravel 运行时中长期对话的一个可运行参考。它组合了几项各有独立指南的功能：用[信号](./features/signals.md)传递有序输入，用[活动](./defining-workflows/activities.md)执行模型工作，用[查询](./features/queries.md)获取状态，用[继续为新运行](./features/continue-as-new.md)限制历史规模。服务模式 Worker 通过各自的 [SDK 指南](./polyglot/deployment-modes.md)使用相同的基础原语。示例应用还在 PHP SDK Worker 上运行这个对话；参见[在 PHP 服务模式 Worker 上运行对话](https://github.com/durable-workflow/sample-app/blob/181454c522448ea756ef1dc4e40137585f296ce2/README.md#conversation-on-a-php-service-mode-worker)（`php artisan app:service-mode-conversation`）。
 
 源码是[示例应用的嵌入式示例集](./sample-app.md#embedded-laravel-gallery)中位于 [`app/Workflows/Conversation`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2/app/Workflows/Conversation) 的 `ConversationWorkflow`。它使用确定性的模拟模型，因此无需 AI 提供商账号或密钥。它是持久性模式的参考，不是生产级聊天机器人，也不作任何延迟或规模承诺。

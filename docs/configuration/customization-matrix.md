@@ -6,6 +6,12 @@ description: Frozen support matrix for Durable Workflow v2 model overrides, seri
 
 # Customization Matrix
 
+:::caution Embedded Laravel library
+
+This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 This page freezes the supported Durable Workflow v2 customization contract.
 Use it when you need to move v2 durable models onto a different connection,
 swap model subclasses, replace the PHP operator-observability repository, or

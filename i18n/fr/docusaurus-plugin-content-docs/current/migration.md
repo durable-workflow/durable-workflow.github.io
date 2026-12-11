@@ -15,6 +15,12 @@ keywords:
 
 # Migrer vers 2.0 {#migrating-to-20}
 
+:::caution Bibliothèque Laravel embarquée
+
+Ce guide met à niveau une application Workflow v1 vers la bibliothèque embarquée 2.0 (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Pour passer plutôt une application v1 en mode service, suivez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Ce guide couvre les changements essentiels pour passer une application Laravel
 v1 existante à v2. Cette page détaille ensuite la migration du paquet embarqué v1 vers v2.
 

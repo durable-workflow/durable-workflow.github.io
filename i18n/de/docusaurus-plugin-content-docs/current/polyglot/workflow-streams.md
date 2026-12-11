@@ -102,10 +102,11 @@ weiteren Transport einzuführen:
 | Python | Verwendet den konfigurierten Treiber für externen Speicher zum Hochladen, Prüfen der Integrität, Zwischenspeichern, Abrufen und Decodieren einer externen Avro-Envelope. Ohne Treiber können Aufrufer eine opake `payload_reference` anhängen oder untersuchen. |
 | Rust | Hängt eine opake Referenz samt Metadaten an und gibt sie zurück. Das aktuelle Rust SDK beansprucht keinen Treiber für externen Speicher. |
 
-## Workflow-Streams und eingebetteter MessageStream {#workflow-streams-and-embedded-messagestream}
+## Vom eingebetteten MessageStream kommend {#workflow-streams-and-embedded-messagestream}
 
-Die Namen stimmen dort überein, wo das Verhalten übereinstimmt. Die Modelle sind
-jedoch nicht austauschbar.
+Wenn Sie [eine eingebettete Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/),
+beachten Sie: Die Namen stimmen dort überein, wo das Verhalten übereinstimmt. Die
+Modelle sind jedoch nicht austauschbar.
 
 | Konzept | Workflow-Stream im Service-Modus | Eingebetteter Laravel MessageStream |
 | --- | --- | --- |

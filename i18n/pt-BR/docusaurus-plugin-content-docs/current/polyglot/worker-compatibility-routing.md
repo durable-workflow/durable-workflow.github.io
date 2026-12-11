@@ -13,7 +13,7 @@ Compatibilidade é um contrato de roteamento. Mantenha workers capazes de reprod
 ## Duas identidades relacionadas {#two-related-identities}
 
 - O **identificador de build** é o `build_id` registrado da coorte do Server independente, com escopo de namespace e fila. Promoção, drenagem e retomada atuam nessa coorte.
-- O **marcador de compatibilidade** fica no trabalho durável. PHP embutido usa `DW_V2_CURRENT_COMPATIBILITY` e `DW_V2_SUPPORTED_COMPATIBILITIES`; builds dos workers independentes oferecem a identidade correspondente de roteamento.
+- O **marcador de compatibilidade** fica no trabalho durável; builds dos workers independentes oferecem a identidade correspondente de roteamento.
 
 Trate identidades como strings opacas. Um nome aparentemente novo não comprova compatibilidade de replay nem autoriza mudar uma fixação existente.
 
@@ -57,14 +57,7 @@ O detalhe da execução, sua depuração selecionada, as respostas de repair e o
 
 ## O que os operadores devem configurar {#what-operators-should-configure}
 
-No PHP embutido, configure a família atual e as explicitamente aceitas:
-
-```bash
-DW_V2_CURRENT_COMPATIBILITY=orders-2026-04-28
-DW_V2_SUPPORTED_COMPATIBILITIES=orders-2026-04-28,orders-2026-04-21
-```
-
-O primeiro valor fixa novas execuções embutidas; o segundo permite reivindicações para essas famílias. Use `*` somente com política de compatibilidade deliberadamente verificada. Workers independentes devem registrar `build_id` estável e usar promoção e controles de ciclo de vida do Server. Preserve a família entre reconstruções compatíveis com replay; trocar um rótulo não torna código incompatível seguro para reprodução.
+Workers independentes devem registrar `build_id` estável e usar promoção e controles de ciclo de vida do Server. Preserve a família entre reconstruções compatíveis com replay; trocar um rótulo não torna código incompatível seguro para reprodução.
 
 ## Padrão de implantação seguro {#safe-rollout-pattern}
 

@@ -1113,13 +1113,13 @@ Diese APIs sind, soweit vorhanden, deterministisch, teilen aber keine gemeinsame
 
 | Autorenschnittstelle | Wiederholte Aufrufe und dauerhafte Schritte | Continue-as-new-Nachfolger |
 | --- | --- | --- |
-| Embedded PHP `Workflow::now()` | Beginnt mit der Run-Startzeit und schreitet zur aufgezeichneten Ereigniszeit fort, die das Replay verarbeitet hat. Siehe [Workflow-Zeit](../features/timers.md#reading-deterministic-time). | Beginnt mit dem neuen Run und schreitet durch dessen verarbeitete Ereignisse fort. |
 | PHP im Service-Modus `WorkflowContext::replayNow()` | Gibt an unterstützten Schritten die aufgezeichnete Zeit zurück. | Beginnt beim eigenen Start des Nachfolger-Runs. |
 | Python `ctx.now()` | Bleibt auf der gespeicherten Startzeit dieses Runs, auch nach einem Timer oder einer Aktivität. | Verwendet den Startanker des Nachfolger-Runs. |
 | Python `ctx.replay_now()` | Beginnt beim Start des Runs und schreitet zur aufgezeichneten Zeit jedes unterstützten verarbeiteten Schritts fort. Siehe [Fortschreitende Replay-Uhr](#advancing-replay-clock). | Beginnt beim eigenen Start des Nachfolger-Runs. |
 | Rust im Service-Modus `WorkflowContext::replay_now()` | Gibt an unterstützten Schritten die aufgezeichnete Zeit zurück. | Beginnt beim eigenen Start des Nachfolger-Runs. |
 
-Die Uhren im Service-Modus teilen einen Vertrag. Das eingebettete `Workflow::now()` springt außerdem zur aufgezeichneten Zeit eines
+Die Uhren im Service-Modus teilen einen Vertrag. Wenn Sie einen Workflow aus der
+eingebetteten Laravel-Bibliothek portieren, beachten Sie: Deren `Workflow::now()` springt außerdem zur aufgezeichneten Zeit eines
 Inline-Schritts wie eines Seiteneffekts, wo die Uhren im Service-Modus die Zeit
 als nicht verfügbar melden; eine solche Lesung ist daher nicht portabel (siehe
 [Uhrlesungen nach Inline-Schritten sind nicht portabel](#inline-step-clock-reads)).
@@ -1133,8 +1133,7 @@ Fristenregel, statt anzunehmen, dass sich jeder Uhrhelfer gleich verhält.
 
 Ein Workflow-Zeitstempel ist kein Sortierschlüssel für Ereignisse. Python-Ereignisse
 mit `ctx.now()` können alle denselben Zeitstempel haben. Verwenden Sie
-[Workflow-Stream-Offsets](./workflow-streams.md), die passende
-[Embedded-Outbox-Sequenz](../features/message-streams.md) oder einen
+[Workflow-Stream-Offsets](./workflow-streams.md) oder einen
 deterministischen Workflow-lokalen Zähler. Kombinieren Sie einen Run-lokalen
 Zähler mit `run_id`; übergeben Sie ihn bei Continue-as-new ausdrücklich, wenn
 die Anwendung eine logische Sequenz benötigt. Zeitstempel geben unabhängigen

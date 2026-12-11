@@ -4,6 +4,12 @@ sidebar_position: 6
 
 # Workflow-ID {#workflow-id}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 ## Instanz-IDs und Lauf-IDs {#instance-ids-and-run-ids}
 
 Ein dauerhafter Workflow hat zwei Kennungen mit unterschiedlichen Lebenszyklen:

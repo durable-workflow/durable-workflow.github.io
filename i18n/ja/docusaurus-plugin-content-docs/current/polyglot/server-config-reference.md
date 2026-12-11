@@ -196,7 +196,7 @@ DW_WORKER_TOKEN="${DW_WORKER_TOKEN}"
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | 各処理で回収する、リース切れのワークフロータスク数の上限。 | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_TTL_SECONDS` | `5` | キューごとに期限切れタスクの回収を行う最小間隔（秒）。 | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_TTL_SECONDS` |
 
-Sticky 実行には Server イメージ専用の環境変数はありません。Sticky キャッシュのライフサイクル、Worker プロトコルのフィールド、Replay モード、診断については、[Sticky 実行](/docs/features/sticky-execution)を参照してください。
+Sticky 実行には Server イメージ専用の環境変数はありません。各 SDK の Sticky 実行については、[サービスモードの対応表](/docs/polyglot/portable-worker-affinity/)を参照してください。
 
 受付制限の上書き例：
 

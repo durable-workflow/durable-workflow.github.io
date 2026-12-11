@@ -5,6 +5,12 @@ description: What workflow and activity code may do.
 
 # Constraints Summary
 
+:::caution Embedded Laravel library
+
+The concepts on this page apply to every SDK. Its examples use the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 | Constraint | Workflow code | Activity code |
 | --- | --- | --- |
 | IO | Not allowed | Allowed |

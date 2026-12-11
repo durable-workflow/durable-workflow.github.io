@@ -6,6 +6,12 @@ description: Configurez les délais des workflows et activités et comprenez les
 
 # Délais d’expiration {#timeouts}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Les délais au niveau du workflow limitent sa durée autorisée. Ils ont deux portées :
 
 - **Délai d’exécution global** : limite le temps réel cumulé de tous les runs d’une instance, y compris les transitions continue-as-new. L’échéance est calculée une seule fois au démarrage et conservée sans modification.

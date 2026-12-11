@@ -6,6 +6,12 @@ import ConcurrencySimulator from '@site/src/components/ConcurrencySimulator';
 
 # Concurrence {#concurrency}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Ce guide couvre la concurrence dans les workflows Laravel intégrés utilisant
 `Workflow\V2\Workflow`. Pour les workers en mode service, consultez le
 [guide du SDK PHP](https://php.durable-workflow.com/build/workflows-activities/), le

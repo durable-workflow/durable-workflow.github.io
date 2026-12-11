@@ -63,6 +63,10 @@ Jeder erforderliche Plattform-Protokollkatalogeintrag ist als `published` markie
 
 Wählen Sie das Paketrelease vor dem Vergleich der PHP- und Laravel-Anforderungen.
 Das eingebettete Paket und das Service-Modus-SDK haben eigene Supportverträge.
+Die eingebetteten Zeilen dienen bestehenden Anwendungen: Die eingebettete Bibliothek ist eingefroren
+und erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Um eine Anwendung auf die
+Laravel-Bridge des PHP-SDK umzustellen, folgen Sie
+[Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
 
 | Paketlinie | PHP | Laravel |
 | --- | --- | --- |
@@ -105,8 +109,8 @@ Aktualisieren Sie PHP und Laravel zuerst auf eine unterstützte Kombination.
 Solange das nicht möglich ist, hält `~2.20.5` Composer in der 2.20-Patchlinie,
 ohne unbefristete Wartung zu versprechen. `^2.0` kann eine spätere Minor-Version
 wählen, sobald die Plattform sie zulässt. Bewahren Sie die ursprüngliche
-Laufzeit offener v1-Läufe und folgen Sie der [Adoptionsanleitung](/docs/laravel-adoption)
-für Drain oder Koexistenz. Eine geänderte Composer-Anforderung migriert keinen
+Laufzeit offener v1-Läufe und folgen Sie
+[Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption) für Drain oder Koexistenz. Eine geänderte Composer-Anforderung migriert keinen
 dauerhaften Verlauf.
 
 PHP-SDK 3.10 hat die Laravel-Bridge für den Service-Modus auf dieselben PHP- und
@@ -263,7 +267,7 @@ Die Tabelle zeigt die für diese Dokumentation geprüfte stabile Kombination aus
 | Server | `%%artifact.serverVersion%%` | `%%artifact.serverDockerHubImage%%` |
 | Helm-Chart | `%%artifact.helmChartVersion%%` | `%%artifact.helmChartInstallIdentity%%` |
 | CLI | `%%artifact.cliVersion%%` | `%%artifact.cliInstallerEnv%%` |
-| Workflow-Engine | `%%artifact.workflowVersion%%` | `%%artifact.workflowComposerPackage%%` |
+| Workflow-Engine (eingebettete Bibliothek, eingefroren) | `%%artifact.workflowVersion%%` | `%%artifact.workflowComposerPackage%%` |
 | Waterline-Operator (eingebettetes Paket) | `%%artifact.waterlineVersion%%` | `%%artifact.waterlineComposerPackage%%` |
 | PHP-SDK | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | Python-SDK | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
@@ -345,10 +349,10 @@ Jede Veröffentlichung muss Paketmetadaten, Veröffentlichungshinweise, Installa
 
 - [Servereinrichtung](/docs/polyglot/server): Bereitstellung des eigenständigen Servers
 - [Server-API-Referenz](/docs/polyglot/server-api-reference): `GET /api/cluster/info` und die Protokollmanifeste
-- [Go-SDK (Vorschau)](/docs/polyglot/go) — Go-Client und -Worker, veröffentlichte Vorschau `v0.1.0`. [Qualifizierung der Vorschau](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+- [Go-SDK (Vorschau)](/docs/polyglot/go) — Go-Client und -Worker, veröffentlichte Vorschau `v0.33.1`. [Qualifizierung der Vorschau](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - [PHP-SDK](/docs/polyglot/php): PHP-Client und -Worker
 - [Python-SDK](/docs/polyglot/python): Python-Client und -Worker
 - [Rust-SDK](/docs/polyglot/rust): Rust-Client und -Worker
 - [CLI](/docs/polyglot/cli): Befehlszeilenschnittstelle
-- [Migrationsleitfaden](/docs/migration): Migration von v1 zu v2
+- [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption): Wechsel von Workflow v1 oder der eingebetteten Bibliothek
 - [PHP-Workflow `docs/api-stability.md`](https://github.com/durable-workflow/workflow/blob/main/docs/api-stability.md): paketspezifische Stabilität des PHP-Workflow-Pakets

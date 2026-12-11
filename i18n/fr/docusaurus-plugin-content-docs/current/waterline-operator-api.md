@@ -29,7 +29,9 @@ est figé. Waterline intégré au Server (3.52.1 et versions ultérieures) ne se
 pas ces routes : son interface lit l'API propre du Server, et `{path}/api/*` sur
 le Server répond avec les formats de réponse du Server. Dirigez plutôt les
 scripts vers la [référence API Server](./polyglot/server-api-reference.md).
-Consultez [Passer au Waterline intégré au Server](./waterline-migration.md#scripts-and-api-consumers).
+Consultez [Passer au Waterline intégré au Server](./waterline-migration.md#scripts-and-api-consumers)
+et, pour une application Laravel embarquée,
+[Passer une application Laravel en mode service](./laravel-adoption.md).
 
 Utilisez cette référence pour des preuves opérateur typées : détail d'exécution,
 export d'historique, actions possibles, commandes disponibles, vues enregistrées,

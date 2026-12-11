@@ -21,6 +21,12 @@ keywords:
 
 # Idempotente und deterministische Workflows: Was ist der Unterschied? {#idempotent-vs-deterministic-workflows-whats-the-difference}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Die Konzepte auf dieser Seite gelten für jedes SDK. Die Beispiele verwenden die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 **Deterministisches Verhalten trifft bei gleichen Eingaben und gleichem Verlauf
 dieselben Entscheidungen. Idempotentes Verhalten hat denselben beabsichtigten
 Effekt, unabhängig davon, ob eine Operation einmal oder mehrmals läuft.**

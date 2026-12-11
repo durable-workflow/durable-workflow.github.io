@@ -16,6 +16,12 @@ keywords:
 
 # Interfaz MCP de workflows {#mcp-workflow-surface}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 La [galería integrada de la aplicación de ejemplo](./sample-app.md#embedded-laravel-gallery)
 expone el servidor MCP de referencia de Durable Workflow v2 en:
 

@@ -21,6 +21,12 @@ keywords:
 
 # 幂等工作流与确定性工作流：有何区别？ {#idempotent-vs-deterministic-workflows-whats-the-difference}
 
+:::caution 嵌入式 Laravel 库
+
+本页的概念适用于所有 SDK。示例使用嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 **确定性行为在输入和历史相同时作出相同的决策。幂等行为无论执行一次还是多次，都会产生相同的预期效果。** 确定性使单次执行可预测；幂等性使重复执行安全。具备其中一种属性并不意味着具备另一种。
 
 | 问题 | 确定性 | 幂等性 |

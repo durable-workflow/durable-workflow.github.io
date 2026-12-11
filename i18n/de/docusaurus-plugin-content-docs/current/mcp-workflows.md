@@ -16,6 +16,12 @@ keywords:
 
 # MCP-Workflow-Schnittstelle {#mcp-workflow-surface}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Die [eingebettete Galerie der Beispielanwendung](./sample-app.md#embedded-laravel-gallery) stellt den Referenz-MCP-Server von Durable Workflow v2 hier bereit:
 
 ```text

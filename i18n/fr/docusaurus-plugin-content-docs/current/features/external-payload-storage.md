@@ -15,6 +15,12 @@ keywords:
 
 # Stockage externe des charges utiles {#external-payload-storage}
 
+:::caution Bibliothèque Laravel embarquée
+
+Certaines sections de cette page portent sur la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Dans Laravel embarqué, le stockage externe remplace les grandes valeurs encodées de l’historique du workflow par des références vérifiées vers le stockage de l’application. Cette page décrit cette frontière. Les clients et workers en mode service utilisent le [transport du runtime Server](../polyglot/server-api-reference.md#runtime-external-payload-transport) : Server conserve les identifiants du fournisseur et les SDK échangent des identifiants de référence opaques par HTTP authentifié. Un URI fournisseur n’est pas une enveloppe de charge utile valide pour Server.
 
 ## Quand l’utiliser {#when-to-use-it}

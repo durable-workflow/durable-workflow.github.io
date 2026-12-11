@@ -6,6 +6,12 @@ description: Durable Workflow v2 のモデル上書き、シリアライザー�
 
 # カスタマイズ一覧 {#customization-matrix}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 このページは、サポートする Durable Workflow v2 のカスタマイズ契約を確定します。v2 永続モデルの接続先変更、モデルサブクラスの差し替え、PHP の運用可観測性リポジトリの置換、移行中に古いシリアライザー設定が有効かどうかの判断に使ってください。
 
 ## サポートする上書きの一覧 {#supported-override-matrix}

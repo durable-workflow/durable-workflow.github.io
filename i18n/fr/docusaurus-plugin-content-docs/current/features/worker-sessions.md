@@ -17,6 +17,12 @@ keywords:
 
 # Sessions de worker {#worker-sessions}
 
+:::caution Bibliothèque Laravel embarquée
+
+Certaines sections de cette page portent sur la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Les sessions de worker sont la primitive v2 d’affinité des activités. Utilisez-les
 lorsque plusieurs étapes d’activité durables doivent réutiliser un état local
 au processus, de la mémoire GPU, un système de fichiers monté ou une autre ressource

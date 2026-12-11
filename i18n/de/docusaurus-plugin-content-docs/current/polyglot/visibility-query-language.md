@@ -137,18 +137,8 @@ Ein erkannter Ausdruck mit Parser-, Feld- oder Typfehler liefert HTTP `422` mit 
 | `Attempt IN ()`, `Attempt = 1 AND` | Geben Sie eine nichtleere Liste oder ein vollständiges Prädikat an. |
 | `DueAt > "tomorrow"` | Senden Sie einen konkreten Zeitstempel. |
 
-## Embedded-Modus und Waterline {#mode-support}
+## Waterline {#mode-support}
 
-Embedded Workflow 2.45.0 stellt `WorkflowVisibilityQuery` bereit, um Ausführungen in einem Namespace aufzulisten. Legen Sie die Typen unter `workflows.v2.visibility_search_attribute_types` nach Namespace fest. Embedded kann einen einheitlichen Typ auch aus bereits gespeicherten Werten ableiten.
-
-```php
-use Workflow\V2\Support\WorkflowVisibilityQuery;
-
-$runs = app(WorkflowVisibilityQuery::class)
-    ->query('default', 'Status = Failed AND Amount > 1000')
-    ->paginate(25);
-```
-
-Öffnen Sie in Waterline 2.24.0 die Filter der Workflow-Liste und geben Sie unter **Visibility Query** einen Ausdruck ein. Speichern Sie die Ansicht, um den Ausdruck zusammen mit den anderen Filtern wiederzuverwenden. Im Embedded-Modus setzt dieses Feld Workflow 2.45.0 voraus. Im Service-Modus sendet Waterline den Ausdruck für den ausgewählten Namespace an den Server.
+Öffnen Sie in Waterline 2.24.0 die Filter der Workflow-Liste und geben Sie unter **Visibility Query** einen Ausdruck ein. Speichern Sie die Ansicht, um den Ausdruck zusammen mit den anderen Filtern wiederzuverwenden. Waterline sendet den Ausdruck für den ausgewählten Namespace an den Server.
 
 Diese Referenz folgt dem [veröffentlichten nativen Parser mit Unit-Tests](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility_query.rs), der [HTTP-Seitennavigation](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility.rs) und den [Listen-API-Tests](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/tests/execution/visibility.rs).

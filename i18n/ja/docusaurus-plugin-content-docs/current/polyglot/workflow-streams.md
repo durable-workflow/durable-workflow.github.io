@@ -73,9 +73,9 @@ ctx.close_workflow_stream("progress", None)?;
 | Python | 設定済みの外部ストレージドライバーで、外部 Avro エンベロープのアップロード、整合性検査、キャッシュ、取得、デコードを行う。ドライバーがない場合、呼び出し元は不透明な `payload_reference` を追加または検査できる。 |
 | Rust | 不透明な参照とそのメタデータを追加し、返す。現在の Rust SDK は外部ストレージドライバーの提供を表明していない。 |
 
-## ワークフローストリームと組み込み MessageStream {#workflow-streams-and-embedded-messagestream}
+## 組み込み MessageStream からの移行 {#workflow-streams-and-embedded-messagestream}
 
-動作が一致する部分では名前も揃えていますが、モデルは交換可能ではありません。
+[組み込み Laravel アプリケーションをサービスモードへ移行する](/docs/laravel-adoption/)場合は、次の点に注意してください。動作が一致する部分では名前も揃えていますが、モデルは交換可能ではありません。
 
 | 概念 | サービスモードのワークフローストリーム | 組み込み Laravel MessageStream |
 | --- | --- | --- |

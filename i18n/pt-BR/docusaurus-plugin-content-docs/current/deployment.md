@@ -12,9 +12,9 @@ O Durable Workflow v2 suporta várias topologias sob sua administração. Escolh
 o menor caminho que corresponda ao ambiente que você opera e mantenha explícito
 o contrato de imagem, banco de dados, cache, autenticação, prontidão e atualização.
 
-Este guia abrange a distribuição do servidor independente. Se você executa o
-pacote Laravel integrado à própria aplicação, use as páginas de instalação e
-configuração do pacote. Ele não promete replicação entre regiões, failover
+Este guia abrange a distribuição do servidor independente. Para migrar uma
+aplicação que executa a biblioteca Laravel embutida para o Server, siga
+[Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/). Ele não promete replicação entre regiões, failover
 regional automático nem retorno à região original.
 
 O Server 3.52.1 e versões posteriores incluem o Waterline, a interface de

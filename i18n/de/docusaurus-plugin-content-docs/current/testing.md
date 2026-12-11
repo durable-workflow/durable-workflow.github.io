@@ -4,6 +4,12 @@ sidebar_position: 9
 
 # Testen {#testing}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Einige Abschnitte dieser Seite behandeln die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 ## Replay vor Bereitstellung oder Rollback {#replay-before-deployment}
 
 Bewahren Sie Exporte ausgewählter Runs aus repräsentativen offenen und kürzlich geschlossenen Workflows auf. Decken Sie die Aktivitäts-, Wiederholungs-, Signal-, Update-, Kind-Workflow-, Timer- und Versionsmarker-Pfade ab, auf die der Kandidat treffen kann. Behalten Sie jede benötigte Continue-as-new-Generation. Verwenden Sie ungekürzte Historien mit verfügbaren ursprünglichen Payload-Bytes und Codecs. Ein Exportkennzeichen allein beweist keine Vollständigkeit. Siehe die [Aufbewahrungsgrenzen](./configuration/pruning-workflows.md).

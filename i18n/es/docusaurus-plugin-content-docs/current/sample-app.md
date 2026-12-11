@@ -51,9 +51,10 @@ El resto de esta página documenta la galería de Laravel integrado: una aplicac
 Laravel 13 sobre el motor integrado de Durable Workflow 2.0. Se retiró de la rama
 principal del repositorio, y estas instrucciones usan el commit
 [`181454c`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2),
-el último que la contiene. La galería ya no cambia. Para añadir el motor
-integrado a tu propia aplicación Laravel, usa la
-[instalación integrada](/docs/installation/).
+el último que la contiene. La galería ya no cambia. La biblioteca Laravel
+integrada sobre la que funciona está congelada: recibe correcciones de
+seguridad, pero no funciones nuevas. Para llevar una aplicación integrada al
+modo servicio, sigue [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
 
 > ¿Buscas la versión de Laravel 12 / Durable Workflow 1.x? Se conserva en la [rama `Laravel-12`](https://github.com/durable-workflow/sample-app/tree/Laravel-12). Los artículos y tutoriales antiguos que usan patrones de v1 (por ejemplo, `Workflow\Workflow`, `yield activity(...)`, `Workflow\Activity`) corresponden a esa rama.
 

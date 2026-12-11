@@ -99,9 +99,11 @@ inventar otro transporte:
 | Python | Utiliza el controlador de almacenamiento externo configurado para subir, verificar la integridad, almacenar en caché, recuperar y decodificar un sobre Avro externo. Sin controlador, se puede añadir o inspeccionar un `payload_reference` opaco. |
 | Rust | Añade y devuelve una referencia opaca y sus metadatos. El SDK actual de Rust no ofrece un controlador de almacenamiento externo. |
 
-## Workflow Streams y MessageStream integrado {#workflow-streams-and-embedded-messagestream}
+## Si vienes del MessageStream integrado {#workflow-streams-and-embedded-messagestream}
 
-Los nombres coinciden cuando el comportamiento coincide, pero los modelos no son intercambiables.
+Si estás [llevando una aplicación Laravel integrada al modo servicio](/docs/laravel-adoption/),
+ten en cuenta que los nombres coinciden cuando el comportamiento coincide, pero
+los modelos no son intercambiables.
 
 | Concepto | Workflow Stream en modo servicio | MessageStream integrado en Laravel |
 | --- | --- | --- |

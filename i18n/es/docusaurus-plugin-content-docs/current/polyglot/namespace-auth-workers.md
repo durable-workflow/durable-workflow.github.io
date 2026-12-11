@@ -119,9 +119,7 @@ Para auditoría, las respuestas de comandos y los metadatos vinculados de
 comando/historial exponen el principal registrado. El comando persistido lo
 guarda en `context.principal`, separado de los argumentos de señal y del valor
 devuelto por la espera de señal con nombre del workflow. La ausencia de estos
-metadatos no prueba un remitente concreto. Consulta
-[el ejemplo de señales integrado](/docs/features/signals#sender-identity-and-authorization)
-para una comprobación de políticas Laravel y contexto de comando del host.
+metadatos no prueba un remitente concreto.
 
 Utiliza [tokens de principal con nombre](/docs/polyglot/server-config-reference#authentication)
 si la auditoría requiere identificadores estables de actores. Un token de rol

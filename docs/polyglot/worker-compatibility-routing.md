@@ -16,9 +16,8 @@ Draining a build does not transfer its runs to a different build.
 
 - **Build id** is the standalone Server cohort's registered `build_id`, scoped
   to a namespace and task queue. Promotion, drain and resume operate on this cohort.
-- **Compatibility marker** is recorded on durable work. Embedded PHP uses
-  `DW_V2_CURRENT_COMPATIBILITY` and `DW_V2_SUPPORTED_COMPATIBILITIES`; standalone
-  worker build ids provide the corresponding routing identity.
+- **Compatibility marker** is recorded on durable work; standalone worker build
+  ids provide the corresponding routing identity.
 
 Treat identities as opaque strings. A newer-looking name does not establish
 replay compatibility or authorize an existing run to change its pin.
@@ -71,15 +70,6 @@ Run detail, selected-run debug, repair responses and task-queue detail expose `d
 
 ## What operators should configure {#what-operators-should-configure}
 
-For embedded PHP, configure the current and explicitly supported families:
-
-```bash
-DW_V2_CURRENT_COMPATIBILITY=orders-2026-04-28
-DW_V2_SUPPORTED_COMPATIBILITIES=orders-2026-04-28,orders-2026-04-21
-```
-
-The first value pins new embedded runs; the second permits claims for those
-families. Use `*` only with a deliberately verified compatibility policy.
 For standalone workers, register a stable `build_id` and use the Server's
 promotion and lifecycle controls. Keep a family stable across replay-compatible
 rebuilds; changing a label does not make incompatible workflow code replay safely.

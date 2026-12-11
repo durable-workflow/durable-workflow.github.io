@@ -4,6 +4,12 @@ sidebar_position: 12
 
 # Ereignisse {#events}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Lebenszyklusereignisse werden an wichtigen Punkten der Workflow- und
 Aktivitätsausführung ausgelöst, um Ihre Anwendung über Fortschritt, Abschluss
 oder Fehler zu informieren. Es sind normale Laravel-Ereignisse. Registrieren

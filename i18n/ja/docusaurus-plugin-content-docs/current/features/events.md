@@ -4,6 +4,12 @@ sidebar_position: 12
 
 # イベント {#events}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 ライフサイクルイベントは実行の重要な段階で発行され、進捗、完了、失敗をアプリに通知します。標準の Laravel イベントなので、`EventServiceProvider` または `Event::listen()` にリスナーを登録します。
 
 `WorkflowCancelled` と `WorkflowTerminated` は、実行の保存先接続上のトランザクションがコミットされるまで待ちます。拒否されたコマンドやロールバックされた書き込みからは、どちらのイベントも発行されません。エンジンのトランザクションやライフサイクルイベントの順序に関するその他の問題は [workflow#893](https://github.com/durable-workflow/workflow/issues/893) で追跡しています。別のアプリケーション用データベース上のトランザクションは、ワークフローの保存先への書き込みをアトミックにはしません。

@@ -98,6 +98,10 @@ catálogo podem ser alcançadas.
 
 Escolha a versão do pacote antes de comparar os requisitos de PHP e Laravel.
 O pacote embutido e o SDK de modo de serviço têm contratos separados.
+As linhas do pacote embutido atendem aplicações existentes: a biblioteca
+embutida está congelada e recebe correções de segurança, mas não novos recursos.
+Para migrar uma aplicação para a ponte Laravel do SDK PHP, siga
+[Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
 
 | Linha do pacote | PHP | Laravel |
 | --- | --- | --- |
@@ -140,7 +144,7 @@ Atualize primeiro PHP e Laravel para uma combinação compatível. Enquanto essa
 migração não estiver pronta, `~2.20.5` mantém Composer nos patches 2.20, sem
 prometer manutenção indefinida. `^2.0` pode selecionar um minor posterior quando
 a plataforma permitir. Preserve o runtime original das execuções v1 abertas e
-siga o [guia de adoção](/docs/laravel-adoption) para drenagem ou coexistência.
+siga [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption) para drenagem ou coexistência.
 Alterar a restrição Composer não migra o histórico durável.
 
 O SDK PHP 3.10 levou a ponte Laravel do modo de serviço aos mesmos mínimos de
@@ -324,7 +328,7 @@ as versões exatas e os digests de imagens usados em cada verificação concluí
 | Server | `%%artifact.serverVersion%%` | `%%artifact.serverDockerHubImage%%` |
 | Chart Helm | `%%artifact.helmChartVersion%%` | `%%artifact.helmChartInstallIdentity%%` |
 | CLI | `%%artifact.cliVersion%%` | `%%artifact.cliInstallerEnv%%` |
-| Engine Workflow | `%%artifact.workflowVersion%%` | `%%artifact.workflowComposerPackage%%` |
+| Engine Workflow (biblioteca embutida, congelada) | `%%artifact.workflowVersion%%` | `%%artifact.workflowComposerPackage%%` |
 | Operador Waterline (pacote embutido) | `%%artifact.waterlineVersion%%` | `%%artifact.waterlineComposerPackage%%` |
 | SDK PHP | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | SDK Python | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
@@ -450,10 +454,10 @@ comandos de instalação e exemplos entre linguagens.
 
 - [Configuração do Server](/docs/polyglot/server): implantação do servidor independente
 - [Referência da API do Server](/docs/polyglot/server-api-reference): `GET /api/cluster/info` e manifestos de protocolo
-- [SDK Go (prévia)](/docs/polyglot/go) — cliente e worker Go, prévia publicada `v0.1.0`. [Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+- [SDK Go (prévia)](/docs/polyglot/go) — cliente e worker Go, prévia publicada `v0.33.1`. [Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - [SDK PHP](/docs/polyglot/php): cliente e worker PHP
 - [SDK Python](/docs/polyglot/python): cliente e worker Python
 - [SDK Rust](/docs/polyglot/rust): cliente e worker Rust
 - [CLI](/docs/polyglot/cli): interface de linha de comando
-- [Guia de migração](/docs/migration): migração da v1 para a v2
+- [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption): migração do Workflow v1 ou da biblioteca embutida
 - [`docs/api-stability.md` do Workflow PHP](https://github.com/durable-workflow/workflow/blob/main/docs/api-stability.md): estabilidade específica do pacote Workflow PHP

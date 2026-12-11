@@ -14,6 +14,12 @@ keywords:
 
 # Fehler und Wiederherstellung {#failures-and-recovery}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Einige Abschnitte dieser Seite behandeln die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Beachten Sie bei der Fehlerdiagnose den grundlegenden Ausführungsvertrag:
 
 - Workflow-Aufgaben werden durch Replay der festgeschriebenen Historie wiederhergestellt.

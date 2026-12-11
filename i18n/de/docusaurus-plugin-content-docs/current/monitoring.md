@@ -21,8 +21,8 @@ keywords:
 Waterline gibt es in drei Formen:
 
 - **In den Server integriert.** Server 3.52.1 und neuer liefern Waterline über ihren eigenen Port aus, wenn Sie `DW_WATERLINE_ENABLED=true` setzen. So betreiben Sie Waterline mit einem [selbst gehosteten Server](./polyglot/server.md). Siehe [In den Server integriert](#built-in-waterline).
-- **Eingebetteter Modus** installiert das Composer-Paket in der Laravel-Anwendung, die die Workflows verwaltet, und liest deren dauerhaften Zustand im Prozess. Das Paket 2.x ist eingefroren: Es bleibt unterstützt und erhält Sicherheitskorrekturen, aber keine neuen Funktionen, und für bestehende Nutzer wird nichts entfernt.
 - **Das Dienst-Image** `durableworkflow/waterline` liest den von einem eigenständigen Server verwalteten Zustand über das PHP-SDK. Es ist seit Server 3.52.1 **abgekündigt** und erhält Sicherheitskorrekturen bis 2027-06-30. Wechseln Sie mit dem [Migrationsleitfaden](./waterline-migration.md) zur integrierten Oberfläche.
+- **Das Composer-Paket** läuft in einer bestehenden eingebetteten Laravel-Anwendung und liest deren dauerhaften Zustand im Prozess. Das Paket 2.x ist eingefroren: Es bleibt unterstützt und erhält Sicherheitskorrekturen, aber keine neuen Funktionen, und für bestehende Nutzer wird nichts entfernt. Um die Anwendung und ihre Läufe auf den Server umzustellen, folgen Sie [Eine Laravel-Anwendung in den Dienstmodus überführen](./laravel-adoption.md).
 
 Das eingebettete Paket und das Dienst-Image stellen dieselbe Waterline-Oberfläche und dieselben Operatorroutenfamilien `/waterline/api/...` bereit. Die in den Server integrierte Oberfläche liest stattdessen die eigene API des Servers. Keine der Formen führt Laufzeitzustände zusammen: Jede Ansicht ist auf Läufe ihrer Laufzeit und ihres Namespace begrenzt. Beim selbst gehosteten Server bleiben native API-, CLI- und SDK-Operatorschnittstellen verfügbar, unabhängig davon, ob Sie Waterline aktivieren. Die [Server-API-Referenz](./polyglot/server-api-reference.md) beschreibt diese nativen Routen, die [Waterline-Operator-API-Referenz](./waterline-operator-api.md) die Routen und Antwortverträge des Pakets.
 
@@ -45,7 +45,7 @@ Rust SDK **4.7.0 oder neuer** bietet austauschbare Recorder und den optionalen A
 
 Verbinden Sie Anwendungsanfragen, Workflow-Tasks und Aktivitätsversuche über Prozessgrenzen hinweg mit optionalem OpenTelemetry-Tracing. Wählen Sie die Einrichtung für die Runtime, die Ihre Runs verwaltet.
 
-### Eingebettetes Laravel {#embedded-tracing}
+### Bestehende eingebettete Laravel-Anwendungen {#embedded-tracing}
 
 Um Anwendungslogs einem Workflow-Lauf und Aktivitätsversuch zuzuordnen, konfigurieren
 Sie die optionale [Tracing-Integration im eingebetteten Modus (Englisch)](https://github.com/durable-workflow/workflow/blob/main/docs/embedded-tracing.md).
@@ -199,9 +199,9 @@ DW_WATERLINE_ENABLED=true
 
 Die [Server-Referenz](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline) beschreibt das vollständige Verhalten, einschließlich Reverse Proxys und Sitzungs-API. Für den Wechsel vom Dienst-Image folgen Sie [Wechsel zum in den Server integrierten Waterline](./waterline-migration.md).
 
-### Eingebettetes Laravel {#embedded-laravel}
+### Bestehende eingebettete Laravel-Anwendungen {#embedded-laravel}
 
-Installieren Sie Waterline neben dem Workflow-Paket in Ihrer Laravel-Anwendung und führen Sie seine Migrationen aus. Die vollständige Installations- und Konfigurationsanleitung steht unter [durable-workflow/waterline](https://github.com/durable-workflow/waterline).
+Eine Anwendung, die die eingebettete Workflow-Bibliothek ausführt, installiert das eingefrorene Waterline-Composer-Paket daneben und führt dessen Migrationen aus. Nachdem die Anwendung [in den Dienstmodus gewechselt ist](./laravel-adoption.md), verwenden Sie stattdessen das [in den Server integrierte Waterline](#built-in-waterline). Die vollständige Installations- und Konfigurationsanleitung steht unter [durable-workflow/waterline](https://github.com/durable-workflow/waterline).
 
 Der eingebettete Modus verwendet Datenbankverbindung, Routen-Middleware, Authentifizierungs-Gate und Workflow-Paket der Hostanwendung. Betreiben Sie Laravel-Anwendung, Warteschlangen-Worker, Scheduler, Migrationen und Waterline-Assets weiterhin als gemeinsame Bereitstellungsgrenze. Die [Waterline-Operator-API-Referenz](./waterline-operator-api.md#installation) enthält den aktuellen Composer-Befehl und den Schritt zur Veröffentlichung der Assets.
 

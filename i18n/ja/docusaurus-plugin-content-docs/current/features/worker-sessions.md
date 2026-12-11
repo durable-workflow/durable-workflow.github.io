@@ -17,6 +17,12 @@ keywords:
 
 # Worker セッション {#worker-sessions}
 
+:::caution Laravel 組み込みライブラリ
+
+このページの一部のセクションは Laravel 組み込みライブラリ（`durable-workflow/workflow`）を対象としています。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 Worker セッションは v2 のアクティビティアフィニティのプリミティブです。複数の永続ステップでプロセスローカルな状態、GPU メモリ、マウント済みファイルシステム、その他の Worker ローカルリソースを再利用する場合に使います。
 
 ## 契約の概要 {#contract-summary}

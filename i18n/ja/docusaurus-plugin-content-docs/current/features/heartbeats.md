@@ -4,6 +4,12 @@ sidebar_position: 8
 
 # ハートビート {#heartbeats}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 ハートビートにより、長時間実行されるアクティビティは現在の試行がまだ動作中であると報告できます。
 
 `heartbeat()` は、現在取得中の `activity_attempts` 行をハートビート時刻と最新の進捗で更新し、最新のハートビートを実行中のアクティビティ実行に反映して、そのアクティビティタスクのリースを更新します。`ActivityHeartbeatRecorded` 履歴イベントを書き込むのは進捗が変わったときだけで、記録間隔ごとに最大 1 回です（後述）。Waterline の選択実行の詳細と履歴エクスポートは、最新のハートビートと進捗を試行行から読み取り、試行の状態、タスク ID、Worker、リース、キャンセル、終了時刻を型付きの `ActivityStarted`、`ActivityHeartbeatRecorded`、`ActivityRetryScheduled`、`ActivityCompleted`、`ActivityFailed`、`ActivityCancelled` 履歴から再構成します。古いデータでは試行行をフォールバックとして使います。

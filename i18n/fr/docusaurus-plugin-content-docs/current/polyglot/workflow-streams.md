@@ -101,9 +101,10 @@ d'introduire un nouveau transport :
 | Python | Utilise le pilote de stockage externe configuré pour téléverser, vérifier l'intégrité, mettre en cache, récupérer et décoder une enveloppe Avro externe. Sans pilote, les appelants peuvent ajouter ou inspecter un `payload_reference` opaque. |
 | Rust | Ajoute et renvoie une référence opaque et ses métadonnées. Le SDK Rust actuel ne revendique aucun pilote de stockage externe. |
 
-## Workflow Streams et MessageStream embarqué {#workflow-streams-and-embedded-messagestream}
+## Venir du MessageStream embarqué {#workflow-streams-and-embedded-messagestream}
 
-Les noms concordent lorsque le comportement concorde, mais les modèles ne sont
+Si vous [faites passer une application Laravel embarquée en mode service](/docs/laravel-adoption/),
+notez que les noms concordent lorsque le comportement concorde, mais les modèles ne sont
 pas interchangeables.
 
 | Concept | Workflow Stream en mode service | MessageStream Laravel embarqué |

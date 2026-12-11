@@ -616,7 +616,7 @@ pub fn register_charge(worker: &mut Worker) {
 
 Локальні помилки обмежуються до того, як їх побачить workflow, включно з нормалізацією whitespace/NUL опублікованого Server. Фінальна перевірка запиту не переписує вже побачений локальний message чи інший бізнес-payload; якщо ці незмінні дані не вміщаються, reporting відмовляє.
 
-Ці SDK-межі не доводять виправлення похідного summary-сховища Core, доставку іншого SDK, embedded-поведінку чи оновлення образу Server. Старіші worker усе ще можуть не надіслати завелику помилку. Див. [політику опублікованого source](https://github.com/durable-workflow/sdk-rust/blob/dd58dd146f1337c3be24ad18fe65e3bb31d78b58/README.md#failure-report-limits) та [спільний довідник помилок](../failures-and-recovery.md#rust-failure-report-limits).
+Ці SDK-межі не доводять виправлення похідного summary-сховища Core, доставку іншого SDK чи оновлення образу Server. Старіші worker усе ще можуть не надіслати завелику помилку. Див. [політику опублікованого source](https://github.com/durable-workflow/sdk-rust/blob/dd58dd146f1337c3be24ad18fe65e3bb31d78b58/README.md#failure-report-limits) та [спільний довідник помилок](../failures-and-recovery.md#rust-failure-report-limits).
 
 ## Затримки повторних спроб activity {#activity-retry-backoff}
 

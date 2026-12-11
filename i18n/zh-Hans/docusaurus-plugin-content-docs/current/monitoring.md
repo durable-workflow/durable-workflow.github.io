@@ -19,8 +19,8 @@ keywords:
 Waterline 有三种形式：
 
 - **内置于 Server**：Server 3.52.1 及更高版本在设置 `DW_WATERLINE_ENABLED=true` 后，从自己的端口提供 Waterline。这是搭配[自托管 Server](./polyglot/server.md) 运行 Waterline 的方式。参见[内置于 Server](#built-in-waterline)。
-- **嵌入模式**：将 Composer 软件包安装到拥有工作流的 Laravel 应用中，在进程内读取该应用的持久状态。2.x 软件包已冻结：它继续受支持并获得安全修复，但不再添加新功能，也不会为现有用户移除任何功能。
 - **服务镜像** `durableworkflow/waterline`：通过 PHP SDK 读取独立 Server 拥有的状态。自 Server 3.52.1 起，它已**弃用**，安全修复持续到 2027-06-30。请按照[迁移指南](./waterline-migration.md)迁移到内置 UI。
+- **Composer 软件包**：在现有的嵌入式 Laravel 应用中运行，在进程内读取该应用的持久状态。2.x 软件包已冻结：它继续受支持并获得安全修复，但不再添加新功能，也不会为现有用户移除任何功能。要将应用及其运行迁移到 Server，请按照[将 Laravel 应用迁移到服务模式](./laravel-adoption.md)操作。
 
 嵌入式软件包和服务镜像提供相同的 Waterline UI 和 `/waterline/api/...` 操作路由族。内置于 Server 的 UI 则读取 Server 自己的 API。所有形式都不会合并运行时状态：每个视图仅限于其运行时和命名空间拥有的运行实例。对于自托管 Server 运维，无论是否启用 Waterline，原生 API、CLI 和 SDK 操作接口都可用。这些原生路由请参阅 [Server API 参考](./polyglot/server-api-reference.md)，该软件包的路由和响应契约请参阅 [Waterline 操作 API 参考](./waterline-operator-api.md)。
 
@@ -41,7 +41,7 @@ Worker 和客户端的配置也独立于运维界面。将应用客户端和 Wor
 
 通过可选的 OpenTelemetry 追踪，将跨进程的应用请求、工作流任务和活动尝试关联起来。请选择管理这些运行的运行时所对应的配置。
 
-### 嵌入式 Laravel {#embedded-tracing}
+### 现有的嵌入式 Laravel 应用 {#embedded-tracing}
 
 要将应用日志关联到工作流运行和活动尝试，请配置可选的[嵌入式追踪集成（英文）](https://github.com/durable-workflow/workflow/blob/main/docs/embedded-tracing.md)。
 它会在队列 Worker、重试和恢复之间保留 W3C 上下文，并使用应用的 OpenTelemetry
@@ -191,9 +191,9 @@ DW_WATERLINE_ENABLED=true
 
 [Server 参考（英文）](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline)涵盖完整行为，包括反向代理和会话 API。要从服务镜像迁移，请按照[迁移到 Server 内置的 Waterline](./waterline-migration.md)操作。
 
-### 嵌入式 Laravel {#embedded-laravel}
+### 现有的嵌入式 Laravel 应用 {#embedded-laravel}
 
-将 Waterline 和工作流软件包一起安装到 Laravel 应用中，并运行迁移。完整安装和配置指南参见 [durable-workflow/waterline](https://github.com/durable-workflow/waterline)。
+运行嵌入式工作流库的应用，会在其旁边安装已冻结的 Waterline Composer 软件包并运行其迁移。应用[迁移到服务模式](./laravel-adoption.md)后，请改用[内置于 Server 的 Waterline](#built-in-waterline)。完整安装和配置指南参见 [durable-workflow/waterline](https://github.com/durable-workflow/waterline)。
 
 嵌入模式使用宿主应用的数据库连接、路由中间件、身份验证 gate 和工作流软件包。应将 Laravel 应用、队列 Worker、调度器、迁移和 Waterline 资源继续作为同一个部署边界运维。[Waterline 操作 API 参考](./waterline-operator-api.md#installation)包含当前 Composer 命令和资源发布步骤。
 

@@ -3,6 +3,6 @@
   "position": 5,
   "link": {
     "type": "generated-index",
-    "description": "Workflows and activities are defined as classes that extend the base Workflow and Activity classes provided by the framework."
+    "description": "Workflow and activity classes in the embedded Laravel library (durable-workflow/workflow), which is frozen: it gets security fixes but no new features. New projects use service mode; see Move a Laravel app to service mode."
   }
 }

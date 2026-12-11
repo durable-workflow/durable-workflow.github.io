@@ -15,6 +15,12 @@ keywords:
 
 # Migrando para 2.0 {#migrating-to-20}
 
+:::caution Biblioteca integrada ao Laravel
+
+Este guia atualiza uma aplicação Workflow v1 para a biblioteca integrada 2.0 (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Para migrar uma aplicação v1 para o modo de serviço em vez disso, siga [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 Este guia abrange as principais mudanças ao atualizar uma aplicação Laravel v1 existente para v2. Esta página apresenta então o procedimento detalhado do pacote integrado da v1 para v2.
 
 ## Procedimento de atualização {#upgrade-procedure}

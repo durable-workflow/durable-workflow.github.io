@@ -19,6 +19,12 @@ keywords:
 
 # Ausführungsgarantien und Idempotenz {#execution-guarantees-and-idempotency}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Die Konzepte auf dieser Seite gelten für jedes SDK. Die Beispiele verwenden die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Durable Workflow v2 trennt **Workflow-Replay** und **Aktivitätsausführung**:
 
 - Workflow-Code wird anhand der festgeschriebenen Historie erneut durchlaufen und muss deterministisch sein.

@@ -4,6 +4,12 @@ sidebar_position: 13
 
 # Webhooks {#webhooks}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Das Framework stellt Webhooks bereit, mit denen externe Systeme Workflows
 dynamisch starten und Signale senden können. So lassen sich externe Dienste,
 APIs und Automatisierungswerkzeuge integrieren.

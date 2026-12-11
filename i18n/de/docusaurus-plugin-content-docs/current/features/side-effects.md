@@ -4,6 +4,12 @@ sidebar_position: 7
 
 # Seiteneffekte {#side-effects}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Ein Seiteneffekt ist eine Closure mit nichtdeterministischem Code. Sie wird nur
 einmal ausgeführt und ihr Ergebnis wird gespeichert. Bei einer Wiederholung
 des Workflows läuft sie nicht erneut, sondern gibt das gespeicherte Ergebnis

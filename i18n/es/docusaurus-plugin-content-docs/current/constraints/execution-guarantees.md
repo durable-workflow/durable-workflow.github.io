@@ -19,6 +19,12 @@ keywords:
 
 # Garantías de ejecución e idempotencia {#execution-guarantees-and-idempotency}
 
+:::caution Biblioteca Laravel integrada
+
+Los conceptos de esta página se aplican a todos los SDK. Sus ejemplos usan la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 Durable Workflow v2 distingue entre **reproducción de workflows** y
 **ejecución de actividades**:
 

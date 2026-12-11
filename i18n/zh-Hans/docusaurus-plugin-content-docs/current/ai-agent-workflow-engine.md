@@ -34,25 +34,21 @@ keywords:
 
 ## 官方 SDK 与应用边界 {#first-party-sdks-and-application-boundary}
 
-PHP、Python 和 Rust 在稳定版 2.0 发布系列中均有官方独立 SDK。Workflow 是单独进行版本管理的 Laravel 嵌入式引擎，也是独立服务器的核心。
+PHP、Python 和 Rust 在稳定版 2.0 发布系列中均有官方独立 SDK，Go 处于预览阶段。
 
-- Go `v0.1.0` 是可安装的预览版。它通过同一协议支持类型化的工作流、活动、信号、查询和更新。请参阅 [Go SDK 指南](/docs/polyglot/go/) 了解当前支持范围。
+- Go `v0.33.1` 是可安装的预览版。它通过同一协议支持类型化的工作流、活动、信号、查询和更新。请参阅 [Go SDK 指南](/docs/polyglot/go/) 了解当前支持范围。
   [预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
-- 框架无关的 PHP 应用和远程 Worker 使用 [`durable-workflow/sdk`](/docs/polyglot/php/)；嵌入式 Laravel 应用使用 `durable-workflow/workflow`。
+- 框架无关的 PHP 应用和远程 Worker 使用 [`durable-workflow/sdk`](/docs/polyglot/php/)，Laravel 应用使用其 Laravel 桥接。仍在使用已冻结嵌入式库（`durable-workflow/workflow`）的应用，可参照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)进行迁移。
 - Python 可编写确定性工作流和活动，也提供工作流、计划、命名空间、Worker、队列、历史和修复的运维及控制平面接口。
 - Rust 可编写确定性工作流、活动和 Worker 服务。当前最低支持版本提供持久定时器、子工作流、活动重试和超时、信号、重放查询、取消与终止，以及类型化结果。它不只是协议适配器。
 
 已发布的 SDK 和 Go 预览版使用相同的持久执行模型和公开协议。跨语言子工作流和活动使用已注册的字符串类型和共享 Avro 封装，通过各语言的官方 Avro 包保持固定的类型化 Value 语义。[2.0 能力索引](/docs/capabilities/)记录确切的最低版本要求和有意保留的功能缺口，例如 Rust 当前的计划管理和整个 Worker 集群可见性的边界。
 
-对于使用嵌入式 Laravel 的代理应用，[`durable-workflow/ai`](https://github.com/durable-workflow/ai#install) 的预发布版本提供沙箱生命周期管理、快照恢复以及模型和工具 Activity。使用 `composer require 'durable-workflow/ai:^2.0@RC'` 安装。
-
 ## Python 或 Rust 团队需要 Laravel 吗？ {#does-a-python-or-rust-team-need-laravel}
 
 不需要。独立 Server 以原生 Rust 进程运行，并作为基础设施部署。仅使用 Python 或 Rust 的应用团队运行原生 SDK Worker，通过版本化的 HTTP+JSON 协议连接 Server。其应用代码不嵌入 Laravel，也不会变成 Laravel 应用。
 
-部署和控制平面有三种选择：
-
-1. **独立模式：** 自托管已发布的服务器，并连接原生 SDK Worker。参见[独立 Server](/docs/polyglot/server/)。 2. **嵌入式模式：** 将 PHP 引擎安装到 Laravel 应用，复用其队列、数据库、配置和部署。这是具有自身特点的 Laravel 原生路径，并不代表整个平台仅限于此。 3.
+自托管已发布的服务器，并连接原生 SDK Worker。参见[独立 Server](/docs/polyglot/server/)。
 
 ## 当前已提供的能力 {#what-exists-now}
 

@@ -4,6 +4,12 @@ sidebar_position: 5
 
 # シグナル + タイマー {#signal--timer}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 `Workflow\V2` は、タイムアウト付き条件待機の `await($condition, timeout: $seconds, conditionKey: $key)` と、タイムアウト付き名前付きシグナル待機の `await('signal-name', timeout: $seconds)` をサポートします。
 
 永続入力のリプレイで復元した状態が成立したら直ちに継続し、変化しなくても期限後に待機を解除したい場合に使います。

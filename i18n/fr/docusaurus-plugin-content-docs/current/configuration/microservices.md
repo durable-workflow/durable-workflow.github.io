@@ -4,6 +4,12 @@ sidebar_position: 5
 
 # Microservices {#microservices}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Les workflows peuvent couvrir plusieurs applications Laravel. Une application définit les workflows, une autre les activités. Elles partagent une base de données et une file, chacune exécutant son propre processus `queue:work`.
 
 ## Base de données et file partagées {#shared-database-and-queue}

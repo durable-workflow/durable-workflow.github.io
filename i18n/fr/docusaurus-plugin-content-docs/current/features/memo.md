@@ -4,6 +4,12 @@ sidebar_position: 18
 
 # Mémo {#memo}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Les mémos sont des métadonnées clé-valeur non indexées qu’un workflow peut lire et mettre à jour à tout moment. Contrairement aux [attributs de recherche](./search-attributes.md), indexés et filtrables, ils sont conçus pour des métadonnées structurées plus riches, affichées dans les détails et exports d’historique mais exclues par contrat du filtrage et du tri à l’échelle du parc.
 
 ## Insérer ou mettre à jour les mémos {#upserting-memos}

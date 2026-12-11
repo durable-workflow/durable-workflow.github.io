@@ -4,6 +4,12 @@ sidebar_position: 17
 
 # Atributos de busca {#search-attributes}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 Atributos de busca são pares de chave e valor tipados e indexados que um workflow pode inserir ou atualizar a qualquer momento durante a execução. Diferentemente dos rótulos de visibilidade, definidos uma única vez no início, os atributos de busca podem ser atualizados conforme o workflow avança. Por isso, são adequados para acompanhar o status do workflow, identificadores de clientes ou outros metadados visíveis ao operador que mudam durante a vida de uma execução.
 
 ## Inserção e atualização de atributos de busca {#upserting-search-attributes}

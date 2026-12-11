@@ -20,7 +20,7 @@ keywords:
 
 Dieser Leitfaden beschreibt den betrieblichen Vertrag von Durable Workflow v2: blockierende und hinweisende Rollout-Diagnosen, Queue-Fakten in Waterline gegenüber Worker-Telemetrie, Prüfung von Neubau und Export sowie abgedeckte Bereitstellungsformen.
 
-Diese Bereitstellungs- und Wiederherstellungsverfahren gelten für eingebettetes Laravel und selbst betriebenen Server. Kunden betreiben SDK-Clients und Worker über die Namespace-URL.
+Diese Bereitstellungs- und Wiederherstellungsverfahren gelten für selbst betriebenen Server und für bestehende eingebettete Laravel-Anwendungen. Die eingebettete Bibliothek ist eingefroren: Um eine Anwendung auf den Server umzustellen, folgen Sie [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/). Kunden betreiben SDK-Clients und Worker über die Namespace-URL.
 
 ## Maßgebliche Oberflächen {#source-of-truth-surfaces}
 

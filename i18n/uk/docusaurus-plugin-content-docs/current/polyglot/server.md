@@ -70,21 +70,11 @@ Laravel реєструє підписані маршрути `GET /storage/{path
 workflow й activity своїм SDK та спілкуватися публічним протоколом.
 Її застосунок не вбудовує Laravel і не стає застосунком Laravel.
 
-Шляхи впровадження відокремлені:
-
-- **Самостійний Server:** оператор розгортає опублікований образ і його базу.
-  Команда запускає worker PHP, Python чи Rust проти цього endpoint. Server володіє станом оркестрації та публічною
-  межею control-plane/worker.
-- **Вбудований режим:** Laravel застосунок встановлює PHP пакет workflow
-  і володіє рушієм через власні черги, базу, конфігурацію й розгортання.
-  Це перевага інтеграції Laravel, а не передумова самостійного Server.
-
-Усі три варіанти використовують ті самі поняття стійкого виконання. Тому дочірній
-workflow чи activity між мовами зберігає форму payload без серіалізації PHP.
-
-Для вибору між самостійним Server і вбудованим пакетом почніть із
-[режимів розгортання](/docs/polyglot/deployment-modes).
-Ця сторінка описує дистрибутив сервісного режиму.
+Оператори розгортають опублікований образ Server і його базу. Команди
+застосунків запускають worker Go, PHP, Python чи Rust проти цього endpoint.
+Server володіє станом оркестрації та публічною межею control-plane/worker.
+Laravel-застосунки використовують міст Laravel із PHP SDK; більше ніде
+встановлювати Laravel не потрібно.
 
 Використовуйте самостійний Server, якщо потрібні:
 - **Міжмовні workflow:** worker workflow й activity Go (попередня версія), PHP, Python і Rust зі спільним runtime
@@ -92,12 +82,10 @@ workflow чи activity між мовами зберігає форму payload �
 - **Централізований runtime workflow:** кілька застосунків на одному рушії
 - **Середовища без Laravel:** Durable Workflow поза Laravel
 
-Якщо ви вже використовуєте вбудовану v2 у Laravel, скористайтеся
-[посібником переходу до Server](/docs/polyglot/embedded-to-server): підготуйте
-ключі типів, розгорніть Server поруч, підключіть worker і направляйте лише
-нові запуски до Server. Під час переходу тримайте поруч
-[режими розгортання](/docs/polyglot/deployment-modes), щоб ID, результати
-команд, семантика завдань і володіння runtime залишалися явними.
+Якщо зараз ви використовуєте вбудовану бібліотеку Laravel або Workflow v1,
+виконайте кроки зі сторінки [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/):
+розгорніть Server поруч із наявним застосунком, підключіть worker і направляйте
+лише нові запуски workflow до Server.
 
 [Сумісність і маршрутизація worker](/docs/polyglot/worker-compatibility-routing)
 допомагають розгортати групи збірок, виконувати drain старих груп і
@@ -450,9 +438,7 @@ heartbeat worker уже можуть запустити малий обмеже�
 Тому проходи retention Server не можуть згодом видалити архівоване виконання.
 
 Pruning видаляє історію, пов'язані деталі й придатні зовнішні payload.
-Подальше збільшення строку їх не поверне. [Посібник embedded pruning](../configuration/pruning-workflows.md)
-описує окремий процес застосунку; його API очищення не застосовує політику
-зберігання namespace Server. Для іншого runtime спочатку перевірте його
+Подальше збільшення строку їх не поверне. Для іншого runtime спочатку перевірте його
 retention-поведінку, перш ніж застосовувати цю процедуру PHP Server.
 
 Експорт історії зберігає зовнішні посилання, а не незалежні копії їхніх об’єктів. На native Server 3.0.3 або новішому `dw workflow:history-archive` (dw 2.13.0 або новіший, облікові дані адміністратора) записує самодостатній перевірений архів. Він містить експорт, точні байти кожного зовнішнього об’єкта, на який посилається експорт, маніфест їхніх дайджестів і квитанцію. Архів залишається придатним для читання після того, як політика зберігання очистить виконання, а також без Server чи його сховища payload. Див. [команди архівів історії](./cli-reference.md#history-archives) і [посібник із формату архіву](https://github.com/durable-workflow/server/blob/main/docs/history-archives.md) Server. Native Server 3.30.0 додає лише офлайн-перевірку `durable-workflow-server history-archive verify`. Також відхиляйте вже очищену історію, а не довіряйте ознаці `history_complete`: відомий випадок хибної повноти залишається відкритим у [Workflow #856](https://github.com/durable-workflow/workflow/issues/856).
@@ -1310,7 +1296,7 @@ Worker опитують Server і виконують код workflow чи activi
 ### Worker PHP {#php-workers}
 
 PHP застосунки без фреймворку й віддалені worker використовують SDK Server.
-Їм не потрібні Laravel чи вбудований пакет Workflow:
+Їм не потрібен Laravel:
 
 <!-- docs-example id="server.php-sdk.install" -->
 ```bash
@@ -1343,9 +1329,7 @@ $worker->run();
 ```
 
 [Посібник PHP SDK](/docs/polyglot/php/) описує клієнт, автентифікацію, payload
-і життєвий цикл worker. Окремий `durable-workflow/workflow` є вбудованим
-runtime Laravel і рушієм усередині опублікованого Server. Вбудовані workflow
-Laravel виконують завдання пакета через чергу застосунку без самостійного Server.
+і життєвий цикл worker, а також його міст Laravel для Laravel-застосунків.
 
 ### Worker Python {#python-workers}
 
@@ -1596,7 +1580,7 @@ Worker виконують register, poll, heartbeat і complete.
 ## Докладніше {#learn-more}
 
 - [Довідник протоколу worker](/docs/polyglot/worker-protocol): повний API worker
-- [Перехід із вбудованого режиму до Server](/docs/polyglot/embedded-to-server): впровадження з Laravel v2
+- [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/): перенесення вбудованого Laravel-застосунку або застосунку на v1 на Server
 - [Python SDK](/docs/polyglot/python): створення worker Python
 - [CLI](/docs/polyglot/cli): інтерфейс командного рядка
 - [Репозиторій Server](https://github.com/durable-workflow/server): код, issues, релізи

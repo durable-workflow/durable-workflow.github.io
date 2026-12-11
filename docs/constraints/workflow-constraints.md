@@ -4,6 +4,12 @@ sidebar_position: 2
 
 # Workflow Constraints
 
+:::caution Embedded Laravel library
+
+The concepts on this page apply to every SDK. Its examples use the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 The determinism constraints for workflow classes dictate that a workflow class must not depend on external state or services that may change over time. This means that a workflow class should not perform any operations that rely on the current date and time, the current user, external network resources, or any other source of potentially changing state.
 
 Here are some examples of things you shouldn't do inside of a workflow class:

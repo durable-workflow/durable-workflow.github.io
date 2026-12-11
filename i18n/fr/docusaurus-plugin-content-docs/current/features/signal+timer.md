@@ -4,6 +4,12 @@ sidebar_position: 5
 
 # Signal + temporisateur {#signal--timer}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 `Workflow\V2` prend en charge `await($condition, timeout: $seconds, conditionKey: $key)` pour les attentes conditionnelles avec expiration et `await('signal-name', timeout: $seconds)` pour les attentes de signaux nommés avec expiration.
 
 Utilisez cette fonction si le workflow doit continuer dès qu’un état durable relu devient vrai, tout en se débloquant après une échéance si cet état ne change jamais.

@@ -6,6 +6,12 @@ description: Läufe archivieren, geprüfte Historie exportieren und Details unte
 
 # Workflow-Daten bereinigen {#pruning-workflows}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Einige Abschnitte dieser Seite behandeln die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Workflow v2 unterscheidet zwei Lebenszyklusvorgänge:
 
 1. **Archivieren**: markiert einen terminalen Lauf als archiviert, sodass er nicht mehr in aktiven Flottenansichten erscheint. Archivierung löscht **keine** Zeilen.

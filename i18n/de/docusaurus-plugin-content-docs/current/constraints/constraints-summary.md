@@ -5,6 +5,12 @@ description: Was Workflow- und Aktivitätscode tun darf.
 
 # Übersicht der Einschränkungen {#constraints-summary}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Die Konzepte auf dieser Seite gelten für jedes SDK. Die Beispiele verwenden die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 | Einschränkung | Workflow-Code | Aktivitätscode |
 | --- | --- | --- |
 | Ein-/Ausgabe | Nicht erlaubt | Erlaubt |

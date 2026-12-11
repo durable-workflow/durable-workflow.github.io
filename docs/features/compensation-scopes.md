@@ -6,6 +6,12 @@ description: Retain compensation obligations beyond the workflow run that create
 
 # Compensation Scopes
 
+:::caution Embedded Laravel library
+
+This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 This guide covers retained compensation in embedded Laravel workflows using
 `Workflow\V2\Workflow`. A [saga](sagas.md) compensates inside the run that
 registered it. A compensation scope keeps each obligation in a durable ledger,

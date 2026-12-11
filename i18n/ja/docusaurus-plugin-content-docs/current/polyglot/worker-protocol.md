@@ -51,7 +51,7 @@ $summary = WorkerProtocolVersion::describe();
 - `query_tasks`: 外部ランタイム向けに Server がルーティングするワークフロークエリタスク。
 - `non_retryable_failures`: ワークフローとアクティビティの失敗メタデータ対応。
 
-ポーリング前に各 Worker は `POST /api/worker/register` で名前空間、タスクキュー、ランタイム、対応型キー、ローカル容量を登録する必要があります。[名前空間、認証、Worker 登録](/docs/polyglot/namespace-auth-workers)は登録ペイロードとロール別認証契約を固定します。これらの操作を支える実行可能タスク検出とリース割り当てのより広い契約は、[タスクのマッチングとディスパッチ](/docs/polyglot/task-matching-dispatch)を参照してください。複数の永続ステップにわたるアクティビティのアフィニティは [Worker セッション](/docs/features/worker-sessions)を参照してください。
+ポーリング前に各 Worker は `POST /api/worker/register` で名前空間、タスクキュー、ランタイム、対応型キー、ローカル容量を登録する必要があります。[名前空間、認証、Worker 登録](/docs/polyglot/namespace-auth-workers)は登録ペイロードとロール別認証契約を固定します。これらの操作を支える実行可能タスク検出とリース割り当てのより広い契約は、[タスクのマッチングとディスパッチ](/docs/polyglot/task-matching-dispatch)を参照してください。複数の永続ステップにわたるアクティビティのアフィニティは、[サービスモードの対応表](/docs/polyglot/portable-worker-affinity/)の Worker セッションを参照してください。
 
 ## 実行の意味 {#execution-semantics}
 
@@ -444,8 +444,6 @@ Worker は `payload_codec` を読み、`avro` と確認してからデコード�
 Server は blob をそのまま保存し、実行に `avro` コーデックを付けます。
 
 コーデックは `WorkflowRun` に保存し、**実行の寿命を通じて伝播します**。アクティビティ引数、結果、シグナル・更新引数、子ワークフロー入力はすべて Avro エンコードです。
-
-HTTP API ではなく PHP の `WorkflowStub::make(...)->start(...)` から開始する組み込み・パッケージの開始も、最終 v2 の Avro 専用契約で新実行の既定値を解決します。
 
 ## ブリッジの解決 {#resolving-the-bridges}
 

@@ -4,6 +4,12 @@ sidebar_position: 6
 
 # ID do workflow {#workflow-id}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 ## IDs de instância e IDs de execução {#instance-ids-and-run-ids}
 
 Um workflow durável tem dois identificadores com ciclos de vida diferentes:

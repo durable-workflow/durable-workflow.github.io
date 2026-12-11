@@ -4,6 +4,12 @@ sidebar_position: 19
 
 # Timeouts
 
+:::caution Embedded Laravel library
+
+This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 Workflow-level timeouts let you bound how long a workflow is allowed to run. There are two timeout scopes:
 
 - **Execution timeout** — caps the total wall-clock time across all runs of a workflow instance, including continue-as-new transitions. The deadline is computed once at start and carried forward unchanged.

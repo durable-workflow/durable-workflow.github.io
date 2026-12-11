@@ -4,6 +4,12 @@ sidebar_position: 5
 
 # 信号与定时器 {#signal--timer}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 `Workflow\V2` 支持以 `await($condition, timeout: $seconds, conditionKey: $key)` 进行带超时的条件等待，也支持以 `await('signal-name', timeout: $seconds)` 进行带超时的具名信号等待。
 
 当工作流应在某个持久重放状态变为真后立即继续，但即使状态一直不变也应在截止时间后解除阻塞时，使用此功能。

@@ -17,6 +17,12 @@ keywords:
 
 # Modèle d’exécution des activités {#activity-execution-model}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Pour la prise en charge des workers de service et la négociation des capacités
 avec refus par défaut entre PHP, Python et Rust, consultez la matrice
 [Affinité portable des workers](/docs/polyglot/portable-worker-affinity) du mode service.

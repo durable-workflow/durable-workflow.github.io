@@ -6,6 +6,12 @@ description: Kompensationsverpflichtungen in eingebetteten Laravel-Workflows üb
 
 # Kompensationsbereiche {#compensation-scopes}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Dieser Leitfaden behandelt aufbewahrte Kompensation in eingebetteten Laravel-Workflows mit `Workflow\V2\Workflow`. Eine [Saga](sagas.md) kompensiert innerhalb des Laufs, der sie registriert hat. Ein Kompensationsbereich hält jede Verpflichtung in einem dauerhaften Ledger fest, sodass die Verpflichtung auch dann noch kompensiert werden kann, wenn dieser Lauf abgeschlossen, fehlgeschlagen oder abgebrochen ist.
 
 Verwenden Sie einen Bereich, wenn ein Abbruch spät eintreffen kann, etwa wenn ein Versand-Workflow abgeschlossen ist und die zugehörige Bestellung Tage später storniert wird, oder wenn ein vorwärts gerichteter Vorgang wirksam werden kann, ohne ein aufgezeichnetes Ergebnis zurückzugeben.

@@ -15,6 +15,12 @@ keywords:
 
 # 外部负载存储 {#external-payload-storage}
 
+:::caution 嵌入式 Laravel 库
+
+本页部分章节介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 在嵌入式 Laravel 中，外部存储会把工作流历史中的大型编码值替换为指向应用自有存储的可验证引用。本页说明这一存储边界。服务模式的客户端和 Worker 使用 [Server 运行时传输](../polyglot/server-api-reference.md#runtime-external-payload-transport)：Server 保管提供商凭据，SDK 通过经过身份验证的 HTTP 交换不透明引用 ID。提供商 URI 不是 Server 接受的负载封装。
 
 ## 何时使用 {#when-to-use-it}

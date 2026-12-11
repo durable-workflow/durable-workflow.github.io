@@ -4,6 +4,12 @@ sidebar_position: 2
 
 # 选项 {#options}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 定义工作流和活动时，可以配置多种选项，包括失败前允许尝试的次数、连接和队列，以及允许运行的最长秒数。
 
 ```php

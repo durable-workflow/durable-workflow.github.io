@@ -4,6 +4,12 @@ sidebar_position: 9
 
 # Workflows enfants {#child-workflows}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 L’interface actuelle de `Workflow\V2` prend en charge les workflows enfants durables avec des appels séquentiels `child()` et des barrières de regroupement `all([...])`, composées uniquement d’enfants, mélangées à des activités ou imbriquées dans des groupes `all([...])` plus grands. Le parent peut ainsi programmer durablement un ou plusieurs sous-workflows et attendre leurs résultats sans maintenir son processus en vie.
 
 Une exécution enfant reste une exécution de workflow normale avec ses propres identifiants d’instance et d’exécution. Son statut d’enfant provient du lien durable avec l’exécution parente et d’un `child_call_id` stable émis par le parent pour cet appel.

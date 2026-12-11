@@ -6,6 +6,12 @@ description: Festgelegte Unterstützungsmatrix für Modellüberschreibungen, Ser
 
 # Anpassungsmatrix {#customization-matrix}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Diese Seite legt den unterstützten Anpassungsvertrag für Durable Workflow v2 fest.
 Verwenden Sie sie, wenn Sie die dauerhaften v2-Modelle auf eine andere Verbindung
 verlegen, Modellunterklassen austauschen, das PHP-Repository für die

@@ -120,8 +120,7 @@ Server визначає `principal` команди з автентифікова
 записану особу. Збережена команда тримає її в `context.principal`, окремо
 від аргументів signal і значення, яке повертає очікування іменованого signal
 у workflow. Відсутність метаданих principal не підтверджує конкретного
-відправника. [Embedded-приклад signal](/docs/features/signals#sender-identity-and-authorization)
-показує перевірку Laravel policy та контекст команди в host-застосунку.
+відправника.
 
 Використовуйте [іменовані токени principal](/docs/polyglot/server-config-reference#authentication),
 коли аудит має містити сталі ідентифікатори осіб. Спільний токен ролі не

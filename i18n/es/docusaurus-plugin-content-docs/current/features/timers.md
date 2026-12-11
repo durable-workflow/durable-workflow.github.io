@@ -16,6 +16,12 @@ import TimerSimulator from '@site/src/components/TimerSimulator';
 
 # Temporizadores {#timers}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 El framework permite suspender un workflow y reanudarlo más tarde. Los temporizadores son duraderos: sobreviven a reinicios y fallos y conservan la coherencia con la reproducción del workflow. Sirven para implementar demoras, reintentos y tiempos de espera.
 
 Para usarlos, llama a `timer($duration)` dentro del workflow:

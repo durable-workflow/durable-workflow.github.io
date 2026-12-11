@@ -15,6 +15,12 @@ keywords:
 
 # メッセージストリーム {#message-streams}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 メッセージストリームは、人の入力ループ、アシスタントの応答、ワークフロー間通知など、リプレイと continue-as-new を越えて保持する順序付きメッセージを繰り返し扱う v2 の記述 API です。
 
 このページは埋め込み Laravel の inbox/outbox API を説明します。Server が所有する[ワークフローストリーム](/docs/polyglot/workflow-streams/)も意味が一致する箇所ではストリーム、オフセット、保留数、ライフサイクル、エラーという名前を使いますが、出力専用です。サービスモードに受信メッセージや continue-as-new のカーソル転送を追加するものではありません。

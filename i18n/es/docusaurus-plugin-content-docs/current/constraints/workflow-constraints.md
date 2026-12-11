@@ -4,6 +4,12 @@ sidebar_position: 2
 
 # Restricciones de los workflows {#workflow-constraints}
 
+:::caution Biblioteca Laravel integrada
+
+Los conceptos de esta página se aplican a todos los SDK. Sus ejemplos usan la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 Para ser determinista, una clase de workflow no puede depender de estados
 externos o servicios que cambien con el tiempo. Su código no debe consultar
 directamente la fecha y hora actuales, el usuario de la sesión, recursos de

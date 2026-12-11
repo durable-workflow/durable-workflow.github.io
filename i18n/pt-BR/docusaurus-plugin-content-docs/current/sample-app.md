@@ -51,9 +51,10 @@ O restante desta página documenta a galeria do Laravel embutido: uma aplicaçã
 Laravel 13 sobre a engine embutida do Durable Workflow 2.0. Ela foi retirada da
 branch principal do repositório, e estas instruções usam o commit
 [`181454c`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2),
-o último que a contém. A galeria não muda mais. Para adicionar a engine
-embutida à sua própria aplicação Laravel, use a
-[Instalação embutida](/docs/installation/).
+o último que a contém. A galeria não muda mais. A biblioteca Laravel embutida
+em que ela é executada está congelada: recebe correções de segurança, mas não
+novos recursos. Para migrar uma aplicação embutida para o modo de serviço, siga
+[Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
 
 > Procura a versão Laravel 12 / Durable Workflow 1.x? Ela está preservada na [branch `Laravel-12`](https://github.com/durable-workflow/sample-app/tree/Laravel-12). Artigos e tutoriais antigos que usam padrões v1 (por exemplo, `Workflow\Workflow`, `yield activity(...)`, `Workflow\Activity`) destinam-se a essa branch.
 

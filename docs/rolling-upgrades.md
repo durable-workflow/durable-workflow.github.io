@@ -308,10 +308,8 @@ on the console for the standalone-server fleet, so operators may pick whichever
 surface matches their existing workflow. A separately deployed Waterline
 service can read the same server-owned rollout state through the PHP SDK under
 `/waterline/api/v2/health` and `/waterline/api/stats`; keep its endpoint,
-namespace, and server token aligned with the fleet being rolled. Embedded
-Laravel deployments expose those Waterline routes from their in-process
-package instead. The server API and CLI remain available in either case, as
-documented in the
+namespace, and server token aligned with the fleet being rolled. The server
+API and CLI remain available as well, as documented in the
 [Operator Operating Envelope](/docs/operator-operating-envelope).
 
 ## Failure modes and what to do

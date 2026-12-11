@@ -19,6 +19,12 @@ keywords:
 
 # Garanties d’exécution et idempotence {#execution-guarantees-and-idempotency}
 
+:::caution Bibliothèque Laravel embarquée
+
+Les concepts de cette page s'appliquent à tous les SDK. Ses exemples utilisent la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Durable Workflow v2 sépare la **relecture des workflows** de l’**exécution des activités** :
 
 - Le code d’un workflow est relu depuis l’historique validé et doit être déterministe.

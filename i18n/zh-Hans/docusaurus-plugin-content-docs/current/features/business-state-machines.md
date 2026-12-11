@@ -6,6 +6,12 @@ description: 嵌入式 Laravel 工作流中的实验性转换协议，用于共�
 
 # 业务状态机 {#business-state-machines}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 :::warning 实验性
 
 `Workflow\V2\StateMachine` API，以及它所使用的已确认的子工作流启动（`Workflow::startChild()`）和 `DurableScope::reserveChild()`，均为实验性功能。它们从 Workflow 2.29.0 起以实验性方式提供，不受本包稳定性保证的覆盖，并且可能在次要版本中发生变化。按照[稳定性级别](../compatibility.md#stability-levels)，它们属于 `experimental` 接口。它所使用的保留式补偿作用域 API 的其余部分自 Workflow 2.33.0 起为稳定版。子绑定目录、转换说明和 `MachineInspection` 于 Workflow 2.41.0 加入。

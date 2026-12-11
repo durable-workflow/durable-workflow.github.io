@@ -62,6 +62,7 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 ## 已发布的 Laravel 支持范围 {#laravel-support}
 
 先选择包版本，再比较 PHP 和 Laravel 要求。嵌入式包与服务模式 SDK 有独立的支持契约。
+嵌入式各行面向现有应用：嵌入式库已冻结，只提供安全修复，不再添加新功能。要将应用迁移到 PHP SDK 的 Laravel 桥接，请按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)操作。
 
 | 包版本线 | PHP | Laravel |
 | --- | --- | --- |
@@ -95,7 +96,7 @@ Workflow 2.28.1 仅包含安全补丁，将 Laravel 最低版本提升至 12.72.
 
 先将 PHP 和 Laravel 升级到受支持的组合。若暂时无法迁移，`~2.20.5` 可将 Composer 保持在 2.20 补丁线，
 但不代表无限期维护。平台条件允许时，`^2.0` 可选中后续次要版本。
-保留未完成 v1 运行的原运行时，并按 [Laravel 采用指南](/docs/laravel-adoption)执行排空或共存。
+保留未完成 v1 运行的原运行时，并按[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption)执行排空或共存。
 修改 Composer 约束不会迁移持久历史。
 
 PHP SDK 3.10 将 Laravel 服务模式桥接的 PHP 和 Laravel 最低版本调整为与 Workflow 2.21 相同，
@@ -250,7 +251,7 @@ Durable Workflow 中每个公开接口恰好具有以下一个稳定性级别。
 | Server | `%%artifact.serverVersion%%` | `%%artifact.serverDockerHubImage%%` |
 | Helm Chart | `%%artifact.helmChartVersion%%` | `%%artifact.helmChartInstallIdentity%%` |
 | CLI | `%%artifact.cliVersion%%` | `%%artifact.cliInstallerEnv%%` |
-| 工作流引擎 | `%%artifact.workflowVersion%%` | `%%artifact.workflowComposerPackage%%` |
+| 工作流引擎（嵌入式库，已冻结） | `%%artifact.workflowVersion%%` | `%%artifact.workflowComposerPackage%%` |
 | Waterline 操作界面（嵌入式软件包） | `%%artifact.waterlineVersion%%` | `%%artifact.waterlineComposerPackage%%` |
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
@@ -327,10 +328,10 @@ SDK 注册 Worker 前验证发现信息。Server 不兼容时会产生明确的�
 
 - [Server 配置](/docs/polyglot/server)：部署独立 Server
 - [Server API 参考](/docs/polyglot/server-api-reference)：`GET /api/cluster/info` 和协议清单
-- [Go SDK（预览版）](/docs/polyglot/go) — Go 客户端和 Worker，已发布预览版 `v0.1.0`. [预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+- [Go SDK（预览版）](/docs/polyglot/go) — Go 客户端和 Worker，已发布预览版 `v0.33.1`. [预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - [PHP SDK](/docs/polyglot/php)：PHP 客户端和 Worker
 - [Python SDK](/docs/polyglot/python)：Python 客户端和 Worker
 - [Rust SDK](/docs/polyglot/rust)：Rust 客户端和 Worker
 - [CLI](/docs/polyglot/cli)：命令行界面
-- [迁移指南](/docs/migration)：从 v1 迁移到 v2
+- [将 Laravel 应用迁移到服务模式](/docs/laravel-adoption)：从 Workflow v1 或嵌入式库迁移
 - [PHP Workflow 的 `docs/api-stability.md`](https://github.com/durable-workflow/workflow/blob/main/docs/api-stability.md)：PHP 工作流软件包的稳定性规则

@@ -15,6 +15,12 @@ keywords:
 
 # Worker Placement and Affinity
 
+:::caution Embedded Laravel library
+
+This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 A queue name is a routing boundary, not a physical-host affinity guarantee. Setting
 the `$queue` property on a workflow or activity restricts which workers may claim
 the task, but any compatible worker polling that queue can receive it. Do not pass

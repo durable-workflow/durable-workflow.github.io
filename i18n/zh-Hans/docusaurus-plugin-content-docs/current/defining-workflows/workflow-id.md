@@ -4,6 +4,12 @@ sidebar_position: 6
 
 # 工作流 ID {#workflow-id}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 ## 实例 ID 与运行 ID {#instance-ids-and-run-ids}
 
 持久工作流有两个生命周期不同的标识：

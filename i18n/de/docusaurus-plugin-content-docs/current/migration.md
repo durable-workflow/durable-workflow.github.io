@@ -15,6 +15,12 @@ keywords:
 
 # Migration auf 2.0 {#migrating-to-20}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Anleitung aktualisiert eine Workflow-v1-Anwendung auf die eingebettete 2.0-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Um eine v1-Anwendung stattdessen in den Dienstmodus zu überführen, folgen Sie [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Dieser Leitfaden beschreibt die wichtigsten Änderungen beim Upgrade einer bestehenden Laravel-v1-Anwendung auf v2. Diese Seite beschreibt anschließend das detaillierte Verfahren für das eingebettete Paket von v1 zu v2.
 
 ## Upgrade-Verfahren {#upgrade-procedure}

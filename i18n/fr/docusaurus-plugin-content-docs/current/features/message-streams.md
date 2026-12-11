@@ -15,6 +15,12 @@ keywords:
 
 # Flux de messages {#message-streams}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Les flux de messages sont l’interface de définition v2 des messages répétés de
 workflow : boucles d’entrées humaines, réponses d’assistant, notifications entre
 workflows et autres messages ordonnés devant survivre à la relecture et à la

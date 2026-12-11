@@ -19,6 +19,12 @@ keywords:
 
 # Garantias de execução e idempotência {#execution-guarantees-and-idempotency}
 
+:::caution Biblioteca integrada ao Laravel
+
+Os conceitos desta página valem para todos os SDKs. Os exemplos usam a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 Durable Workflow v2 estabelece uma fronteira clara entre o **replay do workflow** e a **execução de atividades**:
 
 - O código do workflow passa por replay a partir do histórico confirmado e deve ser determinístico.

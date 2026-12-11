@@ -14,6 +14,12 @@ keywords:
 
 # Conversational Workflow Reference
 
+:::caution Embedded Laravel library
+
+This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 This is one runnable reference for a long-lived conversation in the embedded
 Laravel runtime. It combines features that have their own guides:
 [signals](./features/signals.md) for ordered input,

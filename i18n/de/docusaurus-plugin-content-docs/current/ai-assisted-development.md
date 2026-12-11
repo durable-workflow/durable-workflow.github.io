@@ -33,7 +33,7 @@ Standardprompts für Agenten sollten für Arbeiten an der stabilen Version 2.0 `
 
 ## Lokale MCP-Schnittstelle {#local-mcp-surface}
 
-Die [eingebettete Galerie der Beispielanwendung](/docs/sample-app#embedded-laravel-gallery) stellt unter `/mcp/workflows` einen Laravel-MCP-Server bereit. Er ist die Referenzintegration für KI-Clients bei der lokalen v2-Workflow-Entwicklung. Die eigene Seite [MCP-Workflow-Schnittstelle](/docs/mcp-workflows) definiert Endpunkt, Werkzeuge, sichere Funktionstest-Workflows und Berichtsstruktur.
+Die eingefrorene [eingebettete Galerie der Beispielanwendung](/docs/sample-app#embedded-laravel-gallery) stellt unter `/mcp/workflows` einen Laravel-MCP-Server bereit. Die eigene Seite [MCP-Workflow-Schnittstelle](/docs/mcp-workflows) definiert Endpunkt, Werkzeuge, sichere Funktionstest-Workflows und Berichtsstruktur.
 
 Der MCP-Server bietet einem Agenten strukturierte Workflow-Operationen:
 
@@ -46,7 +46,7 @@ Der MCP-Server bietet einem Agenten strukturierte Workflow-Operationen:
 
 Verwenden Sie `simple` oder `elapsed` als Funktionstests ohne Zugangsdaten. Verwenden Sie Workflows mit externen Zugangsdaten erst, wenn die lokale Umgebung die erforderlichen Schlüssel enthält.
 
-Wenn ein Agent wiederholte KI- oder Benutzereingaben verarbeitet, verweisen Sie ihn auf den v2-Vertrag für [Nachrichtenströme](/docs/features/message-streams). Das stabile Programmiermuster ist `Workflow::inbox()` / `Workflow::outbox()` / `MessageStream`. Direkte Schreibzugriffe auf `MessageService`, `WorkflowMessage` oder Cursorzeilen sind Laufzeitinterna und keine Muster für Beispielcode.
+Wenn ein Agent Workflows mit wiederholten KI- oder Benutzereingaben bearbeitet, verweisen Sie ihn für Eingaben auf Signale oder Updates und für dauerhafte Ausgaben auf [Workflow Streams](/docs/polyglot/workflow-streams/), jeweils über die öffentliche API des gewählten SDK.
 
 ## Befehls- und Diagnoseverträge {#command-and-diagnostic-contracts}
 

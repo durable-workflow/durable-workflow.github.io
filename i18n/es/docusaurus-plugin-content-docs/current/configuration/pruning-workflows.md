@@ -6,6 +6,12 @@ description: Archivado, retención, exportaciones verificadas y depuración segu
 
 # Depuración de workflows {#pruning-workflows}
 
+:::caution Biblioteca Laravel integrada
+
+Algunas secciones de esta página tratan la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 Workflow v2 distingue dos operaciones de ciclo de vida:
 
 1. **Archivar**: marca una ejecución terminal como archivada para excluirla de las vistas de la flota activa. Archivar **no** elimina filas.

@@ -95,6 +95,10 @@ OpenAPI, AsyncAPI чи JSON Schema. Schema
 
 Виберіть випуск пакета перед порівнянням вимог PHP і Laravel.
 Вбудований пакет і SDK сервісного режиму мають окремі контракти підтримки.
+Рядки вбудованого пакета стосуються наявних застосунків: вбудовану бібліотеку
+заморожено, вона отримує виправлення безпеки, але не нові функції. Щоб перевести
+застосунок на міст Laravel із PHP SDK, виконайте кроки зі сторінки
+[Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
 
 | Лінійка пакета | PHP | Laravel |
 | --- | --- | --- |
@@ -134,8 +138,8 @@ Laravel до 12.72.0 і 13.41.0. Файли середовища виконан�
 Спочатку оновіть PHP і Laravel до підтримуваного поєднання. Якщо міграція ще не
 готова, `~2.20.5` залишає Composer на патч-лінійці 2.20, але не обіцяє безстрокової
 підтримки. `^2.0` може вибрати пізнішу мінорну версію, щойно платформа її дозволяє.
-Збережіть початкове середовище незавершених виконань v1 та дотримуйтеся
-[посібника переходу](/docs/laravel-adoption) для завершення чи співіснування.
+Збережіть початкове середовище незавершених виконань v1 і для завершення чи
+співіснування дотримуйтеся сторінки [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption).
 Зміна обмеження Composer не переносить довговічну історію.
 
 PHP SDK 3.10 перевів міст сервісного режиму Laravel на ті самі мінімальні версії
@@ -316,7 +320,7 @@ forward compatibility в документах стабільності паке�
 | Server | `%%artifact.serverVersion%%` | `%%artifact.serverDockerHubImage%%` |
 | Чарт Helm | `%%artifact.helmChartVersion%%` | `%%artifact.helmChartInstallIdentity%%` |
 | CLI | `%%artifact.cliVersion%%` | `%%artifact.cliInstallerEnv%%` |
-| Рушій Workflow | `%%artifact.workflowVersion%%` | `%%artifact.workflowComposerPackage%%` |
+| Рушій Workflow (вбудована бібліотека, заморожена) | `%%artifact.workflowVersion%%` | `%%artifact.workflowComposerPackage%%` |
 | Операторський Waterline (вбудований пакет) | `%%artifact.waterlineVersion%%` | `%%artifact.waterlineComposerPackage%%` |
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
@@ -442,10 +446,10 @@ Minor releases можуть додавати поля, маршрути, ком�
 
 - [Налаштування Server](/docs/polyglot/server) — розгортання окремого Server
 - [Довідник Server API](/docs/polyglot/server-api-reference) — `GET /api/cluster/info` та protocol manifests
-- [Go SDK (попередня версія)](/docs/polyglot/go) — Go-клієнт і worker, опублікована попередня версія `v0.1.0`. [Кваліфікація попередньої версії](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+- [Go SDK (попередня версія)](/docs/polyglot/go) — Go-клієнт і worker, опублікована попередня версія `v0.33.1`. [Кваліфікація попередньої версії](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - [PHP SDK](/docs/polyglot/php) — PHP-клієнт і worker
 - [Python SDK](/docs/polyglot/python) — Python-клієнт і worker
 - [Rust SDK](/docs/polyglot/rust) — Rust-клієнт і worker
 - [CLI](/docs/polyglot/cli) — інтерфейс командного рядка
-- [Настанова міграції](/docs/migration) — перехід із v1 до v2
+- [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption) — перехід із Workflow v1 або вбудованої бібліотеки
 - [PHP workflow `docs/api-stability.md`](https://github.com/durable-workflow/workflow/blob/main/docs/api-stability.md) — стабільність пакета PHP workflow

@@ -4,6 +4,12 @@ sidebar_position: 3
 
 # インストール {#installation}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 このガイドでは、Laravel アプリに Durable Workflow PHP パッケージをインストールします。
 
 組み込みパッケージと独立した Server のどちらを使うか検討している場合は、[デプロイモード](/docs/polyglot/deployment-modes)を先に読んでください。このページは Laravel 組み込みモードを扱います。

@@ -4,6 +4,12 @@ sidebar_position: 4
 
 # Datenbankverbindung {#database-connection}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Workflow verwendet standardmäßig die Laravel-Datenbankverbindung Ihrer Anwendung, sofern Sie keine andere Verbindung für den dauerhaften Speicher auswählen.
 
 Um den Workflow-Speicher auf eine in `config/database.php` definierte Verbindung zu legen, setzen Sie deren Namen in der Umgebung:

@@ -16,6 +16,12 @@ keywords:
 
 # Sticky execution {#sticky-execution}
 
+:::caution Вбудована бібліотека Laravel
+
+Ця сторінка описує вбудовану бібліотеку Laravel (`durable-workflow/workflow`), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+
+:::
+
 Sticky execution — це підтримувана оптимізація replay Durable Workflow v2.
 Worker може зберігати прогрітий локальний кеш workflow після завершення
 завдання workflow. Якщо цей worker отримає наступне завдання того самого

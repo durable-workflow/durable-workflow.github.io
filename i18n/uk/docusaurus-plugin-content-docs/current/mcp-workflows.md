@@ -16,6 +16,12 @@ keywords:
 
 # Інтерфейс workflow MCP {#mcp-workflow-surface}
 
+:::caution Вбудована бібліотека Laravel
+
+Ця сторінка описує вбудовану бібліотеку Laravel (`durable-workflow/workflow`), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+
+:::
+
 [Вбудована галерея Sample App](./sample-app.md#embedded-laravel-gallery)
 надає еталонний MCP-сервер Durable Workflow v2 за адресою:
 

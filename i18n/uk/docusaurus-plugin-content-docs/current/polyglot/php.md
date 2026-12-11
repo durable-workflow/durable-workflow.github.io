@@ -18,7 +18,7 @@ keywords:
 Цей офіційний SDK не залежить від фреймворку:
 він надає клієнт площини керування, автентифікацію, транспорт, публічний codec
 payload, обробник replay та керований життєвий цикл віддаленого worker,
-не потребуючи Laravel або пакета вбудованого рушія.
+не потребуючи Laravel.
 
 ## Спробуйте Sample App {#try-the-sample-app}
 
@@ -53,11 +53,9 @@ README застосунку перелічує файли, з яких варт�
 Приклади нижче показують той самий SDK із локальними значеннями
 для самостійно розгорнутого Server.
 
-Для окремого вбудованого режиму Laravel використовуйте
-`durable-workflow/workflow`. У ньому застосунок зберігає стан workflow
-у власній базі даних і виконує роботу через черги Laravel.
-Повне порівняння відповідальності наведено в
-[режимах розгортання](/docs/polyglot/deployment-modes/).
+Переносите застосунок із вбудованої бібліотеки Laravel
+(`durable-workflow/workflow`) або з Workflow v1? Виконайте кроки зі сторінки
+[Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
 
 ## Вимоги {#requirements}
 
@@ -279,8 +277,8 @@ Replay проходить запит cancel без такого запису. Я
 
 ### Тривалості {#durations}
 
-Починаючи з PHP SDK 3.9.0, timers і тайм-аути workflow приймають ті самі форми
-тривалості, що й вбудований пакет Laravel. `sleep()`, `deferTimer()`, `timeout`
+Починаючи з PHP SDK 3.9.0, timers і тайм-аути workflow приймають рядки
+тривалості та інтервали. `sleep()`, `deferTimer()`, `timeout`
 у `waitCondition()` і `deferCondition()`, параметри тайм-аутів activity,
 параметри дочірнього workflow `execution_timeout_seconds` і `run_timeout_seconds`
 та параметр сервісної операції `wait_timeout_seconds` приймають int або float
@@ -306,7 +304,8 @@ $receipt = $ctx->activity('payments.capture', [$orderId], [
 
 Кожне значення один раз перетворюється на цілі секунди з округленням угору, тож
 `'30 minutes'`, `1800` і `CarbonInterval::minutes(30)` записують однакову історію.
-Рядки перетворюються так само, як у вбудованих `timer()` і `await()`. SDK відхиляє
+Рядки перетворюються так само, як `timer()` і `await()` у вбудованій бібліотеці
+Laravel, тож під час переходу в сервісний режим тривалості переносяться без змін. SDK відхиляє
 рядки ISO 8601 на кшталт `'PT30M'` (натомість передавайте `new DateInterval('PT30M')`),
 від'ємні значення, частки місяця чи довшої календарної одиниці, частини з понад 15
 цілими цифрами та текст, який не вдається розібрати. Числовий рядок на кшталт `'30'` тлумачиться
@@ -314,8 +313,8 @@ $receipt = $ctx->activity('payments.capture', [$orderId], [
 а параметри activity і дочірніх workflow передають його без змін. Нульова тривалість
 допустима для timers, очікувань умов і `wait_timeout_seconds`; тайм-аути activity і дочірніх
 workflow потребують щонайменше однієї секунди. Попередні випуски SDK приймають лише секунди.
-PHP SDK 3.9.0 додає `nesbot/carbon` (`^2.72.6|^3.8.4`) як обов'язкову залежність, тож
-тривалості перетворюються тим самим парсером, що й у вбудованому пакеті.
+PHP SDK 3.9.0 додає `nesbot/carbon` (`^2.72.6|^3.8.4`) як обов'язкову залежність для
+розбору тривалостей.
 [Довідник тривалостей PHP SDK](https://php.durable-workflow.com/build/workflows-activities/#durations)
 перелічує всі одиниці.
 
@@ -355,7 +354,7 @@ Worker автоматично оголошує `workflow_entry_arguments_validat
 
 Перевірте оригінал через `Client::describeWorkflow($workflowId, $runId)` і debug endpoint вибраного run. Відновіть сумісний код перед `Client::repairWorkflow($workflowId, $runId)`, а потім переконайтеся, що той самий run продовжується без зміни входу, історії, ідентичності маршрутизації чи дедлайнів. Не перехоплюйте цю помилку всередині тіла workflow та не застосовуйте repair до несумісного коду знову і знову. Див. [процедуру сервісного відновлення](../failures-and-recovery.md#service-entry-recovery) та [маршрутизацію визначень](./worker-compatibility-routing.md#definition-fingerprint-evolution).
 
-## Сервісний режим фреймворків та вбудований Laravel {#framework-service-mode-and-embedded-laravel}
+## Мости Laravel і Symfony {#laravel-and-symfony-bridges}
 
 Той самий пакет містить офіційні інтеграції
 [Laravel service mode](https://github.com/durable-workflow/sdk-php#laravel-service-mode)
@@ -365,15 +364,9 @@ Worker автоматично оголошує `workflow_entry_arguments_validat
 [змінні середовища, спільні для всіх SDK](./sdk-environment.md): URL Server,
 облікові дані, namespace і task queue.
 
-Ці інтеграції відрізняються від
-[вбудованих Laravel workflows](/docs/installation/), де
-`durable-workflow/workflow` передає самому Laravel-застосунку зберігання
-durable-стану та виконання через черги Laravel.
-[Інтеграція Laravel та перехід між runtime](/docs/laravel-adoption/)
-показує той самий типовий Laravel-сценарій у v1, вбудованому v2 та цьому
-service mode, включно з drain і rollback.
-Ширше порівняння меж runtime наведено в
-[режимах розгортання](/docs/polyglot/deployment-modes/).
+Щоб перевести наявний Laravel-застосунок із Workflow v1 або вбудованої
+бібліотеки на цей міст, включно з drain і rollback, виконайте кроки зі сторінки
+[Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
 
 ### Реєстрація обробників інтеграції Laravel {#laravel-bridge-handlers}
 
@@ -545,9 +538,6 @@ durable_workflow:
       - App\Durable\AuditInterceptor
 ```
 
-Вбудовані workflow Laravel налаштовують власні перехоплювачі в
-`workflows.v2.interceptors`; див.
-[перехоплювачі вбудованого worker](../configuration/publishing-config.md#worker-interceptors).
 [Довідник PHP SDK](https://github.com/durable-workflow/sdk-php/blob/main/docs/sdk-reference.md#worker-interceptors)
 містить повний контракт перехоплювачів.
 

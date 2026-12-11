@@ -68,7 +68,8 @@ Bewahren Sie beim Bearbeiten von Workflow-Code die Grenze der dauerhaften Ausfü
 - Halten Sie Orchestrierungsentscheidungen in Workflow-Methoden.
 - Platzieren Sie I/O, Zufall, Netzwerkaufrufe und externe Zugangsdaten in Aktivitäten.
 - Verwenden Sie Signale, Updates, Abfragen, Timer und Nachrichtenströme statt improvisierter Tabellen oder Warteschlangenjobs.
-- Halten Sie wiederholte Eingaben von Menschen oder KI am Vertrag für [Nachrichtenströme](./features/message-streams.md).
+- Führen Sie wiederholte Eingaben von Menschen oder KI über Signale oder Updates und dauerhafte Ausgaben über
+  [Workflow Streams](./polyglot/workflow-streams.md).
 
 Diese Grenze ist wichtiger als die Sprachschnittstelle. PHP-Workflow-Klassen, `dw`, das Python-SDK und externe Worker sollten dieselben Control-Plane-Operationen beschreiben.
 

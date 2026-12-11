@@ -16,6 +16,12 @@ keywords:
 
 # MCP ワークフローインターフェース {#mcp-workflow-surface}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 [サンプルアプリの組み込みギャラリー](./sample-app.md#embedded-laravel-gallery)は、Durable Workflow v2 のリファレンス MCP サーバーを次の場所に公開します。
 
 ```text

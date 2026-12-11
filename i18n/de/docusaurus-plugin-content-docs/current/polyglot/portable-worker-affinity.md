@@ -65,4 +65,4 @@ Gewöhnliche Workflows benötigen keine Sitzungs- oder Sticky-Konfiguration. Flo
 
 Das veröffentlichte [SDK-übergreifende Szenariomanifest](/platform-conformance/portable-worker-affinity-runtime-scenarios.json) umfasst korrekte Fähigkeitsmeldungen, lokale Aktivitäts-Replays, Sitzungsinhaberverlust und Wiedererwerb, Cache-Treffer und Verdrängung, Worker-Ersatz, erzwungenes kaltes Replay und Workflows ohne Zusatzkonfiguration.
 
-Für eingebettete Laravel-Implementierungen siehe [Lokale Aktivitäten](/docs/features/local-activities), [Worker-Sitzungen](/docs/features/worker-sessions) und [Sticky Execution](/docs/features/sticky-execution). Diese APIs gehören zum Workflow-Paket. Verwenden Sie für Service-Worker die API des jeweiligen SDKs.
+Verwenden Sie für Service-Worker die API des jeweiligen SDKs.

@@ -15,6 +15,12 @@ keywords:
 
 # Externer Nutzlastspeicher {#external-payload-storage}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Einige Abschnitte dieser Seite behandeln die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Im eingebetteten Laravel ersetzt externer Speicher große codierte Werte im Workflow-Verlauf durch geprüfte Referenzen auf den anwendungseigenen Speicher. Diese Seite beschreibt diese Speichergrenze. Clients und Worker im Dienstmodus verwenden den [Runtime-Transport des Servers](../polyglot/server-api-reference.md#runtime-external-payload-transport): Der Server verwahrt die Zugangsdaten des Anbieters, und SDKs tauschen opake Referenz-IDs über authentifiziertes HTTP aus. Eine Anbieter-URI ist kein gültiger Nutzlast-Envelope für Server.
 
 ## Einsatzfälle {#when-to-use-it}

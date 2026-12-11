@@ -6,6 +6,12 @@ description: Comprendre l’exécution durable, la relecture de l’historique e
 
 # Fonctionnement {#how-it-works}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Durable Workflow utilise les jobs en file de Laravel et la persistance par événements pour créer des coroutines durables. Les workflows se suspendent à travers des appels fondés sur les Fibers, avec un contrat de relecture durable.
 
 ## Runtime {#runtime}

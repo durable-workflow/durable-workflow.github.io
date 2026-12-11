@@ -20,6 +20,8 @@ keywords:
 
 本指南定义 Durable Workflow v2 面向运维的契约，用于判断哪些诊断阻断发布、哪些只是建议，哪些队列事实属于 Waterline 或 Worker 遥测，如何验证重建与导出，以及哪些部署形态属于文档中的运维范围。
 
+此处的部署和恢复流程适用于自托管 Server 和现有的嵌入式 Laravel 应用。嵌入式库已冻结：要将应用迁移到 Server，请按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)操作。
+
 ## 权威信息接口 {#source-of-truth-surfaces}
 
 结合使用以下接口：

@@ -24,8 +24,10 @@ which queue facts belong to Waterline versus worker telemetry, how to verify
 rebuild and export workflows, and which deployment shapes are part of the
 documented operating envelope.
 
-The deployment and recovery procedures here apply to embedded Laravel and
-self-hosted Server.
+The deployment and recovery procedures here apply to self-hosted Server and to
+existing embedded Laravel applications. The embedded library is frozen: to move
+an application to the Server, follow
+[Move a Laravel app to service mode](/docs/laravel-adoption/).
 
 ## Source-of-truth surfaces
 

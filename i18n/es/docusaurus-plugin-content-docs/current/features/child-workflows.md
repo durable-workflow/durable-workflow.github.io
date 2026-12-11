@@ -4,6 +4,12 @@ sidebar_position: 9
 
 # Workflows hijos {#child-workflows}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 La implementación actual de `Workflow\V2` admite workflows hijos duraderos mediante llamadas secuenciales `child()` y barreras de reunión `all([...])` compuestas solo por hijos, mezcladas con actividades o anidadas en grupos mayores. Permiten que un padre programe uno o más subworkflows y espere sus resultados de forma duradera sin mantener vivo el proceso padre.
 
 Un hijo sigue siendo una ejecución normal de workflow con sus propios ids de instancia y ejecución. Lo distingue el vínculo duradero con la ejecución padre y un `child_call_id` estable emitido por el padre para esa invocación.

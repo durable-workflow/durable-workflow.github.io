@@ -16,6 +16,12 @@ keywords:
 
 # Sticky Execution
 
+:::caution Embedded Laravel library
+
+This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 Sticky execution is a supported Durable Workflow v2 replay optimization. A
 worker can keep a warm, process-local workflow cache after it completes a
 workflow task. If that worker claims a later task for the same run, it may

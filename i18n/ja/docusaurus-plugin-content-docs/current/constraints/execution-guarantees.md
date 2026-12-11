@@ -19,6 +19,12 @@ keywords:
 
 # 実行保証と冪等性 {#execution-guarantees-and-idempotency}
 
+:::caution Laravel 組み込みライブラリ
+
+このページの概念はすべての SDK に当てはまります。例では Laravel 組み込みライブラリ（`durable-workflow/workflow`）を使っています。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 Durable Workflow v2 では、**ワークフローのリプレイ**と**アクティビティの実行**に異なる保証があります。
 
 - ワークフローコードは確定済み履歴からリプレイされ、決定性が必要です。

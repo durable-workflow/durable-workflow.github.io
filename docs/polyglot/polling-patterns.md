@@ -25,71 +25,6 @@ When the external system can notify you, submit its job in a short activity and 
 
 Choose the workflow instance id and store the correlation between the authenticated external operation, namespace, **public workflow instance id** and declared signal name before starting the workflow. Its activity may submit the job as soon as start commits. A run id identifies only one run and is not a stable callback address across continue-as-new. Authenticate the callback and check that stored mapping before forwarding it; do not trust routing or identity fields supplied by an arbitrary request.
 
-### Embedded PHP callback {#embedded-php-callback}
-
-Configure `services.jobs.url` for your provider and `services.jobs.callback_url` for your authenticated application adapter. Adapt the illustrated `/jobs` request to the provider's API: it must acknowledge submission quickly and return `job_id`. Implement provider-specific authentication and a bounded request. The operation key is useful only if that provider actually honors it for deduplication.
-
-```php
-use Illuminate\Support\Facades\Http;
-use Workflow\V2\Activity;
-use Workflow\V2\Attributes\Signal;
-use Workflow\V2\Attributes\Type;
-use Workflow\V2\Support\ActivityOptions;
-use Workflow\V2\Workflow;
-use function Workflow\V2\activity;
-use function Workflow\V2\await;
-
-#[Type('external.submit')]
-final class SubmitExternalJob extends Activity
-{
-    public function handle(string $workflowId, string $operationId): array
-    {
-        return Http::connectTimeout(2)->timeout(5)
-            ->withHeaders(['Idempotency-Key' => $operationId])
-            ->post(config('services.jobs.url').'/jobs', [
-                'workflow_id' => $workflowId,
-                'operation_id' => $operationId,
-                'signal' => 'job-completed',
-                'callback_url' => config('services.jobs.callback_url'),
-            ])->throw()->json();
-    }
-}
-
-#[Type('external-completion')]
-#[Signal('job-completed', [
-    ['name' => 'operationId', 'type' => 'string'],
-    ['name' => 'result', 'type' => 'array'],
-])]
-final class ExternalCompletion extends Workflow
-{
-    public function handle(string $operationId): array
-    {
-        $job = activity(SubmitExternalJob::class, new ActivityOptions(
-            maxAttempts: 1, startToCloseTimeout: 10, scheduleToCloseTimeout: 15,
-        ), $this->workflowId(), $operationId);
-
-        $received = await('job-completed', timeout: 10);
-        if ($received === null) {
-            return ['status' => 'timed_out', 'job_id' => $job['job_id']];
-        }
-        if ($received[0] !== $operationId) {
-            return ['status' => 'unexpected_operation'];
-        }
-        return ['status' => 'completed', 'result' => $received[1]];
-    }
-}
-```
-
-Start with a caller-selected instance id and finite run/execution timeouts. Register `ExternalCompletion` with [authenticated webhooks](../features/webhooks.md); the application's callback adapter can forward validated input to its instance-targeted signal route:
-
-```bash
-curl -fsS -X POST "$APP_URL/webhooks/instances/external-job-42/signals/job-completed" \
-  -H "Authorization: $WEBHOOK_TOKEN" -H 'Content-Type: application/json' \
-  -d '{"arguments":["op-42",{"value":42}]}'
-```
-
-This is the embedded webhook's `arguments` format, not the Server's payload envelope. The provider should call your authenticated application adapter, not receive your Server operator or worker credentials.
-
 ### Python callback and condition {#python-callback-and-condition}
 
 The activity below performs only the bounded submission. Configure `JOB_API_URL`, `JOB_CALLBACK_URL` and provider authentication in the activity environment. Register both definitions in the [Python worker](./python.md). Pass the caller's known workflow instance id explicitly; this example does not invent a workflow-context id accessor.
@@ -168,11 +103,11 @@ This calls the Server's `POST /api/workflows/{workflowId}/signal/{signalName}` a
 
 Providers retry callbacks, and a network error can occur after signal admission. Persist your application operation/event key and exact intent, deduplicate at the callback boundary and in business processing, and retain unresolved deliveries for reconciliation. The Python handler keeps the first result per operation in this run; it is not a cross-run or once-only admission guarantee. Do not mark an uncertain forward as processed merely because the request was sent. On native Server 3.9.2 and later, a signal command key makes the forward itself safe to retry; see [retry a forwarded callback](#retry-a-forwarded-callback). A provider idempotency header or one activity attempt does not by itself guarantee once-only external effects.
 
-Start the workflow before this recipe submits work. Service `start(use-existing)` followed by `signal` is **two operations**, with a closure race. On native Server 3.15.0 or later, [signal-with-start](./workflow-signals.md#signal-with-start) starts or reuses the run and records the signal in one transaction. Embedded `signalWithStart` is the embedded atomic API.
+Start the workflow before this recipe submits work. Service `start(use-existing)` followed by `signal` is **two operations**, with a closure race. On native Server 3.15.0 or later, [signal-with-start](./workflow-signals.md#signal-with-start) starts or reuses the run and records the signal in one transaction.
 
 An HTTP/SSE socket held inside an activity is not durable: worker/process loss ends it, it occupies an activity slot, and reconnecting can replay or miss external events. Submission and callbacks still add activity, signal and wait history; this is not a free or unlimited execution. For durable **workflow output**, use [Workflow Streams](./workflow-streams.md) and their persisted sequence/cursor contract rather than treating a transport connection as storage.
 
-The PHP and Python code above was exercised on published **Server 2.9.7 / Core 2.7.2**, with normally installed **Python SDK 2.6.1**. Separate PostgreSQL 17.11 controls covered early and waiting callbacks, late refusal, and continue-as-new with a callback while the Python worker was absent followed by a cold reader. Embedded controls used the real webhook route. This is recipe evidence, not all-database, provider-authentication, graceful-shutdown or native-runtime qualification. [The qualification record](https://github.com/durable-workflow/durable-workflow.github.io/issues/321#issuecomment-6292485315) preserves the unsuccessful originals separately.
+The Python code above was exercised on published **Server 2.9.7 / Core 2.7.2**, with normally installed **Python SDK 2.6.1**. Separate PostgreSQL 17.11 controls covered early and waiting callbacks, late refusal, and continue-as-new with a callback while the Python worker was absent followed by a cold reader. This is recipe evidence, not all-database, provider-authentication, graceful-shutdown or native-runtime qualification. [The qualification record](https://github.com/durable-workflow/durable-workflow.github.io/issues/321#issuecomment-6292485315) preserves the unsuccessful originals separately.
 
 ### Retry a forwarded callback {#retry-a-forwarded-callback}
 
@@ -202,53 +137,17 @@ In the workflow, accumulate the maximum unapplied revision from delivered signal
 
 At continue-as-new, carry the applied revision and consumed pending state in the successor arguments. Native Server can defer the transition to deliver a declared signal received during the lease. Replay the resulting turn and include the new state when planning the continuation again. A new atomic intake then selects the current successor.
 
-Budget for admission, delivery, condition waits, timers and activities. A continuous burst can fill the history before the next timeout, so bound admitted inputs and validate the budget under load. Deduplicate external effects at the destination using an application key such as `(entity, revision)`. An activity retry can repeat an external request after a successful effect. See the [embedded recipe](../features/debouncing.md) for the Laravel implementation.
+Budget for admission, delivery, condition waits, timers and activities. A continuous burst can fill the history before the next timeout, so bound admitted inputs and validate the budget under load. Deduplicate external effects at the destination using an application key such as `(entity, revision)`. An activity retry can repeat an external request after a successful effect.
 
 ## Bound retries and history {#bound-retries-and-history}
 
-Retries are opt-in: PHP activities default to one attempt. For example, configure `maxAttempts: 3`, `backoff: [5, 30]`, `startToCloseTimeout: 10` and `scheduleToCloseTimeout: 90` for three remote attempts with finite delays and original total time. Python's matching retry policy is `ActivityRetryPolicy(max_attempts=3, backoff_seconds=[5, 30])`, with separate attempt/total timeout options. A successful “not ready” return is not a failure and does not trigger a retry. See [failures and recovery](../failures-and-recovery.md).
+Set a finite retry policy explicitly. In Python, `ActivityRetryPolicy(max_attempts=3, backoff_seconds=[5, 30])` gives three remote attempts with finite delays, with separate attempt/total timeout options. A successful “not ready” return is not a failure and does not trigger a retry. See [activity options across SDKs](./activity-options.md).
 
 Retries are suitable when not-ready is an explicit retryable outcome and workflow code need not run between checks. Do not use unlimited retries as an invisible polling loop. Local-activity retry-delay parity is tracked in [the retry contract issue](https://github.com/durable-workflow/.github/issues/219); the examples here use remote activities.
 
 ## Roll over deliberately {#roll-over-deliberately}
 
 This runnable demonstration checks once per run, waits, and carries a finite remaining-check count into the next run. Replace only the activity's synthetic status lookup with a real bounded request. The example returns the final status even when the check limit is reached; callers must inspect `ready`.
-
-### Embedded PHP {#embedded-php}
-
-```php
-use Workflow\V2\Activity;
-use Workflow\V2\Support\ActivityOptions;
-use Workflow\V2\Workflow;
-use function Workflow\V2\activity;
-use function Workflow\V2\timer;
-use function Workflow\V2\continueAsNew;
-
-final class CheckDemoStatus extends Activity
-{
-    public function handle(int $remaining): array
-    {
-        return ['ready' => $remaining <= 1];
-    }
-}
-
-final class PollDemo extends Workflow
-{
-    public function handle(int $remaining = 2, int $intervalSeconds = 30): array
-    {
-        $status = activity(CheckDemoStatus::class, new ActivityOptions(
-            maxAttempts: 1, startToCloseTimeout: 10, scheduleToCloseTimeout: 15,
-        ), $remaining);
-        if ($status['ready'] || $remaining <= 1) {
-            return $status;
-        }
-        timer($intervalSeconds);
-        return continueAsNew($remaining - 1, $intervalSeconds);
-    }
-}
-```
-
-Start it through the normal [embedded workflow setup](../installation.md), with finite run and execution timeouts.
 
 ### Python service worker {#python-service-worker}
 
@@ -276,7 +175,7 @@ class PollDemo:
 
 Register `PollDemo` and `check_status` in the same [Python worker](./python.md), then start with arguments `[2, 30]` and finite execution/run timeouts. Observe the current workflow instance to follow its successor; a run-specific handle still selects its original run.
 
-The two examples were exercised on published Server **2.9.7 / Core 2.7.2**, with normally installed Python **2.6.1** and test input `[2, 1]`. Both completed two real checks across two runs. Continue-as-new resets run history, adds run/link overhead and preserves the original execution deadline. It does not provide an unlimited lifetime.
+The Python example was exercised on published Server **2.9.7 / Core 2.7.2**, with normally installed Python **2.6.1** and test input `[2, 1]`. It completed two real checks across two runs. Continue-as-new resets run history, adds run/link overhead and preserves the original execution deadline. It does not provide an unlimited lifetime.
 
 Use relative durable waits here. `ctx.replay_now()` (Python SDK 2.15.0+) advances with consumed durable steps, and from Python SDK 2.24.0 it also has a value at entry (see [Advancing replay clock](./python.md#advancing-replay-clock)); replay-stable history-budget reads remain separate [budget](https://github.com/durable-workflow/workflow/issues/859) work. This recipe does not branch on `ctx.now()` or recomputed history length. Do not treat `DW_MAX_HISTORY_EVENTS` as an enforced automatic rollover: [Server #504](https://github.com/durable-workflow/server/issues/504) tracks that gap.
 
@@ -294,4 +193,4 @@ The published Python service-mode measurements above recorded:
 | One activity with two accepted heartbeats | 8 total: 3 activity events, 2 heartbeat events, plus 3 lifecycle events |
 | Two successful checks separated by one timer | 11 total: 6 activity events, 2 timer events, plus 3 lifecycle events |
 
-The rollover example recorded **8 + 5** events across its Python runs and **8 + 6** across PHP runs; PHP also records `StartAccepted` for the successor. These are measured operation/run costs, not universal event totals, billing units or performance results. Other commands, failures, cancellation and runtime admission metadata can add events. Inspect each run's history, retained attempt policy and original deadlines rather than estimating growth from loop iterations alone. Exact observations and unsuccessful fixture records are retained in [the qualification receipt](https://github.com/durable-workflow/durable-workflow.github.io/issues/283#issuecomment-6288504564).
+The rollover example recorded **8 + 5** events across its Python runs. These are measured operation/run costs, not universal event totals, billing units or performance results. Other commands, failures, cancellation and runtime admission metadata can add events. Inspect each run's history, retained attempt policy and original deadlines rather than estimating growth from loop iterations alone. Exact observations and unsuccessful fixture records are retained in [the qualification receipt](https://github.com/durable-workflow/durable-workflow.github.io/issues/283#issuecomment-6288504564).

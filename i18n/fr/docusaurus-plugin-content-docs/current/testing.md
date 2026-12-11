@@ -4,6 +4,12 @@ sidebar_position: 9
 
 # Tests {#testing}
 
+:::caution Bibliothèque Laravel embarquée
+
+Certaines sections de cette page portent sur la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 ## Relecture avant déploiement ou retour arrière {#replay-before-deployment}
 
 Conservez les exports d’exécutions sélectionnées parmi des workflows ouverts et récemment clôturés représentatifs. Couvrez les chemins d’activités, de reprises, de signaux, de mises à jour, de workflows enfants, de temporisateurs et de marqueurs de version que le candidat peut rencontrer. Gardez chaque génération de continue-as-new nécessaire. Utilisez des historiques non élagués avec les octets d’origine des charges utiles et leurs codecs disponibles. Un indicateur d’export ne prouve pas à lui seul l’exhaustivité. Consultez les [limites de rétention](./configuration/pruning-workflows.md).

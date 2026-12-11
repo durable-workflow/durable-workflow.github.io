@@ -71,22 +71,11 @@ write application workflows and activities with its native SDK, and communicate
 through the public protocol. Its application does not embed Laravel and does
 not become a Laravel application.
 
-The adoption paths are separate:
-
-- **Standalone adoption:** operators deploy the published server image and its
-  database. Application teams run PHP,
-  Python, or Rust workers against that endpoint. The server owns orchestration
-  state and the public control-plane/worker boundary.
-- **Embedded adoption:** a Laravel application installs the PHP workflow
-  package and owns the engine through its own queue, database, configuration,
-  and deployment. This is the Laravel-native advantage, not a prerequisite for
-  the standalone path.
-
-All three choices use the same durable execution concepts.
-
-If you are deciding between the standalone server and package embedding, start
-with [Deployment Modes](/docs/polyglot/deployment-modes). This page covers
-the service-mode distribution.
+Operators deploy the published server image and its database. Application
+teams run Go, PHP, Python, or Rust workers against that endpoint. The server
+owns orchestration state and the public control-plane/worker boundary.
+Laravel applications use the PHP SDK's Laravel bridge; no Laravel install is
+needed anywhere else.
 
 Use the standalone server when you need:
 - **Polyglot workflows** — Go (preview), PHP, Python, and Rust workflow and activity workers sharing one durable runtime
@@ -94,13 +83,10 @@ Use the standalone server when you need:
 - **Centralized workflow runtime** — multiple applications sharing one workflow engine
 - **Non-Laravel environments** — use Durable Workflow outside Laravel
 
-If you already run v2 embedded in a Laravel app, use the
-[embedded-to-server migration guide](/docs/polyglot/embedded-to-server) to
-prepare type keys, deploy the server beside embedded execution, connect workers,
-and route only new workflow starts to the server. Keep
-[Deployment Modes](/docs/polyglot/deployment-modes) nearby during that
-cutover so ids, command outcomes, task semantics, and runtime ownership rules
-stay explicit.
+If you run the embedded Laravel library or Workflow v1 today, follow
+[Move a Laravel app to service mode](/docs/laravel-adoption/) to deploy the
+server beside the existing application, connect workers, and route only new
+workflow starts to the server.
 
 Use [Worker Compatibility and Routing](/docs/polyglot/worker-compatibility-routing)
 when you roll worker build cohorts, drain old cohorts, or need to keep
@@ -517,9 +503,7 @@ history rather than trusting its `history_complete` flag; the known
 false-complete case remains open in [Workflow #856](https://github.com/durable-workflow/workflow/issues/856).
 
 Pruning removes history, related details and eligible external payloads. A
-later policy extension cannot recover them. The [embedded pruning guide](../configuration/pruning-workflows.md)
-describes a separate application-owned process; its cleanup API does not apply
-the Server's namespace retention policy. For a different runtime,
+later policy extension cannot recover them. For a different runtime,
 verify its retention behavior before applying this PHP Server procedure.
 
 ### Namespaces
@@ -1415,7 +1399,7 @@ registration payload, see
 ### PHP Workers
 
 Framework-neutral PHP applications and remote workers use the standalone-server
-SDK. They do not install Laravel or the embedded Workflow package:
+SDK. They do not need Laravel:
 
 <!-- docs-example id="server.php-sdk.install" -->
 ```bash
@@ -1448,10 +1432,8 @@ $worker->run();
 ```
 
 See the [PHP SDK guide](/docs/polyglot/php/) for the client, authentication,
-payload, and worker lifecycle. The separate `durable-workflow/workflow` package
-is the embedded Laravel runtime and the engine hosted inside the published
-server image. Embedded Laravel workflows run package-local tasks through the
-application's queue worker and do not require this standalone server.
+payload, and worker lifecycle, and its Laravel bridge for Laravel
+applications.
 
 ### Python Workers
 
@@ -1699,7 +1681,7 @@ The only endpoints that do **not** require `X-Durable-Workflow-Control-Plane-Ver
 ## Learn More
 
 - [Worker Protocol Reference](/docs/polyglot/worker-protocol) — Full API contract for workers
-- [Embedded to Server Migration](/docs/polyglot/embedded-to-server) — Adopt the server from a Laravel embedded v2 app
+- [Move a Laravel app to service mode](/docs/laravel-adoption/) — Move an embedded or v1 Laravel application to the server
 - [Python SDK](/docs/polyglot/python) — Build Python workers
 - [CLI](/docs/polyglot/cli) — Command-line interface
 - [Server Repository](https://github.com/durable-workflow/server) — Source code, issues, releases

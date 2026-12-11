@@ -866,13 +866,12 @@ Server 从不在这些任务上发送它），查询或验证会失败，而不�
 
 | 编写接口 | 重复调用与持久步骤 | continue-as-new 后继运行 |
 | --- | --- | --- |
-| 嵌入式 PHP `Workflow::now()` | 从运行开始时间起步，并推进到重放已消费事件的记录时间。参见[工作流时间](../features/timers.md#reading-deterministic-time)。 | 从新运行开始，随后沿该运行已消费的事件推进。 |
 | 服务模式 PHP `WorkflowContext::replayNow()` | 返回受支持步骤的记录时间。 | 从后继运行自己的开始时间开始。 |
 | Python `ctx.now()` | 固定为本次运行的持久化开始时间，定时器或活动之后也不变。 | 使用后继运行的开始时间基准。 |
 | Python `ctx.replay_now()` | 从运行的开始时间开始，并前进到每个受支持的已消费步骤的记录时间。参见[会前进的重放时钟](#advancing-replay-clock)。 | 从后继运行自己的开始时间开始。 |
 | 服务模式 Rust `WorkflowContext::replay_now()` | 返回受支持步骤的记录时间。 | 从后继运行自己的开始时间开始。 |
 
-服务模式的时钟共享同一份契约。嵌入式 `Workflow::now()` 还会移动到
+服务模式的时钟共享同一份契约。从嵌入式 Laravel 库移植工作流时请注意，其 `Workflow::now()` 还会移动到
 副作用等内联步骤的记录时间，而服务模式的时钟会将该时间报告为不可用，因此这种
 读取不可移植（参见[内联步骤之后的时钟读取不可移植](#inline-step-clock-reads)）。它还会
 移动到已满足条件等待的解析时间。服务模式的时钟只有在该满足记录了 v1 解析时钟时
@@ -883,8 +882,7 @@ Server 从不在这些任务上发送它），查询或验证会失败，而不�
 #### 使用序列值排列发出的事件 {#order-emitted-events-with-sequence-values}
 
 工作流时间戳不是事件排序键。使用 `ctx.now()` 标记的 Python 事件可能都有同一个时间戳。
-应使用 [Workflow Streams 偏移量](./workflow-streams.md)、相应的
-[嵌入式发件箱序列](../features/message-streams.md)，或确定性的工作流本地计数器。
+应使用 [Workflow Streams 偏移量](./workflow-streams.md)或确定性的工作流本地计数器。
 运行本地计数器应配合 `run_id` 使用；如果应用需要一个逻辑序列，必须通过
 continue-as-new 明确传递。独立流或运行不会因拥有时间戳而获得全局顺序。
 

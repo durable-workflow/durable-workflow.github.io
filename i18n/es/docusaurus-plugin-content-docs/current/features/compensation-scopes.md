@@ -6,6 +6,12 @@ description: Conserve las obligaciones de compensación más allá de la ejecuci
 
 # Ámbitos de compensación {#compensation-scopes}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 Esta guía explica la compensación conservada en workflows integrados en Laravel que utilizan `Workflow\V2\Workflow`. Una [saga](sagas.md) compensa dentro de la ejecución que la registró. Un ámbito de compensación guarda cada obligación en un registro duradero, de modo que la obligación todavía puede compensarse después de que esa ejecución se haya completado, haya fallado o haya sido cancelada.
 
 Use un ámbito cuando la cancelación pueda llegar tarde, por ejemplo cuando un workflow de envío se completó y su pedido se cancela días después, o cuando una operación de avance puede surtir efecto sin devolver un resultado registrado.

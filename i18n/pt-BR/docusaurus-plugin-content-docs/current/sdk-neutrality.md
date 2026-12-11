@@ -53,7 +53,7 @@ exigir um redesenho do protocolo.
 
 ## Por que este contrato existe {#why-this-exists}
 
-O Durable oferece três SDKs próprios e independentes: o pacote PHP `durable-workflow/sdk`, o pacote Python `durable_workflow` e o crate Rust `durable-workflow`. O pacote `durable-workflow/workflow` cuida da execução incorporada ao Laravel e do replay. O protótipo de cliente e worker em Go foi aprovado, com a conformidade pendente. TypeScript, Java e .NET continuam dependendo da demanda. O protocolo de transmissão publicado serve de base comum para o protótipo em Go e os futuros SDKs.
+O Durable oferece três SDKs próprios e independentes: o pacote PHP `durable-workflow/sdk`, o pacote Python `durable_workflow` e o crate Rust `durable-workflow`. O pacote PHP separado `durable-workflow/workflow` é a engine incorporada ao Laravel, congelada; ele não é o SDK PHP independente de framework. O protótipo de cliente e worker em Go foi aprovado, com a conformidade pendente. TypeScript, Java e .NET continuam dependendo da demanda. O protocolo de transmissão publicado serve de base comum para o protótipo em Go e os futuros SDKs.
 
 ## Escopo {#scope}
 

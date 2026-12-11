@@ -4,6 +4,12 @@ sidebar_position: 5
 
 # ワークフローの状態 {#workflow-status}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 `running()` はハンドルに読み込まれた状態を参照します。別のキュー Worker が実行中のワークフローを観測する前に `refresh()` を呼んでください。読み取りの間に休止を挟み、期限付きで待機します。
 
 ```php

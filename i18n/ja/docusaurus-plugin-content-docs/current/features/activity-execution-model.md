@@ -17,6 +17,12 @@ keywords:
 
 # アクティビティの実行モデル {#activity-execution-model}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 PHP、Python、Rust のサービス Worker のサポート状況と、未対応なら拒否する機能ネゴシエーションは、サービスモードの[ポータブル Worker アフィニティ](/docs/polyglot/portable-worker-affinity)の対応表を参照してください。
 
 Durable Workflow v2 は一般的なアクティビティ配置方法を明示的なプリミティブとして提供します。

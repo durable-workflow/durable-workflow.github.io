@@ -4,6 +4,12 @@ sidebar_position: 20
 
 # Programaciones {#schedules}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 Las programaciones inician ejecuciones recurrentes mediante expresiones cron. Cada una es una entidad duradera con nombre que el motor evalúa en cada tick para decidir si debe activar otra ejecución.
 
 ## Crear una programación {#creating-a-schedule}

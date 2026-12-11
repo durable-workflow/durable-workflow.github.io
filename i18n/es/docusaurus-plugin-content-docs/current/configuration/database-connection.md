@@ -4,6 +4,12 @@ sidebar_position: 4
 
 # Conexión de base de datos {#database-connection}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 Workflow usa la conexión de base de datos predeterminada de tu aplicación Laravel, salvo que selecciones otra conexión para su almacenamiento duradero.
 
 Para usar una conexión definida en `config/database.php` como almacenamiento de workflow, establece su nombre en el entorno:

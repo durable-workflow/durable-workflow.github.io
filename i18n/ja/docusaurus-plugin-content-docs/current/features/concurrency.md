@@ -6,6 +6,12 @@ import ConcurrencySimulator from '@site/src/components/ConcurrencySimulator';
 
 # 並行実行 {#concurrency}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 このガイドは `Workflow\V2\Workflow` を使う埋め込み Laravel の並行実行を扱います。サービスモードは [PHP SDK ガイド](https://php.durable-workflow.com/build/workflows-activities/)、[Python SDK ガイド](https://python.durable-workflow.com/sdk-reference/#deterministic-parallel-groups)、[Rust SDK リファレンス](https://rust.durable-workflow.com/durable_workflow/struct.WorkflowContext.html#method.parallel)を参照してください。
 
 `all([...])` は中断前に永続グループ全体を記述します。ランタイムはアクティビティと子のコマンドをスケジュールし、元の入れ子の入力構造で結果を返します。

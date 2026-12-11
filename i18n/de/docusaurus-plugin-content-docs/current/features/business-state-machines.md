@@ -6,6 +6,12 @@ description: Experimentelles Übergangsprotokoll für gemeinsame fachliche Zust�
 
 # Fachliche Zustandsautomaten {#business-state-machines}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 :::warning Experimentell
 
 Die API `Workflow\V2\StateMachine` sowie der von ihr verwendete bestätigte Kindstart (`Workflow::startChild()`) und `DurableScope::reserveChild()` sind experimentell. Sie werden ab Workflow 2.29.0 experimentell ausgeliefert, fallen nicht unter die Stabilitätsgarantien des Pakets und können sich in einem Minor-Release ändern. Sie sind eine `experimental`-Oberfläche gemäß den [Stabilitätsstufen](../compatibility.md#stability-levels). Die übrige von ihr verwendete API für beibehaltene Kompensationsbereiche ist seit Workflow 2.33.0 stabil. Der Katalog für Kindbindungen, die Übergangserklärungen und `MachineInspection` kamen in Workflow 2.41.0 hinzu.
