@@ -31,7 +31,7 @@ oficiais. Escolha quem opera esse ambiente:
 
 - **[Server sob sua administração](/docs/polyglot/server/)** oferece a mesma
   interface de serviço. Sua equipe implanta, protege, dimensiona, faz backups
-  e atualiza o ambiente. A partir da 3.52.0, o Server inclui o Waterline, a
+  e atualiza o ambiente. A partir da 3.52.1, o Server inclui o Waterline, a
   interface de operação; ele fica desativado até você ativá-lo.
 
 As duas opções compartilham o plano de controle HTTP+JSON versionado, o

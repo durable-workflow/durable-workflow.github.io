@@ -18,7 +18,7 @@ embarqué dans votre application, utilisez les pages d'installation et de
 configuration du paquet. Il ne promet
 ni réplication multirégion, ni basculement régional automatique, ni retour à la région initiale.
 
-À partir de la version 3.52.0, le Server inclut Waterline, l'interface
+À partir de la version 3.52.1, le Server inclut Waterline, l'interface
 opérateur. Elle est désactivée par défaut ; définissez `DW_WATERLINE_ENABLED=true`
 sur le Server pour la servir à `/waterline`. Consultez
 [Waterline intégré au Server](/docs/monitoring/#built-in-waterline).

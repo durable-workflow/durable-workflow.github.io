@@ -16,12 +16,12 @@ keywords:
 
 # Server の組み込み Waterline への移行 {#moving-to-the-servers-built-in-waterline}
 
-Server 3.52.0 から、Server は運用 UI の Waterline を自身のポートから提供します。Server の隣で独立した Waterline コンテナーを動かす必要はなくなりました。このガイドでは、Waterline サービスイメージのデプロイを組み込み UI へ移行します。
+Server 3.52.1 から、Server は運用 UI の Waterline を自身のポートから提供します。Server の隣で独立した Waterline コンテナーを動かす必要はなくなりました。このガイドでは、Waterline サービスイメージのデプロイを組み込み UI へ移行します。
 
 | 配布形態 | 状態 | サポート |
 | --- | --- | --- |
-| Server に組み込まれた Waterline（3.52.0 以降） | 現行 | Server の各リリースとともにサポートされます。 |
-| `durableworkflow/waterline` サービスイメージ（最終リリース 2.25.8） | Server 3.52.0 で**非推奨**。2026-12-11 に告知。 | セキュリティ修正は **2027-06-30** まで提供されます。その日以降はサポート対象外です。 |
+| Server に組み込まれた Waterline（3.52.1 以降） | 現行 | Server の各リリースとともにサポートされます。 |
+| `durableworkflow/waterline` サービスイメージ（最終リリース 2.25.8） | Server 3.52.1 で**非推奨**。2026-12-11 に告知。 | セキュリティ修正は **2027-06-30** まで提供されます。その日以降はサポート対象外です。 |
 | `durable-workflow/waterline` Composer パッケージ 2.x（組み込み Laravel） | 凍結 | サポートされます。セキュリティ修正は継続します。新機能はなく、既存ユーザー向けの機能も削除されません。 |
 
 非推奨になったのはサービスイメージだけです。Laravel アプリケーションに Composer パッケージをインストールしている場合、このガイドの作業は不要で、パッケージは現在と同じように動き続けます。パッケージの Laravel ホスト型サービスアダプター（自分の Laravel アプリケーション内での `WATERLINE_BACKEND=service`）も同様で、準備ができたら同じ方法で組み込み UI へ移行できます。
@@ -43,7 +43,7 @@ Server 3.52.0 から、Server は運用 UI の Waterline を自身のポート�
 
 ## デプロイを移行する {#move-a-deployment}
 
-1. **Server を 3.52.0 以降にアップグレードします。** 3.52.0 では `dw_waterline_sessions` テーブルが追加されるため、リリースノートの説明どおり、まず新しいイメージの `schema-upgrade` を実行します。
+1. **Server を 3.52.1 以降にアップグレードします。** 3.52.1 では `dw_waterline_sessions` テーブルが追加されるため、リリースノートの説明どおり、まず新しいイメージの `schema-upgrade` を実行します。
 2. **UI を有効にします。** Server の環境に `DW_WATERLINE_ENABLED=true` を追加します。`/waterline` 以外で提供する場合だけ `DW_WATERLINE_PATH` を設定します。環境バッジは `DW_WATERLINE_ENV_NAME` と `DW_WATERLINE_ENV_COLOR` で引き継ぎます。
 3. **利用者にトークンを配布します。** イメージを `WATERLINE_ACCESS_MODE=read_only` で動かしていた場合は `DW_VIEWER_TOKEN` を使います。運用者は `DW_OPERATOR_TOKEN` または `DW_ADMIN_TOKEN` でサインインします。利用者ごとに個別の認証情報を渡すには、ランタイム認証情報を有効にし、`viewer` または `operator` ロールで一人に一つずつ発行します。
 4. **ブラウザーの接続先を Server に向けます。** イメージに使っていたホスト名を Server に向けます。できれば専用のオリジンにしてください。[リバースプロキシとベースパス](#reverse-proxy-and-base-path)を参照してください。
@@ -85,7 +85,7 @@ volumes:
 ```yaml
 services:
   server:
-    image: durableworkflow/server:3.52.0
+    image: durableworkflow/server:3.52.1
     environment:
       # ...the Server's existing settings...
       DW_WATERLINE_ENABLED: "true"
@@ -144,7 +144,7 @@ spec:
 
 移行後は、その Deployment、Service、PersistentVolumeClaim、Secret を削除し、Server に設定を追加します。
 
-Server の Helm チャートを使う場合は、Server 3.52.0 以降を実行するチャートリリースを使います。チャートに Waterline 専用の値は不要です。`config.extraEnv` は共有 ConfigMap を通じてすべての Server Pod に届き、`auth.extra` はチャートの Secret にエントリーを追加します。`auth.existingSecret` を使う場合は、代わりに自分の Secret に `DW_VIEWER_TOKEN` キーを追加してください。
+Server の Helm チャートを使う場合は、Server 3.52.1 以降を実行するチャートリリースを使います。チャートに Waterline 専用の値は不要です。`config.extraEnv` は共有 ConfigMap を通じてすべての Server Pod に届き、`auth.extra` はチャートの Secret にエントリーを追加します。`auth.existingSecret` を使う場合は、代わりに自分の Secret に `DW_VIEWER_TOKEN` キーを追加してください。
 
 ```yaml
 config:

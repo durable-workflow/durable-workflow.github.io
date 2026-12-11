@@ -16,15 +16,15 @@ keywords:
 
 # Перехід на Waterline у складі Server {#moving-to-the-servers-built-in-waterline}
 
-Починаючи з Server 3.52.0, Server обслуговує Waterline — операторський
+Починаючи з Server 3.52.1, Server обслуговує Waterline — операторський
 інтерфейс — на власному порту. Окремий контейнер Waterline поруч із Server
 більше не потрібен. Цей посібник переводить розгортання сервісного образу
 Waterline на UI у складі Server.
 
 | Дистрибутив | Статус | Підтримка |
 | --- | --- | --- |
-| Waterline у складі Server (3.52.0 і новіші) | Поточний | Підтримується з кожним випуском Server. |
-| Сервісний образ `durableworkflow/waterline` (останній випуск 2.25.8) | **Застарілий** починаючи з Server 3.52.0. Оголошено 2026-12-11. | Виправлення безпеки до **2027-06-30**. Після цієї дати не підтримується. |
+| Waterline у складі Server (3.52.1 і новіші) | Поточний | Підтримується з кожним випуском Server. |
+| Сервісний образ `durableworkflow/waterline` (останній випуск 2.25.8) | **Застарілий** починаючи з Server 3.52.1. Оголошено 2026-12-11. | Виправлення безпеки до **2027-06-30**. Після цієї дати не підтримується. |
 | Пакет Composer `durable-workflow/waterline` 2.x (вбудований Laravel) | Заморожений | Підтримується. Виправлення безпеки тривають. Нових функцій немає, і для наявних користувачів нічого не прибирають. |
 
 Застарілим визнано лише сервісний образ. Якщо ви встановлюєте пакет Composer
@@ -73,7 +73,7 @@ Laravel-застосунку); коли будете готові, його мо
 
 ## Перенесіть розгортання {#move-a-deployment}
 
-1. **Оновіть Server до 3.52.0 або новішої версії.** 3.52.0 додає таблицю
+1. **Оновіть Server до 3.52.1 або новішої версії.** 3.52.1 додає таблицю
    `dw_waterline_sessions`, тож спершу виконайте `schema-upgrade` нового
    образу, як описано в його примітках до випуску.
 2. **Увімкніть UI.** Додайте `DW_WATERLINE_ENABLED=true` до середовища
@@ -136,7 +136,7 @@ volumes:
 ```yaml
 services:
   server:
-    image: durableworkflow/server:3.52.0
+    image: durableworkflow/server:3.52.1
     environment:
       # ...the Server's existing settings...
       DW_WATERLINE_ENABLED: "true"
@@ -198,7 +198,7 @@ spec:
 Тепер видаліть цей Deployment, його Service, PersistentVolumeClaim і Secret та
 додайте параметри до Server.
 
-З Helm chart Server використовуйте випуск chart, який запускає Server 3.52.0
+З Helm chart Server використовуйте випуск chart, який запускає Server 3.52.1
 або новіший. Chart не потребує власних значень для Waterline: `config.extraEnv`
 потрапляє в кожен pod Server через спільний ConfigMap, а `auth.extra` додає
 записи до Secret chart. З `auth.existingSecret` натомість додайте ключ

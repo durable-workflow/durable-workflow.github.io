@@ -307,9 +307,9 @@ Workflow と Waterline は互換性のある 2.x リリースを使用しなけ�
 
 | 配布形態 | 状態 | サポート |
 | --- | --- | --- |
-| Server に組み込まれた Waterline | 現行。Server 3.52.0 から。既定では無効で、`DW_WATERLINE_ENABLED=true` で有効になります。 | Server の各リリースとともにリリース・サポートされます。英語のみです。 |
+| Server に組み込まれた Waterline | 現行。Server 3.52.1 から。既定では無効で、`DW_WATERLINE_ENABLED=true` で有効になります。 | Server の各リリースとともにリリース・サポートされます。英語のみです。 |
 | `durable-workflow/waterline` Composer パッケージ 2.x | 凍結 | 組み込み Laravel アプリケーション向けにサポートされます。セキュリティ修正は継続します。新機能はなく、既存ユーザー向けの機能も削除されません。 |
-| `durableworkflow/waterline` サービスイメージ | Server 3.52.0 で非推奨（2026-12-11 告知） | セキュリティ修正は 2027-06-30 まで提供され、その後はサポート対象外です。[移行ガイド](./waterline-migration.md)に従ってください。 |
+| `durableworkflow/waterline` サービスイメージ | Server 3.52.1 で非推奨（2026-12-11 告知） | セキュリティ修正は 2027-06-30 まで提供され、その後はサポート対象外です。[移行ガイド](./waterline-migration.md)に従ってください。 |
 
 上の表の Waterline の行は、組み込みパッケージと、サポート終了までのサービスイメージを指します。Server に組み込まれた Waterline には独自のバージョンがなく、Server のバージョンで識別します。
 

@@ -31,7 +31,7 @@ SDK oficiales. Elige quién se encarga de operarlo:
 
 - **[Server autogestionado](/docs/polyglot/server/)** ofrece la misma interfaz
   de servicio. Tu equipo despliega, protege, escala, respalda y actualiza el
-  entorno de ejecución. Desde 3.52.0, Server incluye Waterline, la interfaz de
+  entorno de ejecución. Desde 3.52.1, Server incluye Waterline, la interfaz de
   operador; permanece desactivado hasta que lo activas.
 
 Ambas opciones comparten el plano de control HTTP+JSON versionado, el protocolo

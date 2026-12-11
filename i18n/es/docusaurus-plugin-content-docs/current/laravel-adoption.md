@@ -63,7 +63,7 @@ esa actualización.
 
 Los operadores propios despliegan,
 protegen, respaldan, escalan y actualizan Server; Server incluye Waterline
-desde 3.52.0, desactivado hasta que lo activan.
+desde 3.52.1, desactivado hasta que lo activan.
 
 ## Un caso de uso Laravel en los tres modos {#one-laravel-use-case-in-all-three-modes}
 

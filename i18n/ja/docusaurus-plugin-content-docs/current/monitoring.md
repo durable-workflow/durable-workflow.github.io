@@ -18,9 +18,9 @@ keywords:
 
 Waterline には三つの形態があります。
 
-- **Server に組み込み。** Server 3.52.0 以降では、`DW_WATERLINE_ENABLED=true` を設定すると Server 自身のポートから Waterline を提供します。[セルフホスト Server](./polyglot/server.md) で Waterline を使う方法はこれです。[Server への組み込み](#built-in-waterline)を参照してください。
+- **Server に組み込み。** Server 3.52.1 以降では、`DW_WATERLINE_ENABLED=true` を設定すると Server 自身のポートから Waterline を提供します。[セルフホスト Server](./polyglot/server.md) で Waterline を使う方法はこれです。[Server への組み込み](#built-in-waterline)を参照してください。
 - **組み込みモード**では、ワークフローを所有する Laravel アプリケーションに Composer パッケージをインストールし、その永続状態をプロセス内で読みます。2.x パッケージは凍結されています。引き続きサポートされセキュリティ修正も提供されますが、新機能は追加されず、既存ユーザー向けの機能も削除されません。
-- **サービスイメージ** `durableworkflow/waterline` は、PHP SDK を通じてスタンドアロン Server が所有する状態を読みます。Server 3.52.0 で**非推奨**となり、セキュリティ修正は 2027-06-30 まで提供されます。[移行ガイド](./waterline-migration.md)に従って組み込み UI へ移行してください。
+- **サービスイメージ** `durableworkflow/waterline` は、PHP SDK を通じてスタンドアロン Server が所有する状態を読みます。Server 3.52.1 で**非推奨**となり、セキュリティ修正は 2027-06-30 まで提供されます。[移行ガイド](./waterline-migration.md)に従って組み込み UI へ移行してください。
 
 組み込みパッケージとサービスイメージは、同じ Waterline UI と `/waterline/api/...` の運用者ルート群を公開します。Server に組み込まれた UI は、代わりに Server 自身の API を読みます。どの形態もランタイムの状態を統合しません。各ビューは、そのランタイムと名前空間が所有する実行に限られます。セルフホスト Server の運用では、Waterline を有効にするかどうかにかかわらず、ネイティブの API、CLI、SDK の運用インターフェースを使えます。それらのネイティブルートには [Server API リファレンス](./polyglot/server-api-reference.md)を、パッケージのルートとレスポンス契約には [Waterline 運用者 API リファレンス](./waterline-operator-api.md)を使ってください。
 
@@ -177,7 +177,7 @@ Waterline で対象の実行を開き、タイムラインで最後に記録さ�
 
 ### Server への組み込み {#built-in-waterline}
 
-Server 3.52.0 以降には Waterline が含まれます。既定では無効です。Server に次の設定を一つ加えると有効になります。
+Server 3.52.1 以降には Waterline が含まれます。既定では無効です。Server に次の設定を一つ加えると有効になります。
 
 ```dotenv
 DW_WATERLINE_ENABLED=true
@@ -237,7 +237,7 @@ Gate::define('waterline-operations', fn ($user) => $user->can('operate-workflows
 
 :::warning 非推奨
 
-`durableworkflow/waterline` サービスイメージは Server 3.52.0 で非推奨になりました。セキュリティ修正は 2027-06-30 まで提供され、それ以降はサポート対象外です。代わりに [Server に組み込まれた Waterline](#built-in-waterline) を使い、すべての `WATERLINE_*` 設定の対応を示す[移行ガイド](./waterline-migration.md)に従ってください。組み込み Composer パッケージは非推奨ではありません。
+`durableworkflow/waterline` サービスイメージは Server 3.52.1 で非推奨になりました。セキュリティ修正は 2027-06-30 まで提供され、それ以降はサポート対象外です。代わりに [Server に組み込まれた Waterline](#built-in-waterline) を使い、すべての `WATERLINE_*` 設定の対応を示す[移行ガイド](./waterline-migration.md)に従ってください。組み込み Composer パッケージは非推奨ではありません。
 
 :::
 

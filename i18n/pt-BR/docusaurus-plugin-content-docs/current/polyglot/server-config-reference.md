@@ -83,7 +83,7 @@ O Server nativo também lê configurações fora do contrato do PHP:
 - `DW_UPGRADE_BACKUP_FINGERPRINT` e `DW_RUST_UPGRADE_QUEUE_*`: entradas da [migração para o Server nativo](%%artifact.serverTakeoverRunbookUrl%%), sem volta, de um banco de dados PHP, qualificada na imagem publicada 3.0.4 dentro do escopo declarado no runbook.
 - `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` (antigo `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`): respeitada antes de sua inclusão no contrato do PHP.
 - `DW_VIEWER_TOKEN`: um token `viewer` somente leitura. Ele deve ser diferente de todos os outros tokens.
-- `DW_WATERLINE_ENABLED` (padrão `false`), `DW_WATERLINE_PATH` (padrão `/waterline`), `DW_WATERLINE_COOKIE_SECURE` (padrão `true`), `DW_WATERLINE_SESSION_TTL_SECONDS` (padrão `28800`), `DW_WATERLINE_SESSION_IDLE_SECONDS` (padrão `1800`), `DW_WATERLINE_ENV_NAME` e `DW_WATERLINE_ENV_COLOR` (antigos `WATERLINE_ENV_NAME` e `WATERLINE_ENV_COLOR`): a [interface Waterline integrada](/docs/monitoring#built-in-waterline), a partir da 3.52.0.
+- `DW_WATERLINE_ENABLED` (padrão `false`), `DW_WATERLINE_PATH` (padrão `/waterline`), `DW_WATERLINE_COOKIE_SECURE` (padrão `true`), `DW_WATERLINE_SESSION_TTL_SECONDS` (padrão `28800`), `DW_WATERLINE_SESSION_IDLE_SECONDS` (padrão `1800`), `DW_WATERLINE_ENV_NAME` e `DW_WATERLINE_ENV_COLOR` (antigos `WATERLINE_ENV_NAME` e `WATERLINE_ENV_COLOR`): a [interface Waterline integrada](/docs/monitoring#built-in-waterline), a partir da 3.52.1.
 
 ## Quando as alterações entram em vigor {#how-changes-take-effect}
 

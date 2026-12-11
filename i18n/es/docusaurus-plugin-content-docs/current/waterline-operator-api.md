@@ -24,8 +24,8 @@ workflows sin extraerlos del HTML.
 
 Esta página documenta la API del paquete Composer de Waterline y de la imagen de
 servicio `durableworkflow/waterline`. La imagen de servicio está obsoleta desde
-Server 3.52.0, con correcciones de seguridad hasta 2027-06-30, y el paquete 2.x
-está congelado. Waterline incorporado en Server (3.52.0 y posteriores) no sirve
+Server 3.52.1, con correcciones de seguridad hasta 2027-06-30, y el paquete 2.x
+está congelado. Waterline incorporado en Server (3.52.1 y posteriores) no sirve
 estas rutas: su interfaz lee la propia API de Server, y `{path}/api/*` en Server
 responde con las estructuras de respuesta de Server. Dirige los scripts a la
 [referencia de la API de Server](./polyglot/server-api-reference.md). Consulta

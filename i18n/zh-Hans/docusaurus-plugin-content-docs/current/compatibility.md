@@ -294,9 +294,9 @@ Workflow 和 Waterline 必须使用兼容的 2.x 发布。稳定版发布后，�
 
 | 发行形式 | 状态 | 支持 |
 | --- | --- | --- |
-| 内置于 Server 的 Waterline | 当前形式，自 Server 3.52.0 起提供。默认关闭；设置 `DW_WATERLINE_ENABLED=true` 即可启用。 | 随每个 Server 发布一同发布并受支持。仅英文。 |
+| 内置于 Server 的 Waterline | 当前形式，自 Server 3.52.1 起提供。默认关闭；设置 `DW_WATERLINE_ENABLED=true` 即可启用。 | 随每个 Server 发布一同发布并受支持。仅英文。 |
 | `durable-workflow/waterline` Composer 软件包 2.x | 已冻结 | 支持嵌入式 Laravel 应用。安全修复继续提供；不再添加新功能，也不会为现有用户移除任何功能。 |
-| `durableworkflow/waterline` 服务镜像 | 自 Server 3.52.0 起弃用（2026-12-11 公告） | 安全修复持续到 2027-06-30，此后不再受支持。请按照[迁移指南](./waterline-migration.md)操作。 |
+| `durableworkflow/waterline` 服务镜像 | 自 Server 3.52.1 起弃用（2026-12-11 公告） | 安全修复持续到 2027-06-30，此后不再受支持。请按照[迁移指南](./waterline-migration.md)操作。 |
 
 上表中的 Waterline 一行指嵌入式软件包，以及在支持结束之前的服务镜像。内置于 Server 的 Waterline 没有单独的版本：由 Server 版本标识。
 

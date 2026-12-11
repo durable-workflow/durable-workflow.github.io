@@ -1123,7 +1123,7 @@ dw workflow:start --type=my-workflow --input-file=input.json
 
 ## 運用 UI（Waterline） {#operator-ui-waterline}
 
-Server 3.52.0 以降は、運用 UI の Waterline を Server 自身のポートから提供します。既定では無効です。次の設定一つで有効になります。
+Server 3.52.1 以降は、運用 UI の Waterline を Server 自身のポートから提供します。既定では無効です。次の設定一つで有効になります。
 
 ```dotenv
 DW_WATERLINE_ENABLED=true
@@ -1131,7 +1131,7 @@ DW_WATERLINE_ENABLED=true
 
 その後 `https://<server>/waterline/` を開き、`viewer`、`operator`、`admin` のいずれかのトークンでサインインします。`DW_WATERLINE_PATH` で別の絶対パスへ移せます。UI は英語のみで、他のホストから何も読み込まず、テレメトリも送信しません。サインイン、セッション、プロキシの概要は[監視](/docs/monitoring#built-in-waterline)にあります。
 
-独立した `durableworkflow/waterline` サービスイメージは 3.52.0 で非推奨となり、セキュリティ修正は 2027-06-30 まで提供されます。[Server の組み込み Waterline への移行](/docs/waterline-migration/)に従って移行してください。
+独立した `durableworkflow/waterline` サービスイメージは 3.52.1 で非推奨となり、セキュリティ修正は 2027-06-30 まで提供されます。[Server の組み込み Waterline への移行](/docs/waterline-migration/)に従って移行してください。
 
 ## デプロイ {#deployment}
 

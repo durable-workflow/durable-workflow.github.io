@@ -16,15 +16,15 @@ keywords:
 
 # Moving to the Server's Built-in Waterline
 
-Starting with Server 3.52.0, the Server serves Waterline, the operator UI,
+Starting with Server 3.52.1, the Server serves Waterline, the operator UI,
 from its own port. You no longer run a separate Waterline container next to
 the Server. This guide moves a deployment of the Waterline service image to the
 built-in UI.
 
 | Distribution | Status | Support |
 | --- | --- | --- |
-| Waterline built into the Server (3.52.0 and later) | Current | Supported with each Server release. |
-| `durableworkflow/waterline` service image (last release 2.25.8) | **Deprecated** as of Server 3.52.0. Announced on 2026-12-11. | Security fixes until **2027-06-30**. Unsupported after that date. |
+| Waterline built into the Server (3.52.1 and later) | Current | Supported with each Server release. |
+| `durableworkflow/waterline` service image (last release 2.25.8) | **Deprecated** as of Server 3.52.1. Announced on 2026-12-11. | Security fixes until **2027-06-30**. Unsupported after that date. |
 | `durable-workflow/waterline` Composer package 2.x (embedded Laravel) | Frozen | Supported. Security fixes continue. No new features, and nothing is removed for existing users. |
 
 Only the service image is deprecated. If you install the Composer package in
@@ -72,7 +72,7 @@ the image reaches the Server only through its public API.
 
 ## Move a deployment
 
-1. **Upgrade the Server to 3.52.0 or later.** 3.52.0 adds the
+1. **Upgrade the Server to 3.52.1 or later.** 3.52.1 adds the
    `dw_waterline_sessions` table, so run the new image's `schema-upgrade`
    first, as its release notes describe.
 2. **Turn the UI on.** Add `DW_WATERLINE_ENABLED=true` to the Server's
@@ -132,7 +132,7 @@ service gains these settings:
 ```yaml
 services:
   server:
-    image: durableworkflow/server:3.52.0
+    image: durableworkflow/server:3.52.1
     environment:
       # ...the Server's existing settings...
       DW_WATERLINE_ENABLED: "true"
@@ -194,7 +194,7 @@ spec:
 After, delete that Deployment, its Service, its PersistentVolumeClaim and its
 Secret, and add the settings to the Server.
 
-With the Server's Helm chart, use a chart release that runs Server 3.52.0 or
+With the Server's Helm chart, use a chart release that runs Server 3.52.1 or
 later. The chart needs no Waterline values of its own: `config.extraEnv`
 reaches every Server pod through the shared ConfigMap, and `auth.extra` adds
 entries to the chart's Secret. With `auth.existingSecret`, add a

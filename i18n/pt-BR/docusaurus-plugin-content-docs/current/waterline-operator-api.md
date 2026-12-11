@@ -24,8 +24,8 @@ e agentes leiam fatos duráveis de workflows sem extrair dados do HTML.
 
 Esta página documenta a API do pacote Composer do Waterline e da imagem de
 serviço `durableworkflow/waterline`. A imagem de serviço está obsoleta a partir
-do Server 3.52.0, com correções de segurança até 2027-06-30, e o pacote 2.x
-está congelado. O Waterline integrado ao Server (3.52.0 e posteriores) não
+do Server 3.52.1, com correções de segurança até 2027-06-30, e o pacote 2.x
+está congelado. O Waterline integrado ao Server (3.52.1 e posteriores) não
 serve estas rotas: a interface dele lê a própria API do Server, e
 `{path}/api/*` no Server responde com os formatos de resposta do Server. Em vez
 disso, aponte os scripts para a

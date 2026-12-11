@@ -24,7 +24,7 @@ Durable Workflow 2.0 将工作流的状态和历史保存在短生命周期的�
 
 应用通过官方 SDK 使用远程持久运行时。你可以选择由谁运维运行时：
 
-- **[自托管 Server](/docs/polyglot/server/)** 提供相同的服务接口，由你的团队负责部署、安全、扩容、备份和升级。自 3.52.0 起，Server 内置操作界面 Waterline；在你启用之前它保持关闭。
+- **[自托管 Server](/docs/polyglot/server/)** 提供相同的服务接口，由你的团队负责部署、安全、扩容、备份和升级。自 3.52.1 起，Server 内置操作界面 Waterline；在你启用之前它保持关闭。
 
 两种选择提供相同的版本化 HTTP+JSON 控制平面、Worker 协议、命名空间模型和跨语言载荷封装。[部署模式](/docs/polyglot/deployment-modes/)说明各方负责的边界。
 

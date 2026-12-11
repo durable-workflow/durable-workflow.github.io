@@ -21,7 +21,7 @@ Durable Workflow v2 tiene dos modos de despliegue:
 - **Modo integrado:** una aplicación Laravel instala
   `durable-workflow/workflow` y opera directamente el entorno.
 
-Desde 3.52.0, Server incluye Waterline, la interfaz de operador. Actívalo con
+Desde 3.52.1, Server incluye Waterline, la interfaz de operador. Actívalo con
 `DW_WATERLINE_ENABLED=true`. Las aplicaciones integradas instalan en su lugar el
 paquete Composer de Waterline.
 
@@ -54,7 +54,7 @@ obligatorio ni un segundo motor.
 | Transporte de workers | Los workers de colas Laravel ejecutan tareas de workflow y actividad dentro del despliegue de la aplicación. | Los workers se registran, hacen long polling, envían heartbeats y completan trabajo mediante el protocolo HTTP+JSON de workers. Los workers PHP remotos usan `DurableWorkflow\Worker` de `durable-workflow/sdk`. | Las leases de tareas, marcas de compatibilidad, semántica de reproducción y ejecución de actividades al menos una vez se mantienen. |
 | Despacho predeterminado | Colas Laravel dentro de la aplicación. | Despacho por polling para workers externos. Server permite cambiarlo explícitamente. | Ciclo de disponibilidad, lease y reparación de tareas duraderas. |
 | Claves de tipo de workflow y actividad | Los alias PHP pueden resolver clases locales de la aplicación. | Los workers anuncian las claves de tipo admitidas al registrarse. | Las claves de tipo públicas deben ser estables e independientes del lenguaje. No conviertas los FQCN PHP ni tipos PHP vacíos que repliquen otros tipos en el contrato público. |
-| Interfaz de operador | El paquete Waterline integrado o las herramientas locales de la aplicación leen su estado duradero de Laravel en el mismo proceso. | Activa la interfaz Waterline incorporada en Server (3.52.0 y posteriores) con `DW_WATERLINE_ENABLED=true`. | Los atributos de búsqueda, memos, estado de ejecución, diagnósticos de colas y exportación del historial son hechos duraderos del runtime que posee la ejecución. Waterline no combina runtimes ni namespaces. |
+| Interfaz de operador | El paquete Waterline integrado o las herramientas locales de la aplicación leen su estado duradero de Laravel en el mismo proceso. | Activa la interfaz Waterline incorporada en Server (3.52.1 y posteriores) con `DW_WATERLINE_ENABLED=true`. | Los atributos de búsqueda, memos, estado de ejecución, diagnósticos de colas y exportación del historial son hechos duraderos del runtime que posee la ejecución. Waterline no combina runtimes ni namespaces. |
 | Límite de autenticación y aislamiento entre clientes | La aplicación Laravel define la autenticación que expone para sus propias rutas y sesiones. | La selección de namespace y los tokens o firmas de autenticación de Server son límites obligatorios de la API. | Los nombres de namespaces, colas de tareas, marcas de compatibilidad y contrato fijo de cargas útiles Avro deben mantenerse estables durante la transición. |
 | Descubrimiento del runtime | La aplicación puede resolver servicios en el mismo proceso o mediante su configuración local. | Los workers y clientes deben dirigirse a una URL base remota explícita. | No acoples ningún modo a `APP_URL` o `APP_KEY` compartidos, suposiciones sobre localhost ni descubrimiento dentro del mismo contenedor. |
 | Migración | Las ejecuciones existentes permanecen en su entorno. | Las nuevas empiezan en el entorno elegido. | No hay migración automática de ejecuciones activas. Exportar sirve para auditoría y diagnóstico, no para importar estado activo. |

@@ -312,9 +312,9 @@ Workflow und Waterline müssen kompatible 2.x-Versionen verwenden. Laufzeitermit
 
 | Distribution | Status | Unterstützung |
 | --- | --- | --- |
-| In den Server integriertes Waterline | Aktuell, ab Server 3.52.0. Standardmäßig deaktiviert; `DW_WATERLINE_ENABLED=true` aktiviert es. | Mit jeder Server-Version veröffentlicht und unterstützt. Nur auf Englisch. |
+| In den Server integriertes Waterline | Aktuell, ab Server 3.52.1. Standardmäßig deaktiviert; `DW_WATERLINE_ENABLED=true` aktiviert es. | Mit jeder Server-Version veröffentlicht und unterstützt. Nur auf Englisch. |
 | Composer-Paket `durable-workflow/waterline` 2.x | Eingefroren | Unterstützt für eingebettete Laravel-Anwendungen. Sicherheitskorrekturen werden fortgesetzt; es gibt keine neuen Funktionen, und für bestehende Nutzer wird nichts entfernt. |
-| Dienst-Image `durableworkflow/waterline` | Abgekündigt seit Server 3.52.0 (angekündigt am 2026-12-11) | Sicherheitskorrekturen bis 2027-06-30, danach nicht mehr unterstützt. Folgen Sie dem [Migrationsleitfaden](./waterline-migration.md). |
+| Dienst-Image `durableworkflow/waterline` | Abgekündigt seit Server 3.52.1 (angekündigt am 2026-12-11) | Sicherheitskorrekturen bis 2027-06-30, danach nicht mehr unterstützt. Folgen Sie dem [Migrationsleitfaden](./waterline-migration.md). |
 
 Die Waterline-Zeile in der obigen Tabelle steht für das eingebettete Paket und, bis zum Ende seiner Unterstützung, für das Dienst-Image. Das in den Server integrierte Waterline hat keine eigene Version: Die Server-Version identifiziert es.
 

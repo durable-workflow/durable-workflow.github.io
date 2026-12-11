@@ -1520,7 +1520,7 @@ query-task overflow.
 
 ## Operator UI (Waterline) {#operator-ui-waterline}
 
-Server 3.52.0 and later serve Waterline, the operator UI, from their own port.
+Server 3.52.1 and later serve Waterline, the operator UI, from their own port.
 It is off by default. Turn it on with one setting:
 
 ```dotenv
@@ -1534,7 +1534,7 @@ telemetry. [Monitoring](/docs/monitoring#built-in-waterline) summarizes
 sign-in, sessions and proxies.
 
 The separate `durableworkflow/waterline` service image is deprecated as of
-3.52.0 and gets security fixes until 2027-06-30. Move from it with
+3.52.1 and gets security fixes until 2027-06-30. Move from it with
 [Moving to the Server's built-in Waterline](/docs/waterline-migration/).
 
 ## Deployment

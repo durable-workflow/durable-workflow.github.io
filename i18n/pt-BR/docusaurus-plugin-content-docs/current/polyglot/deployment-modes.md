@@ -21,7 +21,7 @@ Durable Workflow v2 tem dois modos de implantação:
 - **Modo integrado:** uma aplicação Laravel instala
   `durable-workflow/workflow` e opera o runtime diretamente.
 
-O Server inclui o Waterline, a interface de operação, a partir da 3.52.0.
+O Server inclui o Waterline, a interface de operação, a partir da 3.52.1.
 Ative-o com `DW_WATERLINE_ENABLED=true`. Aplicações no modo integrado instalam
 o pacote Composer do Waterline.
 
@@ -57,7 +57,7 @@ Não há gRPC obrigatório nem um segundo mecanismo.
 | Transporte dos workers | Workers de fila do Laravel executam tarefas de workflow e atividade na implantação da aplicação. | Workers se registram, fazem long polling, enviam heartbeats e concluem trabalho pelo protocolo HTTP+JSON. Workers PHP remotos usam `DurableWorkflow\Worker` do pacote `durable-workflow/sdk`. | Leases de tarefas, marcadores de compatibilidade, regras de replay e execução de atividades pelo menos uma vez permanecem iguais. |
 | Despacho padrão de tarefas | Normalmente, as tarefas são enviadas à fila Laravel no processo da aplicação. | O runtime de serviço usa despacho por polling para que workers externos encontrem trabalho por HTTP. Operadores de Server sob sua administração podem alterar esse padrão explicitamente. | O ciclo de tarefa pronta, adquirida e reparada e o modelo de tarefa durável permanecem iguais. |
 | Chaves de tipos de workflow e atividade | Aliases PHP podem apontar para classes locais da aplicação. | Workers anunciam as chaves de tipos suportadas no registro. | As chaves públicas devem ser estáveis e independentes de linguagem. Nomes de classe PHP totalmente qualificados ou tipos PHP espelhados não devem ser o contrato público. |
-| Ferramentas de operação | O pacote Waterline integrado ou as ferramentas locais leem o estado durável da aplicação Laravel no próprio processo. | Ative a interface Waterline integrada ao Server (3.52.0 e posteriores) com `DW_WATERLINE_ENABLED=true`. | Atributos de busca, memos, estado da execução, diagnóstico de filas e exportação de histórico são fatos duráveis no runtime que possui a execução. Waterline não combina runtimes nem namespaces. |
+| Ferramentas de operação | O pacote Waterline integrado ou as ferramentas locais leem o estado durável da aplicação Laravel no próprio processo. | Ative a interface Waterline integrada ao Server (3.52.1 e posteriores) com `DW_WATERLINE_ENABLED=true`. | Atributos de busca, memos, estado da execução, diagnóstico de filas e exportação de histórico são fatos duráveis no runtime que possui a execução. Waterline não combina runtimes nem namespaces. |
 | Autenticação e isolamento | A aplicação Laravel define a autenticação de suas próprias rotas e sessões. | A seleção de namespace e os tokens ou assinaturas de autenticação do Server são fronteiras obrigatórias da API. | Nomes de namespace, filas de tarefas, marcadores de compatibilidade e contrato fixo de payload Avro devem permanecer estáveis na transição. |
 | Descoberta do runtime | A aplicação resolve serviços no processo ou pela configuração local. | Workers e clientes usam uma URL base remota explícita. | Não dependa de `APP_URL` ou `APP_KEY` compartilhados, de pressupostos sobre localhost nem de descoberta no mesmo container. |
 | Migração | Execuções integradas existentes continuam onde começaram. | | Não há migração automática de execuções em andamento entre modos. A exportação serve para auditoria e diagnóstico, não para importar estado vivo. |

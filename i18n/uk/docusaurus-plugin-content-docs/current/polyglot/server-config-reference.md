@@ -135,7 +135,7 @@ worker і кількість workers. [Допуск черги завдань](/
   `DW_WATERLINE_ENV_NAME` і `DW_WATERLINE_ENV_COLOR` (застарілі назви
   `WATERLINE_ENV_NAME` і `WATERLINE_ENV_COLOR`):
   [UI Waterline у складі Server](/docs/monitoring#built-in-waterline),
-  починаючи з 3.52.0.
+  починаючи з 3.52.1.
 
 ## Як застосовуються зміни {#how-changes-take-effect}
 

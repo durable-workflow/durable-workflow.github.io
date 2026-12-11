@@ -18,9 +18,9 @@ keywords:
 
 Waterline 有三种形式：
 
-- **内置于 Server**：Server 3.52.0 及更高版本在设置 `DW_WATERLINE_ENABLED=true` 后，从自己的端口提供 Waterline。这是搭配[自托管 Server](./polyglot/server.md) 运行 Waterline 的方式。参见[内置于 Server](#built-in-waterline)。
+- **内置于 Server**：Server 3.52.1 及更高版本在设置 `DW_WATERLINE_ENABLED=true` 后，从自己的端口提供 Waterline。这是搭配[自托管 Server](./polyglot/server.md) 运行 Waterline 的方式。参见[内置于 Server](#built-in-waterline)。
 - **嵌入模式**：将 Composer 软件包安装到拥有工作流的 Laravel 应用中，在进程内读取该应用的持久状态。2.x 软件包已冻结：它继续受支持并获得安全修复，但不再添加新功能，也不会为现有用户移除任何功能。
-- **服务镜像** `durableworkflow/waterline`：通过 PHP SDK 读取独立 Server 拥有的状态。自 Server 3.52.0 起，它已**弃用**，安全修复持续到 2027-06-30。请按照[迁移指南](./waterline-migration.md)迁移到内置 UI。
+- **服务镜像** `durableworkflow/waterline`：通过 PHP SDK 读取独立 Server 拥有的状态。自 Server 3.52.1 起，它已**弃用**，安全修复持续到 2027-06-30。请按照[迁移指南](./waterline-migration.md)迁移到内置 UI。
 
 嵌入式软件包和服务镜像提供相同的 Waterline UI 和 `/waterline/api/...` 操作路由族。内置于 Server 的 UI 则读取 Server 自己的 API。所有形式都不会合并运行时状态：每个视图仅限于其运行时和命名空间拥有的运行实例。对于自托管 Server 运维，无论是否启用 Waterline，原生 API、CLI 和 SDK 操作接口都可用。这些原生路由请参阅 [Server API 参考](./polyglot/server-api-reference.md)，该软件包的路由和响应契约请参阅 [Waterline 操作 API 参考](./waterline-operator-api.md)。
 
@@ -175,7 +175,7 @@ Server 在 `GET /api/system/metrics` 的 `metrics.dw_workflow_task_consecutive_f
 
 ### 内置于 Server {#built-in-waterline}
 
-Server 3.52.0 及更高版本内置 Waterline。它默认关闭，在 Server 上用一个设置即可启用：
+Server 3.52.1 及更高版本内置 Waterline。它默认关闭，在 Server 上用一个设置即可启用：
 
 ```dotenv
 DW_WATERLINE_ENABLED=true
@@ -235,7 +235,7 @@ Gate::define('waterline-operations', fn ($user) => $user->can('operate-workflows
 
 :::warning 已弃用
 
-`durableworkflow/waterline` 服务镜像自 Server 3.52.0 起已弃用。它的安全修复持续到 2027-06-30，此后不再受支持。请改用[内置于 Server 的 Waterline](#built-in-waterline)，并按照[迁移指南](./waterline-migration.md)操作，其中列出了每个 `WATERLINE_*` 设置的对应关系。嵌入式 Composer 软件包未弃用。
+`durableworkflow/waterline` 服务镜像自 Server 3.52.1 起已弃用。它的安全修复持续到 2027-06-30，此后不再受支持。请改用[内置于 Server 的 Waterline](#built-in-waterline)，并按照[迁移指南](./waterline-migration.md)操作，其中列出了每个 `WATERLINE_*` 设置的对应关系。嵌入式 Composer 软件包未弃用。
 
 :::
 

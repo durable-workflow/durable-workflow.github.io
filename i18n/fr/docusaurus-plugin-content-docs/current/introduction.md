@@ -24,7 +24,7 @@ Durable Workflow 2.0 conserve l’état et l’historique des workflows en dehor
 
 Les applications utilisent un runtime durable distant à travers les SDK officiels. Choisissez qui l’exploite :
 
-- **[Server auto-hébergé](/docs/polyglot/server/)** offre la même frontière de service. Votre équipe déploie, sécurise, dimensionne, sauvegarde et met à jour le runtime. À partir de la version 3.52.0, le Server inclut Waterline, l’interface opérateur ; elle reste désactivée tant que vous ne l’activez pas.
+- **[Server auto-hébergé](/docs/polyglot/server/)** offre la même frontière de service. Votre équipe déploie, sécurise, dimensionne, sauvegarde et met à jour le runtime. À partir de la version 3.52.1, le Server inclut Waterline, l’interface opérateur ; elle reste désactivée tant que vous ne l’activez pas.
 
 Les deux options exposent le même plan de contrôle HTTP+JSON versionné, le même protocole worker, le même modèle d’espaces de noms et une enveloppe de données indépendante du langage. Les [modes de déploiement](/docs/polyglot/deployment-modes/) précisent les responsabilités de chacun.
 

@@ -45,7 +45,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 | ランタイム | 適している場合 | 次の手順 |
 | --- | --- | --- |
-| セルフホスト Server | ランタイムを自分で運用したい、または公開済み製品だけでこのローカル例を試したい。 | 以下の Docker と `curl` の手順へ進みます。Server 3.52.0 以降では、`DW_WATERLINE_ENABLED=true` を設定すると組み込みの Waterline 運用 UI が有効になります。 |
+| セルフホスト Server | ランタイムを自分で運用したい、または公開済み製品だけでこのローカル例を試したい。 | 以下の Docker と `curl` の手順へ進みます。Server 3.52.1 以降では、`DW_WATERLINE_ENABLED=true` を設定すると組み込みの Waterline 運用 UI が有効になります。 |
 
 ## 2. ローカル Server を起動する {#2-start-the-local-server}
 

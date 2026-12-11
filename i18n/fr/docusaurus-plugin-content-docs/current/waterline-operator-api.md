@@ -24,8 +24,8 @@ les faits durables sans analyser de HTML.
 
 Cette page documente l'API du paquet Composer Waterline et de l'image de service
 `durableworkflow/waterline`. L'image de service est obsolète depuis Server
-3.52.0, avec des correctifs de sécurité jusqu'au 2027-06-30, et le paquet 2.x
-est figé. Waterline intégré au Server (3.52.0 et versions ultérieures) ne sert
+3.52.1, avec des correctifs de sécurité jusqu'au 2027-06-30, et le paquet 2.x
+est figé. Waterline intégré au Server (3.52.1 et versions ultérieures) ne sert
 pas ces routes : son interface lit l'API propre du Server, et `{path}/api/*` sur
 le Server répond avec les formats de réponse du Server. Dirigez plutôt les
 scripts vers la [référence API Server](./polyglot/server-api-reference.md).

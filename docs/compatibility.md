@@ -424,9 +424,9 @@ package constraints provide the compatibility boundary after the stable cut.
 
 | Distribution | Status | Support |
 | --- | --- | --- |
-| Waterline built into the Server | Current, from Server 3.52.0. Off by default; `DW_WATERLINE_ENABLED=true` turns it on. | Released and supported with each Server release. English only. |
+| Waterline built into the Server | Current, from Server 3.52.1. Off by default; `DW_WATERLINE_ENABLED=true` turns it on. | Released and supported with each Server release. English only. |
 | `durable-workflow/waterline` Composer package 2.x | Frozen | Supported for embedded Laravel applications. Security fixes continue; there are no new features, and nothing is removed for existing users. |
-| `durableworkflow/waterline` service image | Deprecated as of Server 3.52.0 (announced 2026-12-11) | Security fixes until 2027-06-30, then unsupported. Follow the [migration guide](./waterline-migration.md). |
+| `durableworkflow/waterline` service image | Deprecated as of Server 3.52.1 (announced 2026-12-11) | Security fixes until 2027-06-30, then unsupported. Follow the [migration guide](./waterline-migration.md). |
 
 The Waterline row in the table above is the embedded package and, until its
 support ends, the service image. Waterline built into the Server has no

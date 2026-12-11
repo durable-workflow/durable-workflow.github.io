@@ -21,7 +21,7 @@ keywords:
 
 Waterline існує у трьох формах:
 
-- **У складі Server.** Server 3.52.0 і новіші обслуговують Waterline на
+- **У складі Server.** Server 3.52.1 і новіші обслуговують Waterline на
   власному порту, якщо задати `DW_WATERLINE_ENABLED=true`. Саме так
   Waterline запускають із [власним Server](./polyglot/server.md). Див.
   [У складі Server](#built-in-waterline).
@@ -32,7 +32,7 @@ Waterline існує у трьох формах:
   не прибирають.
 - **Сервісний образ** `durableworkflow/waterline` читає стан окремого
   Server через PHP SDK. Його **визнано застарілим** починаючи з Server
-  3.52.0; виправлення безпеки він отримує до 2027-06-30. Перейдіть на UI у
+  3.52.1; виправлення безпеки він отримує до 2027-06-30. Перейдіть на UI у
   складі Server за [посібником із переходу](./waterline-migration.md).
 
 Вбудований пакет і сервісний образ надають той самий UI Waterline та
@@ -222,7 +222,7 @@ Server повідомляє про невдалі завдання workflow у `
 
 ### У складі Server {#built-in-waterline}
 
-Server 3.52.0 і новіші містять Waterline. Типово його вимкнено. Увімкніть
+Server 3.52.1 і новіші містять Waterline. Типово його вимкнено. Увімкніть
 його одним параметром Server:
 
 ```dotenv
@@ -311,7 +311,7 @@ Gate::define('waterline-operations', fn ($user) => $user->can('operate-workflows
 :::warning Застаріло
 
 Сервісний образ `durableworkflow/waterline` визнано застарілим починаючи з
-Server 3.52.0. Він отримує виправлення безпеки до 2027-06-30, а після цього
+Server 3.52.1. Він отримує виправлення безпеки до 2027-06-30, а після цього
 не підтримується. Використовуйте натомість
 [Waterline у складі Server](#built-in-waterline) і дотримуйтеся
 [посібника з переходу](./waterline-migration.md), де зіставлено кожен

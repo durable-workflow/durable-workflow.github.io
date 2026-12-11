@@ -64,7 +64,7 @@ Preserve its v1 runtime and open runs during that upgrade.
 
 self-hosted Server are alternatives inside service mode. Self-hosted operators
 deploy, secure, back up, scale, and upgrade Server; the Server includes
-Waterline from 3.52.0, off until they turn it on.
+Waterline from 3.52.1, off until they turn it on.
 
 ## One Laravel use case in all three modes
 
