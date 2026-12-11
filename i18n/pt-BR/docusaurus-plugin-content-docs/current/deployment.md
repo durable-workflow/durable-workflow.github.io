@@ -802,7 +802,7 @@ Crie um Secret no namespace Kubernetes do Pod do worker usando sua credencial ex
 kubectl -n durable-workflow create secret generic orders-worker-auth --from-literal=token="$DW_WORKER_TOKEN"
 ```
 
-Salve como `orders-worker.yaml`. Esses nomes de variáveis de ambiente são configuração da aplicação: o entrypoint deve passá-los ao cliente do SDK e ao Worker. Dê a cada processo ativo seu próprio worker ID e registre os handlers da fila configurada.
+Salve como `orders-worker.yaml`. A URL do Server, o namespace, a fila de tarefas e o token usam os [nomes de variáveis de ambiente compartilhados por todos os SDKs](./polyglot/sdk-environment.md). O `Client.from_env()` do Python e as integrações com frameworks os leem diretamente. Caso contrário, o entrypoint os passa ao cliente do SDK e ao Worker. Dê a cada processo ativo seu próprio worker ID e registre os handlers da fila configurada.
 
 ```yaml
 apiVersion: apps/v1
@@ -831,17 +831,17 @@ spec:
         - name: worker
           image: registry.example.com/acme/orders-worker:release-id
           env:
-            - name: DW_SERVER_URL
+            - name: DURABLE_WORKFLOW_SERVER_URL
               value: http://durable-workflow-server.durable-workflow.svc.cluster.local:8080
-            - name: DW_NAMESPACE
+            - name: DURABLE_WORKFLOW_NAMESPACE
               value: default
-            - name: DW_TASK_QUEUE
+            - name: DURABLE_WORKFLOW_TASK_QUEUE
               value: orders
-            - name: DW_WORKER_ID
+            - name: DURABLE_WORKFLOW_WORKER_ID
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.uid
-            - name: DW_WORKER_TOKEN
+            - name: DURABLE_WORKFLOW_WORKER_TOKEN
               valueFrom:
                 secretKeyRef:
                   name: orders-worker-auth

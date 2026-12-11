@@ -2423,6 +2423,28 @@ client = Client(
 для нього облікові дані. Namespace створює оператор Server.
 Докладніше в [посібнику Server](/docs/polyglot/server).
 
+Щоб не тримати URL, облікові дані й namespace у коді, задайте
+[змінні середовища, спільні для всіх SDK](./sdk-environment.md), і створіть
+клієнт через `Client.from_env()`. Для цього потрібен Python SDK 2.44.0 або новіший.
+`EnvironmentConfig.from_env()` повертає розв'язані значення, зокрема task queue:
+
+```python
+from durable_workflow import Client, EnvironmentConfig, Worker
+
+config = EnvironmentConfig.from_env()
+async with Client.from_env() as client:
+    worker = Worker(
+        client,
+        task_queue=config.task_queue or "orders",
+        workflows=[OrderWorkflow],
+    )
+```
+
+Аргументи, передані в `from_env()`, мають пріоритет над середовищем, а інші
+іменовані аргументи передаються конструктору. `durable_workflow.sync.Client.from_env()`
+робить те саме для синхронного клієнта. Пряме створення `Client(...)` не читає
+середовище.
+
 Не заміняйте URL адресою самостійного Server. Див.
 
 ## Сторінки списку workflow та історії {#workflow-list-and-history-pages}

@@ -42,7 +42,7 @@ choosing the transition policy here.
 
 Check the [published Laravel support lines](./compatibility.md#laravel-support)
 before choosing a destination. The current embedded package requires Laravel
-12.72 or 13.41 and compatible PHP. The service-mode Laravel bridge follows its
+12.77.0 or 13.46.0 and compatible PHP. The service-mode Laravel bridge follows its
 [own PHP SDK requirements](./polyglot/php.md#requirements). The bare
 service-mode client keeps PHP 8.1 support. PHP SDK 3.9.x keeps its earlier
 Laravel 10–13 bridge contract. An older v1
@@ -343,7 +343,7 @@ the attributed handler classes:
 <?php
 
 return [
-    'runtime_url' => env('DURABLE_WORKFLOW_RUNTIME_URL', 'http://localhost:8080'),
+    'runtime_url' => env('DURABLE_WORKFLOW_SERVER_URL', 'http://localhost:8080'),
     'namespace' => env('DURABLE_WORKFLOW_NAMESPACE', 'production'),
     'task_queue' => env('DURABLE_WORKFLOW_TASK_QUEUE', 'orders'),
     'handlers' => [
@@ -454,10 +454,10 @@ Start the worker with only its worker-role credential:
 <!-- docs-example id="laravel.adoption.service.worker" -->
 ```bash
 php artisan vendor:publish --tag=durable-workflow-config
-env -u DURABLE_WORKFLOW_TOKEN \
+env -u DURABLE_WORKFLOW_AUTH_TOKEN \
   -u DURABLE_WORKFLOW_CLIENT_TOKEN \
   -u DURABLE_WORKFLOW_WORKER_TOKEN \
-  DURABLE_WORKFLOW_RUNTIME_URL="$RUNTIME_URL" \
+  DURABLE_WORKFLOW_SERVER_URL="$SERVER_URL" \
   DURABLE_WORKFLOW_NAMESPACE=production \
   DURABLE_WORKFLOW_TASK_QUEUE=orders \
   php artisan config:cache
@@ -473,8 +473,10 @@ normal polling begins.
 
 Application/web/queue processes instead receive
 `DURABLE_WORKFLOW_CLIENT_TOKEN` and not the worker token. Self-hosted operators
-may use `DURABLE_WORKFLOW_TOKEN` when one credential is intentionally authorized
-for both roles.
+may use `DURABLE_WORKFLOW_AUTH_TOKEN` when one credential is intentionally
+authorized for both roles. These are the
+[environment variables shared by every SDK](./polyglot/sdk-environment.md),
+which the bridge reads from PHP SDK 3.51.0.
 
 The SDK worker writes lifecycle, retry, handler-failure, and shutdown
 diagnostics through Laravel's PSR logger and dispatches

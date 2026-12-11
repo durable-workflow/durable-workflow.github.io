@@ -106,6 +106,12 @@ minimum and control plane 2. Compatibility with a newer Server is verified
 separately. During deployment, use the protocol manifests and capabilities
 advertised by `GET /api/cluster/info`.
 
+The core SDK reads no environment variables: pass the Server URL, credentials
+and namespace to `Client::builder`. Applications that read them from the
+environment should use the [names shared by every SDK](./sdk-environment.md).
+The [`durable-workflow-laravel` integration](./rust-coming-from-laravel-workflows.md)
+reads those names from release 0.7.0.
+
 Server negotiates worker-protocol headers within major `1`: a server
 advertising `1.N` accepts a worker header `1.M` only when `M <= N`. Rust SDK
 3.5.0 defaults to `X-Durable-Workflow-Protocol-Version: 1.20` and requires a

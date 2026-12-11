@@ -546,7 +546,7 @@ curl -H "Authorization: Bearer $DW_ADMIN_TOKEN" http://localhost:8080/api/cluste
 kubectl -n durable-workflow create secret generic orders-worker-auth --from-literal=token="$DW_WORKER_TOKEN"
 ```
 
-これを `orders-worker.yaml` として保存します。これらの環境変数名はアプリケーションの設定です。entrypoint から SDK クライアントと Worker に渡す必要があります。同時に動作する各プロセスに固有の worker ID を与え、設定したキューのハンドラーを登録してください。
+これを `orders-worker.yaml` として保存します。Server URL、名前空間、タスクキュー、トークンには[すべての SDK で共通の環境変数名](./polyglot/sdk-environment.md)を使います。Python の `Client.from_env()` とフレームワーク連携機能はこれらを直接読み取ります。それ以外の場合は、entrypoint から SDK クライアントと Worker に渡します。同時に動作する各プロセスに固有の worker ID を与え、設定したキューのハンドラーを登録してください。
 
 ```yaml
 apiVersion: apps/v1
@@ -575,17 +575,17 @@ spec:
         - name: worker
           image: registry.example.com/acme/orders-worker:release-id
           env:
-            - name: DW_SERVER_URL
+            - name: DURABLE_WORKFLOW_SERVER_URL
               value: http://durable-workflow-server.durable-workflow.svc.cluster.local:8080
-            - name: DW_NAMESPACE
+            - name: DURABLE_WORKFLOW_NAMESPACE
               value: default
-            - name: DW_TASK_QUEUE
+            - name: DURABLE_WORKFLOW_TASK_QUEUE
               value: orders
-            - name: DW_WORKER_ID
+            - name: DURABLE_WORKFLOW_WORKER_ID
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.uid
-            - name: DW_WORKER_TOKEN
+            - name: DURABLE_WORKFLOW_WORKER_TOKEN
               valueFrom:
                 secretKeyRef:
                   name: orders-worker-auth

@@ -256,6 +256,9 @@ invalides, les entrées qui ne sont pas des structures, les gestionnaires nil,
 les noms en double et les collisions d’alias. Une erreur de collision nomme
 les deux sites d’enregistrement.
 
+Le SDK Go ne lit aucune variable d’environnement. Les exemples ci-dessous lisent
+les [noms communs à tous les SDK](./sdk-environment.md) et transmettent les valeurs.
+
 ```go
 package main
 
@@ -288,8 +291,8 @@ func main() {
 	}
 
 	w := worker.New(&registry, worker.RegistrationConfig{
-		Endpoint:        os.Getenv("DW_ENDPOINT"),
-		Token:           os.Getenv("DW_AUTH_TOKEN"),
+		Endpoint:        os.Getenv("DURABLE_WORKFLOW_SERVER_URL"),
+		Token:           os.Getenv("DURABLE_WORKFLOW_AUTH_TOKEN"),
 		TaskQueue:       "orders",
 		WorkerID:        "orders-worker-1",
 		ShutdownTimeout: 20 * time.Second,
@@ -328,8 +331,8 @@ après une modification volontaire de son comportement de relecture.
 
 ```go
 sdk, err := client.New(client.Config{
-	Endpoint: os.Getenv("DW_ENDPOINT"),
-	Token:    os.Getenv("DW_AUTH_TOKEN"),
+	Endpoint: os.Getenv("DURABLE_WORKFLOW_SERVER_URL"),
+	Token:    os.Getenv("DURABLE_WORKFLOW_AUTH_TOKEN"),
 })
 if err != nil {
 	return err
@@ -564,13 +567,13 @@ branche principale du SDK.
 
 ## Intégration Laravel Go {#laravel-go}
 
-La [version préliminaire de l’intégration Laravel Go](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.4.0) connecte une application Laravel Go à Durable Workflow. Elle nécessite Go 1.27 ou une version ultérieure. Créez une application, prévisualisez les modifications de l’installateur, puis appliquez-les.
+La [version préliminaire de l’intégration Laravel Go](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.10.0) connecte une application Laravel Go à Durable Workflow. Elle nécessite Go 1.27 ou une version ultérieure. Créez une application, prévisualisez les modifications de l’installateur, puis appliquez-les.
 
 ```sh
 laravel new --go my-app
 cd my-app
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.4.0 --dry-run
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.4.0
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.10.0 --dry-run
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.10.0
 ```
 
 L’installateur enregistre le paquet et crée une fonction `durable.Register` pour vos workflows et activités. Ajoutez-y vos gestionnaires et [configurez la base de données de l’application Laravel](https://laravel.com/go/docs/installation#databases-and-migrations). Démarrez le serveur local Durable Workflow dans un terminal.
@@ -585,9 +588,9 @@ Dans un second terminal, démarrez Laravel depuis le répertoire de l’applicat
 laravel dev
 ```
 
-Laravel démarre le worker et le recharge lorsque le code Go change. À l’arrêt, le worker cesse d’interroger la file et laisse aux tâches en cours le temps de se terminer. La file de tâches par défaut est `default`. Consultez la [configuration manuelle](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.4.0/integrations/laravel#manual-setup) et l’[exemple d’approbation](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.4.0/integrations/laravel/examples/approval) pour les identifiants locaux, l’initialisation personnalisée et les gestionnaires de requêtes.
+L’intégration lit les [variables d’environnement communes aux SDK](./sdk-environment.md). Laravel démarre le worker et le recharge lorsque le code Go change. À l’arrêt, le worker cesse d’interroger la file et laisse aux tâches en cours le temps de se terminer. La file de tâches par défaut est `default`. Consultez la [configuration manuelle](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.10.0/integrations/laravel#manual-setup) et l’[exemple d’approbation](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.10.0/integrations/laravel/examples/approval) pour les identifiants locaux, l’initialisation personnalisée et les gestionnaires de requêtes.
 
-Utilisez un lien de signal signé pour les demandes d’approbation envoyées par e-mail. L’ouverture du lien affiche un formulaire de confirmation. Si le formulaire est envoyé plusieurs fois, un seul signal est enregistré pour l’exécution sélectionnée. [Liens de signal signés](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.4.0/integrations/laravel/README.md#signed-signal-links)
+Utilisez un lien de signal signé pour les demandes d’approbation envoyées par e-mail. L’ouverture du lien affiche un formulaire de confirmation. Si le formulaire est envoyé plusieurs fois, un seul signal est enregistré pour l’exécution sélectionnée. [Liens de signal signés](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.10.0/integrations/laravel/README.md#signed-signal-links)
 
 ## Pour aller plus loin
 

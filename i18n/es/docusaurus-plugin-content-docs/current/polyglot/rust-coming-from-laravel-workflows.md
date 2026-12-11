@@ -201,10 +201,11 @@ fn main() -> std::process::ExitCode {
 
 `register_typed_laravel_activity` ejecuta cada intento dentro del ámbito de la aplicación Laravel. La actividad puede usar `laravel::resolve`, la base de datos y la configuración. Para un handler dinámico con JSON, usa `register_laravel_activity`. Un `laravel::Error` se convierte en un `LaravelActivityError` reintentable con el mensaje fijo `Laravel activity failed`. Devuelve un `ActivityError` para elegir el tipo y el mensaje públicos y el indicador de reintento. Si se pierde la asignación de una actividad, el SDK conserva su forma habitual de resolver ese intento.
 
-Configura la conexión con `DURABLE_WORKFLOW_RUNTIME_URL`, `DURABLE_WORKFLOW_NAMESPACE`,
-`DURABLE_WORKFLOW_TASK_QUEUE` y las variables de credenciales `DURABLE_WORKFLOW_TOKEN`,
-`DURABLE_WORKFLOW_CLIENT_TOKEN` y `DURABLE_WORKFLOW_WORKER_TOKEN`. Los ajustes forman la sección
-`DurableWorkflowConfig`. El cliente de la aplicación nunca recibe el token del worker, así que
+Configura la conexión con las [variables de entorno compartidas por todos los SDK](./sdk-environment.md):
+`DURABLE_WORKFLOW_SERVER_URL`, `DURABLE_WORKFLOW_NAMESPACE`, `DURABLE_WORKFLOW_TASK_QUEUE`
+y las variables de credenciales `DURABLE_WORKFLOW_AUTH_TOKEN`, `DURABLE_WORKFLOW_CLIENT_TOKEN`
+y `DURABLE_WORKFLOW_WORKER_TOKEN`. La integración 0.7.0 y posteriores leen estos nombres. Los
+ajustes forman la sección `DurableWorkflowConfig`. El cliente de la aplicación nunca recibe el token del worker, así que
 un proceso web puede ejecutarse sin la credencial del worker. El
 [README del crate](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)
 enumera cada ajuste y su valor predeterminado.
@@ -225,7 +226,7 @@ laravel durable-workflow:work
 
 Con `APP_ENV=local` y un servidor en la interfaz de bucle local, la integración usa la
 credencial de desarrollo si ninguna de las tres opciones de credenciales de Durable Workflow
-está configurada. Para un servidor remoto, configura `DURABLE_WORKFLOW_RUNTIME_URL` y
+está configurada. Para un servidor remoto, configura `DURABLE_WORKFLOW_SERVER_URL` y
 la credencial de cada proceso. Un error de autenticación indica el servidor, el espacio
 de nombres y la opción de credenciales que debes revisar.
 

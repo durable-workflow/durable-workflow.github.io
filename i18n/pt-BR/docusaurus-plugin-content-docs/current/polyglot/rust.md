@@ -101,6 +101,12 @@ workers e plano de controle 2. A compatibilidade com Server mais recente é
 verificada separadamente. Na implantação, use os manifestos de protocolo e
 capacidades anunciados por `GET /api/cluster/info`.
 
+O SDK principal não lê variáveis de ambiente: passe a URL do Server, as
+credenciais e o namespace para `Client::builder`. Aplicações que leem esses
+valores do ambiente devem usar os [nomes compartilhados por todos os SDKs](./sdk-environment.md).
+A [integração `durable-workflow-laravel`](./rust-coming-from-laravel-workflows.md)
+lê esses nomes a partir da versão 0.7.0.
+
 O Server negocia cabeçalhos do protocolo de workers dentro da major `1`: um
 servidor anunciando `1.N` aceita um cabeçalho de worker `1.M` somente quando
 `M <= N`. O SDK Rust 3.5.0 usa por padrão

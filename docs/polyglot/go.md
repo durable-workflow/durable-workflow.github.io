@@ -250,6 +250,9 @@ refuses invalid wire names, inputs that are not structs, nil handlers,
 duplicate names and alias collisions. A collision error names both
 registration sites.
 
+The Go SDK reads no environment variables. The examples below read the
+[names shared by every SDK](./sdk-environment.md) and pass the values in.
+
 ```go
 package main
 
@@ -282,8 +285,8 @@ func main() {
 	}
 
 	w := worker.New(&registry, worker.RegistrationConfig{
-		Endpoint:        os.Getenv("DW_ENDPOINT"),
-		Token:           os.Getenv("DW_AUTH_TOKEN"),
+		Endpoint:        os.Getenv("DURABLE_WORKFLOW_SERVER_URL"),
+		Token:           os.Getenv("DURABLE_WORKFLOW_AUTH_TOKEN"),
 		TaskQueue:       "orders",
 		WorkerID:        "orders-worker-1",
 		ShutdownTimeout: 20 * time.Second,
@@ -320,8 +323,8 @@ replay behavior.
 
 ```go
 sdk, err := client.New(client.Config{
-	Endpoint: os.Getenv("DW_ENDPOINT"),
-	Token:    os.Getenv("DW_AUTH_TOKEN"),
+	Endpoint: os.Getenv("DURABLE_WORKFLOW_SERVER_URL"),
+	Token:    os.Getenv("DURABLE_WORKFLOW_AUTH_TOKEN"),
 })
 if err != nil {
 	return err
@@ -542,13 +545,13 @@ branch.
 
 ## Laravel Go integration {#laravel-go}
 
-The [Laravel Go integration preview](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.4.0) connects a Laravel Go application to Durable Workflow. It requires Go 1.27 or later. Create an app, preview the installer's changes, then apply them.
+The [Laravel Go integration preview](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.10.0) connects a Laravel Go application to Durable Workflow. It requires Go 1.27 or later. Create an app, preview the installer's changes, then apply them.
 
 ```sh
 laravel new --go my-app
 cd my-app
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.4.0 --dry-run
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.4.0
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.10.0 --dry-run
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.10.0
 ```
 
 The installer registers the package and creates a `durable.Register` function for your workflows and activities. Add your handlers there and [configure the Laravel application database](https://laravel.com/go/docs/installation#databases-and-migrations). Start the local Durable Workflow Server in one terminal.
@@ -563,9 +566,9 @@ Start Laravel from the application directory in a second terminal.
 laravel dev
 ```
 
-Laravel starts the worker and reloads it when Go source changes. At shutdown the worker stops polling and gives work in progress time to finish. The default task queue is `default`. For local credentials, custom bootstraps and request handlers, see the [manual setup](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.4.0/integrations/laravel#manual-setup) and the [approval example](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.4.0/integrations/laravel/examples/approval).
+The integration reads the [shared SDK environment variables](./sdk-environment.md). Laravel starts the worker and reloads it when Go source changes. At shutdown the worker stops polling and gives work in progress time to finish. The default task queue is `default`. For local credentials, custom bootstraps and request handlers, see the [manual setup](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.10.0/integrations/laravel#manual-setup) and the [approval example](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.10.0/integrations/laravel/examples/approval).
 
-Use a signed signal link for an approval sent by email. Opening the link shows a confirmation form. Repeated submissions record one signal on the selected run. [Signed signal links](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.4.0/integrations/laravel/README.md#signed-signal-links)
+Use a signed signal link for an approval sent by email. Opening the link shows a confirmation form. Repeated submissions record one signal on the selected run. [Signed signal links](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.10.0/integrations/laravel/README.md#signed-signal-links)
 
 ## Further reading
 

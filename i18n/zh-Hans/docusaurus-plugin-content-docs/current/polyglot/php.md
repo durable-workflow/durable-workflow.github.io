@@ -35,7 +35,7 @@ scripts/dev php-laravel
 ## 要求 {#requirements}
 
 - 框架无关的 SDK 需要 PHP 8.1 或更高版本
-- PHP SDK 3.10 及更高版本中的 Laravel 服务模式桥接：需要 PHP 8.2 或更高版本，以及 12.x 中的 Laravel 12.72 或更高版本，或 13.x 中的 Laravel 13.41 或更高版本（需 PHP 8.3 或更高版本）
+- PHP SDK 3.51.0 及更高版本中的 Laravel 服务模式桥接：需要 PHP 8.2 或更高版本，以及 12.x 中的 Laravel 12.77.0 或更高版本，或 13.x 中的 Laravel 13.46.0 或更高版本（需 PHP 8.3 或更高版本）
 
 ## 安装 {#install}
 
@@ -259,6 +259,8 @@ Worker 会自动声明 `workflow_entry_arguments_validation`。在配套 Server 
 使用 `Client::describeWorkflow($workflowId, $runId)` 和指定运行的调试端点检查原运行。先恢复兼容代码，再调用 `Client::repairWorkflow($workflowId, $runId)`，然后确认同一个运行在不改变输入、历史、路由标识和截止时间的情况下继续执行。不要在工作流方法体中捕获此失败，也不要反复修复不兼容代码。请参阅[服务模式恢复流程](../failures-and-recovery.md#service-entry-recovery)和[定义路由](./worker-compatibility-routing.md#definition-fingerprint-evolution)。
 
 ## 框架服务模式与嵌入式 Laravel {#framework-service-mode-and-embedded-laravel}
+
+从 PHP SDK 3.51.0 起，Laravel 桥接通过[所有 SDK 共用的环境变量](./sdk-environment.md)读取 Server URL、凭据、命名空间和任务队列。
 
 这些桥接不同于[嵌入式 Laravel 工作流](/docs/installation/)；后者通过 `durable-workflow/workflow` 使 Laravel 应用自身管理持久状态并通过 Laravel 队列执行。参见 [Laravel 采用与运行时迁移](/docs/laravel-adoption/)，了解同一个典型 Laravel 用例如何使用 v1、v2 嵌入式及已提供的服务模式桥接，包括排空和回滚。更全面的运行时边界比较见[部署模式](/docs/polyglot/deployment-modes/)。
 

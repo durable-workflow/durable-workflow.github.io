@@ -65,20 +65,26 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 | 包版本线 | PHP | Laravel |
 | --- | --- | --- |
-| 嵌入式 Workflow 2.48.2 及更高版本 | PHP 8.x 中的 8.2+；Laravel 13 需要 PHP 8.3+ | `^12.74.0` 或 `^13.43.0` |
+| 嵌入式 Workflow 2.51.1 及更高版本 | PHP 8.x 中的 8.2+；Laravel 13 需要 PHP 8.3+ | `^12.77.0` 或 `^13.46.0` |
+| 嵌入式 Workflow 2.49.0 至 2.51.0 | PHP 8.x 中的 8.2+；Laravel 13 需要 PHP 8.3+ | `^12.74.0` 或 `^13.44.1` |
+| 嵌入式 Workflow 2.48.2 至 2.48.4 | PHP 8.x 中的 8.2+；Laravel 13 需要 PHP 8.3+ | `^12.74.0` 或 `^13.43.0` |
 | 嵌入式 Workflow 2.28.1 至 2.48.1 | PHP 8.x 中的 8.2+；Laravel 13 需要 PHP 8.3+ | `^12.72.0` 或 `^13.41.0` |
 | 嵌入式 Workflow 2.20.5 | PHP `^8.1`，并满足框架自身最低要求 | `^10.50.4`、`^11.56.1`、`^12.69.0` 或 `^13.30.0` |
+| 已发布 PHP SDK 3.51.0 及更高版本 | 基础 SDK 为 PHP `^8.1`；Laravel 桥接需要 PHP `^8.2`，Laravel 13 需要 PHP 8.3+ | `^12.77.0` 或 `^13.46.0` |
 | 已发布 PHP SDK 3.14 | 基础 SDK 为 PHP `^8.1`；Laravel 桥接需要 PHP `^8.2`，Laravel 13 需要 PHP 8.3+ | `^12.69.0` 或 `^13.30.0` |
 | PHP SDK 3.9.5 | 基础 SDK 为 PHP `^8.1`；Laravel 桥接还需满足框架的 PHP 要求 | `^10.50.4`、`^11.56.1`、`^12.69.0` 或 `^13.30.0` |
 
 较早的行记录了其中所列发行版的要求。
 
-包的依据是[已发布的嵌入式升级契约](https://github.com/durable-workflow/workflow/blob/2.48.2/resources/laravel-embedded-upgrade-contract.json)
+包的依据是[已发布的嵌入式升级契约](https://github.com/durable-workflow/workflow/blob/2.51.1/resources/laravel-embedded-upgrade-contract.json)
 及各版本的 `composer.json`。当前嵌入式版本已验证 Laravel 12/PHP 8.2–8.4 与 Laravel 13/PHP 8.3–8.4，
 不再支持 PHP 8.1 和 Laravel 10/11。[历史稳定 v1 安装指南](/docs/1.x/installation/)与
 [PHP SDK 的独立要求](https://php.durable-workflow.com/)保持独立。
 
-Workflow 2.48.2 将 Laravel 最低版本提升至 12.74.0 和 13.43.0，这两个版本包含两项框架安全修复。
+Workflow 2.51.1 和 PHP SDK 3.51.0 将 Laravel 最低版本提升至 12.77.0 和 13.46.0，这两个版本包含十项 Laravel 安全公告的框架修复。
+Workflow 2.51.1 没有代码更改，因此从 2.51.0 升级不会新增数据库迁移。请先升级 Laravel，再更新 Workflow。
+
+Workflow 2.48.2 曾将 Laravel 最低版本提升至 12.74.0 和 13.43.0，这两个版本包含两项框架安全修复。
 运行时和架构文件与 2.48.1 相同，因此从 2.48.1 升级不会新增数据库迁移。
 Waterline 2.25.4 独立镜像内置 Laravel 12.75.0。
 

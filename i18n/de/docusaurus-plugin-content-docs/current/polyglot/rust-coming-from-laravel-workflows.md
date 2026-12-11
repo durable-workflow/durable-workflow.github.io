@@ -205,9 +205,10 @@ fn main() -> std::process::ExitCode {
 
 `register_typed_laravel_activity` führt jeden Versuch im Anwendungskontext von Laravel aus. Die Aktivität kann `laravel::resolve`, die Datenbank und die Konfiguration verwenden. Für dynamische JSON-Handler gibt es `register_laravel_activity`. Ein `laravel::Error` wird zu einem wiederholbaren `LaravelActivityError` mit der festen Meldung `Laravel activity failed`. Gib einen `ActivityError` zurück, um den öffentlichen Typ, die Meldung und das Wiederholungsmerkmal festzulegen. Bei einem SDK-Fehler wegen einer verlorenen Aktivitätszuweisung bleibt die Behandlung durch das SDK erhalten.
 
-Konfigurieren Sie die Verbindung mit `DURABLE_WORKFLOW_RUNTIME_URL`,
-`DURABLE_WORKFLOW_NAMESPACE`, `DURABLE_WORKFLOW_TASK_QUEUE` und den Zugangsdaten-Variablen
-`DURABLE_WORKFLOW_TOKEN`, `DURABLE_WORKFLOW_CLIENT_TOKEN` und `DURABLE_WORKFLOW_WORKER_TOKEN`.
+Konfigurieren Sie die Verbindung mit den [Umgebungsvariablen, die alle SDKs gemeinsam verwenden](./sdk-environment.md):
+`DURABLE_WORKFLOW_SERVER_URL`, `DURABLE_WORKFLOW_NAMESPACE`, `DURABLE_WORKFLOW_TASK_QUEUE` und
+den Zugangsdaten-Variablen `DURABLE_WORKFLOW_AUTH_TOKEN`, `DURABLE_WORKFLOW_CLIENT_TOKEN` und
+`DURABLE_WORKFLOW_WORKER_TOKEN`. Die Integration liest diese Namen ab Version 0.7.0.
 Die Einstellungen bilden den Abschnitt `DurableWorkflowConfig`. Der Client der Anwendung erhält
 nie das Worker-Token, daher kann ein Webprozess ohne die Worker-Zugangsdaten laufen. Die
 [README der Crate](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)
@@ -229,7 +230,7 @@ laravel durable-workflow:work
 
 Mit `APP_ENV=local` und einer Loopback-Adresse verwendet die Integration den
 Entwicklungszugang des Servers, wenn keine der drei Durable-Workflow-Zugangsdaten
-konfiguriert ist. Setze für einen entfernten Server `DURABLE_WORKFLOW_RUNTIME_URL` und
+konfiguriert ist. Setze für einen entfernten Server `DURABLE_WORKFLOW_SERVER_URL` und
 die Zugangsdaten für jeden Prozess. Ein Authentifizierungsfehler nennt den Server,
 den Namespace und die zu prüfende Einstellung.
 

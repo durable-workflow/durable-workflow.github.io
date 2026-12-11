@@ -39,7 +39,7 @@ Laravel-застосунки мають два офіційні режими Dur
 | Laravel embedded 2.0 | PHP SDK service mode | Застосунок має передати orchestration runtime або потребує спільної/polyglot межі runtime. | Спрямовуйте нові запуски до service runtime після готовності його workers. Завершіть embedded runs там, де вони почалися, або використайте явний import допустимих embedded-v2 runs для власного Server. |
 
 Перед вибором режиму перевірте [опубліковані лінійки підтримки Laravel](./compatibility.md#laravel-support).
-Поточний вбудований пакет вимагає Laravel 12.72 або 13.41 та сумісного PHP.
+Поточний вбудований пакет вимагає Laravel 12.77.0 або 13.46.0 та сумісного PHP.
 Міст Laravel сервісного режиму дотримується [окремих вимог PHP SDK](./polyglot/php.md#requirements).
 Базовий клієнт сервісного режиму зберігає підтримку PHP 8.1. PHP SDK 3.9.x
 зберігає свій попередній контракт мосту для Laravel 10–13. Старому застосунку
@@ -348,7 +348,7 @@ composer require %%artifact.publishedPhpSdkComposerPackage%%
 <?php
 
 return [
-    'runtime_url' => env('DURABLE_WORKFLOW_RUNTIME_URL', 'http://localhost:8080'),
+    'runtime_url' => env('DURABLE_WORKFLOW_SERVER_URL', 'http://localhost:8080'),
     'namespace' => env('DURABLE_WORKFLOW_NAMESPACE', 'production'),
     'task_queue' => env('DURABLE_WORKFLOW_TASK_QUEUE', 'orders'),
     'handlers' => [
@@ -459,10 +459,10 @@ final class StartOrderFulfillment
 <!-- docs-example id="laravel.adoption.service.worker" -->
 ```bash
 php artisan vendor:publish --tag=durable-workflow-config
-env -u DURABLE_WORKFLOW_TOKEN \
+env -u DURABLE_WORKFLOW_AUTH_TOKEN \
   -u DURABLE_WORKFLOW_CLIENT_TOKEN \
   -u DURABLE_WORKFLOW_WORKER_TOKEN \
-  DURABLE_WORKFLOW_RUNTIME_URL="$RUNTIME_URL" \
+  DURABLE_WORKFLOW_SERVER_URL="$SERVER_URL" \
   DURABLE_WORKFLOW_NAMESPACE=production \
   DURABLE_WORKFLOW_TASK_QUEUE=orders \
   php artisan config:cache
@@ -478,8 +478,9 @@ env -u DURABLE_WORKFLOW_CLIENT_TOKEN \
 
 Процеси застосунку/web/queue отримують `DURABLE_WORKFLOW_CLIENT_TOKEN`,
 а не токен worker. Власні оператори можуть використовувати
-`DURABLE_WORKFLOW_TOKEN`, коли один credential навмисно дозволений
-для обох ролей.
+`DURABLE_WORKFLOW_AUTH_TOKEN`, коли один credential навмисно дозволений
+для обох ролей. Це [змінні середовища, спільні для всіх SDK](./polyglot/sdk-environment.md),
+які міст читає починаючи з PHP SDK 3.51.0.
 
 SDK worker записує діагностику життєвого циклу, retry, помилок handler
 та shutdown через PSR logger Laravel і надсилає

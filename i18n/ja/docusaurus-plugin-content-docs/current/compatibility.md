@@ -66,23 +66,31 @@ PHP と Laravel の要件を比較する前にパッケージのリリースを�
 
 | パッケージ系列 | PHP | Laravel |
 | --- | --- | --- |
-| 組み込み Workflow 2.48.2 以降 | 8.x 系の PHP 8.2 以降。Laravel 13 は PHP 8.3 以降 | `^12.74.0` または `^13.43.0` |
+| 組み込み Workflow 2.51.1 以降 | 8.x 系の PHP 8.2 以降。Laravel 13 は PHP 8.3 以降 | `^12.77.0` または `^13.46.0` |
+| 組み込み Workflow 2.49.0～2.51.0 | 8.x 系の PHP 8.2 以降。Laravel 13 は PHP 8.3 以降 | `^12.74.0` または `^13.44.1` |
+| 組み込み Workflow 2.48.2～2.48.4 | 8.x 系の PHP 8.2 以降。Laravel 13 は PHP 8.3 以降 | `^12.74.0` または `^13.43.0` |
 | 組み込み Workflow 2.28.1～2.48.1 | 8.x 系の PHP 8.2 以降。Laravel 13 は PHP 8.3 以降 | `^12.72.0` または `^13.41.0` |
 | 組み込み Workflow 2.20.5 | PHP `^8.1`。Laravel 自身の最低要件も適用 | `^10.50.4`、`^11.56.1`、`^12.69.0` または `^13.30.0` |
+| 公開済み PHP SDK 3.51.0 以降 | 基本 SDK は PHP `^8.1`。Laravel ブリッジは PHP `^8.2` が必要で、Laravel 13 は PHP 8.3 以降 | `^12.77.0` または `^13.46.0` |
 | 公開済み PHP SDK 3.14 | 基本 SDK は PHP `^8.1`。Laravel ブリッジは PHP `^8.2` が必要で、Laravel 13 は PHP 8.3 以降 | `^12.69.0` または `^13.30.0` |
 | PHP SDK 3.9.5 | 基本 SDK は PHP `^8.1`。Laravel ブリッジはフレームワークの最低要件にも従う | `^10.50.4`、`^11.56.1`、`^12.69.0` または `^13.30.0` |
 
 古い行は、それぞれに示したリリースの要件を記録しています。
 
-[公開済み組み込みアップグレード契約](https://github.com/durable-workflow/workflow/blob/2.48.2/resources/laravel-embedded-upgrade-contract.json)
+[公開済み組み込みアップグレード契約](https://github.com/durable-workflow/workflow/blob/2.51.1/resources/laravel-embedded-upgrade-contract.json)
 と各リリースの `composer.json` がパッケージの根拠です。現在の組み込みリリースは
 Laravel 12/PHP 8.2～8.4 と Laravel 13/PHP 8.3～8.4 で検証されています。
 PHP 8.1 と Laravel 10/11 のサポートは終了しました。
 [従来の安定版 v1 ガイド](/docs/1.x/installation/)と
 [PHP SDK 独自の要件](https://php.durable-workflow.com/)は別に維持されます。
 
+Workflow 2.51.1 と PHP SDK 3.51.0 は Laravel の最低バージョンを、Laravel の
+セキュリティアドバイザリ 10 件に対するフレームワーク修正を含む 12.77.0 と 13.46.0 に
+引き上げます。Workflow 2.51.1 にコードの変更はないため、2.51.0 からの更新で
+データベースマイグレーションは追加されません。Workflow を更新する前に Laravel を更新してください。
+
 Workflow 2.48.2 は Laravel の最低バージョンを、フレームワークのセキュリティ修正
-2 件を含む 12.74.0 と 13.43.0 に引き上げます。ランタイムとスキーマのファイルは
+2 件を含む 12.74.0 と 13.43.0 に引き上げました。ランタイムとスキーマのファイルは
 2.48.1 と同一のため、2.48.1 からの更新でデータベースマイグレーションは追加されません。
 Waterline 2.25.4 のスタンドアロンイメージには Laravel 12.75.0 が含まれます。
 

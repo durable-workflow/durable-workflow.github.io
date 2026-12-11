@@ -59,9 +59,9 @@ for the complete ownership comparison.
 ## Requirements
 
 - PHP 8.1 or later for the framework-neutral SDK
-- For the Laravel service-mode bridge in PHP SDK 3.10 and later: PHP 8.2 or
-  later and Laravel 12.72 or later in 12.x, or Laravel 13.41 or later in 13.x
-  with PHP 8.3 or later
+- For the Laravel service-mode bridge in PHP SDK 3.51.0 and later: PHP 8.2 or
+  later and Laravel 12.77.0 or later in 12.x, or Laravel 13.46.0 or later in
+  13.x with PHP 8.3 or later
 - A reachable [self-hosted Server](/docs/polyglot/server/)
 
 ## Install
@@ -361,6 +361,10 @@ and
 [Symfony service-mode](https://github.com/durable-workflow/sdk-php#symfony-service-mode)
 bridges. They retain framework dependency injection, configuration, logging,
 console workers, and test fakes while connecting to Server.
+
+From PHP SDK 3.51.0, the Laravel bridge reads the
+[environment variables shared by every SDK](./sdk-environment.md) for the
+Server URL, credentials, namespace and task queue.
 
 Those bridges are distinct from
 [embedded Laravel workflows](/docs/installation/), where

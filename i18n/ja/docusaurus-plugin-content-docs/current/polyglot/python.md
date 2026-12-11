@@ -2131,6 +2131,22 @@ client = Client(
 
 `namespace` 引数を、共有 Server がチーム用にプロビジョニングしたテナント名前空間に設定し、その名前空間用に発行された認証情報を使います。名前空間作成は Server の運用担当者が管理します。詳細は [Server ガイド](/docs/polyglot/server)を参照してください。
 
+URL、認証情報、名前空間をコードに書かないようにするには、[すべての SDK で共通の環境変数](./sdk-environment.md)を設定し、`Client.from_env()` でクライアントを作成します。Python SDK 2.44.0 以降が必要です。`EnvironmentConfig.from_env()` は、タスクキューを含む解決済みの値を返します。
+
+```python
+from durable_workflow import Client, EnvironmentConfig, Worker
+
+config = EnvironmentConfig.from_env()
+async with Client.from_env() as client:
+    worker = Worker(
+        client,
+        task_queue=config.task_queue or "orders",
+        workflows=[OrderWorkflow],
+    )
+```
+
+`from_env()` に渡した引数は環境より優先され、その他のキーワード引数はコンストラクターにそのまま渡されます。同期クライアントでは `durable_workflow.sync.Client.from_env()` が同じように動作します。`Client(...)` を直接構築した場合、環境は読み取りません。
+
 ## ワークフロー一覧と履歴のページ {#workflow-list-and-history-pages}
 
 選択されている安定版 Python SDK は、遅延イテレーター `Client.iter_workflows`、`Client.iter_history`、`WorkflowHandle.iter_history` を提供します。`async for` を使うと、ワークフロー実行や履歴イベントの辞書を Server の順序で読み取れます。[SDK 側の例とページングリファレンス](https://python.durable-workflow.com/sdk-reference/#whole-run-histories-and-workflow-lists)および[公開済みクライアントソース](https://github.com/durable-workflow/sdk-python/blob/2.17.2/src/durable_workflow/client.py)を参照してください。

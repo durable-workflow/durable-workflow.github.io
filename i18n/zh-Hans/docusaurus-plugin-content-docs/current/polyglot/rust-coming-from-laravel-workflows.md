@@ -160,7 +160,7 @@ fn main() -> std::process::ExitCode {
 
 `register_typed_laravel_activity` 在 Laravel 应用作用域内执行每次尝试。活动可以使用 `laravel::resolve`、数据库和配置。对于动态 JSON 处理函数，使用 `register_laravel_activity`。`laravel::Error` 会转换为允许重试的 `LaravelActivityError`，消息固定为 `Laravel activity failed`。返回 `ActivityError` 可以指定公开的类型、消息和重试标志。 工作进程失去活动执行权时，SDK 仍按其原有规则处理这次尝试。
 
-使用 `DURABLE_WORKFLOW_RUNTIME_URL`、`DURABLE_WORKFLOW_NAMESPACE`、`DURABLE_WORKFLOW_TASK_QUEUE` 以及凭据变量 `DURABLE_WORKFLOW_TOKEN`、`DURABLE_WORKFLOW_CLIENT_TOKEN` 和 `DURABLE_WORKFLOW_WORKER_TOKEN` 配置连接。这些设置组成 `DurableWorkflowConfig` 配置节。应用的客户端永远不会收到 Worker 令牌，因此 Web 进程可以在没有 Worker 凭据的情况下运行。[crate 的 README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel) 列出了每项设置及其默认值。
+使用[所有 SDK 共用的环境变量](./sdk-environment.md)配置连接：`DURABLE_WORKFLOW_SERVER_URL`、`DURABLE_WORKFLOW_NAMESPACE`、`DURABLE_WORKFLOW_TASK_QUEUE` 以及凭据变量 `DURABLE_WORKFLOW_AUTH_TOKEN`、`DURABLE_WORKFLOW_CLIENT_TOKEN` 和 `DURABLE_WORKFLOW_WORKER_TOKEN`。集成 0.7.0 及更高版本读取这些变量名。这些设置组成 `DurableWorkflowConfig` 配置节。应用的客户端永远不会收到 Worker 令牌，因此 Web 进程可以在没有 Worker 凭据的情况下运行。[crate 的 README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel) 列出了每项设置及其默认值。
 
 ## 本地开发 {#local-development}
 
@@ -178,7 +178,7 @@ laravel durable-workflow:work
 
 当 `APP_ENV=local` 且连接地址是环回地址时，如果未设置任何一项 Durable Workflow
 凭据配置，集成会使用服务器的开发凭据。连接远程服务器时，请设置
-`DURABLE_WORKFLOW_RUNTIME_URL` 和每个进程所需的凭据。身份验证失败时，错误会
+`DURABLE_WORKFLOW_SERVER_URL` 和每个进程所需的凭据。身份验证失败时，错误会
 指出服务器、命名空间以及需要检查的凭据配置。
 
 ## 运行 Worker {#run-a-worker}

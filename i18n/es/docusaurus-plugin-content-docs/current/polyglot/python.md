@@ -2418,6 +2418,29 @@ El operador de Server crea namespaces. Consulta la
 Usa su URL y namespace, `control_token`
 con la credencial de cliente y `worker_token` con la de worker.
 
+Para mantener la URL, las credenciales y el namespace fuera del código, define las
+[variables de entorno compartidas por todos los SDK](./sdk-environment.md) y crea el
+cliente con `Client.from_env()`. Requiere el SDK de Python 2.44.0 o posterior.
+`EnvironmentConfig.from_env()` devuelve los valores resueltos, incluida la cola de
+tareas:
+
+```python
+from durable_workflow import Client, EnvironmentConfig, Worker
+
+config = EnvironmentConfig.from_env()
+async with Client.from_env() as client:
+    worker = Worker(
+        client,
+        task_queue=config.task_queue or "orders",
+        workflows=[OrderWorkflow],
+    )
+```
+
+Los argumentos pasados a `from_env()` prevalecen sobre el entorno, y los demás
+argumentos con nombre se pasan al constructor. `durable_workflow.sync.Client.from_env()`
+hace lo mismo para el cliente síncrono. Construir `Client(...)` directamente no lee
+el entorno.
+
 ## Páginas de lista e historial de workflows {#workflow-list-and-history-pages}
 
 El SDK de Python estable seleccionado ofrece `Client.iter_workflows`, `Client.iter_history` y `WorkflowHandle.iter_history` como iteradores diferidos. Use `async for` para consumir ejecuciones de workflows o diccionarios de eventos del historial en el orden del Server. Consulte los [ejemplos y la referencia de paginación del SDK](https://python.durable-workflow.com/sdk-reference/#whole-run-histories-and-workflow-lists) y el [código publicado del cliente](https://github.com/durable-workflow/sdk-python/blob/2.17.2/src/durable_workflow/client.py).

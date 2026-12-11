@@ -8,7 +8,7 @@ from durable_workflow import Client, Worker, activity, workflow
 
 @activity.defn(name="website336.greet")
 async def greet(name: str):
-    return {"sdk": "python", "name": name, "worker_id": os.environ["DW_WORKER_ID"]}
+    return {"sdk": "python", "name": name, "worker_id": os.environ["DURABLE_WORKFLOW_WORKER_ID"]}
 
 
 @workflow.defn(name="website336.echo")
@@ -19,15 +19,15 @@ class Echo:
 
 async def main():
     async with Client(
-        os.environ["DW_SERVER_URL"],
-        namespace=os.environ["DW_NAMESPACE"],
-        worker_token=os.environ["DW_WORKER_TOKEN"],
+        os.environ["DURABLE_WORKFLOW_SERVER_URL"],
+        namespace=os.environ["DURABLE_WORKFLOW_NAMESPACE"],
+        worker_token=os.environ["DURABLE_WORKFLOW_WORKER_TOKEN"],
         timeout=5,
     ) as client:
         worker = Worker(
             client,
-            task_queue=os.environ["DW_TASK_QUEUE"],
-            worker_id=os.environ["DW_WORKER_ID"],
+            task_queue=os.environ["DURABLE_WORKFLOW_TASK_QUEUE"],
+            worker_id=os.environ["DURABLE_WORKFLOW_WORKER_ID"],
             workflows=[Echo], activities=[greet], poll_timeout=1, shutdown_timeout=10,
         )
         shutdown = asyncio.Event()
