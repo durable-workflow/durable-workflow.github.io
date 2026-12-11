@@ -185,7 +185,7 @@ $this->setContinueWithError(true);
 
 ## このパターンを実行する {#run-this-pattern}
 
-[Sample App](/docs/sample-app) の、シグナルで進む旅行代理店 Saga がこのページの実行可能なリファレンスです。サンプルアプリをクローンし、`OPENAI_API_KEY` を設定して、次を実行してください。
+[Sample App の組み込みギャラリー](/docs/sample-app#embedded-laravel-gallery)の、シグナルで進む旅行代理店 Saga がこのページの実行可能なリファレンスです。リンク先のページの説明に従ってギャラリーのコミットをチェックアウトし、`OPENAI_API_KEY` を設定して、次を実行してください。
 
 ```bash
 php artisan app:ai

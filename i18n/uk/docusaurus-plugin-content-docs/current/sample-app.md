@@ -16,35 +16,52 @@ keywords:
 
 https://github.com/durable-workflow/sample-app
 
-Це галерея вбудованого Laravel: приклад застосунку Laravel 13 на
-стабільній лінійці Durable Workflow 2.0 із workflow для запуску в
-GitHub Codespace. Починайте тут, якщо ваша модель розгортання —
-**вбудований Laravel** і ви хочете разом переглянути виконання черг
-Laravel та Waterline.
+Sample App містить стандартні застосунки, по одному для кожної мови та
+фреймворку. Кожен застосунок використовує Durable Workflow SDK своєї мови
+разом із Durable Workflow Server, і всі вони реалізують той самий workflow
+схвалення замовлення, тож їх можна порівнювати.
 
-Оберіть приклади відповідно до runtime:
+| Застосунок | Мова | Фреймворк |
+| --- | --- | --- |
+| [`go-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/go-laravel) | Go | Laravel for Go |
+| [`go-nethttp`](https://github.com/durable-workflow/sample-app/tree/main/apps/go-nethttp) | Go | `net/http` |
+| [`php-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/php-laravel) | PHP | Laravel, сервісний режим |
+| [`python-django`](https://github.com/durable-workflow/sample-app/tree/main/apps/python-django) | Python | Django |
+| [`rust-axum`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-axum) | Rust | axum |
+| [`rust-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-laravel) | Rust | Laravel for Rust |
 
-| Модель розгортання | Шлях прикладу |
-| --- | --- |
-| Власний сервісний режим | Використовуйте [швидкий старт Durable Workflow 2.0](/docs/quickstart/) для повних прикладів PHP, Python і Rust на опублікованих артефактах із локальним Server. |
-| Вбудований Laravel | Продовжуйте з цією галереєю та [вбудованим встановленням](/docs/installation/). |
+Клонуйте репозиторій або
+[відкрийте його в GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main),
+а потім запустіть застосунок через `scripts/dev`:
 
-Галерея дає наскрізні докази роботи рушія в Laravel. Це перше місце
-реалістичного покриття вбудованих можливостей Laravel і джерело
-прикладів природних для Laravel шаблонів на цьому сайті. Для сервісних
-і міжмовних розгортань використовуйте відповідні приклади вище.
-Якщо хочете поділитися шаблоном durable-workflow,
-[посібник додавання прикладу](/docs/contribute-a-sample) пояснює процес.
+```bash
+scripts/dev list           # the apps and their ports
+scripts/dev python-django  # Server + Waterline, then the app and its worker
+```
+
+README кожного застосунку перелічує файли, з яких варто почати читання.
+[README каталогу apps](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md)
+описує спільний сценарій і контракт, який реалізує кожен застосунок. Щоб
+написати перший workflow в одному SDK, скористайтеся
+[швидким стартом Durable Workflow 2.0](/docs/quickstart/).
+
+## Галерея вбудованого Laravel {#embedded-laravel-gallery}
+
+Решта цієї сторінки описує галерею вбудованого Laravel: застосунок Laravel 13
+на вбудованому рушії Durable Workflow 2.0. Її вилучено з гілки main
+репозиторію, тому ці інструкції використовують коміт
+[`181454c`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2),
+останній коміт, який її містить. Галерея більше не змінюється. Щоб додати
+вбудований рушій до власного застосунку Laravel, скористайтеся
+[вбудованим встановленням](/docs/installation/).
 
 > Шукаєте версію Laravel 12 / Durable Workflow 1.x? Її збережено на [гілці `Laravel-12`](https://github.com/durable-workflow/sample-app/tree/Laravel-12). Старі дописи й посібники з шаблонами v1, як `Workflow\Workflow`, `yield activity(...)`, `Workflow\Activity`, стосуються цієї гілки.
 
-## Галерея прикладів {#sample-gallery}
+### Галерея прикладів {#sample-gallery}
 
 Кожен запис називає шаблон, який викладає приклад, клас workflow,
 що його виконує, команду Artisan для запуску й екран Waterline,
-що доводить фіксацію run. Галерея відтворює «Sample Index» README
-репозиторію sample-app. Після додавання чи переміщення прикладу
-README та галерея змінюються разом.
+що доводить фіксацію run.
 
 | Шаблон | Клас workflow | Команда | Екран Waterline |
 |---------|----------------|---------|------------------|
@@ -61,7 +78,7 @@ README та галерея змінюються разом.
 Якщо однієї немає локально, ця прогалина допомагає швидко знайти
 проблему worker або середовища.
 
-## Посилання зі сторінок шаблонів {#pattern-page-cross-links}
+### Посилання зі сторінок шаблонів {#pattern-page-cross-links}
 
 Сторінки шаблонів цього сайту ведуть прямо до workflow прикладу,
 який виконує відповідну можливість. Використовуйте таблицю для переходу
@@ -81,7 +98,14 @@ README та галерея змінюються разом.
 
 **Крок 1**
 
-Створіть codespace з гілки main цього репозиторію.
+Створіть форк цього репозиторію. Надішліть у свій форк гілку, що вказує на коміт
+`181454c`, а потім створіть codespace у своєму форку з цієї гілки.
+
+```bash
+git clone https://github.com/<your-account>/sample-app.git
+cd sample-app
+git push origin 181454c522448ea756ef1dc4e40137585f296ce2:refs/heads/embedded-laravel
+```
 
 ![Створення codespace](https://user-images.githubusercontent.com/1130888/233664377-f300ad50-5436-4bb8-b172-c52e12047264.png)
 
@@ -236,7 +260,7 @@ continue-as-new залишаються видимими в пакеті, нав�
 `diagnostic_only = true` без прихованого відновлення додаткових
 метаданих зв’язків під час експорту.
 
-## Потоки повідомлень AI workflow {#ai-workflow-message-streams}
+### Потоки повідомлень AI workflow {#ai-workflow-message-streams}
 
 Workflow з повторюваним вводом AI або людини мають використовувати
 основний фасад потоків повідомлень v2 як шаблон написання:
@@ -267,7 +291,7 @@ vendor/bin/phpunit
 
 Тепер ви можете створювати й тестувати workflow.
 
-## MCP-сервер AI-клієнта {#ai-client-mcp-server}
+### MCP-сервер AI-клієнта {#ai-client-mcp-server}
 
 Sample App також надає сервер Laravel MCP за `/mcp/workflows`.
 Це еталонний інтерфейс AI-клієнта Durable Workflow v2: він надає агентам

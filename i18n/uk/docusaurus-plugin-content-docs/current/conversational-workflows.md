@@ -23,12 +23,12 @@ keywords:
 сервісного режиму використовують ті самі примітиви через свої
 [посібники SDK](./polyglot/deployment-modes.md). Приклад застосунку також
 виконує цю розмову на worker PHP SDK; див.
-[Розмова на worker сервісного режиму PHP](https://github.com/durable-workflow/sample-app#conversation-on-a-php-service-mode-worker)
+[Розмова на worker сервісного режиму PHP](https://github.com/durable-workflow/sample-app/blob/181454c522448ea756ef1dc4e40137585f296ce2/README.md#conversation-on-a-php-service-mode-worker)
 (`php artisan app:service-mode-conversation`).
 
 Вихідний код — `ConversationWorkflow` у
-[прикладі застосунку](./sample-app.md), у каталозі
-[`app/Workflows/Conversation`](https://github.com/durable-workflow/sample-app/tree/main/app/Workflows/Conversation).
+[вбудованій галереї прикладу застосунку](./sample-app.md#embedded-laravel-gallery), у каталозі
+[`app/Workflows/Conversation`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2/app/Workflows/Conversation).
 Він використовує детерміновану імітацію моделі, тому не потребує облікового
 запису постачальника AI чи секретів. Це еталон шаблону стійкості, а не чат-бот
 для production, і він не дає жодних обіцянок щодо затримки чи масштабу.

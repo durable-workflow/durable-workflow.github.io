@@ -13,6 +13,12 @@ keywords:
 
 # サンプルを貢献する {#contribute-a-sample}
 
+:::note
+
+組み込み Laravel ギャラリーはコミット [`181454c`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2) で凍結されており、新しいサンプルは受け付けていません。現在のサンプルアプリには、言語とフレームワークごとに一つずつ[標準アプリ](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md)があり、すべてが一つの契約に従います。このページでは、組み込みギャラリーが使っていた契約を説明します。
+
+:::
+
 [サンプルアプリ](/docs/sample-app)は、Durable Workflow のパターンが実際の Laravel プロジェクトでどう見えるかを示す正式な場所です。まだ紹介していない Saga の形、メッセージストリームの別の使い方、既存サンプルが扱わないツールとの連携など、他のエンジニアに役立つパターンがある場合、このガイドに従ってマージまで進めてください。
 
 この契約は意図的に短くしています。従ったサンプルは予測可能なペースで受け入れられます。一部を省略したサンプルは、不足が埋まるまでレビューに留まります。
@@ -20,7 +26,7 @@ keywords:
 ## コードを書く前に {#before-you-write-code}
 
 1. **最初に `sample-request` issue を作成します。** [`sample-request` テンプレート](https://github.com/durable-workflow/sample-app/issues/new/choose)には、対象パターン、それを定義する公開ドキュメント、必要な Durable Workflow パッケージの最低バージョンを記載します。貢献者が PR に労力を投じる*前*に、マージする価値があるとメンテナーと合意する場所が issue です。
-2. **サンプル索引にまだないパターンを選びます。** [README サンプル索引](https://github.com/durable-workflow/sample-app#sample-index)には、対応済みの全パターンが載っています。「シンプルなワークフローの別の書き方」に帰着するアイデアは新しいサンプルではなく、`App\Workflows\Simple\SimpleWorkflow` のドキュメント修正です。
+2. **サンプル索引にまだないパターンを選びます。** [README サンプル索引](https://github.com/durable-workflow/sample-app/blob/181454c522448ea756ef1dc4e40137585f296ce2/README.md#example-index)には、対応済みの全パターンが載っています。「シンプルなワークフローの別の書き方」に帰着するアイデアは新しいサンプルではなく、`App\Workflows\Simple\SimpleWorkflow` のドキュメント修正です。
 3. **最も近い既存ワークフロークラスを探します。** 新しいサンプルは隣のサンプルと同様に読めるべきです。`app/Workflows/<Pattern>/` 配下の同じディレクトリ構成、同じ artisan コマンド形式、同じテスト方針を使います。新しい足場を独自に作るサンプルは、紹介するパターンが良くても却下します。
 
 ## マージされるサンプルの形 {#what-a-merged-sample-looks-like}

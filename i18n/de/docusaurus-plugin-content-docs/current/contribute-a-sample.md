@@ -13,6 +13,12 @@ keywords:
 
 # Ein Beispiel beitragen {#contribute-a-sample}
 
+:::note
+
+Die eingebettete Laravel-Galerie ist auf Commit [`181454c`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2) eingefroren und nimmt keine Beispiele mehr an. Die Beispielanwendung enthält jetzt [Standardanwendungen](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md), je eine pro Sprache und Framework, die alle einem gemeinsamen Vertrag folgen. Diese Seite beschreibt den Vertrag, den die eingebettete Galerie verwendet hat.
+
+:::
+
 Die [Beispielanwendung](/docs/sample-app) ist der maßgebliche Ort, um zu zeigen, wie ein Durable-Workflow-Muster in einem echten Laravel-Projekt aussieht. Wenn Sie ein Muster haben, das anderen Entwicklern hilft, führt dieser Leitfaden bis zur Aufnahme: etwa eine bisher nicht gezeigte Saga-Form, eine andere Nutzung von Nachrichtenströmen oder eine Integration mit einem Werkzeug, das die bestehenden Beispiele nicht abdecken.
 
 Der Vertrag ist bewusst kurz. Ein Beispiel, das ihn einhält, wird in einem vorhersehbaren Rhythmus aufgenommen. Fehlen Teile, bleibt es in der Prüfung, bis die Lücken geschlossen sind.
@@ -20,7 +26,7 @@ Der Vertrag ist bewusst kurz. Ein Beispiel, das ihn einhält, wird in einem vorh
 ## Bevor Sie Code schreiben {#before-you-write-code}
 
 1. **Öffnen Sie zuerst ein `sample-request`-Issue.** Die [Vorlage `sample-request`](https://github.com/durable-workflow/sample-app/issues/new/choose) nennt den Musterbereich, die öffentliche Dokumentationsseite mit seiner Definition und die mindestens benötigte Durable-Workflow-Paketversion. Im Issue einigen sich Maintainer und Beitragender darauf, dass sich die Aufnahme lohnt, *bevor* der Beitragende in einen PR investiert.
-2. **Wählen Sie ein Muster, das im Beispielindex noch nicht vorhanden ist.** Der [Beispielindex in der README](https://github.com/durable-workflow/sample-app#sample-index) nennt alle abgedeckten Muster. Ist Ihre Idee nur „eine andere Schreibweise des einfachen Workflows“, ist sie eine Dokumentationsanpassung an `App\Workflows\Simple\SimpleWorkflow` und kein neues Beispiel.
+2. **Wählen Sie ein Muster, das im Beispielindex noch nicht vorhanden ist.** Der [Beispielindex in der README](https://github.com/durable-workflow/sample-app/blob/181454c522448ea756ef1dc4e40137585f296ce2/README.md#example-index) nennt alle abgedeckten Muster. Ist Ihre Idee nur „eine andere Schreibweise des einfachen Workflows“, ist sie eine Dokumentationsanpassung an `App\Workflows\Simple\SimpleWorkflow` und kein neues Beispiel.
 3. **Suchen Sie die ähnlichste vorhandene Workflow-Klasse.** Ein neues Beispiel sollte sich wie sein Nachbar lesen: gleiche Verzeichnisstruktur unter `app/Workflows/<Pattern>/`, gleiche Form des Artisan-Befehls und gleicher Testansatz. Beispiele mit neuartigem Grundgerüst werden auch dann abgelehnt, wenn das gezeigte Muster gut ist.
 
 ## Merkmale eines aufgenommenen Beispiels {#what-a-merged-sample-looks-like}

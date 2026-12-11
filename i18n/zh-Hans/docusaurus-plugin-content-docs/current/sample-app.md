@@ -16,22 +16,35 @@ keywords:
 
 https://github.com/durable-workflow/sample-app
 
-这是嵌入式 Laravel 示例集：一个基于稳定 Durable Workflow 2.0 发布系列构建的 Laravel 13 示例应用，包含可在 GitHub Codespace 中运行的工作流。如果部署模式是**嵌入式 Laravel**，并希望一起查看 Laravel 队列执行与 Waterline，这里是合适的起点。
+示例应用包含多个标准应用，每种语言和框架各一个。每个应用都使用对应语言的 Durable Workflow SDK 连接 Durable Workflow Server，并且都实现同一个订单审批工作流，便于相互比较。
 
-选择与运行时匹配的示例：
+| 应用 | 语言 | 框架 |
+| --- | --- | --- |
+| [`go-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/go-laravel) | Go | Laravel for Go |
+| [`go-nethttp`](https://github.com/durable-workflow/sample-app/tree/main/apps/go-nethttp) | Go | `net/http` |
+| [`php-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/php-laravel) | PHP | Laravel，服务模式 |
+| [`python-django`](https://github.com/durable-workflow/sample-app/tree/main/apps/python-django) | Python | Django |
+| [`rust-axum`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-axum) | Rust | axum |
+| [`rust-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-laravel) | Rust | Laravel for Rust |
 
-| 部署模式 | 示例路径 |
-| --- | --- |
-| 自托管服务模式 | 使用 [Durable Workflow 2.0 快速入门](/docs/quickstart/)，获取针对本地 Server、使用已发布产物的完整 PHP、Python 和 Rust 示例。 |
-| 嵌入式 Laravel | 继续阅读本示例集和[嵌入式安装](/docs/installation/)。 |
+克隆仓库，或[在 GitHub Codespaces 中打开](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)，然后用 `scripts/dev` 运行某个应用：
 
-本示例集是 Laravel 托管引擎的端到端证据，不是服务模式或多语言部署的通用起始应用。它是嵌入功能首先获得真实 Laravel 覆盖的位置，也是本站展示 Laravel 原生模式时的镜像来源。如果有 Durable Workflow 模式想分享，[贡献示例](/docs/contribute-a-sample)指南介绍提交流程。
+```bash
+scripts/dev list           # the apps and their ports
+scripts/dev python-django  # Server + Waterline, then the app and its worker
+```
+
+每个应用的 README 都列出了应先阅读的文件。[apps README](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md) 说明了共享场景以及每个应用都要实现的约定。若要用某个 SDK 编写第一个工作流，请使用 [Durable Workflow 2.0 快速入门](/docs/quickstart/)。
+
+## 嵌入式 Laravel 示例集 {#embedded-laravel-gallery}
+
+本页其余部分介绍嵌入式 Laravel 示例集：一个运行在嵌入式 Durable Workflow 2.0 引擎上的 Laravel 13 应用。它已从仓库的 main 分支移除，以下说明使用包含它的最后一个提交 [`181454c`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2)。本示例集不再更新。若要将嵌入式引擎添加到你自己的 Laravel 应用，请使用[嵌入式安装](/docs/installation/)。
 
 > 在找 Laravel 12 / Durable Workflow 1.x 版本？它保留在 [`Laravel-12` 分支](https://github.com/durable-workflow/sample-app/tree/Laravel-12)。引用 v1 模式的旧博客和教程（例如 `Workflow\Workflow`、`yield activity(...)`、`Workflow\Activity`）针对该分支。
 
-## 示例集 {#sample-gallery}
+### 示例集 {#sample-gallery}
 
-每个条目列出示例教授的模式功能面、对应工作流类、运行它的 artisan 命令，以及证明运行实例已提交的 Waterline 页面。示例集镜像 sample-app 仓库 README 的“Sample Index”；示例合并或移动时，README 和本示例集一起更新。
+每个条目列出示例教授的模式功能面、对应工作流类、运行它的 artisan 命令，以及证明运行实例已提交的 Waterline 页面。
 
 | 模式 | 工作流类 | 命令 | Waterline 页面 |
 |---------|----------------|---------|------------------|
@@ -46,7 +59,7 @@ https://github.com/durable-workflow/sample-app
 
 Waterline 页面列说明健康运行中预期出现的事件；若本地运行缺少某个事件，该缺口是定位 Worker 侧或环境问题的最快线索。
 
-## 模式页面交叉链接 {#pattern-page-cross-links}
+### 模式页面交叉链接 {#pattern-page-cross-links}
 
 本站模式页面直接链接执行对应功能面的示例工作流。用下表从模式页面跳转到匹配的可运行工作流。
 
@@ -64,7 +77,13 @@ Waterline 页面列说明健康运行中预期出现的事件；若本地运行�
 
 **步骤 1**
 
-从此仓库 main 分支创建一个 codespace。
+Fork 此仓库。向你的 fork 推送一个指向提交 `181454c` 的分支，然后基于该分支在你的 fork 上创建 codespace。
+
+```bash
+git clone https://github.com/<your-account>/sample-app.git
+cd sample-app
+git push origin 181454c522448ea756ef1dc4e40137585f296ce2:refs/heads/embedded-laravel
+```
 
 ![图片](https://user-images.githubusercontent.com/1130888/233664377-f300ad50-5436-4bb8-b172-c52e12047264.png)
 
@@ -181,7 +200,7 @@ php artisan workflow:v2:history-export {workflow-instance-id} --run-id={workflow
 
 导出的 `selected_run` 块包含 `waits_projection_source`、`timeline_projection_source`、`timers_projection_source` 和 `lineage_projection_source`。导出的 `links` 块也包含 `projection_source`；`links.parents` / `links.children` 部分优先来自所选运行的类型化谱系历史，因此即使本地实验中可变链接行发生漂移，子工作流和 continue-as-new 关系仍在包中可见。当某条谱系行仅靠旧的可变兼容性数据保留时，包会将其标记为 `history_authority = mutable_open_fallback` 和 `diagnostic_only = true`，而不是在导出时悄悄重新填充额外链接元数据。
 
-## AI 工作流消息流 {#ai-workflow-message-streams}
+### AI 工作流消息流 {#ai-workflow-message-streams}
 
 重复处理 AI 或人工输入的工作流，应使用第一类 v2 消息流门面作为编写模式：
 
@@ -207,7 +226,7 @@ vendor/bin/phpunit
 
 现在可以创建和测试工作流了。
 
-## AI 客户端 MCP 服务器 {#ai-client-mcp-server}
+### AI 客户端 MCP 服务器 {#ai-client-mcp-server}
 
 示例应用还在 `/mcp/workflows` 公开 Laravel MCP 服务器。这是 Durable Workflow v2 的 AI 客户端参考接口：为代理提供结构化的工作流发现、启动、状态、输出、近期类型化历史和失败事实，无需抓取 Waterline。
 

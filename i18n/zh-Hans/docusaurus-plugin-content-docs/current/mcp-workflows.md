@@ -16,7 +16,7 @@ keywords:
 
 # MCP 工作流接口 {#mcp-workflow-surface}
 
-示例应用在以下地址提供 Durable Workflow v2 MCP 服务器参考实现：
+[示例应用的嵌入式示例集](./sample-app.md#embedded-laravel-gallery)在以下地址提供 Durable Workflow v2 MCP 服务器参考实现：
 
 ```text
 /mcp/workflows

@@ -99,7 +99,7 @@ $setting = sideEffect(fn () => cache('feature.flag'));
 
 ## 运行此模式 {#run-this-pattern}
 
-[示例应用](/docs/sample-app)中的计时工作流提供可运行的参考，将时钟读取封装在 `sideEffect()` 中：
+[示例应用的嵌入式示例集](/docs/sample-app#embedded-laravel-gallery)中的计时工作流提供可运行的参考，将时钟读取封装在 `sideEffect()` 中：
 
 ```bash
 php artisan app:elapsed

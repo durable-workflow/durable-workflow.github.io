@@ -8,7 +8,7 @@ tags:
   - workers
   - polyglot
 keywords:
-  - sample-app-playground
+  - sample-app
   - Rust SDK
   - durable-workflow crate
   - Rust worker
@@ -47,24 +47,26 @@ workflow, типізовані side effects, маркери версій, update
 Використовуйте [каталог можливостей 2.0](/docs/capabilities/),
 а не припускайте однаковий набір можливостей у кожному SDK.
 
-## Спробуйте локальний playground Sample App {#try-the-local-sample-app-playground}
+## Спробуйте Sample App {#try-the-sample-app}
 
-<!-- docs-example id="sdk.rust.sample-app-playground" -->
+Sample App має два застосунки на Rust:
+[`rust-axum`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-axum) — застосунок на axum, і
+[`rust-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-laravel) — застосунок на Laravel for Rust. Обидва
+виконують свій workflow за допомогою Rust SDK. Клонуйте Sample App або
+[відкрийте його в GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
+і виконайте:
+
+<!-- docs-example id="sdk.rust.sample-app-rust-axum" -->
 ```bash
-scripts/playground rust
+scripts/dev rust-axum
 ```
 
-Локальний playground генерує код workflow та activity, яким володіє користувач,
-вибирає поточні стабільні артефакти й запускає опубліковані Server та Waterline.
-Перед запуском workflow він очікує реєстрації worker, чия ідентичність,
-тип workflow, тип activity та task queue відповідають згенерованому контракту.
-Успіх потребує очікуваного завершеного результату та історії.
-Після цього термінал виводить точне локальне посилання на run у Waterline
-та шлях до структурованих JSON-даних перевірки.
+Команда запускає локальні Server і Waterline, а потім застосунок та його worker.
+README застосунку перелічує файли, з яких варто почати читання, а
+`scripts/dev test rust-axum` запускає на ньому спільний сценарій схвалення замовлення.
+Для `rust-laravel` виконайте `scripts/dev rust-laravel`.
 
-Цей навмисно невеликий транспортний scaffold використовує `serde_json::Value`.
-Він не є єдиним рекомендованим контрактом Rust-застосунку.
-Продовжіть із наявним
+Для окремих прикладів SDK продовжіть із наявним у crate
 [прикладом типізованих вхідних даних і результатів](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs),
 [прикладом політики activity з retry, timeout, heartbeat і термінальними помилками](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/activity_options.rs)
 та [прикладом local activity](https://github.com/durable-workflow/sdk-rust/blob/3.1.0/examples/local_activities.rs).

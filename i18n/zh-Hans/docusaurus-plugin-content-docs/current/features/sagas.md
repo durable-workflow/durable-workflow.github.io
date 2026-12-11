@@ -185,7 +185,7 @@ $this->setContinueWithError(true);
 
 ## 运行此模式 {#run-this-pattern}
 
-[Sample App](/docs/sample-app) 中由信号驱动的旅行代理 saga 是本页的可运行参考。克隆示例应用，设置 `OPENAI_API_KEY`，然后运行：
+[Sample App 的嵌入式示例集](/docs/sample-app#embedded-laravel-gallery)中由信号驱动的旅行代理 saga 是本页的可运行参考。按照该页面的说明检出示例集所在的提交，设置 `OPENAI_API_KEY`，然后运行：
 
 ```bash
 php artisan app:ai

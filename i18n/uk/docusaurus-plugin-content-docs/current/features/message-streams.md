@@ -231,7 +231,7 @@ final class HumanInputLoopWorkflow extends Workflow
 ## Запуск цього прикладу {#run-this-pattern}
 
 Workflow туристичного агента у
-[Sample App](/docs/sample-app) — це виконуваний приклад структури
+[вбудованій галереї Sample App](/docs/sample-app#embedded-laravel-gallery) — це виконуваний приклад структури
 inbox/outbox, описаної на цій сторінці:
 
 ```bash

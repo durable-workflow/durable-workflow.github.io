@@ -99,7 +99,7 @@ Es intencional: la instantánea queda fijada para garantizar el determinismo. Si
 
 ## Ejecutar este patrón {#run-this-pattern}
 
-El workflow de tiempo transcurrido de la [Aplicación de ejemplo](/docs/sample-app) es la referencia ejecutable para encapsular las lecturas del reloj en `sideEffect()`:
+El workflow de tiempo transcurrido de la [galería integrada de la aplicación de ejemplo](/docs/sample-app#embedded-laravel-gallery) es la referencia ejecutable para encapsular las lecturas del reloj en `sideEffect()`:
 
 ```bash
 php artisan app:elapsed

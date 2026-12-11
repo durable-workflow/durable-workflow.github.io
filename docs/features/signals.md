@@ -427,7 +427,7 @@ For condition waits — waiting until a predicate over durable state becomes tru
 ## Run this pattern
 
 The webhook-started workflow in the
-[Sample App](/docs/sample-app) is the runnable reference for the
+[embedded Sample App gallery](/docs/sample-app#embedded-laravel-gallery) is the runnable reference for the
 named-signal-wait pattern on this page:
 
 ```bash

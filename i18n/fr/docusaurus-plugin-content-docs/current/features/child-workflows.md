@@ -267,7 +267,7 @@ Les références enfants durables sont donc prises en charge pour les étapes d�
 
 ## Exécuter ce modèle {#run-this-pattern}
 
-Le workflow de coordination de microservices de la [Sample App](/docs/sample-app)
+Le workflow de coordination de microservices de la [galerie embarquée de la Sample App](/docs/sample-app#embedded-laravel-gallery)
 est la référence exécutable pour l’orchestration parent-enfant entre applications :
 
 ```bash

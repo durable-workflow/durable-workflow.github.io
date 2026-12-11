@@ -8,7 +8,7 @@ tags:
   - workers
   - polyglot
 keywords:
-  - sample-app-playground
+  - sample-app
   - Rust SDK
   - durable-workflow crate
   - Rust worker
@@ -52,28 +52,26 @@ failures. It does not yet claim schedule management. Use the
 [2.0 Capability Index](/docs/capabilities/) instead of assuming every SDK
 has identical feature breadth.
 
-## Try the local Sample App playground
+## Try the Sample App
 
-For the shortest local authoring path, open the current Sample App
-[`main` branch in GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
+The Sample App has two Rust apps:
+[`rust-axum`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-axum), an axum app, and
+[`rust-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-laravel), a Laravel for Rust app. Both
+run their workflow with the Rust SDK. Clone the Sample App or
+[open it in GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
 and run:
 
-<!-- docs-example id="sdk.rust.sample-app-playground" -->
+<!-- docs-example id="sdk.rust.sample-app-rust-axum" -->
 ```bash
-scripts/playground rust
+scripts/dev rust-axum
 ```
 
-The local playground generates caller-owned workflow and activity source,
-selects the current stable artifacts, and starts the published
-Server and Waterline. It waits for a worker registration whose identity,
-workflow type, activity type, and task queue match the generated contract before
-starting the workflow. Success requires the expected completed result and
-history; the terminal then prints the exact local Waterline run link and the
-path to structured JSON evidence.
+The command starts a local Server and Waterline, then the app and its worker.
+The app's README lists the files to read first, and
+`scripts/dev test rust-axum` runs the shared order-approval scenario against it.
+For `rust-laravel`, run `scripts/dev rust-laravel`.
 
-This intentionally small, transport-first scaffold uses `serde_json::Value`;
-it is not the only recommended Rust application contract. Continue to the
-crate's existing [typed input/output
+For focused SDK examples, continue to the crate's existing [typed input/output
 example](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs),
 [retry, timeout, heartbeat, and terminal-failure activity policy
 example](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/activity_options.rs)

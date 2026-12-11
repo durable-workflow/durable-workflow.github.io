@@ -99,7 +99,7 @@ Ce comportement est voulu : l’instantané est délibérément figé pour prés
 
 ## Exécuter ce modèle {#run-this-pattern}
 
-Le workflow de temps écoulé de la [Sample App](/docs/sample-app) est la référence
+Le workflow de temps écoulé de la [galerie embarquée de la Sample App](/docs/sample-app#embedded-laravel-gallery) est la référence
 exécutable pour encapsuler les lectures d’horloge dans `sideEffect()` :
 
 ```bash

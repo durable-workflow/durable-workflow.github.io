@@ -234,7 +234,7 @@ savoir quelle exécution détient actuellement le curseur.
 
 ## Exécuter ce modèle {#run-this-pattern}
 
-Le workflow d’agent de voyage de la [Sample App](/docs/sample-app) est la
+Le workflow d’agent de voyage de la [galerie embarquée de la Sample App](/docs/sample-app#embedded-laravel-gallery) est la
 référence exécutable du modèle de réception et d’émission de cette page :
 
 ```bash

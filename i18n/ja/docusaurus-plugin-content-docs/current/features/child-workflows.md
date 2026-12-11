@@ -267,7 +267,7 @@ Waterline は `parent_close_policy` を次に表示します。
 
 ## このパターンの実行 {#run-this-pattern}
 
-[サンプルアプリ](/docs/sample-app)のマイクロサービス調整ワークフローは、アプリ境界をまたぐ親子構成の実行可能な参照例です。
+[サンプルアプリの組み込みギャラリー](/docs/sample-app#embedded-laravel-gallery)のマイクロサービス調整ワークフローは、アプリ境界をまたぐ親子構成の実行可能な参照例です。
 
 ```bash
 php artisan app:microservice

@@ -176,7 +176,7 @@ final class HumanInputLoopWorkflow extends Workflow
 
 ## このパターンの実行 {#run-this-pattern}
 
-[サンプルアプリ](/docs/sample-app)の旅行エージェントワークフローは、この inbox/outbox の実行可能な参照例です。
+[サンプルアプリの組み込みギャラリー](/docs/sample-app#embedded-laravel-gallery)の旅行エージェントワークフローは、この inbox/outbox の実行可能な参照例です。
 
 ```bash
 php artisan app:ai

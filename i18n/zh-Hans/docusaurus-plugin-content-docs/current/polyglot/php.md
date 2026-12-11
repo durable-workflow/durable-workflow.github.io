@@ -7,7 +7,7 @@ tags:
   - workers
   - polyglot
 keywords:
-  - sample-app-playground
+  - sample-app
   - Durable Workflow PHP SDK
   - PHP 远程 Worker
   - PHP 独立 Server 客户端
@@ -15,14 +15,16 @@ keywords:
 
 # PHP SDK {#php-sdk}
 
-## 试用本地 Sample App 试验环境 {#try-the-local-sample-app-playground}
+## 试用 Sample App {#try-the-sample-app}
 
-<!-- docs-example id="sdk.php.sample-app-playground" -->
+Sample App 中的 [`php-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/php-laravel) 应用是一个标准 Laravel 应用，它通过 PHP SDK 以服务模式运行工作流。克隆 Sample App，或[在 GitHub Codespaces 中打开它](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)，然后运行：
+
+<!-- docs-example id="sdk.php.sample-app-php-laravel" -->
 ```bash
-scripts/playground php
+scripts/dev php-laravel
 ```
 
-本地试验环境生成由调用方拥有的工作流和活动源码，选择当前稳定制品，并启动已发布的 Server 和 Waterline。它先等待与生成契约中的标识、工作流类型、活动类型和任务队列完全匹配的 Worker 注册，再启动工作流。成功要求获得预期的完成结果和历史；随后终端输出精确的本地 Waterline 运行链接和结构化 JSON 证据路径。
+该命令先启动本地 Server 和 Waterline，再启动应用及其 Worker。应用的 README 列出了应先阅读的文件，`scripts/dev test php-laravel` 会针对该应用运行共享的订单审批场景。
 
 对于希望不通过 Sample App、直接将 SDK 添加到现有项目的用户，下方由包维护的快速入门和 API 参考仍是直接路径。
 

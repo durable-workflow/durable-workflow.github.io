@@ -9,6 +9,17 @@ authors:
 tags: [sample-app, workflow, learning, patterns]
 ---
 
+:::info Update
+
+The Sample App now holds
+[standard apps](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md),
+one for each language and framework. The embedded Laravel application this
+post describes is preserved at commit
+[`181454c`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2),
+and the GitHub links below point there.
+
+:::
+
 Most "how do I learn this thing?" answers are link dumps. A
 quickstart, a feature tour, a couple of API references, maybe a video.
 You read them and you can recognize the words but you can't yet write
@@ -34,13 +45,13 @@ a workflow they wrote running in Waterline.
 ## Read the sample
 
 The sample app's
-[README](https://github.com/durable-workflow/sample-app#sample-index)
+[README](https://github.com/durable-workflow/sample-app/blob/181454c522448ea756ef1dc4e40137585f296ce2/README.md#example-index)
 opens with a sample index — one row per pattern, naming the workflow
 class, the artisan command, and the MCP key. That table is the only
 map you need; every other piece of the sample app reads from it.
 
 Open
-[`App\Workflows\Simple\SimpleWorkflow`](https://github.com/durable-workflow/sample-app/blob/main/app/Workflows/Simple/SimpleWorkflow.php)
+[`App\Workflows\Simple\SimpleWorkflow`](https://github.com/durable-workflow/sample-app/blob/181454c522448ea756ef1dc4e40137585f296ce2/app/Workflows/Simple/SimpleWorkflow.php)
 first. It is the smallest possible v2 workflow: one activity in, one
 activity out, one return value. Reading this class is how you learn
 the file shape — `extends Workflow`, the `handle()` method, the use
@@ -50,16 +61,16 @@ class, every other sample reads as the same shape with one new piece.
 If you are coming for a specific pattern, jump straight to it:
 
 - **Saga compensation under failure?** Read
-  [`App\Workflows\Ai\AiWorkflow`](https://github.com/durable-workflow/sample-app/blob/main/app/Workflows/Ai/AiWorkflow.php).
+  [`App\Workflows\Ai\AiWorkflow`](https://github.com/durable-workflow/sample-app/blob/181454c522448ea756ef1dc4e40137585f296ce2/app/Workflows/Ai/AiWorkflow.php).
   It is a real travel-agent loop with hotel, flight, and rental
   bookings; if any leg fails, the registered compensations unwind the
   earlier ones in reverse order.
 - **A workflow that parks until an external event?** Read
-  [`App\Workflows\Webhooks\WebhookWorkflow`](https://github.com/durable-workflow/sample-app/blob/main/app/Workflows/Webhooks/WebhookWorkflow.php).
+  [`App\Workflows\Webhooks\WebhookWorkflow`](https://github.com/durable-workflow/sample-app/blob/181454c522448ea756ef1dc4e40137585f296ce2/app/Workflows/Webhooks/WebhookWorkflow.php).
   It starts from a webhook and waits on `await('ready')` until a
   signal lands.
 - **Elapsed time without replay drift?** Read
-  [`App\Workflows\Elapsed\ElapsedTimeWorkflow`](https://github.com/durable-workflow/sample-app/blob/main/app/Workflows/Elapsed/ElapsedTimeWorkflow.php).
+  [`App\Workflows\Elapsed\ElapsedTimeWorkflow`](https://github.com/durable-workflow/sample-app/blob/181454c522448ea756ef1dc4e40137585f296ce2/app/Workflows/Elapsed/ElapsedTimeWorkflow.php).
   Every clock read is wrapped in `sideEffect()` and stored as an
   integer timestamp.
 

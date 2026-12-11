@@ -11,11 +11,12 @@ Se você ainda está escolhendo entre o modo integrado e o Server independente,
 comece por [Modelos de implantação](/docs/polyglot/deployment-modes). Esta página
 trata do Laravel integrado.
 
-> **Prefere começar com uma aplicação pronta?** O
-> [Sample App](/docs/sample-app) é um projeto Laravel 13 executável com
-> Durable Workflow 2.0. Ele inclui um workflow por tipo de padrão e caminhos
-> para Codespaces e `docker compose`. Clone o projeto e execute
-> `php artisan app:init` para obter a instalação pronta. Volte a este guia
+> **Prefere começar com uma aplicação pronta?** A
+> [galeria integrada do Sample App](/docs/sample-app#embedded-laravel-gallery)
+> é um projeto Laravel 13 executável com Durable Workflow 2.0. Ela inclui um
+> workflow por tipo de padrão e caminhos para Codespaces e `docker compose`.
+> Faça checkout do commit dela e execute `php artisan app:init` para obter a
+> instalação pronta. Volte a este guia
 > quando quiser adicionar Durable Workflow à sua própria aplicação Laravel.
 
 ## Requisitos {#requirements}

@@ -169,7 +169,7 @@ final class HumanInputLoopWorkflow extends Workflow
 
 ## 运行此模式 {#run-this-pattern}
 
-[示例应用](/docs/sample-app)中的旅行助手工作流，是本页所述收件箱／发件箱形式的可运行参考：
+[示例应用的嵌入式示例集](/docs/sample-app#embedded-laravel-gallery)中的旅行助手工作流，是本页所述收件箱／发件箱形式的可运行参考：
 
 ```bash
 php artisan app:ai

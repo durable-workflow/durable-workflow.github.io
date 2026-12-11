@@ -209,8 +209,9 @@ $this->setContinueWithError(true);
 ## Запуск цього прикладу {#run-this-pattern}
 
 Saga туристичного агента, керована signal, у
-[Sample App](/docs/sample-app) — це виконуваний приклад для цієї
-сторінки. Клонуйте sample app, задайте `OPENAI_API_KEY` і виконайте:
+[вбудованій галереї Sample App](/docs/sample-app#embedded-laravel-gallery) — це виконуваний приклад для цієї
+сторінки. Перейдіть на коміт галереї, як описано на тій сторінці, задайте
+`OPENAI_API_KEY` і виконайте:
 
 ```bash
 php artisan app:ai

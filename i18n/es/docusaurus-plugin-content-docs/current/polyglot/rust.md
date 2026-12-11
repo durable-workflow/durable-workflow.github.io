@@ -8,7 +8,7 @@ tags:
   - workers
   - polyglot
 keywords:
-  - sample-app-playground
+  - sample-app
   - SDK de Rust
   - crate durable-workflow
   - worker Rust
@@ -35,16 +35,23 @@ el código de aplicación.
 
 El SDK estable de Rust admite temporizadores duraderos, workflows hijos, reintentos y tiempos de espera de actividades, actividades locales, sesiones de worker, ejecución sticky, señales, manejadores de consulta mediante reproducción, cancelación y terminación, plazos de workflow exigidos por el servidor, efectos secundarios tipados, marcadores de versión, actualizaciones y fallos tipados terminales y de reproducción. Todavía no ofrece gestión de programaciones. Consulta el [índice de capacidades de 2.0](/docs/capabilities/) en lugar de suponer que todos los SDK tienen el mismo alcance.
 
-## Probar el entorno local de Sample App {#try-the-local-sample-app-playground}
+## Probar la Sample App {#try-the-sample-app}
 
-<!-- docs-example id="sdk.rust.sample-app-playground" -->
+La Sample App tiene dos aplicaciones Rust:
+[`rust-axum`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-axum), una aplicación axum, y
+[`rust-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/rust-laravel), una aplicación Laravel para Rust. Ambas
+ejecutan su workflow con el SDK de Rust. Clona la Sample App o
+[ábrela en GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
+y ejecuta:
+
+<!-- docs-example id="sdk.rust.sample-app-rust-axum" -->
 ```bash
-scripts/playground rust
+scripts/dev rust-axum
 ```
 
-El entorno local genera código de workflow y actividad propiedad del usuario, selecciona los artefactos estables actuales e inicia Server y Waterline publicados. Antes de iniciar el workflow, espera un registro de worker cuya identidad, tipo de workflow, tipo de actividad y cola coincidan con el contrato generado. El éxito exige el resultado completado y el historial esperados; después el terminal imprime el enlace local exacto a la ejecución en Waterline y la ruta a la evidencia JSON estructurada.
+El comando inicia un Server y Waterline locales y, después, la aplicación y su worker. El README de la aplicación indica qué archivos leer primero, y `scripts/dev test rust-axum` ejecuta contra ella el escenario compartido de aprobación de pedidos. Para `rust-laravel`, ejecuta `scripts/dev rust-laravel`.
 
-Esta estructura inicial, pequeña y centrada en el transporte, utiliza `serde_json::Value`; no es el único contrato recomendado para aplicaciones Rust. Continúa con el [ejemplo de entrada/salida tipada](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs), el [ejemplo de políticas de actividad para reintentos, tiempos de espera, latidos y fallos terminales](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/activity_options.rs) y el [ejemplo de actividad local](https://github.com/durable-workflow/sdk-rust/blob/3.1.0/examples/local_activities.rs) del crate. El paquete, el ejemplo del repositorio y la referencia generada siguen siendo las rutas directas para quienes no quieran Sample App.
+Para ejemplos centrados en el SDK, continúa con el [ejemplo de entrada/salida tipada](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/hello_world.rs), el [ejemplo de políticas de actividad para reintentos, tiempos de espera, latidos y fallos terminales](https://github.com/durable-workflow/sdk-rust/blob/4b2440a5618ccc1c98960ea2e1e62127042c3590/examples/activity_options.rs) y el [ejemplo de actividad local](https://github.com/durable-workflow/sdk-rust/blob/3.1.0/examples/local_activities.rs) del crate. El paquete, el ejemplo del repositorio y la referencia generada siguen siendo las rutas directas para quienes no quieran Sample App.
 
 ## Paquete y código fuente {#package-and-source}
 

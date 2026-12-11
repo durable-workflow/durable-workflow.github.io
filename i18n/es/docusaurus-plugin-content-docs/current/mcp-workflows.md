@@ -16,8 +16,8 @@ keywords:
 
 # Interfaz MCP de workflows {#mcp-workflow-surface}
 
-La aplicación de ejemplo expone el servidor MCP de referencia de Durable
-Workflow v2 en:
+La [galería integrada de la aplicación de ejemplo](./sample-app.md#embedded-laravel-gallery)
+expone el servidor MCP de referencia de Durable Workflow v2 en:
 
 ```text
 /mcp/workflows

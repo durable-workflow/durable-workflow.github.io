@@ -396,7 +396,7 @@ SDK-виклики в service mode використовують HTTP-автор�
 
 ## Запуск цього шаблону {#run-this-pattern}
 
-Workflow, що запускається через webhook у [Sample App](/docs/sample-app), — виконуваний приклад шаблону очікування іменованого signal із цієї сторінки:
+Workflow, що запускається через webhook у [вбудованій галереї Sample App](/docs/sample-app#embedded-laravel-gallery), — виконуваний приклад шаблону очікування іменованого signal із цієї сторінки:
 
 ```bash
 php artisan app:webhook

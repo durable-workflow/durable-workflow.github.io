@@ -14,9 +14,9 @@ keywords:
 
 # 会話型ワークフローのリファレンス {#conversational-workflow-reference}
 
-このページは、組み込み Laravel ランタイムで長期間続く会話を扱う、実行可能なリファレンスです。それぞれ個別のガイドがある機能を組み合わせています。順序付き入力には[シグナル](./features/signals.md)、モデルの処理には[アクティビティ](./defining-workflows/activities.md)、ステータスには[クエリ](./features/queries.md)、履歴の制限には[新しい実行への継続](./features/continue-as-new.md)を使います。サービスモードの Worker は、各 [SDK ガイド](./polyglot/deployment-modes.md)を通じて同じプリミティブを使います。サンプルアプリでは、この会話を PHP SDK の Worker でも実行できます。[PHP サービスモードの Worker での会話](https://github.com/durable-workflow/sample-app#conversation-on-a-php-service-mode-worker)（`php artisan app:service-mode-conversation`）を参照してください。
+このページは、組み込み Laravel ランタイムで長期間続く会話を扱う、実行可能なリファレンスです。それぞれ個別のガイドがある機能を組み合わせています。順序付き入力には[シグナル](./features/signals.md)、モデルの処理には[アクティビティ](./defining-workflows/activities.md)、ステータスには[クエリ](./features/queries.md)、履歴の制限には[新しい実行への継続](./features/continue-as-new.md)を使います。サービスモードの Worker は、各 [SDK ガイド](./polyglot/deployment-modes.md)を通じて同じプリミティブを使います。サンプルアプリでは、この会話を PHP SDK の Worker でも実行できます。[PHP サービスモードの Worker での会話](https://github.com/durable-workflow/sample-app/blob/181454c522448ea756ef1dc4e40137585f296ce2/README.md#conversation-on-a-php-service-mode-worker)（`php artisan app:service-mode-conversation`）を参照してください。
 
-ソースは[サンプルアプリ](./sample-app.md)の [`app/Workflows/Conversation`](https://github.com/durable-workflow/sample-app/tree/main/app/Workflows/Conversation) にある `ConversationWorkflow` です。決定的な偽のモデルを使うため、AI プロバイダーのアカウントやシークレットは不要です。これは永続性パターンのリファレンスであり、本番用のチャットボットではありません。レイテンシや規模についての保証もしません。
+ソースは[サンプルアプリの組み込みギャラリー](./sample-app.md#embedded-laravel-gallery)の [`app/Workflows/Conversation`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2/app/Workflows/Conversation) にある `ConversationWorkflow` です。決定的な偽のモデルを使うため、AI プロバイダーのアカウントやシークレットは不要です。これは永続性パターンのリファレンスであり、本番用のチャットボットではありません。レイテンシや規模についての保証もしません。
 
 ## 実行方法 {#run-it}
 

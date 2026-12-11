@@ -33,7 +33,7 @@ Standardprompts für Agenten sollten für Arbeiten an der stabilen Version 2.0 `
 
 ## Lokale MCP-Schnittstelle {#local-mcp-surface}
 
-Die [Beispielanwendung](/docs/sample-app) stellt unter `/mcp/workflows` einen Laravel-MCP-Server bereit. Er ist die Referenzintegration für KI-Clients bei der lokalen v2-Workflow-Entwicklung. Die eigene Seite [MCP-Workflow-Schnittstelle](/docs/mcp-workflows) definiert Endpunkt, Werkzeuge, sichere Funktionstest-Workflows und Berichtsstruktur.
+Die [eingebettete Galerie der Beispielanwendung](/docs/sample-app#embedded-laravel-gallery) stellt unter `/mcp/workflows` einen Laravel-MCP-Server bereit. Er ist die Referenzintegration für KI-Clients bei der lokalen v2-Workflow-Entwicklung. Die eigene Seite [MCP-Workflow-Schnittstelle](/docs/mcp-workflows) definiert Endpunkt, Werkzeuge, sichere Funktionstest-Workflows und Berichtsstruktur.
 
 Der MCP-Server bietet einem Agenten strukturierte Workflow-Operationen:
 

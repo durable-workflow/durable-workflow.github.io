@@ -268,7 +268,7 @@ Waterline показує `parent_close_policy` у таких місцях:
 ## Запуск цього прикладу {#run-this-pattern}
 
 Workflow координації мікросервісів у
-[Sample App](/docs/sample-app) — це виконуваний приклад оркестрації
+[вбудованій галереї Sample App](/docs/sample-app#embedded-laravel-gallery) — це виконуваний приклад оркестрації
 батьківського й дочірніх workflow між застосунками:
 
 ```bash

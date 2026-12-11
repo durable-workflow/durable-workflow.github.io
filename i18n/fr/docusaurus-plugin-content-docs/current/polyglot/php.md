@@ -7,7 +7,7 @@ tags:
   - workers
   - polyglot
 keywords:
-  - sample-app-playground
+  - sample-app
   - SDK PHP Durable Workflow
   - worker PHP distant
   - client PHP serveur autonome
@@ -21,20 +21,23 @@ transport, le codec public de données utiles, le gestionnaire de relecture et
 le cycle de vie du worker distant géré, sans nécessiter Laravel ni le paquet
 du moteur embarqué.
 
-## Essayer l’environnement local de l’application d’exemple {#try-the-local-sample-app-playground}
+## Essayer l’application d’exemple {#try-the-sample-app}
 
-<!-- docs-example id="sdk.php.sample-app-playground" -->
+Dans l’application d’exemple, [`php-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/php-laravel) est une
+application Laravel standard qui exécute son workflow avec le SDK PHP en mode
+service. Clonez l’application d’exemple ou
+[ouvrez-la dans GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
+et exécutez :
+
+<!-- docs-example id="sdk.php.sample-app-php-laravel" -->
 ```bash
-scripts/playground php
+scripts/dev php-laravel
 ```
 
-L’environnement local génère le code de workflow et d’activité appartenant à
-l’appelant, sélectionne les artefacts stables actuels et démarre Server et
-Waterline publiés. Il attend un enregistrement de worker dont l’identité,
-le type de workflow, le type d’activité et la file de tâches correspondent au
-contrat généré avant de démarrer le workflow. La réussite exige le résultat
-terminé attendu et l’historique requis. Le terminal affiche ensuite le lien
-exact vers l’exécution Waterline locale et le chemin des preuves JSON structurées.
+La commande démarre un Server et Waterline en local, puis l’application et son
+worker. Le README de l’application indique les fichiers à lire en premier, et
+`scripts/dev test php-laravel` exécute contre elle le scénario commun d’approbation
+de commande.
 
 Le démarrage rapide et la référence d’API gérés par le paquet, ci-dessous,
 restent le parcours direct pour ajouter le SDK à un projet existant sans

@@ -11,10 +11,10 @@ sidebar_position: 3
 вбудований режим Laravel.
 
 > **Хочете почати з робочого застосунку?**
-> [Sample App](/docs/sample-app) є готовим проєктом Laravel 13 на
-> Durable Workflow 2.0 з окремим workflow для кожного шаблону,
-> запуском через Codespaces або `docker compose`. Клонуйте його,
-> виконайте `php artisan app:init`, і потрібне встановлення вже буде
+> [Вбудована галерея Sample App](/docs/sample-app#embedded-laravel-gallery)
+> є готовим проєктом Laravel 13 на Durable Workflow 2.0 з окремим workflow
+> для кожного шаблону, запуском через Codespaces або `docker compose`.
+> Перейдіть на її коміт, виконайте `php artisan app:init`, і потрібне встановлення вже буде
 > налаштовано. Поверніться сюди, коли будете готові додати Durable Workflow
 > до власного застосунку Laravel.
 

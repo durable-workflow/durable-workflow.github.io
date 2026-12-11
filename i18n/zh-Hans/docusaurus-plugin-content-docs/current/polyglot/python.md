@@ -6,7 +6,7 @@ tags:
   - workers
   - polyglot
 keywords:
-  - sample-app-playground
+  - sample-app
   - Python SDK
   - durable_workflow Client
   - Python Worker
@@ -17,14 +17,16 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 # Python SDK {#python-sdk}
 
-## 试用本地 Sample App 试验环境 {#try-the-local-sample-app-playground}
+## 试用 Sample App {#try-the-sample-app}
 
-<!-- docs-example id="sdk.python.sample-app-playground" -->
+Sample App 中的 [`python-django`](https://github.com/durable-workflow/sample-app/tree/main/apps/python-django) 应用是一个 Django 项目，它通过 Python SDK 运行工作流。克隆 Sample App，或[在 GitHub Codespaces 中打开它](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)，然后运行：
+
+<!-- docs-example id="sdk.python.sample-app-python-django" -->
 ```bash
-scripts/playground python
+scripts/dev python-django
 ```
 
-本地试验环境生成由调用方拥有的工作流和活动源码，选择当前稳定制品，并启动已发布的 Server 和 Waterline。它先等待与生成契约中的标识、工作流类型、活动类型和任务队列完全匹配的 Worker 注册，再启动工作流。成功要求获得预期的完成结果和历史；随后终端输出精确的本地 Waterline 运行链接和结构化 JSON 证据路径。
+该命令先启动本地 Server 和 Waterline，再启动应用及其 Worker。应用的 README 列出了应先阅读的文件，`scripts/dev test python-django` 会针对该应用运行共享的订单审批场景。
 
 对于不想使用 Sample App 的用户，下方的包安装、内联快速入门、API 参考及仓库示例仍是直接路径。
 

@@ -6,7 +6,7 @@ tags:
   - workers
   - polyglot
 keywords:
-  - sample-app-playground
+  - sample-app
   - SDK Python
   - durable_workflow Client
   - worker Python
@@ -21,19 +21,21 @@ Ele permite que processos Python iniciem, observem,
 sinalizem e cancelem workflows pela API do plano de controle do runtime e se
 registrem como workers que executam tarefas de workflow e atividades.
 
-## Experimentar o playground local da Sample App {#try-the-local-sample-app-playground}
+## Experimentar a Sample App {#try-the-sample-app}
 
-<!-- docs-example id="sdk.python.sample-app-playground" -->
+A aplicação [`python-django`](https://github.com/durable-workflow/sample-app/tree/main/apps/python-django) da Sample App é um
+projeto Django que executa seu workflow com o SDK Python. Clone a Sample App ou
+[abra-a no GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
+e execute:
+
+<!-- docs-example id="sdk.python.sample-app-python-django" -->
 ```bash
-scripts/playground python
+scripts/dev python-django
 ```
 
-O playground local gera código de workflow e atividade pertencente ao chamador,
-seleciona os artefatos estáveis atuais e inicia o Server e Waterline publicados.
-Ele aguarda um registro de worker cuja identidade, tipo de workflow, tipo de
-atividade e fila correspondam ao contrato gerado antes de iniciar o workflow.
-O sucesso exige o resultado concluído esperado e o histórico; então o terminal
-imprime o link local exato da execução no Waterline e o caminho para evidências JSON estruturadas.
+O comando inicia um Server e um Waterline locais e, em seguida, a aplicação e
+seu worker. O README da aplicação lista os arquivos para ler primeiro, e
+`scripts/dev test python-django` executa nela o cenário compartilhado de aprovação de pedidos.
 
 A instalação do pacote, o início rápido inline, a referência da API e o
 exemplo do repositório abaixo continuam sendo os caminhos diretos para quem

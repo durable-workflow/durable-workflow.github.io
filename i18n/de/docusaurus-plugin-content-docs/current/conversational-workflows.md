@@ -24,12 +24,12 @@ Leitfäden haben:
 Worker im Dienstmodus verwenden dieselben Grundbausteine über ihre
 [SDK-Leitfäden](./polyglot/deployment-modes.md). Die Beispielanwendung führt
 diese Konversation auch auf einem Worker des PHP-SDK aus; siehe
-[Konversation auf einem PHP-Worker im Dienstmodus](https://github.com/durable-workflow/sample-app#conversation-on-a-php-service-mode-worker)
+[Konversation auf einem PHP-Worker im Dienstmodus](https://github.com/durable-workflow/sample-app/blob/181454c522448ea756ef1dc4e40137585f296ce2/README.md#conversation-on-a-php-service-mode-worker)
 (`php artisan app:service-mode-conversation`).
 
 Die Quelle ist `ConversationWorkflow` in der
-[Beispielanwendung](./sample-app.md), unter
-[`app/Workflows/Conversation`](https://github.com/durable-workflow/sample-app/tree/main/app/Workflows/Conversation).
+[eingebetteten Galerie der Beispielanwendung](./sample-app.md#embedded-laravel-gallery), unter
+[`app/Workflows/Conversation`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2/app/Workflows/Conversation).
 Sie verwendet ein deterministisches Ersatzmodell und benötigt daher weder ein
 Konto bei einem KI-Anbieter noch Geheimnisse. Sie ist eine Referenz für das
 Dauerhaftigkeitsmuster, kein produktiver Chatbot, und gibt keine Zusagen zu

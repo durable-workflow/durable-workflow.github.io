@@ -40,8 +40,8 @@ Los prompts predeterminados de los agentes deben obtener `/llms.txt` o
 
 ## Interfaz MCP local {#local-mcp-surface}
 
-La [aplicación de ejemplo](/docs/sample-app) expone un servidor MCP de Laravel
-en `/mcp/workflows`. Es la integración de referencia para clientes de IA en el
+La [galería integrada de la aplicación de ejemplo](/docs/sample-app#embedded-laravel-gallery)
+expone un servidor MCP de Laravel en `/mcp/workflows`. Es la integración de referencia para clientes de IA en el
 desarrollo local de workflows v2. La página
 [Interfaz MCP de workflows](/docs/mcp-workflows) define el endpoint, las
 herramientas, los workflows seguros para pruebas de humo y la estructura del informe.

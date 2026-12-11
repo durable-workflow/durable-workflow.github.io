@@ -13,6 +13,17 @@ keywords:
 
 # Contribuer un exemple {#contribute-a-sample}
 
+:::note
+
+La galerie Laravel embarquée est figée au commit
+[`181454c`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2)
+et n’accepte plus de nouveaux exemples. L’application d’exemple regroupe désormais des
+[applications standard](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md),
+une par langage et par framework, qui suivent toutes un même contrat. Cette page
+décrit le contrat qu’utilisait la galerie embarquée.
+
+:::
+
 L’[application d’exemple](/docs/sample-app) est la référence pour montrer un
 modèle Durable Workflow dans un vrai projet Laravel. Si vous avez un modèle
 utile à d’autres ingénieurs, comme une forme de saga encore absente, un autre
@@ -31,7 +42,7 @@ les éléments manquants soient fournis.
    minimale du paquet Durable Workflow nécessaire. L’issue permet aux
    mainteneurs et au contributeur de convenir de l’intérêt de l’exemple
    *avant* d’investir dans une PR.
-2. **Choisissez un modèle encore absent de l’index des exemples.** L’[index du README](https://github.com/durable-workflow/sample-app#sample-index)
+2. **Choisissez un modèle encore absent de l’index des exemples.** L’[index du README](https://github.com/durable-workflow/sample-app/blob/181454c522448ea756ef1dc4e40137585f296ce2/README.md#example-index)
    énumère tous les modèles couverts. Une autre écriture du workflow simple
    correspond à une modification documentaire de `App\Workflows\Simple\SimpleWorkflow`,
    sans constituer un nouvel exemple.

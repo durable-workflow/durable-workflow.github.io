@@ -267,7 +267,7 @@ Waterline 在以下位置展示 `parent_close_policy`：
 
 ## 运行此模式 {#run-this-pattern}
 
-[示例应用](/docs/sample-app)中的微服务协调工作流，是跨应用边界进行父子编排的可运行参考：
+[示例应用的嵌入式示例集](/docs/sample-app#embedded-laravel-gallery)中的微服务协调工作流，是跨应用边界进行父子编排的可运行参考：
 
 ```bash
 php artisan app:microservice

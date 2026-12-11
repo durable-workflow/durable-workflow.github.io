@@ -191,7 +191,7 @@ Quien llama sigue usando el id de instancia sin conocer qué ejecución posee el
 
 ## Ejecutar este patrón {#run-this-pattern}
 
-El workflow de agente de viajes de la [Aplicación de ejemplo](/docs/sample-app) es la referencia ejecutable de esta estructura de entrada/salida:
+El workflow de agente de viajes de la [galería integrada de la aplicación de ejemplo](/docs/sample-app#embedded-laravel-gallery) es la referencia ejecutable de esta estructura de entrada/salida:
 
 ```bash
 php artisan app:ai

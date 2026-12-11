@@ -409,7 +409,7 @@ Pour attendre qu’un prédicat sur un état durable devienne vrai, consultez [A
 
 ## Exécuter ce modèle {#run-this-pattern}
 
-Le workflow démarré par webhook dans la [Sample App](/docs/sample-app) est la
+Le workflow démarré par webhook dans la [galerie embarquée de la Sample App](/docs/sample-app#embedded-laravel-gallery) est la
 référence exécutable du modèle d’attente de signal nommé de cette page :
 
 ```bash

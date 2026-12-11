@@ -39,7 +39,8 @@ sur `-1.x.txt` pour entretenir une application 1.x.
 
 ## Interface MCP locale {#local-mcp-surface}
 
-L’[application d’exemple](/docs/sample-app) expose un serveur MCP Laravel à
+La [galerie embarquée de l’application d’exemple](/docs/sample-app#embedded-laravel-gallery)
+expose un serveur MCP Laravel à
 `/mcp/workflows`. C’est l’intégration de référence pour les clients IA
 en développement local de workflows v2. La page [contrat MCP des workflows](/docs/mcp-workflows)
 définit le point de terminaison, les outils, les workflows de test sûrs et la

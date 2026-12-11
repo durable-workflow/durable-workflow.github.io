@@ -6,7 +6,7 @@ tags:
   - workers
   - polyglot
 keywords:
-  - environnement d'essai sample-app
+  - sample-app
   - SDK Python
   - Client durable_workflow
   - worker Python
@@ -21,20 +21,22 @@ Il permet aux processus Python de démarrer, observer, signaler et annuler
 des workflows via l'API du plan de contrôle, et de s'enregistrer comme workers
 qui exécutent des tâches de workflow et des activités.
 
-## Essayer l'environnement local Sample App {#try-the-local-sample-app-playground}
+## Essayer la Sample App {#try-the-sample-app}
 
-<!-- docs-example id="sdk.python.sample-app-playground" -->
+Dans la Sample App, [`python-django`](https://github.com/durable-workflow/sample-app/tree/main/apps/python-django) est un
+projet Django qui exécute son workflow avec le SDK Python. Clonez la Sample App ou
+[ouvrez-la dans GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
+et exécutez :
+
+<!-- docs-example id="sdk.python.sample-app-python-django" -->
 ```bash
-scripts/playground python
+scripts/dev python-django
 ```
 
-L'environnement local génère les sources de workflow et d'activité appartenant
-à l'appelant, choisit les artefacts stables actuels et démarre les images
-publiées Server et Waterline. Il attend un enregistrement worker dont identité,
-type de workflow, type d'activité et file correspondent au contrat généré avant
-de démarrer le workflow. La réussite exige le résultat terminé et l'historique
-attendus. Le terminal affiche alors le lien exact de l'exécution Waterline
-locale et le chemin des preuves JSON structurées.
+La commande démarre un Server et Waterline en local, puis l'application et son
+worker. Le README de l'application indique les fichiers à lire en premier, et
+`scripts/dev test python-django` exécute contre elle le scénario commun d'approbation
+de commande.
 
 Installation du paquet, démarrage rapide présenté ci-dessous, référence API et exemple de
 dépôt ci-dessous restent les parcours directs sans Sample App.

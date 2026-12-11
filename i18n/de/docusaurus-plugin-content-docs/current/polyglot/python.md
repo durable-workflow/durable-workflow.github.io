@@ -6,7 +6,7 @@ tags:
   - workers
   - polyglot
 keywords:
-  - sample-app-playground
+  - sample-app
   - Python SDK
   - durable_workflow Client
   - Python-Worker
@@ -21,21 +21,23 @@ Python-Prozesse können über deren Control-Plane-API Workflows starten,
 beobachten, signalisieren und abbrechen sowie sich als Worker zur Ausführung
 von Workflow-Tasks und Aktivitäten registrieren.
 
-## Die lokale Testumgebung der Sample App ausprobieren {#try-the-local-sample-app-playground}
+## Die Sample App ausprobieren {#try-the-sample-app}
 
-<!-- docs-example id="sdk.python.sample-app-playground" -->
+Die Anwendung [`python-django`](https://github.com/durable-workflow/sample-app/tree/main/apps/python-django) der Sample App ist ein
+Django-Projekt, das seinen Workflow mit dem Python SDK ausführt. Klonen Sie die
+Sample App oder
+[öffnen Sie sie in GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
+und führen Sie Folgendes aus:
+
+<!-- docs-example id="sdk.python.sample-app-python-django" -->
 ```bash
-scripts/playground python
+scripts/dev python-django
 ```
 
-Die lokale Testumgebung erzeugt Workflow- und Aktivitätsquellcode unter der
-Verantwortung des Aufrufers, wählt aktuelle stabile Artefakte und startet die
-veröffentlichten Server- und Waterline-Versionen. Vor dem Workflow-Start wartet
-sie auf eine Worker-Registrierung, deren Identität, Workflow-Typ, Aktivitätstyp
-und Task-Warteschlange zum erzeugten Vertrag passen. Erfolg erfordert das
-erwartete abgeschlossene Ergebnis und die Historie. Danach gibt das Terminal
-den genauen lokalen Waterline-Lauflink und den Pfad zum strukturierten
-JSON-Nachweis aus.
+Der Befehl startet einen lokalen Server und Waterline, danach die Anwendung und
+ihren Worker. Die README der Anwendung nennt die Dateien, die Sie zuerst lesen
+sollten, und `scripts/dev test python-django` führt das gemeinsame
+Bestellfreigabe-Szenario gegen sie aus.
 
 Paketinstallation, Inline-Schnellstart, API-Referenz und Repository-Beispiel
 unten bleiben die direkten Wege ohne Sample App.

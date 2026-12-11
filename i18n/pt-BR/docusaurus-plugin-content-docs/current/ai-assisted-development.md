@@ -40,8 +40,8 @@ uma aplicação 1.x.
 
 ## Interface MCP local {#local-mcp-surface}
 
-O [aplicativo de exemplo](/docs/sample-app) expõe um servidor MCP Laravel em
-`/mcp/workflows`. Ele é a integração de referência de clientes de IA para
+A [galeria embutida do aplicativo de exemplo](/docs/sample-app#embedded-laravel-gallery)
+expõe um servidor MCP Laravel em `/mcp/workflows`. Ele é a integração de referência de clientes de IA para
 desenvolvimento local de workflows v2. A página específica
 [Interface MCP para workflows](/docs/mcp-workflows) define o endpoint, as
 ferramentas, os workflows seguros para verificações básicas e o formato dos relatórios.

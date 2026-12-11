@@ -230,8 +230,8 @@ saber qual execução detém o cursor do fluxo no momento.
 
 ## Execute este padrão {#run-this-pattern}
 
-O workflow de agente de viagens no
-[aplicativo de exemplo](/docs/sample-app) é a referência executável para o
+O workflow de agente de viagens na
+[galeria embutida do aplicativo de exemplo](/docs/sample-app#embedded-laravel-gallery) é a referência executável para o
 formato de entrada e saída descrito nesta página:
 
 ```bash

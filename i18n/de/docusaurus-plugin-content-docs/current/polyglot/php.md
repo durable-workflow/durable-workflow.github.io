@@ -7,7 +7,7 @@ tags:
   - workers
   - polyglot
 keywords:
-  - sample-app-playground
+  - sample-app
   - Durable Workflow PHP SDK
   - entfernter PHP-Worker
   - PHP-Client für eigenständigen Server
@@ -20,21 +20,23 @@ SDK ist frameworkunabhängig: Es bietet Control-Plane-Client, Authentifizierung,
 Transport, öffentlichen Nutzlast-Codec, Replay-Handler und verwalteten
 Remote-Worker-Lebenszyklus, ohne Laravel oder das eingebettete Engine-Paket vorauszusetzen.
 
-## Die lokale Testumgebung der Sample App ausprobieren {#try-the-local-sample-app-playground}
+## Die Sample App ausprobieren {#try-the-sample-app}
 
-<!-- docs-example id="sdk.php.sample-app-playground" -->
+Die Anwendung [`php-laravel`](https://github.com/durable-workflow/sample-app/tree/main/apps/php-laravel) der Sample App ist eine
+Standard-Laravel-Anwendung, die ihren Workflow mit dem PHP SDK im Dienstmodus
+ausführt. Klonen Sie die Sample App oder
+[öffnen Sie sie in GitHub Codespaces](https://codespaces.new/durable-workflow/sample-app?quickstart=1&ref=main)
+und führen Sie Folgendes aus:
+
+<!-- docs-example id="sdk.php.sample-app-php-laravel" -->
 ```bash
-scripts/playground php
+scripts/dev php-laravel
 ```
 
-Die lokale Testumgebung erzeugt Workflow- und Aktivitätsquellcode unter der
-Verantwortung des Aufrufers, wählt aktuelle stabile Artefakte und startet die
-veröffentlichten Server- und Waterline-Versionen. Vor dem Workflow-Start wartet
-sie auf eine Worker-Registrierung, deren Identität, Workflow-Typ, Aktivitätstyp
-und Task-Warteschlange zum erzeugten Vertrag passen. Erfolg erfordert das
-erwartete abgeschlossene Ergebnis und die Historie. Anschließend gibt das
-Terminal den genauen lokalen Waterline-Lauflink und den Pfad zum strukturierten
-JSON-Nachweis aus.
+Der Befehl startet einen lokalen Server und Waterline, danach die Anwendung und
+ihren Worker. Die README der Anwendung nennt die Dateien, die Sie zuerst lesen
+sollten, und `scripts/dev test php-laravel` führt das gemeinsame
+Bestellfreigabe-Szenario gegen sie aus.
 
 Der paketeigene Schnellstart und die API-Referenz unten bleiben der direkte Weg,
 um das SDK ohne Sample App zu einem bestehenden Projekt hinzuzufügen.

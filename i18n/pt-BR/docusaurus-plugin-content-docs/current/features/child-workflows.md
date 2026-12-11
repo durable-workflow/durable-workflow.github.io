@@ -267,8 +267,8 @@ Em outras palavras, há suporte a handles duráveis de filhos para etapas já al
 
 ## Execute este padrão {#run-this-pattern}
 
-O workflow de coordenação de microsserviços no
-[aplicativo de exemplo](/docs/sample-app) é a referência executável para
+O workflow de coordenação de microsserviços na
+[galeria embutida do aplicativo de exemplo](/docs/sample-app#embedded-laravel-gallery) é a referência executável para
 orquestração entre pai e filho através dos limites de aplicações:
 
 ```bash
