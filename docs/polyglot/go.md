@@ -19,7 +19,7 @@ keywords:
 
 :::caution Preview
 
-Go SDK `v0.3.0` is a preview for development and evaluation. The API may change before v1. Cross-release replay, full decode recovery, and the installed worker lifecycle matrix remain gates for leaving preview. [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+Go SDK `v0.33.1` is a preview for development and evaluation. The API may change before v1. Cross-release replay, full decode recovery, and the installed worker lifecycle matrix remain gates for leaving preview. [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 :::
 
@@ -61,7 +61,7 @@ PHP, Python and Rust workers.
 Install the published preview from your Go module:
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.3.0
+go get go.durable-workflow.com/sdk@v0.33.1
 ```
 
 ## Run your first workflow {#run-from-source}
@@ -81,16 +81,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 In a second terminal, open an empty directory. Replace `PORT` with the port announced by the Server and `/path/to/workdir` with the directory printed in the first terminal:
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.3.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.33.1/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.3.0
+go get go.durable-workflow.com/sdk@v0.33.1
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 The example registers a Go worker, starts a run, completes its workflow task
 and prints `Hello, Durable Workflow!`.
 
-The [repository quickstart](https://github.com/durable-workflow/sdk-go/tree/v0.3.0#run-your-first-workflow) also shows how to run the example from a checkout.
+The [repository quickstart](https://github.com/durable-workflow/sdk-go/tree/v0.33.1#run-your-first-workflow) also shows how to run the example from a checkout.
 
 ## Name workflows and activities {#typed-references}
 
