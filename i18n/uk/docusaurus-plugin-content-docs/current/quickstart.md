@@ -1,16 +1,18 @@
 ---
 sidebar_position: 2
 title: Швидкий старт Durable Workflow 2.0
-description: Оберіть runtime сервісного режиму та завершіть перший workflow із PHP, Python або Rust.
+description: Запустіть локальний Durable Workflow Server і завершіть перший workflow із Go, PHP, Python або Rust.
 tags:
   - quickstart
   - getting-started
+  - Go
   - PHP
   - Python
   - Rust
 keywords:
   - швидкий старт Durable Workflow
   - швидкий старт Durable Workflow 2.0
+  - швидкий старт Go SDK
   - швидкий старт окремого PHP SDK
   - швидкий старт Python SDK
   - швидкий старт Rust SDK
@@ -26,7 +28,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 ## Перед початком {#before-you-begin}
 
 **Мета:** виконати один workflow сервісного режиму та прочитати його
-завершений стійкий результат із PHP, Python або Rust.
+завершений стійкий результат із Go, PHP, Python або Rust.
 
 **Очікуваний час:** приблизно 15 хвилин після підготовки runtime.
 
@@ -36,27 +38,33 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 **Передумови:**
 
 - `curl` і термінал;
-- Docker для локального власного розгортання або підготовлений простір
-- інструменти однієї мови: PHP 8.1+ із Composer, Python 3.10+ або Rust 1.86+.
+- Docker для локального власного розгортання;
+- інструменти однієї мови: Go 1.26 або 1.27, PHP 8.1+ із Composer,
+  Python 3.10+ або Rust 1.86+.
 
 Сервісний режим не потребує Laravel.
 
-У [посібнику Go SDK](/docs/polyglot/go/#run-from-source) описано, як встановити попередню версію `v0.1.0` і запустити перший workflow на локальному сервері розробки.
-[Кваліфікація попередньої версії](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+:::tip Переходите з вбудованого режиму Laravel або Workflow v1?
 
-## 1. Оберіть runtime сервісного режиму {#1-choose-your-service-mode-runtime}
+Цей швидкий старт описує сервісний режим: ваші worker підключаються до
+Durable Workflow Server. Вбудовану бібліотеку Laravel (`durable-workflow/workflow`)
+заморожено: вона отримує виправлення безпеки, але не нові функції. Щоб перенести
+наявний застосунок Laravel, скористайтеся посібником
+[Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+Запуски, які вже виконуються, завершаться там, де їх було розпочато.
 
-| Runtime | Коли обрати | Наступна дія |
-| --- | --- | --- |
-| Власний Server | Ви хочете обслуговувати runtime самостійно або виконати цей точний локальний приклад на опублікованих артефактах. | Продовжіть нижче з Docker і `curl`. Починаючи з Server 3.52.1, задайте `DW_WATERLINE_ENABLED=true`, щоб увімкнути вбудований у нього операторський UI Waterline. |
+:::
+
+## 1. Підготуйтеся до локального сервісного режиму {#1-prepare-for-local-service-mode}
+
+Використовуйте власний Server. Починаючи з Server 3.52.1, задайте `DW_WATERLINE_ENABLED=true`, щоб увімкнути вбудований у нього операторський UI Waterline.
 
 Виконуваний код нижче використовує локальний власний Server, щоб приклад
 працював без облікового запису чи checkout вихідного коду.
 
 ## 2. Запустіть локальний Server {#2-start-the-local-server}
 
-Для власного розгортання розгорніть
-і виконайте точне закріплене налаштування. Воно запускає нативний Server без
+Розгорніть і виконайте точне закріплене налаштування. Воно запускає нативний Server без
 вихідного checkout із SQLite та токеном розробки.
 
 <details>
@@ -100,14 +108,143 @@ worker зупинені. Окремої команди bootstrap, queue worker �
 
 ## 3. Оберіть одну мову {#choose-one-language}
 
-Усі три офіційні SDK доступні на одному рівні. Показується лише обрана
-вкладка, щоб ви виконали один шлях без прокручування двох інших програм.
+Кожна вкладка запускає той самий workflow привітання на Server, який ви щойно
+запустили. Показується лише обрана вкладка, щоб ви виконали один шлях без
+прокручування інших програм.
 
 <Tabs groupId="quickstart-language" className="quickstart-language-tabs">
-<TabItem value="php" label="PHP" default>
+<TabItem value="go" label="Go" default>
 
-Вимоги: PHP 8.1 або новіший і Composer. Використовується незалежний від
-фреймворку пакет `durable-workflow/sdk`, а не вбудований рушій Laravel.
+Вимоги: Go 1.26 або 1.27. Go SDK має статус попередньої версії: його API може
+змінитися до v1. Цей приклад запускає worker і клієнт в одному процесі Go.
+
+1. **Встановіть SDK.**
+
+<!-- docs-example id="quickstart.go.install" -->
+```bash
+mkdir durable-workflow-go-quickstart
+cd durable-workflow-go-quickstart
+go mod init durable-workflow-go-quickstart
+go get go.durable-workflow.com/sdk@v0.33.1
+```
+
+2. **Створіть і запустіть worker та клієнт.** Розгорніть повну програму; її
+   остання команда компілює та запускає її.
+
+<details>
+<summary>Повний виконуваний код Go</summary>
+
+<!-- docs-example id="quickstart.go.greeter" -->
+```bash
+cat > main.go <<'GO'
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/json"
+	"fmt"
+	"log"
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type greetInput struct {
+	Name string `json:"name"`
+}
+
+type greeting struct {
+	Greeting string `json:"greeting"`
+	Language string `json:"language"`
+}
+
+var (
+	greeter = dw.Workflow[greetInput, greeting]("quickstart.greeter")
+	greet   = dw.Activity[greetInput, greeting]("quickstart.greet")
+)
+
+func main() {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	const endpoint, token, taskQueue = "http://localhost:8080", "dev-token", "quickstart-go"
+
+	var registry worker.Registry
+	if err := worker.RegisterActivity(&registry, greet,
+		func(_ context.Context, input greetInput) (greeting, error) {
+			return greeting{Greeting: "Hello, " + input.Name + "!", Language: "go"}, nil
+		}); err != nil {
+		log.Fatal(err)
+	}
+	if err := worker.RegisterWorkflow(&registry, greeter,
+		func(ctx workflow.Context, input greetInput) (greeting, error) {
+			return workflow.CallActivity(ctx, greet, input)
+		}); err != nil {
+		log.Fatal(err)
+	}
+
+	w := worker.New(&registry, worker.RegistrationConfig{
+		Endpoint: endpoint, Token: token, TaskQueue: taskQueue,
+		WorkerID: "quickstart-go-worker",
+	})
+	go func() {
+		if err := w.Run(ctx); err != nil && ctx.Err() == nil {
+			log.Print(err)
+		}
+	}()
+	defer w.Stop(context.Background())
+
+	sdk, err := client.New(client.Config{Endpoint: endpoint, Token: token})
+	if err != nil {
+		log.Fatal(err)
+	}
+	handle, err := client.Start(ctx, sdk, greeter, client.StartOptions{
+		WorkflowID: "quickstart-go-greeter-" + rand.Text()[:8],
+		TaskQueue:  taskQueue,
+	}, greetInput{Name: "Go"})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	result, err := handle.Result(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+	execution, err := handle.Describe(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	encoded, err := json.Marshal(result)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("workflow_id=%s\n", execution.WorkflowID)
+	fmt.Printf("status=%s\n", execution.Status)
+	fmt.Printf("result=%s\n", encoded)
+}
+GO
+
+go run .
+```
+
+</details>
+
+**Очікуваний результат:** `status=completed` і JSON-результат, що містить
+`"greeting":"Hello, Go!"`. Програма чекає на результат workflow, а потім
+зчитує стійкий статус запуску із Server, перш ніж зупинити свій worker.
+
+Продовжіть із [посібником Go SDK](/docs/polyglot/go/).
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+Вимоги: PHP 8.1 або новіший і Composer. Це незалежний від фреймворку пакет
+`durable-workflow/sdk`.
 
 1. **Встановіть SDK.**
 
@@ -316,7 +453,7 @@ python greeter.py
 </TabItem>
 <TabItem value="rust" label="Rust">
 
-Вимоги: Rust 1.86 або новіший. Приклад запускає власний worker і клієнт
+Вимоги: Rust 1.86 або новіший. Приклад запускає нативний worker і клієнт
 в одному процесі Tokio.
 
 1. **Встановіть SDK.**
@@ -420,8 +557,7 @@ cargo run
 
 ## 4. Приберіть локальний Server {#4-clean-up-the-local-server}
 
-Для прикладу
-власного розгортання:
+Видаліть локальний Server:
 
 ```bash
 docker rm -f durable-workflow-server
@@ -432,9 +568,11 @@ docker volume rm durable-workflow-quickstart
 
 - Використовуйте [індекс можливостей](/docs/capabilities/) для перевірки
   підтримуваного інтерфейсу обраного runtime та SDK.
-- Продовжіть із посібником сервісного режиму
+- Продовжіть із посібником сервісного режиму [Go SDK](/docs/polyglot/go/),
   [PHP SDK](/docs/polyglot/php/), [Python SDK](/docs/polyglot/python/)
   або [Rust SDK](/docs/polyglot/rust/).
+- Переносите наявний застосунок Laravel? Скористайтеся посібником
+  [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
 - Порівняйте життєвий цикл, повідомлення, розклади, видимість і виконання
   worker у [можливостях клієнтів і worker](/docs/polyglot/cli-python-parity/).
 - Обслуговуйте відповідний runtime через
@@ -444,7 +582,8 @@ docker volume rm durable-workflow-quickstart
   [сумісність і маршрутизацію worker](/docs/polyglot/worker-compatibility-routing/)
   та [оновлення build ID](/docs/polyglot/worker-build-id-rollout/).
 
-[Набір перевірок відповідності платформи](/docs/platform-conformance/)
+Кваліфікацію випуску навмисно відокремлено від цього посібника першого
+успішного запуску. [Набір перевірок відповідності платформи](/docs/platform-conformance/)
 містить вимоги до перевірки випуску: точну матрицю артефактів, перевірки
 публічних джерел, повні журнали виконання, критерії реального часу,
 прибирання та машиночитаний контракт quickstart для сертифікації.

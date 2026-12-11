@@ -1,16 +1,18 @@
 ---
 sidebar_position: 2
 title: Schnellstart mit Durable Workflow 2.0
-description: Wählen Sie eine Laufzeitumgebung im Dienstmodus und schließen Sie einen ersten Workflow mit PHP, Python oder Rust ab.
+description: Starten Sie einen lokalen Durable Workflow Server und schließen Sie einen ersten Workflow mit Go, PHP, Python oder Rust ab.
 tags:
   - quickstart
   - getting-started
+  - Go
   - PHP
   - Python
   - Rust
 keywords:
   - Durable Workflow Schnellstart
   - Durable Workflow 2.0 Schnellstart
+  - Go-SDK Schnellstart
   - eigenständiges PHP-SDK
   - Python-SDK Schnellstart
   - Rust-SDK Schnellstart
@@ -25,7 +27,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 ## Bevor Sie beginnen {#before-you-begin}
 
-**Ziel:** Führen Sie einen Workflow im Dienstmodus aus und lesen Sie sein dauerhaft gespeichertes Ergebnis mit PHP, Python oder Rust.
+**Ziel:** Führen Sie einen Workflow im Dienstmodus aus und lesen Sie sein dauerhaft gespeichertes Ergebnis mit Go, PHP, Python oder Rust.
 
 **Zeitbedarf:** ungefähr 15 Minuten, sobald die Laufzeitumgebung verfügbar ist.
 
@@ -34,24 +36,33 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 **Voraussetzungen:**
 
 - `curl` und ein Terminal
-- eine Sprachumgebung: PHP 8.1+ mit Composer, Python 3.10+ oder Rust 1.86+
+- Docker für den lokalen, selbst betriebenen Weg
+- eine Sprachumgebung: Go 1.26 oder 1.27, PHP 8.1+ mit Composer,
+  Python 3.10+ oder Rust 1.86+
 
 Der Dienstmodus benötigt Laravel nicht.
 
-Im [Leitfaden zum Go-SDK](/docs/polyglot/go/#run-from-source) installieren Sie die Vorschau `v0.1.0` und führen den ersten Workflow auf einem lokalen Entwicklungsserver aus.
-[Qualifizierung der Vorschau](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+:::tip Sie kommen vom eingebetteten Laravel-Modus oder von Workflow v1?
 
-## 1. Eine Laufzeitumgebung im Dienstmodus wählen {#1-choose-your-service-mode-runtime}
+Dieser Schnellstart verwendet den Dienstmodus: Ihre Worker verbinden sich mit
+einem Durable Workflow Server. Die eingebettete Laravel-Bibliothek
+(`durable-workflow/workflow`) ist eingefroren. Sie erhält Sicherheitskorrekturen,
+aber keine neuen Funktionen. Um eine bestehende Laravel-Anwendung umzustellen,
+folgen Sie [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+Bereits laufende Workflows werden dort zu Ende ausgeführt, wo sie gestartet wurden.
 
-| Laufzeitumgebung | Wann sie passt | Nächster Schritt |
-| --- | --- | --- |
-| Selbst betriebener Server | Sie möchten die Laufzeitumgebung selbst betreiben oder dieses lokale Beispiel mit veröffentlichten Paketen und Images ausführen. | Folgen Sie den Docker- und `curl`-Schritten unten. Ab Server 3.52.1 aktiviert `DW_WATERLINE_ENABLED=true` die integrierte Waterline-Operatoroberfläche. |
+:::
 
-Das folgende Beispiel verwendet einen lokalen Server und benötigt weder ein Konto noch einen Quellcode-Checkout.
+## 1. Den lokalen Dienstmodus vorbereiten {#1-prepare-for-local-service-mode}
+
+Verwenden Sie den selbst betriebenen Server. Ab Server 3.52.1 aktiviert `DW_WATERLINE_ENABLED=true` die integrierte Waterline-Operatoroberfläche.
+
+Der folgende ausführbare Quellcode verwendet einen lokalen, selbst betriebenen
+Server und lässt sich daher ohne Konto und ohne Quellcode-Checkout ausprobieren.
 
 ## 2. Den lokalen Server starten {#2-start-the-local-server}
 
-Für den Selbstbetrieb klappen Sie die festgelegte Konfiguration auf und führen sie aus. Sie startet einen nativen Server ohne Quellcode mit SQLite und einem Entwicklungstoken.
+Klappen Sie die festgelegte Konfiguration auf und führen Sie sie aus. Sie startet einen nativen Server ohne Quellcode mit SQLite und einem Entwicklungstoken.
 
 <details>
 <summary>Das festgelegte Server-Image starten</summary>
@@ -78,8 +89,8 @@ curl -H "Authorization: Bearer $DW_AUTH_TOKEN" \
 </details>
 
 Die API ist nur an die Loopback-Adresse dieses Rechners gebunden. `dev-token`
-ist ausschließlich für dieses lokale Beispiel gedacht. Für Fernzugriff nutzen
-Sie die [Compose-Bereitstellung](/docs/polyglot/server/#published-image--compose)
+ist ausschließlich für dieses lokale Beispiel gedacht. Für gezielten Fernzugriff
+nutzen Sie die [Compose-Bereitstellung](/docs/polyglot/server/#published-image--compose)
 mit eigenen Zugangsdaten, TLS und Netzwerkzugriffskontrollen.
 
 Der native Server ist ein einzelner Prozess. Beim ersten Start legt er sein
@@ -93,12 +104,143 @@ verweigert der Server den Start.
 
 ## 3. Eine Sprache wählen {#choose-one-language}
 
-Alle drei offiziellen SDKs stehen gleichberechtigt zur Verfügung. Es wird nur der gewählte Tab angezeigt, damit Sie einem Beispiel folgen können.
+Jeder Tab führt denselben Begrüßungs-Workflow gegen den Server aus, den Sie
+gerade gestartet haben. Es wird nur der gewählte Tab angezeigt, damit Sie einem
+Weg folgen können, ohne an den anderen Programmen vorbeiscrollen zu müssen.
 
 <Tabs groupId="quickstart-language" className="quickstart-language-tabs">
-<TabItem value="php" label="PHP" default>
+<TabItem value="go" label="Go" default>
 
-Voraussetzungen: PHP 8.1 oder neuer und Composer. Dieser Weg verwendet das frameworkunabhängige Paket `durable-workflow/sdk`, nicht die eingebettete Laravel-Engine.
+Voraussetzungen: Go 1.26 oder 1.27. Das Go-SDK ist eine Vorschau: Seine API kann
+sich vor v1 noch ändern. Dieses Beispiel führt einen Worker und einen Client in
+einem Go-Prozess aus.
+
+1. **Das SDK installieren.**
+
+<!-- docs-example id="quickstart.go.install" -->
+```bash
+mkdir durable-workflow-go-quickstart
+cd durable-workflow-go-quickstart
+go mod init durable-workflow-go-quickstart
+go get go.durable-workflow.com/sdk@v0.33.1
+```
+
+2. **Worker und Client erstellen und ausführen.** Klappen Sie das vollständige Programm auf. Der abschließende Befehl kompiliert und startet es.
+
+<details>
+<summary>Vollständiger ausführbarer Go-Quellcode</summary>
+
+<!-- docs-example id="quickstart.go.greeter" -->
+```bash
+cat > main.go <<'GO'
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/json"
+	"fmt"
+	"log"
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type greetInput struct {
+	Name string `json:"name"`
+}
+
+type greeting struct {
+	Greeting string `json:"greeting"`
+	Language string `json:"language"`
+}
+
+var (
+	greeter = dw.Workflow[greetInput, greeting]("quickstart.greeter")
+	greet   = dw.Activity[greetInput, greeting]("quickstart.greet")
+)
+
+func main() {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	const endpoint, token, taskQueue = "http://localhost:8080", "dev-token", "quickstart-go"
+
+	var registry worker.Registry
+	if err := worker.RegisterActivity(&registry, greet,
+		func(_ context.Context, input greetInput) (greeting, error) {
+			return greeting{Greeting: "Hello, " + input.Name + "!", Language: "go"}, nil
+		}); err != nil {
+		log.Fatal(err)
+	}
+	if err := worker.RegisterWorkflow(&registry, greeter,
+		func(ctx workflow.Context, input greetInput) (greeting, error) {
+			return workflow.CallActivity(ctx, greet, input)
+		}); err != nil {
+		log.Fatal(err)
+	}
+
+	w := worker.New(&registry, worker.RegistrationConfig{
+		Endpoint: endpoint, Token: token, TaskQueue: taskQueue,
+		WorkerID: "quickstart-go-worker",
+	})
+	go func() {
+		if err := w.Run(ctx); err != nil && ctx.Err() == nil {
+			log.Print(err)
+		}
+	}()
+	defer w.Stop(context.Background())
+
+	sdk, err := client.New(client.Config{Endpoint: endpoint, Token: token})
+	if err != nil {
+		log.Fatal(err)
+	}
+	handle, err := client.Start(ctx, sdk, greeter, client.StartOptions{
+		WorkflowID: "quickstart-go-greeter-" + rand.Text()[:8],
+		TaskQueue:  taskQueue,
+	}, greetInput{Name: "Go"})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	result, err := handle.Result(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+	execution, err := handle.Describe(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	encoded, err := json.Marshal(result)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("workflow_id=%s\n", execution.WorkflowID)
+	fmt.Printf("status=%s\n", execution.Status)
+	fmt.Printf("result=%s\n", encoded)
+}
+GO
+
+go run .
+```
+
+</details>
+
+**Erwartetes Ergebnis:** `status=completed` und ein JSON-Ergebnis mit
+`"greeting":"Hello, Go!"`. Das Programm wartet auf das Workflow-Ergebnis und
+liest dann den dauerhaften Status des Laufs vom Server, bevor es seinen Worker
+beendet.
+
+Fahren Sie mit dem [Go-SDK-Leitfaden](/docs/polyglot/go/) fort.
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+Voraussetzungen: PHP 8.1 oder neuer und Composer. Dies ist das frameworkunabhängige Paket `durable-workflow/sdk`.
 
 1. **Das SDK installieren.**
 
@@ -211,7 +353,7 @@ Voraussetzungen: Python 3.10 oder neuer. Worker und Client laufen im selben Proz
 
 1. **Das SDK installieren.**
 
-   Verwenden Sie die <PythonPackageReleaseLink authority="qualified">stabile Python-SDK-Version</PythonPackageReleaseLink> aus dem gemeinsamen Versionsmanifest. Die erzeugte exakte Paketanforderung hält dieses ausführbare Beispiel auf der dokumentierten stabilen Version.
+   Verwenden Sie die <PythonPackageReleaseLink authority="qualified">stabile Python-SDK-Version</PythonPackageReleaseLink> aus dem oben genannten Manifest. Die erzeugte exakte Paketanforderung hält dieses ausführbare Beispiel auf der dokumentierten stabilen Versionslinie.
 
 <!-- docs-example id="quickstart.python.install" -->
 ```bash
@@ -394,7 +536,7 @@ Fahren Sie mit dem [Rust-SDK-Leitfaden](/docs/polyglot/rust/) fort.
 
 ## 4. Den lokalen Server entfernen {#4-clean-up-the-local-server}
 
-Für das lokale Beispiel:
+Entfernen Sie den lokalen Server:
 
 ```bash
 docker rm -f durable-workflow-server
@@ -404,8 +546,15 @@ docker volume rm durable-workflow-quickstart
 ## Nächste Schritte {#next-steps}
 
 - Prüfen Sie im [Funktionsindex](/docs/capabilities/) die unterstützten Funktionen Ihrer Laufzeitumgebung und Ihres SDKs.
-- Lesen Sie den Leitfaden zum [PHP-SDK](/docs/polyglot/php/), [Python-SDK](/docs/polyglot/python/) oder [Rust-SDK](/docs/polyglot/rust/).
+- Lesen Sie den Leitfaden zum [Go-SDK](/docs/polyglot/go/),
+  [PHP-SDK](/docs/polyglot/php/), [Python-SDK](/docs/polyglot/python/) oder
+  [Rust-SDK](/docs/polyglot/rust/) im Dienstmodus.
+- Sie stellen eine bestehende Laravel-Anwendung um? Folgen Sie
+  [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
 - Vergleichen Sie Lebenszyklus, Nachrichten, Zeitpläne, Sichtbarkeit und Worker-Ausführung unter [Client- und Worker-Funktionen](/docs/polyglot/cli-python-parity/).
+- Betreiben Sie die passende Laufzeitumgebung mit dem
+  [selbst gehosteten Server](/docs/polyglot/server/) und ergänzen Sie die
+  [CLI](/docs/polyglot/cli/), wenn Shell-Automatisierung hilfreich ist.
 - Planen Sie sichere Worker-Bereitstellungen mit [Worker-Kompatibilität und Routing](/docs/polyglot/worker-compatibility-routing/) sowie [Build-ID-Rollouts](/docs/polyglot/worker-build-id-rollout/).
 
-Die Veröffentlichungsqualifikation ist vom ersten erfolgreichen Workflow getrennt. Die [Plattform-Konformitätssuite](/docs/platform-conformance/) enthält die exakte Artefaktmatrix, Quellcodeprüfungen, vollständige Ausführungsprotokolle, Zeitkriterien, Bereinigung und den maschinenlesbaren Schnellstartvertrag für die Zertifizierung.
+Die Veröffentlichungsqualifikation ist bewusst von diesem Leitfaden für den ersten Erfolg getrennt. Die [Plattform-Konformitätssuite](/docs/platform-conformance/) enthält die exakte Artefaktmatrix, Prüfungen der öffentlichen Quellen, vollständige Ausführungsprotokolle, Zeitkriterien, Bereinigung und den maschinenlesbaren Schnellstartvertrag für die Zertifizierung.

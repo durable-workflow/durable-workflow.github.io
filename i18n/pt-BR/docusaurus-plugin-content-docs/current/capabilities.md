@@ -1,14 +1,14 @@
 ---
 sidebar_position: 2
 title: Índice de capacidades 2.0
-description: Índice de SDKs no modo de serviço, runtime embutido, protocolos e capacidades do Durable Workflow 2.0.
+description: Canais do modo de serviço, versões mínimas dos SDKs, contratos de protocolo e índice de capacidades do Durable Workflow 2.0 para Go, PHP, Python e Rust.
 tags:
   - capabilities
   - compatibility
   - polyglot
 keywords:
   - capacidades Durable Workflow 2.0
-  - SDK PHP Python Rust
+  - SDK Go PHP Python Rust
   - prévia do SDK Go
   - matriz de recursos da engine de workflow
   - versões mínimas exatas dos recursos
@@ -17,43 +17,40 @@ keywords:
 # Índice de capacidades do Durable Workflow 2.0 {#durable-workflow-20-capability-index}
 
 Este é o índice de capacidades da linha estável Durable Workflow 2.0.
+O Durable Workflow funciona no modo de serviço: um Server auto-hospedado é
+responsável pelo estado durável, e workers em qualquer linguagem suportada se
+conectam a ele por HTTP.
 
-## Canal suportado para instalação {#supported-installable-channel}
+## Canais suportados para instalação {#supported-installable-channels}
 
 As identidades exatas dos artefatos pertencem aos registros de pacotes e aos
 metadados de release, não a este resumo de capacidades.
 
 | Interface | Canal suportado | Papel neste índice |
 | --- | --- | --- |
+| Server | 2.0 estável | Runtime nativo auto-hospedado para os protocolos v2 do plano de controle e de workers. |
 | CLI | 2.0 estável | Cliente de operação e diagnóstico legível por máquina. |
-| SDK Go | Prévia `v0.1.0` | Cliente e worker de workflows/atividades `go.durable-workflow.com/sdk` no modo de serviço para um Server nativo auto-hospedado. Não deve ser usado em produção. Exige Go 1.26 ou 1.27. |
-| SDK PHP | 2.0 estável | |
-| Engine Laravel embutida | 2.0 estável | Modo de implantação separado dentro da aplicação com `durable-workflow/workflow`, com seu próprio runtime de autoria, engine de persistência, filas e replay. |
-| SDK Python | 2.0 estável | |
-| SDK Rust | 2.0 estável | |
-| Server | 2.0 estável | Runtime auto-hospedado, implementado em PHP e neutro em relação à linguagem, para os protocolos v2 do plano de controle e de workers. |
-| Waterline | 2.0 estável | Integrado ao Server a partir da 3.52.1, desativado por padrão. O pacote Composer 2.x embutido está congelado: correções de segurança, sem novos recursos. A imagem de serviço `durableworkflow/waterline` está obsoleta, com correções de segurança até 2027-06-30; consulte o [guia de migração](/docs/waterline-migration/). |
+| SDK Go | Prévia `v0.33.1` | Cliente e worker de workflows/atividades `go.durable-workflow.com/sdk` no modo de serviço para um Server nativo auto-hospedado. Não deve ser usado em produção. Exige Go 1.26 ou 1.27. |
+| SDK PHP | 2.0 estável | Cliente e worker no modo de serviço, independentes de framework, com pontes para Laravel e Symfony. |
+| SDK Python | 2.0 estável | Cliente e worker no modo de serviço. |
+| SDK Rust | 2.0 estável | Cliente e worker no modo de serviço. |
+| Waterline | 2.0 estável | Interface de operação integrada ao Server a partir da 3.52.1, desativada por padrão. A imagem de serviço `durableworkflow/waterline` está obsoleta, com correções de segurança até 2027-06-30; consulte o [guia de migração](/docs/waterline-migration/). |
 
-PHP, Python e Rust são as três linguagens com SDKs oficiais no modo de serviço. Eles compartilham nomes de tipo estáveis em string,
-um modelo de comandos/histórico duráveis, plano de controle versão `2`,
-protocolo de workers versão principal `1` e o envelope público de payload. Rust é um SDK de workflows: executa código determinístico de workflow,
-atividades e serviços de worker, não apenas chamadas brutas de protocolo. Python combina autoria de workflows com interfaces de cliente para namespaces,
-agendamentos, workers, filas, histórico, reparo e outras operações.
+PHP, Python e Rust são as três linguagens estáveis com SDKs oficiais no modo
+de serviço. Eles compartilham nomes de tipo estáveis em string, um modelo de
+comandos/histórico duráveis, plano de controle versão `2`, protocolo de
+workers versão principal `1` e o envelope público de payload. Rust é um SDK de
+workflows: executa código determinístico de workflow, atividades e serviços de
+worker, não apenas chamadas brutas de protocolo. Python combina autoria de
+workflows com interfaces de cliente para namespaces, agendamentos, workers,
+filas, histórico, reparo e outras operações.
 
-Go `v0.1.0` está disponível como prévia para desenvolvimento e avaliação. O
-[guia do SDK Go](/docs/polyglot/go/) descreve o que ele suporta hoje:
-workflows e atividades tipados, temporizadores duráveis, sinais, condições,
-consultas, atualizações, efeitos colaterais, continue-as-new, pedidos de
-cancelamento cooperativo, heartbeats de atividade, replay offline e as
-métricas compartilhadas. Ele ainda não oferece workflows filhos, grupos
-paralelos, marcadores de versão, sagas, opções de atividade nem streams de
-workflow, e as linhas abaixo não o abrangem.
+O SDK Go `v0.33.1` é uma prévia para desenvolvimento e avaliação. Ele usa os
+mesmos protocolos e o mesmo formato de payload, então um worker Go troca
+entradas e resultados com workers PHP, Python e Rust. O
+[guia do SDK Go](/docs/polyglot/go/) descreve o que ele suporta hoje e o que
+ainda não oferece; as linhas abaixo não o abrangem.
 [Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
-
-O modo Laravel embutido continua sendo uma implantação PHP separada dentro
-da aplicação; ele não é necessário para clientes ou workers PHP no modo de
-serviço. O SDK PHP independente de framework tem versionamento próprio,
-separado da engine Laravel embutida.
 
 As evidências de capacidade
 abaixo se aplicam somente quando o runtime selecionado anuncia o contrato exigido.
@@ -68,42 +65,55 @@ selecionado determinam a compatibilidade. Consulte
 [Compatibilidade de versões](/docs/compatibility/) e
 [Protocolo de workers](/docs/polyglot/worker-protocol/).
 
+## Implantações existentes embutidas ou v1 {#existing-embedded-or-v1-deployments}
+
+A biblioteca Laravel embutida (`durable-workflow/workflow`) e o Workflow v1 não
+são canais do modo de serviço, e este índice não os abrange. A biblioteca está
+congelada: recebe correções de segurança, mas nenhum recurso novo, e nada é
+removido para os usuários existentes. Para migrar uma aplicação existente para
+o modo de serviço, siga
+[Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/). O
+[runbook de migração do modo embutido para o Server](/docs/polyglot/embedded-to-server/)
+cobre as etapas do lado do Server, incluindo a importação de execuções
+embutidas elegíveis.
+
 ## Capacidades e versões mínimas dos SDKs {#capability-and-sdk-floors}
 
-"Embutido" significa que uma aplicação
-Laravel é responsável pelo runtime em processo. A coluna dos SDKs registra
-deliberadamente as diferenças; uma entrada em branco ou limitada não implica paridade.
+Cada linha descreve o modo de serviço: um Server auto-hospedado é responsável
+pelo runtime, e workers dos SDKs oficiais executam o código de workflows e
+atividades. A coluna dos SDKs registra deliberadamente as diferenças; uma
+entrada em branco ou limitada não implica paridade.
 
 | Capacidade | Contrato atual 2.0 e versão mínima oficial | Evidências explícitas 2.0 |
 | --- | --- | --- |
-| Workflows | Workers remotos PHP, Python e Rust permitem criar workflows determinísticos; a autoria em Laravel embutido usa o pacote Workflow. | [Autoria de workflows](/docs/defining-workflows/workflows/), [SDK PHP](/docs/polyglot/php/), [SDK Python](/docs/polyglot/python/), [SDK Rust](/docs/polyglot/rust/) |
-| Atividades e serviços | A engine embutida e os três SDKs no modo de serviço permitem criar atividades. Workflows e atividades Rust executam em serviços oficiais de worker; Python e PHP também expõem clientes oficiais de controle/serviço. | [Atividades](/docs/defining-workflows/activities/), [SDK PHP](/docs/polyglot/php/), [Execução de atividades](/docs/features/activity-execution-model/), [Execução externa](/docs/polyglot/external-execution/) |
-| Chamadas de serviço entre namespaces | PHP embarcado, PHP SDK e Python SDK criam operações de serviço duráveis registradas com espera por conclusão ou somente admissão e resultados registrados. O namespace de destino no PHP serviço usa atualmente a opção de array `namespace`. A autoria de chamadas Rust está indisponível até [sdk-rust #86](https://github.com/durable-workflow/sdk-rust/issues/86). | [Autoria embarcada](/docs/features/service-operations/), [Catálogo compartilhado e suporte dos SDKs](/docs/polyglot/service-operations/) |
-| Sinais | A mutação durável assíncrona está disponível nas interfaces de workflow PHP, Python e Rust em suas versões mínimas atuais. | [Sinais](/docs/features/signals/), [SDK Python](/docs/polyglot/python/), [SDK Rust](/docs/polyglot/rust/) |
-| Consultas | Há suporte a consultas somente leitura por replay. PHP, Python e Rust expõem handlers/clientes de consulta; tarefas de consulta por replay em Rust exigem protocolo de workers `1.8` ou mais recente. | [Consultas](/docs/features/queries/), [SDK Python](/docs/polyglot/python/), [SDK Rust](/docs/polyglot/rust/) |
-| Atualizações | PHP, Python e Rust expõem interfaces de cliente e handlers de atualização nos workers. Validadores declarados em Python usam validação síncrona antes da aceitação quando a descoberta do Server anuncia esse contrato exato: a aceitação ocorre após aprovação, enquanto rejeição, perda do worker, tempo limite e conclusão impedida por fencing falham explicitamente. PHP e Rust não expõem autoria de validadores e não declaram validadores. | [Atualizações](/docs/features/updates/), [SDK Python](/docs/polyglot/python/), [SDK Rust](/docs/polyglot/rust/#workflow-updates) |
-| Temporizadores | Temporizadores duráveis mantidos pelo runtime de serviço são reproduzidos no replay em PHP, Python e Rust. | [Temporizadores](/docs/features/timers/), [SDK Rust](/docs/polyglot/rust/) |
-| Novas tentativas | A política durável de novas tentativas de atividades é registrada com o comando. PHP, Python e Rust expõem opções de novas tentativas de atividades nas versões mínimas atuais. | [Falhas e recuperação](/docs/failures-and-recovery/), [SDK Python](/docs/polyglot/python/), [SDK Rust](/docs/polyglot/rust/) |
-| Tempos limite | | [Tempos limite](/docs/features/timeouts/), [SDK Rust](/docs/polyglot/rust/) |
-| Workflows filhos | PHP, Python e Rust iniciam e aguardam filhos duráveis. A identidade de tipo entre linguagens é uma string estável, e os payloads dos filhos usam o envelope compartilhado. | [Workflows filhos](/docs/features/child-workflows/), [SDK Python](/docs/polyglot/python/) |
-| Composição paralela determinística | `all()`/`parallel()` em PHP, list-yield aninhado em Python e `WorkflowContext::parallel()`/`join()` em Rust agendam grupos de atividades, workflows filhos, temporizadores, grupos mistos e aninhados por comandos comuns. Os três publicam metadados compartilhados de identidade/caminho de grupo e restauram resultados na ordem aninhada da entrada. | [Concorrência](/docs/features/concurrency/), [SDK Python](/docs/polyglot/python/#fan-out), [SDK Rust](/docs/polyglot/rust/#deterministic-parallel-groups) |
-| <span id="durable-first-completion-selection-capability">Seleção durável da primeira conclusão</span> | PHP embutido e os SDKs de serviço PHP, Python e Rust iniciam membros independentes de atividade, workflow filho, temporizador, espera por entrada externa e grupo aninhado. Um vencedor é persistido com identidade estável de membro; os demais continuam e mantêm handles para aguardar/cancelar. | [Concorrência](/docs/features/concurrency/#first-completion-selection), [SDK Python](/docs/polyglot/python/#first-completion-selection), [SDK Rust](/docs/polyglot/rust/#durable-first-completion-selection) |
-| Compensação de sagas | Os auxiliares Saga do PHP, `WorkflowContext.saga()` do Python e `WorkflowContext::saga()` do Rust registram compensações duráveis após o sucesso da operação principal e as executam sequencialmente em ordem inversa por padrão. Python e Rust param na primeira falha de compensação e preservam tanto a falha inicial quanto a de compensação; PHP também expõe políticas opcionais de paralelismo e continuação após erro. | [Sagas](/docs/features/sagas/), [SDK Python](/docs/polyglot/python/#saga-compensation), [SDK Rust](/docs/polyglot/rust/#saga-compensation) |
-| Cancelamento | Laravel embutido e PHP, Python e Rust no modo de serviço aceitam solicitações de cancelamento cooperativo com uma identidade raiz, prazo imutável e limpeza limitada em workers com habilitação explícita. O cancelamento terminal imediato continua disponível com segurança para a execução selecionada e resultados tipados. | [Cancelar e terminar](/docs/features/cancel-and-terminate/), [Cancelamento no modo de serviço](/docs/polyglot/cancellation/), [SDK Rust](/docs/polyglot/rust/) |
-| Término forçado | | [Cancelar e terminar](/docs/features/cancel-and-terminate/), [API do Server](/docs/polyglot/server-api-reference/) |
-| Efeitos colaterais | PHP, Python e Rust registram valores não determinísticos exatamente uma vez e decodificam o valor registrado no replay. | [Efeitos colaterais](/docs/features/side-effects/), [SDK Python](/docs/polyglot/python/), [SDK Rust](/docs/polyglot/rust/) |
+| Workflows | Workers remotos PHP, Python e Rust permitem criar workflows determinísticos. | [SDK PHP](/docs/polyglot/php/), [SDK Python](/docs/polyglot/python/), [SDK Rust](/docs/polyglot/rust/) |
+| Atividades e serviços | Os três SDKs no modo de serviço permitem criar atividades. Workflows e atividades Rust executam em serviços oficiais de worker; Python e PHP também expõem clientes oficiais de controle/serviço. | [Opções de atividade entre SDKs](/docs/polyglot/activity-options/), [SDK PHP](/docs/polyglot/php/), [Execução externa](/docs/polyglot/external-execution/) |
+| Chamadas de serviço entre namespaces | O SDK PHP e o SDK Python criam operações de serviço duráveis registradas com espera por conclusão ou somente admissão e resultados registrados. O namespace de destino no PHP em modo de serviço usa atualmente a opção de array `namespace`. A autoria de chamadas Rust está indisponível até [sdk-rust #86](https://github.com/durable-workflow/sdk-rust/issues/86). | [Catálogo compartilhado e suporte dos SDKs](/docs/polyglot/service-operations/) |
+| Sinais | A mutação durável assíncrona está disponível nas interfaces de workflow PHP, Python e Rust em suas versões mínimas atuais. | [Sinais de workflow](/docs/polyglot/workflow-signals/), [SDK Python](/docs/polyglot/python/), [SDK Rust](/docs/polyglot/rust/) |
+| Consultas | Há suporte a consultas somente leitura por replay. PHP, Python e Rust expõem handlers/clientes de consulta; tarefas de consulta por replay em Rust exigem protocolo de workers `1.8` ou mais recente. | [SDK PHP](/docs/polyglot/php/), [SDK Python](/docs/polyglot/python/), [SDK Rust](/docs/polyglot/rust/) |
+| Atualizações | PHP, Python e Rust expõem interfaces de cliente e handlers de atualização nos workers. Validadores declarados em Python usam validação síncrona antes da aceitação quando a descoberta do Server anuncia esse contrato exato: a aceitação ocorre após aprovação, enquanto rejeição, perda do worker, tempo limite e conclusão impedida por fencing falham explicitamente. PHP e Rust não expõem autoria de validadores e não declaram validadores. | [SDK Python](/docs/polyglot/python/), [SDK Rust](/docs/polyglot/rust/#workflow-updates) |
+| Temporizadores | Temporizadores duráveis mantidos pelo runtime de serviço são reproduzidos no replay em PHP, Python e Rust. | [Durações no SDK PHP](/docs/polyglot/php/#durations), [SDK Rust](/docs/polyglot/rust/) |
+| Novas tentativas | A política durável de novas tentativas de atividades é registrada com o comando. PHP, Python e Rust expõem opções de novas tentativas de atividades nas versões mínimas atuais. | [Opções de atividade entre SDKs](/docs/polyglot/activity-options/), [SDK Python](/docs/polyglot/python/), [SDK Rust](/docs/polyglot/rust/) |
+| Tempos limite | Os runtimes do modo de serviço no Server auto-hospedado aplicam as famílias de tempo limite de atividades e de workflows. Rust inclui opções de atividade e prazos de execução/início de execução de workflow. | [Opções de atividade entre SDKs](/docs/polyglot/activity-options/), [SDK Rust](/docs/polyglot/rust/) |
+| Workflows filhos | PHP, Python e Rust iniciam e aguardam filhos duráveis. A identidade de tipo entre linguagens é uma string estável, e os payloads dos filhos usam o envelope compartilhado. | [SDK Python](/docs/polyglot/python/), [SDK Rust](/docs/polyglot/rust/) |
+| Composição paralela determinística | `all()`/`parallel()` em PHP, list-yield aninhado em Python e `WorkflowContext::parallel()`/`join()` em Rust agendam grupos de atividades, workflows filhos, temporizadores, grupos mistos e aninhados por comandos comuns. Os três publicam metadados compartilhados de identidade/caminho de grupo e restauram resultados na ordem aninhada da entrada. | [SDK Python](/docs/polyglot/python/#fan-out), [SDK Rust](/docs/polyglot/rust/#deterministic-parallel-groups) |
+| <span id="durable-first-completion-selection-capability">Seleção durável da primeira conclusão</span> | Os SDKs de serviço PHP, Python e Rust iniciam membros independentes de atividade, workflow filho, temporizador, espera por entrada externa e grupo aninhado. Um vencedor é persistido com identidade estável de membro; os demais continuam e mantêm handles para aguardar/cancelar. | [SDK PHP](/docs/polyglot/php/#first-completion-selection), [SDK Python](/docs/polyglot/python/#first-completion-selection), [SDK Rust](/docs/polyglot/rust/#durable-first-completion-selection) |
+| Compensação de sagas | Os auxiliares Saga do PHP, `WorkflowContext.saga()` do Python e `WorkflowContext::saga()` do Rust registram compensações duráveis após o sucesso da operação principal e as executam sequencialmente em ordem inversa por padrão. Python e Rust param na primeira falha de compensação e preservam tanto a falha inicial quanto a de compensação; PHP também expõe políticas opcionais de paralelismo e continuação após erro. | [SDK Python](/docs/polyglot/python/#saga-compensation), [SDK Rust](/docs/polyglot/rust/#saga-compensation) |
+| Cancelamento | PHP, Python e Rust no modo de serviço aceitam solicitações de cancelamento cooperativo com uma identidade raiz, prazo imutável e limpeza limitada em workers com habilitação explícita. O cancelamento terminal imediato continua disponível com segurança para a execução selecionada e resultados tipados. | [Cancelamento no modo de serviço](/docs/polyglot/cancellation/), [SDK Rust](/docs/polyglot/rust/) |
+| Término forçado | O término forçado encerra uma execução imediatamente com um resultado terminal distinto; ele é exposto pelos runtimes do Server auto-hospedado e pelas interfaces de controle da CLI, de PHP, de Python e de Rust. | [API do Server](/docs/polyglot/server-api-reference/), [Referência da CLI](/docs/polyglot/cli-reference/) |
+| Efeitos colaterais | PHP, Python e Rust registram valores não determinísticos exatamente uma vez e decodificam o valor registrado no replay. | [SDK Python](/docs/polyglot/python/), [SDK Rust](/docs/polyglot/rust/) |
 | Workflow Streams | PHP, Python e Rust expõem operações tipadas de listagem, descrição, assinatura/retomada por offset, acréscimo, fechamento e erro para fluxos de saída pertencentes ao Server e limitados a uma execução. Os três permitem emissões seguras para replay a partir de uma identidade durável de comando. Python resolve payloads externos com seu driver de armazenamento configurado; PHP e Rust preservam referências opacas. | [Workflow Streams](/docs/polyglot/workflow-streams/), [matriz exata de SDKs](/workflow-stream-capabilities.json), [cenários de runtime](/platform-conformance/workflow-stream-runtime-scenarios.json) |
-| Marcadores de versão | PHP, Python e Rust expõem marcadores duráveis de versão para evolução compatível do código. | [Versionamento](/docs/features/versioning/), [SDK Python](/docs/polyglot/python/), [SDK Rust](/docs/polyglot/rust/) |
-| Replay determinístico | Workers de workflow PHP, Python e Rust reconstroem decisões pelo histórico durável e relatam não determinismo tipado, em vez de executar novamente o trabalho externo. | [Garantias de execução](/docs/constraints/execution-guarantees/), [Conformidade da plataforma](/docs/platform-conformance/), [SDK Rust](/docs/polyglot/rust/) |
-| Agendamentos | | [Agendamentos](/docs/features/schedules/), [Referência da CLI](/docs/polyglot/cli-reference/), [SDK Python](/docs/polyglot/python/) |
+| Marcadores de versão | PHP, Python e Rust expõem marcadores duráveis de versão para evolução compatível do código. | [Implantação por build ID de workers](/docs/polyglot/worker-build-id-rollout/), [SDK Python](/docs/polyglot/python/), [SDK Rust](/docs/polyglot/rust/) |
+| Replay determinístico | Workers de workflow PHP, Python e Rust reconstroem decisões pelo histórico durável e relatam não determinismo tipado, em vez de executar novamente o trabalho externo. | [Protocolo de workers](/docs/polyglot/worker-protocol/), [Conformidade da plataforma](/docs/platform-conformance/), [SDK Rust](/docs/polyglot/rust/) |
+| Agendamentos | Os runtimes do Server auto-hospedado são responsáveis pelos agendamentos duráveis. PHP, Python e a CLI expõem operações de agendamento. Rust não declara uma API de gerenciamento de agendamentos. | [Referência da CLI](/docs/polyglot/cli-reference/), [SDK Python](/docs/polyglot/python/#schedules) |
 | Namespaces | Runtimes no modo de serviço são limitados por namespace. Clientes PHP/Python e CLI gerenciam namespaces onde o runtime selecionado expõe a operação; workers/clientes Rust usam um namespace, mas não declaram administração de namespaces na versão mínima atual. | [Namespace, autenticação e workers](/docs/polyglot/namespace-auth-workers/), [API do Server](/docs/polyglot/server-api-reference/) |
-| Atributos de busca | | [Atributos de busca](/docs/features/search-attributes/), [SDK Python](/docs/polyglot/python/) |
+| Atributos de busca | Os runtimes do Server auto-hospedado indexam atributos de busca tipados. PHP e Python expõem interfaces de autoria/controle; a CLI e as APIs de operação expõem descoberta e filtragem estruturadas. | [Linguagem de consulta de visibilidade](/docs/polyglot/visibility-query-language/), [SDK Python](/docs/polyglot/python/#search-attributes) |
 | Compatibilidade de workers | SDKs registram runtime, versão do SDK, build ID, tipos suportados, versão de protocolo e capacidade; o servidor publica versões aceitas e fatos de roteamento. | [Compatibilidade](/docs/compatibility/), [Compatibilidade e roteamento de workers](/docs/polyglot/worker-compatibility-routing/) |
-| Atividades locais | Disponíveis em Laravel embutido, nos SDKs de serviço PHP e Python e no SDK Rust 3.1.0 com habilitação explícita no worker. | [Execução de atividades embutida](/docs/features/activity-execution-model/), [Matriz de suporte no modo de serviço](/docs/polyglot/portable-worker-affinity/) |
-| Sessões de worker | Disponíveis em Laravel embutido, nos SDKs de serviço PHP e Python e no SDK Rust 3.2.0 com habilitação explícita no worker. | [Sessões de worker](/docs/features/worker-sessions/), [Matriz de suporte no modo de serviço](/docs/polyglot/portable-worker-affinity/) |
-| Execução sticky | Disponível em Laravel embutido e no SDK de serviço PHP. Python e Rust também oferecem caches opcionais de histórico com tamanho limitado e habilitação explícita no worker. Todo worker deve preservar o comportamento correto de replay a frio. | [Execução sticky](/docs/features/sticky-execution/), [Matriz de suporte no modo de serviço](/docs/polyglot/portable-worker-affinity/) |
+| Atividades locais | Disponíveis nos SDKs de serviço PHP e Python e no SDK Rust 3.1.0 com habilitação explícita no worker. | [Matriz de suporte no modo de serviço](/docs/polyglot/portable-worker-affinity/) |
+| Sessões de worker | Disponíveis nos SDKs de serviço PHP e Python e no SDK Rust 3.2.0 com habilitação explícita no worker. | [Matriz de suporte no modo de serviço](/docs/polyglot/portable-worker-affinity/), [SDK Python](/docs/polyglot/python/#worker-sessions) |
+| Execução sticky | Disponível no SDK de serviço PHP. Python e Rust também oferecem caches opcionais de histórico com tamanho limitado e habilitação explícita no worker. Todo worker deve preservar o comportamento correto de replay a frio. | [Matriz de suporte no modo de serviço](/docs/polyglot/portable-worker-affinity/) |
 | Interoperabilidade de codecs | PHP, Python e Rust usam o envelope público `codec` + `blob` e um esquema recursivo fixo Avro Value. Variantes nomeadas preservam inteiros versus doubles, texto versus bytes, booleanos versus inteiros e listas versus mapas. | [Protocolo Avro Value](/docs/polyglot/avro-value-protocol/), [Protocolo de workers](/docs/polyglot/worker-protocol/), [SDK Rust](/docs/polyglot/rust/) |
-| Diagnósticos | | [Monitoramento](/docs/monitoring/), [Referência da CLI](/docs/polyglot/cli-reference/), [API do operador Waterline](/docs/waterline-operator-api/) |
+| Diagnósticos | O Server, a CLI, os clientes dos SDKs e o Waterline expõem o histórico da execução, o estado de tarefas e workers e falhas tipadas. | [Monitoramento](/docs/monitoring/), [Referência da CLI](/docs/polyglot/cli-reference/), [API do operador Waterline](/docs/waterline-operator-api/) |
 | Ferramentas para agentes | Descobrir -> Alterar -> Executar -> Diagnosticar -> Reparar está disponível por manifestos públicos, esquemas, operações HTTP, JSON da CLI, clientes dos SDKs, histórico/diagnósticos tipados e mutações seguras. MCP é uma interface opcional, não a definição. | [Contrato de ferramentas para agentes](/docs/agent-tooling-contract/), [Ciclo operacional do agente](/docs/agent-operating-loop/) |
 
 ## Limites de interoperabilidade de payloads {#payload-interoperability-boundary}

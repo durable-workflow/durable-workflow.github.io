@@ -6,15 +6,20 @@ description: Eine eingebettete Laravel-v2-Bereitstellung zum eigenständigen Dur
 
 # Migration von eingebettetem Betrieb zu Server {#embedded-to-server-migration}
 
-Dieser Leitfaden richtet sich an Teams, die Durable Workflow v2 bereits in
-einer Laravel-Anwendung betreiben und neuen Workflow-Verkehr zum eigenständigen
-Server verlagern. Läuft die Anwendung noch auf v1, beginnen Sie mit
-[Migration zu 2.0](/docs/migration) und lassen Sie bestehende v1-Läufe bis zum
-Abschluss auf der v1-Engine.
+Dies ist die serverseitige Betriebsanleitung für den Wechsel einer eingebetteten
+Laravel-Bereitstellung (`durable-workflow/workflow`) in den Dienstmodus. Die
+eingebettete Bibliothek ist eingefroren: Sie erhält Sicherheitskorrekturen, aber
+keine neuen Funktionen.
 
-Lesen Sie zuerst [Laravel-Einstieg und Laufzeitwechsel](/docs/laravel-adoption/),
-wenn das Ziel noch offen ist oder die Laravel-Framework-Integration Teil der
-Entscheidung ist.
+Beginnen Sie mit [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+Dort werden beide Ausgangspunkte, Workflow v1 und eingebettetes 2.0, sowie die
+Änderungen an der Anwendung behandelt: die Installation des PHP SDK und seiner
+Laravel-Bridge, die Portierung von Workflow- und Aktivitätscode und der Plan für
+Auslaufen, Umstellung und Rollback. Diese Seite liefert die serverseitigen
+Details: den Server neben der Anwendung bereitstellen, die Worker-Registrierung
+prüfen, neue Starts routen und geeignete eingebettete 2.0-Läufe importieren.
+Eine v1-Anwendung wechselt auf dieselbe Weise, ihre bestehenden v1-Läufe enden
+jedoch auf v1: Sie lassen sich nicht importieren.
 
 Die Migration ist ein Einführungsweg, keine Datenbankverschiebung am selben Ort.
 Der eigenständige Server verantwortet neue Control-Plane-Starts, dauerhafte
@@ -152,17 +157,11 @@ sprachneutrale Verträge um. So ändert sich während der Umstellung weniger Cod
 ## Phase B: Server neben dem eingebetteten Betrieb bereitstellen {#phase-b-deploy-the-server-beside-embedded}
 
 Betreiben Sie den eigenständigen Server neben der Laravel-Anwendung, während
-sie bestehende eingebettete Läufe weiterverarbeitet.
-
-```bash
-git clone https://github.com/durable-workflow/server.git
-cd server
-cp .env.example .env
-docker compose up -d
-```
-
-Für lokale Entwicklung dürfen Sie `DW_AUTH_DRIVER=none` setzen. Verwenden Sie
-in gemeinsamen Umgebungen rollenspezifische Zugangsdaten:
+sie bestehende eingebettete Läufe weiterverarbeitet. Stellen Sie ihn aus dem
+veröffentlichten Image bereit, wie im
+[Leitfaden zum selbst gehosteten Server](/docs/polyglot/server/#published-image--compose)
+beschrieben. Für die lokale Entwicklung genügt ein einzelnes `DW_AUTH_TOKEN`.
+Verwenden Sie in gemeinsamen Umgebungen rollenspezifische Zugangsdaten:
 
 ```bash
 DW_AUTH_DRIVER=token
@@ -197,7 +196,11 @@ Header `X-Durable-Workflow-Protocol-Version: 1.0`.
 ## Phase C: Worker verbinden {#phase-c-connect-workers}
 
 Worker müssen sich vor dem Abfragen registrieren. Die Registrierung meldet
-Laufzeitumgebung, Task-Warteschlange und die ausführbaren Typschlüssel.
+Laufzeitumgebung, Task-Warteschlange und die ausführbaren Typschlüssel. In einer
+Laravel-Anwendung übernimmt `php artisan durable-workflow:worker` aus der
+Laravel-Bridge des PHP SDK Registrierung und Abfragen für Sie; siehe
+[Worker im Dienstmodus ausführen](/docs/laravel-adoption/#run-workers). Die
+folgende Anfrage zeigt dieselbe Registrierung auf Protokollebene.
 
 ```bash
 export WORKER_TOKEN=worker-secret
@@ -223,8 +226,8 @@ curl -X POST "$SERVER/api/worker/register" \
 ```
 
 Führen Sie Worker dann im Server-Modus für denselben Namespace und dieselbe
-Task-Warteschlange aus. Python-Worker folgen demselben Registrierungs- und
-Abfragevertrag über das Python SDK. Eigene Worker können das
+Task-Warteschlange aus. Go-, Python- und Rust-Worker folgen über ihre SDKs
+demselben Registrierungs- und Abfragevertrag. Eigene Worker können das
 [Worker-Protokoll](/docs/polyglot/worker-protocol) direkt verwenden.
 
 Prüfen Sie die Einsicht vor der Umstellung:
@@ -272,7 +275,8 @@ curl "$SERVER/api/workflows/orders-shadow-1001" \
 ```
 
 Funktioniert der Schattenpfad, stellen Sie den Produktionsaufrufer von
-`WorkflowStub::start()` auf Server-Client, CLI oder direkte HTTP-API um.
+`WorkflowStub::start()` auf den PHP-SDK-Client
+(`LaravelWorkflowClientInterface` in Laravel), die CLI oder die HTTP-API um.
 Signale, Abfragen, Updates, Abbruch und Terminierung bleiben an dieselbe
 Laufzeitumgebung geroutet, die den Workflow gestartet hat. Eingebettet gestartete
 Workflows erhalten eingebettete Befehle; auf Server gestartete Workflows
@@ -402,13 +406,14 @@ curl -X POST "$SERVER/api/workflows/order-123/archive" \
 
 ## Phase F: Polyglotte Worker hinzufügen {#phase-f-add-polyglot-workers}
 
-Sobald eine Workflow-Familie über Server läuft, ergänzen Sie Python-, Rust-
+Sobald eine Workflow-Familie über Server läuft, ergänzen Sie Go-, Python-, Rust-
 oder eigene Worker mit demselben Namespace, derselben Task-Warteschlange und
 denselben Typschlüsseln. Jede öffentliche v2-Nutzlast verwendet `avro`.
 Halten Sie Aktivitätseingaben und -ausgaben sprachneutral: Arrays, Objekte,
 Zeichenfolgen, Zahlen, boolesche Werte und null.
 
-Verwenden Sie den [Python-SDK-Leitfaden](/docs/polyglot/python) oder den
+Verwenden Sie den [Go-SDK-Leitfaden](/docs/polyglot/go), den
+[Python-SDK-Leitfaden](/docs/polyglot/python) oder den
 [Rust-SDK-Leitfaden](/docs/polyglot/rust). Für direkte HTTP-Implementierungen
 nutzen Sie die [Worker-Protokollreferenz](/docs/polyglot/worker-protocol).
 
@@ -443,7 +448,8 @@ nutzen Sie die [Worker-Protokollreferenz](/docs/polyglot/worker-protocol).
 
 ## Verwandte Leitfäden {#related-guides}
 
+- [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/)
 - [Server-Einrichtung](/docs/polyglot/server)
+- [PHP SDK](/docs/polyglot/php)
+- [SDK-Umgebungsvariablen](/docs/polyglot/sdk-environment)
 - [Worker-Protokoll](/docs/polyglot/worker-protocol)
-- [Python SDK](/docs/polyglot/python)
-- [Migration zu 2.0](/docs/migration)

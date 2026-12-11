@@ -6,9 +6,9 @@ description: Traslada un despliegue Laravel integrado v2 al servidor independien
 
 # Migración de integrado a Server {#embedded-to-server-migration}
 
-Esta guía está dirigida a equipos que ya ejecutan Durable Workflow v2 en una aplicación Laravel y trasladan el tráfico de nuevos workflows al servidor independiente. Si la aplicación sigue en v1, empieza con [Migración a 2.0](/docs/migration) y mantén las ejecuciones v1 existentes en su motor hasta que terminen.
+Este es el runbook del lado de Server para trasladar un despliegue Laravel integrado (`durable-workflow/workflow`) al modo servicio. La biblioteca integrada está congelada: recibe correcciones de seguridad, pero no funciones nuevas.
 
-Consulta primero [Adopción de Laravel y transición de runtime](/docs/laravel-adoption/) si aún no has elegido el destino o la integración con Laravel forma parte de la decisión.
+Empieza por [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/). Esa guía cubre los dos puntos de partida, Workflow v1 y 2.0 integrado, y los cambios en la aplicación: instalar el SDK de PHP y su puente para Laravel, portar el código de workflows y actividades, y el plan de drenaje, transición y reversión. Usa esta página para el detalle del lado de Server: desplegar Server junto a la aplicación, comprobar el registro de workers, enrutar los nuevos inicios e importar las ejecuciones 2.0 integradas que reúnan los requisitos. Una aplicación v1 se traslada del mismo modo, pero sus ejecuciones v1 existentes terminan en v1: no se pueden importar.
 
 La migración es una ruta de adopción, no un traslado de base de datos sobre la misma instalación. El servidor independiente posee los nuevos inicios del plano de control, el historial duradero, las programaciones, los registros de workers y la entrega de tareas por HTTP. Los workers de tu aplicación siguen siendo responsables del código de workflows y actividades.
 
@@ -121,16 +121,7 @@ Antes de desplegar el servidor, haz que la aplicación integrada utilice contrat
 
 ## Fase B: desplegar Server junto al integrado {#phase-b-deploy-the-server-beside-embedded}
 
-Ejecuta Server independiente junto a la aplicación Laravel mientras esta sigue atendiendo sus ejecuciones integradas existentes.
-
-```bash
-git clone https://github.com/durable-workflow/server.git
-cd server
-cp .env.example .env
-docker compose up -d
-```
-
-Para desarrollo local puedes fijar `DW_AUTH_DRIVER=none`. En entornos compartidos utiliza credenciales por rol:
+Ejecuta Server independiente junto a la aplicación Laravel mientras esta sigue atendiendo sus ejecuciones integradas existentes. Despliégalo desde la imagen publicada, como se describe en la [guía de Server autogestionado](/docs/polyglot/server/#published-image--compose). Para desarrollo local basta con un único `DW_AUTH_TOKEN`. En entornos compartidos utiliza credenciales por rol:
 
 ```bash
 DW_AUTH_DRIVER=token
@@ -162,7 +153,7 @@ El servidor rechaza solicitudes del plano de control sin `X-Durable-Workflow-Con
 
 ## Fase C: conectar workers {#phase-c-connect-workers}
 
-Los workers deben registrarse antes de sondear. El registro anuncia runtime, cola y claves de tipos que pueden ejecutar.
+Los workers deben registrarse antes de sondear. El registro anuncia runtime, cola y claves de tipos que pueden ejecutar. En una aplicación Laravel, `php artisan durable-workflow:worker`, del puente para Laravel del SDK de PHP, se registra y sondea por ti; consulta [ejecutar workers en modo servicio](/docs/laravel-adoption/#run-workers). La solicitud siguiente muestra ese mismo registro a nivel de protocolo.
 
 ```bash
 export WORKER_TOKEN=worker-secret
@@ -187,7 +178,7 @@ curl -X POST "$SERVER/api/worker/register" \
   }'
 ```
 
-Después ejecuta workers en modo servidor para el mismo espacio y cola. Los workers Python siguen el mismo contrato de registro y sondeo mediante su SDK. Los personalizados pueden utilizar directamente el [protocolo de workers](/docs/polyglot/worker-protocol).
+Después ejecuta workers en modo servidor para el mismo espacio y cola. Los workers Go, Python y Rust siguen el mismo contrato de registro y sondeo mediante sus SDK. Los personalizados pueden utilizar directamente el [protocolo de workers](/docs/polyglot/worker-protocol).
 
 Comprueba la visibilidad antes de la transición:
 
@@ -232,7 +223,7 @@ curl "$SERVER/api/workflows/orders-shadow-1001" \
   -H "X-Durable-Workflow-Control-Plane-Version: 2"
 ```
 
-Cuando funcione esa ruta de prueba, cambia quien llama en producción de `WorkflowStub::start()` al cliente del servidor, CLI o API HTTP directa. Mantén señales, consultas, actualizaciones, cancelación y terminación en el runtime que inició el workflow. Un workflow iniciado de forma integrada recibe comandos integrados; uno iniciado en el servidor recibe comandos de su plano de control.
+Cuando funcione esa ruta de prueba, cambia quien llama en producción de `WorkflowStub::start()` al cliente del SDK de PHP (`LaravelWorkflowClientInterface` en Laravel), la CLI o la API HTTP. Mantén señales, consultas, actualizaciones, cancelación y terminación en el runtime que inició el workflow. Un workflow iniciado de forma integrada recibe comandos integrados; uno iniciado en el servidor recibe comandos de su plano de control.
 
 ## Fase E: importar ejecuciones aptas de v2 integrado {#phase-e-import-eligible-embedded-v2-runs}
 
@@ -346,9 +337,9 @@ curl -X POST "$SERVER/api/workflows/order-123/archive" \
 
 ## Fase F: añadir workers políglotas {#phase-f-add-polyglot-workers}
 
-Cuando una familia funcione en el servidor, añade workers Python, Rust o personalizados registrando el mismo espacio, cola y claves de tipo. Todas las cargas públicas v2 utilizan `avro`; conserva entradas y salidas de actividad independientes del lenguaje: arrays, objetos, cadenas, números, booleanos y nulos.
+Cuando una familia funcione en el servidor, añade workers Go, Python, Rust o personalizados registrando el mismo espacio, cola y claves de tipo. Todas las cargas públicas v2 utilizan `avro`; conserva entradas y salidas de actividad independientes del lenguaje: arrays, objetos, cadenas, números, booleanos y nulos.
 
-Utiliza [la guía del SDK de Python](/docs/polyglot/python) o [la del SDK de Rust](/docs/polyglot/rust). Para implementaciones HTTP directas, utiliza [la referencia del protocolo de workers](/docs/polyglot/worker-protocol).
+Utiliza [la guía del SDK de Go](/docs/polyglot/go), [la del SDK de Python](/docs/polyglot/python) o [la del SDK de Rust](/docs/polyglot/rust). Para implementaciones HTTP directas, utiliza [la referencia del protocolo de workers](/docs/polyglot/worker-protocol).
 
 ## Lista de comprobación de la transición {#cutover-checklist}
 
@@ -381,7 +372,8 @@ Utiliza [la guía del SDK de Python](/docs/polyglot/python) o [la del SDK de Rus
 
 ## Guías relacionadas {#related-guides}
 
+- [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/)
 - [Configuración del servidor](/docs/polyglot/server)
+- [SDK de PHP](/docs/polyglot/php)
+- [Variables de entorno del SDK](/docs/polyglot/sdk-environment)
 - [Protocolo de workers](/docs/polyglot/worker-protocol)
-- [SDK de Python](/docs/polyglot/python)
-- [Migración a 2.0](/docs/migration)

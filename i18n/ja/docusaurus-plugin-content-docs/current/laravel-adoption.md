@@ -1,77 +1,113 @@
 ---
 sidebar_position: 4
-title: Laravel への導入とランタイム移行
-description: フレームワーク連携とランタイム所有権を明確に保ちながら、Laravel ワークフロー群を v1 から Durable Workflow 2.0 の組み込みまたはサービスモードへ移行します。
+title: Laravel アプリをサービスモードへ移行する
+description: PHP SDK の Laravel ブリッジとセルフホスト Server を使い、Laravel アプリケーションを Workflow v1 または組み込み 2.0 ライブラリからサービスモードへ移行します。ドレイン、切り替え、ロールバックも扱います。
 tags:
   - laravel
   - migration
   - service-mode
-  - embedded
 keywords:
   - Laravel Durable Workflow の移行
   - Laravel サービスモード
-  - v1 から v2 への移行
+  - v1 からサービスモードへ
   - 組み込みからサービスモードへ
+  - durable-workflow/sdk Laravel ブリッジ
 ---
 
-# Laravel への導入とランタイム移行 {#laravel-adoption-and-runtime-transition}
+# Laravel アプリをサービスモードへ移行する {#move-a-laravel-app-to-service-mode}
 
-このページは、三つの経路の判断と移行を扱います。
+Laravel アプリケーションは、Durable Workflow をサービスモードで実行します。セルフホストの Server が永続状態、タイマー、タスク配送を所有します。Laravel アプリケーションは依存性注入、設定、Artisan、ログ、イベント、テスト用 fake をそのまま使い、PHP SDK の Laravel ブリッジでワークフローを開始し、Worker を実行します。
 
-1. 安定版 v1 Laravel から 2.0 組み込みへ。
-2. 安定版 v1 Laravel から 2.0 PHP SDK サービスモードへ。
-3. 2.0 組み込み Laravel から 2.0 PHP SDK サービスモードへ。
+Laravel 組み込みライブラリ（`durable-workflow/workflow`）は、アプリケーション内でエンジンを実行していました。このライブラリは凍結されています。セキュリティ修正は提供されますが新機能は追加されず、既存のユーザーから機能が削除されることもありません。このページでは、そのライブラリ（Workflow v1 または組み込み 2.0 系列）を使う既存アプリケーションをサービスモードへ移行します。新しいプロジェクトを始める場合は、[クイックスタート](/docs/quickstart/)と [PHP SDK ガイド](/docs/polyglot/php/)に従ってください。
 
-直近の目的がパッケージ単位の v1 更新なら、詳細な [2.0 移行ガイド](/docs/migration/)を併読してください。セルフホストのサービスランタイムを選択済みなら、ここで移行方針を選んだ後、[組み込みから Server への手順](/docs/polyglot/embedded-to-server/)へ進みます。
+## 出発点を確認する {#starting-point}
 
-## 移行先を選ぶ {#pick-the-destination}
-
-| 出発点 | 移行先 | 選ぶ場合 | 最初の移行境界 |
+| 出発点 | 見分け方 | 進行中の実行 | 詳細 |
 | --- | --- | --- | --- |
-| 安定版 v1 Laravel | 2.0 組み込み | Laravel アプリが引き続き永続化、キュー、実行、組み込み Waterline を所有する。 | 保守中の `durable-workflow/workflow` を 2.0 系列へ更新。既存 v1 実行はパッケージの v1 互換経路で完了し、新規開始は v2 を使う。 |
-| 安定版 v1 Laravel | PHP SDK サービスモード | | `durable-workflow/sdk` を別のサービスクライアント・Worker 境界として追加。v1 履歴と永続 Laravel キュージョブは終端まで v1 に残す。 |
-| 2.0 組み込み Laravel | PHP SDK サービスモード | アプリによるオーケストレーションランタイム所有をやめる、または共有・多言語ランタイムが必要。 | Worker 準備後、新規開始をサービスへ振り向ける。組み込み実行は開始元でドレインするか、セルフホスト Server 向けの適格な組み込み v2 の明示的インポートを使う。 |
+| Workflow v1 | `durable-workflow/workflow` 1.x。ワークフローは `Workflow\Workflow` を継承し、`execute()` ジェネレーターから `yield` します。 | v1 で完了させます。v1 の履歴は Server へインポートできません。 | [Workflow v1 から](#from-v1) |
+| 組み込み 2.0 | `durable-workflow/workflow` 2.x。ワークフローは `Workflow\V2\Workflow` を継承し、`handle()` を実装します。 | その場で完了させるか、対象となる実行を Server へインポートします。 | [組み込み 2.0 から](#from-embedded-v2) |
 
-移行先を選ぶ前に、[公開済み Laravel 対応系列](./compatibility.md#laravel-support)を確認してください。
-現在の組み込みパッケージには Laravel 12.77.0 または 13.46.0 と互換 PHP が必要です。
-サービスモードの Laravel ブリッジは [PHP SDK 独自の要件](./polyglot/php.md#requirements)に従います。
-基本のサービスモードクライアントは PHP 8.1 のサポートを維持します。PHP SDK 3.9.x は
-Laravel 10～13 向けの従来のブリッジ契約を維持します。古い v1 アプリは、いずれかの
-現行系列へ移る前にフレームワーク更新が必要な場合があります。その更新中は v1 の
-実行環境と未完了の実行を保持してください。
+どちらの経路も同じ移行先にたどり着き、以下の手順を共有します。異なるのは、コードの変更点と進行中の実行の扱いだけです。
 
-## 所有境界を比較する {#compare-the-ownership-boundary}
+## 変わること {#what-changes}
 
-| 項目 | 安定版 v1 Laravel | 2.0 組み込み Laravel | 2.0 PHP SDK サービスモード |
-| --- | --- | --- | --- |
-| ランタイム所有者 | Laravel アプリがオーケストレーション・リプレイを所有。 | Laravel アプリが v2 エンジン、履歴、matching、タイマー、リプレイを所有。 | |
-| Composer パッケージ | 安定版 1.x の `durable-workflow/workflow`。 | 2.0 成果物の規範にある `durable-workflow/workflow`。 | 独立公開された PHP SDK 規範の `durable-workflow/sdk`。組み込みエンジンに依存しない。 |
-| 必要なプロセス | Laravel web/CLI と Laravel キュー Worker または Horizon。 | Laravel web/CLI とキュー Worker または Horizon。スケジューラー・修復ロールは組み込み設定に従う。 | |
-| キューとストレージ | ワークフロー行と PHP 向け履歴は設定済み Laravel DB、ワークフロー・アクティビティ・リトライ・タイマージョブは Laravel キュー。 | イベント履歴と投影はアプリの設定 DB、組み込みタスクは通常 Laravel キュー。 | |
-| ワークフロー・アクティビティの識別 | PHP クラスが永続識別情報。 | `workflows.v2.types` に安定した別名を設定し、クラスはローカル実装とする。 | `#[Workflow('orders.fulfill')]` と `#[Activity('orders.reserve')]` が登録時に安定した文字列型キーを公開。PHP FQCN をランタイム間契約に使わない。 |
-| 認証情報 | Laravel アプリ、DB、キャッシュ、キューの認証情報。元の `APP_KEY` も v1 復旧の一部。 | Laravel アプリと DB・キャッシュ・キュー、ホストが所有する組み込み Waterline 認証。 | |
-| 運用ツール | Laravel ログ・イベント、キューツール、Horizon、v1 Waterline、利用可能なら `workflow:v1:list`。 | Laravel ログ・イベント、キューツール、`workflow:v2:doctor`、履歴・修復コマンド、組み込み Waterline。 | |
-| 切り替え・ロールバック責任 | チームが v1 DB、キュー状態、設定、秘密を一つの復旧セットとして保全。 | チームが新規 v1/v2 開始を分離し、v1 起動経路を維持し、旧テーブル・キューの廃止時点を判断。 | |
-
-セルフホストの運用者は Server のデプロイ、保護、バックアップ、拡張、アップグレードを担当します。Server には 3.52.1 から Waterline が含まれ、運用者が有効にするまでは無効です。
-
-## 三つのモードで同じ Laravel 用途を実装する {#one-laravel-use-case-in-all-three-modes}
-
-例は `orders.fulfill` の在庫を予約します。安定版 v1 クラスを v2 型キーへ意図的に対応付け、以後は型キーと設定タスクキューを安定させます。リトライや完了応答の喪失後にアクティビティが複数回実行され得るため、予約とビジネスイベント受信側は冪等にしなければなりません。
-
-本番とテストで同じアプリケーションアクションを使います。
-
-| モード | 本番の入口 | fake 有効後の入口 |
+| 項目 | 移行前：v1 または組み込み 2.0 | 移行後：サービスモード |
 | --- | --- | --- |
-| 安定版 v1 Laravel | `app(StartOrderFulfillment::class)->start('1001')` | `app(StartOrderFulfillment::class)->start('1001')` |
-| 2.0 組み込み Laravel | `app(StartOrderFulfillment::class)->start('1001')` | `app(StartOrderFulfillment::class)->start('1001')` |
-| PHP SDK サービスモード | `app(StartOrderFulfillment::class)->start('1001')` | `app(StartOrderFulfillment::class)->start('1001')` |
+| ランタイム所有者 | Laravel アプリケーションがエンジン、履歴、タイマー、リプレイを実行します。 | チームがセルフホスト Server を運用します。Laravel はランタイムではなく、クライアントと Worker を実行します。 |
+| Composer パッケージ | `durable-workflow/workflow` | `durable-workflow/sdk`。`durable-workflow/workflow` には依存しません。 |
+| プロセス | web・CLI プロセスと、Laravel キュー Worker または Horizon。 | web・CLI プロセスと `php artisan durable-workflow:worker`、そして Server。 |
+| 状態とキュー | ワークフロー行はアプリケーション DB に、ワークフロー・アクティビティ・タイマーのジョブは Laravel キューに置かれます。 | 履歴とタスク状態は Server の永続化層に置かれます。`DURABLE_WORKFLOW_TASK_QUEUE` は Laravel キュー接続ではなく、Server のタスクキューを指定します。アプリケーション DB にワークフロー用テーブルは不要です。 |
+| ワークフロー・アクティビティの識別 | PHP クラス名（v1）、または `workflows.v2.types` 配下の別名（組み込み 2.0）。 | `#[Workflow('orders.fulfill')]` のような文字列の型キー。どの言語の Worker でも処理できます。 |
+| 運用 UI | アプリケーション内の Waterline Composer パッケージ。 | 3.52.1 から [Server に組み込まれた Waterline](/docs/monitoring/#built-in-waterline)。有効にするまでは無効です。 |
 
-全モードで、アプリ境界の Laravel コンストラクター注入を使えます。安定版 v1 はアクティビティ依存を `execute()` に注入します。組み込み v2 とサービスモードは、Laravel コンテナがワークフロー・アクティビティを構築するため通常のコンストラクターを使います。リプレイされるワークフローが読むものは決定的で設定に基づくものに保ち、DB、ネットワーク、時計などの副作用はアクティビティに置きます。
+## 要件 {#requirements}
 
-### 安定版 v1 Laravel {#stable-v1-laravel}
+PHP SDK 3.51.0 以降の Laravel ブリッジには、12.x 系列なら Laravel 12.77.0 以降と PHP 8.2 以降、13.x 系列なら Laravel 13.46.0 以降と PHP 8.3 以降が必要です。[PHP SDK の要件](/docs/polyglot/php/#requirements)と[公開済みの Laravel 対応](/docs/compatibility/#laravel-support)を参照してください。古い v1 アプリケーションでは、先にフレームワークの更新が必要な場合があります。その更新中は、v1 のランタイムと未完了の実行をそのまま保持してください。
 
-[安定版 v1 のインストール](/docs/1.x/installation/)と実際のキュードライバー要件を維持します。この代表例は、コンストラクター注入の開始アクションと、メソッド注入のアクティビティサービスを使います。
+## 1. Server を起動する {#start-a-server}
+
+開発用には、[クイックスタートのローカル Server](/docs/quickstart/#2-start-the-local-server) を起動します。共有環境では、ロール別の認証情報、TLS、バックアップを設定した[セルフホスト Server](/docs/polyglot/server/)をデプロイし、アプリケーションが使う名前空間を作成します（例：`dw namespace:create production`）。Server は既存アプリケーションの隣で実行します。この時点では、アプリケーション側は何も変わりません。
+
+## 2. PHP SDK と Laravel ブリッジをインストールする {#install-the-sdk}
+
+同じアプリケーションに SDK をインストールします。SDK は `DurableWorkflow\` 名前空間を使うため、`durable-workflow/workflow` と並べてインストールでき、移行期間中は両方のランタイムがそれぞれの実行を処理できます。
+
+<!-- docs-example id="laravel.adoption.service.install" -->
+```bash
+composer require %%artifact.publishedPhpSdkComposerPackage%%
+```
+
+対応する Laravel バージョンでは provider が自動検出されます。未対応または不明な Laravel・PHP のバージョンでは、provider は設定、クライアント、Worker を一切登録する前に拒否します。`php artisan vendor:publish --tag=durable-workflow-config` でパッケージ設定を公開し、属性付きハンドラークラスを列挙します。
+
+<!-- docs-example id="laravel.adoption.service.config" -->
+```php
+<?php
+
+return [
+    'runtime_url' => env('DURABLE_WORKFLOW_SERVER_URL', 'http://localhost:8080'),
+    'namespace' => env('DURABLE_WORKFLOW_NAMESPACE', 'production'),
+    'task_queue' => env('DURABLE_WORKFLOW_TASK_QUEUE', 'orders'),
+    'handlers' => [
+        App\Workflows\FulfillOrderWorkflow::class,
+        App\Activities\ReserveInventoryActivity::class,
+    ],
+    'poll_timeout_seconds' => 5,
+];
+```
+
+ブリッジは、[すべての SDK で共通の環境変数](/docs/polyglot/sdk-environment/)を読み取ります。
+
+| 変数 | 設定する値 |
+| --- | --- |
+| `DURABLE_WORKFLOW_SERVER_URL` | Server のベース URL（例：`https://workflow.example.com`）。 |
+| `DURABLE_WORKFLOW_NAMESPACE` | 作成した名前空間。 |
+| `DURABLE_WORKFLOW_TASK_QUEUE` | Worker と新規開始で使う既定のタスクキュー。 |
+| `DURABLE_WORKFLOW_CLIENT_TOKEN` | ワークフローを開始・確認する web、CLI、キュープロセス用の認証情報。 |
+| `DURABLE_WORKFLOW_WORKER_TOKEN` | `durable-workflow:worker` プロセス用の認証情報。 |
+| `DURABLE_WORKFLOW_AUTH_TOKEN` | 両方のロールを意図的に許可する場合の、両ロール共通の認証情報。 |
+
+ローカル Server では、`DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080` と `DURABLE_WORKFLOW_AUTH_TOKEN=dev-token` だけで十分です。以前の SDK リリースで `config/durable-workflow.php` を公開したアプリケーションは、公開時の変数名を読み続けます。設定を公開し直してください。
+
+## 3. ワークフローとアクティビティのコードを移植する {#port-the-code}
+
+サービスモードのクラスは、旧クラスの隣に書きます（例：新しい `App\Durable` 名前空間の下）。旧ランタイムで開始した実行はすべて旧クラスをリプレイし続けるため、それらが完了するまで旧クラスを残してください。
+
+| 移行前 | 移行後：PHP SDK |
+| --- | --- |
+| ワークフロークラスが `Workflow\Workflow`（v1）または `Workflow\V2\Workflow`（組み込み 2.0）を継承します。 | `WorkflowContext` を受け取る `#[Workflow('type.key')]` メソッドを持つ、通常のクラス。 |
+| `yield activity(ReserveInventoryActivity::class, $id)`（v1）または `activity(...)`（組み込み 2.0）。 | 型キーで指定する `$context->activity('orders.reserve', [$id])`。 |
+| アクティビティが `Activity` を継承し、`execute()`（v1）または `handle()`（組み込み 2.0）を持ちます。 | `ActivityContext` を受け取る `#[Activity('type.key')]` メソッドを持つ、通常のクラス。Laravel がクラスを構築するため、依存関係はコンストラクターで受け取ります。 |
+| `WorkflowStub::make(...)->start(...)` | `LaravelWorkflowClientInterface` を注入し、`start()` を呼び出します。 |
+| `$connection`、`$queue`、`WorkflowOptions` で Laravel キューを選びます。 | `task_queue` 設定または `DURABLE_WORKFLOW_TASK_QUEUE` で Server のタスクキューを選びます。 |
+| `timer()` と `await()` の `'30 minutes'` 形式の文字列。 | PHP SDK 3.9.0 以降は、同じ文字列に加えて `DateInterval` と `CarbonInterval` を使えます。ISO 8601 文字列は `new DateInterval(...)` に書き換えてください。[期間指定](/docs/polyglot/php/#durations)を参照してください。 |
+| `WorkflowStub::fake()` | アプリケーションコードには `DurableWorkflow::fake()` を、ハンドラーには SDK の Worker テストハーネスを使います。 |
+
+型キーは意図して選んでください。v1 からの場合は、ワークフローとアクティビティのクラスごとに安定した文字列を決めます。組み込み 2.0 からの場合は、`workflows.v2.types` 配下の別名を再利用して、型キーを変えないようにします。シグナル、クエリ、更新、子ワークフロー、副作用、Saga については [PHP SDK ガイド](/docs/polyglot/php/)で説明しています。
+
+以下の例は、`orders.fulfill` の在庫を予約します。リトライや完了応答の喪失の後にアクティビティが複数回実行され得るため、在庫予約とビジネスイベントの受信側は冪等でなければなりません。移行元のコードを開いて、サービスモード版と比較してください。
+
+<details>
+<summary>移行前：Workflow v1 のコード</summary>
 
 <!-- docs-example id="laravel.adoption.v1.handlers" -->
 ```php
@@ -129,65 +165,10 @@ final class StartOrderFulfillment
 }
 ```
 
-`config/queue.php` と環境が実際の Laravel キュー接続を選びます。設定キュー向け Worker を実行します。
+</details>
 
-<!-- docs-example id="laravel.adoption.v1.worker" -->
-```bash
-php artisan queue:work redis --queue=orders
-```
-
-安定版 fake は、本番と同じ注入済みアプリケーションアクションを実行します。
-
-<!-- docs-example id="laravel.adoption.v1.fake" -->
-```php
-<?php
-
-use Workflow\WorkflowStub;
-
-WorkflowStub::fake();
-WorkflowStub::mock(ReserveInventoryActivity::class, ['status' => 'reserved']);
-
-app(StartOrderFulfillment::class)->start('1001');
-
-WorkflowStub::assertDispatched(
-    ReserveInventoryActivity::class,
-    fn (string $orderId): bool => $orderId === '1001',
-);
-```
-
-実アクティビティのテストでは Laravel イベント検証を使えます。アプリの別箇所に v2 SDK を追加しただけで v1 Worker を置き換えないでください。
-
-### 2.0 組み込み Laravel {#20-embedded-laravel}
-
-安定版インストールは組み込みクイックスタートと同じ Workflow パッケージです。
-
-<!-- docs-example id="laravel.adoption.v2-embedded.install" -->
-```bash
-composer require %%artifact.workflowComposerPackage%%
-```
-
-`config/workflows.php` を公開・更新し、同じビジネス契約に安定した別名を付けます。公開ファイルには他の必須 v1/v2 設定もあるため、この抜粋で全体を置き換えず既存配列にマージします。
-
-<!-- docs-example id="laravel.adoption.v2-embedded.config" -->
-```php
-<?php
-
-return [
-    'v2' => [
-        'namespace' => env('DW_V2_NAMESPACE', 'production'),
-        'types' => [
-            'workflows' => [
-                'orders.fulfill' => App\Workflows\FulfillOrderWorkflow::class,
-            ],
-            'activities' => [
-                'orders.reserve' => App\Activities\ReserveInventoryActivity::class,
-            ],
-        ],
-    ],
-];
-```
-
-記述 API は `handle()` に変わり、アクティビティ結果を yield しません。Laravel が両オブジェクトを構築します。副作用を表すログ・ビジネスイベントは引き続きアクティビティに置きます。
+<details>
+<summary>移行前：組み込み 2.0 のコード</summary>
 
 <!-- docs-example id="laravel.adoption.v2-embedded.handlers" -->
 ```php
@@ -259,66 +240,9 @@ final class StartOrderFulfillment
 }
 ```
 
-組み込みデプロイに必要な Laravel キュー Worker を実行します。
+</details>
 
-<!-- docs-example id="laravel.adoption.v2-embedded.worker" -->
-```bash
-php artisan queue:work redis --queue=orders
-```
-
-この Worker のジョブタイムアウトは、[Worker のタイムアウト](/docs/installation/#worker-timeout)の説明に従って設定してください。
-
-同じアプリケーションアクションから組み込み fake を使います。準備済みタスクをインライン実行し、アクティビティ配送を記録します。
-
-<!-- docs-example id="laravel.adoption.v2-embedded.fake" -->
-```php
-<?php
-
-use Workflow\V2\WorkflowStub;
-
-WorkflowStub::fake();
-WorkflowStub::mock(ReserveInventoryActivity::class, ['status' => 'reserved']);
-
-app(StartOrderFulfillment::class)->start('1001');
-while (WorkflowStub::runReadyTasks() > 0) {
-}
-
-WorkflowStub::assertDispatched(
-    ReserveInventoryActivity::class,
-    fn (string $orderId): bool => $orderId === '1001',
-);
-```
-
-この fake は組み込みの永続行と履歴を検証します。SDK クライアント fake ではなく、サービスランタイムの代替ではありません。
-
-### Laravel 内の PHP SDK サービスモード {#php-sdk-service-mode-in-laravel}
-
-独立公開の SDK パッケージをインストールします。このコマンドは特定のポイントリリースを転記せず、公開 PHP SDK 成果物の規範から描画します。
-
-<!-- docs-example id="laravel.adoption.service.install" -->
-```bash
-composer require %%artifact.publishedPhpSdkComposerPackage%%
-```
-
-対応する Laravel バージョンは provider を自動検出します。未対応または不明な Laravel・PHP のバージョンでは、provider は設定、クライアント、Worker を一切登録する前に拒否します。設定を公開し、属性付きハンドラークラスを列挙します。
-
-<!-- docs-example id="laravel.adoption.service.config" -->
-```php
-<?php
-
-return [
-    'runtime_url' => env('DURABLE_WORKFLOW_SERVER_URL', 'http://localhost:8080'),
-    'namespace' => env('DURABLE_WORKFLOW_NAMESPACE', 'production'),
-    'task_queue' => env('DURABLE_WORKFLOW_TASK_QUEUE', 'orders'),
-    'handlers' => [
-        App\Workflows\FulfillOrderWorkflow::class,
-        App\Activities\ReserveInventoryActivity::class,
-    ],
-    'poll_timeout_seconds' => 5,
-];
-```
-
-サービスワークフローは組み込み v2 と同じ公開文字列を使います。Laravel コンテナが両方の属性付きクラスを構築します。
+サービスモードのワークフローとアクティビティは、文字列の型キーを使います。Laravel が両方のクラスを構築するため、依存関係は通常のコンストラクターで受け取ります。リプレイされるワークフローが読み取るものは、決定的で設定に基づくものに保ってください。DB、ネットワーク、時計などの副作用はアクティビティに置きます。
 
 <!-- docs-example id="laravel.adoption.service.handlers" -->
 ```php
@@ -372,7 +296,7 @@ final class ReserveInventoryActivity
 }
 ```
 
-アプリコードは、ファサード越しに内部へ触れたり転送クライアントを組み立てたりせず、Laravel ネイティブの SDK インターフェースを注入します。属性付きクラスが型を、公開設定が既定キューを供給します。
+アプリケーションコードは、ファサード越しに内部へ触れたり転送クライアントを組み立てたりせず、Laravel ネイティブの SDK インターフェースを注入します。属性付きクラスがワークフロー型を、公開した設定が既定のタスクキューを供給します。
 
 <!-- docs-example id="laravel.adoption.service.client" -->
 ```php
@@ -407,30 +331,7 @@ final class StartOrderFulfillment
 }
 ```
 
-Worker ロールの認証情報だけを与えて開始します。
-
-<!-- docs-example id="laravel.adoption.service.worker" -->
-```bash
-php artisan vendor:publish --tag=durable-workflow-config
-env -u DURABLE_WORKFLOW_AUTH_TOKEN \
-  -u DURABLE_WORKFLOW_CLIENT_TOKEN \
-  -u DURABLE_WORKFLOW_WORKER_TOKEN \
-  DURABLE_WORKFLOW_SERVER_URL="$SERVER_URL" \
-  DURABLE_WORKFLOW_NAMESPACE=production \
-  DURABLE_WORKFLOW_TASK_QUEUE=orders \
-  php artisan config:cache
-env -u DURABLE_WORKFLOW_CLIENT_TOKEN \
-  DURABLE_WORKFLOW_WORKER_TOKEN="$WORKER_SECRET" \
-  php artisan durable-workflow:worker
-```
-
-`--queue` 上書きなしでは、Artisan Worker は設定済み `orders` タスクキューをポーリングします。通常ポーリング前の登録・ポーリング診断は、ランタイム、名前空間、キュー、属性付きワークフロー・アクティビティ型、Worker 認証情報ロールを示します。
-
-アプリ・web・キュープロセスには代わりに `DURABLE_WORKFLOW_CLIENT_TOKEN` を渡し、Worker トークンを渡しません。セルフホストでは、意図的に両ロールを許可する一つの認証情報として `DURABLE_WORKFLOW_AUTH_TOKEN` を使えます。これらは[すべての SDK で共通の環境変数](./polyglot/sdk-environment.md)で、ブリッジは PHP SDK 3.51.0 からこれらを読み取ります。
-
-SDK Worker はライフサイクル、リトライ、ハンドラー失敗、終了の診断を Laravel PSR logger に書き、Laravel イベントで `DurableWorkflow\Bridge\Event\WorkerDiagnosticEvent` を配送します。ビジネスアクティビティは上記の注入済み logger・event dispatcher を使い続けられます。
-
-同梱のファサード fake は、アプリコードと同じ注入インターフェースを置き換えます。
+同梱のファサード fake は、アプリケーションコードが使うのと同じ注入インターフェースを置き換えます。
 
 <!-- docs-example id="laravel.adoption.service.fake" -->
 ```php
@@ -453,49 +354,82 @@ $workflows->assertWorkflowStarted(
 $workflows->assertResultRequested('order-1001');
 ```
 
-期間指定は組み込みワークフローからそのまま引き継げます。PHP SDK 3.9.0 以降、サービスモードの
-タイマー、条件待機のタイムアウト、アクティビティと子ワークフローのタイムアウトは、組み込みの
-`timer()` と `await()` と同じ `'30 minutes'` 形式の文字列を同じく整数秒に切り上げて受け付けるほか、
-`DateInterval` と `CarbonInterval` 値も受け付けます。ISO 8601 文字列は `new DateInterval(...)` に書き換え、アクティビティと
-子ワークフローのタイムアウトは 1 秒以上にしてください。
-[PHP SDK の期間指定](/docs/polyglot/php/#durations)を参照してください。
+ワークフローとアクティビティのハンドラーのコマンドをテストするときは、SDK の Worker テストハーネスを使ってください。クライアント fake はリモート Worker のコードを実行しません。
 
-## ドレイン、切り替え、ロールバック {#drain-cut-over-and-roll-back}
+## 4. サービスモードの Worker を実行する {#run-workers}
 
-Composer 要件の変更では、処理中ワークフロー、履歴、遅延タイマー、リトライ、準備済み・予約済みキュージョブは移動しません。移行中は新旧を別々の永続システムとして扱います。
+設定を公開した後は、秘密でない設定だけをキャッシュします。Worker には、Worker ロールの認証情報だけを与えて開始します。
+
+<!-- docs-example id="laravel.adoption.service.worker" -->
+```bash
+php artisan vendor:publish --tag=durable-workflow-config
+env -u DURABLE_WORKFLOW_AUTH_TOKEN \
+  -u DURABLE_WORKFLOW_CLIENT_TOKEN \
+  -u DURABLE_WORKFLOW_WORKER_TOKEN \
+  DURABLE_WORKFLOW_SERVER_URL="$SERVER_URL" \
+  DURABLE_WORKFLOW_NAMESPACE=production \
+  DURABLE_WORKFLOW_TASK_QUEUE=orders \
+  php artisan config:cache
+env -u DURABLE_WORKFLOW_CLIENT_TOKEN \
+  DURABLE_WORKFLOW_WORKER_TOKEN="$WORKER_SECRET" \
+  php artisan durable-workflow:worker
+```
+
+`--queue` で上書きしない場合、Artisan Worker は設定済みの `orders` タスクキューをポーリングします。通常のポーリングを始める前に出力される登録・ポーリング診断には、ランタイム、名前空間、キュー、属性付きのワークフロー型とアクティビティ型、Worker 認証情報のロールが表示されます。アプリケーションに必要な型がすべて表示されていることを確認してください。
+
+Worker は、ライフサイクル、リトライ、ハンドラー失敗、終了の診断を Laravel の PSR logger に書き込み、Laravel イベントで `DurableWorkflow\Bridge\Event\WorkerDiagnosticEvent` を配送します。
+
+旧来の Laravel キュー Worker も並行して動かし続けてください。旧ランタイムで開始したすべての実行は、引き続きそれらの Worker が所有します。
+
+## 5. ドレイン、切り替え、ロールバック {#drain-cut-over-roll-back}
+
+Composer 要件を変更しても、処理中のワークフロー、その履歴、遅延タイマー、アクティビティのリトライ、準備済み・予約済みのキュージョブは移動しません。移行期間を通じて、旧ランタイムと Server を別々の永続システムとして扱ってください。
 
 ### 1. 復旧時点を確立する {#1-establish-the-recovery-cut}
 
-トラフィック変更前に次を行います。
+トラフィックを変更する前に、次を行います。
 
-- v1・組み込み DB 接続、全ワークフロー・アクティビティキュー、バックエンドのアカウント・リージョン・接頭辞、キャッシュロック、元の `APP_KEY` の秘密管理参照を記録します。
-- 新規開始とメッセージ入口を止めて静止させます。全 Worker は現在のジョブ境界後に停止します。監督プロセスが即再起動する場合、`queue:restart` だけでは静止しません。
-- 全実行をドレインするか、SQL と全準備済み・遅延・予約済みキュージョブを含むアプリ整合的な復旧時点を捕捉します。DB バックアップだけではキュー依存のタイマー、リトライ、アクティビティを再作成できません。
-- 各非終端ワークフロー ID の所有ランタイムを記録します。シグナル、クエリ、更新、キャンセル、強制終了、修復、結果読み取りはその記録に従います。
+- v1 または組み込みの DB 接続、設定済みのすべてのワークフロー・アクティビティキュー、キューバックエンドのアカウント・リージョン・接頭辞、キャッシュロック、元の `APP_KEY` の秘密管理上の参照を棚卸しします。
+- 移行元を静止させるのに十分な間、新規開始とメッセージの受け付けを止めます。すべての Worker は現在のジョブ境界の後に停止させます。監督プロセスがすぐにプロセスを置き換える場合、`queue:restart` だけでは静止になりません。
+- 移行元の実行をすべてドレインするか、SQL と、準備済み・遅延・予約済みのすべてのキュージョブを含む、アプリケーション整合的な復旧時点を取得します。DB だけのバックアップでは、キューに依存するタイマー、リトライ、アクティビティを再作成できません。
+- 非終端の各ワークフロー ID をどのランタイムが所有しているかを記録します。シグナル、クエリ、更新、キャンセル、強制終了、修復、結果の読み取りは、引き続きその所有記録に従う必要があります。
 
-### 2. 経路別ルールを適用する {#2-apply-the-path-specific-rule}
+### 2. 出発点に応じたルールを適用する {#2-apply-the-rule-for-your-starting-point}
 
-| 移行 | 既存の非終端実行 | 切り替え後の新規実行 | ロールバック境界 |
-| --- | --- | --- | --- |
-| v1 → 2.0 組み込み | v1 互換経路で完了。終端まで v1 テーブル、PHP デコード要件、Laravel キュー消費側と状態を保持。 | v2 カナリア成功後に `Workflow\V2\WorkflowStub` で開始。 | 対応する v1 SQL・キューの同じ復旧時点と正確なアプリ設定を復元するか前進修正。新しいキュー状態の上に古い SQL を戻さない。 |
-| 組み込み v2 → セルフホスト Server | 元の場所でドレインするか、適格で静止済み v2 実行に対し、対応するエクスポート、dry-run、原子的インポートを別途行う。インストールだけから適格性を推測しない。 | Server 検出、名前空間、登録、キュー確認後に SDK で開始。 | インポート失敗は部分実行を書かない。コミット後は Server が所有し、組み込みのコピーを再開しない。 |
+#### Workflow v1 から {#from-v1}
 
-セルフホストのインポートには、完全な[組み込みから Server への移行手順](/docs/polyglot/embedded-to-server/#phase-e-import-eligible-embedded-v2-runs)を使います。v1、墨消し済み履歴、リース中タスク、実行中アクティビティ試行など危険なスナップショットを拒否します。履歴エクスポート単独は監査・デバッグデータです。明示的に検証されるインポート操作だけが Server 所有状態を作ります。
+- **進行中の実行**は v1 で完了させます。すべての v1 実行が終端に達するまで、v1 パッケージ、そのテーブル、Laravel キューの消費側とキュー状態、元の `APP_KEY` を保持してください。Server は v1 の履歴をインポートできず、PHP 以外の Worker はそれをリプレイできません。
+- **新しい実行**は、カナリアが成功した後に PHP SDK クライアントから開始します。
+- **ロールバック**するには、新規開始を v1 の開始処理に戻します。v1 ランタイムはそのまま残っています。すでに Server で開始した実行は Server に残るので、Worker に完了させるかキャンセルします。新しいキュー状態の上に古い SQL を復元しないでください。
 
-### 3. 切り替え前に移行先を実証する {#3-prove-the-destination-before-switching-traffic}
+#### 組み込み 2.0 から {#from-embedded-v2}
 
-1. 一つの名前空間、タスクキュー、安定した型集合を設定。 2. 旧ランタイムの隣で移行先と SDK Worker を開始。 3. 4. 一意に識別するシャドー・カナリア注文を送り、移行先の運用画面で終端結果を待つ。 5. ワークフロー系統ごとに新規開始を切り替え、同じビジネスキーを両ランタイムで開始しない。 6. 全ソース実行が終端か、対応セルフホストインポートを完了するまで、元の Worker、キュー状態、認証情報、ログ・イベント、運用画面を維持。
+- **進行中の実行**は、組み込みランタイム上でその場で完了させるか、対象となる静止済みの実行について、サポートされたエクスポート、dry-run、原子的インポートで Server へ移します。[対象となる組み込み実行のインポート](/docs/polyglot/embedded-to-server/#phase-e-import-eligible-embedded-v2-runs)に従ってください。インポートは、墨消し済みの履歴、リース中のタスク、実行中のアクティビティ試行など、安全でないスナップショットを拒否します。履歴のエクスポート単独は監査用のデータです。Server 所有の状態を作るのは、検証済みのインポートだけです。
+- **新しい実行**は、Server 検出、名前空間、Worker 登録、タスクキューの確認に合格した後、PHP SDK クライアントから開始します。
+- **ロールバック**するには、新規開始を組み込みの開始処理に戻します。失敗したインポートは部分的な実行を書き込みません。インポートがコミットされた後は Server がその実行を所有するため、組み込み側のコピーを再開しないでください。
 
-旧パッケージ、キュー、テーブル、秘密、Waterline の廃止は最後の手順であり、切り替えの仕組みではありません。
+### 3. トラフィックを切り替える前にサービスモードを実証する {#3-prove-service-mode-before-switching-traffic}
 
-サービスモードのランタイム間の移行には、[ランタイム間でワークロードを移す](/docs/polyglot/runtime-migration/)を参照してください。Server の履歴エクスポートは、稼働状態のインポートではありません。
+1. 一つの名前空間、タスクキュー、安定したワークフロー・アクティビティ型の集合を設定します。
+2. 旧ランタイムの隣で、Server とその SDK Worker を起動します。
+3. Server 検出、ロール別の認証情報、Worker 登録、通知される型キー、タスクキューの可視性、Laravel の診断を確認します。
+4. 一意に識別できるシャドー・カナリア注文を送り、移行先の運用画面で終端結果を待ちます。
+5. ワークフロー系統ごとに新規開始を切り替えます。同じビジネスキーが両方のランタイムで開始されないようにしてください。
+6. 移行元が所有するすべての実行が終端に達するか、サポートされたセルフホストのインポートを完了するまで、移行元の Worker、キュー状態、認証情報、ログ・イベント、旧運用画面を維持します。
 
-## 選んだ経路へ進む {#continue-with-the-chosen-path}
+### 4. 旧ランタイムを廃止する {#4-retire-the-old-runtime}
 
-- [安定版 v1 のインストール](/docs/1.x/installation/)
-- [安定版 v1 の移行計画](/docs/migration/)
-- [2.0 組み込みのインストール](/docs/installation/)
-- [v1 から v2 への詳細なパッケージ移行](/docs/migration/)
-- [PHP SDK サービスモード](/docs/polyglot/php/)
+旧ランタイムが所有するすべての実行が終端に達するかインポートされたら、そのキュー Worker を停止し、`durable-workflow/workflow`、旧ワークフロー・アクティビティクラス、Waterline Composer パッケージを削除します。旧ワークフローテーブルは、監査ポリシーが求める期間バックアップを保持してから削除してください。パッケージ、キュー、テーブル、秘密、Waterline デプロイの廃止は最後の手順であり、切り替えの仕組みではありません。
+
+## ほかの言語の Worker {#other-languages}
+
+ワークフロー系統が Server で動くようになれば、Go、Python、Rust の Worker も、Laravel Worker と同じ名前空間、タスクキュー、型キーを処理できます。アクティビティの入出力は、配列、オブジェクト、文字列、数値、真偽値、null といった言語中立な形に保ってください。Go 向け Laravel と Rust 向け Laravel のアプリケーションには、それぞれ専用の連携があります。[Laravel Go 連携](/docs/polyglot/go/#laravel-go)と [Laravel workflows からの移行（Rust）](/docs/polyglot/rust-coming-from-laravel-workflows/)を参照してください。
+
+## 関連ガイド {#related-guides}
+
+- [PHP SDK](/docs/polyglot/php/) とその [Laravel ブリッジのハンドラー](/docs/polyglot/php/#laravel-bridge-handlers)
 - [セルフホスト Server](/docs/polyglot/server/)
-- [組み込み v2 からセルフホスト Server](/docs/polyglot/embedded-to-server/)
+- [SDK の環境変数](/docs/polyglot/sdk-environment/)
+- [組み込みから Server への移行](/docs/polyglot/embedded-to-server/)：対象となる組み込み実行のインポートを含む、Server 側の手順書
+- [サービスモードのランタイム間の移行](/docs/polyglot/runtime-migration/)
+- 移行元のコードについては [Workflow v1 のドキュメント](/docs/1.x/installation/)

@@ -6,16 +6,21 @@ description: Déplacez un déploiement Laravel embarqué v2 vers le serveur auto
 
 # Migration du mode embarqué vers Server {#embedded-to-server-migration}
 
-Ce guide s’adresse aux équipes qui exécutent déjà Durable Workflow v2 dans
-une application Laravel et souhaitent diriger les nouveaux workflows vers
-le serveur autonome. Si l’application utilise encore v1, commencez par la
-[migration vers 2.0](/docs/migration) et laissez les exécutions v1 existantes
-se terminer sur le moteur v1.
+Ce runbook décrit, côté Server, le passage d’un déploiement Laravel embarqué
+(`durable-workflow/workflow`) au mode service. La bibliothèque embarquée est
+figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle
+fonctionnalité.
 
-Consultez d’abord le [guide d’adoption Laravel et de transition du runtime](/docs/laravel-adoption/)
-si la destination n’est pas encore choisie ou si l’intégration au framework
-Laravel fait partie de la décision. Cette page décrit la procédure Server
-auto-hébergé après ce choix.
+Commencez par [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+Ce guide couvre les deux points de départ, Workflow v1 et l’embarqué 2.0, ainsi
+que les modifications de l’application : installer le SDK PHP et sa passerelle
+Laravel, porter le code des workflows et des activités, et planifier le
+drainage, la bascule et le retour arrière. Utilisez cette page pour le détail
+côté Server : déployer le Server à côté de l’application, vérifier
+l’enregistrement des workers, diriger les nouveaux démarrages et importer les
+exécutions embarquées 2.0 admissibles. Une application v1 migre de la même
+manière, mais ses exécutions v1 existantes se terminent sur v1 : elles ne
+peuvent pas être importées.
 
 La migration est un parcours d’adoption, sans déplacement en place de la base.
 Le serveur autonome prend en charge les nouveaux démarrages du plan de
@@ -160,17 +165,11 @@ Avant de déployer Server, faites utiliser des contrats indépendants du langage
 ## Phase B : déployer Server à côté du mode embarqué {#phase-b-deploy-the-server-beside-embedded}
 
 Exécutez Server à côté de l’application Laravel pendant qu’elle continue
-de traiter les exécutions embarquées existantes.
-
-```bash
-git clone https://github.com/durable-workflow/server.git
-cd server
-cp .env.example .env
-docker compose up -d
-```
-
-En développement local, vous pouvez définir `DW_AUTH_DRIVER=none`.
-Dans les environnements partagés, utilisez des identifiants limités par rôle :
+de traiter les exécutions embarquées existantes. Déployez-le à partir de
+l’image publiée, comme le décrit le
+[guide du Server auto-hébergé](/docs/polyglot/server/#published-image--compose).
+En développement local, un seul `DW_AUTH_TOKEN` suffit. Dans les
+environnements partagés, utilisez des identifiants limités par rôle :
 
 ```bash
 DW_AUTH_DRIVER=token
@@ -206,6 +205,11 @@ l’en-tête distinct `X-Durable-Workflow-Protocol-Version: 1.0`.
 
 Les workers doivent s’enregistrer avant d’interroger les tâches.
 L’enregistrement annonce le runtime, la file et les clés de type exécutables.
+Dans une application Laravel, `php artisan durable-workflow:worker`, fourni par
+la passerelle Laravel du SDK PHP, s’enregistre et interroge les tâches pour
+vous ; consultez
+[exécuter les workers en mode service](/docs/laravel-adoption/#run-workers).
+La requête ci-dessous montre le même enregistrement au niveau du protocole.
 
 ```bash
 export WORKER_TOKEN=worker-secret
@@ -231,9 +235,9 @@ curl -X POST "$SERVER/api/worker/register" \
 ```
 
 Exécutez ensuite les workers en mode serveur pour le même espace de noms et
-la même file. Les workers Python suivent les mêmes contrats d’enregistrement
-et d’interrogation via le SDK Python. Les workers personnalisés peuvent
-utiliser directement le [protocole worker](/docs/polyglot/worker-protocol).
+la même file. Les workers Go, Python et Rust suivent les mêmes contrats
+d’enregistrement et d’interrogation via leurs SDK. Les workers personnalisés
+peuvent utiliser directement le [protocole worker](/docs/polyglot/worker-protocol).
 
 Vérifiez la visibilité avant la transition :
 
@@ -281,7 +285,8 @@ curl "$SERVER/api/workflows/orders-shadow-1001" \
 ```
 
 Lorsque ce parcours fonctionne, remplacez `WorkflowStub::start()` chez
-l’appelant de production par le client Server, la CLI ou l’API HTTP directe.
+l’appelant de production par le client du SDK PHP
+(`LaravelWorkflowClientInterface` dans Laravel), la CLI ou l’API HTTP.
 Laissez les signaux, requêtes de lecture, mises à jour, annulations et arrêts
 forcés dirigés vers le runtime qui a démarré le workflow. Un workflow embarqué
 reçoit des commandes embarquées. Un workflow démarré sur Server reçoit les
@@ -417,13 +422,14 @@ curl -X POST "$SERVER/api/workflows/order-123/archive" \
 
 ## Phase F : ajouter des workers multilangages {#phase-f-add-polyglot-workers}
 
-Une fois une famille de workflows gérée par Server, ajoutez des workers Python,
-Rust ou personnalisés en enregistrant les mêmes espace de noms, file et clés
+Une fois une famille de workflows gérée par Server, ajoutez des workers Go,
+Python, Rust ou personnalisés en enregistrant les mêmes espace de noms, file et clés
 de type. Toute donnée utile publique v2 utilise `avro`. Gardez les entrées
 et sorties d’activité indépendantes du langage : tableaux, objets, chaînes,
 nombres, booléens et valeurs null.
 
-Consultez le [guide du SDK Python](/docs/polyglot/python) ou le
+Consultez le [guide du SDK Go](/docs/polyglot/go), le
+[guide du SDK Python](/docs/polyglot/python) ou le
 [guide du SDK Rust](/docs/polyglot/rust). Pour une implémentation HTTP directe,
 utilisez la [référence du protocole worker](/docs/polyglot/worker-protocol).
 
@@ -465,7 +471,8 @@ utilisez la [référence du protocole worker](/docs/polyglot/worker-protocol).
 
 ## Guides associés {#related-guides}
 
+- [Passer une application Laravel en mode service](/docs/laravel-adoption/)
 - [Préparation de Server](/docs/polyglot/server)
+- [SDK PHP](/docs/polyglot/php)
+- [Variables d’environnement des SDK](/docs/polyglot/sdk-environment)
 - [Protocole worker](/docs/polyglot/worker-protocol)
-- [SDK Python](/docs/polyglot/python)
-- [Migration vers 2.0](/docs/migration)

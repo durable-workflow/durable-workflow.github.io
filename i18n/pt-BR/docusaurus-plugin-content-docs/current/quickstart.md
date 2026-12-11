@@ -1,16 +1,18 @@
 ---
 sidebar_position: 2
 title: Primeiros passos com Durable Workflow 2.0
-description: Escolha um runtime em modo serviço e conclua seu primeiro workflow com PHP, Python ou Rust.
+description: Inicie um Server local do Durable Workflow e conclua seu primeiro workflow com Go, PHP, Python ou Rust.
 tags:
   - quickstart
   - getting-started
+  - Go
   - PHP
   - Python
   - Rust
 keywords:
   - primeiros passos Durable Workflow
   - tutorial Durable Workflow 2.0
+  - SDK Go
   - SDK PHP independente
   - SDK Python
   - SDK Rust
@@ -26,7 +28,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 ## Antes de começar {#before-you-begin}
 
 **Objetivo:** executar um workflow em modo serviço e ler seu resultado durável
-concluído com PHP, Python ou Rust.
+concluído com Go, PHP, Python ou Rust.
 
 **Tempo estimado:** cerca de 15 minutos depois que seu runtime estiver disponível.
 
@@ -36,28 +38,35 @@ exibe um identificador de workflow, `status=completed` e `Hello, <language>!`.
 **Pré-requisitos:**
 
 - `curl` e um terminal
-- Docker para o caminho local sob sua administração, ou um namespace provisionado
-- ferramentas de uma linguagem: PHP 8.1+ com Composer, Python 3.10+ ou Rust 1.86+
+- Docker para o caminho local sob sua administração
+- ferramentas de uma linguagem: Go 1.26 ou 1.27, PHP 8.1+ com Composer,
+  Python 3.10+ ou Rust 1.86+
 
 O modo serviço não exige Laravel.
 
-O [guia do SDK Go](/docs/polyglot/go/#run-from-source) mostra como instalar a prévia `v0.1.0` e executar o primeiro workflow em um servidor de desenvolvimento local.
-[Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+:::tip Vem do modo integrado do Laravel ou do Workflow v1?
 
-## 1. Escolha seu runtime em modo serviço {#1-choose-your-service-mode-runtime}
+Este guia usa o modo serviço: seus workers se conectam a um Server do Durable
+Workflow. A biblioteca integrada ao Laravel (`durable-workflow/workflow`) está
+congelada: recebe correções de segurança, mas nenhum recurso novo. Para migrar
+uma aplicação Laravel existente, siga
+[Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+As execuções já em andamento continuam até o fim onde começaram.
 
-| Runtime | Quando escolher | Próxima ação |
-| --- | --- | --- |
-| Server sob sua administração | Você quer operar o runtime ou executar este exercício local com os artefatos publicados. | Continue abaixo com Docker e `curl`. A partir do Server 3.52.1, defina `DW_WATERLINE_ENABLED=true` para ativar a interface de operação Waterline integrada a ele. |
+:::
 
-O exemplo abaixo usa um Server local sob sua administração. Assim, você pode
-executá-lo sem criar uma conta nem obter o código-fonte.
+## 1. Prepare o modo serviço local {#1-prepare-for-local-service-mode}
+
+Use o Server sob sua administração. A partir do Server 3.52.1, defina `DW_WATERLINE_ENABLED=true` para ativar a interface de operação Waterline integrada a ele.
+
+O código executável abaixo usa um Server local sob sua administração. Assim,
+você pode executá-lo sem criar uma conta nem obter o código-fonte.
 
 ## 2. Inicie o Server local {#2-start-the-local-server}
 
-Para o caminho sob sua administração, expanda
-e execute a configuração com a versão fixada. Ela inicia um Server nativo que não
-depende de um checkout do código-fonte, com SQLite e um token de desenvolvimento.
+Expanda e execute a configuração com a versão fixada. Ela inicia um Server
+nativo que não depende de um checkout do código-fonte, com SQLite e um token de
+desenvolvimento.
 
 <details>
 <summary>Iniciar a imagem fixada do Server</summary>
@@ -101,16 +110,143 @@ de uma linguagem.
 
 ## 3. Escolha uma linguagem {#choose-one-language}
 
-Os três SDKs oficiais têm o mesmo destaque. Apenas a aba selecionada é exibida,
-para que você possa seguir um caminho sem percorrer os programas das outras
-duas linguagens.
+Cada aba executa o mesmo workflow de saudação no Server que você acabou de
+iniciar. Apenas a aba selecionada é exibida, para que você possa seguir um
+caminho sem percorrer os programas das outras linguagens.
 
 <Tabs groupId="quickstart-language" className="quickstart-language-tabs">
-<TabItem value="php" label="PHP" default>
+<TabItem value="go" label="Go" default>
+
+Requisitos: Go 1.26 ou 1.27. O SDK Go é uma prévia: sua API pode mudar antes
+da v1. Este exemplo executa um worker e um cliente no mesmo processo Go.
+
+1. **Instale o SDK.**
+
+<!-- docs-example id="quickstart.go.install" -->
+```bash
+mkdir durable-workflow-go-quickstart
+cd durable-workflow-go-quickstart
+go mod init durable-workflow-go-quickstart
+go get go.durable-workflow.com/sdk@v0.33.1
+```
+
+2. **Crie e execute o worker e o cliente.** Expanda o programa completo; o
+   último comando o compila e executa.
+
+<details>
+<summary>Código Go completo para execução</summary>
+
+<!-- docs-example id="quickstart.go.greeter" -->
+```bash
+cat > main.go <<'GO'
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/json"
+	"fmt"
+	"log"
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type greetInput struct {
+	Name string `json:"name"`
+}
+
+type greeting struct {
+	Greeting string `json:"greeting"`
+	Language string `json:"language"`
+}
+
+var (
+	greeter = dw.Workflow[greetInput, greeting]("quickstart.greeter")
+	greet   = dw.Activity[greetInput, greeting]("quickstart.greet")
+)
+
+func main() {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	const endpoint, token, taskQueue = "http://localhost:8080", "dev-token", "quickstart-go"
+
+	var registry worker.Registry
+	if err := worker.RegisterActivity(&registry, greet,
+		func(_ context.Context, input greetInput) (greeting, error) {
+			return greeting{Greeting: "Hello, " + input.Name + "!", Language: "go"}, nil
+		}); err != nil {
+		log.Fatal(err)
+	}
+	if err := worker.RegisterWorkflow(&registry, greeter,
+		func(ctx workflow.Context, input greetInput) (greeting, error) {
+			return workflow.CallActivity(ctx, greet, input)
+		}); err != nil {
+		log.Fatal(err)
+	}
+
+	w := worker.New(&registry, worker.RegistrationConfig{
+		Endpoint: endpoint, Token: token, TaskQueue: taskQueue,
+		WorkerID: "quickstart-go-worker",
+	})
+	go func() {
+		if err := w.Run(ctx); err != nil && ctx.Err() == nil {
+			log.Print(err)
+		}
+	}()
+	defer w.Stop(context.Background())
+
+	sdk, err := client.New(client.Config{Endpoint: endpoint, Token: token})
+	if err != nil {
+		log.Fatal(err)
+	}
+	handle, err := client.Start(ctx, sdk, greeter, client.StartOptions{
+		WorkflowID: "quickstart-go-greeter-" + rand.Text()[:8],
+		TaskQueue:  taskQueue,
+	}, greetInput{Name: "Go"})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	result, err := handle.Result(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+	execution, err := handle.Describe(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	encoded, err := json.Marshal(result)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("workflow_id=%s\n", execution.WorkflowID)
+	fmt.Printf("status=%s\n", execution.Status)
+	fmt.Printf("result=%s\n", encoded)
+}
+GO
+
+go run .
+```
+
+</details>
+
+**Resultado esperado:** `status=completed` e um resultado JSON contendo
+`"greeting":"Hello, Go!"`. O programa aguarda o resultado do workflow e, em
+seguida, lê no Server o estado durável da execução antes de parar seu worker.
+
+Continue com o [Guia do SDK Go](/docs/polyglot/go/).
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 Requisitos: PHP 8.1 ou superior e Composer. Este é o pacote
-`durable-workflow/sdk`, independente de framework, e não o mecanismo integrado
-ao Laravel.
+`durable-workflow/sdk`, independente de framework.
 
 1. **Instale o SDK.**
 
@@ -423,8 +559,7 @@ Continue com o [Guia do SDK Rust](/docs/polyglot/rust/).
 
 ## 4. Remova o Server local {#4-clean-up-the-local-server}
 
-Para o exercício sob sua
-administração:
+Remova o Server local:
 
 ```bash
 docker rm -f durable-workflow-server
@@ -435,9 +570,11 @@ docker volume rm durable-workflow-quickstart
 
 - Consulte o [Índice de capacidades](/docs/capabilities/) para verificar o que
   seu runtime e SDK oferecem.
-- Continue com o guia de modo serviço do
+- Continue com o guia de modo serviço do [SDK Go](/docs/polyglot/go/),
   [SDK PHP](/docs/polyglot/php/), [SDK Python](/docs/polyglot/python/) ou
   [SDK Rust](/docs/polyglot/rust/).
+- Vai migrar uma aplicação Laravel existente? Siga
+  [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
 - Compare ciclo de vida, mensagens, agendamentos, visibilidade e execução de
   workers em [Capacidades de clientes e workers](/docs/polyglot/cli-python-parity/).
 - Opere o runtime escolhido com

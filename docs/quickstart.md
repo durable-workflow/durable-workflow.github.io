@@ -1,16 +1,18 @@
 ---
 sidebar_position: 2
 title: Durable Workflow 2.0 Quickstart
-description: Choose a service-mode runtime and complete a first workflow from PHP, Python, or Rust.
+description: Start a local Durable Workflow Server and complete a first workflow from Go, PHP, Python, or Rust.
 tags:
   - quickstart
   - getting-started
+  - Go
   - PHP
   - Python
   - Rust
 keywords:
   - Durable Workflow quickstart
   - Durable Workflow 2.0 quickstart
+  - Go SDK quickstart
   - standalone PHP SDK quickstart
   - Python SDK quickstart
   - Rust SDK quickstart
@@ -26,7 +28,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 ## Before you begin
 
 **Goal:** run one service-mode workflow and read its completed durable result
-from PHP, Python, or Rust.
+from Go, PHP, Python, or Rust.
 
 **Expected time:** about 15 minutes after your runtime is available.
 
@@ -37,12 +39,20 @@ prints a workflow ID, `status=completed`, and `Hello, <language>!`.
 
 - `curl` and a terminal
 - Docker for the self-hosted local path
-- one language toolchain: PHP 8.1+ with Composer, Python 3.10+, or Rust 1.86+
+- one language toolchain: Go 1.26 or 1.27, PHP 8.1+ with Composer,
+  Python 3.10+, or Rust 1.86+
 
 You do not need Laravel for service mode.
 
-Use the [Go SDK guide](/docs/polyglot/go/#run-from-source) to install preview `v0.1.0` and run its first workflow on a local development Server.
-[Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+:::tip Coming from Laravel embedded mode or Workflow v1?
+
+This quickstart is service mode: your workers connect to a Durable Workflow
+Server. The embedded Laravel library (`durable-workflow/workflow`) is frozen.
+It gets security fixes but no new features. To move an existing Laravel
+application, follow [Move a Laravel app to service mode](/docs/laravel-adoption/).
+Runs that are already in progress keep finishing where they started.
+
+:::
 
 ## 1. Prepare for local service mode
 
@@ -96,12 +106,140 @@ running while you complete one language route.
 
 ## 3. Choose one language {#choose-one-language}
 
-All three first-party SDKs are available at the same level. Only the selected
-tab is shown, so you can follow one path without scrolling past two other
-programs.
+Each tab runs the same greeter workflow against the Server you just started.
+Only the selected tab is shown, so you can follow one path without scrolling
+past the other programs.
 
 <Tabs groupId="quickstart-language" className="quickstart-language-tabs">
-<TabItem value="php" label="PHP" default>
+<TabItem value="go" label="Go" default>
+
+Requirements: Go 1.26 or 1.27. The Go SDK is a preview: its API may change
+before v1. This example runs a worker and a client in one Go process.
+
+1. **Install the SDK.**
+
+<!-- docs-example id="quickstart.go.install" -->
+```bash
+mkdir durable-workflow-go-quickstart
+cd durable-workflow-go-quickstart
+go mod init durable-workflow-go-quickstart
+go get go.durable-workflow.com/sdk@v0.33.1
+```
+
+2. **Create and run the worker and client.** Expand the complete program; its
+   final command compiles and runs it.
+
+<details>
+<summary>Complete runnable Go source</summary>
+
+<!-- docs-example id="quickstart.go.greeter" -->
+```bash
+cat > main.go <<'GO'
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/json"
+	"fmt"
+	"log"
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type greetInput struct {
+	Name string `json:"name"`
+}
+
+type greeting struct {
+	Greeting string `json:"greeting"`
+	Language string `json:"language"`
+}
+
+var (
+	greeter = dw.Workflow[greetInput, greeting]("quickstart.greeter")
+	greet   = dw.Activity[greetInput, greeting]("quickstart.greet")
+)
+
+func main() {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	const endpoint, token, taskQueue = "http://localhost:8080", "dev-token", "quickstart-go"
+
+	var registry worker.Registry
+	if err := worker.RegisterActivity(&registry, greet,
+		func(_ context.Context, input greetInput) (greeting, error) {
+			return greeting{Greeting: "Hello, " + input.Name + "!", Language: "go"}, nil
+		}); err != nil {
+		log.Fatal(err)
+	}
+	if err := worker.RegisterWorkflow(&registry, greeter,
+		func(ctx workflow.Context, input greetInput) (greeting, error) {
+			return workflow.CallActivity(ctx, greet, input)
+		}); err != nil {
+		log.Fatal(err)
+	}
+
+	w := worker.New(&registry, worker.RegistrationConfig{
+		Endpoint: endpoint, Token: token, TaskQueue: taskQueue,
+		WorkerID: "quickstart-go-worker",
+	})
+	go func() {
+		if err := w.Run(ctx); err != nil && ctx.Err() == nil {
+			log.Print(err)
+		}
+	}()
+	defer w.Stop(context.Background())
+
+	sdk, err := client.New(client.Config{Endpoint: endpoint, Token: token})
+	if err != nil {
+		log.Fatal(err)
+	}
+	handle, err := client.Start(ctx, sdk, greeter, client.StartOptions{
+		WorkflowID: "quickstart-go-greeter-" + rand.Text()[:8],
+		TaskQueue:  taskQueue,
+	}, greetInput{Name: "Go"})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	result, err := handle.Result(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+	execution, err := handle.Describe(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	encoded, err := json.Marshal(result)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("workflow_id=%s\n", execution.WorkflowID)
+	fmt.Printf("status=%s\n", execution.Status)
+	fmt.Printf("result=%s\n", encoded)
+}
+GO
+
+go run .
+```
+
+</details>
+
+**Expected result:** `status=completed` and a JSON result containing
+`"greeting":"Hello, Go!"`. The program waits for the workflow result, then
+reads the run's durable status from the Server before it stops its worker.
+
+Continue with the [Go SDK guide](/docs/polyglot/go/).
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 Requirements: PHP 8.1 or newer and Composer. This is the framework-neutral
 `durable-workflow/sdk` package.
@@ -428,9 +566,11 @@ docker volume rm durable-workflow-quickstart
 
 - Use the [Capability Index](/docs/capabilities/) to check the supported
   surface for your selected runtime and SDK.
-- Continue with the service-mode [PHP SDK](/docs/polyglot/php/),
-  [Python SDK](/docs/polyglot/python/), or
+- Continue with the service-mode [Go SDK](/docs/polyglot/go/),
+  [PHP SDK](/docs/polyglot/php/), [Python SDK](/docs/polyglot/python/), or
   [Rust SDK](/docs/polyglot/rust/) guide.
+- Moving an existing Laravel application? Follow
+  [Move a Laravel app to service mode](/docs/laravel-adoption/).
 - Compare lifecycle, messages, schedules, visibility, and worker execution in
   [Client and Worker Capabilities](/docs/polyglot/cli-python-parity/).
 - Operate the matching runtime through
