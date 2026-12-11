@@ -6,7 +6,9 @@ description: 将 Laravel 嵌入式 v2 部署迁移到独立 Durable Workflow Ser
 
 # 从嵌入式迁移到 Server {#embedded-to-server-migration}
 
-本指南适用于已在 Laravel 应用中运行 Durable Workflow v2、并将新工作流流量迁移到独立 Server 的团队。如果应用仍使用 v1，请先阅读[迁移到 2.0](/docs/migration)，并将现有 v1 运行保留在 v1 引擎上直到完成。
+本页是将嵌入式 Laravel 部署（`durable-workflow/workflow`）迁移到服务模式的 Server 端运维手册。嵌入式库已冻结：只获得安全修复，不再增加新功能。
+
+请先阅读[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。该指南涵盖 Workflow v1 和嵌入式 2.0 两种起点，以及应用侧的改动：安装 PHP SDK 及其 Laravel 桥接、移植工作流和活动代码，以及排空、切换和回滚计划。本页介绍 Server 端的细节：在应用旁部署 Server、检查 Worker 注册、路由新的启动请求，以及导入符合条件的嵌入式 2.0 运行。v1 应用的迁移方式相同，但其现有 v1 运行会在 v1 上运行完毕，无法导入。
 
 迁移是一条采用路径，不是原地数据库搬迁。独立 Server 负责新的控制平面启动、持久历史、计划、Worker 注册及通过 HTTP 交付任务。应用 Worker 继续负责工作流和活动代码。
 
@@ -105,16 +107,7 @@ description: 将 Laravel 嵌入式 v2 部署迁移到独立 Durable Workflow Ser
 
 ## 阶段 B：在嵌入式旁部署 Server {#phase-b-deploy-the-server-beside-embedded}
 
-在 Laravel 应用旁运行独立 Server，同时应用继续处理现有嵌入式运行。
-
-```bash
-git clone https://github.com/durable-workflow/server.git
-cd server
-cp .env.example .env
-docker compose up -d
-```
-
-本地开发可设置 `DW_AUTH_DRIVER=none`。共享环境请使用角色限定凭据：
+在 Laravel 应用旁运行独立 Server，同时应用继续处理现有嵌入式运行。请按照[自托管 Server 指南](/docs/polyglot/server/#published-image--compose)中的说明，使用已发布的镜像部署 Server。本地开发只需一个 `DW_AUTH_TOKEN`。共享环境请使用角色限定凭据：
 
 ```bash
 DW_AUTH_DRIVER=token
@@ -146,7 +139,7 @@ Server 拒绝没有 `X-Durable-Workflow-Control-Plane-Version: 2` 的控制平�
 
 ## 阶段 C：连接 Worker {#phase-c-connect-workers}
 
-Worker 必须先注册再轮询。注册公布运行时、任务队列及 Worker 可执行的类型键。
+Worker 必须先注册再轮询。注册公布运行时、任务队列及 Worker 可执行的类型键。在 Laravel 应用中，PHP SDK 的 Laravel 桥接提供的 `php artisan durable-workflow:worker` 会替你完成注册和轮询；参见[运行服务模式 Worker](/docs/laravel-adoption/#run-workers)。下面的请求在协议层面展示了相同的注册过程。
 
 ```bash
 export WORKER_TOKEN=worker-secret
@@ -171,7 +164,7 @@ curl -X POST "$SERVER/api/worker/register" \
   }'
 ```
 
-然后以 Server 模式针对相同命名空间和任务队列运行 Worker。Python Worker 通过 Python SDK 遵循相同注册和轮询契约。自定义 Worker 可直接使用 [Worker 协议](/docs/polyglot/worker-protocol)。
+然后以 Server 模式针对相同命名空间和任务队列运行 Worker。Go、Python 和 Rust Worker 通过各自的 SDK 遵循相同的注册和轮询契约。自定义 Worker 可直接使用 [Worker 协议](/docs/polyglot/worker-protocol)。
 
 切换前检查可见性：
 
@@ -216,7 +209,7 @@ curl "$SERVER/api/workflows/orders-shadow-1001" \
   -H "X-Durable-Workflow-Control-Plane-Version: 2"
 ```
 
-影子路径正常后，将生产调用方从 `WorkflowStub::start()` 改为 Server 客户端、CLI 或直接 HTTP API。信号、查询、更新、取消和终止仍路由到启动工作流的同一个运行时。嵌入式启动的工作流应接收嵌入式命令；Server 上启动的工作流应接收 Server 控制平面命令。
+影子路径正常后，将生产调用方从 `WorkflowStub::start()` 改为 PHP SDK 客户端（在 Laravel 中为 `LaravelWorkflowClientInterface`）、CLI 或 HTTP API。信号、查询、更新、取消和终止仍路由到启动工作流的同一个运行时。嵌入式启动的工作流应接收嵌入式命令；Server 上启动的工作流应接收 Server 控制平面命令。
 
 ## 阶段 E：导入符合条件的嵌入式 v2 运行 {#phase-e-import-eligible-embedded-v2-runs}
 
@@ -330,9 +323,9 @@ curl -X POST "$SERVER/api/workflows/order-123/archive" \
 
 ## 阶段 F：添加多语言 Worker {#phase-f-add-polyglot-workers}
 
-工作流族通过 Server 运行后，可注册相同命名空间、任务队列和类型键，添加 Python、Rust 或自定义 Worker。每个公开 v2 负载都使用 `avro`；活动输入和输出应保持语言中立：数组、对象、字符串、数字、布尔值及 null。
+工作流族通过 Server 运行后，可注册相同命名空间、任务队列和类型键，添加 Go、Python、Rust 或自定义 Worker。每个公开 v2 负载都使用 `avro`；活动输入和输出应保持语言中立：数组、对象、字符串、数字、布尔值及 null。
 
-请使用 [Python SDK 指南](/docs/polyglot/python) 或 [Rust SDK 指南](/docs/polyglot/rust)。直接 HTTP 实现请使用 [Worker 协议参考](/docs/polyglot/worker-protocol)。
+请使用 [Go SDK 指南](/docs/polyglot/go)、[Python SDK 指南](/docs/polyglot/python) 或 [Rust SDK 指南](/docs/polyglot/rust)。直接 HTTP 实现请使用 [Worker 协议参考](/docs/polyglot/worker-protocol)。
 
 ## 切换检查清单 {#cutover-checklist}
 
@@ -365,7 +358,8 @@ curl -X POST "$SERVER/api/workflows/order-123/archive" \
 
 ## 相关指南 {#related-guides}
 
+- [将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)
 - [Server 设置](/docs/polyglot/server)
+- [PHP SDK](/docs/polyglot/php)
+- [SDK 环境变量](/docs/polyglot/sdk-environment)
 - [Worker 协议](/docs/polyglot/worker-protocol)
-- [Python SDK](/docs/polyglot/python)
-- [迁移到 2.0](/docs/migration)

@@ -6,14 +6,18 @@ description: Move a Laravel embedded v2 deployment to the standalone Durable Wor
 
 # Embedded to Server Migration
 
-This guide is for teams already running Durable Workflow v2 inside a Laravel
-application and moving new workflow traffic to the standalone server. If the
-application is still on v1, start with [Migrating to 2.0](/docs/migration)
-and keep existing v1 runs on the v1 engine until they finish.
+This is the Server-side runbook for moving an embedded Laravel deployment
+(`durable-workflow/workflow`) to service mode. The embedded library is frozen:
+it gets security fixes but no new features.
 
-Use [Laravel Adoption and Runtime Transition](/docs/laravel-adoption/) first
-when the destination is not yet chosen or when Laravel framework integration is
-part of the decision.
+Start with [Move a Laravel app to service mode](/docs/laravel-adoption/). It
+covers both starting points, Workflow v1 and embedded 2.0, and the
+application changes: installing the PHP SDK and its Laravel bridge, porting
+workflow and activity code, and the drain, cut-over and rollback plan. Use
+this page for the Server-side detail: deploying the Server beside the
+application, checking worker registration, routing new starts, and importing
+eligible embedded 2.0 runs. A v1 application moves the same way, but its
+existing v1 runs finish on v1: they cannot be imported.
 
 The migration is an adoption path, not an in-place database move. The
 standalone server owns new control-plane starts, durable history, schedules,
@@ -151,17 +155,10 @@ contracts. This reduces the amount of code that changes during cutover.
 ## Phase B: Deploy the Server Beside Embedded
 
 Run the standalone Server beside the Laravel app while the app continues
-handling existing embedded runs.
-
-```bash
-git clone https://github.com/durable-workflow/server.git
-cd server
-cp .env.example .env
-docker compose up -d
-```
-
-For local development you may set `DW_AUTH_DRIVER=none`. For
-shared environments, use role-scoped credentials:
+handling existing embedded runs. Deploy it from the published image, as
+described in the [self-hosted Server guide](/docs/polyglot/server/#published-image--compose).
+For local development a single `DW_AUTH_TOKEN` is enough. For shared
+environments, use role-scoped credentials:
 
 ```bash
 DW_AUTH_DRIVER=token
@@ -196,7 +193,11 @@ The server rejects control-plane requests without
 ## Phase C: Connect Workers
 
 Workers must register before polling. The registration advertises runtime,
-task queue, and the type keys the worker can execute.
+task queue, and the type keys the worker can execute. In a Laravel application,
+`php artisan durable-workflow:worker` from the PHP SDK's Laravel bridge
+registers and polls for you; see
+[run service-mode workers](/docs/laravel-adoption/#run-workers). The request
+below shows the same registration at the protocol level.
 
 ```bash
 export WORKER_TOKEN=worker-secret
@@ -221,10 +222,10 @@ curl -X POST "$SERVER/api/worker/register" \
   }'
 ```
 
-Then run workers in server mode for the same namespace and task queue. Python
-workers follow the same registration and poll contract through the Python SDK.
-Custom workers can use the [Worker Protocol](/docs/polyglot/worker-protocol)
-directly.
+Then run workers in server mode for the same namespace and task queue. Go,
+Python and Rust workers follow the same registration and poll contract through
+their SDKs. Custom workers can use the
+[Worker Protocol](/docs/polyglot/worker-protocol) directly.
 
 Check visibility before cutover:
 
@@ -271,7 +272,8 @@ curl "$SERVER/api/workflows/orders-shadow-1001" \
 ```
 
 After the shadow path works, move the production caller from
-`WorkflowStub::start()` to the server client, CLI, or direct HTTP API. Leave
+`WorkflowStub::start()` to the PHP SDK client
+(`LaravelWorkflowClientInterface` in Laravel), the CLI, or the HTTP API. Leave
 signals, queries, updates, cancel, and terminate routed to the same runtime that
 started the workflow. A workflow started embedded should receive embedded
 commands; a workflow started on the server should receive server control-plane
@@ -404,12 +406,12 @@ curl -X POST "$SERVER/api/workflows/order-123/archive" \
 
 ## Phase F: Add Polyglot Workers
 
-Once a workflow family runs through the server, add Python, Rust, or custom workers by
+Once a workflow family runs through the server, add Go, Python, Rust, or custom workers by
 registering the same namespace, task queue, and type keys. Every public v2
 payload uses `avro`; keep activity inputs and outputs language-neutral: arrays,
 objects, strings, numbers, booleans, and nulls.
 
-Use [the Python SDK guide](/docs/polyglot/python) or
+Use [the Go SDK guide](/docs/polyglot/go), [the Python SDK guide](/docs/polyglot/python) or
 [the Rust SDK guide](/docs/polyglot/rust). For direct
 HTTP implementations, use [the worker protocol reference](/docs/polyglot/worker-protocol).
 
@@ -450,7 +452,8 @@ HTTP implementations, use [the worker protocol reference](/docs/polyglot/worker-
 
 ## Related Guides
 
+- [Move a Laravel app to service mode](/docs/laravel-adoption/)
 - [Server setup](/docs/polyglot/server)
+- [PHP SDK](/docs/polyglot/php)
+- [SDK environment variables](/docs/polyglot/sdk-environment)
 - [Worker protocol](/docs/polyglot/worker-protocol)
-- [Python SDK](/docs/polyglot/python)
-- [Migrating to 2.0](/docs/migration)

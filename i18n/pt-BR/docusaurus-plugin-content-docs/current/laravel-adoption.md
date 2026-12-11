@@ -1,98 +1,155 @@
 ---
 sidebar_position: 4
-title: Adoção no Laravel e transição de runtime
-description: Mova uma frota de workflows Laravel da v1 para o Durable Workflow 2.0 integrado ou em modo de serviço sem perder a integração com o framework nem a clareza sobre a responsabilidade pelo runtime.
+title: Migre uma aplicação Laravel para o modo de serviço
+description: Migre uma aplicação Laravel do Workflow v1 ou da biblioteca integrada 2.0 para o modo de serviço, com a ponte Laravel do SDK PHP e um Server auto-hospedado, incluindo drenagem, transição e reversão.
 tags:
   - laravel
   - migration
   - service-mode
-  - embedded
 keywords:
   - migração do Durable Workflow no Laravel
   - modo de serviço no Laravel
-  - migração da v1 para v2
+  - migração da v1 para o modo de serviço
   - integrado para modo de serviço
+  - ponte Laravel do durable-workflow/sdk
 ---
 
-# Adoção no Laravel e transição de runtime {#laravel-adoption-and-runtime-transition}
+# Migre uma aplicação Laravel para o modo de serviço {#move-a-laravel-app-to-service-mode}
 
-Aplicações Laravel têm dois destinos oficiais no Durable Workflow 2.0. O modo integrado mantém a execução durável dentro da aplicação.
+Aplicações Laravel executam o Durable Workflow no modo de serviço. Um Server
+auto-hospedado é responsável pelo estado durável, pelos temporizadores e pela
+entrega de tarefas. Sua aplicação Laravel mantém injeção de dependências,
+configuração, Artisan, logs, eventos e fakes de teste, e usa a ponte Laravel do
+SDK PHP para iniciar workflows e executar workers.
 
-Esta página orienta a decisão e a transição em três jornadas:
+A biblioteca Laravel integrada (`durable-workflow/workflow`) executava o
+mecanismo dentro da aplicação. Ela está congelada: recebe correções de
+segurança, mas nenhum recurso novo, e nada é removido para os usuários
+existentes. Esta página migra uma aplicação existente dessa biblioteca, seja
+Workflow v1 ou a linha integrada 2.0, para o modo de serviço. Vai começar um
+projeto novo? Siga o [guia de primeiros passos](/docs/quickstart/) e o
+[guia do SDK PHP](/docs/polyglot/php/).
 
-1. Laravel v1 estável para 2.0 integrado.
-2. Laravel v1 estável para o SDK PHP 2.0 em modo de serviço.
-3. Laravel 2.0 integrado para o SDK PHP 2.0 em modo de serviço.
+## Identifique seu ponto de partida {#starting-point}
 
-Se seu objetivo imediato é atualizar o pacote da v1, mantenha o
-[guia detalhado de migração para 2.0](/docs/migration/) aberto ao lado desta
-página. Se já escolheu um runtime de serviço sob sua administração, continue
-com o [manual de transição do modo integrado para Server](/docs/polyglot/embedded-to-server/)
-depois de escolher a política de transição aqui.
-
-## Escolha o destino {#pick-the-destination}
-
-| Ponto de partida | Destino | Quando escolher | Primeira fronteira de transição |
+| Ponto de partida | Como reconhecer | Execuções em andamento | Detalhes |
 | --- | --- | --- | --- |
-| Laravel v1 estável | 2.0 integrado | A aplicação Laravel deve continuar responsável pela persistência, filas, execução de workflows e Waterline integrado. | Atualize o pacote mantido `durable-workflow/workflow` para a linha de releases 2.0. Execuções existentes da v1 terminam pelo caminho de compatibilidade v1 do pacote. Novos inícios usam v2. |
-| Laravel v1 estável | SDK PHP em modo de serviço | | Instale `durable-workflow/sdk` como uma fronteira separada de cliente/worker de serviço. O histórico v1 e os jobs duráveis das filas Laravel permanecem no runtime v1 até atingirem estado terminal. |
-| Laravel 2.0 integrado | SDK PHP em modo de serviço | A aplicação deve deixar de ser responsável pelo runtime de orquestração ou precisa de uma fronteira de runtime compartilhada/entre linguagens. | Direcione novos inícios ao runtime de serviço depois que seus workers estiverem prontos. Deixe as execuções integradas terminarem onde começaram, ou use o procedimento explícito de importação de execuções elegíveis da v2 integrada para Server sob sua administração. |
+| Workflow v1 | `durable-workflow/workflow` 1.x. Os workflows estendem `Workflow\Workflow` e usam `yield` em um gerador `execute()`. | Terminam na v1. O histórico v1 não pode ser importado para o Server. | [A partir do Workflow v1](#from-v1) |
+| 2.0 integrado | `durable-workflow/workflow` 2.x. Os workflows estendem `Workflow\V2\Workflow` e implementam `handle()`. | Terminam no lugar, ou as execuções elegíveis são importadas para o Server. | [A partir do 2.0 integrado](#from-embedded-v2) |
 
-Confira as [linhas publicadas de suporte ao Laravel](./compatibility.md#laravel-support)
-antes de escolher o destino. O pacote embutido atual exige Laravel 12.77.0 ou
-13.46.0 e PHP compatível. A ponte Laravel do modo de serviço segue seus
-[próprios requisitos do SDK PHP](./polyglot/php.md#requirements). O cliente básico
-do modo de serviço continua aceitando PHP 8.1. O SDK PHP 3.9.x mantém seu contrato
-anterior da ponte Laravel 10–13. Uma aplicação v1 antiga pode precisar atualizar
-o framework antes de migrar para qualquer uma das linhas atuais. Preserve seu
+Os dois caminhos chegam ao mesmo destino e compartilham as etapas abaixo. Só
+mudam as alterações de código e o tratamento das execuções em andamento.
+
+## O que muda {#what-changes}
+
+| Aspecto | Antes: v1 ou 2.0 integrado | Depois: modo de serviço |
+| --- | --- | --- |
+| Responsável pelo runtime | A aplicação Laravel executa o mecanismo, o histórico, os temporizadores e o replay. | Sua equipe opera um Server auto-hospedado. O Laravel executa clientes e workers, não o runtime. |
+| Pacote Composer | `durable-workflow/workflow` | `durable-workflow/sdk`. Ele não depende de `durable-workflow/workflow`. |
+| Processos | Processos web e CLI, mais workers de fila Laravel ou Horizon. | Processos web e CLI, mais `php artisan durable-workflow:worker` e o Server. |
+| Estado e filas | Registros de workflow no banco de dados da aplicação; jobs de workflow, atividade e temporizador nas filas Laravel. | Histórico e estado das tarefas na persistência do Server. `DURABLE_WORKFLOW_TASK_QUEUE` nomeia uma fila de tarefas do Server, não uma conexão de fila Laravel. Seu banco de dados não precisa de tabelas de workflow. |
+| Identidade de workflow e atividade | Nomes de classe PHP (v1) ou aliases em `workflows.v2.types` (2.0 integrado). | Chaves de tipo em string, como `#[Workflow('orders.fulfill')]`, que workers em qualquer linguagem podem atender. |
+| Interface de operação | O pacote Composer do Waterline dentro da aplicação. | [Waterline integrado ao Server](/docs/monitoring/#built-in-waterline) a partir da 3.52.1, desativado até que você o ative. |
+
+## Requisitos {#requirements}
+
+A ponte Laravel do SDK PHP 3.51.0 e posteriores exige Laravel 12.77.0 ou
+posterior na linha 12.x com PHP 8.2 ou posterior, ou Laravel 13.46.0 ou
+posterior na linha 13.x com PHP 8.3 ou posterior. Consulte os
+[requisitos do SDK PHP](/docs/polyglot/php/#requirements) e o
+[suporte publicado ao Laravel](/docs/compatibility/#laravel-support). Uma
+aplicação v1 antiga pode precisar atualizar o framework primeiro. Preserve o
 runtime v1 e as execuções abertas durante essa atualização.
 
-## Compare a fronteira de responsabilidade {#compare-the-ownership-boundary}
+## 1. Inicie um Server {#start-a-server}
 
-| Aspecto | Laravel v1 estável | Laravel 2.0 integrado | SDK PHP 2.0 em modo de serviço |
-| --- | --- | --- | --- |
-| Responsável pelo runtime | A aplicação Laravel é responsável pela orquestração e pelo replay. | A aplicação Laravel é responsável pelo mecanismo v2, histórico, matching, temporizadores e replay. | |
-| Pacote Composer | `durable-workflow/workflow` na linha estável 1.x. | `durable-workflow/workflow` da fonte oficial de artefatos 2.0. | `durable-workflow/sdk` da fonte oficial de publicação independente do SDK PHP. Ele não depende do mecanismo integrado. |
-| Processos necessários | Processos web/CLI do Laravel e workers de fila Laravel ou Horizon. | Processos web/CLI do Laravel e workers de fila ou Horizon. Os papéis de agendador e reparo seguem a configuração de implantação integrada. | |
-| Filas e armazenamento | Registros de workflow e histórico orientado a PHP ficam nos bancos de dados configurados do Laravel. Jobs de workflow, atividade, novas tentativas e temporizador ficam nos backends de fila do Laravel. | O histórico de eventos e as projeções ficam no banco de dados configurado da aplicação. Tarefas integradas normalmente usam filas Laravel. | |
-| Identidade de workflow/atividade | Classes PHP de workflow e atividade são identidades duráveis. | Configure aliases estáveis em `workflows.v2.types`. Classes continuam sendo implementações locais. | `#[Workflow('orders.fulfill')]` e `#[Activity('orders.reserve')]` publicam chaves de tipo de string estáveis durante o registro do worker. Não use nomes de classe PHP totalmente qualificados como contrato entre runtimes. |
-| Credenciais | Credenciais da aplicação Laravel, banco de dados, cache e fila. A `APP_KEY` original continua fazendo parte da recuperação da v1. | Credenciais da aplicação Laravel, do banco de dados, cache, fila e de qualquer autenticação do Waterline integrado sob responsabilidade da aplicação hospedeira. | |
-| Ferramentas operacionais | Logs/eventos Laravel, ferramentas de fila, Horizon, Waterline v1 e `workflow:v1:list` quando disponível. | Logs/eventos Laravel, ferramentas de fila, `workflow:v2:doctor`, comandos de histórico/reparo e Waterline integrado. | |
-| Responsável pela transição e reversão | Sua equipe preserva o banco de dados v1, estado das filas, configuração e segredos como um único conjunto de recuperação. | Sua equipe separa os inícios de v1 e v2, mantém caminhos de reativação da v1 e decide quando tabelas/filas antigas podem ser retiradas. | |
+Para desenvolvimento, inicie o [Server local do guia de primeiros passos](/docs/quickstart/#2-start-the-local-server).
+Em ambientes compartilhados, implante o [Server auto-hospedado](/docs/polyglot/server/)
+com credenciais por papel, TLS e backups, e crie o namespace que a aplicação
+vai usar, por exemplo com `dw namespace:create production`. Execute o Server
+ao lado da aplicação existente: nada muda na aplicação ainda.
 
-Operadores sob sua administração implantam, protegem, fazem backup, escalam e
-atualizam Server; a partir da 3.52.1, o Server inclui o Waterline, que fica
-desativado até que eles o ativem.
+## 2. Instale o SDK PHP e a ponte Laravel {#install-the-sdk}
 
-## Um caso de uso Laravel nos três modos {#one-laravel-use-case-in-all-three-modes}
+Instale o SDK na mesma aplicação. Ele usa o namespace `DurableWorkflow\`, então
+é instalado ao lado de `durable-workflow/workflow`, e os dois runtimes podem
+atender às próprias execuções durante a transição:
 
-Os exemplos reservam estoque para `orders.fulfill`. Mapeie deliberadamente a
-classe da v1 estável para as chaves de tipo da v2 e mantenha essas chaves e a
-fila de tarefas configurada estáveis. A reserva de estoque e o consumidor do
-evento de negócio devem ser idempotentes, pois uma atividade pode executar mais
-de uma vez após uma nova tentativa ou perda da confirmação de conclusão.
+<!-- docs-example id="laravel.adoption.service.install" -->
+```bash
+composer require %%artifact.publishedPhpSdkComposerPackage%%
+```
 
-A ação da aplicação permanece a mesma em produção e nos testes:
+As versões compatíveis do Laravel descobrem o provider automaticamente. Em uma
+versão do Laravel ou do PHP não suportada ou desconhecida, o provider a recusa
+antes de registrar qualquer configuração, cliente ou worker. Publique a
+configuração do pacote com
+`php artisan vendor:publish --tag=durable-workflow-config` e, em seguida, liste
+as classes de handlers com atributos:
 
-| Modo | Ponto de entrada em produção | Ponto de entrada após habilitar seu fake |
-| --- | --- | --- |
-| Laravel v1 estável | `app(StartOrderFulfillment::class)->start('1001')` | `app(StartOrderFulfillment::class)->start('1001')` |
-| Laravel 2.0 integrado | `app(StartOrderFulfillment::class)->start('1001')` | `app(StartOrderFulfillment::class)->start('1001')` |
-| SDK PHP em modo de serviço | `app(StartOrderFulfillment::class)->start('1001')` | `app(StartOrderFulfillment::class)->start('1001')` |
+<!-- docs-example id="laravel.adoption.service.config" -->
+```php
+<?php
 
-A injeção por construtor do Laravel continua disponível na fronteira da aplicação
-em todos os modos. A v1 estável injeta dependências de atividade em `execute()`.
-A v2 integrada e o modo de serviço pedem ao contêiner Laravel que construa os
-objetos de workflow e atividade, então suas dependências de aplicação usam
-construtores comuns. Mantenha tudo o que um workflow lê durante o replay
-determinístico e baseado em configuração. Banco de dados, rede, relógio e outros
-efeitos externos pertencem às atividades.
+return [
+    'runtime_url' => env('DURABLE_WORKFLOW_SERVER_URL', 'http://localhost:8080'),
+    'namespace' => env('DURABLE_WORKFLOW_NAMESPACE', 'production'),
+    'task_queue' => env('DURABLE_WORKFLOW_TASK_QUEUE', 'orders'),
+    'handlers' => [
+        App\Workflows\FulfillOrderWorkflow::class,
+        App\Activities\ReserveInventoryActivity::class,
+    ],
+    'poll_timeout_seconds' => 5,
+];
+```
 
-### Laravel v1 estável {#stable-v1-laravel}
+A ponte lê as [variáveis de ambiente compartilhadas por todos os SDKs](/docs/polyglot/sdk-environment/):
 
-Mantenha a [instalação estável da v1](/docs/1.x/installation/) e seus requisitos
-reais de driver de fila. Esta implementação representativa usa um iniciador da
-aplicação com injeção por construtor e serviços de atividade com injeção por método:
+| Variável | Valor |
+| --- | --- |
+| `DURABLE_WORKFLOW_SERVER_URL` | A URL base do Server, como `https://workflow.example.com`. |
+| `DURABLE_WORKFLOW_NAMESPACE` | O namespace que você criou. |
+| `DURABLE_WORKFLOW_TASK_QUEUE` | A fila de tarefas padrão para workers e novos inícios. |
+| `DURABLE_WORKFLOW_CLIENT_TOKEN` | A credencial dos processos web, CLI e de fila que iniciam e inspecionam workflows. |
+| `DURABLE_WORKFLOW_WORKER_TOKEN` | A credencial dos processos `durable-workflow:worker`. |
+| `DURABLE_WORKFLOW_AUTH_TOKEN` | Uma única credencial para os dois papéis, quando ela for intencionalmente autorizada para ambos. |
+
+Para o Server local, `DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080` e
+`DURABLE_WORKFLOW_AUTH_TOKEN=dev-token` bastam. Uma aplicação cujo
+`config/durable-workflow.php` foi publicado por uma release anterior do SDK
+continua lendo os nomes com que foi publicado; publique-o novamente.
+
+## 3. Porte o código de workflows e atividades {#port-the-code}
+
+Escreva as classes do modo de serviço ao lado das antigas, por exemplo em um
+novo namespace `App\Durable`. Mantenha as classes antigas até que toda execução
+iniciada no runtime antigo termine, porque essas execuções ainda as reproduzem
+no replay.
+
+| Antes | Depois: SDK PHP |
+| --- | --- |
+| Uma classe de workflow estende `Workflow\Workflow` (v1) ou `Workflow\V2\Workflow` (2.0 integrado). | Uma classe simples com um método `#[Workflow('type.key')]` que recebe um `WorkflowContext`. |
+| `yield activity(ReserveInventoryActivity::class, $id)` (v1) ou `activity(...)` (2.0 integrado). | `$context->activity('orders.reserve', [$id])`, endereçada pela chave de tipo. |
+| Uma atividade estende `Activity`, com `execute()` (v1) ou `handle()` (2.0 integrado). | Uma classe simples com um método `#[Activity('type.key')]` que recebe um `ActivityContext`. O Laravel a constrói, então as dependências usam o construtor. |
+| `WorkflowStub::make(...)->start(...)` | Injete `LaravelWorkflowClientInterface` e chame `start()`. |
+| `$connection`, `$queue` ou `WorkflowOptions` selecionam uma fila Laravel. | A configuração `task_queue` ou `DURABLE_WORKFLOW_TASK_QUEUE` seleciona uma fila de tarefas do Server. |
+| Strings `'30 minutes'` em `timer()` e `await()`. | As mesmas strings, além de `DateInterval` e `CarbonInterval`, a partir do SDK PHP 3.9.0. Reescreva strings ISO 8601 como `new DateInterval(...)`. Consulte [durações](/docs/polyglot/php/#durations). |
+| `WorkflowStub::fake()` | `DurableWorkflow::fake()` para o código da aplicação, e o ambiente de testes de worker do SDK para os handlers. |
+
+Escolha as chaves de tipo com cuidado. Vindo da v1, escolha uma string estável
+para cada classe de workflow e de atividade. Vindo do 2.0 integrado, reutilize
+os aliases em `workflows.v2.types` para que as chaves de tipo continuem as
+mesmas. Sinais, consultas, atualizações, workflows filhos, efeitos colaterais e
+sagas são tratados no [guia do SDK PHP](/docs/polyglot/php/).
+
+O exemplo abaixo reserva estoque para `orders.fulfill`. A reserva de estoque e
+qualquer consumidor de eventos de negócio devem ser idempotentes, pois uma
+atividade pode executar mais de uma vez após uma nova tentativa ou a perda da
+confirmação de conclusão. Expanda o código do seu ponto de partida para
+compará-lo com a versão em modo de serviço.
+
+<details>
+<summary>Antes: código do Workflow v1</summary>
 
 <!-- docs-example id="laravel.adoption.v1.handlers" -->
 ```php
@@ -150,73 +207,10 @@ final class StartOrderFulfillment
 }
 ```
 
-`config/queue.php` e o ambiente de implantação continuam selecionando a conexão
-real da fila Laravel. Execute um worker para a fila configurada:
+</details>
 
-<!-- docs-example id="laravel.adoption.v1.worker" -->
-```bash
-php artisan queue:work redis --queue=orders
-```
-
-O fake estável executa a mesma ação de aplicação injetada usada em produção:
-
-<!-- docs-example id="laravel.adoption.v1.fake" -->
-```php
-<?php
-
-use Workflow\WorkflowStub;
-
-WorkflowStub::fake();
-WorkflowStub::mock(ReserveInventoryActivity::class, ['status' => 'reserved']);
-
-app(StartOrderFulfillment::class)->start('1001');
-
-WorkflowStub::assertDispatched(
-    ReserveInventoryActivity::class,
-    fn (string $orderId): bool => $orderId === '1001',
-);
-```
-
-As asserções de eventos do Laravel continuam disponíveis ao testar a atividade
-real. Não substitua workers da v1 apenas porque o SDK v2 foi adicionado em outra
-parte da aplicação.
-
-### Laravel 2.0 integrado {#20-embedded-laravel}
-
-A instalação estável usa o mesmo pacote Workflow do guia de início rápido integrado:
-
-<!-- docs-example id="laravel.adoption.v2-embedded.install" -->
-```bash
-composer require %%artifact.workflowComposerPackage%%
-```
-
-Publique ou atualize `config/workflows.php` e atribua aliases estáveis ao mesmo
-contrato de negócio. O arquivo publicado contém outras configurações obrigatórias
-de v1 e v2. Mescle estes valores nos arrays existentes em vez de substituir
-o arquivo completo por este trecho específico:
-
-<!-- docs-example id="laravel.adoption.v2-embedded.config" -->
-```php
-<?php
-
-return [
-    'v2' => [
-        'namespace' => env('DW_V2_NAMESPACE', 'production'),
-        'types' => [
-            'workflows' => [
-                'orders.fulfill' => App\Workflows\FulfillOrderWorkflow::class,
-            ],
-            'activities' => [
-                'orders.reserve' => App\Activities\ReserveInventoryActivity::class,
-            ],
-        ],
-    ],
-];
-```
-
-A API de autoria muda para `handle()` e deixa de usar yield para resultados de
-atividade. O Laravel constrói os dois objetos, e a atividade continua sendo o
-lugar correto para logs e eventos de negócio que representam efeitos externos:
+<details>
+<summary>Antes: código do 2.0 integrado</summary>
 
 <!-- docs-example id="laravel.adoption.v2-embedded.handlers" -->
 ```php
@@ -288,75 +282,13 @@ final class StartOrderFulfillment
 }
 ```
 
-Execute o worker de fila Laravel exatamente como uma implantação integrada exige:
+</details>
 
-<!-- docs-example id="laravel.adoption.v2-embedded.worker" -->
-```bash
-php artisan queue:work redis --queue=orders
-```
-
-Configure o timeout de jobs deste worker como descrito em
-[Timeout do worker](/docs/installation/#worker-timeout).
-
-Use o fake integrado pela mesma ação da aplicação. Ele executa tarefas prontas
-de workflow no mesmo processo e registra despachos de atividades:
-
-<!-- docs-example id="laravel.adoption.v2-embedded.fake" -->
-```php
-<?php
-
-use Workflow\V2\WorkflowStub;
-
-WorkflowStub::fake();
-WorkflowStub::mock(ReserveInventoryActivity::class, ['status' => 'reserved']);
-
-app(StartOrderFulfillment::class)->start('1001');
-while (WorkflowStub::runReadyTasks() > 0) {
-}
-
-WorkflowStub::assertDispatched(
-    ReserveInventoryActivity::class,
-    fn (string $orderId): bool => $orderId === '1001',
-);
-```
-
-Esse fake exercita os registros duráveis e o histórico do modo integrado. Ele
-não é o fake de cliente do SDK nem substitui um runtime de serviço.
-
-### SDK PHP em modo de serviço no Laravel {#php-sdk-service-mode-in-laravel}
-
-Instale o pacote SDK publicado de forma independente. Este comando é renderizado
-a partir da fonte oficial dos artefatos publicados do SDK PHP, em vez de ser
-copiado de uma release específica:
-
-<!-- docs-example id="laravel.adoption.service.install" -->
-```bash
-composer require %%artifact.publishedPhpSdkComposerPackage%%
-```
-
-As versões compatíveis do Laravel descobrem o provider automaticamente. Em uma
-versão do Laravel ou do PHP não suportada ou desconhecida, o provider recusa essa
-versão antes de registrar qualquer configuração, cliente ou worker.
-Publique a configuração do pacote e liste as classes de handlers com atributos:
-
-<!-- docs-example id="laravel.adoption.service.config" -->
-```php
-<?php
-
-return [
-    'runtime_url' => env('DURABLE_WORKFLOW_SERVER_URL', 'http://localhost:8080'),
-    'namespace' => env('DURABLE_WORKFLOW_NAMESPACE', 'production'),
-    'task_queue' => env('DURABLE_WORKFLOW_TASK_QUEUE', 'orders'),
-    'handlers' => [
-        App\Workflows\FulfillOrderWorkflow::class,
-        App\Activities\ReserveInventoryActivity::class,
-    ],
-    'poll_timeout_seconds' => 5,
-];
-```
-
-O workflow de serviço usa as mesmas strings públicas da v2 integrada. O
-contêiner Laravel constrói as duas classes de serviço com atributos:
+O workflow e a atividade do modo de serviço usam chaves de tipo em string. O
+Laravel constrói as duas classes, então suas dependências usam construtores
+comuns. Mantenha tudo o que um workflow lê durante o replay determinístico e
+baseado em configuração; banco de dados, rede, relógio e outros efeitos
+colaterais pertencem às atividades:
 
 <!-- docs-example id="laravel.adoption.service.handlers" -->
 ```php
@@ -448,44 +380,6 @@ final class StartOrderFulfillment
 }
 ```
 
-Depois de publicar a configuração, coloque em cache apenas configurações que
-não sejam secretas. Não acrescente `/api`.
-
-Inicie o worker apenas com sua credencial do papel de worker:
-
-<!-- docs-example id="laravel.adoption.service.worker" -->
-```bash
-php artisan vendor:publish --tag=durable-workflow-config
-env -u DURABLE_WORKFLOW_AUTH_TOKEN \
-  -u DURABLE_WORKFLOW_CLIENT_TOKEN \
-  -u DURABLE_WORKFLOW_WORKER_TOKEN \
-  DURABLE_WORKFLOW_SERVER_URL="$SERVER_URL" \
-  DURABLE_WORKFLOW_NAMESPACE=production \
-  DURABLE_WORKFLOW_TASK_QUEUE=orders \
-  php artisan config:cache
-env -u DURABLE_WORKFLOW_CLIENT_TOKEN \
-  DURABLE_WORKFLOW_WORKER_TOKEN="$WORKER_SECRET" \
-  php artisan durable-workflow:worker
-```
-
-Sem uma substituição por `--queue`, o worker Artisan consulta a fila de tarefas
-`orders` configurada. Seu diagnóstico de registro e consulta informa o runtime,
-namespace, fila, tipos de workflow/atividade com atributos e papel da credencial
-de worker antes do início das consultas normais.
-
-Processos de aplicação/web/fila recebem `DURABLE_WORKFLOW_CLIENT_TOKEN`, e não
-o token de worker. Operadores sob sua administração podem usar
-`DURABLE_WORKFLOW_AUTH_TOKEN` quando uma credencial for intencionalmente
-autorizada para ambos os papéis. Estas são as
-[variáveis de ambiente compartilhadas por todos os SDKs](./polyglot/sdk-environment.md),
-que a ponte lê a partir do SDK PHP 3.51.0.
-
-O worker do SDK grava diagnósticos de ciclo de vida, novas tentativas, falhas
-de handlers e encerramento pelo logger PSR do Laravel e despacha
-`DurableWorkflow\Bridge\Event\WorkerDiagnosticEvent` pelos eventos do Laravel.
-Atividades de negócio podem continuar usando o logger e o dispatcher de eventos
-injetados, como mostrado acima.
-
 O fake de fachada fornecido substitui a mesma interface injetada usada pelo
 código da aplicação:
 
@@ -511,76 +405,148 @@ $workflows->assertResultRequested('order-1001');
 ```
 
 Use o ambiente de testes de worker do SDK ao testar comandos de handlers de
-workflow/atividade. O fake de cliente não executa código de worker remoto.
+workflow e atividade; o fake de cliente não executa código de worker remoto.
 
-As durações usadas nos workflows integrados continuam valendo. A partir do SDK PHP
-3.9.0, temporizadores, tempos limite de espera por condição e tempos limite de
-atividades e de workflows filhos em modo de serviço aceitam as mesmas strings
-`'30 minutes'` que `timer()` e `await()` integrados, com o mesmo arredondamento
-para segundos inteiros, além de valores `DateInterval` e `CarbonInterval`.
-Reescreva strings ISO 8601 como `new DateInterval(...)` e mantenha os tempos
-limite de atividades e de workflows filhos em um segundo ou mais. Consulte
-[durações do SDK PHP](/docs/polyglot/php/#durations).
+## 4. Execute workers em modo de serviço {#run-workers}
 
-## Drene, faça a transição e reverta {#drain-cut-over-and-roll-back}
+Depois de publicar a configuração, coloque em cache apenas configurações que
+não sejam secretas. Inicie o worker apenas com sua credencial do papel de
+worker:
 
-Alterar um requisito do Composer não move um workflow em andamento, seu histórico,
-um temporizador atrasado, uma nova tentativa de atividade ou um job de fila
-pronto/reservado. Trate os runtimes antigo e novo como sistemas duráveis
-separados durante toda a transição.
+<!-- docs-example id="laravel.adoption.service.worker" -->
+```bash
+php artisan vendor:publish --tag=durable-workflow-config
+env -u DURABLE_WORKFLOW_AUTH_TOKEN \
+  -u DURABLE_WORKFLOW_CLIENT_TOKEN \
+  -u DURABLE_WORKFLOW_WORKER_TOKEN \
+  DURABLE_WORKFLOW_SERVER_URL="$SERVER_URL" \
+  DURABLE_WORKFLOW_NAMESPACE=production \
+  DURABLE_WORKFLOW_TASK_QUEUE=orders \
+  php artisan config:cache
+env -u DURABLE_WORKFLOW_CLIENT_TOKEN \
+  DURABLE_WORKFLOW_WORKER_TOKEN="$WORKER_SECRET" \
+  php artisan durable-workflow:worker
+```
+
+Sem uma substituição por `--queue`, o worker Artisan consulta a fila de tarefas
+`orders` configurada. Seu diagnóstico de registro e consulta informa o runtime,
+o namespace, a fila, os tipos de workflow e atividade com atributos e o papel
+da credencial de worker antes do início das consultas normais. Verifique se
+todos os tipos de que a aplicação precisa estão listados.
+
+O worker grava diagnósticos de ciclo de vida, novas tentativas, falhas de
+handlers e encerramento pelo logger PSR do Laravel e despacha
+`DurableWorkflow\Bridge\Event\WorkerDiagnosticEvent` pelos eventos do Laravel.
+
+Mantenha os workers de fila Laravel antigos em execução ao lado dele: eles
+continuam responsáveis por toda execução iniciada no runtime antigo.
+
+## 5. Drene, faça a transição e reverta {#drain-cut-over-roll-back}
+
+Alterar um requisito do Composer não move um workflow em andamento, seu
+histórico, um temporizador atrasado, uma nova tentativa de atividade ou um job
+de fila pronto ou reservado. Trate o runtime antigo e o Server como sistemas
+duráveis separados durante toda a transição.
 
 ### 1. Estabeleça o ponto consistente de recuperação {#1-establish-the-recovery-cut}
 
 Antes de alterar o tráfego:
 
-- Faça um inventário da conexão de banco de dados v1/integrada, de todas as filas
-  de workflow e atividade configuradas, da conta/região/prefixo do backend de
-  fila, dos locks de cache e da referência no gerenciador de segredos à `APP_KEY` original.
+- Faça um inventário da conexão de banco de dados v1 ou integrada, de todas as
+  filas de workflow e atividade configuradas, da conta/região/prefixo do backend
+  de fila, dos locks de cache e da referência no gerenciador de segredos à
+  `APP_KEY` original.
 - Bloqueie novos inícios e a entrada de mensagens pelo tempo necessário para
   deixar a origem quiescente. Pare todos os workers após a conclusão do job
-  atual. `queue:restart` sozinho não deixa o sistema quiescente quando um
+  atual; `queue:restart` sozinho não deixa o sistema quiescente quando um
   supervisor substitui imediatamente o processo.
 - Deixe todas as execuções de origem terminarem ou capture um ponto de
   recuperação consistente para a aplicação contendo SQL e todos os jobs de fila
-  prontos, atrasados e reservados. Um backup somente do banco de dados não recria
-  temporizadores, novas tentativas ou atividades mantidos em filas.
+  prontos, atrasados e reservados. Um backup somente do banco de dados não
+  recria temporizadores, novas tentativas ou atividades mantidos em filas.
 - Registre qual runtime é responsável por cada ID de workflow não terminal.
   Sinais, consultas, atualizações, cancelamento, término, reparo e leituras de
   resultado devem continuar seguindo esse registro de responsabilidade.
 
-### 2. Aplique a regra específica do caminho {#2-apply-the-path-specific-rule}
+### 2. Aplique a regra do seu ponto de partida {#2-apply-the-rule-for-your-starting-point}
 
-| Transição | Execuções não terminais existentes | Novas execuções após a transição | Fronteira de reversão |
-| --- | --- | --- | --- |
-| v1 para 2.0 integrado | Conclua pelo caminho de compatibilidade v1. Mantenha suas tabelas v1, requisitos de decodificação PHP, consumidores de filas Laravel e estado das filas até o estado terminal. | Inicie por `Workflow\V2\WorkflowStub` apenas depois que o teste canário da v2 passar. | Restaure o ponto de recuperação correspondente de SQL/filas da v1 e a configuração exata da aplicação, ou corrija avançando. Não restaure SQL sobre um estado de filas mais novo. |
-| v2 integrada para Server sob sua administração | Deixe terminar no lugar ou execute separadamente a exportação, simulação e importação atômica suportadas para uma execução quiescente e elegível da v2 integrada. Nunca deduza elegibilidade pela instalação do pacote. | Inicie pelo SDK após as verificações de descoberta do Server, namespace, registro de workers e fila passarem. | Uma importação com falha não grava uma execução parcial. Após a confirmação da importação, o Server é responsável pela execução. Não retome a cópia integrada. |
+#### A partir do Workflow v1 {#from-v1}
 
-Para a opção de importação sob sua administração, use o
-[procedimento completo de migração do modo integrado para Server](/docs/polyglot/embedded-to-server/#phase-e-import-eligible-embedded-v2-runs).
-Ele rejeita v1, histórico com dados ocultados, tarefas com lease, tentativas de
-atividade em andamento e outros snapshots inseguros. Uma exportação de histórico
-por si só é dado de auditoria/depuração. Apenas essa operação explícita e
-validada de importação cria estado sob responsabilidade do Server.
+- **Execuções em andamento** terminam na v1. Mantenha o pacote v1, suas
+  tabelas, os consumidores e o estado das filas Laravel e a `APP_KEY` original
+  até que toda execução v1 seja terminal. O Server não consegue importar o
+  histórico v1, e workers que não sejam PHP não conseguem reproduzi-lo no
+  replay.
+- **Novas execuções** são iniciadas pelo cliente do SDK PHP depois que um teste
+  canário passar.
+- **Reverta** apontando os novos inícios de volta para o iniciador v1: o runtime
+  v1 continua intacto. As execuções que já começaram no Server permanecem lá;
+  deixe que seus workers as concluam ou cancele-as. Não restaure SQL sobre um
+  estado de filas mais novo.
 
-### 3. Comprove o destino antes de mudar o tráfego {#3-prove-the-destination-before-switching-traffic}
+#### A partir do 2.0 integrado {#from-embedded-v2}
 
-1. Configure um namespace, uma fila de tarefas e um conjunto estável de tipos de workflow/atividade. 2. Inicie o runtime de destino e seus workers do SDK ao lado do runtime antigo. 3. 4. Envie um pedido de sombra/canário com identificação única e aguarde um
-   resultado terminal na interface do operador do destino. 5. Mude os novos inícios uma família de workflows por vez. Impeça que a mesma
-   chave de negócio seja iniciada nos dois runtimes. 6. Mantenha os workers de origem, estado das filas, credenciais, logs/eventos e
-   a interface antiga do operador até que toda execução da origem seja terminal
-   ou tenha concluído uma importação suportada para Server sob sua administração.
+- **Execuções em andamento** terminam no lugar, no runtime integrado, ou passam
+  para o Server pela exportação, simulação e importação atômica suportadas de
+  uma execução elegível e quiescente. Siga
+  [importação de execuções integradas elegíveis](/docs/polyglot/embedded-to-server/#phase-e-import-eligible-embedded-v2-runs).
+  A importação rejeita histórico com dados ocultados, tarefas com lease,
+  tentativas de atividade em andamento e outros snapshots inseguros. Uma
+  exportação de histórico por si só é dado de auditoria; apenas a importação
+  validada cria estado sob responsabilidade do Server.
+- **Novas execuções** são iniciadas pelo cliente do SDK PHP depois que as
+  verificações de descoberta do Server, namespace, registro de workers e fila
+  de tarefas passarem.
+- **Reverta** apontando os novos inícios de volta para o iniciador integrado.
+  Uma importação com falha não grava uma execução parcial. Após a confirmação
+  de uma importação, o Server é responsável pela execução; não retome a cópia
+  integrada.
 
-Retirar um pacote, fila, tabela, segredo ou implantação Waterline antiga é a
-última etapa, nunca o mecanismo de transição.
+### 3. Comprove o modo de serviço antes de mudar o tráfego {#3-prove-service-mode-before-switching-traffic}
 
-Para mudanças entre runtimes em modo serviço, use [mover cargas entre runtimes](/docs/polyglot/runtime-migration/). Exportar histórico do Server não é importar estado ativo.
+1. Configure um namespace, uma fila de tarefas e um conjunto estável de tipos
+   de workflow/atividade.
+2. Inicie o Server e seus workers do SDK ao lado do runtime antigo.
+3. Verifique a descoberta do Server, as credenciais por papel, o registro dos
+   workers, as chaves de tipo anunciadas, a visibilidade da fila de tarefas e
+   os diagnósticos do Laravel.
+4. Envie um pedido de sombra/canário com identificação única e aguarde um
+   resultado terminal na interface de operação do destino.
+5. Mude os novos inícios uma família de workflows por vez. Impeça que a mesma
+   chave de negócio seja iniciada nos dois runtimes.
+6. Mantenha os workers de origem, o estado das filas, as credenciais,
+   logs/eventos e a interface de operação antiga até que toda execução da
+   origem seja terminal ou tenha concluído uma importação suportada para o
+   Server auto-hospedado.
 
-## Continue pelo caminho escolhido {#continue-with-the-chosen-path}
+### 4. Desative o runtime antigo {#4-retire-the-old-runtime}
 
-- [Instalação da v1 estável](/docs/1.x/installation/)
-- [Planejamento de migração da v1 estável](/docs/migration/)
-- [Instalação integrada 2.0](/docs/installation/)
-- [Migração detalhada do pacote da v1 para v2](/docs/migration/)
-- [SDK PHP em modo de serviço](/docs/polyglot/php/)
-- [Server sob sua administração](/docs/polyglot/server/)
-- [v2 integrada para Server sob sua administração](/docs/polyglot/embedded-to-server/)
+Quando toda execução sob responsabilidade do runtime antigo for terminal ou
+tiver sido importada, pare seus workers de fila e, em seguida, remova
+`durable-workflow/workflow`, as classes antigas de workflow e atividade e o
+pacote Composer do Waterline. Mantenha um backup das tabelas antigas de
+workflow pelo tempo que sua política de auditoria exigir antes de removê-las.
+Retirar um pacote, fila, tabela, segredo ou implantação do Waterline é a última
+etapa, nunca o mecanismo de transição.
+
+## Workers em outras linguagens {#other-languages}
+
+Depois que uma família de workflows executar no Server, workers em Go, Python
+ou Rust podem atender ao mesmo namespace, à mesma fila de tarefas e às mesmas
+chaves de tipo que seus workers Laravel. Mantenha entradas e saídas de
+atividade independentes de linguagem: arrays, objetos, strings, números,
+booleanos e nulos. Aplicações Laravel para Go e Laravel para Rust têm
+integrações próprias: consulte a [integração Laravel para Go](/docs/polyglot/go/#laravel-go)
+e [Vindo dos workflows Laravel (Rust)](/docs/polyglot/rust-coming-from-laravel-workflows/).
+
+## Guias relacionados {#related-guides}
+
+- [SDK PHP](/docs/polyglot/php/) e seus [handlers da ponte Laravel](/docs/polyglot/php/#laravel-bridge-handlers)
+- [Server auto-hospedado](/docs/polyglot/server/)
+- [Variáveis de ambiente dos SDKs](/docs/polyglot/sdk-environment/)
+- [Migração do modo embarcado para Server](/docs/polyglot/embedded-to-server/):
+  o runbook do lado do Server, incluindo a importação de execuções integradas
+  elegíveis
+- [Mover cargas entre runtimes em modo de serviço](/docs/polyglot/runtime-migration/)
+- [Documentação do Workflow v1](/docs/1.x/installation/), para o código que
+  você está migrando

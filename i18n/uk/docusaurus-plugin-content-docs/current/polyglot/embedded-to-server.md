@@ -6,14 +6,18 @@ description: Перехід Laravel embedded v2 на окремий Durable Work
 
 # Міграція з embedded до Server {#embedded-to-server-migration}
 
-Ця настанова призначена для команд, які вже запускають Durable Workflow v2
-всередині Laravel-застосунку й переводять нові workflows на окремий Server.
-Якщо застосунок ще використовує v1, почніть із
-[міграції на 2.0](/docs/migration) та залиште наявні runs v1
-на рушії v1 до завершення.
+Це runbook для боку Server під час перенесення вбудованого розгортання Laravel
+(`durable-workflow/workflow`) у сервісний режим. Вбудовану бібліотеку заморожено:
+вона отримує виправлення безпеки, але не нові функції.
 
-Спочатку прочитайте [інтеграцію Laravel та перехід між runtime](/docs/laravel-adoption/),
-якщо кінцевий режим ще не вибрано або інтеграція з Laravel є частиною рішення.
+Почніть із посібника [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+Він охоплює обидві відправні точки, Workflow v1 і embedded 2.0, а також зміни
+в застосунку: встановлення PHP SDK і його мосту для Laravel, перенесення коду
+workflow та activity, план drain, cutover і відкату. Ця сторінка описує деталі
+на боці Server: розгортання Server поруч із застосунком, перевірку реєстрації
+workers, спрямування нових запусків та імпорт допустимих runs embedded 2.0.
+Застосунок v1 переходить так само, але його наявні runs v1 завершуються на v1:
+їх не можна імпортувати.
 
 Міграція є шляхом інтеграції, а не переміщенням бази даних на місці.
 Окремий Server відповідає за нові запуски площини керування, durable-історію,
@@ -151,16 +155,10 @@ Runs embedded v2 можна завершити на місці або перем
 ## Етап B: розгортання Server поруч із embedded {#phase-b-deploy-the-server-beside-embedded}
 
 Запустіть окремий Server поруч із Laravel-застосунком,
-поки застосунок продовжує обробляти наявні embedded runs.
-
-```bash
-git clone https://github.com/durable-workflow/server.git
-cd server
-cp .env.example .env
-docker compose up -d
-```
-
-Для локальної розробки можна задати `DW_AUTH_DRIVER=none`.
+поки застосунок продовжує обробляти наявні embedded runs. Розгорніть його
+з опублікованого образу, як описано в
+[посібнику з власного Server](/docs/polyglot/server/#published-image--compose).
+Для локальної розробки достатньо одного `DW_AUTH_TOKEN`.
 У спільних середовищах використовуйте облікові дані з окремими ролями:
 
 ```bash
@@ -198,7 +196,11 @@ Workers використовують окремий заголовок
 
 Workers мають зареєструватися перед polling.
 Реєстрація оголошує runtime, task queue та ключі типів,
-які worker може виконувати.
+які worker може виконувати. У Laravel-застосунку команда
+`php artisan durable-workflow:worker` із мосту Laravel у PHP SDK сама виконує
+реєстрацію та polling; див.
+[запуск workers сервісного режиму](/docs/laravel-adoption/#run-workers).
+Запит нижче показує ту саму реєстрацію на рівні протоколу.
 
 ```bash
 export WORKER_TOKEN=worker-secret
@@ -224,8 +226,8 @@ curl -X POST "$SERVER/api/worker/register" \
 ```
 
 Потім запустіть workers у Server mode для тих самих namespace і task queue.
-Python workers дотримуються того самого контракту реєстрації та poll
-через Python SDK. Власні workers можуть безпосередньо використовувати
+Workers Go, Python і Rust дотримуються того самого контракту реєстрації та poll
+через свої SDK. Власні workers можуть безпосередньо використовувати
 [worker-протокол](/docs/polyglot/worker-protocol).
 
 Перевірте огляд стану перед cutover:
@@ -273,7 +275,8 @@ curl "$SERVER/api/workflows/orders-shadow-1001" \
 ```
 
 Після успішної перевірки shadow-сценарію переведіть production-ініціатора
-з `WorkflowStub::start()` на клієнт Server, CLI або прямий HTTP API.
+з `WorkflowStub::start()` на клієнт PHP SDK
+(`LaravelWorkflowClientInterface` у Laravel), CLI або HTTP API.
 Залиште signals, queries, updates, cancel і terminate спрямованими
 до runtime, який почав workflow. Embedded workflow має отримувати
 embedded-команди, а workflow Server — команди площини керування Server.
@@ -406,13 +409,13 @@ curl -X POST "$SERVER/api/workflows/order-123/archive" \
 
 ## Етап F: додавання polyglot workers {#phase-f-add-polyglot-workers}
 
-Коли сімейство workflow працює через Server, додайте Python, Rust
+Коли сімейство workflow працює через Server, додайте Go, Python, Rust
 чи власні workers, зареєструвавши ті самі namespace, task queue та ключі типів.
 Кожен публічний payload v2 використовує `avro`.
 Зберігайте вхідні дані й результати activity мовно-незалежними:
 масиви, об'єкти, рядки, числа, булеві значення та null.
 
-Використовуйте [настанову Python SDK](/docs/polyglot/python)
+Використовуйте [настанову Go SDK](/docs/polyglot/go), [настанову Python SDK](/docs/polyglot/python)
 або [настанову Rust SDK](/docs/polyglot/rust).
 Для прямих HTTP-реалізацій використовуйте
 [довідник worker-протоколу](/docs/polyglot/worker-protocol).
@@ -451,7 +454,8 @@ curl -X POST "$SERVER/api/workflows/order-123/archive" \
 
 ## Пов'язані настанови {#related-guides}
 
+- [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/)
 - [Налаштування Server](/docs/polyglot/server)
+- [PHP SDK](/docs/polyglot/php)
+- [Змінні середовища SDK](/docs/polyglot/sdk-environment)
 - [Worker-протокол](/docs/polyglot/worker-protocol)
-- [Python SDK](/docs/polyglot/python)
-- [Міграція на 2.0](/docs/migration)

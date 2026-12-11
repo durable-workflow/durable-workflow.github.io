@@ -1,99 +1,152 @@
 ---
 sidebar_position: 4
-title: Laravel Adoption and Runtime Transition
-description: Move a Laravel workflow fleet from v1 to Durable Workflow 2.0 embedded or service mode without losing framework integration or runtime ownership clarity.
+title: Move a Laravel App to Service Mode
+description: Move a Laravel application from Workflow v1 or the embedded 2.0 library to service mode, with the PHP SDK's Laravel bridge and a self-hosted Server, including drain, cut-over and rollback.
 tags:
   - laravel
   - migration
   - service-mode
-  - embedded
 keywords:
   - Laravel Durable Workflow migration
   - Laravel service mode
-  - v1 to v2 migration
+  - v1 to service mode
   - embedded to service mode
+  - durable-workflow/sdk Laravel bridge
 ---
 
-# Laravel Adoption and Runtime Transition
+# Move a Laravel App to Service Mode
 
-Laravel applications have two first-party Durable Workflow 2.0 destinations.
-Embedded mode keeps durable execution inside the application. Service mode
-keeps Laravel as the application and worker framework while a self-hosted Server owns durable state.
+Laravel applications run Durable Workflow in service mode. A self-hosted
+Server owns durable state, timers and task delivery. Your Laravel
+application keeps its dependency injection, configuration, Artisan, logging,
+events and test fakes, and uses the PHP SDK's Laravel bridge to start
+workflows and run workers.
 
-This is the decision and transition page for three journeys:
+The embedded Laravel library (`durable-workflow/workflow`) ran the engine
+inside the application. It is frozen: it gets security fixes but no new
+features, and nothing is removed for existing users. This page moves an
+existing application from that library, either Workflow v1 or the embedded
+2.0 line, to service mode. Starting a new project? Follow the
+[quickstart](/docs/quickstart/) and the [PHP SDK guide](/docs/polyglot/php/).
 
-1. Stable v1 Laravel to 2.0 embedded.
-2. Stable v1 Laravel to the 2.0 PHP SDK in service mode.
-3. 2.0 embedded Laravel to the 2.0 PHP SDK in service mode.
+## Find your starting point {#starting-point}
 
-If your immediate goal is a package-level v1 upgrade, keep the detailed
-[2.0 migration guide](/docs/migration/) open beside this page. If you have
-already selected a self-hosted service runtime, continue with the
-[embedded-to-Server runbook](/docs/polyglot/embedded-to-server/) after
-choosing the transition policy here.
-
-## Pick the destination
-
-| Starting point | Destination | Choose it when | First transition boundary |
+| Starting point | How to recognize it | Runs in progress | Details |
 | --- | --- | --- | --- |
-| Stable v1 Laravel | 2.0 embedded | The Laravel app should continue to own workflow persistence, queues, execution, and embedded Waterline. | Upgrade the maintained `durable-workflow/workflow` package to the 2.0 release line. Existing v1 runs finish through the package's v1 compatibility path; new starts use v2. |
-| Stable v1 Laravel | PHP SDK service mode | Laravel should keep dependency injection, configuration, Artisan, logging, events, and test fakes, but Server should own durable state. | Install `durable-workflow/sdk` as a separate service client/worker boundary. v1 history and durable Laravel queue jobs stay on the v1 runtime until terminal. |
-| 2.0 embedded Laravel | PHP SDK service mode | The application should stop owning the orchestration runtime or needs a shared/polyglot runtime boundary. | Route new starts to the service runtime after its workers are ready. Drain embedded runs where they started, or use the explicit eligible embedded-v2 import procedure for self-hosted Server. |
+| Workflow v1 | `durable-workflow/workflow` 1.x. Workflows extend `Workflow\Workflow` and `yield` from an `execute()` generator. | Finish on v1. v1 history cannot be imported into the Server. | [From Workflow v1](#from-v1) |
+| Embedded 2.0 | `durable-workflow/workflow` 2.x. Workflows extend `Workflow\V2\Workflow` and implement `handle()`. | Finish in place, or import eligible runs into the Server. | [From embedded 2.0](#from-embedded-v2) |
 
-Check the [published Laravel support lines](./compatibility.md#laravel-support)
-before choosing a destination. The current embedded package requires Laravel
-12.77.0 or 13.46.0 and compatible PHP. The service-mode Laravel bridge follows its
-[own PHP SDK requirements](./polyglot/php.md#requirements). The bare
-service-mode client keeps PHP 8.1 support. PHP SDK 3.9.x keeps its earlier
-Laravel 10–13 bridge contract. An older v1
-application may need a framework upgrade before moving to either current line.
-Preserve its v1 runtime and open runs during that upgrade.
+Both paths reach the same destination and share the steps below. Only the
+code changes and the handling of runs in progress differ.
 
-## Compare the ownership boundary
+## What changes {#what-changes}
 
-| Concern | Stable v1 Laravel | 2.0 embedded Laravel | 2.0 PHP SDK service mode |
-| --- | --- | --- | --- |
-| Runtime owner | The Laravel application owns orchestration and replay. | The Laravel application owns the v2 engine, history, matching, timers, and replay. | Your team operates a self-hosted Server. Laravel runs clients and remote workers, not the runtime. |
-| Composer package | `durable-workflow/workflow` on the stable 1.x line. | `durable-workflow/workflow` from the 2.0 artifact authority. | `durable-workflow/sdk` from the independently published PHP SDK authority. It does not depend on the embedded engine. |
-| Required processes | Laravel web/CLI processes plus Laravel queue workers or Horizon. | Laravel web/CLI processes plus queue workers or Horizon; scheduler and repair roles follow the embedded deployment configuration. | |
-| Queues and storage | Workflow rows and PHP-oriented history live in configured Laravel databases; workflow, activity, retry, and timer jobs live in Laravel queue backends. | Event history and projections live in the application's configured database; embedded tasks normally use Laravel queues. | Durable history and task state live in Server persistence. `DURABLE_WORKFLOW_TASK_QUEUE` is a remote task-queue identity polled by the SDK worker, not a Laravel queue connection. |
-| Workflow/activity identity | PHP workflow and activity classes are durable identities. | Configure stable aliases under `workflows.v2.types`; classes remain local implementations. | `#[Workflow('orders.fulfill')]` and `#[Activity('orders.reserve')]` publish stable string type keys during worker registration. Do not use PHP FQCNs as the cross-runtime contract. |
-| Credentials | Laravel application, database, cache, and queue credentials; the original `APP_KEY` remains part of v1 recovery. | Laravel application credentials plus the database, cache, queue, and any embedded Waterline authentication owned by the host app. | |
-| Operational tooling | Laravel logs/events, queue tooling, Horizon, v1 Waterline, and `workflow:v1:list` where available. | Laravel logs/events, queue tooling, `workflow:v2:doctor`, history/repair commands, and embedded Waterline. | |
-| Cutover and rollback owner | Your team preserves the v1 database, queue state, configuration, and secrets as one recovery set. | Your team separates v1 and v2 starts, retains v1 wake paths, and decides when old tables/queues can be retired. | |
-
-self-hosted Server are alternatives inside service mode. Self-hosted operators
-deploy, secure, back up, scale, and upgrade Server; the Server includes
-Waterline from 3.52.1, off until they turn it on.
-
-## One Laravel use case in all three modes
-
-The examples reserve inventory for `orders.fulfill`. Map the stable v1 class to
-the v2 type keys deliberately, then keep those v2 type keys and the configured
-task queue stable. Inventory reservation and the business event consumer must
-be idempotent because an activity can execute more than once after a retry or
-lost completion acknowledgement.
-
-The application action remains the same in production and tests:
-
-| Mode | Production entry point | Entry point after enabling its fake |
+| Concern | Before: v1 or embedded 2.0 | After: service mode |
 | --- | --- | --- |
-| Stable v1 Laravel | `app(StartOrderFulfillment::class)->start('1001')` | `app(StartOrderFulfillment::class)->start('1001')` |
-| 2.0 embedded Laravel | `app(StartOrderFulfillment::class)->start('1001')` | `app(StartOrderFulfillment::class)->start('1001')` |
-| PHP SDK service mode | `app(StartOrderFulfillment::class)->start('1001')` | `app(StartOrderFulfillment::class)->start('1001')` |
+| Runtime owner | The Laravel application runs the engine, history, timers and replay. | Your team operates a self-hosted Server. Laravel runs clients and workers, not the runtime. |
+| Composer package | `durable-workflow/workflow` | `durable-workflow/sdk`. It does not depend on `durable-workflow/workflow`. |
+| Processes | Web and CLI processes plus Laravel queue workers or Horizon. | Web and CLI processes plus `php artisan durable-workflow:worker`, and the Server. |
+| State and queues | Workflow rows in the application database; workflow, activity and timer jobs in Laravel queues. | History and task state in Server persistence. `DURABLE_WORKFLOW_TASK_QUEUE` names a Server task queue, not a Laravel queue connection. Your database needs no workflow tables. |
+| Workflow and activity identity | PHP class names (v1), or aliases under `workflows.v2.types` (embedded 2.0). | String type keys such as `#[Workflow('orders.fulfill')]`, which workers in any language can serve. |
+| Operator UI | The Waterline Composer package inside the application. | [Waterline built into the Server](/docs/monitoring/#built-in-waterline) from 3.52.1, off until you turn it on. |
 
-Laravel constructor injection remains available at the application boundary in
-every mode. Stable v1 injects activity dependencies into `execute()`. Embedded
-v2 and service mode both ask Laravel's container to construct workflow and
-activity objects, so their application dependencies use ordinary constructors.
-Keep anything read by a replayed workflow deterministic and config-backed;
-database, network, clock, and other side effects belong in activities.
+## Requirements {#requirements}
 
-### Stable v1 Laravel
+The Laravel bridge in PHP SDK 3.51.0 and later needs Laravel 12.77.0 or later
+in 12.x with PHP 8.2 or later, or Laravel 13.46.0 or later in 13.x with PHP
+8.3 or later. See the [PHP SDK requirements](/docs/polyglot/php/#requirements)
+and [published Laravel support](/docs/compatibility/#laravel-support). An older
+v1 application may need a framework upgrade first. Keep its v1 runtime and
+open runs intact during that upgrade.
 
-Keep the [stable v1 installation](/docs/1.x/installation/) and its real queue-driver
-requirements. This representative implementation uses a constructor-injected
-application starter and method-injected activity services:
+## 1. Start a Server {#start-a-server}
+
+For development, start the [local Server from the quickstart](/docs/quickstart/#2-start-the-local-server).
+For shared environments, deploy the [self-hosted Server](/docs/polyglot/server/)
+with role credentials, TLS and backups, and create the namespace the
+application will use, for example with `dw namespace:create production`. Run
+the Server beside the existing application: nothing in the application changes
+yet.
+
+## 2. Install the PHP SDK and the Laravel bridge {#install-the-sdk}
+
+Install the SDK in the same application. It uses the `DurableWorkflow\`
+namespace, so it installs beside `durable-workflow/workflow` and both runtimes
+can serve their own runs during the transition:
+
+<!-- docs-example id="laravel.adoption.service.install" -->
+```bash
+composer require %%artifact.publishedPhpSdkComposerPackage%%
+```
+
+Supported Laravel versions auto-discover the provider. On an unsupported or
+unknown Laravel or PHP version, the provider refuses before registering any
+configuration, clients or workers. Publish the package configuration with
+`php artisan vendor:publish --tag=durable-workflow-config`, then list the
+attributed handler classes:
+
+<!-- docs-example id="laravel.adoption.service.config" -->
+```php
+<?php
+
+return [
+    'runtime_url' => env('DURABLE_WORKFLOW_SERVER_URL', 'http://localhost:8080'),
+    'namespace' => env('DURABLE_WORKFLOW_NAMESPACE', 'production'),
+    'task_queue' => env('DURABLE_WORKFLOW_TASK_QUEUE', 'orders'),
+    'handlers' => [
+        App\Workflows\FulfillOrderWorkflow::class,
+        App\Activities\ReserveInventoryActivity::class,
+    ],
+    'poll_timeout_seconds' => 5,
+];
+```
+
+The bridge reads the [environment variables shared by every SDK](/docs/polyglot/sdk-environment/):
+
+| Variable | Set it to |
+| --- | --- |
+| `DURABLE_WORKFLOW_SERVER_URL` | The Server's base URL, such as `https://workflow.example.com`. |
+| `DURABLE_WORKFLOW_NAMESPACE` | The namespace you created. |
+| `DURABLE_WORKFLOW_TASK_QUEUE` | The default task queue for workers and new starts. |
+| `DURABLE_WORKFLOW_CLIENT_TOKEN` | The credential for web, CLI and queue processes that start and inspect workflows. |
+| `DURABLE_WORKFLOW_WORKER_TOKEN` | The credential for `durable-workflow:worker` processes. |
+| `DURABLE_WORKFLOW_AUTH_TOKEN` | One credential for both roles, when it is intentionally authorized for both. |
+
+For the local Server, `DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080` and
+`DURABLE_WORKFLOW_AUTH_TOKEN=dev-token` are enough. An application whose
+`config/durable-workflow.php` was published by an earlier SDK release keeps
+reading the names it was published with; republish it.
+
+## 3. Port workflow and activity code {#port-the-code}
+
+Write the service-mode classes beside the old ones, for example under a new
+`App\Durable` namespace. Keep the old classes until every run that started on
+the old runtime has finished, because those runs still replay them.
+
+| Before | After: PHP SDK |
+| --- | --- |
+| A workflow class extends `Workflow\Workflow` (v1) or `Workflow\V2\Workflow` (embedded 2.0). | A plain class with a `#[Workflow('type.key')]` method that receives a `WorkflowContext`. |
+| `yield activity(ReserveInventoryActivity::class, $id)` (v1) or `activity(...)` (embedded 2.0). | `$context->activity('orders.reserve', [$id])`, addressed by type key. |
+| An activity extends `Activity`, with `execute()` (v1) or `handle()` (embedded 2.0). | A plain class with an `#[Activity('type.key')]` method that receives an `ActivityContext`. Laravel constructs it, so dependencies use the constructor. |
+| `WorkflowStub::make(...)->start(...)` | Inject `LaravelWorkflowClientInterface` and call `start()`. |
+| `$connection`, `$queue` or `WorkflowOptions` select a Laravel queue. | The `task_queue` setting or `DURABLE_WORKFLOW_TASK_QUEUE` selects a Server task queue. |
+| `'30 minutes'` strings in `timer()` and `await()`. | The same strings, `DateInterval` and `CarbonInterval`, from PHP SDK 3.9.0. Rewrite ISO 8601 strings as `new DateInterval(...)`. See [durations](/docs/polyglot/php/#durations). |
+| `WorkflowStub::fake()` | `DurableWorkflow::fake()` for application code, and the SDK's worker test harness for handlers. |
+
+Choose type keys deliberately. From v1, pick a stable string for each workflow
+and activity class. From embedded 2.0, reuse the aliases under
+`workflows.v2.types` so the type keys stay the same. Signals, queries,
+updates, child workflows, side effects and sagas are covered in the
+[PHP SDK guide](/docs/polyglot/php/).
+
+The example below reserves inventory for `orders.fulfill`. Inventory
+reservation and any business event consumer must be idempotent, because an
+activity can run more than once after a retry or a lost completion
+acknowledgement. Expand the code you are starting from to compare it with the
+service-mode version.
+
+<details>
+<summary>Before: Workflow v1 code</summary>
 
 <!-- docs-example id="laravel.adoption.v1.handlers" -->
 ```php
@@ -151,73 +204,10 @@ final class StartOrderFulfillment
 }
 ```
 
-`config/queue.php` and the deployment environment still select the real
-Laravel queue connection. Run a worker for the configured queue:
+</details>
 
-<!-- docs-example id="laravel.adoption.v1.worker" -->
-```bash
-php artisan queue:work redis --queue=orders
-```
-
-The stable fake runs the same injected application action used in production:
-
-<!-- docs-example id="laravel.adoption.v1.fake" -->
-```php
-<?php
-
-use Workflow\WorkflowStub;
-
-WorkflowStub::fake();
-WorkflowStub::mock(ReserveInventoryActivity::class, ['status' => 'reserved']);
-
-app(StartOrderFulfillment::class)->start('1001');
-
-WorkflowStub::assertDispatched(
-    ReserveInventoryActivity::class,
-    fn (string $orderId): bool => $orderId === '1001',
-);
-```
-
-Laravel event assertions remain available when testing the real activity. Do
-not replace v1 workers merely because the v2 SDK has been added elsewhere in
-the application.
-
-### 2.0 embedded Laravel
-
-The stable install uses the same Workflow package as the embedded quickstart:
-
-<!-- docs-example id="laravel.adoption.v2-embedded.install" -->
-```bash
-composer require %%artifact.workflowComposerPackage%%
-```
-
-Publish or update `config/workflows.php`, then give the same business contract
-stable aliases. The published file contains additional required v1 and v2
-settings; merge these values into its existing arrays instead of replacing the
-complete file with this focused excerpt:
-
-<!-- docs-example id="laravel.adoption.v2-embedded.config" -->
-```php
-<?php
-
-return [
-    'v2' => [
-        'namespace' => env('DW_V2_NAMESPACE', 'production'),
-        'types' => [
-            'workflows' => [
-                'orders.fulfill' => App\Workflows\FulfillOrderWorkflow::class,
-            ],
-            'activities' => [
-                'orders.reserve' => App\Activities\ReserveInventoryActivity::class,
-            ],
-        ],
-    ],
-];
-```
-
-The authoring API changes to `handle()` and no longer yields activity results.
-Laravel constructs both objects, while the activity remains the right place
-for logging and business events that represent side effects:
+<details>
+<summary>Before: embedded 2.0 code</summary>
 
 <!-- docs-example id="laravel.adoption.v2-embedded.handlers" -->
 ```php
@@ -289,73 +279,12 @@ final class StartOrderFulfillment
 }
 ```
 
-Run the Laravel queue worker exactly as an embedded deployment requires:
+</details>
 
-<!-- docs-example id="laravel.adoption.v2-embedded.worker" -->
-```bash
-php artisan queue:work redis --queue=orders
-```
-
-Set this worker's job timeout as described in [Worker timeout](/docs/installation/#worker-timeout).
-
-Use the embedded fake through the same application action. It executes ready
-workflow tasks inline and records activity dispatches:
-
-<!-- docs-example id="laravel.adoption.v2-embedded.fake" -->
-```php
-<?php
-
-use Workflow\V2\WorkflowStub;
-
-WorkflowStub::fake();
-WorkflowStub::mock(ReserveInventoryActivity::class, ['status' => 'reserved']);
-
-app(StartOrderFulfillment::class)->start('1001');
-while (WorkflowStub::runReadyTasks() > 0) {
-}
-
-WorkflowStub::assertDispatched(
-    ReserveInventoryActivity::class,
-    fn (string $orderId): bool => $orderId === '1001',
-);
-```
-
-This fake exercises embedded durable rows and history. It is not the SDK client
-fake and does not stand in for a service runtime.
-
-### PHP SDK service mode in Laravel
-
-Install the independently published SDK package. This command is rendered from
-the published PHP SDK artifact authority, not copied from a point release:
-
-<!-- docs-example id="laravel.adoption.service.install" -->
-```bash
-composer require %%artifact.publishedPhpSdkComposerPackage%%
-```
-
-Supported Laravel versions auto-discover the provider. On an unsupported or
-unknown Laravel or PHP version, the provider refuses before registering any
-configuration, clients or workers. Publish the package configuration and list
-the attributed handler classes:
-
-<!-- docs-example id="laravel.adoption.service.config" -->
-```php
-<?php
-
-return [
-    'runtime_url' => env('DURABLE_WORKFLOW_SERVER_URL', 'http://localhost:8080'),
-    'namespace' => env('DURABLE_WORKFLOW_NAMESPACE', 'production'),
-    'task_queue' => env('DURABLE_WORKFLOW_TASK_QUEUE', 'orders'),
-    'handlers' => [
-        App\Workflows\FulfillOrderWorkflow::class,
-        App\Activities\ReserveInventoryActivity::class,
-    ],
-    'poll_timeout_seconds' => 5,
-];
-```
-
-The service workflow uses the same public strings as embedded v2. Laravel
-container-constructs both attributed service classes:
+The service-mode workflow and activity use string type keys. Laravel
+constructs both classes, so their dependencies use ordinary constructors.
+Keep anything a replayed workflow reads deterministic and config-backed;
+database, network, clock and other side effects belong in activities:
 
 <!-- docs-example id="laravel.adoption.service.handlers" -->
 ```php
@@ -447,43 +376,6 @@ final class StartOrderFulfillment
 }
 ```
 
-After publishing the configuration, cache only non-secret settings.
-
-Start the worker with only its worker-role credential:
-
-<!-- docs-example id="laravel.adoption.service.worker" -->
-```bash
-php artisan vendor:publish --tag=durable-workflow-config
-env -u DURABLE_WORKFLOW_AUTH_TOKEN \
-  -u DURABLE_WORKFLOW_CLIENT_TOKEN \
-  -u DURABLE_WORKFLOW_WORKER_TOKEN \
-  DURABLE_WORKFLOW_SERVER_URL="$SERVER_URL" \
-  DURABLE_WORKFLOW_NAMESPACE=production \
-  DURABLE_WORKFLOW_TASK_QUEUE=orders \
-  php artisan config:cache
-env -u DURABLE_WORKFLOW_CLIENT_TOKEN \
-  DURABLE_WORKFLOW_WORKER_TOKEN="$WORKER_SECRET" \
-  php artisan durable-workflow:worker
-```
-
-With no `--queue` override, the Artisan worker polls the configured `orders`
-task queue. Its registered-and-polling diagnostic names the runtime, namespace,
-queue, attributed workflow/activity types, and worker credential role before
-normal polling begins.
-
-Application/web/queue processes instead receive
-`DURABLE_WORKFLOW_CLIENT_TOKEN` and not the worker token. Self-hosted operators
-may use `DURABLE_WORKFLOW_AUTH_TOKEN` when one credential is intentionally
-authorized for both roles. These are the
-[environment variables shared by every SDK](./polyglot/sdk-environment.md),
-which the bridge reads from PHP SDK 3.51.0.
-
-The SDK worker writes lifecycle, retry, handler-failure, and shutdown
-diagnostics through Laravel's PSR logger and dispatches
-`DurableWorkflow\Bridge\Event\WorkerDiagnosticEvent` through Laravel events.
-Business activities can keep using the injected logger and event dispatcher as
-shown above.
-
 The shipped facade fake replaces the same injected interface used by
 application code:
 
@@ -508,29 +400,54 @@ $workflows->assertWorkflowStarted(
 $workflows->assertResultRequested('order-1001');
 ```
 
-Use the SDK's worker test harness when testing workflow/activity handler
+Use the SDK's worker test harness when testing workflow and activity handler
 commands; the client fake does not execute remote worker code.
 
-Durations carry over from embedded workflows. From PHP SDK 3.9.0, service-mode
-timers, condition-wait timeouts and activity and child workflow timeouts accept
-the same `'30 minutes'` strings as embedded `timer()` and `await()`, with the
-same rounding to whole seconds, as well as `DateInterval` and `CarbonInterval`
-values. Rewrite ISO 8601 strings as `new DateInterval(...)`, and keep activity
-and child workflow timeouts at one second or more. See
-[PHP SDK durations](/docs/polyglot/php/#durations).
+## 4. Run service-mode workers {#run-workers}
 
-## Drain, cut over, and roll back
+After publishing the configuration, cache only non-secret settings. Start the
+worker with only its worker-role credential:
+
+<!-- docs-example id="laravel.adoption.service.worker" -->
+```bash
+php artisan vendor:publish --tag=durable-workflow-config
+env -u DURABLE_WORKFLOW_AUTH_TOKEN \
+  -u DURABLE_WORKFLOW_CLIENT_TOKEN \
+  -u DURABLE_WORKFLOW_WORKER_TOKEN \
+  DURABLE_WORKFLOW_SERVER_URL="$SERVER_URL" \
+  DURABLE_WORKFLOW_NAMESPACE=production \
+  DURABLE_WORKFLOW_TASK_QUEUE=orders \
+  php artisan config:cache
+env -u DURABLE_WORKFLOW_CLIENT_TOKEN \
+  DURABLE_WORKFLOW_WORKER_TOKEN="$WORKER_SECRET" \
+  php artisan durable-workflow:worker
+```
+
+With no `--queue` override, the Artisan worker polls the configured `orders`
+task queue. Its registered-and-polling diagnostic names the runtime, namespace,
+queue, attributed workflow and activity types, and worker credential role
+before normal polling begins. Check that every type the application needs is
+listed.
+
+The worker writes lifecycle, retry, handler-failure and shutdown diagnostics
+through Laravel's PSR logger and dispatches
+`DurableWorkflow\Bridge\Event\WorkerDiagnosticEvent` through Laravel events.
+
+Keep the old Laravel queue workers running beside it: they still own every
+run that started on the old runtime.
+
+## 5. Drain, cut over, and roll back {#drain-cut-over-roll-back}
 
 Changing a Composer requirement does not move an in-flight workflow, its
-history, a delayed timer, an activity retry, or a ready/reserved queue job.
-Treat the old and new runtimes as separate durable systems throughout the
-transition.
+history, a delayed timer, an activity retry, or a ready or reserved queue job.
+Treat the old runtime and the Server as separate durable systems throughout
+the transition.
 
 ### 1. Establish the recovery cut
 
 Before changing traffic:
 
-- Inventory the v1/embedded database connection, every configured workflow and
+- Inventory the v1 or embedded database connection, every configured workflow and
   activity queue, queue backend account/region/prefix, cache locks, and the
   secret-manager reference for the original `APP_KEY`.
 - Block new starts and message ingress long enough to quiesce the source. Stop
@@ -544,24 +461,39 @@ Before changing traffic:
   updates, cancellation, termination, repair, and result reads must continue to
   follow that ownership record.
 
-### 2. Apply the path-specific rule
+### 2. Apply the rule for your starting point
 
-| Transition | Existing nonterminal runs | New runs after cutover | Rollback boundary |
-| --- | --- | --- | --- |
-| v1 to 2.0 embedded | Finish through the v1 compatibility path. Retain their v1 tables, PHP decoding requirements, Laravel queue consumers, and queue state until terminal. | Start through `Workflow\V2\WorkflowStub` only after the v2 canary passes. | Restore the matched v1 SQL/queue recovery cut and exact app configuration, or fix forward. Do not restore SQL over newer queue state. |
-| Embedded v2 to self-hosted Server | Drain in place, or separately perform the supported export, dry-run, and atomic import for an eligible quiesced embedded-v2 run. Never infer eligibility from package installation. | Start through the SDK after Server discovery, namespace, worker registration, and queue checks pass. | A failed import writes no partial run. After a committed import, Server owns that run; do not resume the embedded copy. |
+#### From Workflow v1 {#from-v1}
 
-For the self-hosted import option, use the complete
-[embedded-to-Server migration procedure](/docs/polyglot/embedded-to-server/#phase-e-import-eligible-embedded-v2-runs).
-It rejects v1, redacted history, leased tasks, running activity attempts, and
-other unsafe snapshots. History export by itself is audit/debugging data; only
-that explicit validated import operation creates Server-owned state.
+- **Runs in progress** finish on v1. Keep the v1 package, its tables, the
+  Laravel queue consumers and queue state, and the original `APP_KEY`, until
+  every v1 run is terminal. The Server cannot import v1 history, and non-PHP
+  workers cannot replay it.
+- **New runs** start through the PHP SDK client once a canary passes.
+- **Roll back** by pointing new starts back at the v1 starter: the v1 runtime is
+  still intact. Runs that already started on the Server stay there; let their
+  workers finish them or cancel them. Do not restore SQL over newer queue state.
 
-### 3. Prove the destination before switching traffic
+#### From embedded 2.0 {#from-embedded-v2}
+
+- **Runs in progress** finish in place on the embedded runtime, or move to the
+  Server through the supported export, dry-run and atomic import of an eligible,
+  quiesced run. Follow
+  [importing eligible embedded runs](/docs/polyglot/embedded-to-server/#phase-e-import-eligible-embedded-v2-runs).
+  The import rejects redacted history, leased tasks, running activity attempts
+  and other unsafe snapshots. History export on its own is audit data; only the
+  validated import creates Server-owned state.
+- **New runs** start through the PHP SDK client after Server discovery, the
+  namespace, worker registration and the task queue checks pass.
+- **Roll back** by pointing new starts back at the embedded starter. A failed
+  import writes no partial run. After a committed import, the Server owns that
+  run; do not resume the embedded copy.
+
+### 3. Prove service mode before switching traffic
 
 1. Configure one namespace, task queue, and stable workflow/activity type set.
-2. Start the destination runtime and its SDK workers beside the old runtime.
-3. Verify Server discovery , role credentials, worker
+2. Start the Server and its SDK workers beside the old runtime.
+3. Verify Server discovery, role credentials, worker
    registration, advertised type keys, task-queue visibility, and Laravel
    diagnostics.
 4. Send a uniquely identified shadow/canary order and wait for a terminal
@@ -572,17 +504,31 @@ that explicit validated import operation creates Server-owned state.
    operator surface until every source-owned run is terminal or has completed a
    supported self-hosted import.
 
-Retiring an old package, queue, table, secret, or Waterline deployment is the
-last step, never the cutover mechanism.
+### 4. Retire the old runtime
 
-For moves between service-mode runtimes, use [moving between runtimes](/docs/polyglot/runtime-migration/). Server-sourced history export is not live-state import.
+When every run owned by the old runtime is terminal or has been imported,
+stop its queue workers, then remove `durable-workflow/workflow`, the old
+workflow and activity classes, and the Waterline Composer package. Keep a
+backup of the old workflow tables for as long as your audit policy requires
+before dropping them. Retiring a package, queue, table, secret or Waterline
+deployment is the last step, never the cut-over mechanism.
 
-## Continue with the chosen path
+## Workers in other languages {#other-languages}
 
-- [Stable v1 installation](/docs/1.x/installation/)
-- [Stable v1 migration planning](/docs/migration/)
-- [2.0 embedded installation](/docs/installation/)
-- [Detailed v1-to-v2 package migration](/docs/migration/)
-- [PHP SDK service mode](/docs/polyglot/php/)
+Once a workflow family runs on the Server, workers in Go, Python or Rust can
+serve the same namespace, task queue and type keys as your Laravel workers.
+Keep activity inputs and outputs language-neutral: arrays, objects, strings,
+numbers, booleans and nulls. Laravel for Go and Laravel for Rust applications
+have their own integrations: see the [Laravel Go integration](/docs/polyglot/go/#laravel-go)
+and [Coming from Laravel workflows (Rust)](/docs/polyglot/rust-coming-from-laravel-workflows/).
+
+## Related guides {#related-guides}
+
+- [PHP SDK](/docs/polyglot/php/) and its [Laravel bridge handlers](/docs/polyglot/php/#laravel-bridge-handlers)
 - [Self-hosted Server](/docs/polyglot/server/)
-- [Embedded v2 to self-hosted Server](/docs/polyglot/embedded-to-server/)
+- [SDK environment variables](/docs/polyglot/sdk-environment/)
+- [Embedded to Server migration](/docs/polyglot/embedded-to-server/): the
+  Server-side runbook, including importing eligible embedded runs
+- [Moving between service-mode runtimes](/docs/polyglot/runtime-migration/)
+- [Workflow v1 documentation](/docs/1.x/installation/), for the code you are
+  moving from

@@ -6,7 +6,9 @@ description: Laravel 組み込み v2 デプロイをスタンドアロンの Dur
 
 # 組み込みから Server への移行 {#embedded-to-server-migration}
 
-このガイドは、すでに Laravel アプリケーション内で Durable Workflow v2 を実行し、新しいワークフロートラフィックをスタンドアロン Server へ移すチーム向けです。まだ v1 の場合は [2.0 への移行](/docs/migration)から始め、既存の v1 実行は完了まで v1 エンジンに残してください。
+これは、Laravel 組み込みデプロイ（`durable-workflow/workflow`）をサービスモードへ移行するための、Server 側の手順書です。組み込みライブラリは凍結されています。セキュリティ修正は提供されますが、新機能は追加されません。
+
+まず [Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)から始めてください。そのページでは、Workflow v1 と組み込み 2.0 という二つの出発点と、アプリケーション側の変更（PHP SDK と Laravel ブリッジのインストール、ワークフローとアクティビティのコードの移植、ドレイン・切り替え・ロールバックの計画）を扱います。このページは Server 側の詳細に使います。アプリケーションの隣への Server のデプロイ、Worker 登録の確認、新規開始のルーティング、対象となる組み込み 2.0 実行のインポートです。v1 アプリケーションも同じ方法で移行しますが、既存の v1 実行は v1 で完了させます。v1 実行はインポートできません。
 
 この移行は採用経路であり、データベースをその場で移すものではありません。スタンドアロン Server は、新しいコントロールプレーンの開始、永続履歴、スケジュール、Worker 登録、HTTP によるタスク配信を所有します。アプリケーション Worker は引き続きワークフローとアクティビティのコードを所有します。
 
@@ -105,16 +107,7 @@ Server をデプロイする前に、組み込みアプリで言語に依存し�
 
 ## フェーズ B: 組み込みと並行して Server をデプロイする {#phase-b-deploy-the-server-beside-embedded}
 
-アプリが既存の組み込み実行を処理する間、Laravel アプリの隣でスタンドアロン Server を動かします。
-
-```bash
-git clone https://github.com/durable-workflow/server.git
-cd server
-cp .env.example .env
-docker compose up -d
-```
-
-ローカル開発では `DW_AUTH_DRIVER=none` を設定できます。共有環境ではロール別認証情報を使います。
+アプリが既存の組み込み実行を処理する間、Laravel アプリの隣でスタンドアロン Server を動かします。[セルフホスト Server ガイド](/docs/polyglot/server/#published-image--compose)の説明に従い、公開イメージからデプロイしてください。ローカル開発では `DW_AUTH_TOKEN` を一つ設定するだけで十分です。共有環境ではロール別認証情報を使います。
 
 ```bash
 DW_AUTH_DRIVER=token
@@ -146,7 +139,7 @@ Server は `X-Durable-Workflow-Control-Plane-Version: 2` のないコントロ�
 
 ## フェーズ C: Worker を接続する {#phase-c-connect-workers}
 
-Worker はポーリング前に登録する必要があります。登録はランタイム、タスクキュー、実行可能な型キーを広告します。
+Worker はポーリング前に登録する必要があります。登録はランタイム、タスクキュー、実行可能な型キーを広告します。Laravel アプリケーションでは、PHP SDK の Laravel ブリッジにある `php artisan durable-workflow:worker` が登録とポーリングを代わりに行います。[サービスモードの Worker を実行する](/docs/laravel-adoption/#run-workers)を参照してください。以下のリクエストは、同じ登録をプロトコルのレベルで示したものです。
 
 ```bash
 export WORKER_TOKEN=worker-secret
@@ -171,7 +164,7 @@ curl -X POST "$SERVER/api/worker/register" \
   }'
 ```
 
-次に同じ名前空間とタスクキューで Server モードの Worker を動かします。Python Worker は Python SDK 経由で同じ登録・ポーリング契約に従います。カスタム Worker は [Worker プロトコル](/docs/polyglot/worker-protocol)を直接使えます。
+次に同じ名前空間とタスクキューで Server モードの Worker を動かします。Go、Python、Rust の Worker は、それぞれの SDK を通じて同じ登録・ポーリング契約に従います。カスタム Worker は [Worker プロトコル](/docs/polyglot/worker-protocol)を直接使えます。
 
 切り替え前に可視性を確認します。
 
@@ -216,7 +209,7 @@ curl "$SERVER/api/workflows/orders-shadow-1001" \
   -H "X-Durable-Workflow-Control-Plane-Version: 2"
 ```
 
-シャドー経路が動作したら、本番の呼び出し元を `WorkflowStub::start()` から Server クライアント、CLI、または直接 HTTP API へ移します。シグナル、クエリ、更新、キャンセル、終了は、開始したランタイムへ向けたままにします。組み込みで開始したワークフローには組み込みコマンド、Server で開始したワークフローには Server コントロールプレーンコマンドを送るべきです。
+シャドー経路が動作したら、本番の呼び出し元を `WorkflowStub::start()` から PHP SDK クライアント（Laravel では `LaravelWorkflowClientInterface`）、CLI、または HTTP API へ移します。シグナル、クエリ、更新、キャンセル、終了は、開始したランタイムへ向けたままにします。組み込みで開始したワークフローには組み込みコマンド、Server で開始したワークフローには Server コントロールプレーンコマンドを送るべきです。
 
 ## フェーズ E: 適格な組み込み v2 実行をインポートする {#phase-e-import-eligible-embedded-v2-runs}
 
@@ -330,9 +323,9 @@ curl -X POST "$SERVER/api/workflows/order-123/archive" \
 
 ## フェーズ F: 多言語 Worker を追加する {#phase-f-add-polyglot-workers}
 
-ワークフローファミリーが Server 経由で動くようになったら、同じ名前空間、タスクキュー、型キーを登録して Python、Rust、カスタム Worker を追加します。公開 v2 ペイロードはすべて `avro` を使います。アクティビティの入出力は配列、オブジェクト、文字列、数値、真偽値、null といった言語に依存しないものに保ちます。
+ワークフローファミリーが Server 経由で動くようになったら、同じ名前空間、タスクキュー、型キーを登録して Go、Python、Rust、カスタム Worker を追加します。公開 v2 ペイロードはすべて `avro` を使います。アクティビティの入出力は配列、オブジェクト、文字列、数値、真偽値、null といった言語に依存しないものに保ちます。
 
-[Python SDK ガイド](/docs/polyglot/python)または [Rust SDK ガイド](/docs/polyglot/rust)を使います。直接 HTTP を実装する場合は [Worker プロトコルリファレンス](/docs/polyglot/worker-protocol)を使ってください。
+[Go SDK ガイド](/docs/polyglot/go)、[Python SDK ガイド](/docs/polyglot/python)、または [Rust SDK ガイド](/docs/polyglot/rust)を使います。直接 HTTP を実装する場合は [Worker プロトコルリファレンス](/docs/polyglot/worker-protocol)を使ってください。
 
 ## 切り替えチェックリスト {#cutover-checklist}
 
@@ -365,7 +358,8 @@ curl -X POST "$SERVER/api/workflows/order-123/archive" \
 
 ## 関連ガイド {#related-guides}
 
+- [Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)
 - [Server セットアップ](/docs/polyglot/server)
+- [PHP SDK](/docs/polyglot/php)
+- [SDK の環境変数](/docs/polyglot/sdk-environment)
 - [Worker プロトコル](/docs/polyglot/worker-protocol)
-- [Python SDK](/docs/polyglot/python)
-- [2.0 への移行](/docs/migration)

@@ -6,14 +6,20 @@ description: Mova uma implantação v2 embarcada no Laravel para o servidor inde
 
 # Migração do modo embarcado para Server {#embedded-to-server-migration}
 
-Este guia se destina a equipes que já executam Durable Workflow v2 dentro de
-uma aplicação Laravel e movem novos workflows para o servidor independente.
-Se a aplicação ainda usa v1, comece por [Migrar para 2.0](/docs/migration) e
-mantenha execuções v1 existentes no motor v1 até terminarem.
+Este é o runbook do lado do Server para migrar uma implantação Laravel
+embarcada (`durable-workflow/workflow`) para o modo serviço. A biblioteca
+embarcada está congelada: recebe correções de segurança, mas nenhum recurso
+novo.
 
-Use primeiro [Adoção do Laravel e transição de runtime](/docs/laravel-adoption/)
-quando o destino ainda não estiver escolhido ou a integração com Laravel fizer
-parte da decisão.
+Comece por [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+Esse guia cobre os dois pontos de partida, Workflow v1 e 2.0 embarcado, e as
+mudanças na aplicação: instalar o SDK PHP e sua ponte Laravel, portar o
+código de workflows e atividades e o plano de drenagem, transição e rollback.
+Use esta página para os detalhes do lado do Server: implantar o Server ao lado
+da aplicação, verificar o registro dos workers, rotear novos inícios e
+importar execuções 2.0 embarcadas elegíveis. Uma aplicação v1 migra da mesma
+forma, mas suas execuções v1 existentes terminam no v1: elas não podem ser
+importadas.
 
 A migração é um caminho de adoção, não uma movimentação do banco no local.
 O servidor independente controla novos inícios pelo plano de controle,
@@ -153,16 +159,10 @@ independentes de linguagem. Isso reduz o código alterado na transição.
 ## Fase B: implantar o Server ao lado do embarcado {#phase-b-deploy-the-server-beside-embedded}
 
 Execute o Server independente ao lado da aplicação Laravel enquanto ela
-continua tratando execuções embarcadas existentes.
-
-```bash
-git clone https://github.com/durable-workflow/server.git
-cd server
-cp .env.example .env
-docker compose up -d
-```
-
-Para desenvolvimento local, você pode definir `DW_AUTH_DRIVER=none`. Em
+continua tratando execuções embarcadas existentes. Implante-o a partir da
+imagem publicada, como descrito no
+[guia do Server sob sua administração](/docs/polyglot/server/#published-image--compose).
+Para desenvolvimento local, um único `DW_AUTH_TOKEN` é suficiente. Em
 ambientes compartilhados, use credenciais com escopo por papel:
 
 ```bash
@@ -198,7 +198,11 @@ separado `X-Durable-Workflow-Protocol-Version: 1.0`.
 ## Fase C: conectar workers {#phase-c-connect-workers}
 
 Workers devem se registrar antes de fazer polling. O registro anuncia runtime,
-fila e as chaves de tipos que o worker pode executar.
+fila e as chaves de tipos que o worker pode executar. Em uma aplicação
+Laravel, `php artisan durable-workflow:worker`, da ponte Laravel do SDK PHP,
+faz o registro e o polling por você; consulte
+[executar workers em modo de serviço](/docs/laravel-adoption/#run-workers). A
+requisição abaixo mostra o mesmo registro no nível do protocolo.
 
 ```bash
 export WORKER_TOKEN=worker-secret
@@ -224,7 +228,8 @@ curl -X POST "$SERVER/api/worker/register" \
 ```
 
 Depois execute workers no modo servidor para o mesmo namespace e fila.
-Workers Python seguem o mesmo contrato de registro e poll pelo SDK Python.
+Workers Go, Python e Rust seguem o mesmo contrato de registro e poll pelos
+respectivos SDKs.
 Workers personalizados podem usar o
 [Protocolo de workers](/docs/polyglot/worker-protocol) diretamente.
 
@@ -273,7 +278,8 @@ curl "$SERVER/api/workflows/orders-shadow-1001" \
 ```
 
 Depois de o caminho de validação funcionar, mova o chamador de produção de
-`WorkflowStub::start()` para cliente Server, CLI ou API HTTP direta. Mantenha
+`WorkflowStub::start()` para o cliente do SDK PHP
+(`LaravelWorkflowClientInterface` no Laravel), a CLI ou a API HTTP. Mantenha
 sinais, consultas, atualizações, cancelamento e terminação roteados ao mesmo
 runtime que iniciou o workflow. Um workflow iniciado embarcado deve receber
 comandos embarcados; um iniciado no servidor deve receber comandos do plano
@@ -408,12 +414,13 @@ curl -X POST "$SERVER/api/workflows/order-123/archive" \
 ## Fase F: adicionar workers poliglotas {#phase-f-add-polyglot-workers}
 
 Depois de uma família de workflows executar pelo servidor, adicione workers
-Python, Rust ou personalizados registrando o mesmo namespace, fila e chaves de
+Go, Python, Rust ou personalizados registrando o mesmo namespace, fila e chaves de
 tipos. Todo payload público v2 usa `avro`; mantenha entradas e saídas de
 atividade independentes de linguagem: arrays, objetos, strings, números,
 booleanos e nulos.
 
-Use o [guia do SDK Python](/docs/polyglot/python) ou
+Use o [guia do SDK Go](/docs/polyglot/go), o
+[guia do SDK Python](/docs/polyglot/python) ou o
 [guia do SDK Rust](/docs/polyglot/rust). Para implementações HTTP diretas,
 use a [referência do protocolo de workers](/docs/polyglot/worker-protocol).
 
@@ -452,7 +459,8 @@ use a [referência do protocolo de workers](/docs/polyglot/worker-protocol).
 
 ## Guias relacionados {#related-guides}
 
+- [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/)
 - [Configuração do Server](/docs/polyglot/server)
+- [SDK PHP](/docs/polyglot/php)
+- [Variáveis de ambiente dos SDKs](/docs/polyglot/sdk-environment)
 - [Protocolo de workers](/docs/polyglot/worker-protocol)
-- [SDK Python](/docs/polyglot/python)
-- [Migrar para 2.0](/docs/migration)

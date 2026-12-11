@@ -1,16 +1,18 @@
 ---
 sidebar_position: 2
 title: Durable Workflow 2.0 快速入门
-description: 选择服务模式运行时，用 PHP、Python 或 Rust 完成第一个工作流。
+description: 启动本地 Durable Workflow Server，用 Go、PHP、Python 或 Rust 完成第一个工作流。
 tags:
   - quickstart
   - getting-started
+  - Go
   - PHP
   - Python
   - Rust
 keywords:
   - Durable Workflow 快速入门
   - Durable Workflow 2.0 快速入门
+  - Go SDK 快速入门
   - 独立 PHP SDK 快速入门
   - Python SDK 快速入门
   - Rust SDK 快速入门
@@ -25,7 +27,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 ## 开始之前 {#before-you-begin}
 
-**目标：** 用 PHP、Python 或 Rust 运行一个服务模式工作流，并读取已完成的持久结果。
+**目标：** 用 Go、PHP、Python 或 Rust 运行一个服务模式工作流，并读取已完成的持久结果。
 
 **预计时间：** 运行时就绪后约 15 分钟。
 
@@ -34,20 +36,26 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 **前提条件：**
 
 - `curl` 和终端
-- 一种语言工具链：PHP 8.1+ 和 Composer、Python 3.10+，或 Rust 1.86+
+- 用于自托管本地路径的 Docker
+- 一种语言工具链：Go 1.26 或 1.27、PHP 8.1+ 和 Composer、Python 3.10+，或 Rust 1.86+
 
 服务模式不需要 Laravel。
 
-请按照 [Go SDK 指南](/docs/polyglot/go/#run-from-source) 安装预览版 `v0.1.0`，并在本地开发服务器上运行第一个工作流。
-[预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+:::tip 从 Laravel 嵌入式模式或 Workflow v1 迁移？
 
-## 1. 选择服务模式运行时 {#1-choose-your-service-mode-runtime}
+本快速入门采用服务模式：你的 Worker 连接到 Durable Workflow Server。嵌入式 Laravel 库（`durable-workflow/workflow`）已冻结，只获得安全修复，不再增加新功能。如需迁移现有 Laravel 应用，请按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)操作。正在运行的工作流会在原来的位置继续运行直到完成。
 
-| 运行时 | 适用情况 | 下一步 |
-| --- | --- | --- |
-| 自托管 Server | 希望自行运维运行时，或执行下面这个使用已发布制品的本地示例。 | 继续使用 Docker 和 `curl`。自 Server 3.52.1 起，设置 `DW_WATERLINE_ENABLED=true` 即可启用其内置的 Waterline 操作界面。 |
+:::
+
+## 1. 准备本地服务模式 {#1-prepare-for-local-service-mode}
+
+使用自托管 Server。自 Server 3.52.1 起，设置 `DW_WATERLINE_ENABLED=true` 即可启用其内置的 Waterline 操作界面。
+
+下面的可运行源码使用本地自托管 Server，因此无需账号或检出源码即可完成练习。
 
 ## 2. 启动本地 Server {#2-start-the-local-server}
+
+展开并运行固定版本的安装步骤。它会启动一个无需源码、使用 SQLite 和开发令牌的原生 Server。
 
 <details>
 <summary>启动固定版本的 Server 镜像</summary>
@@ -81,12 +89,136 @@ API 仅绑定到本机的回环地址。`dev-token` 只用于这个本地示例�
 
 ## 3. 选择一种语言 {#choose-one-language}
 
-三种第一方 SDK 同等受支持。页面只显示选中的标签页，便于专注于一条路径。
+每个标签页都针对刚启动的 Server 运行同一个 greeter 工作流。页面只显示选中的标签页，你可以专注于一条路径，无需滚动浏览其他程序。
 
 <Tabs groupId="quickstart-language" className="quickstart-language-tabs">
-<TabItem value="php" label="PHP" default>
+<TabItem value="go" label="Go" default>
 
-要求：PHP 8.1 或更高版本，以及 Composer。这里使用不依赖框架的 `durable-workflow/sdk` 包，而非 Laravel 嵌入式引擎。
+要求：Go 1.26 或 1.27。Go SDK 目前是预览版，其 API 在 v1 之前可能会变化。本示例在同一个 Go 进程中运行 Worker 和客户端。
+
+1. **安装 SDK。**
+
+<!-- docs-example id="quickstart.go.install" -->
+```bash
+mkdir durable-workflow-go-quickstart
+cd durable-workflow-go-quickstart
+go mod init durable-workflow-go-quickstart
+go get go.durable-workflow.com/sdk@v0.33.1
+```
+
+2. **创建并运行 Worker 和客户端。** 展开完整程序，最后一条命令会编译并运行它。
+
+<details>
+<summary>可直接运行的完整 Go 源码</summary>
+
+<!-- docs-example id="quickstart.go.greeter" -->
+```bash
+cat > main.go <<'GO'
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/json"
+	"fmt"
+	"log"
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type greetInput struct {
+	Name string `json:"name"`
+}
+
+type greeting struct {
+	Greeting string `json:"greeting"`
+	Language string `json:"language"`
+}
+
+var (
+	greeter = dw.Workflow[greetInput, greeting]("quickstart.greeter")
+	greet   = dw.Activity[greetInput, greeting]("quickstart.greet")
+)
+
+func main() {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	const endpoint, token, taskQueue = "http://localhost:8080", "dev-token", "quickstart-go"
+
+	var registry worker.Registry
+	if err := worker.RegisterActivity(&registry, greet,
+		func(_ context.Context, input greetInput) (greeting, error) {
+			return greeting{Greeting: "Hello, " + input.Name + "!", Language: "go"}, nil
+		}); err != nil {
+		log.Fatal(err)
+	}
+	if err := worker.RegisterWorkflow(&registry, greeter,
+		func(ctx workflow.Context, input greetInput) (greeting, error) {
+			return workflow.CallActivity(ctx, greet, input)
+		}); err != nil {
+		log.Fatal(err)
+	}
+
+	w := worker.New(&registry, worker.RegistrationConfig{
+		Endpoint: endpoint, Token: token, TaskQueue: taskQueue,
+		WorkerID: "quickstart-go-worker",
+	})
+	go func() {
+		if err := w.Run(ctx); err != nil && ctx.Err() == nil {
+			log.Print(err)
+		}
+	}()
+	defer w.Stop(context.Background())
+
+	sdk, err := client.New(client.Config{Endpoint: endpoint, Token: token})
+	if err != nil {
+		log.Fatal(err)
+	}
+	handle, err := client.Start(ctx, sdk, greeter, client.StartOptions{
+		WorkflowID: "quickstart-go-greeter-" + rand.Text()[:8],
+		TaskQueue:  taskQueue,
+	}, greetInput{Name: "Go"})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	result, err := handle.Result(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+	execution, err := handle.Describe(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	encoded, err := json.Marshal(result)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("workflow_id=%s\n", execution.WorkflowID)
+	fmt.Printf("status=%s\n", execution.Status)
+	fmt.Printf("result=%s\n", encoded)
+}
+GO
+
+go run .
+```
+
+</details>
+
+**预期结果：** 输出 `status=completed`，JSON 结果包含 `"greeting":"Hello, Go!"`。程序等待工作流结果，然后在停止 Worker 之前从 Server 读取该运行的持久状态。
+
+接下来阅读 [Go SDK 指南](/docs/polyglot/go/)。
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+要求：PHP 8.1 或更高版本，以及 Composer。这里使用不依赖框架的 `durable-workflow/sdk` 包。
 
 1. **安装 SDK。**
 
@@ -382,6 +514,8 @@ cargo run
 
 ## 4. 清理本地 Server {#4-clean-up-the-local-server}
 
+删除本地 Server：
+
 ```bash
 docker rm -f durable-workflow-server
 docker volume rm durable-workflow-quickstart
@@ -390,8 +524,10 @@ docker volume rm durable-workflow-quickstart
 ## 下一步 {#next-steps}
 
 - 在[能力索引](/docs/capabilities/)中检查所选运行时和 SDK 的支持范围。
-- 继续阅读服务模式的 [PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/)或 [Rust SDK](/docs/polyglot/rust/)指南。
+- 继续阅读服务模式的 [Go SDK](/docs/polyglot/go/)、[PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/)或 [Rust SDK](/docs/polyglot/rust/)指南。
+- 要迁移现有的 Laravel 应用？请按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)操作。
 - 在[客户端与 Worker 能力](/docs/polyglot/cli-python-parity/)中比较生命周期、消息、调度、可见性和 Worker 执行。
+- 通过[自托管 Server](/docs/polyglot/server/)运维对应的运行时；需要 shell 自动化时，再添加 [CLI](/docs/polyglot/cli/)。
 - 用 [Worker 兼容性与路由](/docs/polyglot/worker-compatibility-routing/)和 [build-ID 发布](/docs/polyglot/worker-build-id-rollout/)规划安全的服务 Worker 部署。
 
 版本发布验证有独立指南。[平台一致性测试套件](/docs/platform-conformance/)包含用于认证的精确制品矩阵、公开源码检查、完整执行记录、实际耗时标准、清理步骤和机器可读的快速入门契约。

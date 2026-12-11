@@ -1,16 +1,18 @@
 ---
 sidebar_position: 2
 title: Durable Workflow 2.0 クイックスタート
-description: サービスモードのランタイムを選び、PHP、Python、Rust で最初のワークフローを完了させます。
+description: ローカルの Durable Workflow Server を起動し、Go、PHP、Python、Rust のいずれかで最初のワークフローを完了させます。
 tags:
   - quickstart
   - getting-started
+  - Go
   - PHP
   - Python
   - Rust
 keywords:
   - Durable Workflow クイックスタート
   - Durable Workflow 2.0 クイックスタート
+  - Go SDK クイックスタート
   - 独立 PHP SDK クイックスタート
   - Python SDK クイックスタート
   - Rust SDK クイックスタート
@@ -25,7 +27,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 ## 始める前に {#before-you-begin}
 
-**目的：** PHP、Python、Rust のいずれかでサービスモードのワークフローを実行し、完了した永続結果を読み取ります。
+**目的：** Go、PHP、Python、Rust のいずれかでサービスモードのワークフローを一つ実行し、完了した永続結果を読み取ります。
 
 **所要時間：** ランタイムの準備後、約 15 分です。
 
@@ -34,20 +36,27 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 **必要なもの：**
 
 - `curl` とターミナル
-- PHP 8.1+ と Composer、Python 3.10+、Rust 1.86+ のいずれかのツールチェーン
+- セルフホストのローカル手順に使う Docker
+- 次のいずれかの言語ツールチェーン：Go 1.26 または 1.27、PHP 8.1+ と Composer、
+  Python 3.10+、Rust 1.86+
 
 サービスモードに Laravel は不要です。
 
-[Go SDK ガイド](/docs/polyglot/go/#run-from-source)に従ってプレビュー `v0.1.0` をインストールし、ローカルの開発用サーバーで最初のワークフローを実行できます。
-[プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+:::tip Laravel 組み込みモードや Workflow v1 から移行する場合
 
-## 1. サービスモードのランタイムを選ぶ {#1-choose-your-service-mode-runtime}
+このクイックスタートはサービスモードです。Worker は Durable Workflow Server に接続します。Laravel 組み込みライブラリ（`durable-workflow/workflow`）は凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。既存の Laravel アプリケーションを移行するには、[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってください。すでに進行中の実行は、開始した場所で最後まで完了します。
 
-| ランタイム | 適している場合 | 次の手順 |
-| --- | --- | --- |
-| セルフホスト Server | ランタイムを自分で運用したい、または公開済み製品だけでこのローカル例を試したい。 | 以下の Docker と `curl` の手順へ進みます。Server 3.52.1 以降では、`DW_WATERLINE_ENABLED=true` を設定すると組み込みの Waterline 運用 UI が有効になります。 |
+:::
+
+## 1. ローカルのサービスモードを準備する {#1-prepare-for-local-service-mode}
+
+セルフホスト Server を使います。Server 3.52.1 以降では、`DW_WATERLINE_ENABLED=true` を設定すると組み込みの Waterline 運用 UI が有効になります。
+
+以下の実行可能なソースはローカルのセルフホスト Server を使うため、アカウントやソースのチェックアウトなしで試せます。
 
 ## 2. ローカル Server を起動する {#2-start-the-local-server}
+
+固定バージョンのセットアップを開いて実行してください。ソースを必要としないネイティブ Server を、SQLite と開発用トークンで起動します。
 
 <details>
 <summary>固定バージョンの Server イメージを起動する</summary>
@@ -73,20 +82,144 @@ curl -H "Authorization: Bearer $DW_AUTH_TOKEN" \
 
 </details>
 
-API はこのマシンのループバックアドレスだけに公開されます。`dev-token` はこのローカル演習専用です。リモートアクセスには、独自の認証情報、TLS、ネットワークアクセス制御を設定した [Compose デプロイ](/docs/polyglot/server/#published-image--compose)を使用してください。
+API はこのマシンのループバックアドレスだけに公開されます。`dev-token` はこのローカル演習専用です。意図的にリモートアクセスを許可する場合は、独自の認証情報、TLS、ネットワークアクセス制御を設定した [Compose デプロイ](/docs/polyglot/server/#published-image--compose)を使用してください。
 
-ネイティブ Server は単一のプロセスです。初回起動時に、マウントしたボリューム内に SQLite スキーマと `default` Namespace を作成し、SDK Worker が停止していても、永続タイマーとスケジュールの発火やメンテナンス処理を自ら実行します。実行が必要なブートストラップコマンド、キュー Worker、スケジューラーはありません。`DW_AUTH_TOKEN` がないと Server は起動を拒否します。
+ネイティブ Server は単一のプロセスです。初回起動時に、マウントしたボリューム内に SQLite スキーマと `default` 名前空間を作成し、SDK Worker が停止していても、永続タイマーとスケジュールの発火やメンテナンス処理を自ら実行します。実行が必要なブートストラップコマンド、キュー Worker、スケジューラーはありません。`DW_AUTH_TOKEN` がないと Server は起動を拒否します。
 
-**期待する結果：** readiness リクエストが成功し、クラスタ情報がバージョン `%%artifact.serverVersion%%` の `"implementation":"rust"` を報告します。一つの言語の手順を終えるまで、そのまま実行してください。
+**期待する結果：** readiness リクエストが成功し、クラスタ情報がバージョン `%%artifact.serverVersion%%` の `"implementation":"rust"` を報告します。一つの言語の手順を終えるまで、そのまま実行しておいてください。
 
 ## 3. 一つの言語を選ぶ {#choose-one-language}
 
-三つの公式 SDK は同等に利用できます。選んだタブだけを表示するので、一つの手順に集中できます。
+どのタブも、いま起動した Server に対して同じ greeter ワークフローを実行します。選んだタブだけを表示するので、ほかのプログラムを読み飛ばさずに一つの手順に集中できます。
 
 <Tabs groupId="quickstart-language" className="quickstart-language-tabs">
-<TabItem value="php" label="PHP" default>
+<TabItem value="go" label="Go" default>
 
-必要な環境：PHP 8.1 以降と Composer。この手順は、フレームワークに依存しない `durable-workflow/sdk` パッケージを使います。Laravel 組み込みエンジンとは別のものです。
+必要な環境：Go 1.26 または 1.27。Go SDK はプレビュー版で、v1 までに API が変わる可能性があります。この例は、一つの Go プロセスで Worker とクライアントを動かします。
+
+1. **SDK をインストールします。**
+
+<!-- docs-example id="quickstart.go.install" -->
+```bash
+mkdir durable-workflow-go-quickstart
+cd durable-workflow-go-quickstart
+go mod init durable-workflow-go-quickstart
+go get go.durable-workflow.com/sdk@v0.33.1
+```
+
+2. **Worker とクライアントを作成して実行します。** 完全なプログラムを開いてください。最後のコマンドでコンパイルして実行します。
+
+<details>
+<summary>そのまま実行できる Go の完全なソース</summary>
+
+<!-- docs-example id="quickstart.go.greeter" -->
+```bash
+cat > main.go <<'GO'
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/json"
+	"fmt"
+	"log"
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type greetInput struct {
+	Name string `json:"name"`
+}
+
+type greeting struct {
+	Greeting string `json:"greeting"`
+	Language string `json:"language"`
+}
+
+var (
+	greeter = dw.Workflow[greetInput, greeting]("quickstart.greeter")
+	greet   = dw.Activity[greetInput, greeting]("quickstart.greet")
+)
+
+func main() {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	const endpoint, token, taskQueue = "http://localhost:8080", "dev-token", "quickstart-go"
+
+	var registry worker.Registry
+	if err := worker.RegisterActivity(&registry, greet,
+		func(_ context.Context, input greetInput) (greeting, error) {
+			return greeting{Greeting: "Hello, " + input.Name + "!", Language: "go"}, nil
+		}); err != nil {
+		log.Fatal(err)
+	}
+	if err := worker.RegisterWorkflow(&registry, greeter,
+		func(ctx workflow.Context, input greetInput) (greeting, error) {
+			return workflow.CallActivity(ctx, greet, input)
+		}); err != nil {
+		log.Fatal(err)
+	}
+
+	w := worker.New(&registry, worker.RegistrationConfig{
+		Endpoint: endpoint, Token: token, TaskQueue: taskQueue,
+		WorkerID: "quickstart-go-worker",
+	})
+	go func() {
+		if err := w.Run(ctx); err != nil && ctx.Err() == nil {
+			log.Print(err)
+		}
+	}()
+	defer w.Stop(context.Background())
+
+	sdk, err := client.New(client.Config{Endpoint: endpoint, Token: token})
+	if err != nil {
+		log.Fatal(err)
+	}
+	handle, err := client.Start(ctx, sdk, greeter, client.StartOptions{
+		WorkflowID: "quickstart-go-greeter-" + rand.Text()[:8],
+		TaskQueue:  taskQueue,
+	}, greetInput{Name: "Go"})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	result, err := handle.Result(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+	execution, err := handle.Describe(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	encoded, err := json.Marshal(result)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("workflow_id=%s\n", execution.WorkflowID)
+	fmt.Printf("status=%s\n", execution.Status)
+	fmt.Printf("result=%s\n", encoded)
+}
+GO
+
+go run .
+```
+
+</details>
+
+**期待する結果：** `status=completed` と、`"greeting":"Hello, Go!"` を含む JSON の結果です。プログラムはワークフローの結果を待ち、Worker を停止する前に Server から実行の永続状態を読み取ります。
+
+次は [Go SDK ガイド](/docs/polyglot/go/)へ進んでください。
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+必要な環境：PHP 8.1 以降と Composer。この手順は、フレームワークに依存しない `durable-workflow/sdk` パッケージを使います。
 
 1. **SDK をインストールします。**
 
@@ -199,7 +332,7 @@ trap - EXIT
 
 1. **SDK をインストールします。**
 
-   共有マニフェストに記載された <PythonPackageReleaseLink authority="qualified">Python SDK の安定版</PythonPackageReleaseLink>を使います。マニフェストから生成する正確なバージョン指定により、この手順は文書化された安定版を使います。
+   上のマニフェストに記載された <PythonPackageReleaseLink authority="qualified">Python SDK の安定版</PythonPackageReleaseLink>を使います。マニフェストから生成する正確なバージョン指定により、この実行手順は文書化された安定版の系列にとどまります。
 
 <!-- docs-example id="quickstart.python.install" -->
 ```bash
@@ -382,6 +515,8 @@ cargo run
 
 ## 4. ローカル Server を片付ける {#4-clean-up-the-local-server}
 
+ローカル Server を削除します。
+
 ```bash
 docker rm -f durable-workflow-server
 docker volume rm durable-workflow-quickstart
@@ -390,8 +525,10 @@ docker volume rm durable-workflow-quickstart
 ## 次のステップ {#next-steps}
 
 - [機能一覧](/docs/capabilities/)で、選んだランタイムと SDK の対応範囲を確認します。
-- サービスモードの [PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/)を読みます。
+- サービスモードの [Go SDK](/docs/polyglot/go/)、[PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/) のガイドへ進みます。
+- 既存の Laravel アプリケーションを移行する場合は、[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってください。
 - [クライアントと Worker の機能](/docs/polyglot/cli-python-parity/)で、ライフサイクル、メッセージ、スケジュール、可視性、Worker 実行を比較します。
+- 対応するランタイムを[セルフホスト Server](/docs/polyglot/server/) で運用し、シェルでの自動化が役立つ場合は [CLI](/docs/polyglot/cli/) を追加します。
 - [Worker の互換性とルーティング](/docs/polyglot/worker-compatibility-routing/)、[build-ID のロールアウト](/docs/polyglot/worker-build-id-rollout/)で、安全なサービス Worker のデプロイを計画します。
 
-リリース検証には専用のガイドがあります。[プラットフォーム適合性テスト](/docs/platform-conformance/)には、適合性検証に使う正確な製品マトリクス、公開ソースチェック、完全な実行記録、実時間の基準、片付け、機械可読のクイックスタート契約が含まれます。
+リリース検証は、この最初の成功体験のためのガイドとは意図的に分けています。[プラットフォーム適合性テスト](/docs/platform-conformance/)には、認定に使う正確な成果物マトリクス、公開ソースチェック、完全な実行記録、実時間の基準、片付け、機械可読のクイックスタート契約が含まれます。
