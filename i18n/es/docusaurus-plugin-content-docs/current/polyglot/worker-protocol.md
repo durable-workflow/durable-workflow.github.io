@@ -51,7 +51,7 @@ Lee estos campos antes de enviar campos opcionales de comandos:
 - `query_tasks`: consultas de workflow enrutadas por el servidor a runtimes externos.
 - `non_retryable_failures`: metadatos de fallos de workflow y actividad.
 
-Antes de sondear, cada worker debe registrar espacio de nombres, cola, runtime, claves de tipos y capacidad local con `POST /api/worker/register`. La referencia de [Espacios de nombres, autenticación y registro de workers](/docs/polyglot/namespace-auth-workers) fija esa carga y el contrato de autenticación por rol. Para el descubrimiento de tareas listas y asignación de leases subyacente, consulta [Asignación y despacho de tareas](/docs/polyglot/task-matching-dispatch). Para afinidad de actividades entre pasos duraderos, consulta [Sesiones de worker](/docs/features/worker-sessions).
+Antes de sondear, cada worker debe registrar espacio de nombres, cola, runtime, claves de tipos y capacidad local con `POST /api/worker/register`. La referencia de [Espacios de nombres, autenticación y registro de workers](/docs/polyglot/namespace-auth-workers) fija esa carga y el contrato de autenticación por rol. Para el descubrimiento de tareas listas y asignación de leases subyacente, consulta [Asignación y despacho de tareas](/docs/polyglot/task-matching-dispatch). Para afinidad de actividades entre pasos duraderos, consulta las sesiones de worker en la [matriz de compatibilidad del modo servicio](/docs/polyglot/portable-worker-affinity/).
 
 ## Semántica de ejecución {#execution-semantics}
 
@@ -444,8 +444,6 @@ La interfaz estable de fallos entre lenguajes es `activity_type`, `failure_categ
 El servidor guarda el blob literalmente y etiqueta la ejecución con `avro`.
 
 El códec se guarda en `WorkflowRun` y **se propaga durante toda la vida de la ejecución**: argumentos y resultados de actividad, argumentos de señal/actualización y entradas de hijos se codifican en Avro.
-
-Los inicios integrados/del paquete (desde PHP mediante `WorkflowStub::make(...)->start(...)` en lugar de HTTP) también resuelven el códec predeterminado de nuevas ejecuciones mediante el contrato final v2 exclusivamente Avro.
 
 ## Resolver los puentes {#resolving-the-bridges}
 

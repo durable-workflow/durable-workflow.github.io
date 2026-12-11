@@ -38,7 +38,7 @@ scripts/dev python-django  # Server + Waterline, then the app and its worker
 
 ## 組み込み Laravel ギャラリー {#embedded-laravel-gallery}
 
-このページの残りでは、組み込み Laravel ギャラリーを説明します。これは組み込みの Durable Workflow 2.0 エンジン上で動く Laravel 13 アプリケーションです。ギャラリーはリポジトリの main ブランチから外されたため、ここでの手順では、ギャラリーを含む最後のコミットである [`181454c`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2) を使います。ギャラリーは今後変更されません。自分の Laravel アプリケーションに組み込みエンジンを追加するには、[組み込みのインストール](/docs/installation/)を使ってください。
+このページの残りでは、組み込み Laravel ギャラリーを説明します。これは組み込みの Durable Workflow 2.0 エンジン上で動く Laravel 13 アプリケーションです。ギャラリーはリポジトリの main ブランチから外されたため、ここでの手順では、ギャラリーを含む最後のコミットである [`181454c`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2) を使います。ギャラリーは今後変更されません。ギャラリーが動作する組み込み Laravel ライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。組み込みアプリケーションをサービスモードへ移行するには、[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってください。
 
 > Laravel 12 / Durable Workflow 1.x 版をお探しですか。[`Laravel-12` ブランチ](https://github.com/durable-workflow/sample-app/tree/Laravel-12)に保存されています。v1 パターン（`Workflow\Workflow`、`yield activity(...)`、`Workflow\Activity` など）を参照する古いブログ記事やチュートリアルは、そのブランチを対象とします。
 

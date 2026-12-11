@@ -17,6 +17,12 @@ keywords:
 
 # Модель виконання activity {#activity-execution-model}
 
+:::caution Вбудована бібліотека Laravel
+
+Ця сторінка описує вбудовану бібліотеку Laravel (`durable-workflow/workflow`), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+
+:::
+
 Підтримку worker сервісного режиму й узгодження можливостей із відмовою
 за відсутності підтримки в PHP, Python та Rust наведено в матриці
 [переносної прив’язки worker](/docs/polyglot/portable-worker-affinity).

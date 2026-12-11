@@ -4,6 +4,12 @@ sidebar_position: 8
 
 # 心跳 {#heartbeats}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 心跳使长时间运行的活动能够报告当前尝试仍在运行。
 
 `heartbeat()` 会用心跳时间和最新进度更新当前已认领的 `activity_attempts` 行，把最新心跳同步到正在运行的活动执行上，并续期该活动任务的租约。只有当进度发生变化时，它才会写入 `ActivityHeartbeatRecorded` 历史事件，并且每个记录间隔最多一次（见下文）。Waterline 所选运行详情和历史导出会从尝试行读取最新的心跳和进度，并根据类型化的 `ActivityStarted`、`ActivityHeartbeatRecorded`、`ActivityRetryScheduled`、`ActivityCompleted`、`ActivityFailed` 和 `ActivityCancelled` 历史重建尝试状态、任务 ID、Worker、租约、取消和关闭时间，较旧的数据则以尝试行作为后备。

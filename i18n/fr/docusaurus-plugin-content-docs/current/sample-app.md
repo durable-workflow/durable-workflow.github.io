@@ -51,9 +51,11 @@ La suite de cette page documente la galerie Laravel embarquée : une application
 Laravel 13 reposant sur le moteur embarqué Durable Workflow 2.0. Elle a été
 retirée de la branche principale du dépôt, et ces instructions utilisent le commit
 [`181454c`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2),
-le dernier commit qui la contient. La galerie n'évolue plus. Pour ajouter le
-moteur embarqué à votre propre application Laravel, suivez
-l'[installation embarquée](/docs/installation/).
+le dernier commit qui la contient. La galerie n'évolue plus. La bibliothèque
+Laravel embarquée sur laquelle elle repose est gelée : elle reçoit des correctifs
+de sécurité, mais plus de nouvelles fonctionnalités. Pour faire passer une
+application embarquée en mode service, suivez
+[Passer une application Laravel en mode service](/docs/laravel-adoption/).
 
 > La version Laravel 12 / Durable Workflow 1.x est conservée sur la [branche `Laravel-12`](https://github.com/durable-workflow/sample-app/tree/Laravel-12). Les anciens articles et tutoriels utilisant les modèles v1 (par exemple `Workflow\Workflow`, `yield activity(...)`, `Workflow\Activity`) ciblent cette branche.
 

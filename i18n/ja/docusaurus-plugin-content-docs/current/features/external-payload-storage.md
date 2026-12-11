@@ -15,6 +15,12 @@ keywords:
 
 # 外部ペイロードストレージ {#external-payload-storage}
 
+:::caution Laravel 組み込みライブラリ
+
+このページの一部のセクションは Laravel 組み込みライブラリ（`durable-workflow/workflow`）を対象としています。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 組み込み Laravel では、外部ストレージがワークフロー履歴内の大きなエンコード済み値を、アプリケーション管理ストレージへの検証可能な参照に置き換えます。このページはその保存境界を説明します。サービスモードのクライアントと Worker は [Server のランタイム転送](../polyglot/server-api-reference.md#runtime-external-payload-transport)を使います。Server がプロバイダー認証情報を保持し、SDK は認証付き HTTP で不透明な参照 ID を交換します。プロバイダー URI は Server に送信できるペイロードエンベロープではありません。
 
 ## 利用する場面 {#when-to-use-it}

@@ -4,6 +4,12 @@ sidebar_position: 7
 
 # 副作用 {#side-effects}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 副作用是包含非确定性代码的闭包。闭包只执行一次，结果会被保存。即使工作流重试，闭包也不会再次执行，而是返回已保存的结果。这样，重放工作流时始终返回同一存储值，无需重新执行非确定性代码，从而保持工作流的确定性。
 
 ```php

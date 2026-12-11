@@ -13,7 +13,7 @@ La compatibilidad es un contrato de enrutamiento. Mantén workers capaces de rep
 ## Dos identidades relacionadas {#two-related-identities}
 
 - El **identificador de compilación** es el `build_id` registrado de una cohorte del Server independiente, dentro de un namespace y cola. Promoción, drenaje y reanudación actúan sobre esa cohorte.
-- El **marcador de compatibilidad** se conserva en el trabajo duradero. PHP embebido usa `DW_V2_CURRENT_COMPATIBILITY` y `DW_V2_SUPPORTED_COMPATIBILITIES`; las compilaciones de workers independientes ofrecen la identidad equivalente de enrutamiento.
+- El **marcador de compatibilidad** se conserva en el trabajo duradero; las compilaciones de workers independientes ofrecen la identidad equivalente de enrutamiento.
 
 Trata las identidades como cadenas opacas. Un nombre aparentemente nuevo no acredita compatibilidad de replay ni autoriza cambiar una fijación existente.
 
@@ -57,14 +57,7 @@ El detalle de ejecución, su depuración seleccionada, las respuestas de repair 
 
 ## Qué deben configurar los operadores {#what-operators-should-configure}
 
-En PHP embebido configura la familia actual y las admitidas explícitamente:
-
-```bash
-DW_V2_CURRENT_COMPATIBILITY=orders-2026-04-28
-DW_V2_SUPPORTED_COMPATIBILITIES=orders-2026-04-28,orders-2026-04-21
-```
-
-El primer valor fija nuevas ejecuciones embebidas; el segundo permite reclamar esas familias. Usa `*` solo con una política de compatibilidad comprobada deliberadamente. Los workers independientes deben registrar un `build_id` estable y usar promoción y controles de ciclo de vida del Server. Mantén la familia en reconstrucciones compatibles con replay; cambiar una etiqueta no vuelve compatible el código.
+Los workers independientes deben registrar un `build_id` estable y usar promoción y controles de ciclo de vida del Server. Mantén la familia en reconstrucciones compatibles con replay; cambiar una etiqueta no vuelve compatible el código.
 
 ## Patrón de despliegue seguro {#safe-rollout-pattern}
 

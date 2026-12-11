@@ -4,6 +4,12 @@ sidebar_position: 7
 
 # Efeitos colaterais {#side-effects}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 Um efeito colateral é uma closure que contém código não determinístico. A closure é executada apenas uma vez e o resultado é salvo. Se o workflow for repetido, ela não será executada novamente: retornará o resultado salvo. Isso torna o workflow determinístico, pois o replay sempre retorna o mesmo valor armazenado, em vez de executar novamente o código não determinístico.
 
 ```php

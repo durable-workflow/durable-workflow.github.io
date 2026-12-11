@@ -78,8 +78,8 @@ Laufzeitumgebung, unterstützte Typschlüssel und lokale Kapazität über
 legt diese Nutzlast und den rollenspezifischen Authentifizierungsvertrag fest.
 Den umfassenderen Vertrag für Erkennung bereiter Tasks und Lease-Zuweisung
 beschreibt [Task-Zuordnung und -Zuweisung](/docs/polyglot/task-matching-dispatch).
-Für Aktivitätsaffinität über mehrere dauerhafte Schritte siehe
-[Worker-Sitzungen](/docs/features/worker-sessions).
+Für Aktivitätsaffinität über mehrere dauerhafte Schritte siehe die Worker-Sitzungen in der
+[Unterstützungsmatrix für den Dienstmodus](/docs/polyglot/portable-worker-affinity/).
 
 ## Ausführungssemantik {#execution-semantics}
 
@@ -569,8 +569,6 @@ sie nur zeigen, wenn Worker oder Server explizit eine `diagnostics`- oder
 Der Server speichert den Blob unverändert und kennzeichnet den Lauf mit `avro`.
 
 Der Codec wird auf `WorkflowRun` gespeichert und **gilt für die gesamte Laufdauer**: Aktivitätsargumente und -ergebnisse, Signal-/Update-Argumente und Kind-Workflow-Eingaben sind alle Avro-codiert.
-
-Eingebettete/Paket-Starts (über `WorkflowStub::make(...)->start(...)` aus PHP statt über HTTP gestartete Workflows) lösen den Standard neuer Läufe ebenfalls nach dem ausschließlich Avro unterstützenden Vertrag des finalen v2 auf.
 
 ## Die Brücken auflösen {#resolving-the-bridges}
 

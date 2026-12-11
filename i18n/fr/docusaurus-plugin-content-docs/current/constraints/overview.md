@@ -6,6 +6,12 @@ description: Comprendre le déterminisme des workflows, l’idempotence des acti
 
 # Vue d’ensemble {#overview}
 
+:::caution Bibliothèque Laravel embarquée
+
+Les concepts de cette page s'appliquent à tous les SDK. Ses exemples utilisent la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Workflows et activités se trouvent de part et d’autre de la frontière durable et ont des contraintes différentes. Le code d’un workflow est **relu**. Le code d’une activité peut être **réessayé**.
 
 Le guide [idempotence et déterminisme](/docs/constraints/idempotent-vs-deterministic/) compare les deux propriétés avec des exemples et explique pourquoi l’une n’implique pas l’autre.

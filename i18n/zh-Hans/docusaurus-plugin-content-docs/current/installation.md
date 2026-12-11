@@ -4,6 +4,12 @@ sidebar_position: 3
 
 # 安装 {#installation}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 本指南说明如何在 Laravel 应用中安装 Durable Workflow PHP 包。
 
 如果还在内嵌包与独立 Server 之间选择，请先阅读[部署模式](/docs/polyglot/deployment-modes)。本页只介绍 Laravel 内嵌路径。

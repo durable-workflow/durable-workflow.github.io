@@ -4,6 +4,12 @@ sidebar_position: 18
 
 # Memo {#memo}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Memos sind nicht indexierte Schlüssel-Wert-Metadaten, die ein Workflow jederzeit
 während seiner Ausführung lesen und aktualisieren kann. Anders als
 [Suchattribute](./search-attributes.md), die indexiert und filterbar sind,

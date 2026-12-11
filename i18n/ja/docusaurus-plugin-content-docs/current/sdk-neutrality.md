@@ -33,7 +33,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 ## この契約が必要な理由 {#why-this-exists}
 
-Durable は、PHP の `durable-workflow/sdk`、Python の `durable_workflow`、Rust の `durable-workflow` という三つのファーストパーティのスタンドアロン SDK を提供します。`durable-workflow/workflow` は Laravel に組み込まれた実行エンジンとリプレイを担当します。Go のクライアントとワーカーのプロトタイプは承認済みで、適合性の確認はこれからです。TypeScript、Java、.NET は引き続き需要に基づいて検討します。公開ワイヤプロトコルは、Go のプロトタイプと今後の SDK に共通する基盤です。
+Durable は、PHP の `durable-workflow/sdk`、Python の `durable_workflow`、Rust の `durable-workflow` という三つのファーストパーティのスタンドアロン SDK を提供します。別の PHP パッケージ `durable-workflow/workflow` は凍結された組み込み Laravel エンジンであり、フレームワーク非依存の PHP SDK ではありません。Go のクライアントとワーカーのプロトタイプは承認済みで、適合性の確認はこれからです。TypeScript、Java、.NET は引き続き需要に基づいて検討します。公開ワイヤプロトコルは、Go のプロトタイプと今後の SDK に共通する基盤です。
 
 ## 範囲 {#scope}
 

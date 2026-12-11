@@ -5,6 +5,12 @@ description: Qué puede hacer el código de un workflow y de una actividad.
 
 # Resumen de restricciones {#constraints-summary}
 
+:::caution Biblioteca Laravel integrada
+
+Los conceptos de esta página se aplican a todos los SDK. Sus ejemplos usan la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 | Restricción | Código del workflow | Código de la actividad |
 | --- | --- | --- |
 | Entrada/salida | No permitida | Permitida |

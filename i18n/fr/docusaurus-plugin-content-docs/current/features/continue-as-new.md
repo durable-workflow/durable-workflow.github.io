@@ -14,6 +14,12 @@ keywords:
 
 # Continuer dans une nouvelle exécution {#continue-as-new}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Le modèle **Continue As New** permet à un workflow en cours de se redémarrer
 avec de nouveaux arguments. Il sert à :
 

@@ -4,6 +4,12 @@ sidebar_position: 16
 
 # Cancel and Terminate
 
+:::caution Embedded Laravel library
+
+This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 This guide covers the embedded Laravel `Workflow\V2\WorkflowStub` API. For
 service-mode clients and workers, use the
 [PHP SDK guide](https://php.durable-workflow.com/),

@@ -6,6 +6,12 @@ description: 保持重放的确定性，并在应用启动时发现不安全的�
 
 # 工作流约束 {#workflow-constraints}
 
+:::caution 嵌入式 Laravel 库
+
+本页的概念适用于所有 SDK。示例使用嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 工作流类不能依赖会随时间变化的外部状态或服务，包括当前日期和时间、当前用户、外部网络资源，以及其他可能变化的状态来源。
 
 在工作流类中避免以下操作：

@@ -20,7 +20,7 @@ keywords:
 
 Ce guide définit le contrat d’exploitation de Durable Workflow v2 : diagnostics bloquant une mise à jour ou simplement indicatifs, séparation entre état des files dans Waterline et télémétrie worker, vérification des reconstructions et exports, et formes de déploiement couvertes.
 
-Ces procédures s’appliquent à Laravel intégré et Server auto-hébergé. Ses clients exploitent clients SDK et workers via l’URL du namespace.
+Ces procédures s’appliquent au Server auto-hébergé et aux applications Laravel embarquées existantes. La bibliothèque embarquée est gelée : pour faire passer une application au Server, suivez [Passer une application Laravel en mode service](/docs/laravel-adoption/). Les clients du Server exploitent des clients SDK et des workers via l’URL du namespace.
 
 ## Interfaces faisant autorité {#source-of-truth-surfaces}
 

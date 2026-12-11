@@ -4,6 +4,12 @@ sidebar_position: 3
 
 # Installation {#installation}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Ce guide installe le package PHP Durable Workflow dans une application Laravel.
 
 Si vous hésitez entre l’intégration du package et un Server indépendant, commencez par les [modes de déploiement](/docs/polyglot/deployment-modes). Cette page décrit le mode intégré à Laravel.

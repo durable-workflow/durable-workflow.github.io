@@ -6,6 +6,12 @@ import ConcurrencySimulator from '@site/src/components/ConcurrencySimulator';
 
 # 并发 {#concurrency}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 本指南介绍使用 `Workflow\V2\Workflow` 的嵌入式 Laravel 工作流并发。服务模式 Worker 请使用 [PHP SDK 指南](https://php.durable-workflow.com/build/workflows-activities/)、[Python SDK 指南](https://python.durable-workflow.com/sdk-reference/#deterministic-parallel-groups)或 [Rust SDK 参考](https://rust.durable-workflow.com/durable_workflow/struct.WorkflowContext.html#method.parallel)。
 
 `all([...])` 在暂停前描述完整持久组。嵌入式运行时调度其中的活动和子工作流命令，并按原始嵌套输入结构返回结果。

@@ -15,6 +15,12 @@ keywords:
 
 # Migrating to 2.0
 
+:::caution Embedded Laravel library
+
+This guide upgrades a Workflow v1 application to the embedded 2.0 library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. To move a v1 application to service mode instead, follow [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 This guide covers the key changes when upgrading an existing Laravel v1 application to v2. This page then provides the detailed v1-to-v2 embedded package procedure.
 
 ## Upgrade procedure

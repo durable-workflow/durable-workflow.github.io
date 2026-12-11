@@ -15,6 +15,12 @@ keywords:
 
 # Flujos de mensajes {#message-streams}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 Los flujos de mensajes son la API de autoría v2 para mensajes repetidos: bucles de entrada humana, respuestas de asistentes, notificaciones entre workflows y otros mensajes ordenados que deban sobrevivir a la reproducción y a la continuación como nueva ejecución.
 
 Esta página describe la API embebida Laravel de entrada/salida. Los [Workflow Streams](/docs/polyglot/workflow-streams/) de Server reutilizan términos como flujo, desplazamiento, cantidad pendiente, ciclo de vida y error cuando coinciden sus semánticas, pero solo son de salida. No añaden mensajería entrante ni transferencia de cursor entre ejecuciones al modo servicio.

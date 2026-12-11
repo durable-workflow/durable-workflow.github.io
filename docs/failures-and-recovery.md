@@ -14,6 +14,12 @@ keywords:
 
 # Failures and Recovery
 
+:::caution Embedded Laravel library
+
+Some sections of this page cover the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 Before you triage a failure, keep the core execution contract in mind:
 
 - workflow tasks recover by replaying committed history

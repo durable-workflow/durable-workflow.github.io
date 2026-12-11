@@ -6,6 +6,12 @@ description: Rendre les effets externes sûrs face aux nouvelles tentatives, à 
 
 # Contraintes des activités {#activity-constraints}
 
+:::caution Bibliothèque Laravel embarquée
+
+Les concepts de cette page s'appliquent à tous les SDK. Ses exemples utilisent la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Les activités franchissent la frontière durable pour effectuer des entrées/sorties et des effets de bord. Elles ne sont pas relues comme le code des workflows. Elles sont exécutées **au moins une fois**. De nouvelles tentatives, l’expiration du bail et la redistribution peuvent faire observer plusieurs fois le même travail logique.
 
 Ce comportement fait partie du contrat. Si une activité déclenche un paiement, envoie un e-mail, écrit dans un autre système ou modifie une ressource externe, l’opération doit pouvoir être répétée sans danger.

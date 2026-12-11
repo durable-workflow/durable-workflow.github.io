@@ -4,6 +4,12 @@ sidebar_position: 3
 
 # Activity Constraints
 
+:::caution Embedded Laravel library
+
+The concepts on this page apply to every SDK. Its examples use the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 Activities are where workflow code crosses the durable boundary into IO and
 side effects. They are not replayed like workflow code. They are **executed
 at-least-once**, which means retries, lease expiry, and redelivery can all

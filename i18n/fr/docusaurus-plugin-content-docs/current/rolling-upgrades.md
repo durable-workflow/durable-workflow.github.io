@@ -276,8 +276,7 @@ l'ensemble des serveurs autonomes. Choisissez l'interface adaptée à votre
 procédure. Un service Waterline déployé séparément peut lire le même état Server
 via le SDK PHP sous `/waterline/api/v2/health` et `/waterline/api/stats`. Alignez
 son adresse, son espace de noms et son jeton avec les serveurs remplacés.
-Laravel embarqué expose ces routes via son paquet dans le processus.
-L'API serveur et la CLI restent disponibles dans les deux cas, comme décrit
+L'API serveur et la CLI restent également disponibles, comme décrit
 dans le [périmètre d'exploitation opérateur](/docs/operator-operating-envelope).
 
 ## Échecs possibles et actions {#failure-modes-and-what-to-do}

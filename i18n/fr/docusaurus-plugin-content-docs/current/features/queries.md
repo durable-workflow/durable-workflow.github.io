@@ -6,6 +6,12 @@ import QuerySimulator from '@site/src/components/QuerySimulator';
 
 # Requêtes de lecture {#queries}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Les requêtes de lecture permettent d’obtenir des informations sur l’état courant d’un workflow sans affecter son exécution. Elles servent à la supervision et au débogage.
 
 ## Méthodes de requête de lecture sûres à relire {#replay-safe-query-methods}

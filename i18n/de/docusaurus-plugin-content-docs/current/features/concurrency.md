@@ -6,6 +6,12 @@ import ConcurrencySimulator from '@site/src/components/ConcurrencySimulator';
 
 # Nebenläufigkeit {#concurrency}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Diese Anleitung behandelt Nebenläufigkeit in eingebetteten Laravel-Workflows
 mit `Workflow\V2\Workflow`. Für Worker im Service-Modus verwenden Sie die
 [PHP-SDK-Anleitung](https://php.durable-workflow.com/build/workflows-activities/),

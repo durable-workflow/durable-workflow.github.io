@@ -5,6 +5,12 @@ description: Eine Operation in einem anderen Namespace aus einem eingebetteten P
 
 # Service-Operationen {#service-operations}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Verwenden Sie eine Service-Operation, wenn ein Workflow ein dauerhaftes Ergebnis eines Services in einem anderen Namespace benötigt. Der Aufrufer adressiert einen registrierten Endpunkt, Service und eine Operation. Die Runtime zeichnet Aufruf und Ergebnis auf, damit ein Ersatz-Worker dasselbe Ergebnis wiedergeben kann.
 
 Kind-Workflows und Signale bleiben in ihrem ursprünglichen Namespace. Ein anderer Typname oder eine andere Task Queue überschreitet diese Grenze nicht. Für veröffentlichte Arbeit in einem anderen Namespace desselben Durable Workflow-Clusters verwenden Sie eine Service-Operation.

@@ -83,8 +83,8 @@ Al editar código de workflow, conserva el límite duradero:
 - Coloca entrada/salida, aleatoriedad, llamadas de red y credenciales externas en actividades.
 - Usa señales, actualizaciones, consultas, temporizadores y flujos de mensajes
   en lugar de tablas o trabajos de cola improvisados.
-- Mantén la entrada humana o de IA repetitiva dentro del contrato de
-  [Flujos de mensajes](./features/message-streams.md).
+- Mantén la entrada humana o de IA repetitiva en señales o actualizaciones, y la
+  salida duradera en [Workflow Streams](./polyglot/workflow-streams.md).
 
 Ese límite importa más que la interfaz del lenguaje. Las clases PHP de
 workflow, `dw`, el SDK Python y los workers externos deben describir las mismas

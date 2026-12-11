@@ -6,6 +6,12 @@ description: Préserver une relecture déterministe et détecter les appels dang
 
 # Contraintes des workflows {#workflow-constraints}
 
+:::caution Bibliothèque Laravel embarquée
+
+Les concepts de cette page s'appliquent à tous les SDK. Ses exemples utilisent la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Une classe de workflow ne doit pas dépendre d’un état externe ou de services qui peuvent changer avec le temps. Cela inclut la date et l’heure actuelles, l’utilisateur connecté, les ressources réseau et les autres sources d’état changeant.
 
 Dans le corps d’un workflow :

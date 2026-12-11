@@ -14,6 +14,12 @@ keywords:
 
 # Continue As New
 
+:::caution Embedded Laravel library
+
+This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 The **Continue As New** pattern allows a running workflow to restart itself with new arguments.
 This is useful when you need to:
 

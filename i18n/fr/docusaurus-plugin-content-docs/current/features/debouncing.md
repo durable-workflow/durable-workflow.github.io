@@ -5,6 +5,12 @@ description: Actualisez une entité après une période calme grâce aux attente
 
 # Regrouper les révisions après une pause {#debouncing-and-coalescing}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 ## Attendre une période calme {#quiet-window}
 
 Utilisez un identifiant de workflow stable par entité. Conservez la plus grande révision positive et actualisez à cette version. Ce modèle ignore volontairement les révisions intermédiaires. Il convient à la mise à jour vers le dernier état. Traitez chaque paiement individuel dans un flux distinct qui exécute chaque demande.

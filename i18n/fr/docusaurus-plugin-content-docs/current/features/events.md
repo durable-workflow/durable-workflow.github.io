@@ -4,6 +4,12 @@ sidebar_position: 12
 
 # Événements {#events}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Les événements de cycle de vie sont émis aux étapes clés des workflows et activités pour informer votre application de la progression, de l’achèvement ou des échecs. Ce sont des événements Laravel standards. Enregistrez des écouteurs dans votre `EventServiceProvider` ou avec `Event::listen()`.
 
 `WorkflowCancelled` et `WorkflowTerminated` attendent la validation de la transaction sur la connexion de stockage de l’exécution. Les commandes refusées et les écritures annulées n’émettent aucun de ces deux événements. Les autres limites des transactions du moteur et de l’ordre des événements sont suivies dans [workflow#893](https://github.com/durable-workflow/workflow/issues/893). Une transaction sur une base distincte de l’application ne rend pas atomiques les écritures dans le stockage du workflow.

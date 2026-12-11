@@ -56,14 +56,7 @@ Esses controles reduzem a exposição identificada das rotas de armazenamento; n
 
 Não. O [SDK Go](./go.md) está em prévia, e PHP, Python e Rust têm SDKs oficiais. Uma equipe que usa apenas Python ou Rust pode implantar o Server como infraestrutura, escrever workflows e atividades com seu SDK nativo e se comunicar pelo protocolo público. Sua aplicação não incorpora Laravel nem se torna uma aplicação Laravel.
 
-Os caminhos de adoção são separados:
-
-- **Servidor independente:** os operadores implantam a imagem publicada do Server e seu banco de dados. As equipes executam workers PHP, Python ou Rust nesse endpoint. O Server controla o estado de orquestração e a fronteira pública do plano de controle e dos workers.
-- **Incorporação ao Laravel:** uma aplicação Laravel instala o pacote PHP de workflows e controla o motor por sua própria fila, banco de dados, configuração e implantação. Essa é a vantagem da integração nativa ao Laravel, não um requisito do servidor independente.
-
-As três opções usam os mesmos conceitos de execução durável. Assim, um workflow filho ou uma atividade entre linguagens preserva o formato dos dados sem expor a serialização do PHP.
-
-Se estiver escolhendo entre o Server independente e a incorporação do pacote, comece por [Modos de implantação](/docs/polyglot/deployment-modes). Esta página trata da distribuição no modo de serviço.
+Os operadores implantam a imagem publicada do Server e seu banco de dados. As equipes de aplicação executam workers Go, PHP, Python ou Rust nesse endpoint. O Server controla o estado de orquestração e a fronteira pública do plano de controle e dos workers. Aplicações Laravel usam a ponte Laravel do SDK PHP; nenhuma outra parte precisa de uma instalação Laravel.
 
 Use o Server independente quando precisar de:
 - **Workflows multilíngues**: workers de workflows e atividades Go (prévia), PHP, Python e Rust compartilhando um runtime durável
@@ -71,7 +64,7 @@ Use o Server independente quando precisar de:
 - **Runtime centralizado**: várias aplicações compartilham um motor de workflows
 - **Ambientes sem Laravel**: usar o Durable Workflow fora do Laravel
 
-Se já executa v2 incorporado a uma aplicação Laravel, use o [guia de migração para o Server](/docs/polyglot/embedded-to-server) para preparar chaves de tipo, implantar o Server ao lado da execução incorporada, conectar workers e direcionar apenas os novos inícios de workflow para o Server. Mantenha [Modos de implantação](/docs/polyglot/deployment-modes) por perto durante a mudança para preservar ids, resultados de comandos, semântica das tarefas e regras de propriedade do runtime explícitos.
+Se hoje você executa a biblioteca Laravel incorporada ou o Workflow v1, siga [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/) para implantar o Server ao lado da aplicação existente, conectar workers e direcionar apenas os novos inícios de workflow para o Server.
 
 Consulte [Compatibilidade e roteamento de workers](/docs/polyglot/worker-compatibility-routing) ao implantar coortes de compilação, drenar coortes antigas ou manter execuções prolongadas fixadas a executores compatíveis durante uma reversão.
 
@@ -357,7 +350,7 @@ As passagens de retenção ignoram execuções arquivadas e namespaces configura
 
 Para manter um registro além da janela limitada de 1 a 365 dias, escolha entre preservar o histórico no banco de dados ou manter exportações verificadas independentes. O [procedimento de histórico de longo prazo](../configuration/pruning-workflows.md#keeping-history-beyond-database-retention) explica seleção por `CloseTime`, paginação, bytes externos e reconciliação antes da remoção. A API publicada não permite desarquivar. Uma execução arquivada não pode ser removida depois pelas passagens de retenção do Server.
 
-A limpeza remove histórico, detalhes relacionados e payloads externos elegíveis. Uma ampliação posterior da política não pode recuperá-los. O [guia de limpeza incorporada](../configuration/pruning-workflows.md) descreve um processo separado controlado pela aplicação; sua API de limpeza não aplica a política de retenção por namespace do Server. Para outro runtime, confirme o comportamento de retenção antes de aplicar este procedimento do PHP Server.
+A limpeza remove histórico, detalhes relacionados e payloads externos elegíveis. Uma ampliação posterior da política não pode recuperá-los. Para outro runtime, confirme o comportamento de retenção antes de aplicar este procedimento do PHP Server.
 
 Uma exportação de histórico preserva referências externas, não cópias independentes dos objetos. No Server native 3.0.3 ou posterior, `dw workflow:history-archive` (dw 2.13.0 ou posterior, credencial de administrador) grava um arquivo autossuficiente verificado. Ele contém a exportação, os bytes exatos de cada objeto externo referenciado por ela, um manifesto com os digests desses objetos e um recibo. O arquivo continua legível depois que a retenção limpa a execução, e também sem o Server ou seu armazenamento de payloads. Consulte os [comandos de arquivo de histórico](./cli-reference.md#history-archives) e o [guia do formato de arquivo](https://github.com/durable-workflow/server/blob/main/docs/history-archives.md) do Server. O Server native 3.30.0 adiciona apenas o verificador offline `durable-workflow-server history-archive verify`. Recuse também históricos já limpos em vez de confiar no indicador `history_complete`: o caso conhecido de falsa completude permanece aberto em [Workflow #856](https://github.com/durable-workflow/workflow/issues/856).
 
@@ -1042,7 +1035,7 @@ Os workers fazem polling no Server e executam código de workflow ou atividades.
 
 ### Workers PHP {#php-workers}
 
-As aplicações PHP independentes de frameworks e os workers remotos usam o SDK do Server independente. Não instalam Laravel nem o pacote Workflow incorporado:
+As aplicações PHP independentes de frameworks e os workers remotos usam o SDK do Server independente. Não precisam de Laravel:
 
 <!-- docs-example id="server.php-sdk.install" -->
 ```bash
@@ -1074,7 +1067,7 @@ $worker->registerWorkflow(
 $worker->run();
 ```
 
-Consulte o [guia do SDK PHP](/docs/polyglot/php/) para cliente, autenticação, payloads e ciclo de vida do worker. O pacote separado `durable-workflow/workflow` é o runtime incorporado ao Laravel e o motor hospedado na imagem publicada do Server. Os workflows incorporados executam tarefas do pacote pelo worker da aplicação e não precisam deste Server.
+Consulte o [guia do SDK PHP](/docs/polyglot/php/) para cliente, autenticação, payloads e ciclo de vida do worker, e a ponte Laravel dele para aplicações Laravel.
 
 ### Workers Python {#python-workers}
 
@@ -1256,7 +1249,7 @@ Os únicos endpoints que **não** exigem `X-Durable-Workflow-Control-Plane-Versi
 ## Saiba mais {#learn-more}
 
 - [Referência do protocolo dos workers](/docs/polyglot/worker-protocol): contrato completo dos workers
-- [Migração da incorporação para o Server](/docs/polyglot/embedded-to-server): adotar o Server a partir de uma aplicação Laravel v2 incorporada
+- [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/): migrar uma aplicação Laravel incorporada ou v1 para o Server
 - [SDK Python](/docs/polyglot/python): criar workers Python
 - [CLI](/docs/polyglot/cli): interface de linha de comando
 - [Repositório do Server](https://github.com/durable-workflow/server): código, issues e versões

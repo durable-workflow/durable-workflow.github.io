@@ -5,6 +5,12 @@ description: Use durable signal waits to refresh one entity after a quiet period
 
 # Debounce and coalesce revisions {#debouncing-and-coalescing}
 
+:::caution Embedded Laravel library
+
+This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 ## Wait for a quiet period {#quiet-window}
 
 Use one stable workflow ID per entity. Keep the largest positive revision and refresh to that version. This pattern intentionally skips intermediate revisions. Use it for a latest-state refresh. Keep operations such as individual payments in a separate flow that processes every request.

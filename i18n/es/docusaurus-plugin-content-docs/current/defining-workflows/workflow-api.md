@@ -13,6 +13,12 @@ keywords:
 
 # API de workflow {#workflow-api}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 Esta página contiene la referencia completa. Para una lectura más sencilla, consulta la página de cada función.
 
 - [Workflows](./workflows.md): estructura de la clase y modelo de orquestación determinista.

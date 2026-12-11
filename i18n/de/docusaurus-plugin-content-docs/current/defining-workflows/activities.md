@@ -14,6 +14,12 @@ keywords:
 
 # Aktivitäten {#activities}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Eine Aktivität ist eine Arbeitseinheit, die eine bestimmte Aufgabe oder
 Operation ausführt, etwa eine API-Anfrage, Datenverarbeitung oder den Versand
 einer E-Mail. Sie kann von einem Workflow ausgeführt werden.

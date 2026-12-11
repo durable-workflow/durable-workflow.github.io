@@ -4,6 +4,12 @@ sidebar_position: 5
 
 # Strukturelle Grenzen {#structural-limits}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Die Konzepte auf dieser Seite gelten für jedes SDK. Die Beispiele verwenden die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Strukturelle Grenzen begrenzen den Ressourcenverbrauch einer einzelnen
 Workflow-Ausführung. Würde eine Operation eine konfigurierte Grenze
 überschreiten, zeichnet die Engine einen typisierten Fehler mit der

@@ -16,6 +16,12 @@ keywords:
 
 # Sticky 执行 {#sticky-execution}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 Sticky 执行是 Durable Workflow v2 支持的重放优化。Worker 完成工作流任务后，可以保留进程内已预热的工作流缓存。之后同一 Worker 领取同一运行的任务时，可复用有效缓存。亲和性不会为该 Worker 预留任务。
 
 Sticky 执行不是正确性机制。工作流进度仍只通过持久化历史提交，直接从历史进行普通冷重放始终有效。工作流代码不得依赖进程内状态保证正确性。

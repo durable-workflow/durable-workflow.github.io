@@ -6,6 +6,12 @@ description: Durable Workflow v2 关于模型覆盖、序列化设置、可观�
 
 # 定制支持矩阵 {#customization-matrix}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 本页明确 Durable Workflow v2 支持的定制契约。需要将 v2 持久模型移至其他连接、替换模型子类、替换 PHP 运维可观测性仓库，或判断迁移期间旧序列化设置是否仍有效时，请查阅本页。
 
 ## 支持的覆盖方式 {#supported-override-matrix}

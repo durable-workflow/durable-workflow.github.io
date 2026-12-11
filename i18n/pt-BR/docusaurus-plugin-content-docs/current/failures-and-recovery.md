@@ -14,6 +14,12 @@ keywords:
 
 # Falhas e recuperação {#failures-and-recovery}
 
+:::caution Biblioteca integrada ao Laravel
+
+Algumas seções desta página tratam da biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 Antes de investigar uma falha, lembre-se do contrato central de execução:
 
 - tarefas de workflow se recuperam por replay do histórico confirmado

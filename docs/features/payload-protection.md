@@ -7,6 +7,12 @@ tags:
 
 # Protect Workflow Payloads
 
+:::caution Embedded Laravel library
+
+This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 In embedded Laravel, opt in per workflow with `withPayloadProtection()`. The application seals durable Avro values with authenticated encryption before recording them. Each frame identifies its key by ID. Callers and queue workers obtain keys from the application's namespace-specific provider.
 
 Use V2 from Workflow 2.46.0 or later, PHP with `ext-sodium`, and the queue and database from the [Laravel quickstart](../quickstart.md).

@@ -11,12 +11,11 @@ description: Опублікуйте сервісну операцію та до�
 
 | Викликач | Опублікований API | Цільовий namespace |
 | --- | --- | --- |
-| Вбудований PHP | `Workflow::serviceOperation()` або helper `serviceOperation()` | `ServiceOperationOptions(targetNamespace: 'billing')` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Параметр масиву `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Ключовий аргумент `target_namespace='billing'` |
 | Rust SDK | Авторські очікування Nexus не опубліковані | Відстежуються у [Rust SDK #86](https://github.com/durable-workflow/sdk-rust/issues/86). Призупинена чернетка не є підтримкою встановленого пакета. |
 
-Для Laravel workflow використовуйте [вбудований приклад](../features/service-operations.md), для прямолінійного API worker — [приклад PHP SDK](https://php.durable-workflow.com/build/workflows-activities/), а для генераторів — [довідник Python workflow](https://python.durable-workflow.com/reference/workflow/). Перед розгортанням викликача перевірте оголошений підключеним runtime контракт сервісних операцій. Сам API керування клієнта не доводить підтримку workflow worker.
+Для прямолінійного API worker використовуйте [приклад PHP SDK](https://php.durable-workflow.com/build/workflows-activities/), а для генераторів — [довідник Python workflow](https://python.durable-workflow.com/reference/workflow/). Перед розгортанням викликача перевірте оголошений підключеним runtime контракт сервісних операцій. Сам API керування клієнта не доводить підтримку workflow worker.
 
 У PHP SDK міжпросторові виклики наразі використовують параметр масиву. Еквівалентний типізований параметр відстежується у [PHP SDK #193](https://github.com/durable-workflow/sdk-php/issues/193).
 

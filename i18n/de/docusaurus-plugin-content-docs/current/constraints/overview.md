@@ -4,6 +4,12 @@ sidebar_position: 1
 
 # Überblick {#overview}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Die Konzepte auf dieser Seite gelten für jedes SDK. Die Beispiele verwenden die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Workflows und Aktivitäten liegen auf unterschiedlichen Seiten der Grenze zur dauerhaften Speicherung. Daher gelten unterschiedliche Regeln. Workflow-Code wird per **Replay** erneut durchlaufen. Aktivitäten werden bei Bedarf durch **neue Versuche** ausgeführt. Aus diesem Unterschied ergeben sich die folgenden Einschränkungen.
 
 Der Vergleich [Idempotente und deterministische Workflows](/docs/constraints/idempotent-vs-deterministic/) zeigt mit konkreten Beispielen, warum keine der beiden Eigenschaften die andere voraussetzt.

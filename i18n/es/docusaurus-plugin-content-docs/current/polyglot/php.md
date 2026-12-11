@@ -18,7 +18,7 @@ keywords:
 Este SDK oficial es independiente
 del framework: ofrece cliente del plano de control, autenticación, transporte,
 códec público de cargas útiles, manejador de reproducción y ciclo de vida
-gestionado de workers remotos sin necesitar Laravel ni el paquete del motor integrado.
+gestionado de workers remotos sin necesitar Laravel.
 
 ## Probar la Sample App {#try-the-sample-app}
 
@@ -50,10 +50,9 @@ identifica paquete, formas de runtime, credenciales por rol, archivos de código
 incluidos, resultado esperado y prueba básica con artefactos publicados como una
 única ruta probada.
 
-Utiliza `durable-workflow/workflow` para la ruta independiente de Laravel
-integrado, donde la aplicación posee el estado de workflows en su base de datos
-y ejecuta el trabajo mediante sus colas Laravel. Consulta
-[Modos de despliegue](/docs/polyglot/deployment-modes/) para comparar responsabilidades.
+¿Vas a trasladar una aplicación desde la biblioteca Laravel integrada
+(`durable-workflow/workflow`) o desde Workflow v1? Sigue
+[Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
 
 ## Requisitos {#requirements}
 
@@ -277,7 +276,7 @@ ese resultado.
 ### Duraciones {#durations}
 
 Desde PHP SDK 3.9.0, los temporizadores y tiempos de espera de los workflows
-admiten las mismas formas de duración que el paquete Laravel integrado. `sleep()`,
+admiten cadenas de duración e intervalos. `sleep()`,
 `deferTimer()`, el `timeout` de `waitCondition()` y `deferCondition()`, las
 opciones de tiempo de espera de actividades, las opciones
 `execution_timeout_seconds` y `run_timeout_seconds` de los workflows hijos y la
@@ -305,7 +304,8 @@ $receipt = $ctx->activity('payments.capture', [$orderId], [
 Cada valor se convierte una sola vez a segundos enteros, redondeando hacia
 arriba, de modo que `'30 minutes'`, `1800` y `CarbonInterval::minutes(30)`
 registran el mismo historial. Las cadenas se convierten exactamente como hacen
-`timer()` y `await()` integrados. El SDK rechaza las cadenas ISO 8601 como
+`timer()` y `await()` en la biblioteca Laravel integrada, de modo que las
+duraciones se mantienen sin cambios al pasar al modo servicio. El SDK rechaza las cadenas ISO 8601 como
 `'PT30M'` (pasa `new DateInterval('PT30M')` en su lugar), los valores negativos,
 las fracciones de un mes o de una unidad de calendario mayor, las partes con más
 de 15 dígitos enteros y el texto que no se puede interpretar. Una cadena numérica como
@@ -316,8 +316,7 @@ cero es válida para temporizadores, esperas por condición y
 `wait_timeout_seconds`; los tiempos de espera de actividades y workflows hijos
 requieren al menos un segundo. Las versiones anteriores del SDK solo aceptan
 segundos. PHP SDK 3.9.0 añade `nesbot/carbon` (`^2.72.6|^3.8.4`) como
-dependencia obligatoria, de modo que las duraciones se convierten con el mismo
-analizador que el paquete integrado. La
+dependencia obligatoria para interpretar las duraciones. La
 [referencia de duraciones del PHP SDK](https://php.durable-workflow.com/build/workflows-activities/#durations)
 enumera todas las unidades.
 
@@ -359,7 +358,7 @@ El worker anuncia `workflow_entry_arguments_validation` automáticamente. Con el
 
 Inspeccione el original con `Client::describeWorkflow($workflowId, $runId)` y el endpoint de depuración de la ejecución seleccionada. Restaure código compatible antes de llamar a `Client::repairWorkflow($workflowId, $runId)` y compruebe que esa misma ejecución continúa sin cambiar la entrada, el historial, la identidad de enrutamiento ni los plazos. No capture este fallo dentro del cuerpo del workflow ni repare repetidamente código incompatible. Consulte el [procedimiento de recuperación de servicio](../failures-and-recovery.md#service-entry-recovery) y el [enrutamiento de definiciones](./worker-compatibility-routing.md#definition-fingerprint-evolution).
 
-## Modo servicio con frameworks y Laravel integrado {#framework-service-mode-and-embedded-laravel}
+## Puentes para Laravel y Symfony {#laravel-and-symfony-bridges}
 
 El mismo paquete incluye puentes oficiales de
 [modo servicio para Laravel](https://github.com/durable-workflow/sdk-php#laravel-service-mode)
@@ -369,13 +368,9 @@ Desde el SDK PHP 3.51.0, el puente Laravel lee las
 [variables de entorno compartidas por todos los SDK](./sdk-environment.md) para la
 URL del Server, las credenciales, el namespace y la cola de tareas.
 
-Estos puentes se distinguen de los [workflows integrados en Laravel](/docs/installation/),
-donde `durable-workflow/workflow` hace que la propia aplicación posea el estado
-duradero y ejecute mediante colas Laravel. Consulta
-[Adopción de Laravel y transición de runtime](/docs/laravel-adoption/) para el
-mismo caso representativo en v1, v2 integrado y este puente de modo servicio,
-incluidos drenaje y reversión. Utiliza [Modos de despliegue](/docs/polyglot/deployment-modes/)
-para una comparación más amplia de límites del runtime.
+Para trasladar una aplicación Laravel existente desde Workflow v1 o desde la
+biblioteca integrada a este puente, incluidos drenaje y reversión, sigue
+[Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
 
 ### Registrar los handlers del puente de Laravel {#laravel-bridge-handlers}
 
@@ -558,9 +553,6 @@ durable_workflow:
       - App\Durable\AuditInterceptor
 ```
 
-Los workflows integrados de Laravel configuran sus propios interceptores en
-`workflows.v2.interceptors`; consulta
-[interceptores de worker integrados](../configuration/publishing-config.md#worker-interceptors).
 La [referencia del SDK de PHP](https://github.com/durable-workflow/sdk-php/blob/main/docs/sdk-reference.md#worker-interceptors)
 contiene el contrato completo de los interceptores.
 

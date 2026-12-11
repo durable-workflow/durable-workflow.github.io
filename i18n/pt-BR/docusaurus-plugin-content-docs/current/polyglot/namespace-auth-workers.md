@@ -121,9 +121,7 @@ Para inspeção de auditoria, respostas de comandos e metadados vinculados de
 comando/histórico expõem o principal registrado. O comando persistido o guarda
 em `context.principal`; isso é separado dos argumentos do sinal e do valor
 retornado por uma espera de sinal nomeado do workflow. A ausência de metadados
-de principal não comprova um remetente específico. Veja o
-[exemplo de sinal embarcado](/docs/features/signals#sender-identity-and-authorization)
-para uma verificação de política Laravel e contexto de comando no host.
+de principal não comprova um remetente específico.
 
 Use [tokens de principal nomeado](/docs/polyglot/server-config-reference#authentication)
 quando trilhas de auditoria precisarem de sujeitos atores estáveis. Um token

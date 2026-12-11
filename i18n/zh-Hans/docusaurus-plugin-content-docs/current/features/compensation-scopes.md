@@ -6,6 +6,12 @@ description: 在嵌入式 Laravel 工作流中，让补偿义务在创建它们�
 
 # 补偿作用域 {#compensation-scopes}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 本指南介绍使用 `Workflow\V2\Workflow` 的嵌入式 Laravel 工作流中的保留式补偿。[Saga](sagas.md) 在注册补偿的运行内部执行补偿。补偿作用域将每项义务保存在持久账本中，因此即使该运行已完成、失败或被取消，义务仍然可以得到补偿。
 
 当取消可能迟到时，请使用作用域，例如发货工作流已完成，而其订单在几天后才被取消；或者正向操作可能在未返回已记录结果的情况下产生效果。

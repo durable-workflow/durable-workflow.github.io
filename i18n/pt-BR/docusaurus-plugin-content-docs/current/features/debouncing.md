@@ -5,6 +5,12 @@ description: Atualize uma entidade após um período de silêncio usando esperas
 
 # Agrupar revisões após um período de silêncio {#debouncing-and-coalescing}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 ## Aguarde um período de silêncio {#quiet-window}
 
 Use um ID de workflow estável por entidade. Guarde a maior revisão positiva e atualize para essa versão. O padrão ignora deliberadamente revisões intermediárias. Use-o para chegar ao estado mais recente. Trate operações como pagamentos individuais em um fluxo que processe cada solicitação.

@@ -29,7 +29,9 @@ Server 3.52.1, виправлення безпеки він отримує до 
 маршрути: його UI читає власний API Server, а `{path}/api/*` на Server
 відповідає у форматах відповідей Server. Натомість спрямовуйте scripts на
 [довідник Server API](./polyglot/server-api-reference.md). Див.
-[Перехід на Waterline у складі Server](./waterline-migration.md#scripts-and-api-consumers).
+[Перехід на Waterline у складі Server](./waterline-migration.md#scripts-and-api-consumers),
+а для вбудованого Laravel-застосунку —
+[Перенесення застосунку Laravel у сервісний режим](./laravel-adoption.md).
 
 Використовуйте цей довідник для типізованих операторських даних:
 деталей вибраного run, експорту історії, actionability, доступності команд,

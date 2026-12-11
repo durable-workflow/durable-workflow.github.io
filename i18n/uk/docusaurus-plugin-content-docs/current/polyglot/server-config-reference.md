@@ -294,9 +294,8 @@ principal за відповідним записом токена. Клієнт�
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_TTL_SECONDS` | `5` | Мінімальні секунди між проходами відновлення спливлих tasks на чергу. | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_TTL_SECONDS` |
 
 Sticky execution не має окремих змінних середовища образу Server.
-Життєвий цикл sticky cache, поля worker-протоколу, режими replay
-та діагностику описано в
-[sticky execution](/docs/features/sticky-execution).
+Підтримку sticky execution у кожному SDK описано в
+[матриці підтримки сервісного режиму](/docs/polyglot/portable-worker-affinity/).
 
 Приклад перевизначення обмежень приймання роботи:
 

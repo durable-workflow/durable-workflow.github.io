@@ -200,7 +200,7 @@ Diese Werte steuern Long-Poll-Zeitbudgets, die Koordination von Wecksignalen, se
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | Höchstzahl abgelaufener Workflow-Aufgaben, die je Durchlauf wieder aufgenommen werden. | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_TTL_SECONDS` | `5` | Mindestabstand in Sekunden zwischen Wiederaufnahmedurchläufen abgelaufener Aufgaben je Warteschlange. | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_TTL_SECONDS` |
 
-Sticky Execution hat keine eigenen Umgebungsvariablen im Server-Image. Siehe [Sticky Execution](/docs/features/sticky-execution) zu Cache-Lebenszyklus, Worker-Protokollfeldern, Replay-Modi und Diagnosen.
+Sticky Execution hat keine eigenen Umgebungsvariablen im Server-Image. Zur Sticky Execution in den einzelnen SDKs siehe die [Unterstützungsmatrix für den Dienstmodus](/docs/polyglot/portable-worker-affinity/).
 
 Beispiel einer abweichenden Zulassungsregel:
 

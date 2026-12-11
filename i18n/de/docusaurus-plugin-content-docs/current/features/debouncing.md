@@ -5,6 +5,12 @@ description: Aktualisieren Sie eine Entität nach einer Ruhephase mit dauerhafte
 
 # Revisionen entprellen und zusammenfassen {#debouncing-and-coalescing}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 ## Auf eine Ruhephase warten {#quiet-window}
 
 Verwenden Sie pro Entität eine feste Workflow-ID. Behalten Sie die höchste positive Revision und aktualisieren Sie auf diese Version. Zwischenrevisionen werden bewusst übersprungen. Nutzen Sie dieses Muster für den neuesten Stand. Einzelne Zahlungen gehören in einen Ablauf, der jeden Auftrag verarbeitet.

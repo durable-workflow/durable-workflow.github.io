@@ -4,6 +4,12 @@ sidebar_position: 9
 
 # Untergeordnete Workflows {#child-workflows}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Die aktuelle `Workflow\V2`-Implementierung unterstützt dauerhafte untergeordnete
 Workflows durch geradlinige `child()`-Aufrufe sowie durch
 `all([...])`-Zusammenführungsbarrieren. Diese können nur untergeordnete

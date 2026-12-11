@@ -19,8 +19,8 @@ keywords:
 Waterline には三つの形態があります。
 
 - **Server に組み込み。** Server 3.52.1 以降では、`DW_WATERLINE_ENABLED=true` を設定すると Server 自身のポートから Waterline を提供します。[セルフホスト Server](./polyglot/server.md) で Waterline を使う方法はこれです。[Server への組み込み](#built-in-waterline)を参照してください。
-- **組み込みモード**では、ワークフローを所有する Laravel アプリケーションに Composer パッケージをインストールし、その永続状態をプロセス内で読みます。2.x パッケージは凍結されています。引き続きサポートされセキュリティ修正も提供されますが、新機能は追加されず、既存ユーザー向けの機能も削除されません。
 - **サービスイメージ** `durableworkflow/waterline` は、PHP SDK を通じてスタンドアロン Server が所有する状態を読みます。Server 3.52.1 で**非推奨**となり、セキュリティ修正は 2027-06-30 まで提供されます。[移行ガイド](./waterline-migration.md)に従って組み込み UI へ移行してください。
+- **Composer パッケージ**は既存の組み込み Laravel アプリケーション内で動作し、そのアプリケーションの永続状態をプロセス内で読みます。2.x パッケージは凍結されています。引き続きサポートされセキュリティ修正も提供されますが、新機能は追加されず、既存ユーザー向けの機能も削除されません。アプリケーションとその実行を Server へ移すには、[Laravel アプリをサービスモードへ移行する](./laravel-adoption.md)に従ってください。
 
 組み込みパッケージとサービスイメージは、同じ Waterline UI と `/waterline/api/...` の運用者ルート群を公開します。Server に組み込まれた UI は、代わりに Server 自身の API を読みます。どの形態もランタイムの状態を統合しません。各ビューは、そのランタイムと名前空間が所有する実行に限られます。セルフホスト Server の運用では、Waterline を有効にするかどうかにかかわらず、ネイティブの API、CLI、SDK の運用インターフェースを使えます。それらのネイティブルートには [Server API リファレンス](./polyglot/server-api-reference.md)を、パッケージのルートとレスポンス契約には [Waterline 運用者 API リファレンス](./waterline-operator-api.md)を使ってください。
 
@@ -41,7 +41,7 @@ Worker テレメトリに繰り返しの取得、遅延完了の競合、停止�
 
 任意の OpenTelemetry トレースで、プロセスをまたぐアプリケーションリクエスト、ワークフロータスク、アクティビティ試行を関連付けます。実行を管理するランタイムに合った設定を選んでください。
 
-### 組み込み Laravel {#embedded-tracing}
+### 既存の組み込み Laravel アプリケーション {#embedded-tracing}
 
 アプリケーションログをワークフロー実行やアクティビティの試行に関連付けるには、
 任意の[組み込みモードのトレース連携（英語）](https://github.com/durable-workflow/workflow/blob/main/docs/embedded-tracing.md)を設定します。
@@ -193,9 +193,9 @@ DW_WATERLINE_ENABLED=true
 
 リバースプロキシやセッション API を含む動作の全体は [Server リファレンス（英語）](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline)にあります。サービスイメージから移行するには、[Server の組み込み Waterline への移行](./waterline-migration.md)に従ってください。
 
-### 組み込み Laravel {#embedded-laravel}
+### 既存の組み込み Laravel アプリケーション {#embedded-laravel}
 
-Workflow パッケージとともに Laravel アプリケーションへ Waterline をインストールし、マイグレーションを実行します。完全なインストール・設定ガイドは [durable-workflow/waterline](https://github.com/durable-workflow/waterline) を参照してください。
+組み込みワークフローライブラリで動作するアプリケーションは、凍結された Waterline Composer パッケージをその横にインストールし、マイグレーションを実行します。アプリケーションが[サービスモードへ移行](./laravel-adoption.md)した後は、代わりに [Server に組み込まれた Waterline](#built-in-waterline) を使ってください。完全なインストール・設定ガイドは [durable-workflow/waterline](https://github.com/durable-workflow/waterline) を参照してください。
 
 組み込みモードは、ホストアプリのデータベース接続、ルートミドルウェア、認証ゲート、Workflow パッケージを使います。Laravel アプリ、そのキュー Worker、スケジューラー、マイグレーション、Waterline アセットを一つのデプロイ境界として運用します。[Waterline 運用者 API リファレンス](./waterline-operator-api.md#installation)に、現在の Composer コマンドとアセット公開手順があります。
 

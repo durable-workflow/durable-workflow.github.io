@@ -16,6 +16,12 @@ import TimerSimulator from '@site/src/components/TimerSimulator';
 
 # 定时器 {#timers}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 框架支持暂停工作流执行，并在稍后恢复。持久定时器可在重启和故障后继续存在，同时保持与工作流重放语义一致，适合实现延迟、重试逻辑或超时。
 
 在工作流内调用 `timer($duration)` 使用定时器：

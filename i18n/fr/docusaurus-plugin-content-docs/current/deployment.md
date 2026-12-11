@@ -13,9 +13,9 @@ Choisissez la plus petite adaptée à votre environnement, puis explicitez les
 contrats d'image, de base, de cache, d'authentification, de disponibilité et de
 mise à niveau.
 
-Ce guide couvre la distribution du serveur autonome. Pour le paquet Laravel
-embarqué dans votre application, utilisez les pages d'installation et de
-configuration du paquet. Il ne promet
+Ce guide couvre la distribution du serveur autonome. Pour faire passer au Server
+une application qui exécute la bibliothèque Laravel embarquée, suivez
+[Passer une application Laravel en mode service](/docs/laravel-adoption/). Il ne promet
 ni réplication multirégion, ni basculement régional automatique, ni retour à la région initiale.
 
 À partir de la version 3.52.1, le Server inclut Waterline, l'interface

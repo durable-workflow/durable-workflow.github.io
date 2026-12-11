@@ -4,6 +4,12 @@ sidebar_position: 5
 
 # 微服务 {#microservices}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 工作流可以跨多个 Laravel 应用运行。一个应用定义工作流，另一个定义活动。两者共享数据库和队列，各自运行 `queue:work` 进程。
 
 ## 共享数据库和队列 {#shared-database-and-queue}

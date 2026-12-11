@@ -51,9 +51,10 @@ The rest of this page documents the embedded Laravel gallery: a Laravel 13
 application on the embedded Durable Workflow 2.0 engine. It was retired from
 the repository's main branch, and these instructions use commit
 [`181454c`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2),
-the last commit that contains it. The gallery no longer changes. To add the
-embedded engine to your own Laravel application, use
-[Embedded Installation](/docs/installation/).
+the last commit that contains it. The gallery no longer changes. The embedded
+Laravel library it runs on is frozen: it gets security fixes but no new
+features. To move an embedded application to service mode, follow
+[Move a Laravel app to service mode](/docs/laravel-adoption/).
 
 > Looking for the Laravel 12 / Durable Workflow 1.x version? It's preserved on the [`Laravel-12` branch](https://github.com/durable-workflow/sample-app/tree/Laravel-12). Older blog posts and tutorials that reference v1 patterns (e.g. `Workflow\Workflow`, `yield activity(...)`, `Workflow\Activity`) target that branch.
 

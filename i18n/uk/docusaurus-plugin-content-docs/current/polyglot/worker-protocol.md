@@ -84,8 +84,8 @@ runtime, підтримувані ключі типів та локальну м
 закріплює цей payload і контракт auth ролей.
 Ширший контракт пошуку готових tasks та призначення leases описано в
 [matching та dispatch tasks](/docs/polyglot/task-matching-dispatch).
-Affinity activity між кількома durable-кроками описано в
-[worker sessions](/docs/features/worker-sessions).
+Affinity activity між кількома durable-кроками описано в розділі про worker sessions
+[матриці підтримки сервісного режиму](/docs/polyglot/portable-worker-affinity/).
 
 ## Семантика виконання {#execution-semantics}
 
@@ -607,11 +607,6 @@ Server зберігає blob без змін і позначає run codec `avro
 Codec зберігається на `WorkflowRun` і **діє протягом життя run**:
 аргументи activities, результати, аргументи signals/updates
 та вхідні дані child workflows кодуються Avro.
-
-Embedded/package starts, запущені з PHP через
-`WorkflowStub::make(...)->start(...)` замість HTTP API,
-також визначають стандартний codec нового run через остаточний
-контракт Avro-only v2.
 
 ## Отримання мостів {#resolving-the-bridges}
 

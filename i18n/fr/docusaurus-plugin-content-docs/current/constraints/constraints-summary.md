@@ -5,6 +5,12 @@ description: Ce que le code des workflows et des activités peut faire.
 
 # Résumé des contraintes {#constraints-summary}
 
+:::caution Bibliothèque Laravel embarquée
+
+Les concepts de cette page s'appliquent à tous les SDK. Ses exemples utilisent la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 | Contrainte | Code du workflow | Code de l’activité |
 | --- | --- | --- |
 | Entrées-sorties | Interdites | Autorisées |

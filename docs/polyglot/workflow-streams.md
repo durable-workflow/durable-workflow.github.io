@@ -97,9 +97,11 @@ each SDK's existing storage contract rather than inventing another transport:
 | Python | Uses the configured external-storage driver to upload, integrity-check, cache, fetch, and decode an external Avro envelope. Without a driver, callers can append or inspect an opaque `payload_reference`. |
 | Rust | Appends and returns an opaque reference and its metadata. The current Rust SDK does not claim an external-storage driver. |
 
-## Workflow Streams and embedded MessageStream
+## Coming from the embedded MessageStream {#workflow-streams-and-embedded-messagestream}
 
-The names align where behavior aligns, but the models are not interchangeable.
+If you are [moving an embedded Laravel application to service mode](/docs/laravel-adoption/),
+note that the names align where behavior aligns, but the models are not
+interchangeable.
 
 | Concept | Service-mode Workflow Stream | Embedded Laravel MessageStream |
 | --- | --- | --- |

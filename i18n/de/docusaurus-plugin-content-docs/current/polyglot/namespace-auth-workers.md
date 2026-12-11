@@ -124,8 +124,7 @@ Für Audits zeigen Befehlsantworten und verknüpfte Befehls-/Historienmetadaten
 den aufgezeichneten Principal. Der gespeicherte Befehl enthält ihn unter
 `context.principal`, getrennt von Signalargumenten und dem Rückgabewert eines
 benannten Signal-Warteaufrufs im Workflow. Fehlende Principal-Metadaten belegen
-keinen bestimmten Absender. Das [eingebettete Signalbeispiel](/docs/features/signals#sender-identity-and-authorization)
-zeigt eine Laravel-Richtlinienprüfung und hostseitigen Befehlskontext.
+keinen bestimmten Absender.
 
 Verwenden Sie [benannte Principal-Tokens](/docs/polyglot/server-config-reference#authentication),
 wenn Audit-Spuren stabile Akteur-Subjekte benötigen. Ein gemeinsames Rollen-Token

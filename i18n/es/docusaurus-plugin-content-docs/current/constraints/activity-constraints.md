@@ -4,6 +4,12 @@ sidebar_position: 3
 
 # Restricciones de las actividades {#activity-constraints}
 
+:::caution Biblioteca Laravel integrada
+
+Los conceptos de esta página se aplican a todos los SDK. Sus ejemplos usan la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 Las actividades realizan las operaciones de entrada/salida y los efectos
 externos de un workflow. No se reproducen como el código de workflow. Su código
 se ejecuta **al menos una vez**. Los

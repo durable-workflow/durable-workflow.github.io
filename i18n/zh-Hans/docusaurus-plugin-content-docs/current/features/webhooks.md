@@ -4,6 +4,12 @@ sidebar_position: 13
 
 # Webhook {#webhooks}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 框架提供 Webhook，使外部系统能够动态启动工作流并发送信号，便于集成外部服务、API 和自动化工具。
 
 ## 启用 Webhook {#enabling-webhooks}

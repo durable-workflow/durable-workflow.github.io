@@ -4,6 +4,12 @@ sidebar_position: 4
 
 # 数据库连接 {#database-connection}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 Workflow 默认使用 Laravel 应用的默认数据库连接，除非你为持久存储选择了其他连接。
 
 要将工作流存储放到 `config/database.php` 中定义的连接上，请在环境变量中设置连接名：

@@ -14,6 +14,12 @@ keywords:
 
 # Référence de workflow conversationnel {#conversational-workflow-reference}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Cette page est une référence exécutable unique pour une conversation de longue
 durée dans le runtime Laravel embarqué. Elle combine des fonctionnalités qui
 disposent chacune de leur propre guide :

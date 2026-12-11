@@ -33,7 +33,7 @@ Durable Workflow v2 的设计让人先理解持久执行模型，再由工具承
 
 ## 本地 MCP 接口 {#local-mcp-surface}
 
-[示例应用的嵌入式示例集](/docs/sample-app#embedded-laravel-gallery)在 `/mcp/workflows` 提供 Laravel MCP 服务器。它是本地 v2 工作流开发中 AI 客户端集成的参考实现。专门的 [MCP 工作流接口](/docs/mcp-workflows)页面定义了端点、工具集、安全的冒烟测试工作流和报告结构。
+已冻结的[示例应用嵌入式示例集](/docs/sample-app#embedded-laravel-gallery)在 `/mcp/workflows` 提供 Laravel MCP 服务器。专门的 [MCP 工作流接口](/docs/mcp-workflows)页面定义了端点、工具集、安全的冒烟测试工作流和报告结构。
 
 MCP 服务器向代理提供结构化工作流操作：
 
@@ -46,7 +46,7 @@ MCP 服务器向代理提供结构化工作流操作：
 
 使用 `simple` 或 `elapsed` 进行无凭据冒烟测试。仅在本地环境已包含所需密钥后，使用需要外部凭据的工作流。
 
-代理编辑需要反复接收 AI 或人工输入的工作流时，应遵循 v2 [消息流](/docs/features/message-streams)契约。稳定的编写模式是 `Workflow::inbox()` / `Workflow::outbox()` / `MessageStream`。直接写入 `MessageService`、`WorkflowMessage` 或游标行属于运行时内部实现，不应作为示例代码模式。
+代理编辑需要反复接收 AI 或人工输入的工作流时，应引导它通过所选 SDK 的公开 API，用信号或更新接收输入，用[工作流输出流](/docs/polyglot/workflow-streams/)提供持久输出。
 
 ## 命令与诊断契约 {#command-and-diagnostic-contracts}
 

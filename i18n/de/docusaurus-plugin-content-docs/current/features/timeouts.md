@@ -6,6 +6,12 @@ description: Workflow- und Aktivitätszeitlimits konfigurieren sowie Fristen, Wi
 
 # Zeitlimits {#timeouts}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Zeitlimits auf Workflow-Ebene begrenzen die zulässige Laufzeit. Es gibt zwei Geltungsbereiche:
 
 - **Gesamtausführungszeitlimit**: begrenzt die verstrichene Gesamtzeit über alle Läufe einer Workflow-Instanz einschließlich Continue-as-new. Die Frist wird beim ersten Start einmal berechnet und unverändert weitergegeben.

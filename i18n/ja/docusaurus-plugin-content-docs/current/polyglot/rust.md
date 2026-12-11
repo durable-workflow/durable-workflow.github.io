@@ -492,7 +492,7 @@ pub fn register_charge(worker: &mut Worker) {
 
 ローカル失敗は、公開 Server の空白/NUL 正規化も含め、workflow コードが観測する前に制限します。最終リクエスト検査では、観測済みのローカル message や別の業務 payload を書き換えません。固定された入力が入らなければ reporting を拒否します。
 
-この SDK 上限は、Core の派生 summary 保存修正、他 SDK、embedded 動作、Server イメージ採用の提供を証明しません。旧 worker では大きすぎる失敗を報告できない場合があります。[公開 source の方針](https://github.com/durable-workflow/sdk-rust/blob/dd58dd146f1337c3be24ad18fe65e3bb31d78b58/README.md#failure-report-limits)と[共通の失敗ガイド](../failures-and-recovery.md#rust-failure-report-limits)を参照してください。
+この SDK 上限は、Core の派生 summary 保存修正、他 SDK での提供、Server イメージの採用を証明しません。旧 worker では大きすぎる失敗を報告できない場合があります。[公開 source の方針](https://github.com/durable-workflow/sdk-rust/blob/dd58dd146f1337c3be24ad18fe65e3bb31d78b58/README.md#failure-report-limits)と[共通の失敗ガイド](../failures-and-recovery.md#rust-failure-report-limits)を参照してください。
 
 ## アクティビティ再試行のバックオフ {#activity-retry-backoff}
 

@@ -137,18 +137,8 @@ fi
 | `Attempt IN ()`, `Attempt = 1 AND` | Задайте непорожній список або повний предикат. |
 | `DueAt > "tomorrow"` | Надішліть конкретну часову позначку. |
 
-## Embedded-режим і Waterline {#mode-support}
+## Waterline {#mode-support}
 
-Embedded Workflow 2.45.0 надає `WorkflowVisibilityQuery` для списку запусків в одному просторі імен. Оголошуйте типи за просторами імен у `workflows.v2.visibility_search_attribute_types`. Embedded також може визначити однорідний тип за вже збереженими значеннями.
-
-```php
-use Workflow\V2\Support\WorkflowVisibilityQuery;
-
-$runs = app(WorkflowVisibilityQuery::class)
-    ->query('default', 'Status = Failed AND Amount > 1000')
-    ->paginate(25);
-```
-
-У Waterline 2.24.0 відкрийте фільтри списку workflow та введіть вираз у поле **Visibility Query**. Збережіть подання, щоб повторно використовувати вираз разом з іншими фільтрами. В embedded-режимі для цього поля потрібен Workflow 2.45.0. У режимі сервісу Waterline надсилає вираз до Server для вибраного простору імен.
+У Waterline 2.24.0 відкрийте фільтри списку workflow та введіть вираз у поле **Visibility Query**. Збережіть подання, щоб повторно використовувати вираз разом з іншими фільтрами. Waterline надсилає вираз до Server для вибраного простору імен.
 
 Довідник спирається на [опублікований native-парсер та unit-тести](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility_query.rs), [реалізацію HTTP-пагінації](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility.rs) і [тести API списків](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/tests/execution/visibility.rs).

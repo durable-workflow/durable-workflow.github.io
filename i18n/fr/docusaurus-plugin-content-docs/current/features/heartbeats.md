@@ -4,6 +4,12 @@ sidebar_position: 8
 
 # Battements d’activité {#heartbeats}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Les battements permettent à une activité longue de signaler que sa tentative courante est toujours active.
 
 `heartbeat()` met à jour la ligne `activity_attempts` actuellement réclamée avec l’heure du heartbeat et la progression la plus récente, reporte le dernier heartbeat sur l’exécution d’activité en cours et renouvelle le lease de cette tâche d’activité. Il écrit un événement d’historique `ActivityHeartbeatRecorded` uniquement lorsque la progression a changé, au plus une fois par intervalle d’enregistrement (voir ci-dessous). Le détail de l’exécution sélectionnée dans Waterline et les exports d’historique lisent le dernier heartbeat et la progression sur la ligne de la tentative, et reconstruisent l’état de la tentative, l’identifiant de tâche, le worker, le lease, l’annulation et les horodatages de clôture à partir de l’historique typé `ActivityStarted`, `ActivityHeartbeatRecorded`, `ActivityRetryScheduled`, `ActivityCompleted`, `ActivityFailed` et `ActivityCancelled`, avec les lignes de tentative en repli pour les données plus anciennes.

@@ -290,9 +290,8 @@ escolher a interface que se encaixa no seu fluxo de trabalho. Um serviço
 Waterline implantado separadamente pode ler o mesmo estado de implantação
 mantido pelo servidor por meio do SDK PHP em `/waterline/api/v2/health` e
 `/waterline/api/stats`. Mantenha seu endpoint, namespace e token de servidor
-alinhados à frota em atualização. Implantações Laravel integradas expõem essas
-rotas do Waterline pelo pacote no mesmo processo. A API do servidor e a CLI
-continuam disponíveis em ambos os casos, conforme documentado nos
+alinhados à frota em atualização. A API do servidor e a CLI
+também continuam disponíveis, conforme documentado nos
 [Limites operacionais do operador](/docs/operator-operating-envelope).
 
 ## Modos de falha e ações recomendadas {#failure-modes-and-what-to-do}

@@ -6,6 +6,12 @@ description: Límites de tiempo de workflows y actividades, sus resultados y la 
 
 # Tiempos de espera {#timeouts}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 Los tiempos de espera del workflow permiten limitar cuánto tiempo puede ejecutarse. Hay dos alcances:
 
 - **Tiempo de espera de la ejecución completa**: limita el tiempo real total de todas las ejecuciones de una instancia de workflow, incluidas las transiciones continue-as-new. El plazo se calcula una vez al inicio y se conserva sin cambios.

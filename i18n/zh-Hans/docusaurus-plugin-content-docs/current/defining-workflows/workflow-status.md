@@ -4,6 +4,12 @@ sidebar_position: 5
 
 # 工作流状态 {#workflow-status}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 `running()` 观察句柄已加载的状态。观察另一个队列 Worker 正在执行的工作流前，应调用 `refresh()`。请使用有时限的等待，并在两次读取之间暂停：
 
 ```php

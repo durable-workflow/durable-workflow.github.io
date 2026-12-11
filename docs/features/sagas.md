@@ -4,6 +4,12 @@ sidebar_position: 11
 
 # Sagas
 
+:::caution Embedded Laravel library
+
+This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 This guide covers compensation in embedded Laravel workflows using
 `Workflow\V2\Workflow`. For service-mode workers, use the
 [PHP SDK guide](https://php.durable-workflow.com/build/workflows-activities/),

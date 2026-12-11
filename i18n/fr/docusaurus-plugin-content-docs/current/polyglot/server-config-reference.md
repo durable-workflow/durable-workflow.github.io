@@ -207,7 +207,7 @@ Ces valeurs règlent les délais du long polling, la coordination des réveils, 
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | Nombre maximal de tâches de workflow expirées récupérées par passage. | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_TTL_SECONDS` | `5` | Délai minimal en secondes entre les passages de récupération de tâches expirées par file. | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_TTL_SECONDS` |
 
-L’exécution sticky n’a pas de variables d’environnement propres à l’image Server. Consultez [Exécution sticky](/docs/features/sticky-execution) pour le cycle de vie du cache, les champs du protocole worker, les modes de relecture et les diagnostics.
+L’exécution sticky n’a pas de variables d’environnement propres à l’image Server. Consultez la [matrice de prise en charge du mode service](/docs/polyglot/portable-worker-affinity/) pour l’exécution sticky dans chaque SDK.
 
 Exemple de surcharge des limites d’admission :
 

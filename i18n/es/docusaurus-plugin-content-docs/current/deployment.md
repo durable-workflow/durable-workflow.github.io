@@ -12,8 +12,9 @@ Durable Workflow v2 admite varias topologías autogestionadas. Elige la más
 sencilla que corresponda al entorno que operas y define explícitamente el
 contrato de imagen, base de datos, caché, autenticación, disponibilidad y actualización.
 
-Esta guía cubre la distribución del servidor independiente. Si integras el
-paquete Laravel en tu aplicación, usa sus páginas de instalación y configuración. No promete
+Esta guía cubre la distribución del servidor independiente. Para llevar al Server
+una aplicación que ejecuta la biblioteca Laravel integrada, sigue
+[Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/). No promete
 replicación multirregión, conmutación regional automática ni retorno a la región original.
 
 Server 3.52.1 y posteriores incluyen Waterline, la interfaz de operador. Está

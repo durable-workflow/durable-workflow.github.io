@@ -11,12 +11,11 @@ Une opération de service, également appelée opération Nexus, est l’appel d
 
 | Appelant | Interface publiée | Espace de noms cible |
 | --- | --- | --- |
-| PHP embarqué | `Workflow::serviceOperation()` ou la fonction auxiliaire `serviceOperation()` | `ServiceOperationOptions(targetNamespace: 'billing')` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Option de tableau `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Argument nommé `target_namespace='billing'` |
 | Rust SDK | La création d’attentes Nexus n’est pas publiée | Suivie dans [Rust SDK #86](https://github.com/durable-workflow/sdk-rust/issues/86). Un brouillon retenu ne constitue pas une prise en charge installable. |
 
-Utilisez l’[exemple embarqué](../features/service-operations.md) pour un workflow Laravel, l’[exemple du PHP SDK](https://php.durable-workflow.com/build/workflows-activities/) pour son API de worker séquentielle ou la [référence des workflows Python](https://python.durable-workflow.com/reference/workflow/) pour les générateurs. Avant de déployer un appelant, vérifiez le contrat des opérations de service annoncé par le runtime connecté. Une API de gestion du client ne prouve pas à elle seule la prise en charge par un worker de workflows.
+Utilisez l’[exemple du PHP SDK](https://php.durable-workflow.com/build/workflows-activities/) pour son API de worker séquentielle ou la [référence des workflows Python](https://python.durable-workflow.com/reference/workflow/) pour les générateurs. Avant de déployer un appelant, vérifiez le contrat des opérations de service annoncé par le runtime connecté. Une API de gestion du client ne prouve pas à elle seule la prise en charge par un worker de workflows.
 
 Dans le PHP SDK, l’option de tableau est actuellement la voie de création des appels entre espaces de noms. L’option typée équivalente est suivie dans [PHP SDK #193](https://github.com/durable-workflow/sdk-php/issues/193).
 

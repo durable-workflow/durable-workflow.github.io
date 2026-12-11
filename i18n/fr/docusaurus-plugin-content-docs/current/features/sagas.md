@@ -6,6 +6,12 @@ description: Compensez les activités d’un workflow Laravel, avec ordre invers
 
 # Sagas {#sagas}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Ce guide décrit la compensation des workflows Laravel intégrés qui utilisent `Workflow\V2\Workflow`. Pour les workers en mode service, consultez le [guide SDK PHP](https://php.durable-workflow.com/build/workflows-activities/), le [guide SDK Python](https://python.durable-workflow.com/sdk-reference/#saga-compensation) ou la [référence SDK Rust](https://rust.durable-workflow.com/durable_workflow/struct.Saga.html).
 
 Les sagas sont un modèle éprouvé pour gérer des opérations complexes et longues :

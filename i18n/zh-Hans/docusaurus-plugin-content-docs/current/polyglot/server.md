@@ -46,12 +46,7 @@ Laravel 注册带签名的 `GET /storage/{path}` 和 `PUT /storage/{path}` 路�
 
 不是。[Go SDK](./go.md) 处于预览阶段，PHP、Python 和 Rust 都有第一方 SDK。仅使用 Python 或 Rust 的团队可将已发布的独立 Server 部署为基础设施，以各自 SDK 编写工作流和活动，通过公开协议通信。应用无需嵌入 Laravel，也不会因此变成 Laravel 应用。
 
-采用方式分为：
-
-- **独立部署**：运维部署已发布的 Server 镜像及其数据库。应用团队运行 PHP、Python 或 Rust Worker 连接该端点。Server 拥有编排状态及公开控制平面/Worker 边界。
-- **嵌入式部署**：Laravel 应用安装 PHP Workflow 包，通过自己的队列、数据库、配置和部署管理引擎。这是 Laravel 原生方案的优势，不是独立部署的前提。
-
-在独立 Server 与嵌入包之间选择时，请先阅读[部署模式](/docs/polyglot/deployment-modes)。本页介绍服务模式发行版。
+运维部署已发布的 Server 镜像及其数据库。应用团队运行 Go、PHP、Python 或 Rust Worker 连接该端点。Server 拥有编排状态及公开控制平面/Worker 边界。Laravel 应用使用 PHP SDK 的 Laravel 桥接；其他地方都无需安装 Laravel。
 
 需要以下能力时可使用独立 Server：
 - **多语言工作流**：Go（预览版）、PHP、Python 和 Rust 工作流及活动 Worker 共享同一持久化运行时
@@ -59,7 +54,7 @@ Laravel 注册带签名的 `GET /storage/{path}` 和 `PUT /storage/{path}` 路�
 - **集中式工作流运行时**：多个应用共享一个工作流引擎
 - **非 Laravel 环境**：在 Laravel 之外使用 Durable Workflow
 
-如果已在 Laravel 应用中嵌入 v2，请使用[嵌入式迁移到 Server 指南](/docs/polyglot/embedded-to-server)，准备类型键、在嵌入式执行旁部署 Server、连接 Worker，并仅将新的工作流启动路由到 Server。切换时同时参考[部署模式](/docs/polyglot/deployment-modes)，明确 ID、命令结果、任务语义及运行时归属。
+如果目前在运行嵌入式 Laravel 库或 Workflow v1，请按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)在现有应用旁部署 Server、连接 Worker，并仅将新的工作流启动路由到 Server。
 
 滚动发布 Worker 构建群、排空旧构建群，或回滚时保持长期运行固定在兼容执行器上，请参考 [Worker 兼容性与路由](/docs/polyglot/worker-compatibility-routing)。
 
@@ -344,7 +339,7 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/system/retention?limit=100" \
 
 记录需要超过 1 至 365 天有界窗口时，应选择在数据库保留历史，或维护独立的已验证导出。[长期历史流程](../configuration/pruning-workflows.md#keeping-history-beyond-database-retention)说明 `CloseTime` 选择、分页、外部字节和清理前对账。已发布 API 无取消归档操作，因此归档运行以后也不能通过 Server 保留清理删除。
 
-清理移除历史、相关明细及符合条件的外部载荷，之后延长策略无法恢复。[嵌入式清理指南](../configuration/pruning-workflows.md)描述应用负责的独立流程，其清理 API 不应用 Server 命名空间保留策略。其他运行时应先验证保留行为，再应用此 PHP Server 流程。
+清理移除历史、相关明细及符合条件的外部载荷，之后延长策略无法恢复。其他运行时应先验证保留行为，再应用此 PHP Server 流程。
 
 历史导出保留外部引用，而不是对象的独立副本。在 native Server 3.0.3 或更高版本上，`dw workflow:history-archive`（dw 2.13.0 或更高版本、管理员凭据）可写出自包含且经过验证的归档。归档包含导出、导出所引用的每个外部对象的确切字节、记录这些对象摘要的清单以及回执。保留策略清理该运行之后，或在没有 Server 及其载荷存储的情况下，归档仍可读取。参见[历史归档命令](./cli-reference.md#history-archives)和 Server 的[归档格式指南](https://github.com/durable-workflow/server/blob/main/docs/history-archives.md)。native Server 3.30.0 仅新增离线验证命令 `durable-workflow-server history-archive verify`。还应拒绝已清理的历史，不要信任其 `history_complete` 标记；已知的错误完整性问题仍在 [Workflow #856](https://github.com/durable-workflow/workflow/issues/856) 中保持未解决状态。
 
@@ -1029,7 +1024,7 @@ Worker 轮询 Server 获取任务，执行工作流代码或活动。完整契�
 
 ### PHP Worker {#php-workers}
 
-框架中立的 PHP 应用和远程 Worker 使用独立 Server SDK，无需安装 Laravel 或嵌入式 Workflow 包：
+框架中立的 PHP 应用和远程 Worker 使用独立 Server SDK，不需要 Laravel：
 
 <!-- docs-example id="server.php-sdk.install" -->
 ```bash
@@ -1061,7 +1056,7 @@ $worker->registerWorkflow(
 $worker->run();
 ```
 
-客户端、认证、载荷及 Worker 生命周期见 [PHP SDK 指南](/docs/polyglot/php/)。独立的 `durable-workflow/workflow` 包是嵌入式 Laravel 运行时，也是已发布 Server 镜像中的引擎。嵌入式 Laravel 工作流通过应用队列 Worker 执行包内本地任务，不需要此独立 Server。
+客户端、认证、载荷、Worker 生命周期，以及面向 Laravel 应用的 Laravel 桥接，见 [PHP SDK 指南](/docs/polyglot/php/)。
 
 ### Python Worker {#python-workers}
 
@@ -1244,7 +1239,7 @@ Worker 注册、轮询、发送心跳并完成任务，需要 `X-Durable-Workflo
 ## 了解更多 {#learn-more}
 
 - [Worker 协议参考](/docs/polyglot/worker-protocol)：完整 Worker API 契约
-- [嵌入式迁移到 Server](/docs/polyglot/embedded-to-server)：从 Laravel 嵌入式 v2 应用迁移
+- [将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)：将嵌入式或 v1 Laravel 应用迁移到 Server
 - [Python SDK](/docs/polyglot/python)：构建 Python Worker
 - [CLI](/docs/polyglot/cli)：命令行接口
 - [Server 仓库](https://github.com/durable-workflow/server)：源码、问题和发布

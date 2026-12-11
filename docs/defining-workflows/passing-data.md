@@ -4,6 +4,12 @@ sidebar_position: 4
 
 # Passing Data
 
+:::caution Embedded Laravel library
+
+This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 You can pass data into a workflow via the `start()` method.
 
 ```php

@@ -4,6 +4,12 @@ sidebar_position: 1
 
 # Publicando a configuração {#publishing-config}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 Este comando cria um arquivo de configuração `workflows.php` na pasta `config`.
 
 ```bash

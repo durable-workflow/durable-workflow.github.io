@@ -16,6 +16,12 @@ keywords:
 
 # Actividades locales {#local-activities}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 Las actividades locales son la primitiva v2 para trabajo breve que debe ejecutarse dentro del proceso del worker que atiende la tarea de workflow. Conservan la semántica de reintentos, tiempos de espera, latidos, cancelación, historial y visibilidad para el operador, pero evitan el encolado ordinario de tareas de actividad.
 
 Úsalas cuando el trabajo sea de baja latencia, idempotente y adecuado para el propio worker de workflow. Usa actividades ordinarias en cola si necesitas escalado independiente de workers, enrutamiento por colas, ejecución prolongada o una lease separada de tarea de actividad.

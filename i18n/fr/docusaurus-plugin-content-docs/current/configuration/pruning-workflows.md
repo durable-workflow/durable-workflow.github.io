@@ -6,6 +6,12 @@ description: Archivez les runs, exportez un historique vérifié et supprimez le
 
 # Nettoyer les workflows {#pruning-workflows}
 
+:::caution Bibliothèque Laravel embarquée
+
+Certaines sections de cette page portent sur la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Workflow v2 distingue deux opérations de cycle de vie :
 
 1. **Archiver** : marque un run terminal comme archivé pour l’exclure des vues actives de la flotte. L’archivage ne supprime **aucune** ligne.

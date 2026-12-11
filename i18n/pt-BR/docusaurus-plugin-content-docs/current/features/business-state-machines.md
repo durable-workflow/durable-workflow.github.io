@@ -6,6 +6,12 @@ description: Protocolo experimental de transições para estados de negócio com
 
 # Máquinas de estado de negócio {#business-state-machines}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 :::warning Experimental
 
 A API `Workflow\V2\StateMachine`, assim como o início confirmado de filho (`Workflow::startChild()`) e `DurableScope::reserveChild()` que ela usa, são experimentais. Eles são disponibilizados de forma experimental a partir do Workflow 2.29.0, não estão cobertos pelas garantias de estabilidade do pacote e podem mudar em um release secundário. Eles são uma superfície `experimental` segundo os [níveis de estabilidade](../compatibility.md#stability-levels). O restante da API de escopos de compensação retidos que ela usa é estável desde o Workflow 2.33.0. O catálogo de vinculações de filhos, as explicações de transição e `MachineInspection` foram adicionados no Workflow 2.41.0.

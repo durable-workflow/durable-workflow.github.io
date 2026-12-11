@@ -196,7 +196,7 @@ DW_WORKER_TOKEN="${DW_WORKER_TOKEN}"
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | 每轮恢复的租约过期工作流任务最大数量。 | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_TTL_SECONDS` | `5` | 每个队列执行过期任务恢复的最短间隔，单位为秒。 | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_TTL_SECONDS` |
 
-Sticky 执行没有独立的 Server 镜像环境变量。关于 sticky 缓存生命周期、Worker 协议字段、重放模式和诊断，参阅 [Sticky 执行](/docs/features/sticky-execution)。
+Sticky 执行没有独立的 Server 镜像环境变量。各 SDK 对 sticky 执行的支持情况参见[服务模式支持矩阵](/docs/polyglot/portable-worker-affinity/)。
 
 准入覆盖示例：
 

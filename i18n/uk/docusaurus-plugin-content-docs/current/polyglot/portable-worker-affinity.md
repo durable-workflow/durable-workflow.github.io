@@ -141,8 +141,4 @@ TTL прив’язки не змушує підбір завдань чекат
 отримання утримувача сеансу, sticky hits і витіснення, заміну worker,
 примусовий холодний replay та workflow без додаткових налаштувань.
 
-Для вбудованих реалізацій Laravel дивіться
-[локальні activity](/docs/features/local-activities),
-[сеанси worker](/docs/features/worker-sessions) і
-[sticky execution](/docs/features/sticky-execution). Ці API належать
-пакету Workflow. Для сервісних worker використовуйте API відповідного SDK.
+Для сервісних worker використовуйте API відповідного SDK.

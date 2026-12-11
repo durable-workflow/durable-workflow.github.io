@@ -14,6 +14,12 @@ keywords:
 
 # ワークフローの開始 {#starting-workflows}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 ワークフローを開始するには、ワークフローインスタンスを作成し、その `start()` メソッドを呼び出します。
 
 ```php

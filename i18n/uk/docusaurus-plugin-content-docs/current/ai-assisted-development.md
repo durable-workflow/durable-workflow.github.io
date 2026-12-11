@@ -39,10 +39,9 @@ Durable Workflow v2 дає людині змогу вивчити модель �
 
 ## Локальний інтерфейс MCP {#local-mcp-surface}
 
-[Вбудована галерея Sample App](/docs/sample-app#embedded-laravel-gallery)
+Заморожена [вбудована галерея Sample App](/docs/sample-app#embedded-laravel-gallery)
 надає Laravel MCP-сервер за
-`/mcp/workflows`. Це еталонна інтеграція ШІ-клієнта для локальної розробки
-workflow v2. Сторінка [Інтерфейс MCP Workflow](/docs/mcp-workflows) визначає
+`/mcp/workflows`. Сторінка [Інтерфейс MCP Workflow](/docs/mcp-workflows) визначає
 кінцеву точку, набір інструментів, безпечні базові перевірки workflow
 та структуру звіту.
 
@@ -60,10 +59,9 @@ MCP-сервер надає агенту структуровані операц
 налаштування потрібних ключів у локальному середовищі.
 
 Коли агент редагує повторювані workflow ШІ або введення користувачем,
-спрямуйте його до контракту v2 [Потоки повідомлень](/docs/features/message-streams).
-Стабільний шаблон — `Workflow::inbox()` / `Workflow::outbox()` /
-`MessageStream`. Прямі записи через `MessageService`, `WorkflowMessage`
-або рядки курсорів є внутрішніми деталями runtime, а не шаблонами прикладів.
+спрямуйте його до signal або update для введення та до
+[Workflow Streams](/docs/polyglot/workflow-streams/) для надійного виводу через
+публічний API обраного SDK.
 
 ## Контракти команд і діагностики {#command-and-diagnostic-contracts}
 

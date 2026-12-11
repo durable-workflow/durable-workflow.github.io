@@ -16,6 +16,12 @@ keywords:
 
 # Ejecución sticky {#sticky-execution}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 La ejecución sticky es una optimización de replay compatible con Durable Workflow v2. Un worker puede mantener una caché de workflow caliente y local al proceso después de completar una tarea. Si reclama una tarea posterior de la misma ejecución, puede reutilizar su caché válida. La afinidad no le reserva la tarea.
 
 La ejecución sticky no garantiza la corrección. El avance del workflow solo se confirma mediante historial duradero y siempre es válido reproducir en frío desde ese historial. El código del workflow no debe depender de estado local al proceso para ser correcto.

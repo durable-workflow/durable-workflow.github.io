@@ -4,6 +4,12 @@ sidebar_position: 3
 
 # Instalación {#installation}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 Esta guía explica cómo instalar el paquete PHP de Durable Workflow en una aplicación Laravel.
 
 Si estás eligiendo entre integrar el paquete en tu aplicación y usar el Server

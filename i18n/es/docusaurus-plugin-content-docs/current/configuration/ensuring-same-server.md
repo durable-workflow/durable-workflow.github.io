@@ -15,6 +15,12 @@ keywords:
 
 # Ubicación y afinidad de los workers {#worker-placement-and-affinity}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 El nombre de una cola delimita el enrutamiento, pero no garantiza afinidad con un
 host físico. La propiedad `$queue` de un workflow o actividad restringe los workers
 que pueden reclamar la tarea, pero puede recibirla cualquier worker compatible

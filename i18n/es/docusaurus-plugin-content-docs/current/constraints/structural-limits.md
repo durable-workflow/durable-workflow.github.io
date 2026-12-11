@@ -4,6 +4,12 @@ sidebar_position: 5
 
 # Límites estructurales {#structural-limits}
 
+:::caution Biblioteca Laravel integrada
+
+Los conceptos de esta página se aplican a todos los SDK. Sus ejemplos usan la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 Los límites estructurales acotan los recursos que consume una sola ejecución de workflow. Cuando una operación superaría un límite configurado, el motor registra un fallo con un tipo definido, la categoría de fallo legible por máquina `structural_limit` y el tipo de límite concreto, y después hace fallar la ejecución. Esto protege al sistema frente a la expansión paralela ilimitada, las cargas útiles demasiado grandes y el crecimiento excesivo de metadatos.
 
 ## Tipos de límite {#limit-kinds}

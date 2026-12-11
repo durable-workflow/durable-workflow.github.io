@@ -46,16 +46,17 @@ runbook.
 ## First-party SDKs and application boundary
 
 PHP, Python, and Rust are first-party standalone SDK surfaces on the stable
-2.0 release line. Workflow is the
-separately versioned embedded Laravel engine and standalone-server core.
+2.0 release line, and Go is in preview.
 
-- Go `v0.1.0` is an installable preview. It supports typed workflows, activities,
+- Go `v0.33.1` is an installable preview. It supports typed workflows, activities,
   signals, queries, and updates through the same protocol. See the
   [Go SDK guide](/docs/polyglot/go/) for its current scope.
   [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - Framework-neutral PHP applications and remote workers use
-  [`durable-workflow/sdk`](/docs/polyglot/php/); embedded Laravel
-  applications use `durable-workflow/workflow`.
+  [`durable-workflow/sdk`](/docs/polyglot/php/), and Laravel applications use
+  its Laravel bridge. Applications on the frozen embedded library
+  (`durable-workflow/workflow`) can follow
+  [Move a Laravel app to service mode](/docs/laravel-adoption/).
 - Python authors deterministic workflows and activities and is also an
   operational/control-plane surface for workflows, schedules, namespaces,
   workers, queues, history, and repair.
@@ -72,10 +73,6 @@ official Avro language packages. The [2.0 Capability Index](/docs/capabilities/)
 records exact floors and deliberate gaps such as Rust's current schedule-management
 and fleet-wide visibility boundary.
 
-For agent applications using embedded Laravel, the prerelease [`durable-workflow/ai`](https://github.com/durable-workflow/ai#install)
-provides sandbox lifecycle, snapshot recovery, and model and tool activities.
-Install it with `composer require 'durable-workflow/ai:^2.0@RC'`.
-
 ## Does a Python or Rust team need Laravel?
 
 No. Standalone Server runs as a native Rust process deployed as infrastructure. Python- or Rust-only application teams
@@ -83,12 +80,8 @@ run native SDK workers against its versioned HTTP+JSON protocol; their
 application code does not embed Laravel and does not become a Laravel
 application.
 
-There are three deployment/control-plane choices:
-
-1. **Standalone:** self-host the published server and connect native SDK
-   workers. See [Standalone Server](/docs/polyglot/server/). 2. **Embedded:** install the PHP engine into a Laravel application and reuse its
-   queues, database, configuration, and deployment. This is a differentiated
-   Laravel-native path, not the platform category. 3.
+Self-host the published server and connect native SDK workers. See
+[Standalone Server](/docs/polyglot/server/).
 
 ## What exists now
 
@@ -121,7 +114,7 @@ Choose Durable Workflow 2.0 for evaluation when:
   safe mutations, and post-change verification;
 - PHP, Python, and Rust workflow/application code should share one durable
   execution model and codec contract;
-- self-hosting or choosing among standalone, Laravel-embedded, and the exact
+- the team wants to self-host the standalone Server;
 - the team can validate its required capability floors against the published
   runtime manifests.
 

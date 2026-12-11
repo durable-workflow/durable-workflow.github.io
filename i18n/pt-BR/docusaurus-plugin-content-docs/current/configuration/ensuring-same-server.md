@@ -15,6 +15,12 @@ keywords:
 
 # Posicionamento e afinidade de workers {#worker-placement-and-affinity}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 O nome de uma fila delimita o roteamento, mas não garante afinidade com um host
 físico. Definir a propriedade `$queue` em um workflow ou atividade restringe quais
 workers podem assumir a tarefa, mas qualquer worker compatível que consulte essa

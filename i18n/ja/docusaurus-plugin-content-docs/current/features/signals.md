@@ -16,6 +16,12 @@ import SignalSimulator from '@site/src/components/SignalSimulator';
 
 # シグナル {#signals}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 シグナルはワークフローの外からイベントを起こします。外部イベントへの応答、人が介入する処理、外部タスクの完了通知などに使えます。永続カーソルを進めながら順序付き入力を繰り返し受ける場合は[メッセージストリーム](./message-streams.md)を使います。
 
 ## 名前空間の境界 {#namespace-boundary}

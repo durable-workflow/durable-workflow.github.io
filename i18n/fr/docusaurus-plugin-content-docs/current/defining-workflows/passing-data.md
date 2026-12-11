@@ -4,6 +4,12 @@ sidebar_position: 4
 
 # Transmettre des données {#passing-data}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Vous pouvez transmettre des données à un workflow via la méthode `start()`.
 
 ```php

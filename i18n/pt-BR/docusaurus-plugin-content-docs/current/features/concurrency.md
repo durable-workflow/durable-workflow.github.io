@@ -6,6 +6,12 @@ import ConcurrencySimulator from '@site/src/components/ConcurrencySimulator';
 
 # Concorrência {#concurrency}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 Este guia aborda concorrência em workflows Laravel embarcados que usam
 `Workflow\V2\Workflow`. Para workers no modo de serviço, use o
 [guia do SDK PHP](https://php.durable-workflow.com/build/workflows-activities/), o

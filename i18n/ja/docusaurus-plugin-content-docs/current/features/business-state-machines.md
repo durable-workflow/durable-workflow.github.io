@@ -6,6 +6,12 @@ description: 組み込み Laravel ワークフローで、共有の業務状態�
 
 # 業務ステートマシン {#business-state-machines}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 :::warning 実験的
 
 `Workflow\V2\StateMachine` API と、それが使用する確認付きの子開始（`Workflow::startChild()`）および `DurableScope::reserveChild()` は実験的です。これらは Workflow 2.29.0 から実験的に提供され、パッケージの安定性保証の対象外であり、マイナーリリースで変更される可能性があります。[安定性レベル](../compatibility.md#stability-levels)における `experimental` のサーフェスです。それが使用する保持型補償スコープ API のその他の部分は、Workflow 2.33.0 から安定版です。子バインディングのカタログ、遷移の説明、`MachineInspection` は Workflow 2.41.0 で追加されました。

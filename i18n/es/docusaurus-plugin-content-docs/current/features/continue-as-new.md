@@ -14,6 +14,12 @@ keywords:
 
 # Continuar como nueva ejecución {#continue-as-new}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 El patrón **Continuar como nueva ejecución** permite que un workflow activo se reinicie con nuevos argumentos. Es útil para:
 
 * Evitar que el historial crezca sin límite.

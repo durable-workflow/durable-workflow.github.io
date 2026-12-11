@@ -77,8 +77,8 @@ The [Namespace, Auth, And Worker Registration](/docs/polyglot/namespace-auth-wor
 reference freezes that registration payload and the role-scoped auth contract.
 For the broader ready-task discovery and lease-assignment contract behind these
 verbs, see [Task Matching and Dispatch](/docs/polyglot/task-matching-dispatch).
-For activity affinity across multiple durable steps, see
-[Worker Sessions](/docs/features/worker-sessions).
+For activity affinity across multiple durable steps, see worker sessions in the
+[service-mode support matrix](/docs/polyglot/portable-worker-affinity/).
 
 ## Execution Semantics
 
@@ -585,8 +585,6 @@ surface them only when a worker or server explicitly records a `diagnostics` or
 The server stores the blob verbatim and tags the run with the `avro` codec.
 
 The codec is stored on the `WorkflowRun` and **propagates for the life of the run**: activity arguments, results, signal/update arguments, and child-workflow inputs are all Avro-encoded.
-
-Embedded/package starts (workflows kicked off from PHP via `WorkflowStub::make(...)->start(...)` rather than the HTTP API) also resolve the new-run default through final v2's Avro-only codec contract.
 
 ## Resolving the Bridges
 

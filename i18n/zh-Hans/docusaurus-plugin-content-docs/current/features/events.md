@@ -4,6 +4,12 @@ sidebar_position: 12
 
 # 事件 {#events}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 生命周期事件在工作流和活动执行的关键阶段派发，向应用通知进度、完成或故障。这些是标准 Laravel 事件，可在 `EventServiceProvider` 中或通过 `Event::listen()` 注册监听器。
 
 `WorkflowCancelled` 和 `WorkflowTerminated` 会等待运行所用存储连接上的事务提交。被拒绝的命令和已回滚的存储写入均不会派发这两种事件。引擎事务及生命周期事件顺序的其他问题仍由 [workflow#893](https://github.com/durable-workflow/workflow/issues/893) 跟踪。应用在另一数据库上开启的事务不会使工作流存储写入具有原子性。

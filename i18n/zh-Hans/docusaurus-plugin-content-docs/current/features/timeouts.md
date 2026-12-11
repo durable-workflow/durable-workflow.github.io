@@ -4,6 +4,12 @@ sidebar_position: 19
 
 # 超时 {#timeouts}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 工作流级超时限制工作流允许运行的时间，分为两种范围：
 
 - **执行超时**：限制整个工作流实例所有运行的总挂钟时间，包括 continue-as-new 转换。截止时间在启动时计算一次，并保持不变。

@@ -33,7 +33,7 @@ Dieser Vertrag baut auf [Versionskompatibilität](/docs/compatibility) auf, die 
 
 ## Warum es diesen Vertrag gibt {#why-this-exists}
 
-Durable liefert drei offizielle eigenständige SDKs: das PHP-Paket `durable-workflow/sdk`, das Python-Paket `durable_workflow` und die Rust-Crate `durable-workflow`. Das Paket `durable-workflow/workflow` ist für die eingebettete Laravel-Ausführung und Replay zuständig. Go ist als Client- und Worker-Prototyp zugelassen. Der Konformitätsnachweis steht aus. TypeScript, Java und .NET bleiben nachfragegetrieben. Das veröffentlichte Übertragungsprotokoll bildet die gemeinsame Grundlage für den Go-Prototyp und künftige SDKs.
+Durable liefert drei offizielle eigenständige SDKs: das PHP-Paket `durable-workflow/sdk`, das Python-Paket `durable_workflow` und die Rust-Crate `durable-workflow`. Das separate PHP-Paket `durable-workflow/workflow` ist die eingefrorene eingebettete Laravel-Engine, nicht das frameworkneutrale PHP-SDK. Go ist als Client- und Worker-Prototyp zugelassen. Der Konformitätsnachweis steht aus. TypeScript, Java und .NET bleiben nachfragegetrieben. Das veröffentlichte Übertragungsprotokoll bildet die gemeinsame Grundlage für den Go-Prototyp und künftige SDKs.
 
 ## Geltungsbereich {#scope}
 

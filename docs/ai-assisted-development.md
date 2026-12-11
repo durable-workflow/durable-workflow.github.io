@@ -38,10 +38,9 @@ Default agent prompts should fetch `/llms.txt` or `/llms-full.txt` for stable
 
 ## Local MCP Surface
 
-The [embedded sample app gallery](/docs/sample-app#embedded-laravel-gallery)
+The frozen [embedded sample app gallery](/docs/sample-app#embedded-laravel-gallery)
 exposes a Laravel MCP server at
-`/mcp/workflows`. It is the reference AI-client integration for local v2
-workflow development. The dedicated [MCP Workflow Surface](/docs/mcp-workflows)
+`/mcp/workflows`. The dedicated [MCP Workflow Surface](/docs/mcp-workflows)
 page defines the endpoint, tool set, safe smoke workflows, and report shape.
 
 The MCP server gives an agent structured workflow operations instead of UI
@@ -58,11 +57,9 @@ Use `simple` or `elapsed` as no-credential smoke tests. Use workflows with
 external credentials only after the local environment contains the required
 keys.
 
-When an agent edits repeated AI or human-input workflows, point it at the v2
-[Message Streams](/docs/features/message-streams) contract. The stable
-authoring pattern is `Workflow::inbox()` / `Workflow::outbox()` /
-`MessageStream`; direct `MessageService`, `WorkflowMessage`, or cursor-row
-writes are runtime internals, not sample code patterns.
+When an agent edits repeated AI or human-input workflows, point it at signals
+or updates for input and [Workflow Streams](/docs/polyglot/workflow-streams/)
+for durable output, through the selected SDK's public API.
 
 ## Command And Diagnostic Contracts
 

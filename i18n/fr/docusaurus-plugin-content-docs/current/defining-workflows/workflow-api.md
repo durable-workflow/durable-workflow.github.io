@@ -13,6 +13,12 @@ keywords:
 
 # API des workflows {#workflow-api}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Cette page fournit la référence complète. Pour une présentation plus facile à lire, consultez les pages de chaque fonctionnalité.
 
 - Les [workflows](./workflows.md) pour la structure des classes et le modèle d’orchestration déterministe.

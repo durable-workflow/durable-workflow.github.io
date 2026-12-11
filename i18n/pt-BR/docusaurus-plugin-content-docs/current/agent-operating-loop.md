@@ -81,8 +81,8 @@ Ao editar código de workflow, preserve o limite durável:
 - coloque E/S, aleatoriedade, chamadas de rede e credenciais externas em atividades
 - use sinais, atualizações, consultas, temporizadores e fluxos de mensagens
   em vez de tabelas ou jobs de fila improvisados
-- mantenha entradas humanas ou de IA repetidas no contrato de
-  [Fluxos de mensagens](./features/message-streams.md)
+- mantenha entradas humanas ou de IA repetidas em sinais ou atualizações, e a
+  saída durável em [Workflow Streams](./polyglot/workflow-streams.md)
 
 Esse limite importa mais que a interface da linguagem. Classes PHP de workflow,
 `dw`, o SDK Python e workers externos devem descrever as mesmas operações

@@ -13,7 +13,7 @@ Kompatibilität ist ein Routing-Vertrag. Halten Sie Worker für das Replay beste
 ## Zwei verwandte Identitäten {#two-related-identities}
 
 - **Build-ID** ist die registrierte `build_id` einer eigenständigen Server-Kohorte, abgegrenzt nach Namespace und Queue. Promotion, Drain und Resume gelten dieser Kohorte.
-- **Kompatibilitätsmarker** werden an dauerhafter Arbeit gespeichert. Embedded-PHP verwendet `DW_V2_CURRENT_COMPATIBILITY` und `DW_V2_SUPPORTED_COMPATIBILITIES`; Standalone-Worker-Build-IDs liefern die entsprechende Routing-Identität.
+- **Kompatibilitätsmarker** werden an dauerhafter Arbeit gespeichert; Standalone-Worker-Build-IDs liefern die entsprechende Routing-Identität.
 
 Identitäten sind undurchsichtige Zeichenfolgen. Ein neuer wirkender Name beweist keine Replay-Kompatibilität und erlaubt keine Änderung bestehender Pins.
 
@@ -57,14 +57,7 @@ Laufdetails, Debug-Antworten für ausgewählte Läufe, Reparaturantworten und De
 
 ## Was Betreiber konfigurieren sollten {#what-operators-should-configure}
 
-Konfigurieren Sie für Embedded-PHP die aktuelle und ausdrücklich unterstützten Familien:
-
-```bash
-DW_V2_CURRENT_COMPATIBILITY=orders-2026-04-28
-DW_V2_SUPPORTED_COMPATIBILITIES=orders-2026-04-28,orders-2026-04-21
-```
-
-Der erste Wert pinnt neue Embedded-Läufe; der zweite erlaubt Claims für diese Familien. Verwenden Sie `*` nur mit bewusst geprüfter Kompatibilitätspolitik. Registrieren Sie bei Standalone-Workern eine stabile `build_id` und nutzen Sie Promotion und Lebenszyklussteuerung des Servers. Erhalten Sie die Familie bei replaykompatiblen Neubauten; ein anderes Label macht inkompatiblen Workflow-Code nicht replaysicher.
+Registrieren Sie bei Standalone-Workern eine stabile `build_id` und nutzen Sie Promotion und Lebenszyklussteuerung des Servers. Erhalten Sie die Familie bei replaykompatiblen Neubauten; ein anderes Label macht inkompatiblen Workflow-Code nicht replaysicher.
 
 ## Sicheres Rollout-Muster {#safe-rollout-pattern}
 

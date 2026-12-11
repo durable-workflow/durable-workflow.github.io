@@ -132,8 +132,4 @@ covers manifest truth, local-activity replay, session holder loss and
 reacquisition, sticky hits and eviction, worker replacement, forced cold
 replay, and zero-configuration workflows.
 
-For embedded Laravel implementations, see
-[Local Activities](/docs/features/local-activities),
-[Worker Sessions](/docs/features/worker-sessions), and
-[Sticky Execution](/docs/features/sticky-execution). Those APIs belong to the
-workflow package. Use the corresponding SDK's API for service workers.
+Use the corresponding SDK's API for service workers.

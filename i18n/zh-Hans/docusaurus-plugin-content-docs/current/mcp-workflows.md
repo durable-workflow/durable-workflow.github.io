@@ -16,6 +16,12 @@ keywords:
 
 # MCP 工作流接口 {#mcp-workflow-surface}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 [示例应用的嵌入式示例集](./sample-app.md#embedded-laravel-gallery)在以下地址提供 Durable Workflow v2 MCP 服务器参考实现：
 
 ```text

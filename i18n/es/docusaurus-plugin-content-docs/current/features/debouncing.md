@@ -5,6 +5,12 @@ description: Actualice una entidad tras un periodo de calma mediante esperas de 
 
 # Agrupar revisiones tras una pausa {#debouncing-and-coalescing}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 ## Esperar un periodo de calma {#quiet-window}
 
 Use un ID de workflow estable por entidad. Conserve la revisión positiva más alta y actualice a esa versión. El patrón omite deliberadamente las revisiones intermedias. Úselo para actualizar al estado más reciente. Procese operaciones como los pagos individuales en un flujo que atienda cada solicitud.

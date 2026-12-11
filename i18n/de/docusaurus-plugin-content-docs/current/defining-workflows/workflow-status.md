@@ -4,6 +4,12 @@ sidebar_position: 5
 
 # Workflow-Status {#workflow-status}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 `running()` liest den geladenen Zustand der Referenz. Rufen Sie `refresh()`
 auf, bevor Sie einen Workflow beobachten, den ein anderer Queue-Worker
 ausführt. Verwenden Sie eine begrenzte Wartezeit mit Pausen zwischen den

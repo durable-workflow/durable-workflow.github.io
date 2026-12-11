@@ -4,6 +4,12 @@ sidebar_position: 20
 
 # Planifications {#schedules}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Les planifications démarrent des workflows de manière récurrente à l’aide d’expressions cron. Chacune est une entité nommée durable que le moteur évalue à chaque passage pour déterminer s’il faut déclencher une exécution.
 
 ## Créer une planification {#creating-a-schedule}

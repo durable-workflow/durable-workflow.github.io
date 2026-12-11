@@ -4,6 +4,12 @@ sidebar_position: 7
 
 # Efectos secundarios {#side-effects}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 Un efecto secundario es una clausura con código no determinista. Se ejecuta una sola vez y se guarda el resultado. Si se reintenta el workflow, no se ejecuta de nuevo: devuelve el resultado guardado. Así se conserva el determinismo, porque la reproducción siempre devuelve el mismo valor almacenado sin volver a ejecutar el código no determinista.
 
 ```php

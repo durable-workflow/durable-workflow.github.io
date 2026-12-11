@@ -39,10 +39,9 @@ sur `-1.x.txt` pour entretenir une application 1.x.
 
 ## Interface MCP locale {#local-mcp-surface}
 
-La [galerie embarquée de l’application d’exemple](/docs/sample-app#embedded-laravel-gallery)
-expose un serveur MCP Laravel à
-`/mcp/workflows`. C’est l’intégration de référence pour les clients IA
-en développement local de workflows v2. La page [contrat MCP des workflows](/docs/mcp-workflows)
+La [galerie embarquée de l’application d’exemple](/docs/sample-app#embedded-laravel-gallery),
+désormais gelée, expose un serveur MCP Laravel à
+`/mcp/workflows`. La page [contrat MCP des workflows](/docs/mcp-workflows)
 définit le point de terminaison, les outils, les workflows de test sûrs et la
 structure des rapports.
 
@@ -60,11 +59,9 @@ N’utilisez les workflows avec identifiants externes qu’une fois les clés
 requises présentes dans l’environnement local.
 
 Lorsqu’un agent modifie des workflows à entrées IA ou humaines répétées,
-orientez-le vers le contrat v2 des [flux de messages](/docs/features/message-streams).
-Le modèle d’écriture stable est `Workflow::inbox()` / `Workflow::outbox()` /
-`MessageStream`. Les écritures directes via `MessageService`,
-`WorkflowMessage` ou les lignes de curseur sont des détails internes du
-runtime, pas des modèles pour les exemples.
+orientez-le vers les signaux ou les mises à jour pour les entrées, et vers les
+[Workflow Streams](/docs/polyglot/workflow-streams/) pour la sortie durable,
+via l’API publique du SDK choisi.
 
 ## Contrats de commande et de diagnostic {#command-and-diagnostic-contracts}
 

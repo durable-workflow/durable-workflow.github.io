@@ -65,4 +65,4 @@ Sticky アフィニティは所有者のためのタスク予約やマッチン�
 
 公開済みの[SDK 間シナリオマニフェスト](/platform-conformance/portable-worker-affinity-runtime-scenarios.json)は、宣言の真実性、ローカルアクティビティの Replay、セッション保有者の喪失と再取得、Sticky ヒットと退避、Worker 置換、強制コールド Replay、設定不要のワークフローを対象にしています。
 
-Laravel 組み込みの実装は、[ローカルアクティビティ](/docs/features/local-activities)、[Worker セッション](/docs/features/worker-sessions)、[Sticky 実行](/docs/features/sticky-execution)を参照してください。これらは Workflow パッケージの API です。service Worker には対応する SDK の API を使用します。
+service Worker には対応する SDK の API を使用します。

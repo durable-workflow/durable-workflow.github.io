@@ -16,6 +16,12 @@ keywords:
 
 # Local Activities
 
+:::caution Embedded Laravel library
+
+This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 Local activities are the v2 primitive for short activity work that should run
 inside the workflow worker process currently executing the workflow task. They
 preserve activity retry, timeout, heartbeat, cancellation, history, and

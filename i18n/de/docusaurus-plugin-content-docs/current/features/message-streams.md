@@ -15,6 +15,12 @@ keywords:
 
 # Nachrichtenströme {#message-streams}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Nachrichtenströme sind die v2-Autorenoberfläche für wiederholte
 Workflow-Nachrichten: Schleifen mit menschlichen Eingaben, Assistentenantworten,
 Workflow-zu-Workflow-Benachrichtigungen und andere geordnete Nachrichten, die

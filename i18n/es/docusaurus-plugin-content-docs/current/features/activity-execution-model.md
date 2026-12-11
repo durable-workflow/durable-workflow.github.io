@@ -17,6 +17,12 @@ keywords:
 
 # Modelo de ejecución de actividades {#activity-execution-model}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 Para conocer la compatibilidad de los workers de servicio y la negociación de capacidades con rechazo seguro entre PHP, Python y Rust, consulta la matriz de [Afinidad portable de workers](/docs/polyglot/portable-worker-affinity) del modo servicio.
 
 Durable Workflow v2 ofrece primitivas explícitas para las opciones habituales de ubicación de actividades:

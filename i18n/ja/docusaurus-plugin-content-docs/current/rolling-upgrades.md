@@ -148,7 +148,7 @@ Worker は集団単位で切り替えます。
 | スケジューラーは追い付いたか | 運用メトリクスの `schedules.missed` がゼロ、`schedules.oldest_overdue_at` が null。 |
 | 停止した実行が積み上がっていないか | 運用メトリクスの `runs.repair_needed` と `runs.max_repair_needed_age_ms` が更新前の基準付近。 |
 
-`dw system:operator-metrics --json` は、同じスタンドアロン Server フリートのスナップショットをコンソールに公開します。既存の運用に合う方を選べます。別途デプロイした Waterline サービスは、PHP SDK を通じて `/waterline/api/v2/health` と `/waterline/api/stats` から同じ Server 所有の更新状態を読めます。エンドポイント、名前空間、Server トークンを更新対象フリートに合わせます。組み込み Laravel はプロセス内パッケージからこれらのルートを公開します。どちらでも Server API と CLI は利用可能です。[運用者の運用範囲](/docs/operator-operating-envelope)を参照してください。
+`dw system:operator-metrics --json` は、同じスタンドアロン Server フリートのスナップショットをコンソールに公開します。既存の運用に合う方を選べます。別途デプロイした Waterline サービスは、PHP SDK を通じて `/waterline/api/v2/health` と `/waterline/api/stats` から同じ Server 所有の更新状態を読めます。エンドポイント、名前空間、Server トークンを更新対象フリートに合わせます。Server API と CLI も利用可能です。[運用者の運用範囲](/docs/operator-operating-envelope)を参照してください。
 
 ## 失敗モードと対応 {#failure-modes-and-what-to-do}
 

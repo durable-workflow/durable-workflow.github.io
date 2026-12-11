@@ -16,6 +16,12 @@ keywords:
 
 # Contrat MCP des workflows {#mcp-workflow-surface}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 La [galerie embarquée de l’application d’exemple](./sample-app.md#embedded-laravel-gallery)
 expose le serveur MCP de référence Durable Workflow v2 à :
 

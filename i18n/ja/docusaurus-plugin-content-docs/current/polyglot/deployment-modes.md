@@ -1,6 +1,7 @@
 ---
 sidebar_position: 2
 title: デプロイモード
+description: セルフホスト Server を使ったサービスモードで Durable Workflow を動かし、組み込み Laravel のデプロイを移行するときに何が変わるかを確認します。
 tags:
   - deployment
   - server
@@ -8,33 +9,27 @@ tags:
   - polyglot
 keywords:
   - Durable Workflow のデプロイモード
-  - Laravel 組み込みモード
   - サービスモード
+  - 組み込みモードからの移行
 ---
 
 # デプロイモード {#deployment-modes}
 
-Durable Workflow v2 には 2 つのデプロイモードがあります。
+Durable Workflow はサービスモードで動作します。アプリケーションと Worker は SDK を通じて[セルフホスト Server](/docs/polyglot/server/) に接続し、永続状態は Server が管理します。Server には 3.52.1 から運用 UI の Waterline が含まれます。`DW_WATERLINE_ENABLED=true` で有効にします。
 
-- **Laravel 組み込みモード:** Laravel アプリケーションに `durable-workflow/workflow` をインストールし、そのアプリケーションがランタイムを直接管理します。
-
-Server には 3.52.1 から運用 UI の Waterline が含まれます。`DW_WATERLINE_ENABLED=true` で有効にします。組み込みアプリケーションでは、代わりに Waterline の Composer パッケージをインストールします。
-
-このページでは、ワークフロー群をどのランタイムで管理するか、モード間をどう切り替えるか、両モードでどの契約を維持するかを確認できます。
-
-Laravel を使うチームには、[Laravel の導入とランタイム移行ガイド](/docs/laravel-adoption/) もあります。v1 から v2、組み込みモードからサービスモードへの移行に加え、公開済み PHP SDK の Laravel ブリッジとテスト用 fake を説明しています。
+Laravel アプリケーションがランタイムを直接管理していた組み込み Laravel ライブラリ（`durable-workflow/workflow`）は凍結されています。セキュリティ修正は提供されますが、新機能は追加されません。Workflow v1 または組み込みライブラリから既存アプリケーションを移行する Laravel チームは、[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってください。公開済み PHP SDK の Laravel ブリッジとテスト用 fake も説明しています。
 
 ## サービスモードのランタイムを選ぶ {#choose-a-service-mode-runtime}
 
 | ランタイムの選択肢 | 永続状態を運用する担当 | チームが動かすもの | 最初に読むガイド |
 | --- | --- | --- | --- |
-| セルフホスト Server | チームが Server と永続ストレージのデプロイ、セキュリティ、スケーリング、バックアップ、アップグレードを担当します。 | Server、アプリケーションクライアント、PHP、Python、Rust の Worker。必要に応じて、Server に組み込まれた Waterline UI を有効にします。 | [セルフホスト Server](/docs/polyglot/server/) |
+| セルフホスト Server | チームが Server と永続ストレージのデプロイ、セキュリティ、スケーリング、バックアップ、アップグレードを担当します。 | Server、アプリケーションクライアント、Go、PHP、Python、Rust の Worker。必要に応じて、Server に組み込まれた Waterline UI を有効にします。 | [セルフホスト Server](/docs/polyglot/server/) |
 
 どちらも同じクライアントと Worker のモデルを使います。違いはランタイムの運用と認証情報で、ワークフローの書き方は共通です。
 
-## 共通の永続実行モデルと、それぞれの境界 {#same-durable-model-different-boundary}
+## 組み込みデプロイを移行するときに変わること {#same-durable-model-different-boundary}
 
-組み込みモードとサービスモードは、同じ v2 カーネルを使います。変わるのは、その周りのホスティング、認証、通信の境界です。サービスモードでは同じカーネルを HTTP+JSON の制御 API と Worker API から利用します。gRPC は必須ではなく、別の実行エンジンも必要ありません。
+組み込みライブラリとサービスモードは、同じ v2 カーネルを使います。既存の組み込みデプロイをサービスモードへ移行するときに変わるのは、その周りのホスティング、認証、通信の境界です。サービスモードでは同じカーネルを HTTP+JSON の制御 API と Worker API から利用します。gRPC は必須ではなく、別の実行エンジンも必要ありません。
 
 | 機能 | 組み込みモード | サービスモード | 両モードで共通の契約 |
 | --- | --- | --- | --- |
@@ -48,28 +43,21 @@ Laravel を使うチームには、[Laravel の導入とランタイム移行ガ
 | ランタイムの探索 | アプリケーション内でサービスを解決するか、アプリケーションの設定を使います。 | Worker とクライアントに、リモートのベース URL を明示的に設定します。 | どちらのモードも、共通の `APP_URL`、`APP_KEY`、localhost の前提、同一コンテナ内の探索に依存させないでください。 |
 | 移行の境界 | 既存の組み込み実行は、開始した場所で動き続けます。 | | 実行中の状態がモード間で自動移行されることはありません。エクスポートは監査やデバッグ用で、実行中の状態をインポートする仕組みではありません。 |
 
-## 組み込みモードが適する場合 {#choose-embedded-mode-when}
+## サービスモードを始める {#get-started}
 
-- Laravel アプリケーションが、ワークフローの定義、Worker の実行、運用アクセスを 1 つのデプロイで管理している。
-- 既存アプリケーションのキューと認証モデルが、ワークフロー運用に適した境界になっている。
-- 最小限の自己完結したランタイムが必要で、言語中立の Worker プロトコルは不要である。
-- 運用者が Waterline やホストアプリケーションのツールを主なワークフロー操作画面として使える。
+- 1 つの Server で複数のアプリケーションとチームに対応できます。
+- Worker、制御 API の呼び出し元、運用者は、対応するどの言語でも使えます。
+- 名前空間と認証トークンにより、クライアントとワークフローエンジンの間に明示的なリモートの境界を設けます。
+- 対応する [Server の役割構成](/docs/polyglot/server-role-topology) の範囲で、API の入口、マッチングと配信、Worker を個別にスケールできます。
+- Server に組み込まれた Waterline が、Server が管理する名前空間の運用 UI になります。
 
-[組み込みモードのインストール](/docs/installation/) から始めてください。
-
-## サービスモードが適する場合 {#choose-service-mode-when}
-
-- 複数のアプリケーションやチームで、1 つのワークフローランタイムを共有したい。
-- Worker、制御 API の呼び出し元、運用者が、すべて Laravel/PHP に統一されているわけではない。
-- クライアントとワークフローエンジンの間に、明示的なリモート認証と名前空間の境界が必要である。
-- 対応する [Server の役割構成](/docs/polyglot/server-role-topology) に従って、API の入口、マッチングと配信、Worker を個別にスケールさせたい。
-- Server に組み込まれた Waterline を、Server が管理する名前空間の運用 UI として使いたい。
+[クイックスタート](/docs/quickstart/)から始め、続いて [Server](/docs/polyglot/server/) と[セルフホストのデプロイ](/docs/deployment/)を読んでください。その後、[Go SDK](/docs/polyglot/go/)、[PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/) のいずれかを選びます。セルフホストの運用者は、組み込み Waterline UI を有効にする際に [Server API リファレンス](/docs/polyglot/server-api-reference/)と[モニタリング](/docs/monitoring#built-in-waterline)を利用できます。
 
 ## セルフホストのサービスモードへの移行ツール {#migration-tooling-to-self-hosted-service-mode}
 
 組み込みモードからサービスモードへの対応する移行方法は、段階的な導入です。実行中の状態をその場で引き渡す方式ではありません。
 
-- [組み込みモードから Server への移行](/docs/polyglot/embedded-to-server) で、切り替え手順を確認します。
+- アプリケーション側の変更は [Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)で、Server 側の切り替えは [組み込みモードから Server への移行](/docs/polyglot/embedded-to-server) で確認します。
 - 切り替え前に `GET /api/cluster/info` で、移行先の Server ビルド、構成、機能契約を確認します。
 - `POST /api/worker/register` と Worker プロトコルで、選んだ安定した型キーを外部 Worker が処理できることを確認します。
 - 本番トラフィックを切り替える前に、`GET /api/system/operator-metrics`、`dw worker:list`、Waterline の運用画面で、Worker の登録と互換性のある Worker 群のカバレッジを確認します。
@@ -83,7 +71,7 @@ Laravel を使うチームには、[Laravel の導入とランタイム移行ガ
 
 ## 関連リファレンス {#related-references}
 
-- [インストール](/docs/installation)
+- [Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)
 - [Server](/docs/polyglot/server)
 - [PHP SDK](/docs/polyglot/php)
 - [組み込みモードから Server への移行](/docs/polyglot/embedded-to-server)

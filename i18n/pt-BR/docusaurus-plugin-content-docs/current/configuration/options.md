@@ -4,6 +4,12 @@ sidebar_position: 2
 
 # Opções {#options}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 Há várias opções disponíveis ao definir seus workflows e atividades. Elas incluem o número de tentativas permitidas para um workflow ou atividade antes da falha, a conexão e a fila, e o número máximo de segundos de execução.
 
 ```php

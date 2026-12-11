@@ -7,6 +7,12 @@ tags:
 
 # 保护工作流载荷
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 在 Laravel 嵌入模式下，用 `withPayloadProtection()` 按工作流启用载荷保护。应用在记录持久化 Avro 值之前对其进行认证加密。每个数据帧都包含所用密钥的 ID。调用方和队列工作进程从应用为对应命名空间配置的提供程序获取密钥。
 
 请使用Workflow 2.46.0 或更高版本的 V2、启用了 `ext-sodium` 的 PHP，以及 [Laravel 快速入门](../quickstart.md) 中的队列和数据库。

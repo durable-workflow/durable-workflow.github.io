@@ -16,6 +16,12 @@ import SignalSimulator from '@site/src/components/SignalSimulator';
 
 # Sinais {#signals}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 Sinais permitem acionar eventos em um workflow a partir de fora dele. Isso é útil para reagir a eventos externos, permitir intervenções humanas ou indicar a conclusão de uma tarefa externa. Para entradas repetidas e ordenadas com avanço durável de cursor, use [Fluxos de mensagens](./message-streams.md).
 
 ## Fronteira do namespace {#namespace-boundary}

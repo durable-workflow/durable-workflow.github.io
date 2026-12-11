@@ -16,6 +16,12 @@ import SignalSimulator from '@site/src/components/SignalSimulator';
 
 # Signale {#signals}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Mit Signalen können Sie von außen Ereignisse in einem Workflow auslösen.
 Das eignet sich zur Reaktion auf externe Ereignisse, für *menschliche
 Eingriffe* oder zur Meldung des Abschlusses einer externen Aufgabe.

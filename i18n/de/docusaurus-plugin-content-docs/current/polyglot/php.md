@@ -18,7 +18,7 @@ keywords:
 Dieses offizielle
 SDK ist frameworkunabhängig: Es bietet Control-Plane-Client, Authentifizierung,
 Transport, öffentlichen Nutzlast-Codec, Replay-Handler und verwalteten
-Remote-Worker-Lebenszyklus, ohne Laravel oder das eingebettete Engine-Paket vorauszusetzen.
+Remote-Worker-Lebenszyklus, ohne Laravel vorauszusetzen.
 
 ## Die Sample App ausprobieren {#try-the-sample-app}
 
@@ -53,11 +53,9 @@ einen getesteten Weg.
 
 Die Beispiele unten verwenden dasselbe SDK mit lokalen selbst gehosteten Werten.
 
-Verwenden Sie `durable-workflow/workflow` für den separaten eingebetteten
-Laravel-Weg. Dort hält die Anwendung den Workflow-Zustand in ihrer bestehenden
-Datenbank und führt Arbeit über ihre Laravel-Warteschlangen aus. Den
-vollständigen Zuständigkeitsvergleich finden Sie unter
-[Bereitstellungsmodi](/docs/polyglot/deployment-modes/).
+Sie stellen eine Anwendung von der eingebetteten Laravel-Bibliothek
+(`durable-workflow/workflow`) oder von Workflow v1 um? Folgen Sie
+[Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
 
 ## Voraussetzungen {#requirements}
 
@@ -280,8 +278,8 @@ zuerst abgeschlossen, liefert `await()` weiterhin dieses Ergebnis.
 
 ### Dauerangaben {#durations}
 
-Ab PHP SDK 3.9.0 akzeptieren Workflow-Timer und -Zeitlimits dieselben Dauerformen
-wie das eingebettete Laravel-Paket. `sleep()`, `deferTimer()`, der `timeout` von
+Ab PHP SDK 3.9.0 akzeptieren Workflow-Timer und -Zeitlimits Dauer-Strings und
+Intervalle. `sleep()`, `deferTimer()`, der `timeout` von
 `waitCondition()` und `deferCondition()`, die Optionen für Aktivitätszeitlimits,
 die Kind-Workflow-Optionen `execution_timeout_seconds` und `run_timeout_seconds`
 sowie die Service-Operation-Option `wait_timeout_seconds` akzeptieren Sekunden
@@ -307,8 +305,9 @@ $receipt = $ctx->activity('payments.capture', [$orderId], [
 
 Jeder Wert wird einmalig in ganze Sekunden umgerechnet und dabei aufgerundet.
 Daher zeichnen `'30 minutes'`, `1800` und `CarbonInterval::minutes(30)`
-dieselbe Historie auf. Strings werden genau wie beim eingebetteten `timer()` und
-`await()` umgerechnet. Das SDK lehnt ISO-8601-Strings wie `'PT30M'` (übergeben
+dieselbe Historie auf. Strings werden genau wie bei `timer()` und `await()` in der
+eingebetteten Laravel-Bibliothek umgerechnet, sodass Dauerangaben beim Wechsel
+in den Dienstmodus unverändert übernommen werden. Das SDK lehnt ISO-8601-Strings wie `'PT30M'` (übergeben
 Sie stattdessen `new DateInterval('PT30M')`), negative Werte, Bruchteile eines
 Monats oder einer längeren Kalendereinheit, Angaben mit mehr als 15 ganzzahligen Ziffern und
 nicht parsebaren Text ab. Ein numerischer String wie `'30'` behält seine
@@ -318,8 +317,7 @@ weiter. Eine Dauer von null ist für Timer, Bedingungswarteoperationen und
 `wait_timeout_seconds` gültig; Zeitlimits von Aktivitäten und Kind-Workflows
 benötigen mindestens eine Sekunde. Frühere SDK-Releases akzeptieren nur
 Sekunden. PHP SDK 3.9.0 fügt `nesbot/carbon` (`^2.72.6|^3.8.4`) als
-erforderliche Abhängigkeit hinzu, sodass Dauerangaben mit demselben Parser wie
-im eingebetteten Paket umgerechnet werden. Die
+erforderliche Abhängigkeit zum Parsen von Dauerangaben hinzu. Die
 [Dauerreferenz des PHP SDK](https://php.durable-workflow.com/build/workflows-activities/#durations)
 listet alle Einheiten auf.
 
@@ -362,7 +360,7 @@ Der Worker kündigt `workflow_entry_arguments_validation` automatisch an. Mit de
 
 Prüfen Sie das Original mit `Client::describeWorkflow($workflowId, $runId)` und dem Debug-Endpunkt für den ausgewählten Lauf. Stellen Sie kompatiblen Code wieder her, bevor Sie `Client::repairWorkflow($workflowId, $runId)` aufrufen. Prüfen Sie anschließend, dass derselbe Lauf fortgesetzt wird, ohne Eingabe, Historie, Routing-Identität oder Fristen zu ändern. Fangen Sie diesen Fehler nicht im Workflow-Rumpf ab und reparieren Sie inkompatiblen Code nicht immer wieder. Siehe [Wiederherstellung im Servicemodus](../failures-and-recovery.md#service-entry-recovery) und [Routing nach Definition](./worker-compatibility-routing.md#definition-fingerprint-evolution).
 
-## Framework-Service-Modus und eingebettetes Laravel {#framework-service-mode-and-embedded-laravel}
+## Laravel- und Symfony-Brücken {#laravel-and-symfony-bridges}
 
 Dasselbe Paket liefert offizielle Brücken für den
 [Laravel-Service-Modus](https://github.com/durable-workflow/sdk-php#laravel-service-mode)
@@ -372,15 +370,9 @@ Ab PHP SDK 3.51.0 liest die Laravel-Brücke die
 [Umgebungsvariablen, die alle SDKs gemeinsam verwenden](./sdk-environment.md),
 für Server-URL, Zugangsdaten, Namespace und Task-Queue.
 
-Diese Brücken unterscheiden sich von
-[eingebetteten Laravel-Workflows](/docs/installation/), bei denen
-`durable-workflow/workflow` die Laravel-Anwendung selbst dauerhaften Zustand
-halten und über Laravel-Warteschlangen ausführen lässt.
-[Laravel-Einstieg und Laufzeitwechsel](/docs/laravel-adoption/) zeigt denselben
-repräsentativen Laravel-Anwendungsfall in v1, eingebettetem v2 und dieser
-ausgelieferten Service-Modus-Brücke, einschließlich Auslaufen und Rollback.
-[Bereitstellungsmodi](/docs/polyglot/deployment-modes/) vergleicht die
-Laufzeitgrenzen umfassender.
+Um eine bestehende Laravel-Anwendung von Workflow v1 oder der eingebetteten
+Bibliothek auf diese Brücke umzustellen, einschließlich Auslaufen und Rollback,
+folgen Sie [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
 
 ### Handler der Laravel-Brücke registrieren {#laravel-bridge-handlers}
 
@@ -562,9 +554,6 @@ durable_workflow:
       - App\Durable\AuditInterceptor
 ```
 
-Eingebettete Laravel-Workflows konfigurieren ihre eigenen Interceptors unter
-`workflows.v2.interceptors`; siehe
-[Interceptors für eingebettete Worker](../configuration/publishing-config.md#worker-interceptors).
 Die [PHP-SDK-Referenz](https://github.com/durable-workflow/sdk-php/blob/main/docs/sdk-reference.md#worker-interceptors)
 enthält den vollständigen Interceptor-Vertrag.
 

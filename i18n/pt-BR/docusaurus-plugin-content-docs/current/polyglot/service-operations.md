@@ -11,12 +11,11 @@ Uma operação de serviço, também chamada de operação Nexus, é a chamada du
 
 | Chamador | Interface publicada | Namespace de destino |
 | --- | --- | --- |
-| PHP embarcado | `Workflow::serviceOperation()` ou a função auxiliar `serviceOperation()` | `ServiceOperationOptions(targetNamespace: 'billing')` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Opção de array `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Argumento nomeado `target_namespace='billing'` |
 | Rust SDK | A autoria de esperas Nexus não foi publicada | Acompanhada em [Rust SDK #86](https://github.com/durable-workflow/sdk-rust/issues/86). Um rascunho retido não equivale a suporte instalado. |
 
-Use o [exemplo embarcado](../features/service-operations.md) para um workflow Laravel, o [exemplo do PHP SDK](https://php.durable-workflow.com/build/workflows-activities/) para sua API sequencial de worker ou a [referência de workflows Python](https://python.durable-workflow.com/reference/workflow/) para geradores. Antes de implantar um chamador, consulte o contrato de operações de serviço anunciado pelo runtime conectado. Uma API de administração do cliente, sozinha, não comprova suporte pelo worker de workflows.
+Use o [exemplo do PHP SDK](https://php.durable-workflow.com/build/workflows-activities/) para sua API sequencial de worker ou a [referência de workflows Python](https://python.durable-workflow.com/reference/workflow/) para geradores. Antes de implantar um chamador, consulte o contrato de operações de serviço anunciado pelo runtime conectado. Uma API de administração do cliente, sozinha, não comprova suporte pelo worker de workflows.
 
 No PHP SDK, a opção de array é atualmente o caminho de autoria entre namespaces. A opção tipada equivalente é acompanhada em [PHP SDK #193](https://github.com/durable-workflow/sdk-php/issues/193).
 

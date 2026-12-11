@@ -38,7 +38,7 @@ Die README jeder Anwendung nennt die Dateien, die Sie zuerst lesen sollten. Die 
 
 ## Eingebettete Laravel-Galerie {#embedded-laravel-gallery}
 
-Der Rest dieser Seite dokumentiert die eingebettete Laravel-Galerie: eine Laravel-13-Anwendung auf der eingebetteten Durable-Workflow-2.0-Engine. Sie wurde aus dem Hauptbranch des Repositorys entfernt; diese Anleitung verwendet Commit [`181454c`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2), den letzten Commit, der sie enthält. Die Galerie wird nicht mehr geändert. Um die eingebettete Engine in Ihre eigene Laravel-Anwendung aufzunehmen, verwenden Sie die [eingebettete Installation](/docs/installation/).
+Der Rest dieser Seite dokumentiert die eingebettete Laravel-Galerie: eine Laravel-13-Anwendung auf der eingebetteten Durable-Workflow-2.0-Engine. Sie wurde aus dem Hauptbranch des Repositorys entfernt; diese Anleitung verwendet Commit [`181454c`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2), den letzten Commit, der sie enthält. Die Galerie wird nicht mehr geändert. Die eingebettete Laravel-Bibliothek, auf der sie läuft, ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Um eine eingebettete Anwendung in den Dienstmodus zu überführen, folgen Sie [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
 
 > Suchen Sie die Version für Laravel 12 / Durable Workflow 1.x? Sie bleibt im [Branch `Laravel-12`](https://github.com/durable-workflow/sample-app/tree/Laravel-12) erhalten. Ältere Blogbeiträge und Anleitungen mit v1-Mustern wie `Workflow\Workflow`, `yield activity(...)` oder `Workflow\Activity` beziehen sich auf diesen Branch.
 

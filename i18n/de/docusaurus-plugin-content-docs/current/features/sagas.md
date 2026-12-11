@@ -6,6 +6,12 @@ description: Aktivitäten eingebetteter Laravel-Workflows mit umgekehrter Reihen
 
 # Sagas {#sagas}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Dieser Leitfaden behandelt Kompensation in eingebetteten Laravel-Workflows mit `Workflow\V2\Workflow`. Für Worker im Dienstmodus verwenden Sie den [PHP-SDK-Leitfaden](https://php.durable-workflow.com/build/workflows-activities/), den [Python-SDK-Leitfaden](https://python.durable-workflow.com/sdk-reference/#saga-compensation) oder die [Rust-SDK-Referenz](https://rust.durable-workflow.com/durable_workflow/struct.Saga.html).
 
 Sagas sind ein etabliertes Entwurfsmuster für komplexe, lang laufende Vorgänge:

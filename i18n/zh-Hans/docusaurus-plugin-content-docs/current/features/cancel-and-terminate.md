@@ -4,6 +4,12 @@ sidebar_position: 16
 
 # 取消与终止 {#cancel-and-terminate}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 本指南介绍嵌入式 Laravel 的 `Workflow\V2\WorkflowStub` API。服务模式客户端和 Worker 请使用 [PHP SDK 指南](https://php.durable-workflow.com/)、[Python 取消参考](https://python.durable-workflow.com/reference/errors/#durable_workflow.errors.ActivityCancelled)或 [Rust 生命周期 API](https://rust.durable-workflow.com/durable_workflow/struct.Client.html#method.cancel_workflow)。
 
 取消和终止是关闭运行中工作流的正式持久命令。二者都记录在命令历史中，产生类型化历史事件，并在 Waterline 展示。

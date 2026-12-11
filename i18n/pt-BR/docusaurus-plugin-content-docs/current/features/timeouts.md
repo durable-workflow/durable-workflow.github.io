@@ -6,6 +6,12 @@ description: Limites de tempo de workflows e atividades, seus resultados e a lim
 
 # Tempos limite {#timeouts}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 Os tempos limite do workflow permitem limitar por quanto tempo ele pode executar. Há dois escopos:
 
 - **Tempo limite da execução completa**: limita o tempo real total de todas as execuções de uma instância de workflow, incluindo as transições continue-as-new. O prazo é calculado uma vez no início e preservado sem alterações.

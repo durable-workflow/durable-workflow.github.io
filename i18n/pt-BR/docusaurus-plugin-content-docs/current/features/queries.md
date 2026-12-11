@@ -6,6 +6,12 @@ import QuerySimulator from '@site/src/components/QuerySimulator';
 
 # Consultas {#queries}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 As consultas permitem obter informações sobre o estado atual de um workflow sem afetar sua execução. Isso é útil para monitoramento e depuração.
 
 ## Métodos de consulta seguros para replay {#replay-safe-query-methods}

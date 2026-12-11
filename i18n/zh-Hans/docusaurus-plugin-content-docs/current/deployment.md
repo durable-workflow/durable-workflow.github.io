@@ -8,6 +8,8 @@ description: 选择受支持的 Durable Workflow v2 自托管路径及起始产�
 
 Durable Workflow v2 支持多种自托管形态。选择与你运维环境相符的最小路径，然后明确镜像、数据库、缓存、身份验证、就绪和升级契约。
 
+本指南介绍独立 Server 发行版。要将运行嵌入式 Laravel 库的应用迁移到 Server，请按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)操作。
+
 Server 3.52.1 及更高版本内置操作界面 Waterline。它默认关闭；在 Server 上设置 `DW_WATERLINE_ENABLED=true` 即可在 `/waterline` 提供它。参见[内置于 Server 的 Waterline](/docs/monitoring/#built-in-waterline)。单独的 `durableworkflow/waterline` 服务镜像已弃用，安全修复持续到 2027-06-30；请按照[迁移指南](/docs/waterline-migration/)从它迁移。
 
 当前 Server 为原生 3.x Server（`%%artifact.serverDockerHubImage%%`）。它在每个节点上以单个进程运行：启动时自行创建并检查数据库模式，并自行触发定时器和计划、执行维护任务，因此无需 bootstrap 任务、队列 Worker、调度器或 Redis。PHP Server 2.x 已冻结在 2.11.8，不再发布新版本。

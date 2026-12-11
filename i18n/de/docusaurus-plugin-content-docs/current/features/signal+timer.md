@@ -4,6 +4,12 @@ sidebar_position: 5
 
 # Signal + Timer {#signal--timer}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 `Workflow\V2` unterstützt sowohl
 `await($condition, timeout: $seconds, conditionKey: $key)` für Bedingungswarten
 mit Timeout als auch `await('signal-name', timeout: $seconds)` für Warten auf

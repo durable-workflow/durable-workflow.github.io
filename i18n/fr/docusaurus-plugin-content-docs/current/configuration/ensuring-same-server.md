@@ -15,6 +15,12 @@ keywords:
 
 # Placement et affinité des workers {#worker-placement-and-affinity}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Un nom de file délimite le routage, sans garantir une affinité avec un hôte physique.
 Définir la propriété `$queue` d’un workflow ou d’une activité limite les workers
 autorisés à prendre la tâche, mais tout worker compatible interrogeant cette file

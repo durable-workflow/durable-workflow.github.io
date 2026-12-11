@@ -12,9 +12,9 @@ Durable Workflow v2 supports several self-hosted shapes. Pick the smallest path
 that matches the environment you operate, then keep the image, database, cache,
 auth, readiness, and upgrade contract explicit.
 
-This guide covers the standalone server distribution. If you run the Laravel
-package embedded in your own app, use the package installation and configuration
-pages instead.
+This guide covers the standalone server distribution. To move an application
+that runs the embedded Laravel library to the Server, follow
+[Move a Laravel app to service mode](/docs/laravel-adoption/).
 
 Server 3.52.1 and later include Waterline, the operator UI. It is off by
 default; set `DW_WATERLINE_ENABLED=true` on the Server to serve it at

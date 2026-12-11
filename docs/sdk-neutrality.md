@@ -56,8 +56,8 @@ protocol redesign.
 
 Durable ships three first-party standalone SDKs: the PHP `durable-workflow/sdk`
 package, Python `durable_workflow` package, and Rust `durable-workflow` crate.
-The separate PHP `durable-workflow/workflow` package remains the embedded
-Laravel engine and replay owner; it is not the framework-neutral PHP SDK.
+The separate PHP `durable-workflow/workflow` package is the frozen embedded
+Laravel engine; it is not the framework-neutral PHP SDK.
 Go is an approved client and worker prototype with conformance pending.
 TypeScript, Java, and .NET remain demand-driven. The published wire
 protocol gives the Go prototype and future SDKs a shared contract for

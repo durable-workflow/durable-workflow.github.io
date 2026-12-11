@@ -5,6 +5,12 @@ description: Call an operation in another namespace from an embedded PHP workflo
 
 # Service operations {#service-operations}
 
+:::caution Embedded Laravel library
+
+This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 Use a service operation when a workflow needs a durable result from a service
 owned by another namespace. The caller addresses a registered endpoint, service
 and operation. The runtime records the call and its result so a replacement

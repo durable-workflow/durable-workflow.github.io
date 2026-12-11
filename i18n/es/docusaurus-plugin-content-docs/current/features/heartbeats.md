@@ -4,6 +4,12 @@ sidebar_position: 8
 
 # Latidos {#heartbeats}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 Los latidos permiten que una actividad prolongada comunique que su intento actual sigue vivo.
 
 `heartbeat()` actualiza la fila de `activity_attempts` reclamada en ese momento con la hora del heartbeat y el progreso más reciente, refleja el último heartbeat en la ejecución de actividad activa y renueva el lease de esa tarea de actividad. Escribe un evento de historial `ActivityHeartbeatRecorded` solo cuando el progreso cambió, como mucho una vez por intervalo de registro (ver más abajo). El detalle de la ejecución seleccionada en Waterline y las exportaciones de historial leen el último heartbeat y el progreso de la fila del intento, y reconstruyen el estado del intento, el id de tarea, el worker, el lease, la cancelación y las marcas de cierre a partir del historial tipado `ActivityStarted`, `ActivityHeartbeatRecorded`, `ActivityRetryScheduled`, `ActivityCompleted`, `ActivityFailed` y `ActivityCancelled`, con las filas de intento como respaldo para datos antiguos.

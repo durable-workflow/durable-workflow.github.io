@@ -80,7 +80,7 @@ printf '%s' "$DW_WORKER_TOKEN" | kubectl create secret generic durable-workflow-
 
 Server は認証した認証情報からコマンドの `principal` を導出します。`approvedBy` のようなシグナル引数は、アクターの subject と同じつづりでもアプリケーションデータのままです。1つのサービストークンを使うゲートウェイは、そのサービスの principal を記録し、必ずしも背後の要求者である人間を記録しません。人間の承認フィールドはクライアントから受け入れず、ゲートウェイの認証済みユーザーと認可判断から導出してください。
 
-監査の検査では、コマンドレスポンスと関連するコマンド・履歴メタデータが記録済みの principal を公開します。永続化されたコマンドはこれを `context.principal` に保存します。これはシグナル引数や、ワークフローの名前付きシグナル待機が返す値とは別です。principal メタデータの欠落は、特定の送信者の証拠になりません。Laravel ポリシー検査とホスト側のコマンドコンテキストは[組み込みシグナルの例](/docs/features/signals#sender-identity-and-authorization)を参照してください。
+監査の検査では、コマンドレスポンスと関連するコマンド・履歴メタデータが記録済みの principal を公開します。永続化されたコマンドはこれを `context.principal` に保存します。これはシグナル引数や、ワークフローの名前付きシグナル待機が返す値とは別です。principal メタデータの欠落は、特定の送信者の証拠になりません。
 
 監査証跡に安定したアクター subject が必要な場合は、[名前付き principal トークン](/docs/polyglot/server-config-reference#authentication)を使います。共有ロールトークンは個々のアプリケーションユーザーを識別せず、認証を無効化した開発モードは認証済みの人間 ID を提供しません。転送された呼び出し元・認証帰属ヘッダーは、設定した監査ラベルを追加できますが、Server が認証した principal を提供しません。[信頼できるゲートウェイの要件](/docs/polyglot/server-config-reference#command-attribution)を満たさない限り、帰属の転送を無効のままにしてください。
 

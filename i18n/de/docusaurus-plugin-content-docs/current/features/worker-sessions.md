@@ -17,6 +17,12 @@ keywords:
 
 # Worker-Sitzungen {#worker-sessions}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Einige Abschnitte dieser Seite behandeln die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Worker-Sitzungen sind das v2-Primitiv für Aktivitätsaffinität. Verwenden Sie
 sie, wenn mehrere dauerhafte Aktivitätsschritte prozesslokalen Zustand,
 GPU-Speicher, ein eingebundenes Dateisystem oder eine andere Worker-lokale

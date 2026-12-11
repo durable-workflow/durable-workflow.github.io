@@ -4,6 +4,12 @@ sidebar_position: 11
 
 # Saga {#sagas}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 このガイドでは `Workflow\V2\Workflow` を使用する、Laravel 組み込みワークフローの補償処理を説明します。service モードの Worker については、[PHP SDK ガイド](https://php.durable-workflow.com/build/workflows-activities/)、[Python SDK ガイド](https://python.durable-workflow.com/sdk-reference/#saga-compensation)、[Rust SDK リファレンス](https://rust.durable-workflow.com/durable_workflow/struct.Saga.html)を参照してください。
 
 Saga は、複雑で長時間の処理を管理するための設計パターンです。

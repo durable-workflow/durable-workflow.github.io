@@ -16,6 +16,12 @@ keywords:
 
 # 本地活动 {#local-activities}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 本地活动是 v2 的短时活动工作原语，在当前执行工作流任务的 Worker 进程内运行。它保留活动重试、超时、心跳、取消、历史和运维可见性语义，但绕过普通活动任务入队。
 
 工作延迟低、具有幂等性且适合由工作流 Worker 自身执行时，使用本地活动。需要独立 Worker 扩缩容、队列路由、长时间执行或独立活动任务租约时，使用普通队列活动。

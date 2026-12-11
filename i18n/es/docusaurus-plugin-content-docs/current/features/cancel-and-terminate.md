@@ -4,6 +4,12 @@ sidebar_position: 16
 
 # Cancelar y terminar {#cancel-and-terminate}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 Esta guía cubre la API embebida Laravel `Workflow\V2\WorkflowStub`. Para clientes y workers en modo servicio, usa la [guía del SDK PHP](https://php.durable-workflow.com/), la [referencia de cancelación de Python](https://python.durable-workflow.com/reference/errors/#durable_workflow.errors.ActivityCancelled) o la [API de ciclo de vida de Rust](https://rust.durable-workflow.com/durable_workflow/struct.Client.html#method.cancel_workflow).
 
 Cancelar y terminar son comandos duraderos de primera clase que cierran un workflow activo. Ambos quedan en el historial de comandos, producen eventos tipados y aparecen en Waterline.

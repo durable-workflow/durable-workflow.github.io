@@ -4,6 +4,12 @@ sidebar_position: 3
 
 # Mises à jour {#updates}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Les mises à jour permettent de consulter l’état courant d’un workflow et de le modifier en même temps. Elles combinent ainsi une requête de lecture et un signal.
 
 ## Commandes explicites de mise à jour {#explicit-update-commands}

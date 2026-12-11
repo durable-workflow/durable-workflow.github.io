@@ -15,6 +15,12 @@ keywords:
 
 # Message Streams
 
+:::caution Embedded Laravel library
+
+This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 Message streams are the v2 authoring surface for repeated workflow messages:
 human input loops, assistant replies, workflow-to-workflow notifications, and
 other ordered messages that must survive replay and continue-as-new.

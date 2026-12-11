@@ -4,6 +4,12 @@ sidebar_position: 16
 
 # キャンセルと強制終了 {#cancel-and-terminate}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 このガイドは埋め込み Laravel の `Workflow\V2\WorkflowStub` API を扱います。サービスモードでは [PHP SDK ガイド](https://php.durable-workflow.com/)、[Python のキャンセルリファレンス](https://python.durable-workflow.com/reference/errors/#durable_workflow.errors.ActivityCancelled)、[Rust のライフサイクル API](https://rust.durable-workflow.com/durable_workflow/struct.Client.html#method.cancel_workflow)を使ってください。
 
 キャンセルと強制終了は実行中のワークフローを閉じる正式な永続コマンドです。両方ともコマンド履歴と型付き履歴に記録され、Waterline に表示されます。

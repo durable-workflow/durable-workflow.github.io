@@ -15,6 +15,12 @@ keywords:
 
 # 消息流 {#message-streams}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 消息流是 v2 编写重复工作流消息的接口，适用于人工输入循环、助手回复、工作流之间的通知，以及其他必须在重放和 continue-as-new 后保留的有序消息。
 
 本页介绍嵌入式 Laravel 的收件箱／发件箱 API。由 Server 管理的[工作流输出流](/docs/polyglot/workflow-streams/)在语义相符时复用流、偏移量、待处理数量、生命周期和错误等名称，但仅用于输出。它们不会为服务模式增加入站工作流消息或 continue-as-new 游标转移。

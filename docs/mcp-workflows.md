@@ -16,6 +16,12 @@ keywords:
 
 # MCP Workflow Surface
 
+:::caution Embedded Laravel library
+
+This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 The [embedded Sample App gallery](./sample-app.md#embedded-laravel-gallery)
 exposes the reference Durable Workflow v2 MCP server at:
 

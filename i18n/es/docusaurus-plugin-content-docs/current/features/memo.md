@@ -4,6 +4,12 @@ sidebar_position: 18
 
 # Memo {#memo}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 Los memos son metadatos clave-valor no indexados que el workflow puede leer y actualizar en cualquier momento de la ejecución. A diferencia de los [atributos de búsqueda](./search-attributes.md), indexados y filtrables, sirven para metadatos estructurados más ricos que aparecen en detalles y exportaciones, pero se excluyen por contrato de filtros y ordenaciones de toda la flota.
 
 ## Insertar o actualizar memos {#upserting-memos}

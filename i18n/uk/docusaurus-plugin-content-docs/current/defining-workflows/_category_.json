@@ -3,6 +3,6 @@
   "position": 5,
   "link": {
     "type": "generated-index",
-    "description": "Workflow й activity визначаються як класи, що успадковують базові класи Workflow та Activity, надані фреймворком."
+    "description": "Класи workflow й activity у вбудованій бібліотеці Laravel (durable-workflow/workflow), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. «Перенесення застосунку Laravel у сервісний режим»."
   }
 }

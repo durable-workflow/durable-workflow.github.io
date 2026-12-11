@@ -19,6 +19,12 @@ keywords:
 
 # 执行保证与幂等性 {#execution-guarantees-and-idempotency}
 
+:::caution 嵌入式 Laravel 库
+
+本页的概念适用于所有 SDK。示例使用嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 Durable Workflow v2 为**工作流重放**和**活动执行**规定不同的语义：
 
 - 工作流代码从已提交的历史重放，必须保持确定性。

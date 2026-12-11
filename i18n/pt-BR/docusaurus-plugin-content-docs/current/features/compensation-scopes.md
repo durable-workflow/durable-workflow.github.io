@@ -6,6 +6,12 @@ description: Retenha obrigações de compensação além da execução de workfl
 
 # Escopos de compensação {#compensation-scopes}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 Este guia explica a compensação retida em workflows incorporados ao Laravel que usam `Workflow\V2\Workflow`. Uma [saga](sagas.md) compensa dentro da execução que a registrou. Um escopo de compensação mantém cada obrigação em um registro durável (ledger), de modo que a obrigação ainda possa ser compensada depois que essa execução for concluída, falhar ou for cancelada.
 
 Use um escopo quando o cancelamento puder chegar tarde, por exemplo depois que um workflow de envio foi concluído e o pedido correspondente é cancelado dias depois, ou quando uma operação de avanço puder ter efeito sem retornar um resultado registrado.

@@ -89,8 +89,9 @@ locale via `POST /api/worker/register`. La référence
 fige cette charge d'inscription et le contrat d'authentification par rôle.
 Consultez [Appariement et distribution des tâches](/docs/polyglot/task-matching-dispatch)
 pour le contrat général de découverte des tâches prêtes et d'attribution des
-baux, et les [sessions de workers](/docs/features/worker-sessions) pour
-l'affinité des activités entre plusieurs étapes durables.
+baux, et les sessions de workers dans la
+[matrice de prise en charge du mode service](/docs/polyglot/portable-worker-affinity/)
+pour l'affinité des activités entre plusieurs étapes durables.
 
 ## Sémantique d'exécution {#execution-semantics}
 
@@ -613,11 +614,6 @@ Le serveur stocke le blob tel quel et étiquette l'exécution avec le codec `avr
 Le codec est stocké sur `WorkflowRun` et **se propage pendant toute la vie de
 l'exécution** : arguments et résultats d'activités, arguments de signaux/mises
 à jour et entrées de workflows enfants sont tous encodés en Avro.
-
-Les démarrages embarqués/du paquet (depuis PHP via
-`WorkflowStub::make(...)->start(...)` plutôt que l'API HTTP) déterminent aussi
-le codec par défaut des nouvelles exécutions à partir du contrat exclusivement
-Avro de la v2 finale.
 
 ## Résoudre les passerelles {#resolving-the-bridges}
 

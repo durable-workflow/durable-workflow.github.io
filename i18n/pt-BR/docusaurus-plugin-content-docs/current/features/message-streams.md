@@ -15,6 +15,12 @@ keywords:
 
 # Fluxos de mensagens {#message-streams}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 Fluxos de mensagens são a interface de autoria v2 para mensagens repetidas de
 workflow: loops de entrada humana, respostas de assistentes, notificações entre
 workflows e outras mensagens ordenadas que devem sobreviver a replay e continue-as-new.

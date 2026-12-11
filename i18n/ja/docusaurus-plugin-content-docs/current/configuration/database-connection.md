@@ -4,6 +4,12 @@ sidebar_position: 4
 
 # データベース接続 {#database-connection}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 Workflow は、永続ストレージ用に別の接続を選択しない限り、Laravel アプリケーションのデフォルトのデータベース接続を使用します。
 
 `config/database.php` で定義した接続をワークフローのストレージに使用するには、環境変数にその接続名を設定します。

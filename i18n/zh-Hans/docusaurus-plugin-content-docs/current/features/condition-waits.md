@@ -4,6 +4,12 @@ sidebar_position: 6
 
 # 条件等待 {#condition-waits}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 `await($condition, $conditionKey = null)` 提供可安全重放的条件等待。谓词仅依赖由更新、活动结果或子工作流结果等持久输入推导出的工作流状态时，使用此方法。如果只需要直接取得某个具名外部信号的值，请调用 `await('name')`，参阅[信号](./signals.md)。
 
 条件等待由更新方法驱动，而不是信号状态修改方法：

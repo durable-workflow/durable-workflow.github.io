@@ -4,6 +4,12 @@ sidebar_position: 4
 
 # データの受け渡し {#passing-data}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 `start()` メソッドでワークフローにデータを渡せます。
 
 ```php

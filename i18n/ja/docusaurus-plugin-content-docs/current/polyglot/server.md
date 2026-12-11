@@ -46,12 +46,7 @@ Laravel は署名付きの `GET /storage/{path}` と `PUT /storage/{path}` を�
 
 専用ではありません。[Go SDK](./go.md) はプレビュー版で、PHP、Python、Rust はいずれも公式 SDK です。Python や Rust だけを使うチームでも、公開 Server を基盤としてデプロイし、各言語の SDK でワークフローとアクティビティを実装して公開プロトコルで通信できます。アプリケーションに Laravel を組み込んだり、Laravel アプリケーションへ変更したりする必要はありません。
 
-導入方法はそれぞれ異なります。
-
-- **独立 Server**：運用者は公開 Server イメージとそのデータベースをデプロイします。アプリケーションはその接続先に PHP、Python、Rust Worker を接続します。オーケストレーション状態と公開コントロールプレーン・Worker 境界は Server が管理します。
-- **組み込み**：Laravel アプリケーションが PHP Workflow パッケージを導入し、自身のキュー、データベース、設定、デプロイでエンジンを管理します。これは Laravel 固有の利点であり、独立 Server の前提ではありません。
-
-独立 Server とパッケージ組み込みを選ぶ場合は、[デプロイモード](/docs/polyglot/deployment-modes)から始めてください。このページは service モードの配布物を説明します。
+運用者は公開 Server イメージとそのデータベースをデプロイします。アプリケーションはその接続先に Go、PHP、Python、Rust Worker を接続します。オーケストレーション状態と公開コントロールプレーン・Worker 境界は Server が管理します。Laravel アプリケーションは PHP SDK の Laravel ブリッジを使います。それ以外の場所に Laravel を導入する必要はありません。
 
 次が必要な場合に独立 Server を使用します。
 - **複数言語のワークフロー**：Go（プレビュー）、PHP、Python、Rust のワークフローとアクティビティ Worker で一つの永続 runtime を共有
@@ -59,7 +54,7 @@ Laravel は署名付きの `GET /storage/{path}` と `PUT /storage/{path}` を�
 - **集中管理 runtime**：複数アプリケーションで同じエンジンを共有
 - **Laravel 以外の環境**：Laravel 外でも Durable Workflow を利用
 
-Laravel 内で v2 を使っている場合は、[組み込みから Server への移行](/docs/polyglot/embedded-to-server)で型キーを準備し、組み込み実行と並行して Server を配置し、Worker を接続して新規開始だけを Server へ送ります。切替中も [デプロイモード](/docs/polyglot/deployment-modes)を参照し、ID、コマンド結果、タスクの意味、runtime の所有権を明確にしてください。
+現在、組み込み Laravel ライブラリまたは Workflow v1 を使っている場合は、[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従って既存アプリケーションと並行して Server を配置し、Worker を接続して新規開始だけを Server へ送ります。
 
 Worker のビルド群を更新・ドレインする場合や、ロールバック中も長期実行を互換実行環境に固定したい場合は、[Worker の互換性とルーティング](/docs/polyglot/worker-compatibility-routing)を使ってください。
 
@@ -344,7 +339,7 @@ PHP Server に `run_ids` を指定すると、有限保持期間より新しい�
 
 1～365 日の有限保持を超える記録には、データベースに残すか、独立した検証済みエクスポートを管理するかを選びます。[長期履歴の手順](../configuration/pruning-workflows.md#keeping-history-beyond-database-retention)は `CloseTime`、ページング、外部バイト、削除前の照合を説明しています。公開 API にアーカイブ解除はないため、アーカイブ済み実行は後から Server の保持処理で削除できません。
 
-削除は履歴、関連詳細、削除可能な外部ペイロードを取り除きます。後から期間を延長しても復元できません。[組み込みの削除ガイド](../configuration/pruning-workflows.md)はアプリケーション管理の別の処理で、その API は Server の Namespace 保持設定を適用しません。他の runtime には、PHP Server の手順を使う前に保持動作を確認してください。
+削除は履歴、関連詳細、削除可能な外部ペイロードを取り除きます。後から期間を延長しても復元できません。他の runtime には、PHP Server の手順を使う前に保持動作を確認してください。
 
 履歴エクスポートは外部参照を保持しますが、そのオブジェクトの独立したコピーは作りません。native Server 3.0.3 以降では、`dw workflow:history-archive`（dw 2.13.0 以降、管理者資格情報が必要）が自己完結型の検証済みアーカイブを書き出します。アーカイブには、エクスポート、エクスポートが参照するすべての外部オブジェクトの正確なバイト、それらのダイジェストを記したマニフェスト、レシートが含まれます。アーカイブは、保持期間によって実行が削除された後も、Server やそのペイロードストアがなくても読み取れます。[履歴アーカイブのコマンド](./cli-reference.md#history-archives)と Server の[アーカイブ形式ガイド](https://github.com/durable-workflow/server/blob/main/docs/history-archives.md)を参照してください。native Server 3.30.0 が追加するのは、オフライン検証コマンド `durable-workflow-server history-archive verify` だけです。また、削除済み履歴の `history_complete` フラグを信頼せず拒否してください。既知の誤った完全性の問題は [Workflow #856](https://github.com/durable-workflow/workflow/issues/856) で未解決のままです。
 
@@ -1029,7 +1024,7 @@ Worker が Server にポーリングして、ワークフローやアクティ�
 
 ### PHP Worker {#php-workers}
 
-フレームワーク非依存の PHP アプリケーションやリモート Worker は、独立 Server 用 SDK を使います。Laravel や組み込み Workflow パッケージは導入しません。
+フレームワーク非依存の PHP アプリケーションやリモート Worker は、独立 Server 用 SDK を使います。Laravel は必要ありません。
 
 <!-- docs-example id="server.php-sdk.install" -->
 ```bash
@@ -1061,7 +1056,7 @@ $worker->registerWorkflow(
 $worker->run();
 ```
 
-クライアント、認証、ペイロード、Worker のライフサイクルは [PHP SDK ガイド](/docs/polyglot/php/)を参照してください。別の `durable-workflow/workflow` パッケージは Laravel 組み込み runtime で、公開 Server 内でもエンジンとして使われます。組み込みワークフローはアプリケーションのキューワーカーでローカルタスクを実行し、この独立 Server を必要としません。
+クライアント、認証、ペイロード、Worker のライフサイクル、および Laravel アプリケーション向けの Laravel ブリッジは [PHP SDK ガイド](/docs/polyglot/php/)を参照してください。
 
 ### Python Worker {#python-workers}
 
@@ -1244,7 +1239,7 @@ Worker が登録、ポーリング、ハートビート、完了に使います�
 ## 関連情報 {#learn-more}
 
 - [Worker プロトコル](/docs/polyglot/worker-protocol)：全 API 契約
-- [組み込みから Server への移行](/docs/polyglot/embedded-to-server)：Laravel v2 アプリケーションからの導入
+- [Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)：組み込みまたは v1 の Laravel アプリケーションを Server へ移行
 - [Python SDK](/docs/polyglot/python)：Python Worker の実装
 - [CLI](/docs/polyglot/cli)：コマンドライン
 - [Server リポジトリ](https://github.com/durable-workflow/server)：ソース、Issue、リリース

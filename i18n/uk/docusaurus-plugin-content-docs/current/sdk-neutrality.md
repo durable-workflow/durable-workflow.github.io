@@ -52,7 +52,7 @@ Workflow, CLI, Waterline й MCP.
 
 ## Навіщо це потрібно {#why-this-exists}
 
-Durable випускає три власні самостійні SDK: пакет PHP `durable-workflow/sdk`, пакет Python `durable_workflow` і крейт Rust `durable-workflow`. Пакет `durable-workflow/workflow` відповідає за вбудоване виконання в Laravel і відтворення. Прототип клієнта й воркера Go схвалено, а підтвердження відповідності ще попереду. Робота над SDK для TypeScript, Java та .NET і далі залежить від попиту. Опублікований протокол передавання є спільною основою для прототипу Go та майбутніх SDK.
+Durable випускає три власні самостійні SDK: пакет PHP `durable-workflow/sdk`, пакет Python `durable_workflow` і крейт Rust `durable-workflow`. Окремий пакет PHP `durable-workflow/workflow` — це заморожений вбудований рушій Laravel; він не є незалежним від фреймворку PHP SDK. Прототип клієнта й воркера Go схвалено, а підтвердження відповідності ще попереду. Робота над SDK для TypeScript, Java та .NET і далі залежить від попиту. Опублікований протокол передавання є спільною основою для прототипу Go та майбутніх SDK.
 
 ## Область дії {#scope}
 

@@ -81,8 +81,8 @@ A referência [Namespace, autenticação e registro de workers](/docs/polyglot/n
 congela esse payload e o contrato de autenticação com escopo por papel. Para
 o contrato mais amplo de descoberta de tarefas prontas e atribuição de leases,
 veja [Matching e despacho de tarefas](/docs/polyglot/task-matching-dispatch).
-Para afinidade de atividades entre etapas duráveis, veja
-[Sessões de worker](/docs/features/worker-sessions).
+Para afinidade de atividades entre etapas duráveis, veja as sessões de worker na
+[matriz de suporte do modo de serviço](/docs/polyglot/portable-worker-affinity/).
 
 ## Semântica de execução {#execution-semantics}
 
@@ -592,10 +592,6 @@ O servidor guarda o blob literalmente e marca a execução com o codec `avro`.
 O codec é armazenado em `WorkflowRun` e **se propaga por toda a vida da
 execução**: argumentos e resultados de atividades, argumentos de
 sinais/atualizações e entradas de workflows filhos são todos codificados em Avro.
-
-Inícios embarcados/do pacote (workflows iniciados em PHP por
-`WorkflowStub::make(...)->start(...)` em vez da API HTTP) também resolvem o
-padrão de novas execuções pelo contrato final v2 exclusivo de Avro.
 
 ## Resolver as pontes {#resolving-the-bridges}
 

@@ -33,7 +33,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 ## 为什么需要它 {#why-this-exists}
 
-Durable 提供三个第一方独立 SDK：PHP 软件包 `durable-workflow/sdk`、Python 软件包 `durable_workflow` 和 Rust crate `durable-workflow`。`durable-workflow/workflow` 软件包负责 Laravel 中的嵌入式执行和重放。Go 客户端和 Worker 原型已获批准，一致性验证尚待完成。TypeScript、Java 和 .NET 仍由需求驱动。已发布的线协议是 Go 原型和未来 SDK 的共同基础。
+Durable 提供三个第一方独立 SDK：PHP 软件包 `durable-workflow/sdk`、Python 软件包 `durable_workflow` 和 Rust crate `durable-workflow`。独立的 PHP 软件包 `durable-workflow/workflow` 是已冻结的嵌入式 Laravel 引擎，并不是框架无关的 PHP SDK。Go 客户端和 Worker 原型已获批准，一致性验证尚待完成。TypeScript、Java 和 .NET 仍由需求驱动。已发布的线协议是 Go 原型和未来 SDK 的共同基础。
 
 ## 范围 {#scope}
 

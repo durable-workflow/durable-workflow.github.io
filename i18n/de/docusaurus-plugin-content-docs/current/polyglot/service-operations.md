@@ -11,12 +11,11 @@ Eine Service-Operation, auch Nexus-Operation genannt, ist der unterstützte daue
 
 | Aufrufer | Veröffentlichte Schnittstelle | Ziel-Namespace |
 | --- | --- | --- |
-| Eingebettetes PHP | `Workflow::serviceOperation()` oder die Hilfsfunktion `serviceOperation()` | `ServiceOperationOptions(targetNamespace: 'billing')` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Array-Option `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Schlüsselwort `target_namespace='billing'` |
 | Rust SDK | Das Verfassen von Nexus-Warteaufrufen ist nicht veröffentlicht | Verfolgt in [Rust SDK #86](https://github.com/durable-workflow/sdk-rust/issues/86). Ein zurückgehaltener Entwurf ist keine installierbare Unterstützung. |
 
-Verwenden Sie das [eingebettete Beispiel](../features/service-operations.md) für einen Laravel-Workflow, das [PHP-SDK-Beispiel](https://php.durable-workflow.com/build/workflows-activities/) für dessen geradlinige Worker-API oder die [Python-Workflow-Referenz](https://python.durable-workflow.com/reference/workflow/) für Generatoren. Prüfen Sie vor der Bereitstellung den von der verbundenen Runtime angekündigten Vertrag für Service-Operationen. Eine Client-Verwaltungs-API allein beweist keine Unterstützung durch Workflow-Worker.
+Verwenden Sie das [PHP-SDK-Beispiel](https://php.durable-workflow.com/build/workflows-activities/) für dessen geradlinige Worker-API oder die [Python-Workflow-Referenz](https://python.durable-workflow.com/reference/workflow/) für Generatoren. Prüfen Sie vor der Bereitstellung den von der verbundenen Runtime angekündigten Vertrag für Service-Operationen. Eine Client-Verwaltungs-API allein beweist keine Unterstützung durch Workflow-Worker.
 
 Im PHP SDK ist die Array-Option derzeit der Weg für Namespace-übergreifende Aufrufe. Eine gleichwertige typisierte Option wird in [PHP SDK #193](https://github.com/durable-workflow/sdk-php/issues/193) verfolgt.
 

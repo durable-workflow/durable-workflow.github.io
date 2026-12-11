@@ -1,6 +1,7 @@
 ---
 sidebar_position: 2
 title: Modos de despliegue
+description: Ejecuta Durable Workflow en modo servicio con un Server autogestionado y descubre qué cambia cuando un despliegue Laravel integrado pasa a él.
 tags:
   - deployment
   - server
@@ -8,42 +9,38 @@ tags:
   - polyglot
 keywords:
   - modos de despliegue de Durable Workflow
-  - modo integrado
   - modo servicio
+  - migración desde el modo integrado
 ---
 
 # Modos de despliegue {#deployment-modes}
 
-Durable Workflow v2 tiene dos modos de despliegue:
+Durable Workflow se ejecuta en modo servicio: las aplicaciones y los workers se
+conectan mediante SDK a un [Server autogestionado](/docs/polyglot/server/), que
+posee el estado duradero. Desde 3.52.1, Server incluye Waterline, la interfaz de
+operador. Actívalo con `DW_WATERLINE_ENABLED=true`.
 
-- **Modo servicio:** las aplicaciones y los workers se conectan mediante SDK a
-  [Server autogestionado](/docs/polyglot/server/).
-- **Modo integrado:** una aplicación Laravel instala
-  `durable-workflow/workflow` y opera directamente el entorno.
-
-Desde 3.52.1, Server incluye Waterline, la interfaz de operador. Actívalo con
-`DW_WATERLINE_ENABLED=true`. Las aplicaciones integradas instalan en su lugar el
-paquete Composer de Waterline.
-
-Usa esta página para elegir qué modelo debe operar tu flota de workflows,
-planificar una transición entre modelos o documentar qué partes del contrato
-del producto deben ser idénticas en ambos. Los equipos Laravel deben consultar la
-[Guía de adopción y transición](/docs/laravel-adoption/) para las rutas de v1 a v2
-y del modo integrado al modo servicio, incluido el puente Laravel publicado
-del SDK PHP y su implementación simulada para pruebas de Laravel.
+La biblioteca Laravel integrada (`durable-workflow/workflow`), con la que una
+aplicación Laravel operaba directamente el entorno, está congelada: recibe
+correcciones de seguridad, pero no funciones nuevas. Los equipos Laravel que
+trasladan una aplicación existente, desde Workflow v1 o desde la biblioteca
+integrada, deben seguir [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/), incluido el puente
+Laravel publicado del SDK PHP y su implementación simulada para pruebas de
+Laravel.
 
 ## Elige un entorno en modo servicio {#choose-a-service-mode-runtime}
 
 | Entorno | Quién opera el estado duradero | Qué ejecuta tu equipo | Primer paso |
 | --- | --- | --- | --- |
-| Server autogestionado | Tu equipo despliega, protege, escala, respalda y actualiza Server y su persistencia. | Server, clientes de aplicación y workers de PHP, Python o Rust. Si quieres, activa la interfaz Waterline incorporada en Server. | [Server autogestionado](/docs/polyglot/server/) |
+| Server autogestionado | Tu equipo despliega, protege, escala, respalda y actualiza Server y su persistencia. | Server, clientes de aplicación y workers de Go, PHP, Python o Rust. Si quieres, activa la interfaz Waterline incorporada en Server. | [Server autogestionado](/docs/polyglot/server/) |
 
 Ambos usan el mismo modelo de clientes y workers. Cambian la operación del
 entorno y las credenciales, no la autoría de workflows.
 
-## El mismo modelo duradero con distintas interfaces {#same-durable-model-different-boundary}
+## Qué cambia cuando se traslada un despliegue integrado {#same-durable-model-different-boundary}
 
-Los dos modos comparten el núcleo de v2. Cambian el alojamiento, la
+La biblioteca integrada y el modo servicio comparten el núcleo de v2. Cuando un
+despliegue integrado existente pasa al modo servicio, cambian el alojamiento, la
 autenticación y el transporte. El modo servicio expone HTTP+JSON, sin gRPC
 obligatorio ni un segundo motor.
 
@@ -59,28 +56,24 @@ obligatorio ni un segundo motor.
 | Descubrimiento del runtime | La aplicación puede resolver servicios en el mismo proceso o mediante su configuración local. | Los workers y clientes deben dirigirse a una URL base remota explícita. | No acoples ningún modo a `APP_URL` o `APP_KEY` compartidos, suposiciones sobre localhost ni descubrimiento dentro del mismo contenedor. |
 | Migración | Las ejecuciones existentes permanecen en su entorno. | Las nuevas empiezan en el entorno elegido. | No hay migración automática de ejecuciones activas. Exportar sirve para auditoría y diagnóstico, no para importar estado activo. |
 
-## Cuándo elegir el modo integrado {#choose-embedded-mode-when}
+## Primeros pasos con el modo servicio {#get-started}
 
-- Tu aplicación Laravel reúne código, workers y acceso de operadores.
-- Sus colas y su autenticación son la interfaz adecuada.
-- Quieres un entorno autocontenido y no necesitas workers de otros lenguajes.
-- Tus operadores pueden usar Waterline integrado o las herramientas de la aplicación.
-
-Empieza con [Instalación integrada](/docs/installation/).
-
-## Cuándo elegir el modo servicio {#choose-service-mode-when}
-
-- Varias aplicaciones o equipos comparten un entorno de workflows.
-- Los workers, clientes u operadores no usan todos Laravel/PHP.
-- Necesitas autenticación remota y espacios de nombres explícitos.
-- Quieres escalar por separado las API, el despacho y los workers mediante la
-  [Topología de roles de Server](/docs/polyglot/server-role-topology).
-- Quieres Waterline, incorporado en Server, como interfaz de operador para los
+- Un solo Server puede dar servicio a varias aplicaciones y equipos.
+- Los workers, clientes del plano de control y operadores pueden usar cualquier
+  lenguaje admitido.
+- Los namespaces y los tokens de autenticación establecen un límite remoto
+  explícito entre los clientes y el motor de workflows.
+- Las API, el emparejamiento y despacho, y los workers escalan por separado dentro
+  de la [Topología de roles de Server](/docs/polyglot/server-role-topology)
+  admitida.
+- Waterline, incorporado en Server, es la interfaz de operador para los
   namespaces gestionados por Server.
 
-Para autogestión, consulta [Server](/docs/polyglot/server/) y
+Empieza con la [guía de inicio rápido](/docs/quickstart/) y continúa con
+[Server](/docs/polyglot/server/) y
 [Despliegues autogestionados](/docs/deployment/). Elige después el
-[SDK PHP](/docs/polyglot/php/), [SDK Python](/docs/polyglot/python/) o
+[SDK Go](/docs/polyglot/go/), [SDK PHP](/docs/polyglot/php/),
+[SDK Python](/docs/polyglot/python/) o
 [SDK Rust](/docs/polyglot/rust/). Para activar la interfaz Waterline incorporada
 en un entorno autogestionado, consulta la
 [API de Server](/docs/polyglot/server-api-reference/) y
@@ -91,7 +84,9 @@ en un entorno autogestionado, consulta la
 La ruta admitida del modo integrado al modo servicio es una adopción gradual,
 no un traspaso en vivo del estado de ejecuciones en curso:
 
-- Sigue [Migración del modo integrado a Server](/docs/polyglot/embedded-to-server).
+- Sigue [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/) para los cambios en la aplicación, y
+  [Migración del modo integrado a Server](/docs/polyglot/embedded-to-server)
+  para la transición en Server.
 - Comprueba la versión, topología y capacidades con `GET /api/cluster/info`.
 - Registra workers con `POST /api/worker/register` y verifica que ejecutan los
   nombres de tipos estables elegidos.
@@ -112,7 +107,7 @@ Respeta estas tres reglas:
 
 ## Referencias relacionadas {#related-references}
 
-- [Instalación](/docs/installation)
+- [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/)
 - [Server](/docs/polyglot/server)
 - [SDK PHP](/docs/polyglot/php)
 - [Migración a Server](/docs/polyglot/embedded-to-server)

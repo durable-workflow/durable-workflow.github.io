@@ -1,6 +1,7 @@
 ---
 sidebar_position: 2
 title: 部署模式
+description: 以服务模式配合自托管 Server 运行 Durable Workflow，并了解嵌入式 Laravel 部署迁移到服务模式时会发生哪些变化。
 tags:
   - deployment
   - server
@@ -8,33 +9,27 @@ tags:
   - polyglot
 keywords:
   - Durable Workflow 部署模式
-  - 内嵌模式
   - 服务模式
+  - 从内嵌模式迁移
 ---
 
 # 部署模式 {#deployment-modes}
 
-Durable Workflow v2 有两种部署模式：
+Durable Workflow 以服务模式运行：应用和 Worker 通过 SDK 连接到[自托管 Server](/docs/polyglot/server/)，由 Server 管理持久状态。自 3.52.1 起，Server 内置操作界面 Waterline。使用 `DW_WATERLINE_ENABLED=true` 启用它。
 
-- **内嵌模式：** Laravel 应用安装 `durable-workflow/workflow` 包，直接管理运行时。
-
-自 3.52.1 起，Server 内置操作界面 Waterline。使用 `DW_WATERLINE_ENABLED=true` 启用它。内嵌应用则改为安装 Waterline Composer 包。
-
-本页帮助你决定由哪个部署管理工作流、规划模式切换，以及明确两种模式中必须保持一致的产品契约。
-
-Laravel 团队可以阅读专门的 [Laravel 采用与运行时迁移指南](/docs/laravel-adoption/)，了解 v1 到 v2、内嵌模式到服务模式的路径，包括已发布的 PHP SDK 桥接和 Laravel 测试 fake。
+嵌入式 Laravel 库（`durable-workflow/workflow`）曾让 Laravel 应用直接管理运行时，现已冻结：它只获得安全修复，不再添加新功能。要将现有应用从 Workflow v1 或嵌入式库迁移出来的 Laravel 团队，应按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)操作，其中包括已发布的 PHP SDK 桥接及其 Laravel 测试 fake。
 
 ## 选择服务模式运行时 {#choose-a-service-mode-runtime}
 
 | 运行时选择 | 谁运维持久状态 | 团队需要运行什么 | 从这里开始 |
 | --- | --- | --- | --- |
-| 自托管 Server | 团队自行部署、保护、扩容、备份和升级 Server 及其持久存储。 | Server、应用客户端，以及 PHP、Python 或 Rust Worker。需要时，启用 Server 内置的 Waterline UI。 | [自托管 Server](/docs/polyglot/server/) |
+| 自托管 Server | 团队自行部署、保护、扩容、备份和升级 Server 及其持久存储。 | Server、应用客户端，以及 Go、PHP、Python 或 Rust Worker。需要时，启用 Server 内置的 Waterline UI。 | [自托管 Server](/docs/polyglot/server/) |
 
 两种选择使用相同的客户端与 Worker 模型，区别在于运行时运维和凭据。
 
-## 相同的持久模型，不同的边界 {#same-durable-model-different-boundary}
+## 嵌入式部署迁移时会发生哪些变化 {#same-durable-model-different-boundary}
 
-内嵌模式和服务模式使用同一个 v2 内核。改变的是内核周围的托管、认证和传输边界。服务模式通过 HTTP+JSON 控制平面和 Worker 接口提供同一内核，无需强制使用 gRPC，也没有第二套执行机制。
+嵌入式库和服务模式使用同一个 v2 内核。现有嵌入式部署迁移到服务模式时，改变的是内核周围的托管、认证和传输边界。服务模式通过 HTTP+JSON 控制平面和 Worker 接口提供同一内核，无需强制使用 gRPC，也没有第二套执行机制。
 
 | 接口或职责 | 内嵌模式 | 服务模式 | 两种模式中的稳定契约 |
 | --- | --- | --- | --- |
@@ -48,30 +43,21 @@ Laravel 团队可以阅读专门的 [Laravel 采用与运行时迁移指南](/do
 | 运行时发现 | 应用可以在进程内或通过应用配置解析服务。 | Worker 和客户端必须指向明确的远程基础 URL。 | 两种模式都不应依赖共享 `APP_URL`、`APP_KEY`、localhost 假设或同容器发现。 |
 | 迁移边界 | 现有内嵌运行在原运行时继续执行。 | | 不会在模式之间自动实时迁移执行中的运行。导出用于审计和调试，不能用来导入执行中的状态。 |
 
-## 何时选择内嵌模式 {#choose-embedded-mode-when}
+## 服务模式入门 {#get-started}
 
-- Laravel 应用在一个部署中管理工作流代码、Worker 执行和操作访问。
-- 应用现有的队列和认证模型适合作为工作流操作边界。
-- 希望使用最小的自包含运行时，不需要与语言无关的 Worker 协议。
-- 运维人员可以将 Waterline 或宿主应用工具作为主要工作流操作界面。
+- 一个 Server 可以服务多个应用和团队。
+- Worker、控制平面调用方和运维人员可以使用任何受支持的语言。
+- 命名空间和认证令牌在客户端与工作流机制之间提供明确的远程边界。
+- API 入口、匹配与派发以及 Worker 可以在受支持的 [Server 角色拓扑](/docs/polyglot/server-role-topology)中独立扩容。
+- 内置于 Server 的 Waterline 是 Server 管理的命名空间的操作界面。
 
-从[内嵌安装](/docs/installation/)开始。
-
-## 何时选择服务模式 {#choose-service-mode-when}
-
-- 多个应用或团队需要共享一个工作流运行时。
-- Worker、控制平面调用方或运维人员使用多种语言。
-- 客户端和工作流机制之间需要明确的远程认证与命名空间边界。
-- 希望在受支持的 [Server 角色拓扑](/docs/polyglot/server-role-topology)中，独立扩容 API 入口、匹配与派发以及 Worker。
-- 希望将内置于 Server 的 Waterline 作为 Server 管理的命名空间的操作界面。
-
-自托管时，从 [Server](/docs/polyglot/server/) 和[自托管部署](/docs/deployment/)开始，然后选择 [PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/) 或 [Rust SDK](/docs/polyglot/rust/)。启用内置 Waterline UI 时，自托管运维人员可以参考 [Server API 参考](/docs/polyglot/server-api-reference/)和[监控](/docs/monitoring#built-in-waterline)。
+从[快速入门](/docs/quickstart/)开始，然后阅读 [Server](/docs/polyglot/server/) 和[自托管部署](/docs/deployment/)，再选择 [Go SDK](/docs/polyglot/go/)、[PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/) 或 [Rust SDK](/docs/polyglot/rust/)。启用内置 Waterline UI 时，自托管运维人员可以参考 [Server API 参考](/docs/polyglot/server-api-reference/)和[监控](/docs/monitoring#built-in-waterline)。
 
 ## 迁移到自托管服务模式的工具 {#migration-tooling-to-self-hosted-service-mode}
 
 从内嵌模式迁移到服务模式采用分阶段切换，不会实时移交执行中的状态：
 
-- 按照[内嵌到 Server 迁移](/docs/polyglot/embedded-to-server)执行逐步切换。
+- 按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)完成应用侧的修改，并按照[内嵌到 Server 迁移](/docs/polyglot/embedded-to-server)完成 Server 侧的切换。
 - 切换流量前，使用 `GET /api/cluster/info` 确认目标 Server 的构建、拓扑和能力契约。
 - 使用 `POST /api/worker/register` 和 Worker 协议，证明外部 Worker 能执行选定的稳定类型键。
 - 切换生产流量前，使用 `GET /api/system/operator-metrics`、`dw worker:list` 或 Waterline 操作视图，确认 Worker 注册及兼容 Worker 的覆盖情况。
@@ -85,7 +71,7 @@ Laravel 团队可以阅读专门的 [Laravel 采用与运行时迁移指南](/do
 
 ## 相关参考 {#related-references}
 
-- [安装](/docs/installation)
+- [将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)
 - [Server](/docs/polyglot/server)
 - [PHP SDK](/docs/polyglot/php)
 - [内嵌到 Server 迁移](/docs/polyglot/embedded-to-server)

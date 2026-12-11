@@ -4,6 +4,12 @@ sidebar_position: 8
 
 # Heartbeats
 
+:::caution Embedded Laravel library
+
+This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 Heartbeats let a long-running activity report that its current attempt is still alive.
 
 `heartbeat()` updates the currently claimed `activity_attempts` row with the heartbeat time and latest progress, mirrors the latest heartbeat onto the live activity execution, and renews that activity task's lease. It writes an `ActivityHeartbeatRecorded` history event only when progress changed, at most once per recording interval (see below). Waterline selected-run detail and history exports read the latest heartbeat and progress from the attempt row, and rebuild attempt status, task id, worker, lease, cancellation, and close timestamps from typed `ActivityStarted`, `ActivityHeartbeatRecorded`, `ActivityRetryScheduled`, `ActivityCompleted`, `ActivityFailed`, and `ActivityCancelled` history, with attempt rows as fallback for older data.

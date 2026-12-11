@@ -6,6 +6,12 @@ description: Conservez les obligations de compensation au-delà de l’exécutio
 
 # Portées de compensation {#compensation-scopes}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Ce guide décrit la compensation conservée dans les workflows Laravel intégrés qui utilisent `Workflow\V2\Workflow`. Une [saga](sagas.md) compense à l’intérieur de l’exécution qui l’a enregistrée. Une portée de compensation consigne chaque obligation dans un registre durable, de sorte que l’obligation peut encore être compensée après que cette exécution s’est terminée, a échoué ou a été annulée.
 
 Utilisez une portée lorsque l’annulation peut arriver tardivement, par exemple lorsqu’un workflow d’expédition s’est terminé et que sa commande est annulée plusieurs jours plus tard, ou lorsqu’une opération directe peut prendre effet sans renvoyer de résultat enregistré.

@@ -4,6 +4,12 @@ sidebar_position: 1
 
 # Publishing Config
 
+:::caution Embedded Laravel library
+
+This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 This will create a `workflows.php` configuration file in your `config` folder.
 
 ```bash

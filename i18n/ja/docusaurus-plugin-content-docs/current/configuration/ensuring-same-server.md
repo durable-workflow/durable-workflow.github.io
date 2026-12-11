@@ -15,6 +15,12 @@ keywords:
 
 # Worker の配置とアフィニティ {#worker-placement-and-affinity}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 キュー名はルーティングの境界であり、物理ホストへのアフィニティを保証しません。ワークフローやアクティビティの `$queue` は、タスクを取得できる Worker を制限しますが、そのキューをポーリングする互換性のある Worker ならどれでも受信できます。データを永続的な共有領域にも保存している場合を除き、通常のアクティビティ間で Worker のローカルファイルシステムを使ってデータを渡さないでください。
 
 ## 専用 Worker プールへのルーティング {#route-work-to-a-dedicated-worker-pool}

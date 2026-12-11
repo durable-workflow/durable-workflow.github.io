@@ -68,7 +68,8 @@ dw task-queue:list --output=json
 - 在工作流方法中保留编排决策
 - 将 I/O、随机性、网络调用和外部凭据放在活动中
 - 使用信号、更新、查询、定时器和消息流，避免以临时表或队列任务代替这些机制
-- 反复接收人工或 AI 输入时，遵循[消息流](./features/message-streams.md)契约
+- 反复接收的人工或 AI 输入通过信号或更新传递，持久输出通过
+  [工作流输出流](./polyglot/workflow-streams.md)传递
 
 这一边界比编程语言接口更重要。PHP 工作流类、`dw`、Python SDK 和外部 Worker 都应描述相同的控制平面操作。
 

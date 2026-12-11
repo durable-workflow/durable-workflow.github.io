@@ -4,6 +4,12 @@ sidebar_position: 2
 
 # Optionen {#options}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Beim Definieren von Workflows und Aktivitäten stehen verschiedene Optionen zur
 Verfügung. Dazu zählen die Zahl der Versuche vor einem Fehlschlag, Verbindung
 und Queue sowie die maximal zulässige Laufzeit in Sekunden.

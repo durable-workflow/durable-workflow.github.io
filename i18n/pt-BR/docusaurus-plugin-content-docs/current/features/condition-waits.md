@@ -4,6 +4,12 @@ sidebar_position: 6
 
 # Esperas por condição {#condition-waits}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 `await($condition, $conditionKey = null)` oferece esperas por condição seguras para replay. Use quando o predicado depender apenas do estado do workflow já derivado de entradas duráveis, como atualizações, resultados de atividades ou resultados de workflows filhos. Para obter diretamente o valor de um sinal externo nomeado, chame `await('name')`. Consulte [Sinais](./signals.md).
 
 As esperas por condição são acionadas por um método de atualização, em vez de métodos de sinal que alteram o estado:

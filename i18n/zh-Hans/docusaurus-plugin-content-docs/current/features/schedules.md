@@ -4,6 +4,12 @@ sidebar_position: 20
 
 # 调度 {#schedules}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 调度通过 cron 表达式周期性启动工作流运行。每项调度都是具名的持久实体，引擎在每次 tick 时评估是否应触发新运行。
 
 ## 创建调度 {#creating-a-schedule}

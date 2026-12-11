@@ -25,71 +25,6 @@ description: 选择有界轮询或回调信号，在工作流代码中持久等�
 
 启动工作流之前，先选择实例 ID，并保存经过身份验证的外部操作、命名空间、**公开工作流实例 ID**与已声明信号名称之间的映射。启动事务一旦提交，活动就可能立即提交外部任务。运行 ID 只标识单次运行，不能作为跨 continue-as-new 的稳定回调地址。验证回调身份，并在转发前检查保存的映射；不要信任任意请求自行提供的路由或身份字段。
 
-### 嵌入式 PHP 回调 {#embedded-php-callback}
-
-将 `services.jobs.url` 配置为供应商地址，将 `services.jobs.callback_url` 配置为应用经过身份验证的适配器地址。按供应商 API 调整示例中的 `/jobs` 请求：它必须快速确认受理并返回 `job_id`。实现供应商要求的身份验证，并限制请求时长。只有供应商确实遵守操作键时，它才有去重作用。
-
-```php
-use Illuminate\Support\Facades\Http;
-use Workflow\V2\Activity;
-use Workflow\V2\Attributes\Signal;
-use Workflow\V2\Attributes\Type;
-use Workflow\V2\Support\ActivityOptions;
-use Workflow\V2\Workflow;
-use function Workflow\V2\activity;
-use function Workflow\V2\await;
-
-#[Type('external.submit')]
-final class SubmitExternalJob extends Activity
-{
-    public function handle(string $workflowId, string $operationId): array
-    {
-        return Http::connectTimeout(2)->timeout(5)
-            ->withHeaders(['Idempotency-Key' => $operationId])
-            ->post(config('services.jobs.url').'/jobs', [
-                'workflow_id' => $workflowId,
-                'operation_id' => $operationId,
-                'signal' => 'job-completed',
-                'callback_url' => config('services.jobs.callback_url'),
-            ])->throw()->json();
-    }
-}
-
-#[Type('external-completion')]
-#[Signal('job-completed', [
-    ['name' => 'operationId', 'type' => 'string'],
-    ['name' => 'result', 'type' => 'array'],
-])]
-final class ExternalCompletion extends Workflow
-{
-    public function handle(string $operationId): array
-    {
-        $job = activity(SubmitExternalJob::class, new ActivityOptions(
-            maxAttempts: 1, startToCloseTimeout: 10, scheduleToCloseTimeout: 15,
-        ), $this->workflowId(), $operationId);
-
-        $received = await('job-completed', timeout: 10);
-        if ($received === null) {
-            return ['status' => 'timed_out', 'job_id' => $job['job_id']];
-        }
-        if ($received[0] !== $operationId) {
-            return ['status' => 'unexpected_operation'];
-        }
-        return ['status' => 'completed', 'result' => $received[1]];
-    }
-}
-```
-
-使用调用方选定的实例 ID，以及有限的单次运行和整体执行超时来启动。将 `ExternalCompletion` 注册到[经过身份验证的 Webhook](../features/webhooks.md)；应用的回调适配器可以将已验证输入转发到面向实例的信号路由：
-
-```bash
-curl -fsS -X POST "$APP_URL/webhooks/instances/external-job-42/signals/job-completed" \
-  -H "Authorization: $WEBHOOK_TOKEN" -H 'Content-Type: application/json' \
-  -d '{"arguments":["op-42",{"value":42}]}'
-```
-
-这里使用嵌入式 Webhook 的 `arguments` 格式，而不是 Server 的负载信封。供应商应调用应用经过身份验证的适配器，不应获得 Server 操作员或工作器凭据。
-
 ### Python 回调与条件 {#python-callback-and-condition}
 
 下面的活动只执行有时限的提交操作。在活动环境中配置 `JOB_API_URL`、`JOB_CALLBACK_URL` 和供应商身份验证。将两个定义都注册到 [Python 工作器](./python.md)。显式传入调用方已知的工作流实例 ID；此例没有假定工作流上下文存在并未提供的 ID 访问器。
@@ -168,11 +103,11 @@ await client.signal_workflow(
 
 供应商会重试回调，信号接纳后也可能发生网络错误。持久化应用操作或事件键及准确意图，在回调入口与业务处理中都做去重，并保留结果不确定的投递以便核对。Python 处理器只保留本次运行中每个操作的第一个结果；这不是跨运行去重或仅接纳一次的保证。不要仅因已发出请求就把不确定的转发标记为已处理。在原生 Server 3.9.2 及更高版本上，信号命令键让转发本身可以安全重试；见[重试转发的回调](#retry-a-forwarded-callback)。幂等请求头或仅一次活动尝试，本身都不能保证外部副作用只发生一次。
 
-先启动工作流，再按此方案提交外部任务。服务模式下，`start(use-existing)` 后接 `signal` 是**两个操作**，中间可能发生关闭竞态。在原生 Server 3.15.0 及更高版本上，[signal-with-start](./workflow-signals.md#signal-with-start) 会启动或复用运行，并在一个事务中记录信号。嵌入式 `signalWithStart` 是嵌入式的原子 API。
+先启动工作流，再按此方案提交外部任务。服务模式下，`start(use-existing)` 后接 `signal` 是**两个操作**，中间可能发生关闭竞态。在原生 Server 3.15.0 及更高版本上，[signal-with-start](./workflow-signals.md#signal-with-start) 会启动或复用运行，并在一个事务中记录信号。
 
 活动内保持的 HTTP/SSE 套接字并不持久：工作器或进程丢失时连接会结束，它占用活动槽位，重连还可能重复或遗漏外部事件。提交与回调仍会增加活动、信号和等待历史；执行并非免费或无限。需要持久的**工作流输出**时，请使用 [Workflow Streams](./workflow-streams.md) 及其持久化序列与游标契约，不要把传输连接当成存储。
 
-上述 PHP 和 Python 代码已在发布的 **Server 2.9.7 / Core 2.7.2** 与正常安装的 **Python SDK 2.6.1** 上执行。独立的 PostgreSQL 17.11 检查覆盖了提前回调、等待中回调、迟到拒绝，以及 Python 工作器缺席时接收回调、随后冷读取的 continue-as-new。嵌入式检查使用真实 Webhook 路由。这些是本方案的证据，不代表所有数据库、供应商身份验证、优雅关闭或原生运行时均已通过资格验证。[验证记录](https://github.com/durable-workflow/durable-workflow.github.io/issues/321#issuecomment-6292485315) 单独保留了未成功的原始尝试。
+上述 Python 代码已在发布的 **Server 2.9.7 / Core 2.7.2** 与正常安装的 **Python SDK 2.6.1** 上执行。独立的 PostgreSQL 17.11 检查覆盖了提前回调、等待中回调、迟到拒绝，以及 Python 工作器缺席时接收回调、随后冷读取的 continue-as-new。这些是本方案的证据，不代表所有数据库、供应商身份验证、优雅关闭或原生运行时均已通过资格验证。[验证记录](https://github.com/durable-workflow/durable-workflow.github.io/issues/321#issuecomment-6292485315) 单独保留了未成功的原始尝试。
 
 ### 重试转发的回调 {#retry-a-forwarded-callback}
 
@@ -202,53 +137,17 @@ except SignalFailed as failed:
 
 Continue-as-new 时，将已应用的修订号和已消费的待处理状态放入后继运行的参数。原生 Server 可以推迟切换，先交付租约期间收到的已声明信号。重放随后产生的任务，并带上新状态重新安排继续运行。新的原子接纳会选择当前后继运行。
 
-为接纳、交付、条件等待、计时器和活动预留历史容量。限制持续输入，并在负载下验证容量。用 `(实体, 修订)` 等键在目标系统中对外部效果去重。即使效果已成功，活动重试也可能再次发送外部请求。Laravel 实现请参阅[嵌入式方案](../features/debouncing.md)。
+为接纳、交付、条件等待、计时器和活动预留历史容量。限制持续输入，并在负载下验证容量。用 `(实体, 修订)` 等键在目标系统中对外部效果去重。即使效果已成功，活动重试也可能再次发送外部请求。
 
 ## 限制重试与历史增长 {#bound-retries-and-history}
 
-重试需要显式启用：PHP 活动默认只有一次尝试。例如设置 `maxAttempts: 3`、`backoff: [5, 30]`、`startToCloseTimeout: 10` 和 `scheduleToCloseTimeout: 90`，即可在有限延迟和原始总时间限制内进行三次远程尝试。对应的 Python 策略为 `ActivityRetryPolicy(max_attempts=3, backoff_seconds=[5, 30])`，单次尝试和活动总超时分别配置。成功返回“尚未就绪”不是失败，也不会触发重试。参见[失败与恢复](../failures-and-recovery.md)。
+显式设置有限的重试策略。在 Python 中，`ActivityRetryPolicy(max_attempts=3, backoff_seconds=[5, 30])` 会以有限延迟进行三次远程尝试，单次尝试和活动总超时另行配置。成功返回“尚未就绪”不是失败，也不会触发重试。参见[各 SDK 的活动选项](./activity-options.md)。
 
 当“尚未就绪”被明确表示为可重试结果，且工作流无需在检查之间运行时，适合使用重试。不要把无限重试当作隐藏的轮询循环。本地活动重试延迟的一致性由[重试契约议题](https://github.com/durable-workflow/.github/issues/219)跟踪；本文示例使用远程活动。
 
 ## 有计划地切换到新运行 {#roll-over-deliberately}
 
 这个可运行演示每次运行只检查一次，等待后将有限的剩余检查计数传给下一次运行。只需把活动中的模拟状态查询替换为真实的有界请求。即使达到检查次数上限，示例也会返回最后的状态；调用方必须检查 `ready`。
-
-### 嵌入式 PHP {#embedded-php}
-
-```php
-use Workflow\V2\Activity;
-use Workflow\V2\Support\ActivityOptions;
-use Workflow\V2\Workflow;
-use function Workflow\V2\activity;
-use function Workflow\V2\timer;
-use function Workflow\V2\continueAsNew;
-
-final class CheckDemoStatus extends Activity
-{
-    public function handle(int $remaining): array
-    {
-        return ['ready' => $remaining <= 1];
-    }
-}
-
-final class PollDemo extends Workflow
-{
-    public function handle(int $remaining = 2, int $intervalSeconds = 30): array
-    {
-        $status = activity(CheckDemoStatus::class, new ActivityOptions(
-            maxAttempts: 1, startToCloseTimeout: 10, scheduleToCloseTimeout: 15,
-        ), $remaining);
-        if ($status['ready'] || $remaining <= 1) {
-            return $status;
-        }
-        timer($intervalSeconds);
-        return continueAsNew($remaining - 1, $intervalSeconds);
-    }
-}
-```
-
-按照常规[嵌入式工作流设置](../installation.md)启动，并为单次运行和整个执行设置有限超时。
 
 ### 服务模式 Python Worker {#python-service-worker}
 
@@ -276,7 +175,7 @@ class PollDemo:
 
 在同一个 [Python Worker](./python.md)中注册 `PollDemo` 和 `check_status`，然后以参数 `[2, 30]` 以及有限的执行与运行超时启动。观察当前工作流实例以跟随其后继运行；绑定到特定运行的句柄仍然选择原来的运行。
 
-两个示例均已在发布的 Server **2.9.7 / Core 2.7.2** 和正常安装的 Python **2.6.1** 上以测试输入 `[2, 1]` 执行。两者都在两次运行中完成两次真实检查。Continue-as-new 重置单次运行的历史，增加运行与链接开销，并保留整个执行最初的截止时间。它不会提供无限生命周期。
+Python 示例已在发布的 Server **2.9.7 / Core 2.7.2** 和正常安装的 Python **2.6.1** 上以测试输入 `[2, 1]` 执行。它在两次运行中完成两次真实检查。Continue-as-new 重置单次运行的历史，增加运行与链接开销，并保留整个执行最初的截止时间。它不会提供无限生命周期。
 
 这里使用相对持久等待。`ctx.replay_now()`（Python SDK 2.15.0+）会随已消费的持久步骤前进，从 Python SDK 2.24.0 起在入口处也有值（参见[会前进的重放时钟](./python.md#advancing-replay-clock)）；重放稳定的历史预算读取仍属于单独的[预算](https://github.com/durable-workflow/workflow/issues/859)任务。本示例不根据 `ctx.now()` 或重新计算的历史长度分支。不要把 `DW_MAX_HISTORY_EVENTS` 当作强制执行的自动切换机制：[Server #504](https://github.com/durable-workflow/server/issues/504) 正在跟踪这一缺口。
 
@@ -294,4 +193,4 @@ class PollDemo:
 | 一个活动发送两个被接受的心跳 | 共8个：3个活动事件、2个心跳事件，以及3个生命周期事件 |
 | 两次成功检查之间使用一个定时器 | 共11个：6个活动事件、2个定时器事件，以及3个生命周期事件 |
 
-切换示例在 Python 的两次运行中记录了 **8 + 5** 个事件，在 PHP 中记录了 **8 + 6** 个；PHP 还会为后继运行记录 `StartAccepted`。这些是实测的操作与运行开销，不是通用事件总数、计费单位或性能结果。其他命令、失败、取消以及运行时接纳元数据可能增加事件。请检查每次运行的历史、已保留的尝试策略和原始截止时间，而不要仅按循环次数估算增长。精确观察及失败的验证程序记录保留在[资格验证记录](https://github.com/durable-workflow/durable-workflow.github.io/issues/283#issuecomment-6288504564)中。
+切换示例在 Python 的两次运行中记录了 **8 + 5** 个事件。这些是实测的操作与运行开销，不是通用事件总数、计费单位或性能结果。其他命令、失败、取消以及运行时接纳元数据可能增加事件。请检查每次运行的历史、已保留的尝试策略和原始截止时间，而不要仅按循环次数估算增长。精确观察及失败的验证程序记录保留在[资格验证记录](https://github.com/durable-workflow/durable-workflow.github.io/issues/283#issuecomment-6288504564)中。

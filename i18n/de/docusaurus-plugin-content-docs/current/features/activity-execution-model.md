@@ -17,6 +17,12 @@ keywords:
 
 # Ausführungsmodell für Aktivitäten {#activity-execution-model}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Die Unterstützung durch Service-Worker und die bei fehlenden Fähigkeiten sicher
 ablehnende Aushandlung über PHP, Python und Rust hinweg beschreibt die
 Unterstützungsmatrix [Portable Worker-Affinität](/docs/polyglot/portable-worker-affinity)

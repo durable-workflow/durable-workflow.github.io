@@ -14,6 +14,12 @@ keywords:
 
 # Continuar como novo {#continue-as-new}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 O padrão **Continuar como novo** permite que um workflow em execução reinicie a si mesmo com novos argumentos.
 Isso é útil quando você precisa:
 

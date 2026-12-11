@@ -79,8 +79,8 @@ When editing workflow code, preserve the durable boundary:
 - put I/O, randomness, network calls, and external credentials in activities
 - use signals, updates, queries, timers, and message streams instead of ad hoc
   tables or queue jobs
-- keep repeated human or AI input on the
-  [Message Streams](./features/message-streams.md) contract
+- keep repeated human or AI input on signals or updates, and durable output on
+  [Workflow Streams](./polyglot/workflow-streams.md)
 
 That boundary matters more than the language surface. PHP workflow classes,
 `dw`, the Python SDK, and external workers should all describe the same control

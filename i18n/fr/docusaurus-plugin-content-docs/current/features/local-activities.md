@@ -16,6 +16,12 @@ keywords:
 
 # Activités locales {#local-activities}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Les activités locales sont la primitive v2 pour les activités courtes devant
 s’exécuter dans le processus du worker qui exécute actuellement la tâche de workflow.
 Elles préservent les nouvelles tentatives, délais d’expiration, battements,

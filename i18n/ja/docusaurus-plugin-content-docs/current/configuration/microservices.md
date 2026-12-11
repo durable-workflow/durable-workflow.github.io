@@ -4,6 +4,12 @@ sidebar_position: 5
 
 # マイクロサービス {#microservices}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 ワークフローは複数の Laravel アプリケーションをまたいで実行できます。一方のアプリでワークフローを、もう一方でアクティビティを定義します。両者でデータベースとキューを共有し、それぞれで `queue:work` プロセスを実行します。
 
 ## データベースとキューの共有 {#shared-database-and-queue}

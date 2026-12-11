@@ -21,6 +21,12 @@ keywords:
 
 # Workflows idempotentes y deterministas: ¿en qué se diferencian? {#idempotent-vs-deterministic-workflows-whats-the-difference}
 
+:::caution Biblioteca Laravel integrada
+
+Los conceptos de esta página se aplican a todos los SDK. Sus ejemplos usan la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 **Un comportamiento determinista toma las mismas decisiones cuando recibe las mismas entradas y el mismo historial. Un comportamiento idempotente produce el mismo efecto previsto tanto si una operación se ejecuta una vez como si se ejecuta varias.** El determinismo hace predecible una ejecución. La idempotencia hace seguras las ejecuciones repetidas. Ninguna de estas propiedades implica la otra.
 
 | Pregunta | Determinista | Idempotente |

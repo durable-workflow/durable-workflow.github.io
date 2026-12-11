@@ -4,6 +4,12 @@ sidebar_position: 10
 
 # Funktionsweise {#how-it-works}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Durable Workflow verwendet Laravel-Queue-Jobs und ereignisbasierte Speicherung, um dauerhaft fortsetzbare Coroutinen zu erzeugen. Workflows pausieren über Fiber-basierte Hilfsfunktionen, deren Schritte durch Replay rekonstruiert werden können.
 
 ## Laufzeitumgebung {#runtime}

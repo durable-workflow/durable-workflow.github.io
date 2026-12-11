@@ -14,6 +14,12 @@ keywords:
 
 # Échecs et reprise {#failures-and-recovery}
 
+:::caution Bibliothèque Laravel embarquée
+
+Certaines sections de cette page portent sur la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Avant d’analyser un échec, gardez à l’esprit le contrat d’exécution :
 
 - les tâches de workflow reprennent en relisant l’historique validé

@@ -4,6 +4,12 @@ sidebar_position: 16
 
 # Annuler et arrêter de force {#cancel-and-terminate}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 Ce guide couvre l’API Laravel intégrée `Workflow\V2\WorkflowStub`. Pour les
 clients et workers en mode service, consultez le
 [guide du SDK PHP](https://php.durable-workflow.com/), la

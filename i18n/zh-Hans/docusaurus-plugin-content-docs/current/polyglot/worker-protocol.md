@@ -51,7 +51,7 @@ $summary = WorkerProtocolVersion::describe();
 - `query_tasks`：服务器为外部运行时路由的工作流查询任务。
 - `non_retryable_failures`：工作流和活动的失败元数据支持。
 
-轮询前，每个 Worker 必须通过 `POST /api/worker/register` 注册命名空间、任务队列、运行时、支持的类型键和本地容量。[命名空间、认证与 Worker 注册](/docs/polyglot/namespace-auth-workers)参考规定了注册负载和按角色限定权限的认证契约。这些操作背后的就绪任务发现和租约分配契约见[任务匹配与派发](/docs/polyglot/task-matching-dispatch)。多个持久步骤间的活动亲和性见 [Worker 会话](/docs/features/worker-sessions)。
+轮询前，每个 Worker 必须通过 `POST /api/worker/register` 注册命名空间、任务队列、运行时、支持的类型键和本地容量。[命名空间、认证与 Worker 注册](/docs/polyglot/namespace-auth-workers)参考规定了注册负载和按角色限定权限的认证契约。这些操作背后的就绪任务发现和租约分配契约见[任务匹配与派发](/docs/polyglot/task-matching-dispatch)。多个持久步骤间的活动亲和性见[服务模式支持矩阵](/docs/polyglot/portable-worker-affinity/)中的 Worker 会话。
 
 ## 执行语义 {#execution-semantics}
 
@@ -444,8 +444,6 @@ Worker 在解码前读取 `payload_codec`，确认它是 `avro`。无法识别�
 服务器原样存储 blob，并为运行标记 `avro` 编解码器。
 
 编解码器存储在 `WorkflowRun` 上，并**在运行的整个生命周期中传播**：活动参数、结果、信号和更新参数，以及子工作流输入都采用 Avro 编码。
-
-嵌入式或包内启动（通过 PHP `WorkflowStub::make(...)->start(...)` 启动工作流，而非 HTTP API）也按最终 v2 仅支持 Avro 的编解码器契约解析新运行默认值。
 
 ## 解析桥接服务 {#resolving-the-bridges}
 

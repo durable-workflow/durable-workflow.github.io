@@ -4,6 +4,12 @@ sidebar_position: 9
 
 # 子工作流 {#child-workflows}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 当前 `Workflow\V2` 通过顺序编写的 `child()` 调用，以及 `all([...])` 扇入屏障支持持久子工作流。屏障可以仅包含子工作流、混合活动，或嵌套在更大的 `all([...])` 组中。父工作流因此可持久地调度一个或多个子工作流并等待其结果，无需让父进程持续存活。
 
 子运行仍是普通工作流运行，有自己的工作流实例 ID 和运行 ID。它之所以成为子工作流，是因为存在回到父运行的持久链接，以及由父工作流为此次调用发出的稳定 `child_call_id`。

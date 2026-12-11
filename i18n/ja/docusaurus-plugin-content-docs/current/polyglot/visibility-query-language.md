@@ -137,18 +137,8 @@ fi
 | `Attempt IN ()`, `Attempt = 1 AND` | 空でないリスト、または完全な述語を指定します。 |
 | `DueAt > "tomorrow"` | 具体的なタイムスタンプを送ります。 |
 
-## Embedded モードと Waterline {#mode-support}
+## Waterline {#mode-support}
 
-Embedded Workflow 2.45.0 では、`WorkflowVisibilityQuery` を使って単一の名前空間の実行を一覧表示できます。型は `workflows.v2.visibility_search_attribute_types` に名前空間ごとに指定します。保存済みの値の型がそろっている場合は、その型も使用できます。
-
-```php
-use Workflow\V2\Support\WorkflowVisibilityQuery;
-
-$runs = app(WorkflowVisibilityQuery::class)
-    ->query('default', 'Status = Failed AND Amount > 1000')
-    ->paginate(25);
-```
-
-Waterline 2.24.0 では、ワークフロー一覧のフィルターを開き、**Visibility Query** に式を入力します。ビューを保存すると、ほかのフィルターと一緒に式を再利用できます。Embedded モードでこのフィールドを使うには Workflow 2.45.0 が必要です。サービスモードでは、選択した名前空間の式を Waterline が Server に送信します。
+Waterline 2.24.0 では、ワークフロー一覧のフィルターを開き、**Visibility Query** に式を入力します。ビューを保存すると、ほかのフィルターと一緒に式を再利用できます。Waterline は、選択した名前空間の式を Server に送信します。
 
 この参考は[公開済みネイティブパーサーと単体テスト](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility_query.rs)、[HTTP ページング実装](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/src/runtime/visibility.rs)、[一覧 API テスト](https://github.com/durable-workflow/server/blob/b6e04ce7e679464e91f6ceae83310d3bb3204092/rust/tests/execution/visibility.rs)に基づきます。

@@ -20,7 +20,7 @@ keywords:
 
 Este guia define o contrato operacional do Durable Workflow v2. Use-o para decidir quais diagnósticos bloqueiam uma implantação e quais são indicativos, quais dados de filas pertencem ao Waterline ou à telemetria dos workers, como verificar reconstruções e exportações e quais topologias são documentadas.
 
-Estes procedimentos de implantação e recuperação se aplicam ao Laravel incorporado e ao Server autogerenciado. Os clientes operam clientes e workers dos SDKs pela URL de seu namespace.
+Estes procedimentos de implantação e recuperação se aplicam ao Server autogerenciado e a aplicações Laravel embutidas existentes. A biblioteca embutida está congelada: para migrar uma aplicação para o Server, siga [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/). Os clientes operam clientes e workers dos SDKs pela URL de seu namespace.
 
 ## Interfaces de referência oficial {#source-of-truth-surfaces}
 

@@ -16,6 +16,12 @@ keywords:
 
 # Lokale Aktivitäten {#local-activities}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Lokale Aktivitäten sind das v2-Primitiv für kurze Aktivitätsarbeit im
 Workflow-Worker-Prozess, der gerade die Workflow-Aufgabe ausführt. Sie erhalten
 die Semantik für Aktivitätswiederholungen, Timeouts, Heartbeats, Abbruch,

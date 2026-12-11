@@ -73,9 +73,9 @@ ctx.close_workflow_stream("progress", None)?;
 | Python | 使用配置的外部存储驱动上传、校验完整性、缓存、获取及解码外部 Avro 信封。未配置驱动时，调用方可以追加或检查不透明的 `payload_reference`。 |
 | Rust | 追加并返回不透明引用及其元数据。当前 Rust SDK 不声明支持外部存储驱动。 |
 
-## 工作流输出流与嵌入式 MessageStream {#workflow-streams-and-embedded-messagestream}
+## 从嵌入式 MessageStream 迁移 {#workflow-streams-and-embedded-messagestream}
 
-行为一致的地方采用一致的名称，但两种模型不能互换。
+如果你正在[将嵌入式 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)，请注意：行为一致的地方采用一致的名称，但两种模型不能互换。
 
 | 概念 | 服务模式工作流输出流 | 嵌入式 Laravel MessageStream |
 | --- | --- | --- |

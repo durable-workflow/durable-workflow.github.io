@@ -33,7 +33,7 @@ Durable Workflow v2 は、人が永続実行モデルを学び、繰り返しの
 
 ## ローカル MCP インターフェース {#local-mcp-surface}
 
-[サンプルアプリの組み込みギャラリー](/docs/sample-app#embedded-laravel-gallery)は `/mcp/workflows` に Laravel MCP サーバーを公開しています。これはローカルでの v2 ワークフロー開発における AI クライアント連携のリファレンスです。専用の [MCP ワークフローインターフェース](/docs/mcp-workflows) ページで、エンドポイント、ツール群、安全なスモークテスト用ワークフロー、レポート形式を定義しています。
+凍結された[サンプルアプリの組み込みギャラリー](/docs/sample-app#embedded-laravel-gallery)は `/mcp/workflows` に Laravel MCP サーバーを公開しています。専用の [MCP ワークフローインターフェース](/docs/mcp-workflows) ページで、エンドポイント、ツール群、安全なスモークテスト用ワークフロー、レポート形式を定義しています。
 
 MCP サーバーは UI のスクレイピングではなく、構造化されたワークフロー操作をエージェントに提供します。
 
@@ -46,7 +46,7 @@ MCP サーバーは UI のスクレイピングではなく、構造化された
 
 認証情報なしのスモークテストには `simple` または `elapsed` を使ってください。外部認証情報を使うワークフローは、ローカル環境に必要なキーを配置した後でのみ使用します。
 
-エージェントが繰り返し AI 入力や人間の入力を受けるワークフローを編集する場合は、v2 の[メッセージストリーム](/docs/features/message-streams)契約を参照させてください。安定した記述パターンは `Workflow::inbox()` / `Workflow::outbox()` / `MessageStream` です。`MessageService`、`WorkflowMessage`、カーソル行への直接書き込みはランタイム内部の処理であり、サンプルコードのパターンではありません。
+エージェントが繰り返し AI 入力や人間の入力を受けるワークフローを編集する場合は、選択した SDK の公開 API を通じて、入力にはシグナルまたは更新を、永続的な出力には [Workflow Streams](/docs/polyglot/workflow-streams/) を使うよう指示してください。
 
 ## コマンドと診断の契約 {#command-and-diagnostic-contracts}
 

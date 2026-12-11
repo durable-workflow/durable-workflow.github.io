@@ -4,6 +4,12 @@ sidebar_position: 17
 
 # 検索属性 {#search-attributes}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 検索属性は、実行中いつでも upsert できる型付き・索引付きのキーと値です。開始時に1度だけ設定する可視化ラベルと異なり、進行に合わせて更新できます。状態、顧客識別子、その他の実行中に変化する運用者向けメタデータの追跡に適しています。
 
 ## 検索属性の upsert {#upserting-search-attributes}

@@ -100,10 +100,11 @@ outro transporte:
 | Python | Usa o driver de armazenamento externo configurado para fazer upload, verificar a integridade, armazenar em cache, buscar e decodificar um envelope Avro externo. Sem um driver, os chamadores podem acrescentar ou inspecionar uma `payload_reference` opaca. |
 | Rust | Acrescenta e retorna uma referência opaca e seus metadados. O SDK Rust atual não declara suporte a um driver de armazenamento externo. |
 
-## Workflow Streams e MessageStream embarcado {#workflow-streams-and-embedded-messagestream}
+## Vindo do MessageStream embarcado {#workflow-streams-and-embedded-messagestream}
 
-Os nomes se alinham onde o comportamento se alinha, mas os modelos não são
-intercambiáveis.
+Se você está [migrando uma aplicação Laravel embarcada para o modo de serviço](/docs/laravel-adoption/),
+observe que os nomes se alinham onde o comportamento se alinha, mas os modelos
+não são intercambiáveis.
 
 | Conceito | Workflow Stream no modo de serviço | MessageStream embarcado no Laravel |
 | --- | --- | --- |

@@ -200,7 +200,7 @@ Esses valores controlam os prazos de long polling, a coordenação de despertar,
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` | `5` | Máximo de tarefas de workflow expiradas recuperadas em cada passagem. | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_SCAN_LIMIT` |
 | `DW_EXPIRED_WORKFLOW_TASK_RECOVERY_TTL_SECONDS` | `5` | Mínimo de segundos entre passagens de recuperação de tarefas expiradas por fila. | `WORKFLOW_SERVER_EXPIRED_WORKFLOW_TASK_RECOVERY_TTL_SECONDS` |
 
-A execução sticky não tem variáveis de ambiente próprias na imagem do Server. Consulte [Execução sticky](/docs/features/sticky-execution) para conhecer o ciclo de vida do cache sticky, os campos do protocolo dos workers, os modos de replay e os diagnósticos.
+A execução sticky não tem variáveis de ambiente próprias na imagem do Server. Consulte a [matriz de suporte do modo de serviço](/docs/polyglot/portable-worker-affinity/) para a execução sticky em cada SDK.
 
 Exemplo de configuração específica de admissão:
 

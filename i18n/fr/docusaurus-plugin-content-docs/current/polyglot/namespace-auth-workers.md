@@ -124,9 +124,7 @@ Pour l'audit, les réponses de commandes et les métadonnées liées des command
 et de l'historique exposent le principal enregistré. La commande persistée le
 stocke dans `context.principal`, distinct des arguments du signal et de la
 valeur renvoyée par l'attente d'un signal nommé dans le workflow. L'absence de
-métadonnées de principal ne prouve pas l'identité d'un expéditeur. Consultez
-l'[exemple de signal embarqué](/docs/features/signals#sender-identity-and-authorization)
-pour un contrôle de politique Laravel et le contexte de commande côté hôte.
+métadonnées de principal ne prouve pas l'identité d'un expéditeur.
 
 Utilisez des [jetons de principal nommé](/docs/polyglot/server-config-reference#authentication)
 si les pistes d'audit nécessitent des sujets d'acteur stables. Un jeton de rôle

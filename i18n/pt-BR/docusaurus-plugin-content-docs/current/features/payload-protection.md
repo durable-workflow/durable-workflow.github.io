@@ -7,6 +7,12 @@ tags:
 
 # Proteja os payloads de workflows
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 No Laravel integrado, use `withPayloadProtection()` para ativar a proteção em cada workflow. A aplicação usa criptografia autenticada para proteger valores Avro duráveis antes de gravá-los. Cada quadro contém o ID da chave usada. Os clientes e os workers de fila obtêm as chaves do provedor da aplicação para o namespace.
 
 Use o V2 de Workflow 2.46.0 ou posterior, o PHP com `ext-sodium` e a fila e o banco de dados do [guia de início rápido do Laravel](../quickstart.md).

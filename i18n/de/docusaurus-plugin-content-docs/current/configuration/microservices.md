@@ -4,6 +4,12 @@ sidebar_position: 5
 
 # Microservices {#microservices}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Workflows können sich über mehrere Laravel-Anwendungen erstrecken. Eine
 Anwendung definiert Workflows, eine andere Aktivitäten. Beide teilen sich eine
 Datenbank und eine Queue und führen jeweils einen eigenen `queue:work`-Prozess

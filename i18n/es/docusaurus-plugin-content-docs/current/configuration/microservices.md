@@ -4,6 +4,12 @@ sidebar_position: 5
 
 # Microservicios {#microservices}
 
+:::caution Biblioteca Laravel integrada
+
+Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+
+:::
+
 Los workflows pueden abarcar varias aplicaciones Laravel. Una define los workflows y otra las actividades. Ambas comparten una base de datos y una cola, y cada una ejecuta su propio proceso `queue:work`.
 
 ## Base de datos y cola compartidas {#shared-database-and-queue}

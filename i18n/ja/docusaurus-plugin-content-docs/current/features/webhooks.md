@@ -4,6 +4,12 @@ sidebar_position: 13
 
 # Webhook {#webhooks}
 
+:::caution Laravel 組み込みライブラリ
+
+このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+
+:::
+
 外部システムがワークフローを開始し、動的にシグナルを送れる Webhook を提供します。外部サービス、API、自動化ツールと統合できます。
 
 ## Webhook の有効化 {#enabling-webhooks}

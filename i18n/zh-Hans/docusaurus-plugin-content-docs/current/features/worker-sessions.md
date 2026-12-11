@@ -17,6 +17,12 @@ keywords:
 
 # Worker 会话 {#worker-sessions}
 
+:::caution 嵌入式 Laravel 库
+
+本页部分章节介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 Worker 会话是 v2 的活动亲和性原语。多个持久活动步骤必须复用进程本地状态、GPU 内存、挂载文件系统或其他 Worker 本地资源时，使用会话。
 
 ## 契约概要 {#contract-summary}

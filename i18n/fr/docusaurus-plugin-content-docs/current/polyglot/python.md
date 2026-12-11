@@ -1105,13 +1105,13 @@ Ces API sont déterministes lorsqu'elles existent, mais ne partagent pas une mê
 
 | Surface d'écriture | Appels répétés et étapes durables | Successeur continue-as-new |
 | --- | --- | --- |
-| PHP intégré `Workflow::now()` | Commence à l'heure de début du run et avance vers l'heure enregistrée de l'événement consommé par la relecture. Voir [temps du workflow](../features/timers.md#reading-deterministic-time). | Commence avec le nouveau run, puis avance au fil de ses propres événements consommés. |
 | PHP en mode service `WorkflowContext::replayNow()` | Renvoie l'heure enregistrée aux étapes prises en charge. | Commence au début propre du run successeur. |
 | Python `ctx.now()` | Fixe l'heure de début persistée de ce run, même après un temporisateur ou une activité. | Utilise l'ancrage initial du run successeur. |
 | Python `ctx.replay_now()` | Commence au début du run et avance jusqu'à l'heure enregistrée de chaque étape consommée prise en charge. Voir [Horloge de replay qui avance](#advancing-replay-clock). | Commence au début propre du run successeur. |
 | Rust en mode service `WorkflowContext::replay_now()` | Renvoie l'heure enregistrée aux étapes prises en charge. | Commence au début propre du run successeur. |
 
-Les horloges du mode service partagent un contrat. `Workflow::now()` intégré passe aussi à l'heure enregistrée d'une étape en ligne comme un effet
+Les horloges du mode service partagent un contrat. Si vous portez un workflow depuis
+la bibliothèque Laravel intégrée, notez que son `Workflow::now()` passe aussi à l'heure enregistrée d'une étape en ligne comme un effet
 de bord, là où les horloges du mode service signalent l'heure comme
 indisponible ; une telle lecture n'est donc pas portable (voir
 [Les lectures d'horloge après une étape en ligne ne sont pas portables](#inline-step-clock-reads)).
@@ -1126,8 +1126,7 @@ que de supposer que chaque assistant d'horloge se comporte de la même façon.
 
 Un horodatage de workflow n'est pas une clé d'ordre des événements. Tous les
 événements Python horodatés avec `ctx.now()` peuvent avoir la même heure.
-Utilisez les [offsets des Workflow Streams](./workflow-streams.md), la
-[séquence de l'outbox intégrée](../features/message-streams.md) appropriée ou un
+Utilisez les [offsets des Workflow Streams](./workflow-streams.md) ou un
 compteur déterministe local au workflow. Associez un compteur local au run à
 `run_id` ; transmettez-le explicitement via continue-as-new si l'application
 a besoin d'une séquence logique unique. Les horodatages ne donnent pas d'ordre

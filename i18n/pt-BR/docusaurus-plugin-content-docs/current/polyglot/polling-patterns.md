@@ -25,71 +25,6 @@ Quando o sistema externo puder notificá-lo, envie o trabalho em uma atividade c
 
 Escolha o ID da instância e salve a relação entre a operação externa autenticada, o namespace, o **ID público da instância do workflow** e o nome do sinal declarado antes de iniciar o workflow. A atividade pode enviar o trabalho assim que o início for confirmado. Um ID de run identifica apenas aquele run; ele não é um endereço estável para callbacks após continue-as-new. Autentique o callback e confira a relação salva antes de encaminhá-lo; não confie em campos de identidade ou roteamento de uma requisição arbitrária.
 
-### Callback PHP embutido {#embedded-php-callback}
-
-Configure `services.jobs.url` para o provedor e `services.jobs.callback_url` para o adaptador autenticado da aplicação. Adapte a requisição `/jobs` à API do provedor: ela deve confirmar o envio rapidamente e retornar `job_id`. Implemente a autenticação específica do provedor e limite a duração da requisição. A chave da operação só ajuda a deduplicar se o provedor realmente a respeitar.
-
-```php
-use Illuminate\Support\Facades\Http;
-use Workflow\V2\Activity;
-use Workflow\V2\Attributes\Signal;
-use Workflow\V2\Attributes\Type;
-use Workflow\V2\Support\ActivityOptions;
-use Workflow\V2\Workflow;
-use function Workflow\V2\activity;
-use function Workflow\V2\await;
-
-#[Type('external.submit')]
-final class SubmitExternalJob extends Activity
-{
-    public function handle(string $workflowId, string $operationId): array
-    {
-        return Http::connectTimeout(2)->timeout(5)
-            ->withHeaders(['Idempotency-Key' => $operationId])
-            ->post(config('services.jobs.url').'/jobs', [
-                'workflow_id' => $workflowId,
-                'operation_id' => $operationId,
-                'signal' => 'job-completed',
-                'callback_url' => config('services.jobs.callback_url'),
-            ])->throw()->json();
-    }
-}
-
-#[Type('external-completion')]
-#[Signal('job-completed', [
-    ['name' => 'operationId', 'type' => 'string'],
-    ['name' => 'result', 'type' => 'array'],
-])]
-final class ExternalCompletion extends Workflow
-{
-    public function handle(string $operationId): array
-    {
-        $job = activity(SubmitExternalJob::class, new ActivityOptions(
-            maxAttempts: 1, startToCloseTimeout: 10, scheduleToCloseTimeout: 15,
-        ), $this->workflowId(), $operationId);
-
-        $received = await('job-completed', timeout: 10);
-        if ($received === null) {
-            return ['status' => 'timed_out', 'job_id' => $job['job_id']];
-        }
-        if ($received[0] !== $operationId) {
-            return ['status' => 'unexpected_operation'];
-        }
-        return ['status' => 'completed', 'result' => $received[1]];
-    }
-}
-```
-
-Inicie com um ID de instância escolhido pelo chamador e timeouts finitos para o run e para toda a execução. Registre `ExternalCompletion` com [webhooks autenticados](../features/webhooks.md); o adaptador pode encaminhar a entrada validada à rota de sinal direcionada à instância:
-
-```bash
-curl -fsS -X POST "$APP_URL/webhooks/instances/external-job-42/signals/job-completed" \
-  -H "Authorization: $WEBHOOK_TOKEN" -H 'Content-Type: application/json' \
-  -d '{"arguments":["op-42",{"value":42}]}'
-```
-
-Esse é o formato `arguments` do webhook embutido, não o envelope de payload do Server. O provedor deve chamar o adaptador autenticado da aplicação, sem receber credenciais de operador ou de worker do Server.
-
 ### Callback e condição em Python {#python-callback-and-condition}
 
 A atividade abaixo realiza apenas o envio limitado. Configure `JOB_API_URL`, `JOB_CALLBACK_URL` e a autenticação do provedor no ambiente dela. Registre ambas as definições no [worker Python](./python.md). Passe explicitamente o ID da instância conhecido pelo chamador; este exemplo não inventa um acesso ao ID no contexto do workflow.
@@ -168,11 +103,11 @@ Isso chama `POST /api/workflows/{workflowId}/signal/{signalName}` do Server usan
 
 Provedores repetem callbacks, e um erro de rede pode ocorrer após a admissão do sinal. Persista a chave da operação/evento e a intenção exata, deduplique na entrada do callback e no processamento de negócio e mantenha entregas incertas para reconciliação. O manipulador Python mantém o primeiro resultado por operação neste run; isso não garante deduplicação entre runs nem admissão única. Não marque um encaminhamento incerto como processado só porque a requisição foi enviada. No Server nativo 3.9.2 e posteriores, uma chave de comando de sinal torna o próprio encaminhamento seguro para repetir; consulte [repetir um callback encaminhado](#retry-a-forwarded-callback). Um cabeçalho de idempotência ou uma única tentativa de atividade, isoladamente, não garante efeitos externos únicos.
 
-Inicie o workflow antes que esta receita envie o trabalho. Em modo serviço, `start(use-existing)` seguido de `signal` são **duas operações**, sujeitas a uma corrida com o fechamento. No Server nativo 3.15.0 ou posterior, o [signal-with-start](./workflow-signals.md#signal-with-start) inicia ou reutiliza a execução e registra o sinal em uma única transação. O `signalWithStart` embutido é a API atômica do modo embarcado.
+Inicie o workflow antes que esta receita envie o trabalho. Em modo serviço, `start(use-existing)` seguido de `signal` são **duas operações**, sujeitas a uma corrida com o fechamento. No Server nativo 3.15.0 ou posterior, o [signal-with-start](./workflow-signals.md#signal-with-start) inicia ou reutiliza a execução e registra o sinal em uma única transação.
 
 Um socket HTTP/SSE mantido dentro de uma atividade não é durável: perder o worker ou processo o encerra, ele ocupa um slot de atividade e a reconexão pode repetir ou perder eventos externos. Envio e callbacks continuam acrescentando histórico de atividade, sinal e espera; a execução não é gratuita nem ilimitada. Para **saída durável do workflow**, use [Workflow Streams](./workflow-streams.md) e seu contrato persistido de sequência/cursor, em vez de tratar uma conexão de transporte como armazenamento.
 
-O código PHP e Python foi executado com **Server 2.9.7 / Core 2.7.2** publicado e **SDK Python 2.6.1** instalado normalmente. Controles separados no PostgreSQL 17.11 cobriram callbacks antecipados e durante a espera, recusa tardia e continue-as-new com callback enquanto o worker Python estava ausente, seguido de leitura a frio. Os controles embutidos usaram a rota real do webhook. Isso comprova a receita, não todas as bases, autenticação do provedor, desligamento gracioso ou runtime nativo. O [registro de qualificação](https://github.com/durable-workflow/durable-workflow.github.io/issues/321#issuecomment-6292485315) preserva separadamente os originais malsucedidos.
+O código Python acima foi executado com **Server 2.9.7 / Core 2.7.2** publicado e **SDK Python 2.6.1** instalado normalmente. Controles separados no PostgreSQL 17.11 cobriram callbacks antecipados e durante a espera, recusa tardia e continue-as-new com callback enquanto o worker Python estava ausente, seguido de leitura a frio. Isso comprova a receita, não todas as bases, autenticação do provedor, desligamento gracioso ou runtime nativo. O [registro de qualificação](https://github.com/durable-workflow/durable-workflow.github.io/issues/321#issuecomment-6292485315) preserva separadamente os originais malsucedidos.
 
 ### Repetir um callback encaminhado {#retry-a-forwarded-callback}
 
@@ -202,53 +137,17 @@ No workflow, acumule a maior revisão entregue que ainda não foi aplicada. Cada
 
 Ao executar continue-as-new, leve a revisão aplicada e o estado pendente já consumido nos argumentos da sucessora. O Server nativo pode adiar a transição para entregar um sinal declarado que chegou durante a concessão da tarefa. Reproduza a tarefa resultante e inclua o novo estado ao preparar a continuação novamente. Uma nova admissão atômica então seleciona a sucessora atual.
 
-Reserve histórico para admissão, entrega, esperas, temporizadores e atividades. Limite entradas contínuas e valide o orçamento sob carga. Use uma chave como `(entidade, revisão)` para deduplicar efeitos externos no destino. Uma nova tentativa da atividade pode repetir uma solicitação após um efeito bem-sucedido. A [receita embarcada](../features/debouncing.md) mostra a implementação em Laravel.
+Reserve histórico para admissão, entrega, esperas, temporizadores e atividades. Limite entradas contínuas e valide o orçamento sob carga. Use uma chave como `(entidade, revisão)` para deduplicar efeitos externos no destino. Uma nova tentativa da atividade pode repetir uma solicitação após um efeito bem-sucedido.
 
 ## Limite tentativas e histórico {#bound-retries-and-history}
 
-As repetições precisam ser habilitadas: atividades PHP têm uma tentativa por padrão. Por exemplo, configure `maxAttempts: 3`, `backoff: [5, 30]`, `startToCloseTimeout: 10` e `scheduleToCloseTimeout: 90` para três tentativas remotas com intervalos finitos e tempo total original. A política equivalente em Python é `ActivityRetryPolicy(max_attempts=3, backoff_seconds=[5, 30])`, com opções separadas de timeout por tentativa e total. Retornar com sucesso «ainda não está pronto» não é uma falha e não dispara nova tentativa. Veja [falhas e recuperação](../failures-and-recovery.md).
+Defina explicitamente uma política de novas tentativas finita. Em Python, `ActivityRetryPolicy(max_attempts=3, backoff_seconds=[5, 30])` oferece três tentativas remotas com intervalos finitos, com opções separadas de timeout por tentativa e total. Retornar com sucesso «ainda não está pronto» não é uma falha e não dispara nova tentativa. Veja [opções de atividade nos SDKs](./activity-options.md).
 
 Repetições são adequadas quando a indisponibilidade é um resultado explicitamente repetível e o workflow não precisa executar entre consultas. Não transforme tentativas ilimitadas em um ciclo de consulta invisível. A paridade dos intervalos em atividades locais é acompanhada na [issue do contrato de repetição](https://github.com/durable-workflow/.github/issues/219); estes exemplos usam atividades remotas.
 
 ## Faça a transição deliberadamente {#roll-over-deliberately}
 
 Esta demonstração executável consulta uma vez por execução, espera e passa um contador finito de consultas restantes para a próxima execução. Substitua apenas a consulta sintética de estado da atividade por uma solicitação real limitada. O exemplo retorna o último estado mesmo quando o limite de consultas acaba; quem chama precisa verificar `ready`.
-
-### PHP integrado {#embedded-php}
-
-```php
-use Workflow\V2\Activity;
-use Workflow\V2\Support\ActivityOptions;
-use Workflow\V2\Workflow;
-use function Workflow\V2\activity;
-use function Workflow\V2\timer;
-use function Workflow\V2\continueAsNew;
-
-final class CheckDemoStatus extends Activity
-{
-    public function handle(int $remaining): array
-    {
-        return ['ready' => $remaining <= 1];
-    }
-}
-
-final class PollDemo extends Workflow
-{
-    public function handle(int $remaining = 2, int $intervalSeconds = 30): array
-    {
-        $status = activity(CheckDemoStatus::class, new ActivityOptions(
-            maxAttempts: 1, startToCloseTimeout: 10, scheduleToCloseTimeout: 15,
-        ), $remaining);
-        if ($status['ready'] || $remaining <= 1) {
-            return $status;
-        }
-        timer($intervalSeconds);
-        return continueAsNew($remaining - 1, $intervalSeconds);
-    }
-}
-```
-
-Inicie pelo [procedimento normal de workflow integrado](../installation.md), com timeouts finitos por execução individual e para toda a execução lógica.
 
 ### Worker Python no modo serviço {#python-service-worker}
 
@@ -276,7 +175,7 @@ class PollDemo:
 
 Registre `PollDemo` e `check_status` no mesmo [worker Python](./python.md), depois inicie com os argumentos `[2, 30]` e timeouts finitos para a execução lógica e a execução individual. Observe a instância atual do workflow para acompanhar a sucessora; um handle específico de uma execução continua selecionando a execução original.
 
-Os dois exemplos foram executados nas versões publicadas Server **2.9.7 / Core 2.7.2**, com Python **2.6.1** instalado normalmente e entrada de teste `[2, 1]`. Ambos concluíram duas consultas reais em duas execuções. Continue-as-new reinicia o histórico da execução, acrescenta custos de execução e vínculo e preserva o prazo original da execução lógica. Isso não oferece duração ilimitada.
+O exemplo em Python foi executado nas versões publicadas Server **2.9.7 / Core 2.7.2**, com Python **2.6.1** instalado normalmente e entrada de teste `[2, 1]`. Ele concluiu duas consultas reais em duas execuções. Continue-as-new reinicia o histórico da execução, acrescenta custos de execução e vínculo e preserva o prazo original da execução lógica. Isso não oferece duração ilimitada.
 
 Use esperas duráveis relativas. `ctx.replay_now()` (SDK Python 2.15.0+) avança com os passos duráveis consumidos e, a partir do SDK Python 2.24.0, também tem um valor na entrada (veja [Relógio de replay que avança](./python.md#advancing-replay-clock)); as leituras de orçamento do histórico estáveis durante a reprodução continuam sendo um trabalho separado de [orçamento](https://github.com/durable-workflow/workflow/issues/859). Esta receita não decide com base em `ctx.now()` nem no tamanho recalculado do histórico. Não trate `DW_MAX_HISTORY_EVENTS` como uma transição automática obrigatória: [Server #504](https://github.com/durable-workflow/server/issues/504) acompanha essa lacuna.
 
@@ -294,4 +193,4 @@ As medições anteriores do modo serviço Python registraram:
 | Uma atividade com dois heartbeats aceitos | 8 no total: 3 eventos de atividade, 2 de heartbeat e 3 do ciclo de vida |
 | Duas consultas bem-sucedidas separadas por um temporizador | 11 no total: 6 eventos de atividade, 2 de temporizador e 3 do ciclo de vida |
 
-O exemplo de transição registrou **8 + 5** eventos entre as execuções Python e **8 + 6** entre as PHP; PHP também registra `StartAccepted` para a sucessora. São custos medidos de operações e execuções, não totais universais de eventos, unidades de cobrança ou resultados de desempenho. Outros comandos, falhas, cancelamentos e metadados de admissão do runtime podem acrescentar eventos. Inspecione o histórico de cada execução, a política de tentativas retida e os prazos originais, em vez de estimar o crescimento apenas pelas iterações. As observações exatas e os registros malsucedidos das provas são preservados no [comprovante de qualificação](https://github.com/durable-workflow/durable-workflow.github.io/issues/283#issuecomment-6288504564).
+O exemplo de transição registrou **8 + 5** eventos entre as execuções Python. São custos medidos de operações e execuções, não totais universais de eventos, unidades de cobrança ou resultados de desempenho. Outros comandos, falhas, cancelamentos e metadados de admissão do runtime podem acrescentar eventos. Inspecione o histórico de cada execução, a política de tentativas retida e os prazos originais, em vez de estimar o crescimento apenas pelas iterações. As observações exatas e os registros malsucedidos das provas são preservados no [comprovante de qualificação](https://github.com/durable-workflow/durable-workflow.github.io/issues/283#issuecomment-6288504564).

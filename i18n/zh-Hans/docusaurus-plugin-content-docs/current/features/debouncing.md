@@ -5,6 +5,12 @@ description: 使用持久信号等待，在输入暂停后更新实体。
 
 # 在静默期后合并修订 {#debouncing-and-coalescing}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 ## 等待一段静默期 {#quiet-window}
 
 为每个实体使用固定的工作流 ID。保留最大的正整数修订号，并更新到该版本。此模式有意跳过中间修订，适用于刷新到最新状态。需要逐笔处理的业务，例如单笔付款，应使用处理每个请求的流程。

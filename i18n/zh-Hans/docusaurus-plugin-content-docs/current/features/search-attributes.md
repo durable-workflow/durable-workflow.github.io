@@ -4,6 +4,12 @@ sidebar_position: 17
 
 # 搜索属性 {#search-attributes}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 搜索属性是带类型、已索引的键值对，工作流可在执行期间随时插入或更新。可见性标签只在启动时设置一次，而搜索属性可随工作流推进更新，适合跟踪工作流状态、客户标识，或其他在运行生命周期内变化的运维可见元数据。
 
 ## 插入或更新搜索属性 {#upserting-search-attributes}

@@ -38,7 +38,7 @@ scripts/dev python-django  # Server + Waterline, then the app and its worker
 
 ## 嵌入式 Laravel 示例集 {#embedded-laravel-gallery}
 
-本页其余部分介绍嵌入式 Laravel 示例集：一个运行在嵌入式 Durable Workflow 2.0 引擎上的 Laravel 13 应用。它已从仓库的 main 分支移除，以下说明使用包含它的最后一个提交 [`181454c`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2)。本示例集不再更新。若要将嵌入式引擎添加到你自己的 Laravel 应用，请使用[嵌入式安装](/docs/installation/)。
+本页其余部分介绍嵌入式 Laravel 示例集：一个运行在嵌入式 Durable Workflow 2.0 引擎上的 Laravel 13 应用。它已从仓库的 main 分支移除，以下说明使用包含它的最后一个提交 [`181454c`](https://github.com/durable-workflow/sample-app/tree/181454c522448ea756ef1dc4e40137585f296ce2)。本示例集不再更新。它所依赖的嵌入式 Laravel 库已冻结：只获得安全修复，不再添加新功能。要将嵌入式应用迁移到服务模式，请按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)操作。
 
 > 在找 Laravel 12 / Durable Workflow 1.x 版本？它保留在 [`Laravel-12` 分支](https://github.com/durable-workflow/sample-app/tree/Laravel-12)。引用 v1 模式的旧博客和教程（例如 `Workflow\Workflow`、`yield activity(...)`、`Workflow\Activity`）针对该分支。
 

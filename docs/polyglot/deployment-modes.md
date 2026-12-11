@@ -1,7 +1,7 @@
 ---
 sidebar_position: 2
 title: Deployment Modes
-description: Run a self-hosted Server or embed the runtime in Laravel.
+description: Run Durable Workflow in service mode with a self-hosted Server, and see what changes when an embedded Laravel deployment moves to it.
 tags:
   - deployment
   - server
@@ -9,45 +9,38 @@ tags:
   - polyglot
 keywords:
   - Durable Workflow deployment modes
-  - embedded mode
   - service mode
+  - move from embedded mode
 ---
 
 # Deployment Modes
 
-Durable Workflow v2 has two deployment modes:
+Durable Workflow runs in service mode: applications and workers connect
+through SDKs to a [self-hosted Server](/docs/polyglot/server/), which owns
+durable state. The Server includes Waterline, the operator UI, from 3.52.1.
+Turn it on with `DW_WATERLINE_ENABLED=true`.
 
-- **Service mode:** applications and workers connect through SDKs to a
-  [self-hosted Server](/docs/polyglot/server/).
-- **Embedded mode:** a Laravel application installs
-  `durable-workflow/workflow` and owns the runtime directly.
-
-The Server includes Waterline, the operator UI, from 3.52.1. Turn it on with
-`DW_WATERLINE_ENABLED=true`. Embedded applications install the Waterline
-Composer package instead.
-
-Use this page when deciding which shape should own a workflow fleet, planning a
-cutover between them, or documenting which parts of the product contract must
-stay identical across both.
-
-Laravel teams should use the focused
-[Laravel adoption and runtime transition guide](/docs/laravel-adoption/)
-for the v1-to-v2 and embedded-to-service paths, including the shipped PHP SDK
-bridge and its Laravel test fake.
+The embedded Laravel library (`durable-workflow/workflow`), where a Laravel
+application owned the runtime directly, is frozen: it gets security fixes but
+no new features. Laravel teams moving an existing application, from Workflow
+v1 or the embedded library, should follow
+[Move a Laravel app to service mode](/docs/laravel-adoption/), including the
+shipped PHP SDK bridge and its Laravel test fake.
 
 ## Choose a service-mode runtime
 
 | Runtime choice | Who operates durable state | What your team runs | Start here |
 | --- | --- | --- | --- |
-| Self-hosted Server | Your team deploys, secures, scales, backs up, and upgrades the Server and its persistence. | Server plus application clients and PHP, Python, or Rust workers. If wanted, turn on the Server's built-in Waterline UI. | [Self-hosted Server](/docs/polyglot/server/) |
+| Self-hosted Server | Your team deploys, secures, scales, backs up, and upgrades the Server and its persistence. | Server plus application clients and Go, PHP, Python, or Rust workers. If wanted, turn on the Server's built-in Waterline UI. | [Self-hosted Server](/docs/polyglot/server/) |
 
 Both choices use the same client and worker model. The difference is runtime
 operations and credentials, not workflow authoring.
 
-## Same durable model, different boundary
+## What changes when an embedded deployment moves {#same-durable-model-different-boundary}
 
-Embedded mode and service mode keep one v2 kernel. What changes is the hosting,
-auth, and transport boundary around it.
+The embedded library and service mode keep one v2 kernel. What changes when an
+existing embedded deployment moves to service mode is the hosting, auth, and
+transport boundary around it.
 Service mode keeps the same kernel behind HTTP+JSON control-plane and worker
 surfaces; there is no mandatory gRPC and no second engine.
 
@@ -63,34 +56,22 @@ surfaces; there is no mandatory gRPC and no second engine.
 | Runtime discovery | The app can resolve services in-process or through app-local configuration. | Workers and clients must target an explicit remote base URL. | Do not couple either mode to shared `APP_URL`, `APP_KEY`, localhost assumptions, or same-container discovery. |
 | Migration boundary | Existing embedded runs keep executing where they started. | New runs start on the destination Server. | There is no automatic live migration of in-flight runs between modes. Export is for audit/debugging, not for importing live state. |
 
-## Choose Embedded Mode When
+## Get started with service mode {#get-started}
 
-- Your Laravel application owns workflow authoring, worker execution, and
-  operator access in one deployment.
-- The app's existing queue and auth model is the right boundary for workflow
-  operations.
-- You want the smallest self-contained runtime and do not need a
-  language-neutral worker protocol.
-- Your operators can use Waterline or host-app tooling as the primary workflow
-  surface.
+- One Server can serve multiple applications and teams.
+- Workers, control-plane callers, and operators can use any supported
+  language.
+- Namespaces and auth tokens give an explicit remote boundary between clients
+  and the workflow engine.
+- API ingress, matching/dispatch, and workers scale independently within the
+  supported [server role topology](/docs/polyglot/server-role-topology).
+- Waterline, built into the Server, is the operator UI for Server-owned
+  namespaces.
 
-Start with [Embedded Installation](/docs/installation/).
-
-## Choose Service Mode When
-
-- Multiple applications or teams should share one workflow runtime.
-- Workers, control-plane callers, or operators are not all Laravel/PHP.
-- You need an explicit remote auth and namespace boundary between clients and
-  the workflow engine.
-- You want to scale API ingress, matching/dispatch, and workers independently
-  within the supported
-  [server role topology](/docs/polyglot/server-role-topology).
-- You want Waterline, built into the Server, as the operator UI for
-  Server-owned namespaces.
-
-For self-hosting, start with [Server](/docs/polyglot/server/) and
+Start with the [quickstart](/docs/quickstart/), then
+[Server](/docs/polyglot/server/) and
 [Self-Hosting Deployments](/docs/deployment/). Then choose the
-[PHP SDK](/docs/polyglot/php/),
+[Go SDK](/docs/polyglot/go/), [PHP SDK](/docs/polyglot/php/),
 [Python SDK](/docs/polyglot/python/), or
 [Rust SDK](/docs/polyglot/rust/). Self-hosted operators can use the
 [Server API Reference](/docs/polyglot/server-api-reference/) and
@@ -102,8 +83,10 @@ built-in Waterline UI.
 The supported path from embedded mode to service mode is staged adoption, not a
 live handoff of in-flight state:
 
-- Use [Embedded to Server Migration](/docs/polyglot/embedded-to-server) for
-  the step-by-step cutover.
+- Use [Move a Laravel app to service mode](/docs/laravel-adoption/) for the
+  application changes, and
+  [Embedded to Server Migration](/docs/polyglot/embedded-to-server) for the
+  Server-side cutover.
 - Use `GET /api/cluster/info` to confirm the target server build, topology, and
   capability contract before switching traffic.
 - Use `POST /api/worker/register` plus the worker protocol to prove external
@@ -129,7 +112,7 @@ Three migration rules are non-negotiable:
 
 [Moving between runtimes](/docs/polyglot/runtime-migration/) covers draining the source and routing new starts to a destination Server.
 
-- [Installation](/docs/installation)
+- [Move a Laravel app to service mode](/docs/laravel-adoption/)
 - [Server](/docs/polyglot/server)
 - [PHP SDK](/docs/polyglot/php)
 - [Embedded to Server Migration](/docs/polyglot/embedded-to-server)

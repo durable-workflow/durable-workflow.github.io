@@ -14,6 +14,12 @@ keywords:
 
 # Iniciando workflows {#starting-workflows}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 Para iniciar um workflow, crie uma instância de workflow e então chame seu método `start()`.
 
 ```php

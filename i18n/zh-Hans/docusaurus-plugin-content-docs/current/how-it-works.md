@@ -6,6 +6,12 @@ description: 理解 Laravel 队列、事件溯源、活动和确定性重放如�
 
 # 工作原理 {#how-it-works}
 
+:::caution 嵌入式 Laravel 库
+
+本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+
+:::
+
 Durable Workflow 使用 Laravel 队列任务和基于事件溯源的持久存储，实现持久协程。工作流通过基于 Fiber 的函数调用暂停执行，并按持久历史重放。
 
 ## 运行时 {#runtime}

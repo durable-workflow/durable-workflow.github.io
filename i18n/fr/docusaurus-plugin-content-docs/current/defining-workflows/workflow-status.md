@@ -4,6 +4,12 @@ sidebar_position: 5
 
 # État du workflow {#workflow-status}
 
+:::caution Bibliothèque Laravel embarquée
+
+Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+
+:::
+
 `running()` consulte l’état chargé dans le handle. Appelez `refresh()` avant
 d’observer un workflow exécuté par un autre worker de file d’attente. Limitez
 la durée d’attente et marquez une pause entre les lectures :

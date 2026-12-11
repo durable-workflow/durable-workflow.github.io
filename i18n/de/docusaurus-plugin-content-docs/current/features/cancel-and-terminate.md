@@ -4,6 +4,12 @@ sidebar_position: 16
 
 # Abbrechen und Beenden {#cancel-and-terminate}
 
+:::caution Eingebettete Laravel-Bibliothek
+
+Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+
+:::
+
 Diese Anleitung behandelt die eingebettete Laravel-API
 `Workflow\V2\WorkflowStub`. Für Clients und Worker im Service-Modus verwenden
 Sie die [PHP-SDK-Anleitung](https://php.durable-workflow.com/), die

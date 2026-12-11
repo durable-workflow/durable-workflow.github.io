@@ -148,7 +148,7 @@ Worker 按群组切换：
 | 调度器是否追平？ | `GET /api/system/operator-metrics` 的 `schedules.missed` 为零，`schedules.oldest_overdue_at` 为 null。 |
 | 卡住的运行实例是否在堆积？ | `GET /api/system/operator-metrics` 的 `runs.repair_needed` 和 `runs.max_repair_needed_age_ms` 接近发布前基线。 |
 
-`dw system:operator-metrics --json` 在控制台公开独立 Server 集群的同一操作指标快照，操作人员可选择适合现有流程的接口。单独部署的 Waterline 服务可通过 PHP SDK 在 `/waterline/api/v2/health` 和 `/waterline/api/stats` 下读取相同的 Server 所有发布状态；保持其端点、命名空间和 Server 令牌与正在滚动替换的集群一致。嵌入式 Laravel 部署则从进程内软件包公开这些 Waterline 路由。无论哪种情况，Server API 和 CLI 均可用，详见[操作运行边界](/docs/operator-operating-envelope)。
+`dw system:operator-metrics --json` 在控制台公开独立 Server 集群的同一操作指标快照，操作人员可选择适合现有流程的接口。单独部署的 Waterline 服务可通过 PHP SDK 在 `/waterline/api/v2/health` 和 `/waterline/api/stats` 下读取相同的 Server 所有发布状态；保持其端点、命名空间和 Server 令牌与正在滚动替换的集群一致。Server API 和 CLI 同样可用，详见[操作运行边界](/docs/operator-operating-envelope)。
 
 ## 故障模式及应对 {#failure-modes-and-what-to-do}
 

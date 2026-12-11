@@ -4,6 +4,12 @@ sidebar_position: 3
 
 # Atualizações {#updates}
 
+:::caution Biblioteca integrada ao Laravel
+
+Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 Atualizações permitem obter informações sobre o estado atual de um workflow e alterá-lo ao mesmo tempo. Em essência, combinam uma consulta e um sinal em uma única operação.
 
 ## Comandos explícitos de atualização {#explicit-update-commands}

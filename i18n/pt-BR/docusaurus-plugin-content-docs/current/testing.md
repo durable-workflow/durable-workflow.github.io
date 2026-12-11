@@ -4,6 +4,12 @@ sidebar_position: 9
 
 # Testes {#testing}
 
+:::caution Biblioteca integrada ao Laravel
+
+Algumas seções desta página tratam da biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+
+:::
+
 ## Replay antes da implantação ou reversão {#replay-before-deployment}
 
 Guarde exportações de execuções selecionadas de workflows representativos abertos e encerrados recentemente. Cubra os caminhos de atividades, tentativas, sinais, atualizações, workflows filhos, temporizadores e marcadores de versão que o candidato pode encontrar. Preserve cada geração necessária de continue-as-new. Use históricos sem poda com os bytes originais dos payloads e os codecs disponíveis. Um indicador de exportação sozinho não comprova completude. Consulte os [limites de retenção](./configuration/pruning-workflows.md).

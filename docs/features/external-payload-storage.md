@@ -15,6 +15,12 @@ keywords:
 
 # External Payload Storage
 
+:::caution Embedded Laravel library
+
+Some sections of this page cover the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+
+:::
+
 In embedded Laravel, external payload storage replaces large encoded values in
 workflow history with verified references to application-managed storage. This
 page covers that embedded storage boundary. Service-mode clients and workers

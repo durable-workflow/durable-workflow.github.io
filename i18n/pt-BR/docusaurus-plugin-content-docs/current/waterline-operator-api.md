@@ -30,7 +30,9 @@ serve estas rotas: a interface dele lê a própria API do Server, e
 `{path}/api/*` no Server responde com os formatos de resposta do Server. Em vez
 disso, aponte os scripts para a
 [Referência da API do Server](./polyglot/server-api-reference.md). Consulte
-[Como migrar para o Waterline integrado ao Server](./waterline-migration.md#scripts-and-api-consumers).
+[Como migrar para o Waterline integrado ao Server](./waterline-migration.md#scripts-and-api-consumers)
+e, para uma aplicação Laravel embutida,
+[Migre uma aplicação Laravel para o modo de serviço](./laravel-adoption.md).
 
 Use esta referência quando precisar de evidências operacionais tipadas:
 detalhes da execução selecionada, exportação de histórico, ações disponíveis,
