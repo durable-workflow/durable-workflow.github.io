@@ -16,9 +16,12 @@ This guide covers the standalone server distribution. If you run the Laravel
 package embedded in your own app, use the package installation and configuration
 pages instead.
 
-The self-hosted Server distribution does not bundle or operate Waterline. Deploy Waterline separately only when you want its operator UI, and connect it
-to a Server-owned namespace using the
-[Waterline deployment and monitoring guide](/docs/monitoring/#waterline-service).
+Server 3.52.0 and later include Waterline, the operator UI. It is off by
+default; set `DW_WATERLINE_ENABLED=true` on the Server to serve it at
+`/waterline`. See [Waterline built into the Server](/docs/monitoring/#built-in-waterline).
+The separate `durableworkflow/waterline` service image is deprecated and gets
+security fixes until 2027-06-30; move from it with the
+[migration guide](/docs/waterline-migration/).
 
 The current Server is the native 3.x Server (`%%artifact.serverDockerHubImage%%`).
 It runs as one process per node: it creates and checks its own database schema

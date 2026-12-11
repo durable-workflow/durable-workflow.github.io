@@ -48,7 +48,7 @@ La [guía del SDK de Go](/docs/polyglot/go/#run-from-source) explica cómo insta
 
 | Entorno | Cuándo elegirlo | Siguiente paso |
 | --- | --- | --- |
-| Server autogestionado | Quieres operar el entorno o realizar este ejercicio local con artefactos publicados. | Continúa con Docker y `curl`. Despliega Waterline por separado si necesitas su interfaz de operación. |
+| Server autogestionado | Quieres operar el entorno o realizar este ejercicio local con artefactos publicados. | Continúa con Docker y `curl`. Desde Server 3.52.0, define `DW_WATERLINE_ENABLED=true` para activar su interfaz de operador Waterline incorporada. |
 
 Los ejemplos siguientes usan un Server local autogestionado, sin cuenta ni
 descarga del código fuente.

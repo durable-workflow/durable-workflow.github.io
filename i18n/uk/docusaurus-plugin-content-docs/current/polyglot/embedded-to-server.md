@@ -45,9 +45,9 @@ Workers вашого застосунку й далі відповідають �
 - Експорт історії закритих runs embedded v2 або Server v2 для аудиту,
   налагодження та передачі до архіву.
 - Спостереження за керованими Server workflows через API Server, CLI
-  та SDK, які читають стан Server, або окремий
-  [Waterline service mode](/docs/monitoring#waterline-service)
-  з підключенням через PHP SDK. Пакет Waterline в початковому
+  та SDK, які читають стан Server, або через
+  [UI Waterline у складі Server](/docs/monitoring#built-in-waterline)
+  (3.52.0 і новіші), який можна ввімкнути. Пакет Waterline в початковому
   Laravel-застосунку продовжує читати лише стан того embedded runtime.
 
 Зараз не підтримується як автоматична операція:

@@ -63,8 +63,8 @@ Preserve its v1 runtime and open runs during that upgrade.
 | Cutover and rollback owner | Your team preserves the v1 database, queue state, configuration, and secrets as one recovery set. | Your team separates v1 and v2 starts, retains v1 wake paths, and decides when old tables/queues can be retired. | |
 
 self-hosted Server are alternatives inside service mode. Self-hosted operators
-deploy, secure, back up, scale, and upgrade Server; Waterline is a separate
-optional deployment against the Server-owned namespace.
+deploy, secure, back up, scale, and upgrade Server; the Server includes
+Waterline from 3.52.0, off until they turn it on.
 
 ## One Laravel use case in all three modes
 

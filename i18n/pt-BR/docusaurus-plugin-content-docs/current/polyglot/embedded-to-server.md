@@ -46,8 +46,9 @@ Suportado hoje:
 - Exportar pacotes de histórico de execuções fechadas de v2 embarcado ou v2
   servidor para auditoria, diagnóstico e transferência para arquivo.
 - Observar workflows gerenciados pelo servidor pelas APIs, CLI e SDKs que leem
-  seu estado ou implantar [modo de serviço do Waterline](/docs/monitoring#waterline-service)
-  como observador separado conectado pelo SDK PHP. O pacote Waterline na
+  seu estado ou ativar a
+  [interface Waterline integrada ao Server](/docs/monitoring#built-in-waterline)
+  (3.52.0 e posteriores). O pacote Waterline na
   aplicação Laravel original continua lendo somente o estado daquele runtime embarcado.
 
 Não suportado como operação automática hoje:

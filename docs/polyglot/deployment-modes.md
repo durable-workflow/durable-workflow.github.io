@@ -22,8 +22,9 @@ Durable Workflow v2 has two deployment modes:
 - **Embedded mode:** a Laravel application installs
   `durable-workflow/workflow` and owns the runtime directly.
 
-Deploy Waterline separately when you want its operator UI. It connects to
-its Server-owned namespace.
+The Server includes Waterline, the operator UI, from 3.52.0. Turn it on with
+`DW_WATERLINE_ENABLED=true`. Embedded applications install the Waterline
+Composer package instead.
 
 Use this page when deciding which shape should own a workflow fleet, planning a
 cutover between them, or documenting which parts of the product contract must
@@ -38,7 +39,7 @@ bridge and its Laravel test fake.
 
 | Runtime choice | Who operates durable state | What your team runs | Start here |
 | --- | --- | --- | --- |
-| Self-hosted Server | Your team deploys, secures, scales, backs up, and upgrades the Server and its persistence. | Server plus application clients and PHP, Python, or Rust workers. If wanted, deploy Waterline as a separate service against the Server-owned namespace. | [Self-hosted Server](/docs/polyglot/server/) |
+| Self-hosted Server | Your team deploys, secures, scales, backs up, and upgrades the Server and its persistence. | Server plus application clients and PHP, Python, or Rust workers. If wanted, turn on the Server's built-in Waterline UI. | [Self-hosted Server](/docs/polyglot/server/) |
 
 Both choices use the same client and worker model. The difference is runtime
 operations and credentials, not workflow authoring.
@@ -57,7 +58,7 @@ surfaces; there is no mandatory gRPC and no second engine.
 | Worker transport | Laravel queue workers execute workflow and activity tasks inside the app deployment. | Workers register, long-poll, heartbeat, and complete work over the HTTP+JSON worker protocol. PHP remote workers use `DurableWorkflow\Worker` from `durable-workflow/sdk`. | Task leases, compatibility markers, replay semantics, and at-least-once activity execution stay the same. |
 | Task dispatch default | Tasks are normally dispatched to the Laravel queue in-process with the application. | The service runtime uses poll dispatch so external workers discover work over HTTP. Self-hosted Server operators can explicitly override that default. | The ready/leased/repair lifecycle and durable task model stay the same. |
 | Workflow and activity type keys | PHP aliases can resolve to local classes inside the app. | Workers advertise supported type keys during registration. | Public type keys should stay stable and language-neutral. Do not make PHP FQCNs or mirrored PHP placeholder types the public contract. |
-| Operator surface | The embedded Waterline package or app-local tooling reads the Laravel app's durable state in process. | Deploy Waterline separately for a Server-owned namespace. | Visibility facts such as search attributes, memos, run status, queue diagnostics, and history export are durable facts within the runtime that owns the run. Waterline does not combine runtimes or namespaces. |
+| Operator surface | The embedded Waterline package or app-local tooling reads the Laravel app's durable state in process. | Turn on the Waterline UI built into the Server (3.52.0 and later) with `DW_WATERLINE_ENABLED=true`. | Visibility facts such as search attributes, memos, run status, queue diagnostics, and history export are durable facts within the runtime that owns the run. Waterline does not combine runtimes or namespaces. |
 | Auth and tenancy boundary | App auth is whatever the Laravel host exposes around its own routes and sessions. | Namespace selection and server auth tokens or signatures are mandatory API boundaries. | Namespace names, task queues, compatibility markers, and the fixed Avro payload contract should stay stable across a cutover. |
 | Runtime discovery | The app can resolve services in-process or through app-local configuration. | Workers and clients must target an explicit remote base URL. | Do not couple either mode to shared `APP_URL`, `APP_KEY`, localhost assumptions, or same-container discovery. |
 | Migration boundary | Existing embedded runs keep executing where they started. | New runs start on the destination Server. | There is no automatic live migration of in-flight runs between modes. Export is for audit/debugging, not for importing live state. |
@@ -84,7 +85,8 @@ Start with [Embedded Installation](/docs/installation/).
 - You want to scale API ingress, matching/dispatch, and workers independently
   within the supported
   [server role topology](/docs/polyglot/server-role-topology).
-- You want to deploy Waterline as an observer over a Server-owned namespace.
+- You want Waterline, built into the Server, as the operator UI for
+  Server-owned namespaces.
 
 For self-hosting, start with [Server](/docs/polyglot/server/) and
 [Self-Hosting Deployments](/docs/deployment/). Then choose the
@@ -92,8 +94,8 @@ For self-hosting, start with [Server](/docs/polyglot/server/) and
 [Python SDK](/docs/polyglot/python/), or
 [Rust SDK](/docs/polyglot/rust/). Self-hosted operators can use the
 [Server API Reference](/docs/polyglot/server-api-reference/) and
-[Monitoring](/docs/monitoring#waterline-service) when deploying a separate
-Waterline service.
+[Monitoring](/docs/monitoring#built-in-waterline) when turning on the
+built-in Waterline UI.
 
 ## Migration tooling to self-hosted service mode
 

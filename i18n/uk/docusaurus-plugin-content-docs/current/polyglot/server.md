@@ -1411,6 +1411,26 @@ dw workflow:start --type=my-workflow --input-file=input.json
 Вони розрізняють відсутніх worker, насичені слоти, ліміти активних lease
 чи швидкості dispatch та переповнення query.
 
+## Операторський UI (Waterline) {#operator-ui-waterline}
+
+Server 3.52.0 і новіші обслуговують Waterline — операторський інтерфейс — на
+власному порту. Типово його вимкнено. Увімкніть його одним параметром:
+
+```dotenv
+DW_WATERLINE_ENABLED=true
+```
+
+Потім відкрийте `https://<server>/waterline/` і увійдіть із токеном `viewer`,
+`operator` або `admin`. `DW_WATERLINE_PATH` переносить його за інший абсолютний
+шлях. UI доступний лише англійською, нічого не завантажує з інших хостів і не
+надсилає телеметрії. [Моніторинг](/docs/monitoring#built-in-waterline) коротко
+описує вхід, сесії та проксі.
+
+Окремий сервісний образ `durableworkflow/waterline` визнано застарілим
+починаючи з 3.52.0, і він отримує виправлення безпеки до 2027-06-30.
+Переходьте з нього за посібником
+[Перехід на Waterline у складі Server](/docs/waterline-migration/).
+
 ## Розгортання {#deployment}
 
 Перед production виберіть підтримувану топологію в

@@ -45,7 +45,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 | 运行时 | 适用情况 | 下一步 |
 | --- | --- | --- |
-| 自托管 Server | 希望自行运维运行时，或执行下面这个使用已发布制品的本地示例。 | 继续使用 Docker 和 `curl`。需要操作界面时，再单独部署 Waterline。 |
+| 自托管 Server | 希望自行运维运行时，或执行下面这个使用已发布制品的本地示例。 | 继续使用 Docker 和 `curl`。自 Server 3.52.0 起，设置 `DW_WATERLINE_ENABLED=true` 即可启用其内置的 Waterline 操作界面。 |
 
 ## 2. 启动本地 Server {#2-start-the-local-server}
 

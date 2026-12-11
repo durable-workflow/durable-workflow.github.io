@@ -19,25 +19,31 @@ keywords:
 [Waterline](https://github.com/durable-workflow/waterline) is the operator UI
 and API for workflow state.
 
-Waterline is one operator product with three consumption surfaces:
+Waterline comes in three forms:
 
+- **Built into the Server.** Server 3.52.0 and later serve Waterline from
+  their own port when you set `DW_WATERLINE_ENABLED=true`. This is how to run
+  Waterline with a [self-hosted Server](./polyglot/server.md). See
+  [Built into the Server](#built-in-waterline).
 - **Embedded mode** installs the Composer package in the Laravel application
   that owns the workflows and reads that application's durable state in
-  process.
-- **Self-hosted service mode** runs the published
-  `durableworkflow/waterline` image and reads state owned by the
-  [standalone server](./polyglot/server.md) through the PHP SDK and public
-  server API. The Server distribution does not bundle or operate Waterline.
+  process. The 2.x package is frozen: it stays supported and gets security
+  fixes, but no new features, and nothing is removed for existing users.
+- **The service image** `durableworkflow/waterline` reads state owned by a
+  standalone Server through the PHP SDK. It is **deprecated** as of Server
+  3.52.0 and gets security fixes until 2027-06-30. Move to the built-in UI
+  with the [migration guide](./waterline-migration.md).
 
-The embedded and self-hosted service surfaces expose the same core Waterline UI
-and `/waterline/api/...` operator route families. None of the surfaces merge runtime state: each view is
-limited to runs owned by its runtime and namespace. For self-hosted Server
-operations, the native API, CLI, and SDK operator surfaces remain available
-whether or not you deploy Waterline. Use the
+The embedded package and the service image expose the same Waterline UI and
+`/waterline/api/...` operator route families. The UI built into the Server
+reads the Server's own API instead. None of the forms merge runtime state:
+each view is limited to runs owned by its runtime and namespace. For
+self-hosted Server operations, the native API, CLI, and SDK operator surfaces
+remain available whether or not you turn Waterline on. Use the
 [Server API Reference](./polyglot/server-api-reference.md) for those native
 routes and the
-[Waterline Operator API Reference](./waterline-operator-api.md) for
-Waterline's routes and response contracts.
+[Waterline Operator API Reference](./waterline-operator-api.md) for the
+package's routes and response contracts.
 
 Durable Workflow has two observability planes:
 
@@ -219,6 +225,42 @@ The busy-slots finding requires a fresh slot report from every eligible worker. 
 
 ## Waterline deployment and access
 
+### Built into the Server {#built-in-waterline}
+
+Server 3.52.0 and later include Waterline. It is off by default. Turn it on
+with one setting on the Server:
+
+```dotenv
+DW_WATERLINE_ENABLED=true
+```
+
+Open `https://<server>/waterline/` and sign in with a Server token. Set
+`DW_WATERLINE_PATH` to serve it under another absolute path, such as
+`/ops/waterline`. Every published Server image includes the UI; it adds about
+283 KiB to the binary.
+
+- **Sign-in.** Each person pastes a `viewer`, `operator` or `admin` token, or
+  a runtime credential with one of those roles. The Server exchanges it for an
+  `HttpOnly` session cookie and never stores the token. A viewer
+  (`DW_VIEWER_TOKEN`) reads every page and runs workflow queries; changes need
+  an operator or admin role. Worker and metrics credentials cannot sign in.
+- **Sessions** last up to `DW_WATERLINE_SESSION_TTL_SECONDS` (default 8 hours)
+  and end after `DW_WATERLINE_SESSION_IDLE_SECONDS` without use (default 30
+  minutes). They are stored in the Server's database, so every node accepts
+  them.
+- **Origin.** Serve Waterline on an origin of its own, behind a proxy that
+  terminates TLS and forwards the path unchanged. Keep
+  `DW_WATERLINE_COOKIE_SECURE=true` unless browsers reach it over plain HTTP
+  on a development machine.
+- **English only.** The built-in UI has no other interface languages.
+- **No outside hosts.** It loads nothing from a CDN or any other host, so it
+  works on an air-gapped network, and it sends no telemetry.
+
+The [Server reference](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline)
+covers the full behavior, including reverse proxies and the session API. To
+move from the service image, follow
+[Moving to the Server's built-in Waterline](./waterline-migration.md).
+
 ### Embedded Laravel
 
 Install Waterline into your Laravel application alongside the workflow
@@ -270,6 +312,16 @@ Deploy the host's resolved configuration and rebuild its configuration cache wit
 These are **embedded host-user controls**. Service mode keeps `WATERLINE_ACCESS_MODE=read_only` and its upstream token permissions rather than Laravel host gates.
 
 ### Waterline service
+
+:::warning Deprecated
+
+The `durableworkflow/waterline` service image is deprecated as of Server
+3.52.0. It gets security fixes until 2027-06-30 and is unsupported after that.
+Use [Waterline built into the Server](#built-in-waterline) instead, and follow
+the [migration guide](./waterline-migration.md), which maps every
+`WATERLINE_*` setting. The embedded Composer package is not deprecated.
+
+:::
 
 The published image contains its own PHP and Laravel runtime. It does not need
 PHP, Composer, or the workflow package on the container host, and it never
@@ -380,7 +432,9 @@ backend does not migrate or combine runs.
 
 ### Environment banner {#waterline-environment-banner}
 
-Label production and non-production Waterline tabs with the environment banner. These variables work in embedded Laravel and standalone service mode:
+Label production and non-production Waterline tabs with the environment banner. Waterline built into the Server reads `DW_WATERLINE_ENV_NAME` and `DW_WATERLINE_ENV_COLOR`, and the color is a name: `blue`, `green`, `orange`, `purple`, `red`, `yellow` or `neutral`. The [migration guide](./waterline-migration.md#environment-badge-colors) converts the hex values below to those names.
+
+These variables work in embedded Laravel and the standalone service image:
 
 ```dotenv
 WATERLINE_ENV_NAME=production
@@ -463,7 +517,11 @@ from the detail view. Each action maps to a `POST` on the same run id and
 returns either `200` with the resulting state or `409` when the action is
 not valid for the run's current state.
 
-In service mode, Waterline forwards supported commands through the PHP SDK.
+Waterline built into the Server sends each command to the Server with the
+signed-in session. The session's role decides which commands it offers, and
+the Server checks every request.
+
+In the service image, Waterline forwards supported commands through the PHP SDK.
 Both `WATERLINE_ACCESS_MODE=operator` and a server credential authorized for
 the command are required for mutations. Operators can always use the server
 API or CLI directly when Waterline is not deployed.
@@ -473,6 +531,8 @@ the managed surface.
 
 ## Related Guides
 
+- [Moving to the Server's built-in Waterline](./waterline-migration.md)
+  replaces the deprecated service image.
 - [Execution Guarantees and Idempotency](./constraints/execution-guarantees.md)
   explains the replay, retry, lease-expiry, and durable-outcome contract that
   shapes operator evidence.

@@ -138,6 +138,15 @@ Native also reads settings outside the PHP contract:
 - `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` (legacy
   `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`): honored ahead of its addition
   to the PHP contract.
+- `DW_VIEWER_TOKEN`: a read-only `viewer` token. It must differ from every
+  other token.
+- `DW_WATERLINE_ENABLED` (default `false`), `DW_WATERLINE_PATH` (default
+  `/waterline`), `DW_WATERLINE_COOKIE_SECURE` (default `true`),
+  `DW_WATERLINE_SESSION_TTL_SECONDS` (default `28800`),
+  `DW_WATERLINE_SESSION_IDLE_SECONDS` (default `1800`),
+  `DW_WATERLINE_ENV_NAME` and `DW_WATERLINE_ENV_COLOR` (legacy
+  `WATERLINE_ENV_NAME` and `WATERLINE_ENV_COLOR`): the
+  [built-in Waterline UI](/docs/monitoring#built-in-waterline), from 3.52.0.
 
 
 ## How Changes Take Effect

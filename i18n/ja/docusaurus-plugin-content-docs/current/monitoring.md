@@ -16,10 +16,13 @@ keywords:
 
 # 監視 {#monitoring}
 
-Waterline は一つの運用製品で、三つの利用形態があります。
+Waterline には三つの形態があります。
 
-- **組み込みモード**では、ワークフローを所有する Laravel アプリケーションに Composer パッケージをインストールし、その永続状態をプロセス内で読みます。
-- **セルフホストのサービスモード**では、公開 `durableworkflow/waterline` イメージを実行し、PHP SDK と公開 Server API を通じて[スタンドアロン Server](./polyglot/server.md) が所有する状態を読みます。Server ディストリビューションは Waterline を同梱・運用しません。
+- **Server に組み込み。** Server 3.52.0 以降では、`DW_WATERLINE_ENABLED=true` を設定すると Server 自身のポートから Waterline を提供します。[セルフホスト Server](./polyglot/server.md) で Waterline を使う方法はこれです。[Server への組み込み](#built-in-waterline)を参照してください。
+- **組み込みモード**では、ワークフローを所有する Laravel アプリケーションに Composer パッケージをインストールし、その永続状態をプロセス内で読みます。2.x パッケージは凍結されています。引き続きサポートされセキュリティ修正も提供されますが、新機能は追加されず、既存ユーザー向けの機能も削除されません。
+- **サービスイメージ** `durableworkflow/waterline` は、PHP SDK を通じてスタンドアロン Server が所有する状態を読みます。Server 3.52.0 で**非推奨**となり、セキュリティ修正は 2027-06-30 まで提供されます。[移行ガイド](./waterline-migration.md)に従って組み込み UI へ移行してください。
+
+組み込みパッケージとサービスイメージは、同じ Waterline UI と `/waterline/api/...` の運用者ルート群を公開します。Server に組み込まれた UI は、代わりに Server 自身の API を読みます。どの形態もランタイムの状態を統合しません。各ビューは、そのランタイムと名前空間が所有する実行に限られます。セルフホスト Server の運用では、Waterline を有効にするかどうかにかかわらず、ネイティブの API、CLI、SDK の運用インターフェースを使えます。それらのネイティブルートには [Server API リファレンス](./polyglot/server-api-reference.md)を、パッケージのルートとレスポンス契約には [Waterline 運用者 API リファレンス](./waterline-operator-api.md)を使ってください。
 
 Durable Workflow には二つの可観測性プレーンがあります。
 
@@ -172,6 +175,24 @@ Waterline で対象の実行を開き、タイムラインで最後に記録さ�
 
 ## Waterline のデプロイとアクセス {#waterline-deployment-and-access}
 
+### Server への組み込み {#built-in-waterline}
+
+Server 3.52.0 以降には Waterline が含まれます。既定では無効です。Server に次の設定を一つ加えると有効になります。
+
+```dotenv
+DW_WATERLINE_ENABLED=true
+```
+
+`https://<server>/waterline/` を開き、Server トークンでサインインします。`/ops/waterline` のような別の絶対パスで提供するには `DW_WATERLINE_PATH` を設定します。公開されているすべての Server イメージに UI が含まれており、バイナリの増加は約 283 KiB です。
+
+- **サインイン。** 各利用者は `viewer`、`operator`、`admin` のいずれかのトークン、またはそれらのロールを持つランタイム認証情報を貼り付けます。Server はそれを `HttpOnly` のセッション Cookie と交換し、トークン自体は保存しません。viewer（`DW_VIEWER_TOKEN`）はすべてのページを読み、ワークフローのクエリを実行できます。変更には operator または admin ロールが必要です。Worker 用とメトリクス用の認証情報ではサインインできません。
+- **セッション**の有効期間は最大 `DW_WATERLINE_SESSION_TTL_SECONDS`（既定 8 時間）で、`DW_WATERLINE_SESSION_IDLE_SECONDS`（既定 30 分）使われないと終了します。セッションは Server のデータベースに保存されるため、どのノードでも受け付けられます。
+- **オリジン。** Waterline は専用のオリジンで提供し、TLS を終端してパスを変更せずに転送するプロキシの背後に置きます。開発マシンでブラウザーが平文の HTTP で接続する場合を除き、`DW_WATERLINE_COOKIE_SECURE=true` のままにしてください。
+- **英語のみ。** 組み込み UI には英語以外のインターフェース言語はありません。
+- **外部ホスト不要。** CDN などの外部ホストから何も読み込まないため、エアギャップ環境でも動作し、テレメトリも送信しません。
+
+リバースプロキシやセッション API を含む動作の全体は [Server リファレンス（英語）](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline)にあります。サービスイメージから移行するには、[Server の組み込み Waterline への移行](./waterline-migration.md)に従ってください。
+
 ### 組み込み Laravel {#embedded-laravel}
 
 Workflow パッケージとともに Laravel アプリケーションへ Waterline をインストールし、マイグレーションを実行します。完全なインストール・設定ガイドは [durable-workflow/waterline](https://github.com/durable-workflow/waterline) を参照してください。
@@ -213,6 +234,12 @@ Gate::define('waterline-operations', fn ($user) => $user->can('operate-workflows
 ホストの解決済み設定をデプロイし、`php artisan config:cache` でキャッシュを再構築してください。環境変数だけの変更では、キャッシュ済み設定やリテラル設定は更新されません。検証済みパッケージをインストールし、通常の[インストール手順](./waterline-operator-api.md#installation)で対応する assets を公開します。拒否された書き込みは HTTP 403 と `reason=waterline_action_forbidden` または `reason=waterline_read_only`、`capability` を返します。UI は使用不可の実行操作を隠し、無効な操作やスケジュール操作を説明します。バックエンドは旧 URL と実行を厳密に指定する変更 URL も保護します。
 
 ### Waterline サービス {#waterline-service}
+
+:::warning 非推奨
+
+`durableworkflow/waterline` サービスイメージは Server 3.52.0 で非推奨になりました。セキュリティ修正は 2027-06-30 まで提供され、それ以降はサポート対象外です。代わりに [Server に組み込まれた Waterline](#built-in-waterline) を使い、すべての `WATERLINE_*` 設定の対応を示す[移行ガイド](./waterline-migration.md)に従ってください。組み込み Composer パッケージは非推奨ではありません。
+
+:::
 
 公開イメージは独自の PHP・Laravel ランタイムを含みます。コンテナホストに PHP、Composer、Workflow パッケージは不要で、スタンドアロン Server のデータベースには接続しません。
 
@@ -282,7 +309,9 @@ Waterline が表示するのは、設定した名前空間と接続先 Server �
 
 ### 環境バナー {#waterline-environment-banner}
 
-Waterline の環境バナーで本番と非本番のタブを区別できます。以下の変数は組み込み Laravel と独立したサービスモードの両方で使えます。
+Waterline の環境バナーで本番と非本番のタブを区別できます。Server に組み込まれた Waterline は `DW_WATERLINE_ENV_NAME` と `DW_WATERLINE_ENV_COLOR` を読み、色は `blue`、`green`、`orange`、`purple`、`red`、`yellow`、`neutral` のいずれかの名前で指定します。下記の十六進数値からこれらの名前への変換は[移行ガイド](./waterline-migration.md#environment-badge-colors)にあります。
+
+以下の変数は組み込み Laravel と独立したサービスイメージの両方で使えます。
 
 ```dotenv
 WATERLINE_ENV_NAME=production
@@ -346,10 +375,13 @@ Waterline は一覧行、選択実行詳細、履歴エクスポートに、バ�
 
 運用者は詳細ビューから直接、キャンセル、強制終了、修復、アーカイブできます。各操作は同じ実行 ID への `POST` に対応し、結果状態付きの `200`、または現在状態で無効なら `409` を返します。
 
-サービスモードでは、PHP SDK を通じてサポートするコマンドを転送します。変更には `WATERLINE_ACCESS_MODE=operator` と、コマンド権限を持つ Server 認証情報の両方が必要です。Waterline がなくても Server API・CLI を直接使用できます。
+Server に組み込まれた Waterline は、サインイン中のセッションで各コマンドを Server に送ります。どのコマンドを表示するかはセッションのロールで決まり、Server はすべてのリクエストを検査します。
+
+サービスイメージでは、Waterline は PHP SDK を通じてサポートするコマンドを転送します。変更には `WATERLINE_ACCESS_MODE=operator` と、コマンド権限を持つ Server 認証情報の両方が必要です。Waterline がなくても Server API・CLI を直接使用できます。
 
 ## 関連ガイド {#related-guides}
 
+- [Server の組み込み Waterline への移行](./waterline-migration.md)は、非推奨のサービスイメージからの置き換えを説明します。
 - [実行保証と冪等性](./constraints/execution-guarantees.md)は、運用証拠を形作るリプレイ、リトライ、リース期限切れ、永続結果の契約を説明します。
 - [運用者の運用範囲](./operator-operating-envelope.md)は、ヘルス、キュー状態、再構築、エクスポート、アーカイブ、トポロジーの期待を一つの運用契約に結び付けます。
 - [失敗と復旧](./failures-and-recovery.md)は、ダッシュボードの事実の背後にある、リトライ枯渇、リトライ不可の失敗、タイムアウト、修復の動作を説明します。

@@ -19,22 +19,31 @@ keywords:
 [Waterline](https://github.com/durable-workflow/waterline) — UI та API
 оператора для стану workflow.
 
-Waterline — один операторський продукт із трьома способами використання:
+Waterline існує у трьох формах:
 
+- **У складі Server.** Server 3.52.0 і новіші обслуговують Waterline на
+  власному порту, якщо задати `DW_WATERLINE_ENABLED=true`. Саме так
+  Waterline запускають із [власним Server](./polyglot/server.md). Див.
+  [У складі Server](#built-in-waterline).
 - **Вбудований режим** встановлює пакет Composer у Laravel-застосунок,
   що володіє workflow, і читає його стійкий стан у процесі застосунку.
-- **Власний сервісний режим** запускає опублікований образ
-  `durableworkflow/waterline` та читає стан
-  [окремого Server](./polyglot/server.md) через PHP SDK і публічний
-  Server API. Дистрибутив Server не містить і не обслуговує Waterline.
+  Пакет 2.x заморожено: він і далі підтримується й отримує виправлення
+  безпеки, але не отримує нових функцій, і для наявних користувачів нічого
+  не прибирають.
+- **Сервісний образ** `durableworkflow/waterline` читає стан окремого
+  Server через PHP SDK. Його **визнано застарілим** починаючи з Server
+  3.52.0; виправлення безпеки він отримує до 2027-06-30. Перейдіть на UI у
+  складі Server за [посібником із переходу](./waterline-migration.md).
 
-Вбудований і власний сервісний режими надають той самий основний UI
-Waterline та сімейства маршрутів оператора `/waterline/api/...`. Кожне подання
-обмежене run свого runtime та простору імен і не об’єднує стан runtime. Для операцій власного Server його API, CLI та операторські інтерфейси SDK
-доступні незалежно від розгортання Waterline. Використовуйте
+Вбудований пакет і сервісний образ надають той самий UI Waterline та
+сімейства маршрутів оператора `/waterline/api/...`. UI у складі Server
+натомість читає власний API Server. Жодна з форм не об’єднує стан runtime:
+кожне подання обмежене run свого runtime та простору імен. Для операцій
+власного Server його API, CLI та операторські інтерфейси SDK доступні
+незалежно від того, чи ввімкнено Waterline. Використовуйте
 [довідник Server API](./polyglot/server-api-reference.md) для власних
 маршрутів Server і [довідник API оператора Waterline](./waterline-operator-api.md)
-для маршрутів Waterline та контрактів відповідей.
+для маршрутів пакета та контрактів відповідей.
 
 Durable Workflow має дві площини спостереження:
 
@@ -211,6 +220,43 @@ Server повідомляє про невдалі завдання workflow у `
 
 ## Розгортання й доступ Waterline {#waterline-deployment-and-access}
 
+### У складі Server {#built-in-waterline}
+
+Server 3.52.0 і новіші містять Waterline. Типово його вимкнено. Увімкніть
+його одним параметром Server:
+
+```dotenv
+DW_WATERLINE_ENABLED=true
+```
+
+Відкрийте `https://<server>/waterline/` і увійдіть із токеном Server. Задайте
+`DW_WATERLINE_PATH`, щоб обслуговувати його за іншим абсолютним шляхом,
+наприклад `/ops/waterline`. UI є в кожному опублікованому образі Server; він
+додає до бінарного файлу приблизно 283 KiB.
+
+- **Вхід.** Кожна людина вставляє токен `viewer`, `operator` або `admin` чи
+  облікові дані runtime з однією з цих ролей. Server обмінює їх на cookie
+  сесії `HttpOnly` і ніколи не зберігає токен. Глядач (`DW_VIEWER_TOKEN`)
+  читає всі сторінки й виконує query workflow; для змін потрібна роль
+  operator або admin. Облікові дані worker і метрик для входу не підходять.
+- **Сесії** тривають не довше за `DW_WATERLINE_SESSION_TTL_SECONDS` (типово
+  8 годин) і завершуються після `DW_WATERLINE_SESSION_IDLE_SECONDS` без
+  використання (типово 30 хвилин). Вони зберігаються в базі даних Server,
+  тож їх приймає кожен вузол.
+- **Origin.** Обслуговуйте Waterline на окремому origin за проксі, який
+  завершує TLS і передає шлях без змін. Залишайте
+  `DW_WATERLINE_COOKIE_SECURE=true`, хіба що браузери звертаються до нього
+  через звичайний HTTP на машині розробника.
+- **Лише англійська.** UI у складі Server не має інших мов інтерфейсу.
+- **Жодних зовнішніх хостів.** Він нічого не завантажує з CDN чи інших
+  хостів, тож працює в ізольованій від інтернету мережі, і не надсилає
+  телеметрії.
+
+[Довідник Server](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline)
+описує повну поведінку, зокрема зворотні проксі та API сесій. Щоб перейти
+із сервісного образу, скористайтеся посібником
+[Перехід на Waterline у складі Server](./waterline-migration.md).
+
 ### Вбудований Laravel {#embedded-laravel}
 
 Встановіть Waterline у Laravel-застосунок поруч із пакетом Workflow
@@ -261,6 +307,17 @@ Gate::define('waterline-operations', fn ($user) => $user->can('operate-workflows
 Це **права користувачів вбудованого застосунку**. Service mode зберігає `WATERLINE_ACCESS_MODE=read_only` та права upstream token замість Laravel gates застосунку.
 
 ### Служба Waterline {#waterline-service}
+
+:::warning Застаріло
+
+Сервісний образ `durableworkflow/waterline` визнано застарілим починаючи з
+Server 3.52.0. Він отримує виправлення безпеки до 2027-06-30, а після цього
+не підтримується. Використовуйте натомість
+[Waterline у складі Server](#built-in-waterline) і дотримуйтеся
+[посібника з переходу](./waterline-migration.md), де зіставлено кожен
+параметр `WATERLINE_*`. Вбудований пакет Composer застарілим не визнано.
+
+:::
 
 Опублікований образ містить власні PHP і Laravel runtime. Він не потребує
 PHP, Composer або пакета Workflow на хості контейнера й ніколи
@@ -369,7 +426,9 @@ Server. Вбудовані run залишаються видимими чере�
 
 ### Позначка середовища {#waterline-environment-banner}
 
-Позначайте вкладки production та інших середовищ банером Waterline. Ці змінні працюють у вбудованому Laravel і standalone service mode:
+Позначайте вкладки production та інших середовищ банером Waterline. Waterline у складі Server читає `DW_WATERLINE_ENV_NAME` і `DW_WATERLINE_ENV_COLOR`, а колір задають назвою: `blue`, `green`, `orange`, `purple`, `red`, `yellow` або `neutral`. [Посібник із переходу](./waterline-migration.md#environment-badge-colors) перетворює наведені нижче hex-значення на ці назви.
+
+Ці змінні працюють у вбудованому Laravel і окремому сервісному образі:
 
 ```dotenv
 WATERLINE_ENV_NAME=production
@@ -454,7 +513,11 @@ Waterline додає версійований контракт доступни�
 run і повертає `200` з отриманим станом або `409`, коли дія недопустима
 для поточного стану run.
 
-У сервісному режимі Waterline передає підтримувані команди через PHP SDK.
+Waterline у складі Server надсилає кожну команду до Server від імені сесії,
+у якій виконано вхід. Роль сесії визначає, які команди UI пропонує, а Server
+перевіряє кожен запит.
+
+У сервісному образі Waterline передає підтримувані команди через PHP SDK.
 Для змін потрібні `WATERLINE_ACCESS_MODE=operator` та облікові дані Server,
 авторизовані для команди. За відсутності Waterline оператори завжди можуть
 використовувати Server API або CLI безпосередньо.
@@ -464,6 +527,8 @@ run і повертає `200` з отриманим станом або `409`, �
 
 ## Пов’язані посібники {#related-guides}
 
+- [Перехід на Waterline у складі Server](./waterline-migration.md)
+  замінює застарілий сервісний образ.
 - [Гарантії виконання й ідемпотентність](./constraints/execution-guarantees.md)
   пояснюють контракт replay, повторних спроб, спливання оренди та стійких
   результатів, що визначає докази оператора.

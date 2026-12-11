@@ -325,7 +325,7 @@ as versões exatas e os digests de imagens usados em cada verificação concluí
 | Chart Helm | `%%artifact.helmChartVersion%%` | `%%artifact.helmChartInstallIdentity%%` |
 | CLI | `%%artifact.cliVersion%%` | `%%artifact.cliInstallerEnv%%` |
 | Engine Workflow | `%%artifact.workflowVersion%%` | `%%artifact.workflowComposerPackage%%` |
-| Operador Waterline | `%%artifact.waterlineVersion%%` | `%%artifact.waterlineComposerPackage%%` |
+| Operador Waterline (pacote embutido) | `%%artifact.waterlineVersion%%` | `%%artifact.waterlineComposerPackage%%` |
 | SDK PHP | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | SDK Python | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
 | SDK Rust | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
@@ -389,6 +389,18 @@ devem usar os manifestos `control_plane`, `worker_protocol`,
 Workflow e Waterline devem usar releases 2.x compatíveis. A descoberta em
 runtime e as restrições de pacotes definem o limite de compatibilidade após
 o lançamento estável.
+
+### Distribuições do Waterline {#waterline-distributions}
+
+| Distribuição | Situação | Suporte |
+| --- | --- | --- |
+| Waterline integrado ao Server | Atual, a partir do Server 3.52.0. Desativado por padrão; `DW_WATERLINE_ENABLED=true` o ativa. | Lançado e suportado com cada release do Server. Somente em inglês. |
+| Pacote Composer `durable-workflow/waterline` 2.x | Congelado | Suportado para aplicações Laravel embutidas. As correções de segurança continuam; não há novos recursos, e nada é removido para os usuários existentes. |
+| Imagem de serviço `durableworkflow/waterline` | Obsoleta a partir do Server 3.52.0 (anunciado em 2026-12-11) | Correções de segurança até 2027-06-30; depois disso, sem suporte. Siga o [guia de migração](./waterline-migration.md). |
+
+A linha do Waterline na tabela acima corresponde ao pacote embutido e, até o
+fim do seu suporte, à imagem de serviço. O Waterline integrado ao Server não
+tem versão própria: a versão do Server o identifica.
 
 ### Exemplos de validação em runtime {#runtime-validation-examples}
 

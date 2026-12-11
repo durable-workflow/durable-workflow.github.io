@@ -16,9 +16,12 @@ Esta guía cubre la distribución del servidor independiente. Si integras el
 paquete Laravel en tu aplicación, usa sus páginas de instalación y configuración. No promete
 replicación multirregión, conmutación regional automática ni retorno a la región original.
 
-La distribución autogestionada de Server no incluye ni opera Waterline. Despliégalo por separado si quieres su interfaz de operador y conéctalo a un
-namespace de Server siguiendo la
-[guía de despliegue y supervisión de Waterline](/docs/monitoring/#waterline-service).
+Server 3.52.0 y posteriores incluyen Waterline, la interfaz de operador. Está
+desactivado de forma predeterminada; define `DW_WATERLINE_ENABLED=true` en
+Server para servirlo en `/waterline`. Consulta [Waterline incorporado en Server](/docs/monitoring/#built-in-waterline).
+La imagen de servicio separada `durableworkflow/waterline` está obsoleta y
+recibe correcciones de seguridad hasta 2027-06-30; abandónala siguiendo la
+[guía de migración](/docs/waterline-migration/).
 
 El Server actual es el Server nativo 3.x (`%%artifact.serverDockerHubImage%%`).
 Se ejecuta como un único proceso por nodo: crea y comprueba su propio esquema de

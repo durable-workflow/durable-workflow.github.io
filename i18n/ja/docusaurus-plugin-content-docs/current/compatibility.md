@@ -264,7 +264,7 @@ Workflow PHP パッケージは、業務ステートマシン API やネイテ�
 | Helm チャート | `%%artifact.helmChartVersion%%` | `%%artifact.helmChartInstallIdentity%%` |
 | CLI | `%%artifact.cliVersion%%` | `%%artifact.cliInstallerEnv%%` |
 | Workflow エンジン | `%%artifact.workflowVersion%%` | `%%artifact.workflowComposerPackage%%` |
-| Waterline 運用ツール | `%%artifact.waterlineVersion%%` | `%%artifact.waterlineComposerPackage%%` |
+| Waterline 運用ツール（組み込みパッケージ） | `%%artifact.waterlineVersion%%` | `%%artifact.waterlineComposerPackage%%` |
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
@@ -302,6 +302,16 @@ SDK は、互換性のある古い Server 向けに Worker プロトコル `1.19
 Server 最上位の `version` はビルド識別情報です。クライアントは、プロトコル交渉に `GET /api/cluster/info` の `control_plane`、`worker_protocol`、`client_compatibility`、`surface_stability_contract` マニフェストを使わなければなりません。
 
 Workflow と Waterline は互換性のある 2.x リリースを使用しなければなりません。安定版確定後の互換性境界は、実行時検出とパッケージ制約で定めます。
+
+### Waterline の配布形態 {#waterline-distributions}
+
+| 配布形態 | 状態 | サポート |
+| --- | --- | --- |
+| Server に組み込まれた Waterline | 現行。Server 3.52.0 から。既定では無効で、`DW_WATERLINE_ENABLED=true` で有効になります。 | Server の各リリースとともにリリース・サポートされます。英語のみです。 |
+| `durable-workflow/waterline` Composer パッケージ 2.x | 凍結 | 組み込み Laravel アプリケーション向けにサポートされます。セキュリティ修正は継続します。新機能はなく、既存ユーザー向けの機能も削除されません。 |
+| `durableworkflow/waterline` サービスイメージ | Server 3.52.0 で非推奨（2026-12-11 告知） | セキュリティ修正は 2027-06-30 まで提供され、その後はサポート対象外です。[移行ガイド](./waterline-migration.md)に従ってください。 |
+
+上の表の Waterline の行は、組み込みパッケージと、サポート終了までのサービスイメージを指します。Server に組み込まれた Waterline には独自のバージョンがなく、Server のバージョンで識別します。
 
 ### 実行時検証の例 {#runtime-validation-examples}
 

@@ -19,6 +19,8 @@ keywords:
 
 Waterline ist die Operatoroberfläche für dauerhaften Zustand sowohl in eingebetteten Laravel- als auch in eigenständigen Serverbereitstellungen. Die Benutzeroberfläche verwendet dieselbe hier dokumentierte HTTP+JSON-API. Skripte, Dashboards und Agenten können daher dauerhafte Workflow-Fakten ohne HTML-Auswertung lesen.
 
+Diese Seite dokumentiert die API des Waterline-Composer-Pakets und des Dienst-Images `durableworkflow/waterline`. Das Dienst-Image ist seit Server 3.52.0 abgekündigt und erhält Sicherheitskorrekturen bis 2027-06-30; das Paket 2.x ist eingefroren. Das in den Server integrierte Waterline (3.52.0 und neuer) stellt diese Routen nicht bereit: Seine Oberfläche liest die eigene API des Servers, und `{path}/api/*` auf dem Server antwortet mit Antwortstrukturen des Servers. Richten Sie Skripte stattdessen auf die [Server-API-Referenz](./polyglot/server-api-reference.md) aus. Siehe [Wechsel zum in den Server integrierten Waterline](./waterline-migration.md#scripts-and-api-consumers).
+
 Verwenden Sie diese Referenz für typisierte Operatornachweise: Details ausgewählter Läufe, Historienexport, Handlungsmöglichkeiten, Befehlsverfügbarkeit, gespeicherte Ansichten, Einstellungen und Zeitplansichtbarkeit. [Überwachung](./monitoring.md) erklärt die Trennung zwischen dauerhaftem Waterline-Zustand und Worker-/Laufzeittelemetrie.
 
 ## Installation {#installation}
@@ -49,7 +51,7 @@ Das eigenständige Waterline-Dienstimage enthält dieses SDK bereits. Seine Eing
 
 ### Oberflächensprache {#interface-language}
 
-Waterline unterstützt Englisch, brasilianisches Portugiesisch, vereinfachtes Chinesisch, Französisch, Deutsch, Japanisch, Spanisch und Ukrainisch im eingebetteten und im Dienstmodus. Setzen Sie die Sprache in der Umgebung der Laravel-Anwendung oder des Dienstcontainers:
+Das Waterline-Paket unterstützt Englisch, brasilianisches Portugiesisch, vereinfachtes Chinesisch, Französisch, Deutsch, Japanisch, Spanisch und Ukrainisch im eingebetteten und im Dienstmodus. Das in den Server integrierte Waterline ist nur auf Englisch verfügbar. Setzen Sie die Sprache in der Umgebung der Laravel-Anwendung oder des Dienstcontainers:
 
 ```dotenv
 WATERLINE_LOCALE=es

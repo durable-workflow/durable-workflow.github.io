@@ -62,8 +62,8 @@ esa actualización.
 | Transición y reversión | Tu equipo conserva base v1, colas, configuración y secretos como conjunto de recuperación. | Tu equipo separa inicios v1/v2, conserva mecanismos de activación v1 y decide cuándo retirar tablas/colas antiguas. | |
 
 Los operadores propios despliegan,
-protegen, respaldan, escalan y actualizan Server. Waterline es un despliegue
-opcional separado contra el namespace de Server.
+protegen, respaldan, escalan y actualizan Server; Server incluye Waterline
+desde 3.52.0, desactivado hasta que lo activan.
 
 ## Un caso de uso Laravel en los tres modos {#one-laravel-use-case-in-all-three-modes}
 

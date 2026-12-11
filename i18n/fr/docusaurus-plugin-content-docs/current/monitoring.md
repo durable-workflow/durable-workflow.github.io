@@ -19,23 +19,33 @@ keywords:
 [Waterline](https://github.com/durable-workflow/waterline) est l'interface et
 l'API opérateur pour l'état des workflows.
 
-Waterline est un même produit opérateur avec trois modes d'utilisation :
+Waterline existe sous trois formes :
 
+- **Intégré au Server.** À partir de Server 3.52.0, le Server sert Waterline
+  sur son propre port lorsque vous définissez `DW_WATERLINE_ENABLED=true`. C'est
+  ainsi que l'on utilise Waterline avec un [Server auto-hébergé](./polyglot/server.md).
+  Consultez [Intégré au Server](#built-in-waterline).
 - Le **mode embarqué** installe le paquet Composer dans l'application Laravel
   propriétaire des workflows et lit son état durable dans le même processus.
-- Le **mode service auto-hébergé** utilise l'image publiée
-  `durableworkflow/waterline` et lit l'état du
-  [serveur autonome](./polyglot/server.md) via le SDK PHP et l'API publique
-  serveur. La distribution Server n'inclut ni n'exploite Waterline.
+  Le paquet 2.x est figé : il reste pris en charge et reçoit les correctifs de
+  sécurité, mais aucune nouvelle fonctionnalité, et rien n'est retiré pour les
+  utilisateurs existants.
+- **L'image de service** `durableworkflow/waterline` lit l'état d'un Server
+  autonome via le SDK PHP. Elle est **obsolète** depuis Server 3.52.0 et reçoit
+  des correctifs de sécurité jusqu'au 2027-06-30. Passez à l'interface intégrée
+  avec le [guide de migration](./waterline-migration.md).
 
-Les interfaces embarquée et de service auto-hébergé exposent la même interface
-principale Waterline et les mêmes familles de routes opérateur `/waterline/api/...`. Aucune de ces interfaces ne fusionne les états des
-runtimes : chaque vue se limite aux exécutions de son runtime et de son espace
-de noms. Pour Server auto-hébergé, les interfaces opérateur natives API, CLI et
-SDK restent disponibles avec ou sans Waterline. Consultez la
-[référence API Server](./polyglot/server-api-reference.md) pour ces routes et la
+Le paquet embarqué et l'image de service exposent la même interface Waterline
+et les mêmes familles de routes opérateur `/waterline/api/...`. L'interface
+intégrée au Server lit plutôt l'API propre du Server. Aucune de ces formes ne
+fusionne les états des runtimes : chaque vue se limite aux exécutions de son
+runtime et de son espace de noms. Pour Server auto-hébergé, les interfaces
+opérateur natives API, CLI et SDK restent disponibles, que vous activiez
+Waterline ou non. Consultez la
+[référence API Server](./polyglot/server-api-reference.md) pour ces routes
+natives et la
 [référence API opérateur Waterline](./waterline-operator-api.md) pour les routes
-et contrats de réponse Waterline.
+et contrats de réponse du paquet.
 
 Durable Workflow a deux plans d'observabilité :
 
@@ -213,6 +223,45 @@ Le constat exige une mesure récente de chaque worker admissible. En l’absence
 
 ## Déploiement et accès à Waterline {#waterline-deployment-and-access}
 
+### Intégré au Server {#built-in-waterline}
+
+À partir de la version 3.52.0, le Server inclut Waterline. L'interface est désactivée par
+défaut. Activez-la avec un seul réglage sur le Server :
+
+```dotenv
+DW_WATERLINE_ENABLED=true
+```
+
+Ouvrez `https://<server>/waterline/` et connectez-vous avec un jeton Server.
+Définissez `DW_WATERLINE_PATH` pour la servir sous un autre chemin absolu, par
+exemple `/ops/waterline`. Chaque image Server publiée inclut l'interface ; elle
+ajoute environ 283 KiB au binaire.
+
+- **Connexion.** Chaque personne colle un jeton `viewer`, `operator` ou
+  `admin`, ou un identifiant d'accès runtime doté de l'un de ces rôles. Le Server
+  l'échange contre un cookie de session `HttpOnly` et ne stocke jamais le jeton.
+  Un lecteur (`DW_VIEWER_TOKEN`) consulte toutes les pages et exécute les
+  requêtes de lecture de workflow ; les modifications exigent un rôle opérateur
+  ou administrateur. Les identifiants d’accès de worker et de métriques ne peuvent pas
+  se connecter.
+- **Les sessions** durent au plus `DW_WATERLINE_SESSION_TTL_SECONDS` (8 heures
+  par défaut) et se terminent après `DW_WATERLINE_SESSION_IDLE_SECONDS` sans
+  utilisation (30 minutes par défaut). Elles sont stockées dans la base de
+  données du Server, si bien que chaque nœud les accepte.
+- **Origine.** Servez Waterline sur une origine dédiée, derrière un proxy qui
+  termine TLS et transmet le chemin sans le modifier. Conservez
+  `DW_WATERLINE_COOKIE_SECURE=true`, sauf si les navigateurs y accèdent en HTTP
+  simple sur une machine de développement.
+- **Anglais uniquement.** L'interface intégrée n'existe dans aucune autre
+  langue.
+- **Aucun hôte externe.** Elle ne charge rien depuis un CDN ni aucun autre hôte,
+  fonctionne donc sur un réseau isolé, et n'envoie aucune télémétrie.
+
+La [référence du Server](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#operator-ui-waterline)
+décrit le comportement complet, y compris les proxys inverses et l'API de
+session. Pour quitter l'image de service, suivez
+[Passer au Waterline intégré au Server](./waterline-migration.md).
+
 ### Laravel embarqué {#embedded-laravel}
 
 Installez Waterline dans votre application Laravel avec le paquet Workflow et
@@ -263,6 +312,17 @@ Déployez la configuration résolue de l’hôte et reconstruisez son cache avec
 Il s’agit de **contrôles des utilisateurs de l’hôte embarqué**. Le mode service conserve `WATERLINE_ACCESS_MODE=read_only` et les permissions du token upstream plutôt que les gates Laravel de l’hôte.
 
 ### Service Waterline {#waterline-service}
+
+:::warning Obsolète
+
+L'image de service `durableworkflow/waterline` est obsolète depuis Server
+3.52.0. Elle reçoit des correctifs de sécurité jusqu'au 2027-06-30 et n'est plus
+prise en charge ensuite. Utilisez plutôt [Waterline intégré au Server](#built-in-waterline)
+et suivez le [guide de migration](./waterline-migration.md), qui fait
+correspondre chaque réglage `WATERLINE_*`. Le paquet Composer embarqué n'est pas
+obsolète.
+
+:::
 
 L'image publiée contient son propre runtime PHP et Laravel. Elle ne nécessite
 ni PHP, ni Composer, ni paquet Workflow sur l'hôte du conteneur et ne se
@@ -370,7 +430,9 @@ Changer le backend Waterline ne migre ni ne combine les exécutions.
 
 ### Bandeau d’environnement {#waterline-environment-banner}
 
-Distinguez les onglets de production et hors production avec le bandeau Waterline. Ces variables fonctionnent en Laravel embarqué et en mode service autonome :
+Distinguez les onglets de production et hors production avec le bandeau Waterline. Waterline intégré au Server lit `DW_WATERLINE_ENV_NAME` et `DW_WATERLINE_ENV_COLOR`, et la couleur est un nom : `blue`, `green`, `orange`, `purple`, `red`, `yellow` ou `neutral`. Le [guide de migration](./waterline-migration.md#environment-badge-colors) convertit les valeurs hexadécimales ci-dessous en ces noms.
+
+Ces variables fonctionnent en Laravel embarqué et avec l'image de service autonome :
 
 ```dotenv
 WATERLINE_ENV_NAME=production
@@ -453,7 +515,11 @@ Les opérateurs peuvent annuler, terminer, réparer et archiver depuis le détai
 Chaque action correspond à un `POST` sur le même identifiant d'exécution et
 renvoie `200` avec le nouvel état, ou `409` si l'état courant ne permet pas l'action.
 
-En mode service, Waterline transmet les commandes prises en charge via le SDK
+Waterline intégré au Server envoie chaque commande au Server avec la session
+connectée. Le rôle de la session détermine les commandes proposées, et le Server
+vérifie chaque requête.
+
+Avec l'image de service, Waterline transmet les commandes prises en charge via le SDK
 PHP. Les mutations nécessitent à la fois `WATERLINE_ACCESS_MODE=operator` et un
 identifiant serveur autorisé pour la commande. L'API serveur et la CLI restent
 utilisables directement sans Waterline.
@@ -463,6 +529,8 @@ Waterline-vers-Server pour cette interface gérée.
 
 ## Guides associés {#related-guides}
 
+- [Passer au Waterline intégré au Server](./waterline-migration.md)
+  remplace l'image de service obsolète.
 - Les [garanties d'exécution et l'idempotence](./constraints/execution-guarantees.md)
   expliquent le contrat de relecture, de nouvelles tentatives, d'expiration des
   baux et de résultats durables qui détermine les preuves opérateur.

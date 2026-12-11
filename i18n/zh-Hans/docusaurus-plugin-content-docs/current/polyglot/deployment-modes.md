@@ -18,6 +18,8 @@ Durable Workflow v2 有两种部署模式：
 
 - **内嵌模式：** Laravel 应用安装 `durable-workflow/workflow` 包，直接管理运行时。
 
+自 3.52.0 起，Server 内置操作界面 Waterline。使用 `DW_WATERLINE_ENABLED=true` 启用它。内嵌应用则改为安装 Waterline Composer 包。
+
 本页帮助你决定由哪个部署管理工作流、规划模式切换，以及明确两种模式中必须保持一致的产品契约。
 
 Laravel 团队可以阅读专门的 [Laravel 采用与运行时迁移指南](/docs/laravel-adoption/)，了解 v1 到 v2、内嵌模式到服务模式的路径，包括已发布的 PHP SDK 桥接和 Laravel 测试 fake。
@@ -26,7 +28,7 @@ Laravel 团队可以阅读专门的 [Laravel 采用与运行时迁移指南](/do
 
 | 运行时选择 | 谁运维持久状态 | 团队需要运行什么 | 从这里开始 |
 | --- | --- | --- | --- |
-| 自托管 Server | 团队自行部署、保护、扩容、备份和升级 Server 及其持久存储。 | Server、应用客户端，以及 PHP、Python 或 Rust Worker。需要时，单独部署 Waterline，连接 Server 管理的命名空间。 | [自托管 Server](/docs/polyglot/server/) |
+| 自托管 Server | 团队自行部署、保护、扩容、备份和升级 Server 及其持久存储。 | Server、应用客户端，以及 PHP、Python 或 Rust Worker。需要时，启用 Server 内置的 Waterline UI。 | [自托管 Server](/docs/polyglot/server/) |
 
 两种选择使用相同的客户端与 Worker 模型，区别在于运行时运维和凭据。
 
@@ -41,7 +43,7 @@ Laravel 团队可以阅读专门的 [Laravel 采用与运行时迁移指南](/do
 | Worker 传输 | Laravel 队列 Worker 在应用部署内执行工作流和活动任务。 | Worker 通过 HTTP+JSON Worker 协议注册、长轮询、发送心跳并完成工作。PHP 远程 Worker 使用 `durable-workflow/sdk` 中的 `DurableWorkflow\Worker`。 | 任务租约、兼容性标记、重放语义和活动至少一次执行保持一致。 |
 | 默认任务派发 | 通常在应用进程内将任务派发到 Laravel 队列。 | 服务运行时使用轮询派发，让外部 Worker 通过 HTTP 发现工作。自托管 Server 运维人员可以显式覆盖这个默认值。 | 就绪、已租用、修复的生命周期和持久任务模型保持一致。 |
 | 工作流和活动类型键 | PHP 别名可以解析为应用内的本地类。 | Worker 注册时声明支持的类型键。 | 公开类型键应稳定且与语言无关。不要将 PHP 全限定类名或镜像 PHP 占位类型作为公开契约。 |
-| 操作工具 | Waterline 内嵌包或应用内部工具在进程内读取 Laravel 应用的持久状态。 | | 搜索属性、memo、运行状态、队列诊断和历史导出等可见性信息，都是所属运行时内的持久事实。Waterline 不合并多个运行时或命名空间。 |
+| 操作工具 | Waterline 内嵌包或应用内部工具在进程内读取 Laravel 应用的持久状态。 | 使用 `DW_WATERLINE_ENABLED=true` 启用内置于 Server（3.52.0 及更高版本）的 Waterline UI。 | 搜索属性、memo、运行状态、队列诊断和历史导出等可见性信息，都是所属运行时内的持久事实。Waterline 不合并多个运行时或命名空间。 |
 | 认证与租户边界 | 应用使用 Laravel 宿主为路由和会话提供的认证。 | 命名空间选择、Server 认证令牌或签名是必需的 API 边界。 | 模式切换时，命名空间名称、任务队列、兼容性标记和固定 Avro 载荷契约应保持稳定。 |
 | 运行时发现 | 应用可以在进程内或通过应用配置解析服务。 | Worker 和客户端必须指向明确的远程基础 URL。 | 两种模式都不应依赖共享 `APP_URL`、`APP_KEY`、localhost 假设或同容器发现。 |
 | 迁移边界 | 现有内嵌运行在原运行时继续执行。 | | 不会在模式之间自动实时迁移执行中的运行。导出用于审计和调试，不能用来导入执行中的状态。 |
@@ -61,6 +63,9 @@ Laravel 团队可以阅读专门的 [Laravel 采用与运行时迁移指南](/do
 - Worker、控制平面调用方或运维人员使用多种语言。
 - 客户端和工作流机制之间需要明确的远程认证与命名空间边界。
 - 希望在受支持的 [Server 角色拓扑](/docs/polyglot/server-role-topology)中，独立扩容 API 入口、匹配与派发以及 Worker。
+- 希望将内置于 Server 的 Waterline 作为 Server 管理的命名空间的操作界面。
+
+自托管时，从 [Server](/docs/polyglot/server/) 和[自托管部署](/docs/deployment/)开始，然后选择 [PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/) 或 [Rust SDK](/docs/polyglot/rust/)。启用内置 Waterline UI 时，自托管运维人员可以参考 [Server API 参考](/docs/polyglot/server-api-reference/)和[监控](/docs/monitoring#built-in-waterline)。
 
 ## 迁移到自托管服务模式的工具 {#migration-tooling-to-self-hosted-service-mode}
 

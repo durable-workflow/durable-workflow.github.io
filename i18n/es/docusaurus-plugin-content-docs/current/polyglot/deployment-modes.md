@@ -21,9 +21,9 @@ Durable Workflow v2 tiene dos modos de despliegue:
 - **Modo integrado:** una aplicación Laravel instala
   `durable-workflow/workflow` y opera directamente el entorno.
 
-El cliente
-ejecuta sus aplicaciones y workers del SDK. Puedes desplegarlo por separado para observar un espacio
-de nombres gestionado por Server.
+Desde 3.52.0, Server incluye Waterline, la interfaz de operador. Actívalo con
+`DW_WATERLINE_ENABLED=true`. Las aplicaciones integradas instalan en su lugar el
+paquete Composer de Waterline.
 
 Usa esta página para elegir qué modelo debe operar tu flota de workflows,
 planificar una transición entre modelos o documentar qué partes del contrato
@@ -36,7 +36,7 @@ del SDK PHP y su implementación simulada para pruebas de Laravel.
 
 | Entorno | Quién opera el estado duradero | Qué ejecuta tu equipo | Primer paso |
 | --- | --- | --- | --- |
-| Server autogestionado | Tu equipo despliega, protege, escala, respalda y actualiza Server y su persistencia. | Server, clientes de aplicación y workers de PHP, Python o Rust. Si quieres, despliega Waterline como servicio separado contra el namespace gestionado por Server. | [Server autogestionado](/docs/polyglot/server/) |
+| Server autogestionado | Tu equipo despliega, protege, escala, respalda y actualiza Server y su persistencia. | Server, clientes de aplicación y workers de PHP, Python o Rust. Si quieres, activa la interfaz Waterline incorporada en Server. | [Server autogestionado](/docs/polyglot/server/) |
 
 Ambos usan el mismo modelo de clientes y workers. Cambian la operación del
 entorno y las credenciales, no la autoría de workflows.
@@ -54,7 +54,7 @@ obligatorio ni un segundo motor.
 | Transporte de workers | Los workers de colas Laravel ejecutan tareas de workflow y actividad dentro del despliegue de la aplicación. | Los workers se registran, hacen long polling, envían heartbeats y completan trabajo mediante el protocolo HTTP+JSON de workers. Los workers PHP remotos usan `DurableWorkflow\Worker` de `durable-workflow/sdk`. | Las leases de tareas, marcas de compatibilidad, semántica de reproducción y ejecución de actividades al menos una vez se mantienen. |
 | Despacho predeterminado | Colas Laravel dentro de la aplicación. | Despacho por polling para workers externos. Server permite cambiarlo explícitamente. | Ciclo de disponibilidad, lease y reparación de tareas duraderas. |
 | Claves de tipo de workflow y actividad | Los alias PHP pueden resolver clases locales de la aplicación. | Los workers anuncian las claves de tipo admitidas al registrarse. | Las claves de tipo públicas deben ser estables e independientes del lenguaje. No conviertas los FQCN PHP ni tipos PHP vacíos que repliquen otros tipos en el contrato público. |
-| Interfaz de operador | El paquete Waterline integrado o las herramientas locales de la aplicación leen su estado duradero de Laravel en el mismo proceso. | | Los atributos de búsqueda, memos, estado de ejecución, diagnósticos de colas y exportación del historial son hechos duraderos del runtime que posee la ejecución. Waterline no combina runtimes ni namespaces. |
+| Interfaz de operador | El paquete Waterline integrado o las herramientas locales de la aplicación leen su estado duradero de Laravel en el mismo proceso. | Activa la interfaz Waterline incorporada en Server (3.52.0 y posteriores) con `DW_WATERLINE_ENABLED=true`. | Los atributos de búsqueda, memos, estado de ejecución, diagnósticos de colas y exportación del historial son hechos duraderos del runtime que posee la ejecución. Waterline no combina runtimes ni namespaces. |
 | Límite de autenticación y aislamiento entre clientes | La aplicación Laravel define la autenticación que expone para sus propias rutas y sesiones. | La selección de namespace y los tokens o firmas de autenticación de Server son límites obligatorios de la API. | Los nombres de namespaces, colas de tareas, marcas de compatibilidad y contrato fijo de cargas útiles Avro deben mantenerse estables durante la transición. |
 | Descubrimiento del runtime | La aplicación puede resolver servicios en el mismo proceso o mediante su configuración local. | Los workers y clientes deben dirigirse a una URL base remota explícita. | No acoples ningún modo a `APP_URL` o `APP_KEY` compartidos, suposiciones sobre localhost ni descubrimiento dentro del mismo contenedor. |
 | Migración | Las ejecuciones existentes permanecen en su entorno. | Las nuevas empiezan en el entorno elegido. | No hay migración automática de ejecuciones activas. Exportar sirve para auditoría y diagnóstico, no para importar estado activo. |
@@ -75,15 +75,16 @@ Empieza con [Instalación integrada](/docs/installation/).
 - Necesitas autenticación remota y espacios de nombres explícitos.
 - Quieres escalar por separado las API, el despacho y los workers mediante la
   [Topología de roles de Server](/docs/polyglot/server-role-topology).
-- Quieres observar Server autogestionado con un Waterline separado.
+- Quieres Waterline, incorporado en Server, como interfaz de operador para los
+  namespaces gestionados por Server.
 
 Para autogestión, consulta [Server](/docs/polyglot/server/) y
 [Despliegues autogestionados](/docs/deployment/). Elige después el
 [SDK PHP](/docs/polyglot/php/), [SDK Python](/docs/polyglot/python/) o
-[SDK Rust](/docs/polyglot/rust/). Para desplegar un servicio Waterline separado en un entorno
-autogestionado, consulta la
+[SDK Rust](/docs/polyglot/rust/). Para activar la interfaz Waterline incorporada
+en un entorno autogestionado, consulta la
 [API de Server](/docs/polyglot/server-api-reference/) y
-[Monitorización](/docs/monitoring#waterline-service).
+[Monitorización](/docs/monitoring#built-in-waterline).
 
 ## Transición al modo servicio autogestionado {#migration-tooling-to-self-hosted-service-mode}
 

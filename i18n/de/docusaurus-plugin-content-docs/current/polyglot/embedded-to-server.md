@@ -44,8 +44,9 @@ Heute unterstützt:
 - Geeignete Historienexportpakete aus eingebettetem v2 als serververwalteten Workflow-Zustand importieren.
 - Historienpakete geschlossener Läufe aus eingebettetem v2 oder Server v2 für Audit, Debugging und Archivübergabe exportieren.
 - Serververwaltete Workflows über Server-API, CLI und SDK-Oberflächen mit Zugriff
-  auf Server-Zustand beobachten oder den [Waterline-Service-Modus](/docs/monitoring#waterline-service)
-  als separaten, über das PHP SDK verbundenen Beobachter bereitstellen. Das
+  auf Server-Zustand beobachten oder die
+  [in den Server integrierte Waterline-Oberfläche](/docs/monitoring#built-in-waterline)
+  (3.52.0 und neuer) aktivieren. Das
   Waterline-Paket in der ursprünglichen Laravel-Anwendung liest weiterhin nur
   den Zustand dieser eingebetteten Laufzeitumgebung.
 

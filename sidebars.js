@@ -12,7 +12,7 @@ const sidebars = {
       label: 'Service Mode',
       link: {
         type: 'generated-index',
-        description: 'Connect the Go SDK preview or first-party PHP, Python, or Rust clients and workers to a self-hosted Server. Deploy Waterline separately against a Server-owned namespace.',
+        description: 'Connect the Go SDK preview or first-party PHP, Python, or Rust clients and workers to a self-hosted Server. Turn on the Waterline operator UI built into the Server.',
       },
       items: [
         'polyglot/deployment-modes',
@@ -76,6 +76,7 @@ const sidebars = {
         'monitoring',
         'operator-operating-envelope',
         'waterline-operator-api',
+        'waterline-migration',
         'compatibility',
         'platform-protocol-specs',
         'platform-conformance',

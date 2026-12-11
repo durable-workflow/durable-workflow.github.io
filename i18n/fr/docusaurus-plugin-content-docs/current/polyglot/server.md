@@ -1134,6 +1134,27 @@ La [page d’installation CLI](/docs/polyglot/cli#install) propose un installate
 
 Les commandes de file incluent l’admission des tâches de workflow, activité et requête de lecture. Elles distinguent workers absents, emplacements saturés, plafonds serveur de baux ou de débit, et débordement des requêtes.
 
+## Interface opérateur (Waterline) {#operator-ui-waterline}
+
+À partir de la version 3.52.0, le Server sert Waterline, l’interface opérateur,
+sur son propre port. Elle est désactivée par défaut. Activez-la avec un seul
+réglage :
+
+```dotenv
+DW_WATERLINE_ENABLED=true
+```
+
+Ouvrez ensuite `https://<server>/waterline/` et connectez-vous avec un jeton
+`viewer`, `operator` ou `admin`. `DW_WATERLINE_PATH` la déplace vers un autre
+chemin absolu. L’interface est uniquement en anglais, ne charge rien depuis
+d’autres hôtes et n’envoie aucune télémétrie. La
+[supervision](/docs/monitoring#built-in-waterline) résume la connexion, les
+sessions et les proxys.
+
+L’image de service distincte `durableworkflow/waterline` est obsolète depuis
+3.52.0 et reçoit des correctifs de sécurité jusqu’au 2027-06-30. Quittez-la en
+suivant [Passer au Waterline intégré au Server](/docs/waterline-migration/).
+
 ## Déploiement {#deployment}
 
 Utilisez le [guide de déploiement auto-hébergé](/docs/deployment) pour choisir une topologie prise en charge avant de servir le trafic de production. Il distingue développement local, production mononœud, petits clusters, manifestes Kubernetes et topologies accompagnées.

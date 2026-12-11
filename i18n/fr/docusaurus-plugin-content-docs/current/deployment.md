@@ -18,9 +18,13 @@ embarqué dans votre application, utilisez les pages d'installation et de
 configuration du paquet. Il ne promet
 ni réplication multirégion, ni basculement régional automatique, ni retour à la région initiale.
 
-La distribution Server n'inclut ni n'exploite Waterline. Déployez-le séparément
-si vous souhaitez son interface opérateur et connectez-le à un espace de noms
-Server selon le [guide de déploiement et supervision Waterline](/docs/monitoring/#waterline-service).
+À partir de la version 3.52.0, le Server inclut Waterline, l'interface
+opérateur. Elle est désactivée par défaut ; définissez `DW_WATERLINE_ENABLED=true`
+sur le Server pour la servir à `/waterline`. Consultez
+[Waterline intégré au Server](/docs/monitoring/#built-in-waterline).
+L'image de service distincte `durableworkflow/waterline` est obsolète et reçoit
+des correctifs de sécurité jusqu'au 2027-06-30 ; quittez-la en suivant le
+[guide de migration](/docs/waterline-migration/).
 
 Le Server actuel est le Server natif 3.x (`%%artifact.serverDockerHubImage%%`).
 Il s'exécute en un seul processus par nœud : il crée et vérifie lui-même son
