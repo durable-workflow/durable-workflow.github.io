@@ -761,12 +761,12 @@ Zugangsdaten Workflow-Befehle und Task-Abfragen erlaubt:
 ```bash
 cd "$DURABLE_WORKFLOW_RUST_EXAMPLE_DIR"
 DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080 \
-DURABLE_WORKFLOW_TOKEN=dev-token \
+DURABLE_WORKFLOW_AUTH_TOKEN=dev-token \
 cargo run --example hello_world
 ```
 
 Das Beispiel verwendet den durch den lokalen Server-Schnellstart angelegten
-Namespace `default`. Mit `TASK_QUEUE` überschreiben Sie die Standardwarteschlange
+Namespace `default`. Mit `DURABLE_WORKFLOW_TASK_QUEUE` überschreiben Sie die Standardwarteschlange
 `rust-workers`.
 
 ## Mit serverseitig erzwungenen Workflow-Timeouts starten {#start-with-server-enforced-workflow-timeouts}

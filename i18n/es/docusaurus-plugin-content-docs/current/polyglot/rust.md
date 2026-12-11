@@ -661,11 +661,11 @@ El ejemplo `hello_world` sin modificar acepta un token para un Durable Workflow 
 ```bash
 cd "$DURABLE_WORKFLOW_RUST_EXAMPLE_DIR"
 DURABLE_WORKFLOW_SERVER_URL=http://localhost:8080 \
-DURABLE_WORKFLOW_TOKEN=dev-token \
+DURABLE_WORKFLOW_AUTH_TOKEN=dev-token \
 cargo run --example hello_world
 ```
 
-El ejemplo utiliza el espacio `default` aprovisionado por el inicio rápido local de Server. Utiliza `TASK_QUEUE` para sustituir su cola predeterminada `rust-workers`.
+El ejemplo utiliza el espacio `default` aprovisionado por el inicio rápido local de Server. Utiliza `DURABLE_WORKFLOW_TASK_QUEUE` para sustituir su cola predeterminada `rust-workers`.
 
 ## Iniciar con tiempos de espera exigidos por el servidor {#start-with-server-enforced-workflow-timeouts}
 
