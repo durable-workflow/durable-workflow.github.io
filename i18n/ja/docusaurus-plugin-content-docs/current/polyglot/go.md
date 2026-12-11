@@ -19,7 +19,7 @@ keywords:
 
 :::caution プレビュー
 
-Go SDK `v0.3.0` は開発および評価向けのプレビューです。API は v1 までに変更される可能性があります。バージョン間のリプレイ、デコードエラーからの完全な復旧、インストール済み SDK でのワーカーのライフサイクル試験は、プレビュー終了までに検証が必要です。[プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739)を参照してください。
+Go SDK `v0.33.1` は開発および評価向けのプレビューです。API は v1 までに変更される可能性があります。バージョン間のリプレイ、デコードエラーからの完全な復旧、インストール済み SDK でのワーカーのライフサイクル試験は、プレビュー終了までに検証が必要です。[プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739)を参照してください。
 
 :::
 
@@ -59,7 +59,7 @@ Go SDK が現在対応している内容だけを扱います。
 Go モジュールで公開済みのプレビューをインストールします。
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.3.0
+go get go.durable-workflow.com/sdk@v0.33.1
 ```
 
 ## 最初のワークフローを実行する {#run-from-source}
@@ -79,16 +79,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 別のターミナルで空のディレクトリを開きます。`PORT` をサーバーが表示したポート番号に、`/path/to/workdir` を最初のターミナルで表示されたディレクトリに置き換えます。
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.3.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.33.1/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.3.0
+go get go.durable-workflow.com/sdk@v0.33.1
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 この例は Go の Worker を登録して実行を開始し、そのワークフロータスクを完了して
 `Hello, Durable Workflow!` を表示します。
 
-リポジトリをクローンしてサンプルを実行する方法は、[リポジトリのクイックスタート](https://github.com/durable-workflow/sdk-go/tree/v0.3.0#run-your-first-workflow)を参照してください。
+リポジトリをクローンしてサンプルを実行する方法は、[リポジトリのクイックスタート](https://github.com/durable-workflow/sdk-go/tree/v0.33.1#run-your-first-workflow)を参照してください。
 
 ## ワークフローとアクティビティに名前を付ける {#typed-references}
 

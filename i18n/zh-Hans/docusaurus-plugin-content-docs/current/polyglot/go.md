@@ -19,7 +19,7 @@ keywords:
 
 :::caution 预览版
 
-Go SDK `v0.3.0` 是面向开发和评估的预览版。API 在 v1 之前可能发生变化。退出预览阶段前，仍需验证跨版本重放、完整的解码错误恢复流程，以及安装 SDK 后的工作器生命周期。请参阅[预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739)。
+Go SDK `v0.33.1` 是面向开发和评估的预览版。API 在 v1 之前可能发生变化。退出预览阶段前，仍需验证跨版本重放、完整的解码错误恢复流程，以及安装 SDK 后的工作器生命周期。请参阅[预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739)。
 
 :::
 
@@ -52,7 +52,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 在 Go 模块中安装已发布的预览版：
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.3.0
+go get go.durable-workflow.com/sdk@v0.33.1
 ```
 
 ## 运行第一个工作流 {#run-from-source}
@@ -70,15 +70,15 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 在第二个终端中打开一个空目录。将 `PORT` 替换为服务器公布的端口，将 `/path/to/workdir` 替换为第一个终端中显示的目录：
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.3.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.33.1/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.3.0
+go get go.durable-workflow.com/sdk@v0.33.1
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 该示例注册一个 Go Worker，启动一次运行，完成其工作流任务，并输出 `Hello, Durable Workflow!`。
 
-[仓库快速入门](https://github.com/durable-workflow/sdk-go/tree/v0.3.0#run-your-first-workflow)也介绍了如何从本地克隆的仓库运行示例。
+[仓库快速入门](https://github.com/durable-workflow/sdk-go/tree/v0.33.1#run-your-first-workflow)也介绍了如何从本地克隆的仓库运行示例。
 
 ## 命名工作流和活动 {#typed-references}
 

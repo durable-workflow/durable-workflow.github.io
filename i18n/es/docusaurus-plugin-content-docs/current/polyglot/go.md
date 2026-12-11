@@ -19,7 +19,7 @@ keywords:
 
 :::caution Versión preliminar
 
-El SDK de Go `v0.3.0` es una versión preliminar para desarrollo y evaluación. La API puede cambiar antes de v1. Para salir de la fase preliminar, aún deben completarse las pruebas de replay entre versiones, de recuperación ante errores de decodificación y del ciclo de vida de workers con el SDK instalado. [Calificación de la versión preliminar](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+El SDK de Go `v0.33.1` es una versión preliminar para desarrollo y evaluación. La API puede cambiar antes de v1. Para salir de la fase preliminar, aún deben completarse las pruebas de replay entre versiones, de recuperación ante errores de decodificación y del ciclo de vida de workers con el SDK instalado. [Calificación de la versión preliminar](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 :::
 
@@ -61,7 +61,7 @@ intercambia entradas y resultados con workers de PHP, Python y Rust.
 Instala la versión preliminar publicada desde tu módulo de Go:
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.3.0
+go get go.durable-workflow.com/sdk@v0.33.1
 ```
 
 ## Ejecutar el primer workflow {#run-from-source}
@@ -82,16 +82,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 En una segunda terminal, abre un directorio vacío. Sustituye `PORT` por el puerto que anuncia el servidor y `/path/to/workdir` por el directorio que imprime la primera terminal:
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.3.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.33.1/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.3.0
+go get go.durable-workflow.com/sdk@v0.33.1
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 El ejemplo registra un worker de Go, inicia una ejecución, completa su tarea de
 workflow e imprime `Hello, Durable Workflow!`.
 
-La [guía de inicio rápido del repositorio](https://github.com/durable-workflow/sdk-go/tree/v0.3.0#run-your-first-workflow) también explica cómo ejecutar el ejemplo desde una copia local del repositorio.
+La [guía de inicio rápido del repositorio](https://github.com/durable-workflow/sdk-go/tree/v0.33.1#run-your-first-workflow) también explica cómo ejecutar el ejemplo desde una copia local del repositorio.
 
 ## Nombrar workflows y actividades {#typed-references}
 
