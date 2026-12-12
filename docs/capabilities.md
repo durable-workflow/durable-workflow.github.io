@@ -9,7 +9,7 @@ tags:
 keywords:
   - Durable Workflow 2.0 capabilities
   - Go PHP Python Rust SDK
-  - Go SDK preview
+  - Go SDK v1
   - workflow engine feature matrix
   - exact feature floors
 ---
@@ -29,13 +29,13 @@ not this capability summary.
 | --- | --- | --- |
 | Server | 2.0 stable | Self-hosted native runtime for the v2 control-plane and worker protocols. |
 | CLI | 2.0 stable | Machine-readable operator and diagnostic client. |
-| Go SDK | Preview `v0.35.0` | Service-mode `go.durable-workflow.com/sdk` client and workflow/activity worker for a self-hosted native Server. Not for production use. Requires Go 1.26 or 1.27. |
+| Go SDK | v1 stable | Service-mode `go.durable-workflow.com/sdk` client and workflow/activity worker for a self-hosted native Server. Requires Go 1.26 or 1.27. |
 | PHP SDK | 2.0 stable | Service-mode client and worker, framework-neutral, with Laravel and Symfony bridges. |
 | Python SDK | 2.0 stable | Service-mode client and worker. |
 | Rust SDK | 2.0 stable | Service-mode client and worker. |
 | Waterline | 2.0 stable | Operator UI built into the Server from 3.52.1, off by default. The `durableworkflow/waterline` service image is deprecated, with security fixes until 2027-06-30; see the [migration guide](/docs/waterline-migration/). |
 
-PHP, Python, and Rust are the three stable first-party service-mode SDK
+Go, PHP, Python, and Rust are the four stable first-party service-mode SDK
 languages. They share stable string type names, one durable command/history
 model, control plane version `2`, worker protocol major `1`, and the public
 payload envelope. Rust is a workflow SDK: it runs deterministic workflow code,
@@ -43,11 +43,10 @@ activities, and worker services, not only raw protocol calls. Python combines
 workflow authoring with namespace, schedule, worker, queue, history, repair,
 and other operational client surfaces.
 
-The Go SDK `v0.35.0` is a preview for development and evaluation. It uses the
+The Go SDK has its own version line, starting at `v1.0.0`. It uses the
 same protocols and payload format, so a Go worker exchanges inputs and results
 with PHP, Python, and Rust workers. Each row below states the Go SDK's support
 and its limits, and the [Go SDK guide](/docs/polyglot/go/) documents its API.
-[Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 The capability evidence below
 applies only where the selected runtime advertises the required contract.

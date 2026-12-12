@@ -15,7 +15,7 @@
     "message": "SDKs"
   },
   "sidebar.tutorialSidebar.category.SDKs.link.generated-index.description": {
-    "message": "Erstellen Sie Clients und Worker im Dienstmodus mit der Go-SDK-Vorschau und den offiziellen SDKs für PHP, Python und Rust."
+    "message": "Erstellen Sie Clients und Worker im Dienstmodus mit den offiziellen SDKs für Go, PHP, Python und Rust."
   },
   "sidebar.tutorialSidebar.category.Embedded": {
     "message": "Eingebetteter Modus"

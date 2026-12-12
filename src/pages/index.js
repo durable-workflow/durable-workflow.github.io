@@ -15,7 +15,7 @@ function HomepageHeader() {
           <p className="dw-eyebrow"><Translate id="identity.durableExecution">Durable execution</Translate></p>
           <h1><Translate id="identity.heroTitle">Work that keeps going.</Translate></h1>
           <p className={styles.lede}><Translate id="homepage.tagline">Durable execution for Go, PHP, Python, and Rust.</Translate></p>
-          <p className={styles.description}><Translate id="homepage.description">A language-neutral durable execution platform for Go (preview), PHP, Python, and Rust. Self-host the standalone Server and run workers in your language.</Translate></p>
+          <p className={styles.description}><Translate id="homepage.description">A language-neutral durable execution platform for Go, PHP, Python, and Rust. Self-host the standalone Server and run workers in your language.</Translate></p>
           <div className={styles.buttons}>
             <Link className="button button--primary" data-homepage-action="get-started" data-action-priority="primary" to="/docs/introduction/">
               <Translate id="homepage.getStarted">Get started</Translate><span aria-hidden="true"> →</span>
@@ -25,10 +25,7 @@ function HomepageHeader() {
         <div className={styles.startCard}>
           <p className="dw-eyebrow"><Translate id="identity.startEyebrow">Your next step</Translate></p>
           <h2><Translate id="identity.startTitle">Start where you build.</Translate></h2>
-          <Link className={styles.startLink} to={identityLinks.go}>
-            <span><strong>Go</strong><small><Translate id="identity.sdkPreviewGuide">Preview SDK guide, v0.1.0</Translate></small></span><span aria-hidden="true">↗</span>
-          </Link>
-          {['php', 'python', 'rust'].map(language => (
+          {['go', 'php', 'python', 'rust'].map(language => (
             <Link key={language} className={styles.startLink} to={identityLinks[language]}>
               <span><strong>{language === 'php' ? 'PHP' : language[0].toUpperCase() + language.slice(1)}</strong><small><Translate id="identity.sdkGuide">SDK guide and API reference</Translate></small></span><span aria-hidden="true">↗</span>
             </Link>
@@ -40,7 +37,7 @@ function HomepageHeader() {
 }
 
 export default function Home() {
-  const description = translate({id: 'homepage.description', message: 'A language-neutral durable execution platform for Go (preview), PHP, Python, and Rust. Self-host the standalone Server and run workers in your language.'});
+  const description = translate({id: 'homepage.description', message: 'A language-neutral durable execution platform for Go, PHP, Python, and Rust. Self-host the standalone Server and run workers in your language.'});
   return (
     <Layout title={translate({id: 'identity.heroTitle', message: 'Work that keeps going.'})} description={description}>
       <Head><meta property="og:title" content="Durable Workflow" /><meta name="twitter:title" content="Durable Workflow" /></Head>

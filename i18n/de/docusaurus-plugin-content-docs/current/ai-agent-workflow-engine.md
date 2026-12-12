@@ -25,7 +25,7 @@ Ein vorhandener MCP-Server allein macht es noch nicht „agententauglich“. Der
 | Phase | Öffentliche maschinenlesbare Schnittstelle | Entscheidung oder Nachweis des Agenten |
 | --- | --- | --- |
 | **Ermitteln** | `GET /api/cluster/info`; [Fähigkeitsübersicht für 2.0](/docs/capabilities/); [Katalog der Protokollspezifikationen](/docs/platform-protocol-specs/); `dw schema:list --output=json`; versionsgebundene Dateien `llms-2.0.txt` und `llms-full-2.0.txt` | Die 2.0-Dokumentationslinie auswählen, das genaue Tupel aus Artefakten, Protokoll, Codec und Fähigkeiten prüfen und vor dem Handeln die unterstützten Workflow-, Worker-, Namespace-, Warteschlangen- und Schemaschnittstellen ermitteln. |
-| **Ändern** | Serverrouten für Start, Signal und Update; Go-, PHP-, Python- und Rust-SDK-Clients (Go als Vorschau); JSON-Befehle `dw workflow:start`, `workflow:signal` und `workflow:update`; MCP `list_workflows` und `start_workflow`, sofern von einer Anwendung bereitgestellt | Eine begrenzte Code- oder Betriebsänderung mit stabilem Typ, Workflow-/Ausführungsidentität, Namespace, Aufgabenwarteschlange, Eingabehülle und bewusster Idempotenzentscheidung vornehmen. |
+| **Ändern** | Serverrouten für Start, Signal und Update; Go-, PHP-, Python- und Rust-SDK-Clients; JSON-Befehle `dw workflow:start`, `workflow:signal` und `workflow:update`; MCP `list_workflows` und `start_workflow`, sofern von einer Anwendung bereitgestellt | Eine begrenzte Code- oder Betriebsänderung mit stabilem Typ, Workflow-/Ausführungsidentität, Namespace, Aufgabenwarteschlange, Eingabehülle und bewusster Idempotenzentscheidung vornehmen. |
 | **Ausführen** | Endpunkte für Workflow-Beschreibung, Ergebnis und Verlauf; SDK-Handles; CLI-JSON `workflow:describe`, `workflow:result` und `workflow:history`; MCP-Werkzeuge für Ergebnis und Verlauf | Einen benannten Status und ein typisiertes Ergebnis der ausgewählten Ausführung beobachten, statt Erfolg aus Prozessende oder Logtext abzuleiten. |
 | **Diagnostizieren** | `dw doctor`, `server:info`, `debug workflow`, JSON zu Aufgabenwarteschlangen und Workern; typisierte Replay-/Verlaufsfehler; `/api/cluster/info`; Waterline-Export der ausgewählten Ausführung | Code-/Replay-Fehler anhand benannter Felder von fehlenden oder inkompatiblen Workern, Warteschlangenzulassung, Timeout, Authentifizierung, Codec oder Laufzeitzustand unterscheiden. |
 | **Reparieren** | Server-/CLI-Operationen für Reparatur, Wiederholung, Abbruch, Terminierung, Archivierung, Stilllegen/Wiederaufnehmen von Build-IDs und Kompatibilitätsrouting; MCP-Hülle für sichere Mutationen von `repair_workflow` | Nur eine erlaubte, gezielte Mutation anwenden. Danach Ermittlung und Ausführung erneut aufrufen und Status, Verlauf, Worker-/Warteschlangenzustand, Kompatibilitätsmetadaten sowie das Verschwinden oder den erwarteten Übergang des diagnostizierten Fehlers prüfen. |
@@ -34,18 +34,16 @@ Der ausführliche [Vertrag für Agentenwerkzeuge](/docs/agent-tooling-contract/)
 
 ## Offizielle SDKs und Anwendungsgrenze {#first-party-sdks-and-application-boundary}
 
-PHP, Python und Rust sind offizielle eigenständige SDKs der stabilen 2.0-Versionslinie, Go ist als Vorschau verfügbar.
+Go, PHP, Python und Rust sind offizielle eigenständige SDKs der stabilen 2.0-Versionslinie.
 
-- Go `v0.35.0` ist als installierbare Vorschau verfügbar. Es unterstützt
-  typisierte Workflows, Aktivitäten, Signale, Abfragen und Updates über
-  dasselbe Protokoll. Den aktuellen Umfang beschreibt der
-  [Leitfaden zum Go-SDK](/docs/polyglot/go/).
-  [Qualifizierung der Vorschau](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+- Go ermöglicht deterministische Workflows und Aktivitäten mit typisierten
+  Signalen, Abfragen und Updates über dasselbe Protokoll. Den aktuellen
+  Umfang beschreibt der [Leitfaden zum Go-SDK](/docs/polyglot/go/).
 - Frameworkneutrale PHP-Anwendungen und entfernte Worker verwenden [`durable-workflow/sdk`](/docs/polyglot/php/), Laravel-Anwendungen dessen Laravel-Bridge. Anwendungen auf der eingefrorenen eingebetteten Bibliothek (`durable-workflow/workflow`) können der Anleitung [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/) folgen.
 - Python ermöglicht deterministische Workflows und Aktivitäten sowie Betriebs-/Control-Plane-Operationen für Workflows, Zeitpläne, Namespaces, Worker, Warteschlangen, Verlauf und Reparatur.
 - Rust ermöglicht deterministische Workflows, Aktivitäten und Worker-Dienste. Auf dem aktuellen Mindeststand unterstützt es dauerhafte Timer, untergeordnete Workflows, Aktivitätswiederholungen und -timeouts, Signale, per Replay ausgeführte Abfragen, Abbruch/Terminierung und typisierte Ergebnisse. Es ist mehr als ein Protokolladapter.
 
-Die veröffentlichten SDKs und die Go-Vorschau verwenden dasselbe dauerhafte Ausführungsmodell und öffentliche Protokoll. Sprachübergreifende untergeordnete Workflows und Aktivitäten verwenden registrierte Typnamen als Zeichenketten und die gemeinsame Avro-Hülle. Die offiziellen Avro-Sprachpakete erhalten dabei die festgelegte typisierte Value-Semantik. Die [Fähigkeitsübersicht für 2.0](/docs/capabilities/) nennt genaue Mindeststände und bewusste Lücken wie Rusts aktuelle Grenzen bei Zeitplanverwaltung und flottenweiter Sichtbarkeit.
+Die vier SDKs verwenden dasselbe dauerhafte Ausführungsmodell und öffentliche Protokoll. Sprachübergreifende untergeordnete Workflows und Aktivitäten verwenden registrierte Typnamen als Zeichenketten und die gemeinsame Avro-Hülle. Die offiziellen Avro-Sprachpakete erhalten dabei die festgelegte typisierte Value-Semantik. Die [Fähigkeitsübersicht für 2.0](/docs/capabilities/) nennt genaue Mindeststände und bewusste Lücken wie Rusts aktuelle Grenzen bei Zeitplanverwaltung und flottenweiter Sichtbarkeit.
 
 ## Braucht ein Python- oder Rust-Team Laravel? {#does-a-python-or-rust-team-need-laravel}
 
@@ -71,7 +69,7 @@ Der Vergleich betrifft Eignung und Reifegrad. Beide Produkte können Replay-basi
 Ziehen Sie Durable Workflow 2.0 zur Bewertung heran, wenn:
 
 - autonome oder menschliche Operatoren strukturierte Ermittlung, typisierte Diagnose, sichere Mutationen und Überprüfung nach Änderungen benötigen;
-- Workflow-/Anwendungscode in Go (Vorschau), PHP, Python und Rust ein dauerhaftes Ausführungsmodell und einen Codec-Vertrag teilen soll;
+- Workflow-/Anwendungscode in Go, PHP, Python und Rust ein dauerhaftes Ausführungsmodell und einen Codec-Vertrag teilen soll;
 - das Team die benötigten Mindeststände anhand veröffentlichter Laufzeitmanifeste überprüfen kann.
 
 Wählen Sie es vorerst nicht, wenn:

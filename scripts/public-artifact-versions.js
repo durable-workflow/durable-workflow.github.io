@@ -5,6 +5,7 @@ const STABLE_VERSION_PATTERN_SOURCE = '\\d+\\.\\d+\\.\\d+';
 const REQUIRED_ARTIFACTS = Object.freeze([
   'cli',
   'helm-chart',
+  'sdk-go',
   'sdk-php',
   'sdk-python',
   'sdk-rust',
@@ -117,6 +118,18 @@ function buildPythonPackageAuthority(versions = ARTIFACT_VERSIONS) {
   });
 }
 
+function buildGoModuleAuthority(versions = ARTIFACT_VERSIONS) {
+  const version = assertStableVersion('Go SDK', versions['sdk-go']);
+  const moduleVersion = `v${version}`;
+  return Object.freeze({
+    module: 'go.durable-workflow.com/sdk',
+    version,
+    moduleVersion,
+    readerReleaseUrl: `https://pkg.go.dev/go.durable-workflow.com/sdk@${moduleVersion}`,
+    proxyInfoUrl: `https://proxy.golang.org/go.durable-workflow.com/sdk/@v/${moduleVersion}.info`,
+  });
+}
+
 function buildRustPackageAuthority(versions = ARTIFACT_VERSIONS) {
   const version = assertStableVersion('Rust SDK', versions['sdk-rust']);
   return Object.freeze({
@@ -150,6 +163,7 @@ function buildArtifactPins(versions = ARTIFACT_VERSIONS, helmChart = HELM_CHART)
   if (versions.server !== helmChart.app_version) {
     throw new Error('Artifact pins require a Helm appVersion paired with the selected Server');
   }
+  const go = buildGoModuleAuthority(versions);
   const python = buildPythonPackageAuthority(versions);
   const rust = buildRustPackageAuthority(versions);
   const serverTag = serverGitTag(versions.server);
@@ -162,6 +176,12 @@ function buildArtifactPins(versions = ARTIFACT_VERSIONS, helmChart = HELM_CHART)
     cliUpgradeCommand: `dw upgrade --tag=${versions.cli}`,
     cliUpgradeTag: `--tag=${versions.cli}`,
     cliVersion: versions.cli,
+    goSdkVersion: go.version,
+    goModuleVersion: go.moduleVersion,
+    goModulePin: `${go.module}@${go.moduleVersion}`,
+    goGetCommand: `go get ${go.module}@${go.moduleVersion}`,
+    goPackageUrl: go.readerReleaseUrl,
+    goReleaseUrl: `https://github.com/durable-workflow/sdk-go/releases/tag/${go.moduleVersion}`,
     phpSdkVersion: versions['sdk-php'],
     phpSdkPackageUrl: `https://packagist.org/packages/durable-workflow/sdk#${versions['sdk-php']}`,
     phpSdkComposerPackage: composerPackagePin('durable-workflow/sdk', versions['sdk-php']),
@@ -234,7 +254,7 @@ const ARTIFACT_PINS = Object.freeze({
   publishedRustSdkVersion: PUBLISHED_ARTIFACT_PINS.rustSdkVersion,
 });
 
-const SERVICE_MODE_SDK_ARTIFACTS = Object.freeze(['sdk-php', 'sdk-python', 'sdk-rust']);
+const SERVICE_MODE_SDK_ARTIFACTS = Object.freeze(['sdk-go', 'sdk-php', 'sdk-python', 'sdk-rust']);
 const QUALIFIED_ARTIFACT_DEPLOYMENT_PATHS = Object.freeze([
   Object.freeze({id: 'self_hosted_service', label: 'Self-hosted service mode', required_artifacts: Object.freeze(['server']), choose_one_artifacts: SERVICE_MODE_SDK_ARTIFACTS, optional_artifacts: Object.freeze(['cli', 'helm-chart']), provisioned_components: Object.freeze([]), separately_deployed_components: Object.freeze(['waterline_service'])}),
   Object.freeze({id: 'embedded_laravel', label: 'Embedded Laravel', required_artifacts: Object.freeze(['workflow']), choose_one_artifacts: Object.freeze([]), optional_artifacts: Object.freeze(['waterline']), provisioned_components: Object.freeze([]), separately_deployed_components: Object.freeze([])}),
@@ -247,6 +267,7 @@ const QUALIFIED_ARTIFACT_MATRIX = Object.freeze([
   Object.freeze({artifact: 'cli', label: 'CLI', role: 'service_operator_tool', identity: ARTIFACT_PINS.cliInstallerEnv, packageUrl: ARTIFACT_PINS.cliPackageUrl, applicability: applicability('optional', 'not_used')}),
   Object.freeze({artifact: 'workflow', label: 'Workflow', role: 'embedded_laravel_engine', identity: ARTIFACT_PINS.workflowComposerPackage, packageUrl: ARTIFACT_PINS.workflowPackageUrl, applicability: applicability('not_used', 'required')}),
   Object.freeze({artifact: 'waterline', label: 'Waterline Composer package', role: 'embedded_laravel_operator_ui', identity: ARTIFACT_PINS.waterlineComposerPackage, packageUrl: ARTIFACT_PINS.waterlinePackageUrl, applicability: applicability('separate_service_identity', 'optional')}),
+  Object.freeze({artifact: 'sdk-go', label: 'Go SDK', role: 'service_mode_sdk', identity: ARTIFACT_PINS.goModulePin, packageUrl: ARTIFACT_PINS.goPackageUrl, applicability: applicability('choose_one', 'not_used')}),
   Object.freeze({artifact: 'sdk-php', label: 'PHP SDK', role: 'service_mode_sdk', identity: ARTIFACT_PINS.phpSdkComposerPackage, packageUrl: ARTIFACT_PINS.phpSdkPackageUrl, applicability: applicability('choose_one', 'not_used')}),
   Object.freeze({artifact: 'sdk-python', label: 'Python SDK', role: 'service_mode_sdk', identity: ARTIFACT_PINS.pythonPackagePin, packageUrl: ARTIFACT_PINS.pythonQualifiedPackageUrl, applicability: applicability('choose_one', 'not_used')}),
   Object.freeze({artifact: 'sdk-rust', label: 'Rust SDK', role: 'service_mode_sdk', identity: ARTIFACT_PINS.rustCargoRequirement, packageUrl: ARTIFACT_PINS.rustPackageUrl, applicability: applicability('choose_one', 'not_used')}),
@@ -263,7 +284,13 @@ const QUALIFIED_ARTIFACT_TUPLE_AUTHORITY = Object.freeze({
 
 function buildArtifactDistributionSurfaces(versions = ARTIFACT_VERSIONS) {
   const python = buildPythonPackageAuthority(versions);
+  const go = buildGoModuleAuthority(versions);
   return Object.freeze({
+    'sdk-go': Object.freeze([
+      Object.freeze({surface: 'go_module_proxy', module: go.module, version: go.moduleVersion, url: go.proxyInfoUrl}),
+      Object.freeze({surface: 'source_repository', repository: 'durable-workflow/sdk-go', url: 'https://github.com/durable-workflow/sdk-go'}),
+      Object.freeze({surface: 'api_documentation', url: 'https://pkg.go.dev/go.durable-workflow.com/sdk'}),
+    ]),
     'sdk-php': Object.freeze([
       Object.freeze({surface: 'packagist_package', package: 'durable-workflow/sdk', version: versions['sdk-php'], url: 'https://packagist.org/packages/durable-workflow/sdk'}),
       Object.freeze({surface: 'source_repository', repository: 'durable-workflow/sdk-php', url: 'https://github.com/durable-workflow/sdk-php'}),
@@ -346,6 +373,7 @@ module.exports = {
   authorizedProductTrainVersionFormat,
   buildArtifactDistributionSurfaces,
   buildArtifactPins,
+  buildGoModuleAuthority,
   buildPythonPackageAuthority,
   buildRustPackageAuthority,
   composerPrereleaseStability,

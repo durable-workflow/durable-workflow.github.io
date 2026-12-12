@@ -47,12 +47,12 @@ Laravel は署名付きの `GET /storage/{path}` と `PUT /storage/{path}` を�
 
 ## PHP チーム専用ですか？ {#is-this-only-for-php-teams}
 
-専用ではありません。[Go SDK](./go.md) はプレビュー版で、PHP、Python、Rust はいずれも公式 SDK です。Python や Rust だけを使うチームでも、公開 Server を基盤としてデプロイし、各言語の SDK でワークフローとアクティビティを実装して公開プロトコルで通信できます。アプリケーションに Laravel を組み込んだり、Laravel アプリケーションへ変更したりする必要はありません。
+専用ではありません。[Go](./go.md)、PHP、Python、Rust はいずれも公式 SDK です。Go、Python、Rust のいずれかだけを使うチームでも、公開 Server を基盤としてデプロイし、各言語の SDK でワークフローとアクティビティを実装して公開プロトコルで通信できます。アプリケーションに Laravel を組み込んだり、Laravel アプリケーションへ変更したりする必要はありません。
 
 運用者は公開 Server イメージとそのデータベースをデプロイします。アプリケーションはその接続先に Go、PHP、Python、Rust Worker を接続します。オーケストレーション状態と公開コントロールプレーン・Worker 境界は Server が管理します。Laravel アプリケーションは PHP SDK の Laravel ブリッジを使います。それ以外の場所に Laravel を導入する必要はありません。
 
 次が必要な場合に独立 Server を使用します。
-- **複数言語のワークフロー**：Go（プレビュー）、PHP、Python、Rust のワークフローとアクティビティ Worker で一つの永続 runtime を共有
+- **複数言語のワークフロー**：Go、PHP、Python、Rust のワークフローとアクティビティ Worker で一つの永続 runtime を共有
 - **マイクロサービスの調整**：異なる言語のサービスをオーケストレーション
 - **集中管理 runtime**：複数アプリケーションで同じエンジンを共有
 - **Laravel 以外の環境**：Laravel 外でも Durable Workflow を利用

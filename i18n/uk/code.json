@@ -631,12 +631,6 @@
   "identity.sdkGuide": {
     "message": "Посібник SDK та довідник API"
   },
-  "identity.sdkPreview": {
-    "message": "попередня версія"
-  },
-  "identity.sdkPreviewGuide": {
-    "message": "Посібник попередньої версії SDK, v0.1.0"
-  },
   "identity.run": {
     "message": "Запуск"
   },

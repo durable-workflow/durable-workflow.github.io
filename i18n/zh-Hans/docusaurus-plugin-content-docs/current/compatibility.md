@@ -253,6 +253,7 @@ Durable Workflow 中每个公开接口恰好具有以下一个稳定性级别。
 | CLI | `%%artifact.cliVersion%%` | `%%artifact.cliInstallerEnv%%` |
 | 工作流引擎（嵌入式库，已冻结） | `%%artifact.workflowVersion%%` | `%%artifact.workflowComposerPackage%%` |
 | Waterline 操作界面（嵌入式软件包） | `%%artifact.waterlineVersion%%` | `%%artifact.waterlineComposerPackage%%` |
+| Go SDK | `%%artifact.goModuleVersion%%` | `%%artifact.goModulePin%%` |
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
@@ -279,11 +280,12 @@ PyPI 将 Python 分发版本显示为 `%%artifact.pythonRegistryVersion%%`；文
 | 客户端 | 产品系列 | 控制平面 | 默认 Worker 注册协议 |
 |--------|---------------|---------------|--------------------------------------|
 | CLI | `%%artifact.cliVersion%%` | `2` | 不适用 |
+| Go SDK | `%%artifact.goModuleVersion%%` | `2` | `1.20` |
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `2` | `1.20` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `2` | `1.20` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `2` | `1.20` |
 
-SDK 也支持显式选择 Worker 协议 `1.19`，以连接较旧的兼容 Server。协作式取消要求 `1.20`，选择 `1.19` 不提供该能力。各操作可以使用其文档规定的最低协议版本，因此默认注册版本并不意味着每个 Worker 请求都发送 `1.20`。
+PHP、Python 和 Rust SDK 也支持显式选择 Worker 协议 `1.19`，以连接较旧的兼容 Server。Go SDK 始终以 `1.20` 注册。协作式取消要求 `1.20`，选择 `1.19` 不提供该能力。各操作可以使用其文档规定的最低协议版本，因此默认注册版本并不意味着每个 Worker 请求都发送 `1.20`。
 
 当前已发布 Server 声明上方权威角色表中的 Worker 协议版本。它接受主版本相同、次版本小于或等于声明次版本的请求头，并返回声明版本。缺失或格式错误的请求头、不同主版本，以及领先于 Server 的 Worker 次版本都会被默认拒绝。CLI 验证 `control_plane.version: "2"`。
 
@@ -328,7 +330,7 @@ SDK 注册 Worker 前验证发现信息。Server 不兼容时会产生明确的�
 
 - [Server 配置](/docs/polyglot/server)：部署独立 Server
 - [Server API 参考](/docs/polyglot/server-api-reference)：`GET /api/cluster/info` 和协议清单
-- [Go SDK（预览版）](/docs/polyglot/go) — Go 客户端和 Worker，已发布预览版 `v0.35.0`. [预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+- [Go SDK](/docs/polyglot/go)：Go 客户端和 Worker
 - [PHP SDK](/docs/polyglot/php)：PHP 客户端和 Worker
 - [Python SDK](/docs/polyglot/python)：Python 客户端和 Worker
 - [Rust SDK](/docs/polyglot/rust)：Rust 客户端和 Worker

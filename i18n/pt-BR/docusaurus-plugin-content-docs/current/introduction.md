@@ -41,6 +41,8 @@ para entender as responsabilidades de cada modelo.
 
 ## Escolha um SDK para o modo de serviço {#choose-a-service-mode-sdk}
 
+- **[SDK Go](/docs/polyglot/go/):** escreva workflows determinísticos e
+  atividades em Go sobre o mesmo protocolo público de workers.
 - **[SDK PHP](/docs/polyglot/php/):** instale `durable-workflow/sdk` em uma
   aplicação PHP independente de framework ou em um worker remoto.
 - **[SDK Python](/docs/polyglot/python/):** escreva workflows determinísticos
@@ -51,7 +53,7 @@ para entender as responsabilidades de cada modelo.
 - **[SDK Rust](/docs/polyglot/rust/):** escreva workflows determinísticos e
   atividades e execute serviços de workers nativos.
 
-Os três são implementações oficiais da mesma interface pública. O guia de
+Todos os SDKs oficiais implementam a mesma interface pública de serviço. O guia de
 [Capacidades de clientes e workers](/docs/polyglot/cli-python-parity/)
 explica os recursos disponíveis e as diferenças entre as interfaces.
 
@@ -59,7 +61,7 @@ explica os recursos disponíveis e as diferenças entre as interfaces.
 
 O [Guia de início rápido](/docs/quickstart/) apresenta o objetivo, a escolha do
 ambiente, os requisitos, o tempo estimado e o resultado esperado. Você pode
-seguir um caminho em Go (prévia), PHP, Python ou Rust, um de cada vez. O caminho local usa
+seguir um caminho em Go, PHP, Python ou Rust, um de cada vez. O caminho local usa
 artefatos publicados sem exigir o código-fonte do produto.
 
 ## Como as partes do modo de serviço se conectam {#how-service-mode-fits-together}
@@ -70,7 +72,7 @@ Uma implantação no modo de serviço tem três partes:
   histórico, a atribuição de tarefas, os temporizadores, os agendamentos, os
   gerenciados. Sua equipe opera o ambiente quando administra o Server.
 - **Os workers da aplicação** executam workflows e atividades pela
-  [prévia do SDK Go](/docs/polyglot/go/) ou pelos SDKs de PHP, Python ou Rust. Eles podem ser implantados junto com a aplicação ou
+  [SDK Go](/docs/polyglot/go/) ou pelos SDKs de PHP, Python ou Rust. Eles podem ser implantados junto com a aplicação ou
   como serviços independentes e escalar separadamente do ambiente.
 - **Os clientes e as ferramentas de operação** iniciam, inspecionam e
   controlam o mesmo estado pelos SDKs, pelo CLI `dw`, pelas APIs HTTP, pelos
@@ -94,7 +96,7 @@ um SDK.
 
 - **Modo de serviço e várias linguagens:** siga o
   [Guia de início rápido](/docs/quickstart/) e o guia do SDK escolhido:
-  [Go (prévia)](/docs/polyglot/go/), PHP, Python ou Rust.
+  [Go](/docs/polyglot/go/), PHP, Python ou Rust.
 
 A galeria integrada é voltada ao Laravel.
 

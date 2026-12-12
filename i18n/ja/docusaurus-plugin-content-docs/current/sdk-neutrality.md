@@ -50,7 +50,7 @@ Durable は、PHP の `durable-workflow/sdk`、Python の `durable_workflow`、R
 
 | 言語 | 方針 | 公開パッケージ | 適合性の規範 |
 | --- | --- | --- | --- |
-| Go | `approved_prototype` | `go.durable-workflow.com/sdk`（プレビュー）。[Go SDK ガイド](/docs/polyglot/go/)を参照 | [Go のバージョンマーカー再生プレビュー](pathname:///platform-conformance/go-replay-preview-scenarios.json) (`go_sdk_runtime`) · [Go v0 の適合性確認計画](https://github.com/durable-workflow/sdk-go/issues/1) |
+| Go | `approved_prototype` | `go.durable-workflow.com/sdk`。[Go SDK ガイド](/docs/polyglot/go/)を参照 | [Go のバージョンマーカー再生プレビュー](pathname:///platform-conformance/go-replay-preview-scenarios.json) (`go_sdk_runtime`) · [Go v0 の適合性確認計画](https://github.com/durable-workflow/sdk-go/issues/1) |
 | PHP | `priority` | [`durable-workflow/sdk`](https://packagist.org/packages/durable-workflow/sdk) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json)、アクター `sdk_php`、`php_sdk_client`、`php_worker` |
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json)、アクター `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json)、アクター `rust_sdk`、`rust_worker`、`rust_sdk_client` |
