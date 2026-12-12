@@ -635,6 +635,40 @@ Local failures are bounded before workflow code observes them, including the pub
 
 These SDK reporting bounds do not establish a Core derived-summary storage fix, another SDK’s delivery or Server image adoption. Older workers can still fail to report an oversized failure. See the [published-source policy](https://github.com/durable-workflow/sdk-rust/blob/dd58dd146f1337c3be24ad18fe65e3bb31d78b58/README.md#failure-report-limits) and [shared failure guidance](../failures-and-recovery.md#rust-failure-report-limits).
 
+## Activity failure causes {#activity-failure-causes}
+
+Rust SDK **5.13.0** and later can report why an activity failed with a chain of portable causes. Put `FailureCause` values in the source chain below the `ActivityError` the activity reports, immediate cause first:
+
+```rust
+use durable_workflow::{ActivityError, Error, FailureCause};
+
+fn ledger_failure() -> Error {
+    ActivityError::new("ledger.limit_exceeded", "The ledger limit was exceeded")
+        .with_source(
+            FailureCause::new("ledger.storage_busy", "Storage busy")
+                .with_source(FailureCause::new("ledger.connection_reset", "Connection reset")),
+        )
+        .into()
+}
+```
+
+Workflow code reads them with `ActivityFailure::causes()`, which returns `ActivityFailureCause` values with `failure_type` and `message`:
+
+```rust
+match ctx.activity("ledger.post", json!([entry])).await {
+    Err(Error::ActivityFailed(failure)) => {
+        for cause in failure.causes() {
+            tracing::info!(cause_type = cause.failure_type, message = cause.message, "activity failure cause");
+        }
+    }
+    other => { /* handle the result or another error */ }
+}
+```
+
+The worker sends causes only when its registration response advertises the `activity_failure_cause_chain` capability, which needs native Server 3.54.0 or later with `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. Local activities never send causes. The list stops at the first link that is not a `FailureCause`, and at the first cause that does not fit the advertised bounds. Strings are never trimmed or truncated. If the Server refuses the list, the worker logs the refusal without the cause text and reports the same failure once more without causes. Causes never change the reported type, details, `non_retryable` flag or retry decision.
+
+Workflow workers register `activity_failure_cause_chain_reader`. Upgrade them before turning the Server setting on. A run that retains causes exports only as the portable envelope: `Client::export_portable_workflow_history(workflow_id, run_id, signing_key)` requests and verifies it, and `WorkflowHistory::from_portable_export` replays it. `Client::export_workflow_history` gets `409 history_export_portable_envelope_required` for such a run. See [Activity failure cause chains](../failures-and-recovery.md#activity-failure-cause-chains) for the rollout order.
+
 ## Activity retry backoff {#activity-retry-backoff}
 
 On Native Server 3.35.0 and later, newly scheduled remote activities without a start-to-close, schedule-to-close or heartbeat timeout have a one-hour default attempt deadline. See the [namespace setting and deadline rules](./activity-options.md#default-remote-activity-deadline).
