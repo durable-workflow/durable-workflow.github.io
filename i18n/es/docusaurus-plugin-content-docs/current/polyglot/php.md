@@ -315,8 +315,18 @@ opciones de actividades y workflows hijos la pasan sin cambios. Una duración
 cero es válida para temporizadores, esperas por condición y
 `wait_timeout_seconds`; los tiempos de espera de actividades y workflows hijos
 requieren al menos un segundo. Las versiones anteriores del SDK solo aceptan
-segundos. PHP SDK 3.9.0 añade `nesbot/carbon` (`^2.72.6|^3.8.4`) como
-dependencia obligatoria para interpretar las duraciones. La
+segundos. PHP SDK 3.9.0 añade `nesbot/carbon` como dependencia obligatoria
+para interpretar las duraciones. PHP SDK 3.52.0 y posteriores requieren Carbon
+3.15.2 o posterior (`^3.15.2`) y dejan de admitir Carbon 2, que no tiene
+corrección para
+[GHSA-5m4p-gmwq-gpww](https://github.com/advisories/GHSA-5m4p-gmwq-gpww) ni
+[GHSA-2v85-79j8-g549](https://github.com/advisories/GHSA-2v85-79j8-g549). Si
+otras dependencias de tu aplicación fijan Carbon en 2.x, migra a Carbon 3 antes
+de actualizar el SDK. Las cadenas de duración muy grandes con partes de
+milisegundos o microsegundos pueden convertirse en segundos enteros distintos en
+Carbon 3 que en Carbon 2. Antes de que workers con Carbon 3 hagan el replay de
+historiales registrados con Carbon 2, revisa esas duraciones o cámbialas a
+segundos enteros. La
 [referencia de duraciones del PHP SDK](https://php.durable-workflow.com/build/workflows-activities/#durations)
 enumera todas las unidades.
 

@@ -228,7 +228,13 @@ $receipt = $ctx->activity('payments.capture', [$orderId], [
 `new DateInterval('PT30M')`）、负值、月或更长日历单位的小数部分、超过 15 位整数数字的部分，
 以及无法解析的文本。`'30'` 之类的数字字符串保持原有含义：定时器和条件超时会将其向上取整为
 整秒，而活动和子工作流选项会原样传递。零时长对定时器、条件等待和 `wait_timeout_seconds` 有效；活动和子工作流超时
-至少需要一秒。更早的 SDK 版本只接受秒数。PHP SDK 3.9.0 将 `nesbot/carbon`（`^2.72.6|^3.8.4`）添加为必需依赖，用于解析时长。
+至少需要一秒。更早的 SDK 版本只接受秒数。PHP SDK 3.9.0 将 `nesbot/carbon` 添加为必需依赖，用于解析时长。
+PHP SDK 3.52.0 及更高版本要求 Carbon 3.15.2 或更高版本（`^3.15.2`），并不再支持 Carbon 2，因为 Carbon 2 没有修复
+[GHSA-5m4p-gmwq-gpww](https://github.com/advisories/GHSA-5m4p-gmwq-gpww) 和
+[GHSA-2v85-79j8-g549](https://github.com/advisories/GHSA-2v85-79j8-g549)。
+如果你的应用的其他依赖把 Carbon 锁定在 2.x，请先迁移到 Carbon 3，再更新 SDK。包含毫秒或微秒部分的超大时长字符串在
+Carbon 3 上转换出的整秒数可能与 Carbon 2 不同。在使用 Carbon 3 的 Worker 重放 Carbon 2 上记录的历史之前，请检查这些时长，
+或改用整数秒。
 [PHP SDK 时长参考](https://php.durable-workflow.com/build/workflows-activities/#durations)列出了所有单位。
 
 ## 对重放安全的工作流时间 {#replay-safe-workflow-time}

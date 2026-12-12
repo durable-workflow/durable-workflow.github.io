@@ -231,7 +231,13 @@ $receipt = $ctx->activity('payments.capture', [$orderId], [
 タイマーと条件タイムアウトでは整数秒に切り上げられ、アクティビティと子ワークフローのオプションでは
 そのまま渡されます。タイマー、条件待機、`wait_timeout_seconds` では 0 の期間も有効ですが、アクティビティと子ワークフローの
 タイムアウトは 1 秒以上が必要です。それ以前の SDK リリースは秒数のみを受け付けます。PHP SDK 3.9.0 では `nesbot/carbon`
-（`^2.72.6|^3.8.4`）が期間の解析用に必須の依存関係として追加されました。
+が期間の解析用に必須の依存関係として追加されました。PHP SDK 3.52.0 以降は Carbon 3.15.2 以降（`^3.15.2`）を必要とし、
+Carbon 2 のサポートを終了しました。Carbon 2 には
+[GHSA-5m4p-gmwq-gpww](https://github.com/advisories/GHSA-5m4p-gmwq-gpww) と
+[GHSA-2v85-79j8-g549](https://github.com/advisories/GHSA-2v85-79j8-g549) の修正がないためです。
+アプリケーションのほかの依存関係が Carbon を 2.x に固定している場合は、SDK を更新する前に Carbon 3 へ移行してください。
+ミリ秒やマイクロ秒の部分を含む非常に大きな期間文字列は、Carbon 3 と Carbon 2 で異なる整数秒に変換されることがあります。
+Carbon 2 で記録された履歴を Carbon 3 の Worker でリプレイする前に、それらの期間を確認するか、整数の秒数に切り替えてください。
 すべての単位は [PHP SDK の期間指定リファレンス](https://php.durable-workflow.com/build/workflows-activities/#durations)に記載されています。
 
 ## リプレイ安全なワークフロー時刻 {#replay-safe-workflow-time}

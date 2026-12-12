@@ -321,8 +321,18 @@ options des activités et des workflows enfants la transmettent telle quelle. Un
 durée nulle est valide pour les temporisateurs, les attentes conditionnelles et
 `wait_timeout_seconds` ; les délais des activités et des workflows enfants exigent
 au moins une seconde. Les versions antérieures du SDK acceptent uniquement des
-secondes. Le SDK PHP 3.9.0 ajoute `nesbot/carbon` (`^2.72.6|^3.8.4`) comme
-dépendance obligatoire pour analyser les durées. La
+secondes. Le SDK PHP 3.9.0 ajoute `nesbot/carbon` comme dépendance obligatoire
+pour analyser les durées. Le SDK PHP 3.52.0 et les versions ultérieures exigent
+Carbon 3.15.2 ou une version ultérieure (`^3.15.2`) et abandonnent Carbon 2, qui
+ne corrige ni
+[GHSA-5m4p-gmwq-gpww](https://github.com/advisories/GHSA-5m4p-gmwq-gpww) ni
+[GHSA-2v85-79j8-g549](https://github.com/advisories/GHSA-2v85-79j8-g549). Si
+d’autres dépendances de votre application maintiennent Carbon en 2.x, passez à
+Carbon 3 avant de mettre à jour le SDK. Les très grandes chaînes de durée
+comportant des millisecondes ou des microsecondes peuvent être converties en un
+nombre de secondes entières différent sous Carbon 3 et sous Carbon 2. Avant que
+des workers sous Carbon 3 ne fassent le replay d’historiques enregistrés sous
+Carbon 2, vérifiez ces durées ou remplacez-les par des secondes entières. La
 [référence des durées du SDK PHP](https://php.durable-workflow.com/build/workflows-activities/#durations)
 répertorie toutes les unités.
 
