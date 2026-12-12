@@ -19,7 +19,7 @@ keywords:
 
 :::caution Prévia
 
-O SDK Go `v0.33.1` é uma prévia para desenvolvimento e avaliação. A API pode mudar antes da v1. O replay entre versões, a recuperação completa de erros de decodificação e os testes do ciclo de vida dos workers com o SDK instalado ainda precisam ser validados para encerrar a fase de prévia. [Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+O SDK Go `v0.33.1` é uma prévia para desenvolvimento e avaliação. A API pode mudar antes da v1. Os critérios de qualificação para encerrar a fase de prévia foram atendidos: o replay entre versões, a recuperação completa de erros de decodificação e os testes do ciclo de vida dos workers com o SDK instalado. [Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Trabalho restante para a v1](https://github.com/durable-workflow/sdk-go/issues/245).
 
 :::
 
@@ -49,6 +49,8 @@ Esta página trata apenas do que o SDK Go suporta hoje.
 | `go.durable-workflow.com/sdk/worker` | O registro, o `Worker` gerenciado, os auxiliares de atividade e o replayer offline. |
 | `go.durable-workflow.com/sdk/client` | Início de execuções e envio de sinais, consultas, atualizações e pedidos de cancelamento. O cliente nunca importa código de worker. |
 | `go.durable-workflow.com/sdk/metrics` | A interface `Recorder` e os nomes de métricas compartilhados. |
+| `go.durable-workflow.com/sdk/payload` | `Codec` e a interface `Protector` para proteção de payload. |
+| `go.durable-workflow.com/sdk/payloadcrypto` | Um módulo separado com um chaveiro XChaCha20-Poly1305 para `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | Um módulo separado que adapta um meter do OpenTelemetry para `metrics.Recorder`. |
 | `go.durable-workflow.com/sdk/workflowtest` | Um módulo separado que inicia um servidor de desenvolvimento isolado para testes. |
 
@@ -212,7 +214,7 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 }
 ```
 
-A prévia faz o replay de uma operação por vez. Consulte [Ainda não suportado](#not-yet-supported) para ver os limites restantes.
+Grupos paralelos e a seleção da primeira conclusão são parcialmente suportados. Consulte [Ainda não suportado](#not-yet-supported) para ver os limites restantes.
 
 ## Atividades {#activities}
 
@@ -372,8 +374,9 @@ operações duráveis.
 
 As consultas do Go exigem o Native Server 3.30.0 ou posterior. O worker
 precisa do relógio de replay enviado com as tarefas de consulta. O servidor de
-desenvolvimento incluído na CLI 2.15.0 responde às consultas do Go com HTTP 409
-(`query_rejected`).
+desenvolvimento da CLI 2.16.0 e posteriores o envia. O servidor de
+desenvolvimento da CLI 2.15.0 e anteriores responde às consultas do Go com
+HTTP 409 (`query_rejected`).
 
 Registre um handler de consulta com `worker.RegisterQuery` e chame-o com
 `client.Query`:
@@ -384,9 +387,9 @@ status, err := client.Query(ctx, handle, Status, dw.Unit{})
 
 O worker faz o replay do histórico da execução antes de chamar o handler, e o
 `workflow.ReadOnlyContext` do handler devolve em `Now()` o horário desse
-histórico. Na prévia, o contexto da consulta não carrega valores com escopo de
-workflow, então uma consulta ainda não consegue ler o estado que o workflow
-mantém em memória.
+histórico. Ele também carrega os valores com escopo de workflow definidos com
+`workflow.WithValue` naquele ponto do histórico, então uma consulta pode ler o
+estado que o workflow mantém em memória.
 
 ## Atualizações {#updates}
 
@@ -439,13 +442,19 @@ receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
 ```
 
 O recibo contém `RequestID`, `RequestedAt`, `CleanupDeadline` e um indicador
-`Duplicate` para um pedido repetido. O cancelamento chega às atividades por
-meio de `worker.ErrActivityCancelled` em um worker que executa apenas
-atividades, porque só esse tipo de worker aceita o cancelamento cooperativo.
-O código de workflow ainda não consegue observar um pedido de cancelamento:
-uma tarefa de workflow que carrega um pedido falha. O término forçado ainda não
-está disponível no cliente Go. Use o [CLI `dw`](./cli-reference.md) ou outro
-SDK para terminar uma execução.
+`Duplicate` para um pedido repetido. Um worker que executa workflows aceita o
+cancelamento cooperativo no Native Server 3.42.0 e posterior, que anuncia
+`workflow_cancellation_turn_release`. Um worker que também executa atividades
+precisa além disso de `activity_cancellation_acknowledgement`. No código de
+workflow, uma espera durável por uma atividade, workflow filho, condição,
+temporizador ou sinal passa então a devolver um `*workflow.CancellationError`.
+Execute qualquer limpeza necessária e devolva esse erro. Defina
+`CancellationPolicy` em `workflow.ActivityOptions` ou em
+`workflow.ChildWorkflowOptions` para escolher se o workflow aguarda a atividade
+ou o filho parar. As atividades observam o cancelamento por meio de
+`worker.ErrActivityCancelled`. O término forçado ainda não está disponível no
+cliente Go. Use o [CLI `dw`](./cli-reference.md) ou outro SDK para terminar uma
+execução.
 
 ## Erros {#errors}
 
@@ -456,9 +465,11 @@ SDK para terminar uma execução.
   `NonRetryable` é respeitado em qualquer ponto de uma cadeia de wrapping.
   Outros erros são informados com o tipo `GoActivityFailure`.
 - **Resultados da atividade.** No código do workflow, use `errors.As` para ler uma falha final ou um tempo limite registrado como `*dw.ActivityError`. Em uma falha da aplicação, `Cause` contém o tipo portável, a mensagem, o indicador de nova tentativa e os detalhes decodificados. Um tempo limite tem um `TimeoutKind` e deixa `Cause` como `nil`. Para uma falha da aplicação, use `errors.As` com um destino do tipo `*dw.ApplicationError`.
-- **Erros de workflow.** Na prévia, um erro devolvido pelo código de workflow,
-  um panic ou uma divergência de replay faz falhar a tarefa de workflow, não a
-  execução. A execução continua aberta e um worker corrigido pode retomá-la.
+- **Erros de workflow.** Um workflow que devolve um `*dw.ApplicationError`
+  faz a execução falhar com o tipo, a mensagem, a decisão de nova tentativa e
+  os detalhes do erro. Qualquer outro erro devolvido, um panic ou uma
+  divergência de replay faz falhar a tarefa de workflow, não a execução. A
+  execução continua aberta e um worker corrigido pode retomá-la.
 - **Divergência de replay.** `*worker.ShapeMismatch` informa o comando escrito
   e o registrado, a sequência do histórico, a linha do código-fonte e um
   `Reason` estável, como `recorded_command_mismatch`,
@@ -544,15 +555,18 @@ exportação de histórico para `worker.ReplayExport`.
 
 A prévia ainda não oferece:
 
-- consultas do Go no servidor de desenvolvimento incluído na CLI 2.15.0 (veja [Consultas](#queries))
-- grupos paralelos e seleção da primeira conclusão
+- grupos paralelos de workflows filhos, nem grupos mistos ou aninhados.
+  `workflow.Parallel` agrupa atividades, temporizadores ou esperas de condição
+  de um único tipo, e `workflow.All` agrupa atividades preparadas.
+- seleção da primeira conclusão além de `workflow.Select`, que faz uma
+  atividade competir com um temporizador
+- grupos paralelos ou seleção em um workflow que tem handlers de atualização
+  ou recebe cancelamento
 - atividades locais
-- compensação de saga
-- tratamento de cancelamentos no lado do workflow
-- operações de término forçado, descrição e listagem no cliente
-- streams de workflow, agendamentos, proteção de payload, sessões de worker e
-  execução sticky
-- acesso de consultas ao estado do workflow
+- um auxiliar de compensação de saga. Capture o erro da atividade ou do
+  workflow filho e execute você mesmo as compensações.
+- operações de término forçado e de listagem no cliente
+- streams de workflow, agendamentos, sessões de worker e execução sticky
 
 Cada recurso chega a este guia quando fica disponível no branch principal do
 SDK.

@@ -19,7 +19,7 @@ keywords:
 
 :::caution プレビュー
 
-Go SDK `v0.33.1` は開発および評価向けのプレビューです。API は v1 までに変更される可能性があります。バージョン間のリプレイ、デコードエラーからの完全な復旧、インストール済み SDK でのワーカーのライフサイクル試験は、プレビュー終了までに検証が必要です。[プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739)を参照してください。
+Go SDK `v0.33.1` は開発および評価向けのプレビューです。API は v1 までに変更される可能性があります。プレビュー終了の検証基準である、バージョン間のリプレイ、デコードエラーからの完全な復旧、インストール済み SDK でのワーカーのライフサイクル試験は、満たされています。[プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [v1 までの残作業](https://github.com/durable-workflow/sdk-go/issues/245)
 
 :::
 
@@ -48,6 +48,8 @@ Go SDK が現在対応している内容だけを扱います。
 | `go.durable-workflow.com/sdk/worker` | レジストリ、管理された `Worker`、アクティビティ用のヘルパー、オフラインリプレイヤー。 |
 | `go.durable-workflow.com/sdk/client` | 実行の開始と、シグナル、クエリ、更新、キャンセル要求の送信。クライアントは Worker のコードをインポートしません。 |
 | `go.durable-workflow.com/sdk/metrics` | `Recorder` インターフェースと共通のメトリクス名。 |
+| `go.durable-workflow.com/sdk/payload` | `Codec` と、ペイロード保護のための `Protector` インターフェース。 |
+| `go.durable-workflow.com/sdk/payloadcrypto` | `payload.Codec` 用の XChaCha20-Poly1305 キーリングを提供する独立したモジュール。 |
 | `go.durable-workflow.com/sdk/otel` | OpenTelemetry の meter を `metrics.Recorder` に適合させる独立したモジュール。 |
 | `go.durable-workflow.com/sdk/workflowtest` | テスト用に分離された開発用サーバーを起動する独立したモジュール。 |
 
@@ -205,7 +207,7 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 }
 ```
 
-プレビュー版は操作を一つずつリプレイします。その他の制約は[未対応の機能](#not-yet-supported)を参照してください。
+並列グループと最初に完了したものの選択には、一部対応しています。その他の制約は[未対応の機能](#not-yet-supported)を参照してください。
 
 ## アクティビティ {#activities}
 
@@ -352,7 +354,7 @@ err := client.Signal(ctx, handle, Approve, Approval{Approved: true})
 
 ## クエリ {#queries}
 
-Go のクエリには Native Server 3.30.0 以降が必要です。ワーカーはクエリタスクとともに送信されるリプレイクロックを使います。CLI 2.15.0 に同梱の開発サーバーで Go のクエリを実行すると、HTTP 409 (`query_rejected`) が返ります。
+Go のクエリには Native Server 3.30.0 以降が必要です。ワーカーはクエリタスクとともに送信されるリプレイクロックを使います。CLI 2.16.0 以降の開発サーバーはこれを送信します。CLI 2.15.0 以前の開発サーバーで Go のクエリを実行すると、HTTP 409 (`query_rejected`) が返ります。
 
 `worker.RegisterQuery` でクエリハンドラーを登録し、`client.Query` で呼び出します。
 
@@ -361,9 +363,9 @@ status, err := client.Query(ctx, handle, Status, dw.Unit{})
 ```
 
 Worker はハンドラーを呼び出す前に実行の履歴をリプレイします。ハンドラーの
-`workflow.ReadOnlyContext` は、`Now()` でその履歴の時刻を返します。プレビュー版では、
-クエリのコンテキストはワークフロースコープの値を持たないため、ワークフローがメモリ上に保持する
-状態をクエリから読むことはまだできません。
+`workflow.ReadOnlyContext` は、`Now()` でその履歴の時刻を返します。このコンテキストは、
+その時点の履歴で `workflow.WithValue` によって設定されたワークフロースコープの値も持つため、
+ワークフローがメモリ上に保持する状態をクエリから読むことができます。
 
 ## 更新 {#updates}
 
@@ -412,11 +414,16 @@ receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
 ```
 
 レシートには `RequestID`、`RequestedAt`、`CleanupDeadline` と、要求が繰り返された場合の
-`Duplicate` フラグが含まれます。キャンセルは、アクティビティだけを実行する Worker 上でのみ
-`worker.ErrActivityCancelled` としてアクティビティに届きます。協調キャンセルを有効にするのは、
-そのような Worker だけだからです。ワークフローコードはまだキャンセル要求を検知できず、要求を含む
-ワークフロータスクは失敗します。Go クライアントではまだ終了を利用できません。実行を終了するには
-[`dw` CLI](./cli-reference.md) または別の SDK を使ってください。
+`Duplicate` フラグが含まれます。ワークフローを実行する Worker は、Native Server 3.42.0 以降で
+協調キャンセルを有効にします。この Server は `workflow_cancellation_turn_release` を広告します。
+アクティビティも実行する Worker には、`activity_cancellation_acknowledgement` も必要です。
+ワークフローコードでは、アクティビティ、子ワークフロー、条件、タイマー、シグナルに対する
+永続的な待機が `*workflow.CancellationError` を返します。クリーンアップを実行してから、そのエラーを
+返してください。ワークフローがアクティビティや子ワークフローの停止を待つかどうかは、
+`workflow.ActivityOptions` または `workflow.ChildWorkflowOptions` の `CancellationPolicy` で選択します。
+アクティビティは `worker.ErrActivityCancelled` を通じてキャンセルを検知します。Go クライアントでは
+まだ終了を利用できません。実行を終了するには [`dw` CLI](./cli-reference.md) または別の SDK を
+使ってください。
 
 ## エラー {#errors}
 
@@ -426,7 +433,8 @@ receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
   引き続き利用できます。`NonRetryable` はラップチェーンのどこにあっても尊重されます。
   その他のエラーは `GoActivityFailure` という型で報告されます。
 - **アクティビティの結果。** ワークフローコードでは、`errors.As` で記録された最終的な失敗やタイムアウトを `*dw.ActivityError` として読み取れます。アプリケーションエラーの場合、`Cause` には移植可能な型、メッセージ、再試行フラグ、デコードされた詳細が含まれます。タイムアウトには `TimeoutKind` があり、`Cause` は `nil` です。アプリケーションエラーを取得するには、`*dw.ApplicationError` を対象として `errors.As` を使います。
-- **ワークフローのエラー。** プレビュー版では、ワークフローコードが返したエラー、panic、
+- **ワークフローのエラー。** ワークフローが `*dw.ApplicationError` を返すと、そのエラーの型、
+  メッセージ、再試行の判断、詳細とともに実行が失敗します。それ以外の返されたエラー、panic、
   リプレイの不一致は、実行ではなくワークフロータスクを失敗させます。実行は開いたままで、
   修正済みの Worker が再開できます。
 - **リプレイのずれ。** `*worker.ShapeMismatch` は、コードが生成したコマンドと記録済みのコマンド、
@@ -509,15 +517,17 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 プレビュー版では、次の機能をまだ提供していません。
 
-- CLI 2.15.0 に同梱の開発サーバーでの Go クエリ（[クエリ](#queries)を参照）
-- 並列グループ、最初に完了したものの選択
+- 子ワークフローの並列グループ、および種類が混在するグループやネストしたグループ。
+  `workflow.Parallel` は、同じ種類のアクティビティ、タイマー、条件待機をグループ化し、
+  `workflow.All` は準備済みのアクティビティをグループ化します。
+- `workflow.Select` 以外の最初に完了したものの選択。`workflow.Select` は、一つのアクティビティと
+  一つのタイマーを競わせます
+- 更新ハンドラーを持つワークフロー、またはキャンセルを受け取るワークフローでの、並列グループや選択
 - ローカルアクティビティ
-- Saga 補償
-- ワークフロー側でのキャンセル処理
-- クライアントでの終了、詳細取得、一覧の操作
-- ワークフローストリーム、スケジュール、ペイロード保護、Worker セッション、
-  スティッキー実行
-- クエリからのワークフロー状態へのアクセス
+- Saga 補償のヘルパー。アクティビティまたは子ワークフローのエラーを捕捉して、
+  補償処理を自分で実行してください。
+- クライアントでの終了と一覧の操作
+- ワークフローストリーム、スケジュール、Worker セッション、スティッキー実行
 
 各機能は、SDK の main ブランチで利用できるようになった時点でこのガイドに追加されます。
 

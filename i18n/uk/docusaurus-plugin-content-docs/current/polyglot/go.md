@@ -19,7 +19,7 @@ keywords:
 
 :::caution Попередня версія
 
-Go SDK `v0.33.1` — попередня версія для розробки й оцінювання. API може змінитися до v1. Перш ніж завершити етап попередньої версії, ще потрібно перевірити replay між релізами, повне відновлення після помилок декодування та життєвий цикл воркерів із встановленим SDK. [Кваліфікація попередньої версії](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+Go SDK `v0.33.1` — попередня версія для розробки й оцінювання. API може змінитися до v1. Умови кваліфікації для завершення етапу попередньої версії виконано: replay між релізами, повне відновлення після помилок декодування та життєвий цикл воркерів із встановленим SDK. [Кваліфікація попередньої версії](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Що лишається зробити для v1](https://github.com/durable-workflow/sdk-go/issues/245).
 
 :::
 
@@ -49,6 +49,8 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 | `go.durable-workflow.com/sdk/worker` | Реєстр, керований `Worker`, допоміжні функції activity та офлайн-replayer. |
 | `go.durable-workflow.com/sdk/client` | Запуск runs і надсилання signals, queries, updates та запитів на скасування. Клієнт ніколи не імпортує код worker. |
 | `go.durable-workflow.com/sdk/metrics` | Інтерфейс `Recorder` і спільні назви метрик. |
+| `go.durable-workflow.com/sdk/payload` | `Codec` та інтерфейс `Protector` для захисту payload. |
+| `go.durable-workflow.com/sdk/payloadcrypto` | Окремий модуль із keyring XChaCha20-Poly1305 для `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | Окремий модуль, що адаптує meter OpenTelemetry до `metrics.Recorder`. |
 | `go.durable-workflow.com/sdk/workflowtest` | Окремий модуль, що запускає ізольований сервер розробки для тестів. |
 
@@ -212,7 +214,7 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 }
 ```
 
-Попередня версія відтворює операції по одній. Решту обмежень описано в розділі [Ще не підтримується](#not-yet-supported).
+Паралельні групи та вибір першого завершення підтримуються частково. Решту обмежень описано в розділі [Ще не підтримується](#not-yet-supported).
 
 ## Activities {#activities}
 
@@ -372,8 +374,9 @@ durable-операції.
 
 Для запитів Go потрібен Native Server 3.30.0 або новішої версії. Worker
 потребує годинника replay, який Server передає разом із завданнями запиту.
-Сервер розробки, що постачається з CLI 2.15.0, повертає HTTP 409
-(`query_rejected`) на запити Go.
+Сервер розробки в CLI 2.16.0 і новіших версіях його передає. Сервер розробки
+в CLI 2.15.0 і старіших версіях повертає HTTP 409 (`query_rejected`) на
+запити Go.
 
 Зареєструйте обробник query через `worker.RegisterQuery` і викликайте його
 через `client.Query`:
@@ -384,8 +387,9 @@ status, err := client.Query(ctx, handle, Status, dw.Unit{})
 
 Перед викликом обробника worker відтворює історію run, а
 `workflow.ReadOnlyContext` обробника повертає з `Now()` час цієї історії.
-У попередній версії контекст query не містить значень у межах workflow, тому
-query поки не може читати стан, який workflow зберігає в пам'яті.
+Він також містить значення в межах workflow, задані через
+`workflow.WithValue` на цей момент історії, тому query може читати стан, який
+workflow зберігає в пам'яті.
 
 ## Updates {#updates}
 
@@ -438,13 +442,19 @@ receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
 ```
 
 Квитанція містить `RequestID`, `RequestedAt`, `CleanupDeadline` і прапорець
-`Duplicate` для повторного запиту. Скасування доходить до activities через
-`worker.ErrActivityCancelled` на worker, який виконує лише activities, бо
-тільки такий worker погоджується на кооперативне скасування. Код workflow
-поки не може побачити запит на скасування: завдання workflow, яке його
-містить, завершується помилкою. Примусове завершення (termination) у клієнті
-Go поки недоступне. Щоб примусово завершити run, використовуйте
-[CLI `dw`](./cli-reference.md) або інший SDK.
+`Duplicate` для повторного запиту. Worker, який виконує workflows, погоджується на
+кооперативне скасування на Native Server 3.42.0 і новіших, що оголошує
+`workflow_cancellation_turn_release`. Worker, який виконує також activities,
+потребує ще й `activity_cancellation_acknowledgement`. У коді workflow
+durable-очікування activity, дочірнього workflow, умови, timer або signal тоді
+повертає `*workflow.CancellationError`. Виконайте будь-яке прибирання й
+поверніть цю помилку. Задайте `CancellationPolicy` у
+`workflow.ActivityOptions` або `workflow.ChildWorkflowOptions`, щоб вибрати,
+чи чекатиме workflow, доки activity або дочірній workflow зупиниться.
+Activities спостерігають скасування через `worker.ErrActivityCancelled`.
+Примусове завершення (termination) у клієнті Go поки недоступне. Щоб
+примусово завершити run, використовуйте [CLI `dw`](./cli-reference.md) або
+інший SDK.
 
 ## Помилки {#errors}
 
@@ -455,9 +465,11 @@ Go поки недоступне. Щоб примусово завершити r
   `NonRetryable` враховується в будь-якому місці ланцюжка обгорток. Інші
   помилки передаються з типом `GoActivityFailure`.
 - **Результати activity.** У коді workflow використовуйте `errors.As`, щоб прочитати записаний остаточний збій або тайм-аут як `*dw.ActivityError`. Для помилки застосунку `Cause` містить переносний тип, повідомлення, прапорець повторної спроби й декодовані деталі. Тайм-аут має `TimeoutKind`, а його `Cause` дорівнює `nil`. Для помилки застосунку використовуйте `errors.As` із цільовим типом `*dw.ApplicationError`.
-- **Помилки workflow.** У попередній версії помилка, повернена з коду workflow,
-  panic або розбіжність під час replay спричиняють збій завдання workflow, а не
-  run. Run лишається відкритим, і виправлений worker може його відновити.
+- **Помилки workflow.** Workflow, що повертає `*dw.ApplicationError`, завершує
+  run збоєм із типом, повідомленням, рішенням щодо повторних спроб і деталями
+  цієї помилки. Будь-яка інша повернена помилка, panic або розбіжність під час
+  replay спричиняють збій завдання workflow, а не run. Run лишається відкритим,
+  і виправлений worker може його відновити.
 - **Розбіжність replay.** `*worker.ShapeMismatch` повідомляє авторську
   й записану команди, порядковий номер в історії, рядок вихідного коду та
   сталий `Reason`, наприклад `recorded_command_mismatch`,
@@ -542,15 +554,18 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 Попередня версія поки не надає:
 
-- запитів Go на сервері розробки, що постачається з CLI 2.15.0 (див. [Queries](#queries))
-- паралельних груп і вибору першого завершення
+- паралельних груп дочірніх workflows, а також змішаних або вкладених груп.
+  `workflow.Parallel` групує activities, timers або очікування умов одного
+  виду, а `workflow.All` групує підготовлені activities.
+- вибору першого завершення, крім `workflow.Select`, який змагає одну
+  activity з одним timer
+- паралельних груп або вибору в workflow, що має обробники update або
+  отримує скасування
 - локальних activities
-- компенсації saga
-- обробки скасування на боці workflow
-- операцій termination, describe і list у клієнті
-- потоків workflow, schedules, захисту payload, сеансів worker і sticky
-  execution
-- доступу query до стану workflow
+- допоміжної функції компенсації saga. Перехоплюйте помилку activity або
+  дочірнього workflow і виконуйте компенсації самостійно.
+- операцій termination і list у клієнті
+- потоків workflow, schedules, сеансів worker і sticky execution
 
 Кожна можливість з'являється в цьому посібнику, щойно стає доступною
 в основній гілці SDK.

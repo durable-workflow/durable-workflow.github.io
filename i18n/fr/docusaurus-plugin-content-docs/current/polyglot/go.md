@@ -19,7 +19,7 @@ keywords:
 
 :::caution Préversion
 
-Le SDK Go `v0.33.1` est une préversion destinée au développement et à l’évaluation. L’API peut changer avant la v1. Le replay entre versions, la récupération complète après les erreurs de décodage et les tests du cycle de vie des workers avec le SDK installé restent à valider pour sortir de la phase de préversion. [Qualification de la préversion](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+Le SDK Go `v0.33.1` est une préversion destinée au développement et à l’évaluation. L’API peut changer avant la v1. Les critères de qualification pour sortir de la préversion sont remplis : le replay entre versions, la récupération complète après les erreurs de décodage et les tests du cycle de vie des workers avec le SDK installé. [Qualification de la préversion](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Travail restant pour la v1](https://github.com/durable-workflow/sdk-go/issues/245).
 
 :::
 
@@ -49,6 +49,8 @@ SDK. Cette page ne décrit que ce que le SDK Go prend en charge aujourd’hui.
 | `go.durable-workflow.com/sdk/worker` | Le registre, le `Worker` géré, les utilitaires d’activité et le relecteur hors ligne. |
 | `go.durable-workflow.com/sdk/client` | Démarrage d’exécutions et envoi de signaux, de requêtes de lecture, de mises à jour et de demandes d’annulation. Le client n’importe jamais le code du worker. |
 | `go.durable-workflow.com/sdk/metrics` | L’interface `Recorder` et les noms de métriques partagés. |
+| `go.durable-workflow.com/sdk/payload` | `Codec` et l’interface `Protector` pour la protection des payloads. |
+| `go.durable-workflow.com/sdk/payloadcrypto` | Un module distinct avec un trousseau XChaCha20-Poly1305 pour `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | Un module distinct qui adapte un meter OpenTelemetry à `metrics.Recorder`. |
 | `go.durable-workflow.com/sdk/workflowtest` | Un module distinct qui démarre un serveur de développement isolé pour les tests. |
 
@@ -212,7 +214,7 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 }
 ```
 
-La préversion relit une opération à la fois. Consultez [Pas encore pris en charge](#not-yet-supported) pour les limites restantes.
+Les groupes parallèles et la sélection de la première complétion sont partiellement pris en charge. Consultez [Pas encore pris en charge](#not-yet-supported) pour les limites restantes.
 
 ## Activités {#activities}
 
@@ -375,8 +377,10 @@ et ne peut pas lancer d’opérations durables.
 
 Les requêtes de lecture Go nécessitent Native Server 3.30.0 ou une version
 ultérieure. Le worker a besoin de l’horloge de replay transmise avec les tâches
-de requête. Le serveur de développement fourni avec CLI 2.15.0 répond par
-HTTP 409 (`query_rejected`) aux requêtes de lecture Go.
+de requête. Le serveur de développement de la CLI 2.16.0 et des versions
+ultérieures la transmet. Le serveur de développement de la CLI 2.15.0 et des
+versions antérieures répond par HTTP 409 (`query_rejected`) aux requêtes de
+lecture Go.
 
 Enregistrez un gestionnaire de requête de lecture avec `worker.RegisterQuery`
 et appelez-le avec `client.Query` :
@@ -387,9 +391,9 @@ status, err := client.Query(ctx, handle, Status, dw.Unit{})
 
 Le worker relit l’historique de l’exécution avant d’appeler le gestionnaire,
 et le `workflow.ReadOnlyContext` du gestionnaire renvoie l’heure de cet
-historique via `Now()`. Dans la préversion, le contexte de requête de lecture
-ne transporte pas les valeurs propres au workflow : une requête de lecture ne
-peut donc pas encore lire l’état que le workflow conserve en mémoire.
+historique via `Now()`. Il transporte aussi les valeurs propres au workflow
+définies avec `workflow.WithValue` à ce point de l’historique : une requête de
+lecture peut donc lire l’état que le workflow conserve en mémoire.
 
 ## Mises à jour {#updates}
 
@@ -444,12 +448,18 @@ receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
 ```
 
 Le reçu contient le `RequestID`, `RequestedAt`, `CleanupDeadline` et un
-indicateur `Duplicate` pour une demande répétée. L’annulation atteint les
-activités via `worker.ErrActivityCancelled` sur un worker qui n’exécute que
-des activités, car seul un tel worker accepte l’annulation coopérative. Le
-code de workflow ne peut pas encore observer une demande d’annulation : une
-tâche de workflow qui en porte une échoue. L’arrêt forcé n’est pas encore
-disponible dans le client Go. Utilisez la [CLI `dw`](./cli-reference.md) ou un
+indicateur `Duplicate` pour une demande répétée. Un worker qui exécute des
+workflows accepte l’annulation coopérative sur Native Server 3.42.0 et versions
+ultérieures, qui annonce `workflow_cancellation_turn_release`. Un worker qui
+exécute aussi des activités a également besoin de
+`activity_cancellation_acknowledgement`. Dans le code de workflow, une attente
+durable sur une activité, un workflow enfant, une condition, un temporisateur
+ou un signal renvoie alors une `*workflow.CancellationError`. Effectuez le
+nettoyage nécessaire et renvoyez cette erreur. Définissez `CancellationPolicy`
+dans `workflow.ActivityOptions` ou `workflow.ChildWorkflowOptions` pour choisir
+si le workflow attend l’arrêt de l’activité ou de l’enfant. Les activités
+observent l’annulation via `worker.ErrActivityCancelled`. L’arrêt forcé n’est
+pas encore disponible dans le client Go. Utilisez la [CLI `dw`](./cli-reference.md) ou un
 autre SDK pour arrêter de force une exécution.
 
 ## Erreurs {#errors}
@@ -462,10 +472,12 @@ autre SDK pour arrêter de force une exécution.
   d’enveloppement. Les autres erreurs sont signalées avec le type
   `GoActivityFailure`.
 - **Résultats d’activité.** Dans le code du workflow, utilisez `errors.As` pour lire un échec définitif ou un dépassement de délai enregistré sous la forme d’une `*dw.ActivityError`. Pour une erreur applicative, `Cause` contient le type portable, le message, l’indicateur de nouvelle tentative et les détails décodés. Un dépassement de délai renseigne `TimeoutKind` et laisse `Cause` à `nil`. Pour une erreur applicative, utilisez `errors.As` avec une cible de type `*dw.ApplicationError`.
-- **Erreurs de workflow.** Dans la préversion, une erreur renvoyée par le code
-  de workflow, une panique ou une divergence de relecture fait échouer la
-  tâche de workflow, et non l’exécution. L’exécution reste ouverte et un
-  worker corrigé peut la reprendre.
+- **Erreurs de workflow.** Un workflow qui renvoie une `*dw.ApplicationError`
+  fait échouer l’exécution avec le type, le message, la décision de nouvelle
+  tentative et les détails de l’erreur. Toute autre erreur renvoyée, une
+  panique ou une divergence de relecture fait échouer la tâche de workflow, et
+  non l’exécution. L’exécution reste ouverte et un worker corrigé peut la
+  reprendre.
 - **Dérive de relecture.** `*worker.ShapeMismatch` indique la commande écrite
   et la commande enregistrée, la séquence d’historique, la ligne de code
   source et une `Reason` stable, comme `recorded_command_mismatch`,
@@ -552,15 +564,20 @@ forme d’export d’historique pour `worker.ReplayExport`.
 
 La préversion ne fournit pas encore :
 
-- les requêtes de lecture Go sur le serveur de développement fourni avec CLI 2.15.0 (voir [Requêtes de lecture](#queries))
-- de groupes parallèles ni de sélection de la première complétion
-- d’activités locales
-- de compensation de saga
-- de gestion de l’annulation côté workflow
-- d’opérations d’arrêt forcé, de description et de liste dans le client
-- de flux de workflow, de planifications, de protection des payloads, de
-  sessions de worker ni d’exécution sticky
-- d’accès à l’état du workflow par requête de lecture
+- les groupes parallèles de workflows enfants, ni les groupes mixtes ou
+  imbriqués. `workflow.Parallel` regroupe des activités, des temporisateurs ou
+  des attentes de condition d’un seul type, et `workflow.All` regroupe des
+  activités préparées.
+- la sélection de la première complétion autre que `workflow.Select`, qui met
+  en concurrence une activité et un temporisateur
+- les groupes parallèles ou la sélection dans un workflow qui a des
+  gestionnaires de mise à jour ou qui reçoit une annulation
+- les activités locales
+- un utilitaire de compensation de saga. Interceptez l’erreur de l’activité ou
+  du workflow enfant et exécutez vous-même les compensations.
+- les opérations d’arrêt forcé et de liste dans le client
+- les flux de workflow, les planifications, les sessions de worker et
+  l’exécution sticky
 
 Chaque fonctionnalité est ajoutée à ce guide lorsqu’elle est disponible sur la
 branche principale du SDK.
