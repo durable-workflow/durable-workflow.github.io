@@ -16,9 +16,9 @@ Server 3.52.1 及更高版本内置操作界面 Waterline。它默认关闭；�
 
 :::note 现有 PHP Server 2.x 安装
 
-PHP Server 2.11.8 已退役，仍未修补 11 月的 Laravel 安全公告问题。固定版本的 PHP 部署在使用下述旧配方前，应遵循[有条件的暴露说明及 ingress/签名链接措施](./polyglot/server.md#retired-php-server-security)。
+PHP Server 2.11.8 已退役，仍未修补 11 月的 Laravel 安全公告问题。本指南只涵盖原生 Server，不再介绍 PHP 2.x 栈的安装或运维。在固定版本的 PHP 部署完成迁移之前，请遵循[有条件的暴露说明及 ingress/签名链接措施](./polyglot/server.md#retired-php-server-security)。
 
-PHP 2.x 栈（Server、队列 Worker、调度器、bootstrap 任务和 Redis）仍然可用。在 2.11.8 发布标签中，它是 [`docker-compose.published.yml`](https://github.com/durable-workflow/server/blob/2.11.8/docker-compose.published.yml)；从 3.0.0 起，Server 仓库以 [`docker-compose.php.yml`](https://github.com/durable-workflow/server/blob/main/docker-compose.php.yml) 保留同一个栈。现有 PHP 2.x 安装可以按照[原生接管运行手册](%%artifact.serverTakeoverRunbookUrl%%)，使用 `upgrade-takeover` 迁移到原生 Server。对于由 PHP 2.11.8 在 SQLite、MySQL 8.0 和 PostgreSQL 17 上写入的数据库，接管已在已发布的 3.0.4 镜像（arm64）上通过资格验证。MariaDB、amd64 以及来自其他 PHP 版本的数据库（布局 2.8.0–2.11.8）仅有基于源码构建的 CI 覆盖。接管是单向的，必须先备份，并且必须停止 PHP。接管会拒绝它无法迁移的数据库和状态；运行手册中的[拒绝情形表](%%artifact.serverTakeoverRunbookUrl%%#refusals)列出了每种情况。请先在由备份恢复出的副本上演练接管。接管后无法回滚到 PHP，且接管计划在 3.1.x 系列中弃用。下文提及 Redis、队列 Worker、调度器或 bootstrap 的部分描述的是 PHP 2.x 拓扑。
+现有 PHP 2.x 安装可以按照[原生接管运行手册](%%artifact.serverTakeoverRunbookUrl%%)使用 `upgrade-takeover` 迁移到原生 Server。接管已在已发布的 3.0.4 镜像（arm64）上，针对 PHP 2.11.8 在 SQLite、MySQL 8.0 和 PostgreSQL 17 上写入的数据库完成验证。MariaDB、amd64 以及其他 PHP 版本（schema 布局 2.8.0–2.11.8）写入的数据库仅有基于源码构建的 CI 覆盖。接管是单向的，需要事先备份，并要求 PHP 已停止。它会拒绝无法接管的数据库和状态；运行手册的[拒绝情形表](%%artifact.serverTakeoverRunbookUrl%%#refusals)列出了每种情况。请先在从备份恢复的副本上演练。接管后无法回滚到 PHP，并且接管计划在 3.1.x 系列中弃用。在 Kubernetes 上，仍运行 PHP 的 Helm release 需先在 chart 5.x 上迁移到原生 Server，再升级到 chart 6；参见[适用于 Kubernetes 的 Helm chart](#helm-chart-for-kubernetes)。
 
 :::
 
@@ -28,13 +28,12 @@ PHP 2.x 栈（Server、队列 Worker、调度器、bootstrap 任务和 Redis）�
 | --- | --- | --- | --- | --- |
 | 本地开发和内部非生产环境 | [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%)，配合 `%%artifact.serverImageEnv%%` | 单台开发机器、局域网演示、共享预发布环境、SDK 和 Worker 集成测试 | 面向互联网的生产环境、持久备份保证、严格密钥轮换、多节点故障转移 | 希望协助将能运行的开发栈转为生产运维手册 |
 | 单节点生产 | [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%)，配合生产 env 文件、MySQL 和 Server 存储卷、强共享令牌及按角色限定权限的令牌、备份、反向代理 TLS，以及固定镜像标签或摘要 | 一台 VM、VPS 或内部 Docker 主机，具有持久工作流状态和简单运维模型 | 主机级高可用、自动数据库故障转移、多区域恢复、重大拓扑变化零停机 | 部署承载生产流量，希望审查备份、恢复、身份验证、TLS、升级或回滚流程 |
-| 小型集群部署（PHP 2.x 契约） | 已发布 PHP 2.x `durableworkflow/server` 或 `ghcr.io/durable-workflow/server` 镜像，以 [PHP 2.11.8 Compose 配方](https://github.com/durable-workflow/server/blob/2.11.8/docker-compose.published.yml)作为容器/进程模板，包含 2 至 3 个 API 节点、共享外部 MySQL/PostgreSQL、共享 Redis、独立扩缩 Worker，以及恰好一个调度器/维护运行器 | 单节点不够时提供横向 API 和 Worker 容量；满足[滚动升级契约](/docs/rolling-upgrades)全部保证时进行滚动升级 | SQLite 集群、无 Redis 多节点模式、以重复调度器作为稳态拓扑、双活多写数据库、自托管无人值守区域故障转移、宽泛的“五个九”或“零停机”SLA 承诺，以及在[发布证据门槛](#release-evidence-status)通过前自助单区域高可用故障转移 | 需要跨多主机容量、故障域、发布或恢复规划，或打算宣称受门槛限制的单区域高可用行为 |
+| 小型集群部署 | 按照[小型集群契约](https://github.com/durable-workflow/server/blob/main/docs/small-cluster-validation.md)，在无状态负载均衡器后运行两到三个 `%%artifact.serverDockerHubImage%%` 原生副本，使用一个共享的外部 MySQL 或 PostgreSQL 数据库、一个存放 Server 外部 payload 对象的共享卷，以及独立扩缩的 Worker | 单个节点不再够用时的 API 和 Worker 横向容量；按照[滚动升级契约](/docs/rolling-upgrades)在同一原生次版本系列内逐个替换副本 | SQLite 集群、多写入方主主数据库、滚动 schema 升级、自托管的无人值守区域故障转移、“五个九”或“零停机”之类的笼统 SLA 承诺，以及在通过[发布证据门槛](#release-evidence-status)之前自助使用单区域高可用故障转移 | 需要跨多台主机进行容量、故障域、发布或恢复规划，或希望声明受门槛约束的单区域高可用行为。 |
 | Kubernetes Helm chart | 来自 `oci://ghcr.io/durable-workflow/charts/durable-workflow` 的 [Server 所属 Helm chart](https://github.com/durable-workflow/server/tree/main/k8s/helm/durable-workflow)，配合外部 MySQL 或 PostgreSQL 数据库、ingress 和密钥管理 | 原生 Server 的可重复生产安装及升级路径：一个 Server Deployment 及 Service、探针和策略资源。Chart 6.0.0 已移除 `runtime=php`；PHP 2.x 安装需先在 Chart 5.x 上迁移到原生 Server | 捆绑持久化、提供商托管基础设施、双活多区域、自定义 operator，以及在[发布证据门槛](#release-evidence-status)通过前自助单区域高可用故障转移 | 需要提供商特定架构、容量、恢复，或超出 chart 已发布 values 契约的变更 |
-| 原始 Kubernetes 清单（PHP 2.x 形态） | Server 仓库 [`k8s/`](https://github.com/durable-workflow/server/tree/main/k8s) 清单，使用已发布 PHP 2.x Server 镜像及已有数据库、Redis、ingress 和密钥管理 | 已运维 Kubernetes，希望使用可检查的 API、Worker、调度器、bootstrap、Service、探针、配置和密钥清单的团队 | 独立 Helm 生命周期、托管 Kubernetes 提供商验证、双活多区域、自定义 operator、环境特定存储/网络/安全决策，以及在[发布证据门槛](#release-evidence-status)通过前自助单区域高可用故障转移 | 需要覆盖配置、托管集群验证、提供商特定生产规划，或打算宣称受门槛限制的单区域高可用行为 |
 | 主备多区域评估 | 每区域一个已验证单节点或小型集群部署，加主区域到备用区域的异步数据库复制，以及已审查的故障转移/回切手册 | 支持团队指导下的区域灾难恢复架构评估和环境特定演练 | 已验证的自助 2.0 契约、双活多区域、自动或无人值守区域故障转移、同步跨区域复制（RPO=0）、跨区域活动可见性或联合搜索，或引擎强制的区域固定任务队列路由轴 | 在生产中依赖跨区域复制、故障转移、回切、RPO 或 RTO 之前 |
-| 支持团队指导的拓扑 | 针对你的环境审查过的设计 | 自托管主备或双活多区域、无人值守区域故障转移、RPO=0 跨写入方复制、以重复调度器运行器作为稳态拓扑、定制安全/网络、私有 SLO、自定义覆盖配置、迁移规划 | 自助复制粘贴式运维 | 拓扑本身属于产品风险的一部分 |
+| 由支持主导的拓扑 | 针对您环境审查过的设计 | 自托管的主备或主主多区域、无人值守区域故障转移、写入方之间 RPO=0 的复制、定制安全与网络、私有 SLO、自定义 overlay、迁移规划 | 复制粘贴式的自助运维 | 拓扑本身就是产品风险的一部分。 |
 
-公开发行版重点优化本地开发、单节点生产和小型集群部署。Kubernetes 清单面向已运维 Kubernetes 的团队。主备多区域材料是支持团队指导的评估指南（参见下方[主备多区域](#activepassive-multi-region)），不是已验证的自助 2.0 契约。
+公开发行版有意针对本地开发、单节点生产环境和小型集群进行优化。Helm chart 是已经运维 Kubernetes 的团队所用的 Kubernetes 路径。主备多区域相关资料是由支持主导的评估指南（参见[主备多区域](#activepassive-multi-region)），而不是经过验证的自助 2.0 契约。单区域高可用故障转移——托管数据库故障转移、丢失 API 节点或 Worker，以及区域内所有 API 节点重启——在确切版本证据门槛关闭期间仍由支持主导（参见[单区域高可用与故障转移](#single-region-high-availability-and-failover)）。对于自托管服务器，主主多区域、自动区域故障转移以及特定提供商的托管 Kubernetes 验证仍由支持主导，因为它们取决于您在数据库、存储、网络、安全、执行进程和升级方面的选择。已发布的 Helm chart 是在同样由运维人员管理的边界内的自助打包路径。商业支持模式请参见[支持边界](/docs/support)。
 
 ## 生产恢复交付物 {#production-recovery-deliverables}
 
@@ -43,10 +42,9 @@ PHP 2.x 栈（Server、队列 Worker、调度器、bootstrap 任务和 Redis）�
 | 路径 | 最低限度的已发布恢复资料包 |
 | --- | --- |
 | 单节点生产 | 备份计划、固定镜像或摘要、env/配置快照位置、最大可接受恢复滞后，以及最近成功恢复演练时间戳和验证证据。 |
-| 小型集群部署 | 单节点资料包，加丢失一个 API 节点、一个 Worker 节点、调度器/维护运行器、Redis 或共享数据库的预期影响；恢复后的 Worker 重新注册步骤；当前发布记录的滚动升级或整体停机策略。 |
+| 小型集群部署 | 单节点资料包，加上丢失 API 节点、Worker 节点、共享 payload 卷或共享数据库时的预期影响；恢复后重新注册 Worker 的步骤；以及当前版本记录在案的滚动升级或全停机升级方式。 |
 | Kubernetes Helm chart | 集群资料包，加 chart 版本、values 修订、镜像摘要、集群特定 ingress 和密钥负责方，以及最近 chart 升级/回滚演练。 |
-| 原始 Kubernetes 清单 | 集群资料包，加宣布流量重新健康前必须恢复或重新应用的集群特定存储、密钥、ingress 和发布负责方。 |
-| 单区域高可用评估（发布证据门槛关闭时由支持团队指导） | 集群或原始清单资料包，加托管数据库故障转移、托管 Redis 故障转移、API 节点丢失、Worker 丢失和调度器运行器重启的演练证据；每项都在[单区域高可用契约](#single-region-high-availability-and-failover)发布的恢复目标内完成，且无已确认写入丢失。 |
+| 单区域高可用评估（证据门槛关闭期间由支持主导） | 集群或 Helm 资料包，加上托管数据库故障转移、API 节点丢失、Worker 丢失以及所有 API 节点重启的演练证据，每项都在[单区域高可用契约](#single-region-high-availability-and-failover)公布的恢复目标内完成，且没有丢失已确认的写入。 |
 | 主备多区域评估（支持团队指导） | 每区域资料包，加数据库复制和隔离设计、测得复制滞后、操作人员负责的 RPO/RTO、提升和回切手册，以及环境特定演练证据。 |
 
 如果无法随时提供该资料包，在恢复契约成文并完成演练前应将环境视为预发布。[操作运行边界](/docs/operator-operating-envelope)定义这些资料包必须遵循的恢复顺序、验证过程和演练频率。
@@ -327,32 +325,22 @@ Worker 协议保持为 `1.20`，控制平面保持为版本 `2`。
 
 ## 小型集群部署 {#small-clustered-deployments}
 
-:::note PHP Server 2.x 契约
+小型集群是对单节点模型的适度扩展。每个原生 Server 副本都在一个进程中运行 API 和维护任务，因此集群中没有 bootstrap 任务、队列 Worker、调度器或 Redis。自助契约有意保持精简，Server 仓库连同其 CI 测试框架一起将其记录在[小型集群契约](https://github.com/durable-workflow/server/blob/main/docs/small-cluster-validation.md)中：
 
-已验证的小型集群契约及其 CI 测试工具使用 PHP 2.x Server：共享 Redis、一个队列 Worker 和恰好一个调度器。原生 3.x 没有这些角色，也尚未发布原生 Compose 小型集群配方或测试工具。如需多个原生 Server 副本，请使用 [Helm chart 的原生模式](#helm-chart-for-kubernetes)，配合外部 MySQL 或 PostgreSQL 数据库，以及用于负载存储的 ReadWriteMany 卷。
+- 在无状态的 L4 或 L7 负载均衡器后运行 2 至 3 个原生 Server 副本。健康检查、就绪检查、集群发现、Worker 注册、工作流任务轮询及其完成都必须在没有粘性会话的情况下工作。
+- 使用一个共享的外部 MySQL 或 PostgreSQL 数据库保存持久历史。SQLite 仅用于单节点，不是集群的持久化后端。
+- 在第一个副本启动前，使用镜像的 `schema-bootstrap` 命令准备一次 schema，与 [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) 中的 `schema-plan` 服务相同。副本在启动时检查 schema，并拒绝需要升级的数据库。
+- 为每个副本在 `/app/storage` 挂载同一个共享卷来存放外部 payload 对象，并将其与数据库一起备份。
+- 外部 SDK Worker 独立于 API 节点扩缩。Worker 可以运行在独立的主机或进程上，但应连接负载均衡后的 API 端点，而不是固定节点。
+- 将负载均衡器接到 `GET /api/ready`，而不仅仅是 `/api/health`。
+- 为每个版本选择发布方式。同一原生次版本系列内的补丁版本保持 schema 不变，因此可以按照[滚动升级契约](/docs/rolling-upgrades)逐个替换副本。如果版本说明宣布了 schema 变更，则需要全停机升级：停止所有副本，备份数据库和 payload 卷，执行一次 `schema-upgrade`，然后用新镜像启动副本。
+- 将数据库和 payload 卷视为主要故障域。Server 容器可以替换，持久化层则不能。
 
-:::
+所有副本应使用相同的认证令牌、相同的镜像、相同的 payload 编解码器配置、相同的数据库连接和相同的 payload 卷。为每个副本设置唯一的 `DW_SERVER_ID`，以便日志和 payload 发现能够区分节点。
 
-小型集群是单节点模型的适度扩展。已验证自助契约刻意保持狭窄：
+不受支持的边界是明确的：SQLite 集群、多写入方主主数据库、滚动 schema 升级、自托管的无人值守区域故障转移，以及“五个九”或“零停机”之类的笼统 SLA 承诺，在依赖之前都需要单独验证或由支持主导的设计。主备多区域指南同样是由支持主导的评估资料；参见下文的[主备多区域](#activepassive-multi-region)。单区域高可用故障转移——托管数据库故障转移、丢失 API 节点或 Worker，以及区域内所有 API 节点重启——在通过发布证据门槛之前是由支持主导的评估契约；引擎恢复目标、故障转移期间的就绪规则以及开启该门槛所需的证据，请参见[单区域高可用与故障转移](#single-region-high-availability-and-failover)。
 
-- 在负载均衡器后运行 2 至 3 个无状态 API 容器。健康、就绪、集群发现、Worker 注册、工作流任务轮询和完成均必须无需粘性会话即可工作。
-- 使用一个共享外部 MySQL 或 PostgreSQL 数据库存储持久历史。SQLite 仅限单节点，不是集群持久化后端。
-- 使用共享 Redis 承载缓存、长轮询唤醒信号、查询任务队列锁、任务队列准入锁和队列状态。无 Redis 多节点模式不是受支持集群契约。
-- 发布期间检查每个 API 节点的 `GET /api/cluster/info`。`topology.current_shape` 应保持 `standalone_server`，`topology.current_roles` 应包含 `api_ingress`、`control_plane`、`matching` 和 `history_projection`，独立 Server 节点的 `topology.execution_mode` 应保持 `remote_worker_protocol`。用 `topology.matching_role` 确认实际部署的匹配路径：默认节点报告 `queue_wake_enabled: true`、`shape: "in_worker"` 和 `wake_owner: "worker_loop"`；专用匹配发布将设置 `DW_V2_MATCHING_ROLE_QUEUE_WAKE=0` 的节点改为 `queue_wake_enabled: false`、`shape: "dedicated"` 和 `wake_owner: "dedicated_repair_pass"`。同一块还应继续声明预期的 `task_dispatch_mode`、`partition_primitives` 中冻结的路由轴和当前 `backpressure_model`。拓扑清单的逐字段含义参见 [Server 角色拓扑](/docs/polyglot/server-role-topology)。
-- 独立于 API 节点扩缩外部 SDK Worker。Worker 可运行在单独主机或进程上，但应连接负载均衡 API 端点，而非固定到一个节点。
-- 对保护租户、外部 API、数据库池或其他共享下游依赖的队列，配置[任务队列准入](/docs/polyglot/task-queue-admission)。
-- 恰好运行一个调度器或维护进程，负责计划评估、活动超时执行和历史清理。
-- 每次发布运行一次 bootstrap/迁移，然后才让新 API 和 Worker 容器接收流量。
-- 为当前发布选择方式：整体停机（排空 Worker、停止调度器/维护、替换 API 节点、运行 bootstrap/迁移，再重启 Worker 和调度器），或在全部保证成立时使用[滚动升级](/docs/rolling-upgrades)。
-- 将数据库和 Redis 视为主要故障域。Server 容器可替换，持久化和协调层不可随意替换。
-
-已发布自助配方从 `standalone_server` 形态开始，虽然集群发现也将 `split_control_execution` 列为受支持产品拓扑。应将它视为角色分配不同的同一契约，而非第二个 Server 产品。以后试点更明确的角色拆分时，仍读取 `/api/cluster/info` 的 `topology.current_shape`、`topology.current_roles` 和 `topology.matching_role`，不要从主机名或容器名推断职责。[Server 角色拓扑](/docs/polyglot/server-role-topology)集中解释角色分配和迁移路径。
-
-每个 API 节点应使用相同身份验证令牌或签名密钥、应用版本、工作流软件包版本、负载编解码器配置、数据库连接和 Redis 连接。为每个 API 节点分配唯一 `DW_SERVER_ID`，让集群发现和日志可以区分节点。
-
-不受支持的边界必须明确：SQLite 集群、无 Redis 多节点模式、以重复调度器作为稳态拓扑、双活多写数据库、自托管无人值守区域故障转移，以及宽泛的“五个九”或“零停机”SLA 承诺，需要另行验证或支持团队指导设计后才能依赖。主备多区域指南也属于支持团队指导的评估材料，参见下方[主备多区域](#activepassive-multi-region)。单区域高可用故障转移，即区域内的托管数据库故障转移、托管 Redis 故障转移、API 节点丢失、Worker 丢失和调度器运行器重启，在发布证据门槛通过前属于支持团队指导的评估契约；下方[单区域高可用与故障转移](#single-region-high-availability-and-failover)说明引擎恢复目标、故障转移时的就绪规则和开放门槛所需证据。
-
-团队已明确 VM、网络、数据库、缓存、备份和负载均衡模型时，此路径可自助执行。需要协助确定这些边界、容量、发布顺序或恢复流程时，则由支持团队指导。
+如果团队对虚拟机、网络、数据库、共享存储、备份和负载均衡器已经有清晰的模型，这条路径就是自助的。如果需要在这些边界、容量、发布顺序或恢复流程上获得帮助，则转为由支持主导。
 
 ## Worker 长轮询的超时预算 {#worker-long-poll-timeout-budgets}
 
@@ -408,66 +396,41 @@ Worker 重连不证明原代理配置健康。确认轮询和任务完成是否�
 
 ### 统计所有使用 SQL 的进程 {#count-every-sql-owning-process}
 
-原生 3.x Server 进程最多打开四个数据库连接，`schema-upgrade` 或接管命令运行期间还会再打开一个。请按最高副本数计算，为每个原生 Server 副本预留四个会话，再加上下面的运维工具。本节其余部分描述 PHP 2.x。
+原生 3.x Server 进程最多打开四个数据库连接，`schema-bootstrap`、`schema-upgrade` 或接管命令在运行期间还会再打开一个。请按副本数最多时为每个原生 Server 副本预留四个会话，包括发布过程中在移除旧副本之前新增的副本，再加上以下客户端：
 
-已发布的 PHP Compose 部署包含以下潜在 SQL 客户端：
-
-| 角色 | 统计对象 |
+| 角色 | 需要统计的内容 |
 | --- | --- |
-| API | 每个可能使用 SQL 的并发 PHP 请求进程，包括就绪检查、运维请求和等待中的轮询。已发布的 Apache prefork 配置允许每个 API 容器有 24 个请求进程。这是 HTTP 进程上限，不是 SQL 连接池，也不是已测得的 24 个开放会话。 |
-| Laravel 队列 Worker | 每个 `php artisan queue:work` 进程。已发布的 Compose 示例运行一个；增加 Worker 容器就会增加进程。它们与外部 SDK Worker 不同。 |
-| 调度器/维护 | 并发 PHP 命令，而不只是调度器容器数量。Compose 调度器依次执行计划评估、修复、活动超时和清理命令，所以普通循环同一时间只有一个命令活动。保持调度器单实例规则。 |
-| 初始化和运维工具 | 可能与部署重叠的迁移/初始化命令、投影重建、保留任务、备份、监控和交互式 SQL 客户端。主动并发的命令要分别计数。 |
-| SDK 客户端和 Worker | 通常不直接占用 Server 数据库会话，因为 PHP、Python 和 Rust 服务模式 SDK 使用 HTTP。只有活动代码或其他应用代码确实连接该数据库时才增加连接数。 |
-
-统计**每个进程使用的不同 SQL 连接句柄**，而不只是容器或主机名。Laravel 默认连接和
-`workflows.storage.connection` 可能共享一个已配置的连接名。不同的存储连接名、数据库队列/缓存/会话连接，
-或独立的读/写/直连句柄，都可能打开额外会话，即使连接的是同一个数据库端点。Redis 连接不属于 SQL 会话。
-检查实际生效的缓存配置及各角色真正使用的连接名。
-
-自定义 FPM 部署应统计执行请求的 PHP-FPM 子进程，而不是 nginx 或 Apache event 线程。
-自定义 Octane 部署应清点请求 Worker、任务 Worker 和真实数据库客户端。
-不能把 Apache 的 24 个进程直接当作这些前端的连接池大小。同步长轮询等待时仍占用 PHP 执行进程，
-也可能保留数据库会话。不能自动将空闲 HTTP 轮询按零 SQL 用量计算。
+| Server 副本 | 在计划的最大重叠期间，每个运行中的新旧副本各四个会话。 |
+| Schema 与运维工具 | `schema-bootstrap`、`schema-upgrade`、接管、备份、监控，以及可能与部署重叠的交互式 SQL 客户端。有意并发运行的命令要单独计算。 |
+| SDK 客户端和 Worker | 通常没有直连 Server 数据库的会话，因为服务模式下的 Go、PHP、Python 和 Rust SDK 使用 HTTP。只有当您的活动代码或其他应用代码确实连接该数据库时，才需要加上这些连接。 |
 
 ### 保守的滚动升级预算示例 {#a-conservative-rolling-upgrade-example}
 
-这是规划示例，**不是实测容量**。假设数据库允许 120 个客户端会话，其中其他应用使用十个，
-为恢复/管理预留十五个，则本部署可用 95 个。假设队列和缓存使用 Redis，每个 PHP 进程最多使用一个 SQL 句柄。
+这是一个规划示例，**不是实测容量**。假设数据库限制为 120 个客户端会话，其他应用占用 10 个，另有 15 个保留给恢复和管理访问，剩下 95 个供此部署使用。
 
 | 峰值重叠 | 计算 | 计划会话数 |
 | --- | --- | ---: |
-| API 副本，包含滚动发布时增加的一个副本 | `(2 + 1) × 24 × 1` | 72 |
-| Laravel 队列 Worker | `2 × 1` | 2 |
-| 单实例调度器/维护命令 | `1 × 1` | 1 |
-| 初始化/迁移 | `1 × 1` | 1 |
-| 备份、监控和其他获准工具 | 明确分配 | 4 |
-| **部署小计** | | **80** |
-| 部署内尚未分配的余量 | `95 − 80` | 15 |
+| Server 副本，含一个额外的发布副本 | `(3 + 1) × 4` | 16 |
+| Schema 命令 | `1 × 1` | 1 |
+| 备份、监控和其他已批准工具 | 明确分配 | 4 |
+| **部署小计** | | **21** |
+| 部署未分配余量 | `95 − 21` | 74 |
 
-按这些假设，第四个 API 副本会使小计增加到 104，超过分配的 95 个会话。
-如果每个 API 进程使用两个 SQL 句柄，仅三个 API 副本就需要 144 个会话。
-变更存储连接、Worker 数量或滚动发布的额外副本数时，都要重新计算。
-应降低进程/副本上限或分批替换，不要假定数据库能承担重叠运行。提高 `max_connections` 也需要评估数据库内存和工作负载。
+固定连接池让原生 Server 的会话数保持在较低水平，因此上限很少由副本数本身决定。在更改副本数、发布额外副本或共享数据库的工具时，请重新计算预算，并记住同一数据库服务器上的其他应用也计入同一上限。提高 `max_connections` 还需要复核数据库内存和负载。
 
 ### 观察并执行预算 {#observe-and-enforce-the-budget}
 
-1. 记录实际连接上限、其他客户端和预留恢复访问。明确设置 API 副本数、进程数以及滚动发布额外副本数的上限。
-   包含新旧队列 Worker 和运维工具同时运行的情况。
-2. 在使用准确已发布镜像和配置的隔离副本中，采样空闲、轮询等待、真实任务执行和有界新旧重叠时的会话。
-   包含空闲会话和监控连接自身。PostgreSQL 提供 `pg_stat_activity`，MySQL 提供
-   `information_schema.PROCESSLIST`。使用权限范围适当的监控角色，不要导出 SQL 文本或负载。
-3. 按应用用户/数据库比较实际会话数与每进程预算。短时采样只能验证该测试环境的假设，不能证明饱和上限或保证所有负载。
-4. 除会话余量外，同时观察连接拒绝、事务/commit 延迟、锁等待、占用中的 HTTP 请求和存储增长。
-   仅就绪正常不能证明滚动发布有可用余量。
-5. 接近上限时，减少重叠数量，或先排空并退役一组旧 API/Worker，再启动替代组。
-   保留恢复访问，只在计划的迁移窗口执行初始化。安全重叠无法容纳时，使用文档中的全停机升级方式。
+1. 记录数据库的实际连接上限、外部客户端和预留的恢复访问。明确 API 副本与进程的上限以及发布时的额外副本数。把重叠的副本代次和工具都计算在内。
+2. 在使用完全相同的已发布镜像和配置的隔离副本上，测量空闲时、持有轮询期间、完成真实工作时以及新旧版本有限重叠期间的会话数。包括空闲会话和监控本身。PostgreSQL 提供 `pg_stat_activity`；MySQL 提供 `information_schema.PROCESSLIST`。使用权限范围合适的监控角色，不要导出 SQL 文本或 payload。
+3. 按应用用户和数据库，将观测到的会话与声明的每进程分配进行比较。短时间采样只能验证该环境的假设，不能代表饱和上限，也不能保证任意负载。
+4. 将会话余量与连接拒绝、事务和提交延迟、锁等待、被持有的 HTTP 请求以及存储增长一起监控。仅凭就绪状态无法证明发布有空闲容量。
+5. 接近上限时，减少额外副本，或在启动替代者之前先排空并下线旧的 API 或 Worker 组。保持恢复访问可用，并且只在计划的升级窗口内运行 schema 命令。如果无法安全重叠，请使用文档中的全停机升级。
 
-在 PHP 2.x 上，[任务队列准入](/docs/polyglot/task-queue-admission)限制特定的分发和租约活动，`DW_WORKER_LONG_POLL_MAX_CONCURRENT` 和 `DW_QUERY_TASK_POLL_MAX_CONCURRENT` 限制每个节点等待中的轮询。它们都不是全局 SQL 会话、数据库字节数或 commit 延迟上限。也要为完成提交、心跳、运维请求和健康检查保留容量。原生 3.x 在设置了任务队列准入上限时拒绝启动，并忽略这两个轮询上限；目前尚无原生替代方案。原生 Server 的 SQL 会话由每个进程固定四个连接的连接池限制；请根据任务并发来调整 SDK Worker 执行槽数量和 Worker 数量。
+原生 Server 不会启用任务队列准入限制，并会忽略 `DW_WORKER_LONG_POLL_MAX_CONCURRENT` 和 `DW_QUERY_TASK_POLL_MAX_CONCURRENT`。它每个进程四个连接的固定连接池限定了 SQL 会话数；请按任务并发度确定 SDK Worker 的槽位数和 Worker 数量，并为完成、心跳、运维请求和健康检查预留容量。
 
-以直接连接可写数据库端点为基线。连接代理必须按准确的 Server 版本、连接池模式，以及预处理语句、事务边界、会话状态和锁设置进行验证。**PgBouncer 事务池需要已修复的 Server 2.9.8 或更高版本。** [已发布 2.9.8 的验收记录](https://github.com/durable-workflow/server/issues/524#issuecomment-6293185092)验证了 PostgreSQL 16.15 与 PgBouncer 1.26.1：直接连接 PostgreSQL、会话池，以及 `max_prepared_statements=0` 或 `max_prepared_statements=200` 的事务池。这表示最低兼容版本和准确的已测配置，并非要求固定到最新版本，也不保证容量；其他组合需单独验证。接纳流量之前，请针对所选端点执行 PHP 2.x 的正常 `server-bootstrap` 初始化，或让原生 3.x 在启动时通过该端点检查其数据库模式。
+以可写数据库的直连端点作为基线。连接代理必须针对确切的 Server 版本、连接池模式以及预处理语句、事务边界、会话状态和锁的设置进行验证。已发布的 PgBouncer 验收仅覆盖 PHP Server 2.9.8；在依赖代理之前，请验证您的原生版本、PgBouncer 版本和连接池模式。在接收流量之前，让原生 Server 通过所选端点在启动时检查其 schema。
 
-`GET /api/ready` 会执行绑定参数的数据库读取（`bound_read_query`）及已配置的就绪检查，并明确保留“写入容量未验证”的边界。TCP 连接、迁移或就绪响应成功，不能证明所有工作流 SQL 操作均可用或提交容量充足。只读副本不能替代负责认领和持久状态转换的权威写入节点。
+`GET /api/ready` 会执行一次绑定参数的数据库读取（`bound_read_query`）以及已配置的就绪检查；它明确不验证写入能力。TCP 连接、迁移或就绪响应成功，并不能证明每一项工作流 SQL 操作或提交能力。只读副本不得替代用于认领和持久状态转换的权威写入方。
 
 ## 适用于 Kubernetes 的 Helm chart {#helm-chart-for-kubernetes}
 
@@ -499,40 +462,11 @@ Chart 1.2.0 将默认镜像改为 Server 3.4.0，没有架构变化，因此从 
 
 已发布历史中存在一个例外：Chart 0.2.2 在 Chart 补丁版本号下跨越了 Server 的次版本。后续[已发布的更正说明](https://github.com/durable-workflow/server/blob/2.11.0/k8s/helm/durable-workflow/docs/UPGRADING.md#chart-022--server-210)承认了该例外，并恢复所述的次版本策略。历史版本保持不变；这条说明不会选择后续 Server/Chart 组合。
 
-## Kubernetes 清单 {#kubernetes-manifests}
-
-Server 仓库在 [`k8s/`](https://github.com/durable-workflow/server/tree/main/k8s) 下提供面向已运维 Kubernetes 团队的原始清单。这些清单描述的是 PHP 2.x 形态；对于原生 Server，请使用 Helm chart 的原生模式，或参照其单个 Server Deployment 自行调整：
-
-- Namespace 和共享标签
-- ConfigMap 与 Secret 分离
-- Bootstrap/迁移 Job
-- API Deployment 和 Service
-- Worker Deployment
-- 调度器 CronJob
-- PodDisruptionBudget
-- `/api/health` 存活探针和 `/api/ready` 就绪探针
-- 保守的资源请求和限制
-
-应用清单前，将镜像标签替换为具体已发布版本或摘要，提供真实数据库和 Redis 凭据，并将 ConfigMap 值连接到集群已运维的服务。清单刻意保持原始且可检查；它们不是 Helm chart，也不承诺通用托管 Kubernetes 行为。
-
-Kubernetes 生产发布至少验证：
-
-```bash
-kubectl -n durable-workflow wait --for=condition=complete job/durable-workflow-migrate --timeout=180s
-kubectl -n durable-workflow rollout status deploy/durable-workflow-server
-kubectl -n durable-workflow rollout status deploy/durable-workflow-worker
-kubectl -n durable-workflow port-forward svc/durable-workflow-server 8080:8080
-curl http://localhost:8080/api/ready
-curl -H "Authorization: Bearer $DW_ADMIN_TOKEN" http://localhost:8080/api/cluster/info
-```
-
-发布证据门槛关闭时，单区域高可用故障转移在原始清单路径上与小型集群路径一样，仍由支持团队指导。预期契约要求遵循下方[单区域高可用与故障转移](#single-region-high-availability-and-failover)中的就绪、单实例调度器和共享基础层规则。提供商特定负载均衡器、存储类、网络策略、双活多区域和自托管无人值守区域故障转移，仍由支持团队指导或在原始清单契约之外单独跟踪。需要 Helm 管理安装与升级时，使用上方独立版本化的 Helm 路径。
-
 ## 在 Kubernetes 上运行 SDK Worker {#sdk-workers-on-kubernetes}
 
-将应用的 Worker 与 Server 分开部署；在 PHP 2.x 上，还要与其 Laravel 队列 Worker 分开部署。构建包含已注册 PHP、Python 或 Rust 处理函数及锁定 SDK 依赖的镜像。使用 exec 形式的 entrypoint，让 Worker 进程能够接收 `SIGTERM`。将下方镜像替换为该构建不可变的 digest。
+将应用的 Worker 与 Server 分开部署。构建一个包含已注册的 Go、PHP、Python 或 Rust 处理程序以及锁定的 SDK 依赖的镜像。使用 exec 形式的 entrypoint，让 Worker 进程能收到 `SIGTERM`。将下面的镜像替换为该构建的不可变摘要。
 
-对于同一集群内的 Worker，使用 Server Service 的实际名称、命名空间和端口。原始清单公开 `http://durable-workflow-server.durable-workflow.svc.cluster.local:8080`。Helm 发布可能使用不同的 Service 名称。集群外的 Worker 需要可访问的 ingress 或负载均衡器 HTTPS URL，并正常验证证书。按[超时指南](#worker-long-poll-timeout-budgets)协调长轮询和传输时间预算。
+对于同一集群中的 Worker，请使用 Server Service 的实际名称、命名空间和端口。上面安装命令中的 Helm release（`durable-workflow` 命名空间中的 `durable-workflow`）提供 `http://durable-workflow-server.durable-workflow.svc.cluster.local:8080`；使用其他 release 名称会改变 Service 名称。集群外的 Worker 需要可访问的 ingress 或负载均衡器 HTTPS URL，并进行正常的证书校验。请让长轮询和传输预算与[超时指南](#worker-long-poll-timeout-budgets)保持一致。
 
 使用现有 Worker 凭据，在 Worker Pod 所属的 Kubernetes 命名空间中创建 Secret。不要把令牌写入清单或镜像。Server 命名空间是产品中的独立边界，与 Kubernetes 命名空间不同。
 
@@ -630,125 +564,123 @@ or (vector(0) and on() up{job="durable-workflow-server"} == 1)
 
 ## 单区域高可用与故障转移 {#single-region-high-availability-and-failover}
 
-单区域高可用故障转移当前是在小型集群和原始 Kubernetes 形态之上叠加的**尚未验证、由支持团队指导**的候选契约。它面向引擎设计上能在**单一区域内**承受的故障模式：托管数据库故障转移（RDS Multi-AZ、Aurora 集群故障转移、Cloud SQL HA、Patroni 提升等）、托管 Redis 故障转移（Sentinel、Elasticache 复制组故障转移、Memorystore HA 等）、API 节点丢失、Worker 丢失，以及调度器/维护运行器重启。跨区域主备恢复是另一种由支持团队指导的评估，参见下方[主备多区域](#activepassive-multi-region)。
+单区域高可用故障转移目前是一份**未经验证、由支持主导**的候选契约，以小型集群形态和 Helm chart 为基础。它针对引擎设计上要在**单个区域内**承受的故障：托管数据库故障转移（RDS Multi-AZ、Aurora 集群故障转移、Cloud SQL HA、Patroni 提升等）、丢失 API 节点、丢失 Worker，以及所有 API 节点重启。跨区域主备恢复是另一项由支持主导的评估；参见下文的[主备多区域](#activepassive-multi-region)。
 
-预期契约包含引擎行为、就绪规则、各事件恢复目标、防脑裂规则和演练验收测试，位于 Workflow 库的 [`docs/deployment/ha-failover.md`](https://github.com/durable-workflow/workflow/blob/main/docs/deployment/ha-failover.md) 和独立 Server 的 [`docs/ha-failover-validation.md`](https://github.com/durable-workflow/server/blob/main/docs/ha-failover-validation.md)。本节是这些文档的公开说明。
+预期的契约——引擎行为、就绪规则、各事件恢复目标、防脑裂规则和演练验收测试——位于 workflow 库的 [`docs/deployment/ha-failover.md`](https://github.com/durable-workflow/workflow/blob/main/docs/deployment/ha-failover.md) 和独立服务器的 [`docs/ha-failover-validation.md`](https://github.com/durable-workflow/server/blob/main/docs/ha-failover-validation.md)。本节是这些文档的公开版本。
 
 ### 发布证据状态 {#release-evidence-status}
 
-任何公开 Server 发布都尚无链接的通过确切发布验证结果。下述候选拓扑、运行器和恢复边界是为 PHP 2.x Server（共享 Redis、一个队列 Worker 和单实例调度器）编写的。记录的 PHP 已发布镜像尝试在 `topology_start` 阶段等待 API 就绪时停止，尚不能建立任何故障矩阵或恢复边界声明。尚未为原生 3.x Server 发布故障转移运行器，其 `GET /api/cluster/info` 报告 `single_region_failover_contract: false`。不要把运行器存在、场景清单或某个部署的演练，当作已发布镜像通过完整矩阵的证据。因此单区域高可用仍由支持团队指导。
+目前没有为任何公开 Server 版本链接确切版本的通过结果。Server 仓库发布了原生演练运行器，其 CI 会针对已发布镜像运行它，但这里尚未链接任何结果作为发布证据。原生 `GET /api/cluster/info` 报告 `single_region_failover_contract: false`。不要把运行器的存在、其场景清单或某个部署专属的演练当作已发布镜像通过完整矩阵的证据。因此，单区域高可用仍由支持主导。
 
-只有无需源码的运行对镜像、运行器和 Compose 拓扑使用文档中的同一确切 Server 发布，并发布满足以下条件的 `single-region-failover-result.json` 后，才允许使用自助表述：`outcome: "pass"`、`runner_blocked: false`、`phase_outcomes` 每项均为 `status: "pass"`、每个恢复边界判定通过，以及公开[单区域故障转移场景清单](/platform-conformance/single-region-failover-scenarios.json)中每个必需场景均有证据。该公开通过结果必须从本状态节链接，并指定与 `%%artifact.serverDockerHubImage%%` 相同的 Server 镜像。在所有条件满足前，下述恢复边界是评估目标，而非已发布镜像验证声明。
+只有在一次不使用源码的运行对镜像、运行器和 Compose 拓扑都使用文档中确切的 Server 版本，并发布一个 `single-region-failover-result.json`，其中 `outcome: "pass"`、`runner_blocked: false`、每个 `phase_outcomes` 条目均为 `status: "pass"`、所有恢复边界判定均通过，且包含公开[单区域故障转移场景清单](/platform-conformance/single-region-failover-scenarios.json)中每个必需场景的证据之后，才允许使用自助表述。该公开通过结果必须从本状态节链接，并指明与 `%%artifact.serverDockerHubImage%%` 相同的服务器镜像。在所有这些条件满足之前，下文的恢复边界都是评估目标，而不是对已发布镜像的验证声明。
 
 ### 候选拓扑 {#candidate-topology}
 
-部署符合小型集群或原始清单形态，且操作人员保持三条规则时，预期高可用契约适用：
+当部署符合小型集群形态或 Helm chart，且运维人员遵守以下三条规则时，预期的高可用契约适用：
 
-- **始终只有一个可写工作流数据库端点。** 允许托管故障转移（RDS Multi-AZ、Aurora 集群故障转移、Cloud SQL HA、Patroni 等），前提是原主节点重新接入前先隔离它：撤销写入用户、用 `read_only=on` 降级、断开复制，或从已知正常快照恢复。连接代理必须保留 Server 使用的数据库语义，并通过准确版本、模式和设置的验证。PgBouncer 事务池的版本要求与已测模式见 [SQL 连接预算](#sql-connection-budgets)。
-- **每次只有一个 Redis 端点，并记录提升路径。** 允许托管 Redis 故障转移（Sentinel、Elasticache 复制组故障转移、Memorystore HA 等）。Redis 是加速层，不是正确性基础，因此 Redis 故障转移是延迟事件，绝非正确性事件。
-- **始终只有一个调度器/维护运行器。** 编排器（`deploy.replicas: 1` 的 Compose 服务、受主机级租约保护的 systemd unit，或 `replicas: 1` 且 `RollingUpdate.maxSurge: 0` 的 Kubernetes `Deployment`）负责在重启时保持单实例不变量。重复调度器运行器作为稳态拓扑不在此契约内。
+- **工作流数据库始终只有一个可写端点。** 允许托管故障转移（RDS Multi-AZ、Aurora 集群故障转移、Cloud SQL HA、Patroni 等），前提是旧主库在能够重新连接之前已被隔离——撤销写入用户、以 `read_only=on` 降级、切断复制，或从已知良好的快照恢复。连接代理必须保留 Server 所用的数据库语义，并针对其模式和设置通过确切版本的验证。参见 [SQL 连接预算](#sql-connection-budgets)。
+- **只有一个共享 payload 卷。** 每个副本都为外部 payload 对象挂载同一存储，其恢复点与数据库保持一致。
+- **所有副本运行同一版本。** 每个副本都运行 API 及其维护任务；没有需要保持单实例的独立调度器，并且当多个副本执行维护时，数据库会防止同一调度被触发两次。
 
 ### 各事件行为与恢复目标 {#per-event-behavior-and-recovery-targets}
 
-预期引擎契约为每类事件定义有界恢复目标。发布证据门槛关闭时，它们不是已发布镜像保证。操作人员观察到的实际恢复时间，是引擎目标加托管服务自身的提升延迟。
+预期的引擎契约为每类事件定义了有上限的恢复目标。在证据门槛关闭期间，它们不是对已发布镜像的保证。运维人员实际观察到的恢复时间等于引擎目标加上托管服务自身的提升延迟。
 
-| 事件 | 候选引擎行为 | 恢复目标（基础层/运行器恢复后） |
+| 事件 | 候选引擎行为 | 恢复目标（底层设施或节点恢复后） |
 | --- | --- | --- |
-| 托管数据库故障转移 | 写入返回错误，不会悄悄缓冲。读取返回错误。全部 API 节点和调度器的 `/api/ready` 失败。不丢失已确认工作。 | 一次连接池重连，加一个 `task_repair` 周期（默认 3 秒），再加进行中轮询者的一次长轮询超时（默认 30 秒，最大 60 秒）。 |
-| 托管 Redis 故障转移 | 唤醒信号丢失 → 发现回退到长轮询超时。加速层健康检查进入 **warning**，不是 error。`/api/ready` 通常保持正常。 | Redis 客户端重连间隔。 |
-| API 节点丢失（N 个中的 1 个） | 负载均衡器在其就绪检查间隔内移除故障节点。发往该节点的进行中请求在 LB 失败，由客户端重试。 | 负载均衡器就绪检查间隔（操作人员控制，通常 5–10 秒）。 |
-| Worker 丢失 | 故障 Worker 持有的任务暂停到租约过期。其他 Worker 继续领取自己的任务。 | 租约过期（活动任务为 5 分钟），加一个 `task_repair` 周期。 |
-| 调度器/维护重启 | 计划触发、活动超时执行和历史清理暂停。重启后下一个 tick 全部恢复。由于运行器是单实例，不会重复触发。 | 编排器重启延迟，加一个调度器 tick。 |
+| 托管数据库故障转移 | 写入返回错误，不会被静默缓冲。读取返回错误。`/api/ready` 在每个 API 节点上都失败。不会丢失已确认的工作。 | 一次连接池重连，加一个 `task_repair` 周期（默认 3 秒），再加一次进行中轮询的长轮询超时（默认 30 秒，最长 60 秒）。 |
+| 丢失 API 节点（N 个中的 1 个） | 负载均衡器在其就绪间隔内摘除故障节点。发往该节点的进行中请求在负载均衡器处失败，由客户端重试。 | 负载均衡器就绪间隔（由运维人员控制，通常 5–10 秒）。 |
+| 丢失 Worker | 故障 Worker 持有的任务暂停，直到租约到期。其他 Worker 继续认领各自的任务。 | 租约到期（活动任务为 5 分钟），加一个 `task_repair` 周期。 |
+| 所有 API 节点重启 | 在没有节点运行期间，调度触发、活动超时执行和历史清理都会暂停。节点恢复后从持久状态继续，调度保持确切的运行次数。 | 编排器重启延迟，加一个维护周期。 |
 
 ### 负载均衡器、就绪和流量切换规则 {#load-balancer-readiness-and-traffic-shift-rules}
 
-API 节点前的负载均衡器是故障转移期间流量准入的唯一决策点：
+故障转移期间，API 节点前的负载均衡器是决定是否接收流量的唯一位置：
 
-- 将负载均衡器连接到 **`GET /api/ready`**，不要仅用 `/api/health`。`/api/health` 仅证明进程能提供 HTTP 服务；`/api/ready` 报告数据库连接和已配置的就绪检查，包括 Redis 唤醒加速是健康还是降级。它不会验证每种工作流 SQL 操作或写入容量。数据库中断时，每个节点的 `/api/ready` 都会正确失败；负载均衡器**必须**容忍全部不可用状态，不能回退到过期的“上次已知正常”节点列表。
-- 使用 5–10 秒检查间隔，以及连续失败 2–3 次的移除阈值。
-- 不要求粘性会话；小型集群冒烟测试证明外部 Worker 能在 `server-a` 轮询并在 `server-b` 完成。
-- 仅 Redis 故障转移期间，只要基于数据库的持久路径可用，每个节点仍保持就绪。加速层降级表现为 `checks.cache.status=warning` 和 `checks.cache.degraded_capability=long_poll_wake_acceleration`；不要配置负载均衡器因该警告移除节点。
+- 将负载均衡器接到 **`GET /api/ready`**，而不仅仅是 `/api/health`。`/api/health` 只证明进程在提供 HTTP；`/api/ready` 报告数据库连接和已配置的就绪检查。它不会执行每一项工作流 SQL 操作，也不验证写入能力。数据库中断期间，`/api/ready` 会在每个节点上正确地失败——负载均衡器必须（MUST）容忍这种全部节点不可用的状态，而不是回退到过时的“最后已知良好”列表。
+- 使用 5–10 秒的检查间隔和连续 2–3 次失败的摘除阈值。
+- 不要要求粘性会话；小型集群冒烟测试证明外部 Worker 可以通过 `server-a` 轮询并通过 `server-b` 完成。
 
-基础层恢复后，建议按以下顺序验证：等待至少一个节点的 `/api/ready` 返回 200，通过负载均衡器使用 admin 令牌 curl `/api/cluster/info` 确认拓扑清单，通过负载均衡端点为探测 Worker 发出 `POST /api/worker/register`，在编排器中确认恰好一个调度器运行器存活，然后恢复外部流量。
+底层设施恢复后，建议的验证顺序是：等待至少一个节点的 `/api/ready` 返回 200，使用管理员令牌通过负载均衡器获取 `/api/cluster/info` 以确认构建身份，通过负载均衡端点为探测 Worker 发出 `POST /api/worker/register`，然后恢复外部流量。
 
 ### 运行确切产物演练 {#run-the-exact-artifact-rehearsal}
 
-PHP Server 2.x 发布包含可复用的基线演练，目标是不从检出源码构建产品代码也能执行完整故障矩阵。其 Compose 拓扑会启动仅 PHP 才有的角色（bootstrap 任务、队列 Worker 和调度器），因此无法运行原生 3.x 镜像。下面的示例使用最后一个 PHP 发布 2.11.8。运行器和 Compose 拓扑必须来自与 Server 镜像相同的发布标签；不要混用持续变化的默认分支检出和任意镜像。在具有 Docker Engine、Docker Compose v2、Python 3.11 或更新版本，以及公开镜像仓库访问权限的干净主机上运行：
+Server 仓库的原生演练在不从检出代码构建产品代码的情况下检验故障矩阵。其 Compose 拓扑在 MySQL 数据库之上、nginx 端点之后运行两个原生 API 节点。运行器和 Compose 拓扑必须来自与服务器镜像相同的发布标签；不要把会变化的默认分支检出与任意镜像组合使用。在安装了 Docker Engine、Docker Compose v2、Docker Buildx、Python 3.11 或更高版本、支持 `gh attestation verify` 的 GitHub CLI 并可访问公共镜像仓库的干净主机上运行：
 
 <!-- docs-example id="single-region-failover-exact-release" -->
 ```bash
-export DW_SERVER_RELEASE=2.11.8
+export DW_SERVER_RELEASE=%%artifact.serverGitTag%%
 git clone --depth 1 --single-branch --branch "$DW_SERVER_RELEASE" \
   https://github.com/durable-workflow/server.git "server-$DW_SERVER_RELEASE"
 cd "server-$DW_SERVER_RELEASE"
-export DW_SERVER_IMAGE="durableworkflow/server:$DW_SERVER_RELEASE"
+export DW_SERVER_IMAGE="durableworkflow/server:%%artifact.serverVersion%%"
 scripts/conformance/single-region-failover-published-artifacts.sh \
   --result-dir ./failover-result
 ```
 
-此路径刻意从同一发布变量派生检出和 `DW_SERVER_IMAGE`。不要单独覆盖镜像；若要选择不同发布，克隆前修改 `DW_SERVER_RELEASE`。运行器要求具体的公开 Server 标签或摘要，拉取每个支撑镜像，将全部运行时镜像解析为仓库摘要，并拒绝 Compose build 节、产品源码绑定挂载、本地或滚动 Server 引用。它在一个 nginx 端点后启动恰好两个 API 节点、一个 MySQL 数据库、一个 Redis 服务和一个调度器/维护运行器。
+运行器要求具体的公开服务器标签或摘要，对照发布标签验证镜像的签名来源，拉取每个辅助镜像，将所有运行时镜像解析为仓库摘要，并拒绝 Compose build 段、产品源码绑定挂载、本地或会变化的服务器引用以及 PHP Server 2.x 镜像。
 
-生成的 `single-region-failover-result.json` 使用 schema `durable-workflow.v2.single-region-failover.result`。它记录确切产物和工具版本、规范化拓扑、就绪转换、测得恢复时间及边界判定、工作流/运行/任务/计划身份，以及跨节点完成、API 节点丢失、数据库中断、Redis 中断、Worker 租约丢失和单实例调度器重启的重复/丢失断言。外部运行器通过 `GET /api/cluster/info` 的 `single_region_failover_contract` 发现调用方法和公开场景清单。
+生成的 `single-region-failover-result.json` 使用 `durable-workflow.v2.single-region-failover.result` schema。它记录确切的产物和工具版本、规范化拓扑、就绪状态转换、实测恢复时间和边界判定、工作流/运行/任务/调度标识，以及针对跨节点完成、API 节点丢失、数据库中断、Worker 租约丢失和所有 API 节点重启前后调度连续性的重复/丢失检查。
 
-只有通过上方发布证据门槛的结果，才验证已发布镜像对引擎可见中断与恢复的行为。失败、部分完成或 runner-blocked 结果都是诊断证据，不是验证。即使基线通过，也不能把本地 MySQL 或 Redis 容器重启当作云提供商提升机制的证据。宣称托管服务高可用前，应在基线结果旁保留提供商原生提升、隔离、RPO 和耗时证据。
+只有在通过上述发布证据门槛时，结果才能针对已发布镜像验证引擎可见的中断与恢复。失败、不完整或被运行器阻止的结果属于诊断证据，而不是验证。即使基线结果通过，本地 MySQL 容器的重启也不能成为云提供商提升机制的证据。在声明托管服务高可用之前，请将提供商自身关于提升、隔离、RPO 和耗时的证据与基线结果一并保存。
 
 ### 恢复资料包补充项 {#recovery-packet-additions}
 
-宣称符合此契约的小型集群或原始清单部署，**必须**依据[操作运行边界](/docs/operator-operating-envelope)扩充恢复资料包，为每类事件提供演练证据：
+声明此契约的小型集群或 Helm 部署必须（MUST）在其恢复资料包（依据 [Operator Operating Envelope](/docs/operator-operating-envelope)）中补充每类事件的演练证据：
 
-- 托管数据库故障转移在上述有界恢复时间内完成，无已确认写入丢失；
-- 托管 Redis 故障转移不导致负载均衡轮转抖动，不丢失任何已确认工作，并报告 `checks.cache.status=warning`，降级能力为 `long_poll_wake_acceleration`；
-- API 节点丢失由负载均衡器在配置的就绪检查间隔内吸收，无已确认写入丢失；
-- Worker 丢失时，持久运行实例跨越租约过期被保留，在配置修复边界之后重新领取，并恰好完成一次；
-- 调度器运行器在另一主机重启，不触发重复计划，也不让任何计划超过 `next_fire_at` 加一个 tick 仍未评估。
+- 一次托管数据库故障转移，在没有丢失已确认写入的情况下，于上述有上限的恢复时间内完成；
+- 一次 API 节点丢失，由负载均衡器在配置的就绪间隔内吸收，没有丢失已确认写入；
+- 一次 Worker 丢失，在租约到期前保留持久运行，在配置的修复边界后重新认领，并恰好完成一次；
+- 一次所有 API 节点重启，没有产生重复的调度触发，也没有让任何调度在其 `next_fire_at` 之后超过一个周期仍未评估。
 
-发布证据门槛关闭时，即使部署自身演练通过，每个部署仍需支持团队指导。公开的全阶段通过结果开放发布门槛后，部署也只有将环境特定演练证据记录进操作人员恢复资料包，并按操作运行边界公布的频率刷新，才成为本契约下的自助部署。
+在发布证据门槛关闭期间，即使某个部署自己的演练通过，它仍由支持主导。在所有阶段均通过的公开结果开启门槛之后，部署只有在其环境专属的演练证据记录在运维人员的恢复资料包中，并按照 Operator Operating Envelope 公布的周期更新时，才在此契约下成为自助部署。
 
 ### 不受支持高可用声明的边界 {#boundary-against-unsupported-ha-claims}
 
-单区域高可用契约刻意保持狭窄。以下内容仍**不在**其内，继续需要支持团队指导设计；拓扑本身属于产品风险：
+单区域高可用契约有意保持精简。以下内容仍在**范围之外**，依然需要由支持主导的设计；拓扑本身就是产品风险的一部分：
 
-- 双活多写数据库拓扑；
-- 自托管拓扑的主备多区域及自动或无人值守区域故障转移（[下一节](#activepassive-multi-region)保留评估指南）；
-- 同步跨区域数据库复制（RPO=0）；
-- 以重复调度器/维护运行器作为稳态拓扑；
-- 将引擎强制的区域固定任务队列作为路由轴；
-- 超出已发布 chart 打包契约的提供商特定托管 Kubernetes 验证；
-- 超出上述有界恢复时间的宽泛“五个九”或“零停机”SLA 承诺。
+- 多写入方主主数据库拓扑；
+- 自托管拓扑的主备多区域以及自动或无人值守的区域故障转移（[下一节](#activepassive-multi-region)保留了评估指南）；
+- 跨区域同步数据库复制（RPO=0）；
+- 由引擎强制作为路由轴的区域绑定任务队列；
+- 超出已发布 chart 打包契约的特定提供商托管 Kubernetes 验证；
+- 超出上述有上限恢复时间的“五个九”或“零停机”之类的笼统 SLA 承诺。
 
-契约是*在指定事件期间的有界恢复*，不是依赖操作人员数据库、网络和编排器选择的可用性承诺。没有专门验证，自托管部署的营销或 SLA 表述**不得**越过此边界。
+此契约是*针对指定事件的有上限恢复*，而不是取决于运维人员数据库、网络和编排器选择的可用性承诺。自托管部署的营销或 SLA 表述在未经专门验证的情况下不得（MUST NOT）越过这条界线。
 
 ## 主备多区域 {#activepassive-multi-region}
 
-主备多区域是**支持团队指导的评估指南**，不是受支持 2.0 运行边界内已验证的自助契约。用本节审查候选架构，并在支持团队协助下构建环境特定演练，再在生产中依赖它。每个区域仍从文档中的单节点、小型集群或原始 Kubernetes 路径开始，但这些单区域契约并不证明跨区域复制、故障转移、回切、RPO、RTO 或脑裂行为。更深入的设计材料，包括数据权威、复制假设、命名空间/任务队列/Worker 行为、故障转移和回切手册、隔离及一致性/延迟权衡，位于 Workflow 库的 [`docs/deployment/multi-region.md`](https://github.com/durable-workflow/workflow/blob/main/docs/deployment/multi-region.md) 和独立 Server 的 [`docs/multi-region-validation.md`](https://github.com/durable-workflow/server/blob/main/docs/multi-region-validation.md)。这些材料和下述候选形态是为 PHP 2.x 拓扑编写的。原生 3.x Server 没有 Redis 或独立调度器，也尚未发布原生多区域演练。
+主备多区域是一份**由支持主导的评估指南**，而不是受支持的 2.0 运维范围内经过验证的自助契约。请使用本节审查候选架构，并在生产中依赖它之前与支持团队一起准备针对您环境的演练。每个区域仍从文档中的单节点、小型集群或 Helm chart 路径开始，但这些单区域契约并不确立跨区域复制、故障转移、故障回切、RPO、RTO 或脑裂行为。更深入的设计资料——数据归属、复制假设、命名空间/任务队列/Worker 行为、故障转移与故障回切运行手册、隔离以及一致性与延迟的取舍——位于 workflow 库的 [`docs/deployment/multi-region.md`](https://github.com/durable-workflow/workflow/blob/main/docs/deployment/multi-region.md) 和独立服务器的 [`docs/multi-region-validation.md`](https://github.com/durable-workflow/server/blob/main/docs/multi-region-validation.md)。目前尚未发布原生多区域演练。
 
-待评估的候选形态：
+需要评估的候选形态：
 
-- 一个**主区域**运行已验证单节点或小型集群契约：负载均衡器后的 API 容器、用作可写持久数据库的共享外部 MySQL 或 PostgreSQL、共享 Redis、恰好一个调度器/维护运行器和外部 Worker。
-- 一个**备用区域**保存异步复制的工作流数据库备库、可选备用 Redis，不运行调度器/维护进程，并可预先配置零个或多个 API/Worker 容器，在提升前保持空闲。
-- **区域故障转移**是明确的操作人员工作：停止发往故障区域的写流量，根据公布 RPO 确认复制状态，提升备用数据库，在新主库执行发布要求的迁移，在新主区域启动单实例调度器/维护运行器，切换 Worker 端点，切换外部流量，重建派生投影。没有自动跨区域切换。
-- 原区域恢复服务后，**故障回切**按相反方向执行同样序列；恢复的原主库在重新作为备库接入前必须隔离（撤销写入用户、以 `read_only=on` 降级、断开复制，或从已知正常快照恢复）。
+- 一个运行已验证单节点或小型集群契约的**主区域**：负载均衡器后的原生 Server 副本、作为可写持久数据库的共享外部 MySQL 或 PostgreSQL、共享 payload 卷以及外部 Worker。
+- 一个**备用区域**，拥有工作流数据库和 payload 卷的异步复制备库，不运行 Server，并有零个或多个预先准备、在提升前保持停止的 Server 和 Worker 容器。
+- 由运维人员明确执行的**区域故障转移**：停止发往故障区域的写入流量，对照公布的 RPO 确认复制状态，提升备用数据库，在新主库上执行该版本要求的任何 `schema-upgrade`，在新的主区域启动 Server 副本，切换 Worker 端点，切换外部流量，并重建派生投影。不存在自动的跨区域切换。
+- 原区域恢复服务后按相反顺序执行同样步骤的**故障回切**，恢复的主库在作为备库重新连接之前要先被隔离（撤销写入用户、以 `read_only=on` 降级、切断复制，或从已知良好的快照恢复）。
 
-数据权威和复制假设：
+数据归属与复制假设：
 
-- 工作流数据库是唯一持久事实来源，且受区域约束：任何时刻恰好一个区域写入。备用区域数据库在提升前是只读副本。恢复点目标（RPO）是异步复制滞后；恢复时间目标（RTO）是操作人员执行手册所需时间。
-- Redis 是区域本地加速。唤醒信号、查询任务队列锁和准入锁不会跨区域传播，也不应预期其传播。每个区域运行自己的 Redis；备用区域缓存可由操作人员选择冷或热状态，正确性不依赖其跨故障转移保留。
-- 可见性由主区域数据库提供。先提升，再读取。
+- 工作流数据库是唯一的持久事实来源，并绑定到某个区域：任何时刻都恰好只有一个区域向其写入。备用区域的数据库在提升前是只读副本。恢复点目标（RPO）是异步复制延迟；恢复时间目标（RTO）是运维运行手册的执行时间。
+- 外部 payload 对象存放在该区域的 payload 卷上。请将其与数据库一同复制，并将提升后缺失的 payload 对象视为 RPO 范围内的数据丢失。
+- 可见性由主区域的数据库提供。先提升，再读取。
 
 命名空间、任务队列和 Worker 注册行为：
 
-- 命名空间和任务队列存储在工作流数据库中，提升后保持最近复制提交时的状态。引擎不按区域对其分区。
-- 新主区域 Worker 在提升后向本地 API 端点注册。故障区域已有注册仍留在数据库中，通过正常 Worker 过期路径失效。
-- Build-id 发布和部署生命周期状态存于工作流数据库，因此故障转移后仍保留。
+- 命名空间和任务队列存储在工作流数据库中，提升后会完全保持最后一次复制提交时的状态。引擎不会按区域对其分区。
+- 新主区域中的 Worker 在提升后向本地 API 端点注册。故障区域中已有的注册会保留在数据库中，并通过正常的 Worker 过期路径失效。
+- 构建 ID 发布和部署生命周期状态存放在工作流数据库中，因此在故障转移后仍然保留。
 
-稳态下的一致性与延迟权衡：
+正常运行时的一致性与延迟取舍：
 
-- 工作流启动、信号和更新向主区域数据库提交；延迟等于主区域提交延迟，故障转移撤销权威期间会被拒绝。
-- 工作流任务和活动任务投递遵循主区域内单区域加速契约：Redis 健康时为亚秒级，否则按持久轮询周期进行。
-- 计划由主区域单实例调度器触发，无调度器运行时暂停；提升后从持久计划行恢复触发。
-- 可见性读取仅在主区域内保证写后读；引擎不提供跨区域读己之写或 RPO=0。
+- 工作流启动、信号和更新都提交到主区域的数据库；其延迟就是该区域的提交延迟，并且在故障转移期间撤销归属时会被拒绝。
+- 在主区域内，工作流任务和活动任务的投递遵循单区域契约。
+- 调度由主区域中的 Server 副本触发，在没有副本运行时暂停；提升后从持久的调度行继续触发。
+- 可见性读取仅在主区域内具有写后读一致性；引擎不提供跨区域的读己之写或 RPO=0。
 
-灾难恢复边界必须明确：候选设计不能替代备份或证据。[操作运行边界](/docs/operator-operating-envelope)所述恢复资料包仍然必需，并应额外补充复制滞后 SLO、提升手册耗时、最近成功故障转移演练日期，以及恢复原主库的隔离流程。
+灾难恢复边界是明确的：此候选设计不能替代备份或证据。[Operator Operating Envelope](/docs/operator-operating-envelope) 中记录的恢复资料包仍是必需的，并需补充复制延迟 SLO、提升运行手册的耗时、最近一次成功故障转移演练的日期，以及恢复后主库的隔离流程。
+
+对于自托管部署，主备与主主多区域、自动区域故障转移、跨区域同步复制（RPO=0）、跨区域活跃可见性，以及由引擎强制作为路由轴的区域绑定任务队列，仍然[由支持主导](/docs/support)，因为拓扑本身就是产品风险的一部分。
 
 ## 就绪契约 {#readiness-contract}
 

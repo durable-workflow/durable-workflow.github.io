@@ -20,7 +20,10 @@ keywords:
 
 :::note 既存の PHP Server 2.x インストール
 
-PHP 2.x のスタック（Server、キュー Worker、スケジューラー、ブートストラップジョブ、Redis）は[2.11.8 タグの `docker-compose.published.yml`](https://github.com/durable-workflow/server/blob/2.11.8/docker-compose.published.yml) で、現行の Server リリースでは[`docker-compose.php.yml`](https://github.com/durable-workflow/server/blob/main/docker-compose.php.yml) として維持されています。既存の PHP 2.x インストールは、[ネイティブ移行（テイクオーバー）手順書](%%artifact.serverTakeoverRunbookUrl%%)に従って `upgrade-takeover` でネイティブへ移行できます。テイクオーバーは、SQLite、MySQL 8.0、PostgreSQL 17 上で PHP 2.11.8 が書き込んだデータベースについて、公開済みの 3.0.4 イメージ（arm64）で適格性が確認されています。MariaDB、amd64、および他の PHP リリースのデータベース（スキーマレイアウト 2.8.0–2.11.8）は、ソースビルドでの CI による検証のみです。テイクオーバーは一方向で、事前のバックアップが前提であり、PHP を停止しておく必要があります。引き継げないデータベースや状態は拒否されます。各ケースは手順書の[拒否条件の表](%%artifact.serverTakeoverRunbookUrl%%#refusals)に記載されています。まずバックアップから復元したコピーでリハーサルしてください。テイクオーバー後に PHP へロールバックすることはできません。また、テイクオーバーは 3.1.x 系で非推奨とする予定です。以下で PHP 2.x と記した設定は、ネイティブ Server には適用されません。
+Server リポジトリは PHP 2.x のインストール経路をもう提供も文書化もしていません。新規デプロイでは、[`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) または [Helm チャート](/docs/deployment#helm-chart-for-kubernetes)でネイティブ Server を使います。
+既存の PHP 2.x インストールは、[ネイティブ引き継ぎ Runbook](%%artifact.serverTakeoverRunbookUrl%%) に従って `upgrade-takeover` でネイティブ Server へ移行できます。
+引き継ぎは、SQLite、MySQL 8.0、PostgreSQL 17 上で PHP 2.11.8 が書き込んだデータベースについて、公開 3.0.4 イメージ（arm64）で検証済みです。MariaDB、amd64、ほかの PHP リリース（スキーマ構成 2.8.0～2.11.8）のデータベースは、ソースビルドによる CI でのみカバーされています。引き継ぎは一方向で、事前のバックアップと PHP の停止が必要です。引き継げないデータベースや状態は拒否され、Runbook の[拒否一覧](%%artifact.serverTakeoverRunbookUrl%%#refusals)に各ケースがあります。まずバックアップから復元したコピーでリハーサルしてください。引き継ぎ後に PHP へ戻すことはできず、引き継ぎは 3.1.x 系で非推奨になる予定です。
+以下で PHP 2.x と記載した設定は、ネイティブ Server には適用されません。
 
 :::
 
@@ -1130,19 +1133,18 @@ DW_WATERLINE_ENABLED=true
 
 ## デプロイ {#deployment}
 
-本番に送る前に、[セルフホストのデプロイガイド](/docs/deployment)で対応トポロジーを選びます。ローカル開発、単一ノード本番、小規模クラスタ、Kubernetes マニフェスト、サポート主導の構成を区別しています。
+本番トラフィックをデプロイする前に、[セルフホストのデプロイガイド](/docs/deployment)でサポート対象のトポロジーを選んでください。ガイドでは、ローカル開発、単一ノード本番環境、小規模クラスターデプロイ、Kubernetes 用 Helm チャート、サポート主導のトポロジーを区別しています。
 
-セルフサービスの小規模クラスタ契約は PHP Server 2.x の契約で、ロードバランサー下の 2～3 台のステートレス API、一つの外部 MySQL/PostgreSQL、共有 Redis、独立拡張の Worker、一つだけのスケジューラー・保守プロセスに限定します。リリースごとに全停止または [ローリング更新](/docs/rolling-upgrades)を選びます。ローリング契約のバージョン差、スキーマ、ドレイン、準備、ロールバック要件が必要です。SQLite クラスタ、Redis なし複数ノード、重複スケジューラー、active/active 複数リージョン、プロバイダー別フェイルオーバーは別途検証まで対象外です。ネイティブ用の Compose 小規模クラスタ手順は公開されていません。ネイティブ Server を複数レプリカで動かす場合は、独立バージョンの Helm チャートのネイティブモードを使います。詳しくは [デプロイガイド](/docs/deployment#helm-chart-for-kubernetes)を参照してください。[active/passive 複数リージョン](/docs/deployment#activepassive-multi-region)はサポート主導の評価資料であり、実証済みセルフサービス契約ではありません。各候補リージョンも単一リージョン・小規模クラスタから始める必要があります。
+セルフサービスの小規模クラスター契約は意図的に限定されています。ステートレスなロードバランサーの背後のネイティブ Server レプリカ 2～3 個、共有の外部 MySQL または PostgreSQL データベース、外部ペイロードオブジェクト用の共有ボリューム、独立してスケールする Worker です。各レプリカが API とメンテナンスを実行するため、Redis、キュー Worker、スケジューラーはありません。ネイティブのマイナー系列内では[ローリングアップグレード契約](/docs/rolling-upgrades)に従ってレプリカを一つずつ置き換え、`schema-upgrade` が必要なリリースでは全レプリカを停止します。SQLite のクラスタリング、アクティブ/アクティブのマルチリージョン、プロバイダー固有のフェイルオーバーは、個別に検証されるまでこの契約の対象外です。契約の全体は[小規模クラスター](/docs/deployment#small-clustered-deployments)の節にあり、Kubernetes は Helm チャートが扱います。[セルフホストガイド](/docs/deployment#activepassive-multi-region)のアクティブ/パッシブのマルチリージョン資料はサポート主導の評価ガイドであり、実証済みのセルフサービス 2.0 契約ではありません。候補となる各リージョンは、文書化された単一リージョンまたは小規模クラスターの構成から始める必要があります。
 
-セルフホストでは、ソースビルドではなく公開イメージから始めます。
+セルフホストのサーバーデプロイでは、ソースツリーからのビルドではなく公開イメージから始めてください。
 
-- Docker Hub：`%%artifact.serverDockerHubImage%%`
-- GitHub Container Registry：`%%artifact.serverGhcrImage%%`
-- 公開イメージ用 Compose：[`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%)
-- Helm チャート：`%%artifact.helmChartInstallIdentity%%`
-- Kubernetes マニフェスト（PHP 2.x の構成）：[`k8s/`](https://github.com/durable-workflow/server/tree/main/k8s)
+- Docker Hub: `%%artifact.serverDockerHubImage%%`
+- GitHub Container Registry: `%%artifact.serverGhcrImage%%`
+- 公開イメージを使う Compose: [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%)
+- Helm チャート: `%%artifact.helmChartInstallIdentity%%`
 
-本番はバージョンタグやダイジェストに固定し、ロール別認証情報を使い、受付前にネイティブ Server の起動時スキーマ確認を完了させてください（PHP 2.x では初期化・マイグレーションを実行）。`/api/ready`、`/api/cluster/info`、Worker 登録で準備を実証します。`/api/health` だけでトラフィックを切り替えないでください。
+本番デプロイでは、バージョンタグまたはイメージダイジェストを固定し、ロールに限定した認証情報を使い、トラフィックを受け付ける前にネイティブ Server に起動時のスキーマ確認をさせ、`/api/ready`、`/api/cluster/info`、Worker 登録で準備状態を確認します。`/api/health` だけを根拠に本番トラフィックを切り替えないでください。
 
 ## API リファレンス {#api-reference}
 

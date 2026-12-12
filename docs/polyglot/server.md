@@ -25,10 +25,10 @@ Server 2.x, which ran the embedded PHP engine behind this boundary, is frozen at
 
 :::note Existing PHP Server 2.x installations
 
-The PHP 2.x stack (server, queue worker, scheduler, bootstrap job and Redis) is
-[`docker-compose.published.yml` at the 2.11.8 tag](https://github.com/durable-workflow/server/blob/2.11.8/docker-compose.published.yml),
-kept on current Server releases as
-[`docker-compose.php.yml`](https://github.com/durable-workflow/server/blob/main/docker-compose.php.yml).
+The Server repository no longer ships or documents a PHP 2.x install path; new
+deployments use the native Server through
+[`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) or the
+[Helm chart](/docs/deployment#helm-chart-for-kubernetes).
 Existing PHP 2.x installations can move to native with `upgrade-takeover` by
 following the [native takeover runbook](%%artifact.serverTakeoverRunbookUrl%%).
 It is qualified on the published 3.0.4 image (arm64) for databases written by
@@ -1523,22 +1523,21 @@ The separate `durableworkflow/waterline` service image is deprecated as of
 
 Use the [self-hosting deployment guide](/docs/deployment) to choose a
 supported topology before deploying production traffic. It separates local
-development, single-node production, small clustered deployments, raw
-Kubernetes manifests, and support-led topologies.
+development, single-node production, small clustered deployments, the Helm
+chart for Kubernetes, and support-led topologies.
 
-The self-serve small-cluster contract is a PHP Server 2.x contract and is
-deliberately narrow: 2-3 stateless API nodes behind a load balancer, one shared external MySQL or PostgreSQL database,
-shared Redis, independently scaled workers, and exactly one scheduler or
-maintenance runner. Choose stop-the-world upgrades or
-[rolling upgrades](/docs/rolling-upgrades) per release; the rolling-upgrade
-contract names the version-skew, schema, drain, readiness, and rollback
-guarantees that must hold. SQLite clustering, Redis-less multi-node mode,
-duplicate schedulers, active/active multi-region, and provider-specific
-failover are outside that contract until separately validated. No native
-Compose small-cluster recipe has been published; for more than one native
-Server replica, use the separately versioned Helm chart's native mode,
-documented in the
-[deployment guide](/docs/deployment#helm-chart-for-kubernetes). Active/passive
+The self-serve small-cluster contract is deliberately narrow: 2-3 native
+Server replicas behind a stateless load balancer, one shared external MySQL or
+PostgreSQL database, one shared volume for external payload objects, and
+independently scaled workers. Each replica runs the API and its maintenance,
+so there is no Redis, queue worker or scheduler. Replace replicas one at a
+time within a native minor line under the
+[rolling-upgrade contract](/docs/rolling-upgrades), and stop every replica for
+a release that needs `schema-upgrade`. SQLite clustering, active/active
+multi-region, and provider-specific failover are outside that contract until
+separately validated. The
+[small-clustered deployments](/docs/deployment#small-clustered-deployments)
+section has the full contract, and the Helm chart covers Kubernetes. Active/passive
 multi-region material in the
 [self-hosting guide](/docs/deployment#activepassive-multi-region) is
 support-led evaluation guidance, not a proven self-serve 2.0 contract; each
@@ -1553,12 +1552,10 @@ source-tree builds:
 - Published-image Compose:
   [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%)
 - Helm chart: `%%artifact.helmChartInstallIdentity%%`
-- Raw Kubernetes manifests (PHP 2.x shape):
-  [`k8s/`](https://github.com/durable-workflow/server/tree/main/k8s)
 
 Production deployments should pin a version tag or image digest, use
 role-scoped credentials, let the native Server check its schema at startup
-(PHP 2.x: run bootstrap/migrations) before serving traffic, and prove readiness with `/api/ready`, `/api/cluster/info`, and worker
+before serving traffic, and prove readiness with `/api/ready`, `/api/cluster/info`, and worker
 registration. Do not shift production traffic based on `/api/health` alone.
 
 ## API Reference

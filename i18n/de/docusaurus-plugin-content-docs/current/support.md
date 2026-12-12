@@ -45,19 +45,17 @@ Durable Workflow soll ohne Vertriebsgespräch nützlich sein. Die öffentliche D
   Betreiben Sie das Paket oder den eigenständigen Server lokal, in einem LAN oder in einer gemeinsamen Staging-Umgebung, damit Entwickler Workflows schnell ausprobieren und weiterentwickeln können.
 
 - **Produktion auf einem Knoten**\
-  Betreiben Sie den eigenständigen Server auf einer VM, einem VPS oder einem internen Host mit dauerhafter Datenbank, Cache, Reverse Proxy, Sicherungen und rollenbezogenen Zugangsdaten.
+  Betreiben Sie den eigenständigen Server auf einer VM, einem VPS oder einem internen Host mit dauerhafter Datenbank, Reverse Proxy, Sicherungen und rollenbezogenen Zugangsdaten.
 
 - **Kleine Clusterbereitstellungen**\
-  Betreiben Sie 2–3 zustandslose API-Container hinter einem Load Balancer mit gemeinsamem externem MySQL oder PostgreSQL, gemeinsamem Redis, unabhängig skalierten Workern und genau einem Scheduler oder Wartungsprozess.
+  Betreiben Sie 2–3 native Server-Replikate hinter einem Load Balancer mit gemeinsamem externem MySQL oder PostgreSQL, einem gemeinsamen Payload-Volume und unabhängig skalierten Workern.
 
-- **Kubernetes-Manifeste**\
-  Verwenden Sie die bereitgestellten Manifeste, wenn Ihr Team bereits Kubernetes betreibt und einen Kubernetes-nativen Ausgangspunkt sucht.
+- **Helm-Chart für Kubernetes**\
+  Verwenden Sie das veröffentlichte Helm-Chart, wenn Ihr Team bereits Kubernetes betreibt und einen Kubernetes-nativen Ausgangspunkt sucht.
 
-Kunden betreiben SDK-Clients und Worker.
+Wir optimieren die öffentliche Distribution bewusst für lokale Entwicklung, Produktion auf einem Knoten und den eng begrenzten Vertrag für kleine Cluster im Selbsthosting-Leitfaden. Das Helm-Chart steht Teams zur Verfügung, die Kubernetes bereits betreiben. Der Vertrag für kleine Cluster unterstützt [rollierende Upgrades](/docs/rolling-upgrades), wenn alle Garantien dieser Seite eingehalten werden. Aktiv/Passiv über mehrere Regionen mit operatorgesteuertem regionalem Failover bleibt eine supportbegleitete Evaluierung. Siehe [Aktiv/Passiv über mehrere Regionen](/docs/deployment#activepassive-multi-region) im Selbsthosting-Leitfaden. Das veröffentlichte Helm-Chart bietet einen selbstständig nutzbaren Paketierungs- und Rolloutweg. Individuelle Chart-Änderungen, Providerinfrastruktur, Provider-Failover, Aktiv/Passiv oder Aktiv/Aktiv über mehrere Regionen, selbst gehostetes automatisches regionales Failover und erweiterte Hochverfügbarkeitstopologien bleiben supportbegleitet, da sie umgebungsspezifische Entscheidungen zu Dimensionierung, Datenbank, Netzwerk, Sicherheit und Upgrades erfordern.
 
-Wir optimieren die öffentliche Distribution bewusst für lokale Entwicklung, Produktion auf einem Knoten und den eng begrenzten Vertrag für kleine Cluster im Selbsthosting-Leitfaden. Kubernetes-Manifeste stehen Teams zur Verfügung, die Kubernetes bereits betreiben. Der Vertrag für kleine Cluster unterstützt [rollierende Upgrades](/docs/rolling-upgrades), wenn alle Garantien dieser Seite eingehalten werden. Aktiv/Passiv über mehrere Regionen mit operatorgesteuertem regionalem Failover bleibt eine supportbegleitete Evaluierung. Siehe [Aktiv/Passiv über mehrere Regionen](/docs/deployment#activepassive-multi-region) im Selbsthosting-Leitfaden. Das veröffentlichte Helm-Chart bietet einen selbstständig nutzbaren Paketierungs- und Rolloutweg. Individuelle Chart-Änderungen, Providerinfrastruktur, doppelte Scheduler, Mehrknotenbetrieb ohne Redis, Provider-Failover, Aktiv/Passiv oder Aktiv/Aktiv über mehrere Regionen, selbst gehostetes automatisches regionales Failover und erweiterte Hochverfügbarkeitstopologien bleiben supportbegleitet, da sie umgebungsspezifische Entscheidungen zu Dimensionierung, Datenbank, Netzwerk, Sicherheit und Upgrades erfordern.
-
-Der [Selbsthosting-Bereitstellungsleitfaden](/docs/deployment) enthält die konkrete Unterstützungsmatrix, Compose-Rezepte mit veröffentlichten Images, Grenzen der unveränderten Kubernetes-Manifeste, Bereitschaftsprüfungen und den Übergang zu supportbegleiteter Arbeit.
+Der [Selbsthosting-Bereitstellungsleitfaden](/docs/deployment) enthält die konkrete Unterstützungsmatrix, Compose-Rezepte mit veröffentlichten Images, die Grenzen des Helm-Charts, Bereitschaftsprüfungen und den Übergang zu supportbegleiteter Arbeit.
 
 Diese Grenze hält den selbstständig nutzbaren Weg einfach und lässt zugleich Raum für vertiefte Hilfe, wenn die Bereitstellung selbst zu einem Projekt verteilter Systeme wird.
 
@@ -74,7 +72,7 @@ Kommerzieller Support richtet sich an Teams, die Durable Workflow in Produktions
 Kommerzielle Supportaufträge werden vom Projektmaintainer geleitet und umfassen typischerweise:
 
 - **Planung der Produktionsbereitstellung**\
-  Beratung bei der Wahl zwischen Einzelknoten-, eng begrenzten Kleincluster-, Kubernetes- und supportbegleiteten Bereitstellungsmodellen, einschließlich Datenbank-, Cache-, Reverse-Proxy-, Scheduler- und Worker-Topologie.
+  Beratung bei der Wahl zwischen Einzelknoten, eng begrenztem kleinem Cluster, Kubernetes und supportbegleiteten Bereitstellungsmodellen, einschließlich Datenbank, gemeinsamem Speicher, Reverse Proxy, Load Balancer und Worker-Topologie.
 
 - **Dimensionierung, Zuverlässigkeit und Upgrade-Planung**\
   Hilfe bei Kapazitätsannahmen, Sicherungs- und Wiederherstellungsstrategie, Bootstrap- und Migrationsreihenfolge, Rolloutsicherheit und Betriebsanleitungen.
