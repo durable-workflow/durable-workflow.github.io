@@ -1,12 +1,12 @@
 ---
 title: Client- und Worker-Fähigkeiten
-description: Vergleich der Client- und Worker-Fähigkeiten von CLI, PHP SDK, Python SDK und Rust SDK.
+description: Vergleich der Client- und Worker-Fähigkeiten von CLI, Go SDK, PHP SDK, Python SDK und Rust SDK.
 ---
 
 # Client- und Worker-Fähigkeiten {#client-and-worker-capabilities}
 
 Wählen Sie die Oberfläche danach, was der Prozess tun muss. Die `dw`-CLI und die
-offiziellen PHP-, Python- und Rust-SDKs teilen die v2-Control-Plane- und
+offiziellen Go-, PHP-, Python- und Rust-SDKs teilen die v2-Control-Plane- und
 Worker-Verträge, aber ihre Rollen für Betrieb, Clients und Worker sind nicht identisch.
 
 Dieser Leitfaden für alle Clients bleibt unter der ursprünglichen Route
@@ -14,18 +14,19 @@ Dieser Leitfaden für alle Clients bleibt unter der ursprünglichen Route
 
 ## Vergleich der Fähigkeiten {#capability-comparison}
 
-| Fähigkeit | `dw`-CLI | PHP SDK | Python SDK | Rust SDK |
-| --- | --- | --- | --- | --- |
-| Workflow-Lebenszyklus | **Unterstützt:** Betriebsbefehle zum Starten, Auflisten, Untersuchen, Warten, Abbrechen, Terminieren und Archivieren. [Befehle](./cli-reference.md#workflow-commands) | **Unterstützt:** Starten, Beschreiben, Auflisten, Warten auf Ergebnisse, Abbrechen und Terminieren über `Client` und `WorkflowHandle`. [Lebenszyklusnachweise](./php.md#lifecycle-updates-schedules-and-visibility) | **Unterstützt:** Starten, Auflisten/Beschreiben, Warten auf Ergebnisse, Abbrechen und Terminieren über den asynchronen Client. [Workflow-Operationen](./python.md#workflow-operations) | **Unterstützt:** Starten, Beschreiben, Warten auf Ergebnisse, Abbrechen und Terminieren über `Client` und `WorkflowHandle`. [Terminale Operationen](./rust.md#cancel-terminate-and-handle-terminal-outcomes) |
-| Signale | **Unterstützt:** Senden nach Workflow-ID oder ausgewähltem Lauf. [Befehle](./cli-reference.md#workflow-commands) | **Unterstützt:** Sendemethoden an Client und Handle sowie Signalverlauf des Workers. [PHP-API](./php.md#lifecycle-updates-schedules-and-visibility) | **Unterstützt:** Asynchroner Client sendet, Workflow-Worker verarbeiten Signale. [Nachrichten](./python.md#signals-queries-and-updates) | **Unterstützt:** Senden über Client und Handle sowie Signalverarbeitung im Worker. [Rust-API](https://rust.durable-workflow.com/) |
-| Abfragen | **Unterstützt:** Ausführen einer benannten schreibgeschützten Abfrage mit strukturierter Ausgabe. [Befehle](./cli-reference.md#workflow-commands) | **Unterstützt:** Abfragen über Client und Handle sowie registrierte Abfrage-Handler im Worker. [PHP-API](./php.md#lifecycle-updates-schedules-and-visibility) | **Unterstützt:** Asynchrone Client-Abfragen sowie Abfrage-Handler mit Replay im Worker. [Nachrichten](./python.md#signals-queries-and-updates) | **Unterstützt:** Client-Abfragen und Abfrage-Handler mit Replay im Worker, wenn die Runtime-Erkennung Unterstützung für Abfrage-Tasks meldet. [Rust-API](https://rust.durable-workflow.com/) |
-| Updates | **Unterstützt:** Übermitteln und Warten auf angenommene oder abgeschlossene Ergebnisse. [Befehle](./cli-reference.md#workflow-commands) | **Unterstützt:** `updateWorkflow` und `registerUpdate`; das PHP SDK bietet keine Implementierung von Validatoren und deklariert keine. [PHP-API](./php.md#lifecycle-updates-schedules-and-visibility) | **Unterstützt:** Clients, Workflow-Handler und synchrone deklarierte Validatoren, wenn die Erkennung den Vertrag vor der Annahme meldet. Worker mit Validatoren lehnen nicht unterstützte Runtimes ab. [Nachrichten](./python.md#signals-queries-and-updates) | **Unterstützt:** Client, Handle, Avro-Nutzlasten und registrierte Update-Oberflächen im Worker; das Rust SDK bietet keine Implementierung von Validatoren und deklariert keine. [Updates](./rust.md#workflow-updates) |
-| Zeitpläne | **Unterstützt:** Vollständiger Zeitplan-Lebenszyklus, Nachholen und Audit-Verlauf. [Befehle](./cli-reference.md#schedule-commands) | **Unterstützt:** Vollständiger Zeitplan-Lebenszyklus und Auflisten über `Client`. [PHP-API](./php.md#lifecycle-updates-schedules-and-visibility) | **Unterstützt:** Vollständiger asynchroner Zeitplan-Lebenszyklus und seitenweises Lesen des Audit-Verlaufs. [Zeitpläne](./python.md#schedules) | **Nicht unterstützt:** Das aktuelle Rust SDK beansprucht keine API zur Zeitplanverwaltung. Verwenden Sie CLI, PHP, Python oder die Server-API. |
-| Einblick | **Unterstützt:** Workflow-/Laufsuche, Worker, Task-Warteschlangen, Verlauf und Diagnose-JSON. [Befehle](./cli-reference.md#workflow-commands) | **Unterstützt:** gefilterte Workflow-Listen und verzögerte Iteratoren für Listen und den Verlauf eines exakten Laufs, Namespaces, Worker und Task-Warteschlangen. [Seitennavigation](./php.md#workflow-list-and-history-pages) | **Unterstützt:** Client-Oberflächen für Workflows, Zeitpläne, Namespaces, Worker, Warteschlangen, Verlauf und Suchattribute, einschließlich verzögerter Iteratoren für Workflow-Listen und die Historie eines expliziten Laufs. [Seitennavigation](./python.md#workflow-list-and-history-pages) | **Unterstützt:** gefilterte Workflow-Listen und verzögerte Iteratoren für Listen und den Verlauf eines exakten Laufs. Namespace-Verwaltung wird weiterhin nicht unterstützt. [Rust-API](https://rust.durable-workflow.com/durable_workflow/struct.Client.html#method.iter_workflow_history) |
-| Worker-Ausführung | **Bewusst abweichend:** Worker-Protokollbefehle auf niedriger Ebene dienen Diagnose und Konformität; `dw` ist keine Runtime für Anwendungs-Worker. [Worker-Befehle](./cli-reference.md#worker-protocol-commands) | **Unterstützt:** Entfernte Workflow-, Aktivitäts-, Abfrage- und Update-Handler über `durable-workflow/sdk`. [PHP-Worker](./php.md#run-a-remote-php-worker) | **Unterstützt:** Deterministische Workflow- und Aktivitäts-Worker. [Python-Worker](./python.md#worker) | **Unterstützt:** Native Workflow-, Aktivitäts-, Abfrage- und Update-Handler. [Rust-Worker-API](https://rust.durable-workflow.com/) |
+| Fähigkeit | `dw`-CLI | Go SDK | PHP SDK | Python SDK | Rust SDK |
+| --- | --- | --- | --- | --- | --- |
+| Workflow-Lebenszyklus | **Unterstützt:** Betriebsbefehle zum Starten, Auflisten, Untersuchen, Warten, Abbrechen, Terminieren und Archivieren. [Befehle](./cli-reference.md#workflow-commands) | **Teilweise:** Starten (typisiert oder nach Name), Auswählen eines Laufs nach Workflow-ID, Beschreiben, Warten auf Ergebnisse, Abbrechen und Terminieren über `client` und `Handle`. Das Auflisten von Workflows wird nicht unterstützt. [Client](./go.md#client) | **Unterstützt:** Starten, Beschreiben, Auflisten, Warten auf Ergebnisse, Abbrechen und Terminieren über `Client` und `WorkflowHandle`. [Lebenszyklusnachweise](./php.md#lifecycle-updates-schedules-and-visibility) | **Unterstützt:** Starten, Auflisten/Beschreiben, Warten auf Ergebnisse, Abbrechen und Terminieren über den asynchronen Client. [Workflow-Operationen](./python.md#workflow-operations) | **Unterstützt:** Starten, Beschreiben, Warten auf Ergebnisse, Abbrechen und Terminieren über `Client` und `WorkflowHandle`. [Terminale Operationen](./rust.md#cancel-terminate-and-handle-terminal-outcomes) |
+| Signale | **Unterstützt:** Senden nach Workflow-ID oder ausgewähltem Lauf. [Befehle](./cli-reference.md#workflow-commands) | **Unterstützt:** Typisiertes Senden über den Client, Anfrageschlüssel mit gespeicherten vorbereiteten Wiederholungen sowie Signal-Wartezustände und -Handler im Workflow. Signal-with-Start wird nicht unterstützt. [Signale](./go.md#signals) | **Unterstützt:** Sendemethoden an Client und Handle sowie Signalverlauf des Workers. [PHP-API](./php.md#lifecycle-updates-schedules-and-visibility) | **Unterstützt:** Asynchroner Client sendet, Workflow-Worker verarbeiten Signale. [Nachrichten](./python.md#signals-queries-and-updates) | **Unterstützt:** Senden über Client und Handle sowie Signalverarbeitung im Worker. [Rust-API](https://rust.durable-workflow.com/) |
+| Abfragen | **Unterstützt:** Ausführen einer benannten schreibgeschützten Abfrage mit strukturierter Ausgabe. [Befehle](./cli-reference.md#workflow-commands) | **Unterstützt:** Typisierte Client-Abfragen und Abfrage-Handler mit Replay im Worker auf Native Server 3.30.0 oder neuer. [Abfragen](./go.md#queries) | **Unterstützt:** Abfragen über Client und Handle sowie registrierte Abfrage-Handler im Worker. [PHP-API](./php.md#lifecycle-updates-schedules-and-visibility) | **Unterstützt:** Asynchrone Client-Abfragen sowie Abfrage-Handler mit Replay im Worker. [Nachrichten](./python.md#signals-queries-and-updates) | **Unterstützt:** Client-Abfragen und Abfrage-Handler mit Replay im Worker, wenn die Runtime-Erkennung Unterstützung für Abfrage-Tasks meldet. [Rust-API](https://rust.durable-workflow.com/) |
+| Updates | **Unterstützt:** Übermitteln und Warten auf angenommene oder abgeschlossene Ergebnisse. [Befehle](./cli-reference.md#workflow-commands) | **Unterstützt:** `client.StartUpdate`, vorbereitete Updates, `worker.RegisterUpdate` und schreibgeschützte Validatoren über `worker.RegisterUpdateValidator`. [Updates](./go.md#updates) | **Unterstützt:** `updateWorkflow` und `registerUpdate`; das PHP SDK bietet keine Implementierung von Validatoren und deklariert keine. [PHP-API](./php.md#lifecycle-updates-schedules-and-visibility) | **Unterstützt:** Clients, Workflow-Handler und synchrone deklarierte Validatoren, wenn die Erkennung den Vertrag vor der Annahme meldet. Worker mit Validatoren lehnen nicht unterstützte Runtimes ab. [Nachrichten](./python.md#signals-queries-and-updates) | **Unterstützt:** Client, Handle, Avro-Nutzlasten und registrierte Update-Oberflächen im Worker; das Rust SDK bietet keine Implementierung von Validatoren und deklariert keine. [Updates](./rust.md#workflow-updates) |
+| Zeitpläne | **Unterstützt:** Vollständiger Zeitplan-Lebenszyklus, Nachholen und Audit-Verlauf. [Befehle](./cli-reference.md#schedule-commands) | **Nicht unterstützt:** Das Go SDK beansprucht keine API zur Zeitplanverwaltung. Verwenden Sie CLI, PHP, Python oder die Server-API. | **Unterstützt:** Vollständiger Zeitplan-Lebenszyklus und Auflisten über `Client`. [PHP-API](./php.md#lifecycle-updates-schedules-and-visibility) | **Unterstützt:** Vollständiger asynchroner Zeitplan-Lebenszyklus und seitenweises Lesen des Audit-Verlaufs. [Zeitpläne](./python.md#schedules) | **Nicht unterstützt:** Das aktuelle Rust SDK beansprucht keine API zur Zeitplanverwaltung. Verwenden Sie CLI, PHP, Python oder die Server-API. |
+| Einblick | **Unterstützt:** Workflow-/Laufsuche, Worker, Task-Warteschlangen, Verlauf und Diagnose-JSON. [Befehle](./cli-reference.md#workflow-commands) | **Nicht unterstützt:** Der Go-Client beschreibt einen ausgewählten Lauf, listet aber keine Workflows auf, liest keine Verlaufsseiten und liest weder Namespaces noch Worker oder Task-Warteschlangen. Verwenden Sie die CLI oder ein anderes SDK. [Client](./go.md#client) | **Unterstützt:** gefilterte Workflow-Listen und verzögerte Iteratoren für Listen und den Verlauf eines exakten Laufs, Namespaces, Worker und Task-Warteschlangen. [Seitennavigation](./php.md#workflow-list-and-history-pages) | **Unterstützt:** Client-Oberflächen für Workflows, Zeitpläne, Namespaces, Worker, Warteschlangen, Verlauf und Suchattribute, einschließlich verzögerter Iteratoren für Workflow-Listen und die Historie eines expliziten Laufs. [Seitennavigation](./python.md#workflow-list-and-history-pages) | **Unterstützt:** gefilterte Workflow-Listen und verzögerte Iteratoren für Listen und den Verlauf eines exakten Laufs. Namespace-Verwaltung wird weiterhin nicht unterstützt. [Rust-API](https://rust.durable-workflow.com/durable_workflow/struct.Client.html#method.iter_workflow_history) |
+| Worker-Ausführung | **Bewusst abweichend:** Worker-Protokollbefehle auf niedriger Ebene dienen Diagnose und Konformität; `dw` ist keine Runtime für Anwendungs-Worker. [Worker-Befehle](./cli-reference.md#worker-protocol-commands) | **Unterstützt:** Deterministische Workflow-, Aktivitäts-, Abfrage-, Update- und Update-Validierungs-Handler über `worker`. [Go-Worker](./go.md#worker) | **Unterstützt:** Entfernte Workflow-, Aktivitäts-, Abfrage- und Update-Handler über `durable-workflow/sdk`. [PHP-Worker](./php.md#run-a-remote-php-worker) | **Unterstützt:** Deterministische Workflow- und Aktivitäts-Worker. [Python-Worker](./python.md#worker) | **Unterstützt:** Native Workflow-, Aktivitäts-, Abfrage- und Update-Handler. [Rust-Worker-API](https://rust.durable-workflow.com/) |
 
 **Unterstützt** bedeutet, dass die benannte Oberfläche des aktuellen Releases die
-Fähigkeit anbietet. **Abweichend** bezeichnet eine bewusste Umfangsgrenze.
+Fähigkeit anbietet. **Teilweise** bedeutet, dass sie einen Teil der Fähigkeit anbietet und das
+Fehlende benennt. **Abweichend** bezeichnet eine bewusste Umfangsgrenze.
 **Nicht unterstützt** ist eine explizite aktuelle Lücke, kein verstecktes
 Versprechen. Wenn eine Fähigkeit von einem ausgehandelten Worker-Protokoll
 abhängt, bleibt die Runtime-Protokollerkennung maßgeblich.
@@ -39,6 +40,18 @@ Ausgabe und Exit-Verhalten. Die [Befehlsreferenz](./cli-reference.md) ist die
 vollständige Betriebsoberfläche mit Lebenszyklus, Nachrichten, Zeitplänen,
 Einblicken und den Worker-Protokollbefehlen auf niedriger Ebene, die bewusst
 keine SDK-Worker-Schleife bilden.
+
+### Go SDK {#go-sdk}
+
+Das Paket `client` des Go SDK startet typisierte oder benannte Workflows, wählt
+einen Lauf nach Workflow-ID aus, beschreibt ihn, wartet auf sein Ergebnis und
+sendet Signale, Abfragen, Updates, Abbrüche und Terminierungen. Vorbereitete
+Signale und Updates können gespeichert und aus einem anderen Prozess wiederholt
+werden. Das Paket `worker` führt Workflow-, Aktivitäts-, Abfrage-, Update- und
+Update-Validierungs-Handler aus. Auflisten, Verlaufsseiten, Zeitpläne und
+Namespace-Verwaltung gehören nicht zum Go-Client. Siehe den
+[Go-SDK-Leitfaden](./go.md) und die
+[Go-API-Referenz](https://pkg.go.dev/go.durable-workflow.com/sdk).
 
 ### PHP SDK {#php-sdk}
 
@@ -67,7 +80,7 @@ Das veröffentlichte Rust SDK bietet Control-Plane-Operationen und den Lebenszyk
 
 ## Nachweise für den gemeinsamen Vertrag {#shared-contract-evidence}
 
-Alle vier Produkte verwenden dieselbe versionierte HTTP+JSON-Control-Plane und
+Alle fünf Produkte verwenden dieselbe versionierte HTTP+JSON-Control-Plane und
 öffentliche Nutzlast-Envelope. Die Nachweise sind nach ihrer Aussage getrennt:
 
 - Der [Fähigkeitsindex](/docs/capabilities/) hält genaue Mindestversionen der
@@ -76,7 +89,7 @@ Alle vier Produkte verwenden dieselbe versionierte HTTP+JSON-Control-Plane und
   Runtime-Szenarien über Clients und Worker hinweg.
 - Die CLI- und Python-Repositories enthalten gemeinsame Anfrage-Fixtures für
   Operationen, deren semantische Anfrageinhalte heute Byte für Byte verglichen werden.
-- Die öffentlichen PHP- und Rust-API-Referenzen und Release-Tests belegen die
+- Die öffentlichen Go-, PHP- und Rust-API-Referenzen und Release-Tests belegen die
   oben aufgeführten zusätzlich unterstützten Methoden.
 
 Dass zwei Repositories eine gemeinsame Fixture haben, bedeutet nicht, dass

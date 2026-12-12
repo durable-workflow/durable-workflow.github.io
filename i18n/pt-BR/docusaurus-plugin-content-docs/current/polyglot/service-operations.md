@@ -11,6 +11,7 @@ Uma operação de serviço, também chamada de operação Nexus, é a chamada du
 
 | Chamador | Interface publicada | Namespace de destino |
 | --- | --- | --- |
+| Go SDK | Não publicada | O Go SDK não tem chamada de operação de serviço. Acompanhada em [Go SDK #245](https://github.com/durable-workflow/sdk-go/issues/245). |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Opção de array `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Argumento nomeado `target_namespace='billing'` |
 | Rust SDK | A autoria de esperas Nexus não foi publicada | Acompanhada em [Rust SDK #86](https://github.com/durable-workflow/sdk-rust/issues/86). Um rascunho retido não equivale a suporte instalado. |

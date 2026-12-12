@@ -37,17 +37,27 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 
 | 导入路径 | 内容 |
 | --- | --- |
-| `go.durable-workflow.com/sdk` | 类型化引用（`Workflow`、`Activity`、`Signal`、`Query`、`Update`）、`Unit` 和 `ApplicationError`。包名为 `durableworkflow`，示例将其导入为 `dw`。 |
-| `go.durable-workflow.com/sdk/workflow` | 可安全重放的工作流操作和 `workflow.Context`。 |
-| `go.durable-workflow.com/sdk/worker` | 注册表、受管的 `Worker`、活动辅助函数和离线重放器。 |
-| `go.durable-workflow.com/sdk/client` | 启动运行，以及发送信号、查询、更新和取消请求。客户端从不导入 Worker 代码。 |
-| `go.durable-workflow.com/sdk/metrics` | `Recorder` 接口和共享的指标名称。 |
+| `go.durable-workflow.com/sdk` | 类型化引用（`Workflow`、`Activity`、`Signal`、`Query`、`Update`）、`Unit`、可跨 SDK 传递的错误（`ApplicationError`、`ActivityError`、`ChildWorkflowError`），以及类型化字符串 `RunStatus`、`ClosedReason` 和 `TimeoutKind`。包名为 `durableworkflow`，示例将其导入为 `dw`。 |
+| `go.durable-workflow.com/sdk/workflow` | 可安全重放的工作流操作、future、并行组、选择和 `workflow.Context`。 |
+| `go.durable-workflow.com/sdk/worker` | 注册表、受管的 `Worker`、活动辅助函数、离线重放器和进程内测试运行器。 |
+| `go.durable-workflow.com/sdk/worker/interop` | 实验性适配器，用于重放由其他 SDK 记录的历史。 |
+| `go.durable-workflow.com/sdk/client` | 启动和选择运行、查看运行详情，以及发送信号、查询、更新、取消和终止。客户端从不导入 Worker 代码。 |
 | `go.durable-workflow.com/sdk/payload` | `Codec` 和用于负载保护的 `Protector` 接口。 |
-| `go.durable-workflow.com/sdk/payloadcrypto` | 独立模块，为 `payload.Codec` 提供基于 XChaCha20-Poly1305 的密钥环。 |
-| `go.durable-workflow.com/sdk/otel` | 独立模块，将 OpenTelemetry meter 适配为 `metrics.Recorder`。 |
-| `go.durable-workflow.com/sdk/workflowtest` | 独立模块，为测试启动隔离的开发服务器。 |
+| `go.durable-workflow.com/sdk/avro` | 共享的 Avro `Value` 编解码器及其 Go 值映射。 |
+| `go.durable-workflow.com/sdk/metrics` | `Recorder` 接口、`NoopRecorder` 和共享的指标名称。 |
+| `go.durable-workflow.com/sdk/tracecontext` | 为客户端请求附加 W3C trace parent。 |
 
-核心模块只依赖 Go 标准库。负载使用共享的 Avro `Value` 格式，因此 Go Worker 可以与 PHP、Python 和 Rust Worker 交换输入和结果。
+核心模块只依赖 Go 标准库。以下独立模块有各自的版本：
+
+| 模块 | 最新版本 | 内容 |
+| --- | --- | --- |
+| `go.durable-workflow.com/sdk/workflowtest` | `v0.2.0` | 为测试启动隔离的开发服务器。 |
+| `go.durable-workflow.com/sdk/payloadcrypto` | `v0.1.0` | 为 `payload.Codec` 提供基于 XChaCha20-Poly1305 的密钥环。 |
+| `go.durable-workflow.com/sdk/otel` | `v0.1.0` | 将 OpenTelemetry meter 适配为 `metrics.Recorder`。 |
+| `go.durable-workflow.com/sdk/analyzer` | `v0.1.0` | `workflowcheck` vet 分析器，用于发现不可安全重放的工作流代码。 |
+| `go.durable-workflow.com/sdk/integrations/laravel` | `v0.11.0` | [Laravel Go 集成](#laravel-go)。 |
+
+负载使用共享的 Avro `Value` 格式，因此 Go Worker 可以与 PHP、Python 和 Rust Worker 交换输入和结果。结构体编码为以其 `json` 结构体标签为键的映射，字段规则与 `encoding/json` 相同。`avro.Marshal`、`avro.Unmarshal` 和 `avro.ValueOf` 提供同样的映射。
 
 ## 安装 {#install}
 
@@ -127,16 +137,22 @@ type Note struct {
 | 操作 | 行为 |
 | --- | --- |
 | `workflow.CallActivity(ctx, ref, input)` | 调度一个远程活动并等待其类型化结果。 |
-| `workflow.CallActivityWithOptions(ctx, ref, input, options)` | 为本次活动调用设置队列、期限和重试策略。 |
+| `workflow.CallActivityWithOptions(ctx, ref, input, options)` | 为本次活动调用设置队列、期限、重试策略和取消策略。 |
 | `workflow.CallChildWorkflow(ctx, ref, input)` | 在父工作流所在的队列上启动子工作流，并等待其类型化结果。 |
+| `workflow.CallChildWorkflowWithOptions(ctx, ref, input, options)` | 使用取消策略启动子工作流。请参阅[取消](#cancellation)。 |
 | `workflow.Sleep(ctx, duration)` | 在持久定时器上等待。时长必须是正整数秒。 |
 | `workflow.AwaitSignal(ctx, ref)` | 等待某个信号的下一个输入。 |
 | `workflow.AwaitCondition(ctx, options, predicate)` | 等待基于工作流状态的谓词变为 true，可选设置超时。 |
 | `workflow.SideEffect(ctx, callback)` | 只记录一次非确定性值，并在重放时复用。 |
+| `workflow.RandomInt64(ctx)`, `workflow.RandomUUID(ctx)` | 以副作用形式记录一个随机 `int64` 或一个小写的第 4 版 UUID。 |
 | `workflow.Patched(ctx, changeID)` | 重放已记录的补丁决策。分阶段激活需要能够协商协议 1.24 的 Native Server。 |
+| `workflow.DeprecatePatch(ctx, changeID)` | 移除旧分支后，在补丁位置保留版本标记。 |
 | `workflow.ContinueAsNew(ctx, input)` | 关闭当前运行，并在同一队列上启动同一工作流的新运行。 |
+| `workflow.Parallel`, `workflow.All`, `workflow.Select` | 同时运行一组持久等待。请参阅[并行组和 future](#parallel-groups) 以及[首个完成选择](#selection)。 |
 | `ctx.Now()` | 返回重放的工作流时间。 |
-| `workflow.WithValue(ctx, key, value)` | 附加一个工作流作用域的值，供信号和更新处理器读取。 |
+| `ctx.Logger()` | 返回带有运行和任务标识的 Worker `*slog.Logger`。重放历史期间，它会丢弃日志记录。 |
+| `workflow.WithValue(ctx, key, value)` | 附加一个工作流作用域的值，供信号、更新和查询处理器读取。 |
+| `ctx.ReadOnly()` | 返回一个具有相同时钟和值的 `workflow.ReadOnlyContext`。 |
 
 ```go
 package orders
@@ -164,7 +180,7 @@ func processOrder(ctx workflow.Context, input OrderInput) (string, error) {
 
 每个持久操作返回的错误都要立即返回。SDK 借助该错误在此操作处挂起工作流，并在下一个任务中恢复执行。
 
-工作流代码必须是确定性的。请使用 `ctx.Now()` 读取时间，在 `workflow.SideEffect` 中生成随机值，并在活动中执行 I/O。不要跨持久操作启动 goroutine、使用 channel 或 `select`，也不要读取系统时钟。Worker 掌管每个工作流任务的 goroutine，并从历史冷重放该任务。
+工作流代码必须是确定性的。请使用 `ctx.Now()` 读取时间，使用 `workflow.RandomInt64`、`workflow.RandomUUID` 或 `workflow.SideEffect` 生成随机值，并在活动中执行 I/O。重放会返回已记录的值，但工作流任务在提交前被重试时可能生成新值。不要跨持久操作启动 goroutine、使用 channel 或 `select`，也不要读取系统时钟。Worker 掌管每个工作流任务的 goroutine，并从历史冷重放该任务。[`workflowcheck` 分析器](#workflowcheck)可以发现常见的违规用法。
 
 `AwaitCondition` 接受一个稳定的 `Key`、一个在谓词的重放行为发生变化时随之更改的 `Revision`，以及可选的整秒 `Timeout`。如果超时在谓词变为 true 之前到期，它返回 `false`。通过 `worker.RegisterSignal` 注册的信号处理器会在每次重新求值之前运行：
 
@@ -185,7 +201,70 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 }
 ```
 
-并行组和首个完成选择已部分支持。请参阅[尚不支持的功能](#not-yet-supported)了解其余限制。
+## 并行组和 future {#parallel-groups}
+
+`workflow.Parallel` 按编写顺序运行各分支，直到它们的持久等待处，等待所有等待完成，然后恢复各分支，并按相同顺序返回结果。请使用传给每个回调的分支上下文。
+
+```go
+results, err := workflow.Parallel(ctx,
+	func(ctx workflow.Context) (string, error) {
+		return workflow.CallActivity(ctx, ChargeCard, ChargeInput{OrderID: "1042"})
+	},
+	func(ctx workflow.Context) (string, error) {
+		return workflow.CallActivity(ctx, ChargeCard, ChargeInput{OrderID: "1043"})
+	},
+)
+```
+
+每个分支可以调用一个活动、休眠一次、等待一个条件，或立即返回；同一组中的所有等待必须是同一种类。活动重试保留在组内。活动的最终失败会返回第一个已记录的 `*dw.ActivityError`，而不恢复其他分支。
+
+`*workflow.Future[T]` 是在当前工作流执行中准备好的持久操作：
+
+- `workflow.PrepareActivity(ref, input)` 和 `workflow.PrepareActivityWithOptions(ref, input, options)` 为一次活动调用生成快照。
+- `workflow.PrepareTimer(duration)` 准备一个持久定时器，规则与 `Sleep` 相同。
+- `future.Get(ctx)` 启动该操作并等待其完成。之后的调用返回相同的结果或失败。
+- `workflow.All(ctx, futures...)` 将尚未启动的 future 作为一组启动，并按输入顺序返回结果。这些 future 必须全部是活动或全部是定时器。最终失败会结束该组，并保留在每个 future 上。
+
+```go
+first, err := workflow.PrepareActivity(ChargeCard, ChargeInput{OrderID: "1042"})
+if err != nil {
+	return "", err
+}
+second, err := workflow.PrepareActivity(ChargeCard, ChargeInput{OrderID: "1043"})
+if err != nil {
+	return "", err
+}
+charges, err := workflow.All(ctx, first, second)
+```
+
+组不能包含子工作流，不能混合种类，也不能嵌套。使用 `Parallel` 或 `All` 的工作流不能有更新处理器，也不能接收协作式取消。
+
+## 首个完成选择 {#selection}
+
+`workflow.Select(ctx, futures...)` 同时启动其 future，并在 Server 记录第一个完成者后返回 `workflow.Selection`。活动重试会让选择保持打开，重放时使用已记录的胜出者。
+
+```go
+charge, err := workflow.PrepareActivity(ChargeCard, ChargeInput{OrderID: input.OrderID})
+if err != nil {
+	return "", err
+}
+deadline := workflow.PrepareTimer(30 * time.Second)
+selection, err := workflow.Select(ctx, charge, deadline)
+if err != nil {
+	return "", err
+}
+if selection.Index() == 1 { // the timer won
+	if err := selection.CancelLosers(); err != nil {
+		return "", err
+	}
+	return "timed out", nil
+}
+return charge.Get(ctx)
+```
+
+`Index()` 是胜出者在调用中的位置。使用胜出者自己的 `Get` 读取其结果或失败。对落败的 future 调用 `Get` 会返回 `workflow.ErrSelectionLost`；它标注为 `Experimental:`，因为以后的版本可能会让它等待落败者的结果。`CancelLosers()` 取消仍处于打开状态的落败者；已经有结果的落败者保留其结果。`Select` 接受 `workflow.Awaitable` 值，只有 `*workflow.Future` 实现了该接口，因此一次调用可以混合不同的结果类型。
+
+`Select` 接受一个活动 future，后跟一个定时器 future；其他组合会在任何操作启动之前返回错误。它需要公布 `activity_timer_selection` 的 Native Server 3.49.0 或更高版本，并且工作流不能有更新处理器或协作式取消传递。
 
 ## 活动 {#activities}
 
@@ -205,7 +284,26 @@ func chargeCard(ctx context.Context, input ChargeInput) (string, error) {
 
 - **心跳。** `worker.RecordActivityHeartbeat` 报告进度，并在 Server 公布支持租约续期时续期任务租约。该次尝试的执行截止时间保持不变。如果上下文没有心跳发送器（例如在活动回调之外），它返回 `worker.ErrActivityHeartbeatUnavailable`；如果进度超过公布的负载上限，则返回 `worker.ErrActivityHeartbeatTooLarge`。
 - **取消和截止时间。** 尝试停止时，活动上下文随之结束。`context.Cause(ctx)` 会说明原因：Server 取消该尝试时为 `worker.ErrActivityCancelled`，Server 拒绝 Worker 的认领时为 `worker.ErrActivityWorkerLost`，Worker 停止时为 `worker.ErrWorkerShutdown`，超时则为带有超时 `Kind` 的 `*worker.ActivityTimeoutError`。
-- **重试和超时。** 使用 `workflow.CallActivityWithOptions(ctx, ref, input, options)` 设置队列、期限和重试策略。超时与重试间隔均以整秒为单位。
+- **尝试标识。** `worker.ActivityInfoFromContext(ctx)` 返回当前尝试的 `TaskID`、`ExecutionID`（各次重试共享）、`AttemptID`、`AttemptNumber`、`RunID` 和 `WorkerID`。`worker.ActivityLogger(ctx)` 返回带有该标识的 logger。
+- **进度。** `worker.ActivityProgress` 包含可选的 `Message`、`Current`、`Total`、`Unit`，以及一个 JSON 对象或数组形式的 `Details`。零值会记录一次不带进度的心跳。
+
+使用 `workflow.CallActivityWithOptions` 或 `workflow.PrepareActivityWithOptions` 为单次调用设置路由、期限和重试：
+
+```go
+receipt, err := workflow.CallActivityWithOptions(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID},
+	workflow.ActivityOptions{
+		TaskQueue:              "payments",
+		StartToCloseTimeout:    30 * time.Second,
+		ScheduleToCloseTimeout: 10 * time.Minute,
+		RetryPolicy: &workflow.ActivityRetryPolicy{
+			MaxAttempts:            5,
+			Backoff:                []time.Duration{1 * time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second},
+			NonRetryableErrorTypes: []string{"CardDeclined"},
+		},
+	})
+```
+
+`ActivityOptions` 还包含 `ScheduleToStartTimeout`、`HeartbeatTimeout` 和 `CancellationPolicy`。`TaskQueue` 为空时使用工作流的队列，超时为零时由 Server 决定该期限，非零超时和重试间隔条目必须是整秒。`MaxAttempts` 计算所有尝试，为零时表示一次。[各 SDK 的活动选项](./activity-options.md)将每个字段与其他 SDK 对应起来。
 
 ## 注册并运行 Worker {#worker}
 
@@ -259,11 +357,24 @@ func main() {
 
 `Run` 注册 Worker，轮询工作流、活动和查询任务，并在 Worker 排空并注销后返回。它最多同时运行 `MaxConcurrentWorkflowTasks` 个工作流任务和 `MaxConcurrentActivityTasks` 个活动任务（默认各为 10；设为 1 即可串行执行）。每种任务保持一个打开的长轮询，并在先前的任务运行期间认领下一个任务，因此活动处理函数必须能够安全地并发使用。当 `ctx` 结束或调用 `Stop(ctx)` 时，Worker 停止轮询，给正在运行的任务留出 `ShutdownTimeout`（默认 20 秒），超时后以 `worker.ErrWorkerShutdown` 取消它们，等待它们报告结果，然后注销。每个 Worker 只能运行一次。
 
-`Config` 还接受 `Namespace`（默认为 `default`）、`HTTPClient`、`Logger`（`*slog.Logger`）、`Metrics` 记录器，以及 `WorkflowWarningAfter`：当工作流代码运行超过五秒仍未到达持久操作时，它会记录一条警告。
+`Config` 还接受：
 
-复用 `WorkerID` 会取代同一命名空间中上一个实例的隔离标记。在脚本和测试中，`worker.Register` 返回一个 `Registration`，其 `RunOneWorkflow`、`RunOneActivity` 和 `RunOneQuery` 方法各处理一个任务，`Deregister` 则释放该注册。
+| 字段 | 用途 |
+| --- | --- |
+| `Namespace` | 命名空间，为空时为 `default`。 |
+| `HTTPClient` | 覆盖 HTTP 传输和重定向处理。 |
+| `PollTimeout` | Server 可以保持轮询打开的时长。零表示一秒，负值表示请求立即轮询，其他值为整秒，最长一分钟。 |
+| `Logger`, `Metrics` | 一个 `*slog.Logger` 和一个 [`metrics.Recorder`](#metrics)。 |
+| `WorkflowWarningAfter` | 当工作流代码运行超过此时长仍未到达持久操作时，记录一条警告。默认值为五秒。 |
+| `WorkflowDebugger` | 在你单步调试工作流代码时抑制这些警告。租约期限仍然适用。 |
+| `SupportedPatchIDs` | 此 Worker 能够重放的分阶段变更。为 nil 时不启用分阶段补丁协商。 |
+| `OnRegistered` | Server 确认注册后调用，传入已注册的工作流和活动名称。 |
+| `PayloadCodec` | 打开受保护的输入并加密新负载。请参阅[负载保护](#payload-protection)。 |
+| `StartWorkflowTrace` | 接收每次工作流认领的追踪上下文。请参阅[追踪](#tracing)。 |
 
-使用 `worker.RegisterWorkflowWithOptions` 并传入 `WorkflowRegistrationOptions{Revision: ...}`，为工作流指定由作者定义的重放修订版本。同一组选项还可携带 `Aliases`。如果等效的构建只是移动或重新编译了该工作流，请保留修订版本；在有意更改其重放行为之后，请更改修订版本。
+复用 `WorkerID` 会取代同一命名空间中上一个实例的隔离标记。在脚本和测试中，`worker.Register` 返回一个 `Registration`，其 `RunOneWorkflow`、`RunOneActivity`、`RunOneQuery` 和 `RunOneUpdateValidation` 方法各处理一个任务，`Deregister` 则释放该注册。`Registry.HandlerTypes` 和 `Registry.ActivityTypes` 列出注册表公布的名称，包括别名。
+
+使用 `worker.RegisterWorkflowWithOptions` 并传入 `WorkflowRegistrationOptions{Revision: ...}`，为工作流指定由作者定义的重放修订版本。同一组选项还可携带 `Aliases`，`worker.RegisterActivityWithOptions` 则接受 `ActivityRegistrationOptions{Aliases: ...}`。如果等效的构建只是移动或重新编译了该工作流，请保留修订版本；在有意更改其重放行为之后，请更改修订版本。
 
 ## 使用客户端启动工作流 {#client}
 
@@ -289,6 +400,26 @@ result, err := handle.Result(ctx)
 
 若要按名称启动工作流（例如由其他 SDK 注册的工作流），请使用 `sdk.StartNamed(ctx, name, options, arguments...)`，它返回 `*client.Handle[any]`。
 
+若要访问并非由当前进程启动的运行，请选择该运行：
+
+```go
+handle, err := client.SelectWorkflow[string](ctx, sdk, "order-1042")
+if err != nil {
+	return err
+}
+description, err := handle.Describe(ctx)
+if err != nil {
+	return err
+}
+if description.Status == dw.RunStatusWaiting {
+	// the run is open and waiting
+}
+```
+
+`client.SelectWorkflow` 通过一次请求解析工作流的当前运行。未知工作流会返回 `Code` 为 `instance_not_found` 的 `*client.Error`。句柄会保留该运行，因此要跟随 continue-as-new，请再次调用 `SelectWorkflow`。`client.SelectRun(sdk, workflowID, runID)` 无需请求即可绑定你已有的 ID。
+
+`Handle.Describe` 读取运行的状态，而不等待其关闭。`client.Description` 包含 `WorkflowID`、`RunID`、`WorkflowType`、`TaskQueue`、`Status`、`ClosedReason`、`Closed` 和 `CurrentRun`。`Status` 是 `dw.RunStatus`（`RunStatusPending`、`RunStatusRunning`、`RunStatusWaiting`、`RunStatusCompleted`、`RunStatusFailed`、`RunStatusCancelled`、`RunStatusTerminated`），`ClosedReason` 是 `dw.ClosedReason`（`ClosedReasonCompleted`、`ClosedReasonContinued`、`ClosedReasonFailed`、`ClosedReasonTimedOut`、`ClosedReasonCancelled`、`ClosedReasonTerminated`）。较新的 Server 可能报告本版本未命名的值。
+
 ## 信号 {#signals}
 
 使用 `worker.RegisterSignal` 在工作流上声明信号，使 Server 接受它，然后从客户端发送：
@@ -298,6 +429,29 @@ err := client.Signal(ctx, handle, Approve, Approval{Approved: true})
 ```
 
 在工作流代码中，`workflow.AwaitSignal` 直接返回下一个输入。为 `AwaitCondition` 等待注册的信号处理器使用工作流的值同步运行，不能发出持久操作。
+
+要让信号在结果不确定时可以安全重试，请为其指定请求键。`client.SignalWithRequestID(ctx, handle, ref, input, requestID)` 返回包含 `CommandID` 的 `client.SignalReceipt`；当 Server 返回的是此前使用相同键提交的回执时，`Retained` 为 true。Server 必须保留命令请求键；`sdk.SupportsCommandRequestKeys(ctx)` 用于检查这一点，不支持时该调用返回 `Code` 为 `command_request_keys_unavailable` 的 `*client.Error`。
+
+如果重试可能发生在另一个进程中，请只预备一次信号并保存：
+
+```go
+prepared, err := client.PrepareSignal(handle, Approve, Approval{Approved: true}, "approve-1042")
+if err != nil {
+	return err
+}
+saved, err := json.Marshal(prepared) // store this before the first Submit
+if err != nil {
+	return err
+}
+
+var restored client.PreparedSignal
+if err := json.Unmarshal(saved, &restored); err != nil {
+	return err
+}
+receipt, err := restored.Submit(ctx, sdk)
+```
+
+保存的值包含目标、请求键和已编码的输入，但不包含凭据。`Submit` 使用客户端当前的令牌，将其发送到原来的 Server 和命名空间。启用[负载保护](#payload-protection)时，带键的信号必须预备：`SignalWithRequestID` 会返回 `client.ErrPreparedCommandRequired`，以确保每次重试都发送原始密文。
 
 ## 查询 {#queries}
 
@@ -335,7 +489,23 @@ result, err := update.Result(ctx)
 
 `StartUpdate` 等待更新被接纳，并返回一个 `*client.UpdateHandle`，其中包含 `UpdateID`，以及在多次重试之间标识同一次提交的 `RequestID`。设置 `UpdateOptions.RequestID` 可自行指定该值。`Result` 读取结果而不会重新提交，在运行通过 continue-as-new 继续之后同样适用。
 
+`client.PrepareUpdate(handle, ref, input, options)` 返回一个 `client.PreparedUpdate[Out]`，你可以像预备信号一样将其保存为 JSON，稍后再 `Submit`。启用负载保护时，更新必须预备，`StartUpdate` 会返回 `client.ErrPreparedCommandRequired`。
+
 如果请求失败，`*client.UpdateRequestError` 会保留 `RequestID`，以便你重试同一次提交。失败的更新返回 `*client.UpdateFailedError`，其中包含 `FailureID` 和 `FailureMessage`。当 Worker 无法解码新更新的输入时，它会在调用处理器之前以 `update_argument_decode_failed` 使该更新失败，运行则继续进行。
+
+要在更新被接纳之前拒绝它，请在其处理器旁为其注册验证器：
+
+```go
+err := worker.RegisterUpdateValidator(&registry, ProcessOrder, SetNote,
+	func(ctx workflow.ReadOnlyContext, input Note) error {
+		if input.Text == "" {
+			return errors.New("note text is required")
+		}
+		return nil
+	})
+```
+
+验证器接收一个带有重放时钟和工作流值的 `workflow.ReadOnlyContext`。只有验证器返回 nil 后，Server 才会接纳该更新；返回错误则拒绝该更新，处理器不会运行。除非 Server 公布支持更新验证任务，否则带有验证器的 Worker 会以 `update_validation_tasks_unavailable` 拒绝注册。它一次只运行一个验证。
 
 ## 取消 {#cancellation}
 
@@ -348,7 +518,22 @@ receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
 })
 ```
 
-回执包含 `RequestID`、`RequestedAt`、`CleanupDeadline`，以及标识重复请求的 `Duplicate` 标志。在 Native Server 3.42.0 及更高版本上，运行工作流的 Worker 会选择启用协作式取消，该 Server 会公布 `workflow_cancellation_turn_release`。同时运行活动的 Worker 还需要 `activity_cancellation_acknowledgement`。此时在工作流代码中，对活动、子工作流、条件、定时器或信号的持久等待会返回 `*workflow.CancellationError`。请执行所有清理工作并返回该错误。在 `workflow.ActivityOptions` 或 `workflow.ChildWorkflowOptions` 中设置 `CancellationPolicy`，可选择工作流是否等待活动或子工作流停止。活动通过 `worker.ErrActivityCancelled` 感知取消。
+回执包含 `RequestID`、`RequestedAt`、`CleanupDeadline`，以及标识重复请求的 `Duplicate` 标志。在 Native Server 3.42.0 及更高版本上，运行工作流的 Worker 会选择启用协作式取消，该 Server 会公布 `workflow_cancellation_turn_release`。同时运行活动的 Worker 还需要 `activity_cancellation_acknowledgement`。此时在工作流代码中，对活动、子工作流、条件、定时器或信号的持久等待会返回 `*workflow.CancellationError`。请执行所有清理工作并返回该错误。`CancellationError` 携带 `RequestID`、`Reason`、`RequestedAt` 和 `CleanupDeadline`。活动通过 `worker.ErrActivityCancelled` 感知取消。
+
+选择工作流被取消时，对其正在等待的活动或子工作流如何处理：
+
+| 策略 | 活动（`ActivityOptions.CancellationPolicy`） | 子工作流（`ChildWorkflowOptions.CancellationPolicy`） |
+| --- | --- | --- |
+| 请求其停止并立即继续 | `workflow.ActivityCancellationTryCancel` | `workflow.ChildCancellationTryCancel` |
+| 等待其停止 | `workflow.ActivityCancellationWaitForStop` | `workflow.ChildCancellationWaitForCompletion` |
+| 让其继续运行 | `workflow.ActivityCancellationAbandon`，需要有限的 `ScheduleToCloseTimeout` | `workflow.ChildCancellationAbandon` |
+
+活动策略为空时使用 Server 的默认值。子工作流策略为空时，子工作流继续运行，与 `CallChildWorkflow` 的行为相同。
+
+```go
+result, err := workflow.CallChildWorkflowWithOptions(ctx, ProcessOrder, OrderInput{OrderID: "1042"},
+	workflow.ChildWorkflowOptions{CancellationPolicy: workflow.ChildCancellationWaitForCompletion})
+```
 
 如需立即停止运行且不执行清理，请终止该运行：
 
@@ -361,11 +546,73 @@ receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplica
 ## 错误 {#errors}
 
 - **活动失败。** 返回 `*dw.ApplicationError` 可以控制失败如何跨越进程边界。它的 `Type`、`Message`、`NonRetryable` 标志和 `Details` 会报告给 Server，而 `Cause` 在进程内仍可供 `errors.Is` 和 `errors.As` 使用。`NonRetryable` 在包装链中的任何位置都会生效。其他错误以类型 `GoActivityFailure` 报告。
-- **活动结果。** 在工作流代码中，使用 `errors.As` 将已记录的最终失败或超时读取为 `*dw.ActivityError`。对于应用错误，`Cause` 包含可跨 SDK 传递的类型、消息、重试标志和解码后的详情。超时会记录 `TimeoutKind`，且 `Cause` 为 `nil`。要获取应用错误，请以 `*dw.ApplicationError` 为目标类型调用 `errors.As`。
-- **工作流错误。** 工作流返回的错误会使运行失败。包装链中任何位置的 `*dw.ApplicationError` 都会提供该失败的类型、消息、重试决策和详情。其他任何错误会以类型 `GoWorkflowFailure` 和错误文本使运行失败。panic 或重放不匹配会使工作流任务失败，而不会使运行失败：运行保持打开状态，修复后的 Worker 可以恢复它。在 v0.34.0 之前，除 `ApplicationError` 之外的返回错误只会使任务失败。
+- **活动结果。** 在工作流代码中，使用 `errors.As` 将已记录的最终失败或超时读取为 `*dw.ActivityError`。对于应用错误，`Cause` 包含可跨 SDK 传递的类型、消息、重试标志和解码后的详情，`Causes` 从直接原因开始列出已记录的可跨 SDK 传递的原因（`Type` 和 `Message`）。超时会记录 `TimeoutKind` 和 `TimeoutMessage`，且 `Cause` 为 `nil`。`TimeoutKind` 是 `dw.TimeoutKind`，例如 `dw.TimeoutStartToClose`、`dw.TimeoutScheduleToStart`、`dw.TimeoutScheduleToClose` 或 `dw.TimeoutHeartbeat`。要获取应用错误，请以 `*dw.ApplicationError` 为目标类型调用 `errors.As`，或使用 `dw.IsApplicationErrorType(err, "CardDeclined")` 匹配其类型。
+- **子工作流结果。** 未完成即关闭的子工作流会返回 `*dw.ChildWorkflowError`，其中包含子工作流的 `WorkflowType`、`InstanceID`、`RunID`、一个 `dw.ClosedReason`，以及子工作流记录了应用失败时位于 `Cause` 中的该失败。
+- **工作流错误。** 工作流返回的错误会使运行失败。包装链中最内层的 `*dw.ApplicationError` 提供该失败的类型、消息和详情，链中任何位置的 `NonRetryable` 决策都会保留。其他任何错误会以类型 `GoWorkflowFailure` 和错误文本使运行失败。panic 或重放不匹配会使工作流任务失败，而不会使运行失败：运行保持打开状态，修复后的 Worker 可以恢复它。在 v0.34.0 之前，除 `ApplicationError` 之外的返回错误只会使任务失败。
 - **重放偏差。** `*worker.ShapeMismatch` 会报告编写的命令和已记录的命令、历史序号、源代码行，以及稳定的 `Reason`，例如 `recorded_command_mismatch`、`recorded_command_detail_mismatch`、`timer_delay_mismatch` 或 `activity_identity_mismatch`。重放期间无法解码的负载会产生 `payload_type_mismatch`，并附带已记录的历史序号。
 - **客户端错误。** 失败的请求返回 `*client.Error`，其中包含 `Operation`、`Endpoint`、`Code`、`StatusCode`，以及可能存在的 `RetryAfterSeconds`。运行未完成时，`Result` 返回一个 `*client.Error`，其 `Code` 为 `failed`、`cancelled` 或 `terminated`。
 - **注册错误。** `*worker.RegistrationError` 会指出发生冲突的注册位置。
+
+## 负载保护 {#payload-protection}
+
+负载保护使用应用自己持有的密钥加密业务值，因此 Server 及其运维人员只存储密文。在 `client.Config.PayloadCodec` 和 `worker.Config.PayloadCodec` 上设置相同的 `payload.Codec`，并使命名空间的拼写与其在 Server 上注册时完全一致：
+
+```go
+keyring, err := payloadcrypto.NewKeyring("2026-12", []payloadcrypto.Key{
+	{ID: "2026-06", Bytes: previousKey},
+	{ID: "2026-12", Bytes: currentKey},
+})
+if err != nil {
+	return err
+}
+codec := payload.Codec{Protector: keyring}
+
+sdk, err := client.New(client.Config{
+	Endpoint:     os.Getenv("DURABLE_WORKFLOW_SERVER_URL"),
+	Token:        os.Getenv("DURABLE_WORKFLOW_AUTH_TOKEN"),
+	Namespace:    "payments",
+	PayloadCodec: codec,
+})
+if err != nil {
+	return err
+}
+w := worker.New(&registry, worker.Config{
+	Endpoint:     os.Getenv("DURABLE_WORKFLOW_SERVER_URL"),
+	Token:        os.Getenv("DURABLE_WORKFLOW_AUTH_TOKEN"),
+	Namespace:    "payments",
+	TaskQueue:    "payments",
+	WorkerID:     "payments-worker-1",
+	PayloadCodec: codec,
+})
+```
+
+- **密钥。** `payloadcrypto` 模块（`v0.1.0`）提供基于 XChaCha20-Poly1305 的 `Keyring`。每个 `payloadcrypto.Key` 都有一个稳定的 `ID`（1 到 128 个字母、数字、`.`、`_`、`:` 或 `-`）和来自密钥存储的 32 字节密钥 `Bytes`。`NewKeyring(writerID, keys)` 使用写入密钥加密新值，并打开由密钥环中任一密钥加密的值。写入 ID 为空会生成只读密钥环。
+- **轮换。** 使用旧密钥和新的写入 ID 构建新的密钥环；只要仍有保留的历史使用旧密钥，就要保留这些密钥。
+- **迁移。** 在现有运行迁移到保护期间，`Codec.AllowPlainRead` 还会读取普通的 Avro 帧。设置了 `Protector` 时，写入始终受保护。
+- **自定义保护器。** `payload.Protector` 具有作用于 `avro.ProtectedValue` 帧的 `Seal` 和 `Open` 方法。`payload.Context` 将每个负载绑定到其命名空间和 `payload.Boundary`（例如 `payload.ActivityInput`），`Context.AssociatedData(keyID)` 返回经过认证的字节。失败可与 `payload.ErrKeyUnavailable`、`ErrAuthenticationFailed`、`ErrProtectionRequired` 及其他 `payload` 错误匹配。
+- **命令。** 带键的信号和所有更新都必须预备（如[信号](#signals)和[更新](#updates)中所述），以便重试时发送原始密文。带有信号、更新或查询处理器的 Worker 在注册之前，会检查 Server 是否支持受保护的信号、更新和查询。
+
+保护器在各 Worker 槽位上并发运行，因此必须能够安全地并发使用。保护涵盖的范围以及如何跨 SDK 轮换密钥，请参阅[保护服务模式的负载](./payload-protection.md)。
+
+## 外部负载存储 {#external-payload-storage}
+
+当命名空间启用外部负载存储时，Server 将大型负载保存在其对象存储中，历史中只保存引用。Go Worker 和 `Handle.Result` 会解析引用，并在解码之前校验其大小和摘要。设置了 `Protector` 时，Worker 会将超过命名空间阈值的受保护活动和工作流结果存入外部存储。
+
+客户端只在你要求时才存储输入。请在首次 `Submit` 之前对预备的信号或更新调用 `Offload`，并在每次重试时使用返回并保存的值：
+
+```go
+prepared, err := client.PrepareSignal(handle, Approve, Approval{Approved: true}, "approve-1042")
+if err != nil {
+	return err
+}
+prepared, err = prepared.Offload(ctx, sdk)
+if err != nil {
+	return err
+}
+receipt, err := prepared.Submit(ctx, sdk)
+```
+
+`Start`、`Signal`、`Query` 和更新的输入不会自动卸载。进行离线重放时，请在 `ReplayOptions.ExternalPayloads` 中传入已存储的字节，以引用 ID 为键；重放不会发出网络请求。
 
 ## 重放 {#replay}
 
@@ -386,7 +633,19 @@ if err := worker.ReplayDirectory(ctx, &registry, root.FS()); err != nil {
 }
 ```
 
-`worker.ReplayExport` 重放单个原生历史导出。离线重放器与实时 Worker 使用相同的命令匹配器和注册表，`ReplayOptions.MaxBundleBytes` 用于限制导出大小。
+`worker.ReplayExport` 重放单个原生历史导出，`worker.ReplayContinuation` 则针对后继运行记录的输入重放已继续的运行。离线重放器与实时 Worker 使用相同的命令匹配器和注册表；`ctx` 没有截止时间时，它以 30 秒为期限运行。
+
+`ReplayExportWithOptions`、`ReplayDirectoryWithOptions` 和 `ReplayContinuationWithOptions` 接受一个 `worker.ReplayOptions`：
+
+| 字段 | 用途 |
+| --- | --- |
+| `MaxBundleBytes` | 可接受的最大导出大小，为零时为 64 MiB。更大的导出返回 `*worker.ExportTooLarge`。 |
+| `SigningKey` | 要求可移植导出带有有效签名。 |
+| `PayloadCodec`, `PayloadNamespace` | 打开受保护的负载。请从可信配置中提供命名空间，例如搭配只读的 `payloadcrypto` 密钥环。 |
+| `ExternalPayloads` | 被引用负载的已存储字节，以引用 ID 为键。 |
+| `ConditionBindings` | 将其他 SDK 记录的条件与 Go 谓词对应起来。 |
+
+在将工作流移植到 Go 的过程中，实验性的 `worker/interop` 包可重放由其他 SDK 记录的历史：`interop.ReplayActivity` 和 `interop.ReplayChildWorkflow` 匹配按位置传递的 Avro 参数，`interop.RecordedVersion` 读取已记录的版本标记，`interop.ConditionBinding` 用于填充 `ReplayOptions.ConditionBindings`。仅在为离线重放注册的工作流中使用它们。
 
 ## 指标与日志 {#metrics}
 
@@ -396,13 +655,63 @@ if err := worker.ReplayDirectory(ctx, &registry, root.FS()); err != nil {
 - `durable_workflow_worker_polls`、`durable_workflow_worker_poll_duration_seconds`、`durable_workflow_worker_tasks` 和 `durable_workflow_worker_task_duration_seconds`，标签为 `task_kind`、`task_queue` 和 `outcome`
 - `durable_workflow_worker_task_schedule_to_start_seconds`，标签为 `task_kind` 和 `task_queue`
 
-路由是有界的模板，例如 `/workflows/{workflow_id}/runs/{run_id}`。请将任务队列名称的数量控制在有限范围内，以控制标签基数。将 `Metrics` 保留为 nil 即可禁用记录。`otel` 模块为 OpenTelemetry meter 提供 `NewRecorder`。
+路由是有界的模板，例如 `/workflows/{workflow_id}/runs/{run_id}`。请将任务队列名称的数量控制在有限范围内，以控制标签基数。将 `Metrics` 保留为 nil 即可禁用记录。`metrics` 包将这些名称导出为常量，例如 `metrics.WorkerTasks`。嵌入 `metrics.NoopRecorder` 即可只实现所需的方法。记录器必须能够安全地并发使用。
 
-客户端和 Worker 接受 `*slog.Logger`。Worker 任务失败日志携带任务标识和类型化失败代码，但不包含错误文本，因为错误文本可能含有负载值。
+`otel` 模块（`v0.1.0`）将相同的指标上报给 OpenTelemetry meter：
+
+```go
+recorder, err := dwotel.NewRecorder(provider.Meter("durable-workflow"))
+if err != nil {
+	return err
+}
+clientConfig.Metrics = recorder
+workerConfig.Metrics = recorder
+```
+
+该示例将 `go.durable-workflow.com/sdk/otel` 导入为 `dwotel`。
+
+客户端和 Worker 接受 `*slog.Logger`。Worker 任务失败日志携带任务标识和类型化失败代码，但不包含错误文本，因为错误文本可能含有负载值。在工作流和处理器代码中使用 `ctx.Logger()`，在活动中使用 `worker.ActivityLogger(ctx)`。
+
+## 追踪 {#tracing}
+
+要将客户端请求关联到应用的追踪，请在其上下文中附加 W3C trace parent：
+
+```go
+ctx = tracecontext.WithTraceParent(ctx, "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01")
+handle, err := client.Start(ctx, sdk, ProcessOrder, options, input)
+```
+
+当 Native Server 启用了追踪上下文（`DW_OBSERVABILITY_CONTEXT_ENABLED=true`）时，客户端会在启动、信号、更新和取消请求中发送版本 00 的 trace parent。Native 3.40.0 增加了启动、信号和更新，3.41.0 增加了取消。无效的值会清除 parent。`tracecontext.TraceParent(ctx)` 可将其读回，`tracecontext.ValidTraceParent` 用于检查某个值。
+
+当 Server 提供追踪上下文时，`worker.ActivityLogger(ctx)` 会添加来自运行启动上下文的 `trace_id` 和 `trace_parent_span_id`，实时工作流日志也携带相同的标识符。要使用自己的 tracer 创建工作流任务 span，请设置 `worker.Config.StartWorkflowTrace`。它接收一个 `worker.WorkflowTrace`，其中包含运行的 `TraceParent`，以及唤醒该任务的信号、更新或取消的 `CommandTraceParent`，并可以返回一个结束该 span 的函数。该钩子标注为 `Experimental:`，因为内置任务 span 可能会取代它。
+
+## 在进程内测试工作流 {#in-process-tests}
+
+`worker.RunWorkflowInProcess` 使用虚拟时钟和注册表中的活动替身，通过 Worker 的重放引擎运行工作流。定时器会直接跳到其预定时间，运行结束后返回一份可以重放的历史：
+
+```go
+var registry worker.Registry
+if err := worker.RegisterWorkflow(&registry, ProcessOrder, processOrder); err != nil {
+	t.Fatal(err)
+}
+if err := worker.RegisterActivity(&registry, ChargeCard, fakeCharge); err != nil {
+	t.Fatal(err)
+}
+start := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+run, err := worker.RunWorkflowInProcess(t.Context(), &registry, ProcessOrder, OrderInput{OrderID: "1042"}, start)
+if err != nil {
+	t.Fatal(err)
+}
+if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
+	t.Fatal(err)
+}
+```
+
+`run.Result` 是类型化结果。工作流返回错误时，该调用会返回该错误以及失败运行的历史。它支持使用默认选项且成功的活动，以及顺序执行的定时器。缺少替身、替身失败或出现其他命令时，会返回错误以及截至此时记录的历史。请为每个并行测试使用各自的 `Registry`。
 
 ## 使用开发服务器测试 {#testing}
 
-`workflowtest` 模块为每个测试启动一个隔离且版本固定的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌：
+`workflowtest` 模块（`v0.2.0`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.17.0，其服务器内嵌 Native Server 3.53.0：
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -411,11 +720,33 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 `server.ExportHistory(ctx, workflowID, runID)` 将一次运行捕获为历史导出，供 `worker.ReplayExport` 使用。
 
+## 使用 workflowcheck 检查工作流代码 {#workflowcheck}
+
+`analyzer` 模块（`v0.1.0`）提供 `workflowcheck`，这是一个用于发现不可安全重放的工作流代码的 `go vet` 分析器。构建它，然后在工作流包上运行：
+
+```sh
+go install go.durable-workflow.com/sdk/analyzer/cmd/workflowcheck@v0.1.0
+go vet -vettool="$(go env GOPATH)/bin/workflowcheck" ./workflows/...
+```
+
+它检查第一个参数为 `workflow.Context` 或 `workflow.ReadOnlyContext` 的函数，以及这些函数在包内进行的调用，查找系统时钟时间、随机值、map 迭代、goroutine 和 channel，以及常见的文件系统、HTTP 和数据库 I/O。它还会检查只读处理器、条件谓词和 `SideEffect` 回调中的持久操作。没有工作流函数的包会产生一条诊断，因此在 CI 中可以发现选错了包。通过动态分派或从其他包到达的代码仍需要审查和重放测试。`analyzer.WorkflowCheck` 是供你自己的驱动程序使用的 `*analysis.Analyzer`。
+
+## API 稳定性 {#api-stability}
+
+API 已为 v1 冻结。导出的标识符保持其含义，但文档中带有 `Experimental:` 段落的标识符除外，它们可能在次版本中发生变化：
+
+- `worker/interop` 包
+- `workflow.ErrSelectionLost`
+- `worker.Config.StartWorkflowTrace` 和 `worker.WorkflowTrace`
+- `worker.ShapeMismatch.ConformanceReport` 和 `worker.ShapeMismatchReport`
+
+选项是一个结构体；通常不需要选项的操作同时提供简短形式和 `WithOptions` 形式。时长使用 `time.Duration`。来自封闭集合的 Server 值是带常量的类型化字符串：`dw.RunStatus`、`dw.ClosedReason` 和 `dw.TimeoutKind`。`metrics.Recorder` 和 `payload.Protector` 不会增加方法；后续能力将以可选接口的形式提供。[升级到 v1](https://github.com/durable-workflow/sdk-go/blob/v0.35.0/docs/upgrading-to-v1.md) 列出了自 v0.33 以来的所有变更。
+
 ## 尚不支持的功能 {#not-yet-supported}
 
 预览版尚未提供：
 
-- 子工作流的并行组，以及混合或嵌套的组。`workflow.Parallel` 对同一种类的活动、定时器或条件等待分组，`workflow.All` 对已准备好的活动分组
+- 子工作流的并行组，以及混合或嵌套的组。`workflow.Parallel` 对同一种类的活动、定时器或条件等待分组，`workflow.All` 对已准备好的活动或已准备好的定时器分组
 - 除在 `workflow.Select` 中让一个活动 future 与一个定时器 future 竞争之外的首个完成选择
 - 在带有更新处理器或会收到取消请求的工作流中使用并行组或选择
 - 本地活动
@@ -423,7 +754,7 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 - signal-with-start，以及从工作流代码向另一个工作流发送信号
 - 跨命名空间的服务操作
 - 客户端中的列表、重新驱动和版本使用情况操作
-- 自动卸载到外部负载存储。请对已准备好的信号或更新调用 `Offload`，以存储其输入
+- 将客户端输入自动卸载到外部负载存储。请对已准备好的信号或更新调用 `Offload`，以存储其输入
 - 内置的任务和尝试追踪 span。`Config.StartWorkflowTrace` 会将工作流认领的追踪上下文传递给你自己的追踪器
 - 工作流流、计划、Worker 会话和粘性执行
 
@@ -431,13 +762,13 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 ## Laravel Go 集成 {#laravel-go}
 
-[Laravel Go 集成预览版](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.10.0)可将 Laravel Go 应用连接到 Durable Workflow。它需要 Go 1.27 或更高版本。创建应用后，先预览安装程序的更改，再应用这些更改。
+[Laravel Go 集成预览版](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.11.0)可将 Laravel Go 应用连接到 Durable Workflow。它需要 Go 1.27 或更高版本。创建应用后，先预览安装程序的更改，再应用这些更改。
 
 ```sh
 laravel new --go my-app
 cd my-app
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.10.0 --dry-run
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.10.0
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.11.0 --dry-run
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.11.0
 ```
 
 安装程序会注册软件包并创建 `durable.Register` 函数，用来注册工作流和活动。请在此函数中添加处理程序，并[配置 Laravel 应用的数据库](https://laravel.com/go/docs/installation#databases-and-migrations)。在一个终端中启动本地 Durable Workflow Server。
@@ -452,9 +783,9 @@ dw server:start-dev
 laravel dev
 ```
 
-该集成读取[所有 SDK 共用的环境变量](./sdk-environment.md)。Laravel 会启动 Worker，并在 Go 源代码更改时重新加载。关闭时，Worker 会停止轮询，并留出时间让正在执行的任务完成。默认任务队列为 `default`。有关本地凭据、自定义启动配置和请求处理程序，请参阅[手动设置](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.10.0/integrations/laravel#manual-setup)和[审批示例](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.10.0/integrations/laravel/examples/approval)。
+该集成读取[所有 SDK 共用的环境变量](./sdk-environment.md)。Laravel 会启动 Worker，并在 Go 源代码更改时重新加载。关闭时，Worker 会停止轮询，并留出时间让正在执行的任务完成。默认任务队列为 `default`。有关本地凭据、自定义启动配置和请求处理程序，请参阅[手动设置](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.11.0/integrations/laravel#manual-setup)和[审批示例](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.11.0/integrations/laravel/examples/approval)。
 
-通过电子邮件发送审批请求时，可以使用签名信号链接。打开链接会显示确认表单。重复提交表单只会在选定的运行中记录一条信号。 [签名信号链接](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.10.0/integrations/laravel/README.md#signed-signal-links)
+通过电子邮件发送审批请求时，可以使用签名信号链接。打开链接会显示确认表单。重复提交表单只会在选定的运行中记录一条信号。 [签名信号链接](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.11.0/integrations/laravel/README.md#signed-signal-links)
 
 ## 延伸阅读 {#further-reading}
 

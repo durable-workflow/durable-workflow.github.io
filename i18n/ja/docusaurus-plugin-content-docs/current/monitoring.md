@@ -33,9 +33,13 @@ Durable Workflow には二つの可観測性プレーンがあります。
 
 Waterline は、意図的に Worker メトリクスを置き換えません。アクティビティや Worker コードでカスタムメトリクスを記録した場合は、Worker のテレメトリエンドポイントをスクレイプします。Waterline は、そのランタイムの信号を永続ワークフロー履歴と現在の実行状態に関連付けるために使います。
 
-Worker・クライアントの設定も運用インターフェースと別です。名前空間を所有するランタイムへ接続する際は、言語ガイドとともに、生成済み [PHP SDK API リファレンス](https://php.durable-workflow.com/api/)、[Python SDK API リファレンス](https://python.durable-workflow.com/)、[Rust SDK API リファレンス](https://rust.durable-workflow.com/)を使用してください。
+Worker・クライアントの設定も運用インターフェースと別です。名前空間を所有するランタイムへ接続する際は、言語ガイドとともに、[Go SDK API リファレンス](https://pkg.go.dev/go.durable-workflow.com/sdk)、生成済み [PHP SDK API リファレンス](https://php.durable-workflow.com/api/)、[Python SDK API リファレンス](https://python.durable-workflow.com/)、[Rust SDK API リファレンス](https://rust.durable-workflow.com/)を使用してください。
 
 Worker テレメトリに繰り返しの取得、遅延完了の競合、停止したリースがある場合は、このガイドと[実行保証と冪等性](./constraints/execution-guarantees.md)を併読してください。この契約は、少なくとも一回の配送で生じる不確実性と、永続結果の重複を分離し、重複して見える証拠から誤った運用判断をしないようにします。
+
+Go SDK は、共通のクライアントと Worker の計測項目を `metrics.Recorder` に報告します。別モジュールの `otel` は、それらを OpenTelemetry の meter に適合させます。[Go のメトリクスとログ](./polyglot/go.md#metrics)を参照してください。
+
+Rust SDK **4.7.0 以降**は、差し替え可能なメトリクスレコーダーと任意の `metrics-prometheus` アダプターを提供します。既定は no-op で、スクレイプエンドポイントとエクスポーターのライフサイクルはアプリケーションが所有します。正確な名前、上限付きタグ、プロセス観測の制限については、[Rust のメトリクス設定と公開済みの例](./polyglot/rust.md#rust-sdk-metrics)を参照してください。
 
 ## OpenTelemetry によるトレース {#opentelemetry-tracing}
 
@@ -63,12 +67,13 @@ OpenTelemetry プロバイダーと Laravel ログチャネルを使用します
 
 ### サービスモードのトレース {#service-mode-tracing}
 
-SDK のテレメトリーを有効にする前に、アプリケーションの provider、サンプリング、propagator、上限付きのエクスポートを設定してください。[PHP ガイド](https://php.durable-workflow.com/operate/tracing/)、[Python ガイド](https://python.durable-workflow.com/telemetry/)、[Rust API](https://rust.durable-workflow.com/durable_workflow/telemetry/)を参照してください（英語）。
+SDK のテレメトリーを有効にする前に、アプリケーションの provider、サンプリング、propagator、上限付きのエクスポートを設定してください。[Go のトレースフック](./polyglot/go.md#tracing)、[PHP ガイド](https://php.durable-workflow.com/operate/tracing/)、[Python ガイド](https://python.durable-workflow.com/telemetry/)、[Rust API](https://rust.durable-workflow.com/durable_workflow/telemetry/)を参照してください（英語）。
 
 | Runtime | 伝播の範囲 |
 | --- | --- |
 | 組み込み Laravel | 任意の Core 統合が、アプリケーションのキューワーカー間でコンテキストを永続化します。 |
 | PHP Server | [Server ガイド](https://github.com/durable-workflow/server/blob/2.10.0/docs/observability-context.md)に従い、任意の API、有効な設定フラグ、実際の nullable スキーマを備えたアプリケーションイメージが必要です。 |
+| Go SDK | 組み込みのタスク・試行 span はありません。クライアントは明示的に渡された W3C trace parent（`tracecontext.WithTraceParent`）を転送し、アクティビティとワークフローのログには実行のトレース ID が含まれます。実験的な `worker.Config.StartWorkflowTrace` フックは、各ワークフロー取得のトレースコンテキストをアプリケーションのトレーサーに渡します。 |
 | PHP、Python、Rust SDK | 任意のタスク・試行 span とスコープ付きログ相関。呼び出し元コンテキストの永続的な伝播には、Server が通知する正確な capability が必要です。欠落または不正な場合、タスクごとの独立したトレースになります。 |
 | ネイティブ Rust Server | この PHP リリースは、ネイティブ carrier やカタログ変換を認定しません。 |
 

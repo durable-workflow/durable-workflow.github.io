@@ -4,25 +4,45 @@ tags:
   - encryption
 ---
 
-# サービスモードのペイロードを保護する
+# サービスモードのペイロードを保護する {#protect-service-mode-payloads}
 
 ワークフローの業務データをランタイムやその運用者から読み取れないようにするには、ペイロード保護を使います。設定済みの SDK クライアントは、対応する値を暗号化してからネイティブ Server に送ります。ワーカーはアプリケーションが保管する鍵で入力を復号し、新しい値を暗号化します。対象の処理を担当するクライアントとワーカーにだけ保護を有効にします。
 
 クラスター情報で `protected_signal_validation_v1` を通知するネイティブ Server 3.33.1 以降と、対応する SDK のリリースを使います。サンプルでは、最初の鍵で保護したワークフローを開始し、ワーカーを停止してから、両方の鍵を持つ別のワーカーを起動し、新しい書き込み鍵でシグナルを送信します。
 
-## 鍵ローテーションのサンプルを実行する
+## 鍵ローテーションのサンプルを実行する {#run-a-key-rotation-example}
 
+- [Go SDK v0.35.0](./go.md#payload-protection)（`payloadcrypto` v0.1.0 を使用。[以下](#configure-the-go-sdk)を参照）
 - [PHP SDK 3.35.0](https://php.durable-workflow.com/build/payload-protection/)
 - [Python SDK 2.27.0](https://python.durable-workflow.com/guides/payload-protection/)
 - [Rust SDK 4.27.0](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
 
-## リプレイのための鍵を残してローテーションする
+## Go SDK を設定する {#configure-the-go-sdk}
+
+Go SDK は `client.Config` と `worker.Config` で `payload.Codec` を受け取ります。任意の `go.durable-workflow.com/sdk/payloadcrypto` モジュールが鍵リングを提供します。ローテーションでは、置き換え後のプロセスが両方の鍵を持つ鍵リングを作成し、新しい鍵を書き込み用に指定します。
+
+```go
+keyring, err := payloadcrypto.NewKeyring("orders-2026-12", []payloadcrypto.Key{
+	{ID: "orders-2026-06", Bytes: oldKey},
+	{ID: "orders-2026-12", Bytes: newKey},
+})
+if err != nil {
+	return err
+}
+codec := payload.Codec{Protector: keyring}
+clientConfig.PayloadCodec = codec
+workerConfig.PayloadCodec = codec
+```
+
+両方の設定の `Namespace` には、Server に登録されているとおりの名前空間を正確に指定します。各鍵はシークレットストレージから取得した 32 バイトです。書き込み用 ID を空にすると読み取り専用の鍵リングになり、たとえば `worker.ReplayOptions.PayloadCodec` と `PayloadNamespace` を使ったオフラインリプレイに使えます。キー付きのシグナルとすべての更新は、リトライで元の暗号文を送るように、`client.PrepareSignal` または `client.PrepareUpdate` で準備する必要があります。[Go SDK ガイド](./go.md#payload-protection)を参照してください。
+
+## リプレイのための鍵を残してローテーションする {#rotate-without-losing-replay-access}
 
 新しい鍵を生成し、名前空間内のすべてのクライアントとワーカーに両方の鍵を配布します。すべてのプロセスで両方の鍵を読み込めるようになってから、書き込みに使用する鍵を切り替えます。起動時に鍵を読み込むプロセスは再起動します。新しいワーカーは古い鍵で保存済みの入力を復号してリプレイし、新しい鍵で結果を暗号化します。
 
 保存された履歴、外部オブジェクト、復元に必要なバックアップのいずれかが古い鍵を使っている間は、その鍵を保管してください。鍵がない場合は `payload_key_unavailable` が発生します。保存済みペイロードの暗号文と鍵 ID は変わりません。
 
-## 保護の範囲
+## 保護の範囲 {#know-what-is-protected}
 
 保護対象には、ワークフローと通常のアクティビティの永続化される入力と結果、記録された副作用の結果、アプリケーションのシグナル、アップデート、ワーカーが処理するクエリの値が含まれます。子の実行と Continue-as-New は保護を引き継ぎます。外部ペイロードストレージには暗号文が渡されます。運用ツールは値が保護されていることを示せます。
 

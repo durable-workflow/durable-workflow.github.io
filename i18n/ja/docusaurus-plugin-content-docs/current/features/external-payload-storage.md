@@ -83,7 +83,7 @@ Server 自体がローカルストレージを使っていても、リモート 
 
 組み込み PHP は `Workflow\V2\Support\ExternalPayloadStorage` と `ExternalPayloadStorageDriver` を使います。`LocalFilesystemExternalPayloadStorage` はローカルルートを扱います。プロバイダーアダプターがアクセス設定と URI 規則を管理します。通常、アプリケーションは保存エンベロープを手作りせず、ランタイムに名前空間ポリシーを適用させます。
 
-サービスモードでは、Server が利用可能な転送を公開すると、PHP、Python、Rust SDK のクライアントと Worker がランタイムペイロードを自動でアップロード、取得します。プロバイダーの `external_storage` エンベロープを Server に送ったり、直接アクセス用ヘルパーで Server 管理オブジェクトを削除したりしないでください。[アップロードと取得の契約](../polyglot/server-api-reference.md#runtime-external-payload-transport)と [Python ヘルパーの境界](../polyglot/python.md#external-payload-storage)を参照してください。
+サービスモードでは、Server が利用可能な転送を公開すると、PHP、Python、Rust SDK のクライアントと Worker がランタイムペイロードを自動でアップロード、取得します。プロバイダーの `external_storage` エンベロープを Server に送ったり、直接アクセス用ヘルパーで Server 管理オブジェクトを削除したりしないでください。[アップロードと取得の契約](../polyglot/server-api-reference.md#runtime-external-payload-transport)と [Python ヘルパーの境界](../polyglot/python.md#external-payload-storage)を参照してください。Go SDK の Worker と結果の読み取りも、参照されたペイロードを同じ方法で取得します。Go クライアントが入力をアップロードするのは、準備済みのシグナルまたは更新で `Offload` を呼び出した場合だけで、Go Worker がアップロードするのは保護されたアクティビティとワークフローの結果だけです。[Go SDK](../polyglot/go.md#external-payload-storage)を参照してください。
 
 ## 関連項目 {#see-also}
 

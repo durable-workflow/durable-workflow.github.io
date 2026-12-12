@@ -83,7 +83,7 @@ Server 自身可以使用本地存储，而远程 SDK Worker 通过 HTTP 获取�
 
 嵌入式 PHP 使用 `Workflow\V2\Support\ExternalPayloadStorage` 和 `ExternalPayloadStorageDriver`。`LocalFilesystemExternalPayloadStorage` 处理本地根目录。提供商适配器负责自己的访问配置和 URI 规则。应用通常让运行时应用命名空间策略，而不是手工构造存储封装。
 
-服务模式下，当 Server 声明传输可用时，PHP、Python 和 Rust SDK 客户端与 Worker 会自动上传和获取运行时负载。不要向 Server 提交提供商 `external_storage` 封装，也不要通过直接提供商辅助函数删除 Server 管理的对象。请参阅[上传和获取契约](../polyglot/server-api-reference.md#runtime-external-payload-transport)与 [Python 辅助函数边界](../polyglot/python.md#external-payload-storage)。
+服务模式下，当 Server 声明传输可用时，PHP、Python 和 Rust SDK 客户端与 Worker 会自动上传和获取运行时负载。不要向 Server 提交提供商 `external_storage` 封装，也不要通过直接提供商辅助函数删除 Server 管理的对象。请参阅[上传和获取契约](../polyglot/server-api-reference.md#runtime-external-payload-transport)与 [Python 辅助函数边界](../polyglot/python.md#external-payload-storage)。Go SDK Worker 和结果读取也以相同方式获取被引用的负载。Go 客户端仅在对预备好的信号或更新调用 `Offload` 时才上传输入，Go Worker 只上传受保护的活动和工作流结果。请参阅 [Go SDK](../polyglot/go.md#external-payload-storage)。
 
 ## 另请参阅 {#see-also}
 
