@@ -1,7 +1,7 @@
 ---
 sidebar_position: 19
 title: SDK-Neutralität
-description: Sprachneutraler Vertrag für den Go-SDK-Prototyp und künftige Durable-Workflow-SDKs.
+description: Sprachneutraler Vertrag für die Go-, PHP-, Python- und Rust-SDKs und künftige Durable-Workflow-SDKs.
 tags:
   - compatibility
   - protocols
@@ -33,16 +33,16 @@ Dieser Vertrag baut auf [Versionskompatibilität](/docs/compatibility) auf, die 
 
 ## Warum es diesen Vertrag gibt {#why-this-exists}
 
-Durable liefert drei offizielle eigenständige SDKs: das PHP-Paket `durable-workflow/sdk`, das Python-Paket `durable_workflow` und die Rust-Crate `durable-workflow`. Das separate PHP-Paket `durable-workflow/workflow` ist die eingefrorene eingebettete Laravel-Engine, nicht das frameworkneutrale PHP-SDK. Go ist als Client- und Worker-Prototyp zugelassen. Der Konformitätsnachweis steht aus. TypeScript, Java und .NET bleiben nachfragegetrieben. Das veröffentlichte Übertragungsprotokoll bildet die gemeinsame Grundlage für den Go-Prototyp und künftige SDKs.
+Durable liefert vier offizielle eigenständige SDKs: das Go-Modul `go.durable-workflow.com/sdk`, das PHP-Paket `durable-workflow/sdk`, das Python-Paket `durable_workflow` und die Rust-Crate `durable-workflow`. Das separate PHP-Paket `durable-workflow/workflow` ist die eingefrorene eingebettete Laravel-Engine, nicht das frameworkneutrale PHP-SDK. TypeScript, Java und .NET bleiben nachfragegetrieben. Das veröffentlichte Übertragungsprotokoll bildet die gemeinsame Grundlage für Clients und Worker künftiger SDKs.
 
 ## Geltungsbereich {#scope}
 
 | Bereichsschlüssel | Bedeutung |
 | --- | --- |
-| `goal` | Protokollneutralität sichern, damit der Go-Prototyp und künftige TypeScript-, Java- und .NET-SDKs das veröffentlichte Übertragungsprotokoll nutzen können. |
+| `goal` | Protokollneutralität sichern, damit künftige TypeScript-, Java- und .NET-SDKs das veröffentlichte Übertragungsprotokoll nutzen können. |
 | `non_goal` | Ein breites offizielles SDK-Portfolio ausliefern. Das Angebot bleibt bewusst schmal und wächst nur bei belegter Nachfrage. |
 | `present_priority` | Python ist aktuell der wertvollste Nicht-PHP-Weg für bestehende Nutzer und erhält bei Gleichwertigkeitsnachweisen Vorrang. |
-| `future_posture` | Go hat einen zugelassenen Prototyp mit benannter Zuständigkeit. TypeScript, Java, .NET und andere Sprachen bleiben nachfragegetrieben. |
+| `future_posture` | TypeScript, Java, .NET und andere Sprachen bleiben nachfragegetrieben. |
 
 ## Richtlinie zum Umfang offizieller SDKs {#official-sdk-breadth-policy}
 
@@ -50,7 +50,7 @@ Das offizielle SDK-Angebot bleibt bewusst schmal:
 
 | Sprache | Ausrichtung | Veröffentlichtes Paket | Maßgeblicher Konformitätsnachweis |
 | --- | --- | --- | --- |
-| Go | `approved_prototype` | `go.durable-workflow.com/sdk`, siehe [Leitfaden zum Go-SDK](/docs/polyglot/go/) | [Vorschau der Go-Wiedergabe mit Versionsmarkern](pathname:///platform-conformance/go-replay-preview-scenarios.json) (`go_sdk_runtime`) · [Go-v0-Qualifizierungsplan](https://github.com/durable-workflow/sdk-go/issues/1) |
+| Go | `priority` | [`go.durable-workflow.com/sdk`](https://pkg.go.dev/go.durable-workflow.com/sdk), siehe [Leitfaden zum Go-SDK](/docs/polyglot/go/) | [`go_sdk_runtime_contract`](https://durable-workflow.github.io/platform-conformance/go-sdk-runtime-scenarios.json), Akteure `go_sdk_runtime`, `go_worker` und `go_sdk_client` |
 | PHP | `priority` | [`durable-workflow/sdk`](https://packagist.org/packages/durable-workflow/sdk) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), Akteure `sdk_php`, `php_sdk_client` und `php_worker` |
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json), Akteur `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), Akteure `rust_sdk`, `rust_worker` und `rust_sdk_client` |
@@ -58,9 +58,9 @@ Das offizielle SDK-Angebot bleibt bewusst schmal:
 | Java | `demand_driven` | Keines | Öffentliche Verträge müssen ohne Protokollneuentwurf in Java implementierbar bleiben. |
 | .NET | `demand_driven` | Keines | Öffentliche Verträge müssen ohne Protokollneuentwurf in .NET implementierbar bleiben. |
 
-Der Eintrag `approved_prototypes.go_sdk` dokumentiert die Laravel-Go-Version mit dauerhaft ausgeführten Workflows als Signal für die Nachfrage. Die Wartung von sdk-go umfasst die Qualifizierung. Die verknüpften Issues verfolgen vier Ergänzungen zum gemeinsamen Vertrag: Nutzdatenzuordnung, Verhaltensflags im Verlauf, gestaffelte Patch-Aktivierung und Identität kompilierter Definitionen.
+Der Eintrag `first_party.go_sdk` verweist auf die [Qualifizierung von Go v1.0.0](https://github.com/durable-workflow/sdk-go/issues/245). Seine Szenarien decken Kind-Workflows, Timer, Updates, Sagas und Aktivitätswiederherstellung im Zusammenspiel mit den anderen SDKs ab, dazu paarweise Fehler-Envelopes, Fehlerursachenketten, Wiederherstellung nach fehlgeschlagener Nutzdatendekodierung, den Worker-Lebenszyklus und versionsübergreifendes Replay. Der Eintrag verweist außerdem auf vier Ergänzungen zum gemeinsamen Vertrag: Nutzdatenzuordnung, Verhaltensflags im Verlauf, gestaffelte Patch-Aktivierung und Identität kompilierter Definitionen. Die Zuordnung `approved_prototypes` ist leer.
 
-Der JSON-Vertrag nennt die genauen `scenario_ids`, die die Abdeckung für `first_party.php_sdk`, `first_party.python_sdk` und `first_party.rust_sdk` bilden. Er erfasst das Laravel-Paket separat als `embedded_engines.php_workflow_engine`, mit Replay-Abdeckung unter dem Akteur `workflow_php_runtime`. Verbraucher können diese Kennungen direkt in den verknüpften Katalogen auflösen, ohne ein SDK-Repository zu klonen oder dessen Tests zu lesen.
+Der JSON-Vertrag nennt die genauen `scenario_ids`, die die Abdeckung für `first_party.go_sdk`, `first_party.php_sdk`, `first_party.python_sdk` und `first_party.rust_sdk` bilden. Er erfasst das Laravel-Paket separat als `embedded_engines.php_workflow_engine`, mit Replay-Abdeckung unter dem Akteur `workflow_php_runtime`. Verbraucher können diese Kennungen direkt in den verknüpften Katalogen auflösen, ohne ein SDK-Repository zu klonen oder dessen Tests zu lesen.
 
 Ein neues offizielles SDK wird nur ergänzt, wenn:
 

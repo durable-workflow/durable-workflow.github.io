@@ -136,7 +136,7 @@ Rust 单元从 crates.io 安装运行时场景清单声明的确切 `durable-wor
 
 这些重放场景 ID 和通过标准发布在 [`static/platform-conformance/replay-runtime-scenarios.json`](pathname:///platform-conformance/replay-runtime-scenarios.json)。
 
-[Go 重放预览目录](pathname:///platform-conformance/go-replay-preview-scenarios.json)定义了已完成历史和 worker 冷重启时的版本标记场景。Go v0.3.1 和 v0.4.0 在 Native Server 3.38.1 上通过了双向验证。该预览是稳定版重放类别的可选项。其余场景系列和跨运行时重放由 [Server #1476](https://github.com/durable-workflow/server/issues/1476) 跟踪。
+[Go SDK 目录](pathname:///platform-conformance/go-sdk-runtime-scenarios.json)为已安装的 Go SDK 定义了稳定的 `go_sdk_runtime_contract` 场景。这些场景覆盖与 PHP、Python 和 Rust SDK 交互的子工作流、定时器、更新、saga 和活动恢复，成对失败信封、失败原因链、负载解码恢复、Worker 生命周期，以及跨版本重放，包括完成后和 Worker 冷重启后的版本标记。Go v1.0.0 通过了所有场景。每个场景都链接了其运行器和记录的证据。跨运行时读取方由 [Server #1476](https://github.com/durable-workflow/server/issues/1476) 跟踪。
 
 `namespace_runtime_contract` 是稳定运行时场景类别。结果必须使用已发布产物，覆盖命名空间创建/更新/描述/列表、生命周期清理和重建、工作流可见性和变更隔离、PHP Worker 任务队列隔离、CLI 命名空间上下文和默认范围行为、SDK 命名空间选择对等性、搜索属性 schema 和值查询隔离、计划隔离、Waterline/操作人员范围可见性、明确的 Nexus 跨命名空间调用、保留名称拒绝及产品发现的结果记录路由。命名空间冒烟子集不符合契约，直到每个必需单元均记录为 `pass`、`fail`、`unsupported`、`not_covered` 或 `runner_blocked`，并链接发现。只有 `pass` 单元计入类别通过结果。
 

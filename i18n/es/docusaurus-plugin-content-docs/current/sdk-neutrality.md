@@ -1,7 +1,7 @@
 ---
 sidebar_position: 19
 title: Neutralidad de los SDK
-description: Contrato neutral respecto al lenguaje para el prototipo del SDK de Go y los futuros SDK de Durable Workflow.
+description: Contrato neutral respecto al lenguaje para los SDK de Go, PHP, Python y Rust y los futuros SDK de Durable Workflow.
 tags:
   - compatibility
   - protocols
@@ -53,16 +53,16 @@ un rediseño del protocolo.
 
 ## Por qué existe {#why-this-exists}
 
-Durable ofrece tres SDK independientes de primera parte: el paquete PHP `durable-workflow/sdk`, el paquete Python `durable_workflow` y el crate Rust `durable-workflow`. En cambio, el paquete PHP `durable-workflow/workflow` es el motor Laravel integrado congelado; no es el SDK PHP independiente del framework. Go cuenta con un prototipo de cliente y worker aprobado, con la conformidad aún pendiente. TypeScript, Java y .NET siguen dependiendo de la demanda. El protocolo de intercambio publicado sirve de base común para el prototipo de Go y los futuros SDK.
+Durable ofrece cuatro SDK independientes de primera parte: el módulo Go `go.durable-workflow.com/sdk`, el paquete PHP `durable-workflow/sdk`, el paquete Python `durable_workflow` y el crate Rust `durable-workflow`. En cambio, el paquete PHP `durable-workflow/workflow` es el motor Laravel integrado congelado; no es el SDK PHP independiente del framework. TypeScript, Java y .NET siguen dependiendo de la demanda. El protocolo de intercambio publicado sirve de base común para los clientes y workers de los futuros SDK.
 
 ## Alcance {#scope}
 
 | Clave de alcance | Significado |
 | --- | --- |
-| `goal` | Preservar la neutralidad del protocolo para que el prototipo de Go y los futuros SDK de TypeScript, Java y .NET puedan usar el protocolo publicado. |
+| `goal` | Preservar la neutralidad del protocolo para que los futuros SDK de TypeScript, Java y .NET puedan usar el protocolo publicado. |
 | `non_goal` | Publicar una amplia cartera de SDK oficiales. La variedad de SDK oficiales se mantiene limitada deliberadamente y crece solo cuando la demanda de adopción lo justifica. |
 | `present_priority` | Python es actualmente la opción no PHP de mayor valor para los usuarios existentes y se trata como interfaz prioritaria para la cobertura de paridad. |
-| `future_posture` | Go cuenta con un prototipo aprobado y un responsable. TypeScript, Java, .NET y otros lenguajes siguen dependiendo de la demanda. |
+| `future_posture` | TypeScript, Java, .NET y otros lenguajes siguen dependiendo de la demanda. |
 
 ## Política de variedad de SDK oficiales {#official-sdk-breadth-policy}
 
@@ -70,7 +70,7 @@ La gama de SDK oficiales se mantiene limitada deliberadamente:
 
 | Lenguaje | Criterio | Paquete publicado | Autoridad de conformidad |
 | --- | --- | --- | --- |
-| Go | `approved_prototype` | `go.durable-workflow.com/sdk`, consulta la [guía del SDK de Go](/docs/polyglot/go/) | [Vista previa de la reproducción de marcadores de versión en Go](pathname:///platform-conformance/go-replay-preview-scenarios.json) (`go_sdk_runtime`) · [Plan de cualificación de Go v0](https://github.com/durable-workflow/sdk-go/issues/1) |
+| Go | `priority` | [`go.durable-workflow.com/sdk`](https://pkg.go.dev/go.durable-workflow.com/sdk), consulta la [guía del SDK de Go](/docs/polyglot/go/) | [`go_sdk_runtime_contract`](https://durable-workflow.github.io/platform-conformance/go-sdk-runtime-scenarios.json), actores `go_sdk_runtime`, `go_worker` y `go_sdk_client` |
 | PHP | `priority` | [`durable-workflow/sdk`](https://packagist.org/packages/durable-workflow/sdk) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), actores `sdk_php`, `php_sdk_client` y `php_worker` |
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json), actor `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), actores `rust_sdk`, `rust_worker` y `rust_sdk_client` |
@@ -78,10 +78,11 @@ La gama de SDK oficiales se mantiene limitada deliberadamente:
 | Java | `demand_driven` | Ninguno | Los contratos públicos deben seguir siendo implementables en Java sin rediseñar el protocolo. |
 | .NET | `demand_driven` | Ninguno | Los contratos públicos deben seguir siendo implementables en .NET sin rediseñar el protocolo. |
 
-La entrada `approved_prototypes.go_sdk` registra la versión de Laravel Go con flujos de trabajo duraderos como señal de adopción. El equipo de mantenimiento de sdk-go se encarga de la cualificación. Los issues enlazados registran cuatro ampliaciones del contrato compartido: mapeo de datos, indicadores de comportamiento en el historial, activación gradual de parches e identidad de las definiciones compiladas.
+La entrada `first_party.go_sdk` enlaza la [cualificación de Go v1.0.0](https://github.com/durable-workflow/sdk-go/issues/245). Sus escenarios cubren workflows hijos, temporizadores, actualizaciones, sagas y recuperación de actividades con los demás SDK, sobres de fallo entre cada par de SDK, cadenas de causas de fallos, recuperación tras errores de decodificación de payloads, el ciclo de vida del worker y la reproducción entre versiones. La entrada también enlaza cuatro ampliaciones del contrato compartido: mapeo de datos, indicadores de comportamiento en el historial, activación gradual de parches e identidad de las definiciones compiladas. El mapa `approved_prototypes` está vacío.
 
 El contrato JSON enumera los `scenario_ids` exactos que constituyen la cobertura
-de `first_party.php_sdk`, `first_party.python_sdk` y `first_party.rust_sdk`.
+de `first_party.go_sdk`, `first_party.php_sdk`, `first_party.python_sdk` y
+`first_party.rust_sdk`.
 Registra el paquete Laravel por separado como
 `embedded_engines.php_workflow_engine`, con cobertura de reproducción bajo el
 actor `workflow_php_runtime`. Los consumidores pueden resolver directamente
