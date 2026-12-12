@@ -494,6 +494,40 @@ pub fn register_charge(worker: &mut Worker) {
 
 この SDK 上限は、Core の派生 summary 保存修正、他 SDK での提供、Server イメージの採用を証明しません。旧 worker では大きすぎる失敗を報告できない場合があります。[公開 source の方針](https://github.com/durable-workflow/sdk-rust/blob/dd58dd146f1337c3be24ad18fe65e3bb31d78b58/README.md#failure-report-limits)と[共通の失敗ガイド](../failures-and-recovery.md#rust-failure-report-limits)を参照してください。
 
+## アクティビティ失敗の原因 {#activity-failure-causes}
+
+Rust SDK **5.13.0** 以降では、アクティビティが失敗した理由をポータブルな原因のチェーンで報告できます。アクティビティが報告する `ActivityError` の下のソースチェーンに、直接の原因から順に `FailureCause` 値を置きます。
+
+```rust
+use durable_workflow::{ActivityError, Error, FailureCause};
+
+fn ledger_failure() -> Error {
+    ActivityError::new("ledger.limit_exceeded", "The ledger limit was exceeded")
+        .with_source(
+            FailureCause::new("ledger.storage_busy", "Storage busy")
+                .with_source(FailureCause::new("ledger.connection_reset", "Connection reset")),
+        )
+        .into()
+}
+```
+
+ワークフローコードは `ActivityFailure::causes()` で読み取ります。これは `failure_type` と `message` を持つ `ActivityFailureCause` 値を返します。
+
+```rust
+match ctx.activity("ledger.post", json!([entry])).await {
+    Err(Error::ActivityFailed(failure)) => {
+        for cause in failure.causes() {
+            tracing::info!(cause_type = cause.failure_type, message = cause.message, "activity failure cause");
+        }
+    }
+    other => { /* handle the result or another error */ }
+}
+```
+
+ワーカーは、登録レスポンスが `activity_failure_cause_chain` ケイパビリティを通知した場合にだけ原因を送信します。これには `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` を設定したネイティブ Server 3.54.0 以降が必要です。ローカルアクティビティは原因を送信しません。リストは、`FailureCause` でない最初のリンクと、通知された上限に収まらない最初の原因で終わります。文字列が切り詰められたり省略されたりすることはありません。Server がリストを拒否した場合、ワーカーは原因のテキストを含めずに拒否をログに記録し、同じ失敗を原因なしでもう一度報告します。原因によって、報告される型、詳細、`non_retryable` フラグ、再試行の判断が変わることはありません。
+
+ワークフローワーカーは `activity_failure_cause_chain_reader` を登録します。Server の設定をオンにする前に更新してください。原因を保持する実行はポータブルエンベロープとしてのみエクスポートされます。`Client::export_portable_workflow_history(workflow_id, run_id, signing_key)` がこれを要求して検証し、`WorkflowHistory::from_portable_export` がリプレイします。このような実行では、`Client::export_workflow_history` は `409 history_export_portable_envelope_required` を受け取ります。 展開の順序は[アクティビティ失敗の原因チェーン](../failures-and-recovery.md#activity-failure-cause-chains)を参照してください。
+
 ## アクティビティ再試行のバックオフ {#activity-retry-backoff}
 
 Native Server 3.35.0 以降では、start-to-close、schedule-to-close、ハートビートのタイムアウトがない新規リモートアクティビティに、試行ごとに 1 時間の期限が適用されます。[名前空間の設定と期限のルール](./activity-options.md#default-remote-activity-deadline)を参照してください。

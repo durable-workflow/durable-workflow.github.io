@@ -796,6 +796,37 @@ mehr aktuelle Ausführung mit `historical_run_command_rejected`.
 - **Registrierungsfehler.** `*worker.RegistrationError` nennt die
   kollidierenden Registrierungsstellen.
 
+## Ursachen von Aktivitätsfehlern {#activity-failure-causes}
+
+Ab v1.0.0 kann eine Aktivität mit einer Kette portabler Ursachen melden, warum sie fehlgeschlagen ist. Setzen Sie ein `*dw.FailureCause` als `Cause` des `ApplicationError`, den die Aktivität zurückgibt, und verketten Sie weitere Ursachen über dessen eigenes `Cause`, die unmittelbare Ursache zuerst:
+
+```go
+return dw.Unit{}, &dw.ApplicationError{
+	Type:    "ledger.limit_exceeded",
+	Message: "The ledger limit was exceeded",
+	Cause: &dw.FailureCause{
+		Type:    "ledger.storage_busy",
+		Message: "Storage busy",
+		Cause:   &dw.FailureCause{Type: "ledger.connection_reset", Message: "Connection reset"},
+	},
+}
+```
+
+Workflow-Code liest sie aus `ActivityError.Causes`:
+
+```go
+var activityErr *dw.ActivityError
+if errors.As(err, &activityErr) {
+	for _, cause := range activityErr.Causes {
+		ctx.Logger().Info("activity failure cause", "type", cause.Type, "message", cause.Message)
+	}
+}
+```
+
+Der Worker sendet Ursachen nur, wenn seine Registrierungsantwort die Fähigkeit `activity_failure_cause_chain` ankündigt. Dafür ist der native Server 3.54.0 oder neuer mit `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` nötig. Ein Worker mit Payload-Protector sendet keine. Die Liste endet am ersten Glied, das kein `*dw.FailureCause` ist, auch an einem `fmt.Errorf`-Wrapper oder einem `errors.Join`, und an der ersten Ursache, die nicht in die angekündigten Grenzen passt. Zeichenketten werden nie gekürzt oder abgeschnitten. Lehnt der Server die Liste ab, protokolliert der Worker die Ablehnung ohne den Ursachentext und meldet denselben Fehler noch einmal ohne Ursachen. Ursachen ändern nie den gemeldeten Typ, die Details oder die Wiederholungsentscheidung.
+
+Workflow-Worker registrieren `activity_failure_cause_chain_reader`. Aktualisieren Sie sie, bevor Sie die Server-Einstellung einschalten. Ein Lauf mit gespeicherten Ursachen wird nur als portabler Umschlag exportiert: `handle.ExportPortableHistory(ctx, client.PortableHistoryOptions{})` fordert ihn an und prüft ihn, und `worker.ReplayExport` spielt ihn ab. Die Einführungsreihenfolge beschreibt [Ursachenketten von Aktivitätsfehlern](../failures-and-recovery.md#activity-failure-cause-chains).
+
 ## Nutzlastschutz {#payload-protection}
 
 Der Nutzlastschutz versiegelt Geschäftswerte mit Schlüsseln, die Ihre

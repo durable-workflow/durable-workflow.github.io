@@ -1558,6 +1558,34 @@ class PlaceOrderWorkflow:
 
 Bei der Eingabe `{"id": "order-123", "amount": 0}` schlägt die Aktivität einmal fehl und der Workflow schließt normal mit `status: rejected` ab. Behandeln Sie nur den vorgesehenen fachlichen Fehler; das Beispiel löst andere Fehler erneut aus. Fahren Sie mit weiteren dauerhaften Schritten fort, wenn der Geschäftsablauf es erfordert. Ein unbehandelter `ActivityFailed` lässt den Workflow scheitern. Eine erhaltene Python-Ursache bedeutet weder, dass die Wiederholungsrichtlinie die Kette prüft, noch dass jedes SDK dasselbe Ursachenobjekt bereitstellt.
 
+### Ursachen von Aktivitätsfehlern {#activity-failure-causes}
+
+Python SDK **2.45.0** und neuer kann mit einer Kette portabler Ursachen melden, warum eine Aktivität fehlgeschlagen ist. Verketten Sie `FailureCause`-Einträge mit `raise ... from` unter der `ActivityFailure`, die unmittelbare Ursache zuerst:
+
+```python
+from durable_workflow import ActivityFailure, FailureCause
+
+busy = FailureCause(
+    "ledger.storage_busy", "Storage busy",
+    cause=FailureCause("ledger.connection_reset", "Connection reset"),
+)
+raise ActivityFailure("ledger.limit_exceeded", "The ledger limit was exceeded") from busy
+```
+
+Workflow-Code liest sie aus `ActivityFailed.causes`, einem Tupel von `ActivityFailureCause`-Werten mit `failure_type` und `message`:
+
+```python
+try:
+    yield ctx.schedule_activity("post-ledger", [entry])
+except ActivityFailed as error:
+    for cause in error.causes:  # immediate cause first
+        reasons.append(f"{cause.failure_type}: {cause.message}")
+```
+
+Der Worker sendet Ursachen nur, wenn der Server die Fähigkeit `activity_failure_cause_chain` ankündigt. Dafür ist der native Server 3.54.0 oder neuer mit `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` nötig. Die Liste endet am ersten Glied, das keine `FailureCause` ist, und an der ersten Ursache, die nicht in die angekündigten Grenzen passt. Zeichenketten werden nie gekürzt oder abgeschnitten. Lehnt der Server die Liste ab, meldet der Worker denselben Fehler noch einmal ohne Ursachen. Ursachen ändern nie den gemeldeten Typ, das Kennzeichen `non_retryable`, die Details oder die Wiederholungsentscheidung. Den Typ einer Ursache in `non_retryable_error_types` aufzunehmen, hat daher keine Wirkung.
+
+Workflow-Worker registrieren `activity_failure_cause_chain_reader`. Aktualisieren Sie sie, bevor Sie die Server-Einstellung einschalten. Ein Lauf mit gespeicherten Ursachen wird nur als portabler Umschlag exportiert: `client.export_portable_history(workflow_id, run_id)` fordert ihn an und prüft ihn, und `Replayer.replay()` spielt ihn ab. `export_history()` löst für einen solchen Lauf `PortableHistoryExportRequired` aus. Die Einführungsreihenfolge beschreibt [Ursachenketten von Aktivitätsfehlern](../failures-and-recovery.md#activity-failure-cause-chains).
+
 ### Synchrone und asynchrone Aktivitäten {#activity-execution}
 
 Gewöhnliche entfernte `def`-Aktivitäten laufen in einem eigenen Threadpool,

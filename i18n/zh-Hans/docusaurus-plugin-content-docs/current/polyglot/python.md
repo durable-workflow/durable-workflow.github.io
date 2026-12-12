@@ -1246,6 +1246,34 @@ class PlaceOrderWorkflow:
 
 输入 `{"id": "order-123", "amount": 0}` 时，活动失败一次，工作流随后以 `status: rejected` 正常完成。只处理预期的业务失败；示例会重新抛出其他失败。业务流程需要时，可以继续执行后续持久步骤。未捕获的 `ActivityFailed` 会使工作流失败。保留 Python 原因不代表重试策略会检查该异常链，也不代表所有 SDK 都暴露完全相同的原因对象。
 
+### 活动失败原因 {#activity-failure-causes}
+
+Python SDK **2.45.0** 及更高版本可以用一条可移植原因链报告活动失败的原因。使用 `raise ... from` 将 `FailureCause` 记录串联在 `ActivityFailure` 之下，直接原因在前：
+
+```python
+from durable_workflow import ActivityFailure, FailureCause
+
+busy = FailureCause(
+    "ledger.storage_busy", "Storage busy",
+    cause=FailureCause("ledger.connection_reset", "Connection reset"),
+)
+raise ActivityFailure("ledger.limit_exceeded", "The ledger limit was exceeded") from busy
+```
+
+工作流代码从 `ActivityFailed.causes` 读取它们，这是一个由带有 `failure_type` 和 `message` 的 `ActivityFailureCause` 值组成的元组：
+
+```python
+try:
+    yield ctx.schedule_activity("post-ledger", [entry])
+except ActivityFailed as error:
+    for cause in error.causes:  # immediate cause first
+        reasons.append(f"{cause.failure_type}: {cause.message}")
+```
+
+只有当 Server 通告了 `activity_failure_cause_chain` 能力时，worker 才会发送原因。这需要启用 `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` 的原生 Server 3.54.0 或更高版本。列表在第一个不是 `FailureCause` 的环节处结束，也在第一个超出通告限制的原因处结束。字符串从不被修剪或截断。如果 Server 拒绝该列表，worker 会不带原因再报告一次同一个失败。原因从不改变所报告的类型、`non_retryable` 标志、详情或重试决定，因此把原因类型列入 `non_retryable_error_types` 没有效果。
+
+工作流 worker 会注册 `activity_failure_cause_chain_reader`。请在开启 Server 设置之前升级它们。保留原因的运行只能以可移植信封导出：`client.export_portable_history(workflow_id, run_id)` 会请求并校验它，`Replayer.replay()` 会重放它。对于这样的运行，`export_history()` 会抛出 `PortableHistoryExportRequired`。 推出顺序请参阅[活动失败原因链](../failures-and-recovery.md#activity-failure-cause-chains)。
+
 ### 同步与异步活动 {#activity-execution}
 
 普通的远程 `def` 活动在专用线程池中执行，线程数受 `max_concurrent_activity_tasks` 限制。

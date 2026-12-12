@@ -587,6 +587,40 @@ Los fallos locales se acotan antes de que los observe el workflow, incluida la n
 
 Estos límites SDK no demuestran una corrección del almacenamiento de resúmenes de Core, entrega de otro SDK ni adopción en imágenes Server. Los workers antiguos aún pueden no reportar un fallo excesivo. Consulta la [política en el source publicado](https://github.com/durable-workflow/sdk-rust/blob/dd58dd146f1337c3be24ad18fe65e3bb31d78b58/README.md#failure-report-limits) y la [guía común](../failures-and-recovery.md#rust-failure-report-limits).
 
+## Causas de fallos de actividad {#activity-failure-causes}
+
+Rust SDK **5.13.0** y posteriores pueden informar por qué falló una actividad con una cadena de causas portables. Coloca valores `FailureCause` en la cadena de source bajo el `ActivityError` que informa la actividad, primero la causa inmediata:
+
+```rust
+use durable_workflow::{ActivityError, Error, FailureCause};
+
+fn ledger_failure() -> Error {
+    ActivityError::new("ledger.limit_exceeded", "The ledger limit was exceeded")
+        .with_source(
+            FailureCause::new("ledger.storage_busy", "Storage busy")
+                .with_source(FailureCause::new("ledger.connection_reset", "Connection reset")),
+        )
+        .into()
+}
+```
+
+El código de workflow las lee con `ActivityFailure::causes()`, que devuelve valores `ActivityFailureCause` con `failure_type` y `message`:
+
+```rust
+match ctx.activity("ledger.post", json!([entry])).await {
+    Err(Error::ActivityFailed(failure)) => {
+        for cause in failure.causes() {
+            tracing::info!(cause_type = cause.failure_type, message = cause.message, "activity failure cause");
+        }
+    }
+    other => { /* handle the result or another error */ }
+}
+```
+
+El worker envía causas solo cuando su respuesta de registro anuncia la capacidad `activity_failure_cause_chain`, que requiere el Server nativo 3.54.0 o posterior con `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. Las actividades locales nunca envían causas. La lista termina en el primer eslabón que no es una `FailureCause` y en la primera causa que no cabe en los límites anunciados. Las cadenas nunca se recortan ni se truncan. Si el Server rechaza la lista, el worker registra el rechazo sin el texto de las causas e informa el mismo fallo una vez más sin causas. Las causas nunca cambian el tipo informado, los detalles, la marca `non_retryable` ni la decisión de reintento.
+
+Los workers de workflow registran `activity_failure_cause_chain_reader`. Actualízalos antes de activar el ajuste del Server. Una ejecución que guarda causas solo se exporta como sobre portable: `Client::export_portable_workflow_history(workflow_id, run_id, signing_key)` lo solicita y lo verifica, y `WorkflowHistory::from_portable_export` lo reproduce. `Client::export_workflow_history` recibe `409 history_export_portable_envelope_required` para una ejecución así. Consulta el orden de despliegue en [Cadenas de causas de fallos de actividad](../failures-and-recovery.md#activity-failure-cause-chains).
+
 ## Backoff de reintentos de actividades {#activity-retry-backoff}
 
 Desde Native Server 3.35.0, las actividades remotas recién programadas sin plazo de inicio a fin, de programación a fin ni de heartbeat tienen un plazo predeterminado de una hora por intento. Consulta la [configuración del namespace y las reglas de plazos](./activity-options.md#default-remote-activity-deadline).

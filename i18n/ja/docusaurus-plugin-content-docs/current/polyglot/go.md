@@ -707,6 +707,37 @@ receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplica
   いずれかである `*client.Error` を返します。
 - **登録のエラー。** `*worker.RegistrationError` は衝突している登録箇所を示します。
 
+## アクティビティ失敗の原因 {#activity-failure-causes}
+
+v1.0.0 以降、アクティビティはポータブルな原因のチェーンで失敗の理由を報告できます。アクティビティが返す `ApplicationError` の `Cause` に `*dw.FailureCause` を設定し、さらに原因がある場合はその `Cause` を通して、直接の原因から順にチェーンします。
+
+```go
+return dw.Unit{}, &dw.ApplicationError{
+	Type:    "ledger.limit_exceeded",
+	Message: "The ledger limit was exceeded",
+	Cause: &dw.FailureCause{
+		Type:    "ledger.storage_busy",
+		Message: "Storage busy",
+		Cause:   &dw.FailureCause{Type: "ledger.connection_reset", Message: "Connection reset"},
+	},
+}
+```
+
+ワークフローコードは `ActivityError.Causes` から読み取ります。
+
+```go
+var activityErr *dw.ActivityError
+if errors.As(err, &activityErr) {
+	for _, cause := range activityErr.Causes {
+		ctx.Logger().Info("activity failure cause", "type", cause.Type, "message", cause.Message)
+	}
+}
+```
+
+ワーカーは、登録レスポンスが `activity_failure_cause_chain` ケイパビリティを通知した場合にだけ原因を送信します。これには `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` を設定したネイティブ Server 3.54.0 以降が必要です。ペイロードプロテクターを持つワーカーは送信しません。リストは、`fmt.Errorf` のラッパーや `errors.Join` を含め、`*dw.FailureCause` でない最初のリンクと、通知された上限に収まらない最初の原因で終わります。文字列が切り詰められたり省略されたりすることはありません。Server がリストを拒否した場合、ワーカーは原因のテキストを含めずに拒否をログに記録し、同じ失敗を原因なしでもう一度報告します。原因によって、報告される型、詳細、再試行の判断が変わることはありません。
+
+ワークフローワーカーは `activity_failure_cause_chain_reader` を登録します。Server の設定をオンにする前に更新してください。原因を保持する実行はポータブルエンベロープとしてのみエクスポートされます。`handle.ExportPortableHistory(ctx, client.PortableHistoryOptions{})` がこれを要求して検証し、`worker.ReplayExport` がリプレイします。 展開の順序は[アクティビティ失敗の原因チェーン](../failures-and-recovery.md#activity-failure-cause-chains)を参照してください。
+
 ## ペイロード保護 {#payload-protection}
 
 ペイロード保護は、アプリケーションが保持する鍵で業務上の値を暗号化するため、Server とその運用者が

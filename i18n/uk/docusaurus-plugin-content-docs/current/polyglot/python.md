@@ -1512,6 +1512,34 @@ class PlaceOrderWorkflow:
 
 Для аргументу `{"id": "order-123", "amount": 0}` activity помиляється один раз, а workflow нормально завершується зі `status: rejected`. Обробляйте лише потрібну бізнесову помилку; приклад повторно піднімає інші помилки. За потреби продовжуйте іншими довговічними кроками. Необроблений `ActivityFailed` завершує workflow з помилкою. Збереження причини Python не означає, що політика повторів аналізує цей ланцюжок або що кожний SDK надає однаковий об’єкт причини.
 
+### Причини збоїв активностей {#activity-failure-causes}
+
+Python SDK **2.45.0** і новіші можуть повідомити, чому активність завершилася збоєм, за допомогою ланцюжка переносних причин. Додавайте записи `FailureCause` під `ActivityFailure` через `raise ... from`, починаючи з безпосередньої причини:
+
+```python
+from durable_workflow import ActivityFailure, FailureCause
+
+busy = FailureCause(
+    "ledger.storage_busy", "Storage busy",
+    cause=FailureCause("ledger.connection_reset", "Connection reset"),
+)
+raise ActivityFailure("ledger.limit_exceeded", "The ledger limit was exceeded") from busy
+```
+
+Код workflow читає їх з `ActivityFailed.causes`, кортежу значень `ActivityFailureCause` з `failure_type` і `message`:
+
+```python
+try:
+    yield ctx.schedule_activity("post-ledger", [entry])
+except ActivityFailed as error:
+    for cause in error.causes:  # immediate cause first
+        reasons.append(f"{cause.failure_type}: {cause.message}")
+```
+
+Воркер надсилає причини лише тоді, коли Server оголошує можливість `activity_failure_cause_chain`. Для цього потрібен нативний Server 3.54.0 або новіший з `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. Список закінчується на першій ланці, яка не є `FailureCause`, і на першій причині, що не вміщується в оголошені межі. Рядки ніколи не обрізаються й не скорочуються. Якщо Server відхиляє список, воркер ще раз повідомляє той самий збій без причин. Причини ніколи не змінюють повідомлений тип, позначку `non_retryable`, деталі чи рішення щодо повторної спроби, тому додавання типу причини до `non_retryable_error_types` не має ефекту.
+
+Workflow-воркери реєструють `activity_failure_cause_chain_reader`. Оновіть їх, перш ніж вмикати налаштування Server. Запуск із збереженими причинами експортується лише як переносний конверт: `client.export_portable_history(workflow_id, run_id)` запитує й перевіряє його, а `Replayer.replay()` відтворює. Для такого запуску `export_history()` викидає `PortableHistoryExportRequired`. Порядок розгортання описано в розділі [Ланцюжки причин збоїв активностей](../failures-and-recovery.md#activity-failure-cause-chains).
+
 ### Синхронні та асинхронні активності {#activity-execution}
 
 Звичайні віддалені активності з `def` виконуються в окремому пулі потоків,

@@ -167,9 +167,8 @@ Native also reads settings outside the PHP contract:
   to the PHP contract.
 - Native-only settings such as `DW_WORKER_LEASE_CREDENTIAL`,
   `DW_WORKER_REGISTRATION_RETENTION_SECONDS`, `DW_HTTP_ACCESS_LOG`,
-  `DW_HTTP_BODY_READ_TIMEOUT_SECONDS`, `DW_TRANSITION_RUN_SNAPSHOT`,
-  `DW_ACTIVITY_FAILURE_CAUSES_ENABLED` and the history warning and fan-out
-  thresholds. The
+  `DW_HTTP_BODY_READ_TIMEOUT_SECONDS`, `DW_TRANSITION_RUN_SNAPSHOT` and the
+  history warning and fan-out thresholds. The
   [Server environment variable reference](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#environment-variable-reference)
   gives every setting native reads, refuses or ignores.
 - `DW_VIEWER_TOKEN`: a read-only `viewer` token. It must differ from every
@@ -181,6 +180,13 @@ Native also reads settings outside the PHP contract:
   `DW_WATERLINE_ENV_NAME` and `DW_WATERLINE_ENV_COLOR` (legacy
   `WATERLINE_ENV_NAME` and `WATERLINE_ENV_COLOR`): the
   [built-in Waterline UI](/docs/monitoring#built-in-waterline), from 3.52.1.
+- `DW_ACTIVITY_FAILURE_CAUSES_ENABLED` (default `false`, from 3.54.0): `true`
+  or `1` admits a cause chain on remote activity failure reports and
+  advertises the `activity_failure_cause_chain` capability. Any value other
+  than `true`, `false`, `1` or `0` refuses startup. Turning it off keeps retained
+  chains and their reader restriction. See
+  [Activity failure cause chains](/docs/failures-and-recovery#activity-failure-cause-chains)
+  for the rollout order.
 
 
 ## How Changes Take Effect

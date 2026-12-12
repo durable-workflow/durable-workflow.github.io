@@ -633,6 +633,40 @@ Les échecs locaux sont bornés avant leur observation par le workflow, normalis
 
 Ces limites SDK ne prouvent pas une correction du stockage des résumés Core, la livraison d’un autre SDK ou l’adoption dans une image Server. Les anciens workers peuvent encore ne pas transmettre un échec excessif. Voir la [politique du source publié](https://github.com/durable-workflow/sdk-rust/blob/dd58dd146f1337c3be24ad18fe65e3bb31d78b58/README.md#failure-report-limits) et le [guide commun](../failures-and-recovery.md#rust-failure-report-limits).
 
+## Causes des échecs d’activité {#activity-failure-causes}
+
+Rust SDK **5.13.0** et ultérieur peut signaler pourquoi une activité a échoué avec une chaîne de causes portables. Placez des valeurs `FailureCause` dans la chaîne de sources sous l’`ActivityError` que signale l’activité, la cause immédiate en premier :
+
+```rust
+use durable_workflow::{ActivityError, Error, FailureCause};
+
+fn ledger_failure() -> Error {
+    ActivityError::new("ledger.limit_exceeded", "The ledger limit was exceeded")
+        .with_source(
+            FailureCause::new("ledger.storage_busy", "Storage busy")
+                .with_source(FailureCause::new("ledger.connection_reset", "Connection reset")),
+        )
+        .into()
+}
+```
+
+Le code de workflow les lit avec `ActivityFailure::causes()`, qui renvoie des valeurs `ActivityFailureCause` avec `failure_type` et `message` :
+
+```rust
+match ctx.activity("ledger.post", json!([entry])).await {
+    Err(Error::ActivityFailed(failure)) => {
+        for cause in failure.causes() {
+            tracing::info!(cause_type = cause.failure_type, message = cause.message, "activity failure cause");
+        }
+    }
+    other => { /* handle the result or another error */ }
+}
+```
+
+Le worker n’envoie des causes que lorsque sa réponse d’enregistrement annonce la capacité `activity_failure_cause_chain`, ce qui nécessite le Server natif 3.54.0 ou ultérieur avec `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. Les activités locales n’envoient jamais de causes. La liste s’arrête au premier maillon qui n’est pas une `FailureCause` et à la première cause qui ne tient pas dans les limites annoncées. Les chaînes ne sont jamais rognées ni tronquées. Si le Server refuse la liste, le worker journalise le refus sans le texte des causes et signale le même échec une fois de plus sans causes. Les causes ne changent jamais le type signalé, les détails, l’indicateur `non_retryable` ni la décision de nouvelle tentative.
+
+Les workers de workflow enregistrent `activity_failure_cause_chain_reader`. Mettez-les à niveau avant d’activer le réglage du Server. Une exécution qui conserve des causes ne s’exporte que sous forme d’enveloppe portable : `Client::export_portable_workflow_history(workflow_id, run_id, signing_key)` la demande et la vérifie, et `WorkflowHistory::from_portable_export` la rejoue. `Client::export_workflow_history` reçoit `409 history_export_portable_envelope_required` pour une telle exécution. L’ordre de déploiement est décrit dans [Chaînes de causes des échecs d’activité](../failures-and-recovery.md#activity-failure-cause-chains).
+
 ## Backoff des nouvelles tentatives d’activité {#activity-retry-backoff}
 
 Depuis Native Server 3.35.0, les activités distantes nouvellement planifiées sans délai start-to-close, schedule-to-close ou de heartbeat disposent d’une heure par tentative. Consultez les [règles de délai et le paramètre de namespace](./activity-options.md#default-remote-activity-deadline).

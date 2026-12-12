@@ -94,7 +94,7 @@ Le natif lit aussi des paramètres hors du contrat PHP :
 - `DW_RUST_EXPERIMENTAL` : requis à `1` uniquement par les builds de développement sans version de release. Les images de release n’en ont pas besoin.
 - `DW_UPGRADE_BACKUP_FINGERPRINT` et `DW_RUST_UPGRADE_QUEUE_*` : entrées de la [reprise native](%%artifact.serverTakeoverRunbookUrl%%) à sens unique d’une base PHP, qualifiée sur l’image publiée 3.0.4 dans le périmètre indiqué par le runbook.
 - `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` (ancien nom `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`) : appliqué avant même son ajout au contrat PHP.
-- Des paramètres propres au natif, comme `DW_WORKER_LEASE_CREDENTIAL`, `DW_WORKER_REGISTRATION_RETENTION_SECONDS`, `DW_HTTP_ACCESS_LOG`, `DW_HTTP_BODY_READ_TIMEOUT_SECONDS`, `DW_TRANSITION_RUN_SNAPSHOT`, `DW_ACTIVITY_FAILURE_CAUSES_ENABLED`, ainsi que les seuils d’avertissement et de fan-out de l’historique. La [référence des variables d’environnement du Server](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#environment-variable-reference) donne chaque paramètre que le natif lit, refuse ou ignore.
+- Des paramètres propres au natif, comme `DW_WORKER_LEASE_CREDENTIAL`, `DW_WORKER_REGISTRATION_RETENTION_SECONDS`, `DW_HTTP_ACCESS_LOG`, `DW_HTTP_BODY_READ_TIMEOUT_SECONDS`, `DW_TRANSITION_RUN_SNAPSHOT`, ainsi que les seuils d’avertissement et de fan-out de l’historique. La [référence des variables d’environnement du Server](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#environment-variable-reference) donne chaque paramètre que le natif lit, refuse ou ignore.
 - `DW_VIEWER_TOKEN` : un jeton `viewer` en lecture seule. Il doit différer de tous
   les autres jetons.
 - `DW_WATERLINE_ENABLED` (par défaut `false`), `DW_WATERLINE_PATH` (par défaut
@@ -104,6 +104,7 @@ Le natif lit aussi des paramètres hors du contrat PHP :
   `DW_WATERLINE_ENV_NAME` et `DW_WATERLINE_ENV_COLOR` (anciens noms
   `WATERLINE_ENV_NAME` et `WATERLINE_ENV_COLOR`) : l’[interface Waterline
   intégrée](/docs/monitoring#built-in-waterline), à partir de 3.52.1.
+- `DW_ACTIVITY_FAILURE_CAUSES_ENABLED` (par défaut `false`, depuis 3.54.0) : `true` ou `1` admet une chaîne de causes dans les rapports d’échec d’activités distantes et annonce la capacité `activity_failure_cause_chain`. Toute valeur autre que `true`, `false`, `1` ou `0` empêche le démarrage. Le désactiver conserve les chaînes enregistrées et leur restriction aux lecteurs. L’ordre de déploiement est décrit dans [Chaînes de causes des échecs d’activité](/docs/failures-and-recovery#activity-failure-cause-chains).
 
 ## Prise en compte des modifications {#how-changes-take-effect}
 

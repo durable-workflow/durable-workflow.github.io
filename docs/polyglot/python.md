@@ -1599,6 +1599,34 @@ class PlaceOrderWorkflow:
 
 For input `{"id": "order-123", "amount": 0}`, the activity fails once and the workflow completes normally with `status: rejected`. Handle only the business failure you intend to handle; the example rethrows other failures. Continue with further durable steps if your business flow requires them. An uncaught `ActivityFailed` fails the workflow. Preserving a Python cause does not mean retry policy examines that chain or that every SDK exposes an identical cause object.
 
+### Activity failure causes {#activity-failure-causes}
+
+Python SDK **2.45.0** and later can report why an activity failed with a chain of portable causes. Chain `FailureCause` records below the `ActivityFailure` with `raise ... from`, immediate cause first:
+
+```python
+from durable_workflow import ActivityFailure, FailureCause
+
+busy = FailureCause(
+    "ledger.storage_busy", "Storage busy",
+    cause=FailureCause("ledger.connection_reset", "Connection reset"),
+)
+raise ActivityFailure("ledger.limit_exceeded", "The ledger limit was exceeded") from busy
+```
+
+Workflow code reads them from `ActivityFailed.causes`, a tuple of `ActivityFailureCause` values with `failure_type` and `message`:
+
+```python
+try:
+    yield ctx.schedule_activity("post-ledger", [entry])
+except ActivityFailed as error:
+    for cause in error.causes:  # immediate cause first
+        reasons.append(f"{cause.failure_type}: {cause.message}")
+```
+
+The worker sends causes only when the Server advertises the `activity_failure_cause_chain` capability, which needs native Server 3.54.0 or later with `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. The list stops at the first link that is not a `FailureCause`, and at the first cause that does not fit the advertised bounds. Strings are never trimmed or truncated. If the Server refuses the list, the worker reports the same failure once more without causes. Causes never change the reported type, `non_retryable` flag, details or retry decision, so listing a cause type in `non_retryable_error_types` has no effect.
+
+Workflow workers register `activity_failure_cause_chain_reader`. Upgrade them before turning the Server setting on. A run that retains causes exports only as the portable envelope: `client.export_portable_history(workflow_id, run_id)` requests and verifies it, and `Replayer.replay()` replays it. `export_history()` raises `PortableHistoryExportRequired` for such a run. See [Activity failure cause chains](../failures-and-recovery.md#activity-failure-cause-chains) for the rollout order.
+
 ### Synchronous and asynchronous activities {#activity-execution}
 
 Ordinary `def` remote activities run in a dedicated thread pool bounded by

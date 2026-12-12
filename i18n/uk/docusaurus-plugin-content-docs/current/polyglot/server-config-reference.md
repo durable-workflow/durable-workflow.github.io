@@ -139,7 +139,7 @@ worker і кількість workers. [Допуск черги завдань](/
 - `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` (застаріла назва
   `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`): враховується ще до її
   додавання до контракту PHP.
-- Лише нативні налаштування, як-от `DW_WORKER_LEASE_CREDENTIAL`, `DW_WORKER_REGISTRATION_RETENTION_SECONDS`, `DW_HTTP_ACCESS_LOG`, `DW_HTTP_BODY_READ_TIMEOUT_SECONDS`, `DW_TRANSITION_RUN_SNAPSHOT`, `DW_ACTIVITY_FAILURE_CAUSES_ENABLED`, а також пороги попереджень і fan-out для історії. [Довідник змінних середовища Server](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#environment-variable-reference) наводить кожне налаштування, яке нативний Server читає, відхиляє чи ігнорує.
+- Лише нативні налаштування, як-от `DW_WORKER_LEASE_CREDENTIAL`, `DW_WORKER_REGISTRATION_RETENTION_SECONDS`, `DW_HTTP_ACCESS_LOG`, `DW_HTTP_BODY_READ_TIMEOUT_SECONDS`, `DW_TRANSITION_RUN_SNAPSHOT`, а також пороги попереджень і fan-out для історії. [Довідник змінних середовища Server](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#environment-variable-reference) наводить кожне налаштування, яке нативний Server читає, відхиляє чи ігнорує.
 - `DW_VIEWER_TOKEN`: токен `viewer` лише для читання. Він має відрізнятися
   від усіх інших токенів.
 - `DW_WATERLINE_ENABLED` (типово `false`), `DW_WATERLINE_PATH` (типово
@@ -149,6 +149,7 @@ worker і кількість workers. [Допуск черги завдань](/
   `DW_WATERLINE_ENV_NAME` і `DW_WATERLINE_ENV_COLOR` (застарілі назви
   `WATERLINE_ENV_NAME` і `WATERLINE_ENV_COLOR`):
   [UI Waterline у складі Server](/docs/monitoring#built-in-waterline),
+- `DW_ACTIVITY_FAILURE_CAUSES_ENABLED` (за замовчуванням `false`, з 3.54.0): `true` або `1` приймає ланцюжок причин у звітах про збої віддалених активностей і оголошує можливість `activity_failure_cause_chain`. З будь-яким значенням, крім `true`, `false`, `1` або `0`, Server не запускається. Після вимкнення збережені ланцюжки та обмеження щодо читачів залишаються. Порядок розгортання описано в розділі [Ланцюжки причин збоїв активностей](/docs/failures-and-recovery#activity-failure-cause-chains).
   починаючи з 3.52.1.
 
 ## Як застосовуються зміни {#how-changes-take-effect}

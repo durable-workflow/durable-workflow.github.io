@@ -553,6 +553,37 @@ receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplica
 - **客户端错误。** 失败的请求返回 `*client.Error`，其中包含 `Operation`、`Endpoint`、`Code`、`StatusCode`，以及可能存在的 `RetryAfterSeconds`。运行未完成时，`Result` 返回一个 `*client.Error`，其 `Code` 为 `failed`、`cancelled` 或 `terminated`。
 - **注册错误。** `*worker.RegistrationError` 会指出发生冲突的注册位置。
 
+## 活动失败原因 {#activity-failure-causes}
+
+从 v1.0.0 起，活动可以用一条可移植原因链报告失败的原因。将 `*dw.FailureCause` 设为活动返回的 `ApplicationError` 的 `Cause`，并通过它自身的 `Cause` 串联更多原因，直接原因在前：
+
+```go
+return dw.Unit{}, &dw.ApplicationError{
+	Type:    "ledger.limit_exceeded",
+	Message: "The ledger limit was exceeded",
+	Cause: &dw.FailureCause{
+		Type:    "ledger.storage_busy",
+		Message: "Storage busy",
+		Cause:   &dw.FailureCause{Type: "ledger.connection_reset", Message: "Connection reset"},
+	},
+}
+```
+
+工作流代码从 `ActivityError.Causes` 读取它们：
+
+```go
+var activityErr *dw.ActivityError
+if errors.As(err, &activityErr) {
+	for _, cause := range activityErr.Causes {
+		ctx.Logger().Info("activity failure cause", "type", cause.Type, "message", cause.Message)
+	}
+}
+```
+
+只有当 worker 的注册响应通告了 `activity_failure_cause_chain` 能力时，worker 才会发送原因。这需要启用 `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` 的原生 Server 3.54.0 或更高版本。配置了载荷保护器的 worker 不发送原因。列表在第一个不是 `*dw.FailureCause` 的环节处结束（包括 `fmt.Errorf` 包装或 `errors.Join`），也在第一个超出通告限制的原因处结束。字符串从不被修剪或截断。如果 Server 拒绝该列表，worker 会记录拒绝（不含原因文本），并不带原因再报告一次同一个失败。原因从不改变所报告的类型、详情或重试决定。
+
+工作流 worker 会注册 `activity_failure_cause_chain_reader`。请在开启 Server 设置之前升级它们。保留原因的运行只能以可移植信封导出：`handle.ExportPortableHistory(ctx, client.PortableHistoryOptions{})` 会请求并校验它，`worker.ReplayExport` 会重放它。 推出顺序请参阅[活动失败原因链](../failures-and-recovery.md#activity-failure-cause-chains)。
+
 ## 负载保护 {#payload-protection}
 
 负载保护使用应用自己持有的密钥加密业务值，因此 Server 及其运维人员只存储密文。在 `client.Config.PayloadCodec` 和 `worker.Config.PayloadCodec` 上设置相同的 `payload.Codec`，并使命名空间的拼写与其在 Server 上注册时完全一致：

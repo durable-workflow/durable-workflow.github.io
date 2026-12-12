@@ -485,6 +485,40 @@ pub fn register_charge(worker: &mut Worker) {
 
 这些 SDK 限制不能证明 Core 派生 summary 存储已修复、其他 SDK 已交付或 Server 镜像已采用。旧 worker 仍可能无法报告过大的失败。请参阅[已发布源码策略](https://github.com/durable-workflow/sdk-rust/blob/dd58dd146f1337c3be24ad18fe65e3bb31d78b58/README.md#failure-report-limits)和[共享失败指南](../failures-and-recovery.md#rust-failure-report-limits)。
 
+## 活动失败原因 {#activity-failure-causes}
+
+Rust SDK **5.13.0** 及更高版本可以用一条可移植原因链报告活动失败的原因。把 `FailureCause` 值放进活动所报告的 `ActivityError` 之下的 source 链中，直接原因在前：
+
+```rust
+use durable_workflow::{ActivityError, Error, FailureCause};
+
+fn ledger_failure() -> Error {
+    ActivityError::new("ledger.limit_exceeded", "The ledger limit was exceeded")
+        .with_source(
+            FailureCause::new("ledger.storage_busy", "Storage busy")
+                .with_source(FailureCause::new("ledger.connection_reset", "Connection reset")),
+        )
+        .into()
+}
+```
+
+工作流代码使用 `ActivityFailure::causes()` 读取它们，该方法返回带有 `failure_type` 和 `message` 的 `ActivityFailureCause` 值：
+
+```rust
+match ctx.activity("ledger.post", json!([entry])).await {
+    Err(Error::ActivityFailed(failure)) => {
+        for cause in failure.causes() {
+            tracing::info!(cause_type = cause.failure_type, message = cause.message, "activity failure cause");
+        }
+    }
+    other => { /* handle the result or another error */ }
+}
+```
+
+只有当 worker 的注册响应通告了 `activity_failure_cause_chain` 能力时，worker 才会发送原因。这需要启用 `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` 的原生 Server 3.54.0 或更高版本。本地活动从不发送原因。列表在第一个不是 `FailureCause` 的环节处结束，也在第一个超出通告限制的原因处结束。字符串从不被修剪或截断。如果 Server 拒绝该列表，worker 会记录拒绝（不含原因文本），并不带原因再报告一次同一个失败。原因从不改变所报告的类型、详情、`non_retryable` 标志或重试决定。
+
+工作流 worker 会注册 `activity_failure_cause_chain_reader`。请在开启 Server 设置之前升级它们。保留原因的运行只能以可移植信封导出：`Client::export_portable_workflow_history(workflow_id, run_id, signing_key)` 会请求并校验它，`WorkflowHistory::from_portable_export` 会重放它。对于这样的运行，`Client::export_workflow_history` 会收到 `409 history_export_portable_envelope_required`。 推出顺序请参阅[活动失败原因链](../failures-and-recovery.md#activity-failure-cause-chains)。
+
 ## 活动重试退避 {#activity-retry-backoff}
 
 从 Native Server 3.35.0 开始，未设置 start-to-close、schedule-to-close 或心跳超时的新远程活动，每次尝试的默认期限为一小时。请参阅[命名空间设置和期限规则](./activity-options.md#default-remote-activity-deadline)。

@@ -756,6 +756,54 @@ that already closed is refused with a `*client.Error` whose `Code` is
 - **Registration errors.** `*worker.RegistrationError` names the conflicting
   registration sites.
 
+## Activity failure causes {#activity-failure-causes}
+
+From v1.0.0, an activity can report why it failed with a chain of portable
+causes. Set a `*dw.FailureCause` as the `Cause` of the `ApplicationError` the
+activity returns, and chain further causes through its own `Cause`, immediate
+cause first:
+
+```go
+return dw.Unit{}, &dw.ApplicationError{
+	Type:    "ledger.limit_exceeded",
+	Message: "The ledger limit was exceeded",
+	Cause: &dw.FailureCause{
+		Type:    "ledger.storage_busy",
+		Message: "Storage busy",
+		Cause:   &dw.FailureCause{Type: "ledger.connection_reset", Message: "Connection reset"},
+	},
+}
+```
+
+Workflow code reads them from `ActivityError.Causes`:
+
+```go
+var activityErr *dw.ActivityError
+if errors.As(err, &activityErr) {
+	for _, cause := range activityErr.Causes {
+		ctx.Logger().Info("activity failure cause", "type", cause.Type, "message", cause.Message)
+	}
+}
+```
+
+The worker sends causes only when its registration response advertises the
+`activity_failure_cause_chain` capability, which needs native Server 3.54.0 or
+later with `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. A worker with a payload
+protector sends none. The list stops at the first link that is not a
+`*dw.FailureCause`, including an `fmt.Errorf` wrapper or an `errors.Join`, and
+at the first cause that does not fit the advertised bounds. Strings are never
+trimmed or truncated. If the Server refuses the list, the worker logs the
+refusal without the cause text and reports the same failure once more without
+causes. Causes never change the reported type, details or retry decision.
+
+Workflow workers register `activity_failure_cause_chain_reader`. Upgrade them
+before turning the Server setting on. A run that retains causes exports only as
+the portable envelope: `handle.ExportPortableHistory(ctx,
+client.PortableHistoryOptions{})` requests and verifies it, and
+`worker.ReplayExport` replays it. See
+[Activity failure cause chains](../failures-and-recovery.md#activity-failure-cause-chains)
+for the rollout order.
+
 ## Payload protection {#payload-protection}
 
 Payload protection seals business values with keys your application holds, so

@@ -760,3 +760,52 @@ $client = (new Client(
 ```
 
 A visible truncation marker and original byte counts identify shortened fields. Avro details remain intact or are omitted whole. An unrepresentable required envelope raises `DurableWorkflow\Exception\FailureReportRefused` before HTTP submission. Local failures are normalized before workflow code observes them, so first execution and cold replay see the persisted message. An already observed local message remains immutable during final batch fitting.
+
+## Activity failure causes {#activity-failure-causes}
+
+PHP SDK **3.53.0** and later can report why an activity failed with a chain of
+portable causes. Chain `FailureCause` exceptions under the `ActivityFailure`
+through `previous`, immediate cause first:
+
+```php
+use DurableWorkflow\Exception\ActivityFailure;
+use DurableWorkflow\Exception\FailureCause;
+
+throw new ActivityFailure('ledger.limit_exceeded', 'The ledger limit was exceeded', 7,
+    previous: new FailureCause('ledger.storage_busy', 'Storage busy.',
+        new FailureCause('ledger.connection_reset', 'Connection reset.')));
+```
+
+Workflow code reads them with `ActivityFailed::causes()`, which returns
+`ActivityFailureCause` objects with `failureType` and `message`:
+
+```php
+use DurableWorkflow\Exception\ActivityFailed;
+
+$reasons = [];
+try {
+    $context->activity('ledger.post', [$entry]);
+} catch (ActivityFailed $failure) {
+    foreach ($failure->causes() as $cause) {
+        $reasons[] = $cause->failureType.': '.$cause->message;
+    }
+}
+```
+
+The Worker sends causes only when the Server advertises the
+`activity_failure_cause_chain` capability, which needs native Server 3.54.0 or
+later with `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. Under payload protection
+it sends none. The list stops at the first link that is not a `FailureCause`,
+and at the first cause that does not fit the advertised bounds. Strings are
+never trimmed or truncated. If the Server refuses the list, the Worker logs
+`worker.activity_failure_causes_refused` and reports the same failure once
+more without causes. Causes never change the reported type, details or retry
+decision.
+
+Workflow workers register `activity_failure_cause_chain_reader`. Upgrade them
+before turning the Server setting on. A run that retains causes exports only as
+the portable envelope: `Client::exportPortableWorkflowHistory($workflowId,
+$runId)` requests and verifies it, and `Replayer::replayPortableHistory()`
+replays it. See
+[Activity failure cause chains](../failures-and-recovery.md#activity-failure-cause-chains)
+for the rollout order.

@@ -462,6 +462,39 @@ Python SDK **2.11.0 or newer** bounds outgoing service-mode failure reports to 6
 
 For service-mode workers actually running Rust SDK **4.10.1 or newer**, outgoing failure messages are at most 62 KiB UTF-8 including marker, stacks 128 KiB where supported, combined serialized optional metadata 64 KiB, and the full encoded body 1 MiB or a lower known transport cap. Original type, retry decision and claim identity stay intact; impossible mandatory envelopes refuse explicitly. The [Rust reporting guide](./polyglot/rust.md#bounded-failure-reports) explains omission markers, whole Avro details and local-result boundaries. These limits do not qualify old SDKs, embedded mode or the separate Core summary-storage correction.
 
+## Activity failure cause chains {#activity-failure-cause-chains}
+
+A remote activity failure can carry a cause chain: an ordered list of up to eight portable causes, each an application-authored `type` and `message`, immediate cause first. For example, `ledger.limit_exceeded` can report that it was caused by `ledger.storage_busy`, which was caused by `ledger.connection_reset`. Workflow code in any SDK reads the same list, and it survives export, import and cold replay.
+
+Causes are descriptive. The top-level type, message, details and non-retryable flag are reported as before, and they alone decide retries. Listing a cause's type in `non_retryable_error_types` has no effect. Only types and messages are sent, never class names, stack traces or source locations.
+
+Cause chains need native Server **3.54.0 or later** with `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. The setting is off by default, accepts `true`, `false`, `1` or `0`, and refuses startup with any other value. While it is off, the Server ignores a cause list and advertises nothing, so producers send none. These SDK releases send and read causes:
+
+| SDK | Release | Producer | Reader |
+| --- | --- | --- | --- |
+| Go | v1.0.0 and later | [`dw.FailureCause`](./polyglot/go.md#activity-failure-causes) | `ActivityError.Causes` |
+| PHP | 3.53.0 and later | [`FailureCause`](./polyglot/php.md#activity-failure-causes) | `ActivityFailed::causes()` |
+| Python | 2.45.0 and later | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
+| Rust | 5.13.0 and later | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |
+
+### Roll out cause chains {#cause-chain-rollout}
+
+A run that holds a cause chain goes only to workflow workers that can read it. These workers register the `activity_failure_cause_chain_reader` capability. Roll out in this order:
+
+1. Upgrade every workflow worker on the queue to an SDK release above, so that each registers as a reader.
+2. Set `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` and restart the Server.
+3. Release the activity code that chains causes.
+
+While the setting is on, the Server advertises the `activity_failure_cause_chain` capability, and activity workers send causes only when they see it. A list that breaks the bounds is refused with `422 invalid_activity_failure_causes`. A queue that still has a workflow worker without the reader capability refuses it with `409 activity_failure_causes_reader_unavailable`. Neither refusal records the failure. The SDKs then report the same failure once more without causes, so the activity's outcome and retries do not change.
+
+Turning the setting off later stops new cause chains, but it keeps the ones already retained. A run that holds a chain still goes only to reader workers: workflow tasks, history pages, queries and update validation. A non-reader never receives it.
+
+### Export a run with causes {#cause-chain-export}
+
+A run that retains a cause chain exports only in the portable history envelope, `GET /api/workflows/{workflow_id}/runs/{run_id}/history/export?schema=durable-workflow.portable.history-export&schema_version=1`. Its integrity checksum covers the cause text. Each SDK's portable export call requests and verifies it, and the SDK replayers accept it. An ordinary bundle export of such a run is refused with `409 history_export_portable_envelope_required`, so a cause is never silently dropped. The Server imports the envelope with `POST /api/workflows/import/history` only while the setting is on.
+
+The [Server contract](https://github.com/durable-workflow/server/blob/main/docs/contracts/activity-failure-cause-chain.md) gives the exact bounds, refusal rules and envelope format.
+
 ## Related Guides
 
 - [Execution Guarantees and Idempotency](./constraints/execution-guarantees.md)

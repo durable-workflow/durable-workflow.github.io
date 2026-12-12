@@ -708,3 +708,35 @@ $client = (new Client(
 ```
 
 Un marqueur de troncature visible et les tailles originales en octets identifient les champs raccourcis. Les détails Avro sont conservés intégralement ou omis en entier. Une enveloppe obligatoire impossible à représenter déclenche `DurableWorkflow\Exception\FailureReportRefused` avant l’envoi HTTP. Les échecs locaux sont normalisés avant que le code du workflow les observe. La première exécution et la relecture à froid voient donc le même message persistant. Un message local déjà observé reste immuable lors de l’ajustement final du lot.
+
+## Causes des échecs d’activité {#activity-failure-causes}
+
+PHP SDK **3.53.0** et ultérieur peut signaler pourquoi une activité a échoué avec une chaîne de causes portables. Chaînez des exceptions `FailureCause` sous l’`ActivityFailure` via `previous`, la cause immédiate en premier :
+
+```php
+use DurableWorkflow\Exception\ActivityFailure;
+use DurableWorkflow\Exception\FailureCause;
+
+throw new ActivityFailure('ledger.limit_exceeded', 'The ledger limit was exceeded', 7,
+    previous: new FailureCause('ledger.storage_busy', 'Storage busy.',
+        new FailureCause('ledger.connection_reset', 'Connection reset.')));
+```
+
+Le code de workflow les lit avec `ActivityFailed::causes()`, qui renvoie des objets `ActivityFailureCause` avec `failureType` et `message` :
+
+```php
+use DurableWorkflow\Exception\ActivityFailed;
+
+$reasons = [];
+try {
+    $context->activity('ledger.post', [$entry]);
+} catch (ActivityFailed $failure) {
+    foreach ($failure->causes() as $cause) {
+        $reasons[] = $cause->failureType.': '.$cause->message;
+    }
+}
+```
+
+Le Worker n’envoie des causes que lorsque le Server annonce la capacité `activity_failure_cause_chain`, ce qui nécessite le Server natif 3.54.0 ou ultérieur avec `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. Avec la protection des payloads, il n’en envoie aucune. La liste s’arrête au premier maillon qui n’est pas une `FailureCause` et à la première cause qui ne tient pas dans les limites annoncées. Les chaînes ne sont jamais rognées ni tronquées. Si le Server refuse la liste, le Worker journalise `worker.activity_failure_causes_refused` et signale le même échec une fois de plus sans causes. Les causes ne changent jamais le type signalé, les détails ni la décision de nouvelle tentative.
+
+Les workers de workflow enregistrent `activity_failure_cause_chain_reader`. Mettez-les à niveau avant d’activer le réglage du Server. Une exécution qui conserve des causes ne s’exporte que sous forme d’enveloppe portable : `Client::exportPortableWorkflowHistory($workflowId, $runId)` la demande et la vérifie, et `Replayer::replayPortableHistory()` la rejoue. L’ordre de déploiement est décrit dans [Chaînes de causes des échecs d’activité](../failures-and-recovery.md#activity-failure-cause-chains).

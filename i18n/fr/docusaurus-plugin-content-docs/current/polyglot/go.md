@@ -795,6 +795,37 @@ n’est plus l’exécution courante avec `historical_run_command_rejected`.
 - **Erreurs d’enregistrement.** `*worker.RegistrationError` nomme les sites
   d’enregistrement en conflit.
 
+## Causes des échecs d’activité {#activity-failure-causes}
+
+À partir de v1.0.0, une activité peut signaler pourquoi elle a échoué avec une chaîne de causes portables. Définissez un `*dw.FailureCause` comme `Cause` de l’`ApplicationError` que renvoie l’activité, et chaînez d’autres causes par son propre `Cause`, la cause immédiate en premier :
+
+```go
+return dw.Unit{}, &dw.ApplicationError{
+	Type:    "ledger.limit_exceeded",
+	Message: "The ledger limit was exceeded",
+	Cause: &dw.FailureCause{
+		Type:    "ledger.storage_busy",
+		Message: "Storage busy",
+		Cause:   &dw.FailureCause{Type: "ledger.connection_reset", Message: "Connection reset"},
+	},
+}
+```
+
+Le code de workflow les lit dans `ActivityError.Causes` :
+
+```go
+var activityErr *dw.ActivityError
+if errors.As(err, &activityErr) {
+	for _, cause := range activityErr.Causes {
+		ctx.Logger().Info("activity failure cause", "type", cause.Type, "message", cause.Message)
+	}
+}
+```
+
+Le worker n’envoie des causes que lorsque sa réponse d’enregistrement annonce la capacité `activity_failure_cause_chain`, ce qui nécessite le Server natif 3.54.0 ou ultérieur avec `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. Un worker doté d’un protecteur de payloads n’en envoie aucune. La liste s’arrête au premier maillon qui n’est pas un `*dw.FailureCause`, y compris un wrapper `fmt.Errorf` ou un `errors.Join`, et à la première cause qui ne tient pas dans les limites annoncées. Les chaînes ne sont jamais rognées ni tronquées. Si le Server refuse la liste, le worker journalise le refus sans le texte des causes et signale le même échec une fois de plus sans causes. Les causes ne changent jamais le type signalé, les détails ni la décision de nouvelle tentative.
+
+Les workers de workflow enregistrent `activity_failure_cause_chain_reader`. Mettez-les à niveau avant d’activer le réglage du Server. Une exécution qui conserve des causes ne s’exporte que sous forme d’enveloppe portable : `handle.ExportPortableHistory(ctx, client.PortableHistoryOptions{})` la demande et la vérifie, et `worker.ReplayExport` la rejoue. L’ordre de déploiement est décrit dans [Chaînes de causes des échecs d’activité](../failures-and-recovery.md#activity-failure-cause-chains).
+
 ## Protection des payloads {#payload-protection}
 
 La protection des payloads scelle les valeurs métier avec des clés que votre

@@ -618,6 +618,40 @@ pub fn register_charge(worker: &mut Worker) {
 
 Ці SDK-межі не доводять виправлення похідного summary-сховища Core, доставку іншого SDK чи оновлення образу Server. Старіші worker усе ще можуть не надіслати завелику помилку. Див. [політику опублікованого source](https://github.com/durable-workflow/sdk-rust/blob/dd58dd146f1337c3be24ad18fe65e3bb31d78b58/README.md#failure-report-limits) та [спільний довідник помилок](../failures-and-recovery.md#rust-failure-report-limits).
 
+## Причини збоїв активностей {#activity-failure-causes}
+
+Rust SDK **5.13.0** і новіші можуть повідомити, чому активність завершилася збоєм, за допомогою ланцюжка переносних причин. Розмістіть значення `FailureCause` у ланцюжку source під `ActivityError`, який повідомляє активність, починаючи з безпосередньої причини:
+
+```rust
+use durable_workflow::{ActivityError, Error, FailureCause};
+
+fn ledger_failure() -> Error {
+    ActivityError::new("ledger.limit_exceeded", "The ledger limit was exceeded")
+        .with_source(
+            FailureCause::new("ledger.storage_busy", "Storage busy")
+                .with_source(FailureCause::new("ledger.connection_reset", "Connection reset")),
+        )
+        .into()
+}
+```
+
+Код workflow читає їх через `ActivityFailure::causes()`, що повертає значення `ActivityFailureCause` з `failure_type` і `message`:
+
+```rust
+match ctx.activity("ledger.post", json!([entry])).await {
+    Err(Error::ActivityFailed(failure)) => {
+        for cause in failure.causes() {
+            tracing::info!(cause_type = cause.failure_type, message = cause.message, "activity failure cause");
+        }
+    }
+    other => { /* handle the result or another error */ }
+}
+```
+
+Воркер надсилає причини лише тоді, коли його відповідь на реєстрацію оголошує можливість `activity_failure_cause_chain`. Для цього потрібен нативний Server 3.54.0 або новіший з `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. Локальні активності ніколи не надсилають причин. Список закінчується на першій ланці, яка не є `FailureCause`, і на першій причині, що не вміщується в оголошені межі. Рядки ніколи не обрізаються й не скорочуються. Якщо Server відхиляє список, воркер записує відмову в журнал без тексту причин і ще раз повідомляє той самий збій без причин. Причини ніколи не змінюють повідомлений тип, деталі, позначку `non_retryable` чи рішення щодо повторної спроби.
+
+Workflow-воркери реєструють `activity_failure_cause_chain_reader`. Оновіть їх, перш ніж вмикати налаштування Server. Запуск із збереженими причинами експортується лише як переносний конверт: `Client::export_portable_workflow_history(workflow_id, run_id, signing_key)` запитує й перевіряє його, а `WorkflowHistory::from_portable_export` відтворює. Для такого запуску `Client::export_workflow_history` отримує `409 history_export_portable_envelope_required`. Порядок розгортання описано в розділі [Ланцюжки причин збоїв активностей](../failures-and-recovery.md#activity-failure-cause-chains).
+
 ## Затримки повторних спроб activity {#activity-retry-backoff}
 
 Починаючи з Native Server 3.35.0, для нових віддалених активностей без тайм-аутів start-to-close, schedule-to-close або heartbeat типовий строк спроби становить одну годину. Див. [параметр простору імен і правила строків виконання](./activity-options.md#default-remote-activity-deadline).

@@ -1319,6 +1319,34 @@ class PlaceOrderWorkflow:
 
 入力が `{"id": "order-123", "amount": 0}` の場合、アクティビティは一回失敗し、ワークフローは `status: rejected` で正常に完了します。意図した業務失敗だけを処理してください。この例は他の失敗を再送出します。業務フローに必要なら後続の永続ステップへ進めます。未処理の `ActivityFailed` はワークフローを失敗させます。Python の原因を保持しても、再試行ポリシーがその連鎖を検査することや、すべての SDK が同じ原因オブジェクトを提供することを意味しません。
 
+### アクティビティ失敗の原因 {#activity-failure-causes}
+
+Python SDK **2.45.0** 以降では、アクティビティが失敗した理由をポータブルな原因のチェーンで報告できます。`raise ... from` で `FailureCause` レコードを `ActivityFailure` の下に、直接の原因から順にチェーンします。
+
+```python
+from durable_workflow import ActivityFailure, FailureCause
+
+busy = FailureCause(
+    "ledger.storage_busy", "Storage busy",
+    cause=FailureCause("ledger.connection_reset", "Connection reset"),
+)
+raise ActivityFailure("ledger.limit_exceeded", "The ledger limit was exceeded") from busy
+```
+
+ワークフローコードは `ActivityFailed.causes` から読み取ります。これは `failure_type` と `message` を持つ `ActivityFailureCause` 値のタプルです。
+
+```python
+try:
+    yield ctx.schedule_activity("post-ledger", [entry])
+except ActivityFailed as error:
+    for cause in error.causes:  # immediate cause first
+        reasons.append(f"{cause.failure_type}: {cause.message}")
+```
+
+ワーカーは、Server が `activity_failure_cause_chain` ケイパビリティを通知した場合にだけ原因を送信します。これには `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` を設定したネイティブ Server 3.54.0 以降が必要です。リストは、`FailureCause` でない最初のリンクと、通知された上限に収まらない最初の原因で終わります。文字列が切り詰められたり省略されたりすることはありません。Server がリストを拒否した場合、ワーカーは同じ失敗を原因なしでもう一度報告します。原因によって、報告される型、`non_retryable` フラグ、詳細、再試行の判断が変わることはないため、原因の型を `non_retryable_error_types` に記載しても効果はありません。
+
+ワークフローワーカーは `activity_failure_cause_chain_reader` を登録します。Server の設定をオンにする前に更新してください。原因を保持する実行はポータブルエンベロープとしてのみエクスポートされます。`client.export_portable_history(workflow_id, run_id)` がこれを要求して検証し、`Replayer.replay()` がリプレイします。このような実行では、`export_history()` は `PortableHistoryExportRequired` を送出します。 展開の順序は[アクティビティ失敗の原因チェーン](../failures-and-recovery.md#activity-failure-cause-chains)を参照してください。
+
 ### 同期アクティビティと非同期アクティビティ {#activity-execution}
 
 通常のリモート `def` アクティビティは、`max_concurrent_activity_tasks` で上限を設定した専用のスレッドプールで実行されます。

@@ -781,6 +781,37 @@ cuyo `Code` es `run_not_active`, y una ejecución que ya no es la actual, con
 - **Errores de registro.** `*worker.RegistrationError` indica los puntos de
   registro en conflicto.
 
+## Causas de fallos de actividad {#activity-failure-causes}
+
+Desde v1.0.0, una actividad puede informar por qué falló con una cadena de causas portables. Asigna un `*dw.FailureCause` como `Cause` del `ApplicationError` que devuelve la actividad, y encadena más causas mediante su propio `Cause`, primero la causa inmediata:
+
+```go
+return dw.Unit{}, &dw.ApplicationError{
+	Type:    "ledger.limit_exceeded",
+	Message: "The ledger limit was exceeded",
+	Cause: &dw.FailureCause{
+		Type:    "ledger.storage_busy",
+		Message: "Storage busy",
+		Cause:   &dw.FailureCause{Type: "ledger.connection_reset", Message: "Connection reset"},
+	},
+}
+```
+
+El código de workflow las lee de `ActivityError.Causes`:
+
+```go
+var activityErr *dw.ActivityError
+if errors.As(err, &activityErr) {
+	for _, cause := range activityErr.Causes {
+		ctx.Logger().Info("activity failure cause", "type", cause.Type, "message", cause.Message)
+	}
+}
+```
+
+El worker envía causas solo cuando su respuesta de registro anuncia la capacidad `activity_failure_cause_chain`, que requiere el Server nativo 3.54.0 o posterior con `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. Un worker con un protector de payloads no envía ninguna. La lista termina en el primer eslabón que no es un `*dw.FailureCause`, incluido un envoltorio de `fmt.Errorf` o un `errors.Join`, y en la primera causa que no cabe en los límites anunciados. Las cadenas nunca se recortan ni se truncan. Si el Server rechaza la lista, el worker registra el rechazo sin el texto de las causas e informa el mismo fallo una vez más sin causas. Las causas nunca cambian el tipo informado, los detalles ni la decisión de reintento.
+
+Los workers de workflow registran `activity_failure_cause_chain_reader`. Actualízalos antes de activar el ajuste del Server. Una ejecución que guarda causas solo se exporta como sobre portable: `handle.ExportPortableHistory(ctx, client.PortableHistoryOptions{})` lo solicita y lo verifica, y `worker.ReplayExport` lo reproduce. Consulta el orden de despliegue en [Cadenas de causas de fallos de actividad](../failures-and-recovery.md#activity-failure-cause-chains).
+
 ## Protección de cargas útiles {#payload-protection}
 
 La protección de cargas útiles sella los valores de negocio con claves que
