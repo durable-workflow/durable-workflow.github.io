@@ -1,7 +1,7 @@
 ---
 sidebar_position: 15
 title: Mises à niveau progressives
-description: Mettre à niveau progressivement les nœuds API Server, workers et ordonnanceur de Durable Workflow en autonomie sans interrompre le trafic.
+description: Mettre à niveau progressivement les réplicas natifs de Durable Workflow Server et les workers en autonomie sans interrompre le trafic.
 tags:
   - operations
   - upgrades
@@ -22,289 +22,119 @@ keywords:
 
 Avant de promouvoir un candidat, relisez des historiques représentatifs ouverts et récemment clôturés avec son code applicatif exact. Avant un retour arrière, relisez les historiques écrits par le nouveau build avec l’ancien artefact. Suivez le [contrôle de relecture](./testing.md#replay-before-deployment) : une cohorte de routage compatible ou une vérification d’intégrité réussie ne prouve pas à elle seule la compatibilité de relecture.
 
-Une mise à niveau progressive remplace les nœuds API, les workers ou
-l'ordonnanceur sans mettre le déploiement hors ligne. Ce contrat couvre le
-petit cluster du guide des [déploiements auto-hébergés](/docs/deployment) : deux
-ou trois nœuds API derrière un répartiteur de charge, MySQL ou PostgreSQL
-externe partagé, Redis partagé, workers dimensionnés indépendamment et exactement
-un ordonnanceur ou processus de maintenance.
+Effectuez une mise à niveau progressive lorsque vous voulez remplacer des réplicas natifs du Server ou des workers sans mettre le déploiement hors ligne. Ce contrat couvre la forme petit cluster du guide des [déploiements auto-hébergés](/docs/deployment) et le chart Helm : deux réplicas natifs du Server ou plus derrière un répartiteur de charge, une base MySQL ou PostgreSQL externe partagée, un volume de payload partagé et des workers dimensionnés indépendamment.
 
-La mise à niveau progressive est prise en charge si toutes les garanties de
-cette page sont respectées. Hors de ce périmètre, utilisez la procédure avec
-arrêt complet documentée dans le guide de déploiement.
-
-Le vocabulaire des rôles et le manifeste de topologie sont décrits dans la
-[topologie des rôles Server](/docs/polyglot/server-role-topology). Ce guide
-explique le remplacement sur place des classes de processus actuelles de
-`standalone_server`.
+Une mise à niveau progressive est prise en charge lorsque toutes les garanties de cette page sont respectées. En dehors de ce cadre, utilisez plutôt la mise à niveau avec arrêt complet du guide de déploiement.
 
 ## Sens d'une mise à niveau progressive ici {#what-rolling-upgrade-means-here}
 
-Une **mise à niveau progressive** remplace les processus un par un en les
-drainant avant de les arrêter, pendant que les autres continuent à servir le
-trafic. Le déploiement reste disponible dans son ensemble, avec une fenêtre
-bornée de coexistence entre anciens et nouveaux processus.
+Une **mise à niveau progressive** remplace les processus un par un, en drainant chacun avant de l’arrêter, pendant que le reste de la flotte continue de servir le trafic. Le résultat est une interruption nulle pour l’ensemble du déploiement, avec une fenêtre de chevauchement bornée pendant laquelle anciens et nouveaux processus coexistent.
 
-Le contrat distingue quatre classes dans la topologie `standalone_server`
-actuelle, chacune avec sa stratégie de déploiement :
+Le contrat couvre deux classes de processus, chacune avec sa propre posture de déploiement :
 
-- **Nœuds HTTP/API** : processus serveur sans état qui servent le trafic HTTP
-  et hébergent actuellement `api_ingress`, `control_plane`, `matching` et
-  `history_projection`.
-- **Workers** : processus SDK qui interrogent le plan worker et exécutent les
-  tâches d'activité et de workflow comme `execution_plane`.
-- **Ordonnanceur / processus de maintenance** : processus unique qui déclenche
-  les planifications et gère les délais d'activité et la rétention d'historique
-  dans le rôle `scheduler`.
-- **Initialisation** : processus ponctuel qui applique les migrations de base
-  et crée l'espace de noms par défaut.
+- **Réplicas du Server** : processus natifs du Server. Chacun sert l’API HTTP et exécute ses propres passes de maintenance ; il n’y a donc pas d’ordonnanceur, de worker de file ou de processus d’initialisation séparé à mettre à niveau.
+- **Workers** : processus SDK qui interrogent le plan des workers et exécutent les tâches d’activité et de workflow.
 
-Les nœuds API et les workers sont remplacés indépendamment. L'ordonnanceur est
-unique : arrêtez l'ancien avant de démarrer le nouveau. Le reste du déploiement
-continue à servir le trafic pendant cet intervalle.
+Les réplicas du Server et les workers sont mis à niveau indépendamment.
 
 ## Règles de coexistence des versions {#compatible-version-skew-rules}
 
-La fenêtre de coexistence est la période où plusieurs images Server, versions
-du paquet Workflow ou versions SDK worker sont actives. Elle doit respecter
-toutes les règles de cette section.
+La fenêtre de chevauchement d’une mise à niveau progressive est la période pendant laquelle plus d’une image du Server ou d’un build de worker est actif. La fenêtre doit respecter toutes les règles de cette section.
 
-### Image Server et paquet Workflow {#server-image-and-workflow-package}
+### Image du serveur {#server-image}
 
-- **Versions adjacentes uniquement.** Pendant la mise à niveau, chaque nœud API
-  et autre processus Server doit utiliser une image dont le paquet Workflow
-  garde la même majeure que le paquet précédent du cluster et reste à une
-  version mineure au plus de tout autre processus actif. Changer de majeure
-  exige un arrêt complet.
-- **Migrations additives vers l'avant.** Chaque changement de schéma Durable
-  Workflow v2 est additif dans une même majeure. Les nouveaux nœuds ne doivent
-  pas nécessiter une colonne ou table non migrée. Les anciens ne doivent pas
-  échouer à cause d'une nouvelle colonne qu'ils ne lisent pas. Les
-  [règles d'ordre des migrations](#schemabootstrap-ordering) ci-dessous l'imposent.
-- **Versions adjacentes des protocoles.** Chaque nœud publie les plages prises
-  en charge de `control_plane.version` et `worker_protocol.version` dans
-  `GET /api/cluster/info`. La plage de la nouvelle image doit recouper celle de
-  chaque ancien nœud actif. Découvrez les plages avant le déploiement et
-  abandonnez s'il n'y a pas de recoupement.
+- **Même série mineure native uniquement.** Les versions correctives d’une série mineure native conservent le schéma, si bien que leurs réplicas peuvent servir ensemble une même base. Une version dont les notes annoncent un changement de schéma nécessite `schema-upgrade`, qui impose l’arrêt de tous les Servers : utilisez la mise à niveau avec arrêt complet pour cette version. Les réplicas refusent une base dont le schéma ne correspond pas à leur binaire, avec `native_schema_upgrade_required` ou `native_schema_newer_than_binary`.
+- **Versions adjacentes du plan de contrôle et du protocole des workers.** Chaque réplica publie ses `control_plane.version` et `worker_protocol.version` prises en charge sur `GET /api/cluster/info`. La plage prise en charge par la nouvelle image doit chevaucher celle de chaque ancien réplica actif. Découvrez la plage avant le déploiement et abandonnez si elle ne chevauche pas.
+- **Même configuration.** Gardez identiques sur les anciens et nouveaux réplicas les jetons d’authentification, les codecs de payload, la connexion à la base et le volume de payload.
 
 ### SDK worker et identité de build {#worker-sdk-and-build-identity}
 
-- **Chaque build worker est identifié.** Chaque worker participant doit
-  s'enregistrer via `POST /api/worker/register` avec un `build_id` stable.
-  La cohorte sans version (`build_id: null`) est la valeur par défaut avant
-  déploiement. Le [guide de déploiement par build-id](/docs/polyglot/worker-build-id-rollout)
-  explique la première transition.
-- **Préservez le routage d’origine et qualifiez les définitions modifiées.** Une exécution conserve son build fixé et l’empreinte enregistrée à `WorkflowStarted`. Avec `DW_V2_PIN_TO_RECORDED_FINGERPRINT=true` (par défaut), Server 2.9.9 et les versions ultérieures préfèrent les workers éligibles correspondant à la définition enregistrée. S’il n’en reste aucun, un remplacement disposant de `workflow_entry_arguments_validation` peut prendre la tâche sous les contrôles d’origine de namespace, de file, de type, de build et de relecture. Le SDK doit toujours valider l’entrée d’origine et relire les commandes validées.
-- **Choix d'admission pendant la coexistence.** Choisissez
-  [`DW_V2_FLEET_VALIDATION_MODE`](/docs/polyglot/server-config-reference) avant de
-  commencer. `warn` autorise le déploiement même si le marqueur requis n'a
-  aucun worker actif. `fail` bloque la distribution et ferme l'admission de
-  disponibilité pendant cet intervalle. Les déploiements de production qui
-  exigent une transition nette doivent utiliser `fail`.
-
-**Prise en charge publiée.** Server 2.9.9 et les SDK PHP 2.5.4, Python 2.6.2 et Rust 3.5.6 ont introduit les protections d’entrée et le comportement de routage et de récupération décrits ci-dessous. Ce sont les versions minimales pour ces fonctions. Installez les versions stables actuelles pour bénéficier des correctifs de sécurité. Les anciens runtimes peuvent continuer à refuser une empreinte différente même si le code applicatif ajoute une branche de version valide. Désactiver la fixation de l’empreinte n’est pas la procédure sûre de mise à niveau par défaut. Suivez le [routage des définitions](./polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution), inspectez la capacité réelle du worker et conservez les artefacts de retour arrière jusqu’à la qualification du nouveau chemin. Une branche de version ne peut pas corriger des arguments d’entrée incompatibles avant l’exécution du corps du workflow ; consultez la [compatibilité à l’entrée](./features/versioning.md#service-sdk-entry-safeguard).
-
-## Ordre du schéma et de l'initialisation {#schemabootstrap-ordering}
-
-Les changements de schéma passent par une initialisation unique. L'ordre compte.
-
-1. **Initialisez d'abord, exactement une fois.** Exécutez
-   `php artisan server:bootstrap --force` (ou son équivalent dans l'image
-   publiée) depuis un conteneur avant tout nouveau nœud API, worker ou
-   ordonnanceur. Cette commande lance `migrate` et crée l'espace de noms par
-   défaut. Elle adopte les migrations du paquet Workflow dont les tables
-   existent déjà sur la connexion.
-2. **Le nouveau schéma doit accepter l'ancien code.** Chaque migration v2 de ce
-   parcours est additive : tables, colonnes ou index nouveaux. Les anciens
-   nœuds API et workers continuent à fonctionner avec le nouveau schéma.
-3. **Ne démarrez pas le nouveau code avant la fin de l'initialisation.**
-   Déployez la nouvelle image uniquement après sa réussite. Les nouveaux
-   processus peuvent dépendre des tables migrées. Les démarrer trop tôt est
-   la cause la plus fréquente d'une hausse de 5xx pendant la transition.
-4. **L'initialisation est idempotente.** La relancer est sûr. En cas d'échec
-   partiel, corrigez la cause puis relancez. Le registre des migrations reprend
-   là où il s'est arrêté et la création d'espace de noms ne fait rien si la
-   ligne existe déjà.
-
-Une migration appliquée à un serveur avant un autre NE DOIT PAS corrompre
-l'interface de disponibilité. Si vous découvrez un changement non additif en
-préparation, prévoyez un arrêt complet pour cette publication, puis reprenez
-les mises à niveau progressives à la suivante.
+- **Les workers étiquettent chaque build.** Tout worker susceptible de participer à une mise à niveau progressive doit s’enregistrer via `POST /api/worker/register` avec un `build_id` stable. La cohorte sans version (`build_id: null`) est la valeur par défaut avant déploiement ; le [guide de déploiement par build-id des workers](/docs/polyglot/worker-build-id-rollout) explique la première transition.
+- **Préserver le routage d’origine et qualifier les définitions modifiées.** Une exécution conserve son affectation de build et l’empreinte enregistrée dans `WorkflowStarted`. Le Server natif préfère toujours les workers admissibles ayant la définition enregistrée. S’il n’en reste aucun, un remplaçant avec `workflow_entry_arguments_validation` peut réclamer sous les garde-fous d’origine de namespace, de file, de type, de build et de relecture. Le SDK doit toujours valider l’entrée d’origine et rejouer les commandes validées. Suivez le [routage par définition](./polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution) et la [compatibilité d’entrée](./features/versioning.md#service-sdk-entry-safeguard), et conservez les artefacts de retour arrière jusqu’à ce que la nouvelle voie soit qualifiée.
 
 ## Drainage et admission pendant la coexistence {#drain-and-admission-during-the-overlap-window}
 
-Trois interfaces d'admission assurent automatiquement la sécurité :
-
-- **Admission au démarrage.** Chaque processus charge `BackendCapabilities`,
-  `LongPollCacheValidator`, `WorkflowModeGuard` et le contrat de disponibilité.
-  Si son backend ou son cache ne peut respecter le contrat v2, il refuse de
-  se déclarer prêt.
-- **Compatibilité des workers.** Avec `DW_V2_FLEET_VALIDATION_MODE=fail`, si aucun
-  worker actif n'annonce le marqueur requis pour la connexion et la file de la
-  tâche, le rôle de mise en correspondance bloque la distribution et le contrôle
-  `worker_compatibility` passe de `warning` à `error`. Les tâches restent prêtes
-  et visibles, sans perte. Le contrat de disponibilité renvoie 503 sur ce nœud
-  pour que le répartiteur le retire du trafic.
-- **Sécurité du routage.** Une tâche prête sans worker compatible reste conservée
-  et comptée dans `compatibility_blocked_runs`. Le routage ne transforme jamais
-  silencieusement ce cas en perte de tâche. La garantie d'exécution au moins une
-  fois demeure après le drainage du routage.
-
-Pour réduire la coexistence, drainez les anciennes cohortes à mesure que les
-nouvelles arrivent. Utilisez le parcours de
-[déploiement par build-id](/docs/polyglot/worker-build-id-rollout) :
+Pour garder courte la fenêtre de chevauchement des workers, drainez les anciennes cohortes à mesure que les nouveaux workers se connectent. Utilisez le flux de [déploiement par build-id des workers](/docs/polyglot/worker-build-id-rollout) :
 
 ```bash
 dw task-queue:drain orders-critical --build-id orders-worker-2026-04-21-z9
 ```
 
-Le `drain_intent` de la cohorte devient `draining`. Ses workers terminent le
-travail en cours sans prendre de nouvelles tâches. Attendez que ses
-`active_worker_count` et `draining_worker_count` atteignent zéro avant d'arrêter
-les anciens processus.
+Le `drain_intent` de la cohorte passe à `draining`. Les workers de ce build terminent le travail en cours mais cessent de réclamer de nouvelles tâches. Attendez que `active_worker_count` et `draining_worker_count` de la cohorte atteignent zéro avant d’arrêter les anciens processus de worker.
 
-L'ordonnanceur n'exécute pas de file de tâches longue durée et ne nécessite pas
-de drainage worker. Arrêtez son ancien conteneur, initialisez si ce n'est pas
-déjà fait, puis démarrez le nouveau. L'intervalle est borné par le temps de
-démarrage du conteneur. Les déclenchements reprennent depuis l'état persisté
-au passage suivant.
-
-Si le déploiement introduit aussi un rôle de mise en correspondance dédié,
-rendez ce changement explicite au lieu de supposer que chaque nœud d'exécution
-continuera les balayages globaux des tâches prêtes. Consultez
-[Mise en correspondance et distribution des tâches](/docs/polyglot/task-matching-dispatch)
-pour la topologie `workflow:v2:repair-pass --loop` avec
-`DW_V2_MATCHING_ROLE_QUEUE_WAKE=0`. Vérifiez le contrat de chaque nœud via
-`GET /api/cluster/info` : `topology.current_shape` doit correspondre au
-déploiement visé, `topology.current_roles` au groupe de rôles documenté du nœud,
-et `topology.matching_role.queue_wake_enabled`, `topology.matching_role.shape`
-et `topology.matching_role.wake_owner` au responsable attendu des tâches prêtes.
-Par défaut : `queue_wake_enabled: true`, `shape: "in_worker"`,
-`wake_owner: "worker_loop"`. En mode dédié, les nœuds d'exécution annoncent
-`queue_wake_enabled: false`, `shape: "dedicated"` et
-`wake_owner: "dedicated_repair_pass"`.
+Une tâche prête dont la compatibilité requise n’a aucun worker actif est conservée et comptée dans la métrique de backlog `compatibility_blocked_runs`, et le contrôle de santé `worker_compatibility` signale un avertissement. La sécurité du routage ne se transforme jamais silencieusement en perte de tâche ; la garantie d’exécution au moins une fois s’applique toujours après un drainage de routage.
 
 ## Disponibilité et transition {#readiness-and-cutover}
 
-Utilisez le contrat de disponibilité, au-delà de la sonde de vie, pour décider
-quand envoyer du trafic à un nœud.
+Utilisez le contrat de disponibilité — et pas seulement la sonde de vivacité — pour décider quand le trafic est dirigé vers un réplica.
 
 - `GET /api/health` prouve que le processus sert HTTP.
-- `GET /api/ready` prouve qu'il utilise ses dépendances configurées : migrations,
-  espace de noms par défaut et, avec `DW_V2_FLEET_VALIDATION_MODE=fail`, contrôle
-  d'admission de compatibilité worker.
-- `GET /api/cluster/info` prouve qu'un client authentifié peut découvrir
-  identité du build, protocoles du plan de contrôle et worker, codecs et capacités.
-- `POST /api/worker/register` prouve que les workers peuvent s'authentifier dans
-  l'espace de noms et la file attendus.
+- `GET /api/ready` prouve que le processus peut utiliser sa base et que le schéma correspond à son binaire.
+- `GET /api/cluster/info` prouve qu’un client authentifié peut découvrir l’identité du build, le protocole du plan de contrôle, le protocole des workers, les codecs de payload et les capacités du serveur.
+- `POST /api/worker/register` prouve que les workers peuvent s’authentifier dans le namespace et la file de tâches attendus.
 
-Transition d'un nœud API :
+Séquence de transition pour un réplica du Server :
 
-1. Retirez-le de la rotation du répartiteur. Le plus simple est de faire échouer
-   la sonde de disponibilité en arrêtant le hook de prédémarrage de la nouvelle
-   image avant de lancer le nouveau conteneur.
-2. Drainez les requêtes HTTP en cours. La plupart des clients réessaient après
-   réinitialisation de connexion. Les connexions longues, dont les interrogations
-   longues des workers, se reconnectent aux autres nœuds.
-3. Arrêtez l'ancien conteneur et démarrez le nouveau.
-4. Attendez `200` sur `GET /api/ready` et la nouvelle identité sur
-   `GET /api/cluster/info`. Si la topologie de mise en correspondance change,
-   confirmez aussi `topology.matching_role.task_dispatch_mode`,
-   `topology.matching_role.queue_wake_enabled`, `topology.matching_role.shape`,
-   `topology.matching_role.wake_owner`, `topology.matching_role.partition_primitives`
-   et `topology.matching_role.backpressure_model` avant de rétablir le trafic.
-   `/api/system/operator-metrics` fournit le même contrat local au nœud avec
-   les compteurs courants de retard, réparation et workers du processus répondant.
-5. Réintégrez le nœud à la rotation.
+1. Retirez le réplica de la rotation du répartiteur de charge.
+2. Drainez les requêtes HTTP en cours. La plupart des clients réessaient lors d’une réinitialisation de connexion ; les connexions longues (long polls des workers) se reconnectent au reste de la flotte.
+3. Arrêtez l’ancien conteneur et démarrez le nouveau avec la nouvelle image.
+4. Attendez que `GET /api/ready` renvoie 200 et que `GET /api/cluster/info` annonce la nouvelle identité de build.
+5. Remettez le réplica dans la rotation.
 
-Répétez un nœud à la fois. Ne passez au suivant qu'après le retour du précédent
-dans la rotation et une desserte correcte du trafic.
+Répétez pour un réplica à la fois. Ne mettez pas à niveau le réplica suivant tant que le précédent n’est pas revenu dans la rotation et ne sert pas le trafic correctement. Sur Kubernetes, la mise à jour progressive du chart Helm avec `maxUnavailable: 0` suit le même ordre.
 
 Pour les workers, la transition se fait par cohorte :
 
-1. Démarrez la nouvelle cohorte avec un nouveau `build_id`.
-2. Confirmez que les deux annoncent `rollout_status: "active"` et un
-   `active_worker_count` non nul via `dw task-queue:build-ids <queue> --json`.
-3. Drainez l'ancienne avec `dw task-queue:drain`.
-4. Attendez que ses `active_worker_count` et `draining_worker_count` soient nuls.
-5. Arrêtez les anciens processus workers.
+1. Connectez la nouvelle cohorte de workers avec un nouveau `build_id`.
+2. Vérifiez avec `dw task-queue:build-ids <queue> --json` que les deux cohortes indiquent `rollout_status: "active"` et un `active_worker_count` non nul.
+3. Drainez l’ancienne cohorte avec `dw task-queue:drain`.
+4. Attendez que `active_worker_count` et `draining_worker_count` de l’ancienne cohorte atteignent zéro.
+5. Arrêtez les anciens processus de worker.
 
 ## Retour arrière {#rollback}
 
-Chaque étape est réversible. Préparez le retour arrière avant de commencer.
+Planifiez le retour arrière avant de commencer.
 
-- **Initialisation.** Les migrations v2 sont réversibles par le `down()` Laravel
-  standard. Pour annuler une migration requise par la nouvelle image, arrêtez
-  d'abord tous les nouveaux nœuds. Sinon, le nouveau code trouve une colonne
-  absente et ces nœuds renvoient 503. La plupart des retours arrière ne
-  nécessitent pas d'annuler les migrations, car elles sont additives.
-- **Nœud API.** Arrêtez le nouveau conteneur et redémarrez l'ancien sur le même
-  nœud. Retirez-le du trafic pendant le démarrage, puis réintégrez-le quand
-  `GET /api/ready` est sain. Répétez pour les autres nœuds mis à niveau.
-  L'ancien code continue à lire le schéma additif correctement.
-- **Worker.** Réactivez la cohorte drainée, drainez celle qui pose problème et
-  redimensionnez le build connu comme sain :
+- **Retour arrière d’un réplica.** Au sein d’une série mineure native, le schéma ne change pas : revenir en arrière est donc un changement d’image. Remplacez chaque nouveau réplica par l’image précédente, un à la fois, avec la même séquence de transition.
+- **Retour arrière du schéma.** Il n’existe pas de rétrogradation de schéma. Après un `schema-upgrade` avec arrêt complet, revenir en arrière signifie restaurer la sauvegarde prise auparavant, ce qui abandonne tout ce qui a été écrit depuis.
+- **Retour arrière des workers.** Reprenez la cohorte drainée précédemment, drainez la cohorte défaillante et redimensionnez le build sain connu :
 
   ```bash
   dw task-queue:resume orders-critical --build-id orders-worker-2026-04-21-z9
   dw task-queue:drain  orders-critical --build-id orders-worker-2026-04-22
   ```
 
-  La reprise efface `drain_intent` et `drained_at`. Tout worker qui envoie un
-  battement de cœur sous ce `build_id` redevient `active` à l'interrogation
-  suivante. Les deux appels sont idempotents.
-
-Si un défaut de schéma non additif apparaît, prévoyez un arrêt complet pour
-revenir en arrière, appliquer les migrations correctives et revoir le plan.
+  La reprise efface `drain_intent` et `drained_at`, et tout worker qui envoie des heartbeats sous le `build_id` repris revient à `active` au poll suivant. Les deux appels sont idempotents.
 
 ## Vérification opérateur {#operator-verification}
 
-Vérifiez chaque phase via les interfaces opérateur plutôt que les journaux.
+Vérifiez chaque phase du déploiement depuis les surfaces opérateur, pas depuis les journaux.
 
-| Question | Interface |
+| Question | Surface |
 | --- | --- |
-| L'initialisation est-elle terminée ? | Code de sortie 0 de `php artisan server:bootstrap --force`. `migrate:status` indique toutes les migrations appliquées. |
-| Le nouveau nœud est-il prêt ? | `GET /api/ready` renvoie 200. `GET /api/cluster/info` annonce le nouveau build. |
-| L'admission de compatibilité est-elle saine ? | Dans `GET /api/system/operator-metrics`, `workers.fleet`, `workers.active_workers` et `workers.active_workers_supporting_required` concordent sur un nombre non nul de workers compatibles avec chaque marqueur requis. |
-| Le drainage avance-t-il ? | `dw task-queue:build-ids <queue> --json` montre la baisse de `active_worker_count` et `draining_worker_count` pour la cohorte drainée. |
-| Le routage est-il sûr ? | `backlog.compatibility_blocked_runs` et `backlog.max_compatibility_blocked_age_ms` de `GET /api/system/operator-metrics` restent proches de zéro. `worker_compatibility` n'est pas en `error`. |
-| L'ordonnanceur a-t-il rattrapé le retard ? | `schedules.missed` de `GET /api/system/operator-metrics` vaut zéro et `schedules.oldest_overdue_at` est nul. |
-| Les exécutions bloquées s'accumulent-elles ? | `runs.repair_needed` et `runs.max_repair_needed_age_ms` de `GET /api/system/operator-metrics` restent proches de leur niveau avant déploiement. |
+| Le nouveau réplica est-il prêt ? | `GET /api/ready` renvoie 200 ; `GET /api/cluster/info` indique le nouveau build. |
+| La compatibilité est-elle saine ? | Dans `GET /api/system/operator-metrics`, `workers.active_workers` et `workers.active_workers_supporting_required` s’accordent sur un nombre non nul de workers compatibles pour le marqueur de compatibilité requis. |
+| Le drainage des workers progresse-t-il ? | `dw task-queue:build-ids <queue> --json` montre la baisse de `active_worker_count` et `draining_worker_count` pour la cohorte drainée. |
+| Le routage est-il sûr ? | Dans `GET /api/system/operator-metrics`, `backlog.compatibility_blocked_runs` reste proche de zéro ; le contrôle de santé `worker_compatibility` n’est pas à `warning`. |
+| Les planifications sont-elles à jour ? | Dans `GET /api/system/operator-metrics`, `schedules.missed` vaut zéro. |
+| Des exécutions bloquées s’accumulent-elles ? | Dans `GET /api/system/operator-metrics`, `runs.repair_needed` reste proche de sa référence d’avant déploiement. |
 
-`dw system:operator-metrics --json` expose le même instantané en console pour
-l'ensemble des serveurs autonomes. Choisissez l'interface adaptée à votre
-procédure. Un service Waterline déployé séparément peut lire le même état Server
-via le SDK PHP sous `/waterline/api/v2/health` et `/waterline/api/stats`. Alignez
-son adresse, son espace de noms et son jeton avec les serveurs remplacés.
-L'API serveur et la CLI restent également disponibles, comme décrit
-dans le [périmètre d'exploitation opérateur](/docs/operator-operating-envelope).
+`dw system:operator-metrics --json` expose le même instantané des métriques opérateur dans la console. L’API du serveur et la CLI sont documentées dans l’[Operator Operating Envelope](/docs/operator-operating-envelope).
 
 ## Échecs possibles et actions {#failure-modes-and-what-to-do}
 
 | Symptôme | Cause probable | Action |
 | --- | --- | --- |
-| Le nouveau nœud échoue sur `GET /api/ready` après démarrage | Initialisation inachevée, ou `DW_V2_FLEET_VALIDATION_MODE=fail` sans worker compatible actif | Relancez l'initialisation. Démarrez une cohorte compatible avant de réintégrer le nœud au trafic. |
-| `worker_compatibility` passe en `error` pendant le déploiement | Aucun worker actif ne prend en charge le marqueur requis | Démarrez davantage de workers sous un `build_id` compatible. Réactivez une cohorte drainée si le retour arrière convient. |
-| `backlog.compatibility_blocked_runs` et `max_compatibility_blocked_age_ms` augmentent | Les tâches attendent un marqueur sans worker actif compatible | Même action. Les tâches sont conservées et redistribuées automatiquement dès le battement de cœur d'un worker compatible. |
-| `dw task-queue:drain` réussit mais les workers prennent encore des tâches | Aucun battement de cœur du worker depuis le drainage | Attendez un cycle. Si la cohorte reste active, redémarrez le processus pour qu'il prenne en compte le drainage. |
-| Les déclenchements cessent après redémarrage de l'ordonnanceur | Ancien et nouvel ordonnanceurs arrêtés | Démarrez le nouveau conteneur. Vérifiez le retour de `schedules.missed` à zéro à la prochaine collecte des métriques. |
+| Le nouveau réplica échoue à `GET /api/ready` avec `native_schema_upgrade_required` | La nouvelle version modifie le schéma | Remettez l’ancienne image sur ce réplica et planifiez une mise à niveau avec arrêt complet et `schema-upgrade`. |
+| Le contrôle de santé `worker_compatibility` signale `warning` pendant le déploiement | Le marqueur de compatibilité requis n’a aucun worker actif compatible | Connectez davantage de workers avec un `build_id` compatible ; reprenez une cohorte drainée si le retour arrière est la bonne option. |
+| `backlog.compatibility_blocked_runs` augmente | Des tâches attendent un marqueur qu’aucun worker actif ne prend en charge | Comme ci-dessus ; les tâches sont conservées et redistribuées automatiquement dès qu’un worker compatible envoie des heartbeats. |
+| `dw task-queue:drain` réussit mais les workers continuent de réclamer des tâches | Le processus du worker n’a pas envoyé de heartbeat depuis le drainage | Attendez un cycle de heartbeat ; si la cohorte reste active, redémarrez le processus du worker pour qu’il prenne en compte l’intention de drainage. |
 
-Si le symptôme n'est pas dans cette liste, considérez le déploiement comme
-échoué : cessez d'ajouter des processus, drainez les nouvelles cohortes lancées
-et rétablissez le build précédent avant de poursuivre le diagnostic.
+Si un symptôme ne figure pas dans cette liste, considérez le déploiement comme en échec : cessez d’ajouter de nouveaux processus, drainez les nouvelles cohortes démarrées et restaurez le build précédent avant de poursuivre le diagnostic.
 
 ## Références associées {#related-references}
 
-- [Déploiements auto-hébergés](/docs/deployment) pour les topologies supposées
-  par ce contrat.
-- [Déploiement par build-id](/docs/polyglot/worker-build-id-rollout) pour les
-  appels de drainage et reprise par cohorte.
-- [Périmètre d'exploitation opérateur](/docs/operator-operating-envelope) pour
-  le contrat de diagnostic, de files et de reconstruction à lire avec les signaux du déploiement.
-- [Référence de configuration Server](/docs/polyglot/server-config-reference)
-  pour les variables de sécurité (`DW_V2_FLEET_VALIDATION_MODE`,
-  `DW_V2_PIN_TO_RECORDED_FINGERPRINT`, `DW_V2_GUARDRAILS_BOOT`,
-  `DW_V2_CACHE_VALIDATION_MODE`, `DW_V2_MULTI_NODE`,
-  `DW_V2_VALIDATE_CACHE_BACKEND`, `DW_V2_TASK_REPAIR_*`).
-- [Référence API Server](/docs/polyglot/server-api-reference) pour les routes
-  de disponibilité, découverte et métriques utilisées à chaque phase.
+- [Déploiements auto-hébergés](/docs/deployment) pour les formes de déploiement que suppose ce contrat et les mises à niveau de schéma avec arrêt complet.
+- [Déploiement par build-id des workers](/docs/polyglot/worker-build-id-rollout) pour les appels de drainage et de reprise par cohorte.
+- [Operator Operating Envelope](/docs/operator-operating-envelope) pour le contrat de diagnostic, de files et de reconstruction que les opérateurs lisent à côté des signaux de déploiement.
+- [Référence de l’API du serveur](/docs/polyglot/server-api-reference) pour les points d’accès de disponibilité, d’informations sur le cluster et de métriques opérateur utilisés pour vérifier chaque phase du déploiement.

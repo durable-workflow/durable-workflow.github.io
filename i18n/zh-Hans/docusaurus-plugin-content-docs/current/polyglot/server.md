@@ -20,7 +20,10 @@ keywords:
 
 :::note 现有 PHP Server 2.x 安装
 
-PHP 2.x 栈（Server、队列 Worker、调度器、bootstrap 任务和 Redis）即 [2.11.8 标签中的 `docker-compose.published.yml`](https://github.com/durable-workflow/server/blob/2.11.8/docker-compose.published.yml)，在当前 Server 发布中以 [`docker-compose.php.yml`](https://github.com/durable-workflow/server/blob/main/docker-compose.php.yml) 保留。现有 PHP 2.x 安装可以按照[原生接管运行手册](%%artifact.serverTakeoverRunbookUrl%%)，使用 `upgrade-takeover` 迁移到原生 Server。对于由 PHP 2.11.8 在 SQLite、MySQL 8.0 和 PostgreSQL 17 上写入的数据库，接管已在已发布的 3.0.4 镜像（arm64）上通过资格验证。MariaDB、amd64 以及来自其他 PHP 版本的数据库（布局 2.8.0–2.11.8）仅有基于源码构建的 CI 覆盖。接管是单向的，必须先备份，并且必须停止 PHP。接管会拒绝它无法迁移的数据库和状态；运行手册中的[拒绝情形表](%%artifact.serverTakeoverRunbookUrl%%#refusals)列出了每种情况。请先在由备份恢复出的副本上演练接管。接管后无法回滚到 PHP，且接管计划在 3.1.x 系列中弃用。下文标注为 PHP 2.x 的配置不适用于原生 Server。
+Server 仓库不再提供或记录 PHP 2.x 的安装路径；新部署通过 [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) 或 [Helm chart](/docs/deployment#helm-chart-for-kubernetes) 使用原生 Server。
+现有 PHP 2.x 安装可以按照[原生接管运行手册](%%artifact.serverTakeoverRunbookUrl%%)使用 `upgrade-takeover` 迁移到原生 Server。
+接管已在已发布的 3.0.4 镜像（arm64）上，针对 PHP 2.11.8 在 SQLite、MySQL 8.0 和 PostgreSQL 17 上写入的数据库完成验证。MariaDB、amd64 以及其他 PHP 版本（schema 布局 2.8.0–2.11.8）写入的数据库仅有基于源码构建的 CI 覆盖。接管是单向的，需要事先备份，并要求 PHP 已停止。它会拒绝无法接管的数据库和状态；运行手册的[拒绝情形表](%%artifact.serverTakeoverRunbookUrl%%#refusals)列出了每种情况。请先在从备份恢复的副本上演练。接管后无法回滚到 PHP，并且接管计划在 3.1.x 系列中弃用。
+下文标为 PHP 2.x 的配置不适用于原生 Server。
 
 :::
 
@@ -1130,19 +1133,18 @@ DW_WATERLINE_ENABLED=true
 
 ## 部署 {#deployment}
 
-生产部署前，请使用[自托管部署指南](/docs/deployment)选择支持的拓扑。该指南区分本地开发、单节点生产、小集群、原始 Kubernetes 清单及由支持团队协助的拓扑。
+在部署生产流量之前，请使用[自托管部署指南](/docs/deployment)选择受支持的拓扑。该指南区分本地开发、单节点生产环境、小型集群部署、适用于 Kubernetes 的 Helm chart 以及由支持主导的拓扑。
 
-自助小集群契约是 PHP Server 2.x 契约，刻意限制为：负载均衡后 2 至 3 个无状态 API 节点、一个共享外部 MySQL 或 PostgreSQL、共享 Redis、独立扩缩的 Worker，以及恰好一个调度器或维护进程。每个版本选择全停升级或[滚动升级](/docs/rolling-upgrades)，后者必须满足版本差、模式、排空、就绪和回滚契约。SQLite 集群、无 Redis 多节点、重复调度器、active/active 多区域和提供方特定故障转移，未经单独验证均不在此契约内。尚未发布原生 Compose 小集群配方；如需多个原生 Server 副本，请使用独立版本的 Helm chart 原生模式，见[部署指南](/docs/deployment#helm-chart-for-kubernetes)。[active/passive 多区域内容](/docs/deployment#activepassive-multi-region)属于支持团队协助评估，并非已验证的自助 2.0 契约；候选区域仍须从文档中的单区域或小集群形态开始。
+自助的小型集群契约有意保持精简：无状态负载均衡器后的 2–3 个原生 Server 副本、一个共享的外部 MySQL 或 PostgreSQL 数据库、一个存放外部 payload 对象的共享卷，以及独立扩缩的 Worker。每个副本都运行 API 及其维护任务，因此没有 Redis、队列 Worker 或调度器。在同一原生次版本系列内，请按照[滚动升级契约](/docs/rolling-upgrades)逐个替换副本；对于需要 `schema-upgrade` 的版本，请停止所有副本。SQLite 集群、主主多区域以及特定提供商的故障转移在单独验证之前不在此契约范围内。[小型集群部署](/docs/deployment#small-clustered-deployments)一节包含完整契约，Kubernetes 则由 Helm chart 覆盖。[自托管指南](/docs/deployment#activepassive-multi-region)中的主备多区域资料是由支持主导的评估指南，而不是经过验证的自助 2.0 契约；每个候选区域仍必须从文档中的单区域或小型集群形态开始。
 
-自托管 Server 应从已发布镜像开始，而非源码树构建：
+对于自托管服务器部署，请从已发布镜像开始，而不是从源码树构建：
 
 - Docker Hub：`%%artifact.serverDockerHubImage%%`
 - GitHub Container Registry：`%%artifact.serverGhcrImage%%`
-- 已发布镜像 Compose：[`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%)
+- 使用已发布镜像的 Compose：[`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%)
 - Helm chart：`%%artifact.helmChartInstallIdentity%%`
-- 原始 Kubernetes 清单（PHP 2.x 形态）：[`k8s/`](https://github.com/durable-workflow/server/tree/main/k8s)
 
-生产部署应固定版本标签或镜像摘要、使用角色凭据、提供流量前让原生 Server 在启动时检查数据库模式（PHP 2.x：运行引导/迁移），并通过 `/api/ready`、`/api/cluster/info` 与 Worker 注册证明就绪。不要仅依据 `/api/health` 切换生产流量。
+生产部署应固定版本标签或镜像摘要，使用按角色限定权限的凭据，在提供流量之前让原生 Server 在启动时检查其 schema，并通过 `/api/ready`、`/api/cluster/info` 和 Worker 注册证明就绪。不要仅凭 `/api/health` 切换生产流量。
 
 ## API 参考 {#api-reference}
 

@@ -20,25 +20,10 @@ Der veröffentlichte Durable Workflow Server ist ein eigenständiger Orchestrier
 
 :::note Bestehende Installationen des PHP-Servers 2.x
 
-Der PHP-2.x-Stack (Server, Queue-Worker, Scheduler, Bootstrap-Job und Redis) ist
-[`docker-compose.published.yml` am Tag 2.11.8](https://github.com/durable-workflow/server/blob/2.11.8/docker-compose.published.yml)
-und bleibt in aktuellen Server-Veröffentlichungen als
-[`docker-compose.php.yml`](https://github.com/durable-workflow/server/blob/main/docker-compose.php.yml) erhalten.
-Bestehende PHP-2.x-Installationen können mit `upgrade-takeover` auf den nativen
-Server wechseln; folgen Sie dazu dem
-[Runbook zur nativen Übernahme](%%artifact.serverTakeoverRunbookUrl%%).
-Die Übernahme ist auf dem veröffentlichten 3.0.4-Image (arm64) für Datenbanken
-qualifiziert, die PHP 2.11.8 auf SQLite, MySQL 8.0 und PostgreSQL 17 geschrieben
-hat. MariaDB, amd64 und Datenbanken aus anderen PHP-Releases (Schema-Layouts
-2.8.0–2.11.8) sind nur durch CI mit Builds aus dem Quellcode abgedeckt. Die
-Übernahme ist einseitig und erfordert vorab eine Sicherung; PHP muss gestoppt
-sein. Sie verweigert Datenbanken und Zustände, die sie nicht übernehmen kann; die
-[Ablehnungstabellen](%%artifact.serverTakeoverRunbookUrl%%#refusals)
-des Runbooks führen jeden Fall auf. Proben Sie sie zuerst an einer
-wiederhergestellten Kopie Ihrer Sicherung. Nach der Übernahme gibt es kein
-Rollback auf PHP, und die Übernahme soll in der 3.1.x-Reihe als veraltet
-markiert werden.
-Als PHP 2.x gekennzeichnete Konfiguration unten gilt nicht für den nativen Server.
+Das Serverrepository liefert und dokumentiert keinen Installationsweg für PHP 2.x mehr; neue Bereitstellungen verwenden den nativen Server über [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) oder das [Helm-Chart](/docs/deployment#helm-chart-for-kubernetes).
+Bestehende PHP-2.x-Installationen können mit `upgrade-takeover` auf den nativen Server wechseln; folgen Sie dazu dem [Runbook zur nativen Übernahme](%%artifact.serverTakeoverRunbookUrl%%).
+Die Übernahme ist auf dem veröffentlichten 3.0.4-Image (arm64) für Datenbanken qualifiziert, die PHP 2.11.8 auf SQLite, MySQL 8.0 und PostgreSQL 17 geschrieben hat. MariaDB, amd64 und Datenbanken aus anderen PHP-Releases (Schema-Layouts 2.8.0–2.11.8) sind nur durch CI mit Builds aus dem Quellcode abgedeckt. Die Übernahme ist einseitig und erfordert vorab eine Sicherung; PHP muss gestoppt sein. Sie verweigert Datenbanken und Zustände, die sie nicht übernehmen kann; die [Ablehnungstabellen](%%artifact.serverTakeoverRunbookUrl%%#refusals) des Runbooks führen jeden Fall auf. Proben Sie sie zuerst an einer wiederhergestellten Kopie Ihrer Sicherung. Nach der Übernahme gibt es kein Rollback auf PHP, und die Übernahme soll in der 3.1.x-Reihe als veraltet markiert werden.
+Unten als PHP 2.x gekennzeichnete Konfiguration gilt nicht für den nativen Server.
 
 :::
 
@@ -1195,19 +1180,18 @@ Das separate Dienst-Image `durableworkflow/waterline` ist seit 3.52.1 abgekündi
 
 ## Bereitstellung {#deployment}
 
-Wählen Sie vor Produktionsverkehr eine unterstützte Topologie im [Leitfaden zum Selbstbetrieb](/docs/deployment). Er unterscheidet lokale Entwicklung, Einzelknotenproduktion, kleine Cluster, rohe Kubernetes-Manifeste und betreute Topologien.
+Wählen Sie mit dem [Leitfaden für Selbsthosting-Bereitstellungen](/docs/deployment) eine unterstützte Topologie, bevor Sie Produktionsverkehr bereitstellen. Er unterscheidet lokale Entwicklung, Einzelknotenproduktion, kleine Clusterbereitstellungen, das Helm-Chart für Kubernetes und supportbegleitete Topologien.
 
-Der selbstbediente Kleincluster-Vertrag ist ein Vertrag des PHP-Servers 2.x und bewusst eng gefasst: 2–3 zustandslose API-Knoten hinter einem Load Balancer, eine gemeinsame externe MySQL- oder PostgreSQL-Datenbank, gemeinsames Redis, unabhängig skalierte Worker und genau ein Scheduler-/Wartungsprozess. Wählen Sie je Release Komplettstopp oder [rollende Upgrades](/docs/rolling-upgrades); deren Vertrag benennt Versionsabweichung, Schema, Drain, Bereitschaft und Rücknahme. SQLite-Cluster, Mehrknoten ohne Redis, doppelte Scheduler, aktives Multi-Region und anbieterspezifisches Failover bleiben bis gesonderter Prüfung ausgeschlossen. Ein natives Compose-Rezept für kleine Cluster wurde nicht veröffentlicht; für mehr als ein Replikat des nativen Servers verwenden Sie den nativen Modus des separat versionierten Helm-Charts, beschrieben im [Bereitstellungsleitfaden](/docs/deployment#helm-chart-for-kubernetes). [Aktiv/passiv über Regionen](/docs/deployment#activepassive-multi-region) ist betreute Evaluierung, kein bewiesener selbstbedienter 2.0-Vertrag; jede Region muss auf der dokumentierten Einzelregion-/Kleinclusterform aufbauen.
+Der selbstständig nutzbare Vertrag für kleine Cluster ist bewusst eng gefasst: 2–3 native Server-Replikate hinter einem zustandslosen Load Balancer, eine gemeinsame externe MySQL- oder PostgreSQL-Datenbank, ein gemeinsames Volume für externe Payload-Objekte und unabhängig skalierte Worker. Jedes Replikat führt die API und seine Wartung aus, daher gibt es kein Redis, keinen Queue-Worker und keinen Scheduler. Tauschen Sie Replikate innerhalb einer nativen Minor-Reihe einzeln nach dem [Vertrag für rollierende Upgrades](/docs/rolling-upgrades) aus, und stoppen Sie alle Replikate für eine Veröffentlichung, die `schema-upgrade` benötigt. SQLite-Clustering, Aktiv/Aktiv über mehrere Regionen und providerspezifisches Failover liegen außerhalb dieses Vertrags, bis sie gesondert validiert sind. Der Abschnitt [Kleine Clusterbereitstellungen](/docs/deployment#small-clustered-deployments) enthält den vollständigen Vertrag, und das Helm-Chart deckt Kubernetes ab. Material zu Aktiv/Passiv über mehrere Regionen im [Selbsthosting-Leitfaden](/docs/deployment#activepassive-multi-region) ist ein supportbegleiteter Evaluierungsleitfaden, kein nachgewiesener selbstständig nutzbarer 2.0-Vertrag; jede Kandidatenregion muss weiterhin mit der dokumentierten Einregionen- oder Kleinclusterform beginnen.
 
-Beginnen Sie im Selbstbetrieb mit veröffentlichten Images statt Quellcode-Builds:
+Beginnen Sie bei selbst gehosteten Serverbereitstellungen mit veröffentlichten Images statt mit Builds aus dem Quellbaum:
 
 - Docker Hub: `%%artifact.serverDockerHubImage%%`
 - GitHub Container Registry: `%%artifact.serverGhcrImage%%`
-- Compose für veröffentlichte Images: [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%)
+- Compose mit veröffentlichtem Image: [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%)
 - Helm-Chart: `%%artifact.helmChartInstallIdentity%%`
-- Rohe Kubernetes-Manifeste (PHP-2.x-Form): [`k8s/`](https://github.com/durable-workflow/server/tree/main/k8s)
 
-Fixieren Sie in Produktion Versionstag oder Image-Digest, verwenden Sie rollenbezogene Zugangsdaten, lassen Sie den nativen Server sein Schema beim Start prüfen (PHP 2.x: Initialisierung/Migrationen ausführen), bevor Sie Verkehr zulassen, und prüfen Sie `/api/ready`, `/api/cluster/info` und Worker-Registrierung. Verlagerung allein aufgrund von `/api/health` ist nicht ausreichend.
+Produktionsbereitstellungen sollten einen Versionstag oder Image-Digest festlegen, rollenbezogene Zugangsdaten verwenden, den nativen Server vor der Annahme von Verkehr sein Schema beim Start prüfen lassen und die Bereitschaft mit `/api/ready`, `/api/cluster/info` und der Worker-Registrierung nachweisen. Wechseln Sie Produktionsverkehr nicht allein anhand von `/api/health`.
 
 ## API-Referenz {#api-reference}
 

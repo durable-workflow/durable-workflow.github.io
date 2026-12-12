@@ -39,46 +39,25 @@ El soporte de la comunidad se ofrece según la disponibilidad de sus participant
 
 ## Alcance del soporte de despliegue {#deployment-support-boundary}
 
-Durable Workflow está diseñado para ser útil sin una llamada comercial. La distribución pública está optimizada para las opciones de despliegue que la mayoría de los equipos necesitan primero:
+Durable Workflow está diseñado para ser útil sin una llamada comercial. La distribución pública está optimizada intencionadamente para las vías de despliegue que la mayoría de los equipos necesitan primero:
 
 - **Desarrollo local y entornos internos que no son de producción**  
-  Ejecuta el paquete o el servidor independiente en local, en una LAN o en un entorno de pruebas compartido para probar workflows e iterar rápidamente.
+  Ejecute el paquete o el servidor independiente en local, en una LAN o en un entorno de staging compartido para que los desarrolladores prueben workflows e iteren rápidamente.
 
 - **Producción en un solo nodo**  
-  Ejecuta el servidor independiente en una VM, VPS o máquina interna con una base de datos duradera, caché, proxy inverso, copias de seguridad y credenciales limitadas por rol.
+  Ejecute el servidor independiente en una VM, un VPS o un host interno con una base de datos duradera, proxy inverso, copias de seguridad y credenciales por rol.
 
 - **Clústeres pequeños**  
-  Ejecuta 2-3 contenedores de API sin estado detrás de un balanceador, con MySQL o PostgreSQL externo compartido, Redis compartido, workers escalados de forma independiente y exactamente un programador o proceso de mantenimiento.
+  Ejecute 2-3 réplicas nativas del Server detrás de un balanceador con MySQL o PostgreSQL externo compartido, un volumen de payload compartido y workers escalados de forma independiente.
 
-- **Manifiestos de Kubernetes**  
-  Usa los manifiestos incluidos cuando tu equipo ya opera Kubernetes y necesita un punto de partida nativo de Kubernetes.
+- **Chart de Helm para Kubernetes**  
+  Use el chart de Helm publicado cuando su equipo ya opere Kubernetes y quiera un punto de partida nativo de Kubernetes.
 
-Los clientes ejecutan clientes SDK y workers.
+Optimizamos intencionadamente la distribución pública para el desarrollo local, la producción en un solo nodo y el contrato estrecho de clúster pequeño descrito en la guía de autoalojamiento. El chart de Helm se ofrece a equipos que ya operan Kubernetes. El contrato de clúster pequeño admite [actualizaciones graduales](/docs/rolling-upgrades) cuando se cumplen todas las garantías de esa página. El multirregión activo/pasivo con conmutación regional dirigida por el operador sigue siendo una guía de evaluación con soporte; consulte [Multirregión activo/pasivo](/docs/deployment#activepassive-multi-region) en la guía de autoalojamiento. El chart de Helm publicado es una vía autónoma de empaquetado y despliegue; los cambios personalizados del chart, la infraestructura del proveedor, la conmutación del proveedor, el multirregión activo/pasivo o activo/activo, la conmutación regional automática autoalojada y las topologías avanzadas de alta disponibilidad siguen requiriendo soporte porque exigen decisiones de dimensionamiento, base de datos, red, seguridad y actualización específicas del entorno.
 
-La distribución pública prioriza el desarrollo local, la producción en un solo
-nodo y el contrato acotado de clúster pequeño descrito en la guía de alojamiento
-propio. Los manifiestos de Kubernetes se ofrecen a equipos que ya lo operan.
-El contrato de clúster pequeño admite
-[actualizaciones graduales](/docs/rolling-upgrades) cuando se cumplen todas las
-garantías de esa página. El modelo multirregión activo/pasivo con conmutación
-regional dirigida por el operador sigue siendo orientación de evaluación con
-soporte. Consulta
-[Multirregión activo/pasivo](/docs/deployment#activepassive-multi-region)
-en la guía de alojamiento propio. El chart Helm publicado permite instalar y
-desplegar de forma autónoma. Los cambios personalizados del chart, la
-infraestructura del proveedor, los programadores duplicados, la operación
-multinodo sin Redis, la conmutación del proveedor, el modelo multirregión
-activo/pasivo o activo/activo, la conmutación regional automática autogestionada y
-las topologías avanzadas de alta disponibilidad requieren soporte, porque
-necesitan decisiones de dimensionamiento, base de datos, redes, seguridad y
-actualización específicas del entorno.
+Consulte la [guía de despliegues autoalojados](/docs/deployment) para la matriz de soporte concreta, las recetas de Compose con imágenes publicadas, los límites del chart de Helm, las comprobaciones de disponibilidad y dónde empieza el trabajo con soporte.
 
-Consulta la [guía de despliegue autogestionado](/docs/deployment) para ver la
-matriz de soporte concreta, las recetas de Compose con imágenes publicadas, el
-alcance de los manifiestos sin procesar de Kubernetes, las comprobaciones de
-disponibilidad y dónde empieza el trabajo que requiere soporte.
-
-Este límite mantiene sencilla la instalación autónoma y permite ofrecer ayuda más profunda cuando el propio despliegue se convierte en un proyecto de sistemas distribuidos.
+Ese límite mantiene sencilla la vía autónoma y deja margen para una ayuda más profunda cuando el propio despliegue se convierte en un proyecto de sistemas distribuidos.
 
 ## Soporte comercial (opcional) {#commercial-support-optional}
 
@@ -93,7 +72,7 @@ El soporte comercial está pensado para equipos que ejecutan Durable Workflow en
 El mantenedor del proyecto dirige los servicios de soporte comercial, que suelen incluir:
 
 - **Planificación del despliegue en producción**  
-  Orientación para elegir entre un solo nodo, el clúster pequeño acotado, Kubernetes y modelos que requieren soporte, incluidas las topologías de base de datos, caché, proxy inverso, programador y workers.
+  Orientación para elegir entre modelos de despliegue de un solo nodo, clúster pequeño estrecho, Kubernetes y con soporte, incluida la topología de base de datos, almacenamiento compartido, proxy inverso, balanceador y workers.
 
 - **Dimensionamiento, fiabilidad y planificación de actualizaciones**  
   Ayuda con las hipótesis de capacidad, la estrategia de copias y restauración, el orden de inicialización y migración, la seguridad del despliegue y los procedimientos operativos.

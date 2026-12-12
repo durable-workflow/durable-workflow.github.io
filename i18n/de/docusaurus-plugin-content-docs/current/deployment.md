@@ -19,13 +19,8 @@ Er läuft als ein Prozess pro Knoten: Er erstellt und prüft sein Datenbankschem
 
 :::note Bestehende Installationen des PHP-Servers 2.x
 
-PHP Server 2.11.8 ist eingestellt und für die Laravel-Sicherheitshinweise vom November ungepatcht. Befolgen Sie bei fest gepinnten PHP-Deployments die [Bedingungen und Ingress-/Signatur-Link-Maßnahmen](./polyglot/server.md#retired-php-server-security), bevor Sie die alten Rezepte unten verwenden.
+PHP Server 2.11.8 ist eingestellt und für die Laravel-Sicherheitshinweise vom November ungepatcht. Dieser Leitfaden behandelt nur den nativen Server; Installation und Betrieb des PHP-2.x-Stacks dokumentiert er nicht mehr. Befolgen Sie, bis ein fest gepinntes PHP-Deployment umgestellt ist, die [Bedingungen und Ingress-/Signatur-Link-Maßnahmen](./polyglot/server.md#retired-php-server-security).
 
-Der PHP-2.x-Stack (Server, Queue-Worker, Scheduler, Bootstrap-Job und Redis)
-bleibt verfügbar. Am Veröffentlichungstag 2.11.8 ist er
-[`docker-compose.published.yml`](https://github.com/durable-workflow/server/blob/2.11.8/docker-compose.published.yml);
-ab 3.0.0 führt das Serverrepository denselben Stack als
-[`docker-compose.php.yml`](https://github.com/durable-workflow/server/blob/main/docker-compose.php.yml).
 Bestehende PHP-2.x-Installationen können mit `upgrade-takeover` auf den nativen
 Server wechseln; folgen Sie dazu dem
 [Runbook zur nativen Übernahme](%%artifact.serverTakeoverRunbookUrl%%).
@@ -39,8 +34,7 @@ sein. Sie verweigert Datenbanken und Zustände, die sie nicht übernehmen kann; 
 des Runbooks führen jeden Fall auf. Proben Sie sie zuerst an einer
 wiederhergestellten Kopie Ihrer Sicherung. Nach der Übernahme gibt es kein
 Rollback auf PHP, und die Übernahme soll in der 3.1.x-Reihe als veraltet
-markiert werden. Abschnitte unten, die Redis, einen
-Queue-Worker, einen Scheduler oder Bootstrap erwähnen, beschreiben die PHP-2.x-Topologie.
+markiert werden. Unter Kubernetes wechselt ein Helm-Release, das noch PHP ausführt, mit Chart 5.x auf den nativen Server, bevor es auf Chart 6 aktualisiert wird; siehe [Helm-Chart für Kubernetes](#helm-chart-for-kubernetes).
 
 :::
 
@@ -50,13 +44,12 @@ Queue-Worker, einen Scheduler oder Bootstrap erwähnen, beschreiben die PHP-2.x-
 | --- | --- | --- | --- | --- |
 | Lokale Entwicklung und interne Nichtproduktion | [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) mit `%%artifact.serverImageEnv%%` | Einzelne Entwicklungsmaschine, LAN-Demos, gemeinsames Staging, SDK- und Worker-Integrationstests | Öffentlich erreichbare Produktion, dauerhafte Sicherungsgarantien, strikte Geheimnisrotation, Mehrknoten-Failover | Sie möchten einen funktionierenden Entwicklungsstack in eine Produktionsbetriebsanleitung überführen. |
 | Einzelknotenproduktion | [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) mit Produktions-Env-Datei, Volumes für MySQL und Server-Speicher, einem starken gemeinsamen Token plus rollenbezogenen Tokens, Sicherungen, TLS über Reverse Proxy und festgelegten Image-Tags oder -Digests | Eine VM, ein VPS oder interner Docker-Host mit dauerhaftem Workflow-Zustand und einfachem Betriebsmodell | Host-Hochverfügbarkeit, automatisches Datenbank-Failover, regionsübergreifende Wiederherstellung, unterbrechungsfreie große Topologieänderungen | Die Bereitstellung bedient Produktionsverkehr, und Sie möchten Sicherung, Wiederherstellung, Authentifizierung, TLS, Upgrade oder Rollback prüfen lassen. |
-| Kleine Clusterbereitstellung (PHP-2.x-Vertrag) | Veröffentlichte PHP-2.x-Images `durableworkflow/server` oder `ghcr.io/durable-workflow/server` mit dem [PHP-2.11.8-Compose-Rezept](https://github.com/durable-workflow/server/blob/2.11.8/docker-compose.published.yml) als Container-/Prozessvorlage, 2–3 API-Knoten, gemeinsamem externem MySQL/PostgreSQL, gemeinsamem Redis, unabhängig skalierten Workern und genau einem Scheduler/Wartungsprozess | Horizontale API- und Worker-Kapazität, wenn ein Knoten nicht mehr genügt; rollierende Upgrades bei Einhaltung aller Garantien des [Vertrags für rollierende Upgrades](/docs/rolling-upgrades) | SQLite-Clustering, Mehrknotenbetrieb ohne Redis, doppelte Scheduler als Dauertopologie, Aktiv/Aktiv-Datenbanken mit mehreren Schreibern, selbst gehostetes bedienungsfreies regionales Failover, pauschale SLA-Zusagen wie „fünf Neunen“ oder „keine Ausfallzeit“ und selbstständig nutzbares Einregionen-HA-Failover vor bestandener [Veröffentlichungsnachweisprüfung](#release-evidence-status) | Sie benötigen Dimensionierungs-, Ausfallbereichs-, Rollout- oder Wiederherstellungsplanung über mehrere Hosts oder wollen das nachweispflichtige Einregionen-HA-Verhalten beanspruchen. |
+| Kleine Clusterbereitstellung | Zwei oder drei native Replikate von `%%artifact.serverDockerHubImage%%` hinter einem zustandslosen Load Balancer wie im [Vertrag für kleine Cluster](https://github.com/durable-workflow/server/blob/main/docs/small-cluster-validation.md), mit einer gemeinsamen externen MySQL- oder PostgreSQL-Datenbank, einem gemeinsamen Volume für die externen Payload-Objekte des Servers und unabhängig skalierten Workern | Horizontale API- und Worker-Kapazität, wenn ein Knoten nicht mehr genügt; Austausch einzelner Replikate innerhalb einer nativen Minor-Reihe nach dem [Vertrag für rollierende Upgrades](/docs/rolling-upgrades) | SQLite-Clustering, Aktiv/Aktiv-Datenbanken mit mehreren Schreibern, rollierende Schema-Upgrades, selbst gehostetes bedienungsfreies regionales Failover, pauschale SLA-Zusagen wie „fünf Neunen“ oder „keine Ausfallzeit“ und selbstständig nutzbares Einregionen-HA-Failover vor bestandener [Veröffentlichungsnachweisprüfung](#release-evidence-status) | Sie benötigen Dimensionierungs-, Ausfallbereichs-, Rollout- oder Wiederherstellungsplanung über mehrere Hosts oder wollen das nachweispflichtige Einregionen-HA-Verhalten beanspruchen. |
 | Helm-Chart für Kubernetes | Das [serververwaltete Helm-Chart](https://github.com/durable-workflow/server/tree/main/k8s/helm/durable-workflow) aus `oci://ghcr.io/durable-workflow/charts/durable-workflow` mit eigener externer MySQL- oder PostgreSQL-Datenbank, Ingress und Geheimnisverwaltung | Wiederholbarer Produktionsinstallations- und Upgradeweg für den nativen Server: ein Server-Deployment mit Service, Prüfungen und Richtlinienressourcen. Chart 6.0.0 hat `runtime=php` entfernt; eine PHP-2.x-Installation wechselt zuerst mit Chart 5.x auf den nativen Server | Mitgelieferte Persistenz, providerverwaltete Infrastruktur, Aktiv/Aktiv über mehrere Regionen, eigene Operatoren und selbstständig nutzbares Einregionen-HA-Failover vor bestandener [Veröffentlichungsnachweisprüfung](#release-evidence-status) | Sie benötigen providerspezifische Architektur, Kapazität, Wiederherstellung oder Änderungen außerhalb des veröffentlichten Values-Vertrags des Charts. |
-| Unveränderte Kubernetes-Manifeste (PHP-2.x-Form) | Die Manifeste unter [`k8s/`](https://github.com/durable-workflow/server/tree/main/k8s) im Serverrepository mit veröffentlichten PHP-2.x-Serverimages sowie eigener Datenbank, Redis, Ingress und Geheimnisverwaltung | Teams, die Kubernetes bereits betreiben und prüfbare Manifeste für API, Worker, Scheduler, Bootstrap, Service, Prüfungen, Konfiguration und Geheimnisse möchten | Separater Helm-Lebenszyklus, Validierung verwalteter Kubernetes-Provider, Aktiv/Aktiv über mehrere Regionen, eigene Operatoren, umgebungsspezifische Speicher-/Netzwerk-/Sicherheitsentscheidungen und selbstständig nutzbares Einregionen-HA-Failover vor bestandener [Veröffentlichungsnachweisprüfung](#release-evidence-status) | Sie benötigen Overlays, Validierung verwalteter Cluster, providerspezifische Produktionsplanung oder wollen das nachweispflichtige Einregionen-HA-Verhalten beanspruchen. |
 | Aktiv/Passiv-Evaluierung über mehrere Regionen | Validierte Einzelknoten- oder Kleinclusterbereitstellung je Region, asynchrone Datenbankreplikation von aktiv zu Standby und geprüfte Failover-/Failback-Betriebsanleitung | Supportbegleitete Architekturbewertung und umgebungsspezifische Probe regionaler Notfallwiederherstellung | Nachgewiesener selbstständig nutzbarer 2.0-Vertrag, Aktiv/Aktiv über mehrere Regionen, automatisches oder bedienungsfreies regionales Failover, synchrone regionsübergreifende Replikation (RPO=0), aktive regionsübergreifende Sichtbarkeit oder föderierte Suche oder von der Engine erzwungene regionsgebundene Aufgabenwarteschlangen als Routingachse | Bevor Sie in Produktion auf regionsübergreifende Replikation, Failover, Failback, RPO oder RTO vertrauen. |
-| Supportbegleitete Topologien | Geprüfter Entwurf für Ihre Umgebung | Selbst gehostetes Aktiv/Passiv oder Aktiv/Aktiv über mehrere Regionen, bedienungsfreies regionales Failover, RPO=0-Replikation zwischen Schreibern, doppelte Scheduler als Dauertopologie, individuelle Sicherheit/Netzwerke, private SLOs, eigene Overlays, Migrationsplanung | Selbstständig nutzbarer Betrieb durch Kopieren und Einfügen | Die Topologie selbst ist Teil des Produktrisikos. |
+| Supportbegleitete Topologien | Geprüfter Entwurf für Ihre Umgebung | Selbst gehostetes Aktiv/Passiv oder Aktiv/Aktiv über mehrere Regionen, bedienungsfreies regionales Failover, RPO=0-Replikation zwischen Schreibern, individuelle Sicherheit/Netzwerke, private SLOs, eigene Overlays, Migrationsplanung | Selbstständig nutzbarer Betrieb durch Kopieren und Einfügen | Die Topologie selbst ist Teil des Produktrisikos. |
 
-Die öffentliche Distribution ist bewusst für lokale Entwicklung, Einzelknotenproduktion und kleine Cluster optimiert. Kubernetes-Manifeste stehen Teams zur Verfügung, die Kubernetes bereits betreiben. Material zu Aktiv/Passiv über mehrere Regionen ist ein supportbegleiteter Evaluierungsleitfaden, siehe [Aktiv/Passiv über mehrere Regionen](#activepassive-multi-region), kein nachgewiesener selbstständig nutzbarer 2.0-Vertrag. Einregionen-HA-Failover, also Failover verwalteter Datenbank und verwalteten Redis, Verlust eines API-Knotens oder Workers sowie Schedulerneustart innerhalb einer Region, bleibt supportbegleitet, solange die Prüfung exakter Veröffentlichungsnachweise geschlossen ist. Siehe [Hochverfügbarkeit und Failover in einer Region](#single-region-high-availability-and-failover). Für selbst gehostete Server bleiben Aktiv/Aktiv über mehrere Regionen, automatisches regionales Failover, doppelte Scheduler als Dauertopologie und providerspezifische Validierung verwalteten Kubernetes supportbegleitet. Sie hängen von Ihren Entscheidungen zu Datenbank, Cache, Netzwerk, Sicherheit, Ausführungsprozessen und Upgrades ab. Das veröffentlichte Helm-Chart ist ein selbstständig nutzbarer Paketierungsweg innerhalb derselben operatorverwalteten Grenzen.
+Die öffentliche Distribution ist bewusst für lokale Entwicklung, Einzelknotenproduktion und kleine Cluster optimiert. Das Helm-Chart ist der Kubernetes-Weg für Teams, die Kubernetes bereits betreiben. Material zu Aktiv/Passiv über mehrere Regionen ist ein supportbegleiteter Evaluierungsleitfaden, siehe [Aktiv/Passiv über mehrere Regionen](#activepassive-multi-region), kein nachgewiesener selbstständig nutzbarer 2.0-Vertrag. Einregionen-HA-Failover, also Failover der verwalteten Datenbank, Verlust eines API-Knotens oder Workers sowie ein Neustart aller API-Knoten innerhalb einer Region, bleibt supportbegleitet, solange die Prüfung exakter Veröffentlichungsnachweise geschlossen ist. Siehe [Hochverfügbarkeit und Failover in einer Region](#single-region-high-availability-and-failover). Für selbst gehostete Server bleiben Aktiv/Aktiv über mehrere Regionen, automatisches regionales Failover und providerspezifische Validierung verwalteten Kubernetes supportbegleitet. Sie hängen von Ihren Entscheidungen zu Datenbank, Speicher, Netzwerk, Sicherheit, Ausführungsprozessen und Upgrades ab. Das veröffentlichte Helm-Chart ist ein selbstständig nutzbarer Paketierungsweg innerhalb derselben operatorverwalteten Grenzen. Das kommerzielle Supportmodell beschreibt die [Unterstützungsgrenze](/docs/support).
 
 ## Nachweise zur Produktionswiederherstellung {#production-recovery-deliverables}
 
@@ -65,10 +58,9 @@ Eine Topologie „produktionsbereit“ zu nennen bedeutet, ihr Wiederherstellung
 | Weg | Mindestens veröffentlichtes Wiederherstellungspaket |
 | --- | --- |
 | Einzelknotenproduktion | Sicherungszeitplan, festgelegtes Image oder Digest, Ablageort der Env-/Konfigurationsmomentaufnahme, maximal akzeptierter Wiederherstellungsrückstand und Zeitstempel der letzten erfolgreichen Wiederherstellungsprobe mit Prüfnachweis. |
-| Kleine Clusterbereitstellung | Einzelknotenpaket sowie erwartete Folgen des Verlusts eines API-Knotens, Worker-Knotens, Schedulers/Wartungsprozesses, Redis oder der gemeinsamen Datenbank; Worker-Neuregistrierung nach Wiederherstellung und dokumentierte Haltung zu rollierendem Upgrade oder vollständiger Unterbrechung für die aktuelle Veröffentlichung. |
+| Kleine Clusterbereitstellung | Das Einzelknotenpaket plus die erwarteten Auswirkungen beim Verlust eines API-Knotens, eines Worker-Knotens, des gemeinsamen Payload-Volumes oder der gemeinsamen Datenbank; die Schritte zur erneuten Worker-Registrierung nach einer Wiederherstellung; und die dokumentierte Haltung zu rollierendem Upgrade oder vollständiger Unterbrechung für die aktuelle Veröffentlichung. |
 | Helm-Chart für Kubernetes | Clusterpaket sowie Chartversion, Values-Revision, Image-Digest, clusterspezifische Verantwortliche für Ingress und Geheimnisse sowie letzte Chart-Upgrade-/Rollback-Probe. |
-| Unveränderte Kubernetes-Manifeste | Clusterpaket sowie clusterspezifische Verantwortliche für Speicher, Geheimnisse, Ingress und Rollout, die vor erneuter Gesundmeldung des Verkehrs wiederhergestellt oder angewendet werden müssen. |
-| Einregionen-HA-Evaluierung, supportbegleitet bei geschlossener Veröffentlichungsnachweisprüfung | Cluster- oder Rohmanifestpaket sowie Probenachweise für Failover verwalteter Datenbank und verwalteten Redis, API-Knotenverlust, Worker-Verlust und Schedulerneustart. Jedes Ereignis muss innerhalb des Wiederherstellungsziels des [Einregionen-HA-Vertrags](#single-region-high-availability-and-failover) ohne Verlust bestätigter Schreibvorgänge abschließen. |
+| Einregionen-HA-Evaluierung (supportbegleitet, solange die Nachweisprüfung geschlossen ist) | Das Cluster- oder Helm-Paket plus Probenachweise für Failover der verwalteten Datenbank, Verlust eines API-Knotens, Verlust eines Workers und einen Neustart aller API-Knoten, jeweils innerhalb des im [Einregionen-HA-Vertrag](#single-region-high-availability-and-failover) veröffentlichten Wiederherstellungsziels und ohne Verlust bestätigter Schreibvorgänge. |
 | Aktiv/Passiv-Evaluierung über mehrere Regionen, supportbegleitet | Paket je Region sowie Datenbankreplikations- und Fencing-Entwurf, gemessener Replikationsrückstand, operatorverantwortete RPO/RTO, Hochstufungs- und Failback-Betriebsanleitungen sowie umgebungsspezifische Probenachweise. |
 
 Können Sie dieses Paket nicht auf Anfrage vorlegen, behandeln Sie die Umgebung als Staging, bis der Wiederherstellungsvertrag dokumentiert und geprobt ist. Die [Betriebsgrenzen für Operatoren](/docs/operator-operating-envelope) definieren Wiederherstellungsreihenfolge, Prüfdurchlauf und Probenrhythmus für diese Pakete.
@@ -352,37 +344,22 @@ Das Worker-Protokoll bleibt bei `1.20` und die Steuerungsebene bei Version `2`.
 
 ## Kleine Clusterbereitstellungen {#small-clustered-deployments}
 
-:::note Vertrag des PHP-Servers 2.x
+Ein kleiner Cluster ist eine maßvolle Erweiterung des Einzelknotenmodells. Jedes native Server-Replikat führt API und Wartung in einem Prozess aus; der Cluster hat daher keinen Bootstrap-Job, keinen Queue-Worker, keinen Scheduler und kein Redis. Der selbstständig nutzbare Vertrag ist bewusst eng gefasst; das Serverrepository hält ihn mit seinem CI-Harness im [Vertrag für kleine Cluster](https://github.com/durable-workflow/server/blob/main/docs/small-cluster-validation.md) fest:
 
-Der validierte Kleincluster-Vertrag und sein CI-Testaufbau verwenden den PHP-2.x-Server:
-gemeinsames Redis, einen Queue-Worker und genau einen Scheduler. Der native Server 3.x hat
-keine dieser Rollen, und weder ein natives Compose-Rezept noch ein Testaufbau für kleine Cluster
-wurde veröffentlicht. Für mehr als ein Replikat des nativen Servers verwenden Sie den
-[nativen Modus des Helm-Charts](#helm-chart-for-kubernetes) mit einer externen
-MySQL- oder PostgreSQL-Datenbank und einem ReadWriteMany-Volume für Payload-Speicher.
+- Betreiben Sie 2–3 native Server-Replikate hinter einem zustandslosen L4- oder L7-Load-Balancer. Health, Bereitschaft, Clustererkennung, Worker-Registrierung, Abfragen von Workflow-Aufgaben und deren Abschluss müssen ohne Sticky Sessions funktionieren.
+- Verwenden Sie eine gemeinsame externe MySQL- oder PostgreSQL-Datenbank für die dauerhafte Historie. SQLite ist nur für einzelne Knoten gedacht und kein Persistenz-Backend für Cluster.
+- Bereiten Sie das Schema einmal vor dem Start des ersten Replikats mit dem Befehl `schema-bootstrap` des Images vor, so wie es der Dienst `schema-plan` in [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) tut. Replikate prüfen das Schema beim Start und verweigern eine Datenbank, die ein Upgrade benötigt.
+- Geben Sie jedem Replikat dasselbe gemeinsame Volume unter `/app/storage` für externe Payload-Objekte und sichern Sie es zusammen mit der Datenbank.
+- Skalieren Sie externe SDK-Worker unabhängig von den API-Knoten. Worker können auf eigenen Hosts oder Prozessen laufen, sollten aber mit dem lastverteilten API-Endpunkt statt mit einem festen Knoten sprechen.
+- Verbinden Sie den Load Balancer mit `GET /api/ready`, nicht nur mit `/api/health`.
+- Wählen Sie für jede Veröffentlichung eine Rollout-Haltung. Patch-Veröffentlichungen innerhalb einer nativen Minor-Reihe behalten das Schema, sodass Sie Replikate einzeln nach dem [Vertrag für rollierende Upgrades](/docs/rolling-upgrades) austauschen können. Eine Veröffentlichung, deren Hinweise eine Schemaänderung ankündigen, erfordert ein Upgrade mit vollständiger Unterbrechung: Stoppen Sie alle Replikate, sichern Sie Datenbank und Payload-Volume, führen Sie `schema-upgrade` einmal aus und starten Sie die Replikate dann mit dem neuen Image.
+- Behandeln Sie Datenbank und Payload-Volume als primäre Ausfallbereiche. Die Server-Container sind ersetzbar, die Persistenzschichten nicht.
 
-:::
+Alle Replikate sollten dieselben Authentifizierungstokens, dasselbe Image, dieselbe Payload-Codec-Konfiguration, dieselbe Datenbankverbindung und dasselbe Payload-Volume verwenden. Geben Sie jedem Replikat eine eindeutige `DW_SERVER_ID`, damit Protokolle und Payload-Erkennung die Knoten unterscheiden können.
 
-Ein kleiner Cluster erweitert das Einzelknotenmodell maßvoll. Der validierte selbstständig nutzbare Vertrag ist bewusst eng:
+Die nicht unterstützten Grenzen sind ausdrücklich: SQLite-Clustering, Aktiv/Aktiv-Datenbanken mit mehreren Schreibern, rollierende Schema-Upgrades, selbst gehostetes bedienungsfreies regionales Failover und pauschale SLA-Zusagen wie „fünf Neunen“ oder „keine Ausfallzeit“ benötigen eine eigene Validierung oder einen supportbegleiteten Entwurf, bevor Sie sich darauf verlassen. Material zu Aktiv/Passiv über mehrere Regionen ist ebenfalls supportbegleitetes Evaluierungsmaterial; siehe [Aktiv/Passiv über mehrere Regionen](#activepassive-multi-region) unten. Einregionen-HA-Failover, also Failover der verwalteten Datenbank, Verlust eines API-Knotens oder Workers und ein Neustart aller API-Knoten innerhalb einer Region, ist ein supportbegleiteter Evaluierungsvertrag, bis die Nachweisprüfung bestanden ist; Wiederherstellungsziele der Engine, Bereitschaftsregeln während eines Failovers und die zum Öffnen dieser Prüfung nötigen Nachweise stehen unter [Hochverfügbarkeit und Failover in einer Region](#single-region-high-availability-and-failover).
 
-- 2–3 zustandslose API-Container hinter einem Load Balancer betreiben. Zustand, Bereitschaft, Clusterermittlung, Worker-Registrierung, Workflow-Aufgabenpolling und -abschluss müssen ohne Sticky Sessions funktionieren.
-- Eine gemeinsame externe MySQL- oder PostgreSQL-Datenbank für dauerhafte Historie verwenden. SQLite ist nur für einen Knoten vorgesehen und kein Cluster-Persistenzbackend.
-- Gemeinsames Redis für Cache, Long-Poll-Wecksignale, Sperren der Abfrageaufgabenwarteschlange, Aufgabenwarteschlangen-Zulassungssperren und Warteschlangenzustand verwenden. Mehrknotenbetrieb ohne Redis ist kein unterstützter Clustervertrag.
-- Während des Rollouts auf jedem API-Knoten `GET /api/cluster/info` prüfen. `topology.current_shape` sollte `standalone_server` bleiben, `topology.current_roles` sollte `api_ingress`, `control_plane`, `matching` und `history_projection` enthalten und `topology.execution_mode` auf eigenständigen Serverknoten `remote_worker_protocol` bleiben. Prüfen Sie mit `topology.matching_role` den tatsächlich bereitgestellten Matching-Pfad: Standardknoten melden `queue_wake_enabled: true`, `shape: "in_worker"` und `wake_owner: "worker_loop"`. Dedizierte Matching-Rollouts setzen Knoten mit `DW_V2_MATCHING_ROLE_QUEUE_WAKE=0` auf `queue_wake_enabled: false`, `shape: "dedicated"` und `wake_owner: "dedicated_repair_pass"`. Derselbe Block sollte weiterhin den geplanten `task_dispatch_mode`, die eingefrorenen Routingachsen in `partition_primitives` und das aktuelle `backpressure_model` ausweisen. [Server-Rollentopologie](/docs/polyglot/server-role-topology) erklärt jedes Feld des Topologiemanifests.
-- Externe SDK-Worker unabhängig von API-Knoten skalieren. Sie dürfen auf separaten Hosts oder Prozessen laufen, sollten aber den lastverteilten API-Endpunkt statt eines fest gebundenen Knotens ansprechen.
-- [Aufgabenwarteschlangen-Zulassung](/docs/polyglot/task-queue-admission) für Warteschlangen konfigurieren, die Mandanten, externe APIs, Datenbankpools oder andere gemeinsame nachgelagerte Abhängigkeiten schützen.
-- Genau einen Scheduler oder Wartungsprozess für Zeitplanauswertung, Aktivitätstimeouts und Historienbereinigung betreiben.
-- Bootstrap/Migrationen einmal pro Rollout ausführen, bevor neue API- und Worker-Container Verkehr annehmen.
-- Den Rolloutmodus dieser Veröffentlichung wählen: vollständige Unterbrechung mit auslaufenden Workern, gestopptem Scheduler/Wartungsprozess, API-Knotentausch, Bootstrap/Migrationen und anschließendem Neustart von Workern und Scheduler; oder [rollierende Upgrades](/docs/rolling-upgrades), wenn alle Garantien dieses Vertrags gelten.
-- Datenbank und Redis als primäre Ausfallbereiche behandeln. Servercontainer sind austauschbar, Persistenz- und Koordinationsschichten nicht.
-
-Die veröffentlichten selbstständig nutzbaren Rezepte beginnen in der Form `standalone_server`, obwohl die Clusterermittlung auch `split_control_execution` als unterstützte Produkttopologie nennt. Behandeln Sie dies als einen Vertrag mit unterschiedlichen Rollenzuweisungen. Erproben Sie später eine explizitere Rollentrennung, lesen Sie weiter `topology.current_shape`, `topology.current_roles` und `topology.matching_role` aus `/api/cluster/info`, statt Aufgaben aus Host- oder Containernamen abzuleiten. [Server-Rollentopologie](/docs/polyglot/server-role-topology) erklärt diese Rollenzuweisungen und den Migrationsweg gemeinsam.
-
-Jeder API-Knoten sollte gleiche Authentifizierungstokens oder Signaturschlüssel, Anwendungsversion, Workflow-Paketversion, Nutzdaten-Codec-Konfiguration, Datenbankverbindung und Redis-Verbindung verwenden. Geben Sie jedem Knoten eine eindeutige `DW_SERVER_ID`, damit Clusterermittlung und Logs ihn unterscheiden können.
-
-Die nicht unterstützten Grenzen sind explizit: SQLite-Clustering, Mehrknotenbetrieb ohne Redis, doppelte Scheduler als Dauertopologie, Aktiv/Aktiv-Datenbanken mit mehreren Schreibern, selbst gehostetes bedienungsfreies regionales Failover und pauschale SLA-Zusagen wie „fünf Neunen“ oder „keine Ausfallzeit“ benötigen eigene Validierung oder supportbegleiteten Entwurf. Aktiv/Passiv über mehrere Regionen bleibt ebenfalls supportbegleitetes Evaluierungsmaterial; siehe [Aktiv/Passiv über mehrere Regionen](#activepassive-multi-region). Einregionen-HA-Failover mit verwalteter Datenbank, verwaltetem Redis, API-Knotenverlust, Worker-Verlust und Schedulerneustart ist bis zur bestandenen Veröffentlichungsnachweisprüfung ein supportbegleiteter Evaluierungsvertrag. [Hochverfügbarkeit und Failover in einer Region](#single-region-high-availability-and-failover) beschreibt Engine-Wiederherstellungsziele, Bereitschaftsregeln beim Failover und erforderliche Nachweise zur Öffnung dieser Prüfung.
-
-Dieser Weg ist selbstständig nutzbar, wenn Ihr Team bereits ein klares Modell für VM, Netzwerk, Datenbank, Cache, Sicherung und Load Balancer hat. Er wird supportbegleitet, sobald Sie Hilfe bei diesen Grenzen, Kapazität, Rolloutreihenfolge oder Wiederherstellungsverfahren benötigen.
+Dieser Weg ist selbstständig nutzbar, wenn Ihr Team bereits ein klares Modell für VM, Netzwerk, Datenbank, gemeinsamen Speicher, Sicherung und Load Balancer hat. Er wird supportbegleitet, wenn Sie Hilfe bei diesen Grenzen, der Kapazität, der Rollout-Reihenfolge oder Wiederherstellungsverfahren benötigen.
 
 ## Timeout-Budgets für Worker-Long-Polling {#worker-long-poll-timeout-budgets}
 
@@ -441,108 +418,41 @@ HTTP-Anfragekapazität und dem Wachstum gespeicherter Daten.
 
 ### Alle Prozesse mit SQL-Verbindungen erfassen {#count-every-sql-owning-process}
 
-Ein nativer 3.x-Server-Prozess öffnet höchstens vier Datenbankverbindungen; ein
-`schema-upgrade`- oder Übernahmebefehl öffnet während seiner Ausführung eine
-weitere. Planen Sie vier Sitzungen pro Replikat des nativen Servers bei der
-höchsten Replikatzahl ein, zuzüglich der unten aufgeführten Betriebswerkzeuge.
-Der Rest dieses Abschnitts beschreibt PHP 2.x.
+Ein nativer Serverprozess der Version 3.x öffnet höchstens vier Datenbankverbindungen, und ein laufender Befehl `schema-bootstrap`, `schema-upgrade` oder eine Übernahme öffnet eine weitere. Planen Sie vier Sitzungen pro nativem Server-Replikat bei der höchsten Replikatanzahl ein, einschließlich jedes Replikats, das ein Rollout hinzufügt, bevor es ein altes entfernt, sowie diese Clients:
 
-Die veröffentlichte PHP-Compose-Bereitstellung umfasst diese möglichen SQL-Clients:
-
-| Rolle | Zu berücksichtigen |
+| Rolle | Was zu zählen ist |
 | --- | --- |
-| API | Jeder gleichzeitig aktive PHP-Anfrageprozess, der SQL verwenden kann, einschließlich Bereitschaftsprüfungen, Operatoranfragen und wartender Polls. Die veröffentlichte Apache-Prefork-Konfiguration erlaubt 24 Anfrageprozesse je API-Container. Das ist eine HTTP-Prozessobergrenze, weder ein SQL-Pool noch eine Messung von 24 offenen Sitzungen. |
-| Laravel-Queue-Worker | Jeder Prozess `php artisan queue:work`. Das veröffentlichte Compose-Rezept startet einen; zusätzliche Worker-Container bringen weitere Prozesse mit. Diese Worker sind von externen SDK-Workern zu unterscheiden. |
-| Scheduler/Wartung | Gleichzeitig ausgeführte PHP-Befehle, nicht nur den Scheduler-Container. Der Compose-Scheduler führt Zeitplanauswertung, Reparatur, Aktivitäts-Timeout und Bereinigung nacheinander aus. In seiner normalen Schleife ist daher jeweils ein Befehl aktiv. Halten Sie die Singleton-Regel für den Scheduler ein. |
-| Bootstrap und Betriebswerkzeuge | Migrations-/Bootstrap-Befehle, Projektionsneubauten, Aufbewahrungsjobs, Sicherungen, Überwachung und interaktive SQL-Clients, die sich mit der Bereitstellung überlappen können. Zählen Sie bewusst gleichzeitig ausgeführte Befehle einzeln. |
-| SDK-Clients und -Worker | Normalerweise keine direkten Sitzungen zur Server-Datenbank, weil die PHP-, Python- und Rust-Service-SDKs HTTP verwenden. Addieren Sie Verbindungen nur, wenn Ihr Aktivitätscode oder anderer Anwendungscode diese Datenbank tatsächlich direkt verwendet. |
-
-Zählen Sie **die verschiedenen SQL-Verbindungshandles jedes Prozesses**, nicht
-nur Container oder Hostnamen. Laravels Standardverbindung und
-`workflows.storage.connection` können denselben konfigurierten Verbindungsnamen
-nutzen. Ein anderer Speichername, eine Datenbankverbindung für Queue, Cache oder
-Session oder ein getrenntes Read-/Write-/Direct-Handle kann eine zusätzliche
-Sitzung öffnen, auch zum selben Datenbankendpunkt. Redis-Verbindungen sind keine
-SQL-Sitzungen. Prüfen Sie die wirksame zwischengespeicherte Konfiguration und
-die tatsächlich von jeder Rolle verwendeten Verbindungsnamen.
-
-Bei einer eigenen FPM-Bereitstellung zählen die ausführenden PHP-FPM-Prozesse,
-nicht nginx- oder Apache-Event-Threads. Erfassen Sie bei einer eigenen
-Octane-Bereitstellung Anfrage-Worker, Task-Worker und tatsächliche
-Datenbank-Clients. Übernehmen Sie die Apache-Zahl von 24 Prozessen für keines
-dieser Frontends als Poolgröße. Synchrone Long Polls belegen während des Wartens
-einen ausführenden PHP-Prozess und können eine Datenbanksitzung behalten.
-Setzen Sie einen wartenden HTTP-Poll im SQL-Budget deshalb nicht automatisch
-mit null an.
+| Server-Replikate | Vier Sitzungen pro laufendem Replikat, alt und neu, während der größten geplanten Überlappung. |
+| Schema- und Betriebswerkzeuge | `schema-bootstrap`, `schema-upgrade`, Übernahme, Sicherungen, Monitoring und interaktive SQL-Clients, die sich mit der Bereitstellung überschneiden können. Zählen Sie bewusst parallel laufende Befehle gesondert. |
+| SDK-Clients und Worker | Normalerweise keine direkten Sitzungen zur Serverdatenbank, da die SDKs für Go, PHP, Python und Rust im Dienstmodus HTTP verwenden. Fügen Sie Verbindungen nur hinzu, wenn Ihr Aktivitäts- oder sonstiger Anwendungscode tatsächlich mit dieser Datenbank verbunden ist. |
 
 ### Konservatives Beispiel für ein Rolling Upgrade {#a-conservative-rolling-upgrade-example}
 
-Dies ist ein Planungsbeispiel, **keine gemessene Kapazität**. Angenommen, die
-Datenbank erlaubt 120 Client-Sitzungen, zehn entfallen auf andere Anwendungen
-und fünfzehn bleiben für Wiederherstellung und Administration reserviert.
-Damit stehen dieser Bereitstellung 95 zur Verfügung. Queue und Cache verwenden
-Redis; je PHP-Prozess wird höchstens ein SQL-Handle angenommen.
+Dies ist ein Planungsbeispiel, **keine gemessene Kapazität**. Angenommen werden ein Datenbanklimit von 120 Client-Sitzungen, zehn Sitzungen für andere Anwendungen und fünfzehn für Wiederherstellungs- und Administrationszugriff reservierte Sitzungen. Damit bleiben 95 für diese Bereitstellung.
 
-| Maximale Überlappung | Berechnung | Geplante Sitzungen |
+| Spitzenüberlappung | Berechnung | Geplante Sitzungen |
 | --- | --- | ---: |
-| API-Replikate einschließlich eines zusätzlichen Rollout-Replikats | `(2 + 1) × 24 × 1` | 72 |
-| Laravel-Queue-Worker | `2 × 1` | 2 |
-| Singleton-Scheduler-/Wartungsbefehl | `1 × 1` | 1 |
-| Bootstrap/Migration | `1 × 1` | 1 |
-| Sicherung, Überwachung und weitere freigegebene Werkzeuge | Explizites Budget | 4 |
-| **Zwischensumme der Bereitstellung** | | **80** |
-| Noch nicht zugeteilte Reserve der Bereitstellung | `95 − 80` | 15 |
+| Server-Replikate einschließlich eines Rollout-Zuschlags | `(3 + 1) × 4` | 16 |
+| Schemabefehl | `1 × 1` | 1 |
+| Sicherung, Monitoring und andere freigegebene Werkzeuge | Ausdrückliche Zuteilung | 4 |
+| **Zwischensumme der Bereitstellung** | | **21** |
+| Nicht zugeteilte Reserve der Bereitstellung | `95 − 21` | 74 |
 
-Unter diesen Annahmen würde ein viertes API-Replikat die Zwischensumme auf 104
-erhöhen und das Budget von 95 Sitzungen überschreiten. Zwei SQL-Handles je
-API-Prozess würden allein für drei API-Replikate bereits 144 Sitzungen
-benötigen. Berechnen Sie das Budget bei Änderungen der Speicherverbindungen,
-Worker-Zahl oder Rollout-Überlappung neu. Begrenzen Sie Prozesse und Replikate
-oder ersetzen Sie sie schrittweise, statt ausreichende Datenbankreserven
-vorauszusetzen. Auch eine Erhöhung von `max_connections` erfordert eine Prüfung
-des Datenbankspeichers und der Arbeitslast.
+Der feste Pool hält die Sitzungszahl des nativen Servers klein, sodass das Limit selten durch die Replikatanzahl selbst erreicht wird. Berechnen Sie das Budget neu, wenn Sie Replikatanzahl, Rollout-Zuschlag oder Werkzeuge mit Zugriff auf die Datenbank ändern, und bedenken Sie, dass andere Anwendungen auf demselben Datenbankserver auf dasselbe Limit angerechnet werden. Eine Erhöhung von `max_connections` erfordert außerdem eine Prüfung von Datenbankspeicher und Last.
 
 ### Budget beobachten und durchsetzen {#observe-and-enforce-the-budget}
 
-1. Erfassen Sie die wirksame Verbindungsgrenze, fremde Clients und reservierte
-   Wiederherstellungszugänge. Legen Sie Höchstzahlen für API-Replikate und
-   -Prozesse sowie zusätzliche Rollout-Replikate fest. Berücksichtigen Sie
-   überlappende Queue-Worker-Generationen und Werkzeuge.
-2. Beobachten Sie in einer isolierten Kopie mit Ihrem exakten veröffentlichten
-   Image und Ihrer Konfiguration Sitzungen im Leerlauf, bei wartenden Polls,
-   während echter Arbeit und bei einer begrenzten Alt-/Neu-Überlappung. Zählen
-   Sie inaktive Sitzungen und den Monitor selbst mit. PostgreSQL bietet
-   `pg_stat_activity`, MySQL `information_schema.PROCESSLIST`. Verwenden Sie
-   eine passend eingeschränkte Überwachungsrolle und exportieren Sie keine
-   SQL-Texte oder Nutzdaten.
-3. Vergleichen Sie beobachtete Sitzungen je Anwendungsbenutzer und Datenbank
-   mit dem geplanten Budget pro Prozess. Eine kurze Stichprobe prüft die
-   Annahmen dieser Testumgebung, weder eine Sättigungsgrenze noch eine Garantie
-   für jede Arbeitslast.
-4. Beobachten Sie neben freien Sitzungen auch Verbindungsablehnungen,
-   Transaktions-/Commit-Latenz, Lock-Wartezeiten, wartende HTTP-Anfragen und
-   Speicherwachstum. Bereitschaft allein beweist keine freie Rollout-Kapazität.
-5. Verringern Sie nahe der Grenze die Überlappung oder leeren und beenden Sie
-   eine alte API-/Worker-Gruppe, bevor Sie deren Ersatz starten. Erhalten Sie
-   Wiederherstellungszugänge und führen Sie Bootstrap nur im geplanten
-   Migrationsfenster aus. Passt eine sichere Überlappung nicht, verwenden Sie
-   das dokumentierte Upgrade-Verfahren mit vollständiger Unterbrechung.
+1. Erfassen Sie das wirksame Verbindungslimit der Datenbank, fremde Clients und den reservierten Wiederherstellungszugriff. Legen Sie ausdrückliche Höchstwerte für API-Replikate und Prozesse sowie den Rollout-Zuschlag fest. Berücksichtigen Sie überlappende Replikatgenerationen und Werkzeuge.
+2. Messen Sie auf einer isolierten Kopie mit Ihrem genauen veröffentlichten Image und Ihrer Konfiguration die Sitzungen im Leerlauf, bei gehaltenen Polls, beim Abschluss echter Arbeit und während einer begrenzten Überlappung von Alt und Neu. Beziehen Sie Leerlaufsitzungen und den Monitor selbst ein. PostgreSQL stellt `pg_stat_activity` bereit, MySQL `information_schema.PROCESSLIST`. Verwenden Sie eine passend beschränkte Monitoring-Rolle und exportieren Sie keine SQL-Texte oder Payloads.
+3. Vergleichen Sie die beobachteten Sitzungen je Anwendungsbenutzer und Datenbank mit der angegebenen Zuteilung pro Prozess. Eine kurze Stichprobe bestätigt die Annahmen dieser Umgebung, kein Sättigungslimit und keine Garantie für jede Last.
+4. Beobachten Sie den Sitzungsspielraum zusammen mit Verbindungsablehnungen, Transaktions- und Commit-Latenz, Sperrwartezeiten, gehaltenen HTTP-Anfragen und Speicherwachstum. Bereitschaft allein beweist nicht, dass ein Rollout freie Kapazität hat.
+5. Verringern Sie nahe am Limit den Zuschlag oder lassen Sie eine alte API- oder Worker-Gruppe auslaufen und nehmen Sie sie außer Betrieb, bevor ihr Ersatz startet. Halten Sie Wiederherstellungszugriff verfügbar und führen Sie Schemabefehle nur im geplanten Upgradefenster aus. Wenn keine sichere Überlappung möglich ist, verwenden Sie das dokumentierte Upgrade mit vollständiger Unterbrechung.
 
-Unter PHP 2.x begrenzt die
-[Task-Queue-Zulassung](/docs/polyglot/task-queue-admission) ausgewählte
-Dispatch- und Lease-Aktivität, und `DW_WORKER_LONG_POLL_MAX_CONCURRENT` und
-`DW_QUERY_TASK_POLL_MAX_CONCURRENT` begrenzen wartende Polls je Knoten. Keine
-dieser Einstellungen begrenzt global SQL-Sitzungen, Datenbankbytes oder
-Commit-Latenz. Halten Sie auch Kapazität für Abschlüsse, Heartbeats,
-Operatoranfragen und Zustandsprüfungen frei. Der native 3.x-Server verweigert
-den Start mit Grenzen der Task-Queue-Zulassung und ignoriert beide Poll-Grenzen;
-ein natives Gegenstück gibt es dafür noch nicht. Sein fester Pool von vier
-Verbindungen pro Prozess begrenzt seine SQL-Sitzungen; dimensionieren Sie
-SDK-Worker-Slots und Worker-Anzahl nach der benötigten Task-Nebenläufigkeit.
+Der native Server startet nicht mit Zulassungsgrenzen für Aufgabenwarteschlangen und ignoriert `DW_WORKER_LONG_POLL_MAX_CONCURRENT` und `DW_QUERY_TASK_POLL_MAX_CONCURRENT`. Sein fester Pool von vier Verbindungen pro Prozess begrenzt seine SQL-Sitzungen; dimensionieren Sie SDK-Worker-Slots und Worker-Anzahl nach der Aufgabenparallelität und halten Sie Kapazität für Abschlüsse, Heartbeats, Operatoranfragen und Health-Checks frei.
 
-Verwenden Sie einen direkt erreichbaren beschreibbaren Datenbankendpunkt als Ausgangspunkt. Ein Verbindungsproxy muss mit exakter Server-Version, Poolmodus und Einstellungen für vorbereitete Anweisungen, Transaktionsgrenzen, Sitzungszustand und Sperren qualifiziert werden. **PgBouncer-Transaktionspooling erfordert den korrigierten Server ab Version 2.9.8.** Die [Abnahme der veröffentlichten Version 2.9.8](https://github.com/durable-workflow/server/issues/524#issuecomment-6293185092) qualifiziert PostgreSQL 16.15 mit PgBouncer 1.26.1: direkte PostgreSQL-Verbindung, Sitzungspooling und Transaktionspooling mit `max_prepared_statements=0` oder `max_prepared_statements=200`. Das bezeichnet eine Kompatibilitätsuntergrenze und eine exakt geprüfte Konfiguration, keine Empfehlung zur neuesten Version oder Kapazitätsgarantie; prüfen Sie andere Kombinationen gesondert. Führen Sie vor der Verkehrsfreigabe unter PHP 2.x die normale Initialisierung mit `server-bootstrap` über den gewählten Endpunkt aus, oder lassen Sie den nativen Server 3.x sein Schema beim Start über diesen Endpunkt prüfen.
+Verwenden Sie einen direkten beschreibbaren Datenbankendpunkt als Ausgangspunkt. Ein Verbindungsproxy muss mit der exakten Serververöffentlichung, dem Pool-Modus und den Einstellungen für Prepared Statements, Transaktionsgrenzen, Sitzungszustand und Sperren qualifiziert werden. Die veröffentlichte PgBouncer-Abnahme gilt nur für PHP Server 2.9.8; qualifizieren Sie Ihre native Veröffentlichung, die PgBouncer-Version und den Pool-Modus, bevor Sie sich auf einen Proxy verlassen. Lassen Sie den nativen Server vor der Annahme von Verkehr sein Schema beim Start über den gewählten Endpunkt prüfen.
 
-`GET /api/ready` führt eine Datenbank-Leseabfrage mit gebundenen Parametern (`bound_read_query`) und konfigurierte Bereitschaftsprüfungen aus; die Schreibkapazität bleibt ausdrücklich ungeprüft. Erfolgreiche TCP-Verbindungen, Migrationen oder Bereitschaftsantworten beweisen nicht jede Workflow-SQL-Operation oder die Commit-Kapazität. Lesereplikate dürfen den maßgeblichen Schreiber für Claims und dauerhafte Übergänge nicht ersetzen.
+`GET /api/ready` führt einen parametergebundenen Datenbanklesevorgang (`bound_read_query`) und die konfigurierten Bereitschaftsprüfungen aus; die Schreibkapazität bleibt ausdrücklich ungeprüft. Eine erfolgreiche TCP-Verbindung, Migration oder Bereitschaftsantwort beweist weder jede Workflow-SQL-Operation noch die Commit-Kapazität. Lesereplikate dürfen den maßgeblichen Schreiber für Claims und dauerhafte Übergänge nicht ersetzen.
 
 ## Helm-Chart für Kubernetes {#helm-chart-for-kubernetes}
 
@@ -574,40 +484,11 @@ Ein Override von `image.tag` ändert das Image, ohne die aufgezeichnete `appVers
 
 Die veröffentlichte Historie enthält eine Ausnahme: Chart 0.2.2 wechselte unter einer Chart-Patchnummer auf eine neue Server-Minor-Version. Die spätere [veröffentlichte Korrektur](https://github.com/durable-workflow/server/blob/2.11.0/k8s/helm/durable-workflow/docs/UPGRADING.md#chart-022--server-210) erkennt die Ausnahme an und kehrt zur erklärten Minor-Versionspolitik zurück. Historische Versionen bleiben unverändert; dieser Hinweis wählt keine spätere Server-/Chart-Kombination aus.
 
-## Kubernetes-Manifeste {#kubernetes-manifests}
-
-Das Serverrepository enthält unter [`k8s/`](https://github.com/durable-workflow/server/tree/main/k8s) unveränderte Manifeste für Teams mit bestehendem Kubernetes-Betrieb. Sie beschreiben die PHP-2.x-Form; für den nativen Server verwenden Sie den nativen Modus des Helm-Charts oder übernehmen dessen einzelnes Server-Deployment:
-
-- Namespace und gemeinsame Labels
-- Trennung von ConfigMap und Secret
-- Bootstrap-/Migrations-Job
-- API-Deployment und Service
-- Worker-Deployment
-- Scheduler-CronJob
-- PodDisruptionBudget
-- Liveness-Prüfung `/api/health` und Readiness-Prüfung `/api/ready`
-- zurückhaltende Ressourcenanforderungen und -grenzen
-
-Ersetzen Sie vor dem Anwenden den Image-Tag durch eine konkrete veröffentlichte Version oder einen Digest, geben Sie echte Datenbank- und Redis-Zugangsdaten an und verbinden Sie ConfigMap-Werte mit den bereits betriebenen Clusterdiensten. Die Manifeste sind bewusst direkt und prüfbar. Sie sind kein Helm-Chart und versprechen kein generisches Verhalten verwalteten Kubernetes.
-
-Weisen Sie für einen Kubernetes-Produktionsrollout mindestens Folgendes nach:
-
-```bash
-kubectl -n durable-workflow wait --for=condition=complete job/durable-workflow-migrate --timeout=180s
-kubectl -n durable-workflow rollout status deploy/durable-workflow-server
-kubectl -n durable-workflow rollout status deploy/durable-workflow-worker
-kubectl -n durable-workflow port-forward svc/durable-workflow-server 8080:8080
-curl http://localhost:8080/api/ready
-curl -H "Authorization: Bearer $DW_ADMIN_TOKEN" http://localhost:8080/api/cluster/info
-```
-
-Einregionen-HA-Failover mit verwalteter Datenbank, verwaltetem Redis, API-Knotenverlust, Worker-Verlust und Schedulerneustart bleibt auf dem Rohmanifestweg ebenso wie im kleinen Cluster supportbegleitet, solange die Veröffentlichungsnachweisprüfung geschlossen ist. Der beabsichtigte Vertrag erfordert die Regeln für Bereitschaft, Singleton-Scheduler und gemeinsame Basissysteme unter [Hochverfügbarkeit und Failover in einer Region](#single-region-high-availability-and-failover). Providerspezifische Load Balancer, Speicherklassen, Netzwerkrichtlinien, Aktiv/Aktiv über mehrere Regionen und selbst gehostetes bedienungsfreies regionales Failover bleiben supportbegleitet oder werden separat vom Rohmanifestvertrag verfolgt. Verwenden Sie den separat versionierten Helm-Weg oben für Helm-verwaltete Installation und Upgrades.
-
 ## SDK-Worker auf Kubernetes ausführen {#sdk-workers-on-kubernetes}
 
-Stellen Sie die Worker Ihrer Anwendung getrennt vom Server und unter PHP 2.x auch getrennt von dessen Laravel-Queue-Worker bereit. Bauen Sie ein Image mit Ihren registrierten PHP-, Python- oder Rust-Handlern und den im Lockfile festgelegten SDK-Abhängigkeiten. Verwenden Sie einen Entrypoint in Exec-Form, damit der Worker-Prozess `SIGTERM` erhält. Ersetzen Sie das folgende Image durch den unveränderlichen Digest dieses Builds.
+Stellen Sie die Worker Ihrer Anwendung getrennt vom Server bereit. Bauen Sie ein Image mit Ihren registrierten Go-, PHP-, Python- oder Rust-Handlern und den gesperrten SDK-Abhängigkeiten. Verwenden Sie einen Entrypoint in Exec-Form, damit der Worker-Prozess `SIGTERM` erhält. Ersetzen Sie das Image unten durch den unveränderlichen Digest dieses Builds.
 
-Verwenden Sie für Worker im selben Cluster den tatsächlichen Namen, Namespace und Port des Server-Service. Die unbearbeiteten Manifeste stellen `http://durable-workflow-server.durable-workflow.svc.cluster.local:8080` bereit. Ein Helm-Release kann einen anderen Service-Namen verwenden. Worker außerhalb des Clusters benötigen die erreichbare HTTPS-URL des Ingress oder Load Balancers mit normaler Zertifikatsprüfung. Stimmen Sie Long-Poll- und Transportbudgets mit den [Timeout-Hinweisen](#worker-long-poll-timeout-budgets) ab.
+Verwenden Sie für Worker im selben Cluster den tatsächlichen Namen, Namespace und Port des Server-Service. Das Helm-Release aus dem Installationsbefehl oben, `durable-workflow` im Namespace `durable-workflow`, stellt `http://durable-workflow-server.durable-workflow.svc.cluster.local:8080` bereit; ein anderer Release-Name ändert den Service-Namen. Worker außerhalb des Clusters benötigen die erreichbare HTTPS-URL des Ingress oder Load Balancers mit normaler Zertifikatsprüfung. Stimmen Sie Long-Poll- und Transportbudgets auf die [Timeout-Hinweise](#worker-long-poll-timeout-budgets) ab.
 
 Erstellen Sie im Kubernetes-Namespace des Worker-Pods ein Secret aus dessen vorhandenen Zugangsdaten. Halten Sie den Token aus Manifest und Image heraus. Der Server-Namespace ist eine eigene Produktgrenze und vom Kubernetes-Namespace getrennt.
 
@@ -705,127 +586,123 @@ Erproben Sie die Beendigung im Leerlauf und während zeitlich begrenzter Arbeit.
 
 ## Hochverfügbarkeit und Failover in einer Region {#single-region-high-availability-and-failover}
 
-Einregionen-HA-Failover ist derzeit ein **unverifizierter, supportbegleiteter** Vertragskandidat auf Basis des kleinen Clusters und der unveränderten Kubernetes-Form. Er zielt auf Fehlermodi, für deren Überstehen die Engine **innerhalb einer Region** ausgelegt ist: Failover verwalteter Datenbanken wie RDS Multi-AZ, Aurora-Cluster, Cloud SQL HA oder Patroni-Hochstufung; Failover verwalteten Redis wie Sentinel, Elasticache-Replikationsgruppen oder Memorystore HA; API-Knotenverlust, Worker-Verlust und Neustart des Schedulers/Wartungsprozesses. Regionsübergreifende Aktiv/Passiv-Wiederherstellung ist eine andere supportbegleitete Evaluierung. Siehe [Aktiv/Passiv über mehrere Regionen](#activepassive-multi-region).
+Einregionen-HA-Failover ist derzeit ein **unbestätigter, supportbegleiteter** Vertragskandidat auf Basis der kleinen Clusterform und des Helm-Charts. Er zielt auf die Ausfallarten, die die Engine **innerhalb einer Region** überstehen soll: Failover der verwalteten Datenbank (RDS Multi-AZ, Aurora-Cluster-Failover, Cloud SQL HA, Patroni-Promotion usw.), Verlust eines API-Knotens, Verlust eines Workers und ein Neustart aller API-Knoten. Regionsübergreifende Aktiv/Passiv-Wiederherstellung ist eine andere, supportbegleitete Evaluierung; siehe [Aktiv/Passiv über mehrere Regionen](#activepassive-multi-region) unten.
 
-Der beabsichtigte Vertrag mit Engine-Verhalten, Bereitschaftsregeln, Wiederherstellungszielen je Ereignis, Split-Brain-Vermeidung und Probenabnahmetest liegt in der Workflow-Bibliothek unter [`docs/deployment/ha-failover.md`](https://github.com/durable-workflow/workflow/blob/main/docs/deployment/ha-failover.md) und im eigenständigen Server unter [`docs/ha-failover-validation.md`](https://github.com/durable-workflow/server/blob/main/docs/ha-failover-validation.md). Dieser Abschnitt bildet die öffentliche Darstellung dieser Dokumente.
+Der vorgesehene Vertrag – Engine-Verhalten, Bereitschaftsregeln, Wiederherstellungsziele je Ereignis, Regeln gegen Split-Brain und der Abnahmetest der Probe – steht in der Workflow-Bibliothek unter [`docs/deployment/ha-failover.md`](https://github.com/durable-workflow/workflow/blob/main/docs/deployment/ha-failover.md) und im eigenständigen Server unter [`docs/ha-failover-validation.md`](https://github.com/durable-workflow/server/blob/main/docs/ha-failover-validation.md). Dieser Abschnitt ist die öffentliche Zusammenfassung dieser Dokumente.
 
 ### Stand der Veröffentlichungsnachweise {#release-evidence-status}
 
-Für keine öffentliche Serververöffentlichung ist ein bestandener Nachweis der exakten Veröffentlichung verlinkt. Kandidatentopologie, Runner und Wiederherstellungsgrenzen unten wurden für den PHP-Server 2.x geschrieben (gemeinsames Redis, ein Queue-Worker und ein Singleton-Scheduler). Der aufgezeichnete Versuch mit veröffentlichtem PHP-Image stoppte in `topology_start` beim Warten auf API-Bereitschaft, bevor eine Aussage zur Fehlermatrix oder zu Wiederherstellungsgrenzen möglich war. Für den nativen Server 3.x wurde kein Failover-Runner veröffentlicht, und sein `GET /api/cluster/info` meldet `single_region_failover_contract: false`. Weder vorhandener Runner noch Szenariomanifest oder bereitstellungsspezifische Probe belegen, dass das veröffentlichte Image die vollständige Matrix bestanden hat. Einregionen-HA bleibt daher supportbegleitet.
+Für keine öffentliche Serververöffentlichung ist ein bestandener Nachweis der exakten Veröffentlichung verlinkt. Das Serverrepository veröffentlicht einen nativen Probe-Runner, und seine CI führt ihn gegen veröffentlichte Images aus, doch hier ist noch kein Ergebnis als Veröffentlichungsnachweis verlinkt. Das native `GET /api/cluster/info` meldet `single_region_failover_contract: false`. Werten Sie weder das Vorhandensein des Runners noch sein Szenariomanifest oder eine bereitstellungsspezifische Probe als Nachweis, dass das veröffentlichte Image die vollständige Matrix bestanden hat. Einregionen-HA bleibt daher supportbegleitet.
 
-Die Darstellung als selbstständig nutzbar ist erst zulässig, wenn ein Lauf ohne Produktquellcode die genau dokumentierte Serververöffentlichung für Image, Runner und Compose-Topologie verwendet und ein `single-region-failover-result.json` veröffentlicht mit `outcome: "pass"`, `runner_blocked: false`, jedem Eintrag von `phase_outcomes` auf `status: "pass"`, bestandenen Urteilen aller Wiederherstellungsgrenzen und Nachweisen für jedes erforderliche Szenario im öffentlichen [Szenariomanifest für Einregionen-Failover](/platform-conformance/single-region-failover-scenarios.json). Dieses öffentliche bestandene Ergebnis muss von diesem Statusabschnitt verlinkt sein und dasselbe Serverimage wie `%%artifact.serverDockerHubImage%%` nennen. Bis alle Bedingungen erfüllt sind, sind die folgenden Wiederherstellungsgrenzen Evaluierungsziele und keine Validierungsbehauptungen für veröffentlichte Images.
+Die Darstellung als selbstständig nutzbar ist erst zulässig, wenn ein Lauf ohne Produktquellcode die genau dokumentierte Serververöffentlichung für Image, Runner und Compose-Topologie verwendet und ein `single-region-failover-result.json` veröffentlicht mit `outcome: "pass"`, `runner_blocked: false`, jedem Eintrag in `phase_outcomes` mit `status: "pass"`, bestandenen Urteilen zu allen Wiederherstellungsgrenzen und Nachweisen für jedes erforderliche Szenario im öffentlichen [Szenariomanifest für Einregionen-Failover](/platform-conformance/single-region-failover-scenarios.json). Dieses öffentliche bestandene Ergebnis muss in diesem Statusabschnitt verlinkt sein und dasselbe Serverimage wie `%%artifact.serverDockerHubImage%%` nennen. Bis alle diese Bedingungen erfüllt sind, sind die Wiederherstellungsgrenzen unten Evaluierungsziele und keine Validierungsaussagen für das veröffentlichte Image.
 
 ### Vorgesehene Topologie {#candidate-topology}
 
-Der beabsichtigte HA-Vertrag gilt bei passender Kleincluster- oder Rohmanifestform und drei vom Operator erhaltenen Regeln:
+Der vorgesehene HA-Vertrag gilt, wenn die Bereitstellung der kleinen Clusterform oder dem Helm-Chart entspricht und der Operator drei Regeln einhält:
 
-- **Immer genau ein beschreibbarer Workflow-Datenbankendpunkt.** Verwaltetes Failover wie RDS Multi-AZ, Aurora, Cloud SQL HA oder Patroni ist zulässig, wenn der vorherige Primärknoten vor Wiederanbindung durch Fencing abgesichert wird: Schreibbenutzer entziehen, mit `read_only=on` herabstufen, Replikation trennen oder aus bekannt guter Momentaufnahme wiederherstellen. Ein Verbindungsproxy muss die vom Server verwendete Datenbanksemantik erhalten und mit exakter Version, Modus und Einstellungen qualifiziert werden. [SQL-Verbindungsbudgets](#sql-connection-budgets) beschreibt die Versionsanforderungen und geprüften Modi für PgBouncer-Transaktionspooling.
-- **Jeweils ein Redis-Endpunkt mit dokumentiertem Hochstufungspfad.** Verwaltetes Redis-Failover wie Sentinel, Elasticache oder Memorystore HA ist zulässig. Redis ist Beschleunigungsschicht, nicht Korrektheitsgrundlage. Redis-Failover ist daher ein Latenzereignis, niemals ein Korrektheitsereignis.
-- **Immer genau ein Scheduler/Wartungsprozess.** Der Orchestrator, etwa ein Compose-Service mit `deploy.replicas: 1`, eine durch Host-Lease geschützte systemd-Unit oder ein Kubernetes-`Deployment` mit `replicas: 1` und `RollingUpdate.maxSurge: 0`, erhält die Singleton-Invariante beim Neustart. Doppelte Scheduler als Dauertopologie gehören nicht zu diesem Vertrag.
+- **Immer genau ein beschreibbarer Endpunkt der Workflow-Datenbank.** Verwaltetes Failover (RDS Multi-AZ, Aurora-Cluster-Failover, Cloud SQL HA, Patroni usw.) ist zulässig, sofern der vorherige Primärknoten abgeschottet wird – Schreibbenutzer entziehen, mit `read_only=on` herabstufen, Replikation trennen oder aus einem bekannten guten Snapshot wiederherstellen –, bevor er sich wieder verbinden kann. Ein Verbindungsproxy muss die vom Server genutzte Datenbanksemantik erhalten und für seinen Modus und seine Einstellungen mit der exakten Veröffentlichung qualifiziert sein. Siehe [SQL-Verbindungsbudgets](#sql-connection-budgets).
+- **Ein gemeinsames Payload-Volume.** Jedes Replikat bindet denselben Speicher für externe Payload-Objekte ein, und sein Wiederherstellungspunkt folgt dem der Datenbank.
+- **Alle Replikate laufen mit derselben Veröffentlichung.** Jedes Replikat führt die API und seine Wartungsdurchläufe aus; es gibt keinen separaten Scheduler, der als Singleton gehalten werden muss, und die Datenbank verhindert, dass ein Zeitplan doppelt auslöst, wenn mehrere Replikate Wartung ausführen.
 
 ### Verhalten je Ereignis und Wiederherstellungsziele {#per-event-behavior-and-recovery-targets}
 
-Der beabsichtigte Engine-Vertrag definiert begrenzte Wiederherstellungsziele pro Ereignisklasse. Bei geschlossener Veröffentlichungsnachweisprüfung sind dies keine Garantien veröffentlichter Images. Die vom Operator beobachtete reale Wiederherstellungszeit ist das Engine-Ziel plus Hochstufungslatenz des verwalteten Dienstes.
+Der vorgesehene Engine-Vertrag legt für jede Ereignisklasse begrenzte Wiederherstellungsziele fest. Solange die Nachweisprüfung geschlossen ist, sind dies keine Garantien für das veröffentlichte Image. Die vom Operator beobachtete Wiederherstellungszeit ist das Engine-Ziel plus die eigene Promotionslatenz des verwalteten Dienstes.
 
-| Ereignis | Vorgesehenes Engine-Verhalten | Wiederherstellungsziel nach Rückkehr des Basissystems / Prozesses |
+| Ereignis | Vorgesehenes Engine-Verhalten | Wiederherstellungsziel (nachdem Substrat oder Knoten wieder verfügbar sind) |
 | --- | --- | --- |
-| Failover verwalteter Datenbank | Schreibzugriffe liefern Fehler und werden nicht still gepuffert. Lesezugriffe liefern Fehler. `/api/ready` schlägt auf jedem API-Knoten und Scheduler fehl. Keine bestätigte Arbeit geht verloren. | Ein Neuverbinden des Verbindungspools plus ein `task_repair`-Intervall (Standard 3 s) plus ein Long-Poll-Timeout (Standard 30 s, maximal 60 s) für laufende Poller. |
-| Failover verwalteten Redis | Verlorene Wecksignale → Ermittlung fällt auf Long-Poll-Timeout zurück. Zustandsprüfungen der Beschleunigungsschicht werden **warning**, nicht error. `/api/ready` bleibt üblicherweise grün. | Neuverbindungsintervall des Redis-Clients. |
-| API-Knotenverlust (1 von N) | Load Balancer entfernt den ausgefallenen Knoten innerhalb seines Bereitschaftsintervalls. Laufende Anfragen dorthin schlagen am Load Balancer fehl und werden vom Client wiederholt. | Bereitschaftsintervall des Load Balancers, operatorgesteuert, typischerweise 5–10 s. |
-| Worker-Verlust | Aufgaben des ausgefallenen Workers pausieren bis zum Lease-Ablauf. Andere Worker übernehmen ihre eigenen Aufgaben weiter. | Lease-Ablauf, 5 Minuten für Aktivitätsaufgaben, plus ein `task_repair`-Intervall. |
-| Scheduler-/Wartungsneustart | Zeitplanauslösung, Aktivitätstimeout-Durchsetzung und Historienbereinigung pausieren. Alle drei setzen beim nächsten Tick nach dem Neustart fort. Wegen des Singleton-Prozesses gibt es keine doppelten Auslösungen. | Neustartlatenz des Orchestrators plus ein Scheduler-Tick. |
+| Failover der verwalteten Datenbank | Schreibvorgänge liefern Fehler und werden nicht stillschweigend gepuffert. Lesevorgänge liefern Fehler. `/api/ready` schlägt auf jedem API-Knoten fehl. Keine bestätigte Arbeit geht verloren. | Ein Neuverbinden des Verbindungspools, plus ein `task_repair`-Intervall (Standard 3 s), plus ein Long-Poll-Timeout (Standard 30 s, maximal 60 s) für laufende Poller. |
+| Verlust eines API-Knotens (1 von N) | Der Load Balancer entfernt den ausgefallenen Knoten innerhalb seines Bereitschaftsintervalls. Laufende Anfragen an ihn scheitern am Load Balancer und werden vom Client wiederholt. | Bereitschaftsintervall des Load Balancers (vom Operator gesteuert, typischerweise 5–10 s). |
+| Verlust eines Workers | Vom ausgefallenen Worker gehaltene Aufgaben pausieren bis zum Ablauf des Leases. Andere Worker beanspruchen weiterhin ihre eigenen Aufgaben. | Ablauf des Leases (5 min für Aktivitätsaufgaben), plus ein `task_repair`-Intervall. |
+| Neustart aller API-Knoten | Auslösen von Zeitplänen, Durchsetzen von Aktivitätstimeouts und Bereinigen der Historie pausieren, solange kein Knoten läuft. Sie werden aus dem dauerhaften Zustand fortgesetzt, sobald ein Knoten wieder läuft, und ein Zeitplan behält seine exakte Anzahl an Läufen. | Neustartlatenz des Orchestrators, plus ein Wartungsintervall. |
 
 ### Regeln für Load Balancer, Bereitschaft und Verkehrswechsel {#load-balancer-readiness-and-traffic-shift-rules}
 
-Der Load Balancer vor den API-Knoten ist der einzige Entscheidungspunkt für Verkehrszulassung während eines Failovers:
+Der Load Balancer vor den API-Knoten ist während eines Failovers der einzige Entscheidungspunkt für die Zulassung von Verkehr:
 
-- Verbinden Sie ihn mit **`GET /api/ready`**, nicht nur mit `/api/health`. `/api/health` belegt ausschließlich HTTP-Bedienung. `/api/ready` meldet Datenbankverbindung und konfigurierte Bereitschaftsprüfungen einschließlich gesunder oder beeinträchtigter Redis-Weckbeschleunigung. Es testet nicht jede Workflow-SQL-Operation und prüft keine Schreibkapazität. Bei Datenbankausfall schlägt `/api/ready` korrekt auf jedem Knoten fehl. Der Load Balancer MUSS den Zustand vollständig ausgefallener Knoten tolerieren, statt auf eine veraltete zuletzt gute Liste zurückzufallen.
-- Prüfintervall 5–10 Sekunden und Entfernungsschwelle 2–3 aufeinanderfolgende Fehler verwenden.
-- Keine Sticky Sessions verlangen. Der Kleincluster-Funktionstest belegt, dass ein externer Worker auf `server-a` pollen und auf `server-b` abschließen kann.
-- Bei reinem Redis-Failover bleibt die Bereitschaft auf jedem Knoten grün, solange die datenbankgestützten dauerhaften Pfade verfügbar sind. Die Beeinträchtigung der Beschleunigungsschicht erscheint als `checks.cache.status=warning` mit `checks.cache.degraded_capability=long_poll_wake_acceleration`. Konfigurieren Sie keine Knotenentfernung aufgrund dieser Warnung.
+- Verbinden Sie den Load Balancer mit **`GET /api/ready`**, nicht nur mit `/api/health`. `/api/health` beweist nur, dass der Prozess HTTP bedient; `/api/ready` meldet die Datenbankverbindung und die konfigurierten Bereitschaftsprüfungen. Es prüft weder jede Workflow-SQL-Operation noch die Schreibkapazität. Während eines Datenbankausfalls schlägt `/api/ready` korrekt auf jedem Knoten fehl – der Load Balancer MUSS diesen Zustand, in dem alle Knoten ausgefallen sind, tolerieren, statt auf eine veraltete „zuletzt bekannt gute“ Liste zurückzufallen.
+- Verwenden Sie ein Prüfintervall von 5–10 Sekunden und eine Entfernungsschwelle von 2–3 aufeinanderfolgenden Fehlschlägen.
+- Verlangen Sie keine Sticky Sessions; der Smoke-Test für kleine Cluster weist nach, dass ein externer Worker über `server-a` abfragen und über `server-b` abschließen kann.
 
-Nach Wiederherstellung der Basissysteme wird folgende Prüfung empfohlen: Auf 200 von `/api/ready` mindestens eines Knotens warten; `/api/cluster/info` mit Admin-Token über den Load Balancer abrufen und Topologiemanifest bestätigen; `POST /api/worker/register` für einen Prüf-Worker über den lastverteilten Endpunkt ausführen; genau einen aktiven Scheduler im Orchestrator bestätigen; externen Verkehr wieder aufnehmen.
+Nach der Wiederherstellung des Substrats wird empfohlen, zu warten, bis `/api/ready` auf mindestens einem Knoten 200 liefert, `/api/cluster/info` über den Load Balancer mit einem Admin-Token abzurufen, um die Build-Identität zu bestätigen, `POST /api/worker/register` für einen Probe-Worker über den lastverteilten Endpunkt auszuführen und dann den externen Verkehr wieder aufzunehmen.
 
 ### Probe mit exakten Artefakten ausführen {#run-the-exact-artifact-rehearsal}
 
-Veröffentlichungen des PHP-Servers 2.x enthalten eine wiederverwendbare Basisprobe für die vollständige Fehlermatrix, ohne Produktcode aus einem Checkout zu bauen. Ihre Compose-Topologie startet reine PHP-Rollen (Bootstrap-Job, Queue-Worker und Scheduler) und kann daher das native 3.x-Image nicht ausführen. Das folgende Beispiel verwendet die letzte PHP-Veröffentlichung, 2.11.8. Runner und Compose-Topologie müssen aus demselben Veröffentlichungstag wie das Serverimage stammen. Kombinieren Sie keinen beweglichen Standardbranch-Checkout mit einem beliebigen Image. Führen Sie auf einem sauberen Host mit Docker Engine, Docker Compose v2, Python 3.11 oder neuer und öffentlichem Registry-Zugriff Folgendes aus:
+Die native Probe des Serverrepositorys übt die Ausfallmatrix, ohne Produktcode aus einem Checkout zu bauen. Ihre Compose-Topologie betreibt zwei native API-Knoten hinter einem nginx-Endpunkt auf einer MySQL-Datenbank. Runner und Compose-Topologie müssen vom selben Veröffentlichungstag wie das Serverimage stammen; kombinieren Sie keinen beweglichen Checkout des Standardzweigs mit einem beliebigen Image. Führen Sie auf einem sauberen Host mit Docker Engine, Docker Compose v2, Docker Buildx, Python 3.11 oder neuer, einer GitHub CLI mit Unterstützung für `gh attestation verify` und Zugriff auf öffentliche Registries Folgendes aus:
 
 <!-- docs-example id="single-region-failover-exact-release" -->
 ```bash
-export DW_SERVER_RELEASE=2.11.8
+export DW_SERVER_RELEASE=%%artifact.serverGitTag%%
 git clone --depth 1 --single-branch --branch "$DW_SERVER_RELEASE" \
   https://github.com/durable-workflow/server.git "server-$DW_SERVER_RELEASE"
 cd "server-$DW_SERVER_RELEASE"
-export DW_SERVER_IMAGE="durableworkflow/server:$DW_SERVER_RELEASE"
+export DW_SERVER_IMAGE="durableworkflow/server:%%artifact.serverVersion%%"
 scripts/conformance/single-region-failover-published-artifacts.sh \
   --result-dir ./failover-result
 ```
 
-Dieser Weg leitet Checkout und `DW_SERVER_IMAGE` bewusst aus einer Veröffentlichungsvariablen ab. Überschreiben Sie das Image nicht unabhängig. Wählen Sie vor dem Klonen durch Änderung von `DW_SERVER_RELEASE` eine andere Veröffentlichung. Der Runner verlangt einen konkreten öffentlichen Server-Tag oder -Digest, lädt alle unterstützenden Images, löst alle Laufzeitimages auf Repository-Digests auf und lehnt Compose-Buildabschnitte, Bind-Mounts von Produktquellcode sowie lokale oder rollierende Serverreferenzen ab. Er startet genau zwei API-Knoten hinter einem nginx-Endpunkt, eine MySQL-Datenbank, einen Redis-Dienst und einen Scheduler/Wartungsprozess.
+Der Runner verlangt einen konkreten öffentlichen Servertag oder Digest, prüft die signierte Provenienz des Images gegen den Veröffentlichungstag, lädt jedes unterstützende Image, löst alle Laufzeitimages zu Repository-Digests auf und lehnt Compose-Build-Abschnitte, Bind-Mounts von Produktquellcode, lokale oder rollierende Serverreferenzen sowie Images des PHP-Servers 2.x ab.
 
-Das resultierende `single-region-failover-result.json` verwendet das Schema `durable-workflow.v2.single-region-failover.result`. Es erfasst genaue Artefakt- und Werkzeugversionen, normalisierte Topologie, Bereitschaftsübergänge, gemessene Wiederherstellungszeiten und Grenzurteile, Workflow-/Lauf-/Aufgaben-/Zeitplanidentitäten sowie Duplikat-/Verlustprüfungen für knotenübergreifenden Abschluss, API-Knotenverlust, Datenbankunterbrechung, Redis-Unterbrechung, Worker-Lease-Verlust und Singleton-Scheduler-Neustart. Externe Runner ermitteln Aufruf und öffentliches Szenariomanifest über `GET /api/cluster/info` unter `single_region_failover_contract`.
+Das resultierende `single-region-failover-result.json` verwendet das Schema `durable-workflow.v2.single-region-failover.result`. Es erfasst exakte Artefakt- und Werkzeugversionen, die normalisierte Topologie, Bereitschaftsübergänge, gemessene Wiederherstellungszeiten und Grenzurteile, Workflow-/Lauf-/Aufgaben-/Zeitplanidentitäten sowie Doppel-/Verlustprüfungen für knotenübergreifenden Abschluss, Verlust eines API-Knotens, Datenbankunterbrechung, Verlust eines Worker-Leases und die Kontinuität von Zeitplänen über einen Neustart aller API-Knoten.
 
-Ein Ergebnis validiert engine-sichtbare Unterbrechung und Wiederherstellung gegen das veröffentlichte Image nur nach bestandener obiger Veröffentlichungsnachweisprüfung. Ein fehlgeschlagenes, teilweises oder Runner-blockiertes Ergebnis ist ein diagnostischer Nachweis, keine Validierung. Bewahren Sie provider-native Nachweise für Hochstufung, Fencing, RPO und verstrichene Zeit neben dem Basisergebnis auf, bevor Sie verwaltete Hochverfügbarkeit beanspruchen.
+Ein Ergebnis validiert die für die Engine sichtbare Unterbrechung und Wiederherstellung gegen das veröffentlichte Image nur, wenn es die Nachweisprüfung oben besteht. Ein fehlgeschlagenes, unvollständiges oder vom Runner blockiertes Ergebnis ist Diagnosematerial, keine Validierung. Selbst eine bestandene Basisprobe macht aus dem Neustart eines lokalen MySQL-Containers keinen Nachweis für den Promotionsmechanismus eines Cloudanbieters. Bewahren Sie providereigene Nachweise zu Promotion, Abschottung, RPO und verstrichener Zeit neben dem Basisergebnis auf, bevor Sie HA für verwaltete Dienste beanspruchen.
 
 ### Ergänzungen zum Wiederherstellungspaket {#recovery-packet-additions}
 
-Eine Kleincluster- oder Rohmanifestbereitstellung, die diesen Vertrag beansprucht, MUSS ihr Wiederherstellungspaket gemäß den [Betriebsgrenzen für Operatoren](/docs/operator-operating-envelope) mit Probenachweisen jeder Ereignisklasse erweitern:
+Eine Kleincluster- oder Helm-Bereitstellung, die diesen Vertrag beansprucht, MUSS ihr Wiederherstellungspaket (gemäß [Operator Operating Envelope](/docs/operator-operating-envelope)) um Probenachweise für jede Ereignisklasse erweitern:
 
-- Failover verwalteter Datenbank ohne Verlust bestätigter Schreibvorgänge innerhalb der obigen begrenzten Wiederherstellungszeit;
-- Failover verwalteten Redis ohne Flattern der Load-Balancer-Rotation und ohne Verlust bestätigter Arbeit, mit `checks.cache.status=warning` und `long_poll_wake_acceleration` als beeinträchtigter Fähigkeit;
-- API-Knotenverlust, den der Load Balancer innerhalb des konfigurierten Bereitschaftsintervalls ohne Verlust bestätigter Schreibvorgänge abfängt;
-- Worker-Verlust, der den dauerhaften Lauf bis zum Lease-Ablauf erhält, nach der konfigurierten Reparaturgrenze erneut übernimmt und genau einmal abschließt;
-- Schedulerneustart auf einem anderen Host ohne doppelte Zeitplanauslösung und ohne Zeitplan, der über `next_fire_at` plus einen Tick hinaus unausgewertet bleibt.
+- ein Failover der verwalteten Datenbank, das ohne Verlust bestätigter Schreibvorgänge und innerhalb der oben genannten begrenzten Wiederherstellungszeit abgeschlossen wird;
+- ein Verlust eines API-Knotens, den der Load Balancer innerhalb des konfigurierten Bereitschaftsintervalls auffängt, ohne Verlust bestätigter Schreibvorgänge;
+- ein Verlust eines Workers, der den dauerhaften Lauf über den Ablauf des Leases erhält, ihn nach der konfigurierten Reparaturgrenze wieder beansprucht und genau einmal abschließt;
+- ein Neustart aller API-Knoten, der keine Zeitpläne doppelt auslöst und keinen Zeitplan länger als ein Intervall über sein `next_fire_at` hinaus unausgewertet lässt.
 
-Bei geschlossener Veröffentlichungsnachweisprüfung bleibt jede Bereitstellung supportbegleitet, auch wenn ihre eigene Probe besteht. Öffnet ein öffentliches Ergebnis aller Phasen die Veröffentlichungsprüfung, wird eine Bereitstellung erst selbstständig nutzbar, wenn ihre umgebungsspezifischen Probenachweise im Operator-Wiederherstellungspaket dokumentiert und im Rhythmus der Betriebsgrenzen für Operatoren erneuert werden.
+Solange die Nachweisprüfung geschlossen ist, bleibt jede Bereitstellung supportbegleitet, selbst wenn ihre eigene Probe besteht. Nachdem ein öffentliches Ergebnis mit allen bestandenen Phasen die Prüfung geöffnet hat, wird eine Bereitstellung unter diesem Vertrag erst selbstständig nutzbar, wenn ihre umgebungsspezifischen Probenachweise im Wiederherstellungspaket des Operators festgehalten und im vom Operator Operating Envelope veröffentlichten Rhythmus erneuert werden.
 
 ### Grenze zu nicht unterstützten HA-Zusagen {#boundary-against-unsupported-ha-claims}
 
-Der Einregionen-HA-Vertrag ist bewusst eng. Folgendes bleibt **außerhalb** und erfordert weiter supportbegleiteten Entwurf, da die Topologie selbst Produktrisiko ist:
+Der Einregionen-HA-Vertrag ist bewusst eng gefasst. Folgendes bleibt **außerhalb** und erfordert weiterhin einen supportbegleiteten Entwurf; die Topologie selbst ist Teil des Produktrisikos:
 
 - Aktiv/Aktiv-Datenbanktopologien mit mehreren Schreibern;
-- Aktiv/Passiv über mehrere Regionen und automatisches oder bedienungsfreies regionales Failover für Selbsthosting. Der [nächste Abschnitt](#activepassive-multi-region) enthält Evaluierungshinweise;
+- Aktiv/Passiv über mehrere Regionen und automatisches oder bedienungsfreies regionales Failover für selbst gehostete Topologien (der [nächste Abschnitt](#activepassive-multi-region) enthält Evaluierungshinweise);
 - synchrone regionsübergreifende Datenbankreplikation (RPO=0);
-- doppelte Scheduler/Wartungsprozesse als Dauertopologie;
 - von der Engine erzwungene regionsgebundene Aufgabenwarteschlangen als Routingachse;
-- providerspezifische Validierung verwalteten Kubernetes jenseits des Paketierungsvertrags des veröffentlichten Charts;
-- pauschale SLA-Zusagen wie „fünf Neunen“ oder „keine Ausfallzeit“ jenseits der obigen begrenzten Wiederherstellungszeiten.
+- providerspezifische Validierung verwalteten Kubernetes über den Paketierungsvertrag des veröffentlichten Charts hinaus;
+- pauschale SLA-Zusagen wie „fünf Neunen“ oder „keine Ausfallzeit“ über die oben genannten begrenzten Wiederherstellungszeiten hinaus.
 
-Der Vertrag betrifft *begrenzte Wiederherstellung bei benannten Ereignissen*. Er ist kein Verfügbarkeitsversprechen, das von Datenbank-, Netzwerk- und Orchestratorentscheidungen des Operators abhängt. Marketing- oder SLA-Aussagen für Selbsthosting DÜRFEN diese Grenze ohne eigene Validierung NICHT überschreiten.
+Der Vertrag lautet *begrenzte Wiederherstellung bei benannten Ereignissen*, nicht ein Verfügbarkeitsversprechen, das von Datenbank, Netzwerk und Orchestrator des Operators abhängt. Marketing- oder SLA-Formulierungen für selbst gehostete Bereitstellungen DÜRFEN diese Grenze ohne eigene Validierung NICHT überschreiten.
 
 ## Aktiv/Passiv über mehrere Regionen {#activepassive-multi-region}
 
-Aktiv/Passiv über mehrere Regionen sind **supportbegleitete Evaluierungshinweise**, kein nachgewiesener selbstständig nutzbarer Vertrag innerhalb der unterstützten 2.0-Betriebsgrenzen. Prüfen Sie damit eine mögliche Architektur und entwickeln Sie mit Support eine umgebungsspezifische Probe, bevor Sie sich in Produktion darauf verlassen. Jede Region beginnt weiterhin mit einem dokumentierten Einzelknoten-, Kleincluster- oder unveränderten Kubernetes-Weg. Diese Einregionen-Verträge belegen jedoch keine regionsübergreifende Replikation, Failover, Failback, RPO, RTO oder Split-Brain-Verhalten. Vertiefter Entwurf zu maßgeblichen Daten, Replikationsannahmen, Namespace-/Aufgabenwarteschlangen-/Worker-Verhalten, Failover-/Failback-Betriebsanleitung, Fencing und Konsistenz-/Latenzabwägungen liegt in der Workflow-Bibliothek unter [`docs/deployment/multi-region.md`](https://github.com/durable-workflow/workflow/blob/main/docs/deployment/multi-region.md) und im eigenständigen Server unter [`docs/multi-region-validation.md`](https://github.com/durable-workflow/server/blob/main/docs/multi-region-validation.md). Dieses Material und die folgende Kandidatenform wurden für die PHP-2.x-Topologie geschrieben. Der native Server 3.x hat kein Redis und keinen separaten Scheduler, und eine native Probe über mehrere Regionen wurde nicht veröffentlicht.
+Aktiv/Passiv über mehrere Regionen ist ein **supportbegleiteter Evaluierungsleitfaden**, kein nachgewiesener selbstständig nutzbarer Vertrag im unterstützten 2.0-Betriebsrahmen. Nutzen Sie diesen Abschnitt, um mit Support eine Kandidatenarchitektur zu prüfen und eine umgebungsspezifische Probe aufzubauen, bevor Sie sich in Produktion darauf verlassen. Jede Region beginnt weiterhin mit einem dokumentierten Einzelknoten-, Kleincluster- oder Helm-Chart-Weg, doch diese Einregionenverträge begründen weder regionsübergreifende Replikation noch Failover, Failback, RPO, RTO oder Split-Brain-Verhalten. Das tiefere Entwurfsmaterial – Datenhoheit, Replikationsannahmen, Verhalten von Namespaces, Aufgabenwarteschlangen und Workern, das Failover- und Failback-Runbook, Abschottung sowie Konsistenz- und Latenzabwägungen – steht in der Workflow-Bibliothek unter [`docs/deployment/multi-region.md`](https://github.com/durable-workflow/workflow/blob/main/docs/deployment/multi-region.md) und im eigenständigen Server unter [`docs/multi-region-validation.md`](https://github.com/durable-workflow/server/blob/main/docs/multi-region-validation.md). Es wurde noch keine native Mehrregionenprobe veröffentlicht.
 
-Zu evaluierende Form:
+Die zu bewertende Kandidatenform:
 
-- Eine **aktive Region** mit validiertem Einzelknoten- oder Kleinclustervertrag: API-Container hinter Load Balancer, gemeinsames externes MySQL oder PostgreSQL als beschreibbare dauerhafte Datenbank, gemeinsames Redis, genau ein Scheduler/Wartungsprozess und externe Worker.
-- Eine **Standby-Region** mit asynchron repliziertem Standby der Workflow-Datenbank, optionalem Standby-Redis, keinem Scheduler/Wartungsprozess und null oder mehr vorab bereitgestellten API-/Worker-Containern, die bis zur Hochstufung untätig sind.
-- Ein **regionales Failover** als ausdrückliche Operatorarbeit: Schreibverkehr zur ausgefallenen Region stoppen, Replikationsstand gegen das veröffentlichte RPO bestätigen, Standby-Datenbank hochstufen, erforderliche Versionsmigrationen auf dem neuen Primärknoten ausführen, Singleton-Scheduler/Wartungsprozess in der neuen aktiven Region starten, Worker-Endpunkte und externen Verkehr umschalten sowie abgeleitete Projektionen neu aufbauen. Es gibt keine automatische regionsübergreifende Umstellung.
-- Ein **Failback** mit derselben umgekehrten Reihenfolge nach Rückkehr der ursprünglichen Region. Der wiederhergestellte Primärknoten wird vor der Wiederanbindung als Standby durch Fencing abgesichert: Schreibbenutzer entziehen, mit `read_only=on` herabstufen, Replikation trennen oder aus bekannt guter Momentaufnahme wiederherstellen.
+- Eine **aktive Region** mit dem validierten Einzelknoten- oder Kleinclustervertrag: native Server-Replikate hinter einem Load Balancer, gemeinsames externes MySQL oder PostgreSQL als beschreibbare dauerhafte Datenbank, das gemeinsame Payload-Volume und externe Worker.
+- Eine **Standby-Region** mit einem asynchron replizierten Standby der Workflow-Datenbank und des Payload-Volumes, ohne laufenden Server, und null oder mehr vorbereiteten Server- und Worker-Containern, die bis zur Promotion gestoppt bleiben.
+- Ein **regionales Failover** als ausdrückliche Operatorarbeit: Schreibverkehr zur ausgefallenen Region stoppen, den Replikationsstand gegen das veröffentlichte RPO prüfen, die Standby-Datenbank hochstufen, ein von der Veröffentlichung verlangtes `schema-upgrade` auf dem neuen Primärknoten ausführen, die Server-Replikate in der neuen aktiven Region starten, Worker-Endpunkte umstellen, externen Verkehr umstellen und abgeleitete Projektionen neu aufbauen. Es gibt keine automatische regionsübergreifende Umschaltung.
+- Ein **Failback**, das dieselbe Abfolge umgekehrt ausführt, sobald die ursprüngliche Region wieder in Betrieb ist, wobei der wiederhergestellte Primärknoten abgeschottet wird (Schreibbenutzer entziehen, mit `read_only=on` herabstufen, Replikation trennen oder aus einem bekannten guten Snapshot wiederherstellen), bevor er sich wieder als Standby verbindet.
 
-Maßgebliche Daten und Replikationsannahmen:
+Datenhoheit und Replikationsannahmen:
 
-- Die Workflow-Datenbank ist die einzige dauerhafte maßgebliche Quelle und regionsgebunden. Genau eine Region schreibt zu jedem Zeitpunkt. Die Datenbank der Standby-Region ist bis zur Hochstufung eine Lesereplik. Das Wiederherstellungspunktziel RPO ist der asynchrone Replikationsrückstand, das Wiederherstellungszeitziel RTO die Ausführungszeit der Operator-Betriebsanleitung.
-- Redis ist regionslokale Beschleunigung. Wecksignale, Sperren der Abfrageaufgabenwarteschlange und Zulassungssperren werden nicht regionsübergreifend weitergegeben und dürfen nicht so vorausgesetzt werden. Jede Region betreibt eigenes Redis. Der Standby-Cache ist nach Operatorentscheidung kalt oder warm. Korrektheit hängt nicht von seinem Erhalt beim Failover ab.
-- Sichtbarkeit kommt aus der Datenbank der aktiven Region. Erst hochstufen, dann lesen.
+- Die Workflow-Datenbank ist die einzige dauerhafte Quelle der Wahrheit und an eine Region gebunden: Zu jedem Zeitpunkt schreibt genau eine Region in sie. Die Datenbank der Standby-Region ist bis zur Promotion ein Lesereplikat. Das Recovery Point Objective (RPO) ist die asynchrone Replikationsverzögerung; das Recovery Time Objective (RTO) ist die Ausführungszeit des Operator-Runbooks.
+- Externe Payload-Objekte liegen auf dem Payload-Volume der Region. Replizieren Sie es mit der Datenbank und behandeln Sie ein nach der Promotion fehlendes Payload-Objekt als Datenverlust innerhalb des RPO.
+- Sichtbarkeit wird von der Datenbank der aktiven Region bedient. Erst hochstufen, dann lesen.
 
-Verhalten von Namespace, Aufgabenwarteschlange und Worker-Registrierung:
+Verhalten von Namespaces, Aufgabenwarteschlangen und Worker-Registrierung:
 
-- Namespaces und Aufgabenwarteschlangen liegen in der Workflow-Datenbank und überstehen die Hochstufung exakt im Stand des letzten replizierten Commits. Die Engine teilt sie nicht regional auf.
-- Worker der neuen aktiven Region registrieren sich nach der Hochstufung am lokalen API-Endpunkt. Bestehende Registrierungen der ausgefallenen Region bleiben in der Datenbank und verfallen über den normalen Worker-Ablaufpfad.
-- Build-ID-Rollouts und Bereitstellungslebenszykluszustand überstehen Failover, weil sie in der Workflow-Datenbank liegen.
+- Namespaces und Aufgabenwarteschlangen sind in der Workflow-Datenbank gespeichert und überstehen die Promotion genau im Zustand des letzten replizierten Commits. Die Engine partitioniert sie nicht nach Regionen.
+- Worker in der neuen aktiven Region registrieren sich nach der Promotion am lokalen API-Endpunkt. Bestehende Registrierungen aus der ausgefallenen Region bleiben in der Datenbank und laufen über den normalen Worker-Ablaufpfad ab.
+- Build-ID-Rollouts und der Zustand des Deployment-Lebenszyklus überstehen das Failover, weil sie in der Workflow-Datenbank liegen.
 
-Abwägungen zwischen Konsistenz und Latenz im Normalbetrieb:
+Konsistenz- und Latenzabwägungen im Normalbetrieb:
 
-- Workflow-Starts, Signale und Updates werden gegen die Datenbank der aktiven Region bestätigt. Ihre Latenz ist deren Commitlatenz. Während des Entzugs der Zuständigkeit beim Failover werden sie abgelehnt.
-- Workflow- und Aktivitätsaufgabenzustellung folgen innerhalb der aktiven Region dem Einregionen-Beschleunigungsvertrag: unter einer Sekunde bei gesundem Redis, andernfalls dauerhafter Pollingrhythmus.
-- Zeitpläne werden vom Singleton-Scheduler der aktiven Region ausgelöst und pausieren ohne laufenden Scheduler. Nach Hochstufung setzen Auslösungen aus dauerhaften Zeitplanzeilen fort.
-- Sichtbarkeitslesezugriffe bieten Read-after-write nur innerhalb der aktiven Region. Die Engine bietet kein regionsübergreifendes Lesen eigener Schreibvorgänge und kein RPO=0.
+- Workflow-Starts, Signale und Updates werden gegen die Datenbank der aktiven Region festgeschrieben; ihre Latenz ist die Commit-Latenz der aktiven Region, und sie werden abgelehnt, während die Hoheit bei einem Failover entzogen wird.
+- Die Zustellung von Workflow- und Aktivitätsaufgaben folgt innerhalb der aktiven Region dem Einregionenvertrag.
+- Zeitpläne lösen von den Server-Replikaten in der aktiven Region aus und pausieren, solange kein Replikat läuft; nach der Promotion werden Auslösungen aus dauerhaften Zeitplanzeilen fortgesetzt.
+- Sichtbarkeitslesevorgänge sind nur innerhalb der aktiven Region read-after-write; die Engine bietet weder regionsübergreifendes Read-your-Writes noch RPO=0.
 
-Die Notfallwiederherstellungsgrenze ist explizit: Dieser Entwurf ersetzt weder Sicherungen noch Nachweise. Das Wiederherstellungspaket aus den [Betriebsgrenzen für Operatoren](/docs/operator-operating-envelope) bleibt erforderlich, ergänzt um Replikationsrückstands-SLO, Latenz der Hochstufungsbetriebsanleitung, Datum der letzten erfolgreichen Failover-Probe und Fencing-Verfahren für den wiederhergestellten Primärknoten.
+Die Grenze der Notfallwiederherstellung ist ausdrücklich: Dieser Kandidatenentwurf ersetzt weder Sicherungen noch Nachweise. Das im [Operator Operating Envelope](/docs/operator-operating-envelope) dokumentierte Wiederherstellungspaket bleibt erforderlich, ergänzt um das SLO für die Replikationsverzögerung, die Latenz des Promotions-Runbooks, das Datum der letzten erfolgreichen Failover-Probe und das Abschottungsverfahren für den wiederhergestellten Primärknoten.
 
-Für Selbsthosting bleiben Aktiv/Passiv und Aktiv/Aktiv über mehrere Regionen, automatisches regionales Failover, synchrone regionsübergreifende Replikation (RPO=0), aktive regionsübergreifende Sichtbarkeit und von der Engine erzwungene regionsgebundene Aufgabenwarteschlangen als Routingachse [supportbegleitet](/docs/support), weil die Topologie selbst Produktrisiko ist.
+Für selbst gehostete Bereitstellungen bleiben Aktiv/Passiv und Aktiv/Aktiv über mehrere Regionen, automatisches regionales Failover, synchrone regionsübergreifende Replikation (RPO=0), aktive regionsübergreifende Sichtbarkeit und regionsgebundene Aufgabenwarteschlangen als von der Engine erzwungene Routingachse [supportbegleitet](/docs/support), weil die Topologie selbst Teil des Produktrisikos ist.
 
 ## Bereitschaftsvertrag {#readiness-contract}
 

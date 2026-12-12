@@ -42,41 +42,22 @@ O suporte da comunidade é prestado conforme a disponibilidade e costuma ser suf
 O Durable Workflow foi projetado para ser útil sem uma conversa com vendas. A distribuição pública prioriza intencionalmente os caminhos de implantação de que a maioria das equipes precisa primeiro:
 
 - **Desenvolvimento local e ambientes internos fora de produção**  
-  Execute o pacote ou o servidor independente localmente, em uma rede local ou em um ambiente de homologação compartilhado, para que os desenvolvedores possam executar workflows e iterar rapidamente.
+  Execute o pacote ou o servidor independente localmente, em uma LAN ou em um ambiente de staging compartilhado para que os desenvolvedores testem workflows e iterem rapidamente.
 
 - **Produção em nó único**  
-  Execute o servidor independente em uma VM, VPS ou máquina interna, com banco de dados durável, cache, proxy reverso, backups e credenciais limitadas por função.
+  Execute o servidor independente em uma VM, um VPS ou um host interno com banco de dados durável, proxy reverso, backups e credenciais por papel.
 
 - **Implantações em pequenos clusters**  
-  Execute de 2 a 3 contêineres de API sem estado atrás de um balanceador de carga, com MySQL ou PostgreSQL externo compartilhado, Redis compartilhado, workers dimensionados de forma independente e exatamente um agendador ou executor de manutenção.
+  Execute 2–3 réplicas nativas do Server atrás de um balanceador com MySQL ou PostgreSQL externo compartilhado, um volume de payload compartilhado e workers escalados de forma independente.
 
-- **Manifestos Kubernetes**  
-  Use os manifestos fornecidos quando sua equipe já operar Kubernetes e precisar de um ponto de partida nativo dessa plataforma.
+- **Chart Helm para Kubernetes**  
+  Use o chart Helm publicado quando sua equipe já opera Kubernetes e quer um ponto de partida nativo do Kubernetes.
 
-A distribuição pública prioriza intencionalmente o desenvolvimento local,
-a produção em nó único e o contrato restrito de pequenos clusters descrito
-no guia de auto-hospedagem. Os manifestos Kubernetes atendem às equipes que
-já operam Kubernetes. O contrato de pequenos clusters permite
-[atualizações graduais](/docs/rolling-upgrades) quando todas as garantias
-daquela página são atendidas. A operação multirregional ativa/passiva com
-failover regional conduzido pelo operador continua sendo uma orientação
-de avaliação acompanhada pelo suporte; consulte
-[Multirregião ativa/passiva](/docs/deployment#activepassive-multi-region)
-no guia de auto-hospedagem. O chart Helm publicado oferece um caminho de
-empacotamento e implantação autônomo; alterações personalizadas no chart,
-infraestrutura do provedor, agendadores duplicados, operação multinó sem
-Redis, failover de provedor, multirregião ativa/passiva ou ativa/ativa,
-failover regional automático auto-hospedado e topologias avançadas de alta
-disponibilidade continuam exigindo acompanhamento do suporte, pois dependem
-de decisões específicas do ambiente sobre dimensionamento, banco de dados,
-rede, segurança e atualizações.
+Otimizamos intencionalmente a distribuição pública para desenvolvimento local, produção em nó único e o contrato restrito de cluster pequeno descrito no guia de auto-hospedagem. O chart Helm é oferecido a equipes que já operam Kubernetes. O contrato de cluster pequeno suporta [atualizações graduais](/docs/rolling-upgrades) quando todas as garantias daquela página são cumpridas. Múltiplas regiões ativo/passivo com failover regional conduzido pelo operador continuam sendo uma avaliação com suporte; consulte [Múltiplas regiões ativo/passivo](/docs/deployment#activepassive-multi-region) no guia de auto-hospedagem. O chart Helm publicado oferece um caminho por conta própria de empacotamento e rollout; alterações personalizadas do chart, infraestrutura do provedor, failover do provedor, múltiplas regiões ativo/passivo ou ativo/ativo, failover regional automático auto-hospedado e topologias avançadas de alta disponibilidade continuam com suporte, porque exigem decisões de dimensionamento, banco de dados, rede, segurança e atualização específicas do ambiente.
 
-Consulte o [guia de implantação auto-hospedada](/docs/deployment) para
-conhecer a matriz de suporte, as receitas Compose com imagens publicadas,
-os limites dos manifestos Kubernetes sem adaptações, as verificações de
-prontidão e o ponto em que começa o trabalho acompanhado pelo suporte.
+Consulte o [guia de implantações auto-hospedadas](/docs/deployment) para a matriz de suporte concreta, as receitas Compose com imagens publicadas, os limites do chart Helm, as verificações de prontidão e onde começa o trabalho com suporte.
 
-Esse limite mantém simples o caminho autônomo e permite uma assistência mais aprofundada quando a própria implantação se torna um projeto de sistemas distribuídos.
+Esse limite mantém simples o caminho por conta própria e deixa espaço para ajuda mais profunda quando a própria implantação se torna um projeto de sistemas distribuídos.
 
 ## Suporte comercial (opcional) {#commercial-support-optional}
 
@@ -91,7 +72,7 @@ O suporte comercial atende a equipes que executam o Durable Workflow em sistemas
 Os serviços de suporte comercial são conduzidos pelo mantenedor do projeto e normalmente incluem:
 
 - **Planejamento de implantação em produção**  
-  Orientação para escolher entre nó único, pequenos clusters com contrato restrito, Kubernetes e modelos acompanhados pelo suporte, incluindo a topologia de banco de dados, cache, proxy reverso, agendador e workers.
+  Orientação para escolher entre modelos de implantação de nó único, cluster pequeno restrito, Kubernetes e com suporte, incluindo a topologia de banco de dados, armazenamento compartilhado, proxy reverso, balanceador e workers.
 
 - **Planejamento de dimensionamento, confiabilidade e atualizações**  
   Ajuda com premissas de capacidade, estratégia de backup e restauração, ordem de inicialização e migração, segurança da implantação gradual e procedimentos operacionais.

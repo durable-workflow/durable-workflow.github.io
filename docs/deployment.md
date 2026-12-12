@@ -31,13 +31,11 @@ Server 2.x is frozen at 2.11.8 and receives no further releases.
 
 :::note Existing PHP Server 2.x installations
 
-PHP Server 2.11.8 is retired and unpatched for the November Laravel advisories. For pinned PHP deployments, follow the [conditional exposure and ingress/signed-link actions](./polyglot/server.md#retired-php-server-security) before using the legacy recipes below.
+PHP Server 2.11.8 is retired and unpatched for the November Laravel advisories.
+This guide covers only the native Server; it no longer documents installing or
+operating the PHP 2.x stack. Until a pinned PHP deployment has moved, follow the
+[conditional exposure and ingress/signed-link actions](./polyglot/server.md#retired-php-server-security).
 
-The PHP 2.x stack (server, queue worker, scheduler, bootstrap job and Redis)
-remains available. At the 2.11.8 release tag it is
-[`docker-compose.published.yml`](https://github.com/durable-workflow/server/blob/2.11.8/docker-compose.published.yml);
-from 3.0.0 the Server repository keeps the same stack as
-[`docker-compose.php.yml`](https://github.com/durable-workflow/server/blob/main/docker-compose.php.yml).
 Existing PHP 2.x installations can move to native with `upgrade-takeover` by
 following the [native takeover runbook](%%artifact.serverTakeoverRunbookUrl%%).
 It is qualified on the published 3.0.4 image (arm64) for databases written by
@@ -48,8 +46,9 @@ databases and state it cannot carry over; the runbook's
 [refusal tables](%%artifact.serverTakeoverRunbookUrl%%#refusals)
 list each case. Rehearse it on a restored copy of your backup first. There is
 no PHP rollback after takeover, and takeover is planned for deprecation in the
-3.1.x line. Sections below that mention Redis, a
-queue worker, a scheduler or bootstrap describe the PHP 2.x topology.
+3.1.x line. On Kubernetes, a Helm release that still runs PHP moves to native
+on chart 5.x before it upgrades to chart 6; see
+[Helm chart for Kubernetes](#helm-chart-for-kubernetes).
 
 :::
 
@@ -59,26 +58,24 @@ queue worker, a scheduler or bootstrap describe the PHP 2.x topology.
 | --- | --- | --- | --- | --- |
 | Local development and internal non-production | [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) with `%%artifact.serverImageEnv%%` | One developer machine, LAN demos, shared staging, SDK and worker integration tests | Internet-facing production, durable backup guarantees, strict secret rotation, multi-node failover | You want help turning a working dev stack into a production runbook |
 | Single-node production | [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) with a production env file, MySQL and Server storage volumes, a strong shared token plus role-scoped tokens, backups, TLS through a reverse proxy, and pinned image tags or digests | One VM, VPS, or internal Docker host with persistent workflow state and a simple operational model | Host-level HA, automatic database failover, multi-region recovery, zero-downtime major topology changes | The deployment carries production traffic and you want review of backup, restore, auth, TLS, upgrade, or rollback procedures |
-| Small clustered deployment (PHP 2.x contract) | Published PHP 2.x `durableworkflow/server` or `ghcr.io/durable-workflow/server` images using the [PHP 2.11.8 Compose recipe](https://github.com/durable-workflow/server/blob/2.11.8/docker-compose.published.yml) as the container/process template, with 2-3 API nodes, shared external MySQL/PostgreSQL, shared Redis, independently scaled workers, and exactly one scheduler/maintenance runner | Horizontal API and worker capacity when one node is no longer enough; rolling upgrades when every guarantee in the [rolling-upgrade contract](/docs/rolling-upgrades) holds | SQLite clustering, Redis-less multi-node mode, duplicate schedulers as a steady-state topology, active/active multi-writer databases, self-hosted hands-free regional failover, broad "five-nines" or "zero-downtime" SLA promises, and self-serve single-region HA failover until its [release-evidence gate](#release-evidence-status) passes | You need sizing, failure-domain, rollout, or recovery planning across more than one host, or you intend to claim the gated single-region HA behavior |
+| Small clustered deployment | Two or three native `%%artifact.serverDockerHubImage%%` replicas behind a stateless load balancer, as in the [small-cluster contract](https://github.com/durable-workflow/server/blob/main/docs/small-cluster-validation.md), with one shared external MySQL or PostgreSQL database, one shared volume for the Server's external payload objects, and independently scaled workers | Horizontal API and worker capacity when one node is no longer enough; replacing replicas one at a time within a native minor line under the [rolling-upgrade contract](/docs/rolling-upgrades) | SQLite clustering, active/active multi-writer databases, rolling schema upgrades, self-hosted hands-free regional failover, broad "five-nines" or "zero-downtime" SLA promises, and self-serve single-region HA failover until its [release-evidence gate](#release-evidence-status) passes | You need sizing, failure-domain, rollout, or recovery planning across more than one host, or you intend to claim the gated single-region HA behavior |
 | Helm chart for Kubernetes | The [Server-owned Helm chart](https://github.com/durable-workflow/server/tree/main/k8s/helm/durable-workflow) from `oci://ghcr.io/durable-workflow/charts/durable-workflow`, with your external MySQL or PostgreSQL database, ingress, and secret management | A repeatable production install and upgrade path for the native Server: one Server Deployment with service, probes, and policy resources. Chart 6.0.0 removed `runtime=php`; a PHP 2.x install moves to native on chart 5.x first | Bundled persistence, provider-managed infrastructure, active/active multi-region, custom operators, and self-serve single-region HA failover until its [release-evidence gate](#release-evidence-status) passes | You need provider-specific architecture, capacity, recovery, or changes outside the chart's published values contract |
-| Raw Kubernetes manifests (PHP 2.x shape) | The server repository [`k8s/`](https://github.com/durable-workflow/server/tree/main/k8s) manifests, using published PHP 2.x server images and your existing database, Redis, ingress, and secret management | Teams that already operate Kubernetes and want inspectable manifests for API, worker, scheduler, bootstrap, service, probes, config, and secrets | The separate Helm lifecycle, managed-Kubernetes provider validation, active/active multi-region, custom operators, environment-specific storage/networking/security decisions, and self-serve single-region HA failover until its [release-evidence gate](#release-evidence-status) passes | You need overlays, managed-cluster validation, provider-specific production planning, or intend to claim the gated single-region HA behavior |
 | Active/passive multi-region evaluation | A validated single-node or small-cluster deployment per region, plus asynchronous database replication from active to standby and a reviewed failover/failback runbook | Support-led architecture evaluation and environment-specific rehearsal for regional disaster recovery | A proven self-serve 2.0 contract, active/active multi-region, automatic or hands-free regional failover, synchronous cross-region replication (RPO=0), cross-region active visibility or federated search, or region-pinned task queues as an engine-enforced routing axis | Before relying on cross-region replication, failover, failback, RPO, or RTO in production |
-| Support-led topologies | A reviewed design based on your environment | Self-hosted active/passive or active/active multi-region, hands-free regional failover, RPO=0 cross-writer replication, duplicate scheduler runners as a steady-state topology, bespoke security/networking, private SLOs, custom overlays, migration planning | Self-serve copy/paste operation | The topology itself is part of the product risk |
+| Support-led topologies | A reviewed design based on your environment | Self-hosted active/passive or active/active multi-region, hands-free regional failover, RPO=0 cross-writer replication, bespoke security/networking, private SLOs, custom overlays, migration planning | Self-serve copy/paste operation | The topology itself is part of the product risk |
 
 The public distribution is intentionally optimized for local development,
-single-node production, and small clustered deployments. Kubernetes manifests
-are provided for teams that already operate Kubernetes. Active/passive
+single-node production, and small clustered deployments. The Helm chart is the
+Kubernetes path for teams that already operate Kubernetes. Active/passive
 multi-region material is available as a support-led evaluation guide (see
 [Active/passive multi-region](#activepassive-multi-region) below), not as a
-proven self-serve 2.0 contract. Single-region HA failover — managed-database failover, managed-Redis failover,
-API-node loss, worker loss, and scheduler-runner restart inside one region —
+proven self-serve 2.0 contract. Single-region HA failover — managed-database failover,
+API-node loss, worker loss, and a restart of every API node inside one region —
 is currently support-led while its exact-release evidence gate remains closed
 (see
 [Single-region high availability and failover](#single-region-high-availability-and-failover)
 below). For self-hosted server deployments, active/active multi-region,
-automatic regional failover, duplicate scheduler runners as a steady-state
-topology, and provider-specific managed-Kubernetes validation remain
-support-led because they depend on your database, cache, networking, security,
+automatic regional failover, and provider-specific managed-Kubernetes
+validation remain support-led because they depend on your database, storage, networking, security,
 runner, and upgrade choices. The published Helm chart is a self-serve packaging
 path within those same operator-owned boundaries. See the
 [support boundary](/docs/support) for the commercial support model.
@@ -92,10 +89,9 @@ the same runbook as the deployment commands:
 | Path | Minimum published recovery packet |
 | --- | --- |
 | Single-node production | Backup schedule, pinned image or digest, env/config snapshot location, maximum accepted restore lag, and the latest successful restore rehearsal timestamp plus verification evidence. |
-| Small clustered deployment | The single-node packet plus the expected impact of losing one API node, one worker node, the scheduler/maintenance runner, Redis, or the shared database; the worker re-registration steps after restore; and the documented rolling-upgrade or stop-the-world posture for the current release. |
+| Small clustered deployment | The single-node packet plus the expected impact of losing one API node, one worker node, the shared payload volume, or the shared database; the worker re-registration steps after restore; and the documented rolling-upgrade or stop-the-world posture for the current release. |
 | Helm chart for Kubernetes | The clustered packet plus chart version, values revision, image digest, cluster-specific ingress and secret owners, and the latest chart upgrade/rollback rehearsal. |
-| Raw Kubernetes manifests | The clustered packet plus the cluster-specific storage, secret, ingress, and rollout owners that must be restored or re-applied before traffic is declared healthy again. |
-| Single-region HA evaluation (support-led while the release-evidence gate is closed) | The clustered or raw-manifest packet plus rehearsal evidence for managed-database failover, managed-Redis failover, API-node loss, worker loss, and scheduler-runner restart, each completing within the recovery target published in the [Single-region HA contract](#single-region-high-availability-and-failover) without acknowledged-write loss. |
+| Single-region HA evaluation (support-led while the release-evidence gate is closed) | The clustered or Helm packet plus rehearsal evidence for managed-database failover, API-node loss, worker loss, and a restart of every API node, each completing within the recovery target published in the [Single-region HA contract](#single-region-high-availability-and-failover) without acknowledged-write loss. |
 | Active/passive multi-region evaluation (support-led) | The per-region packet plus the database replication and fencing design, measured replication lag, operator-owned RPO/RTO, promotion and failback runbooks, and environment-specific rehearsal evidence. |
 
 If you cannot produce that packet on demand, treat the environment as staging
@@ -556,95 +552,59 @@ The worker protocol stays at `1.20` and the control plane at version `2`.
 
 ## Small clustered deployments
 
-:::note PHP Server 2.x contract
+A small cluster is a modest extension of the single-node model. Each native
+Server replica runs the API and its maintenance in one process, so the cluster
+has no bootstrap job, queue worker, scheduler or Redis. The self-serve
+contract is intentionally narrow, and the Server repository records it, with
+its CI harness, in the
+[small-cluster contract](https://github.com/durable-workflow/server/blob/main/docs/small-cluster-validation.md):
 
-The validated small-cluster contract and its CI harness use the PHP 2.x
-Server: shared Redis, a queue worker and exactly one scheduler. Native 3.x has
-none of those roles, and no native Compose small-cluster recipe or harness has
-been published. For more than one native Server replica, use the
-[Helm chart's native mode](#helm-chart-for-kubernetes) with an external
-MySQL or PostgreSQL database and a ReadWriteMany volume for payload storage.
-
-:::
-
-A small cluster is a modest extension of the single-node model. The validated
-self-serve contract is intentionally narrow:
-
-- Run 2-3 stateless API containers behind a load balancer. Health,
-  readiness, cluster discovery, worker registration, workflow-task polling, and
-  workflow-task completion must work without sticky sessions.
+- Run 2-3 native Server replicas behind a stateless L4 or L7 load balancer.
+  Health, readiness, cluster discovery, worker registration, workflow-task
+  polling, and workflow-task completion must work without sticky sessions.
 - Use one shared external MySQL or PostgreSQL database for durable history.
   SQLite is single-node only and is not a clustered persistence backend.
-- Use shared Redis for cache, long-poll wake signals, query-task queue locks,
-  task-queue admission locks, and queue state. Redis-less multi-node mode is
-  not a supported clustered contract.
-- Check `GET /api/cluster/info` on each API node during rollout.
-  `topology.current_shape` should remain `standalone_server`,
-  `topology.current_roles` should include `api_ingress`, `control_plane`,
-  `matching`, and `history_projection`, and `topology.execution_mode` should
-  remain `remote_worker_protocol` for standalone server nodes. Use
-  `topology.matching_role` to confirm the matching path you actually deployed:
-  default nodes report `queue_wake_enabled: true`, `shape: "in_worker"`, and
-  `wake_owner: "worker_loop"`, while dedicated matching rollouts flip nodes
-  with `DW_V2_MATCHING_ROLE_QUEUE_WAKE=0` to `queue_wake_enabled: false`,
-  `shape: "dedicated"`, and `wake_owner: "dedicated_repair_pass"`. The same
-  block should continue to advertise the intended `task_dispatch_mode`, the
-  frozen routing axes in `partition_primitives`, and the current
-  `backpressure_model`. See
-  [Server Role Topology](/docs/polyglot/server-role-topology) for the
-  field-by-field meaning of the topology manifest.
+- Prepare the schema once before the first replica starts, with the image's
+  `schema-bootstrap` command, as the `schema-plan` service in
+  [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) does.
+  Replicas check the schema at startup and refuse a database that needs an
+  upgrade.
+- Give every replica the same shared volume at `/app/storage` for external
+  payload objects, and back it up with the database.
 - Scale external SDK workers independently from API nodes. Workers can run on
   separate hosts or processes, but they should talk to the load-balanced API
   endpoint rather than to one sticky node.
-- Configure [task queue admission](/docs/polyglot/task-queue-admission)
-  for queues that protect a tenant, external API, database pool, or other
-  shared downstream dependency.
-- Run exactly one scheduler or maintenance process for schedule evaluation,
-  activity-timeout enforcement, and history pruning.
-- Run bootstrap/migrations once per rollout before new API and worker
-  containers accept traffic.
-- Choose a rollout posture for this release: stop-the-world (drain workers,
-  stop scheduler/maintenance, replace API nodes, run bootstrap/migrations,
-  then restart workers and the scheduler) or
-  [rolling upgrades](/docs/rolling-upgrades) when every guarantee on
-  that contract holds.
-- Treat the database and Redis as the primary failure domains. The server
-  containers are replaceable; the persistence and coordination layers are not.
+- Wire the load balancer to `GET /api/ready`, not `/api/health` alone.
+- Choose a rollout posture for each release. Patch releases within a native
+  minor line keep the schema, so you can replace replicas one at a time under
+  the [rolling-upgrade contract](/docs/rolling-upgrades). A release whose
+  notes announce a schema change needs a stop-the-world upgrade: stop every
+  replica, back up the database and the payload volume, run `schema-upgrade`
+  once, then start the replicas on the new image.
+- Treat the database and the payload volume as the primary failure domains.
+  The Server containers are replaceable; the persistence layers are not.
 
-The published self-serve recipes start in the `standalone_server` shape even
-though cluster discovery also names `split_control_execution` as a supported
-product topology. Treat that as one contract with different role assignments,
-not as a second server product. If you pilot a more explicit role split later,
-keep reading `topology.current_shape`, `topology.current_roles`, and
-`topology.matching_role` from `/api/cluster/info` instead of inferring duties
-from hostnames or container names. The
-[Server Role Topology](/docs/polyglot/server-role-topology) page explains
-those role assignments and the migration path in one place.
+Every replica should use the same auth tokens, image, payload-codec
+configuration, database connection and payload volume. Give each replica a
+unique `DW_SERVER_ID` so logs and payload discovery can distinguish the nodes.
 
-Every API node should use the same auth tokens or signature keys, app version,
-workflow package version, payload-codec configuration, database connection, and
-Redis connection. Give each API node a unique `DW_SERVER_ID` so cluster
-discovery and logs can distinguish the nodes.
-
-The unsupported boundaries are explicit: SQLite clustering, Redis-less
-multi-node mode, duplicate schedulers as a steady-state topology, active/active
-multi-writer databases, self-hosted hands-free regional failover,
-and broad "five-nines" or "zero-downtime" SLA promises need separate
-validation or support-led design before you rely on them. Active/passive
-multi-region guidance is also support-led evaluation material; see
-[Active/passive multi-region](#activepassive-multi-region) below.
-Single-region HA failover — managed-database failover, managed-Redis failover,
-API-node loss, worker loss, and scheduler-runner restart inside one region —
-is a support-led evaluation contract until the release-evidence gate passes;
-see
+The unsupported boundaries are explicit: SQLite clustering, active/active
+multi-writer databases, rolling schema upgrades, self-hosted hands-free
+regional failover, and broad "five-nines" or "zero-downtime" SLA promises need
+separate validation or support-led design before you rely on them.
+Active/passive multi-region guidance is also support-led evaluation material;
+see [Active/passive multi-region](#activepassive-multi-region) below.
+Single-region HA failover — managed-database failover, API-node loss, worker
+loss, and a restart of every API node inside one region — is a support-led
+evaluation contract until the release-evidence gate passes; see
 [Single-region high availability and failover](#single-region-high-availability-and-failover)
 below for the engine recovery targets, the readiness rules during a failover,
 and the evidence required to open that gate.
 
 This path is self-serve when your team already has a clear VM, network,
-database, cache, backup, and load-balancer model. It becomes support-led when
-you need help deciding those boundaries, capacity, rollout order, or recovery
-procedures.
+database, shared storage, backup, and load-balancer model. It becomes
+support-led when you need help deciding those boundaries, capacity, rollout
+order, or recovery procedures.
 
 ## Worker long-poll timeout budgets {#worker-long-poll-timeout-budgets}
 
@@ -703,65 +663,42 @@ write/commit latency, HTTP request capacity and retained storage growth.
 ### Count every SQL-owning process {#count-every-sql-owning-process}
 
 A native 3.x Server process opens at most four database connections, and a
-`schema-upgrade` or takeover command opens one more while it runs. Budget four
-sessions per native Server replica at the highest replica count, plus the
-operational tools below. The rest of this section describes PHP 2.x.
-
-The published PHP Compose deployment has these possible SQL clients:
+`schema-bootstrap`, `schema-upgrade` or takeover command opens one more while it
+runs. Budget four sessions per native Server replica at the highest replica
+count, including any replica a rollout adds before it removes an old one, plus
+these clients:
 
 | Role | What to count |
 | --- | --- |
-| API | Every concurrently active PHP request process that can use SQL, including readiness, operator requests and held polls. The published Apache prefork configuration permits 24 request processes per API container. That is an HTTP process ceiling, not a SQL pool or a measurement of 24 open sessions. |
-| Laravel queue workers | Each `php artisan queue:work` process. The published Compose recipe runs one; extra worker containers add processes. These are separate from external SDK workers. |
-| Scheduler/maintenance | Concurrent PHP commands, not just the scheduler container. The Compose scheduler runs schedule evaluation, repair, activity timeout and pruning commands sequentially, so its ordinary loop has one command active at a time. Keep the singleton scheduler rule. |
-| Bootstrap and operational tools | Migration/bootstrap commands, projection rebuilds, retention jobs, backups, monitoring and interactive SQL clients that can overlap the deployment. Count any deliberately concurrent commands separately. |
-| SDK clients and workers | Normally zero direct Server-database sessions because PHP, Python and Rust service-mode SDKs use HTTP. Add connections only if your activity code or other application code actually connects to that database. |
-
-Count **distinct SQL handles used by each process**, not just containers or
-hostnames. Laravel's default connection and `workflows.storage.connection`
-may share one configured connection name. A different storage name, database
-queue/cache/session connection, or read/write/direct connection handle can
-open an additional session even when it reaches the same database endpoint.
-Redis connections are not SQL sessions. Inspect the effective cached
-configuration and the connection names each role actually uses.
-
-For a custom FPM deployment, count PHP-FPM execution children, not nginx or
-Apache event threads. For a custom Octane deployment, inventory its request
-workers, task workers and actual database clients. Do not reuse Apache's
-24-process figure as a pool size for either frontend. Synchronous long polls
-occupy a PHP execution worker while waiting and may retain a database session;
-an idle HTTP poll must not automatically be budgeted as zero SQL usage.
+| Server replicas | Four sessions per running replica, old and new, during the largest planned overlap. |
+| Schema and operational tools | `schema-bootstrap`, `schema-upgrade`, takeover, backups, monitoring and interactive SQL clients that can overlap the deployment. Count any deliberately concurrent commands separately. |
+| SDK clients and workers | Normally zero direct Server-database sessions because the Go, PHP, Python and Rust service-mode SDKs use HTTP. Add connections only if your activity code or other application code actually connects to that database. |
 
 ### A conservative rolling-upgrade example {#a-conservative-rolling-upgrade-example}
 
 This is a planning example, **not measured capacity**. Assume a database limit
 of 120 client sessions, ten sessions for other applications and fifteen
 reserved for recovery/admin access. That leaves 95 for this deployment.
-Assume Redis-backed queue/cache and at most one SQL handle per PHP process.
 
 | Peak overlap | Calculation | Planned sessions |
 | --- | --- | ---: |
-| API replicas, including one rollout surge | `(2 + 1) × 24 × 1` | 72 |
-| Laravel queue workers | `2 × 1` | 2 |
-| Singleton scheduler/maintenance command | `1 × 1` | 1 |
-| Bootstrap/migration | `1 × 1` | 1 |
+| Server replicas, including one rollout surge | `(3 + 1) × 4` | 16 |
+| Schema command | `1 × 1` | 1 |
 | Backup, monitoring and other approved tools | Explicit allowance | 4 |
-| **Deployment subtotal** | | **80** |
-| Unallocated deployment margin | `95 − 80` | 15 |
+| **Deployment subtotal** | | **21** |
+| Unallocated deployment margin | `95 − 21` | 74 |
 
-At these assumptions, a fourth API replica would raise the deployment subtotal
-to 104 and exceed its 95-session allocation. Two SQL handles per API process
-would already require 144 sessions for the three API replicas alone. Recompute
-the budget when changing storage connections, worker counts or rollout surge.
-Lower the process/replica ceiling or stage replacement rather than assuming
-the database will absorb the overlap. Raising `max_connections` also needs
-database memory and workload review.
+The fixed pool keeps native session counts small, so the limit is rarely the
+replica count itself. Recompute the budget when changing replica counts,
+rollout surge or tools that share the database, and remember that other
+applications on the same database server count against the same limit.
+Raising `max_connections` also needs database memory and workload review.
 
 ### Observe and enforce the budget {#observe-and-enforce-the-budget}
 
 1. Record the effective database connection limit, unrelated clients and
    reserved recovery access. Set explicit API replica/process maxima and
-   rollout surge. Include overlapping queue-worker generations and tools.
+   rollout surge. Include overlapping replica generations and tools.
 2. On an isolated copy using your exact published image and configuration,
    sample sessions while idle, during held polls, while completing real work
    and during a bounded old/new overlap. Include idle sessions and the monitor
@@ -776,20 +713,16 @@ database memory and workload review.
    does not prove a rollout has spare capacity.
 5. Near the limit, reduce the surge or drain and retire an old API/worker group
    before starting its replacement. Keep recovery access available and run
-   bootstrap only in the planned migration window. If safe overlap cannot fit,
+   schema commands only in the planned upgrade window. If safe overlap cannot fit,
    use the documented stop-the-world upgrade posture.
 
-On PHP 2.x, [task-queue admission](/docs/polyglot/task-queue-admission) limits
-selected dispatch and lease activity, and `DW_WORKER_LONG_POLL_MAX_CONCURRENT`
-and `DW_QUERY_TASK_POLL_MAX_CONCURRENT` bound held poll waits on a node. None is
-a global SQL-session, database-byte or commit-latency limit; keep capacity for
-completions, heartbeats, operator requests and health checks as well. Native
-3.x refuses to start with task-queue admission caps and ignores both poll caps;
-it has no native equivalent yet. Its fixed pool of four connections per process
-bounds its SQL sessions; size SDK worker slots and worker counts for task
-concurrency.
+The native Server refuses to start with task-queue admission caps and ignores
+`DW_WORKER_LONG_POLL_MAX_CONCURRENT` and `DW_QUERY_TASK_POLL_MAX_CONCURRENT`.
+Its fixed pool of four connections per process bounds its SQL sessions; size
+SDK worker slots and worker counts for task concurrency, and keep capacity for
+completions, heartbeats, operator requests and health checks.
 
-Use a direct writable database endpoint as the baseline. A connection proxy must be qualified with the exact Server release, pool mode and settings for prepared statements, transaction boundaries, session state and locking. **PgBouncer transaction pooling requires fixed Server 2.9.8 or later.** The [published 2.9.8 acceptance](https://github.com/durable-workflow/server/issues/524#issuecomment-6293185092) qualifies PostgreSQL 16.15 with PgBouncer 1.26.1: direct PostgreSQL, session pooling, and transaction pooling with either `max_prepared_statements=0` or `max_prepared_statements=200`. This is a compatibility floor and an exact tested configuration, not a latest-version pin or capacity guarantee; qualify other combinations separately. Before admitting traffic, run PHP 2.x's ordinary `server-bootstrap` initialization against the selected endpoint, or let native 3.x check its schema at startup through that endpoint.
+Use a direct writable database endpoint as the baseline. A connection proxy must be qualified with the exact Server release, pool mode and settings for prepared statements, transaction boundaries, session state and locking. The published PgBouncer acceptance covers PHP Server 2.9.8 only; qualify your native release, PgBouncer version and pool mode before relying on a proxy. Before admitting traffic, let the native Server check its schema at startup through the selected endpoint.
 
 `GET /api/ready` exercises a parameter-bound database read (`bound_read_query`) and configured readiness checks; it explicitly leaves write capacity unverified. A successful TCP connection, migration or readiness response does not prove every workflow SQL operation or commit capacity. Read replicas must not replace the authoritative writer used for claims and durable transitions.
 
@@ -886,58 +819,11 @@ Overriding `image.tag` changes the image without changing the chart's recorded `
 
 The published history includes an exception: chart 0.2.2 crossed a Server minor under a chart patch number. The later [published correction](https://github.com/durable-workflow/server/blob/2.11.0/k8s/helm/durable-workflow/docs/UPGRADING.md#chart-022--server-210) acknowledges that exception and resumes the stated minor-version policy. Historical versions stay unchanged; this note does not select the later Server/chart tuple.
 
-## Kubernetes manifests
-
-The server repository includes raw manifests under
-[`k8s/`](https://github.com/durable-workflow/server/tree/main/k8s) for teams
-that already operate Kubernetes. They describe the PHP 2.x shape; for the
-native Server, use the Helm chart's native mode or adapt its single Server
-Deployment:
-
-- Namespace and shared labels
-- ConfigMap and Secret split
-- Bootstrap/migration Job
-- API Deployment and Service
-- Worker Deployment
-- Scheduler CronJob
-- PodDisruptionBudget
-- `/api/health` liveness and `/api/ready` readiness probes
-- Conservative resource requests and limits
-
-Before applying the manifests, replace the image tag with a specific published
-version or digest, provide real database and Redis credentials, and wire the
-ConfigMap values to the services your cluster already operates. The manifests
-are intentionally raw and inspectable; they are not a Helm chart and do not
-promise generic managed-Kubernetes behavior.
-
-For a Kubernetes production rollout, prove at minimum:
-
-```bash
-kubectl -n durable-workflow wait --for=condition=complete job/durable-workflow-migrate --timeout=180s
-kubectl -n durable-workflow rollout status deploy/durable-workflow-server
-kubectl -n durable-workflow rollout status deploy/durable-workflow-worker
-kubectl -n durable-workflow port-forward svc/durable-workflow-server 8080:8080
-curl http://localhost:8080/api/ready
-curl -H "Authorization: Bearer $DW_ADMIN_TOKEN" http://localhost:8080/api/cluster/info
-```
-
-Single-region HA failover — managed-database failover, managed-Redis failover,
-API-node loss, worker loss, and scheduler-runner restart inside one region —
-remains support-led on the raw-manifest path just as it does on the small-cluster
-path while the release-evidence gate is closed. The intended contract requires
-the readiness, singleton-scheduler, and shared-substrate rules in
-[Single-region high availability and failover](#single-region-high-availability-and-failover)
-below. Provider-specific load balancers, storage classes, network policies,
-active/active multi-region, and self-hosted hands-free regional failover remain
-support-led or tracked separately from the raw-manifest contract. Use the
-separately versioned Helm path above when you want Helm-managed installation
-and upgrades.
-
 ## Running SDK workers on Kubernetes {#sdk-workers-on-kubernetes}
 
-Deploy your application workers separately from the Server and, on PHP 2.x, from its Laravel queue worker. Build an image containing your registered PHP, Python or Rust handlers and its locked SDK dependencies. Use an exec-form entrypoint so the worker process receives `SIGTERM`. Replace the image below with that build's immutable digest.
+Deploy your application workers separately from the Server. Build an image containing your registered Go, PHP, Python or Rust handlers and its locked SDK dependencies. Use an exec-form entrypoint so the worker process receives `SIGTERM`. Replace the image below with that build's immutable digest.
 
-For workers in the same cluster, use the Server Service's actual name, namespace and port. The raw manifests expose `http://durable-workflow-server.durable-workflow.svc.cluster.local:8080`. A Helm release can use a different Service name. Workers outside the cluster need the reachable ingress or load balancer's HTTPS URL and normal certificate verification. Keep long-poll and transport budgets aligned with [the timeout guidance](#worker-long-poll-timeout-budgets).
+For workers in the same cluster, use the Server Service's actual name, namespace and port. The Helm release from the install command above, `durable-workflow` in the `durable-workflow` namespace, serves `http://durable-workflow-server.durable-workflow.svc.cluster.local:8080`; another release name changes the Service name. Workers outside the cluster need the reachable ingress or load balancer's HTTPS URL and normal certificate verification. Keep long-poll and transport budgets aligned with [the timeout guidance](#worker-long-poll-timeout-budgets).
 
 Create a Secret in the worker Pod's Kubernetes namespace from your existing worker credential. Keep the token out of the manifest and image. The Server namespace is a separate product boundary from the Kubernetes namespace.
 
@@ -1036,15 +922,13 @@ Rehearse termination while idle and during bounded work. Treat cleanup errors, a
 ## Single-region high availability and failover
 
 Single-region HA failover is currently an **unverified, support-led** contract
-candidate layered on the small-cluster shape and the raw Kubernetes shape. It
-targets the failure modes that the engine is designed to survive **inside one
-region**: managed-database failover (RDS
-Multi-AZ, Aurora cluster failover, Cloud SQL HA, Patroni promotion, etc.),
-managed-Redis failover (Sentinel, Elasticache replication-group failover,
-Memorystore HA, etc.), API-node loss, worker loss, and
-scheduler/maintenance runner restart. Cross-region active/passive recovery is
-a different, support-led evaluation; see
-[Active/passive multi-region](#activepassive-multi-region) below.
+candidate layered on the small-cluster shape and the Helm chart. It targets the
+failure modes that the engine is designed to survive **inside one region**:
+managed-database failover (RDS Multi-AZ, Aurora cluster failover, Cloud SQL HA,
+Patroni promotion, etc.), API-node loss, worker loss, and a restart of every
+API node. Cross-region active/passive recovery is a different, support-led
+evaluation; see [Active/passive multi-region](#activepassive-multi-region)
+below.
 
 The intended contract — engine behavior, readiness rules, the per-event
 recovery targets, the split-brain prevention rules, and the rehearsal
@@ -1057,15 +941,12 @@ This section is the public surface of those documents.
 ### Release-evidence status
 
 No passing exact-release result is linked for any public server release. The
-candidate topology, runner and recovery bounds below were written for the PHP
-2.x Server (shared Redis, a queue worker and a singleton scheduler). The
-recorded PHP released-image attempt stopped during `topology_start` while
-waiting for API readiness, before any failure-matrix or recovery-bound claim
-could be established. No failover runner has been published for the native
-3.x Server, and its `GET /api/cluster/info` reports
-`single_region_failover_contract: false`. Do not treat the runner's presence, its scenario
-manifest, or a deployment-specific rehearsal as evidence that the released
-image has passed the full matrix. Single-region HA therefore remains
+Server repository publishes a native rehearsal runner, and its CI runs it
+against published images, but no result has yet been linked here as release
+evidence. Native `GET /api/cluster/info` reports
+`single_region_failover_contract: false`. Do not treat the runner's presence,
+its scenario manifest, or a deployment-specific rehearsal as evidence that the
+released image has passed the full matrix. Single-region HA therefore remains
 support-led.
 
 Self-serve wording is authorized only after a source-free run uses the exact
@@ -1083,7 +964,7 @@ released-image validation claims.
 ### Candidate topology
 
 The intended HA contract applies when the deployment matches the small-cluster
-shape or the raw-manifest shape and the operator preserves three rules:
+shape or the Helm chart and the operator preserves three rules:
 
 - **One writable workflow database endpoint, always.** Managed failover
   (RDS Multi-AZ, Aurora cluster failover, Cloud SQL HA, Patroni, etc.) is
@@ -1092,19 +973,14 @@ shape or the raw-manifest shape and the operator preserves three rules:
   a known-good snapshot — before it can re-attach. A connection proxy must
   preserve the database semantics the Server uses and pass exact-release
   qualification for its mode and settings. See
-  [SQL connection budgets](#sql-connection-budgets) for the PgBouncer
-  transaction-pooling version requirements and tested modes.
-- **One Redis endpoint at a time, with a documented promotion path.**
-  Managed-Redis failover (Sentinel, Elasticache replication-group failover,
-  Memorystore HA, etc.) is permitted. Redis is the acceleration layer, not
-  the correctness substrate, so a Redis failover is a latency event, never a
-  correctness event.
-- **One scheduler/maintenance runner, always.** The orchestrator (Compose
-  service with `deploy.replicas: 1`, systemd unit guarded by a host-level
-  lease, or Kubernetes `Deployment` with `replicas: 1` and
-  `RollingUpdate.maxSurge: 0`) is responsible for keeping the singleton
-  invariant during restart. Duplicate scheduler runners as a steady-state
-  topology are not in this contract.
+  [SQL connection budgets](#sql-connection-budgets).
+- **One shared payload volume.** Every replica mounts the same storage for
+  external payload objects, and its recovery point travels with the
+  database's.
+- **Every replica runs the same release.** Each replica runs the API and its
+  maintenance passes; there is no separate scheduler to keep singleton, and
+  the database keeps a schedule from firing twice when several replicas run
+  maintenance.
 
 ### Per-event behavior and recovery targets
 
@@ -1113,13 +989,12 @@ class. These are not released-image guarantees while the release-evidence gate
 is closed. The wall-clock recovery time the operator observes is the engine
 target plus the managed service's own promotion latency.
 
-| Event | Candidate engine behavior | Recovery target (after substrate / runner is back) |
+| Event | Candidate engine behavior | Recovery target (after the substrate or a node is back) |
 | --- | --- | --- |
-| Managed-database failover | Writes return errors and are not silently buffered. Reads return errors. `/api/ready` fails on every API node and on the scheduler. No acknowledged work is lost. | One connection-pool reconnect, plus one `task_repair` cadence (default 3s), plus one long-poll timeout (default 30s, max 60s) for in-flight pollers. |
-| Managed-Redis failover | Wake signals dropped → discovery falls back to long-poll timeout. Acceleration-layer health checks go to **warning**, not error. `/api/ready` typically stays green. | Redis client reconnect interval. |
+| Managed-database failover | Writes return errors and are not silently buffered. Reads return errors. `/api/ready` fails on every API node. No acknowledged work is lost. | One connection-pool reconnect, plus one `task_repair` cadence (default 3s), plus one long-poll timeout (default 30s, max 60s) for in-flight pollers. |
 | API node loss (1 of N) | Load balancer removes the failed node within its readiness interval. In-flight requests against it fail at the LB and are retried by the client. | Load-balancer readiness interval (operator-controlled, typically 5–10s). |
 | Worker loss | Tasks held by the failed worker pause until lease expiry. Other workers continue claiming their own tasks. | Lease expiry (5 min for activity tasks), plus one `task_repair` cadence. |
-| Scheduler/maintenance restart | Schedule fires pause; activity-timeout enforcement pauses; history pruning pauses. All three resume on the next tick after restart. No duplicate fires occur because the runner is a singleton. | Orchestrator restart latency, plus one scheduler tick. |
+| Restart of every API node | Schedule fires, activity-timeout enforcement and history pruning pause while no node runs. They resume from durable state when a node is back, and a schedule keeps its exact run count. | Orchestrator restart latency, plus one maintenance tick. |
 
 ### Load-balancer, readiness, and traffic-shift rules
 
@@ -1128,98 +1003,81 @@ for traffic admission during a failover:
 
 - Wire the load balancer to **`GET /api/ready`**, not `/api/health` alone.
   `/api/health` only proves the process is serving HTTP; `/api/ready` reports
-  database connectivity and configured readiness checks, including whether
-  Redis wake acceleration is healthy or degraded. It does not exercise every
-  workflow SQL operation or verify write capacity. During a database outage `/api/ready`
-  correctly fails on every node — the load balancer MUST tolerate the all-down
-  state rather than fall back to a stale "last known good" roster.
+  database connectivity and configured readiness checks. It does not exercise
+  every workflow SQL operation or verify write capacity. During a database
+  outage `/api/ready` correctly fails on every node — the load balancer MUST
+  tolerate the all-down state rather than fall back to a stale "last known
+  good" roster.
 - Use a check interval of 5–10 seconds and a removal threshold of 2–3
   consecutive failures.
 - Do not require sticky sessions; the small-cluster smoke proves an
   external worker can poll `server-a` and complete on `server-b`.
-- During a Redis-only failover, readiness remains green on every node while
-  the database-backed durable paths are available. Acceleration-layer
-  degradation surfaces as `checks.cache.status=warning` with
-  `checks.cache.degraded_capability=long_poll_wake_acceleration`; do not
-  configure the load balancer to remove nodes on that warning.
 
 After substrate recovery, the recommended verification sequence is to wait
 for at least one node's `/api/ready` to return 200, curl `/api/cluster/info`
-through the load balancer with an admin token to confirm the topology
-manifest, issue `POST /api/worker/register` for a probe worker through the
-load-balanced endpoint, confirm exactly one scheduler runner is alive in
-its orchestrator, and resume external traffic.
+through the load balancer with an admin token to confirm the build identity,
+issue `POST /api/worker/register` for a probe worker through the
+load-balanced endpoint, and resume external traffic.
 
 ### Run the exact-artifact rehearsal
 
-PHP Server 2.x releases include a reusable baseline rehearsal intended to
-exercise the full failure matrix without building product code from a
-checkout. Its Compose topology starts PHP-only roles (the bootstrap job, queue
-worker and scheduler), so it cannot run the native 3.x image. The example below
-uses the final PHP release, 2.11.8. The runner and Compose topology must come
-from the same release tag as the server image; do not combine a moving
-default-branch checkout with an arbitrary image. On a clean host with Docker
-Engine, Docker Compose v2, Python 3.11 or newer, and public registry access,
-run:
+The Server repository's native rehearsal exercises the failure matrix without
+building product code from a checkout. Its Compose topology runs two native
+API nodes behind one nginx endpoint on one MySQL database. The runner and
+Compose topology must come from the same release tag as the server image; do
+not combine a moving default-branch checkout with an arbitrary image. On a
+clean host with Docker Engine, Docker Compose v2, Docker Buildx, Python 3.11 or
+newer, a GitHub CLI that supports `gh attestation verify`, and public registry
+access, run:
 
 <!-- docs-example id="single-region-failover-exact-release" -->
 ```bash
-export DW_SERVER_RELEASE=2.11.8
+export DW_SERVER_RELEASE=%%artifact.serverGitTag%%
 git clone --depth 1 --single-branch --branch "$DW_SERVER_RELEASE" \
   https://github.com/durable-workflow/server.git "server-$DW_SERVER_RELEASE"
 cd "server-$DW_SERVER_RELEASE"
-export DW_SERVER_IMAGE="durableworkflow/server:$DW_SERVER_RELEASE"
+export DW_SERVER_IMAGE="durableworkflow/server:%%artifact.serverVersion%%"
 scripts/conformance/single-region-failover-published-artifacts.sh \
   --result-dir ./failover-result
 ```
 
-This path deliberately derives the checkout and `DW_SERVER_IMAGE` from one
-release variable. Do not override the image independently; select a different
-release by changing `DW_SERVER_RELEASE` before cloning. The runner requires a
-concrete public server tag or digest, pulls every
-supporting image, resolves all runtime images to repository digests, and
-rejects Compose build sections, product-source bind mounts, and local or
-rolling server references. It starts exactly two API nodes behind one nginx
-endpoint, one MySQL database, one Redis service, and one scheduler/maintenance
-runner.
+The runner requires a concrete public server tag or digest, verifies the
+image's signed provenance against the release tag, pulls every supporting
+image, resolves all runtime images to repository digests, and rejects Compose
+build sections, product-source bind mounts, local or rolling server
+references, and PHP Server 2.x images.
 
 The resulting `single-region-failover-result.json` uses schema
 `durable-workflow.v2.single-region-failover.result`. It records exact artifact
 and tool versions, normalized topology, readiness transitions, measured
 recovery times and bound verdicts, workflow/run/task/schedule identities, and
 duplicate/loss assertions for cross-node completion, API-node loss, database
-interruption, Redis interruption, worker lease loss, and singleton-scheduler
-restart. External runners discover the invocation and public scenario manifest
-from `GET /api/cluster/info` at `single_region_failover_contract`.
+interruption, worker lease loss, and schedule continuity across a restart of
+every API node.
 
 A result validates engine-visible interruption and recovery against the
 released image only when it passes the release-evidence gate above. A failed,
 partial, or runner-blocked result is diagnostic evidence, not validation. Even
-a passing baseline does not turn a local MySQL or Redis container restart into
+a passing baseline does not turn a local MySQL container restart into
 evidence for a cloud provider's promotion mechanism. Keep provider-native
 promotion, fencing, RPO, and elapsed-time evidence alongside the baseline
 result before claiming managed-service HA.
 
 ### Recovery packet additions
 
-A small-cluster or raw-manifest deployment that claims this contract MUST
+A small-cluster or Helm deployment that claims this contract MUST
 extend its recovery packet (per the
 [Operator Operating Envelope](/docs/operator-operating-envelope)) with
 rehearsal evidence for each event class:
 
 - a managed-database failover that completes without acknowledged-write
   loss and within the bounded recovery time above;
-- a managed-Redis failover that does not flap the load-balancer rotation,
-  does not lose any acknowledged work, and surfaces
-  `checks.cache.status=warning` with `long_poll_wake_acceleration` as the
-  degraded capability;
 - an API-node loss event that the load balancer absorbs within the
   configured readiness interval, with no acknowledged-write loss;
 - a worker-loss event that preserves the durable run through lease expiry,
   reclaims it after the configured repair bound, and completes it exactly once;
-- a scheduler-runner restart on a different host that fires no duplicate
-  schedules and leaves no schedule unevaluated past its `next_fire_at`
-  plus one tick.
+- a restart of every API node that fires no duplicate schedules and leaves no
+  schedule unevaluated past its `next_fire_at` plus one tick.
 
 While the release-evidence gate is closed, every deployment remains support-led
 even if its own rehearsal passes. After a public all-phase result opens the
@@ -1239,7 +1097,6 @@ topology itself is part of the product risk:
   for self-hosted topologies (the
   [next section](#activepassive-multi-region) preserves evaluation guidance);
 - synchronous cross-region database replication (RPO=0);
-- duplicate scheduler/maintenance runners as a steady-state topology;
 - engine-enforced region-pinned task queues as a routing axis;
 - provider-specific managed-Kubernetes validation beyond the published
   chart's packaging contract;
@@ -1257,7 +1114,7 @@ Active/passive multi-region is **support-led evaluation guidance**, not a
 proven self-serve contract in the supported 2.0 operating envelope. Use this
 section to review a candidate architecture and build an environment-specific
 rehearsal with support before relying on it in production. Each region still
-starts from a documented single-node, small-cluster, or raw Kubernetes path,
+starts from a documented single-node, small-cluster, or Helm chart path,
 but those single-region contracts do not establish cross-region replication,
 failover, failback, RPO, RTO, or split-brain behavior. The deeper design
 material — data authority, replication assumptions,
@@ -1267,25 +1124,23 @@ at
 [`docs/deployment/multi-region.md`](https://github.com/durable-workflow/workflow/blob/main/docs/deployment/multi-region.md)
 and the standalone server at
 [`docs/multi-region-validation.md`](https://github.com/durable-workflow/server/blob/main/docs/multi-region-validation.md).
-That material and the candidate shape below were written for the PHP 2.x
-topology. The native 3.x Server has no Redis or separate scheduler, and no
-native multi-region rehearsal has been published.
+No native multi-region rehearsal has been published.
 
 The candidate shape to evaluate:
 
 - One **active region** running the validated single-node or small-cluster
-  contract: API container(s) behind a load balancer, shared external MySQL or
-  PostgreSQL as the writable durable database, shared Redis, exactly one
-  scheduler/maintenance runner, and external workers.
+  contract: native Server replica(s) behind a load balancer, shared external
+  MySQL or PostgreSQL as the writable durable database, the shared payload
+  volume, and external workers.
 - One **standby region** holding an asynchronously replicated standby of the
-  workflow database, optional standby Redis, no scheduler/maintenance
-  process, and zero or more pre-provisioned API/worker containers that are
-  idle until promotion.
+  workflow database and the payload volume, with no running Server, and zero
+  or more pre-provisioned Server and worker containers that stay stopped until
+  promotion.
 - A **regional failover** that is explicit operator work: stop write traffic
   to the failed region, confirm replication state against the published
-  RPO, promote the standby database, run any release-required migrations on
-  the new primary, start the singleton scheduler/maintenance runner in the
-  new active region, switch worker endpoints, switch external traffic, and
+  RPO, promote the standby database, run any release-required
+  `schema-upgrade` on the new primary, start the Server replicas in the new
+  active region, switch worker endpoints, switch external traffic, and
   rebuild any derived projections. There is no automatic cross-region
   cutover.
 - A **failback** that runs the same sequence in reverse once the original
@@ -1300,11 +1155,9 @@ Data authority and replication assumptions:
   standby region's database is a read replica until promotion. Recovery
   point objective (RPO) is the asynchronous replication lag; recovery time
   objective (RTO) is operator runbook execution time.
-- Redis is region-local acceleration. Wake signals, query-task queue
-  locks, and admission locks do not propagate across regions and must not
-  be expected to. Each region runs its own Redis; the standby's cache is
-  cold or warm at the operator's discretion and correctness does not
-  depend on it being preserved across the failover.
+- External payload objects live on the region's payload volume. Replicate
+  it with the database, and treat a payload object missing after promotion
+  as data loss within the RPO.
 - Visibility is served by the active region's database. Promote first,
   then read.
 
@@ -1327,11 +1180,10 @@ Consistency and latency tradeoffs in steady state:
   and they are refused while authority is being withdrawn during a
   failover.
 - Workflow-task and activity-task delivery follow the single-region
-  acceleration contract inside the active region: sub-second when Redis
-  is healthy, durable poll cadence otherwise.
-- Schedules fire from the singleton scheduler in the active region and
-  pause while no scheduler is running; fires resume from durable
-  schedule rows after promotion.
+  contract inside the active region.
+- Schedules fire from the Server replicas in the active region and pause
+  while no replica is running; fires resume from durable schedule rows
+  after promotion.
 - Visibility reads are read-after-write within the active region only;
   the engine does not provide cross-region read-your-writes or RPO=0.
 

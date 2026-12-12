@@ -35,13 +35,8 @@ worker de file, ni ordonnanceur, ni Redis. PHP Server 2.x est figé à la versio
 
 :::note Installations PHP Server 2.x existantes
 
-PHP Server 2.11.8 est retiré et non corrigé pour les avis Laravel de novembre. Pour les déploiements PHP épinglés, suivez les [conditions d’exposition et actions ingress/liens signés](./polyglot/server.md#retired-php-server-security) avant d’utiliser les anciennes recettes ci-dessous.
+PHP Server 2.11.8 est retiré et non corrigé pour les avis Laravel de novembre. Ce guide ne couvre que le Server natif ; il ne documente plus l’installation ni l’exploitation de la pile PHP 2.x. Tant qu’un déploiement PHP épinglé n’a pas migré, suivez les [conditions d’exposition et actions ingress/liens signés](./polyglot/server.md#retired-php-server-security).
 
-La pile PHP 2.x (serveur, worker de file, ordonnanceur, job d'initialisation et
-Redis) reste disponible. Au tag de publication 2.11.8, il s'agit de
-[`docker-compose.published.yml`](https://github.com/durable-workflow/server/blob/2.11.8/docker-compose.published.yml) ;
-à partir de la version 3.0.0, le dépôt Server conserve la même pile sous le nom
-[`docker-compose.php.yml`](https://github.com/durable-workflow/server/blob/main/docker-compose.php.yml).
 Les installations PHP 2.x existantes peuvent passer au natif avec
 `upgrade-takeover` en suivant le
 [runbook de reprise native](%%artifact.serverTakeoverRunbookUrl%%).
@@ -54,9 +49,7 @@ qu'elle ne peut pas reprendre ; les
 [tableaux de refus](%%artifact.serverTakeoverRunbookUrl%%#refusals)
 du runbook énumèrent chaque cas. Entraînez-vous d'abord sur une copie restaurée
 de votre sauvegarde. Aucun retour vers PHP n'est possible après la reprise, et il
-est prévu de déprécier la reprise dans la série 3.1.x. Les sections
-ci-dessous qui mentionnent Redis, un worker de file, un ordonnanceur ou
-l'initialisation décrivent la topologie PHP 2.x.
+est prévu de déprécier la reprise dans la série 3.1.x. Sur Kubernetes, une release Helm qui exécute encore PHP passe au Server natif avec le chart 5.x avant la mise à niveau vers le chart 6 ; voir [Chart Helm pour Kubernetes](#helm-chart-for-kubernetes).
 
 :::
 
@@ -66,25 +59,12 @@ l'initialisation décrivent la topologie PHP 2.x.
 | --- | --- | --- | --- | --- |
 | Développement local et environnements internes hors production | [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) avec `%%artifact.serverImageEnv%%` | Poste développeur, démonstrations sur réseau local, préproduction partagée, tests d'intégration SDK et workers | Production exposée à Internet, garanties de sauvegarde durable, rotation stricte des secrets, basculement multinœud | Vous souhaitez transformer une pile de développement fonctionnelle en procédure de production |
 | Production sur un nœud | [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) avec fichier d'environnement de production, volumes MySQL et de stockage Server, jeton partagé robuste et jetons par rôle, sauvegardes, TLS via proxy inverse et versions ou empreintes d'images fixes | Une VM, un VPS ou un hôte Docker interne avec état durable et exploitation simple | Haute disponibilité de l'hôte, basculement automatique de base, reprise multirégion, changements majeurs de topologie sans interruption | Le déploiement sert la production et vous souhaitez une revue des procédures de sauvegarde, restauration, authentification, TLS, mise à niveau ou retour arrière |
-| Petit cluster (contrat PHP 2.x) | Images PHP 2.x publiées `durableworkflow/server` ou `ghcr.io/durable-workflow/server` utilisant la [recette Compose PHP 2.11.8](https://github.com/durable-workflow/server/blob/2.11.8/docker-compose.published.yml) comme modèle de conteneurs/processus, avec 2 à 3 nœuds API, MySQL/PostgreSQL externe partagé, Redis partagé, workers dimensionnés indépendamment et exactement un ordonnanceur/processus de maintenance | Capacité horizontale API et worker lorsqu'un nœud ne suffit plus. Mises à niveau progressives si toutes les garanties du [contrat correspondant](/docs/rolling-upgrades) sont respectées | Cluster SQLite, multinœud sans Redis, ordonnanceurs en double en régime établi, bases multirédacteurs actif/actif, basculement régional sans intervention en auto-hébergement, promesses SLA générales « cinq neuf » ou « sans interruption », et basculement HA monorégion autonome avant réussite de sa [condition de preuves de publication](#release-evidence-status) | Vous avez besoin de dimensionnement, domaines de panne, déploiement ou reprise sur plusieurs hôtes, ou souhaitez revendiquer le comportement HA monorégion soumis à validation |
+| Petit cluster | Deux ou trois réplicas natifs de `%%artifact.serverDockerHubImage%%` derrière un répartiteur de charge sans état, comme dans le [contrat de petit cluster](https://github.com/durable-workflow/server/blob/main/docs/small-cluster-validation.md), avec une base MySQL ou PostgreSQL externe partagée, un volume partagé pour les objets de payload externes du Server et des workers dimensionnés indépendamment | Capacité horizontale de l’API et des workers quand un nœud ne suffit plus ; remplacement des réplicas un par un au sein d’une série mineure native selon le [contrat de mise à niveau progressive](/docs/rolling-upgrades) | Clustering SQLite, bases actif/actif à plusieurs écrivains, mises à niveau progressives du schéma, basculement régional auto-hébergé sans intervention, promesses de SLA générales de type « cinq neuf » ou « zéro interruption », et basculement HA monorégion en autonomie tant que son [contrôle des preuves de publication](#release-evidence-status) n’est pas passé | Vous avez besoin d’une planification de dimensionnement, de domaines de panne, de déploiement ou de reprise sur plusieurs hôtes, ou vous voulez revendiquer le comportement HA monorégion soumis à ce contrôle. |
 | Chart Helm pour Kubernetes | [Chart du dépôt Server](https://github.com/durable-workflow/server/tree/main/k8s/helm/durable-workflow) à `oci://ghcr.io/durable-workflow/charts/durable-workflow`, avec votre base externe MySQL ou PostgreSQL, ingress et gestion des secrets | Installation et mise à niveau de production reproductibles pour le Server natif : un seul Deployment Server avec service, sondes et ressources de politiques. Le chart 6.0.0 a supprimé `runtime=php` ; une installation PHP 2.x passe d'abord au natif avec le chart 5.x | Persistance incluse, infrastructure gérée par fournisseur, multirégion actif/actif, opérateurs personnalisés, et HA monorégion autonome avant réussite de sa [condition de preuves](#release-evidence-status) | Vous avez besoin d'architecture, capacité, reprise propres au fournisseur ou de changements hors du contrat des valeurs publiées |
-| Manifestes Kubernetes bruts (forme PHP 2.x) | Manifestes [`k8s/`](https://github.com/durable-workflow/server/tree/main/k8s) du serveur, avec images serveur PHP 2.x publiées, base, Redis, ingress et secrets existants | Équipes exploitant déjà Kubernetes et voulant des manifestes inspectables pour API, worker, ordonnanceur, initialisation, service, sondes, configuration et secrets | Cycle de vie Helm distinct, validation d'un fournisseur Kubernetes géré, multirégion actif/actif, opérateurs personnalisés, décisions de stockage/réseau/sécurité propres à l'environnement, et HA monorégion autonome avant réussite de sa [condition de preuves](#release-evidence-status) | Vous avez besoin de surcouches, validation de cluster géré, préparation de production propre au fournisseur ou souhaitez revendiquer le comportement HA soumis à validation |
 | Évaluation multirégion actif/passif | Déploiement validé sur un nœud ou petit cluster par région, réplication asynchrone de la base active vers le secours et procédures revues de basculement/retour | Évaluation d'architecture accompagnée et répétition propre à l'environnement pour la reprise après sinistre régional | Contrat 2.0 autonome éprouvé, multirégion actif/actif, basculement régional automatique ou sans intervention, réplication synchrone interrégion (RPO=0), visibilité active interrégion ou recherche fédérée, files fixées à une région imposée par le moteur | Avant de dépendre en production de réplication interrégion, basculement, retour, RPO ou RTO |
-| Topologies accompagnées | Conception revue pour votre environnement | Multirégion actif/passif ou actif/actif auto-hébergé, basculement sans intervention, réplication entre rédacteurs RPO=0, ordonnanceurs en double en régime établi, sécurité/réseau sur mesure, SLO privés, surcouches et planification de migration | Exploitation autonome par simple copier-coller | La topologie elle-même participe au risque produit |
+| Topologies accompagnées | Une conception revue pour votre environnement | Multirégion actif/passif ou actif/actif auto-hébergé, basculement régional sans intervention, réplication RPO=0 entre écrivains, sécurité et réseau sur mesure, SLO privés, overlays personnalisés, planification de migration | Exploitation autonome par copier-coller | La topologie elle-même fait partie du risque produit. |
 
-La distribution publique est volontairement optimisée pour le développement
-local, la production sur un nœud et les petits clusters. Les manifestes
-Kubernetes s'adressent aux équipes qui exploitent déjà Kubernetes. Le contenu
-multirégion actif/passif est un guide d'évaluation accompagné (voir
-[Multirégion actif/passif](#activepassive-multi-region)), pas un contrat 2.0
-autonome éprouvé. Le basculement HA monorégion, couvrant base gérée, Redis géré, perte de nœud
-API, perte de worker et redémarrage de l'ordonnanceur dans une région, reste
-accompagné tant que la condition de preuves de publication exacte est fermée
-(voir [Haute disponibilité et basculement monorégion](#single-region-high-availability-and-failover)). En auto-hébergement, multirégion actif/actif, basculement régional automatique,
-ordonnanceurs en double en régime établi et validation Kubernetes géré propre
-au fournisseur restent accompagnés : ils dépendent de vos choix de base, cache,
-réseau, sécurité, processus et mises à niveau. Le chart Helm publié est un
-parcours de packaging autonome dans ces mêmes frontières de responsabilité.
+La distribution publique est volontairement optimisée pour le développement local, la production sur un seul nœud et les petits clusters. Le chart Helm est la voie Kubernetes pour les équipes qui exploitent déjà Kubernetes. Le contenu sur le multirégion actif/passif est un guide d’évaluation accompagné (voir [Multirégion actif/passif](#activepassive-multi-region)), et non un contrat 2.0 autonome éprouvé. Le basculement HA monorégion — basculement de la base gérée, perte d’un nœud API ou d’un worker et redémarrage de tous les nœuds API au sein d’une région — reste accompagné tant que le contrôle des preuves de publication exacte est fermé (voir [Haute disponibilité et basculement monorégion](#single-region-high-availability-and-failover)). Pour les serveurs auto-hébergés, le multirégion actif/actif, le basculement régional automatique et la validation Kubernetes managé propre à chaque fournisseur restent accompagnés, car ils dépendent de vos choix de base de données, de stockage, de réseau, de sécurité, d’exécution et de mise à niveau. Le chart Helm publié est une voie de packaging autonome dans ces mêmes limites gérées par l’opérateur. Consultez le [périmètre de l’assistance](/docs/support) pour le modèle d’assistance commerciale.
 
 ## Livrables de reprise en production {#production-recovery-deliverables}
 
@@ -95,10 +75,9 @@ preuves dans la même procédure que les commandes de déploiement :
 | Parcours | Dossier minimal de reprise publié |
 | --- | --- |
 | Production sur un nœud | Calendrier de sauvegarde, image ou empreinte fixe, emplacement de l'instantané d'environnement/configuration, retard maximal de restauration accepté, date de dernière répétition réussie et preuves de vérification. |
-| Petit cluster | Dossier mononœud, impact attendu de la perte d'un nœud API, worker, ordonnanceur/maintenance, Redis ou base partagée, réenregistrement des workers après restauration et choix documenté de mise à niveau progressive ou avec arrêt pour la publication actuelle. |
+| Petit cluster | Le dossier mononœud, plus l’impact attendu de la perte d’un nœud API, d’un nœud worker, du volume de payload partagé ou de la base partagée ; les étapes de réenregistrement des workers après une restauration ; et la posture documentée de mise à niveau progressive ou avec arrêt complet pour la version courante. |
 | Chart Helm Kubernetes | Dossier cluster, version du chart, révision des valeurs, empreinte d'image, responsables d'ingress et secrets du cluster, dernière répétition de mise à niveau/retour arrière du chart. |
-| Manifestes Kubernetes bruts | Dossier cluster et responsables du stockage, secrets, ingress et déploiement propres au cluster à restaurer ou réappliquer avant de déclarer le trafic sain. |
-| Évaluation HA monorégion, accompagnée tant que la condition de preuves est fermée | Dossier cluster ou manifestes bruts, preuves de répétition des basculements de base et Redis gérés, perte de nœud API, perte de worker et redémarrage d'ordonnanceur. Chaque cas respecte la cible du [contrat HA monorégion](#single-region-high-availability-and-failover) sans perte d'écriture acquittée. |
+| Évaluation HA monorégion (accompagnée tant que le contrôle des preuves est fermé) | Le dossier du cluster ou de Helm, plus les preuves de répétition du basculement de la base gérée, de la perte d’un nœud API, de la perte d’un worker et du redémarrage de tous les nœuds API, chacun terminé dans la cible de reprise publiée dans le [contrat HA monorégion](#single-region-high-availability-and-failover) sans perte d’écriture validée. |
 | Évaluation multirégion actif/passif accompagnée | Dossier par région, conception de réplication et d'isolement des anciens primaires, retard mesuré, RPO/RTO de l'opérateur, procédures de promotion et retour, preuves de répétition propres à l'environnement. |
 
 Si vous ne pouvez produire ce dossier à la demande, traitez l'environnement
@@ -466,85 +445,22 @@ Le protocole worker reste à `1.20` et le plan de contrôle à la version `2`.
 
 ## Petits clusters {#small-clustered-deployments}
 
-:::note Contrat PHP Server 2.x
+Un petit cluster est une extension modeste du modèle mononœud. Chaque réplica natif du Server exécute l’API et sa maintenance dans un seul processus ; le cluster n’a donc ni job d’initialisation, ni worker de file, ni ordonnanceur, ni Redis. Le contrat autonome est volontairement étroit, et le dépôt Server le consigne avec son harnais CI dans le [contrat de petit cluster](https://github.com/durable-workflow/server/blob/main/docs/small-cluster-validation.md) :
 
-Le contrat de petit cluster validé et son harnais CI utilisent le Server
-PHP 2.x : Redis partagé, un worker de file et exactement un ordonnanceur. Le
-natif 3.x ne possède aucun de ces rôles, et aucune recette ni aucun harnais
-Compose de petit cluster natif n'a été publié. Pour plusieurs réplicas du
-Server natif, utilisez le [mode natif du chart Helm](#helm-chart-for-kubernetes)
-avec une base externe MySQL ou PostgreSQL et un volume ReadWriteMany pour le
-stockage des payloads.
+- Exécutez 2 à 3 réplicas natifs du Server derrière un répartiteur de charge L4 ou L7 sans état. La santé, la disponibilité, la découverte du cluster, l’enregistrement des workers, l’interrogation des tâches de workflow et leur achèvement doivent fonctionner sans sessions persistantes.
+- Utilisez une seule base MySQL ou PostgreSQL externe partagée pour l’historique durable. SQLite est réservé au mononœud et n’est pas un backend de persistance pour un cluster.
+- Préparez le schéma une fois, avant le démarrage du premier réplica, avec la commande `schema-bootstrap` de l’image, comme le fait le service `schema-plan` de [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%). Les réplicas vérifient le schéma au démarrage et refusent une base qui nécessite une mise à niveau.
+- Donnez à chaque réplica le même volume partagé sur `/app/storage` pour les objets de payload externes, et sauvegardez-le avec la base.
+- Dimensionnez les workers SDK externes indépendamment des nœuds API. Les workers peuvent tourner sur des hôtes ou processus séparés, mais doivent s’adresser au point d’accès API réparti plutôt qu’à un nœud fixe.
+- Branchez le répartiteur de charge sur `GET /api/ready`, et pas seulement sur `/api/health`.
+- Choisissez une posture de déploiement pour chaque version. Les versions correctives d’une série mineure native conservent le schéma : vous pouvez donc remplacer les réplicas un par un selon le [contrat de mise à niveau progressive](/docs/rolling-upgrades). Une version dont les notes annoncent un changement de schéma impose une mise à niveau avec arrêt complet : arrêtez tous les réplicas, sauvegardez la base et le volume de payload, exécutez `schema-upgrade` une fois, puis démarrez les réplicas avec la nouvelle image.
+- Traitez la base de données et le volume de payload comme les domaines de panne principaux. Les conteneurs du Server sont remplaçables ; les couches de persistance ne le sont pas.
 
-:::
+Tous les réplicas doivent utiliser les mêmes jetons d’authentification, la même image, la même configuration des codecs de payload, la même connexion à la base et le même volume de payload. Donnez à chaque réplica un `DW_SERVER_ID` unique pour que les journaux et la découverte des payloads distinguent les nœuds.
 
-Un petit cluster étend modestement le modèle mononœud. Son contrat autonome
-validé reste volontairement limité :
+Les limites non prises en charge sont explicites : le clustering SQLite, les bases actif/actif à plusieurs écrivains, les mises à niveau progressives du schéma, le basculement régional auto-hébergé sans intervention et les promesses de SLA générales de type « cinq neuf » ou « zéro interruption » exigent une validation distincte ou une conception accompagnée avant de vous y fier. Le guide multirégion actif/passif est lui aussi un contenu d’évaluation accompagné ; voir [Multirégion actif/passif](#activepassive-multi-region) ci-dessous. Le basculement HA monorégion — basculement de la base gérée, perte d’un nœud API ou d’un worker et redémarrage de tous les nœuds API au sein d’une région — est un contrat d’évaluation accompagné jusqu’à ce que le contrôle des preuves de publication soit passé ; voir [Haute disponibilité et basculement monorégion](#single-region-high-availability-and-failover) pour les cibles de reprise du moteur, les règles de disponibilité pendant un basculement et les preuves nécessaires pour ouvrir ce contrôle.
 
-- Exécutez 2 à 3 conteneurs API sans état derrière un répartiteur. Santé,
-  disponibilité, découverte, enregistrement, interrogation et achèvement des
-  tâches doivent fonctionner sans sessions persistantes.
-- Utilisez une base externe partagée MySQL ou PostgreSQL pour l'historique.
-  SQLite est limité à un nœud et n'est pas un backend de cluster.
-- Utilisez Redis partagé pour cache, réveils d'interrogation longue, verrous de
-  file de requêtes de lecture, verrous d'admission et état des files. Le
-  multinœud sans Redis n'est pas un contrat de cluster pris en charge.
-- Contrôlez `GET /api/cluster/info` sur chaque nœud lors du déploiement.
-  `topology.current_shape` reste `standalone_server`, `topology.current_roles`
-  inclut `api_ingress`, `control_plane`, `matching`, `history_projection`, et
-  `topology.execution_mode` reste `remote_worker_protocol`. Confirmez le chemin
-  réellement déployé avec `topology.matching_role` : par défaut,
-  `queue_wake_enabled: true`, `shape: "in_worker"`, `wake_owner: "worker_loop"`.
-  Le mode dédié avec `DW_V2_MATCHING_ROLE_QUEUE_WAKE=0` annonce
-  `queue_wake_enabled: false`, `shape: "dedicated"`,
-  `wake_owner: "dedicated_repair_pass"`. Le bloc doit conserver le
-  `task_dispatch_mode` voulu, les axes figés `partition_primitives` et le
-  `backpressure_model` courant. Consultez la
-  [topologie des rôles Server](/docs/polyglot/server-role-topology) pour chaque champ.
-- Dimensionnez les workers SDK externes indépendamment des nœuds API. Ils
-  peuvent être sur des hôtes ou processus séparés, mais doivent utiliser
-  l'adresse API répartie, sans dépendance à un nœud fixe.
-- Configurez l'[admission des files](/docs/polyglot/task-queue-admission) pour
-  protéger locataire, API externe, pool de base ou autre dépendance partagée.
-- Exécutez exactement un ordonnanceur ou processus de maintenance pour les
-  planifications, délais d'activité et purge d'historique.
-- Appliquez initialisation et migrations une fois par déploiement avant
-  l'admission du trafic par les nouveaux conteneurs API et workers.
-- Choisissez pour cette publication un arrêt complet (drainer les workers,
-  arrêter ordonnanceur/maintenance, remplacer les nœuds API, initialiser/migrer,
-  puis redémarrer workers et ordonnanceur), ou les
-  [mises à niveau progressives](/docs/rolling-upgrades) si toutes leurs garanties tiennent.
-- Considérez base et Redis comme les domaines de panne principaux. Les
-  conteneurs serveur sont remplaçables, les couches de persistance et coordination non.
-
-Les recettes autonomes démarrent en `standalone_server`, même si la découverte
-nomme aussi `split_control_execution` comme topologie produit prise en charge.
-Il s'agit d'un contrat avec des rôles répartis différemment, pas d'un second
-produit serveur. Pour un futur essai de séparation explicite, lisez toujours
-`topology.current_shape`, `topology.current_roles` et `topology.matching_role`
-dans `/api/cluster/info` sans déduire les responsabilités des noms d'hôtes ou
-de conteneurs. La [topologie des rôles Server](/docs/polyglot/server-role-topology)
-regroupe ces affectations et le parcours de migration.
-
-Tous les nœuds API doivent partager jetons ou clés de signature, version
-applicative et Workflow, configuration de codec, connexions de base et Redis.
-Donnez à chacun un `DW_SERVER_ID` unique pour la découverte et les journaux.
-
-Les limites sont explicites : cluster SQLite, multinœud sans Redis,
-ordonnanceurs en double en régime établi, bases multirédacteurs actif/actif,
-basculement régional sans intervention et promesses SLA générales « cinq neuf »
-ou « sans interruption » nécessitent une validation séparée ou une conception
-accompagnée avant utilisation. Le multirégion actif/passif est aussi une
-évaluation accompagnée : voir [Multirégion actif/passif](#activepassive-multi-region).
-Le basculement HA monorégion, base gérée, Redis géré, perte API/worker et
-redémarrage d'ordonnanceur, reste un contrat d'évaluation accompagné jusqu'à
-réussite de la condition de preuves. La section
-[Haute disponibilité et basculement monorégion](#single-region-high-availability-and-failover)
-décrit cibles de reprise, règles de disponibilité et preuves nécessaires.
-
-Ce parcours est autonome si votre équipe possède déjà un modèle clair de VM,
-réseau, base, cache, sauvegardes et répartiteur. Il devient accompagné si elle
-a besoin d'aide sur ces frontières, la capacité, l'ordre de déploiement ou la reprise.
+Cette voie est autonome lorsque votre équipe dispose déjà d’un modèle clair de VM, de réseau, de base de données, de stockage partagé, de sauvegarde et de répartiteur de charge. Elle devient accompagnée lorsque vous avez besoin d’aide pour décider de ces limites, de la capacité, de l’ordre de déploiement ou des procédures de reprise.
 
 ## Budgets de timeout des longs polls des workers {#worker-long-poll-timeout-budgets}
 
@@ -604,106 +520,41 @@ croissance des données conservées.
 
 ### Compter chaque processus utilisant SQL {#count-every-sql-owning-process}
 
-Un processus Server natif 3.x ouvre au plus quatre connexions à la base de
-données, et une commande `schema-upgrade` ou de reprise en ouvre une de plus
-pendant son exécution. Prévoyez quatre sessions par réplica Server natif au
-nombre maximal de réplicas, plus les outils d’exploitation ci-dessous. La suite
-de cette section décrit PHP 2.x.
+Un processus du Server natif 3.x ouvre au plus quatre connexions à la base, et une commande `schema-bootstrap`, `schema-upgrade` ou de reprise en ouvre une de plus pendant son exécution. Prévoyez quatre sessions par réplica natif du Server au nombre maximal de réplicas, y compris tout réplica qu’un déploiement ajoute avant d’en retirer un ancien, plus ces clients :
 
-Le déploiement PHP Compose publié comporte ces clients SQL possibles :
-
-| Rôle | Éléments à compter |
+| Rôle | Ce qu’il faut compter |
 | --- | --- |
-| API | Chaque processus PHP traitant simultanément une requête susceptible d'utiliser SQL, y compris les contrôles de disponibilité, les requêtes opérateur et les polls en attente. La configuration Apache prefork publiée autorise 24 processus de requête par conteneur API. C'est un plafond de processus HTTP, pas un pool SQL ni une mesure de 24 sessions ouvertes. |
-| Workers de queue Laravel | Chaque processus `php artisan queue:work`. La recette Compose publiée en lance un ; chaque conteneur worker supplémentaire ajoute des processus. Ils sont distincts des workers SDK externes. |
-| Ordonnanceur/maintenance | Les commandes PHP simultanées, pas uniquement le conteneur ordonnanceur. L'ordonnanceur Compose exécute successivement évaluation des planifications, réparation, expiration des activités et purge. Sa boucle normale n'a donc qu'une commande active à la fois. Conservez la règle d'un ordonnanceur unique. |
-| Initialisation et outils d'exploitation | Commandes de migration/initialisation, reconstruction des projections, rétention, sauvegarde, supervision et clients SQL interactifs pouvant coexister avec le déploiement. Comptez séparément les commandes volontairement simultanées. |
-| Clients et workers SDK | Normalement aucune session directe vers la base du Server : les SDK PHP, Python et Rust en mode service utilisent HTTP. Ajoutez des connexions uniquement si vos activités ou un autre code applicatif accèdent réellement à cette base. |
-
-Comptez **les connexions SQL distinctes utilisées par chaque processus**, pas
-seulement les conteneurs ou noms d'hôtes. La connexion Laravel par défaut et
-`workflows.storage.connection` peuvent utiliser le même nom de connexion
-configuré. Un autre nom pour le stockage, une connexion SQL de queue/cache/session
-ou une connexion de lecture/écriture/directe distincte peut ouvrir une session
-supplémentaire, même vers le même point d'accès. Les connexions Redis ne sont
-pas des sessions SQL. Inspectez la configuration effective mise en cache et
-les noms réellement utilisés par chaque rôle.
-
-Pour un déploiement FPM personnalisé, comptez les processus d'exécution
-PHP-FPM, pas les threads nginx ou Apache event. Pour Octane, inventoriez
-workers de requêtes, workers de tâches et clients réels de la base. Ne
-réutilisez pas le nombre de 24 processus Apache comme taille de pool pour ces
-frontaux. Un long poll synchrone occupe un processus PHP pendant l'attente et
-peut conserver une session SQL. Ne comptez donc pas automatiquement un poll
-HTTP inactif comme une consommation SQL nulle.
+| Réplicas du Server | Quatre sessions par réplica en cours d’exécution, ancien et nouveau, pendant le plus grand chevauchement prévu. |
+| Outils de schéma et d’exploitation | `schema-bootstrap`, `schema-upgrade`, reprise, sauvegardes, supervision et clients SQL interactifs susceptibles de chevaucher le déploiement. Comptez séparément les commandes lancées volontairement en parallèle. |
+| Clients et workers SDK | Normalement aucune session directe vers la base du Server, car les SDK Go, PHP, Python et Rust en mode service utilisent HTTP. N’ajoutez des connexions que si votre code d’activité ou un autre code applicatif se connecte réellement à cette base. |
 
 ### Exemple prudent de mise à niveau progressive {#a-conservative-rolling-upgrade-example}
 
-Ceci est un exemple de planification, **pas une capacité mesurée**. Supposons
-une limite de 120 sessions clientes, dix sessions pour d'autres applications
-et quinze réservées à la reprise et à l'administration. Il reste 95 sessions
-pour ce déploiement. Supposons queue/cache sur Redis et au plus une connexion
-SQL par processus PHP.
+Ceci est un exemple de planification, **pas une capacité mesurée**. Supposons une limite de 120 sessions client côté base, dix sessions pour d’autres applications et quinze réservées à l’accès de reprise et d’administration. Il en reste 95 pour ce déploiement.
 
-| Coexistence maximale | Calcul | Sessions prévues |
+| Chevauchement maximal | Calcul | Sessions prévues |
 | --- | --- | ---: |
-| Réplicas API, dont un réplica supplémentaire pendant le déploiement | `(2 + 1) × 24 × 1` | 72 |
-| Workers de queue Laravel | `2 × 1` | 2 |
-| Commande unique d'ordonnancement/maintenance | `1 × 1` | 1 |
-| Initialisation/migration | `1 × 1` | 1 |
-| Sauvegarde, supervision et autres outils autorisés | Allocation explicite | 4 |
-| **Sous-total du déploiement** | | **80** |
-| Marge du déploiement non allouée | `95 − 80` | 15 |
+| Réplicas du Server, y compris un réplica supplémentaire de déploiement | `(3 + 1) × 4` | 16 |
+| Commande de schéma | `1 × 1` | 1 |
+| Sauvegarde, supervision et autres outils approuvés | Allocation explicite | 4 |
+| **Sous-total du déploiement** | | **21** |
+| Marge non allouée du déploiement | `95 − 21` | 74 |
 
-Avec ces hypothèses, un quatrième réplica API porterait le sous-total à 104,
-au-delà des 95 sessions allouées. Deux connexions SQL par processus API
-exigeraient déjà 144 sessions pour les trois réplicas API seuls. Recalculez le
-budget lorsque vous modifiez connexions de stockage, nombre de workers ou
-réplicas supplémentaires pendant le déploiement. Réduisez les plafonds ou
-remplacez les groupes par étapes au lieu de supposer que la base absorbera la
-coexistence. Augmenter `max_connections` exige aussi une revue de la mémoire
-de la base et de la charge.
+Le pool fixe maintient bas le nombre de sessions du Server natif ; la limite est donc rarement atteinte par le seul nombre de réplicas. Recalculez le budget lorsque vous modifiez le nombre de réplicas, le surplus de déploiement ou les outils qui partagent la base, et n’oubliez pas que les autres applications du même serveur de base comptent dans la même limite. Augmenter `max_connections` impose aussi de revoir la mémoire et la charge de la base.
 
 ### Observer et faire respecter le budget {#observe-and-enforce-the-budget}
 
-1. Consignez la limite effective de connexions, les autres clients et l'accès
-   réservé à la reprise. Fixez les maxima de réplicas/processus API et le
-   nombre de réplicas supplémentaires pendant le déploiement. Incluez les
-   générations de workers de queue et les outils qui se chevauchent.
-2. Dans une copie isolée utilisant votre image publiée et votre configuration
-   exactes, échantillonnez les sessions au repos, pendant les polls en attente,
-   pendant du travail réel et lors d'une coexistence ancienne/nouvelle bornée.
-   Comptez les sessions inactives et le moniteur lui-même. PostgreSQL expose
-   `pg_stat_activity`, MySQL `information_schema.PROCESSLIST`. Utilisez un rôle
-   de supervision suffisamment restreint et n'exportez ni SQL ni charges utiles.
-3. Comparez les sessions observées par utilisateur applicatif/base à
-   l'allocation par processus. Un court échantillon vérifie les hypothèses de
-   ce montage, pas une limite de saturation ni une garantie pour toute charge.
-4. Suivez la marge de sessions avec les refus de connexion, latences de
-   transaction/commit, attentes de verrou, requêtes HTTP en attente et
-   croissance du stockage. La disponibilité seule ne prouve pas une capacité
-   libre pour le déploiement.
-5. Près de la limite, réduisez la coexistence ou videz et arrêtez un ancien
-   groupe API/worker avant son remplacement. Préservez l'accès de reprise et
-   lancez l'initialisation uniquement dans la fenêtre de migration prévue.
-   Si une coexistence sûre ne tient pas dans le budget, utilisez la procédure
-   documentée avec arrêt complet.
+1. Consignez la limite effective de connexions de la base, les clients externes et l’accès de reprise réservé. Fixez des maxima explicites de réplicas et processus API et le surplus de déploiement. Incluez les générations de réplicas qui se chevauchent et les outils.
+2. Sur une copie isolée avec votre image publiée et votre configuration exactes, mesurez les sessions au repos, pendant des polls retenus, lors de l’achèvement d’un vrai travail et pendant un chevauchement borné entre ancien et nouveau. Incluez les sessions inactives et la supervision elle-même. PostgreSQL expose `pg_stat_activity` ; MySQL expose `information_schema.PROCESSLIST`. Utilisez un rôle de supervision correctement restreint et n’exportez ni texte SQL ni payloads.
+3. Comparez les sessions observées par utilisateur applicatif et par base à l’allocation déclarée par processus. Un échantillon court valide les hypothèses de cet environnement, pas une limite de saturation ni une garantie pour toute charge.
+4. Surveillez la marge de sessions avec les refus de connexion, la latence des transactions et des commits, les attentes de verrous, les requêtes HTTP retenues et la croissance du stockage. La disponibilité seule ne prouve pas qu’un déploiement dispose de capacité libre.
+5. Près de la limite, réduisez le surplus ou drainez et retirez un ancien groupe d’API ou de workers avant de démarrer son remplaçant. Gardez l’accès de reprise disponible et n’exécutez les commandes de schéma que dans la fenêtre de mise à niveau planifiée. Si aucun chevauchement sûr n’est possible, utilisez la mise à niveau documentée avec arrêt complet.
 
-Sous PHP 2.x, l'[admission des queues de
-tâches](/docs/polyglot/task-queue-admission) borne certaines opérations de
-dispatch et de lease, et `DW_WORKER_LONG_POLL_MAX_CONCURRENT` et
-`DW_QUERY_TASK_POLL_MAX_CONCURRENT` bornent les polls en attente par nœud. Aucun
-ne plafonne globalement sessions SQL, octets de la base ou latence de commit.
-Gardez aussi de la capacité pour les complétions, heartbeats, requêtes opérateur
-et contrôles de santé. Le Server natif 3.x refuse de démarrer avec des plafonds
-d’admission des queues de tâches et ignore les deux plafonds de polls ; il n’en
-a encore aucun équivalent natif. Son pool fixe de quatre connexions par
-processus borne ses sessions SQL ; dimensionnez les emplacements des workers SDK
-et le nombre de workers selon la concurrence des tâches.
+Le Server natif ne démarre pas de limites d’admission des files de tâches et ignore `DW_WORKER_LONG_POLL_MAX_CONCURRENT` et `DW_QUERY_TASK_POLL_MAX_CONCURRENT`. Son pool fixe de quatre connexions par processus borne ses sessions SQL ; dimensionnez les emplacements et le nombre de workers SDK selon la concurrence des tâches, et gardez de la capacité pour les achèvements, les heartbeats, les requêtes opérateur et les contrôles de santé.
 
-Prenez comme référence un point d’accès direct à la base en écriture. Un proxy doit être qualifié avec la version exacte du Server, son mode de pool et ses réglages de requêtes préparées, frontières transactionnelles, état de session et verrous. **Le pool transactionnel PgBouncer exige le Server corrigé, version 2.9.8 ou ultérieure.** L’[acceptation de la version publiée 2.9.8](https://github.com/durable-workflow/server/issues/524#issuecomment-6293185092) qualifie PostgreSQL 16.15 avec PgBouncer 1.26.1 : PostgreSQL direct, pool de sessions et pool transactionnel avec `max_prepared_statements=0` ou `max_prepared_statements=200`. C’est une version minimale compatible et une configuration précise testée, pas un choix automatique de la dernière version ni une garantie de capacité ; qualifiez séparément les autres combinaisons. Avant d’admettre du trafic, exécutez l’initialisation habituelle `server-bootstrap` de PHP 2.x sur le point d’accès choisi, ou laissez le natif 3.x vérifier son schéma au démarrage via ce point d’accès.
+Prenez comme référence un point d’accès direct et accessible en écriture à la base. Un proxy de connexions doit être qualifié avec la version exacte du Server, le mode de pool et les réglages d’instructions préparées, de limites de transaction, d’état de session et de verrous. La validation PgBouncer publiée ne couvre que PHP Server 2.9.8 ; qualifiez votre version native, la version de PgBouncer et le mode de pool avant de vous fier à un proxy. Avant d’admettre du trafic, laissez le Server natif vérifier son schéma au démarrage via le point d’accès choisi.
 
-`GET /api/ready` exécute une lecture de base avec paramètres liés (`bound_read_query`) et les contrôles de disponibilité configurés ; la capacité d’écriture reste explicitement non vérifiée. Une connexion TCP, une migration ou une réponse de disponibilité réussie ne prouve ni toutes les opérations SQL des workflows ni la capacité de commit. Les réplicas de lecture ne doivent pas remplacer le primaire faisant autorité pour les claims et transitions durables.
+`GET /api/ready` exécute une lecture de base avec paramètres liés (`bound_read_query`) et les contrôles de disponibilité configurés ; il laisse explicitement la capacité d’écriture non vérifiée. Une connexion TCP, une migration ou une réponse de disponibilité réussie ne prouve ni chaque opération SQL du workflow ni la capacité de commit. Les réplicas de lecture ne doivent pas remplacer l’écrivain de référence utilisé pour les réclamations et les transitions durables.
 
 ## Chart Helm pour Kubernetes {#helm-chart-for-kubernetes}
 
@@ -737,56 +588,11 @@ Remplacer `image.tag` change l’image sans changer l’`appVersion` enregistré
 
 L’historique publié contient une exception : le chart 0.2.2 a franchi une version mineure du Server sous un numéro patch du chart. La [correction publiée ultérieure](https://github.com/durable-workflow/server/blob/2.11.0/k8s/helm/durable-workflow/docs/UPGRADING.md#chart-022--server-210) reconnaît cette exception et reprend la politique annoncée de versions mineures. Les versions historiques restent inchangées ; cette note ne sélectionne pas la combinaison Server/chart ultérieure.
 
-## Manifestes Kubernetes {#kubernetes-manifests}
-
-Le dépôt serveur inclut des manifestes bruts sous
-[`k8s/`](https://github.com/durable-workflow/server/tree/main/k8s) pour les
-équipes qui exploitent déjà Kubernetes. Ils décrivent la forme PHP 2.x ; pour
-le Server natif, utilisez le mode natif du chart Helm ou adaptez son Deployment
-Server unique :
-
-- Espace de noms et libellés partagés
-- Séparation ConfigMap et Secret
-- Job d'initialisation/migration
-- Deployment API et Service
-- Deployment worker
-- CronJob ordonnanceur
-- PodDisruptionBudget
-- Sondes de vie `/api/health` et disponibilité `/api/ready`
-- Demandes et limites de ressources prudentes
-
-Avant application, fixez une version ou empreinte d'image publiée, fournissez
-les vrais identifiants de base et Redis, puis reliez les valeurs ConfigMap aux
-services existants du cluster. Ces manifestes sont volontairement bruts et
-inspectables. Ce n'est pas un chart Helm et ils ne promettent pas un comportement
-générique de Kubernetes géré.
-
-Pour un déploiement de production, prouvez au minimum :
-
-```bash
-kubectl -n durable-workflow wait --for=condition=complete job/durable-workflow-migrate --timeout=180s
-kubectl -n durable-workflow rollout status deploy/durable-workflow-server
-kubectl -n durable-workflow rollout status deploy/durable-workflow-worker
-kubectl -n durable-workflow port-forward svc/durable-workflow-server 8080:8080
-curl http://localhost:8080/api/ready
-curl -H "Authorization: Bearer $DW_ADMIN_TOKEN" http://localhost:8080/api/cluster/info
-```
-
-Le basculement HA monorégion, base et Redis gérés, perte API/worker et redémarrage
-d'ordonnanceur, reste accompagné avec les manifestes bruts comme avec le petit
-cluster tant que la condition de preuves est fermée. Le contrat visé exige les
-règles de disponibilité, ordonnanceur unique et socle partagé de
-[Haute disponibilité et basculement monorégion](#single-region-high-availability-and-failover).
-Répartiteurs fournisseur, classes de stockage, politiques réseau, multirégion
-actif/actif et basculement régional sans intervention restent accompagnés ou
-suivis séparément. Utilisez le parcours Helm versionné séparément pour une
-installation et des mises à niveau gérées par Helm.
-
 ## Exécuter des workers SDK sur Kubernetes {#sdk-workers-on-kubernetes}
 
-Déployez les workers de votre application séparément du Server et, sur PHP 2.x, de son worker de file Laravel. Construisez une image contenant vos gestionnaires PHP, Python ou Rust enregistrés et les dépendances SDK verrouillées. Utilisez un entrypoint au format exec pour que le processus worker reçoive `SIGTERM`. Remplacez l’image ci-dessous par le digest immuable de cette build.
+Déployez les workers de votre application séparément du Server. Construisez une image contenant vos handlers Go, PHP, Python ou Rust enregistrés et les dépendances SDK verrouillées. Utilisez un entrypoint en forme exec pour que le processus du worker reçoive `SIGTERM`. Remplacez l’image ci-dessous par le digest immuable de ce build.
 
-Pour les workers du même cluster, utilisez le nom, l’espace de noms et le port réels du Service du Server. Les manifestes bruts exposent `http://durable-workflow-server.durable-workflow.svc.cluster.local:8080`. Une version Helm peut employer un autre nom de Service. Les workers externes ont besoin de l’URL HTTPS accessible de l’ingress ou de l’équilibreur, avec la vérification normale du certificat. Alignez les budgets de long poll et de transport sur [les conseils de délai d’attente](#worker-long-poll-timeout-budgets).
+Pour les workers du même cluster, utilisez le nom, le namespace et le port réels du Service du Server. La release Helm de la commande d’installation ci-dessus, `durable-workflow` dans le namespace `durable-workflow`, sert `http://durable-workflow-server.durable-workflow.svc.cluster.local:8080` ; un autre nom de release change le nom du Service. Les workers hors du cluster ont besoin de l’URL HTTPS joignable de l’ingress ou du répartiteur de charge, avec une vérification normale des certificats. Alignez les budgets de long poll et de transport sur [les recommandations de timeout](#worker-long-poll-timeout-budgets).
 
 Créez un Secret dans l’espace de noms Kubernetes du Pod worker à partir de son identifiant d’accès existant. Gardez le jeton hors du manifeste et de l’image. L’espace de noms du Server constitue une frontière du produit distincte de l’espace de noms Kubernetes.
 
@@ -884,279 +690,123 @@ Répétez la terminaison au repos et pendant un travail de durée bornée. Trait
 
 ## Haute disponibilité et basculement monorégion {#single-region-high-availability-and-failover}
 
-Ce basculement est actuellement un candidat de contrat **non vérifié et
-accompagné**, ajouté aux petits clusters et manifestes Kubernetes bruts. Il
-cible les pannes auxquelles le moteur est conçu pour survivre **dans une région** :
-basculement de base gérée (RDS Multi-AZ, Aurora, Cloud SQL HA, promotion Patroni,
-etc.), Redis géré (Sentinel, groupe de réplication Elasticache, Memorystore HA,
-etc.), perte de nœud API, perte de worker et redémarrage ordonnanceur/maintenance.
-La reprise actif/passif entre régions est une autre évaluation accompagnée :
-voir [Multirégion actif/passif](#activepassive-multi-region).
+Le basculement HA monorégion est aujourd’hui un contrat candidat **non vérifié et accompagné**, fondé sur la forme petit cluster et sur le chart Helm. Il vise les modes de panne que le moteur est conçu pour surmonter **au sein d’une région** : basculement de la base gérée (RDS Multi-AZ, basculement de cluster Aurora, Cloud SQL HA, promotion Patroni, etc.), perte d’un nœud API, perte d’un worker et redémarrage de tous les nœuds API. La reprise actif/passif entre régions est une autre évaluation accompagnée ; voir [Multirégion actif/passif](#activepassive-multi-region) ci-dessous.
 
-Le contrat visé, comportement moteur, disponibilité, cibles par événement,
-prévention du double primaire et test d'acceptation, se trouve dans la bibliothèque
-Workflow à [`docs/deployment/ha-failover.md`](https://github.com/durable-workflow/workflow/blob/main/docs/deployment/ha-failover.md)
-et le serveur autonome à
-[`docs/ha-failover-validation.md`](https://github.com/durable-workflow/server/blob/main/docs/ha-failover-validation.md).
-Cette section en est l'interface publique.
+Le contrat prévu — comportement du moteur, règles de disponibilité, cibles de reprise par événement, règles anti split-brain et test d’acceptation de la répétition — se trouve dans la bibliothèque workflow sous [`docs/deployment/ha-failover.md`](https://github.com/durable-workflow/workflow/blob/main/docs/deployment/ha-failover.md) et dans le serveur autonome sous [`docs/ha-failover-validation.md`](https://github.com/durable-workflow/server/blob/main/docs/ha-failover-validation.md). Cette section en est la face publique.
 
 ### État des preuves de publication {#release-evidence-status}
 
-Aucun résultat réussi pour une version exacte n'est lié, quelle que soit la
-version publique du serveur. La topologie candidate, le lanceur et les bornes de
-reprise ci-dessous ont été rédigés pour le Server PHP 2.x (Redis partagé, un
-worker de file et un ordonnanceur unique). La tentative enregistrée sur l'image
-PHP publiée s'est arrêtée pendant `topology_start`, en attendant la
-disponibilité API, avant toute preuve de matrice de pannes ou de borne de
-reprise. Aucun lanceur de basculement n'a été publié pour le Server natif 3.x,
-dont `GET /api/cluster/info` indique `single_region_failover_contract: false`.
-La présence du lanceur, son manifeste de scénarios ou une
-répétition propre à un déploiement ne prouvent pas que l'image publiée a réussi
-toute la matrice. La HA monorégion reste donc accompagnée.
+Aucun résultat réussi de publication exacte n’est lié pour une version publique du serveur. Le dépôt Server publie un exécuteur de répétition natif, et sa CI l’exécute sur des images publiées, mais aucun résultat n’est encore lié ici comme preuve de publication. Le `GET /api/cluster/info` natif indique `single_region_failover_contract: false`. Ne considérez ni la présence de l’exécuteur, ni son manifeste de scénarios, ni une répétition propre à un déploiement comme la preuve que l’image publiée a passé la matrice complète. La HA monorégion reste donc accompagnée.
 
-La qualification autonome n'est autorisée qu'après une exécution sans sources
-produit locales utilisant la version Server documentée exacte pour l'image,
-le lanceur et Compose, et publiant `single-region-failover-result.json` avec
-`outcome: "pass"`, `runner_blocked: false`, chaque entrée `phase_outcomes` à
-`status: "pass"`, toutes les bornes de reprise validées et des preuves pour
-chaque scénario du [manifeste public de basculement monorégion](/platform-conformance/single-region-failover-scenarios.json).
-Ce résultat public réussi doit être lié ici et nommer la même image que
-`%%artifact.serverDockerHubImage%%`. Jusque-là, les bornes suivantes sont des
-cibles d'évaluation, pas des déclarations de validation de l'image publiée.
+La formulation autonome n’est autorisée qu’après qu’une exécution sans code source a utilisé la version de serveur exacte documentée pour l’image, l’exécuteur et la topologie Compose, et publié un `single-region-failover-result.json` avec `outcome: "pass"`, `runner_blocked: false`, chaque entrée de `phase_outcomes` à `status: "pass"`, tous les verdicts de limites de reprise réussis et des preuves pour chaque scénario requis du [manifeste public des scénarios de basculement monorégion](/platform-conformance/single-region-failover-scenarios.json). Ce résultat public réussi doit être lié depuis cette section et nommer la même image de serveur que `%%artifact.serverDockerHubImage%%`. Tant que toutes ces conditions ne sont pas remplies, les limites de reprise ci-dessous sont des cibles d’évaluation et non des affirmations de validation de l’image publiée.
 
 ### Topologie candidate {#candidate-topology}
 
-Le contrat visé s'applique au petit cluster ou aux manifestes bruts si l'opérateur
-préserve trois règles :
+Le contrat HA prévu s’applique lorsque le déploiement correspond à la forme petit cluster ou au chart Helm et que l’opérateur respecte trois règles :
 
-- **Toujours un seul point de base de workflows accessible en écriture.** Le
-  basculement géré (RDS Multi-AZ, Aurora, Cloud SQL HA, Patroni, etc.) est permis
-  si l'ancien primaire est isolé avant rattachement : révoquer l'utilisateur
-  d'écriture, rétrograder avec `read_only=on`, couper la réplication ou restaurer
-  un instantané sain. Un proxy doit préserver la sémantique de base utilisée
-  par le Server et être qualifié pour sa version exacte, son mode et ses
-  réglages. Voir les [budgets de connexions SQL](#sql-connection-budgets) pour
-  les versions requises et les modes testés du pool transactionnel PgBouncer.
-- **Un point Redis à la fois et une promotion documentée.** Le basculement
-  Redis géré (Sentinel, Elasticache, Memorystore HA, etc.) est permis. Redis
-  accélère l'exécution sans porter l'exactitude : son basculement affecte la
-  latence, jamais l'exactitude.
-- **Toujours un seul ordonnanceur/processus de maintenance.** L'orchestrateur,
-  service Compose avec `deploy.replicas: 1`, unité systemd protégée par bail
-  hôte, ou `Deployment` Kubernetes avec `replicas: 1` et
-  `RollingUpdate.maxSurge: 0`, préserve cette unicité pendant le redémarrage.
-  Des ordonnanceurs en double en régime établi sont hors contrat.
+- **Toujours un seul point d’accès en écriture à la base de workflow.** Le basculement géré (RDS Multi-AZ, basculement de cluster Aurora, Cloud SQL HA, Patroni, etc.) est autorisé à condition que l’ancien primaire soit isolé — révocation de l’utilisateur d’écriture, rétrogradation avec `read_only=on`, coupure de la réplication ou restauration depuis un instantané sain connu — avant de pouvoir se reconnecter. Un proxy de connexions doit préserver la sémantique de base utilisée par le Server et être qualifié avec la publication exacte pour son mode et ses réglages. Voir [Budgets de connexions SQL](#sql-connection-budgets).
+- **Un seul volume de payload partagé.** Chaque réplica monte le même stockage pour les objets de payload externes, et son point de reprise suit celui de la base.
+- **Tous les réplicas exécutent la même version.** Chaque réplica exécute l’API et ses passes de maintenance ; il n’y a pas d’ordonnanceur séparé à maintenir en instance unique, et la base empêche une planification de se déclencher deux fois lorsque plusieurs réplicas exécutent la maintenance.
 
 ### Comportements et cibles de reprise par événement {#per-event-behavior-and-recovery-targets}
 
-Le contrat moteur visé définit une reprise bornée par classe d'événement. Ce
-ne sont pas des garanties d'image publiée tant que la condition de preuves
-reste fermée. Le temps réel observé est la cible moteur plus la latence de
-promotion du service géré.
+Le contrat moteur prévu définit des cibles de reprise bornées pour chaque classe d’événement. Ce ne sont pas des garanties pour l’image publiée tant que le contrôle des preuves est fermé. Le temps de reprise observé par l’opérateur est la cible du moteur plus la latence de promotion propre au service géré.
 
-| Événement | Comportement moteur candidat | Cible après retour du socle ou du processus |
+| Événement | Comportement candidat du moteur | Cible de reprise (une fois le substrat ou le nœud revenu) |
 | --- | --- | --- |
-| Basculement de base gérée | Écritures en erreur, sans tampon silencieux. Lectures en erreur. `/api/ready` échoue sur tous les nœuds API et l'ordonnanceur. Aucun travail acquitté perdu. | Reconnexion du pool, plus un cycle `task_repair` (3 s par défaut), plus un délai d'interrogation longue (30 s par défaut, 60 s maximum) pour les pollers en cours. |
-| Basculement Redis géré | Réveils perdus → découverte au délai d'interrogation longue. Contrôles d'accélération en **warning**, pas en erreur. `/api/ready` reste généralement sain. | Intervalle de reconnexion du client Redis. |
-| Perte d'un nœud API parmi N | Le répartiteur le retire dans son intervalle de disponibilité. Ses requêtes en cours échouent au répartiteur et le client réessaie. | Intervalle de disponibilité contrôlé par l'opérateur, généralement 5 à 10 s. |
-| Perte d'un worker | Ses tâches attendent l'expiration du bail. Les autres workers continuent leurs tâches. | Expiration du bail (5 min pour les activités), plus un cycle `task_repair`. |
-| Redémarrage ordonnanceur/maintenance | Déclenchements, application des délais d'activité et purge d'historique s'interrompent et reprennent au premier passage après redémarrage. Pas de doublon de déclenchement grâce à l'unicité. | Latence de redémarrage de l'orchestrateur, plus un passage d'ordonnanceur. |
+| Basculement de la base gérée | Les écritures échouent et ne sont pas mises en tampon silencieusement. Les lectures échouent. `/api/ready` échoue sur chaque nœud API. Aucun travail validé n’est perdu. | Une reconnexion du pool de connexions, plus un cycle `task_repair` (3 s par défaut), plus un timeout de long poll (30 s par défaut, 60 s au maximum) pour les pollers en cours. |
+| Perte d’un nœud API (1 sur N) | Le répartiteur retire le nœud défaillant dans son intervalle de disponibilité. Les requêtes en cours vers ce nœud échouent au répartiteur et le client les relance. | Intervalle de disponibilité du répartiteur (contrôlé par l’opérateur, typiquement 5 à 10 s). |
+| Perte d’un worker | Les tâches détenues par le worker défaillant sont suspendues jusqu’à l’expiration de leur bail. Les autres workers continuent de réclamer leurs propres tâches. | Expiration du bail (5 min pour les tâches d’activité), plus un cycle `task_repair`. |
+| Redémarrage de tous les nœuds API | Les déclenchements de planifications, l’application des timeouts d’activité et la purge de l’historique sont suspendus tant qu’aucun nœud ne tourne. Ils reprennent depuis l’état durable dès qu’un nœud revient, et une planification conserve son nombre exact d’exécutions. | Latence de redémarrage de l’orchestrateur, plus un cycle de maintenance. |
 
 ### Répartiteur, disponibilité et transfert du trafic {#load-balancer-readiness-and-traffic-shift-rules}
 
-Le répartiteur devant les nœuds API est le point de décision unique d'admission
-pendant un basculement :
+Le répartiteur placé devant les nœuds API est le seul point de décision pour l’admission du trafic pendant un basculement :
 
-- Utilisez **`GET /api/ready`**, au-delà de `/api/health`. Ce dernier prouve
-  seulement HTTP. `/api/ready` indique la connectivité et les contrôles de
-  disponibilité configurés, dont l'accélération Redis saine ou dégradée.
-  Il ne teste pas toutes les opérations SQL des workflows ni la capacité
-  d'écriture. Pendant une panne de base, il échoue
-  correctement partout. Le répartiteur DOIT accepter cet état sans retomber
-  sur une ancienne liste de nœuds supposés sains.
-- Utilisez un intervalle de 5 à 10 secondes et un seuil de retrait de 2 à 3
-  échecs consécutifs.
-- N'imposez pas de sessions persistantes : le test rapide de petit cluster
-  prouve qu'un worker peut interroger `server-a` et terminer sur `server-b`.
-- Pendant une panne Redis seule, les nœuds restent prêts si les parcours durables
-  en base sont disponibles. La dégradation apparaît sous
-  `checks.cache.status=warning` avec
-  `checks.cache.degraded_capability=long_poll_wake_acceleration`. Ne retirez
-  pas les nœuds du trafic pour cet avertissement.
+- Branchez le répartiteur sur **`GET /api/ready`**, et pas seulement sur `/api/health`. `/api/health` prouve seulement que le processus sert HTTP ; `/api/ready` rend compte de la connectivité à la base et des contrôles de disponibilité configurés. Il n’exerce pas chaque opération SQL du workflow et ne vérifie pas la capacité d’écriture. Pendant une panne de la base, `/api/ready` échoue correctement sur chaque nœud — le répartiteur DOIT tolérer cet état où tous sont hors service au lieu de revenir à une liste obsolète de « dernier état sain connu ».
+- Utilisez un intervalle de contrôle de 5 à 10 secondes et un seuil de retrait de 2 à 3 échecs consécutifs.
+- N’exigez pas de sessions persistantes ; le test de fumée du petit cluster prouve qu’un worker externe peut interroger via `server-a` et terminer via `server-b`.
 
-Après reprise du socle, attendez `200` sur `/api/ready` d'au moins un nœud,
-interrogez `/api/cluster/info` via le répartiteur avec un jeton admin pour
-confirmer la topologie, enregistrez un worker de sonde par
-`POST /api/worker/register` via l'adresse répartie, confirmez exactement un
-ordonnanceur vivant dans l'orchestrateur, puis reprenez le trafic externe.
+Après la reprise du substrat, la séquence de vérification recommandée consiste à attendre que `/api/ready` renvoie 200 sur au moins un nœud, interroger `/api/cluster/info` via le répartiteur avec un jeton administrateur pour confirmer l’identité du build, émettre `POST /api/worker/register` pour un worker de test via le point d’accès réparti, puis reprendre le trafic externe.
 
 ### Répéter avec les artefacts exacts {#run-the-exact-artifact-rehearsal}
 
-Les versions PHP Server 2.x incluent une répétition de référence réutilisable
-pour la matrice complète sans compiler le produit depuis un checkout. Sa
-topologie Compose démarre des rôles propres à PHP (job d'initialisation, worker
-de file et ordonnanceur) : elle ne peut donc pas exécuter l'image native 3.x.
-L'exemple ci-dessous utilise la dernière version PHP, 2.11.8. Lanceur et
-Compose doivent venir du même tag que l'image. N'associez pas une branche
-par défaut mouvante à une image arbitraire. Sur un hôte propre avec Docker
-Engine, Docker Compose v2, Python 3.11 ou ultérieur et accès aux registres publics :
+La répétition native du dépôt Server exerce la matrice de pannes sans construire de code produit depuis un checkout. Sa topologie Compose exécute deux nœuds API natifs derrière un point d’accès nginx, sur une base MySQL. L’exécuteur et la topologie Compose doivent provenir du même tag de publication que l’image du serveur ; ne combinez pas un checkout mobile de la branche par défaut avec une image arbitraire. Sur un hôte propre avec Docker Engine, Docker Compose v2, Docker Buildx, Python 3.11 ou plus récent, une GitHub CLI prenant en charge `gh attestation verify` et un accès aux registres publics, exécutez :
 
 <!-- docs-example id="single-region-failover-exact-release" -->
 ```bash
-export DW_SERVER_RELEASE=2.11.8
+export DW_SERVER_RELEASE=%%artifact.serverGitTag%%
 git clone --depth 1 --single-branch --branch "$DW_SERVER_RELEASE" \
   https://github.com/durable-workflow/server.git "server-$DW_SERVER_RELEASE"
 cd "server-$DW_SERVER_RELEASE"
-export DW_SERVER_IMAGE="durableworkflow/server:$DW_SERVER_RELEASE"
+export DW_SERVER_IMAGE="durableworkflow/server:%%artifact.serverVersion%%"
 scripts/conformance/single-region-failover-published-artifacts.sh \
   --result-dir ./failover-result
 ```
 
-Ce parcours dérive volontairement checkout et `DW_SERVER_IMAGE` d'une seule
-variable de publication. Ne surchargez pas l'image séparément. Changez
-`DW_SERVER_RELEASE` avant clonage pour choisir une autre version. Le lanceur
-exige un tag ou une empreinte Server publics concrets, télécharge toutes les
-images de soutien, résout leurs empreintes de dépôt et rejette sections Compose
-de compilation, montages de sources produit et références locales ou mouvantes.
-Il lance exactement deux nœuds API derrière nginx, une base MySQL, Redis et
-un seul ordonnanceur/maintenance.
+L’exécuteur exige un tag ou un digest public concret du serveur, vérifie la provenance signée de l’image par rapport au tag de publication, télécharge chaque image auxiliaire, résout toutes les images d’exécution en digests de dépôt et refuse les sections build de Compose, les montages du code source produit, les références de serveur locales ou mobiles et les images PHP Server 2.x.
 
-Le fichier `single-region-failover-result.json` utilise le schéma
-`durable-workflow.v2.single-region-failover.result`. Il consigne versions exactes
-d'artefacts et d'outils, topologie normalisée, transitions de disponibilité,
-temps mesurés et verdicts de bornes, identités workflow/exécution/tâche/planification,
-et assertions de doublon/perte pour achèvement entre nœuds, perte API,
-interruption de base, interruption Redis, perte de bail worker et redémarrage
-d'ordonnanceur unique. Les lanceurs externes découvrent invocation et manifeste
-public via `GET /api/cluster/info` à `single_region_failover_contract`.
+Le `single-region-failover-result.json` produit utilise le schéma `durable-workflow.v2.single-region-failover.result`. Il consigne les versions exactes des artefacts et des outils, la topologie normalisée, les transitions de disponibilité, les temps de reprise mesurés et les verdicts de limites, les identités de workflow, d’exécution, de tâche et de planification, ainsi que les assertions de doublons et de pertes pour l’achèvement inter-nœuds, la perte d’un nœud API, l’interruption de la base, la perte du bail d’un worker et la continuité des planifications après le redémarrage de tous les nœuds API.
 
-Un résultat ne valide interruption et reprise visibles du moteur sur l'image
-publiée qu'après réussite de la condition de preuves. Un échec, résultat partiel
-ou blocage du lanceur est diagnostique. Gardez les preuves natives de promotion,
-d'isolement, de RPO et de durée avec ce résultat avant de revendiquer la HA gérée.
+Un résultat ne valide l’interruption et la reprise visibles par le moteur pour l’image publiée que s’il passe le contrôle des preuves de publication ci-dessus. Un résultat en échec, partiel ou bloqué par l’exécuteur est une preuve de diagnostic, pas une validation. Même une référence réussie ne transforme pas le redémarrage d’un conteneur MySQL local en preuve du mécanisme de promotion d’un fournisseur cloud. Conservez les preuves propres au fournisseur sur la promotion, l’isolement, le RPO et le temps écoulé à côté du résultat de référence avant de revendiquer la HA d’un service géré.
 
 ### Compléments au dossier de reprise {#recovery-packet-additions}
 
-Un petit cluster ou déploiement à manifestes bruts revendiquant ce contrat DOIT
-étendre son dossier selon le
-[périmètre d'exploitation opérateur](/docs/operator-operating-envelope), avec
-preuves de répétition pour chaque classe :
+Un déploiement petit cluster ou Helm qui revendique ce contrat DOIT compléter son dossier de reprise (selon l’[Operator Operating Envelope](/docs/operator-operating-envelope)) par des preuves de répétition pour chaque classe d’événement :
 
-- basculement de base gérée sans perte d'écriture acquittée et dans la borne ci-dessus
-- basculement Redis sans oscillation de rotation du répartiteur, sans perte de
-  travail acquitté, signalant `checks.cache.status=warning` et la capacité
-  dégradée `long_poll_wake_acceleration`
-- perte API absorbée dans l'intervalle configuré, sans perte d'écriture acquittée
-- perte worker préservant l'exécution jusqu'à expiration du bail, la reprenant
-  dans la borne de réparation et la terminant exactement une fois
-- redémarrage d'ordonnanceur sur un autre hôte sans déclenchement en double ni
-  planification non évaluée au-delà de `next_fire_at` plus un passage
+- un basculement de la base gérée qui se termine sans perte d’écriture validée et dans le temps de reprise borné ci-dessus ;
+- une perte de nœud API absorbée par le répartiteur dans l’intervalle de disponibilité configuré, sans perte d’écriture validée ;
+- une perte de worker qui conserve l’exécution durable jusqu’à l’expiration du bail, la réclame après la limite de réparation configurée et la termine exactement une fois ;
+- un redémarrage de tous les nœuds API qui ne produit aucun déclenchement de planification en double et ne laisse aucune planification non évaluée au-delà de son `next_fire_at` plus un cycle.
 
-Tant que la condition de preuves reste fermée, chaque déploiement reste
-accompagné même si sa répétition réussit. Après un résultat public réussi à
-toutes les phases, un déploiement ne devient autonome qu'après consignation
-de ses propres preuves dans le dossier de reprise et leur renouvellement à la
-cadence du périmètre d'exploitation opérateur.
+Tant que le contrôle des preuves de publication est fermé, tout déploiement reste accompagné même si sa propre répétition réussit. Une fois qu’un résultat public dont toutes les phases réussissent a ouvert le contrôle, un déploiement ne devient autonome sous ce contrat que lorsque ses preuves de répétition propres à l’environnement sont consignées dans le dossier de reprise de l’opérateur et renouvelées au rythme publié par l’Operator Operating Envelope.
 
 ### Limite des revendications HA {#boundary-against-unsupported-ha-claims}
 
-Le contrat monorégion est volontairement limité. Ces éléments restent **hors
-contrat** et nécessitent une conception accompagnée, car la topologie fait
-partie du risque produit :
+Le contrat HA monorégion est volontairement étroit. Les éléments suivants restent **hors périmètre** et exigent toujours une conception accompagnée ; la topologie elle-même fait partie du risque produit :
 
-- bases multirédacteurs actif/actif
-- multirégion actif/passif et basculement régional automatique ou sans
-  intervention en auto-hébergement (évaluation dans la
-  [section suivante](#activepassive-multi-region))
-- réplication synchrone interrégion (RPO=0)
-- ordonnanceurs/maintenance en double en régime établi
-- files fixées par le moteur à une région comme axe de routage
-- validation Kubernetes géré propre au fournisseur au-delà du packaging du chart
-- promesses SLA générales « cinq neuf » ou « sans interruption » au-delà des
-  bornes de reprise ci-dessus
+- les topologies de base actif/actif à plusieurs écrivains ;
+- le multirégion actif/passif et le basculement régional automatique ou sans intervention pour les topologies auto-hébergées (la [section suivante](#activepassive-multi-region) conserve le guide d’évaluation) ;
+- la réplication synchrone de base entre régions (RPO=0) ;
+- les files de tâches épinglées à une région et imposées par le moteur comme axe de routage ;
+- la validation Kubernetes managé propre à chaque fournisseur au-delà du contrat de packaging du chart publié ;
+- les promesses de SLA générales de type « cinq neuf » ou « zéro interruption » au-delà des temps de reprise bornés ci-dessus.
 
-Le contrat porte sur une *reprise bornée lors d'événements nommés*. Une promesse
-de disponibilité dépend de la base, du réseau et de l'orchestrateur de
-l'opérateur. Le marketing ou les SLA auto-hébergés NE DOIVENT PAS franchir cette
-limite sans validation dédiée.
+Le contrat est une *reprise bornée sur des événements nommés*, et non une promesse de disponibilité qui dépend des choix de base, de réseau et d’orchestrateur de l’opérateur. Le langage commercial ou de SLA des déploiements auto-hébergés NE DOIT PAS franchir cette limite sans validation dédiée.
 
 ## Multirégion actif/passif {#activepassive-multi-region}
 
-Le multirégion actif/passif est un **guide d'évaluation accompagné**, pas un
-contrat autonome éprouvé du périmètre 2.0 pris en charge. Utilisez-le pour
-examiner une architecture candidate et préparer une répétition avec l'assistance
-avant d'en dépendre en production. Chaque région part d'un parcours documenté
-mononœud, petit cluster ou Kubernetes brut. Ces contrats monorégion n'établissent
-pas réplication interrégion, basculement, retour, RPO, RTO ni prévention du
-double primaire. La conception détaillée (autorité des données, réplication,
-espaces de noms/files/workers, basculement et retour, isolement et compromis
-cohérence/latence) se trouve dans la bibliothèque à
-[`docs/deployment/multi-region.md`](https://github.com/durable-workflow/workflow/blob/main/docs/deployment/multi-region.md)
-et le serveur à
-[`docs/multi-region-validation.md`](https://github.com/durable-workflow/server/blob/main/docs/multi-region-validation.md).
-Ces documents et la forme candidate ci-dessous ont été rédigés pour la
-topologie PHP 2.x. Le Server natif 3.x n'a ni Redis ni ordonnanceur séparé, et
-aucune répétition multirégion native n'a été publiée.
+Le multirégion actif/passif est un **guide d’évaluation accompagné**, et non un contrat autonome éprouvé dans l’enveloppe d’exploitation 2.0 prise en charge. Utilisez cette section pour revoir une architecture candidate et préparer avec l’assistance une répétition propre à votre environnement avant de vous y fier en production. Chaque région part toujours d’une voie documentée mononœud, petit cluster ou chart Helm, mais ces contrats monorégion n’établissent ni la réplication entre régions, ni le basculement, ni le retour, ni le RPO, ni le RTO, ni le comportement en split-brain. Le contenu de conception plus détaillé — autorité des données, hypothèses de réplication, comportement des namespaces, des files de tâches et des workers, runbook de basculement et de retour, isolement et compromis de cohérence et de latence — se trouve dans la bibliothèque workflow sous [`docs/deployment/multi-region.md`](https://github.com/durable-workflow/workflow/blob/main/docs/deployment/multi-region.md) et dans le serveur autonome sous [`docs/multi-region-validation.md`](https://github.com/durable-workflow/server/blob/main/docs/multi-region-validation.md). Aucune répétition multirégion native n’a encore été publiée.
 
-Topologie candidate à évaluer :
+La forme candidate à évaluer :
 
-- Une **région active** avec le contrat mononœud ou petit cluster validé : API
-  derrière répartiteur, MySQL ou PostgreSQL externe partagé accessible en
-  écriture, Redis partagé, exactement un ordonnanceur/maintenance et workers externes.
-- Une **région de secours** avec réplique asynchrone de la base, Redis de secours
-  facultatif, aucun ordonnanceur/maintenance et éventuellement des conteneurs
-  API/workers préprovisionnés mais inactifs jusqu'à la promotion.
-- Un **basculement régional** explicitement opéré : arrêter les écritures dans
-  la région défaillante, confirmer la réplication contre le RPO publié,
-  promouvoir la base de secours, appliquer les migrations exigées sur le nouveau
-  primaire, lancer l'ordonnanceur unique dans la nouvelle région active,
-  changer les adresses workers et le trafic externe et reconstruire les
-  projections dérivées. Aucun basculement interrégion automatique.
-- Un **retour à la région initiale** suivant la séquence inverse quand elle
-  revient, avec ancien primaire isolé avant rattachement en secours : révocation
-  d'écriture, `read_only=on`, coupure de réplication ou restauration d'un instantané sain.
+- Une **région active** qui exécute le contrat validé mononœud ou petit cluster : réplicas natifs du Server derrière un répartiteur, MySQL ou PostgreSQL externe partagé comme base durable en écriture, le volume de payload partagé et des workers externes.
+- Une **région de secours** avec un secours répliqué de manière asynchrone de la base de workflow et du volume de payload, aucun Server en cours d’exécution, et zéro ou plusieurs conteneurs Server et workers préparés qui restent arrêtés jusqu’à la promotion.
+- Un **basculement régional** qui est un travail explicite de l’opérateur : arrêter le trafic d’écriture vers la région défaillante, confirmer l’état de la réplication par rapport au RPO publié, promouvoir la base de secours, exécuter sur le nouveau primaire tout `schema-upgrade` requis par la version, démarrer les réplicas du Server dans la nouvelle région active, basculer les points d’accès des workers, basculer le trafic externe et reconstruire les projections dérivées. Il n’existe aucun basculement automatique entre régions.
+- Un **retour** qui exécute la même séquence en sens inverse une fois la région d’origine rétablie, le primaire récupéré étant isolé (révocation de l’utilisateur d’écriture, rétrogradation avec `read_only=on`, coupure de la réplication ou restauration depuis un instantané sain connu) avant de se reconnecter comme secours.
 
 Autorité des données et hypothèses de réplication :
 
-- La base de workflows est l'unique source durable, liée à une région. Une seule
-  région y écrit à un instant donné. Le secours est une réplique en lecture
-  jusqu'à promotion. Le RPO correspond au retard de réplication asynchrone,
-  le RTO au temps d'exécution de la procédure opérateur.
-- Redis est une accélération locale à la région. Réveils, verrous de requêtes
-  de lecture et d'admission ne traversent pas les régions. Chaque région a son
-  Redis. Son cache de secours peut être froid ou chaud selon l'opérateur.
-  L'exactitude ne dépend pas de sa préservation au basculement.
-- La visibilité vient de la base de la région active. Promouvez avant de lire.
+- La base de workflow est l’unique source de vérité durable et elle est liée à une région : à tout moment, exactement une région y écrit. La base de la région de secours est un réplica en lecture jusqu’à la promotion. L’objectif de point de reprise (RPO) est le retard de la réplication asynchrone ; l’objectif de temps de reprise (RTO) est le temps d’exécution du runbook de l’opérateur.
+- Les objets de payload externes résident sur le volume de payload de la région. Répliquez-le avec la base et traitez un objet de payload manquant après la promotion comme une perte de données dans le RPO.
+- La visibilité est servie par la base de la région active. On promeut d’abord, on lit ensuite.
 
-Espaces de noms, files et enregistrement des workers :
+Comportement des namespaces, des files de tâches et de l’enregistrement des workers :
 
-- Espaces et files sont en base et survivent tels qu'au dernier commit répliqué.
-  Le moteur ne les partitionne pas régionalement.
-- Les workers de la nouvelle région s'enregistrent sur son API après promotion.
-  Les anciens enregistrements restent en base et expirent normalement.
-- Déploiements par build-id et états de cycle de vie survivent car ils sont en base.
+- Les namespaces et les files de tâches sont stockés dans la base de workflow et survivent à la promotion exactement tels qu’ils étaient au dernier commit répliqué. Le moteur ne les partitionne pas par région.
+- Les workers de la nouvelle région active s’enregistrent auprès du point d’accès API local après la promotion. Les enregistrements existants de la région défaillante restent dans la base et expirent par la voie normale d’expiration des workers.
+- Les déploiements par identifiant de build et l’état du cycle de vie des déploiements survivent au basculement car ils résident dans la base de workflow.
 
-Compromis de cohérence et latence en régime établi :
+Compromis de cohérence et de latence en régime normal :
 
-- Démarrages, signaux et mises à jour valident dans la base active avec sa
-  latence de commit et sont refusés pendant le retrait d'autorité au basculement.
-- Distribution des tâches workflow et activité selon l'accélération monorégion :
-  moins d'une seconde avec Redis sain, sinon cadence d'interrogation durable.
-- Les planifications viennent de l'ordonnanceur unique actif et s'interrompent
-  sans lui. Elles reprennent depuis les lignes durables après promotion.
-- La lecture après écriture n'est garantie que dans la région active. Le moteur
-  ne fournit pas de lecture de ses propres écritures interrégion ni RPO=0.
+- Les démarrages de workflow, les signaux et les mises à jour sont validés sur la base de la région active ; leur latence est la latence de commit de cette région, et ils sont refusés pendant le retrait de l’autorité lors d’un basculement.
+- La livraison des tâches de workflow et d’activité suit le contrat monorégion au sein de la région active.
+- Les planifications se déclenchent depuis les réplicas du Server de la région active et sont suspendues tant qu’aucun réplica ne tourne ; les déclenchements reprennent à partir des lignes de planification durables après la promotion.
+- Les lectures de visibilité sont read-after-write uniquement au sein de la région active ; le moteur n’offre ni read-your-writes entre régions ni RPO=0.
 
-La limite de reprise après sinistre est explicite : cette conception ne remplace
-ni sauvegardes ni preuves. Le dossier du
-[périmètre d'exploitation opérateur](/docs/operator-operating-envelope) reste
-obligatoire, avec en plus SLO de retard de réplication, durée de promotion,
-date de dernière répétition réussie et procédure d'isolement du primaire récupéré.
+La limite de reprise après sinistre est explicite : cette conception candidate ne remplace ni les sauvegardes ni les preuves. Le dossier de reprise documenté dans l’[Operator Operating Envelope](/docs/operator-operating-envelope) reste requis, complété par le SLO de retard de réplication, la latence du runbook de promotion, la date de la dernière répétition de basculement réussie et la procédure d’isolement du primaire récupéré.
 
-En auto-hébergement, multirégion actif/passif ou actif/actif, basculement régional
-automatique, réplication synchrone interrégion (RPO=0), visibilité active
-interrégion et files régionales imposées par le moteur restent
-[accompagnés](/docs/support), car la topologie participe au risque produit.
+Pour les déploiements auto-hébergés, le multirégion actif/passif et actif/actif, le basculement régional automatique, la réplication synchrone entre régions (RPO=0), la visibilité active entre régions et les files de tâches épinglées à une région comme axe de routage imposé par le moteur restent [accompagnés](/docs/support), car la topologie elle-même fait partie du risque produit.
 
 ## Contrat de disponibilité {#readiness-contract}
 

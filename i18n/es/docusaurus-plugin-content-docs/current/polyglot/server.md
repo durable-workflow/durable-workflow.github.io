@@ -20,16 +20,9 @@ Durable Workflow Server se publica como un servicio independiente de orquestaci�
 
 :::note Instalaciones existentes de PHP Server 2.x
 
-El stack PHP 2.x (servidor, worker de cola, planificador, tarea de inicialización y Redis) es
-[`docker-compose.published.yml` en la etiqueta 2.11.8](https://github.com/durable-workflow/server/blob/2.11.8/docker-compose.published.yml),
-que se conserva en las versiones actuales de Server como
-[`docker-compose.php.yml`](https://github.com/durable-workflow/server/blob/main/docker-compose.php.yml).
-Las instalaciones PHP 2.x existentes pueden pasar al Server nativo con `upgrade-takeover` siguiendo el
-[runbook de toma de control nativa](%%artifact.serverTakeoverRunbookUrl%%).
-La toma de control está validada en la imagen publicada 3.0.4 (arm64) para bases de datos escritas por PHP 2.11.8 en SQLite, MySQL 8.0 y PostgreSQL 17. MariaDB, amd64 y las bases de datos de otras versiones de PHP (esquemas 2.8.0–2.11.8) solo tienen cobertura de CI con compilaciones desde el código fuente.
-Es de un solo sentido, exige una copia de seguridad previa y requiere detener PHP. Rechaza las bases de datos y el estado que no puede trasladar; las
-[tablas de rechazo](%%artifact.serverTakeoverRunbookUrl%%#refusals)
-del runbook enumeran cada caso. Ensáyela primero sobre una copia restaurada de su copia de seguridad. Después de la toma de control no hay reversión a PHP, y está previsto declararla obsoleta en la línea 3.1.x.
+El repositorio del Server ya no publica ni documenta una vía de instalación de PHP 2.x; los despliegues nuevos usan el Server nativo mediante [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) o el [chart de Helm](/docs/deployment#helm-chart-for-kubernetes).
+Las instalaciones PHP 2.x existentes pueden pasar al Server nativo con `upgrade-takeover` siguiendo el [runbook de toma de control nativa](%%artifact.serverTakeoverRunbookUrl%%).
+Está cualificado en la imagen publicada 3.0.4 (arm64) para bases de datos escritas por PHP 2.11.8 en SQLite, MySQL 8.0 y PostgreSQL 17. MariaDB, amd64 y las bases de datos de otras versiones de PHP (esquemas 2.8.0–2.11.8) solo tienen cobertura de CI desde el código fuente. La toma de control es unidireccional, exige una copia de seguridad previa y requiere que PHP esté detenido. Rechaza las bases de datos y los estados que no puede trasladar; las [tablas de rechazos](%%artifact.serverTakeoverRunbookUrl%%#refusals) del runbook enumeran cada caso. Ensáyela primero en una copia restaurada de su copia de seguridad. No hay vuelta atrás a PHP después de la toma de control, y está previsto declararla obsoleta en la línea 3.1.x.
 La configuración marcada abajo como PHP 2.x no se aplica al Server nativo.
 
 :::
@@ -1148,19 +1141,18 @@ La imagen de servicio separada `durableworkflow/waterline` está obsoleta desde
 
 ## Despliegue {#deployment}
 
-Use la [guía de despliegue autogestionado](/docs/deployment) para elegir una topología admitida antes de recibir tráfico de producción. Distingue desarrollo local, producción en un nodo, clústeres pequeños, manifiestos Kubernetes directos y topologías guiadas por soporte.
+Use la [guía de despliegues autoalojados](/docs/deployment) para elegir una topología admitida antes de desplegar tráfico de producción. Distingue el desarrollo local, la producción en un solo nodo, los clústeres pequeños, el chart de Helm para Kubernetes y las topologías con soporte.
 
-El contrato de clúster pequeño autogestionado es un contrato de PHP Server 2.x y es deliberadamente acotado: 2 o 3 nodos API sin estado detrás de un balanceador, una base MySQL o PostgreSQL externa compartida, Redis compartido, workers escalados por separado y un único planificador o proceso de mantenimiento. Elija actualizaciones con parada total o [graduales](/docs/rolling-upgrades) según la versión. Ese contrato establece los requisitos de desfase de versiones, esquema, drenaje, disponibilidad y reversión. Clústeres SQLite, despliegues multinodo sin Redis, planificadores duplicados, operación multirregión activa/activa y failover específico del proveedor quedan fuera hasta validarse por separado. No se ha publicado una receta Compose de clúster pequeño para el Server nativo; para más de una réplica del Server nativo, use el modo nativo del chart de Helm, versionado por separado y documentado en la [guía de despliegue](/docs/deployment#helm-chart-for-kubernetes). El material multirregión activo/pasivo de la [guía de autogestión](/docs/deployment#activepassive-multi-region) orienta evaluaciones con soporte, no prueba un contrato 2.0 autoservicio. Cada región candidata debe partir de una topología documentada de una región o clúster pequeño.
+El contrato autónomo de clúster pequeño es deliberadamente estrecho: 2-3 réplicas nativas del Server detrás de un balanceador sin estado, una base de datos MySQL o PostgreSQL externa compartida, un volumen compartido para los objetos de payload externos y workers escalados de forma independiente. Cada réplica ejecuta la API y su mantenimiento, por lo que no hay Redis, worker de cola ni programador. Sustituya las réplicas de una en una dentro de una línea menor nativa según el [contrato de actualización gradual](/docs/rolling-upgrades), y detenga todas las réplicas para una versión que necesite `schema-upgrade`. Los clústeres SQLite, el multirregión activo/activo y la conmutación específica de cada proveedor quedan fuera de ese contrato hasta que se validen por separado. La sección [Clústeres pequeños](/docs/deployment#small-clustered-deployments) contiene el contrato completo, y el chart de Helm cubre Kubernetes. El material de multirregión activo/pasivo de la [guía de autoalojamiento](/docs/deployment#activepassive-multi-region) es una guía de evaluación con soporte, no un contrato 2.0 autónomo probado; cada región candidata debe seguir partiendo de la forma documentada de una región o de clúster pequeño.
 
-Para despliegues autogestionados, comience con imágenes publicadas en vez de compilaciones del árbol fuente:
+Para despliegues de servidor autoalojados, parta de imágenes publicadas en lugar de compilaciones del árbol de código:
 
 - Docker Hub: `%%artifact.serverDockerHubImage%%`
 - GitHub Container Registry: `%%artifact.serverGhcrImage%%`
-- Compose de imagen publicada: [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%)
+- Compose con imagen publicada: [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%)
 - Chart de Helm: `%%artifact.helmChartInstallIdentity%%`
-- Manifiestos Kubernetes directos (forma de PHP 2.x): [`k8s/`](https://github.com/durable-workflow/server/tree/main/k8s)
 
-Los despliegues de producción deben fijar una etiqueta de versión o digest, usar credenciales por rol, dejar que el Server nativo compruebe su esquema al arrancar (en PHP 2.x: ejecutar inicialización y migraciones) antes del tráfico y demostrar disponibilidad con `/api/ready`, `/api/cluster/info` y registro de workers. No cambie el tráfico basándose solo en `/api/health`.
+Los despliegues de producción deben fijar una etiqueta de versión o un digest de imagen, usar credenciales por rol, dejar que el Server nativo compruebe su esquema al arrancar antes de servir tráfico y demostrar la disponibilidad con `/api/ready`, `/api/cluster/info` y el registro de workers. No desvíe tráfico de producción basándose solo en `/api/health`.
 
 ## Referencia de la API {#api-reference}
 

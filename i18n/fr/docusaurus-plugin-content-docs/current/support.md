@@ -45,39 +45,19 @@ Durable Workflow est conçu pour être utile sans entretien commercial. La distr
   Exécutez le paquet ou le serveur autonome en local, sur un réseau local ou dans un environnement de préproduction partagé pour que les développeurs puissent tester des workflows et itérer rapidement.
 
 - **Production sur un seul nœud**  
-  Exécutez le serveur autonome sur une VM, un VPS ou un hôte interne, avec une base de données durable, un cache, un proxy inverse, des sauvegardes et des identifiants limités par rôle.
+  Exécutez le serveur autonome sur une VM, un VPS ou un hôte interne, avec une base de données durable, un proxy inverse, des sauvegardes et des identifiants limités par rôle.
 
 - **Petits clusters**  
-  Exécutez 2 à 3 conteneurs API sans état derrière un répartiteur de charge, avec MySQL ou PostgreSQL externe partagé, Redis partagé, des workers dimensionnés indépendamment et exactement un ordonnanceur ou processus de maintenance.
+  Exécutez 2 à 3 réplicas natifs du Server derrière un répartiteur de charge, avec MySQL ou PostgreSQL externe partagé, un volume de payload partagé et des workers dimensionnés indépendamment.
 
-- **Manifestes Kubernetes**  
-  Utilisez les manifestes fournis si votre équipe exploite déjà Kubernetes et souhaite un point de départ natif Kubernetes.
+- **Chart Helm pour Kubernetes**  
+  Utilisez le chart Helm publié si votre équipe exploite déjà Kubernetes et souhaite un point de départ natif Kubernetes.
 
-Les clients exécutent les clients SDK et les workers.
+Nous optimisons volontairement la distribution publique pour le développement local, la production sur un seul nœud et le contrat étroit de petit cluster décrit dans le guide d’auto-hébergement. Le chart Helm est proposé aux équipes qui exploitent déjà Kubernetes. Le contrat de petit cluster prend en charge les [mises à niveau progressives](/docs/rolling-upgrades) lorsque toutes les garanties de cette page sont respectées. Le multirégion actif/passif avec basculement régional piloté par l’opérateur reste une évaluation accompagnée ; voir [Multirégion actif/passif](/docs/deployment#activepassive-multi-region) dans le guide d’auto-hébergement. Le chart Helm publié offre une voie autonome de packaging et de déploiement ; les modifications personnalisées du chart, l’infrastructure du fournisseur, le basculement du fournisseur, le multirégion actif/passif ou actif/actif, le basculement régional automatique auto-hébergé et les topologies avancées de haute disponibilité restent accompagnés, car ils exigent des décisions de dimensionnement, de base de données, de réseau, de sécurité et de mise à niveau propres à l’environnement.
 
-La distribution publique est volontairement optimisée pour le développement local,
-la production sur un nœud et le contrat limité de petit cluster décrit dans le
-guide d'auto-hébergement. Les manifestes Kubernetes s'adressent aux équipes qui
-exploitent déjà Kubernetes. Le contrat de petit cluster prend en charge les
-[mises à niveau progressives](/docs/rolling-upgrades) si toutes les garanties de
-cette page sont respectées. Le mode multirégion actif/passif avec basculement
-régional piloté par l'opérateur reste une démarche d'évaluation accompagnée par
-l'assistance. Consultez [Multirégion actif/passif](/docs/deployment#activepassive-multi-region)
-dans le guide d'auto-hébergement. Le chart Helm publié permet une installation
-et un déploiement en autonomie. Les modifications de chart, l'infrastructure du
-fournisseur, les ordonnanceurs en double, le fonctionnement multinœud sans Redis,
-le basculement du fournisseur, le multirégion actif/passif ou actif/actif, le
-basculement régional automatique en auto-hébergement et les topologies avancées
-de haute disponibilité restent accompagnés par l'assistance : ils nécessitent
-des décisions propres à l'environnement sur le dimensionnement, la base de
-données, le réseau, la sécurité et les mises à niveau.
+Consultez le [guide des déploiements auto-hébergés](/docs/deployment) pour la matrice de prise en charge concrète, les recettes Compose avec images publiées, les limites du chart Helm, les contrôles de disponibilité et le point de passage vers le travail accompagné.
 
-Consultez le [guide de déploiement auto-hébergé](/docs/deployment) pour la matrice
-de prise en charge, les recettes Compose utilisant les images publiées, le
-périmètre des manifestes Kubernetes bruts, les contrôles de disponibilité et le
-point où commence l'accompagnement.
-
-Ce périmètre garde le parcours autonome simple tout en permettant une aide plus approfondie lorsque le déploiement devient lui-même un projet de systèmes distribués.
+Cette limite garde la voie autonome simple tout en laissant place à une aide plus approfondie lorsque le déploiement lui-même devient un projet de systèmes distribués.
 
 ## Assistance commerciale facultative {#commercial-support-optional}
 
@@ -92,7 +72,7 @@ L'assistance commerciale s'adresse aux équipes dont les systèmes de production
 Les prestations sont assurées par le mainteneur du projet et couvrent généralement :
 
 - **Planification du déploiement en production**  
-  Aide au choix entre un nœud, un petit cluster au périmètre limité, Kubernetes et les modèles accompagnés, notamment pour la base de données, le cache, le proxy inverse, l'ordonnanceur et les workers.
+  Conseils pour choisir entre les modèles de déploiement mononœud, petit cluster étroit, Kubernetes et accompagnés, y compris la topologie de base de données, de stockage partagé, de proxy inverse, de répartiteur de charge et de workers.
 
 - **Dimensionnement, fiabilité et planification des mises à niveau**  
   Aide sur les hypothèses de capacité, les sauvegardes et restaurations, l'ordre d'initialisation et des migrations, la sécurité des déploiements et les procédures d'exploitation.
