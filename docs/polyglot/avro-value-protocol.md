@@ -15,7 +15,7 @@ Avro schemas, and the platform does not require a network schema registry.
 The value union has distinct named branches for null, boolean, signed 64-bit
 integer, finite double, bytes, UTF-8 string, list, and string-keyed map. That
 keeps `7` distinct from `7.0`, text distinct from bytes, and lists distinct from
-maps in PHP, Python, and Rust.
+maps in Go, PHP, Python, and Rust.
 
 ## Wire frame
 

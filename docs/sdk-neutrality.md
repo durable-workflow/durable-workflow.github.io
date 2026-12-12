@@ -49,7 +49,7 @@ This contract is downstream of the
 [Platform Protocol Specs](/docs/platform-protocol-specs) catalog
 (which says *where* the normative spec for each surface lives). It says
 *what shape* those specs are allowed to take so that a future SDK outside the
-current PHP, Python, and Rust roster can target them without requiring a
+current Go, PHP, Python, and Rust roster can target them without requiring a
 protocol redesign.
 
 ## Why this exists
