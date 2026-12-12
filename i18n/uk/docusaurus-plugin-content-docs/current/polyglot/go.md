@@ -777,6 +777,37 @@ Run закривається зі статусом `terminated`, а `receipt.Com
 - **Помилки реєстрації.** `*worker.RegistrationError` називає конфліктні
   місця реєстрації.
 
+## Причини збоїв активностей {#activity-failure-causes}
+
+Починаючи з v1.0.0, активність може повідомити, чому вона завершилася збоєм, за допомогою ланцюжка переносних причин. Задайте `*dw.FailureCause` як `Cause` для `ApplicationError`, який повертає активність, і додавайте наступні причини через його власне поле `Cause`, починаючи з безпосередньої причини:
+
+```go
+return dw.Unit{}, &dw.ApplicationError{
+	Type:    "ledger.limit_exceeded",
+	Message: "The ledger limit was exceeded",
+	Cause: &dw.FailureCause{
+		Type:    "ledger.storage_busy",
+		Message: "Storage busy",
+		Cause:   &dw.FailureCause{Type: "ledger.connection_reset", Message: "Connection reset"},
+	},
+}
+```
+
+Код workflow читає їх з `ActivityError.Causes`:
+
+```go
+var activityErr *dw.ActivityError
+if errors.As(err, &activityErr) {
+	for _, cause := range activityErr.Causes {
+		ctx.Logger().Info("activity failure cause", "type", cause.Type, "message", cause.Message)
+	}
+}
+```
+
+Воркер надсилає причини лише тоді, коли його відповідь на реєстрацію оголошує можливість `activity_failure_cause_chain`. Для цього потрібен нативний Server 3.54.0 або новіший з `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. Воркер із захистом payload-ів причин не надсилає. Список закінчується на першій ланці, яка не є `*dw.FailureCause`, зокрема на обгортці `fmt.Errorf` чи `errors.Join`, і на першій причині, що не вміщується в оголошені межі. Рядки ніколи не обрізаються й не скорочуються. Якщо Server відхиляє список, воркер записує відмову в журнал без тексту причин і ще раз повідомляє той самий збій без причин. Причини ніколи не змінюють повідомлений тип, деталі чи рішення щодо повторної спроби.
+
+Workflow-воркери реєструють `activity_failure_cause_chain_reader`. Оновіть їх, перш ніж вмикати налаштування Server. Запуск із збереженими причинами експортується лише як переносний конверт: `handle.ExportPortableHistory(ctx, client.PortableHistoryOptions{})` запитує й перевіряє його, а `worker.ReplayExport` відтворює. Порядок розгортання описано в розділі [Ланцюжки причин збоїв активностей](../failures-and-recovery.md#activity-failure-cause-chains).
+
 ## Захист payload {#payload-protection}
 
 Захист payload запечатує бізнес-значення ключами, які зберігає ваш застосунок,

@@ -487,3 +487,35 @@ $client = (new Client(
 ```
 
 被缩短的字段带有可见的截断标记和原始字节数。Avro 详情要么完整保留，要么整体省略。无法表示必需的信封时，会在发送 HTTP 请求前抛出 `DurableWorkflow\Exception\FailureReportRefused`。本地失败会在工作流代码读取前规范化，因此首次执行和冷重放读取的是同一条已持久化消息。已经读取的本地消息在最终调整批次大小时保持不变。
+
+## 活动失败原因 {#activity-failure-causes}
+
+PHP SDK **3.53.0** 及更高版本可以用一条可移植原因链报告活动失败的原因。通过 `previous` 将 `FailureCause` 异常串联在 `ActivityFailure` 之下，直接原因在前：
+
+```php
+use DurableWorkflow\Exception\ActivityFailure;
+use DurableWorkflow\Exception\FailureCause;
+
+throw new ActivityFailure('ledger.limit_exceeded', 'The ledger limit was exceeded', 7,
+    previous: new FailureCause('ledger.storage_busy', 'Storage busy.',
+        new FailureCause('ledger.connection_reset', 'Connection reset.')));
+```
+
+工作流代码使用 `ActivityFailed::causes()` 读取它们，该方法返回带有 `failureType` 和 `message` 的 `ActivityFailureCause` 对象：
+
+```php
+use DurableWorkflow\Exception\ActivityFailed;
+
+$reasons = [];
+try {
+    $context->activity('ledger.post', [$entry]);
+} catch (ActivityFailed $failure) {
+    foreach ($failure->causes() as $cause) {
+        $reasons[] = $cause->failureType.': '.$cause->message;
+    }
+}
+```
+
+只有当 Server 通告了 `activity_failure_cause_chain` 能力时，Worker 才会发送原因。这需要启用 `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` 的原生 Server 3.54.0 或更高版本。启用载荷保护时不发送原因。列表在第一个不是 `FailureCause` 的环节处结束，也在第一个超出通告限制的原因处结束。字符串从不被修剪或截断。如果 Server 拒绝该列表，Worker 会记录 `worker.activity_failure_causes_refused`，并不带原因再报告一次同一个失败。原因从不改变所报告的类型、详情或重试决定。
+
+工作流 worker 会注册 `activity_failure_cause_chain_reader`。请在开启 Server 设置之前升级它们。保留原因的运行只能以可移植信封导出：`Client::exportPortableWorkflowHistory($workflowId, $runId)` 会请求并校验它，`Replayer::replayPortableHistory()` 会重放它。 推出顺序请参阅[活动失败原因链](../failures-and-recovery.md#activity-failure-cause-chains)。

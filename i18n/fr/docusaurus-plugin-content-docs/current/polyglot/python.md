@@ -1549,6 +1549,34 @@ class PlaceOrderWorkflow:
 
 Pour l’entrée `{"id": "order-123", "amount": 0}`, l’activité échoue une fois et le workflow termine normalement avec `status: rejected`. Traitez seulement l’échec métier prévu ; l’exemple relance les autres. Poursuivez avec d’autres étapes durables si le parcours métier l’exige. Un `ActivityFailed` non intercepté fait échouer le workflow. Conserver une cause Python ne signifie ni que la politique inspecte cette chaîne ni que tous les SDK exposent le même objet de cause.
 
+### Causes des échecs d’activité {#activity-failure-causes}
+
+Python SDK **2.45.0** et ultérieur peut signaler pourquoi une activité a échoué avec une chaîne de causes portables. Chaînez des enregistrements `FailureCause` sous l’`ActivityFailure` avec `raise ... from`, la cause immédiate en premier :
+
+```python
+from durable_workflow import ActivityFailure, FailureCause
+
+busy = FailureCause(
+    "ledger.storage_busy", "Storage busy",
+    cause=FailureCause("ledger.connection_reset", "Connection reset"),
+)
+raise ActivityFailure("ledger.limit_exceeded", "The ledger limit was exceeded") from busy
+```
+
+Le code de workflow les lit dans `ActivityFailed.causes`, un tuple de valeurs `ActivityFailureCause` avec `failure_type` et `message` :
+
+```python
+try:
+    yield ctx.schedule_activity("post-ledger", [entry])
+except ActivityFailed as error:
+    for cause in error.causes:  # immediate cause first
+        reasons.append(f"{cause.failure_type}: {cause.message}")
+```
+
+Le worker n’envoie des causes que lorsque le Server annonce la capacité `activity_failure_cause_chain`, ce qui nécessite le Server natif 3.54.0 ou ultérieur avec `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. La liste s’arrête au premier maillon qui n’est pas une `FailureCause` et à la première cause qui ne tient pas dans les limites annoncées. Les chaînes ne sont jamais rognées ni tronquées. Si le Server refuse la liste, le worker signale le même échec une fois de plus sans causes. Les causes ne changent jamais le type signalé, l’indicateur `non_retryable`, les détails ni la décision de nouvelle tentative ; ajouter le type d’une cause à `non_retryable_error_types` n’a donc aucun effet.
+
+Les workers de workflow enregistrent `activity_failure_cause_chain_reader`. Mettez-les à niveau avant d’activer le réglage du Server. Une exécution qui conserve des causes ne s’exporte que sous forme d’enveloppe portable : `client.export_portable_history(workflow_id, run_id)` la demande et la vérifie, et `Replayer.replay()` la rejoue. `export_history()` lève `PortableHistoryExportRequired` pour une telle exécution. L’ordre de déploiement est décrit dans [Chaînes de causes des échecs d’activité](../failures-and-recovery.md#activity-failure-cause-chains).
+
 ### Activités synchrones et asynchrones {#activity-execution}
 
 Les activités distantes ordinaires définies avec `def` s’exécutent dans un pool
