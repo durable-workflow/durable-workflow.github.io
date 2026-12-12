@@ -29,7 +29,7 @@ not this capability summary.
 | --- | --- | --- |
 | Server | 2.0 stable | Self-hosted native runtime for the v2 control-plane and worker protocols. |
 | CLI | 2.0 stable | Machine-readable operator and diagnostic client. |
-| Go SDK | Preview `v0.34.0` | Service-mode `go.durable-workflow.com/sdk` client and workflow/activity worker for a self-hosted native Server. Not for production use. Requires Go 1.26 or 1.27. |
+| Go SDK | Preview `v0.35.0` | Service-mode `go.durable-workflow.com/sdk` client and workflow/activity worker for a self-hosted native Server. Not for production use. Requires Go 1.26 or 1.27. |
 | PHP SDK | 2.0 stable | Service-mode client and worker, framework-neutral, with Laravel and Symfony bridges. |
 | Python SDK | 2.0 stable | Service-mode client and worker. |
 | Rust SDK | 2.0 stable | Service-mode client and worker. |
@@ -43,7 +43,7 @@ activities, and worker services, not only raw protocol calls. Python combines
 workflow authoring with namespace, schedule, worker, queue, history, repair,
 and other operational client surfaces.
 
-The Go SDK `v0.34.0` is a preview for development and evaluation. It uses the
+The Go SDK `v0.35.0` is a preview for development and evaluation. It uses the
 same protocols and payload format, so a Go worker exchanges inputs and results
 with PHP, Python, and Rust workers. The [Go SDK guide](/docs/polyglot/go/)
 covers what it supports today and what it does not provide yet; the rows below

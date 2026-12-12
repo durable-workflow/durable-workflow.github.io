@@ -123,7 +123,7 @@ before v1. This example runs a worker and a client in one Go process.
 mkdir durable-workflow-go-quickstart
 cd durable-workflow-go-quickstart
 go mod init durable-workflow-go-quickstart
-go get go.durable-workflow.com/sdk@v0.34.0
+go get go.durable-workflow.com/sdk@v0.35.0
 ```
 
 2. **Create and run the worker and client.** Expand the complete program; its

@@ -128,7 +128,7 @@ un seul processus Go.
 mkdir durable-workflow-go-quickstart
 cd durable-workflow-go-quickstart
 go mod init durable-workflow-go-quickstart
-go get go.durable-workflow.com/sdk@v0.34.0
+go get go.durable-workflow.com/sdk@v0.35.0
 ```
 
 2. **Créer et exécuter le worker et le client.** Développez le programme

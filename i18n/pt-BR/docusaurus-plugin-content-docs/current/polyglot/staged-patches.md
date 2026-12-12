@@ -49,7 +49,7 @@ Um patch preparado elimina essa janela:
 - Workers que negociam o protocolo de workers 1.24 e declaram os IDs de patch
   que suportam. O suporte foi lançado no SDK Go v0.3.0, no SDK PHP 3.47.0, no
   SDK Python 2.40.0 e no SDK Rust 5.8.0. Os exemplos desta página usam o SDK Go
-  v0.34.0, o SDK PHP 3.52.0, o SDK Python 2.44 e o SDK Rust 5.12.1.
+  v0.35.0, o SDK PHP 3.52.0, o SDK Python 2.44 e o SDK Rust 5.12.1.
 - Um token `operator` ou `admin` para as requisições de preparação e ativação.
 
 Só execuções que usam turnos lógicos de workflow podem adotar um patch

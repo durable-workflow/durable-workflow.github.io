@@ -28,7 +28,7 @@ import TabItem from '@theme/TabItem';
 ## 要件 {#requirements}
 
 - すべてのサービングノードで `DW_WORKFLOW_TURN_ENROLLMENT=true` を設定した Native Server。サポートは Server 3.37.0 で初めて提供されました。ワークフローターンへの参加（enrollment）を有効にする前に、スキーマとすべてのサービングノードをアップグレードしてください。Server の[段階的ワークフローパッチ](https://github.com/durable-workflow/server/blob/3.53.0/docs/native-crate.md#staged-workflow-patches)に関する注記を参照してください。
-- Worker プロトコル 1.24 をネゴシエートし、サポートするパッチ ID を宣言する Worker。サポートは Go SDK v0.3.0、PHP SDK 3.47.0、Python SDK 2.40.0、Rust SDK 5.8.0 で初めて提供されました。このページの例では Go SDK v0.34.0、PHP SDK 3.52.0、Python SDK 2.44、Rust SDK 5.12.1 を使います。
+- Worker プロトコル 1.24 をネゴシエートし、サポートするパッチ ID を宣言する Worker。サポートは Go SDK v0.3.0、PHP SDK 3.47.0、Python SDK 2.40.0、Rust SDK 5.8.0 で初めて提供されました。このページの例では Go SDK v0.35.0、PHP SDK 3.52.0、Python SDK 2.44、Rust SDK 5.12.1 を使います。
 - ステージと有効化のリクエストに使う `operator` または `admin` トークン。
 
 段階的パッチを適用できるのは、論理的なワークフローターンを使う実行だけです。新しい実行がワークフローターンに参加するのは、参加が有効で、少なくとも 1 つの稼働中のワークフロー Worker がキューを処理し、そのキュー上の稼働中のワークフロー Worker がすべてワークフローターンをサポートしている場合です。空のキューや混在したキューで開始した実行は、存続期間全体にわたって古い履歴形式を使い続け、その実行では段階的パッチは常に旧分岐を通ります。

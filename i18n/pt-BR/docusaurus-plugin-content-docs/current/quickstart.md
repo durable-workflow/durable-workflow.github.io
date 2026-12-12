@@ -127,7 +127,7 @@ da v1. Este exemplo executa um worker e um cliente no mesmo processo Go.
 mkdir durable-workflow-go-quickstart
 cd durable-workflow-go-quickstart
 go mod init durable-workflow-go-quickstart
-go get go.durable-workflow.com/sdk@v0.34.0
+go get go.durable-workflow.com/sdk@v0.35.0
 ```
 
 2. **Crie e execute o worker e o cliente.** Expanda o programa completo; o

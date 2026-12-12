@@ -50,7 +50,7 @@ procedimiento más extenso.
 PHP, Python y Rust son SDK independientes oficiales de la línea estable 2.0,
 y Go está en versión preliminar.
 
-- Go `v0.34.0` está disponible como versión preliminar instalable. Admite
+- Go `v0.35.0` está disponible como versión preliminar instalable. Admite
   workflows, actividades, señales, consultas y actualizaciones tipadas con el
   mismo protocolo. Consulta la [guía del SDK de Go](/docs/polyglot/go/) para
   conocer su alcance actual.

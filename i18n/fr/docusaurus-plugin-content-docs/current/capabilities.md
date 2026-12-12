@@ -30,7 +30,7 @@ métadonnées de publication, pas de ce résumé des capacités.
 | --- | --- | --- |
 | Server | 2.0 stable | Runtime natif auto-hébergé pour les protocoles v2 du plan de contrôle et des workers. |
 | CLI | 2.0 stable | Client opérateur et de diagnostic lisible par machine. |
-| SDK Go | Préversion `v0.34.0` | Client `go.durable-workflow.com/sdk` en mode service et worker de workflows et d'activités pour un Server natif auto-hébergé. Non destiné à la production. Nécessite Go 1.26 ou 1.27. |
+| SDK Go | Préversion `v0.35.0` | Client `go.durable-workflow.com/sdk` en mode service et worker de workflows et d'activités pour un Server natif auto-hébergé. Non destiné à la production. Nécessite Go 1.26 ou 1.27. |
 | SDK PHP | 2.0 stable | Client et worker en mode service, indépendants des frameworks, avec des passerelles Laravel et Symfony. |
 | SDK Python | 2.0 stable | Client et worker en mode service. |
 | SDK Rust | 2.0 stable | Client et worker en mode service. |
@@ -45,7 +45,7 @@ déterministe, des activités et des services workers, au-delà des appels bruts
 au protocole. Python associe l'écriture de workflows à des clients d'exploitation
 des espaces de noms, planifications, workers, files, historiques, réparations et autres opérations.
 
-Le SDK Go `v0.34.0` est une préversion destinée au développement et à
+Le SDK Go `v0.35.0` est une préversion destinée au développement et à
 l'évaluation. Il utilise les mêmes protocoles et le même format de charges
 utiles : un worker Go échange donc entrées et résultats avec des workers PHP,
 Python et Rust. Le [guide du SDK Go](/docs/polyglot/go/) décrit ce qu'il prend

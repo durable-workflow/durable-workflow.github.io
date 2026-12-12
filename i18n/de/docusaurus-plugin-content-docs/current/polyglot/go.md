@@ -19,7 +19,7 @@ keywords:
 
 :::caution Vorschau
 
-Das Go SDK `v0.34.0` ist eine Vorschau für Entwicklung und Evaluierung. Ihre API ist für v1 eingefroren: Spätere Releases behalten diese Signaturen bei, mit Ausnahme von Bezeichnern, die als `Experimental:` dokumentiert sind. [Upgrade auf v1](https://github.com/durable-workflow/sdk-go/blob/v0.34.0/docs/upgrading-to-v1.md) listet die Änderungen seit v0.33 auf. Die Qualifizierungskriterien für das Ende der Vorschau sind erfüllt: releaseübergreifendes Replay, die vollständige Wiederherstellung nach Decodierfehlern und die Worker-Lebenszyklustests mit dem installierten SDK. [Qualifizierung der Vorschau](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Verbleibende Arbeit für v1](https://github.com/durable-workflow/sdk-go/issues/245).
+Das Go SDK `v0.35.0` ist eine Vorschau für Entwicklung und Evaluierung. Ihre API ist für v1 eingefroren: Spätere Releases behalten diese Signaturen bei, mit Ausnahme von Bezeichnern, die als `Experimental:` dokumentiert sind. [Upgrade auf v1](https://github.com/durable-workflow/sdk-go/blob/v0.35.0/docs/upgrading-to-v1.md) listet die Änderungen seit v0.33 auf. Die Qualifizierungskriterien für das Ende der Vorschau sind erfüllt: releaseübergreifendes Replay, die vollständige Wiederherstellung nach Decodierfehlern und die Worker-Lebenszyklustests mit dem installierten SDK. [Qualifizierung der Vorschau](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Verbleibende Arbeit für v1](https://github.com/durable-workflow/sdk-go/issues/245).
 
 :::
 
@@ -64,7 +64,7 @@ Ergebnisse mit PHP-, Python- und Rust-Workern austauscht.
 Installieren Sie die veröffentlichte Vorschau in Ihrem Go-Modul:
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.34.0
+go get go.durable-workflow.com/sdk@v0.35.0
 ```
 
 ## Den ersten Workflow ausführen {#run-from-source}
@@ -84,16 +84,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 Öffnen Sie in einem zweiten Terminal ein leeres Verzeichnis. Ersetzen Sie `PORT` durch den vom Server ausgegebenen Port und `/path/to/workdir` durch das im ersten Terminal ausgegebene Verzeichnis:
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.34.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.35.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.34.0
+go get go.durable-workflow.com/sdk@v0.35.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 Das Beispiel registriert einen Go-Worker, startet eine Ausführung, schließt
 deren Workflow-Task ab und gibt `Hello, Durable Workflow!` aus.
 
-Die [Schnellstartanleitung im Repository](https://github.com/durable-workflow/sdk-go/tree/v0.34.0#run-your-first-workflow) zeigt auch, wie Sie das Beispiel aus einer lokalen Kopie des Repositorys ausführen.
+Die [Schnellstartanleitung im Repository](https://github.com/durable-workflow/sdk-go/tree/v0.35.0#run-your-first-workflow) zeigt auch, wie Sie das Beispiel aus einer lokalen Kopie des Repositorys ausführen.
 
 ## Workflows und Aktivitäten benennen {#typed-references}
 
@@ -466,9 +466,18 @@ Sie diesen Fehler zurück. Setzen Sie `CancellationPolicy` in
 `workflow.ActivityOptions` oder `workflow.ChildWorkflowOptions`, um zu wählen,
 ob der Workflow darauf wartet, dass die Aktivität oder der Kind-Workflow
 stoppt. Aktivitäten beobachten den Abbruch über `worker.ErrActivityCancelled`.
-Terminierung ist im Go-Client noch nicht verfügbar. Verwenden Sie die
-[`dw`-CLI](./cli-reference.md) oder ein anderes SDK, um eine Ausführung zu
-terminieren.
+
+Um eine Ausführung sofort und ohne Aufräumen zu stoppen, terminieren Sie sie:
+
+```go
+receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplicate order"})
+```
+
+Die Ausführung endet mit dem Status `terminated`, und `receipt.CommandID`
+identifiziert den Befehl des Servers. Der Grund ist optional und darf bis zu
+1000 Zeichen lang sein. Eine bereits beendete Ausführung wird mit einem
+`*client.Error` abgelehnt, dessen `Code` `run_not_active` lautet, eine nicht
+mehr aktuelle Ausführung mit `historical_run_command_rejected`.
 
 ## Fehler {#errors}
 
@@ -589,7 +598,7 @@ Die Vorschau bietet noch nicht:
 - Signal-with-Start und das Signalisieren eines anderen Workflows aus
   Workflow-Code
 - Service-Operationen über Namespaces hinweg
-- Terminierung, List-, Redrive- und Versionsnutzungs-Operationen im Client
+- List-, Redrive- und Versionsnutzungs-Operationen im Client
 - automatische Auslagerung in externen Payload-Speicher. Rufen Sie `Offload`
   auf einem vorbereiteten Signal oder Update auf, um dessen Eingabe zu
   speichern.

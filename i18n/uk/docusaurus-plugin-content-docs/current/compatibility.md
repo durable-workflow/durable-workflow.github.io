@@ -446,7 +446,7 @@ Minor releases можуть додавати поля, маршрути, ком�
 
 - [Налаштування Server](/docs/polyglot/server) — розгортання окремого Server
 - [Довідник Server API](/docs/polyglot/server-api-reference) — `GET /api/cluster/info` та protocol manifests
-- [Go SDK (попередня версія)](/docs/polyglot/go) — Go-клієнт і worker, опублікована попередня версія `v0.34.0`. [Кваліфікація попередньої версії](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+- [Go SDK (попередня версія)](/docs/polyglot/go) — Go-клієнт і worker, опублікована попередня версія `v0.35.0`. [Кваліфікація попередньої версії](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - [PHP SDK](/docs/polyglot/php) — PHP-клієнт і worker
 - [Python SDK](/docs/polyglot/python) — Python-клієнт і worker
 - [Rust SDK](/docs/polyglot/rust) — Rust-клієнт і worker

@@ -28,7 +28,7 @@ import TabItem from '@theme/TabItem';
 ## 要求 {#requirements}
 
 - 每个服务节点都设置了 `DW_WORKFLOW_TURN_ENROLLMENT=true` 的 Native Server。首个支持该功能的版本是 Server 3.37.0。开启纳入之前，请先升级数据库架构和每个服务节点；参见 Server 的[暂存工作流补丁](https://github.com/durable-workflow/server/blob/3.53.0/docs/native-crate.md#staged-workflow-patches)说明。
-- 协商 Worker 协议 1.24 并声明其支持的补丁 ID 的 Worker。首个支持该功能的版本是 Go SDK v0.3.0、PHP SDK 3.47.0、Python SDK 2.40.0 和 Rust SDK 5.8.0。本页示例使用 Go SDK v0.34.0、PHP SDK 3.52.0、Python SDK 2.44 和 Rust SDK 5.12.1。
+- 协商 Worker 协议 1.24 并声明其支持的补丁 ID 的 Worker。首个支持该功能的版本是 Go SDK v0.3.0、PHP SDK 3.47.0、Python SDK 2.40.0 和 Rust SDK 5.8.0。本页示例使用 Go SDK v0.35.0、PHP SDK 3.52.0、Python SDK 2.44 和 Rust SDK 5.12.1。
 - 用于暂存和激活请求的 `operator` 或 `admin` 令牌。
 
 只有使用逻辑工作流轮次的运行才能采用暂存补丁。当纳入已开启、至少有一个存活的工作流 Worker 服务该队列，且该队列上每个存活的工作流 Worker 都支持工作流轮次时，新运行才会被纳入。在空队列或混合队列上启动的运行在整个生命周期内都保留较旧的历史格式，暂存补丁在这类运行中始终采用旧分支。

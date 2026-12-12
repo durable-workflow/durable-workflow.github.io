@@ -125,7 +125,7 @@ worker зупинені. Окремої команди bootstrap, queue worker �
 mkdir durable-workflow-go-quickstart
 cd durable-workflow-go-quickstart
 go mod init durable-workflow-go-quickstart
-go get go.durable-workflow.com/sdk@v0.34.0
+go get go.durable-workflow.com/sdk@v0.35.0
 ```
 
 2. **Створіть і запустіть worker та клієнт.** Розгорніть повну програму; її

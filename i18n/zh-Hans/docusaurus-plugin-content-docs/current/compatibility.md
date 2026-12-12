@@ -328,7 +328,7 @@ SDK 注册 Worker 前验证发现信息。Server 不兼容时会产生明确的�
 
 - [Server 配置](/docs/polyglot/server)：部署独立 Server
 - [Server API 参考](/docs/polyglot/server-api-reference)：`GET /api/cluster/info` 和协议清单
-- [Go SDK（预览版）](/docs/polyglot/go) — Go 客户端和 Worker，已发布预览版 `v0.34.0`. [预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+- [Go SDK（预览版）](/docs/polyglot/go) — Go 客户端和 Worker，已发布预览版 `v0.35.0`. [预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - [PHP SDK](/docs/polyglot/php)：PHP 客户端和 Worker
 - [Python SDK](/docs/polyglot/python)：Python 客户端和 Worker
 - [Rust SDK](/docs/polyglot/rust)：Rust 客户端和 Worker

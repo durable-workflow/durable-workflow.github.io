@@ -104,7 +104,7 @@ API はこのマシンのループバックアドレスだけに公開されま�
 mkdir durable-workflow-go-quickstart
 cd durable-workflow-go-quickstart
 go mod init durable-workflow-go-quickstart
-go get go.durable-workflow.com/sdk@v0.34.0
+go get go.durable-workflow.com/sdk@v0.35.0
 ```
 
 2. **Worker とクライアントを作成して実行します。** 完全なプログラムを開いてください。最後のコマンドでコンパイルして実行します。

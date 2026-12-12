@@ -19,7 +19,7 @@ keywords:
 
 :::caution プレビュー
 
-Go SDK `v0.34.0` は開発および評価向けのプレビューです。API は v1 に向けて凍結されています。`Experimental:` と記載された識別子を除き、今後のリリースでもこれらのシグネチャは維持されます。v0.33 以降の変更点は [v1 へのアップグレード](https://github.com/durable-workflow/sdk-go/blob/v0.34.0/docs/upgrading-to-v1.md)に記載されています。プレビュー終了の検証基準である、バージョン間のリプレイ、デコードエラーからの完全な復旧、インストール済み SDK でのワーカーのライフサイクル試験は、満たされています。[プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [v1 までの残作業](https://github.com/durable-workflow/sdk-go/issues/245)
+Go SDK `v0.35.0` は開発および評価向けのプレビューです。API は v1 に向けて凍結されています。`Experimental:` と記載された識別子を除き、今後のリリースでもこれらのシグネチャは維持されます。v0.33 以降の変更点は [v1 へのアップグレード](https://github.com/durable-workflow/sdk-go/blob/v0.35.0/docs/upgrading-to-v1.md)に記載されています。プレビュー終了の検証基準である、バージョン間のリプレイ、デコードエラーからの完全な復旧、インストール済み SDK でのワーカーのライフサイクル試験は、満たされています。[プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [v1 までの残作業](https://github.com/durable-workflow/sdk-go/issues/245)
 
 :::
 
@@ -61,7 +61,7 @@ Go SDK が現在対応している内容だけを扱います。
 Go モジュールで公開済みのプレビューをインストールします。
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.34.0
+go get go.durable-workflow.com/sdk@v0.35.0
 ```
 
 ## 最初のワークフローを実行する {#run-from-source}
@@ -81,16 +81,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 別のターミナルで空のディレクトリを開きます。`PORT` をサーバーが表示したポート番号に、`/path/to/workdir` を最初のターミナルで表示されたディレクトリに置き換えます。
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.34.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.35.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.34.0
+go get go.durable-workflow.com/sdk@v0.35.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 この例は Go の Worker を登録して実行を開始し、そのワークフロータスクを完了して
 `Hello, Durable Workflow!` を表示します。
 
-リポジトリをクローンしてサンプルを実行する方法は、[リポジトリのクイックスタート](https://github.com/durable-workflow/sdk-go/tree/v0.34.0#run-your-first-workflow)を参照してください。
+リポジトリをクローンしてサンプルを実行する方法は、[リポジトリのクイックスタート](https://github.com/durable-workflow/sdk-go/tree/v0.35.0#run-your-first-workflow)を参照してください。
 
 ## ワークフローとアクティビティに名前を付ける {#typed-references}
 
@@ -425,9 +425,17 @@ receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
 永続的な待機が `*workflow.CancellationError` を返します。クリーンアップを実行してから、そのエラーを
 返してください。ワークフローがアクティビティや子ワークフローの停止を待つかどうかは、
 `workflow.ActivityOptions` または `workflow.ChildWorkflowOptions` の `CancellationPolicy` で選択します。
-アクティビティは `worker.ErrActivityCancelled` を通じてキャンセルを検知します。Go クライアントでは
-まだ終了を利用できません。実行を終了するには [`dw` CLI](./cli-reference.md) または別の SDK を
-使ってください。
+アクティビティは `worker.ErrActivityCancelled` を通じてキャンセルを検知します。
+
+クリーンアップなしで実行を直ちに止めるには、実行を終了します。
+
+```go
+receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplicate order"})
+```
+
+実行はステータス `terminated` で閉じ、`receipt.CommandID` は Server のコマンドを識別します。
+理由は省略可能で、最大 1000 文字です。すでに閉じた実行は `Code` が `run_not_active` の
+`*client.Error` で拒否され、現在の実行ではなくなった実行は `historical_run_command_rejected` で拒否されます。
 
 ## エラー {#errors}
 
@@ -534,7 +542,7 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
   補償処理を自分で実行してください。
 - Signal-with-Start、およびワークフローコードからの別のワークフローへのシグナル送信
 - 名前空間をまたぐサービス操作
-- クライアントでの終了、一覧、リドライブ、バージョン使用状況の操作
+- クライアントでの一覧、リドライブ、バージョン使用状況の操作
 - 外部ペイロードストレージへの自動オフロード。準備済みのシグナルまたは更新の入力を
   保存するには、`Offload` を呼び出してください。
 - 組み込みのタスクおよびアテンプトのトレーシングスパン。
