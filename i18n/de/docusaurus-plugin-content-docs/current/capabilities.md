@@ -26,7 +26,7 @@ Genaue Artefaktidentitäten gehören in Paketregistries und Veröffentlichungsme
 | --- | --- | --- |
 | Server | 2.0 stabil | Selbst gehostete native Laufzeit für die v2-Control-Plane- und Worker-Protokolle. |
 | CLI | 2.0 stabil | Maschinenlesbarer Operator- und Diagnoseclient. |
-| Go-SDK | Vorschau `v0.33.1` | Dienstmodus-Client `go.durable-workflow.com/sdk` und Workflow-/Aktivitäts-Worker für einen selbst gehosteten nativen Server. Nicht für den Produktionseinsatz. Erfordert Go 1.26 oder 1.27. |
+| Go-SDK | Vorschau `v0.34.0` | Dienstmodus-Client `go.durable-workflow.com/sdk` und Workflow-/Aktivitäts-Worker für einen selbst gehosteten nativen Server. Nicht für den Produktionseinsatz. Erfordert Go 1.26 oder 1.27. |
 | PHP-SDK | 2.0 stabil | Client und Worker für den Dienstmodus, frameworkneutral, mit Bridges für Laravel und Symfony. |
 | Python-SDK | 2.0 stabil | Client und Worker für den Dienstmodus. |
 | Rust-SDK | 2.0 stabil | Client und Worker für den Dienstmodus. |
@@ -34,7 +34,7 @@ Genaue Artefaktidentitäten gehören in Paketregistries und Veröffentlichungsme
 
 PHP, Python und Rust sind die drei stabilen offiziellen SDK-Sprachen für den Dienstmodus. Sie teilen stabile Typnamen als Zeichenketten, ein dauerhaftes Befehls-/Historienmodell, Control-Plane-Version `2`, Worker-Protokollhauptversion `1` und die öffentliche Nutzdatenhülle. Rust ist ein Workflow-SDK: Es führt deterministischen Workflow-Code, Aktivitäten und Worker-Dienste aus und beschränkt sich nicht auf rohe Protokollaufrufe. Python verbindet Workflow-Programmierung mit Clientschnittstellen für Namespace, Zeitplan, Worker, Warteschlange, Historie, Reparatur und weitere Betriebsaufgaben.
 
-Das Go-SDK `v0.33.1` ist eine Vorschau für Entwicklung und Evaluierung. Es verwendet dieselben Protokolle und dasselbe Nutzdatenformat, sodass ein Go-Worker Eingaben und Ergebnisse mit PHP-, Python- und Rust-Workern austauscht. Der [Leitfaden zum Go-SDK](/docs/polyglot/go/) beschreibt, was es heute unterstützt und was es noch nicht bietet; die folgenden Zeilen decken es nicht ab.
+Das Go-SDK `v0.34.0` ist eine Vorschau für Entwicklung und Evaluierung. Es verwendet dieselben Protokolle und dasselbe Nutzdatenformat, sodass ein Go-Worker Eingaben und Ergebnisse mit PHP-, Python- und Rust-Workern austauscht. Der [Leitfaden zum Go-SDK](/docs/polyglot/go/) beschreibt, was es heute unterstützt und was es noch nicht bietet; die folgenden Zeilen decken es nicht ab.
 [Qualifizierung der Vorschau](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 Die folgenden Fähigkeitsnachweise gelten nur, wenn die gewählte Laufzeit den erforderlichen Vertrag ausweist.

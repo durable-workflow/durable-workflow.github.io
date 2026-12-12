@@ -19,7 +19,7 @@ keywords:
 
 :::caution Versión preliminar
 
-El SDK de Go `v0.33.1` es una versión preliminar para desarrollo y evaluación. La API puede cambiar antes de v1. Se cumplen los requisitos de calificación para salir de la fase preliminar: las pruebas de replay entre versiones, de recuperación ante errores de decodificación y del ciclo de vida de workers con el SDK instalado. [Calificación de la versión preliminar](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Trabajo restante para v1](https://github.com/durable-workflow/sdk-go/issues/245).
+El SDK de Go `v0.34.0` es una versión preliminar para desarrollo y evaluación. Su API está congelada para v1: las versiones posteriores mantienen estas firmas, salvo los identificadores documentados como `Experimental:`. [Actualizar a v1](https://github.com/durable-workflow/sdk-go/blob/v0.34.0/docs/upgrading-to-v1.md) enumera los cambios desde v0.33. Se cumplen los requisitos de calificación para salir de la fase preliminar: las pruebas de replay entre versiones, de recuperación ante errores de decodificación y del ciclo de vida de workers con el SDK instalado. [Calificación de la versión preliminar](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Trabajo restante para v1](https://github.com/durable-workflow/sdk-go/issues/245).
 
 :::
 
@@ -63,7 +63,7 @@ intercambia entradas y resultados con workers de PHP, Python y Rust.
 Instala la versión preliminar publicada desde tu módulo de Go:
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.33.1
+go get go.durable-workflow.com/sdk@v0.34.0
 ```
 
 ## Ejecutar el primer workflow {#run-from-source}
@@ -84,16 +84,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 En una segunda terminal, abre un directorio vacío. Sustituye `PORT` por el puerto que anuncia el servidor y `/path/to/workdir` por el directorio que imprime la primera terminal:
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.33.1/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.34.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.33.1
+go get go.durable-workflow.com/sdk@v0.34.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 El ejemplo registra un worker de Go, inicia una ejecución, completa su tarea de
 workflow e imprime `Hello, Durable Workflow!`.
 
-La [guía de inicio rápido del repositorio](https://github.com/durable-workflow/sdk-go/tree/v0.33.1#run-your-first-workflow) también explica cómo ejecutar el ejemplo desde una copia local del repositorio.
+La [guía de inicio rápido del repositorio](https://github.com/durable-workflow/sdk-go/tree/v0.34.0#run-your-first-workflow) también explica cómo ejecutar el ejemplo desde una copia local del repositorio.
 
 ## Nombrar workflows y actividades {#typed-references}
 
@@ -290,7 +290,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	w := worker.New(&registry, worker.RegistrationConfig{
+	w := worker.New(&registry, worker.Config{
 		Endpoint:        os.Getenv("DURABLE_WORKFLOW_SERVER_URL"),
 		Token:           os.Getenv("DURABLE_WORKFLOW_AUTH_TOKEN"),
 		TaskQueue:       "orders",
@@ -303,15 +303,20 @@ func main() {
 }
 ```
 
-`Run` registra el worker, sondea tareas de workflow, de actividad y de consulta
-con un hueco para cada tipo, y regresa cuando el worker ha terminado su trabajo
-pendiente y ha cancelado su registro. Cuando `ctx` termina o se llama a
-`Stop(ctx)`, el worker deja de sondear, concede a las actividades en curso el
-`ShutdownTimeout` (20 segundos de forma predeterminada) antes de cancelarlas con
+`Run` registra el worker, sondea tareas de workflow, de actividad y de
+consulta, y regresa cuando el worker ha terminado su trabajo pendiente y ha
+cancelado su registro. Ejecuta a la vez hasta `MaxConcurrentWorkflowTasks`
+tareas de workflow y `MaxConcurrentActivityTasks` tareas de actividad (10 de
+cada tipo de forma predeterminada; usa 1 para la ejecución en serie). Cada tipo
+mantiene abierto un long poll y reclama la siguiente tarea mientras se ejecutan
+las anteriores, por lo que los manejadores de actividades deben ser seguros
+para el uso concurrente. Cuando `ctx` termina o se llama a `Stop(ctx)`, el
+worker deja de sondear, concede a las tareas en curso el `ShutdownTimeout` (20
+segundos de forma predeterminada) antes de cancelarlas con
 `worker.ErrWorkerShutdown`, espera sus informes y cancela su registro. Un
 worker solo se ejecuta una vez.
 
-`RegistrationConfig` también acepta `Namespace` (de forma predeterminada
+`Config` también acepta `Namespace` (de forma predeterminada
 `default`), un `HTTPClient`, un `Logger` (`*slog.Logger`), un registrador
 `Metrics` y `WorkflowWarningAfter`, que registra una advertencia cuando el
 código de workflow se ejecuta durante más de cinco segundos sin llegar a una
@@ -322,8 +327,10 @@ mismo espacio de nombres. Para scripts y pruebas, `worker.Register` devuelve un
 `Registration` cuyos métodos `RunOneWorkflow`, `RunOneActivity` y `RunOneQuery`
 procesan una tarea cada uno, y `Deregister` lo libera.
 
-Usa `worker.RegisterWorkflowWithRevision` para asignar a un workflow una
-revisión de reproducción definida por ti. Conserva la revisión cuando una
+Usa `worker.RegisterWorkflowWithOptions` con
+`WorkflowRegistrationOptions{Revision: ...}` para asignar a un workflow una
+revisión de reproducción definida por ti. Las mismas opciones incluyen
+`Aliases`. Conserva la revisión cuando una
 compilación equivalente mueve o vuelve a compilar el workflow, y cámbiala
 después de un cambio intencionado en su comportamiento de reproducción.
 
@@ -466,11 +473,14 @@ todavía no está disponible en el cliente de Go. Usa la
   `NonRetryable` se respeta en cualquier punto de una cadena de errores
   envueltos. Los demás errores se notifican con el tipo `GoActivityFailure`.
 - **Resultados de actividad.** En el código del workflow, usa `errors.As` para leer un fallo definitivo o un tiempo de espera agotado registrado como `*dw.ActivityError`. Para los fallos de aplicación, `Cause` contiene el tipo portable, el mensaje, el indicador de reintento y los detalles decodificados. Un tiempo de espera agotado tiene un `TimeoutKind` y su `Cause` es `nil`. Para un fallo de aplicación, usa `errors.As` con un destino de tipo `*dw.ApplicationError`.
-- **Errores de workflow.** Un workflow que devuelve un `*dw.ApplicationError`
-  hace fallar la ejecución con el tipo, el mensaje, la decisión de reintento y
-  los detalles del error. Cualquier otro error devuelto, un pánico o una
-  discrepancia de reproducción hacen fallar la tarea de workflow, no la
-  ejecución. La ejecución sigue abierta y un worker corregido puede reanudarla.
+- **Errores de workflow.** Un error devuelto por un workflow hace fallar la
+  ejecución. Un `*dw.ApplicationError` en cualquier punto de la cadena de
+  errores envueltos aporta el tipo, el mensaje, la decisión de reintento y los
+  detalles del fallo. Cualquier otro error hace fallar la ejecución con el tipo
+  `GoWorkflowFailure` y el texto del error. Un pánico o una discrepancia de
+  reproducción hacen fallar la tarea de workflow, no la ejecución: la ejecución
+  sigue abierta y un worker corregido puede reanudarla. Antes de v0.34.0, un
+  error devuelto que no fuera un `ApplicationError` solo hacía fallar la tarea.
 - **Divergencia de reproducción.** `*worker.ShapeMismatch` informa del comando
   escrito y del registrado, la secuencia del historial, la línea del código
   fuente y un `Reason` estable, como `recorded_command_mismatch`,
@@ -514,7 +524,7 @@ tamaño de la exportación.
 ## Métricas y registros {#metrics}
 
 Asigna un `metrics.Recorder` a `client.Config.Metrics` y a
-`worker.RegistrationConfig.Metrics`. Recibe los contadores compartidos del
+`worker.Config.Metrics`. Recibe los contadores compartidos del
 cliente y del worker y los histogramas en segundos:
 
 - `durable_workflow_client_requests` y
@@ -560,8 +570,8 @@ La versión preliminar todavía no ofrece:
 - grupos paralelos de workflows hijos, ni grupos mixtos o anidados.
   `workflow.Parallel` agrupa actividades, temporizadores o esperas de
   condición de un mismo tipo, y `workflow.All` agrupa actividades preparadas.
-- selección de la primera finalización distinta de `workflow.Select`, que
-  enfrenta una actividad con un temporizador
+- selección de la primera finalización distinta de un future de actividad
+  frente a un future de temporizador en `workflow.Select`
 - grupos paralelos ni selección en un workflow que tiene manejadores de
   actualizaciones o recibe cancelación
 - actividades locales
@@ -573,7 +583,7 @@ La versión preliminar todavía no ofrece:
 - descarga automática a almacenamiento externo de payloads. Llama a `Offload`
   en una señal o actualización preparada para almacenar su entrada.
 - spans de trazado integrados para tareas e intentos.
-  `RegistrationConfig.StartWorkflowTrace` pasa el contexto de traza de la
+  `Config.StartWorkflowTrace` pasa el contexto de traza de la
   reclamación de un workflow a tu propio tracer.
 - Workflow Streams, programaciones, sesiones de worker ni ejecución sticky
 

@@ -47,7 +47,7 @@ Server URL 是不带路径的源地址，例如 `https://workflow.example.com`�
 
 | SDK | 读取环境变量的组件 | 首个使用这些变量名的版本 |
 | --- | --- | --- |
-| Go | [Laravel Go 集成](./go.md#laravel-go)。核心 SDK 不读取任何环境变量：请将值传给 `client.Config` 和 `worker.RegistrationConfig`。 | Laravel Go 集成 v0.10.0 |
+| Go | [Laravel Go 集成](./go.md#laravel-go)。核心 SDK 不读取任何环境变量：请将值传给 `client.Config` 和 `worker.Config`。 | Laravel Go 集成 v0.10.0 |
 | PHP | [Laravel 桥接](./php.md#laravel-and-symfony-bridges)，通过其发布的 `config/durable-workflow.php` 读取。框架无关的 `Client` 不读取任何环境变量。 | PHP SDK 3.51.0 |
 | Python | [`Client.from_env()`](./python.md#running-against-a-shared-server) 和 `EnvironmentConfig.from_env()`。直接构造 `Client(...)` 不读取任何环境变量。 | Python SDK 2.44.0 |
 | Rust | [`durable-workflow-laravel` 集成](./rust-coming-from-laravel-workflows.md)。核心 SDK 不读取任何环境变量：请将值传给 `Client::builder`。 | `durable-workflow-laravel` 0.7.0 |

@@ -368,7 +368,7 @@ Server 也提供协作式 `request-cancellation` 路由。有时限清理契约�
 
 | 客户端 | 提供键 | 拒绝 |
 | --- | --- | --- |
-| Go SDK v0.33.1（预览版） | `client.SignalWithRequestID()` 和 `client.PrepareSignal()` 接受一个键；`client.Signal()` 不发送键。`client.StartUpdate()` 和 `client.PrepareUpdate()` 上的 `UpdateOptions.RequestID`。否则 `StartUpdate()` 每次调用生成一个 `sdk-go-update-…` 键。 | `*client.Error`，其 `Code` 为 `request_id_conflict` 或 `request_id_ambiguous`。`*client.UpdateRequestError` 保留该更新的 `RequestID`。 |
+| Go SDK v0.34.0（预览版） | `client.SignalWithRequestID()` 和 `client.PrepareSignal()` 接受一个键；`client.Signal()` 不发送键。`client.StartUpdate()` 和 `client.PrepareUpdate()` 上的 `UpdateOptions.RequestID`。否则 `StartUpdate()` 每次调用生成一个 `sdk-go-update-…` 键。 | `*client.Error`，其 `Code` 为 `request_id_conflict` 或 `request_id_ambiguous`。`*client.UpdateRequestError` 保留该更新的 `RequestID`。 |
 | PHP SDK 3.17.0+ | `Client::signalWorkflow()`、`updateWorkflow()` 和 `updateWorkflowReceipt()` 的 `requestId` 参数，或句柄 `signal()` 和 `update()` 的同名参数。否则每次调用使用一个 `sdk-php-signal-…` 或 `sdk-php-update-…` 键。 | `SignalFailed` 或 `UpdateFailed`：`isRequestIdConflict()`，配合 `conflict()` 和 `retainedCommandId()`；从 PHP SDK 3.21.0 起提供 `isRequestIdAmbiguous()` |
 | Python SDK 2.19.1+ | `Client.signal_workflow()`、`update_workflow()`、`handle.signal()` 和 `handle.update()` 上的 `request_id=`。否则每次调用使用一个 `sdk-python-signal-…` 或 `sdk-python-update-…` 键。 | `SignalFailed` 或 `UpdateFailed`，其 `reason` 为 `request_id_conflict` 或 `request_id_ambiguous`，另带 `request_id` 和 `details` |
 | Rust SDK 4.20.0+ | `Client::signal_workflow_with_request_id()`、`update_workflow()`、`update_workflow_receipt()` 以及对应的 `WorkflowHandle` 方法。`Client::generate_signal_request_id()` 和 `generate_update_request_id()` 可预先返回一个键。 | `Error::request_id_conflict()` 和 `Error::request_id_ambiguous()` |

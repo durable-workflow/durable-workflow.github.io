@@ -19,7 +19,7 @@ keywords:
 
 :::caution Preview
 
-Go SDK `v0.33.1` is a preview for development and evaluation. The API may change before v1. The qualification gates for leaving preview are met: cross-release replay, full decode recovery, and the installed worker lifecycle matrix. [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Remaining work for v1](https://github.com/durable-workflow/sdk-go/issues/245).
+Go SDK `v0.34.0` is a preview for development and evaluation. Its API is frozen for v1: later releases keep these signatures, except identifiers documented as `Experimental:`. [Upgrading to v1](https://github.com/durable-workflow/sdk-go/blob/v0.34.0/docs/upgrading-to-v1.md) lists the changes since v0.33. The qualification gates for leaving preview are met: cross-release replay, full decode recovery, and the installed worker lifecycle matrix. [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Remaining work for v1](https://github.com/durable-workflow/sdk-go/issues/245).
 
 :::
 
@@ -63,7 +63,7 @@ PHP, Python and Rust workers.
 Install the published preview from your Go module:
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.33.1
+go get go.durable-workflow.com/sdk@v0.34.0
 ```
 
 ## Run your first workflow {#run-from-source}
@@ -83,16 +83,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 In a second terminal, open an empty directory. Replace `PORT` with the port announced by the Server and `/path/to/workdir` with the directory printed in the first terminal:
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.33.1/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.34.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.33.1
+go get go.durable-workflow.com/sdk@v0.34.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 The example registers a Go worker, starts a run, completes its workflow task
 and prints `Hello, Durable Workflow!`.
 
-The [repository quickstart](https://github.com/durable-workflow/sdk-go/tree/v0.33.1#run-your-first-workflow) also shows how to run the example from a checkout.
+The [repository quickstart](https://github.com/durable-workflow/sdk-go/tree/v0.34.0#run-your-first-workflow) also shows how to run the example from a checkout.
 
 ## Name workflows and activities {#typed-references}
 
@@ -286,7 +286,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	w := worker.New(&registry, worker.RegistrationConfig{
+	w := worker.New(&registry, worker.Config{
 		Endpoint:        os.Getenv("DURABLE_WORKFLOW_SERVER_URL"),
 		Token:           os.Getenv("DURABLE_WORKFLOW_AUTH_TOKEN"),
 		TaskQueue:       "orders",
@@ -299,14 +299,18 @@ func main() {
 }
 ```
 
-`Run` registers the worker, polls workflow, activity and query tasks with one
-slot for each kind, and returns after the worker has drained and
-deregistered. When `ctx` ends or `Stop(ctx)` is called, the worker stops
-polling, gives running activities `ShutdownTimeout` (20 seconds by default)
-before cancelling them with `worker.ErrWorkerShutdown`, waits for their
-reports, and deregisters. A worker runs once.
+`Run` registers the worker, polls workflow, activity and query tasks, and
+returns after the worker has drained and deregistered. It runs up to
+`MaxConcurrentWorkflowTasks` workflow tasks and `MaxConcurrentActivityTasks`
+activity tasks at once (10 each by default; set 1 for serial execution).
+Each kind keeps one long poll open and claims the next task while earlier
+ones run, so activity handlers must be safe for concurrent use. When `ctx`
+ends or `Stop(ctx)` is called, the worker stops polling, gives running tasks
+`ShutdownTimeout` (20 seconds by default) before cancelling them with
+`worker.ErrWorkerShutdown`, waits for their reports, and deregisters. A
+worker runs once.
 
-`RegistrationConfig` also takes `Namespace` (default `default`), an
+`Config` also takes `Namespace` (default `default`), an
 `HTTPClient`, a `Logger` (`*slog.Logger`), a `Metrics` recorder, and
 `WorkflowWarningAfter`, which logs a warning when workflow code runs longer
 than five seconds without reaching a durable operation.
@@ -316,8 +320,9 @@ namespace. For scripts and tests, `worker.Register` returns a `Registration`
 whose `RunOneWorkflow`, `RunOneActivity` and `RunOneQuery` methods handle
 one task each, and `Deregister` releases it.
 
-Use `worker.RegisterWorkflowWithRevision` to give a workflow an authored
-replay revision. Keep the revision when an equivalent build moves or
+Use `worker.RegisterWorkflowWithOptions` with
+`WorkflowRegistrationOptions{Revision: ...}` to give a workflow an authored
+replay revision. The same options carry `Aliases`. Keep the revision when an equivalent build moves or
 recompiles the workflow, and change it after an intentional change to its
 replay behavior.
 
@@ -454,10 +459,13 @@ yet. Use the [`dw` CLI](./cli-reference.md) or another SDK to terminate a run.
   `NonRetryable` is honored anywhere in a wrap chain. Other errors are
   reported with the type `GoActivityFailure`.
 - **Activity outcomes.** In workflow code, use `errors.As` to read a recorded terminal failure or timeout as `*dw.ActivityError`. For an application failure, `Cause` contains the portable type, message, retry flag and decoded details. A timeout has a `TimeoutKind` and a nil `Cause`. Use `errors.As` with an `*dw.ApplicationError` target for an application failure.
-- **Workflow errors.** A workflow that returns a `*dw.ApplicationError` fails
-  the run with the error's type, message, retry decision and details. Any
-  other returned error, a panic, or a replay mismatch fails the workflow task,
-  not the run. The run stays open and a fixed worker can resume it.
+- **Workflow errors.** An error returned from a workflow fails the run. A
+  `*dw.ApplicationError` anywhere in the wrap chain supplies the failure's
+  type, message, retry decision and details. Any other error fails the run
+  with type `GoWorkflowFailure` and the error text. A panic or a replay
+  mismatch fails the workflow task, not the run: the run stays open and a
+  fixed worker can resume it. Before v0.34.0, a returned error other than an
+  `ApplicationError` failed only the task.
 - **Replay drift.** `*worker.ShapeMismatch` reports the authored and
   recorded command, the history sequence, the source line, and a stable
   `Reason`, such as `recorded_command_mismatch`,
@@ -498,7 +506,7 @@ replayer uses the same command matcher and registry as the live worker, and
 
 ## Metrics and logging {#metrics}
 
-Set `client.Config.Metrics` and `worker.RegistrationConfig.Metrics` to a
+Set `client.Config.Metrics` and `worker.Config.Metrics` to a
 `metrics.Recorder`. It receives the shared client and worker counters and
 seconds histograms:
 
@@ -543,8 +551,8 @@ The preview does not yet provide:
 - parallel groups of child workflows, or mixed or nested groups.
   `workflow.Parallel` groups activities, timers or condition waits of one
   kind, and `workflow.All` groups prepared activities.
-- first-completion selection other than `workflow.Select`, which races one
-  activity against one timer
+- first-completion selection other than one activity future against one
+  timer future in `workflow.Select`
 - parallel groups or selection in a workflow that has update handlers or
   receives cancellation
 - local activities
@@ -556,7 +564,7 @@ The preview does not yet provide:
 - automatic offload to external payload storage. Call `Offload` on a prepared
   signal or update to store its input.
 - built-in task and attempt tracing spans.
-  `RegistrationConfig.StartWorkflowTrace` passes a workflow claim's trace
+  `Config.StartWorkflowTrace` passes a workflow claim's trace
   context to your own tracer.
 - workflow streams, schedules, worker sessions and sticky execution
 
