@@ -117,8 +117,8 @@ caminho sem percorrer os programas das outras linguagens.
 <Tabs groupId="quickstart-language" className="quickstart-language-tabs">
 <TabItem value="go" label="Go" default>
 
-Requisitos: Go 1.26 ou 1.27. O SDK Go é uma prévia: sua API pode mudar antes
-da v1. Este exemplo executa um worker e um cliente no mesmo processo Go.
+Requisitos: Go 1.26 ou 1.27. Este exemplo executa um worker e um cliente no
+mesmo processo Go.
 
 1. **Instale o SDK.**
 
@@ -127,7 +127,7 @@ da v1. Este exemplo executa um worker e um cliente no mesmo processo Go.
 mkdir durable-workflow-go-quickstart
 cd durable-workflow-go-quickstart
 go mod init durable-workflow-go-quickstart
-go get go.durable-workflow.com/sdk@v0.35.0
+go get %%artifact.goModulePin%%
 ```
 
 2. **Crie e execute o worker e o cliente.** Expanda o programa completo; o

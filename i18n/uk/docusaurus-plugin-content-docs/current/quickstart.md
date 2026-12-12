@@ -115,8 +115,8 @@ worker зупинені. Окремої команди bootstrap, queue worker �
 <Tabs groupId="quickstart-language" className="quickstart-language-tabs">
 <TabItem value="go" label="Go" default>
 
-Вимоги: Go 1.26 або 1.27. Go SDK має статус попередньої версії: його API може
-змінитися до v1. Цей приклад запускає worker і клієнт в одному процесі Go.
+Вимоги: Go 1.26 або 1.27. Цей приклад запускає worker і клієнт в одному
+процесі Go.
 
 1. **Встановіть SDK.**
 
@@ -125,7 +125,7 @@ worker зупинені. Окремої команди bootstrap, queue worker �
 mkdir durable-workflow-go-quickstart
 cd durable-workflow-go-quickstart
 go mod init durable-workflow-go-quickstart
-go get go.durable-workflow.com/sdk@v0.35.0
+go get %%artifact.goModulePin%%
 ```
 
 2. **Створіть і запустіть worker та клієнт.** Розгорніть повну програму; її

@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
-title: SDK Go (préversion)
-description: Découvrez la préversion du SDK Go pour Durable Workflow, son API typée de workflows, d’activités, de signaux, de requêtes de lecture et de mises à jour, et ce qu’elle prend en charge aujourd’hui.
+title: SDK Go
+description: Utilisez le SDK Go pour Durable Workflow, son API typée de workflows, d’activités, de signaux, de requêtes de lecture et de mises à jour, et ce qu’il prend en charge aujourd’hui.
 tags:
   - Go
   - SDK
@@ -15,13 +15,12 @@ keywords:
   - client de workflow Go
 ---
 
-# SDK Go (préversion) {#go-sdk-preview}
+# SDK Go {#go-sdk}
 
-:::caution Préversion
-
-Le SDK Go `v0.35.0` est une préversion destinée au développement et à l’évaluation. Son API est figée pour la v1 : les versions ultérieures conservent ces signatures, à l’exception des identifiants documentés comme `Experimental:`. [Passer à la v1](https://github.com/durable-workflow/sdk-go/blob/v0.35.0/docs/upgrading-to-v1.md) liste les changements depuis la v0.33. Les critères de qualification pour sortir de la préversion sont remplis : le replay entre versions, la récupération complète après les erreurs de décodage et les tests du cycle de vie des workers avec le SDK installé. [Qualification de la préversion](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Travail restant pour la v1](https://github.com/durable-workflow/sdk-go/issues/245).
-
-:::
+Le SDK Go `%%artifact.goModuleVersion%%` est la version stable actuelle
+([notes de publication](%%artifact.goReleaseUrl%%)). Vous migrez depuis la v0 ?
+[Passer à la v1](https://github.com/durable-workflow/sdk-go/blob/v1.0.0/docs/upgrading-to-v1.md)
+liste les changements depuis la v0.33.
 
 Le SDK Go permet d’écrire des workflows, des activités et des workers en Go
 selon le même modèle d’exécution durable et le même protocole public que les
@@ -59,11 +58,11 @@ modules distincts ont leurs propres versions :
 
 | Module | Dernière version | Contenu |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v0.2.0` | Démarre un serveur de développement isolé pour les tests. |
-| `go.durable-workflow.com/sdk/payloadcrypto` | `v0.1.0` | Un trousseau XChaCha20-Poly1305 pour `payload.Codec`. |
-| `go.durable-workflow.com/sdk/otel` | `v0.1.0` | Adapte un meter OpenTelemetry à `metrics.Recorder`. |
-| `go.durable-workflow.com/sdk/analyzer` | `v0.1.0` | L’analyseur vet `workflowcheck`, qui détecte le code de workflow incompatible avec la relecture. |
-| `go.durable-workflow.com/sdk/integrations/laravel` | `v0.11.0` | L’[intégration Laravel Go](#laravel-go). |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.0.0` | Démarre un serveur de développement isolé pour les tests. |
+| `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Un trousseau XChaCha20-Poly1305 pour `payload.Codec`. |
+| `go.durable-workflow.com/sdk/otel` | `v0.3.0` | Adapte un meter OpenTelemetry à `metrics.Recorder`. |
+| `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | L’analyseur vet `workflowcheck`, qui détecte le code de workflow incompatible avec la relecture. |
+| `go.durable-workflow.com/sdk/integrations/laravel` | `v0.13.0` | L’[intégration Laravel Go](#laravel-go). |
 
 Les payloads utilisent le format `Value` Avro partagé : un worker Go échange
 donc entrées et résultats avec les workers PHP, Python et Rust. Les structures
@@ -73,10 +72,10 @@ avec les mêmes règles de champs que `encoding/json`. `avro.Marshal`,
 
 ## Installation {#install}
 
-Installez la préversion publiée depuis votre module Go :
+Installez la version publiée depuis votre module Go :
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.35.0
+%%artifact.goGetCommand%%
 ```
 
 ## Exécuter le premier workflow {#run-from-source}
@@ -97,16 +96,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 Dans un deuxième terminal, ouvrez un répertoire vide. Remplacez `PORT` par le port annoncé par le serveur et `/path/to/workdir` par le répertoire affiché dans le premier terminal :
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.35.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v1.0.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.35.0
+go get %%artifact.goModulePin%%
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 L’exemple enregistre un worker Go, démarre une exécution, termine sa tâche de
 workflow et affiche `Hello, Durable Workflow!`.
 
-Le [guide de démarrage rapide du dépôt](https://github.com/durable-workflow/sdk-go/tree/v0.35.0#run-your-first-workflow) explique aussi comment exécuter l’exemple depuis une copie locale du dépôt.
+Le [guide de démarrage rapide du dépôt](https://github.com/durable-workflow/sdk-go/tree/v1.0.0#run-your-first-workflow) explique aussi comment exécuter l’exemple depuis une copie locale du dépôt.
 
 ## Nommer les workflows et les activités {#typed-references}
 
@@ -765,6 +764,16 @@ n’est plus l’exécution courante avec `historical_run_command_rejected`.
   processus. `NonRetryable` est respecté à n’importe quel niveau d’une chaîne
   d’enveloppement. Les autres erreurs sont signalées avec le type
   `GoActivityFailure`.
+- **Causes d’échec.** Définissez une `*dw.FailureCause` comme `Cause` de
+  l’`ApplicationError` renvoyée par une activité, et chaînez d’autres causes
+  par son propre `Cause`, en commençant par la cause immédiate. Le worker ne
+  les envoie que si le Server annonce la chaîne de causes d’échec d’activité,
+  et jamais avec un protecteur de payloads. Les causes sont descriptives :
+  elles ne modifient jamais le type, le message, les détails ni la décision de
+  nouvelle tentative signalés. Une exécution qui a enregistré des causes ne
+  s’exporte que sous forme d’enveloppe d’historique portable :
+  `client.Handle.ExportPortableHistory` la renvoie, vérifiée, pour
+  `worker.ReplayExport`.
 - **Résultats d’activité.** Dans le code du workflow, utilisez `errors.As` pour lire un échec définitif ou un dépassement de délai enregistré sous la forme d’une `*dw.ActivityError`. Pour une erreur applicative, `Cause` contient le type portable, le message, l’indicateur de nouvelle tentative et les détails décodés, et `Causes` liste les causes portables enregistrées (`Type` et `Message`), en commençant par la cause immédiate. Un dépassement de délai renseigne `TimeoutKind` et `TimeoutMessage` et laisse `Cause` à `nil`. `TimeoutKind` est un `dw.TimeoutKind`, comme `dw.TimeoutStartToClose`, `dw.TimeoutScheduleToStart`, `dw.TimeoutScheduleToClose` ou `dw.TimeoutHeartbeat`. Pour une erreur applicative, utilisez `errors.As` avec une cible de type `*dw.ApplicationError`, ou `dw.IsApplicationErrorType(err, "CardDeclined")` pour en comparer le type.
 - **Résultats de workflow enfant.** Un enfant clos sans avoir abouti renvoie
   une `*dw.ChildWorkflowError` avec le `WorkflowType`, l’`InstanceID` et le
@@ -832,7 +841,7 @@ w := worker.New(&registry, worker.Config{
 })
 ```
 
-- **Clés.** Le module `payloadcrypto` (`v0.1.0`) fournit un `Keyring`
+- **Clés.** Le module `payloadcrypto` (`v0.3.0`) fournit un `Keyring`
   XChaCha20-Poly1305. Chaque `payloadcrypto.Key` possède un `ID` stable (1 à
   128 lettres, chiffres, `.`, `_`, `:` ou `-`) et 32 `Bytes` de clé issus de
   votre stockage de secrets. `NewKeyring(writerID, keys)` scelle les nouvelles
@@ -968,7 +977,7 @@ sous forme de constantes, comme `metrics.WorkerTasks`. Intégrez
 `metrics.NoopRecorder` pour n’implémenter que les méthodes nécessaires. Un
 recorder doit pouvoir être utilisé de façon concurrente.
 
-Le module `otel` (`v0.1.0`) transmet les mêmes instruments à un meter
+Le module `otel` (`v0.3.0`) transmet les mêmes instruments à un meter
 OpenTelemetry :
 
 ```go
@@ -1050,10 +1059,10 @@ chaque test parallèle son propre `Registry`.
 
 ## Tester avec un serveur de développement {#testing}
 
-Le module `workflowtest` (`v0.2.0`) démarre pour chaque test un serveur de
+Le module `workflowtest` (`v1.0.0`) démarre pour chaque test un serveur de
 développement `dw` isolé, avec un port de bouclage libre, ses propres données
 SQLite et un nouveau jeton. Au premier usage, il télécharge et vérifie la CLI
-2.17.0 épinglée, dont le serveur intègre Native Server 3.53.0 :
+2.17.1 épinglée, dont le serveur intègre Native Server 3.53.0 :
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -1065,12 +1074,12 @@ forme d’export d’historique pour `worker.ReplayExport`.
 
 ## Vérifier le code de workflow avec workflowcheck {#workflowcheck}
 
-Le module `analyzer` (`v0.1.0`) fournit `workflowcheck`, un analyseur
+Le module `analyzer` (`v0.2.0`) fournit `workflowcheck`, un analyseur
 `go vet` qui détecte le code de workflow incompatible avec la relecture.
 Compilez-le, puis exécutez-le sur vos paquets de workflows :
 
 ```sh
-go install go.durable-workflow.com/sdk/analyzer/cmd/workflowcheck@v0.1.0
+go install go.durable-workflow.com/sdk/analyzer/cmd/workflowcheck@v0.2.0
 go vet -vettool="$(go env GOPATH)/bin/workflowcheck" ./workflows/...
 ```
 
@@ -1089,8 +1098,8 @@ utiliser dans votre propre driver.
 
 ## Stabilité de l’API {#api-stability}
 
-L’API est figée pour la v1. Les identifiants exportés conservent leur sens,
-sauf ceux dont la documentation contient un paragraphe `Experimental:`, qui
+Le SDK Go suit le versionnage sémantique. En v1, les identifiants exportés
+conservent leur sens, sauf ceux dont la documentation contient un paragraphe `Experimental:`, qui
 peuvent changer dans une version mineure :
 
 - le paquet `worker/interop`
@@ -1105,12 +1114,12 @@ fermé sont des chaînes typées avec des constantes : `dw.RunStatus`,
 `dw.ClosedReason` et `dw.TimeoutKind`. `metrics.Recorder` et
 `payload.Protector` ne recevront pas de nouvelles méthodes ; les capacités
 ultérieures arriveront sous forme d’interfaces facultatives.
-[Passer à la v1](https://github.com/durable-workflow/sdk-go/blob/v0.35.0/docs/upgrading-to-v1.md)
+[Passer à la v1](https://github.com/durable-workflow/sdk-go/blob/v1.0.0/docs/upgrading-to-v1.md)
 liste tous les changements depuis la v0.33.
 
 ## Pas encore pris en charge {#not-yet-supported}
 
-La préversion ne fournit pas encore :
+La version 1.0.0 ne fournit pas encore :
 
 - les groupes parallèles de workflows enfants, ni les groupes mixtes ou
   imbriqués. `workflow.Parallel` regroupe des activités, des temporisateurs ou
@@ -1142,13 +1151,13 @@ branche principale du SDK.
 
 ## Intégration Laravel Go {#laravel-go}
 
-La [version préliminaire de l’intégration Laravel Go](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.11.0) connecte une application Laravel Go à Durable Workflow. Elle nécessite Go 1.27 ou une version ultérieure. Créez une application, prévisualisez les modifications de l’installateur, puis appliquez-les.
+L’[intégration Laravel Go](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.13.0) connecte une application Laravel Go à Durable Workflow. Elle nécessite Go 1.27 ou une version ultérieure. Créez une application, prévisualisez les modifications de l’installateur, puis appliquez-les.
 
 ```sh
 laravel new --go my-app
 cd my-app
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.11.0 --dry-run
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.11.0
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.13.0 --dry-run
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.13.0
 ```
 
 L’installateur enregistre le paquet et crée une fonction `durable.Register` pour vos workflows et activités. Ajoutez-y vos gestionnaires et [configurez la base de données de l’application Laravel](https://laravel.com/go/docs/installation#databases-and-migrations). Démarrez le serveur local Durable Workflow dans un terminal.
@@ -1163,9 +1172,9 @@ Dans un second terminal, démarrez Laravel depuis le répertoire de l’applicat
 laravel dev
 ```
 
-L’intégration lit les [variables d’environnement communes aux SDK](./sdk-environment.md). Laravel démarre le worker et le recharge lorsque le code Go change. À l’arrêt, le worker cesse d’interroger la file et laisse aux tâches en cours le temps de se terminer. La file de tâches par défaut est `default`. Consultez la [configuration manuelle](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.11.0/integrations/laravel#manual-setup) et l’[exemple d’approbation](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.11.0/integrations/laravel/examples/approval) pour les identifiants locaux, l’initialisation personnalisée et les gestionnaires de requêtes.
+L’intégration lit les [variables d’environnement communes aux SDK](./sdk-environment.md). Laravel démarre le worker et le recharge lorsque le code Go change. À l’arrêt, le worker cesse d’interroger la file et laisse aux tâches en cours le temps de se terminer. La file de tâches par défaut est `default`. Consultez la [configuration manuelle](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.13.0/integrations/laravel#manual-setup) et l’[exemple d’approbation](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.13.0/integrations/laravel/examples/approval) pour les identifiants locaux, l’initialisation personnalisée et les gestionnaires de requêtes.
 
-Utilisez un lien de signal signé pour les demandes d’approbation envoyées par e-mail. L’ouverture du lien affiche un formulaire de confirmation. Si le formulaire est envoyé plusieurs fois, un seul signal est enregistré pour l’exécution sélectionnée. [Liens de signal signés](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.11.0/integrations/laravel/README.md#signed-signal-links)
+Utilisez un lien de signal signé pour les demandes d’approbation envoyées par e-mail. L’ouverture du lien affiche un formulaire de confirmation. Si le formulaire est envoyé plusieurs fois, un seul signal est enregistré pour l’exécution sélectionnée. [Liens de signal signés](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.13.0/integrations/laravel/README.md#signed-signal-links)
 
 ## Pour aller plus loin {#further-reading}
 

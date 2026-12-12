@@ -31,7 +31,7 @@ Esta guía de migración es autohospedada.
 Disponible hoy:
 
 - Iniciar nuevos workflows mediante la API del plano de control o la CLI del servidor.
-- Registrar workers Go (versión preliminar), PHP, Python, Rust o HTTP personalizados contra el servidor.
+- Registrar workers Go, PHP, Python, Rust o HTTP personalizados contra el servidor.
 - Sondear y completar tareas de workflow y actividad mediante el protocolo de workers.
 - Importar paquetes aptos de historial exportado de v2 integrado como estado de workflow gestionado por el servidor.
 - Exportar paquetes de historial de ejecuciones cerradas de v2 integrado o Server v2 para auditoría, depuración y archivo.

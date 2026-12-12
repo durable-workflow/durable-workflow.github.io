@@ -30,21 +30,22 @@ Durable Workflow 2.0 将工作流的状态和历史保存在短生命周期的�
 
 ## 选择服务模式 SDK {#choose-a-service-mode-sdk}
 
+- **[Go SDK](/docs/polyglot/go/)**：用 Go 编写确定性的工作流和活动，使用同一公开 Worker 协议。
 - **[PHP SDK](/docs/polyglot/php/)**：在不依赖特定框架的 PHP 应用或远程 Worker 中安装 `durable-workflow/sdk`。
 - **[Python SDK](/docs/polyglot/python/)**：编写确定性的工作流和活动，并使用异步控制平面客户端。<PythonPackageReleaseLink authority="qualified">Python SDK 稳定版本</PythonPackageReleaseLink>与 Server 快速开始使用同一份机器可读的稳定版本清单。
 - **[Rust SDK](/docs/polyglot/rust/)**：编写确定性的工作流和活动，运行原生 Worker 服务。
 
-三者都是同一公开服务接口的官方实现。[客户端与 Worker 能力](/docs/polyglot/cli-python-parity/)明确列出了支持的功能及各接口的有意差异。
+所有官方 SDK 都实现同一公开服务接口。[客户端与 Worker 能力](/docs/polyglot/cli-python-parity/)明确列出了支持的功能及各接口的有意差异。
 
 ## 完成第一个工作流 {#your-first-completed-workflow}
 
-[快速开始](/docs/quickstart/)先说明目标、运行时选择、前提条件、所需时间和预期结果。Go（预览版）、PHP、Python 和 Rust 都有完整可执行的路径，每次只显示你选择的语言。
+[快速开始](/docs/quickstart/)先说明目标、运行时选择、前提条件、所需时间和预期结果。Go、PHP、Python 和 Rust 都有完整可执行的路径，每次只显示你选择的语言。
 
 ## 服务模式的组成 {#how-service-mode-fits-together}
 
 服务模式部署包含三部分：
 
-- **应用 Worker**通过 [Go SDK 预览版](/docs/polyglot/go/)，或 PHP、Python 或 Rust SDK，执行工作流和活动代码。它们可以与应用一起部署，也可以作为独立服务部署，并独立于运行时扩容。
+- **应用 Worker**通过 [Go](/docs/polyglot/go/)、PHP、Python 或 Rust SDK，执行工作流和活动代码。它们可以与应用一起部署，也可以作为独立服务部署，并独立于运行时扩容。
 - **客户端与运维工具**通过 SDK、`dw` CLI、HTTP API、机器可读模式、Waterline 和智能体接口，启动、检查和控制同一份运行时状态。
 
 ## 统一的公开持久执行契约 {#one-public-durable-execution-contract}
@@ -55,7 +56,7 @@ Durable Workflow 2.0 将工作流的状态和历史保存在短生命周期的�
 
 ## 使用对应模式的示例 {#learn-from-the-matching-examples}
 
-- **服务模式与多语言**：阅读[快速开始](/docs/quickstart/)和 [Go（预览版）](/docs/polyglot/go/)、PHP、Python 或 Rust SDK 指南。
+- **服务模式与多语言**：阅读[快速开始](/docs/quickstart/)和 [Go](/docs/polyglot/go/)、PHP、Python 或 Rust SDK 指南。
 
 ## 面向智能体的明确操作契约 {#agent-operable-by-contract}
 

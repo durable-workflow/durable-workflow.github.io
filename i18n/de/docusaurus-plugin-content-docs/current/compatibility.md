@@ -269,6 +269,7 @@ Die Tabelle zeigt die für diese Dokumentation geprüfte stabile Kombination aus
 | CLI | `%%artifact.cliVersion%%` | `%%artifact.cliInstallerEnv%%` |
 | Workflow-Engine (eingebettete Bibliothek, eingefroren) | `%%artifact.workflowVersion%%` | `%%artifact.workflowComposerPackage%%` |
 | Waterline-Operator (eingebettetes Paket) | `%%artifact.waterlineVersion%%` | `%%artifact.waterlineComposerPackage%%` |
+| Go-SDK | `%%artifact.goModuleVersion%%` | `%%artifact.goModulePin%%` |
 | PHP-SDK | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | Python-SDK | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
 | Rust-SDK | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
@@ -295,12 +296,14 @@ Jede stabile Komponente folgt semantischer Versionierung. Additive Fähigkeiten 
 | Client | Produktlinie | Control Plane | Standardprotokoll der Worker-Registrierung |
 |--------|---------------|---------------|--------------------------------------------|
 | CLI | `%%artifact.cliVersion%%` | `2` | Nicht anwendbar |
+| Go-SDK | `%%artifact.goModuleVersion%%` | `2` | `1.20` |
 | PHP-SDK | `%%artifact.phpSdkVersion%%` | `2` | `1.20` |
 | Python-SDK | `%%artifact.pythonSdkVersion%%` | `2` | `1.20` |
 | Rust-SDK | `%%artifact.rustSdkVersion%%` | `2` | `1.20` |
 
-Die SDKs unterstützen außerdem die explizite Auswahl des Worker-Protokolls `1.19`
-für einen kompatiblen älteren Server. Kooperativer Abbruch benötigt `1.20`;
+Die PHP-, Python- und Rust-SDKs unterstützen außerdem die explizite Auswahl des
+Worker-Protokolls `1.19` für einen kompatiblen älteren Server. Das Go-SDK
+registriert sich immer mit `1.20`. Kooperativer Abbruch benötigt `1.20`;
 die Auswahl von `1.19` stellt diese Fähigkeit nicht bereit. Einzelne Operationen
 können ihre dokumentierte Mindestprotokollversion verwenden. Der
 Registrierungsstandard bedeutet daher nicht, dass jede Worker-Anfrage `1.20`
@@ -349,7 +352,7 @@ Jede Veröffentlichung muss Paketmetadaten, Veröffentlichungshinweise, Installa
 
 - [Servereinrichtung](/docs/polyglot/server): Bereitstellung des eigenständigen Servers
 - [Server-API-Referenz](/docs/polyglot/server-api-reference): `GET /api/cluster/info` und die Protokollmanifeste
-- [Go-SDK (Vorschau)](/docs/polyglot/go) — Go-Client und -Worker, veröffentlichte Vorschau `v0.35.0`. [Qualifizierung der Vorschau](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+- [Go-SDK](/docs/polyglot/go): Go-Client und -Worker
 - [PHP-SDK](/docs/polyglot/php): PHP-Client und -Worker
 - [Python-SDK](/docs/polyglot/python): Python-Client und -Worker
 - [Rust-SDK](/docs/polyglot/rust): Rust-Client und -Worker
