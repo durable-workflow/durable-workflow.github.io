@@ -302,12 +302,6 @@
   "identity.sdkGuide": {
     "message": "Guide du SDK et référence API"
   },
-  "identity.sdkPreview": {
-    "message": "préversion"
-  },
-  "identity.sdkPreviewGuide": {
-    "message": "Guide du SDK en préversion, v0.1.0"
-  },
   "identity.run": {
     "message": "Exécution"
   },

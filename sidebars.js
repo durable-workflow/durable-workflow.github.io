@@ -12,7 +12,7 @@ const sidebars = {
       label: 'Service Mode',
       link: {
         type: 'generated-index',
-        description: 'Connect the Go SDK preview or first-party PHP, Python, or Rust clients and workers to a self-hosted Server. Turn on the Waterline operator UI built into the Server.',
+        description: 'Connect first-party Go, PHP, Python, or Rust clients and workers to a self-hosted Server. Turn on the Waterline operator UI built into the Server.',
       },
       items: [
         'polyglot/deployment-modes',
@@ -42,7 +42,7 @@ const sidebars = {
           label: 'SDKs',
           link: {
             type: 'generated-index',
-            description: 'Build service-mode clients and workers with the Go SDK preview and the first-party PHP, Python, and Rust SDKs.',
+            description: 'Build service-mode clients and workers with the first-party Go, PHP, Python, and Rust SDKs.',
           },
           items: [
             'polyglot/go',

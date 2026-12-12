@@ -2,12 +2,13 @@
 
 set -eu
 
+GO_BIN="${GO_BIN:-go}"
 COMPOSER_BIN="${COMPOSER_BIN:-composer}"
 PIP_BIN="${PIP_BIN:-pip}"
 CARGO_BIN="${CARGO_BIN:-cargo}"
 
 usage() {
-    echo "Usage: install-sdk.sh <php|python|rust|workflow|waterline>" >&2
+    echo "Usage: install-sdk.sh <go|php|python|rust|workflow|waterline>" >&2
     exit 64
 }
 
@@ -16,6 +17,9 @@ test -n "$target" || usage
 test "$#" -eq 1 || usage
 
 case "$target" in
+    go)
+        exec "$GO_BIN" get 'go.durable-workflow.com/sdk@v1'
+        ;;
     php)
         exec "$COMPOSER_BIN" require 'durable-workflow/sdk:^3.9'
         ;;
