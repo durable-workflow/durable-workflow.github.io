@@ -33,7 +33,7 @@ SDK clients, Waterline exports, and published protocol schemas.
 | Stage | Public machine-readable surface | Agent decision or proof |
 | --- | --- | --- |
 | **Discover** | `GET /api/cluster/info`; [2.0 Capability Index](/docs/capabilities/); [protocol-spec catalog](/docs/platform-protocol-specs/); `dw schema:list --output=json`; version-pinned `llms-2.0.txt` and `llms-full-2.0.txt` | Select the 2.0 docs line, verify the exact artifact/protocol/codec/capability tuple, and discover supported workflow, worker, namespace, queue, and schema surfaces before acting. |
-| **Change** | Server start/signal/update routes; Go (preview), PHP, Python, and Rust SDK clients; `dw workflow:start`, `workflow:signal`, and `workflow:update` JSON commands; MCP `list_workflows` and `start_workflow` where an app exposes them | Make a bounded code or operating change with a stable type, workflow/run identity, namespace, task queue, input envelope, and idempotency choice. |
+| **Change** | Server start/signal/update routes; Go, PHP, Python, and Rust SDK clients; `dw workflow:start`, `workflow:signal`, and `workflow:update` JSON commands; MCP `list_workflows` and `start_workflow` where an app exposes them | Make a bounded code or operating change with a stable type, workflow/run identity, namespace, task queue, input envelope, and idempotency choice. |
 | **Run** | Workflow describe/result/history endpoints; SDK handles; CLI `workflow:describe`, `workflow:result`, and `workflow:history` JSON; MCP result/history tools | Observe a named status and typed result for the selected run instead of inferring success from process exit or log text. |
 | **Diagnose** | `dw doctor`, `server:info`, `debug workflow`, task-queue and worker JSON; typed replay/history failures; `/api/cluster/info`; Waterline selected-run export | Distinguish code/replay failure from missing or incompatible workers, queue admission, timeout, auth, codec, or runtime-health causes using named fields. |
 | **Repair** | Server/CLI repair, retry, cancel, terminate, archive, build-ID drain/resume, and compatibility-routing operations; MCP `repair_workflow` safe-mutation envelope | Apply only an allowed, scoped mutation; then re-run Discover and Run surfaces and verify status, history, worker/queue health, compatibility metadata, and the absence or expected transition of the diagnosed failure. |
@@ -45,13 +45,12 @@ runbook.
 
 ## First-party SDKs and application boundary
 
-PHP, Python, and Rust are first-party standalone SDK surfaces on the stable
-2.0 release line, and Go is in preview.
+Go, PHP, Python, and Rust are first-party standalone SDK surfaces on the stable
+2.0 release line.
 
-- Go `v0.35.0` is an installable preview. It supports typed workflows, activities,
-  signals, queries, and updates through the same protocol. See the
+- Go authors deterministic workflows and activities with typed signals,
+  queries, and updates through the same protocol. See the
   [Go SDK guide](/docs/polyglot/go/) for its current scope.
-  [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - Framework-neutral PHP applications and remote workers use
   [`durable-workflow/sdk`](/docs/polyglot/php/), and Laravel applications use
   its Laravel bridge. Applications on the frozen embedded library
@@ -65,7 +64,7 @@ PHP, Python, and Rust are first-party standalone SDK surfaces on the stable
   signals, replayed queries, cancellation/termination, and typed outcomes at
   the current floor. It is not merely a protocol adapter.
 
-The released SDKs and the Go preview use the same durable execution model and
+The four SDKs use the same durable execution model and
 public protocol.
 Cross-language child workflows and activities use registered string types and
 the shared Avro envelope, preserving fixed typed Value semantics through the
@@ -112,7 +111,7 @@ Choose Durable Workflow 2.0 for evaluation when:
 
 - autonomous or human operators need structured discovery, typed diagnostics,
   safe mutations, and post-change verification;
-- Go (preview), PHP, Python, and Rust workflow/application code should share one durable
+- Go, PHP, Python, and Rust workflow/application code should share one durable
   execution model and codec contract;
 - the team wants to self-host the standalone Server;
 - the team can validate its required capability floors against the published

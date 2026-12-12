@@ -302,12 +302,6 @@
   "identity.sdkGuide": {
     "message": "SDK 指南与 API 参考"
   },
-  "identity.sdkPreview": {
-    "message": "预览版"
-  },
-  "identity.sdkPreviewGuide": {
-    "message": "预览版 SDK 指南（v0.1.0）"
-  },
   "identity.run": {
     "message": "运行"
   },
