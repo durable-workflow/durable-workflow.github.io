@@ -60,7 +60,7 @@ queue worker, a scheduler or bootstrap describe the PHP 2.x topology.
 | Local development and internal non-production | [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) with `%%artifact.serverImageEnv%%` | One developer machine, LAN demos, shared staging, SDK and worker integration tests | Internet-facing production, durable backup guarantees, strict secret rotation, multi-node failover | You want help turning a working dev stack into a production runbook |
 | Single-node production | [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%) with a production env file, MySQL and Server storage volumes, a strong shared token plus role-scoped tokens, backups, TLS through a reverse proxy, and pinned image tags or digests | One VM, VPS, or internal Docker host with persistent workflow state and a simple operational model | Host-level HA, automatic database failover, multi-region recovery, zero-downtime major topology changes | The deployment carries production traffic and you want review of backup, restore, auth, TLS, upgrade, or rollback procedures |
 | Small clustered deployment (PHP 2.x contract) | Published PHP 2.x `durableworkflow/server` or `ghcr.io/durable-workflow/server` images using the [PHP 2.11.8 Compose recipe](https://github.com/durable-workflow/server/blob/2.11.8/docker-compose.published.yml) as the container/process template, with 2-3 API nodes, shared external MySQL/PostgreSQL, shared Redis, independently scaled workers, and exactly one scheduler/maintenance runner | Horizontal API and worker capacity when one node is no longer enough; rolling upgrades when every guarantee in the [rolling-upgrade contract](/docs/rolling-upgrades) holds | SQLite clustering, Redis-less multi-node mode, duplicate schedulers as a steady-state topology, active/active multi-writer databases, self-hosted hands-free regional failover, broad "five-nines" or "zero-downtime" SLA promises, and self-serve single-region HA failover until its [release-evidence gate](#release-evidence-status) passes | You need sizing, failure-domain, rollout, or recovery planning across more than one host, or you intend to claim the gated single-region HA behavior |
-| Helm chart for Kubernetes | The [Server-owned Helm chart](https://github.com/durable-workflow/server/tree/main/k8s/helm/durable-workflow) from `oci://ghcr.io/durable-workflow/charts/durable-workflow`, with your external MySQL or PostgreSQL database, ingress, and secret management | A repeatable production install and upgrade path. Native mode (the default) renders one Server Deployment with service, probes, and policy resources; `runtime=php` keeps an existing PHP 2.x install's worker, singleton scheduler, bootstrap job and Redis | Bundled persistence, provider-managed infrastructure, active/active multi-region, custom operators, and self-serve single-region HA failover until its [release-evidence gate](#release-evidence-status) passes | You need provider-specific architecture, capacity, recovery, or changes outside the chart's published values contract |
+| Helm chart for Kubernetes | The [Server-owned Helm chart](https://github.com/durable-workflow/server/tree/main/k8s/helm/durable-workflow) from `oci://ghcr.io/durable-workflow/charts/durable-workflow`, with your external MySQL or PostgreSQL database, ingress, and secret management | A repeatable production install and upgrade path for the native Server: one Server Deployment with service, probes, and policy resources. Chart 6.0.0 removed `runtime=php`; a PHP 2.x install moves to native on chart 5.x first | Bundled persistence, provider-managed infrastructure, active/active multi-region, custom operators, and self-serve single-region HA failover until its [release-evidence gate](#release-evidence-status) passes | You need provider-specific architecture, capacity, recovery, or changes outside the chart's published values contract |
 | Raw Kubernetes manifests (PHP 2.x shape) | The server repository [`k8s/`](https://github.com/durable-workflow/server/tree/main/k8s) manifests, using published PHP 2.x server images and your existing database, Redis, ingress, and secret management | Teams that already operate Kubernetes and want inspectable manifests for API, worker, scheduler, bootstrap, service, probes, config, and secrets | The separate Helm lifecycle, managed-Kubernetes provider validation, active/active multi-region, custom operators, environment-specific storage/networking/security decisions, and self-serve single-region HA failover until its [release-evidence gate](#release-evidence-status) passes | You need overlays, managed-cluster validation, provider-specific production planning, or intend to claim the gated single-region HA behavior |
 | Active/passive multi-region evaluation | A validated single-node or small-cluster deployment per region, plus asynchronous database replication from active to standby and a reviewed failover/failback runbook | Support-led architecture evaluation and environment-specific rehearsal for regional disaster recovery | A proven self-serve 2.0 contract, active/active multi-region, automatic or hands-free regional failover, synchronous cross-region replication (RPO=0), cross-region active visibility or federated search, or region-pinned task queues as an engine-enforced routing axis | Before relying on cross-region replication, failover, failback, RPO, or RTO in production |
 | Support-led topologies | A reviewed design based on your environment | Self-hosted active/passive or active/active multi-region, hands-free regional failover, RPO=0 cross-writer replication, duplicate scheduler runners as a steady-state topology, bespoke security/networking, private SLOs, custom overlays, migration planning | Self-serve copy/paste operation | The topology itself is part of the product risk |
@@ -807,8 +807,8 @@ helm install durable-workflow \
   -f my-values.yaml
 ```
 
-Chart 1.x runs the native Server by default (`runtime: native`): one Server
-Deployment, with no worker, scheduler, migration Job or Redis. Your values file
+The chart runs the native Server: one Server Deployment, with no worker,
+scheduler, migration Job or Redis. Your values file
 must point to an external MySQL, MariaDB or PostgreSQL database, provide
 `DW_AUTH_TOKEN` and the role-scoped tokens through existing Kubernetes Secrets,
 and configure ingress/TLS for your environment. The chart refuses to render
@@ -818,13 +818,16 @@ one replica by default; more than one replica, or autoscaling, requires
 payload objects. The chart does not create persistence or provider-managed
 infrastructure. Pin the Server image by digest for a reproducible deployment.
 
-An existing PHP 2.x release does not move to native on an ordinary upgrade:
-the chart refuses until you set `runtime` explicitly. Set `runtime: php` to keep
-the PHP 2.x worker, scheduler, bootstrap job and Redis. To move to
-`runtime: native`, follow the
-[native takeover runbook](%%artifact.serverTakeoverRunbookUrl%%)
-and keep `runtime: php` until the takeover is done. See the chart's
-[UPGRADING notes](%%artifact.helmChartUpgradeUrl%%).
+Chart 6.0.0 removed the PHP 2.x runtime. `runtime: php` and 2.x image tags
+refuse to render, and an upgrade with an empty `runtime` refuses a release that
+still runs PHP. A release that already runs native upgrades to 6.0.0 with
+`runtime` removed from its values or set to `native`. A release that still runs
+PHP stays on chart 5.x (5.12.0 is the last chart with `runtime: php`) until it
+has moved to native: follow the
+[PHP-to-native migration guide](./polyglot/server.md) and the
+[native takeover runbook](%%artifact.serverTakeoverRunbookUrl%%), set
+`runtime: native`, then upgrade to chart 6.0.0. See the chart's
+[Chart 6.0.0 notes](%%artifact.helmChartUpgradeUrl%%#chart-600--server-3530-native).
 
 Chart 1.1.0 changes the default image from Server 3.0.5 to 3.3.2, which needs
 the [native schema upgrade](#native-schema-upgrade-3-0-to-3-3) from 8 to 11.
