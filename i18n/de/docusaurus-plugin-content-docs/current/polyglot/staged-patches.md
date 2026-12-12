@@ -221,9 +221,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 Leerraum noch mit einem NUL-Zeichen beginnen oder enden. Eine leere Liste
 (`[]string{}` in Go) meldet einen Worker für Workflow-Turns an, bevor er
 irgendeinen Patch unterstützt. Ohne die Option bleibt es bei der gewöhnlichen
-Registrierung. Auf einem Server, der gestufte Patches nicht aushandelt, haben
-die SDKs kein gemeinsames Rückfallverhalten; verlassen Sie sich dort also nicht
-auf einen deklarierten Patch.
+Registrierung. Auf einem Server, der gestufte Patches nicht aushandelt, etwa Native vor
+3.37.0, nimmt ein deklarierter Patch den alten Zweig und zeichnet nichts auf.
+PHP-SDK-Versionen vor 3.52.1 fallen dort stattdessen auf das gewöhnliche
+`patched()` zurück; verlassen Sie sich mit ihnen also nicht auf einen
+deklarierten Patch.
 
 ## Lebenszyklus {#lifecycle}
 

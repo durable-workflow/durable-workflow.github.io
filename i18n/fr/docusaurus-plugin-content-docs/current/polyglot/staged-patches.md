@@ -223,8 +223,10 @@ Les identifiants de changement sont comparés à l’identique. Ils ne peuvent p
 Une liste vide (`[]string{}` en Go) fait adhérer un worker aux tours de workflow
 avant qu’il ne prenne en charge le moindre correctif. Omettre l’option conserve
 l’inscription ordinaire. Sur un Server qui ne négocie pas les correctifs
-échelonnés, les SDK n’ont pas de repli commun ; ne comptez donc pas sur un
-correctif déclaré dans ce cas.
+échelonnés, comme Native avant 3.37.0, un correctif déclaré prend l’ancienne
+branche et n’enregistre rien. Les versions du SDK PHP antérieures à 3.52.1
+reviennent à la place au `patched()` ordinaire ; ne comptez donc pas sur un
+correctif déclaré avec elles.
 
 ## Cycle de vie {#lifecycle}
 

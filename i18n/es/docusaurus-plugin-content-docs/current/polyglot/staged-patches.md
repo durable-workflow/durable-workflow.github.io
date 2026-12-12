@@ -184,7 +184,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 </TabItem>
 </Tabs>
 
-Los ID de cambio se comparan de forma exacta. No pueden estar vacíos ni empezar o terminar con espacios en blanco o con un carácter NUL. Una lista vacía (`[]string{}` en Go) incorpora un worker a los turnos de workflow antes de que admita ningún parche. Omitir la opción mantiene el registro ordinario. En un Server que no negocia parches escalonados, los SDK no comparten un mismo comportamiento alternativo, así que no confíes allí en un parche declarado.
+Los ID de cambio se comparan de forma exacta. No pueden estar vacíos ni empezar o terminar con espacios en blanco o con un carácter NUL. Una lista vacía (`[]string{}` en Go) incorpora un worker a los turnos de workflow antes de que admita ningún parche. Omitir la opción mantiene el registro ordinario. En un Server que no negocia parches escalonados, como Native anterior a 3.37.0, un parche declarado toma la rama heredada y no registra nada. Las versiones del SDK de PHP anteriores a 3.52.1 recurren allí al `patched()` ordinario, así que no confíes en un parche declarado con ellas.
 
 ## Ciclo de vida {#lifecycle}
 

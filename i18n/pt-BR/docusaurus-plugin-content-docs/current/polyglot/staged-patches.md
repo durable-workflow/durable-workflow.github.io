@@ -217,8 +217,10 @@ Os IDs de mudança são comparados de forma exata. Eles não podem ser vazios ne
 começar ou terminar com espaço em branco ou com um caractere NUL. Uma lista
 vazia (`[]string{}` em Go) inscreve o worker em turnos de workflow antes que ele
 suporte qualquer patch. Omitir a opção mantém o registro comum. Em um Server
-que não negocia patches preparados, os SDKs não compartilham uma mesma
-alternativa, então não dependa ali de um patch declarado.
+que não negocia patches preparados, como o Native anterior à 3.37.0, um patch
+declarado segue a ramificação legada e não registra nada. Versões do SDK PHP
+anteriores à 3.52.1 recorrem ali ao `patched()` comum, então não dependa de um
+patch declarado com elas.
 
 ## Ciclo de vida {#lifecycle}
 

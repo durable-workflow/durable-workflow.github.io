@@ -212,8 +212,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 Change IDs are compared exactly. They can't be empty or start or end with
 whitespace or a NUL character. An empty list (`[]string{}` in Go) opts a worker
 into workflow turns before it supports any patch. Leaving the option out keeps
-ordinary registration. On a Server that doesn't negotiate staged patches the
-SDKs don't share one fallback, so don't rely on a declared patch there.
+ordinary registration. On a Server that doesn't negotiate staged patches, such as Native
+before 3.37.0, a declared patch takes the legacy branch and records nothing.
+PHP SDK releases before 3.52.1 fall back to ordinary `patched()` there
+instead, so don't rely on a declared patch with them.
 
 ## Lifecycle {#lifecycle}
 
