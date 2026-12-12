@@ -19,7 +19,7 @@ keywords:
 
 :::caution Vorschau
 
-Das Go SDK `v0.33.1` ist eine Vorschau für Entwicklung und Evaluierung. Die API kann sich vor v1 ändern. Releaseübergreifendes Replay, die vollständige Wiederherstellung nach Decodierfehlern und die Worker-Lebenszyklustests mit dem installierten SDK müssen für das Ende der Vorschau noch geprüft werden. [Qualifizierung der Vorschau](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+Das Go SDK `v0.33.1` ist eine Vorschau für Entwicklung und Evaluierung. Die API kann sich vor v1 ändern. Die Qualifizierungskriterien für das Ende der Vorschau sind erfüllt: releaseübergreifendes Replay, die vollständige Wiederherstellung nach Decodierfehlern und die Worker-Lebenszyklustests mit dem installierten SDK. [Qualifizierung der Vorschau](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Verbleibende Arbeit für v1](https://github.com/durable-workflow/sdk-go/issues/245).
 
 :::
 
@@ -50,6 +50,8 @@ vergleichen. Diese Seite beschreibt nur, was das Go SDK heute unterstützt.
 | `go.durable-workflow.com/sdk/worker` | Die Registry, der verwaltete `Worker`, Hilfsfunktionen für Aktivitäten und der Offline-Replayer. |
 | `go.durable-workflow.com/sdk/client` | Ausführungen starten sowie Signale, Abfragen, Updates und Abbruchanforderungen senden. Der Client importiert keinen Worker-Code. |
 | `go.durable-workflow.com/sdk/metrics` | Das Interface `Recorder` und die gemeinsamen Metriknamen. |
+| `go.durable-workflow.com/sdk/payload` | `Codec` und das Interface `Protector` für den Nutzlastschutz. |
+| `go.durable-workflow.com/sdk/payloadcrypto` | Ein separates Modul mit einem XChaCha20-Poly1305-Schlüsselring für `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | Ein separates Modul, das einen OpenTelemetry-Meter an `metrics.Recorder` anpasst. |
 | `go.durable-workflow.com/sdk/workflowtest` | Ein separates Modul, das für Tests einen isolierten Entwicklungsserver startet. |
 
@@ -215,7 +217,7 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 }
 ```
 
-Die Vorschau gibt Operationen beim Replay einzeln nacheinander wieder. Weitere Einschränkungen stehen unter [Noch nicht unterstützt](#not-yet-supported).
+Parallele Gruppen und die Auswahl des ersten Abschlusses werden teilweise unterstützt. Weitere Einschränkungen stehen unter [Noch nicht unterstützt](#not-yet-supported).
 
 ## Aktivitäten {#activities}
 
@@ -377,9 +379,9 @@ auslösen.
 ## Abfragen {#queries}
 
 Go-Abfragen erfordern Native Server 3.30.0 oder höher. Der Worker benötigt
-die Replay-Uhr, die mit Abfrageaufgaben gesendet wird. Der mit CLI 2.15.0
-gelieferte Entwicklungsserver antwortet auf Go-Abfragen mit HTTP 409
-(`query_rejected`).
+die Replay-Uhr, die mit Abfrageaufgaben gesendet wird. Der Entwicklungsserver
+in CLI 2.16.0 und höher sendet sie. Der Entwicklungsserver in CLI 2.15.0 und
+früher antwortet auf Go-Abfragen mit HTTP 409 (`query_rejected`).
 
 Registrieren Sie einen Abfrage-Handler mit `worker.RegisterQuery` und rufen Sie
 ihn mit `client.Query` auf:
@@ -390,9 +392,9 @@ status, err := client.Query(ctx, handle, Status, dw.Unit{})
 
 Der Worker gibt die Historie der Ausführung wieder, bevor er den Handler
 aufruft, und der `workflow.ReadOnlyContext` des Handlers liefert über `Now()`
-die Zeit dieser Historie. In der Vorschau enthält der Abfragekontext keine
-workflowbezogenen Werte, daher kann eine Abfrage den Zustand, den der Workflow
-im Speicher hält, noch nicht lesen.
+die Zeit dieser Historie. Er enthält außerdem die workflowbezogenen Werte, die
+an diesem Punkt der Historie mit `workflow.WithValue` gesetzt waren, sodass
+eine Abfrage den Zustand lesen kann, den der Workflow im Speicher hält.
 
 ## Updates {#updates}
 
@@ -447,12 +449,18 @@ receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
 ```
 
 Der Beleg enthält `RequestID`, `RequestedAt`, `CleanupDeadline` und das Flag
-`Duplicate` für eine wiederholte Anforderung. Der Abbruch erreicht Aktivitäten
-über `worker.ErrActivityCancelled` auf einem Worker, der nur Aktivitäten
-ausführt, denn nur ein solcher Worker aktiviert den kooperativen Abbruch.
-Workflow-Code kann eine Abbruchanforderung noch nicht beobachten: Ein
-Workflow-Task, der eine solche Anforderung enthält, schlägt fehl. Terminierung
-ist im Go-Client noch nicht verfügbar. Verwenden Sie die
+`Duplicate` für eine wiederholte Anforderung. Ein Worker, der Workflows
+ausführt, aktiviert den kooperativen Abbruch ab Native Server 3.42.0, der
+`workflow_cancellation_turn_release` anbietet. Ein Worker, der zusätzlich
+Aktivitäten ausführt, benötigt außerdem `activity_cancellation_acknowledgement`.
+Im Workflow-Code gibt dann eine dauerhafte Wartestelle auf eine Aktivität, einen
+Kind-Workflow, eine Bedingung, einen Timer oder ein Signal einen
+`*workflow.CancellationError` zurück. Führen Sie Aufräumarbeiten aus und geben
+Sie diesen Fehler zurück. Setzen Sie `CancellationPolicy` in
+`workflow.ActivityOptions` oder `workflow.ChildWorkflowOptions`, um zu wählen,
+ob der Workflow darauf wartet, dass die Aktivität oder der Kind-Workflow
+stoppt. Aktivitäten beobachten den Abbruch über `worker.ErrActivityCancelled`.
+Terminierung ist im Go-Client noch nicht verfügbar. Verwenden Sie die
 [`dw`-CLI](./cli-reference.md) oder ein anderes SDK, um eine Ausführung zu
 terminieren.
 
@@ -465,10 +473,12 @@ terminieren.
   wird an jeder Stelle einer Wrap-Kette berücksichtigt. Andere Fehler werden
   mit dem Typ `GoActivityFailure` gemeldet.
 - **Aktivitätsergebnisse.** Verwenden Sie im Workflow-Code `errors.As`, um einen gespeicherten endgültigen Fehler oder Timeout als `*dw.ActivityError` auszulesen. Bei Anwendungsfehlern enthält `Cause` den übertragbaren Typ, die Meldung, das Wiederholungsflag und die decodierten Details. Ein Timeout hat einen `TimeoutKind` und `Cause` ist `nil`. Verwenden Sie `errors.As` mit dem Zieltyp `*dw.ApplicationError` für einen Anwendungsfehler.
-- **Workflow-Fehler.** In der Vorschau lässt ein vom Workflow-Code
-  zurückgegebener Fehler, ein Panic oder eine Replay-Abweichung den
-  Workflow-Task fehlschlagen, nicht die Ausführung. Die Ausführung bleibt
-  offen, und ein korrigierter Worker kann sie fortsetzen.
+- **Workflow-Fehler.** Gibt ein Workflow einen `*dw.ApplicationError` zurück,
+  schlägt die Ausführung mit Typ, Meldung, Wiederholungsentscheidung und
+  Details dieses Fehlers fehl. Jeder andere zurückgegebene Fehler, ein Panic
+  oder eine Replay-Abweichung lässt den Workflow-Task fehlschlagen, nicht die
+  Ausführung. Die Ausführung bleibt offen, und ein korrigierter Worker kann sie
+  fortsetzen.
 - **Replay-Abweichungen.** `*worker.ShapeMismatch` meldet den im Code
   geschriebenen und den aufgezeichneten Befehl, die Historiensequenz, die
   Quellzeile und einen stabilen `Reason`, etwa `recorded_command_mismatch`,
@@ -556,15 +566,28 @@ Historienexport für `worker.ReplayExport`.
 
 Die Vorschau bietet noch nicht:
 
-- Go-Abfragen auf dem mit CLI 2.15.0 gelieferten Entwicklungsserver (siehe [Abfragen](#queries))
-- parallele Gruppen und Auswahl des ersten Abschlusses
+- parallele Gruppen von Kind-Workflows sowie gemischte oder verschachtelte
+  Gruppen. `workflow.Parallel` gruppiert Aktivitäten, Timer oder
+  Bedingungswartestellen jeweils einer Art, und `workflow.All` gruppiert
+  vorbereitete Aktivitäten.
+- die Auswahl des ersten Abschlusses, außer mit `workflow.Select`, das eine
+  Aktivität gegen einen Timer antreten lässt
+- parallele Gruppen oder Auswahl in einem Workflow mit Update-Handlern oder
+  einem eingehenden Abbruch
 - lokale Aktivitäten
-- Saga-Kompensation
-- workflowseitige Behandlung von Abbrüchen
-- Terminierung sowie Describe- und List-Operationen im Client
-- Workflow-Streams, Zeitpläne, Nutzlastschutz, Worker-Sitzungen und
-  Sticky-Ausführung
-- Abfragezugriff auf den Workflow-Zustand
+- einen Helfer für Saga-Kompensation. Fangen Sie den Fehler der Aktivität oder
+  des Kind-Workflows ab und führen Sie die Kompensationen selbst aus.
+- Signal-with-Start und das Signalisieren eines anderen Workflows aus
+  Workflow-Code
+- Service-Operationen über Namespaces hinweg
+- Terminierung, List-, Redrive- und Versionsnutzungs-Operationen im Client
+- automatische Auslagerung in externen Payload-Speicher. Rufen Sie `Offload`
+  auf einem vorbereiteten Signal oder Update auf, um dessen Eingabe zu
+  speichern.
+- integrierte Tracing-Spans für Tasks und Versuche.
+  `RegistrationConfig.StartWorkflowTrace` übergibt den Trace-Kontext eines
+  Workflow-Claims an Ihren eigenen Tracer.
+- Workflow-Streams, Zeitpläne, Worker-Sitzungen und Sticky-Ausführung
 
 Jede dieser Funktionen wird in diesem Leitfaden beschrieben, sobald sie auf dem
 Main-Branch des SDK verfügbar ist.

@@ -19,7 +19,7 @@ keywords:
 
 :::caution Preview
 
-Go SDK `v0.33.1` is a preview for development and evaluation. The API may change before v1. Cross-release replay, full decode recovery, and the installed worker lifecycle matrix remain gates for leaving preview. [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+Go SDK `v0.33.1` is a preview for development and evaluation. The API may change before v1. The qualification gates for leaving preview are met: cross-release replay, full decode recovery, and the installed worker lifecycle matrix. [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Remaining work for v1](https://github.com/durable-workflow/sdk-go/issues/245).
 
 :::
 
@@ -49,6 +49,8 @@ covers only what the Go SDK supports today.
 | `go.durable-workflow.com/sdk/worker` | The registry, the managed `Worker`, activity helpers and the offline replayer. |
 | `go.durable-workflow.com/sdk/client` | Starting runs and sending signals, queries, updates and cancellation requests. The client never imports worker code. |
 | `go.durable-workflow.com/sdk/metrics` | The `Recorder` interface and the shared metric names. |
+| `go.durable-workflow.com/sdk/payload` | `Codec` and the `Protector` interface for payload protection. |
+| `go.durable-workflow.com/sdk/payloadcrypto` | A separate module with an XChaCha20-Poly1305 keyring for `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | A separate module that adapts an OpenTelemetry meter to `metrics.Recorder`. |
 | `go.durable-workflow.com/sdk/workflowtest` | A separate module that starts an isolated development server for tests. |
 
@@ -209,7 +211,7 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 }
 ```
 
-The preview replays one operation at a time. See [Not yet supported](#not-yet-supported) for the remaining limits.
+Parallel groups and first-completion selection are partly supported. See [Not yet supported](#not-yet-supported) for the remaining limits.
 
 ## Activities {#activities}
 
@@ -364,8 +366,9 @@ with the workflow's values and cannot issue durable operations.
 ## Queries {#queries}
 
 Go queries require Native Server 3.30.0 or later. The worker needs the replay
-clock sent with query tasks. The development server bundled with CLI 2.15.0
-returns HTTP 409 (`query_rejected`) for Go queries.
+clock sent with query tasks. The development server in CLI 2.16.0 and later
+sends it. The development server in CLI 2.15.0 and earlier returns HTTP 409
+(`query_rejected`) for Go queries.
 
 Register a query handler with `worker.RegisterQuery` and call it with
 `client.Query`:
@@ -376,8 +379,9 @@ status, err := client.Query(ctx, handle, Status, dw.Unit{})
 
 The worker replays the run's history before calling the handler, and the
 handler's `workflow.ReadOnlyContext` returns that history's time from
-`Now()`. In the preview, the query context does not carry workflow-scoped
-values, so a query cannot yet read state that the workflow keeps in memory.
+`Now()`. It also carries the workflow-scoped values set with
+`workflow.WithValue` at that point in history, so a query can read state
+that the workflow keeps in memory.
 
 ## Updates {#updates}
 
@@ -429,12 +433,17 @@ receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
 ```
 
 The receipt has the `RequestID`, `RequestedAt`, `CleanupDeadline` and a
-`Duplicate` flag for a repeated request. Cancellation reaches activities
-through `worker.ErrActivityCancelled` on a worker that runs only activities,
-because only such a worker opts in to cooperative cancellation. Workflow code
-cannot yet observe a cancellation request: a workflow task that carries one
-fails. Termination is not available in the Go client yet. Use the
-[`dw` CLI](./cli-reference.md) or another SDK to terminate a run.
+`Duplicate` flag for a repeated request. A worker that runs workflows opts in
+to cooperative cancellation on Native Server 3.42.0 and later, which
+advertises `workflow_cancellation_turn_release`. A worker that also runs
+activities needs `activity_cancellation_acknowledgement` as well. In workflow
+code, a durable wait on an activity, child workflow, condition, timer or
+signal then returns a `*workflow.CancellationError`. Run any cleanup and
+return that error. Set `CancellationPolicy` in `workflow.ActivityOptions` or
+`workflow.ChildWorkflowOptions` to choose whether the workflow waits for the
+activity or child to stop. Activities observe cancellation through
+`worker.ErrActivityCancelled`. Termination is not available in the Go client
+yet. Use the [`dw` CLI](./cli-reference.md) or another SDK to terminate a run.
 
 ## Errors {#errors}
 
@@ -445,9 +454,10 @@ fails. Termination is not available in the Go client yet. Use the
   `NonRetryable` is honored anywhere in a wrap chain. Other errors are
   reported with the type `GoActivityFailure`.
 - **Activity outcomes.** In workflow code, use `errors.As` to read a recorded terminal failure or timeout as `*dw.ActivityError`. For an application failure, `Cause` contains the portable type, message, retry flag and decoded details. A timeout has a `TimeoutKind` and a nil `Cause`. Use `errors.As` with an `*dw.ApplicationError` target for an application failure.
-- **Workflow errors.** In the preview, an error returned from workflow code,
-  a panic, or a replay mismatch fails the workflow task, not the run. The run
-  stays open and a fixed worker can resume it.
+- **Workflow errors.** A workflow that returns a `*dw.ApplicationError` fails
+  the run with the error's type, message, retry decision and details. Any
+  other returned error, a panic, or a replay mismatch fails the workflow task,
+  not the run. The run stays open and a fixed worker can resume it.
 - **Replay drift.** `*worker.ShapeMismatch` reports the authored and
   recorded command, the history sequence, the source line, and a stable
   `Reason`, such as `recorded_command_mismatch`,
@@ -530,15 +540,25 @@ export for `worker.ReplayExport`.
 
 The preview does not yet provide:
 
-- Go queries on the development server bundled with CLI 2.15.0 (see [Queries](#queries))
-- parallel groups and first-completion selection
+- parallel groups of child workflows, or mixed or nested groups.
+  `workflow.Parallel` groups activities, timers or condition waits of one
+  kind, and `workflow.All` groups prepared activities.
+- first-completion selection other than `workflow.Select`, which races one
+  activity against one timer
+- parallel groups or selection in a workflow that has update handlers or
+  receives cancellation
 - local activities
-- saga compensation
-- workflow-side handling of cancellation
-- termination, describe and list operations in the client
-- workflow streams, schedules, payload protection, worker sessions and
-  sticky execution
-- query access to workflow state
+- a saga compensation helper. Catch the activity or child workflow error and
+  run the compensations yourself.
+- signal-with-start, and signalling another workflow from workflow code
+- cross-namespace service operations
+- termination, list, redrive and version-usage operations in the client
+- automatic offload to external payload storage. Call `Offload` on a prepared
+  signal or update to store its input.
+- built-in task and attempt tracing spans.
+  `RegistrationConfig.StartWorkflowTrace` passes a workflow claim's trace
+  context to your own tracer.
+- workflow streams, schedules, worker sessions and sticky execution
 
 Each feature reaches this guide when it is available on the SDK's main
 branch.

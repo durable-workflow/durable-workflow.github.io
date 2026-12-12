@@ -19,7 +19,7 @@ keywords:
 
 :::caution 预览版
 
-Go SDK `v0.33.1` 是面向开发和评估的预览版。API 在 v1 之前可能发生变化。退出预览阶段前，仍需验证跨版本重放、完整的解码错误恢复流程，以及安装 SDK 后的工作器生命周期。请参阅[预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739)。
+Go SDK `v0.33.1` 是面向开发和评估的预览版。API 在 v1 之前可能发生变化。退出预览阶段的验证门槛已经达成：跨版本重放、完整的解码错误恢复流程，以及安装 SDK 后的工作器生命周期。请参阅[预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [v1 的剩余工作](https://github.com/durable-workflow/sdk-go/issues/245)。
 
 :::
 
@@ -42,6 +42,8 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 | `go.durable-workflow.com/sdk/worker` | 注册表、受管的 `Worker`、活动辅助函数和离线重放器。 |
 | `go.durable-workflow.com/sdk/client` | 启动运行，以及发送信号、查询、更新和取消请求。客户端从不导入 Worker 代码。 |
 | `go.durable-workflow.com/sdk/metrics` | `Recorder` 接口和共享的指标名称。 |
+| `go.durable-workflow.com/sdk/payload` | `Codec` 和用于负载保护的 `Protector` 接口。 |
+| `go.durable-workflow.com/sdk/payloadcrypto` | 独立模块，为 `payload.Codec` 提供基于 XChaCha20-Poly1305 的密钥环。 |
 | `go.durable-workflow.com/sdk/otel` | 独立模块，将 OpenTelemetry meter 适配为 `metrics.Recorder`。 |
 | `go.durable-workflow.com/sdk/workflowtest` | 独立模块，为测试启动隔离的开发服务器。 |
 
@@ -183,7 +185,7 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 }
 ```
 
-预览版一次只重放一个操作。请参阅[尚不支持的功能](#not-yet-supported)了解其余限制。
+并行组和首个完成选择已部分支持。请参阅[尚不支持的功能](#not-yet-supported)了解其余限制。
 
 ## 活动 {#activities}
 
@@ -299,7 +301,7 @@ err := client.Signal(ctx, handle, Approve, Approval{Approved: true})
 
 ## 查询 {#queries}
 
-Go 查询需要 Native Server 3.30.0 或更高版本。工作器需要查询任务附带的重放时钟。CLI 2.15.0 附带的开发服务器会对 Go 查询返回 HTTP 409（`query_rejected`）。
+Go 查询需要 Native Server 3.30.0 或更高版本。工作器需要查询任务附带的重放时钟。CLI 2.16.0 及更高版本中的开发服务器会发送该时钟。CLI 2.15.0 及更早版本中的开发服务器会对 Go 查询返回 HTTP 409（`query_rejected`）。
 
 使用 `worker.RegisterQuery` 注册查询处理器，并通过 `client.Query` 调用它：
 
@@ -307,7 +309,7 @@ Go 查询需要 Native Server 3.30.0 或更高版本。工作器需要查询任�
 status, err := client.Query(ctx, handle, Status, dw.Unit{})
 ```
 
-Worker 在调用处理器之前先重放该运行的历史，处理器的 `workflow.ReadOnlyContext` 通过 `Now()` 返回该历史中的时间。在预览版中，查询上下文不携带工作流作用域的值，因此查询还无法读取工作流保存在内存中的状态。
+Worker 在调用处理器之前先重放该运行的历史，处理器的 `workflow.ReadOnlyContext` 通过 `Now()` 返回该历史中的时间。它还携带在该历史节点通过 `workflow.WithValue` 设置的工作流作用域的值，因此查询可以读取工作流保存在内存中的状态。
 
 ## 更新 {#updates}
 
@@ -346,13 +348,13 @@ receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
 })
 ```
 
-回执包含 `RequestID`、`RequestedAt`、`CleanupDeadline`，以及标识重复请求的 `Duplicate` 标志。在只运行活动的 Worker 上，取消通过 `worker.ErrActivityCancelled` 传达给活动，因为只有这类 Worker 会选择启用协作式取消。工作流代码还无法感知取消请求：携带取消请求的工作流任务会失败。Go 客户端目前还不支持终止。请使用 [`dw` CLI](./cli-reference.md) 或其他 SDK 终止运行。
+回执包含 `RequestID`、`RequestedAt`、`CleanupDeadline`，以及标识重复请求的 `Duplicate` 标志。在 Native Server 3.42.0 及更高版本上，运行工作流的 Worker 会选择启用协作式取消，该 Server 会公布 `workflow_cancellation_turn_release`。同时运行活动的 Worker 还需要 `activity_cancellation_acknowledgement`。此时在工作流代码中，对活动、子工作流、条件、定时器或信号的持久等待会返回 `*workflow.CancellationError`。请执行所有清理工作并返回该错误。在 `workflow.ActivityOptions` 或 `workflow.ChildWorkflowOptions` 中设置 `CancellationPolicy`，可选择工作流是否等待活动或子工作流停止。活动通过 `worker.ErrActivityCancelled` 感知取消。Go 客户端目前还不支持终止。请使用 [`dw` CLI](./cli-reference.md) 或其他 SDK 终止运行。
 
 ## 错误 {#errors}
 
 - **活动失败。** 返回 `*dw.ApplicationError` 可以控制失败如何跨越进程边界。它的 `Type`、`Message`、`NonRetryable` 标志和 `Details` 会报告给 Server，而 `Cause` 在进程内仍可供 `errors.Is` 和 `errors.As` 使用。`NonRetryable` 在包装链中的任何位置都会生效。其他错误以类型 `GoActivityFailure` 报告。
 - **活动结果。** 在工作流代码中，使用 `errors.As` 将已记录的最终失败或超时读取为 `*dw.ActivityError`。对于应用错误，`Cause` 包含可跨 SDK 传递的类型、消息、重试标志和解码后的详情。超时会记录 `TimeoutKind`，且 `Cause` 为 `nil`。要获取应用错误，请以 `*dw.ApplicationError` 为目标类型调用 `errors.As`。
-- **工作流错误。** 在预览版中，工作流代码返回的错误、panic 或重放不匹配会使工作流任务失败，而不会使运行失败。运行保持打开状态，修复后的 Worker 可以恢复它。
+- **工作流错误。** 返回 `*dw.ApplicationError` 的工作流会使运行失败，并带有该错误的类型、消息、重试决策和详情。返回的任何其他错误、panic 或重放不匹配会使工作流任务失败，而不会使运行失败。运行保持打开状态，修复后的 Worker 可以恢复它。
 - **重放偏差。** `*worker.ShapeMismatch` 会报告编写的命令和已记录的命令、历史序号、源代码行，以及稳定的 `Reason`，例如 `recorded_command_mismatch`、`recorded_command_detail_mismatch`、`timer_delay_mismatch` 或 `activity_identity_mismatch`。重放期间无法解码的负载会产生 `payload_type_mismatch`，并附带已记录的历史序号。
 - **客户端错误。** 失败的请求返回 `*client.Error`，其中包含 `Operation`、`Endpoint`、`Code`、`StatusCode`，以及可能存在的 `RetryAfterSeconds`。运行未完成时，`Result` 返回一个 `*client.Error`，其 `Code` 为 `failed`、`cancelled` 或 `terminated`。
 - **注册错误。** `*worker.RegistrationError` 会指出发生冲突的注册位置。
@@ -405,14 +407,17 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 预览版尚未提供：
 
-- 在 CLI 2.15.0 附带的开发服务器上执行 Go 查询（参见[查询](#queries)）
-- 并行组和首个完成选择
+- 子工作流的并行组，以及混合或嵌套的组。`workflow.Parallel` 对同一种类的活动、定时器或条件等待分组，`workflow.All` 对已准备好的活动分组
+- 除 `workflow.Select`（让一个活动与一个定时器竞争）之外的首个完成选择
+- 在带有更新处理器或会收到取消请求的工作流中使用并行组或选择
 - 本地活动
-- Saga 补偿
-- 在工作流端处理取消
-- 客户端中的终止、描述和列表操作
-- 工作流流、计划、负载保护、Worker 会话和粘性执行
-- 通过查询访问工作流状态
+- Saga 补偿辅助函数。请捕获活动或子工作流的错误，并自行执行补偿
+- signal-with-start，以及从工作流代码向另一个工作流发送信号
+- 跨命名空间的服务操作
+- 客户端中的终止、列表、重新驱动和版本使用情况操作
+- 自动卸载到外部负载存储。请对已准备好的信号或更新调用 `Offload`，以存储其输入
+- 内置的任务和尝试追踪 span。`RegistrationConfig.StartWorkflowTrace` 会将工作流认领的追踪上下文传递给你自己的追踪器
+- 工作流流、计划、Worker 会话和粘性执行
 
 每项功能在 SDK 的 main 分支上可用后，都会加入本指南。
 
