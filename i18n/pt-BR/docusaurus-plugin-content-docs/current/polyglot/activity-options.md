@@ -1,8 +1,9 @@
 ---
 sidebar_position: 6
 title: Opções de atividade entre SDKs
-description: Relacione as opções de fila, novas tentativas e timeouts de atividades entre os SDKs de PHP, Python e Rust, com as unidades e o campo do Server que cada uma define.
+description: Relacione as opções de fila, novas tentativas e timeouts de atividades entre os SDKs de Go, PHP, Python e Rust, com as unidades e o campo do Server que cada uma define.
 tags:
+  - Go
   - PHP
   - Python
   - Rust
@@ -18,7 +19,7 @@ keywords:
 # Opções de atividade entre SDKs {#activity-options-across-sdks}
 
 Um workflow escrito em uma linguagem pode chamar uma atividade executada por um worker em
-outra linguagem. Os SDKs de PHP, Python e Rust dão nomes diferentes a algumas opções de
+outra linguagem. Os SDKs de Go, PHP, Python e Rust dão nomes diferentes a algumas opções de
 atividade e usam unidades diferentes, mas cada opção define o mesmo campo do comando
 `schedule_activity`. O Server aplica esse campo da mesma forma, seja qual for o SDK que o
 enviou.
@@ -29,6 +30,23 @@ Cada chamada abaixo executa `payments.capture` na fila `payments`. Ela permite c
 tentativas com esperas de 1, 2, 4 e 8 segundos entre as novas tentativas, nunca tenta de novo
 uma falha `CardDeclined` e limita uma tentativa a 30 segundos e a atividade inteira a 10
 minutos.
+
+```go
+receipt, err := workflow.CallActivityWithOptions(ctx, CapturePayment, CaptureInput{OrderID: orderID},
+	workflow.ActivityOptions{
+		TaskQueue:              "payments",
+		StartToCloseTimeout:    30 * time.Second,
+		ScheduleToCloseTimeout: 10 * time.Minute,
+		RetryPolicy: &workflow.ActivityRetryPolicy{
+			MaxAttempts:            5,
+			Backoff:                []time.Duration{1 * time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second},
+			NonRetryableErrorTypes: []string{"CardDeclined"},
+		},
+	})
+```
+
+Em Go, `CapturePayment` é a referência tipada
+`dw.Activity[CaptureInput, string]("payments.capture")`.
 
 ```php
 $receipt = $context->activity('payments.capture', [$orderId], [
@@ -84,25 +102,27 @@ let receipt: String = ctx
 
 ## Correspondência das opções {#option-mapping}
 
-Em PHP, as opções são chaves do array de opções passado para `$context->activity()`. Em Python,
+Em Go, as opções são campos de `workflow.ActivityOptions`, com os campos de nova tentativa em
+`workflow.ActivityRetryPolicy`, passados para `workflow.CallActivityWithOptions` ou
+`workflow.PrepareActivityWithOptions`. Em PHP, as opções são chaves do array de opções passado para `$context->activity()`. Em Python,
 são argumentos nomeados de `ctx.schedule_activity()`, e os campos de nova tentativa ficam em
 `ActivityRetryPolicy`. Em Rust, são métodos de `ActivityOptions` e `ActivityRetryPolicy`
 passados para `ctx.activity_with_options` ou `ctx.activity_typed_with_options`. Cada opção define o
 [campo de `schedule_activity`](./worker-protocol.md#command-types) da última coluna.
 
-| Opção | PHP | Python | Rust | Campo do Server |
-| --- | --- | --- | --- | --- |
-| Fila de tarefas | `'queue' => 'payments'` | `queue="payments"` | `.task_queue("payments")` | `queue` |
-| Tentativas, incluindo a primeira | `'retry_policy' => ['max_attempts' => 5]` | `ActivityRetryPolicy(max_attempts=5)` | `ActivityRetryPolicy::new(5)` | `retry_policy.max_attempts` |
-| Esperas entre novas tentativas | `'backoff_seconds' => [1, 2, 4]` em `retry_policy`, segundos inteiros | `backoff_seconds=[1, 2, 4]`, segundos inteiros, ou `ActivityRetryPolicy.exponential(..)` | `.backoff_intervals([..])` com valores `Duration`, ou `.exponential_backoff(initial, coefficient, maximum)` | `retry_policy.backoff_seconds` |
-| Tipos de falha que não são tentados de novo | `'non_retryable_error_types' => [..]` em `retry_policy` | `non_retryable_error_types=[..]` | `.non_retryable_error_types([..])` ou `.non_retryable_error_type(..)` | `retry_policy.non_retryable_error_types` |
-| Uma tentativa, do início ao fim | `'start_to_close_timeout' => 30` | `start_to_close_timeout=30` | `.start_to_close_timeout(Duration)` | `start_to_close_timeout` |
-| Espera na fila antes de uma tentativa começar | `'schedule_to_start_timeout' => 60` | `schedule_to_start_timeout=60` | `.schedule_to_start_timeout(Duration)` | `schedule_to_start_timeout` |
-| A atividade inteira, em todas as tentativas | `'schedule_to_close_timeout' => 600` | `schedule_to_close_timeout=600` | `.schedule_to_close_timeout(Duration)` | `schedule_to_close_timeout` |
-| Intervalo máximo entre heartbeats | `'heartbeat_timeout' => 15` | `heartbeat_timeout=15` | `.heartbeat_timeout(Duration)` | `heartbeat_timeout` |
+| Opção | Go | PHP | Python | Rust | Campo do Server |
+| --- | --- | --- | --- | --- | --- |
+| Fila de tarefas | `TaskQueue: "payments"` | `'queue' => 'payments'` | `queue="payments"` | `.task_queue("payments")` | `queue` |
+| Tentativas, incluindo a primeira | `RetryPolicy: &workflow.ActivityRetryPolicy{MaxAttempts: 5}` | `'retry_policy' => ['max_attempts' => 5]` | `ActivityRetryPolicy(max_attempts=5)` | `ActivityRetryPolicy::new(5)` | `retry_policy.max_attempts` |
+| Esperas entre novas tentativas | `Backoff: []time.Duration{..}` em `RetryPolicy`, segundos inteiros | `'backoff_seconds' => [1, 2, 4]` em `retry_policy`, segundos inteiros | `backoff_seconds=[1, 2, 4]`, segundos inteiros, ou `ActivityRetryPolicy.exponential(..)` | `.backoff_intervals([..])` com valores `Duration`, ou `.exponential_backoff(initial, coefficient, maximum)` | `retry_policy.backoff_seconds` |
+| Tipos de falha que não são tentados de novo | `NonRetryableErrorTypes: []string{..}` em `RetryPolicy` | `'non_retryable_error_types' => [..]` em `retry_policy` | `non_retryable_error_types=[..]` | `.non_retryable_error_types([..])` ou `.non_retryable_error_type(..)` | `retry_policy.non_retryable_error_types` |
+| Uma tentativa, do início ao fim | `StartToCloseTimeout: 30 * time.Second` | `'start_to_close_timeout' => 30` | `start_to_close_timeout=30` | `.start_to_close_timeout(Duration)` | `start_to_close_timeout` |
+| Espera na fila antes de uma tentativa começar | `ScheduleToStartTimeout: time.Minute` | `'schedule_to_start_timeout' => 60` | `schedule_to_start_timeout=60` | `.schedule_to_start_timeout(Duration)` | `schedule_to_start_timeout` |
+| A atividade inteira, em todas as tentativas | `ScheduleToCloseTimeout: 10 * time.Minute` | `'schedule_to_close_timeout' => 600` | `schedule_to_close_timeout=600` | `.schedule_to_close_timeout(Duration)` | `schedule_to_close_timeout` |
+| Intervalo máximo entre heartbeats | `HeartbeatTimeout: 15 * time.Second` | `'heartbeat_timeout' => 15` | `heartbeat_timeout=15` | `.heartbeat_timeout(Duration)` | `heartbeat_timeout` |
 
-A opção de fila se chama `queue` em PHP e Python e `task_queue` em Rust. As três definem o
-mesmo campo `queue`.
+A opção de fila se chama `TaskQueue` em Go, `queue` em PHP e Python e `task_queue` em Rust.
+As quatro definem o mesmo campo `queue`. Um `TaskQueue` vazio em Go usa a fila do workflow.
 
 ## Prazo padrão para atividades remotas {#default-remote-activity-deadline}
 
@@ -114,6 +134,10 @@ Defina `default_activity_start_to_close_timeout_seconds` como um inteiro positiv
 
 O Server registra cada timeout e cada espera entre novas tentativas em segundos inteiros.
 
+- Em **Go**, os timeouts e as entradas de `Backoff` são valores `time.Duration` que precisam ser
+  segundos inteiros; o SDK recusa um valor fracionário em vez de arredondá-lo. Um timeout zero
+  deixa esse prazo a cargo do Server. Um `MaxAttempts` zero em uma `RetryPolicy` significa uma
+  tentativa.
 - Em **PHP**, os timeouts aceitam segundos como inteiro ou float, uma string como
   `'10 minutes'`, ou um `DateInterval` ou `CarbonInterval`. Formas de duração diferentes de
   segundos exigem o PHP SDK 3.9.0 ou posterior. Cada valor é arredondado para cima em segundos
@@ -136,6 +160,16 @@ depois.
 ## Classificar uma falha em diferentes SDKs {#portable-activity-failures}
 
 Um período contábil encerrado é uma falha de negócio. Informe o mesmo tipo e a mesma mensagem em cada manipulador de atividades no modo de serviço. Estes exemplos instruem o worker a interromper as novas tentativas.
+
+**Go**
+
+```go
+return "", &dw.ApplicationError{
+	Type:         "ledger.period_closed",
+	Message:      "The ledger period is closed.",
+	NonRetryable: true,
+}
+```
 
 **PHP**
 
@@ -169,6 +203,7 @@ Os testes com os SDKs instalados confirmaram o tipo informado e uma única tenta
 
 ## Páginas relacionadas {#related-pages}
 
+- [Atividades no SDK de Go](./go.md#activities)
 - [Durações no SDK de PHP](./php.md#durations)
 - [SDK de Python](./python.md)
 - [Esperas entre novas tentativas de atividades no SDK de Rust](./rust.md#activity-retry-backoff)

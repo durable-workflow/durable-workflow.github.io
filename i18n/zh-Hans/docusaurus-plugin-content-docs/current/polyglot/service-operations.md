@@ -11,6 +11,7 @@ description: 发布服务操作，并从其他命名空间持久调用它。
 
 | 调用方 | 已发布接口 | 目标命名空间 |
 | --- | --- | --- |
+| Go SDK | 未发布 | Go SDK 没有服务操作调用。由 [Go SDK #245](https://github.com/durable-workflow/sdk-go/issues/245) 跟踪。 |
 | PHP SDK | `WorkflowContext::serviceOperation()` | 数组选项 `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | 关键字参数 `target_namespace='billing'` |
 | Rust SDK | 尚未发布可编写的 Nexus 等待接口 | 由 [Rust SDK #86](https://github.com/durable-workflow/sdk-rust/issues/86) 跟踪。暂缓的草稿不代表已安装版本支持。 |

@@ -4,25 +4,45 @@ tags:
   - encryption
 ---
 
-# Nutzdaten im Service-Modus schützen
+# Nutzdaten im Service-Modus schützen {#protect-service-mode-payloads}
 
 Verwende den Nutzdatenschutz, wenn die Laufzeit und ihre Betreiber die Geschäftsdaten eines Workflows nicht lesen sollen. Ein entsprechend konfigurierter SDK-Client verschlüsselt unterstützte Werte, bevor er sie an den nativen Server sendet. Worker entschlüsseln Eingaben und verschlüsseln neue Werte mit Schlüsseln deiner Anwendung. Aktiviere den Schutz nur für Clients und Worker der vorgesehenen Arbeitslast.
 
 Verwende Native Server ab Version 3.33.1, der `protected_signal_validation_v1` in den Clusterinformationen meldet, und die passende SDK-Version. Die Beispiele starten einen geschützten Workflow mit einem Schlüssel, halten seinen Worker an und senden anschließend mit einem neuen Schreibschlüssel ein Signal an den Ersatz-Worker, der beide Schlüssel hat.
 
-## Ein Beispiel zur Schlüsselrotation ausführen
+## Ein Beispiel zur Schlüsselrotation ausführen {#run-a-key-rotation-example}
 
+- [Go SDK v0.35.0](./go.md#payload-protection) mit `payloadcrypto` v0.1.0, wie [unten](#configure-the-go-sdk) gezeigt
 - [PHP SDK 3.35.0](https://php.durable-workflow.com/build/payload-protection/)
 - [Python SDK 2.27.0](https://python.durable-workflow.com/guides/payload-protection/)
 - [Rust SDK 4.27.0](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
 
-## Schlüssel wechseln und Replay-Zugriff behalten
+## Das Go SDK konfigurieren {#configure-the-go-sdk}
+
+Das Go SDK nimmt einen `payload.Codec` in `client.Config` und `worker.Config` entgegen. Das optionale Modul `go.durable-workflow.com/sdk/payloadcrypto` stellt den Schlüsselbund bereit. Für eine Rotation bauen die Ersatzprozesse einen Schlüsselbund, der beide Schlüssel enthält und den neuen als Schreibschlüssel benennt:
+
+```go
+keyring, err := payloadcrypto.NewKeyring("orders-2026-12", []payloadcrypto.Key{
+	{ID: "orders-2026-06", Bytes: oldKey},
+	{ID: "orders-2026-12", Bytes: newKey},
+})
+if err != nil {
+	return err
+}
+codec := payload.Codec{Protector: keyring}
+clientConfig.PayloadCodec = codec
+workerConfig.PayloadCodec = codec
+```
+
+Setze `Namespace` in beiden Konfigurationen genau auf den Namespace, wie der Server ihn registriert. Jeder Schlüssel besteht aus 32 Bytes aus deinem Geheimnisspeicher. Eine leere Schreibschlüssel-ID ergibt einen Schlüsselbund, der nur lesen kann, zum Beispiel für ein Offline-Replay mit `worker.ReplayOptions.PayloadCodec` und `PayloadNamespace`. Signale mit Anfrageschlüssel und alle Aktualisierungen müssen mit `client.PrepareSignal` oder `client.PrepareUpdate` vorbereitet werden, damit Wiederholungen den ursprünglichen Chiffretext senden. Siehe den [Go-SDK-Leitfaden](./go.md#payload-protection).
+
+## Schlüssel wechseln und Replay-Zugriff behalten {#rotate-without-losing-replay-access}
 
 Erzeuge den neuen Schlüssel und verteile beide Schlüssel an alle Clients und Worker im Namespace. Wechsle den aktiven Schreibschlüssel erst, wenn alle Prozesse beide Schlüssel lesen können. Starte Prozesse neu, die Schlüssel beim Start laden. Der Ersatz-Worker liest gespeicherte Eingaben beim Replay mit dem alten Schlüssel und verschlüsselt sein Ergebnis mit dem neuen.
 
 Bewahre alte Schlüssel auf, solange Verlaufsdaten, externe Objekte oder für die Wiederherstellung benötigte Sicherungen davon abhängen. Fehlt ein Schlüssel, meldet das SDK `payload_key_unavailable`. Aufbewahrte Nutzdaten behalten ihren ursprünglichen Chiffretext und ihre Schlüssel-IDs.
 
-## Schutzumfang
+## Schutzumfang {#know-what-is-protected}
 
 Der Schutz umfasst dauerhafte Eingaben und Ergebnisse von Workflows und gewöhnlichen Aktivitäten, gespeicherte Seiteneffektergebnisse sowie Anwendungssignale, Aktualisierungen und von Workern ausgeführte Abfragen. Untergeordnete und mit Continue-as-New fortgesetzte Läufe erben den Schutz. Externe Nutzdatenspeicher erhalten Chiffretext. Betriebswerkzeuge können geschützte Werte kennzeichnen.
 

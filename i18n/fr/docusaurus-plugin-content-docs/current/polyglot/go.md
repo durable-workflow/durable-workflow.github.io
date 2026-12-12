@@ -15,7 +15,7 @@ keywords:
   - client de workflow Go
 ---
 
-# SDK Go (préversion)
+# SDK Go (préversion) {#go-sdk-preview}
 
 :::caution Préversion
 
@@ -44,19 +44,32 @@ SDK. Cette page ne décrit que ce que le SDK Go prend en charge aujourd’hui.
 
 | Chemin d’import | Contenu |
 | --- | --- |
-| `go.durable-workflow.com/sdk` | Références typées (`Workflow`, `Activity`, `Signal`, `Query`, `Update`), `Unit` et `ApplicationError`. Le nom du paquet est `durableworkflow` ; les exemples l’importent sous le nom `dw`. |
-| `go.durable-workflow.com/sdk/workflow` | Opérations de workflow sûres pour la relecture et `workflow.Context`. |
-| `go.durable-workflow.com/sdk/worker` | Le registre, le `Worker` géré, les utilitaires d’activité et le relecteur hors ligne. |
-| `go.durable-workflow.com/sdk/client` | Démarrage d’exécutions et envoi de signaux, de requêtes de lecture, de mises à jour et de demandes d’annulation. Le client n’importe jamais le code du worker. |
-| `go.durable-workflow.com/sdk/metrics` | L’interface `Recorder` et les noms de métriques partagés. |
+| `go.durable-workflow.com/sdk` | Références typées (`Workflow`, `Activity`, `Signal`, `Query`, `Update`), `Unit`, les erreurs portables (`ApplicationError`, `ActivityError`, `ChildWorkflowError`) et les chaînes typées `RunStatus`, `ClosedReason` et `TimeoutKind`. Le nom du paquet est `durableworkflow` ; les exemples l’importent sous le nom `dw`. |
+| `go.durable-workflow.com/sdk/workflow` | Opérations de workflow sûres pour la relecture, futures, groupes parallèles, sélection et `workflow.Context`. |
+| `go.durable-workflow.com/sdk/worker` | Le registre, le `Worker` géré, les utilitaires d’activité, le relecteur hors ligne et l’exécuteur de tests en processus. |
+| `go.durable-workflow.com/sdk/worker/interop` | Adaptateurs expérimentaux qui relisent des historiques enregistrés par un autre SDK. |
+| `go.durable-workflow.com/sdk/client` | Démarrage et sélection d’exécutions, description de celles-ci et envoi de signaux, de requêtes de lecture, de mises à jour, d’annulations et de terminaisons. Le client n’importe jamais le code du worker. |
 | `go.durable-workflow.com/sdk/payload` | `Codec` et l’interface `Protector` pour la protection des payloads. |
-| `go.durable-workflow.com/sdk/payloadcrypto` | Un module distinct avec un trousseau XChaCha20-Poly1305 pour `payload.Codec`. |
-| `go.durable-workflow.com/sdk/otel` | Un module distinct qui adapte un meter OpenTelemetry à `metrics.Recorder`. |
-| `go.durable-workflow.com/sdk/workflowtest` | Un module distinct qui démarre un serveur de développement isolé pour les tests. |
+| `go.durable-workflow.com/sdk/avro` | Le codec Avro `Value` partagé et sa correspondance avec les valeurs Go. |
+| `go.durable-workflow.com/sdk/metrics` | L’interface `Recorder`, `NoopRecorder` et les noms de métriques partagés. |
+| `go.durable-workflow.com/sdk/tracecontext` | L’ajout d’un trace parent W3C à une requête du client. |
 
-Le module principal ne dépend que de la bibliothèque standard de Go. Les
-payloads utilisent le format `Value` Avro partagé : un worker Go échange donc
-entrées et résultats avec les workers PHP, Python et Rust.
+Le module principal ne dépend que de la bibliothèque standard de Go. Ces
+modules distincts ont leurs propres versions :
+
+| Module | Dernière version | Contenu |
+| --- | --- | --- |
+| `go.durable-workflow.com/sdk/workflowtest` | `v0.2.0` | Démarre un serveur de développement isolé pour les tests. |
+| `go.durable-workflow.com/sdk/payloadcrypto` | `v0.1.0` | Un trousseau XChaCha20-Poly1305 pour `payload.Codec`. |
+| `go.durable-workflow.com/sdk/otel` | `v0.1.0` | Adapte un meter OpenTelemetry à `metrics.Recorder`. |
+| `go.durable-workflow.com/sdk/analyzer` | `v0.1.0` | L’analyseur vet `workflowcheck`, qui détecte le code de workflow incompatible avec la relecture. |
+| `go.durable-workflow.com/sdk/integrations/laravel` | `v0.11.0` | L’[intégration Laravel Go](#laravel-go). |
+
+Les payloads utilisent le format `Value` Avro partagé : un worker Go échange
+donc entrées et résultats avec les workers PHP, Python et Rust. Les structures
+sont encodées comme des tables indexées par leurs balises de structure `json`,
+avec les mêmes règles de champs que `encoding/json`. `avro.Marshal`,
+`avro.Unmarshal` et `avro.ValueOf` exposent la même correspondance.
 
 ## Installation {#install}
 
@@ -146,16 +159,22 @@ d’entrée. Les opérations durables sont des fonctions du paquet `workflow` :
 | Opération | Comportement |
 | --- | --- |
 | `workflow.CallActivity(ctx, ref, input)` | Planifie une activité distante et attend son résultat typé. |
-| `workflow.CallActivityWithOptions(ctx, ref, input, options)` | Définit la file d’attente, les délais et la politique de nouvelle tentative pour cet appel d’activité. |
+| `workflow.CallActivityWithOptions(ctx, ref, input, options)` | Définit la file d’attente, les délais, la politique de nouvelle tentative et la politique d’annulation pour cet appel d’activité. |
 | `workflow.CallChildWorkflow(ctx, ref, input)` | Démarre un workflow enfant dans la file du parent et attend son résultat typé. |
+| `workflow.CallChildWorkflowWithOptions(ctx, ref, input, options)` | Démarre un workflow enfant avec une politique d’annulation. Consultez [Annulation](#cancellation). |
 | `workflow.Sleep(ctx, duration)` | Attend sur un temporisateur durable. La durée est un nombre entier positif de secondes. |
 | `workflow.AwaitSignal(ctx, ref)` | Attend la prochaine entrée d’un signal. |
 | `workflow.AwaitCondition(ctx, options, predicate)` | Attend qu’un prédicat sur l’état du workflow soit vrai, avec un délai d’expiration facultatif. |
 | `workflow.SideEffect(ctx, callback)` | Enregistre une seule fois une valeur non déterministe et la réutilise lors de la relecture. |
+| `workflow.RandomInt64(ctx)`, `workflow.RandomUUID(ctx)` | Enregistre comme effet de bord un `int64` aléatoire ou un UUID version 4 en minuscules. |
 | `workflow.Patched(ctx, changeID)` | Rejoue une décision de patch enregistrée. L’activation progressive exige un serveur natif qui négocie le protocole 1.24. |
+| `workflow.DeprecatePatch(ctx, changeID)` | Conserve le marqueur de version à l’emplacement d’un patch après la suppression de l’ancienne branche. |
 | `workflow.ContinueAsNew(ctx, input)` | Clôt l’exécution et démarre une nouvelle exécution du même workflow sur la même file. |
+| `workflow.Parallel`, `workflow.All`, `workflow.Select` | Exécutent ensemble un groupe d’attentes durables. Consultez [Groupes parallèles et futures](#parallel-groups) et [Sélection du premier achèvement](#selection). |
 | `ctx.Now()` | Renvoie l’heure du workflow issue de la relecture. |
-| `workflow.WithValue(ctx, key, value)` | Associe une valeur propre au workflow, lisible par les gestionnaires de signal et de mise à jour. |
+| `ctx.Logger()` | Renvoie le `*slog.Logger` du worker avec l’identité de l’exécution et de la tâche. Il ignore les enregistrements pendant la relecture de l’historique. |
+| `workflow.WithValue(ctx, key, value)` | Associe une valeur propre au workflow, lisible par les gestionnaires de signal, de mise à jour et de requête de lecture. |
+| `ctx.ReadOnly()` | Renvoie un `workflow.ReadOnlyContext` avec la même horloge et les mêmes valeurs. |
 
 ```go
 package orders
@@ -185,11 +204,15 @@ Renvoyez immédiatement l’erreur de chaque opération durable. Le SDK s’en s
 pour suspendre le workflow sur l’opération et le reprendre à la tâche suivante.
 
 Le code de workflow doit respecter le déterminisme. Lisez l’heure avec
-`ctx.Now()`, générez les valeurs aléatoires dans `workflow.SideEffect` et
-effectuez les entrées/sorties dans des activités. Ne démarrez pas de
-goroutines, n’utilisez pas de canaux ni de `select` entre des opérations
-durables et ne lisez pas l’horloge système. Le worker gère les goroutines de
-chaque tâche de workflow et relit la tâche à froid à partir de l’historique.
+`ctx.Now()`, générez les valeurs aléatoires avec `workflow.RandomInt64`,
+`workflow.RandomUUID` ou `workflow.SideEffect`, et effectuez les
+entrées/sorties dans des activités. La relecture renvoie la valeur
+enregistrée, mais une tâche de workflow retentée avant sa validation peut en
+générer une nouvelle. Ne démarrez pas de goroutines, n’utilisez pas de canaux
+ni de `select` entre des opérations durables et ne lisez pas l’horloge
+système. Le worker gère les goroutines de chaque tâche de workflow et relit la
+tâche à froid à partir de l’historique. L’[analyseur `workflowcheck`](#workflowcheck)
+détecte les violations courantes.
 
 `AwaitCondition` prend une `Key` stable, une `Revision` qui change lorsque le
 comportement de relecture du prédicat change, et un `Timeout` facultatif en
@@ -214,7 +237,102 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 }
 ```
 
-Les groupes parallèles et la sélection de la première complétion sont partiellement pris en charge. Consultez [Pas encore pris en charge](#not-yet-supported) pour les limites restantes.
+## Groupes parallèles et futures {#parallel-groups}
+
+`workflow.Parallel` exécute les branches dans l’ordre où elles sont écrites
+jusqu’à leurs attentes durables, attend que chaque attente soit terminée, puis
+reprend les branches et renvoie leurs résultats dans le même ordre. Utilisez le
+contexte de branche transmis à chaque callback.
+
+```go
+results, err := workflow.Parallel(ctx,
+	func(ctx workflow.Context) (string, error) {
+		return workflow.CallActivity(ctx, ChargeCard, ChargeInput{OrderID: "1042"})
+	},
+	func(ctx workflow.Context) (string, error) {
+		return workflow.CallActivity(ctx, ChargeCard, ChargeInput{OrderID: "1043"})
+	},
+)
+```
+
+Chaque branche peut appeler une activité, attendre une fois sur un
+temporisateur, attendre une condition ou rendre la main immédiatement, et
+toutes les attentes d’un groupe doivent être du même type. Les nouvelles
+tentatives d’activité restent dans le groupe. Un échec définitif d’activité
+renvoie la première `*dw.ActivityError` enregistrée sans reprendre les autres
+branches.
+
+Un `*workflow.Future[T]` est une opération durable préparée dans l’exécution
+courante du workflow :
+
+- `workflow.PrepareActivity(ref, input)` et
+  `workflow.PrepareActivityWithOptions(ref, input, options)` figent un appel
+  d’activité.
+- `workflow.PrepareTimer(duration)` prépare un temporisateur durable avec les
+  mêmes règles que `Sleep`.
+- `future.Get(ctx)` lance l’opération et l’attend. Les appels suivants
+  renvoient le même résultat ou le même échec.
+- `workflow.All(ctx, futures...)` lance les futures en attente comme un seul
+  groupe et renvoie leurs résultats dans l’ordre des entrées. Les futures
+  doivent être tous des activités ou tous des temporisateurs. Un échec
+  définitif met fin au groupe et est conservé sur chaque future.
+
+```go
+first, err := workflow.PrepareActivity(ChargeCard, ChargeInput{OrderID: "1042"})
+if err != nil {
+	return "", err
+}
+second, err := workflow.PrepareActivity(ChargeCard, ChargeInput{OrderID: "1043"})
+if err != nil {
+	return "", err
+}
+charges, err := workflow.All(ctx, first, second)
+```
+
+Les groupes ne peuvent pas contenir de workflows enfants, mélanger les types
+ni être imbriqués. Un workflow qui utilise `Parallel` ou `All` ne peut pas
+avoir de gestionnaires de mise à jour ni recevoir d’annulation coopérative.
+
+## Sélection du premier achèvement {#selection}
+
+`workflow.Select(ctx, futures...)` lance ses futures ensemble et renvoie une
+`workflow.Selection` dès que le Server enregistre le premier à se terminer.
+Une nouvelle tentative d’activité laisse la sélection ouverte, et la relecture
+utilise le gagnant enregistré.
+
+```go
+charge, err := workflow.PrepareActivity(ChargeCard, ChargeInput{OrderID: input.OrderID})
+if err != nil {
+	return "", err
+}
+deadline := workflow.PrepareTimer(30 * time.Second)
+selection, err := workflow.Select(ctx, charge, deadline)
+if err != nil {
+	return "", err
+}
+if selection.Index() == 1 { // the timer won
+	if err := selection.CancelLosers(); err != nil {
+		return "", err
+	}
+	return "timed out", nil
+}
+return charge.Get(ctx)
+```
+
+`Index()` est la position du gagnant dans l’appel. Lisez le résultat ou
+l’échec du gagnant avec son propre `Get`. `Get` sur un future perdant renvoie
+`workflow.ErrSelectionLost`, marqué `Experimental:` car une version ultérieure
+pourrait lui permettre d’attendre l’issue du perdant. `CancelLosers()` annule
+les perdants encore ouverts ; un perdant déjà réglé conserve son issue.
+`Select` accepte des valeurs `workflow.Awaitable`, que seul
+`*workflow.Future` implémente : un même appel peut donc mélanger des types de
+résultat.
+
+`Select` accepte un future d’activité suivi d’un future de temporisateur ;
+les autres combinaisons renvoient une erreur avant tout démarrage. Il exige
+Native Server 3.49.0 ou une version ultérieure, qui annonce
+`activity_timer_selection`, et un workflow sans gestionnaires de mise à jour
+ni remise d’annulation coopérative.
 
 ## Activités {#activities}
 
@@ -247,7 +365,38 @@ func chargeCard(ctx context.Context, input ChargeInput) (string, error) {
   `worker.ErrActivityWorkerLost` lorsque le Server refuse la revendication du
   worker, `worker.ErrWorkerShutdown` lorsque le worker s’arrête, ou une
   `*worker.ActivityTimeoutError` avec le `Kind` du délai expiré.
-- **Nouvelles tentatives et délais.** Utilisez `workflow.CallActivityWithOptions(ctx, ref, input, options)` pour définir la file d’attente, les délais et la politique de nouvelle tentative. Les délais et les intervalles entre les tentatives sont exprimés en secondes entières.
+- **Identité de la tentative.** `worker.ActivityInfoFromContext(ctx)` renvoie
+  le `TaskID`, l’`ExecutionID` (partagé par les nouvelles tentatives),
+  l’`AttemptID`, l’`AttemptNumber`, le `RunID` et le `WorkerID` de la
+  tentative en cours. `worker.ActivityLogger(ctx)` renvoie un logger portant
+  cette identité.
+- **Progression.** `worker.ActivityProgress` comporte les champs facultatifs
+  `Message`, `Current`, `Total`, `Unit` et un objet ou tableau JSON `Details`.
+  Une valeur zéro enregistre un battement de cœur sans progression.
+
+Définissez le routage, les délais et les nouvelles tentatives d’un appel avec
+`workflow.CallActivityWithOptions` ou `workflow.PrepareActivityWithOptions` :
+
+```go
+receipt, err := workflow.CallActivityWithOptions(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID},
+	workflow.ActivityOptions{
+		TaskQueue:              "payments",
+		StartToCloseTimeout:    30 * time.Second,
+		ScheduleToCloseTimeout: 10 * time.Minute,
+		RetryPolicy: &workflow.ActivityRetryPolicy{
+			MaxAttempts:            5,
+			Backoff:                []time.Duration{1 * time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second},
+			NonRetryableErrorTypes: []string{"CardDeclined"},
+		},
+	})
+```
+
+`ActivityOptions` comporte aussi `ScheduleToStartTimeout`, `HeartbeatTimeout`
+et `CancellationPolicy`. Un `TaskQueue` vide utilise la file du workflow, un
+délai nul laisse cette échéance au Server, et les délais et entrées de backoff
+non nuls doivent être des secondes entières. `MaxAttempts` compte toutes les
+tentatives, et zéro signifie une seule. [Options d’activité selon le SDK](./activity-options.md)
+fait correspondre chaque champ aux autres SDK.
 
 ## Enregistrer et exécuter un worker {#worker}
 
@@ -318,21 +467,34 @@ précédentes s’exécutent : les gestionnaires d’activité doivent donc pouv
 annuler avec `worker.ErrWorkerShutdown`, attend leurs rapports, puis se
 désenregistre. Un worker ne s’exécute qu’une seule fois.
 
-`Config` accepte aussi `Namespace` (par défaut `default`), un
-`HTTPClient`, un `Logger` (`*slog.Logger`), un recorder `Metrics` et
-`WorkflowWarningAfter`, qui journalise un avertissement lorsque le code de
-workflow s’exécute plus de cinq secondes sans atteindre une opération durable.
+`Config` accepte aussi :
+
+| Champ | Rôle |
+| --- | --- |
+| `Namespace` | L’espace de noms, `default` s’il est vide. |
+| `HTTPClient` | Remplace le transport HTTP et la gestion des redirections. |
+| `PollTimeout` | Durée pendant laquelle le Server peut garder une interrogation ouverte. Zéro utilise une seconde, une valeur négative demande une interrogation immédiate, et les autres valeurs sont des secondes entières jusqu’à une minute. |
+| `Logger`, `Metrics` | Un `*slog.Logger` et un [`metrics.Recorder`](#metrics). |
+| `WorkflowWarningAfter` | Journalise un avertissement lorsque le code de workflow s’exécute plus longtemps que cette durée sans atteindre une opération durable. La valeur par défaut est de cinq secondes. |
+| `WorkflowDebugger` | Supprime ces avertissements pendant que vous exécutez pas à pas le code de workflow. Les échéances de bail s’appliquent toujours. |
+| `SupportedPatchIDs` | Les modifications progressives que ce worker peut relire. Nil laisse la négociation des patchs progressifs désactivée. |
+| `OnRegistered` | Appelé avec les noms de workflows et d’activités enregistrés une fois que le Server a confirmé l’enregistrement. |
+| `PayloadCodec` | Ouvre les entrées protégées et scelle les nouveaux payloads. Consultez [Protection des payloads](#payload-protection). |
+| `StartWorkflowTrace` | Reçoit le contexte de trace de chaque réclamation de workflow. Consultez [Traçage](#tracing). |
 
 Réutiliser un `WorkerID` remplace la barrière de l’incarnation précédente
 dans le même espace de noms. Pour les scripts et les tests,
 `worker.Register` renvoie une `Registration` dont les méthodes
-`RunOneWorkflow`, `RunOneActivity` et `RunOneQuery` traitent chacune une
-tâche, et `Deregister` la libère.
+`RunOneWorkflow`, `RunOneActivity`, `RunOneQuery` et
+`RunOneUpdateValidation` traitent chacune une tâche, et `Deregister` la
+libère. `Registry.HandlerTypes` et `Registry.ActivityTypes` listent les noms
+annoncés par un registre, alias compris.
 
 Utilisez `worker.RegisterWorkflowWithOptions` avec
 `WorkflowRegistrationOptions{Revision: ...}` pour attribuer à un workflow
 une révision de relecture définie par l’auteur. Les mêmes options portent
-`Aliases`. Conservez la révision
+`Aliases`, et `worker.RegisterActivityWithOptions` accepte
+`ActivityRegistrationOptions{Aliases: ...}`. Conservez la révision
 lorsqu’un build équivalent déplace ou recompile le workflow, et changez-la
 après une modification volontaire de son comportement de relecture.
 
@@ -366,6 +528,40 @@ Pour démarrer un workflow par son nom, par exemple un workflow enregistré par
 un autre SDK, utilisez `sdk.StartNamed(ctx, name, options, arguments...)`, qui
 renvoie un `*client.Handle[any]`.
 
+Pour cibler une exécution que vous n’avez pas démarrée dans ce processus,
+sélectionnez-la :
+
+```go
+handle, err := client.SelectWorkflow[string](ctx, sdk, "order-1042")
+if err != nil {
+	return err
+}
+description, err := handle.Describe(ctx)
+if err != nil {
+	return err
+}
+if description.Status == dw.RunStatusWaiting {
+	// the run is open and waiting
+}
+```
+
+`client.SelectWorkflow` résout l’exécution courante du workflow en une seule
+requête. Un workflow inconnu renvoie une `*client.Error` dont le `Code` vaut
+`instance_not_found`. Le handle conserve cette exécution : appelez de nouveau
+`SelectWorkflow` pour suivre un continue-as-new.
+`client.SelectRun(sdk, workflowID, runID)` associe sans requête des
+identifiants que vous connaissez déjà.
+
+`Handle.Describe` lit le statut d’une exécution sans attendre sa clôture. La
+`client.Description` comporte `WorkflowID`, `RunID`, `WorkflowType`,
+`TaskQueue`, `Status`, `ClosedReason`, `Closed` et `CurrentRun`. `Status` est
+un `dw.RunStatus` (`RunStatusPending`, `RunStatusRunning`, `RunStatusWaiting`,
+`RunStatusCompleted`, `RunStatusFailed`, `RunStatusCancelled`,
+`RunStatusTerminated`), et `ClosedReason` est un `dw.ClosedReason`
+(`ClosedReasonCompleted`, `ClosedReasonContinued`, `ClosedReasonFailed`,
+`ClosedReasonTimedOut`, `ClosedReasonCancelled`, `ClosedReasonTerminated`).
+Un Server plus récent peut signaler une valeur que cette version ne nomme pas.
+
 ## Signaux {#signals}
 
 Déclarez un signal sur son workflow avec `worker.RegisterSignal` pour que le
@@ -379,6 +575,43 @@ Dans le code de workflow, `workflow.AwaitSignal` renvoie directement la
 prochaine entrée. Un gestionnaire de signal enregistré pour une attente
 `AwaitCondition` s’exécute de manière synchrone avec les valeurs du workflow
 et ne peut pas lancer d’opérations durables.
+
+Pour qu’un signal puisse être retenté sans risque après une issue incertaine,
+attribuez-lui une clé de requête.
+`client.SignalWithRequestID(ctx, handle, ref, input, requestID)` renvoie un
+`client.SignalReceipt` avec le `CommandID`, et `Retained` vaut true lorsque le
+Server a renvoyé le reçu d’une soumission antérieure portant la même clé. Le
+Server doit conserver les clés de requête des commandes ;
+`sdk.SupportsCommandRequestKeys(ctx)` le vérifie, et sans cette prise en charge
+l’appel renvoie une `*client.Error` dont le `Code` vaut
+`command_request_keys_unavailable`.
+
+Lorsque la nouvelle tentative peut avoir lieu dans un autre processus,
+préparez le signal une seule fois et enregistrez-le :
+
+```go
+prepared, err := client.PrepareSignal(handle, Approve, Approval{Approved: true}, "approve-1042")
+if err != nil {
+	return err
+}
+saved, err := json.Marshal(prepared) // store this before the first Submit
+if err != nil {
+	return err
+}
+
+var restored client.PreparedSignal
+if err := json.Unmarshal(saved, &restored); err != nil {
+	return err
+}
+receipt, err := restored.Submit(ctx, sdk)
+```
+
+La valeur enregistrée conserve la destination, la clé de requête et l’entrée
+encodée, mais pas les identifiants. `Submit` l’envoie au Server et à l’espace
+de noms d’origine avec le jeton actuel du client. Avec la
+[protection des payloads](#payload-protection), un signal avec clé doit être
+préparé : `SignalWithRequestID` renvoie `client.ErrPreparedCommandRequired`,
+afin que chaque nouvelle tentative envoie le texte chiffré d’origine.
 
 ## Requêtes de lecture {#queries}
 
@@ -435,12 +668,39 @@ l’autre. Définissez `UpdateOptions.RequestID` pour le choisir vous-même.
 `Result` lit le résultat sans soumettre à nouveau la mise à jour, y compris
 après un continue-as-new de l’exécution.
 
+`client.PrepareUpdate(handle, ref, input, options)` renvoie un
+`client.PreparedUpdate[Out]` que vous pouvez enregistrer en JSON et soumettre
+plus tard avec `Submit`, comme un signal préparé. Avec la protection des
+payloads, les mises à jour doivent être préparées, et `StartUpdate` renvoie
+`client.ErrPreparedCommandRequired`.
+
 Si une requête échoue, `*client.UpdateRequestError` conserve le `RequestID`
 afin que vous puissiez retenter la même soumission. Une mise à jour en échec
 renvoie `*client.UpdateFailedError` avec `FailureID` et `FailureMessage`.
 Lorsque le worker ne parvient pas à décoder l’entrée d’une nouvelle mise à
 jour, il fait échouer cette mise à jour avec `update_argument_decode_failed`
 avant d’appeler le gestionnaire, et l’exécution continue.
+
+Pour refuser une mise à jour avant son admission, enregistrez un validateur à
+côté de son gestionnaire :
+
+```go
+err := worker.RegisterUpdateValidator(&registry, ProcessOrder, SetNote,
+	func(ctx workflow.ReadOnlyContext, input Note) error {
+		if input.Text == "" {
+			return errors.New("note text is required")
+		}
+		return nil
+	})
+```
+
+Le validateur reçoit un `workflow.ReadOnlyContext` avec l’horloge et les
+valeurs du workflow issues de la relecture. Le Server n’admet la mise à jour
+qu’après que le validateur a renvoyé nil ; une erreur la refuse et le
+gestionnaire ne s’exécute pas. Un worker doté de validateurs refuse de
+s’enregistrer, avec `update_validation_tasks_unavailable`, sauf si le Server
+annonce les tâches de validation des mises à jour. Il exécute une validation
+à la fois.
 
 ## Annulation {#cancellation}
 
@@ -462,10 +722,27 @@ exécute aussi des activités a également besoin de
 `activity_cancellation_acknowledgement`. Dans le code de workflow, une attente
 durable sur une activité, un workflow enfant, une condition, un temporisateur
 ou un signal renvoie alors une `*workflow.CancellationError`. Effectuez le
-nettoyage nécessaire et renvoyez cette erreur. Définissez `CancellationPolicy`
-dans `workflow.ActivityOptions` ou `workflow.ChildWorkflowOptions` pour choisir
-si le workflow attend l’arrêt de l’activité ou de l’enfant. Les activités
+nettoyage nécessaire et renvoyez cette erreur. La `CancellationError` porte
+le `RequestID`, la `Reason`, `RequestedAt` et `CleanupDeadline`. Les activités
 observent l’annulation via `worker.ErrActivityCancelled`.
+
+Choisissez ce qu’il advient d’une activité ou d’un workflow enfant que le
+workflow attend lorsqu’il est annulé :
+
+| Politique | Activité (`ActivityOptions.CancellationPolicy`) | Enfant (`ChildWorkflowOptions.CancellationPolicy`) |
+| --- | --- | --- |
+| Lui demander de s’arrêter et continuer aussitôt | `workflow.ActivityCancellationTryCancel` | `workflow.ChildCancellationTryCancel` |
+| Attendre son arrêt | `workflow.ActivityCancellationWaitForStop` | `workflow.ChildCancellationWaitForCompletion` |
+| Le laisser s’exécuter | `workflow.ActivityCancellationAbandon`, qui exige un `ScheduleToCloseTimeout` fini | `workflow.ChildCancellationAbandon` |
+
+Une politique d’activité vide utilise la valeur par défaut du Server. Une
+politique d’enfant vide laisse l’enfant s’exécuter, comme le fait
+`CallChildWorkflow`.
+
+```go
+result, err := workflow.CallChildWorkflowWithOptions(ctx, ProcessOrder, OrderInput{OrderID: "1042"},
+	workflow.ChildWorkflowOptions{CancellationPolicy: workflow.ChildCancellationWaitForCompletion})
+```
 
 Pour arrêter une exécution immédiatement et sans nettoyage, forcez son arrêt :
 
@@ -488,11 +765,16 @@ n’est plus l’exécution courante avec `historical_run_command_rejected`.
   processus. `NonRetryable` est respecté à n’importe quel niveau d’une chaîne
   d’enveloppement. Les autres erreurs sont signalées avec le type
   `GoActivityFailure`.
-- **Résultats d’activité.** Dans le code du workflow, utilisez `errors.As` pour lire un échec définitif ou un dépassement de délai enregistré sous la forme d’une `*dw.ActivityError`. Pour une erreur applicative, `Cause` contient le type portable, le message, l’indicateur de nouvelle tentative et les détails décodés. Un dépassement de délai renseigne `TimeoutKind` et laisse `Cause` à `nil`. Pour une erreur applicative, utilisez `errors.As` avec une cible de type `*dw.ApplicationError`.
+- **Résultats d’activité.** Dans le code du workflow, utilisez `errors.As` pour lire un échec définitif ou un dépassement de délai enregistré sous la forme d’une `*dw.ActivityError`. Pour une erreur applicative, `Cause` contient le type portable, le message, l’indicateur de nouvelle tentative et les détails décodés, et `Causes` liste les causes portables enregistrées (`Type` et `Message`), en commençant par la cause immédiate. Un dépassement de délai renseigne `TimeoutKind` et `TimeoutMessage` et laisse `Cause` à `nil`. `TimeoutKind` est un `dw.TimeoutKind`, comme `dw.TimeoutStartToClose`, `dw.TimeoutScheduleToStart`, `dw.TimeoutScheduleToClose` ou `dw.TimeoutHeartbeat`. Pour une erreur applicative, utilisez `errors.As` avec une cible de type `*dw.ApplicationError`, ou `dw.IsApplicationErrorType(err, "CardDeclined")` pour en comparer le type.
+- **Résultats de workflow enfant.** Un enfant clos sans avoir abouti renvoie
+  une `*dw.ChildWorkflowError` avec le `WorkflowType`, l’`InstanceID` et le
+  `RunID` de l’enfant, un `dw.ClosedReason` et, dans `Cause`, l’échec
+  applicatif lorsque l’enfant en a enregistré un.
 - **Erreurs de workflow.** Une erreur renvoyée par un workflow fait échouer
-  l’exécution. Une `*dw.ApplicationError` présente à n’importe quel niveau de
-  la chaîne d’enveloppement fournit le type, le message, la décision de
-  nouvelle tentative et les détails de l’échec. Toute autre erreur fait
+  l’exécution. La `*dw.ApplicationError` la plus interne de la chaîne
+  d’enveloppement fournit le type, le message et les détails de l’échec, et
+  une décision `NonRetryable` présente à n’importe quel niveau de la chaîne
+  est conservée. Toute autre erreur fait
   échouer l’exécution avec le type `GoWorkflowFailure` et le texte de
   l’erreur. Une panique ou une divergence de relecture fait échouer la tâche
   de workflow, et non l’exécution : l’exécution reste ouverte et un worker
@@ -512,6 +794,107 @@ n’est plus l’exécution courante avec `historical_run_command_rejected`.
   terminée avec succès.
 - **Erreurs d’enregistrement.** `*worker.RegistrationError` nomme les sites
   d’enregistrement en conflit.
+
+## Protection des payloads {#payload-protection}
+
+La protection des payloads scelle les valeurs métier avec des clés que votre
+application détient : le Server et ses opérateurs ne stockent que du texte
+chiffré. Définissez le même `payload.Codec` dans `client.Config.PayloadCodec`
+et `worker.Config.PayloadCodec`, avec l’espace de noms écrit exactement comme
+il est enregistré sur le Server :
+
+```go
+keyring, err := payloadcrypto.NewKeyring("2026-12", []payloadcrypto.Key{
+	{ID: "2026-06", Bytes: previousKey},
+	{ID: "2026-12", Bytes: currentKey},
+})
+if err != nil {
+	return err
+}
+codec := payload.Codec{Protector: keyring}
+
+sdk, err := client.New(client.Config{
+	Endpoint:     os.Getenv("DURABLE_WORKFLOW_SERVER_URL"),
+	Token:        os.Getenv("DURABLE_WORKFLOW_AUTH_TOKEN"),
+	Namespace:    "payments",
+	PayloadCodec: codec,
+})
+if err != nil {
+	return err
+}
+w := worker.New(&registry, worker.Config{
+	Endpoint:     os.Getenv("DURABLE_WORKFLOW_SERVER_URL"),
+	Token:        os.Getenv("DURABLE_WORKFLOW_AUTH_TOKEN"),
+	Namespace:    "payments",
+	TaskQueue:    "payments",
+	WorkerID:     "payments-worker-1",
+	PayloadCodec: codec,
+})
+```
+
+- **Clés.** Le module `payloadcrypto` (`v0.1.0`) fournit un `Keyring`
+  XChaCha20-Poly1305. Chaque `payloadcrypto.Key` possède un `ID` stable (1 à
+  128 lettres, chiffres, `.`, `_`, `:` ou `-`) et 32 `Bytes` de clé issus de
+  votre stockage de secrets. `NewKeyring(writerID, keys)` scelle les nouvelles
+  valeurs avec la clé d’écriture et ouvre les valeurs scellées avec n’importe
+  quelle clé du trousseau. Un identifiant d’écriture vide produit un trousseau
+  en lecture seule.
+- **Rotation.** Construisez un nouveau trousseau avec les anciennes clés et un
+  nouvel identifiant d’écriture, et conservez les anciennes clés tant qu’un
+  historique conservé les utilise encore.
+- **Migration.** `Codec.AllowPlainRead` lit aussi les trames Avro ordinaires
+  pendant que les exécutions existantes passent à la protection. Les écritures
+  avec un `Protector` sont toujours protégées.
+- **Votre propre protecteur.** `payload.Protector` a des méthodes `Seal` et
+  `Open` sur des trames `avro.ProtectedValue`. `payload.Context` lie chaque
+  payload à son espace de noms et à une `payload.Boundary`, comme
+  `payload.ActivityInput`, et `Context.AssociatedData(keyID)` renvoie les
+  octets authentifiés. Les échecs correspondent à `payload.ErrKeyUnavailable`,
+  `ErrAuthenticationFailed`, `ErrProtectionRequired` et aux autres erreurs de
+  `payload`.
+- **Commandes.** Les signaux avec clé et toutes les mises à jour doivent être
+  préparés, comme décrit dans [Signaux](#signals) et [Mises à jour](#updates),
+  afin qu’une nouvelle tentative envoie le texte chiffré d’origine. Un worker
+  doté de gestionnaires de signal, de mise à jour ou de requête de lecture
+  vérifie, avant de s’enregistrer, que le Server prend en charge les signaux,
+  mises à jour et requêtes de lecture protégés.
+
+Le protecteur s’exécute simultanément sur les slots du worker : il doit donc
+pouvoir être utilisé de façon concurrente. Consultez
+[Protéger les charges utiles en mode service](./payload-protection.md) pour
+savoir ce que couvre la protection et comment effectuer une rotation des clés
+entre SDK.
+
+## Stockage externe des payloads {#external-payload-storage}
+
+Lorsqu’un espace de noms dispose d’un stockage externe des payloads, le Server
+conserve les gros payloads dans son stockage objet et l’historique contient
+une référence. Les workers Go et `Handle.Result` résolvent les références et
+vérifient leur taille et leur empreinte avant le décodage. Avec un
+`Protector`, les workers placent dans le stockage externe les résultats
+protégés d’activités et de workflows qui dépassent le seuil de l’espace de
+noms.
+
+Un client ne stocke une entrée que si vous le demandez. Appelez `Offload` sur
+un signal ou une mise à jour préparés avant le premier `Submit`, et
+enregistrez la valeur renvoyée pour chaque nouvelle tentative :
+
+```go
+prepared, err := client.PrepareSignal(handle, Approve, Approval{Approved: true}, "approve-1042")
+if err != nil {
+	return err
+}
+prepared, err = prepared.Offload(ctx, sdk)
+if err != nil {
+	return err
+}
+receipt, err := prepared.Submit(ctx, sdk)
+```
+
+Les entrées de `Start`, `Signal`, `Query` et des mises à jour ne sont pas
+déchargées automatiquement. Pour une relecture hors ligne, transmettez les
+octets stockés dans `ReplayOptions.ExternalPayloads`, indexés par identifiant
+de référence ; la relecture n’effectue aucune requête réseau.
 
 ## Relecture {#replay}
 
@@ -535,9 +918,30 @@ if err := worker.ReplayDirectory(ctx, &registry, root.FS()); err != nil {
 }
 ```
 
-`worker.ReplayExport` relit un export d’historique natif. Le relecteur hors
-ligne utilise le même comparateur de commandes et le même registre que le
-worker actif, et `ReplayOptions.MaxBundleBytes` limite la taille de l’export.
+`worker.ReplayExport` relit un export d’historique natif, et
+`worker.ReplayContinuation` relit une exécution continuée en la confrontant à
+l’entrée enregistrée de son successeur. Le relecteur hors ligne utilise le
+même comparateur de commandes et le même registre que le worker actif, et
+s’exécute avec une échéance de 30 secondes lorsque `ctx` n’en a pas.
+
+`ReplayExportWithOptions`, `ReplayDirectoryWithOptions` et
+`ReplayContinuationWithOptions` acceptent un `worker.ReplayOptions` :
+
+| Champ | Rôle |
+| --- | --- |
+| `MaxBundleBytes` | La taille maximale d’export acceptée, 64 Mio si zéro. Un export plus volumineux renvoie `*worker.ExportTooLarge`. |
+| `SigningKey` | Exige une signature valide sur les exports portables. |
+| `PayloadCodec`, `PayloadNamespace` | Ouvrent les payloads protégés. Fournissez l’espace de noms depuis une configuration de confiance, par exemple avec un trousseau `payloadcrypto` en lecture seule. |
+| `ExternalPayloads` | Les octets stockés des payloads référencés, indexés par identifiant de référence. |
+| `ConditionBindings` | Associent une condition enregistrée par un autre SDK à un prédicat Go. |
+
+Le paquet expérimental `worker/interop` relit des historiques enregistrés par
+un autre SDK pendant le portage d’un workflow vers Go :
+`interop.ReplayActivity` et `interop.ReplayChildWorkflow` font correspondre
+des arguments Avro positionnels, `interop.RecordedVersion` lit un marqueur de
+version enregistré, et `interop.ConditionBinding` remplit
+`ReplayOptions.ConditionBindings`. Ne les utilisez que dans des workflows
+enregistrés pour la relecture hors ligne.
 
 ## Métriques et journalisation {#metrics}
 
@@ -559,18 +963,97 @@ client et du worker, ainsi que les histogrammes en secondes :
 Les routes sont des modèles bornés, comme
 `/workflows/{workflow_id}/runs/{run_id}`. Limitez le nombre de noms de files
 de tâches pour maîtriser la cardinalité des étiquettes. Laissez `Metrics` à
-nil pour désactiver l’enregistrement. Le module `otel` fournit `NewRecorder`
-pour un meter OpenTelemetry.
+nil pour désactiver l’enregistrement. Le paquet `metrics` exporte les noms
+sous forme de constantes, comme `metrics.WorkerTasks`. Intégrez
+`metrics.NoopRecorder` pour n’implémenter que les méthodes nécessaires. Un
+recorder doit pouvoir être utilisé de façon concurrente.
+
+Le module `otel` (`v0.1.0`) transmet les mêmes instruments à un meter
+OpenTelemetry :
+
+```go
+recorder, err := dwotel.NewRecorder(provider.Meter("durable-workflow"))
+if err != nil {
+	return err
+}
+clientConfig.Metrics = recorder
+workerConfig.Metrics = recorder
+```
+
+L’exemple importe `go.durable-workflow.com/sdk/otel` sous le nom `dwotel`.
 
 Le client et le worker acceptent un `*slog.Logger`. Les journaux d’échec de
 tâche du worker contiennent l’identité de la tâche et un code d’échec typé,
 mais pas le texte de l’erreur, qui pourrait contenir des valeurs de payload.
+Utilisez `ctx.Logger()` dans le code de workflow et des gestionnaires, et
+`worker.ActivityLogger(ctx)` dans les activités.
+
+## Traçage {#tracing}
+
+Pour relier une requête du client à la trace de votre application, associez un
+trace parent W3C à son contexte :
+
+```go
+ctx = tracecontext.WithTraceParent(ctx, "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01")
+handle, err := client.Start(ctx, sdk, ProcessOrder, options, input)
+```
+
+Le client envoie un trace parent de version 00 avec les démarrages, signaux,
+mises à jour et demandes d’annulation lorsque le contexte de trace est activé
+sur Native Server (`DW_OBSERVABILITY_CONTEXT_ENABLED=true`). Native 3.40.0 a
+ajouté les démarrages, signaux et mises à jour, et 3.41.0 l’annulation. Une
+valeur invalide efface le parent. `tracecontext.TraceParent(ctx)` le relit, et
+`tracecontext.ValidTraceParent` en vérifie un.
+
+Lorsque le Server fournit un contexte de trace, `worker.ActivityLogger(ctx)`
+ajoute `trace_id` et `trace_parent_span_id` à partir du contexte de démarrage
+de l’exécution, et les journaux des workflows en cours portent les mêmes
+identifiants. Pour créer des spans de tâches de workflow avec votre propre
+traceur, définissez `worker.Config.StartWorkflowTrace`. Ce hook reçoit un
+`worker.WorkflowTrace` avec le `TraceParent` de l’exécution et le
+`CommandTraceParent` du signal, de la mise à jour ou de l’annulation qui a
+réveillé la tâche, et peut renvoyer une fonction qui termine le span. Le hook
+est marqué `Experimental:` car des spans de tâches intégrés pourraient le
+remplacer.
+
+## Tester des workflows en processus {#in-process-tests}
+
+`worker.RunWorkflowInProcess` exécute un workflow avec le moteur de relecture
+du worker, une horloge virtuelle et les simulations d’activité de votre
+registre. Les temporisateurs sautent directement à leur heure planifiée, et
+l’exécution renvoie un historique que vous pouvez relire :
+
+```go
+var registry worker.Registry
+if err := worker.RegisterWorkflow(&registry, ProcessOrder, processOrder); err != nil {
+	t.Fatal(err)
+}
+if err := worker.RegisterActivity(&registry, ChargeCard, fakeCharge); err != nil {
+	t.Fatal(err)
+}
+start := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+run, err := worker.RunWorkflowInProcess(t.Context(), &registry, ProcessOrder, OrderInput{OrderID: "1042"}, start)
+if err != nil {
+	t.Fatal(err)
+}
+if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
+	t.Fatal(err)
+}
+```
+
+`run.Result` est le résultat typé. Lorsque le workflow renvoie une erreur,
+l’appel la renvoie avec l’historique de l’exécution en échec. Il prend en
+charge les activités réussies avec les options par défaut et les
+temporisateurs séquentiels. Une simulation manquante ou en échec, ou une autre
+commande, renvoie une erreur avec l’historique enregistré jusque-là. Donnez à
+chaque test parallèle son propre `Registry`.
 
 ## Tester avec un serveur de développement {#testing}
 
-Le module `workflowtest` démarre pour chaque test un serveur de développement
-`dw` isolé et de version fixée, avec un port de bouclage libre, ses propres
-données SQLite et un nouveau jeton :
+Le module `workflowtest` (`v0.2.0`) démarre pour chaque test un serveur de
+développement `dw` isolé, avec un port de bouclage libre, ses propres données
+SQLite et un nouveau jeton. Au premier usage, il télécharge et vérifie la CLI
+2.17.0 épinglée, dont le serveur intègre Native Server 3.53.0 :
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -580,6 +1063,51 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 `server.ExportHistory(ctx, workflowID, runID)` capture une exécution sous
 forme d’export d’historique pour `worker.ReplayExport`.
 
+## Vérifier le code de workflow avec workflowcheck {#workflowcheck}
+
+Le module `analyzer` (`v0.1.0`) fournit `workflowcheck`, un analyseur
+`go vet` qui détecte le code de workflow incompatible avec la relecture.
+Compilez-le, puis exécutez-le sur vos paquets de workflows :
+
+```sh
+go install go.durable-workflow.com/sdk/analyzer/cmd/workflowcheck@v0.1.0
+go vet -vettool="$(go env GOPATH)/bin/workflowcheck" ./workflows/...
+```
+
+Il vérifie les fonctions dont le premier paramètre est un `workflow.Context`
+ou un `workflow.ReadOnlyContext`, ainsi que les appels qu’elles effectuent
+dans le paquet, à la recherche de lectures de l’horloge système, de valeurs
+aléatoires, d’itérations sur des maps, de goroutines et de canaux, et
+d’entrées/sorties courantes sur le système de fichiers, HTTP et les bases de
+données. Il signale aussi les opérations durables dans les gestionnaires en
+lecture seule, les prédicats de condition et les callbacks de `SideEffect`.
+Un paquet sans fonction de workflow produit un diagnostic, de sorte qu’une
+mauvaise sélection de paquets est visible en CI. Le code atteint par un
+dispatch dynamique ou dans un autre paquet nécessite toujours une revue et des
+tests de relecture. `analyzer.WorkflowCheck` est l’`*analysis.Analyzer` à
+utiliser dans votre propre driver.
+
+## Stabilité de l’API {#api-stability}
+
+L’API est figée pour la v1. Les identifiants exportés conservent leur sens,
+sauf ceux dont la documentation contient un paragraphe `Experimental:`, qui
+peuvent changer dans une version mineure :
+
+- le paquet `worker/interop`
+- `workflow.ErrSelectionLost`
+- `worker.Config.StartWorkflowTrace` et `worker.WorkflowTrace`
+- `worker.ShapeMismatch.ConformanceReport` et `worker.ShapeMismatchReport`
+
+Les options forment une seule structure, et les opérations qui n’en ont
+généralement pas besoin ont une forme courte et une forme `WithOptions`. Les
+durées sont des `time.Duration`. Les valeurs du Server issues d’un ensemble
+fermé sont des chaînes typées avec des constantes : `dw.RunStatus`,
+`dw.ClosedReason` et `dw.TimeoutKind`. `metrics.Recorder` et
+`payload.Protector` ne recevront pas de nouvelles méthodes ; les capacités
+ultérieures arriveront sous forme d’interfaces facultatives.
+[Passer à la v1](https://github.com/durable-workflow/sdk-go/blob/v0.35.0/docs/upgrading-to-v1.md)
+liste tous les changements depuis la v0.33.
+
 ## Pas encore pris en charge {#not-yet-supported}
 
 La préversion ne fournit pas encore :
@@ -587,7 +1115,7 @@ La préversion ne fournit pas encore :
 - les groupes parallèles de workflows enfants, ni les groupes mixtes ou
   imbriqués. `workflow.Parallel` regroupe des activités, des temporisateurs ou
   des attentes de condition d’un seul type, et `workflow.All` regroupe des
-  activités préparées.
+  activités préparées ou des temporisateurs préparés.
 - la sélection de la première complétion autre qu’un future d’activité contre
   un future de temporisateur dans `workflow.Select`
 - les groupes parallèles ou la sélection dans un workflow qui a des
@@ -600,7 +1128,8 @@ La préversion ne fournit pas encore :
 - les opérations de service entre espaces de noms
 - les opérations de liste, de redrive et d’utilisation des versions dans le
   client
-- le déchargement automatique vers un stockage externe des payloads. Appelez
+- le déchargement automatique des entrées du client vers un stockage externe
+  des payloads. Appelez
   `Offload` sur un signal ou une mise à jour préparés pour stocker son entrée.
 - les spans de traçage intégrés pour les tâches et les tentatives.
   `Config.StartWorkflowTrace` transmet le contexte de trace de la
@@ -613,13 +1142,13 @@ branche principale du SDK.
 
 ## Intégration Laravel Go {#laravel-go}
 
-La [version préliminaire de l’intégration Laravel Go](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.10.0) connecte une application Laravel Go à Durable Workflow. Elle nécessite Go 1.27 ou une version ultérieure. Créez une application, prévisualisez les modifications de l’installateur, puis appliquez-les.
+La [version préliminaire de l’intégration Laravel Go](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.11.0) connecte une application Laravel Go à Durable Workflow. Elle nécessite Go 1.27 ou une version ultérieure. Créez une application, prévisualisez les modifications de l’installateur, puis appliquez-les.
 
 ```sh
 laravel new --go my-app
 cd my-app
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.10.0 --dry-run
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.10.0
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.11.0 --dry-run
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.11.0
 ```
 
 L’installateur enregistre le paquet et crée une fonction `durable.Register` pour vos workflows et activités. Ajoutez-y vos gestionnaires et [configurez la base de données de l’application Laravel](https://laravel.com/go/docs/installation#databases-and-migrations). Démarrez le serveur local Durable Workflow dans un terminal.
@@ -634,11 +1163,11 @@ Dans un second terminal, démarrez Laravel depuis le répertoire de l’applicat
 laravel dev
 ```
 
-L’intégration lit les [variables d’environnement communes aux SDK](./sdk-environment.md). Laravel démarre le worker et le recharge lorsque le code Go change. À l’arrêt, le worker cesse d’interroger la file et laisse aux tâches en cours le temps de se terminer. La file de tâches par défaut est `default`. Consultez la [configuration manuelle](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.10.0/integrations/laravel#manual-setup) et l’[exemple d’approbation](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.10.0/integrations/laravel/examples/approval) pour les identifiants locaux, l’initialisation personnalisée et les gestionnaires de requêtes.
+L’intégration lit les [variables d’environnement communes aux SDK](./sdk-environment.md). Laravel démarre le worker et le recharge lorsque le code Go change. À l’arrêt, le worker cesse d’interroger la file et laisse aux tâches en cours le temps de se terminer. La file de tâches par défaut est `default`. Consultez la [configuration manuelle](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.11.0/integrations/laravel#manual-setup) et l’[exemple d’approbation](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.11.0/integrations/laravel/examples/approval) pour les identifiants locaux, l’initialisation personnalisée et les gestionnaires de requêtes.
 
-Utilisez un lien de signal signé pour les demandes d’approbation envoyées par e-mail. L’ouverture du lien affiche un formulaire de confirmation. Si le formulaire est envoyé plusieurs fois, un seul signal est enregistré pour l’exécution sélectionnée. [Liens de signal signés](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.10.0/integrations/laravel/README.md#signed-signal-links)
+Utilisez un lien de signal signé pour les demandes d’approbation envoyées par e-mail. L’ouverture du lien affiche un formulaire de confirmation. Si le formulaire est envoyé plusieurs fois, un seul signal est enregistré pour l’exécution sélectionnée. [Liens de signal signés](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.11.0/integrations/laravel/README.md#signed-signal-links)
 
-## Pour aller plus loin
+## Pour aller plus loin {#further-reading}
 
 - [Site du SDK Go](https://go.durable-workflow.com/)
 - [Code source et README du SDK Go](https://github.com/durable-workflow/sdk-go)

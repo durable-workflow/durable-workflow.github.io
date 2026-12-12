@@ -4,25 +4,45 @@ tags:
   - encryption
 ---
 
-# Protéger les charges utiles en mode service
+# Protéger les charges utiles en mode service {#protect-service-mode-payloads}
 
 Utilisez la protection des charges utiles pour rendre les données métier d’un workflow illisibles pour l’environnement d’exécution et ses opérateurs. Un client SDK configuré chiffre les valeurs prises en charge avant de les envoyer au serveur natif. Les workers déchiffrent les entrées et chiffrent les nouvelles valeurs avec les clés détenues par votre application. Activez la protection uniquement pour les clients et workers de la charge de travail choisie.
 
 Utilisez Native Server 3.33.1 ou une version ultérieure qui annonce `protected_signal_validation_v1` dans les informations du cluster, ainsi que la version correspondante du SDK. Les exemples démarrent un workflow protégé avec une clé, arrêtent son worker et lancent un remplaçant qui possède les deux clés avant d’envoyer un signal chiffré avec la nouvelle clé d’écriture.
 
-## Exécuter un exemple de rotation des clés
+## Exécuter un exemple de rotation des clés {#run-a-key-rotation-example}
 
+- [Go SDK v0.35.0](./go.md#payload-protection) avec `payloadcrypto` v0.1.0, comme indiqué [ci-dessous](#configure-the-go-sdk)
 - [PHP SDK 3.35.0](https://php.durable-workflow.com/build/payload-protection/)
 - [Python SDK 2.27.0](https://python.durable-workflow.com/guides/payload-protection/)
 - [Rust SDK 4.27.0](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
 
-## Changer de clé en gardant la capacité de rejouer
+## Configurer le Go SDK {#configure-the-go-sdk}
+
+Le Go SDK accepte un `payload.Codec` dans `client.Config` et `worker.Config`. Le module facultatif `go.durable-workflow.com/sdk/payloadcrypto` fournit le trousseau de clés. Pour effectuer une rotation, les processus de remplacement construisent un trousseau qui contient les deux clés et désigne la nouvelle comme clé d’écriture :
+
+```go
+keyring, err := payloadcrypto.NewKeyring("orders-2026-12", []payloadcrypto.Key{
+	{ID: "orders-2026-06", Bytes: oldKey},
+	{ID: "orders-2026-12", Bytes: newKey},
+})
+if err != nil {
+	return err
+}
+codec := payload.Codec{Protector: keyring}
+clientConfig.PayloadCodec = codec
+workerConfig.PayloadCodec = codec
+```
+
+Dans les deux configurations, définissez `Namespace` sur l’espace de noms exactement tel que le serveur l’enregistre. Chaque clé fait 32 octets et provient de votre stockage de secrets. Un identifiant d’écriture vide produit un trousseau en lecture seule, par exemple pour un rejeu hors ligne avec `worker.ReplayOptions.PayloadCodec` et `PayloadNamespace`. Les signaux avec clé et toutes les mises à jour doivent être préparés avec `client.PrepareSignal` ou `client.PrepareUpdate` afin que les nouvelles tentatives envoient le texte chiffré d’origine. Consultez le [guide du Go SDK](./go.md#payload-protection).
+
+## Changer de clé en gardant la capacité de rejouer {#rotate-without-losing-replay-access}
 
 Générez la nouvelle clé et distribuez les deux clés à tous les clients et workers de l’espace de noms. Changez la clé d’écriture active quand tous ces processus peuvent lire les deux versions. Redémarrez ceux qui chargent les clés au démarrage. Le worker de remplacement relit l’entrée conservée avec l’ancienne clé lors du rejeu et chiffre le résultat avec la nouvelle.
 
 Conservez les anciennes clés tant que des historiques, des objets externes ou des sauvegardes nécessaires à une restauration les utilisent. Une clé manquante déclenche `payload_key_unavailable`. Les charges utiles conservées gardent leur texte chiffré et leurs identifiants de clé d’origine.
 
-## Périmètre de la protection
+## Périmètre de la protection {#know-what-is-protected}
 
 La protection couvre les entrées et résultats persistants des workflows et des activités ordinaires, les résultats enregistrés d’effets de bord ainsi que les valeurs des signaux, des mises à jour et des requêtes exécutées par un worker. Les exécutions enfants et les continuations sous forme de nouvelle exécution héritent de la protection. Le stockage externe reçoit des données chiffrées. Les outils d’exploitation peuvent indiquer qu’une valeur est protégée.
 

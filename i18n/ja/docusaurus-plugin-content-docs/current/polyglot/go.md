@@ -43,18 +43,31 @@ Go SDK が現在対応している内容だけを扱います。
 
 | インポートパス | 内容 |
 | --- | --- |
-| `go.durable-workflow.com/sdk` | 型付き参照（`Workflow`、`Activity`、`Signal`、`Query`、`Update`）、`Unit`、`ApplicationError`。パッケージ名は `durableworkflow` で、例では `dw` としてインポートします。 |
-| `go.durable-workflow.com/sdk/workflow` | リプレイしても安全なワークフロー操作と `workflow.Context`。 |
-| `go.durable-workflow.com/sdk/worker` | レジストリ、管理された `Worker`、アクティビティ用のヘルパー、オフラインリプレイヤー。 |
-| `go.durable-workflow.com/sdk/client` | 実行の開始と、シグナル、クエリ、更新、キャンセル要求の送信。クライアントは Worker のコードをインポートしません。 |
-| `go.durable-workflow.com/sdk/metrics` | `Recorder` インターフェースと共通のメトリクス名。 |
+| `go.durable-workflow.com/sdk` | 型付き参照（`Workflow`、`Activity`、`Signal`、`Query`、`Update`）、`Unit`、移植可能なエラー（`ApplicationError`、`ActivityError`、`ChildWorkflowError`）、型付き文字列の `RunStatus`、`ClosedReason`、`TimeoutKind`。パッケージ名は `durableworkflow` で、例では `dw` としてインポートします。 |
+| `go.durable-workflow.com/sdk/workflow` | リプレイしても安全なワークフロー操作、Future、並列グループ、選択、`workflow.Context`。 |
+| `go.durable-workflow.com/sdk/worker` | レジストリ、管理された `Worker`、アクティビティ用のヘルパー、オフラインリプレイヤー、プロセス内テストランナー。 |
+| `go.durable-workflow.com/sdk/worker/interop` | 別の SDK が記録した履歴をリプレイする実験的なアダプター。 |
+| `go.durable-workflow.com/sdk/client` | 実行の開始と選択、実行の詳細の取得、シグナル、クエリ、更新、キャンセル、終了の送信。クライアントは Worker のコードをインポートしません。 |
 | `go.durable-workflow.com/sdk/payload` | `Codec` と、ペイロード保護のための `Protector` インターフェース。 |
-| `go.durable-workflow.com/sdk/payloadcrypto` | `payload.Codec` 用の XChaCha20-Poly1305 キーリングを提供する独立したモジュール。 |
-| `go.durable-workflow.com/sdk/otel` | OpenTelemetry の meter を `metrics.Recorder` に適合させる独立したモジュール。 |
-| `go.durable-workflow.com/sdk/workflowtest` | テスト用に分離された開発用サーバーを起動する独立したモジュール。 |
+| `go.durable-workflow.com/sdk/avro` | 共通の Avro `Value` コーデックと、その Go の値との対応付け。 |
+| `go.durable-workflow.com/sdk/metrics` | `Recorder` インターフェース、`NoopRecorder`、共通のメトリクス名。 |
+| `go.durable-workflow.com/sdk/tracecontext` | クライアントのリクエストに W3C trace parent を付加します。 |
 
-コアモジュールは Go の標準ライブラリだけに依存します。ペイロードは共通の Avro `Value`
-形式を使うため、Go の Worker は PHP、Python、Rust の Worker と入力や結果をやり取りできます。
+コアモジュールは Go の標準ライブラリだけに依存します。次の独立したモジュールには、
+それぞれ独自のバージョンがあります。
+
+| モジュール | 最新版 | 内容 |
+| --- | --- | --- |
+| `go.durable-workflow.com/sdk/workflowtest` | `v0.2.0` | テスト用に分離された開発用サーバーを起動します。 |
+| `go.durable-workflow.com/sdk/payloadcrypto` | `v0.1.0` | `payload.Codec` 用の XChaCha20-Poly1305 キーリング。 |
+| `go.durable-workflow.com/sdk/otel` | `v0.1.0` | OpenTelemetry の meter を `metrics.Recorder` に適合させます。 |
+| `go.durable-workflow.com/sdk/analyzer` | `v0.1.0` | リプレイに安全でないワークフローコードを検出する `workflowcheck` vet アナライザー。 |
+| `go.durable-workflow.com/sdk/integrations/laravel` | `v0.11.0` | [Laravel Go との統合](#laravel-go)。 |
+
+ペイロードは共通の Avro `Value` 形式を使うため、Go の Worker は PHP、Python、Rust の Worker と
+入力や結果をやり取りできます。構造体は `json` 構造体タグをキーとするマップとしてエンコードされ、
+フィールドの規則は `encoding/json` と同じです。`avro.Marshal`、`avro.Unmarshal`、`avro.ValueOf` も
+同じ対応付けを公開します。
 
 ## インストール {#install}
 
@@ -142,16 +155,22 @@ type Note struct {
 | 操作 | 動作 |
 | --- | --- |
 | `workflow.CallActivity(ctx, ref, input)` | リモートアクティビティをスケジュールし、その型付きの結果を待ちます。 |
-| `workflow.CallActivityWithOptions(ctx, ref, input, options)` | このアクティビティ呼び出しのキュー、期限、再試行ポリシーを指定します。 |
+| `workflow.CallActivityWithOptions(ctx, ref, input, options)` | このアクティビティ呼び出しのキュー、期限、再試行ポリシー、キャンセルポリシーを指定します。 |
 | `workflow.CallChildWorkflow(ctx, ref, input)` | 親ワークフローと同じキューで子ワークフローを開始し、型付きの結果を待ちます。 |
+| `workflow.CallChildWorkflowWithOptions(ctx, ref, input, options)` | キャンセルポリシーを指定して子ワークフローを開始します。[キャンセル](#cancellation)を参照してください。 |
 | `workflow.Sleep(ctx, duration)` | 永続タイマーで待機します。期間は正の整数の秒数です。 |
 | `workflow.AwaitSignal(ctx, ref)` | シグナルの次の入力を待ちます。 |
 | `workflow.AwaitCondition(ctx, options, predicate)` | ワークフローの状態に対する述語が真になるまで待ちます。タイムアウトは任意です。 |
 | `workflow.SideEffect(ctx, callback)` | 非決定的な値を一度だけ記録し、リプレイ時にはその値を再利用します。 |
+| `workflow.RandomInt64(ctx)`, `workflow.RandomUUID(ctx)` | ランダムな `int64` または小文字のバージョン 4 UUID を副作用として記録します。 |
 | `workflow.Patched(ctx, changeID)` | 記録済みのパッチの判断をリプレイします。段階的に有効化するには、プロトコル 1.24 をネゴシエートできる Native Server が必要です。 |
+| `workflow.DeprecatePatch(ctx, changeID)` | 旧来の分岐を削除した後も、パッチ箇所のバージョンマーカーを維持します。 |
 | `workflow.ContinueAsNew(ctx, input)` | 実行を閉じ、同じキューで同じワークフローの新しい実行を開始します。 |
+| `workflow.Parallel`, `workflow.All`, `workflow.Select` | 永続的な待機のグループをまとめて実行します。[並列グループと Future](#parallel-groups)と[最初の完了の選択](#selection)を参照してください。 |
 | `ctx.Now()` | リプレイされたワークフロー時刻を返します。 |
-| `workflow.WithValue(ctx, key, value)` | シグナルハンドラーや更新ハンドラーから読める、ワークフロースコープの値を付加します。 |
+| `ctx.Logger()` | 実行とタスクの識別情報を持つ Worker の `*slog.Logger` を返します。履歴のリプレイ中はレコードを破棄します。 |
+| `workflow.WithValue(ctx, key, value)` | シグナルハンドラー、更新ハンドラー、クエリハンドラーから読める、ワークフロースコープの値を付加します。 |
+| `ctx.ReadOnly()` | 同じ時計と値を持つ `workflow.ReadOnlyContext` を返します。 |
 
 ```go
 package orders
@@ -181,9 +200,12 @@ func processOrder(ctx workflow.Context, input OrderInput) (string, error) {
 ワークフローをその操作の位置で中断し、次のタスクで再開します。
 
 ワークフローコードは決定的でなければなりません。時刻は `ctx.Now()` で読み、乱数は
-`workflow.SideEffect` の中で生成し、I/O はアクティビティで行います。goroutine を起動したり、
+`workflow.RandomInt64`、`workflow.RandomUUID`、`workflow.SideEffect` で生成し、I/O はアクティビティで
+行います。リプレイでは記録済みの値が返りますが、コミット前に再試行されたワークフロータスクは新しい値を
+生成することがあります。goroutine を起動したり、
 永続的な操作をまたいでチャネルや `select` を使ったり、実時間の時計を読んだりしないでください。
 各ワークフロータスクの goroutine は Worker が管理し、タスクを履歴からコールドリプレイします。
+[`workflowcheck` アナライザー](#workflowcheck)は、よくある違反を検出します。
 
 `AwaitCondition` は、安定した `Key`、述語のリプレイ時の動作が変わったときに変更する
 `Revision`、任意の秒単位の `Timeout` を受け取ります。述語が真になる前にタイムアウトが
@@ -207,7 +229,89 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 }
 ```
 
-並列グループと最初に完了したものの選択には、一部対応しています。その他の制約は[未対応の機能](#not-yet-supported)を参照してください。
+## 並列グループと Future {#parallel-groups}
+
+`workflow.Parallel` は、各分岐を記述した順に永続的な待機まで実行し、すべての待機が完了するまで待ってから
+分岐を再開し、その結果を同じ順序で返します。各コールバックに渡される分岐のコンテキストを使ってください。
+
+```go
+results, err := workflow.Parallel(ctx,
+	func(ctx workflow.Context) (string, error) {
+		return workflow.CallActivity(ctx, ChargeCard, ChargeInput{OrderID: "1042"})
+	},
+	func(ctx workflow.Context) (string, error) {
+		return workflow.CallActivity(ctx, ChargeCard, ChargeInput{OrderID: "1043"})
+	},
+)
+```
+
+各分岐では、アクティビティの呼び出し、スリープ、条件の待機をそれぞれ一回だけ行うか、すぐに戻ることが
+できます。一つのグループ内の待機はすべて同じ種類でなければなりません。アクティビティの再試行はグループ内に
+とどまります。アクティビティが最終的に失敗すると、他の分岐を再開せずに、最初に記録された
+`*dw.ActivityError` を返します。
+
+`*workflow.Future[T]` は、現在のワークフロー実行で準備された永続的な操作です。
+
+- `workflow.PrepareActivity(ref, input)` と
+  `workflow.PrepareActivityWithOptions(ref, input, options)` は、アクティビティ呼び出しを
+  スナップショットします。
+- `workflow.PrepareTimer(duration)` は、`Sleep` と同じ規則で永続タイマーを準備します。
+- `future.Get(ctx)` は操作を開始して待機します。以降の呼び出しは同じ結果または失敗を返します。
+- `workflow.All(ctx, futures...)` は、保留中の Future を一つのグループとして開始し、その結果を入力順で
+  返します。Future はすべてアクティビティか、すべてタイマーでなければなりません。最終的な失敗は
+  グループを終了させ、各 Future に保持されます。
+
+```go
+first, err := workflow.PrepareActivity(ChargeCard, ChargeInput{OrderID: "1042"})
+if err != nil {
+	return "", err
+}
+second, err := workflow.PrepareActivity(ChargeCard, ChargeInput{OrderID: "1043"})
+if err != nil {
+	return "", err
+}
+charges, err := workflow.All(ctx, first, second)
+```
+
+グループには子ワークフローを含めることはできず、種類を混在させたりネストしたりすることもできません。
+`Parallel` または `All` を使うワークフローは、更新ハンドラーを持つことも、協調キャンセルを受け取ることも
+できません。
+
+## 最初の完了の選択 {#selection}
+
+`workflow.Select(ctx, futures...)` は Future をまとめて開始し、最初に完了したものを Server が記録すると
+`workflow.Selection` を返します。アクティビティの再試行中は選択が開いたままで、リプレイでは記録済みの
+勝者を使います。
+
+```go
+charge, err := workflow.PrepareActivity(ChargeCard, ChargeInput{OrderID: input.OrderID})
+if err != nil {
+	return "", err
+}
+deadline := workflow.PrepareTimer(30 * time.Second)
+selection, err := workflow.Select(ctx, charge, deadline)
+if err != nil {
+	return "", err
+}
+if selection.Index() == 1 { // the timer won
+	if err := selection.CancelLosers(); err != nil {
+		return "", err
+	}
+	return "timed out", nil
+}
+return charge.Get(ctx)
+```
+
+`Index()` は、呼び出しにおける勝者の位置です。勝者の結果または失敗は、その Future 自身の `Get` で
+読み取ります。敗者の Future で `Get` を呼ぶと `workflow.ErrSelectionLost` が返ります。今後のリリースで
+敗者の結果を待てるようになる可能性があるため、これには `Experimental:` と記載されています。
+`CancelLosers()` は、まだ開いている敗者をキャンセルします。すでに確定した敗者はその結果を保持します。
+`Select` は `workflow.Awaitable` 値を受け取ります。これを実装するのは `*workflow.Future` だけなので、
+一回の呼び出しで結果の型を混在させることができます。
+
+`Select` が受け付けるのは、一つのアクティビティ Future とそれに続く一つのタイマー Future だけです。
+それ以外の組み合わせは、何も開始する前にエラーを返します。`activity_timer_selection` を広告する
+Native Server 3.49.0 以降と、更新ハンドラーや協調キャンセルの配信を使わないワークフローが必要です。
 
 ## アクティビティ {#activities}
 
@@ -236,7 +340,34 @@ func chargeCard(ctx context.Context, input ChargeInput) (string, error) {
   `worker.ErrActivityCancelled`、Server が Worker の claim を拒否した場合は
   `worker.ErrActivityWorkerLost`、Worker が停止した場合は `worker.ErrWorkerShutdown`、
   タイムアウトの場合はその `Kind` を持つ `*worker.ActivityTimeoutError` です。
-- **再試行とタイムアウト。** `workflow.CallActivityWithOptions(ctx, ref, input, options)` でキュー、期限、再試行ポリシーを指定できます。タイムアウトと再試行までの待ち時間は整数秒で指定します。
+- **試行の識別情報。** `worker.ActivityInfoFromContext(ctx)` は、現在の試行の `TaskID`、
+  `ExecutionID`（再試行間で共通）、`AttemptID`、`AttemptNumber`、`RunID`、`WorkerID` を返します。
+  `worker.ActivityLogger(ctx)` は、その識別情報を持つロガーを返します。
+- **進捗。** `worker.ActivityProgress` には、任意の `Message`、`Current`、`Total`、`Unit` と、
+  JSON のオブジェクトまたは配列である `Details` があります。ゼロ値は進捗なしのハートビートを記録します。
+
+一回の呼び出しのルーティング、期限、再試行は、`workflow.CallActivityWithOptions` または
+`workflow.PrepareActivityWithOptions` で指定します。
+
+```go
+receipt, err := workflow.CallActivityWithOptions(ctx, ChargeCard, ChargeInput{OrderID: input.OrderID},
+	workflow.ActivityOptions{
+		TaskQueue:              "payments",
+		StartToCloseTimeout:    30 * time.Second,
+		ScheduleToCloseTimeout: 10 * time.Minute,
+		RetryPolicy: &workflow.ActivityRetryPolicy{
+			MaxAttempts:            5,
+			Backoff:                []time.Duration{1 * time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second},
+			NonRetryableErrorTypes: []string{"CardDeclined"},
+		},
+	})
+```
+
+`ActivityOptions` には `ScheduleToStartTimeout`、`HeartbeatTimeout`、`CancellationPolicy` もあります。
+`TaskQueue` が空の場合はワークフローのキューを使い、タイムアウトが 0 の場合はその期限を Server に
+任せます。0 以外のタイムアウトと再試行までの待ち時間は整数秒でなければなりません。`MaxAttempts` は
+すべての試行を数え、0 は 1 回を意味します。各フィールドと他の SDK との対応は
+[SDK 間のアクティビティオプション](./activity-options.md)を参照してください。
 
 ## Worker を登録して実行する {#worker}
 
@@ -300,18 +431,31 @@ Worker のドレインと登録解除が終わると戻ります。ワークフ�
 猶予を与えてから `worker.ErrWorkerShutdown` でキャンセルし、それらの報告を待ってから登録を解除します。
 Worker は一度だけ実行できます。
 
-`Config` は、`Namespace`（既定は `default`）、`HTTPClient`、`Logger`
-（`*slog.Logger`）、`Metrics` レコーダー、`WorkflowWarningAfter` も受け取ります。
-`WorkflowWarningAfter` は、ワークフローコードが永続的な操作に到達しないまま 5 秒を超えて
-実行されると警告をログに出力します。
+`Config` は次のフィールドも受け取ります。
+
+| フィールド | 目的 |
+| --- | --- |
+| `Namespace` | 名前空間。空の場合は `default` です。 |
+| `HTTPClient` | HTTP トランスポートとリダイレクトの処理を上書きします。 |
+| `PollTimeout` | Server がポーリングを保持できる時間。0 の場合は 1 秒、負の値は即時のポーリングを要求し、それ以外の値は 1 分までの整数秒です。 |
+| `Logger`, `Metrics` | `*slog.Logger` と [`metrics.Recorder`](#metrics)。 |
+| `WorkflowWarningAfter` | ワークフローコードが永続的な操作に到達しないままこの時間を超えて実行されると、警告をログに出力します。既定は 5 秒です。 |
+| `WorkflowDebugger` | ワークフローコードをステップ実行している間、これらの警告を抑制します。リースの期限は引き続き適用されます。 |
+| `SupportedPatchIDs` | この Worker がリプレイできる段階的な変更。nil の場合、段階的なパッチのネゴシエーションは無効のままです。 |
+| `OnRegistered` | Server が登録を確認した後、登録されたワークフロー名とアクティビティ名を引数に呼び出されます。 |
+| `PayloadCodec` | 保護された入力を開き、新しいペイロードを暗号化します。[ペイロード保護](#payload-protection)を参照してください。 |
+| `StartWorkflowTrace` | 各ワークフロー取得のトレースコンテキストを受け取ります。[トレース](#tracing)を参照してください。 |
 
 同じ名前空間で `WorkerID` を再利用すると、以前のインスタンスのフェンスが置き換えられます。
 スクリプトやテストでは、`worker.Register` が `Registration` を返します。その
-`RunOneWorkflow`、`RunOneActivity`、`RunOneQuery` メソッドはそれぞれ一つのタスクを処理し、
-`Deregister` で登録を解放します。
+`RunOneWorkflow`、`RunOneActivity`、`RunOneQuery`、`RunOneUpdateValidation` メソッドはそれぞれ
+一つのタスクを処理し、`Deregister` で登録を解放します。`Registry.HandlerTypes` と
+`Registry.ActivityTypes` は、レジストリが広告する名前をエイリアスも含めて一覧にします。
 
 ワークフローに作成者が定めるリプレイリビジョンを付けるには、`worker.RegisterWorkflowWithOptions` に
-`WorkflowRegistrationOptions{Revision: ...}` を指定します。同じオプションで `Aliases` も指定できます。同等のビルドでワークフローを移動または
+`WorkflowRegistrationOptions{Revision: ...}` を指定します。同じオプションで `Aliases` も指定でき、
+`worker.RegisterActivityWithOptions` は `ActivityRegistrationOptions{Aliases: ...}` を受け取ります。
+同等のビルドでワークフローを移動または
 再コンパイルしただけならリビジョンを維持し、リプレイ時の動作を意図的に変更した後は
 リビジョンを変更してください。
 
@@ -343,6 +487,35 @@ result, err := handle.Result(ctx)
 別の SDK が登録したワークフローなどを名前で開始するには、`*client.Handle[any]` を返す
 `sdk.StartNamed(ctx, name, options, arguments...)` を使います。
 
+このプロセスで開始していない実行を扱うには、その実行を選択します。
+
+```go
+handle, err := client.SelectWorkflow[string](ctx, sdk, "order-1042")
+if err != nil {
+	return err
+}
+description, err := handle.Describe(ctx)
+if err != nil {
+	return err
+}
+if description.Status == dw.RunStatusWaiting {
+	// the run is open and waiting
+}
+```
+
+`client.SelectWorkflow` は、一回のリクエストでワークフローの現在の実行を解決します。不明なワークフローの
+場合は、`Code` が `instance_not_found` の `*client.Error` を返します。ハンドルはその実行を保持し続けるため、
+continue-as-new を追跡するには `SelectWorkflow` をもう一度呼び出します。
+`client.SelectRun(sdk, workflowID, runID)` は、手元にある ID をリクエストなしで結び付けます。
+
+`Handle.Describe` は、実行が閉じるのを待たずにそのステータスを読み取ります。`client.Description` には
+`WorkflowID`、`RunID`、`WorkflowType`、`TaskQueue`、`Status`、`ClosedReason`、`Closed`、`CurrentRun`
+があります。`Status` は `dw.RunStatus`（`RunStatusPending`、`RunStatusRunning`、`RunStatusWaiting`、
+`RunStatusCompleted`、`RunStatusFailed`、`RunStatusCancelled`、`RunStatusTerminated`）で、
+`ClosedReason` は `dw.ClosedReason`（`ClosedReasonCompleted`、`ClosedReasonContinued`、
+`ClosedReasonFailed`、`ClosedReasonTimedOut`、`ClosedReasonCancelled`、`ClosedReasonTerminated`）です。
+新しい Server は、このリリースで名前が定義されていない値を報告することがあります。
+
 ## シグナル {#signals}
 
 Server がシグナルを受け付けるように、`worker.RegisterSignal` でワークフローにシグナルを宣言し、
@@ -355,6 +528,38 @@ err := client.Signal(ctx, handle, Approve, Approval{Approved: true})
 ワークフローコードでは、`workflow.AwaitSignal` が次の入力を直接返します。`AwaitCondition` の
 待機のために登録したシグナルハンドラーは、ワークフローの値を使って同期的に実行され、永続的な操作は
 発行できません。
+
+結果が不確かな場合でもシグナルを安全に再試行できるようにするには、リクエストキーを付けます。
+`client.SignalWithRequestID(ctx, handle, ref, input, requestID)` は `CommandID` を持つ
+`client.SignalReceipt` を返し、同じキーを持つ以前の送信のレシートを Server が返した場合は
+`Retained` が true になります。Server がコマンドのリクエストキーを保持している必要があります。
+`sdk.SupportsCommandRequestKeys(ctx)` でこれを確認でき、保持していない場合、呼び出しは `Code` が
+`command_request_keys_unavailable` の `*client.Error` を返します。
+
+再試行が別のプロセスで行われる可能性がある場合は、シグナルを一度だけ準備して保存します。
+
+```go
+prepared, err := client.PrepareSignal(handle, Approve, Approval{Approved: true}, "approve-1042")
+if err != nil {
+	return err
+}
+saved, err := json.Marshal(prepared) // store this before the first Submit
+if err != nil {
+	return err
+}
+
+var restored client.PreparedSignal
+if err := json.Unmarshal(saved, &restored); err != nil {
+	return err
+}
+receipt, err := restored.Submit(ctx, sdk)
+```
+
+保存される値には、宛先、リクエストキー、エンコード済みの入力が含まれ、認証情報は含まれません。
+`Submit` は、クライアントの現在のトークンを使って、元の Server と名前空間に送信します。
+[ペイロード保護](#payload-protection)を使う場合、キー付きのシグナルは準備しておく必要があります。
+すべての再試行で元の暗号文を送るように、`SignalWithRequestID` は `client.ErrPreparedCommandRequired`
+を返します。
 
 ## クエリ {#queries}
 
@@ -401,10 +606,31 @@ result, err := update.Result(ctx)
 `UpdateOptions.RequestID` を設定します。`Result` は再送信せずに結果を読み取ります。
 実行が continue-as-new した後も読み取れます。
 
+`client.PrepareUpdate(handle, ref, input, options)` は `client.PreparedUpdate[Out]` を返します。
+準備済みのシグナルと同じように、JSON として保存して後で `Submit` できます。ペイロード保護を使う場合、
+更新は準備しておく必要があり、`StartUpdate` は `client.ErrPreparedCommandRequired` を返します。
+
 リクエストが失敗した場合、`*client.UpdateRequestError` は `RequestID` を保持するため、
 同じ送信を再試行できます。失敗した更新は、`FailureID` と `FailureMessage` を持つ
 `*client.UpdateFailedError` を返します。Worker が新しい更新の入力をデコードできない場合は、
 ハンドラーを呼び出す前に `update_argument_decode_failed` でその更新を失敗させ、実行は継続します。
+
+更新を受理する前に拒否するには、そのハンドラーと並べてバリデーターを登録します。
+
+```go
+err := worker.RegisterUpdateValidator(&registry, ProcessOrder, SetNote,
+	func(ctx workflow.ReadOnlyContext, input Note) error {
+		if input.Text == "" {
+			return errors.New("note text is required")
+		}
+		return nil
+	})
+```
+
+バリデーターは、リプレイされた時計とワークフローの値を持つ `workflow.ReadOnlyContext` を受け取ります。
+Server は、バリデーターが nil を返した後にだけ更新を受理します。エラーを返すと更新は拒否され、
+ハンドラーは実行されません。Server が更新検証タスクを広告していない場合、バリデーターを持つ Worker は
+`update_validation_tasks_unavailable` で登録を拒否します。検証は一度に一つずつ実行します。
 
 ## キャンセル {#cancellation}
 
@@ -423,9 +649,25 @@ receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
 アクティビティも実行する Worker には、`activity_cancellation_acknowledgement` も必要です。
 ワークフローコードでは、アクティビティ、子ワークフロー、条件、タイマー、シグナルに対する
 永続的な待機が `*workflow.CancellationError` を返します。クリーンアップを実行してから、そのエラーを
-返してください。ワークフローがアクティビティや子ワークフローの停止を待つかどうかは、
-`workflow.ActivityOptions` または `workflow.ChildWorkflowOptions` の `CancellationPolicy` で選択します。
-アクティビティは `worker.ErrActivityCancelled` を通じてキャンセルを検知します。
+返してください。`CancellationError` は `RequestID`、`Reason`、`RequestedAt`、`CleanupDeadline` を
+持ちます。アクティビティは `worker.ErrActivityCancelled` を通じてキャンセルを検知します。
+
+ワークフローのキャンセル時に、ワークフローが待機しているアクティビティや子ワークフローをどうするかを
+選択します。
+
+| ポリシー | アクティビティ（`ActivityOptions.CancellationPolicy`） | 子ワークフロー（`ChildWorkflowOptions.CancellationPolicy`） |
+| --- | --- | --- |
+| 停止を依頼してすぐに続行する | `workflow.ActivityCancellationTryCancel` | `workflow.ChildCancellationTryCancel` |
+| 停止するまで待つ | `workflow.ActivityCancellationWaitForStop` | `workflow.ChildCancellationWaitForCompletion` |
+| 実行したままにする | `workflow.ActivityCancellationAbandon`（有限の `ScheduleToCloseTimeout` が必要） | `workflow.ChildCancellationAbandon` |
+
+アクティビティのポリシーが空の場合は Server の既定を使います。子ワークフローのポリシーが空の場合は、
+`CallChildWorkflow` と同じく子ワークフローを実行したままにします。
+
+```go
+result, err := workflow.CallChildWorkflowWithOptions(ctx, ProcessOrder, OrderInput{OrderID: "1042"},
+	workflow.ChildWorkflowOptions{CancellationPolicy: workflow.ChildCancellationWaitForCompletion})
+```
 
 クリーンアップなしで実行を直ちに止めるには、実行を終了します。
 
@@ -444,10 +686,13 @@ receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplica
   `Details` は Server に報告され、`Cause` はプロセス内で `errors.Is` と `errors.As` から
   引き続き利用できます。`NonRetryable` はラップチェーンのどこにあっても尊重されます。
   その他のエラーは `GoActivityFailure` という型で報告されます。
-- **アクティビティの結果。** ワークフローコードでは、`errors.As` で記録された最終的な失敗やタイムアウトを `*dw.ActivityError` として読み取れます。アプリケーションエラーの場合、`Cause` には移植可能な型、メッセージ、再試行フラグ、デコードされた詳細が含まれます。タイムアウトには `TimeoutKind` があり、`Cause` は `nil` です。アプリケーションエラーを取得するには、`*dw.ApplicationError` を対象として `errors.As` を使います。
+- **アクティビティの結果。** ワークフローコードでは、`errors.As` で記録された最終的な失敗やタイムアウトを `*dw.ActivityError` として読み取れます。アプリケーションエラーの場合、`Cause` には移植可能な型、メッセージ、再試行フラグ、デコードされた詳細が含まれ、`Causes` には記録された移植可能な原因（`Type` と `Message`）が直接の原因から順に並びます。タイムアウトには `TimeoutKind` と `TimeoutMessage` があり、`Cause` は `nil` です。`TimeoutKind` は `dw.TimeoutKind` で、`dw.TimeoutStartToClose`、`dw.TimeoutScheduleToStart`、`dw.TimeoutScheduleToClose`、`dw.TimeoutHeartbeat` などがあります。アプリケーションエラーを取得するには `*dw.ApplicationError` を対象として `errors.As` を使い、型を照合するには `dw.IsApplicationErrorType(err, "CardDeclined")` を使います。
+- **子ワークフローの結果。** 完了せずに閉じた子ワークフローは、子の `WorkflowType`、`InstanceID`、
+  `RunID`、`dw.ClosedReason` と、子がアプリケーションエラーを記録した場合は `Cause` にそのエラーを持つ
+  `*dw.ChildWorkflowError` を返します。
 - **ワークフローのエラー。** ワークフローから返されたエラーは実行を失敗させます。ラップチェーンの
-  どこかに `*dw.ApplicationError` があれば、その型、メッセージ、再試行の判断、詳細が失敗の内容に
-  なります。それ以外のエラーでは、型 `GoWorkflowFailure` とエラーのテキストで実行が失敗します。
+  最も内側にある `*dw.ApplicationError` の型、メッセージ、詳細が失敗の内容になり、チェーンのどこかに
+  ある `NonRetryable` の判断も保持されます。それ以外のエラーでは、型 `GoWorkflowFailure` とエラーのテキストで実行が失敗します。
   panic やリプレイの不一致は、実行ではなくワークフロータスクを失敗させます。実行は開いたままで、
   修正済みの Worker が再開できます。v0.34.0 より前は、`ApplicationError` 以外の返されたエラーは
   タスクだけを失敗させていました。
@@ -461,6 +706,90 @@ receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplica
   実行が完了しなかった場合、`Result` は `Code` が `failed`、`cancelled`、`terminated` の
   いずれかである `*client.Error` を返します。
 - **登録のエラー。** `*worker.RegistrationError` は衝突している登録箇所を示します。
+
+## ペイロード保護 {#payload-protection}
+
+ペイロード保護は、アプリケーションが保持する鍵で業務上の値を暗号化するため、Server とその運用者が
+保存するのは暗号文だけになります。`client.Config.PayloadCodec` と `worker.Config.PayloadCodec` に
+同じ `payload.Codec` を設定し、名前空間は Server に登録されているとおりに正確に指定します。
+
+```go
+keyring, err := payloadcrypto.NewKeyring("2026-12", []payloadcrypto.Key{
+	{ID: "2026-06", Bytes: previousKey},
+	{ID: "2026-12", Bytes: currentKey},
+})
+if err != nil {
+	return err
+}
+codec := payload.Codec{Protector: keyring}
+
+sdk, err := client.New(client.Config{
+	Endpoint:     os.Getenv("DURABLE_WORKFLOW_SERVER_URL"),
+	Token:        os.Getenv("DURABLE_WORKFLOW_AUTH_TOKEN"),
+	Namespace:    "payments",
+	PayloadCodec: codec,
+})
+if err != nil {
+	return err
+}
+w := worker.New(&registry, worker.Config{
+	Endpoint:     os.Getenv("DURABLE_WORKFLOW_SERVER_URL"),
+	Token:        os.Getenv("DURABLE_WORKFLOW_AUTH_TOKEN"),
+	Namespace:    "payments",
+	TaskQueue:    "payments",
+	WorkerID:     "payments-worker-1",
+	PayloadCodec: codec,
+})
+```
+
+- **鍵。** `payloadcrypto` モジュール（`v0.1.0`）は XChaCha20-Poly1305 の `Keyring` を提供します。
+  各 `payloadcrypto.Key` は、安定した `ID`（英字、数字、`.`、`_`、`:`、`-` からなる 1〜128 文字）と、
+  シークレットストレージから取得した 32 バイトの鍵 `Bytes` を持ちます。`NewKeyring(writerID, keys)` は、
+  新しい値を書き込み用の鍵で暗号化し、キーリング内のいずれかの鍵で暗号化された値を復号します。
+  書き込み用 ID を空にすると、読み取り専用のキーリングになります。
+- **ローテーション。** 古い鍵と新しい書き込み用 ID で新しいキーリングを作成し、保持している履歴が
+  古い鍵を使っている間はその鍵を残します。
+- **移行。** `Codec.AllowPlainRead` を使うと、既存の実行を保護に移行する間、通常の Avro フレームも
+  読み取ります。`Protector` を使った書き込みは常に保護されます。
+- **独自の Protector。** `payload.Protector` には、`avro.ProtectedValue` フレームを扱う `Seal` と
+  `Open` のメソッドがあります。`payload.Context` は各ペイロードを、その名前空間と
+  `payload.ActivityInput` などの `payload.Boundary` に結び付け、`Context.AssociatedData(keyID)` は
+  認証されるバイト列を返します。失敗は `payload.ErrKeyUnavailable`、`ErrAuthenticationFailed`、
+  `ErrProtectionRequired` などの `payload` のエラーに一致します。
+- **コマンド。** 再試行で元の暗号文を送るように、キー付きのシグナルとすべての更新は、
+  [シグナル](#signals)と[更新](#updates)で説明したとおりに準備しておく必要があります。シグナル、更新、
+  クエリのハンドラーを持つ Worker は、登録の前に、Server が保護されたシグナル、更新、クエリに
+  対応していることを確認します。
+
+Protector は Worker のスロット上で並行して実行されるため、並行して使用しても安全である必要があります。
+保護の対象範囲と SDK をまたいだ鍵のローテーション方法については、
+[サービスモードのペイロードを保護する](./payload-protection.md)を参照してください。
+
+## 外部ペイロードストレージ {#external-payload-storage}
+
+名前空間に外部ペイロードストレージがある場合、Server は大きなペイロードをオブジェクトストアに保存し、
+履歴には参照を保持します。Go の Worker と `Handle.Result` は、参照を解決し、デコードする前にサイズと
+ダイジェストを検証します。`Protector` を使う場合、Worker は名前空間のしきい値を超える保護された
+アクティビティとワークフローの結果を外部ストレージに保存します。
+
+クライアントが入力を保存するのは、そう指示した場合だけです。最初の `Submit` の前に、準備済みの
+シグナルまたは更新で `Offload` を呼び出し、返された値をすべての再試行のために保存します。
+
+```go
+prepared, err := client.PrepareSignal(handle, Approve, Approval{Approved: true}, "approve-1042")
+if err != nil {
+	return err
+}
+prepared, err = prepared.Offload(ctx, sdk)
+if err != nil {
+	return err
+}
+receipt, err := prepared.Submit(ctx, sdk)
+```
+
+`Start`、`Signal`、`Query` と更新の入力は、自動ではオフロードされません。オフラインリプレイでは、
+保存されたバイト列を参照 ID をキーとして `ReplayOptions.ExternalPayloads` に渡します。リプレイは
+ネットワークリクエストを行いません。
 
 ## リプレイ {#replay}
 
@@ -483,9 +812,27 @@ if err := worker.ReplayDirectory(ctx, &registry, root.FS()); err != nil {
 }
 ```
 
-`worker.ReplayExport` は Native の履歴エクスポートを一つリプレイします。オフライン
-リプレイヤーは実行中の Worker と同じコマンド照合とレジストリを使い、
-`ReplayOptions.MaxBundleBytes` でエクスポートのサイズを制限します。
+`worker.ReplayExport` は Native の履歴エクスポートを一つリプレイし、`worker.ReplayContinuation` は
+継続した実行を、その後続の実行に記録された入力に対してリプレイします。オフライン
+リプレイヤーは実行中の Worker と同じコマンド照合とレジストリを使い、`ctx` に期限がない場合は
+30 秒の期限で実行します。
+
+`ReplayExportWithOptions`、`ReplayDirectoryWithOptions`、`ReplayContinuationWithOptions` は
+`worker.ReplayOptions` を受け取ります。
+
+| フィールド | 目的 |
+| --- | --- |
+| `MaxBundleBytes` | 受け付けるエクスポートの最大サイズ。0 の場合は 64 MiB です。これより大きいエクスポートは `*worker.ExportTooLarge` を返します。 |
+| `SigningKey` | ポータブルエクスポートに有効な署名を要求します。 |
+| `PayloadCodec`, `PayloadNamespace` | 保護されたペイロードを開きます。名前空間は、たとえば読み取り専用の `payloadcrypto` キーリングとともに、信頼できる設定から指定します。 |
+| `ExternalPayloads` | 参照されたペイロードの保存済みバイト列。参照 ID をキーとします。 |
+| `ConditionBindings` | 別の SDK が記録した条件を Go の述語に対応付けます。 |
+
+実験的な `worker/interop` パッケージは、ワークフローを Go に移植する間、別の SDK が記録した履歴を
+リプレイします。`interop.ReplayActivity` と `interop.ReplayChildWorkflow` は位置指定の Avro 引数を
+照合し、`interop.RecordedVersion` は記録済みのバージョンマーカーを読み取り、
+`interop.ConditionBinding` は `ReplayOptions.ConditionBindings` を設定します。これらはオフライン
+リプレイ用に登録したワークフローでのみ使用してください。
 
 ## メトリクスとログ {#metrics}
 
@@ -506,18 +853,86 @@ if err := worker.ReplayDirectory(ctx, &registry, root.FS()); err != nil {
 
 ルートは `/workflows/{workflow_id}/runs/{run_id}` のような有限のテンプレートです。
 ラベルのカーディナリティを抑えるため、タスクキュー名は有限の集合にしてください。記録を
-無効にするには `Metrics` を nil のままにします。`otel` モジュールは、OpenTelemetry の meter 用の
-`NewRecorder` を提供します。
+無効にするには `Metrics` を nil のままにします。`metrics` パッケージは、`metrics.WorkerTasks` の
+ように名前を定数としてエクスポートします。必要なメソッドだけを実装するには `metrics.NoopRecorder` を
+埋め込みます。レコーダーは並行して使用しても安全である必要があります。
+
+`otel` モジュール（`v0.1.0`）は、同じ計測項目を OpenTelemetry の meter に報告します。
+
+```go
+recorder, err := dwotel.NewRecorder(provider.Meter("durable-workflow"))
+if err != nil {
+	return err
+}
+clientConfig.Metrics = recorder
+workerConfig.Metrics = recorder
+```
+
+この例では `go.durable-workflow.com/sdk/otel` を `dwotel` としてインポートしています。
 
 クライアントと Worker は `*slog.Logger` を受け取ります。Worker のタスク失敗ログには、
 タスクの識別情報と型付きの失敗コードが含まれます。ペイロードの値を含む可能性がある
-エラーテキストは含まれません。
+エラーテキストは含まれません。ワークフローとハンドラーのコードでは `ctx.Logger()` を、アクティビティでは
+`worker.ActivityLogger(ctx)` を使ってください。
+
+## トレース {#tracing}
+
+クライアントのリクエストをアプリケーションのトレースに結び付けるには、そのコンテキストに W3C trace parent を
+付加します。
+
+```go
+ctx = tracecontext.WithTraceParent(ctx, "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01")
+handle, err := client.Start(ctx, sdk, ProcessOrder, options, input)
+```
+
+Native Server でトレースコンテキストが有効な場合（`DW_OBSERVABILITY_CONTEXT_ENABLED=true`）、
+クライアントは開始、シグナル、更新、キャンセル要求とともにバージョン 00 の trace parent を送信します。
+Native 3.40.0 で開始、シグナル、更新が、3.41.0 でキャンセルが追加されました。無効な値を指定すると
+parent はクリアされます。`tracecontext.TraceParent(ctx)` で値を読み戻し、
+`tracecontext.ValidTraceParent` で値を検証できます。
+
+Server がトレースコンテキストを提供する場合、`worker.ActivityLogger(ctx)` は実行の開始コンテキストから
+`trace_id` と `trace_parent_span_id` を追加し、実行中のワークフローのログにも同じ識別子が含まれます。
+独自のトレーサーでワークフロータスクの span を作成するには、`worker.Config.StartWorkflowTrace` を
+設定します。このフックは、実行の `TraceParent` と、タスクを起こしたシグナル、更新、キャンセルの
+`CommandTraceParent` を持つ `worker.WorkflowTrace` を受け取り、span を終了する関数を返すことができます。
+組み込みのタスク span に置き換えられる可能性があるため、このフックには `Experimental:` と記載されています。
+
+## プロセス内でワークフローをテストする {#in-process-tests}
+
+`worker.RunWorkflowInProcess` は、仮想時計とレジストリ内のアクティビティのフェイクを使い、Worker の
+リプレイエンジンでワークフローを実行します。タイマーはスケジュールされた時刻まで進み、実行はリプレイ
+できる履歴を返します。
+
+```go
+var registry worker.Registry
+if err := worker.RegisterWorkflow(&registry, ProcessOrder, processOrder); err != nil {
+	t.Fatal(err)
+}
+if err := worker.RegisterActivity(&registry, ChargeCard, fakeCharge); err != nil {
+	t.Fatal(err)
+}
+start := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+run, err := worker.RunWorkflowInProcess(t.Context(), &registry, ProcessOrder, OrderInput{OrderID: "1042"}, start)
+if err != nil {
+	t.Fatal(err)
+}
+if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
+	t.Fatal(err)
+}
+```
+
+`run.Result` は型付きの結果です。ワークフローがエラーを返した場合、呼び出しは失敗した実行の履歴とともに
+そのエラーを返します。既定のオプションで成功するアクティビティと、逐次的なタイマーに対応しています。
+フェイクがない場合、フェイクが失敗した場合、その他のコマンドの場合は、それまでに記録された履歴とともに
+エラーを返します。並列に実行するテストには、それぞれ専用の `Registry` を用意してください。
 
 ## 開発用サーバーでテストする {#testing}
 
-`workflowtest` モジュールは、テストごとに分離されたバージョン固定の `dw` 開発用サーバーを
+`workflowtest` モジュール（`v0.2.0`）は、テストごとに分離された `dw` 開発用サーバーを
 起動します。サーバーは空いているループバックのポート、専用の SQLite データ、新しいトークンを
-使います。
+使います。初回使用時に、バージョン固定の CLI 2.17.0 をダウンロードして検証します。この CLI の
+サーバーには Native Server 3.53.0 が組み込まれています。
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -527,13 +942,49 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 `server.ExportHistory(ctx, workflowID, runID)` は、`worker.ReplayExport` 用の履歴
 エクスポートとして実行を取得します。
 
+## workflowcheck でワークフローコードを検査する {#workflowcheck}
+
+`analyzer` モジュール（`v0.1.0`）は、リプレイに安全でないワークフローコードを検出する `go vet`
+アナライザー `workflowcheck` を提供します。ビルドしてから、ワークフローのパッケージに対して実行します。
+
+```sh
+go install go.durable-workflow.com/sdk/analyzer/cmd/workflowcheck@v0.1.0
+go vet -vettool="$(go env GOPATH)/bin/workflowcheck" ./workflows/...
+```
+
+最初の引数が `workflow.Context` または `workflow.ReadOnlyContext` である関数と、それらがパッケージ内で
+呼び出す関数について、実時間の時刻、乱数、map の反復、goroutine とチャネル、一般的なファイルシステム、
+HTTP、データベースの I/O を検査します。読み取り専用のハンドラー、条件の述語、`SideEffect` の
+コールバック内の永続的な操作も検査します。ワークフロー関数のないパッケージでは診断が出力されるため、
+パッケージの選択を誤ると CI で気付けます。動的ディスパッチや別のパッケージを通じて到達するコードには、
+引き続きレビューとリプレイテストが必要です。`analyzer.WorkflowCheck` は、独自のドライバー向けの
+`*analysis.Analyzer` です。
+
+## API の安定性 {#api-stability}
+
+API は v1 に向けて凍結されています。エクスポートされた識別子は意味を維持します。ただし、ドキュメントに
+`Experimental:` の段落がある識別子は、マイナーリリースで変更される可能性があります。
+
+- `worker/interop` パッケージ
+- `workflow.ErrSelectionLost`
+- `worker.Config.StartWorkflowTrace` と `worker.WorkflowTrace`
+- `worker.ShapeMismatch.ConformanceReport` と `worker.ShapeMismatchReport`
+
+オプションは一つの構造体で、通常オプションを必要としない操作には短い形式と `WithOptions` 形式があります。
+期間は `time.Duration` です。閉じた集合に属する Server の値は、定数を持つ型付き文字列
+（`dw.RunStatus`、`dw.ClosedReason`、`dw.TimeoutKind`）です。`metrics.Recorder` と
+`payload.Protector` にメソッドが追加されることはなく、今後の機能は任意のインターフェースとして
+追加されます。v0.33 以降のすべての変更は
+[v1 へのアップグレード](https://github.com/durable-workflow/sdk-go/blob/v0.35.0/docs/upgrading-to-v1.md)に
+記載されています。
+
 ## 未対応の機能 {#not-yet-supported}
 
 プレビュー版では、次の機能をまだ提供していません。
 
 - 子ワークフローの並列グループ、および種類が混在するグループやネストしたグループ。
   `workflow.Parallel` は、同じ種類のアクティビティ、タイマー、条件待機をグループ化し、
-  `workflow.All` は準備済みのアクティビティをグループ化します。
+  `workflow.All` は準備済みのアクティビティまたは準備済みのタイマーをグループ化します。
 - `workflow.Select` で一つのアクティビティの Future と一つのタイマーの Future を競わせる場合以外の、
   最初に完了したものの選択
 - 更新ハンドラーを持つワークフロー、またはキャンセルを受け取るワークフローでの、並列グループや選択
@@ -543,7 +994,7 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 - Signal-with-Start、およびワークフローコードからの別のワークフローへのシグナル送信
 - 名前空間をまたぐサービス操作
 - クライアントでの一覧、リドライブ、バージョン使用状況の操作
-- 外部ペイロードストレージへの自動オフロード。準備済みのシグナルまたは更新の入力を
+- クライアントの入力の外部ペイロードストレージへの自動オフロード。準備済みのシグナルまたは更新の入力を
   保存するには、`Offload` を呼び出してください。
 - 組み込みのタスクおよびアテンプトのトレーシングスパン。
   `Config.StartWorkflowTrace` は、ワークフロークレームのトレース
@@ -554,13 +1005,13 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 ## Laravel Go との統合 {#laravel-go}
 
-[Laravel Go 統合のプレビュー版](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.10.0)は、Laravel Go アプリケーションを Durable Workflow に接続します。Go 1.27 以降が必要です。アプリを作成し、インストーラーによる変更を確認してから適用します。
+[Laravel Go 統合のプレビュー版](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.11.0)は、Laravel Go アプリケーションを Durable Workflow に接続します。Go 1.27 以降が必要です。アプリを作成し、インストーラーによる変更を確認してから適用します。
 
 ```sh
 laravel new --go my-app
 cd my-app
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.10.0 --dry-run
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.10.0
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.11.0 --dry-run
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.11.0
 ```
 
 インストーラーはパッケージを登録し、ワークフローとアクティビティを登録するための `durable.Register` 関数を作成します。この関数にハンドラーを追加し、[Laravel アプリケーションのデータベースを設定](https://laravel.com/go/docs/installation#databases-and-migrations)します。端末を一つ開き、ローカルの Durable Workflow Server を起動します。
@@ -575,9 +1026,9 @@ dw server:start-dev
 laravel dev
 ```
 
-この連携機能は[すべての SDK で共通の環境変数](./sdk-environment.md)を読み取ります。Laravel はワーカーを起動し、Go ソースコードが変更されると再読み込みします。シャットダウン時にはワーカーがポーリングを停止し、処理中のタスクが完了するまで猶予を設けます。既定のタスクキューは `default` です。ローカルの認証情報、独自の起動設定、リクエストハンドラーについては、[手動セットアップ](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.10.0/integrations/laravel#manual-setup)と[承認の例](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.10.0/integrations/laravel/examples/approval)を参照してください。
+この連携機能は[すべての SDK で共通の環境変数](./sdk-environment.md)を読み取ります。Laravel はワーカーを起動し、Go ソースコードが変更されると再読み込みします。シャットダウン時にはワーカーがポーリングを停止し、処理中のタスクが完了するまで猶予を設けます。既定のタスクキューは `default` です。ローカルの認証情報、独自の起動設定、リクエストハンドラーについては、[手動セットアップ](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.11.0/integrations/laravel#manual-setup)と[承認の例](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.11.0/integrations/laravel/examples/approval)を参照してください。
 
-メールで承認を依頼するときは、署名付きシグナルリンクを使用できます。リンクを開くと確認フォームが表示されます。フォームを繰り返し送信しても、選択した実行に記録されるシグナルは 1 件です。 [署名付きシグナルリンク](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.10.0/integrations/laravel/README.md#signed-signal-links)
+メールで承認を依頼するときは、署名付きシグナルリンクを使用できます。リンクを開くと確認フォームが表示されます。フォームを繰り返し送信しても、選択した実行に記録されるシグナルは 1 件です。 [署名付きシグナルリンク](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.11.0/integrations/laravel/README.md#signed-signal-links)
 
 ## 関連資料 {#further-reading}
 

@@ -59,7 +59,8 @@ telemetría. Usa Waterline para relacionar esa señal de ejecución con el histo
 duradero y el estado de la ejecución actual.
 
 La configuración de workers y clientes también es independiente de la interfaz
-de operador. Usa la [referencia generada de la API del SDK PHP](https://php.durable-workflow.com/api/),
+de operador. Usa la [referencia de la API del SDK Go](https://pkg.go.dev/go.durable-workflow.com/sdk),
+la [referencia generada de la API del SDK PHP](https://php.durable-workflow.com/api/),
 la [referencia de la API del SDK Python](https://python.durable-workflow.com/) o
 la [referencia de la API del SDK Rust](https://rust.durable-workflow.com/), junto
 con las guías de cada lenguaje, para conectar clientes y workers al entorno
@@ -71,6 +72,8 @@ o leases atascadas, lee
 junto con esta guía. Ese contrato distingue la incertidumbre del transporte con
 entrega al menos una vez de los resultados duraderos duplicados, para evitar
 conclusiones operativas incorrectas ante evidencia que parece duplicada.
+
+El SDK Go informa los mismos instrumentos compartidos de cliente y worker a un `metrics.Recorder`, y su módulo `otel` independiente los adapta a un meter de OpenTelemetry. Consulta [métricas y logging en Go](./polyglot/go.md#metrics).
 
 Rust SDK **4.7.0 o posterior** ofrece recorders de métricas intercambiables y el adaptador opcional `metrics-prometheus`. El valor predeterminado es no-op; la aplicación controla el endpoint scrape y el ciclo del exporter. Véanse la [configuración Rust y el ejemplo publicado](./polyglot/rust.md#rust-sdk-metrics) para nombres, tags acotados y límites de observación.
 
@@ -101,12 +104,13 @@ Este ejemplo comienza sin baggage. Instale la API opcional y configure el provee
 
 ### Trazas en modo servicio {#service-mode-tracing}
 
-Configure el proveedor, muestreo, propagadores y exportación acotada antes de activar la telemetría del SDK. Consulte la [guía PHP](https://php.durable-workflow.com/operate/tracing/), la [guía Python](https://python.durable-workflow.com/telemetry/) o la [API Rust](https://rust.durable-workflow.com/durable_workflow/telemetry/) en inglés.
+Configure el proveedor, muestreo, propagadores y exportación acotada antes de activar la telemetría del SDK. Consulte los [hooks de trazas de Go](./polyglot/go.md#tracing), la [guía PHP](https://php.durable-workflow.com/operate/tracing/), la [guía Python](https://python.durable-workflow.com/telemetry/) o la [API Rust](https://rust.durable-workflow.com/durable_workflow/telemetry/) en inglés.
 
 | Runtime | Límite de propagación |
 | --- | --- |
 | Laravel embebido | La integración Core opcional conserva contexto entre los workers de cola de la aplicación. |
 | Servidor PHP | La [guía del servidor](https://github.com/durable-workflow/server/blob/2.10.0/docs/observability-context.md) exige una imagen de aplicación con la API opcional, la opción activada y el esquema nullable real. |
+| SDK Go | Sin spans integrados de tarea ni de intento. El cliente reenvía un trace parent W3C proporcionado explícitamente (`tracecontext.WithTraceParent`), los logs de actividades y workflows llevan los IDs de traza de la ejecución, y el hook experimental `worker.Config.StartWorkflowTrace` pasa el contexto de traza de cada reclamación de workflow al tracer de la aplicación. |
 | SDK PHP, Python y Rust | Spans opcionales de tarea/intento y correlación acotada de logs. La propagación duradera exige la capacidad exacta anunciada por el servidor. Si falta o es inválida, se usan trazas de tarea independientes. |
 | Servidor Rust nativo | Esta versión PHP no cualifica carriers nativos ni conversión del catálogo. |
 

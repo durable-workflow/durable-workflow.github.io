@@ -11,6 +11,7 @@ description: Опублікуйте сервісну операцію та до�
 
 | Викликач | Опублікований API | Цільовий namespace |
 | --- | --- | --- |
+| Go SDK | Не опубліковано | Go SDK не має виклику сервісних операцій. Відстежується у [Go SDK #245](https://github.com/durable-workflow/sdk-go/issues/245). |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Параметр масиву `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Ключовий аргумент `target_namespace='billing'` |
 | Rust SDK | Авторські очікування Nexus не опубліковані | Відстежуються у [Rust SDK #86](https://github.com/durable-workflow/sdk-rust/issues/86). Призупинена чернетка не є підтримкою встановленого пакета. |

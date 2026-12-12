@@ -35,9 +35,11 @@ Durable Workflow hat zwei Beobachtbarkeitsebenen:
 
 Waterline ersetzt bewusst keine Worker-Metriken. Wurde eine eigene Metrik im Aktivitäts- oder Worker-Code aufgezeichnet, fragen Sie den Telemetrieendpunkt des Workers ab. Verwenden Sie Waterline, um dieses Laufzeitsignal mit dauerhafter Workflow-Historie und aktuellem Laufzustand zu korrelieren.
 
-Die Einrichtung von Workern und Clients bleibt ebenfalls von der Operatoroberfläche getrennt. Verwenden Sie beim Verbinden von Anwendungsclients und Workern mit der Namespace-verantwortlichen Laufzeit neben den Sprachleitfäden die generierte [PHP-SDK-API-Referenz](https://php.durable-workflow.com/api/), [Python-SDK-API-Referenz](https://python.durable-workflow.com/) oder [Rust-SDK-API-Referenz](https://rust.durable-workflow.com/).
+Die Einrichtung von Workern und Clients bleibt ebenfalls von der Operatoroberfläche getrennt. Verwenden Sie beim Verbinden von Anwendungsclients und Workern mit der Namespace-verantwortlichen Laufzeit neben den Sprachleitfäden die [Go-SDK-API-Referenz](https://pkg.go.dev/go.durable-workflow.com/sdk), die generierte [PHP-SDK-API-Referenz](https://php.durable-workflow.com/api/), [Python-SDK-API-Referenz](https://python.durable-workflow.com/) oder [Rust-SDK-API-Referenz](https://rust.durable-workflow.com/).
 
 Zeigt Worker-Telemetrie wiederholte Übernahmen, Rennen um verspätete Abschlüsse oder feststeckende Leases, lesen Sie zusätzlich [Ausführungsgarantien und Idempotenz](./constraints/execution-guarantees.md). Dieser Vertrag trennt Unsicherheit des At-least-once-Transports von doppelten dauerhaften Ergebnissen, damit scheinbar doppelte Nachweise nicht zu falschen Betriebsentscheidungen führen.
+
+Das Go SDK meldet dieselben gemeinsamen Client- und Worker-Instrumente an einen `metrics.Recorder`, und sein separates Modul `otel` bildet sie auf einen OpenTelemetry-Meter ab. Siehe [Go-Metriken und -Logging](./polyglot/go.md#metrics).
 
 Rust SDK **4.7.0 oder neuer** bietet austauschbare Recorder und den optionalen Adapter `metrics-prometheus`. Standard ist no-op; Scrape-Endpunkt und Exporter-Lebenszyklus gehören der Anwendung. Siehe [Rust-Einrichtung und veröffentlichtes Beispiel](./polyglot/rust.md#rust-sdk-metrics) für genaue Namen, begrenzte Tags und Beobachtungsgrenzen.
 
@@ -69,12 +71,13 @@ Dieses Beispiel überträgt zunächst kein Baggage. Installieren Sie die optiona
 
 ### Tracing im Service-Modus {#service-mode-tracing}
 
-Konfigurieren Sie Provider, Sampling, Propagatoren und begrenzten Export, bevor Sie SDK-Telemetrie aktivieren. Nutzen Sie den [PHP-Leitfaden](https://php.durable-workflow.com/operate/tracing/), den [Python-Leitfaden](https://python.durable-workflow.com/telemetry/) oder die [Rust-API](https://rust.durable-workflow.com/durable_workflow/telemetry/) auf Englisch.
+Konfigurieren Sie Provider, Sampling, Propagatoren und begrenzten Export, bevor Sie SDK-Telemetrie aktivieren. Nutzen Sie die [Go-Tracing-Hooks](./polyglot/go.md#tracing), den [PHP-Leitfaden](https://php.durable-workflow.com/operate/tracing/), den [Python-Leitfaden](https://python.durable-workflow.com/telemetry/) oder die [Rust-API](https://rust.durable-workflow.com/durable_workflow/telemetry/) auf Englisch.
 
 | Runtime | Propagationsgrenze |
 | --- | --- |
 | Eingebettetes Laravel | Die optionale Core-Integration der Anwendung speichert Kontext über ihre Queue-Worker hinweg. |
 | PHP Server | Der [Server-Leitfaden](https://github.com/durable-workflow/server/blob/2.10.0/docs/observability-context.md) erfordert ein Anwendungsimage mit optionaler API, aktiviertem Schalter und tatsächlichem nullable Schema. |
+| Go SDK | Keine eingebauten Task- oder Versuchs-Spans. Der Client leitet einen ausdrücklich übergebenen W3C-Trace-Parent weiter (`tracecontext.WithTraceParent`), Aktivitäts- und Workflow-Logs tragen die Trace-IDs des Laufs, und der experimentelle Hook `worker.Config.StartWorkflowTrace` übergibt den Trace-Kontext jeder Workflow-Übernahme an den Tracer der Anwendung. |
 | PHP-, Python- und Rust-SDKs | Optionale Task-/Versuchs-Spans und begrenzter Log-Kontext. Dauerhafte Aufruferpropagation erfordert die exakt angekündigte Server-Fähigkeit. Fehlt sie oder ist sie fehlerhaft, entstehen unabhängige Task-Traces. |
 | Nativer Rust Server | Diese PHP-Tracing-Version qualifiziert weder native Carrier noch Katalogkonvertierung. |
 

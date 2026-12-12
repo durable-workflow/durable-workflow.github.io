@@ -148,6 +148,10 @@ transport. Do not submit a provider `external_storage` envelope to Server or
 delete Server-managed objects through a direct provider helper. See the
 [runtime upload and fetch contract](../polyglot/server-api-reference.md#runtime-external-payload-transport)
 and the [Python helper boundary](../polyglot/python.md#external-payload-storage).
+Go SDK workers and result reads fetch referenced payloads the same way. A Go
+client uploads an input only when `Offload` is called on a prepared signal or
+update, and Go workers upload only protected activity and workflow results.
+See the [Go SDK](../polyglot/go.md#external-payload-storage).
 
 ## See Also
 

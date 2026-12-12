@@ -1,12 +1,12 @@
 ---
 title: Capacidades de clientes y workers
-description: Compara las capacidades de cliente y worker de la CLI y de los SDK de PHP, Python y Rust.
+description: Compara las capacidades de cliente y worker de la CLI y de los SDK de Go, PHP, Python y Rust.
 ---
 
 # Capacidades de clientes y workers {#client-and-worker-capabilities}
 
 Elige una interfaz según lo que necesite hacer el proceso. La CLI `dw` y los
-SDK oficiales de PHP, Python y Rust comparten los contratos v2 del plano de
+SDK oficiales de Go, PHP, Python y Rust comparten los contratos v2 del plano de
 control y de workers, pero sus funciones de operador, cliente y worker difieren.
 
 Esta guía de todos los clientes conserva la ruta original
@@ -14,18 +14,19 @@ Esta guía de todos los clientes conserva la ruta original
 
 ## Comparación de capacidades {#capability-comparison}
 
-| Capacidad | CLI `dw` | SDK de PHP | SDK de Python | SDK de Rust |
-| --- | --- | --- | --- | --- |
-| Ciclo de vida del workflow | **Compatible:** comandos de operador para iniciar, listar, inspeccionar, esperar, cancelar, terminar y archivar. [Comandos](./cli-reference.md#workflow-commands) | **Compatible:** iniciar, describir, listar, esperar resultados, cancelar y terminar mediante `Client` y `WorkflowHandle`. [Evidencia del ciclo de vida](./php.md#lifecycle-updates-schedules-and-visibility) | **Compatible:** iniciar, listar/describir, esperar resultados, cancelar y terminar mediante el cliente asíncrono. [Operaciones de workflow](./python.md#workflow-operations) | **Compatible:** iniciar, describir, esperar resultados, cancelar y terminar mediante `Client` y `WorkflowHandle`. [Operaciones terminales](./rust.md#cancel-terminate-and-handle-terminal-outcomes) |
-| Señales | **Compatible:** enviar por ID de workflow o ejecución seleccionada. [Comandos](./cli-reference.md#workflow-commands) | **Compatible:** métodos de envío del cliente y del handle, más historial de señales del worker. [API de PHP](./php.md#lifecycle-updates-schedules-and-visibility) | **Compatible:** el cliente asíncrono envía señales y los workers de workflow las procesan. [Mensajes](./python.md#signals-queries-and-updates) | **Compatible:** envío mediante cliente y handle, más procesamiento de señales en workers. [API de Rust](https://rust.durable-workflow.com/) |
-| Consultas | **Compatible:** ejecutar una consulta con nombre de solo lectura con salida estructurada. [Comandos](./cli-reference.md#workflow-commands) | **Compatible:** consultas mediante cliente y handle, más manejadores de consulta registrados en workers. [API de PHP](./php.md#lifecycle-updates-schedules-and-visibility) | **Compatible:** consultas del cliente asíncrono y manejadores de consulta del worker mediante reproducción. [Mensajes](./python.md#signals-queries-and-updates) | **Compatible:** consultas del cliente y manejadores de consulta del worker mediante reproducción cuando el descubrimiento anuncia tareas de consulta. [API de Rust](https://rust.durable-workflow.com/) |
-| Actualizaciones | **Compatible:** enviar y esperar resultados aceptados o completados. [Comandos](./cli-reference.md#workflow-commands) | **Compatible:** `updateWorkflow` y `registerUpdate`; el SDK de PHP no permite definir validadores y no declara ninguno. [API de PHP](./php.md#lifecycle-updates-schedules-and-visibility) | **Compatible:** clientes, manejadores de workflow y validadores síncronos declarados cuando el descubrimiento anuncia el contrato previo a la aceptación. Los workers con validadores rechazan runtimes incompatibles. [Mensajes](./python.md#signals-queries-and-updates) | **Compatible:** interfaces de cliente, handle, cargas útiles Avro y actualizaciones registradas en workers; el SDK de Rust no permite definir validadores y no declara ninguno. [Actualizaciones](./rust.md#workflow-updates) |
-| Programaciones | **Compatible:** ciclo de vida completo de programaciones, ejecución retroactiva e historial de auditoría. [Comandos](./cli-reference.md#schedule-commands) | **Compatible:** ciclo de vida completo y listado de programaciones mediante `Client`. [API de PHP](./php.md#lifecycle-updates-schedules-and-visibility) | **Compatible:** ciclo de vida asíncrono completo de programaciones y paginación del historial de auditoría. [Programaciones](./python.md#schedules) | **No compatible:** el SDK actual de Rust no ofrece una API de gestión de programaciones. Utiliza la CLI, PHP, Python o la API del servidor. |
-| Visibilidad | **Compatible:** búsqueda de workflows/ejecuciones, workers, colas de tareas, historial y JSON de diagnóstico. [Comandos](./cli-reference.md#workflow-commands) | **Compatible:** listas de workflows filtradas e iteradores diferidos de listas e historial de una ejecución exacta, namespaces, workers y colas de tareas. [Paginación](./php.md#workflow-list-and-history-pages) | **Compatible:** interfaces de cliente para workflows, programaciones, espacios de nombres, workers, colas, historial y atributos de búsqueda, incluidos iteradores diferidos de listas de workflows y del historial de una ejecución explícita. [Paginación](./python.md#workflow-list-and-history-pages) | **Compatible:** listas de workflows filtradas e iteradores diferidos de listas e historial de una ejecución exacta. La administración de namespaces sigue sin estar disponible. [API de Rust](https://rust.durable-workflow.com/durable_workflow/struct.Client.html#method.iter_workflow_history) |
-| Ejecución de workers | **Diferencia deliberada:** los comandos de protocolo de workers de bajo nivel sirven para diagnóstico y conformidad; `dw` no es un runtime de workers de aplicación. [Comandos de workers](./cli-reference.md#worker-protocol-commands) | **Compatible:** manejadores remotos de workflows, actividades, consultas y actualizaciones mediante `durable-workflow/sdk`. [Worker de PHP](./php.md#run-a-remote-php-worker) | **Compatible:** workers deterministas de workflows y actividades. [Worker de Python](./python.md#worker) | **Compatible:** manejadores nativos de workflows, actividades, consultas y actualizaciones. [API de workers de Rust](https://rust.durable-workflow.com/) |
+| Capacidad | CLI `dw` | SDK de Go | SDK de PHP | SDK de Python | SDK de Rust |
+| --- | --- | --- | --- | --- | --- |
+| Ciclo de vida del workflow | **Compatible:** comandos de operador para iniciar, listar, inspeccionar, esperar, cancelar, terminar y archivar. [Comandos](./cli-reference.md#workflow-commands) | **Parcial:** iniciar (tipado o por nombre), seleccionar una ejecución por ID de workflow, describir, esperar resultados, cancelar y terminar mediante `client` y `Handle`. No se admite listar workflows. [Cliente](./go.md#client) | **Compatible:** iniciar, describir, listar, esperar resultados, cancelar y terminar mediante `Client` y `WorkflowHandle`. [Evidencia del ciclo de vida](./php.md#lifecycle-updates-schedules-and-visibility) | **Compatible:** iniciar, listar/describir, esperar resultados, cancelar y terminar mediante el cliente asíncrono. [Operaciones de workflow](./python.md#workflow-operations) | **Compatible:** iniciar, describir, esperar resultados, cancelar y terminar mediante `Client` y `WorkflowHandle`. [Operaciones terminales](./rust.md#cancel-terminate-and-handle-terminal-outcomes) |
+| Señales | **Compatible:** enviar por ID de workflow o ejecución seleccionada. [Comandos](./cli-reference.md#workflow-commands) | **Compatible:** envíos tipados desde el cliente, claves de solicitud con reintentos preparados guardados, y esperas y manejadores de señales en el workflow. No se admite signal-with-start. [Señales](./go.md#signals) | **Compatible:** métodos de envío del cliente y del handle, más historial de señales del worker. [API de PHP](./php.md#lifecycle-updates-schedules-and-visibility) | **Compatible:** el cliente asíncrono envía señales y los workers de workflow las procesan. [Mensajes](./python.md#signals-queries-and-updates) | **Compatible:** envío mediante cliente y handle, más procesamiento de señales en workers. [API de Rust](https://rust.durable-workflow.com/) |
+| Consultas | **Compatible:** ejecutar una consulta con nombre de solo lectura con salida estructurada. [Comandos](./cli-reference.md#workflow-commands) | **Compatible:** consultas tipadas del cliente y manejadores de consulta del worker mediante reproducción en Native Server 3.30.0 o posterior. [Consultas](./go.md#queries) | **Compatible:** consultas mediante cliente y handle, más manejadores de consulta registrados en workers. [API de PHP](./php.md#lifecycle-updates-schedules-and-visibility) | **Compatible:** consultas del cliente asíncrono y manejadores de consulta del worker mediante reproducción. [Mensajes](./python.md#signals-queries-and-updates) | **Compatible:** consultas del cliente y manejadores de consulta del worker mediante reproducción cuando el descubrimiento anuncia tareas de consulta. [API de Rust](https://rust.durable-workflow.com/) |
+| Actualizaciones | **Compatible:** enviar y esperar resultados aceptados o completados. [Comandos](./cli-reference.md#workflow-commands) | **Compatible:** `client.StartUpdate`, actualizaciones preparadas, `worker.RegisterUpdate` y validadores de solo lectura mediante `worker.RegisterUpdateValidator`. [Actualizaciones](./go.md#updates) | **Compatible:** `updateWorkflow` y `registerUpdate`; el SDK de PHP no permite definir validadores y no declara ninguno. [API de PHP](./php.md#lifecycle-updates-schedules-and-visibility) | **Compatible:** clientes, manejadores de workflow y validadores síncronos declarados cuando el descubrimiento anuncia el contrato previo a la aceptación. Los workers con validadores rechazan runtimes incompatibles. [Mensajes](./python.md#signals-queries-and-updates) | **Compatible:** interfaces de cliente, handle, cargas útiles Avro y actualizaciones registradas en workers; el SDK de Rust no permite definir validadores y no declara ninguno. [Actualizaciones](./rust.md#workflow-updates) |
+| Programaciones | **Compatible:** ciclo de vida completo de programaciones, ejecución retroactiva e historial de auditoría. [Comandos](./cli-reference.md#schedule-commands) | **No compatible:** el SDK de Go no ofrece una API de gestión de programaciones. Utiliza la CLI, PHP, Python o la API del servidor. | **Compatible:** ciclo de vida completo y listado de programaciones mediante `Client`. [API de PHP](./php.md#lifecycle-updates-schedules-and-visibility) | **Compatible:** ciclo de vida asíncrono completo de programaciones y paginación del historial de auditoría. [Programaciones](./python.md#schedules) | **No compatible:** el SDK actual de Rust no ofrece una API de gestión de programaciones. Utiliza la CLI, PHP, Python o la API del servidor. |
+| Visibilidad | **Compatible:** búsqueda de workflows/ejecuciones, workers, colas de tareas, historial y JSON de diagnóstico. [Comandos](./cli-reference.md#workflow-commands) | **No compatible:** el cliente Go describe una ejecución seleccionada, pero no lista workflows, no lee páginas del historial ni lee namespaces, workers o colas de tareas. Utiliza la CLI u otro SDK. [Cliente](./go.md#client) | **Compatible:** listas de workflows filtradas e iteradores diferidos de listas e historial de una ejecución exacta, namespaces, workers y colas de tareas. [Paginación](./php.md#workflow-list-and-history-pages) | **Compatible:** interfaces de cliente para workflows, programaciones, espacios de nombres, workers, colas, historial y atributos de búsqueda, incluidos iteradores diferidos de listas de workflows y del historial de una ejecución explícita. [Paginación](./python.md#workflow-list-and-history-pages) | **Compatible:** listas de workflows filtradas e iteradores diferidos de listas e historial de una ejecución exacta. La administración de namespaces sigue sin estar disponible. [API de Rust](https://rust.durable-workflow.com/durable_workflow/struct.Client.html#method.iter_workflow_history) |
+| Ejecución de workers | **Diferencia deliberada:** los comandos de protocolo de workers de bajo nivel sirven para diagnóstico y conformidad; `dw` no es un runtime de workers de aplicación. [Comandos de workers](./cli-reference.md#worker-protocol-commands) | **Compatible:** manejadores deterministas de workflows, actividades, consultas, actualizaciones y validación de actualizaciones mediante `worker`. [Worker de Go](./go.md#worker) | **Compatible:** manejadores remotos de workflows, actividades, consultas y actualizaciones mediante `durable-workflow/sdk`. [Worker de PHP](./php.md#run-a-remote-php-worker) | **Compatible:** workers deterministas de workflows y actividades. [Worker de Python](./python.md#worker) | **Compatible:** manejadores nativos de workflows, actividades, consultas y actualizaciones. [API de workers de Rust](https://rust.durable-workflow.com/) |
 
 **Compatible** significa que la interfaz de la versión actual indicada ofrece
-la capacidad. **Diferente** identifica un límite de alcance deliberado.
+la capacidad. **Parcial** significa que ofrece parte de la capacidad e indica lo
+que falta. **Diferente** identifica un límite de alcance deliberado.
 **No compatible** es una carencia actual explícita, no una promesa implícita.
 El descubrimiento del protocolo del runtime sigue siendo la autoridad cuando
 una capacidad depende de un protocolo de workers negociado.
@@ -39,6 +40,18 @@ salida estructurada y los códigos de salida. La [referencia de comandos](./cli-
 contiene la interfaz completa del operador: ciclo de vida, mensajes,
 programaciones, visibilidad y comandos de protocolo de workers de bajo nivel,
 que deliberadamente no constituyen un bucle de worker de SDK.
+
+### SDK de Go {#go-sdk}
+
+El paquete `client` del SDK de Go inicia workflows tipados o por nombre,
+selecciona una ejecución por ID de workflow, la describe, espera su resultado y
+envía señales, consultas, actualizaciones, cancelaciones y terminaciones. Las
+señales y actualizaciones preparadas pueden guardarse y reintentarse desde otro
+proceso. El paquete `worker` ejecuta manejadores de workflows, actividades,
+consultas, actualizaciones y validación de actualizaciones. El listado, las
+páginas del historial, las programaciones y la administración de namespaces no
+forman parte del cliente Go. Consulta la [guía del SDK de Go](./go.md) y la
+[referencia de la API de Go](https://pkg.go.dev/go.durable-workflow.com/sdk).
 
 ### SDK de PHP {#php-sdk}
 
@@ -67,7 +80,7 @@ El SDK de Rust publicado ofrece operaciones del plano de control y del ciclo de 
 
 ## Evidencia del contrato compartido {#shared-contract-evidence}
 
-Los cuatro productos utilizan el mismo plano de control HTTP+JSON versionado y
+Los cinco productos utilizan el mismo plano de control HTTP+JSON versionado y
 el mismo sobre público de cargas útiles. La evidencia se divide según lo que demuestra:
 
 - el [índice de capacidades](/docs/capabilities/) registra las versiones mínimas
@@ -76,8 +89,8 @@ el mismo sobre público de cargas útiles. La evidencia se divide según lo que 
   registra escenarios de runtime entre clientes y workers;
 - los repositorios de CLI y Python conservan fixtures compartidos de solicitudes
   para operaciones cuyos cuerpos semánticos se comparan hoy byte a byte;
-- las referencias públicas de las API de PHP y Rust y sus pruebas de publicación
-  acreditan los métodos adicionales admitidos que se enumeran arriba.
+- las referencias públicas de las API de Go, PHP y Rust y sus pruebas de
+  publicación acreditan los métodos adicionales admitidos que se enumeran arriba.
 
 Que exista un fixture compartido en dos repositorios no implica que los demás
 SDK carezcan de la operación. A su vez, compartir un endpoint no implica que

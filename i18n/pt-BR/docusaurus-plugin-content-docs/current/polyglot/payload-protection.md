@@ -4,25 +4,45 @@ tags:
   - encryption
 ---
 
-# Proteja os payloads no modo de serviço
+# Proteja os payloads no modo de serviço {#protect-service-mode-payloads}
 
 Use a proteção de payloads quando o ambiente de execução e seus operadores não devem ler os dados de negócio de um workflow. Um cliente do SDK configurado criptografa os valores compatíveis antes de enviá-los ao Server nativo. Os workers abrem as entradas e criptografam os novos valores com chaves mantidas pela aplicação. Ative a proteção apenas nos clientes e workers que atendem à carga de trabalho escolhida.
 
 Use Server nativo 3.33.1 ou posterior que anuncie `protected_signal_validation_v1` nas informações do cluster e a versão correspondente do SDK. Os exemplos iniciam um workflow protegido com uma chave, param seu worker e iniciam um substituto com ambas as chaves antes de enviar um sinal com a nova chave de gravação.
 
-## Execute um exemplo de troca de chaves
+## Execute um exemplo de troca de chaves {#run-a-key-rotation-example}
 
+- [Go SDK v0.35.0](./go.md#payload-protection) com `payloadcrypto` v0.1.0, como mostrado [abaixo](#configure-the-go-sdk)
 - [PHP SDK 3.35.0](https://php.durable-workflow.com/build/payload-protection/)
 - [Python SDK 2.27.0](https://python.durable-workflow.com/guides/payload-protection/)
 - [Rust SDK 4.27.0](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
 
-## Troque a chave e preserve o acesso para reprodução
+## Configure o SDK Go {#configure-the-go-sdk}
+
+O SDK Go recebe um `payload.Codec` em `client.Config` e `worker.Config`. O módulo opcional `go.durable-workflow.com/sdk/payloadcrypto` fornece o chaveiro. Para trocar a chave, os processos substitutos criam um chaveiro que contém as duas chaves e indica a nova como a chave de gravação:
+
+```go
+keyring, err := payloadcrypto.NewKeyring("orders-2026-12", []payloadcrypto.Key{
+	{ID: "orders-2026-06", Bytes: oldKey},
+	{ID: "orders-2026-12", Bytes: newKey},
+})
+if err != nil {
+	return err
+}
+codec := payload.Codec{Protector: keyring}
+clientConfig.PayloadCodec = codec
+workerConfig.PayloadCodec = codec
+```
+
+Defina `Namespace` nas duas configurações exatamente com o nome do namespace registrado no Server. Cada chave tem 32 bytes vindos do seu armazenamento de segredos. Um ID de gravação vazio cria um chaveiro somente leitura, por exemplo para replay offline com `worker.ReplayOptions.PayloadCodec` e `PayloadNamespace`. Sinais com chave e todas as atualizações devem ser preparados com `client.PrepareSignal` ou `client.PrepareUpdate`, para que as novas tentativas enviem o texto cifrado original. Consulte o [guia do SDK Go](./go.md#payload-protection).
+
+## Troque a chave e preserve o acesso para reprodução {#rotate-without-losing-replay-access}
 
 Gere a nova chave e distribua as duas chaves a todos os clientes e workers no namespace. Mude a chave de gravação ativa quando todos esses processos puderem ler as duas versões. Reinicie os processos que carregam as chaves na inicialização. O worker substituto reproduz as entradas retidas com a chave antiga e criptografa seu resultado com a nova.
 
 Mantenha as chaves anteriores enquanto algum histórico, objeto externo ou backup necessário para recuperação ainda depender delas. A ausência de uma chave gera `payload_key_unavailable`. Os payloads retidos preservam o texto cifrado e os IDs de chave originais.
 
-## O que recebe proteção
+## O que recebe proteção {#know-what-is-protected}
 
 A proteção abrange entradas e resultados duráveis de workflows e atividades comuns, resultados de efeitos colaterais gravados e valores de sinais, atualizações e consultas executadas por workers. Execuções filhas e operações de continuação como nova execução herdam a proteção. O armazenamento externo de payloads recebe dados criptografados. As ferramentas de operação podem indicar que um valor está protegido.
 

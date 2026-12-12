@@ -1,8 +1,9 @@
 ---
 sidebar_position: 6
 title: Параметри activity у різних SDK
-description: Зіставлення параметрів черги, повторних спроб і timeouts для activities у SDK для PHP, Python і Rust, з одиницями виміру та полем Server, яке задає кожен параметр.
+description: Зіставлення параметрів черги, повторних спроб і timeouts для activities у SDK для Go, PHP, Python і Rust, з одиницями виміру та полем Server, яке задає кожен параметр.
 tags:
+  - Go
   - PHP
   - Python
   - Rust
@@ -18,7 +19,7 @@ keywords:
 # Параметри activity у різних SDK {#activity-options-across-sdks}
 
 Workflow, написаний однією мовою, може викликати activity, яку виконує worker іншою мовою.
-SDK для PHP, Python і Rust по-різному називають деякі параметри activity й використовують різні
+SDK для Go, PHP, Python і Rust по-різному називають деякі параметри activity й використовують різні
 одиниці виміру, але кожен параметр задає те саме поле команди `schedule_activity`. Server
 застосовує це поле однаково, незалежно від того, який SDK його надіслав.
 
@@ -27,6 +28,23 @@ SDK для PHP, Python і Rust по-різному називають деякі
 Кожен виклик нижче запускає `payments.capture` у черзі `payments`. Він дозволяє п’ять спроб із
 затримками 1, 2, 4 і 8 секунд перед повторними спробами, ніколи не повторює збій
 `CardDeclined` і обмежує одну спробу 30 секундами, а всю activity — 10 хвилинами.
+
+```go
+receipt, err := workflow.CallActivityWithOptions(ctx, CapturePayment, CaptureInput{OrderID: orderID},
+	workflow.ActivityOptions{
+		TaskQueue:              "payments",
+		StartToCloseTimeout:    30 * time.Second,
+		ScheduleToCloseTimeout: 10 * time.Minute,
+		RetryPolicy: &workflow.ActivityRetryPolicy{
+			MaxAttempts:            5,
+			Backoff:                []time.Duration{1 * time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second},
+			NonRetryableErrorTypes: []string{"CardDeclined"},
+		},
+	})
+```
+
+У Go `CapturePayment` — це типізоване посилання
+`dw.Activity[CaptureInput, string]("payments.capture")`.
 
 ```php
 $receipt = $context->activity('payments.capture', [$orderId], [
@@ -82,26 +100,28 @@ let receipt: String = ctx
 
 ## Відповідність параметрів {#option-mapping}
 
-У PHP параметри — це ключі масиву параметрів, який передається в `$context->activity()`. У
+У Go параметри — це поля `workflow.ActivityOptions`, а поля повторних спроб містить
+`workflow.ActivityRetryPolicy`; їх передають у `workflow.CallActivityWithOptions` або
+`workflow.PrepareActivityWithOptions`. У PHP параметри — це ключі масиву параметрів, який передається в `$context->activity()`. У
 Python це іменовані аргументи `ctx.schedule_activity()`, а поля повторних спроб містить
 `ActivityRetryPolicy`. У Rust це методи `ActivityOptions` і `ActivityRetryPolicy`, які
 передаються в `ctx.activity_with_options` або `ctx.activity_typed_with_options`.
 Кожен параметр задає [поле `schedule_activity`](./worker-protocol.md#command-types) з
 останнього стовпця.
 
-| Параметр | PHP | Python | Rust | Поле Server |
-| --- | --- | --- | --- | --- |
-| Черга завдань | `'queue' => 'payments'` | `queue="payments"` | `.task_queue("payments")` | `queue` |
-| Спроби, включно з першою | `'retry_policy' => ['max_attempts' => 5]` | `ActivityRetryPolicy(max_attempts=5)` | `ActivityRetryPolicy::new(5)` | `retry_policy.max_attempts` |
-| Затримки перед повторними спробами | `'backoff_seconds' => [1, 2, 4]` у `retry_policy`, цілі секунди | `backoff_seconds=[1, 2, 4]`, цілі секунди, або `ActivityRetryPolicy.exponential(..)` | `.backoff_intervals([..])` зі значеннями `Duration` або `.exponential_backoff(initial, coefficient, maximum)` | `retry_policy.backoff_seconds` |
-| Типи збоїв, які не повторюються | `'non_retryable_error_types' => [..]` у `retry_policy` | `non_retryable_error_types=[..]` | `.non_retryable_error_types([..])` або `.non_retryable_error_type(..)` | `retry_policy.non_retryable_error_types` |
-| Одна спроба від початку до завершення | `'start_to_close_timeout' => 30` | `start_to_close_timeout=30` | `.start_to_close_timeout(Duration)` | `start_to_close_timeout` |
-| Очікування в черзі до початку спроби | `'schedule_to_start_timeout' => 60` | `schedule_to_start_timeout=60` | `.schedule_to_start_timeout(Duration)` | `schedule_to_start_timeout` |
-| Уся activity з усіма спробами | `'schedule_to_close_timeout' => 600` | `schedule_to_close_timeout=600` | `.schedule_to_close_timeout(Duration)` | `schedule_to_close_timeout` |
-| Найдовша пауза між heartbeats | `'heartbeat_timeout' => 15` | `heartbeat_timeout=15` | `.heartbeat_timeout(Duration)` | `heartbeat_timeout` |
+| Параметр | Go | PHP | Python | Rust | Поле Server |
+| --- | --- | --- | --- | --- | --- |
+| Черга завдань | `TaskQueue: "payments"` | `'queue' => 'payments'` | `queue="payments"` | `.task_queue("payments")` | `queue` |
+| Спроби, включно з першою | `RetryPolicy: &workflow.ActivityRetryPolicy{MaxAttempts: 5}` | `'retry_policy' => ['max_attempts' => 5]` | `ActivityRetryPolicy(max_attempts=5)` | `ActivityRetryPolicy::new(5)` | `retry_policy.max_attempts` |
+| Затримки перед повторними спробами | `Backoff: []time.Duration{..}` у `RetryPolicy`, цілі секунди | `'backoff_seconds' => [1, 2, 4]` у `retry_policy`, цілі секунди | `backoff_seconds=[1, 2, 4]`, цілі секунди, або `ActivityRetryPolicy.exponential(..)` | `.backoff_intervals([..])` зі значеннями `Duration` або `.exponential_backoff(initial, coefficient, maximum)` | `retry_policy.backoff_seconds` |
+| Типи збоїв, які не повторюються | `NonRetryableErrorTypes: []string{..}` у `RetryPolicy` | `'non_retryable_error_types' => [..]` у `retry_policy` | `non_retryable_error_types=[..]` | `.non_retryable_error_types([..])` або `.non_retryable_error_type(..)` | `retry_policy.non_retryable_error_types` |
+| Одна спроба від початку до завершення | `StartToCloseTimeout: 30 * time.Second` | `'start_to_close_timeout' => 30` | `start_to_close_timeout=30` | `.start_to_close_timeout(Duration)` | `start_to_close_timeout` |
+| Очікування в черзі до початку спроби | `ScheduleToStartTimeout: time.Minute` | `'schedule_to_start_timeout' => 60` | `schedule_to_start_timeout=60` | `.schedule_to_start_timeout(Duration)` | `schedule_to_start_timeout` |
+| Уся activity з усіма спробами | `ScheduleToCloseTimeout: 10 * time.Minute` | `'schedule_to_close_timeout' => 600` | `schedule_to_close_timeout=600` | `.schedule_to_close_timeout(Duration)` | `schedule_to_close_timeout` |
+| Найдовша пауза між heartbeats | `HeartbeatTimeout: 15 * time.Second` | `'heartbeat_timeout' => 15` | `heartbeat_timeout=15` | `.heartbeat_timeout(Duration)` | `heartbeat_timeout` |
 
-Параметр черги називається `queue` у PHP і Python та `task_queue` у Rust. Усі три задають те
-саме поле `queue`.
+Параметр черги називається `TaskQueue` у Go, `queue` у PHP і Python та `task_queue` у Rust.
+Усі чотири задають те саме поле `queue`. Порожній `TaskQueue` у Go використовує чергу workflow.
 
 ## Типовий строк виконання віддалених активностей {#default-remote-activity-deadline}
 
@@ -113,6 +133,9 @@ Python це іменовані аргументи `ctx.schedule_activity()`, а 
 
 Server зберігає кожен timeout і кожну затримку перед повторною спробою в цілих секундах.
 
+- У **Go** timeouts і елементи `Backoff` — це значення `time.Duration`, які мають бути цілими
+  секундами; SDK відхиляє дробове значення, а не округлює його. Нульовий timeout залишає цей
+  строк на розсуд Server. Нульове `MaxAttempts` у `RetryPolicy` означає одну спробу.
 - У **PHP** timeouts приймають секунди як ціле чи дробове число, рядок на кшталт
   `'10 minutes'` або `DateInterval` чи `CarbonInterval`. Форми тривалості, відмінні від секунд,
   потребують PHP SDK 3.9.0 або новішого. Кожне значення округлюється вгору до цілих секунд, а
@@ -134,6 +157,16 @@ Server зберігає кожен timeout і кожну затримку пер
 ## Класифікуйте помилку в різних SDK {#portable-activity-failures}
 
 Закритий обліковий період є бізнес-помилкою. Повідомляйте той самий тип і текст помилки в кожному обробнику активностей у сервісному режимі. У цих прикладах воркер припиняє повторні спроби.
+
+**Go**
+
+```go
+return "", &dw.ApplicationError{
+	Type:         "ledger.period_closed",
+	Message:      "The ledger period is closed.",
+	NonRetryable: true,
+}
+```
 
 **PHP**
 
@@ -167,6 +200,7 @@ return Err(ActivityError::new("ledger.period_closed", "The ledger period is clos
 
 ## Пов’язані сторінки {#related-pages}
 
+- [Activity в Go SDK](./go.md#activities)
 - [Тривалості в PHP SDK](./php.md#durations)
 - [Python SDK](./python.md)
 - [Затримки повторних спроб activity в Rust SDK](./rust.md#activity-retry-backoff)

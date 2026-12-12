@@ -34,7 +34,7 @@ keywords:
 
 PHP、Python 和 Rust 是三种稳定的第一方服务模式 SDK 语言。它们共享稳定的字符串类型名、同一套持久命令与历史模型、控制平面版本 `2`、Worker 协议主版本 `1` 以及公开负载封装。Rust 是工作流 SDK：它运行确定性工作流代码、活动和 Worker 服务，而不只是发起原始协议调用。Python 将工作流编写与命名空间、计划、Worker、队列、历史、修复及其他运维客户端接口结合在一起。
 
-Go SDK `v0.35.0` 是面向开发和评估的预览版。它使用相同的协议和负载格式，因此 Go Worker 可以与 PHP、Python 和 Rust Worker 交换输入和结果。[Go SDK 指南](/docs/polyglot/go/)介绍了它目前支持的功能以及尚未提供的功能；下表各行不涵盖 Go。
+Go SDK `v0.35.0` 是面向开发和评估的预览版。它使用相同的协议和负载格式，因此 Go Worker 可以与 PHP、Python 和 Rust Worker 交换输入和结果。下表每一行都说明了 Go SDK 的支持情况及其限制，[Go SDK 指南](/docs/polyglot/go/)则记录了它的 API。
 [预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 下面的能力证据仅在所选运行时声明支持相应契约时适用。
@@ -51,39 +51,39 @@ PHP SDK 2.3.2、Python SDK 2.5.7 和 Rust SDK 3.5.0 默认使用 Worker 协议 `
 
 | 能力 | 当前 2.0 契约与官方最低要求 | 明确的 2.0 证据 |
 | --- | --- | --- |
-| 工作流 | PHP、Python 和 Rust 远程 Worker 可编写确定性工作流。 | [PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/) |
-| 活动与服务 | 三个服务模式 SDK 都支持编写活动。Rust 工作流和活动在官方 Worker 服务中运行；Python 和 PHP 也提供官方控制与服务客户端。 | [各 SDK 的活动选项](/docs/polyglot/activity-options/)、[PHP SDK](/docs/polyglot/php/)、[外部执行](/docs/polyglot/external-execution/) |
-| 跨命名空间服务调用 | PHP SDK 和 Python SDK 可编写持久的已注册服务操作，等待完成或仅等待接纳，并保留记录的结果。PHP 服务模式目前通过数组 `namespace` 选项指定目标命名空间。Rust 的调用编写接口在 [sdk-rust #86](https://github.com/durable-workflow/sdk-rust/issues/86) 完成前不可用。 | [共享目录及 SDK 支持](/docs/polyglot/service-operations/) |
-| 信号 | PHP、Python 和 Rust 工作流接口在当前最低版本中支持持久异步变更。 | [工作流信号](/docs/polyglot/workflow-signals/)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/) |
-| 查询 | 支持只读重放查询。PHP、Python 和 Rust 提供查询处理器与客户端；Rust 重放查询任务要求 Worker 协议 `1.8` 或更新版本。 | [PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/) |
-| 更新 | PHP、Python 和 Rust 提供客户端及 Worker 处理器的更新接口。当 Server 发现结果声明支持确切的接受前契约时，Python 声明的验证器执行同步接受前验证：批准后才接受，拒绝、Worker 丢失、超时和被隔离的完成均明确失败。PHP 和 Rust 不提供验证器编写接口，也不声明验证器。 | [Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/#workflow-updates) |
-| 定时器 | PHP、Python 和 Rust 支持由服务运行时管理、可重放的持久定时器。 | [PHP SDK 时长](/docs/polyglot/php/#durations)、[Rust SDK](/docs/polyglot/rust/) |
-| 重试 | 持久活动重试策略随命令记录。PHP、Python 和 Rust 在当前最低版本中提供活动重试选项。 | [各 SDK 的活动选项](/docs/polyglot/activity-options/)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/) |
-| 超时 | 自托管 Server 中的服务模式运行时强制执行活动和工作流的各类超时。Rust 支持活动选项以及工作流执行和运行启动截止时间。 | [各 SDK 的活动选项](/docs/polyglot/activity-options/)、[Rust SDK](/docs/polyglot/rust/) |
-| 子工作流 | PHP、Python 和 Rust 可启动并等待持久子工作流。跨语言类型标识是稳定字符串，子工作流负载使用共享封装。 | [Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/) |
-| 确定性并行组合 | PHP `all()`/`parallel()`、Python 嵌套列表 yield 和 Rust `WorkflowContext::parallel()`/`join()` 通过普通命令调度活动、子工作流、定时器、混合组和嵌套组。三者均发布共享的组标识和路径元数据，并按嵌套输入顺序恢复结果。 | [Python SDK](/docs/polyglot/python/#fan-out)、[Rust SDK](/docs/polyglot/rust/#deterministic-parallel-groups) |
-| <span id="durable-first-completion-selection-capability">持久的首个完成项选择</span> | PHP、Python 和 Rust 服务 SDK 可启动独立的活动、子工作流、定时器、外部输入等待和嵌套组成员。一个胜出项以稳定成员标识持久化；其他成员继续运行，并保留等待和取消句柄。 | [PHP SDK](/docs/polyglot/php/#first-completion-selection)、[Python SDK](/docs/polyglot/python/#first-completion-selection)、[Rust SDK](/docs/polyglot/rust/#durable-first-completion-selection) |
-| Saga 补偿 | PHP 的 Saga 辅助工具、Python `WorkflowContext.saga()` 和 Rust `WorkflowContext::saga()` 在正向操作成功后注册持久补偿，默认按逆序逐个执行。Python 和 Rust 在首次补偿失败时停止，并保留原始失败及补偿失败；PHP 还提供可选择启用的并行和出错后继续策略。 | [Python SDK](/docs/polyglot/python/#saga-compensation)、[Rust SDK](/docs/polyglot/rust/#saga-compensation) |
-| 取消 | PHP、Python 和 Rust 服务模式支持协作式取消请求，在显式启用的 Worker 上使用同一根标识、不可变截止时间和有界清理。仍可立即取消并进入终态，同时保留所选运行安全性和类型化结果。 | [服务模式取消](/docs/polyglot/cancellation/)、[Rust SDK](/docs/polyglot/rust/) |
-| 终止 | 终止会立即关闭运行，并产生独立的终态结果；自托管 Server 运行时、CLI 以及 PHP、Python 和 Rust 控制接口均提供该操作。 | [Server API](/docs/polyglot/server-api-reference/)、[CLI 参考](/docs/polyglot/cli-reference/) |
-| 副作用 | PHP、Python 和 Rust 将非确定性值恰好记录一次，并在重放时解码已记录的值。 | [Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/) |
-| 工作流输出流 | PHP、Python 和 Rust 为 Server 管理、限定到单次运行的输出流提供类型化列表、详情、按偏移量订阅与恢复、追加、关闭和错误操作。三者都从持久命令标识发出可安全重放的输出。Python 使用配置的存储驱动解析外部负载；PHP 和 Rust 保留不透明引用。 | [工作流输出流](/docs/polyglot/workflow-streams/)、[确切的 SDK 矩阵](/workflow-stream-capabilities.json)、[运行时场景](/platform-conformance/workflow-stream-runtime-scenarios.json) |
-| 版本标记 | PHP、Python 和 Rust 提供持久版本标记，用于兼容的代码演进。 | [Worker build-ID 发布](/docs/polyglot/worker-build-id-rollout/)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/) |
-| 确定性重放 | PHP、Python 和 Rust 工作流 Worker 从持久历史重建决策，并报告类型化的非确定性问题，不会重新执行外部工作。 | [Worker 协议](/docs/polyglot/worker-protocol/)、[平台一致性](/docs/platform-conformance/)、[Rust SDK](/docs/polyglot/rust/) |
-| 计划 | 自托管 Server 运行时管理持久计划。PHP、Python 和 CLI 提供计划操作。Rust 不声明计划管理 API。 | [CLI 参考](/docs/polyglot/cli-reference/)、[Python SDK](/docs/polyglot/python/#schedules) |
-| 命名空间 | 服务模式运行时按命名空间隔离。在所选运行时提供相应操作时，PHP/Python 客户端和 CLI 可以管理命名空间；Rust Worker 和客户端可指定目标命名空间，但在当前最低版本中不声明命名空间管理能力。 | [命名空间、认证与 Worker](/docs/polyglot/namespace-auth-workers/)、[Server API](/docs/polyglot/server-api-reference/) |
-| 搜索属性 | 自托管 Server 运行时为类型化搜索属性建立索引。PHP 和 Python 提供编写与控制接口；CLI 和运维 API 提供结构化的发现和筛选。 | [可见性查询语言](/docs/polyglot/visibility-query-language/)、[Python SDK](/docs/polyglot/python/#search-attributes) |
-| Worker 兼容性 | SDK 注册运行时、SDK 版本、构建 ID、支持的类型、协议版本和容量；服务器发布已接受版本和路由事实。 | [兼容性](/docs/compatibility/)、[Worker 兼容性与路由](/docs/polyglot/worker-compatibility-routing/) |
-| 本地活动 | PHP 和 Python 服务 SDK 以及 Rust SDK 3.1.0 均支持，需在 Worker 上显式启用。 | [服务模式支持矩阵](/docs/polyglot/portable-worker-affinity/) |
-| Worker 会话 | PHP 和 Python 服务 SDK 以及 Rust SDK 3.2.0 均支持，需在 Worker 上显式启用。 | [服务模式支持矩阵](/docs/polyglot/portable-worker-affinity/)、[Python SDK](/docs/polyglot/python/#worker-sessions) |
-| 粘性执行 | PHP 服务 SDK 支持。Python 和 Rust 也提供可选的有界历史缓存，需要在 Worker 上显式启用。每个 Worker 都必须保持正确的冷重放行为。 | [服务模式支持矩阵](/docs/polyglot/portable-worker-affinity/) |
-| 编解码器互操作 | PHP、Python 和 Rust 使用公开的 `codec` + `blob` 封装和同一个固定递归 Avro Value schema。具名分支保留整数与双精度浮点数、文本与字节、布尔值与整数，以及列表与映射的区别。 | [Avro Value 协议](/docs/polyglot/avro-value-protocol/)、[Worker 协议](/docs/polyglot/worker-protocol/)、[Rust SDK](/docs/polyglot/rust/) |
-| 诊断 | Server、CLI、SDK 客户端和 Waterline 提供运行历史、任务和 Worker 状态以及类型化失败信息。 | [监控](/docs/monitoring/)、[CLI 参考](/docs/polyglot/cli-reference/)、[Waterline 运维 API](/docs/waterline-operator-api/) |
-| 代理工具 | 公开清单、schema、HTTP 操作、CLI JSON、SDK 客户端、类型化历史和诊断以及安全变更，支持发现 → 修改 → 运行 → 诊断 → 修复循环。MCP 是一种可选接口，并不代表整个契约。 | [代理工具契约](/docs/agent-tooling-contract/)、[代理操作循环](/docs/agent-operating-loop/) |
+| 工作流 | Go、PHP、Python 和 Rust 远程 Worker 可编写确定性工作流。 | [Go SDK](/docs/polyglot/go/#workflows)、[PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/) |
+| 活动与服务 | 四个服务模式 SDK 都支持编写活动。Go 和 Rust 工作流和活动在官方 Worker 服务中运行；Python 和 PHP 也提供官方控制与服务客户端。 | [各 SDK 的活动选项](/docs/polyglot/activity-options/)、[Go SDK 活动](/docs/polyglot/go/#activities)、[PHP SDK](/docs/polyglot/php/)、[外部执行](/docs/polyglot/external-execution/) |
+| 跨命名空间服务调用 | PHP SDK 和 Python SDK 可编写持久的已注册服务操作，等待完成或仅等待接纳，并保留记录的结果。PHP 服务模式目前通过数组 `namespace` 选项指定目标命名空间。Go SDK 不支持服务操作。Rust 的调用编写接口在 [sdk-rust #86](https://github.com/durable-workflow/sdk-rust/issues/86) 完成前不可用。 | [共享目录及 SDK 支持](/docs/polyglot/service-operations/) |
+| 信号 | Go、PHP、Python 和 Rust 工作流接口在当前最低版本中支持持久异步变更。Go 客户端可发送信号，支持请求键和预备重试，Go 工作流可等待信号；Go 不提供 signal-with-start，也不支持从工作流代码向另一个工作流发送信号。 | [Go SDK 信号](/docs/polyglot/go/#signals)、[工作流信号](/docs/polyglot/workflow-signals/)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/) |
+| 查询 | 支持只读重放查询。Go、PHP、Python 和 Rust 提供查询处理器与客户端；Rust 重放查询任务要求 Worker 协议 `1.8` 或更新版本，Go 查询要求 Native Server 3.30.0 或更高版本。 | [Go SDK 查询](/docs/polyglot/go/#queries)、[PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/) |
+| 更新 | Go、PHP、Python 和 Rust 提供客户端及 Worker 处理器的更新接口。当 Server 发现结果声明支持确切的接受前契约时，Go `worker.RegisterUpdateValidator` 和 Python 声明的验证器执行同步接受前验证：批准后才接受，拒绝、Worker 丢失、超时和被隔离的完成均明确失败。PHP 和 Rust 不提供验证器编写接口，也不声明验证器。 | [Go SDK 更新](/docs/polyglot/go/#updates)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/#workflow-updates) |
+| 定时器 | Go、PHP、Python 和 Rust 支持由服务运行时管理、可重放的持久定时器。Go 定时器以整秒为单位。 | [Go SDK 工作流](/docs/polyglot/go/#workflows)、[PHP SDK 时长](/docs/polyglot/php/#durations)、[Rust SDK](/docs/polyglot/rust/) |
+| 重试 | 持久活动重试策略随命令记录。Go、PHP、Python 和 Rust 在当前最低版本中提供活动重试选项。 | [各 SDK 的活动选项](/docs/polyglot/activity-options/)、[Go SDK 活动](/docs/polyglot/go/#activities)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/) |
+| 超时 | 自托管 Server 中的服务模式运行时强制执行活动和工作流的各类超时。Rust 支持活动选项以及工作流执行和运行启动截止时间。Go 只设置活动超时；其启动选项没有工作流执行超时或运行超时。 | [各 SDK 的活动选项](/docs/polyglot/activity-options/)、[Go SDK 活动](/docs/polyglot/go/#activities)、[Rust SDK](/docs/polyglot/rust/) |
+| 子工作流 | Go、PHP、Python 和 Rust 可启动并等待持久子工作流。跨语言类型标识是稳定字符串，子工作流负载使用共享封装。Go 在父工作流的队列上启动子工作流，使用 Server 分配的 ID，并且只设置其取消策略。 | [Go SDK 取消](/docs/polyglot/go/#cancellation)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/) |
+| 确定性并行组合 | PHP `all()`/`parallel()`、Python 嵌套列表 yield 和 Rust `WorkflowContext::parallel()`/`join()` 通过普通命令调度活动、子工作流、定时器、混合组和嵌套组。三者均发布共享的组标识和路径元数据，并按嵌套输入顺序恢复结果。Go 仅部分支持：`workflow.Parallel` 和 `workflow.All` 可将同一种类的活动、定时器或条件等待分为一组，并按输入顺序返回结果；不支持子工作流组、混合组或嵌套组，也不能用于带有更新处理器或取消传递的工作流。 | [Go SDK](/docs/polyglot/go/#parallel-groups)、[Python SDK](/docs/polyglot/python/#fan-out)、[Rust SDK](/docs/polyglot/rust/#deterministic-parallel-groups) |
+| <span id="durable-first-completion-selection-capability">持久的首个完成项选择</span> | PHP、Python 和 Rust 服务 SDK 可启动独立的活动、子工作流、定时器、外部输入等待和嵌套组成员。一个胜出项以稳定成员标识持久化；其他成员继续运行，并保留等待和取消句柄。Go 仅部分支持：在 Native Server 3.49.0 或更高版本上，`workflow.Select` 让一个活动 future 与一个定时器 future 竞争，可以取消落败者，且不能用于带有更新处理器或取消传递的工作流。 | [Go SDK](/docs/polyglot/go/#selection)、[PHP SDK](/docs/polyglot/php/#first-completion-selection)、[Python SDK](/docs/polyglot/python/#first-completion-selection)、[Rust SDK](/docs/polyglot/rust/#durable-first-completion-selection) |
+| Saga 补偿 | PHP 的 Saga 辅助工具、Python `WorkflowContext.saga()` 和 Rust `WorkflowContext::saga()` 在正向操作成功后注册持久补偿，默认按逆序逐个执行。Python 和 Rust 在首次补偿失败时停止，并保留原始失败及补偿失败；PHP 还提供可选择启用的并行和出错后继续策略。Go 没有 Saga 辅助工具：Go 工作流需自行捕获活动或子工作流错误并调用补偿。 | [Go SDK](/docs/polyglot/go/#not-yet-supported)、[Python SDK](/docs/polyglot/python/#saga-compensation)、[Rust SDK](/docs/polyglot/rust/#saga-compensation) |
+| 取消 | Go、PHP、Python 和 Rust 服务模式支持协作式取消请求，在显式启用的 Worker 上使用同一根标识、不可变截止时间和有界清理。仍可立即取消并进入终态，同时保留所选运行安全性和类型化结果。Go Worker 需要 Native Server 3.42.0 或更高版本，且在使用并行组或选择的工作流中不会传递 Go 取消。 | [服务模式取消](/docs/polyglot/cancellation/)、[Go SDK](/docs/polyglot/go/#cancellation)、[Rust SDK](/docs/polyglot/rust/) |
+| 终止 | 终止会立即关闭运行，并产生独立的终态结果；自托管 Server 运行时、CLI 以及 Go、PHP、Python 和 Rust 控制接口均提供该操作。 | [Server API](/docs/polyglot/server-api-reference/)、[CLI 参考](/docs/polyglot/cli-reference/)、[Go SDK](/docs/polyglot/go/#cancellation) |
+| 副作用 | Go、PHP、Python 和 Rust 将非确定性值恰好记录一次，并在重放时解码已记录的值。Go 还会记录随机整数和 UUID。 | [Go SDK 工作流](/docs/polyglot/go/#workflows)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/) |
+| 工作流输出流 | PHP、Python 和 Rust 为 Server 管理、限定到单次运行的输出流提供类型化列表、详情、按偏移量订阅与恢复、追加、关闭和错误操作。三者都从持久命令标识发出可安全重放的输出。Python 使用配置的存储驱动解析外部负载；PHP 和 Rust 保留不透明引用。Go SDK 不支持工作流输出流。 | [工作流输出流](/docs/polyglot/workflow-streams/)、[确切的 SDK 矩阵](/workflow-stream-capabilities.json)、[运行时场景](/platform-conformance/workflow-stream-runtime-scenarios.json) |
+| 版本标记 | Go、PHP、Python 和 Rust 提供持久版本标记，用于兼容的代码演进。Go 使用 `workflow.Patched` 和 `workflow.DeprecatePatch`，并通过 `SupportedPatchIDs` 声明分阶段补丁。 | [Worker build-ID 发布](/docs/polyglot/worker-build-id-rollout/)、[Go SDK 工作流](/docs/polyglot/go/#workflows)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/) |
+| 确定性重放 | Go、PHP、Python 和 Rust 工作流 Worker 从持久历史重建决策，并报告类型化的非确定性问题，不会重新执行外部工作。Go 还可以使用 Worker 的命令匹配器离线重放导出的历史。 | [Worker 协议](/docs/polyglot/worker-protocol/)、[平台一致性](/docs/platform-conformance/)、[Go SDK 重放](/docs/polyglot/go/#replay)、[Rust SDK](/docs/polyglot/rust/) |
+| 计划 | 自托管 Server 运行时管理持久计划。PHP、Python 和 CLI 提供计划操作。Go 和 Rust 不声明计划管理 API。 | [CLI 参考](/docs/polyglot/cli-reference/)、[Python SDK](/docs/polyglot/python/#schedules) |
+| 命名空间 | 服务模式运行时按命名空间隔离。在所选运行时提供相应操作时，PHP/Python 客户端和 CLI 可以管理命名空间；Go 和 Rust Worker 及客户端可指定目标命名空间，但在当前最低版本中不声明命名空间管理能力。 | [命名空间、认证与 Worker](/docs/polyglot/namespace-auth-workers/)、[Server API](/docs/polyglot/server-api-reference/) |
+| 搜索属性 | 自托管 Server 运行时为类型化搜索属性建立索引。PHP 和 Python 提供编写与控制接口；CLI 和运维 API 提供结构化的发现和筛选。Go SDK 不设置也不查询搜索属性。 | [可见性查询语言](/docs/polyglot/visibility-query-language/)、[Python SDK](/docs/polyglot/python/#search-attributes) |
+| Worker 兼容性 | SDK 注册运行时、SDK 版本、构建 ID、支持的类型、协议版本和容量；服务器发布已接受版本和路由事实。Go SDK 注册其运行时、支持的类型、工作流定义指纹、协议版本和槽位容量，不注册 SDK 版本或构建 ID。 | [兼容性](/docs/compatibility/)、[Worker 兼容性与路由](/docs/polyglot/worker-compatibility-routing/) |
+| 本地活动 | PHP 和 Python 服务 SDK 以及 Rust SDK 3.1.0 均支持，需在 Worker 上显式启用。Go Worker 声明不支持本地活动。 | [服务模式支持矩阵](/docs/polyglot/portable-worker-affinity/) |
+| Worker 会话 | PHP 和 Python 服务 SDK 以及 Rust SDK 3.2.0 均支持，需在 Worker 上显式启用。Go Worker 声明不支持 Worker 会话。 | [服务模式支持矩阵](/docs/polyglot/portable-worker-affinity/)、[Python SDK](/docs/polyglot/python/#worker-sessions) |
+| 粘性执行 | PHP 服务 SDK 支持。Python 和 Rust 也提供可选的有界历史缓存，需要在 Worker 上显式启用。Go Worker 声明不支持粘性执行，每个任务都进行冷重放。每个 Worker 都必须保持正确的冷重放行为。 | [服务模式支持矩阵](/docs/polyglot/portable-worker-affinity/) |
+| 编解码器互操作 | Go、PHP、Python 和 Rust 使用公开的 `codec` + `blob` 封装和同一个固定递归 Avro Value schema。具名分支保留整数与双精度浮点数、文本与字节、布尔值与整数，以及列表与映射的区别。Go 的编解码器是手写实现，并通过共享黄金向量进行校验。 | [Avro Value 协议](/docs/polyglot/avro-value-protocol/)、[Worker 协议](/docs/polyglot/worker-protocol/)、[Go SDK 包](/docs/polyglot/go/#packages)、[Rust SDK](/docs/polyglot/rust/) |
+| 诊断 | Server、CLI、SDK 客户端和 Waterline 提供运行历史、任务和 Worker 状态以及类型化失败信息。Go 客户端可以查看运行详情并读取其结果，但不能列出运行或读取历史分页。 | [监控](/docs/monitoring/)、[CLI 参考](/docs/polyglot/cli-reference/)、[Waterline 运维 API](/docs/waterline-operator-api/) |
+| 代理工具 | 公开清单、schema、HTTP 操作、CLI JSON、SDK 客户端、类型化历史和诊断以及安全变更，支持发现 → 修改 → 运行 → 诊断 → 修复循环。MCP 是一种可选接口，并不代表整个契约。Go 客户端涵盖运行、查看详情、消息、取消和终止操作，不涵盖发现或修复。 | [代理工具契约](/docs/agent-tooling-contract/)、[代理操作循环](/docs/agent-operating-loop/) |
 
 ## 负载互操作边界 {#payload-interoperability-boundary}
 
-跨语言工作流和活动调用不会传递序列化 PHP 对象、Python pickle 或 Rust 实现类型，而是传递已注册的字符串类型名和公开负载封装。使用 `avro` 时，每个官方 SDK 都采用该语言的官方实现和同一固定 Value schema；解码后的映射、列表、字符串、字节、整数、双精度浮点数、布尔值和 null 保留其基本类型。语言专用的类仅在所属 SDK 内重建。
+跨语言工作流和活动调用不会传递序列化 PHP 对象、Python pickle 或 Rust 实现类型，而是传递已注册的字符串类型名和公开负载封装。使用 `avro` 时，PHP、Python 和 Rust SDK 采用该语言的官方实现，Go SDK 使用自己的编解码器并通过共享黄金向量进行校验，四者都使用同一固定 Value schema；解码后的映射、列表、字符串、字节、整数、双精度浮点数、布尔值和 null 保留其基本类型。语言专用的类仅在所属 SDK 内重建。
 
 该契约适用于工作流输入和结果、子工作流、活动输入和结果、信号、查询、更新以及外部执行。部署仍必须在准许 Worker 加入前，验证 `GET /api/cluster/info` 声明的编解码器。
 

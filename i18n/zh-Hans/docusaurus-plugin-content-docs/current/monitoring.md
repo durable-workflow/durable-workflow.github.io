@@ -33,9 +33,13 @@ Durable Workflow 有两个可观测性平面：
 
 Waterline 刻意不替代 Worker 指标。如果自定义指标在活动或 Worker 代码中记录，应抓取 Worker 的遥测端点。用 Waterline 将该运行时信号与持久工作流历史及当前运行状态关联起来。
 
-Worker 和客户端的配置也独立于运维界面。将应用客户端和 Worker 连接到拥有命名空间的运行时时，应结合语言指南阅读生成的 [PHP SDK API 参考](https://php.durable-workflow.com/api/)、[Python SDK API 参考](https://python.durable-workflow.com/)或 [Rust SDK API 参考](https://rust.durable-workflow.com/)。
+Worker 和客户端的配置也独立于运维界面。将应用客户端和 Worker 连接到拥有命名空间的运行时时，应结合语言指南阅读 [Go SDK API 参考](https://pkg.go.dev/go.durable-workflow.com/sdk)、生成的 [PHP SDK API 参考](https://php.durable-workflow.com/api/)、[Python SDK API 参考](https://python.durable-workflow.com/)或 [Rust SDK API 参考](https://rust.durable-workflow.com/)。
 
 如果 Worker 遥测显示重复领取、延迟完成的竞争或卡住的租约，请结合本指南阅读[执行保证与幂等性](./constraints/execution-guarantees.md)。该契约区分至少一次传输的不确定性和重复的持久结果，避免对看似重复的证据作出错误运维判断。
+
+Go SDK 将相同的共享客户端和 Worker 指标上报给 `metrics.Recorder`，其独立的 `otel` 模块将这些指标适配到 OpenTelemetry meter。请参阅 [Go 指标与日志](./polyglot/go.md#metrics)。
+
+Rust SDK **4.7.0 或更高版本**提供可插拔的指标记录器和可选的 `metrics-prometheus` 适配器。默认为 no-op；抓取端点和导出器生命周期由应用管理。确切的名称、有界标签和进程观测限制，请参阅 [Rust 指标设置和已发布示例](./polyglot/rust.md#rust-sdk-metrics)。
 
 ## OpenTelemetry 追踪 {#opentelemetry-tracing}
 
@@ -61,12 +65,13 @@ Worker 和客户端的配置也独立于运维界面。将应用客户端和 Wor
 
 ### 服务模式追踪 {#service-mode-tracing}
 
-启用 SDK 遥测前，请配置应用自己的 provider、采样、propagator 和有界导出。参阅 [PHP 指南](https://php.durable-workflow.com/operate/tracing/)、[Python 指南](https://python.durable-workflow.com/telemetry/)或 [Rust API](https://rust.durable-workflow.com/durable_workflow/telemetry/)（英文）。
+启用 SDK 遥测前，请配置应用自己的 provider、采样、propagator 和有界导出。参阅 [Go 追踪钩子](./polyglot/go.md#tracing)、[PHP 指南](https://php.durable-workflow.com/operate/tracing/)、[Python 指南](https://python.durable-workflow.com/telemetry/)或 [Rust API](https://rust.durable-workflow.com/durable_workflow/telemetry/)（英文）。
 
 | Runtime | 传播边界 |
 | --- | --- |
 | 嵌入式 Laravel | 应用的可选 Core 集成在队列 worker 之间持久保存上下文。 |
 | PHP Server | [Server 指南](https://github.com/durable-workflow/server/blob/2.10.0/docs/observability-context.md)要求应用镜像安装可选 API、启用配置开关，并具备实际的 nullable 数据库结构。 |
+| Go SDK | 没有内置的任务或尝试 span。客户端转发显式提供的 W3C trace parent（`tracecontext.WithTraceParent`），活动和工作流日志携带运行的 trace ID，实验性的 `worker.Config.StartWorkflowTrace` 钩子会将每次工作流领取的追踪上下文传给应用的 tracer。 |
 | PHP、Python 和 Rust SDK | 可选的任务与尝试 span，以及作用域内日志关联。持久传播调用方上下文需要 Server 明确声明的精确 capability。缺失或格式无效时，使用独立的任务追踪。 |
 | 原生 Rust Server | 此 PHP 追踪版本不代表原生 carrier 支持或目录转换已通过验证。 |
 

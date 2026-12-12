@@ -4,25 +4,45 @@ tags:
   - encryption
 ---
 
-# 保护服务模式的载荷
+# 保护服务模式的载荷 {#protect-service-mode-payloads}
 
 如果运行时及其运维人员不应读取工作流的业务数据，请启用载荷保护。配置了保护的 SDK 客户端会加密支持的值，再将其发送给原生 Server。工作进程使用应用保管的密钥解密输入，并加密新值。仅在处理目标工作负载的客户端和工作进程中启用保护。
 
 使用在集群信息中声明 `protected_signal_validation_v1` 的原生 Server 3.33.1 或更高版本，以及对应的 SDK 版本。示例先用一把密钥启动受保护的工作流，然后停止其工作进程，启动持有两把密钥的新进程，最后用新的写入密钥发送信号。
 
-## 运行密钥轮换示例
+## 运行密钥轮换示例 {#run-a-key-rotation-example}
 
+- [Go SDK v0.35.0](./go.md#payload-protection) 搭配 `payloadcrypto` v0.1.0，见[下文](#configure-the-go-sdk)
 - [PHP SDK 3.35.0](https://php.durable-workflow.com/build/payload-protection/)
 - [Python SDK 2.27.0](https://python.durable-workflow.com/guides/payload-protection/)
 - [Rust SDK 4.27.0](https://rust.durable-workflow.com/durable_workflow/payload_protection/index.html#protect-workflow-payloads-and-rotate-keys)
 
-## 轮换密钥并保留重放能力
+## 配置 Go SDK {#configure-the-go-sdk}
+
+Go SDK 在 `client.Config` 和 `worker.Config` 上接受 `payload.Codec`。可选的 `go.durable-workflow.com/sdk/payloadcrypto` 模块提供密钥环。轮换时，替换进程构建一个同时持有两把密钥的密钥环，并将新密钥指定为写入密钥：
+
+```go
+keyring, err := payloadcrypto.NewKeyring("orders-2026-12", []payloadcrypto.Key{
+	{ID: "orders-2026-06", Bytes: oldKey},
+	{ID: "orders-2026-12", Bytes: newKey},
+})
+if err != nil {
+	return err
+}
+codec := payload.Codec{Protector: keyring}
+clientConfig.PayloadCodec = codec
+workerConfig.PayloadCodec = codec
+```
+
+在两个配置上都将 `Namespace` 设为与 Server 注册时完全一致的命名空间。每把密钥是来自密钥存储的 32 字节。写入 ID 为空会生成只读密钥环，例如用于通过 `worker.ReplayOptions.PayloadCodec` 和 `PayloadNamespace` 进行离线重放。带键的信号和所有更新都必须通过 `client.PrepareSignal` 或 `client.PrepareUpdate` 预备，这样重试时会发送原始密文。参见 [Go SDK 指南](./go.md#payload-protection)。
+
+## 轮换密钥并保留重放能力 {#rotate-without-losing-replay-access}
 
 生成新密钥，并将两把密钥分发给命名空间内的所有客户端和工作进程。等这些进程都能读取两个版本后，再切换当前写入密钥。重启在启动时加载密钥的进程。替换后的工作进程使用旧密钥重放已保留的输入，并用新密钥加密结果。
 
 只要已保留的历史记录、外部对象或恢复所需的备份仍依赖旧密钥，就要继续保留该密钥。缺少密钥会产生 `payload_key_unavailable`。已保留载荷的原始密文及密钥 ID 不会改变。
 
-## 保护范围
+## 保护范围 {#know-what-is-protected}
 
 保护范围包括工作流和普通活动的持久化输入和结果、已记录的副作用结果，以及应用信号、更新和由工作进程执行的查询值。子运行和继续为新运行会继承保护。外部载荷存储收到的是密文。运维工具可以标记受保护的值。
 

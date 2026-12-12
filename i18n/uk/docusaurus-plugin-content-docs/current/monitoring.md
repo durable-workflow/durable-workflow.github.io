@@ -60,7 +60,8 @@ Waterline навмисно не замінює метрики worker.
 
 Налаштування worker і клієнтів також відокремлене від інтерфейсу оператора.
 Під час підключення клієнтів застосунку та worker до runtime-власника
-простору імен використовуйте згенеровані
+простору імен використовуйте
+[Go SDK API](https://pkg.go.dev/go.durable-workflow.com/sdk), згенеровані
 [PHP SDK API](https://php.durable-workflow.com/api/),
 [Python SDK API](https://python.durable-workflow.com/) або
 [Rust SDK API](https://rust.durable-workflow.com/) разом із мовними
@@ -72,6 +73,8 @@ Waterline навмисно не замінює метрики worker.
 разом із цим посібником. Контракт розрізняє невизначеність транспорту
 щонайменше один раз і повторні стійкі результати, щоб схожі на дублікати
 докази не призвели до неправильного операційного висновку.
+
+Go SDK передає ті самі спільні інструменти клієнта й worker до `metrics.Recorder`, а його окремий модуль `otel` адаптує їх до meter OpenTelemetry. Див. [метрики й журналювання Go](./polyglot/go.md#metrics).
 
 Rust SDK **4.7.0 або новіший** надає змінні recorder метрик і необов’язковий adapter `metrics-prometheus`. Типово це no-op; scrape endpoint і життєвий цикл exporter належать застосунку. Див. [налаштування Rust та опублікований приклад](./polyglot/rust.md#rust-sdk-metrics): точні назви, обмежені теги й межі спостережень процесу.
 
@@ -102,12 +105,13 @@ Rust SDK **4.7.0 або новіший** надає змінні recorder мет
 
 ### Трасування в сервісному режимі {#service-mode-tracing}
 
-Налаштуйте провайдер, семплювання, пропагатори та обмежений експорт перед увімкненням телеметрії SDK. Використовуйте [посібник PHP](https://php.durable-workflow.com/operate/tracing/), [посібник Python](https://python.durable-workflow.com/telemetry/) або [API Rust](https://rust.durable-workflow.com/durable_workflow/telemetry/) англійською.
+Налаштуйте провайдер, семплювання, пропагатори та обмежений експорт перед увімкненням телеметрії SDK. Використовуйте [хуки трасування Go](./polyglot/go.md#tracing), [посібник PHP](https://php.durable-workflow.com/operate/tracing/), [посібник Python](https://python.durable-workflow.com/telemetry/) або [API Rust](https://rust.durable-workflow.com/durable_workflow/telemetry/) англійською.
 
 | Runtime | Межа поширення контексту |
 | --- | --- |
 | Вбудований Laravel | Необов'язкова інтеграція Core зберігає контекст між воркерами черги застосунку. |
 | Сервер PHP | [Посібник сервера](https://github.com/durable-workflow/server/blob/2.10.0/docs/observability-context.md) вимагає образ застосунку з необов'язковим API, увімкненою опцією та фактичною схемою з nullable-полями. |
+| SDK Go | Немає вбудованих spans задач чи спроб. Клієнт передає явно вказаний батьківський trace W3C (`tracecontext.WithTraceParent`), журнали activity і workflow містять ID трас run, а експериментальний хук `worker.Config.StartWorkflowTrace` передає контекст трасування кожного claim workflow трасувальнику застосунку. |
 | SDK PHP, Python і Rust | Необов'язкові spans задач/спроб і кореляція логів у межах виконання. Надійне поширення контексту виклику вимагає точної заявленої можливості сервера. Відсутня або некоректна можливість дає незалежні траси задач. |
 | Нативний сервер Rust | Цей PHP-реліз не підтверджує нативні carriers або конвертацію каталогу. |
 
