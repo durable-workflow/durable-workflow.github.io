@@ -546,6 +546,7 @@ Tokens gehören zum Namespace und zur Filterauswahl. Beginnen Sie nach einer Fil
 | `dw worker:register [worker-id]` | Worker mit Kapazitäts- und Kompatibilitätsmetadaten registrieren und sein [Registrierungstoken](#worker-registration-token) ausgeben. | `--task-queue`, `--runtime`, `--sdk-version`, `--build-id`, `--workflow-type`, `--activity-type`, `--max-workflow-tasks`, `--max-activity-tasks`, `--capability`, `--json` |
 | `dw worker:list` | Worker auflisten. | `--task-queue`, `--status`, globale Ausgabeoptionen |
 | `dw worker:describe <worker-id>` | Einen Worker beschreiben. | `--json` |
+| `dw worker:heartbeat <worker-id>` | Einen registrierten Worker als aktiv melden, damit er nicht als veraltet gilt, einmalig oder bis zur Unterbrechung alle `--interval` Sekunden. | `--interval`, `--registration-token`, `--json` |
 | `dw worker:deregister <worker-id>` | Einen Worker abmelden. | `--json` |
 | `dw task-queue:list` | Aktive Task-Warteschlangen und Zulassungsstatus auflisten. | globale Ausgabeoptionen |
 | `dw task-queue:describe <queue>` | Worker-Kapazität, Leases, Zuweisungsbudgets und Kapazität ausstehender Abfrage-Tasks beschreiben. | `--json` |
@@ -621,14 +622,14 @@ sollten ihre SDK-Worker-Schleifen verwenden.
 | --- | --- | --- |
 | `dw workflow-task:poll <worker-id>` | Einen Workflow-Task abfragen. | `--task-queue`, `--build-id`, `--poll-request-id`, `--history-page-size`, `--accept-history-encoding`, `--registration-token`, `--json` |
 | `dw workflow-task:history <task-id> <page-token>` | Nächste Historienseite eines geleasten Workflow-Tasks abrufen. | `--lease-owner`, `--attempt`, `--registration-token`, `--json` |
-| `dw workflow-task:complete <task-id> <attempt>` | Einen Workflow-Task mit Befehlsnutzlasten abschließen. | `--lease-owner`, `--complete-result`, `--command`, `--registration-token`, `--json` |
+| `dw workflow-task:complete <task-id> <attempt>` | Einen Workflow-Task mit einem JSON-Ergebnis oder Befehlsnutzlasten abschließen, gesendet als Avro-Payloads. | `--lease-owner`, `--complete-result`, `--command`, `--registration-token`, `--json` |
 | `dw workflow-task:fail <task-id> <attempt>` | Workflow-Task-Ausführungsfehler zur Wiederholung oder Diagnose melden. Anders als Task-Abschluss mit `fail_workflow`. | `--lease-owner`, `--message`, `--type`, `--stack-trace`, `--registration-token`, `--json` |
 | `dw query-task:poll <worker-id>` | Einen gerouteten Workflow-Abfrage-Task abfragen und leasen. | `--task-queue`, `--json` |
 | `dw query-task:complete <query-task-id> <attempt>` | Geleasten Abfrage-Task mit JSON-Ergebnis und passender Envelope abschließen. | `--lease-owner`, `--result`, `--registration-token`, `--json` |
 | `dw query-task:fail <query-task-id> <attempt>` | Fehler eines geleasten Abfrage-Tasks mit maschinenlesbarem Grund melden. | `--lease-owner`, `--message`, `--reason`, `--type`, `--stack-trace`, `--registration-token`, `--json` |
 | `dw activity-task:poll <worker-id>` | Einen Aktivitäts-Task abfragen und leasen. | `--task-queue`, `--build-id`, `--poll-request-id`, `--registration-token`, `--json` |
-| `dw activity:complete <task-id> <attempt-id>` | Einen geleasten Aktivitätsversuch abschließen. | `--lease-owner`, Eingabeoptionen, `--registration-token`, `--json` |
-| `dw activity:fail <task-id> <attempt-id>` | Einen geleasten Aktivitätsversuch als fehlgeschlagen melden. | `--lease-owner`, `--message`, `--type`, `--non-retryable`, `--registration-token`, `--json` |
+| `dw activity:complete <task-id> <attempt-id>` | Einen geleasten Aktivitätsversuch mit einem JSON-Ergebnis abschließen, gesendet als Avro-Payload. | `--lease-owner`, Eingabeoptionen, `--registration-token`, `--json` |
+| `dw activity:fail <task-id> <attempt-id>` | Einen geleasten Aktivitätsversuch als fehlgeschlagen melden. | `--lease-owner`, `--message`, `--type`, `--non-retryable`, `--details`, `--registration-token`, `--json` |
 
 Verwenden Sie `workflow-task:fail` für workerseitige Ausführungsfehler wie
 Replay-Abweichungen oder Deserialisierungsfehler. Es zielt auf
@@ -654,7 +655,7 @@ aktuelle Worker-Registrierungstoken des Lease-Owners enthält. Das gilt auch fü
 den Entwicklungs-Server, den `dw server:start-dev` ausführt. Lease-Anfragen
 senden die Befehle `workflow-task:complete`, `workflow-task:fail`,
 `workflow-task:history`, `activity:complete`, `activity:fail`,
-`query-task:complete` und `query-task:fail`. Ohne das Token antwortet der Server
+`query-task:complete` und `query-task:fail`; auch `worker:heartbeat` benötigt es. Ohne das Token antwortet der Server
 mit `409 lease_credential_mismatch`. CLI 2.17.1 und neuer senden es aus
 `--registration-token` oder, wenn die Option fehlt, aus der Umgebungsvariable
 `DURABLE_WORKFLOW_WORKER_REGISTRATION_TOKEN`. Auch `workflow-task:poll` und
@@ -672,10 +673,32 @@ dw workflow-task:poll cli-worker --task-queue=orders --json
 
 Eine erneute Registrierung derselben Worker-ID ersetzt das Token, und das alte
 funktioniert nicht mehr. Der Server bietet einer Registrierung, die sich 30
-Sekunden lang nicht gemeldet hat, keine Tasks mehr an. Registrieren Sie den
-Worker nach einer längeren Pause daher erneut und verwenden Sie das neue Token.
-Workflow- und Aktivitätsergebnisse sind Avro-Payloads: Senden Sie sie als
-Envelopes der Form `{"codec":"avro","blob":"..."}`.
+Sekunden lang nicht gemeldet hat, keine Tasks mehr an. Ab CLI 2.18.0 meldet
+`dw worker:heartbeat` den Worker als aktiv; mit `--interval` wiederholt der
+Befehl die Meldung, bis er unterbrochen oder ein Heartbeat abgelehnt wird.
+Lassen Sie einen solchen Befehl im Hintergrund laufen, während Sie den Worker
+von Hand steuern:
+
+```bash
+dw worker:heartbeat cli-worker --interval=10 &
+```
+
+Workflow-Ergebnisse, Aktivitätsargumente und -ergebnisse, Fehlerdetails und
+Abfrageergebnisse sind Avro-Payloads. Ab CLI 2.18.0 nimmt `dw` sie als JSON
+entgegen und kodiert jedes davon mit dem Codec des Rust-SDK in eine
+`{"codec":"avro","blob":"..."}`-Envelope, wie es die SDKs tun. Das betrifft
+`--complete-result`, die Payload-Felder jedes `--command`, die Eingabe von
+`activity:complete`, `activity:fail --details` und `query-task:complete --result`.
+Ein ohne Ergebnis abgeschlossener Workflow-Task liefert null. Eine explizite
+Envelope, etwa die `arguments`-Envelope eines geleasten Tasks, wird unverändert
+gesendet:
+
+```bash
+dw workflow-task:complete TASK_ID ATTEMPT --lease-owner=cli-worker \
+  --command='{"type":"schedule_activity","activity_type":"orders.charge","arguments":["order-42"],"queue":"orders"}'
+dw activity:complete TASK_ID ATTEMPT_ID --lease-owner=cli-worker --input='{"charged":true}'
+dw workflow-task:complete TASK_ID ATTEMPT --lease-owner=cli-worker --complete-result='{"total":42}'
+```
 
 ### Historienseiten von Workflow-Tasks {#workflow-task-history-pages}
 

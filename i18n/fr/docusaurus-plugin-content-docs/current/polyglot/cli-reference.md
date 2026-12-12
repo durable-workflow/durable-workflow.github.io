@@ -554,6 +554,7 @@ Les jetons appartiennent à l’espace de noms et à la sélection de filtres. R
 | `dw worker:register [worker-id]` | Inscrire un worker avec ses métadonnées de capacité et compatibilité, et afficher son [jeton d'inscription](#worker-registration-token). | `--task-queue`, `--runtime`, `--sdk-version`, `--build-id`, `--workflow-type`, `--activity-type`, `--max-workflow-tasks`, `--max-activity-tasks`, `--capability`, `--json` |
 | `dw worker:list` | Lister les workers. | `--task-queue`, `--status`, options globales de sortie |
 | `dw worker:describe <worker-id>` | Décrire un worker. | `--json` |
+| `dw worker:heartbeat <worker-id>` | Signaler qu'un worker inscrit est actif pour qu'il ne devienne pas obsolète, une fois ou toutes les `--interval` secondes jusqu'à interruption. | `--interval`, `--registration-token`, `--json` |
 | `dw worker:deregister <worker-id>` | Désinscrire un worker. | `--json` |
 | `dw task-queue:list` | Lister les files de tâches actives et leur état d'admission. | options globales de sortie |
 | `dw task-queue:describe <queue>` | Décrire la capacité des workers, les baux, budgets de distribution et la capacité des tâches de requête en attente. | `--json` |
@@ -628,14 +629,14 @@ devraient utiliser les boucles worker de leur SDK.
 | --- | --- | --- |
 | `dw workflow-task:poll <worker-id>` | Interroger pour une tâche de workflow. | `--task-queue`, `--build-id`, `--poll-request-id`, `--history-page-size`, `--accept-history-encoding`, `--registration-token`, `--json` |
 | `dw workflow-task:history <task-id> <page-token>` | Récupérer la page d'historique suivante d'une tâche de workflow sous bail. | `--lease-owner`, `--attempt`, `--registration-token`, `--json` |
-| `dw workflow-task:complete <task-id> <attempt>` | Terminer une tâche de workflow avec des charges utiles de commandes. | `--lease-owner`, `--complete-result`, `--command`, `--registration-token`, `--json` |
+| `dw workflow-task:complete <task-id> <attempt>` | Terminer une tâche de workflow avec un résultat JSON ou des charges utiles de commandes, envoyés comme payloads Avro. | `--lease-owner`, `--complete-result`, `--command`, `--registration-token`, `--json` |
 | `dw workflow-task:fail <task-id> <attempt>` | Signaler un échec d'exécution de tâche de workflow pour nouvelle tentative ou diagnostic. Distinct d'une finalisation avec la commande `fail_workflow`. | `--lease-owner`, `--message`, `--type`, `--stack-trace`, `--registration-token`, `--json` |
 | `dw query-task:poll <worker-id>` | Interroger et louer une tâche de requête de workflow routée. | `--task-queue`, `--json` |
 | `dw query-task:complete <query-task-id> <attempt>` | Terminer une tâche de requête sous bail avec un résultat JSON et son enveloppe correspondante. | `--lease-owner`, `--result`, `--registration-token`, `--json` |
 | `dw query-task:fail <query-task-id> <attempt>` | Signaler l'échec d'une tâche de requête sous bail avec un motif lisible par machine. | `--lease-owner`, `--message`, `--reason`, `--type`, `--stack-trace`, `--registration-token`, `--json` |
 | `dw activity-task:poll <worker-id>` | Interroger et louer une tâche d'activité. | `--task-queue`, `--build-id`, `--poll-request-id`, `--registration-token`, `--json` |
-| `dw activity:complete <task-id> <attempt-id>` | Terminer une tentative d'activité sous bail. | `--lease-owner`, options d'entrée, `--registration-token`, `--json` |
-| `dw activity:fail <task-id> <attempt-id>` | Faire échouer une tentative d'activité sous bail. | `--lease-owner`, `--message`, `--type`, `--non-retryable`, `--registration-token`, `--json` |
+| `dw activity:complete <task-id> <attempt-id>` | Terminer une tentative d'activité sous bail avec un résultat JSON, envoyé comme payload Avro. | `--lease-owner`, options d'entrée, `--registration-token`, `--json` |
+| `dw activity:fail <task-id> <attempt-id>` | Faire échouer une tentative d'activité sous bail. | `--lease-owner`, `--message`, `--type`, `--non-retryable`, `--details`, `--registration-token`, `--json` |
 
 Utilisez `workflow-task:fail` pour les échecs d'exécution côté worker tels
 qu'une divergence de relecture ou une erreur de désérialisation. Il cible
@@ -661,7 +662,7 @@ le jeton d'inscription de worker actuel du propriétaire du bail. Cela inclut le
 Server de développement qu'exécute `dw server:start-dev`. Les commandes qui
 envoient des demandes de bail sont `workflow-task:complete`,
 `workflow-task:fail`, `workflow-task:history`, `activity:complete`,
-`activity:fail`, `query-task:complete` et `query-task:fail`. Sans le jeton, le
+`activity:fail`, `query-task:complete` et `query-task:fail` ; `worker:heartbeat` en a aussi besoin. Sans le jeton, le
 Server répond `409 lease_credential_mismatch`. La CLI 2.17.1 et ultérieure
 l'envoie depuis `--registration-token`, ou depuis la variable d'environnement
 `DURABLE_WORKFLOW_WORKER_REGISTRATION_TOKEN` si l'option est absente.
@@ -679,10 +680,32 @@ dw workflow-task:poll cli-worker --task-queue=orders --json
 
 Inscrire à nouveau le même ID de worker remplace le jeton, et l'ancien cesse de
 fonctionner. Le Server cesse de proposer des tâches à une inscription qui ne
-s'est pas signalée depuis 30 secondes ; après une pause plus longue, inscrivez
-donc à nouveau le worker et utilisez le nouveau jeton. Les résultats de workflow
-et d'activité sont des payloads Avro : envoyez-les sous forme d'enveloppes
-`{"codec":"avro","blob":"..."}`.
+s'est pas signalée depuis 30 secondes. Depuis la CLI 2.18.0,
+`dw worker:heartbeat` signale que le worker est actif ; avec `--interval`, il
+recommence jusqu'à ce qu'il soit interrompu ou qu'un heartbeat soit refusé.
+Laissez-en un tourner en arrière-plan pendant que vous pilotez le worker à la
+main :
+
+```bash
+dw worker:heartbeat cli-worker --interval=10 &
+```
+
+Les résultats de workflow, les arguments et résultats d'activité, les détails
+d'échec et les résultats de requête sont des payloads Avro. Depuis la CLI
+2.18.0, `dw` les accepte en JSON et encode chacun dans une enveloppe
+`{"codec":"avro","blob":"..."}` avec le codec du SDK Rust, comme le font les
+SDK. Cela couvre `--complete-result`, les champs de payload de chaque
+`--command`, l'entrée de `activity:complete`, `activity:fail --details` et
+`query-task:complete --result`. Une tâche de workflow terminée sans résultat
+renvoie null. Une enveloppe explicite, comme l'enveloppe `arguments` d'une
+tâche sous bail, est envoyée telle quelle :
+
+```bash
+dw workflow-task:complete TASK_ID ATTEMPT --lease-owner=cli-worker \
+  --command='{"type":"schedule_activity","activity_type":"orders.charge","arguments":["order-42"],"queue":"orders"}'
+dw activity:complete TASK_ID ATTEMPT_ID --lease-owner=cli-worker --input='{"charged":true}'
+dw workflow-task:complete TASK_ID ATTEMPT --lease-owner=cli-worker --complete-result='{"total":42}'
+```
 
 ### Pages d'historique des tâches de workflow {#workflow-task-history-pages}
 

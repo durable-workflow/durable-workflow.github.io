@@ -526,6 +526,7 @@ dw schedule:list --namespace=production --status=paused --type=orders.rollup \
 | `dw worker:register [worker-id]` | Зареєструвати worker із місткістю й метаданими сумісності та показати його [токен реєстрації](#worker-registration-token). | `--task-queue`, `--runtime`, `--sdk-version`, `--build-id`, `--workflow-type`, `--activity-type`, `--max-workflow-tasks`, `--max-activity-tasks`, `--capability`, `--json` |
 | `dw worker:list` | Показати worker. | `--task-queue`, `--status`, глобальні параметри виводу |
 | `dw worker:describe <worker-id>` | Описати одного worker. | `--json` |
+| `dw worker:heartbeat <worker-id>` | Повідомити, що зареєстрований worker живий, щоб він не став застарілим, один раз або кожні `--interval` секунд, доки його не перервуть. | `--interval`, `--registration-token`, `--json` |
 | `dw worker:deregister <worker-id>` | Скасувати реєстрацію worker. | `--json` |
 | `dw task-queue:list` | Показати активні черги завдань і стан допуску. | глобальні параметри виводу |
 | `dw task-queue:describe <queue>` | Описати місткість worker, lease, бюджети доставлення й місткість очікуваних завдань query. | `--json` |
@@ -598,14 +599,14 @@ build-id: щоб зупинити worker однієї збірки, викори
 | --- | --- | --- |
 | `dw workflow-task:poll <worker-id>` | Опитати одне завдання workflow. | `--task-queue`, `--build-id`, `--poll-request-id`, `--history-page-size`, `--accept-history-encoding`, `--registration-token`, `--json` |
 | `dw workflow-task:history <task-id> <page-token>` | Отримати наступну сторінку історії орендованого завдання workflow. | `--lease-owner`, `--attempt`, `--registration-token`, `--json` |
-| `dw workflow-task:complete <task-id> <attempt>` | Завершити одне завдання workflow з payload команд. | `--lease-owner`, `--complete-result`, `--command`, `--registration-token`, `--json` |
+| `dw workflow-task:complete <task-id> <attempt>` | Завершити одне завдання workflow з JSON-результатом або payload команд, які надсилаються як payload Avro. | `--lease-owner`, `--complete-result`, `--command`, `--registration-token`, `--json` |
 | `dw workflow-task:fail <task-id> <attempt>` | Повідомити про помилку виконання завдання workflow для повторної спроби чи діагностики. Відрізняється від завершення завдання командою `fail_workflow`. | `--lease-owner`, `--message`, `--type`, `--stack-trace`, `--registration-token`, `--json` |
 | `dw query-task:poll <worker-id>` | Опитати й орендувати одне маршрутизоване завдання query workflow. | `--task-queue`, `--json` |
 | `dw query-task:complete <query-task-id> <attempt>` | Завершити орендоване завдання query результатом JSON і відповідною обгорткою. | `--lease-owner`, `--result`, `--registration-token`, `--json` |
 | `dw query-task:fail <query-task-id> <attempt>` | Повідомити про помилку орендованого завдання query з машиночитаною причиною. | `--lease-owner`, `--message`, `--reason`, `--type`, `--stack-trace`, `--registration-token`, `--json` |
 | `dw activity-task:poll <worker-id>` | Опитати й орендувати одне завдання activity. | `--task-queue`, `--build-id`, `--poll-request-id`, `--registration-token`, `--json` |
-| `dw activity:complete <task-id> <attempt-id>` | Завершити одну орендовану спробу activity. | `--lease-owner`, параметри вводу, `--registration-token`, `--json` |
-| `dw activity:fail <task-id> <attempt-id>` | Завершити одну орендовану спробу activity помилкою. | `--lease-owner`, `--message`, `--type`, `--non-retryable`, `--registration-token`, `--json` |
+| `dw activity:complete <task-id> <attempt-id>` | Завершити одну орендовану спробу activity з JSON-результатом, який надсилається як payload Avro. | `--lease-owner`, параметри вводу, `--registration-token`, `--json` |
+| `dw activity:fail <task-id> <attempt-id>` | Завершити одну орендовану спробу activity помилкою. | `--lease-owner`, `--message`, `--type`, `--non-retryable`, `--details`, `--registration-token`, `--json` |
 
 Використовуйте `workflow-task:fail` для помилок виконання на боці worker,
 наприклад розбіжностей replay чи помилок десеріалізації. Команда звертається до
@@ -630,7 +631,8 @@ Native Server 3.50.0 і новіші відхиляють запит lease, як
 поточного токена реєстрації worker власника lease. Це стосується й Server для
 розробки, який запускає `dw server:start-dev`. Запити lease надсилають команди
 `workflow-task:complete`, `workflow-task:fail`, `workflow-task:history`,
-`activity:complete`, `activity:fail`, `query-task:complete` і `query-task:fail`.
+`activity:complete`, `activity:fail`, `query-task:complete` і `query-task:fail`;
+`worker:heartbeat` теж його потребує.
 Без токена Server відповідає `409 lease_credential_mismatch`. CLI 2.17.1 і
 новіші надсилають його з `--registration-token` або, якщо параметра немає, зі
 змінної середовища `DURABLE_WORKFLOW_WORKER_REGISTRATION_TOKEN`.
@@ -648,9 +650,30 @@ dw workflow-task:poll cli-worker --task-queue=orders --json
 
 Повторна реєстрація того самого ID worker замінює токен, і старий перестає
 працювати. Server більше не пропонує завдання реєстрації, яка не звітувала
-протягом 30 секунд, тож після довшої паузи зареєструйте worker знову й
-використовуйте новий токен. Результати workflow та activity є payload Avro:
-надсилайте їх як конверти `{"codec":"avro","blob":"..."}`.
+протягом 30 секунд. Починаючи з CLI 2.18.0, `dw worker:heartbeat` повідомляє,
+що worker живий; з `--interval` команда повторюється, доки її не перервуть або
+доки heartbeat не буде відхилено. Тримайте її запущеною у фоні, поки керуєте
+worker вручну:
+
+```bash
+dw worker:heartbeat cli-worker --interval=10 &
+```
+
+Результати workflow, аргументи й результати activity, деталі помилок і
+результати запитів є payload Avro. Починаючи з CLI 2.18.0, `dw` приймає їх як
+JSON і кодує кожен у конверт `{"codec":"avro","blob":"..."}` кодеком Rust SDK,
+як це роблять SDK. Це стосується `--complete-result`, полів payload кожного
+`--command`, вводу `activity:complete`, `activity:fail --details` і
+`query-task:complete --result`. Завдання workflow, завершене без результату,
+повертає null. Явний конверт, як-от конверт `arguments` орендованого завдання,
+надсилається без змін:
+
+```bash
+dw workflow-task:complete TASK_ID ATTEMPT --lease-owner=cli-worker \
+  --command='{"type":"schedule_activity","activity_type":"orders.charge","arguments":["order-42"],"queue":"orders"}'
+dw activity:complete TASK_ID ATTEMPT_ID --lease-owner=cli-worker --input='{"charged":true}'
+dw workflow-task:complete TASK_ID ATTEMPT --lease-owner=cli-worker --complete-result='{"total":42}'
+```
 
 ### Сторінки історії завдання workflow {#workflow-task-history-pages}
 

@@ -366,6 +366,7 @@ dw schedule:list --namespace=production --status=paused --type=orders.rollup \
 | `dw worker:register [worker-id]` | 注册 Worker，并提供容量和兼容性元数据，同时输出其[注册令牌](#worker-registration-token)。 | `--task-queue`, `--runtime`, `--sdk-version`, `--build-id`, `--workflow-type`, `--activity-type`, `--max-workflow-tasks`, `--max-activity-tasks`, `--capability`, `--json` |
 | `dw worker:list` | 列出 Worker。 | `--task-queue`, `--status`, 全局输出选项 |
 | `dw worker:describe <worker-id>` | 描述一个 Worker。 | `--json` |
+| `dw worker:heartbeat <worker-id>` | 报告已注册 Worker 仍然存活，避免其变为过期；可只报告一次，也可每隔 `--interval` 秒报告一次，直到被中断。 | `--interval`, `--registration-token`, `--json` |
 | `dw worker:deregister <worker-id>` | 注销一个 Worker。 | `--json` |
 | `dw task-queue:list` | 列出活动任务队列和准入状态。 | 全局输出选项 |
 | `dw task-queue:describe <queue>` | 描述 Worker 容量、租约、派发预算及待处理查询任务容量。 | `--json` |
@@ -411,14 +412,14 @@ dw task-queue:resume-activities orders
 | --- | --- | --- |
 | `dw workflow-task:poll <worker-id>` | 轮询一个工作流任务。 | `--task-queue`, `--build-id`, `--poll-request-id`, `--history-page-size`, `--accept-history-encoding`, `--registration-token`, `--json` |
 | `dw workflow-task:history <task-id> <page-token>` | 获取已租用工作流任务的下一页历史。 | `--lease-owner`, `--attempt`, `--registration-token`, `--json` |
-| `dw workflow-task:complete <task-id> <attempt>` | 使用命令负载完成一个工作流任务。 | `--lease-owner`, `--complete-result`, `--command`, `--registration-token`, `--json` |
+| `dw workflow-task:complete <task-id> <attempt>` | 使用 JSON 结果或命令负载完成一个工作流任务，并以 Avro 负载发送。 | `--lease-owner`, `--complete-result`, `--command`, `--registration-token`, `--json` |
 | `dw workflow-task:fail <task-id> <attempt>` | 报告工作流任务执行失败，用于重试或诊断。不同于使用 `fail_workflow` 命令完成任务。 | `--lease-owner`, `--message`, `--type`, `--stack-trace`, `--registration-token`, `--json` |
 | `dw query-task:poll <worker-id>` | 轮询并租用一个路由工作流查询任务。 | `--task-queue`, `--json` |
 | `dw query-task:complete <query-task-id> <attempt>` | 使用 JSON 结果及匹配封装完成已租用查询任务。 | `--lease-owner`, `--result`, `--registration-token`, `--json` |
 | `dw query-task:fail <query-task-id> <attempt>` | 使用机器可读原因报告已租用查询任务失败。 | `--lease-owner`, `--message`, `--reason`, `--type`, `--stack-trace`, `--registration-token`, `--json` |
 | `dw activity-task:poll <worker-id>` | 轮询并租用一个活动任务。 | `--task-queue`, `--build-id`, `--poll-request-id`, `--registration-token`, `--json` |
-| `dw activity:complete <task-id> <attempt-id>` | 完成一个已租用活动尝试。 | `--lease-owner`, 输入选项, `--registration-token`, `--json` |
-| `dw activity:fail <task-id> <attempt-id>` | 使一个已租用活动尝试失败。 | `--lease-owner`, `--message`, `--type`, `--non-retryable`, `--registration-token`, `--json` |
+| `dw activity:complete <task-id> <attempt-id>` | 使用 JSON 结果完成一个已租用活动尝试，并以 Avro 负载发送。 | `--lease-owner`, 输入选项, `--registration-token`, `--json` |
+| `dw activity:fail <task-id> <attempt-id>` | 使一个已租用活动尝试失败。 | `--lease-owner`, `--message`, `--type`, `--non-retryable`, `--details`, `--registration-token`, `--json` |
 
 Worker 侧执行失败（例如重放不匹配或反序列化错误）使用 `workflow-task:fail`，目标为 `POST /worker/workflow-tasks/{taskId}/fail`。用让工作流失败的工作流命令完成任务是另一件事，应通过 `workflow-task:complete` 及相应命令负载完成。
 
@@ -426,7 +427,7 @@ Worker 侧执行失败（例如重放不匹配或反序列化错误）使用 `wo
 
 ### Worker 注册令牌 {#worker-registration-token}
 
-native Server 3.50.0 及更高版本会拒绝未携带租约所有者当前 Worker 注册令牌的租约请求，`dw server:start-dev` 运行的开发 Server 也是如此。发送租约请求的命令有 `workflow-task:complete`、`workflow-task:fail`、`workflow-task:history`、`activity:complete`、`activity:fail`、`query-task:complete` 和 `query-task:fail`。缺少令牌时，Server 返回 `409 lease_credential_mismatch`。CLI 2.17.1 及更高版本从 `--registration-token` 发送令牌；未提供该选项时，则从环境变量 `DURABLE_WORKFLOW_WORKER_REGISTRATION_TOKEN` 发送。`workflow-task:poll` 和 `activity-task:poll` 也会发送它。
+native Server 3.50.0 及更高版本会拒绝未携带租约所有者当前 Worker 注册令牌的租约请求，`dw server:start-dev` 运行的开发 Server 也是如此。发送租约请求的命令有 `workflow-task:complete`、`workflow-task:fail`、`workflow-task:history`、`activity:complete`、`activity:fail`、`query-task:complete` 和 `query-task:fail`；`worker:heartbeat` 也需要它。缺少令牌时，Server 返回 `409 lease_credential_mismatch`。CLI 2.17.1 及更高版本从 `--registration-token` 发送令牌；未提供该选项时，则从环境变量 `DURABLE_WORKFLOW_WORKER_REGISTRATION_TOKEN` 发送。`workflow-task:poll` 和 `activity-task:poll` 也会发送它。
 
 该令牌就是 `worker:register` 返回的 `registration_token`。人类可读输出会显示它，`--json` 也会包含它：
 
@@ -437,7 +438,20 @@ export DURABLE_WORKFLOW_WORKER_REGISTRATION_TOKEN=$(dw worker:register cli-worke
 dw workflow-task:poll cli-worker --task-queue=orders --json
 ```
 
-使用同一 Worker ID 再次注册会替换令牌，旧令牌随即失效。Server 会停止向 30 秒内未上报的注册提供任务，因此在较长时间暂停后，请重新注册并使用新令牌。工作流和活动结果是 Avro 负载：请以 `{"codec":"avro","blob":"..."}` 封装发送。
+使用同一 Worker ID 再次注册会替换令牌，旧令牌随即失效。Server 会停止向 30 秒内未上报的注册提供任务。从 CLI 2.18.0 起，`dw worker:heartbeat` 会报告 Worker 仍然存活；使用 `--interval` 时，它会持续重复，直到被中断或某次心跳被拒绝。手动驱动 Worker 时，请让一个心跳进程在后台持续运行：
+
+```bash
+dw worker:heartbeat cli-worker --interval=10 &
+```
+
+工作流结果、活动参数和结果、失败详情以及查询结果都是 Avro 负载。从 CLI 2.18.0 起，`dw` 以 JSON 形式接收它们，并像各 SDK 一样，使用 Rust SDK 的编解码器将每一项编码为 `{"codec":"avro","blob":"..."}` 封装。这涵盖 `--complete-result`、每个 `--command` 的负载字段、`activity:complete` 输入、`activity:fail --details` 和 `query-task:complete --result`。未带结果完成的工作流任务返回 null。显式封装（例如已租用任务的 `arguments` 封装）会原样发送：
+
+```bash
+dw workflow-task:complete TASK_ID ATTEMPT --lease-owner=cli-worker \
+  --command='{"type":"schedule_activity","activity_type":"orders.charge","arguments":["order-42"],"queue":"orders"}'
+dw activity:complete TASK_ID ATTEMPT_ID --lease-owner=cli-worker --input='{"charged":true}'
+dw workflow-task:complete TASK_ID ATTEMPT --lease-owner=cli-worker --complete-result='{"total":42}'
+```
 
 ### 工作流任务历史分页 {#workflow-task-history-pages}
 
