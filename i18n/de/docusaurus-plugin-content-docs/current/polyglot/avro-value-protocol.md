@@ -15,7 +15,7 @@ und die Plattform benötigt keine Schema-Registry im Netzwerk.
 Die Value-Union hat eigene benannte Zweige für null, boolesche Werte,
 vorzeichenbehaftete 64-Bit-Ganzzahlen, endliche Double-Werte, Bytes,
 UTF-8-Zeichenfolgen, Listen und Maps mit Zeichenfolgeschlüsseln. So bleiben `7`
-und `7.0`, Text und Bytes sowie Listen und Maps in PHP, Python und Rust verschieden.
+und `7.0`, Text und Bytes sowie Listen und Maps in Go, PHP, Python und Rust verschieden.
 
 ## Übertragungsrahmen {#wire-frame}
 

@@ -93,7 +93,7 @@ Le routage sûr vers un remplacement exige aussi la [capacité worker de validat
 
 ## Faire évoluer les arguments et les résultats des activités {#evolving-activity-arguments-and-results}
 
-Une activité possède deux contrats enregistrés : ses arguments lors de sa planification et son résultat lors de son achèvement. Un déploiement ne migre ni les uns ni l’autre. Cela vaut pour PHP embarqué et les workers en mode service utilisant les SDK PHP, Python et Rust.
+Une activité possède deux contrats enregistrés : ses arguments lors de sa planification et son résultat lors de son achèvement. Un déploiement ne migre ni les uns ni l’autre. Cela vaut pour PHP embarqué et les workers en mode service utilisant les SDK Go, PHP, Python et Rust.
 
 Une tentative en attente ou relancée reçoit les arguments initialement enregistrés. Elle exécute l’implémentation sélectionnée par l’enregistrement du worker et la politique de routage des builds, qui peut encore être une ancienne build. Déployer une nouvelle implémentation ne garantit pas que toutes les tentatives l’utilisent et ne modifie pas les arguments en file.
 

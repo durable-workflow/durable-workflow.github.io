@@ -26,7 +26,7 @@ description: 将 Laravel 嵌入式 v2 部署迁移到独立 Durable Workflow Ser
 当前支持：
 
 - 通过 Server 控制平面 API 或 CLI 启动新工作流。
-- 向 Server 注册 PHP、Python、Rust 或自定义 HTTP Worker。
+- 向 Server 注册 Go（预览版）、PHP、Python、Rust 或自定义 HTTP Worker。
 - 通过 Worker 协议轮询并完成工作流和活动任务。
 - 将符合条件的嵌入式 v2 历史导出包导入 Server，作为 Server 管理的工作流状态。
 - 从嵌入式 v2 或 Server v2 导出已关闭运行的历史包，用于审计、调试及归档交接。

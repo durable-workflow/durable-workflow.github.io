@@ -47,7 +47,7 @@ Ce contrat dépend de la référence [Compatibilité des versions](/docs/compati
 évoluer) et du catalogue [Spécifications des protocoles de la plateforme](/docs/platform-protocol-specs)
 (qui indique *où* se trouve la spécification normative de chaque interface). Il
 définit la *forme* autorisée de ces spécifications pour qu'un futur SDK en dehors
-des langages PHP, Python et Rust actuels puisse les cibler sans refondre le protocole.
+des langages Go, PHP, Python et Rust actuels puisse les cibler sans refondre le protocole.
 
 ## Pourquoi ce contrat existe {#why-this-exists}
 

@@ -16,7 +16,7 @@ de schemas na rede.
 A união de valores tem variantes nomeadas distintas para nulo, booleano, inteiro
 de 64 bits com sinal, double finito, bytes, string UTF-8, lista e mapa com chaves
 string. Isso mantém `7` distinto de `7.0`, texto distinto de bytes e listas
-distintas de mapas em PHP, Python e Rust.
+distintas de mapas em Go, PHP, Python e Rust.
 
 ## Frame de transmissão {#wire-frame}
 

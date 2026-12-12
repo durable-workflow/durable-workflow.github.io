@@ -88,7 +88,7 @@ Consulte [Restrições das atividades](./activity-constraints.md), [Modelo de ex
 
 ## Uma fronteira em todos os SDKs {#one-boundary-across-every-sdk}
 
-O mesmo projeto se aplica a workers escritos em PHP, Python ou Rust:
+O mesmo projeto se aplica a workers escritos em Go, PHP, Python ou Rust:
 
 1. Mantenha a orquestração segura para replay: com a mesma entrada e o mesmo histórico, emita os mesmos comandos duráveis.
 2. Coloque chamadas de rede, relógios, aleatoriedade e estado externo mutável atrás de uma fronteira de atividade.

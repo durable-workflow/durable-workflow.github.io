@@ -351,7 +351,7 @@ Service-mode clients send the key as the body `request_id`. Native Server
 3.9.2 and later apply the same rules and add a `request_id_ambiguous` refusal
 for some legacy keys. See
 [signal and update command keys](/docs/polyglot/server-api-reference#command-keys)
-for the HTTP contract and the PHP, Python, Rust and CLI calls.
+for the HTTP contract and the Go, PHP, Python, Rust and CLI calls.
 
 A command key admits the signal once. It does not make the activities that the
 signal triggers run exactly once. See

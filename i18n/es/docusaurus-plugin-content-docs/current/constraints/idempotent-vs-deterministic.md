@@ -88,7 +88,7 @@ Consulta [Restricciones de las actividades](./activity-constraints.md), [Modelo 
 
 ## El mismo límite en todos los SDK {#one-boundary-across-every-sdk}
 
-El mismo diseño se aplica tanto si el worker está escrito en PHP como en Python o Rust:
+El mismo diseño se aplica tanto si el worker está escrito en Go como en PHP, Python o Rust:
 
 1. Mantén la orquestación segura para la reproducción: con las mismas entradas y el mismo historial, emite los mismos comandos duraderos.
 2. Sitúa las llamadas de red, los relojes, la aleatoriedad y el estado externo mutable detrás del límite de una actividad.

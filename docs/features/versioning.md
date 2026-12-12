@@ -91,7 +91,7 @@ Safe replacement routing also needs the [entry-validation worker capability](../
 
 ## Evolving Activity Arguments and Results {#evolving-activity-arguments-and-results}
 
-An activity has two stored contracts: the arguments recorded when it was scheduled and the result recorded when it completed. A deployment does not migrate either. This applies to embedded PHP and service workers using the PHP, Python and Rust SDKs.
+An activity has two stored contracts: the arguments recorded when it was scheduled and the result recorded when it completed. A deployment does not migrate either. This applies to embedded PHP and service workers using the Go, PHP, Python and Rust SDKs.
 
 A pending attempt or retry receives the original scheduled arguments. It runs the activity implementation selected by the worker's registration and build-routing policy, which may still be an older build. Deploying a new activity implementation does not guarantee every attempt uses it, and does not update queued arguments.
 

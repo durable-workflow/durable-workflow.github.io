@@ -88,7 +88,7 @@ Consultez les [contraintes des activités](./activity-constraints.md), le [modè
 
 ## Une même frontière pour tous les SDK {#one-boundary-across-every-sdk}
 
-La même conception s’applique aux workers écrits en PHP, Python ou Rust :
+La même conception s’applique aux workers écrits en Go, PHP, Python ou Rust :
 
 1. Préservez la sûreté de la relecture de l’orchestration : avec les mêmes entrées et le même historique, émettez les mêmes commandes durables.
 2. Placez les appels réseau, horloges, valeurs aléatoires et états externes modifiables derrière une frontière d’activité.

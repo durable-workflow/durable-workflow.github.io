@@ -56,7 +56,7 @@ explicit.
 ## Your first completed workflow
 
 The [Quickstart](/docs/quickstart/) states the goal, prerequisites, time, and
-expected outcome up front. It keeps PHP, Python, and Rust equally available
+expected outcome up front. It keeps Go (preview), PHP, Python, and Rust equally available
 while showing one runnable language path at a time.
 
 ## How Durable Workflow fits together

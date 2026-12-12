@@ -325,7 +325,7 @@ Clientes no modo de serviço enviam a chave como `request_id` no corpo. O Server
 nativo 3.9.2 e posteriores aplicam as mesmas regras e acrescentam uma recusa
 `request_id_ambiguous` para algumas chaves legadas. Consulte
 [chaves de comando de sinais e atualizações](/docs/polyglot/server-api-reference#command-keys)
-para o contrato HTTP e as chamadas em PHP, Python, Rust e CLI.
+para o contrato HTTP e as chamadas em Go, PHP, Python, Rust e CLI.
 
 Uma chave de comando admite o sinal uma única vez. Ela não faz com que as
 atividades disparadas pelo sinal sejam executadas exatamente uma vez. Consulte

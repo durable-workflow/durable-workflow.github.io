@@ -368,12 +368,13 @@ Server 也提供协作式 `request-cancellation` 路由。有时限清理契约�
 
 | 客户端 | 提供键 | 拒绝 |
 | --- | --- | --- |
+| Go SDK v0.33.1（预览版） | `client.SignalWithRequestID()` 和 `client.PrepareSignal()` 接受一个键；`client.Signal()` 不发送键。`client.StartUpdate()` 和 `client.PrepareUpdate()` 上的 `UpdateOptions.RequestID`。否则 `StartUpdate()` 每次调用生成一个 `sdk-go-update-…` 键。 | `*client.Error`，其 `Code` 为 `request_id_conflict` 或 `request_id_ambiguous`。`*client.UpdateRequestError` 保留该更新的 `RequestID`。 |
 | PHP SDK 3.17.0+ | `Client::signalWorkflow()`、`updateWorkflow()` 和 `updateWorkflowReceipt()` 的 `requestId` 参数，或句柄 `signal()` 和 `update()` 的同名参数。否则每次调用使用一个 `sdk-php-signal-…` 或 `sdk-php-update-…` 键。 | `SignalFailed` 或 `UpdateFailed`：`isRequestIdConflict()`，配合 `conflict()` 和 `retainedCommandId()`；从 PHP SDK 3.21.0 起提供 `isRequestIdAmbiguous()` |
 | Python SDK 2.19.1+ | `Client.signal_workflow()`、`update_workflow()`、`handle.signal()` 和 `handle.update()` 上的 `request_id=`。否则每次调用使用一个 `sdk-python-signal-…` 或 `sdk-python-update-…` 键。 | `SignalFailed` 或 `UpdateFailed`，其 `reason` 为 `request_id_conflict` 或 `request_id_ambiguous`，另带 `request_id` 和 `details` |
 | Rust SDK 4.20.0+ | `Client::signal_workflow_with_request_id()`、`update_workflow()`、`update_workflow_receipt()` 以及对应的 `WorkflowHandle` 方法。`Client::generate_signal_request_id()` 和 `generate_update_request_id()` 可预先返回一个键。 | `Error::request_id_conflict()` 和 `Error::request_id_ambiguous()` |
 | CLI 2.11.0+ | `workflow:signal` 和 `workflow:update` 上的 `--request-id`。否则每次调用使用一个 `cli-signal-…` 或 `cli-update-…` 键。 | `request_id_conflict` 以退出码 `9` 退出，`request_id_ambiguous` 以退出码 `10` 退出 |
 
-PHP、Rust 和 CLI 每个信号或更新只发送一次，从不自行重发。Python 的传输重试策略会以相同的键重发。生成的键只存在于该次调用中，因此当重试需要在进程重启后继续时，请保存你自己的键。使用相同的键和相同的输入重试：
+Go、PHP、Rust 和 CLI 每个信号或更新只发送一次，从不自行重发。Python 的传输重试策略会以相同的键重发。生成的键只存在于该次调用中，因此当重试需要在进程重启后继续时，请保存你自己的键。使用相同的键和相同的输入重试：
 
 ```php
 use DurableWorkflow\Exception\SignalFailed;

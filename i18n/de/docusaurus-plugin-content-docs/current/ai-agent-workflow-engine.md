@@ -25,7 +25,7 @@ Ein vorhandener MCP-Server allein macht es noch nicht „agententauglich“. Der
 | Phase | Öffentliche maschinenlesbare Schnittstelle | Entscheidung oder Nachweis des Agenten |
 | --- | --- | --- |
 | **Ermitteln** | `GET /api/cluster/info`; [Fähigkeitsübersicht für 2.0](/docs/capabilities/); [Katalog der Protokollspezifikationen](/docs/platform-protocol-specs/); `dw schema:list --output=json`; versionsgebundene Dateien `llms-2.0.txt` und `llms-full-2.0.txt` | Die 2.0-Dokumentationslinie auswählen, das genaue Tupel aus Artefakten, Protokoll, Codec und Fähigkeiten prüfen und vor dem Handeln die unterstützten Workflow-, Worker-, Namespace-, Warteschlangen- und Schemaschnittstellen ermitteln. |
-| **Ändern** | Serverrouten für Start, Signal und Update; PHP-, Python- und Rust-SDK-Clients; JSON-Befehle `dw workflow:start`, `workflow:signal` und `workflow:update`; MCP `list_workflows` und `start_workflow`, sofern von einer Anwendung bereitgestellt | Eine begrenzte Code- oder Betriebsänderung mit stabilem Typ, Workflow-/Ausführungsidentität, Namespace, Aufgabenwarteschlange, Eingabehülle und bewusster Idempotenzentscheidung vornehmen. |
+| **Ändern** | Serverrouten für Start, Signal und Update; Go-, PHP-, Python- und Rust-SDK-Clients (Go als Vorschau); JSON-Befehle `dw workflow:start`, `workflow:signal` und `workflow:update`; MCP `list_workflows` und `start_workflow`, sofern von einer Anwendung bereitgestellt | Eine begrenzte Code- oder Betriebsänderung mit stabilem Typ, Workflow-/Ausführungsidentität, Namespace, Aufgabenwarteschlange, Eingabehülle und bewusster Idempotenzentscheidung vornehmen. |
 | **Ausführen** | Endpunkte für Workflow-Beschreibung, Ergebnis und Verlauf; SDK-Handles; CLI-JSON `workflow:describe`, `workflow:result` und `workflow:history`; MCP-Werkzeuge für Ergebnis und Verlauf | Einen benannten Status und ein typisiertes Ergebnis der ausgewählten Ausführung beobachten, statt Erfolg aus Prozessende oder Logtext abzuleiten. |
 | **Diagnostizieren** | `dw doctor`, `server:info`, `debug workflow`, JSON zu Aufgabenwarteschlangen und Workern; typisierte Replay-/Verlaufsfehler; `/api/cluster/info`; Waterline-Export der ausgewählten Ausführung | Code-/Replay-Fehler anhand benannter Felder von fehlenden oder inkompatiblen Workern, Warteschlangenzulassung, Timeout, Authentifizierung, Codec oder Laufzeitzustand unterscheiden. |
 | **Reparieren** | Server-/CLI-Operationen für Reparatur, Wiederholung, Abbruch, Terminierung, Archivierung, Stilllegen/Wiederaufnehmen von Build-IDs und Kompatibilitätsrouting; MCP-Hülle für sichere Mutationen von `repair_workflow` | Nur eine erlaubte, gezielte Mutation anwenden. Danach Ermittlung und Ausführung erneut aufrufen und Status, Verlauf, Worker-/Warteschlangenzustand, Kompatibilitätsmetadaten sowie das Verschwinden oder den erwarteten Übergang des diagnostizierten Fehlers prüfen. |
@@ -71,7 +71,7 @@ Der Vergleich betrifft Eignung und Reifegrad. Beide Produkte können Replay-basi
 Ziehen Sie Durable Workflow 2.0 zur Bewertung heran, wenn:
 
 - autonome oder menschliche Operatoren strukturierte Ermittlung, typisierte Diagnose, sichere Mutationen und Überprüfung nach Änderungen benötigen;
-- Workflow-/Anwendungscode in PHP, Python und Rust ein dauerhaftes Ausführungsmodell und einen Codec-Vertrag teilen soll;
+- Workflow-/Anwendungscode in Go (Vorschau), PHP, Python und Rust ein dauerhaftes Ausführungsmodell und einen Codec-Vertrag teilen soll;
 - das Team die benötigten Mindeststände anhand veröffentlichter Laufzeitmanifeste überprüfen kann.
 
 Wählen Sie es vorerst nicht, wenn:

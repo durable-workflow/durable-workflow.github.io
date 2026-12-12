@@ -42,7 +42,7 @@ This is a self-hosted migration guide.
 Supported today:
 
 - Start new workflows through the server control-plane API or CLI.
-- Register PHP, Python, Rust, or custom HTTP workers against the server.
+- Register Go (preview), PHP, Python, Rust, or custom HTTP workers against the server.
 - Poll and complete workflow and activity tasks through the worker protocol.
 - Import eligible embedded v2 history-export bundles into the server as
   server-managed workflow state.

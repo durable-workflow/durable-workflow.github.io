@@ -88,7 +88,7 @@ See [Activity Constraints](./activity-constraints.md), [Activity Execution Model
 
 ## One Boundary, Across Every SDK
 
-The same design applies whether the worker is written in PHP, Python, or Rust:
+The same design applies whether the worker is written in Go, PHP, Python, or Rust:
 
 1. Keep orchestration replay-safe: given the same input and history, issue the same durable commands.
 2. Put network calls, clocks, randomness, and mutable external state behind an activity boundary.

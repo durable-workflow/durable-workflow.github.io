@@ -29,7 +29,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 上游架构指南位于 [`sdk-neutrality.md`](https://github.com/durable-workflow/workflow/blob/main/docs/architecture/sdk-neutrality.md)。供使用方消费的机器可读权威契约由本站发布在 [`/sdk-neutrality-contract.json`](/sdk-neutrality-contract.json)，schema ID 为 `durable-workflow.v2.sdk-neutrality.contract`。其协议和 SDK 覆盖范围的权威来源是 Workflow Composer 软件包中的 `resources/sdk-neutrality-contract.json`。公开镜像与该文件逐字节一致。独立 Durable Workflow Server 在 `GET /api/cluster/info` 的 `sdk_neutrality_contract` 下重新导出软件包内的基础清单。如果本页与已发布 JSON 契约不一致，以 JSON 契约为准，并将不一致视为文档错误。
 
-本契约遵循[版本兼容性](/docs/compatibility)的权威规则（定义*哪些*接口公开，以及*如何*变更），以及[平台协议规范](/docs/platform-protocol-specs)目录（定义每个接口的规范性规范*位于何处*）。本契约规定这些规范允许采用*何种形式*，让当前 PHP、Python 和 Rust 之外的未来 SDK 能够使用它们而无需重新设计协议。
+本契约遵循[版本兼容性](/docs/compatibility)的权威规则（定义*哪些*接口公开，以及*如何*变更），以及[平台协议规范](/docs/platform-protocol-specs)目录（定义每个接口的规范性规范*位于何处*）。本契约规定这些规范允许采用*何种形式*，让当前 Go、PHP、Python 和 Rust 之外的未来 SDK 能够使用它们而无需重新设计协议。
 
 ## 为什么需要它 {#why-this-exists}
 

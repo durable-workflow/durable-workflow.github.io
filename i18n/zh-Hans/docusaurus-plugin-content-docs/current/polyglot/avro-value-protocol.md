@@ -7,7 +7,7 @@ sidebar_label: Avro Value 协议
 
 Durable Workflow 2.0 对所有 Avro 负载使用同一个固定的递归 [`durable_workflow.protocol.Value`](/schemas/v2/durable_workflow.protocol.Value.v1.avsc) schema。工作流输入和结果、活动值和失败详情、信号、查询、更新、重放历史，以及外部存储的负载都使用该 schema。应用无需发布自己的 Avro schema，平台也不需要网络 schema 注册服务。
 
-Value 联合类型为 null、布尔值、有符号 64 位整数、有限双精度浮点数、字节、UTF-8 字符串、列表和字符串键映射分别定义了具名分支。因此，PHP、Python 和 Rust 中的 `7` 与 `7.0`、文本与字节、列表与映射都能保持区别。
+Value 联合类型为 null、布尔值、有符号 64 位整数、有限双精度浮点数、字节、UTF-8 字符串、列表和字符串键映射分别定义了具名分支。因此，Go、PHP、Python 和 Rust 中的 `7` 与 `7.0`、文本与字节、列表与映射都能保持区别。
 
 ## 线格式帧 {#wire-frame}
 

@@ -88,7 +88,7 @@ Rust 的 `HashMap`、时钟、随机数和 future 顺序规则，参见[持久�
 
 ## 所有 SDK 共享同一边界 {#one-boundary-across-every-sdk}
 
-无论 Worker 使用 PHP、Python 还是 Rust 编写，都遵循相同设计：
+无论 Worker 使用 Go、PHP、Python 还是 Rust 编写，都遵循相同设计：
 
 1. 保持编排可安全重放：输入和历史相同时，发出相同的持久命令。
 2. 将网络调用、时钟、随机性和可变外部状态置于活动边界之后。

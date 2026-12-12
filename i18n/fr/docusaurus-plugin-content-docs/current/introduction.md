@@ -38,7 +38,7 @@ Les trois sont des implémentations officielles de la même frontière de servic
 
 ## Terminer un premier workflow {#your-first-completed-workflow}
 
-Le [démarrage rapide](/docs/quickstart/) indique dès le début l’objectif, le choix du runtime, les prérequis, la durée et le résultat attendu. PHP, Python et Rust disposent chacun d’un parcours exécutable. Un seul langage est affiché à la fois.
+Le [démarrage rapide](/docs/quickstart/) indique dès le début l’objectif, le choix du runtime, les prérequis, la durée et le résultat attendu. Go (préversion), PHP, Python et Rust disposent chacun d’un parcours exécutable. Un seul langage est affiché à la fois.
 
 Le parcours local auto-hébergé utilise des packages et des images publiés, sans récupérer le code source du produit.
 

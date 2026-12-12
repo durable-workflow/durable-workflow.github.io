@@ -45,7 +45,7 @@ Este é um guia de migração para infraestrutura própria.
 Suportado hoje:
 
 - Iniciar novos workflows pela API do plano de controle ou CLI do servidor.
-- Registrar workers PHP, Python, Rust ou HTTP personalizados no servidor.
+- Registrar workers Go (prévia), PHP, Python, Rust ou HTTP personalizados no servidor.
 - Consultar e concluir tarefas de workflow e atividade pelo protocolo de workers.
 - Importar pacotes elegíveis de exportação de histórico v2 embarcado para o
   servidor como estado de workflow gerenciado pelo servidor.

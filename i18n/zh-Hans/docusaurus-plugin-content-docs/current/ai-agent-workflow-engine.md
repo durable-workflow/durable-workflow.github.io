@@ -25,7 +25,7 @@ keywords:
 | 阶段 | 公开的机器可读接口 | 代理的决策或验证证据 |
 | --- | --- | --- |
 | **发现** | `GET /api/cluster/info`；[2.0 能力索引](/docs/capabilities/)；[协议规范目录](/docs/platform-protocol-specs/)；`dw schema:list --output=json`；固定版本的 `llms-2.0.txt` 和 `llms-full-2.0.txt` | 选择 2.0 文档，验证确切的产物、协议、编解码器和能力组合，并在操作前发现受支持的工作流、Worker、命名空间、队列和 schema 接口。 |
-| **修改** | Server 的启动、信号和更新路由；PHP、Python、Rust SDK 客户端；`dw workflow:start`、`workflow:signal` 和 `workflow:update` JSON 命令；应用提供的 MCP `list_workflows` 和 `start_workflow` | 做出范围受限的代码或操作修改，明确稳定类型、工作流和运行标识、命名空间、任务队列、输入封装和幂等选择。 |
+| **修改** | Server 的启动、信号和更新路由；Go（预览版）、PHP、Python、Rust SDK 客户端；`dw workflow:start`、`workflow:signal` 和 `workflow:update` JSON 命令；应用提供的 MCP `list_workflows` 和 `start_workflow` | 做出范围受限的代码或操作修改，明确稳定类型、工作流和运行标识、命名空间、任务队列、输入封装和幂等选择。 |
 | **运行** | 工作流详情、结果和历史端点；SDK 句柄；CLI `workflow:describe`、`workflow:result` 和 `workflow:history` JSON；MCP 结果和历史工具 | 观察所选运行的具名状态和类型化结果，避免依据进程退出或日志文字推断成功。 |
 | **诊断** | `dw doctor`、`server:info`、`debug workflow`、任务队列和 Worker JSON；类型化重放和历史失败；`/api/cluster/info`；Waterline 所选运行导出 | 依据具名字段，将代码或重放失败与 Worker 缺失或不兼容、队列准入、超时、认证、编解码器或运行时健康问题区分开。 |
 | **修复** | Server/CLI 的修复、重试、取消、终止、归档、构建 ID 排空与恢复、兼容性路由操作；MCP `repair_workflow` 安全变更封装 | 仅执行获准且范围明确的变更。随后重新运行发现和运行接口，验证状态、历史、Worker 和队列健康、兼容性元数据，以及已诊断失败是否消失或按预期发生状态转换。 |
@@ -65,7 +65,7 @@ Durable Workflow 2.0 已是稳定版，但其生态和生产运行历史比成�
 以下情况适合评估 Durable Workflow 2.0：
 
 - 自主代理或人工操作人员需要结构化发现、类型化诊断、安全变更和变更后验证；
-- PHP、Python 和 Rust 工作流及应用代码需要共享同一持久执行模型和编解码器契约；
+- Go（预览版）、PHP、Python 和 Rust 工作流及应用代码需要共享同一持久执行模型和编解码器契约；
 - 团队能根据已发布的运行时清单验证所需能力的最低版本要求。
 
 以下情况暂不适合选择：

@@ -558,13 +558,14 @@ clé survive à une perte de réponse :
 
 | Client | Fournir une clé | Refus |
 | --- | --- | --- |
+| Go SDK v0.33.1 (préversion) | `client.SignalWithRequestID()` et `client.PrepareSignal()` acceptent une clé ; `client.Signal()` n’en envoie aucune. `UpdateOptions.RequestID` sur `client.StartUpdate()` et `client.PrepareUpdate()`. Sinon, `StartUpdate()` génère une clé `sdk-go-update-…` par appel. | `*client.Error` avec `Code` valant `request_id_conflict` ou `request_id_ambiguous`. `*client.UpdateRequestError` conserve le `RequestID` de la mise à jour. |
 | PHP SDK 3.17.0+ | L’argument `requestId` de `Client::signalWorkflow()`, `updateWorkflow()` et `updateWorkflowReceipt()`, ou des méthodes `signal()` et `update()` du handle. Sinon, une clé `sdk-php-signal-…` ou `sdk-php-update-…` par appel. | `SignalFailed` ou `UpdateFailed` : `isRequestIdConflict()` avec `conflict()` et `retainedCommandId()` ; `isRequestIdAmbiguous()` à partir de PHP SDK 3.21.0 |
 | Python SDK 2.19.1+ | `request_id=` sur `Client.signal_workflow()`, `update_workflow()`, `handle.signal()` et `handle.update()`. Sinon, une clé `sdk-python-signal-…` ou `sdk-python-update-…` par appel. | `SignalFailed` ou `UpdateFailed` avec `reason` valant `request_id_conflict` ou `request_id_ambiguous`, ainsi que `request_id` et `details` |
 | Rust SDK 4.20.0+ | `Client::signal_workflow_with_request_id()`, `update_workflow()`, `update_workflow_receipt()` et les méthodes `WorkflowHandle` correspondantes. `Client::generate_signal_request_id()` et `generate_update_request_id()` renvoient une clé à l’avance. | `Error::request_id_conflict()` et `Error::request_id_ambiguous()` |
 | CLI 2.11.0+ | `--request-id` sur `workflow:signal` et `workflow:update`. Sinon, une clé `cli-signal-…` ou `cli-update-…` par invocation. | Code de sortie `9` pour `request_id_conflict` et `10` pour `request_id_ambiguous` |
 
-PHP, Rust et la CLI envoient chaque signal ou mise à jour une seule fois et ne le
-renvoient jamais d’eux-mêmes. La politique de nouvelles tentatives de transport
+Go, PHP, Rust et la CLI envoient chaque signal ou mise à jour une seule fois et ne
+le renvoient jamais d’eux-mêmes. La politique de nouvelles tentatives de transport
 de Python renvoie la même clé. Une clé générée n’existe que pour cet appel :
 enregistrez donc votre propre clé lorsqu’une nouvelle tentative doit survivre au
 redémarrage d’un processus. Réessayez avec la même clé et la même entrée :

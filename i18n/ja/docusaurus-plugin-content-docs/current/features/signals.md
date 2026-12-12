@@ -244,7 +244,7 @@ if ($result->requestIdConflict()) {
 
 アップグレード前に Workflow の `intent_digest` マイグレーションを適用し、埋め込みデータベースに書き込むすべてのプロセスを停止してまとめてアップグレードしてください。古いリリースは意図を比較しないため、同じシグナルキーを繰り返すと2つ目のシグナルが記録されます。
 
-サービスモードのクライアントは、キーを本文の `request_id` として送ります。Native Server 3.9.2 以降は同じ規則を適用し、一部のレガシーキーに対して `request_id_ambiguous` による拒否を追加します。HTTP 契約と PHP、Python、Rust、CLI の呼び出しは、[シグナルと更新のコマンドキー](/docs/polyglot/server-api-reference#command-keys)を参照してください。
+サービスモードのクライアントは、キーを本文の `request_id` として送ります。Native Server 3.9.2 以降は同じ規則を適用し、一部のレガシーキーに対して `request_id_ambiguous` による拒否を追加します。HTTP 契約と Go、PHP、Python、Rust、CLI の呼び出しは、[シグナルと更新のコマンドキー](/docs/polyglot/server-api-reference#command-keys)を参照してください。
 
 コマンドキーはシグナルを一度だけ受理させます。シグナルがきっかけとなるアクティビティを厳密に1回だけ実行させるものではありません。保持された更新の調査とアプリ側の照合は、[不確かなコマンドからの復旧](./updates.md#recover-after-an-uncertain-response)を参照してください。
 

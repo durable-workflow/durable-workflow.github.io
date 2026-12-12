@@ -38,7 +38,7 @@ Durable Workflow 2.0 は、短命なアプリケーションプロセスの外�
 
 ## 最初のワークフローを完了させる {#your-first-completed-workflow}
 
-[クイックスタート](/docs/quickstart/)では、目的、ランタイムの選択、前提条件、所要時間、期待する結果を最初に示します。PHP、Python、Rust のすべてに実行可能な経路があり、選んだ言語の手順だけを表示します。
+[クイックスタート](/docs/quickstart/)では、目的、ランタイムの選択、前提条件、所要時間、期待する結果を最初に示します。Go（プレビュー）、PHP、Python、Rust のすべてに実行可能な経路があり、選んだ言語の手順だけを表示します。
 
 ## サービスモードの構成 {#how-service-mode-fits-together}
 

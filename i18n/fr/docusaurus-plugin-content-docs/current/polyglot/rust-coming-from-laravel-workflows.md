@@ -154,7 +154,7 @@ l’expiration avec `APP_KEY`. Un lien modifié ou expiré reçoit donc `403`.
   (`durable_workflow::testing`) avant de déployer du code de workflow modifié.
 - **Les patterns inbox et outbox**. Les flux de messages transportent les messages entrants dans
   l’ordre, et les effets de bord sont enregistrés une seule fois.
-- **Des workers polyglottes**. Le même workflow peut appeler des activités écrites en PHP,
+- **Des workers polyglottes**. Le même workflow peut appeler des activités écrites en Go, PHP,
   Python ou Rust, car les payloads utilisent un seul schéma de valeurs Avro.
   exécution, son historique et ses échecs.
 

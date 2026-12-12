@@ -509,12 +509,13 @@ workflow. Native Server 3.9.2 і новіші застосовують цей к
 
 | Клієнт | Як передати ключ | Відмови |
 | --- | --- | --- |
+| Go SDK v0.33.1 (попередня версія) | `client.SignalWithRequestID()` і `client.PrepareSignal()` приймають ключ; `client.Signal()` не надсилає жодного. `UpdateOptions.RequestID` у `client.StartUpdate()` і `client.PrepareUpdate()`. Інакше `StartUpdate()` генерує один ключ `sdk-go-update-…` на виклик. | `*client.Error` з `Code` `request_id_conflict` чи `request_id_ambiguous`. `*client.UpdateRequestError` зберігає `RequestID` update. |
 | PHP SDK 3.17.0+ | Аргумент `requestId` у `Client::signalWorkflow()`, `updateWorkflow()` і `updateWorkflowReceipt()` або в методах handle `signal()` і `update()`. Інакше — один ключ `sdk-php-signal-…` чи `sdk-php-update-…` на виклик. | `SignalFailed` або `UpdateFailed`: `isRequestIdConflict()` з `conflict()` і `retainedCommandId()`; `isRequestIdAmbiguous()` з PHP SDK 3.21.0 |
 | Python SDK 2.19.1+ | `request_id=` у `Client.signal_workflow()`, `update_workflow()`, `handle.signal()` і `handle.update()`. Інакше — один ключ `sdk-python-signal-…` чи `sdk-python-update-…` на виклик. | `SignalFailed` або `UpdateFailed` з `reason` `request_id_conflict` чи `request_id_ambiguous`, а також `request_id` і `details` |
 | Rust SDK 4.20.0+ | `Client::signal_workflow_with_request_id()`, `update_workflow()`, `update_workflow_receipt()` і відповідні методи `WorkflowHandle`. `Client::generate_signal_request_id()` і `generate_update_request_id()` повертають ключ заздалегідь. | `Error::request_id_conflict()` і `Error::request_id_ambiguous()` |
 | CLI 2.11.0+ | `--request-id` у `workflow:signal` і `workflow:update`. Інакше — один ключ `cli-signal-…` чи `cli-update-…` на виклик. | Код виходу `9` для `request_id_conflict` і `10` для `request_id_ambiguous` |
 
-PHP, Rust і CLI надсилають кожен signal або update один раз і ніколи не
+Go, PHP, Rust і CLI надсилають кожен signal або update один раз і ніколи не
 повторюють його самостійно. Політика транспортних повторів Python повторно
 надсилає той самий ключ. Згенерований ключ існує лише в межах цього виклику,
 тому зберігайте власний ключ, якщо повтор має пережити перезапуск процесу.

@@ -44,7 +44,7 @@ Dies ist ein Leitfaden für selbst gehostete Migration.
 Heute unterstützt:
 
 - Neue Workflows über die Server-Control-Plane-API oder CLI starten.
-- PHP-, Python-, Rust- oder eigene HTTP-Worker am Server registrieren.
+- Go-, PHP-, Python-, Rust- oder eigene HTTP-Worker am Server registrieren (Go als Vorschau).
 - Workflow- und Aktivitäts-Tasks über das Worker-Protokoll abfragen und abschließen.
 - Geeignete Historienexportpakete aus eingebettetem v2 als serververwalteten Workflow-Zustand importieren.
 - Historienpakete geschlossener Läufe aus eingebettetem v2 oder Server v2 für Audit, Debugging und Archivübergabe exportieren.
