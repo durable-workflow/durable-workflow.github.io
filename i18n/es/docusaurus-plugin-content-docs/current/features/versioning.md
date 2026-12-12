@@ -10,6 +10,12 @@ Algunas secciones de esta página tratan la biblioteca Laravel integrada (`durab
 
 :::
 
+## Parches escalonados para despliegues graduales {#staged-patches}
+
+En modo servicio, un parche escalonado permite que todos los workers de una cola de tareas conozcan un cambio de `patched()` antes de que ninguna ejecución tome la rama nueva. Mientras coexisten workers antiguos y nuevos, las decisiones nuevas mantienen la rama heredada. Un operador activa el cambio cuando todos los workers de workflow activos lo declaran, y un worker que no puede reproducir un parche registrado cede la tarea a uno que sí puede.
+
+[Parches escalonados](../polyglot/staged-patches.md) cubre el ciclo de vida (preparar, desplegar, activar, retirar y eliminar), lo que ocurre con las ejecuciones existentes y nuevas en cada paso, la reversión y ejemplos en Go, PHP, Python y Rust.
+
 ## Replay antes de cambiar builds {#replay-before-changing-builds}
 
 Antes de promover un candidato, reproduzca historiales representativos abiertos y cerrados recientemente con su código exacto. Antes de revertir, reproduzca los historiales escritos por el build nuevo con el artefacto antiguo. Siga la [comprobación de replay](../testing.md#replay-before-deployment); una cohorte de enrutamiento compatible o una comprobación de integridad satisfactoria no demuestra, por sí sola, compatibilidad de replay.
