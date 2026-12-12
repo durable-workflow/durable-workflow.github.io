@@ -42,6 +42,7 @@ PHP 2.x Server は `DB_*`、`REDIS_*`、`QUEUE_CONNECTION`、`CACHE_STORE` な�
 | ネイティブは変更された保留中クエリタスクの上限を適用できません | `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE`：未設定または `1024` |
 | ネイティブは変更された構造上の制限を適用できません | `DW_V2_LIMIT_COMMAND_BATCH_SIZE`：未設定または `1000` |
 | ネイティブは変更されたタスク修復のタイミングを適用できません | `DW_V2_TASK_REPAIR_FAILURE_BACKOFF_MAX_SECONDS`：未設定または `60`<br />`DW_V2_TASK_REPAIR_REDISPATCH_AFTER_SECONDS`：未設定または `3`<br />`DW_V2_TASK_REPAIR_SCAN_LIMIT`：未設定または `25` |
+| ネイティブは UTC 移行前に保存されたスケジュールのタイムスタンプを変換しません | `DW_V2_LEGACY_SCHEDULE_STORAGE_TIMEZONE`：未設定または空 |
 | ネイティブはパッケージの出所情報を公開しません | `DW_EXPOSE_PACKAGE_PROVENANCE`：未設定または `false` |
 | ネイティブは複数ノード構成の宣言を報告しません | `DW_V2_MULTI_NODE`：未設定または `false` |
 | ネイティブは Workflow 1 のワークフローを実行しません | `DW_V1_ENABLED`：未設定または `false` |
@@ -54,6 +55,7 @@ PHP 2.x Server は `DB_*`、`REDIS_*`、`QUEUE_CONNECTION`、`CACHE_STORE` な�
 | ネイティブにはサービス境界のポリシーがありません | `DW_SERVICE_BOUNDARY_CROSS_NAMESPACE_DEFAULT`：未設定または `allow`<br />`DW_SERVICE_BOUNDARY_HARD_MAX_IN_FLIGHT`：未設定または空<br />`DW_SERVICE_BOUNDARY_HARD_RATE_LIMIT_PER_MINUTE`：未設定または空<br />`DW_SERVICE_BOUNDARY_MAX_IN_FLIGHT`：未設定または空<br />`DW_SERVICE_BOUNDARY_NAMESPACE_MAX_IN_FLIGHT`：未設定または空<br />`DW_SERVICE_BOUNDARY_NAMESPACE_OVERRIDES`：未設定または `{}`<br />`DW_SERVICE_BOUNDARY_NAMESPACE_RATE_LIMIT_PER_MINUTE`：未設定または空<br />`DW_SERVICE_BOUNDARY_RATE_LIMIT_PER_MINUTE`：未設定または空 |
 | ネイティブにはタスクの受付制限がありません | `DW_ACTIVITY_TASK_MAX_ACTIVE_LEASES_PER_NAMESPACE`：未設定、空、または正の数以外<br />`DW_ACTIVITY_TASK_MAX_ACTIVE_LEASES_PER_QUEUE`：未設定、空、または正の数以外<br />`DW_ACTIVITY_TASK_MAX_DISPATCHES_PER_MINUTE`：未設定、空、または正の数以外<br />`DW_ACTIVITY_TASK_MAX_DISPATCHES_PER_MINUTE_PER_NAMESPACE`：未設定、空、または正の数以外<br />`DW_TASK_QUEUE_ADMISSION_OVERRIDES`：未設定または `{}`<br />`DW_WORKFLOW_TASK_MAX_ACTIVE_LEASES_PER_NAMESPACE`：未設定、空、または正の数以外<br />`DW_WORKFLOW_TASK_MAX_ACTIVE_LEASES_PER_QUEUE`：未設定、空、または正の数以外<br />`DW_WORKFLOW_TASK_MAX_DISPATCHES_PER_MINUTE`：未設定、空、または正の数以外<br />`DW_WORKFLOW_TASK_MAX_DISPATCHES_PER_MINUTE_PER_NAMESPACE`：未設定、空、または正の数以外 |
 | ネイティブが実装する Worker プロトコルのバージョンは一つだけです | `DW_WORKER_PROTOCOL_VERSION`：未設定または `1.20` |
+| ネイティブはワークフローのテーブルを唯一のデータベース接続に置きます | `DW_STORAGE_CONNECTION`：未設定、空、または `DB_CONNECTION` の名前 |
 | ネイティブは転送された実行主体ヘッダーを決して信頼しません | `DW_TRUST_FORWARDED_ATTRIBUTION_HEADERS`：未設定または `false` |
 | ネイティブは登録済みの Worker ビルド ID にだけ実行を固定し、Server 全体の互換性マーカーを持ちません | `DW_V2_COMPATIBILITY_HEARTBEAT_TTL`：未設定または `30`<br />`DW_V2_COMPATIBILITY_NAMESPACE`：未設定または空<br />`DW_V2_CURRENT_COMPATIBILITY`：未設定または空<br />`DW_V2_NAMESPACE`：未設定または空<br />`DW_V2_SUPPORTED_COMPATIBILITIES`：未設定または空 |
 | ネイティブはペイロードコーデックの問題を報告しません | `DW_SERIALIZER`：未設定、空、または `avro` |
@@ -62,9 +64,19 @@ PHP 2.x Server は `DB_*`、`REDIS_*`、`QUEUE_CONNECTION`、`CACHE_STORE` な�
 | ネイティブは外部ペイロードをローカルディスクにだけ保存します | `DW_EXTERNAL_PAYLOAD_S3_BUCKET`：未設定または空 |
 | ネイティブは独自のトークン認証だけに対応します | `DW_AUTH_BACKWARD_COMPATIBLE`：未設定または `true`<br />`DW_AUTH_PROVIDER`：未設定または空<br />`DW_PRINCIPAL_TOKENS`：未設定または空 |
 
-ネイティブが受け付けるが無視する設定：`DW_ADMIN_SIGNATURE_KEY`、`DW_AUTH_METHOD_HEADER`、`DW_AUTH_STATUS_HEADER`、`DW_BOOTSTRAP_DELAY_SECONDS`、`DW_BOOTSTRAP_RETRIES`、`DW_CALLER_LABEL_HEADER`、`DW_CALLER_TYPE_HEADER`、`DW_COMPRESSION_ENABLED`、`DW_DUE_TIMER_RECOVERY_SCAN_LIMIT`、`DW_EXPIRED_WORKFLOW_TASK_RECOVERY_TTL_SECONDS`、`DW_EXTERNAL_PAYLOAD_S3_ACCESS_KEY_ID`、`DW_EXTERNAL_PAYLOAD_S3_ENDPOINT`、`DW_EXTERNAL_PAYLOAD_S3_REGION`、`DW_EXTERNAL_PAYLOAD_S3_SECRET_ACCESS_KEY`、`DW_EXTERNAL_PAYLOAD_S3_SESSION_TOKEN`、`DW_EXTERNAL_PAYLOAD_S3_USE_PATH_STYLE_ENDPOINT`、`DW_MAX_HISTORY_EVENTS`、`DW_MAX_TASKS_PER_POLL`、`DW_OBSERVABILITY_BAGGAGE_ALLOWLIST`、`DW_OBSERVABILITY_CONTEXT_ENABLED`、`DW_OPERATOR_SIGNATURE_KEY`、`DW_PACKAGE_PROVENANCE_PATH`、`DW_POLLING_CACHE_PATH`、`DW_QUERY_TASK_POLL_MAX_CONCURRENT`、`DW_QUERY_TASK_POLL_MAX_CONCURRENT_PER_NAMESPACE`、`DW_SIGNATURE_KEY`、`DW_SQLITE_CLAIM_LOCK_TTL_SECONDS`、`DW_SQLITE_CLAIM_LOCK_WAIT_SECONDS`、`DW_V2_CACHE_VALIDATION_MODE`、`DW_V2_GUARDRAILS_BOOT`、`DW_V2_LIMIT_SEARCH_ATTRIBUTE_SIZE_BYTES`、`DW_V2_LIMIT_WARNING_THRESHOLD_PERCENT`、`DW_V2_MATCHING_ROLE_QUEUE_WAKE`、`DW_V2_TASK_DISPATCH_MODE`、`DW_V2_TASK_REPAIR_LOOP_THROTTLE_SECONDS`、`DW_V2_TENANCY_ENVIRONMENT`、`DW_V2_TENANCY_ORGANIZATION`、`DW_V2_TENANCY_PROJECT`、`DW_V2_UPDATE_WAIT_POLL_INTERVAL_MS`、`DW_V2_VALIDATE_CACHE_BACKEND`、`DW_WAKE_SIGNAL_TTL_SECONDS`、`DW_WORKER_LONG_POLL_MAX_CONCURRENT`、`DW_WORKER_LONG_POLL_MAX_CONCURRENT_PER_NAMESPACE`、`DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS`、`DW_WORKER_POLL_INTERVAL_MS`、`DW_WORKER_POLL_SIGNAL_CHECK_INTERVAL_MS`、`DW_WORKER_SIGNATURE_KEY`。
+ネイティブが受け付けるが無視する設定：`DW_ADMIN_SIGNATURE_KEY`、`DW_AUTH_METHOD_HEADER`、`DW_AUTH_STATUS_HEADER`、`DW_BOOTSTRAP_DELAY_SECONDS`、`DW_BOOTSTRAP_RETRIES`、`DW_CALLER_LABEL_HEADER`、`DW_CALLER_TYPE_HEADER`、`DW_DUE_TIMER_RECOVERY_SCAN_LIMIT`、`DW_EXPIRED_WORKFLOW_TASK_RECOVERY_TTL_SECONDS`、`DW_EXTERNAL_PAYLOAD_S3_ACCESS_KEY_ID`、`DW_EXTERNAL_PAYLOAD_S3_ENDPOINT`、`DW_EXTERNAL_PAYLOAD_S3_REGION`、`DW_EXTERNAL_PAYLOAD_S3_SECRET_ACCESS_KEY`、`DW_EXTERNAL_PAYLOAD_S3_SESSION_TOKEN`、`DW_EXTERNAL_PAYLOAD_S3_USE_PATH_STYLE_ENDPOINT`、`DW_MAX_HISTORY_EVENTS`、`DW_MAX_TASKS_PER_POLL`、`DW_OBSERVABILITY_BAGGAGE_ALLOWLIST`、`DW_OPERATOR_SIGNATURE_KEY`、`DW_PACKAGE_PROVENANCE_PATH`、`DW_POLLING_CACHE_PATH`、`DW_QUERY_TASK_POLL_MAX_CONCURRENT_PER_NAMESPACE`、`DW_SIGNATURE_KEY`、`DW_SQLITE_CLAIM_LOCK_TTL_SECONDS`、`DW_SQLITE_CLAIM_LOCK_WAIT_SECONDS`、`DW_V2_CACHE_VALIDATION_MODE`、`DW_V2_GUARDRAILS_BOOT`、`DW_V2_LIMIT_SEARCH_ATTRIBUTE_SIZE_BYTES`、`DW_V2_LIMIT_WARNING_THRESHOLD_PERCENT`、`DW_V2_TASK_DISPATCH_MODE`、`DW_V2_TENANCY_ENVIRONMENT`、`DW_V2_TENANCY_ORGANIZATION`、`DW_V2_TENANCY_PROJECT`、`DW_V2_UPDATE_WAIT_POLL_INTERVAL_MS`、`DW_V2_VALIDATE_CACHE_BACKEND`、`DW_WAKE_SIGNAL_TTL_SECONDS`、`DW_WORKER_LONG_POLL_MAX_CONCURRENT_PER_NAMESPACE`、`DW_WORKER_POLL_INTERVAL_MS`、`DW_WORKER_POLL_SIGNAL_CHECK_INTERVAL_MS`、`DW_WORKER_SIGNATURE_KEY`。
 
-ネイティブには、Server 側のタスクキューのリース上限・ディスパッチ上限、予算グループ、namespace のリクエスト受付制限、namespace の永続状態クォータ、保持中の poll の上限がなく、現時点ではネイティブの代替手段もありません。ネイティブ Server の各プロセスは最大4本のデータベース接続を開きます。クエリタスクには namespace ごとに保留中またはリース中16件という固定の上限があり、それを超える新規クエリは、PHP と同様に HTTP `429` と `query_task_queue_full` で拒否されます。この上限は設定できません。ネイティブでタスクの並行数を制限するには、各 SDK Worker のスロット数と Worker 数を調整してください。PHP 2.x の制御は[タスクキューの受け入れ制御](/docs/polyglot/task-queue-admission)で説明しています。
+ネイティブは次の設定を PHP 2.x とは異なる意味で適用します。
+
+- `DW_WORKER_LONG_POLL_MAX_CONCURRENT`：保持中のワークフロー・アクティビティの poll 待機数に対するノード全体の上限です。上限を超えて待機することになる poll には、即座に `429 long_poll_capacity_exhausted` と `Retry-After: 1` を返します。未設定では待機数に上限がなく、`0` ではすべての待機を拒否します。ネイティブは `PHP_CLI_SERVER_WORKERS` から既定値を導出しません。
+- `DW_QUERY_TASK_POLL_MAX_CONCURRENT`：保持中のクエリタスクと更新検証の poll 待機数に対する、別個のノード全体の上限です。未設定では待機数に上限がありません。
+- `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS`：Worker の poll の確認処理が、ヘルス、レディネス、コントロールプレーンのリクエスト用に空けておくリクエストプールのデータベース接続数です。未設定では何も確保しません。
+- `DW_V2_MATCHING_ROLE_QUEUE_WAKE`：`false` または `0` で、期限切れや孤立したタスクを回復するメンテナンスループの修復処理を無効にします。ネイティブには独立した修復プロセスがないため、未設定のままにしてください。
+- `DW_V2_TASK_REPAIR_LOOP_THROTTLE_SECONDS`：スロットルされたタスク修復処理の最小間隔（秒）で、プロセス内のすべてのスコープで共有されます。`0` でスロットルを無効にします。
+- `DW_OBSERVABILITY_CONTEXT_ENABLED`：`true` または `1` で、ワークフローの開始、シグナル、更新、キャンセル時に呼び出し元の W3C `traceparent` を受け付け、それを要求する poll に渡します。
+- `DW_COMPRESSION_ENABLED`：リクエストの `Accept-Encoding` が許す場合、1024 バイト以上の JSON レスポンスを gzip または deflate で圧縮します。
+
+ネイティブには、Server 側のタスクキューのリース上限・ディスパッチ上限、予算グループ、namespace のリクエスト受付制限、namespace の永続状態クォータ、namespace ごとの保持中の poll の上限がなく、現時点ではネイティブの代替手段もありません。保持中の poll の上限は、上記のノード全体の上限です。ネイティブ Server の各プロセスは最大4本のデータベース接続を開きます。クエリタスクには namespace ごとに保留中またはリース中16件という固定の上限があり、それを超える新規クエリは、PHP と同様に HTTP `429` と `query_task_queue_full` で拒否されます。この上限は設定できません。ネイティブでタスクの並行数を制限するには、各 SDK Worker のスロット数と Worker 数を調整してください。PHP 2.x の制御は[タスクキューの受け入れ制御](/docs/polyglot/task-queue-admission)で説明しています。
 
 ネイティブの認証は、次の点で PHP 2.x と異なります。
 
@@ -78,6 +90,7 @@ PHP 2.x Server は `DB_*`、`REDIS_*`、`QUEUE_CONNECTION`、`CACHE_STORE` な�
 - `DW_RUST_EXPERIMENTAL`：リリースバージョンを持たない開発ビルドでのみ `1` が必要です。リリースイメージでは不要です。
 - `DW_UPGRADE_BACKUP_FINGERPRINT` と `DW_RUST_UPGRADE_QUEUE_*`：PHP データベースを一方向に移行する[ネイティブへの引き継ぎ](%%artifact.serverTakeoverRunbookUrl%%)への入力です。この引き継ぎは、手順書に記載された範囲内で、公開済みの 3.0.4 イメージで適格性が確認されています。
 - `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`（従来名 `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`）：PHP の契約に追加される前から適用されます。
+- ネイティブ専用の設定：`DW_WORKER_LEASE_CREDENTIAL`、`DW_WORKER_REGISTRATION_RETENTION_SECONDS`、`DW_HTTP_ACCESS_LOG`、`DW_HTTP_BODY_READ_TIMEOUT_SECONDS`、`DW_TRANSITION_RUN_SNAPSHOT`、`DW_ACTIVITY_FAILURE_CAUSES_ENABLED`、および履歴の警告とファンアウトのしきい値など。[Server の環境変数リファレンス](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#environment-variable-reference)に、ネイティブが読み込む設定、拒否する設定、無視する設定がすべて記載されています。
 - `DW_VIEWER_TOKEN`：読み取り専用の `viewer` トークンです。他のどのトークンとも異なる値にする必要があります。
 - `DW_WATERLINE_ENABLED`（既定 `false`）、`DW_WATERLINE_PATH`（既定 `/waterline`）、`DW_WATERLINE_COOKIE_SECURE`（既定 `true`）、`DW_WATERLINE_SESSION_TTL_SECONDS`（既定 `28800`）、`DW_WATERLINE_SESSION_IDLE_SECONDS`（既定 `1800`）、`DW_WATERLINE_ENV_NAME` と `DW_WATERLINE_ENV_COLOR`（従来名 `WATERLINE_ENV_NAME` と `WATERLINE_ENV_COLOR`）：3.52.1 からの[組み込み Waterline UI](/docs/monitoring#built-in-waterline) の設定です。
 
@@ -178,8 +191,8 @@ DW_WORKER_TOKEN="${DW_WORKER_TOKEN}"
 | `DW_WORKER_POLL_SIGNAL_CHECK_INTERVAL_MS` | `100` | ポーリングを保持している間の、起床通知の確認間隔（ミリ秒）。 | `WORKFLOW_SERVER_WORKER_POLL_SIGNAL_CHECK_INTERVAL_MS` |
 | `DW_POLLING_CACHE_PATH` | `storage/framework/cache/server-polling/<APP_ENV>` | ファイルベースのポーリングキャッシュで、Worker ポーリングの調整状態を保存するディレクトリ。 | `WORKFLOW_SERVER_POLLING_CACHE_PATH` |
 | `DW_WAKE_SIGNAL_TTL_SECONDS` | `max(DW_WORKER_POLL_TIMEOUT + 5, 60)` | 保留中のポーリングを早く返すための、キューごとの起床通知の TTL。 | `WORKFLOW_SERVER_WAKE_SIGNAL_TTL_SECONDS` |
-| `DW_WORKER_LONG_POLL_MAX_CONCURRENT` | 未設定。`PHP_CLI_SERVER_WORKERS` から算出 | この Server ノードで保持するワークフロー・アクティビティのロングポーリング待機数の任意の上限。クエリタスクには別の待機予算があります。ネイティブ 3.x はこの設定を無視します。[ネイティブ Server 3.x](#native-server-3x) を参照してください。 | `WORKFLOW_SERVER_WORKER_LONG_POLL_MAX_CONCURRENT` |
-| `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` | `2` | ワークフロー・アクティビティのロングポーリング待機上限を計算する際、ヘルスとコントロールプレーン用に確保する PHP CLI Server Worker 数。ネイティブ 3.x はこの設定を無視します。[ネイティブ Server 3.x](#native-server-3x) を参照してください。 | `WORKFLOW_SERVER_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` |
+| `DW_WORKER_LONG_POLL_MAX_CONCURRENT` | 未設定。`PHP_CLI_SERVER_WORKERS` から算出 | この Server ノードで保持するワークフロー・アクティビティのロングポーリング待機数の任意の上限。クエリタスクには別の待機予算があります。ネイティブ 3.x は、導出された既定値のないノード全体の上限として適用します。[ネイティブ Server 3.x](#native-server-3x) を参照してください。 | `WORKFLOW_SERVER_WORKER_LONG_POLL_MAX_CONCURRENT` |
+| `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` | `2` | ワークフロー・アクティビティのロングポーリング待機上限を計算する際、ヘルスとコントロールプレーン用に確保する PHP CLI Server Worker 数。ネイティブ 3.x は代わりにリクエストプールのデータベース接続を確保します（既定では確保しません）。[ネイティブ Server 3.x](#native-server-3x) を参照してください。 | `WORKFLOW_SERVER_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` |
 | `DW_MAX_TASKS_PER_POLL` | `1` | Worker の一回のポーリングで返すタスクの最大数。 | `WORKFLOW_SERVER_MAX_TASKS_PER_POLL` |
 | `DW_SQLITE_CLAIM_LOCK_TTL_SECONDS` | `10` | SQLite クイックスタートで、キャッシュによる Worker ポーリング取得ゲートをロックの期限まで保持する秒数。 | `WORKFLOW_SERVER_SQLITE_CLAIM_LOCK_TTL_SECONDS` |
 | `DW_SQLITE_CLAIM_LOCK_WAIT_SECONDS` | `5` | SQLite の Worker ポーリング取得が、バックエンドのロック負荷を返すまでにキャッシュの取得ゲートを待つ秒数。 | `WORKFLOW_SERVER_SQLITE_CLAIM_LOCK_WAIT_SECONDS` |
@@ -233,7 +246,7 @@ Sticky 実行には Server イメージ専用の環境変数はありません�
 | `DW_QUERY_TASK_TTL_SECONDS` | `180` | クエリタスクの結果行を削除前に保持する秒数。 | `WORKFLOW_SERVER_QUERY_TASK_TTL_SECONDS` |
 | `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE` | `1024` | 新規クエリを拒否する前に許可する、Namespace とタスクキューごとのキャッシュ内保留クエリタスク数の上限。ネイティブ 3.x は `1024` 以外の値を拒否し、代わりに独自の固定されたクエリタスク上限を適用します。[ネイティブ Server 3.x](#native-server-3x) を参照してください。 | `WORKFLOW_SERVER_QUERY_TASK_MAX_PENDING_PER_QUEUE` |
 | `DW_QUERY_TASK_POLL_TIMEOUT` | `5` | アイドル状態のクエリタスクポーリングが、ワークフロータスク負荷とコントロールプレーンの可用性を再確認するまで待つ最大秒数。 | `WORKFLOW_SERVER_QUERY_TASK_POLL_TIMEOUT` |
-| `DW_QUERY_TASK_POLL_MAX_CONCURRENT` | 未設定。`PHP_CLI_SERVER_WORKERS` から算出 | この Server ノードで保持するアイドル状態のクエリタスクのロングポーリング待機数の任意の上限。保留タスクは待機に入る前に即座に取得できます。ネイティブ 3.x はこの設定を無視します。[ネイティブ Server 3.x](#native-server-3x) を参照してください。 | `WORKFLOW_SERVER_QUERY_TASK_POLL_MAX_CONCURRENT` |
+| `DW_QUERY_TASK_POLL_MAX_CONCURRENT` | 未設定。`PHP_CLI_SERVER_WORKERS` から算出 | この Server ノードで保持するアイドル状態のクエリタスクのロングポーリング待機数の任意の上限。保留タスクは待機に入る前に即座に取得できます。ネイティブ 3.x は、導出された既定値のないノード全体の上限として適用します。[ネイティブ Server 3.x](#native-server-3x) を参照してください。 | `WORKFLOW_SERVER_QUERY_TASK_POLL_MAX_CONCURRENT` |
 | `DW_WORKFLOW_TASK_TIMEOUT` | `60` | ワークフロータスクの既定リースタイムアウト（秒）。 | `WORKFLOW_TASK_TIMEOUT` |
 | `DW_ACTIVITY_TASK_TIMEOUT` | `300` | アクティビティタスクの既定リースタイムアウト（秒）。 | `ACTIVITY_TASK_TIMEOUT` |
 | `DW_WORKER_STALE_AFTER_SECONDS` | `max(DW_WORKER_HEARTBEAT_INTERVAL_SECONDS * 3, 30)` | Worker のハートビート後、その登録が古いと見なされるまでの秒数。 | `WORKFLOW_SERVER_WORKER_STALE_AFTER_SECONDS` |

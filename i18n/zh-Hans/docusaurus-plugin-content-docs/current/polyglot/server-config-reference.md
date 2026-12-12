@@ -42,6 +42,7 @@ PHP 2.x Server 还使用常规 Laravel 运行时设置，例如 `DB_*`、`REDIS_
 | 原生 Server 无法应用修改后的待处理查询任务上限 | `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE`: 未设置或 `1024` |
 | 原生 Server 无法应用修改后的结构限制 | `DW_V2_LIMIT_COMMAND_BATCH_SIZE`: 未设置或 `1000` |
 | 原生 Server 无法应用修改后的任务修复时序 | `DW_V2_TASK_REPAIR_FAILURE_BACKOFF_MAX_SECONDS`: 未设置或 `60`<br />`DW_V2_TASK_REPAIR_REDISPATCH_AFTER_SECONDS`: 未设置或 `3`<br />`DW_V2_TASK_REPAIR_SCAN_LIMIT`: 未设置或 `25` |
+| 原生 Server 不转换改用 UTC 之前保存的调度时间戳 | `DW_V2_LEGACY_SCHEDULE_STORAGE_TIMEZONE`: 未设置或空 |
 | 原生 Server 不公开包来源信息 | `DW_EXPOSE_PACKAGE_PROVENANCE`: 未设置或 `false` |
 | 原生 Server 不报告多节点声明 | `DW_V2_MULTI_NODE`: 未设置或 `false` |
 | 原生 Server 不运行 Workflow 1 工作流 | `DW_V1_ENABLED`: 未设置或 `false` |
@@ -54,6 +55,7 @@ PHP 2.x Server 还使用常规 Laravel 运行时设置，例如 `DB_*`、`REDIS_
 | 原生 Server 没有服务边界策略 | `DW_SERVICE_BOUNDARY_CROSS_NAMESPACE_DEFAULT`: 未设置或 `allow`<br />`DW_SERVICE_BOUNDARY_HARD_MAX_IN_FLIGHT`: 未设置或为空<br />`DW_SERVICE_BOUNDARY_HARD_RATE_LIMIT_PER_MINUTE`: 未设置或为空<br />`DW_SERVICE_BOUNDARY_MAX_IN_FLIGHT`: 未设置或为空<br />`DW_SERVICE_BOUNDARY_NAMESPACE_MAX_IN_FLIGHT`: 未设置或为空<br />`DW_SERVICE_BOUNDARY_NAMESPACE_OVERRIDES`: 未设置或 `{}`<br />`DW_SERVICE_BOUNDARY_NAMESPACE_RATE_LIMIT_PER_MINUTE`: 未设置或为空<br />`DW_SERVICE_BOUNDARY_RATE_LIMIT_PER_MINUTE`: 未设置或为空 |
 | 原生 Server 没有任务准入限制 | `DW_ACTIVITY_TASK_MAX_ACTIVE_LEASES_PER_NAMESPACE`: 未设置、为空或不是正数<br />`DW_ACTIVITY_TASK_MAX_ACTIVE_LEASES_PER_QUEUE`: 未设置、为空或不是正数<br />`DW_ACTIVITY_TASK_MAX_DISPATCHES_PER_MINUTE`: 未设置、为空或不是正数<br />`DW_ACTIVITY_TASK_MAX_DISPATCHES_PER_MINUTE_PER_NAMESPACE`: 未设置、为空或不是正数<br />`DW_TASK_QUEUE_ADMISSION_OVERRIDES`: 未设置或 `{}`<br />`DW_WORKFLOW_TASK_MAX_ACTIVE_LEASES_PER_NAMESPACE`: 未设置、为空或不是正数<br />`DW_WORKFLOW_TASK_MAX_ACTIVE_LEASES_PER_QUEUE`: 未设置、为空或不是正数<br />`DW_WORKFLOW_TASK_MAX_DISPATCHES_PER_MINUTE`: 未设置、为空或不是正数<br />`DW_WORKFLOW_TASK_MAX_DISPATCHES_PER_MINUTE_PER_NAMESPACE`: 未设置、为空或不是正数 |
 | 原生 Server 只实现一个 Worker 协议版本 | `DW_WORKER_PROTOCOL_VERSION`: 未设置或 `1.20` |
+| 原生 Server 将工作流表保存在其唯一的数据库连接上 | `DW_STORAGE_CONNECTION`: 未设置、空或 `DB_CONNECTION` 的名称 |
 | 原生 Server 从不信任转发的归属请求头 | `DW_TRUST_FORWARDED_ATTRIBUTION_HEADERS`: 未设置或 `false` |
 | 原生 Server 只将运行固定到已注册的 Worker 构建 ID，没有 Server 级兼容性标记 | `DW_V2_COMPATIBILITY_HEARTBEAT_TTL`: 未设置或 `30`<br />`DW_V2_COMPATIBILITY_NAMESPACE`: 未设置或为空<br />`DW_V2_CURRENT_COMPATIBILITY`: 未设置或为空<br />`DW_V2_NAMESPACE`: 未设置或为空<br />`DW_V2_SUPPORTED_COMPATIBILITIES`: 未设置或为空 |
 | 原生 Server 不报告载荷编解码器问题 | `DW_SERIALIZER`: 未设置、为空或 `avro` |
@@ -62,9 +64,19 @@ PHP 2.x Server 还使用常规 Laravel 运行时设置，例如 `DB_*`、`REDIS_
 | 原生 Server 只将外部载荷存储在本地磁盘上 | `DW_EXTERNAL_PAYLOAD_S3_BUCKET`: 未设置或为空 |
 | 原生 Server 只支持自身的令牌认证 | `DW_AUTH_BACKWARD_COMPATIBLE`: 未设置或 `true`<br />`DW_AUTH_PROVIDER`: 未设置或为空<br />`DW_PRINCIPAL_TOKENS`: 未设置或为空 |
 
-原生 Server 接受但忽略：`DW_ADMIN_SIGNATURE_KEY`、`DW_AUTH_METHOD_HEADER`、`DW_AUTH_STATUS_HEADER`、`DW_BOOTSTRAP_DELAY_SECONDS`、`DW_BOOTSTRAP_RETRIES`、`DW_CALLER_LABEL_HEADER`、`DW_CALLER_TYPE_HEADER`、`DW_COMPRESSION_ENABLED`、`DW_DUE_TIMER_RECOVERY_SCAN_LIMIT`、`DW_EXPIRED_WORKFLOW_TASK_RECOVERY_TTL_SECONDS`、`DW_EXTERNAL_PAYLOAD_S3_ACCESS_KEY_ID`、`DW_EXTERNAL_PAYLOAD_S3_ENDPOINT`、`DW_EXTERNAL_PAYLOAD_S3_REGION`、`DW_EXTERNAL_PAYLOAD_S3_SECRET_ACCESS_KEY`、`DW_EXTERNAL_PAYLOAD_S3_SESSION_TOKEN`、`DW_EXTERNAL_PAYLOAD_S3_USE_PATH_STYLE_ENDPOINT`、`DW_MAX_HISTORY_EVENTS`、`DW_MAX_TASKS_PER_POLL`、`DW_OBSERVABILITY_BAGGAGE_ALLOWLIST`、`DW_OBSERVABILITY_CONTEXT_ENABLED`、`DW_OPERATOR_SIGNATURE_KEY`、`DW_PACKAGE_PROVENANCE_PATH`、`DW_POLLING_CACHE_PATH`、`DW_QUERY_TASK_POLL_MAX_CONCURRENT`、`DW_QUERY_TASK_POLL_MAX_CONCURRENT_PER_NAMESPACE`、`DW_SIGNATURE_KEY`、`DW_SQLITE_CLAIM_LOCK_TTL_SECONDS`、`DW_SQLITE_CLAIM_LOCK_WAIT_SECONDS`、`DW_V2_CACHE_VALIDATION_MODE`、`DW_V2_GUARDRAILS_BOOT`、`DW_V2_LIMIT_SEARCH_ATTRIBUTE_SIZE_BYTES`、`DW_V2_LIMIT_WARNING_THRESHOLD_PERCENT`、`DW_V2_MATCHING_ROLE_QUEUE_WAKE`、`DW_V2_TASK_DISPATCH_MODE`、`DW_V2_TASK_REPAIR_LOOP_THROTTLE_SECONDS`、`DW_V2_TENANCY_ENVIRONMENT`、`DW_V2_TENANCY_ORGANIZATION`、`DW_V2_TENANCY_PROJECT`、`DW_V2_UPDATE_WAIT_POLL_INTERVAL_MS`、`DW_V2_VALIDATE_CACHE_BACKEND`、`DW_WAKE_SIGNAL_TTL_SECONDS`、`DW_WORKER_LONG_POLL_MAX_CONCURRENT`、`DW_WORKER_LONG_POLL_MAX_CONCURRENT_PER_NAMESPACE`、`DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS`、`DW_WORKER_POLL_INTERVAL_MS`、`DW_WORKER_POLL_SIGNAL_CHECK_INTERVAL_MS`、`DW_WORKER_SIGNATURE_KEY`。
+原生 Server 接受但忽略：`DW_ADMIN_SIGNATURE_KEY`、`DW_AUTH_METHOD_HEADER`、`DW_AUTH_STATUS_HEADER`、`DW_BOOTSTRAP_DELAY_SECONDS`、`DW_BOOTSTRAP_RETRIES`、`DW_CALLER_LABEL_HEADER`、`DW_CALLER_TYPE_HEADER`、`DW_DUE_TIMER_RECOVERY_SCAN_LIMIT`、`DW_EXPIRED_WORKFLOW_TASK_RECOVERY_TTL_SECONDS`、`DW_EXTERNAL_PAYLOAD_S3_ACCESS_KEY_ID`、`DW_EXTERNAL_PAYLOAD_S3_ENDPOINT`、`DW_EXTERNAL_PAYLOAD_S3_REGION`、`DW_EXTERNAL_PAYLOAD_S3_SECRET_ACCESS_KEY`、`DW_EXTERNAL_PAYLOAD_S3_SESSION_TOKEN`、`DW_EXTERNAL_PAYLOAD_S3_USE_PATH_STYLE_ENDPOINT`、`DW_MAX_HISTORY_EVENTS`、`DW_MAX_TASKS_PER_POLL`、`DW_OBSERVABILITY_BAGGAGE_ALLOWLIST`、`DW_OPERATOR_SIGNATURE_KEY`、`DW_PACKAGE_PROVENANCE_PATH`、`DW_POLLING_CACHE_PATH`、`DW_QUERY_TASK_POLL_MAX_CONCURRENT_PER_NAMESPACE`、`DW_SIGNATURE_KEY`、`DW_SQLITE_CLAIM_LOCK_TTL_SECONDS`、`DW_SQLITE_CLAIM_LOCK_WAIT_SECONDS`、`DW_V2_CACHE_VALIDATION_MODE`、`DW_V2_GUARDRAILS_BOOT`、`DW_V2_LIMIT_SEARCH_ATTRIBUTE_SIZE_BYTES`、`DW_V2_LIMIT_WARNING_THRESHOLD_PERCENT`、`DW_V2_TASK_DISPATCH_MODE`、`DW_V2_TENANCY_ENVIRONMENT`、`DW_V2_TENANCY_ORGANIZATION`、`DW_V2_TENANCY_PROJECT`、`DW_V2_UPDATE_WAIT_POLL_INTERVAL_MS`、`DW_V2_VALIDATE_CACHE_BACKEND`、`DW_WAKE_SIGNAL_TTL_SECONDS`、`DW_WORKER_LONG_POLL_MAX_CONCURRENT_PER_NAMESPACE`、`DW_WORKER_POLL_INTERVAL_MS`、`DW_WORKER_POLL_SIGNAL_CHECK_INTERVAL_MS`、`DW_WORKER_SIGNATURE_KEY`。
 
-原生 Server 没有服务器端任务队列租约上限或派发上限、预算组、命名空间请求准入、命名空间持久状态配额或保持中轮询上限，目前也没有对应的原生替代方案。每个原生 Server 进程最多打开四个数据库连接。查询任务有固定上限：每个命名空间最多16个待处理或已租用的任务，超出后新查询会与 PHP 一样以 HTTP `429` 和 `query_task_queue_full` 被拒绝；该上限不可配置。要在原生 Server 上限制任务并发，请调整每个 SDK Worker 的执行槽数量和 Worker 数量。PHP 2.x 的控制项见[任务队列准入](/docs/polyglot/task-queue-admission)。
+原生 Server 以不同于 PHP 2.x 的含义遵循以下设置：
+
+- `DW_WORKER_LONG_POLL_MAX_CONCURRENT`：整个节点上保持中的工作流及活动轮询等待的上限。超出上限仍需等待的轮询会立即收到 `429 long_poll_capacity_exhausted` 和 `Retry-After: 1`。未设置时等待不受限制；`0` 拒绝所有等待。原生 Server 不会根据 `PHP_CLI_SERVER_WORKERS` 推导默认值。
+- `DW_QUERY_TASK_POLL_MAX_CONCURRENT`：整个节点上保持中的查询任务及更新校验轮询等待的独立上限。未设置时等待不受限制。
+- `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS`：Worker 轮询探测为健康检查、就绪检查和控制平面请求在请求池中保留的数据库连接数。未设置时不保留。
+- `DW_V2_MATCHING_ROLE_QUEUE_WAKE`：设为 `false` 或 `0` 会关闭维护循环中恢复过期及孤立任务的修复环节。原生 Server 没有独立的修复进程，因此请保持未设置。
+- `DW_V2_TASK_REPAIR_LOOP_THROTTLE_SECONDS`：受节流的任务修复环节之间的最小间隔秒数，由进程内所有范围共享。`0` 关闭节流。
+- `DW_OBSERVABILITY_CONTEXT_ENABLED`：设为 `true` 或 `1` 时，在工作流启动、信号、更新和取消时接受调用方的 W3C `traceparent`，并在请求它的轮询中交付。
+- `DW_COMPRESSION_ENABLED`：当请求的 `Accept-Encoding` 允许时，用 gzip 或 deflate 压缩 1024 字节及以上的 JSON 响应。
+
+原生 Server 没有服务器端任务队列租约上限或派发上限、预算组、命名空间请求准入、命名空间持久状态配额或按命名空间的保持中轮询上限，目前也没有对应的原生替代方案。它的保持中轮询上限是上文所述的整个节点上限。每个原生 Server 进程最多打开四个数据库连接。查询任务有固定上限：每个命名空间最多16个待处理或已租用的任务，超出后新查询会与 PHP 一样以 HTTP `429` 和 `query_task_queue_full` 被拒绝；该上限不可配置。要在原生 Server 上限制任务并发，请调整每个 SDK Worker 的执行槽数量和 Worker 数量。PHP 2.x 的控制项见[任务队列准入](/docs/polyglot/task-queue-admission)。
 
 原生 Server 的身份验证与 PHP 2.x 有以下不同：
 
@@ -78,6 +90,7 @@ PHP 2.x Server 还使用常规 Laravel 运行时设置，例如 `DB_*`、`REDIS_
 - `DW_RUST_EXPERIMENTAL`：仅没有发布版本的开发构建要求设为 `1`。发布镜像无需设置。
 - `DW_UPGRADE_BACKUP_FINGERPRINT` 和 `DW_RUST_UPGRADE_QUEUE_*`：对 PHP 数据库执行单向 [原生接管](%%artifact.serverTakeoverRunbookUrl%%) 时的输入；该接管已在运行手册说明的范围内于已发布的 3.0.4 镜像上通过资格验证。
 - `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`（旧名称 `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`）：在加入 PHP 契约之前即已被遵循。
+- 原生专有设置，例如 `DW_WORKER_LEASE_CREDENTIAL`、`DW_WORKER_REGISTRATION_RETENTION_SECONDS`、`DW_HTTP_ACCESS_LOG`、`DW_HTTP_BODY_READ_TIMEOUT_SECONDS`、`DW_TRANSITION_RUN_SNAPSHOT`、`DW_ACTIVITY_FAILURE_CAUSES_ENABLED`，以及历史记录的警告和扇出阈值。[Server 环境变量参考](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#environment-variable-reference)列出了原生 Server 读取、拒绝或忽略的每项设置。
 - `DW_VIEWER_TOKEN`：只读的 `viewer` 令牌。它必须与其他所有令牌都不同。
 - `DW_WATERLINE_ENABLED`（默认 `false`）、`DW_WATERLINE_PATH`（默认 `/waterline`）、`DW_WATERLINE_COOKIE_SECURE`（默认 `true`）、`DW_WATERLINE_SESSION_TTL_SECONDS`（默认 `28800`）、`DW_WATERLINE_SESSION_IDLE_SECONDS`（默认 `1800`）、`DW_WATERLINE_ENV_NAME` 和 `DW_WATERLINE_ENV_COLOR`（旧名称 `WATERLINE_ENV_NAME` 和 `WATERLINE_ENV_COLOR`）：自 3.52.1 起用于[内置 Waterline UI](/docs/monitoring#built-in-waterline)。
 
@@ -178,8 +191,8 @@ DW_WORKER_TOKEN="${DW_WORKER_TOKEN}"
 | `DW_WORKER_POLL_SIGNAL_CHECK_INTERVAL_MS` | `100` | 保持轮询期间检查唤醒信号的间隔，单位为毫秒。 | `WORKFLOW_SERVER_WORKER_POLL_SIGNAL_CHECK_INTERVAL_MS` |
 | `DW_POLLING_CACHE_PATH` | `storage/framework/cache/server-polling/<APP_ENV>` | 使用文件轮询缓存时，存储 Worker 轮询协调状态的目录。 | `WORKFLOW_SERVER_POLLING_CACHE_PATH` |
 | `DW_WAKE_SIGNAL_TTL_SECONDS` | `max(DW_WORKER_POLL_TIMEOUT + 5, 60)` | 用于提前结束等待中轮询的每队列唤醒信号 TTL。 | `WORKFLOW_SERVER_WAKE_SIGNAL_TTL_SECONDS` |
-| `DW_WORKER_LONG_POLL_MAX_CONCURRENT` | 未设置；根据 `PHP_CLI_SERVER_WORKERS` 推导 | 此 Server 节点上工作流及活动长轮询等待的可选并发上限。查询任务轮询使用独立的等待预算。原生 3.x 会忽略此设置；参见[原生 Server 3.x](#native-server-3x)。 | `WORKFLOW_SERVER_WORKER_LONG_POLL_MAX_CONCURRENT` |
-| `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` | `2` | 推导工作流及活动长轮询等待上限时，为健康检查和控制平面请求保留的 PHP CLI Server Worker 数量。原生 3.x 会忽略此设置；参见[原生 Server 3.x](#native-server-3x)。 | `WORKFLOW_SERVER_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` |
+| `DW_WORKER_LONG_POLL_MAX_CONCURRENT` | 未设置；根据 `PHP_CLI_SERVER_WORKERS` 推导 | 此 Server 节点上工作流及活动长轮询等待的可选并发上限。查询任务轮询使用独立的等待预算。原生 3.x 将其作为整个节点的上限应用，且没有推导出的默认值；参见[原生 Server 3.x](#native-server-3x)。 | `WORKFLOW_SERVER_WORKER_LONG_POLL_MAX_CONCURRENT` |
+| `DW_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` | `2` | 推导工作流及活动长轮询等待上限时，为健康检查和控制平面请求保留的 PHP CLI Server Worker 数量。原生 3.x 改为在请求池中保留数据库连接，默认不保留；参见[原生 Server 3.x](#native-server-3x)。 | `WORKFLOW_SERVER_WORKER_LONG_POLL_RESERVED_HTTP_WORKERS` |
 | `DW_MAX_TASKS_PER_POLL` | `1` | 每次 Worker 轮询返回的最大任务数。 | `WORKFLOW_SERVER_MAX_TASKS_PER_POLL` |
 | `DW_SQLITE_CLAIM_LOCK_TTL_SECONDS` | `10` | SQLite 快速入门后端保持基于缓存的 Worker 轮询领取门锁的秒数。 | `WORKFLOW_SERVER_SQLITE_CLAIM_LOCK_TTL_SECONDS` |
 | `DW_SQLITE_CLAIM_LOCK_WAIT_SECONDS` | `5` | SQLite Worker 轮询领取在返回后端锁压力前等待缓存领取门的秒数。 | `WORKFLOW_SERVER_SQLITE_CLAIM_LOCK_WAIT_SECONDS` |
@@ -233,7 +246,7 @@ Sticky 执行没有独立的 Server 镜像环境变量。各 SDK 对 sticky 执�
 | `DW_QUERY_TASK_TTL_SECONDS` | `180` | Server 清理前保留查询任务结果行的时间，单位为秒。 | `WORKFLOW_SERVER_QUERY_TASK_TTL_SECONDS` |
 | `DW_QUERY_TASK_MAX_PENDING_PER_QUEUE` | `1024` | 每个命名空间及任务队列缓存中允许的待处理查询任务上限，超过后拒绝新查询。原生 3.x 拒绝 `1024` 以外的任何值，并改用自身固定的查询任务上限；参见[原生 Server 3.x](#native-server-3x)。 | `WORKFLOW_SERVER_QUERY_TASK_MAX_PENDING_PER_QUEUE` |
 | `DW_QUERY_TASK_POLL_TIMEOUT` | `5` | 空闲查询任务 Worker 轮询在重新检查工作流任务压力和控制平面可用性之前等待的最大秒数。 | `WORKFLOW_SERVER_QUERY_TASK_POLL_TIMEOUT` |
-| `DW_QUERY_TASK_POLL_MAX_CONCURRENT` | 未设置；根据 `PHP_CLI_SERVER_WORKERS` 推导 | 此 Server 节点上空闲查询任务长轮询等待的可选并发上限。进入空闲等待前，仍可立即领取待处理查询任务。原生 3.x 会忽略此设置；参见[原生 Server 3.x](#native-server-3x)。 | `WORKFLOW_SERVER_QUERY_TASK_POLL_MAX_CONCURRENT` |
+| `DW_QUERY_TASK_POLL_MAX_CONCURRENT` | 未设置；根据 `PHP_CLI_SERVER_WORKERS` 推导 | 此 Server 节点上空闲查询任务长轮询等待的可选并发上限。进入空闲等待前，仍可立即领取待处理查询任务。原生 3.x 将其作为整个节点的上限应用，且没有推导出的默认值；参见[原生 Server 3.x](#native-server-3x)。 | `WORKFLOW_SERVER_QUERY_TASK_POLL_MAX_CONCURRENT` |
 | `DW_WORKFLOW_TASK_TIMEOUT` | `60` | 工作流任务的默认租约超时，单位为秒。 | `WORKFLOW_TASK_TIMEOUT` |
 | `DW_ACTIVITY_TASK_TIMEOUT` | `300` | 活动任务的默认租约超时，单位为秒。 | `ACTIVITY_TASK_TIMEOUT` |
 | `DW_WORKER_STALE_AFTER_SECONDS` | `max(DW_WORKER_HEARTBEAT_INTERVAL_SECONDS * 3, 30)` | Worker 心跳后，其注册被视为过期所需的秒数。 | `WORKFLOW_SERVER_WORKER_STALE_AFTER_SECONDS` |
