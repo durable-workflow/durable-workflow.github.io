@@ -45,7 +45,7 @@ A staged patch removes that window:
   notes.
 - Workers that negotiate worker protocol 1.24 and declare their supported
   patch IDs. Support first shipped in Go SDK v0.3.0, PHP SDK 3.47.0, Python
-  SDK 2.40.0 and Rust SDK 5.8.0. The examples on this page use Go SDK v0.33.1,
+  SDK 2.40.0 and Rust SDK 5.8.0. The examples on this page use Go SDK v0.34.0,
   PHP SDK 3.52.0, Python SDK 2.44 and Rust SDK 5.12.1.
 - An `operator` or `admin` token for the stage and activate requests.
 
@@ -98,7 +98,7 @@ func NewWorker(endpoint, token string) (*worker.Worker, error) {
 	if err := worker.RegisterWorkflow(&registry, ProcessOrder, processOrder); err != nil {
 		return nil, err
 	}
-	return worker.New(&registry, worker.RegistrationConfig{
+	return worker.New(&registry, worker.Config{
 		Endpoint:          endpoint,
 		Token:             token,
 		TaskQueue:         "orders",

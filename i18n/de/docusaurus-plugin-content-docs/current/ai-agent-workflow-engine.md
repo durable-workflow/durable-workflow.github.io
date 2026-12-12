@@ -36,7 +36,7 @@ Der ausführliche [Vertrag für Agentenwerkzeuge](/docs/agent-tooling-contract/)
 
 PHP, Python und Rust sind offizielle eigenständige SDKs der stabilen 2.0-Versionslinie, Go ist als Vorschau verfügbar.
 
-- Go `v0.33.1` ist als installierbare Vorschau verfügbar. Es unterstützt
+- Go `v0.34.0` ist als installierbare Vorschau verfügbar. Es unterstützt
   typisierte Workflows, Aktivitäten, Signale, Abfragen und Updates über
   dasselbe Protokoll. Den aktuellen Umfang beschreibt der
   [Leitfaden zum Go-SDK](/docs/polyglot/go/).

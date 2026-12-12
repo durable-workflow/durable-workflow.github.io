@@ -19,7 +19,7 @@ keywords:
 
 :::caution Попередня версія
 
-Go SDK `v0.33.1` — попередня версія для розробки й оцінювання. API може змінитися до v1. Умови кваліфікації для завершення етапу попередньої версії виконано: replay між релізами, повне відновлення після помилок декодування та життєвий цикл воркерів із встановленим SDK. [Кваліфікація попередньої версії](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Що лишається зробити для v1](https://github.com/durable-workflow/sdk-go/issues/245).
+Go SDK `v0.34.0` — попередня версія для розробки й оцінювання. Її API заморожено для v1: наступні релізи збережуть ці сигнатури, крім ідентифікаторів, позначених як `Experimental:`. [Оновлення до v1](https://github.com/durable-workflow/sdk-go/blob/v0.34.0/docs/upgrading-to-v1.md) перелічує зміни від v0.33. Умови кваліфікації для завершення етапу попередньої версії виконано: replay між релізами, повне відновлення після помилок декодування та життєвий цикл воркерів із встановленим SDK. [Кваліфікація попередньої версії](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Що лишається зробити для v1](https://github.com/durable-workflow/sdk-go/issues/245).
 
 :::
 
@@ -63,7 +63,7 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 Установіть опубліковану попередню версію у своєму модулі Go:
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.33.1
+go get go.durable-workflow.com/sdk@v0.34.0
 ```
 
 ## Запуск першого workflow {#run-from-source}
@@ -84,16 +84,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 У другому терміналі відкрийте порожній каталог. Замініть `PORT` на порт, оголошений сервером, а `/path/to/workdir` — на каталог, який було виведено в першому терміналі:
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.33.1/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.34.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.33.1
+go get go.durable-workflow.com/sdk@v0.34.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 Приклад реєструє Go worker, запускає run, завершує його завдання workflow
 і виводить `Hello, Durable Workflow!`.
 
-[Короткий посібник у репозиторії](https://github.com/durable-workflow/sdk-go/tree/v0.33.1#run-your-first-workflow) також показує, як запустити приклад із локальної копії репозиторію.
+[Короткий посібник у репозиторії](https://github.com/durable-workflow/sdk-go/tree/v0.34.0#run-your-first-workflow) також показує, як запустити приклад із локальної копії репозиторію.
 
 ## Імена workflows та activities {#typed-references}
 
@@ -291,7 +291,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	w := worker.New(&registry, worker.RegistrationConfig{
+	w := worker.New(&registry, worker.Config{
 		Endpoint:        os.Getenv("DURABLE_WORKFLOW_SERVER_URL"),
 		Token:           os.Getenv("DURABLE_WORKFLOW_AUTH_TOKEN"),
 		TaskQueue:       "orders",
@@ -304,14 +304,19 @@ func main() {
 }
 ```
 
-`Run` реєструє worker, опитує завдання workflow, activity і query з одним
-слотом для кожного виду та повертає керування, коли worker завершить поточну
-роботу й скасує реєстрацію. Коли `ctx` завершується або викликано `Stop(ctx)`,
-worker припиняє опитування, дає активним activities час `ShutdownTimeout`
+`Run` реєструє worker, опитує завдання workflow, activity і query та
+повертає керування, коли worker завершить поточну роботу й скасує
+реєстрацію. Він виконує одночасно до `MaxConcurrentWorkflowTasks` завдань
+workflow і до `MaxConcurrentActivityTasks` завдань activity (типово по 10;
+задайте 1 для послідовного виконання). Для кожного виду завдань worker тримає
+відкритим одне long poll і бере наступне завдання, поки виконуються
+попередні, тому обробники activity мають бути безпечними для одночасного
+використання. Коли `ctx` завершується або викликано `Stop(ctx)`, worker
+припиняє опитування, дає активним завданням час `ShutdownTimeout`
 (типово 20 секунд), перш ніж скасувати їх із `worker.ErrWorkerShutdown`,
 чекає на їхні звіти й скасовує реєстрацію. Worker запускається лише один раз.
 
-`RegistrationConfig` також приймає `Namespace` (типово `default`),
+`Config` також приймає `Namespace` (типово `default`),
 `HTTPClient`, `Logger` (`*slog.Logger`), recorder `Metrics` і
 `WorkflowWarningAfter`, що записує в журнал попередження, коли код workflow
 виконується довше п'яти секунд, не дійшовши до durable-операції.
@@ -322,8 +327,9 @@ worker у тому самому namespace. Для скриптів і тесті
 і `RunOneQuery` обробляють по одному завданню, а `Deregister` звільняє
 реєстрацію.
 
-Використовуйте `worker.RegisterWorkflowWithRevision`, щоб задати workflow
-авторську ревізію replay. Зберігайте ревізію, коли еквівалентна збірка
+Використовуйте `worker.RegisterWorkflowWithOptions` із
+`WorkflowRegistrationOptions{Revision: ...}`, щоб задати workflow авторську
+ревізію replay. Ті самі параметри передають і `Aliases`. Зберігайте ревізію, коли еквівалентна збірка
 переміщує або перекомпільовує workflow, і змінюйте її після навмисної зміни
 його поведінки під час replay.
 
@@ -465,11 +471,14 @@ Activities спостерігають скасування через `worker.Er
   `NonRetryable` враховується в будь-якому місці ланцюжка обгорток. Інші
   помилки передаються з типом `GoActivityFailure`.
 - **Результати activity.** У коді workflow використовуйте `errors.As`, щоб прочитати записаний остаточний збій або тайм-аут як `*dw.ActivityError`. Для помилки застосунку `Cause` містить переносний тип, повідомлення, прапорець повторної спроби й декодовані деталі. Тайм-аут має `TimeoutKind`, а його `Cause` дорівнює `nil`. Для помилки застосунку використовуйте `errors.As` із цільовим типом `*dw.ApplicationError`.
-- **Помилки workflow.** Workflow, що повертає `*dw.ApplicationError`, завершує
-  run збоєм із типом, повідомленням, рішенням щодо повторних спроб і деталями
-  цієї помилки. Будь-яка інша повернена помилка, panic або розбіжність під час
-  replay спричиняють збій завдання workflow, а не run. Run лишається відкритим,
-  і виправлений worker може його відновити.
+- **Помилки workflow.** Помилка, яку повертає workflow, завершує run збоєм.
+  `*dw.ApplicationError` у будь-якому місці ланцюжка обгорток задає тип,
+  повідомлення, рішення щодо повторних спроб і деталі збою. Будь-яка інша
+  помилка завершує run збоєм із типом `GoWorkflowFailure` і текстом помилки.
+  Panic або розбіжність під час replay спричиняють збій завдання workflow, а
+  не run: run лишається відкритим, і виправлений worker може його відновити.
+  До v0.34.0 повернена помилка, що не була `ApplicationError`, спричиняла
+  збій лише завдання.
 - **Розбіжність replay.** `*worker.ShapeMismatch` повідомляє авторську
   й записану команди, порядковий номер в історії, рядок вихідного коду та
   сталий `Reason`, наприклад `recorded_command_mismatch`,
@@ -511,7 +520,7 @@ if err := worker.ReplayDirectory(ctx, &registry, root.FS()); err != nil {
 
 ## Метрики та журналювання {#metrics}
 
-Задайте в `client.Config.Metrics` і `worker.RegistrationConfig.Metrics`
+Задайте в `client.Config.Metrics` і `worker.Config.Metrics`
 реалізацію `metrics.Recorder`. Вона отримує спільні лічильники клієнта
 й worker та гістограми в секундах:
 
@@ -557,8 +566,8 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 - паралельних груп дочірніх workflows, а також змішаних або вкладених груп.
   `workflow.Parallel` групує activities, timers або очікування умов одного
   виду, а `workflow.All` групує підготовлені activities.
-- вибору першого завершення, крім `workflow.Select`, який змагає одну
-  activity з одним timer
+- вибору першого завершення, крім змагання одного future activity з одним
+  future timer у `workflow.Select`
 - паралельних груп або вибору в workflow, що має обробники update або
   отримує скасування
 - локальних activities
@@ -570,7 +579,7 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 - автоматичного винесення у зовнішнє сховище payload. Викличте `Offload` для
   підготовленого сигналу або update, щоб зберегти його вхідні дані.
 - вбудованих tracing spans для tasks і спроб.
-  `RegistrationConfig.StartWorkflowTrace` передає контекст трасування claim
+  `Config.StartWorkflowTrace` передає контекст трасування claim
   workflow вашому власному tracer.
 - потоків workflow, schedules, сеансів worker і sticky execution
 

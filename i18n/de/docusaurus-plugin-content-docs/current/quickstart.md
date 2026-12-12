@@ -122,7 +122,7 @@ einem Go-Prozess aus.
 mkdir durable-workflow-go-quickstart
 cd durable-workflow-go-quickstart
 go mod init durable-workflow-go-quickstart
-go get go.durable-workflow.com/sdk@v0.33.1
+go get go.durable-workflow.com/sdk@v0.34.0
 ```
 
 2. **Worker und Client erstellen und ausführen.** Klappen Sie das vollständige Programm auf. Der abschließende Befehl kompiliert und startet es.
@@ -183,7 +183,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	w := worker.New(&registry, worker.RegistrationConfig{
+	w := worker.New(&registry, worker.Config{
 		Endpoint: endpoint, Token: token, TaskQueue: taskQueue,
 		WorkerID: "quickstart-go-worker",
 	})

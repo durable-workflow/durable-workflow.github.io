@@ -344,7 +344,7 @@ SDK は Worker 登録前に検出結果を検証します。非互換 Server で
 
 - [Server の設定](/docs/polyglot/server): スタンドアロン Server のデプロイ
 - [Server API リファレンス](/docs/polyglot/server-api-reference): `GET /api/cluster/info` とプロトコルマニフェスト
-- [Go SDK（プレビュー）](/docs/polyglot/go) — Go クライアントと Worker、公開済みプレビュー `v0.33.1`. [プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+- [Go SDK（プレビュー）](/docs/polyglot/go) — Go クライアントと Worker、公開済みプレビュー `v0.34.0`. [プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - [PHP SDK](/docs/polyglot/php): PHP クライアントと Worker
 - [Python SDK](/docs/polyglot/python): Python クライアントと Worker
 - [Rust SDK](/docs/polyglot/rust): Rust クライアントと Worker

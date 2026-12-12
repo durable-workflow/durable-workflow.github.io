@@ -349,7 +349,7 @@ Jede Veröffentlichung muss Paketmetadaten, Veröffentlichungshinweise, Installa
 
 - [Servereinrichtung](/docs/polyglot/server): Bereitstellung des eigenständigen Servers
 - [Server-API-Referenz](/docs/polyglot/server-api-reference): `GET /api/cluster/info` und die Protokollmanifeste
-- [Go-SDK (Vorschau)](/docs/polyglot/go) — Go-Client und -Worker, veröffentlichte Vorschau `v0.33.1`. [Qualifizierung der Vorschau](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+- [Go-SDK (Vorschau)](/docs/polyglot/go) — Go-Client und -Worker, veröffentlichte Vorschau `v0.34.0`. [Qualifizierung der Vorschau](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - [PHP-SDK](/docs/polyglot/php): PHP-Client und -Worker
 - [Python-SDK](/docs/polyglot/python): Python-Client und -Worker
 - [Rust-SDK](/docs/polyglot/rust): Rust-Client und -Worker

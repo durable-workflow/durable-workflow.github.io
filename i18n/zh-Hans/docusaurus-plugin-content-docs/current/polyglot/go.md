@@ -19,7 +19,7 @@ keywords:
 
 :::caution 预览版
 
-Go SDK `v0.33.1` 是面向开发和评估的预览版。API 在 v1 之前可能发生变化。退出预览阶段的验证门槛已经达成：跨版本重放、完整的解码错误恢复流程，以及安装 SDK 后的工作器生命周期。请参阅[预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [v1 的剩余工作](https://github.com/durable-workflow/sdk-go/issues/245)。
+Go SDK `v0.34.0` 是面向开发和评估的预览版。其 API 已为 v1 冻结：除标注为 `Experimental:` 的标识符外，后续版本将保持这些签名不变。[升级到 v1](https://github.com/durable-workflow/sdk-go/blob/v0.34.0/docs/upgrading-to-v1.md) 列出了自 v0.33 以来的变更。退出预览阶段的验证门槛已经达成：跨版本重放、完整的解码错误恢复流程，以及安装 SDK 后的工作器生命周期。请参阅[预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [v1 的剩余工作](https://github.com/durable-workflow/sdk-go/issues/245)。
 
 :::
 
@@ -54,7 +54,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 在 Go 模块中安装已发布的预览版：
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.33.1
+go get go.durable-workflow.com/sdk@v0.34.0
 ```
 
 ## 运行第一个工作流 {#run-from-source}
@@ -72,15 +72,15 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 在第二个终端中打开一个空目录。将 `PORT` 替换为服务器公布的端口，将 `/path/to/workdir` 替换为第一个终端中显示的目录：
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.33.1/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.34.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.33.1
+go get go.durable-workflow.com/sdk@v0.34.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 该示例注册一个 Go Worker，启动一次运行，完成其工作流任务，并输出 `Hello, Durable Workflow!`。
 
-[仓库快速入门](https://github.com/durable-workflow/sdk-go/tree/v0.33.1#run-your-first-workflow)也介绍了如何从本地克隆的仓库运行示例。
+[仓库快速入门](https://github.com/durable-workflow/sdk-go/tree/v0.34.0#run-your-first-workflow)也介绍了如何从本地克隆的仓库运行示例。
 
 ## 命名工作流和活动 {#typed-references}
 
@@ -244,7 +244,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	w := worker.New(&registry, worker.RegistrationConfig{
+	w := worker.New(&registry, worker.Config{
 		Endpoint:        os.Getenv("DURABLE_WORKFLOW_SERVER_URL"),
 		Token:           os.Getenv("DURABLE_WORKFLOW_AUTH_TOKEN"),
 		TaskQueue:       "orders",
@@ -257,13 +257,13 @@ func main() {
 }
 ```
 
-`Run` 注册 Worker，轮询工作流、活动和查询任务（每种任务各占一个槽位），并在 Worker 排空并注销后返回。当 `ctx` 结束或调用 `Stop(ctx)` 时，Worker 停止轮询，给正在运行的活动留出 `ShutdownTimeout`（默认 20 秒），超时后以 `worker.ErrWorkerShutdown` 取消它们，等待它们报告结果，然后注销。每个 Worker 只能运行一次。
+`Run` 注册 Worker，轮询工作流、活动和查询任务，并在 Worker 排空并注销后返回。它最多同时运行 `MaxConcurrentWorkflowTasks` 个工作流任务和 `MaxConcurrentActivityTasks` 个活动任务（默认各为 10；设为 1 即可串行执行）。每种任务保持一个打开的长轮询，并在先前的任务运行期间认领下一个任务，因此活动处理函数必须能够安全地并发使用。当 `ctx` 结束或调用 `Stop(ctx)` 时，Worker 停止轮询，给正在运行的任务留出 `ShutdownTimeout`（默认 20 秒），超时后以 `worker.ErrWorkerShutdown` 取消它们，等待它们报告结果，然后注销。每个 Worker 只能运行一次。
 
-`RegistrationConfig` 还接受 `Namespace`（默认为 `default`）、`HTTPClient`、`Logger`（`*slog.Logger`）、`Metrics` 记录器，以及 `WorkflowWarningAfter`：当工作流代码运行超过五秒仍未到达持久操作时，它会记录一条警告。
+`Config` 还接受 `Namespace`（默认为 `default`）、`HTTPClient`、`Logger`（`*slog.Logger`）、`Metrics` 记录器，以及 `WorkflowWarningAfter`：当工作流代码运行超过五秒仍未到达持久操作时，它会记录一条警告。
 
 复用 `WorkerID` 会取代同一命名空间中上一个实例的隔离标记。在脚本和测试中，`worker.Register` 返回一个 `Registration`，其 `RunOneWorkflow`、`RunOneActivity` 和 `RunOneQuery` 方法各处理一个任务，`Deregister` 则释放该注册。
 
-使用 `worker.RegisterWorkflowWithRevision` 为工作流指定由作者定义的重放修订版本。如果等效的构建只是移动或重新编译了该工作流，请保留修订版本；在有意更改其重放行为之后，请更改修订版本。
+使用 `worker.RegisterWorkflowWithOptions` 并传入 `WorkflowRegistrationOptions{Revision: ...}`，为工作流指定由作者定义的重放修订版本。同一组选项还可携带 `Aliases`。如果等效的构建只是移动或重新编译了该工作流，请保留修订版本；在有意更改其重放行为之后，请更改修订版本。
 
 ## 使用客户端启动工作流 {#client}
 
@@ -354,7 +354,7 @@ receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
 
 - **活动失败。** 返回 `*dw.ApplicationError` 可以控制失败如何跨越进程边界。它的 `Type`、`Message`、`NonRetryable` 标志和 `Details` 会报告给 Server，而 `Cause` 在进程内仍可供 `errors.Is` 和 `errors.As` 使用。`NonRetryable` 在包装链中的任何位置都会生效。其他错误以类型 `GoActivityFailure` 报告。
 - **活动结果。** 在工作流代码中，使用 `errors.As` 将已记录的最终失败或超时读取为 `*dw.ActivityError`。对于应用错误，`Cause` 包含可跨 SDK 传递的类型、消息、重试标志和解码后的详情。超时会记录 `TimeoutKind`，且 `Cause` 为 `nil`。要获取应用错误，请以 `*dw.ApplicationError` 为目标类型调用 `errors.As`。
-- **工作流错误。** 返回 `*dw.ApplicationError` 的工作流会使运行失败，并带有该错误的类型、消息、重试决策和详情。返回的任何其他错误、panic 或重放不匹配会使工作流任务失败，而不会使运行失败。运行保持打开状态，修复后的 Worker 可以恢复它。
+- **工作流错误。** 工作流返回的错误会使运行失败。包装链中任何位置的 `*dw.ApplicationError` 都会提供该失败的类型、消息、重试决策和详情。其他任何错误会以类型 `GoWorkflowFailure` 和错误文本使运行失败。panic 或重放不匹配会使工作流任务失败，而不会使运行失败：运行保持打开状态，修复后的 Worker 可以恢复它。在 v0.34.0 之前，除 `ApplicationError` 之外的返回错误只会使任务失败。
 - **重放偏差。** `*worker.ShapeMismatch` 会报告编写的命令和已记录的命令、历史序号、源代码行，以及稳定的 `Reason`，例如 `recorded_command_mismatch`、`recorded_command_detail_mismatch`、`timer_delay_mismatch` 或 `activity_identity_mismatch`。重放期间无法解码的负载会产生 `payload_type_mismatch`，并附带已记录的历史序号。
 - **客户端错误。** 失败的请求返回 `*client.Error`，其中包含 `Operation`、`Endpoint`、`Code`、`StatusCode`，以及可能存在的 `RetryAfterSeconds`。运行未完成时，`Result` 返回一个 `*client.Error`，其 `Code` 为 `failed`、`cancelled` 或 `terminated`。
 - **注册错误。** `*worker.RegistrationError` 会指出发生冲突的注册位置。
@@ -382,7 +382,7 @@ if err := worker.ReplayDirectory(ctx, &registry, root.FS()); err != nil {
 
 ## 指标与日志 {#metrics}
 
-将 `client.Config.Metrics` 和 `worker.RegistrationConfig.Metrics` 设置为一个 `metrics.Recorder`。它会接收共享的客户端和 Worker 计数器，以及以秒为单位的直方图：
+将 `client.Config.Metrics` 和 `worker.Config.Metrics` 设置为一个 `metrics.Recorder`。它会接收共享的客户端和 Worker 计数器，以及以秒为单位的直方图：
 
 - `durable_workflow_client_requests` 和 `durable_workflow_client_request_duration_seconds`，标签为 `method`、`route`、`plane`、`status_code` 和 `outcome`
 - `durable_workflow_worker_polls`、`durable_workflow_worker_poll_duration_seconds`、`durable_workflow_worker_tasks` 和 `durable_workflow_worker_task_duration_seconds`，标签为 `task_kind`、`task_queue` 和 `outcome`
@@ -408,7 +408,7 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 预览版尚未提供：
 
 - 子工作流的并行组，以及混合或嵌套的组。`workflow.Parallel` 对同一种类的活动、定时器或条件等待分组，`workflow.All` 对已准备好的活动分组
-- 除 `workflow.Select`（让一个活动与一个定时器竞争）之外的首个完成选择
+- 除在 `workflow.Select` 中让一个活动 future 与一个定时器 future 竞争之外的首个完成选择
 - 在带有更新处理器或会收到取消请求的工作流中使用并行组或选择
 - 本地活动
 - Saga 补偿辅助函数。请捕获活动或子工作流的错误，并自行执行补偿
@@ -416,7 +416,7 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 - 跨命名空间的服务操作
 - 客户端中的终止、列表、重新驱动和版本使用情况操作
 - 自动卸载到外部负载存储。请对已准备好的信号或更新调用 `Offload`，以存储其输入
-- 内置的任务和尝试追踪 span。`RegistrationConfig.StartWorkflowTrace` 会将工作流认领的追踪上下文传递给你自己的追踪器
+- 内置的任务和尝试追踪 span。`Config.StartWorkflowTrace` 会将工作流认领的追踪上下文传递给你自己的追踪器
 - 工作流流、计划、Worker 会话和粘性执行
 
 每项功能在 SDK 的 main 分支上可用后，都会加入本指南。

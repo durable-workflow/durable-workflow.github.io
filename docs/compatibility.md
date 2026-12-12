@@ -482,7 +482,7 @@ and cross-language examples synchronized.
 
 - [Server Setup](/docs/polyglot/server) — Deploying the standalone server
 - [Server API Reference](/docs/polyglot/server-api-reference) — `GET /api/cluster/info` and the protocol manifests
-- [Go SDK (preview)](/docs/polyglot/go) — Go client and worker, published preview `v0.33.1`. [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+- [Go SDK (preview)](/docs/polyglot/go) — Go client and worker, published preview `v0.34.0`. [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - [PHP SDK](/docs/polyglot/php) — PHP client and worker
 - [Python SDK](/docs/polyglot/python) — Python client and worker
 - [Rust SDK](/docs/polyglot/rust) — Rust client and worker

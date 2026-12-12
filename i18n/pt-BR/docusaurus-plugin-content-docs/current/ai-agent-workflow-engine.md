@@ -50,7 +50,7 @@ um procedimento operacional mais extenso.
 PHP, Python e Rust oferecem SDKs oficiais independentes, disponíveis na linha estável 2.0,
 e o Go está em prévia.
 
-- Go `v0.33.1` está disponível como prévia instalável. O SDK oferece workflows,
+- Go `v0.34.0` está disponível como prévia instalável. O SDK oferece workflows,
   atividades, sinais, consultas e atualizações tipados com o mesmo protocolo.
   Consulte o [guia do SDK Go](/docs/polyglot/go/) para conhecer o escopo atual.
   [Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).

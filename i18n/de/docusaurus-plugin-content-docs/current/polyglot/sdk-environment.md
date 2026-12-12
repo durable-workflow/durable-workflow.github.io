@@ -52,7 +52,7 @@ Pfad `/api` ergänzen die SDKs selbst.
 
 | SDK | Liest die Umgebung | Erstes Release mit diesen Namen |
 | --- | --- | --- |
-| Go | Die [Laravel-Go-Integration](./go.md#laravel-go). Das Kern-SDK liest keine Umgebung: Übergeben Sie die Werte an `client.Config` und `worker.RegistrationConfig`. | Laravel-Go-Integration v0.10.0 |
+| Go | Die [Laravel-Go-Integration](./go.md#laravel-go). Das Kern-SDK liest keine Umgebung: Übergeben Sie die Werte an `client.Config` und `worker.Config`. | Laravel-Go-Integration v0.10.0 |
 | PHP | Die [Laravel-Brücke](./php.md#laravel-and-symfony-bridges) über ihre veröffentlichte `config/durable-workflow.php`. Ein Framework-neutraler `Client` liest keine Umgebung. | PHP SDK 3.51.0 |
 | Python | [`Client.from_env()`](./python.md#running-against-a-shared-server) und `EnvironmentConfig.from_env()`. Wer `Client(...)` direkt erzeugt, liest keine Umgebung. | Python SDK 2.44.0 |
 | Rust | Die [Integration `durable-workflow-laravel`](./rust-coming-from-laravel-workflows.md). Das Kern-SDK liest keine Umgebung: Übergeben Sie die Werte an `Client::builder`. | `durable-workflow-laravel` 0.7.0 |

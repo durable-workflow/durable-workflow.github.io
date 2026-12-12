@@ -19,7 +19,7 @@ keywords:
 
 :::caution プレビュー
 
-Go SDK `v0.33.1` は開発および評価向けのプレビューです。API は v1 までに変更される可能性があります。プレビュー終了の検証基準である、バージョン間のリプレイ、デコードエラーからの完全な復旧、インストール済み SDK でのワーカーのライフサイクル試験は、満たされています。[プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [v1 までの残作業](https://github.com/durable-workflow/sdk-go/issues/245)
+Go SDK `v0.34.0` は開発および評価向けのプレビューです。API は v1 に向けて凍結されています。`Experimental:` と記載された識別子を除き、今後のリリースでもこれらのシグネチャは維持されます。v0.33 以降の変更点は [v1 へのアップグレード](https://github.com/durable-workflow/sdk-go/blob/v0.34.0/docs/upgrading-to-v1.md)に記載されています。プレビュー終了の検証基準である、バージョン間のリプレイ、デコードエラーからの完全な復旧、インストール済み SDK でのワーカーのライフサイクル試験は、満たされています。[プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [v1 までの残作業](https://github.com/durable-workflow/sdk-go/issues/245)
 
 :::
 
@@ -61,7 +61,7 @@ Go SDK が現在対応している内容だけを扱います。
 Go モジュールで公開済みのプレビューをインストールします。
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.33.1
+go get go.durable-workflow.com/sdk@v0.34.0
 ```
 
 ## 最初のワークフローを実行する {#run-from-source}
@@ -81,16 +81,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 別のターミナルで空のディレクトリを開きます。`PORT` をサーバーが表示したポート番号に、`/path/to/workdir` を最初のターミナルで表示されたディレクトリに置き換えます。
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.33.1/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.34.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.33.1
+go get go.durable-workflow.com/sdk@v0.34.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 この例は Go の Worker を登録して実行を開始し、そのワークフロータスクを完了して
 `Hello, Durable Workflow!` を表示します。
 
-リポジトリをクローンしてサンプルを実行する方法は、[リポジトリのクイックスタート](https://github.com/durable-workflow/sdk-go/tree/v0.33.1#run-your-first-workflow)を参照してください。
+リポジトリをクローンしてサンプルを実行する方法は、[リポジトリのクイックスタート](https://github.com/durable-workflow/sdk-go/tree/v0.34.0#run-your-first-workflow)を参照してください。
 
 ## ワークフローとアクティビティに名前を付ける {#typed-references}
 
@@ -277,7 +277,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	w := worker.New(&registry, worker.RegistrationConfig{
+	w := worker.New(&registry, worker.Config{
 		Endpoint:        os.Getenv("DURABLE_WORKFLOW_SERVER_URL"),
 		Token:           os.Getenv("DURABLE_WORKFLOW_AUTH_TOKEN"),
 		TaskQueue:       "orders",
@@ -290,13 +290,17 @@ func main() {
 }
 ```
 
-`Run` は Worker を登録し、ワークフロー、アクティビティ、クエリのタスクを種類ごとに一つのスロットで
-ポーリングします。Worker のドレインと登録解除が終わると戻ります。`ctx` が終了するか `Stop(ctx)` が
-呼ばれると、Worker はポーリングを止め、実行中のアクティビティに `ShutdownTimeout`（既定は 20 秒）の
+`Run` は Worker を登録し、ワークフロー、アクティビティ、クエリのタスクをポーリングします。
+Worker のドレインと登録解除が終わると戻ります。ワークフロータスクは最大
+`MaxConcurrentWorkflowTasks` 個、アクティビティタスクは最大 `MaxConcurrentActivityTasks` 個まで
+同時に実行します（既定はどちらも 10 です。逐次実行にするには 1 を設定します）。種類ごとに一つの
+ロングポールを開いたままにし、先行するタスクの実行中に次のタスクを取得するため、アクティビティの
+ハンドラーは並行して使用しても安全である必要があります。`ctx` が終了するか `Stop(ctx)` が
+呼ばれると、Worker はポーリングを止め、実行中のタスクに `ShutdownTimeout`（既定は 20 秒）の
 猶予を与えてから `worker.ErrWorkerShutdown` でキャンセルし、それらの報告を待ってから登録を解除します。
 Worker は一度だけ実行できます。
 
-`RegistrationConfig` は、`Namespace`（既定は `default`）、`HTTPClient`、`Logger`
+`Config` は、`Namespace`（既定は `default`）、`HTTPClient`、`Logger`
 （`*slog.Logger`）、`Metrics` レコーダー、`WorkflowWarningAfter` も受け取ります。
 `WorkflowWarningAfter` は、ワークフローコードが永続的な操作に到達しないまま 5 秒を超えて
 実行されると警告をログに出力します。
@@ -306,8 +310,8 @@ Worker は一度だけ実行できます。
 `RunOneWorkflow`、`RunOneActivity`、`RunOneQuery` メソッドはそれぞれ一つのタスクを処理し、
 `Deregister` で登録を解放します。
 
-ワークフローに作成者が定めるリプレイリビジョンを付けるには、
-`worker.RegisterWorkflowWithRevision` を使います。同等のビルドでワークフローを移動または
+ワークフローに作成者が定めるリプレイリビジョンを付けるには、`worker.RegisterWorkflowWithOptions` に
+`WorkflowRegistrationOptions{Revision: ...}` を指定します。同じオプションで `Aliases` も指定できます。同等のビルドでワークフローを移動または
 再コンパイルしただけならリビジョンを維持し、リプレイ時の動作を意図的に変更した後は
 リビジョンを変更してください。
 
@@ -433,10 +437,12 @@ receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
   引き続き利用できます。`NonRetryable` はラップチェーンのどこにあっても尊重されます。
   その他のエラーは `GoActivityFailure` という型で報告されます。
 - **アクティビティの結果。** ワークフローコードでは、`errors.As` で記録された最終的な失敗やタイムアウトを `*dw.ActivityError` として読み取れます。アプリケーションエラーの場合、`Cause` には移植可能な型、メッセージ、再試行フラグ、デコードされた詳細が含まれます。タイムアウトには `TimeoutKind` があり、`Cause` は `nil` です。アプリケーションエラーを取得するには、`*dw.ApplicationError` を対象として `errors.As` を使います。
-- **ワークフローのエラー。** ワークフローが `*dw.ApplicationError` を返すと、そのエラーの型、
-  メッセージ、再試行の判断、詳細とともに実行が失敗します。それ以外の返されたエラー、panic、
-  リプレイの不一致は、実行ではなくワークフロータスクを失敗させます。実行は開いたままで、
-  修正済みの Worker が再開できます。
+- **ワークフローのエラー。** ワークフローから返されたエラーは実行を失敗させます。ラップチェーンの
+  どこかに `*dw.ApplicationError` があれば、その型、メッセージ、再試行の判断、詳細が失敗の内容に
+  なります。それ以外のエラーでは、型 `GoWorkflowFailure` とエラーのテキストで実行が失敗します。
+  panic やリプレイの不一致は、実行ではなくワークフロータスクを失敗させます。実行は開いたままで、
+  修正済みの Worker が再開できます。v0.34.0 より前は、`ApplicationError` 以外の返されたエラーは
+  タスクだけを失敗させていました。
 - **リプレイのずれ。** `*worker.ShapeMismatch` は、コードが生成したコマンドと記録済みのコマンド、
   履歴のシーケンス番号、ソースの行、そして `recorded_command_mismatch`、
   `recorded_command_detail_mismatch`、`timer_delay_mismatch`、
@@ -475,7 +481,7 @@ if err := worker.ReplayDirectory(ctx, &registry, root.FS()); err != nil {
 
 ## メトリクスとログ {#metrics}
 
-`client.Config.Metrics` と `worker.RegistrationConfig.Metrics` に `metrics.Recorder` を
+`client.Config.Metrics` と `worker.Config.Metrics` に `metrics.Recorder` を
 設定します。レコーダーは、クライアントと Worker に共通のカウンターと秒単位のヒストグラムを
 受け取ります。
 
@@ -520,8 +526,8 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 - 子ワークフローの並列グループ、および種類が混在するグループやネストしたグループ。
   `workflow.Parallel` は、同じ種類のアクティビティ、タイマー、条件待機をグループ化し、
   `workflow.All` は準備済みのアクティビティをグループ化します。
-- `workflow.Select` 以外の最初に完了したものの選択。`workflow.Select` は、一つのアクティビティと
-  一つのタイマーを競わせます
+- `workflow.Select` で一つのアクティビティの Future と一つのタイマーの Future を競わせる場合以外の、
+  最初に完了したものの選択
 - 更新ハンドラーを持つワークフロー、またはキャンセルを受け取るワークフローでの、並列グループや選択
 - ローカルアクティビティ
 - Saga 補償のヘルパー。アクティビティまたは子ワークフローのエラーを捕捉して、
@@ -532,7 +538,7 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 - 外部ペイロードストレージへの自動オフロード。準備済みのシグナルまたは更新の入力を
   保存するには、`Offload` を呼び出してください。
 - 組み込みのタスクおよびアテンプトのトレーシングスパン。
-  `RegistrationConfig.StartWorkflowTrace` は、ワークフロークレームのトレース
+  `Config.StartWorkflowTrace` は、ワークフロークレームのトレース
   コンテキストを独自のトレーサーに渡します。
 - ワークフローストリーム、スケジュール、Worker セッション、スティッキー実行
 
