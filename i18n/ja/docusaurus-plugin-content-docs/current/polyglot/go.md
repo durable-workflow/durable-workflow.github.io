@@ -76,7 +76,7 @@ Go モジュールで公開済みのリリースをインストールします�
 ## 最初のワークフローを実行する {#run-from-source}
 
 Go 1.26 または 1.27、`curl`、そして開発用サーバーを提供する
-[Durable Workflow CLI](./cli.mdx) が必要です。この例では CLI 2.17.1 を使います。
+[Durable Workflow CLI](./cli.mdx) が必要です。この例では CLI 2.18.0 を使います。
 一つ目のターミナルで、非公開のトークンファイルを使ってサーバーを起動します。
 
 ```sh
@@ -682,13 +682,6 @@ receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplica
   `Details` は Server に報告され、`Cause` はプロセス内で `errors.Is` と `errors.As` から
   引き続き利用できます。`NonRetryable` はラップチェーンのどこにあっても尊重されます。
   その他のエラーは `GoActivityFailure` という型で報告されます。
-- **失敗の原因。** アクティビティが返す `ApplicationError` の `Cause` に `*dw.FailureCause` を設定し、
-  さらに原因を連結するときはその `Cause` を使います。直接の原因が先頭です。Worker は、Server が
-  アクティビティ失敗の原因チェーンを通知している場合にだけ原因を送信し、ペイロードプロテクターを
-  使う場合は送信しません。原因は説明のための情報であり、報告される型、メッセージ、詳細、再試行の
-  判断を変えることはありません。原因を記録した実行は、移植可能な履歴エンベロープとしてのみ
-  エクスポートできます。`client.Handle.ExportPortableHistory` は、検証済みのエンベロープを
-  `worker.ReplayExport` 用に返します。
 - **アクティビティの結果。** ワークフローコードでは、`errors.As` で記録された最終的な失敗やタイムアウトを `*dw.ActivityError` として読み取れます。アプリケーションエラーの場合、`Cause` には移植可能な型、メッセージ、再試行フラグ、デコードされた詳細が含まれ、`Causes` には記録された移植可能な原因（`Type` と `Message`）が直接の原因から順に並びます。タイムアウトには `TimeoutKind` と `TimeoutMessage` があり、`Cause` は `nil` です。`TimeoutKind` は `dw.TimeoutKind` で、`dw.TimeoutStartToClose`、`dw.TimeoutScheduleToStart`、`dw.TimeoutScheduleToClose`、`dw.TimeoutHeartbeat` などがあります。アプリケーションエラーを取得するには `*dw.ApplicationError` を対象として `errors.As` を使い、型を照合するには `dw.IsApplicationErrorType(err, "CardDeclined")` を使います。
 - **子ワークフローの結果。** 完了せずに閉じた子ワークフローは、子の `WorkflowType`、`InstanceID`、
   `RunID`、`dw.ClosedReason` と、子がアプリケーションエラーを記録した場合は `Cause` にそのエラーを持つ
@@ -965,8 +958,8 @@ if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
 
 `workflowtest` モジュール（`v1.0.0`）は、テストごとに分離された `dw` 開発用サーバーを
 起動します。サーバーは空いているループバックのポート、専用の SQLite データ、新しいトークンを
-使います。初回使用時に、バージョン固定の CLI 2.17.1 をダウンロードして検証します。この CLI の
-サーバーには Native Server 3.53.0 が組み込まれています。
+使います。初回使用時に、バージョン固定の CLI 2.18.0 をダウンロードして検証します。この CLI の
+サーバーには Native Server 3.54.0 が組み込まれています。
 
 ```go
 server := workflowtest.StartDevServer(t)

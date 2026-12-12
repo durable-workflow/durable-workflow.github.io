@@ -81,7 +81,7 @@ Install the published release from your Go module:
 
 You need Go 1.26 or 1.27, `curl`, and the
 [Durable Workflow CLI](./cli.mdx), which provides the development server. Use
-CLI 2.17.1 for this example. Start the server in one terminal with a private token file:
+CLI 2.18.0 for this example. Start the server in one terminal with a private token file:
 
 ```sh
 workdir=$(mktemp -d)
@@ -729,14 +729,6 @@ that already closed is refused with a `*client.Error` whose `Code` is
   stays available to `errors.Is` and `errors.As` in the process.
   `NonRetryable` is honored anywhere in a wrap chain. Other errors are
   reported with the type `GoActivityFailure`.
-- **Failure causes.** Set a `*dw.FailureCause` as the `Cause` of the
-  `ApplicationError` an activity returns, and chain more causes through its
-  own `Cause`, immediate cause first. The worker sends them only when the
-  Server advertises the activity failure cause chain, and never with a payload
-  protector. Causes are descriptive: they never change the reported type,
-  message, details or retry decision. A run that recorded causes exports only
-  as a portable history envelope: `client.Handle.ExportPortableHistory`
-  returns it, verified, for `worker.ReplayExport`.
 - **Activity outcomes.** In workflow code, use `errors.As` to read a recorded terminal failure or timeout as `*dw.ActivityError`. For an application failure, `Cause` contains the portable type, message, retry flag and decoded details, and `Causes` lists the recorded portable causes (`Type` and `Message`), starting with the immediate cause. A timeout has a `TimeoutKind` and a `TimeoutMessage` and a nil `Cause`. `TimeoutKind` is a `dw.TimeoutKind`, such as `dw.TimeoutStartToClose`, `dw.TimeoutScheduleToStart`, `dw.TimeoutScheduleToClose` or `dw.TimeoutHeartbeat`. Use `errors.As` with an `*dw.ApplicationError` target for an application failure, or `dw.IsApplicationErrorType(err, "CardDeclined")` to match its type.
 - **Child workflow outcomes.** A child that closed without completing returns
   `*dw.ChildWorkflowError` with the child's `WorkflowType`, `InstanceID`,
@@ -1052,8 +1044,8 @@ far. Give each parallel test its own `Registry`.
 
 The `workflowtest` module (`v1.0.0`) starts an isolated `dw` development
 server for each test, with a free loopback port, its own SQLite data and a
-fresh token. It downloads and verifies the pinned CLI 2.17.1 on first use,
-whose server embeds Native Server 3.53.0:
+fresh token. It downloads and verifies the pinned CLI 2.18.0 on first use,
+whose server embeds Native Server 3.54.0:
 
 ```go
 server := workflowtest.StartDevServer(t)

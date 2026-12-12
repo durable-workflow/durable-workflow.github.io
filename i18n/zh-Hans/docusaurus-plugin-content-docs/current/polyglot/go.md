@@ -65,7 +65,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 
 ## 运行第一个工作流 {#run-from-source}
 
-你需要 Go 1.26 或 1.27、`curl`，以及提供开发服务器的 [Durable Workflow CLI](./cli.mdx)。本示例使用 CLI 2.17.1。在一个终端中使用私有令牌文件启动服务器：
+你需要 Go 1.26 或 1.27、`curl`，以及提供开发服务器的 [Durable Workflow CLI](./cli.mdx)。本示例使用 CLI 2.18.0。在一个终端中使用私有令牌文件启动服务器：
 
 ```sh
 workdir=$(mktemp -d)
@@ -542,7 +542,6 @@ receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplica
 ## 错误 {#errors}
 
 - **活动失败。** 返回 `*dw.ApplicationError` 可以控制失败如何跨越进程边界。它的 `Type`、`Message`、`NonRetryable` 标志和 `Details` 会报告给 Server，而 `Cause` 在进程内仍可供 `errors.Is` 和 `errors.As` 使用。`NonRetryable` 在包装链中的任何位置都会生效。其他错误以类型 `GoActivityFailure` 报告。
-- **失败原因。** 将 `*dw.FailureCause` 设为活动返回的 `ApplicationError` 的 `Cause`，并通过它自身的 `Cause` 串联更多原因，直接原因在前。只有当 Server 公布支持活动失败原因链时，Worker 才会发送这些原因，且设置了负载保护器时绝不发送。原因仅用于描述：它们绝不会改变报告的类型、消息、详情或重试决策。记录了原因的运行只能导出为可移植历史封装：`client.Handle.ExportPortableHistory` 会返回经过校验的封装，供 `worker.ReplayExport` 使用。
 - **活动结果。** 在工作流代码中，使用 `errors.As` 将已记录的最终失败或超时读取为 `*dw.ActivityError`。对于应用错误，`Cause` 包含可跨 SDK 传递的类型、消息、重试标志和解码后的详情，`Causes` 从直接原因开始列出已记录的可跨 SDK 传递的原因（`Type` 和 `Message`）。超时会记录 `TimeoutKind` 和 `TimeoutMessage`，且 `Cause` 为 `nil`。`TimeoutKind` 是 `dw.TimeoutKind`，例如 `dw.TimeoutStartToClose`、`dw.TimeoutScheduleToStart`、`dw.TimeoutScheduleToClose` 或 `dw.TimeoutHeartbeat`。要获取应用错误，请以 `*dw.ApplicationError` 为目标类型调用 `errors.As`，或使用 `dw.IsApplicationErrorType(err, "CardDeclined")` 匹配其类型。
 - **子工作流结果。** 未完成即关闭的子工作流会返回 `*dw.ChildWorkflowError`，其中包含子工作流的 `WorkflowType`、`InstanceID`、`RunID`、一个 `dw.ClosedReason`，以及子工作流记录了应用失败时位于 `Cause` 中的该失败。
 - **工作流错误。** 工作流返回的错误会使运行失败。包装链中最内层的 `*dw.ApplicationError` 提供该失败的类型、消息和详情，链中任何位置的 `NonRetryable` 决策都会保留。其他任何错误会以类型 `GoWorkflowFailure` 和错误文本使运行失败。panic 或重放不匹配会使工作流任务失败，而不会使运行失败：运行保持打开状态，修复后的 Worker 可以恢复它。在 v0.34.0 之前，除 `ApplicationError` 之外的返回错误只会使任务失败。
@@ -739,7 +738,7 @@ if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
 
 ## 使用开发服务器测试 {#testing}
 
-`workflowtest` 模块（`v1.0.0`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.17.1，其服务器内嵌 Native Server 3.53.0：
+`workflowtest` 模块（`v1.0.0`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.18.0，其服务器内嵌 Native Server 3.54.0：
 
 ```go
 server := workflowtest.StartDevServer(t)

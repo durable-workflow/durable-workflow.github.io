@@ -82,7 +82,7 @@ Instala la versión publicada desde tu módulo de Go:
 
 Necesitas Go 1.26 o 1.27, `curl` y la
 [CLI de Durable Workflow](./cli.mdx), que proporciona el servidor de desarrollo.
-Usa la CLI 2.17.1 para este ejemplo. Inicia el servidor en
+Usa la CLI 2.18.0 para este ejemplo. Inicia el servidor en
 un terminal con un archivo de token privado:
 
 ```sh
@@ -752,15 +752,6 @@ cuyo `Code` es `run_not_active`, y una ejecución que ya no es la actual, con
   sigue disponible para `errors.Is` y `errors.As` dentro del proceso.
   `NonRetryable` se respeta en cualquier punto de una cadena de errores
   envueltos. Los demás errores se notifican con el tipo `GoActivityFailure`.
-- **Causas del fallo.** Asigna un `*dw.FailureCause` como `Cause` del
-  `ApplicationError` que devuelve una actividad, y encadena más causas mediante
-  su propio `Cause`, empezando por la causa inmediata. El worker solo las envía
-  cuando el Server anuncia la cadena de causas de fallos de actividad, y nunca
-  con un protector de cargas útiles. Las causas son descriptivas: nunca cambian
-  el tipo, el mensaje, los detalles ni la decisión de reintento notificados.
-  Una ejecución que registró causas solo se exporta como sobre portable del
-  historial: `client.Handle.ExportPortableHistory` lo devuelve, verificado,
-  para `worker.ReplayExport`.
 - **Resultados de actividad.** En el código del workflow, usa `errors.As` para leer un fallo definitivo o un tiempo de espera agotado registrado como `*dw.ActivityError`. Para los fallos de aplicación, `Cause` contiene el tipo portable, el mensaje, el indicador de reintento y los detalles decodificados, y `Causes` enumera las causas portables registradas (`Type` y `Message`), empezando por la causa inmediata. Un tiempo de espera agotado tiene un `TimeoutKind` y un `TimeoutMessage`, y su `Cause` es `nil`. `TimeoutKind` es un `dw.TimeoutKind`, como `dw.TimeoutStartToClose`, `dw.TimeoutScheduleToStart`, `dw.TimeoutScheduleToClose` o `dw.TimeoutHeartbeat`. Para un fallo de aplicación, usa `errors.As` con un destino de tipo `*dw.ApplicationError`, o `dw.IsApplicationErrorType(err, "CardDeclined")` para comprobar su tipo.
 - **Resultados de workflows hijos.** Un hijo que se cerró sin completarse
   devuelve `*dw.ChildWorkflowError` con el `WorkflowType`, el `InstanceID` y el
@@ -1073,8 +1064,8 @@ prueba paralela su propio `Registry`.
 
 El módulo `workflowtest` (`v1.0.0`) inicia para cada prueba un servidor de
 desarrollo `dw` aislado, con un puerto de loopback libre, sus propios datos
-SQLite y un token nuevo. En el primer uso descarga y verifica la CLI 2.17.1
-fijada, cuyo servidor incluye Native Server 3.53.0:
+SQLite y un token nuevo. En el primer uso descarga y verifica la CLI 2.18.0
+fijada, cuyo servidor incluye Native Server 3.54.0:
 
 ```go
 server := workflowtest.StartDevServer(t)
