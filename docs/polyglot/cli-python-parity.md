@@ -1,12 +1,12 @@
 ---
 title: Client and Worker Capabilities
-description: Compare CLI, PHP SDK, Python SDK, and Rust SDK client and worker capabilities.
+description: Compare CLI, Go SDK, PHP SDK, Python SDK, and Rust SDK client and worker capabilities.
 ---
 
 # Client and Worker Capabilities
 
 Choose a surface for what the process needs to do. The `dw` CLI and the
-first-party PHP, Python, and Rust SDKs share the v2 control-plane and worker
+first-party Go, PHP, Python, and Rust SDKs share the v2 control-plane and worker
 contracts, but their operator, client, and worker roles are not identical.
 
 This all-client guide remains at the original
@@ -14,17 +14,18 @@ This all-client guide remains at the original
 
 ## Capability comparison
 
-| Capability | `dw` CLI | PHP SDK | Python SDK | Rust SDK |
-| --- | --- | --- | --- | --- |
-| Workflow lifecycle | **Supported:** start, list, inspect, wait, cancel, terminate, and archive operator commands. [Commands](./cli-reference.md#workflow-commands) | **Supported:** start, describe, list, await results, cancel, and terminate through `Client` and `WorkflowHandle`. [Lifecycle evidence](./php.md#lifecycle-updates-schedules-and-visibility) | **Supported:** start, list/describe, await results, cancel, and terminate through the async client. [Workflow operations](./python.md#workflow-operations) | **Supported:** start, describe, await results, cancel, and terminate through `Client` and `WorkflowHandle`. [Terminal operations](./rust.md#cancel-terminate-and-handle-terminal-outcomes) |
-| Signals | **Supported:** send by workflow ID or selected run. [Commands](./cli-reference.md#workflow-commands) | **Supported:** client and handle send methods plus worker signal history. [PHP API](./php.md#lifecycle-updates-schedules-and-visibility) | **Supported:** async client sends and workflow workers handle signals. [Messages](./python.md#signals-queries-and-updates) | **Supported:** client and handle sends plus worker signal handling. [Rust API](https://rust.durable-workflow.com/) |
-| Queries | **Supported:** execute a named read-only query with structured output. [Commands](./cli-reference.md#workflow-commands) | **Supported:** client and handle queries plus registered worker query handlers. [PHP API](./php.md#lifecycle-updates-schedules-and-visibility) | **Supported:** async client queries plus replayed worker query handlers. [Messages](./python.md#signals-queries-and-updates) | **Supported:** client queries and replayed worker query handlers when runtime discovery advertises query-task support. [Rust API](https://rust.durable-workflow.com/) |
-| Updates | **Supported:** submit and wait for accepted or completed outcomes. [Commands](./cli-reference.md#workflow-commands) | **Supported:** `updateWorkflow` and `registerUpdate`; the PHP SDK does not expose validator authoring and declares no validators. [PHP API](./php.md#lifecycle-updates-schedules-and-visibility) | **Supported:** clients, workflow handlers, and synchronous declared validators when discovery advertises the pre-accept contract. Validator-bearing workers refuse unsupported runtimes. [Messages](./python.md#signals-queries-and-updates) | **Supported:** client, handle, Avro payloads, and registered worker update surfaces; the Rust SDK does not expose validator authoring and declares no validators. [Updates](./rust.md#workflow-updates) |
-| Schedules | **Supported:** complete schedule lifecycle, backfill, and audit history. [Commands](./cli-reference.md#schedule-commands) | **Supported:** complete schedule lifecycle and listing through `Client`. [PHP API](./php.md#lifecycle-updates-schedules-and-visibility) | **Supported:** complete async schedule lifecycle and audit-history paging. [Schedules](./python.md#schedules) | **Not supported:** the current Rust SDK does not claim a schedule-management API. Use CLI, PHP, Python, or the server API. |
-| Visibility | **Supported:** workflow/run search, workers, task queues, history, and diagnostic JSON. [Commands](./cli-reference.md#workflow-commands) | **Supported:** filtered workflow listing and lazy list/exact-run history iterators, namespaces, workers and task queues. [Pagination](./php.md#workflow-list-and-history-pages) | **Supported:** workflow, schedule, namespace, worker, queue, history, and search-attribute client surfaces, including lazy workflow-list and explicit-run history iterators. [Pagination](./python.md#workflow-list-and-history-pages) | **Supported:** filtered workflow listing and lazy list/exact-run history iterators. Namespace administration remains unsupported. [Rust API](https://rust.durable-workflow.com/durable_workflow/struct.Client.html#method.iter_workflow_history) |
-| Worker execution | **Intentionally different:** low-level worker-protocol commands support diagnostics and conformance; `dw` is not an application worker runtime. [Worker commands](./cli-reference.md#worker-protocol-commands) | **Supported:** remote workflow, activity, query, and update handlers through `durable-workflow/sdk`. [PHP worker](./php.md#run-a-remote-php-worker) | **Supported:** deterministic workflow and activity workers. [Python worker](./python.md#worker) | **Supported:** native workflow, activity, query, and update handlers. [Rust worker API](https://rust.durable-workflow.com/) |
+| Capability | `dw` CLI | Go SDK | PHP SDK | Python SDK | Rust SDK |
+| --- | --- | --- | --- | --- | --- |
+| Workflow lifecycle | **Supported:** start, list, inspect, wait, cancel, terminate, and archive operator commands. [Commands](./cli-reference.md#workflow-commands) | **Partial:** start (typed or by name), select a run by workflow ID, describe, await results, cancel, and terminate through `client` and `Handle`. Listing workflows is not supported. [Client](./go.md#client) | **Supported:** start, describe, list, await results, cancel, and terminate through `Client` and `WorkflowHandle`. [Lifecycle evidence](./php.md#lifecycle-updates-schedules-and-visibility) | **Supported:** start, list/describe, await results, cancel, and terminate through the async client. [Workflow operations](./python.md#workflow-operations) | **Supported:** start, describe, await results, cancel, and terminate through `Client` and `WorkflowHandle`. [Terminal operations](./rust.md#cancel-terminate-and-handle-terminal-outcomes) |
+| Signals | **Supported:** send by workflow ID or selected run. [Commands](./cli-reference.md#workflow-commands) | **Supported:** typed client sends, request keys with saved prepared retries, and workflow signal waits and handlers. Signal-with-start is not supported. [Signals](./go.md#signals) | **Supported:** client and handle send methods plus worker signal history. [PHP API](./php.md#lifecycle-updates-schedules-and-visibility) | **Supported:** async client sends and workflow workers handle signals. [Messages](./python.md#signals-queries-and-updates) | **Supported:** client and handle sends plus worker signal handling. [Rust API](https://rust.durable-workflow.com/) |
+| Queries | **Supported:** execute a named read-only query with structured output. [Commands](./cli-reference.md#workflow-commands) | **Supported:** typed client queries and replayed worker query handlers on Native Server 3.30.0 or later. [Queries](./go.md#queries) | **Supported:** client and handle queries plus registered worker query handlers. [PHP API](./php.md#lifecycle-updates-schedules-and-visibility) | **Supported:** async client queries plus replayed worker query handlers. [Messages](./python.md#signals-queries-and-updates) | **Supported:** client queries and replayed worker query handlers when runtime discovery advertises query-task support. [Rust API](https://rust.durable-workflow.com/) |
+| Updates | **Supported:** submit and wait for accepted or completed outcomes. [Commands](./cli-reference.md#workflow-commands) | **Supported:** `client.StartUpdate`, prepared updates, `worker.RegisterUpdate`, and read-only validators through `worker.RegisterUpdateValidator`. [Updates](./go.md#updates) | **Supported:** `updateWorkflow` and `registerUpdate`; the PHP SDK does not expose validator authoring and declares no validators. [PHP API](./php.md#lifecycle-updates-schedules-and-visibility) | **Supported:** clients, workflow handlers, and synchronous declared validators when discovery advertises the pre-accept contract. Validator-bearing workers refuse unsupported runtimes. [Messages](./python.md#signals-queries-and-updates) | **Supported:** client, handle, Avro payloads, and registered worker update surfaces; the Rust SDK does not expose validator authoring and declares no validators. [Updates](./rust.md#workflow-updates) |
+| Schedules | **Supported:** complete schedule lifecycle, backfill, and audit history. [Commands](./cli-reference.md#schedule-commands) | **Not supported:** the Go SDK does not claim a schedule-management API. Use CLI, PHP, Python, or the server API. | **Supported:** complete schedule lifecycle and listing through `Client`. [PHP API](./php.md#lifecycle-updates-schedules-and-visibility) | **Supported:** complete async schedule lifecycle and audit-history paging. [Schedules](./python.md#schedules) | **Not supported:** the current Rust SDK does not claim a schedule-management API. Use CLI, PHP, Python, or the server API. |
+| Visibility | **Supported:** workflow/run search, workers, task queues, history, and diagnostic JSON. [Commands](./cli-reference.md#workflow-commands) | **Not supported:** the Go client describes one selected run, but does not list workflows, read history pages, or read namespaces, workers, or task queues. Use CLI or another SDK. [Client](./go.md#client) | **Supported:** filtered workflow listing and lazy list/exact-run history iterators, namespaces, workers and task queues. [Pagination](./php.md#workflow-list-and-history-pages) | **Supported:** workflow, schedule, namespace, worker, queue, history, and search-attribute client surfaces, including lazy workflow-list and explicit-run history iterators. [Pagination](./python.md#workflow-list-and-history-pages) | **Supported:** filtered workflow listing and lazy list/exact-run history iterators. Namespace administration remains unsupported. [Rust API](https://rust.durable-workflow.com/durable_workflow/struct.Client.html#method.iter_workflow_history) |
+| Worker execution | **Intentionally different:** low-level worker-protocol commands support diagnostics and conformance; `dw` is not an application worker runtime. [Worker commands](./cli-reference.md#worker-protocol-commands) | **Supported:** deterministic workflow, activity, query, update, and update-validation handlers through `worker`. [Go worker](./go.md#worker) | **Supported:** remote workflow, activity, query, and update handlers through `durable-workflow/sdk`. [PHP worker](./php.md#run-a-remote-php-worker) | **Supported:** deterministic workflow and activity workers. [Python worker](./python.md#worker) | **Supported:** native workflow, activity, query, and update handlers. [Rust worker API](https://rust.durable-workflow.com/) |
 
 **Supported** means the named current release surface exposes the capability.
+**Partial** means it exposes part of the capability and names what is missing.
 **Different** identifies an intentional scope boundary. **Not supported** is
 an explicit current gap, not a hidden promise. Runtime protocol discovery
 remains authoritative when a capability depends on a negotiated worker
@@ -39,6 +40,17 @@ output, and exit behavior. The
 [command reference](./cli-reference.md) is the complete operator surface,
 including lifecycle, messages, schedules, visibility, and the low-level
 worker-protocol commands that are intentionally not an SDK worker loop.
+
+### Go SDK
+
+The Go SDK's `client` package starts typed or named workflows, selects a run
+by workflow ID, describes it, waits for its result, and sends signals,
+queries, updates, cancellation and termination. Prepared signals and updates
+can be saved and retried from another process. The `worker` package runs
+workflow, activity, query, update and update-validation handlers. Listing,
+history pages, schedules and namespace administration are not part of the Go
+client. See the [Go SDK guide](./go.md) and the
+[Go API reference](https://pkg.go.dev/go.durable-workflow.com/sdk).
 
 ### PHP SDK
 
@@ -66,7 +78,7 @@ The published Rust SDK exposes control-plane and selected-run lifecycle, signals
 
 ## Shared contract evidence
 
-All four products target the same versioned HTTP+JSON control plane and public
+All five products target the same versioned HTTP+JSON control plane and public
 payload envelope. Evidence is split by what it proves:
 
 - the [Capability Index](/docs/capabilities/) records exact artifact floors
@@ -75,8 +87,8 @@ payload envelope. Evidence is split by what it proves:
   cross-client and cross-worker runtime scenarios;
 - CLI and Python repositories retain shared request fixtures for operations
   whose semantic request bodies are byte-for-byte compared today;
-- PHP and Rust public API references and release tests establish the additional
-  supported methods listed above.
+- Go, PHP, and Rust public API references and release tests establish the
+  additional supported methods listed above.
 
 The existence of a shared fixture in two repositories does not imply that
 other SDKs lack the operation. Conversely, a common endpoint does not imply
