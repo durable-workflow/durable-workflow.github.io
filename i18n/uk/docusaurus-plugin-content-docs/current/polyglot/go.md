@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
-title: Go SDK (попередня версія)
-description: Ознайомтеся з попередньою версією Go SDK для Durable Workflow, її типізованим API для workflow, activity, signal, query та update і з тим, що вона вже підтримує.
+title: Go SDK
+description: Використовуйте Go SDK для Durable Workflow, його типізований API для workflow, activity, signal, query та update і те, що він уже підтримує.
 tags:
   - Go
   - SDK
@@ -15,13 +15,12 @@ keywords:
   - Go workflow client
 ---
 
-# Go SDK (попередня версія) {#go-sdk-preview}
+# Go SDK {#go-sdk}
 
-:::caution Попередня версія
-
-Go SDK `v0.35.0` — попередня версія для розробки й оцінювання. Її API заморожено для v1: наступні релізи збережуть ці сигнатури, крім ідентифікаторів, позначених як `Experimental:`. [Оновлення до v1](https://github.com/durable-workflow/sdk-go/blob/v0.35.0/docs/upgrading-to-v1.md) перелічує зміни від v0.33. Умови кваліфікації для завершення етапу попередньої версії виконано: replay між релізами, повне відновлення після помилок декодування та життєвий цикл воркерів із встановленим SDK. [Кваліфікація попередньої версії](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Що лишається зробити для v1](https://github.com/durable-workflow/sdk-go/issues/245).
-
-:::
+Go SDK `%%artifact.goModuleVersion%%` — поточний стабільний реліз
+([примітки до релізу](%%artifact.goReleaseUrl%%)). Оновлюєтеся з v0? [Оновлення
+до v1](https://github.com/durable-workflow/sdk-go/blob/v1.0.0/docs/upgrading-to-v1.md)
+перелічує зміни від v0.33.
 
 Go SDK дає змогу писати workflows, activities і workers мовою Go з тією самою
 моделлю durable-виконання та тим самим публічним протоколом, що й інші SDK.
@@ -59,11 +58,11 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 
 | Модуль | Остання версія | Вміст |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v0.2.0` | Запускає ізольований сервер розробки для тестів. |
-| `go.durable-workflow.com/sdk/payloadcrypto` | `v0.1.0` | Keyring XChaCha20-Poly1305 для `payload.Codec`. |
-| `go.durable-workflow.com/sdk/otel` | `v0.1.0` | Адаптує meter OpenTelemetry до `metrics.Recorder`. |
-| `go.durable-workflow.com/sdk/analyzer` | `v0.1.0` | Аналізатор vet `workflowcheck` для небезпечного для replay коду workflow. |
-| `go.durable-workflow.com/sdk/integrations/laravel` | `v0.11.0` | [Інтеграція з Laravel Go](#laravel-go). |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.0.0` | Запускає ізольований сервер розробки для тестів. |
+| `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Keyring XChaCha20-Poly1305 для `payload.Codec`. |
+| `go.durable-workflow.com/sdk/otel` | `v0.3.0` | Адаптує meter OpenTelemetry до `metrics.Recorder`. |
+| `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Аналізатор vet `workflowcheck` для небезпечного для replay коду workflow. |
+| `go.durable-workflow.com/sdk/integrations/laravel` | `v0.13.0` | [Інтеграція з Laravel Go](#laravel-go). |
 
 Payload використовують спільний формат Avro `Value`, тому Go worker
 обмінюється вхідними даними й результатами з workers на PHP, Python і Rust.
@@ -73,10 +72,10 @@ Payload використовують спільний формат Avro `Value`,
 
 ## Встановлення {#install}
 
-Установіть опубліковану попередню версію у своєму модулі Go:
+Установіть опублікований реліз у своєму модулі Go:
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.35.0
+%%artifact.goGetCommand%%
 ```
 
 ## Запуск першого workflow {#run-from-source}
@@ -97,16 +96,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 У другому терміналі відкрийте порожній каталог. Замініть `PORT` на порт, оголошений сервером, а `/path/to/workdir` — на каталог, який було виведено в першому терміналі:
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.35.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v1.0.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.35.0
+go get %%artifact.goModulePin%%
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 Приклад реєструє Go worker, запускає run, завершує його завдання workflow
 і виводить `Hello, Durable Workflow!`.
 
-[Короткий посібник у репозиторії](https://github.com/durable-workflow/sdk-go/tree/v0.35.0#run-your-first-workflow) також показує, як запустити приклад із локальної копії репозиторію.
+[Короткий посібник у репозиторії](https://github.com/durable-workflow/sdk-go/tree/v1.0.0#run-your-first-workflow) також показує, як запустити приклад із локальної копії репозиторію.
 
 ## Імена workflows та activities {#typed-references}
 
@@ -749,6 +748,15 @@ Run закривається зі статусом `terminated`, а `receipt.Com
   доступним для `errors.Is` і `errors.As` усередині процесу.
   `NonRetryable` враховується в будь-якому місці ланцюжка обгорток. Інші
   помилки передаються з типом `GoActivityFailure`.
+- **Причини збою.** Установіть `*dw.FailureCause` як `Cause` для
+  `ApplicationError`, який повертає activity, і додавайте наступні причини
+  ланцюжком через його власний `Cause`, починаючи з безпосередньої. Worker
+  надсилає їх лише тоді, коли Server оголошує ланцюжок причин збою activity,
+  і ніколи не надсилає разом із protector payload. Причини лише описові: вони
+  ніколи не змінюють переданий тип, повідомлення, деталі чи рішення про
+  повторну спробу. Run, у якому записано причини, експортується лише як
+  переносний конверт історії: `client.Handle.ExportPortableHistory` повертає
+  його вже перевіреним для `worker.ReplayExport`.
 - **Результати activity.** У коді workflow використовуйте `errors.As`, щоб прочитати записаний остаточний збій або тайм-аут як `*dw.ActivityError`. Для помилки застосунку `Cause` містить переносний тип, повідомлення, прапорець повторної спроби й декодовані деталі, а `Causes` перелічує записані переносні причини (`Type` і `Message`), починаючи з безпосередньої. Тайм-аут має `TimeoutKind` і `TimeoutMessage`, а його `Cause` дорівнює `nil`. `TimeoutKind` має тип `dw.TimeoutKind`, наприклад `dw.TimeoutStartToClose`, `dw.TimeoutScheduleToStart`, `dw.TimeoutScheduleToClose` або `dw.TimeoutHeartbeat`. Для помилки застосунку використовуйте `errors.As` із цільовим типом `*dw.ApplicationError` або `dw.IsApplicationErrorType(err, "CardDeclined")`, щоб зіставити її тип.
 - **Результати дочірніх workflow.** Дочірній workflow, що закрився без
   успішного завершення, повертає `*dw.ChildWorkflowError` з `WorkflowType`,
@@ -814,7 +822,7 @@ w := worker.New(&registry, worker.Config{
 })
 ```
 
-- **Ключі.** Модуль `payloadcrypto` (`v0.1.0`) надає `Keyring`
+- **Ключі.** Модуль `payloadcrypto` (`v0.3.0`) надає `Keyring`
   XChaCha20-Poly1305. Кожен `payloadcrypto.Key` має сталий `ID` (від 1 до 128
   літер, цифр, `.`, `_`, `:` або `-`) і 32 байти ключа `Bytes` з вашого
   сховища секретів. `NewKeyring(writerID, keys)` запечатує нові значення ключем
@@ -939,7 +947,7 @@ SDK, поки workflow переноситься на Go: `interop.ReplayActivity
 реалізувати лише потрібні методи. Recorder має бути безпечним для одночасного
 використання.
 
-Модуль `otel` (`v0.1.0`) передає ті самі інструменти до meter
+Модуль `otel` (`v0.3.0`) передає ті самі інструменти до meter
 OpenTelemetry:
 
 ```go
@@ -1017,10 +1025,10 @@ activities з типовими параметрами та послідовні 
 
 ## Тестування із сервером розробки {#testing}
 
-Модуль `workflowtest` (`v0.2.0`) запускає для кожного тесту ізольований
+Модуль `workflowtest` (`v1.0.0`) запускає для кожного тесту ізольований
 сервер розробки `dw` з вільним loopback-портом, власними даними SQLite
 і новим токеном. Під час першого використання він завантажує й перевіряє
-зафіксований CLI 2.17.0, сервер якого містить Native Server 3.53.0:
+зафіксований CLI 2.17.1, сервер якого містить Native Server 3.53.0:
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -1032,12 +1040,12 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 ## Перевірка коду workflow через workflowcheck {#workflowcheck}
 
-Модуль `analyzer` (`v0.1.0`) надає `workflowcheck` — аналізатор `go vet`
+Модуль `analyzer` (`v0.2.0`) надає `workflowcheck` — аналізатор `go vet`
 для небезпечного для replay коду workflow. Зберіть його, а потім запустіть
 для своїх пакетів workflow:
 
 ```sh
-go install go.durable-workflow.com/sdk/analyzer/cmd/workflowcheck@v0.1.0
+go install go.durable-workflow.com/sdk/analyzer/cmd/workflowcheck@v0.2.0
 go vet -vettool="$(go env GOPATH)/bin/workflowcheck" ./workflows/...
 ```
 
@@ -1054,9 +1062,9 @@ go vet -vettool="$(go env GOPATH)/bin/workflowcheck" ./workflows/...
 
 ## Стабільність API {#api-stability}
 
-API заморожено для v1. Експортовані ідентифікатори зберігають своє значення,
-крім тих, документація яких містить абзац `Experimental:` — вони можуть
-змінитися в мінорному релізі:
+Go SDK дотримується семантичного версіонування. У v1 експортовані ідентифікатори
+зберігають своє значення, крім тих, документація яких містить абзац
+`Experimental:` — вони можуть змінитися в мінорному релізі:
 
 - пакет `worker/interop`
 - `workflow.ErrSelectionLost`
@@ -1069,12 +1077,12 @@ API заморожено для v1. Експортовані ідентифік�
 з константами: `dw.RunStatus`, `dw.ClosedReason` і `dw.TimeoutKind`.
 `metrics.Recorder` і `payload.Protector` не отримають нових методів; пізніші
 можливості з'являтимуться як необов'язкові інтерфейси.
-[Оновлення до v1](https://github.com/durable-workflow/sdk-go/blob/v0.35.0/docs/upgrading-to-v1.md)
+[Оновлення до v1](https://github.com/durable-workflow/sdk-go/blob/v1.0.0/docs/upgrading-to-v1.md)
 перелічує всі зміни від v0.33.
 
 ## Ще не підтримується {#not-yet-supported}
 
-Попередня версія поки не надає:
+Версія 1.0.0 поки не надає:
 
 - паралельних груп дочірніх workflows, а також змішаних або вкладених груп.
   `workflow.Parallel` групує activities, timers або очікування умов одного
@@ -1102,13 +1110,13 @@ API заморожено для v1. Експортовані ідентифік�
 
 ## Інтеграція з Laravel Go {#laravel-go}
 
-[Попередня версія інтеграції з Laravel Go](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.11.0) підключає застосунок Laravel Go до Durable Workflow. Потрібна версія Go 1.27 або новіша. Створіть застосунок, перегляньте зміни інсталятора й застосуйте їх.
+[Інтеграція з Laravel Go](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.13.0) підключає застосунок Laravel Go до Durable Workflow. Потрібна версія Go 1.27 або новіша. Створіть застосунок, перегляньте зміни інсталятора й застосуйте їх.
 
 ```sh
 laravel new --go my-app
 cd my-app
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.11.0 --dry-run
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.11.0
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.13.0 --dry-run
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.13.0
 ```
 
 Інсталятор реєструє пакет і створює функцію `durable.Register` для ваших робочих процесів і дій. Додайте до неї обробники й [налаштуйте базу даних застосунку Laravel](https://laravel.com/go/docs/installation#databases-and-migrations). Запустіть локальний сервер Durable Workflow в одному терміналі.
@@ -1123,9 +1131,9 @@ dw server:start-dev
 laravel dev
 ```
 
-Інтеграція читає [спільні змінні середовища SDK](./sdk-environment.md). Laravel запускає воркер і перезапускає його після змін у коді Go. Під час завершення роботи воркер припиняє опитування черги й дає поточним завданням час завершитися. Типова черга завдань — `default`. Локальні облікові дані, власну конфігурацію запуску й обробники запитів описано в [посібнику з ручного налаштування](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.11.0/integrations/laravel#manual-setup) та [прикладі погодження](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.11.0/integrations/laravel/examples/approval).
+Інтеграція читає [спільні змінні середовища SDK](./sdk-environment.md). Laravel запускає воркер і перезапускає його після змін у коді Go. Під час завершення роботи воркер припиняє опитування черги й дає поточним завданням час завершитися. Типова черга завдань — `default`. Локальні облікові дані, власну конфігурацію запуску й обробники запитів описано в [посібнику з ручного налаштування](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.13.0/integrations/laravel#manual-setup) та [прикладі погодження](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.13.0/integrations/laravel/examples/approval).
 
-Для погоджень, надісланих електронною поштою, можна використовувати підписане посилання на сигнал. Відкриття посилання показує форму підтвердження. Повторне надсилання форми записує лише один сигнал для вибраного запуску. [Підписані посилання на сигнали](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.11.0/integrations/laravel/README.md#signed-signal-links)
+Для погоджень, надісланих електронною поштою, можна використовувати підписане посилання на сигнал. Відкриття посилання показує форму підтвердження. Повторне надсилання форми записує лише один сигнал для вибраного запуску. [Підписані посилання на сигнали](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.13.0/integrations/laravel/README.md#signed-signal-links)
 
 ## Дивіться також {#further-reading}
 

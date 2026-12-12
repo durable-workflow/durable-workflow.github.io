@@ -47,12 +47,12 @@ Laravel 注册带签名的 `GET /storage/{path}` 和 `PUT /storage/{path}` 路�
 
 ## 只适用于 PHP 团队吗？ {#is-this-only-for-php-teams}
 
-不是。[Go SDK](./go.md) 处于预览阶段，PHP、Python 和 Rust 都有第一方 SDK。仅使用 Python 或 Rust 的团队可将已发布的独立 Server 部署为基础设施，以各自 SDK 编写工作流和活动，通过公开协议通信。应用无需嵌入 Laravel，也不会因此变成 Laravel 应用。
+不是。[Go](./go.md)、PHP、Python 和 Rust 都有第一方 SDK。仅使用 Go、Python 或 Rust 的团队可将已发布的独立 Server 部署为基础设施，以各自 SDK 编写工作流和活动，通过公开协议通信。应用无需嵌入 Laravel，也不会因此变成 Laravel 应用。
 
 运维部署已发布的 Server 镜像及其数据库。应用团队运行 Go、PHP、Python 或 Rust Worker 连接该端点。Server 拥有编排状态及公开控制平面/Worker 边界。Laravel 应用使用 PHP SDK 的 Laravel 桥接；其他地方都无需安装 Laravel。
 
 需要以下能力时可使用独立 Server：
-- **多语言工作流**：Go（预览版）、PHP、Python 和 Rust 工作流及活动 Worker 共享同一持久化运行时
+- **多语言工作流**：Go、PHP、Python 和 Rust 工作流及活动 Worker 共享同一持久化运行时
 - **微服务编排**：编排不同语言编写的服务
 - **集中式工作流运行时**：多个应用共享一个工作流引擎
 - **非 Laravel 环境**：在 Laravel 之外使用 Durable Workflow

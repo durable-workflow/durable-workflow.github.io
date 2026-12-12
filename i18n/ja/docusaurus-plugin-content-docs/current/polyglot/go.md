@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
-title: Go SDK（プレビュー）
-description: Durable Workflow の Go SDK のプレビュー版について、型付きのワークフロー、アクティビティ、シグナル、クエリ、更新の API と、現在の対応範囲を説明します。
+title: Go SDK
+description: Durable Workflow の Go SDK について、型付きのワークフロー、アクティビティ、シグナル、クエリ、更新の API と、現在の対応範囲を説明します。
 tags:
   - Go
   - SDK
@@ -15,13 +15,9 @@ keywords:
   - Go ワークフロークライアント
 ---
 
-# Go SDK（プレビュー） {#go-sdk-preview}
+# Go SDK {#go-sdk}
 
-:::caution プレビュー
-
-Go SDK `v0.35.0` は開発および評価向けのプレビューです。API は v1 に向けて凍結されています。`Experimental:` と記載された識別子を除き、今後のリリースでもこれらのシグネチャは維持されます。v0.33 以降の変更点は [v1 へのアップグレード](https://github.com/durable-workflow/sdk-go/blob/v0.35.0/docs/upgrading-to-v1.md)に記載されています。プレビュー終了の検証基準である、バージョン間のリプレイ、デコードエラーからの完全な復旧、インストール済み SDK でのワーカーのライフサイクル試験は、満たされています。[プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [v1 までの残作業](https://github.com/durable-workflow/sdk-go/issues/245)
-
-:::
+Go SDK `%%artifact.goModuleVersion%%` は現在の安定版リリースです（[リリースノート](%%artifact.goReleaseUrl%%)）。v0 からアップグレードする場合は、[v1 へのアップグレード](https://github.com/durable-workflow/sdk-go/blob/v1.0.0/docs/upgrading-to-v1.md)に v0.33 以降の変更点が記載されています。
 
 Go SDK では、他の SDK と同じ永続実行モデルと公開プロトコルに基づいて、ワークフロー、
 アクティビティ、Worker を Go で記述します。ワークフローコードは普通の Go です。
@@ -58,11 +54,11 @@ Go SDK が現在対応している内容だけを扱います。
 
 | モジュール | 最新版 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v0.2.0` | テスト用に分離された開発用サーバーを起動します。 |
-| `go.durable-workflow.com/sdk/payloadcrypto` | `v0.1.0` | `payload.Codec` 用の XChaCha20-Poly1305 キーリング。 |
-| `go.durable-workflow.com/sdk/otel` | `v0.1.0` | OpenTelemetry の meter を `metrics.Recorder` に適合させます。 |
-| `go.durable-workflow.com/sdk/analyzer` | `v0.1.0` | リプレイに安全でないワークフローコードを検出する `workflowcheck` vet アナライザー。 |
-| `go.durable-workflow.com/sdk/integrations/laravel` | `v0.11.0` | [Laravel Go との統合](#laravel-go)。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.0.0` | テスト用に分離された開発用サーバーを起動します。 |
+| `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | `payload.Codec` 用の XChaCha20-Poly1305 キーリング。 |
+| `go.durable-workflow.com/sdk/otel` | `v0.3.0` | OpenTelemetry の meter を `metrics.Recorder` に適合させます。 |
+| `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | リプレイに安全でないワークフローコードを検出する `workflowcheck` vet アナライザー。 |
+| `go.durable-workflow.com/sdk/integrations/laravel` | `v0.13.0` | [Laravel Go との統合](#laravel-go)。 |
 
 ペイロードは共通の Avro `Value` 形式を使うため、Go の Worker は PHP、Python、Rust の Worker と
 入力や結果をやり取りできます。構造体は `json` 構造体タグをキーとするマップとしてエンコードされ、
@@ -71,10 +67,10 @@ Go SDK が現在対応している内容だけを扱います。
 
 ## インストール {#install}
 
-Go モジュールで公開済みのプレビューをインストールします。
+Go モジュールで公開済みのリリースをインストールします。
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.35.0
+%%artifact.goGetCommand%%
 ```
 
 ## 最初のワークフローを実行する {#run-from-source}
@@ -94,16 +90,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 別のターミナルで空のディレクトリを開きます。`PORT` をサーバーが表示したポート番号に、`/path/to/workdir` を最初のターミナルで表示されたディレクトリに置き換えます。
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.35.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v1.0.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.35.0
+go get %%artifact.goModulePin%%
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 この例は Go の Worker を登録して実行を開始し、そのワークフロータスクを完了して
 `Hello, Durable Workflow!` を表示します。
 
-リポジトリをクローンしてサンプルを実行する方法は、[リポジトリのクイックスタート](https://github.com/durable-workflow/sdk-go/tree/v0.35.0#run-your-first-workflow)を参照してください。
+リポジトリをクローンしてサンプルを実行する方法は、[リポジトリのクイックスタート](https://github.com/durable-workflow/sdk-go/tree/v1.0.0#run-your-first-workflow)を参照してください。
 
 ## ワークフローとアクティビティに名前を付ける {#typed-references}
 
@@ -686,6 +682,13 @@ receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplica
   `Details` は Server に報告され、`Cause` はプロセス内で `errors.Is` と `errors.As` から
   引き続き利用できます。`NonRetryable` はラップチェーンのどこにあっても尊重されます。
   その他のエラーは `GoActivityFailure` という型で報告されます。
+- **失敗の原因。** アクティビティが返す `ApplicationError` の `Cause` に `*dw.FailureCause` を設定し、
+  さらに原因を連結するときはその `Cause` を使います。直接の原因が先頭です。Worker は、Server が
+  アクティビティ失敗の原因チェーンを通知している場合にだけ原因を送信し、ペイロードプロテクターを
+  使う場合は送信しません。原因は説明のための情報であり、報告される型、メッセージ、詳細、再試行の
+  判断を変えることはありません。原因を記録した実行は、移植可能な履歴エンベロープとしてのみ
+  エクスポートできます。`client.Handle.ExportPortableHistory` は、検証済みのエンベロープを
+  `worker.ReplayExport` 用に返します。
 - **アクティビティの結果。** ワークフローコードでは、`errors.As` で記録された最終的な失敗やタイムアウトを `*dw.ActivityError` として読み取れます。アプリケーションエラーの場合、`Cause` には移植可能な型、メッセージ、再試行フラグ、デコードされた詳細が含まれ、`Causes` には記録された移植可能な原因（`Type` と `Message`）が直接の原因から順に並びます。タイムアウトには `TimeoutKind` と `TimeoutMessage` があり、`Cause` は `nil` です。`TimeoutKind` は `dw.TimeoutKind` で、`dw.TimeoutStartToClose`、`dw.TimeoutScheduleToStart`、`dw.TimeoutScheduleToClose`、`dw.TimeoutHeartbeat` などがあります。アプリケーションエラーを取得するには `*dw.ApplicationError` を対象として `errors.As` を使い、型を照合するには `dw.IsApplicationErrorType(err, "CardDeclined")` を使います。
 - **子ワークフローの結果。** 完了せずに閉じた子ワークフローは、子の `WorkflowType`、`InstanceID`、
   `RunID`、`dw.ClosedReason` と、子がアプリケーションエラーを記録した場合は `Cause` にそのエラーを持つ
@@ -742,7 +745,7 @@ w := worker.New(&registry, worker.Config{
 })
 ```
 
-- **鍵。** `payloadcrypto` モジュール（`v0.1.0`）は XChaCha20-Poly1305 の `Keyring` を提供します。
+- **鍵。** `payloadcrypto` モジュール（`v0.3.0`）は XChaCha20-Poly1305 の `Keyring` を提供します。
   各 `payloadcrypto.Key` は、安定した `ID`（英字、数字、`.`、`_`、`:`、`-` からなる 1〜128 文字）と、
   シークレットストレージから取得した 32 バイトの鍵 `Bytes` を持ちます。`NewKeyring(writerID, keys)` は、
   新しい値を書き込み用の鍵で暗号化し、キーリング内のいずれかの鍵で暗号化された値を復号します。
@@ -857,7 +860,7 @@ if err := worker.ReplayDirectory(ctx, &registry, root.FS()); err != nil {
 ように名前を定数としてエクスポートします。必要なメソッドだけを実装するには `metrics.NoopRecorder` を
 埋め込みます。レコーダーは並行して使用しても安全である必要があります。
 
-`otel` モジュール（`v0.1.0`）は、同じ計測項目を OpenTelemetry の meter に報告します。
+`otel` モジュール（`v0.3.0`）は、同じ計測項目を OpenTelemetry の meter に報告します。
 
 ```go
 recorder, err := dwotel.NewRecorder(provider.Meter("durable-workflow"))
@@ -929,9 +932,9 @@ if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
 
 ## 開発用サーバーでテストする {#testing}
 
-`workflowtest` モジュール（`v0.2.0`）は、テストごとに分離された `dw` 開発用サーバーを
+`workflowtest` モジュール（`v1.0.0`）は、テストごとに分離された `dw` 開発用サーバーを
 起動します。サーバーは空いているループバックのポート、専用の SQLite データ、新しいトークンを
-使います。初回使用時に、バージョン固定の CLI 2.17.0 をダウンロードして検証します。この CLI の
+使います。初回使用時に、バージョン固定の CLI 2.17.1 をダウンロードして検証します。この CLI の
 サーバーには Native Server 3.53.0 が組み込まれています。
 
 ```go
@@ -944,11 +947,11 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 ## workflowcheck でワークフローコードを検査する {#workflowcheck}
 
-`analyzer` モジュール（`v0.1.0`）は、リプレイに安全でないワークフローコードを検出する `go vet`
+`analyzer` モジュール（`v0.2.0`）は、リプレイに安全でないワークフローコードを検出する `go vet`
 アナライザー `workflowcheck` を提供します。ビルドしてから、ワークフローのパッケージに対して実行します。
 
 ```sh
-go install go.durable-workflow.com/sdk/analyzer/cmd/workflowcheck@v0.1.0
+go install go.durable-workflow.com/sdk/analyzer/cmd/workflowcheck@v0.2.0
 go vet -vettool="$(go env GOPATH)/bin/workflowcheck" ./workflows/...
 ```
 
@@ -962,7 +965,7 @@ HTTP、データベースの I/O を検査します。読み取り専用のハ�
 
 ## API の安定性 {#api-stability}
 
-API は v1 に向けて凍結されています。エクスポートされた識別子は意味を維持します。ただし、ドキュメントに
+Go SDK はセマンティック バージョニングに従います。v1 では、エクスポートされた識別子は意味を維持します。ただし、ドキュメントに
 `Experimental:` の段落がある識別子は、マイナーリリースで変更される可能性があります。
 
 - `worker/interop` パッケージ
@@ -975,12 +978,12 @@ API は v1 に向けて凍結されています。エクスポートされた識
 （`dw.RunStatus`、`dw.ClosedReason`、`dw.TimeoutKind`）です。`metrics.Recorder` と
 `payload.Protector` にメソッドが追加されることはなく、今後の機能は任意のインターフェースとして
 追加されます。v0.33 以降のすべての変更は
-[v1 へのアップグレード](https://github.com/durable-workflow/sdk-go/blob/v0.35.0/docs/upgrading-to-v1.md)に
+[v1 へのアップグレード](https://github.com/durable-workflow/sdk-go/blob/v1.0.0/docs/upgrading-to-v1.md)に
 記載されています。
 
 ## 未対応の機能 {#not-yet-supported}
 
-プレビュー版では、次の機能をまだ提供していません。
+バージョン 1.0.0 では、次の機能をまだ提供していません。
 
 - 子ワークフローの並列グループ、および種類が混在するグループやネストしたグループ。
   `workflow.Parallel` は、同じ種類のアクティビティ、タイマー、条件待機をグループ化し、
@@ -1005,13 +1008,13 @@ API は v1 に向けて凍結されています。エクスポートされた識
 
 ## Laravel Go との統合 {#laravel-go}
 
-[Laravel Go 統合のプレビュー版](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.11.0)は、Laravel Go アプリケーションを Durable Workflow に接続します。Go 1.27 以降が必要です。アプリを作成し、インストーラーによる変更を確認してから適用します。
+[Laravel Go 統合](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.13.0)は、Laravel Go アプリケーションを Durable Workflow に接続します。Go 1.27 以降が必要です。アプリを作成し、インストーラーによる変更を確認してから適用します。
 
 ```sh
 laravel new --go my-app
 cd my-app
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.11.0 --dry-run
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.11.0
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.13.0 --dry-run
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.13.0
 ```
 
 インストーラーはパッケージを登録し、ワークフローとアクティビティを登録するための `durable.Register` 関数を作成します。この関数にハンドラーを追加し、[Laravel アプリケーションのデータベースを設定](https://laravel.com/go/docs/installation#databases-and-migrations)します。端末を一つ開き、ローカルの Durable Workflow Server を起動します。
@@ -1026,9 +1029,9 @@ dw server:start-dev
 laravel dev
 ```
 
-この連携機能は[すべての SDK で共通の環境変数](./sdk-environment.md)を読み取ります。Laravel はワーカーを起動し、Go ソースコードが変更されると再読み込みします。シャットダウン時にはワーカーがポーリングを停止し、処理中のタスクが完了するまで猶予を設けます。既定のタスクキューは `default` です。ローカルの認証情報、独自の起動設定、リクエストハンドラーについては、[手動セットアップ](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.11.0/integrations/laravel#manual-setup)と[承認の例](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.11.0/integrations/laravel/examples/approval)を参照してください。
+この連携機能は[すべての SDK で共通の環境変数](./sdk-environment.md)を読み取ります。Laravel はワーカーを起動し、Go ソースコードが変更されると再読み込みします。シャットダウン時にはワーカーがポーリングを停止し、処理中のタスクが完了するまで猶予を設けます。既定のタスクキューは `default` です。ローカルの認証情報、独自の起動設定、リクエストハンドラーについては、[手動セットアップ](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.13.0/integrations/laravel#manual-setup)と[承認の例](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.13.0/integrations/laravel/examples/approval)を参照してください。
 
-メールで承認を依頼するときは、署名付きシグナルリンクを使用できます。リンクを開くと確認フォームが表示されます。フォームを繰り返し送信しても、選択した実行に記録されるシグナルは 1 件です。 [署名付きシグナルリンク](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.11.0/integrations/laravel/README.md#signed-signal-links)
+メールで承認を依頼するときは、署名付きシグナルリンクを使用できます。リンクを開くと確認フォームが表示されます。フォームを繰り返し送信しても、選択した実行に記録されるシグナルは 1 件です。 [署名付きシグナルリンク](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.13.0/integrations/laravel/README.md#signed-signal-links)
 
 ## 関連資料 {#further-reading}
 

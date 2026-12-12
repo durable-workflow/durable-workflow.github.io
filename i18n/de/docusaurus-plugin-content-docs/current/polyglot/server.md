@@ -47,12 +47,12 @@ Diese Maßnahmen verringern die festgestellte Exposition der Speicherrouten; sie
 
 ## Ist dies nur für PHP-Teams? {#is-this-only-for-php-teams}
 
-Nein. Das [Go-SDK](./go.md) befindet sich in der Vorschau, und PHP, Python und Rust haben offizielle SDKs. Ein reines Python- oder Rust-Team kann Server als Infrastruktur betreiben, Workflows und Aktivitäten mit seinem nativen SDK schreiben und über das öffentliche Protokoll kommunizieren. Seine Anwendung bettet Laravel nicht ein und wird keine Laravel-Anwendung.
+Nein. [Go](./go.md), PHP, Python und Rust haben offizielle SDKs. Ein reines Go-, Python- oder Rust-Team kann Server als Infrastruktur betreiben, Workflows und Aktivitäten mit seinem nativen SDK schreiben und über das öffentliche Protokoll kommunizieren. Seine Anwendung bettet Laravel nicht ein und wird keine Laravel-Anwendung.
 
 Betreiber stellen das veröffentlichte Server-Image und seine Datenbank bereit. Anwendungsteams verbinden Go-, PHP-, Python- oder Rust-Worker mit diesem Endpunkt. Server verantwortet Orchestrierungszustand und öffentliche Steuerungs-/Worker-Grenzen. Laravel-Anwendungen verwenden die Laravel-Brücke des PHP-SDK; an keiner anderen Stelle ist eine Laravel-Installation nötig.
 
 Verwenden Sie den eigenständigen Server für:
-- **Mehrsprachige Workflows**: Go- (Vorschau), PHP-, Python- und Rust-Worker mit gemeinsamer dauerhafter Laufzeit
+- **Mehrsprachige Workflows**: Go-, PHP-, Python- und Rust-Worker mit gemeinsamer dauerhafter Laufzeit
 - **Microservice-Orchestrierung**: Koordination von Diensten unterschiedlicher Sprachen
 - **Zentrale Workflow-Laufzeit**: mehrere Anwendungen mit gemeinsamer Engine
 - **Umgebungen ohne Laravel**: Durable Workflow außerhalb von Laravel

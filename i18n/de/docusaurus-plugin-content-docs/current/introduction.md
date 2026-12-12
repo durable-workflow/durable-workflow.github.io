@@ -30,21 +30,22 @@ Beide Angebote verwenden dieselbe versionierte HTTP+JSON-Steuerungsschnittstelle
 
 ## Ein SDK für den Dienstmodus wählen {#choose-a-service-mode-sdk}
 
+- **[Go-SDK](/docs/polyglot/go/):** Schreiben Sie deterministische Workflows und Aktivitäten in Go gegen dasselbe öffentliche Worker-Protokoll.
 - **[PHP-SDK](/docs/polyglot/php/):** Installieren Sie `durable-workflow/sdk` in einer frameworkunabhängigen PHP-Anwendung oder einem entfernten Worker.
 - **[Python-SDK](/docs/polyglot/python/):** Schreiben Sie deterministische Workflows und Aktivitäten und nutzen Sie den asynchronen Steuerungsclient. Die <PythonPackageReleaseLink authority="qualified">stabile Python-Version</PythonPackageReleaseLink> steht im selben maschinenlesbaren Versionsmanifest wie der Server-Schnellstart.
 - **[Rust-SDK](/docs/polyglot/rust/):** Schreiben Sie deterministische Workflows und Aktivitäten und betreiben Sie native Worker-Dienste.
 
-Alle drei sind offizielle Implementierungen derselben öffentlichen Dienstschnittstelle. Der Leitfaden [Client- und Worker-Funktionen](/docs/polyglot/cli-python-parity/) zeigt unterstützte Funktionen und bewusste Unterschiede zwischen den Clients und Workern.
+Alle offiziellen SDKs sind Implementierungen derselben öffentlichen Dienstschnittstelle. Der Leitfaden [Client- und Worker-Funktionen](/docs/polyglot/cli-python-parity/) zeigt unterstützte Funktionen und bewusste Unterschiede zwischen den Clients und Workern.
 
 ## Einen ersten Workflow abschließen {#your-first-completed-workflow}
 
-Der [Schnellstart](/docs/quickstart/) nennt zuerst Ziel, Laufzeitumgebung, Voraussetzungen, Zeitbedarf und erwartetes Ergebnis. Go (Vorschau), PHP, Python und Rust stehen gleichberechtigt zur Wahl. Es wird jeweils nur ein ausführbarer Sprachpfad angezeigt. Der lokale, selbst betriebene Weg verwendet veröffentlichte Pakete und Images ohne Quellcode-Checkout.
+Der [Schnellstart](/docs/quickstart/) nennt zuerst Ziel, Laufzeitumgebung, Voraussetzungen, Zeitbedarf und erwartetes Ergebnis. Go, PHP, Python und Rust stehen gleichberechtigt zur Wahl. Es wird jeweils nur ein ausführbarer Sprachpfad angezeigt. Der lokale, selbst betriebene Weg verwendet veröffentlichte Pakete und Images ohne Quellcode-Checkout.
 
 ## Die Bestandteile des Dienstmodus {#how-service-mode-fits-together}
 
 Eine Bereitstellung im Dienstmodus besteht aus drei Teilen:
 
-- **Anwendungs-Worker** führen Workflow- und Aktivitätscode über die [Go-SDK-Vorschau](/docs/polyglot/go/) oder das PHP-, Python- oder Rust-SDK aus. Sie können zusammen mit der Anwendung oder als eigenständige Dienste bereitgestellt und unabhängig von der Laufzeitumgebung skaliert werden.
+- **Anwendungs-Worker** führen Workflow- und Aktivitätscode über das [Go-](/docs/polyglot/go/), PHP-, Python- oder Rust-SDK aus. Sie können zusammen mit der Anwendung oder als eigenständige Dienste bereitgestellt und unabhängig von der Laufzeitumgebung skaliert werden.
 - **Clients und Betriebswerkzeuge** starten, prüfen und steuern denselben Laufzeitzustand über SDK-Clients, die `dw`-CLI, HTTP-APIs, maschinenlesbare Schemas, Waterline und Agentenschnittstellen.
 
 ## Ein öffentlicher Vertrag für dauerhafte Ausführung {#one-public-durable-execution-contract}
@@ -55,7 +56,7 @@ Workflow-Worker rekonstruieren Entscheidungen aus dauerhaft gespeicherten Befehl
 
 ## Die passenden Beispiele verwenden {#learn-from-the-matching-examples}
 
-- **Dienstmodus und mehrere Sprachen:** Nutzen Sie den [Schnellstart](/docs/quickstart/) und den SDK-Leitfaden für [Go (Vorschau)](/docs/polyglot/go/), PHP, Python oder Rust.
+- **Dienstmodus und mehrere Sprachen:** Nutzen Sie den [Schnellstart](/docs/quickstart/) und den SDK-Leitfaden für [Go](/docs/polyglot/go/), PHP, Python oder Rust.
 
 Die eingebettete Beispielgalerie richtet sich an Laravel-Nutzer.
 

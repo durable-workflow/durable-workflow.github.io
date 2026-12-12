@@ -210,7 +210,7 @@ const config = {
           {
             type: 'custom-sdkSwitcher', position: 'left', label: 'SDKs',
             items: [
-              {label: 'Go', href: identityLinks.go, preview: true},
+              {label: 'Go', href: identityLinks.go},
               {label: 'PHP', href: identityLinks.php},
               {label: 'Python', href: identityLinks.python},
               {label: 'Rust', href: identityLinks.rust},

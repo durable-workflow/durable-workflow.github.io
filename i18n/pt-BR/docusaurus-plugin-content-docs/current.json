@@ -15,7 +15,7 @@
     "message": "SDKs"
   },
   "sidebar.tutorialSidebar.category.SDKs.link.generated-index.description": {
-    "message": "Crie clientes e workers no modo de serviço com a prévia do SDK Go e os SDKs oficiais de PHP, Python e Rust."
+    "message": "Crie clientes e workers no modo de serviço com os SDKs oficiais de Go, PHP, Python e Rust."
   },
   "sidebar.tutorialSidebar.category.Embedded": {
     "message": "Modo integrado"

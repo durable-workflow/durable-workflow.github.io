@@ -363,6 +363,7 @@ and image digests used for each completed check.
 | CLI | `%%artifact.cliVersion%%` | `%%artifact.cliInstallerEnv%%` |
 | Workflow engine (embedded library, frozen) | `%%artifact.workflowVersion%%` | `%%artifact.workflowComposerPackage%%` |
 | Waterline operator (embedded package) | `%%artifact.waterlineVersion%%` | `%%artifact.waterlineComposerPackage%%` |
+| Go SDK | `%%artifact.goModuleVersion%%` | `%%artifact.goModulePin%%` |
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
@@ -399,12 +400,14 @@ manifests provide a second, fail-closed check:
 | Client | Product train | Control plane | Default worker registration protocol |
 |--------|---------------|---------------|--------------------------------------|
 | CLI | `%%artifact.cliVersion%%` | `2` | n/a |
+| Go SDK | `%%artifact.goModuleVersion%%` | `2` | `1.20` |
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `2` | `1.20` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `2` | `1.20` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `2` | `1.20` |
 
-The SDKs also support explicitly selecting worker protocol `1.19` for a
-compatible older Server. Cooperative cancellation requires `1.20`; selecting
+The PHP, Python, and Rust SDKs also support explicitly selecting worker
+protocol `1.19` for a compatible older Server. The Go SDK always registers
+with `1.20`. Cooperative cancellation requires `1.20`; selecting
 `1.19` does not provide that capability. Individual operations can use their
 documented minimum protocol version, so the registration default is not a
 claim that every worker request sends `1.20`.
@@ -482,7 +485,7 @@ and cross-language examples synchronized.
 
 - [Server Setup](/docs/polyglot/server) — Deploying the standalone server
 - [Server API Reference](/docs/polyglot/server-api-reference) — `GET /api/cluster/info` and the protocol manifests
-- [Go SDK (preview)](/docs/polyglot/go) — Go client and worker, published preview `v0.35.0`. [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+- [Go SDK](/docs/polyglot/go) — Go client and worker
 - [PHP SDK](/docs/polyglot/php) — PHP client and worker
 - [Python SDK](/docs/polyglot/python) — Python client and worker
 - [Rust SDK](/docs/polyglot/rust) — Rust client and worker

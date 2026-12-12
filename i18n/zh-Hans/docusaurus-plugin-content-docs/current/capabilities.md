@@ -9,7 +9,7 @@ tags:
 keywords:
   - Durable Workflow 2.0 能力
   - Go PHP Python Rust SDK
-  - Go SDK 预览版
+  - Go SDK v1
   - 工作流引擎功能矩阵
   - 确切的功能最低版本
 ---
@@ -26,16 +26,15 @@ keywords:
 | --- | --- | --- |
 | Server | 2.0 稳定版 | 自托管原生运行时，提供 v2 控制平面和 Worker 协议。 |
 | CLI | 2.0 稳定版 | 机器可读的运维和诊断客户端。 |
-| Go SDK | 预览版 `v0.35.0` | 服务模式 `go.durable-workflow.com/sdk` 客户端及工作流和活动 Worker，面向自托管原生 Server。不适用于生产环境。要求 Go 1.26 或 1.27。 |
+| Go SDK | v1 稳定版 | 服务模式 `go.durable-workflow.com/sdk` 客户端及工作流和活动 Worker，面向自托管原生 Server。要求 Go 1.26 或 1.27。 |
 | PHP SDK | 2.0 稳定版 | 服务模式客户端和 Worker，不依赖框架，提供 Laravel 和 Symfony 桥接。 |
 | Python SDK | 2.0 稳定版 | 服务模式客户端和 Worker。 |
 | Rust SDK | 2.0 稳定版 | 服务模式客户端和 Worker。 |
 | Waterline | 2.0 稳定版 | 运维界面，自 3.52.1 起内置于 Server，默认关闭。`durableworkflow/waterline` 服务镜像已弃用，安全修复持续到 2027-06-30；参见[迁移指南](/docs/waterline-migration/)。 |
 
-PHP、Python 和 Rust 是三种稳定的第一方服务模式 SDK 语言。它们共享稳定的字符串类型名、同一套持久命令与历史模型、控制平面版本 `2`、Worker 协议主版本 `1` 以及公开负载封装。Rust 是工作流 SDK：它运行确定性工作流代码、活动和 Worker 服务，而不只是发起原始协议调用。Python 将工作流编写与命名空间、计划、Worker、队列、历史、修复及其他运维客户端接口结合在一起。
+Go、PHP、Python 和 Rust 是四种稳定的第一方服务模式 SDK 语言。它们共享稳定的字符串类型名、同一套持久命令与历史模型、控制平面版本 `2`、Worker 协议主版本 `1` 以及公开负载封装。Rust 是工作流 SDK：它运行确定性工作流代码、活动和 Worker 服务，而不只是发起原始协议调用。Python 将工作流编写与命名空间、计划、Worker、队列、历史、修复及其他运维客户端接口结合在一起。
 
-Go SDK `v0.35.0` 是面向开发和评估的预览版。它使用相同的协议和负载格式，因此 Go Worker 可以与 PHP、Python 和 Rust Worker 交换输入和结果。下表每一行都说明了 Go SDK 的支持情况及其限制，[Go SDK 指南](/docs/polyglot/go/)则记录了它的 API。
-[预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+Go SDK 有自己的版本线，从 `v1.0.0` 开始。它使用相同的协议和负载格式，因此 Go Worker 可以与 PHP、Python 和 Rust Worker 交换输入和结果。下表每一行都说明了 Go SDK 的支持情况及其限制，[Go SDK 指南](/docs/polyglot/go/)则记录了它的 API。
 
 下面的能力证据仅在所选运行时声明支持相应契约时适用。
 

@@ -299,12 +299,6 @@
   "identity.sdkGuide": {
     "message": "Guia do SDK e referência da API"
   },
-  "identity.sdkPreview": {
-    "message": "prévia"
-  },
-  "identity.sdkPreviewGuide": {
-    "message": "Guia do SDK em prévia, v0.1.0"
-  },
   "identity.run": {
     "message": "Execução"
   },

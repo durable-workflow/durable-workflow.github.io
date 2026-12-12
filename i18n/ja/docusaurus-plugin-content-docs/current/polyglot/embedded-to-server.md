@@ -26,7 +26,7 @@ description: Laravel 組み込み v2 デプロイをスタンドアロンの Dur
 現在対応していること:
 
 - Server のコントロールプレーン API または CLI から新しいワークフローを開始する。
-- Go（プレビュー）、PHP、Python、Rust、カスタム HTTP Worker を Server へ登録する。
+- Go、PHP、Python、Rust、カスタム HTTP Worker を Server へ登録する。
 - Worker プロトコルでワークフロータスクとアクティビティタスクをポーリングして完了する。
 - 適格な組み込み v2 履歴エクスポートバンドルを、Server 管理のワークフロー状態としてインポートする。
 - 監査、デバッグ、アーカイブの引き継ぎのため、組み込み v2 または Server v2 から閉じた実行の履歴バンドルをエクスポートする。

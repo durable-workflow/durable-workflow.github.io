@@ -37,8 +37,7 @@ The logo sits on an unchanging Paper chip (`#F6F7F5`, 8px radius, 4px padding)
 in dark mode. The main brand link returns to the site's landing page.
 
 Global navigation order: **Docs / SDKs**. SDKs opens
-Go / PHP / Python / Rust, with Go marked as a preview at `v0.1.0`. Keep the
-preview label until the [qualification gates](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739) are met. Indicate the
+Go / PHP / Python / Rust. Indicate the
 current surface with bold Ink and an accessible
 current-page state. Include GitHub and a contextual action (Get started,
 Dashboard or Subscribe). Keep keyboard focus visible. The switcher must open
@@ -54,7 +53,7 @@ the historical `/docs/2.0/` alias. Each renderer may localize internal main-site
 links using its existing router. External SDK and product links stay canonical.
 
 Footer columns: **Brand / SDKs / Run / Project**. Brand has the original mark,
-wordmark and product description. SDKs: Go (preview) / PHP / Python / Rust. Run: self-hosted
+wordmark and product description. SDKs: Go / PHP / Python / Rust. Run: self-hosted
 Server and the embedded Laravel runtime. Project retains GitHub, compatibility,
 and community and documentation links.
 

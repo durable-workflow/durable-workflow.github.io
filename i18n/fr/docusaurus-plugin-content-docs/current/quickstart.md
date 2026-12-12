@@ -117,8 +117,7 @@ suivre un parcours sans faire défiler les autres programmes.
 <Tabs groupId="quickstart-language" className="quickstart-language-tabs">
 <TabItem value="go" label="Go" default>
 
-Prérequis : Go 1.26 ou 1.27. Le SDK Go est en préversion : son API peut
-encore changer avant la v1. Cet exemple exécute un worker et un client dans
+Prérequis : Go 1.26 ou 1.27. Cet exemple exécute un worker et un client dans
 un seul processus Go.
 
 1. **Installer le SDK.**
@@ -128,7 +127,7 @@ un seul processus Go.
 mkdir durable-workflow-go-quickstart
 cd durable-workflow-go-quickstart
 go mod init durable-workflow-go-quickstart
-go get go.durable-workflow.com/sdk@v0.35.0
+go get %%artifact.goModulePin%%
 ```
 
 2. **Créer et exécuter le worker et le client.** Développez le programme

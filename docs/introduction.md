@@ -36,7 +36,7 @@ namespace model, and language-neutral payload envelope.
 
 ## Choose an SDK
 
-- **[Go SDK (preview)](/docs/polyglot/go/):** author deterministic workflows
+- **[Go SDK](/docs/polyglot/go/):** author deterministic workflows
   and activities in Go against the same public worker protocol.
 - **[PHP SDK](/docs/polyglot/php/):** install `durable-workflow/sdk` in a
   framework-neutral PHP application or remote worker.
@@ -56,7 +56,7 @@ explicit.
 ## Your first completed workflow
 
 The [Quickstart](/docs/quickstart/) states the goal, prerequisites, time, and
-expected outcome up front. It keeps Go (preview), PHP, Python, and Rust equally available
+expected outcome up front. It keeps Go, PHP, Python, and Rust equally available
 while showing one runnable language path at a time.
 
 ## How Durable Workflow fits together
@@ -66,7 +66,7 @@ A Durable Workflow deployment has three parts:
 - **The runtime** owns durable state, command and history recording, task
   matching, timers, schedules, namespaces, and authenticated protocols.
 - **Application workers** run workflow and activity code through the
-  [Go (preview)](/docs/polyglot/go/), PHP, Python, or Rust SDK. They can deploy
+  [Go](/docs/polyglot/go/), PHP, Python, or Rust SDK. They can deploy
   with an application or as independent services and scale separately from
   the runtime.
 - **Clients and operational tools** start, inspect, and command the same
@@ -88,7 +88,7 @@ discovery before depending on a specific SDK surface.
 
 ## Learn from the matching examples
 
-Use the [Quickstart](/docs/quickstart/) and the [Go (preview)](/docs/polyglot/go/),
+Use the [Quickstart](/docs/quickstart/) and the [Go](/docs/polyglot/go/),
 [PHP](/docs/polyglot/php/), [Python](/docs/polyglot/python/), or
 [Rust](/docs/polyglot/rust/) SDK guide to run end-to-end examples.
 

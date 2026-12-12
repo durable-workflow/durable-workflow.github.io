@@ -9,7 +9,7 @@ tags:
 keywords:
   - capacités Durable Workflow 2.0
   - SDK Go PHP Python Rust
-  - préversion du SDK Go
+  - SDK Go v1
   - matrice des fonctionnalités du moteur de workflows
   - versions minimales exactes des fonctionnalités
 ---
@@ -30,13 +30,13 @@ métadonnées de publication, pas de ce résumé des capacités.
 | --- | --- | --- |
 | Server | 2.0 stable | Runtime natif auto-hébergé pour les protocoles v2 du plan de contrôle et des workers. |
 | CLI | 2.0 stable | Client opérateur et de diagnostic lisible par machine. |
-| SDK Go | Préversion `v0.35.0` | Client `go.durable-workflow.com/sdk` en mode service et worker de workflows et d'activités pour un Server natif auto-hébergé. Non destiné à la production. Nécessite Go 1.26 ou 1.27. |
+| SDK Go | v1 stable | Client `go.durable-workflow.com/sdk` en mode service et worker de workflows et d'activités pour un Server natif auto-hébergé. Nécessite Go 1.26 ou 1.27. |
 | SDK PHP | 2.0 stable | Client et worker en mode service, indépendants des frameworks, avec des passerelles Laravel et Symfony. |
 | SDK Python | 2.0 stable | Client et worker en mode service. |
 | SDK Rust | 2.0 stable | Client et worker en mode service. |
 | Waterline | 2.0 stable | Interface opérateur intégrée au Server à partir de 3.52.1, désactivée par défaut. L'image de service `durableworkflow/waterline` est obsolète et reçoit des correctifs de sécurité jusqu'au 2027-06-30 ; consultez le [guide de migration](/docs/waterline-migration/). |
 
-PHP, Python et Rust sont les trois langages des SDK officiels stables en mode
+Go, PHP, Python et Rust sont les quatre langages des SDK officiels stables en mode
 service. Ils partagent des noms de type stables sous forme de chaînes, un même
 modèle durable de commandes et d'historique, la version `2` du plan de contrôle,
 la version majeure `1` du protocole worker et l'enveloppe publique des charges
@@ -45,12 +45,10 @@ déterministe, des activités et des services workers, au-delà des appels bruts
 au protocole. Python associe l'écriture de workflows à des clients d'exploitation
 des espaces de noms, planifications, workers, files, historiques, réparations et autres opérations.
 
-Le SDK Go `v0.35.0` est une préversion destinée au développement et à
-l'évaluation. Il utilise les mêmes protocoles et le même format de charges
+Le SDK Go a sa propre ligne de versions, à partir de `v1.0.0`. Il utilise les mêmes protocoles et le même format de charges
 utiles : un worker Go échange donc entrées et résultats avec des workers PHP,
 Python et Rust. Chaque ligne ci-dessous indique la prise en charge du SDK Go
 et ses limites, et le [guide du SDK Go](/docs/polyglot/go/) documente son API.
-[Qualification de la préversion](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 Les preuves de capacités ci-dessous
 ne s'appliquent que si le runtime choisi annonce le contrat requis.

@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
-title: Go SDK (preview)
-description: Preview the Go SDK for Durable Workflow, its typed workflow, activity, signal, query and update API, and what it supports today.
+title: Go SDK
+description: Use the Go SDK for Durable Workflow, its typed workflow, activity, signal, query and update API, and what it supports today.
 tags:
   - Go
   - SDK
@@ -15,13 +15,12 @@ keywords:
   - Go workflow client
 ---
 
-# Go SDK (preview)
+# Go SDK
 
-:::caution Preview
-
-Go SDK `v0.35.0` is a preview for development and evaluation. Its API is frozen for v1: later releases keep these signatures, except identifiers documented as `Experimental:`. [Upgrading to v1](https://github.com/durable-workflow/sdk-go/blob/v0.35.0/docs/upgrading-to-v1.md) lists the changes since v0.33. The qualification gates for leaving preview are met: cross-release replay, full decode recovery, and the installed worker lifecycle matrix. [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Remaining work for v1](https://github.com/durable-workflow/sdk-go/issues/245).
-
-:::
+Go SDK `%%artifact.goModuleVersion%%` is the current stable release
+([release notes](%%artifact.goReleaseUrl%%)). Upgrading from v0? [Upgrading to
+v1](https://github.com/durable-workflow/sdk-go/blob/v1.0.0/docs/upgrading-to-v1.md)
+lists the changes since v0.33.
 
 The Go SDK writes workflows, activities and workers in Go against the
 same durable execution model and public protocol as the other SDKs. Workflow
@@ -59,11 +58,11 @@ modules have their own versions:
 
 | Module | Latest | Contents |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v0.2.0` | Starts an isolated development server for tests. |
-| `go.durable-workflow.com/sdk/payloadcrypto` | `v0.1.0` | An XChaCha20-Poly1305 keyring for `payload.Codec`. |
-| `go.durable-workflow.com/sdk/otel` | `v0.1.0` | Adapts an OpenTelemetry meter to `metrics.Recorder`. |
-| `go.durable-workflow.com/sdk/analyzer` | `v0.1.0` | The `workflowcheck` vet analyzer for replay-unsafe workflow code. |
-| `go.durable-workflow.com/sdk/integrations/laravel` | `v0.11.0` | The [Laravel Go integration](#laravel-go). |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.0.0` | Starts an isolated development server for tests. |
+| `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | An XChaCha20-Poly1305 keyring for `payload.Codec`. |
+| `go.durable-workflow.com/sdk/otel` | `v0.3.0` | Adapts an OpenTelemetry meter to `metrics.Recorder`. |
+| `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | The `workflowcheck` vet analyzer for replay-unsafe workflow code. |
+| `go.durable-workflow.com/sdk/integrations/laravel` | `v0.13.0` | The [Laravel Go integration](#laravel-go). |
 
 Payloads use the shared Avro `Value` format, so a Go worker exchanges inputs
 and results with PHP, Python and Rust workers. Structs encode as maps keyed by
@@ -72,10 +71,10 @@ their `json` struct tags, with the same field rules as `encoding/json`.
 
 ## Install {#install}
 
-Install the published preview from your Go module:
+Install the published release from your Go module:
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.35.0
+%%artifact.goGetCommand%%
 ```
 
 ## Run your first workflow {#run-from-source}
@@ -95,16 +94,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 In a second terminal, open an empty directory. Replace `PORT` with the port announced by the Server and `/path/to/workdir` with the directory printed in the first terminal:
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.35.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v1.0.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.35.0
+go get %%artifact.goModulePin%%
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 The example registers a Go worker, starts a run, completes its workflow task
 and prints `Hello, Durable Workflow!`.
 
-The [repository quickstart](https://github.com/durable-workflow/sdk-go/tree/v0.35.0#run-your-first-workflow) also shows how to run the example from a checkout.
+The [repository quickstart](https://github.com/durable-workflow/sdk-go/tree/v1.0.0#run-your-first-workflow) also shows how to run the example from a checkout.
 
 ## Name workflows and activities {#typed-references}
 
@@ -730,6 +729,14 @@ that already closed is refused with a `*client.Error` whose `Code` is
   stays available to `errors.Is` and `errors.As` in the process.
   `NonRetryable` is honored anywhere in a wrap chain. Other errors are
   reported with the type `GoActivityFailure`.
+- **Failure causes.** Set a `*dw.FailureCause` as the `Cause` of the
+  `ApplicationError` an activity returns, and chain more causes through its
+  own `Cause`, immediate cause first. The worker sends them only when the
+  Server advertises the activity failure cause chain, and never with a payload
+  protector. Causes are descriptive: they never change the reported type,
+  message, details or retry decision. A run that recorded causes exports only
+  as a portable history envelope: `client.Handle.ExportPortableHistory`
+  returns it, verified, for `worker.ReplayExport`.
 - **Activity outcomes.** In workflow code, use `errors.As` to read a recorded terminal failure or timeout as `*dw.ActivityError`. For an application failure, `Cause` contains the portable type, message, retry flag and decoded details, and `Causes` lists the recorded portable causes (`Type` and `Message`), starting with the immediate cause. A timeout has a `TimeoutKind` and a `TimeoutMessage` and a nil `Cause`. `TimeoutKind` is a `dw.TimeoutKind`, such as `dw.TimeoutStartToClose`, `dw.TimeoutScheduleToStart`, `dw.TimeoutScheduleToClose` or `dw.TimeoutHeartbeat`. Use `errors.As` with an `*dw.ApplicationError` target for an application failure, or `dw.IsApplicationErrorType(err, "CardDeclined")` to match its type.
 - **Child workflow outcomes.** A child that closed without completing returns
   `*dw.ChildWorkflowError` with the child's `WorkflowType`, `InstanceID`,
@@ -793,7 +800,7 @@ w := worker.New(&registry, worker.Config{
 })
 ```
 
-- **Keys.** The `payloadcrypto` module (`v0.1.0`) provides an
+- **Keys.** The `payloadcrypto` module (`v0.3.0`) provides an
   XChaCha20-Poly1305 `Keyring`. Each `payloadcrypto.Key` has a stable `ID`
   (1 to 128 letters, digits, `.`, `_`, `:` or `-`) and 32 key `Bytes` from
   your secret storage. `NewKeyring(writerID, keys)` seals new values with the
@@ -917,7 +924,7 @@ control label cardinality. Leave `Metrics` nil to disable recording. The
 `metrics.WorkerTasks`. Embed `metrics.NoopRecorder` to implement only the
 methods you need. A recorder must be safe for concurrent use.
 
-The `otel` module (`v0.1.0`) reports the same instruments to an
+The `otel` module (`v0.3.0`) reports the same instruments to an
 OpenTelemetry meter:
 
 ```go
@@ -995,9 +1002,9 @@ far. Give each parallel test its own `Registry`.
 
 ## Test with a development server {#testing}
 
-The `workflowtest` module (`v0.2.0`) starts an isolated `dw` development
+The `workflowtest` module (`v1.0.0`) starts an isolated `dw` development
 server for each test, with a free loopback port, its own SQLite data and a
-fresh token. It downloads and verifies the pinned CLI 2.17.0 on first use,
+fresh token. It downloads and verifies the pinned CLI 2.17.1 on first use,
 whose server embeds Native Server 3.53.0:
 
 ```go
@@ -1010,12 +1017,12 @@ export for `worker.ReplayExport`.
 
 ## Check workflow code with workflowcheck {#workflowcheck}
 
-The `analyzer` module (`v0.1.0`) provides `workflowcheck`, a `go vet`
+The `analyzer` module (`v0.2.0`) provides `workflowcheck`, a `go vet`
 analyzer for replay-unsafe workflow code. Build it, then run it on your
 workflow packages:
 
 ```sh
-go install go.durable-workflow.com/sdk/analyzer/cmd/workflowcheck@v0.1.0
+go install go.durable-workflow.com/sdk/analyzer/cmd/workflowcheck@v0.2.0
 go vet -vettool="$(go env GOPATH)/bin/workflowcheck" ./workflows/...
 ```
 
@@ -1031,9 +1038,9 @@ dispatch or another package still needs review and replay tests.
 
 ## API stability {#api-stability}
 
-The API is frozen for v1. Exported identifiers keep their meaning, except
-those whose documentation has an `Experimental:` paragraph, which can change
-in a minor release:
+The Go SDK follows semantic versioning. In v1, exported identifiers keep their
+meaning, except those whose documentation has an `Experimental:` paragraph,
+which can change in a minor release:
 
 - the `worker/interop` package
 - `workflow.ErrSelectionLost`
@@ -1045,12 +1052,12 @@ form and a `WithOptions` form. Durations are `time.Duration`. Server values
 from a closed set are typed strings with constants: `dw.RunStatus`,
 `dw.ClosedReason` and `dw.TimeoutKind`. `metrics.Recorder` and
 `payload.Protector` won't gain methods; later capabilities arrive as optional
-interfaces. [Upgrading to v1](https://github.com/durable-workflow/sdk-go/blob/v0.35.0/docs/upgrading-to-v1.md)
+interfaces. [Upgrading to v1](https://github.com/durable-workflow/sdk-go/blob/v1.0.0/docs/upgrading-to-v1.md)
 lists every change since v0.33.
 
 ## Not yet supported {#not-yet-supported}
 
-The preview does not yet provide:
+Version 1.0.0 does not yet provide:
 
 - parallel groups of child workflows, or mixed or nested groups.
   `workflow.Parallel` groups activities, timers or condition waits of one
@@ -1077,13 +1084,13 @@ branch.
 
 ## Laravel Go integration {#laravel-go}
 
-The [Laravel Go integration preview](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.11.0) connects a Laravel Go application to Durable Workflow. It requires Go 1.27 or later. Create an app, preview the installer's changes, then apply them.
+The [Laravel Go integration](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.13.0) connects a Laravel Go application to Durable Workflow. It requires Go 1.27 or later. Create an app, preview the installer's changes, then apply them.
 
 ```sh
 laravel new --go my-app
 cd my-app
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.11.0 --dry-run
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.11.0
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.13.0 --dry-run
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.13.0
 ```
 
 The installer registers the package and creates a `durable.Register` function for your workflows and activities. Add your handlers there and [configure the Laravel application database](https://laravel.com/go/docs/installation#databases-and-migrations). Start the local Durable Workflow Server in one terminal.
@@ -1098,9 +1105,9 @@ Start Laravel from the application directory in a second terminal.
 laravel dev
 ```
 
-The integration reads the [shared SDK environment variables](./sdk-environment.md). Laravel starts the worker and reloads it when Go source changes. At shutdown the worker stops polling and gives work in progress time to finish. The default task queue is `default`. For local credentials, custom bootstraps and request handlers, see the [manual setup](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.11.0/integrations/laravel#manual-setup) and the [approval example](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.11.0/integrations/laravel/examples/approval).
+The integration reads the [shared SDK environment variables](./sdk-environment.md). Laravel starts the worker and reloads it when Go source changes. At shutdown the worker stops polling and gives work in progress time to finish. The default task queue is `default`. For local credentials, custom bootstraps and request handlers, see the [manual setup](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.13.0/integrations/laravel#manual-setup) and the [approval example](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.13.0/integrations/laravel/examples/approval).
 
-Use a signed signal link for an approval sent by email. Opening the link shows a confirmation form. Repeated submissions record one signal on the selected run. [Signed signal links](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.11.0/integrations/laravel/README.md#signed-signal-links)
+Use a signed signal link for an approval sent by email. Opening the link shows a confirmation form. Repeated submissions record one signal on the selected run. [Signed signal links](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.13.0/integrations/laravel/README.md#signed-signal-links)
 
 ## Further reading
 

@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
-title: Go SDK（预览版）
-description: 预览 Durable Workflow 的 Go SDK，了解其类型化的工作流、活动、信号、查询和更新 API，以及目前支持的功能。
+title: Go SDK
+description: 使用 Durable Workflow 的 Go SDK，了解其类型化的工作流、活动、信号、查询和更新 API，以及目前支持的功能。
 tags:
   - Go
   - SDK
@@ -15,13 +15,9 @@ keywords:
   - Go 工作流客户端
 ---
 
-# Go SDK（预览版） {#go-sdk-preview}
+# Go SDK {#go-sdk}
 
-:::caution 预览版
-
-Go SDK `v0.35.0` 是面向开发和评估的预览版。其 API 已为 v1 冻结：除标注为 `Experimental:` 的标识符外，后续版本将保持这些签名不变。[升级到 v1](https://github.com/durable-workflow/sdk-go/blob/v0.35.0/docs/upgrading-to-v1.md) 列出了自 v0.33 以来的变更。退出预览阶段的验证门槛已经达成：跨版本重放、完整的解码错误恢复流程，以及安装 SDK 后的工作器生命周期。请参阅[预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [v1 的剩余工作](https://github.com/durable-workflow/sdk-go/issues/245)。
-
-:::
+Go SDK `%%artifact.goModuleVersion%%` 是当前的稳定版本（[发布说明](%%artifact.goReleaseUrl%%)）。从 v0 升级？[升级到 v1](https://github.com/durable-workflow/sdk-go/blob/v1.0.0/docs/upgrading-to-v1.md) 列出了自 v0.33 以来的变更。
 
 Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的持久执行模型和公开协议。工作流代码就是普通的 Go 代码：一个输入结构体、一个结果、一个 `workflow.Context`，错误则返回给调用方。SDK 根据历史重放每个工作流任务，将其与已记录的命令逐一核对，并将偏差报告为类型化失败。
 
@@ -51,20 +47,20 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 
 | 模块 | 最新版本 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v0.2.0` | 为测试启动隔离的开发服务器。 |
-| `go.durable-workflow.com/sdk/payloadcrypto` | `v0.1.0` | 为 `payload.Codec` 提供基于 XChaCha20-Poly1305 的密钥环。 |
-| `go.durable-workflow.com/sdk/otel` | `v0.1.0` | 将 OpenTelemetry meter 适配为 `metrics.Recorder`。 |
-| `go.durable-workflow.com/sdk/analyzer` | `v0.1.0` | `workflowcheck` vet 分析器，用于发现不可安全重放的工作流代码。 |
-| `go.durable-workflow.com/sdk/integrations/laravel` | `v0.11.0` | [Laravel Go 集成](#laravel-go)。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.0.0` | 为测试启动隔离的开发服务器。 |
+| `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | 为 `payload.Codec` 提供基于 XChaCha20-Poly1305 的密钥环。 |
+| `go.durable-workflow.com/sdk/otel` | `v0.3.0` | 将 OpenTelemetry meter 适配为 `metrics.Recorder`。 |
+| `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | `workflowcheck` vet 分析器，用于发现不可安全重放的工作流代码。 |
+| `go.durable-workflow.com/sdk/integrations/laravel` | `v0.13.0` | [Laravel Go 集成](#laravel-go)。 |
 
 负载使用共享的 Avro `Value` 格式，因此 Go Worker 可以与 PHP、Python 和 Rust Worker 交换输入和结果。结构体编码为以其 `json` 结构体标签为键的映射，字段规则与 `encoding/json` 相同。`avro.Marshal`、`avro.Unmarshal` 和 `avro.ValueOf` 提供同样的映射。
 
 ## 安装 {#install}
 
-在 Go 模块中安装已发布的预览版：
+在 Go 模块中安装已发布的版本：
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.35.0
+%%artifact.goGetCommand%%
 ```
 
 ## 运行第一个工作流 {#run-from-source}
@@ -82,15 +78,15 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 在第二个终端中打开一个空目录。将 `PORT` 替换为服务器公布的端口，将 `/path/to/workdir` 替换为第一个终端中显示的目录：
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.35.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v1.0.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.35.0
+go get %%artifact.goModulePin%%
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 该示例注册一个 Go Worker，启动一次运行，完成其工作流任务，并输出 `Hello, Durable Workflow!`。
 
-[仓库快速入门](https://github.com/durable-workflow/sdk-go/tree/v0.35.0#run-your-first-workflow)也介绍了如何从本地克隆的仓库运行示例。
+[仓库快速入门](https://github.com/durable-workflow/sdk-go/tree/v1.0.0#run-your-first-workflow)也介绍了如何从本地克隆的仓库运行示例。
 
 ## 命名工作流和活动 {#typed-references}
 
@@ -546,6 +542,7 @@ receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplica
 ## 错误 {#errors}
 
 - **活动失败。** 返回 `*dw.ApplicationError` 可以控制失败如何跨越进程边界。它的 `Type`、`Message`、`NonRetryable` 标志和 `Details` 会报告给 Server，而 `Cause` 在进程内仍可供 `errors.Is` 和 `errors.As` 使用。`NonRetryable` 在包装链中的任何位置都会生效。其他错误以类型 `GoActivityFailure` 报告。
+- **失败原因。** 将 `*dw.FailureCause` 设为活动返回的 `ApplicationError` 的 `Cause`，并通过它自身的 `Cause` 串联更多原因，直接原因在前。只有当 Server 公布支持活动失败原因链时，Worker 才会发送这些原因，且设置了负载保护器时绝不发送。原因仅用于描述：它们绝不会改变报告的类型、消息、详情或重试决策。记录了原因的运行只能导出为可移植历史封装：`client.Handle.ExportPortableHistory` 会返回经过校验的封装，供 `worker.ReplayExport` 使用。
 - **活动结果。** 在工作流代码中，使用 `errors.As` 将已记录的最终失败或超时读取为 `*dw.ActivityError`。对于应用错误，`Cause` 包含可跨 SDK 传递的类型、消息、重试标志和解码后的详情，`Causes` 从直接原因开始列出已记录的可跨 SDK 传递的原因（`Type` 和 `Message`）。超时会记录 `TimeoutKind` 和 `TimeoutMessage`，且 `Cause` 为 `nil`。`TimeoutKind` 是 `dw.TimeoutKind`，例如 `dw.TimeoutStartToClose`、`dw.TimeoutScheduleToStart`、`dw.TimeoutScheduleToClose` 或 `dw.TimeoutHeartbeat`。要获取应用错误，请以 `*dw.ApplicationError` 为目标类型调用 `errors.As`，或使用 `dw.IsApplicationErrorType(err, "CardDeclined")` 匹配其类型。
 - **子工作流结果。** 未完成即关闭的子工作流会返回 `*dw.ChildWorkflowError`，其中包含子工作流的 `WorkflowType`、`InstanceID`、`RunID`、一个 `dw.ClosedReason`，以及子工作流记录了应用失败时位于 `Cause` 中的该失败。
 - **工作流错误。** 工作流返回的错误会使运行失败。包装链中最内层的 `*dw.ApplicationError` 提供该失败的类型、消息和详情，链中任何位置的 `NonRetryable` 决策都会保留。其他任何错误会以类型 `GoWorkflowFailure` 和错误文本使运行失败。panic 或重放不匹配会使工作流任务失败，而不会使运行失败：运行保持打开状态，修复后的 Worker 可以恢复它。在 v0.34.0 之前，除 `ApplicationError` 之外的返回错误只会使任务失败。
@@ -586,7 +583,7 @@ w := worker.New(&registry, worker.Config{
 })
 ```
 
-- **密钥。** `payloadcrypto` 模块（`v0.1.0`）提供基于 XChaCha20-Poly1305 的 `Keyring`。每个 `payloadcrypto.Key` 都有一个稳定的 `ID`（1 到 128 个字母、数字、`.`、`_`、`:` 或 `-`）和来自密钥存储的 32 字节密钥 `Bytes`。`NewKeyring(writerID, keys)` 使用写入密钥加密新值，并打开由密钥环中任一密钥加密的值。写入 ID 为空会生成只读密钥环。
+- **密钥。** `payloadcrypto` 模块（`v0.3.0`）提供基于 XChaCha20-Poly1305 的 `Keyring`。每个 `payloadcrypto.Key` 都有一个稳定的 `ID`（1 到 128 个字母、数字、`.`、`_`、`:` 或 `-`）和来自密钥存储的 32 字节密钥 `Bytes`。`NewKeyring(writerID, keys)` 使用写入密钥加密新值，并打开由密钥环中任一密钥加密的值。写入 ID 为空会生成只读密钥环。
 - **轮换。** 使用旧密钥和新的写入 ID 构建新的密钥环；只要仍有保留的历史使用旧密钥，就要保留这些密钥。
 - **迁移。** 在现有运行迁移到保护期间，`Codec.AllowPlainRead` 还会读取普通的 Avro 帧。设置了 `Protector` 时，写入始终受保护。
 - **自定义保护器。** `payload.Protector` 具有作用于 `avro.ProtectedValue` 帧的 `Seal` 和 `Open` 方法。`payload.Context` 将每个负载绑定到其命名空间和 `payload.Boundary`（例如 `payload.ActivityInput`），`Context.AssociatedData(keyID)` 返回经过认证的字节。失败可与 `payload.ErrKeyUnavailable`、`ErrAuthenticationFailed`、`ErrProtectionRequired` 及其他 `payload` 错误匹配。
@@ -657,7 +654,7 @@ if err := worker.ReplayDirectory(ctx, &registry, root.FS()); err != nil {
 
 路由是有界的模板，例如 `/workflows/{workflow_id}/runs/{run_id}`。请将任务队列名称的数量控制在有限范围内，以控制标签基数。将 `Metrics` 保留为 nil 即可禁用记录。`metrics` 包将这些名称导出为常量，例如 `metrics.WorkerTasks`。嵌入 `metrics.NoopRecorder` 即可只实现所需的方法。记录器必须能够安全地并发使用。
 
-`otel` 模块（`v0.1.0`）将相同的指标上报给 OpenTelemetry meter：
+`otel` 模块（`v0.3.0`）将相同的指标上报给 OpenTelemetry meter：
 
 ```go
 recorder, err := dwotel.NewRecorder(provider.Meter("durable-workflow"))
@@ -711,7 +708,7 @@ if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
 
 ## 使用开发服务器测试 {#testing}
 
-`workflowtest` 模块（`v0.2.0`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.17.0，其服务器内嵌 Native Server 3.53.0：
+`workflowtest` 模块（`v1.0.0`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.17.1，其服务器内嵌 Native Server 3.53.0：
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -722,10 +719,10 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 ## 使用 workflowcheck 检查工作流代码 {#workflowcheck}
 
-`analyzer` 模块（`v0.1.0`）提供 `workflowcheck`，这是一个用于发现不可安全重放的工作流代码的 `go vet` 分析器。构建它，然后在工作流包上运行：
+`analyzer` 模块（`v0.2.0`）提供 `workflowcheck`，这是一个用于发现不可安全重放的工作流代码的 `go vet` 分析器。构建它，然后在工作流包上运行：
 
 ```sh
-go install go.durable-workflow.com/sdk/analyzer/cmd/workflowcheck@v0.1.0
+go install go.durable-workflow.com/sdk/analyzer/cmd/workflowcheck@v0.2.0
 go vet -vettool="$(go env GOPATH)/bin/workflowcheck" ./workflows/...
 ```
 
@@ -733,18 +730,18 @@ go vet -vettool="$(go env GOPATH)/bin/workflowcheck" ./workflows/...
 
 ## API 稳定性 {#api-stability}
 
-API 已为 v1 冻结。导出的标识符保持其含义，但文档中带有 `Experimental:` 段落的标识符除外，它们可能在次版本中发生变化：
+Go SDK 遵循语义化版本。在 v1 中，导出的标识符保持其含义，但文档中带有 `Experimental:` 段落的标识符除外，它们可能在次版本中发生变化：
 
 - `worker/interop` 包
 - `workflow.ErrSelectionLost`
 - `worker.Config.StartWorkflowTrace` 和 `worker.WorkflowTrace`
 - `worker.ShapeMismatch.ConformanceReport` 和 `worker.ShapeMismatchReport`
 
-选项是一个结构体；通常不需要选项的操作同时提供简短形式和 `WithOptions` 形式。时长使用 `time.Duration`。来自封闭集合的 Server 值是带常量的类型化字符串：`dw.RunStatus`、`dw.ClosedReason` 和 `dw.TimeoutKind`。`metrics.Recorder` 和 `payload.Protector` 不会增加方法；后续能力将以可选接口的形式提供。[升级到 v1](https://github.com/durable-workflow/sdk-go/blob/v0.35.0/docs/upgrading-to-v1.md) 列出了自 v0.33 以来的所有变更。
+选项是一个结构体；通常不需要选项的操作同时提供简短形式和 `WithOptions` 形式。时长使用 `time.Duration`。来自封闭集合的 Server 值是带常量的类型化字符串：`dw.RunStatus`、`dw.ClosedReason` 和 `dw.TimeoutKind`。`metrics.Recorder` 和 `payload.Protector` 不会增加方法；后续能力将以可选接口的形式提供。[升级到 v1](https://github.com/durable-workflow/sdk-go/blob/v1.0.0/docs/upgrading-to-v1.md) 列出了自 v0.33 以来的所有变更。
 
 ## 尚不支持的功能 {#not-yet-supported}
 
-预览版尚未提供：
+1.0.0 版本尚未提供：
 
 - 子工作流的并行组，以及混合或嵌套的组。`workflow.Parallel` 对同一种类的活动、定时器或条件等待分组，`workflow.All` 对已准备好的活动或已准备好的定时器分组
 - 除在 `workflow.Select` 中让一个活动 future 与一个定时器 future 竞争之外的首个完成选择
@@ -762,13 +759,13 @@ API 已为 v1 冻结。导出的标识符保持其含义，但文档中带有 `E
 
 ## Laravel Go 集成 {#laravel-go}
 
-[Laravel Go 集成预览版](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.11.0)可将 Laravel Go 应用连接到 Durable Workflow。它需要 Go 1.27 或更高版本。创建应用后，先预览安装程序的更改，再应用这些更改。
+[Laravel Go 集成](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.13.0)可将 Laravel Go 应用连接到 Durable Workflow。它需要 Go 1.27 或更高版本。创建应用后，先预览安装程序的更改，再应用这些更改。
 
 ```sh
 laravel new --go my-app
 cd my-app
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.11.0 --dry-run
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.11.0
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.13.0 --dry-run
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.13.0
 ```
 
 安装程序会注册软件包并创建 `durable.Register` 函数，用来注册工作流和活动。请在此函数中添加处理程序，并[配置 Laravel 应用的数据库](https://laravel.com/go/docs/installation#databases-and-migrations)。在一个终端中启动本地 Durable Workflow Server。
@@ -783,9 +780,9 @@ dw server:start-dev
 laravel dev
 ```
 
-该集成读取[所有 SDK 共用的环境变量](./sdk-environment.md)。Laravel 会启动 Worker，并在 Go 源代码更改时重新加载。关闭时，Worker 会停止轮询，并留出时间让正在执行的任务完成。默认任务队列为 `default`。有关本地凭据、自定义启动配置和请求处理程序，请参阅[手动设置](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.11.0/integrations/laravel#manual-setup)和[审批示例](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.11.0/integrations/laravel/examples/approval)。
+该集成读取[所有 SDK 共用的环境变量](./sdk-environment.md)。Laravel 会启动 Worker，并在 Go 源代码更改时重新加载。关闭时，Worker 会停止轮询，并留出时间让正在执行的任务完成。默认任务队列为 `default`。有关本地凭据、自定义启动配置和请求处理程序，请参阅[手动设置](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.13.0/integrations/laravel#manual-setup)和[审批示例](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.13.0/integrations/laravel/examples/approval)。
 
-通过电子邮件发送审批请求时，可以使用签名信号链接。打开链接会显示确认表单。重复提交表单只会在选定的运行中记录一条信号。 [签名信号链接](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.11.0/integrations/laravel/README.md#signed-signal-links)
+通过电子邮件发送审批请求时，可以使用签名信号链接。打开链接会显示确认表单。重复提交表单只会在选定的运行中记录一条信号。 [签名信号链接](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.13.0/integrations/laravel/README.md#signed-signal-links)
 
 ## 延伸阅读 {#further-reading}
 

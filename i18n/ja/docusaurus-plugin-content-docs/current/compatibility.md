@@ -269,6 +269,7 @@ Workflow PHP パッケージは、業務ステートマシン API やネイテ�
 | CLI | `%%artifact.cliVersion%%` | `%%artifact.cliInstallerEnv%%` |
 | Workflow エンジン（組み込みライブラリ、凍結） | `%%artifact.workflowVersion%%` | `%%artifact.workflowComposerPackage%%` |
 | Waterline 運用ツール（組み込みパッケージ） | `%%artifact.waterlineVersion%%` | `%%artifact.waterlineComposerPackage%%` |
+| Go SDK | `%%artifact.goModuleVersion%%` | `%%artifact.goModulePin%%` |
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
@@ -295,11 +296,12 @@ PyPI は Python 配布版を `%%artifact.pythonRegistryVersion%%` と表示し�
 | クライアント | 製品系列 | コントロールプレーン | Worker 登録時の既定プロトコル |
 |--------|---------------|---------------|--------------------------------------|
 | CLI | `%%artifact.cliVersion%%` | `2` | 該当なし |
+| Go SDK | `%%artifact.goModuleVersion%%` | `2` | `1.20` |
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `2` | `1.20` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `2` | `1.20` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `2` | `1.20` |
 
-SDK は、互換性のある古い Server 向けに Worker プロトコル `1.19` を明示的に選ぶこともできます。協調的キャンセルには `1.20` が必要で、`1.19` を選ぶとその機能は利用できません。個々の操作は、文書化された最小プロトコルバージョンを使えます。登録時の既定値は、すべての Worker リクエストが `1.20` を送るという意味ではありません。
+PHP、Python、Rust の SDK は、互換性のある古い Server 向けに Worker プロトコル `1.19` を明示的に選ぶこともできます。Go SDK は常に `1.20` で登録します。協調的キャンセルには `1.20` が必要で、`1.19` を選ぶとその機能は利用できません。個々の操作は、文書化された最小プロトコルバージョンを使えます。登録時の既定値は、すべての Worker リクエストが `1.20` を送るという意味ではありません。
 
 現在の公開 Server は、上の規範役割表にある Worker プロトコルバージョンを通知します。同じメジャーで、通知したマイナー以下のリクエストヘッダーを受理し、通知バージョンを返します。ヘッダーの欠如・不正形式、異なるメジャー、Server より先の Worker マイナーは安全側に拒否します。CLI は `control_plane.version: "2"` を検証します。
 
@@ -344,7 +346,7 @@ SDK は Worker 登録前に検出結果を検証します。非互換 Server で
 
 - [Server の設定](/docs/polyglot/server): スタンドアロン Server のデプロイ
 - [Server API リファレンス](/docs/polyglot/server-api-reference): `GET /api/cluster/info` とプロトコルマニフェスト
-- [Go SDK（プレビュー）](/docs/polyglot/go) — Go クライアントと Worker、公開済みプレビュー `v0.35.0`. [プレビューの検証状況](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+- [Go SDK](/docs/polyglot/go): Go クライアントと Worker
 - [PHP SDK](/docs/polyglot/php): PHP クライアントと Worker
 - [Python SDK](/docs/polyglot/python): Python クライアントと Worker
 - [Rust SDK](/docs/polyglot/rust): Rust クライアントと Worker

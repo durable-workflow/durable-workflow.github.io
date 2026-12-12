@@ -12,6 +12,7 @@ const major = version => Number.parseInt(String(version).split('.')[0], 10);
 // Each installer line must resolve inside the selected stable major, so a new
 // major release cannot leave the published installer on an old line.
 const constraints = [
+  ['sdk-go', /'go\.durable-workflow\.com\/sdk@v(\d+)'/],
   ['sdk-php', /'durable-workflow\/sdk:\^(\d+)(?:\.\d+)*'/],
   ['workflow', /'durable-workflow\/workflow:\^(\d+)(?:\.\d+)*'/],
   ['waterline', /'durable-workflow\/waterline:\^(\d+)(?:\.\d+)*'/],

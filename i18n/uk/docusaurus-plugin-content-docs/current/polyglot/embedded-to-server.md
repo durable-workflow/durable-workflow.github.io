@@ -42,7 +42,7 @@ Workers вашого застосунку й далі відповідають �
 Зараз підтримується:
 
 - Запуск нових workflows через API площини керування Server або CLI.
-- Реєстрація Go (попередня версія), PHP, Python, Rust чи власних HTTP workers на Server.
+- Реєстрація Go, PHP, Python, Rust чи власних HTTP workers на Server.
 - Polling та завершення workflow й activity tasks через worker-протокол.
 - Імпорт допустимих exports історії embedded v2 у Server як стан workflow,
   керований Server.

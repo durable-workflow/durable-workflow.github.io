@@ -322,6 +322,7 @@ forward compatibility в документах стабільності паке�
 | CLI | `%%artifact.cliVersion%%` | `%%artifact.cliInstallerEnv%%` |
 | Рушій Workflow (вбудована бібліотека, заморожена) | `%%artifact.workflowVersion%%` | `%%artifact.workflowComposerPackage%%` |
 | Операторський Waterline (вбудований пакет) | `%%artifact.waterlineVersion%%` | `%%artifact.waterlineComposerPackage%%` |
+| Go SDK | `%%artifact.goModuleVersion%%` | `%%artifact.goModulePin%%` |
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
@@ -359,12 +360,14 @@ Protocol manifests runtime надають другу перевірку з ві�
 | Клієнт | Серія продукту | Площина керування | Стандартний протокол реєстрації worker |
 |--------|---------------|---------------|---------------------------------------|
 | CLI | `%%artifact.cliVersion%%` | `2` | не застосовується |
+| Go SDK | `%%artifact.goModuleVersion%%` | `2` | `1.20` |
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `2` | `1.20` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `2` | `1.20` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `2` | `1.20` |
 
-SDK також дозволяють явно вибрати worker-протокол `1.19` для сумісного
-старішого Server. Спільне скасування потребує `1.20`; вибір `1.19` не надає
+SDK для PHP, Python і Rust також дозволяють явно вибрати worker-протокол
+`1.19` для сумісного старішого Server. Go SDK завжди реєструється з `1.20`.
+Спільне скасування потребує `1.20`; вибір `1.19` не надає
 цієї можливості. Окремі операції можуть використовувати документовану
 мінімальну версію протоколу, тому стандарт реєстрації не означає, що кожен
 запит worker надсилає `1.20`.
@@ -446,7 +449,7 @@ Minor releases можуть додавати поля, маршрути, ком�
 
 - [Налаштування Server](/docs/polyglot/server) — розгортання окремого Server
 - [Довідник Server API](/docs/polyglot/server-api-reference) — `GET /api/cluster/info` та protocol manifests
-- [Go SDK (попередня версія)](/docs/polyglot/go) — Go-клієнт і worker, опублікована попередня версія `v0.35.0`. [Кваліфікація попередньої версії](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+- [Go SDK](/docs/polyglot/go) — Go-клієнт і worker
 - [PHP SDK](/docs/polyglot/php) — PHP-клієнт і worker
 - [Python SDK](/docs/polyglot/python) — Python-клієнт і worker
 - [Rust SDK](/docs/polyglot/rust) — Rust-клієнт і worker
