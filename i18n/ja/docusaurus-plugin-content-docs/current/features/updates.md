@@ -210,7 +210,7 @@ $result->updateId();          // The original update on every matching retry
 
 1つのキーは1つの論理操作に使い、その引数は決して変更しないでください。新しい操作には新しいキーを使います。キー付きの更新が拒否されたことを確認した後も同様です。Workflow 2.18.0 および native Server 3.9.0 より前のリリースは意図を比較しません。そこでは、異なる引数や別の更新名で再利用したキーは、最初の更新の確認記録を返します。
 
-サービスモードのクライアントは、キーを本文の `request_id` として送ります。Native Server 3.9.2 以降は同じ規則を適用し、一部のレガシーキーに対して `request_id_ambiguous` による拒否を追加します。HTTP 契約と PHP、Python、Rust、CLI の呼び出しは、[シグナルと更新のコマンドキー](/docs/polyglot/server-api-reference#command-keys)を参照してください。
+サービスモードのクライアントは、キーを本文の `request_id` として送ります。Native Server 3.9.2 以降は同じ規則を適用し、一部のレガシーキーに対して `request_id_ambiguous` による拒否を追加します。HTTP 契約と Go、PHP、Python、Rust、CLI の呼び出しは、[シグナルと更新のコマンドキー](/docs/polyglot/server-api-reference#command-keys)を参照してください。
 
 確認記録の復旧はコマンド、更新、履歴の保持に依存します。保持期間の処理で実行の詳細が削除されると、そのキーも一緒に削除され、後でそのキーを使ったリクエストは新しいコマンドとして受理されます。アプリに依存しない重複排除期間を保証するものではありません。[履歴保持](../configuration/pruning-workflows.md)を確認し、必要な期間は業務台帳を保持します。証拠がなければ結果は不明のままです。
 

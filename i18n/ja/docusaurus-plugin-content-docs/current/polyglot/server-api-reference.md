@@ -369,12 +369,13 @@ Server は協調的な `request-cancellation` ルートも提供します。時�
 
 | クライアント | キーの指定 | 拒否 |
 | --- | --- | --- |
+| Go SDK v0.33.1（プレビュー） | `client.SignalWithRequestID()` と `client.PrepareSignal()` はキーを受け取り、`client.Signal()` はキーを送らない。`client.StartUpdate()` と `client.PrepareUpdate()` では `UpdateOptions.RequestID`。指定しない場合、`StartUpdate()` は呼び出しごとに `sdk-go-update-…` のキーを1つ生成。 | `Code` が `request_id_conflict` または `request_id_ambiguous` の `*client.Error`。`*client.UpdateRequestError` は更新の `RequestID` を保持する |
 | PHP SDK 3.17.0+ | `Client::signalWorkflow()`、`updateWorkflow()`、`updateWorkflowReceipt()`、またはハンドルの `signal()` と `update()` の `requestId` 引数。指定しない場合は呼び出しごとに `sdk-php-signal-…` または `sdk-php-update-…` のキーを1つ生成。 | `SignalFailed` または `UpdateFailed`: `conflict()` と `retainedCommandId()` を伴う `isRequestIdConflict()`。PHP SDK 3.21.0 からは `isRequestIdAmbiguous()` |
 | Python SDK 2.19.1+ | `Client.signal_workflow()`、`update_workflow()`、`handle.signal()`、`handle.update()` の `request_id=`。指定しない場合は呼び出しごとに `sdk-python-signal-…` または `sdk-python-update-…` のキーを1つ生成。 | `reason` が `request_id_conflict` または `request_id_ambiguous` の `SignalFailed` または `UpdateFailed`。`request_id` と `details` を含む |
 | Rust SDK 4.20.0+ | `Client::signal_workflow_with_request_id()`、`update_workflow()`、`update_workflow_receipt()` と、対応する `WorkflowHandle` のメソッド。`Client::generate_signal_request_id()` と `generate_update_request_id()` は事前にキーを返す。 | `Error::request_id_conflict()` と `Error::request_id_ambiguous()` |
 | CLI 2.11.0+ | `workflow:signal` と `workflow:update` の `--request-id`。指定しない場合は呼び出しごとに `cli-signal-…` または `cli-update-…` のキーを1つ生成。 | `request_id_conflict` は終了コード `9`、`request_id_ambiguous` は `10` |
 
-PHP、Rust、CLI は、各シグナルや更新を一度だけ送り、自動で再送することはありません。Python のトランスポート再試行ポリシーは同じキーで再送します。生成されたキーはその呼び出しの中にしか存在しないため、プロセスの再起動後も再試行を続ける必要がある場合は、自分のキーを保存してください。再試行は同じキーと同じ入力で行います。
+Go、PHP、Rust、CLI は、各シグナルや更新を一度だけ送り、自動で再送することはありません。Python のトランスポート再試行ポリシーは同じキーで再送します。生成されたキーはその呼び出しの中にしか存在しないため、プロセスの再起動後も再試行を続ける必要がある場合は、自分のキーを保存してください。再試行は同じキーと同じ入力で行います。
 
 ```php
 use DurableWorkflow\Exception\SignalFailed;

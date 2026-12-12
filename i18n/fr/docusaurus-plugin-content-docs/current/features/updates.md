@@ -254,7 +254,7 @@ Les clients en mode service envoient la clé dans la propriété `request_id` du
 corps. Server natif 3.9.2 et les versions ultérieures appliquent les mêmes règles
 et ajoutent un refus `request_id_ambiguous` pour certaines anciennes clés.
 Consultez les [clés de commande des signaux et des mises à jour](/docs/polyglot/server-api-reference#command-keys)
-pour le contrat HTTP et les appels PHP, Python, Rust et CLI.
+pour le contrat HTTP et les appels Go, PHP, Python, Rust et CLI.
 
 La récupération des reçus dépend de la conservation des commandes, mises à jour
 et historiques. Lorsque la rétention purge les détails d’une exécution, ses clés

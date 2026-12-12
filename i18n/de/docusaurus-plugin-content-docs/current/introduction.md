@@ -38,7 +38,7 @@ Alle drei sind offizielle Implementierungen derselben öffentlichen Dienstschnit
 
 ## Einen ersten Workflow abschließen {#your-first-completed-workflow}
 
-Der [Schnellstart](/docs/quickstart/) nennt zuerst Ziel, Laufzeitumgebung, Voraussetzungen, Zeitbedarf und erwartetes Ergebnis. PHP, Python und Rust stehen gleichberechtigt zur Wahl. Es wird jeweils nur ein ausführbarer Sprachpfad angezeigt. Der lokale, selbst betriebene Weg verwendet veröffentlichte Pakete und Images ohne Quellcode-Checkout.
+Der [Schnellstart](/docs/quickstart/) nennt zuerst Ziel, Laufzeitumgebung, Voraussetzungen, Zeitbedarf und erwartetes Ergebnis. Go (Vorschau), PHP, Python und Rust stehen gleichberechtigt zur Wahl. Es wird jeweils nur ein ausführbarer Sprachpfad angezeigt. Der lokale, selbst betriebene Weg verwendet veröffentlichte Pakete und Images ohne Quellcode-Checkout.
 
 ## Die Bestandteile des Dienstmodus {#how-service-mode-fits-together}
 

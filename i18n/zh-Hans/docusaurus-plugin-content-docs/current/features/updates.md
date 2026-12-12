@@ -210,7 +210,7 @@ $result->updateId();          // The original update on every matching retry
 
 一个键只用于一个逻辑操作，且绝不要更改其参数。新操作请使用新键，包括在确认某个带键更新已被拒绝之后。Workflow 2.18.0 和原生 Server 3.9.0 之前的版本不比较意图：在这些版本中，以不同参数或其他更新名称复用的键会返回第一个更新的回执。
 
-服务模式客户端将该键作为请求体中的 `request_id` 发送。原生 Server 3.9.2 及更高版本应用相同的规则，并针对部分旧版键增加 `request_id_ambiguous` 拒绝。HTTP 契约以及 PHP、Python、Rust 和 CLI 调用方式见[信号与更新命令键](/docs/polyglot/server-api-reference#command-keys)。
+服务模式客户端将该键作为请求体中的 `request_id` 发送。原生 Server 3.9.2 及更高版本应用相同的规则，并针对部分旧版键增加 `request_id_ambiguous` 拒绝。HTTP 契约以及 Go、PHP、Python、Rust 和 CLI 调用方式见[信号与更新命令键](/docs/polyglot/server-api-reference#command-keys)。
 
 回执恢复依赖保留的命令、更新和历史记录。当保留策略清理某个运行的详细信息时，其中的键也随之移除，之后使用该键的请求会作为新命令被接收。本页不承诺独立于应用的去重有效期。请审查[历史保留](../configuration/pruning-workflows.md)，并按应用要求保留业务账本。缺失证据意味着结果仍未知。
 

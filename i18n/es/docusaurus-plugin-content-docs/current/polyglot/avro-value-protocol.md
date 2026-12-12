@@ -16,7 +16,7 @@ sus propios esquemas Avro y la plataforma no necesita un registro de esquemas en
 La unión de valores tiene ramas con nombres distintos para nulo, booleano,
 entero de 64 bits con signo, double finito, bytes, cadena UTF-8, lista y mapa con
 claves de cadena. Así se distingue `7` de `7.0`, el texto de los bytes y las
-listas de los mapas en PHP, Python y Rust.
+listas de los mapas en Go, PHP, Python y Rust.
 
 ## Trama de transmisión {#wire-frame}
 

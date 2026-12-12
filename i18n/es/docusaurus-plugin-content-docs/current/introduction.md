@@ -58,7 +58,7 @@ qué funciones admiten y dónde difieren sus interfaces.
 ## Tu primer workflow completado {#your-first-completed-workflow}
 
 La [Guía de inicio rápido](/docs/quickstart/) indica el objetivo, la elección
-del entorno, los requisitos, el tiempo estimado y el resultado esperado. Puedes seguir una ruta de PHP, Python o Rust. La ruta local usa artefactos
+del entorno, los requisitos, el tiempo estimado y el resultado esperado. Puedes seguir una ruta de Go (versión preliminar), PHP, Python o Rust. La ruta local usa artefactos
 publicados sin descargar el código fuente.
 
 ## Cómo encajan las piezas del modo servicio {#how-service-mode-fits-together}

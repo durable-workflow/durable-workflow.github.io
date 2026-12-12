@@ -47,7 +47,7 @@ Ce guide décrit une migration auto-hébergée.
 Les opérations suivantes sont prises en charge :
 
 - Démarrer de nouveaux workflows via l’API du plan de contrôle Server ou la CLI.
-- Enregistrer des workers PHP, Python, Rust ou HTTP personnalisés auprès du serveur.
+- Enregistrer des workers Go (préversion), PHP, Python, Rust ou HTTP personnalisés auprès du serveur.
 - Interroger et terminer les tâches de workflow et d’activité via le protocole worker.
 - Importer des bundles d’export d’historique embarqué v2 admissibles comme état
   de workflow géré par Server.

@@ -38,7 +38,7 @@ Durable Workflow 2.0 将工作流的状态和历史保存在短生命周期的�
 
 ## 完成第一个工作流 {#your-first-completed-workflow}
 
-[快速开始](/docs/quickstart/)先说明目标、运行时选择、前提条件、所需时间和预期结果。PHP、Python 和 Rust 都有完整可执行的路径，每次只显示你选择的语言。
+[快速开始](/docs/quickstart/)先说明目标、运行时选择、前提条件、所需时间和预期结果。Go（预览版）、PHP、Python 和 Rust 都有完整可执行的路径，每次只显示你选择的语言。
 
 ## 服务模式的组成 {#how-service-mode-fits-together}
 

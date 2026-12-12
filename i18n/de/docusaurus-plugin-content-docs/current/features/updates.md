@@ -275,7 +275,7 @@ anderen Updatenamen wiederverwendet wird, den Beleg des ersten Updates.
 Clients im Service-Modus senden den Schlüssel als `request_id` im Body. Native
 Server 3.9.2 und neuer wenden dieselben Regeln an und ergänzen für einige
 Legacy-Schlüssel eine Ablehnung `request_id_ambiguous`. Den HTTP-Vertrag und die
-Aufrufe für PHP, Python, Rust und die CLI beschreibt
+Aufrufe für Go, PHP, Python, Rust und die CLI beschreibt
 [Befehlsschlüssel für Signale und Updates](/docs/polyglot/server-api-reference#command-keys).
 
 Die Wiederherstellung von Belegen hängt von aufbewahrten Befehls-, Update- und

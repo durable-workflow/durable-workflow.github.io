@@ -16,7 +16,7 @@ schémas Avro et la plateforme ne nécessite aucun registre de schémas réseau.
 L'union des valeurs possède des branches nommées distinctes pour null, les
 booléens, les entiers signés sur 64 bits, les doubles finis, les octets, les
 chaînes UTF-8, les listes et les tables à clés de type chaîne. Ainsi, `7` reste
-distinct de `7.0`, le texte des octets et les listes des tables en PHP, Python et Rust.
+distinct de `7.0`, le texte des octets et les listes des tables en Go, PHP, Python et Rust.
 
 ## Trame de transport {#wire-frame}
 

@@ -124,7 +124,7 @@ und [Ausführungsgarantien und Idempotenz](./execution-guarantees.md).
 
 ## Eine Grenze über alle SDKs hinweg {#one-boundary-across-every-sdk}
 
-Dasselbe Design gilt für Worker in PHP, Python und Rust:
+Dasselbe Design gilt für Worker in Go, PHP, Python und Rust:
 
 1. Halten Sie die Orchestrierung Replay-sicher: Geben Sie bei gleicher Eingabe und gleichem Verlauf dieselben dauerhaften Befehle aus.
 2. Platzieren Sie Netzwerkaufrufe, Uhren, Zufall und veränderlichen externen Zustand hinter einer Aktivitätsgrenze.

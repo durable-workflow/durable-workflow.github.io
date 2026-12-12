@@ -151,7 +151,7 @@ então um link alterado ou expirado recebe `403`.
   implantar código de workflow alterado.
 - **Padrões inbox e outbox**. Fluxos de mensagens levam mensagens recebidas em ordem, e efeitos
   colaterais são gravados uma única vez.
-- **Workers poliglotas**. O mesmo workflow pode chamar atividades escritas em PHP, Python ou
+- **Workers poliglotas**. O mesmo workflow pode chamar atividades escritas em Go, PHP, Python ou
   Rust, porque os payloads usam um único esquema de valores Avro.
   execução, seu histórico e suas falhas.
 

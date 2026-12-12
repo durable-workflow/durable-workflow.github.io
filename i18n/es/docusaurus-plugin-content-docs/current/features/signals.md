@@ -276,7 +276,7 @@ if ($result->requestIdConflict()) {
 
 Antes de actualizar, aplica la migración `intent_digest` de Workflow y, después, drena y actualiza a la vez todos los procesos que escriben en la base de datos embebida. Las versiones anteriores no comparan la intención: en ellas, una clave de señal repetida registra una segunda señal.
 
-Los clientes en modo servicio envían la clave como `request_id` en el cuerpo. El Server nativo 3.9.2 y posteriores aplican las mismas reglas y añaden un rechazo `request_id_ambiguous` para algunas claves heredadas. Consulta [claves de comando de señales y actualizaciones](/docs/polyglot/server-api-reference#command-keys) para el contrato HTTP y las llamadas de PHP, Python, Rust y la CLI.
+Los clientes en modo servicio envían la clave como `request_id` en el cuerpo. El Server nativo 3.9.2 y posteriores aplican las mismas reglas y añaden un rechazo `request_id_ambiguous` para algunas claves heredadas. Consulta [claves de comando de señales y actualizaciones](/docs/polyglot/server-api-reference#command-keys) para el contrato HTTP y las llamadas de Go, PHP, Python, Rust y la CLI.
 
 Una clave de comando admite la señal una sola vez. No hace que las actividades que desencadena la señal se ejecuten exactamente una vez. Consulta [recuperar un comando incierto](./updates.md#recover-after-an-uncertain-response) para inspeccionar actualizaciones conservadas y conciliar desde la aplicación.
 

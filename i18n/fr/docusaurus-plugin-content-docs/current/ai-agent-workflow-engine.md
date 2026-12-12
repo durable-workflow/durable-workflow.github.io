@@ -36,7 +36,7 @@ protocole publiés.
 | Étape | Interface publique lisible par machine | Décision ou preuve de l’agent |
 | --- | --- | --- |
 | **Découvrir** | `GET /api/cluster/info` ; [index des capacités 2.0](/docs/capabilities/) ; [catalogue des spécifications de protocole](/docs/platform-protocol-specs/) ; `dw schema:list --output=json` ; `llms-2.0.txt` et `llms-full-2.0.txt` figés sur cette version | Sélectionner la documentation 2.0, vérifier la combinaison exacte d’artefacts, protocole, codec et capacités, puis découvrir les interfaces prises en charge pour les workflows, workers, espaces de noms, files et schémas avant d’agir. |
-| **Modifier** | Routes Server de démarrage, signal et mise à jour ; clients SDK PHP, Python et Rust ; commandes JSON `dw workflow:start`, `workflow:signal` et `workflow:update` ; MCP `list_workflows` et `start_workflow` lorsqu’une application les expose | Effectuer une modification bornée du code ou de l’exploitation avec un type stable, une identité de workflow/exécution, un espace de noms, une file de tâches, une enveloppe d’entrée et un choix d’idempotence. |
+| **Modifier** | Routes Server de démarrage, signal et mise à jour ; clients SDK Go (préversion), PHP, Python et Rust ; commandes JSON `dw workflow:start`, `workflow:signal` et `workflow:update` ; MCP `list_workflows` et `start_workflow` lorsqu’une application les expose | Effectuer une modification bornée du code ou de l’exploitation avec un type stable, une identité de workflow/exécution, un espace de noms, une file de tâches, une enveloppe d’entrée et un choix d’idempotence. |
 | **Exécuter** | Points de terminaison de description, résultat et historique ; handles SDK ; JSON CLI `workflow:describe`, `workflow:result` et `workflow:history` ; outils MCP de résultat et d’historique | Observer un état nommé et un résultat typé pour l’exécution sélectionnée, sans déduire la réussite de la fin d’un processus ou du texte des journaux. |
 | **Diagnostiquer** | JSON de `dw doctor`, `server:info`, `debug workflow`, des files de tâches et workers ; échecs typés de relecture/historique ; `/api/cluster/info` ; export de l’exécution sélectionnée Waterline | Distinguer les échecs de code ou de relecture des causes liées aux workers absents ou incompatibles, à l’admission dans la file, aux délais, à l’authentification, au codec ou à la santé du runtime grâce aux champs nommés. |
 | **Réparer** | Opérations Server/CLI de réparation, nouvelle tentative, annulation, arrêt forcé, archivage, drainage/reprise d’identifiant de build et routage de compatibilité ; enveloppe de mutation sûre MCP `repair_workflow` | Appliquer uniquement une mutation autorisée et limitée à son périmètre. Relancer ensuite la découverte et l’observation d’exécution pour vérifier l’état, l’historique, la santé des workers/files, les métadonnées de compatibilité et la disparition ou transition attendue de l’échec diagnostiqué. |
@@ -119,7 +119,7 @@ le fait que les deux produits implémentent une exécution durable par relecture
 
 - des opérateurs autonomes ou humains ont besoin de découverte structurée,
   diagnostics typés, mutations sûres et vérification après modification
-- le code de workflow et d’application PHP, Python et Rust doit partager un
+- le code de workflow et d’application Go (préversion), PHP, Python et Rust doit partager un
   modèle d’exécution durable et un contrat de codec
 - l’équipe veut auto-héberger le Server autonome ;
 - l’équipe peut vérifier ses versions minimales et capacités requises dans les

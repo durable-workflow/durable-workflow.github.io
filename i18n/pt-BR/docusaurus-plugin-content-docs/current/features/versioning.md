@@ -93,7 +93,7 @@ O roteamento seguro para uma substituição também exige a [capacidade de valid
 
 ## Evoluir argumentos e resultados de atividades {#evolving-activity-arguments-and-results}
 
-Uma atividade tem dois contratos armazenados: os argumentos registrados no agendamento e o resultado registrado na conclusão. Um deploy não migra nenhum deles. Isso vale para PHP incorporado e para workers em modo serviço com os SDKs de PHP, Python e Rust.
+Uma atividade tem dois contratos armazenados: os argumentos registrados no agendamento e o resultado registrado na conclusão. Um deploy não migra nenhum deles. Isso vale para PHP incorporado e para workers em modo serviço com os SDKs de Go, PHP, Python e Rust.
 
 Uma tentativa pendente ou repetida recebe os argumentos originais registrados. Ela executa a implementação selecionada pelo registro do worker e pela política de roteamento de builds, que ainda pode ser uma build anterior. Publicar uma nova implementação não garante que todas as tentativas a utilizem nem atualiza os argumentos na fila.
 

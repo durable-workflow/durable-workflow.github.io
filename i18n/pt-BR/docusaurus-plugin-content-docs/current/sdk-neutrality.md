@@ -48,7 +48,7 @@ são públicas e *como* podem mudar) e ao catálogo de
 [Especificações de protocolos da plataforma](/docs/platform-protocol-specs)
 (que define *onde* está a especificação normativa de cada interface).
 Ele define *qual formato* essas especificações podem ter para que um futuro
-SDK fora do conjunto atual PHP, Python e Rust possa implementá-las sem
+SDK fora do conjunto atual Go, PHP, Python e Rust possa implementá-las sem
 exigir um redesenho do protocolo.
 
 ## Por que este contrato existe {#why-this-exists}

@@ -29,7 +29,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 上流のアーキテクチャガイドは [`sdk-neutrality.md`](https://github.com/durable-workflow/workflow/blob/main/docs/architecture/sdk-neutrality.md) です。利用可能な機械可読の規範は、このサイトの [`/sdk-neutrality-contract.json`](/sdk-neutrality-contract.json) に、スキーマ ID `durable-workflow.v2.sdk-neutrality.contract` として公開されています。プロトコルと SDK の対応範囲の規範は、Workflow Composer パッケージの `resources/sdk-neutrality-contract.json` にある JSON です。公開ミラーは、そのファイルとバイト単位で一致します。スタンドアロン Durable Workflow Server は、パッケージの基本マニフェストを `GET /api/cluster/info` の `sdk_neutrality_contract` に再公開します。このページと公開 JSON 契約が食い違う場合は JSON 契約が優先し、食い違いはドキュメントのバグです。
 
-この契約は、*どの*インターフェースが公開で*どのように*変更できるかを定める[バージョン互換性](/docs/compatibility)の規範と、各インターフェースの規範仕様が*どこに*あるかを示す[プラットフォームプロトコル仕様](/docs/platform-protocol-specs)カタログに従います。現在の PHP、Python、Rust 以外の将来の SDK が、プロトコル再設計なしで対象にできるよう、仕様が*どのような形*を取れるかを定めます。
+この契約は、*どの*インターフェースが公開で*どのように*変更できるかを定める[バージョン互換性](/docs/compatibility)の規範と、各インターフェースの規範仕様が*どこに*あるかを示す[プラットフォームプロトコル仕様](/docs/platform-protocol-specs)カタログに従います。現在の Go、PHP、Python、Rust 以外の将来の SDK が、プロトコル再設計なしで対象にできるよう、仕様が*どのような形*を取れるかを定めます。
 
 ## この契約が必要な理由 {#why-this-exists}
 

@@ -556,6 +556,7 @@ or (vector(0) and on() up{job="durable-workflow-server"} == 1)
 
 | SDK | Worker プロセスの終了 |
 | --- | --- |
+| Go（プレビュー） | `signal.NotifyContext(ctx, syscall.SIGTERM)` から得たコンテキストを `Worker.Run(ctx)` に渡し、戻るまで待ちます。Worker はポーリングを停止し、実行中のアクティビティに `ShutdownTimeout`（既定は 20 秒）の猶予を与えてから `worker.ErrWorkerShutdown` でキャンセルし、それらの報告を待ってから登録を解除します。[Go SDK の Worker](/docs/polyglot/go/#worker)を参照してください。 |
 | PHP | `pcntl` をインストールし、管理対象の `Worker::run()` ループを使います。シグナルハンドラーが終了を要求し、実行中の同期タスクが区切りに達してから、管理対象の後処理と登録解除を行います。`tick()` を呼ぶ独自ループには、このライフサイクルはありません。[PHP の正常終了](https://php.durable-workflow.com/operate/graceful-shutdown/)を参照してください。 |
 | Python | `SIGTERM` を同じ Worker の終了処理につなぎ、`Worker.stop()` と実行タスクの両方を await します。`shutdown_timeout` を明示的に設定してください。受け入れ済み処理は、この共通ドレイン期限を使います。await のキャンセルでは、実行中の同期スレッドを強制停止できません。停止を確認できない場合はエラーのままです。[プロセス分離とシグナル設定の例](https://python.durable-workflow.com/guides/separate-workers/)と[ライフサイクル契約](https://python.durable-workflow.com/reference/worker/)を使ってください。 |
 | Rust | Unix の `SIGTERM` で完了する future を `Worker::run_until(...)` に渡し、その結果を await します。Ctrl-C だけを待つ future は Pod の終了シグナルを扱いません。非同期ハンドラーは実行権を譲る必要があり、ブロッキング処理には別の上限を設けます。[Worker::run_until](https://rust.durable-workflow.com/durable_workflow/struct.Worker.html#method.run_until)を参照してください。 |

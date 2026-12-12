@@ -85,7 +85,7 @@ Server 任务的具体 `failure_reason` 为 `workflow_entry_arguments_mismatch`�
 
 ## 演进活动参数和结果 {#evolving-activity-arguments-and-results}
 
-活动有两个已存储的契约：调度时记录的参数，以及完成时记录的结果。部署不会迁移其中任何一项。这同样适用于嵌入式 PHP，以及使用 PHP、Python 和 Rust SDK 的服务模式 Worker。
+活动有两个已存储的契约：调度时记录的参数，以及完成时记录的结果。部署不会迁移其中任何一项。这同样适用于嵌入式 PHP，以及使用 Go、PHP、Python 和 Rust SDK 的服务模式 Worker。
 
 尚未执行的尝试或重试会收到最初调度时记录的参数。实际执行的活动实现由 Worker 注册和构建路由策略决定，也可能仍是旧构建。部署新实现既不保证每次尝试都使用它，也不会更新队列中的参数。
 

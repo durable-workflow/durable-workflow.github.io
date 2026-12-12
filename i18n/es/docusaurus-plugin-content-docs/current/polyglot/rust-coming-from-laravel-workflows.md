@@ -152,7 +152,7 @@ con `APP_KEY`, así que un enlace modificado o caducado recibe `403`.
   desplegar código de workflow modificado.
 - **Patrones inbox y outbox**. Los flujos de mensajes transportan mensajes entrantes en orden, y
   los efectos secundarios se registran una sola vez.
-- **Workers políglotas**. El mismo workflow puede llamar a actividades escritas en PHP, Python
+- **Workers políglotas**. El mismo workflow puede llamar a actividades escritas en Go, PHP, Python
   o Rust, porque los payloads usan un único esquema de valores Avro.
   su historial y sus fallos.
 

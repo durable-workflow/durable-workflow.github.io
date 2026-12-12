@@ -246,7 +246,7 @@ $result->updateId();          // The original update on every matching retry
 Server 3.9.2 і новіші застосовують ті самі правила та додають відмову
 `request_id_ambiguous` для деяких legacy-ключів. Дивіться
 [ключі команд signal і update](/docs/polyglot/server-api-reference#command-keys),
-де описано HTTP-контракт і виклики PHP, Python, Rust та CLI.
+де описано HTTP-контракт і виклики Go, PHP, Python, Rust та CLI.
 
 Відновлення квитанції залежить від збережених команд, update та історії. Коли
 політика зберігання видаляє подробиці запуску, разом із ними зникають і його

@@ -113,7 +113,7 @@ let approve = workflows
 - **心跳和已确认的检查点**，用于长时间运行的活动。
 - **版本控制**，在部署修改后的工作流代码之前使用 `ctx.patched` 和重放测试（`durable_workflow::testing`）。
 - **inbox 和 outbox 模式**。消息流按顺序传递入站消息，副作用只记录一次。
-- **多语言 Worker**。由于负载使用同一个 Avro 值模式，同一个工作流可以调用用 PHP、Python 或 Rust 编写的活动。
+- **多语言 Worker**。由于负载使用同一个 Avro 值模式，同一个工作流可以调用用 Go、PHP、Python 或 Rust 编写的活动。
 
 ## 安装 {#install}
 

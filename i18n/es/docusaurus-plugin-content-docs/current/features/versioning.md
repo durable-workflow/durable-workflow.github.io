@@ -85,7 +85,7 @@ El enrutamiento seguro hacia una sustitución también requiere la [capacidad de
 
 ## Evolucionar argumentos y resultados de actividades {#evolving-activity-arguments-and-results}
 
-Una actividad tiene dos contratos almacenados: los argumentos registrados al programarla y el resultado registrado al completarla. Un despliegue no migra ninguno de los dos. Esto se aplica a PHP integrado y a los workers de servicio con los SDK de PHP, Python y Rust.
+Una actividad tiene dos contratos almacenados: los argumentos registrados al programarla y el resultado registrado al completarla. Un despliegue no migra ninguno de los dos. Esto se aplica a PHP integrado y a los workers de servicio con los SDK de Go, PHP, Python y Rust.
 
 Un intento pendiente o un reintento recibe los argumentos originales registrados. Ejecuta la implementación que seleccionan el registro del worker y la política de enrutamiento de builds, que puede seguir siendo una build anterior. Desplegar una nueva implementación no garantiza que todos los intentos la usen ni actualiza los argumentos en cola.
 

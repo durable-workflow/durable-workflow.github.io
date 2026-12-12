@@ -320,7 +320,7 @@ signal.
 Native Server 3.9.2 і новіші застосовують ті самі правила та додають відмову
 `request_id_ambiguous` для деяких legacy-ключів. Дивіться
 [ключі команд signal і update](/docs/polyglot/server-api-reference#command-keys),
-де описано HTTP-контракт і виклики PHP, Python, Rust та CLI.
+де описано HTTP-контракт і виклики Go, PHP, Python, Rust та CLI.
 
 Ключ команди приймає signal один раз. Він не гарантує, що activity, запущені
 цим signal, виконаються рівно один раз. Дивіться

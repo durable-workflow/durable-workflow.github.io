@@ -59,7 +59,7 @@ explica os recursos disponíveis e as diferenças entre as interfaces.
 
 O [Guia de início rápido](/docs/quickstart/) apresenta o objetivo, a escolha do
 ambiente, os requisitos, o tempo estimado e o resultado esperado. Você pode
-seguir um caminho em PHP, Python ou Rust, um de cada vez. O caminho local usa
+seguir um caminho em Go (prévia), PHP, Python ou Rust, um de cada vez. O caminho local usa
 artefatos publicados sem exigir o código-fonte do produto.
 
 ## Como as partes do modo de serviço se conectam {#how-service-mode-fits-together}
