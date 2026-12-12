@@ -777,6 +777,37 @@ caracteres. Uma execução já encerrada é recusada com um `*client.Error` cujo
 - **Erros de registro.** `*worker.RegistrationError` indica os locais de
   registro em conflito.
 
+## Causas de falhas de atividade {#activity-failure-causes}
+
+A partir da v1.0.0, uma atividade pode informar por que falhou com uma cadeia de causas portáveis. Defina um `*dw.FailureCause` como `Cause` do `ApplicationError` que a atividade retorna, e encadeie outras causas pelo seu próprio `Cause`, com a causa imediata primeiro:
+
+```go
+return dw.Unit{}, &dw.ApplicationError{
+	Type:    "ledger.limit_exceeded",
+	Message: "The ledger limit was exceeded",
+	Cause: &dw.FailureCause{
+		Type:    "ledger.storage_busy",
+		Message: "Storage busy",
+		Cause:   &dw.FailureCause{Type: "ledger.connection_reset", Message: "Connection reset"},
+	},
+}
+```
+
+O código de workflow as lê em `ActivityError.Causes`:
+
+```go
+var activityErr *dw.ActivityError
+if errors.As(err, &activityErr) {
+	for _, cause := range activityErr.Causes {
+		ctx.Logger().Info("activity failure cause", "type", cause.Type, "message", cause.Message)
+	}
+}
+```
+
+O worker só envia causas quando sua resposta de registro anuncia a capacidade `activity_failure_cause_chain`, o que exige o Server nativo 3.54.0 ou posterior com `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. Um worker com um protetor de payloads não envia nenhuma. A lista para no primeiro elo que não é um `*dw.FailureCause`, incluindo um wrapper de `fmt.Errorf` ou um `errors.Join`, e na primeira causa que não cabe nos limites anunciados. As strings nunca são aparadas nem truncadas. Se o Server recusar a lista, o worker registra a recusa sem o texto das causas e informa a mesma falha mais uma vez sem causas. As causas nunca mudam o tipo informado, os detalhes nem a decisão de nova tentativa.
+
+Os workers de workflow registram `activity_failure_cause_chain_reader`. Atualize-os antes de ativar a configuração do Server. Uma execução que guarda causas só é exportada como envelope portável: `handle.ExportPortableHistory(ctx, client.PortableHistoryOptions{})` o solicita e o verifica, e `worker.ReplayExport` o reproduz. Veja a ordem de implantação em [Cadeias de causas de falhas de atividade](../failures-and-recovery.md#activity-failure-cause-chains).
+
 ## Proteção de payloads {#payload-protection}
 
 A proteção de payloads criptografa os valores de negócio com chaves mantidas

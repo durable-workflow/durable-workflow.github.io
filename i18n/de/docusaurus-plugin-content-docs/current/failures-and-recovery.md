@@ -455,6 +455,39 @@ Das Python SDK **ab 2.11.0** begrenzt ausgehende Fehlerberichte im Service-Modus
 
 Bei Service-Workern mit tatsächlich laufendem Rust SDK **4.10.1 oder neuer** hat die ausgehende UTF-8-Nachricht höchstens 62 KiB einschließlich Markierung, ein unterstützter Stack 128 KiB, gemeinsam serialisierte optionale Metadaten 64 KiB und der vollständige kodierte Body 1 MiB oder eine bekannte niedrigere Transportgrenze. Typ, Retry-Entscheidung und Identität bleiben erhalten; unmögliche Pflichthüllen werden ausdrücklich abgelehnt. Der [Rust-Leitfaden](./polyglot/rust.md#bounded-failure-reports) erklärt Markierungen, vollständige Avro-Details und lokale Ergebnisse. Ältere SDKs, Embedded-Modus und die separate Core-Speicherkorrektur sind damit nicht qualifiziert.
 
+## Ursachenketten von Aktivitätsfehlern {#activity-failure-cause-chains}
+
+Ein entfernter Aktivitätsfehler kann eine Ursachenkette mitführen: eine geordnete Liste von bis zu acht portablen Ursachen, jeweils mit einem von der Anwendung festgelegten `type` und einer `message`, die unmittelbare Ursache zuerst. So kann `ledger.limit_exceeded` melden, dass `ledger.storage_busy` den Fehler verursacht hat und `ledger.connection_reset` wiederum diese Ursache. Workflow-Code in jedem SDK liest dieselbe Liste, und sie bleibt bei Export, Import und Cold Replay erhalten.
+
+Ursachen sind beschreibend. Typ, Nachricht, Details und Kennzeichen „nicht wiederholbar“ auf oberster Ebene werden wie bisher gemeldet und entscheiden allein über Wiederholungen. Den Typ einer Ursache in `non_retryable_error_types` aufzunehmen, hat keine Wirkung. Gesendet werden nur Typen und Nachrichten, niemals Klassennamen, Stacktraces oder Quellpositionen.
+
+Ursachenketten erfordern den nativen Server **3.54.0 oder neuer** mit `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. Die Einstellung ist standardmäßig aus, akzeptiert `true`, `false`, `1` oder `0` und verhindert bei jedem anderen Wert den Start. Solange sie aus ist, ignoriert der Server eine Ursachenliste und kündigt nichts an, sodass Produzenten keine senden. Diese SDK-Releases senden und lesen Ursachen:
+
+| SDK | Release | Produzent | Leser |
+| --- | --- | --- | --- |
+| Go | v1.0.0 und neuer | [`dw.FailureCause`](./polyglot/go.md#activity-failure-causes) | `ActivityError.Causes` |
+| PHP | 3.53.0 und neuer | [`FailureCause`](./polyglot/php.md#activity-failure-causes) | `ActivityFailed::causes()` |
+| Python | 2.45.0 und neuer | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
+| Rust | 5.13.0 und neuer | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |
+
+### Ursachenketten einführen {#cause-chain-rollout}
+
+Ein Lauf mit einer Ursachenkette geht nur an Workflow-Worker, die sie lesen können. Diese Worker registrieren die Fähigkeit `activity_failure_cause_chain_reader`. Führen Sie die Änderung in dieser Reihenfolge ein:
+
+1. Aktualisieren Sie jeden Workflow-Worker der Warteschlange auf eines der obigen SDK-Releases, damit sich jeder als Leser registriert.
+2. Setzen Sie `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` und starten Sie den Server neu.
+3. Veröffentlichen Sie den Aktivitätscode, der Ursachen verkettet.
+
+Solange die Einstellung an ist, kündigt der Server die Fähigkeit `activity_failure_cause_chain` an, und Aktivitäts-Worker senden Ursachen nur, wenn sie diese sehen. Eine Liste, die die Grenzen verletzt, wird mit `422 invalid_activity_failure_causes` abgelehnt. Eine Warteschlange, die noch einen Workflow-Worker ohne Lesefähigkeit hat, lehnt sie mit `409 activity_failure_causes_reader_unavailable` ab. Keine der beiden Ablehnungen zeichnet den Fehler auf. Die SDKs melden dann denselben Fehler noch einmal ohne Ursachen, sodass sich Ergebnis und Wiederholungen der Aktivität nicht ändern.
+
+Wird die Einstellung später ausgeschaltet, entstehen keine neuen Ursachenketten mehr, die bereits gespeicherten bleiben aber erhalten. Ein Lauf mit einer Kette geht weiterhin nur an lesende Worker: Workflow-Tasks, Verlaufsseiten, Abfragen und Update-Validierung. Ein Worker ohne Lesefähigkeit erhält ihn nie.
+
+### Einen Lauf mit Ursachen exportieren {#cause-chain-export}
+
+Ein Lauf mit gespeicherter Ursachenkette wird nur im portablen Verlaufsumschlag exportiert, `GET /api/workflows/{workflow_id}/runs/{run_id}/history/export?schema=durable-workflow.portable.history-export&schema_version=1`. Seine Integritätsprüfsumme deckt den Ursachentext ab. Der portable Export jedes SDKs fordert ihn an und prüft ihn, und die Replayer der SDKs akzeptieren ihn. Ein gewöhnlicher Bundle-Export eines solchen Laufs wird mit `409 history_export_portable_envelope_required` abgelehnt, sodass nie stillschweigend eine Ursache verloren geht. Der Server importiert den Umschlag mit `POST /api/workflows/import/history` nur, solange die Einstellung an ist.
+
+Der [Server-Vertrag](https://github.com/durable-workflow/server/blob/main/docs/contracts/activity-failure-cause-chain.md) nennt die genauen Grenzen, Ablehnungsregeln und das Umschlagformat.
+
 ## Weitere Leitfäden {#related-guides}
 
 - [Ausführungsgarantien und Idempotenz](./constraints/execution-guarantees.md) erklärt Replay, Wiederholungsversuche, Lease-Ablauf und erneute Zustellung.

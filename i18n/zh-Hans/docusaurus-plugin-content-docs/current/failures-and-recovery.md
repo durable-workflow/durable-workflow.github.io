@@ -451,6 +451,39 @@ Python SDK **2.11.0 或更新版本**将服务模式下发出的失败报告限�
 
 实际运行 Rust SDK **4.10.1 或更新版本**的服务 worker，其发出 UTF-8 message 含标记最多62 KiB，受支持 stack 为128 KiB，可选 metadata 合计序列化结果为64 KiB，完整编码 body 为1 MiB或已知更低传输上限。type、retry 决定和 claim 标识保持不变；必需 envelope 无法容纳时显式拒绝。[Rust 报告指南](./polyglot/rust.md#bounded-failure-reports)说明省略标记、完整 Avro details 和本地结果边界。这不构成对旧 SDK、embedded mode 或独立 Core summary 存储修复的验证。
 
+## 活动失败原因链 {#activity-failure-cause-chains}
+
+远程活动失败可以携带一条原因链：一个有序列表，最多包含八个可移植原因，每个原因都有应用定义的 `type` 和 `message`，直接原因排在最前。例如，`ledger.limit_exceeded` 可以报告它由 `ledger.storage_busy` 引起，而后者又由 `ledger.connection_reset` 引起。任何 SDK 中的工作流代码都读取同一个列表，并且它在导出、导入和冷重放后保持不变。
+
+原因仅用于描述。顶层的类型、消息、详情和不可重试标志照常报告，只有它们决定是否重试。把某个原因的类型列入 `non_retryable_error_types` 没有任何效果。只发送类型和消息，从不发送类名、堆栈跟踪或源代码位置。
+
+原因链需要启用 `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` 的原生 Server **3.54.0 或更高版本**。该设置默认关闭，接受 `true`、`false`、`1` 或 `0`，其他任何值都会导致拒绝启动。设置关闭时，Server 会忽略原因列表且不做任何通告，因此生产者不会发送原因。以下 SDK 版本可以发送和读取原因：
+
+| SDK | 版本 | 生产者 | 读取者 |
+| --- | --- | --- | --- |
+| Go | v1.0.0 及更高版本 | [`dw.FailureCause`](./polyglot/go.md#activity-failure-causes) | `ActivityError.Causes` |
+| PHP | 3.53.0 及更高版本 | [`FailureCause`](./polyglot/php.md#activity-failure-causes) | `ActivityFailed::causes()` |
+| Python | 2.45.0 及更高版本 | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
+| Rust | 5.13.0 及更高版本 | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |
+
+### 推出原因链 {#cause-chain-rollout}
+
+保留原因链的运行只会交给能够读取它的工作流 worker。这些 worker 会注册 `activity_failure_cause_chain_reader` 能力。请按以下顺序推出：
+
+1. 将队列中的每个工作流 worker 升级到上表中的 SDK 版本，使它们都注册为读取者。
+2. 设置 `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` 并重启 Server。
+3. 发布串联原因的活动代码。
+
+设置开启期间，Server 会通告 `activity_failure_cause_chain` 能力，活动 worker 只有看到该能力时才发送原因。超出限制的列表会以 `422 invalid_activity_failure_causes` 被拒绝。如果队列中仍有不具备读取者能力的工作流 worker，列表会以 `409 activity_failure_causes_reader_unavailable` 被拒绝。这两种拒绝都不会记录该失败。随后 SDK 会不带原因再报告一次同一个失败，因此活动的结果和重试不会改变。
+
+之后关闭该设置会停止产生新的原因链，但已保留的原因链仍然保留。保留原因链的运行仍然只交给读取者 worker：包括工作流任务、历史页面、查询和更新校验。非读取者 worker 永远不会收到它。
+
+### 导出带原因的运行 {#cause-chain-export}
+
+保留原因链的运行只能以可移植历史信封导出，即 `GET /api/workflows/{workflow_id}/runs/{run_id}/history/export?schema=durable-workflow.portable.history-export&schema_version=1`。其完整性校验和覆盖原因文本。每个 SDK 的可移植导出调用都会请求并校验它，各 SDK 的重放器也接受它。对这种运行执行普通 bundle 导出会以 `409 history_export_portable_envelope_required` 被拒绝，因此原因绝不会被悄悄丢弃。只有在设置开启时，Server 才会通过 `POST /api/workflows/import/history` 导入该信封。
+
+[Server 契约](https://github.com/durable-workflow/server/blob/main/docs/contracts/activity-failure-cause-chain.md)给出了确切的限制、拒绝规则和信封格式。
+
 ## 相关指南 {#related-guides}
 
 - [执行保证与幂等性](./constraints/execution-guarantees.md)介绍影响本页所有恢复路径的重放、重试、租约过期和重新投递契约。

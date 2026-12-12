@@ -453,6 +453,39 @@ Python SDK **2.11.0 以降**では、サービスモードで送信する障害�
 
 実際に Rust SDK **4.10.1 以降**を動かすサービス worker では、送信 UTF-8 message はマーカー込み62 KiB、対応する stack は128 KiB、任意 metadata の合計シリアライズ結果は64 KiB、完全なエンコード済み body は1 MiBまたはそれより低い既知の輸送上限です。type、retry 判断、claim 識別情報を保ち、必須 envelope が入らなければ明示的に拒否します。[Rust ガイド](./polyglot/rust.md#bounded-failure-reports)に省略マーカー、完全な Avro details、ローカル結果の境界を説明しています。旧 SDK、embedded mode、別の Core summary 保存修正を検証したものではありません。
 
+## アクティビティ失敗の原因チェーン {#activity-failure-cause-chains}
+
+リモートアクティビティの失敗には原因チェーンを含めることができます。これは最大 8 個のポータブルな原因を並べたリストで、各原因はアプリケーションが定義する `type` と `message` を持ち、直接の原因が先頭に来ます。たとえば `ledger.limit_exceeded` は、`ledger.storage_busy` が原因であり、その原因が `ledger.connection_reset` であることを報告できます。どの SDK のワークフローコードも同じリストを読み取り、リストはエクスポート、インポート、コールドリプレイを経ても保持されます。
+
+原因は説明のための情報です。最上位の型、メッセージ、詳細、再試行不可フラグはこれまでどおり報告され、再試行はそれらだけで決まります。原因の型を `non_retryable_error_types` に記載しても効果はありません。送信されるのは型とメッセージだけで、クラス名、スタックトレース、ソースの位置は送信されません。
+
+原因チェーンには、`DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` を設定したネイティブ Server **3.54.0 以降**が必要です。この設定は既定でオフで、`true`、`false`、`1`、`0` を受け付け、それ以外の値では起動を拒否します。オフの間、Server は原因リストを無視して何も通知しないため、プロデューサーは原因を送信しません。次の SDK リリースが原因を送信し、読み取ります。
+
+| SDK | リリース | プロデューサー | リーダー |
+| --- | --- | --- | --- |
+| Go | v1.0.0 以降 | [`dw.FailureCause`](./polyglot/go.md#activity-failure-causes) | `ActivityError.Causes` |
+| PHP | 3.53.0 以降 | [`FailureCause`](./polyglot/php.md#activity-failure-causes) | `ActivityFailed::causes()` |
+| Python | 2.45.0 以降 | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
+| Rust | 5.13.0 以降 | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |
+
+### 原因チェーンを展開する {#cause-chain-rollout}
+
+原因チェーンを保持する実行は、それを読み取れるワークフローワーカーにだけ渡されます。これらのワーカーは `activity_failure_cause_chain_reader` ケイパビリティを登録します。次の順序で展開してください。
+
+1. キューのすべてのワークフローワーカーを上記の SDK リリースに更新し、各ワーカーがリーダーとして登録されるようにします。
+2. `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` を設定し、Server を再起動します。
+3. 原因をチェーンするアクティビティコードをリリースします。
+
+設定がオンの間、Server は `activity_failure_cause_chain` ケイパビリティを通知し、アクティビティワーカーはそれを確認した場合にだけ原因を送信します。上限を超えるリストは `422 invalid_activity_failure_causes` で拒否されます。リーダーケイパビリティを持たないワークフローワーカーがまだ残っているキューでは、`409 activity_failure_causes_reader_unavailable` で拒否されます。どちらの拒否でも失敗は記録されません。その後 SDK は同じ失敗を原因なしでもう一度報告するため、アクティビティの結果と再試行は変わりません。
+
+後で設定をオフにすると新しい原因チェーンは作られなくなりますが、すでに保持されたチェーンは残ります。チェーンを保持する実行は、ワークフロータスク、履歴ページ、クエリ、更新の検証のいずれでも、引き続きリーダーワーカーにだけ渡されます。リーダーでないワーカーがそれを受け取ることはありません。
+
+### 原因を含む実行をエクスポートする {#cause-chain-export}
+
+原因チェーンを保持する実行は、ポータブル履歴エンベロープ `GET /api/workflows/{workflow_id}/runs/{run_id}/history/export?schema=durable-workflow.portable.history-export&schema_version=1` でのみエクスポートされます。その整合性チェックサムは原因のテキストも対象にします。各 SDK のポータブルエクスポート呼び出しがこれを要求して検証し、各 SDK のリプレイヤーがこれを受け付けます。このような実行を通常のバンドルとしてエクスポートすると `409 history_export_portable_envelope_required` で拒否されるため、原因が黙って失われることはありません。Server は設定がオンの間だけ、`POST /api/workflows/import/history` でエンベロープをインポートします。
+
+正確な上限、拒否ルール、エンベロープの形式は [Server の契約](https://github.com/durable-workflow/server/blob/main/docs/contracts/activity-failure-cause-chain.md)に記載されています。
+
 ## 関連ガイド {#related-guides}
 
 - [実行保証と冪等性](./constraints/execution-guarantees.md) は、このページのすべての復旧経路に関わる、リプレイ、再試行、リース期限切れ、再配信の契約を説明します。

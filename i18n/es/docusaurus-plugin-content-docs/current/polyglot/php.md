@@ -708,3 +708,34 @@ $client = (new Client(
 ```
 
 Un marcador visible de truncamiento y los recuentos originales de bytes identifican los campos recortados. Los detalles Avro se conservan íntegros o se omiten por completo. Si una envoltura obligatoria no puede representarse, se lanza `DurableWorkflow\Exception\FailureReportRefused` antes del envío HTTP. Los errores locales se normalizan antes de que el código del workflow los observe, por lo que la primera ejecución y la reproducción en frío ven el mensaje persistido. Un mensaje local ya observado permanece inmutable durante el ajuste final del lote.
+
+## Causas de fallos de actividad {#activity-failure-causes}
+
+PHP SDK **3.53.0** y posteriores pueden informar por qué falló una actividad con una cadena de causas portables. Encadena excepciones `FailureCause` bajo la `ActivityFailure` mediante `previous`, primero la causa inmediata:
+
+```php
+use DurableWorkflow\Exception\ActivityFailure;
+use DurableWorkflow\Exception\FailureCause;
+
+throw new ActivityFailure('ledger.limit_exceeded', 'The ledger limit was exceeded', 7,
+    previous: new FailureCause('ledger.storage_busy', 'Storage busy.',
+        new FailureCause('ledger.connection_reset', 'Connection reset.')));
+```
+
+El código de workflow las lee con `ActivityFailed::causes()`, que devuelve objetos `ActivityFailureCause` con `failureType` y `message`:
+
+```php
+use DurableWorkflow\Exception\ActivityFailed;
+
+try {
+    $context->activity('ledger.post', [$entry]);
+} catch (ActivityFailed $failure) {
+    foreach ($failure->causes() as $cause) {
+        $reasons[] = $cause->failureType.': '.$cause->message;
+    }
+}
+```
+
+El Worker envía causas solo cuando el Server anuncia la capacidad `activity_failure_cause_chain`, que requiere el Server nativo 3.54.0 o posterior con `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. Con protección de payloads no envía ninguna. La lista termina en el primer eslabón que no es una `FailureCause` y en la primera causa que no cabe en los límites anunciados. Las cadenas nunca se recortan ni se truncan. Si el Server rechaza la lista, el Worker registra `worker.activity_failure_causes_refused` e informa el mismo fallo una vez más sin causas. Las causas nunca cambian el tipo informado, los detalles ni la decisión de reintento.
+
+Los workers de workflow registran `activity_failure_cause_chain_reader`. Actualízalos antes de activar el ajuste del Server. Una ejecución que guarda causas solo se exporta como sobre portable: `Client::exportPortableWorkflowHistory($workflowId, $runId)` lo solicita y lo verifica, y `Replayer::replayPortableHistory()` lo reproduce. Consulta el orden de despliegue en [Cadenas de causas de fallos de actividad](../failures-and-recovery.md#activity-failure-cause-chains).

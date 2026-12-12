@@ -90,9 +90,10 @@ PHP 2.x Server 还使用常规 Laravel 运行时设置，例如 `DB_*`、`REDIS_
 - `DW_RUST_EXPERIMENTAL`：仅没有发布版本的开发构建要求设为 `1`。发布镜像无需设置。
 - `DW_UPGRADE_BACKUP_FINGERPRINT` 和 `DW_RUST_UPGRADE_QUEUE_*`：对 PHP 数据库执行单向 [原生接管](%%artifact.serverTakeoverRunbookUrl%%) 时的输入；该接管已在运行手册说明的范围内于已发布的 3.0.4 镜像上通过资格验证。
 - `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`（旧名称 `WORKFLOW_V2_LIMIT_HISTORY_TRANSACTION_ROWS`）：在加入 PHP 契约之前即已被遵循。
-- 原生专有设置，例如 `DW_WORKER_LEASE_CREDENTIAL`、`DW_WORKER_REGISTRATION_RETENTION_SECONDS`、`DW_HTTP_ACCESS_LOG`、`DW_HTTP_BODY_READ_TIMEOUT_SECONDS`、`DW_TRANSITION_RUN_SNAPSHOT`、`DW_ACTIVITY_FAILURE_CAUSES_ENABLED`，以及历史记录的警告和扇出阈值。[Server 环境变量参考](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#environment-variable-reference)列出了原生 Server 读取、拒绝或忽略的每项设置。
+- 原生专有设置，例如 `DW_WORKER_LEASE_CREDENTIAL`、`DW_WORKER_REGISTRATION_RETENTION_SECONDS`、`DW_HTTP_ACCESS_LOG`、`DW_HTTP_BODY_READ_TIMEOUT_SECONDS`、`DW_TRANSITION_RUN_SNAPSHOT`，以及历史记录的警告和扇出阈值。[Server 环境变量参考](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#environment-variable-reference)列出了原生 Server 读取、拒绝或忽略的每项设置。
 - `DW_VIEWER_TOKEN`：只读的 `viewer` 令牌。它必须与其他所有令牌都不同。
 - `DW_WATERLINE_ENABLED`（默认 `false`）、`DW_WATERLINE_PATH`（默认 `/waterline`）、`DW_WATERLINE_COOKIE_SECURE`（默认 `true`）、`DW_WATERLINE_SESSION_TTL_SECONDS`（默认 `28800`）、`DW_WATERLINE_SESSION_IDLE_SECONDS`（默认 `1800`）、`DW_WATERLINE_ENV_NAME` 和 `DW_WATERLINE_ENV_COLOR`（旧名称 `WATERLINE_ENV_NAME` 和 `WATERLINE_ENV_COLOR`）：自 3.52.1 起用于[内置 Waterline UI](/docs/monitoring#built-in-waterline)。
+- `DW_ACTIVITY_FAILURE_CAUSES_ENABLED`（默认 `false`，自 3.54.0 起）：`true` 或 `1` 会在远程活动失败报告中接受原因链，并通告 `activity_failure_cause_chain` 能力。除 `true`、`false`、`1` 或 `0` 之外的任何值都会导致拒绝启动。关闭后，已保留的原因链及其读取者限制仍然保留。推出顺序请参阅[活动失败原因链](/docs/failures-and-recovery#activity-failure-cause-chains)。
 
 ## 配置变更何时生效 {#how-changes-take-effect}
 

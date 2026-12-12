@@ -1536,6 +1536,34 @@ class PlaceOrderWorkflow:
 
 Com a entrada `{"id": "order-123", "amount": 0}`, a atividade falha uma vez e o workflow conclui normalmente com `status: rejected`. Trate apenas a falha de negócio pretendida; o exemplo relança as demais. Continue com outros passos duráveis se o fluxo exigir. Um `ActivityFailed` não tratado faz o workflow falhar. Preservar uma causa Python não significa que a política examine essa cadeia nem que todos os SDKs exponham um objeto de causa idêntico.
 
+### Causas de falhas de atividade {#activity-failure-causes}
+
+O Python SDK **2.45.0** e posteriores podem informar por que uma atividade falhou com uma cadeia de causas portáveis. Encadeie registros `FailureCause` sob a `ActivityFailure` com `raise ... from`, com a causa imediata primeiro:
+
+```python
+from durable_workflow import ActivityFailure, FailureCause
+
+busy = FailureCause(
+    "ledger.storage_busy", "Storage busy",
+    cause=FailureCause("ledger.connection_reset", "Connection reset"),
+)
+raise ActivityFailure("ledger.limit_exceeded", "The ledger limit was exceeded") from busy
+```
+
+O código de workflow as lê em `ActivityFailed.causes`, uma tupla de valores `ActivityFailureCause` com `failure_type` e `message`:
+
+```python
+try:
+    yield ctx.schedule_activity("post-ledger", [entry])
+except ActivityFailed as error:
+    for cause in error.causes:  # immediate cause first
+        reasons.append(f"{cause.failure_type}: {cause.message}")
+```
+
+O worker só envia causas quando o Server anuncia a capacidade `activity_failure_cause_chain`, o que exige o Server nativo 3.54.0 ou posterior com `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. A lista para no primeiro elo que não é uma `FailureCause` e na primeira causa que não cabe nos limites anunciados. As strings nunca são aparadas nem truncadas. Se o Server recusar a lista, o worker informa a mesma falha mais uma vez sem causas. As causas nunca mudam o tipo informado, o indicador `non_retryable`, os detalhes nem a decisão de nova tentativa, então incluir o tipo de uma causa em `non_retryable_error_types` não tem efeito.
+
+Os workers de workflow registram `activity_failure_cause_chain_reader`. Atualize-os antes de ativar a configuração do Server. Uma execução que guarda causas só é exportada como envelope portável: `client.export_portable_history(workflow_id, run_id)` o solicita e o verifica, e `Replayer.replay()` o reproduz. `export_history()` lança `PortableHistoryExportRequired` para uma execução assim. Veja a ordem de implantação em [Cadeias de causas de falhas de atividade](../failures-and-recovery.md#activity-failure-cause-chains).
+
 ### Atividades síncronas e assíncronas {#activity-execution}
 
 Atividades remotas comuns com `def` executam em um pool de threads dedicado,

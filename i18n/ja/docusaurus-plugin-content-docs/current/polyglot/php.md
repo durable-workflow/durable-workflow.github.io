@@ -498,3 +498,34 @@ $client = (new Client(
 ```
 
 短縮されたフィールドには、見える切り詰めマーカーと元のバイト数が付けられます。Avro の詳細は全体を保持するか、全体を省略します。必須のエンベロープを表現できない場合は、HTTP 送信前に `DurableWorkflow\Exception\FailureReportRefused` が発生します。ローカル障害はワークフローコードが参照する前に正規化されるため、初回実行とコールドリプレイは保存された同じメッセージを参照します。一度参照したローカルメッセージは、最終的なバッチサイズ調整でも変更されません。
+
+## アクティビティ失敗の原因 {#activity-failure-causes}
+
+PHP SDK **3.53.0** 以降では、アクティビティが失敗した理由をポータブルな原因のチェーンで報告できます。`FailureCause` 例外を `previous` を通して `ActivityFailure` の下に、直接の原因から順にチェーンします。
+
+```php
+use DurableWorkflow\Exception\ActivityFailure;
+use DurableWorkflow\Exception\FailureCause;
+
+throw new ActivityFailure('ledger.limit_exceeded', 'The ledger limit was exceeded', 7,
+    previous: new FailureCause('ledger.storage_busy', 'Storage busy.',
+        new FailureCause('ledger.connection_reset', 'Connection reset.')));
+```
+
+ワークフローコードは `ActivityFailed::causes()` で読み取ります。これは `failureType` と `message` を持つ `ActivityFailureCause` オブジェクトを返します。
+
+```php
+use DurableWorkflow\Exception\ActivityFailed;
+
+try {
+    $context->activity('ledger.post', [$entry]);
+} catch (ActivityFailed $failure) {
+    foreach ($failure->causes() as $cause) {
+        $reasons[] = $cause->failureType.': '.$cause->message;
+    }
+}
+```
+
+Worker は、Server が `activity_failure_cause_chain` ケイパビリティを通知した場合にだけ原因を送信します。これには `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` を設定したネイティブ Server 3.54.0 以降が必要です。ペイロード保護を使う場合は送信しません。リストは、`FailureCause` でない最初のリンクと、通知された上限に収まらない最初の原因で終わります。文字列が切り詰められたり省略されたりすることはありません。Server がリストを拒否した場合、Worker は `worker.activity_failure_causes_refused` をログに記録し、同じ失敗を原因なしでもう一度報告します。原因によって、報告される型、詳細、再試行の判断が変わることはありません。
+
+ワークフローワーカーは `activity_failure_cause_chain_reader` を登録します。Server の設定をオンにする前に更新してください。原因を保持する実行はポータブルエンベロープとしてのみエクスポートされます。`Client::exportPortableWorkflowHistory($workflowId, $runId)` がこれを要求して検証し、`Replayer::replayPortableHistory()` がリプレイします。 展開の順序は[アクティビティ失敗の原因チェーン](../failures-and-recovery.md#activity-failure-cause-chains)を参照してください。

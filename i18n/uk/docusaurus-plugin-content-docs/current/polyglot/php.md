@@ -687,3 +687,34 @@ $client = (new Client(
 ```
 
 Видимий маркер скорочення та початкові кількості байтів позначають скорочені поля. Деталі Avro зберігаються цілими або пропускаються повністю. Якщо обов’язковий конверт неможливо подати, до надсилання HTTP виникає `DurableWorkflow\Exception\FailureReportRefused`. Локальні помилки нормалізуються до того, як код workflow їх спостерігає. Тому перше виконання й холодне відтворення бачать збережене повідомлення. Уже спостережене локальне повідомлення залишається незмінним під час остаточного підлаштування пакета до ліміту.
+
+## Причини збоїв активностей {#activity-failure-causes}
+
+PHP SDK **3.53.0** і новіші можуть повідомити, чому активність завершилася збоєм, за допомогою ланцюжка переносних причин. Додавайте винятки `FailureCause` під `ActivityFailure` через `previous`, починаючи з безпосередньої причини:
+
+```php
+use DurableWorkflow\Exception\ActivityFailure;
+use DurableWorkflow\Exception\FailureCause;
+
+throw new ActivityFailure('ledger.limit_exceeded', 'The ledger limit was exceeded', 7,
+    previous: new FailureCause('ledger.storage_busy', 'Storage busy.',
+        new FailureCause('ledger.connection_reset', 'Connection reset.')));
+```
+
+Код workflow читає їх через `ActivityFailed::causes()`, що повертає об’єкти `ActivityFailureCause` з `failureType` і `message`:
+
+```php
+use DurableWorkflow\Exception\ActivityFailed;
+
+try {
+    $context->activity('ledger.post', [$entry]);
+} catch (ActivityFailed $failure) {
+    foreach ($failure->causes() as $cause) {
+        $reasons[] = $cause->failureType.': '.$cause->message;
+    }
+}
+```
+
+Worker надсилає причини лише тоді, коли Server оголошує можливість `activity_failure_cause_chain`. Для цього потрібен нативний Server 3.54.0 або новіший з `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. Із захистом payload-ів він причин не надсилає. Список закінчується на першій ланці, яка не є `FailureCause`, і на першій причині, що не вміщується в оголошені межі. Рядки ніколи не обрізаються й не скорочуються. Якщо Server відхиляє список, Worker записує в журнал `worker.activity_failure_causes_refused` і ще раз повідомляє той самий збій без причин. Причини ніколи не змінюють повідомлений тип, деталі чи рішення щодо повторної спроби.
+
+Workflow-воркери реєструють `activity_failure_cause_chain_reader`. Оновіть їх, перш ніж вмикати налаштування Server. Запуск із збереженими причинами експортується лише як переносний конверт: `Client::exportPortableWorkflowHistory($workflowId, $runId)` запитує й перевіряє його, а `Replayer::replayPortableHistory()` відтворює. Порядок розгортання описано в розділі [Ланцюжки причин збоїв активностей](../failures-and-recovery.md#activity-failure-cause-chains).
