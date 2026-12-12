@@ -59,7 +59,7 @@ go get go.durable-workflow.com/sdk@v0.34.0
 
 ## 运行第一个工作流 {#run-from-source}
 
-你需要 Go 1.26 或 1.27、`curl`，以及提供开发服务器的 [Durable Workflow CLI](./cli.mdx)。本示例使用 CLI 2.16.1。在一个终端中使用私有令牌文件启动服务器：
+你需要 Go 1.26 或 1.27、`curl`，以及提供开发服务器的 [Durable Workflow CLI](./cli.mdx)。本示例使用 CLI 2.17.0。在一个终端中使用私有令牌文件启动服务器：
 
 ```sh
 workdir=$(mktemp -d)

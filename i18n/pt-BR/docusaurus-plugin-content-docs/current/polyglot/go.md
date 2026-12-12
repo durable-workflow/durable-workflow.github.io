@@ -70,7 +70,7 @@ go get go.durable-workflow.com/sdk@v0.34.0
 
 Você precisa do Go 1.26 ou 1.27, do `curl` e do
 [CLI do Durable Workflow](./cli.mdx), que fornece o servidor de
-desenvolvimento. Use o CLI 2.16.1 neste exemplo. Inicie
+desenvolvimento. Use o CLI 2.17.0 neste exemplo. Inicie
 o servidor em um terminal com um arquivo de token privado:
 
 ```sh
