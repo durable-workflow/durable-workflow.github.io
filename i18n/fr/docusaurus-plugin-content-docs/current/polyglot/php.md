@@ -727,6 +727,7 @@ Le code de workflow les lit avec `ActivityFailed::causes()`, qui renvoie des obj
 ```php
 use DurableWorkflow\Exception\ActivityFailed;
 
+$reasons = [];
 try {
     $context->activity('ledger.post', [$entry]);
 } catch (ActivityFailed $failure) {

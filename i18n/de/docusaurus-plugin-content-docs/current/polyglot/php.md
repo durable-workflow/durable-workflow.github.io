@@ -731,6 +731,7 @@ Workflow-Code liest sie mit `ActivityFailed::causes()`, das `ActivityFailureCaus
 ```php
 use DurableWorkflow\Exception\ActivityFailed;
 
+$reasons = [];
 try {
     $context->activity('ledger.post', [$entry]);
 } catch (ActivityFailed $failure) {

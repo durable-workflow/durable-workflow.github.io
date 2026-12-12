@@ -506,6 +506,7 @@ throw new ActivityFailure('ledger.limit_exceeded', 'The ledger limit was exceede
 ```php
 use DurableWorkflow\Exception\ActivityFailed;
 
+$reasons = [];
 try {
     $context->activity('ledger.post', [$entry]);
 } catch (ActivityFailed $failure) {
