@@ -363,7 +363,7 @@ dw schedule:list --namespace=production --status=paused --type=orders.rollup \
 
 | 命令 | 用途 | 重要选项 |
 | --- | --- | --- |
-| `dw worker:register [worker-id]` | 注册 Worker，并提供容量和兼容性元数据。 | `--task-queue`, `--runtime`, `--sdk-version`, `--build-id`, `--workflow-type`, `--activity-type`, `--max-workflow-tasks`, `--max-activity-tasks`, `--json` |
+| `dw worker:register [worker-id]` | 注册 Worker，并提供容量和兼容性元数据，同时输出其[注册令牌](#worker-registration-token)。 | `--task-queue`, `--runtime`, `--sdk-version`, `--build-id`, `--workflow-type`, `--activity-type`, `--max-workflow-tasks`, `--max-activity-tasks`, `--capability`, `--json` |
 | `dw worker:list` | 列出 Worker。 | `--task-queue`, `--status`, 全局输出选项 |
 | `dw worker:describe <worker-id>` | 描述一个 Worker。 | `--json` |
 | `dw worker:deregister <worker-id>` | 注销一个 Worker。 | `--json` |
@@ -409,19 +409,35 @@ dw task-queue:resume-activities orders
 
 | 命令 | 用途 | 重要选项 |
 | --- | --- | --- |
-| `dw workflow-task:poll <worker-id>` | 轮询一个工作流任务。 | `--task-queue`, `--build-id`, `--poll-request-id`, `--history-page-size`, `--accept-history-encoding`, `--json` |
-| `dw workflow-task:history <task-id> <page-token>` | 获取已租用工作流任务的下一页历史。 | `--lease-owner`, `--attempt`, `--json` |
-| `dw workflow-task:complete <task-id> <attempt>` | 使用命令负载完成一个工作流任务。 | `--lease-owner`, `--complete-result`, `--command`, `--json` |
-| `dw workflow-task:fail <task-id> <attempt>` | 报告工作流任务执行失败，用于重试或诊断。不同于使用 `fail_workflow` 命令完成任务。 | `--lease-owner`, `--message`, `--type`, `--stack-trace`, `--json` |
+| `dw workflow-task:poll <worker-id>` | 轮询一个工作流任务。 | `--task-queue`, `--build-id`, `--poll-request-id`, `--history-page-size`, `--accept-history-encoding`, `--registration-token`, `--json` |
+| `dw workflow-task:history <task-id> <page-token>` | 获取已租用工作流任务的下一页历史。 | `--lease-owner`, `--attempt`, `--registration-token`, `--json` |
+| `dw workflow-task:complete <task-id> <attempt>` | 使用命令负载完成一个工作流任务。 | `--lease-owner`, `--complete-result`, `--command`, `--registration-token`, `--json` |
+| `dw workflow-task:fail <task-id> <attempt>` | 报告工作流任务执行失败，用于重试或诊断。不同于使用 `fail_workflow` 命令完成任务。 | `--lease-owner`, `--message`, `--type`, `--stack-trace`, `--registration-token`, `--json` |
 | `dw query-task:poll <worker-id>` | 轮询并租用一个路由工作流查询任务。 | `--task-queue`, `--json` |
-| `dw query-task:complete <query-task-id> <attempt>` | 使用 JSON 结果及匹配封装完成已租用查询任务。 | `--lease-owner`, `--result`, `--json` |
-| `dw query-task:fail <query-task-id> <attempt>` | 使用机器可读原因报告已租用查询任务失败。 | `--lease-owner`, `--message`, `--reason`, `--type`, `--stack-trace`, `--json` |
-| `dw activity:complete <task-id> <attempt-id>` | 完成一个已租用活动尝试。 | `--lease-owner`, 输入选项, `--json` |
-| `dw activity:fail <task-id> <attempt-id>` | 使一个已租用活动尝试失败。 | `--lease-owner`, `--message`, `--type`, `--non-retryable`, `--json` |
+| `dw query-task:complete <query-task-id> <attempt>` | 使用 JSON 结果及匹配封装完成已租用查询任务。 | `--lease-owner`, `--result`, `--registration-token`, `--json` |
+| `dw query-task:fail <query-task-id> <attempt>` | 使用机器可读原因报告已租用查询任务失败。 | `--lease-owner`, `--message`, `--reason`, `--type`, `--stack-trace`, `--registration-token`, `--json` |
+| `dw activity-task:poll <worker-id>` | 轮询并租用一个活动任务。 | `--task-queue`, `--build-id`, `--poll-request-id`, `--registration-token`, `--json` |
+| `dw activity:complete <task-id> <attempt-id>` | 完成一个已租用活动尝试。 | `--lease-owner`, 输入选项, `--registration-token`, `--json` |
+| `dw activity:fail <task-id> <attempt-id>` | 使一个已租用活动尝试失败。 | `--lease-owner`, `--message`, `--type`, `--non-retryable`, `--registration-token`, `--json` |
 
 Worker 侧执行失败（例如重放不匹配或反序列化错误）使用 `workflow-task:fail`，目标为 `POST /worker/workflow-tasks/{taskId}/fail`。用让工作流失败的工作流命令完成任务是另一件事，应通过 `workflow-task:complete` 及相应命令负载完成。
 
-`query-task:poll`、`query-task:complete` 和 `query-task:fail` 驱动 `/worker/query-tasks/…` 的路由查询 Worker 接口。普通 Worker 通过 SDK 查询处理器拉取查询任务；CLI 接口用于诊断、CLI/SDK 对等检查和非 SDK Worker 实验。查询任务失败默认使用 `--reason=query_rejected`；请使用 `unknown_query`、`decode_failure` 或运行时专属标识等稳定原因字符串，使调用方区分预期拒绝和运行时错误。
+`query-task:poll`、`query-task:complete` 和 `query-task:fail` 驱动 `/worker/query-tasks/…` 的路由查询 Worker 接口。普通 Worker 通过 SDK 查询处理器拉取查询任务；CLI 接口用于诊断、CLI/SDK 对等检查和非 SDK Worker 实验。查询任务失败默认使用 `--reason=query_rejected`；请使用 `unknown_query`、`decode_failure` 或运行时专属标识等稳定原因字符串，使调用方区分预期拒绝和运行时错误。native Server 只会把查询路由到注册了 `query_tasks` 能力的 Worker，因此在 CLI Worker 轮询查询任务之前，请使用 `--capability=query_tasks` 注册它。
+
+### Worker 注册令牌 {#worker-registration-token}
+
+native Server 3.50.0 及更高版本会拒绝未携带租约所有者当前 Worker 注册令牌的租约请求，`dw server:start-dev` 运行的开发 Server 也是如此。发送租约请求的命令有 `workflow-task:complete`、`workflow-task:fail`、`workflow-task:history`、`activity:complete`、`activity:fail`、`query-task:complete` 和 `query-task:fail`。缺少令牌时，Server 返回 `409 lease_credential_mismatch`。CLI 2.17.1 及更高版本从 `--registration-token` 发送令牌；未提供该选项时，则从环境变量 `DURABLE_WORKFLOW_WORKER_REGISTRATION_TOKEN` 发送。`workflow-task:poll` 和 `activity-task:poll` 也会发送它。
+
+该令牌就是 `worker:register` 返回的 `registration_token`。人类可读输出会显示它，`--json` 也会包含它：
+
+```bash
+export DURABLE_WORKFLOW_WORKER_REGISTRATION_TOKEN=$(dw worker:register cli-worker \
+  --task-queue=orders --workflow-type=orders.Checkout --capability=query_tasks \
+  --json | jq -r .registration_token)
+dw workflow-task:poll cli-worker --task-queue=orders --json
+```
+
+使用同一 Worker ID 再次注册会替换令牌，旧令牌随即失效。Server 会停止向 30 秒内未上报的注册提供任务，因此在较长时间暂停后，请重新注册并使用新令牌。工作流和活动结果是 Avro 负载：请以 `{"codec":"avro","blob":"..."}` 封装发送。
 
 ### 工作流任务历史分页 {#workflow-task-history-pages}
 

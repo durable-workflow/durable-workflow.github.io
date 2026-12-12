@@ -527,7 +527,7 @@ Os tokens pertencem ao namespace e à seleção de filtros. Reinicie sem token a
 
 | Comando | Finalidade | Opções importantes |
 | --- | --- | --- |
-| `dw worker:register [worker-id]` | Registra worker com metadados de capacidade e compatibilidade. | `--task-queue`, `--runtime`, `--sdk-version`, `--build-id`, `--workflow-type`, `--activity-type`, `--max-workflow-tasks`, `--max-activity-tasks`, `--json` |
+| `dw worker:register [worker-id]` | Registra worker com metadados de capacidade e compatibilidade e imprime seu [token de registro](#worker-registration-token). | `--task-queue`, `--runtime`, `--sdk-version`, `--build-id`, `--workflow-type`, `--activity-type`, `--max-workflow-tasks`, `--max-activity-tasks`, `--capability`, `--json` |
 | `dw worker:list` | Lista workers. | `--task-queue`, `--status`, opções globais de saída |
 | `dw worker:describe <worker-id>` | Descreve um worker. | `--json` |
 | `dw worker:deregister <worker-id>` | Remove o registro de um worker. | `--json` |
@@ -601,15 +601,16 @@ usar os loops de seus SDKs.
 
 | Comando | Finalidade | Opções importantes |
 | --- | --- | --- |
-| `dw workflow-task:poll <worker-id>` | Consulta uma tarefa de workflow. | `--task-queue`, `--build-id`, `--poll-request-id`, `--history-page-size`, `--accept-history-encoding`, `--json` |
-| `dw workflow-task:history <task-id> <page-token>` | Busca a próxima página do histórico de uma tarefa sob lease. | `--lease-owner`, `--attempt`, `--json` |
-| `dw workflow-task:complete <task-id> <attempt>` | Conclui uma tarefa de workflow com payloads de comandos. | `--lease-owner`, `--complete-result`, `--command`, `--json` |
-| `dw workflow-task:fail <task-id> <attempt>` | Informa falha de execução da tarefa para nova tentativa ou diagnóstico. Distinto de concluir com comando `fail_workflow`. | `--lease-owner`, `--message`, `--type`, `--stack-trace`, `--json` |
+| `dw workflow-task:poll <worker-id>` | Consulta uma tarefa de workflow. | `--task-queue`, `--build-id`, `--poll-request-id`, `--history-page-size`, `--accept-history-encoding`, `--registration-token`, `--json` |
+| `dw workflow-task:history <task-id> <page-token>` | Busca a próxima página do histórico de uma tarefa sob lease. | `--lease-owner`, `--attempt`, `--registration-token`, `--json` |
+| `dw workflow-task:complete <task-id> <attempt>` | Conclui uma tarefa de workflow com payloads de comandos. | `--lease-owner`, `--complete-result`, `--command`, `--registration-token`, `--json` |
+| `dw workflow-task:fail <task-id> <attempt>` | Informa falha de execução da tarefa para nova tentativa ou diagnóstico. Distinto de concluir com comando `fail_workflow`. | `--lease-owner`, `--message`, `--type`, `--stack-trace`, `--registration-token`, `--json` |
 | `dw query-task:poll <worker-id>` | Consulta e obtém lease de uma tarefa de consulta roteada. | `--task-queue`, `--json` |
-| `dw query-task:complete <query-task-id> <attempt>` | Conclui uma consulta sob lease com resultado JSON e envelope correspondente. | `--lease-owner`, `--result`, `--json` |
-| `dw query-task:fail <query-task-id> <attempt>` | Informa falha de consulta sob lease com motivo legível por máquina. | `--lease-owner`, `--message`, `--reason`, `--type`, `--stack-trace`, `--json` |
-| `dw activity:complete <task-id> <attempt-id>` | Conclui uma tentativa de atividade sob lease. | `--lease-owner`, opções de entrada, `--json` |
-| `dw activity:fail <task-id> <attempt-id>` | Falha uma tentativa de atividade sob lease. | `--lease-owner`, `--message`, `--type`, `--non-retryable`, `--json` |
+| `dw query-task:complete <query-task-id> <attempt>` | Conclui uma consulta sob lease com resultado JSON e envelope correspondente. | `--lease-owner`, `--result`, `--registration-token`, `--json` |
+| `dw query-task:fail <query-task-id> <attempt>` | Informa falha de consulta sob lease com motivo legível por máquina. | `--lease-owner`, `--message`, `--reason`, `--type`, `--stack-trace`, `--registration-token`, `--json` |
+| `dw activity-task:poll <worker-id>` | Consulta e obtém lease de uma tarefa de atividade. | `--task-queue`, `--build-id`, `--poll-request-id`, `--registration-token`, `--json` |
+| `dw activity:complete <task-id> <attempt-id>` | Conclui uma tentativa de atividade sob lease. | `--lease-owner`, opções de entrada, `--registration-token`, `--json` |
+| `dw activity:fail <task-id> <attempt-id>` | Falha uma tentativa de atividade sob lease. | `--lease-owner`, `--message`, `--type`, `--non-retryable`, `--registration-token`, `--json` |
 
 Use `workflow-task:fail` para falhas de execução no worker, como divergências
 de replay ou erros de desserialização; aponta para
@@ -623,7 +624,38 @@ consultas por seu handler SDK; a CLI serve para diagnósticos, verificações de
 paridade CLI/SDK e experimentos sem SDK. Falhas de consulta usam por padrão
 `--reason=query_rejected`; use motivo estável como `unknown_query`,
 `decode_failure` ou identificador de runtime para distinguir rejeições
-esperadas de erros do runtime.
+esperadas de erros do runtime. O Server native só roteia consultas para workers
+que registram a capability `query_tasks`; por isso, registre um worker da CLI
+com `--capability=query_tasks` antes de ele buscar tarefas de consulta.
+
+### Token de registro do worker {#worker-registration-token}
+
+O Server native 3.50.0 e posteriores recusam uma requisição de lease que não
+traga o token de registro de worker atual do dono do lease. Isso inclui o Server
+de desenvolvimento que `dw server:start-dev` executa. Os comandos que enviam
+requisições de lease são `workflow-task:complete`, `workflow-task:fail`,
+`workflow-task:history`, `activity:complete`, `activity:fail`,
+`query-task:complete` e `query-task:fail`. Sem o token, o Server responde
+`409 lease_credential_mismatch`. A CLI 2.17.1 e posteriores o enviam a partir de
+`--registration-token` ou, sem essa opção, da variável de ambiente
+`DURABLE_WORKFLOW_WORKER_REGISTRATION_TOKEN`. `workflow-task:poll` e
+`activity-task:poll` também o enviam.
+
+O token é o `registration_token` que `worker:register` retorna. A saída legível
+por humanos o imprime, e `--json` o inclui:
+
+```bash
+export DURABLE_WORKFLOW_WORKER_REGISTRATION_TOKEN=$(dw worker:register cli-worker \
+  --task-queue=orders --workflow-type=orders.Checkout --capability=query_tasks \
+  --json | jq -r .registration_token)
+dw workflow-task:poll cli-worker --task-queue=orders --json
+```
+
+Registrar de novo o mesmo ID de worker substitui o token, e o antigo deixa de
+funcionar. O Server deixa de oferecer tarefas a um registro que não se reporta
+há 30 segundos; por isso, após uma pausa mais longa, registre o worker de novo e
+use o novo token. Resultados de workflow e de atividade são payloads Avro:
+envie-os como envelopes `{"codec":"avro","blob":"..."}`.
 
 ### Páginas de histórico de tarefa de workflow {#workflow-task-history-pages}
 
