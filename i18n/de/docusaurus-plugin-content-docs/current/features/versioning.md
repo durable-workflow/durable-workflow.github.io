@@ -10,6 +10,21 @@ Einige Abschnitte dieser Seite behandeln die eingebettete Laravel-Bibliothek (`d
 
 :::
 
+## Gestufte Patches für schrittweise Bereitstellungen {#staged-patches}
+
+Im Dienstmodus sorgt ein gestufter Patch dafür, dass jeder Worker einer
+Task-Queue eine `patched()`-Änderung kennt, bevor irgendein Lauf den neuen
+Zweig nimmt. Solange alte und neue Worker nebeneinander laufen, behalten neue
+Entscheidungen den alten Zweig bei. Ein Operator aktiviert die Änderung, sobald
+jeder aktive Workflow-Worker sie deklariert, und ein Worker, der einen
+aufgezeichneten Patch nicht im Replay abspielen kann, übergibt den Task an
+einen Worker, der dies kann.
+
+[Gestufte Patches](../polyglot/staged-patches.md) beschreibt den Lebenszyklus
+(vormerken, ausrollen, aktivieren, als veraltet markieren und entfernen), was in
+jedem Schritt mit bestehenden und neuen Läufen geschieht, das Zurückrollen
+sowie Beispiele in Go, PHP, Python und Rust.
+
 ## Replay vor einem Build-Wechsel {#replay-before-changing-builds}
 
 Prüfen Sie vor der Promotion eines Kandidaten repräsentative offene und kürzlich geschlossene Historien gegen dessen genauen Anwendungscode. Prüfen Sie vor einem Rollback die Historien des neueren Builds gegen das ältere Artefakt. Nutzen Sie die [Replay-Prüfung](../testing.md#replay-before-deployment); eine kompatible Routing-Kohorte oder erfolgreiche Integritätsprüfung allein beweist keine Replay-Kompatibilität.

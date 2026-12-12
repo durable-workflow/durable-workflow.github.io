@@ -59,6 +59,7 @@ const sidebars = {
         'polyglot/server-role-topology',
         'polyglot/namespace-auth-workers',
         'polyglot/worker-compatibility-routing',
+        'polyglot/staged-patches',
         'polyglot/portable-worker-affinity',
         'polyglot/embedded-to-server',
       ],

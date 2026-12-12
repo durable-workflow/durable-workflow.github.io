@@ -10,6 +10,20 @@ Certaines sections de cette page portent sur la bibliothèque Laravel embarquée
 
 :::
 
+## Correctifs échelonnés pour les déploiements progressifs {#staged-patches}
+
+En mode service, un correctif échelonné permet à chaque worker d’une file de
+tâches de connaître une modification `patched()` avant qu’une exécution ne prenne
+la nouvelle branche. Tant qu’anciens et nouveaux workers coexistent, les
+nouvelles décisions conservent l’ancienne branche. Un opérateur active la
+modification dès que chaque worker de workflow actif la déclare, et un worker qui
+ne peut pas relire un correctif enregistré cède la tâche à un worker qui le peut.
+
+[Correctifs échelonnés](../polyglot/staged-patches.md) décrit le cycle de vie
+(préparation, déploiement, activation, dépréciation et suppression), ce qui
+arrive aux exécutions existantes et nouvelles à chaque étape, le retour arrière,
+ainsi que des exemples en Go, PHP, Python et Rust.
+
 ## Relecture avant un changement de build {#replay-before-changing-builds}
 
 Avant de promouvoir un candidat, relisez des historiques représentatifs ouverts et récemment clôturés avec son code applicatif exact. Avant un retour arrière, relisez les historiques écrits par le nouveau build avec l’ancien artefact. Suivez le [contrôle de relecture](../testing.md#replay-before-deployment) : une cohorte de routage compatible ou une vérification d’intégrité réussie ne prouve pas à elle seule la compatibilité de relecture.

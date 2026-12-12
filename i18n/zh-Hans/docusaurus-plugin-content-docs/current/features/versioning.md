@@ -10,6 +10,12 @@ sidebar_position: 15
 
 :::
 
+## 用于滚动部署的暂存补丁 {#staged-patches}
+
+在服务模式下，暂存补丁让任务队列上的每个 Worker 先了解某个 `patched()` 变更，然后才有运行采用新分支。新旧 Worker 共存期间，新的决策继续采用旧分支。当每个存活的工作流 Worker 都声明了该变更后，运维人员再将其激活；无法重放已记录补丁的 Worker 会将任务交给能够重放的 Worker。
+
+[暂存补丁](../polyglot/staged-patches.md)介绍其生命周期（暂存、滚动发布、激活、弃用和移除）、每个步骤中已有运行和新运行会发生什么、回滚，以及 Go、PHP、Python 和 Rust 示例。
+
 ## 更换构建前进行重放 {#replay-before-changing-builds}
 
 晋升候选构建前，应使用其准确的应用代码重放具有代表性的运行中和最近关闭的历史。回滚前，应使用旧制品重放新构建写入的历史。请遵循[重放检查](../testing.md#replay-before-deployment)；兼容的路由构建组或完整性检查通过，本身都不能证明重放兼容性。

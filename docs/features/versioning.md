@@ -10,6 +10,18 @@ Some sections of this page cover the embedded Laravel library (`durable-workflow
 
 :::
 
+## Staged patches for rolling deploys {#staged-patches}
+
+In service mode, a staged patch lets every worker on a task queue learn a
+`patched()` change before any run takes the new branch. While old and new
+workers coexist, new decisions keep the legacy branch. An operator activates
+the change once every live workflow worker declares it, and a worker that
+can't replay a recorded patch hands the task to one that can.
+
+[Staged Patches](../polyglot/staged-patches.md) covers the lifecycle (stage,
+roll out, activate, deprecate and remove), what happens to existing and new
+runs at each step, rollback, and examples in Go, PHP, Python and Rust.
+
 ## Replay before changing builds {#replay-before-changing-builds}
 
 Before promoting a candidate, replay representative open and recently closed histories against its exact application code. Before rollback, replay histories written by the newer build against the older artifact. Follow the [replay testing gate](../testing.md#replay-before-deployment); a compatible routing cohort or successful integrity check alone does not prove replay compatibility.

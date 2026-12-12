@@ -10,6 +10,20 @@ Algumas seções desta página tratam da biblioteca integrada ao Laravel (`durab
 
 :::
 
+## Patches preparados para implantações graduais {#staged-patches}
+
+No modo de serviço, um patch preparado permite que todos os workers de uma fila
+de tarefas conheçam uma mudança de `patched()` antes que qualquer execução siga
+a nova ramificação. Enquanto workers antigos e novos coexistem, novas decisões
+mantêm a ramificação legada. Um operador ativa a mudança quando todos os
+workers de workflow ativos a declaram, e um worker que não consegue fazer
+replay de um patch registrado passa a tarefa para outro que consiga.
+
+[Patches preparados](../polyglot/staged-patches.md) descreve o ciclo de vida
+(preparar, implantar, ativar, descontinuar e remover), o que acontece com as
+execuções existentes e novas em cada etapa, a reversão e exemplos em Go, PHP,
+Python e Rust.
+
 ## Replay antes de trocar builds {#replay-before-changing-builds}
 
 Antes de promover um candidato, reproduza históricos representativos abertos e encerrados recentemente usando seu código exato. Antes de reverter, reproduza os históricos escritos pelo build novo com o artefato antigo. Siga a [verificação de replay](../testing.md#replay-before-deployment); uma coorte de roteamento compatível ou uma verificação de integridade aprovada não comprova, por si só, compatibilidade de replay.
