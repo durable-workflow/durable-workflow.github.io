@@ -575,7 +575,16 @@ La préversion ne fournit pas encore :
 - les activités locales
 - un utilitaire de compensation de saga. Interceptez l’erreur de l’activité ou
   du workflow enfant et exécutez vous-même les compensations.
-- les opérations d’arrêt forcé et de liste dans le client
+- le signal-with-start, ni l’envoi d’un signal à un autre workflow depuis le
+  code de workflow
+- les opérations de service entre espaces de noms
+- les opérations d’arrêt forcé, de liste, de redrive et d’utilisation des
+  versions dans le client
+- le déchargement automatique vers un stockage externe des payloads. Appelez
+  `Offload` sur un signal ou une mise à jour préparés pour stocker son entrée.
+- les spans de traçage intégrés pour les tâches et les tentatives.
+  `RegistrationConfig.StartWorkflowTrace` transmet le contexte de trace de la
+  réclamation d’un workflow à votre propre traceur.
 - les flux de workflow, les planifications, les sessions de worker et
   l’exécution sticky
 

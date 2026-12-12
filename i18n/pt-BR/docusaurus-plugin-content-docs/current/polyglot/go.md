@@ -565,7 +565,15 @@ A prévia ainda não oferece:
 - atividades locais
 - um auxiliar de compensação de saga. Capture o erro da atividade ou do
   workflow filho e execute você mesmo as compensações.
-- operações de término forçado e de listagem no cliente
+- signal-with-start, nem o envio de sinais a outro workflow a partir do código
+  de workflow
+- operações de serviço entre namespaces
+- operações de término forçado, listagem, redrive e uso de versões no cliente
+- descarregamento automático para armazenamento externo de payloads. Chame
+  `Offload` em um sinal ou atualização preparados para armazenar sua entrada.
+- spans de rastreamento integrados para tarefas e tentativas.
+  `RegistrationConfig.StartWorkflowTrace` repassa o contexto de rastreamento
+  da reivindicação de um workflow ao seu próprio tracer.
 - streams de workflow, agendamentos, sessões de worker e execução sticky
 
 Cada recurso chega a este guia quando fica disponível no branch principal do

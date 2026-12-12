@@ -577,7 +577,16 @@ Die Vorschau bietet noch nicht:
 - lokale Aktivitäten
 - einen Helfer für Saga-Kompensation. Fangen Sie den Fehler der Aktivität oder
   des Kind-Workflows ab und führen Sie die Kompensationen selbst aus.
-- Terminierung und List-Operationen im Client
+- Signal-with-Start und das Signalisieren eines anderen Workflows aus
+  Workflow-Code
+- Service-Operationen über Namespaces hinweg
+- Terminierung, List-, Redrive- und Versionsnutzungs-Operationen im Client
+- automatische Auslagerung in externen Payload-Speicher. Rufen Sie `Offload`
+  auf einem vorbereiteten Signal oder Update auf, um dessen Eingabe zu
+  speichern.
+- integrierte Tracing-Spans für Tasks und Versuche.
+  `RegistrationConfig.StartWorkflowTrace` übergibt den Trace-Kontext eines
+  Workflow-Claims an Ihren eigenen Tracer.
 - Workflow-Streams, Zeitpläne, Worker-Sitzungen und Sticky-Ausführung
 
 Jede dieser Funktionen wird in diesem Leitfaden beschrieben, sobald sie auf dem

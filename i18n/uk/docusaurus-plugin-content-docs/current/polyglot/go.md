@@ -564,7 +564,14 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 - локальних activities
 - допоміжної функції компенсації saga. Перехоплюйте помилку activity або
   дочірнього workflow і виконуйте компенсації самостійно.
-- операцій termination і list у клієнті
+- signal-with-start і надсилання сигналу іншому workflow із коду workflow
+- операцій сервісу між namespaces
+- операцій termination, list, redrive і використання версій у клієнті
+- автоматичного винесення у зовнішнє сховище payload. Викличте `Offload` для
+  підготовленого сигналу або update, щоб зберегти його вхідні дані.
+- вбудованих tracing spans для tasks і спроб.
+  `RegistrationConfig.StartWorkflowTrace` передає контекст трасування claim
+  workflow вашому власному tracer.
 - потоків workflow, schedules, сеансів worker і sticky execution
 
 Кожна можливість з'являється в цьому посібнику, щойно стає доступною

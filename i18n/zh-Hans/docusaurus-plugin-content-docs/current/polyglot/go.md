@@ -412,7 +412,11 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 - 在带有更新处理器或会收到取消请求的工作流中使用并行组或选择
 - 本地活动
 - Saga 补偿辅助函数。请捕获活动或子工作流的错误，并自行执行补偿
-- 客户端中的终止和列表操作
+- signal-with-start，以及从工作流代码向另一个工作流发送信号
+- 跨命名空间的服务操作
+- 客户端中的终止、列表、重新驱动和版本使用情况操作
+- 自动卸载到外部负载存储。请对已准备好的信号或更新调用 `Offload`，以存储其输入
+- 内置的任务和尝试追踪 span。`RegistrationConfig.StartWorkflowTrace` 会将工作流认领的追踪上下文传递给你自己的追踪器
 - 工作流流、计划、Worker 会话和粘性执行
 
 每项功能在 SDK 的 main 分支上可用后，都会加入本指南。

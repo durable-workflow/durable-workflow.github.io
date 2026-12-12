@@ -550,7 +550,14 @@ The preview does not yet provide:
 - local activities
 - a saga compensation helper. Catch the activity or child workflow error and
   run the compensations yourself.
-- termination and list operations in the client
+- signal-with-start, and signalling another workflow from workflow code
+- cross-namespace service operations
+- termination, list, redrive and version-usage operations in the client
+- automatic offload to external payload storage. Call `Offload` on a prepared
+  signal or update to store its input.
+- built-in task and attempt tracing spans.
+  `RegistrationConfig.StartWorkflowTrace` passes a workflow claim's trace
+  context to your own tracer.
 - workflow streams, schedules, worker sessions and sticky execution
 
 Each feature reaches this guide when it is available on the SDK's main

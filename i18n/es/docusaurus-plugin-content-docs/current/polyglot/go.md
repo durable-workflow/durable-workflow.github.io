@@ -567,7 +567,14 @@ La versión preliminar todavía no ofrece:
 - actividades locales
 - un asistente de compensación de sagas. Captura el error de la actividad o del
   workflow hijo y ejecuta tú mismo las compensaciones.
-- operaciones de terminación y listado en el cliente
+- signal-with-start, ni enviar señales a otro workflow desde código de workflow
+- operaciones de servicio entre namespaces
+- operaciones de terminación, listado, redrive y uso de versiones en el cliente
+- descarga automática a almacenamiento externo de payloads. Llama a `Offload`
+  en una señal o actualización preparada para almacenar su entrada.
+- spans de trazado integrados para tareas e intentos.
+  `RegistrationConfig.StartWorkflowTrace` pasa el contexto de traza de la
+  reclamación de un workflow a tu propio tracer.
 - Workflow Streams, programaciones, sesiones de worker ni ejecución sticky
 
 Cada funcionalidad se incorpora a esta guía cuando está disponible en la rama
