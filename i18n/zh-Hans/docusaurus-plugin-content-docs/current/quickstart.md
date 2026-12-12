@@ -94,7 +94,7 @@ API 仅绑定到本机的回环地址。`dev-token` 只用于这个本地示例�
 <Tabs groupId="quickstart-language" className="quickstart-language-tabs">
 <TabItem value="go" label="Go" default>
 
-要求：Go 1.26 或 1.27。Go SDK 目前是预览版，其 API 在 v1 之前可能会变化。本示例在同一个 Go 进程中运行 Worker 和客户端。
+要求：Go 1.26 或 1.27。本示例在同一个 Go 进程中运行 Worker 和客户端。
 
 1. **安装 SDK。**
 
@@ -103,7 +103,7 @@ API 仅绑定到本机的回环地址。`dev-token` 只用于这个本地示例�
 mkdir durable-workflow-go-quickstart
 cd durable-workflow-go-quickstart
 go mod init durable-workflow-go-quickstart
-go get go.durable-workflow.com/sdk@v0.35.0
+go get %%artifact.goModulePin%%
 ```
 
 2. **创建并运行 Worker 和客户端。** 展开完整程序，最后一条命令会编译并运行它。

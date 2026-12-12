@@ -47,12 +47,12 @@ Esses controles reduzem a exposição identificada das rotas de armazenamento; n
 
 ## É apenas para equipes PHP? {#is-this-only-for-php-teams}
 
-Não. O [SDK Go](./go.md) está em prévia, e PHP, Python e Rust têm SDKs oficiais. Uma equipe que usa apenas Python ou Rust pode implantar o Server como infraestrutura, escrever workflows e atividades com seu SDK nativo e se comunicar pelo protocolo público. Sua aplicação não incorpora Laravel nem se torna uma aplicação Laravel.
+Não. [Go](./go.md), PHP, Python e Rust têm SDKs oficiais. Uma equipe que usa apenas Go, Python ou Rust pode implantar o Server como infraestrutura, escrever workflows e atividades com seu SDK nativo e se comunicar pelo protocolo público. Sua aplicação não incorpora Laravel nem se torna uma aplicação Laravel.
 
 Os operadores implantam a imagem publicada do Server e seu banco de dados. As equipes de aplicação executam workers Go, PHP, Python ou Rust nesse endpoint. O Server controla o estado de orquestração e a fronteira pública do plano de controle e dos workers. Aplicações Laravel usam a ponte Laravel do SDK PHP; nenhuma outra parte precisa de uma instalação Laravel.
 
 Use o Server independente quando precisar de:
-- **Workflows multilíngues**: workers de workflows e atividades Go (prévia), PHP, Python e Rust compartilhando um runtime durável
+- **Workflows multilíngues**: workers de workflows e atividades Go, PHP, Python e Rust compartilhando um runtime durável
 - **Orquestração de microsserviços**: coordenar serviços escritos em linguagens diferentes
 - **Runtime centralizado**: várias aplicações compartilham um motor de workflows
 - **Ambientes sem Laravel**: usar o Durable Workflow fora do Laravel

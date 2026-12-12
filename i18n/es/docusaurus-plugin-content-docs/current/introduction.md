@@ -41,6 +41,8 @@ para conocer las responsabilidades de cada modelo.
 
 ## Elige un SDK para el modo servicio {#choose-a-service-mode-sdk}
 
+- **[SDK Go](/docs/polyglot/go/):** escribe workflows y actividades
+  deterministas en Go con el mismo protocolo público de workers.
 - **[SDK PHP](/docs/polyglot/php/):** instala `durable-workflow/sdk` en una
   aplicación PHP independiente del framework o en un worker remoto.
 - **[SDK Python](/docs/polyglot/python/):** escribe workflows deterministas y
@@ -51,14 +53,14 @@ para conocer las responsabilidades de cada modelo.
 - **[SDK Rust](/docs/polyglot/rust/):** escribe workflows deterministas y
   actividades, y ejecuta servicios de workers nativos.
 
-Los tres implementan la misma interfaz pública. La guía de
+Todos los SDK oficiales implementan la misma interfaz pública. La guía de
 [Capacidades de clientes y workers](/docs/polyglot/cli-python-parity/) explica
 qué funciones admiten y dónde difieren sus interfaces.
 
 ## Tu primer workflow completado {#your-first-completed-workflow}
 
 La [Guía de inicio rápido](/docs/quickstart/) indica el objetivo, la elección
-del entorno, los requisitos, el tiempo estimado y el resultado esperado. Puedes seguir una ruta de Go (versión preliminar), PHP, Python o Rust. La ruta local usa artefactos
+del entorno, los requisitos, el tiempo estimado y el resultado esperado. Puedes seguir una ruta de Go, PHP, Python o Rust. La ruta local usa artefactos
 publicados sin descargar el código fuente.
 
 ## Cómo encajan las piezas del modo servicio {#how-service-mode-fits-together}
@@ -68,9 +70,8 @@ Un despliegue en modo servicio tiene tres partes:
 - **El entorno de ejecución** mantiene el estado duradero, los comandos y el
   historial, la asignación de tareas, los temporizadores, las programaciones,
   los espacios gestionados. Tu equipo lo opera en un despliegue autogestionado.
-- **Los workers de la aplicación** ejecutan workflows y actividades con la
-  [versión preliminar del SDK de Go](/docs/polyglot/go/) o con los SDK de PHP,
-  Python o Rust. Pueden desplegarse junto a la aplicación o como
+- **Los workers de la aplicación** ejecutan workflows y actividades con los
+  SDK de [Go](/docs/polyglot/go/), PHP, Python o Rust. Pueden desplegarse junto a la aplicación o como
   servicios independientes, y escalar por separado.
 - **Los clientes y las herramientas de operación** inician, inspeccionan y
   controlan el mismo estado mediante los SDK, el CLI `dw`, las API HTTP, los
@@ -94,7 +95,7 @@ antes de depender de una función concreta de un SDK.
 
 - **Modo servicio y varios lenguajes:** sigue la
   [Guía de inicio rápido](/docs/quickstart/) y la guía del SDK de
-  [Go (versión preliminar)](/docs/polyglot/go/), PHP, Python o Rust.
+  [Go](/docs/polyglot/go/), PHP, Python o Rust.
 
 La galería integrada está orientada a Laravel.
 

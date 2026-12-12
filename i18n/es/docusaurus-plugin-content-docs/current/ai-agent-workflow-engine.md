@@ -35,7 +35,7 @@ clientes SDK, exportaciones de Waterline y esquemas de protocolos publicados.
 | Etapa | Interfaz pública legible por máquina | Decisión o prueba del agente |
 | --- | --- | --- |
 | **Descubrir** | `GET /api/cluster/info`; [Índice de capacidades de 2.0](/docs/capabilities/); [Catálogo de especificaciones de protocolos](/docs/platform-protocol-specs/); `dw schema:list --output=json`; `llms-2.0.txt` y `llms-full-2.0.txt` fijados a la versión | Elige la documentación 2.0, verifica la tupla exacta de artefactos, protocolo, códec y capacidades, y descubre las interfaces admitidas de workflow, worker, namespace, cola y esquema antes de actuar. |
-| **Cambiar** | Rutas de inicio, señal y actualización de Server; clientes SDK Go (versión preliminar), PHP, Python y Rust; comandos JSON `dw workflow:start`, `workflow:signal` y `workflow:update`; `list_workflows` y `start_workflow` de MCP donde la aplicación los exponga | Realiza un cambio acotado de código u operación con tipo estable, identidad de workflow y ejecución, namespace, cola de tareas, sobre de entrada y elección de idempotencia. |
+| **Cambiar** | Rutas de inicio, señal y actualización de Server; clientes SDK Go, PHP, Python y Rust; comandos JSON `dw workflow:start`, `workflow:signal` y `workflow:update`; `list_workflows` y `start_workflow` de MCP donde la aplicación los exponga | Realiza un cambio acotado de código u operación con tipo estable, identidad de workflow y ejecución, namespace, cola de tareas, sobre de entrada y elección de idempotencia. |
 | **Ejecutar** | Endpoints de descripción, resultado e historial de workflow; handles de SDK; JSON de `workflow:describe`, `workflow:result` y `workflow:history` del CLI; herramientas MCP de resultado e historial | Observa un estado identificado y un resultado tipado de la ejecución seleccionada sin deducir el éxito de la salida del proceso ni de texto de registros. |
 | **Diagnosticar** | `dw doctor`, `server:info`, `debug workflow`, JSON de colas de tareas y workers; fallos tipados de reproducción e historial; `/api/cluster/info`; exportación de la ejecución seleccionada de Waterline | Distingue fallos de código y reproducción de causas de workers ausentes o incompatibles, admisión en colas, tiempos de espera, autenticación, códecs o salud del runtime mediante campos identificados. |
 | **Reparar** | Reparación, reintento, cancelación, terminación, archivo, drenaje/reanudación por ID de compilación y enrutamiento de compatibilidad de Server/CLI; sobre de modificación segura de `repair_workflow` de MCP | Aplica solo una modificación permitida y acotada. Después vuelve a usar las interfaces de Descubrir y Ejecutar y verifica estado, historial, salud de workers y colas, metadatos de compatibilidad y ausencia o transición prevista del fallo diagnosticado. |
@@ -47,14 +47,12 @@ procedimiento más extenso.
 
 ## SDK oficiales y límite de la aplicación {#first-party-sdks-and-application-boundary}
 
-PHP, Python y Rust son SDK independientes oficiales de la línea estable 2.0,
-y Go está en versión preliminar.
+Go, PHP, Python y Rust son SDK independientes oficiales de la línea estable
+2.0.
 
-- Go `v0.35.0` está disponible como versión preliminar instalable. Admite
-  workflows, actividades, señales, consultas y actualizaciones tipadas con el
-  mismo protocolo. Consulta la [guía del SDK de Go](/docs/polyglot/go/) para
-  conocer su alcance actual.
-  [Calificación de la versión preliminar](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+- Go permite escribir workflows y actividades deterministas con señales,
+  consultas y actualizaciones tipadas mediante el mismo protocolo. Consulta la
+  [guía del SDK de Go](/docs/polyglot/go/) para conocer su alcance actual.
 - Las aplicaciones PHP independientes del framework y los workers remotos
   usan [`durable-workflow/sdk`](/docs/polyglot/php/), y las aplicaciones Laravel
   usan su puente para Laravel. Las aplicaciones que aún usan la biblioteca
@@ -69,7 +67,7 @@ y Go está en versión preliminar.
   cancelación/terminación y resultados tipados en la versión mínima actual.
   Su alcance supera el de un adaptador de protocolo.
 
-Los SDK publicados y la versión preliminar de Go usan el mismo modelo de
+Los cuatro SDK usan el mismo modelo de
 ejecución duradera y protocolo público. Los workflows hijos y actividades entre lenguajes usan tipos de cadena registrados
 y el sobre Avro compartido, conservando la semántica fija y tipada de Value
 mediante los paquetes oficiales de Avro de cada lenguaje. El
@@ -117,7 +115,7 @@ Elige Durable Workflow 2.0 para evaluarlo cuando:
 
 - Los operadores autónomos o humanos necesiten descubrimiento estructurado,
   diagnósticos tipados, modificaciones seguras y verificación posterior.
-- El código de workflow y aplicación Go (versión preliminar), PHP, Python y Rust deba compartir un
+- El código de workflow y aplicación Go, PHP, Python y Rust deba compartir un
   modelo de ejecución duradera y un contrato de códec.
 - El equipo quiera alojar por su cuenta el Server independiente.
 - El equipo pueda validar las capacidades mínimas que requiere contra los

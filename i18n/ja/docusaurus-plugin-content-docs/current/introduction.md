@@ -30,21 +30,22 @@ Durable Workflow 2.0 は、短命なアプリケーションプロセスの外�
 
 ## サービスモードの SDK を選ぶ {#choose-a-service-mode-sdk}
 
+- **[Go SDK](/docs/polyglot/go/)**：同じ公開 Worker プロトコルに基づいて、決定的なワークフローとアクティビティを Go で作成します。
 - **[PHP SDK](/docs/polyglot/php/)**：フレームワークに依存しない PHP アプリやリモート Worker に `durable-workflow/sdk` をインストールします。
 - **[Python SDK](/docs/polyglot/python/)**：決定的なワークフローとアクティビティを作成し、非同期コントロールプレーンクライアントを使います。<PythonPackageReleaseLink authority="qualified">Python SDK の安定版</PythonPackageReleaseLink>は、Server クイックスタートと同じ機械可読の安定版マニフェストに記載されています。
 - **[Rust SDK](/docs/polyglot/rust/)**：決定的なワークフローとアクティビティを作成し、ネイティブ Worker サービスを実行します。
 
-三つとも、同じ公開サービス境界の公式実装です。[クライアントと Worker の機能](/docs/polyglot/cli-python-parity/)は、対応する機能と、意図的に異なるクライアントや Worker の機能を明示しています。
+すべての公式 SDK が、同じ公開サービス境界を実装しています。[クライアントと Worker の機能](/docs/polyglot/cli-python-parity/)は、対応する機能と、意図的に異なるクライアントや Worker の機能を明示しています。
 
 ## 最初のワークフローを完了させる {#your-first-completed-workflow}
 
-[クイックスタート](/docs/quickstart/)では、目的、ランタイムの選択、前提条件、所要時間、期待する結果を最初に示します。Go（プレビュー）、PHP、Python、Rust のすべてに実行可能な経路があり、選んだ言語の手順だけを表示します。
+[クイックスタート](/docs/quickstart/)では、目的、ランタイムの選択、前提条件、所要時間、期待する結果を最初に示します。Go、PHP、Python、Rust のすべてに実行可能な経路があり、選んだ言語の手順だけを表示します。
 
 ## サービスモードの構成 {#how-service-mode-fits-together}
 
 サービスモードには三つの部分があります。
 
-- **アプリケーション Worker**は、[Go SDK のプレビュー版](/docs/polyglot/go/)、または PHP、Python、Rust SDK でワークフローとアクティビティのコードを実行します。アプリと一緒に、または独立サービスとしてデプロイでき、ランタイムと別に拡張できます。
+- **アプリケーション Worker**は、[Go](/docs/polyglot/go/)、PHP、Python、Rust SDK でワークフローとアクティビティのコードを実行します。アプリと一緒に、または独立サービスとしてデプロイでき、ランタイムと別に拡張できます。
 - **クライアントと運用ツール**は、SDK クライアント、`dw` CLI、HTTP API、機械可読スキーマ、Waterline、エージェントインターフェースを通じて、同じランタイム管理下の状態を開始、確認、操作します。
 
 ## 共通の公開永続実行契約 {#one-public-durable-execution-contract}
@@ -55,7 +56,7 @@ Durable Workflow 2.0 は、短命なアプリケーションプロセスの外�
 
 ## モードに合った例を使う {#learn-from-the-matching-examples}
 
-- **サービスモードと多言語構成**：[クイックスタート](/docs/quickstart/)と、[Go（プレビュー）](/docs/polyglot/go/)、PHP、Python、または Rust の SDK ガイドを使います。
+- **サービスモードと多言語構成**：[クイックスタート](/docs/quickstart/)と、[Go](/docs/polyglot/go/)、PHP、Python、または Rust の SDK ガイドを使います。
 
 ## エージェントが操作できる契約 {#agent-operable-by-contract}
 

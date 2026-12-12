@@ -9,7 +9,7 @@ tags:
 keywords:
   - Durable Workflow 2.0 Fähigkeiten
   - Go PHP Python Rust SDK
-  - Go SDK Vorschau
+  - Go SDK v1
   - Workflow-Engine Funktionsmatrix
   - genaue Funktionsmindeststände
 ---
@@ -26,16 +26,15 @@ Genaue Artefaktidentitäten gehören in Paketregistries und Veröffentlichungsme
 | --- | --- | --- |
 | Server | 2.0 stabil | Selbst gehostete native Laufzeit für die v2-Control-Plane- und Worker-Protokolle. |
 | CLI | 2.0 stabil | Maschinenlesbarer Operator- und Diagnoseclient. |
-| Go-SDK | Vorschau `v0.35.0` | Dienstmodus-Client `go.durable-workflow.com/sdk` und Workflow-/Aktivitäts-Worker für einen selbst gehosteten nativen Server. Nicht für den Produktionseinsatz. Erfordert Go 1.26 oder 1.27. |
+| Go-SDK | v1 stabil | Dienstmodus-Client `go.durable-workflow.com/sdk` und Workflow-/Aktivitäts-Worker für einen selbst gehosteten nativen Server. Erfordert Go 1.26 oder 1.27. |
 | PHP-SDK | 2.0 stabil | Client und Worker für den Dienstmodus, frameworkneutral, mit Bridges für Laravel und Symfony. |
 | Python-SDK | 2.0 stabil | Client und Worker für den Dienstmodus. |
 | Rust-SDK | 2.0 stabil | Client und Worker für den Dienstmodus. |
 | Waterline | 2.0 stabil | Ab 3.52.1 in den Server integrierte Operatoroberfläche, standardmäßig deaktiviert. Das Dienst-Image `durableworkflow/waterline` ist abgekündigt und erhält Sicherheitskorrekturen bis 2027-06-30; siehe den [Migrationsleitfaden](/docs/waterline-migration/). |
 
-PHP, Python und Rust sind die drei stabilen offiziellen SDK-Sprachen für den Dienstmodus. Sie teilen stabile Typnamen als Zeichenketten, ein dauerhaftes Befehls-/Historienmodell, Control-Plane-Version `2`, Worker-Protokollhauptversion `1` und die öffentliche Nutzdatenhülle. Rust ist ein Workflow-SDK: Es führt deterministischen Workflow-Code, Aktivitäten und Worker-Dienste aus und beschränkt sich nicht auf rohe Protokollaufrufe. Python verbindet Workflow-Programmierung mit Clientschnittstellen für Namespace, Zeitplan, Worker, Warteschlange, Historie, Reparatur und weitere Betriebsaufgaben.
+Go, PHP, Python und Rust sind die vier stabilen offiziellen SDK-Sprachen für den Dienstmodus. Sie teilen stabile Typnamen als Zeichenketten, ein dauerhaftes Befehls-/Historienmodell, Control-Plane-Version `2`, Worker-Protokollhauptversion `1` und die öffentliche Nutzdatenhülle. Rust ist ein Workflow-SDK: Es führt deterministischen Workflow-Code, Aktivitäten und Worker-Dienste aus und beschränkt sich nicht auf rohe Protokollaufrufe. Python verbindet Workflow-Programmierung mit Clientschnittstellen für Namespace, Zeitplan, Worker, Warteschlange, Historie, Reparatur und weitere Betriebsaufgaben.
 
-Das Go-SDK `v0.35.0` ist eine Vorschau für Entwicklung und Evaluierung. Es verwendet dieselben Protokolle und dasselbe Nutzdatenformat, sodass ein Go-Worker Eingaben und Ergebnisse mit PHP-, Python- und Rust-Workern austauscht. Jede der folgenden Zeilen nennt die Unterstützung des Go-SDKs und ihre Grenzen, und der [Leitfaden zum Go-SDK](/docs/polyglot/go/) dokumentiert seine API.
-[Qualifizierung der Vorschau](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+Das Go-SDK hat eine eigene Versionslinie, beginnend mit `v1.0.0`. Es verwendet dieselben Protokolle und dasselbe Nutzdatenformat, sodass ein Go-Worker Eingaben und Ergebnisse mit PHP-, Python- und Rust-Workern austauscht. Jede der folgenden Zeilen nennt die Unterstützung des Go-SDKs und ihre Grenzen, und der [Leitfaden zum Go-SDK](/docs/polyglot/go/) dokumentiert seine API.
 
 Die folgenden Fähigkeitsnachweise gelten nur, wenn die gewählte Laufzeit den erforderlichen Vertrag ausweist.
 

@@ -328,6 +328,7 @@ huellas de imágenes exactas usadas en cada comprobación completada.
 | CLI | `%%artifact.cliVersion%%` | `%%artifact.cliInstallerEnv%%` |
 | Motor Workflow (biblioteca integrada, congelada) | `%%artifact.workflowVersion%%` | `%%artifact.workflowComposerPackage%%` |
 | Operador Waterline (paquete integrado) | `%%artifact.waterlineVersion%%` | `%%artifact.waterlineComposerPackage%%` |
+| SDK Go | `%%artifact.goModuleVersion%%` | `%%artifact.goModulePin%%` |
 | SDK PHP | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | SDK Python | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
 | SDK Rust | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
@@ -368,12 +369,14 @@ ante incompatibilidades:
 | Cliente | Línea del producto | Plano de control | Protocolo predeterminado de registro de workers |
 |--------|---------------|---------------|--------------------------------------|
 | CLI | `%%artifact.cliVersion%%` | `2` | No aplicable |
+| SDK Go | `%%artifact.goModuleVersion%%` | `2` | `1.20` |
 | SDK PHP | `%%artifact.phpSdkVersion%%` | `2` | `1.20` |
 | SDK Python | `%%artifact.pythonSdkVersion%%` | `2` | `1.20` |
 | SDK Rust | `%%artifact.rustSdkVersion%%` | `2` | `1.20` |
 
-Los SDK también permiten seleccionar explícitamente el protocolo de workers
-`1.19` para un Server anterior compatible. La cancelación cooperativa requiere
+Los SDK de PHP, Python y Rust también permiten seleccionar explícitamente el
+protocolo de workers `1.19` para un Server anterior compatible. El SDK de Go
+siempre se registra con `1.20`. La cancelación cooperativa requiere
 `1.20`; seleccionar `1.19` no proporciona esa capacidad. Cada operación puede
 usar su versión mínima de protocolo documentada, por lo que el valor
 predeterminado de registro no implica que todas las peticiones de workers envíen
@@ -454,7 +457,7 @@ notas de publicación, los comandos de instalación y los ejemplos entre lenguaj
 
 - [Configuración de Server](/docs/polyglot/server): despliegue del servidor independiente
 - [Referencia de la API de Server](/docs/polyglot/server-api-reference): `GET /api/cluster/info` y manifiestos de protocolos
-- [SDK Go (versión preliminar)](/docs/polyglot/go) — cliente y worker Go, versión preliminar publicada `v0.35.0`. [Calificación de la versión preliminar](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+- [SDK Go](/docs/polyglot/go): cliente y worker Go
 - [SDK PHP](/docs/polyglot/php): cliente y worker PHP
 - [SDK Python](/docs/polyglot/python): cliente y worker Python
 - [SDK Rust](/docs/polyglot/rust): cliente y worker Rust

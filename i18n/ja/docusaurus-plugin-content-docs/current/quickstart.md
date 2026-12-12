@@ -95,7 +95,7 @@ API はこのマシンのループバックアドレスだけに公開されま�
 <Tabs groupId="quickstart-language" className="quickstart-language-tabs">
 <TabItem value="go" label="Go" default>
 
-必要な環境：Go 1.26 または 1.27。Go SDK はプレビュー版で、v1 までに API が変わる可能性があります。この例は、一つの Go プロセスで Worker とクライアントを動かします。
+必要な環境：Go 1.26 または 1.27。この例は、一つの Go プロセスで Worker とクライアントを動かします。
 
 1. **SDK をインストールします。**
 
@@ -104,7 +104,7 @@ API はこのマシンのループバックアドレスだけに公開されま�
 mkdir durable-workflow-go-quickstart
 cd durable-workflow-go-quickstart
 go mod init durable-workflow-go-quickstart
-go get go.durable-workflow.com/sdk@v0.35.0
+go get %%artifact.goModulePin%%
 ```
 
 2. **Worker とクライアントを作成して実行します。** 完全なプログラムを開いてください。最後のコマンドでコンパイルして実行します。

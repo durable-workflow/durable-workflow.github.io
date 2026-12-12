@@ -15,7 +15,7 @@
     "message": "SDK"
   },
   "sidebar.tutorialSidebar.category.SDKs.link.generated-index.description": {
-    "message": "Go SDK のプレビュー版と公式 PHP、Python、Rust SDK でサービスモードのクライアントと Worker を作成します。"
+    "message": "公式の Go、PHP、Python、Rust SDK でサービスモードのクライアントと Worker を作成します。"
   },
   "sidebar.tutorialSidebar.category.Embedded": {
     "message": "組み込みモード"

@@ -9,7 +9,7 @@ tags:
 keywords:
   - capacidades de Durable Workflow 2.0
   - SDK Go PHP Python Rust
-  - versión preliminar del SDK de Go
+  - SDK de Go v1
   - matriz de funcionalidades del motor de workflows
   - versiones mínimas exactas de funcionalidades
 ---
@@ -30,13 +30,13 @@ paquetes y a los metadatos de publicación, no a este resumen de capacidades.
 | --- | --- | --- |
 | Server | 2.0 estable | Runtime nativo autogestionado para los protocolos v2 del plano de control y de workers. |
 | CLI | 2.0 estable | Cliente de operador y diagnóstico con salida legible por máquina. |
-| SDK de Go | Versión preliminar `v0.35.0` | Cliente y worker de workflows y actividades `go.durable-workflow.com/sdk` en modo servicio para un Server nativo autogestionado. No apto para producción. Requiere Go 1.26 o 1.27. |
+| SDK de Go | v1 estable | Cliente y worker de workflows y actividades `go.durable-workflow.com/sdk` en modo servicio para un Server nativo autogestionado. Requiere Go 1.26 o 1.27. |
 | SDK de PHP | 2.0 estable | Cliente y worker en modo servicio, independiente del framework, con puentes para Laravel y Symfony. |
 | SDK de Python | 2.0 estable | Cliente y worker en modo servicio. |
 | SDK de Rust | 2.0 estable | Cliente y worker en modo servicio. |
 | Waterline | 2.0 estable | Interfaz de operador incorporada en Server desde 3.52.1, desactivada de forma predeterminada. La imagen de servicio `durableworkflow/waterline` está obsoleta y recibe correcciones de seguridad hasta 2027-06-30; consulta la [guía de migración](/docs/waterline-migration/). |
 
-PHP, Python y Rust son los tres lenguajes estables con SDK oficiales en modo
+Go, PHP, Python y Rust son los cuatro lenguajes estables con SDK oficiales en modo
 servicio. Comparten nombres de tipo estables de cadena, un modelo de comandos e
 historial duradero, versión `2` del plano de control, versión mayor `1` del
 protocolo de workers y el sobre público de cargas útiles. Rust es un SDK de
@@ -45,12 +45,11 @@ workers, además de llamadas de protocolo de bajo nivel. Python combina la
 autoría de workflows con interfaces de cliente para namespaces, programaciones,
 workers, colas, historial, reparación y otras operaciones.
 
-El SDK de Go `v0.35.0` es una versión preliminar para desarrollo y evaluación.
+El SDK de Go tiene su propia línea de versiones, que empieza en `v1.0.0`.
 Usa los mismos protocolos y el mismo formato de cargas útiles, de modo que un
 worker Go intercambia entradas y resultados con workers PHP, Python y Rust. Cada
 fila siguiente indica el soporte del SDK de Go y sus límites, y la
 [guía del SDK de Go](/docs/polyglot/go/) documenta su API.
-[Calificación de la versión preliminar](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 La evidencia de capacidades que
 sigue solo se aplica si el runtime elegido anuncia el contrato necesario.
