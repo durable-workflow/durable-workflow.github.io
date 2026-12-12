@@ -454,7 +454,7 @@ comandos de instalação e exemplos entre linguagens.
 
 - [Configuração do Server](/docs/polyglot/server): implantação do servidor independente
 - [Referência da API do Server](/docs/polyglot/server-api-reference): `GET /api/cluster/info` e manifestos de protocolo
-- [SDK Go (prévia)](/docs/polyglot/go) — cliente e worker Go, prévia publicada `v0.34.0`. [Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
+- [SDK Go (prévia)](/docs/polyglot/go) — cliente e worker Go, prévia publicada `v0.35.0`. [Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 - [SDK PHP](/docs/polyglot/php): cliente e worker PHP
 - [SDK Python](/docs/polyglot/python): cliente e worker Python
 - [SDK Rust](/docs/polyglot/rust): cliente e worker Rust

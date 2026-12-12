@@ -26,7 +26,7 @@ keywords:
 | --- | --- | --- |
 | Server | 2.0 稳定版 | 自托管原生运行时，提供 v2 控制平面和 Worker 协议。 |
 | CLI | 2.0 稳定版 | 机器可读的运维和诊断客户端。 |
-| Go SDK | 预览版 `v0.34.0` | 服务模式 `go.durable-workflow.com/sdk` 客户端及工作流和活动 Worker，面向自托管原生 Server。不适用于生产环境。要求 Go 1.26 或 1.27。 |
+| Go SDK | 预览版 `v0.35.0` | 服务模式 `go.durable-workflow.com/sdk` 客户端及工作流和活动 Worker，面向自托管原生 Server。不适用于生产环境。要求 Go 1.26 或 1.27。 |
 | PHP SDK | 2.0 稳定版 | 服务模式客户端和 Worker，不依赖框架，提供 Laravel 和 Symfony 桥接。 |
 | Python SDK | 2.0 稳定版 | 服务模式客户端和 Worker。 |
 | Rust SDK | 2.0 稳定版 | 服务模式客户端和 Worker。 |
@@ -34,7 +34,7 @@ keywords:
 
 PHP、Python 和 Rust 是三种稳定的第一方服务模式 SDK 语言。它们共享稳定的字符串类型名、同一套持久命令与历史模型、控制平面版本 `2`、Worker 协议主版本 `1` 以及公开负载封装。Rust 是工作流 SDK：它运行确定性工作流代码、活动和 Worker 服务，而不只是发起原始协议调用。Python 将工作流编写与命名空间、计划、Worker、队列、历史、修复及其他运维客户端接口结合在一起。
 
-Go SDK `v0.34.0` 是面向开发和评估的预览版。它使用相同的协议和负载格式，因此 Go Worker 可以与 PHP、Python 和 Rust Worker 交换输入和结果。[Go SDK 指南](/docs/polyglot/go/)介绍了它目前支持的功能以及尚未提供的功能；下表各行不涵盖 Go。
+Go SDK `v0.35.0` 是面向开发和评估的预览版。它使用相同的协议和负载格式，因此 Go Worker 可以与 PHP、Python 和 Rust Worker 交换输入和结果。[Go SDK 指南](/docs/polyglot/go/)介绍了它目前支持的功能以及尚未提供的功能；下表各行不涵盖 Go。
 [预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).
 
 下面的能力证据仅在所选运行时声明支持相应契约时适用。

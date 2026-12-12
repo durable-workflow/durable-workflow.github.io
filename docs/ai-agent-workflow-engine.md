@@ -48,7 +48,7 @@ runbook.
 PHP, Python, and Rust are first-party standalone SDK surfaces on the stable
 2.0 release line, and Go is in preview.
 
-- Go `v0.34.0` is an installable preview. It supports typed workflows, activities,
+- Go `v0.35.0` is an installable preview. It supports typed workflows, activities,
   signals, queries, and updates through the same protocol. See the
   [Go SDK guide](/docs/polyglot/go/) for its current scope.
   [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7388055739).

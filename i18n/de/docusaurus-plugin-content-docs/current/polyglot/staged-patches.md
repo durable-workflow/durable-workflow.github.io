@@ -49,7 +49,7 @@ Ein gestufter Patch schließt dieses Fenster:
 - Worker, die Worker-Protokoll 1.24 aushandeln und ihre unterstützten
   Patch-IDs deklarieren. Die Unterstützung erschien erstmals in Go SDK v0.3.0,
   PHP SDK 3.47.0, Python SDK 2.40.0 und Rust SDK 5.8.0. Die Beispiele auf
-  dieser Seite verwenden Go SDK v0.34.0, PHP SDK 3.52.0, Python SDK 2.44 und
+  dieser Seite verwenden Go SDK v0.35.0, PHP SDK 3.52.0, Python SDK 2.44 und
   Rust SDK 5.12.1.
 - Ein `operator`- oder `admin`-Token für die Anfragen zum Vormerken und
   Aktivieren.

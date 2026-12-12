@@ -103,7 +103,7 @@ API 仅绑定到本机的回环地址。`dev-token` 只用于这个本地示例�
 mkdir durable-workflow-go-quickstart
 cd durable-workflow-go-quickstart
 go mod init durable-workflow-go-quickstart
-go get go.durable-workflow.com/sdk@v0.34.0
+go get go.durable-workflow.com/sdk@v0.35.0
 ```
 
 2. **创建并运行 Worker 和客户端。** 展开完整程序，最后一条命令会编译并运行它。

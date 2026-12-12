@@ -19,7 +19,7 @@ keywords:
 
 :::caution 预览版
 
-Go SDK `v0.34.0` 是面向开发和评估的预览版。其 API 已为 v1 冻结：除标注为 `Experimental:` 的标识符外，后续版本将保持这些签名不变。[升级到 v1](https://github.com/durable-workflow/sdk-go/blob/v0.34.0/docs/upgrading-to-v1.md) 列出了自 v0.33 以来的变更。退出预览阶段的验证门槛已经达成：跨版本重放、完整的解码错误恢复流程，以及安装 SDK 后的工作器生命周期。请参阅[预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [v1 的剩余工作](https://github.com/durable-workflow/sdk-go/issues/245)。
+Go SDK `v0.35.0` 是面向开发和评估的预览版。其 API 已为 v1 冻结：除标注为 `Experimental:` 的标识符外，后续版本将保持这些签名不变。[升级到 v1](https://github.com/durable-workflow/sdk-go/blob/v0.35.0/docs/upgrading-to-v1.md) 列出了自 v0.33 以来的变更。退出预览阶段的验证门槛已经达成：跨版本重放、完整的解码错误恢复流程，以及安装 SDK 后的工作器生命周期。请参阅[预览版验证计划](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [v1 的剩余工作](https://github.com/durable-workflow/sdk-go/issues/245)。
 
 :::
 
@@ -54,7 +54,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 在 Go 模块中安装已发布的预览版：
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.34.0
+go get go.durable-workflow.com/sdk@v0.35.0
 ```
 
 ## 运行第一个工作流 {#run-from-source}
@@ -72,15 +72,15 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 在第二个终端中打开一个空目录。将 `PORT` 替换为服务器公布的端口，将 `/path/to/workdir` 替换为第一个终端中显示的目录：
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.34.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.35.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.34.0
+go get go.durable-workflow.com/sdk@v0.35.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 该示例注册一个 Go Worker，启动一次运行，完成其工作流任务，并输出 `Hello, Durable Workflow!`。
 
-[仓库快速入门](https://github.com/durable-workflow/sdk-go/tree/v0.34.0#run-your-first-workflow)也介绍了如何从本地克隆的仓库运行示例。
+[仓库快速入门](https://github.com/durable-workflow/sdk-go/tree/v0.35.0#run-your-first-workflow)也介绍了如何从本地克隆的仓库运行示例。
 
 ## 命名工作流和活动 {#typed-references}
 
@@ -348,7 +348,15 @@ receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
 })
 ```
 
-回执包含 `RequestID`、`RequestedAt`、`CleanupDeadline`，以及标识重复请求的 `Duplicate` 标志。在 Native Server 3.42.0 及更高版本上，运行工作流的 Worker 会选择启用协作式取消，该 Server 会公布 `workflow_cancellation_turn_release`。同时运行活动的 Worker 还需要 `activity_cancellation_acknowledgement`。此时在工作流代码中，对活动、子工作流、条件、定时器或信号的持久等待会返回 `*workflow.CancellationError`。请执行所有清理工作并返回该错误。在 `workflow.ActivityOptions` 或 `workflow.ChildWorkflowOptions` 中设置 `CancellationPolicy`，可选择工作流是否等待活动或子工作流停止。活动通过 `worker.ErrActivityCancelled` 感知取消。Go 客户端目前还不支持终止。请使用 [`dw` CLI](./cli-reference.md) 或其他 SDK 终止运行。
+回执包含 `RequestID`、`RequestedAt`、`CleanupDeadline`，以及标识重复请求的 `Duplicate` 标志。在 Native Server 3.42.0 及更高版本上，运行工作流的 Worker 会选择启用协作式取消，该 Server 会公布 `workflow_cancellation_turn_release`。同时运行活动的 Worker 还需要 `activity_cancellation_acknowledgement`。此时在工作流代码中，对活动、子工作流、条件、定时器或信号的持久等待会返回 `*workflow.CancellationError`。请执行所有清理工作并返回该错误。在 `workflow.ActivityOptions` 或 `workflow.ChildWorkflowOptions` 中设置 `CancellationPolicy`，可选择工作流是否等待活动或子工作流停止。活动通过 `worker.ErrActivityCancelled` 感知取消。
+
+如需立即停止运行且不执行清理，请终止该运行：
+
+```go
+receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplicate order"})
+```
+
+运行以状态 `terminated` 关闭，`receipt.CommandID` 标识 Server 的命令。原因是可选的，最多 1000 个字符。已关闭的运行会被拒绝，返回 `Code` 为 `run_not_active` 的 `*client.Error`；已不是当前运行的运行则以 `historical_run_command_rejected` 被拒绝。
 
 ## 错误 {#errors}
 
@@ -414,7 +422,7 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 - Saga 补偿辅助函数。请捕获活动或子工作流的错误，并自行执行补偿
 - signal-with-start，以及从工作流代码向另一个工作流发送信号
 - 跨命名空间的服务操作
-- 客户端中的终止、列表、重新驱动和版本使用情况操作
+- 客户端中的列表、重新驱动和版本使用情况操作
 - 自动卸载到外部负载存储。请对已准备好的信号或更新调用 `Offload`，以存储其输入
 - 内置的任务和尝试追踪 span。`Config.StartWorkflowTrace` 会将工作流认领的追踪上下文传递给你自己的追踪器
 - 工作流流、计划、Worker 会话和粘性执行

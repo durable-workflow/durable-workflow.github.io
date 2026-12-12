@@ -19,7 +19,7 @@ keywords:
 
 :::caution Préversion
 
-Le SDK Go `v0.34.0` est une préversion destinée au développement et à l’évaluation. Son API est figée pour la v1 : les versions ultérieures conservent ces signatures, à l’exception des identifiants documentés comme `Experimental:`. [Passer à la v1](https://github.com/durable-workflow/sdk-go/blob/v0.34.0/docs/upgrading-to-v1.md) liste les changements depuis la v0.33. Les critères de qualification pour sortir de la préversion sont remplis : le replay entre versions, la récupération complète après les erreurs de décodage et les tests du cycle de vie des workers avec le SDK installé. [Qualification de la préversion](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Travail restant pour la v1](https://github.com/durable-workflow/sdk-go/issues/245).
+Le SDK Go `v0.35.0` est une préversion destinée au développement et à l’évaluation. Son API est figée pour la v1 : les versions ultérieures conservent ces signatures, à l’exception des identifiants documentés comme `Experimental:`. [Passer à la v1](https://github.com/durable-workflow/sdk-go/blob/v0.35.0/docs/upgrading-to-v1.md) liste les changements depuis la v0.33. Les critères de qualification pour sortir de la préversion sont remplis : le replay entre versions, la récupération complète après les erreurs de décodage et les tests du cycle de vie des workers avec le SDK installé. [Qualification de la préversion](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Travail restant pour la v1](https://github.com/durable-workflow/sdk-go/issues/245).
 
 :::
 
@@ -63,7 +63,7 @@ entrées et résultats avec les workers PHP, Python et Rust.
 Installez la préversion publiée depuis votre module Go :
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.34.0
+go get go.durable-workflow.com/sdk@v0.35.0
 ```
 
 ## Exécuter le premier workflow {#run-from-source}
@@ -84,16 +84,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 Dans un deuxième terminal, ouvrez un répertoire vide. Remplacez `PORT` par le port annoncé par le serveur et `/path/to/workdir` par le répertoire affiché dans le premier terminal :
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.34.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.35.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.34.0
+go get go.durable-workflow.com/sdk@v0.35.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 L’exemple enregistre un worker Go, démarre une exécution, termine sa tâche de
 workflow et affiche `Hello, Durable Workflow!`.
 
-Le [guide de démarrage rapide du dépôt](https://github.com/durable-workflow/sdk-go/tree/v0.34.0#run-your-first-workflow) explique aussi comment exécuter l’exemple depuis une copie locale du dépôt.
+Le [guide de démarrage rapide du dépôt](https://github.com/durable-workflow/sdk-go/tree/v0.35.0#run-your-first-workflow) explique aussi comment exécuter l’exemple depuis une copie locale du dépôt.
 
 ## Nommer les workflows et les activités {#typed-references}
 
@@ -465,9 +465,19 @@ ou un signal renvoie alors une `*workflow.CancellationError`. Effectuez le
 nettoyage nécessaire et renvoyez cette erreur. Définissez `CancellationPolicy`
 dans `workflow.ActivityOptions` ou `workflow.ChildWorkflowOptions` pour choisir
 si le workflow attend l’arrêt de l’activité ou de l’enfant. Les activités
-observent l’annulation via `worker.ErrActivityCancelled`. L’arrêt forcé n’est
-pas encore disponible dans le client Go. Utilisez la [CLI `dw`](./cli-reference.md) ou un
-autre SDK pour arrêter de force une exécution.
+observent l’annulation via `worker.ErrActivityCancelled`.
+
+Pour arrêter une exécution immédiatement et sans nettoyage, forcez son arrêt :
+
+```go
+receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplicate order"})
+```
+
+L’exécution se termine avec le statut `terminated`, et `receipt.CommandID`
+identifie la commande du serveur. Le motif est facultatif, jusqu’à
+1000 caractères. Une exécution déjà terminée est refusée avec une
+`*client.Error` dont le `Code` vaut `run_not_active`, et une exécution qui
+n’est plus l’exécution courante avec `historical_run_command_rejected`.
 
 ## Erreurs {#errors}
 
@@ -588,8 +598,8 @@ La préversion ne fournit pas encore :
 - le signal-with-start, ni l’envoi d’un signal à un autre workflow depuis le
   code de workflow
 - les opérations de service entre espaces de noms
-- les opérations d’arrêt forcé, de liste, de redrive et d’utilisation des
-  versions dans le client
+- les opérations de liste, de redrive et d’utilisation des versions dans le
+  client
 - le déchargement automatique vers un stockage externe des payloads. Appelez
   `Offload` sur un signal ou une mise à jour préparés pour stocker son entrée.
 - les spans de traçage intégrés pour les tâches et les tentatives.

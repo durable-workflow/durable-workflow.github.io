@@ -51,7 +51,7 @@ une procédure plus détaillée.
 PHP, Python et Rust disposent de SDK autonomes officiels sur la branche stable
 2.0, et Go est en préversion.
 
-- Go `v0.34.0` est disponible en préversion installable. Il prend en charge les
+- Go `v0.35.0` est disponible en préversion installable. Il prend en charge les
   workflows, activités, signaux, requêtes et mises à jour typés via le même
   protocole. Consultez le [guide du SDK Go](/docs/polyglot/go/) pour connaître
   son périmètre actuel.

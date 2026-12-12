@@ -19,7 +19,7 @@ keywords:
 
 :::caution Попередня версія
 
-Go SDK `v0.34.0` — попередня версія для розробки й оцінювання. Її API заморожено для v1: наступні релізи збережуть ці сигнатури, крім ідентифікаторів, позначених як `Experimental:`. [Оновлення до v1](https://github.com/durable-workflow/sdk-go/blob/v0.34.0/docs/upgrading-to-v1.md) перелічує зміни від v0.33. Умови кваліфікації для завершення етапу попередньої версії виконано: replay між релізами, повне відновлення після помилок декодування та життєвий цикл воркерів із встановленим SDK. [Кваліфікація попередньої версії](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Що лишається зробити для v1](https://github.com/durable-workflow/sdk-go/issues/245).
+Go SDK `v0.35.0` — попередня версія для розробки й оцінювання. Її API заморожено для v1: наступні релізи збережуть ці сигнатури, крім ідентифікаторів, позначених як `Experimental:`. [Оновлення до v1](https://github.com/durable-workflow/sdk-go/blob/v0.35.0/docs/upgrading-to-v1.md) перелічує зміни від v0.33. Умови кваліфікації для завершення етапу попередньої версії виконано: replay між релізами, повне відновлення після помилок декодування та життєвий цикл воркерів із встановленим SDK. [Кваліфікація попередньої версії](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Що лишається зробити для v1](https://github.com/durable-workflow/sdk-go/issues/245).
 
 :::
 
@@ -63,7 +63,7 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 Установіть опубліковану попередню версію у своєму модулі Go:
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.34.0
+go get go.durable-workflow.com/sdk@v0.35.0
 ```
 
 ## Запуск першого workflow {#run-from-source}
@@ -84,16 +84,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 У другому терміналі відкрийте порожній каталог. Замініть `PORT` на порт, оголошений сервером, а `/path/to/workdir` — на каталог, який було виведено в першому терміналі:
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.34.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.35.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.34.0
+go get go.durable-workflow.com/sdk@v0.35.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 Приклад реєструє Go worker, запускає run, завершує його завдання workflow
 і виводить `Hello, Durable Workflow!`.
 
-[Короткий посібник у репозиторії](https://github.com/durable-workflow/sdk-go/tree/v0.34.0#run-your-first-workflow) також показує, як запустити приклад із локальної копії репозиторію.
+[Короткий посібник у репозиторії](https://github.com/durable-workflow/sdk-go/tree/v0.35.0#run-your-first-workflow) також показує, як запустити приклад із локальної копії репозиторію.
 
 ## Імена workflows та activities {#typed-references}
 
@@ -458,9 +458,18 @@ durable-очікування activity, дочірнього workflow, умови
 `workflow.ActivityOptions` або `workflow.ChildWorkflowOptions`, щоб вибрати,
 чи чекатиме workflow, доки activity або дочірній workflow зупиниться.
 Activities спостерігають скасування через `worker.ErrActivityCancelled`.
-Примусове завершення (termination) у клієнті Go поки недоступне. Щоб
-примусово завершити run, використовуйте [CLI `dw`](./cli-reference.md) або
-інший SDK.
+
+Щоб зупинити run негайно й без очищення, примусово завершіть його
+(termination):
+
+```go
+receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplicate order"})
+```
+
+Run закривається зі статусом `terminated`, а `receipt.CommandID` ідентифікує
+команду сервера. Причина необов’язкова, до 1000 символів. Уже закритий run
+відхиляється з `*client.Error`, у якого `Code` дорівнює `run_not_active`, а run,
+що вже не є поточним, — з `historical_run_command_rejected`.
 
 ## Помилки {#errors}
 
@@ -575,7 +584,7 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
   дочірнього workflow і виконуйте компенсації самостійно.
 - signal-with-start і надсилання сигналу іншому workflow із коду workflow
 - операцій сервісу між namespaces
-- операцій termination, list, redrive і використання версій у клієнті
+- операцій list, redrive і використання версій у клієнті
 - автоматичного винесення у зовнішнє сховище payload. Викличте `Offload` для
   підготовленого сигналу або update, щоб зберегти його вхідні дані.
 - вбудованих tracing spans для tasks і спроб.

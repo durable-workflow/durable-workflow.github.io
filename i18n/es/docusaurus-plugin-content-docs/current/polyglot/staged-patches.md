@@ -28,7 +28,7 @@ Un parche escalonado elimina ese intervalo:
 ## Requisitos {#requirements}
 
 - Un Native Server con `DW_WORKFLOW_TURN_ENROLLMENT=true` en todos los nodos de servicio. La compatibilidad se publicó por primera vez en Server 3.37.0. Actualiza el esquema y todos los nodos de servicio antes de activar la inscripción; consulta las notas sobre [parches de workflow escalonados](https://github.com/durable-workflow/server/blob/3.53.0/docs/native-crate.md#staged-workflow-patches) del Server.
-- Workers que negocien el protocolo de worker 1.24 y declaren los ID de parche que admiten. La compatibilidad se publicó por primera vez en el SDK de Go v0.3.0, el SDK de PHP 3.47.0, el SDK de Python 2.40.0 y el SDK de Rust 5.8.0. Los ejemplos de esta página usan el SDK de Go v0.34.0, el SDK de PHP 3.52.0, el SDK de Python 2.44 y el SDK de Rust 5.12.1.
+- Workers que negocien el protocolo de worker 1.24 y declaren los ID de parche que admiten. La compatibilidad se publicó por primera vez en el SDK de Go v0.3.0, el SDK de PHP 3.47.0, el SDK de Python 2.40.0 y el SDK de Rust 5.8.0. Los ejemplos de esta página usan el SDK de Go v0.35.0, el SDK de PHP 3.52.0, el SDK de Python 2.44 y el SDK de Rust 5.12.1.
 - Un token `operator` o `admin` para las solicitudes de preparación y activación.
 
 Solo las ejecuciones que usan turnos lógicos de workflow pueden tomar un parche escalonado. Una ejecución nueva se inscribe cuando la inscripción está activada, al menos un worker de workflow activo atiende la cola y todos los workers de workflow activos de esa cola admiten turnos de workflow. Una ejecución que empieza en una cola vacía o mixta conserva el formato de historial anterior durante toda su vida, y en ella un parche escalonado siempre toma la rama heredada.

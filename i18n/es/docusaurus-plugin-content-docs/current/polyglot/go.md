@@ -19,7 +19,7 @@ keywords:
 
 :::caution Versión preliminar
 
-El SDK de Go `v0.34.0` es una versión preliminar para desarrollo y evaluación. Su API está congelada para v1: las versiones posteriores mantienen estas firmas, salvo los identificadores documentados como `Experimental:`. [Actualizar a v1](https://github.com/durable-workflow/sdk-go/blob/v0.34.0/docs/upgrading-to-v1.md) enumera los cambios desde v0.33. Se cumplen los requisitos de calificación para salir de la fase preliminar: las pruebas de replay entre versiones, de recuperación ante errores de decodificación y del ciclo de vida de workers con el SDK instalado. [Calificación de la versión preliminar](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Trabajo restante para v1](https://github.com/durable-workflow/sdk-go/issues/245).
+El SDK de Go `v0.35.0` es una versión preliminar para desarrollo y evaluación. Su API está congelada para v1: las versiones posteriores mantienen estas firmas, salvo los identificadores documentados como `Experimental:`. [Actualizar a v1](https://github.com/durable-workflow/sdk-go/blob/v0.35.0/docs/upgrading-to-v1.md) enumera los cambios desde v0.33. Se cumplen los requisitos de calificación para salir de la fase preliminar: las pruebas de replay entre versiones, de recuperación ante errores de decodificación y del ciclo de vida de workers con el SDK instalado. [Calificación de la versión preliminar](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Trabajo restante para v1](https://github.com/durable-workflow/sdk-go/issues/245).
 
 :::
 
@@ -63,7 +63,7 @@ intercambia entradas y resultados con workers de PHP, Python y Rust.
 Instala la versión preliminar publicada desde tu módulo de Go:
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.34.0
+go get go.durable-workflow.com/sdk@v0.35.0
 ```
 
 ## Ejecutar el primer workflow {#run-from-source}
@@ -84,16 +84,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 En una segunda terminal, abre un directorio vacío. Sustituye `PORT` por el puerto que anuncia el servidor y `/path/to/workdir` por el directorio que imprime la primera terminal:
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.34.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.35.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.34.0
+go get go.durable-workflow.com/sdk@v0.35.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 El ejemplo registra un worker de Go, inicia una ejecución, completa su tarea de
 workflow e imprime `Hello, Durable Workflow!`.
 
-La [guía de inicio rápido del repositorio](https://github.com/durable-workflow/sdk-go/tree/v0.34.0#run-your-first-workflow) también explica cómo ejecutar el ejemplo desde una copia local del repositorio.
+La [guía de inicio rápido del repositorio](https://github.com/durable-workflow/sdk-go/tree/v0.35.0#run-your-first-workflow) también explica cómo ejecutar el ejemplo desde una copia local del repositorio.
 
 ## Nombrar workflows y actividades {#typed-references}
 
@@ -460,9 +460,19 @@ una señal devuelve entonces un `*workflow.CancellationError`. Ejecuta la
 limpieza y devuelve ese error. Define `CancellationPolicy` en
 `workflow.ActivityOptions` o `workflow.ChildWorkflowOptions` para elegir si el
 workflow espera a que la actividad o el hijo se detengan. Las actividades
-observan la cancelación mediante `worker.ErrActivityCancelled`. La terminación
-todavía no está disponible en el cliente de Go. Usa la
-[CLI `dw`](./cli-reference.md) u otro SDK para terminar una ejecución.
+observan la cancelación mediante `worker.ErrActivityCancelled`.
+
+Para detener una ejecución de inmediato y sin limpieza, termínala:
+
+```go
+receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplicate order"})
+```
+
+La ejecución se cierra con el estado `terminated` y `receipt.CommandID`
+identifica el comando del servidor. El motivo es opcional, de hasta 1000
+caracteres. Una ejecución que ya se cerró se rechaza con un `*client.Error`
+cuyo `Code` es `run_not_active`, y una ejecución que ya no es la actual, con
+`historical_run_command_rejected`.
 
 ## Errores {#errors}
 
@@ -579,7 +589,7 @@ La versión preliminar todavía no ofrece:
   workflow hijo y ejecuta tú mismo las compensaciones.
 - signal-with-start, ni enviar señales a otro workflow desde código de workflow
 - operaciones de servicio entre namespaces
-- operaciones de terminación, listado, redrive y uso de versiones en el cliente
+- operaciones de listado, redrive y uso de versiones en el cliente
 - descarga automática a almacenamiento externo de payloads. Llama a `Offload`
   en una señal o actualización preparada para almacenar su entrada.
 - spans de trazado integrados para tareas e intentos.

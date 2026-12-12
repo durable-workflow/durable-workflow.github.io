@@ -50,7 +50,7 @@ Un correctif échelonné supprime cette fenêtre :
 - Des workers qui négocient le protocole de worker 1.24 et déclarent les
   identifiants de correctif qu’ils prennent en charge. La prise en charge est
   apparue dans le SDK Go v0.3.0, le SDK PHP 3.47.0, le SDK Python 2.40.0 et le
-  SDK Rust 5.8.0. Les exemples de cette page utilisent le SDK Go v0.34.0, le SDK
+  SDK Rust 5.8.0. Les exemples de cette page utilisent le SDK Go v0.35.0, le SDK
   PHP 3.52.0, le SDK Python 2.44 et le SDK Rust 5.12.1.
 - Un jeton `operator` ou `admin` pour les requêtes de préparation et
   d’activation.

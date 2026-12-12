@@ -19,7 +19,7 @@ keywords:
 
 :::caution Preview
 
-Go SDK `v0.34.0` is a preview for development and evaluation. Its API is frozen for v1: later releases keep these signatures, except identifiers documented as `Experimental:`. [Upgrading to v1](https://github.com/durable-workflow/sdk-go/blob/v0.34.0/docs/upgrading-to-v1.md) lists the changes since v0.33. The qualification gates for leaving preview are met: cross-release replay, full decode recovery, and the installed worker lifecycle matrix. [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Remaining work for v1](https://github.com/durable-workflow/sdk-go/issues/245).
+Go SDK `v0.35.0` is a preview for development and evaluation. Its API is frozen for v1: later releases keep these signatures, except identifiers documented as `Experimental:`. [Upgrading to v1](https://github.com/durable-workflow/sdk-go/blob/v0.35.0/docs/upgrading-to-v1.md) lists the changes since v0.33. The qualification gates for leaving preview are met: cross-release replay, full decode recovery, and the installed worker lifecycle matrix. [Preview qualification](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Remaining work for v1](https://github.com/durable-workflow/sdk-go/issues/245).
 
 :::
 
@@ -63,7 +63,7 @@ PHP, Python and Rust workers.
 Install the published preview from your Go module:
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.34.0
+go get go.durable-workflow.com/sdk@v0.35.0
 ```
 
 ## Run your first workflow {#run-from-source}
@@ -83,16 +83,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 In a second terminal, open an empty directory. Replace `PORT` with the port announced by the Server and `/path/to/workdir` with the directory printed in the first terminal:
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.34.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.35.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.34.0
+go get go.durable-workflow.com/sdk@v0.35.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 The example registers a Go worker, starts a run, completes its workflow task
 and prints `Hello, Durable Workflow!`.
 
-The [repository quickstart](https://github.com/durable-workflow/sdk-go/tree/v0.34.0#run-your-first-workflow) also shows how to run the example from a checkout.
+The [repository quickstart](https://github.com/durable-workflow/sdk-go/tree/v0.35.0#run-your-first-workflow) also shows how to run the example from a checkout.
 
 ## Name workflows and activities {#typed-references}
 
@@ -447,8 +447,19 @@ signal then returns a `*workflow.CancellationError`. Run any cleanup and
 return that error. Set `CancellationPolicy` in `workflow.ActivityOptions` or
 `workflow.ChildWorkflowOptions` to choose whether the workflow waits for the
 activity or child to stop. Activities observe cancellation through
-`worker.ErrActivityCancelled`. Termination is not available in the Go client
-yet. Use the [`dw` CLI](./cli-reference.md) or another SDK to terminate a run.
+`worker.ErrActivityCancelled`.
+
+To stop a run at once without cleanup, terminate it:
+
+```go
+receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplicate order"})
+```
+
+The run closes with status `terminated`, and `receipt.CommandID` identifies
+the Server's command. The reason is optional, up to 1000 characters. A run
+that already closed is refused with a `*client.Error` whose `Code` is
+`run_not_active`, and a run that is no longer current with
+`historical_run_command_rejected`.
 
 ## Errors {#errors}
 
@@ -560,7 +571,7 @@ The preview does not yet provide:
   run the compensations yourself.
 - signal-with-start, and signalling another workflow from workflow code
 - cross-namespace service operations
-- termination, list, redrive and version-usage operations in the client
+- list, redrive and version-usage operations in the client
 - automatic offload to external payload storage. Call `Offload` on a prepared
   signal or update to store its input.
 - built-in task and attempt tracing spans.

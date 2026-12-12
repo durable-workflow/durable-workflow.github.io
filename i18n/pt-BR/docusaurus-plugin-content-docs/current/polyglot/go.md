@@ -19,7 +19,7 @@ keywords:
 
 :::caution Prévia
 
-O SDK Go `v0.34.0` é uma prévia para desenvolvimento e avaliação. A API está congelada para a v1: as versões seguintes mantêm essas assinaturas, exceto os identificadores documentados como `Experimental:`. [Atualizando para a v1](https://github.com/durable-workflow/sdk-go/blob/v0.34.0/docs/upgrading-to-v1.md) lista as mudanças desde a v0.33. Os critérios de qualificação para encerrar a fase de prévia foram atendidos: o replay entre versões, a recuperação completa de erros de decodificação e os testes do ciclo de vida dos workers com o SDK instalado. [Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Trabalho restante para a v1](https://github.com/durable-workflow/sdk-go/issues/245).
+O SDK Go `v0.35.0` é uma prévia para desenvolvimento e avaliação. A API está congelada para a v1: as versões seguintes mantêm essas assinaturas, exceto os identificadores documentados como `Experimental:`. [Atualizando para a v1](https://github.com/durable-workflow/sdk-go/blob/v0.35.0/docs/upgrading-to-v1.md) lista as mudanças desde a v0.33. Os critérios de qualificação para encerrar a fase de prévia foram atendidos: o replay entre versões, a recuperação completa de erros de decodificação e os testes do ciclo de vida dos workers com o SDK instalado. [Qualificação da prévia](https://github.com/durable-workflow/sdk-go/issues/1#issuecomment-7640612456) · [Trabalho restante para a v1](https://github.com/durable-workflow/sdk-go/issues/245).
 
 :::
 
@@ -63,7 +63,7 @@ resultados com workers PHP, Python e Rust.
 Instale a prévia publicada no seu módulo Go:
 
 ```sh
-go get go.durable-workflow.com/sdk@v0.34.0
+go get go.durable-workflow.com/sdk@v0.35.0
 ```
 
 ## Execute o primeiro workflow {#run-from-source}
@@ -84,16 +84,16 @@ dw server:start-dev --host=127.0.0.1 --port=0 --db=sqlite \
 Em um segundo terminal, abra um diretório vazio. Substitua `PORT` pela porta anunciada pelo servidor e `/path/to/workdir` pelo diretório exibido no primeiro terminal:
 
 ```sh
-curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.34.0/examples/firstworkflow/main.go
+curl -fsSLo main.go https://raw.githubusercontent.com/durable-workflow/sdk-go/v0.35.0/examples/firstworkflow/main.go
 go mod init hello-workflow
-go get go.durable-workflow.com/sdk@v0.34.0
+go get go.durable-workflow.com/sdk@v0.35.0
 DW_ENDPOINT="http://127.0.0.1:PORT" DW_AUTH_TOKEN="$(cat /path/to/workdir/token)" go run .
 ```
 
 O exemplo registra um worker Go, inicia uma execução, conclui a tarefa de
 workflow e exibe `Hello, Durable Workflow!`.
 
-O [guia de início rápido do repositório](https://github.com/durable-workflow/sdk-go/tree/v0.34.0#run-your-first-workflow) também mostra como executar o exemplo a partir de uma cópia local do repositório.
+O [guia de início rápido do repositório](https://github.com/durable-workflow/sdk-go/tree/v0.35.0#run-your-first-workflow) também mostra como executar o exemplo a partir de uma cópia local do repositório.
 
 ## Dê nomes a workflows e atividades {#typed-references}
 
@@ -458,9 +458,19 @@ Execute qualquer limpeza necessária e devolva esse erro. Defina
 `CancellationPolicy` em `workflow.ActivityOptions` ou em
 `workflow.ChildWorkflowOptions` para escolher se o workflow aguarda a atividade
 ou o filho parar. As atividades observam o cancelamento por meio de
-`worker.ErrActivityCancelled`. O término forçado ainda não está disponível no
-cliente Go. Use o [CLI `dw`](./cli-reference.md) ou outro SDK para terminar uma
-execução.
+`worker.ErrActivityCancelled`.
+
+Para parar uma execução imediatamente, sem limpeza, force o término:
+
+```go
+receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplicate order"})
+```
+
+A execução é encerrada com o status `terminated`, e `receipt.CommandID`
+identifica o comando do servidor. O motivo é opcional, com até 1000
+caracteres. Uma execução já encerrada é recusada com um `*client.Error` cujo
+`Code` é `run_not_active`, e uma execução que não é mais a atual, com
+`historical_run_command_rejected`.
 
 ## Erros {#errors}
 
@@ -577,7 +587,7 @@ A prévia ainda não oferece:
 - signal-with-start, nem o envio de sinais a outro workflow a partir do código
   de workflow
 - operações de serviço entre namespaces
-- operações de término forçado, listagem, redrive e uso de versões no cliente
+- operações de listagem, redrive e uso de versões no cliente
 - descarregamento automático para armazenamento externo de payloads. Chame
   `Offload` em um sinal ou atualização preparados para armazenar sua entrada.
 - spans de rastreamento integrados para tarefas e tentativas.
