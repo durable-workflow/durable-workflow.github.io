@@ -523,7 +523,7 @@ dw schedule:list --namespace=production --status=paused --type=orders.rollup \
 
 | Команда | Призначення | Важливі параметри |
 | --- | --- | --- |
-| `dw worker:register [worker-id]` | Зареєструвати worker із місткістю й метаданими сумісності. | `--task-queue`, `--runtime`, `--sdk-version`, `--build-id`, `--workflow-type`, `--activity-type`, `--max-workflow-tasks`, `--max-activity-tasks`, `--json` |
+| `dw worker:register [worker-id]` | Зареєструвати worker із місткістю й метаданими сумісності та показати його [токен реєстрації](#worker-registration-token). | `--task-queue`, `--runtime`, `--sdk-version`, `--build-id`, `--workflow-type`, `--activity-type`, `--max-workflow-tasks`, `--max-activity-tasks`, `--capability`, `--json` |
 | `dw worker:list` | Показати worker. | `--task-queue`, `--status`, глобальні параметри виводу |
 | `dw worker:describe <worker-id>` | Описати одного worker. | `--json` |
 | `dw worker:deregister <worker-id>` | Скасувати реєстрацію worker. | `--json` |
@@ -596,15 +596,16 @@ build-id: щоб зупинити worker однієї збірки, викори
 
 | Команда | Призначення | Важливі параметри |
 | --- | --- | --- |
-| `dw workflow-task:poll <worker-id>` | Опитати одне завдання workflow. | `--task-queue`, `--build-id`, `--poll-request-id`, `--history-page-size`, `--accept-history-encoding`, `--json` |
-| `dw workflow-task:history <task-id> <page-token>` | Отримати наступну сторінку історії орендованого завдання workflow. | `--lease-owner`, `--attempt`, `--json` |
-| `dw workflow-task:complete <task-id> <attempt>` | Завершити одне завдання workflow з payload команд. | `--lease-owner`, `--complete-result`, `--command`, `--json` |
-| `dw workflow-task:fail <task-id> <attempt>` | Повідомити про помилку виконання завдання workflow для повторної спроби чи діагностики. Відрізняється від завершення завдання командою `fail_workflow`. | `--lease-owner`, `--message`, `--type`, `--stack-trace`, `--json` |
+| `dw workflow-task:poll <worker-id>` | Опитати одне завдання workflow. | `--task-queue`, `--build-id`, `--poll-request-id`, `--history-page-size`, `--accept-history-encoding`, `--registration-token`, `--json` |
+| `dw workflow-task:history <task-id> <page-token>` | Отримати наступну сторінку історії орендованого завдання workflow. | `--lease-owner`, `--attempt`, `--registration-token`, `--json` |
+| `dw workflow-task:complete <task-id> <attempt>` | Завершити одне завдання workflow з payload команд. | `--lease-owner`, `--complete-result`, `--command`, `--registration-token`, `--json` |
+| `dw workflow-task:fail <task-id> <attempt>` | Повідомити про помилку виконання завдання workflow для повторної спроби чи діагностики. Відрізняється від завершення завдання командою `fail_workflow`. | `--lease-owner`, `--message`, `--type`, `--stack-trace`, `--registration-token`, `--json` |
 | `dw query-task:poll <worker-id>` | Опитати й орендувати одне маршрутизоване завдання query workflow. | `--task-queue`, `--json` |
-| `dw query-task:complete <query-task-id> <attempt>` | Завершити орендоване завдання query результатом JSON і відповідною обгорткою. | `--lease-owner`, `--result`, `--json` |
-| `dw query-task:fail <query-task-id> <attempt>` | Повідомити про помилку орендованого завдання query з машиночитаною причиною. | `--lease-owner`, `--message`, `--reason`, `--type`, `--stack-trace`, `--json` |
-| `dw activity:complete <task-id> <attempt-id>` | Завершити одну орендовану спробу activity. | `--lease-owner`, параметри вводу, `--json` |
-| `dw activity:fail <task-id> <attempt-id>` | Завершити одну орендовану спробу activity помилкою. | `--lease-owner`, `--message`, `--type`, `--non-retryable`, `--json` |
+| `dw query-task:complete <query-task-id> <attempt>` | Завершити орендоване завдання query результатом JSON і відповідною обгорткою. | `--lease-owner`, `--result`, `--registration-token`, `--json` |
+| `dw query-task:fail <query-task-id> <attempt>` | Повідомити про помилку орендованого завдання query з машиночитаною причиною. | `--lease-owner`, `--message`, `--reason`, `--type`, `--stack-trace`, `--registration-token`, `--json` |
+| `dw activity-task:poll <worker-id>` | Опитати й орендувати одне завдання activity. | `--task-queue`, `--build-id`, `--poll-request-id`, `--registration-token`, `--json` |
+| `dw activity:complete <task-id> <attempt-id>` | Завершити одну орендовану спробу activity. | `--lease-owner`, параметри вводу, `--registration-token`, `--json` |
+| `dw activity:fail <task-id> <attempt-id>` | Завершити одну орендовану спробу activity помилкою. | `--lease-owner`, `--message`, `--type`, `--non-retryable`, `--registration-token`, `--json` |
 
 Використовуйте `workflow-task:fail` для помилок виконання на боці worker,
 наприклад розбіжностей replay чи помилок десеріалізації. Команда звертається до
@@ -618,7 +619,38 @@ build-id: щоб зупинити worker однієї збірки, викори
 діагностики, перевірок паритету CLI/SDK та експериментів без SDK.
 Типова причина помилки query: `--reason=query_rejected`. Використовуйте сталу
 причину, наприклад `unknown_query`, `decode_failure` чи ідентифікатор runtime,
-щоб викликаючий код розрізняв очікувані відхилення та помилки runtime.
+щоб викликаючий код розрізняв очікувані відхилення та помилки runtime. Native
+Server маршрутизує query лише до worker, які реєструють можливість
+`query_tasks`, тому зареєструйте CLI worker з `--capability=query_tasks`, перш
+ніж він опитуватиме завдання query.
+
+### Токен реєстрації worker {#worker-registration-token}
+
+Native Server 3.50.0 і новіші відхиляють запит lease, якщо він не містить
+поточного токена реєстрації worker власника lease. Це стосується й Server для
+розробки, який запускає `dw server:start-dev`. Запити lease надсилають команди
+`workflow-task:complete`, `workflow-task:fail`, `workflow-task:history`,
+`activity:complete`, `activity:fail`, `query-task:complete` і `query-task:fail`.
+Без токена Server відповідає `409 lease_credential_mismatch`. CLI 2.17.1 і
+новіші надсилають його з `--registration-token` або, якщо параметра немає, зі
+змінної середовища `DURABLE_WORKFLOW_WORKER_REGISTRATION_TOKEN`.
+`workflow-task:poll` і `activity-task:poll` теж його надсилають.
+
+Токен — це `registration_token`, який повертає `worker:register`. Вивід для
+людини показує його, а `--json` його містить:
+
+```bash
+export DURABLE_WORKFLOW_WORKER_REGISTRATION_TOKEN=$(dw worker:register cli-worker \
+  --task-queue=orders --workflow-type=orders.Checkout --capability=query_tasks \
+  --json | jq -r .registration_token)
+dw workflow-task:poll cli-worker --task-queue=orders --json
+```
+
+Повторна реєстрація того самого ID worker замінює токен, і старий перестає
+працювати. Server більше не пропонує завдання реєстрації, яка не звітувала
+протягом 30 секунд, тож після довшої паузи зареєструйте worker знову й
+використовуйте новий токен. Результати workflow та activity є payload Avro:
+надсилайте їх як конверти `{"codec":"avro","blob":"..."}`.
 
 ### Сторінки історії завдання workflow {#workflow-task-history-pages}
 

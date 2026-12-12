@@ -526,7 +526,7 @@ Tokens belong to the namespace and filter selection. Start again without a token
 
 | Command | Purpose | Important options |
 | --- | --- | --- |
-| `dw worker:register [worker-id]` | Register a worker with capacity and compatibility metadata. | `--task-queue`, `--runtime`, `--sdk-version`, `--build-id`, `--workflow-type`, `--activity-type`, `--max-workflow-tasks`, `--max-activity-tasks`, `--json` |
+| `dw worker:register [worker-id]` | Register a worker with capacity and compatibility metadata, and print its [registration token](#worker-registration-token). | `--task-queue`, `--runtime`, `--sdk-version`, `--build-id`, `--workflow-type`, `--activity-type`, `--max-workflow-tasks`, `--max-activity-tasks`, `--capability`, `--json` |
 | `dw worker:list` | List workers. | `--task-queue`, `--status`, global output options |
 | `dw worker:describe <worker-id>` | Describe one worker. | `--json` |
 | `dw worker:deregister <worker-id>` | Deregister one worker. | `--json` |
@@ -610,15 +610,16 @@ worker loops.
 
 | Command | Purpose | Important options |
 | --- | --- | --- |
-| `dw workflow-task:poll <worker-id>` | Poll one workflow task. | `--task-queue`, `--build-id`, `--poll-request-id`, `--history-page-size`, `--accept-history-encoding`, `--json` |
-| `dw workflow-task:history <task-id> <page-token>` | Fetch the next history page for a leased workflow task. | `--lease-owner`, `--attempt`, `--json` |
-| `dw workflow-task:complete <task-id> <attempt>` | Complete one workflow task with command payloads. | `--lease-owner`, `--complete-result`, `--command`, `--json` |
-| `dw workflow-task:fail <task-id> <attempt>` | Report workflow-task execution failure for retry or diagnosis. Distinct from completing a task with a `fail_workflow` command. | `--lease-owner`, `--message`, `--type`, `--stack-trace`, `--json` |
+| `dw workflow-task:poll <worker-id>` | Poll one workflow task. | `--task-queue`, `--build-id`, `--poll-request-id`, `--history-page-size`, `--accept-history-encoding`, `--registration-token`, `--json` |
+| `dw workflow-task:history <task-id> <page-token>` | Fetch the next history page for a leased workflow task. | `--lease-owner`, `--attempt`, `--registration-token`, `--json` |
+| `dw workflow-task:complete <task-id> <attempt>` | Complete one workflow task with command payloads. | `--lease-owner`, `--complete-result`, `--command`, `--registration-token`, `--json` |
+| `dw workflow-task:fail <task-id> <attempt>` | Report workflow-task execution failure for retry or diagnosis. Distinct from completing a task with a `fail_workflow` command. | `--lease-owner`, `--message`, `--type`, `--stack-trace`, `--registration-token`, `--json` |
 | `dw query-task:poll <worker-id>` | Poll and lease one routed workflow query task. | `--task-queue`, `--json` |
-| `dw query-task:complete <query-task-id> <attempt>` | Complete a leased query task with a JSON result and matching envelope. | `--lease-owner`, `--result`, `--json` |
-| `dw query-task:fail <query-task-id> <attempt>` | Report a leased query task failure with a machine-readable reason. | `--lease-owner`, `--message`, `--reason`, `--type`, `--stack-trace`, `--json` |
-| `dw activity:complete <task-id> <attempt-id>` | Complete one leased activity attempt. | `--lease-owner`, input options, `--json` |
-| `dw activity:fail <task-id> <attempt-id>` | Fail one leased activity attempt. | `--lease-owner`, `--message`, `--type`, `--non-retryable`, `--json` |
+| `dw query-task:complete <query-task-id> <attempt>` | Complete a leased query task with a JSON result and matching envelope. | `--lease-owner`, `--result`, `--registration-token`, `--json` |
+| `dw query-task:fail <query-task-id> <attempt>` | Report a leased query task failure with a machine-readable reason. | `--lease-owner`, `--message`, `--reason`, `--type`, `--stack-trace`, `--registration-token`, `--json` |
+| `dw activity-task:poll <worker-id>` | Poll and lease one activity task. | `--task-queue`, `--build-id`, `--poll-request-id`, `--registration-token`, `--json` |
+| `dw activity:complete <task-id> <attempt-id>` | Complete one leased activity attempt. | `--lease-owner`, input options, `--registration-token`, `--json` |
+| `dw activity:fail <task-id> <attempt-id>` | Fail one leased activity attempt. | `--lease-owner`, `--message`, `--type`, `--non-retryable`, `--registration-token`, `--json` |
 
 Use `workflow-task:fail` for worker-side execution failures such as replay
 mismatches or deserialization errors; it targets
@@ -632,7 +633,39 @@ query tasks through their SDK query handler; the CLI surface is for
 diagnostics, CLI/SDK parity checks, and non-SDK worker experiments. Query-task
 failures default to `--reason=query_rejected`; use a stable reason string such
 as `unknown_query`, `decode_failure`, or a runtime-specific identifier so
-callers can distinguish expected rejections from runtime errors.
+callers can distinguish expected rejections from runtime errors. Native
+routes queries only to workers that register the `query_tasks` capability, so
+register a CLI worker with `--capability=query_tasks` before it polls query
+tasks.
+
+### Worker registration token {#worker-registration-token}
+
+Native Server 3.50.0 and later refuse a lease request unless it carries the
+lease owner's current worker registration token. That includes the development
+Server that `dw server:start-dev` runs. The commands that send lease requests
+are `workflow-task:complete`, `workflow-task:fail`, `workflow-task:history`,
+`activity:complete`, `activity:fail`, `query-task:complete` and
+`query-task:fail`. Without the token the Server answers
+`409 lease_credential_mismatch`. CLI 2.17.1 and later send it from
+`--registration-token`, or from the `DURABLE_WORKFLOW_WORKER_REGISTRATION_TOKEN`
+environment variable when the option is absent. `workflow-task:poll` and
+`activity-task:poll` send it too.
+
+The token is the `registration_token` that `worker:register` returns. Its
+human output prints it, and `--json` includes it:
+
+```bash
+export DURABLE_WORKFLOW_WORKER_REGISTRATION_TOKEN=$(dw worker:register cli-worker \
+  --task-queue=orders --workflow-type=orders.Checkout --capability=query_tasks \
+  --json | jq -r .registration_token)
+dw workflow-task:poll cli-worker --task-queue=orders --json
+```
+
+Registering the same worker ID again replaces the token, and the old one stops
+working. The Server stops offering tasks to a registration that has not
+reported for 30 seconds, so register again, and use the new token, after a
+longer pause. Workflow and activity results are Avro payloads: send them as
+`{"codec":"avro","blob":"..."}` envelopes.
 
 ### Workflow Task History Pages
 

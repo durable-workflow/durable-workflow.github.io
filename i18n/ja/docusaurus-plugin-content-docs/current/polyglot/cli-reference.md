@@ -363,7 +363,7 @@ dw schedule:list --namespace=production --status=paused --type=orders.rollup \
 
 | コマンド | 用途 | 主なオプション |
 | --- | --- | --- |
-| `dw worker:register [worker-id]` | 容量と互換性メタデータを持つ Worker を登録。 | `--task-queue`, `--runtime`, `--sdk-version`, `--build-id`, `--workflow-type`, `--activity-type`, `--max-workflow-tasks`, `--max-activity-tasks`, `--json` |
+| `dw worker:register [worker-id]` | 容量と互換性メタデータを持つ Worker を登録し、その[登録トークン](#worker-registration-token)を表示。 | `--task-queue`, `--runtime`, `--sdk-version`, `--build-id`, `--workflow-type`, `--activity-type`, `--max-workflow-tasks`, `--max-activity-tasks`, `--capability`, `--json` |
 | `dw worker:list` | Worker を一覧。 | `--task-queue`, `--status`、グローバル出力オプション |
 | `dw worker:describe <worker-id>` | 1 Worker を説明。 | `--json` |
 | `dw worker:deregister <worker-id>` | 1 Worker の登録解除。 | `--json` |
@@ -409,19 +409,35 @@ dw task-queue:resume-activities orders
 
 | コマンド | 用途 | 主なオプション |
 | --- | --- | --- |
-| `dw workflow-task:poll <worker-id>` | ワークフロータスクを1件ポーリング。 | `--task-queue`, `--build-id`, `--poll-request-id`, `--history-page-size`, `--accept-history-encoding`, `--json` |
-| `dw workflow-task:history <task-id> <page-token>` | リース済みタスクの次の履歴ページを取得。 | `--lease-owner`, `--attempt`, `--json` |
-| `dw workflow-task:complete <task-id> <attempt>` | コマンドペイロードでタスクを完了。 | `--lease-owner`, `--complete-result`, `--command`, `--json` |
-| `dw workflow-task:fail <task-id> <attempt>` | 再試行・診断のため実行失敗を報告。`fail_workflow` コマンドでタスクを完了することとは別。 | `--lease-owner`, `--message`, `--type`, `--stack-trace`, `--json` |
+| `dw workflow-task:poll <worker-id>` | ワークフロータスクを1件ポーリング。 | `--task-queue`, `--build-id`, `--poll-request-id`, `--history-page-size`, `--accept-history-encoding`, `--registration-token`, `--json` |
+| `dw workflow-task:history <task-id> <page-token>` | リース済みタスクの次の履歴ページを取得。 | `--lease-owner`, `--attempt`, `--registration-token`, `--json` |
+| `dw workflow-task:complete <task-id> <attempt>` | コマンドペイロードでタスクを完了。 | `--lease-owner`, `--complete-result`, `--command`, `--registration-token`, `--json` |
+| `dw workflow-task:fail <task-id> <attempt>` | 再試行・診断のため実行失敗を報告。`fail_workflow` コマンドでタスクを完了することとは別。 | `--lease-owner`, `--message`, `--type`, `--stack-trace`, `--registration-token`, `--json` |
 | `dw query-task:poll <worker-id>` | ルーティングされたクエリタスクを1件ポーリングしてリース。 | `--task-queue`, `--json` |
-| `dw query-task:complete <query-task-id> <attempt>` | JSON 結果と一致するエンベロープでリース済みクエリを完了。 | `--lease-owner`, `--result`, `--json` |
-| `dw query-task:fail <query-task-id> <attempt>` | 機械可読理由でクエリ失敗を報告。 | `--lease-owner`, `--message`, `--reason`, `--type`, `--stack-trace`, `--json` |
-| `dw activity:complete <task-id> <attempt-id>` | リース済みアクティビティ試行を1件完了。 | `--lease-owner`、入力オプション、`--json` |
-| `dw activity:fail <task-id> <attempt-id>` | リース済みアクティビティ試行を1件失敗にする。 | `--lease-owner`, `--message`, `--type`, `--non-retryable`, `--json` |
+| `dw query-task:complete <query-task-id> <attempt>` | JSON 結果と一致するエンベロープでリース済みクエリを完了。 | `--lease-owner`, `--result`, `--registration-token`, `--json` |
+| `dw query-task:fail <query-task-id> <attempt>` | 機械可読理由でクエリ失敗を報告。 | `--lease-owner`, `--message`, `--reason`, `--type`, `--stack-trace`, `--registration-token`, `--json` |
+| `dw activity-task:poll <worker-id>` | アクティビティタスクを1件ポーリングしてリース。 | `--task-queue`, `--build-id`, `--poll-request-id`, `--registration-token`, `--json` |
+| `dw activity:complete <task-id> <attempt-id>` | リース済みアクティビティ試行を1件完了。 | `--lease-owner`、入力オプション、`--registration-token`、`--json` |
+| `dw activity:fail <task-id> <attempt-id>` | リース済みアクティビティ試行を1件失敗にする。 | `--lease-owner`, `--message`, `--type`, `--non-retryable`, `--registration-token`, `--json` |
 
 リプレイ不一致やデシリアライズエラーなど Worker 側の実行失敗には `workflow-task:fail` を使います。対象は `POST /worker/workflow-tasks/{taskId}/fail` です。ワークフロー自体を失敗させるコマンドでタスクを完了することは別で、適切なコマンドペイロードを持つ `workflow-task:complete` を使います。
 
-`query-task:poll`、`query-task:complete`、`query-task:fail` は `/worker/query-tasks/…` のルーティングクエリ Worker サーフェスを操作します。通常の Worker は SDK クエリハンドラーから取得します。CLI は診断、CLI・SDK の同等性検査、SDK なしの Worker 実験向けです。クエリタスク失敗の既定は `--reason=query_rejected` です。呼び出し元が想定内の拒否とランタイムエラーを区別できるよう、`unknown_query`、`decode_failure`、ランタイム固有識別子など安定した理由文字列を使います。
+`query-task:poll`、`query-task:complete`、`query-task:fail` は `/worker/query-tasks/…` のルーティングクエリ Worker サーフェスを操作します。通常の Worker は SDK クエリハンドラーから取得します。CLI は診断、CLI・SDK の同等性検査、SDK なしの Worker 実験向けです。クエリタスク失敗の既定は `--reason=query_rejected` です。呼び出し元が想定内の拒否とランタイムエラーを区別できるよう、`unknown_query`、`decode_failure`、ランタイム固有識別子など安定した理由文字列を使います。native Server は `query_tasks` 機能を登録した Worker にのみクエリをルーティングするため、CLI Worker がクエリタスクをポーリングする前に `--capability=query_tasks` を付けて登録してください。
+
+### Worker 登録トークン {#worker-registration-token}
+
+native Server 3.50.0 以降は、リースオーナーの現在の Worker 登録トークンを含まないリースリクエストを拒否します。`dw server:start-dev` が実行する開発用 Server も同様です。リースリクエストを送信するコマンドは `workflow-task:complete`、`workflow-task:fail`、`workflow-task:history`、`activity:complete`、`activity:fail`、`query-task:complete`、`query-task:fail` です。トークンがない場合、Server は `409 lease_credential_mismatch` を返します。CLI 2.17.1 以降は `--registration-token` から、このオプションがない場合は環境変数 `DURABLE_WORKFLOW_WORKER_REGISTRATION_TOKEN` からトークンを送信します。`workflow-task:poll` と `activity-task:poll` も送信します。
+
+トークンは `worker:register` が返す `registration_token` です。人間向けの出力に表示され、`--json` にも含まれます。
+
+```bash
+export DURABLE_WORKFLOW_WORKER_REGISTRATION_TOKEN=$(dw worker:register cli-worker \
+  --task-queue=orders --workflow-type=orders.Checkout --capability=query_tasks \
+  --json | jq -r .registration_token)
+dw workflow-task:poll cli-worker --task-queue=orders --json
+```
+
+同じ Worker ID で再登録するとトークンが置き換わり、古いトークンは使えなくなります。Server は 30 秒間報告のない登録にタスクを提供しなくなるため、長く停止した後は再登録して新しいトークンを使ってください。ワークフローとアクティビティの結果は Avro ペイロードです。`{"codec":"avro","blob":"..."}` エンベロープとして送信してください。
 
 ### ワークフロータスクの履歴ページ {#workflow-task-history-pages}
 
