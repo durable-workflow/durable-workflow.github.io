@@ -18,7 +18,7 @@ different language changes that rule.
 | Go SDK | Not published | The Go SDK has no service-operation call. Tracked in [Go SDK #245](https://github.com/durable-workflow/sdk-go/issues/245). |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Array option `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Keyword `target_namespace='billing'` |
-| Rust SDK | Authored Nexus waits are not published | Tracked in [Rust SDK #86](https://github.com/durable-workflow/sdk-rust/issues/86). A held draft is not installed support. |
+| Rust SDK | `ctx.call_nexus_service_with_options(...)` | `NexusServiceOptions { target_namespace: Some("billing".into()), ..Default::default() }` |
 
 :::caution Not yet run by the Server
 The Durable Workflow Server does not yet run a service call written in
@@ -27,7 +27,10 @@ command with `service_operations_unavailable`. From Python SDK 2.46.0, a Python
 caller raises `ServiceOperationsUnavailable` at the call, before sending
 anything. Uncaught, it fails the run with the same reason. Earlier Python SDKs
 send the command, the Server refuses it with `unsupported_workflow_command`,
-and the workflow task retries. Support arrives when the
+and the workflow task retries. From Rust SDK 5.14.0, a Rust call returns
+`Error::ServiceOperationsUnavailable` before sending anything. If the workflow
+returns it, the run fails once with the same reason. Earlier Rust SDKs retry
+the workflow task like earlier Python SDKs. Support arrives when the
 Server lists `start_service_operation` in
 `worker_protocol.server_capabilities.supported_workflow_task_commands`.
 Publishing operations, and executing, inspecting and cancelling calls through
