@@ -1,6 +1,6 @@
 ---
 title: Signal-with-start e sinais entre workflows
-description: Inicie ou reutilize um workflow e envie um sinal a ele em uma única operação, e sinalize outro workflow de forma durável a partir do código do workflow, com os SDKs PHP, Python e Rust.
+description: Inicie ou reutilize um workflow e envie um sinal a ele em uma única operação, e sinalize outro workflow de forma durável a partir do código do workflow, com os SDKs Go, PHP, Python e Rust.
 ---
 
 # Signal-with-start e sinais entre workflows {#signal-with-start-and-workflow-signals}
@@ -20,17 +20,20 @@ O Server nativo 3.15.0 adiciona duas operações de sinal:
 | Runtime | Signal-with-start | Sinalizar outro workflow |
 | --- | --- | --- |
 | Server nativo | 3.15.0 ou posterior, anunciado como `capabilities.signal_with_start` | 3.15.0 ou posterior, anunciado como o comando de worker `signal_external_workflow` |
+| Go SDK | 1.1.0 ou posterior: `client.SignalWithStart()` | 1.1.0 ou posterior: `workflow.SignalExternalWorkflow()` |
 | PHP SDK | 3.22.0 ou posterior: `Client::signalWithStart()` | 3.22.0 ou posterior: `WorkflowContext::signalExternalWorkflow()` |
 | Python SDK | 2.20.0 ou posterior: `Client.signal_with_start()` | 2.20.0 ou posterior: `ctx.signal_external_workflow()` |
 | Rust SDK | 4.21.0 ou posterior: `Client::signal_with_start()` | 4.21.0 ou posterior: `ctx.signal_external_workflow()` |
 
 O PHP Server 2.x publicado não oferece nenhuma das duas operações. Os SDKs
 verificam o Server conectado antes do envio. Com um Server mais antigo, uma
-chamada de cliente lança `ServerCapabilityUnavailable` (PHP),
-`RuntimeCapabilityUnsupported` (Python) ou `Error::SignalWithStartUnavailable`
-(Rust), e nada é enviado. Um worker recusa um novo comando de sinal com
-`signal_external_workflow_unavailable` antes de enviar qualquer coisa; assim, a
-tarefa de workflow não é concluída e a execução não falha.
+chamada de cliente retorna um `*client.Error` com `Code`
+`signal_with_start_unavailable` (Go), lança `ServerCapabilityUnavailable` (PHP)
+ou `RuntimeCapabilityUnsupported` (Python), ou retorna
+`Error::SignalWithStartUnavailable` (Rust), e nada é enviado. Um worker recusa
+um novo comando de sinal antes de enviar qualquer coisa (PHP, Python e Rust com
+`signal_external_workflow_unavailable`); assim, a tarefa de workflow não é
+concluída e a execução não falha.
 
 ## Signal-with-start {#signal-with-start}
 
@@ -69,6 +72,24 @@ chave quando uma repetição precisar sobreviver a um reinício do processo. Uma
 repetição com a mesma chave, o mesmo nome de sinal, os mesmos argumentos e o
 mesmo tipo de workflow retorna o recibo original com `retained: true`, mesmo
 depois que a execução foi encerrada ou continuou, e não inicia nada.
+
+```go
+handle, receipt, err := client.SignalWithStart(ctx, sdk, OrderEntity,
+	client.SignalWithStartOptions{
+		StartOptions: client.StartOptions{WorkflowID: "order-42", TaskQueue: "orders"},
+		RequestID:    "order-42-revision-2",
+	},
+	OrderInput{OrderID: "order-42"}, // input for a run this call starts
+	Changed, Revision{Number: 2},    // signal and its input
+)
+var refused *client.Error
+if errors.As(err, &refused) {
+	refused.Code // For example "run_not_active". Nothing was written.
+}
+receipt.StartOutcome // client.StartOutcomeStartedNew or client.StartOutcomeReturnedExistingActive
+```
+
+O handle Go seleciona a execução que recebeu o sinal.
 
 ```php
 use DurableWorkflow\Exception\SignalWithStartFailed;
@@ -128,9 +149,11 @@ match client
 }
 ```
 
-Passe `closedRunPolicy: 'start_new_run'` (PHP), `closed_run_policy="start_new_run"`
+Defina `ClosedRunPolicy: client.ClosedRunStartNew` (Go), ou passe
+`closedRunPolicy: 'start_new_run'` (PHP), `closed_run_policy="start_new_run"`
 (Python) ou `ClosedRunPolicy::StartNewRun` (Rust) para iniciar uma nova execução
-após uma encerrada. Signal-with-start admite o sinal uma única vez. O trabalho
+após uma encerrada. Em Go, `OpenRunPolicy: client.OpenRunFail` é a política de
+duplicidade `fail`. Signal-with-start admite o sinal uma única vez. O trabalho
 que o sinal dispara ainda precisa de sua própria idempotência.
 
 ## Sinalizar outro workflow {#signal-another-workflow}
@@ -154,8 +177,9 @@ atividade:
   execução, nome de sinal ou argumentos diferentes nesse ponto do workflow fazem
   o replay falhar como não determinístico.
 
-Um sinal não entregue é um valor retornado, não uma exceção. O código do
-workflow decide o que fazer com ele.
+Um sinal não entregue é um resultado registrado, não uma falha da tarefa. Go o
+retorna como um `*workflow.ExternalSignalError`, e os outros SDKs como um valor
+retornado. O código do workflow decide o que fazer com ele.
 
 | Resultado | Motivo | Quando |
 | --- | --- | --- |
@@ -173,8 +197,24 @@ Os SDKs verificam o nome do sinal no código do workflow antes de registrar
 qualquer coisa. Ele não pode estar em branco, não pode conter um caractere de
 controle (um byte abaixo de `0x20`, ou `0x7f`) e tem no máximo 191 caracteres e
 255 bytes. O ID do workflow de destino tem de 1 a 191 caracteres. Um nome
-recusado lança `InvalidSignalName` (PHP e Python) ou retorna
-`Error::InvalidExternalSignal` (Rust), e nenhum comando é enviado.
+recusado retorna um erro ao código do workflow (Go), lança `InvalidSignalName`
+(PHP e Python) ou retorna `Error::InvalidExternalSignal` (Rust), e nenhum
+comando é enviado.
+
+```go
+func approver(ctx workflow.Context, input ApproverInput) (string, error) {
+	err := workflow.SignalExternalWorkflow(ctx, input.OrderID, "", Approve, Approval{By: "Ada"})
+	var failed *workflow.ExternalSignalError
+	if errors.As(err, &failed) {
+		// target_not_found, target_closed or rejected, with a reason
+		return "skipped: " + string(failed.Outcome) + " " + failed.Reason, nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return "delivered", nil
+}
+```
 
 ```php
 use DurableWorkflow\Attribute\Workflow;
@@ -229,8 +269,11 @@ worker.register_workflow("orders.approver", |ctx, input| async move {
 });
 ```
 
-Adicione `runId:` em PHP, `run_id=` em Python ou `.run_id(run_id)` em Rust para
-sinalizar apenas uma execução do destino.
+Passe um ID de execução como terceiro argumento em Go, ou adicione `runId:` em
+PHP, `run_id=` em Python ou `.run_id(run_id)` em Rust, para sinalizar apenas uma
+execução do destino. Um worker Go com
+[proteção de payloads](./payload-protection.md) recusa o comando, porque o
+Server só admite seus argumentos como Avro simples.
 
 Execute o comando isoladamente. Ele não pode fazer parte de um grupo paralelo
 nem de uma seleção durável. Um worker que mantém uma tarefa de workflow pode

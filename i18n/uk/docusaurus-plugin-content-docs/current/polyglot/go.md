@@ -466,6 +466,7 @@ workflow і до `MaxConcurrentActivityTasks` завдань activity (типо�
 | Поле | Призначення |
 | --- | --- |
 | `Namespace` | Namespace; якщо порожнє, `default`. |
+| `BuildID` | Реєструє worker із build ID розміром до 255 байтів. Коли активні worker для типу workflow у черзі повідомляють рівно один build ID, Server закріплює за ним кожен новий run цього типу, і claim такого run виконують лише worker із цим build ID. Порожнє значення реєструє worker без версії. Див. [Сумісність і маршрутизація worker](./worker-compatibility-routing.md). |
 | `HTTPClient` | Перевизначає HTTP-транспорт і обробку перенаправлень. |
 | `PollTimeout` | Як довго Server може тримати poll відкритим. Нуль означає одну секунду, від'ємне значення запитує негайний poll, а інші значення — цілі секунди до однієї хвилини. |
 | `Logger`, `Metrics` | `*slog.Logger` і [`metrics.Recorder`](#metrics). |
@@ -475,6 +476,10 @@ workflow і до `MaxConcurrentActivityTasks` завдань activity (типо�
 | `OnRegistered` | Викликається з іменами зареєстрованих workflows і activities після того, як Server підтвердить реєстрацію. |
 | `PayloadCodec` | Відкриває захищені вхідні дані й запечатує нові payload. Див. [Захист payload](#payload-protection). |
 | `StartWorkflowTrace` | Отримує контекст трасування кожного claim workflow. Див. [Трасування](#tracing). |
+
+Реєстрація також повідомляє версію SDK, наприклад
+`durable-workflow-go/1.1.0`, яку зчитано з інформації про модуль у бінарному
+файлі. Server показує її у списках worker і в поданні build ID черги завдань.
 
 Повторне використання `WorkerID` замінює fence попереднього екземпляра
 worker у тому самому namespace. Для скриптів і тестів `worker.Register`
@@ -554,6 +559,40 @@ if description.Status == dw.RunStatusWaiting {
 `ClosedReasonTimedOut`, `ClosedReasonCancelled`, `ClosedReasonTerminated`).
 Новіший Server може повідомити значення, якого цей реліз не називає.
 
+### Список workflows {#list-workflows}
+
+`sdk.ListWorkflows(ctx, options)` читає одну сторінку run у namespace,
+починаючи з найновіших. Фільтруйте за `WorkflowType`, за `Status`
+(`client.StatusBucketRunning`, `client.StatusBucketCompleted` або
+`client.StatusBucketFailed`) або visibility-запитом `Query` і виберіть
+`PageSize` від 1 до 200 (типово 50). Передайте `NextPageToken` сторінки назад
+у `client.ListOptions`, щоб отримати наступну сторінку, або пройдіть циклом
+`range` по `sdk.Workflows`, щоб обійти всі сторінки:
+
+```go
+for summary, err := range sdk.Workflows(ctx, client.ListOptions{Status: client.StatusBucketRunning}) {
+	if err != nil {
+		return err
+	}
+	handle, err := client.SelectRun[string](sdk, summary.WorkflowID, summary.RunID)
+	if err != nil {
+		return err
+	}
+	// use handle
+}
+```
+
+`client.WorkflowSummary` має `WorkflowID`, `RunID`, `WorkflowType`,
+`BusinessKey`, `TaskQueue`, `Status`, `StatusBucket`, `Closed`, `BuildID`,
+`StartedAt` і `ClosedAt`. `sdk.ListRuns(ctx, workflowID, options)` і
+`sdk.Runs` перелічують run одного workflow, зокрема ті, у які він продовжився
+через continue-as-new, починаючи з найстаріших або з `NewestFirst`. Native
+Server 3.56.0 відхиляє всю сторінку списку, яка містила б run, закріплений за
+build worker, повертаючи `*client.Error`, у якого `Code` дорівнює
+`unqualified_build_visibility`
+([server#1791](https://github.com/durable-workflow/server/issues/1791));
+`ListRuns` усе одно перелічує такі run.
+
 ## Signals {#signals}
 
 Оголосіть signal на його workflow через `worker.RegisterSignal`, щоб Server
@@ -602,6 +641,56 @@ receipt, err := restored.Submit(ctx, sdk)
 signal із ключем має бути підготовлений: `SignalWithRequestID` повертає
 `client.ErrPreparedCommandRequired`, щоб кожна повторна спроба надсилала
 початковий шифротекст.
+
+Signal може надійти раніше, ніж workflow почне його очікувати, наприклад
+одразу після `Start` або поки workflow перебуває в timer чи activity. Server
+зберігає його, і наступне очікування `AwaitSignal` або `AwaitCondition` для
+цього імені його отримує.
+
+### Signal-with-start {#signal-with-start}
+
+`client.SignalWithStart` запускає workflow або повторно використовує його
+відкритий run і записує один signal у цей run в одній транзакції Server:
+
+```go
+handle, receipt, err := client.SignalWithStart(ctx, sdk, ProcessOrder,
+	client.SignalWithStartOptions{
+		StartOptions: client.StartOptions{WorkflowID: "order-1042", TaskQueue: "orders"},
+	},
+	OrderInput{OrderID: "1042"}, Approve, Approval{Approved: true})
+```
+
+`receipt.StartOutcome` дорівнює `client.StartOutcomeStartedNew` або
+`client.StartOutcomeReturnedExistingActive`, а handle вибирає run, який
+отримав signal. `OpenRunPolicy: client.OpenRunFail` відхиляє відкритий run
+з `instance_already_started`. Закритий run відхиляється з `run_not_active`,
+якщо `ClosedRunPolicy` не дорівнює `client.ClosedRunStartNew`: тоді
+запускається новий run, а закритий указується в `receipt.ClosedRunID`.
+Задайте `RequestID`, щоб повторні спроби були безпечними: повтор із тим самим
+ключем повертає початкову квитанцію з установленим `Retained`. Потрібен
+Server, що оголошує `signal_with_start`. Див. [Signal-with-start і signal між workflow](./workflow-signals.md).
+
+### Signal іншому workflow {#signal-another-workflow}
+
+`workflow.SignalExternalWorkflow` надсилає signal іншому workflow у namespace
+з коду workflow. Server записує запит і його результат в історію відправника,
+а replay повертає записаний результат без повторного надсилання:
+
+```go
+err := workflow.SignalExternalWorkflow(ctx, "order-1042", "", Approve, Approval{Approved: true})
+var failed *workflow.ExternalSignalError
+if errors.As(err, &failed) {
+	// failed.Outcome is target_not_found, target_closed or rejected,
+	// and failed.Reason says why, for example run_not_active.
+}
+```
+
+Порожній ID run надсилає signal поточному run цілі. Змінені ціль, run, ім'я
+signal або вхідні дані спричиняють збій replay з
+`recorded_command_detail_mismatch`. Worker надсилає команду лише тоді, коли
+Server оголошує `signal_external_workflow`, і відхиляє її, якщо ввімкнено
+захист payload. Її не можна викликати з паралельної гілки, обробника чи
+предиката умови.
 
 ## Queries {#queries}
 
@@ -664,7 +753,13 @@ result, err := update.Result(ctx)
 
 Якщо запит не вдається, `*client.UpdateRequestError` зберігає `RequestID`,
 щоб ви могли повторити те саме подання. Невдалий update повертає
-`*client.UpdateFailedError` з `FailureID` і `FailureMessage`. Коли worker не
+`*client.UpdateFailedError` з `FailureID` і `FailureMessage`. Update, який
+так і не було доставлено до workflow, повертає `*client.UpdateRejectedError`
+з `UpdateID`, записаним в історії, `Reason` (наприклад,
+`update_validator_rejected`, `unknown_update` або `run_not_active`),
+`Message` валідатора та `ValidationErrors`, якщо вони є. Ця помилка
+міститься всередині `*client.UpdateRequestError` і обгортає `*client.Error`,
+тому код, що зіставляє ці типи, і далі працює. Коли worker не
 може декодувати вхідні дані нового update, він завершує цей update з помилкою
 `update_argument_decode_failed` ще до виклику обробника, а run продовжується.
 
@@ -723,6 +818,17 @@ workflow, коли його скасовують:
 політика дочірнього workflow залишає його виконуватися, як і
 `CallChildWorkflow`.
 
+`ChildWorkflowOptions.ParentClosePolicy` визначає, що станеться з дочірнім
+workflow, який ще відкритий, коли закривається run батьківського, незалежно
+від того, як той закривається. `workflow.ParentCloseAbandon`, типове
+значення, залишає його виконуватися.
+`workflow.ParentCloseRequestCancellation` просить його кооперативно
+скасуватися в межах запиту скасування й дедлайну очищення батьківського workflow.
+`workflow.ParentCloseRequestCancel` скасовує його одразу, а
+`workflow.ParentCloseTerminate` примусово завершує його. Server записує
+`ParentClosePolicyApplied` в історію батьківського workflow після запису
+його результату.
+
 ```go
 result, err := workflow.CallChildWorkflowWithOptions(ctx, ProcessOrder, OrderInput{OrderID: "1042"},
 	workflow.ChildWorkflowOptions{CancellationPolicy: workflow.ChildCancellationWaitForCompletion})
@@ -739,6 +845,42 @@ Run закривається зі статусом `terminated`, а `receipt.Com
 команду сервера. Причина необов’язкова, до 1000 символів. Уже закритий run
 відхиляється з `*client.Error`, у якого `Code` дорівнює `run_not_active`, а run,
 що вже не є поточним, — з `historical_run_command_rejected`.
+
+## Компенсація saga {#saga-compensation}
+
+`workflow.Saga` скасовує завершені кроки, коли пізніший крок завершується
+збоєм. Реєструйте компенсацію після того, як її пряма дія завершилася
+успішно. `Compensate` виконує компенсації у зворотному порядку реєстрації й
+повертає помилку, яку workflow має повернути:
+
+```go
+saga := workflow.NewSaga(workflow.SagaOptions{})
+if _, err := workflow.CallActivity(ctx, BookFlight, trip); err != nil {
+	return "", saga.Compensate(ctx, err)
+}
+saga.AddCompensation("cancel-flight", func(ctx workflow.Context) error {
+	_, err := workflow.CallActivity(ctx, CancelFlight, trip)
+	return err
+})
+if _, err := workflow.CallActivity(ctx, ChargeCard, trip); err != nil {
+	return "", saga.Compensate(ctx, err)
+}
+```
+
+Компенсація — це звичайний код workflow, тому saga не записує власної
+історії й відтворюється так само, як написане вручну очищення. Коли всі
+компенсації успішні, `Compensate` повертає початковий збій без змін. Коли одна
+з них завершується збоєм, `Compensate` зупиняється й повертає
+`*workflow.SagaCompensationError`; `SagaOptions.ContinueOnError` виконує решту
+компенсацій і повідомляє про кожен збій. `Failures` цієї помилки перелічують
+для кожної компенсації `Name`, `RegistrationOrder` (від 1) і `Err`. Помилка
+розгортається до початкового збою, тому run завершується збоєм із типом і
+повідомленням його `*dw.ApplicationError`. Компенсації виконуються по одній.
+
+Компенсація виконується й після кооперативного скасування: передайте
+`*workflow.CancellationError` у `Compensate`. Подальші очікування виконуються
+звичайно, тому компенсації можуть викликати activities, а повернення
+результату закриває run як скасований.
 
 ## Помилки {#errors}
 
@@ -1104,7 +1246,7 @@ Go SDK дотримується семантичного версіонуван�
 
 ## Ще не підтримується {#not-yet-supported}
 
-Версія 1.0.0 поки не надає:
+Версія 1.2.0 поки не надає:
 
 - паралельних груп дочірніх workflows, а також змішаних або вкладених груп.
   `workflow.Parallel` групує activities, timers або очікування умов одного
@@ -1114,11 +1256,8 @@ Go SDK дотримується семантичного версіонуван�
 - паралельних груп або вибору в workflow, що має обробники update або
   отримує скасування
 - локальних activities
-- допоміжної функції компенсації saga. Перехоплюйте помилку activity або
-  дочірнього workflow і виконуйте компенсації самостійно.
-- signal-with-start і надсилання сигналу іншому workflow із коду workflow
 - операцій сервісу між namespaces
-- операцій list, redrive і використання версій у клієнті
+- операцій redrive і використання версій у клієнті
 - автоматичного винесення вхідних даних клієнта у зовнішнє сховище payload.
   Викличте `Offload` для підготовленого сигналу або update, щоб зберегти його
   вхідні дані.

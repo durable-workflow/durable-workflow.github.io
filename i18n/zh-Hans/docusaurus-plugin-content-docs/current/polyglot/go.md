@@ -358,6 +358,7 @@ func main() {
 | 字段 | 用途 |
 | --- | --- |
 | `Namespace` | 命名空间，为空时为 `default`。 |
+| `BuildID` | 使用构建 ID 注册 Worker，最长 255 字节。当队列上某个工作流类型的在线 Worker 恰好报告同一个构建 ID 时，Server 会将该类型的每个新运行固定到该构建 ID，只有具有该构建 ID 的 Worker 才会认领该运行。为空时注册未版本化的 Worker。请参阅 [Worker 兼容性与路由](./worker-compatibility-routing.md)。 |
 | `HTTPClient` | 覆盖 HTTP 传输和重定向处理。 |
 | `PollTimeout` | Server 可以保持轮询打开的时长。零表示一秒，负值表示请求立即轮询，其他值为整秒，最长一分钟。 |
 | `Logger`, `Metrics` | 一个 `*slog.Logger` 和一个 [`metrics.Recorder`](#metrics)。 |
@@ -367,6 +368,8 @@ func main() {
 | `OnRegistered` | Server 确认注册后调用，传入已注册的工作流和活动名称。 |
 | `PayloadCodec` | 打开受保护的输入并加密新负载。请参阅[负载保护](#payload-protection)。 |
 | `StartWorkflowTrace` | 接收每次工作流认领的追踪上下文。请参阅[追踪](#tracing)。 |
+
+注册时还会报告从二进制文件的模块信息中读取的 SDK 版本，例如 `durable-workflow-go/1.1.0`。Server 会在 Worker 列表和任务队列的构建 ID 视图中显示它。
 
 复用 `WorkerID` 会取代同一命名空间中上一个实例的隔离标记。在脚本和测试中，`worker.Register` 返回一个 `Registration`，其 `RunOneWorkflow`、`RunOneActivity`、`RunOneQuery` 和 `RunOneUpdateValidation` 方法各处理一个任务，`Deregister` 则释放该注册。`Registry.HandlerTypes` 和 `Registry.ActivityTypes` 列出注册表公布的名称，包括别名。
 
@@ -416,6 +419,25 @@ if description.Status == dw.RunStatusWaiting {
 
 `Handle.Describe` 读取运行的状态，而不等待其关闭。`client.Description` 包含 `WorkflowID`、`RunID`、`WorkflowType`、`TaskQueue`、`Status`、`ClosedReason`、`Closed` 和 `CurrentRun`。`Status` 是 `dw.RunStatus`（`RunStatusPending`、`RunStatusRunning`、`RunStatusWaiting`、`RunStatusCompleted`、`RunStatusFailed`、`RunStatusCancelled`、`RunStatusTerminated`），`ClosedReason` 是 `dw.ClosedReason`（`ClosedReasonCompleted`、`ClosedReasonContinued`、`ClosedReasonFailed`、`ClosedReasonTimedOut`、`ClosedReasonCancelled`、`ClosedReasonTerminated`）。较新的 Server 可能报告本版本未命名的值。
 
+### 列出工作流 {#list-workflows}
+
+`sdk.ListWorkflows(ctx, options)` 读取命名空间中运行的一页结果，最新的排在前面。可以按 `WorkflowType`、按 `Status`（`client.StatusBucketRunning`、`client.StatusBucketCompleted` 或 `client.StatusBucketFailed`）或使用可见性 `Query` 进行筛选，并选择 1 到 200 之间的 `PageSize`（默认 50）。将该页的 `NextPageToken` 传回 `client.ListOptions` 以读取下一页，或者对 `sdk.Workflows` 进行 range 遍历以跟随每一页：
+
+```go
+for summary, err := range sdk.Workflows(ctx, client.ListOptions{Status: client.StatusBucketRunning}) {
+	if err != nil {
+		return err
+	}
+	handle, err := client.SelectRun[string](sdk, summary.WorkflowID, summary.RunID)
+	if err != nil {
+		return err
+	}
+	// use handle
+}
+```
+
+`client.WorkflowSummary` 包含 `WorkflowID`、`RunID`、`WorkflowType`、`BusinessKey`、`TaskQueue`、`Status`、`StatusBucket`、`Closed`、`BuildID`、`StartedAt` 和 `ClosedAt`。`sdk.ListRuns(ctx, workflowID, options)` 和 `sdk.Runs` 列出一个工作流的各个运行，包括它通过 continue-as-new 继续而产生的运行，默认最早的排在前面，也可以使用 `NewestFirst`。如果某个列表页中会包含固定到某个 Worker 构建的运行，Native Server 3.56.0 会拒绝整页，返回 `Code` 为 `unqualified_build_visibility` 的 `*client.Error`（[server#1791](https://github.com/durable-workflow/server/issues/1791)）；`ListRuns` 仍会列出此类运行。
+
 ## 信号 {#signals}
 
 使用 `worker.RegisterSignal` 在工作流上声明信号，使 Server 接受它，然后从客户端发送：
@@ -448,6 +470,37 @@ receipt, err := restored.Submit(ctx, sdk)
 ```
 
 保存的值包含目标、请求键和已编码的输入，但不包含凭据。`Submit` 使用客户端当前的令牌，将其发送到原来的 Server 和命名空间。启用[负载保护](#payload-protection)时，带键的信号必须预备：`SignalWithRequestID` 会返回 `client.ErrPreparedCommandRequired`，以确保每次重试都发送原始密文。
+
+信号可能在工作流等待它之前到达，例如紧接在 `Start` 之后，或者在工作流处于定时器或活动中时。Server 会保留该信号，针对该名称的下一次 `AwaitSignal` 或 `AwaitCondition` 等待会收到它。
+
+### Signal-with-start {#signal-with-start}
+
+`client.SignalWithStart` 启动工作流或复用其打开的运行，并在同一个 Server 事务中为该运行记录一个信号：
+
+```go
+handle, receipt, err := client.SignalWithStart(ctx, sdk, ProcessOrder,
+	client.SignalWithStartOptions{
+		StartOptions: client.StartOptions{WorkflowID: "order-1042", TaskQueue: "orders"},
+	},
+	OrderInput{OrderID: "1042"}, Approve, Approval{Approved: true})
+```
+
+`receipt.StartOutcome` 为 `client.StartOutcomeStartedNew` 或 `client.StartOutcomeReturnedExistingActive`，句柄选择收到该信号的运行。`OpenRunPolicy: client.OpenRunFail` 会以 `instance_already_started` 拒绝打开的运行。已关闭的运行会以 `run_not_active` 被拒绝，除非 `ClosedRunPolicy` 为 `client.ClosedRunStartNew`，此时会启动一个新运行，并在 `receipt.ClosedRunID` 中报告已关闭的运行。设置 `RequestID` 可使重试变得安全：使用相同键的重试会返回原始回执，并设置 `Retained`。它需要公布 `signal_with_start` 的 Server。请参阅 [Signal-with-start 与工作流信号](./workflow-signals.md)。
+
+### 向另一个工作流发送信号 {#signal-another-workflow}
+
+`workflow.SignalExternalWorkflow` 从工作流代码向命名空间中的另一个工作流发送信号。Server 会在发送方的历史中记录该请求及其结果，重放时返回已记录的结果而不会再次发送：
+
+```go
+err := workflow.SignalExternalWorkflow(ctx, "order-1042", "", Approve, Approval{Approved: true})
+var failed *workflow.ExternalSignalError
+if errors.As(err, &failed) {
+	// failed.Outcome is target_not_found, target_closed or rejected,
+	// and failed.Reason says why, for example run_not_active.
+}
+```
+
+运行 ID 为空时，向目标的当前运行发送信号。如果目标、运行、信号名称或输入发生变化，重放会以 `recorded_command_detail_mismatch` 失败。只有当 Server 公布 `signal_external_workflow` 时，Worker 才会发送该命令；启用负载保护时，Worker 会拒绝该命令。不能从并行分支、处理器或条件谓词中调用它。
 
 ## 查询 {#queries}
 
@@ -487,7 +540,7 @@ result, err := update.Result(ctx)
 
 `client.PrepareUpdate(handle, ref, input, options)` 返回一个 `client.PreparedUpdate[Out]`，你可以像预备信号一样将其保存为 JSON，稍后再 `Submit`。启用负载保护时，更新必须预备，`StartUpdate` 会返回 `client.ErrPreparedCommandRequired`。
 
-如果请求失败，`*client.UpdateRequestError` 会保留 `RequestID`，以便你重试同一次提交。失败的更新返回 `*client.UpdateFailedError`，其中包含 `FailureID` 和 `FailureMessage`。当 Worker 无法解码新更新的输入时，它会在调用处理器之前以 `update_argument_decode_failed` 使该更新失败，运行则继续进行。
+如果请求失败，`*client.UpdateRequestError` 会保留 `RequestID`，以便你重试同一次提交。失败的更新返回 `*client.UpdateFailedError`，其中包含 `FailureID` 和 `FailureMessage`。从未送达工作流的更新返回 `*client.UpdateRejectedError`，其中包含历史中记录的 `UpdateID`、`Reason`（例如 `update_validator_rejected`、`unknown_update` 或 `run_not_active`）、验证器的 `Message` 以及所有 `ValidationErrors`。它位于 `*client.UpdateRequestError` 内部并包装 `*client.Error`，因此匹配这些类型的代码仍然有效。当 Worker 无法解码新更新的输入时，它会在调用处理器之前以 `update_argument_decode_failed` 使该更新失败，运行则继续进行。
 
 要在更新被接纳之前拒绝它，请在其处理器旁为其注册验证器：
 
@@ -526,6 +579,8 @@ receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
 
 活动策略为空时使用 Server 的默认值。子工作流策略为空时，子工作流继续运行，与 `CallChildWorkflow` 的行为相同。
 
+`ChildWorkflowOptions.ParentClosePolicy` 决定父运行关闭时（无论以何种方式关闭）仍处于打开状态的子工作流如何处理。默认值 `workflow.ParentCloseAbandon` 让其继续运行。`workflow.ParentCloseRequestCancellation` 在父工作流的取消请求和清理期限下，请求其进行协作式取消。`workflow.ParentCloseRequestCancel` 立即取消它，`workflow.ParentCloseTerminate` 则终止它。Server 会在父工作流的历史中，在其结果之后记录 `ParentClosePolicyApplied`。
+
 ```go
 result, err := workflow.CallChildWorkflowWithOptions(ctx, ProcessOrder, OrderInput{OrderID: "1042"},
 	workflow.ChildWorkflowOptions{CancellationPolicy: workflow.ChildCancellationWaitForCompletion})
@@ -538,6 +593,28 @@ receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplica
 ```
 
 运行以状态 `terminated` 关闭，`receipt.CommandID` 标识 Server 的命令。原因是可选的，最多 1000 个字符。已关闭的运行会被拒绝，返回 `Code` 为 `run_not_active` 的 `*client.Error`；已不是当前运行的运行则以 `historical_run_command_rejected` 被拒绝。
+
+## Saga 补偿 {#saga-compensation}
+
+当后续步骤失败时，`workflow.Saga` 会撤销已完成的步骤。在正向步骤成功后注册其补偿。`Compensate` 按注册的逆序运行各项补偿，并返回供工作流返回的错误：
+
+```go
+saga := workflow.NewSaga(workflow.SagaOptions{})
+if _, err := workflow.CallActivity(ctx, BookFlight, trip); err != nil {
+	return "", saga.Compensate(ctx, err)
+}
+saga.AddCompensation("cancel-flight", func(ctx workflow.Context) error {
+	_, err := workflow.CallActivity(ctx, CancelFlight, trip)
+	return err
+})
+if _, err := workflow.CallActivity(ctx, ChargeCard, trip); err != nil {
+	return "", saga.Compensate(ctx, err)
+}
+```
+
+补偿是普通的工作流代码，因此 Saga 本身不记录任何历史，其重放方式与手写的清理代码相同。当所有补偿都成功时，`Compensate` 原样返回引发补偿的失败。当某项补偿失败时，它会停止并返回 `*workflow.SagaCompensationError`；`SagaOptions.ContinueOnError` 会运行其余补偿并报告每个失败。该错误的 `Failures` 列出每项补偿的 `Name`、`RegistrationOrder`（从 1 开始）和 `Err`。它解包为引发补偿的失败，因此运行会以该失败的 `*dw.ApplicationError` 类型和消息失败。补偿逐个运行。
+
+协作式取消之后也会运行补偿：将 `*workflow.CancellationError` 传给 `Compensate`。后续等待照常运行，因此补偿可以调用活动，返回该结果会使运行以已取消状态关闭。
 
 ## 错误 {#errors}
 
@@ -771,16 +848,14 @@ Go SDK 遵循语义化版本。在 v1 中，导出的标识符保持其含义，
 
 ## 尚不支持的功能 {#not-yet-supported}
 
-1.0.0 版本尚未提供：
+1.2.0 版本尚未提供：
 
 - 子工作流的并行组，以及混合或嵌套的组。`workflow.Parallel` 对同一种类的活动、定时器或条件等待分组，`workflow.All` 对已准备好的活动或已准备好的定时器分组
 - 除在 `workflow.Select` 中让一个活动 future 与一个定时器 future 竞争之外的首个完成选择
 - 在带有更新处理器或会收到取消请求的工作流中使用并行组或选择
 - 本地活动
-- Saga 补偿辅助函数。请捕获活动或子工作流的错误，并自行执行补偿
-- signal-with-start，以及从工作流代码向另一个工作流发送信号
 - 跨命名空间的服务操作
-- 客户端中的列表、重新驱动和版本使用情况操作
+- 客户端中的重新驱动和版本使用情况操作
 - 将客户端输入自动卸载到外部负载存储。请对已准备好的信号或更新调用 `Offload`，以存储其输入
 - 内置的任务和尝试追踪 span。`Config.StartWorkflowTrace` 会将工作流认领的追踪上下文传递给你自己的追踪器
 - 工作流流、计划、Worker 会话和粘性执行
