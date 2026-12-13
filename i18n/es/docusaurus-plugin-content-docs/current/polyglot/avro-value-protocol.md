@@ -77,6 +77,11 @@ escalares, las listas y los mapas con claves de cadena inequívocas siguen siend
 valores JSON normales. Los consumidores que necesiten el valor tipado original
 decodifican el sobre adjunto en lugar de la proyección de visualización.
 
+Esta proyección es para visualización. Un worker que no puede decodificar Avro
+binario usa en su lugar la codificación Avro JSON sin pérdida del mismo Value,
+`{"codec":"avro-json","value":…}`. Consulta
+[Workers Avro JSON y workers estrictos solo JSON](/docs/polyglot/avro-json-workers/).
+
 ## Prueba de rendimiento reproducible {#repeatable-benchmark}
 
 Cada SDK incluye la misma prueba de rendimiento con valores representativos y

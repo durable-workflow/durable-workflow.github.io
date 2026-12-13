@@ -512,6 +512,13 @@ Seine benannten Zweige erhalten boolesche Werte, vorzeichenbehaftete
 Maps mit Zeichenfolgeschlüsseln ohne workflowspezifische Schemas oder Registry.
 Siehe [Avro-Value-Protokoll](/docs/polyglot/avro-value-protocol/).
 
+Native Server 3.55.0 und neuer können Nutzlasten mit einem Worker auch als Avro
+JSON austauschen, also als denselben Value in JSON-Schreibweise:
+`{"codec":"avro-json","value":…}`. Jede Oberfläche hat einen eigenen Schalter,
+der standardmäßig aus ist. Einem strikten Worker wird nie binäres Avro gesendet,
+daher braucht er keine Avro-Bibliothek. Siehe
+[Avro-JSON- und strikte reine JSON-Worker](/docs/polyglot/avro-json-workers/).
+
 ### Übertragungsformat: Nutzlast-Envelope {#wire-format-payload-envelope}
 
 Bei Feldern mit Nutzlastbytes (`arguments`, `result`, `payload` usw.) stellt das Worker-Protokoll den Codec neben der opaken Zeichenfolge bereit. Abfrageantworten sehen so aus:
@@ -587,3 +594,6 @@ $activityBridge = app(ActivityTaskBridge::class);
 - [Server](./server.md) beschreibt die Control-Plane-Endpunkte und die Bereitstellungsform dieses Protokolls.
 - [Oberfläche für externe Ausführung](./external-execution.md) erklärt die auf
   dem Worker-Protokoll aufbauenden Verträge für Worker, Brücken und Handler auf Aktivitätsniveau.
+- [Avro-JSON- und strikte reine JSON-Worker](./avro-json-workers.md) zeigt einen
+  Worker, der Nutzlasten als Avro JSON liest und schreibt, mit einem Beispiel
+  nur mit der Standardbibliothek.

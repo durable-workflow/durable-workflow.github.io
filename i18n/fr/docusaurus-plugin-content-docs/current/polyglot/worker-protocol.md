@@ -550,6 +550,13 @@ doubles finis, octets, chaînes UTF-8, listes et tables à clés chaînes, sans
 schémas propres au workflow ni registre. Voir le
 [protocole Avro Value](/docs/polyglot/avro-value-protocol/).
 
+Native Server 3.55.0 et les versions ultérieures peuvent aussi échanger les
+charges utiles avec un worker en Avro JSON, c'est-à-dire la même Value écrite
+en JSON : `{"codec":"avro-json","value":…}`. Chaque surface dépend d'un
+commutateur distinct, désactivé par défaut, et un worker strict ne reçoit
+jamais de binaire : il n'a donc besoin d'aucune bibliothèque Avro. Voir
+[Workers Avro JSON et workers stricts JSON uniquement](/docs/polyglot/avro-json-workers/).
+
 ### Format de transport : enveloppe de charge utile {#wire-format-payload-envelope}
 
 Pour les champs portant des octets (`arguments`, `result`, `payload`, etc.),
@@ -634,3 +641,6 @@ $activityBridge = app(ActivityTaskBridge::class);
 - [Interface d'exécution externe](./external-execution.md) explique les
   contrats de niveau activité des workers, passerelles et gestionnaires
   construits sur le protocole worker.
+- [Workers Avro JSON et workers stricts JSON uniquement](./avro-json-workers.md)
+  présente un worker qui lit et écrit les charges utiles en Avro JSON, avec un
+  exemple fondé sur la seule bibliothèque standard.

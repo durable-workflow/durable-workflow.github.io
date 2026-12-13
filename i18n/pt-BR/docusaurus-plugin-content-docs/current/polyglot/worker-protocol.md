@@ -532,6 +532,12 @@ doubles finitos, bytes, strings UTF-8, listas e mapas com chaves string sem
 schemas por workflow ou registro. Veja o
 [protocolo Avro Value](/docs/polyglot/avro-value-protocol/).
 
+O Server nativo 3.55.0 e posteriores também podem trocar payloads com um worker
+em Avro JSON, o mesmo Value escrito como JSON: `{"codec":"avro-json","value":…}`.
+Cada superfície tem uma chave própria, desativada por padrão, e um worker
+estrito nunca recebe binário, então não precisa de biblioteca Avro. Veja
+[Workers com Avro JSON e workers estritos somente JSON](/docs/polyglot/avro-json-workers/).
+
 ### Formato de transmissão: envelope de payload {#wire-format-payload-envelope}
 
 Nos campos que contêm bytes (`arguments`, `result`, `payload` etc.), o
@@ -612,3 +618,6 @@ $activityBridge = app(ActivityTaskBridge::class);
 - [Interface de execução externa](./external-execution.md) explica os
   contratos de worker, ponte e handler com garantias de atividade construídos
   sobre o protocolo de workers.
+- [Workers com Avro JSON e workers estritos somente JSON](./avro-json-workers.md)
+  mostra um worker que lê e escreve payloads em Avro JSON, com um exemplo que
+  usa só a biblioteca padrão.

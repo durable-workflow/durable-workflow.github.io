@@ -400,6 +400,8 @@ Worker プロトコル境界を越える各ペイロードバイト文字列に�
 
 `avro` は v2 の型付き値コーデックです。すべてのペイロードは固定再帰スキーマ `durable_workflow.protocol.Value` と標準 Avro single-object フレームを使います。名前付き分岐により、ワークフロー固有スキーマやレジストリなしで、真偽値、符号付き64ビット整数、有限の倍精度浮動小数点数、バイト列、UTF-8 文字列、リスト、文字列キーのマップを保持します。[Avro Value プロトコル](/docs/polyglot/avro-value-protocol/)を参照してください。
 
+Native Server 3.55.0 以降は、同じ Value を JSON で書いた Avro JSON `{"codec":"avro-json","value":…}` で Worker とペイロードをやり取りすることもできます。対象ごとに既定でオフの個別のスイッチがあります。strict Worker にはバイナリを一切送らないため、strict Worker は Avro ライブラリを必要としません。[Avro JSON Worker と JSON 専用の strict Worker](/docs/polyglot/avro-json-workers/)を参照してください。
+
 ### ワイヤー形式: ペイロードエンベロープ {#wire-format-payload-envelope}
 
 ペイロードバイト列を持つフィールド（`arguments`、`result`、`payload` など）では、不透明な文字列とともにコーデックを公開します。ポーリングレスポンスの例です。
@@ -461,3 +463,4 @@ $activityBridge = app(ActivityTaskBridge::class);
 
 - [Server](./server.md)は、このプロトコルをホストするコントロールプレーンエンドポイントとデプロイ構成を記載します。
 - [外部実行サーフェス](./external-execution.md)は、Worker プロトコルを基盤とするアクティビティ相当の Worker、ブリッジ、ハンドラー契約を説明します。
+- [Avro JSON Worker と JSON 専用の strict Worker](./avro-json-workers.md)は、ペイロードを Avro JSON で読み書きする Worker を、標準ライブラリだけを使う例とともに示します。

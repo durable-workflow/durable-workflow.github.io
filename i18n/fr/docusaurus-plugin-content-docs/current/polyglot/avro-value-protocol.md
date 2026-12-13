@@ -80,6 +80,11 @@ restent des valeurs JSON ordinaires. Les consommateurs ayant besoin de la
 valeur typée d'origine décodent l'enveloppe associée plutôt que la projection
 d'affichage.
 
+Cette projection sert à l'affichage. Un worker qui ne peut pas décoder l'Avro
+binaire utilise à la place l'encodage Avro JSON sans perte de la même Value,
+`{"codec":"avro-json","value":…}`. Voir
+[Workers Avro JSON et workers stricts JSON uniquement](/docs/polyglot/avro-json-workers/).
+
 ## Benchmark reproductible {#repeatable-benchmark}
 
 Chaque SDK fournit le même benchmark de valeurs représentatives et impose un
