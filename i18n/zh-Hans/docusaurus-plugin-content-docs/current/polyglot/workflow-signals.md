@@ -1,6 +1,6 @@
 ---
 title: Signal-with-start 与工作流信号
-description: 通过一次操作启动或复用工作流并向其发送信号，并从工作流代码持久地向另一个工作流发送信号，适用于 PHP、Python 和 Rust SDK。
+description: 通过一次操作启动或复用工作流并向其发送信号，并从工作流代码持久地向另一个工作流发送信号，适用于 Go、PHP、Python 和 Rust SDK。
 ---
 
 # Signal-with-start 与工作流信号 {#signal-with-start-and-workflow-signals}
@@ -15,11 +15,12 @@ description: 通过一次操作启动或复用工作流并向其发送信号，�
 | 运行时 | Signal-with-start | 向另一个工作流发送信号 |
 | --- | --- | --- |
 | 原生 Server | 3.15.0 或更高版本，通过 `capabilities.signal_with_start` 公布 | 3.15.0 或更高版本，通过 `signal_external_workflow` Worker 命令公布 |
+| Go SDK | 1.1.0 或更高版本：`client.SignalWithStart()` | 1.1.0 或更高版本：`workflow.SignalExternalWorkflow()` |
 | PHP SDK | 3.22.0 或更高版本：`Client::signalWithStart()` | 3.22.0 或更高版本：`WorkflowContext::signalExternalWorkflow()` |
 | Python SDK | 2.20.0 或更高版本：`Client.signal_with_start()` | 2.20.0 或更高版本：`ctx.signal_external_workflow()` |
 | Rust SDK | 4.21.0 或更高版本：`Client::signal_with_start()` | 4.21.0 或更高版本：`ctx.signal_external_workflow()` |
 
-已发布的 PHP Server 2.x 不支持这两个操作。SDK 在发送前会检查所连接的 Server。针对较旧的 Server，客户端调用会引发 `ServerCapabilityUnavailable`（PHP）、`RuntimeCapabilityUnsupported`（Python）或 `Error::SignalWithStartUnavailable`（Rust），且不发送任何内容。Worker 会在提交任何内容之前，以 `signal_external_workflow_unavailable` 拒绝新的信号命令，因此工作流任务不会完成，运行也不会失败。
+已发布的 PHP Server 2.x 不支持这两个操作。SDK 在发送前会检查所连接的 Server。针对较旧的 Server，客户端调用会返回 `Code` 为 `signal_with_start_unavailable` 的 `*client.Error`（Go）、引发 `ServerCapabilityUnavailable`（PHP）或 `RuntimeCapabilityUnsupported`（Python），或返回 `Error::SignalWithStartUnavailable`（Rust），且不发送任何内容。Worker 会在提交任何内容之前拒绝新的信号命令（PHP、Python 和 Rust 使用 `signal_external_workflow_unavailable`），因此工作流任务不会完成，运行也不会失败。
 
 ## Signal-with-start {#signal-with-start}
 
@@ -34,6 +35,24 @@ description: 通过一次操作启动或复用工作流并向其发送信号，�
 每个新的 signal-with-start 请求都通过 ID 指定工作流实例。对于现有实例，服务器在记录信号的同一事务中选择当前运行。若要向预先选定的运行发送信号，请使用普通信号操作并传入该运行的 ID。如果指定的运行已不再是当前运行，服务器会拒绝请求。
 
 请求 ID 就是该信号的[命令键](./server-api-reference.md#command-keys)。省略时，各 SDK 会为每次调用生成一个。如果重试需要在进程重启后仍然有效，请保存你自己的键。使用相同键、信号名称、参数和工作流类型的重试会返回原始回执并带有 `retained: true`，即使运行已关闭或已继续为新运行也是如此，且不会启动任何内容。
+
+```go
+handle, receipt, err := client.SignalWithStart(ctx, sdk, OrderEntity,
+	client.SignalWithStartOptions{
+		StartOptions: client.StartOptions{WorkflowID: "order-42", TaskQueue: "orders"},
+		RequestID:    "order-42-revision-2",
+	},
+	OrderInput{OrderID: "order-42"}, // input for a run this call starts
+	Changed, Revision{Number: 2},    // signal and its input
+)
+var refused *client.Error
+if errors.As(err, &refused) {
+	refused.Code // For example "run_not_active". Nothing was written.
+}
+receipt.StartOutcome // client.StartOutcomeStartedNew or client.StartOutcomeReturnedExistingActive
+```
+
+Go 句柄选择收到该信号的运行。
 
 ```php
 use DurableWorkflow\Exception\SignalWithStartFailed;
@@ -93,7 +112,7 @@ match client
 }
 ```
 
-要在已关闭的运行之后启动新运行，请传入 `closedRunPolicy: 'start_new_run'`（PHP）、`closed_run_policy="start_new_run"`（Python）或 `ClosedRunPolicy::StartNewRun`（Rust）。Signal-with-start 只接收信号一次。信号触发的工作仍需自行保证幂等。
+要在已关闭的运行之后启动新运行，请设置 `ClosedRunPolicy: client.ClosedRunStartNew`（Go），或传入 `closedRunPolicy: 'start_new_run'`（PHP）、`closed_run_policy="start_new_run"`（Python）或 `ClosedRunPolicy::StartNewRun`（Rust）。在 Go 中，`OpenRunPolicy: client.OpenRunFail` 即 `fail` 重复策略。Signal-with-start 只接收信号一次。信号触发的工作仍需自行保证幂等。
 
 ## 向另一个工作流发送信号 {#signal-another-workflow}
 
@@ -103,7 +122,7 @@ match client
 - 在目标上它是普通信号：与其他信号相同的 `SignalReceived` 事件和信号记录，归属于发送方运行。它在目标上的命令键为 `workflow-signal:<sender run ID>:<sequence>`。调用方不能使用该前缀：请求 ID 以 `workflow-signal:` 开头的信号或 signal-with-start 会以 422 和 `reason: "request_id_reserved"` 被拒绝。
 - 重放读取已记录的结果，绝不再次发送。若在工作流的该位置目标、运行、信号名称或参数不同，重放会因非确定性而失败。
 
-未投递的信号是返回值，而不是异常。由工作流代码决定如何处理。
+未投递的信号是已记录的结果，而不是任务失败。Go 将其作为 `*workflow.ExternalSignalError` 返回，其他 SDK 则作为返回值。由工作流代码决定如何处理。
 
 | 结果 | 原因 | 何时 |
 | --- | --- | --- |
@@ -117,7 +136,22 @@ match client
 | `rejected` | `self_target` | 目标是发送方自身的工作流。 |
 | `rejected` | `request_id_conflict` | 该命令键已用于另一个信号。 |
 
-SDK 会在记录任何内容之前，在工作流代码中检查信号名称。名称不能为空，不能包含控制字符（小于 `0x20` 的字节或 `0x7f`），且最多 191 个字符、255 个字节。目标工作流 ID 长度为 1 到 191 个字符。被拒绝的名称会引发 `InvalidSignalName`（PHP 和 Python）或返回 `Error::InvalidExternalSignal`（Rust），且不会发送命令。
+SDK 会在记录任何内容之前，在工作流代码中检查信号名称。名称不能为空，不能包含控制字符（小于 `0x20` 的字节或 `0x7f`），且最多 191 个字符、255 个字节。目标工作流 ID 长度为 1 到 191 个字符。被拒绝的名称会向工作流代码返回错误（Go）、引发 `InvalidSignalName`（PHP 和 Python）或返回 `Error::InvalidExternalSignal`（Rust），且不会发送命令。
+
+```go
+func approver(ctx workflow.Context, input ApproverInput) (string, error) {
+	err := workflow.SignalExternalWorkflow(ctx, input.OrderID, "", Approve, Approval{By: "Ada"})
+	var failed *workflow.ExternalSignalError
+	if errors.As(err, &failed) {
+		// target_not_found, target_closed or rejected, with a reason
+		return "skipped: " + string(failed.Outcome) + " " + failed.Reason, nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return "delivered", nil
+}
+```
 
 ```php
 use DurableWorkflow\Attribute\Workflow;
@@ -172,7 +206,7 @@ worker.register_workflow("orders.approver", |ctx, input| async move {
 });
 ```
 
-在 PHP 中添加 `runId:`、在 Python 中添加 `run_id=`、在 Rust 中添加 `.run_id(run_id)`，即可只向目标的某一个运行发送信号。
+在 Go 中将运行 ID 作为第三个参数传入，或在 PHP 中添加 `runId:`、在 Python 中添加 `run_id=`、在 Rust 中添加 `.run_id(run_id)`，即可只向目标的某一个运行发送信号。启用[负载保护](./payload-protection.md)的 Go Worker 会拒绝该命令，因为 Server 只接受纯 Avro 形式的命令参数。
 
 请单独运行该命令。它不能作为并行组或持久选择的成员。持有工作流任务的 Worker 可以向该任务命名空间内的任何工作流发送信号，而无需 HTTP 信号所需的操作员角色。不应接收其他工作流代码所发信号的工作流，请放在单独的命名空间中。
 

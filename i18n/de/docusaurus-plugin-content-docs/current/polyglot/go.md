@@ -473,6 +473,7 @@ meldet sich ab. Ein Worker läuft nur einmal.
 | Feld | Zweck |
 | --- | --- |
 | `Namespace` | Der Namespace, `default`, wenn leer. |
+| `BuildID` | Registriert den Worker mit einer Build-ID von bis zu 255 Bytes. Melden die aktiven Worker eines Workflow-Typs in der Queue genau eine Build-ID, bindet der Server jede neue Ausführung dieses Typs an sie, und nur Worker mit dieser Build-ID übernehmen die Ausführung. Leer registriert einen unversionierten Worker. Siehe [Worker-Kompatibilität und Routing](./worker-compatibility-routing.md). |
 | `HTTPClient` | Ersetzt den HTTP-Transport und die Behandlung von Weiterleitungen. |
 | `PollTimeout` | Wie lange der Server einen Poll offen halten darf. Null verwendet eine Sekunde, ein negativer Wert fordert einen sofortigen Poll an, und andere Werte sind ganze Sekunden bis zu einer Minute. |
 | `Logger`, `Metrics` | Ein `*slog.Logger` und ein [`metrics.Recorder`](#metrics). |
@@ -482,6 +483,11 @@ meldet sich ab. Ein Worker läuft nur einmal.
 | `OnRegistered` | Wird mit den registrierten Workflow- und Aktivitätsnamen aufgerufen, nachdem der Server die Registrierung bestätigt hat. |
 | `PayloadCodec` | Öffnet geschützte Eingaben und versiegelt neue Nutzlasten. Siehe [Nutzlastschutz](#payload-protection). |
 | `StartWorkflowTrace` | Erhält den Trace-Kontext jedes Workflow-Claims. Siehe [Tracing](#tracing). |
+
+Die Registrierung meldet außerdem die SDK-Version, etwa
+`durable-workflow-go/1.1.0`, die aus den Modulinformationen der Binärdatei
+gelesen wird. Der Server zeigt sie in Worker-Listen und in der
+Build-ID-Ansicht der Task-Queue an.
 
 Wird eine `WorkerID` wiederverwendet, löst sie den Fence der vorherigen
 Inkarnation im selben Namespace ab. Für Skripte und Tests gibt
@@ -564,6 +570,40 @@ zu warten. Die `client.Description` enthält `WorkflowID`, `RunID`,
 `ClosedReasonCancelled`, `ClosedReasonTerminated`). Ein neuerer Server kann
 einen Wert melden, den dieses Release nicht benennt.
 
+### Workflows auflisten {#list-workflows}
+
+`sdk.ListWorkflows(ctx, options)` liest eine Seite der Ausführungen des
+Namespace, die neueste zuerst. Filtern Sie nach `WorkflowType`, nach `Status`
+(`client.StatusBucketRunning`, `client.StatusBucketCompleted` oder
+`client.StatusBucketFailed`) oder mit einer Sichtbarkeitsabfrage `Query`, und
+wählen Sie eine `PageSize` von 1 bis 200 (Standard 50). Übergeben Sie das
+`NextPageToken` der Seite in `client.ListOptions` für die nächste Seite, oder
+iterieren Sie mit `range` über `sdk.Workflows`, um allen Seiten zu folgen:
+
+```go
+for summary, err := range sdk.Workflows(ctx, client.ListOptions{Status: client.StatusBucketRunning}) {
+	if err != nil {
+		return err
+	}
+	handle, err := client.SelectRun[string](sdk, summary.WorkflowID, summary.RunID)
+	if err != nil {
+		return err
+	}
+	// use handle
+}
+```
+
+Eine `client.WorkflowSummary` enthält `WorkflowID`, `RunID`, `WorkflowType`,
+`BusinessKey`, `TaskQueue`, `Status`, `StatusBucket`, `Closed`, `BuildID`,
+`StartedAt` und `ClosedAt`. `sdk.ListRuns(ctx, workflowID, options)` und
+`sdk.Runs` listen die Ausführungen eines Workflows auf, einschließlich der mit
+Continue-as-new fortgesetzten, die älteste zuerst oder mit `NewestFirst`.
+Native Server 3.56.0 lehnt eine ganze Listenseite, die eine an einen
+Worker-Build gebundene Ausführung enthalten würde, mit einem `*client.Error`
+ab, dessen `Code` `unqualified_build_visibility` lautet
+([server#1791](https://github.com/durable-workflow/server/issues/1791));
+`ListRuns` listet solche Ausführungen weiterhin auf.
+
 ## Signale {#signals}
 
 Deklarieren Sie ein Signal mit `worker.RegisterSignal` an seinem Workflow,
@@ -615,6 +655,60 @@ Token des Clients an den ursprünglichen Server und Namespace. Mit
 vorbereitet werden: `SignalWithRequestID` gibt
 `client.ErrPreparedCommandRequired` zurück, damit jede Wiederholung den
 ursprünglichen Chiffretext sendet.
+
+Ein Signal kann eintreffen, bevor der Workflow darauf wartet, etwa direkt nach
+`Start` oder während der Workflow in einem Timer oder einer Aktivität ist. Der
+Server bewahrt es auf, und die nächste Wartestelle `AwaitSignal` oder
+`AwaitCondition` für diesen Namen erhält es.
+
+### Signal-with-Start {#signal-with-start}
+
+`client.SignalWithStart` startet den Workflow oder verwendet seine offene
+Ausführung wieder und zeichnet in einer Server-Transaktion ein Signal in dieser
+Ausführung auf:
+
+```go
+handle, receipt, err := client.SignalWithStart(ctx, sdk, ProcessOrder,
+	client.SignalWithStartOptions{
+		StartOptions: client.StartOptions{WorkflowID: "order-1042", TaskQueue: "orders"},
+	},
+	OrderInput{OrderID: "1042"}, Approve, Approval{Approved: true})
+```
+
+`receipt.StartOutcome` ist `client.StartOutcomeStartedNew` oder
+`client.StartOutcomeReturnedExistingActive`, und das Handle wählt die
+Ausführung aus, die das Signal empfangen hat. `OpenRunPolicy: client.OpenRunFail`
+lehnt eine offene Ausführung mit `instance_already_started` ab. Eine beendete
+Ausführung wird mit `run_not_active` abgelehnt, es sei denn, `ClosedRunPolicy`
+ist `client.ClosedRunStartNew`. Dann startet eine neue Ausführung, und
+`receipt.ClosedRunID` nennt die beendete. Setzen Sie `RequestID`, damit
+Wiederholungen sicher sind: Eine Wiederholung mit demselben Schlüssel gibt den
+ursprünglichen Beleg mit gesetztem `Retained` zurück. Erfordert einen Server,
+der `signal_with_start` anbietet. Siehe [Signal-with-start und Workflow-Signale](./workflow-signals.md).
+
+### Einen anderen Workflow signalisieren {#signal-another-workflow}
+
+`workflow.SignalExternalWorkflow` signalisiert aus Workflow-Code einen anderen
+Workflow im Namespace. Der Server zeichnet die Anfrage und ihr Ergebnis in der
+Historie des Absenders auf, und Replay gibt das aufgezeichnete Ergebnis zurück,
+ohne erneut zu senden:
+
+```go
+err := workflow.SignalExternalWorkflow(ctx, "order-1042", "", Approve, Approval{Approved: true})
+var failed *workflow.ExternalSignalError
+if errors.As(err, &failed) {
+	// failed.Outcome is target_not_found, target_closed or rejected,
+	// and failed.Reason says why, for example run_not_active.
+}
+```
+
+Eine leere Lauf-ID signalisiert die aktuelle Ausführung des Ziels. Ein
+geändertes Ziel, eine geänderte Ausführung, ein geänderter Signalname oder eine
+geänderte Eingabe lassen das Replay mit `recorded_command_detail_mismatch`
+fehlschlagen. Der Worker sendet den Befehl nur, wenn der Server
+`signal_external_workflow` anbietet, und lehnt ihn mit Nutzlastschutz ab. Er
+kann nicht aus einem parallelen Zweig, einem Handler oder einem
+Bedingungsprädikat aufgerufen werden.
 
 ## Abfragen {#queries}
 
@@ -678,7 +772,13 @@ Updates vorbereitet werden, und `StartUpdate` gibt
 Schlägt eine Anfrage fehl, behält `*client.UpdateRequestError` die
 `RequestID`, damit Sie dieselbe Übermittlung wiederholen können. Ein
 fehlgeschlagenes Update gibt `*client.UpdateFailedError` mit `FailureID` und
-`FailureMessage` zurück. Kann der Worker die Eingabe eines neuen Updates nicht
+`FailureMessage` zurück. Ein Update, das dem Workflow nie zugestellt wurde,
+gibt `*client.UpdateRejectedError` mit der in der Historie aufgezeichneten
+`UpdateID`, einem `Reason` (etwa `update_validator_rejected`, `unknown_update`
+oder `run_not_active`), der `Message` des Validators und etwaigen
+`ValidationErrors` zurück. Er steckt in `*client.UpdateRequestError` und
+umschließt den `*client.Error`, sodass Code, der auf diese prüft, weiter
+funktioniert. Kann der Worker die Eingabe eines neuen Updates nicht
 dekodieren, lässt er dieses Update vor dem Aufruf des Handlers mit
 `update_argument_decode_failed` fehlschlagen, und die Ausführung läuft weiter.
 
@@ -739,6 +839,16 @@ Eine leere Aktivitätsrichtlinie verwendet den Standard des Servers. Eine leere
 Kind-Richtlinie lässt den Kind-Workflow weiterlaufen, wie es
 `CallChildWorkflow` tut.
 
+`ChildWorkflowOptions.ParentClosePolicy` legt fest, was mit einem Kind-Workflow
+geschieht, der noch offen ist, wenn die Ausführung seines Eltern-Workflows
+endet, gleich auf welche Weise. `workflow.ParentCloseAbandon`, der Standard,
+lässt ihn weiterlaufen. `workflow.ParentCloseRequestCancellation` fordert ihn
+zum kooperativen Abbruch auf, unter der Abbruchanforderung und der
+Aufräumfrist des Eltern-Workflows. `workflow.ParentCloseRequestCancel` bricht
+ihn sofort ab, und `workflow.ParentCloseTerminate` terminiert ihn. Der Server
+zeichnet `ParentClosePolicyApplied` nach dessen Ergebnis in der Historie des
+Eltern-Workflows auf.
+
 ```go
 result, err := workflow.CallChildWorkflowWithOptions(ctx, ProcessOrder, OrderInput{OrderID: "1042"},
 	workflow.ChildWorkflowOptions{CancellationPolicy: workflow.ChildCancellationWaitForCompletion})
@@ -755,6 +865,44 @@ identifiziert den Befehl des Servers. Der Grund ist optional und darf bis zu
 1000 Zeichen lang sein. Eine bereits beendete Ausführung wird mit einem
 `*client.Error` abgelehnt, dessen `Code` `run_not_active` lautet, eine nicht
 mehr aktuelle Ausführung mit `historical_run_command_rejected`.
+
+## Saga-Kompensation {#saga-compensation}
+
+`workflow.Saga` macht abgeschlossene Schritte rückgängig, wenn ein späterer
+Schritt fehlschlägt. Registrieren Sie eine Kompensation, nachdem ihr
+Vorwärtsschritt erfolgreich war. `Compensate` führt die Kompensationen in
+umgekehrter Registrierungsreihenfolge aus und gibt den Fehler zurück, den der
+Workflow zurückgeben soll:
+
+```go
+saga := workflow.NewSaga(workflow.SagaOptions{})
+if _, err := workflow.CallActivity(ctx, BookFlight, trip); err != nil {
+	return "", saga.Compensate(ctx, err)
+}
+saga.AddCompensation("cancel-flight", func(ctx workflow.Context) error {
+	_, err := workflow.CallActivity(ctx, CancelFlight, trip)
+	return err
+})
+if _, err := workflow.CallActivity(ctx, ChargeCard, trip); err != nil {
+	return "", saga.Compensate(ctx, err)
+}
+```
+
+Eine Kompensation ist gewöhnlicher Workflow-Code. Die Saga zeichnet daher
+keine eigene Historie auf und wird wie handgeschriebene Aufräumlogik
+wiedergegeben. Sind alle Kompensationen erfolgreich, gibt `Compensate` den
+auslösenden Fehler unverändert zurück. Schlägt eine fehl, stoppt es und gibt
+einen `*workflow.SagaCompensationError` zurück;
+`SagaOptions.ContinueOnError` führt die übrigen Kompensationen aus und meldet
+jeden Fehler. Die `Failures` des Fehlers nennen für jede Kompensation `Name`,
+`RegistrationOrder` (ab 1) und `Err`. Er entpackt sich zum auslösenden Fehler,
+sodass die Ausführung mit dem Typ und der Meldung von dessen
+`*dw.ApplicationError` fehlschlägt. Kompensationen laufen nacheinander.
+
+Kompensation läuft auch nach einem kooperativen Abbruch: Übergeben Sie den
+`*workflow.CancellationError` an `Compensate`. Spätere Wartestellen laufen
+normal, sodass Kompensationen Aktivitäten aufrufen können, und die Rückgabe des
+Ergebnisses beendet die Ausführung als abgebrochen.
 
 ## Fehler {#errors}
 
@@ -1136,7 +1284,7 @@ listet jede Änderung seit v0.33 auf.
 
 ## Noch nicht unterstützt {#not-yet-supported}
 
-Version 1.0.0 bietet noch nicht:
+Version 1.2.0 bietet noch nicht:
 
 - parallele Gruppen von Kind-Workflows sowie gemischte oder verschachtelte
   Gruppen. `workflow.Parallel` gruppiert Aktivitäten, Timer oder
@@ -1147,12 +1295,8 @@ Version 1.0.0 bietet noch nicht:
 - parallele Gruppen oder Auswahl in einem Workflow mit Update-Handlern oder
   einem eingehenden Abbruch
 - lokale Aktivitäten
-- einen Helfer für Saga-Kompensation. Fangen Sie den Fehler der Aktivität oder
-  des Kind-Workflows ab und führen Sie die Kompensationen selbst aus.
-- Signal-with-Start und das Signalisieren eines anderen Workflows aus
-  Workflow-Code
 - Service-Operationen über Namespaces hinweg
-- List-, Redrive- und Versionsnutzungs-Operationen im Client
+- Redrive- und Versionsnutzungs-Operationen im Client
 - automatische Auslagerung von Client-Eingaben in externen Payload-Speicher. Rufen Sie `Offload`
   auf einem vorbereiteten Signal oder Update auf, um dessen Eingabe zu
   speichern.

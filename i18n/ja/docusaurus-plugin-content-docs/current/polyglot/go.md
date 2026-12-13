@@ -432,6 +432,7 @@ Worker は一度だけ実行できます。
 | フィールド | 目的 |
 | --- | --- |
 | `Namespace` | 名前空間。空の場合は `default` です。 |
+| `BuildID` | Worker をビルド ID（最大 255 バイト）付きで登録します。キュー上のあるワークフロー型のライブな Worker がちょうど一つのビルド ID を報告している場合、Server はその型の新しい実行をそれぞれそのビルド ID に固定し、そのビルド ID を持つ Worker だけがその実行を取得します。空の場合は、バージョンなしの Worker として登録します。[Worker の互換性とルーティング](./worker-compatibility-routing.md)を参照してください。 |
 | `HTTPClient` | HTTP トランスポートとリダイレクトの処理を上書きします。 |
 | `PollTimeout` | Server がポーリングを保持できる時間。0 の場合は 1 秒、負の値は即時のポーリングを要求し、それ以外の値は 1 分までの整数秒です。 |
 | `Logger`, `Metrics` | `*slog.Logger` と [`metrics.Recorder`](#metrics)。 |
@@ -441,6 +442,9 @@ Worker は一度だけ実行できます。
 | `OnRegistered` | Server が登録を確認した後、登録されたワークフロー名とアクティビティ名を引数に呼び出されます。 |
 | `PayloadCodec` | 保護された入力を開き、新しいペイロードを暗号化します。[ペイロード保護](#payload-protection)を参照してください。 |
 | `StartWorkflowTrace` | 各ワークフロー取得のトレースコンテキストを受け取ります。[トレース](#tracing)を参照してください。 |
+
+登録では、バイナリのモジュール情報から読み取った SDK バージョン（たとえば
+`durable-workflow-go/1.1.0`）も報告します。Server はこれを Worker の一覧とタスクキューのビルド ID ビューに表示します。
 
 同じ名前空間で `WorkerID` を再利用すると、以前のインスタンスのフェンスが置き換えられます。
 スクリプトやテストでは、`worker.Register` が `Registration` を返します。その
@@ -512,6 +516,36 @@ continue-as-new を追跡するには `SelectWorkflow` をもう一度呼び出�
 `ClosedReasonFailed`、`ClosedReasonTimedOut`、`ClosedReasonCancelled`、`ClosedReasonTerminated`）です。
 新しい Server は、このリリースで名前が定義されていない値を報告することがあります。
 
+### ワークフローの一覧 {#list-workflows}
+
+`sdk.ListWorkflows(ctx, options)` は、名前空間の実行を新しい順に 1 ページ分読み取ります。
+`WorkflowType`、`Status`（`client.StatusBucketRunning`、`client.StatusBucketCompleted`、
+`client.StatusBucketFailed`）、または可視性の `Query` で絞り込み、`PageSize` を 1 から 200 の範囲で
+選択します（既定は 50）。次のページを読むにはページの `NextPageToken` を `client.ListOptions` に
+渡し直します。すべてのページをたどるには `sdk.Workflows` を range で回します。
+
+```go
+for summary, err := range sdk.Workflows(ctx, client.ListOptions{Status: client.StatusBucketRunning}) {
+	if err != nil {
+		return err
+	}
+	handle, err := client.SelectRun[string](sdk, summary.WorkflowID, summary.RunID)
+	if err != nil {
+		return err
+	}
+	// use handle
+}
+```
+
+`client.WorkflowSummary` には `WorkflowID`、`RunID`、`WorkflowType`、`BusinessKey`、`TaskQueue`、
+`Status`、`StatusBucket`、`Closed`、`BuildID`、`StartedAt`、`ClosedAt` があります。
+`sdk.ListRuns(ctx, workflowID, options)` と `sdk.Runs` は、continue-as-new した実行も含めて、一つの
+ワークフローの実行を古い順に、または `NewestFirst` で新しい順に一覧します。Native Server 3.56.0 は、
+Worker のビルドに固定された実行を含むことになる一覧ページ全体を、`Code` が
+`unqualified_build_visibility` の `*client.Error` で拒否します
+（[server#1791](https://github.com/durable-workflow/server/issues/1791)）。`ListRuns` はそのような
+実行も一覧します。
+
 ## シグナル {#signals}
 
 Server がシグナルを受け付けるように、`worker.RegisterSignal` でワークフローにシグナルを宣言し、
@@ -556,6 +590,51 @@ receipt, err := restored.Submit(ctx, sdk)
 [ペイロード保護](#payload-protection)を使う場合、キー付きのシグナルは準備しておく必要があります。
 すべての再試行で元の暗号文を送るように、`SignalWithRequestID` は `client.ErrPreparedCommandRequired`
 を返します。
+
+シグナルは、ワークフローがそれを待機する前に届くことがあります。たとえば `Start` の直後や、ワークフローが
+タイマーやアクティビティの途中にいる間です。Server はそのシグナルを保持し、その名前に対する次の
+`AwaitSignal` または `AwaitCondition` の待機がそれを受け取ります。
+
+### Signal-with-start {#signal-with-start}
+
+`client.SignalWithStart` は、ワークフローを開始するかその開いている実行を再利用し、その実行に一つの
+シグナルを記録します。これらを一つの Server トランザクションで行います。
+
+```go
+handle, receipt, err := client.SignalWithStart(ctx, sdk, ProcessOrder,
+	client.SignalWithStartOptions{
+		StartOptions: client.StartOptions{WorkflowID: "order-1042", TaskQueue: "orders"},
+	},
+	OrderInput{OrderID: "1042"}, Approve, Approval{Approved: true})
+```
+
+`receipt.StartOutcome` は `client.StartOutcomeStartedNew` または
+`client.StartOutcomeReturnedExistingActive` で、ハンドルはシグナルを受け取った実行を選択します。
+`OpenRunPolicy: client.OpenRunFail` は、開いている実行を `instance_already_started` で拒否します。
+閉じた実行は `run_not_active` で拒否されます。ただし `ClosedRunPolicy` が `client.ClosedRunStartNew`
+の場合は新しい実行を開始し、閉じた実行を `receipt.ClosedRunID` で報告します。再試行を安全にするには
+`RequestID` を設定します。同じキーでの再試行は、`Retained` が設定された元のレシートを返します。
+`signal_with_start` を広告する Server が必要です。[Signal-with-start とワークフローシグナル](./workflow-signals.md)を参照してください。
+
+### 別のワークフローへのシグナル {#signal-another-workflow}
+
+`workflow.SignalExternalWorkflow` は、ワークフローコードから名前空間内の別のワークフローへシグナルを
+送ります。Server はリクエストとその結果を送信側の履歴に記録し、リプレイは再送せずに記録済みの結果を
+返します。
+
+```go
+err := workflow.SignalExternalWorkflow(ctx, "order-1042", "", Approve, Approval{Approved: true})
+var failed *workflow.ExternalSignalError
+if errors.As(err, &failed) {
+	// failed.Outcome is target_not_found, target_closed or rejected,
+	// and failed.Reason says why, for example run_not_active.
+}
+```
+
+実行 ID が空の場合は、対象の現在の実行にシグナルを送ります。対象、実行、シグナル名、入力のいずれかが
+変わると、`recorded_command_detail_mismatch` でリプレイが失敗します。Worker は、Server が
+`signal_external_workflow` を広告している場合にだけコマンドを送信し、ペイロード保護を使う場合は
+コマンドを拒否します。並列ブランチ、ハンドラー、条件の述語からは呼び出せません。
 
 ## クエリ {#queries}
 
@@ -608,7 +687,11 @@ result, err := update.Result(ctx)
 
 リクエストが失敗した場合、`*client.UpdateRequestError` は `RequestID` を保持するため、
 同じ送信を再試行できます。失敗した更新は、`FailureID` と `FailureMessage` を持つ
-`*client.UpdateFailedError` を返します。Worker が新しい更新の入力をデコードできない場合は、
+`*client.UpdateFailedError` を返します。ワークフローに配信されなかった更新は、履歴に記録された
+`UpdateID`、`Reason`（`update_validator_rejected`、`unknown_update`、`run_not_active` など）、
+バリデーターの `Message`、および `ValidationErrors` を持つ `*client.UpdateRejectedError` を返します。
+このエラーは `*client.UpdateRequestError` の内側にあり、`*client.Error` をラップするため、それらに
+マッチするコードはそのまま動作します。Worker が新しい更新の入力をデコードできない場合は、
 ハンドラーを呼び出す前に `update_argument_decode_failed` でその更新を失敗させ、実行は継続します。
 
 更新を受理する前に拒否するには、そのハンドラーと並べてバリデーターを登録します。
@@ -660,6 +743,13 @@ receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
 アクティビティのポリシーが空の場合は Server の既定を使います。子ワークフローのポリシーが空の場合は、
 `CallChildWorkflow` と同じく子ワークフローを実行したままにします。
 
+`ChildWorkflowOptions.ParentClosePolicy` は、親の実行が閉じたときにまだ開いている子をどうするかを、
+親の閉じ方にかかわらず決めます。既定の `workflow.ParentCloseAbandon` は子を実行したままにします。
+`workflow.ParentCloseRequestCancellation` は、親のキャンセル要求とクリーンアップ期限のもとで、
+子に協調キャンセルを依頼します。`workflow.ParentCloseRequestCancel` は子を直ちにキャンセルし、
+`workflow.ParentCloseTerminate` は子を終了します。Server は、その結果の後に親の履歴へ
+`ParentClosePolicyApplied` を記録します。
+
 ```go
 result, err := workflow.CallChildWorkflowWithOptions(ctx, ProcessOrder, OrderInput{OrderID: "1042"},
 	workflow.ChildWorkflowOptions{CancellationPolicy: workflow.ChildCancellationWaitForCompletion})
@@ -674,6 +764,38 @@ receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplica
 実行はステータス `terminated` で閉じ、`receipt.CommandID` は Server のコマンドを識別します。
 理由は省略可能で、最大 1000 文字です。すでに閉じた実行は `Code` が `run_not_active` の
 `*client.Error` で拒否され、現在の実行ではなくなった実行は `historical_run_command_rejected` で拒否されます。
+
+## Saga 補償 {#saga-compensation}
+
+`workflow.Saga` は、後のステップが失敗したときに完了済みのステップを元に戻します。前進処理のステップが
+成功した後に、その補償を登録します。`Compensate` は登録と逆の順序で補償を実行し、ワークフローが
+返すべきエラーを返します。
+
+```go
+saga := workflow.NewSaga(workflow.SagaOptions{})
+if _, err := workflow.CallActivity(ctx, BookFlight, trip); err != nil {
+	return "", saga.Compensate(ctx, err)
+}
+saga.AddCompensation("cancel-flight", func(ctx workflow.Context) error {
+	_, err := workflow.CallActivity(ctx, CancelFlight, trip)
+	return err
+})
+if _, err := workflow.CallActivity(ctx, ChargeCard, trip); err != nil {
+	return "", saga.Compensate(ctx, err)
+}
+```
+
+補償は通常のワークフローコードなので、Saga は独自の履歴を記録せず、手書きのクリーンアップと同じように
+リプレイされます。すべての補償が成功すると、`Compensate` は起点の失敗をそのまま返します。補償が
+一つ失敗すると、そこで停止して `*workflow.SagaCompensationError` を返します。
+`SagaOptions.ContinueOnError` を設定すると、残りの補償も実行してすべての失敗を報告します。エラーの
+`Failures` には、各補償の `Name`、`RegistrationOrder`（1 から）、`Err` が含まれます。このエラーは
+起点の失敗にアンラップされるため、実行はその失敗の `*dw.ApplicationError` の型とメッセージで失敗します。
+補償は一度に一つずつ実行されます。
+
+補償は協調キャンセルの後にも実行できます。`*workflow.CancellationError` を `Compensate` に渡して
+ください。その後の待機は通常どおり実行されるため、補償からアクティビティを呼び出せます。結果を返すと、
+実行はキャンセルとして閉じます。
 
 ## エラー {#errors}
 
@@ -1007,7 +1129,7 @@ Go SDK はセマンティック バージョニングに従います。v1 では
 
 ## 未対応の機能 {#not-yet-supported}
 
-バージョン 1.0.0 では、次の機能をまだ提供していません。
+バージョン 1.2.0 では、次の機能をまだ提供していません。
 
 - 子ワークフローの並列グループ、および種類が混在するグループやネストしたグループ。
   `workflow.Parallel` は、同じ種類のアクティビティ、タイマー、条件待機をグループ化し、
@@ -1016,11 +1138,8 @@ Go SDK はセマンティック バージョニングに従います。v1 では
   最初に完了したものの選択
 - 更新ハンドラーを持つワークフロー、またはキャンセルを受け取るワークフローでの、並列グループや選択
 - ローカルアクティビティ
-- Saga 補償のヘルパー。アクティビティまたは子ワークフローのエラーを捕捉して、
-  補償処理を自分で実行してください。
-- Signal-with-Start、およびワークフローコードからの別のワークフローへのシグナル送信
 - 名前空間をまたぐサービス操作
-- クライアントでの一覧、リドライブ、バージョン使用状況の操作
+- クライアントでのリドライブ、バージョン使用状況の操作
 - クライアントの入力の外部ペイロードストレージへの自動オフロード。準備済みのシグナルまたは更新の入力を
   保存するには、`Offload` を呼び出してください。
 - 組み込みのタスクおよびアテンプトのトレーシングスパン。

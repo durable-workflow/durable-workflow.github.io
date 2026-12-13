@@ -1,6 +1,6 @@
 ---
 title: Signal-with-start とワークフローシグナル
-description: 1つの操作でワークフローを開始または再利用してシグナルを送り、ワークフローコードから別のワークフローへ永続的にシグナルを送ります。PHP、Python、Rust SDK に対応します。
+description: 1つの操作でワークフローを開始または再利用してシグナルを送り、ワークフローコードから別のワークフローへ永続的にシグナルを送ります。Go、PHP、Python、Rust SDK に対応します。
 ---
 
 # Signal-with-start とワークフローシグナル {#signal-with-start-and-workflow-signals}
@@ -15,11 +15,12 @@ description: 1つの操作でワークフローを開始または再利用して
 | ランタイム | Signal-with-start | 別のワークフローへのシグナル |
 | --- | --- | --- |
 | ネイティブ Server | 3.15.0 以降。`capabilities.signal_with_start` として公開 | 3.15.0 以降。`signal_external_workflow` Worker コマンドとして公開 |
+| Go SDK | 1.1.0 以降: `client.SignalWithStart()` | 1.1.0 以降: `workflow.SignalExternalWorkflow()` |
 | PHP SDK | 3.22.0 以降: `Client::signalWithStart()` | 3.22.0 以降: `WorkflowContext::signalExternalWorkflow()` |
 | Python SDK | 2.20.0 以降: `Client.signal_with_start()` | 2.20.0 以降: `ctx.signal_external_workflow()` |
 | Rust SDK | 4.21.0 以降: `Client::signal_with_start()` | 4.21.0 以降: `ctx.signal_external_workflow()` |
 
-公開済みの PHP Server 2.x はどちらの操作にも対応していません。SDK は送信前に接続先の Server を確認します。古い Server に対しては、クライアント呼び出しが `ServerCapabilityUnavailable` (PHP)、`RuntimeCapabilityUnsupported` (Python)、`Error::SignalWithStartUnavailable` (Rust) を発生させ、何も送信しません。Worker は何かを送信する前に、新しいシグナルコマンドを `signal_external_workflow_unavailable` で拒否します。そのためワークフロータスクは完了せず、実行も失敗しません。
+公開済みの PHP Server 2.x はどちらの操作にも対応していません。SDK は送信前に接続先の Server を確認します。古い Server に対しては、クライアント呼び出しが `Code` が `signal_with_start_unavailable` の `*client.Error` を返すか (Go)、`ServerCapabilityUnavailable` (PHP) または `RuntimeCapabilityUnsupported` (Python) を発生させるか、`Error::SignalWithStartUnavailable` を返し (Rust)、何も送信しません。Worker は何かを送信する前に新しいシグナルコマンドを拒否します (PHP、Python、Rust は `signal_external_workflow_unavailable` で拒否します)。そのためワークフロータスクは完了せず、実行も失敗しません。
 
 ## Signal-with-start {#signal-with-start}
 
@@ -34,6 +35,24 @@ description: 1つの操作でワークフローを開始または再利用して
 新しい signal-with-start リクエストは、ID でワークフローインスタンスを指定します。既存のインスタンスでは、サーバーはシグナルの記録と同じトランザクションで現在の実行を選択します。事前に選んだ実行にシグナルを送るには、その実行 ID を指定して通常のシグナル操作を使用してください。指定した実行がすでに現在の実行でなくなっていれば、サーバーはリクエストを拒否します。
 
 リクエスト ID はシグナルの[コマンドキー](./server-api-reference.md#command-keys)です。省略すると、各 SDK が呼び出しごとに生成します。プロセスの再起動後も再試行を有効にする必要がある場合は、独自のキーを保存してください。同じキー、シグナル名、引数、ワークフロー型での再試行は、実行が閉じた後や continue-as-new した後でも、`retained: true` 付きで元の受領記録を返し、何も開始しません。
+
+```go
+handle, receipt, err := client.SignalWithStart(ctx, sdk, OrderEntity,
+	client.SignalWithStartOptions{
+		StartOptions: client.StartOptions{WorkflowID: "order-42", TaskQueue: "orders"},
+		RequestID:    "order-42-revision-2",
+	},
+	OrderInput{OrderID: "order-42"}, // input for a run this call starts
+	Changed, Revision{Number: 2},    // signal and its input
+)
+var refused *client.Error
+if errors.As(err, &refused) {
+	refused.Code // For example "run_not_active". Nothing was written.
+}
+receipt.StartOutcome // client.StartOutcomeStartedNew or client.StartOutcomeReturnedExistingActive
+```
+
+Go のハンドルは、シグナルを受け取った実行を選択します。
 
 ```php
 use DurableWorkflow\Exception\SignalWithStartFailed;
@@ -93,7 +112,7 @@ match client
 }
 ```
 
-閉じた実行の後に新しい実行を開始するには、`closedRunPolicy: 'start_new_run'` (PHP)、`closed_run_policy="start_new_run"` (Python)、`ClosedRunPolicy::StartNewRun` (Rust) を渡します。Signal-with-start はシグナルを一度だけ受理します。シグナルがきっかけとなる処理には、別途冪等性が必要です。
+閉じた実行の後に新しい実行を開始するには、`ClosedRunPolicy: client.ClosedRunStartNew` を設定するか (Go)、`closedRunPolicy: 'start_new_run'` (PHP)、`closed_run_policy="start_new_run"` (Python)、`ClosedRunPolicy::StartNewRun` (Rust) を渡します。Go では、`OpenRunPolicy: client.OpenRunFail` が重複ポリシー `fail` にあたります。Signal-with-start はシグナルを一度だけ受理します。シグナルがきっかけとなる処理には、別途冪等性が必要です。
 
 ## 別のワークフローへのシグナル {#signal-another-workflow}
 
@@ -103,7 +122,7 @@ match client
 - 対象側では通常のシグナルです。他のシグナルと同じ `SignalReceived` イベントとシグナル記録を持ち、送信元の実行に帰属します。対象側でのコマンドキーは `workflow-signal:<sender run ID>:<sequence>` です。呼び出し元はこの接頭辞を使えません。リクエスト ID が `workflow-signal:` で始まるシグナルや signal-with-start は、422 と `reason: "request_id_reserved"` で拒否されます。
 - リプレイは記録済みの結果を読み、再送しません。その時点で対象、実行、シグナル名、引数のいずれかが異なると、非決定的としてリプレイが失敗します。
 
-配信されなかったシグナルは例外ではなく戻り値です。どう扱うかはワークフローコードが決めます。
+配信されなかったシグナルはタスクの失敗ではなく、記録された結果です。Go はこれを `*workflow.ExternalSignalError` として返し、ほかの SDK は戻り値として返します。どう扱うかはワークフローコードが決めます。
 
 | 結果 | 理由 | 発生条件 |
 | --- | --- | --- |
@@ -117,7 +136,22 @@ match client
 | `rejected` | `self_target` | 対象が送信側自身のワークフローです。 |
 | `rejected` | `request_id_conflict` | そのコマンドキーは別のシグナルですでに使われています。 |
 
-SDK は、何かを記録する前にワークフローコード内でシグナル名を検査します。名前は空であってはならず、制御文字（`0x20` 未満のバイト、または `0x7f`）を含んではならず、最大 191 文字かつ 255 バイトです。対象のワークフロー ID は 1〜191 文字です。拒否された名前は `InvalidSignalName` を発生させるか (PHP と Python)、`Error::InvalidExternalSignal` を返し (Rust)、コマンドは送信されません。
+SDK は、何かを記録する前にワークフローコード内でシグナル名を検査します。名前は空であってはならず、制御文字（`0x20` 未満のバイト、または `0x7f`）を含んではならず、最大 191 文字かつ 255 バイトです。対象のワークフロー ID は 1〜191 文字です。拒否された名前は、ワークフローコードにエラーを返すか (Go)、`InvalidSignalName` を発生させるか (PHP と Python)、`Error::InvalidExternalSignal` を返し (Rust)、コマンドは送信されません。
+
+```go
+func approver(ctx workflow.Context, input ApproverInput) (string, error) {
+	err := workflow.SignalExternalWorkflow(ctx, input.OrderID, "", Approve, Approval{By: "Ada"})
+	var failed *workflow.ExternalSignalError
+	if errors.As(err, &failed) {
+		// target_not_found, target_closed or rejected, with a reason
+		return "skipped: " + string(failed.Outcome) + " " + failed.Reason, nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return "delivered", nil
+}
+```
 
 ```php
 use DurableWorkflow\Attribute\Workflow;
@@ -172,7 +206,7 @@ worker.register_workflow("orders.approver", |ctx, input| async move {
 });
 ```
 
-対象の1つの実行だけにシグナルを送るには、PHP では `runId:`、Python では `run_id=`、Rust では `.run_id(run_id)` を追加します。
+対象の1つの実行だけにシグナルを送るには、Go では第3引数に実行 ID を渡し、PHP では `runId:`、Python では `run_id=`、Rust では `.run_id(run_id)` を追加します。[ペイロード保護](./payload-protection.md)を使う Go Worker はこのコマンドを拒否します。Server はその引数をプレーンな Avro としてしか受け付けないためです。
 
 このコマンドは単独で実行します。並列グループや永続的な選択のメンバーにはできません。ワークフロータスクを保持する Worker は、HTTP シグナルに必要なオペレーターロールなしで、そのタスクの名前空間内の任意のワークフローへシグナルを送れます。他のワークフローのコードからシグナルを受けてはならないワークフローは、別の名前空間に置いてください。
 
