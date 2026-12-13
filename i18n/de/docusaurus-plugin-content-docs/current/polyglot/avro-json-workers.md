@@ -17,7 +17,8 @@ keywords:
 
 Jede Nutzlast in Durable Workflow ist ein Wert des festen
 [Avro-Value-Schemas](/docs/polyglot/avro-value-protocol/). Die offiziellen SDKs
-senden und empfangen ihn als binäres Avro, `{"codec":"avro","blob":"…"}`. Ein
+senden und empfangen ihn als binäres Avro, `{"codec":"avro","blob":"…"}`, sofern sie
+nicht [per Opt-in Avro JSON verwenden](#first-party-sdks). Ein
 schlanker Worker, etwa ein Skript in einer Sprache ohne Avro-Bibliothek, kann
 stattdessen dieselben Werte in der Schreibweise Avro JSON verwenden:
 
@@ -322,6 +323,63 @@ Datenbank:
 In keiner Richtung müssen Zeilen umgewandelt werden. Ein Server vor 3.55.0
 sendet keine strikte Bestätigung, sodass ein strikter Worker, der sie prüft, ihn
 nie abfragt.
+
+## Offizielle SDKs {#first-party-sdks}
+
+Die SDKs schreiben und lesen standardmäßig binäres Avro. Ab diesen Releases kann
+jedes per Opt-in Avro JSON auf den Routen verwenden, die ein Server meldet:
+
+| SDK | Release | Option |
+| --- | --- | --- |
+| Go | v1.1.0 | `client.Config{AvroJSON: true}` für einen Client und `worker.Config{AvroJSON: true}` für einen Worker |
+| PHP | 3.55.1 | `new Client(..., avroJson: true)`. Ein `Worker` verwendet die Einstellung seines Clients. Die Laravel-Bridge liest `DURABLE_WORKFLOW_AVRO_JSON`, und das Symfony-Bundle liest `durable_workflow.avro_json`. |
+| Python | 2.47.1 | `Client(..., avro_json=True)`. Ein `Worker` verwendet die Einstellung seines Clients. |
+| Rust | 5.15.0 | `Client::builder(url).avro_json(true)`. Ein `Worker` verwendet die Einstellung seines Clients. |
+
+PHP 3.55.0 und Python 2.47.0 haben die Option bereits, lesen aber
+Workflow-Task-Antworten als Avro JSON (siehe unten). Aktualisieren Sie sie,
+bevor Sie `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED` einschalten.
+
+Ein SDK mit Opt-in tut drei Dinge:
+
+- **Es liest die Erkennung.** Es sendet Avro JSON nur auf einer Route, deren
+  Member gemeldet wird: Signale und Updates mit einer `request_id`, das
+  `signal_input` von Signal-with-Start, das Anhängen von Stream-Nachrichten und
+  die Schreibvorgänge eines Workers. Start-Eingaben und Query-Argumente haben
+  keinen Schalter und bleiben daher binär. Geschützte Nutzlasten und externe
+  Referenzen werden nie umgewandelt. Die SDKs für PHP und Python lassen
+  außerdem Ergebnisse von Seiteneffekten und lokalen Aktivitäten binär, weil
+  der Workflow-Code diese Werte bereits in ihrer eigenen Schlüsselreihenfolge
+  gelesen hat.
+- **Es fordert Avro-JSON-Antworten an, wo die Map-Reihenfolge sicher ist.** Die
+  SDKs für Go und Rust registrieren `avro_json_workflow_task_responses_v1`, wenn
+  der Server es meldet. Ihre Maps sind immer nach Schlüsseln sortiert, daher
+  ist eine sortierte Avro-JSON-Map derselbe Wert. Das Rust-SDK, das die
+  vorläufige Aktivitätszustellung implementiert, registriert außerdem
+  `avro_json_activity_arguments_v1`. Die SDKs für PHP und Python halten ihre
+  Maps in Einfügereihenfolge, und der Server sortiert Map-Schlüssel, wenn er
+  eine Antwort umwandelt. Ab PHP 3.55.1 und Python 2.47.1 fordern sie daher
+  binäre Antworten an, bis der Server die gespeicherte Map-Reihenfolge erhalten
+  kann
+  ([Server #1794](https://github.com/durable-workflow/server/issues/1794)).
+  Jedes SDK wandelt jede empfangene Avro-JSON-Nutzlast zurück in binäre Daten,
+  bevor Workflow-Code, Replay oder Historienprüfungen sie sehen.
+- **Es fällt selbstständig auf binäre Daten zurück.** Lässt sich eine Nutzlast
+  nicht lokal umwandeln, sendet das SDK binäre Daten. Antwortet ein Server mit
+  `422` und `unsupported_payload_codec`, etwa ein Knoten, dessen Schalter
+  während eines rollierenden Deployments noch aus ist, sendet das SDK dieselbe
+  Anfrage einmal erneut als binäre Daten, unter demselben Schlüssel oder
+  derselben Lease. Diese `422`-Antwort hat nichts geschrieben, also ist das
+  erneute Senden der erste Schreibvorgang. Die Route bleibt danach binär, bis
+  das SDK die Erkennung erneut liest.
+
+SDK-Worker sind Opt-in-Worker, nie strikte Worker. Sie behalten ihren binären
+Codec, sodass der binäre Fallback des Servers sie immer erreicht. Der strikte
+Modus ist für Worker ohne Avro-Bibliothek gedacht, wie das Beispiel unten.
+
+Ergebnisse, Historien und Exporte sind gleich, ob ein SDK Opt-in verwendet oder
+nicht. Das Ein- oder Ausschalten der Option erfordert daher keine Migration und
+wirkt sich nicht auf Replay aus.
 
 ## Beispiel: Python-Worker nur mit der Standardbibliothek {#example-standard-library-python-workers}
 

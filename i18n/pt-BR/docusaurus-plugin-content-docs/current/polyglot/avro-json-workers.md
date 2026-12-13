@@ -17,7 +17,8 @@ keywords:
 
 Todo payload no Durable Workflow é um valor do
 [schema Avro Value](/docs/polyglot/avro-value-protocol/) fixo. Os SDKs oficiais
-enviam e recebem esse valor como Avro binário, `{"codec":"avro","blob":"…"}`. Um
+enviam e recebem esse valor como Avro binário, `{"codec":"avro","blob":"…"}`, a menos
+que [adiram ao Avro JSON](#first-party-sdks). Um
 worker leve, como um script em uma linguagem sem biblioteca Avro, pode usar os
 mesmos valores escritos como Avro JSON:
 
@@ -307,6 +308,60 @@ Reverta na ordem inversa, reiniciando sobre o mesmo banco de dados:
 Nenhuma linha precisa ser convertida em nenhuma das direções. Um Server
 anterior à 3.55.0 não envia confirmação estrita, então um worker estrito que a
 verifica nunca faz polling nele.
+
+## SDKs oficiais {#first-party-sdks}
+
+Os SDKs escrevem e leem Avro binário por padrão. A partir destas versões, cada
+um pode aderir ao Avro JSON nas rotas que um Server anuncia:
+
+| SDK | Versão | Opção |
+| --- | --- | --- |
+| Go | v1.1.0 | `client.Config{AvroJSON: true}` para um cliente e `worker.Config{AvroJSON: true}` para um worker |
+| PHP | 3.55.1 | `new Client(..., avroJson: true)`. Um `Worker` usa a configuração do seu cliente. A ponte do Laravel lê `DURABLE_WORKFLOW_AVRO_JSON`, e o bundle do Symfony lê `durable_workflow.avro_json`. |
+| Python | 2.47.1 | `Client(..., avro_json=True)`. Um `Worker` usa a configuração do seu cliente. |
+| Rust | 5.15.0 | `Client::builder(url).avro_json(true)`. Um `Worker` usa a configuração do seu cliente. |
+
+O PHP 3.55.0 e o Python 2.47.0 já têm a opção, mas leem as respostas de
+tarefas de workflow como Avro JSON (veja abaixo). Atualize-os antes de ativar
+`DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`.
+
+Um SDK com adesão faz três coisas:
+
+- **Lê a descoberta.** Ele só envia Avro JSON em uma rota cujo membro é
+  anunciado: sinais e atualizações com um `request_id`, o `signal_input` do
+  sinal com início, o acréscimo de mensagens a streams e as escritas de um
+  worker. A entrada de início e os argumentos de consulta não têm chave, então
+  continuam em binário. Payloads protegidos e referências externas nunca são
+  convertidos. Os SDKs de PHP e Python também mantêm em binário os resultados
+  de efeitos colaterais e de atividades locais, porque o código do workflow já
+  leu esses valores na sua própria ordem de chaves.
+- **Pede respostas em Avro JSON onde a ordem dos mapas é segura.** Os SDKs de
+  Go e Rust registram `avro_json_workflow_task_responses_v1` quando o Server o
+  anuncia. Os mapas deles estão sempre ordenados por chave, então um mapa Avro
+  JSON ordenado é o mesmo valor. O SDK de Rust, que implementa a entrega
+  provisória de atividades, também registra `avro_json_activity_arguments_v1`.
+  Os SDKs de PHP e Python mantêm seus mapas na ordem de inserção, e o Server
+  ordena as chaves dos mapas ao converter uma resposta. Por isso, a partir do
+  PHP 3.55.1 e do Python 2.47.1, eles pedem respostas binárias, até que o
+  Server consiga preservar a ordem armazenada dos mapas
+  ([Server #1794](https://github.com/durable-workflow/server/issues/1794)).
+  Todo SDK converte de volta para binário qualquer payload Avro JSON que
+  recebe, antes que o código do workflow, o replay ou as verificações de
+  histórico o vejam.
+- **Faz fallback para binário por conta própria.** Se um payload não pode ser
+  convertido localmente, o SDK envia binário. Se um Server responde `422` com
+  `unsupported_payload_codec`, por exemplo um nó cuja chave ainda está
+  desativada durante uma implantação gradual, o SDK reenvia a mesma requisição
+  uma vez como binário, com a mesma chave ou o mesmo lease. Esse `422` não
+  gravou nada, então o reenvio é a primeira escrita. Depois disso, a rota
+  continua em binário até que o SDK leia a descoberta de novo.
+
+Os workers dos SDKs são workers com adesão, nunca workers estritos. Eles mantêm
+seu codec binário, então o fallback binário do Server sempre chega a eles. O
+modo estrito é para workers sem biblioteca Avro, como o do exemplo abaixo.
+
+Resultados, históricos e exportações são os mesmos com ou sem a adesão do SDK,
+então ativar ou desativar a opção não exige migração e não afeta o replay.
 
 ## Exemplo: workers Python só com a biblioteca padrão {#example-standard-library-python-workers}
 
