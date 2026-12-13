@@ -71,9 +71,38 @@ switch on and authentication enforced, cluster discovery
 under `worker_protocol.server_capabilities`. Strict mode has no discovery
 member. Its registration reply is the only answer a worker relies on.
 
-The signal switches (`DW_AVRO_JSON_SIGNAL_INPUT_ENABLED` and the
-selected-run and signal-with-start switches) admit Avro JSON from clients that
-send signals. They are independent of the worker switches.
+### Client input
+
+Other switches admit Avro JSON from clients that send signals, updates and
+stream messages. They are independent of the worker switches and of each
+other.
+
+| Setting | Since | Route and member | Discovery member |
+| --- | --- | --- | --- |
+| `DW_AVRO_JSON_SIGNAL_INPUT_ENABLED` | 3.53.0 | `input` on `POST /api/workflows/{id}/signal/{name}` | `avro_json_signal_input_v1` |
+| `DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED` | 3.54.0 | `input` on `POST /api/workflows/{id}/runs/{runId}/signal/{name}` | `avro_json_selected_run_signal_input_v1` |
+| `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED` | 3.54.0 | `signal_input` on `POST /api/workflows/{id}/signal-with-start/{name}`. The start `input` stays binary. | `avro_json_signal_with_start_input_v1` |
+| `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` | 3.56.0 | `input` on `POST /api/workflows/{id}/update/{name}` and `POST /api/workflows/{id}/runs/{runId}/update/{name}` | `avro_json_update_input_v1` |
+| `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED` | 3.56.0 | `input` on `POST /api/workflows/{id}/message-streams/{stream}/messages` | `avro_json_message_stream_input_v1` |
+
+Each discovery member appears under `capabilities` only while its switch is
+on and authentication is enforced. Without it, send binary Avro on that route.
+The caller must authenticate as an operator or admin. The `none` auth driver
+gets `403 avro_json_requires_identity`.
+
+- **Keys.** Signals and updates need a `request_id`. A stream message is
+  keyed by its `message_id`.
+- **Refusals.** Malformed, duplicate-name and repeated-member input is
+  refused with `422` before anything is written.
+- **Retries.** Signals and updates compare typed values, so a retry in either
+  encoding, in any map order, returns the original receipt. A stream message
+  compares the canonical binary bytes: either Avro JSON order and the
+  canonical binary are the same message, but a binary writer's other map
+  order under the same `message_id` is `409 message_identity_conflict`.
+- **Signal-with-start.** The key covers the signal name, the typed signal
+  arguments and the workflow type, never the start input. A retry with
+  another start input returns the original receipts, and the run keeps its
+  first input. Use a new `request_id` for a different start.
 
 ## Three gates
 
@@ -548,7 +577,7 @@ The Server repository holds the normative contracts:
 - [Avro JSON strict mode](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-strict-mode.md)
 - [Avro JSON arguments on provisional activity polls](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-activity-poll.md)
 - [Avro JSON workflow-task responses](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-workflow-task-responses.md)
-- [Avro JSON ingress](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-ingress.md), for worker and signal input
+- [Avro JSON ingress](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-ingress.md), for worker, signal, update and stream input
 
 ## Related guides
 

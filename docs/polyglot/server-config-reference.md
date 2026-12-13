@@ -196,7 +196,9 @@ Native also reads settings outside the PHP contract:
   `DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`,
   `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`,
   `DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED` and
-  `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`. Each accepts `true`,
+  `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`, and from 3.56.0
+  `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` and
+  `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED`. Each accepts `true`,
   `false`, `1` or `0`. Any other value, or a switch on without the switches it
   requires, refuses startup.
   [Avro JSON and strict JSON-only workers](/docs/polyglot/avro-json-workers/)
