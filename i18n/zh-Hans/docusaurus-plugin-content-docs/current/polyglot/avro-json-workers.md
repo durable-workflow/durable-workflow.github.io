@@ -26,7 +26,7 @@ Durable Workflow 中的每个负载都是固定 [Avro Value schema](/docs/polygl
 - **选择启用的 Worker** 请求 Avro JSON 并写入 Avro JSON。响应无法转换时，Server 会发送二进制，因此这类 Worker 仍须能够解码二进制 Avro。
 - **严格 Worker** 永远不会收到二进制 Avro。Server 要么向它发送 Avro JSON，要么什么也不发送，把任务留给能读取二进制的 Worker。严格 Worker 完全不需要 Avro 库。
 
-两种情况下，存储、历史、导出和重放都保持二进制。Server 在 HTTP 边界进行转换，并存储规范的二进制字节，与 SDK 写入的字节相同。
+两种情况下，存储、历史、导出和重放都保持二进制。Server 在 HTTP 边界进行转换，并存储与 SDK 写入相同的字节，每个映射都保持其写入方发送的顺序。参见[映射顺序](#map-order)。
 
 ## 开关与能力 {#switches-and-capabilities}
 
@@ -45,11 +45,12 @@ Worker 通过 `POST /api/worker/register` 的 `capabilities` 数组中的扁平�
 
 | 标志 | 含义 |
 | --- | --- |
-| `avro_json_activity_arguments_v1` | 以 Avro JSON 发送活动参数。与临时投递契约 `activity_delivery_release_v1` 一起使用。 |
-| `avro_json_workflow_task_responses_v1` | 以 Avro JSON 发送工作流任务响应。 |
+| `avro_json_activity_arguments_v2` | 以 Avro JSON 发送活动参数，每个映射都按存储顺序。与临时投递契约 `activity_delivery_release_v1` 一起使用。 |
+| `avro_json_workflow_task_responses_v2` | 以 Avro JSON 发送工作流任务响应，每个映射都按存储顺序。 |
+| `avro_json_activity_arguments_v1`、`avro_json_workflow_task_responses_v1` | 相同的投影，来自早于版本 2 的 Server。 |
 | `avro_json_strict_v1` | 永不向此 Worker 发送二进制 Avro。 |
 
-写入不需要标志：输入开关打开后，Server 接受任何已认证 Worker 在这些成员中使用 `avro-json` 封装。开关打开且强制身份验证时，集群发现（`GET /api/cluster/info`）在 `capabilities` 下通告 `avro_json_activity_worker_input_v1` 和 `avro_json_workflow_worker_input_v1`，在 `worker_protocol.server_capabilities` 下通告 `avro_json_activity_arguments_v1` 和 `avro_json_workflow_task_responses_v1`。严格模式没有发现成员，注册响应是 Worker 唯一可以依赖的答复。
+写入不需要标志：输入开关打开后，Server 接受任何已认证 Worker 在这些成员中使用 `avro-json` 封装。开关打开且强制身份验证时，集群发现（`GET /api/cluster/info`）在 `capabilities` 下通告 `avro_json_activity_worker_input_v1` 和 `avro_json_workflow_worker_input_v1`，在 `worker_protocol.server_capabilities` 下通告 `avro_json_activity_arguments` 和 `avro_json_workflow_task_responses` 描述符。通告版本 2 的 Server 也会通告版本 1，Worker 仅在其描述符已被通告时才列出版本 2 标志。严格模式没有发现成员，注册响应是 Worker 唯一可以依赖的答复。
 
 ### 客户端输入 {#client-input}
 
@@ -67,8 +68,19 @@ Worker 通过 `POST /api/worker/register` 的 `capabilities` 数组中的扁平�
 
 - **键。** 信号和更新需要 `request_id`。流消息以其 `message_id` 为键。
 - **拒绝。** 格式错误、名称重复和成员重复的输入会在写入任何内容之前以 `422` 拒绝。
-- **重试。** 信号和更新比较类型化的值，因此以任一编码、任意映射顺序进行的重试都会返回原始回执。流消息比较规范二进制字节：任一 Avro JSON 顺序与规范二进制是同一条消息，但二进制写入方在同一 `message_id` 下使用其他映射顺序，则返回 `409 message_identity_conflict`。
+- **重试。** 信号和更新比较类型化的值，因此以任一编码、任意映射顺序进行的重试都会返回原始回执。流消息比较存储的字节：映射顺序相同的 Avro JSON 与二进制是同一条消息，但同一映射在同一 `message_id` 下使用其他顺序，则无论哪种编码都返回 `409 message_identity_conflict`。
 - **带启动信号。** 键涵盖信号名称、类型化的信号参数和工作流类型，不包含启动输入。使用其他启动输入的重试会返回原始回执，运行保留其最初的输入。若要进行不同的启动，请使用新的 `request_id`。
+
+## 映射顺序 {#map-order}
+
+映射的存储顺序就是其写入方发送的顺序，两种编码都是如此。二进制 blob 按发送原样存储。Avro JSON 存储时，每个映射的条目按 JSON 对象成员的顺序排列，每一层深度都是如此。每个 Avro JSON 响应都按存储的二进制中条目的顺序写出每个映射的成员。
+
+因此，记录副作用或本地活动结果 `{"b": 1, "a": 2}` 的工作流，在每次重放时都先读到 `b`，无论经由二进制 Worker 还是 Avro JSON Worker。一次运行可以在两者之间切换，例如在混合集群中或回滚之后，其映射仍保持同一顺序。
+
+- **读取。** 按收到的顺序保留成员。Python 的 `json` 模块和 PHP 的 `json_decode` 都是如此。把 Avro JSON 转换回二进制的 Worker 按该顺序写入成员，就能得到存储的字节。
+- **写入。** 按映射自身的顺序发送成员，不要排序。
+- **版本 2。** `avro_json_workflow_task_responses_v2` 和 `avro_json_activity_arguments_v2` 描述符是 Server 对此顺序的承诺，双向有效。描述符被通告时，请注册版本 2 标志。Native 3.56.0 及之前的 Server 以 UTF-8 键顺序写入 Avro JSON 输入，因此在这些 Server 上，映射保持插入顺序的 Worker 应把它在进程内读回的值（例如副作用和本地活动的结果）以二进制写入。
+- **重试。** 重试必须按第一次请求的顺序发送其映射：流消息和工作流任务完成请求比较存储的字节。
 
 ## 三道关卡 {#three-gates}
 
@@ -86,9 +98,11 @@ Worker 通过 `POST /api/worker/register` 的 `capabilities` 数组中的扁平�
 
 | 注册列出的类型 | 标志 |
 | --- | --- |
-| 仅活动类型 | `avro_json_strict_v1`、`avro_json_activity_arguments_v1`、`activity_delivery_release_v1` |
-| 仅工作流类型 | `avro_json_strict_v1`、`avro_json_workflow_task_responses_v1` |
+| 仅活动类型 | `avro_json_strict_v1`、`avro_json_activity_arguments_v2`（或 `_v1`）、`activity_delivery_release_v1` |
+| 仅工作流类型 | `avro_json_strict_v1`、`avro_json_workflow_task_responses_v2`（或 `_v1`） |
 | 两者都有 | 全部四个标志，且两个严格开关都已打开 |
+
+早于版本 2 的 Server 会以 `missing_capability` 拒绝只列出版本 2 标志的严格注册，因此 Worker 绝不会轮询可能对映射排序的 Server。
 
 只有当 Server 能在该类 Worker 使用的每条路由上兑现承诺时，才会接受严格注册。否则 Server 返回 `409` 和 `reason: "avro_json_strict_unavailable"`，不写入任何注册，并在 `detail` 中指明原因：
 

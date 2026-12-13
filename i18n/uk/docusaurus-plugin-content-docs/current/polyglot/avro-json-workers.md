@@ -36,8 +36,9 @@ Native Server 3.55.0 і новіші обслуговують два види т
   бінарний формат. Строгому worker бібліотека Avro зовсім не потрібна.
 
 Сховище, історія, експорти та replay в обох випадках залишаються бінарними.
-Server перетворює дані на межі HTTP і зберігає канонічні бінарні байти, ті
-самі, які записав би SDK.
+Server перетворює дані на межі HTTP і зберігає ті самі байти, які записав би
+SDK, з кожною map у тому порядку, в якому її надіслав записувач. Див.
+[Порядок map](#map-order).
 
 ## Перемикачі та capabilities {#switches-and-capabilities}
 
@@ -59,18 +60,21 @@ Worker вмикає opt-in плоскими прапорцями в масиві
 
 | Прапорець | Значення |
 | --- | --- |
-| `avro_json_activity_arguments_v1` | Надсилати аргументи activity як Avro JSON. Використовується разом з `activity_delivery_release_v1`, контрактом provisional delivery. |
-| `avro_json_workflow_task_responses_v1` | Надсилати відповіді workflow task як Avro JSON. |
+| `avro_json_activity_arguments_v2` | Надсилати аргументи activity як Avro JSON, з кожною map у збереженому порядку. Використовується разом з `activity_delivery_release_v1`, контрактом provisional delivery. |
+| `avro_json_workflow_task_responses_v2` | Надсилати відповіді workflow task як Avro JSON, з кожною map у збереженому порядку. |
+| `avro_json_activity_arguments_v1`, `avro_json_workflow_task_responses_v1` | Ті самі проєкції від Servers, що з'явилися до версії 2. |
 | `avro_json_strict_v1` | Ніколи не надсилати цьому worker бінарний Avro. |
 
 Для записів прапорець не потрібен: з увімкненим перемикачем input Server
 приймає оболонку `avro-json` у цих полях від будь-якого автентифікованого
 worker. З увімкненим перемикачем і обов'язковою автентифікацією cluster
 discovery (`GET /api/cluster/info`) оголошує `avro_json_activity_worker_input_v1`
-і `avro_json_workflow_worker_input_v1` у `capabilities`, а
-`avro_json_activity_arguments_v1` і `avro_json_workflow_task_responses_v1` — у
-`worker_protocol.server_capabilities`. Строгий режим не має поля в discovery.
-Єдина відповідь, на яку покладається worker, — відповідь на його реєстрацію.
+і `avro_json_workflow_worker_input_v1` у `capabilities`, а дескриптори
+`avro_json_activity_arguments` і `avro_json_workflow_task_responses` — у
+`worker_protocol.server_capabilities`. Server, що оголошує версію 2, оголошує
+також версію 1, а worker зазначає прапорець версії 2, лише коли його дескриптор
+оголошено. Строгий режим не має поля в discovery. Єдина відповідь, на яку
+покладається worker, — відповідь на його реєстрацію.
 
 ### Вхідні дані клієнтів {#client-input}
 
@@ -97,14 +101,41 @@ updates і повідомлення stream. Вони не залежать ві�
   відхиляються з `422` до того, як щось буде записано.
 - **Повторні спроби.** Signals і updates порівнюють типізовані значення, тож
   повтор в будь-якому кодуванні й з будь-яким порядком map повертає початкову
-  квитанцію. Повідомлення stream порівнює канонічні бінарні байти: будь-який
-  порядок Avro JSON і канонічний бінарний вигляд — те саме повідомлення, але
-  інший порядок map від бінарного записувача з тим самим `message_id` дає
-  `409 message_identity_conflict`.
+  квитанцію. Повідомлення stream порівнює збережені байти: Avro JSON і
+  бінарний формат з однаковим порядком map — те саме повідомлення, але та сама
+  map в іншому порядку з тим самим `message_id` дає
+  `409 message_identity_conflict` в обох кодуваннях.
 - **Signal-with-start.** Ключ охоплює ім'я signal, типізовані аргументи signal
   і тип workflow, але ніколи не вхідні дані запуску. Повтор з іншими вхідними
   даними запуску повертає початкові квитанції, а run зберігає свої перші
   вхідні дані. Для іншого запуску використайте новий `request_id`.
+
+## Порядок map {#map-order}
+
+Збережений порядок map — це порядок, у якому її надіслав записувач, в обох
+кодуваннях. Бінарний blob зберігається як надіслано. Avro JSON зберігається з
+елементами кожної map у порядку полів JSON-об'єкта, на кожній глибині. Кожна
+відповідь Avro JSON записує поля кожної map у порядку елементів збереженого
+бінарного формату.
+
+Тож workflow, що записує результат side effect або local activity
+`{"b": 1, "a": 2}`, при кожному replay читає спочатку `b`, через бінарний worker
+чи worker Avro JSON. Run може переходити між ними, у змішаному парку або після
+відкату, і його map зберігають один порядок.
+
+- **Читання.** Зберігайте поля в порядку отримання. Модуль `json` у Python і
+  `json_decode` у PHP так і роблять. Worker, що перетворює Avro JSON назад на
+  бінарний формат, записує поля в цьому порядку й отримує збережені байти.
+- **Запис.** Надсилайте поля в порядку вашої map. Не сортуйте їх.
+- **Версія 2.** Дескриптори `avro_json_workflow_task_responses_v2` і
+  `avro_json_activity_arguments_v2` — це обіцянка Server щодо цього порядку в
+  обидва боки. Реєструйте прапорці версії 2, коли їх оголошено. Servers до
+  Native 3.56.0 включно записували вхідні дані Avro JSON у порядку ключів
+  UTF-8, тож на таких Servers worker, чиї map зберігають порядок вставлення, має
+  записувати бінарним значення, які він читає назад у процесі, як-от результати
+  side effect і local activity.
+- **Повторні спроби.** Повтор має надсилати свої map у порядку першого запиту:
+  повідомлення stream і завершення workflow task порівнюють збережені байти.
 
 ## Три умови {#three-gates}
 
@@ -129,9 +160,13 @@ discovery, ні збережена квитанція poll, ні digest capabili
 
 | Реєстрація містить | Прапорці |
 | --- | --- |
-| Лише типи activity | `avro_json_strict_v1`, `avro_json_activity_arguments_v1`, `activity_delivery_release_v1` |
-| Лише типи workflow | `avro_json_strict_v1`, `avro_json_workflow_task_responses_v1` |
+| Лише типи activity | `avro_json_strict_v1`, `avro_json_activity_arguments_v2` (або `_v1`), `activity_delivery_release_v1` |
+| Лише типи workflow | `avro_json_strict_v1`, `avro_json_workflow_task_responses_v2` (або `_v1`) |
 | Обидва | Усі чотири, і обидва строгі перемикачі ввімкнено |
+
+Server, що з'явився до версії 2, відхиляє строгу реєстрацію, яка містить лише
+прапорці версії 2, з `missing_capability`, тож worker ніколи не опитує Server,
+який може сортувати свої map.
 
 Строга реєстрація приймається, лише коли Server може дотримати обіцянки для
 кожного маршруту, яким користується такий вид worker. Інакше Server відповідає
