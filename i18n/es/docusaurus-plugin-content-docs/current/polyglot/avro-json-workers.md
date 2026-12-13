@@ -17,7 +17,8 @@ keywords:
 
 Cada carga útil de Durable Workflow es un valor del
 [esquema Avro Value](/docs/polyglot/avro-value-protocol/) fijo. Los SDK oficiales
-lo envían y lo reciben como Avro binario, `{"codec":"avro","blob":"…"}`. Un
+lo envían y lo reciben como Avro binario, `{"codec":"avro","blob":"…"}`, salvo que
+se [adhieran a Avro JSON](#first-party-sdks). Un
 worker ligero, como un script en un lenguaje sin biblioteca Avro, puede usar en
 su lugar los mismos valores escritos como Avro JSON:
 
@@ -313,6 +314,65 @@ Revierte en orden inverso, reiniciando sobre la misma base de datos:
 No hay que convertir filas en ninguna dirección. Un Server anterior a 3.55.0 no
 envía confirmación estricta, así que un worker estricto que la comprueba nunca
 lo sondea.
+
+## SDK oficiales {#first-party-sdks}
+
+Los SDK escriben y leen Avro binario de forma predeterminada. A partir de estas
+versiones, cada uno puede adherirse a Avro JSON en las rutas que anuncia un
+Server:
+
+| SDK | Versión | Opción |
+| --- | --- | --- |
+| Go | v1.1.0 | `client.Config{AvroJSON: true}` para un cliente y `worker.Config{AvroJSON: true}` para un worker |
+| PHP | 3.55.1 | `new Client(..., avroJson: true)`. Un `Worker` usa la configuración de su cliente. El puente de Laravel lee `DURABLE_WORKFLOW_AVRO_JSON` y el bundle de Symfony lee `durable_workflow.avro_json`. |
+| Python | 2.47.1 | `Client(..., avro_json=True)`. Un `Worker` usa la configuración de su cliente. |
+| Rust | 5.15.0 | `Client::builder(url).avro_json(true)`. Un `Worker` usa la configuración de su cliente. |
+
+PHP 3.55.0 y Python 2.47.0 ya tienen la opción, pero leen las respuestas de
+tareas de workflow como Avro JSON (ver más abajo). Actualízalos antes de activar
+`DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`.
+
+Un SDK adherido hace tres cosas:
+
+- **Lee el descubrimiento.** Solo envía Avro JSON en una ruta cuyo miembro se
+  anuncia: señales y actualizaciones con un `request_id`, el `signal_input` de
+  signal-with-start, los mensajes que se añaden a flujos y las escrituras de un
+  worker. La entrada de inicio y los argumentos de consulta no tienen
+  interruptor, así que siguen siendo binarios. Las cargas útiles protegidas y
+  las referencias externas nunca se convierten. Los SDK de PHP y Python también
+  mantienen en binario los resultados de efectos secundarios y de actividades
+  locales, porque el código del workflow ya leyó esos valores en su propio
+  orden de claves.
+- **Pide respuestas Avro JSON donde el orden de mapa es seguro.** Los SDK de Go
+  y Rust registran `avro_json_workflow_task_responses_v1` cuando el Server lo
+  anuncia. Sus mapas siempre están ordenados por clave, así que un mapa Avro
+  JSON ordenado es el mismo valor. El SDK de Rust, que implementa la entrega
+  provisional de actividades, también registra
+  `avro_json_activity_arguments_v1`. Los SDK de PHP y Python mantienen sus
+  mapas en orden de inserción, y el Server ordena las claves de los mapas al
+  convertir una respuesta. Por eso, desde PHP 3.55.1 y Python 2.47.1 piden
+  respuestas binarias, hasta que el Server pueda conservar el orden de mapa
+  almacenado
+  ([Server #1794](https://github.com/durable-workflow/server/issues/1794)).
+  Todos los SDK convierten de nuevo a binario cualquier carga útil Avro JSON
+  que reciben, antes de que la vean el código del workflow, la reproducción o
+  las comprobaciones del historial.
+- **Recurre a binario por su cuenta.** Si una carga útil no se puede convertir
+  localmente, el SDK envía binario. Si un Server responde `422` con
+  `unsupported_payload_codec`, por ejemplo un nodo cuyo interruptor sigue
+  desactivado durante un despliegue gradual, el SDK reenvía la misma solicitud
+  una vez como binario, con la misma clave o lease. Ese `422` no escribió nada,
+  así que el reenvío es la primera escritura. Después, la ruta sigue en binario
+  hasta que el SDK vuelve a leer el descubrimiento.
+
+Los workers de los SDK son workers adheridos, nunca workers estrictos.
+Conservan su códec binario, así que la alternativa binaria del Server siempre
+les llega. El modo estricto es para workers sin biblioteca Avro, como el del
+ejemplo siguiente.
+
+Los resultados, los historiales y las exportaciones son los mismos tanto si un
+SDK se ha adherido como si no, así que activar o desactivar la opción no
+requiere migración ni afecta a la reproducción.
 
 ## Ejemplo: workers de Python con la biblioteca estándar {#example-standard-library-python-workers}
 
