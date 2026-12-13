@@ -18,7 +18,8 @@ keywords:
 Chaque charge utile de Durable Workflow est une valeur du
 [schéma Avro Value](/docs/polyglot/avro-value-protocol/) fixe. Les SDK
 officiels l'envoient et la reçoivent en Avro binaire,
-`{"codec":"avro","blob":"…"}`. Un worker léger, par exemple un script dans un
+`{"codec":"avro","blob":"…"}`, sauf s'ils
+[optent pour l'Avro JSON](#first-party-sdks). Un worker léger, par exemple un script dans un
 langage sans bibliothèque Avro, peut utiliser à la place les mêmes valeurs
 écrites en Avro JSON :
 
@@ -327,6 +328,64 @@ données :
 Aucune ligne n'a besoin d'être convertie, dans un sens comme dans l'autre. Un
 Server antérieur à 3.55.0 n'envoie aucune confirmation stricte : un worker
 strict qui la vérifie n'interroge donc jamais un tel Server.
+
+## SDK officiels {#first-party-sdks}
+
+Les SDK écrivent et lisent l'Avro binaire par défaut. À partir de ces versions,
+chacun peut opter pour l'Avro JSON sur les routes qu'un Server annonce :
+
+| SDK | Version | Option |
+| --- | --- | --- |
+| Go | v1.1.0 | `client.Config{AvroJSON: true}` pour un client, et `worker.Config{AvroJSON: true}` pour un worker |
+| PHP | 3.55.1 | `new Client(..., avroJson: true)`. Un `Worker` utilise le réglage de son client. Le pont Laravel lit `DURABLE_WORKFLOW_AVRO_JSON`, et le bundle Symfony lit `durable_workflow.avro_json`. |
+| Python | 2.47.1 | `Client(..., avro_json=True)`. Un `Worker` utilise le réglage de son client. |
+| Rust | 5.15.0 | `Client::builder(url).avro_json(true)`. Un `Worker` utilise le réglage de son client. |
+
+PHP 3.55.0 et Python 2.47.0 ont déjà l'option, mais ils lisent les réponses des
+tâches de workflow en Avro JSON (voir ci-dessous). Mettez-les à niveau avant
+d'activer `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`.
+
+Un SDK qui a opté pour l'Avro JSON fait trois choses :
+
+- **Il lit la découverte.** Il n'envoie de l'Avro JSON que sur une route dont le
+  membre est annoncé : les signaux et mises à jour avec un `request_id`, le
+  `signal_input` de signal-with-start, les ajouts de messages aux flux et les
+  écritures d'un worker. L'entrée de démarrage et les arguments des requêtes de
+  lecture n'ont pas de commutateur : ils restent donc binaires. Les charges
+  utiles protégées et les références externes ne sont jamais converties. Les
+  SDK PHP et Python gardent aussi en binaire les résultats des effets de bord et
+  des activités locales, car le code du workflow a déjà lu ces valeurs dans leur
+  propre ordre de clés.
+- **Il demande des réponses en Avro JSON là où l'ordre des maps est sûr.** Les
+  SDK Go et Rust déclarent `avro_json_workflow_task_responses_v1` à
+  l'inscription quand le Server l'annonce. Leurs maps sont toujours triées par
+  clé : une map Avro JSON triée est donc la même valeur. Le SDK Rust, qui
+  implémente la livraison provisoire d'activités, déclare aussi
+  `avro_json_activity_arguments_v1`. Les SDK PHP et Python gardent leurs maps
+  dans l'ordre d'insertion, et le Server trie les clés des maps quand il
+  convertit une réponse. À partir de PHP 3.55.1 et Python 2.47.1, ils demandent
+  donc des réponses binaires, jusqu'à ce que le Server sache conserver l'ordre
+  des maps stockées
+  ([Server #1794](https://github.com/durable-workflow/server/issues/1794)).
+  Chaque SDK reconvertit en binaire toute charge utile Avro JSON qu'il reçoit,
+  avant que le code du workflow, la relecture ou les vérifications d'historique
+  ne la voient.
+- **Il se replie de lui-même sur le binaire.** Si une charge utile ne peut pas
+  être convertie localement, le SDK envoie du binaire. Si un Server répond `422`
+  avec `unsupported_payload_codec`, par exemple un nœud dont le commutateur est
+  encore désactivé pendant un déploiement progressif, le SDK renvoie une fois la
+  même requête en binaire, sous la même clé ou le même bail. Ce `422` n'a rien
+  écrit : le renvoi est donc la première écriture. La route reste ensuite
+  binaire jusqu'à ce que le SDK relise la découverte.
+
+Les workers des SDK sont des workers volontaires, jamais des workers stricts.
+Ils gardent leur codec binaire : le repli binaire du Server les atteint donc
+toujours. Le mode strict est destiné aux workers sans bibliothèque Avro, comme
+celui de l'exemple ci-dessous.
+
+Les résultats, les historiques et les exports sont identiques, que le SDK ait
+opté pour l'Avro JSON ou non : activer ou désactiver l'option ne demande donc
+aucune migration et n'affecte pas la relecture.
 
 ## Exemple : workers Python avec la seule bibliothèque standard {#example-standard-library-python-workers}
 

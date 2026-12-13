@@ -17,7 +17,8 @@ keywords:
 
 Every payload in Durable Workflow is a value of the fixed
 [Avro Value schema](/docs/polyglot/avro-value-protocol/). The first-party SDKs
-send and receive it as binary Avro, `{"codec":"avro","blob":"…"}`. A
+send and receive it as binary Avro, `{"codec":"avro","blob":"…"}`, unless they
+[opt in to Avro JSON](#first-party-sdks). A
 lightweight worker, such as a script in a language without an Avro library, can
 use the same values written as Avro JSON instead:
 
@@ -297,6 +298,59 @@ Roll back in the reverse order, restarting on the same database:
 
 No rows need converting in either direction. A Server older than 3.55.0 sends
 no strict confirmation, so a strict worker that checks it never polls one.
+
+## First-party SDKs
+
+The SDKs write and read binary Avro by default. From these releases, each one
+can opt in to Avro JSON on the routes a Server advertises:
+
+| SDK | Release | Option |
+| --- | --- | --- |
+| Go | v1.1.0 | `client.Config{AvroJSON: true}` for a client, and `worker.Config{AvroJSON: true}` for a worker |
+| PHP | 3.55.1 | `new Client(..., avroJson: true)`. A `Worker` uses its client's setting. The Laravel bridge reads `DURABLE_WORKFLOW_AVRO_JSON`, and the Symfony bundle reads `durable_workflow.avro_json`. |
+| Python | 2.47.1 | `Client(..., avro_json=True)`. A `Worker` uses its client's setting. |
+| Rust | 5.15.0 | `Client::builder(url).avro_json(true)`. A `Worker` uses its client's setting. |
+
+PHP 3.55.0 and Python 2.47.0 already have the option, but they read
+workflow-task responses as Avro JSON (see below). Upgrade them before you turn
+on `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`.
+
+An SDK that has opted in does three things:
+
+- **Reads discovery.** It sends Avro JSON only on a route whose member is
+  advertised: signals and updates with a `request_id`, the signal-with-start
+  `signal_input`, stream appends, and a worker's writes. Start input and query
+  arguments have no switch, so they stay binary. Protected payloads and
+  external references are never converted. The PHP and Python SDKs also keep
+  side-effect and local-activity results binary, because workflow code has
+  already read those values in their own key order.
+- **Asks for Avro JSON responses where map order is safe.** The Go and
+  Rust SDKs register `avro_json_workflow_task_responses_v1` when the Server
+  advertises it. Their maps are always in sorted key order, so a sorted Avro
+  JSON map is the same value. The Rust SDK, which implements provisional
+  activity delivery, also registers `avro_json_activity_arguments_v1`. The
+  PHP and Python SDKs keep their maps in insertion order, and the Server
+  sorts map keys when it converts a response. From PHP 3.55.1 and Python
+  2.47.1 they therefore ask for binary responses, until the Server can keep
+  stored map order
+  ([Server #1794](https://github.com/durable-workflow/server/issues/1794)).
+  Every SDK converts any Avro JSON payload it receives back to binary before
+  workflow code, replay or history checks see it.
+- **Falls back to binary on its own.** If a payload can't be converted
+  locally, the SDK sends binary. If a Server answers `422` with
+  `unsupported_payload_codec`, for example a node whose switch is still off
+  during a rolling deployment, the SDK resends the same request once as binary
+  under the same key or lease. That `422` wrote nothing, so the resend is the
+  first write. The route then stays binary until the SDK reads discovery
+  again.
+
+SDK workers are opted-in workers, never strict workers. They keep their binary
+codec, so the Server's binary fallback always reaches them. Strict mode is for
+workers without an Avro library, like the example below.
+
+Results, histories and exports are the same whether an SDK has opted in or
+not, so turning the option on or off needs no migration and doesn't affect
+replay.
 
 ## Example: standard-library Python workers
 

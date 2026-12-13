@@ -17,7 +17,8 @@ keywords:
 
 Кожен payload у Durable Workflow є значенням фіксованої
 [схеми Avro Value](/docs/polyglot/avro-value-protocol/). Офіційні SDK
-надсилають і отримують його як бінарний Avro, `{"codec":"avro","blob":"…"}`.
+надсилають і отримують його як бінарний Avro, `{"codec":"avro","blob":"…"}`, якщо не
+[вмикають opt-in для Avro JSON](#first-party-sdks).
 Легкий worker, наприклад скрипт мовою без бібліотеки Avro, може натомість
 використовувати ті самі значення, записані як Avro JSON:
 
@@ -306,6 +307,60 @@ task чекає, і це видно, доки poll не виконає worker, �
 Перетворювати рядки не потрібно в жодному напрямку. Server, старіший за
 3.55.0, не надсилає строгого підтвердження, тож строгий worker, який його
 перевіряє, ніколи не виконує poll до такого Server.
+
+## Офіційні SDK {#first-party-sdks}
+
+Типово SDK записують і читають бінарний Avro. Починаючи з цих релізів, кожен
+SDK може ввімкнути opt-in для Avro JSON на маршрутах, які оголошує Server:
+
+| SDK | Реліз | Опція |
+| --- | --- | --- |
+| Go | v1.1.0 | `client.Config{AvroJSON: true}` для клієнта і `worker.Config{AvroJSON: true}` для worker |
+| PHP | 3.55.1 | `new Client(..., avroJson: true)`. `Worker` використовує налаштування свого клієнта. Laravel bridge читає `DURABLE_WORKFLOW_AVRO_JSON`, а Symfony bundle читає `durable_workflow.avro_json`. |
+| Python | 2.47.1 | `Client(..., avro_json=True)`. `Worker` використовує налаштування свого клієнта. |
+| Rust | 5.15.0 | `Client::builder(url).avro_json(true)`. `Worker` використовує налаштування свого клієнта. |
+
+PHP 3.55.0 і Python 2.47.0 уже мають цю опцію, але читають відповіді workflow
+task як Avro JSON (див. нижче). Оновіть їх, перш ніж вмикати
+`DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`.
+
+SDK з opt-in робить три речі:
+
+- **Читає discovery.** Він надсилає Avro JSON лише на маршрут, поле якого
+  оголошено: signals і updates з `request_id`, `signal_input` у
+  signal-with-start, додавання повідомлень stream і записи worker. Вхідні дані
+  запуску та аргументи query не мають перемикача, тож лишаються бінарними.
+  Захищені payloads і зовнішні посилання ніколи не перетворюються. SDK для PHP
+  і Python також лишають бінарними результати побічних ефектів і локальних
+  activity, бо код workflow уже прочитав ці значення в їхньому власному
+  порядку ключів.
+- **Запитує відповіді Avro JSON там, де порядок map безпечний.** SDK для Go і
+  Rust реєструють `avro_json_workflow_task_responses_v1`, коли Server його
+  оголошує. Їхні maps завжди впорядковані за ключами, тож відсортована map
+  Avro JSON — те саме значення. Rust SDK, який реалізує provisional delivery
+  activity, також реєструє `avro_json_activity_arguments_v1`. SDK для PHP і
+  Python тримають свої maps у порядку вставлення, а Server сортує ключі map,
+  коли перетворює відповідь. Тому, починаючи з PHP 3.55.1 і Python 2.47.1,
+  вони запитують бінарні відповіді, доки Server не зможе зберігати порядок map
+  у сховищі
+  ([Server #1794](https://github.com/durable-workflow/server/issues/1794)).
+  Кожен SDK перетворює будь-який отриманий payload Avro JSON назад у бінарний
+  формат, перш ніж його побачать код workflow, replay або перевірки історії.
+- **Сам переходить на бінарний fallback.** Якщо payload не вдається
+  перетворити локально, SDK надсилає бінарний формат. Якщо Server відповідає
+  `422` з `unsupported_payload_codec`, наприклад вузол, перемикач якого ще
+  вимкнений під час поступового розгортання, SDK один раз повторно надсилає
+  той самий запит у бінарному форматі з тим самим ключем або lease. Цей `422`
+  нічого не записав, тож повторне надсилання — перший запис. Після цього
+  маршрут лишається бінарним, доки SDK знову не прочитає discovery.
+
+Workers SDK — це workers з opt-in, а не строгі workers. Вони зберігають свій
+бінарний codec, тож бінарний fallback Server завжди до них доходить. Строгий
+режим призначений для workers без бібліотеки Avro, як у прикладі нижче.
+
+Результати, історії та експорти однакові незалежно від того, чи ввімкнув SDK
+opt-in, тож вмикання або вимикання опції не потребує міграції й не впливає на
+replay.
 
 ## Приклад: Python workers лише зі стандартною бібліотекою {#example-standard-library-python-workers}
 
