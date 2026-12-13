@@ -58,7 +58,7 @@ independientes tienen sus propias versiones:
 
 | Módulo | Última versión | Contenido |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.1.0` | Inicia un servidor de desarrollo aislado para las pruebas. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.2.0` | Inicia un servidor de desarrollo aislado para las pruebas. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Un llavero XChaCha20-Poly1305 para `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.3.0` | Adapta un medidor de OpenTelemetry a `metrics.Recorder`. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | El analizador de vet `workflowcheck` para código de workflow no seguro para la reproducción. |
@@ -82,7 +82,7 @@ Instala la versión publicada desde tu módulo de Go:
 
 Necesitas Go 1.26 o 1.27, `curl` y la
 [CLI de Durable Workflow](./cli.mdx), que proporciona el servidor de desarrollo.
-Usa la CLI 2.19.0 para este ejemplo. Inicia el servidor en
+Usa la CLI 2.20.0 para este ejemplo. Inicia el servidor en
 un terminal con un archivo de token privado:
 
 ```sh
@@ -1062,10 +1062,10 @@ prueba paralela su propio `Registry`.
 
 ## Pruebas con un servidor de desarrollo {#testing}
 
-El módulo `workflowtest` (`v1.1.0`) inicia para cada prueba un servidor de
+El módulo `workflowtest` (`v1.2.0`) inicia para cada prueba un servidor de
 desarrollo `dw` aislado, con un puerto de loopback libre, sus propios datos
-SQLite y un token nuevo. En el primer uso descarga y verifica la CLI 2.19.0
-fijada, cuyo servidor incluye Native Server 3.55.0:
+SQLite y un token nuevo. En el primer uso descarga y verifica la CLI 2.20.0
+fijada, cuyo servidor incluye Native Server 3.56.0:
 
 ```go
 server := workflowtest.StartDevServer(t)

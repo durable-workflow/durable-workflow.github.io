@@ -58,7 +58,7 @@ modules have their own versions:
 
 | Module | Latest | Contents |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.1.0` | Starts an isolated development server for tests. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.2.0` | Starts an isolated development server for tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | An XChaCha20-Poly1305 keyring for `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.3.0` | Adapts an OpenTelemetry meter to `metrics.Recorder`. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | The `workflowcheck` vet analyzer for replay-unsafe workflow code. |
@@ -81,7 +81,7 @@ Install the published release from your Go module:
 
 You need Go 1.26 or 1.27, `curl`, and the
 [Durable Workflow CLI](./cli.mdx), which provides the development server. Use
-CLI 2.19.0 for this example. Start the server in one terminal with a private token file:
+CLI 2.20.0 for this example. Start the server in one terminal with a private token file:
 
 ```sh
 workdir=$(mktemp -d)
@@ -1042,10 +1042,10 @@ far. Give each parallel test its own `Registry`.
 
 ## Test with a development server {#testing}
 
-The `workflowtest` module (`v1.1.0`) starts an isolated `dw` development
+The `workflowtest` module (`v1.2.0`) starts an isolated `dw` development
 server for each test, with a free loopback port, its own SQLite data and a
-fresh token. It downloads and verifies the pinned CLI 2.19.0 on first use,
-whose server embeds Native Server 3.55.0:
+fresh token. It downloads and verifies the pinned CLI 2.20.0 on first use,
+whose server embeds Native Server 3.56.0:
 
 ```go
 server := workflowtest.StartDevServer(t)
