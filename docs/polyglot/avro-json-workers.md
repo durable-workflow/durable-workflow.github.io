@@ -364,10 +364,11 @@ An SDK that has opted in does three things:
   advertises it. Their maps are always in sorted key order, so a sorted Avro
   JSON map is the same value. The Rust SDK, which implements provisional
   activity delivery, also registers `avro_json_activity_arguments_v1`. The
-  PHP and Python SDKs keep their maps in insertion order, and the Server
-  sorts map keys when it converts a response. From PHP 3.55.1 and Python
-  2.47.1 they therefore ask for binary responses, until the Server can keep
-  stored map order
+  PHP and Python SDKs keep their maps in insertion order, and Servers up to
+  Native 3.56.0 stored Avro JSON input in sorted key order
+  ([Map order](#map-order)). From PHP 3.55.1 and Python 2.47.1 they therefore
+  ask for binary responses. Servers after 3.56.0 keep the writer's map order
+  and advertise the version 2 descriptors
   ([Server #1794](https://github.com/durable-workflow/server/issues/1794)).
   Every SDK converts any Avro JSON payload it receives back to binary before
   workflow code, replay or history checks see it.

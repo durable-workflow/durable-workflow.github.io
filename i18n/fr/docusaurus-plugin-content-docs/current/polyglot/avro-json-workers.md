@@ -399,10 +399,11 @@ Un SDK qui a opté pour l'Avro JSON fait trois choses :
   clé : une map Avro JSON triée est donc la même valeur. Le SDK Rust, qui
   implémente la livraison provisoire d'activités, déclare aussi
   `avro_json_activity_arguments_v1`. Les SDK PHP et Python gardent leurs maps
-  dans l'ordre d'insertion, et le Server trie les clés des maps quand il
-  convertit une réponse. À partir de PHP 3.55.1 et Python 2.47.1, ils demandent
-  donc des réponses binaires, jusqu'à ce que le Server sache conserver l'ordre
-  des maps stockées
+  dans l'ordre d'insertion, et les Servers jusqu'à Native 3.56.0 stockaient
+  l'entrée Avro JSON dans l'ordre trié des clés ([Ordre des maps](#map-order)).
+  À partir de PHP 3.55.1 et Python 2.47.1, ils demandent donc des réponses
+  binaires. Les Servers après 3.56.0 conservent l'ordre des maps de leur writer
+  et annoncent les descripteurs de la version 2
   ([Server #1794](https://github.com/durable-workflow/server/issues/1794)).
   Chaque SDK reconvertit en binaire toute charge utile Avro JSON qu'il reçoit,
   avant que le code du workflow, la relecture ou les vérifications d'historique

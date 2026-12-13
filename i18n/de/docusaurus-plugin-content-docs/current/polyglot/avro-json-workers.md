@@ -396,10 +396,11 @@ Ein SDK mit Opt-in tut drei Dinge:
   ist eine sortierte Avro-JSON-Map derselbe Wert. Das Rust-SDK, das die
   vorläufige Aktivitätszustellung implementiert, registriert außerdem
   `avro_json_activity_arguments_v1`. Die SDKs für PHP und Python halten ihre
-  Maps in Einfügereihenfolge, und der Server sortiert Map-Schlüssel, wenn er
-  eine Antwort umwandelt. Ab PHP 3.55.1 und Python 2.47.1 fordern sie daher
-  binäre Antworten an, bis der Server die gespeicherte Map-Reihenfolge erhalten
-  kann
+  Maps in Einfügereihenfolge, und Server bis Native 3.56.0 speicherten
+  Avro-JSON-Eingaben in sortierter Schlüsselreihenfolge
+  ([Map-Reihenfolge](#map-order)). Ab PHP 3.55.1 und Python 2.47.1 fordern sie
+  daher binäre Antworten an. Server nach 3.56.0 behalten die Map-Reihenfolge
+  ihres Writers bei und melden die Deskriptoren der Version 2
   ([Server #1794](https://github.com/durable-workflow/server/issues/1794)).
   Jedes SDK wandelt jede empfangene Avro-JSON-Nutzlast zurück in binäre Daten,
   bevor Workflow-Code, Replay oder Historienprüfungen sie sehen.

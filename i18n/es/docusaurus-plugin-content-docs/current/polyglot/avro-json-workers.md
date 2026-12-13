@@ -386,11 +386,12 @@ Un SDK adherido hace tres cosas:
   anuncia. Sus mapas siempre están ordenados por clave, así que un mapa Avro
   JSON ordenado es el mismo valor. El SDK de Rust, que implementa la entrega
   provisional de actividades, también registra
-  `avro_json_activity_arguments_v1`. Los SDK de PHP y Python mantienen sus
-  mapas en orden de inserción, y el Server ordena las claves de los mapas al
-  convertir una respuesta. Por eso, desde PHP 3.55.1 y Python 2.47.1 piden
-  respuestas binarias, hasta que el Server pueda conservar el orden de mapa
-  almacenado
+  `avro_json_activity_arguments_v1`. Los SDK de PHP y Python mantienen sus mapas
+  en orden de inserción, y los Servers hasta Native 3.56.0 almacenaban la
+  entrada Avro JSON ordenada por claves ([Orden de los mapas](#map-order)). Por
+  eso, desde PHP 3.55.1 y Python 2.47.1 piden respuestas binarias. Los Servers
+  posteriores a 3.56.0 conservan el orden de mapa del escritor y anuncian los
+  descriptores de la versión 2
   ([Server #1794](https://github.com/durable-workflow/server/issues/1794)).
   Todos los SDK convierten de nuevo a binario cualquier carga útil Avro JSON
   que reciben, antes de que la vean el código del workflow, la reproducción o
