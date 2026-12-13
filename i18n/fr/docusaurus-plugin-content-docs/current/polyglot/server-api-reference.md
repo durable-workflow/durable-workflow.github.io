@@ -945,6 +945,54 @@ charge utile propres à la route :
 | `unavailable` | `503` ou `200` | Le serveur n'a pas pu coordonner sans risque un chemin d'interrogation et a renvoyé une indisponibilité typée plutôt qu'un résultat vide silencieux. |
 | `draining` | `409` | La cohorte inscrite du worker est en drainage ; le serveur refuse un nouveau bail et renvoie `reason: "worker_draining"`. |
 
+### Flags de comportement du SDK {#sdk-behavior-flags}
+
+Un flag de comportement du SDK consigne dans l'historique d'une exécution que
+le SDK a modifié une règle d'ordonnancement du runtime à partir d'un tour de
+workflow logique. La relecture suit alors le flag enregistré plutôt que le code
+actuel du worker, de sorte qu'un correctif ne change jamais le sens d'un
+historique existant.
+
+**Lecteurs.** Un worker lit les flags lorsqu'il propose
+`sdk_behavior_flags_reader` dans le `capability_manifest` de son inscription,
+avec `workflow_task_turns`, au protocole de worker 1.24, et que la réponse
+d'inscription le confirme. Une tâche de workflow, une requête ou une validation
+de mise à jour portant des flags n'est envoyée qu'à une telle inscription. Les
+lecteurs sont livrés dans Go SDK v0.18.0, PHP SDK 3.54.0, Python SDK 2.46.0 et
+Rust SDK 5.14.0.
+
+**Quand l'écriture est disponible.** Les versions de Server jusqu'à 3.56.0
+persistent, relisent, exportent et importent les flags, mais refusent toute
+proposition. Les versions ultérieures acceptent les propositions et annoncent
+`sdk_behavior_flags_authoring` dans `worker_protocol.server_capabilities`,
+séparément de la capacité de lecteur. Une réponse d'inscription ne la porte
+qu'à côté de la confirmation du lecteur. Le serveur n'enregistre une
+proposition que lorsque :
+
+- elle arrive sur une complétion de tâche de workflow qui fait avancer
+  l'exécution, et non sur un checkpoint ;
+- la tâche réclamée est un tour de workflow logique, donc l'exécution utilise
+  des tours suivis ;
+- la tâche a été réclamée par l'inscription active du worker, et cette
+  inscription a confirmé le lecteur.
+
+La complétion porte `sdk_behavior_flags`, une liste d'identifiants de flags. Le
+serveur enregistre `SdkBehaviorFlagsActivated` dans ce tour et le renvoie sous
+la forme `sdk_behavior_flags_activation` ; les flags s'appliquent à partir du
+tour suivant. Toute autre tâche réclamée reçoit `409` avec
+`reason: "sdk_behavior_flags_reader_required"`, et rien n'est écrit.
+
+**Cycle de vie.** Chaque SDK introduit ses propres flags :
+
+1. Livrer et qualifier le lecteur dans chaque version du SDK qui sert la file.
+2. Mettre à niveau chaque worker de la file vers une version avec lecteur.
+3. Ne proposer le flag que tant que la découverte annonce
+   `sdk_behavior_flags_authoring`. Aujourd'hui, aucun SDK publié ne propose de
+   flag.
+4. Pour retirer un flag, cesser de le proposer, mais conserver les deux chemins
+   de relecture tant que des historiques conservés peuvent sélectionner l'un ou
+   l'autre. Ne jamais réutiliser un identifiant de flag.
+
 ## Visibilité de la flotte et des files de tâches {#fleet-and-task-queue-visibility}
 
 Ces routes exposent les diagnostics opérationnels des flottes de workers et

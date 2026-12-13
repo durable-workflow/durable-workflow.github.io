@@ -971,6 +971,47 @@ inspecting route-specific payload fields:
 | `unavailable` | `503` or `200` | The server could not safely coordinate a poll path for the queue and returned a typed unavailable outcome instead of silently acting empty. |
 | `draining` | `409` | The registered worker cohort is draining, so the server refuses to lease new work and returns `reason: "worker_draining"`. |
 
+### SDK behavior flags {#sdk-behavior-flags}
+
+An SDK behavior flag records in a run's history that the SDK changed a runtime
+ordering rule from one logical workflow turn onward. Replay then follows the
+recorded flag rather than the worker's current code, so a fix never changes the
+meaning of history that already exists.
+
+**Readers.** A worker reads flags when it offers `sdk_behavior_flags_reader` in
+its registration `capability_manifest`, alongside `workflow_task_turns`, at
+worker protocol 1.24, and the registration response acknowledges it. A
+flagged workflow task, query or update validation goes only to such a
+registration. Readers ship in Go SDK v0.18.0, PHP SDK 3.54.0, Python SDK
+2.46.0 and Rust SDK 5.14.0.
+
+**When authoring is available.** Server releases through 3.56.0 persist,
+replay, export and import flags, but refuse every proposal. Later releases
+accept proposals and advertise `sdk_behavior_flags_authoring` in
+`worker_protocol.server_capabilities`, separate from the reader capability. A
+registration response carries it only next to the reader acknowledgement. The
+server records a proposal only when:
+
+- it arrives on an advancing workflow-task completion, not a checkpoint;
+- the claim is a logical workflow turn, so the run uses tracked turns;
+- the claim was made by the worker's live registration, and that registration
+  acknowledged the reader.
+
+The completion carries `sdk_behavior_flags`, a list of flag IDs. The server
+records `SdkBehaviorFlagsActivated` inside that turn and returns it as
+`sdk_behavior_flags_activation`; the flags apply from the next turn. Any other
+claim gets `409` with `reason: "sdk_behavior_flags_reader_required"`, and
+nothing is written.
+
+**Lifecycle.** Each SDK introduces its own flags:
+
+1. Ship and qualify the reader in every SDK release that serves the queue.
+2. Upgrade every worker on the queue to a reader release.
+3. Propose the flag only while discovery advertises
+   `sdk_behavior_flags_authoring`. Today no published SDK proposes a flag.
+4. To retire a flag, stop proposing it, but keep both replay paths while
+   retained histories can select either one. Never reuse a flag ID.
+
 ## Fleet And Task Queue Visibility
 
 These routes expose operator diagnostics for worker fleets and queue

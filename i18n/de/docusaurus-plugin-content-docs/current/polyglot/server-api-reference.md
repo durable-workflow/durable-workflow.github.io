@@ -877,6 +877,53 @@ Workflow-, Aktivitäts- und Abfrage-Task-Abfrageantwort ein maschinenlesbares
 | `unavailable` | `503` oder `200` | Server konnte den Abfragepfad der Warteschlange nicht sicher koordinieren und lieferte ein typisiertes Nichtverfügbarkeitsergebnis, statt still Leere vorzutäuschen. |
 | `draining` | `409` | Registrierte Worker-Kohorte läuft aus. Server verweigert neue Leases mit `reason: "worker_draining"`. |
 
+### SDK-Verhaltensflags {#sdk-behavior-flags}
+
+Ein SDK-Verhaltensflag hält in der Historie eines Laufs fest, dass das SDK eine
+Reihenfolgeregel der Laufzeit ab einem logischen Workflow-Turn geändert hat.
+Replay folgt dann dem aufgezeichneten Flag statt dem aktuellen Code des
+Workers, sodass eine Korrektur nie die Bedeutung bereits vorhandener Historie
+ändert.
+
+**Leser.** Ein Worker liest Flags, wenn er `sdk_behavior_flags_reader` in
+seinem Registrierungs-`capability_manifest` neben `workflow_task_turns` mit
+Worker-Protokoll 1.24 anbietet und die Registrierungsantwort dies bestätigt.
+Ein Workflow-Task, eine Abfrage oder eine Update-Validierung mit Flags geht nur
+an eine solche Registrierung. Leser sind enthalten in Go SDK v0.18.0, PHP SDK
+3.54.0, Python SDK 2.46.0 und Rust SDK 5.14.0.
+
+**Wann Authoring verfügbar ist.** Server-Releases bis 3.56.0 speichern Flags,
+spielen sie im Replay ab, exportieren und importieren sie, lehnen aber jeden
+Vorschlag ab. Spätere Releases nehmen Vorschläge an und melden
+`sdk_behavior_flags_authoring` in `worker_protocol.server_capabilities`,
+getrennt von der Leser-Fähigkeit. Eine Registrierungsantwort enthält es nur
+neben der Leser-Bestätigung. Der Server zeichnet einen Vorschlag nur auf, wenn:
+
+- er mit einem fortschreitenden Workflow-Task-Abschluss eintrifft, nicht mit
+  einem Checkpoint;
+- der beanspruchte Task ein logischer Workflow-Turn ist, der Lauf also
+  verfolgte Turns nutzt;
+- der Task von der aktiven Registrierung des Workers beansprucht wurde und
+  diese Registrierung den Leser bestätigt hat.
+
+Der Abschluss enthält `sdk_behavior_flags`, eine Liste von Flag-IDs. Der Server
+zeichnet `SdkBehaviorFlagsActivated` innerhalb dieses Turns auf und gibt es als
+`sdk_behavior_flags_activation` zurück; die Flags gelten ab dem nächsten Turn.
+Jeder andere beanspruchte Task erhält `409` mit
+`reason: "sdk_behavior_flags_reader_required"`, und nichts wird geschrieben.
+
+**Lebenszyklus.** Jedes SDK führt eigene Flags ein:
+
+1. Den Leser in jedem SDK-Release, das die Warteschlange bedient, ausliefern
+   und qualifizieren.
+2. Jeden Worker der Warteschlange auf ein Release mit Leser aktualisieren.
+3. Das Flag nur vorschlagen, solange die Discovery
+   `sdk_behavior_flags_authoring` meldet. Derzeit schlägt kein veröffentlichtes
+   SDK ein Flag vor.
+4. Um ein Flag stillzulegen, es nicht mehr vorschlagen, aber beide Replay-Pfade
+   behalten, solange aufbewahrte Historien einen der beiden wählen können. Eine
+   Flag-ID nie wiederverwenden.
+
 ## Einsicht in Flotte und Task-Warteschlangen {#fleet-and-task-queue-visibility}
 
 Diese Control-Plane-Routen bieten Betriebsdiagnosen für Worker-Flotten und
