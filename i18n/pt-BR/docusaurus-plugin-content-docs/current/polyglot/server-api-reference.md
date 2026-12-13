@@ -869,6 +869,51 @@ específicos da rota:
 | `unavailable` | `503` ou `200` | O servidor não coordenou com segurança o caminho de poll e retornou indisponibilidade tipada em vez de agir como fila vazia. |
 | `draining` | `409` | A coorte registrada está drenando; o servidor recusa novos leases e retorna `reason: "worker_draining"`. |
 
+### Flags de comportamento do SDK {#sdk-behavior-flags}
+
+Um flag de comportamento do SDK registra no histórico de uma execução que o SDK
+mudou uma regra de ordenação do runtime a partir de um turno lógico de
+workflow. O replay então segue o flag registrado em vez do código atual do
+worker, de modo que uma correção nunca muda o significado de um histórico que
+já existe.
+
+**Leitores.** Um worker lê flags quando oferece `sdk_behavior_flags_reader` no
+`capability_manifest` do seu registro, junto com `workflow_task_turns`, no
+protocolo de workers 1.24, e a resposta de registro confirma isso. Uma tarefa
+de workflow, consulta ou validação de atualização com flags vai somente para um
+registro assim. Leitores são distribuídos no Go SDK v0.18.0, PHP SDK 3.54.0,
+Python SDK 2.46.0 e Rust SDK 5.14.0.
+
+**Quando a autoria está disponível.** Versões do Server até 3.56.0 persistem,
+reproduzem em replay, exportam e importam flags, mas recusam toda proposta.
+Versões posteriores aceitam propostas e anunciam `sdk_behavior_flags_authoring`
+em `worker_protocol.server_capabilities`, separado da capacidade de leitor. Uma
+resposta de registro só o traz ao lado da confirmação do leitor. O servidor
+registra uma proposta somente quando:
+
+- ela chega em uma conclusão de tarefa de workflow que avança, não em um
+  checkpoint;
+- a tarefa reivindicada é um turno lógico de workflow, ou seja, a execução usa
+  turnos rastreados;
+- a tarefa foi reivindicada pelo registro ativo do worker, e esse registro
+  confirmou o leitor.
+
+A conclusão traz `sdk_behavior_flags`, uma lista de IDs de flags. O servidor
+registra `SdkBehaviorFlagsActivated` dentro desse turno e o retorna como
+`sdk_behavior_flags_activation`; os flags valem a partir do turno seguinte.
+Qualquer outra tarefa reivindicada recebe `409` com
+`reason: "sdk_behavior_flags_reader_required"`, e nada é gravado.
+
+**Ciclo de vida.** Cada SDK introduz os próprios flags:
+
+1. Lance e qualifique o leitor em toda versão do SDK que atende a fila.
+2. Atualize todos os workers da fila para uma versão com leitor.
+3. Proponha o flag somente enquanto a descoberta anunciar
+   `sdk_behavior_flags_authoring`. Hoje nenhum SDK publicado propõe flags.
+4. Para aposentar um flag, pare de propô-lo, mas mantenha os dois caminhos de
+   replay enquanto históricos retidos puderem selecionar qualquer um deles.
+   Nunca reutilize um ID de flag.
+
 ## Visibilidade da frota e das filas de tarefas {#fleet-and-task-queue-visibility}
 
 Estas rotas expõem diagnósticos operacionais de frotas e admissão de filas.

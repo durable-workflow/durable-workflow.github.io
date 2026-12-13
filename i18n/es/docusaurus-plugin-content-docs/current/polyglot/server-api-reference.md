@@ -702,6 +702,27 @@ Si `worker_protocol.server_capabilities.poll_status` es `true`, toda respuesta d
 | `unavailable` | `503` o `200` | No pudo coordinarse con seguridad el sondeo y se devuelve indisponibilidad tipada, sin simular una cola vacía. |
 | `draining` | `409` | La cohorte registrada está drenando; el servidor rechaza trabajo nuevo y devuelve `reason: "worker_draining"`. |
 
+### Flags de comportamiento del SDK {#sdk-behavior-flags}
+
+Un flag de comportamiento del SDK registra en el historial de una ejecución que el SDK cambió una regla de orden del runtime a partir de un turno lógico de workflow. El replay sigue entonces el flag registrado y no el código actual del worker, de modo que una corrección nunca cambia el significado del historial ya existente.
+
+**Lectores.** Un worker lee flags cuando ofrece `sdk_behavior_flags_reader` en el `capability_manifest` de su registro, junto con `workflow_task_turns`, con el protocolo de workers 1.24, y la respuesta de registro lo confirma. Una tarea de workflow, consulta o validación de actualización con flags solo se envía a un registro así. Los lectores se incluyen en Go SDK v0.18.0, PHP SDK 3.54.0, Python SDK 2.46.0 y Rust SDK 5.14.0.
+
+**Cuándo está disponible la autoría.** Las versiones de Server hasta 3.56.0 persisten, reproducen en replay, exportan e importan flags, pero rechazan toda propuesta. Las versiones posteriores aceptan propuestas y anuncian `sdk_behavior_flags_authoring` en `worker_protocol.server_capabilities`, separado de la capacidad de lector. Una respuesta de registro lo incluye solo junto a la confirmación del lector. El servidor registra una propuesta solo cuando:
+
+- llega en una finalización de tarea de workflow que avanza, no en un checkpoint;
+- la tarea reclamada es un turno lógico de workflow, es decir, la ejecución usa turnos rastreados;
+- la tarea la reclamó el registro activo del worker, y ese registro confirmó el lector.
+
+La finalización incluye `sdk_behavior_flags`, una lista de ID de flags. El servidor registra `SdkBehaviorFlagsActivated` dentro de ese turno y lo devuelve como `sdk_behavior_flags_activation`; los flags se aplican desde el turno siguiente. Cualquier otra tarea reclamada recibe `409` con `reason: "sdk_behavior_flags_reader_required"`, y no se escribe nada.
+
+**Ciclo de vida.** Cada SDK introduce sus propios flags:
+
+1. Publica y valida el lector en cada versión del SDK que atiende la cola.
+2. Actualiza todos los workers de la cola a una versión con lector.
+3. Propón el flag solo mientras el descubrimiento anuncie `sdk_behavior_flags_authoring`. Hoy ningún SDK publicado propone flags.
+4. Para retirar un flag, deja de proponerlo, pero conserva ambas rutas de replay mientras los historiales retenidos puedan seleccionar cualquiera de ellas. Nunca reutilices un ID de flag.
+
 ## Visibilidad de flota y colas de tareas {#fleet-and-task-queue-visibility}
 
 Estas rutas del plano de control exponen diagnósticos de flotas y admisión:

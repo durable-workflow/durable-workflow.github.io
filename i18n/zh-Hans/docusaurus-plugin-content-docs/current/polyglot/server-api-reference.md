@@ -699,6 +699,27 @@ Worker 应将租约 ID、尝试、任务 ID 和心跳端点视为 Server 签发�
 | `unavailable` | `503` 或 `200` | Server 无法安全协调队列轮询路径，返回类型化不可用结果，而不是悄悄表现为空队列。 |
 | `draining` | `409` | 已注册 Worker 群组正在排空，因此 Server 拒绝租出新工作，并返回 `reason: "worker_draining"`。 |
 
+### SDK 行为标志 {#sdk-behavior-flags}
+
+SDK 行为标志会在运行历史中记录：SDK 从某个逻辑工作流轮次起更改了一条运行时排序规则。此后重放遵循已记录的标志，而不是 Worker 的当前代码，因此修复永远不会改变已有历史的含义。
+
+**读取方。** 当 Worker 在 Worker 协议 1.24 下于注册的 `capability_manifest` 中与 `workflow_task_turns` 一同提供 `sdk_behavior_flags_reader`，且注册响应予以确认时，该 Worker 即可读取标志。带标志的工作流任务、查询或更新校验只会发往这样的注册。读取方随 Go SDK v0.18.0、PHP SDK 3.54.0、Python SDK 2.46.0 和 Rust SDK 5.14.0 提供。
+
+**何时可以写入标志。** 3.56.0 及更早的 Server 版本会持久化、重放、导出和导入标志，但拒绝所有提议。之后的版本接受提议，并在 `worker_protocol.server_capabilities` 中公布 `sdk_behavior_flags_authoring`，与读取方能力分开。注册响应只会在读取方确认旁携带它。Server 仅在以下情况下记录提议：
+
+- 提议随推进型工作流任务完成到达，而不是随检查点到达；
+- 领取的任务是一个逻辑工作流轮次，即该运行使用受跟踪的轮次；
+- 任务由该 Worker 的存活注册领取，且该注册已确认读取方。
+
+完成请求携带 `sdk_behavior_flags`，即标志 ID 列表。Server 在该轮次内记录 `SdkBehaviorFlagsActivated`，并将其作为 `sdk_behavior_flags_activation` 返回；标志从下一轮次起生效。其他任何领取都会收到 `409` 及 `reason: "sdk_behavior_flags_reader_required"`，且不写入任何内容。
+
+**生命周期。** 每个 SDK 引入自己的标志：
+
+1. 在服务该队列的每个 SDK 版本中发布并验证读取方。
+2. 将队列上的每个 Worker 升级到包含读取方的版本。
+3. 仅在发现接口公布 `sdk_behavior_flags_authoring` 期间提议该标志。目前没有已发布的 SDK 会提议标志。
+4. 要停用某个标志，请停止提议它，但只要保留的历史仍可能选择任一路径，就保留两条重放路径。永远不要复用标志 ID。
+
 ## 集群与任务队列可见性 {#fleet-and-task-queue-visibility}
 
 这些路由提供 Worker 集群和队列准入的运维诊断，属于控制平面路由。
