@@ -114,7 +114,9 @@ Le natif lit aussi des paramètres hors du contrat PHP :
   `DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`,
   `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`,
   `DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED` et
-  `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`. Chacun accepte `true`,
+  `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`, et depuis la 3.56.0
+  `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` et
+  `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED`. Chacun accepte `true`,
   `false`, `1` ou `0`. Toute autre valeur, ou un commutateur activé sans les
   commutateurs dont il dépend, empêche le démarrage.
   [Workers Avro JSON et workers stricts JSON uniquement](/docs/polyglot/avro-json-workers/)

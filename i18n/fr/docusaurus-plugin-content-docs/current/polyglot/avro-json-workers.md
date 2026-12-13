@@ -76,10 +76,42 @@ sous `capabilities`, et `avro_json_activity_arguments_v1` et
 découverte. Sa réponse d'inscription est la seule sur laquelle un worker
 s'appuie.
 
-Les commutateurs de signal (`DW_AVRO_JSON_SIGNAL_INPUT_ENABLED` et les
-commutateurs d'exécution sélectionnée et de signal-with-start) admettent l'Avro
-JSON des clients qui envoient des signaux. Ils sont indépendants des
-commutateurs des workers.
+### Entrée client {#client-input}
+
+D'autres commutateurs admettent l'Avro JSON des clients qui envoient des
+signaux, des mises à jour et des messages de flux. Ils sont indépendants des
+commutateurs des workers et les uns des autres.
+
+| Paramètre | Depuis | Route et membre | Membre de découverte |
+| --- | --- | --- | --- |
+| `DW_AVRO_JSON_SIGNAL_INPUT_ENABLED` | 3.53.0 | `input` sur `POST /api/workflows/{id}/signal/{name}` | `avro_json_signal_input_v1` |
+| `DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED` | 3.54.0 | `input` sur `POST /api/workflows/{id}/runs/{runId}/signal/{name}` | `avro_json_selected_run_signal_input_v1` |
+| `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED` | 3.54.0 | `signal_input` sur `POST /api/workflows/{id}/signal-with-start/{name}`. Le `input` de démarrage reste binaire. | `avro_json_signal_with_start_input_v1` |
+| `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` | 3.56.0 | `input` sur `POST /api/workflows/{id}/update/{name}` et `POST /api/workflows/{id}/runs/{runId}/update/{name}` | `avro_json_update_input_v1` |
+| `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED` | 3.56.0 | `input` sur `POST /api/workflows/{id}/message-streams/{stream}/messages` | `avro_json_message_stream_input_v1` |
+
+Chaque membre de découverte apparaît sous `capabilities` uniquement tant que
+son commutateur est activé et que l'authentification est imposée. Sans lui,
+envoyez de l'Avro binaire sur cette route. L'appelant doit s'authentifier comme
+operator ou admin. Le pilote d'authentification `none` reçoit
+`403 avro_json_requires_identity`.
+
+- **Clés.** Les signaux et les mises à jour exigent un `request_id`. Un
+  message de flux est identifié par son `message_id`.
+- **Refus.** Une entrée mal formée, avec des noms en double ou des membres
+  répétés, est refusée avec `422` avant toute écriture.
+- **Nouvelles tentatives.** Les signaux et les mises à jour comparent des
+  valeurs typées : une nouvelle tentative dans l'un ou l'autre encodage, dans
+  n'importe quel ordre de map, renvoie le reçu d'origine. Un message de flux
+  compare les octets binaires canoniques : l'ordre Avro JSON, quel qu'il soit,
+  et le binaire canonique forment le même message, mais un autre ordre de map
+  d'un writer binaire sous le même `message_id` donne
+  `409 message_identity_conflict`.
+- **Signal-with-start.** La clé couvre le nom du signal, les arguments typés
+  du signal et le type de workflow, jamais l'entrée de démarrage. Une nouvelle
+  tentative avec une autre entrée de démarrage renvoie les reçus d'origine, et
+  l'exécution conserve sa première entrée. Utilisez un nouveau `request_id`
+  pour un démarrage différent.
 
 ## Trois conditions {#three-gates}
 
@@ -576,7 +608,7 @@ Le dépôt du Server contient les contrats normatifs :
 - [Mode strict Avro JSON](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-strict-mode.md)
 - [Arguments Avro JSON des interrogations d'activité provisoires](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-activity-poll.md)
 - [Réponses Avro JSON des tâches de workflow](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-workflow-task-responses.md)
-- [Entrée Avro JSON](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-ingress.md), pour les entrées des workers et des signaux
+- [Entrée Avro JSON](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-ingress.md), pour les entrées des workers, des signaux, des mises à jour et des flux
 
 ## Guides associés {#related-guides}
 
