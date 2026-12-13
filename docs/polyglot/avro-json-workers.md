@@ -36,8 +36,9 @@ Native Server 3.55.0 and later serve two kinds of such workers:
   strict worker needs no Avro library at all.
 
 Storage, history, exports and replay stay binary in both cases. The Server
-converts at the HTTP boundary and stores the canonical binary bytes, the same
-bytes an SDK would have written.
+converts at the HTTP boundary and stores the same bytes an SDK would have
+written, with every map in the order its writer sent it. See
+[Map order](#map-order).
 
 ## Switches and capabilities
 
@@ -59,17 +60,20 @@ A worker opts in with flat flags in the `capabilities` array of
 
 | Flag | Meaning |
 | --- | --- |
-| `avro_json_activity_arguments_v1` | Send activity arguments as Avro JSON. Used together with `activity_delivery_release_v1`, the provisional-delivery contract. |
-| `avro_json_workflow_task_responses_v1` | Send workflow-task responses as Avro JSON. |
+| `avro_json_activity_arguments_v2` | Send activity arguments as Avro JSON, with every map in stored order. Used together with `activity_delivery_release_v1`, the provisional-delivery contract. |
+| `avro_json_workflow_task_responses_v2` | Send workflow-task responses as Avro JSON, with every map in stored order. |
+| `avro_json_activity_arguments_v1`, `avro_json_workflow_task_responses_v1` | The same projections, from Servers that predate version 2. |
 | `avro_json_strict_v1` | Never send this worker binary Avro. |
 
 The writes need no flag: with an input switch on, the Server accepts an
 `avro-json` envelope in those members from any authenticated worker. With the
 switch on and authentication enforced, cluster discovery
 (`GET /api/cluster/info`) advertises `avro_json_activity_worker_input_v1` and
-`avro_json_workflow_worker_input_v1` under `capabilities`, and
-`avro_json_activity_arguments_v1` and `avro_json_workflow_task_responses_v1`
-under `worker_protocol.server_capabilities`. Strict mode has no discovery
+`avro_json_workflow_worker_input_v1` under `capabilities`, and the
+`avro_json_activity_arguments` and `avro_json_workflow_task_responses`
+descriptors under `worker_protocol.server_capabilities`. A Server that
+advertises version 2 also advertises version 1, and a worker lists a version
+2 flag only when its descriptor is advertised. Strict mode has no discovery
 member. Its registration reply is the only answer a worker relies on.
 
 ### Client input
@@ -97,13 +101,40 @@ gets `403 avro_json_requires_identity`.
   refused with `422` before anything is written.
 - **Retries.** Signals and updates compare typed values, so a retry in either
   encoding, in any map order, returns the original receipt. A stream message
-  compares the canonical binary bytes: either Avro JSON order and the
-  canonical binary are the same message, but a binary writer's other map
-  order under the same `message_id` is `409 message_identity_conflict`.
+  compares the stored bytes: Avro JSON and binary with the same map order are
+  the same message, but the same map in another order under the same
+  `message_id` is `409 message_identity_conflict`, in either encoding.
 - **Signal-with-start.** The key covers the signal name, the typed signal
   arguments and the workflow type, never the start input. A retry with
   another start input returns the original receipts, and the run keeps its
   first input. Use a new `request_id` for a different start.
+
+## Map order
+
+A map's stored order is the order its writer sent, in either encoding. A
+binary blob is stored as sent. Avro JSON is stored with each map's entries in
+the order of the JSON object's members, at every depth. Every Avro JSON
+response writes each map's members in the order of the stored binary's
+entries.
+
+So a workflow that records a side effect or a local-activity result
+`{"b": 1, "a": 2}` reads `b` first on every replay, through a binary worker
+or an Avro JSON worker. A run can move between the two, in a mixed fleet or
+after a rollback, and its maps keep one order.
+
+- **Reading.** Keep the members in the order received. Python's `json`
+  module and PHP's `json_decode` do. A worker that converts Avro JSON back to
+  binary writes the members in that order and gets the stored bytes back.
+- **Writing.** Send the members in your map's order. Don't sort them.
+- **Version 2.** The `avro_json_workflow_task_responses_v2` and
+  `avro_json_activity_arguments_v2` descriptors are the Server's promise of
+  this order, both ways. Register the version 2 flags when they are
+  advertised. Servers up to Native 3.56.0 wrote Avro JSON input in UTF-8 key
+  order, so on those Servers a worker whose maps keep insertion order should
+  write the values it reads back in process, such as side-effect and
+  local-activity results, as binary.
+- **Retries.** A retry must send its maps in the first request's order:
+  stream messages and workflow-task completions compare the stored bytes.
 
 ## Three gates
 
@@ -128,9 +159,13 @@ The flags a strict registration needs depend on what it runs:
 
 | Registration lists | Flags |
 | --- | --- |
-| Activity types only | `avro_json_strict_v1`, `avro_json_activity_arguments_v1`, `activity_delivery_release_v1` |
-| Workflow types only | `avro_json_strict_v1`, `avro_json_workflow_task_responses_v1` |
+| Activity types only | `avro_json_strict_v1`, `avro_json_activity_arguments_v2` (or `_v1`), `activity_delivery_release_v1` |
+| Workflow types only | `avro_json_strict_v1`, `avro_json_workflow_task_responses_v2` (or `_v1`) |
 | Both | All four, and both strict switches on |
+
+A Server that predates version 2 refuses a strict registration that lists
+only the version 2 flags with `missing_capability`, so the worker never polls
+a Server that may sort its maps.
 
 A strict registration is accepted only when the Server can keep its promise
 for every route that kind of worker uses. Otherwise the Server answers `409`
@@ -329,10 +364,11 @@ An SDK that has opted in does three things:
   advertises it. Their maps are always in sorted key order, so a sorted Avro
   JSON map is the same value. The Rust SDK, which implements provisional
   activity delivery, also registers `avro_json_activity_arguments_v1`. The
-  PHP and Python SDKs keep their maps in insertion order, and the Server
-  sorts map keys when it converts a response. From PHP 3.55.1 and Python
-  2.47.1 they therefore ask for binary responses, until the Server can keep
-  stored map order
+  PHP and Python SDKs keep their maps in insertion order, and Servers up to
+  Native 3.56.0 stored Avro JSON input in sorted key order
+  ([Map order](#map-order)). From PHP 3.55.1 and Python 2.47.1 they therefore
+  ask for binary responses. Servers after 3.56.0 keep the writer's map order
+  and advertise the version 2 descriptors
   ([Server #1794](https://github.com/durable-workflow/server/issues/1794)).
   Every SDK converts any Avro JSON payload it receives back to binary before
   workflow code, replay or history checks see it.

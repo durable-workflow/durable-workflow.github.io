@@ -26,7 +26,7 @@ Native Server 3.55.0 以降は、このような Worker を2種類扱います�
 - **オプトインした Worker** は Avro JSON を要求し、Avro JSON を書き込みます。Server はレスポンスを変換できない場合にバイナリを送るため、この Worker はバイナリ Avro もデコードできる必要があります。
 - **strict Worker** にはバイナリ Avro を一切送りません。Server は Avro JSON を送るか、何も送らずにバイナリを読める Worker のためにタスクを残します。strict Worker は Avro ライブラリをまったく必要としません。
 
-どちらの場合も、ストレージ、履歴、エクスポート、リプレイはバイナリのままです。Server は HTTP の境界で変換し、SDK が書き込んだ場合と同じ正規のバイナリバイト列を保存します。
+どちらの場合も、ストレージ、履歴、エクスポート、リプレイはバイナリのままです。Server は HTTP の境界で変換し、SDK が書き込んだ場合と同じバイト列を、すべてのマップを書き込み側が送った順序のまま保存します。[マップの順序](#map-order)を参照してください。
 
 ## スイッチと機能 {#switches-and-capabilities}
 
@@ -45,11 +45,12 @@ Worker は `POST /api/worker/register` の `capabilities` 配列にフラット�
 
 | フラグ | 意味 |
 | --- | --- |
-| `avro_json_activity_arguments_v1` | アクティビティ引数を Avro JSON で送ります。暫定配信の契約である `activity_delivery_release_v1` と組み合わせて使います。 |
-| `avro_json_workflow_task_responses_v1` | ワークフロータスクのレスポンスを Avro JSON で送ります。 |
+| `avro_json_activity_arguments_v2` | すべてのマップを保存された順序のまま、アクティビティ引数を Avro JSON で送ります。暫定配信の契約である `activity_delivery_release_v1` と組み合わせて使います。 |
+| `avro_json_workflow_task_responses_v2` | すべてのマップを保存された順序のまま、ワークフロータスクのレスポンスを Avro JSON で送ります。 |
+| `avro_json_activity_arguments_v1`, `avro_json_workflow_task_responses_v1` | 同じ投影で、バージョン2より前の Server 向けです。 |
 | `avro_json_strict_v1` | この Worker にバイナリ Avro を一切送りません。 |
 
-書き込み側にフラグは不要です。入力スイッチがオンなら、Server は認証済みのどの Worker からも、該当するメンバーの `avro-json` エンベロープを受け付けます。スイッチがオンで認証が必須のとき、クラスターのディスカバリー（`GET /api/cluster/info`）は `capabilities` に `avro_json_activity_worker_input_v1` と `avro_json_workflow_worker_input_v1` を、`worker_protocol.server_capabilities` に `avro_json_activity_arguments_v1` と `avro_json_workflow_task_responses_v1` を広告します。strict モードにはディスカバリーのメンバーがありません。Worker が頼りにする応答は登録の応答だけです。
+書き込み側にフラグは不要です。入力スイッチがオンなら、Server は認証済みのどの Worker からも、該当するメンバーの `avro-json` エンベロープを受け付けます。スイッチがオンで認証が必須のとき、クラスターのディスカバリー（`GET /api/cluster/info`）は `capabilities` に `avro_json_activity_worker_input_v1` と `avro_json_workflow_worker_input_v1` を、`worker_protocol.server_capabilities` に `avro_json_activity_arguments` と `avro_json_workflow_task_responses` のディスクリプターを広告します。バージョン2を広告する Server はバージョン1も広告し、Worker がバージョン2のフラグを列挙するのは、そのディスクリプターが広告されている場合だけです。strict モードにはディスカバリーのメンバーがありません。Worker が頼りにする応答は登録の応答だけです。
 
 ### クライアントの入力 {#client-input}
 
@@ -67,8 +68,19 @@ Worker は `POST /api/worker/register` の `capabilities` 配列にフラット�
 
 - **キー。** シグナルとアップデートには `request_id` が必要です。ストリームメッセージは `message_id` をキーとします。
 - **拒否。** 不正な入力、名前の重複、メンバーの繰り返しがある入力は、何も書き込まれる前に `422` で拒否されます。
-- **再試行。** シグナルとアップデートは型付きの値を比較するため、どちらのエンコーディングでも、マップの順序が違っても、再試行すると最初の受領記録が返ります。ストリームメッセージは正規のバイナリのバイト列を比較します。Avro JSON ではどの順序でも、正規のバイナリと同じメッセージとして扱われますが、バイナリの書き込み側が同じ `message_id` で別のマップ順序を送ると `409 message_identity_conflict` になります。
+- **再試行。** シグナルとアップデートは型付きの値を比較するため、どちらのエンコーディングでも、マップの順序が違っても、再試行すると最初の受領記録が返ります。ストリームメッセージは保存されたバイト列を比較します。マップの順序が同じ Avro JSON とバイナリは同じメッセージとして扱われますが、同じ `message_id` で同じマップを別の順序で送ると、どちらのエンコーディングでも `409 message_identity_conflict` になります。
 - **Signal-with-start。** キーの対象は、シグナル名、型付きのシグナル引数、ワークフロー型であり、開始時の入力は含まれません。別の開始入力で再試行しても最初の受領記録が返り、実行は最初の入力を保持します。別の開始にするには、新しい `request_id` を使ってください。
+
+## マップの順序 {#map-order}
+
+マップの保存順序は、どちらのエンコーディングでも、書き込み側が送った順序です。バイナリのブロブは送られたとおりに保存されます。Avro JSON は、すべての階層で、各マップのエントリを JSON オブジェクトのメンバーの順序で保存します。Avro JSON のレスポンスはすべて、各マップのメンバーを、保存されたバイナリのエントリの順序で書き込みます。
+
+そのため、サイドエフェクトやローカルアクティビティの結果として `{"b": 1, "a": 2}` を記録するワークフローは、バイナリ Worker と Avro JSON Worker のどちらを通しても、リプレイのたびに `b` を先に読みます。混在したフリートやロールバックの後で、実行が両者のあいだを移っても、マップの順序は1つのまま保たれます。
+
+- **読み取り。** メンバーは受け取った順序のまま保持してください。Python の `json` モジュールと PHP の `json_decode` はそうなっています。Avro JSON をバイナリに戻す Worker は、その順序でメンバーを書き込めば、保存されたバイト列がそのまま得られます。
+- **書き込み。** メンバーはマップの順序のまま送ってください。ソートしないでください。
+- **バージョン2。** `avro_json_workflow_task_responses_v2` と `avro_json_activity_arguments_v2` のディスクリプターは、この順序を双方向で守るという Server の約束です。広告されている場合は、バージョン2のフラグを登録してください。Native 3.56.0 までの Server は Avro JSON の入力を UTF-8 のキー順で書き込んでいたため、そうした Server では、マップが挿入順を保つ Worker は、サイドエフェクトやローカルアクティビティの結果のように、読み戻す値をプロセス内で書き込む場合、バイナリで書き込んでください。
+- **再試行。** 再試行では、最初のリクエストと同じ順序でマップを送る必要があります。ストリームメッセージとワークフロータスクの完了は、保存されたバイト列を比較します。
 
 ## 3つの条件 {#three-gates}
 
@@ -86,9 +98,11 @@ strict な登録に必要なフラグは、何を実行するかで決まりま�
 
 | 登録に含めるもの | フラグ |
 | --- | --- |
-| アクティビティ型のみ | `avro_json_strict_v1`, `avro_json_activity_arguments_v1`, `activity_delivery_release_v1` |
-| ワークフロー型のみ | `avro_json_strict_v1`, `avro_json_workflow_task_responses_v1` |
+| アクティビティ型のみ | `avro_json_strict_v1`, `avro_json_activity_arguments_v2`（または `_v1`）, `activity_delivery_release_v1` |
+| ワークフロー型のみ | `avro_json_strict_v1`, `avro_json_workflow_task_responses_v2`（または `_v1`） |
 | 両方 | 4つすべて。両方の strict スイッチもオン |
+
+バージョン2より前の Server は、バージョン2のフラグだけを列挙した strict な登録を `missing_capability` で拒否します。そのため Worker は、マップをソートするかもしれない Server をポーリングすることがありません。
 
 Server が strict な登録を受け付けるのは、その種類の Worker が使うすべてのルートで約束を守れる場合だけです。守れない場合、Server は `reason: "avro_json_strict_unavailable"` 付きの `409` で応答し、登録を書き込まず、`detail` に該当する条件を示します。
 
@@ -192,7 +206,7 @@ PHP 3.55.0 と Python 2.47.0 にもこのオプションはありますが、ワ
 オプトインした SDK は、次の3つを行います。
 
 - **ディスカバリーを読みます。** Avro JSON を送るのは、メンバーが広告されているルートだけです。`request_id` 付きのシグナルとアップデート、signal-with-start の `signal_input`、ストリームメッセージの追加、Worker の書き込みが該当します。開始時の入力とクエリの引数にはスイッチがないため、バイナリのままです。保護されたペイロードと外部参照は変換しません。PHP と Python の SDK は、副作用とローカルアクティビティの結果もバイナリのままにします。ワークフローのコードが、それらの値を独自のキー順ですでに読み取っているためです。
-- **マップの順序が問題にならない場合に Avro JSON のレスポンスを要求します。** Go と Rust の SDK は、Server が `avro_json_workflow_task_responses_v1` を広告していればそれを登録します。これらの SDK のマップは常にキー順にソートされているため、ソートされた Avro JSON のマップは同じ値になります。暫定的なアクティビティ配信を実装している Rust SDK は、`avro_json_activity_arguments_v1` も登録します。PHP と Python の SDK はマップを挿入順に保持し、Server はレスポンスを変換するときにマップのキーをソートします。そのため PHP 3.55.1 と Python 2.47.1 以降、これらの SDK は、Server が保存されたマップの順序を保てるようになるまでバイナリのレスポンスを要求します（[Server #1794](https://github.com/durable-workflow/server/issues/1794)）。どの SDK も、受け取った Avro JSON のペイロードを、ワークフローのコード、リプレイ、履歴のチェックが参照する前にバイナリへ戻します。
+- **マップの順序が問題にならない場合に Avro JSON のレスポンスを要求します。** Go と Rust の SDK は、Server が `avro_json_workflow_task_responses_v1` を広告していればそれを登録します。これらの SDK のマップは常にキー順にソートされているため、ソートされた Avro JSON のマップは同じ値になります。暫定的なアクティビティ配信を実装している Rust SDK は、`avro_json_activity_arguments_v1` も登録します。PHP と Python の SDK はマップを挿入順に保持し、Native 3.56.0 までの Server は Avro JSON の入力をソートされたキー順で保存していました（[マップの順序](#map-order)）。そのため PHP 3.55.1 と Python 2.47.1 以降、これらの SDK はバイナリのレスポンスを要求します。3.56.0 より後の Server は書き込み側のマップの順序を保ち、バージョン2のディスクリプターを広告します（[Server #1794](https://github.com/durable-workflow/server/issues/1794)）。どの SDK も、受け取った Avro JSON のペイロードを、ワークフローのコード、リプレイ、履歴のチェックが参照する前にバイナリへ戻します。
 - **自分でバイナリにフォールバックします。** ペイロードをローカルで変換できない場合、SDK はバイナリを送ります。ローリングデプロイ中にまだスイッチがオフのノードなどから、Server が `unsupported_payload_codec` 付きの `422` を返した場合、SDK は同じリクエストを同じキーまたはリースのまま、バイナリで1回だけ再送します。その `422` は何も書き込んでいないため、再送が最初の書き込みになります。その後、そのルートは SDK がディスカバリーを読み直すまでバイナリのままです。
 
 SDK の Worker はオプトインした Worker であり、strict Worker にはなりません。バイナリのコーデックを保持しているため、Server のバイナリへのフォールバックが常に届きます。strict モードは、次の例のような Avro ライブラリのない Worker のためのものです。

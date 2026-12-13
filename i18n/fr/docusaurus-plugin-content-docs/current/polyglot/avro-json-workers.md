@@ -38,8 +38,9 @@ de ce type :
   binaire. Un worker strict n'a besoin d'aucune bibliothèque Avro.
 
 Le stockage, l'historique, les exports et la relecture restent binaires dans
-les deux cas. Le Server convertit à la frontière HTTP et stocke les octets
-binaires canoniques, ceux-là mêmes qu'un SDK aurait écrits.
+les deux cas. Le Server convertit à la frontière HTTP et stocke les mêmes octets
+que ceux qu'un SDK aurait écrits, avec chaque map dans l'ordre où son writer l'a
+envoyée. Voir [Ordre des maps](#map-order).
 
 ## Commutateurs et capacités {#switches-and-capabilities}
 
@@ -62,8 +63,9 @@ Un worker s'inscrit à ce mode avec des indicateurs simples dans le tableau
 
 | Indicateur | Signification |
 | --- | --- |
-| `avro_json_activity_arguments_v1` | Envoyer les arguments d'activité en Avro JSON. S'utilise avec `activity_delivery_release_v1`, le contrat de livraison provisoire. |
-| `avro_json_workflow_task_responses_v1` | Envoyer les réponses des tâches de workflow en Avro JSON. |
+| `avro_json_activity_arguments_v2` | Envoyer les arguments d'activité en Avro JSON, avec chaque map dans l'ordre stocké. S'utilise avec `activity_delivery_release_v1`, le contrat de livraison provisoire. |
+| `avro_json_workflow_task_responses_v2` | Envoyer les réponses des tâches de workflow en Avro JSON, avec chaque map dans l'ordre stocké. |
+| `avro_json_activity_arguments_v1`, `avro_json_workflow_task_responses_v1` | Les mêmes projections, venant de Servers antérieurs à la version 2. |
 | `avro_json_strict_v1` | Ne jamais envoyer d'Avro binaire à ce worker. |
 
 Les écritures n'ont besoin d'aucun indicateur : avec un commutateur d'entrée
@@ -71,11 +73,12 @@ activé, le Server accepte une enveloppe `avro-json` dans ces membres de la part
 de tout worker authentifié. Avec le commutateur activé et l'authentification
 imposée, la découverte du cluster (`GET /api/cluster/info`) annonce
 `avro_json_activity_worker_input_v1` et `avro_json_workflow_worker_input_v1`
-sous `capabilities`, et `avro_json_activity_arguments_v1` et
-`avro_json_workflow_task_responses_v1` sous
-`worker_protocol.server_capabilities`. Le mode strict n'a aucun membre de
-découverte. Sa réponse d'inscription est la seule sur laquelle un worker
-s'appuie.
+sous `capabilities`, et les descripteurs `avro_json_activity_arguments` et
+`avro_json_workflow_task_responses` sous `worker_protocol.server_capabilities`.
+Un Server qui annonce la version 2 annonce aussi la version 1, et un worker ne
+liste un indicateur de la version 2 que lorsque son descripteur est annoncé. Le
+mode strict n'a aucun membre de découverte. Sa réponse d'inscription est la
+seule sur laquelle un worker s'appuie.
 
 ### Entrée client {#client-input}
 
@@ -104,15 +107,45 @@ operator ou admin. Le pilote d'authentification `none` reçoit
 - **Nouvelles tentatives.** Les signaux et les mises à jour comparent des
   valeurs typées : une nouvelle tentative dans l'un ou l'autre encodage, dans
   n'importe quel ordre de map, renvoie le reçu d'origine. Un message de flux
-  compare les octets binaires canoniques : l'ordre Avro JSON, quel qu'il soit,
-  et le binaire canonique forment le même message, mais un autre ordre de map
-  d'un writer binaire sous le même `message_id` donne
-  `409 message_identity_conflict`.
+  compare les octets stockés : l'Avro JSON et le binaire avec le même ordre de
+  map forment le même message, mais la même map dans un autre ordre sous le même
+  `message_id` donne `409 message_identity_conflict`, dans l'un ou l'autre
+  encodage.
 - **Signal-with-start.** La clé couvre le nom du signal, les arguments typés
   du signal et le type de workflow, jamais l'entrée de démarrage. Une nouvelle
   tentative avec une autre entrée de démarrage renvoie les reçus d'origine, et
   l'exécution conserve sa première entrée. Utilisez un nouveau `request_id`
   pour un démarrage différent.
+
+## Ordre des maps {#map-order}
+
+L'ordre stocké d'une map est l'ordre dans lequel son writer l'a envoyée, dans
+l'un ou l'autre encodage. Un blob binaire est stocké tel qu'il a été envoyé.
+L'Avro JSON est stocké avec les entrées de chaque map dans l'ordre des membres
+de l'objet JSON, à toute profondeur. Chaque réponse Avro JSON écrit les membres
+de chaque map dans l'ordre des entrées du binaire stocké.
+
+Ainsi, un workflow qui enregistre un effet de bord ou un résultat d'activité
+locale `{"b": 1, "a": 2}` lit `b` en premier à chaque relecture, par un worker
+binaire comme par un worker Avro JSON. Une exécution peut passer de l'un à
+l'autre, dans une flotte mixte ou après un retour arrière, et ses maps gardent
+un seul ordre.
+
+- **Lecture.** Gardez les membres dans l'ordre reçu. Le module `json` de Python
+  et `json_decode` de PHP le font. Un worker qui reconvertit l'Avro JSON en
+  binaire écrit les membres dans cet ordre et retrouve les octets stockés.
+- **Écriture.** Envoyez les membres dans l'ordre de votre map. Ne les triez
+  pas.
+- **Version 2.** Les descripteurs `avro_json_workflow_task_responses_v2` et
+  `avro_json_activity_arguments_v2` sont la promesse du Server pour cet ordre,
+  dans les deux sens. Inscrivez les indicateurs de la version 2 lorsqu'ils sont
+  annoncés. Les Servers jusqu'à Native 3.56.0 écrivaient l'entrée Avro JSON dans
+  l'ordre des clés UTF-8 ; sur ces Servers, un worker dont les maps gardent
+  l'ordre d'insertion doit donc écrire en binaire les valeurs qu'il relit en
+  mémoire, comme les résultats d'effets de bord et d'activités locales.
+- **Nouvelles tentatives.** Une nouvelle tentative doit envoyer ses maps dans
+  l'ordre de la première requête : les messages de flux et les complétions de
+  tâches de workflow comparent les octets stockés.
 
 ## Trois conditions {#three-gates}
 
@@ -138,9 +171,13 @@ exécute :
 
 | L'inscription liste | Indicateurs |
 | --- | --- |
-| Des types d'activité uniquement | `avro_json_strict_v1`, `avro_json_activity_arguments_v1`, `activity_delivery_release_v1` |
-| Des types de workflow uniquement | `avro_json_strict_v1`, `avro_json_workflow_task_responses_v1` |
+| Des types d'activité uniquement | `avro_json_strict_v1`, `avro_json_activity_arguments_v2` (ou `_v1`), `activity_delivery_release_v1` |
+| Des types de workflow uniquement | `avro_json_strict_v1`, `avro_json_workflow_task_responses_v2` (ou `_v1`) |
 | Les deux | Les quatre, et les deux commutateurs stricts activés |
+
+Un Server antérieur à la version 2 refuse avec `missing_capability` une
+inscription stricte qui ne liste que les indicateurs de la version 2, de sorte
+que le worker n'interroge jamais un Server susceptible de trier ses maps.
 
 Une inscription stricte n'est acceptée que si le Server peut tenir sa promesse
 sur chaque route qu'utilise ce type de worker. Sinon, le Server répond `409`
@@ -362,10 +399,11 @@ Un SDK qui a opté pour l'Avro JSON fait trois choses :
   clé : une map Avro JSON triée est donc la même valeur. Le SDK Rust, qui
   implémente la livraison provisoire d'activités, déclare aussi
   `avro_json_activity_arguments_v1`. Les SDK PHP et Python gardent leurs maps
-  dans l'ordre d'insertion, et le Server trie les clés des maps quand il
-  convertit une réponse. À partir de PHP 3.55.1 et Python 2.47.1, ils demandent
-  donc des réponses binaires, jusqu'à ce que le Server sache conserver l'ordre
-  des maps stockées
+  dans l'ordre d'insertion, et les Servers jusqu'à Native 3.56.0 stockaient
+  l'entrée Avro JSON dans l'ordre trié des clés ([Ordre des maps](#map-order)).
+  À partir de PHP 3.55.1 et Python 2.47.1, ils demandent donc des réponses
+  binaires. Les Servers après 3.56.0 conservent l'ordre des maps de leur writer
+  et annoncent les descripteurs de la version 2
   ([Server #1794](https://github.com/durable-workflow/server/issues/1794)).
   Chaque SDK reconvertit en binaire toute charge utile Avro JSON qu'il reçoit,
   avant que le code du workflow, la relecture ou les vérifications d'historique

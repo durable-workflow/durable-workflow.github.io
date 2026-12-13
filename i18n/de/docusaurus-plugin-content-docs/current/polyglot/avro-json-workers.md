@@ -36,8 +36,9 @@ Native Server 3.55.0 und neuer bedienen zwei Arten solcher Worker:
   Daten liest. Ein strikter Worker braucht überhaupt keine Avro-Bibliothek.
 
 Speicherung, Historie, Exporte und Replay bleiben in beiden Fällen binär. Der
-Server wandelt an der HTTP-Grenze um und speichert die kanonischen binären
-Bytes, also dieselben Bytes, die ein SDK geschrieben hätte.
+Server wandelt an der HTTP-Grenze um und speichert dieselben Bytes, die ein SDK
+geschrieben hätte, wobei jede Map in der Reihenfolge steht, in der ihr Writer
+sie gesendet hat. Siehe [Map-Reihenfolge](#map-order).
 
 ## Schalter und Fähigkeiten {#switches-and-capabilities}
 
@@ -60,8 +61,9 @@ Ein Worker meldet sich mit flachen Flags im Array `capabilities` von
 
 | Flag | Bedeutung |
 | --- | --- |
-| `avro_json_activity_arguments_v1` | Aktivitätsargumente als Avro JSON senden. Wird zusammen mit `activity_delivery_release_v1` verwendet, dem Vertrag für vorläufige Zustellung. |
-| `avro_json_workflow_task_responses_v1` | Workflow-Task-Antworten als Avro JSON senden. |
+| `avro_json_activity_arguments_v2` | Aktivitätsargumente als Avro JSON senden, mit jeder Map in der gespeicherten Reihenfolge. Wird zusammen mit `activity_delivery_release_v1` verwendet, dem Vertrag für vorläufige Zustellung. |
+| `avro_json_workflow_task_responses_v2` | Workflow-Task-Antworten als Avro JSON senden, mit jeder Map in der gespeicherten Reihenfolge. |
+| `avro_json_activity_arguments_v1`, `avro_json_workflow_task_responses_v1` | Dieselben Projektionen von Servern, die älter als Version 2 sind. |
 | `avro_json_strict_v1` | Diesem Worker nie binäres Avro senden. |
 
 Für das Schreiben ist kein Flag nötig: Ist ein Eingabeschalter eingeschaltet,
@@ -69,11 +71,12 @@ akzeptiert der Server in diesen Feldern eine `avro-json`-Envelope von jedem
 authentifizierten Worker. Bei eingeschaltetem Schalter und erzwungener
 Authentifizierung meldet die Cluster-Erkennung (`GET /api/cluster/info`)
 `avro_json_activity_worker_input_v1` und `avro_json_workflow_worker_input_v1`
-unter `capabilities` sowie `avro_json_activity_arguments_v1` und
-`avro_json_workflow_task_responses_v1` unter
-`worker_protocol.server_capabilities`. Der strikte Modus hat kein Feld in der
-Erkennung. Seine Registrierungsantwort ist die einzige Antwort, auf die sich ein
-Worker verlässt.
+unter `capabilities` sowie die Deskriptoren `avro_json_activity_arguments` und
+`avro_json_workflow_task_responses` unter `worker_protocol.server_capabilities`.
+Ein Server, der Version 2 meldet, meldet auch Version 1, und ein Worker führt
+ein Flag der Version 2 nur auf, wenn sein Deskriptor gemeldet wird. Der strikte
+Modus hat kein Feld in der Erkennung. Seine Registrierungsantwort ist die
+einzige Antwort, auf die sich ein Worker verlässt.
 
 ### Client-Eingaben {#client-input}
 
@@ -100,15 +103,47 @@ authentifizieren. Der Auth-Treiber `none` erhält `403 avro_json_requires_identi
   werden mit `422` abgelehnt, bevor etwas geschrieben wird.
 - **Wiederholungen.** Signale und Updates vergleichen typisierte Werte; eine
   Wiederholung in beiden Kodierungen und mit beliebiger Map-Reihenfolge liefert
-  die ursprüngliche Quittung. Eine Stream-Nachricht vergleicht die kanonischen
-  Binärbytes: Jede Avro-JSON-Reihenfolge und die kanonische Binärform sind
-  dieselbe Nachricht, aber eine andere Map-Reihenfolge eines binären Writers
-  unter derselben `message_id` ergibt `409 message_identity_conflict`.
+  die ursprüngliche Quittung. Eine Stream-Nachricht vergleicht die gespeicherten
+  Bytes: Avro JSON und Binärdaten mit derselben Map-Reihenfolge sind dieselbe
+  Nachricht, aber dieselbe Map in anderer Reihenfolge unter derselben
+  `message_id` ergibt in beiden Kodierungen `409 message_identity_conflict`.
 - **Signal-with-Start.** Der Schlüssel umfasst den Signalnamen, die typisierten
   Signalargumente und den Workflow-Typ, nie die Start-Eingabe. Eine
   Wiederholung mit anderer Start-Eingabe liefert die ursprünglichen Quittungen,
   und der Lauf behält seine erste Eingabe. Verwenden Sie für einen anderen
   Start eine neue `request_id`.
+
+## Map-Reihenfolge {#map-order}
+
+Die gespeicherte Reihenfolge einer Map ist die Reihenfolge, in der ihr Writer
+sie gesendet hat, in beiden Kodierungen. Ein binärer Blob wird so gespeichert,
+wie er gesendet wurde. Avro JSON wird mit den Einträgen jeder Map in der
+Reihenfolge der Member des JSON-Objekts gespeichert, in jeder Tiefe. Jede
+Avro-JSON-Antwort schreibt die Member jeder Map in der Reihenfolge der Einträge
+des gespeicherten Binärs.
+
+Ein Workflow, der ein Side-Effect- oder Local-Activity-Ergebnis
+`{"b": 1, "a": 2}` aufzeichnet, liest daher bei jedem Replay zuerst `b`, über
+einen binären Worker wie über einen Avro-JSON-Worker. Ein Run kann zwischen
+beiden wechseln, in einer gemischten Flotte oder nach einem Rollback, und seine
+Maps behalten eine Reihenfolge.
+
+- **Lesen.** Behalten Sie die Member in der empfangenen Reihenfolge. Das
+  `json`-Modul von Python und `json_decode` von PHP tun das. Ein Worker, der
+  Avro JSON zurück in Binärdaten umwandelt, schreibt die Member in dieser
+  Reihenfolge und erhält die gespeicherten Bytes zurück.
+- **Schreiben.** Senden Sie die Member in der Reihenfolge Ihrer Map. Sortieren
+  Sie sie nicht.
+- **Version 2.** Die Deskriptoren `avro_json_workflow_task_responses_v2` und
+  `avro_json_activity_arguments_v2` sind die Zusage des Servers für diese
+  Reihenfolge, in beide Richtungen. Registrieren Sie die Flags der Version 2,
+  wenn sie gemeldet werden. Server bis Native 3.56.0 schrieben Avro-JSON-Eingaben
+  in der UTF-8-Schlüsselreihenfolge. Auf diesen Servern sollte ein Worker, dessen
+  Maps die Einfügereihenfolge behalten, die Werte, die er im Prozess zurückliest,
+  etwa Side-Effect- und Local-Activity-Ergebnisse, als Binärdaten schreiben.
+- **Wiederholungen.** Eine Wiederholung muss ihre Maps in der Reihenfolge der
+  ersten Anfrage senden: Stream-Nachrichten und Abschlüsse von Workflow-Tasks
+  vergleichen die gespeicherten Bytes.
 
 ## Drei Bedingungen {#three-gates}
 
@@ -135,9 +170,13 @@ ausführt:
 
 | Registrierung nennt | Flags |
 | --- | --- |
-| Nur Aktivitätstypen | `avro_json_strict_v1`, `avro_json_activity_arguments_v1`, `activity_delivery_release_v1` |
-| Nur Workflow-Typen | `avro_json_strict_v1`, `avro_json_workflow_task_responses_v1` |
+| Nur Aktivitätstypen | `avro_json_strict_v1`, `avro_json_activity_arguments_v2` (oder `_v1`), `activity_delivery_release_v1` |
+| Nur Workflow-Typen | `avro_json_strict_v1`, `avro_json_workflow_task_responses_v2` (oder `_v1`) |
 | Beide | Alle vier, und beide strikten Schalter eingeschaltet |
+
+Ein Server, der älter als Version 2 ist, lehnt eine strikte Registrierung, die
+nur die Flags der Version 2 aufführt, mit `missing_capability` ab, sodass der
+Worker nie einen Server abfragt, der seine Maps möglicherweise sortiert.
 
 Eine strikte Registrierung wird nur angenommen, wenn der Server seine Zusage für
 jede Route halten kann, die diese Art von Worker verwendet. Andernfalls
@@ -357,10 +396,11 @@ Ein SDK mit Opt-in tut drei Dinge:
   ist eine sortierte Avro-JSON-Map derselbe Wert. Das Rust-SDK, das die
   vorläufige Aktivitätszustellung implementiert, registriert außerdem
   `avro_json_activity_arguments_v1`. Die SDKs für PHP und Python halten ihre
-  Maps in Einfügereihenfolge, und der Server sortiert Map-Schlüssel, wenn er
-  eine Antwort umwandelt. Ab PHP 3.55.1 und Python 2.47.1 fordern sie daher
-  binäre Antworten an, bis der Server die gespeicherte Map-Reihenfolge erhalten
-  kann
+  Maps in Einfügereihenfolge, und Server bis Native 3.56.0 speicherten
+  Avro-JSON-Eingaben in sortierter Schlüsselreihenfolge
+  ([Map-Reihenfolge](#map-order)). Ab PHP 3.55.1 und Python 2.47.1 fordern sie
+  daher binäre Antworten an. Server nach 3.56.0 behalten die Map-Reihenfolge
+  ihres Writers bei und melden die Deskriptoren der Version 2
   ([Server #1794](https://github.com/durable-workflow/server/issues/1794)).
   Jedes SDK wandelt jede empfangene Avro-JSON-Nutzlast zurück in binäre Daten,
   bevor Workflow-Code, Replay oder Historienprüfungen sie sehen.

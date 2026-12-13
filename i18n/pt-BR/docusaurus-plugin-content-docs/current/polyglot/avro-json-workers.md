@@ -36,8 +36,9 @@ O Server nativo 3.55.0 e posteriores atendem dois tipos desses workers:
   worker estrito não precisa de nenhuma biblioteca Avro.
 
 Armazenamento, histórico, exportações e replay continuam em binário nos dois
-casos. O Server converte no limite HTTP e armazena os bytes binários canônicos,
-os mesmos bytes que um SDK teria escrito.
+casos. O Server converte no limite HTTP e armazena os mesmos bytes que um SDK teria
+escrito, com todo mapa na ordem em que seu writer o enviou. Veja
+[Ordem dos mapas](#map-order).
 
 ## Chaves e capacidades {#switches-and-capabilities}
 
@@ -59,17 +60,20 @@ Um worker adere com flags simples no array `capabilities` de
 
 | Flag | Significado |
 | --- | --- |
-| `avro_json_activity_arguments_v1` | Enviar argumentos de atividade como Avro JSON. Usada junto com `activity_delivery_release_v1`, o contrato de entrega provisória. |
-| `avro_json_workflow_task_responses_v1` | Enviar respostas de tarefas de workflow como Avro JSON. |
+| `avro_json_activity_arguments_v2` | Enviar argumentos de atividade como Avro JSON, com todo mapa na ordem armazenada. Usada junto com `activity_delivery_release_v1`, o contrato de entrega provisória. |
+| `avro_json_workflow_task_responses_v2` | Enviar respostas de tarefas de workflow como Avro JSON, com todo mapa na ordem armazenada. |
+| `avro_json_activity_arguments_v1`, `avro_json_workflow_task_responses_v1` | As mesmas projeções, de Servers anteriores à versão 2. |
 | `avro_json_strict_v1` | Nunca enviar Avro binário a este worker. |
 
 As escritas não precisam de flag: com uma chave de entrada ativada, o Server
 aceita um envelope `avro-json` nesses membros vindo de qualquer worker
 autenticado. Com a chave ativada e a autenticação exigida, a descoberta do
 cluster (`GET /api/cluster/info`) anuncia `avro_json_activity_worker_input_v1`
-e `avro_json_workflow_worker_input_v1` em `capabilities`, e
-`avro_json_activity_arguments_v1` e `avro_json_workflow_task_responses_v1` em
-`worker_protocol.server_capabilities`. O modo estrito não tem membro de
+e `avro_json_workflow_worker_input_v1` em `capabilities`, e os
+descritores `avro_json_activity_arguments` e `avro_json_workflow_task_responses`
+em `worker_protocol.server_capabilities`. Um Server que anuncia a versão 2
+também anuncia a versão 1, e um worker lista uma flag da versão 2 somente
+quando o descritor dela é anunciado. O modo estrito não tem membro de
 descoberta. A resposta de registro é a única resposta em que um worker se
 baseia.
 
@@ -97,14 +101,44 @@ de autenticação `none` recebe `403 avro_json_requires_identity`.
   repetidos são recusadas com `422` antes que algo seja gravado.
 - **Repetições.** Sinais e atualizações comparam valores tipados, então uma
   repetição em qualquer codificação, com os mapas em qualquer ordem, devolve o
-  recibo original. Uma mensagem de stream compara os bytes binários
-  canônicos: qualquer ordem do Avro JSON e o binário canônico são a mesma
-  mensagem, mas outra ordem de mapa de um writer binário sob o mesmo
-  `message_id` resulta em `409 message_identity_conflict`.
+  recibo original. Uma mensagem de stream compara os bytes
+  armazenados: Avro JSON e binário com a mesma ordem de mapa são a mesma
+  mensagem, mas o mesmo mapa em outra ordem sob o mesmo `message_id` resulta
+  em `409 message_identity_conflict`, em qualquer codificação.
 - **Sinal com início.** A chave abrange o nome do sinal, os argumentos tipados
   do sinal e o tipo de workflow, nunca a entrada de início. Uma repetição com
   outra entrada de início devolve os recibos originais, e a execução mantém
   sua primeira entrada. Use um novo `request_id` para um início diferente.
+
+## Ordem dos mapas {#map-order}
+
+A ordem armazenada de um mapa é a ordem em que seu writer o enviou, em
+qualquer codificação. Um blob binário é armazenado como foi enviado. O Avro
+JSON é armazenado com as entradas de cada mapa na ordem dos membros do objeto
+JSON, em todos os níveis. Toda resposta em Avro JSON escreve os membros de cada
+mapa na ordem das entradas do binário armazenado.
+
+Assim, um workflow que registra um efeito colateral ou o resultado de uma
+atividade local `{"b": 1, "a": 2}` lê `b` primeiro em todo replay, por um
+worker binário ou por um worker Avro JSON. Uma execução pode passar de um para
+o outro, em uma frota mista ou após uma reversão, e seus mapas mantêm uma
+única ordem.
+
+- **Leitura.** Mantenha os membros na ordem recebida. O módulo `json` do
+  Python e o `json_decode` do PHP fazem isso. Um worker que converte Avro JSON
+  de volta para binário escreve os membros nessa ordem e recupera os bytes
+  armazenados.
+- **Escrita.** Envie os membros na ordem do seu mapa. Não os ordene.
+- **Versão 2.** Os descritores `avro_json_workflow_task_responses_v2` e
+  `avro_json_activity_arguments_v2` são a promessa do Server de manter essa
+  ordem, nos dois sentidos. Registre as flags da versão 2 quando elas forem
+  anunciadas. Servers até o Native 3.56.0 escreviam a entrada Avro JSON na
+  ordem de chaves UTF-8, então, nesses Servers, um worker cujos mapas mantêm a
+  ordem de inserção deve escrever como binário os valores que lê de volta em
+  processo, como resultados de efeito colateral e de atividade local.
+- **Repetições.** Uma repetição deve enviar seus mapas na ordem da primeira
+  requisição: mensagens de stream e conclusões de tarefas de workflow comparam
+  os bytes armazenados.
 
 ## Três condições {#three-gates}
 
@@ -129,9 +163,13 @@ As flags de que um registro estrito precisa dependem do que ele executa:
 
 | O registro lista | Flags |
 | --- | --- |
-| Apenas tipos de atividade | `avro_json_strict_v1`, `avro_json_activity_arguments_v1`, `activity_delivery_release_v1` |
-| Apenas tipos de workflow | `avro_json_strict_v1`, `avro_json_workflow_task_responses_v1` |
+| Apenas tipos de atividade | `avro_json_strict_v1`, `avro_json_activity_arguments_v2` (ou `_v1`), `activity_delivery_release_v1` |
+| Apenas tipos de workflow | `avro_json_strict_v1`, `avro_json_workflow_task_responses_v2` (ou `_v1`) |
 | Ambos | As quatro, e as duas chaves estritas ativadas |
+
+Um Server anterior à versão 2 recusa com `missing_capability` um registro
+estrito que lista apenas as flags da versão 2, então o worker nunca faz poll
+em um Server que possa ordenar seus mapas.
 
 Um registro estrito só é aceito quando o Server consegue cumprir sua promessa
 em toda rota que esse tipo de worker usa. Caso contrário, o Server responde
@@ -340,10 +378,11 @@ Um SDK com adesão faz três coisas:
   anuncia. Os mapas deles estão sempre ordenados por chave, então um mapa Avro
   JSON ordenado é o mesmo valor. O SDK de Rust, que implementa a entrega
   provisória de atividades, também registra `avro_json_activity_arguments_v1`.
-  Os SDKs de PHP e Python mantêm seus mapas na ordem de inserção, e o Server
-  ordena as chaves dos mapas ao converter uma resposta. Por isso, a partir do
-  PHP 3.55.1 e do Python 2.47.1, eles pedem respostas binárias, até que o
-  Server consiga preservar a ordem armazenada dos mapas
+  Os SDKs de PHP e Python mantêm seus mapas na ordem de inserção, e Servers até
+  o Native 3.56.0 armazenavam a entrada Avro JSON na ordem de chaves ordenada
+  ([Ordem dos mapas](#map-order)). Por isso, a partir do PHP 3.55.1 e do Python
+  2.47.1, eles pedem respostas binárias. Servers depois do 3.56.0 mantêm a ordem
+  dos mapas de quem escreve e anunciam os descritores da versão 2
   ([Server #1794](https://github.com/durable-workflow/server/issues/1794)).
   Todo SDK converte de volta para binário qualquer payload Avro JSON que
   recebe, antes que o código do workflow, o replay ou as verificações de
