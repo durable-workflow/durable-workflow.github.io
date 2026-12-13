@@ -16,6 +16,10 @@ description: Опублікуйте сервісну операцію та до�
 | Python SDK | `yield context.call_nexus_service(...)` | Ключовий аргумент `target_namespace='billing'` |
 | Rust SDK | Авторські очікування Nexus не опубліковані | Відстежуються у [Rust SDK #86](https://github.com/durable-workflow/sdk-rust/issues/86). Призупинена чернетка не є підтримкою встановленого пакета. |
 
+:::caution Server ще не виконує
+Durable Workflow Server ще не виконує сервісний виклик, написаний у коді workflow ([Server #1746](https://github.com/durable-workflow/server/issues/1746)). Викликач PHP зупиняється до надсилання команди з `service_operations_unavailable`, а команду викликача Python Server відхиляє з `unsupported_workflow_command`. Підтримка з'явиться, коли Server перелічить `start_service_operation` у `worker_protocol.server_capabilities.supported_workflow_task_commands`. Публікація операцій, а також виконання, перегляд і скасування викликів через клієнтський API вже працюють.
+:::
+
 Для прямолінійного API worker використовуйте [приклад PHP SDK](https://php.durable-workflow.com/build/workflows-activities/), а для генераторів — [довідник Python workflow](https://python.durable-workflow.com/reference/workflow/). Перед розгортанням викликача перевірте оголошений підключеним runtime контракт сервісних операцій. Сам API керування клієнта не доводить підтримку workflow worker.
 
 У PHP SDK міжпросторові виклики наразі використовують параметр масиву. Еквівалентний типізований параметр відстежується у [PHP SDK #193](https://github.com/durable-workflow/sdk-php/issues/193).

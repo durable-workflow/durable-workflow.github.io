@@ -16,6 +16,10 @@ description: サービス操作を公開し、別の名前空間から永続的�
 | Python SDK | `yield context.call_nexus_service(...)` | キーワード引数 `target_namespace='billing'` |
 | Rust SDK | Nexus 待機を記述する機能は未公開 | [Rust SDK #86](https://github.com/durable-workflow/sdk-rust/issues/86)で追跡中です。保留中のドラフトはインストール済み製品の対応を意味しません。 |
 
+:::caution Server ではまだ実行されません
+Durable Workflow Server は、ワークフローコードに記述したサービス呼び出しをまだ実行しません（[Server #1746](https://github.com/durable-workflow/server/issues/1746)）。PHP の呼び出し元は `service_operations_unavailable` でコマンド送信前に停止し、Python の呼び出し元のコマンドは Server が `unsupported_workflow_command` で拒否します。Server が `worker_protocol.server_capabilities.supported_workflow_task_commands` に `start_service_operation` を含めた時点で対応となります。操作の公開と、クライアント API による呼び出しの実行・確認・キャンセルは現在でも利用できます。
+:::
+
 順次記述する Worker API には [PHP SDK のサービス呼び出し例](https://php.durable-workflow.com/build/workflows-activities/)、ジェネレーター形式には [Python ワークフローリファレンス](https://python.durable-workflow.com/reference/workflow/)を使ってください。呼び出し元をデプロイする前に、接続先ランタイムが公開するサービス操作の契約を確認します。クライアント管理 API だけでは、ワークフロー Worker の対応は証明できません。
 
 PHP SDK では現在、名前空間をまたぐ呼び出しに配列オプションを使います。同等の型付きオプションは [PHP SDK #193](https://github.com/durable-workflow/sdk-php/issues/193)で追跡しています。
