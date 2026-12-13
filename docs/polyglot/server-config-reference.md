@@ -187,6 +187,20 @@ Native also reads settings outside the PHP contract:
   chains and their reader restriction. See
   [Activity failure cause chains](/docs/failures-and-recovery#activity-failure-cause-chains)
   for the rollout order.
+- The Avro JSON switches, each `false` by default:
+  `DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED` (from 3.43.0),
+  `DW_AVRO_JSON_SIGNAL_INPUT_ENABLED` (from 3.53.0),
+  `DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED` and
+  `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED` (from 3.54.0), and from 3.55.0
+  `DW_AVRO_JSON_ACTIVITY_WORKER_INPUT_ENABLED`,
+  `DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`,
+  `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`,
+  `DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED` and
+  `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`. Each accepts `true`,
+  `false`, `1` or `0`. Any other value, or a switch on without the switches it
+  requires, refuses startup.
+  [Avro JSON and strict JSON-only workers](/docs/polyglot/avro-json-workers/)
+  gives what each one does and the rollout order.
 
 
 ## How Changes Take Effect

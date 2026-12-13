@@ -83,6 +83,11 @@ and unambiguous string-keyed maps remain ordinary JSON values. Consumers that
 need the original typed value decode the accompanying envelope rather than the
 display projection.
 
+This projection is for display. A worker that cannot decode binary Avro uses
+the lossless Avro JSON encoding of the same Value instead,
+`{"codec":"avro-json","value":…}`. See
+[Avro JSON and strict JSON-only workers](/docs/polyglot/avro-json-workers/).
+
 ## Repeatable benchmark
 
 Each SDK ships the same representative-value benchmark and enforces a budget

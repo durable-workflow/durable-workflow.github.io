@@ -528,6 +528,12 @@ doubles, bytes, UTF-8 strings, lists, and string-keyed maps without
 workflow-specific schemas or a registry. See the
 [Avro Value protocol](/docs/polyglot/avro-value-protocol/).
 
+Native Server 3.55.0 and later can also exchange payloads with a worker as Avro
+JSON, the same Value written as JSON: `{"codec":"avro-json","value":…}`. Each
+surface is a separate switch that defaults off, and a strict worker is never
+sent binary at all, so it needs no Avro library. See
+[Avro JSON and strict JSON-only workers](/docs/polyglot/avro-json-workers/).
+
 ### Wire Format: Payload Envelope
 
 On fields that carry payload bytes (`arguments`, `result`, `payload`, etc.), the worker protocol surfaces the codec alongside the opaque string. Poll responses look like:
@@ -605,3 +611,6 @@ $activityBridge = app(ActivityTaskBridge::class);
 - [External Execution Surface](./external-execution.md) explains the
   activity-grade worker, bridge, and handler contracts that build on the worker
   protocol.
+- [Avro JSON and strict JSON-only workers](./avro-json-workers.md) shows a
+  worker that reads and writes payloads as Avro JSON, with a standard-library
+  example.
