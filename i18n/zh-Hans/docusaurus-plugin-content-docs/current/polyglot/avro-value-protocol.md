@@ -46,6 +46,8 @@ Avro 是 Durable Workflow 2.0 唯一的负载编解码器。HTTP 请求和响应
 
 空映射以及看起来像数字的字符串键使用映射投影，因为 PHP 数组无法在保持其类型的情况下保留这些形式。普通标量、列表和无歧义的字符串键映射仍显示为普通 JSON 值。需要原始类型化值的使用方应解码附带的封装，而非显示投影。
 
+此投影仅用于显示。无法解码二进制 Avro 的 Worker 应改用同一 Value 的无损 Avro JSON 编码 `{"codec":"avro-json","value":…}`。参见 [Avro JSON 与仅限严格 JSON 的 Worker](/docs/polyglot/avro-json-workers/)。
+
 ## 可重复的基准测试 {#repeatable-benchmark}
 
 每个 SDK 都附带相同的代表性值基准测试，并对其选定的生产执行路径实施性能预算：

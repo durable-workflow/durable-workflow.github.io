@@ -400,6 +400,8 @@ Toda cadena de bytes que cruza el protocolo lleva **`payload_codec`**, que ident
 
 `avro` es el códec de valores tipados v2. Toda carga utiliza el esquema recursivo fijo `durable_workflow.protocol.Value` y tramas estándar de objeto único Avro. Sus ramas con nombre conservan booleanos, enteros de 64 bits con signo, doubles finitos, bytes, cadenas UTF-8, listas y mapas con claves de cadena sin esquemas por workflow ni registro. Consulta el [protocolo Avro Value](/docs/polyglot/avro-value-protocol/).
 
+Native Server 3.55.0 y posteriores también pueden intercambiar cargas con un worker como Avro JSON, el mismo Value escrito como JSON: `{"codec":"avro-json","value":…}`. Cada superficie tiene su propio interruptor, desactivado por defecto, y a un worker estricto nunca se le envía binario, así que no necesita ninguna biblioteca Avro. Consulta [Workers Avro JSON y workers estrictos solo JSON](/docs/polyglot/avro-json-workers/).
+
 ### Formato de transmisión: sobre de cargas útiles {#wire-format-payload-envelope}
 
 En campos con bytes (`arguments`, `result`, `payload`, etc.), el protocolo expone el códec junto a la cadena opaca. Las respuestas de sondeo tienen este aspecto:
@@ -461,3 +463,4 @@ $activityBridge = app(ActivityTaskBridge::class);
 
 - [Servidor](./server.md) documenta los endpoints del plano de control y la forma de despliegue que aloja este protocolo.
 - [Interfaz de ejecución externa](./external-execution.md) explica los contratos de workers, puentes y manejadores con garantías de actividad construidos sobre el protocolo.
+- [Workers Avro JSON y workers estrictos solo JSON](./avro-json-workers.md) muestra un worker que lee y escribe las cargas como Avro JSON, con un ejemplo que solo usa la biblioteca estándar.

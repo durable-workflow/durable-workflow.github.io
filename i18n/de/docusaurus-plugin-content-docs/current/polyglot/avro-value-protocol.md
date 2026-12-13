@@ -76,6 +76,11 @@ können. Gewöhnliche Skalare, Listen und eindeutige Maps mit Zeichenfolgeschlü
 bleiben gewöhnliche JSON-Werte. Verbraucher, die den ursprünglichen typisierten
 Wert benötigen, decodieren die zugehörige Envelope statt der Anzeigeprojektion.
 
+Diese Projektion dient der Anzeige. Ein Worker, der kein binäres Avro
+decodieren kann, verwendet stattdessen die verlustfreie Avro-JSON-Codierung
+desselben Values, `{"codec":"avro-json","value":…}`. Siehe
+[Avro-JSON- und strikte reine JSON-Worker](/docs/polyglot/avro-json-workers/).
+
 ## Wiederholbarer Benchmark {#repeatable-benchmark}
 
 Jedes SDK liefert denselben Benchmark mit repräsentativen Werten und erzwingt

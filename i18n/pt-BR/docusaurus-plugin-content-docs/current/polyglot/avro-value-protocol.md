@@ -79,6 +79,11 @@ Escalares comuns, listas e mapas com chaves string inequívocas continuam sendo
 valores JSON comuns. Consumidores que precisam do valor tipado original
 decodificam o envelope correspondente em vez da projeção de exibição.
 
+Esta projeção serve para exibição. Um worker que não consegue decodificar Avro
+binário usa a codificação Avro JSON sem perdas do mesmo Value,
+`{"codec":"avro-json","value":…}`. Veja
+[Workers com Avro JSON e workers estritos somente JSON](/docs/polyglot/avro-json-workers/).
+
 ## Benchmark reproduzível {#repeatable-benchmark}
 
 Cada SDK inclui o mesmo benchmark de valores representativos e aplica um

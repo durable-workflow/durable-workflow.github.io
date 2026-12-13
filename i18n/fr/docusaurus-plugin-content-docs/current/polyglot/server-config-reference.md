@@ -105,6 +105,20 @@ Le natif lit aussi des paramètres hors du contrat PHP :
   `WATERLINE_ENV_NAME` et `WATERLINE_ENV_COLOR`) : l’[interface Waterline
   intégrée](/docs/monitoring#built-in-waterline), à partir de 3.52.1.
 - `DW_ACTIVITY_FAILURE_CAUSES_ENABLED` (par défaut `false`, depuis 3.54.0) : `true` ou `1` admet une chaîne de causes dans les rapports d’échec d’activités distantes et annonce la capacité `activity_failure_cause_chain`. Toute valeur autre que `true`, `false`, `1` ou `0` empêche le démarrage. Le désactiver conserve les chaînes enregistrées et leur restriction aux lecteurs. L’ordre de déploiement est décrit dans [Chaînes de causes des échecs d’activité](/docs/failures-and-recovery#activity-failure-cause-chains).
+- Les commutateurs Avro JSON, chacun à `false` par défaut :
+  `DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED` (depuis 3.43.0),
+  `DW_AVRO_JSON_SIGNAL_INPUT_ENABLED` (depuis 3.53.0),
+  `DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED` et
+  `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED` (depuis 3.54.0), et depuis 3.55.0
+  `DW_AVRO_JSON_ACTIVITY_WORKER_INPUT_ENABLED`,
+  `DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`,
+  `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`,
+  `DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED` et
+  `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`. Chacun accepte `true`,
+  `false`, `1` ou `0`. Toute autre valeur, ou un commutateur activé sans les
+  commutateurs dont il dépend, empêche le démarrage.
+  [Workers Avro JSON et workers stricts JSON uniquement](/docs/polyglot/avro-json-workers/)
+  indique le rôle de chacun et l’ordre de déploiement.
 
 ## Prise en compte des modifications {#how-changes-take-effect}
 

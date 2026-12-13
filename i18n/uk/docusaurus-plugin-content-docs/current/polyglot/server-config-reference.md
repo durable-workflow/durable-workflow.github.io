@@ -149,8 +149,22 @@ worker і кількість workers. [Допуск черги завдань](/
   `DW_WATERLINE_ENV_NAME` і `DW_WATERLINE_ENV_COLOR` (застарілі назви
   `WATERLINE_ENV_NAME` і `WATERLINE_ENV_COLOR`):
   [UI Waterline у складі Server](/docs/monitoring#built-in-waterline),
-- `DW_ACTIVITY_FAILURE_CAUSES_ENABLED` (за замовчуванням `false`, з 3.54.0): `true` або `1` приймає ланцюжок причин у звітах про збої віддалених активностей і оголошує можливість `activity_failure_cause_chain`. З будь-яким значенням, крім `true`, `false`, `1` або `0`, Server не запускається. Після вимкнення збережені ланцюжки та обмеження щодо читачів залишаються. Порядок розгортання описано в розділі [Ланцюжки причин збоїв активностей](/docs/failures-and-recovery#activity-failure-cause-chains).
   починаючи з 3.52.1.
+- `DW_ACTIVITY_FAILURE_CAUSES_ENABLED` (за замовчуванням `false`, з 3.54.0): `true` або `1` приймає ланцюжок причин у звітах про збої віддалених активностей і оголошує можливість `activity_failure_cause_chain`. З будь-яким значенням, крім `true`, `false`, `1` або `0`, Server не запускається. Після вимкнення збережені ланцюжки та обмеження щодо читачів залишаються. Порядок розгортання описано в розділі [Ланцюжки причин збоїв активностей](/docs/failures-and-recovery#activity-failure-cause-chains).
+- Перемикачі Avro JSON, кожен типово `false`:
+  `DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED` (з 3.43.0),
+  `DW_AVRO_JSON_SIGNAL_INPUT_ENABLED` (з 3.53.0),
+  `DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED` і
+  `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED` (з 3.54.0), а з 3.55.0 —
+  `DW_AVRO_JSON_ACTIVITY_WORKER_INPUT_ENABLED`,
+  `DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`,
+  `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`,
+  `DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED` і
+  `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`. Кожен приймає `true`,
+  `false`, `1` або `0`. З будь-яким іншим значенням, а також з увімкненим
+  перемикачем, перемикачі-вимоги якого вимкнені, Server не запускається.
+  [Workers з Avro JSON і строгі workers лише з JSON](/docs/polyglot/avro-json-workers/)
+  описує, що робить кожен перемикач, і порядок розгортання.
 
 ## Як застосовуються зміни {#how-changes-take-effect}
 
