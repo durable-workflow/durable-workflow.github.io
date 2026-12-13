@@ -20,6 +20,17 @@ different language changes that rule.
 | Python SDK | `yield context.call_nexus_service(...)` | Keyword `target_namespace='billing'` |
 | Rust SDK | Authored Nexus waits are not published | Tracked in [Rust SDK #86](https://github.com/durable-workflow/sdk-rust/issues/86). A held draft is not installed support. |
 
+:::caution Not yet run by the Server
+The Durable Workflow Server does not yet run a service call written in
+workflow code ([Server #1746](https://github.com/durable-workflow/server/issues/1746)). A PHP caller stops before sending the
+command with `service_operations_unavailable`, and the Server refuses a Python
+caller's command with `unsupported_workflow_command`. Support arrives when the
+Server lists `start_service_operation` in
+`worker_protocol.server_capabilities.supported_workflow_task_commands`.
+Publishing operations, and executing, inspecting and cancelling calls through
+the client API, work today.
+:::
+
 Use the [PHP SDK service-call example](https://php.durable-workflow.com/build/workflows-activities/)
 for its straight-line worker API, or the [Python workflow reference](https://python.durable-workflow.com/reference/workflow/)
 for generator-based authoring. Discover the connected runtime's advertised
