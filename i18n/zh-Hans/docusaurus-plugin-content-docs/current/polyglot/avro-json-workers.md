@@ -51,7 +51,24 @@ Worker 通过 `POST /api/worker/register` 的 `capabilities` 数组中的扁平�
 
 写入不需要标志：输入开关打开后，Server 接受任何已认证 Worker 在这些成员中使用 `avro-json` 封装。开关打开且强制身份验证时，集群发现（`GET /api/cluster/info`）在 `capabilities` 下通告 `avro_json_activity_worker_input_v1` 和 `avro_json_workflow_worker_input_v1`，在 `worker_protocol.server_capabilities` 下通告 `avro_json_activity_arguments_v1` 和 `avro_json_workflow_task_responses_v1`。严格模式没有发现成员，注册响应是 Worker 唯一可以依赖的答复。
 
-信号开关（`DW_AVRO_JSON_SIGNAL_INPUT_ENABLED` 以及指定运行信号和带启动信号的开关）允许发送信号的客户端使用 Avro JSON。它们与 Worker 开关相互独立。
+### 客户端输入 {#client-input}
+
+其他开关允许发送信号、更新和流消息的客户端使用 Avro JSON。它们与 Worker 开关相互独立，彼此之间也相互独立。
+
+| 设置 | 起始版本 | 路由和成员 | 发现成员 |
+| --- | --- | --- | --- |
+| `DW_AVRO_JSON_SIGNAL_INPUT_ENABLED` | 3.53.0 | `POST /api/workflows/{id}/signal/{name}` 上的 `input` | `avro_json_signal_input_v1` |
+| `DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED` | 3.54.0 | `POST /api/workflows/{id}/runs/{runId}/signal/{name}` 上的 `input` | `avro_json_selected_run_signal_input_v1` |
+| `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED` | 3.54.0 | `POST /api/workflows/{id}/signal-with-start/{name}` 上的 `signal_input`。启动 `input` 仍为二进制。 | `avro_json_signal_with_start_input_v1` |
+| `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` | 3.56.0 | `POST /api/workflows/{id}/update/{name}` 和 `POST /api/workflows/{id}/runs/{runId}/update/{name}` 上的 `input` | `avro_json_update_input_v1` |
+| `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED` | 3.56.0 | `POST /api/workflows/{id}/message-streams/{stream}/messages` 上的 `input` | `avro_json_message_stream_input_v1` |
+
+每个发现成员仅在其开关打开且强制身份验证时才出现在 `capabilities` 下。否则，请在该路由上发送二进制 Avro。调用方必须以操作员或管理员身份认证。`none` 认证驱动会得到 `403 avro_json_requires_identity`。
+
+- **键。** 信号和更新需要 `request_id`。流消息以其 `message_id` 为键。
+- **拒绝。** 格式错误、名称重复和成员重复的输入会在写入任何内容之前以 `422` 拒绝。
+- **重试。** 信号和更新比较类型化的值，因此以任一编码、任意映射顺序进行的重试都会返回原始回执。流消息比较规范二进制字节：任一 Avro JSON 顺序与规范二进制是同一条消息，但二进制写入方在同一 `message_id` 下使用其他映射顺序，则返回 `409 message_identity_conflict`。
+- **带启动信号。** 键涵盖信号名称、类型化的信号参数和工作流类型，不包含启动输入。使用其他启动输入的重试会返回原始回执，运行保留其最初的输入。若要进行不同的启动，请使用新的 `request_id`。
 
 ## 三道关卡 {#three-gates}
 
@@ -426,7 +443,7 @@ Server 仓库包含规范性契约：
 - [Avro JSON 严格模式](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-strict-mode.md)
 - [临时活动轮询中的 Avro JSON 参数](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-activity-poll.md)
 - [Avro JSON 工作流任务响应](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-workflow-task-responses.md)
-- [Avro JSON 入口](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-ingress.md)：用于 Worker 和信号输入
+- [Avro JSON 入口](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-ingress.md)：用于 Worker、信号、更新和流输入
 
 ## 相关指南 {#related-guides}
 

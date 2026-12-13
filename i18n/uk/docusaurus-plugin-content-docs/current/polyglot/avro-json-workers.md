@@ -71,9 +71,39 @@ discovery (`GET /api/cluster/info`) оголошує `avro_json_activity_worker_
 `worker_protocol.server_capabilities`. Строгий режим не має поля в discovery.
 Єдина відповідь, на яку покладається worker, — відповідь на його реєстрацію.
 
-Перемикачі signals (`DW_AVRO_JSON_SIGNAL_INPUT_ENABLED` і перемикачі для
-selected-run та signal-with-start) допускають Avro JSON від клієнтів, які
-надсилають signals. Вони не залежать від перемикачів workers.
+### Вхідні дані клієнтів {#client-input}
+
+Інші перемикачі допускають Avro JSON від клієнтів, які надсилають signals,
+updates і повідомлення stream. Вони не залежать від перемикачів workers і одне
+від одного.
+
+| Налаштування | З версії | Маршрут і поле | Поле discovery |
+| --- | --- | --- | --- |
+| `DW_AVRO_JSON_SIGNAL_INPUT_ENABLED` | 3.53.0 | `input` у `POST /api/workflows/{id}/signal/{name}` | `avro_json_signal_input_v1` |
+| `DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED` | 3.54.0 | `input` у `POST /api/workflows/{id}/runs/{runId}/signal/{name}` | `avro_json_selected_run_signal_input_v1` |
+| `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED` | 3.54.0 | `signal_input` у `POST /api/workflows/{id}/signal-with-start/{name}`. Початковий `input` лишається бінарним. | `avro_json_signal_with_start_input_v1` |
+| `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` | 3.56.0 | `input` у `POST /api/workflows/{id}/update/{name}` і `POST /api/workflows/{id}/runs/{runId}/update/{name}` | `avro_json_update_input_v1` |
+| `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED` | 3.56.0 | `input` у `POST /api/workflows/{id}/message-streams/{stream}/messages` | `avro_json_message_stream_input_v1` |
+
+Кожне поле discovery з'являється в `capabilities`, лише поки його перемикач
+увімкнено й автентифікацію примусово застосовано. Без нього надсилайте на цей
+маршрут бінарний Avro. Викликач має автентифікуватися як operator або admin.
+Драйвер автентифікації `none` отримує `403 avro_json_requires_identity`.
+
+- **Ключі.** Signals і updates потребують `request_id`. Повідомлення stream
+  має ключ `message_id`.
+- **Відмови.** Некоректні вхідні дані, дубльовані імена й повторені поля
+  відхиляються з `422` до того, як щось буде записано.
+- **Повторні спроби.** Signals і updates порівнюють типізовані значення, тож
+  повтор в будь-якому кодуванні й з будь-яким порядком map повертає початкову
+  квитанцію. Повідомлення stream порівнює канонічні бінарні байти: будь-який
+  порядок Avro JSON і канонічний бінарний вигляд — те саме повідомлення, але
+  інший порядок map від бінарного записувача з тим самим `message_id` дає
+  `409 message_identity_conflict`.
+- **Signal-with-start.** Ключ охоплює ім'я signal, типізовані аргументи signal
+  і тип workflow, але ніколи не вхідні дані запуску. Повтор з іншими вхідними
+  даними запуску повертає початкові квитанції, а run зберігає свої перші
+  вхідні дані. Для іншого запуску використайте новий `request_id`.
 
 ## Три умови {#three-gates}
 
@@ -556,7 +586,7 @@ completed hello-ada with complete_workflow
 - [Строгий режим Avro JSON](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-strict-mode.md)
 - [Аргументи Avro JSON у provisional polls activity](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-activity-poll.md)
 - [Відповіді workflow task в Avro JSON](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-workflow-task-responses.md)
-- [Вхідні дані Avro JSON](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-ingress.md) для input workers і signals
+- [Вхідні дані Avro JSON](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-ingress.md) для вхідних даних workers, signals, updates і stream
 
 ## Пов'язані настанови {#related-guides}
 

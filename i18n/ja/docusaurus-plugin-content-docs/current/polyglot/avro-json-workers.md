@@ -51,7 +51,24 @@ Worker は `POST /api/worker/register` の `capabilities` 配列にフラット�
 
 書き込み側にフラグは不要です。入力スイッチがオンなら、Server は認証済みのどの Worker からも、該当するメンバーの `avro-json` エンベロープを受け付けます。スイッチがオンで認証が必須のとき、クラスターのディスカバリー（`GET /api/cluster/info`）は `capabilities` に `avro_json_activity_worker_input_v1` と `avro_json_workflow_worker_input_v1` を、`worker_protocol.server_capabilities` に `avro_json_activity_arguments_v1` と `avro_json_workflow_task_responses_v1` を広告します。strict モードにはディスカバリーのメンバーがありません。Worker が頼りにする応答は登録の応答だけです。
 
-シグナル用のスイッチ（`DW_AVRO_JSON_SIGNAL_INPUT_ENABLED` と、選択した実行へのシグナルおよび signal-with-start 用のスイッチ）は、シグナルを送るクライアントからの Avro JSON を受け付けます。これらは Worker 用のスイッチとは独立しています。
+### クライアントの入力 {#client-input}
+
+そのほかのスイッチは、シグナル、アップデート、ストリームメッセージを送るクライアントからの Avro JSON を受け付けます。これらは Worker 用のスイッチとも、互いに対しても独立しています。
+
+| 設定 | 導入バージョン | ルートとメンバー | ディスカバリーのメンバー |
+| --- | --- | --- | --- |
+| `DW_AVRO_JSON_SIGNAL_INPUT_ENABLED` | 3.53.0 | `POST /api/workflows/{id}/signal/{name}` の `input` | `avro_json_signal_input_v1` |
+| `DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED` | 3.54.0 | `POST /api/workflows/{id}/runs/{runId}/signal/{name}` の `input` | `avro_json_selected_run_signal_input_v1` |
+| `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED` | 3.54.0 | `POST /api/workflows/{id}/signal-with-start/{name}` の `signal_input`。開始時の `input` はバイナリのままです。 | `avro_json_signal_with_start_input_v1` |
+| `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` | 3.56.0 | `POST /api/workflows/{id}/update/{name}` と `POST /api/workflows/{id}/runs/{runId}/update/{name}` の `input` | `avro_json_update_input_v1` |
+| `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED` | 3.56.0 | `POST /api/workflows/{id}/message-streams/{stream}/messages` の `input` | `avro_json_message_stream_input_v1` |
+
+各ディスカバリーのメンバーが `capabilities` に現れるのは、そのスイッチがオンで、かつ認証が強制されている間だけです。現れない場合は、そのルートにはバイナリの Avro を送ってください。呼び出し元は operator または admin として認証する必要があります。`none` 認証ドライバーには `403 avro_json_requires_identity` が返ります。
+
+- **キー。** シグナルとアップデートには `request_id` が必要です。ストリームメッセージは `message_id` をキーとします。
+- **拒否。** 不正な入力、名前の重複、メンバーの繰り返しがある入力は、何も書き込まれる前に `422` で拒否されます。
+- **再試行。** シグナルとアップデートは型付きの値を比較するため、どちらのエンコーディングでも、マップの順序が違っても、再試行すると最初の受領記録が返ります。ストリームメッセージは正規のバイナリのバイト列を比較します。Avro JSON ではどの順序でも、正規のバイナリと同じメッセージとして扱われますが、バイナリの書き込み側が同じ `message_id` で別のマップ順序を送ると `409 message_identity_conflict` になります。
+- **Signal-with-start。** キーの対象は、シグナル名、型付きのシグナル引数、ワークフロー型であり、開始時の入力は含まれません。別の開始入力で再試行しても最初の受領記録が返り、実行は最初の入力を保持します。別の開始にするには、新しい `request_id` を使ってください。
 
 ## 3つの条件 {#three-gates}
 
@@ -426,7 +443,7 @@ completed hello-ada with complete_workflow
 - [Avro JSON strict モード](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-strict-mode.md)
 - [暫定のアクティビティポーリングでの Avro JSON 引数](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-activity-poll.md)
 - [Avro JSON のワークフロータスクレスポンス](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-workflow-task-responses.md)
-- [Avro JSON の受け入れ](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-ingress.md)（Worker とシグナルの入力用）
+- [Avro JSON の受け入れ](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-ingress.md)（Worker、シグナル、アップデート、ストリームの入力用）
 
 ## 関連ガイド {#related-guides}
 

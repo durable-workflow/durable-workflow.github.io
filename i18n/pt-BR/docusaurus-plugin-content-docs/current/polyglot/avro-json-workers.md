@@ -72,9 +72,38 @@ e `avro_json_workflow_worker_input_v1` em `capabilities`, e
 descoberta. A resposta de registro é a única resposta em que um worker se
 baseia.
 
-As chaves de sinal (`DW_AVRO_JSON_SIGNAL_INPUT_ENABLED` e as chaves de
-execução selecionada e de sinal com início) admitem Avro JSON de clientes que
-enviam sinais. Elas são independentes das chaves de worker.
+### Entrada do cliente {#client-input}
+
+Outras chaves admitem Avro JSON de clientes que enviam sinais, atualizações e
+mensagens de stream. Elas são independentes das chaves de worker e entre si.
+
+| Configuração | Desde | Rota e membro | Membro de descoberta |
+| --- | --- | --- | --- |
+| `DW_AVRO_JSON_SIGNAL_INPUT_ENABLED` | 3.53.0 | `input` em `POST /api/workflows/{id}/signal/{name}` | `avro_json_signal_input_v1` |
+| `DW_AVRO_JSON_SELECTED_RUN_SIGNAL_INPUT_ENABLED` | 3.54.0 | `input` em `POST /api/workflows/{id}/runs/{runId}/signal/{name}` | `avro_json_selected_run_signal_input_v1` |
+| `DW_AVRO_JSON_SIGNAL_WITH_START_INPUT_ENABLED` | 3.54.0 | `signal_input` em `POST /api/workflows/{id}/signal-with-start/{name}`. O `input` de início continua binário. | `avro_json_signal_with_start_input_v1` |
+| `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` | 3.56.0 | `input` em `POST /api/workflows/{id}/update/{name}` e `POST /api/workflows/{id}/runs/{runId}/update/{name}` | `avro_json_update_input_v1` |
+| `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED` | 3.56.0 | `input` em `POST /api/workflows/{id}/message-streams/{stream}/messages` | `avro_json_message_stream_input_v1` |
+
+Cada membro de descoberta aparece em `capabilities` somente enquanto sua chave
+está ativada e a autenticação é exigida. Sem ele, envie Avro binário nessa
+rota. O chamador deve se autenticar como operador ou administrador. O driver
+de autenticação `none` recebe `403 avro_json_requires_identity`.
+
+- **Chaves.** Sinais e atualizações precisam de um `request_id`. Uma mensagem
+  de stream é identificada por seu `message_id`.
+- **Recusas.** Entradas malformadas, com nomes duplicados e com membros
+  repetidos são recusadas com `422` antes que algo seja gravado.
+- **Repetições.** Sinais e atualizações comparam valores tipados, então uma
+  repetição em qualquer codificação, com os mapas em qualquer ordem, devolve o
+  recibo original. Uma mensagem de stream compara os bytes binários
+  canônicos: qualquer ordem do Avro JSON e o binário canônico são a mesma
+  mensagem, mas outra ordem de mapa de um writer binário sob o mesmo
+  `message_id` resulta em `409 message_identity_conflict`.
+- **Sinal com início.** A chave abrange o nome do sinal, os argumentos tipados
+  do sinal e o tipo de workflow, nunca a entrada de início. Uma repetição com
+  outra entrada de início devolve os recibos originais, e a execução mantém
+  sua primeira entrada. Use um novo `request_id` para um início diferente.
 
 ## Três condições {#three-gates}
 
@@ -558,7 +587,7 @@ O repositório do Server guarda os contratos normativos:
 - [Modo estrito do Avro JSON](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-strict-mode.md)
 - [Argumentos em Avro JSON em polls provisórios de atividade](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-activity-poll.md)
 - [Respostas de tarefas de workflow em Avro JSON](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-workflow-task-responses.md)
-- [Entrada de Avro JSON](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-ingress.md), para entradas de workers e de sinais
+- [Entrada de Avro JSON](https://github.com/durable-workflow/server/blob/main/docs/contracts/avro-json-ingress.md), para entradas de workers, sinais, atualizações e streams
 
 ## Guias relacionados {#related-guides}
 

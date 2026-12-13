@@ -160,7 +160,9 @@ worker і кількість workers. [Допуск черги завдань](/
   `DW_AVRO_JSON_WORKFLOW_WORKER_INPUT_ENABLED`,
   `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`,
   `DW_AVRO_JSON_STRICT_ACTIVITY_WORKERS_ENABLED` і
-  `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`. Кожен приймає `true`,
+  `DW_AVRO_JSON_STRICT_WORKFLOW_WORKERS_ENABLED`, а з 3.56.0 —
+  `DW_AVRO_JSON_UPDATE_INPUT_ENABLED` і
+  `DW_AVRO_JSON_MESSAGE_STREAM_INPUT_ENABLED`. Кожен приймає `true`,
   `false`, `1` або `0`. З будь-яким іншим значенням, а також з увімкненим
   перемикачем, перемикачі-вимоги якого вимкнені, Server не запускається.
   [Workers з Avro JSON і строгі workers лише з JSON](/docs/polyglot/avro-json-workers/)
