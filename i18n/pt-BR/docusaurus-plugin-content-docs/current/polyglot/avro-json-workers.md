@@ -349,18 +349,20 @@ verifica nunca faz polling nele.
 
 ## SDKs oficiais {#first-party-sdks}
 
-Os SDKs escrevem e leem Avro binário por padrão. A partir destas versões, cada
-um pode aderir ao Avro JSON nas rotas que um Server anuncia:
+Os SDKs escrevem e leem Avro binário por padrão. Cada um pode aderir ao Avro
+JSON nas rotas que um Server anuncia. Use estas versões ou posteriores:
 
 | SDK | Versão | Opção |
 | --- | --- | --- |
-| Go | v1.1.0 | `client.Config{AvroJSON: true}` para um cliente e `worker.Config{AvroJSON: true}` para um worker |
-| PHP | 3.55.1 | `new Client(..., avroJson: true)`. Um `Worker` usa a configuração do seu cliente. A ponte do Laravel lê `DURABLE_WORKFLOW_AVRO_JSON`, e o bundle do Symfony lê `durable_workflow.avro_json`. |
-| Python | 2.47.1 | `Client(..., avro_json=True)`. Um `Worker` usa a configuração do seu cliente. |
-| Rust | 5.15.0 | `Client::builder(url).avro_json(true)`. Um `Worker` usa a configuração do seu cliente. |
+| Go | v1.3.0 | `client.Config{AvroJSON: true}` para um cliente e `worker.Config{AvroJSON: true}` para um worker |
+| PHP | 3.56.0 | `new Client(..., avroJson: true)`. Um `Worker` usa a configuração do seu cliente. A ponte do Laravel lê `DURABLE_WORKFLOW_AVRO_JSON`, e o bundle do Symfony lê `durable_workflow.avro_json`. |
+| Python | 2.48.0 | `Client(..., avro_json=True)`. Um `Worker` usa a configuração do seu cliente. |
+| Rust | 5.16.0 | `Client::builder(url).avro_json(true)`. Um `Worker` usa a configuração do seu cliente. |
 
-O PHP 3.55.0 e o Python 2.47.0 já têm a opção, mas leem as respostas de
-tarefas de workflow como Avro JSON (veja abaixo). Atualize-os antes de ativar
+A opção chegou primeiro no Go v1.1.0, no PHP 3.55.0, no Python 2.47.0 e no Rust
+5.15.0. O PHP 3.55.0 e o Python 2.47.0 ordenam os mapas das respostas de
+tarefas de workflow que leem como Avro JSON, e o PHP 3.55.1 e o Python 2.47.1
+leem essas respostas como binário. Atualize-os antes de ativar
 `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`.
 
 Um SDK com adesão faz três coisas:
@@ -373,20 +375,21 @@ Um SDK com adesão faz três coisas:
   convertidos. Os SDKs de PHP e Python também mantêm em binário os resultados
   de efeitos colaterais e de atividades locais, porque o código do workflow já
   leu esses valores na sua própria ordem de chaves.
-- **Pede respostas em Avro JSON onde a ordem dos mapas é segura.** Os SDKs de
-  Go e Rust registram `avro_json_workflow_task_responses_v1` quando o Server o
-  anuncia. Os mapas deles estão sempre ordenados por chave, então um mapa Avro
-  JSON ordenado é o mesmo valor. O SDK de Rust, que implementa a entrega
-  provisória de atividades, também registra `avro_json_activity_arguments_v1`.
-  Os SDKs de PHP e Python mantêm seus mapas na ordem de inserção, e Servers até
-  o Native 3.56.0 armazenavam a entrada Avro JSON na ordem de chaves ordenada
-  ([Ordem dos mapas](#map-order)). Por isso, a partir do PHP 3.55.1 e do Python
-  2.47.1, eles pedem respostas binárias. Servers depois do 3.56.0 mantêm a ordem
-  dos mapas de quem escreve e anunciam os descritores da versão 2
-  ([Server #1794](https://github.com/durable-workflow/server/issues/1794)).
-  Todo SDK converte de volta para binário qualquer payload Avro JSON que
-  recebe, antes que o código do workflow, o replay ou as verificações de
-  histórico o vejam.
+- **Pede respostas em Avro JSON na ordem armazenada.** Cada SDK registra
+  `avro_json_workflow_task_responses_v2` quando o Server o anuncia, como fazem
+  o Native 3.57.0 e posteriores
+  ([Server #1794](https://github.com/durable-workflow/server/issues/1794)). Ele
+  converte de volta para binário cada payload Avro JSON que recebe, na ordem em
+  que os membros chegaram, então tem os bytes armazenados, como um worker
+  binário, antes que o código do workflow, o replay ou as verificações de
+  histórico o vejam ([Ordem dos mapas](#map-order)). Servers até o Native
+  3.56.0 anunciam só a versão 1 e armazenavam a entrada Avro JSON na ordem de
+  chaves ordenada. Neles, os SDKs de PHP e Python, cujos mapas mantêm a ordem
+  de inserção, não registram nada e leem binário. Os SDKs de Go e Rust, cujos
+  mapas estão sempre ordenados, registram
+  `avro_json_workflow_task_responses_v1` no lugar. O SDK de Rust, que
+  implementa a entrega provisória de atividades, também registra
+  `avro_json_activity_arguments_v2` (ou `_v1`).
 - **Faz fallback para binário por conta própria.** Se um payload não pode ser
   convertido localmente, o SDK envia binário. Se um Server responde `422` com
   `unsupported_payload_codec`, por exemplo um nó cuja chave ainda está

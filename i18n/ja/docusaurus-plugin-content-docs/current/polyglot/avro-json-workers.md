@@ -192,21 +192,21 @@ strict Worker が扱うすべてのキューに、バイナリ対応 Worker を�
 
 ## 公式 SDK {#first-party-sdks}
 
-SDK は既定でバイナリ Avro を書き込み、読み取ります。次のリリース以降、各 SDK は Server が広告するルートで Avro JSON にオプトインできます。
+SDK は既定でバイナリ Avro を書き込み、読み取ります。各 SDK は Server が広告するルートで Avro JSON にオプトインできます。次のリリース以降を使用してください。
 
 | SDK | リリース | オプション |
 | --- | --- | --- |
-| Go | v1.1.0 | クライアントには `client.Config{AvroJSON: true}`、Worker には `worker.Config{AvroJSON: true}` |
-| PHP | 3.55.1 | `new Client(..., avroJson: true)`。`Worker` はそのクライアントの設定を使います。Laravel ブリッジは `DURABLE_WORKFLOW_AVRO_JSON` を、Symfony バンドルは `durable_workflow.avro_json` を読み取ります。 |
-| Python | 2.47.1 | `Client(..., avro_json=True)`。`Worker` はそのクライアントの設定を使います。 |
-| Rust | 5.15.0 | `Client::builder(url).avro_json(true)`。`Worker` はそのクライアントの設定を使います。 |
+| Go | v1.3.0 | クライアントには `client.Config{AvroJSON: true}`、Worker には `worker.Config{AvroJSON: true}` |
+| PHP | 3.56.0 | `new Client(..., avroJson: true)`。`Worker` はそのクライアントの設定を使います。Laravel ブリッジは `DURABLE_WORKFLOW_AVRO_JSON` を、Symfony バンドルは `durable_workflow.avro_json` を読み取ります。 |
+| Python | 2.48.0 | `Client(..., avro_json=True)`。`Worker` はそのクライアントの設定を使います。 |
+| Rust | 5.16.0 | `Client::builder(url).avro_json(true)`。`Worker` はそのクライアントの設定を使います。 |
 
-PHP 3.55.0 と Python 2.47.0 にもこのオプションはありますが、ワークフロータスクのレスポンスを Avro JSON で読み取ります（後述）。`DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED` をオンにする前に、これらをアップグレードしてください。
+このオプションは Go v1.1.0、PHP 3.55.0、Python 2.47.0、Rust 5.15.0 で初めて提供されました。PHP 3.55.0 と Python 2.47.0 は、Avro JSON で読み取るワークフロータスクのレスポンスのマップをソートします。PHP 3.55.1 と Python 2.47.1 は、それらのレスポンスをバイナリで読み取ります。`DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED` をオンにする前にアップグレードしてください。
 
 オプトインした SDK は、次の3つを行います。
 
 - **ディスカバリーを読みます。** Avro JSON を送るのは、メンバーが広告されているルートだけです。`request_id` 付きのシグナルとアップデート、signal-with-start の `signal_input`、ストリームメッセージの追加、Worker の書き込みが該当します。開始時の入力とクエリの引数にはスイッチがないため、バイナリのままです。保護されたペイロードと外部参照は変換しません。PHP と Python の SDK は、副作用とローカルアクティビティの結果もバイナリのままにします。ワークフローのコードが、それらの値を独自のキー順ですでに読み取っているためです。
-- **マップの順序が問題にならない場合に Avro JSON のレスポンスを要求します。** Go と Rust の SDK は、Server が `avro_json_workflow_task_responses_v1` を広告していればそれを登録します。これらの SDK のマップは常にキー順にソートされているため、ソートされた Avro JSON のマップは同じ値になります。暫定的なアクティビティ配信を実装している Rust SDK は、`avro_json_activity_arguments_v1` も登録します。PHP と Python の SDK はマップを挿入順に保持し、Native 3.56.0 までの Server は Avro JSON の入力をソートされたキー順で保存していました（[マップの順序](#map-order)）。そのため PHP 3.55.1 と Python 2.47.1 以降、これらの SDK はバイナリのレスポンスを要求します。3.56.0 より後の Server は書き込み側のマップの順序を保ち、バージョン2のディスクリプターを広告します（[Server #1794](https://github.com/durable-workflow/server/issues/1794)）。どの SDK も、受け取った Avro JSON のペイロードを、ワークフローのコード、リプレイ、履歴のチェックが参照する前にバイナリへ戻します。
+- **保存された順序で Avro JSON のレスポンスを要求します。** 各 SDK は、Server が `avro_json_workflow_task_responses_v2` を広告していればそれを登録します。Native 3.57.0 以降が広告します（[Server #1794](https://github.com/durable-workflow/server/issues/1794)）。受け取った Avro JSON のペイロードは、メンバーが届いた順序でバイナリへ戻します。そのため、ワークフローのコード、リプレイ、履歴のチェックが参照する前に、バイナリの Worker と同じ保存済みのバイト列を保持します（[マップの順序](#map-order)）。Native 3.56.0 までの Server はバージョン1だけを広告し、Avro JSON の入力をソートされたキー順で保存していました。そうした Server では、マップを挿入順に保持する PHP と Python の SDK は何も登録せず、バイナリを読み取ります。マップが常にソートされている Go と Rust の SDK は、代わりに `avro_json_workflow_task_responses_v1` を登録します。暫定的なアクティビティ配信を実装している Rust SDK は、`avro_json_activity_arguments_v2`（または `_v1`）も登録します。
 - **自分でバイナリにフォールバックします。** ペイロードをローカルで変換できない場合、SDK はバイナリを送ります。ローリングデプロイ中にまだスイッチがオフのノードなどから、Server が `unsupported_payload_codec` 付きの `422` を返した場合、SDK は同じリクエストを同じキーまたはリースのまま、バイナリで1回だけ再送します。その `422` は何も書き込んでいないため、再送が最初の書き込みになります。その後、そのルートは SDK がディスカバリーを読み直すまでバイナリのままです。
 
 SDK の Worker はオプトインした Worker であり、strict Worker にはなりません。バイナリのコーデックを保持しているため、Server のバイナリへのフォールバックが常に届きます。strict モードは、次の例のような Avro ライブラリのない Worker のためのものです。

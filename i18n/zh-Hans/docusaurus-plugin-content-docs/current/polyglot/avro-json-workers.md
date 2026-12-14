@@ -192,21 +192,21 @@ Worker 通过 `POST /api/worker/register` 的 `capabilities` 数组中的扁平�
 
 ## 官方 SDK {#first-party-sdks}
 
-SDK 默认写入和读取二进制 Avro。从以下版本起，每个 SDK 都可以在 Server 通告的路由上选择启用 Avro JSON：
+SDK 默认写入和读取二进制 Avro。每个 SDK 都可以在 Server 通告的路由上选择启用 Avro JSON。请使用以下版本或更高版本：
 
 | SDK | 版本 | 选项 |
 | --- | --- | --- |
-| Go | v1.1.0 | 客户端使用 `client.Config{AvroJSON: true}`，Worker 使用 `worker.Config{AvroJSON: true}` |
-| PHP | 3.55.1 | `new Client(..., avroJson: true)`。`Worker` 使用其客户端的设置。Laravel 桥接读取 `DURABLE_WORKFLOW_AVRO_JSON`，Symfony bundle 读取 `durable_workflow.avro_json`。 |
-| Python | 2.47.1 | `Client(..., avro_json=True)`。`Worker` 使用其客户端的设置。 |
-| Rust | 5.15.0 | `Client::builder(url).avro_json(true)`。`Worker` 使用其客户端的设置。 |
+| Go | v1.3.0 | 客户端使用 `client.Config{AvroJSON: true}`，Worker 使用 `worker.Config{AvroJSON: true}` |
+| PHP | 3.56.0 | `new Client(..., avroJson: true)`。`Worker` 使用其客户端的设置。Laravel 桥接读取 `DURABLE_WORKFLOW_AVRO_JSON`，Symfony bundle 读取 `durable_workflow.avro_json`。 |
+| Python | 2.48.0 | `Client(..., avro_json=True)`。`Worker` 使用其客户端的设置。 |
+| Rust | 5.16.0 | `Client::builder(url).avro_json(true)`。`Worker` 使用其客户端的设置。 |
 
-PHP 3.55.0 和 Python 2.47.0 已经提供该选项，但它们以 Avro JSON 读取工作流任务响应（见下文）。在打开 `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED` 之前，请先升级它们。
+该选项最早随 Go v1.1.0、PHP 3.55.0、Python 2.47.0 和 Rust 5.15.0 提供。PHP 3.55.0 和 Python 2.47.0 会对以 Avro JSON 读取的工作流任务响应中的映射排序，PHP 3.55.1 和 Python 2.47.1 则以二进制读取这些响应。在打开 `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED` 之前，请先升级它们。
 
 选择启用的 SDK 会做三件事：
 
 - **读取发现信息。** 它只在成员已通告的路由上发送 Avro JSON：带 `request_id` 的信号和更新、带启动信号的 `signal_input`、流消息追加，以及 Worker 的写入。启动输入和查询参数没有开关，因此保持二进制。受保护的负载和外部引用永远不会转换。PHP 和 Python SDK 还会让副作用和本地活动的结果保持二进制，因为工作流代码已经按这些值自身的键顺序读取过它们。
-- **在映射顺序安全时请求 Avro JSON 响应。** Server 通告 `avro_json_workflow_task_responses_v1` 时，Go 和 Rust SDK 会注册它。它们的映射始终按键排序，因此排序后的 Avro JSON 映射是同一个值。实现了临时活动投递的 Rust SDK 还会注册 `avro_json_activity_arguments_v1`。PHP 和 Python SDK 按插入顺序保存映射，而 Native 3.56.0 及之前的 Server 以排序后的键顺序存储 Avro JSON 输入（[映射顺序](#map-order)）。因此，从 PHP 3.55.1 和 Python 2.47.1 起，它们请求二进制响应。3.56.0 之后的 Server 保留写入方的映射顺序，并通告版本 2 描述符（[Server #1794](https://github.com/durable-workflow/server/issues/1794)）。每个 SDK 都会先把收到的任何 Avro JSON 负载转换回二进制，再交给工作流代码、重放或历史检查。
+- **按存储顺序请求 Avro JSON 响应。** Server 通告 `avro_json_workflow_task_responses_v2` 时，每个 SDK 都会注册它；Native 3.57.0 及更高版本会通告（[Server #1794](https://github.com/durable-workflow/server/issues/1794)）。SDK 按成员到达的顺序把收到的每个 Avro JSON 负载转换回二进制，因此在工作流代码、重放或历史检查看到它之前，它持有的就是存储的字节，与二进制 Worker 相同（[映射顺序](#map-order)）。Native 3.56.0 及之前的 Server 只通告版本 1，并以排序后的键顺序存储 Avro JSON 输入。在这些 Server 上，映射保持插入顺序的 PHP 和 Python SDK 不注册任何标志，读取二进制。映射始终有序的 Go 和 Rust SDK 则改为注册 `avro_json_workflow_task_responses_v1`。实现了临时活动投递的 Rust SDK 还会注册 `avro_json_activity_arguments_v2`（或 `_v1`）。
 - **自行回退到二进制。** 如果某个负载无法在本地转换，SDK 会发送二进制。如果 Server 以 `422` 和 `unsupported_payload_codec` 答复（例如滚动部署期间开关仍未打开的节点），SDK 会以二进制、在同一个键或租约下把同一请求重新发送一次。那次 `422` 没有写入任何内容，因此重新发送就是第一次写入。之后，该路由保持二进制，直到 SDK 再次读取发现信息。
 
 SDK Worker 是选择启用的 Worker，永远不是严格 Worker。它们保留二进制编解码器，因此 Server 的二进制回退总能送达它们。严格模式面向没有 Avro 库的 Worker，例如下面的示例。
