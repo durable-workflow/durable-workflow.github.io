@@ -270,8 +270,9 @@ charges, err := workflow.All(ctx, first, second)
 ```
 
 グループには子ワークフローを含めることはできず、種類を混在させたりネストしたりすることもできません。
-`Parallel` または `All` を使うワークフローは、更新ハンドラーを持つことができません。アクティビティまたは
-タイマーのグループが[協調キャンセル](#cancellation)を受け取ると、`*workflow.CancellationError` を返します。
+バージョン 1.6.0 以降では、[更新ハンドラー](#updates)を持つワークフローでも、アクティビティまたは
+タイマーのグループを使えます。条件待機のグループは、更新ハンドラーを持つワークフローでは引き続き
+使えません。アクティビティまたはタイマーのグループが[協調キャンセル](#cancellation)を受け取ると、`*workflow.CancellationError` を返します。
 条件待機のグループはキャンセルを受け取れません。
 
 ## 最初の完了の選択 {#selection}
@@ -308,7 +309,8 @@ return charge.Get(ctx)
 
 `Select` が受け付けるのは、一つのアクティビティ Future とそれに続く一つのタイマー Future だけです。
 それ以外の組み合わせは、何も開始する前にエラーを返します。`activity_timer_selection` を広告する
-Native Server 3.49.0 以降と、更新ハンドラーを持たないワークフローが必要です。実行が
+Native Server 3.49.0 以降が必要です。バージョン 1.6.0 以降では、ワークフローが更新ハンドラーを
+持っていてもかまいません。実行が
 [協調キャンセル](#cancellation)を受け取ったときに待機中の選択は、`*workflow.CancellationError` を返します。
 
 ## アクティビティ {#activities}
@@ -767,6 +769,11 @@ Server は、バリデーターが nil を返した後にだけ更新を受理�
 ハンドラーは実行されません。Server が更新検証タスクを広告していない場合、バリデーターを持つ Worker は
 `update_validation_tasks_unavailable` で登録を拒否します。検証は一度に一つずつ実行します。
 
+バージョン 1.6.0 以降では、アクティビティまたはタイマーの `workflow.Parallel`、`workflow.All`、
+`workflow.Select` グループが待機している間にも更新が到着できます。ハンドラーはグループの位置で実行され、
+グループが返る前のワークフローの状態を参照します。リプレイでは、そのような更新をそれぞれグループの位置で
+記録された順に適用するため、後の更新は前の更新の結果を参照します。
+
 ## キャンセル {#cancellation}
 
 選択した実行の協調キャンセルをクライアントから要求します。
@@ -995,8 +1002,38 @@ Protector は Worker のスロット上で並行して実行されるため、�
 ダイジェストを検証します。`Protector` を使う場合、Worker は名前空間のしきい値を超える保護された
 アクティビティとワークフローの結果を外部ストレージに保存します。
 
-クライアントが入力を保存するのは、そう指示した場合だけです。最初の `Submit` の前に、準備済みの
-シグナルまたは更新で `Offload` を呼び出し、返された値をすべての再試行のために保存します。
+バージョン 1.6.0 以降では、クライアントと Worker が大きなペイロードを自動的に保存できます。
+それぞれの設定で有効にします。
+
+```go
+sdk, err := client.New(client.Config{Endpoint: endpoint, Token: token, OffloadLargePayloads: true})
+w := worker.New(&registry, worker.Config{Endpoint: endpoint, Token: token, TaskQueue: "orders", OffloadLargePayloads: true})
+```
+
+`client.Config.OffloadLargePayloads` を指定すると、`Start`、`StartNamed`、`Signal`、
+`SignalWithRequestID`、`SignalWithStart`、`Query` および更新の入力は、`GET /api/cluster/info` の
+名前空間ポリシーに従います。ルールは PHP、Python、Rust のクライアントと同じです。
+
+- `threshold_bytes` より大きいエンコード済みの入力はアップロードされ、参照として送信されます。
+  サイズは `Protector` の適用後に測定します。しきい値ちょうどの入力はインラインのままです。
+- リクエストがまだ Server のペイロード上限より大きい間は、残っている入力のうち最大のものも
+  アップロードされます。
+- 入力がストレージの上限を超える場合（`external_payload_oversized`）、リクエストが収まらない場合
+  （`payload_too_large`）、または入力を保存する必要があるのに名前空間のストレージが利用できない場合
+  （`external_payload_unavailable`）、呼び出しは `*client.Error` を返し、何も送信しません。
+  インラインへのフォールバックはありません。
+
+クライアントがポリシーを読み取るのは、多くても 1 分に 1 回です。`Query` は、Worker が参照として保存した
+結果も読み取ります。
+
+`worker.Config.OffloadLargePayloads` を指定すると、保護されていないアクティビティとワークフローの結果で
+しきい値を超えるものが同じ方法で保存されます。更新と副作用の結果は、保護されていない場合はインラインの
+ままです。Native Server 3.57.0 がそこで参照を受け付けるのは、保護されたペイロードだけだからです
+（[server#1802](https://github.com/durable-workflow/server/issues/1802)）。
+
+このオプションを使わない場合、クライアントが入力を保存するのは、そう指示した場合だけです。最初の
+`Submit` の前に、準備済みのシグナルまたは更新で `Offload` を呼び出し、返された値をすべての再試行のために
+保存します。
 
 ```go
 prepared, err := client.PrepareSignal(handle, Approve, Approval{Approved: true}, "approve-1042")
@@ -1010,7 +1047,7 @@ if err != nil {
 receipt, err := prepared.Submit(ctx, sdk)
 ```
 
-`Start`、`Signal`、`Query` と更新の入力は、自動ではオフロードされません。オフラインリプレイでは、
+オフラインリプレイでは、
 保存されたバイト列を参照 ID をキーとして `ReplayOptions.ExternalPayloads` に渡します。リプレイは
 ネットワークリクエストを行いません。
 
@@ -1203,20 +1240,17 @@ Go SDK はセマンティック バージョニングに従います。v1 では
 
 ## 未対応の機能 {#not-yet-supported}
 
-バージョン 1.5.0 では、次の機能をまだ提供していません。
+バージョン 1.6.0 では、次の機能をまだ提供していません。
 
 - 子ワークフローの並列グループ、および種類が混在するグループやネストしたグループ。
   `workflow.Parallel` は、同じ種類のアクティビティ、タイマー、条件待機をグループ化し、
   `workflow.All` は準備済みのアクティビティまたは準備済みのタイマーをグループ化します。
 - `workflow.Select` で一つのアクティビティの Future と一つのタイマーの Future を競わせる場合以外の、
   最初に完了したものの選択
-- 更新ハンドラーを持つワークフローでの、並列グループや選択
-  （[sdk-go#325](https://github.com/durable-workflow/sdk-go/issues/325)）
+- 更新ハンドラーを持つワークフローでの、条件待機のグループ
 - キャンセルスコープ
 - ローカルアクティビティ
 - 名前空間をまたぐサービス操作
-- クライアントの入力の外部ペイロードストレージへの自動オフロード。準備済みのシグナルまたは更新の入力を
-  保存するには、`Offload` を呼び出してください。
 - 組み込みのタスクおよびアテンプトのトレーシングスパン。
   `Config.StartWorkflowTrace` は、ワークフロークレームのトレース
   コンテキストを独自のトレーサーに渡します。

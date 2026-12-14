@@ -291,8 +291,10 @@ charges, err := workflow.All(ctx, first, second)
 ```
 
 Gruppen können keine Kind-Workflows enthalten, keine Arten mischen und nicht
-verschachtelt werden. Ein Workflow, der `Parallel` oder `All` verwendet, kann
-keine Update-Handler haben. Empfängt eine Gruppe von Aktivitäten oder Timern
+verschachtelt werden. Ab Version 1.6.0 kann ein Workflow mit
+[Update-Handlern](#updates) Gruppen von Aktivitäten oder Timern verwenden. Eine
+Gruppe von Bedingungswartestellen kann weiterhin nicht in einem Workflow mit
+Update-Handlern verwendet werden. Empfängt eine Gruppe von Aktivitäten oder Timern
 einen [kooperativen Abbruch](#cancellation), gibt sie den
 `*workflow.CancellationError` zurück. Eine Gruppe von Bedingungswartestellen
 kann keinen Abbruch empfangen.
@@ -335,8 +337,8 @@ implementiert, sodass ein Aufruf verschiedene Ergebnistypen mischen kann.
 `Select` akzeptiert ein Aktivitäts-Future gefolgt von einem Timer-Future;
 andere Kombinationen geben einen Fehler zurück, bevor etwas startet. Es
 erfordert Native Server 3.49.0 oder neuer, der `activity_timer_selection`
-anbietet, und einen Workflow ohne Update-Handler. Eine Auswahl, die noch
-wartet, wenn die Ausführung einen [kooperativen Abbruch](#cancellation)
+anbietet. Ab Version 1.6.0 darf der Workflow Update-Handler haben. Eine
+Auswahl, die noch wartet, wenn die Ausführung einen [kooperativen Abbruch](#cancellation)
 empfängt, gibt den `*workflow.CancellationError` zurück.
 
 ## Aktivitäten {#activities}
@@ -870,6 +872,13 @@ und der Handler läuft nicht. Ein Worker mit Validatoren verweigert die
 Registrierung mit `update_validation_tasks_unavailable`, wenn der Server keine
 Update-Validierungs-Tasks anbietet. Er führt jeweils eine Validierung aus.
 
+Ab Version 1.6.0 kann ein Update eintreffen, während eine Gruppe von
+Aktivitäten oder Timern aus `workflow.Parallel`, `workflow.All` oder
+`workflow.Select` wartet. Der Handler läuft an der Gruppe und sieht den
+Workflow-Zustand von vor der Rückkehr der Gruppe. Das Replay wendet jedes
+solche Update an der Gruppe in aufgezeichneter Reihenfolge an, sodass ein
+späteres Update die früheren sieht.
+
 ## Abbruch {#cancellation}
 
 Fordern Sie vom Client aus den kooperativen Abbruch einer ausgewählten
@@ -1141,9 +1150,44 @@ Größe und Digest vor dem Dekodieren. Mit einem `Protector` legen Worker
 geschützte Aktivitäts- und Workflow-Ergebnisse oberhalb des
 Namespace-Schwellenwerts im externen Speicher ab.
 
-Ein Client speichert eine Eingabe nur, wenn Sie ihn dazu auffordern. Rufen Sie
-`Offload` auf einem vorbereiteten Signal oder Update vor dem ersten `Submit`
-auf, und speichern Sie den zurückgegebenen Wert für jede Wiederholung:
+Ab Version 1.6.0 können Client und Worker große Nutzlasten automatisch
+speichern. Aktivieren Sie dies in jeder Konfiguration:
+
+```go
+sdk, err := client.New(client.Config{Endpoint: endpoint, Token: token, OffloadLargePayloads: true})
+w := worker.New(&registry, worker.Config{Endpoint: endpoint, Token: token, TaskQueue: "orders", OffloadLargePayloads: true})
+```
+
+Mit `client.Config.OffloadLargePayloads` folgen die Eingaben von `Start`,
+`StartNamed`, `Signal`, `SignalWithRequestID`, `SignalWithStart`, `Query`
+und Updates der Namespace-Richtlinie aus `GET /api/cluster/info`, mit
+denselben Regeln wie bei den PHP-, Python- und Rust-Clients:
+
+- Eine kodierte Eingabe, die größer als `threshold_bytes` ist, wird
+  hochgeladen und als Referenz gesendet. Die Größe wird nach einem etwaigen
+  `Protector` gemessen. Eine Eingabe genau am Schwellenwert bleibt inline.
+- Solange die Anfrage noch größer als das Nutzlastlimit des Servers ist, wird
+  auch die größte verbleibende Eingabe hochgeladen.
+- Der Aufruf gibt einen `*client.Error` zurück und sendet nichts, wenn eine
+  Eingabe größer als das Speichermaximum ist (`external_payload_oversized`),
+  wenn die Anfrage nicht passt (`payload_too_large`) oder wenn eine Eingabe
+  gespeichert werden muss, der Speicher des Namespace aber nicht verfügbar ist
+  (`external_payload_unavailable`). Es gibt keinen Inline-Fallback.
+
+Der Client liest die Richtlinie höchstens einmal pro Minute. `Query` liest
+auch ein Ergebnis, das ein Worker als Referenz gespeichert hat.
+
+Mit `worker.Config.OffloadLargePayloads` werden ungeschützte Aktivitäts- und
+Workflow-Ergebnisse oberhalb des Schwellenwerts auf dieselbe Weise
+gespeichert. Update- und Side-Effect-Ergebnisse bleiben ungeschützt inline,
+weil Native Server 3.57.0 dort nur für eine geschützte Nutzlast eine Referenz
+akzeptiert
+([server#1802](https://github.com/durable-workflow/server/issues/1802)).
+
+Ohne die Option speichert ein Client eine Eingabe nur, wenn Sie ihn dazu
+auffordern. Rufen Sie `Offload` auf einem vorbereiteten Signal oder Update vor
+dem ersten `Submit` auf, und speichern Sie den zurückgegebenen Wert für jede
+Wiederholung:
 
 ```go
 prepared, err := client.PrepareSignal(handle, Approve, Approval{Approved: true}, "approve-1042")
@@ -1157,8 +1201,7 @@ if err != nil {
 receipt, err := prepared.Submit(ctx, sdk)
 ```
 
-Eingaben von `Start`, `Signal`, `Query` und Updates werden nicht automatisch
-ausgelagert. Übergeben Sie für ein Offline-Replay die gespeicherten Bytes in
+Übergeben Sie für ein Offline-Replay die gespeicherten Bytes in
 `ReplayOptions.ExternalPayloads`, nach Referenz-ID geordnet; das Replay stellt
 keine Netzwerkanfragen.
 
@@ -1374,7 +1417,7 @@ listet jede Änderung seit v0.33 auf.
 
 ## Noch nicht unterstützt {#not-yet-supported}
 
-Version 1.5.0 bietet noch nicht:
+Version 1.6.0 bietet noch nicht:
 
 - parallele Gruppen von Kind-Workflows sowie gemischte oder verschachtelte
   Gruppen. `workflow.Parallel` gruppiert Aktivitäten, Timer oder
@@ -1382,14 +1425,10 @@ Version 1.5.0 bietet noch nicht:
   vorbereitete Aktivitäten oder vorbereitete Timer.
 - die Auswahl des ersten Abschlusses, außer für ein Aktivitäts-Future gegen
   ein Timer-Future in `workflow.Select`
-- parallele Gruppen oder Auswahl in einem Workflow mit Update-Handlern
-  ([sdk-go#325](https://github.com/durable-workflow/sdk-go/issues/325))
+- Gruppen von Bedingungswartestellen in einem Workflow mit Update-Handlern
 - Abbruch-Scopes
 - lokale Aktivitäten
 - Service-Operationen über Namespaces hinweg
-- automatische Auslagerung von Client-Eingaben in externen Payload-Speicher. Rufen Sie `Offload`
-  auf einem vorbereiteten Signal oder Update auf, um dessen Eingabe zu
-  speichern.
 - integrierte Tracing-Spans für Tasks und Versuche.
   `Config.StartWorkflowTrace` übergibt den Trace-Kontext eines
   Workflow-Claims an Ihren eigenen Tracer.
