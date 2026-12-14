@@ -286,8 +286,10 @@ if err != nil {
 charges, err := workflow.All(ctx, first, second)
 ```
 
-Los grupos no pueden contener workflows hijos, mezclar tipos ni anidarse. Un
-workflow que usa `Parallel` o `All` no puede tener manejadores de
+Los grupos no pueden contener workflows hijos, mezclar tipos ni anidarse. Desde
+la versión 1.6.0, un workflow con [manejadores de actualizaciones](#updates)
+puede usar grupos de actividades o temporizadores. Un grupo de esperas de
+condición sigue sin poder usarse en un workflow que tiene manejadores de
 actualizaciones. Cuando un grupo de actividades o temporizadores recibe una
 [cancelación cooperativa](#cancellation), devuelve el
 `*workflow.CancellationError`. Un grupo de esperas de condición no puede recibir
@@ -331,8 +333,8 @@ resultado.
 `Select` acepta un future de actividad seguido de un future de temporizador, y
 las demás combinaciones devuelven un error antes de que se inicie nada.
 Requiere Native Server 3.49.0 o posterior, que anuncia
-`activity_timer_selection`, y un workflow sin manejadores de actualizaciones.
-Una selección que está esperando cuando la ejecución recibe una
+`activity_timer_selection`. Desde la versión 1.6.0, el workflow puede tener
+manejadores de actualizaciones. Una selección que está esperando cuando la ejecución recibe una
 [cancelación cooperativa](#cancellation) devuelve el
 `*workflow.CancellationError`.
 
@@ -855,6 +857,13 @@ worker con validadores se niega a registrarse, con
 `update_validation_tasks_unavailable`, salvo que el Server anuncie tareas de
 validación de actualizaciones. Ejecuta una validación cada vez.
 
+Desde la versión 1.6.0, una actualización puede llegar mientras espera un grupo
+de actividades o temporizadores de `workflow.Parallel`, `workflow.All` o
+`workflow.Select`. El manejador se ejecuta en el grupo y ve el estado del
+workflow anterior a que el grupo devuelva. La reproducción aplica cada una de
+esas actualizaciones en el grupo, en el orden registrado, de modo que una
+actualización posterior ve las anteriores.
+
 ## Cancelación {#cancellation}
 
 Solicita desde el cliente la cancelación cooperativa de una ejecución
@@ -1121,8 +1130,43 @@ referencias y verifican su tamaño y su resumen antes de decodificarlas. Con un
 protegidos de actividades y workflows que superan el umbral del espacio de
 nombres.
 
-Un cliente solo almacena una entrada cuando se lo pides. Llama a `Offload` sobre
-una señal o actualización preparada antes del primer `Submit` y guarda el valor
+Desde la versión 1.6.0, el cliente y el worker pueden almacenar
+automáticamente las cargas grandes. Actívalo en cada configuración:
+
+```go
+sdk, err := client.New(client.Config{Endpoint: endpoint, Token: token, OffloadLargePayloads: true})
+w := worker.New(&registry, worker.Config{Endpoint: endpoint, Token: token, TaskQueue: "orders", OffloadLargePayloads: true})
+```
+
+Con `client.Config.OffloadLargePayloads`, las entradas de `Start`,
+`StartNamed`, `Signal`, `SignalWithRequestID`, `SignalWithStart`, `Query` y de
+las actualizaciones siguen la política del espacio de nombres de
+`GET /api/cluster/info`, con las mismas reglas que los clientes de PHP, Python
+y Rust:
+
+- Una entrada codificada mayor que `threshold_bytes` se sube y se envía como
+  referencia. El tamaño se mide después de cualquier `Protector`. Una entrada
+  exactamente en el umbral se queda en línea.
+- Mientras la solicitud siga siendo mayor que el límite de carga del Server,
+  también se sube la mayor de las entradas restantes.
+- La llamada devuelve un `*client.Error` y no envía nada cuando una entrada es
+  mayor que el máximo de almacenamiento (`external_payload_oversized`), cuando
+  la solicitud no cabe (`payload_too_large`) o cuando una entrada debe
+  almacenarse pero el almacenamiento del espacio de nombres no está disponible
+  (`external_payload_unavailable`). No hay alternativa en línea.
+
+El cliente lee la política como máximo una vez por minuto. `Query` también lee
+un resultado que un worker almacenó por referencia.
+
+Con `worker.Config.OffloadLargePayloads`, los resultados de actividades y
+workflows sin proteger que superan el umbral se almacenan de la misma forma.
+Los resultados de actualizaciones y de efectos secundarios se quedan en línea
+cuando no están protegidos, porque Native Server 3.57.0 solo acepta una
+referencia ahí para una carga protegida
+([server#1802](https://github.com/durable-workflow/server/issues/1802)).
+
+Sin la opción, un cliente solo almacena una entrada cuando se lo pides. Llama a
+`Offload` sobre una señal o actualización preparada antes del primer `Submit` y guarda el valor
 devuelto para cada reintento:
 
 ```go
@@ -1137,8 +1181,7 @@ if err != nil {
 receipt, err := prepared.Submit(ctx, sdk)
 ```
 
-Las entradas de `Start`, `Signal`, `Query` y de las actualizaciones no se
-descargan automáticamente. Para la reproducción sin conexión, pasa los bytes
+Para la reproducción sin conexión, pasa los bytes
 almacenados en `ReplayOptions.ExternalPayloads`, con el ID de referencia como
 clave; la reproducción no realiza solicitudes de red.
 
@@ -1352,7 +1395,7 @@ enumera todos los cambios desde v0.33.
 
 ## Todavía no admitido {#not-yet-supported}
 
-La versión 1.5.0 todavía no ofrece:
+La versión 1.6.0 todavía no ofrece:
 
 - grupos paralelos de workflows hijos, ni grupos mixtos o anidados.
   `workflow.Parallel` agrupa actividades, temporizadores o esperas de
@@ -1360,15 +1403,11 @@ La versión 1.5.0 todavía no ofrece:
   temporizadores preparados.
 - selección de la primera finalización distinta de un future de actividad
   frente a un future de temporizador en `workflow.Select`
-- grupos paralelos ni selección en un workflow que tiene manejadores de
+- grupos de esperas de condición en un workflow que tiene manejadores de
   actualizaciones
-  ([sdk-go#325](https://github.com/durable-workflow/sdk-go/issues/325))
 - ámbitos de cancelación
 - actividades locales
 - operaciones de servicio entre namespaces
-- descarga automática de las entradas del cliente a almacenamiento externo de
-  payloads. Llama a `Offload` en una señal o actualización preparada para
-  almacenar su entrada.
 - spans de trazado integrados para tareas e intentos.
   `Config.StartWorkflowTrace` pasa el contexto de traza de la
   reclamación de un workflow a tu propio tracer.

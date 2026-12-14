@@ -287,8 +287,10 @@ charges, err := workflow.All(ctx, first, second)
 ```
 
 Групи не можуть містити дочірні workflows, змішувати види чи бути
-вкладеними. Workflow, що використовує `Parallel` або `All`, не може мати
-обробників update. Коли група activities або timers отримує
+вкладеними. Починаючи з версії 1.6.0, workflow з
+[обробниками update](#updates) може використовувати групи activities або
+timers. Група очікувань умов і далі не може використовуватися у workflow, що
+має обробники update. Коли група activities або timers отримує
 [кооперативне скасування](#cancellation), вона повертає
 `*workflow.CancellationError`. Група очікувань умов не може отримати
 скасування.
@@ -330,8 +332,8 @@ return charge.Get(ctx)
 
 `Select` приймає один future activity, за яким іде один future timer; інші
 комбінації повертають помилку ще до запуску. Потрібні Native Server 3.49.0
-або новіший, що оголошує `activity_timer_selection`, і workflow без обробників
-update. Вибір, який очікує, коли run отримує
+або новіший, що оголошує `activity_timer_selection`. Починаючи з версії 1.6.0,
+workflow може мати обробники update. Вибір, який очікує, коли run отримує
 [кооперативне скасування](#cancellation), повертає
 `*workflow.CancellationError`.
 
@@ -849,6 +851,12 @@ err := worker.RegisterUpdateValidator(&registry, ProcessOrder, SetNote,
 якщо Server не оголошує завдання перевірки update. Він виконує одну перевірку
 за раз.
 
+Починаючи з версії 1.6.0, update може надійти, поки очікує група activities або
+timers у `workflow.Parallel`, `workflow.All` чи `workflow.Select`. Обробник
+виконується на групі й бачить стан workflow до повернення групи. Replay
+застосовує кожен такий update на групі в записаному порядку, тож пізніший
+update бачить попередні.
+
 ## Скасування {#cancellation}
 
 Запросіть кооперативне скасування вибраного run з клієнта:
@@ -1107,9 +1115,42 @@ SDK, див. у розділі [Захист даних у сервісному 
 перед декодуванням. З `Protector` workers зберігають захищені результати
 activity і workflow, що перевищують поріг namespace, у зовнішньому сховищі.
 
-Клієнт зберігає вхідні дані лише тоді, коли ви про це просите. Викличте
-`Offload` для підготовленого signal або update перед першим `Submit` і
-збережіть повернене значення для кожної повторної спроби:
+Починаючи з версії 1.6.0, клієнт і worker можуть автоматично зберігати великі
+payload. Увімкніть це в кожній конфігурації:
+
+```go
+sdk, err := client.New(client.Config{Endpoint: endpoint, Token: token, OffloadLargePayloads: true})
+w := worker.New(&registry, worker.Config{Endpoint: endpoint, Token: token, TaskQueue: "orders", OffloadLargePayloads: true})
+```
+
+З `client.Config.OffloadLargePayloads` вхідні дані `Start`, `StartNamed`,
+`Signal`, `SignalWithRequestID`, `SignalWithStart`, `Query` і updates
+дотримуються політики namespace з `GET /api/cluster/info` за тими самими
+правилами, що й клієнти PHP, Python і Rust:
+
+- Закодовані вхідні дані, більші за `threshold_bytes`, завантажуються й
+  надсилаються як посилання. Розмір вимірюється після будь-якого `Protector`.
+  Вхідні дані рівно на порозі залишаються inline.
+- Поки запит усе ще більший за ліміт payload Server, завантажуються також
+  найбільші з решти вхідних даних.
+- Виклик повертає `*client.Error` і нічого не надсилає, коли вхідні дані
+  перевищують максимум сховища (`external_payload_oversized`), коли запит не
+  вміщується (`payload_too_large`) або коли вхідні дані потрібно зберегти, а
+  сховище namespace недоступне (`external_payload_unavailable`). Резервного
+  inline-варіанта немає.
+
+Клієнт читає політику щонайбільше раз на хвилину. `Query` також читає
+результат, який worker зберіг за посиланням.
+
+З `worker.Config.OffloadLargePayloads` незахищені результати activity і
+workflow, що перевищують поріг, зберігаються так само. Результати update і
+side-effect залишаються inline, якщо вони незахищені, бо Native Server 3.57.0
+приймає там посилання лише для захищеного payload
+([server#1802](https://github.com/durable-workflow/server/issues/1802)).
+
+Без цього параметра клієнт зберігає вхідні дані лише тоді, коли ви про це
+просите. Викличте `Offload` для підготовленого signal або update перед першим
+`Submit` і збережіть повернене значення для кожної повторної спроби:
 
 ```go
 prepared, err := client.PrepareSignal(handle, Approve, Approval{Approved: true}, "approve-1042")
@@ -1123,7 +1164,6 @@ if err != nil {
 receipt, err := prepared.Submit(ctx, sdk)
 ```
 
-Вхідні дані `Start`, `Signal`, `Query` і updates не виносяться автоматично.
 Для офлайн-replay передайте збережені байти в `ReplayOptions.ExternalPayloads`
 з ключами за ID посилання; replay не виконує мережевих запитів.
 
@@ -1332,21 +1372,17 @@ Go SDK дотримується семантичного версіонуван�
 
 ## Ще не підтримується {#not-yet-supported}
 
-Версія 1.5.0 поки не надає:
+Версія 1.6.0 поки не надає:
 
 - паралельних груп дочірніх workflows, а також змішаних або вкладених груп.
   `workflow.Parallel` групує activities, timers або очікування умов одного
   виду, а `workflow.All` групує підготовлені activities або підготовлені timers.
 - вибору першого завершення, крім змагання одного future activity з одним
   future timer у `workflow.Select`
-- паралельних груп або вибору в workflow, що має обробники update
-  ([sdk-go#325](https://github.com/durable-workflow/sdk-go/issues/325))
+- груп очікувань умов у workflow, що має обробники update
 - областей скасування (cancellation scopes)
 - локальних activities
 - операцій сервісу між namespaces
-- автоматичного винесення вхідних даних клієнта у зовнішнє сховище payload.
-  Викличте `Offload` для підготовленого сигналу або update, щоб зберегти його
-  вхідні дані.
 - вбудованих tracing spans для tasks і спроб.
   `Config.StartWorkflowTrace` передає контекст трасування claim
   workflow вашому власному tracer.

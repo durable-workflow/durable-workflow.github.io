@@ -233,7 +233,7 @@ if err != nil {
 charges, err := workflow.All(ctx, first, second)
 ```
 
-组不能包含子工作流，不能混合种类，也不能嵌套。使用 `Parallel` 或 `All` 的工作流不能有更新处理器。活动或定时器组收到[协作式取消](#cancellation)时，会返回 `*workflow.CancellationError`。条件等待组无法接收取消。
+组不能包含子工作流，不能混合种类，也不能嵌套。从 1.6.0 版本起，带有[更新处理器](#updates)的工作流可以使用活动或定时器组。条件等待组仍不能用于带有更新处理器的工作流。活动或定时器组收到[协作式取消](#cancellation)时，会返回 `*workflow.CancellationError`。条件等待组无法接收取消。
 
 ## 首个完成选择 {#selection}
 
@@ -260,7 +260,7 @@ return charge.Get(ctx)
 
 `Index()` 是胜出者在调用中的位置。使用胜出者自己的 `Get` 读取其结果或失败。对落败的 future 调用 `Get` 会返回 `workflow.ErrSelectionLost`；它标注为 `Experimental:`，因为以后的版本可能会让它等待落败者的结果。`CancelLosers()` 取消仍处于打开状态的落败者；已经有结果的落败者保留其结果。`Select` 接受 `workflow.Awaitable` 值，只有 `*workflow.Future` 实现了该接口，因此一次调用可以混合不同的结果类型。
 
-`Select` 接受一个活动 future，后跟一个定时器 future；其他组合会在任何操作启动之前返回错误。它需要公布 `activity_timer_selection` 的 Native Server 3.49.0 或更高版本，并且工作流不能有更新处理器。如果选择在运行收到[协作式取消](#cancellation)时仍在等待，它会返回 `*workflow.CancellationError`。
+`Select` 接受一个活动 future，后跟一个定时器 future；其他组合会在任何操作启动之前返回错误。它需要公布 `activity_timer_selection` 的 Native Server 3.49.0 或更高版本。从 1.6.0 版本起，工作流可以有更新处理器。如果选择在运行收到[协作式取消](#cancellation)时仍在等待，它会返回 `*workflow.CancellationError`。
 
 ## 活动 {#activities}
 
@@ -594,6 +594,8 @@ err := worker.RegisterUpdateValidator(&registry, ProcessOrder, SetNote,
 
 验证器接收一个带有重放时钟和工作流值的 `workflow.ReadOnlyContext`。只有验证器返回 nil 后，Server 才会接纳该更新；返回错误则拒绝该更新，处理器不会运行。除非 Server 公布支持更新验证任务，否则带有验证器的 Worker 会以 `update_validation_tasks_unavailable` 拒绝注册。它一次只运行一个验证。
 
+从 1.6.0 版本起，更新可以在 `workflow.Parallel`、`workflow.All` 或 `workflow.Select` 的活动或定时器组等待期间到达。处理器在该组处运行，看到的是该组返回之前的工作流状态。重放会按记录的顺序在该组处应用每个此类更新，因此后到的更新能看到先前的更新。
+
 ## 取消 {#cancellation}
 
 从客户端请求对所选运行进行协作式取消：
@@ -755,7 +757,24 @@ w := worker.New(&registry, worker.Config{
 
 当命名空间启用外部负载存储时，Server 将大型负载保存在其对象存储中，历史中只保存引用。Go Worker 和 `Handle.Result` 会解析引用，并在解码之前校验其大小和摘要。设置了 `Protector` 时，Worker 会将超过命名空间阈值的受保护活动和工作流结果存入外部存储。
 
-客户端只在你要求时才存储输入。请在首次 `Submit` 之前对预备的信号或更新调用 `Offload`，并在每次重试时使用返回并保存的值：
+从 1.6.0 版本起，客户端和 Worker 可以自动存储大型负载。请在各自的配置中启用：
+
+```go
+sdk, err := client.New(client.Config{Endpoint: endpoint, Token: token, OffloadLargePayloads: true})
+w := worker.New(&registry, worker.Config{Endpoint: endpoint, Token: token, TaskQueue: "orders", OffloadLargePayloads: true})
+```
+
+启用 `client.Config.OffloadLargePayloads` 后，`Start`、`StartNamed`、`Signal`、`SignalWithRequestID`、`SignalWithStart`、`Query` 和更新的输入遵循来自 `GET /api/cluster/info` 的命名空间策略，规则与 PHP、Python 和 Rust 客户端相同：
+
+- 编码后的输入大于 `threshold_bytes` 时，会被上传并以引用发送。大小在经过任何 `Protector` 之后测量。恰好等于阈值的输入保持内联。
+- 只要请求仍大于 Server 的负载上限，就会继续上传剩余输入中最大的一个。
+- 当输入大于存储上限（`external_payload_oversized`）、请求无法容纳（`payload_too_large`），或输入必须存储但命名空间的存储不可用（`external_payload_unavailable`）时，调用会返回 `*client.Error` 且不发送任何内容。不会回退为内联。
+
+客户端最多每分钟读取一次策略。`Query` 还会读取 Worker 以引用方式存储的结果。
+
+启用 `worker.Config.OffloadLargePayloads` 后，超过阈值的未受保护活动和工作流结果会以同样方式存储。未受保护的更新和副作用结果保持内联，因为 Native Server 3.57.0 仅对受保护的负载接受此处的引用（[server#1802](https://github.com/durable-workflow/server/issues/1802)）。
+
+未启用该选项时，客户端只在你要求时才存储输入。请在首次 `Submit` 之前对预备的信号或更新调用 `Offload`，并在每次重试时使用返回并保存的值：
 
 ```go
 prepared, err := client.PrepareSignal(handle, Approve, Approval{Approved: true}, "approve-1042")
@@ -769,7 +788,7 @@ if err != nil {
 receipt, err := prepared.Submit(ctx, sdk)
 ```
 
-`Start`、`Signal`、`Query` 和更新的输入不会自动卸载。进行离线重放时，请在 `ReplayOptions.ExternalPayloads` 中传入已存储的字节，以引用 ID 为键；重放不会发出网络请求。
+进行离线重放时，请在 `ReplayOptions.ExternalPayloads` 中传入已存储的字节，以引用 ID 为键；重放不会发出网络请求。
 
 ## 重放 {#replay}
 
@@ -901,15 +920,14 @@ Go SDK 遵循语义化版本。在 v1 中，导出的标识符保持其含义，
 
 ## 尚不支持的功能 {#not-yet-supported}
 
-1.5.0 版本尚未提供：
+1.6.0 版本尚未提供：
 
 - 子工作流的并行组，以及混合或嵌套的组。`workflow.Parallel` 对同一种类的活动、定时器或条件等待分组，`workflow.All` 对已准备好的活动或已准备好的定时器分组
 - 除在 `workflow.Select` 中让一个活动 future 与一个定时器 future 竞争之外的首个完成选择
-- 在带有更新处理器的工作流中使用并行组或选择（[sdk-go#325](https://github.com/durable-workflow/sdk-go/issues/325)）
+- 在带有更新处理器的工作流中使用条件等待组
 - 取消作用域
 - 本地活动
 - 跨命名空间的服务操作
-- 将客户端输入自动卸载到外部负载存储。请对已准备好的信号或更新调用 `Offload`，以存储其输入
 - 内置的任务和尝试追踪 span。`Config.StartWorkflowTrace` 会将工作流认领的追踪上下文传递给你自己的追踪器
 - 工作流流、计划、Worker 会话和粘性执行
 
