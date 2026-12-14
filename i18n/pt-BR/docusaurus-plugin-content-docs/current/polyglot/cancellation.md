@@ -100,9 +100,19 @@ Atualizar um registro não atualiza uma reserva já emitida.
 
 Solicitações para a execução inteira, políticas de filhos e atividades,
 limpeza protegida com prazo limitado, recuperação e inspeção da cascata compõem
-o release suportado. Escopos de operação canceláveis independentemente
-permanecem como uma prévia desabilitada no código-fonte e são marcados como
-experimentais na referência do protocolo.
+o release suportado.
+
+O Native Server também executa escopos de cancelamento quando o registro do
+worker anuncia `server_capabilities.cancellation_scopes` na versão 1. O código
+do workflow abre um escopo, inicia nele atividades, timers e workflows filhos,
+e cancela o escopo com o comando `request_scope_cancellation`. O workflow
+continua em execução. As atividades e os timers do escopo são bloqueados, e
+cada workflow filho recebe um pedido de cancelamento conforme sua
+`cancellation_policy`. O histórico registra a solicitação e sua entrega, então
+um replay chega ao mesmo ponto. Esperas de sinal e de condição e atividades
+locais não podem entrar em um escopo, e uma atividade dentro de um escopo não
+pode usar `Abandon`. As APIs de escopo dos SDKs continuam desabilitadas até que
+um release do SDK as adicione.
 
 Consulte a [especificação do protocolo de workers](/platform-protocol-specs/worker-protocol-api.openapi.yaml)
 para os formatos exatos de solicitações, recibos e capacidades. Guias de autoria

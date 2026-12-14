@@ -91,9 +91,18 @@ registration does not upgrade a claim that was already issued.
 ## Release boundary
 
 Whole-run requests, child and activity policies, bounded shielded cleanup,
-recovery and cascade inspection form the supported release. Independently
-cancellable operation scopes remain a disabled source preview and are marked
-experimental in the protocol reference.
+recovery and cascade inspection form the supported release.
+
+Native Server also runs cancellation scopes when worker registration
+advertises `server_capabilities.cancellation_scopes` version 1. Workflow code
+opens a scope, starts activities, timers and child workflows in it, and
+cancels the scope with the `request_scope_cancellation` command. The workflow
+keeps running. The scope's activities and timers are fenced, and each child
+workflow is asked to cancel under its `cancellation_policy`. History records
+the request and its delivery, so a replay reaches the same point. Signal and
+condition waits and local activities can't join a scope, and a scoped
+activity can't use `Abandon`. SDK scope APIs stay disabled until an SDK
+release adds them.
 
 See the [worker protocol specification](/platform-protocol-specs/worker-protocol-api.openapi.yaml)
 for exact request, receipt and capability shapes. Language-specific authoring
