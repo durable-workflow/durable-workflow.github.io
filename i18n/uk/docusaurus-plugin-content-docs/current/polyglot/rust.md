@@ -1091,7 +1091,9 @@ Replay використовує декодування worker, side effect, vers
 workflow виконати cleanup. Для обмеженого cleanup workflow використовуйте
 `request_cancellation()` із workers, які підтримують кооперацію.
 Політики операцій, supervision та recovery описано в
-[настанові кооперативного скасування](/docs/polyglot/cancellation).
+[настанові кооперативного скасування](/docs/polyglot/cancellation). Щоб
+скасувати частину workflow, поки run продовжує роботу, використайте
+[область скасування](/docs/polyglot/cancellation#cancellation-scopes).
 
 ```rust
 use durable_workflow::{Client, WorkflowCommandOptions};

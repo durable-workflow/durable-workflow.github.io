@@ -121,7 +121,9 @@ El cliente público actual ofrece más que resultados de una ejecución seleccio
 - `requestCancellation()` solicita limpieza acotada a workers cooperativos.
   Los métodos existentes `cancel()` y `cancelWorkflow()` cierran la ejecución
   inmediatamente. Consulta [cancelación cooperativa](/docs/polyglot/cancellation)
-  para el contrato de autoría y recuperación.
+  para el contrato de autoría y recuperación. El código del workflow cancela
+  una parte de sí mismo con un
+  [ámbito de cancelación](/docs/polyglot/cancellation#cancellation-scopes).
 - Los métodos de programación permiten crear, describir, listar, actualizar,
   pausar, reanudar, disparar, ejecutar retroactivamente y eliminar.
 - La visibilidad operativa incluye `listNamespaces`, `listWorkers` y

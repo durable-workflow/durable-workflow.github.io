@@ -960,7 +960,7 @@ Use `Client::describe_workflow_run(workflow_id, run_id)` para inspeccionar el or
 
 ## Cancelar, terminar y manejar resultados terminales {#cancel-terminate-and-handle-terminal-outcomes}
 
-En modo servicio, `cancel_workflow` y `terminate_workflow` cierran la ejecución inmediatamente. Registran resultados terminales distintos, pero ninguno pide al código realizar limpieza. Utiliza `request_cancellation()` con workers cooperativos para una limpieza acotada. Consulta la [guía de cancelación cooperativa](/docs/polyglot/cancellation) para políticas de operaciones, supervisión y recuperación.
+En modo servicio, `cancel_workflow` y `terminate_workflow` cierran la ejecución inmediatamente. Registran resultados terminales distintos, pero ninguno pide al código realizar limpieza. Utiliza `request_cancellation()` con workers cooperativos para una limpieza acotada. Consulta la [guía de cancelación cooperativa](/docs/polyglot/cancellation) para políticas de operaciones, supervisión y recuperación. Para cancelar una parte de un workflow mientras la ejecución continúa, utiliza un [ámbito de cancelación](/docs/polyglot/cancellation#cancellation-scopes).
 
 ```rust
 use durable_workflow::{Client, WorkflowCommandOptions};

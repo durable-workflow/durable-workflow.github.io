@@ -369,7 +369,7 @@ Python SDK 2.17.2 は、バイトを含む正当な Avro Query 結果を修正�
 | `await handle.cancel(reason=None)` | `client.cancel_workflow(...)` |
 | `await handle.terminate(reason=None)` | `client.terminate_workflow(...)` |
 
-両操作は異なる終了結果で Server 実行を即時に閉じます。`cancel_workflow` はワークフローコードへ協調要求を届けず、Saga や finally のクリーンアップを実行しません。時間を制限したクリーンアップには、協調する Worker と `request_cancellation()` を使います。操作ポリシー、監督、復旧は[協調キャンセルガイド](/docs/polyglot/cancellation)を参照してください。
+両操作は異なる終了結果で Server 実行を即時に閉じます。`cancel_workflow` はワークフローコードへ協調要求を届けず、Saga や finally のクリーンアップを実行しません。時間を制限したクリーンアップには、協調する Worker と `request_cancellation()` を使います。操作ポリシー、監督、復旧は[協調キャンセルガイド](/docs/polyglot/cancellation)を参照してください。実行を続けたままワークフローの一部をキャンセルするには、[キャンセルスコープ](/docs/polyglot/cancellation#cancellation-scopes)を使います。
 
 ### 現在のワークフローの識別情報 {#workflow-identity}
 

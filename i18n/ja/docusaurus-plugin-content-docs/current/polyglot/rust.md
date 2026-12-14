@@ -857,7 +857,7 @@ Ok(())
 
 ## キャンセル、終了、終了結果の処理 {#cancel-terminate-and-handle-terminal-outcomes}
 
-サービスモードの `cancel_workflow` と `terminate_workflow` はともに実行を即時に閉じます。異なる終了結果を記録しますが、どちらもワークフローコードにクリーンアップを依頼しません。時間を制限したワークフロークリーンアップには、協調する Worker と `request_cancellation()` を使います。操作ポリシー、監督、復旧は[協調キャンセルガイド](/docs/polyglot/cancellation)を参照してください。
+サービスモードの `cancel_workflow` と `terminate_workflow` はともに実行を即時に閉じます。異なる終了結果を記録しますが、どちらもワークフローコードにクリーンアップを依頼しません。時間を制限したワークフロークリーンアップには、協調する Worker と `request_cancellation()` を使います。操作ポリシー、監督、復旧は[協調キャンセルガイド](/docs/polyglot/cancellation)を参照してください。実行を続けたままワークフローの一部をキャンセルするには、[キャンセルスコープ](/docs/polyglot/cancellation#cancellation-scopes)を使います。
 
 ```rust
 use durable_workflow::{Client, WorkflowCommandOptions};

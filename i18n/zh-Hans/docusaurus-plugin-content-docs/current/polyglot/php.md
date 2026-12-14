@@ -70,7 +70,7 @@ SDK 维护的快速入门创建干净的 Composer 项目，定义带特性的工
 
 - `WorkflowHandle` 提供 `describe`、`result`、`signal`、`query`、`cancel` 和 `terminate`，并有选定运行变体保障特定运行操作的安全性。
 - `Client` 提供带 Server 过滤和分页的 `listWorkflows`，以及 `workflowHistory`、`updateWorkflow`、`cancelWorkflow` 和 `terminateWorkflow`。
-- `requestCancellation()` 向协作 Worker 请求有时限的清理。现有的 `cancel()` 和 `cancelWorkflow()` 立即关闭运行。编写及恢复契约见[协作式取消](/docs/polyglot/cancellation)。
+- `requestCancellation()` 向协作 Worker 请求有时限的清理。现有的 `cancel()` 和 `cancelWorkflow()` 立即关闭运行。编写及恢复契约见[协作式取消](/docs/polyglot/cancellation)。工作流代码可以通过[取消作用域](/docs/polyglot/cancellation#cancellation-scopes)取消自身的一部分。
 - 计划方法覆盖创建、描述、列出、更新、暂停、恢复、触发、补跑及删除。
 - 运维可见性包括 `listNamespaces`、`listWorkers` 和 `listTaskQueues`，以及对应的描述方法。
 

@@ -81,6 +81,69 @@ Une ancienne tentative d'activité ne peut plus publier de résultat après la
 révocation de son autorité. Les effets externes déjà acceptés nécessitent
 toujours une idempotence ou une réconciliation au niveau de l'application.
 
+## Portées d'annulation {#cancellation-scopes}
+
+Une portée d'annulation regroupe des activités, des temporisateurs et des
+workflows enfants afin que le code du workflow puisse les annuler ensemble
+pendant que l'exécution se poursuit. Les portées exigent un worker coopératif
+et un Server qui annonce `server_capabilities.cancellation_scopes` en
+version 1 : les versions de Native Server postérieures à 3.57.0. Les SDK lisent
+cette capacité lors de l'enregistrement du worker.
+
+| | Go | PHP | Python | Rust |
+| --- | --- | --- | --- | --- |
+| Ouvrir une portée | `workflow.WithCancellationScope(ctx, opts, body)` | `$context->cancellationScope($body)` | `yield from ctx.cancellation_scope(body)` | `ctx.cancellation_scope(shield_parent, body)` ou `ctx.open_cancellation_scope(shield_parent)` |
+| L'annuler | `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: reason})` | `$scope->cancel($reason)` | `yield scope.cancel(reason)` | `scope.cancel(Some(reason))?` |
+| La protéger | `workflow.CancellationScopeOptions{Shielded: true}` | `shieldParent: true` | `shield_parent=True` | `shield_parent: true` |
+| L'appel en attente reçoit | `*workflow.CancellationError` avec `ScopeID` renseigné | `WorkflowCancelled` avec un `ScopedCancellationContext` | `CancellationScopeCancelled` | `Error::CancellationScopeRequested` |
+
+- Les activités, temporisateurs et workflows enfants démarrés dans la portée
+  en sont les membres. Annuler la portée enregistre une commande
+  `request_scope_cancellation` à la fin de la tâche de workflow. Rien n'est
+  levé à ce moment-là. Un délai de nettoyage facultatif va de 1 seconde à
+  1 heure, 30 secondes par défaut.
+- Lors d'une tâche de workflow ultérieure, l'appel de la portée sur lequel le
+  workflow attend reçoit l'annulation. Le Server révoque l'autorité des
+  activités et temporisateurs de la portée et demande à chaque workflow enfant
+  de s'annuler selon sa politique d'annulation. Un enfant avec
+  `WaitCancellationCompleted` retient la livraison jusqu'à sa clôture.
+  Interceptez l'annulation de la portée pour continuer après celle-ci.
+- L'historique enregistre la demande et sa livraison, si bien que la relecture
+  lève l'annulation au même appel.
+- Les portées s'imbriquent. Annuler une portée atteint ses portées internes
+  non protégées. Une portée protégée n'est atteinte ni par l'annulation de sa
+  portée parente ni par l'annulation de l'exécution, si bien que ses membres
+  s'exécutent jusqu'au bout.
+- L'annulation de l'exécution atteint toujours chaque portée non protégée. Une
+  fois l'annulation d'une exécution demandée, aucune nouvelle portée ne
+  s'ouvre. Les portées appartiennent à une seule exécution : une exécution
+  issue d'un continue-as-new démarre sans aucune portée.
+- Les attentes de signal et de condition et les activités locales ne peuvent
+  pas rejoindre une portée, et une activité dans une portée ne peut pas
+  utiliser `Abandon`. Les SDK les refusent dans le code du workflow avant tout
+  envoi. Démarrez-les en dehors de la portée.
+- En Go, un gestionnaire de mise à jour peut annuler la portée dans laquelle le
+  workflow attend avec `workflow.CurrentCancellationScope(ctx).Cancel`. Les
+  gestionnaires de mise à jour PHP, Python et Rust ne peuvent pas encore
+  annuler de portée.
+
+Face à un Server sans cette capacité, l'ouverture d'une portée échoue avec
+`cancellation_scope_execution_not_supported` et rien n'est enregistré. Go,
+Python et Rust renvoient cette erreur au code du workflow. PHP fait plutôt
+échouer la tâche de workflow, si bien que l'exécution reprend une fois le
+Server mis à niveau.
+
+Chaque SDK documente ses propres limites. En Go, les membres d'une portée
+s'exécutent un par un, et `Parallel`, `All` et `Select` sont refusés dans une
+portée. En Python, une sélection dans une portée associe une activité à un
+temporisateur, ou un workflow enfant à une attente de signal ou de condition
+engagée avant l'ouverture de la portée, et le handle d'un membre de la
+sélection ne reçoit pas l'annulation. Consultez le
+[guide Go](/docs/polyglot/go#cancellation-scopes), les sites des SDK
+[PHP](https://php.durable-workflow.com/),
+[Python](https://python.durable-workflow.com/) et
+[Rust](https://rust.durable-workflow.com/), ainsi que le README de chaque SDK.
+
 ## Inspecter la cascade {#inspect-the-cascade}
 
 Les diagnostics d'exécution exposent `cancellation_cascade`, avec la demande
@@ -102,21 +165,12 @@ Les demandes portant sur une exécution entière, les politiques des enfants et
 activités, le nettoyage protégé borné, la reprise et l'inspection des cascades
 constituent la version prise en charge.
 
-Native Server exécute aussi les portées d'annulation lorsque l'enregistrement
-du worker annonce `server_capabilities.cancellation_scopes` en version 1. Le
-code du workflow ouvre une portée, y démarre des activités, des minuteurs et
-des workflows enfants, puis annule la portée avec la commande
-`request_scope_cancellation`. Le workflow continue de s'exécuter. Les activités
-et minuteurs de la portée sont bloqués, et chaque workflow enfant est invité à
-s'annuler selon sa `cancellation_policy`. L'historique enregistre la demande et
-sa livraison, si bien qu'une relecture atteint le même point. Les attentes de
-signal et de condition et les activités locales ne peuvent pas rejoindre une
-portée, et une activité dans une portée ne peut pas utiliser `Abandon`. Les API
-de portée des SDK restent désactivées jusqu'à ce qu'une version du SDK les
-ajoute.
+Les [portées d'annulation](#cancellation-scopes) exigent une version de Native
+Server postérieure à 3.57.0 et une version du SDK qui les inclut.
 
 Consultez la [spécification du protocole worker](/platform-protocol-specs/worker-protocol-api.openapi.yaml)
 pour les formes exactes des demandes, reçus et capacités. Les guides d'écriture
-propres aux langages se trouvent sur les sites des SDK
-[PHP](https://php.durable-workflow.com/), [Python](https://python.durable-workflow.com/)
-et [Rust](https://rust.durable-workflow.com/).
+propres aux langages se trouvent dans le [guide Go](/docs/polyglot/go) et sur
+les sites des SDK [PHP](https://php.durable-workflow.com/),
+[Python](https://python.durable-workflow.com/) et
+[Rust](https://rust.durable-workflow.com/).

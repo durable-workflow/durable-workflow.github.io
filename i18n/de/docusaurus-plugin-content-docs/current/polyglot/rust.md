@@ -1118,7 +1118,9 @@ sofort. Sie zeichnen unterschiedliche terminale Ergebnisse auf, fordern
 Workflow-Code aber nicht zur Bereinigung auf. Für begrenzte Workflow-Bereinigung
 verwenden Sie `request_cancellation()` mit kooperierenden Workern.
 [Kooperativer Abbruch](/docs/polyglot/cancellation) erklärt Operationsrichtlinien,
-Überwachung und Wiederherstellung.
+Überwachung und Wiederherstellung. Um einen Teil eines Workflows abzubrechen,
+während der Lauf weitergeht, verwenden Sie einen
+[Abbruchbereich](/docs/polyglot/cancellation#cancellation-scopes).
 
 ```rust
 use durable_workflow::{Client, WorkflowCommandOptions};

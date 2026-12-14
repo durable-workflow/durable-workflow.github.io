@@ -366,7 +366,7 @@ Python SDK 2.17.2 修复了包含字节的有效 Avro 查询结果。`result_env
 | `await handle.cancel(reason=None)` | `client.cancel_workflow(...)` |
 | `await handle.terminate(reason=None)` | `client.terminate_workflow(...)` |
 
-两个操作都立即关闭 Server 运行，并产生不同终态结果。`cancel_workflow` 不向工作流代码交付协作请求，也不运行 saga/finally 清理。有时限的工作流清理应配合协作 Worker 使用 `request_cancellation()`。操作策略、监督和恢复见[协作式取消指南](/docs/polyglot/cancellation)。
+两个操作都立即关闭 Server 运行，并产生不同终态结果。`cancel_workflow` 不向工作流代码交付协作请求，也不运行 saga/finally 清理。有时限的工作流清理应配合协作 Worker 使用 `request_cancellation()`。操作策略、监督和恢复见[协作式取消指南](/docs/polyglot/cancellation)。如需在运行继续的同时取消工作流的一部分，请使用[取消作用域](/docs/polyglot/cancellation#cancellation-scopes)。
 
 ### 当前工作流的身份标识 {#workflow-identity}
 

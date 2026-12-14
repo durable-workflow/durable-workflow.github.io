@@ -123,7 +123,9 @@ Bootstrap звільняє користувача від вибору шляху
 - `requestCancellation()` запитує обмежене в часі cleanup у workers,
   які підтримують кооперативне скасування. Наявні `cancel()` та
   `cancelWorkflow()` закривають run негайно. Контракт написання та відновлення
-  описано в [кооперативному скасуванні](/docs/polyglot/cancellation).
+  описано в [кооперативному скасуванні](/docs/polyglot/cancellation). Код
+  workflow скасовує частину себе через
+  [область скасування](/docs/polyglot/cancellation#cancellation-scopes).
 - Методи schedules охоплюють створення, опис, список, зміну, призупинення,
   відновлення, ручний запуск, backfill і видалення.
 - Операційний огляд включає `listNamespaces`, `listWorkers` та

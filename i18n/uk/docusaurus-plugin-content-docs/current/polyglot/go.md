@@ -928,6 +928,59 @@ result, err := workflow.CallChildWorkflowWithOptions(ctx, ProcessOrder, OrderInp
 	workflow.ChildWorkflowOptions{CancellationPolicy: workflow.ChildCancellationWaitForCompletion})
 ```
 
+### Області скасування {#cancellation-scopes}
+
+`workflow.WithCancellationScope` виконує частину workflow в області, яку можна
+скасувати без скасування run. Activities, timers і дочірні workflows,
+запущені в тілі, є учасниками області. Коли область скасовано, Server зупиняє
+її відкритих учасників, а очікування в тілі повертає
+`*workflow.CancellationError` із заданим `ScopeID`. Workflow продовжується
+після області:
+
+```go
+err := workflow.WithCancellationScope(ctx, workflow.CancellationScopeOptions{}, func(ctx workflow.Context, scope *workflow.CancellationScope) error {
+	_, err := workflow.CallChildWorkflowWithOptions(ctx, review, doc,
+		workflow.ChildWorkflowOptions{CancellationPolicy: workflow.ChildCancellationTryCancel})
+	return err
+})
+var cancelled *workflow.CancellationError
+if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
+	return workflow.CallActivity(ctx, publishDraft, doc) // the run goes on
+}
+```
+
+- `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: "..."})` запитує
+  скасування з тіла. Обробник update може скасувати область, у якій чекає
+  workflow, через `workflow.CurrentCancellationScope(ctx).Cancel`. Скасування
+  доходить до наступного очікування області: відкритої activity, timer чи
+  дочірнього workflow або наступного, який запустить тіло. `CleanupTimeout`
+  задає бюджет очищення в цілих секундах, від 1 секунди до 1 години, типово
+  30 секунд.
+- Області можуть бути вкладеними. Скасування області скасовує її незахищені
+  внутрішні області. Область, відкрита з
+  `CancellationScopeOptions{Shielded: true}`, не скасовується разом із
+  батьківською областю чи з run, тож її учасники виконуються до завершення.
+- Скасування run доходить до незахищених областей як скасування області.
+  Потім власна `*workflow.CancellationError` run із порожнім `ScopeID` доходить
+  до наступного очікування поза всіма областями. Поверніть цю помилку, щоб
+  закрити run як скасований. Щойно запитано скасування run, нові області не
+  відкриваються, а `WithCancellationScope` повертає причину
+  `cancellation_scope_run_not_active`.
+- Учасники області виконуються по одному. Очікування signal, очікування умов,
+  `workflow.Parallel`, `workflow.All`, `workflow.Select` та activities з
+  `ActivityCancellationAbandon` відхиляються всередині області з
+  `*workflow.CancellationScopeError`. Дочірні workflows приймають будь-яку
+  політику скасування.
+
+Області потребують Server, що оголошує `cancellation_scopes` версії 1
+(випуск Native після 3.57.0), і worker, що узгодив кооперативне скасування
+workflow. Зі старішим Server відкриття області повертає
+`*workflow.CancellationScopeError` із причиною
+`cancellation_scope_execution_not_supported`. Записані історії з областями
+відтворюються через `worker.ReplayExport`. `workflowtest` поки не виконує
+області. Поведінку, спільну для всіх SDK, описано в розділі
+[області скасування](/docs/polyglot/cancellation#cancellation-scopes).
+
 Щоб зупинити run негайно й без очищення, примусово завершіть його
 (termination):
 
@@ -1380,7 +1433,6 @@ Go SDK дотримується семантичного версіонуван�
 - вибору першого завершення, крім змагання одного future activity з одним
   future timer у `workflow.Select`
 - груп очікувань умов у workflow, що має обробники update
-- областей скасування (cancellation scopes)
 - локальних activities
 - операцій сервісу між namespaces
 - вбудованих tracing spans для tasks і спроб.

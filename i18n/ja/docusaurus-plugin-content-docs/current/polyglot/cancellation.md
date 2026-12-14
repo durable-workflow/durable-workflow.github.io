@@ -49,6 +49,29 @@ PHP と Python の SDK の Saga 補償は自動的に保護の中で実行され
 
 フェンシング済みの古いアクティビティ試行は結果を公開できません。すでに受理された外部副作用には、引き続きアプリケーションの冪等性または整合処理が必要です。
 
+## キャンセルスコープ {#cancellation-scopes}
+
+キャンセルスコープは、アクティビティ、タイマー、子ワークフローをまとめ、実行を続けたままワークフローコードからそれらを一括でキャンセルできるようにします。スコープには、協調する Worker と、`server_capabilities.cancellation_scopes` のバージョン 1 を通知する Server（3.57.0 より後の Native Server リリース）が必要です。SDK は Worker の登録時にこの機能を読み取ります。
+
+| | Go | PHP | Python | Rust |
+| --- | --- | --- | --- | --- |
+| スコープを開く | `workflow.WithCancellationScope(ctx, opts, body)` | `$context->cancellationScope($body)` | `yield from ctx.cancellation_scope(body)` | `ctx.cancellation_scope(shield_parent, body)` または `ctx.open_cancellation_scope(shield_parent)` |
+| キャンセルする | `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: reason})` | `$scope->cancel($reason)` | `yield scope.cancel(reason)` | `scope.cancel(Some(reason))?` |
+| シールドする | `workflow.CancellationScopeOptions{Shielded: true}` | `shieldParent: true` | `shield_parent=True` | `shield_parent: true` |
+| 待機中の呼び出しが受け取るもの | `ScopeID` が設定された `*workflow.CancellationError` | `ScopedCancellationContext` を伴う `WorkflowCancelled` | `CancellationScopeCancelled` | `Error::CancellationScopeRequested` |
+
+- スコープ内で開始したアクティビティ、タイマー、子ワークフローは、そのスコープのメンバーです。スコープをキャンセルすると、ワークフロータスクの完了時に `request_scope_cancellation` コマンドが記録されます。その時点では何も送出されません。任意のクリーンアップタイムアウトは 1 秒から 1 時間で、既定は 30 秒です。
+- 後続のワークフロータスクで、ワークフローが待機しているスコープの呼び出しがキャンセルを受け取ります。Server はスコープのアクティビティとタイマーをフェンスし、各子ワークフローにそのキャンセルポリシーに従ってキャンセルを要求します。`WaitCancellationCompleted` の子は、閉じるまで配信を保留します。スコープの後も処理を続けるには、スコープのキャンセルを捕捉します。
+- 履歴は要求とその配信を記録するため、リプレイは同じ呼び出しでキャンセルを送出します。
+- スコープはネストできます。スコープをキャンセルすると、シールドされていない内側のスコープにも届きます。シールドされたスコープには、親のキャンセルも実行のキャンセルも届かないため、そのメンバーは完了まで実行されます。
+- 実行のキャンセルは、引き続きシールドされていないすべてのスコープに届きます。実行のキャンセルが要求された後は、新しいスコープは開きません。スコープは一つの実行に属し、continue-as-new による後続実行はスコープのない状態で始まります。
+- シグナル待機、条件待機、ローカルアクティビティはスコープに参加できず、スコープ内のアクティビティは `Abandon` を使えません。SDK はこれらを、何かを送信する前にワークフローコード内で拒否します。これらはスコープの外で開始してください。
+- Go では、更新ハンドラーが `workflow.CurrentCancellationScope(ctx).Cancel` で、ワークフローが待機しているスコープをキャンセルできます。PHP、Python、Rust の更新ハンドラーは、まだスコープをキャンセルできません。
+
+この機能を持たない Server に対してスコープを開くと、`cancellation_scope_execution_not_supported` で失敗し、何も記録されません。Go、Python、Rust はそのエラーをワークフローコードに返します。PHP は代わりにワークフロータスクを失敗させるため、Server をアップグレードすると実行は続行します。
+
+制限は SDK ごとに文書化されています。Go では、スコープのメンバーは一度に一つずつ実行され、スコープ内では `Parallel`、`All`、`Select` が拒否されます。Python では、スコープ内の選択は、アクティビティとタイマー、または子ワークフローとスコープを開く前に行ったシグナル待機か条件待機を組み合わせます。また、選択のメンバーのハンドルはキャンセルを受け取りません。[Go ガイド](/docs/polyglot/go#cancellation-scopes)、[PHP](https://php.durable-workflow.com/)、[Python](https://python.durable-workflow.com/)、[Rust](https://rust.durable-workflow.com/) の SDK サイト、各 SDK の README を参照してください。
+
 ## カスケードを検査する {#inspect-the-cascade}
 
 実行の診断は `cancellation_cascade` を公開し、ルート要求、参加する実行、アクティビティの試行、ポリシー、停止受領記録、期限、クリーンアップ結果を含みます。CLI と Waterline は同じ情報を表示します。
@@ -61,6 +84,6 @@ PHP と Python の SDK の Saga 補償は自動的に保護の中で実行され
 
 実行全体への要求、子とアクティビティのポリシー、期限付きのシールドされたクリーンアップ、復旧、カスケードの検査がサポート対象のリリースを構成します。
 
-Native Server は、Worker 登録が `server_capabilities.cancellation_scopes` のバージョン 1 を通知する場合、キャンセルスコープも実行します。ワークフローコードはスコープを開き、その中でアクティビティ、タイマー、子ワークフローを開始し、`request_scope_cancellation` コマンドでスコープをキャンセルします。ワークフローは実行を続けます。スコープのアクティビティとタイマーはフェンスされ、各子ワークフローにはその `cancellation_policy` に従ってキャンセルが要求されます。履歴は要求とその配信を記録するため、リプレイは同じ地点に到達します。シグナル待機、条件待機、ローカルアクティビティはスコープに参加できず、スコープ内のアクティビティは `Abandon` を使えません。SDK のスコープ API は、SDK のリリースで追加されるまで無効のままです。
+[キャンセルスコープ](#cancellation-scopes)には、3.57.0 より後の Native Server リリースと、スコープを含む SDK リリースが必要です。
 
-要求、受領記録、機能の正確な構造は[Worker プロトコル仕様](/platform-protocol-specs/worker-protocol-api.openapi.yaml)を参照してください。言語ごとの記述ガイドは [PHP](https://php.durable-workflow.com/)、[Python](https://python.durable-workflow.com/)、[Rust](https://rust.durable-workflow.com/) の SDK サイトにあります。
+要求、受領記録、機能の正確な構造は[Worker プロトコル仕様](/platform-protocol-specs/worker-protocol-api.openapi.yaml)を参照してください。言語ごとの記述ガイドは [Go ガイド](/docs/polyglot/go)と、[PHP](https://php.durable-workflow.com/)、[Python](https://python.durable-workflow.com/)、[Rust](https://rust.durable-workflow.com/) の SDK サイトにあります。

@@ -49,6 +49,29 @@ PHP 和 Python SDK 中的 Saga 补偿会自动在保护范围内运行。
 
 旧活动尝试被隔离后，不能再发布结果。已被外部系统接受的副作用仍需要应用幂等性或对账处理。
 
+## 取消作用域 {#cancellation-scopes}
+
+取消作用域将活动、定时器和子工作流归为一组，使工作流代码可以在运行继续的同时一并取消它们。作用域需要协作 Worker，以及通告 `server_capabilities.cancellation_scopes` 版本 1 的 Server，即 3.57.0 之后的 Native Server 发布版本。SDK 在 Worker 注册时读取该能力。
+
+| | Go | PHP | Python | Rust |
+| --- | --- | --- | --- | --- |
+| 打开作用域 | `workflow.WithCancellationScope(ctx, opts, body)` | `$context->cancellationScope($body)` | `yield from ctx.cancellation_scope(body)` | `ctx.cancellation_scope(shield_parent, body)` 或 `ctx.open_cancellation_scope(shield_parent)` |
+| 取消作用域 | `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: reason})` | `$scope->cancel($reason)` | `yield scope.cancel(reason)` | `scope.cancel(Some(reason))?` |
+| 屏蔽作用域 | `workflow.CancellationScopeOptions{Shielded: true}` | `shieldParent: true` | `shield_parent=True` | `shield_parent: true` |
+| 正在等待的调用收到 | 设置了 `ScopeID` 的 `*workflow.CancellationError` | 带有 `ScopedCancellationContext` 的 `WorkflowCancelled` | `CancellationScopeCancelled` | `Error::CancellationScopeRequested` |
+
+- 在作用域中启动的活动、定时器和子工作流是该作用域的成员。取消作用域会在工作流任务完成时记录一条 `request_scope_cancellation` 命令，此时不会抛出任何错误。可选的清理超时为 1 秒到 1 小时，默认 30 秒。
+- 在之后的工作流任务中，工作流正在等待的作用域调用会收到取消。Server 隔离该作用域的活动和定时器，并按各子工作流的取消策略请求其取消。使用 `WaitCancellationCompleted` 的子工作流会推迟交付，直到其关闭。捕获作用域取消即可在作用域之后继续执行。
+- 历史记录请求及其交付，因此重放会在同一调用处抛出取消。
+- 作用域可以嵌套。取消一个作用域会传递到其未屏蔽的内层作用域。被屏蔽的作用域既不受父作用域取消的影响，也不受运行取消的影响，因此其成员会运行至完成。
+- 运行取消仍会传递到每个未屏蔽的作用域。运行的取消一经请求，就不会再打开新的作用域。作用域属于单次运行：通过 continue-as-new 继续的运行开始时没有任何作用域。
+- 信号等待、条件等待和本地活动不能加入作用域，作用域内的活动不能使用 `Abandon`。SDK 会在工作流代码中、发送任何内容之前拒绝这些操作。请在作用域之外启动它们。
+- 在 Go 中，更新处理器可以通过 `workflow.CurrentCancellationScope(ctx).Cancel` 取消工作流正在其中等待的作用域。PHP、Python 和 Rust 的更新处理器目前还不能取消作用域。
+
+如果 Server 不具备该能力，打开作用域会以 `cancellation_scope_execution_not_supported` 失败，且不会记录任何内容。Go、Python 和 Rust 会将该错误返回给工作流代码。PHP 则使工作流任务失败，因此 Server 升级后运行会继续。
+
+每个 SDK 各自说明其限制。在 Go 中，作用域的成员一次运行一个，作用域内会拒绝 `Parallel`、`All` 和 `Select`。在 Python 中，作用域内的选择将一个活动与一个定时器配对，或将一个子工作流与作用域打开之前发起的信号或条件等待配对，且选择成员的句柄不会收到取消。参见 [Go 指南](/docs/polyglot/go#cancellation-scopes)、[PHP](https://php.durable-workflow.com/)、[Python](https://python.durable-workflow.com/) 和 [Rust](https://rust.durable-workflow.com/) SDK 站点，以及各 SDK 的 README。
+
 ## 检查取消级联 {#inspect-the-cascade}
 
 运行诊断提供 `cancellation_cascade`，其中包含根请求、参与运行、活动尝试、策略、停止回执、截止时间及清理结果。CLI 和 Waterline 展示相同的视图。
@@ -61,6 +84,6 @@ PHP 和 Python SDK 中的 Saga 补偿会自动在保护范围内运行。
 
 受支持的发布范围包括整次运行请求、子工作流及活动策略、有时限的屏蔽清理、恢复和级联检查。
 
-当 Worker 注册通告 `server_capabilities.cancellation_scopes` 版本 1 时，Native Server 还会执行取消作用域。工作流代码打开一个作用域，在其中启动活动、计时器和子工作流，并用 `request_scope_cancellation` 命令取消该作用域。工作流继续运行。作用域中的活动和计时器会被隔离，每个子工作流都会按其 `cancellation_policy` 收到取消请求。历史记录请求及其投递，因此重放会到达同一位置。信号等待、条件等待和本地活动不能加入作用域，作用域内的活动不能使用 `Abandon`。在 SDK 发布添加作用域 API 之前，这些 API 保持禁用。
+[取消作用域](#cancellation-scopes)需要 3.57.0 之后的 Native Server 发布版本，以及包含该功能的 SDK 发布版本。
 
-精确的请求、回执和能力结构见 [Worker 协议规范](/platform-protocol-specs/worker-protocol-api.openapi.yaml)。各语言的编写指南位于 [PHP](https://php.durable-workflow.com/)、[Python](https://python.durable-workflow.com/) 和 [Rust](https://rust.durable-workflow.com/) SDK 站点。
+精确的请求、回执和能力结构见 [Worker 协议规范](/platform-protocol-specs/worker-protocol-api.openapi.yaml)。各语言的编写指南位于 [Go 指南](/docs/polyglot/go)以及 [PHP](https://php.durable-workflow.com/)、[Python](https://python.durable-workflow.com/) 和 [Rust](https://rust.durable-workflow.com/) SDK 站点。

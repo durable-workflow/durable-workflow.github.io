@@ -448,7 +448,9 @@ Python SDK 2.17.2 виправляє коректні результати Avro-
 workflow й не запускає очищення saga/finally. Для обмеженого очищення
 використовуйте `request_cancellation()` із кооперативними worker.
 [Посібник кооперативного скасування](/docs/polyglot/cancellation) описує
-політики операцій, нагляд і відновлення.
+політики операцій, нагляд і відновлення. Щоб скасувати частину workflow, поки run
+продовжує роботу, використайте
+[область скасування](/docs/polyglot/cancellation#cancellation-scopes).
 
 ### Ідентичність поточного workflow {#workflow-identity}
 

@@ -79,6 +79,68 @@ Un intento antiguo de actividad no puede publicar un resultado después de que
 se revoque su autoridad. Los efectos externos ya aceptados siguen necesitando
 idempotencia o reconciliación en la aplicación.
 
+## Ámbitos de cancelación {#cancellation-scopes}
+
+Un ámbito de cancelación agrupa actividades, temporizadores y workflows hijos
+para que el código del workflow pueda cancelarlos juntos mientras la ejecución
+continúa. Los ámbitos necesitan un worker cooperativo y un Server que anuncie
+`server_capabilities.cancellation_scopes` en la versión 1: las versiones de
+Native Server posteriores a la 3.57.0. Los SDK leen la capacidad cuando el
+worker se registra.
+
+| | Go | PHP | Python | Rust |
+| --- | --- | --- | --- | --- |
+| Abrir un ámbito | `workflow.WithCancellationScope(ctx, opts, body)` | `$context->cancellationScope($body)` | `yield from ctx.cancellation_scope(body)` | `ctx.cancellation_scope(shield_parent, body)` o `ctx.open_cancellation_scope(shield_parent)` |
+| Cancelarlo | `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: reason})` | `$scope->cancel($reason)` | `yield scope.cancel(reason)` | `scope.cancel(Some(reason))?` |
+| Protegerlo | `workflow.CancellationScopeOptions{Shielded: true}` | `shieldParent: true` | `shield_parent=True` | `shield_parent: true` |
+| La llamada en espera recibe | `*workflow.CancellationError` con `ScopeID` establecido | `WorkflowCancelled` con un `ScopedCancellationContext` | `CancellationScopeCancelled` | `Error::CancellationScopeRequested` |
+
+- Las actividades, los temporizadores y los workflows hijos que se inician en
+  el ámbito son sus miembros. Cancelar el ámbito registra un comando
+  `request_scope_cancellation` cuando se completa la tarea de workflow. En ese
+  momento no se lanza nada. Un tiempo de limpieza opcional va de 1 segundo a
+  1 hora, con 30 segundos de forma predeterminada.
+- En una tarea de workflow posterior, la llamada del ámbito que el workflow
+  está esperando recibe la cancelación. El Server bloquea las actividades y los
+  temporizadores del ámbito y pide a cada workflow hijo que se cancele según su
+  política de cancelación. Un hijo con `WaitCancellationCompleted` retiene la
+  entrega hasta que se cierra. Captura la cancelación del ámbito para continuar
+  después del ámbito.
+- El historial registra la solicitud y su entrega, de modo que la reproducción
+  lanza la cancelación en la misma llamada.
+- Los ámbitos se anidan. Cancelar un ámbito llega a sus ámbitos internos no
+  protegidos. A un ámbito protegido no llega ni la cancelación de su padre ni
+  la cancelación de la ejecución, así que sus miembros se ejecutan hasta
+  completarse.
+- La cancelación de la ejecución sigue llegando a todos los ámbitos no
+  protegidos. Una vez solicitada la cancelación de una ejecución, no se abre
+  ningún ámbito nuevo. Los ámbitos pertenecen a una sola ejecución: una
+  ejecución continuada empieza sin ninguno.
+- Las esperas de señal y de condición y las actividades locales no pueden
+  unirse a un ámbito, y una actividad dentro de un ámbito no puede usar
+  `Abandon`. Los SDK los rechazan en el código del workflow antes de enviar
+  nada. Inícialos fuera del ámbito.
+- En Go, un manejador de actualizaciones puede cancelar el ámbito en el que
+  espera el workflow con `workflow.CurrentCancellationScope(ctx).Cancel`. Los
+  manejadores de actualizaciones de PHP, Python y Rust todavía no pueden
+  cancelar un ámbito.
+
+Con un Server sin la capacidad, abrir un ámbito falla con
+`cancellation_scope_execution_not_supported` y no se registra nada. Go, Python
+y Rust devuelven ese error al código del workflow. PHP, en cambio, hace fallar
+la tarea de workflow, de modo que la ejecución continúa una vez actualizado el
+Server.
+
+Cada SDK documenta sus propios límites. En Go, los miembros de un ámbito se
+ejecutan de uno en uno, y `Parallel`, `All` y `Select` se rechazan dentro de un
+ámbito. En Python, una selección dentro de un ámbito empareja una actividad con
+un temporizador, o un workflow hijo con una espera de señal o de condición
+creada antes de abrir el ámbito, y el handle de un miembro de la selección no
+recibe la cancelación. Consulta la [guía de Go](/docs/polyglot/go#cancellation-scopes),
+los sitios de los SDK de [PHP](https://php.durable-workflow.com/),
+[Python](https://python.durable-workflow.com/) y
+[Rust](https://rust.durable-workflow.com/), y el README de cada SDK.
+
 ## Inspeccionar la cascada {#inspect-the-cascade}
 
 Los diagnósticos de ejecución exponen `cancellation_cascade`, con la solicitud
@@ -100,20 +162,12 @@ La versión admite solicitudes para ejecuciones completas, políticas de hijos y
 actividades, limpieza protegida con plazo limitado, recuperación e inspección
 de cascadas.
 
-Native Server también ejecuta ámbitos de cancelación cuando el registro del
-worker anuncia `server_capabilities.cancellation_scopes` en la versión 1. El
-código del workflow abre un ámbito, inicia en él actividades, temporizadores y
-workflows hijos, y cancela el ámbito con el comando `request_scope_cancellation`.
-El workflow sigue ejecutándose. Las actividades y los temporizadores del ámbito
-quedan bloqueados, y se pide a cada workflow hijo que se cancele según su
-`cancellation_policy`. El historial registra la solicitud y su entrega, de modo
-que una reproducción llega al mismo punto. Las esperas de señal y de condición
-y las actividades locales no pueden unirse a un ámbito, y una actividad dentro
-de un ámbito no puede usar `Abandon`. Las API de ámbitos de los SDK siguen
-deshabilitadas hasta que una versión del SDK las añada.
+Los [ámbitos de cancelación](#cancellation-scopes) necesitan una versión de
+Native Server posterior a la 3.57.0 y una versión del SDK que los incluya.
 
 Consulta la [especificación del protocolo de workers](/platform-protocol-specs/worker-protocol-api.openapi.yaml)
 para conocer las estructuras exactas de solicitudes, recibos y capacidades. Las
-guías de autoría por lenguaje están en los sitios de los SDK de
-[PHP](https://php.durable-workflow.com/), [Python](https://python.durable-workflow.com/)
-y [Rust](https://rust.durable-workflow.com/).
+guías de autoría por lenguaje están en la [guía de Go](/docs/polyglot/go) y en
+los sitios de los SDK de [PHP](https://php.durable-workflow.com/),
+[Python](https://python.durable-workflow.com/) y
+[Rust](https://rust.durable-workflow.com/).
