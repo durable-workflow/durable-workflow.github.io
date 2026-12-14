@@ -54,7 +54,7 @@ Go SDK が現在対応している内容だけを扱います。
 
 | モジュール | 最新版 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.2.0` | テスト用に分離された開発用サーバーを起動します。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.3.0` | テスト用に分離された開発用サーバーを起動します。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | `payload.Codec` 用の XChaCha20-Poly1305 キーリング。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.3.0` | OpenTelemetry の meter を `metrics.Recorder` に適合させます。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | リプレイに安全でないワークフローコードを検出する `workflowcheck` vet アナライザー。 |
@@ -76,7 +76,7 @@ Go モジュールで公開済みのリリースをインストールします�
 ## 最初のワークフローを実行する {#run-from-source}
 
 Go 1.26 または 1.27、`curl`、そして開発用サーバーを提供する
-[Durable Workflow CLI](./cli.mdx) が必要です。この例では CLI 2.20.0 を使います。
+[Durable Workflow CLI](./cli.mdx) が必要です。この例では CLI 2.21.0 を使います。
 一つ目のターミナルで、非公開のトークンファイルを使ってサーバーを起動します。
 
 ```sh
@@ -540,7 +540,7 @@ for summary, err := range sdk.Workflows(ctx, client.ListOptions{Status: client.S
 `client.WorkflowSummary` には `WorkflowID`、`RunID`、`WorkflowType`、`BusinessKey`、`TaskQueue`、
 `Status`、`StatusBucket`、`Closed`、`BuildID`、`StartedAt`、`ClosedAt` があります。
 `sdk.ListRuns(ctx, workflowID, options)` と `sdk.Runs` は、continue-as-new した実行も含めて、一つの
-ワークフローの実行を古い順に、または `NewestFirst` で新しい順に一覧します。Native Server 3.56.0 は、
+ワークフローの実行を古い順に、または `NewestFirst` で新しい順に一覧します。Native Server 3.57.0 は、
 Worker のビルドに固定された実行を含むことになる一覧ページ全体を、`Code` が
 `unqualified_build_visibility` の `*client.Error` で拒否します
 （[server#1791](https://github.com/durable-workflow/server/issues/1791)）。`ListRuns` はそのような
@@ -1078,10 +1078,10 @@ if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
 
 ## 開発用サーバーでテストする {#testing}
 
-`workflowtest` モジュール（`v1.2.0`）は、テストごとに分離された `dw` 開発用サーバーを
+`workflowtest` モジュール（`v1.3.0`）は、テストごとに分離された `dw` 開発用サーバーを
 起動します。サーバーは空いているループバックのポート、専用の SQLite データ、新しいトークンを
-使います。初回使用時に、バージョン固定の CLI 2.20.0 をダウンロードして検証します。この CLI の
-サーバーには Native Server 3.56.0 が組み込まれています。
+使います。初回使用時に、バージョン固定の CLI 2.21.0 をダウンロードして検証します。この CLI の
+サーバーには Native Server 3.57.0 が組み込まれています。
 
 ```go
 server := workflowtest.StartDevServer(t)
