@@ -280,7 +280,9 @@ charges, err := workflow.All(ctx, first, second)
 ```
 
 Groups cannot contain child workflows, mix kinds or nest. A workflow that uses
-`Parallel` or `All` cannot have update handlers or receive cooperative
+`Parallel` or `All` cannot have update handlers. When a group of activities or
+timers receives [cooperative cancellation](#cancellation), it returns the
+`*workflow.CancellationError`. A group of condition waits can't receive
 cancellation.
 
 ## First-completion selection {#selection}
@@ -319,7 +321,9 @@ implements, so one call can mix result types.
 `Select` accepts one activity future followed by one timer future, and other
 combinations return an error before anything starts. It requires Native
 Server 3.49.0 or later, which advertises `activity_timer_selection`, and a
-workflow without update handlers or cooperative cancellation delivery.
+workflow without update handlers. A selection that is waiting when the run
+receives [cooperative cancellation](#cancellation) returns the
+`*workflow.CancellationError`.
 
 ## Activities {#activities}
 
@@ -577,6 +581,65 @@ page that would contain a run pinned to a worker build with a
 ([server#1791](https://github.com/durable-workflow/server/issues/1791));
 `ListRuns` still lists such runs.
 
+### Redrive a failed run {#redrive}
+
+`handle.Redrive` continues a failed run in a new run of the same workflow. The
+new run reuses the failed run's completed activity results, timers, side
+effects and version markers, then runs the failed activity again:
+
+```go
+next, receipt, err := handle.Redrive(ctx, client.RedriveOptions{RequestID: "after-fix-42"})
+if err != nil {
+	return err
+}
+result, err := next.Result(ctx) // receipt.ResumeStepSequence is the step that runs again
+```
+
+Redrive needs SDK version 1.5.0 or later on both the client and the workers.
+The Server redrives a run that failed because the workflow returned an
+activity failure, alone or wrapped. It compares workflow definitions by
+revision, so register the workflow with
+`worker.WorkflowRegistrationOptions.Revision` and keep that revision on the
+queue's workers; otherwise the refusal's `Code` is
+`workflow_definition_unavailable_or_changed`. The optional `RequestID`, up to
+191 characters, makes a retry safe: redriving the same run with the same
+request ID returns its existing successor. Other refusals are a
+`*client.Error` whose `Code` names the reason:
+
+| `Code` | Meaning |
+| --- | --- |
+| `run_not_failed` | The run did not fail. |
+| `service_redrive_history_not_qualified` | The run applied a signal or update, or completed a child workflow, before it failed. |
+| `unrecorded_failure_boundary` | The run failed on a worker older than 1.5.0, which recorded no failed step. |
+
+### Version usage {#version-usage}
+
+`sdk.WorkflowVersionUsage` reports which runs of a workflow type recorded a
+version of one change point below a proposed minimum. Use it to decide when
+you can remove the old branch of a change point, such as a `workflow.Patched`
+check:
+
+```go
+page, err := sdk.WorkflowVersionUsage(ctx, client.VersionUsageOptions{
+	WorkflowType: "orders.approval",
+	ChangeID:     "pricing",
+	MinVersion:   1,
+})
+if err != nil {
+	return err
+}
+// page.Counts.Legacy and page.Counts.Unknown runs may still need the old branch.
+```
+
+Each `client.VersionUsageRun` is `legacy` (below the minimum), `current`, or
+`unknown` with an `UnknownReason` (`marker_absent`, `history_unavailable` or
+`history_invalid`). Treat an unknown run as one that may still need the old
+branch. Filter with `State`, choose a `PageSize` from 1 to 200 (50 by
+default), and pass `NextPageToken` back for the next page. The report is a
+live read. It needs a Server that advertises `workflow_version_usage` (Native
+3.12.0 and later) and an operator or admin token; otherwise the call returns a
+`*client.Error` whose `Code` is `workflow_version_usage_unavailable`.
+
 ## Signals {#signals}
 
 Declare a signal on its workflow with `worker.RegisterSignal` so the Server
@@ -785,6 +848,26 @@ signal then returns a `*workflow.CancellationError`. Run any cleanup and
 return that error. The `CancellationError` carries the `RequestID`,
 `Reason`, `RequestedAt` and `CleanupDeadline`. Activities observe
 cancellation through `worker.ErrActivityCancelled`.
+
+From version 1.5.0, `workflow.Parallel`, `workflow.All` and `workflow.Select`
+receive cancellation too. When the request arrives while a group of
+activities or timers waits, the Server cancels every open member under the
+request, and the group returns the `*workflow.CancellationError`:
+
+```go
+_, err := workflow.Parallel(ctx, reserveStock, chargeCard)
+var cancelled *workflow.CancellationError
+if errors.As(err, &cancelled) {
+	if _, cleanupErr := workflow.CallActivity(ctx, ReleaseHold, input); cleanupErr != nil {
+		return "", cleanupErr
+	}
+	return "", err
+}
+```
+
+A group that finished before the request returns its results, and the
+cancellation reaches the next wait. A group of condition waits can't receive
+cancellation, and the Server refuses to deliver it there.
 
 Choose what happens to an activity or child workflow that the workflow is
 waiting on when it is cancelled:
@@ -1236,18 +1319,18 @@ lists every change since v0.33.
 
 ## Not yet supported {#not-yet-supported}
 
-Version 1.2.0 does not yet provide:
+Version 1.5.0 does not yet provide:
 
 - parallel groups of child workflows, or mixed or nested groups.
   `workflow.Parallel` groups activities, timers or condition waits of one
   kind, and `workflow.All` groups prepared activities or prepared timers.
 - first-completion selection other than one activity future against one
   timer future in `workflow.Select`
-- parallel groups or selection in a workflow that has update handlers or
-  receives cancellation
+- parallel groups or selection in a workflow that has update handlers
+  ([sdk-go#325](https://github.com/durable-workflow/sdk-go/issues/325))
+- cancellation scopes
 - local activities
 - cross-namespace service operations
-- redrive and version-usage operations in the client
 - automatic offload of client inputs to external payload storage. Call
   `Offload` on a prepared signal or update to store its input.
 - built-in task and attempt tracing spans.
