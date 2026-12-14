@@ -374,9 +374,9 @@ versions ultérieures :
 
 | SDK | Version | Option |
 | --- | --- | --- |
-| Go | v1.3.0 | `client.Config{AvroJSON: true}` pour un client, et `worker.Config{AvroJSON: true}` pour un worker |
-| PHP | 3.56.0 | `new Client(..., avroJson: true)`. Un `Worker` utilise le réglage de son client. Le pont Laravel lit `DURABLE_WORKFLOW_AVRO_JSON`, et le bundle Symfony lit `durable_workflow.avro_json`. |
-| Python | 2.48.0 | `Client(..., avro_json=True)`. Un `Worker` utilise le réglage de son client. |
+| Go | v1.4.0 | `client.Config{AvroJSON: true}` pour un client, et `worker.Config{AvroJSON: true}` pour un worker |
+| PHP | 3.57.0 | `new Client(..., avroJson: true)`. Un `Worker` utilise le réglage de son client. Le pont Laravel lit `DURABLE_WORKFLOW_AVRO_JSON`, et le bundle Symfony lit `durable_workflow.avro_json`. |
+| Python | 2.49.0 | `Client(..., avro_json=True)`. Un `Worker` utilise le réglage de son client. |
 | Rust | 5.16.0 | `Client::builder(url).avro_json(true)`. Un `Worker` utilise le réglage de son client. |
 
 L'option est apparue avec Go v1.1.0, PHP 3.55.0, Python 2.47.0 et Rust 5.15.0.
@@ -385,7 +385,7 @@ qu'ils lisent en Avro JSON, et PHP 3.55.1 et Python 2.47.1 lisent ces réponses
 en binaire. Mettez-les à niveau avant d'activer
 `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`.
 
-Un SDK qui a opté pour l'Avro JSON fait trois choses :
+Un SDK qui a opté pour l'Avro JSON fait quatre choses :
 
 - **Il lit la découverte.** Il n'envoie de l'Avro JSON que sur une route dont le
   membre est annoncé : les signaux et mises à jour avec un `request_id`, le
@@ -408,9 +408,27 @@ Un SDK qui a opté pour l'Avro JSON fait trois choses :
   l'entrée Avro JSON dans l'ordre trié des clés. Avec eux, les SDK PHP et
   Python, dont les maps gardent l'ordre d'insertion, ne déclarent rien et
   lisent du binaire. Les SDK Go et Rust, dont les maps sont toujours triées,
-  déclarent à la place `avro_json_workflow_task_responses_v1`. Le SDK Rust, qui
-  implémente la livraison provisoire d'activités, déclare aussi
-  `avro_json_activity_arguments_v2` (ou `_v1`).
+  déclarent à la place `avro_json_workflow_task_responses_v1`.
+- **Il demande des arguments d'activité en Avro JSON.** Les arguments d'activité
+  n'arrivent en Avro JSON que lors d'une interrogation d'activité provisoire :
+  il faut donc la livraison provisoire d'activités
+  (`activity_delivery_release_v1`). Tout worker de SDK qui exécute des activités
+  la négocie par défaut, que l'option soit activée ou non : Go à partir de
+  v1.4.0, PHP à partir de 3.57.0 et Python à partir de 2.49.0, comme Rust le
+  faisait déjà. Le worker admet chaque livraison avant l'exécution de
+  l'activité. Un worker en cours d'arrêt libère une livraison qu'il n'a pas
+  démarrée, et une réservation restée sans réponse expire sur le Server ; dans
+  les deux cas, le worker suivant l'exécute comme tentative 1, sans échec ni
+  nouvelle tentative enregistrés. Avec l'option activée, le SDK déclare ensuite
+  `avro_json_activity_arguments_v2` là où le Server l'annonce, ce que font
+  Native 3.57.0 et les versions ultérieures avec
+  `DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED` activé. Il reconvertit les arguments
+  en binaire dans l'ordre des membres avant que l'activité ne les lise. Sur les
+  Servers qui n'annoncent que la version 1, les SDK Go et Rust déclarent
+  `avro_json_activity_arguments_v1`, et les SDK PHP et Python ne déclarent rien.
+  Une activité lit les mêmes valeurs que sur un worker binaire. En PHP et
+  Python, `{"b":1,"a":2}` parvient à l'activité sous la forme `b, a`. Les maps
+  Go et Rust n'ont pas d'ordre de membres propre.
 - **Il se replie de lui-même sur le binaire.** Si une charge utile ne peut pas
   être convertie localement, le SDK envoie du binaire. Si un Server répond `422`
   avec `unsupported_payload_codec`, par exemple un nœud dont le commutateur est

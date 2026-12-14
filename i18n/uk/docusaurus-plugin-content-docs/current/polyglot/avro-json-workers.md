@@ -351,9 +351,9 @@ task чекає, і це видно, доки poll не виконає worker, �
 
 | SDK | Реліз | Опція |
 | --- | --- | --- |
-| Go | v1.3.0 | `client.Config{AvroJSON: true}` для клієнта і `worker.Config{AvroJSON: true}` для worker |
-| PHP | 3.56.0 | `new Client(..., avroJson: true)`. `Worker` використовує налаштування свого клієнта. Laravel bridge читає `DURABLE_WORKFLOW_AVRO_JSON`, а Symfony bundle читає `durable_workflow.avro_json`. |
-| Python | 2.48.0 | `Client(..., avro_json=True)`. `Worker` використовує налаштування свого клієнта. |
+| Go | v1.4.0 | `client.Config{AvroJSON: true}` для клієнта і `worker.Config{AvroJSON: true}` для worker |
+| PHP | 3.57.0 | `new Client(..., avroJson: true)`. `Worker` використовує налаштування свого клієнта. Laravel bridge читає `DURABLE_WORKFLOW_AVRO_JSON`, а Symfony bundle читає `durable_workflow.avro_json`. |
+| Python | 2.49.0 | `Client(..., avro_json=True)`. `Worker` використовує налаштування свого клієнта. |
 | Rust | 5.16.0 | `Client::builder(url).avro_json(true)`. `Worker` використовує налаштування свого клієнта. |
 
 Опція вперше з’явилася в Go v1.1.0, PHP 3.55.0, Python 2.47.0 і Rust 5.15.0.
@@ -362,7 +362,7 @@ PHP 3.55.0 і Python 2.47.0 сортують maps у відповідях workfl
 бінарному форматі. Оновіть їх, перш ніж вмикати
 `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`.
 
-SDK з opt-in робить три речі:
+SDK з opt-in робить чотири речі:
 
 - **Читає discovery.** Він надсилає Avro JSON лише на маршрут, поле якого
   оголошено: signals і updates з `request_id`, `signal_input` у
@@ -384,8 +384,24 @@ SDK з opt-in робить три речі:
   ними SDK для PHP і Python, чиї maps зберігають порядок вставлення, нічого не
   реєструють і читають бінарний формат. SDK для Go і Rust, чиї maps завжди
   відсортовані, натомість реєструють `avro_json_workflow_task_responses_v1`.
-  Rust SDK, який реалізує provisional delivery activity, також реєструє
-  `avro_json_activity_arguments_v2` (або `_v1`).
+- **Запитує аргументи activity як Avro JSON.** Аргументи activity надходять як
+  Avro JSON лише в provisional poll activity, тож для цього потрібна
+  provisional delivery activity (`activity_delivery_release_v1`). Кожен worker
+  SDK з activities типово її погоджує, незалежно від того, ввімкнено опцію чи
+  ні: Go з v1.4.0, PHP з 3.57.0 і Python з 2.49.0, як це вже робив Rust.
+  Worker підтверджує кожну доставку, перш ніж activity запуститься. Worker, що
+  завершує роботу, повертає доставку, яку ще не почав виконувати, а
+  непідтверджене резервування спливає на Server; в обох випадках наступний
+  worker запускає її як спробу 1, без запису збою чи повтору. Коли опцію
+  ввімкнено, SDK далі реєструє `avro_json_activity_arguments_v2`, якщо Server
+  його оголошує, як це роблять Native 3.57.0 і новіші з увімкненим
+  `DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED`. Він перетворює аргументи назад у
+  бінарний формат у порядку членів, перш ніж їх прочитає activity. На Servers,
+  які оголошують лише версію 1, SDK для Go і Rust реєструють
+  `avro_json_activity_arguments_v1`, а SDK для PHP і Python нічого не
+  реєструють. Activity читає ті самі значення, що й на бінарному worker. У PHP
+  і Python `{"b":1,"a":2}` надходить в activity як `b, a`. Maps у Go і Rust
+  власного порядку членів не мають.
 - **Сам переходить на бінарний fallback.** Якщо payload не вдається
   перетворити локально, SDK надсилає бінарний формат. Якщо Server відповідає
   `422` з `unsupported_payload_codec`, наприклад вузол, перемикач якого ще
