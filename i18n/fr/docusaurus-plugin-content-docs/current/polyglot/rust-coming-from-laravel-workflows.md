@@ -207,7 +207,9 @@ Configurez la connexion avec les [variables d’environnement communes à tous l
 `DURABLE_WORKFLOW_SERVER_URL`, `DURABLE_WORKFLOW_NAMESPACE`, `DURABLE_WORKFLOW_TASK_QUEUE`
 et les variables d’identifiants `DURABLE_WORKFLOW_AUTH_TOKEN`, `DURABLE_WORKFLOW_CLIENT_TOKEN`
 et `DURABLE_WORKFLOW_WORKER_TOKEN`. L’intégration 0.7.0 et les versions ultérieures lisent
-ces noms. Ces réglages forment la section `DurableWorkflowConfig`. Le client de l’application ne reçoit jamais le jeton du worker.
+ces noms. L’intégration 0.8.0 et les versions ultérieures lisent aussi `DURABLE_WORKFLOW_AVRO_JSON`,
+qui active les payloads Avro JSON pour les deux clients et le worker lorsque le Server les annonce.
+Ces réglages forment la section `DurableWorkflowConfig`. Le client de l’application ne reçoit jamais le jeton du worker.
 Un processus web peut donc fonctionner sans l’identifiant du worker. Le
 [README du crate](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)
 liste chaque réglage et sa valeur par défaut.

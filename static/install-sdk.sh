@@ -41,7 +41,7 @@ case "$target" in
         exec "$PIP_BIN" install 'durable-workflow>=2,<3'
         ;;
     rust)
-        exec "$CARGO_BIN" add 'durable-workflow@5'
+        exec "$CARGO_BIN" add 'durable-workflow@6'
         ;;
     *)
         usage

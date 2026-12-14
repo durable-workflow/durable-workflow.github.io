@@ -23,7 +23,7 @@ generated API reference for individual types and methods.
 Coming from Laravel for Rust workflows? See [Coming from Laravel workflows
 (Rust)](./rust-coming-from-laravel-workflows.md).
 
-Upgrading from Rust SDK 4? See [Migrate from Rust SDK 4 to 5](./rust-migrate-4-to-5.md).
+Upgrading from Rust SDK 5? See [Migrate from Rust SDK 5 to 6](./rust-migrate-5-to-6.md). From Rust SDK 4, first see [Migrate from Rust SDK 4 to 5](./rust-migrate-4-to-5.md).
 
 The first-party Rust SDK is a workflow-authoring surface, not only a protocol
 compatibility client. Rust authors deterministic workflows, activities, and
@@ -100,7 +100,7 @@ Or declare the same qualified requirement directly in `Cargo.toml`:
 %%artifact.rustCargoRequirement%%
 ```
 
-The crate requires Rust 1.86 or newer. Its package metadata records the Server
+The crate requires Rust 1.89 or newer. Its package metadata records the Server
 version used to qualify that SDK release, plus the worker protocol default and
 minimum and control plane 2. Compatibility with a newer Server is verified
 separately. During deployment, use the protocol manifests and capabilities
