@@ -233,7 +233,7 @@ if err != nil {
 charges, err := workflow.All(ctx, first, second)
 ```
 
-组不能包含子工作流，不能混合种类，也不能嵌套。使用 `Parallel` 或 `All` 的工作流不能有更新处理器，也不能接收协作式取消。
+组不能包含子工作流，不能混合种类，也不能嵌套。使用 `Parallel` 或 `All` 的工作流不能有更新处理器。活动或定时器组收到[协作式取消](#cancellation)时，会返回 `*workflow.CancellationError`。条件等待组无法接收取消。
 
 ## 首个完成选择 {#selection}
 
@@ -260,7 +260,7 @@ return charge.Get(ctx)
 
 `Index()` 是胜出者在调用中的位置。使用胜出者自己的 `Get` 读取其结果或失败。对落败的 future 调用 `Get` 会返回 `workflow.ErrSelectionLost`；它标注为 `Experimental:`，因为以后的版本可能会让它等待落败者的结果。`CancelLosers()` 取消仍处于打开状态的落败者；已经有结果的落败者保留其结果。`Select` 接受 `workflow.Awaitable` 值，只有 `*workflow.Future` 实现了该接口，因此一次调用可以混合不同的结果类型。
 
-`Select` 接受一个活动 future，后跟一个定时器 future；其他组合会在任何操作启动之前返回错误。它需要公布 `activity_timer_selection` 的 Native Server 3.49.0 或更高版本，并且工作流不能有更新处理器或协作式取消传递。
+`Select` 接受一个活动 future，后跟一个定时器 future；其他组合会在任何操作启动之前返回错误。它需要公布 `activity_timer_selection` 的 Native Server 3.49.0 或更高版本，并且工作流不能有更新处理器。如果选择在运行收到[协作式取消](#cancellation)时仍在等待，它会返回 `*workflow.CancellationError`。
 
 ## 活动 {#activities}
 
@@ -438,6 +438,44 @@ for summary, err := range sdk.Workflows(ctx, client.ListOptions{Status: client.S
 
 `client.WorkflowSummary` 包含 `WorkflowID`、`RunID`、`WorkflowType`、`BusinessKey`、`TaskQueue`、`Status`、`StatusBucket`、`Closed`、`BuildID`、`StartedAt` 和 `ClosedAt`。`sdk.ListRuns(ctx, workflowID, options)` 和 `sdk.Runs` 列出一个工作流的各个运行，包括它通过 continue-as-new 继续而产生的运行，默认最早的排在前面，也可以使用 `NewestFirst`。如果某个列表页中会包含固定到某个 Worker 构建的运行，Native Server 3.57.0 会拒绝整页，返回 `Code` 为 `unqualified_build_visibility` 的 `*client.Error`（[server#1791](https://github.com/durable-workflow/server/issues/1791)）；`ListRuns` 仍会列出此类运行。
 
+### 对失败的运行执行 redrive {#redrive}
+
+`handle.Redrive` 在同一工作流的新运行中继续失败的运行。新运行复用失败运行已完成的活动结果、定时器、副作用和版本标记，然后再次运行失败的活动：
+
+```go
+next, receipt, err := handle.Redrive(ctx, client.RedriveOptions{RequestID: "after-fix-42"})
+if err != nil {
+	return err
+}
+result, err := next.Result(ctx) // receipt.ResumeStepSequence is the step that runs again
+```
+
+Redrive 要求客户端和 Worker 都使用 SDK 1.5.0 或更高版本。如果运行因工作流返回活动失败（无论直接返回还是经过包装）而失败，Server 会对其执行 redrive。Server 按修订版本比较工作流定义，因此请使用 `worker.WorkflowRegistrationOptions.Revision` 注册工作流，并在队列的 Worker 上保持该修订版本；否则拒绝的 `Code` 为 `workflow_definition_unavailable_or_changed`。可选的 `RequestID` 最长 191 个字符，可使重试变得安全：使用相同的请求 ID 对同一运行执行 redrive 会返回其现有的后继运行。其他拒绝为 `*client.Error`，其 `Code` 指明原因：
+
+| `Code` | 含义 |
+| --- | --- |
+| `run_not_failed` | 该运行没有失败。 |
+| `service_redrive_history_not_qualified` | 该运行在失败之前应用了信号或更新，或完成了子工作流。 |
+| `unrecorded_failure_boundary` | 该运行在早于 1.5.0 的 Worker 上失败，该 Worker 没有记录失败的步骤。 |
+
+### 版本使用情况 {#version-usage}
+
+`sdk.WorkflowVersionUsage` 报告某个工作流类型的哪些运行为某个变更点记录了低于拟定最低版本的版本。可据此判断何时可以移除变更点的旧分支，例如 `workflow.Patched` 检查：
+
+```go
+page, err := sdk.WorkflowVersionUsage(ctx, client.VersionUsageOptions{
+	WorkflowType: "orders.approval",
+	ChangeID:     "pricing",
+	MinVersion:   1,
+})
+if err != nil {
+	return err
+}
+// page.Counts.Legacy and page.Counts.Unknown runs may still need the old branch.
+```
+
+每个 `client.VersionUsageRun` 为 `legacy`（低于最低版本）、`current`，或带有 `UnknownReason`（`marker_absent`、`history_unavailable` 或 `history_invalid`）的 `unknown`。请将 unknown 运行视为可能仍需要旧分支的运行。可以按 `State` 筛选，选择 1 到 200 之间的 `PageSize`（默认 50），并将 `NextPageToken` 传回以读取下一页。该报告是实时读取的结果。它需要公布 `workflow_version_usage` 的 Server（Native 3.12.0 及更高版本）以及 operator 或 admin 令牌；否则该调用返回 `Code` 为 `workflow_version_usage_unavailable` 的 `*client.Error`。
+
 ## 信号 {#signals}
 
 使用 `worker.RegisterSignal` 在工作流上声明信号，使 Server 接受它，然后从客户端发送：
@@ -568,6 +606,21 @@ receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
 ```
 
 回执包含 `RequestID`、`RequestedAt`、`CleanupDeadline`，以及标识重复请求的 `Duplicate` 标志。在 Native Server 3.42.0 及更高版本上，运行工作流的 Worker 会选择启用协作式取消，该 Server 会公布 `workflow_cancellation_turn_release`。同时运行活动的 Worker 还需要 `activity_cancellation_acknowledgement`。此时在工作流代码中，对活动、子工作流、条件、定时器或信号的持久等待会返回 `*workflow.CancellationError`。请执行所有清理工作并返回该错误。`CancellationError` 携带 `RequestID`、`Reason`、`RequestedAt` 和 `CleanupDeadline`。活动通过 `worker.ErrActivityCancelled` 感知取消。
+
+从 1.5.0 版本起，`workflow.Parallel`、`workflow.All` 和 `workflow.Select` 也会接收取消。如果请求在活动或定时器组等待期间到达，Server 会在该请求下取消每个仍处于打开状态的成员，该组返回 `*workflow.CancellationError`：
+
+```go
+_, err := workflow.Parallel(ctx, reserveStock, chargeCard)
+var cancelled *workflow.CancellationError
+if errors.As(err, &cancelled) {
+	if _, cleanupErr := workflow.CallActivity(ctx, ReleaseHold, input); cleanupErr != nil {
+		return "", cleanupErr
+	}
+	return "", err
+}
+```
+
+在请求之前已完成的组会返回其结果，取消会传递到下一次等待。条件等待组无法接收取消，Server 会拒绝在那里传递取消。
 
 选择工作流被取消时，对其正在等待的活动或子工作流如何处理：
 
@@ -848,14 +901,14 @@ Go SDK 遵循语义化版本。在 v1 中，导出的标识符保持其含义，
 
 ## 尚不支持的功能 {#not-yet-supported}
 
-1.2.0 版本尚未提供：
+1.5.0 版本尚未提供：
 
 - 子工作流的并行组，以及混合或嵌套的组。`workflow.Parallel` 对同一种类的活动、定时器或条件等待分组，`workflow.All` 对已准备好的活动或已准备好的定时器分组
 - 除在 `workflow.Select` 中让一个活动 future 与一个定时器 future 竞争之外的首个完成选择
-- 在带有更新处理器或会收到取消请求的工作流中使用并行组或选择
+- 在带有更新处理器的工作流中使用并行组或选择（[sdk-go#325](https://github.com/durable-workflow/sdk-go/issues/325)）
+- 取消作用域
 - 本地活动
 - 跨命名空间的服务操作
-- 客户端中的重新驱动和版本使用情况操作
 - 将客户端输入自动卸载到外部负载存储。请对已准备好的信号或更新调用 `Offload`，以存储其输入
 - 内置的任务和尝试追踪 span。`Config.StartWorkflowTrace` 会将工作流认领的追踪上下文传递给你自己的追踪器
 - 工作流流、计划、Worker 会话和粘性执行

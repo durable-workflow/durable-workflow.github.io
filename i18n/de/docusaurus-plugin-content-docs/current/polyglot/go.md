@@ -292,7 +292,10 @@ charges, err := workflow.All(ctx, first, second)
 
 Gruppen können keine Kind-Workflows enthalten, keine Arten mischen und nicht
 verschachtelt werden. Ein Workflow, der `Parallel` oder `All` verwendet, kann
-keine Update-Handler haben und keinen kooperativen Abbruch empfangen.
+keine Update-Handler haben. Empfängt eine Gruppe von Aktivitäten oder Timern
+einen [kooperativen Abbruch](#cancellation), gibt sie den
+`*workflow.CancellationError` zurück. Eine Gruppe von Bedingungswartestellen
+kann keinen Abbruch empfangen.
 
 ## Auswahl des ersten Abschlusses {#selection}
 
@@ -332,8 +335,9 @@ implementiert, sodass ein Aufruf verschiedene Ergebnistypen mischen kann.
 `Select` akzeptiert ein Aktivitäts-Future gefolgt von einem Timer-Future;
 andere Kombinationen geben einen Fehler zurück, bevor etwas startet. Es
 erfordert Native Server 3.49.0 oder neuer, der `activity_timer_selection`
-anbietet, und einen Workflow ohne Update-Handler und ohne Zustellung eines
-kooperativen Abbruchs.
+anbietet, und einen Workflow ohne Update-Handler. Eine Auswahl, die noch
+wartet, wenn die Ausführung einen [kooperativen Abbruch](#cancellation)
+empfängt, gibt den `*workflow.CancellationError` zurück.
 
 ## Aktivitäten {#activities}
 
@@ -604,6 +608,70 @@ ab, dessen `Code` `unqualified_build_visibility` lautet
 ([server#1791](https://github.com/durable-workflow/server/issues/1791));
 `ListRuns` listet solche Ausführungen weiterhin auf.
 
+### Eine fehlgeschlagene Ausführung per Redrive fortsetzen {#redrive}
+
+`handle.Redrive` setzt eine fehlgeschlagene Ausführung in einer neuen
+Ausführung desselben Workflows fort. Die neue Ausführung verwendet die
+Ergebnisse abgeschlossener Aktivitäten, die Timer, Seiteneffekte und
+Versionsmarker der fehlgeschlagenen Ausführung wieder und führt dann die
+fehlgeschlagene Aktivität erneut aus:
+
+```go
+next, receipt, err := handle.Redrive(ctx, client.RedriveOptions{RequestID: "after-fix-42"})
+if err != nil {
+	return err
+}
+result, err := next.Result(ctx) // receipt.ResumeStepSequence is the step that runs again
+```
+
+Redrive erfordert SDK-Version 1.5.0 oder neuer sowohl im Client als auch in
+den Workern. Der Server setzt eine Ausführung per Redrive fort, die
+fehlgeschlagen ist, weil der Workflow einen Aktivitätsfehler zurückgegeben hat,
+direkt oder umschlossen. Er vergleicht Workflow-Definitionen anhand ihrer
+Revision. Registrieren Sie den Workflow daher mit
+`worker.WorkflowRegistrationOptions.Revision` und behalten Sie diese Revision
+auf den Workern der Queue bei; andernfalls lautet der `Code` der Ablehnung
+`workflow_definition_unavailable_or_changed`. Die optionale `RequestID` mit bis
+zu 191 Zeichen macht eine Wiederholung sicher: Ein Redrive derselben
+Ausführung mit derselben Anfrage-ID gibt deren bestehende Nachfolgerin zurück.
+Andere Ablehnungen sind ein `*client.Error`, dessen `Code` den Grund nennt:
+
+| `Code` | Bedeutung |
+| --- | --- |
+| `run_not_failed` | Die Ausführung ist nicht fehlgeschlagen. |
+| `service_redrive_history_not_qualified` | Die Ausführung hat vor ihrem Fehlschlag ein Signal oder Update angewendet oder einen Kind-Workflow abgeschlossen. |
+| `unrecorded_failure_boundary` | Die Ausführung ist auf einem Worker älter als 1.5.0 fehlgeschlagen, der keinen fehlgeschlagenen Schritt aufgezeichnet hat. |
+
+### Versionsnutzung {#version-usage}
+
+`sdk.WorkflowVersionUsage` meldet, welche Ausführungen eines Workflow-Typs an
+einer Änderungsstelle eine Version unterhalb eines vorgeschlagenen Minimums
+aufgezeichnet haben. Damit entscheiden Sie, wann Sie den alten Zweig einer
+Änderungsstelle entfernen können, etwa einer `workflow.Patched`-Prüfung:
+
+```go
+page, err := sdk.WorkflowVersionUsage(ctx, client.VersionUsageOptions{
+	WorkflowType: "orders.approval",
+	ChangeID:     "pricing",
+	MinVersion:   1,
+})
+if err != nil {
+	return err
+}
+// page.Counts.Legacy and page.Counts.Unknown runs may still need the old branch.
+```
+
+Jeder `client.VersionUsageRun` ist `legacy` (unterhalb des Minimums), `current`
+oder `unknown` mit einem `UnknownReason` (`marker_absent`,
+`history_unavailable` oder `history_invalid`). Behandeln Sie eine unbekannte
+Ausführung so, als könnte sie den alten Zweig noch benötigen. Filtern Sie mit
+`State`, wählen Sie eine `PageSize` von 1 bis 200 (Standard 50) und übergeben
+Sie `NextPageToken` für die nächste Seite zurück. Der Bericht ist ein
+Live-Lesevorgang. Er erfordert einen Server, der `workflow_version_usage`
+anbietet (Native 3.12.0 und neuer), und ein Operator- oder Admin-Token;
+andernfalls gibt der Aufruf einen `*client.Error` zurück, dessen `Code`
+`workflow_version_usage_unavailable` lautet.
+
 ## Signale {#signals}
 
 Deklarieren Sie ein Signal mit `worker.RegisterSignal` an seinem Workflow,
@@ -825,6 +893,28 @@ Kind-Workflow, eine Bedingung, einen Timer oder ein Signal einen
 Sie diesen Fehler zurück. Der `CancellationError` enthält `RequestID`,
 `Reason`, `RequestedAt` und `CleanupDeadline`. Aktivitäten beobachten den
 Abbruch über `worker.ErrActivityCancelled`.
+
+Ab Version 1.5.0 empfangen auch `workflow.Parallel`, `workflow.All` und
+`workflow.Select` den Abbruch. Trifft die Anforderung ein, während eine Gruppe
+von Aktivitäten oder Timern wartet, bricht der Server jedes offene Mitglied
+unter dieser Anforderung ab, und die Gruppe gibt den
+`*workflow.CancellationError` zurück:
+
+```go
+_, err := workflow.Parallel(ctx, reserveStock, chargeCard)
+var cancelled *workflow.CancellationError
+if errors.As(err, &cancelled) {
+	if _, cleanupErr := workflow.CallActivity(ctx, ReleaseHold, input); cleanupErr != nil {
+		return "", cleanupErr
+	}
+	return "", err
+}
+```
+
+Eine Gruppe, die vor der Anforderung abgeschlossen war, gibt ihre Ergebnisse
+zurück, und der Abbruch erreicht die nächste Wartestelle. Eine Gruppe von
+Bedingungswartestellen kann keinen Abbruch empfangen, und der Server lehnt es
+ab, ihn dort zuzustellen.
 
 Wählen Sie, was mit einer Aktivität oder einem Kind-Workflow geschieht, auf
 die bzw. den der Workflow wartet, wenn er abgebrochen wird:
@@ -1284,7 +1374,7 @@ listet jede Änderung seit v0.33 auf.
 
 ## Noch nicht unterstützt {#not-yet-supported}
 
-Version 1.2.0 bietet noch nicht:
+Version 1.5.0 bietet noch nicht:
 
 - parallele Gruppen von Kind-Workflows sowie gemischte oder verschachtelte
   Gruppen. `workflow.Parallel` gruppiert Aktivitäten, Timer oder
@@ -1292,11 +1382,11 @@ Version 1.2.0 bietet noch nicht:
   vorbereitete Aktivitäten oder vorbereitete Timer.
 - die Auswahl des ersten Abschlusses, außer für ein Aktivitäts-Future gegen
   ein Timer-Future in `workflow.Select`
-- parallele Gruppen oder Auswahl in einem Workflow mit Update-Handlern oder
-  einem eingehenden Abbruch
+- parallele Gruppen oder Auswahl in einem Workflow mit Update-Handlern
+  ([sdk-go#325](https://github.com/durable-workflow/sdk-go/issues/325))
+- Abbruch-Scopes
 - lokale Aktivitäten
 - Service-Operationen über Namespaces hinweg
-- Redrive- und Versionsnutzungs-Operationen im Client
 - automatische Auslagerung von Client-Eingaben in externen Payload-Speicher. Rufen Sie `Offload`
   auf einem vorbereiteten Signal oder Update auf, um dessen Eingabe zu
   speichern.

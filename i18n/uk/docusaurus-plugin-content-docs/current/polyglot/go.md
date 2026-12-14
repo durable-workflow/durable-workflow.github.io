@@ -288,7 +288,10 @@ charges, err := workflow.All(ctx, first, second)
 
 Групи не можуть містити дочірні workflows, змішувати види чи бути
 вкладеними. Workflow, що використовує `Parallel` або `All`, не може мати
-обробників update чи отримувати кооперативне скасування.
+обробників update. Коли група activities або timers отримує
+[кооперативне скасування](#cancellation), вона повертає
+`*workflow.CancellationError`. Група очікувань умов не може отримати
+скасування.
 
 ## Вибір першого завершення {#selection}
 
@@ -328,7 +331,9 @@ return charge.Get(ctx)
 `Select` приймає один future activity, за яким іде один future timer; інші
 комбінації повертають помилку ще до запуску. Потрібні Native Server 3.49.0
 або новіший, що оголошує `activity_timer_selection`, і workflow без обробників
-update та без доставки кооперативного скасування.
+update. Вибір, який очікує, коли run отримує
+[кооперативне скасування](#cancellation), повертає
+`*workflow.CancellationError`.
 
 ## Activities {#activities}
 
@@ -593,6 +598,67 @@ build worker, повертаючи `*client.Error`, у якого `Code` дор�
 ([server#1791](https://github.com/durable-workflow/server/issues/1791));
 `ListRuns` усе одно перелічує такі run.
 
+### Redrive невдалого run {#redrive}
+
+`handle.Redrive` продовжує невдалий run у новому run того самого workflow.
+Новий run повторно використовує результати завершених activities, timers,
+побічні ефекти й маркери версій невдалого run, а потім знову виконує
+activity, що зазнала збою:
+
+```go
+next, receipt, err := handle.Redrive(ctx, client.RedriveOptions{RequestID: "after-fix-42"})
+if err != nil {
+	return err
+}
+result, err := next.Result(ctx) // receipt.ResumeStepSequence is the step that runs again
+```
+
+Redrive потребує SDK версії 1.5.0 або новішої і на клієнті, і на workers.
+Server виконує redrive для run, що завершився збоєм, бо workflow повернув
+збій activity, сам по собі або обгорнутий. Він порівнює визначення workflow
+за ревізією, тож реєструйте workflow з
+`worker.WorkflowRegistrationOptions.Revision` і зберігайте цю ревізію на
+workers черги; інакше `Code` відмови дорівнює
+`workflow_definition_unavailable_or_changed`. Необов'язковий `RequestID`, до
+191 символу, робить повторну спробу безпечною: redrive того самого run із тим
+самим ID запиту повертає вже наявного наступника. Інші відмови — це
+`*client.Error`, у якого `Code` називає причину:
+
+| `Code` | Значення |
+| --- | --- |
+| `run_not_failed` | Run не завершився збоєм. |
+| `service_redrive_history_not_qualified` | Run застосував signal або update чи завершив дочірній workflow, перш ніж зазнав збою. |
+| `unrecorded_failure_boundary` | Run зазнав збою на worker, старішому за 1.5.0, який не записав крок зі збоєм. |
+
+### Використання версій {#version-usage}
+
+`sdk.WorkflowVersionUsage` повідомляє, які run типу workflow записали версію
+однієї точки зміни, нижчу за запропонований мінімум. Використовуйте його, щоб
+вирішити, коли можна видалити стару гілку точки зміни, наприклад перевірку
+`workflow.Patched`:
+
+```go
+page, err := sdk.WorkflowVersionUsage(ctx, client.VersionUsageOptions{
+	WorkflowType: "orders.approval",
+	ChangeID:     "pricing",
+	MinVersion:   1,
+})
+if err != nil {
+	return err
+}
+// page.Counts.Legacy and page.Counts.Unknown runs may still need the old branch.
+```
+
+Кожен `client.VersionUsageRun` має стан `legacy` (нижче мінімуму), `current`
+або `unknown` з `UnknownReason` (`marker_absent`, `history_unavailable` або
+`history_invalid`). Вважайте unknown run таким, якому ще може знадобитися
+стара гілка. Фільтруйте за `State`, виберіть `PageSize` від 1 до 200 (типово
+50) і передайте `NextPageToken` назад, щоб отримати наступну сторінку. Звіт
+читає поточні дані. Він потребує Server, що оголошує `workflow_version_usage`
+(Native 3.12.0 і новіші), і токена оператора або адміністратора; інакше
+виклик повертає `*client.Error`, у якого `Code` дорівнює
+`workflow_version_usage_unavailable`.
+
 ## Signals {#signals}
 
 Оголосіть signal на його workflow через `worker.RegisterSignal`, щоб Server
@@ -804,6 +870,26 @@ durable-очікування activity, дочірнього workflow, умови
 поверніть цю помилку. `CancellationError` містить `RequestID`, `Reason`,
 `RequestedAt` і `CleanupDeadline`. Activities спостерігають скасування через
 `worker.ErrActivityCancelled`.
+
+Починаючи з версії 1.5.0, `workflow.Parallel`, `workflow.All` і
+`workflow.Select` теж отримують скасування. Коли запит надходить, поки група
+activities або timers очікує, Server скасовує кожного відкритого учасника в
+межах запиту, а група повертає `*workflow.CancellationError`:
+
+```go
+_, err := workflow.Parallel(ctx, reserveStock, chargeCard)
+var cancelled *workflow.CancellationError
+if errors.As(err, &cancelled) {
+	if _, cleanupErr := workflow.CallActivity(ctx, ReleaseHold, input); cleanupErr != nil {
+		return "", cleanupErr
+	}
+	return "", err
+}
+```
+
+Група, що завершилася до запиту, повертає свої результати, а скасування
+доходить до наступного очікування. Група очікувань умов не може отримати
+скасування, і Server відмовляється доставляти його туди.
 
 Виберіть, що станеться з activity або дочірнім workflow, на які чекає
 workflow, коли його скасовують:
@@ -1246,18 +1332,18 @@ Go SDK дотримується семантичного версіонуван�
 
 ## Ще не підтримується {#not-yet-supported}
 
-Версія 1.2.0 поки не надає:
+Версія 1.5.0 поки не надає:
 
 - паралельних груп дочірніх workflows, а також змішаних або вкладених груп.
   `workflow.Parallel` групує activities, timers або очікування умов одного
   виду, а `workflow.All` групує підготовлені activities або підготовлені timers.
 - вибору першого завершення, крім змагання одного future activity з одним
   future timer у `workflow.Select`
-- паралельних груп або вибору в workflow, що має обробники update або
-  отримує скасування
+- паралельних груп або вибору в workflow, що має обробники update
+  ([sdk-go#325](https://github.com/durable-workflow/sdk-go/issues/325))
+- областей скасування (cancellation scopes)
 - локальних activities
 - операцій сервісу між namespaces
-- операцій redrive і використання версій у клієнті
 - автоматичного винесення вхідних даних клієнта у зовнішнє сховище payload.
   Викличте `Offload` для підготовленого сигналу або update, щоб зберегти його
   вхідні дані.

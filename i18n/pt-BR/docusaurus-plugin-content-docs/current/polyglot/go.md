@@ -287,8 +287,11 @@ charges, err := workflow.All(ctx, first, second)
 ```
 
 Os grupos não podem conter workflows filhos, misturar tipos nem ser aninhados.
-Um workflow que usa `Parallel` ou `All` não pode ter handlers de atualização
-nem receber cancelamento cooperativo.
+Um workflow que usa `Parallel` ou `All` não pode ter handlers de atualização.
+Quando um grupo de atividades ou temporizadores recebe
+[cancelamento cooperativo](#cancellation), ele devolve o
+`*workflow.CancellationError`. Um grupo de esperas de condição não pode receber
+cancelamento.
 
 ## Seleção da primeira conclusão {#selection}
 
@@ -328,7 +331,9 @@ resultado.
 `Select` aceita um future de atividade seguido de um future de temporizador, e
 outras combinações devolvem um erro antes de qualquer coisa começar. Ele exige o
 Native Server 3.49.0 ou posterior, que anuncia `activity_timer_selection`, e um
-workflow sem handlers de atualização nem entrega de cancelamento cooperativo.
+workflow sem handlers de atualização. Uma seleção que está aguardando quando a
+execução recebe [cancelamento cooperativo](#cancellation) devolve o
+`*workflow.CancellationError`.
 
 ## Atividades {#activities}
 
@@ -593,6 +598,67 @@ execução fixada a um build de worker, com um `*client.Error` cujo `Code` é
 ([server#1791](https://github.com/durable-workflow/server/issues/1791));
 `ListRuns` ainda lista essas execuções.
 
+### Redrive de uma execução com falha {#redrive}
+
+`handle.Redrive` continua uma execução com falha em uma nova execução do mesmo
+workflow. A nova execução reutiliza os resultados de atividades concluídas, os
+temporizadores, os efeitos colaterais e os marcadores de versão da execução com
+falha e depois executa de novo a atividade que falhou:
+
+```go
+next, receipt, err := handle.Redrive(ctx, client.RedriveOptions{RequestID: "after-fix-42"})
+if err != nil {
+	return err
+}
+result, err := next.Result(ctx) // receipt.ResumeStepSequence is the step that runs again
+```
+
+O redrive exige o SDK 1.5.0 ou posterior tanto no cliente quanto nos workers. O
+Server faz o redrive de uma execução que falhou porque o workflow devolveu uma
+falha de atividade, sozinha ou envolvida em outro erro. Ele compara as
+definições de workflow pela revisão; por isso, registre o workflow com
+`worker.WorkflowRegistrationOptions.Revision` e mantenha essa revisão nos
+workers da fila. Caso contrário, o `Code` da recusa é
+`workflow_definition_unavailable_or_changed`. O `RequestID` opcional, com até
+191 caracteres, torna a nova tentativa segura: um redrive da mesma execução com
+o mesmo ID de requisição devolve a sucessora já existente. As outras recusas
+são um `*client.Error` cujo `Code` indica o motivo:
+
+| `Code` | Significado |
+| --- | --- |
+| `run_not_failed` | A execução não falhou. |
+| `service_redrive_history_not_qualified` | A execução aplicou um sinal ou uma atualização, ou concluiu um workflow filho, antes de falhar. |
+| `unrecorded_failure_boundary` | A execução falhou em um worker anterior à 1.5.0, que não registrou nenhum passo com falha. |
+
+### Uso de versões {#version-usage}
+
+`sdk.WorkflowVersionUsage` informa quais execuções de um tipo de workflow
+registraram uma versão de um ponto de mudança abaixo de um mínimo proposto. Use-o
+para decidir quando você pode remover o branch antigo de um ponto de mudança,
+como uma verificação `workflow.Patched`:
+
+```go
+page, err := sdk.WorkflowVersionUsage(ctx, client.VersionUsageOptions{
+	WorkflowType: "orders.approval",
+	ChangeID:     "pricing",
+	MinVersion:   1,
+})
+if err != nil {
+	return err
+}
+// page.Counts.Legacy and page.Counts.Unknown runs may still need the old branch.
+```
+
+Cada `client.VersionUsageRun` é `legacy` (abaixo do mínimo), `current` ou
+`unknown` com um `UnknownReason` (`marker_absent`, `history_unavailable` ou
+`history_invalid`). Trate uma execução desconhecida como uma que ainda pode
+precisar do branch antigo. Filtre com `State`, escolha um `PageSize` de 1 a 200
+(50 por padrão) e passe de volta o `NextPageToken` para obter a próxima página.
+O relatório é uma leitura ao vivo. Ele exige um Server que anuncie
+`workflow_version_usage` (Native 3.12.0 e posteriores) e um token de operador ou
+administrador; caso contrário, a chamada devolve um `*client.Error` cujo `Code` é
+`workflow_version_usage_unavailable`.
+
 ## Sinais {#signals}
 
 Declare um sinal no seu workflow com `worker.RegisterSignal` para que o Server
@@ -809,6 +875,26 @@ temporizador ou sinal passa então a devolver um `*workflow.CancellationError`.
 Execute qualquer limpeza necessária e devolva esse erro. O `CancellationError`
 traz `RequestID`, `Reason`, `RequestedAt` e `CleanupDeadline`. As atividades
 observam o cancelamento por meio de `worker.ErrActivityCancelled`.
+
+A partir da versão 1.5.0, `workflow.Parallel`, `workflow.All` e
+`workflow.Select` também recebem cancelamento. Quando o pedido chega enquanto um
+grupo de atividades ou temporizadores está aguardando, o Server cancela todos os
+membros abertos sob o pedido, e o grupo devolve o `*workflow.CancellationError`:
+
+```go
+_, err := workflow.Parallel(ctx, reserveStock, chargeCard)
+var cancelled *workflow.CancellationError
+if errors.As(err, &cancelled) {
+	if _, cleanupErr := workflow.CallActivity(ctx, ReleaseHold, input); cleanupErr != nil {
+		return "", cleanupErr
+	}
+	return "", err
+}
+```
+
+Um grupo que terminou antes do pedido devolve seus resultados, e o cancelamento
+chega à próxima espera. Um grupo de esperas de condição não pode receber
+cancelamento, e o Server se recusa a entregá-lo ali.
 
 Escolha o que acontece com uma atividade ou um workflow filho que o workflow
 está aguardando quando ele é cancelado:
@@ -1253,7 +1339,7 @@ lista todas as mudanças desde a v0.33.
 
 ## Ainda não suportado {#not-yet-supported}
 
-A versão 1.2.0 ainda não oferece:
+A versão 1.5.0 ainda não oferece:
 
 - grupos paralelos de workflows filhos, nem grupos mistos ou aninhados.
   `workflow.Parallel` agrupa atividades, temporizadores ou esperas de condição
@@ -1262,10 +1348,10 @@ A versão 1.2.0 ainda não oferece:
 - seleção da primeira conclusão além de um future de atividade contra um
   future de temporizador em `workflow.Select`
 - grupos paralelos ou seleção em um workflow que tem handlers de atualização
-  ou recebe cancelamento
+  ([sdk-go#325](https://github.com/durable-workflow/sdk-go/issues/325))
+- escopos de cancelamento
 - atividades locais
 - operações de serviço entre namespaces
-- operações de redrive e uso de versões no cliente
 - descarregamento automático de entradas do cliente para armazenamento externo
   de payloads. Chame `Offload` em um sinal ou atualização preparados para armazenar sua entrada.
 - spans de rastreamento integrados para tarefas e tentativas.
