@@ -100,9 +100,19 @@ bereits vergebenen Claim.
 
 Anfragen für ganze Läufe, Kind- und Aktivitätsrichtlinien, zeitlich begrenzte
 geschützte Bereinigung, Wiederherstellung und Kaskadeninspektion bilden den
-unterstützten Release-Umfang. Unabhängig abbrechbare Operationsbereiche bleiben
-eine deaktivierte Quellcode-Vorschau und sind in der Protokollreferenz als
-experimentell gekennzeichnet.
+unterstützten Release-Umfang.
+
+Native Server führt außerdem Abbruchbereiche aus, wenn die Worker-Registrierung
+`server_capabilities.cancellation_scopes` in Version 1 meldet. Workflow-Code
+öffnet einen Bereich, startet darin Aktivitäten, Timer und Kind-Workflows und
+bricht den Bereich mit dem Befehl `request_scope_cancellation` ab. Der Workflow
+läuft weiter. Die Aktivitäten und Timer des Bereichs werden abgeriegelt, und
+jeder Kind-Workflow wird gemäß seiner `cancellation_policy` zum Abbruch
+aufgefordert. Die Historie zeichnet die Anfrage und ihre Zustellung auf, sodass
+eine Wiedergabe denselben Punkt erreicht. Signal- und Bedingungswartezustände
+sowie lokale Aktivitäten können keinem Bereich beitreten, und eine Aktivität in
+einem Bereich kann `Abandon` nicht verwenden. Bereichs-APIs der SDKs bleiben
+deaktiviert, bis ein SDK-Release sie hinzufügt.
 
 Die genauen Anfrage-, Beleg- und Fähigkeitsstrukturen finden Sie in der
 [Worker-Protokollspezifikation](/platform-protocol-specs/worker-protocol-api.openapi.yaml).

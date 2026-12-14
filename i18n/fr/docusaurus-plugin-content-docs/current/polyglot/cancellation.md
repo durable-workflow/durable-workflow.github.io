@@ -100,9 +100,20 @@ jour une inscription ne met pas à jour une attribution déjà émise.
 
 Les demandes portant sur une exécution entière, les politiques des enfants et
 activités, le nettoyage protégé borné, la reprise et l'inspection des cascades
-constituent la version prise en charge. Les portées d'opérations annulables
-indépendamment restent un aperçu désactivé dans les sources et sont marquées
-comme expérimentales dans la référence du protocole.
+constituent la version prise en charge.
+
+Native Server exécute aussi les portées d'annulation lorsque l'enregistrement
+du worker annonce `server_capabilities.cancellation_scopes` en version 1. Le
+code du workflow ouvre une portée, y démarre des activités, des minuteurs et
+des workflows enfants, puis annule la portée avec la commande
+`request_scope_cancellation`. Le workflow continue de s'exécuter. Les activités
+et minuteurs de la portée sont bloqués, et chaque workflow enfant est invité à
+s'annuler selon sa `cancellation_policy`. L'historique enregistre la demande et
+sa livraison, si bien qu'une relecture atteint le même point. Les attentes de
+signal et de condition et les activités locales ne peuvent pas rejoindre une
+portée, et une activité dans une portée ne peut pas utiliser `Abandon`. Les API
+de portée des SDK restent désactivées jusqu'à ce qu'une version du SDK les
+ajoute.
 
 Consultez la [spécification du protocole worker](/platform-protocol-specs/worker-protocol-api.openapi.yaml)
 pour les formes exactes des demandes, reçus et capacités. Les guides d'écriture

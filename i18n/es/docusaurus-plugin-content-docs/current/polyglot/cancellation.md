@@ -98,9 +98,19 @@ Actualizar un registro no actualiza una asignación ya emitida.
 
 La versión admite solicitudes para ejecuciones completas, políticas de hijos y
 actividades, limpieza protegida con plazo limitado, recuperación e inspección
-de cascadas. Los ámbitos de operación cancelables de forma independiente siguen
-siendo una vista previa deshabilitada en el código y figuran como experimentales
-en la referencia del protocolo.
+de cascadas.
+
+Native Server también ejecuta ámbitos de cancelación cuando el registro del
+worker anuncia `server_capabilities.cancellation_scopes` en la versión 1. El
+código del workflow abre un ámbito, inicia en él actividades, temporizadores y
+workflows hijos, y cancela el ámbito con el comando `request_scope_cancellation`.
+El workflow sigue ejecutándose. Las actividades y los temporizadores del ámbito
+quedan bloqueados, y se pide a cada workflow hijo que se cancele según su
+`cancellation_policy`. El historial registra la solicitud y su entrega, de modo
+que una reproducción llega al mismo punto. Las esperas de señal y de condición
+y las actividades locales no pueden unirse a un ámbito, y una actividad dentro
+de un ámbito no puede usar `Abandon`. Las API de ámbitos de los SDK siguen
+deshabilitadas hasta que una versión del SDK las añada.
 
 Consulta la [especificación del protocolo de workers](/platform-protocol-specs/worker-protocol-api.openapi.yaml)
 para conocer las estructuras exactas de solicitudes, recibos y capacidades. Las

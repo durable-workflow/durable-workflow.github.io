@@ -59,6 +59,8 @@ PHP と Python の SDK の Saga 補償は自動的に保護の中で実行され
 
 ## リリースの境界 {#release-boundary}
 
-実行全体への要求、子とアクティビティのポリシー、期限付きのシールドされたクリーンアップ、復旧、カスケードの検査がサポート対象のリリースを構成します。個別にキャンセルできる操作スコープは無効化されたソースプレビューのままで、プロトコルリファレンスでは実験的と記されています。
+実行全体への要求、子とアクティビティのポリシー、期限付きのシールドされたクリーンアップ、復旧、カスケードの検査がサポート対象のリリースを構成します。
+
+Native Server は、Worker 登録が `server_capabilities.cancellation_scopes` のバージョン 1 を通知する場合、キャンセルスコープも実行します。ワークフローコードはスコープを開き、その中でアクティビティ、タイマー、子ワークフローを開始し、`request_scope_cancellation` コマンドでスコープをキャンセルします。ワークフローは実行を続けます。スコープのアクティビティとタイマーはフェンスされ、各子ワークフローにはその `cancellation_policy` に従ってキャンセルが要求されます。履歴は要求とその配信を記録するため、リプレイは同じ地点に到達します。シグナル待機、条件待機、ローカルアクティビティはスコープに参加できず、スコープ内のアクティビティは `Abandon` を使えません。SDK のスコープ API は、SDK のリリースで追加されるまで無効のままです。
 
 要求、受領記録、機能の正確な構造は[Worker プロトコル仕様](/platform-protocol-specs/worker-protocol-api.openapi.yaml)を参照してください。言語ごとの記述ガイドは [PHP](https://php.durable-workflow.com/)、[Python](https://python.durable-workflow.com/)、[Rust](https://rust.durable-workflow.com/) の SDK サイトにあります。

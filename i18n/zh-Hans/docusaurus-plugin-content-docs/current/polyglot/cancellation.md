@@ -59,6 +59,8 @@ PHP 和 Python SDK 中的 Saga 补偿会自动在保护范围内运行。
 
 ## 发布边界 {#release-boundary}
 
-受支持的发布范围包括整次运行请求、子工作流及活动策略、有时限的屏蔽清理、恢复和级联检查。可独立取消的操作作用域仍是禁用的源码预览，并在协议参考中标记为实验性功能。
+受支持的发布范围包括整次运行请求、子工作流及活动策略、有时限的屏蔽清理、恢复和级联检查。
+
+当 Worker 注册通告 `server_capabilities.cancellation_scopes` 版本 1 时，Native Server 还会执行取消作用域。工作流代码打开一个作用域，在其中启动活动、计时器和子工作流，并用 `request_scope_cancellation` 命令取消该作用域。工作流继续运行。作用域中的活动和计时器会被隔离，每个子工作流都会按其 `cancellation_policy` 收到取消请求。历史记录请求及其投递，因此重放会到达同一位置。信号等待、条件等待和本地活动不能加入作用域，作用域内的活动不能使用 `Abandon`。在 SDK 发布添加作用域 API 之前，这些 API 保持禁用。
 
 精确的请求、回执和能力结构见 [Worker 协议规范](/platform-protocol-specs/worker-protocol-api.openapi.yaml)。各语言的编写指南位于 [PHP](https://php.durable-workflow.com/)、[Python](https://python.durable-workflow.com/) 和 [Rust](https://rust.durable-workflow.com/) SDK 站点。
