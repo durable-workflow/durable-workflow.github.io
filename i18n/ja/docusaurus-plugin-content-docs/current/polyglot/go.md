@@ -836,6 +836,50 @@ result, err := workflow.CallChildWorkflowWithOptions(ctx, ProcessOrder, OrderInp
 	workflow.ChildWorkflowOptions{CancellationPolicy: workflow.ChildCancellationWaitForCompletion})
 ```
 
+### キャンセルスコープ {#cancellation-scopes}
+
+`workflow.WithCancellationScope` は、実行をキャンセルせずにキャンセルできるスコープで、ワークフローの
+一部を実行します。本体で開始したアクティビティ、タイマー、子ワークフローは、スコープのメンバーです。
+スコープがキャンセルされると、Server は開いているメンバーを停止し、本体の待機は `ScopeID` が設定された
+`*workflow.CancellationError` を返します。ワークフローはスコープの後も続行します。
+
+```go
+err := workflow.WithCancellationScope(ctx, workflow.CancellationScopeOptions{}, func(ctx workflow.Context, scope *workflow.CancellationScope) error {
+	_, err := workflow.CallChildWorkflowWithOptions(ctx, review, doc,
+		workflow.ChildWorkflowOptions{CancellationPolicy: workflow.ChildCancellationTryCancel})
+	return err
+})
+var cancelled *workflow.CancellationError
+if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
+	return workflow.CallActivity(ctx, publishDraft, doc) // the run goes on
+}
+```
+
+- `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: "..."})` は、本体からキャンセルを要求します。
+  更新ハンドラーは、`workflow.CurrentCancellationScope(ctx).Cancel` で、ワークフローが待機している
+  スコープをキャンセルできます。キャンセルはスコープの次の待機に届きます。開いているアクティビティ、
+  タイマー、子ワークフロー、または本体が次に開始するものです。`CleanupTimeout` はクリーンアップの
+  時間枠を、1 秒から 1 時間までの秒単位で設定します。既定は 30 秒です。
+- スコープはネストできます。スコープをキャンセルすると、シールドされていない内側のスコープもキャンセル
+  されます。`CancellationScopeOptions{Shielded: true}` で開いたスコープは、親や実行と一緒には
+  キャンセルされないため、そのメンバーは完了まで実行されます。
+- 実行のキャンセルは、シールドされていないスコープにはスコープのキャンセルとして届きます。その後、
+  `ScopeID` が空である実行自体の `*workflow.CancellationError` が、すべてのスコープの外にある次の
+  待機に届きます。そのエラーを返すと、実行はキャンセルとして閉じます。実行のキャンセルが要求された後は
+  新しいスコープは開かず、`WithCancellationScope` は理由 `cancellation_scope_run_not_active` を
+  返します。
+- スコープのメンバーは一度に一つずつ実行されます。シグナル待機、条件待機、`workflow.Parallel`、
+  `workflow.All`、`workflow.Select`、`ActivityCancellationAbandon` を指定したアクティビティは、
+  スコープ内では `*workflow.CancellationScopeError` で拒否されます。子ワークフローには任意の
+  キャンセルポリシーを指定できます。
+
+スコープには、`cancellation_scopes` のバージョン 1 を広告する Server（3.57.0 より後の Native
+リリース）と、協調ワークフローキャンセルをネゴシエートした Worker が必要です。古い Server では、
+スコープを開くと理由 `cancellation_scope_execution_not_supported` を持つ
+`*workflow.CancellationScopeError` が返ります。記録されたスコープの履歴は `worker.ReplayExport` で
+リプレイできます。`workflowtest` はまだスコープを実行しません。すべての SDK に共通する動作は
+[キャンセルスコープ](/docs/polyglot/cancellation#cancellation-scopes)を参照してください。
+
 クリーンアップなしで実行を直ちに止めるには、実行を終了します。
 
 ```go
@@ -1248,7 +1292,6 @@ Go SDK はセマンティック バージョニングに従います。v1 では
 - `workflow.Select` で一つのアクティビティの Future と一つのタイマーの Future を競わせる場合以外の、
   最初に完了したものの選択
 - 更新ハンドラーを持つワークフローでの、条件待機のグループ
-- キャンセルスコープ
 - ローカルアクティビティ
 - 名前空間をまたぐサービス操作
 - 組み込みのタスクおよびアテンプトのトレーシングスパン。

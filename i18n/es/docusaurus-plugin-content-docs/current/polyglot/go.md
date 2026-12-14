@@ -936,6 +936,62 @@ result, err := workflow.CallChildWorkflowWithOptions(ctx, ProcessOrder, OrderInp
 	workflow.ChildWorkflowOptions{CancellationPolicy: workflow.ChildCancellationWaitForCompletion})
 ```
 
+### Ámbitos de cancelación {#cancellation-scopes}
+
+`workflow.WithCancellationScope` ejecuta una parte de un workflow en un ámbito
+que se puede cancelar sin cancelar la ejecución. Las actividades, los
+temporizadores y los workflows hijos que se inician en el cuerpo son miembros
+del ámbito. Cuando se cancela el ámbito, el Server detiene sus miembros
+abiertos, y la espera del cuerpo devuelve un `*workflow.CancellationError` con
+`ScopeID` establecido. El workflow continúa después del ámbito:
+
+```go
+err := workflow.WithCancellationScope(ctx, workflow.CancellationScopeOptions{}, func(ctx workflow.Context, scope *workflow.CancellationScope) error {
+	_, err := workflow.CallChildWorkflowWithOptions(ctx, review, doc,
+		workflow.ChildWorkflowOptions{CancellationPolicy: workflow.ChildCancellationTryCancel})
+	return err
+})
+var cancelled *workflow.CancellationError
+if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
+	return workflow.CallActivity(ctx, publishDraft, doc) // the run goes on
+}
+```
+
+- `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: "..."})` solicita la
+  cancelación desde el cuerpo. Un manejador de actualizaciones puede cancelar
+  el ámbito en el que espera el workflow con
+  `workflow.CurrentCancellationScope(ctx).Cancel`. La cancelación llega a la
+  siguiente espera del ámbito: una actividad, un temporizador o un workflow
+  hijo abierto, o el siguiente que inicie el cuerpo. `CleanupTimeout` fija el
+  presupuesto de limpieza, en segundos enteros de 1 segundo a 1 hora, con 30
+  segundos de forma predeterminada.
+- Los ámbitos se anidan. Cancelar un ámbito cancela sus ámbitos internos no
+  protegidos. Un ámbito abierto con `CancellationScopeOptions{Shielded: true}`
+  no se cancela con su padre ni con la ejecución, así que sus miembros se
+  ejecutan hasta completarse.
+- La cancelación de la ejecución llega a los ámbitos no protegidos como una
+  cancelación de ámbito. Después, el `*workflow.CancellationError` propio de
+  la ejecución, con un `ScopeID` vacío, llega a la siguiente espera fuera de
+  todos los ámbitos. Devuelve ese error para cerrar la ejecución como
+  cancelada. Una vez solicitada la cancelación de la ejecución, no se abre
+  ningún ámbito nuevo, y `WithCancellationScope` devuelve el motivo
+  `cancellation_scope_run_not_active`.
+- Los miembros de un ámbito se ejecutan de uno en uno. Las esperas de señal,
+  las esperas de condición, `workflow.Parallel`, `workflow.All`,
+  `workflow.Select` y las actividades con `ActivityCancellationAbandon` se
+  rechazan dentro de un ámbito con un `*workflow.CancellationScopeError`. Los
+  workflows hijos admiten cualquier política de cancelación.
+
+Los ámbitos necesitan un Server que anuncie `cancellation_scopes` en la
+versión 1 (una versión de Native posterior a la 3.57.0) y un worker que haya
+negociado la cancelación cooperativa de workflows. Con un Server anterior,
+abrir un ámbito devuelve un `*workflow.CancellationScopeError` con el motivo
+`cancellation_scope_execution_not_supported`. Los historiales registrados con
+ámbitos se reproducen con `worker.ReplayExport`. `workflowtest` todavía no
+ejecuta ámbitos. Consulta
+[ámbitos de cancelación](/docs/polyglot/cancellation#cancellation-scopes) para
+el comportamiento común a todos los SDK.
+
 Para detener una ejecución de inmediato y sin limpieza, termínala:
 
 ```go
@@ -1405,7 +1461,6 @@ La versión 1.6.0 todavía no ofrece:
   frente a un future de temporizador en `workflow.Select`
 - grupos de esperas de condición en un workflow que tiene manejadores de
   actualizaciones
-- ámbitos de cancelación
 - actividades locales
 - operaciones de servicio entre namespaces
 - spans de trazado integrados para tareas e intentos.

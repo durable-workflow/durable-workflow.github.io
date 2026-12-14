@@ -120,7 +120,8 @@ The current public client is broader than selected-run result handling:
 - `requestCancellation()` requests bounded cleanup from cooperating workers.
   Existing `cancel()` and `cancelWorkflow()` close the run immediately. See
   [cooperative cancellation](/docs/polyglot/cancellation) for the authoring and
-  recovery contract.
+  recovery contract. Workflow code cancels part of itself with a
+  [cancellation scope](/docs/polyglot/cancellation#cancellation-scopes).
 - Schedule methods cover create, describe, list, update, pause, resume,
   trigger, backfill, and delete.
 - Operational visibility includes `listNamespaces`, `listWorkers`, and

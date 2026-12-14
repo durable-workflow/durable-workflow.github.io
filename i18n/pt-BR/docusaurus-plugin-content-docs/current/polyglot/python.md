@@ -452,7 +452,9 @@ terminais distintos. `cancel_workflow` não entrega uma solicitação cooperativ
 ao código do workflow nem executa limpeza de saga/finally. Use
 `request_cancellation()` com workers cooperantes para limpeza limitada. Veja o
 [guia de cancelamento cooperativo](/docs/polyglot/cancellation) para políticas
-de operações, supervisão e recuperação.
+de operações, supervisão e recuperação. Para cancelar parte de um workflow
+enquanto a execução continua, use um
+[escopo de cancelamento](/docs/polyglot/cancellation#cancellation-scopes).
 
 ### Identidade do workflow atual {#workflow-identity}
 

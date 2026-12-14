@@ -949,6 +949,62 @@ result, err := workflow.CallChildWorkflowWithOptions(ctx, ProcessOrder, OrderInp
 	workflow.ChildWorkflowOptions{CancellationPolicy: workflow.ChildCancellationWaitForCompletion})
 ```
 
+### Portées d’annulation {#cancellation-scopes}
+
+`workflow.WithCancellationScope` exécute une partie d’un workflow dans une
+portée qui peut être annulée sans annuler l’exécution. Les activités,
+temporisateurs et workflows enfants démarrés dans le corps sont membres de la
+portée. Lorsque la portée est annulée, le Server arrête ses membres encore
+ouverts, et l’attente du corps renvoie une `*workflow.CancellationError` dont
+le `ScopeID` est renseigné. Le workflow continue après la portée :
+
+```go
+err := workflow.WithCancellationScope(ctx, workflow.CancellationScopeOptions{}, func(ctx workflow.Context, scope *workflow.CancellationScope) error {
+	_, err := workflow.CallChildWorkflowWithOptions(ctx, review, doc,
+		workflow.ChildWorkflowOptions{CancellationPolicy: workflow.ChildCancellationTryCancel})
+	return err
+})
+var cancelled *workflow.CancellationError
+if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
+	return workflow.CallActivity(ctx, publishDraft, doc) // the run goes on
+}
+```
+
+- `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: "..."})` demande
+  l’annulation depuis le corps. Un gestionnaire de mise à jour peut annuler la
+  portée dans laquelle le workflow attend avec
+  `workflow.CurrentCancellationScope(ctx).Cancel`. L’annulation atteint
+  l’attente suivante de la portée : une activité, un temporisateur ou un
+  workflow enfant ouvert, ou le prochain que le corps démarre.
+  `CleanupTimeout` fixe le budget de nettoyage, en secondes entières de
+  1 seconde à 1 heure, 30 secondes par défaut.
+- Les portées s’imbriquent. Annuler une portée annule ses portées internes non
+  protégées. Une portée ouverte avec `CancellationScopeOptions{Shielded: true}`
+  n’est annulée ni avec sa portée parente ni avec l’exécution, si bien que ses
+  membres s’exécutent jusqu’au bout.
+- L’annulation de l’exécution atteint les portées non protégées sous forme
+  d’annulation de portée. La `*workflow.CancellationError` propre à
+  l’exécution, avec un `ScopeID` vide, atteint ensuite l’attente suivante hors
+  de toute portée. Renvoyez cette erreur pour clore l’exécution comme annulée.
+  Une fois l’annulation de l’exécution demandée, aucune nouvelle portée ne
+  s’ouvre, et `WithCancellationScope` renvoie le motif
+  `cancellation_scope_run_not_active`.
+- Les membres d’une portée s’exécutent un par un. Les attentes de signal, les
+  attentes de condition, `workflow.Parallel`, `workflow.All`,
+  `workflow.Select` et les activités avec `ActivityCancellationAbandon` sont
+  refusés dans une portée avec une `*workflow.CancellationScopeError`. Les
+  workflows enfants acceptent n’importe quelle politique d’annulation.
+
+Les portées exigent un Server qui annonce `cancellation_scopes` en version 1
+(une version Native postérieure à 3.57.0) et un worker qui a négocié
+l’annulation coopérative des workflows. Avec un Server plus ancien, ouvrir une
+portée renvoie une `*workflow.CancellationScopeError` avec le motif
+`cancellation_scope_execution_not_supported`. Les historiques enregistrés avec
+des portées se relisent avec `worker.ReplayExport`. `workflowtest` n’exécute
+pas encore les portées. Consultez les
+[portées d’annulation](/docs/polyglot/cancellation#cancellation-scopes) pour le
+comportement commun à tous les SDK.
+
 Pour arrêter une exécution immédiatement et sans nettoyage, forcez son arrêt :
 
 ```go
@@ -1428,7 +1484,6 @@ La version 1.6.0 ne fournit pas encore :
   un future de temporisateur dans `workflow.Select`
 - les groupes d’attentes de condition dans un workflow qui a des
   gestionnaires de mise à jour
-- les portées d’annulation
 - les activités locales
 - les opérations de service entre espaces de noms
 - les spans de traçage intégrés pour les tâches et les tentatives.

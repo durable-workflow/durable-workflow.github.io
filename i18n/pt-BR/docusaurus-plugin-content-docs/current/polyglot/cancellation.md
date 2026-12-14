@@ -80,6 +80,69 @@ Uma tentativa antiga de atividade não pode publicar um resultado depois de ser
 isolada por fencing. Efeitos externos já aceitos ainda precisam de idempotência
 ou reconciliação na aplicação.
 
+## Escopos de cancelamento {#cancellation-scopes}
+
+Um escopo de cancelamento agrupa atividades, temporizadores e workflows filhos
+para que o código do workflow possa cancelá-los juntos enquanto a execução
+continua. Escopos exigem um worker cooperativo e um Server que anuncie
+`server_capabilities.cancellation_scopes` na versão 1: releases do Native
+Server posteriores à 3.57.0. Os SDKs leem a capacidade quando o worker se
+registra.
+
+| | Go | PHP | Python | Rust |
+| --- | --- | --- | --- | --- |
+| Abrir um escopo | `workflow.WithCancellationScope(ctx, opts, body)` | `$context->cancellationScope($body)` | `yield from ctx.cancellation_scope(body)` | `ctx.cancellation_scope(shield_parent, body)` ou `ctx.open_cancellation_scope(shield_parent)` |
+| Cancelá-lo | `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: reason})` | `$scope->cancel($reason)` | `yield scope.cancel(reason)` | `scope.cancel(Some(reason))?` |
+| Protegê-lo | `workflow.CancellationScopeOptions{Shielded: true}` | `shieldParent: true` | `shield_parent=True` | `shield_parent: true` |
+| A chamada em espera recebe | `*workflow.CancellationError` com `ScopeID` definido | `WorkflowCancelled` com um `ScopedCancellationContext` | `CancellationScopeCancelled` | `Error::CancellationScopeRequested` |
+
+- Atividades, temporizadores e workflows filhos iniciados no escopo são seus
+  membros. Cancelar o escopo registra um comando `request_scope_cancellation`
+  quando a tarefa de workflow é concluída. Nada é lançado nesse momento. Um
+  timeout de limpeza opcional vai de 1 segundo a 1 hora, com 30 segundos por
+  padrão.
+- Em uma tarefa de workflow posterior, a chamada de escopo que o workflow está
+  aguardando recebe o cancelamento. O Server isola por fencing as atividades e
+  os temporizadores do escopo e pede que cada workflow filho seja cancelado sob
+  sua política de cancelamento. Um filho com `WaitCancellationCompleted` retém
+  a entrega até ser encerrado. Capture o cancelamento do escopo para continuar
+  depois do escopo.
+- O histórico registra a solicitação e sua entrega, então o replay lança o
+  cancelamento na mesma chamada.
+- Escopos podem ser aninhados. Cancelar um escopo alcança seus escopos internos
+  não protegidos. Um escopo protegido não é alcançado nem pelo cancelamento do
+  escopo pai nem pelo cancelamento da execução, então seus membros são
+  executados até a conclusão.
+- O cancelamento da execução ainda alcança todo escopo não protegido. Depois
+  que o cancelamento de uma execução é solicitado, nenhum novo escopo é aberto.
+  Escopos pertencem a uma única execução: uma execução continuada começa sem
+  nenhum.
+- Esperas de sinal e de condição e atividades locais não podem entrar em um
+  escopo, e uma atividade dentro de um escopo não pode usar `Abandon`. Os SDKs
+  recusam esses casos no código do workflow antes de enviar qualquer coisa.
+  Inicie-os fora do escopo.
+- Em Go, um handler de atualização pode cancelar o escopo em que o workflow
+  está aguardando com `workflow.CurrentCancellationScope(ctx).Cancel`. Os
+  handlers de atualização de PHP, Python e Rust ainda não podem cancelar um
+  escopo.
+
+Contra um Server sem a capacidade, abrir um escopo falha com
+`cancellation_scope_execution_not_supported` e nada é registrado. Go, Python e
+Rust devolvem esse erro ao código do workflow. PHP, em vez disso, faz a tarefa
+de workflow falhar, então a execução continua assim que o Server for
+atualizado.
+
+Cada SDK documenta seus próprios limites. Em Go, os membros de um escopo são
+executados um de cada vez, e `Parallel`, `All` e `Select` são recusados dentro
+de um escopo. Em Python, uma seleção dentro de um escopo combina uma atividade
+com um temporizador, ou um workflow filho com uma espera de sinal ou de
+condição feita antes de o escopo ser aberto, e o handle de um membro da seleção
+não recebe o cancelamento. Consulte o
+[guia de Go](/docs/polyglot/go#cancellation-scopes), os sites dos SDKs
+[PHP](https://php.durable-workflow.com/),
+[Python](https://python.durable-workflow.com/) e
+[Rust](https://rust.durable-workflow.com/) e o README de cada SDK.
+
 ## Inspecionar a cascata {#inspect-the-cascade}
 
 Os diagnósticos da execução expõem `cancellation_cascade`, incluindo a
@@ -102,21 +165,13 @@ Solicitações para a execução inteira, políticas de filhos e atividades,
 limpeza protegida com prazo limitado, recuperação e inspeção da cascata compõem
 o release suportado.
 
-O Native Server também executa escopos de cancelamento quando o registro do
-worker anuncia `server_capabilities.cancellation_scopes` na versão 1. O código
-do workflow abre um escopo, inicia nele atividades, timers e workflows filhos,
-e cancela o escopo com o comando `request_scope_cancellation`. O workflow
-continua em execução. As atividades e os timers do escopo são bloqueados, e
-cada workflow filho recebe um pedido de cancelamento conforme sua
-`cancellation_policy`. O histórico registra a solicitação e sua entrega, então
-um replay chega ao mesmo ponto. Esperas de sinal e de condição e atividades
-locais não podem entrar em um escopo, e uma atividade dentro de um escopo não
-pode usar `Abandon`. As APIs de escopo dos SDKs continuam desabilitadas até que
-um release do SDK as adicione.
+[Escopos de cancelamento](#cancellation-scopes) exigem um release do Native
+Server posterior à 3.57.0 e um release do SDK que os inclua.
 
 Consulte a [especificação do protocolo de workers](/platform-protocol-specs/worker-protocol-api.openapi.yaml)
 para os formatos exatos de solicitações, recibos e capacidades. Guias de autoria
-específicos de cada linguagem estão nos sites dos SDKs
+específicos de cada linguagem estão no [guia de Go](/docs/polyglot/go) e nos
+sites dos SDKs
 [PHP](https://php.durable-workflow.com/),
 [Python](https://python.durable-workflow.com/) e
 [Rust](https://rust.durable-workflow.com/).

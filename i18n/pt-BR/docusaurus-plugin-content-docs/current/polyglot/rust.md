@@ -1085,7 +1085,9 @@ imediatamente. Registram resultados terminais distintos, mas nenhum pede ao
 código do workflow para executar limpeza. Use `request_cancellation()` com
 workers cooperantes para limpeza limitada. Veja o
 [guia de cancelamento cooperativo](/docs/polyglot/cancellation) para políticas
-de operações, supervisão e recuperação.
+de operações, supervisão e recuperação. Para cancelar parte de um workflow
+enquanto a execução continua, use um
+[escopo de cancelamento](/docs/polyglot/cancellation#cancellation-scopes).
 
 ```rust
 use durable_workflow::{Client, WorkflowCommandOptions};

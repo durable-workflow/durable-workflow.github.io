@@ -74,6 +74,61 @@ An old activity attempt cannot publish a result after it is fenced. Already
 accepted external side effects still need application idempotency or
 reconciliation.
 
+## Cancellation scopes
+
+A cancellation scope groups activities, timers and child workflows so that
+workflow code can cancel them together while the run keeps going. Scopes need
+a cooperative worker and a Server that advertises
+`server_capabilities.cancellation_scopes` version 1: Native Server releases
+after 3.57.0. The SDKs read the capability when the worker registers.
+
+| | Go | PHP | Python | Rust |
+| --- | --- | --- | --- | --- |
+| Open a scope | `workflow.WithCancellationScope(ctx, opts, body)` | `$context->cancellationScope($body)` | `yield from ctx.cancellation_scope(body)` | `ctx.cancellation_scope(shield_parent, body)` or `ctx.open_cancellation_scope(shield_parent)` |
+| Cancel it | `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: reason})` | `$scope->cancel($reason)` | `yield scope.cancel(reason)` | `scope.cancel(Some(reason))?` |
+| Shield it | `workflow.CancellationScopeOptions{Shielded: true}` | `shieldParent: true` | `shield_parent=True` | `shield_parent: true` |
+| The waiting call receives | `*workflow.CancellationError` with `ScopeID` set | `WorkflowCancelled` with a `ScopedCancellationContext` | `CancellationScopeCancelled` | `Error::CancellationScopeRequested` |
+
+- Activities, timers and child workflows started in the scope are its
+  members. Cancelling the scope records a `request_scope_cancellation`
+  command when the workflow task completes. Nothing is raised at that point.
+  An optional cleanup timeout runs from 1 second to 1 hour, 30 seconds by
+  default.
+- On a later workflow task, the scope call that the workflow is waiting on
+  receives the cancellation. The Server fences the scope's activities and
+  timers and asks each child workflow to cancel under its cancellation
+  policy. A child with `WaitCancellationCompleted` holds the delivery until it
+  closes. Catch the scoped cancellation to continue after the scope.
+- History records the request and its delivery, so replay raises the
+  cancellation at the same call.
+- Scopes nest. Cancelling a scope reaches its unshielded inner scopes. A
+  shielded scope is reached neither by its parent's cancellation nor by run
+  cancellation, so its members run to completion.
+- Run cancellation still reaches every unshielded scope. Once a run's
+  cancellation is requested, no new scope opens. Scopes belong to one run: a
+  continued run starts with none.
+- Signal and condition waits and local activities can't join a scope, and a
+  scoped activity can't use `Abandon`. The SDKs refuse these in workflow code
+  before anything is sent. Start them outside the scope.
+- In Go, an update handler can cancel the scope the workflow is waiting in
+  with `workflow.CurrentCancellationScope(ctx).Cancel`. The PHP, Python and
+  Rust update handlers can't cancel a scope yet.
+
+Against a Server without the capability, opening a scope fails with
+`cancellation_scope_execution_not_supported` and nothing is recorded. Go,
+Python and Rust return that error to workflow code. PHP fails the workflow
+task instead, so the run continues once the Server is upgraded.
+
+Each SDK documents its own limits. In Go, a scope's members run one at a
+time, and `Parallel`, `All` and `Select` are refused inside a scope. In
+Python, a selection inside a scope pairs an activity with a timer, or a child
+workflow with a signal or condition wait made before the scope opened, and a
+selection member's handle doesn't receive the cancellation. See the
+[Go guide](/docs/polyglot/go#cancellation-scopes), the
+[PHP](https://php.durable-workflow.com/),
+[Python](https://python.durable-workflow.com/) and
+[Rust](https://rust.durable-workflow.com/) SDK sites, and each SDK's README.
+
 ## Inspect the cascade
 
 Run diagnostics expose `cancellation_cascade`, including the root request,
@@ -93,19 +148,12 @@ registration does not upgrade a claim that was already issued.
 Whole-run requests, child and activity policies, bounded shielded cleanup,
 recovery and cascade inspection form the supported release.
 
-Native Server also runs cancellation scopes when worker registration
-advertises `server_capabilities.cancellation_scopes` version 1. Workflow code
-opens a scope, starts activities, timers and child workflows in it, and
-cancels the scope with the `request_scope_cancellation` command. The workflow
-keeps running. The scope's activities and timers are fenced, and each child
-workflow is asked to cancel under its `cancellation_policy`. History records
-the request and its delivery, so a replay reaches the same point. Signal and
-condition waits and local activities can't join a scope, and a scoped
-activity can't use `Abandon`. SDK scope APIs stay disabled until an SDK
-release adds them.
+[Cancellation scopes](#cancellation-scopes) need a Native Server release after
+3.57.0 and an SDK release that includes them.
 
 See the [worker protocol specification](/platform-protocol-specs/worker-protocol-api.openapi.yaml)
 for exact request, receipt and capability shapes. Language-specific authoring
-guides live on the [PHP](https://php.durable-workflow.com/),
+guides live in the [Go guide](/docs/polyglot/go) and on the
+[PHP](https://php.durable-workflow.com/),
 [Python](https://python.durable-workflow.com/) and
 [Rust](https://rust.durable-workflow.com/) SDK sites.

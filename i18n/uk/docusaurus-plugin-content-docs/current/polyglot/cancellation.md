@@ -78,6 +78,63 @@ timer і викликів дочірніх workflow. Захист зберіга
 Уже прийняті зовнішні побічні ефекти все одно потребують ідемпотентності
 або звіряння на рівні застосунку.
 
+## Області скасування {#cancellation-scopes}
+
+Область скасування групує activity, таймери й дочірні workflow, щоб код
+workflow міг скасувати їх разом, поки run продовжує роботу. Області потребують
+кооперативного worker і Server, що оголошує
+`server_capabilities.cancellation_scopes` версії 1: це випуски Native Server
+після 3.57.0. SDK зчитують цю можливість під час реєстрації worker.
+
+| | Go | PHP | Python | Rust |
+| --- | --- | --- | --- | --- |
+| Відкрити область | `workflow.WithCancellationScope(ctx, opts, body)` | `$context->cancellationScope($body)` | `yield from ctx.cancellation_scope(body)` | `ctx.cancellation_scope(shield_parent, body)` або `ctx.open_cancellation_scope(shield_parent)` |
+| Скасувати її | `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: reason})` | `$scope->cancel($reason)` | `yield scope.cancel(reason)` | `scope.cancel(Some(reason))?` |
+| Захистити її | `workflow.CancellationScopeOptions{Shielded: true}` | `shieldParent: true` | `shield_parent=True` | `shield_parent: true` |
+| Виклик, що очікує, отримує | `*workflow.CancellationError` із заданим `ScopeID` | `WorkflowCancelled` з `ScopedCancellationContext` | `CancellationScopeCancelled` | `Error::CancellationScopeRequested` |
+
+- Activity, таймери й дочірні workflow, запущені в області, є її учасниками.
+  Скасування області записує команду `request_scope_cancellation`, коли
+  завершується workflow task. У цей момент нічого не викидається.
+  Необов’язковий тайм-аут очищення становить від 1 секунди до 1 години,
+  типово 30 секунд.
+- На пізнішому workflow task скасування отримує виклик області, на який чекає
+  workflow. Server відсікає activity й таймери області та просить кожен
+  дочірній workflow скасуватися відповідно до його політики скасування.
+  Дочірній workflow із `WaitCancellationCompleted` затримує доставку, доки не
+  закриється. Перехопіть скасування області, щоб продовжити роботу після неї.
+- Історія записує запит і його доставку, тож replay викидає скасування в тому
+  самому виклику.
+- Області можуть бути вкладеними. Скасування області доходить до її
+  незахищених внутрішніх областей. Захищеної області не досягає ні скасування
+  батьківської області, ні скасування run, тож її учасники виконуються до
+  завершення.
+- Скасування run і далі доходить до кожної незахищеної області. Щойно
+  запитано скасування run, нові області не відкриваються. Області належать
+  одному run: продовжений run починає без жодної.
+- Очікування сигналів і умов та локальні activity не можуть входити до
+  області, а activity в області не може використовувати `Abandon`. SDK
+  відхиляють їх у коді workflow ще до надсилання будь-чого. Запускайте їх поза
+  областю.
+- У Go обробник update може скасувати область, у якій чекає workflow, через
+  `workflow.CurrentCancellationScope(ctx).Cancel`. Обробники update у PHP,
+  Python і Rust поки не можуть скасовувати області.
+
+Із Server без цієї можливості відкриття області завершується помилкою
+`cancellation_scope_execution_not_supported`, і нічого не записується. Go,
+Python і Rust повертають цю помилку коду workflow. PHP натомість завершує
+workflow task з помилкою, тож run продовжиться після оновлення Server.
+
+Кожен SDK документує власні обмеження. У Go учасники області виконуються по
+одному, а `Parallel`, `All` і `Select` усередині області відхиляються. У
+Python вибір усередині області поєднує activity з таймером або дочірній
+workflow з очікуванням сигналу чи умови, створеним до відкриття області, а
+handle учасника вибору не отримує скасування. Див.
+[посібник Go](/docs/polyglot/go#cancellation-scopes), сайти SDK
+[PHP](https://php.durable-workflow.com/),
+[Python](https://python.durable-workflow.com/) і
+[Rust](https://rust.durable-workflow.com/), а також README кожного SDK.
+
 ## Перегляд каскаду {#inspect-the-cascade}
 
 Діагностика run містить `cancellation_cascade` із кореневим запитом,
@@ -98,20 +155,13 @@ run-учасниками, спробами activity, політиками, пі�
 захищене очищення, відновлення й перегляд каскаду складають підтримуваний
 випуск.
 
-Native Server також виконує області скасування, коли реєстрація worker
-оголошує `server_capabilities.cancellation_scopes` версії 1. Код workflow
-відкриває область, запускає в ній activity, таймери та дочірні workflow і
-скасовує область командою `request_scope_cancellation`. Workflow продовжує
-роботу. Activity й таймери області відгороджуються, а кожен дочірній workflow
-отримує запит на скасування відповідно до своєї `cancellation_policy`. Історія
-записує запит і його доставку, тож повторне відтворення доходить до тієї самої
-точки. Очікування сигналів і умов та локальні activity не можуть входити до
-області, а activity в області не може використовувати `Abandon`. API областей
-у SDK лишаються вимкненими, доки їх не додасть випуск SDK.
+[Області скасування](#cancellation-scopes) потребують випуску Native Server
+після 3.57.0 і випуску SDK, що їх містить.
 
 Точні форми запитів, підтверджень і можливостей наведені в
 [специфікації протоколу worker](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
-Мовні посібники написання workflow розміщені на сайтах SDK
+Мовні посібники написання workflow розміщені в [посібнику Go](/docs/polyglot/go)
+і на сайтах SDK
 [PHP](https://php.durable-workflow.com/),
 [Python](https://python.durable-workflow.com/) і
 [Rust](https://rust.durable-workflow.com/).

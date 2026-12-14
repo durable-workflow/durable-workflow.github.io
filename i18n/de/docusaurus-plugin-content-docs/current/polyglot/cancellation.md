@@ -80,6 +80,67 @@ Ein alter Aktivitätsversuch kann nach seiner Sperrung kein Ergebnis mehr
 veröffentlichen. Bereits angenommene externe Seiteneffekte erfordern weiterhin
 Idempotenz oder einen Abgleich durch die Anwendung.
 
+## Abbruchbereiche {#cancellation-scopes}
+
+Ein Abbruchbereich fasst Aktivitäten, Timer und Kind-Workflows zusammen, sodass
+Workflow-Code sie gemeinsam abbrechen kann, während der Lauf weitergeht.
+Bereiche benötigen einen kooperativen Worker und einen Server, der
+`server_capabilities.cancellation_scopes` in Version 1 meldet: Releases von
+Native Server nach 3.57.0. Die SDKs lesen die Fähigkeit bei der Registrierung des Workers.
+
+| | Go | PHP | Python | Rust |
+| --- | --- | --- | --- | --- |
+| Einen Bereich öffnen | `workflow.WithCancellationScope(ctx, opts, body)` | `$context->cancellationScope($body)` | `yield from ctx.cancellation_scope(body)` | `ctx.cancellation_scope(shield_parent, body)` oder `ctx.open_cancellation_scope(shield_parent)` |
+| Ihn abbrechen | `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: reason})` | `$scope->cancel($reason)` | `yield scope.cancel(reason)` | `scope.cancel(Some(reason))?` |
+| Ihn schützen | `workflow.CancellationScopeOptions{Shielded: true}` | `shieldParent: true` | `shield_parent=True` | `shield_parent: true` |
+| Der wartende Aufruf erhält | `*workflow.CancellationError` mit gesetzter `ScopeID` | `WorkflowCancelled` mit einem `ScopedCancellationContext` | `CancellationScopeCancelled` | `Error::CancellationScopeRequested` |
+
+- Aktivitäten, Timer und Kind-Workflows, die im Bereich gestartet werden, sind
+  seine Mitglieder. Der Abbruch des Bereichs zeichnet beim Abschluss des
+  Workflow-Tasks einen Befehl `request_scope_cancellation` auf. Zu diesem
+  Zeitpunkt wird nichts ausgelöst. Ein optionales Bereinigungs-Timeout liegt
+  zwischen 1 Sekunde und 1 Stunde, standardmäßig 30 Sekunden.
+- In einem späteren Workflow-Task erhält der Bereichsaufruf, auf den der
+  Workflow wartet, den Abbruch. Der Server riegelt die Aktivitäten und Timer
+  des Bereichs ab und fordert jeden Kind-Workflow gemäß seiner Abbruchrichtlinie
+  zum Abbruch auf. Ein Kind mit `WaitCancellationCompleted` hält die Zustellung
+  zurück, bis es geschlossen ist. Fangen Sie den bereichsbezogenen Abbruch ab,
+  um nach dem Bereich fortzufahren.
+- Die Historie zeichnet die Anfrage und ihre Zustellung auf, sodass eine
+  Wiedergabe den Abbruch beim selben Aufruf auslöst.
+- Bereiche lassen sich verschachteln. Der Abbruch eines Bereichs erreicht
+  seine ungeschützten inneren Bereiche. Ein geschützter Bereich wird weder vom
+  Abbruch seines Elternbereichs noch vom Abbruch des Laufs erreicht, sodass
+  seine Mitglieder bis zum Abschluss laufen.
+- Der Abbruch eines Laufs erreicht weiterhin jeden ungeschützten Bereich.
+  Sobald der Abbruch eines Laufs angefordert ist, öffnet sich kein neuer
+  Bereich. Bereiche gehören zu einem Lauf: Ein fortgesetzter Lauf beginnt ohne
+  Bereiche.
+- Signal- und Bedingungswartezustände sowie lokale Aktivitäten können keinem
+  Bereich beitreten, und eine Aktivität in einem Bereich kann `Abandon` nicht
+  verwenden. Die SDKs lehnen dies im Workflow-Code ab, bevor etwas gesendet
+  wird. Starten Sie sie außerhalb des Bereichs.
+- In Go kann ein Update-Handler den Bereich, in dem der Workflow wartet, mit
+  `workflow.CurrentCancellationScope(ctx).Cancel` abbrechen. Die Update-Handler
+  von PHP, Python und Rust können noch keinen Bereich abbrechen.
+
+Gegen einen Server ohne diese Fähigkeit schlägt das Öffnen eines Bereichs mit
+`cancellation_scope_execution_not_supported` fehl, und nichts wird
+aufgezeichnet. Go, Python und Rust geben diesen Fehler an den Workflow-Code
+zurück. PHP lässt stattdessen den Workflow-Task fehlschlagen, sodass der Lauf
+fortgesetzt wird, sobald der Server aktualisiert ist.
+
+Jedes SDK dokumentiert seine eigenen Grenzen. In Go laufen die Mitglieder
+eines Bereichs nacheinander, und `Parallel`, `All` und `Select` werden
+innerhalb eines Bereichs abgelehnt. In Python paart eine Auswahl innerhalb
+eines Bereichs eine Aktivität mit einem Timer oder einen Kind-Workflow mit
+einem Signal- oder Bedingungswartezustand, der vor dem Öffnen des Bereichs
+erzeugt wurde, und das Handle eines Auswahlmitglieds erhält den Abbruch nicht.
+Siehe den [Go-Leitfaden](/docs/polyglot/go#cancellation-scopes), die
+SDK-Websites für [PHP](https://php.durable-workflow.com/),
+[Python](https://python.durable-workflow.com/) und
+[Rust](https://rust.durable-workflow.com/) sowie die README jedes SDK.
+
 ## Die Kaskade untersuchen {#inspect-the-cascade}
 
 Die Laufdiagnose stellt `cancellation_cascade` bereit, mit Root-Anfrage,
@@ -102,21 +163,13 @@ Anfragen für ganze Läufe, Kind- und Aktivitätsrichtlinien, zeitlich begrenzte
 geschützte Bereinigung, Wiederherstellung und Kaskadeninspektion bilden den
 unterstützten Release-Umfang.
 
-Native Server führt außerdem Abbruchbereiche aus, wenn die Worker-Registrierung
-`server_capabilities.cancellation_scopes` in Version 1 meldet. Workflow-Code
-öffnet einen Bereich, startet darin Aktivitäten, Timer und Kind-Workflows und
-bricht den Bereich mit dem Befehl `request_scope_cancellation` ab. Der Workflow
-läuft weiter. Die Aktivitäten und Timer des Bereichs werden abgeriegelt, und
-jeder Kind-Workflow wird gemäß seiner `cancellation_policy` zum Abbruch
-aufgefordert. Die Historie zeichnet die Anfrage und ihre Zustellung auf, sodass
-eine Wiedergabe denselben Punkt erreicht. Signal- und Bedingungswartezustände
-sowie lokale Aktivitäten können keinem Bereich beitreten, und eine Aktivität in
-einem Bereich kann `Abandon` nicht verwenden. Bereichs-APIs der SDKs bleiben
-deaktiviert, bis ein SDK-Release sie hinzufügt.
+[Abbruchbereiche](#cancellation-scopes) benötigen ein Release von Native Server
+nach 3.57.0 und ein SDK-Release, das sie enthält.
 
 Die genauen Anfrage-, Beleg- und Fähigkeitsstrukturen finden Sie in der
 [Worker-Protokollspezifikation](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
-Sprachspezifische Anleitungen zur Implementierung stehen auf den SDK-Websites
+Sprachspezifische Anleitungen zur Implementierung stehen im
+[Go-Leitfaden](/docs/polyglot/go) und auf den SDK-Websites
 für [PHP](https://php.durable-workflow.com/),
 [Python](https://python.durable-workflow.com/) und
 [Rust](https://rust.durable-workflow.com/).

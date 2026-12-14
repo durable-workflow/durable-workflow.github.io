@@ -124,7 +124,9 @@ Der aktuelle öffentliche Client bietet mehr als Ergebnisse ausgewählter Läufe
 - `requestCancellation()` fordert begrenzte Bereinigung durch kooperierende
   Worker an. Das bestehende `cancel()` und `cancelWorkflow()` schließen den
   Lauf sofort. Den Implementierungs- und Wiederherstellungsvertrag beschreibt
-  [Kooperativer Abbruch](/docs/polyglot/cancellation).
+  [Kooperativer Abbruch](/docs/polyglot/cancellation). Workflow-Code bricht
+  einen Teil von sich selbst mit einem
+  [Abbruchbereich](/docs/polyglot/cancellation#cancellation-scopes) ab.
 - Zeitplanmethoden decken Erstellen, Beschreiben, Auflisten, Aktualisieren,
   Pausieren, Fortsetzen, Auslösen, Nachholen und Löschen ab.
 - Betriebliche Einsicht umfasst `listNamespaces`, `listWorkers` und

@@ -127,7 +127,9 @@ Le client public actuel dépasse la seule gestion du résultat d’une exécutio
 - `requestCancellation()` demande un nettoyage borné aux workers coopératifs.
   Les méthodes existantes `cancel()` et `cancelWorkflow()` ferment
   immédiatement l’exécution. L’[annulation coopérative](/docs/polyglot/cancellation)
-  définit le contrat d’écriture et de reprise.
+  définit le contrat d’écriture et de reprise. Le code du workflow annule une
+  partie de lui-même avec une
+  [portée d’annulation](/docs/polyglot/cancellation#cancellation-scopes).
 - Les méthodes de planification couvrent la création, description, liste,
   modification, pause, reprise, déclenchement, rattrapage et suppression.
 - La visibilité d’exploitation inclut `listNamespaces`, `listWorkers` et

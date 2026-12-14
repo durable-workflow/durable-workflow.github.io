@@ -641,6 +641,29 @@ result, err := workflow.CallChildWorkflowWithOptions(ctx, ProcessOrder, OrderInp
 	workflow.ChildWorkflowOptions{CancellationPolicy: workflow.ChildCancellationWaitForCompletion})
 ```
 
+### 取消作用域 {#cancellation-scopes}
+
+`workflow.WithCancellationScope` 在一个作用域中运行工作流的一部分，取消该作用域不会取消整个运行。在主体中启动的活动、定时器和子工作流是该作用域的成员。作用域被取消时，Server 会停止其仍处于打开状态的成员，主体中的等待返回设置了 `ScopeID` 的 `*workflow.CancellationError`。工作流在作用域之后继续执行：
+
+```go
+err := workflow.WithCancellationScope(ctx, workflow.CancellationScopeOptions{}, func(ctx workflow.Context, scope *workflow.CancellationScope) error {
+	_, err := workflow.CallChildWorkflowWithOptions(ctx, review, doc,
+		workflow.ChildWorkflowOptions{CancellationPolicy: workflow.ChildCancellationTryCancel})
+	return err
+})
+var cancelled *workflow.CancellationError
+if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
+	return workflow.CallActivity(ctx, publishDraft, doc) // the run goes on
+}
+```
+
+- `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: "..."})` 从主体中请求取消。更新处理器可以通过 `workflow.CurrentCancellationScope(ctx).Cancel` 取消工作流正在其中等待的作用域。取消会传递到该作用域的下一次等待：一个仍处于打开状态的活动、定时器或子工作流，或者主体启动的下一个此类操作。`CleanupTimeout` 设置清理时间预算，以整秒计，范围为 1 秒到 1 小时，默认 30 秒。
+- 作用域可以嵌套。取消一个作用域会取消其未屏蔽的内层作用域。使用 `CancellationScopeOptions{Shielded: true}` 打开的作用域不会随其父作用域或运行一起被取消，因此其成员会运行至完成。
+- 运行取消以作用域取消的形式传递到未屏蔽的作用域。随后，运行自身的 `*workflow.CancellationError`（`ScopeID` 为空）会传递到所有作用域之外的下一次等待。返回该错误即可使运行以已取消状态关闭。运行的取消一经请求，就不会再打开新的作用域，`WithCancellationScope` 会返回原因 `cancellation_scope_run_not_active`。
+- 作用域的成员一次运行一个。信号等待、条件等待、`workflow.Parallel`、`workflow.All`、`workflow.Select` 以及使用 `ActivityCancellationAbandon` 的活动在作用域内会被拒绝，并返回 `*workflow.CancellationScopeError`。子工作流可以使用任意取消策略。
+
+作用域需要通告 `cancellation_scopes` 版本 1 的 Server（3.57.0 之后的 Native 发布版本），以及已协商协作式工作流取消的 Worker。在较旧的 Server 上，打开作用域会返回原因为 `cancellation_scope_execution_not_supported` 的 `*workflow.CancellationScopeError`。已记录的作用域历史可以通过 `worker.ReplayExport` 重放。`workflowtest` 目前还不能运行作用域。所有 SDK 共有的行为请参阅[取消作用域](/docs/polyglot/cancellation#cancellation-scopes)。
+
 如需立即停止运行且不执行清理，请终止该运行：
 
 ```go
@@ -925,7 +948,6 @@ Go SDK 遵循语义化版本。在 v1 中，导出的标识符保持其含义，
 - 子工作流的并行组，以及混合或嵌套的组。`workflow.Parallel` 对同一种类的活动、定时器或条件等待分组，`workflow.All` 对已准备好的活动或已准备好的定时器分组
 - 除在 `workflow.Select` 中让一个活动 future 与一个定时器 future 竞争之外的首个完成选择
 - 在带有更新处理器的工作流中使用条件等待组
-- 取消作用域
 - 本地活动
 - 跨命名空间的服务操作
 - 内置的任务和尝试追踪 span。`Config.StartWorkflowTrace` 会将工作流认领的追踪上下文传递给你自己的追踪器

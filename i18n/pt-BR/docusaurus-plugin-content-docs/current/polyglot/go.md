@@ -931,6 +931,62 @@ result, err := workflow.CallChildWorkflowWithOptions(ctx, ProcessOrder, OrderInp
 	workflow.ChildWorkflowOptions{CancellationPolicy: workflow.ChildCancellationWaitForCompletion})
 ```
 
+### Escopos de cancelamento {#cancellation-scopes}
+
+`workflow.WithCancellationScope` executa parte de um workflow em um escopo que
+pode ser cancelado sem cancelar a execução. Atividades, temporizadores e
+workflows filhos iniciados no corpo são membros do escopo. Quando o escopo é
+cancelado, o Server para seus membros abertos, e a espera do corpo devolve um
+`*workflow.CancellationError` com `ScopeID` definido. O workflow continua
+depois do escopo:
+
+```go
+err := workflow.WithCancellationScope(ctx, workflow.CancellationScopeOptions{}, func(ctx workflow.Context, scope *workflow.CancellationScope) error {
+	_, err := workflow.CallChildWorkflowWithOptions(ctx, review, doc,
+		workflow.ChildWorkflowOptions{CancellationPolicy: workflow.ChildCancellationTryCancel})
+	return err
+})
+var cancelled *workflow.CancellationError
+if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
+	return workflow.CallActivity(ctx, publishDraft, doc) // the run goes on
+}
+```
+
+- `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: "..."})` pede o
+  cancelamento a partir do corpo. Um handler de atualização pode cancelar o
+  escopo em que o workflow está aguardando com
+  `workflow.CurrentCancellationScope(ctx).Cancel`. O cancelamento chega à
+  próxima espera do escopo: uma atividade, um temporizador ou um workflow filho
+  aberto, ou o próximo que o corpo iniciar. `CleanupTimeout` define o orçamento
+  de limpeza, em segundos inteiros de 1 segundo a 1 hora, com 30 segundos por
+  padrão.
+- Escopos podem ser aninhados. Cancelar um escopo cancela seus escopos internos
+  não protegidos. Um escopo aberto com
+  `CancellationScopeOptions{Shielded: true}` não é cancelado com seu pai nem
+  com a execução, então seus membros são executados até a conclusão.
+- O cancelamento da execução chega aos escopos não protegidos como um
+  cancelamento de escopo. O próprio `*workflow.CancellationError` da execução,
+  com `ScopeID` vazio, chega então à próxima espera fora de todos os escopos.
+  Devolva esse erro para encerrar a execução como cancelada. Depois que o
+  cancelamento da execução é pedido, nenhum novo escopo é aberto, e
+  `WithCancellationScope` devolve o motivo
+  `cancellation_scope_run_not_active`.
+- Os membros de um escopo são executados um de cada vez. Esperas de sinal,
+  esperas de condição, `workflow.Parallel`, `workflow.All`, `workflow.Select`
+  e atividades com `ActivityCancellationAbandon` são recusados dentro de um
+  escopo com um `*workflow.CancellationScopeError`. Workflows filhos aceitam
+  qualquer política de cancelamento.
+
+Escopos exigem um Server que anuncie `cancellation_scopes` na versão 1 (um
+release do Native posterior à 3.57.0) e um worker que tenha negociado o
+cancelamento cooperativo de workflows. Com um Server mais antigo, abrir um
+escopo devolve um `*workflow.CancellationScopeError` com o motivo
+`cancellation_scope_execution_not_supported`. Históricos de escopos
+registrados são reproduzidos com `worker.ReplayExport`. `workflowtest` ainda
+não executa escopos. Consulte
+[escopos de cancelamento](/docs/polyglot/cancellation#cancellation-scopes) para
+o comportamento comum a todos os SDKs.
+
 Para parar uma execução imediatamente, sem limpeza, force o término:
 
 ```go
@@ -1390,7 +1446,6 @@ A versão 1.6.0 ainda não oferece:
 - seleção da primeira conclusão além de um future de atividade contra um
   future de temporizador em `workflow.Select`
 - grupos de esperas de condição em um workflow que tem handlers de atualização
-- escopos de cancelamento
 - atividades locais
 - operações de serviço entre namespaces
 - spans de rastreamento integrados para tarefas e tentativas.

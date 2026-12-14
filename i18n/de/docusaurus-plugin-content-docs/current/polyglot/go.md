@@ -953,6 +953,62 @@ result, err := workflow.CallChildWorkflowWithOptions(ctx, ProcessOrder, OrderInp
 	workflow.ChildWorkflowOptions{CancellationPolicy: workflow.ChildCancellationWaitForCompletion})
 ```
 
+### Abbruchbereiche {#cancellation-scopes}
+
+`workflow.WithCancellationScope` führt einen Teil eines Workflows in einem
+Bereich aus, der sich abbrechen lässt, ohne die Ausführung abzubrechen.
+Aktivitäten, Timer und Kind-Workflows, die im Body gestartet werden, sind
+Mitglieder des Bereichs. Wird der Bereich abgebrochen, stoppt der Server seine
+offenen Mitglieder, und die Wartestelle des Bodys gibt einen
+`*workflow.CancellationError` mit gesetzter `ScopeID` zurück. Der Workflow
+fährt nach dem Bereich fort:
+
+```go
+err := workflow.WithCancellationScope(ctx, workflow.CancellationScopeOptions{}, func(ctx workflow.Context, scope *workflow.CancellationScope) error {
+	_, err := workflow.CallChildWorkflowWithOptions(ctx, review, doc,
+		workflow.ChildWorkflowOptions{CancellationPolicy: workflow.ChildCancellationTryCancel})
+	return err
+})
+var cancelled *workflow.CancellationError
+if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
+	return workflow.CallActivity(ctx, publishDraft, doc) // the run goes on
+}
+```
+
+- `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: "..."})` fordert den
+  Abbruch aus dem Body heraus an. Ein Update-Handler kann den Bereich, in dem
+  der Workflow wartet, mit `workflow.CurrentCancellationScope(ctx).Cancel`
+  abbrechen. Der Abbruch erreicht die nächste Wartestelle des Bereichs: eine
+  offene Aktivität, einen Timer oder Kind-Workflow oder die nächste, die der
+  Body startet. `CleanupTimeout` legt das Aufräumbudget in ganzen Sekunden
+  fest, von 1 Sekunde bis 1 Stunde, standardmäßig 30 Sekunden.
+- Bereiche lassen sich verschachteln. Der Abbruch eines Bereichs bricht seine
+  ungeschützten inneren Bereiche ab. Ein Bereich, der mit
+  `CancellationScopeOptions{Shielded: true}` geöffnet wurde, wird weder mit
+  seinem Elternbereich noch mit der Ausführung abgebrochen, sodass seine
+  Mitglieder bis zum Abschluss laufen.
+- Der Abbruch der Ausführung erreicht ungeschützte Bereiche als
+  Bereichsabbruch. Der eigene `*workflow.CancellationError` der Ausführung,
+  mit leerer `ScopeID`, erreicht danach die nächste Wartestelle außerhalb aller
+  Bereiche. Geben Sie diesen Fehler zurück, um die Ausführung als abgebrochen
+  zu schließen. Sobald der Abbruch der Ausführung angefordert ist, öffnet sich
+  kein neuer Bereich, und `WithCancellationScope` gibt den Grund
+  `cancellation_scope_run_not_active` zurück.
+- Die Mitglieder eines Bereichs laufen nacheinander. Signal-Wartestellen,
+  Bedingungswartestellen, `workflow.Parallel`, `workflow.All`,
+  `workflow.Select` und Aktivitäten mit `ActivityCancellationAbandon` werden
+  innerhalb eines Bereichs mit einem `*workflow.CancellationScopeError`
+  abgelehnt. Kind-Workflows akzeptieren jede Abbruchrichtlinie.
+
+Bereiche benötigen einen Server, der `cancellation_scopes` in Version 1 meldet
+(ein Native-Release nach 3.57.0), und einen Worker, der den kooperativen
+Workflow-Abbruch ausgehandelt hat. Mit einem älteren Server gibt das Öffnen
+eines Bereichs einen `*workflow.CancellationScopeError` mit dem Grund
+`cancellation_scope_execution_not_supported` zurück. Aufgezeichnete
+Bereichshistorien lassen sich mit `worker.ReplayExport` wiedergeben.
+`workflowtest` führt Bereiche noch nicht aus. Das für alle SDKs gemeinsame
+Verhalten beschreibt [Abbruchbereiche](/docs/polyglot/cancellation#cancellation-scopes).
+
 Um eine Ausführung sofort und ohne Aufräumen zu stoppen, terminieren Sie sie:
 
 ```go
@@ -1426,7 +1482,6 @@ Version 1.6.0 bietet noch nicht:
 - die Auswahl des ersten Abschlusses, außer für ein Aktivitäts-Future gegen
   ein Timer-Future in `workflow.Select`
 - Gruppen von Bedingungswartestellen in einem Workflow mit Update-Handlern
-- Abbruch-Scopes
 - lokale Aktivitäten
 - Service-Operationen über Namespaces hinweg
 - integrierte Tracing-Spans für Tasks und Versuche.

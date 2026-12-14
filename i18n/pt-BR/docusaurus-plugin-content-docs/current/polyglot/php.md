@@ -123,7 +123,8 @@ O cliente público atual vai além do tratamento de resultados da execução sel
 - `requestCancellation()` solicita limpeza limitada de workers cooperantes.
   `cancel()` e `cancelWorkflow()` existentes fecham a execução imediatamente.
   Veja [cancelamento cooperativo](/docs/polyglot/cancellation) para o contrato
-  de autoria e recuperação.
+  de autoria e recuperação. O código do workflow cancela parte de si mesmo com
+  um [escopo de cancelamento](/docs/polyglot/cancellation#cancellation-scopes).
 - Métodos de agendamento cobrem criação, descrição, listagem, atualização,
   pausa, retomada, disparo, preenchimento retroativo e exclusão.
 - A visibilidade operacional inclui `listNamespaces`, `listWorkers` e

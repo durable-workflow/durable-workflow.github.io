@@ -1109,7 +1109,9 @@ l’exécution immédiatement. Ils enregistrent des résultats terminaux distinc
 sans demander de nettoyage au code du workflow. Utilisez
 `request_cancellation()` avec des workers coopératifs pour un nettoyage
 borné. Le [guide d’annulation coopérative](/docs/polyglot/cancellation) décrit
-les politiques d’opération, la supervision et la reprise.
+les politiques d’opération, la supervision et la reprise. Pour annuler une
+partie d’un workflow pendant que l’exécution se poursuit, utilisez une
+[portée d’annulation](/docs/polyglot/cancellation#cancellation-scopes).
 
 ```rust
 use durable_workflow::{Client, WorkflowCommandOptions};

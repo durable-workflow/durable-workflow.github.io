@@ -451,7 +451,9 @@ terminalen Ergebnissen. `cancel_workflow` stellt keine kooperative Anfrage an
 Workflow-Code zu und führt keine Saga-/finally-Bereinigung aus. Verwenden Sie
 `request_cancellation()` mit kooperierenden Workern für begrenzte
 Workflow-Bereinigung. [Kooperativer Abbruch](/docs/polyglot/cancellation)
-erklärt Operationsrichtlinien, Überwachung und Wiederherstellung.
+erklärt Operationsrichtlinien, Überwachung und Wiederherstellung. Um einen Teil
+eines Workflows abzubrechen, während der Lauf weitergeht, verwenden Sie einen
+[Abbruchbereich](/docs/polyglot/cancellation#cancellation-scopes).
 
 ### Identität des aktuellen Workflows {#workflow-identity}
 
