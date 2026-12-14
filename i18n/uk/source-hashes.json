@@ -72,7 +72,7 @@
   "platform-conformance.md": "53ddcef399b8d0d138af3e50e24817a48b79c8184aae84dc7cdc3b9d631c019c",
   "platform-protocol-specs.md": "ba9c69adfca7fb4a0dd982464b0ca69dd5a21de1e340edbe23b075ec0fb0c35c",
   "polyglot/activity-options.md": "43ab9572f66792f11eb81f2498e7fa3663898964701fa3e329ddc57723e712d7",
-  "polyglot/avro-json-workers.md": "184793341fc71a78939152e2650ed80d987bcc1cca04d9b81f3ccff56c8d956d",
+  "polyglot/avro-json-workers.md": "e0dbd192bd69f38be63662f638e88f206ef83e728e91ba21e345f102c2900038",
   "polyglot/avro-value-protocol.md": "3671bf9ba5ff449a4610f5f9f6d5e66e6a273871f74ded08fa8ea05b87e13dcb",
   "polyglot/cancellation.md": "ac53bdf936c6bbb7dfa84c11ae0092a03e96be09db2deabf83b5ea84dbdf7f79",
   "polyglot/cli-python-parity.md": "7e957e71bc1b76372dfe94c315915c1ce722f3c63542a0feb46b4565a0afcb9a",

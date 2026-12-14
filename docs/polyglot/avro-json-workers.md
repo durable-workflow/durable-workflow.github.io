@@ -341,9 +341,9 @@ JSON on the routes a Server advertises. Use these releases or later:
 
 | SDK | Release | Option |
 | --- | --- | --- |
-| Go | v1.3.0 | `client.Config{AvroJSON: true}` for a client, and `worker.Config{AvroJSON: true}` for a worker |
-| PHP | 3.56.0 | `new Client(..., avroJson: true)`. A `Worker` uses its client's setting. The Laravel bridge reads `DURABLE_WORKFLOW_AVRO_JSON`, and the Symfony bundle reads `durable_workflow.avro_json`. |
-| Python | 2.48.0 | `Client(..., avro_json=True)`. A `Worker` uses its client's setting. |
+| Go | v1.4.0 | `client.Config{AvroJSON: true}` for a client, and `worker.Config{AvroJSON: true}` for a worker |
+| PHP | 3.57.0 | `new Client(..., avroJson: true)`. A `Worker` uses its client's setting. The Laravel bridge reads `DURABLE_WORKFLOW_AVRO_JSON`, and the Symfony bundle reads `durable_workflow.avro_json`. |
+| Python | 2.49.0 | `Client(..., avro_json=True)`. A `Worker` uses its client's setting. |
 | Rust | 5.16.0 | `Client::builder(url).avro_json(true)`. A `Worker` uses its client's setting. |
 
 The option first shipped in Go v1.1.0, PHP 3.55.0, Python 2.47.0 and Rust
@@ -352,7 +352,7 @@ responses they read as Avro JSON, and PHP 3.55.1 and Python 2.47.1 read those
 responses as binary. Upgrade before you turn on
 `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`.
 
-An SDK that has opted in does three things:
+An SDK that has opted in does four things:
 
 - **Reads discovery.** It sends Avro JSON only on a route whose member is
   advertised: signals and updates with a `request_id`, the signal-with-start
@@ -372,9 +372,24 @@ An SDK that has opted in does three things:
   1 and stored Avro JSON input in sorted key order. There the PHP and Python
   SDKs, whose maps keep insertion order, register nothing and read binary. The
   Go and Rust SDKs, whose maps are always sorted, register
-  `avro_json_workflow_task_responses_v1` instead. The Rust SDK, which
-  implements provisional activity delivery, also registers
-  `avro_json_activity_arguments_v2` (or `_v1`).
+  `avro_json_workflow_task_responses_v1` instead.
+- **Asks for Avro JSON activity arguments.** Activity arguments arrive as Avro
+  JSON only on a provisional activity poll, so this needs provisional activity
+  delivery (`activity_delivery_release_v1`). Every SDK worker with activities
+  negotiates it by default, whether or not the option is on: Go from v1.4.0,
+  PHP from 3.57.0 and Python from 2.49.0, as Rust already did. The worker
+  admits each delivery before the activity runs. A worker that is shutting down
+  releases a delivery it hasn't started, and an unanswered reservation expires
+  on the Server; either way the next worker runs it as attempt 1, with no
+  failure or retry recorded. With the option on, the SDK then registers
+  `avro_json_activity_arguments_v2` where the Server advertises it, which
+  Native 3.57.0 and later do with `DW_AVRO_JSON_ACTIVITY_ARGUMENTS_ENABLED`
+  set. It converts the arguments back to binary in member order before the
+  activity reads them. On Servers that advertise only version 1, the Go and
+  Rust SDKs register `avro_json_activity_arguments_v1` and the PHP and Python
+  SDKs register nothing. An activity reads the same values as on a binary
+  worker. In PHP and Python, `{"b":1,"a":2}` reaches the activity as `b, a`.
+  Go and Rust maps have no member order of their own.
 - **Falls back to binary on its own.** If a payload can't be converted
   locally, the SDK sends binary. If a Server answers `422` with
   `unsupported_payload_codec`, for example a node whose switch is still off
