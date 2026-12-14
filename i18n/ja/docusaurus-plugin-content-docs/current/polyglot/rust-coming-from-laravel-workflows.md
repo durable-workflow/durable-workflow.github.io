@@ -160,7 +160,7 @@ fn main() -> std::process::ExitCode {
 
 `register_typed_laravel_activity` は各試行を Laravel アプリケーションのスコープ内で実行します。アクティビティは `laravel::resolve`、データベース、設定を利用できます。動的な JSON ハンドラーには `register_laravel_activity` を使用します。`laravel::Error` は固定メッセージ `Laravel activity failed` を持つ再試行可能な `LaravelActivityError` に変換されます。公開する型とメッセージ、再試行フラグを指定するには `ActivityError` を返します。 ワーカーがアクティビティの実行権を失った場合は、SDK の通常の処理が適用されます。
 
-接続は[すべての SDK で共通の環境変数](./sdk-environment.md)で設定します。`DURABLE_WORKFLOW_SERVER_URL`、`DURABLE_WORKFLOW_NAMESPACE`、`DURABLE_WORKFLOW_TASK_QUEUE` と、認証情報の変数 `DURABLE_WORKFLOW_AUTH_TOKEN`、`DURABLE_WORKFLOW_CLIENT_TOKEN`、`DURABLE_WORKFLOW_WORKER_TOKEN` です。連携機能 0.7.0 以降がこれらの名前を読み取ります。これらの設定は `DurableWorkflowConfig` セクションになります。アプリケーションのクライアントは Worker トークンを受け取らないため、Web プロセスは Worker の認証情報なしで動かせます。すべての設定とその既定値は [crate の README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel) にあります。
+接続は[すべての SDK で共通の環境変数](./sdk-environment.md)で設定します。`DURABLE_WORKFLOW_SERVER_URL`、`DURABLE_WORKFLOW_NAMESPACE`、`DURABLE_WORKFLOW_TASK_QUEUE` と、認証情報の変数 `DURABLE_WORKFLOW_AUTH_TOKEN`、`DURABLE_WORKFLOW_CLIENT_TOKEN`、`DURABLE_WORKFLOW_WORKER_TOKEN` です。連携機能 0.7.0 以降がこれらの名前を読み取ります。連携機能 0.8.0 以降は `DURABLE_WORKFLOW_AVRO_JSON` も読み取ります。これを有効にすると、Server が Avro JSON ペイロードを広告している場合に、両方のクライアントと Worker が Avro JSON にオプトインします。これらの設定は `DurableWorkflowConfig` セクションになります。アプリケーションのクライアントは Worker トークンを受け取らないため、Web プロセスは Worker の認証情報なしで動かせます。すべての設定とその既定値は [crate の README](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel) にあります。
 
 ## ローカル開発 {#local-development}
 

@@ -203,7 +203,9 @@ fn main() -> std::process::ExitCode {
 Configure a conexão com as [variáveis de ambiente compartilhadas por todos os SDKs](./sdk-environment.md):
 `DURABLE_WORKFLOW_SERVER_URL`, `DURABLE_WORKFLOW_NAMESPACE`, `DURABLE_WORKFLOW_TASK_QUEUE`
 e as variáveis de credenciais `DURABLE_WORKFLOW_AUTH_TOKEN`, `DURABLE_WORKFLOW_CLIENT_TOKEN`
-e `DURABLE_WORKFLOW_WORKER_TOKEN`. A integração 0.7.0 e posteriores leem esses nomes. As
+e `DURABLE_WORKFLOW_WORKER_TOKEN`. A integração 0.7.0 e posteriores leem esses nomes.
+A integração 0.8.0 e posteriores também leem `DURABLE_WORKFLOW_AVRO_JSON`, que faz os dois clientes
+e o worker aderirem a payloads Avro JSON quando o Server os anuncia. As
 configurações formam a seção `DurableWorkflowConfig`. O cliente da aplicação nunca recebe o token do worker, então um
 processo web pode rodar sem a credencial do worker. O
 [README do crate](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)

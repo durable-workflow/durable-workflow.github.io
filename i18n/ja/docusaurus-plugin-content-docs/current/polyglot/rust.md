@@ -19,7 +19,7 @@ keywords:
 
 Laravel for Rust のワークフローから移行しますか？[Laravel ワークフローからの移行 (Rust)](./rust-coming-from-laravel-workflows.md)を参照してください。
 
-Rust SDK 4 から更新する場合は、[Rust SDK 4 から 5 への移行](./rust-migrate-4-to-5.md)を参照してください。
+Rust SDK 5 から更新する場合は、[Rust SDK 5 から 6 への移行](./rust-migrate-5-to-6.md)を参照してください。Rust SDK 4 からの場合は、まず [Rust SDK 4 から 5 への移行](./rust-migrate-4-to-5.md)を参照してください。
 
 [Rust ドキュメントのトップページ](https://rust.durable-workflow.com/)は SDK インデックスと一般的な入口を提供します。crate のモジュール、構造体、トレイト、メソッドは生成された [Rust SDK API リファレンス](https://rust.durable-workflow.com/durable_workflow/)へ進んでください。
 
@@ -63,7 +63,7 @@ SDK に絞った例については、crate の既存の[型付き入出力例](h
 %%artifact.rustCargoRequirement%%
 ```
 
-crate は Rust 1.86 以降が必要です。パッケージメタデータは、その SDK リリースの認定に使った Server バージョン、Worker プロトコルの既定値と最小値、コントロールプレーン 2 を記録します。より新しい Server との互換性は別に検証します。デプロイ時は `GET /api/cluster/info` が広告するプロトコルマニフェストと機能を使ってください。
+crate は Rust 1.89 以降が必要です。パッケージメタデータは、その SDK リリースの認定に使った Server バージョン、Worker プロトコルの既定値と最小値、コントロールプレーン 2 を記録します。より新しい Server との互換性は別に検証します。デプロイ時は `GET /api/cluster/info` が広告するプロトコルマニフェストと機能を使ってください。
 
 コア SDK は環境変数を読み取りません。Server URL、認証情報、名前空間は `Client::builder` に渡してください。環境から読み取るアプリケーションは、[すべての SDK で共通の名前](./sdk-environment.md)を使ってください。[`durable-workflow-laravel` 連携機能](./rust-coming-from-laravel-workflows.md)は、リリース 0.7.0 からこれらの名前を読み取ります。
 

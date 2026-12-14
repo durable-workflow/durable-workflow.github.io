@@ -23,7 +23,7 @@ Typen und Methoden erklärt die generierte API-Referenz.
 Sie kommen von Workflows in Laravel for Rust? Lesen Sie [Von Laravel-Workflows
 umsteigen (Rust)](./rust-coming-from-laravel-workflows.md).
 
-Beim Upgrade von Rust SDK 4 hilft der Leitfaden [Von Rust SDK 4 auf 5 umsteigen](./rust-migrate-4-to-5.md).
+Beim Upgrade von Rust SDK 5 hilft der Leitfaden [Von Rust SDK 5 auf 6 umsteigen](./rust-migrate-5-to-6.md). Von Rust SDK 4 aus lesen Sie zuerst [Von Rust SDK 4 auf 5 umsteigen](./rust-migrate-4-to-5.md).
 
 Das offizielle Rust SDK dient der Workflow-Implementierung und ist mehr als
 ein Protokollkompatibilitätsclient. Rust implementiert deterministische
@@ -97,7 +97,7 @@ Oder deklarieren Sie dieselbe qualifizierte Anforderung direkt in `Cargo.toml`:
 %%artifact.rustCargoRequirement%%
 ```
 
-Die Crate benötigt Rust 1.86 oder neuer. Ihre Paketmetadaten halten die zur
+Die Crate benötigt Rust 1.89 oder neuer. Ihre Paketmetadaten halten die zur
 Qualifizierung verwendete Server-Version, Standard- und Mindestversion des
 Worker-Protokolls sowie Control Plane 2 fest. Kompatibilität mit einem neueren
 Server wird separat geprüft. Verwenden Sie bei der Bereitstellung die unter

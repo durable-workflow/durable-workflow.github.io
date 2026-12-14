@@ -21,7 +21,7 @@ Utiliza esta guía para la interfaz del SDK de acceso general y continúa en la 
 
 ¿Vienes de los workflows de Laravel for Rust? Consulta [Migrar desde los workflows de Laravel (Rust)](./rust-coming-from-laravel-workflows.md).
 
-¿Actualizas desde el SDK de Rust 4? Consulta [Migrar del SDK de Rust 4 al 5](./rust-migrate-4-to-5.md).
+¿Actualizas desde el SDK de Rust 5? Consulta [Migrar del SDK de Rust 5 al 6](./rust-migrate-5-to-6.md). Desde el SDK de Rust 4, consulta primero [Migrar del SDK de Rust 4 al 5](./rust-migrate-4-to-5.md).
 
 El SDK oficial de Rust permite crear workflows, además de ofrecer compatibilidad de protocolo. Rust permite escribir workflows deterministas, actividades y servicios de worker de larga duración con el mismo modelo de ejecución duradera que PHP y Python.
 
@@ -72,7 +72,7 @@ O declara el mismo requisito cualificado directamente en `Cargo.toml`:
 %%artifact.rustCargoRequirement%%
 ```
 
-El crate requiere Rust 1.86 o posterior. Sus metadatos registran la versión de Server utilizada para cualificar esa versión del SDK, el protocolo de workers predeterminado y mínimo y el plano de control 2. La compatibilidad con un Server posterior se verifica por separado. Durante el despliegue, utiliza los manifiestos de protocolo y las capacidades anunciadas por `GET /api/cluster/info`.
+El crate requiere Rust 1.89 o posterior. Sus metadatos registran la versión de Server utilizada para cualificar esa versión del SDK, el protocolo de workers predeterminado y mínimo y el plano de control 2. La compatibilidad con un Server posterior se verifica por separado. Durante el despliegue, utiliza los manifiestos de protocolo y las capacidades anunciadas por `GET /api/cluster/info`.
 
 El SDK principal no lee variables de entorno: pasa la URL del Server, las
 credenciales y el namespace a `Client::builder`. Las aplicaciones que los lean

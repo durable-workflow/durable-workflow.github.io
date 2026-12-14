@@ -209,6 +209,8 @@ Konfigurieren Sie die Verbindung mit den [Umgebungsvariablen, die alle SDKs geme
 `DURABLE_WORKFLOW_SERVER_URL`, `DURABLE_WORKFLOW_NAMESPACE`, `DURABLE_WORKFLOW_TASK_QUEUE` und
 den Zugangsdaten-Variablen `DURABLE_WORKFLOW_AUTH_TOKEN`, `DURABLE_WORKFLOW_CLIENT_TOKEN` und
 `DURABLE_WORKFLOW_WORKER_TOKEN`. Die Integration liest diese Namen ab Version 0.7.0.
+Ab Version 0.8.0 liest die Integration außerdem `DURABLE_WORKFLOW_AVRO_JSON`. Damit verwenden beide Clients
+und der Worker Avro-JSON-Payloads, wo der Server sie anbietet.
 Die Einstellungen bilden den Abschnitt `DurableWorkflowConfig`. Der Client der Anwendung erhält
 nie das Worker-Token, daher kann ein Webprozess ohne die Worker-Zugangsdaten laufen. Die
 [README der Crate](https://github.com/durable-workflow/sdk-rust/tree/main/integrations/laravel)

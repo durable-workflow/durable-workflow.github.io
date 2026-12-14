@@ -19,7 +19,7 @@ keywords:
 
 从 Laravel for Rust 工作流迁移？请参阅[从 Laravel 工作流迁移（Rust）](./rust-coming-from-laravel-workflows.md)。
 
-正在从 Rust SDK 4 升级？请参阅[从 Rust SDK 4 迁移到 5](./rust-migrate-4-to-5.md)。
+正在从 Rust SDK 5 升级？请参阅[从 Rust SDK 5 迁移到 6](./rust-migrate-5-to-6.md)。如果从 Rust SDK 4 升级，请先参阅[从 Rust SDK 4 迁移到 5](./rust-migrate-4-to-5.md)。
 
 [Rust 文档首页](https://rust.durable-workflow.com/)提供 SDK 索引及常用入口。crate 模块、结构体、trait 和方法请继续查看生成的 [Rust SDK API 参考](https://rust.durable-workflow.com/durable_workflow/)。
 
@@ -61,7 +61,7 @@ scripts/dev rust-axum
 %%artifact.rustCargoRequirement%%
 ```
 
-crate 要求 Rust 1.86 或更新版本。包元数据记录用于验证该 SDK 发布的 Server 版本，以及 Worker 协议默认版本和最低版本、控制平面版本 2。与更新 Server 的兼容性单独验证。部署期间，请使用 `GET /api/cluster/info` 公布的协议清单及能力。
+crate 要求 Rust 1.89 或更新版本。包元数据记录用于验证该 SDK 发布的 Server 版本，以及 Worker 协议默认版本和最低版本、控制平面版本 2。与更新 Server 的兼容性单独验证。部署期间，请使用 `GET /api/cluster/info` 公布的协议清单及能力。
 
 核心 SDK 不读取任何环境变量：请将 Server URL、凭据和命名空间传给 `Client::builder`。从环境中读取这些值的应用应使用[所有 SDK 共用的变量名](./sdk-environment.md)。[`durable-workflow-laravel` 集成](./rust-coming-from-laravel-workflows.md)从 0.7.0 版起读取这些变量名。
 

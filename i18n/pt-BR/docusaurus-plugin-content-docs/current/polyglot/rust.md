@@ -23,7 +23,7 @@ a referência gerada da API para tipos e métodos individuais.
 Vem dos workflows do Laravel for Rust? Veja [Vindo dos workflows do Laravel
 (Rust)](./rust-coming-from-laravel-workflows.md).
 
-Vai atualizar a partir do SDK Rust 4? Veja [Migrar do SDK Rust 4 para o 5](./rust-migrate-4-to-5.md).
+Vai atualizar a partir do SDK Rust 5? Veja [Migrar do SDK Rust 5 para o 6](./rust-migrate-5-to-6.md). A partir do SDK Rust 4, veja antes [Migrar do SDK Rust 4 para o 5](./rust-migrate-4-to-5.md).
 
 O SDK Rust de primeira parte é uma interface de autoria de workflows, não
 apenas um cliente de compatibilidade de protocolo. Rust permite criar
@@ -95,7 +95,7 @@ Ou declare o mesmo requisito qualificado diretamente em `Cargo.toml`:
 %%artifact.rustCargoRequirement%%
 ```
 
-O crate exige Rust 1.86 ou posterior. Os metadados do pacote registram a versão
+O crate exige Rust 1.89 ou posterior. Os metadados do pacote registram a versão
 do Server usada para qualificar o release, o padrão e mínimo do protocolo de
 workers e plano de controle 2. A compatibilidade com Server mais recente é
 verificada separadamente. Na implantação, use os manifestos de protocolo e

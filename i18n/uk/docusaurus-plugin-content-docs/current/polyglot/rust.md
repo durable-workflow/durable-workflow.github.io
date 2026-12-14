@@ -23,7 +23,7 @@ keywords:
 Переходите з workflow у Laravel for Rust? Див. [Перехід з workflow Laravel
 (Rust)](./rust-coming-from-laravel-workflows.md).
 
-Оновлюєте Rust SDK 4? Див. [Перехід з Rust SDK 4 на 5](./rust-migrate-4-to-5.md).
+Оновлюєте Rust SDK 5? Див. [Перехід з Rust SDK 5 на 6](./rust-migrate-5-to-6.md). Якщо оновлюєте Rust SDK 4, спершу див. [Перехід з Rust SDK 4 на 5](./rust-migrate-4-to-5.md).
 
 Офіційний Rust SDK надає написання workflow разом із протокольною сумісністю. Rust дає змогу створювати детерміновані workflows, activities та довготривалі
 worker services з тією самою моделлю durable-виконання, що й PHP та Python. Асинхронний клієнт площини керування запускає executions, надсилає signals,
@@ -94,7 +94,7 @@ README застосунку перелічує файли, з яких варт�
 %%artifact.rustCargoRequirement%%
 ```
 
-Crate потребує Rust 1.86 або новішого. Metadata пакета записує версію Server,
+Crate потребує Rust 1.89 або новішого. Metadata пакета записує версію Server,
 використану для перевірки цього випуску SDK, стандартну та мінімальну версії
 worker-протоколу й площину керування 2. Сумісність із новішим Server
 перевіряється окремо. Під час розгортання використовуйте protocol manifests

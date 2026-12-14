@@ -23,7 +23,7 @@ d’API générée pour les types et méthodes individuels.
 Vous venez des workflows de Laravel for Rust ? Consultez [Venir des workflows
 Laravel (Rust)](./rust-coming-from-laravel-workflows.md).
 
-Vous utilisez la version 4 du SDK Rust ? Consultez le [guide de migration vers la version 5](./rust-migrate-4-to-5.md).
+Vous utilisez la version 5 du SDK Rust ? Consultez le [guide de migration vers la version 6](./rust-migrate-5-to-6.md). Depuis la version 4, consultez d’abord le [guide de migration vers la version 5](./rust-migrate-4-to-5.md).
 
 Le SDK Rust officiel permet d’écrire des workflows, au-delà du rôle de client
 compatible avec le protocole. Rust permet de créer des workflows déterministes,
@@ -100,7 +100,7 @@ Ou déclarez directement la même dépendance qualifiée dans `Cargo.toml` :
 %%artifact.rustCargoRequirement%%
 ```
 
-La crate nécessite Rust 1.86 ou ultérieur. Ses métadonnées enregistrent la
+La crate nécessite Rust 1.89 ou ultérieur. Ses métadonnées enregistrent la
 version Server utilisée pour qualifier le SDK, les versions par défaut et
 minimale du protocole worker, et le plan de contrôle 2. La compatibilité avec
 un Server plus récent est vérifiée séparément. Pendant le déploiement, utilisez
