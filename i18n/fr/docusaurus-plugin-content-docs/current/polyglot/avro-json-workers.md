@@ -368,19 +368,22 @@ strict qui la vérifie n'interroge donc jamais un tel Server.
 
 ## SDK officiels {#first-party-sdks}
 
-Les SDK écrivent et lisent l'Avro binaire par défaut. À partir de ces versions,
-chacun peut opter pour l'Avro JSON sur les routes qu'un Server annonce :
+Les SDK écrivent et lisent l'Avro binaire par défaut. Chacun peut opter pour
+l'Avro JSON sur les routes qu'un Server annonce. Utilisez ces versions ou des
+versions ultérieures :
 
 | SDK | Version | Option |
 | --- | --- | --- |
-| Go | v1.1.0 | `client.Config{AvroJSON: true}` pour un client, et `worker.Config{AvroJSON: true}` pour un worker |
-| PHP | 3.55.1 | `new Client(..., avroJson: true)`. Un `Worker` utilise le réglage de son client. Le pont Laravel lit `DURABLE_WORKFLOW_AVRO_JSON`, et le bundle Symfony lit `durable_workflow.avro_json`. |
-| Python | 2.47.1 | `Client(..., avro_json=True)`. Un `Worker` utilise le réglage de son client. |
-| Rust | 5.15.0 | `Client::builder(url).avro_json(true)`. Un `Worker` utilise le réglage de son client. |
+| Go | v1.3.0 | `client.Config{AvroJSON: true}` pour un client, et `worker.Config{AvroJSON: true}` pour un worker |
+| PHP | 3.56.0 | `new Client(..., avroJson: true)`. Un `Worker` utilise le réglage de son client. Le pont Laravel lit `DURABLE_WORKFLOW_AVRO_JSON`, et le bundle Symfony lit `durable_workflow.avro_json`. |
+| Python | 2.48.0 | `Client(..., avro_json=True)`. Un `Worker` utilise le réglage de son client. |
+| Rust | 5.16.0 | `Client::builder(url).avro_json(true)`. Un `Worker` utilise le réglage de son client. |
 
-PHP 3.55.0 et Python 2.47.0 ont déjà l'option, mais ils lisent les réponses des
-tâches de workflow en Avro JSON (voir ci-dessous). Mettez-les à niveau avant
-d'activer `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`.
+L'option est apparue avec Go v1.1.0, PHP 3.55.0, Python 2.47.0 et Rust 5.15.0.
+PHP 3.55.0 et Python 2.47.0 trient les maps des réponses des tâches de workflow
+qu'ils lisent en Avro JSON, et PHP 3.55.1 et Python 2.47.1 lisent ces réponses
+en binaire. Mettez-les à niveau avant d'activer
+`DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`.
 
 Un SDK qui a opté pour l'Avro JSON fait trois choses :
 
@@ -393,21 +396,21 @@ Un SDK qui a opté pour l'Avro JSON fait trois choses :
   SDK PHP et Python gardent aussi en binaire les résultats des effets de bord et
   des activités locales, car le code du workflow a déjà lu ces valeurs dans leur
   propre ordre de clés.
-- **Il demande des réponses en Avro JSON là où l'ordre des maps est sûr.** Les
-  SDK Go et Rust déclarent `avro_json_workflow_task_responses_v1` à
-  l'inscription quand le Server l'annonce. Leurs maps sont toujours triées par
-  clé : une map Avro JSON triée est donc la même valeur. Le SDK Rust, qui
+- **Il demande des réponses en Avro JSON dans l'ordre stocké.** Chaque SDK
+  déclare `avro_json_workflow_task_responses_v2` à l'inscription quand le
+  Server l'annonce, ce que font Native 3.57.0 et les versions ultérieures
+  ([Server #1794](https://github.com/durable-workflow/server/issues/1794)). Il
+  reconvertit en binaire chaque charge utile Avro JSON qu'il reçoit, dans
+  l'ordre d'arrivée des membres : il détient donc les octets stockés, comme un
+  worker binaire, avant que le code du workflow, la relecture ou les
+  vérifications d'historique ne la voient ([Ordre des maps](#map-order)). Les
+  Servers jusqu'à Native 3.56.0 n'annoncent que la version 1 et stockaient
+  l'entrée Avro JSON dans l'ordre trié des clés. Avec eux, les SDK PHP et
+  Python, dont les maps gardent l'ordre d'insertion, ne déclarent rien et
+  lisent du binaire. Les SDK Go et Rust, dont les maps sont toujours triées,
+  déclarent à la place `avro_json_workflow_task_responses_v1`. Le SDK Rust, qui
   implémente la livraison provisoire d'activités, déclare aussi
-  `avro_json_activity_arguments_v1`. Les SDK PHP et Python gardent leurs maps
-  dans l'ordre d'insertion, et les Servers jusqu'à Native 3.56.0 stockaient
-  l'entrée Avro JSON dans l'ordre trié des clés ([Ordre des maps](#map-order)).
-  À partir de PHP 3.55.1 et Python 2.47.1, ils demandent donc des réponses
-  binaires. Les Servers après 3.56.0 conservent l'ordre des maps de leur writer
-  et annoncent les descripteurs de la version 2
-  ([Server #1794](https://github.com/durable-workflow/server/issues/1794)).
-  Chaque SDK reconvertit en binaire toute charge utile Avro JSON qu'il reçoit,
-  avant que le code du workflow, la relecture ou les vérifications d'historique
-  ne la voient.
+  `avro_json_activity_arguments_v2` (ou `_v1`).
 - **Il se replie de lui-même sur le binaire.** Si une charge utile ne peut pas
   être convertie localement, le SDK envoie du binaire. Si un Server répond `422`
   avec `unsupported_payload_codec`, par exemple un nœud dont le commutateur est

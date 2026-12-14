@@ -336,19 +336,21 @@ no strict confirmation, so a strict worker that checks it never polls one.
 
 ## First-party SDKs
 
-The SDKs write and read binary Avro by default. From these releases, each one
-can opt in to Avro JSON on the routes a Server advertises:
+The SDKs write and read binary Avro by default. Each one can opt in to Avro
+JSON on the routes a Server advertises. Use these releases or later:
 
 | SDK | Release | Option |
 | --- | --- | --- |
-| Go | v1.1.0 | `client.Config{AvroJSON: true}` for a client, and `worker.Config{AvroJSON: true}` for a worker |
-| PHP | 3.55.1 | `new Client(..., avroJson: true)`. A `Worker` uses its client's setting. The Laravel bridge reads `DURABLE_WORKFLOW_AVRO_JSON`, and the Symfony bundle reads `durable_workflow.avro_json`. |
-| Python | 2.47.1 | `Client(..., avro_json=True)`. A `Worker` uses its client's setting. |
-| Rust | 5.15.0 | `Client::builder(url).avro_json(true)`. A `Worker` uses its client's setting. |
+| Go | v1.3.0 | `client.Config{AvroJSON: true}` for a client, and `worker.Config{AvroJSON: true}` for a worker |
+| PHP | 3.56.0 | `new Client(..., avroJson: true)`. A `Worker` uses its client's setting. The Laravel bridge reads `DURABLE_WORKFLOW_AVRO_JSON`, and the Symfony bundle reads `durable_workflow.avro_json`. |
+| Python | 2.48.0 | `Client(..., avro_json=True)`. A `Worker` uses its client's setting. |
+| Rust | 5.16.0 | `Client::builder(url).avro_json(true)`. A `Worker` uses its client's setting. |
 
-PHP 3.55.0 and Python 2.47.0 already have the option, but they read
-workflow-task responses as Avro JSON (see below). Upgrade them before you turn
-on `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`.
+The option first shipped in Go v1.1.0, PHP 3.55.0, Python 2.47.0 and Rust
+5.15.0. PHP 3.55.0 and Python 2.47.0 sort the maps of the workflow-task
+responses they read as Avro JSON, and PHP 3.55.1 and Python 2.47.1 read those
+responses as binary. Upgrade before you turn on
+`DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED`.
 
 An SDK that has opted in does three things:
 
@@ -359,19 +361,20 @@ An SDK that has opted in does three things:
   external references are never converted. The PHP and Python SDKs also keep
   side-effect and local-activity results binary, because workflow code has
   already read those values in their own key order.
-- **Asks for Avro JSON responses where map order is safe.** The Go and
-  Rust SDKs register `avro_json_workflow_task_responses_v1` when the Server
-  advertises it. Their maps are always in sorted key order, so a sorted Avro
-  JSON map is the same value. The Rust SDK, which implements provisional
-  activity delivery, also registers `avro_json_activity_arguments_v1`. The
-  PHP and Python SDKs keep their maps in insertion order, and Servers up to
-  Native 3.56.0 stored Avro JSON input in sorted key order
-  ([Map order](#map-order)). From PHP 3.55.1 and Python 2.47.1 they therefore
-  ask for binary responses. Servers after 3.56.0 keep the writer's map order
-  and advertise the version 2 descriptors
-  ([Server #1794](https://github.com/durable-workflow/server/issues/1794)).
-  Every SDK converts any Avro JSON payload it receives back to binary before
-  workflow code, replay or history checks see it.
+- **Asks for Avro JSON responses in stored order.** Each SDK registers
+  `avro_json_workflow_task_responses_v2` when the Server advertises it, which
+  Native 3.57.0 and later do
+  ([Server #1794](https://github.com/durable-workflow/server/issues/1794)). It
+  converts every Avro JSON payload it receives back to binary in the order the
+  members arrived, so it holds the stored bytes, as a binary worker does,
+  before workflow code, replay or history checks see them
+  ([Map order](#map-order)). Servers up to Native 3.56.0 advertise only version
+  1 and stored Avro JSON input in sorted key order. There the PHP and Python
+  SDKs, whose maps keep insertion order, register nothing and read binary. The
+  Go and Rust SDKs, whose maps are always sorted, register
+  `avro_json_workflow_task_responses_v1` instead. The Rust SDK, which
+  implements provisional activity delivery, also registers
+  `avro_json_activity_arguments_v2` (or `_v1`).
 - **Falls back to binary on its own.** If a payload can't be converted
   locally, the SDK sends binary. If a Server answers `422` with
   `unsupported_payload_codec`, for example a node whose switch is still off
