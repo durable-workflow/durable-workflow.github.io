@@ -279,8 +279,10 @@ if err != nil {
 charges, err := workflow.All(ctx, first, second)
 ```
 
-Groups cannot contain child workflows, mix kinds or nest. A workflow that uses
-`Parallel` or `All` cannot have update handlers. When a group of activities or
+Groups cannot contain child workflows, mix kinds or nest. From version
+1.6.0, a workflow with [update handlers](#updates) can use groups of
+activities or timers. A group of condition waits still can't be used in a
+workflow that has update handlers. When a group of activities or
 timers receives [cooperative cancellation](#cancellation), it returns the
 `*workflow.CancellationError`. A group of condition waits can't receive
 cancellation.
@@ -320,8 +322,8 @@ implements, so one call can mix result types.
 
 `Select` accepts one activity future followed by one timer future, and other
 combinations return an error before anything starts. It requires Native
-Server 3.49.0 or later, which advertises `activity_timer_selection`, and a
-workflow without update handlers. A selection that is waiting when the run
+Server 3.49.0 or later, which advertises `activity_timer_selection`. From
+version 1.6.0, the workflow may have update handlers. A selection that is waiting when the run
 receives [cooperative cancellation](#cancellation) returns the
 `*workflow.CancellationError`.
 
@@ -827,6 +829,12 @@ validators refuses to register, with `update_validation_tasks_unavailable`,
 unless the Server advertises update validation tasks. It runs one validation
 at a time.
 
+From version 1.6.0, an update can arrive while a `workflow.Parallel`,
+`workflow.All` or `workflow.Select` group of activities or timers waits. The
+handler runs at the group and sees the workflow state from before the group
+returns. Replay applies each such update at the group, in recorded order, so
+a later update sees the earlier ones.
+
 ## Cancellation {#cancellation}
 
 Request cooperative cancellation of a selected run from the client:
@@ -1097,9 +1105,42 @@ payloads in its object store and history holds a reference. Go workers and
 decoding. With a `Protector`, workers store protected activity and workflow
 results above the namespace threshold in external storage.
 
-A client stores an input only when you ask it to. Call `Offload` on a
-prepared signal or update before the first `Submit`, and save the returned
-value for every retry:
+From version 1.6.0, the client and the worker can store large payloads
+automatically. Turn it on in each configuration:
+
+```go
+sdk, err := client.New(client.Config{Endpoint: endpoint, Token: token, OffloadLargePayloads: true})
+w := worker.New(&registry, worker.Config{Endpoint: endpoint, Token: token, TaskQueue: "orders", OffloadLargePayloads: true})
+```
+
+With `client.Config.OffloadLargePayloads`, the inputs of `Start`,
+`StartNamed`, `Signal`, `SignalWithRequestID`, `SignalWithStart`, `Query`
+and updates follow the namespace policy from `GET /api/cluster/info`, with
+the same rules as the PHP, Python and Rust clients:
+
+- An encoded input larger than `threshold_bytes` is uploaded and sent as a
+  reference. The size is measured after any `Protector`. An input exactly at
+  the threshold stays inline.
+- While the request is still larger than the Server's payload limit, the
+  largest remaining input is uploaded too.
+- The call returns a `*client.Error` and sends nothing when an input is
+  larger than the storage maximum (`external_payload_oversized`), when the
+  request can't fit (`payload_too_large`), or when an input must be stored
+  but the namespace's storage isn't available
+  (`external_payload_unavailable`). There is no inline fallback.
+
+The client reads the policy at most once a minute. `Query` also reads a
+result that a worker stored by reference.
+
+With `worker.Config.OffloadLargePayloads`, unprotected activity and workflow
+results above the threshold are stored the same way. Update and side-effect
+results stay inline when unprotected, because Native Server 3.57.0 accepts a
+reference there only for a protected payload
+([server#1802](https://github.com/durable-workflow/server/issues/1802)).
+
+Without the option, a client stores an input only when you ask it to. Call
+`Offload` on a prepared signal or update before the first `Submit`, and save
+the returned value for every retry:
 
 ```go
 prepared, err := client.PrepareSignal(handle, Approve, Approval{Approved: true}, "approve-1042")
@@ -1113,7 +1154,6 @@ if err != nil {
 receipt, err := prepared.Submit(ctx, sdk)
 ```
 
-`Start`, `Signal`, `Query` and update inputs are not offloaded automatically.
 For offline replay, pass the stored bytes in `ReplayOptions.ExternalPayloads`,
 keyed by reference ID; replay makes no network requests.
 
@@ -1319,20 +1359,17 @@ lists every change since v0.33.
 
 ## Not yet supported {#not-yet-supported}
 
-Version 1.5.0 does not yet provide:
+Version 1.6.0 does not yet provide:
 
 - parallel groups of child workflows, or mixed or nested groups.
   `workflow.Parallel` groups activities, timers or condition waits of one
   kind, and `workflow.All` groups prepared activities or prepared timers.
 - first-completion selection other than one activity future against one
   timer future in `workflow.Select`
-- parallel groups or selection in a workflow that has update handlers
-  ([sdk-go#325](https://github.com/durable-workflow/sdk-go/issues/325))
+- groups of condition waits in a workflow that has update handlers
 - cancellation scopes
 - local activities
 - cross-namespace service operations
-- automatic offload of client inputs to external payload storage. Call
-  `Offload` on a prepared signal or update to store its input.
 - built-in task and attempt tracing spans.
   `Config.StartWorkflowTrace` passes a workflow claim's trace
   context to your own tracer.
