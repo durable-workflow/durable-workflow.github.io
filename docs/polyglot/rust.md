@@ -1103,7 +1103,9 @@ immediately. They record distinct terminal outcomes, but neither asks workflow
 code to run cleanup. Use `request_cancellation()` with cooperating workers for
 bounded workflow cleanup. See the
 [cooperative cancellation guide](/docs/polyglot/cancellation) for operation
-policies, supervision and recovery.
+policies, supervision and recovery. To cancel part of a workflow while the run
+keeps going, use a
+[cancellation scope](/docs/polyglot/cancellation#cancellation-scopes).
 
 ```rust
 use durable_workflow::{Client, WorkflowCommandOptions};

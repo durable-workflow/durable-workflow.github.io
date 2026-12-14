@@ -516,7 +516,9 @@ outcomes. `cancel_workflow` does not deliver a cooperative request to workflow
 code or run saga/finally cleanup. Use `request_cancellation()` with cooperating
 workers for bounded workflow cleanup. See the
 [cooperative cancellation guide](/docs/polyglot/cancellation) for operation
-policies, supervision and recovery.
+policies, supervision and recovery. To cancel part of a workflow while the run
+keeps going, use a
+[cancellation scope](/docs/polyglot/cancellation#cancellation-scopes).
 
 ### Current workflow identity {#workflow-identity}
 

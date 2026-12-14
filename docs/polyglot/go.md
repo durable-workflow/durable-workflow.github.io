@@ -903,6 +903,59 @@ result, err := workflow.CallChildWorkflowWithOptions(ctx, ProcessOrder, OrderInp
 	workflow.ChildWorkflowOptions{CancellationPolicy: workflow.ChildCancellationWaitForCompletion})
 ```
 
+### Cancellation scopes {#cancellation-scopes}
+
+`workflow.WithCancellationScope` runs part of a workflow in a scope that can
+be cancelled without cancelling the run. Activities, timers and child
+workflows started in the body are members of the scope. When the scope is
+cancelled, the Server stops its open members, and the body's wait returns a
+`*workflow.CancellationError` with `ScopeID` set. The workflow continues after
+the scope:
+
+```go
+err := workflow.WithCancellationScope(ctx, workflow.CancellationScopeOptions{}, func(ctx workflow.Context, scope *workflow.CancellationScope) error {
+	_, err := workflow.CallChildWorkflowWithOptions(ctx, review, doc,
+		workflow.ChildWorkflowOptions{CancellationPolicy: workflow.ChildCancellationTryCancel})
+	return err
+})
+var cancelled *workflow.CancellationError
+if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
+	return workflow.CallActivity(ctx, publishDraft, doc) // the run goes on
+}
+```
+
+- `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: "..."})` requests the
+  cancellation from the body. An update handler can cancel the scope the
+  workflow is waiting in with `workflow.CurrentCancellationScope(ctx).Cancel`.
+  The cancellation reaches the scope's next wait: an open activity, timer or
+  child workflow, or the next one the body starts. `CleanupTimeout` sets the
+  cleanup budget, in whole seconds from 1 second to 1 hour, 30 seconds by
+  default.
+- Scopes nest. Cancelling a scope cancels its unshielded inner scopes. A
+  scope opened with `CancellationScopeOptions{Shielded: true}` isn't
+  cancelled with its parent or with the run, so its members run to
+  completion.
+- Run cancellation reaches unshielded scopes as a scope cancellation. The
+  run's own `*workflow.CancellationError`, with an empty `ScopeID`, then
+  reaches the next wait outside every scope. Return that error to close the
+  run as cancelled. Once the run's cancellation is requested, no new scope
+  opens, and `WithCancellationScope` returns reason
+  `cancellation_scope_run_not_active`.
+- A scope's members run one at a time. Signal waits, condition waits,
+  `workflow.Parallel`, `workflow.All`, `workflow.Select` and activities with
+  `ActivityCancellationAbandon` are refused inside a scope with a
+  `*workflow.CancellationScopeError`. Child workflows take any cancellation
+  policy.
+
+Scopes need a Server that advertises `cancellation_scopes` version 1 (a
+Native release after 3.57.0) and a worker that negotiated cooperative
+workflow cancellation. With an older Server, opening a scope returns a
+`*workflow.CancellationScopeError` with reason
+`cancellation_scope_execution_not_supported`. Recorded scope histories replay
+with `worker.ReplayExport`. `workflowtest` doesn't run scopes yet. See
+[cancellation scopes](/docs/polyglot/cancellation#cancellation-scopes) for the
+behaviour shared by every SDK.
+
 To stop a run at once without cleanup, terminate it:
 
 ```go
@@ -1367,7 +1420,6 @@ Version 1.6.0 does not yet provide:
 - first-completion selection other than one activity future against one
   timer future in `workflow.Select`
 - groups of condition waits in a workflow that has update handlers
-- cancellation scopes
 - local activities
 - cross-namespace service operations
 - built-in task and attempt tracing spans.
