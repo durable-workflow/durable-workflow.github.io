@@ -270,8 +270,9 @@ charges, err := workflow.All(ctx, first, second)
 ```
 
 グループには子ワークフローを含めることはできず、種類を混在させたりネストしたりすることもできません。
-`Parallel` または `All` を使うワークフローは、更新ハンドラーを持つことも、協調キャンセルを受け取ることも
-できません。
+`Parallel` または `All` を使うワークフローは、更新ハンドラーを持つことができません。アクティビティまたは
+タイマーのグループが[協調キャンセル](#cancellation)を受け取ると、`*workflow.CancellationError` を返します。
+条件待機のグループはキャンセルを受け取れません。
 
 ## 最初の完了の選択 {#selection}
 
@@ -307,7 +308,8 @@ return charge.Get(ctx)
 
 `Select` が受け付けるのは、一つのアクティビティ Future とそれに続く一つのタイマー Future だけです。
 それ以外の組み合わせは、何も開始する前にエラーを返します。`activity_timer_selection` を広告する
-Native Server 3.49.0 以降と、更新ハンドラーや協調キャンセルの配信を使わないワークフローが必要です。
+Native Server 3.49.0 以降と、更新ハンドラーを持たないワークフローが必要です。実行が
+[協調キャンセル](#cancellation)を受け取ったときに待機中の選択は、`*workflow.CancellationError` を返します。
 
 ## アクティビティ {#activities}
 
@@ -546,6 +548,60 @@ Worker のビルドに固定された実行を含むことになる一覧ペー�
 （[server#1791](https://github.com/durable-workflow/server/issues/1791)）。`ListRuns` はそのような
 実行も一覧します。
 
+### 失敗した実行を redrive する {#redrive}
+
+`handle.Redrive` は、失敗した実行を同じワークフローの新しい実行で続けます。新しい実行は、失敗した実行の
+完了済みのアクティビティの結果、タイマー、副作用、バージョンマーカーを再利用し、失敗したアクティビティを
+もう一度実行します。
+
+```go
+next, receipt, err := handle.Redrive(ctx, client.RedriveOptions{RequestID: "after-fix-42"})
+if err != nil {
+	return err
+}
+result, err := next.Result(ctx) // receipt.ResumeStepSequence is the step that runs again
+```
+
+redrive には、クライアントと Worker の両方で SDK バージョン 1.5.0 以降が必要です。Server が redrive
+するのは、ワークフローがアクティビティの失敗を、単独またはラップして返したことで失敗した実行です。
+Server はワークフロー定義をリビジョンで比較するため、`worker.WorkflowRegistrationOptions.Revision` を
+指定してワークフローを登録し、キューの Worker でそのリビジョンを維持してください。そうしないと、拒否の
+`Code` は `workflow_definition_unavailable_or_changed` になります。任意の `RequestID`（最大 191 文字）を
+指定すると、再試行が安全になります。同じ実行を同じリクエスト ID で redrive すると、既存の後継実行が
+返ります。その他の拒否は、`Code` が理由を示す `*client.Error` です。
+
+| `Code` | 意味 |
+| --- | --- |
+| `run_not_failed` | 実行が失敗していません。 |
+| `service_redrive_history_not_qualified` | 実行が失敗する前に、シグナルや更新を適用したか、子ワークフローを完了しました。 |
+| `unrecorded_failure_boundary` | 実行が 1.5.0 より古い Worker で失敗したため、失敗したステップが記録されていません。 |
+
+### バージョン使用状況 {#version-usage}
+
+`sdk.WorkflowVersionUsage` は、あるワークフロー型の実行のうち、一つの変更箇所について提案した最小バージョン
+より低いバージョンを記録した実行を報告します。`workflow.Patched` のチェックなど、変更箇所の古い分岐を
+いつ削除できるかを判断するために使います。
+
+```go
+page, err := sdk.WorkflowVersionUsage(ctx, client.VersionUsageOptions{
+	WorkflowType: "orders.approval",
+	ChangeID:     "pricing",
+	MinVersion:   1,
+})
+if err != nil {
+	return err
+}
+// page.Counts.Legacy and page.Counts.Unknown runs may still need the old branch.
+```
+
+各 `client.VersionUsageRun` は、`legacy`（最小バージョン未満）、`current`、または `UnknownReason`
+（`marker_absent`、`history_unavailable`、`history_invalid`）を持つ `unknown` のいずれかです。unknown の
+実行は、まだ古い分岐を必要とする可能性がある実行として扱ってください。`State` で絞り込み、`PageSize` を
+1 から 200 の範囲で選択し（既定は 50）、次のページを読むには `NextPageToken` を渡し直します。この報告は
+ライブな読み取りです。`workflow_version_usage` を広告する Server（Native 3.12.0 以降）と、operator または
+admin のトークンが必要です。それ以外の場合、呼び出しは `Code` が `workflow_version_usage_unavailable` の
+`*client.Error` を返します。
+
 ## シグナル {#signals}
 
 Server がシグナルを受け付けるように、`worker.RegisterSignal` でワークフローにシグナルを宣言し、
@@ -730,6 +786,24 @@ receipt, err := handle.RequestCancellation(ctx, client.CancellationOptions{
 永続的な待機が `*workflow.CancellationError` を返します。クリーンアップを実行してから、そのエラーを
 返してください。`CancellationError` は `RequestID`、`Reason`、`RequestedAt`、`CleanupDeadline` を
 持ちます。アクティビティは `worker.ErrActivityCancelled` を通じてキャンセルを検知します。
+
+バージョン 1.5.0 以降では、`workflow.Parallel`、`workflow.All`、`workflow.Select` もキャンセルを
+受け取ります。アクティビティまたはタイマーのグループが待機している間に要求が届くと、Server はその要求の
+もとで開いているすべてのメンバーをキャンセルし、グループは `*workflow.CancellationError` を返します。
+
+```go
+_, err := workflow.Parallel(ctx, reserveStock, chargeCard)
+var cancelled *workflow.CancellationError
+if errors.As(err, &cancelled) {
+	if _, cleanupErr := workflow.CallActivity(ctx, ReleaseHold, input); cleanupErr != nil {
+		return "", cleanupErr
+	}
+	return "", err
+}
+```
+
+要求より前に完了したグループはその結果を返し、キャンセルは次の待機に届きます。条件待機のグループは
+キャンセルを受け取れず、Server はそこへのキャンセルの配信を拒否します。
 
 ワークフローのキャンセル時に、ワークフローが待機しているアクティビティや子ワークフローをどうするかを
 選択します。
@@ -1129,17 +1203,18 @@ Go SDK はセマンティック バージョニングに従います。v1 では
 
 ## 未対応の機能 {#not-yet-supported}
 
-バージョン 1.2.0 では、次の機能をまだ提供していません。
+バージョン 1.5.0 では、次の機能をまだ提供していません。
 
 - 子ワークフローの並列グループ、および種類が混在するグループやネストしたグループ。
   `workflow.Parallel` は、同じ種類のアクティビティ、タイマー、条件待機をグループ化し、
   `workflow.All` は準備済みのアクティビティまたは準備済みのタイマーをグループ化します。
 - `workflow.Select` で一つのアクティビティの Future と一つのタイマーの Future を競わせる場合以外の、
   最初に完了したものの選択
-- 更新ハンドラーを持つワークフロー、またはキャンセルを受け取るワークフローでの、並列グループや選択
+- 更新ハンドラーを持つワークフローでの、並列グループや選択
+  （[sdk-go#325](https://github.com/durable-workflow/sdk-go/issues/325)）
+- キャンセルスコープ
 - ローカルアクティビティ
 - 名前空間をまたぐサービス操作
-- クライアントでのリドライブ、バージョン使用状況の操作
 - クライアントの入力の外部ペイロードストレージへの自動オフロード。準備済みのシグナルまたは更新の入力を
   保存するには、`Offload` を呼び出してください。
 - 組み込みのタスクおよびアテンプトのトレーシングスパン。

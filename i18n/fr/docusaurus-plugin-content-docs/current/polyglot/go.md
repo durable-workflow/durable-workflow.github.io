@@ -290,7 +290,10 @@ charges, err := workflow.All(ctx, first, second)
 
 Les groupes ne peuvent pas contenir de workflows enfants, mélanger les types
 ni être imbriqués. Un workflow qui utilise `Parallel` ou `All` ne peut pas
-avoir de gestionnaires de mise à jour ni recevoir d’annulation coopérative.
+avoir de gestionnaires de mise à jour. Lorsqu’un groupe d’activités ou de
+temporisateurs reçoit une [annulation coopérative](#cancellation), il renvoie
+la `*workflow.CancellationError`. Un groupe d’attentes de condition ne peut pas
+recevoir d’annulation.
 
 ## Sélection du premier achèvement {#selection}
 
@@ -330,8 +333,10 @@ résultat.
 `Select` accepte un future d’activité suivi d’un future de temporisateur ;
 les autres combinaisons renvoient une erreur avant tout démarrage. Il exige
 Native Server 3.49.0 ou une version ultérieure, qui annonce
-`activity_timer_selection`, et un workflow sans gestionnaires de mise à jour
-ni remise d’annulation coopérative.
+`activity_timer_selection`, et un workflow sans gestionnaires de mise à jour.
+Une sélection en attente lorsque l’exécution reçoit une
+[annulation coopérative](#cancellation) renvoie la
+`*workflow.CancellationError`.
 
 ## Activités {#activities}
 
@@ -601,6 +606,68 @@ contiendrait une exécution épinglée à un build de worker, avec une
 ([server#1791](https://github.com/durable-workflow/server/issues/1791)) ;
 `ListRuns` liste toujours ces exécutions.
 
+### Relancer une exécution échouée par redrive {#redrive}
+
+`handle.Redrive` poursuit une exécution échouée dans une nouvelle exécution du
+même workflow. La nouvelle exécution réutilise les résultats d’activité
+terminés, les temporisateurs, les effets de bord et les marqueurs de version
+de l’exécution échouée, puis exécute à nouveau l’activité en échec :
+
+```go
+next, receipt, err := handle.Redrive(ctx, client.RedriveOptions{RequestID: "after-fix-42"})
+if err != nil {
+	return err
+}
+result, err := next.Result(ctx) // receipt.ResumeStepSequence is the step that runs again
+```
+
+Le redrive nécessite la version 1.5.0 du SDK ou une version ultérieure, sur le
+client comme sur les workers. Le Server relance par redrive une exécution qui a
+échoué parce que le workflow a renvoyé un échec d’activité, seul ou enveloppé.
+Il compare les définitions de workflow par révision : enregistrez donc le
+workflow avec `worker.WorkflowRegistrationOptions.Revision` et conservez cette
+révision sur les workers de la file ; sinon, le `Code` du refus vaut
+`workflow_definition_unavailable_or_changed`. Le `RequestID` facultatif,
+jusqu’à 191 caractères, permet de retenter sans risque : relancer par redrive
+la même exécution avec le même identifiant de requête renvoie son successeur
+existant. Les autres refus sont une `*client.Error` dont le `Code` nomme la
+raison :
+
+| `Code` | Signification |
+| --- | --- |
+| `run_not_failed` | L’exécution n’a pas échoué. |
+| `service_redrive_history_not_qualified` | L’exécution a appliqué un signal ou une mise à jour, ou terminé un workflow enfant, avant d’échouer. |
+| `unrecorded_failure_boundary` | L’exécution a échoué sur un worker antérieur à la version 1.5.0, qui n’a enregistré aucune étape en échec. |
+
+### Utilisation des versions {#version-usage}
+
+`sdk.WorkflowVersionUsage` indique quelles exécutions d’un type de workflow ont
+enregistré, pour un point de changement, une version inférieure à un minimum
+proposé. Servez-vous-en pour décider quand vous pouvez supprimer l’ancienne
+branche d’un point de changement, comme un test `workflow.Patched` :
+
+```go
+page, err := sdk.WorkflowVersionUsage(ctx, client.VersionUsageOptions{
+	WorkflowType: "orders.approval",
+	ChangeID:     "pricing",
+	MinVersion:   1,
+})
+if err != nil {
+	return err
+}
+// page.Counts.Legacy and page.Counts.Unknown runs may still need the old branch.
+```
+
+Chaque `client.VersionUsageRun` est `legacy` (sous le minimum), `current`, ou
+`unknown` avec une `UnknownReason` (`marker_absent`, `history_unavailable` ou
+`history_invalid`). Considérez qu’une exécution unknown peut encore avoir
+besoin de l’ancienne branche. Filtrez avec `State`, choisissez une `PageSize`
+de 1 à 200 (50 par défaut), et renvoyez le `NextPageToken` pour obtenir la page
+suivante. Le rapport est une lecture en direct. Il nécessite un Server qui
+annonce `workflow_version_usage` (Native 3.12.0 et versions ultérieures) et un
+jeton d’opérateur ou d’administrateur ; sinon, l’appel renvoie une
+`*client.Error` dont le `Code` vaut `workflow_version_usage_unavailable`.
+
 ## Signaux {#signals}
 
 Déclarez un signal sur son workflow avec `worker.RegisterSignal` pour que le
@@ -823,6 +890,27 @@ ou un signal renvoie alors une `*workflow.CancellationError`. Effectuez le
 nettoyage nécessaire et renvoyez cette erreur. La `CancellationError` porte
 le `RequestID`, la `Reason`, `RequestedAt` et `CleanupDeadline`. Les activités
 observent l’annulation via `worker.ErrActivityCancelled`.
+
+Depuis la version 1.5.0, `workflow.Parallel`, `workflow.All` et
+`workflow.Select` reçoivent aussi l’annulation. Lorsque la demande arrive
+pendant qu’un groupe d’activités ou de temporisateurs attend, le Server annule
+chaque membre encore ouvert sous cette demande, et le groupe renvoie la
+`*workflow.CancellationError` :
+
+```go
+_, err := workflow.Parallel(ctx, reserveStock, chargeCard)
+var cancelled *workflow.CancellationError
+if errors.As(err, &cancelled) {
+	if _, cleanupErr := workflow.CallActivity(ctx, ReleaseHold, input); cleanupErr != nil {
+		return "", cleanupErr
+	}
+	return "", err
+}
+```
+
+Un groupe terminé avant la demande renvoie ses résultats, et l’annulation
+atteint l’attente suivante. Un groupe d’attentes de condition ne peut pas
+recevoir d’annulation, et le Server refuse de l’y remettre.
 
 Choisissez ce qu’il advient d’une activité ou d’un workflow enfant que le
 workflow attend lorsqu’il est annulé :
@@ -1286,7 +1374,7 @@ liste tous les changements depuis la v0.33.
 
 ## Pas encore pris en charge {#not-yet-supported}
 
-La version 1.2.0 ne fournit pas encore :
+La version 1.5.0 ne fournit pas encore :
 
 - les groupes parallèles de workflows enfants, ni les groupes mixtes ou
   imbriqués. `workflow.Parallel` regroupe des activités, des temporisateurs ou
@@ -1295,10 +1383,11 @@ La version 1.2.0 ne fournit pas encore :
 - la sélection de la première complétion autre qu’un future d’activité contre
   un future de temporisateur dans `workflow.Select`
 - les groupes parallèles ou la sélection dans un workflow qui a des
-  gestionnaires de mise à jour ou qui reçoit une annulation
+  gestionnaires de mise à jour
+  ([sdk-go#325](https://github.com/durable-workflow/sdk-go/issues/325))
+- les portées d’annulation
 - les activités locales
 - les opérations de service entre espaces de noms
-- les opérations de redrive et d’utilisation des versions dans le client
 - le déchargement automatique des entrées du client vers un stockage externe
   des payloads. Appelez
   `Offload` sur un signal ou une mise à jour préparés pour stocker son entrée.
