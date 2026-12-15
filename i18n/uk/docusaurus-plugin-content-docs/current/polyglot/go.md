@@ -58,7 +58,7 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 
 | Модуль | Остання версія | Вміст |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.6.0` | Запускає ізольований сервер розробки для тестів. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.7.0` | Запускає ізольований сервер розробки для тестів. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Keyring XChaCha20-Poly1305 для `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.3.0` | Адаптує meter OpenTelemetry до `metrics.Recorder`. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Аналізатор vet `workflowcheck` для небезпечного для replay коду workflow. |
@@ -1371,7 +1371,7 @@ activities з типовими параметрами та послідовні 
 
 ## Тестування із сервером розробки {#testing}
 
-Модуль `workflowtest` (`v1.6.0`) запускає для кожного тесту ізольований
+Модуль `workflowtest` (`v1.7.0`) запускає для кожного тесту ізольований
 сервер розробки `dw` з вільним loopback-портом, власними даними SQLite
 і новим токеном. Під час першого використання він завантажує й перевіряє
 зафіксований CLI 2.22.0, сервер якого містить Native Server 3.58.0:
@@ -1383,6 +1383,10 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 `server.ExportHistory(ctx, workflowID, runID)` зберігає run як експорт історії
 для `worker.ReplayExport`.
+
+Сервер розробки повідомляє версію `0.0.0`, а не свій реліз Native, тому
+worker з `OffloadLargePayloads` залишає там результати update і side-effect
+inline ([cli#202](https://github.com/durable-workflow/cli/issues/202)).
 
 ## Перевірка коду workflow через workflowcheck {#workflowcheck}
 
@@ -1428,7 +1432,7 @@ Go SDK дотримується семантичного версіонуван�
 
 ## Ще не підтримується {#not-yet-supported}
 
-Версія 1.7.0 поки не надає:
+Версія 1.8.0 поки не надає:
 
 - паралельних груп дочірніх workflows, а також змішаних або вкладених груп.
   `workflow.Parallel` групує activities, timers або очікування умов одного

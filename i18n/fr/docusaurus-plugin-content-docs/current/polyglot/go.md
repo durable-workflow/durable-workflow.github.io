@@ -58,7 +58,7 @@ modules distincts ont leurs propres versions :
 
 | Module | Dernière version | Contenu |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.6.0` | Démarre un serveur de développement isolé pour les tests. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.7.0` | Démarre un serveur de développement isolé pour les tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Un trousseau XChaCha20-Poly1305 pour `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.3.0` | Adapte un meter OpenTelemetry à `metrics.Recorder`. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | L’analyseur vet `workflowcheck`, qui détecte le code de workflow incompatible avec la relecture. |
@@ -1418,7 +1418,7 @@ chaque test parallèle son propre `Registry`.
 
 ## Tester avec un serveur de développement {#testing}
 
-Le module `workflowtest` (`v1.6.0`) démarre pour chaque test un serveur de
+Le module `workflowtest` (`v1.7.0`) démarre pour chaque test un serveur de
 développement `dw` isolé, avec un port de bouclage libre, ses propres données
 SQLite et un nouveau jeton. Au premier usage, il télécharge et vérifie la CLI
 2.22.0 épinglée, dont le serveur intègre Native Server 3.58.0 :
@@ -1430,6 +1430,11 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 `server.ExportHistory(ctx, workflowID, runID)` capture une exécution sous
 forme d’export d’historique pour `worker.ReplayExport`.
+
+Le serveur de développement indique la version `0.0.0`, et non sa version
+de Native. Un worker avec `OffloadLargePayloads` y garde donc en ligne les
+résultats de mises à jour et d’effets de bord
+([cli#202](https://github.com/durable-workflow/cli/issues/202)).
 
 ## Vérifier le code de workflow avec workflowcheck {#workflowcheck}
 
@@ -1478,7 +1483,7 @@ liste tous les changements depuis la v0.33.
 
 ## Pas encore pris en charge {#not-yet-supported}
 
-La version 1.7.0 ne fournit pas encore :
+La version 1.8.0 ne fournit pas encore :
 
 - les groupes parallèles de workflows enfants, ni les groupes mixtes ou
   imbriqués. `workflow.Parallel` regroupe des activités, des temporisateurs ou
