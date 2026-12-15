@@ -51,7 +51,7 @@ PHP 和 Python SDK 中的 Saga 补偿会自动在保护范围内运行。
 
 ## 取消作用域 {#cancellation-scopes}
 
-取消作用域将活动、定时器和子工作流归为一组，使工作流代码可以在运行继续的同时一并取消它们。作用域需要协作 Worker，以及通告 `server_capabilities.cancellation_scopes` 版本 1 的 Server，即 3.57.0 之后的 Native Server 发布版本。SDK 在 Worker 注册时读取该能力。
+取消作用域将活动、定时器和子工作流归为一组，使工作流代码可以在运行继续的同时一并取消它们。作用域需要协作 Worker，以及通告 `server_capabilities.cancellation_scopes` 版本 1 的 Server，即 Native Server 3.58.0 及更高版本。SDK 在 Worker 注册时读取该能力。
 
 | | Go | PHP | Python | Rust |
 | --- | --- | --- | --- | --- |
@@ -84,6 +84,6 @@ PHP 和 Python SDK 中的 Saga 补偿会自动在保护范围内运行。
 
 受支持的发布范围包括整次运行请求、子工作流及活动策略、有时限的屏蔽清理、恢复和级联检查。
 
-[取消作用域](#cancellation-scopes)需要 3.57.0 之后的 Native Server 发布版本，以及包含该功能的 SDK 发布版本。
+[取消作用域](#cancellation-scopes)需要 Native Server 3.58.0 或更高版本，以及包含该功能的 SDK 发布版本：Go v1.7.0、PHP 3.58.0、Python 2.50.0 或 Rust 6.1.0 及更高版本。
 
 精确的请求、回执和能力结构见 [Worker 协议规范](/platform-protocol-specs/worker-protocol-api.openapi.yaml)。各语言的编写指南位于 [Go 指南](/docs/polyglot/go)以及 [PHP](https://php.durable-workflow.com/)、[Python](https://python.durable-workflow.com/) 和 [Rust](https://rust.durable-workflow.com/) SDK 站点。

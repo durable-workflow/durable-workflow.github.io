@@ -983,12 +983,12 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   workflows hijos admiten cualquier política de cancelación.
 
 Los ámbitos necesitan un Server que anuncie `cancellation_scopes` en la
-versión 1 (una versión de Native posterior a la 3.57.0) y un worker que haya
+versión 1 (Native 3.58.0 y posteriores) y un worker que haya
 negociado la cancelación cooperativa de workflows. Con un Server anterior,
 abrir un ámbito devuelve un `*workflow.CancellationScopeError` con el motivo
 `cancellation_scope_execution_not_supported`. Los historiales registrados con
-ámbitos se reproducen con `worker.ReplayExport`. `workflowtest` todavía no
-ejecuta ámbitos. Consulta
+ámbitos se reproducen con `worker.ReplayExport`. `workflowtest` v1.6.0 y
+posteriores ejecutan Native 3.58.0, así que ejecutan ámbitos. Consulta
 [ámbitos de cancelación](/docs/polyglot/cancellation#cancellation-scopes) para
 el comportamiento común a todos los SDK.
 
@@ -1451,7 +1451,7 @@ enumera todos los cambios desde v0.33.
 
 ## Todavía no admitido {#not-yet-supported}
 
-La versión 1.6.0 todavía no ofrece:
+La versión 1.7.0 todavía no ofrece:
 
 - grupos paralelos de workflows hijos, ni grupos mixtos o anidados.
   `workflow.Parallel` agrupa actividades, temporizadores o esperas de

@@ -996,12 +996,12 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   workflows enfants acceptent n’importe quelle politique d’annulation.
 
 Les portées exigent un Server qui annonce `cancellation_scopes` en version 1
-(une version Native postérieure à 3.57.0) et un worker qui a négocié
+(Native 3.58.0 et versions ultérieures) et un worker qui a négocié
 l’annulation coopérative des workflows. Avec un Server plus ancien, ouvrir une
 portée renvoie une `*workflow.CancellationScopeError` avec le motif
 `cancellation_scope_execution_not_supported`. Les historiques enregistrés avec
-des portées se relisent avec `worker.ReplayExport`. `workflowtest` n’exécute
-pas encore les portées. Consultez les
+des portées se relisent avec `worker.ReplayExport`. `workflowtest` v1.6.0 et
+versions ultérieures exécutent Native 3.58.0, donc aussi les portées. Consultez les
 [portées d’annulation](/docs/polyglot/cancellation#cancellation-scopes) pour le
 comportement commun à tous les SDK.
 
@@ -1474,7 +1474,7 @@ liste tous les changements depuis la v0.33.
 
 ## Pas encore pris en charge {#not-yet-supported}
 
-La version 1.6.0 ne fournit pas encore :
+La version 1.7.0 ne fournit pas encore :
 
 - les groupes parallèles de workflows enfants, ni les groupes mixtes ou
   imbriqués. `workflow.Parallel` regroupe des activités, des temporisateurs ou

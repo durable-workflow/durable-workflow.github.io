@@ -85,8 +85,8 @@ Idempotenz oder einen Abgleich durch die Anwendung.
 Ein Abbruchbereich fasst Aktivitäten, Timer und Kind-Workflows zusammen, sodass
 Workflow-Code sie gemeinsam abbrechen kann, während der Lauf weitergeht.
 Bereiche benötigen einen kooperativen Worker und einen Server, der
-`server_capabilities.cancellation_scopes` in Version 1 meldet: Releases von
-Native Server nach 3.57.0. Die SDKs lesen die Fähigkeit bei der Registrierung des Workers.
+`server_capabilities.cancellation_scopes` in Version 1 meldet: Native Server
+3.58.0 und neuer. Die SDKs lesen die Fähigkeit bei der Registrierung des Workers.
 
 | | Go | PHP | Python | Rust |
 | --- | --- | --- | --- | --- |
@@ -163,8 +163,9 @@ Anfragen für ganze Läufe, Kind- und Aktivitätsrichtlinien, zeitlich begrenzte
 geschützte Bereinigung, Wiederherstellung und Kaskadeninspektion bilden den
 unterstützten Release-Umfang.
 
-[Abbruchbereiche](#cancellation-scopes) benötigen ein Release von Native Server
-nach 3.57.0 und ein SDK-Release, das sie enthält.
+[Abbruchbereiche](#cancellation-scopes) benötigen Native Server 3.58.0 oder neuer
+und ein SDK-Release, das sie enthält: Go v1.7.0, PHP 3.58.0, Python 2.50.0 oder
+Rust 6.1.0 und neuer.
 
 Die genauen Anfrage-, Beleg- und Fähigkeitsstrukturen finden Sie in der
 [Worker-Protokollspezifikation](/platform-protocol-specs/worker-protocol-api.openapi.yaml).

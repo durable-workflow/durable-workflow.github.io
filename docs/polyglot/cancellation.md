@@ -79,8 +79,8 @@ reconciliation.
 A cancellation scope groups activities, timers and child workflows so that
 workflow code can cancel them together while the run keeps going. Scopes need
 a cooperative worker and a Server that advertises
-`server_capabilities.cancellation_scopes` version 1: Native Server releases
-after 3.57.0. The SDKs read the capability when the worker registers.
+`server_capabilities.cancellation_scopes` version 1: Native Server 3.58.0
+and later. The SDKs read the capability when the worker registers.
 
 | | Go | PHP | Python | Rust |
 | --- | --- | --- | --- | --- |
@@ -148,8 +148,9 @@ registration does not upgrade a claim that was already issued.
 Whole-run requests, child and activity policies, bounded shielded cleanup,
 recovery and cascade inspection form the supported release.
 
-[Cancellation scopes](#cancellation-scopes) need a Native Server release after
-3.57.0 and an SDK release that includes them.
+[Cancellation scopes](#cancellation-scopes) need Native Server 3.58.0 or later
+and an SDK release that includes them: Go v1.7.0, PHP 3.58.0, Python 2.50.0 or
+Rust 6.1.0 and later.
 
 See the [worker protocol specification](/platform-protocol-specs/worker-protocol-api.openapi.yaml)
 for exact request, receipt and capability shapes. Language-specific authoring

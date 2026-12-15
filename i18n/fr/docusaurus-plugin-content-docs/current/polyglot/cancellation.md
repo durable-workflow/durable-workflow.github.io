@@ -87,7 +87,7 @@ Une portée d'annulation regroupe des activités, des temporisateurs et des
 workflows enfants afin que le code du workflow puisse les annuler ensemble
 pendant que l'exécution se poursuit. Les portées exigent un worker coopératif
 et un Server qui annonce `server_capabilities.cancellation_scopes` en
-version 1 : les versions de Native Server postérieures à 3.57.0. Les SDK lisent
+version 1 : Native Server 3.58.0 et versions ultérieures. Les SDK lisent
 cette capacité lors de l'enregistrement du worker.
 
 | | Go | PHP | Python | Rust |
@@ -165,8 +165,9 @@ Les demandes portant sur une exécution entière, les politiques des enfants et
 activités, le nettoyage protégé borné, la reprise et l'inspection des cascades
 constituent la version prise en charge.
 
-Les [portées d'annulation](#cancellation-scopes) exigent une version de Native
-Server postérieure à 3.57.0 et une version du SDK qui les inclut.
+Les [portées d'annulation](#cancellation-scopes) exigent Native Server 3.58.0
+ou ultérieur et une version du SDK qui les inclut : Go v1.7.0, PHP 3.58.0,
+Python 2.50.0 ou Rust 6.1.0 et versions ultérieures.
 
 Consultez la [spécification du protocole worker](/platform-protocol-specs/worker-protocol-api.openapi.yaml)
 pour les formes exactes des demandes, reçus et capacités. Les guides d'écriture

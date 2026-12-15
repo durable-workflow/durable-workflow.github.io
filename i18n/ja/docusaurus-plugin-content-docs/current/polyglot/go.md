@@ -873,11 +873,11 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   スコープ内では `*workflow.CancellationScopeError` で拒否されます。子ワークフローには任意の
   キャンセルポリシーを指定できます。
 
-スコープには、`cancellation_scopes` のバージョン 1 を広告する Server（3.57.0 より後の Native
-リリース）と、協調ワークフローキャンセルをネゴシエートした Worker が必要です。古い Server では、
+スコープには、`cancellation_scopes` のバージョン 1 を広告する Server（Native 3.58.0
+以降）と、協調ワークフローキャンセルをネゴシエートした Worker が必要です。古い Server では、
 スコープを開くと理由 `cancellation_scope_execution_not_supported` を持つ
 `*workflow.CancellationScopeError` が返ります。記録されたスコープの履歴は `worker.ReplayExport` で
-リプレイできます。`workflowtest` はまだスコープを実行しません。すべての SDK に共通する動作は
+リプレイできます。`workflowtest` v1.6.0 以降は Native 3.58.0 を実行するため、スコープも実行できます。すべての SDK に共通する動作は
 [キャンセルスコープ](/docs/polyglot/cancellation#cancellation-scopes)を参照してください。
 
 クリーンアップなしで実行を直ちに止めるには、実行を終了します。
@@ -1284,7 +1284,7 @@ Go SDK はセマンティック バージョニングに従います。v1 では
 
 ## 未対応の機能 {#not-yet-supported}
 
-バージョン 1.6.0 では、次の機能をまだ提供していません。
+バージョン 1.7.0 では、次の機能をまだ提供していません。
 
 - 子ワークフローの並列グループ、および種類が混在するグループやネストしたグループ。
   `workflow.Parallel` は、同じ種類のアクティビティ、タイマー、条件待機をグループ化し、

@@ -85,8 +85,8 @@ ou reconciliação na aplicação.
 Um escopo de cancelamento agrupa atividades, temporizadores e workflows filhos
 para que o código do workflow possa cancelá-los juntos enquanto a execução
 continua. Escopos exigem um worker cooperativo e um Server que anuncie
-`server_capabilities.cancellation_scopes` na versão 1: releases do Native
-Server posteriores à 3.57.0. Os SDKs leem a capacidade quando o worker se
+`server_capabilities.cancellation_scopes` na versão 1: Native Server
+3.58.0 e posteriores. Os SDKs leem a capacidade quando o worker se
 registra.
 
 | | Go | PHP | Python | Rust |
@@ -165,8 +165,9 @@ Solicitações para a execução inteira, políticas de filhos e atividades,
 limpeza protegida com prazo limitado, recuperação e inspeção da cascata compõem
 o release suportado.
 
-[Escopos de cancelamento](#cancellation-scopes) exigem um release do Native
-Server posterior à 3.57.0 e um release do SDK que os inclua.
+[Escopos de cancelamento](#cancellation-scopes) exigem o Native Server
+3.58.0 ou posterior e um release do SDK que os inclua: Go v1.7.0, PHP 3.58.0,
+Python 2.50.0 ou Rust 6.1.0 e posteriores.
 
 Consulte a [especificação do protocolo de workers](/platform-protocol-specs/worker-protocol-api.openapi.yaml)
 para os formatos exatos de solicitações, recibos e capacidades. Guias de autoria
