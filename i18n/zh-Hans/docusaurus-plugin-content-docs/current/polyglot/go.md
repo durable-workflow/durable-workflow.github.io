@@ -795,7 +795,7 @@ w := worker.New(&registry, worker.Config{Endpoint: endpoint, Token: token, TaskQ
 
 客户端最多每分钟读取一次策略。`Query` 还会读取 Worker 以引用方式存储的结果。
 
-启用 `worker.Config.OffloadLargePayloads` 后，超过阈值的未受保护活动和工作流结果会以同样方式存储。未受保护的更新和副作用结果保持内联，因为 Native Server 3.57.0 仅对受保护的负载接受此处的引用（[server#1802](https://github.com/durable-workflow/server/issues/1802)）。
+启用 `worker.Config.OffloadLargePayloads` 后，超过阈值的未受保护活动和工作流结果会以同样方式存储。从 Go SDK v1.8.0 起，当服务器报告 Native Server 3.58.0 或更高版本时，较大的更新和副作用结果也会以同样方式存储（[server#1805](https://github.com/durable-workflow/server/pull/1805)）。使用更早的 SDK 或更旧的服务器时，未受保护的更新和副作用结果保持内联，因为 Native Server 3.57.0 仅对受保护的负载接受此处的引用（[server#1802](https://github.com/durable-workflow/server/issues/1802)）。
 
 未启用该选项时，客户端只在你要求时才存储输入。请在首次 `Submit` 之前对预备的信号或更新调用 `Offload`，并在每次重试时使用返回并保存的值：
 

@@ -1205,10 +1205,14 @@ O cliente lê a política no máximo uma vez por minuto. `Query` também lê um
 resultado que um worker armazenou por referência.
 
 Com `worker.Config.OffloadLargePayloads`, os resultados de atividades e
-workflows sem proteção acima do limite são armazenados da mesma forma. Os
-resultados de atualizações e de side effects permanecem inline quando não estão
-protegidos, porque o Native Server 3.57.0 só aceita uma referência ali para um
-payload protegido
+workflows sem proteção acima do limite são armazenados da mesma forma. A
+partir do Go SDK v1.8.0, resultados grandes de atualizações e de side effects
+também são armazenados da mesma forma quando o servidor informa o Native
+Server 3.58.0 ou posterior
+([server#1805](https://github.com/durable-workflow/server/pull/1805)). Com um SDK anterior ou
+um servidor mais antigo, eles permanecem inline quando não estão protegidos,
+porque o Native Server 3.57.0 só aceita uma referência ali para um payload
+protegido
 ([server#1802](https://github.com/durable-workflow/server/issues/1802)).
 
 Sem a opção, um cliente só armazena uma entrada quando você pede. Chame

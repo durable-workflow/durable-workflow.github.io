@@ -1196,9 +1196,12 @@ w := worker.New(&registry, worker.Config{Endpoint: endpoint, Token: token, TaskQ
 результат, який worker зберіг за посиланням.
 
 З `worker.Config.OffloadLargePayloads` незахищені результати activity і
-workflow, що перевищують поріг, зберігаються так само. Результати update і
-side-effect залишаються inline, якщо вони незахищені, бо Native Server 3.57.0
-приймає там посилання лише для захищеного payload
+workflow, що перевищують поріг, зберігаються так само. Починаючи з Go SDK
+v1.8.0, великі результати update і side-effect теж зберігаються так само,
+коли сервер повідомляє Native Server 3.58.0 або новіший
+([server#1805](https://github.com/durable-workflow/server/pull/1805)). Зі старішим SDK або
+старішим сервером вони залишаються inline, якщо вони незахищені, бо Native
+Server 3.57.0 приймає там посилання лише для захищеного payload
 ([server#1802](https://github.com/durable-workflow/server/issues/1802)).
 
 Без цього параметра клієнт зберігає вхідні дані лише тоді, коли ви про це
