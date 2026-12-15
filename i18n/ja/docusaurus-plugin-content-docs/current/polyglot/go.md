@@ -54,7 +54,7 @@ Go SDK が現在対応している内容だけを扱います。
 
 | モジュール | 最新版 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.7.0` | テスト用に分離された開発用サーバーを起動します。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.8.0` | テスト用に分離された開発用サーバーを起動します。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | `payload.Codec` 用の XChaCha20-Poly1305 キーリング。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.3.0` | OpenTelemetry の meter を `metrics.Recorder` に適合させます。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | リプレイに安全でないワークフローコードを検出する `workflowcheck` vet アナライザー。 |
@@ -76,7 +76,7 @@ Go モジュールで公開済みのリリースをインストールします�
 ## 最初のワークフローを実行する {#run-from-source}
 
 Go 1.26 または 1.27、`curl`、そして開発用サーバーを提供する
-[Durable Workflow CLI](./cli.mdx) が必要です。この例では CLI 2.22.0 を使います。
+[Durable Workflow CLI](./cli.mdx) が必要です。この例では CLI 2.22.1 を使います。
 一つ目のターミナルで、非公開のトークンファイルを使ってサーバーを起動します。
 
 ```sh
@@ -1236,9 +1236,9 @@ if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
 
 ## 開発用サーバーでテストする {#testing}
 
-`workflowtest` モジュール（`v1.7.0`）は、テストごとに分離された `dw` 開発用サーバーを
+`workflowtest` モジュール（`v1.8.0`）は、テストごとに分離された `dw` 開発用サーバーを
 起動します。サーバーは空いているループバックのポート、専用の SQLite データ、新しいトークンを
-使います。初回使用時に、バージョン固定の CLI 2.22.0 をダウンロードして検証します。この CLI の
+使います。初回使用時に、バージョン固定の CLI 2.22.1 をダウンロードして検証します。この CLI の
 サーバーには Native Server 3.58.0 が組み込まれています。
 
 ```go
@@ -1248,10 +1248,6 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 `server.ExportHistory(ctx, workflowID, runID)` は、`worker.ReplayExport` 用の履歴
 エクスポートとして実行を取得します。
-
-開発用サーバーは Native のリリースではなくバージョン `0.0.0` を報告します。そのため、`OffloadLargePayloads`
-を設定したワーカーでも、そこでは更新と副作用の結果がインラインのままです
-（[cli#202](https://github.com/durable-workflow/cli/issues/202)）。
 
 ## workflowcheck でワークフローコードを検査する {#workflowcheck}
 
