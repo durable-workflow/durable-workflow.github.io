@@ -129,6 +129,6 @@ Ne le choisissez pas encore lorsque :
   son langage dans l’[index des capacités](/docs/capabilities/)
 - elle exige un historique de production plus long, un écosystème plus large ou
   davantage de preuves de production accumulées que la version actuelle
-- elle exige des capacités gérées, régions, SLA, certifications, connexions
-  privées, engagements de responsabilité worker/runtime ou autres garanties
-  exact
+- elle exige un service géré, des régions, des SLA, des certifications ou d'autres
+  garanties d'un fournisseur : Durable Workflow est un logiciel libre auto-hébergé,
+  sans offre gérée.

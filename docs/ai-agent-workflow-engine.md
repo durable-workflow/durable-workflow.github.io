@@ -123,5 +123,6 @@ Do not choose it yet when:
   unavailable for its chosen language;
 - it requires a longer production history, broader ecosystem breadth, or more
   accumulated production evidence than the current release provides;
-- it requires managed capabilities, regions, SLAs, certifications, private
-  connectivity, worker/runtime ownership, or other guarantees beyond the exact
+- it requires a managed service, regions, SLAs, certifications, or other guarantees
+  from a vendor: Durable Workflow is self-hosted open source and has no managed
+  offering.
