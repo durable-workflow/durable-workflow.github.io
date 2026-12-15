@@ -59,7 +59,7 @@ Module haben eigene Versionen:
 
 | Modul | Neueste Version | Inhalt |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.6.0` | Startet für Tests einen isolierten Entwicklungsserver. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.7.0` | Startet für Tests einen isolierten Entwicklungsserver. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Ein XChaCha20-Poly1305-Schlüsselring für `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.3.0` | Passt einen OpenTelemetry-Meter an `metrics.Recorder` an. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Der Vet-Analyzer `workflowcheck` für nicht Replay-sicheren Workflow-Code. |
@@ -1418,7 +1418,7 @@ eigene `Registry`.
 
 ## Mit einem Entwicklungsserver testen {#testing}
 
-Das Modul `workflowtest` (`v1.6.0`) startet für jeden Test einen isolierten
+Das Modul `workflowtest` (`v1.7.0`) startet für jeden Test einen isolierten
 `dw`-Entwicklungsserver mit einem freien Loopback-Port, eigenen SQLite-Daten
 und einem neuen Token. Beim ersten Einsatz lädt es die fest vorgegebene
 CLI 2.22.0 herunter und prüft sie; deren Server enthält Native Server 3.58.0:
@@ -1430,6 +1430,11 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 `server.ExportHistory(ctx, workflowID, runID)` erfasst eine Ausführung als
 Historienexport für `worker.ReplayExport`.
+
+Der Entwicklungsserver meldet die Version `0.0.0` statt seines
+Native-Releases. Ein Worker mit `OffloadLargePayloads` behält Update- und
+Side-Effect-Ergebnisse dort deshalb inline
+([cli#202](https://github.com/durable-workflow/cli/issues/202)).
 
 ## Workflow-Code mit workflowcheck prüfen {#workflowcheck}
 
@@ -1476,7 +1481,7 @@ listet jede Änderung seit v0.33 auf.
 
 ## Noch nicht unterstützt {#not-yet-supported}
 
-Version 1.7.0 bietet noch nicht:
+Version 1.8.0 bietet noch nicht:
 
 - parallele Gruppen von Kind-Workflows sowie gemischte oder verschachtelte
   Gruppen. `workflow.Parallel` gruppiert Aktivitäten, Timer oder

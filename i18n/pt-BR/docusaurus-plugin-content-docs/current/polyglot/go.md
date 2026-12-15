@@ -58,7 +58,7 @@ separados têm versões próprias:
 
 | Módulo | Mais recente | Conteúdo |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.6.0` | Inicia um servidor de desenvolvimento isolado para testes. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.7.0` | Inicia um servidor de desenvolvimento isolado para testes. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Um chaveiro XChaCha20-Poly1305 para `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.3.0` | Adapta um meter do OpenTelemetry para `metrics.Recorder`. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | O analisador vet `workflowcheck` para código de workflow inseguro no replay. |
@@ -1384,7 +1384,7 @@ registrado até aquele ponto. Dê a cada teste paralelo o seu próprio `Registry
 
 ## Teste com um servidor de desenvolvimento {#testing}
 
-O módulo `workflowtest` (`v1.6.0`) inicia, para cada teste, um servidor de
+O módulo `workflowtest` (`v1.7.0`) inicia, para cada teste, um servidor de
 desenvolvimento `dw` isolado, com uma porta de loopback livre, seus próprios
 dados SQLite e um token novo. No primeiro uso, ele baixa e verifica a CLI 2.22.0
 fixada, cujo servidor incorpora o Native Server 3.58.0:
@@ -1396,6 +1396,11 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 `server.ExportHistory(ctx, workflowID, runID)` captura uma execução como
 exportação de histórico para `worker.ReplayExport`.
+
+O servidor de desenvolvimento informa a versão `0.0.0`, e não a sua versão
+do Native. Por isso, um worker com `OffloadLargePayloads` mantém ali inline os
+resultados de atualizações e de side effects
+([cli#202](https://github.com/durable-workflow/cli/issues/202)).
 
 ## Verifique o código de workflow com workflowcheck {#workflowcheck}
 
@@ -1441,7 +1446,7 @@ lista todas as mudanças desde a v0.33.
 
 ## Ainda não suportado {#not-yet-supported}
 
-A versão 1.7.0 ainda não oferece:
+A versão 1.8.0 ainda não oferece:
 
 - grupos paralelos de workflows filhos, nem grupos mistos ou aninhados.
   `workflow.Parallel` agrupa atividades, temporizadores ou esperas de condição
