@@ -1234,9 +1234,13 @@ résultat qu’un worker a stocké par référence.
 
 Avec `worker.Config.OffloadLargePayloads`, les résultats non protégés
 d’activités et de workflows au-dessus du seuil sont stockés de la même
-manière. Les résultats de mises à jour et d’effets de bord restent en ligne
-lorsqu’ils ne sont pas protégés, car Native Server 3.57.0 n’accepte une
-référence à cet endroit que pour un payload protégé
+manière. À partir du Go SDK v1.8.0, les grands résultats de mises à jour et
+d’effets de bord sont eux aussi stockés de la même manière lorsque le serveur
+indique Native Server 3.58.0 ou une version ultérieure
+([server#1805](https://github.com/durable-workflow/server/pull/1805)). Avec un SDK
+antérieur ou un serveur plus ancien, ils restent en ligne lorsqu’ils ne sont
+pas protégés, car Native Server 3.57.0 n’accepte une référence à cet endroit
+que pour un payload protégé
 ([server#1802](https://github.com/durable-workflow/server/issues/1802)).
 
 Sans cette option, un client ne stocke une entrée que si vous le demandez.

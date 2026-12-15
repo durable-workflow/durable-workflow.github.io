@@ -1216,9 +1216,12 @@ un resultado que un worker almacenó por referencia.
 
 Con `worker.Config.OffloadLargePayloads`, los resultados de actividades y
 workflows sin proteger que superan el umbral se almacenan de la misma forma.
-Los resultados de actualizaciones y de efectos secundarios se quedan en línea
-cuando no están protegidos, porque Native Server 3.57.0 solo acepta una
-referencia ahí para una carga protegida
+Desde Go SDK v1.8.0, los resultados grandes de actualizaciones y de efectos
+secundarios también se almacenan de la misma forma cuando el servidor informa
+Native Server 3.58.0 o posterior
+([server#1805](https://github.com/durable-workflow/server/pull/1805)). Con un SDK anterior o
+un servidor más antiguo se quedan en línea cuando no están protegidos, porque
+Native Server 3.57.0 solo acepta una referencia ahí para una carga protegida
 ([server#1802](https://github.com/durable-workflow/server/issues/1802)).
 
 Sin la opción, un cliente solo almacena una entrada cuando se lo pides. Llama a

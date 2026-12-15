@@ -1071,8 +1071,11 @@ w := worker.New(&registry, worker.Config{Endpoint: endpoint, Token: token, TaskQ
 結果も読み取ります。
 
 `worker.Config.OffloadLargePayloads` を指定すると、保護されていないアクティビティとワークフローの結果で
-しきい値を超えるものが同じ方法で保存されます。更新と副作用の結果は、保護されていない場合はインラインの
-ままです。Native Server 3.57.0 がそこで参照を受け付けるのは、保護されたペイロードだけだからです
+しきい値を超えるものが同じ方法で保存されます。Go SDK v1.8.0 以降では、サーバーが Native Server 3.58.0
+以降を報告している場合、大きな更新と副作用の結果も同じ方法で保存されます
+（[server#1805](https://github.com/durable-workflow/server/pull/1805)）。それより前の SDK や古いサーバーでは、
+保護されていない場合はインラインのままです。Native Server 3.57.0 がそこで参照を受け付けるのは、保護された
+ペイロードだけだからです
 （[server#1802](https://github.com/durable-workflow/server/issues/1802)）。
 
 このオプションを使わない場合、クライアントが入力を保存するのは、そう指示した場合だけです。最初の

@@ -1235,9 +1235,12 @@ auch ein Ergebnis, das ein Worker als Referenz gespeichert hat.
 
 Mit `worker.Config.OffloadLargePayloads` werden ungeschützte Aktivitäts- und
 Workflow-Ergebnisse oberhalb des Schwellenwerts auf dieselbe Weise
-gespeichert. Update- und Side-Effect-Ergebnisse bleiben ungeschützt inline,
-weil Native Server 3.57.0 dort nur für eine geschützte Nutzlast eine Referenz
-akzeptiert
+gespeichert. Ab Go SDK v1.8.0 werden auch große Update- und
+Side-Effect-Ergebnisse auf dieselbe Weise gespeichert, wenn der Server Native
+Server 3.58.0 oder neuer meldet
+([server#1805](https://github.com/durable-workflow/server/pull/1805)). Mit einem älteren SDK
+oder einem älteren Server bleiben sie ungeschützt inline, weil Native Server
+3.57.0 dort nur für eine geschützte Nutzlast eine Referenz akzeptiert
 ([server#1802](https://github.com/durable-workflow/server/issues/1802)).
 
 Ohne die Option speichert ein Client eine Eingabe nur, wenn Sie ihn dazu

@@ -1187,9 +1187,12 @@ The client reads the policy at most once a minute. `Query` also reads a
 result that a worker stored by reference.
 
 With `worker.Config.OffloadLargePayloads`, unprotected activity and workflow
-results above the threshold are stored the same way. Update and side-effect
-results stay inline when unprotected, because Native Server 3.57.0 accepts a
-reference there only for a protected payload
+results above the threshold are stored the same way. From Go SDK v1.8.0,
+large update and side-effect results are stored the same way too when the
+Server reports Native Server 3.58.0 or later
+([server#1805](https://github.com/durable-workflow/server/pull/1805)). With an earlier SDK
+or an older Server they stay inline when unprotected, because Native Server
+3.57.0 accepts a reference there only for a protected payload
 ([server#1802](https://github.com/durable-workflow/server/issues/1802)).
 
 Without the option, a client stores an input only when you ask it to. Call
