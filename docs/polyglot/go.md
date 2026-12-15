@@ -58,7 +58,7 @@ modules have their own versions:
 
 | Module | Latest | Contents |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.7.0` | Starts an isolated development server for tests. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.8.0` | Starts an isolated development server for tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | An XChaCha20-Poly1305 keyring for `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.3.0` | Adapts an OpenTelemetry meter to `metrics.Recorder`. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | The `workflowcheck` vet analyzer for replay-unsafe workflow code. |
@@ -81,7 +81,7 @@ Install the published release from your Go module:
 
 You need Go 1.26 or 1.27, `curl`, and the
 [Durable Workflow CLI](./cli.mdx), which provides the development server. Use
-CLI 2.22.0 for this example. Start the server in one terminal with a private token file:
+CLI 2.22.1 for this example. Start the server in one terminal with a private token file:
 
 ```sh
 workdir=$(mktemp -d)
@@ -1361,9 +1361,9 @@ far. Give each parallel test its own `Registry`.
 
 ## Test with a development server {#testing}
 
-The `workflowtest` module (`v1.7.0`) starts an isolated `dw` development
+The `workflowtest` module (`v1.8.0`) starts an isolated `dw` development
 server for each test, with a free loopback port, its own SQLite data and a
-fresh token. It downloads and verifies the pinned CLI 2.22.0 on first use,
+fresh token. It downloads and verifies the pinned CLI 2.22.1 on first use,
 whose server embeds Native Server 3.58.0:
 
 ```go
@@ -1373,10 +1373,6 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 
 `server.ExportHistory(ctx, workflowID, runID)` captures a run as a history
 export for `worker.ReplayExport`.
-
-The development server reports version `0.0.0`, not its Native release, so
-a worker with `OffloadLargePayloads` keeps update and side-effect results
-inline there ([cli#202](https://github.com/durable-workflow/cli/issues/202)).
 
 ## Check workflow code with workflowcheck {#workflowcheck}
 
