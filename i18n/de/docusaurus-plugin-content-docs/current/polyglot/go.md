@@ -1001,12 +1001,12 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   abgelehnt. Kind-Workflows akzeptieren jede Abbruchrichtlinie.
 
 Bereiche benötigen einen Server, der `cancellation_scopes` in Version 1 meldet
-(ein Native-Release nach 3.57.0), und einen Worker, der den kooperativen
+(Native 3.58.0 und neuer), und einen Worker, der den kooperativen
 Workflow-Abbruch ausgehandelt hat. Mit einem älteren Server gibt das Öffnen
 eines Bereichs einen `*workflow.CancellationScopeError` mit dem Grund
 `cancellation_scope_execution_not_supported` zurück. Aufgezeichnete
 Bereichshistorien lassen sich mit `worker.ReplayExport` wiedergeben.
-`workflowtest` führt Bereiche noch nicht aus. Das für alle SDKs gemeinsame
+`workflowtest` ab v1.6.0 führt Native 3.58.0 aus und damit auch Bereiche. Das für alle SDKs gemeinsame
 Verhalten beschreibt [Abbruchbereiche](/docs/polyglot/cancellation#cancellation-scopes).
 
 Um eine Ausführung sofort und ohne Aufräumen zu stoppen, terminieren Sie sie:
@@ -1473,7 +1473,7 @@ listet jede Änderung seit v0.33 auf.
 
 ## Noch nicht unterstützt {#not-yet-supported}
 
-Version 1.6.0 bietet noch nicht:
+Version 1.7.0 bietet noch nicht:
 
 - parallele Gruppen von Kind-Workflows sowie gemischte oder verschachtelte
   Gruppen. `workflow.Parallel` gruppiert Aktivitäten, Timer oder

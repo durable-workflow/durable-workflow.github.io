@@ -973,12 +973,12 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   політику скасування.
 
 Області потребують Server, що оголошує `cancellation_scopes` версії 1
-(випуск Native після 3.57.0), і worker, що узгодив кооперативне скасування
+(Native 3.58.0 і новіші), і worker, що узгодив кооперативне скасування
 workflow. Зі старішим Server відкриття області повертає
 `*workflow.CancellationScopeError` із причиною
 `cancellation_scope_execution_not_supported`. Записані історії з областями
-відтворюються через `worker.ReplayExport`. `workflowtest` поки не виконує
-області. Поведінку, спільну для всіх SDK, описано в розділі
+відтворюються через `worker.ReplayExport`. `workflowtest` v1.6.0 і
+новіші запускають Native 3.58.0, тож виконують області. Поведінку, спільну для всіх SDK, описано в розділі
 [області скасування](/docs/polyglot/cancellation#cancellation-scopes).
 
 Щоб зупинити run негайно й без очищення, примусово завершіть його
@@ -1425,7 +1425,7 @@ Go SDK дотримується семантичного версіонуван�
 
 ## Ще не підтримується {#not-yet-supported}
 
-Версія 1.6.0 поки не надає:
+Версія 1.7.0 поки не надає:
 
 - паралельних груп дочірніх workflows, а також змішаних або вкладених груп.
   `workflow.Parallel` групує activities, timers або очікування умов одного

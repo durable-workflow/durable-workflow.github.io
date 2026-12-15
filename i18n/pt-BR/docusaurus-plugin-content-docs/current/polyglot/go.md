@@ -977,13 +977,13 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   escopo com um `*workflow.CancellationScopeError`. Workflows filhos aceitam
   qualquer política de cancelamento.
 
-Escopos exigem um Server que anuncie `cancellation_scopes` na versão 1 (um
-release do Native posterior à 3.57.0) e um worker que tenha negociado o
+Escopos exigem um Server que anuncie `cancellation_scopes` na versão 1 (Native
+3.58.0 e posteriores) e um worker que tenha negociado o
 cancelamento cooperativo de workflows. Com um Server mais antigo, abrir um
 escopo devolve um `*workflow.CancellationScopeError` com o motivo
 `cancellation_scope_execution_not_supported`. Históricos de escopos
-registrados são reproduzidos com `worker.ReplayExport`. `workflowtest` ainda
-não executa escopos. Consulte
+registrados são reproduzidos com `worker.ReplayExport`. `workflowtest` v1.6.0 e
+posteriores executam o Native 3.58.0, então executam escopos. Consulte
 [escopos de cancelamento](/docs/polyglot/cancellation#cancellation-scopes) para
 o comportamento comum a todos os SDKs.
 
@@ -1437,7 +1437,7 @@ lista todas as mudanças desde a v0.33.
 
 ## Ainda não suportado {#not-yet-supported}
 
-A versão 1.6.0 ainda não oferece:
+A versão 1.7.0 ainda não oferece:
 
 - grupos paralelos de workflows filhos, nem grupos mistos ou aninhados.
   `workflow.Parallel` agrupa atividades, temporizadores ou esperas de condição

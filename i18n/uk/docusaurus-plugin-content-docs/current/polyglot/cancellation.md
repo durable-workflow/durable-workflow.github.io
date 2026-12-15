@@ -83,8 +83,8 @@ timer і викликів дочірніх workflow. Захист зберіга
 Область скасування групує activity, таймери й дочірні workflow, щоб код
 workflow міг скасувати їх разом, поки run продовжує роботу. Області потребують
 кооперативного worker і Server, що оголошує
-`server_capabilities.cancellation_scopes` версії 1: це випуски Native Server
-після 3.57.0. SDK зчитують цю можливість під час реєстрації worker.
+`server_capabilities.cancellation_scopes` версії 1: це Native Server
+3.58.0 і новіші. SDK зчитують цю можливість під час реєстрації worker.
 
 | | Go | PHP | Python | Rust |
 | --- | --- | --- | --- | --- |
@@ -155,8 +155,9 @@ run-учасниками, спробами activity, політиками, пі�
 захищене очищення, відновлення й перегляд каскаду складають підтримуваний
 випуск.
 
-[Області скасування](#cancellation-scopes) потребують випуску Native Server
-після 3.57.0 і випуску SDK, що їх містить.
+[Області скасування](#cancellation-scopes) потребують Native Server 3.58.0
+або новішого і випуску SDK, що їх містить: Go v1.7.0, PHP 3.58.0, Python 2.50.0
+або Rust 6.1.0 і новіших.
 
 Точні форми запитів, підтверджень і можливостей наведені в
 [специфікації протоколу worker](/platform-protocol-specs/worker-protocol-api.openapi.yaml).

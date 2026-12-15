@@ -51,7 +51,7 @@ PHP と Python の SDK の Saga 補償は自動的に保護の中で実行され
 
 ## キャンセルスコープ {#cancellation-scopes}
 
-キャンセルスコープは、アクティビティ、タイマー、子ワークフローをまとめ、実行を続けたままワークフローコードからそれらを一括でキャンセルできるようにします。スコープには、協調する Worker と、`server_capabilities.cancellation_scopes` のバージョン 1 を通知する Server（3.57.0 より後の Native Server リリース）が必要です。SDK は Worker の登録時にこの機能を読み取ります。
+キャンセルスコープは、アクティビティ、タイマー、子ワークフローをまとめ、実行を続けたままワークフローコードからそれらを一括でキャンセルできるようにします。スコープには、協調する Worker と、`server_capabilities.cancellation_scopes` のバージョン 1 を通知する Server（Native Server 3.58.0 以降）が必要です。SDK は Worker の登録時にこの機能を読み取ります。
 
 | | Go | PHP | Python | Rust |
 | --- | --- | --- | --- | --- |
@@ -84,6 +84,6 @@ PHP と Python の SDK の Saga 補償は自動的に保護の中で実行され
 
 実行全体への要求、子とアクティビティのポリシー、期限付きのシールドされたクリーンアップ、復旧、カスケードの検査がサポート対象のリリースを構成します。
 
-[キャンセルスコープ](#cancellation-scopes)には、3.57.0 より後の Native Server リリースと、スコープを含む SDK リリースが必要です。
+[キャンセルスコープ](#cancellation-scopes)には、Native Server 3.58.0 以降と、スコープを含む SDK リリース（Go v1.7.0、PHP 3.58.0、Python 2.50.0、Rust 6.1.0 以降）が必要です。
 
 要求、受領記録、機能の正確な構造は[Worker プロトコル仕様](/platform-protocol-specs/worker-protocol-api.openapi.yaml)を参照してください。言語ごとの記述ガイドは [Go ガイド](/docs/polyglot/go)と、[PHP](https://php.durable-workflow.com/)、[Python](https://python.durable-workflow.com/)、[Rust](https://rust.durable-workflow.com/) の SDK サイトにあります。

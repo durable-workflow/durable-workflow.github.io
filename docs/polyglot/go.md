@@ -947,12 +947,13 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   `*workflow.CancellationScopeError`. Child workflows take any cancellation
   policy.
 
-Scopes need a Server that advertises `cancellation_scopes` version 1 (a
-Native release after 3.57.0) and a worker that negotiated cooperative
+Scopes need a Server that advertises `cancellation_scopes` version 1 (Native
+3.58.0 and later) and a worker that negotiated cooperative
 workflow cancellation. With an older Server, opening a scope returns a
 `*workflow.CancellationScopeError` with reason
 `cancellation_scope_execution_not_supported`. Recorded scope histories replay
-with `worker.ReplayExport`. `workflowtest` doesn't run scopes yet. See
+with `worker.ReplayExport`. `workflowtest` v1.6.0 and later run Native
+3.58.0, so they run scopes. See
 [cancellation scopes](/docs/polyglot/cancellation#cancellation-scopes) for the
 behaviour shared by every SDK.
 
@@ -1412,7 +1413,7 @@ lists every change since v0.33.
 
 ## Not yet supported {#not-yet-supported}
 
-Version 1.6.0 does not yet provide:
+Version 1.7.0 does not yet provide:
 
 - parallel groups of child workflows, or mixed or nested groups.
   `workflow.Parallel` groups activities, timers or condition waits of one

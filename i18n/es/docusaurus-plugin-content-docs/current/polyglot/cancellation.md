@@ -84,8 +84,8 @@ idempotencia o reconciliación en la aplicación.
 Un ámbito de cancelación agrupa actividades, temporizadores y workflows hijos
 para que el código del workflow pueda cancelarlos juntos mientras la ejecución
 continúa. Los ámbitos necesitan un worker cooperativo y un Server que anuncie
-`server_capabilities.cancellation_scopes` en la versión 1: las versiones de
-Native Server posteriores a la 3.57.0. Los SDK leen la capacidad cuando el
+`server_capabilities.cancellation_scopes` en la versión 1: Native Server
+3.58.0 y posteriores. Los SDK leen la capacidad cuando el
 worker se registra.
 
 | | Go | PHP | Python | Rust |
@@ -162,8 +162,9 @@ La versión admite solicitudes para ejecuciones completas, políticas de hijos y
 actividades, limpieza protegida con plazo limitado, recuperación e inspección
 de cascadas.
 
-Los [ámbitos de cancelación](#cancellation-scopes) necesitan una versión de
-Native Server posterior a la 3.57.0 y una versión del SDK que los incluya.
+Los [ámbitos de cancelación](#cancellation-scopes) necesitan Native Server
+3.58.0 o posterior y una versión del SDK que los incluya: Go v1.7.0, PHP 3.58.0,
+Python 2.50.0 o Rust 6.1.0 y posteriores.
 
 Consulta la [especificación del protocolo de workers](/platform-protocol-specs/worker-protocol-api.openapi.yaml)
 para conocer las estructuras exactas de solicitudes, recibos y capacidades. Las
