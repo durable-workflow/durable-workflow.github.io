@@ -128,5 +128,6 @@ Ainda não o escolha quando:
   indica como indisponível para a linguagem escolhida;
 - exigir um histórico em produção mais longo, um ecossistema mais amplo
   ou mais evidências acumuladas de produção do que a versão atual oferece;
-- exigir capacidades gerenciadas, regiões, SLAs, certificações, conectividade
-  privada, responsabilidade sobre workers/runtime ou outras garantias além
+- exigir um serviço gerenciado, regiões, SLAs, certificações ou outras garantias de
+  um fornecedor: o Durable Workflow é código aberto auto-hospedado e não tem oferta
+  gerenciada.

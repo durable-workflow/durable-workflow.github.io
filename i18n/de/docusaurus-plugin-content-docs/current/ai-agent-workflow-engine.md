@@ -76,3 +76,6 @@ Wählen Sie es vorerst nicht, wenn:
 
 - Sie eine SDK-Funktion benötigen, die die [Fähigkeitsübersicht](/docs/capabilities/) für die gewählte Sprache als nicht verfügbar ausweist;
 - Sie eine längere Produktionshistorie, ein breiteres Ökosystem oder mehr gesammelte Produktionsnachweise benötigen, als die aktuelle Version bietet;
+- Sie einen verwalteten Dienst, Regionen, SLAs, Zertifizierungen oder andere
+  Garantien eines Anbieters benötigen: Durable Workflow ist selbst gehostete Open
+  Source und hat kein verwaltetes Angebot.

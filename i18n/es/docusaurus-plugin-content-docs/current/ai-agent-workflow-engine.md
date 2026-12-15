@@ -127,5 +127,6 @@ No lo elijas todavía cuando:
   marque como no disponible para el lenguaje elegido.
 - Necesites un historial de producción más largo, un ecosistema más amplio o
   más evidencia acumulada de producción de la que proporciona la versión actual.
-- Necesites capacidades gestionadas, regiones, SLA, certificaciones,
-  conectividad privada, responsabilidades de workers y runtime u otras garantías
+- Necesites un servicio gestionado, regiones, SLA, certificaciones u otras garantías
+  de un proveedor: Durable Workflow es código abierto autoalojado y no tiene una
+  oferta gestionada.
