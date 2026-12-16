@@ -49,7 +49,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 | --- | --- | --- |
 | `go.durable-workflow.com/sdk/workflowtest` | `v1.10.0` | 为测试启动隔离的开发服务器。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | 为 `payload.Codec` 提供基于 XChaCha20-Poly1305 的密钥环。 |
-| `go.durable-workflow.com/sdk/otel` | `v0.3.0` | 将 OpenTelemetry meter 适配为 `metrics.Recorder`。 |
+| `go.durable-workflow.com/sdk/otel` | `v0.4.0` | 将 OpenTelemetry meter 适配为 `metrics.Recorder`，并创建任务和尝试 span。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | `workflowcheck` vet 分析器，用于发现不可安全重放的工作流代码。 |
 | `go.durable-workflow.com/sdk/integrations/laravel` | `v0.13.0` | [Laravel Go 集成](#laravel-go)。 |
 
@@ -367,6 +367,7 @@ func main() {
 | `SupportedPatchIDs` | 此 Worker 能够重放的分阶段变更。为 nil 时不启用分阶段补丁协商。 |
 | `OnRegistered` | Server 确认注册后调用，传入已注册的工作流和活动名称。 |
 | `PayloadCodec` | 打开受保护的输入并加密新负载。请参阅[负载保护](#payload-protection)。 |
+| `Interceptors` | 包装每个工作流任务和每次活动尝试，最外层的最先执行。拦截器不能更改工作流记录的内容，也不能隐藏失败的尝试。请参阅[追踪](#tracing)。 |
 | `StartWorkflowTrace` | 接收每次工作流认领的追踪上下文。请参阅[追踪](#tracing)。 |
 
 注册时还会报告从二进制文件的模块信息中读取的 SDK 版本，例如 `durable-workflow-go/1.1.0`。Server 会在 Worker 列表和任务队列的构建 ID 视图中显示它。
@@ -856,7 +857,7 @@ if err := worker.ReplayDirectory(ctx, &registry, root.FS()); err != nil {
 
 路由是有界的模板，例如 `/workflows/{workflow_id}/runs/{run_id}`。请将任务队列名称的数量控制在有限范围内，以控制标签基数。将 `Metrics` 保留为 nil 即可禁用记录。`metrics` 包将这些名称导出为常量，例如 `metrics.WorkerTasks`。嵌入 `metrics.NoopRecorder` 即可只实现所需的方法。记录器必须能够安全地并发使用。
 
-`otel` 模块（`v0.3.0`）将相同的指标上报给 OpenTelemetry meter：
+`otel` 模块（`v0.4.0`）将相同的指标上报给 OpenTelemetry meter：
 
 ```go
 recorder, err := dwotel.NewRecorder(provider.Meter("durable-workflow"))
@@ -882,7 +883,21 @@ handle, err := client.Start(ctx, sdk, ProcessOrder, options, input)
 
 当 Native Server 启用了追踪上下文（`DW_OBSERVABILITY_CONTEXT_ENABLED=true`）时，客户端会在启动、信号、更新和取消请求中发送版本 00 的 trace parent。Native 3.40.0 增加了启动、信号和更新，3.41.0 增加了取消。无效的值会清除 parent。`tracecontext.TraceParent(ctx)` 可将其读回，`tracecontext.ValidTraceParent` 用于检查某个值。
 
-当 Server 提供追踪上下文时，`worker.ActivityLogger(ctx)` 会添加来自运行启动上下文的 `trace_id` 和 `trace_parent_span_id`，实时工作流日志也携带相同的标识符。要使用自己的 tracer 创建工作流任务 span，请设置 `worker.Config.StartWorkflowTrace`。它接收一个 `worker.WorkflowTrace`，其中包含运行的 `TraceParent`，以及唤醒该任务的信号、更新或取消的 `CommandTraceParent`，并可以返回一个结束该 span 的函数。该钩子标注为 `Experimental:`，因为内置任务 span 可能会取代它。
+当 Server 提供追踪上下文时，`worker.ActivityLogger(ctx)` 会添加来自运行启动上下文的 `trace_id` 和 `trace_parent_span_id`，实时工作流日志也携带相同的标识符。
+
+`otel` 模块（`v0.4.0`）为每个工作流任务和每次活动尝试创建一个 span。将它的拦截器放在 `worker.Config.Interceptors` 的第一位：
+
+```go
+tracing, err := dwotel.NewTracingInterceptor(provider.Tracer("durable-workflow"))
+if err != nil {
+	return err
+}
+workerConfig.Interceptors = []worker.Interceptor{tracing}
+```
+
+这些 span 名为 `durable.workflow.task` 和 `durable.activity.attempt`，携带与 PHP、Python 和 Rust SDK 相同的标识符属性，从不包含载荷或错误文本。当 Server 提供了运行的追踪父级时，它就是 span 的父级；否则 span 会开始一个新的追踪。活动回调的上下文携带该尝试 span。
+
+要改用自己的 tracer 创建工作流任务 span，请设置 `worker.Config.StartWorkflowTrace`。它接收一个 `worker.WorkflowTrace`，其中包含运行的 `TraceParent`，以及唤醒该任务的信号、更新或取消的 `CommandTraceParent`，并可以返回一个结束该 span 的函数。该钩子标注为 `Experimental:`，因为内置任务 span 可能会取代它。
 
 ## 在进程内测试工作流 {#in-process-tests}
 
@@ -943,14 +958,13 @@ Go SDK 遵循语义化版本。在 v1 中，导出的标识符保持其含义，
 
 ## 尚不支持的功能 {#not-yet-supported}
 
-1.8.0 版本尚未提供：
+1.9.0 版本尚未提供：
 
 - 子工作流的并行组，以及混合或嵌套的组。`workflow.Parallel` 对同一种类的活动、定时器或条件等待分组，`workflow.All` 对已准备好的活动或已准备好的定时器分组
 - 除在 `workflow.Select` 中让一个活动 future 与一个定时器 future 竞争之外的首个完成选择
 - 在带有更新处理器的工作流中使用条件等待组
 - 本地活动
 - 跨命名空间的服务操作
-- 内置的任务和尝试追踪 span。`Config.StartWorkflowTrace` 会将工作流认领的追踪上下文传递给你自己的追踪器
 - 工作流流、计划、Worker 会话和粘性执行
 
 每项功能在 SDK 的 main 分支上可用后，都会加入本指南。

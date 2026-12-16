@@ -107,13 +107,13 @@ Este exemplo começa sem baggage. Instale a API opcional e configure o provedor,
 
 ### Rastreamento no modo serviço {#service-mode-tracing}
 
-Configure o provedor, a amostragem, os propagadores e a exportação limitada antes de ativar a telemetria do SDK. Consulte os [hooks de rastreamento Go](./polyglot/go.md#tracing), o [guia PHP](https://php.durable-workflow.com/operate/tracing/), o [guia Python](https://python.durable-workflow.com/telemetry/) ou a [API Rust](https://rust.durable-workflow.com/durable_workflow/telemetry/) em inglês.
+Configure o provedor, a amostragem, os propagadores e a exportação limitada antes de ativar a telemetria do SDK. Consulte os [guia de rastreamento Go](./polyglot/go.md#tracing), o [guia PHP](https://php.durable-workflow.com/operate/tracing/), o [guia Python](https://python.durable-workflow.com/telemetry/) ou a [API Rust](https://rust.durable-workflow.com/durable_workflow/telemetry/) em inglês.
 
 | Runtime | Limite de propagação |
 | --- | --- |
 | Laravel embarcado | A integração Core opcional preserva o contexto entre os workers de fila da aplicação. |
 | Servidor PHP | O [guia do servidor](https://github.com/durable-workflow/server/blob/2.10.0/docs/observability-context.md) exige imagem da aplicação com API opcional, opção ativada e esquema nullable real. |
-| SDK Go | Sem spans nativos de tarefa ou tentativa. O cliente encaminha um trace parent W3C fornecido explicitamente (`tracecontext.WithTraceParent`), os logs de atividades e workflows levam os IDs de trace da execução, e o hook experimental `worker.Config.StartWorkflowTrace` passa o contexto de trace de cada reserva de workflow ao tracer da aplicação. |
+| SDK Go | Spans opcionais de tarefa e tentativa pelo interceptor de rastreamento do módulo `otel` (`v0.4.0`). O cliente encaminha um trace parent W3C fornecido explicitamente (`tracecontext.WithTraceParent`), os logs de atividades e workflows levam os IDs de trace da execução, e o hook experimental `worker.Config.StartWorkflowTrace` passa o contexto de trace de cada reserva de workflow ao tracer da aplicação. |
 | SDKs PHP, Python e Rust | Spans opcionais de tarefa/tentativa e correlação de logs com escopo. A propagação durável exige a capacidade exata anunciada pelo servidor. Capacidade ausente ou malformada gera traces de tarefa independentes. |
 | Servidor Rust nativo | Esta versão PHP não qualifica carriers nativos nem conversão de catálogo. |
 

@@ -104,13 +104,13 @@ Este ejemplo comienza sin baggage. Instale la API opcional y configure el provee
 
 ### Trazas en modo servicio {#service-mode-tracing}
 
-Configure el proveedor, muestreo, propagadores y exportación acotada antes de activar la telemetría del SDK. Consulte los [hooks de trazas de Go](./polyglot/go.md#tracing), la [guía PHP](https://php.durable-workflow.com/operate/tracing/), la [guía Python](https://python.durable-workflow.com/telemetry/) o la [API Rust](https://rust.durable-workflow.com/durable_workflow/telemetry/) en inglés.
+Configure el proveedor, muestreo, propagadores y exportación acotada antes de activar la telemetría del SDK. Consulte los [guía de trazas de Go](./polyglot/go.md#tracing), la [guía PHP](https://php.durable-workflow.com/operate/tracing/), la [guía Python](https://python.durable-workflow.com/telemetry/) o la [API Rust](https://rust.durable-workflow.com/durable_workflow/telemetry/) en inglés.
 
 | Runtime | Límite de propagación |
 | --- | --- |
 | Laravel embebido | La integración Core opcional conserva contexto entre los workers de cola de la aplicación. |
 | Servidor PHP | La [guía del servidor](https://github.com/durable-workflow/server/blob/2.10.0/docs/observability-context.md) exige una imagen de aplicación con la API opcional, la opción activada y el esquema nullable real. |
-| SDK Go | Sin spans integrados de tarea ni de intento. El cliente reenvía un trace parent W3C proporcionado explícitamente (`tracecontext.WithTraceParent`), los logs de actividades y workflows llevan los IDs de traza de la ejecución, y el hook experimental `worker.Config.StartWorkflowTrace` pasa el contexto de traza de cada reclamación de workflow al tracer de la aplicación. |
+| SDK Go | Spans opcionales de tarea e intento mediante el interceptor de trazas del módulo `otel` (`v0.4.0`). El cliente reenvía un trace parent W3C proporcionado explícitamente (`tracecontext.WithTraceParent`), los logs de actividades y workflows llevan los IDs de traza de la ejecución, y el hook experimental `worker.Config.StartWorkflowTrace` pasa el contexto de traza de cada reclamación de workflow al tracer de la aplicación. |
 | SDK PHP, Python y Rust | Spans opcionales de tarea/intento y correlación acotada de logs. La propagación duradera exige la capacidad exacta anunciada por el servidor. Si falta o es inválida, se usan trazas de tarea independientes. |
 | Servidor Rust nativo | Esta versión PHP no cualifica carriers nativos ni conversión del catálogo. |
 

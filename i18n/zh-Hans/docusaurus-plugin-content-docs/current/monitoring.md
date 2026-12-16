@@ -65,13 +65,13 @@ Rust SDK **4.7.0 或更高版本**提供可插拔的指标记录器和可选的 
 
 ### 服务模式追踪 {#service-mode-tracing}
 
-启用 SDK 遥测前，请配置应用自己的 provider、采样、propagator 和有界导出。参阅 [Go 追踪钩子](./polyglot/go.md#tracing)、[PHP 指南](https://php.durable-workflow.com/operate/tracing/)、[Python 指南](https://python.durable-workflow.com/telemetry/)或 [Rust API](https://rust.durable-workflow.com/durable_workflow/telemetry/)（英文）。
+启用 SDK 遥测前，请配置应用自己的 provider、采样、propagator 和有界导出。参阅 [Go 追踪指南](./polyglot/go.md#tracing)、[PHP 指南](https://php.durable-workflow.com/operate/tracing/)、[Python 指南](https://python.durable-workflow.com/telemetry/)或 [Rust API](https://rust.durable-workflow.com/durable_workflow/telemetry/)（英文）。
 
 | Runtime | 传播边界 |
 | --- | --- |
 | 嵌入式 Laravel | 应用的可选 Core 集成在队列 worker 之间持久保存上下文。 |
 | PHP Server | [Server 指南](https://github.com/durable-workflow/server/blob/2.10.0/docs/observability-context.md)要求应用镜像安装可选 API、启用配置开关，并具备实际的 nullable 数据库结构。 |
-| Go SDK | 没有内置的任务或尝试 span。客户端转发显式提供的 W3C trace parent（`tracecontext.WithTraceParent`），活动和工作流日志携带运行的 trace ID，实验性的 `worker.Config.StartWorkflowTrace` 钩子会将每次工作流领取的追踪上下文传给应用的 tracer。 |
+| Go SDK | 通过 `otel` 模块（`v0.4.0`）的追踪拦截器提供可选的任务和尝试 span。客户端转发显式提供的 W3C trace parent（`tracecontext.WithTraceParent`），活动和工作流日志携带运行的 trace ID，实验性的 `worker.Config.StartWorkflowTrace` 钩子会将每次工作流领取的追踪上下文传给应用的 tracer。 |
 | PHP、Python 和 Rust SDK | 可选的任务与尝试 span，以及作用域内日志关联。持久传播调用方上下文需要 Server 明确声明的精确 capability。缺失或格式无效时，使用独立的任务追踪。 |
 | 原生 Rust Server | 此 PHP 追踪版本不代表原生 carrier 支持或目录转换已通过验证。 |
 

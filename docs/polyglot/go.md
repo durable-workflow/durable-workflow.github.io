@@ -60,7 +60,7 @@ modules have their own versions:
 | --- | --- | --- |
 | `go.durable-workflow.com/sdk/workflowtest` | `v1.10.0` | Starts an isolated development server for tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | An XChaCha20-Poly1305 keyring for `payload.Codec`. |
-| `go.durable-workflow.com/sdk/otel` | `v0.3.0` | Adapts an OpenTelemetry meter to `metrics.Recorder`. |
+| `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapts an OpenTelemetry meter to `metrics.Recorder` and creates task and attempt spans. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | The `workflowcheck` vet analyzer for replay-unsafe workflow code. |
 | `go.durable-workflow.com/sdk/integrations/laravel` | `v0.13.0` | The [Laravel Go integration](#laravel-go). |
 
@@ -468,6 +468,7 @@ worker runs once.
 | `SupportedPatchIDs` | The staged changes this worker can replay. Nil leaves staged patch negotiation off. |
 | `OnRegistered` | Called with the registered workflow and activity names after the Server confirms registration. |
 | `PayloadCodec` | Opens protected inputs and seals new payloads. See [Payload protection](#payload-protection). |
+| `Interceptors` | Wrap each workflow task and activity attempt, outermost first. An interceptor can't change what a workflow records or hide a failed attempt. See [Tracing](#tracing). |
 | `StartWorkflowTrace` | Receives the trace context of each workflow claim. See [Tracing](#tracing). |
 
 Registration also reports the SDK version, such as
@@ -1283,7 +1284,7 @@ control label cardinality. Leave `Metrics` nil to disable recording. The
 `metrics.WorkerTasks`. Embed `metrics.NoopRecorder` to implement only the
 methods you need. A recorder must be safe for concurrent use.
 
-The `otel` module (`v0.3.0`) reports the same instruments to an
+The `otel` module (`v0.4.0`) reports the same instruments to an
 OpenTelemetry meter:
 
 ```go
@@ -1322,7 +1323,25 @@ parent. `tracecontext.TraceParent(ctx)` reads it back, and
 When the Server supplies trace context, `worker.ActivityLogger(ctx)` adds
 `trace_id` and `trace_parent_span_id` from the run's start context, and live
 workflow logs carry the same identifiers.
-To create workflow task spans with your own tracer, set
+
+The `otel` module (`v0.4.0`) creates a span for each workflow task and
+activity attempt. Put its interceptor first in `worker.Config.Interceptors`:
+
+```go
+tracing, err := dwotel.NewTracingInterceptor(provider.Tracer("durable-workflow"))
+if err != nil {
+	return err
+}
+workerConfig.Interceptors = []worker.Interceptor{tracing}
+```
+
+The spans are named `durable.workflow.task` and `durable.activity.attempt`
+and carry the same identifier attributes as the PHP, Python and Rust SDKs,
+never payloads or error text. A span's parent is the run's trace parent when
+the Server supplied one; otherwise the span starts a new trace. The activity
+callback's context carries the attempt span.
+
+To create workflow task spans with your own tracer instead, set
 `worker.Config.StartWorkflowTrace`. It receives a `worker.WorkflowTrace` with
 the run's `TraceParent` and the `CommandTraceParent` of the signal, update or
 cancellation that woke the task, and can return a function that ends the
@@ -1416,7 +1435,7 @@ lists every change since v0.33.
 
 ## Not yet supported {#not-yet-supported}
 
-Version 1.8.0 does not yet provide:
+Version 1.9.0 does not yet provide:
 
 - parallel groups of child workflows, or mixed or nested groups.
   `workflow.Parallel` groups activities, timers or condition waits of one
@@ -1426,9 +1445,6 @@ Version 1.8.0 does not yet provide:
 - groups of condition waits in a workflow that has update handlers
 - local activities
 - cross-namespace service operations
-- built-in task and attempt tracing spans.
-  `Config.StartWorkflowTrace` passes a workflow claim's trace
-  context to your own tracer.
 - workflow streams, schedules, worker sessions and sticky execution
 
 Each feature reaches this guide when it is available on the SDK's main

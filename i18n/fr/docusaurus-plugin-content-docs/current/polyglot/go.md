@@ -60,7 +60,7 @@ modules distincts ont leurs propres versions :
 | --- | --- | --- |
 | `go.durable-workflow.com/sdk/workflowtest` | `v1.10.0` | Démarre un serveur de développement isolé pour les tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Un trousseau XChaCha20-Poly1305 pour `payload.Codec`. |
-| `go.durable-workflow.com/sdk/otel` | `v0.3.0` | Adapte un meter OpenTelemetry à `metrics.Recorder`. |
+| `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapte un meter OpenTelemetry à `metrics.Recorder` et crée des spans de tâches et de tentatives. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | L’analyseur vet `workflowcheck`, qui détecte le code de workflow incompatible avec la relecture. |
 | `go.durable-workflow.com/sdk/integrations/laravel` | `v0.13.0` | L’[intégration Laravel Go](#laravel-go). |
 
@@ -487,6 +487,7 @@ désenregistre. Un worker ne s’exécute qu’une seule fois.
 | `SupportedPatchIDs` | Les modifications progressives que ce worker peut relire. Nil laisse la négociation des patchs progressifs désactivée. |
 | `OnRegistered` | Appelé avec les noms de workflows et d’activités enregistrés une fois que le Server a confirmé l’enregistrement. |
 | `PayloadCodec` | Ouvre les entrées protégées et scelle les nouveaux payloads. Consultez [Protection des payloads](#payload-protection). |
+| `Interceptors` | Enveloppent chaque tâche de workflow et chaque tentative d’activité, le plus externe en premier. Un intercepteur ne peut ni modifier ce qu’un workflow enregistre ni masquer une tentative échouée. Consultez [Traçage](#tracing). |
 | `StartWorkflowTrace` | Reçoit le contexte de trace de chaque réclamation de workflow. Consultez [Traçage](#tracing). |
 
 L’enregistrement indique aussi la version du SDK, par exemple
@@ -1336,7 +1337,7 @@ sous forme de constantes, comme `metrics.WorkerTasks`. Intégrez
 `metrics.NoopRecorder` pour n’implémenter que les méthodes nécessaires. Un
 recorder doit pouvoir être utilisé de façon concurrente.
 
-Le module `otel` (`v0.3.0`) transmet les mêmes instruments à un meter
+Le module `otel` (`v0.4.0`) transmet les mêmes instruments à un meter
 OpenTelemetry :
 
 ```go
@@ -1376,7 +1377,21 @@ valeur invalide efface le parent. `tracecontext.TraceParent(ctx)` le relit, et
 Lorsque le Server fournit un contexte de trace, `worker.ActivityLogger(ctx)`
 ajoute `trace_id` et `trace_parent_span_id` à partir du contexte de démarrage
 de l’exécution, et les journaux des workflows en cours portent les mêmes
-identifiants. Pour créer des spans de tâches de workflow avec votre propre
+identifiants.
+
+Le module `otel` (`v0.4.0`) crée un span pour chaque tâche de workflow et chaque tentative d’activité. Placez son intercepteur en premier dans `worker.Config.Interceptors` :
+
+```go
+tracing, err := dwotel.NewTracingInterceptor(provider.Tracer("durable-workflow"))
+if err != nil {
+	return err
+}
+workerConfig.Interceptors = []worker.Interceptor{tracing}
+```
+
+Les spans s’appellent `durable.workflow.task` et `durable.activity.attempt` et portent les mêmes attributs d’identifiants que les SDK PHP, Python et Rust, jamais de payloads ni de textes d’erreur. Le parent d’un span est le trace parent de l’exécution quand le Server en a fourni un ; sinon, le span démarre une nouvelle trace. Le contexte du callback de l’activité porte le span de la tentative.
+
+Pour créer plutôt des spans de tâches de workflow avec votre propre
 traceur, définissez `worker.Config.StartWorkflowTrace`. Ce hook reçoit un
 `worker.WorkflowTrace` avec le `TraceParent` de l’exécution et le
 `CommandTraceParent` du signal, de la mise à jour ou de l’annulation qui a
@@ -1478,7 +1493,7 @@ liste tous les changements depuis la v0.33.
 
 ## Pas encore pris en charge {#not-yet-supported}
 
-La version 1.8.0 ne fournit pas encore :
+La version 1.9.0 ne fournit pas encore :
 
 - les groupes parallèles de workflows enfants, ni les groupes mixtes ou
   imbriqués. `workflow.Parallel` regroupe des activités, des temporisateurs ou
@@ -1490,9 +1505,6 @@ La version 1.8.0 ne fournit pas encore :
   gestionnaires de mise à jour
 - les activités locales
 - les opérations de service entre espaces de noms
-- les spans de traçage intégrés pour les tâches et les tentatives.
-  `Config.StartWorkflowTrace` transmet le contexte de trace de la
-  réclamation d’un workflow à votre propre traceur.
 - les flux de workflow, les planifications, les sessions de worker et
   l’exécution sticky
 

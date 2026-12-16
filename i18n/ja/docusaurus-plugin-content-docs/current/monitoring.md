@@ -67,13 +67,13 @@ OpenTelemetry プロバイダーと Laravel ログチャネルを使用します
 
 ### サービスモードのトレース {#service-mode-tracing}
 
-SDK のテレメトリーを有効にする前に、アプリケーションの provider、サンプリング、propagator、上限付きのエクスポートを設定してください。[Go のトレースフック](./polyglot/go.md#tracing)、[PHP ガイド](https://php.durable-workflow.com/operate/tracing/)、[Python ガイド](https://python.durable-workflow.com/telemetry/)、[Rust API](https://rust.durable-workflow.com/durable_workflow/telemetry/)を参照してください（英語）。
+SDK のテレメトリーを有効にする前に、アプリケーションの provider、サンプリング、propagator、上限付きのエクスポートを設定してください。[Go のトレースガイド](./polyglot/go.md#tracing)、[PHP ガイド](https://php.durable-workflow.com/operate/tracing/)、[Python ガイド](https://python.durable-workflow.com/telemetry/)、[Rust API](https://rust.durable-workflow.com/durable_workflow/telemetry/)を参照してください（英語）。
 
 | Runtime | 伝播の範囲 |
 | --- | --- |
 | 組み込み Laravel | 任意の Core 統合が、アプリケーションのキューワーカー間でコンテキストを永続化します。 |
 | PHP Server | [Server ガイド](https://github.com/durable-workflow/server/blob/2.10.0/docs/observability-context.md)に従い、任意の API、有効な設定フラグ、実際の nullable スキーマを備えたアプリケーションイメージが必要です。 |
-| Go SDK | 組み込みのタスク・試行 span はありません。クライアントは明示的に渡された W3C trace parent（`tracecontext.WithTraceParent`）を転送し、アクティビティとワークフローのログには実行のトレース ID が含まれます。実験的な `worker.Config.StartWorkflowTrace` フックは、各ワークフロー取得のトレースコンテキストをアプリケーションのトレーサーに渡します。 |
+| Go SDK | `otel` モジュール（`v0.4.0`）のトレースインターセプターによる、オプトインのタスク・試行 span。クライアントは明示的に渡された W3C trace parent（`tracecontext.WithTraceParent`）を転送し、アクティビティとワークフローのログには実行のトレース ID が含まれます。実験的な `worker.Config.StartWorkflowTrace` フックは、各ワークフロー取得のトレースコンテキストをアプリケーションのトレーサーに渡します。 |
 | PHP、Python、Rust SDK | 任意のタスク・試行 span とスコープ付きログ相関。呼び出し元コンテキストの永続的な伝播には、Server が通知する正確な capability が必要です。欠落または不正な場合、タスクごとの独立したトレースになります。 |
 | ネイティブ Rust Server | この PHP リリースは、ネイティブ carrier やカタログ変換を認定しません。 |
 

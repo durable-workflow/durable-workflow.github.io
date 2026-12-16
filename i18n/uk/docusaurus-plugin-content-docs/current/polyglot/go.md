@@ -60,7 +60,7 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 | --- | --- | --- |
 | `go.durable-workflow.com/sdk/workflowtest` | `v1.10.0` | Запускає ізольований сервер розробки для тестів. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Keyring XChaCha20-Poly1305 для `payload.Codec`. |
-| `go.durable-workflow.com/sdk/otel` | `v0.3.0` | Адаптує meter OpenTelemetry до `metrics.Recorder`. |
+| `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Адаптує meter OpenTelemetry до `metrics.Recorder` і створює spans завдань і спроб. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Аналізатор vet `workflowcheck` для небезпечного для replay коду workflow. |
 | `go.durable-workflow.com/sdk/integrations/laravel` | `v0.13.0` | [Інтеграція з Laravel Go](#laravel-go). |
 
@@ -482,6 +482,7 @@ workflow і до `MaxConcurrentActivityTasks` завдань activity (типо�
 | `SupportedPatchIDs` | Поетапні зміни, які цей worker може відтворити. Nil залишає узгодження поетапних патчів вимкненим. |
 | `OnRegistered` | Викликається з іменами зареєстрованих workflows і activities після того, як Server підтвердить реєстрацію. |
 | `PayloadCodec` | Відкриває захищені вхідні дані й запечатує нові payload. Див. [Захист payload](#payload-protection). |
+| `Interceptors` | Обгортають кожне завдання workflow і кожну спробу activity, зовнішній — першим. Interceptor не може змінити те, що записує workflow, чи приховати невдалу спробу. Див. [Трасування](#tracing). |
 | `StartWorkflowTrace` | Отримує контекст трасування кожного claim workflow. Див. [Трасування](#tracing). |
 
 Реєстрація також повідомляє версію SDK, наприклад
@@ -1293,7 +1294,7 @@ SDK, поки workflow переноситься на Go: `interop.ReplayActivity
 реалізувати лише потрібні методи. Recorder має бути безпечним для одночасного
 використання.
 
-Модуль `otel` (`v0.3.0`) передає ті самі інструменти до meter
+Модуль `otel` (`v0.4.0`) передає ті самі інструменти до meter
 OpenTelemetry:
 
 ```go
@@ -1332,7 +1333,20 @@ updates і запитами на скасування, коли в Native Server
 Коли Server передає контекст трасування, `worker.ActivityLogger(ctx)` додає
 `trace_id` і `trace_parent_span_id` з контексту запуску run, а живі журнали
 workflow містять ті самі ідентифікатори.
-Щоб створювати spans завдань workflow власним tracer, задайте
+
+Модуль `otel` (`v0.4.0`) створює span для кожного завдання workflow і кожної спроби activity. Поставте його interceptor першим у `worker.Config.Interceptors`:
+
+```go
+tracing, err := dwotel.NewTracingInterceptor(provider.Tracer("durable-workflow"))
+if err != nil {
+	return err
+}
+workerConfig.Interceptors = []worker.Interceptor{tracing}
+```
+
+Spans мають назви `durable.workflow.task` і `durable.activity.attempt` та несуть ті самі атрибути-ідентифікатори, що й SDK для PHP, Python і Rust, але ніколи не payloads чи тексти помилок. Батьком span є trace parent run, якщо Server його надав; інакше span починає нове трасування. Контекст callback activity містить span спроби.
+
+Щоб натомість створювати spans завдань workflow власним tracer, задайте
 `worker.Config.StartWorkflowTrace`. Хук отримує `worker.WorkflowTrace` з
 `TraceParent` run і `CommandTraceParent` signal, update або скасування, що
 розбудили завдання, і може повернути функцію, яка завершує span. Хук
@@ -1428,7 +1442,7 @@ Go SDK дотримується семантичного версіонуван�
 
 ## Ще не підтримується {#not-yet-supported}
 
-Версія 1.8.0 поки не надає:
+Версія 1.9.0 поки не надає:
 
 - паралельних груп дочірніх workflows, а також змішаних або вкладених груп.
   `workflow.Parallel` групує activities, timers або очікування умов одного
@@ -1438,9 +1452,6 @@ Go SDK дотримується семантичного версіонуван�
 - груп очікувань умов у workflow, що має обробники update
 - локальних activities
 - операцій сервісу між namespaces
-- вбудованих tracing spans для tasks і спроб.
-  `Config.StartWorkflowTrace` передає контекст трасування claim
-  workflow вашому власному tracer.
 - потоків workflow, schedules, сеансів worker і sticky execution
 
 Кожна можливість з'являється в цьому посібнику, щойно стає доступною
