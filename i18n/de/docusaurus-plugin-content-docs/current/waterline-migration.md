@@ -21,7 +21,7 @@ Ab Server 3.52.1 liefert der Server Waterline, die Operatoroberfläche, über se
 | Distribution | Status | Unterstützung |
 | --- | --- | --- |
 | In den Server integriertes Waterline (3.52.1 und neuer) | Aktuell | Mit jeder Server-Version unterstützt. |
-| Dienst-Image `durableworkflow/waterline` (letzte Version 2.25.8) | **Abgekündigt** seit Server 3.52.1. Angekündigt am 2026-12-11. | Sicherheitskorrekturen bis **2027-06-30**. Nach diesem Datum nicht mehr unterstützt. |
+| Dienst-Image `durableworkflow/waterline` (letzte Version 2.25.9) | **Abgekündigt** seit Server 3.52.1. Angekündigt am 2026-12-11. | Sicherheitskorrekturen bis **2027-06-30**. Nach diesem Datum nicht mehr unterstützt. |
 | Composer-Paket `durable-workflow/waterline` 2.x (eingebettetes Laravel) | Eingefroren | Unterstützt. Sicherheitskorrekturen werden fortgesetzt. Keine neuen Funktionen, und für bestehende Nutzer wird nichts entfernt. |
 
 Abgekündigt ist nur das Dienst-Image. Wenn Sie das Composer-Paket in einer Laravel-Anwendung installieren, ist nichts in diesem Leitfaden erforderlich: Das Paket funktioniert weiter wie bisher. Das gilt auch für den in Laravel gehosteten Dienstadapter des Pakets (`WATERLINE_BACKEND=service` in Ihrer eigenen Laravel-Anwendung), den Sie auf dieselbe Weise zur integrierten Oberfläche überführen können, sobald Sie bereit sind.
@@ -58,7 +58,7 @@ Vorher, mit der [Compose-Dienstdefinition](https://github.com/durable-workflow/w
 ```yaml
 services:
   waterline:
-    image: durableworkflow/waterline:2.25.8
+    image: durableworkflow/waterline:2.25.9
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"
@@ -118,7 +118,7 @@ spec:
     spec:
       containers:
         - name: waterline
-          image: durableworkflow/waterline:2.25.8
+          image: durableworkflow/waterline:2.25.9
           ports:
             - containerPort: 8080
           env:
