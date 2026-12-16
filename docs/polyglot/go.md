@@ -58,7 +58,7 @@ modules have their own versions:
 
 | Module | Latest | Contents |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.8.0` | Starts an isolated development server for tests. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.9.0` | Starts an isolated development server for tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | An XChaCha20-Poly1305 keyring for `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.3.0` | Adapts an OpenTelemetry meter to `metrics.Recorder`. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | The `workflowcheck` vet analyzer for replay-unsafe workflow code. |
@@ -81,7 +81,7 @@ Install the published release from your Go module:
 
 You need Go 1.26 or 1.27, `curl`, and the
 [Durable Workflow CLI](./cli.mdx), which provides the development server. Use
-CLI 2.22.1 for this example. Start the server in one terminal with a private token file:
+CLI 2.23.0 for this example. Start the server in one terminal with a private token file:
 
 ```sh
 workdir=$(mktemp -d)
@@ -577,7 +577,7 @@ A `client.WorkflowSummary` has the `WorkflowID`, `RunID`, `WorkflowType`,
 `BusinessKey`, `TaskQueue`, `Status`, `StatusBucket`, `Closed`, `BuildID`,
 `StartedAt` and `ClosedAt`. `sdk.ListRuns(ctx, workflowID, options)` and
 `sdk.Runs` list the runs of one workflow, including those it continued as new,
-oldest first or with `NewestFirst`. Native Server 3.58.0 refuses a whole list
+oldest first or with `NewestFirst`. Native Server 3.59.0 refuses a whole list
 page that would contain a run pinned to a worker build with a
 `*client.Error` whose `Code` is `unqualified_build_visibility`
 ([server#1791](https://github.com/durable-workflow/server/issues/1791));
@@ -1361,10 +1361,10 @@ far. Give each parallel test its own `Registry`.
 
 ## Test with a development server {#testing}
 
-The `workflowtest` module (`v1.8.0`) starts an isolated `dw` development
+The `workflowtest` module (`v1.9.0`) starts an isolated `dw` development
 server for each test, with a free loopback port, its own SQLite data and a
-fresh token. It downloads and verifies the pinned CLI 2.22.1 on first use,
-whose server embeds Native Server 3.58.0:
+fresh token. It downloads and verifies the pinned CLI 2.23.0 on first use,
+whose server embeds Native Server 3.59.0:
 
 ```go
 server := workflowtest.StartDevServer(t)
