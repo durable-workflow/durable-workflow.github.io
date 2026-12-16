@@ -71,13 +71,13 @@ Dieses Beispiel überträgt zunächst kein Baggage. Installieren Sie die optiona
 
 ### Tracing im Service-Modus {#service-mode-tracing}
 
-Konfigurieren Sie Provider, Sampling, Propagatoren und begrenzten Export, bevor Sie SDK-Telemetrie aktivieren. Nutzen Sie die [Go-Tracing-Hooks](./polyglot/go.md#tracing), den [PHP-Leitfaden](https://php.durable-workflow.com/operate/tracing/), den [Python-Leitfaden](https://python.durable-workflow.com/telemetry/) oder die [Rust-API](https://rust.durable-workflow.com/durable_workflow/telemetry/) auf Englisch.
+Konfigurieren Sie Provider, Sampling, Propagatoren und begrenzten Export, bevor Sie SDK-Telemetrie aktivieren. Nutzen Sie die [Go-Tracing-Leitfaden](./polyglot/go.md#tracing), den [PHP-Leitfaden](https://php.durable-workflow.com/operate/tracing/), den [Python-Leitfaden](https://python.durable-workflow.com/telemetry/) oder die [Rust-API](https://rust.durable-workflow.com/durable_workflow/telemetry/) auf Englisch.
 
 | Runtime | Propagationsgrenze |
 | --- | --- |
 | Eingebettetes Laravel | Die optionale Core-Integration der Anwendung speichert Kontext über ihre Queue-Worker hinweg. |
 | PHP Server | Der [Server-Leitfaden](https://github.com/durable-workflow/server/blob/2.10.0/docs/observability-context.md) erfordert ein Anwendungsimage mit optionaler API, aktiviertem Schalter und tatsächlichem nullable Schema. |
-| Go SDK | Keine eingebauten Task- oder Versuchs-Spans. Der Client leitet einen ausdrücklich übergebenen W3C-Trace-Parent weiter (`tracecontext.WithTraceParent`), Aktivitäts- und Workflow-Logs tragen die Trace-IDs des Laufs, und der experimentelle Hook `worker.Config.StartWorkflowTrace` übergibt den Trace-Kontext jeder Workflow-Übernahme an den Tracer der Anwendung. |
+| Go SDK | Opt-in-Spans für Tasks und Versuche über den Tracing-Interceptor des Moduls `otel` (`v0.4.0`). Der Client leitet einen ausdrücklich übergebenen W3C-Trace-Parent weiter (`tracecontext.WithTraceParent`), Aktivitäts- und Workflow-Logs tragen die Trace-IDs des Laufs, und der experimentelle Hook `worker.Config.StartWorkflowTrace` übergibt den Trace-Kontext jeder Workflow-Übernahme an den Tracer der Anwendung. |
 | PHP-, Python- und Rust-SDKs | Optionale Task-/Versuchs-Spans und begrenzter Log-Kontext. Dauerhafte Aufruferpropagation erfordert die exakt angekündigte Server-Fähigkeit. Fehlt sie oder ist sie fehlerhaft, entstehen unabhängige Task-Traces. |
 | Nativer Rust Server | Diese PHP-Tracing-Version qualifiziert weder native Carrier noch Katalogkonvertierung. |
 

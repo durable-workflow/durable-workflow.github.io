@@ -104,13 +104,13 @@ This example starts with no baggage. Install the optional API and configure your
 
 ### Service-mode tracing
 
-Configure the application's provider, sampling, propagators and bounded exporter before enabling SDK telemetry. Use the [Go tracing hooks](./polyglot/go.md#tracing), [PHP tracing guide](https://php.durable-workflow.com/operate/tracing/), [Python telemetry guide](https://python.durable-workflow.com/telemetry/) or [Rust telemetry API](https://rust.durable-workflow.com/durable_workflow/telemetry/).
+Configure the application's provider, sampling, propagators and bounded exporter before enabling SDK telemetry. Use the [Go tracing guide](./polyglot/go.md#tracing), [PHP tracing guide](https://php.durable-workflow.com/operate/tracing/), [Python telemetry guide](https://python.durable-workflow.com/telemetry/) or [Rust telemetry API](https://rust.durable-workflow.com/durable_workflow/telemetry/).
 
 | Runtime | Propagation boundary |
 | --- | --- |
 | Embedded Laravel | The application's optional Core integration persists context across its queue workers. |
 | PHP Server | The [Server trace-context guide](https://github.com/durable-workflow/server/blob/2.10.0/docs/observability-context.md) requires an application image with the optional API, enabled flag and actual nullable schema. |
-| Go SDK | No built-in task or attempt spans. The client forwards an explicitly supplied W3C trace parent (`tracecontext.WithTraceParent`), activity and workflow logs carry the run's trace IDs, and the experimental `worker.Config.StartWorkflowTrace` hook passes each workflow claim's trace context to the application's tracer. |
+| Go SDK | Opt-in task/attempt spans through the `otel` module's tracing interceptor (`v0.4.0`). The client forwards an explicitly supplied W3C trace parent (`tracecontext.WithTraceParent`), activity and workflow logs carry the run's trace IDs, and the experimental `worker.Config.StartWorkflowTrace` hook passes each workflow claim's trace context to the application's tracer. |
 | PHP, Python and Rust SDKs | Opt-in task/attempt spans and scoped log correlation. Durable caller propagation requires the exact advertised Server capability. Missing or malformed capability uses independent task traces. |
 | Native Rust Server | This PHP tracing release does not qualify native carrier support or catalog conversion. |
 

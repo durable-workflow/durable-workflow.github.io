@@ -56,7 +56,7 @@ Go SDK が現在対応している内容だけを扱います。
 | --- | --- | --- |
 | `go.durable-workflow.com/sdk/workflowtest` | `v1.10.0` | テスト用に分離された開発用サーバーを起動します。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | `payload.Codec` 用の XChaCha20-Poly1305 キーリング。 |
-| `go.durable-workflow.com/sdk/otel` | `v0.3.0` | OpenTelemetry の meter を `metrics.Recorder` に適合させます。 |
+| `go.durable-workflow.com/sdk/otel` | `v0.4.0` | OpenTelemetry の meter を `metrics.Recorder` に適合させ、タスクとアテンプトの span を作成します。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | リプレイに安全でないワークフローコードを検出する `workflowcheck` vet アナライザー。 |
 | `go.durable-workflow.com/sdk/integrations/laravel` | `v0.13.0` | [Laravel Go との統合](#laravel-go)。 |
 
@@ -445,6 +445,7 @@ Worker は一度だけ実行できます。
 | `SupportedPatchIDs` | この Worker がリプレイできる段階的な変更。nil の場合、段階的なパッチのネゴシエーションは無効のままです。 |
 | `OnRegistered` | Server が登録を確認した後、登録されたワークフロー名とアクティビティ名を引数に呼び出されます。 |
 | `PayloadCodec` | 保護された入力を開き、新しいペイロードを暗号化します。[ペイロード保護](#payload-protection)を参照してください。 |
+| `Interceptors` | 各ワークフロータスクと各アクティビティアテンプトを、外側のものから順にラップします。インターセプターは、ワークフローが記録する内容を変更することも、失敗したアテンプトを隠すこともできません。[トレース](#tracing)を参照してください。 |
 | `StartWorkflowTrace` | 各ワークフロー取得のトレースコンテキストを受け取ります。[トレース](#tracing)を参照してください。 |
 
 登録では、バイナリのモジュール情報から読み取った SDK バージョン（たとえば
@@ -1164,7 +1165,7 @@ if err := worker.ReplayDirectory(ctx, &registry, root.FS()); err != nil {
 ように名前を定数としてエクスポートします。必要なメソッドだけを実装するには `metrics.NoopRecorder` を
 埋め込みます。レコーダーは並行して使用しても安全である必要があります。
 
-`otel` モジュール（`v0.3.0`）は、同じ計測項目を OpenTelemetry の meter に報告します。
+`otel` モジュール（`v0.4.0`）は、同じ計測項目を OpenTelemetry の meter に報告します。
 
 ```go
 recorder, err := dwotel.NewRecorder(provider.Meter("durable-workflow"))
@@ -1200,7 +1201,20 @@ parent はクリアされます。`tracecontext.TraceParent(ctx)` で値を読�
 
 Server がトレースコンテキストを提供する場合、`worker.ActivityLogger(ctx)` は実行の開始コンテキストから
 `trace_id` と `trace_parent_span_id` を追加し、実行中のワークフローのログにも同じ識別子が含まれます。
-独自のトレーサーでワークフロータスクの span を作成するには、`worker.Config.StartWorkflowTrace` を
+
+`otel` モジュール（`v0.4.0`）は、ワークフロータスクとアクティビティアテンプトごとに span を作成します。そのインターセプターを `worker.Config.Interceptors` の先頭に置きます。
+
+```go
+tracing, err := dwotel.NewTracingInterceptor(provider.Tracer("durable-workflow"))
+if err != nil {
+	return err
+}
+workerConfig.Interceptors = []worker.Interceptor{tracing}
+```
+
+span の名前は `durable.workflow.task` と `durable.activity.attempt` で、PHP、Python、Rust の SDK と同じ識別子属性を持ちます。ペイロードやエラーテキストは含みません。Server が実行のトレースペアレントを提供した場合はそれが span の親になり、それ以外の場合は span が新しいトレースを開始します。アクティビティコールバックのコンテキストはアテンプトの span を持ちます。
+
+代わりに独自のトレーサーでワークフロータスクの span を作成するには、`worker.Config.StartWorkflowTrace` を
 設定します。このフックは、実行の `TraceParent` と、タスクを起こしたシグナル、更新、キャンセルの
 `CommandTraceParent` を持つ `worker.WorkflowTrace` を受け取り、span を終了する関数を返すことができます。
 組み込みのタスク span に置き換えられる可能性があるため、このフックには `Experimental:` と記載されています。
@@ -1287,7 +1301,7 @@ Go SDK はセマンティック バージョニングに従います。v1 では
 
 ## 未対応の機能 {#not-yet-supported}
 
-バージョン 1.8.0 では、次の機能をまだ提供していません。
+バージョン 1.9.0 では、次の機能をまだ提供していません。
 
 - 子ワークフローの並列グループ、および種類が混在するグループやネストしたグループ。
   `workflow.Parallel` は、同じ種類のアクティビティ、タイマー、条件待機をグループ化し、
@@ -1297,9 +1311,6 @@ Go SDK はセマンティック バージョニングに従います。v1 では
 - 更新ハンドラーを持つワークフローでの、条件待機のグループ
 - ローカルアクティビティ
 - 名前空間をまたぐサービス操作
-- 組み込みのタスクおよびアテンプトのトレーシングスパン。
-  `Config.StartWorkflowTrace` は、ワークフロークレームのトレース
-  コンテキストを独自のトレーサーに渡します。
 - ワークフローストリーム、スケジュール、Worker セッション、スティッキー実行
 
 各機能は、SDK の main ブランチで利用できるようになった時点でこのガイドに追加されます。

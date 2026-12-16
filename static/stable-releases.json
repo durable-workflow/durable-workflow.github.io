@@ -5,7 +5,7 @@
   "artifacts": {
     "cli": "2.24.0",
     "helm-chart": "6.7.0",
-    "sdk-go": "1.8.0",
+    "sdk-go": "1.9.0",
     "sdk-php": "3.58.1",
     "sdk-python": "2.50.2",
     "sdk-rust": "6.2.0",

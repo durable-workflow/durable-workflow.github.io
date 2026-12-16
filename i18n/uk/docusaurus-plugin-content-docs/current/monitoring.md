@@ -105,13 +105,13 @@ Rust SDK **4.7.0 або новіший** надає змінні recorder мет
 
 ### Трасування в сервісному режимі {#service-mode-tracing}
 
-Налаштуйте провайдер, семплювання, пропагатори та обмежений експорт перед увімкненням телеметрії SDK. Використовуйте [хуки трасування Go](./polyglot/go.md#tracing), [посібник PHP](https://php.durable-workflow.com/operate/tracing/), [посібник Python](https://python.durable-workflow.com/telemetry/) або [API Rust](https://rust.durable-workflow.com/durable_workflow/telemetry/) англійською.
+Налаштуйте провайдер, семплювання, пропагатори та обмежений експорт перед увімкненням телеметрії SDK. Використовуйте [посібник із трасування Go](./polyglot/go.md#tracing), [посібник PHP](https://php.durable-workflow.com/operate/tracing/), [посібник Python](https://python.durable-workflow.com/telemetry/) або [API Rust](https://rust.durable-workflow.com/durable_workflow/telemetry/) англійською.
 
 | Runtime | Межа поширення контексту |
 | --- | --- |
 | Вбудований Laravel | Необов'язкова інтеграція Core зберігає контекст між воркерами черги застосунку. |
 | Сервер PHP | [Посібник сервера](https://github.com/durable-workflow/server/blob/2.10.0/docs/observability-context.md) вимагає образ застосунку з необов'язковим API, увімкненою опцією та фактичною схемою з nullable-полями. |
-| SDK Go | Немає вбудованих spans задач чи спроб. Клієнт передає явно вказаний батьківський trace W3C (`tracecontext.WithTraceParent`), журнали activity і workflow містять ID трас run, а експериментальний хук `worker.Config.StartWorkflowTrace` передає контекст трасування кожного claim workflow трасувальнику застосунку. |
+| SDK Go | Spans задач і спроб на вибір через interceptor трасування модуля `otel` (`v0.4.0`). Клієнт передає явно вказаний батьківський trace W3C (`tracecontext.WithTraceParent`), журнали activity і workflow містять ID трас run, а експериментальний хук `worker.Config.StartWorkflowTrace` передає контекст трасування кожного claim workflow трасувальнику застосунку. |
 | SDK PHP, Python і Rust | Необов'язкові spans задач/спроб і кореляція логів у межах виконання. Надійне поширення контексту виклику вимагає точної заявленої можливості сервера. Відсутня або некоректна можливість дає незалежні траси задач. |
 | Нативний сервер Rust | Цей PHP-реліз не підтверджує нативні carriers або конвертацію каталогу. |
 
