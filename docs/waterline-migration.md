@@ -24,7 +24,7 @@ built-in UI.
 | Distribution | Status | Support |
 | --- | --- | --- |
 | Waterline built into the Server (3.52.1 and later) | Current | Supported with each Server release. |
-| `durableworkflow/waterline` service image (last release 2.25.8) | **Deprecated** as of Server 3.52.1. Announced on 2026-12-11. | Security fixes until **2027-06-30**. Unsupported after that date. |
+| `durableworkflow/waterline` service image (last release 2.25.9) | **Deprecated** as of Server 3.52.1. Announced on 2026-12-11. | Security fixes until **2027-06-30**. Unsupported after that date. |
 | `durable-workflow/waterline` Composer package 2.x (embedded Laravel) | Frozen | Supported. Security fixes continue. No new features, and nothing is removed for existing users. |
 
 Only the service image is deprecated. If you install the Composer package in
@@ -104,7 +104,7 @@ Before, with the image's
 ```yaml
 services:
   waterline:
-    image: durableworkflow/waterline:2.25.8
+    image: durableworkflow/waterline:2.25.9
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"
@@ -167,7 +167,7 @@ spec:
     spec:
       containers:
         - name: waterline
-          image: durableworkflow/waterline:2.25.8
+          image: durableworkflow/waterline:2.25.9
           ports:
             - containerPort: 8080
           env:

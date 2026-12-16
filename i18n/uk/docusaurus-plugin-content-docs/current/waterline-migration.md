@@ -24,7 +24,7 @@ Waterline на UI у складі Server.
 | Дистрибутив | Статус | Підтримка |
 | --- | --- | --- |
 | Waterline у складі Server (3.52.1 і новіші) | Поточний | Підтримується з кожним випуском Server. |
-| Сервісний образ `durableworkflow/waterline` (останній випуск 2.25.8) | **Застарілий** починаючи з Server 3.52.1. Оголошено 2026-12-11. | Виправлення безпеки до **2027-06-30**. Після цієї дати не підтримується. |
+| Сервісний образ `durableworkflow/waterline` (останній випуск 2.25.9) | **Застарілий** починаючи з Server 3.52.1. Оголошено 2026-12-11. | Виправлення безпеки до **2027-06-30**. Після цієї дати не підтримується. |
 | Пакет Composer `durable-workflow/waterline` 2.x (вбудований Laravel) | Заморожений | Підтримується. Виправлення безпеки тривають. Нових функцій немає, і для наявних користувачів нічого не прибирають. |
 
 Застарілим визнано лише сервісний образ. Якщо ви встановлюєте пакет Composer
@@ -108,7 +108,7 @@ Laravel-застосунку); коли будете готові, його мо
 ```yaml
 services:
   waterline:
-    image: durableworkflow/waterline:2.25.8
+    image: durableworkflow/waterline:2.25.9
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"
@@ -171,7 +171,7 @@ spec:
     spec:
       containers:
         - name: waterline
-          image: durableworkflow/waterline:2.25.8
+          image: durableworkflow/waterline:2.25.9
           ports:
             - containerPort: 8080
           env:
