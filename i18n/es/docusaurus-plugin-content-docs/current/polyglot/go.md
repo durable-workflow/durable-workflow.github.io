@@ -58,7 +58,7 @@ independientes tienen sus propias versiones:
 
 | Módulo | Última versión | Contenido |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.9.0` | Inicia un servidor de desarrollo aislado para las pruebas. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.10.0` | Inicia un servidor de desarrollo aislado para las pruebas. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Un llavero XChaCha20-Poly1305 para `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.3.0` | Adapta un medidor de OpenTelemetry a `metrics.Recorder`. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | El analizador de vet `workflowcheck` para código de workflow no seguro para la reproducción. |
@@ -82,7 +82,7 @@ Instala la versión publicada desde tu módulo de Go:
 
 Necesitas Go 1.26 o 1.27, `curl` y la
 [CLI de Durable Workflow](./cli.mdx), que proporciona el servidor de desarrollo.
-Usa la CLI 2.23.0 para este ejemplo. Inicia el servidor en
+Usa la CLI 2.24.0 para este ejemplo. Inicia el servidor en
 un terminal con un archivo de token privado:
 
 ```sh
@@ -596,7 +596,7 @@ Un `client.WorkflowSummary` tiene `WorkflowID`, `RunID`, `WorkflowType`,
 `StartedAt` y `ClosedAt`. `sdk.ListRuns(ctx, workflowID, options)` y
 `sdk.Runs` listan las ejecuciones de un workflow, incluidas aquellas con las
 que continuó como nuevo, de la más antigua a la más reciente o con
-`NewestFirst`. Native Server 3.59.0 rechaza una página de lista completa que
+`NewestFirst`. Native Server 3.60.1 rechaza una página de lista completa que
 contendría una ejecución fijada a una compilación de worker con un
 `*client.Error` cuyo `Code` es `unqualified_build_visibility`
 ([server#1791](https://github.com/durable-workflow/server/issues/1791));
@@ -1396,10 +1396,10 @@ prueba paralela su propio `Registry`.
 
 ## Pruebas con un servidor de desarrollo {#testing}
 
-El módulo `workflowtest` (`v1.9.0`) inicia para cada prueba un servidor de
+El módulo `workflowtest` (`v1.10.0`) inicia para cada prueba un servidor de
 desarrollo `dw` aislado, con un puerto de loopback libre, sus propios datos
-SQLite y un token nuevo. En el primer uso descarga y verifica la CLI 2.23.0
-fijada, cuyo servidor incluye Native Server 3.59.0:
+SQLite y un token nuevo. En el primer uso descarga y verifica la CLI 2.24.0
+fijada, cuyo servidor incluye Native Server 3.60.1:
 
 ```go
 server := workflowtest.StartDevServer(t)
