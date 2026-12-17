@@ -116,16 +116,19 @@ worker se registra.
   protegidos. Una vez solicitada la cancelación de una ejecución, no se abre
   ningún ámbito nuevo. Los ámbitos pertenecen a una sola ejecución: una
   ejecución continuada empieza sin ninguno.
-- Una actividad dentro de un ámbito no puede usar `Abandon`. Las esperas de
-  señal y de condición se unen a un ámbito en Native 3.63.0 y posteriores con Go
-  1.14.0. Los SDK de PHP, Python y Rust siguen rechazándolas en el código del
-  workflow antes de enviar nada, así que inicia esas esperas fuera del ámbito.
-  Go 1.13.0 también ejecuta actividades locales en un ámbito, por la ruta
-  preparada de Native. Cada SDK documenta su propia compatibilidad.
-- En Go, un manejador de actualizaciones puede cancelar el ámbito en el que
-  espera el workflow con `workflow.CurrentCancellationScope(ctx).Cancel`. Los
-  manejadores de actualizaciones de PHP, Python y Rust todavía no pueden
-  cancelar un ámbito.
+- Una actividad dentro de un ámbito no puede usar `Abandon`. En Native 3.63.0
+  y posteriores, las esperas de señal y de condición se unen a un ámbito con Go
+  1.14.0, Python 2.51.0 y Rust 6.4.0. Python no tiene una espera de señal
+  propia, así que allí solo se unen las esperas de condición. El SDK de PHP
+  sigue rechazándolas en el código del workflow antes de enviar nada, así que
+  inicia esas esperas fuera del ámbito. Go 1.13.0 también ejecuta actividades
+  locales en un ámbito, por la ruta preparada de Native. Cada SDK documenta su
+  propia compatibilidad.
+- Un manejador de actualizaciones puede cancelar el ámbito en el que espera el
+  workflow: en Go con `workflow.CurrentCancellationScope(ctx).Cancel`, y en
+  Rust 6.3.0 y posteriores con `QueryContext::request_scope_cancellation`. Los
+  manejadores de actualizaciones de PHP y Python todavía no pueden cancelar un
+  ámbito.
 
 Con un Server sin la capacidad, abrir un ámbito falla con
 `cancellation_scope_execution_not_supported` y no se registra nada. Go, Python
@@ -136,9 +139,9 @@ Server.
 Cada SDK documenta sus propios límites. En Go, los miembros de un ámbito se
 ejecutan de uno en uno, y `Parallel`, `All` y `Select` se rechazan dentro de un
 ámbito. En Python, una selección dentro de un ámbito empareja una actividad con
-un temporizador, o un workflow hijo con una espera de señal o de condición
-creada antes de abrir el ámbito, y el handle de un miembro de la selección no
-recibe la cancelación. Consulta la [guía de Go](/docs/polyglot/go#cancellation-scopes),
+un temporizador, o un workflow hijo con una espera de condición. Antes de
+Native 3.63.0, esa espera debe crearse antes de abrir el ámbito, y el handle de
+un miembro de la selección no recibe la cancelación. Consulta la [guía de Go](/docs/polyglot/go#cancellation-scopes),
 los sitios de los SDK de [PHP](https://php.durable-workflow.com/),
 [Python](https://python.durable-workflow.com/) y
 [Rust](https://rust.durable-workflow.com/), y el README de cada SDK.
