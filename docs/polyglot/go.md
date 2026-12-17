@@ -58,7 +58,7 @@ modules have their own versions:
 
 | Module | Latest | Contents |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.14.0` | Starts an isolated development server for tests. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.15.0` | Starts an isolated development server for tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | An XChaCha20-Poly1305 keyring for `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapts an OpenTelemetry meter to `metrics.Recorder` and creates task and attempt spans. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | The `workflowcheck` vet analyzer for replay-unsafe workflow code. |
@@ -338,16 +338,49 @@ implements, so one call can mix result types.
 - an activity and a timer, which needs Native Server 3.49.0 or later
   (`activity_timer_selection`);
 - a child workflow and a signal, from version 1.11.0;
-- two signals with different names, from version 1.11.0.
+- two signals with different names, from version 1.11.0;
+- a child workflow or a child group and a condition, from version 1.12.0;
+- a child group and a signal, from version 1.12.0.
 
-Other combinations return an error before anything starts. A losing child
-keeps running under its parent-close policy. A losing signal wait stays open:
-the next `AwaitSignal` of that name receives the signal's next input. From
-version 1.6.0, the workflow may have update handlers. An activity and timer
-selection that is waiting when the run receives
-[cooperative cancellation](#cancellation) returns the
-`*workflow.CancellationError`. A selection with a child or signal member can't
-receive cancellation.
+`workflow.PrepareCondition(options, predicate)` returns a condition future.
+Its `Get` works as `AwaitCondition` does: true when the predicate holds, false
+when the timeout expires first. In a selection, a signal that leaves the
+predicate false reopens the same wait with the rest of its timeout, and a
+predicate that is already true wins at once.
+`workflow.PrepareChildGroup(futures...)` groups child workflow futures into
+one member. It wins when its last child completes, or at its first child
+failure, and its `Get` returns the results in order.
+
+```go
+approval, err := workflow.PrepareCondition(workflow.ConditionOptions{Timeout: time.Hour}, func() bool { return state.approved })
+if err != nil {
+	return "", err
+}
+first, err := workflow.PrepareChildWorkflow(Review, ReviewInput{Reviewer: "a"})
+if err != nil {
+	return "", err
+}
+second, err := workflow.PrepareChildWorkflow(Review, ReviewInput{Reviewer: "b"})
+if err != nil {
+	return "", err
+}
+reviews, err := workflow.PrepareChildGroup(first, second)
+if err != nil {
+	return "", err
+}
+selection, err := workflow.Select(ctx, approval, reviews)
+```
+
+Other combinations return an error before anything starts. A losing child, or
+the children of a losing group, keep running under their parent-close policy.
+A losing signal wait stays open: the next `AwaitSignal` of that name receives
+the signal's next input. A losing condition isn't evaluated again.
+`CancelLosers` works only for an activity and timer selection. From version
+1.6.0, the workflow may have update handlers, except in a selection with a
+condition member. An activity and timer selection that is waiting when the run
+receives [cooperative cancellation](#cancellation) returns the
+`*workflow.CancellationError`. A selection with a child, group, signal or
+condition member can't receive cancellation.
 
 ## Activities {#activities}
 
@@ -1537,7 +1570,7 @@ error with the history recorded so far. Give each parallel test its own `Registr
 
 ## Test with a development server {#testing}
 
-The `workflowtest` module (`v1.14.0`) starts an isolated `dw` development
+The `workflowtest` module (`v1.15.0`) starts an isolated `dw` development
 server for each test, with a free loopback port, its own SQLite data and a
 fresh token. It downloads and verifies the pinned CLI 2.26.0 on first use,
 whose server embeds Native Server 3.62.0:

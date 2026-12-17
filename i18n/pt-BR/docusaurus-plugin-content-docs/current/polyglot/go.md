@@ -58,7 +58,7 @@ separados têm versões próprias:
 
 | Módulo | Mais recente | Conteúdo |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.14.0` | Inicia um servidor de desenvolvimento isolado para testes. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.15.0` | Inicia um servidor de desenvolvimento isolado para testes. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Um chaveiro XChaCha20-Poly1305 para `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapta um meter do OpenTelemetry para `metrics.Recorder` e cria spans de tarefas e tentativas. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | O analisador vet `workflowcheck` para código de workflow inseguro no replay. |
@@ -350,16 +350,51 @@ resultado.
 - uma atividade e um temporizador, o que exige o Native Server 3.49.0 ou
   posterior (`activity_timer_selection`);
 - um workflow filho e um sinal, a partir da versão 1.11.0;
-- dois sinais com nomes diferentes, a partir da versão 1.11.0.
+- dois sinais com nomes diferentes, a partir da versão 1.11.0;
+- um workflow filho ou um grupo de filhos e uma condição, a partir da versão
+  1.12.0;
+- um grupo de filhos e um sinal, a partir da versão 1.12.0.
+
+`workflow.PrepareCondition(options, predicate)` devolve um future de condição.
+Seu `Get` funciona como `AwaitCondition`: true quando o predicado é satisfeito,
+false quando o tempo limite expira primeiro. Em uma seleção, um sinal que deixa
+o predicado em false reabre a mesma espera com o restante do seu tempo limite, e
+um predicado que já é true vence imediatamente.
+`workflow.PrepareChildGroup(futures...)` agrupa futures de workflows filhos em
+um único membro. Ele vence quando seu último filho é concluído, ou na primeira
+falha de um filho, e seu `Get` devolve os resultados em ordem.
+
+```go
+approval, err := workflow.PrepareCondition(workflow.ConditionOptions{Timeout: time.Hour}, func() bool { return state.approved })
+if err != nil {
+	return "", err
+}
+first, err := workflow.PrepareChildWorkflow(Review, ReviewInput{Reviewer: "a"})
+if err != nil {
+	return "", err
+}
+second, err := workflow.PrepareChildWorkflow(Review, ReviewInput{Reviewer: "b"})
+if err != nil {
+	return "", err
+}
+reviews, err := workflow.PrepareChildGroup(first, second)
+if err != nil {
+	return "", err
+}
+selection, err := workflow.Select(ctx, approval, reviews)
+```
 
 Outras combinações devolvem um erro antes de qualquer coisa começar. Um filho
-perdedor continua em execução sob sua política de encerramento do pai. Uma
-espera de sinal perdedora continua aberta: o próximo `AwaitSignal` desse nome
-recebe a próxima entrada do sinal. A partir da versão 1.6.0, o workflow pode ter
-handlers de atualização. Uma seleção de atividade e temporizador que está
-aguardando quando a execução recebe [cancelamento cooperativo](#cancellation)
-devolve o `*workflow.CancellationError`. Uma seleção com um membro filho ou
-sinal não pode receber cancelamento.
+perdedor, ou os filhos de um grupo perdedor, continuam em execução sob sua
+política de encerramento do pai. Uma espera de sinal perdedora continua aberta:
+o próximo `AwaitSignal` desse nome recebe a próxima entrada do sinal. Uma
+condição perdedora não é avaliada de novo. `CancelLosers` funciona apenas para
+uma seleção de atividade e temporizador. A partir da versão 1.6.0, o workflow
+pode ter handlers de atualização, exceto em uma seleção com um membro de
+condição. Uma seleção de atividade e temporizador que está aguardando quando a
+execução recebe [cancelamento cooperativo](#cancellation) devolve o
+`*workflow.CancellationError`. Uma seleção com um membro filho, grupo, sinal ou
+condição não pode receber cancelamento.
 
 ## Atividades {#activities}
 
@@ -1562,7 +1597,7 @@ teste paralelo o seu próprio `Registry`.
 
 ## Teste com um servidor de desenvolvimento {#testing}
 
-O módulo `workflowtest` (`v1.14.0`) inicia, para cada teste, um servidor de
+O módulo `workflowtest` (`v1.15.0`) inicia, para cada teste, um servidor de
 desenvolvimento `dw` isolado, com uma porta de loopback livre, seus próprios
 dados SQLite e um token novo. No primeiro uso, ele baixa e verifica a CLI 2.26.0
 fixada, cujo servidor incorpora o Native Server 3.62.0:

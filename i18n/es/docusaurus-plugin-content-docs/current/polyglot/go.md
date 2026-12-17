@@ -58,7 +58,7 @@ independientes tienen sus propias versiones:
 
 | Módulo | Última versión | Contenido |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.14.0` | Inicia un servidor de desarrollo aislado para las pruebas. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.15.0` | Inicia un servidor de desarrollo aislado para las pruebas. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Un llavero XChaCha20-Poly1305 para `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapta un medidor de OpenTelemetry a `metrics.Recorder` y crea spans de tareas e intentos. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | El analizador de vet `workflowcheck` para código de workflow no seguro para la reproducción. |
@@ -349,17 +349,50 @@ resultado.
 - una actividad y un temporizador, que requiere Native Server 3.49.0 o
   posterior (`activity_timer_selection`);
 - un workflow hijo y una señal, desde la versión 1.11.0;
-- dos señales con nombres distintos, desde la versión 1.11.0.
+- dos señales con nombres distintos, desde la versión 1.11.0;
+- un workflow hijo o un grupo de hijos y una condición, desde la versión 1.12.0;
+- un grupo de hijos y una señal, desde la versión 1.12.0.
+
+`workflow.PrepareCondition(options, predicate)` devuelve un future de
+condición. Su `Get` funciona como `AwaitCondition`: true cuando se cumple el
+predicado, false cuando el tiempo de espera vence antes. En una selección, una
+señal que deja el predicado en false reabre la misma espera con el resto de su
+tiempo de espera, y un predicado que ya es true gana de inmediato.
+`workflow.PrepareChildGroup(futures...)` agrupa futures de workflows hijos en
+un solo miembro. Gana cuando se completa su último hijo, o en el primer fallo
+de un hijo, y su `Get` devuelve los resultados en orden.
+
+```go
+approval, err := workflow.PrepareCondition(workflow.ConditionOptions{Timeout: time.Hour}, func() bool { return state.approved })
+if err != nil {
+	return "", err
+}
+first, err := workflow.PrepareChildWorkflow(Review, ReviewInput{Reviewer: "a"})
+if err != nil {
+	return "", err
+}
+second, err := workflow.PrepareChildWorkflow(Review, ReviewInput{Reviewer: "b"})
+if err != nil {
+	return "", err
+}
+reviews, err := workflow.PrepareChildGroup(first, second)
+if err != nil {
+	return "", err
+}
+selection, err := workflow.Select(ctx, approval, reviews)
+```
 
 Las demás combinaciones devuelven un error antes de que se inicie nada. Un
-hijo perdedor sigue ejecutándose bajo su política de cierre del padre. Una
-espera de señal perdedora sigue abierta: el siguiente `AwaitSignal` de ese
-nombre recibe la siguiente entrada de la señal. Desde la versión 1.6.0, el
-workflow puede tener manejadores de actualizaciones. Una selección de
-actividad y temporizador que está esperando cuando la ejecución recibe una
-[cancelación cooperativa](#cancellation) devuelve el
-`*workflow.CancellationError`. Una selección con un hijo o una señal no puede
-recibir cancelación.
+hijo perdedor, o los hijos de un grupo perdedor, siguen ejecutándose bajo su
+política de cierre del padre. Una espera de señal perdedora sigue abierta: el
+siguiente `AwaitSignal` de ese nombre recibe la siguiente entrada de la señal.
+Una condición perdedora no se vuelve a evaluar. `CancelLosers` solo funciona
+con una selección de actividad y temporizador. Desde la versión 1.6.0, el
+workflow puede tener manejadores de actualizaciones, salvo en una selección con
+un miembro de condición. Una selección de actividad y temporizador que está
+esperando cuando la ejecución recibe una [cancelación cooperativa](#cancellation)
+devuelve el `*workflow.CancellationError`. Una selección con un miembro hijo,
+grupo, señal o condición no puede recibir cancelación.
 
 ## Actividades {#activities}
 
@@ -1579,7 +1612,7 @@ propio `Registry`.
 
 ## Pruebas con un servidor de desarrollo {#testing}
 
-El módulo `workflowtest` (`v1.14.0`) inicia para cada prueba un servidor de
+El módulo `workflowtest` (`v1.15.0`) inicia para cada prueba un servidor de
 desarrollo `dw` aislado, con un puerto de loopback libre, sus propios datos
 SQLite y un token nuevo. En el primer uso descarga y verifica la CLI 2.26.0
 fijada, cuyo servidor incluye Native Server 3.62.0:

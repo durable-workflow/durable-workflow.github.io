@@ -47,7 +47,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 
 | 模块 | 最新版本 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.14.0` | 为测试启动隔离的开发服务器。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.15.0` | 为测试启动隔离的开发服务器。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | 为 `payload.Codec` 提供基于 XChaCha20-Poly1305 的密钥环。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | 将 OpenTelemetry meter 适配为 `metrics.Recorder`，并创建任务和尝试 span。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | `workflowcheck` vet 分析器，用于发现不可安全重放的工作流代码。 |
@@ -267,9 +267,33 @@ return charge.Get(ctx)
 
 - 一个活动和一个定时器，需要 Native Server 3.49.0 或更高版本（`activity_timer_selection`）；
 - 一个子工作流和一个信号，自 1.11.0 版本起；
-- 两个名称不同的信号，自 1.11.0 版本起。
+- 两个名称不同的信号，自 1.11.0 版本起；
+- 一个子工作流或一个子工作流组和一个条件，自 1.12.0 版本起；
+- 一个子工作流组和一个信号，自 1.12.0 版本起。
 
-其他组合会在任何操作启动之前返回错误。落败的子工作流按其父级关闭策略继续运行。落败的信号等待保持打开：下一次同名的 `AwaitSignal` 会收到该信号的下一个输入。从 1.6.0 版本起，工作流可以有更新处理器。如果活动和定时器的选择在运行收到[协作式取消](#cancellation)时仍在等待，它会返回 `*workflow.CancellationError`。包含子工作流或信号成员的选择无法接收取消。
+`workflow.PrepareCondition(options, predicate)` 返回一个条件 future。它的 `Get` 与 `AwaitCondition` 一样：谓词成立时返回 true，超时先到期时返回 false。在选择中，使谓词仍为 false 的信号会以剩余的超时时间重新打开同一个等待，而已经为 true 的谓词会立即胜出。`workflow.PrepareChildGroup(futures...)` 把子工作流 future 组合成一个成员。它在最后一个子工作流完成时胜出，或在第一个子工作流失败时胜出，其 `Get` 按顺序返回结果。
+
+```go
+approval, err := workflow.PrepareCondition(workflow.ConditionOptions{Timeout: time.Hour}, func() bool { return state.approved })
+if err != nil {
+	return "", err
+}
+first, err := workflow.PrepareChildWorkflow(Review, ReviewInput{Reviewer: "a"})
+if err != nil {
+	return "", err
+}
+second, err := workflow.PrepareChildWorkflow(Review, ReviewInput{Reviewer: "b"})
+if err != nil {
+	return "", err
+}
+reviews, err := workflow.PrepareChildGroup(first, second)
+if err != nil {
+	return "", err
+}
+selection, err := workflow.Select(ctx, approval, reviews)
+```
+
+其他组合会在任何操作启动之前返回错误。落败的子工作流，或落败组中的子工作流，按其父级关闭策略继续运行。落败的信号等待保持打开：下一次同名的 `AwaitSignal` 会收到该信号的下一个输入。落败的条件不会再次求值。`CancelLosers` 仅适用于活动和定时器的选择。从 1.6.0 版本起，工作流可以有更新处理器，但包含条件成员的选择除外。如果活动和定时器的选择在运行收到[协作式取消](#cancellation)时仍在等待，它会返回 `*workflow.CancellationError`。包含子工作流、组、信号或条件成员的选择无法接收取消。
 
 ## 活动 {#activities}
 
@@ -1023,7 +1047,7 @@ if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
 
 ## 使用开发服务器测试 {#testing}
 
-`workflowtest` 模块（`v1.14.0`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.26.0，其服务器内嵌 Native Server 3.62.0：
+`workflowtest` 模块（`v1.15.0`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.26.0，其服务器内嵌 Native Server 3.62.0：
 
 ```go
 server := workflowtest.StartDevServer(t)
