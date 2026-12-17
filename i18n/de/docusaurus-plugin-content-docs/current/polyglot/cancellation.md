@@ -118,8 +118,9 @@ Bereiche benötigen einen kooperativen Worker und einen Server, der
   Bereiche.
 - Eine Aktivität in einem Bereich kann `Abandon` nicht verwenden. Signal- und
   Bedingungswartezustände treten einem Bereich ab Native 3.63.0 in Go 1.14.0
-  bei. Die SDKs für PHP, Python und Rust lehnen sie im Workflow-Code weiterhin
-  ab, bevor etwas gesendet wird. Starten Sie diese Wartezustände daher außerhalb
+  bei, und Bedingungswartezustände tun es in Python 2.51.0, das keinen eigenen
+  Signal-Wartezustand hat. Die SDKs für PHP und Rust lehnen sie im
+  Workflow-Code weiterhin ab, bevor etwas gesendet wird. Starten Sie diese Wartezustände daher außerhalb
   des Bereichs. Go 1.13.0 führt außerdem lokale Aktivitäten in einem Bereich
   aus, auf dem vorbereiteten Pfad von Native. Jedes SDK dokumentiert seine
   eigene Unterstützung.
@@ -137,8 +138,9 @@ Jedes SDK dokumentiert seine eigenen Grenzen. In Go laufen die Mitglieder
 eines Bereichs nacheinander, und `Parallel`, `All` und `Select` werden
 innerhalb eines Bereichs abgelehnt. In Python paart eine Auswahl innerhalb
 eines Bereichs eine Aktivität mit einem Timer oder einen Kind-Workflow mit
-einem Signal- oder Bedingungswartezustand, der vor dem Öffnen des Bereichs
-erzeugt wurde, und das Handle eines Auswahlmitglieds erhält den Abbruch nicht.
+einem Bedingungswartezustand. Vor Native 3.63.0 muss dieser Wartezustand vor
+dem Öffnen des Bereichs erzeugt werden, und das Handle eines Auswahlmitglieds
+erhält den Abbruch nicht.
 Siehe den [Go-Leitfaden](/docs/polyglot/go#cancellation-scopes), die
 SDK-Websites für [PHP](https://php.durable-workflow.com/),
 [Python](https://python.durable-workflow.com/) und

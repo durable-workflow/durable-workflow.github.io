@@ -119,8 +119,9 @@ registra.
   nenhum.
 - Uma atividade dentro de um escopo não pode usar `Abandon`. Esperas de sinal e
   de condição entram em um escopo no Native 3.63.0 e posteriores com o Go
-  1.14.0. Os SDKs de PHP, Python e Rust ainda as recusam no código do workflow
-  antes de enviar qualquer coisa, então inicie essas esperas fora do escopo. O
+  1.14.0, e as esperas de condição entram com o Python 2.51.0, que não tem
+  uma espera de sinal própria. Os SDKs de PHP e Rust ainda as recusam no código
+  do workflow antes de enviar qualquer coisa, então inicie essas esperas fora do escopo. O
   Go 1.13.0 também executa atividades locais em um escopo, pelo caminho
   preparado do Native. Cada SDK documenta seu próprio suporte.
 - Em Go, um handler de atualização pode cancelar o escopo em que o workflow
@@ -137,9 +138,9 @@ atualizado.
 Cada SDK documenta seus próprios limites. Em Go, os membros de um escopo são
 executados um de cada vez, e `Parallel`, `All` e `Select` são recusados dentro
 de um escopo. Em Python, uma seleção dentro de um escopo combina uma atividade
-com um temporizador, ou um workflow filho com uma espera de sinal ou de
-condição feita antes de o escopo ser aberto, e o handle de um membro da seleção
-não recebe o cancelamento. Consulte o
+com um temporizador, ou um workflow filho com uma espera de condição. Antes
+do Native 3.63.0, essa espera precisa ser feita antes de o escopo ser aberto, e
+o handle de um membro da seleção não recebe o cancelamento. Consulte o
 [guia de Go](/docs/polyglot/go#cancellation-scopes), os sites dos SDKs
 [PHP](https://php.durable-workflow.com/),
 [Python](https://python.durable-workflow.com/) e

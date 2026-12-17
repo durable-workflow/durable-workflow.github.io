@@ -108,7 +108,8 @@ and later. The SDKs read the capability when the worker registers.
   cancellation is requested, no new scope opens. Scopes belong to one run: a
   continued run starts with none.
 - A scoped activity can't use `Abandon`. Signal and condition waits join a
-  scope on Native 3.63.0 and later in Go 1.14.0. The PHP, Python and Rust SDKs
+  scope on Native 3.63.0 and later in Go 1.14.0, and condition waits do in
+  Python 2.51.0, which has no separate signal wait. The PHP and Rust SDKs
   still refuse them in workflow code before anything is sent, so start those
   waits outside the scope. Go 1.13.0 also runs local activities in a scope, on
   Native's prepared path. Each SDK documents its own support.
@@ -124,8 +125,9 @@ task instead, so the run continues once the Server is upgraded.
 Each SDK documents its own limits. In Go, a scope's members run one at a
 time, and `Parallel`, `All` and `Select` are refused inside a scope. In
 Python, a selection inside a scope pairs an activity with a timer, or a child
-workflow with a signal or condition wait made before the scope opened, and a
-selection member's handle doesn't receive the cancellation. See the
+workflow with a condition wait. Before Native 3.63.0, that wait must be made
+before the scope opened, and a selection member's handle doesn't receive the
+cancellation. See the
 [Go guide](/docs/polyglot/go#cancellation-scopes), the
 [PHP](https://php.durable-workflow.com/),
 [Python](https://python.durable-workflow.com/) and
