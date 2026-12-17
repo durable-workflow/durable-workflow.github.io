@@ -1,9 +1,10 @@
 ---
 title: Workflow Streams
-description: Створення й читання стійких вихідних потоків окремого run через SDK PHP, Python і Rust.
+description: Створення й читання стійких вихідних потоків окремого run через SDK Go, PHP, Python і Rust.
 tags:
   - service-mode
   - workflow-streams
+  - go
   - php
   - python
   - rust
@@ -12,7 +13,7 @@ tags:
 # Workflow Streams {#workflow-streams}
 
 Workflow Streams — іменовані журнали виводу окремого run, якими володіє
-Durable Workflow Server. PHP, Python і Rust мають типізовані операції
+Durable Workflow Server. Go, PHP, Python і Rust мають типізовані операції
 списку, опису, підписки, додавання, закриття та помилки, тому застосунки
 не мають складати запити HTTP самостійно. Runtime оголошує
 `durable-workflow.v2.workflow-streams.contract@1`.
@@ -27,12 +28,23 @@ Durable Workflow Server. PHP, Python і Rust мають типізовані о�
 
 ## Створення елементів із коду workflow {#emit-from-workflow-code}
 
-Три SDK створюють елементи через ту саму детерміновану межу команди:
+Чотири SDK створюють елементи через ту саму детерміновану межу команди:
 `record_side_effect.workflow_stream`. Кожен SDK утворює ключ ідемпотентності
 елемента зі стійкої ідентичності команди workflow завдання, порядкового
 номера команди потоку та індексу пакета. Server разом фіксує зміну потоку
 й записаний side effect. Replay читає цей side effect і не може створити
 другий стійкий елемент для того самого логічного додавання.
+
+Go (від версії 1.11.0, на Native Server 3.62.0 або новішому):
+
+```go
+if err := workflow.AppendStream(ctx, "progress", workflow.StreamItem{Payload: map[string]any{"percent": int64(50)}}); err != nil {
+	return "", err
+}
+if err := workflow.CloseStream(ctx, "progress", 0); err != nil {
+	return "", err
+}
+```
 
 PHP:
 
@@ -71,12 +83,14 @@ ctx.close_workflow_stream("progress", None)?;
 ## Підписка й відновлення {#subscribe-and-resume}
 
 Підписка читає обмежену сторінку, за потреби очікуючи нові елементи
-до 60 секунд. PHP приймає callback скасування між обмеженими опитуваннями.
+до 60 секунд. Скасування `context.Context` читання Go скасовує його запит.
+PHP приймає callback скасування між обмеженими опитуваннями.
 Python приймає звичайне скасування завдання або `asyncio.Event`, що
 скасовує активне опитування. Відкидання future підписки Rust скасовує запит.
 
 | SDK | Операція сторінки | Значення відновлення | Типізована ітерація |
 | --- | --- | --- | --- |
+| Go | `handle.Read(ctx, from, options)` | `WorkflowStreamPage.NextOffset` | Повторювати `Read` до `Terminal`. |
 | PHP | `subscribeWorkflowStream(...)` | `WorkflowStreamPage::$nextOffset` | `iterateWorkflowStream(...)` |
 | Python | `await subscribe_workflow_stream(...)` | `WorkflowStreamPage.next_offset` | `iter_workflow_stream(...)` |
 | Rust | `subscribe_workflow_stream(...).await` | `WorkflowStreamPage::next_offset` | Повторювати future обмеженої сторінки до `terminal`. |
@@ -94,6 +108,7 @@ Python приймає звичайне скасування завдання а�
 
 | SDK | Поведінка зовнішніх посилань |
 | --- | --- |
+| Go | Додає й повертає непрозорий `PayloadReference`. Завантаження та отримання зі сховища залишаються відповідальністю застосунку. |
 | PHP | Додає й повертає непрозорий `payload_reference`. Завантаження та отримання зі сховища залишаються відповідальністю застосунку. |
 | Python | Використовує налаштований драйвер зовнішнього сховища для завантаження, перевірки цілісності, кешування, отримання й декодування зовнішнього конверта Avro. Без драйвера клієнти можуть додавати або переглядати непрозорий `payload_reference`. |
 | Rust | Додає й повертає непрозоре посилання та його метадані. Поточний Rust SDK не заявляє драйвер зовнішнього сховища. |

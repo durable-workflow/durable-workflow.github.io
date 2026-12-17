@@ -48,7 +48,7 @@ vergleichen. Diese Seite beschreibt nur, was das Go SDK heute unterstützt.
 | `go.durable-workflow.com/sdk/workflow` | Replay-sichere Workflow-Operationen, Futures, parallele Gruppen, Auswahl und `workflow.Context`. |
 | `go.durable-workflow.com/sdk/worker` | Die Registry, der verwaltete `Worker`, Hilfsfunktionen für Aktivitäten, der Offline-Replayer und der In-Process-Testrunner. |
 | `go.durable-workflow.com/sdk/worker/interop` | Experimentelle Adapter, die von einem anderen SDK aufgezeichnete Historien wiedergeben. |
-| `go.durable-workflow.com/sdk/client` | Ausführungen starten und auswählen, sie beschreiben sowie Signale, Abfragen, Updates, Abbruch und Terminierung senden. Der Client importiert keinen Worker-Code. |
+| `go.durable-workflow.com/sdk/client` | Ausführungen starten und auswählen, sie beschreiben Signale, Abfragen, Updates, Abbruch und Terminierung senden sowie Workflow-Streams lesen und schreiben. Der Client importiert keinen Worker-Code. |
 | `go.durable-workflow.com/sdk/payload` | `Codec` und das Interface `Protector` für den Nutzlastschutz. |
 | `go.durable-workflow.com/sdk/avro` | Der gemeinsame Avro-`Value`-Codec und seine Zuordnung zu Go-Werten. |
 | `go.durable-workflow.com/sdk/metrics` | Das Interface `Recorder`, `NoopRecorder` und die gemeinsamen Metriknamen. |
@@ -59,7 +59,7 @@ Module haben eigene Versionen:
 
 | Modul | Neueste Version | Inhalt |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.13.0` | Startet für Tests einen isolierten Entwicklungsserver. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.14.0` | Startet für Tests einen isolierten Entwicklungsserver. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Ein XChaCha20-Poly1305-Schlüsselring für `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Passt einen OpenTelemetry-Meter an `metrics.Recorder` an und erzeugt Spans für Tasks und Versuche. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Der Vet-Analyzer `workflowcheck` für nicht Replay-sicheren Workflow-Code. |
@@ -83,7 +83,7 @@ Installieren Sie das veröffentlichte Release in Ihrem Go-Modul:
 
 Sie benötigen Go 1.26 oder 1.27, `curl` und die
 [Durable Workflow CLI](./cli.mdx), die den Entwicklungsserver bereitstellt. Verwenden Sie für dieses Beispiel
-CLI 2.25.0. Starten Sie den Server in einem Terminal mit einer privaten Token-Datei:
+CLI 2.26.0. Starten Sie den Server in einem Terminal mit einer privaten Token-Datei:
 
 ```sh
 workdir=$(mktemp -d)
@@ -172,6 +172,7 @@ Eingabe-Struct entgegennimmt. Dauerhafte Operationen sind Funktionen im Paket
 | `workflow.DeprecatePatch(ctx, changeID)` | Behält den Versionsmarker an einer Patch-Stelle, nachdem der alte Zweig entfernt wurde. |
 | `workflow.ContinueAsNew(ctx, input)` | Schließt die Ausführung und startet eine neue Ausführung desselben Workflows in derselben Queue. |
 | `workflow.Parallel`, `workflow.All`, `workflow.Select` | Führen eine Gruppe dauerhafter Wartestellen gemeinsam aus. Siehe [Parallele Gruppen und Futures](#parallel-groups) und [Auswahl des ersten Abschlusses](#selection). |
+| `workflow.AppendStream`, `workflow.CloseStream`, `workflow.FailStream` | Geben Ausgaben in die benannten Ausgabestreams der Ausführung aus. Siehe [Workflow-Streams](#workflow-streams). |
 | `ctx.Now()` | Gibt die beim Replay reproduzierte Workflow-Zeit zurück. |
 | `ctx.Logger()` | Gibt den `*slog.Logger` des Workers mit der Identität von Ausführung und Task zurück. Er verwirft Einträge, während die Historie wiedergegeben wird. |
 | `workflow.WithValue(ctx, key, value)` | Hängt einen workflowbezogenen Wert an, den Signal-, Update- und Abfrage-Handler lesen können. |
@@ -257,11 +258,17 @@ results, err := workflow.Parallel(ctx,
 )
 ```
 
-Jeder Zweig darf eine Aktivität aufrufen, einmal schlafen, auf eine Bedingung
-warten oder sofort zurückkehren, und alle Wartestellen einer Gruppe müssen von
-derselben Art sein. Wiederholungen von Aktivitäten bleiben innerhalb der
-Gruppe. Ein endgültiger Aktivitätsfehler gibt den ersten aufgezeichneten
-`*dw.ActivityError` zurück, ohne die anderen Zweige fortzusetzen.
+Jeder Zweig darf eine Aktivität aufrufen, einen Kind-Workflow aufrufen, einmal
+schlafen, auf eine Bedingung warten, `workflow.Parallel` einmal aufrufen, um
+eine Gruppe zu verschachteln, oder sofort zurückkehren. Eine Gruppe darf
+Aktivitäten, Kind-Workflows und Timer mischen, aber Bedingungswartestellen
+können nicht mit ihnen in einer Gruppe stehen. Die Wartestellen einer
+verschachtelten Gruppe schließen sich der umgebenden Gruppe an, und ihre
+Ergebnisse gehen an den Zweig zurück, der sie aufgerufen hat. Wiederholungen
+von Aktivitäten bleiben innerhalb der Gruppe. Der erste aufgezeichnete
+endgültige Aktivitäts- oder Kind-Fehler, ein `*dw.ActivityError` oder ein
+`*dw.ChildWorkflowError`, wird sofort zurückgegeben, ohne die anderen Zweige
+fortzusetzen.
 
 Ein `*workflow.Future[T]` ist eine dauerhafte Operation, die in der aktuellen
 Workflow-Ausführung vorbereitet wird:
@@ -269,14 +276,21 @@ Workflow-Ausführung vorbereitet wird:
 - `workflow.PrepareActivity(ref, input)` und
   `workflow.PrepareActivityWithOptions(ref, input, options)` halten einen
   Aktivitätsaufruf als Momentaufnahme fest.
+- `workflow.PrepareChildWorkflow(ref, input)` und
+  `workflow.PrepareChildWorkflowWithOptions(ref, input, options)` halten einen
+  Kind-Workflow-Aufruf als Momentaufnahme fest. Das erste `Get`, `All` oder
+  `Select` startet das Kind.
 - `workflow.PrepareTimer(duration)` bereitet einen dauerhaften Timer nach
   denselben Regeln wie `Sleep` vor.
+- `workflow.PrepareSignal(ref)` bereitet für `Select` das Warten auf die
+  nächste Eingabe eines Signals vor. Sein `Get` wartet wie `AwaitSignal`.
 - `future.Get(ctx)` startet die Operation und wartet auf sie. Spätere Aufrufe
   geben dasselbe Ergebnis oder denselben Fehler zurück.
 - `workflow.All(ctx, futures...)` startet die ausstehenden Futures als eine
   Gruppe und gibt ihre Ergebnisse in Eingabereihenfolge zurück. Die Futures
-  müssen alle Aktivitäten oder alle Timer sein. Ein endgültiger Fehler beendet
-  die Gruppe und bleibt an jedem Future erhalten.
+  dürfen Aktivitäten, Kind-Workflows und Timer mischen, mit denselben Regeln
+  wie bei `workflow.Parallel`. Ein endgültiger Fehler beendet die Gruppe und
+  bleibt an jedem Future erhalten.
 
 ```go
 first, err := workflow.PrepareActivity(ChargeCard, ChargeInput{OrderID: "1042"})
@@ -290,14 +304,17 @@ if err != nil {
 charges, err := workflow.All(ctx, first, second)
 ```
 
-Gruppen können keine Kind-Workflows enthalten, keine Arten mischen und nicht
-verschachtelt werden. Ab Version 1.6.0 kann ein Workflow mit
-[Update-Handlern](#updates) Gruppen von Aktivitäten oder Timern verwenden. Eine
-Gruppe von Bedingungswartestellen kann weiterhin nicht in einem Workflow mit
-Update-Handlern verwendet werden. Empfängt eine Gruppe von Aktivitäten oder Timern
-einen [kooperativen Abbruch](#cancellation), gibt sie den
-`*workflow.CancellationError` zurück. Eine Gruppe von Bedingungswartestellen
-kann keinen Abbruch empfangen.
+Ab Version 1.11.0 können Gruppen Kind-Workflows enthalten, Aktivitäten,
+Kind-Workflows und Timer mischen und verschachtelt werden. Ein gruppiertes Kind
+nimmt keine explizite Abbruchrichtlinie entgegen. Ab Version 1.6.0 kann ein
+Workflow mit [Update-Handlern](#updates) Gruppen von Aktivitäten, Kind-Workflows
+oder Timern verwenden; ein Update läuft an der Gruppe, bevor die Zweige
+fortgesetzt werden. Eine Gruppe von Bedingungswartestellen kann weiterhin nicht
+in einem Workflow mit Update-Handlern verwendet werden. Empfängt eine Gruppe von
+Aktivitäten oder Timern einen [kooperativen Abbruch](#cancellation), gibt sie
+den `*workflow.CancellationError` zurück. Eine Gruppe von
+Bedingungswartestellen oder eine Gruppe mit einem Kind-Workflow kann keinen
+Abbruch empfangen.
 
 ## Auswahl des ersten Abschlusses {#selection}
 
@@ -334,12 +351,22 @@ sind; ein bereits abgeschlossener Verlierer behält sein Ergebnis. `Select`
 nimmt `workflow.Awaitable`-Werte entgegen, die nur `*workflow.Future`
 implementiert, sodass ein Aufruf verschiedene Ergebnistypen mischen kann.
 
-`Select` akzeptiert ein Aktivitäts-Future gefolgt von einem Timer-Future;
-andere Kombinationen geben einen Fehler zurück, bevor etwas startet. Es
-erfordert Native Server 3.49.0 oder neuer, der `activity_timer_selection`
-anbietet. Ab Version 1.6.0 darf der Workflow Update-Handler haben. Eine
-Auswahl, die noch wartet, wenn die Ausführung einen [kooperativen Abbruch](#cancellation)
-empfängt, gibt den `*workflow.CancellationError` zurück.
+`Select` nimmt zwei Futures in beliebiger Reihenfolge aus diesen Paaren
+entgegen:
+
+- eine Aktivität und ein Timer, was Native Server 3.49.0 oder neuer erfordert
+  (`activity_timer_selection`);
+- ein Kind-Workflow und ein Signal, ab Version 1.11.0;
+- zwei Signale mit unterschiedlichen Namen, ab Version 1.11.0.
+
+Andere Kombinationen geben einen Fehler zurück, bevor etwas startet. Ein
+unterlegenes Kind läuft unter seiner Parent-Close-Richtlinie weiter. Eine
+unterlegene Signal-Wartestelle bleibt offen: Das nächste `AwaitSignal` dieses
+Namens erhält die nächste Eingabe des Signals. Ab Version 1.6.0 darf der
+Workflow Update-Handler haben. Eine Auswahl aus Aktivität und Timer, die noch
+wartet, wenn die Ausführung einen [kooperativen Abbruch](#cancellation)
+empfängt, gibt den `*workflow.CancellationError` zurück. Eine Auswahl mit einem
+Kind- oder Signal-Mitglied kann keinen Abbruch empfangen.
 
 ## Aktivitäten {#activities}
 
@@ -442,8 +469,9 @@ vor.
   lokale Aktivitäten wiederholbar.
 - Die Registrierung schlägt mit `local_activities_unavailable` fehl, wenn ein
   Server keine lokalen Aktivitäten ankündigt.
-- Ein Worker mit einem Payload-`Protector`, ein Cancellation-Scope und ein
-  `workflow.Parallel`-Zweig lehnen lokale Aktivitäten ab.
+- Ein Worker mit einem Payload-`Protector`, ein Cancellation-Scope, ein
+  `workflow.Parallel`-Zweig und ein `workflow.Select` lehnen lokale Aktivitäten
+  ab.
 
 ## Einen Worker registrieren und ausführen {#worker}
 
@@ -1100,6 +1128,72 @@ identifiziert den Befehl des Servers. Der Grund ist optional und darf bis zu
 `*client.Error` abgelehnt, dessen `Code` `run_not_active` lautet, eine nicht
 mehr aktuelle Ausführung mit `historical_run_command_rejected`.
 
+## Workflow-Streams {#workflow-streams}
+
+Ein Workflow-Stream ist ein benanntes, laufgebundenes Ausgabeprotokoll, das der
+Server führt. Ab Version 1.11.0 gibt Workflow-Code Elemente an einen Stream
+aus, und Clients lesen ihn. [Workflow-Streams](/docs/polyglot/workflow-streams/)
+beschreibt das Modell für jedes SDK.
+
+```go
+// In the workflow:
+if err := workflow.AppendStream(ctx, "progress", workflow.StreamItem{Payload: map[string]any{"percent": int64(50)}}); err != nil {
+	return "", err
+}
+if err := workflow.CloseStream(ctx, "progress", 0); err != nil {
+	return "", err
+}
+```
+
+Das erste Anhängen öffnet den Stream. Jede Ausgabe wird wie bei `SideEffect`
+mit der Workflow-Aufgabe aufgezeichnet, und das Replay gibt sie nicht erneut
+aus. Idempotenzschlüssel von Elementen leiten sich aus der Befehlsidentität
+der Aufgabe und der Position der Ausgabe ab, sodass eine wiederholte Aufgabe
+ihre Offsets behält. Eine Ausgabe wartet nicht und lässt `ctx.Now()` nicht
+voranschreiten. `workflow.AppendStreamWithOptions` setzt eine Rückstaugrenze,
+und `workflow.FailStream` beendet den Stream mit einem Grund, den Leser sehen.
+Ein geschlossener Stream bleibt für seine Aufbewahrungsdauer erhalten: Null
+behält den Standard des Servers von einer Stunde, und der Höchstwert beträgt
+30 Tage.
+
+Die Ausgabe erfordert einen Server, der `workflow_stream_directives` ankündigt,
+also Native Server 3.62.0 oder neuer. Frühere Server verwarfen die Ausgabe,
+daher lässt der Worker auf ihnen die Workflow-Aufgabe mit
+`workflow_stream_directives_unavailable` fehlschlagen.
+
+Auf der Client-Seite gibt `sdk.WorkflowStream(workflowID, runID, name)` ein
+Handle zurück, ohne eine Anfrage zu stellen, und `sdk.ListWorkflowStreams`
+listet die Streams einer Ausführung auf:
+
+```go
+progress, err := sdk.WorkflowStream(handle.WorkflowID, handle.RunID, "progress")
+if err != nil {
+	return err
+}
+page, err := progress.Read(ctx, offset, client.WorkflowStreamReadOptions{Wait: 30 * time.Second})
+if err != nil {
+	return err
+}
+for _, item := range page.Items {
+	var update map[string]any
+	if err := item.Decode(&update); err != nil {
+		return err
+	}
+	// apply the update
+}
+offset = page.NextOffset // store it once the page's effects are durable
+```
+
+`Read` gibt Elemente ab einem inklusiven Offset zurück und fragt mit `Wait`
+bis zu 60 Sekunden lang per Long-Polling nach neuen. Das Abbrechen von `ctx`
+bricht die Abfrage ab. `page.Terminal` meldet, dass der Stream beendet wurde
+und der Lesevorgang sein Ende erreicht hat. Ein Handle kann den Stream auch mit
+`Describe`, `Append`, `Close` und `Fail` bearbeiten. Ein Client-Anhängen ist
+ein externer Erzeuger: Geben Sie seinen Elementen stabile Idempotenzschlüssel,
+damit ein wiederholtes Anhängen ihre ersten Offsets behält. Die
+`PayloadReference` eines Elements ist eine externe Referenz, die das SDK
+durchreicht, ohne sie zu öffnen.
+
 ## Saga-Kompensation {#saga-compensation}
 
 `workflow.Saga` macht abgeschlossene Schritte rückgängig, wenn ein späterer
@@ -1504,17 +1598,18 @@ if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
 `run.Result` ist das typisierte Ergebnis. Gibt der Workflow einen Fehler
 zurück, gibt der Aufruf ihn zusammen mit der Historie der fehlgeschlagenen
 Ausführung zurück. Unterstützt werden erfolgreiche Aktivitäten mit
-Standardoptionen und aufeinanderfolgende Timer. Ein fehlendes Fake, ein
-fehlschlagendes Fake oder ein anderer Befehl gibt einen Fehler mit der bis
-dahin aufgezeichneten Historie zurück. Geben Sie jedem parallelen Test eine
-eigene `Registry`.
+Standardoptionen, erfolgreiche lokale Aktivitäten und aufeinanderfolgende
+Timer. Das Fake einer lokalen Aktivität läuft einmal, und die Historie zeichnet
+sie so auf, wie Native es tut. Ein fehlendes Fake, ein fehlschlagendes Fake
+oder ein anderer Befehl gibt einen Fehler mit der bis dahin aufgezeichneten
+Historie zurück. Geben Sie jedem parallelen Test eine eigene `Registry`.
 
 ## Mit einem Entwicklungsserver testen {#testing}
 
-Das Modul `workflowtest` (`v1.13.0`) startet für jeden Test einen isolierten
+Das Modul `workflowtest` (`v1.14.0`) startet für jeden Test einen isolierten
 `dw`-Entwicklungsserver mit einem freien Loopback-Port, eigenen SQLite-Daten
 und einem neuen Token. Beim ersten Einsatz lädt es die fest vorgegebene
-CLI 2.25.0 herunter und prüft sie; deren Server enthält Native Server 3.61.0:
+CLI 2.26.0 herunter und prüft sie; deren Server enthält Native Server 3.62.0:
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -1569,17 +1664,16 @@ listet jede Änderung seit v0.33 auf.
 
 ## Noch nicht unterstützt {#not-yet-supported}
 
-Version 1.10.0 bietet noch nicht:
+Version 1.11.0 bietet noch nicht:
 
-- parallele Gruppen von Kind-Workflows sowie gemischte oder verschachtelte
-  Gruppen. `workflow.Parallel` gruppiert Aktivitäten, Timer oder
-  Bedingungswartestellen jeweils einer Art, und `workflow.All` gruppiert
-  vorbereitete Aktivitäten oder vorbereitete Timer.
-- die Auswahl des ersten Abschlusses, außer für ein Aktivitäts-Future gegen
-  ein Timer-Future in `workflow.Select`
-- Gruppen von Bedingungswartestellen in einem Workflow mit Update-Handlern
+- die Auswahl des ersten Abschlusses über mehr als zwei Futures oder über
+  andere Paare, als `workflow.Select` aufführt
+- Bedingungswartestellen in einer Gruppe mit anderen Arten oder Gruppen von
+  Bedingungswartestellen in einem Workflow mit Update-Handlern
+- Abbruchzustellung an eine Gruppe mit einem Kind-Workflow oder an eine
+  Auswahl mit einem Kind- oder Signal-Mitglied
 - Service-Operationen über Namespaces hinweg
-- Workflow-Streams, Worker-Sitzungen und Sticky-Ausführung
+- Worker-Sitzungen und Sticky-Ausführung
 
 Jede dieser Funktionen wird in diesem Leitfaden beschrieben, sobald sie auf dem
 Main-Branch des SDK verfügbar ist.

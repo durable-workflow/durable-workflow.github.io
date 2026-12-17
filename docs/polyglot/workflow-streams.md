@@ -1,9 +1,10 @@
 ---
 title: Workflow Streams
-description: Produce and consume run-scoped durable output streams with the PHP, Python, and Rust SDKs.
+description: Produce and consume run-scoped durable output streams with the Go, PHP, Python, and Rust SDKs.
 tags:
   - service-mode
   - workflow-streams
+  - go
   - php
   - python
   - rust
@@ -12,7 +13,7 @@ tags:
 # Workflow Streams
 
 Workflow Streams are named, run-scoped output logs owned by Durable Workflow
-Server. PHP, Python, and Rust expose typed list, describe, subscribe, append,
+Server. Go, PHP, Python, and Rust expose typed list, describe, subscribe, append,
 close, and error operations, so applications do not need to assemble HTTP
 requests. The runtime advertises
 `durable-workflow.v2.workflow-streams.contract@1`; the
@@ -26,12 +27,23 @@ at least once: finish the page's idempotent effects, then durably checkpoint
 
 ## Emit from workflow code
 
-The three SDKs emit through the same deterministic command boundary:
+The four SDKs emit through the same deterministic command boundary:
 `record_side_effect.workflow_stream`. Each SDK derives the item idempotency key
 from the task's durable workflow command identity, the stream-command ordinal,
 and the batch index. Server commits the stream mutation and recorded side
 effect together. Replay consumes that side effect and cannot create another
 durable item for the same logical append.
+
+Go (from version 1.11.0, on Native Server 3.62.0 or later):
+
+```go
+if err := workflow.AppendStream(ctx, "progress", workflow.StreamItem{Payload: map[string]any{"percent": int64(50)}}); err != nil {
+	return "", err
+}
+if err := workflow.CloseStream(ctx, "progress", 0); err != nil {
+	return "", err
+}
+```
 
 PHP:
 
@@ -70,12 +82,14 @@ idempotency key.
 ## Subscribe and resume
 
 Subscription reads a bounded page, optionally waiting for new items for up to
-60 seconds. PHP accepts a cancellation callback between bounded polls. Python
+60 seconds. Cancelling the Go read's `context.Context` cancels its request.
+PHP accepts a cancellation callback between bounded polls. Python
 accepts normal task cancellation or an `asyncio.Event` that cancels the
 in-flight poll. Dropping Rust's subscription future cancels its request.
 
 | SDK | Page operation | Resume value | Typed iteration |
 | --- | --- | --- | --- |
+| Go | `handle.Read(ctx, from, options)` | `WorkflowStreamPage.NextOffset` | Repeat `Read` until `Terminal`. |
 | PHP | `subscribeWorkflowStream(...)` | `WorkflowStreamPage::$nextOffset` | `iterateWorkflowStream(...)` |
 | Python | `await subscribe_workflow_stream(...)` | `WorkflowStreamPage.next_offset` | `iter_workflow_stream(...)` |
 | Rust | `subscribe_workflow_stream(...).await` | `WorkflowStreamPage::next_offset` | Repeat the bounded page future until `terminal`. |
@@ -93,6 +107,7 @@ each SDK's existing storage contract rather than inventing another transport:
 
 | SDK | External reference behavior |
 | --- | --- |
+| Go | Appends and returns an opaque `PayloadReference`; storage upload and fetch remain application-owned. |
 | PHP | Appends and returns an opaque `payload_reference`; storage upload and fetch remain application-owned. |
 | Python | Uses the configured external-storage driver to upload, integrity-check, cache, fetch, and decode an external Avro envelope. Without a driver, callers can append or inspect an opaque `payload_reference`. |
 | Rust | Appends and returns an opaque reference and its metadata. The current Rust SDK does not claim an external-storage driver. |

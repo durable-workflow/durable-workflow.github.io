@@ -1,9 +1,10 @@
 ---
 title: Flux de workflow
-description: Produire et consommer des flux de sortie durables propres à une exécution avec les SDK PHP, Python et Rust.
+description: Produire et consommer des flux de sortie durables propres à une exécution avec les SDK Go, PHP, Python et Rust.
 tags:
   - service-mode
   - workflow-streams
+  - go
   - php
   - python
   - rust
@@ -12,8 +13,8 @@ tags:
 # Flux de workflow {#workflow-streams}
 
 Les Workflow Streams sont des journaux de sortie nommés, propres à une
-exécution, gérés par Durable Workflow Server. PHP, Python et Rust exposent des
-opérations typées pour lister, décrire, s'abonner, ajouter, fermer et signaler
+exécution, gérés par Durable Workflow Server. Go, PHP, Python et Rust exposent
+des opérations typées pour lister, décrire, s'abonner, ajouter, fermer et signaler
 une erreur, sans que les applications aient à composer des requêtes HTTP.
 Le runtime annonce `durable-workflow.v2.workflow-streams.contract@1`. La
 [matrice des SDK lisible par machine](/workflow-stream-capabilities.json)
@@ -28,12 +29,23 @@ nouvelle livraison des éléments.
 
 ## Émettre depuis le code du workflow {#emit-from-workflow-code}
 
-Les trois SDK émettent à travers la même frontière de commande déterministe :
+Les quatre SDK émettent à travers la même frontière de commande déterministe :
 `record_side_effect.workflow_stream`. Chaque SDK déduit la clé d'idempotence
 de l'élément de l'identité durable de commande de workflow de la tâche, du
 numéro ordinal de la commande de flux et de l'index dans le lot. Server valide
 ensemble la mutation du flux et l'effet enregistré. La relecture consomme cet
 effet et ne peut pas créer un autre élément durable pour le même ajout logique.
+
+Go (depuis la version 1.11.0, sur Native Server 3.62.0 ou ultérieur) :
+
+```go
+if err := workflow.AppendStream(ctx, "progress", workflow.StreamItem{Payload: map[string]any{"percent": int64(50)}}); err != nil {
+	return "", err
+}
+if err := workflow.CloseStream(ctx, "progress", 0); err != nil {
+	return "", err
+}
+```
 
 PHP :
 
@@ -72,13 +84,15 @@ fournir sa propre clé d'idempotence stable.
 ## S'abonner et reprendre {#subscribe-and-resume}
 
 L'abonnement lit une page bornée et peut attendre de nouveaux éléments pendant
-60 secondes au maximum. PHP accepte un callback d'annulation entre les
+60 secondes au maximum. Annuler le `context.Context` d'une lecture Go annule
+sa requête. PHP accepte un callback d'annulation entre les
 interrogations bornées. Python accepte l'annulation normale d'une tâche ou un
 `asyncio.Event` qui annule l'interrogation en cours. Abandonner la future
 d'abonnement Rust annule sa requête.
 
 | SDK | Opération de page | Valeur de reprise | Itération typée |
 | --- | --- | --- | --- |
+| Go | `handle.Read(ctx, from, options)` | `WorkflowStreamPage.NextOffset` | Répéter `Read` jusqu'à `Terminal`. |
 | PHP | `subscribeWorkflowStream(...)` | `WorkflowStreamPage::$nextOffset` | `iterateWorkflowStream(...)` |
 | Python | `await subscribe_workflow_stream(...)` | `WorkflowStreamPage.next_offset` | `iter_workflow_stream(...)` |
 | Rust | `subscribe_workflow_stream(...).await` | `WorkflowStreamPage::next_offset` | Répéter la future de page bornée jusqu'à `terminal`. |
@@ -97,6 +111,7 @@ d'introduire un nouveau transport :
 
 | SDK | Comportement des références externes |
 | --- | --- |
+| Go | Ajoute et renvoie un `PayloadReference` opaque ; le téléversement et la récupération depuis le stockage restent à la charge de l'application. |
 | PHP | Ajoute et renvoie un `payload_reference` opaque ; le téléversement et la récupération depuis le stockage restent à la charge de l'application. |
 | Python | Utilise le pilote de stockage externe configuré pour téléverser, vérifier l'intégrité, mettre en cache, récupérer et décoder une enveloppe Avro externe. Sans pilote, les appelants peuvent ajouter ou inspecter un `payload_reference` opaque. |
 | Rust | Ajoute et renvoie une référence opaque et ses métadonnées. Le SDK Rust actuel ne revendique aucun pilote de stockage externe. |
