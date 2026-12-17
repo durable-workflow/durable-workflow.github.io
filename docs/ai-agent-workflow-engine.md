@@ -26,17 +26,19 @@ is the complete **Discover -> Change -> Run -> Diagnose -> Repair** loop across
 version/capability discovery, schemas, control-plane operations, results,
 history, typed failures, worker and queue compatibility, safe mutations, and
 post-change verification. MCP is one interface alongside HTTP+JSON, CLI JSON,
-SDK clients, Waterline exports, and published protocol schemas.
+SDK clients, Waterline exports, and published protocol schemas. No first-party
+MCP server ships: the [Agent Tooling Contract](/docs/agent-tooling-contract/)
+defines the tools an application-owned MCP server should expose.
 
 ## Machine-operable loop
 
 | Stage | Public machine-readable surface | Agent decision or proof |
 | --- | --- | --- |
 | **Discover** | `GET /api/cluster/info`; [2.0 Capability Index](/docs/capabilities/); [protocol-spec catalog](/docs/platform-protocol-specs/); `dw schema:list --output=json`; version-pinned `llms-2.0.txt` and `llms-full-2.0.txt` | Select the 2.0 docs line, verify the exact artifact/protocol/codec/capability tuple, and discover supported workflow, worker, namespace, queue, and schema surfaces before acting. |
-| **Change** | Server start/signal/update routes; Go, PHP, Python, and Rust SDK clients; `dw workflow:start`, `workflow:signal`, and `workflow:update` JSON commands; MCP `list_workflows` and `start_workflow` where an app exposes them | Make a bounded code or operating change with a stable type, workflow/run identity, namespace, task queue, input envelope, and idempotency choice. |
-| **Run** | Workflow describe/result/history endpoints; SDK handles; CLI `workflow:describe`, `workflow:result`, and `workflow:history` JSON; MCP result/history tools | Observe a named status and typed result for the selected run instead of inferring success from process exit or log text. |
+| **Change** | Server start/signal/update routes; Go, PHP, Python, and Rust SDK clients; `dw workflow:start`, `workflow:signal`, and `workflow:update` JSON commands; `list_workflows` and `start_workflow` on an application-owned MCP server | Make a bounded code or operating change with a stable type, workflow/run identity, namespace, task queue, input envelope, and idempotency choice. |
+| **Run** | Workflow describe/result/history endpoints; SDK handles; CLI `workflow:describe`, `workflow:show-run`, and `workflow:history` JSON; contract MCP result/history tools | Observe a named status and typed result for the selected run instead of inferring success from process exit or log text. |
 | **Diagnose** | `dw doctor`, `server:info`, `debug workflow`, task-queue and worker JSON; typed replay/history failures; `/api/cluster/info`; Waterline selected-run export | Distinguish code/replay failure from missing or incompatible workers, queue admission, timeout, auth, codec, or runtime-health causes using named fields. |
-| **Repair** | Server/CLI repair, retry, cancel, terminate, archive, build-ID drain/resume, and compatibility-routing operations; MCP `repair_workflow` safe-mutation envelope | Apply only an allowed, scoped mutation; then re-run Discover and Run surfaces and verify status, history, worker/queue health, compatibility metadata, and the absence or expected transition of the diagnosed failure. |
+| **Repair** | Server/CLI repair, redrive, cancel, terminate, archive, task-queue drain/resume, build-ID, and compatibility-routing operations; the contract's MCP `repair_workflow` safe-mutation envelope | Apply only an allowed, scoped mutation; then re-run Discover and Run surfaces and verify status, history, worker/queue health, compatibility metadata, and the absence or expected transition of the diagnosed failure. |
 
 The detailed [Agent Tooling Contract](/docs/agent-tooling-contract/) freezes
 the report shapes and safe-mutation posture. The
@@ -69,12 +71,12 @@ public protocol.
 Cross-language child workflows and activities use registered string types and
 the shared Avro envelope, preserving fixed typed Value semantics through the
 official Avro language packages. The [2.0 Capability Index](/docs/capabilities/)
-records exact floors and deliberate gaps such as Rust's current schedule-management
-and fleet-wide visibility boundary.
+records exact floors and deliberate gaps, such as Rust's lack of a
+schedule-management API and Go and Rust not offering namespace administration.
 
 ## Does a Python or Rust team need Laravel?
 
-No. Standalone Server runs as a native Rust process deployed as infrastructure. Python- or Rust-only application teams
+No. Standalone Server runs as a native Rust process deployed as infrastructure. Go-, Python- or Rust-only application teams
 run native SDK workers against its versioned HTTP+JSON protocol; their
 application code does not embed Laravel and does not become a Laravel
 application.
@@ -86,7 +88,8 @@ Self-host the published server and connect native SDK workers. See
 
 The current published 2.0 tuple implements deterministic workflows,
 activities, signals, queries, updates where advertised, timers, retries,
-timeouts, child workflows, cancellation, termination, side effects and version
+timeouts, child workflows, deterministic parallel groups, cooperative and
+immediate cancellation, termination, Workflow Streams, side effects and version
 markers on the SDKs named in the capability index, schedules, namespaces,
 search attributes, codec interoperability, worker compatibility, typed history
 and failures, structured diagnostics, and safe operator commands.
