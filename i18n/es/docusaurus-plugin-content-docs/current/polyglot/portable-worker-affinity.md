@@ -19,12 +19,12 @@ Las actividades locales, sesiones de worker y ejecución sticky comparten una re
 
 | Worker del SDK | Actividades locales | Sesiones de worker | Ejecución sticky |
 | --- | --- | --- | --- |
-| Go | Compatible desde 1.10.0 con `worker.Config.LocalActivities` | No compatible | No compatible |
+| Go | Compatible desde 1.10.0 con `worker.Config.LocalActivities` | No compatible | Compatible desde 1.13.0 con `worker.Config.StickyExecution` |
 | PHP | Compatible | Compatible | Compatible |
 | Python | Compatible desde 2.2.0 | Compatible desde 2.3.0 | Compatible desde 2.5.0 con `sticky_cache_capacity` mayor que cero |
 | Rust | Compatible desde 3.1.0 con `Worker::local_activities(true)` | Compatible desde 3.2.0 con `Worker::worker_sessions(true)` | Compatible desde 3.4.0 con `Worker::sticky_cache(...)` |
 
-Los workers anuncian solo capacidades implementadas y habilitadas en su perfil. Las actividades locales, sesiones y sticky de Rust y sticky de Python requieren activación explícita. Los SDK antiguos rechazan capacidades que no implementan. Los workflows normales y las actividades en cola usan replay completo del historial sin estas optimizaciones.
+Los workers anuncian solo capacidades implementadas y habilitadas en su perfil. Las actividades locales y sesiones de Rust, y sticky de Go, Python y Rust requieren activación explícita. Los SDK antiguos rechazan capacidades que no implementan. Los workflows normales y las actividades en cola usan replay completo del historial sin estas optimizaciones.
 
 ## Registro de actividades locales {#local-activity-recording}
 
@@ -38,7 +38,7 @@ Los callbacks asíncronos de Python y Rust deben ceder el control a su runtime. 
 
 Los workers PHP que activan la [cancelación cooperativa](/docs/polyglot/cancellation) usan el protocolo 1.20 y procesos supervisados de callback para actividades locales preparadas. La ejecución local en línea de Rust usa otro perfil ordinario y no puede combinarse con supervisión local cooperativa preparada. Los callbacks bloqueantes necesitan supervisión de procesos para garantizar una parada física.
 
-Go ejecuta cada intento en el proceso del worker y renueva el lease de la tarea de workflow mientras se ejecuta. Si el claim termina, abandona el intento y no informa nada. Consulta [Actividades locales](./go.md#local-activities) en la guía de Go.
+Go ejecuta cada intento en el proceso del worker y renueva el lease de la tarea de workflow mientras se ejecuta. Si el claim termina, abandona el intento y no informa nada. Desde 1.13.0, una actividad local de Go en un ámbito de cancelación o en una rama de `workflow.Parallel` usa en su lugar la ruta preparada de Native, y el Server admite y registra cada intento mientras se ejecuta. Consulta [Actividades locales](./go.md#local-activities) en la guía de Go.
 
 ## Ciclo de vida de las sesiones de worker {#worker-session-lifecycle}
 

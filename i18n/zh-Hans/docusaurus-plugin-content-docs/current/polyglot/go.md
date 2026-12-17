@@ -47,7 +47,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 
 | 模块 | 最新版本 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.15.0` | 为测试启动隔离的开发服务器。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.16.0` | 为测试启动隔离的开发服务器。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | 为 `payload.Codec` 提供基于 XChaCha20-Poly1305 的密钥环。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | 将 OpenTelemetry meter 适配为 `metrics.Recorder`，并创建任务和尝试 span。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | `workflowcheck` vet 分析器，用于发现不可安全重放的工作流代码。 |
@@ -354,7 +354,13 @@ Worker 以内联方式运行每次尝试，并在运行期间续租工作流任�
 - 失败以 `*dw.ActivityError` 的形式到达工作流，与远程活动相同。
 - 如果活动运行期间认领结束，Worker 不报告任何内容，Server 会把任务交给重新运行它的 Worker。请确保本地活动可以安全重复执行。
 - 在未通告本地活动的 Server 上，注册会以 `local_activities_unavailable` 失败。
-- 带有载荷 `Protector` 的 Worker、取消作用域、`workflow.Parallel` 分支和 `workflow.Select` 会拒绝本地活动。
+- 带有载荷 `Protector` 的 Worker 会拒绝本地活动，`workflow.Select` 也不能包含本地活动。
+
+自 1.13.0 版本起，本地活动也可以在[取消作用域](#cancellation-scopes)或 `workflow.Parallel` 分支内运行。它们使用 Native 的预备路径。这需要支持协作式取消的 Worker，以及通告 `prepared_local_activities` 的 Server；`Parallel` 还需要 `prepared_local_activity_groups`。
+
+- **尝试。** Server 在回调运行之前接纳每次尝试，并在心跳和结果发生时记录它们。重试会结束工作流任务，下一个任务在退避之后运行下一次尝试。已停止或丢失的 Worker 遗留的运行中尝试，会在其租约到期后记录为已中断，并在仍有剩余尝试次数时重试。
+- **取消。** `LocalActivityOptions.CancellationPolicy` 设置作用域的取消对运行中的本地活动产生什么影响。默认的 `workflow.ActivityCancellationTryCancel` 不等待就取消回调的上下文。`workflow.ActivityCancellationWaitForStop` 在回调返回之后才传递取消。
+- **顺序。** 在同一个工作流任务中，作用域或 `Parallel` 组不能跟在根本地活动之后。请在两者之间放置持久等待，或把较早的活动放进作用域。
 
 ## 注册并运行 Worker {#worker}
 
@@ -424,12 +430,26 @@ func main() {
 | `PayloadCodec` | 打开受保护的输入并加密新负载。请参阅[负载保护](#payload-protection)。 |
 | `Interceptors` | 包装每个工作流任务和每次活动尝试，最外层的最先执行。拦截器不能更改工作流记录的内容，也不能隐藏失败的尝试。请参阅[追踪](#tracing)。 |
 | `StartWorkflowTrace` | 接收每次工作流认领的追踪上下文。请参阅[追踪](#tracing)。 |
+| `StickyExecution`, `StickyCacheSize` | 自 1.13.0 版本起，在工作流任务之间保留每次运行的历史。请参阅[粘性执行](#sticky-execution)。 |
 
 注册时还会报告从二进制文件的模块信息中读取的 SDK 版本，例如 `durable-workflow-go/1.1.0`。Server 会在 Worker 列表和任务队列的构建 ID 视图中显示它。
 
 复用 `WorkerID` 会取代同一命名空间中上一个实例的隔离标记。在脚本和测试中，`worker.Register` 返回一个 `Registration`，其 `RunOneWorkflow`、`RunOneActivity`、`RunOneQuery` 和 `RunOneUpdateValidation` 方法各处理一个任务，`Deregister` 则释放该注册。`Registry.HandlerTypes` 和 `Registry.ActivityTypes` 列出注册表公布的名称，包括别名。
 
 使用 `worker.RegisterWorkflowWithOptions` 并传入 `WorkflowRegistrationOptions{Revision: ...}`，为工作流指定由作者定义的重放修订版本。同一组选项还可携带 `Aliases`，`worker.RegisterActivityWithOptions` 则接受 `ActivityRegistrationOptions{Aliases: ...}`。如果等效的构建只是移动或重新编译了该工作流，请保留修订版本；在有意更改其重放行为之后，请更改修订版本。
+
+### 粘性执行 {#sticky-execution}
+
+自 1.13.0 版本起，设置 `StickyExecution` 可让 Worker 在工作流任务之间保留每次运行的历史。这需要通告 `sticky_execution` 和 `sticky_history_suffix` 的 Server。Worker 在每次完成时报告它重放的最后一个事件。该运行在同一 Worker 上的下一个任务就只携带更新的事件。
+
+Worker 仍会从头重放完整历史，因此工作流结果不会改变。在三种情况下，它会再次读取完整历史：
+- 缓存的事件没有在新事件开始之处结束；
+- Server 对该运行进行冷重放，因为另一个 Worker 接手了它，或其亲和性已过期；
+- 该运行的条目已被驱逐。
+
+在没有这些能力的 Server 上，Worker 会记录这一情况，并在没有缓存的情况下运行。
+
+`StickyCacheSize` 按运行数限制缓存。默认值为 100，最近最少使用的运行最先被驱逐。缓存总共最多保留 16 MiB 历史，条目在 300 秒后过期。运行关闭、任务未完成以及 Worker 停止时，该运行的条目都会被丢弃。
 
 ## 使用客户端启动工作流 {#client}
 
@@ -976,6 +996,7 @@ if err := worker.ReplayDirectory(ctx, &registry, root.FS()); err != nil {
 - `durable_workflow_client_requests` 和 `durable_workflow_client_request_duration_seconds`，标签为 `method`、`route`、`plane`、`status_code` 和 `outcome`
 - `durable_workflow_worker_polls`、`durable_workflow_worker_poll_duration_seconds`、`durable_workflow_worker_tasks` 和 `durable_workflow_worker_task_duration_seconds`，标签为 `task_kind`、`task_queue` 和 `outcome`
 - `durable_workflow_worker_task_schedule_to_start_seconds`，标签为 `task_kind` 和 `task_queue`
+- `durable_workflow_worker_sticky_cache`，标签为 `task_queue` 和 `outcome`（`hit`、`miss`、`eviction` 或 `forced_cold_replay`），自 1.13.0 版本起随[粘性执行](#sticky-execution)提供
 
 路由是有界的模板，例如 `/workflows/{workflow_id}/runs/{run_id}`。请将任务队列名称的数量控制在有限范围内，以控制标签基数。将 `Metrics` 保留为 nil 即可禁用记录。`metrics` 包将这些名称导出为常量，例如 `metrics.WorkerTasks`。嵌入 `metrics.NoopRecorder` 即可只实现所需的方法。记录器必须能够安全地并发使用。
 
@@ -1047,7 +1068,7 @@ if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
 
 ## 使用开发服务器测试 {#testing}
 
-`workflowtest` 模块（`v1.15.0`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.26.0，其服务器内嵌 Native Server 3.62.0：
+`workflowtest` 模块（`v1.16.0`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.26.0，其服务器内嵌 Native Server 3.62.0：
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -1080,13 +1101,13 @@ Go SDK 遵循语义化版本。在 v1 中，导出的标识符保持其含义，
 
 ## 尚不支持的功能 {#not-yet-supported}
 
-1.11.0 版本尚未提供：
+1.13.0 版本尚未提供：
 
 - 对两个以上 future 的首个完成选择，或对 `workflow.Select` 所列组合之外的配对的选择
 - 与其他种类同组的条件等待，或在带有更新处理器的工作流中使用条件等待组
 - 向包含子工作流的组，或包含子工作流或信号成员的选择传递取消
 - 跨命名空间的服务操作
-- Worker 会话和粘性执行
+- Worker 会话
 
 每项功能在 SDK 的 main 分支上可用后，都会加入本指南。
 

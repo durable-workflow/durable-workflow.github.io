@@ -19,12 +19,12 @@ tags:
 
 | SDK Worker | 本地活动 | Worker 会话 | Sticky 执行 |
 | --- | --- | --- | --- |
-| Go | 支持起始版本：1.10.0，设置 `worker.Config.LocalActivities` | 不支持 | 不支持 |
+| Go | 支持起始版本：1.10.0，设置 `worker.Config.LocalActivities` | 不支持 | 支持起始版本：1.13.0，设置 `worker.Config.StickyExecution` |
 | PHP | 支持 | 支持 | 支持 |
 | Python | 支持起始版本：2.2.0 | 支持起始版本：2.3.0 | 支持起始版本：2.5.0，要求 `sticky_cache_capacity` 大于零 |
 | Rust | 支持起始版本：3.1.0，设置 `Worker::local_activities(true)` | 支持起始版本：3.2.0，设置 `Worker::worker_sessions(true)` | 支持起始版本：3.4.0，设置 `Worker::sticky_cache(...)` |
 
-Worker 只通告其配置中已实现并启用的能力。Rust 本地活动、会话及 sticky 执行，以及 Python sticky 执行均须显式启用。旧 SDK 拒绝未实现能力。普通工作流和队列活动无需这些优化，使用完整持久化历史重放。
+Worker 只通告其配置中已实现并启用的能力。Rust 本地活动、会话及 sticky 执行，以及 Go 和 Python sticky 执行均须显式启用。旧 SDK 拒绝未实现能力。普通工作流和队列活动无需这些优化，使用完整持久化历史重放。
 
 ## 本地活动记录 {#local-activity-recording}
 
@@ -38,7 +38,7 @@ Python 和 Rust 异步回调必须向语言运行时让出执行。Rust 独立�
 
 启用[协作式取消](/docs/polyglot/cancellation)的 PHP Worker 使用协议 1.20，并为已准备的本地活动使用受监督回调进程。Rust 内联本地执行采用独立的普通 Worker 配置，不能与预备的协作式本地监督组合。阻塞回调需要进程监督才能保证物理停止。
 
-Go 在 Worker 进程内运行每次尝试，并在运行期间续租工作流任务。认领结束时，它放弃该次尝试且不报告任何内容。参阅 Go 指南中的[本地活动](./go.md#local-activities)。
+Go 在 Worker 进程内运行每次尝试，并在运行期间续租工作流任务。认领结束时，它放弃该次尝试且不报告任何内容。自 1.13.0 起，取消作用域或 `workflow.Parallel` 分支中的 Go 本地活动改用 Native 的预备路径，由 Server 在其运行时接纳并记录每次尝试。参阅 Go 指南中的[本地活动](./go.md#local-activities)。
 
 ## Worker 会话生命周期 {#worker-session-lifecycle}
 

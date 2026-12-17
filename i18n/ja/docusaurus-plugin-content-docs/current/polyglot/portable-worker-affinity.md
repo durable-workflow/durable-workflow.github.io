@@ -19,12 +19,12 @@ service モードの Worker は Server の Worker プロトコルを通じて以
 
 | SDK Worker | ローカルアクティビティ | Worker セッション | Sticky 実行 |
 | --- | --- | --- | --- |
-| Go | 対応開始：1.10.0、設定：`worker.Config.LocalActivities` | 未対応 | 未対応 |
+| Go | 対応開始：1.10.0、設定：`worker.Config.LocalActivities` | 未対応 | 対応開始：1.13.0、設定：`worker.Config.StickyExecution` |
 | PHP | 対応 | 対応 | 対応 |
 | Python | 対応開始：2.2.0 | 対応開始：2.3.0 | 対応開始：2.5.0（`sticky_cache_capacity` がゼロより大きい場合） |
 | Rust | 対応開始：3.1.0、設定：`Worker::local_activities(true)` | 対応開始：3.2.0、設定：`Worker::worker_sessions(true)` | 対応開始：3.4.0、設定：`Worker::sticky_cache(...)` |
 
-Worker はそのプロファイルで実装・有効化した能力だけを通知します。Rust のローカルアクティビティ、セッション、Sticky 実行、および Python の Sticky 実行は明示的な有効化が必要です。古い SDK は未実装機能を拒否します。通常のワークフローとキュー経由のアクティビティは、これらの最適化なしでも完全な永続履歴を Replay します。
+Worker はそのプロファイルで実装・有効化した能力だけを通知します。Rust のローカルアクティビティ、セッション、Sticky 実行、および Go と Python の Sticky 実行は明示的な有効化が必要です。古い SDK は未実装機能を拒否します。通常のワークフローとキュー経由のアクティビティは、これらの最適化なしでも完全な永続履歴を Replay します。
 
 ## ローカルアクティビティの記録 {#local-activity-recording}
 
@@ -38,7 +38,7 @@ Python と Rust の非同期コールバックは、言語 runtime に制御を�
 
 [協調的キャンセル](/docs/polyglot/cancellation)を有効にした PHP Worker はプロトコル 1.20 と、準備済みローカルアクティビティ用の監督されたコールバックプロセスを使用します。Rust のインライン実行は別の通常プロファイルであり、準備済みの協調ローカル監督と併用できません。ブロックするコールバックの物理停止には、プロセス監督が必要です。
 
-Go は各試行を Worker プロセス内で実行し、その間ワークフロータスクのリースを更新します。クレームが終了すると試行を破棄し、何も報告しません。Go ガイドの[ローカルアクティビティ](./go.md#local-activities)を参照してください。
+Go は各試行を Worker プロセス内で実行し、その間ワークフロータスクのリースを更新します。クレームが終了すると試行を破棄し、何も報告しません。1.13.0 以降では、キャンセルスコープ内または `workflow.Parallel` の分岐内の Go ローカルアクティビティは、代わりに Native の準備済みパスを使い、Server は各試行を実行中に受け付けて記録します。Go ガイドの[ローカルアクティビティ](./go.md#local-activities)を参照してください。
 
 ## Worker セッションのライフサイクル {#worker-session-lifecycle}
 

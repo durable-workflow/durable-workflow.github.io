@@ -19,12 +19,12 @@ Lokale Aktivitäten, Worker-Sitzungen und Sticky Execution folgen derselben Port
 
 | SDK-Worker | Lokale Aktivitäten | Worker-Sitzungen | Sticky Execution |
 | --- | --- | --- | --- |
-| Go | Seit 1.10.0 mit `worker.Config.LocalActivities` | Nicht unterstützt | Nicht unterstützt |
+| Go | Seit 1.10.0 mit `worker.Config.LocalActivities` | Nicht unterstützt | Seit 1.13.0 mit `worker.Config.StickyExecution` |
 | PHP | Unterstützt | Unterstützt | Unterstützt |
 | Python | Seit 2.2.0 | Seit 2.3.0 | Seit 2.5.0 mit `sticky_cache_capacity` größer als null |
 | Rust | Seit 3.1.0 mit `Worker::local_activities(true)` | Seit 3.2.0 mit `Worker::worker_sessions(true)` | Seit 3.4.0 mit `Worker::sticky_cache(...)` |
 
-Worker melden nur implementierte und im Profil aktivierte Fähigkeiten. Rust benötigt für lokale Aktivitäten, Sitzungen und Sticky Execution eine ausdrückliche Aktivierung, Python für Sticky Execution. Ältere SDKs lehnen nicht implementierte Fähigkeiten ab. Gewöhnliche Workflows und Queue-Aktivitäten verwenden ohne diese Optimierungen vollständiges Replay dauerhafter Historie.
+Worker melden nur implementierte und im Profil aktivierte Fähigkeiten. Rust benötigt für lokale Aktivitäten, Sitzungen und Sticky Execution eine ausdrückliche Aktivierung, Go und Python für Sticky Execution. Ältere SDKs lehnen nicht implementierte Fähigkeiten ab. Gewöhnliche Workflows und Queue-Aktivitäten verwenden ohne diese Optimierungen vollständiges Replay dauerhafter Historie.
 
 ## Aufzeichnung lokaler Aktivitäten {#local-activity-recording}
 
@@ -38,7 +38,7 @@ Asynchrone Python- und Rust-Callbacks müssen ihrer Laufzeit Ausführungszeit ü
 
 PHP-Worker mit [kooperativem Abbruch](/docs/polyglot/cancellation) verwenden Protokoll 1.20 und überwachte Callback-Prozesse für vorbereitete lokale Aktivitäten. Gewöhnliche lokale Rust-Ausführung nutzt ein anderes Worker-Profil und ist nicht mit vorbereiteter kooperativer Überwachung kombinierbar. Blockierende Callbacks benötigen Prozessüberwachung für eine garantierte physische Beendigung.
 
-Go führt jeden Versuch im Worker-Prozess aus und erneuert währenddessen das Lease der Workflow-Aufgabe. Endet der Claim, verwirft Go den Versuch und meldet nichts. Siehe [Lokale Aktivitäten](./go.md#local-activities) im Go-Leitfaden.
+Go führt jeden Versuch im Worker-Prozess aus und erneuert währenddessen das Lease der Workflow-Aufgabe. Endet der Claim, verwirft Go den Versuch und meldet nichts. Ab 1.13.0 nutzt eine lokale Go-Aktivität in einem Abbruchbereich oder in einem `workflow.Parallel`-Zweig stattdessen den vorbereiteten Pfad von Native, und der Server lässt jeden Versuch zu und zeichnet ihn auf, während er läuft. Siehe [Lokale Aktivitäten](./go.md#local-activities) im Go-Leitfaden.
 
 ## Lebenszyklus einer Worker-Sitzung {#worker-session-lifecycle}
 
