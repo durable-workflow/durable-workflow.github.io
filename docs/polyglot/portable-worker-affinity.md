@@ -24,19 +24,20 @@ manifest marks the same feature as supported.
 
 | SDK worker | Local activities | Worker sessions | Sticky execution |
 | --- | --- | --- | --- |
+| Go | Supported since 1.10.0 with `worker.Config.LocalActivities` | Not supported | Not supported |
 | PHP | Supported | Supported | Supported |
 | Python | Supported since 2.2.0 | Supported since 2.3.0 | Supported since 2.5.0 with `sticky_cache_capacity` above zero |
 | Rust | Supported since 3.1.0 with `Worker::local_activities(true)` | Supported since 3.2.0 with `Worker::worker_sessions(true)` | Supported since 3.4.0 with `Worker::sticky_cache(...)` |
 
 Workers advertise only the capabilities implemented and enabled for their
-profile. Rust local activities, sessions and sticky execution, and Python sticky execution,
+profile. Go and Rust local activities, Rust sessions and sticky execution, and Python sticky execution,
 require explicit opt-in. Older SDK versions refuse capabilities they do not
 implement. Ordinary workflows and
 queued activities use complete durable-history replay without these optimizations.
 
 ## Local activity recording
 
-PHP, Python and opted-in Rust workers run a local activity inside the workflow worker. The
+Opted-in Go and Rust workers, and PHP and Python workers, run a local activity inside the workflow worker. The
 workflow-task completion contains the arguments, attempt outcomes, retry and
 timeout settings, heartbeat progress, and terminal result or failure. The
 server records that sequence atomically as normal activity history marked
@@ -51,6 +52,10 @@ inline. Cancellation and elapsed heartbeat, per-attempt, and total timeouts
 are observed before an attempt, at `ActivityContext::heartbeat()`, or after the
 handler returns. These handlers must remain short and divide blocking work
 with safe heartbeat boundaries.
+
+Go runs each attempt in the worker process and renews the workflow-task
+lease while it runs. When the claim ends, it abandons the attempt and reports
+nothing. See [Local activities](./go.md#local-activities) in the Go guide.
 
 Python and Rust async callbacks must yield to their language runtime.
 Rust renews the exact workflow-task lease independently of application

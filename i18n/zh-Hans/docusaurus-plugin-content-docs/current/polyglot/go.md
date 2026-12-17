@@ -47,7 +47,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 
 | 模块 | 最新版本 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.11.0` | 为测试启动隔离的开发服务器。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.13.0` | 为测试启动隔离的开发服务器。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | 为 `payload.Codec` 提供基于 XChaCha20-Poly1305 的密钥环。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | 将 OpenTelemetry meter 适配为 `metrics.Recorder`，并创建任务和尝试 span。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | `workflowcheck` vet 分析器，用于发现不可安全重放的工作流代码。 |
@@ -301,6 +301,28 @@ receipt, err := workflow.CallActivityWithOptions(ctx, ChargeCard, ChargeInput{Or
 
 `ActivityOptions` 还包含 `ScheduleToStartTimeout`、`HeartbeatTimeout` 和 `CancellationPolicy`。`TaskQueue` 为空时使用工作流的队列，超时为零时由 Server 决定该期限，非零超时和重试间隔条目必须是整秒。`MaxAttempts` 计算所有尝试，为零时表示一次。[各 SDK 的活动选项](./activity-options.md)将每个字段与其他 SDK 对应起来。
 
+## 本地活动 {#local-activities}
+
+本地活动在工作流任务内部、在持有该任务的 Worker 上运行，而不经过活动队列。它适用于不需要独立队列或 Worker 的短小工作，例如读取缓存或快速校验。Worker 必须显式启用，并且活动必须注册在同一个 Worker 上：
+
+```go
+running := worker.New(&registry, worker.Config{TaskQueue: "orders", LocalActivities: true})
+
+// In the workflow:
+reserved, err := workflow.CallLocalActivityWithOptions(ctx, reserve, order, workflow.LocalActivityOptions{
+	StartToCloseTimeout: 10 * time.Second,
+	RetryPolicy:         &workflow.ActivityRetryPolicy{MaxAttempts: 3},
+})
+```
+
+Worker 以内联方式运行每次尝试，并在运行期间续租工作流任务。它随任务完成一起发送结果和每次尝试。Server 记录与远程活动相同的活动事件并标记为本地，之后的任务重放结果而不再运行该活动。结果在同一任务内确定，因此本地活动不会推进 `ctx.Now()`。
+
+- 未设置超时时，每次尝试获得一小时的 start-to-close 超时。`ScheduleToCloseTimeout` 限制所有尝试及其退避。策略最多允许 100 次尝试。
+- 失败以 `*dw.ActivityError` 的形式到达工作流，与远程活动相同。
+- 如果活动运行期间认领结束，Worker 不报告任何内容，Server 会把任务交给重新运行它的 Worker。请确保本地活动可以安全重复执行。
+- 在未通告本地活动的 Server 上，注册会以 `local_activities_unavailable` 失败。
+- 带有载荷 `Protector` 的 Worker、取消作用域和 `workflow.Parallel` 分支会拒绝本地活动。
+
 ## 注册并运行 Worker {#worker}
 
 在 `worker.Registry` 中将每个引用绑定到对应的处理器，然后在任务队列上运行 `worker.Worker`。在 Worker 开始轮询之前，注册会拒绝无效的传输名称、不是结构体的输入、nil 处理器、重复名称和别名冲突。冲突错误会同时指出双方的注册位置。
@@ -458,6 +480,32 @@ Redrive 要求客户端和 Worker 都使用 SDK 1.5.0 或更高版本。如果�
 | `run_not_failed` | 该运行没有失败。 |
 | `service_redrive_history_not_qualified` | 该运行在失败之前应用了信号或更新，或完成了子工作流。 |
 | `unrecorded_failure_boundary` | 该运行在早于 1.5.0 的 Worker 上失败，该 Worker 没有记录失败的步骤。 |
+
+### 计划 {#schedules}
+
+`sdk.CreateSchedule` 创建一个计划，在 `Spec` 中的每个 cron 或间隔时间启动工作流。`ScheduleAction` 指定工作流、它的任务队列和输入。对类型化引用使用 `client.ScheduleWorkflow` 构建，对在别处定义的工作流使用 `client.ScheduleNamedWorkflow` 构建：
+
+```go
+action, err := client.ScheduleWorkflow(nightlyReport, "reports", ReportInput{Region: "eu"})
+if err != nil {
+	return err
+}
+schedule, err := sdk.CreateSchedule(ctx, client.ScheduleOptions{
+	ID:            "nightly-report",
+	Spec:          client.ScheduleSpec{CronExpressions: []string{"0 3 * * *"}, Timezone: "Europe/Budapest"},
+	Action:        action,
+	OverlapPolicy: client.ScheduleOverlapSkip,
+})
+```
+
+`sdk.Schedule(id)` 不发送请求即可绑定一个已有计划。句柄可以：
+
+- 用 `Describe` 描述计划，用 `Update` 修改，用 `Delete` 删除；
+- 用 `Pause` 暂停，用 `Resume` 恢复；
+- 用 `Trigger` 立即触发，或用 `Backfill` 补发过去一段时间内的触发；
+- 分页读取比计划存续更久的审计历史 `History`。
+
+`sdk.ListSchedules` 分页列出命名空间的计划，可按状态、工作流类型或可见性查询筛选。间隔、抖动和超时均为整秒。在由计划启动的运行中，`workflow.ScheduleOriginOf(ctx)` 返回计划 ID、触发时间和触发编号。计划需要 SDK 1.10.0 或更高版本；更早的 Worker 无法重放由计划启动的运行。
 
 ### 版本使用情况 {#version-usage}
 
@@ -925,7 +973,7 @@ if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
 
 ## 使用开发服务器测试 {#testing}
 
-`workflowtest` 模块（`v1.11.0`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.25.0，其服务器内嵌 Native Server 3.61.0：
+`workflowtest` 模块（`v1.13.0`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.25.0，其服务器内嵌 Native Server 3.61.0：
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -958,14 +1006,13 @@ Go SDK 遵循语义化版本。在 v1 中，导出的标识符保持其含义，
 
 ## 尚不支持的功能 {#not-yet-supported}
 
-1.9.0 版本尚未提供：
+1.10.0 版本尚未提供：
 
 - 子工作流的并行组，以及混合或嵌套的组。`workflow.Parallel` 对同一种类的活动、定时器或条件等待分组，`workflow.All` 对已准备好的活动或已准备好的定时器分组
 - 除在 `workflow.Select` 中让一个活动 future 与一个定时器 future 竞争之外的首个完成选择
 - 在带有更新处理器的工作流中使用条件等待组
-- 本地活动
 - 跨命名空间的服务操作
-- 工作流流、计划、Worker 会话和粘性执行
+- 工作流流、Worker 会话和粘性执行
 
 每项功能在 SDK 的 main 分支上可用后，都会加入本指南。
 

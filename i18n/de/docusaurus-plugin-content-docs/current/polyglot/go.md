@@ -59,7 +59,7 @@ Module haben eigene Versionen:
 
 | Modul | Neueste Version | Inhalt |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.11.0` | Startet für Tests einen isolierten Entwicklungsserver. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.13.0` | Startet für Tests einen isolierten Entwicklungsserver. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Ein XChaCha20-Poly1305-Schlüsselring für `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Passt einen OpenTelemetry-Meter an `metrics.Recorder` an und erzeugt Spans für Tasks und Versuche. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Der Vet-Analyzer `workflowcheck` für nicht Replay-sicheren Workflow-Code. |
@@ -406,6 +406,45 @@ zählt jeden Versuch, und null bedeutet einen Versuch.
 [Aktivitätsoptionen in den SDKs](./activity-options.md) ordnet jedes Feld den
 anderen SDKs zu.
 
+## Lokale Aktivitäten {#local-activities}
+
+Eine lokale Aktivität läuft innerhalb der Workflow-Aufgabe auf dem Worker, der
+sie hält, statt über eine Aktivitäts-Queue. Verwenden Sie sie für kurze Arbeit,
+die keine eigene Queue und keinen eigenen Worker braucht, etwa einen
+Cache-Lesezugriff oder eine schnelle Validierung. Der Worker muss sie
+aktivieren, und die Aktivität muss auf demselben Worker registriert sein:
+
+```go
+running := worker.New(&registry, worker.Config{TaskQueue: "orders", LocalActivities: true})
+
+// In the workflow:
+reserved, err := workflow.CallLocalActivityWithOptions(ctx, reserve, order, workflow.LocalActivityOptions{
+	StartToCloseTimeout: 10 * time.Second,
+	RetryPolicy:         &workflow.ActivityRetryPolicy{MaxAttempts: 3},
+})
+```
+
+Der Worker führt jeden Versuch inline aus und erneuert währenddessen das Lease
+der Workflow-Aufgabe. Er sendet das Ergebnis und jeden Versuch mit dem Abschluss
+der Aufgabe. Der Server speichert dieselben Aktivitätsereignisse wie für eine
+entfernte Aktivität, als lokal markiert, und eine spätere Aufgabe spielt das
+Ergebnis wieder ab, ohne die Aktivität erneut auszuführen. Das Ergebnis steht
+in derselben Aufgabe fest, daher rückt eine lokale Aktivität `ctx.Now()` nicht
+vor.
+
+- Ohne Timeout erhält ein Versuch einen Start-to-Close-Timeout von einer Stunde.
+  `ScheduleToCloseTimeout` begrenzt alle Versuche samt Backoff. Eine Richtlinie
+  erlaubt höchstens 100 Versuche.
+- Ein Fehlschlag erreicht den Workflow wie bei einer entfernten Aktivität als
+  `*dw.ActivityError`.
+- Endet der Claim, während eine Aktivität läuft, meldet der Worker nichts, und
+  der Server gibt die Aufgabe einem Worker, der sie erneut ausführt. Machen Sie
+  lokale Aktivitäten wiederholbar.
+- Die Registrierung schlägt mit `local_activities_unavailable` fehl, wenn ein
+  Server keine lokalen Aktivitäten ankündigt.
+- Ein Worker mit einem Payload-`Protector`, ein Cancellation-Scope und ein
+  `workflow.Parallel`-Zweig lehnen lokale Aktivitäten ab.
+
 ## Einen Worker registrieren und ausführen {#worker}
 
 Binden Sie jede Referenz in einer `worker.Registry` an ihren Handler und
@@ -644,6 +683,45 @@ Andere Ablehnungen sind ein `*client.Error`, dessen `Code` den Grund nennt:
 | `run_not_failed` | Die Ausführung ist nicht fehlgeschlagen. |
 | `service_redrive_history_not_qualified` | Die Ausführung hat vor ihrem Fehlschlag ein Signal oder Update angewendet oder einen Kind-Workflow abgeschlossen. |
 | `unrecorded_failure_boundary` | Die Ausführung ist auf einem Worker älter als 1.5.0 fehlgeschlagen, der keinen fehlgeschlagenen Schritt aufgezeichnet hat. |
+
+### Zeitpläne {#schedules}
+
+`sdk.CreateSchedule` erstellt einen Zeitplan, der einen Workflow zu jedem Cron-
+oder Intervallzeitpunkt in `Spec` startet. Eine `ScheduleAction` nennt den
+Workflow, seine Task-Queue und seine Eingabe. Erstellen Sie sie mit
+`client.ScheduleWorkflow` für eine typisierte Referenz oder mit
+`client.ScheduleNamedWorkflow` für einen anderswo definierten Workflow:
+
+```go
+action, err := client.ScheduleWorkflow(nightlyReport, "reports", ReportInput{Region: "eu"})
+if err != nil {
+	return err
+}
+schedule, err := sdk.CreateSchedule(ctx, client.ScheduleOptions{
+	ID:            "nightly-report",
+	Spec:          client.ScheduleSpec{CronExpressions: []string{"0 3 * * *"}, Timezone: "Europe/Budapest"},
+	Action:        action,
+	OverlapPolicy: client.ScheduleOverlapSkip,
+})
+```
+
+`sdk.Schedule(id)` bindet einen bestehenden Zeitplan ohne Anfrage. Ein Handle
+kann Folgendes:
+
+- den Zeitplan mit `Describe` beschreiben, mit `Update` ändern und mit `Delete`
+  löschen;
+- ihn mit `Pause` anhalten und mit `Resume` fortsetzen;
+- mit `Trigger` sofort auslösen oder mit `Backfill` die Auslösungen eines
+  vergangenen Zeitraums nachholen;
+- seine Audit-Historie `History` seitenweise lesen, die den Zeitplan überdauert.
+
+`sdk.ListSchedules` liest die Zeitpläne des Namespace seitenweise, gefiltert
+nach Status, Workflow-Typ oder einer Sichtbarkeitsabfrage. Intervalle, Jitter
+und Timeouts sind ganze Sekunden. In einem Run, den ein Zeitplan gestartet hat,
+gibt `workflow.ScheduleOriginOf(ctx)` die Zeitplan-ID, den Auslösezeitpunkt und
+die Auslösenummer zurück. Zeitpläne erfordern SDK-Version 1.10.0 oder neuer;
+frühere Worker konnten einen von einem Zeitplan gestarteten Run nicht
+wiedergeben.
 
 ### Versionsnutzung {#version-usage}
 
@@ -1433,7 +1511,7 @@ eigene `Registry`.
 
 ## Mit einem Entwicklungsserver testen {#testing}
 
-Das Modul `workflowtest` (`v1.11.0`) startet für jeden Test einen isolierten
+Das Modul `workflowtest` (`v1.13.0`) startet für jeden Test einen isolierten
 `dw`-Entwicklungsserver mit einem freien Loopback-Port, eigenen SQLite-Daten
 und einem neuen Token. Beim ersten Einsatz lädt es die fest vorgegebene
 CLI 2.25.0 herunter und prüft sie; deren Server enthält Native Server 3.61.0:
@@ -1491,7 +1569,7 @@ listet jede Änderung seit v0.33 auf.
 
 ## Noch nicht unterstützt {#not-yet-supported}
 
-Version 1.9.0 bietet noch nicht:
+Version 1.10.0 bietet noch nicht:
 
 - parallele Gruppen von Kind-Workflows sowie gemischte oder verschachtelte
   Gruppen. `workflow.Parallel` gruppiert Aktivitäten, Timer oder
@@ -1500,9 +1578,8 @@ Version 1.9.0 bietet noch nicht:
 - die Auswahl des ersten Abschlusses, außer für ein Aktivitäts-Future gegen
   ein Timer-Future in `workflow.Select`
 - Gruppen von Bedingungswartestellen in einem Workflow mit Update-Handlern
-- lokale Aktivitäten
 - Service-Operationen über Namespaces hinweg
-- Workflow-Streams, Zeitpläne, Worker-Sitzungen und Sticky-Ausführung
+- Workflow-Streams, Worker-Sitzungen und Sticky-Ausführung
 
 Jede dieser Funktionen wird in diesem Leitfaden beschrieben, sobald sie auf dem
 Main-Branch des SDK verfügbar ist.

@@ -54,7 +54,7 @@ Go SDK が現在対応している内容だけを扱います。
 
 | モジュール | 最新版 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.11.0` | テスト用に分離された開発用サーバーを起動します。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.13.0` | テスト用に分離された開発用サーバーを起動します。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | `payload.Codec` 用の XChaCha20-Poly1305 キーリング。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | OpenTelemetry の meter を `metrics.Recorder` に適合させ、タスクとアテンプトの span を作成します。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | リプレイに安全でないワークフローコードを検出する `workflowcheck` vet アナライザー。 |
@@ -369,6 +369,40 @@ receipt, err := workflow.CallActivityWithOptions(ctx, ChargeCard, ChargeInput{Or
 すべての試行を数え、0 は 1 回を意味します。各フィールドと他の SDK との対応は
 [SDK 間のアクティビティオプション](./activity-options.md)を参照してください。
 
+## ローカルアクティビティ {#local-activities}
+
+ローカルアクティビティは、アクティビティキューを経由せず、ワークフロータスクを保持する
+Worker 上でそのタスクの中で実行されます。キャッシュの読み取りや簡単な検証など、専用の
+キューや Worker を必要としない短い処理に使います。Worker でオプトインし、同じ Worker に
+アクティビティを登録する必要があります。
+
+```go
+running := worker.New(&registry, worker.Config{TaskQueue: "orders", LocalActivities: true})
+
+// In the workflow:
+reserved, err := workflow.CallLocalActivityWithOptions(ctx, reserve, order, workflow.LocalActivityOptions{
+	StartToCloseTimeout: 10 * time.Second,
+	RetryPolicy:         &workflow.ActivityRetryPolicy{MaxAttempts: 3},
+})
+```
+
+Worker は各試行をインラインで実行し、その間ワークフロータスクのリースを更新します。
+結果と各試行は、タスクの完了とともに送信されます。Server はリモートアクティビティと同じ
+アクティビティイベントをローカルとして記録し、後のタスクはアクティビティを再実行せずに
+結果をリプレイします。結果は同じタスク内で確定するため、ローカルアクティビティは
+`ctx.Now()` を進めません。
+
+- タイムアウトを設定しない場合、各試行には 1 時間の start-to-close タイムアウトが適用されます。
+  `ScheduleToCloseTimeout` はすべての試行とバックオフを制限します。ポリシーで許可できる
+  試行は最大 100 回です。
+- 失敗は、リモートアクティビティと同様に `*dw.ActivityError` としてワークフローに届きます。
+- アクティビティの実行中にクレームが終了した場合、Worker は何も報告せず、Server はタスクを
+  再実行する Worker に渡します。ローカルアクティビティは繰り返しても安全にしてください。
+- ローカルアクティビティを通知しない Server では、登録が `local_activities_unavailable` で
+  失敗します。
+- ペイロード `Protector` を持つ Worker、キャンセルスコープ、`workflow.Parallel` の分岐は
+  ローカルアクティビティを拒否します。
+
 ## Worker を登録して実行する {#worker}
 
 各参照を `worker.Registry` でハンドラーに結び付け、タスクキュー上で `worker.Worker` を実行します。
@@ -578,6 +612,40 @@ Server はワークフロー定義をリビジョンで比較するため、`wor
 | `run_not_failed` | 実行が失敗していません。 |
 | `service_redrive_history_not_qualified` | 実行が失敗する前に、シグナルや更新を適用したか、子ワークフローを完了しました。 |
 | `unrecorded_failure_boundary` | 実行が 1.5.0 より古い Worker で失敗したため、失敗したステップが記録されていません。 |
+
+### スケジュール {#schedules}
+
+`sdk.CreateSchedule` は、`Spec` の cron または間隔の各時刻にワークフローを開始する
+スケジュールを作成します。`ScheduleAction` はワークフロー、そのタスクキュー、入力を指定します。
+型付き参照には `client.ScheduleWorkflow`、ほかの場所で定義されたワークフローには
+`client.ScheduleNamedWorkflow` で作成します。
+
+```go
+action, err := client.ScheduleWorkflow(nightlyReport, "reports", ReportInput{Region: "eu"})
+if err != nil {
+	return err
+}
+schedule, err := sdk.CreateSchedule(ctx, client.ScheduleOptions{
+	ID:            "nightly-report",
+	Spec:          client.ScheduleSpec{CronExpressions: []string{"0 3 * * *"}, Timezone: "Europe/Budapest"},
+	Action:        action,
+	OverlapPolicy: client.ScheduleOverlapSkip,
+})
+```
+
+`sdk.Schedule(id)` は、リクエストを送らずに既存のスケジュールを束縛します。
+ハンドルでは次の操作ができます。
+
+- `Describe` で説明を取得し、`Update` で変更し、`Delete` で削除する
+- `Pause` で一時停止し、`Resume` で再開する
+- `Trigger` で今すぐ起動する、または `Backfill` で過去の期間の起動を補う
+- スケジュールより長く残る監査履歴 `History` をページ単位で読む
+
+`sdk.ListSchedules` は、名前空間のスケジュールを状態、ワークフロー型、または可視性クエリで
+絞り込んでページ単位で返します。間隔、ジッター、タイムアウトは整数秒です。スケジュールが
+開始した実行の中では、`workflow.ScheduleOriginOf(ctx)` がスケジュール ID、発生時刻、
+起動番号を返します。スケジュールには SDK バージョン 1.10.0 以降が必要です。
+それより前の Worker は、スケジュールが開始した実行をリプレイできませんでした。
 
 ### バージョン使用状況 {#version-usage}
 
@@ -1250,7 +1318,7 @@ if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
 
 ## 開発用サーバーでテストする {#testing}
 
-`workflowtest` モジュール（`v1.11.0`）は、テストごとに分離された `dw` 開発用サーバーを
+`workflowtest` モジュール（`v1.13.0`）は、テストごとに分離された `dw` 開発用サーバーを
 起動します。サーバーは空いているループバックのポート、専用の SQLite データ、新しいトークンを
 使います。初回使用時に、バージョン固定の CLI 2.25.0 をダウンロードして検証します。この CLI の
 サーバーには Native Server 3.61.0 が組み込まれています。
@@ -1301,7 +1369,7 @@ Go SDK はセマンティック バージョニングに従います。v1 では
 
 ## 未対応の機能 {#not-yet-supported}
 
-バージョン 1.9.0 では、次の機能をまだ提供していません。
+バージョン 1.10.0 では、次の機能をまだ提供していません。
 
 - 子ワークフローの並列グループ、および種類が混在するグループやネストしたグループ。
   `workflow.Parallel` は、同じ種類のアクティビティ、タイマー、条件待機をグループ化し、
@@ -1309,9 +1377,8 @@ Go SDK はセマンティック バージョニングに従います。v1 では
 - `workflow.Select` で一つのアクティビティの Future と一つのタイマーの Future を競わせる場合以外の、
   最初に完了したものの選択
 - 更新ハンドラーを持つワークフローでの、条件待機のグループ
-- ローカルアクティビティ
 - 名前空間をまたぐサービス操作
-- ワークフローストリーム、スケジュール、Worker セッション、スティッキー実行
+- ワークフローストリーム、Worker セッション、スティッキー実行
 
 各機能は、SDK の main ブランチで利用できるようになった時点でこのガイドに追加されます。
 

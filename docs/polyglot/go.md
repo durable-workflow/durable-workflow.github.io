@@ -58,7 +58,7 @@ modules have their own versions:
 
 | Module | Latest | Contents |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.11.0` | Starts an isolated development server for tests. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.13.0` | Starts an isolated development server for tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | An XChaCha20-Poly1305 keyring for `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapts an OpenTelemetry meter to `metrics.Recorder` and creates task and attempt spans. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | The `workflowcheck` vet analyzer for replay-unsafe workflow code. |
@@ -388,6 +388,44 @@ entries must be whole seconds. `MaxAttempts` counts every attempt, and zero
 means one. [Activity options across SDKs](./activity-options.md) maps each
 field to the other SDKs.
 
+## Local activities {#local-activities}
+
+A local activity runs inside the workflow task, on the worker that holds it,
+instead of going through an activity queue. Use one for short work that does
+not need its own queue or worker, such as a cache read or a quick validation.
+The worker must opt in, and the activity must be registered on the same
+worker:
+
+```go
+running := worker.New(&registry, worker.Config{TaskQueue: "orders", LocalActivities: true})
+
+// In the workflow:
+reserved, err := workflow.CallLocalActivityWithOptions(ctx, reserve, order, workflow.LocalActivityOptions{
+	StartToCloseTimeout: 10 * time.Second,
+	RetryPolicy:         &workflow.ActivityRetryPolicy{MaxAttempts: 3},
+})
+```
+
+The worker runs every attempt inline and renews the workflow task's lease
+while it runs. It sends the outcome and each attempt with the task's
+completion. The Server records the same activity events a remote activity
+gets, marked local, and a later task replays the outcome without running the
+activity again. The outcome resolves in the same task, so a local activity
+does not advance `ctx.Now()`.
+
+- With no timeout set, an attempt gets a one-hour start-to-close timeout.
+  `ScheduleToCloseTimeout` bounds all attempts and their backoff. A policy
+  can allow at most 100 attempts.
+- A failure reaches the workflow as `*dw.ActivityError`, as for a remote
+  activity.
+- If the claim ends while an activity runs, the worker reports nothing, and
+  the Server gives the task to a worker that runs it again. Make local
+  activities safe to repeat.
+- Registration fails with `local_activities_unavailable` on a Server that
+  does not advertise local activities.
+- A worker with a payload `Protector`, a cancellation scope and a
+  `workflow.Parallel` branch refuse local activities.
+
 ## Register and run a worker {#worker}
 
 Bind each reference to its handler in a `worker.Registry`, then run a
@@ -614,6 +652,41 @@ request ID returns its existing successor. Other refusals are a
 | `run_not_failed` | The run did not fail. |
 | `service_redrive_history_not_qualified` | The run applied a signal or update, or completed a child workflow, before it failed. |
 | `unrecorded_failure_boundary` | The run failed on a worker older than 1.5.0, which recorded no failed step. |
+
+### Schedules {#schedules}
+
+`sdk.CreateSchedule` creates a schedule that starts a workflow at every cron
+or interval time in `Spec`. A `ScheduleAction` names the workflow, its task
+queue and its input. Build one with `client.ScheduleWorkflow` for a typed
+reference, or `client.ScheduleNamedWorkflow` for a workflow defined elsewhere:
+
+```go
+action, err := client.ScheduleWorkflow(nightlyReport, "reports", ReportInput{Region: "eu"})
+if err != nil {
+	return err
+}
+schedule, err := sdk.CreateSchedule(ctx, client.ScheduleOptions{
+	ID:            "nightly-report",
+	Spec:          client.ScheduleSpec{CronExpressions: []string{"0 3 * * *"}, Timezone: "Europe/Budapest"},
+	Action:        action,
+	OverlapPolicy: client.ScheduleOverlapSkip,
+})
+```
+
+`sdk.Schedule(id)` binds an existing schedule without a request. A handle
+can do the following:
+
+- `Describe`, `Update` and `Delete` the schedule;
+- `Pause` and `Resume` it;
+- `Trigger` a fire now, or `Backfill` the fires of a past time range;
+- page its audit `History`, which outlives the schedule.
+
+`sdk.ListSchedules` pages the namespace's schedules, filtered by status,
+workflow type or a visibility query. Intervals, jitter and timeouts are whole
+seconds. Inside a run that a schedule started, `workflow.ScheduleOriginOf(ctx)`
+returns the schedule ID, occurrence time and trigger number of the fire.
+Schedules need SDK version 1.10.0 or later; earlier workers could not replay a
+run that a schedule started.
 
 ### Version usage {#version-usage}
 
@@ -1380,7 +1453,7 @@ far. Give each parallel test its own `Registry`.
 
 ## Test with a development server {#testing}
 
-The `workflowtest` module (`v1.11.0`) starts an isolated `dw` development
+The `workflowtest` module (`v1.13.0`) starts an isolated `dw` development
 server for each test, with a free loopback port, its own SQLite data and a
 fresh token. It downloads and verifies the pinned CLI 2.25.0 on first use,
 whose server embeds Native Server 3.61.0:
@@ -1435,7 +1508,7 @@ lists every change since v0.33.
 
 ## Not yet supported {#not-yet-supported}
 
-Version 1.9.0 does not yet provide:
+Version 1.10.0 does not yet provide:
 
 - parallel groups of child workflows, or mixed or nested groups.
   `workflow.Parallel` groups activities, timers or condition waits of one
@@ -1443,9 +1516,8 @@ Version 1.9.0 does not yet provide:
 - first-completion selection other than one activity future against one
   timer future in `workflow.Select`
 - groups of condition waits in a workflow that has update handlers
-- local activities
 - cross-namespace service operations
-- workflow streams, schedules, worker sessions and sticky execution
+- workflow streams, worker sessions and sticky execution
 
 Each feature reaches this guide when it is available on the SDK's main
 branch.
