@@ -19,6 +19,7 @@ Les activités locales, sessions worker et caches sticky suivent une même règl
 
 | SDK worker | Activités locales | Sessions worker | Exécution sticky |
 | --- | --- | --- | --- |
+| Go | Depuis 1.10.0 avec `worker.Config.LocalActivities` | Non prises en charge | Non prise en charge |
 | PHP | Prises en charge | Prises en charge | Prise en charge |
 | Python | Depuis 2.2.0 | Depuis 2.3.0 | Depuis 2.5.0 avec `sticky_cache_capacity` supérieur à zéro |
 | Rust | Depuis 3.1.0 avec `Worker::local_activities(true)` | Depuis 3.2.0 avec `Worker::worker_sessions(true)` | Depuis 3.4.0 avec `Worker::sticky_cache(...)` |
@@ -36,6 +37,8 @@ Les workers PHP ordinaires exécutent le gestionnaire synchrone dans leur proces
 Les callbacks asynchrones Python et Rust doivent rendre la main à leur runtime. Rust renouvelle le bail exact de tâche indépendamment des heartbeats applicatifs, abandonne le callback en cas de délai dépassé, perte d’autorité ou arrêt du worker et enregistre des rapports bornés de tentative et heartbeat. Voir l’[exemple Rust d’activité locale](https://github.com/durable-workflow/sdk-rust/blob/3.1.0/examples/local_activities.rs) et la [référence API](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html).
 
 Les workers PHP avec [annulation coopérative](/docs/polyglot/cancellation) utilisent le protocole 1.20 et des processus callback supervisés pour les activités locales préparées. L’exécution locale ordinaire dans le worker Rust utilise un autre profil et ne peut pas être combinée à cette supervision coopérative. Un callback bloquant nécessite une supervision de processus pour garantir son arrêt physique.
+
+Go exécute chaque tentative dans le processus du worker et renouvelle le bail de la tâche de workflow pendant son exécution. Si le claim prend fin, il abandonne la tentative et ne signale rien. Consultez [Activités locales](./go.md#local-activities) dans le guide Go.
 
 ## Cycle de vie d’une session worker {#worker-session-lifecycle}
 

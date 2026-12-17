@@ -19,6 +19,7 @@ Las actividades locales, sesiones de worker y ejecución sticky comparten una re
 
 | Worker del SDK | Actividades locales | Sesiones de worker | Ejecución sticky |
 | --- | --- | --- | --- |
+| Go | Compatible desde 1.10.0 con `worker.Config.LocalActivities` | No compatible | No compatible |
 | PHP | Compatible | Compatible | Compatible |
 | Python | Compatible desde 2.2.0 | Compatible desde 2.3.0 | Compatible desde 2.5.0 con `sticky_cache_capacity` mayor que cero |
 | Rust | Compatible desde 3.1.0 con `Worker::local_activities(true)` | Compatible desde 3.2.0 con `Worker::worker_sessions(true)` | Compatible desde 3.4.0 con `Worker::sticky_cache(...)` |
@@ -36,6 +37,8 @@ Los workers PHP normales ejecutan el manejador síncrono en línea. La cancelaci
 Los callbacks asíncronos de Python y Rust deben ceder el control a su runtime. Rust renueva el lease exacto del workflow independientemente de los heartbeats de la aplicación, descarta el callback por tiempo de espera, pérdida de autoridad o apagado y registra informes acotados de intentos y heartbeats. Consulte el [ejemplo de actividad local Rust](https://github.com/durable-workflow/sdk-rust/blob/3.1.0/examples/local_activities.rs) y la [referencia API](https://rust.durable-workflow.com/durable_workflow/struct.LocalActivityOptions.html).
 
 Los workers PHP que activan la [cancelación cooperativa](/docs/polyglot/cancellation) usan el protocolo 1.20 y procesos supervisados de callback para actividades locales preparadas. La ejecución local en línea de Rust usa otro perfil ordinario y no puede combinarse con supervisión local cooperativa preparada. Los callbacks bloqueantes necesitan supervisión de procesos para garantizar una parada física.
+
+Go ejecuta cada intento en el proceso del worker y renueva el lease de la tarea de workflow mientras se ejecuta. Si el claim termina, abandona el intento y no informa nada. Consulta [Actividades locales](./go.md#local-activities) en la guía de Go.
 
 ## Ciclo de vida de las sesiones de worker {#worker-session-lifecycle}
 

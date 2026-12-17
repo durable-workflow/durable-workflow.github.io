@@ -58,7 +58,7 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 
 | Модуль | Остання версія | Вміст |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.11.0` | Запускає ізольований сервер розробки для тестів. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.13.0` | Запускає ізольований сервер розробки для тестів. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Keyring XChaCha20-Poly1305 для `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Адаптує meter OpenTelemetry до `metrics.Recorder` і створює spans завдань і спроб. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Аналізатор vet `workflowcheck` для небезпечного для replay коду workflow. |
@@ -401,6 +401,44 @@ receipt, err := workflow.CallActivityWithOptions(ctx, ChargeCard, ChargeInput{Or
 спроби, а нуль означає одну. [Параметри activity у різних SDK](./activity-options.md)
 зіставляють кожне поле з іншими SDK.
 
+## Локальні activities {#local-activities}
+
+Локальна activity виконується всередині завдання workflow на worker, який його
+тримає, а не через чергу activities. Використовуйте її для короткої роботи, якій
+не потрібні власна черга чи worker, наприклад читання кешу або швидкої
+перевірки. Worker має явно ввімкнути їх, а activity має бути зареєстрована на
+тому самому worker:
+
+```go
+running := worker.New(&registry, worker.Config{TaskQueue: "orders", LocalActivities: true})
+
+// In the workflow:
+reserved, err := workflow.CallLocalActivityWithOptions(ctx, reserve, order, workflow.LocalActivityOptions{
+	StartToCloseTimeout: 10 * time.Second,
+	RetryPolicy:         &workflow.ActivityRetryPolicy{MaxAttempts: 3},
+})
+```
+
+Worker виконує кожну спробу на місці й поновлює оренду завдання workflow, поки
+вона триває. Результат і кожну спробу він надсилає разом із завершенням
+завдання. Server записує ті самі події activity, що й для віддаленої activity,
+із позначкою local, а пізніше завдання відтворює результат без повторного
+запуску activity. Результат визначається в тому самому завданні, тому локальна
+activity не просуває `ctx.Now()`.
+
+- Без заданого тайм-ауту спроба отримує start-to-close тайм-аут в одну годину.
+  `ScheduleToCloseTimeout` обмежує всі спроби та їхній backoff. Політика
+  дозволяє щонайбільше 100 спроб.
+- Збій доходить до workflow як `*dw.ActivityError`, як і для віддаленої
+  activity.
+- Якщо claim завершується під час виконання activity, worker нічого не
+  повідомляє, а Server передає завдання worker, який виконає її знову. Робіть
+  локальні activities безпечними для повторення.
+- Реєстрація завершується помилкою `local_activities_unavailable` на Server, що
+  не оголошує локальні activities.
+- Worker із `Protector` для payload, область скасування та гілка
+  `workflow.Parallel` відхиляють локальні activities.
+
 ## Реєстрація та запуск worker {#worker}
 
 Прив'яжіть кожне посилання до його обробника в `worker.Registry`, а потім
@@ -632,6 +670,43 @@ workers черги; інакше `Code` відмови дорівнює
 | `run_not_failed` | Run не завершився збоєм. |
 | `service_redrive_history_not_qualified` | Run застосував signal або update чи завершив дочірній workflow, перш ніж зазнав збою. |
 | `unrecorded_failure_boundary` | Run зазнав збою на worker, старішому за 1.5.0, який не записав крок зі збоєм. |
+
+### Розклади {#schedules}
+
+`sdk.CreateSchedule` створює розклад, що запускає workflow у кожен момент cron
+або інтервалу зі `Spec`. `ScheduleAction` визначає workflow, його чергу завдань і
+вхідні дані. Створіть її через `client.ScheduleWorkflow` для типізованого
+посилання або через `client.ScheduleNamedWorkflow` для workflow, визначеного
+в іншому місці:
+
+```go
+action, err := client.ScheduleWorkflow(nightlyReport, "reports", ReportInput{Region: "eu"})
+if err != nil {
+	return err
+}
+schedule, err := sdk.CreateSchedule(ctx, client.ScheduleOptions{
+	ID:            "nightly-report",
+	Spec:          client.ScheduleSpec{CronExpressions: []string{"0 3 * * *"}, Timezone: "Europe/Budapest"},
+	Action:        action,
+	OverlapPolicy: client.ScheduleOverlapSkip,
+})
+```
+
+`sdk.Schedule(id)` прив’язує наявний розклад без запиту. Handle може:
+
+- описати розклад через `Describe`, змінити через `Update` і видалити через
+  `Delete`;
+- призупинити його через `Pause` і відновити через `Resume`;
+- запустити негайно через `Trigger` або надолужити через `Backfill` запуски
+  за минулий проміжок часу;
+- читати сторінками журнал аудиту `History`, який переживає сам розклад.
+
+`sdk.ListSchedules` повертає сторінками розклади namespace з фільтром за
+статусом, типом workflow або запитом видимості. Інтервали, jitter і тайм-аути
+задаються цілими секундами. Усередині run, запущеного розкладом,
+`workflow.ScheduleOriginOf(ctx)` повертає ID розкладу, час спрацювання і номер
+запуску. Розклади потребують SDK версії 1.10.0 або новішої: старіші worker не
+могли відтворити run, запущений розкладом.
 
 ### Використання версій {#version-usage}
 
@@ -1385,7 +1460,7 @@ activities з типовими параметрами та послідовні 
 
 ## Тестування із сервером розробки {#testing}
 
-Модуль `workflowtest` (`v1.11.0`) запускає для кожного тесту ізольований
+Модуль `workflowtest` (`v1.13.0`) запускає для кожного тесту ізольований
 сервер розробки `dw` з вільним loopback-портом, власними даними SQLite
 і новим токеном. Під час першого використання він завантажує й перевіряє
 зафіксований CLI 2.25.0, сервер якого містить Native Server 3.61.0:
@@ -1442,7 +1517,7 @@ Go SDK дотримується семантичного версіонуван�
 
 ## Ще не підтримується {#not-yet-supported}
 
-Версія 1.9.0 поки не надає:
+Версія 1.10.0 поки не надає:
 
 - паралельних груп дочірніх workflows, а також змішаних або вкладених груп.
   `workflow.Parallel` групує activities, timers або очікування умов одного
@@ -1450,9 +1525,8 @@ Go SDK дотримується семантичного версіонуван�
 - вибору першого завершення, крім змагання одного future activity з одним
   future timer у `workflow.Select`
 - груп очікувань умов у workflow, що має обробники update
-- локальних activities
 - операцій сервісу між namespaces
-- потоків workflow, schedules, сеансів worker і sticky execution
+- потоків workflow, сеансів worker і sticky execution
 
 Кожна можливість з'являється в цьому посібнику, щойно стає доступною
 в основній гілці SDK.

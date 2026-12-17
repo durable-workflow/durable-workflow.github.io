@@ -58,7 +58,7 @@ modules distincts ont leurs propres versions :
 
 | Module | Dernière version | Contenu |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.11.0` | Démarre un serveur de développement isolé pour les tests. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.13.0` | Démarre un serveur de développement isolé pour les tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Un trousseau XChaCha20-Poly1305 pour `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapte un meter OpenTelemetry à `metrics.Recorder` et crée des spans de tâches et de tentatives. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | L’analyseur vet `workflowcheck`, qui détecte le code de workflow incompatible avec la relecture. |
@@ -404,6 +404,44 @@ non nuls doivent être des secondes entières. `MaxAttempts` compte toutes les
 tentatives, et zéro signifie une seule. [Options d’activité selon le SDK](./activity-options.md)
 fait correspondre chaque champ aux autres SDK.
 
+## Activités locales {#local-activities}
+
+Une activité locale s’exécute dans la tâche de workflow, sur le worker qui la
+détient, au lieu de passer par une file d’activités. Utilisez-la pour un travail
+court qui n’a pas besoin de sa propre file ni de son propre worker, comme une
+lecture de cache ou une validation rapide. Le worker doit l’activer, et
+l’activité doit être enregistrée sur le même worker :
+
+```go
+running := worker.New(&registry, worker.Config{TaskQueue: "orders", LocalActivities: true})
+
+// In the workflow:
+reserved, err := workflow.CallLocalActivityWithOptions(ctx, reserve, order, workflow.LocalActivityOptions{
+	StartToCloseTimeout: 10 * time.Second,
+	RetryPolicy:         &workflow.ActivityRetryPolicy{MaxAttempts: 3},
+})
+```
+
+Le worker exécute chaque tentative en ligne et renouvelle le bail de la tâche de
+workflow pendant qu’elle s’exécute. Il envoie le résultat et chaque tentative
+avec la fin de la tâche. Server enregistre les mêmes événements d’activité
+qu’une activité distante, marqués comme locaux, et une tâche ultérieure relit le
+résultat sans réexécuter l’activité. Le résultat est résolu dans la même tâche,
+donc une activité locale ne fait pas avancer `ctx.Now()`.
+
+- Sans délai configuré, une tentative reçoit un délai start-to-close d’une
+  heure. `ScheduleToCloseTimeout` borne toutes les tentatives et leur backoff.
+  Une politique autorise au plus 100 tentatives.
+- Un échec atteint le workflow sous forme de `*dw.ActivityError`, comme pour une
+  activité distante.
+- Si le claim prend fin pendant qu’une activité s’exécute, le worker ne signale
+  rien, et Server confie la tâche à un worker qui la réexécute. Rendez les
+  activités locales sûres à répéter.
+- L’enregistrement échoue avec `local_activities_unavailable` sur un Server qui
+  n’annonce pas les activités locales.
+- Un worker avec un `Protector` de payloads, une portée d’annulation et une
+  branche de `workflow.Parallel` refusent les activités locales.
+
 ## Enregistrer et exécuter un worker {#worker}
 
 Associez chaque référence à son gestionnaire dans un `worker.Registry`, puis
@@ -641,6 +679,45 @@ raison :
 | `run_not_failed` | L’exécution n’a pas échoué. |
 | `service_redrive_history_not_qualified` | L’exécution a appliqué un signal ou une mise à jour, ou terminé un workflow enfant, avant d’échouer. |
 | `unrecorded_failure_boundary` | L’exécution a échoué sur un worker antérieur à la version 1.5.0, qui n’a enregistré aucune étape en échec. |
+
+### Planifications {#schedules}
+
+`sdk.CreateSchedule` crée une planification qui démarre un workflow à chaque
+heure cron ou d’intervalle de `Spec`. Une `ScheduleAction` indique le workflow,
+sa file de tâches et son entrée. Construisez-la avec `client.ScheduleWorkflow`
+pour une référence typée, ou avec `client.ScheduleNamedWorkflow` pour un
+workflow défini ailleurs :
+
+```go
+action, err := client.ScheduleWorkflow(nightlyReport, "reports", ReportInput{Region: "eu"})
+if err != nil {
+	return err
+}
+schedule, err := sdk.CreateSchedule(ctx, client.ScheduleOptions{
+	ID:            "nightly-report",
+	Spec:          client.ScheduleSpec{CronExpressions: []string{"0 3 * * *"}, Timezone: "Europe/Budapest"},
+	Action:        action,
+	OverlapPolicy: client.ScheduleOverlapSkip,
+})
+```
+
+`sdk.Schedule(id)` lie une planification existante sans requête. Un handle
+peut :
+
+- décrire la planification avec `Describe`, la modifier avec `Update` et la
+  supprimer avec `Delete` ;
+- la suspendre avec `Pause` et la reprendre avec `Resume` ;
+- la déclencher immédiatement avec `Trigger`, ou rattraper avec `Backfill` les
+  déclenchements d’une période passée ;
+- paginer son historique d’audit `History`, qui survit à la planification.
+
+`sdk.ListSchedules` pagine les planifications de l’espace de noms, filtrées par
+statut, type de workflow ou requête de visibilité. Les intervalles, le jitter et
+les délais sont en secondes entières. Dans un run démarré par une
+planification, `workflow.ScheduleOriginOf(ctx)` renvoie l’ID de la
+planification, l’heure de l’occurrence et le numéro de déclenchement. Les
+planifications nécessitent le SDK 1.10.0 ou ultérieur ; les workers antérieurs
+ne pouvaient pas relire un run démarré par une planification.
 
 ### Utilisation des versions {#version-usage}
 
@@ -1433,7 +1510,7 @@ chaque test parallèle son propre `Registry`.
 
 ## Tester avec un serveur de développement {#testing}
 
-Le module `workflowtest` (`v1.11.0`) démarre pour chaque test un serveur de
+Le module `workflowtest` (`v1.13.0`) démarre pour chaque test un serveur de
 développement `dw` isolé, avec un port de bouclage libre, ses propres données
 SQLite et un nouveau jeton. Au premier usage, il télécharge et vérifie la CLI
 2.25.0 épinglée, dont le serveur intègre Native Server 3.61.0 :
@@ -1493,7 +1570,7 @@ liste tous les changements depuis la v0.33.
 
 ## Pas encore pris en charge {#not-yet-supported}
 
-La version 1.9.0 ne fournit pas encore :
+La version 1.10.0 ne fournit pas encore :
 
 - les groupes parallèles de workflows enfants, ni les groupes mixtes ou
   imbriqués. `workflow.Parallel` regroupe des activités, des temporisateurs ou
@@ -1503,10 +1580,8 @@ La version 1.9.0 ne fournit pas encore :
   un future de temporisateur dans `workflow.Select`
 - les groupes d’attentes de condition dans un workflow qui a des
   gestionnaires de mise à jour
-- les activités locales
 - les opérations de service entre espaces de noms
-- les flux de workflow, les planifications, les sessions de worker et
-  l’exécution sticky
+- les flux de workflow, les sessions de worker et l’exécution sticky
 
 Chaque fonctionnalité est ajoutée à ce guide lorsqu’elle est disponible sur la
 branche principale du SDK.
