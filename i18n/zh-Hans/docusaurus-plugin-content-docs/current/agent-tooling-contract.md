@@ -1,92 +1,84 @@
 ---
 sidebar_position: 9.3
 title: 代理工具契约
-description: 将 MCP 工具、CLI JSON、服务器诊断、Waterline 导出和 SDK 测试夹具视为统一的、机器可操作的 Durable Workflow v2 契约。
+description: 把 Server HTTP API、dw CLI JSON、Server 诊断、Waterline 导出和 SDK fixture 作为一份可由机器操作的 Durable Workflow 契约。
 tags:
   - ai
   - agents
-  - mcp
   - operations
 keywords:
-  - durable workflow 代理工具
+  - Durable Workflow 代理工具
   - AI 工具契约
-  - MCP 工作流诊断
-  - 机器可读工作流操作
+  - 面向代理的工作流诊断
+  - 机器可读的工作流操作
 ---
 
 # 代理工具契约 {#agent-tooling-contract}
 
-Durable Workflow v2 通过稳定契约公开产品事实，让 AI 辅助开发成为常规工作。工具应读取文档版本、发现本地接口、调用已记录的操作，并报告具名事实。它不应通过 HTML 推断工作流状态、把日志解析结果视为事实依据，或猜测哪种 SDK 行为对应某条 CLI 命令。
+Durable Workflow 通过稳定的契约公开 Server 的事实，让 AI 辅助运维变得可预期。工具不应从 HTML 推断工作流状态，不应把日志当作事实来源来解析，也不应猜测哪种 SDK 行为对应某个 CLI 命令。它应读取文档版本、发现 Server、调用有文档的操作，并报告具名事实。
 
-本页定义未来的 MCP 工具、本地代理、脚本和 SDK 应保持的契约结构。
+本页定义代理、脚本、SDK 以及在它们之上构建的任何工具都应保持的契约结构。
 
-## 契约层次 {#contract-layers}
+## 契约分层 {#contract-layers}
 
-| 层次 | 稳定入口 | 契约要求 |
+| 层 | 稳定入口 | 契约要求 |
 | --- | --- | --- |
-| 文档检索 | 规范地址 `llms.txt` 和 `llms-full.txt` 跟随稳定版 2.0 文档。`llms-2.0.txt` 和 `llms-full-2.0.txt` 是同一发布系列的固定版本别名。 | 2.0 产品工作使用规范 URL。URL 必须指明归档的 1.x 系列时固定使用 `-1.x.txt`；使用方需要显式主版本 URL 时，使用 `-2.0.txt`。 |
-| 本地发现 | `/mcp/workflows` 的 `list_workflows` | 应用维护的 MCP 允许列表列明开放的工作流键、所需凭据、预期参数，以及是否适合冒烟测试。 |
-| 工作流操作 | MCP `start_workflow`、`get_workflow_result`、`get_workflow_history`、`diagnose_workflow`、`repair_workflow`；`dw` JSON 命令；SDK 客户端 | 每个客户端都直接报告工作流 ID、运行 ID、命名空间、任务队列、命令状态、根因分类、修复建议和具名失败字段，无须抓取 UI。 |
-| 服务器诊断 | `/api/cluster/info`、`dw server:info --output=json`、`dw doctor --output=json`、`dw debug workflow --output=json` | 兼容性、协议、任务队列、Worker 和停滞运行的信息采用机器可读格式，并设有数量或大小上限。 |
-| 持久证据 | Waterline 所选运行详情和历史导出 | 重放、等待、定时器、运行谱系、投影来源、完整性检查、持久失败和运维操作是否可执行，均依据类型化状态。 |
-| 跨语言一致性 | CLI/Python 请求夹具和 SDK 测试 | 共享控制平面操作在不同语言中保持请求结构一致。 |
+| 文档获取 | 规范的 `llms.txt` 和 `llms-full.txt` 跟随稳定版 2.0 文档。`llms-2.0.txt` 和 `llms-full-2.0.txt` 是同一版本线的固定别名。 | 2.0 产品工作使用规范 URL。URL 必须指明已归档的 1.x 版本线时固定 `-1.x.txt`；使用方需要显式主版本 URL 时固定 `-2.0.txt`。 |
+| Server 发现 | `GET /api/cluster/info`、`dw server:info --output=json`、`dw doctor --output=json` | 版本、协议和能力清单、认证以及客户端兼容性都是具名字段。 |
+| 工作流操作 | Server 控制平面路由；`dw` JSON 命令；Go、PHP、Python 和 Rust SDK 客户端 | 每个客户端都报告工作流 ID、运行 ID、命名空间、任务队列、命令状态和具名失败字段，无需抓取界面。 |
+| 诊断 | `dw debug workflow --output=json`、`dw workflow:history --output=json`、`dw task-queue:describe --output=json` | 关于卡住的运行、历史、任务队列、Worker 和兼容性的事实是机器可读且有界的。 |
+| 持久证据 | Waterline 中所选运行的详情和历史导出 | 重放、等待、定时器、谱系、投影来源、完整性检查、持久失败以及运维人员可执行的操作都来自类型化状态。 |
+| 跨语言一致性 | 共享请求 fixture 和 SDK 测试 | 共享的控制平面操作在 CLI 和各 SDK 之间保持相同的请求结构。 |
 
-每一层都应能独立使用。组合起来后，代理就有足够上下文做出小范围修改、验证修改并解释结果。
+每一层都应能单独使用。组合起来，它们为代理提供足够的上下文来做小改动、证明改动有效并解释结果。
 
-## MCP 工具设计 {#mcp-tool-design}
+## 工具设计 {#mcp-tool-design}
 
-新的 MCP 工具应直接呈现 Durable Workflow 的概念：
+在 Server 之上为代理构建的工具，例如包装脚本或应用自有的代理集成，应直接体现 Durable Workflow 的概念：
 
-- 使用工作流、运行、任务队列、计划、历史、失败、Worker、命名空间和兼容性等产品名词。
-- 返回稳定标识符和具名状态字段，不能仅返回自然语言摘要。
-- 诊断工具返回 `root_cause`、`remediation` 和 `next_actions` 对象，使代理无须解析自然语言即可选择下一条命令。
-- 为历史、失败和负载提供有上限的数组和预览，让客户端可以检查内容，无须下载无限增长的跟踪记录。
-- 将发现与变更分开。在启动或控制工作流前，客户端应能查询有哪些工作流，以及需要哪些凭据。
-- 变更必须明确且结构化。对于本地示例工作流，`repair_workflow` 是正式的修复变更入口。即使修复被拒绝或无需修复，也返回 `durable-workflow.v2.safe-mutation` 封装。
-- 显式标记无凭据冒烟测试工作流，使代理可以在不访问外部服务的情况下测试本地连接。
-- 工具描述或结果元数据不得包含秘密值、客户专属主机名或特定账户的凭据。
+- 使用工作流、运行、任务队列、计划、历史、失败、Worker、命名空间和兼容性等产品术语。
+- 返回稳定的标识符和具名状态字段，而不是纯文字摘要。
+- 对历史、失败和载荷提供有界数组和预览，让客户端无需下载无界追踪即可检查。
+- 将发现与变更分开。客户端应能在启动或操作工作流之前询问存在什么以及允许做什么。
+- 通过有文档的 Server 操作（如 `workflow:repair`）执行变更，使拒绝结果保持结构化。
+- 使用够用的最小 Server 角色：查看用 `viewer`，命令用 `operator`。
+- 不要在工具描述或结果元数据中包含密钥值、客户专用主机名或账户专用凭据。
 
-示例应用的 `/mcp/workflows` 端点是本地工作流接口的参考实现。未来针对特定项目的 MCP 服务器应保持同样的原则：配置决定允许列表，工具仅操作列出的工作流，结果引用可由人通过 `dw`、Waterline 或 SDK 重现的持久工作流事实。
+结果应引用人可以通过 `dw`、Waterline 或 SDK 复现的持久工作流事实。
 
-## 命令与 SDK 的一致性 {#command-and-sdk-parity}
+## 命令与 SDK 一致性 {#command-and-sdk-parity}
 
-自动化应能在客户端之间切换而不改变语义：
+自动化应能在客户端之间切换而不产生语义偏差：
 
-| 操作类别 | 必须具备的一致性证据 |
+| 操作类别 | 要求的一致性信号 |
 | --- | --- |
-| 启动、信号、更新、查询、修复、取消、终止、归档 | CLI 和 SDK 请求体符合文档规定的控制平面结构。 |
-| 历史、详情、列表、结果 | 响应保留稳定标识符、状态名称、时间戳和失败字段。 |
-| 任务队列与 Worker | 容量、租约、执行槽、兼容性和 Worker ID 保持结构化。 |
-| 外部执行 | 输入和结果封装保持语言中立，并携带具名的桥接结果。 |
+| start、signal、update、query、repair、cancel、terminate、archive | CLI 和 SDK 的请求体符合有文档的控制平面结构。 |
+| history、describe、list、result | 响应保留稳定标识符、状态名、时间戳和失败字段。 |
+| 任务队列和 Worker | 容量、租约、槽位、兼容性和 Worker ID 保持为结构化事实。 |
+| 外部执行 | 输入和结果封装保持语言无关，并携带具名的桥接结果。 |
 
-为控制平面操作添加 CLI 命令、SDK 方法或 MCP 工具时，优先提供共享测试夹具或已记录的 JSON 示例，以便其他客户端进行断言。可以保留便于人阅读的表格，但自动化契约是 JSON 或 JSONL。
+为控制平面操作添加 CLI 命令或 SDK 方法时，优先提供其他客户端可以据此断言的共享 fixture 或有文档的 JSON 示例。可以有面向人的表格，但自动化契约是 JSON 或 JSONL。
 
 ## 诊断报告结构 {#diagnosis-report-shape}
 
-工具解释运行失败或停滞的原因时，报告应包含：
+工具解释失败或卡住的运行时，报告应包括：
 
-- 使用的文档版本和来源页面
-- 调用的命令、SDK 方法或 MCP 工具
+- 文档版本和所用的来源页面
+- Server 版本
+- 调用的命令或 SDK 方法
 - 工作流 ID、运行 ID、命名空间和任务队列
-- 当前状态和最近的持久失败摘要
-- 最近的类型化历史事件名称
+- 当前状态和最近一次持久失败摘要
+- 近期类型化历史事件名称
 - 待处理的等待、定时器、任务或外部活动租约
-- 可用时提供 Worker 和任务队列的兼容性事实
-- 具名退出码、HTTP 状态、验证错误或阻塞原因
-- 机器可读的 `root_cause.category` 和 `remediation.classification`
-- 安全修复变更是否获准、已应用、被拒绝或不需要
+- 可用时提供 Worker 和任务队列兼容性事实
+- 具名退出码、HTTP 状态、校验错误或阻塞原因
+- 是否请求了修复，以及修复是已派发、被拒绝还是不需要
 
-这种结构使报告可以用于本地 Laravel 应用、独立服务器部署、Python Worker 和未来的 SDK。
+这种结构让报告在不同 Server 部署和所有 SDK 之间通用。
 
-## 根因与修复建议 {#root-cause-and-remediation}
+## 诊断与修复 {#root-cause-and-remediation}
 
-支持的根因 schema ID 为 `durable-workflow.v2.agent-root-cause`。诊断工具应包含：
-
-- `category`，例如 `activity_failure`、`workflow_failure`、`task_repair_attention`、`waiting_for_signal`、`history_growth_attention`、`in_progress` 或 `none`
-- `source.kind` 和 `source.id`
-- `retryable`、`severity` 和 `actionable`
-
-支持的修复建议 schema ID 为 `durable-workflow.v2.agent-remediation`。它包括 `classification`、`summary`、`automatic_repair.tool`、`automatic_repair.allowed` 和 `next_actions`。`repair_workflow` 是受支持的本地 MCP 修复接口。MCP 不可用时，使用文档规定的 `dw` CLI JSON 契约和服务器 HTTP 控制平面路由：
+使用 `dw` CLI 的 JSON 契约和 Server 控制平面路由检查并修复运行：
 
 ```bash
 dw debug workflow <workflow-id> --output=json
@@ -96,25 +88,24 @@ dw system:repair-status --output=json
 dw system:repair-pass --output=json
 ```
 
-这些命令是受支持的非 MCP 契约，用于检查、安全变更、诊断和修复自动化。
+这些命令是检查、安全变更、诊断和修复自动化所支持的契约。修复前先诊断，修复后重新读取运行的状态和历史，确认发生了预期的状态转换。
 
-## 代理约束 {#guardrails-for-agents}
+## 代理的护栏 {#guardrails-for-agents}
 
-允许代理自动化例行步骤，同时保持持久执行模型：
+允许代理自动化繁琐流程，但不允许绕过持久模型：
 
 - 保持工作流编排的确定性。
-- 将 I/O、随机性、外部 API 调用和凭据放在活动或外部处理器中。
-- 使用信号、更新、查询、计划、定时器和消息流来控制工作流，避免使用临时状态表代替它们。
-- 将 Waterline 历史导出视为证据，而非变更 API。
-- 除非公开文档明确规定，否则应将路由列表、数据库内部结构和框架专用模型行视为实现细节。
+- 把 I/O、随机数、外部 API 调用和凭据放在活动或外部处理器中。
+- 用信号、更新、查询、计划、定时器和消息流控制工作流，而不是临时状态表。
+- 把 Waterline 历史导出当作证据，而不是变更 API。
+- 除非公开文档明确提到，否则把 Server 的数据库表和内部路由视为实现细节。
 
-不变量依然清晰：工作流记录持久决策，活动执行可能失败的工作，重放必须能够解释发生过什么。工具契约为其余操作提供稳定入口。
+这个不变式对人依然清晰可读：工作流记录持久决策，活动执行可能失败的工作，重放必须能够解释发生了什么。工具契约为其余部分提供稳定的入口。
 
 ## 相关页面 {#related-pages}
 
 - [AI 辅助开发](./ai-assisted-development.md)
 - [代理操作循环](./agent-operating-loop.md)
-- [MCP 工作流接口](./mcp-workflows.md)
 - [客户端与 Worker 能力](./polyglot/cli-python-parity.md)
 - [Server HTTP API 参考](./polyglot/server-api-reference.md)
 - [监控](./monitoring.md)

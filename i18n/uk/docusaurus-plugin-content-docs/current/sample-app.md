@@ -95,7 +95,7 @@ README кожного застосунку перелічує файли, з я�
 | [Дочірні workflow](/docs/features/child-workflows) | Окремого запису галереї ще немає. Використовуйте посібник дочірніх workflow. |
 | [Side effect](/docs/features/side-effects) | `App\Workflows\Elapsed\ElapsedTimeWorkflow` (`php artisan app:elapsed`) |
 | [Webhook](/docs/features/webhooks) | `App\Workflows\Webhooks\WebhookWorkflow` (`php artisan app:webhook`) |
-| [Workflow MCP](/docs/mcp-workflows) | Усі записи галереї відкриті через `config/workflow_mcp.php` |
+| Workflow MCP | Усі записи галереї відкриті через `config/workflow_mcp.php` |
 
 **Крок 1**
 
@@ -299,11 +299,9 @@ Sample App також надає сервер Laravel MCP за `/mcp/workflows`.
 структуроване виявлення workflow, запуск, статус, вивід, недавню
 типізовану історію та факти помилок без зчитування Waterline.
 
-Докладний контракт endpoint та інструментів наведено в
-[інтерфейсі workflow MCP](/docs/mcp-workflows). Ширший контракт
-розробки за допомогою AI, зокрема маніфести LLM v2, коди завершення
-CLI, експорти Waterline та довідники SDK, наведено в
-[розробці за допомогою AI](/docs/ai-assisted-development).
+Цей сервер MCP існував лише у вбудованій галереї й не є частиною поточного
+продукту. Тепер агенти працюють безпосередньо з Durable Workflow Server;
+див. [розробку за допомогою AI](/docs/ai-assisted-development).
 
 Пакет Laravel MCP реєструє сервер у `routes/ai.php`. Відкриті ключі
 workflow задані в `config/workflow_mcp.php`. Кожен запис може містити

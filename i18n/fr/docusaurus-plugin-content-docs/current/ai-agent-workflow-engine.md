@@ -22,24 +22,24 @@ par machine. Il convient particulièrement si l’auto-hébergement, un protocol
 public accessible, la souplesse du déploiement ou un cœur facile à comprendre
 sont déterminants.
 
-La présence d’un serveur MCP ne suffit pas à le rendre adapté aux agents. Le
-contrat d’agent est le cycle complet **Découvrir -> Modifier -> Exécuter ->
+Le contrat d’agent est le cycle complet **Découvrir -> Modifier -> Exécuter ->
 Diagnostiquer -> Réparer**. Il couvre la découverte des versions et capacités,
 les schémas, les opérations du plan de contrôle, les résultats, l’historique,
 les échecs typés, la compatibilité des workers et files, les mutations sûres et
-la vérification après modification. MCP est une interface parmi HTTP+JSON,
-le JSON de la CLI, les clients SDK, les exports Waterline et les schémas de
-protocole publiés.
+la vérification après modification, via HTTP+JSON, le JSON de la CLI, les
+clients SDK, les exports Waterline et les schémas de protocole publiés. Tout
+agent capable de lancer une commande ou d’envoyer une requête HTTP peut les
+utiliser ; aucun serveur dédié aux agents n’est nécessaire.
 
 ## Cycle exploitable par machine {#machine-operable-loop}
 
 | Étape | Interface publique lisible par machine | Décision ou preuve de l’agent |
 | --- | --- | --- |
 | **Découvrir** | `GET /api/cluster/info` ; [index des capacités 2.0](/docs/capabilities/) ; [catalogue des spécifications de protocole](/docs/platform-protocol-specs/) ; `dw schema:list --output=json` ; `llms-2.0.txt` et `llms-full-2.0.txt` figés sur cette version | Sélectionner la documentation 2.0, vérifier la combinaison exacte d’artefacts, protocole, codec et capacités, puis découvrir les interfaces prises en charge pour les workflows, workers, espaces de noms, files et schémas avant d’agir. |
-| **Modifier** | Routes Server de démarrage, signal et mise à jour ; clients SDK Go, PHP, Python et Rust ; commandes JSON `dw workflow:start`, `workflow:signal` et `workflow:update` ; MCP `list_workflows` et `start_workflow` lorsqu’une application les expose | Effectuer une modification bornée du code ou de l’exploitation avec un type stable, une identité de workflow/exécution, un espace de noms, une file de tâches, une enveloppe d’entrée et un choix d’idempotence. |
-| **Exécuter** | Points de terminaison de description, résultat et historique ; handles SDK ; JSON CLI `workflow:describe`, `workflow:result` et `workflow:history` ; outils MCP de résultat et d’historique | Observer un état nommé et un résultat typé pour l’exécution sélectionnée, sans déduire la réussite de la fin d’un processus ou du texte des journaux. |
+| **Modifier** | Routes Server de démarrage, signal et mise à jour ; clients SDK Go, PHP, Python et Rust ; commandes JSON `dw workflow:start`, `workflow:signal` et `workflow:update`  | Effectuer une modification bornée du code ou de l’exploitation avec un type stable, une identité de workflow/exécution, un espace de noms, une file de tâches, une enveloppe d’entrée et un choix d’idempotence. |
+| **Exécuter** | Points de terminaison de description, résultat et historique ; handles SDK ; JSON CLI `workflow:describe`, `workflow:show-run` et `workflow:history`  | Observer un état nommé et un résultat typé pour l’exécution sélectionnée, sans déduire la réussite de la fin d’un processus ou du texte des journaux. |
 | **Diagnostiquer** | JSON de `dw doctor`, `server:info`, `debug workflow`, des files de tâches et workers ; échecs typés de relecture/historique ; `/api/cluster/info` ; export de l’exécution sélectionnée Waterline | Distinguer les échecs de code ou de relecture des causes liées aux workers absents ou incompatibles, à l’admission dans la file, aux délais, à l’authentification, au codec ou à la santé du runtime grâce aux champs nommés. |
-| **Réparer** | Opérations Server/CLI de réparation, nouvelle tentative, annulation, arrêt forcé, archivage, drainage/reprise d’identifiant de build et routage de compatibilité ; enveloppe de mutation sûre MCP `repair_workflow` | Appliquer uniquement une mutation autorisée et limitée à son périmètre. Relancer ensuite la découverte et l’observation d’exécution pour vérifier l’état, l’historique, la santé des workers/files, les métadonnées de compatibilité et la disparition ou transition attendue de l’échec diagnostiqué. |
+| **Réparer** | Opérations Server/CLI de réparation, redrive, annulation, arrêt forcé, archivage, drainage/reprise de files de tâches, identifiants de build et routage de compatibilité  | Appliquer uniquement une mutation autorisée et limitée à son périmètre. Relancer ensuite la découverte et l’observation d’exécution pour vérifier l’état, l’historique, la santé des workers/files, les métadonnées de compatibilité et la disparition ou transition attendue de l’échec diagnostiqué. |
 
 Le [contrat des outils pour agents](/docs/agent-tooling-contract/) définit les
 structures de rapports et l’approche des mutations sûres. Le
@@ -73,14 +73,14 @@ durable et le même protocole public. Les workflows enfants et activités entre
 langages utilisent des types chaîne enregistrés et l’enveloppe Avro commune.
 Ils préservent la sémantique Value typée fixe via les paquets Avro officiels de chaque langage.
 L’[index des capacités 2.0](/docs/capabilities/) consigne les versions minimales
-exactes et les limites délibérées, comme celles du SDK Rust actuel pour la
-gestion des planifications et la visibilité de l’ensemble de la flotte.
+exactes et les limites délibérées, comme l’absence d’API de gestion des
+planifications en Rust et d’administration des espaces de noms en Go et Rust.
 
 ## Une équipe Python ou Rust a-t-elle besoin de Laravel ? {#does-a-python-or-rust-team-need-laravel}
 
 Non. Le Server autonome s’exécute comme processus natif Rust et se déploie comme
-infrastructure. Les équipes dont l’application est uniquement en Python ou
-Rust exécutent des workers SDK natifs sur son protocole HTTP+JSON versionné.
+infrastructure. Les équipes dont l’application est uniquement en Go, Python
+ou Rust exécutent des workers SDK natifs sur son protocole HTTP+JSON versionné.
 Leur code applicatif n’embarque pas Laravel et ne devient pas une application Laravel.
 
 Auto-hébergez le serveur publié et connectez des workers SDK natifs.
@@ -90,7 +90,8 @@ Consultez le [serveur autonome](/docs/polyglot/server/).
 
 La combinaison 2.0 actuellement publiée implémente les workflows déterministes,
 activités, signaux, requêtes de lecture, mises à jour lorsqu’elles sont annoncées,
-temporisateurs, nouvelles tentatives, délais, workflows enfants, annulations,
+temporisateurs, nouvelles tentatives, délais, workflows enfants, groupes parallèles
+déterministes, annulations coopératives et immédiates, Workflow Streams,
 arrêts forcés, effets de bord et marqueurs de version dans les SDK indiqués par
 l’index des capacités. Elle couvre aussi les planifications, espaces de noms,
 attributs de recherche, l’interopérabilité du codec, la compatibilité des workers,

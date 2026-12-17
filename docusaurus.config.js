@@ -148,6 +148,10 @@ const config = {
         },
         redirects: [
           {
+            from: ['/docs/mcp-workflows', '/docs/2.0/mcp-workflows'],
+            to: '/docs/agent-tooling-contract',
+          },
+          {
             from: [
               '/docs/features/portable-worker-affinity',
               '/docs/2.0/features/portable-worker-affinity',

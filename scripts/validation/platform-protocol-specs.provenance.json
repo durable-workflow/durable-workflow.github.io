@@ -324,49 +324,49 @@
       ]
     },
     "mcp_discovery": {
-      "owner_symbol": "docs/mcp-workflows.md, scripts/generate-llms.js, and scripts/generate-llms-full.js",
+      "owner_symbol": "static/platform-protocol-specs/mcp-discovery.schema.json, scripts/generate-llms.js, and scripts/generate-llms-full.js",
       "conformance_test": "durable-workflow/durable-workflow.github.io: npm run build and scripts/check-platform-protocol-specs.js",
       "object_families": [
         {
           "name": "mcp_tool_discovery",
           "owner_repo": "durable-workflow/durable-workflow.github.io",
-          "schema_authority": "docs/mcp-workflows.md and static/platform-protocol-specs/mcp-discovery.schema.json",
+          "schema_authority": "static/platform-protocol-specs/mcp-discovery.schema.json",
           "version_authority": "durable-workflow.v2.mcp-discovery"
         },
         {
           "name": "llms_txt_discovery",
           "owner_repo": "durable-workflow/durable-workflow.github.io",
-          "schema_authority": "docs/mcp-workflows.md and generated llms files",
+          "schema_authority": "generated llms files",
           "version_authority": "durable-workflow.v2.mcp-discovery"
         }
       ]
     },
     "mcp_tool_results": {
-      "owner_symbol": "docs/mcp-workflows.md Tool Result Contract and static/platform-protocol-specs/mcp-tool-results.schema.json",
+      "owner_symbol": "static/platform-protocol-specs/mcp-tool-results.schema.json",
       "conformance_test": "durable-workflow/durable-workflow.github.io: npm run build and scripts/check-platform-protocol-specs.js",
       "object_families": [
         {
           "name": "mcp_tool_result_envelope",
           "owner_repo": "durable-workflow/durable-workflow.github.io",
-          "schema_authority": "docs/mcp-workflows.md Tool Result Contract and static/platform-protocol-specs/mcp-tool-results.schema.json",
+          "schema_authority": "static/platform-protocol-specs/mcp-tool-results.schema.json",
           "version_authority": "durable-workflow.v2.mcp-tool-results"
         },
         {
           "name": "agent_root_cause",
           "owner_repo": "durable-workflow/durable-workflow.github.io",
-          "schema_authority": "docs/mcp-workflows.md Failure And Remediation Taxonomy and static/platform-protocol-specs/mcp-tool-results.schema.json",
+          "schema_authority": "static/platform-protocol-specs/mcp-tool-results.schema.json",
           "version_authority": "durable-workflow.v2.agent-root-cause"
         },
         {
           "name": "agent_remediation",
           "owner_repo": "durable-workflow/durable-workflow.github.io",
-          "schema_authority": "docs/mcp-workflows.md Failure And Remediation Taxonomy and static/platform-protocol-specs/mcp-tool-results.schema.json",
+          "schema_authority": "static/platform-protocol-specs/mcp-tool-results.schema.json",
           "version_authority": "durable-workflow.v2.agent-remediation"
         },
         {
           "name": "safe_mutation",
           "owner_repo": "durable-workflow/durable-workflow.github.io",
-          "schema_authority": "docs/mcp-workflows.md Failure And Remediation Taxonomy and static/platform-protocol-specs/mcp-tool-results.schema.json",
+          "schema_authority": "static/platform-protocol-specs/mcp-tool-results.schema.json",
           "version_authority": "durable-workflow.v2.safe-mutation"
         }
       ]

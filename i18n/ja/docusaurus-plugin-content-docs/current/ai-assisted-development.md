@@ -1,7 +1,7 @@
 ---
 sidebar_position: 9
 title: AI 支援による開発
-description: Durable Workflow の v2 ドキュメント、MCP インターフェース、CLI 出力、履歴エクスポートを、コーディングエージェントの安定した操作手段として使用します。
+description: コーディングエージェントには、スクリーンショットや推測ではなく、Durable Workflow Server とその HTTP API、dw CLI の JSON、SDK、Waterline を使わせます。
 tags:
   - ai
   - agents
@@ -14,76 +14,75 @@ keywords:
 
 # AI 支援による開発 {#ai-assisted-development}
 
-Durable Workflow v2 は、人が永続実行モデルを学び、繰り返しの調査や運用作業をツールに任せられるように設計されています。重要なのはチャットのプロンプトではなく、エージェントが推測せずに読み取り、呼び出し、根拠として示せる安定した操作手段です。
+コーディングエージェントが Durable Workflow を最もうまく扱えるのは、文書化された機械可読なインターフェースを通じて [Durable Workflow Server](/docs/polyglot/server/) とやり取りするときです。対象は Server の HTTP API、`dw` CLI の JSON 出力、Go・PHP・Python・Rust の SDK、そして Waterline です。エージェント専用のプラグインやサーバーは必要ありません。シェルコマンドを実行するか HTTP リクエストを送れるエージェントであれば、すべて利用できます。
 
-## 情報取得のインターフェース {#retrieval-surfaces}
+## 取得用インターフェース {#retrieval-surfaces}
 
-次の LLM 向け成果物を使って、AI アシスタントに Durable Workflow の機械可読ドキュメントを提供してください。
+次の LLM 向け成果物でエージェントにドキュメントを参照させます。
 
 | インターフェース | URL | 用途 |
 | --- | --- | --- |
-| 正規マニフェスト | `https://durable-workflow.com/llms.txt` | 安定版 2.0 のドキュメント索引。サイトのバージョンなしの既定 Docs パスに追従します。 |
-| 正規の完全バンドル | `https://durable-workflow.com/llms-full.txt` | 正規マニフェストに対応する単一ファイルのドキュメントバンドル。 |
-| v1 マニフェスト | `https://durable-workflow.com/llms-1.x.txt` | バージョンを固定した 1.x アーカイブ。 |
-| v1 完全バンドル | `https://durable-workflow.com/llms-full-1.x.txt` | バージョンを固定した 1.x 安定版バンドル。 |
-| v2 マニフェスト | `https://durable-workflow.com/llms-2.0.txt` | 正規マニフェストと同等の、バージョンを固定した 2.0 索引。 |
-| v2 完全バンドル | `https://durable-workflow.com/llms-full-2.0.txt` | バージョンを固定した 2.0 バンドル。 |
+| 正規マニフェスト | `https://durable-workflow.com/llms.txt` | 安定版 2.0 ドキュメントの索引。バージョンなしの既定ドキュメントパスに追従します。 |
+| 正規フルバンドル | `https://durable-workflow.com/llms-full.txt` | 正規マニフェストに対応する単一ファイルのドキュメント。 |
+| v1 マニフェスト | `https://durable-workflow.com/llms-1.x.txt` | バージョン固定の 1.x アーカイブ。 |
+| v1 フルバンドル | `https://durable-workflow.com/llms-full-1.x.txt` | バージョン固定の 1.x 安定版バンドル。 |
+| v2 マニフェスト | `https://durable-workflow.com/llms-2.0.txt` | バージョン固定の 2.0 索引。正規マニフェストと同等です。 |
+| v2 フルバンドル | `https://durable-workflow.com/llms-full-2.0.txt` | バージョン固定の 2.0 バンドル。 |
 
-安定版 2.0 の作業では、エージェントの既定プロンプトで `/llms.txt` または `/llms-full.txt` を取得してください。1.x アプリケーションの保守では `-1.x.txt` の URL に固定します。
+安定版 2.0 の作業では、既定のエージェントプロンプトで `/llms.txt` または `/llms-full.txt` を取得します。`-1.x.txt` の URL は 1.x アプリケーションを保守する場合にのみ固定します。
 
-## ローカル MCP インターフェース {#local-mcp-surface}
+## エージェントに Server を用意する {#give-the-agent-a-server}
 
-凍結された[サンプルアプリの組み込みギャラリー](/docs/sample-app#embedded-laravel-gallery)は `/mcp/workflows` に Laravel MCP サーバーを公開しています。専用の [MCP ワークフローインターフェース](/docs/mcp-workflows) ページで、エンドポイント、ツール群、安全なスモークテスト用ワークフロー、レポート形式を定義しています。
+ローカル作業では、`dw server:start-dev` がネイティブ Server を組み込み SQLite で `127.0.0.1:8080` に起動します。Docker や別途のインストールは不要で、既定の名前空間を作成し、ループバックアドレスのみを受け付けます。そのため、エージェントが安全に起動して破棄できます。アプリケーションの SDK Worker は別に実行します。
 
-MCP サーバーは UI のスクレイピングではなく、構造化されたワークフロー操作をエージェントに提供します。
+デプロイ済みの Server を使う場合は、`dw` の環境として保存し、作業に必要な最も狭いロールのトークンをエージェントに渡します。確認だけなら `viewer`、ワークフローの開始や操作なら `operator` です。その後、接続を確認します。
 
-| ツール | 安定した操作手段 |
-| --- | --- |
-| `list_workflows` | 設定済みワークフローキー、必要な認証情報、ステータス値、最近の実行を検出します。 |
-| `start_workflow` | 設定済みの v2 ワークフローを開始し、`workflow_id`、`run_id`、ステータス、ビジネスキー、コマンド結果を受け取ります。 |
-| `get_workflow_result` | 現在または選択した実行のステータス、出力、可視性メタデータ、最新の失敗概要をポーリングします。 |
-| `get_workflow_history` | 型付き v2 履歴イベントの末尾と最近の永続化された失敗を、件数を制限して取得します。 |
-
-認証情報なしのスモークテストには `simple` または `elapsed` を使ってください。外部認証情報を使うワークフローは、ローカル環境に必要なキーを配置した後でのみ使用します。
-
-エージェントが繰り返し AI 入力や人間の入力を受けるワークフローを編集する場合は、選択した SDK の公開 API を通じて、入力にはシグナルまたは更新を、永続的な出力には [Workflow Streams](/docs/polyglot/workflow-streams/) を使うよう指示してください。
-
-## コマンドと診断の契約 {#command-and-diagnostic-contracts}
-
-エージェントは、スクリーンショットや文章よりも機械可読インターフェースを優先してください。
-
-- [エージェント運用ループ](/docs/agent-operating-loop)は、v2 ドキュメント、MCP エンドポイント、`dw` の JSON 出力、Waterline 履歴エクスポート、SDK リファレンスを、検出・変更・実行・診断を繰り返せる一つの手順にまとめています。
-- [エージェントツール契約](/docs/agent-tooling-contract)は、MCP ツール、CLI JSON、サーバー診断、Waterline エクスポート、SDK フィクスチャが、一つの機械操作可能なインターフェースとしてどう対応するかを定義します。
-- `dw` コマンドは自動化用の安定した終了コードを公開します。[CLI リファレンス](/docs/polyglot/cli#exit-codes)を参照してください。
-- [クライアントと Worker の機能](/docs/polyglot/cli-python-parity/)は、`dw` と三つのファーストパーティ SDK のライフサイクル、メッセージ、スケジュール、可視性、Worker 実行を比較し、存在するものについては共通リクエストの証拠も示します。
-- [外部実行インターフェース](/docs/polyglot/external-execution)は、アクティビティ相当のタスク境界、キャリアの要件、ブリッジ結果、入力・結果エンベロープのパスを `/api/cluster/info` から公開します。
-- シェルによる確認には、サーバーのヘルス、情報、名前空間、ワークフロー、スケジュール、Worker、タスクキューの各コマンドが適しています。
-- Waterline 履歴エクスポートは、リプレイと失敗診断の情報源です。型付き履歴イベント、投影元メタデータ、整合性チェック、選択実行のコンテキスト、待機、タイマー、系譜、最新の永続化された失敗を含みます。
-- Python SDK の型とメソッドシグネチャは、生成された [Python API リファレンス](https://python.durable-workflow.com/)にあります。
-
-エージェントが停止しているワークフローを説明する際は、まず次の事実を収集してください。
-
-1. `workflow_id` と `run_id`
-2. 現在の実行ステータスと最新の失敗概要
-3. 最近の型付き履歴イベント
-4. 未完了の待機、タイマー、保留中のタスク
-5. Worker とタスクキューのヘルス
-6. 対象ドキュメントのバージョン。現在の製品の作業には `2.0`、レガシー保守に限り `1.x` を使用します
-
-これらがあれば、永続ワークフローの失敗と、Worker ランタイムの失敗、外部認証情報の不足、キューの停止、承認待ちの運用操作を区別できます。
-
-## プロンプトの形式 {#prompt-shape}
-
-コーディングエージェントには明示的な制約と操作手段を与えてください。
-
-```text
-Use Durable Workflow docs from https://durable-workflow.com/llms-full-2.0.txt.
-Use the sample app MCP endpoint at /mcp/workflows for workflow discovery,
-start, result, and history. Prefer dw JSON/exit-code contracts and Waterline
-history exports over screenshots. For external handlers or bridge adapters,
-read worker_protocol.external_execution_surface_contract from /api/cluster/info
-and preserve the external task input/result envelopes. Use Durable Workflow
-2.0 APIs unless I explicitly ask for legacy 1.x maintenance.
+```bash
+dw doctor --output=json
+dw server:info --output=json
 ```
 
-目的は、人がワークフロー・アクティビティ・リプレイの不変条件を学び、ツールが製品の動作を推測せず、文書化された契約を通じて操作することです。
+`dw doctor` は、解決された接続、認証、クライアントと Server の互換性を名前付きフィールドで報告します。これによりエージェントは、何かを変更する前に、設定の問題とワークフローの問題を区別できます。
+
+## 操作用インターフェース {#operating-surfaces}
+
+エージェントは、スクリーンショットや文章よりも次のインターフェースを優先します。
+
+- **Server HTTP API。** `GET /api/cluster/info` は、Server のバージョン、プロトコルマニフェスト、機能、外部実行の契約を公開します。コントロールプレーンのルートは [Server HTTP API リファレンス](/docs/polyglot/server-api-reference/)にあります。
+- **`dw` CLI。** すべてのコマンドが `--output=json` を受け付け、[安定した終了コード](/docs/polyglot/cli#exit-codes)を返します。一覧は [CLI リファレンス](/docs/polyglot/cli-reference/)にあります。
+- **SDK クライアント。** Go、PHP、Python、Rust の SDK は、コントロールプレーンと Worker の契約を共有します。役割の違いは [クライアントと Worker の機能](/docs/polyglot/cli-python-parity/)を参照してください。
+- **Waterline。** Server は操作用 UI の Waterline を提供できます。選択した実行の詳細と履歴エクスポートには、型付きの履歴イベント、待機、タイマー、系譜、整合性チェック、永続的な失敗が含まれます。変更用 API ではなく、証拠として使います。
+- **プロトコルスキーマ。** [プロトコル仕様カタログ](/docs/platform-protocol-specs/)は、これらのインターフェースの JSON スキーマを公開しています。
+
+エージェントがワークフローコードを編集するときは、人や AI からの繰り返し入力にはシグナルまたは更新を、永続的な出力には [Workflow Streams](/docs/polyglot/workflow-streams/) を、選択した SDK の公開 API で使うよう指示します。
+
+[エージェント運用ループ](/docs/agent-operating-loop)は、これらのインターフェースを、検出・変更・実行・診断・修復の繰り返し可能な手順にまとめています。各インターフェースの関係は [エージェントツール契約](/docs/agent-tooling-contract)で定義しています。
+
+## 集める事実 {#facts-to-collect}
+
+停止したワークフローをエージェントが説明する必要がある場合は、まず次の事実を集めます。
+
+1. `workflow_id` と `run_id`
+2. 実行の現在のステータスと最新の失敗の概要
+3. 最近の型付き履歴イベント
+4. 未完了の待機、タイマー、保留中のタスク
+5. Worker とタスクキューの健全性
+6. Server のバージョンとドキュメントのバージョン(現在の製品作業では `2.0`)
+
+`dw debug workflow <workflow-id> --output=json` で、その大部分を一度に取得できます。これだけあれば、ワークフローのバグを、利用できない Worker、不足している認証情報、タスクキューの障害、非互換のクライアント、オペレーターの対応待ちと区別できます。
+
+## プロンプトの形 {#prompt-shape}
+
+コーディングエージェントには、明確な制約と操作手段を渡します。
+
+```text
+Use Durable Workflow docs from https://durable-workflow.com/llms-full.txt.
+Work against the Durable Workflow Server configured in dw (run `dw doctor
+--output=json` first), or start a local one with `dw server:start-dev`.
+Use dw commands with --output=json, the Server HTTP API, and the SDK's
+public client for discovery, starts, results, history, and repair.
+Diagnose with `dw debug workflow` before repairing, and re-check status and
+history afterwards. Never scrape Waterline or parse terminal tables.
+```
+
+目的は単純です。人はワークフロー・アクティビティ・リプレイの不変条件を学び、ツールは推測した挙動ではなく文書化された契約を通じて Server を操作します。

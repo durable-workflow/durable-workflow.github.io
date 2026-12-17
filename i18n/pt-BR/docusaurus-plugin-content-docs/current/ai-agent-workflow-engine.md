@@ -22,23 +22,24 @@ por máquina, principalmente quando auto-hospedagem, um protocolo público
 amplamente acessível, flexibilidade de implantação ou um núcleo compreensível
 são relevantes.
 
-Ele não está "pronto para agentes" apenas porque existe um servidor MCP.
 O contrato do agente é o ciclo completo **Descobrir -> Alterar -> Executar ->
 Diagnosticar -> Reparar**, abrangendo descoberta de versões e capacidades,
 esquemas, operações do plano de controle, resultados, histórico, falhas
 tipadas, compatibilidade de workers e filas, mutações seguras e verificação
-após alterações. MCP é uma das interfaces, junto com HTTP+JSON, JSON da CLI,
-clientes de SDK, exportações do Waterline e esquemas de protocolo publicados.
+após alterações, por meio de HTTP+JSON, JSON da CLI, clientes de SDK,
+exportações do Waterline e esquemas de protocolo publicados. Qualquer agente
+que execute um comando ou faça uma requisição HTTP pode usá-los; nenhum
+servidor específico para agentes é necessário.
 
 ## Ciclo operável por máquina {#machine-operable-loop}
 
 | Etapa | Interface pública legível por máquina | Decisão ou comprovação do agente |
 | --- | --- | --- |
 | **Descobrir** | `GET /api/cluster/info`; [Índice de capacidades 2.0](/docs/capabilities/); [catálogo de especificações de protocolo](/docs/platform-protocol-specs/); `dw schema:list --output=json`; `llms-2.0.txt` e `llms-full-2.0.txt` com versão fixada | Selecionar a documentação 2.0, verificar a combinação exata de artefatos/protocolos/codecs/capacidades e descobrir as interfaces disponíveis de workflows, workers, namespaces, filas e esquemas antes de agir. |
-| **Alterar** | Rotas de início/sinal/atualização do Server; clientes dos SDKs Go, PHP, Python e Rust; comandos JSON `dw workflow:start`, `workflow:signal` e `workflow:update`; MCP `list_workflows` e `start_workflow` quando expostos pela aplicação | Fazer uma alteração limitada de código ou operação com tipo estável, identidade de workflow/execução, namespace, fila de tarefas, envelope de entrada e escolha de idempotência. |
-| **Executar** | Endpoints de descrição/resultado/histórico de workflows; handles dos SDKs; JSON de `workflow:describe`, `workflow:result` e `workflow:history` na CLI; ferramentas MCP de resultado/histórico | Observar um status nomeado e um resultado tipado para a execução selecionada, em vez de inferir sucesso pela saída do processo ou pelo texto dos logs. |
+| **Alterar** | Rotas de início/sinal/atualização do Server; clientes dos SDKs Go, PHP, Python e Rust; comandos JSON `dw workflow:start`, `workflow:signal` e `workflow:update` | Fazer uma alteração limitada de código ou operação com tipo estável, identidade de workflow/execução, namespace, fila de tarefas, envelope de entrada e escolha de idempotência. |
+| **Executar** | Endpoints de descrição/resultado/histórico de workflows; handles dos SDKs; JSON de `workflow:describe`, `workflow:show-run` e `workflow:history` na CLI | Observar um status nomeado e um resultado tipado para a execução selecionada, em vez de inferir sucesso pela saída do processo ou pelo texto dos logs. |
 | **Diagnosticar** | `dw doctor`, `server:info`, `debug workflow`, JSON de filas de tarefas e workers; falhas tipadas de replay/histórico; `/api/cluster/info`; exportação da execução selecionada no Waterline | Distinguir falhas de código/replay de causas como workers ausentes ou incompatíveis, admissão na fila, tempo limite, autenticação, codec ou saúde do runtime, usando campos nomeados. |
-| **Reparar** | Operações do Server/CLI para reparo, nova tentativa, cancelamento, término forçado, arquivamento, drenagem/retomada por build ID e roteamento de compatibilidade; envelope de mutação segura do MCP `repair_workflow` | Aplicar apenas uma mutação permitida e delimitada; depois repetir as interfaces Descobrir e Executar e verificar status, histórico, saúde de workers/filas, metadados de compatibilidade e a ausência ou transição esperada da falha diagnosticada. |
+| **Reparar** | Operações do Server/CLI para reparo, redrive, cancelamento, término forçado, arquivamento, drenagem/retomada de filas de tarefas, build ID e roteamento de compatibilidade | Aplicar apenas uma mutação permitida e delimitada; depois repetir as interfaces Descobrir e Executar e verificar status, histórico, saúde de workers/filas, metadados de compatibilidade e a ausência ou transição esperada da falha diagnosticada. |
 
 O [Contrato de ferramentas para agentes](/docs/agent-tooling-contract/)
 detalhado fixa os formatos de relatório e a abordagem de mutações seguras.
@@ -72,13 +73,13 @@ Workflows filhos e atividades entre linguagens usam nomes de tipo em string
 registrados e o envelope Avro compartilhado, preservando a semântica fixa
 do Value tipado por meio dos pacotes Avro oficiais de cada linguagem.
 O [Índice de capacidades 2.0](/docs/capabilities/) registra as versões mínimas
-exatas e as lacunas deliberadas, como os limites atuais do Rust para gestão
-de agendamentos e visibilidade de toda a frota.
+exatas e as lacunas deliberadas, como a falta de uma API de gestão de
+agendamentos no Rust e de administração de namespaces no Go e no Rust.
 
 ## Uma equipe Python ou Rust precisa de Laravel? {#does-a-python-or-rust-team-need-laravel}
 
 Não. O Server independente é executado como um processo nativo em Rust e implantado
-como infraestrutura. Equipes cuja aplicação usa apenas Python ou Rust
+como infraestrutura. Equipes cuja aplicação usa apenas Go, Python ou Rust
 executam workers nativos de SDK contra seu protocolo HTTP+JSON versionado;
 o código da aplicação não incorpora Laravel nem se torna uma aplicação Laravel.
 
@@ -89,7 +90,8 @@ Consulte [Servidor independente](/docs/polyglot/server/).
 
 A combinação 2.0 atualmente publicada implementa workflows determinísticos,
 atividades, sinais, consultas, atualizações onde anunciadas, temporizadores,
-novas tentativas, tempos limite, workflows filhos, cancelamento, término
+novas tentativas, tempos limite, workflows filhos, grupos paralelos determinísticos,
+cancelamento cooperativo e imediato, Workflow Streams, término
 forçado, efeitos colaterais e marcadores de versão nos SDKs indicados no
 índice de capacidades, além de agendamentos, namespaces, atributos de busca,
 interoperabilidade de codecs, compatibilidade de workers, histórico e falhas

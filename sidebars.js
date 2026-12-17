@@ -116,7 +116,6 @@ const sidebars = {
         'ai-agent-workflow-engine',
         'ai-assisted-development',
         'agent-operating-loop',
-        'mcp-workflows',
         'agent-tooling-contract',
       ],
     },

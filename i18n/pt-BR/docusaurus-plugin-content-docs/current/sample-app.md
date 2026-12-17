@@ -95,7 +95,7 @@ padrão ao workflow executável correspondente.
 | [Workflows filhos](/docs/features/child-workflows) | Ainda não há uma entrada específica na galeria. Use o guia de workflows filhos. |
 | [Efeitos colaterais](/docs/features/side-effects) | `App\Workflows\Elapsed\ElapsedTimeWorkflow` (`php artisan app:elapsed`) |
 | [Webhooks](/docs/features/webhooks) | `App\Workflows\Webhooks\WebhookWorkflow` (`php artisan app:webhook`) |
-| [Workflows MCP](/docs/mcp-workflows) | todas as entradas da galeria, expostas por `config/workflow_mcp.php` |
+| Workflows MCP | todas as entradas da galeria, expostas por `config/workflow_mcp.php` |
 
 **Etapa 1**
 
@@ -301,10 +301,8 @@ do Durable Workflow v2: oferece descoberta estruturada de workflows,
 início, status, saída, histórico tipado recente e fatos de falha sem
 exigir extração de dados da interface do Waterline.
 
-Para os detalhes do endpoint e do contrato das ferramentas MCP, consulte
-[Interface MCP para workflows](/docs/mcp-workflows). Para o contrato mais
-amplo de desenvolvimento assistido por IA, incluindo manifestos LLM v2,
-códigos de saída da CLI, exportações do Waterline e referências de SDKs,
+Este servidor MCP existia apenas na galeria embutida e não faz parte do
+produto atual. Os agentes agora operam diretamente um Durable Workflow Server;
 consulte [Desenvolvimento assistido por IA](/docs/ai-assisted-development).
 
 O pacote Laravel MCP registra o servidor em `routes/ai.php`. As chaves de

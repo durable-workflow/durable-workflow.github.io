@@ -95,7 +95,7 @@ page to the matching runnable workflow.
 | [Child Workflows](/docs/features/child-workflows) | No dedicated gallery entry yet. Use the child-workflow guide. |
 | [Side Effects](/docs/features/side-effects) | `App\Workflows\Elapsed\ElapsedTimeWorkflow` (`php artisan app:elapsed`) |
 | [Webhooks](/docs/features/webhooks) | `App\Workflows\Webhooks\WebhookWorkflow` (`php artisan app:webhook`) |
-| [MCP Workflows](/docs/mcp-workflows) | every gallery entry, exposed through `config/workflow_mcp.php` |
+| MCP Workflows | every gallery entry, exposed through `config/workflow_mcp.php` |
 
 **Step 1**
 
@@ -268,10 +268,8 @@ That's it! You can now create and test workflows.
 
 The sample app also exposes a Laravel MCP server at `/mcp/workflows`. This is the reference AI-client surface for Durable Workflow v2: it gives agents structured workflow discovery, start, status, output, recent typed history, and failure facts without requiring them to scrape Waterline.
 
-For the detailed MCP endpoint and tool contract, see
-[MCP Workflow Surface](/docs/mcp-workflows). For the broader AI-assisted
-development contract, including v2 LLM manifests, CLI exit codes, Waterline
-exports, and SDK references, see
+This MCP server existed only in the embedded gallery and is not part of the
+current product. Agents now operate a Durable Workflow Server directly; see
 [AI-assisted development](/docs/ai-assisted-development).
 
 The MCP server is registered from `routes/ai.php` by the Laravel MCP package. The exposed workflow keys live in `config/workflow_mcp.php`; each entry can include the workflow class plus discovery metadata such as a description, credential requirements, and expected arguments.
