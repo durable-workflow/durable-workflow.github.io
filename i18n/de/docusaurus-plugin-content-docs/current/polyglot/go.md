@@ -59,7 +59,7 @@ Module haben eigene Versionen:
 
 | Modul | Neueste Version | Inhalt |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.16.0` | Startet für Tests einen isolierten Entwicklungsserver. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.17.0` | Startet für Tests einen isolierten Entwicklungsserver. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Ein XChaCha20-Poly1305-Schlüsselring für `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Passt einen OpenTelemetry-Meter an `metrics.Recorder` an und erzeugt Spans für Tasks und Versuche. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Der Vet-Analyzer `workflowcheck` für nicht Replay-sicheren Workflow-Code. |
@@ -83,7 +83,7 @@ Installieren Sie das veröffentlichte Release in Ihrem Go-Modul:
 
 Sie benötigen Go 1.26 oder 1.27, `curl` und die
 [Durable Workflow CLI](./cli.mdx), die den Entwicklungsserver bereitstellt. Verwenden Sie für dieses Beispiel
-CLI 2.26.0. Starten Sie den Server in einem Terminal mit einer privaten Token-Datei:
+CLI 2.27.0. Starten Sie den Server in einem Terminal mit einer privaten Token-Datei:
 
 ```sh
 workdir=$(mktemp -d)
@@ -531,6 +531,73 @@ Worker mit kooperativem Abbruch und einen Server, der
   dauerhafte Wartestelle dazwischen oder legen Sie die frühere Aktivität in
   einen Bereich.
 
+## Worker-Sitzungen {#worker-sessions}
+
+Ab Version 1.14.0 führt eine Worker-Sitzung eine Reihe von Aktivitäten auf einem
+Worker aus. Verwenden Sie eine Sitzung für Arbeit, die etwas gemeinsam nutzt,
+das ein einzelner Prozess hält, etwa Dateien auf seiner Festplatte oder ein
+Modell in seinem Arbeitsspeicher. Worker aktivieren sie ausdrücklich und listen
+auf, was sie anbieten:
+
+```go
+running := worker.New(&registry, worker.Config{
+	TaskQueue:           "documents",
+	WorkerSessions:      true,
+	SessionCapabilities: []string{"fs:documents"},
+})
+```
+
+Der Workflow benennt die Sitzung bei jeder Aktivität, die dort laufen muss:
+
+```go
+session := &workflow.WorkerSessionOptions{
+	ID:           "documents:" + job.ID, // one session per run
+	Requirements: []string{"fs:documents"},
+}
+options := workflow.ActivityOptions{
+	StartToCloseTimeout:    time.Minute,
+	ScheduleToStartTimeout: 5 * time.Minute,
+	WorkerSession:          session,
+}
+path, err := workflow.CallActivityWithOptions(ctx, download, job, options)
+if err != nil {
+	return "", err
+}
+// Runs on the worker that downloaded the file.
+return workflow.CallActivityWithOptions(ctx, convert, path, options)
+```
+
+Worker-Sitzungen benötigen Native 3.62.0 oder neuer. Die Registrierung schlägt
+fehl, wenn `WorkerSessions` gesetzt ist und der Server sie nicht meldet. Setzen
+Sie es auch beim Workflow-Worker.
+
+- **Eine Sitzung halten.** Die erste Aktivität, die der Server zulässt, erzeugt
+  die Sitzung für den Worker, der sie abholt. Dieser Worker hält die Sitzung und
+  erneuert ihr Lease auch zwischen Aktivitäten, bis die Sitzung geschlossen wird
+  oder ihre TTL abläuft. Das Lease beträgt standardmäßig zwei Minuten, die TTL
+  30 Minuten. Der Server gibt spätere Aktivitäten der Sitzung nur an ihren
+  Inhaber. `MaxConcurrentWorkerSessions` begrenzt die Sitzungen, die ein Worker
+  hält, standardmäßig auf 10.
+- **Eine Sitzung schließen.** Eine Aktivität schließt ihre Sitzung mit
+  `worker.CloseWorkerSession(ctx)`. Der Worker schließt sie, wenn die Aktivität
+  zurückkehrt, bevor er das Ergebnis meldet. Ein Worker, der anhält, schließt
+  die Sitzungen, die er hält, bevor er sich abmeldet.
+- **Den Inhaber verlieren.** Das Lease der Sitzung läuft ab, oder Native
+  markiert sie als verwaist, sobald die Registrierung des Workers veraltet ist.
+  Der nächste Worker, der die nächste Aktivität der Sitzung abholt, übernimmt
+  sie und muss neu aufbauen, was der verlorene Worker hielt, es sei denn,
+  `NoReacquire` ist gesetzt. Eine laufende Aktivität, deren Sitzung verloren
+  geht, endet mit einer Ursache, die sowohl auf `worker.ErrActivityWorkerLost`
+  als auch auf `worker.ErrWorkerSessionLost` passt.
+- **Aktivitäten, die nie starten.** Eine Aktivität in einer geschlossenen
+  Sitzung, eine nach Ablauf ihrer TTL oder eine, deren Inhaber mit gesetztem
+  `NoReacquire` verloren ging, startet nie. Sie endet mit ihrem
+  Schedule-to-start- oder Schedule-to-close-Zeitlimit; geben Sie
+  Sitzungsaktivitäten daher eines davon.
+- **Replay.** Native zeichnet die Sitzung jeder Aktivität auf, und das Replay
+  lehnt eine geänderte oder entfernte Sitzung mit `activity_identity_mismatch`
+  ab.
+
 ## Einen Worker registrieren und ausführen {#worker}
 
 Binden Sie jede Referenz in einer `worker.Registry` an ihren Handler und
@@ -615,6 +682,7 @@ meldet sich ab. Ein Worker läuft nur einmal.
 | `PayloadCodec` | Öffnet geschützte Eingaben und versiegelt neue Nutzlasten. Siehe [Nutzlastschutz](#payload-protection). |
 | `Interceptors` | Umschließen jeden Workflow-Task und jeden Aktivitätsversuch, der äußerste zuerst. Ein Interceptor kann weder ändern, was ein Workflow aufzeichnet, noch einen fehlgeschlagenen Versuch verbergen. Siehe [Tracing](#tracing). |
 | `StartWorkflowTrace` | Erhält den Trace-Kontext jedes Workflow-Claims. Siehe [Tracing](#tracing). |
+| `WorkerSessions`, `MaxConcurrentWorkerSessions`, `SessionCapabilities` | Halten Worker-Sitzungen, ab Version 1.14.0. Siehe [Worker-Sitzungen](#worker-sessions). |
 | `StickyExecution`, `StickyCacheSize` | Behalten die Historie jedes Runs zwischen Workflow-Aufgaben, ab Version 1.13.0. Siehe [Sticky-Ausführung](#sticky-execution). |
 
 Die Registrierung meldet außerdem die SDK-Version, etwa
@@ -1185,11 +1253,21 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   zu schließen. Sobald der Abbruch der Ausführung angefordert ist, öffnet sich
   kein neuer Bereich, und `WithCancellationScope` gibt den Grund
   `cancellation_scope_run_not_active` zurück.
-- Die Mitglieder eines Bereichs laufen nacheinander. Signal-Wartestellen,
-  Bedingungswartestellen, `workflow.Parallel`, `workflow.All`,
-  `workflow.Select` und Aktivitäten mit `ActivityCancellationAbandon` werden
-  innerhalb eines Bereichs mit einem `*workflow.CancellationScopeError`
-  abgelehnt. Kind-Workflows akzeptieren jede Abbruchrichtlinie.
+- Die Mitglieder eines Bereichs laufen nacheinander. `workflow.Parallel`,
+  `workflow.All`, `workflow.Select` und Aktivitäten mit
+  `ActivityCancellationAbandon` werden innerhalb eines Bereichs mit einem
+  `*workflow.CancellationScopeError` abgelehnt. Kind-Workflows akzeptieren jede
+  Abbruchrichtlinie.
+- Ab Version 1.14.0 treten `workflow.AwaitSignal`, `workflow.AwaitCondition`
+  sowie vorbereitete Signal- und Bedingungs-Futures dem Bereich bei, wenn der
+  Server `signal_wait` und `condition_wait` als Bereichsmitglieder aufführt
+  (Native 3.63.0 und neuer). Der Abbruch des Bereichs bricht eine offene
+  Wartestelle und deren Timeout ab, und die Wartestelle gibt den
+  `*workflow.CancellationError` des Bereichs zurück. Eine Wartestelle, die zuvor
+  zurückkehrte, behält ihr Ergebnis, und ein Signal, das nach dem Abbruch
+  eintrifft, wird für das nächste `AwaitSignal` mit seinem Namen gepuffert. Bei
+  einem älteren Server wird eine Wartestelle, die sich in einem Bereich öffnen
+  würde, abgelehnt.
 
 Bereiche benötigen einen Server, der `cancellation_scopes` in Version 1 meldet
 (Native 3.58.0 und neuer), und einen Worker, der den kooperativen
@@ -1693,10 +1771,10 @@ Historie zurück. Geben Sie jedem parallelen Test eine eigene `Registry`.
 
 ## Mit einem Entwicklungsserver testen {#testing}
 
-Das Modul `workflowtest` (`v1.16.0`) startet für jeden Test einen isolierten
+Das Modul `workflowtest` (`v1.17.0`) startet für jeden Test einen isolierten
 `dw`-Entwicklungsserver mit einem freien Loopback-Port, eigenen SQLite-Daten
 und einem neuen Token. Beim ersten Einsatz lädt es die fest vorgegebene
-CLI 2.26.0 herunter und prüft sie; deren Server enthält Native Server 3.62.0:
+CLI 2.27.0 herunter und prüft sie; deren Server enthält Native Server 3.63.0:
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -1751,7 +1829,7 @@ listet jede Änderung seit v0.33 auf.
 
 ## Noch nicht unterstützt {#not-yet-supported}
 
-Version 1.13.0 bietet noch nicht:
+Version 1.14.0 bietet noch nicht:
 
 - die Auswahl des ersten Abschlusses über mehr als zwei Futures oder über
   andere Paare, als `workflow.Select` aufführt
@@ -1760,7 +1838,6 @@ Version 1.13.0 bietet noch nicht:
 - Abbruchzustellung an eine Gruppe mit einem Kind-Workflow oder an eine
   Auswahl mit einem Kind- oder Signal-Mitglied
 - Service-Operationen über Namespaces hinweg
-- Worker-Sitzungen
 
 Jede dieser Funktionen wird in diesem Leitfaden beschrieben, sobald sie auf dem
 Main-Branch des SDK verfügbar ist.

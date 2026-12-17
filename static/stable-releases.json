@@ -3,9 +3,9 @@
   "schema_version": 1,
   "updated_at": "2026-12-17",
   "artifacts": {
-    "cli": "2.26.0",
+    "cli": "2.27.0",
     "helm-chart": "6.10.0",
-    "sdk-go": "1.13.0",
+    "sdk-go": "1.14.0",
     "sdk-php": "3.59.0",
     "sdk-python": "2.50.2",
     "sdk-rust": "6.3.0",

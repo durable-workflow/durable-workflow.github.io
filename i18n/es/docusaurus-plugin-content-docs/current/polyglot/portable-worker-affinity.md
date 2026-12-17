@@ -19,12 +19,12 @@ Las actividades locales, sesiones de worker y ejecución sticky comparten una re
 
 | Worker del SDK | Actividades locales | Sesiones de worker | Ejecución sticky |
 | --- | --- | --- | --- |
-| Go | Compatible desde 1.10.0 con `worker.Config.LocalActivities` | No compatible | Compatible desde 1.13.0 con `worker.Config.StickyExecution` |
+| Go | Compatible desde 1.10.0 con `worker.Config.LocalActivities` | Compatible desde 1.14.0 con `worker.Config.WorkerSessions` | Compatible desde 1.13.0 con `worker.Config.StickyExecution` |
 | PHP | Compatible | Compatible | Compatible |
 | Python | Compatible desde 2.2.0 | Compatible desde 2.3.0 | Compatible desde 2.5.0 con `sticky_cache_capacity` mayor que cero |
 | Rust | Compatible desde 3.1.0 con `Worker::local_activities(true)` | Compatible desde 3.2.0 con `Worker::worker_sessions(true)` | Compatible desde 3.4.0 con `Worker::sticky_cache(...)` |
 
-Los workers anuncian solo capacidades implementadas y habilitadas en su perfil. Las actividades locales y sesiones de Rust, y sticky de Go, Python y Rust requieren activación explícita. Los SDK antiguos rechazan capacidades que no implementan. Los workflows normales y las actividades en cola usan replay completo del historial sin estas optimizaciones.
+Los workers anuncian solo capacidades implementadas y habilitadas en su perfil. Las actividades locales de Rust, las sesiones de Go y Rust, y sticky de Go, Python y Rust requieren activación explícita. Los SDK antiguos rechazan capacidades que no implementan. Los workflows normales y las actividades en cola usan replay completo del historial sin estas optimizaciones.
 
 ## Registro de actividades locales {#local-activity-recording}
 
@@ -42,7 +42,7 @@ Go ejecuta cada intento en el proceso del worker y renueva el lease de la tarea 
 
 ## Ciclo de vida de las sesiones de worker {#worker-session-lifecycle}
 
-Los SDK PHP, Python y Rust ofrecen opciones tipadas de sesión y operaciones para crear, usar, renovar y cerrar. Las opciones incluyen requisitos, cola, duración del lease, TTL total, máximo de actividades simultáneas y política de readquisición. El worker cierra sus sesiones durante un apagado ordenado.
+Los SDK Go, PHP, Python y Rust ofrecen opciones tipadas de sesión y operaciones para crear, usar, renovar y cerrar. Las opciones incluyen requisitos, cola, duración del lease, TTL total, máximo de actividades simultáneas y política de readquisición. El worker cierra sus sesiones durante un apagado ordenado.
 
 Si desaparece el titular, caducan su lease y reserva de concurrencia. Un nuevo titular puede readquirir la sesión cuando coinciden los requisitos, pero debe reconstruir los recursos locales antes de la primera actividad. La identidad de sesión no hace duradera la memoria del proceso.
 

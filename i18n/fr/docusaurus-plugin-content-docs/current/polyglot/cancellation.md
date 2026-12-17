@@ -118,10 +118,13 @@ cette capacité lors de l'enregistrement du worker.
   fois l'annulation d'une exécution demandée, aucune nouvelle portée ne
   s'ouvre. Les portées appartiennent à une seule exécution : une exécution
   issue d'un continue-as-new démarre sans aucune portée.
-- Les attentes de signal et de condition et les activités locales ne peuvent
-  pas rejoindre une portée, et une activité dans une portée ne peut pas
-  utiliser `Abandon`. Les SDK les refusent dans le code du workflow avant tout
-  envoi. Démarrez-les en dehors de la portée.
+- Une activité dans une portée ne peut pas utiliser `Abandon`. Les attentes de
+  signal et de condition rejoignent une portée avec Native 3.63.0 et versions
+  ultérieures dans Go 1.14.0. Les SDK PHP, Python et Rust les refusent toujours
+  dans le code du workflow avant tout envoi ; démarrez donc ces attentes en
+  dehors de la portée. Go 1.13.0 exécute aussi les activités locales dans une
+  portée, via le chemin préparé de Native. Chaque SDK documente sa propre prise
+  en charge.
 - En Go, un gestionnaire de mise à jour peut annuler la portée dans laquelle le
   workflow attend avec `workflow.CurrentCancellationScope(ctx).Cancel`. Les
   gestionnaires de mise à jour PHP, Python et Rust ne peuvent pas encore

@@ -19,12 +19,12 @@ service モードの Worker は Server の Worker プロトコルを通じて以
 
 | SDK Worker | ローカルアクティビティ | Worker セッション | Sticky 実行 |
 | --- | --- | --- | --- |
-| Go | 対応開始：1.10.0、設定：`worker.Config.LocalActivities` | 未対応 | 対応開始：1.13.0、設定：`worker.Config.StickyExecution` |
+| Go | 対応開始：1.10.0、設定：`worker.Config.LocalActivities` | 対応開始：1.14.0、設定：`worker.Config.WorkerSessions` | 対応開始：1.13.0、設定：`worker.Config.StickyExecution` |
 | PHP | 対応 | 対応 | 対応 |
 | Python | 対応開始：2.2.0 | 対応開始：2.3.0 | 対応開始：2.5.0（`sticky_cache_capacity` がゼロより大きい場合） |
 | Rust | 対応開始：3.1.0、設定：`Worker::local_activities(true)` | 対応開始：3.2.0、設定：`Worker::worker_sessions(true)` | 対応開始：3.4.0、設定：`Worker::sticky_cache(...)` |
 
-Worker はそのプロファイルで実装・有効化した能力だけを通知します。Rust のローカルアクティビティ、セッション、Sticky 実行、および Go と Python の Sticky 実行は明示的な有効化が必要です。古い SDK は未実装機能を拒否します。通常のワークフローとキュー経由のアクティビティは、これらの最適化なしでも完全な永続履歴を Replay します。
+Worker はそのプロファイルで実装・有効化した能力だけを通知します。Rust のローカルアクティビティと Sticky 実行、Go と Rust のセッション、および Go と Python の Sticky 実行は明示的な有効化が必要です。古い SDK は未実装機能を拒否します。通常のワークフローとキュー経由のアクティビティは、これらの最適化なしでも完全な永続履歴を Replay します。
 
 ## ローカルアクティビティの記録 {#local-activity-recording}
 
@@ -42,7 +42,7 @@ Go は各試行を Worker プロセス内で実行し、その間ワークフロ
 
 ## Worker セッションのライフサイクル {#worker-session-lifecycle}
 
-PHP、Python、Rust SDK は型付きセッション設定と、作成、使用、更新、終了操作を提供します。設定には要求条件、キュー、リース時間、合計 TTL、アクティビティ同時数、再取得方針があります。Worker は正常終了時、保有セッションを閉じます。
+Go、PHP、Python、Rust SDK は型付きセッション設定と、作成、使用、更新、終了操作を提供します。設定には要求条件、キュー、リース時間、合計 TTL、アクティビティ同時数、再取得方針があります。Worker は正常終了時、保有セッションを閉じます。
 
 保有者が消えると、リースと同時実行枠の予約は期限切れになります。条件が合えば別の保有者が再取得できますが、最初のアクティビティの前にローカルリソースを再構築する必要があります。セッションの同一性は、プロセスメモリを永続化しません。
 

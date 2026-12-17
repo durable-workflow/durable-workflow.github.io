@@ -58,7 +58,7 @@ modules distincts ont leurs propres versions :
 
 | Module | Dernière version | Contenu |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.16.0` | Démarre un serveur de développement isolé pour les tests. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.17.0` | Démarre un serveur de développement isolé pour les tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Un trousseau XChaCha20-Poly1305 pour `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapte un meter OpenTelemetry à `metrics.Recorder` et crée des spans de tâches et de tentatives. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | L’analyseur vet `workflowcheck`, qui détecte le code de workflow incompatible avec la relecture. |
@@ -81,7 +81,7 @@ Installez la version publiée depuis votre module Go :
 ## Exécuter le premier workflow {#run-from-source}
 
 Il vous faut Go 1.26 ou 1.27, `curl` et la
-[CLI Durable Workflow](./cli.mdx), qui fournit le serveur de développement. Utilisez la CLI 2.26.0 pour
+[CLI Durable Workflow](./cli.mdx), qui fournit le serveur de développement. Utilisez la CLI 2.27.0 pour
 cet exemple. Démarrez le serveur dans
 un premier terminal avec un fichier de jeton privé :
 
@@ -527,6 +527,72 @@ worker à annulation coopérative et un Server qui annonce
   locale racine dans la même tâche de workflow. Placez une attente durable
   entre les deux, ou placez l’activité précédente dans une portée.
 
+## Sessions worker {#worker-sessions}
+
+Depuis la version 1.14.0, une session worker exécute une série d’activités sur
+un même worker. Utilisez-en une pour un travail qui partage quelque chose que
+détient un seul processus, comme des fichiers sur son disque ou un modèle dans
+sa mémoire. Les workers l’activent explicitement et listent ce qu’ils offrent :
+
+```go
+running := worker.New(&registry, worker.Config{
+	TaskQueue:           "documents",
+	WorkerSessions:      true,
+	SessionCapabilities: []string{"fs:documents"},
+})
+```
+
+Le workflow nomme la session sur chaque activité qui doit s’y exécuter :
+
+```go
+session := &workflow.WorkerSessionOptions{
+	ID:           "documents:" + job.ID, // one session per run
+	Requirements: []string{"fs:documents"},
+}
+options := workflow.ActivityOptions{
+	StartToCloseTimeout:    time.Minute,
+	ScheduleToStartTimeout: 5 * time.Minute,
+	WorkerSession:          session,
+}
+path, err := workflow.CallActivityWithOptions(ctx, download, job, options)
+if err != nil {
+	return "", err
+}
+// Runs on the worker that downloaded the file.
+return workflow.CallActivityWithOptions(ctx, convert, path, options)
+```
+
+Les sessions worker exigent Native 3.62.0 ou une version ultérieure.
+L’enregistrement échoue lorsque `WorkerSessions` est défini et que le Server ne
+les annonce pas. Définissez-le aussi sur le worker de workflows.
+
+- **Détenir une session.** La première activité que le Server admet crée la
+  session pour le worker qui la récupère. Ce worker détient la session et
+  renouvelle son bail aussi entre les activités, jusqu’à ce que la session soit
+  fermée ou que son TTL expire. Par défaut, le bail est de deux minutes et le
+  TTL de 30 minutes. Le Server ne confie les activités suivantes de la session
+  qu’à son détenteur. `MaxConcurrentWorkerSessions` plafonne les sessions qu’un
+  worker détient, 10 par défaut.
+- **Fermer une session.** Une activité ferme sa session avec
+  `worker.CloseWorkerSession(ctx)`. Le worker la ferme lorsque l’activité
+  retourne, avant de rapporter le résultat. Un worker qui s’arrête ferme les
+  sessions qu’il détient avant de se désinscrire.
+- **Perdre le détenteur.** Le bail de la session expire, ou Native la marque
+  comme orpheline une fois l’enregistrement du worker périmé. Le prochain worker
+  qui récupère l’activité suivante de la session la reprend et doit reconstruire
+  ce que détenait le worker perdu, sauf si `NoReacquire` est défini. Une
+  activité en cours dont la session est perdue s’arrête avec une cause qui
+  correspond à la fois à `worker.ErrActivityWorkerLost` et à
+  `worker.ErrWorkerSessionLost`.
+- **Activités qui ne démarrent jamais.** Une activité dans une session fermée,
+  une activité dont le TTL est dépassé ou une activité dont le détenteur a été
+  perdu avec `NoReacquire` défini ne démarre jamais. Elle se termine à son délai
+  schedule-to-start ou schedule-to-close ; donnez donc l’un de ces délais aux
+  activités de session.
+- **Relecture.** Native enregistre la session de chaque activité, et la
+  relecture refuse une session modifiée ou supprimée avec
+  `activity_identity_mismatch`.
+
 ## Enregistrer et exécuter un worker {#worker}
 
 Associez chaque référence à son gestionnaire dans un `worker.Registry`, puis
@@ -612,6 +678,7 @@ désenregistre. Un worker ne s’exécute qu’une seule fois.
 | `PayloadCodec` | Ouvre les entrées protégées et scelle les nouveaux payloads. Consultez [Protection des payloads](#payload-protection). |
 | `Interceptors` | Enveloppent chaque tâche de workflow et chaque tentative d’activité, le plus externe en premier. Un intercepteur ne peut ni modifier ce qu’un workflow enregistre ni masquer une tentative échouée. Consultez [Traçage](#tracing). |
 | `StartWorkflowTrace` | Reçoit le contexte de trace de chaque réclamation de workflow. Consultez [Traçage](#tracing). |
+| `WorkerSessions`, `MaxConcurrentWorkerSessions`, `SessionCapabilities` | Détiennent des sessions worker, depuis la version 1.14.0. Consultez [Sessions worker](#worker-sessions). |
 | `StickyExecution`, `StickyCacheSize` | Conservent l’historique de chaque exécution entre les tâches de workflow, depuis la version 1.13.0. Consultez [Exécution sticky](#sticky-execution). |
 
 L’enregistrement indique aussi la version du SDK, par exemple
@@ -1180,11 +1247,20 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   Une fois l’annulation de l’exécution demandée, aucune nouvelle portée ne
   s’ouvre, et `WithCancellationScope` renvoie le motif
   `cancellation_scope_run_not_active`.
-- Les membres d’une portée s’exécutent un par un. Les attentes de signal, les
-  attentes de condition, `workflow.Parallel`, `workflow.All`,
-  `workflow.Select` et les activités avec `ActivityCancellationAbandon` sont
-  refusés dans une portée avec une `*workflow.CancellationScopeError`. Les
-  workflows enfants acceptent n’importe quelle politique d’annulation.
+- Les membres d’une portée s’exécutent un par un. `workflow.Parallel`,
+  `workflow.All`, `workflow.Select` et les activités avec
+  `ActivityCancellationAbandon` sont refusés dans une portée avec une
+  `*workflow.CancellationScopeError`. Les workflows enfants acceptent n’importe
+  quelle politique d’annulation.
+- Depuis la version 1.14.0, `workflow.AwaitSignal`, `workflow.AwaitCondition` et
+  les futures préparés de signal et de condition rejoignent la portée lorsque le
+  Server liste `signal_wait` et `condition_wait` comme membres de portée (Native
+  3.63.0 et versions ultérieures). L’annulation de la portée annule une attente
+  ouverte et son délai, et l’attente renvoie la `*workflow.CancellationError` de
+  la portée. Une attente qui a retourné avant garde son résultat, et un signal
+  qui arrive après l’annulation est mis en mémoire tampon pour le prochain
+  `AwaitSignal` de son nom. Avec un Server plus ancien, une attente qui
+  s’ouvrirait dans une portée est refusée.
 
 Les portées exigent un Server qui annonce `cancellation_scopes` en version 1
 (Native 3.58.0 et versions ultérieures) et un worker qui a négocié
@@ -1692,10 +1768,10 @@ parallèle son propre `Registry`.
 
 ## Tester avec un serveur de développement {#testing}
 
-Le module `workflowtest` (`v1.16.0`) démarre pour chaque test un serveur de
+Le module `workflowtest` (`v1.17.0`) démarre pour chaque test un serveur de
 développement `dw` isolé, avec un port de bouclage libre, ses propres données
 SQLite et un nouveau jeton. Au premier usage, il télécharge et vérifie la CLI
-2.26.0 épinglée, dont le serveur intègre Native Server 3.62.0 :
+2.27.0 épinglée, dont le serveur intègre Native Server 3.63.0 :
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -1752,7 +1828,7 @@ liste tous les changements depuis la v0.33.
 
 ## Pas encore pris en charge {#not-yet-supported}
 
-La version 1.13.0 ne fournit pas encore :
+La version 1.14.0 ne fournit pas encore :
 
 - la sélection de la première complétion sur plus de deux futures, ou sur des
   paires autres que celles listées pour `workflow.Select`
@@ -1762,7 +1838,6 @@ La version 1.13.0 ne fournit pas encore :
 - la remise de l’annulation à un groupe qui contient un workflow enfant, ou à
   une sélection avec un membre enfant ou signal
 - les opérations de service entre espaces de noms
-- les sessions de worker
 
 Chaque fonctionnalité est ajoutée à ce guide lorsqu’elle est disponible sur la
 branche principale du SDK.

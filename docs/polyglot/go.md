@@ -58,7 +58,7 @@ modules have their own versions:
 
 | Module | Latest | Contents |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.16.0` | Starts an isolated development server for tests. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.17.0` | Starts an isolated development server for tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | An XChaCha20-Poly1305 keyring for `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapts an OpenTelemetry meter to `metrics.Recorder` and creates task and attempt spans. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | The `workflowcheck` vet analyzer for replay-unsafe workflow code. |
@@ -81,7 +81,7 @@ Install the published release from your Go module:
 
 You need Go 1.26 or 1.27, `curl`, and the
 [Durable Workflow CLI](./cli.mdx), which provides the development server. Use
-CLI 2.26.0 for this example. Start the server in one terminal with a private token file:
+CLI 2.27.0 for this example. Start the server in one terminal with a private token file:
 
 ```sh
 workdir=$(mktemp -d)
@@ -501,6 +501,69 @@ cancellation and a Server that advertises `prepared_local_activities`, and
   in the same workflow task. Put a durable wait between them, or put the
   earlier activity in a scope.
 
+## Worker sessions {#worker-sessions}
+
+From version 1.14.0, a worker session runs a series of activities on one
+worker. Use one for work that shares something a single process holds, such
+as files on its disk or a model in its memory. Workers opt in, and list what
+they offer:
+
+```go
+running := worker.New(&registry, worker.Config{
+	TaskQueue:           "documents",
+	WorkerSessions:      true,
+	SessionCapabilities: []string{"fs:documents"},
+})
+```
+
+The workflow names the session on each activity that must run there:
+
+```go
+session := &workflow.WorkerSessionOptions{
+	ID:           "documents:" + job.ID, // one session per run
+	Requirements: []string{"fs:documents"},
+}
+options := workflow.ActivityOptions{
+	StartToCloseTimeout:    time.Minute,
+	ScheduleToStartTimeout: 5 * time.Minute,
+	WorkerSession:          session,
+}
+path, err := workflow.CallActivityWithOptions(ctx, download, job, options)
+if err != nil {
+	return "", err
+}
+// Runs on the worker that downloaded the file.
+return workflow.CallActivityWithOptions(ctx, convert, path, options)
+```
+
+Worker sessions need Native 3.62.0 or later. Registration fails when
+`WorkerSessions` is set and the Server doesn't advertise them. Set it on the
+workflow worker too.
+
+- **Holding a session.** The first activity the Server admits creates the
+  session for the worker that polls it. That worker holds the session and
+  renews its lease between activities too, until the session is closed or its
+  TTL passes. The lease is two minutes and the TTL 30 minutes by default. The
+  Server gives the session's later activities only to its holder.
+  `MaxConcurrentWorkerSessions` caps the sessions a worker holds, 10 by
+  default.
+- **Closing a session.** An activity closes its session with
+  `worker.CloseWorkerSession(ctx)`. The worker closes it when the activity
+  returns, before it reports the outcome. A worker that stops closes the
+  sessions it holds before it deregisters.
+- **Losing the holder.** The session's lease expires, or Native marks it
+  orphaned once the worker's registration goes stale. The next worker that
+  polls the session's next activity takes it over and must rebuild what the
+  lost worker held, unless `NoReacquire` is set. A running activity whose
+  session is lost stops with a cause that matches both
+  `worker.ErrActivityWorkerLost` and `worker.ErrWorkerSessionLost`.
+- **Activities that never start.** An activity in a closed session, one past
+  its TTL, or one whose holder was lost with `NoReacquire` set never starts.
+  It ends at its schedule-to-start or schedule-to-close timeout, so give
+  session activities one of those timeouts.
+- **Replay.** Native records each activity's session, and replay refuses a
+  changed or removed session with `activity_identity_mismatch`.
+
 ## Register and run a worker {#worker}
 
 Bind each reference to its handler in a `worker.Registry`, then run a
@@ -583,6 +646,7 @@ worker runs once.
 | `PayloadCodec` | Opens protected inputs and seals new payloads. See [Payload protection](#payload-protection). |
 | `Interceptors` | Wrap each workflow task and activity attempt, outermost first. An interceptor can't change what a workflow records or hide a failed attempt. See [Tracing](#tracing). |
 | `StartWorkflowTrace` | Receives the trace context of each workflow claim. See [Tracing](#tracing). |
+| `WorkerSessions`, `MaxConcurrentWorkerSessions`, `SessionCapabilities` | Hold worker sessions, from version 1.14.0. See [Worker sessions](#worker-sessions). |
 | `StickyExecution`, `StickyCacheSize` | Keep each run's history between workflow tasks, from version 1.13.0. See [Sticky execution](#sticky-execution). |
 
 Registration also reports the SDK version, such as
@@ -1115,11 +1179,18 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   run as cancelled. Once the run's cancellation is requested, no new scope
   opens, and `WithCancellationScope` returns reason
   `cancellation_scope_run_not_active`.
-- A scope's members run one at a time. Signal waits, condition waits,
-  `workflow.Parallel`, `workflow.All`, `workflow.Select` and activities with
-  `ActivityCancellationAbandon` are refused inside a scope with a
-  `*workflow.CancellationScopeError`. Child workflows take any cancellation
-  policy.
+- A scope's members run one at a time. `workflow.Parallel`, `workflow.All`,
+  `workflow.Select` and activities with `ActivityCancellationAbandon` are
+  refused inside a scope with a `*workflow.CancellationScopeError`. Child
+  workflows take any cancellation policy.
+- From version 1.14.0, `workflow.AwaitSignal`, `workflow.AwaitCondition` and
+  prepared signal and condition futures join the scope when the Server lists
+  `signal_wait` and `condition_wait` as scope members (Native 3.63.0 and
+  later). The scope's cancellation cancels an open wait and its timeout, and
+  the wait returns the scope's `*workflow.CancellationError`. A wait that
+  returned first keeps its result, and a signal that arrives after the
+  cancellation is buffered for the next `AwaitSignal` of its name. With an
+  older Server, a wait that would open in a scope is refused.
 
 Scopes need a Server that advertises `cancellation_scopes` version 1 (Native
 3.58.0 and later) and a worker that negotiated cooperative
@@ -1618,10 +1689,10 @@ error with the history recorded so far. Give each parallel test its own `Registr
 
 ## Test with a development server {#testing}
 
-The `workflowtest` module (`v1.16.0`) starts an isolated `dw` development
+The `workflowtest` module (`v1.17.0`) starts an isolated `dw` development
 server for each test, with a free loopback port, its own SQLite data and a
-fresh token. It downloads and verifies the pinned CLI 2.26.0 on first use,
-whose server embeds Native Server 3.62.0:
+fresh token. It downloads and verifies the pinned CLI 2.27.0 on first use,
+whose server embeds Native Server 3.63.0:
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -1673,7 +1744,7 @@ lists every change since v0.33.
 
 ## Not yet supported {#not-yet-supported}
 
-Version 1.13.0 does not yet provide:
+Version 1.14.0 does not yet provide:
 
 - first-completion selection over more than two futures, or over pairs other
   than those `workflow.Select` lists
@@ -1682,7 +1753,6 @@ Version 1.13.0 does not yet provide:
 - cancellation delivery to a group that holds a child workflow, or to a
   selection with a child or signal member
 - cross-namespace service operations
-- worker sessions
 
 Each feature reaches this guide when it is available on the SDK's main
 branch.

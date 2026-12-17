@@ -116,10 +116,12 @@ worker se registra.
   protegidos. Una vez solicitada la cancelación de una ejecución, no se abre
   ningún ámbito nuevo. Los ámbitos pertenecen a una sola ejecución: una
   ejecución continuada empieza sin ninguno.
-- Las esperas de señal y de condición y las actividades locales no pueden
-  unirse a un ámbito, y una actividad dentro de un ámbito no puede usar
-  `Abandon`. Los SDK los rechazan en el código del workflow antes de enviar
-  nada. Inícialos fuera del ámbito.
+- Una actividad dentro de un ámbito no puede usar `Abandon`. Las esperas de
+  señal y de condición se unen a un ámbito en Native 3.63.0 y posteriores con Go
+  1.14.0. Los SDK de PHP, Python y Rust siguen rechazándolas en el código del
+  workflow antes de enviar nada, así que inicia esas esperas fuera del ámbito.
+  Go 1.13.0 también ejecuta actividades locales en un ámbito, por la ruta
+  preparada de Native. Cada SDK documenta su propia compatibilidad.
 - En Go, un manejador de actualizaciones puede cancelar el ámbito en el que
   espera el workflow con `workflow.CurrentCancellationScope(ctx).Cancel`. Los
   manejadores de actualizaciones de PHP, Python y Rust todavía no pueden

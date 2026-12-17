@@ -117,10 +117,12 @@ registra.
   que o cancelamento de uma execução é solicitado, nenhum novo escopo é aberto.
   Escopos pertencem a uma única execução: uma execução continuada começa sem
   nenhum.
-- Esperas de sinal e de condição e atividades locais não podem entrar em um
-  escopo, e uma atividade dentro de um escopo não pode usar `Abandon`. Os SDKs
-  recusam esses casos no código do workflow antes de enviar qualquer coisa.
-  Inicie-os fora do escopo.
+- Uma atividade dentro de um escopo não pode usar `Abandon`. Esperas de sinal e
+  de condição entram em um escopo no Native 3.63.0 e posteriores com o Go
+  1.14.0. Os SDKs de PHP, Python e Rust ainda as recusam no código do workflow
+  antes de enviar qualquer coisa, então inicie essas esperas fora do escopo. O
+  Go 1.13.0 também executa atividades locais em um escopo, pelo caminho
+  preparado do Native. Cada SDK documenta seu próprio suporte.
 - Em Go, um handler de atualização pode cancelar o escopo em que o workflow
   está aguardando com `workflow.CurrentCancellationScope(ctx).Cancel`. Os
   handlers de atualização de PHP, Python e Rust ainda não podem cancelar um

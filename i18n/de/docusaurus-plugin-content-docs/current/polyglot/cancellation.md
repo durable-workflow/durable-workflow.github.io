@@ -116,10 +116,13 @@ Bereiche benötigen einen kooperativen Worker und einen Server, der
   Sobald der Abbruch eines Laufs angefordert ist, öffnet sich kein neuer
   Bereich. Bereiche gehören zu einem Lauf: Ein fortgesetzter Lauf beginnt ohne
   Bereiche.
-- Signal- und Bedingungswartezustände sowie lokale Aktivitäten können keinem
-  Bereich beitreten, und eine Aktivität in einem Bereich kann `Abandon` nicht
-  verwenden. Die SDKs lehnen dies im Workflow-Code ab, bevor etwas gesendet
-  wird. Starten Sie sie außerhalb des Bereichs.
+- Eine Aktivität in einem Bereich kann `Abandon` nicht verwenden. Signal- und
+  Bedingungswartezustände treten einem Bereich ab Native 3.63.0 in Go 1.14.0
+  bei. Die SDKs für PHP, Python und Rust lehnen sie im Workflow-Code weiterhin
+  ab, bevor etwas gesendet wird. Starten Sie diese Wartezustände daher außerhalb
+  des Bereichs. Go 1.13.0 führt außerdem lokale Aktivitäten in einem Bereich
+  aus, auf dem vorbereiteten Pfad von Native. Jedes SDK dokumentiert seine
+  eigene Unterstützung.
 - In Go kann ein Update-Handler den Bereich, in dem der Workflow wartet, mit
   `workflow.CurrentCancellationScope(ctx).Cancel` abbrechen. Die Update-Handler
   von PHP, Python und Rust können noch keinen Bereich abbrechen.
