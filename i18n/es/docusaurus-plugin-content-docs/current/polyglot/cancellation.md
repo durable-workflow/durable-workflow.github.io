@@ -116,17 +116,19 @@ worker se registra.
   protegidos. Una vez solicitada la cancelación de una ejecución, no se abre
   ningún ámbito nuevo. Los ámbitos pertenecen a una sola ejecución: una
   ejecución continuada empieza sin ninguno.
-- Una actividad dentro de un ámbito no puede usar `Abandon`. Las esperas de
-  señal y de condición se unen a un ámbito en Native 3.63.0 y posteriores con Go
-  1.14.0, y las esperas de condición lo hacen con Python 2.51.0, que no tiene
-  una espera de señal propia. Los SDK de PHP y Rust siguen rechazándolas en el
-  código del workflow antes de enviar nada, así que inicia esas esperas fuera del ámbito.
-  Go 1.13.0 también ejecuta actividades locales en un ámbito, por la ruta
-  preparada de Native. Cada SDK documenta su propia compatibilidad.
-- En Go, un manejador de actualizaciones puede cancelar el ámbito en el que
-  espera el workflow con `workflow.CurrentCancellationScope(ctx).Cancel`. Los
-  manejadores de actualizaciones de PHP, Python y Rust todavía no pueden
-  cancelar un ámbito.
+- Una actividad dentro de un ámbito no puede usar `Abandon`. En Native 3.63.0
+  y posteriores, las esperas de señal y de condición se unen a un ámbito con Go
+  1.14.0, Python 2.51.0 y Rust 6.4.0. Python no tiene una espera de señal
+  propia, así que allí solo se unen las esperas de condición. El SDK de PHP
+  sigue rechazándolas en el código del workflow antes de enviar nada, así que
+  inicia esas esperas fuera del ámbito. Go 1.13.0 también ejecuta actividades
+  locales en un ámbito, por la ruta preparada de Native. Cada SDK documenta su
+  propia compatibilidad.
+- Un manejador de actualizaciones puede cancelar el ámbito en el que espera el
+  workflow: en Go con `workflow.CurrentCancellationScope(ctx).Cancel`, y en
+  Rust 6.3.0 y posteriores con `QueryContext::request_scope_cancellation`. Los
+  manejadores de actualizaciones de PHP y Python todavía no pueden cancelar un
+  ámbito.
 
 Con un Server sin la capacidad, abrir un ámbito falla con
 `cancellation_scope_execution_not_supported` y no se registra nada. Go, Python
