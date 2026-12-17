@@ -118,16 +118,16 @@ worker se registra.
   ejecución continuada empieza sin ninguno.
 - Una actividad dentro de un ámbito no puede usar `Abandon`. En Native 3.63.0
   y posteriores, las esperas de señal y de condición se unen a un ámbito con Go
-  1.14.0, Python 2.51.0 y Rust 6.4.0. Python no tiene una espera de señal
-  propia, así que allí solo se unen las esperas de condición. El SDK de PHP
-  sigue rechazándolas en el código del workflow antes de enviar nada, así que
-  inicia esas esperas fuera del ámbito. Go 1.13.0 también ejecuta actividades
-  locales en un ámbito, por la ruta preparada de Native. Cada SDK documenta su
-  propia compatibilidad.
+  1.14.0, PHP 3.60.0, Python 2.51.0 y Rust 6.4.0. PHP y Python no tienen una
+  espera de señal propia, así que allí solo se unen las esperas de condición.
+  Los workflows de PHP esperan señales mediante condiciones sobre `signals()`.
+  Go 1.13.0 también ejecuta actividades locales en un ámbito, por la ruta
+  preparada de Native. Cada SDK documenta su propia compatibilidad.
 - Un manejador de actualizaciones puede cancelar el ámbito en el que espera el
-  workflow: en Go con `workflow.CurrentCancellationScope(ctx).Cancel`, y en
+  workflow: en Go con `workflow.CurrentCancellationScope(ctx).Cancel`, en PHP
+  3.59.0 y posteriores con `QueryContext::requestScopeCancellation()`, y en
   Rust 6.3.0 y posteriores con `QueryContext::request_scope_cancellation`. Los
-  manejadores de actualizaciones de PHP y Python todavía no pueden cancelar un
+  manejadores de actualizaciones de Python todavía no pueden cancelar un
   ámbito.
 
 Con un Server sin la capacidad, abrir un ámbito falla con

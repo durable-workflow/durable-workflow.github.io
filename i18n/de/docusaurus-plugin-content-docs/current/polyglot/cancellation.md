@@ -118,16 +118,17 @@ Bereiche benötigen einen kooperativen Worker und einen Server, der
   Bereiche.
 - Eine Aktivität in einem Bereich kann `Abandon` nicht verwenden. Ab Native
   3.63.0 treten Signal- und Bedingungswartezustände einem Bereich in Go 1.14.0,
-  Python 2.51.0 und Rust 6.4.0 bei. Python hat keinen eigenen
-  Signal-Wartezustand, daher treten dort nur Bedingungswartezustände bei. Das
-  PHP-SDK lehnt sie im Workflow-Code weiterhin ab, bevor etwas gesendet wird.
-  Starten Sie diese Wartezustände daher außerhalb des Bereichs. Go 1.13.0 führt
-  außerdem lokale Aktivitäten in einem Bereich aus, auf dem vorbereiteten Pfad
-  von Native. Jedes SDK dokumentiert seine eigene Unterstützung.
+  PHP 3.60.0, Python 2.51.0 und Rust 6.4.0 bei. PHP und Python haben keinen
+  eigenen Signal-Wartezustand, daher treten dort nur Bedingungswartezustände
+  bei. PHP-Workflows warten auf Signale mit Bedingungen über `signals()`.
+  Go 1.13.0 führt außerdem lokale Aktivitäten in einem Bereich aus, auf dem
+  vorbereiteten Pfad von Native. Jedes SDK dokumentiert seine eigene
+  Unterstützung.
 - Ein Update-Handler kann den Bereich abbrechen, in dem der Workflow wartet: in
-  Go mit `workflow.CurrentCancellationScope(ctx).Cancel` und in Rust ab 6.3.0
-  mit `QueryContext::request_scope_cancellation`. Die Update-Handler von PHP
-  und Python können noch keinen Bereich abbrechen.
+  Go mit `workflow.CurrentCancellationScope(ctx).Cancel`, in PHP ab 3.59.0 mit
+  `QueryContext::requestScopeCancellation()` und in Rust ab 6.3.0 mit
+  `QueryContext::request_scope_cancellation`. Die Update-Handler von Python
+  können noch keinen Bereich abbrechen.
 
 Gegen einen Server ohne diese Fähigkeit schlägt das Öffnen eines Bereichs mit
 `cancellation_scope_execution_not_supported` fehl, und nichts wird

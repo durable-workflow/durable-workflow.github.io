@@ -119,16 +119,16 @@ registra.
   nenhum.
 - Uma atividade dentro de um escopo não pode usar `Abandon`. No Native 3.63.0 e
   posteriores, esperas de sinal e de condição entram em um escopo com o Go
-  1.14.0, o Python 2.51.0 e o Rust 6.4.0. O Python não tem uma espera de sinal
-  própria, então nele só as esperas de condição entram. O SDK de PHP ainda as
-  recusa no código do workflow antes de enviar qualquer coisa, então inicie
-  essas esperas fora do escopo. O Go 1.13.0 também executa atividades locais em
-  um escopo, pelo caminho preparado do Native. Cada SDK documenta seu próprio
-  suporte.
+  1.14.0, o PHP 3.60.0, o Python 2.51.0 e o Rust 6.4.0. O PHP e o Python não
+  têm uma espera de sinal própria, então neles só as esperas de condição
+  entram. Workflows PHP aguardam sinais por meio de condições sobre
+  `signals()`. O Go 1.13.0 também executa atividades locais em um escopo, pelo
+  caminho preparado do Native. Cada SDK documenta seu próprio suporte.
 - Um handler de atualização pode cancelar o escopo em que o workflow está
-  aguardando: em Go com `workflow.CurrentCancellationScope(ctx).Cancel`, e em
+  aguardando: em Go com `workflow.CurrentCancellationScope(ctx).Cancel`, em PHP
+  3.59.0 e posteriores com `QueryContext::requestScopeCancellation()`, e em
   Rust 6.3.0 e posteriores com `QueryContext::request_scope_cancellation`. Os
-  handlers de atualização de PHP e Python ainda não podem cancelar um escopo.
+  handlers de atualização de Python ainda não podem cancelar um escopo.
 
 Contra um Server sem a capacidade, abrir um escopo falha com
 `cancellation_scope_execution_not_supported` e nada é registrado. Go, Python e

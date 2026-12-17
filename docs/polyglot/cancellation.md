@@ -108,14 +108,15 @@ and later. The SDKs read the capability when the worker registers.
   cancellation is requested, no new scope opens. Scopes belong to one run: a
   continued run starts with none.
 - A scoped activity can't use `Abandon`. On Native 3.63.0 and later, signal
-  and condition waits join a scope in Go 1.14.0, Python 2.51.0 and Rust 6.4.0.
-  Python has no separate signal wait, so only its condition waits join. The PHP
-  SDK still refuses them in workflow code before anything is sent, so start
-  those waits outside the scope. Go 1.13.0 also runs local activities in a
-  scope, on Native's prepared path. Each SDK documents its own support.
+  and condition waits join a scope in Go 1.14.0, PHP 3.60.0, Python 2.51.0 and
+  Rust 6.4.0. PHP and Python have no separate signal wait, so only their
+  condition waits join. PHP workflows wait for signals through conditions over
+  `signals()`. Go 1.13.0 also runs local activities in a scope, on Native's
+  prepared path. Each SDK documents its own support.
 - An update handler can cancel the scope the workflow is waiting in: in Go
-  with `workflow.CurrentCancellationScope(ctx).Cancel`, and in Rust 6.3.0 and
-  later with `QueryContext::request_scope_cancellation`. PHP and Python update
+  with `workflow.CurrentCancellationScope(ctx).Cancel`, in PHP 3.59.0 and
+  later with `QueryContext::requestScopeCancellation()`, and in Rust 6.3.0 and
+  later with `QueryContext::request_scope_cancellation`. Python update
   handlers can't cancel a scope yet.
 
 Against a Server without the capability, opening a scope fails with
