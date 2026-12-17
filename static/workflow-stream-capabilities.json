@@ -12,6 +12,13 @@
     "transactionality": "stream_mutation_and_side_effect_history_commit_together"
   },
   "sdk_support": {
+    "go": {
+      "package": "go.durable-workflow.com/sdk",
+      "operations": ["list", "describe", "subscribe", "append", "close", "error"],
+      "workflow_authoring": true,
+      "cancellation": "context_cancels_in_flight_poll",
+      "external_payload_references": "opaque-reference"
+    },
     "php": {
       "package": "durable-workflow/sdk",
       "operations": ["list", "describe", "subscribe", "append", "close", "error"],
