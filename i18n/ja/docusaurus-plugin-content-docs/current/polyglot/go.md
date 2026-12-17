@@ -54,7 +54,7 @@ Go SDK が現在対応している内容だけを扱います。
 
 | モジュール | 最新版 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.14.0` | テスト用に分離された開発用サーバーを起動します。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.15.0` | テスト用に分離された開発用サーバーを起動します。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | `payload.Codec` 用の XChaCha20-Poly1305 キーリング。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | OpenTelemetry の meter を `metrics.Recorder` に適合させ、タスクとアテンプトの span を作成します。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | リプレイに安全でないワークフローコードを検出する `workflowcheck` vet アナライザー。 |
@@ -322,12 +322,43 @@ return charge.Get(ctx)
 - アクティビティとタイマー。Native Server 3.49.0 以降（`activity_timer_selection`）が必要です。
 - 子ワークフローとシグナル。バージョン 1.11.0 以降。
 - 名前の異なる二つのシグナル。バージョン 1.11.0 以降。
+- 子ワークフローまたは子グループと条件。バージョン 1.12.0 以降。
+- 子グループとシグナル。バージョン 1.12.0 以降。
 
-それ以外の組み合わせは、何も開始する前にエラーを返します。敗れた子は、親クローズポリシーに従って
-実行を続けます。敗れたシグナル待機は開いたままで、その名前の次の `AwaitSignal` がシグナルの次の入力を
-受け取ります。バージョン 1.6.0 以降では、ワークフローが更新ハンドラーを持っていてもかまいません。
-実行が[協調キャンセル](#cancellation)を受け取ったときに待機中のアクティビティとタイマーの選択は、
-`*workflow.CancellationError` を返します。子またはシグナルのメンバーを含む選択は、キャンセルを受け取れません。
+`workflow.PrepareCondition(options, predicate)` は条件 Future を返します。その `Get` は
+`AwaitCondition` と同じように動作し、述語が成り立てば true、先にタイムアウトすれば false を返します。
+選択の中では、述語を false のままにするシグナルは、残りのタイムアウトで同じ待機を開き直し、すでに
+true の述語は直ちに勝ちます。`workflow.PrepareChildGroup(futures...)` は、子ワークフローの Future を
+一つのメンバーにまとめます。最後の子が完了したとき、または最初の子が失敗したときに勝ち、その `Get` は
+結果を順序どおりに返します。
+
+```go
+approval, err := workflow.PrepareCondition(workflow.ConditionOptions{Timeout: time.Hour}, func() bool { return state.approved })
+if err != nil {
+	return "", err
+}
+first, err := workflow.PrepareChildWorkflow(Review, ReviewInput{Reviewer: "a"})
+if err != nil {
+	return "", err
+}
+second, err := workflow.PrepareChildWorkflow(Review, ReviewInput{Reviewer: "b"})
+if err != nil {
+	return "", err
+}
+reviews, err := workflow.PrepareChildGroup(first, second)
+if err != nil {
+	return "", err
+}
+selection, err := workflow.Select(ctx, approval, reviews)
+```
+
+それ以外の組み合わせは、何も開始する前にエラーを返します。敗れた子、または敗れたグループの子は、
+親クローズポリシーに従って実行を続けます。敗れたシグナル待機は開いたままで、その名前の次の
+`AwaitSignal` がシグナルの次の入力を受け取ります。敗れた条件は再評価されません。`CancelLosers` が使える
+のは、アクティビティとタイマーの選択だけです。バージョン 1.6.0 以降では、条件メンバーを含む選択を除き、
+ワークフローが更新ハンドラーを持っていてもかまいません。実行が[協調キャンセル](#cancellation)を受け取った
+ときに待機中のアクティビティとタイマーの選択は、`*workflow.CancellationError` を返します。子、グループ、
+シグナル、または条件のメンバーを含む選択は、キャンセルを受け取れません。
 
 ## アクティビティ {#activities}
 
@@ -1391,7 +1422,7 @@ Native と同じように記録されます。フェイクがない場合、フ�
 
 ## 開発用サーバーでテストする {#testing}
 
-`workflowtest` モジュール（`v1.14.0`）は、テストごとに分離された `dw` 開発用サーバーを
+`workflowtest` モジュール（`v1.15.0`）は、テストごとに分離された `dw` 開発用サーバーを
 起動します。サーバーは空いているループバックのポート、専用の SQLite データ、新しいトークンを
 使います。初回使用時に、バージョン固定の CLI 2.26.0 をダウンロードして検証します。この CLI の
 サーバーには Native Server 3.62.0 が組み込まれています。

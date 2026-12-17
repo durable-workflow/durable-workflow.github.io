@@ -58,7 +58,7 @@ modules distincts ont leurs propres versions :
 
 | Module | Dernière version | Contenu |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.14.0` | Démarre un serveur de développement isolé pour les tests. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.15.0` | Démarre un serveur de développement isolé pour les tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Un trousseau XChaCha20-Poly1305 pour `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapte un meter OpenTelemetry à `metrics.Recorder` et crée des spans de tâches et de tentatives. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | L’analyseur vet `workflowcheck`, qui détecte le code de workflow incompatible avec la relecture. |
@@ -355,17 +355,53 @@ paires :
 - une activité et un temporisateur, ce qui exige Native Server 3.49.0 ou une
   version ultérieure (`activity_timer_selection`) ;
 - un workflow enfant et un signal, depuis la version 1.11.0 ;
-- deux signaux de noms différents, depuis la version 1.11.0.
+- deux signaux de noms différents, depuis la version 1.11.0 ;
+- un workflow enfant ou un groupe d’enfants et une condition, depuis la
+  version 1.12.0 ;
+- un groupe d’enfants et un signal, depuis la version 1.12.0.
+
+`workflow.PrepareCondition(options, predicate)` renvoie un future de
+condition. Son `Get` fonctionne comme `AwaitCondition` : true lorsque le
+prédicat est satisfait, false lorsque le délai expire d’abord. Dans une
+sélection, un signal qui laisse le prédicat à false rouvre la même attente avec
+le reste de son délai, et un prédicat déjà vrai l’emporte aussitôt.
+`workflow.PrepareChildGroup(futures...)` regroupe des futures de workflows
+enfants en un seul membre. Il l’emporte lorsque son dernier enfant se termine,
+ou à la première défaillance d’un enfant, et son `Get` renvoie les résultats
+dans l’ordre.
+
+```go
+approval, err := workflow.PrepareCondition(workflow.ConditionOptions{Timeout: time.Hour}, func() bool { return state.approved })
+if err != nil {
+	return "", err
+}
+first, err := workflow.PrepareChildWorkflow(Review, ReviewInput{Reviewer: "a"})
+if err != nil {
+	return "", err
+}
+second, err := workflow.PrepareChildWorkflow(Review, ReviewInput{Reviewer: "b"})
+if err != nil {
+	return "", err
+}
+reviews, err := workflow.PrepareChildGroup(first, second)
+if err != nil {
+	return "", err
+}
+selection, err := workflow.Select(ctx, approval, reviews)
+```
 
 Les autres combinaisons renvoient une erreur avant tout démarrage. Un enfant
-perdant continue de s’exécuter selon sa politique de fermeture du parent.
-Une attente de signal perdante reste ouverte : le prochain `AwaitSignal` de ce
-nom reçoit la prochaine entrée du signal. Depuis la version 1.6.0, le workflow
-peut avoir des gestionnaires de mise à jour. Une sélection d’activité et de
+perdant, ou les enfants d’un groupe perdant, continuent de s’exécuter selon
+leur politique de fermeture du parent. Une attente de signal perdante reste
+ouverte : le prochain `AwaitSignal` de ce nom reçoit la prochaine entrée du
+signal. Une condition perdante n’est pas réévaluée. `CancelLosers` ne
+fonctionne que pour une sélection d’activité et de temporisateur. Depuis la
+version 1.6.0, le workflow peut avoir des gestionnaires de mise à jour, sauf
+dans une sélection avec un membre condition. Une sélection d’activité et de
 temporisateur en attente lorsque l’exécution reçoit une
 [annulation coopérative](#cancellation) renvoie la
-`*workflow.CancellationError`. Une sélection avec un membre enfant ou signal
-ne peut pas recevoir d’annulation.
+`*workflow.CancellationError`. Une sélection avec un membre enfant, groupe,
+signal ou condition ne peut pas recevoir d’annulation.
 
 ## Activités {#activities}
 
@@ -1604,7 +1640,7 @@ parallèle son propre `Registry`.
 
 ## Tester avec un serveur de développement {#testing}
 
-Le module `workflowtest` (`v1.14.0`) démarre pour chaque test un serveur de
+Le module `workflowtest` (`v1.15.0`) démarre pour chaque test un serveur de
 développement `dw` isolé, avec un port de bouclage libre, ses propres données
 SQLite et un nouveau jeton. Au premier usage, il télécharge et vérifie la CLI
 2.26.0 épinglée, dont le serveur intègre Native Server 3.62.0 :

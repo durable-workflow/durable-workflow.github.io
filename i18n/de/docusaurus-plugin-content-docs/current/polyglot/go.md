@@ -59,7 +59,7 @@ Module haben eigene Versionen:
 
 | Modul | Neueste Version | Inhalt |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.14.0` | Startet für Tests einen isolierten Entwicklungsserver. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.15.0` | Startet für Tests einen isolierten Entwicklungsserver. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Ein XChaCha20-Poly1305-Schlüsselring für `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Passt einen OpenTelemetry-Meter an `metrics.Recorder` an und erzeugt Spans für Tasks und Versuche. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Der Vet-Analyzer `workflowcheck` für nicht Replay-sicheren Workflow-Code. |
@@ -357,16 +357,52 @@ entgegen:
 - eine Aktivität und ein Timer, was Native Server 3.49.0 oder neuer erfordert
   (`activity_timer_selection`);
 - ein Kind-Workflow und ein Signal, ab Version 1.11.0;
-- zwei Signale mit unterschiedlichen Namen, ab Version 1.11.0.
+- zwei Signale mit unterschiedlichen Namen, ab Version 1.11.0;
+- ein Kind-Workflow oder eine Kind-Gruppe und eine Bedingung, ab Version 1.12.0;
+- eine Kind-Gruppe und ein Signal, ab Version 1.12.0.
+
+`workflow.PrepareCondition(options, predicate)` gibt ein Bedingungs-Future
+zurück. Sein `Get` verhält sich wie `AwaitCondition`: wahr, wenn das Prädikat
+gilt, falsch, wenn zuerst das Zeitlimit abläuft. In einer Auswahl öffnet ein
+Signal, das das Prädikat falsch lässt, dieselbe Wartestelle mit dem Rest ihres
+Zeitlimits erneut, und ein Prädikat, das bereits wahr ist, gewinnt sofort.
+`workflow.PrepareChildGroup(futures...)` fasst Futures von Kind-Workflows zu
+einem Mitglied zusammen. Es gewinnt, wenn sein letztes Kind abgeschlossen ist,
+oder beim ersten Fehlschlag eines Kindes, und sein `Get` gibt die Ergebnisse in
+der Reihenfolge zurück.
+
+```go
+approval, err := workflow.PrepareCondition(workflow.ConditionOptions{Timeout: time.Hour}, func() bool { return state.approved })
+if err != nil {
+	return "", err
+}
+first, err := workflow.PrepareChildWorkflow(Review, ReviewInput{Reviewer: "a"})
+if err != nil {
+	return "", err
+}
+second, err := workflow.PrepareChildWorkflow(Review, ReviewInput{Reviewer: "b"})
+if err != nil {
+	return "", err
+}
+reviews, err := workflow.PrepareChildGroup(first, second)
+if err != nil {
+	return "", err
+}
+selection, err := workflow.Select(ctx, approval, reviews)
+```
 
 Andere Kombinationen geben einen Fehler zurück, bevor etwas startet. Ein
-unterlegenes Kind läuft unter seiner Parent-Close-Richtlinie weiter. Eine
-unterlegene Signal-Wartestelle bleibt offen: Das nächste `AwaitSignal` dieses
-Namens erhält die nächste Eingabe des Signals. Ab Version 1.6.0 darf der
-Workflow Update-Handler haben. Eine Auswahl aus Aktivität und Timer, die noch
+unterlegenes Kind oder die Kinder einer unterlegenen Gruppe laufen unter ihrer
+Parent-Close-Richtlinie weiter. Eine unterlegene Signal-Wartestelle bleibt
+offen: Das nächste `AwaitSignal` dieses Namens erhält die nächste Eingabe des
+Signals. Eine unterlegene Bedingung wird nicht erneut ausgewertet.
+`CancelLosers` funktioniert nur bei einer Auswahl aus Aktivität und Timer. Ab
+Version 1.6.0 darf der Workflow Update-Handler haben, außer bei einer Auswahl
+mit einem Bedingungs-Mitglied. Eine Auswahl aus Aktivität und Timer, die noch
 wartet, wenn die Ausführung einen [kooperativen Abbruch](#cancellation)
 empfängt, gibt den `*workflow.CancellationError` zurück. Eine Auswahl mit einem
-Kind- oder Signal-Mitglied kann keinen Abbruch empfangen.
+Kind-, Gruppen-, Signal- oder Bedingungs-Mitglied kann keinen Abbruch
+empfangen.
 
 ## Aktivitäten {#activities}
 
@@ -1606,7 +1642,7 @@ Historie zurück. Geben Sie jedem parallelen Test eine eigene `Registry`.
 
 ## Mit einem Entwicklungsserver testen {#testing}
 
-Das Modul `workflowtest` (`v1.14.0`) startet für jeden Test einen isolierten
+Das Modul `workflowtest` (`v1.15.0`) startet für jeden Test einen isolierten
 `dw`-Entwicklungsserver mit einem freien Loopback-Port, eigenen SQLite-Daten
 und einem neuen Token. Beim ersten Einsatz lädt es die fest vorgegebene
 CLI 2.26.0 herunter und prüft sie; deren Server enthält Native Server 3.62.0:

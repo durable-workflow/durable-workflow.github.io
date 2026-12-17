@@ -58,7 +58,7 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 
 | Модуль | Остання версія | Вміст |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.14.0` | Запускає ізольований сервер розробки для тестів. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.15.0` | Запускає ізольований сервер розробки для тестів. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Keyring XChaCha20-Poly1305 для `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Адаптує meter OpenTelemetry до `metrics.Recorder` і створює spans завдань і спроб. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Аналізатор vet `workflowcheck` для небезпечного для replay коду workflow. |
@@ -349,16 +349,51 @@ return charge.Get(ctx)
 - activity і timer, що потребує Native Server 3.49.0 або новішого
   (`activity_timer_selection`);
 - дочірній workflow і signal, починаючи з версії 1.11.0;
-- два signals з різними іменами, починаючи з версії 1.11.0.
+- два signals з різними іменами, починаючи з версії 1.11.0;
+- дочірній workflow або група дочірніх workflow і condition, починаючи з
+  версії 1.12.0;
+- група дочірніх workflow і signal, починаючи з версії 1.12.0.
+
+`workflow.PrepareCondition(options, predicate)` повертає future умови. Його
+`Get` працює так само, як `AwaitCondition`: true, коли предикат виконується,
+false, коли тайм-аут спливає раніше. У виборі signal, після якого предикат
+лишається false, знову відкриває те саме очікування із залишком його
+тайм-ауту, а предикат, що вже true, перемагає одразу.
+`workflow.PrepareChildGroup(futures...)` об’єднує futures дочірніх workflow в
+одного учасника. Він перемагає, коли завершується його останній дочірній
+workflow, або при першій невдачі дочірнього, а його `Get` повертає результати
+по порядку.
+
+```go
+approval, err := workflow.PrepareCondition(workflow.ConditionOptions{Timeout: time.Hour}, func() bool { return state.approved })
+if err != nil {
+	return "", err
+}
+first, err := workflow.PrepareChildWorkflow(Review, ReviewInput{Reviewer: "a"})
+if err != nil {
+	return "", err
+}
+second, err := workflow.PrepareChildWorkflow(Review, ReviewInput{Reviewer: "b"})
+if err != nil {
+	return "", err
+}
+reviews, err := workflow.PrepareChildGroup(first, second)
+if err != nil {
+	return "", err
+}
+selection, err := workflow.Select(ctx, approval, reviews)
+```
 
 Інші комбінації повертають помилку ще до запуску. Дочірній workflow, що
-програв, продовжує працювати за своєю політикою parent-close. Очікування
-signal, що програло, залишається відкритим: наступний `AwaitSignal` з тим
-самим іменем отримає наступний вхід signal. Починаючи з версії 1.6.0,
-workflow може мати обробники update. Вибір activity і timer, що очікує, коли
-run отримує [кооперативне скасування](#cancellation), повертає
-`*workflow.CancellationError`. Вибір з учасником-дочірнім workflow або signal
-не може отримати скасування.
+програв, або дочірні workflow групи, що програла, продовжують працювати за
+своєю політикою parent-close. Очікування signal, що програло, залишається
+відкритим: наступний `AwaitSignal` з тим самим іменем отримає наступний вхід
+signal. Condition, що програла, більше не обчислюється. `CancelLosers`
+працює лише для вибору activity і timer. Починаючи з версії 1.6.0, workflow
+може мати обробники update, окрім вибору з учасником condition. Вибір activity
+і timer, що очікує, коли run отримує [кооперативне скасування](#cancellation),
+повертає `*workflow.CancellationError`. Вибір з учасником-дочірнім workflow,
+групою, signal або condition не може отримати скасування.
 
 ## Activities {#activities}
 
@@ -1546,7 +1581,7 @@ timers. Фейк локальної activity виконується один р�
 
 ## Тестування із сервером розробки {#testing}
 
-Модуль `workflowtest` (`v1.14.0`) запускає для кожного тесту ізольований
+Модуль `workflowtest` (`v1.15.0`) запускає для кожного тесту ізольований
 сервер розробки `dw` з вільним loopback-портом, власними даними SQLite
 і новим токеном. Під час першого використання він завантажує й перевіряє
 зафіксований CLI 2.26.0, сервер якого містить Native Server 3.62.0:
