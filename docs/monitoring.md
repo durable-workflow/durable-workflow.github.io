@@ -550,6 +550,6 @@ the managed surface.
 - [Failures and Recovery](./failures-and-recovery.md) explains retry exhaustion,
   non-retryable failures, timeouts, and repair behavior behind the dashboard
   facts.
-- [AI-Assisted Development](./ai-assisted-development.md) names the Waterline,
-  CLI, MCP, and LLM-readable contracts that agents should use when diagnosing
+- [AI-Assisted Development](./ai-assisted-development.md) names the Server,
+  Waterline, CLI, and LLM-readable contracts that agents should use when diagnosing
   workflow state.

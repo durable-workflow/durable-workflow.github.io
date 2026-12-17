@@ -80,7 +80,7 @@ SDK 列はあえて差異を記録しています。空欄や制限付きの SDK
 | スティッキー実行 | PHP サービス SDK で利用できます。Go（1.13.0 以降）、Python、Rust も、明示的な Worker のオプトインにより、任意の上限付き履歴キャッシュを提供します。すべての Worker は正しいコールドリプレイ動作を維持しなければなりません。 | [サービスモードの対応マトリクス](/docs/polyglot/portable-worker-affinity/) |
 | コーデックの相互運用性 | Go、PHP、Python、Rust は公開された `codec` + `blob` エンベロープと、一つの固定された再帰 Avro Value スキーマを使います。名前付き分岐が、整数と double、テキストとバイト列、真偽値と整数、リストとマップの区別を保ちます。Go のコーデックは独自実装で、共通のゴールデンベクターで検証されています。 | [Avro Value プロトコル](/docs/polyglot/avro-value-protocol/)、[Worker プロトコル](/docs/polyglot/worker-protocol/)、[Go SDK のパッケージ](/docs/polyglot/go/#packages)、[Rust SDK](/docs/polyglot/rust/) |
 | 診断 | Server、CLI、SDK クライアント、Waterline は、実行履歴、タスクと Worker の状態、型付きの失敗を公開します。Go クライアントはワークフローとあるワークフローの実行を一覧し、実行の詳細を取得して結果を読み取りますが、履歴ページの読み取りは行いません。 | [監視](/docs/monitoring/)、[CLI リファレンス](/docs/polyglot/cli-reference/)、[Waterline 運用者 API](/docs/waterline-operator-api/) |
-| エージェントツール | 検出 -> 変更 -> 実行 -> 診断 -> 修復を、公開マニフェスト、スキーマ、HTTP 操作、CLI JSON、SDK クライアント、型付き履歴・診断、安全な変更から利用できます。MCP は任意の一インターフェースであり、この機能の定義そのものではありません。Go クライアントは実行、一覧、詳細取得、メッセージ、キャンセル、強制終了の操作に対応しますが、検出や修復には対応しません。 | [エージェントツール契約](/docs/agent-tooling-contract/)、[エージェント運用ループ](/docs/agent-operating-loop/) |
+| エージェントツール | 検出 -> 変更 -> 実行 -> 診断 -> 修復を、公開マニフェスト、スキーマ、HTTP 操作、CLI JSON、SDK クライアント、型付き履歴・診断、安全な変更から利用できます。Go クライアントは実行、一覧、詳細取得、メッセージ、キャンセル、強制終了の操作に対応しますが、検出や修復には対応しません。 | [エージェントツール契約](/docs/agent-tooling-contract/)、[エージェント運用ループ](/docs/agent-operating-loop/) |
 
 ## ペイロード相互運用性の境界 {#payload-interoperability-boundary}
 

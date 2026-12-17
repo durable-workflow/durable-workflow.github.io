@@ -25,7 +25,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 # SDK 中立性 {#sdk-neutrality}
 
-本页是平台级 SDK 中立性契约的可读指南，列出 Durable Workflow 每个公开接口必须满足的最低中立性规则，以及发布审查者对新的 Server、Workflow、CLI、Waterline 和 MCP 接口执行的长期语言无关性审查。
+本页是平台级 SDK 中立性契约的可读指南，列出 Durable Workflow 每个公开接口必须满足的最低中立性规则，以及发布审查者对新的 Server、Workflow、CLI 和 Waterline 接口执行的长期语言无关性审查。
 
 上游架构指南位于 [`sdk-neutrality.md`](https://github.com/durable-workflow/workflow/blob/main/docs/architecture/sdk-neutrality.md)。供使用方消费的机器可读权威契约由本站发布在 [`/sdk-neutrality-contract.json`](/sdk-neutrality-contract.json)，schema ID 为 `durable-workflow.v2.sdk-neutrality.contract`。其协议和 SDK 覆盖范围的权威来源是 Workflow Composer 软件包中的 `resources/sdk-neutrality-contract.json`。公开镜像与该文件逐字节一致。独立 Durable Workflow Server 在 `GET /api/cluster/info` 的 `sdk_neutrality_contract` 下重新导出软件包内的基础清单。如果本页与已发布 JSON 契约不一致，以 JSON 契约为准，并将不一致视为文档错误。
 
@@ -84,13 +84,12 @@ JSON 契约列出构成 `first_party.go_sdk`、`first_party.php_sdk`、`first_pa
 
 ## 长期语言无关性审查 {#standing-language-agnosticism-audit}
 
-每个新的 Server、Workflow、CLI、Waterline 或 MCP 接口，在提升为 `stable` 前都必须通过中立性审查。只要修改涉及审查范围内的接口族，该审查就是发布 PR 的常设审查项。范围包括：
+每个新的 Server、Workflow、CLI 或 Waterline 接口，在提升为 `stable` 前都必须通过中立性审查。只要修改涉及审查范围内的接口族，该审查就是发布 PR 的常设审查项。范围包括：
 
 - `server_api`
 - `worker_protocol`
 - `cli_json`
 - `waterline_api`
-- `mcp_discovery_results`
 - `cluster_info_manifests`
 
 检查清单有八步。七步对应上面的中立性规则。第八步是**未来 SDK 思维实验**：要求审查者用两句话说明，TypeScript 或 Go SDK 如何仅凭已发布的规范目录和标准 HTTP+JSON 工具链消费新接口。如果答案需要第一方 SDK，该接口就不中立，必须调整其结构，或在提升前将中立性缺口记录为已知限制。

@@ -56,7 +56,7 @@ Verwenden Sie für Validierung, Codeerzeugung und Abweichungsprüfungen den
 normativen Katalog [Plattform-Protokollspezifikationen](/docs/platform-protocol-specs)
 statt dieser Prosareferenz. Er verlinkt das Control-Plane-OpenAPI-Dokument,
 Worker-Protokoll-OpenAPI- und -AsyncAPI-Dokumente, das JSON Schema `cluster_info`
-und die zugehörigen MCP-, Historien-, Waterline- und Reparatur-/Handlungsschemas.
+und die zugehörigen Historien-, Waterline- und Reparatur-/Handlungsschemas.
 
 ## Erkennung und Zustand {#discovery-and-health}
 

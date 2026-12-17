@@ -548,5 +548,5 @@ Waterline-vers-Server pour cette interface gérée.
   des tentatives, les échecs permanents, les délais et la réparation derrière
   les faits du tableau de bord.
 - Le [développement assisté par IA](./ai-assisted-development.md) identifie les
-  contrats Waterline, CLI, MCP et lisibles par les LLM à utiliser pour diagnostiquer
+  contrats Server, Waterline, CLI et lisibles par les LLM à utiliser pour diagnostiquer
   l'état d'un workflow.

@@ -72,7 +72,6 @@ plusieurs. Le serveur autonome revendique par exemple `standalone_server`,
 | `cli_json_client` | `cli_json` | `control_plane_request_response`, `signal_query_runtime_contract`, `workflow_update_runtime_contract`, `search_attribute_runtime_contract`, `schedules_runtime_contract`, `namespace_runtime_contract`, `child_workflow_runtime_contract`, `saga_runtime_contract`, `worker_versioning_runtime_contract`, `migration_runtime_contract`, `skew_refusal_matrix_contract`, `principal_attribution_contract`, `cli_json_envelopes` |
 | `waterline_contract_surface` | `waterline_api` | `signal_query_runtime_contract`, `workflow_update_runtime_contract`, `search_attribute_runtime_contract`, `namespace_runtime_contract`, `saga_runtime_contract`, `worker_versioning_runtime_contract`, `migration_runtime_contract`, `skew_refusal_matrix_contract`, `principal_attribution_contract`, `waterline_observer_envelopes` |
 | `repair_actionability_surface` | `worker_protocol`, `server_api` | `failure_repair_actionability` |
-| `mcp_discovery_surface` | `mcp_discovery_results` | `mcp_discovery_envelopes` |
 | `prerelease_release_candidate` | `server_api`, `official_sdks`, `cli_json`, `waterline_api`, `cluster_info_manifests` | `skew_refusal_matrix_contract`, `workflow_update_runtime_contract`, `principal_attribution_contract`, `prerelease_readiness_contract` |
 
 Les cibles sont stables. Ajouter une cible, une interface requise à une cible
@@ -132,11 +131,10 @@ restent disponibles uniquement via la liaison explicitement historique
 [`durable-workflow.v2.worker-protocol-api@catalog-16-beta-history`](https://raw.githubusercontent.com/durable-workflow/durable-workflow.github.io/e990bc36731463cc5b2cb2a9175dbccfdea61704/static/platform-protocol-specs/worker-protocol-api.openapi.yaml)
 enregistrée dans le manifeste de la suite.
 
-Les catégories prévues `waterline_observer_envelopes` et
-`mcp_discovery_envelopes` restent `provisional`. Leurs emplacements prévus
-dans l'arbre source sont des substituts non normatifs : les bancs ne doivent
-pas les résoudre comme jeux de données ni les utiliser pour revendiquer une
-conformité stable.
+La catégorie prévue `waterline_observer_envelopes` reste `provisional`. Son
+emplacement prévu dans l'arbre source est un substitut non normatif : les bancs
+ne doivent pas le résoudre comme jeu de données ni l'utiliser pour revendiquer
+une conformité stable.
 
 ## Autorité de publication du cycle de vie des workflows {#workflow-lifecycle-release-authority}
 

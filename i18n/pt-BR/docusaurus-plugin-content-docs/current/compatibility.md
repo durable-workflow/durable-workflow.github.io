@@ -46,7 +46,7 @@ manifestos do servidor e verificações de CI se validem contra uma única fonte
 
 - `surface_stability_contract` no corpo da resposta de
   `GET /api/cluster/info` do servidor independente Durable Workflow, esquema
-  `durable-workflow.v2.surface-stability.contract`, versão `5`.
+  `durable-workflow.v2.surface-stability.contract`, versão `6`.
 - Uma cópia congelada do mesmo manifesto neste repositório em
   `static/compatibility-contract.json`.
 - A classe PHP `Workflow\V2\Support\SurfaceStabilityContract`, que é
@@ -224,7 +224,6 @@ da versão de `SurfaceStabilityContract`, esta página e a cópia JSON no mesmo 
 | `worker_protocol` | `stable` | `worker_protocol` | API HTTP do plano de workers usada por workers externos dos SDKs para registrar, consultar tarefas, enviar heartbeats, gerenciar leases de sessões de worker, concluir e informar falhas de tarefas de workflow, atividade e consulta. Inclui os contratos de runtime `worker_sessions` e `local_activities`, `external_execution_surface_contract`, `external_executor_config_contract`, `invocable_carrier_contract`, `external_task_input_contract` e `external_task_result_contract`. |
 | `cli_json` | `stable` | não se aplica (consulte a referência da CLI) | Os formatos `--output=json` e `--output=jsonl` emitidos por `dw`. Códigos de saída JSON e nomes de campos JSON são a interface durável; o formato legível por pessoas `--output=table` é documentação, não contrato. |
 | `waterline_api` | `stable` | não se aplica (consulte a API do operador Waterline) | API HTTP de observabilidade do Waterline em `/waterline/api/v2/*`, contrato da origem da engine e formatos JSON do painel. A versão principal do Waterline deve corresponder à do pacote Workflow. |
-| `mcp_discovery_results` | `stable` | não se aplica | As interfaces Model Context Protocol `/mcp/*` e os arquivos de descoberta `llms.txt` / `llms-2.0.txt`. Nomes de ferramentas MCP, esquemas de parâmetros e semântica de `payload_preview_limit_bytes` fazem parte do contrato; descrições de ferramentas e orientações de descoberta são diagnósticas. |
 | `official_sdks` | `stable` | `client_compatibility` | Os SDKs oficiais: PHP `durable-workflow/sdk`, Python `durable_workflow` e Rust `durable-workflow`. A CLI `dw` é o cliente oficial de comandos. A interface pública de cada SDK é regida pelo documento de estabilidade do próprio pacote, subordinado a esta página. |
 | `history_event_wire_formats` | `frozen` | não se aplica (formatos congelados; consulte `docs/api-stability.md` do Workflow) | O formato persistido de cada linha em `workflow_history_events` e `workflow_schedule_history_events`. Depois que um workflow grava um evento, qualquer SDK futuro que o reproduza deve decodificar o mesmo conjunto de campos. |
 | `cluster_info_manifests` | `stable` | `surface_stability_contract`, `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract`, `coordination_health` | Os próprios manifestos de protocolo publicados por `GET /api/cluster/info`. Cada manifesto aninhado tem seu próprio `schema` e `version` e evolui segundo suas regras contratuais. As chaves do envelope são estáveis. |

@@ -56,7 +56,7 @@ Pour la validation, la génération de code et les contrôles de dérive, utilis
 le catalogue normatif des [spécifications des protocoles de la plateforme](/docs/platform-protocol-specs)
 plutôt que cette référence en prose. Il lie le document OpenAPI du plan de
 contrôle, les documents OpenAPI et AsyncAPI du protocole worker, le JSON Schema
-`cluster_info` et les schémas associés MCP, d'historique, Waterline et de
+`cluster_info` et les schémas associés d'historique, Waterline et de
 réparation/actions possibles.
 
 ## Découverte et santé {#discovery-and-health}

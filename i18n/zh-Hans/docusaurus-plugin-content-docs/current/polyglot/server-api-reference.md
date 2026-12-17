@@ -43,7 +43,7 @@ X-Durable-Workflow-Protocol-Version: 1.0
 
 Server 通过 `GET /api/cluster/info` 公布受支持版本和机器可读契约。客户端应先在此发现版本，再启动长时间运行的自动化。缺失或不支持的控制平面版本默认拒绝，并返回 `missing_control_plane_version` 或 `unsupported_control_plane_version` 等具名原因。
 
-验证、代码生成和偏移检查应使用规范性的[平台协议规范](/docs/platform-protocol-specs)目录，而非本自然语言参考。该目录链接控制平面 OpenAPI 文档、Worker 协议 OpenAPI 和 AsyncAPI 文档、`cluster_info` JSON Schema，以及相关 MCP、历史、Waterline 和修复/可操作性模式。
+验证、代码生成和偏移检查应使用规范性的[平台协议规范](/docs/platform-protocol-specs)目录，而非本自然语言参考。该目录链接控制平面 OpenAPI 文档、Worker 协议 OpenAPI 和 AsyncAPI 文档、`cluster_info` JSON Schema，以及相关历史、Waterline 和修复/可操作性模式。
 
 ## 发现与健康 {#discovery-and-health}
 

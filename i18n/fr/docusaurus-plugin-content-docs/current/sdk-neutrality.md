@@ -28,8 +28,8 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 Cette page explique le contrat de neutralité des SDK de la plateforme. Elle
 énumère les règles minimales que chaque interface publique de Durable Workflow
 doit respecter et l'audit permanent d'indépendance des langages appliqué par les
-responsables de publication aux nouvelles interfaces Server, Workflow, CLI,
-Waterline et MCP.
+responsables de publication aux nouvelles interfaces Server, Workflow, CLI
+et Waterline.
 
 Le guide d'architecture amont est publié dans
 [`sdk-neutrality.md`](https://github.com/durable-workflow/workflow/blob/main/docs/architecture/sdk-neutrality.md).
@@ -117,7 +117,7 @@ un identifiant stable de catalogue ou de schéma et une URL absolue de l'artefac
 
 ## Audit permanent d'indépendance des langages {#standing-language-agnosticism-audit}
 
-Chaque nouvelle interface Server, Workflow, CLI, Waterline ou MCP doit réussir
+Chaque nouvelle interface Server, Workflow, CLI ou Waterline doit réussir
 l'audit de neutralité avant sa promotion à `stable`. Cet audit est un point
 permanent de la revue de publication pour toute modification touchant une
 famille d'interfaces concernée. Ces familles sont :
@@ -126,7 +126,6 @@ famille d'interfaces concernée. Ces familles sont :
 - `worker_protocol`
 - `cli_json`
 - `waterline_api`
-- `mcp_discovery_results`
 - `cluster_info_manifests`
 
 La liste de contrôle comporte huit étapes. Sept correspondent aux règles

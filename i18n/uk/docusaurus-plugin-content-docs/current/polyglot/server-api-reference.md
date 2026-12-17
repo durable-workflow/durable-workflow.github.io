@@ -55,7 +55,7 @@ Server публікує підтримувані версії та машино�
 Для перевірки, генерації коду й контролю відхилень використовуйте нормативний
 каталог [специфікацій протоколів платформи](/docs/platform-protocol-specs).
 Він посилається на OpenAPI площини керування, OpenAPI й AsyncAPI протоколу
-worker, JSON Schema `cluster_info` та суміжні схеми MCP, історії, Waterline
+worker, JSON Schema `cluster_info` та суміжні схеми історії, Waterline
 і repair/actionability.
 
 ## Виявлення й здоров'я {#discovery-and-health}

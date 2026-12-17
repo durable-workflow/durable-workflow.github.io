@@ -15,30 +15,30 @@ const catalog = {
   schema: 'durable-workflow.v2.platform-protocol-specs.catalog',
   version: 15,
   specs: {
-    mcp_discovery: {
+    example_discovery: {
       format: 'json_schema',
-      spec_id: 'durable-workflow.v2.mcp-discovery',
+      spec_id: 'durable-workflow.v2.example-discovery',
       owner_repo: ownerRepo,
       status: 'published',
       spec_url:
-        'https://durable-workflow.github.io/platform-protocol-specs/mcp-discovery.schema.json',
+        'https://durable-workflow.github.io/platform-protocol-specs/example-discovery.schema.json',
       object_families: [
-        {name: 'mcp_tool_discovery', owner_repo: ownerRepo},
-        {name: 'llms_txt_discovery', owner_repo: ownerRepo},
+        {name: 'example_discovery_object', owner_repo: ownerRepo},
+        {name: 'example_index_object', owner_repo: ownerRepo},
       ],
     },
-    mcp_tool_results: {
+    example_results: {
       format: 'json_schema',
-      spec_id: 'durable-workflow.v2.mcp-tool-results',
+      spec_id: 'durable-workflow.v2.example-results',
       owner_repo: ownerRepo,
       status: 'published',
       spec_url:
-        'https://durable-workflow.github.io/platform-protocol-specs/mcp-tool-results.schema.json',
+        'https://durable-workflow.github.io/platform-protocol-specs/example-results.schema.json',
       object_families: [
-        {name: 'mcp_tool_result_envelope', owner_repo: ownerRepo},
-        {name: 'agent_root_cause', owner_repo: ownerRepo},
-        {name: 'agent_remediation', owner_repo: ownerRepo},
-        {name: 'safe_mutation', owner_repo: ownerRepo},
+        {name: 'example_result_envelope', owner_repo: ownerRepo},
+        {name: 'example_root', owner_repo: ownerRepo},
+        {name: 'example_fix', owner_repo: ownerRepo},
+        {name: 'example_change', owner_repo: ownerRepo},
       ],
     },
     future_protocol: {
@@ -73,10 +73,10 @@ assert.doesNotThrow(
 const swappedProjection = parseModelProtocolCatalog(rendered, 'generated model fixture');
 const originalProjection = JSON.parse(JSON.stringify(swappedProjection));
 const discovery = swappedProjection.entries.find(
-  entry => entry.catalog_entry === 'mcp_discovery',
+  entry => entry.catalog_entry === 'example_discovery',
 );
 const toolResults = swappedProjection.entries.find(
-  entry => entry.catalog_entry === 'mcp_tool_results',
+  entry => entry.catalog_entry === 'example_results',
 );
 [discovery.object_families, toolResults.object_families] = [
   toolResults.object_families,
@@ -89,7 +89,7 @@ assert.throws(
     catalog,
     'family-swapped model fixture',
   ),
-  /mcp_discovery object_families do not match the public catalog/,
+  /example_discovery object_families do not match the public catalog/,
   'object-family blocks from different entries must not be interchangeable',
 );
 

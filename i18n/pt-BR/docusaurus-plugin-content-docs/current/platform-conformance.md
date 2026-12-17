@@ -72,7 +72,6 @@ alvo. Por exemplo, o servidor independente declara `standalone_server`,
 | `cli_json_client` | `cli_json` | `control_plane_request_response`, `signal_query_runtime_contract`, `workflow_update_runtime_contract`, `search_attribute_runtime_contract`, `schedules_runtime_contract`, `namespace_runtime_contract`, `child_workflow_runtime_contract`, `saga_runtime_contract`, `worker_versioning_runtime_contract`, `migration_runtime_contract`, `skew_refusal_matrix_contract`, `principal_attribution_contract`, `cli_json_envelopes` |
 | `waterline_contract_surface` | `waterline_api` | `signal_query_runtime_contract`, `workflow_update_runtime_contract`, `search_attribute_runtime_contract`, `namespace_runtime_contract`, `saga_runtime_contract`, `worker_versioning_runtime_contract`, `migration_runtime_contract`, `skew_refusal_matrix_contract`, `principal_attribution_contract`, `waterline_observer_envelopes` |
 | `repair_actionability_surface` | `worker_protocol`, `server_api` | `failure_repair_actionability` |
-| `mcp_discovery_surface` | `mcp_discovery_results` | `mcp_discovery_envelopes` |
 | `prerelease_release_candidate` | `server_api`, `official_sdks`, `cli_json`, `waterline_api`, `cluster_info_manifests` | `skew_refusal_matrix_contract`, `workflow_update_runtime_contract`, `principal_attribution_contract`, `prerelease_readiness_contract` |
 
 Os alvos são estáveis. Adicionar um alvo, uma interface obrigatória a um alvo
@@ -134,10 +133,10 @@ explicitamente histórico
 [`durable-workflow.v2.worker-protocol-api@catalog-16-beta-history`](https://raw.githubusercontent.com/durable-workflow/durable-workflow.github.io/e990bc36731463cc5b2cb2a9175dbccfdea61704/static/platform-protocol-specs/worker-protocol-api.openapi.yaml)
 registrado no manifesto da suíte.
 
-As categorias planejadas `waterline_observer_envelopes` e
-`mcp_discovery_envelopes` permanecem `provisional`. Seus locais planejados na
-árvore de fontes são marcadores não normativos: executores não devem resolvê-los
-como fixtures nem usá-los para uma declaração estável de conformidade.
+A categoria planejada `waterline_observer_envelopes` permanece `provisional`.
+Seu local planejado na árvore de fontes é um marcador não normativo: executores
+não devem resolvê-lo como fixture nem usá-lo para uma declaração estável de
+conformidade.
 
 ## Referência oficial de liberação do ciclo de vida de workflows {#workflow-lifecycle-release-authority}
 

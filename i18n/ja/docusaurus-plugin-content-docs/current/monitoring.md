@@ -390,4 +390,4 @@ Server に組み込まれた Waterline は、サインイン中のセッショ�
 - [実行保証と冪等性](./constraints/execution-guarantees.md)は、運用証拠を形作るリプレイ、リトライ、リース期限切れ、永続結果の契約を説明します。
 - [運用者の運用範囲](./operator-operating-envelope.md)は、ヘルス、キュー状態、再構築、エクスポート、アーカイブ、トポロジーの期待を一つの運用契約に結び付けます。
 - [失敗と復旧](./failures-and-recovery.md)は、ダッシュボードの事実の背後にある、リトライ枯渇、リトライ不可の失敗、タイムアウト、修復の動作を説明します。
-- [AI 支援による開発](./ai-assisted-development.md)は、状態診断時にエージェントが使うべき Waterline、CLI、MCP、LLM 可読契約を示します。
+- [AI 支援による開発](./ai-assisted-development.md)は、状態診断時にエージェントが使うべき Server、Waterline、CLI、LLM 可読契約を示します。

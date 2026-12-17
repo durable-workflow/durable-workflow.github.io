@@ -29,7 +29,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 Вона перелічує мінімальні правила нейтральності для кожного публічного
 інтерфейсу Durable Workflow та постійну перевірку незалежності від мови,
 яку рецензенти випусків застосовують до нових інтерфейсів Server,
-Workflow, CLI, Waterline й MCP.
+Workflow, CLI й Waterline.
 
 Архітектурний посібник upstream опублікований у
 [`sdk-neutrality.md`](https://github.com/durable-workflow/workflow/blob/main/docs/architecture/sdk-neutrality.md).
@@ -117,7 +117,7 @@ ID каталогу чи схеми й абсолютну URL-адресу оп�
 
 ## Постійна перевірка незалежності від мови {#standing-language-agnosticism-audit}
 
-Кожен новий інтерфейс Server, Workflow, CLI, Waterline або MCP має пройти
+Кожен новий інтерфейс Server, Workflow, CLI або Waterline має пройти
 перевірку нейтральності перед переходом до `stable`. Це постійна вимога
 рецензування PR випуску для кожної зміни сімейства інтерфейсів у її області.
 До цієї області належать:
@@ -126,7 +126,6 @@ ID каталогу чи схеми й абсолютну URL-адресу оп�
 - `worker_protocol`
 - `cli_json`
 - `waterline_api`
-- `mcp_discovery_results`
 - `cluster_info_manifests`
 
 Список перевірки має вісім кроків. Сім відповідають правилам нейтральності

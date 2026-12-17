@@ -2,11 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "durable-workflow.v2.repair-actionability-objects",
   "title": "Durable Workflow repair and actionability objects",
-  "description": "Normative JSON Schema for task-repair policy snapshots, repair candidate snapshots, actionability hints, queue visibility rows, machine-readable root-cause/remediation objects, safe-mutation envelopes, and structured failure/action affordance objects emitted by workflow, server, Waterline, and agent-tooling surfaces.",
+  "description": "Normative JSON Schema for task-repair policy snapshots, repair candidate snapshots, actionability hints, queue visibility rows, and structured failure/action affordance objects emitted by workflow, server, and Waterline surfaces.",
   "type": "object",
   "x-durable-workflow-catalog-entry": "repair_actionability_objects",
   "x-durable-workflow-catalog-schema": "durable-workflow.v2.platform-protocol-specs.catalog",
-  "x-durable-workflow-catalog-version": 16,
+  "x-durable-workflow-catalog-version": 17,
   "x-durable-workflow-evolution-rule": "additive_minor_breaking_major",
   "x-durable-workflow-object-families": [
     {
@@ -24,18 +24,6 @@
     {
       "name": "actionability",
       "owner_repo": "durable-workflow/waterline"
-    },
-    {
-      "name": "agent_root_cause",
-      "owner_repo": "durable-workflow/durable-workflow.github.io"
-    },
-    {
-      "name": "agent_remediation",
-      "owner_repo": "durable-workflow/durable-workflow.github.io"
-    },
-    {
-      "name": "safe_mutation",
-      "owner_repo": "durable-workflow/durable-workflow.github.io"
     }
   ],
   "additionalProperties": true,
@@ -54,15 +42,6 @@
     },
     "failure": {
       "$ref": "#/$defs/structuredFailure"
-    },
-    "root_cause": {
-      "$ref": "#/$defs/rootCause"
-    },
-    "remediation": {
-      "$ref": "#/$defs/remediation"
-    },
-    "mutation": {
-      "$ref": "#/$defs/safeMutation"
     }
   },
   "$defs": {
@@ -194,89 +173,6 @@
         "exception_class": { "type": ["string", "null"] },
         "message": { "type": ["string", "null"] },
         "code": { "type": ["string", "integer", "null"] }
-      }
-    },
-    "rootCause": {
-      "type": ["object", "null"],
-      "required": ["schema", "version", "category", "reason", "source"],
-      "additionalProperties": true,
-      "properties": {
-        "schema": { "type": "string", "const": "durable-workflow.v2.agent-root-cause" },
-        "version": { "type": "integer", "minimum": 1 },
-        "category": {
-          "type": "string",
-          "description": "Machine-readable classification such as activity_failure, workflow_failure, task_repair_attention, waiting_for_signal, history_growth_attention, in_progress, or none."
-        },
-        "reason": { "type": "string" },
-        "source": {
-          "type": "object",
-          "required": ["kind"],
-          "additionalProperties": true,
-          "properties": {
-            "kind": { "type": "string" },
-            "id": { "type": ["string", "null"] }
-          }
-        },
-        "retryable": { "type": ["boolean", "null"] },
-        "severity": { "type": "string", "enum": ["info", "warning", "error"] },
-        "actionable": { "type": "boolean" },
-        "failure_category": { "type": ["string", "null"] },
-        "exception_class": { "type": ["string", "null"] },
-        "handled": { "type": ["boolean", "null"] }
-      }
-    },
-    "remediation": {
-      "type": ["object", "null"],
-      "required": ["schema", "version", "classification", "summary", "automatic_repair"],
-      "additionalProperties": true,
-      "properties": {
-        "schema": { "type": "string", "const": "durable-workflow.v2.agent-remediation" },
-        "version": { "type": "integer", "minimum": 1 },
-        "classification": { "type": "string" },
-        "summary": { "type": "string" },
-        "automatic_repair": {
-          "type": "object",
-          "required": ["tool", "allowed"],
-          "additionalProperties": true,
-          "properties": {
-            "tool": { "type": "string" },
-            "allowed": { "type": "boolean" },
-            "reason": { "type": ["string", "null"] }
-          }
-        },
-        "next_actions": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/nextAction"
-          }
-        }
-      }
-    },
-    "nextAction": {
-      "type": "object",
-      "required": ["code", "label"],
-      "additionalProperties": true,
-      "properties": {
-        "code": { "type": "string" },
-        "label": { "type": "string" },
-        "tool": { "type": ["string", "null"] },
-        "mutation": { "type": "boolean" },
-        "allowed": { "type": ["boolean", "null"] },
-        "reason": { "type": ["string", "null"] }
-      }
-    },
-    "safeMutation": {
-      "type": ["object", "null"],
-      "additionalProperties": true,
-      "required": ["schema", "version", "tool", "operation", "safe", "applied"],
-      "properties": {
-        "schema": { "type": "string", "const": "durable-workflow.v2.safe-mutation" },
-        "version": { "type": "integer", "minimum": 1 },
-        "tool": { "type": "string" },
-        "operation": { "type": "string" },
-        "safe": { "type": "boolean" },
-        "applied": { "type": "boolean" },
-        "reason": { "type": ["string", "null"] }
       }
     }
   }

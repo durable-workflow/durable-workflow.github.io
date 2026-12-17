@@ -29,7 +29,7 @@ Esta página é o guia legível por pessoas do contrato de neutralidade dos
 SDKs em toda a plataforma. Ela enumera as regras mínimas de neutralidade
 que cada interface pública do Durable Workflow deve atender e a auditoria
 permanente de independência de linguagem aplicada pelos revisores de releases
-a novas interfaces do Server, Workflow, CLI, Waterline e MCP.
+a novas interfaces do Server, Workflow, CLI e Waterline.
 
 O guia de arquitetura de origem está publicado em
 [`sdk-neutrality.md`](https://github.com/durable-workflow/workflow/blob/main/docs/architecture/sdk-neutrality.md).
@@ -120,7 +120,7 @@ URL absoluta para seu artefato publicado.
 
 ## Auditoria permanente de independência de linguagem {#standing-language-agnosticism-audit}
 
-Cada nova interface do Server, Workflow, CLI, Waterline ou MCP deve passar
+Cada nova interface do Server, Workflow, CLI ou Waterline deve passar
 pela auditoria de neutralidade antes da promoção a `stable`. A auditoria
 é um item permanente de revisão no PR de release de toda alteração que
 afete uma família de interfaces dentro do escopo. As famílias são:
@@ -129,7 +129,6 @@ afete uma família de interfaces dentro do escopo. As famílias são:
 - `worker_protocol`
 - `cli_json`
 - `waterline_api`
-- `mcp_discovery_results`
 - `cluster_info_manifests`
 
 A lista de verificação tem oito etapas. Sete correspondem às regras acima.

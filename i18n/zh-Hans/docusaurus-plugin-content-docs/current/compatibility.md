@@ -36,7 +36,7 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 同一契约也以机器可读形式发布，让 SDK、Server 清单和 CI 门槛依据同一事实来源自检：
 
-- 独立 Durable Workflow Server 的 `GET /api/cluster/info` 响应体中的 `surface_stability_contract`，schema 为 `durable-workflow.v2.surface-stability.contract`，版本为 `5`。
+- 独立 Durable Workflow Server 的 `GET /api/cluster/info` 响应体中的 `surface_stability_contract`，schema 为 `durable-workflow.v2.surface-stability.contract`，版本为 `6`。
 - 本仓库 `static/compatibility-contract.json` 中同一清单的冻结镜像。
 - PHP 类 `Workflow\V2\Support\SurfaceStabilityContract`，即 Server 重新导出的进程内来源。
 
@@ -166,7 +166,6 @@ Durable Workflow 中每个公开接口恰好具有以下一个稳定性级别。
 | `worker_protocol` | `stable` | `worker_protocol` | 外部 SDK Worker 用于注册、轮询、心跳、管理 Worker 会话租约，以及完成或报告工作流、活动和查询任务失败的 Worker 平面 HTTP API。包含 `worker_sessions` 和 `local_activities` 运行时契约、`external_execution_surface_contract`、`external_executor_config_contract`、`invocable_carrier_contract`、`external_task_input_contract` 和 `external_task_result_contract`。 |
 | `cli_json` | `stable` | 不适用（参见 CLI 参考） | `dw` 输出的 `--output=json` 和 `--output=jsonl` 结构。JSON 退出码和字段名是持久接口；供人阅读的 `--output=table` 形式是文档，不是契约。 |
 | `waterline_api` | `stable` | 不适用（参见 Waterline 操作 API） | `/waterline/api/v2/*` 下的 Waterline 可观测性 HTTP API、引擎来源契约和仪表板 JSON 结构。Waterline 必须与工作流软件包主版本匹配。 |
-| `mcp_discovery_results` | `stable` | 不适用 | `/mcp/*` Model Context Protocol 接口，以及 `llms.txt` / `llms-2.0.txt` 发现文件。MCP 工具名、参数 schema 和 `payload_preview_limit_bytes` 语义属于契约；工具描述和发现提示仅用于诊断。 |
 | `official_sdks` | `stable` | `client_compatibility` | 第一方 SDK：PHP `durable-workflow/sdk`、`durable_workflow` Python SDK 和 `durable-workflow` Rust SDK。`dw` CLI 是官方命令客户端。各 SDK 公开接口由其软件包稳定性文档约束，且必须服从本页。 |
 | `history_event_wire_formats` | `frozen` | 不适用（冻结结构；参见 Workflow 的 `docs/api-stability.md`） | `workflow_history_events` 和 `workflow_schedule_history_events` 每行的持久化结构。工作流一旦写入事件，未来每个重放它的 SDK 都必须解码同一字段集。 |
 | `cluster_info_manifests` | `stable` | `surface_stability_contract`, `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract`, `coordination_health` | `GET /api/cluster/info` 本身发布的协议清单。每个嵌套清单都有自己的 `schema` 和 `version`，按自己的契约规则演进。封装键保持稳定。 |
