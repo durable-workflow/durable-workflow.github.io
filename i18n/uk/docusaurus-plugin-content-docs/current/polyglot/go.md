@@ -58,7 +58,7 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 
 | Модуль | Остання версія | Вміст |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.15.0` | Запускає ізольований сервер розробки для тестів. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.16.0` | Запускає ізольований сервер розробки для тестів. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Keyring XChaCha20-Poly1305 для `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Адаптує meter OpenTelemetry до `metrics.Recorder` і створює spans завдань і спроб. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Аналізатор vet `workflowcheck` для небезпечного для replay коду workflow. |
@@ -494,8 +494,28 @@ activity не просуває `ctx.Now()`.
   локальні activities безпечними для повторення.
 - Реєстрація завершується помилкою `local_activities_unavailable` на Server, що
   не оголошує локальні activities.
-- Worker із `Protector` для payload, область скасування, гілка
-  `workflow.Parallel` і `workflow.Select` відхиляють локальні activities.
+- Worker із `Protector` для payload відхиляє локальні activities, а
+  `workflow.Select` не може містити жодної.
+
+Починаючи з версії 1.13.0, локальна activity також може виконуватися всередині
+[області скасування](#cancellation-scopes) або гілки `workflow.Parallel`. Вони
+використовують підготовлений шлях Native. Для цього потрібен worker із
+кооперативним скасуванням і Server, що оголошує `prepared_local_activities`, а
+для `Parallel` ще й `prepared_local_activity_groups`.
+
+- **Спроби.** Server допускає кожну спробу до запуску її callback і записує її
+  heartbeats та результат у міру появи. Повторна спроба завершує завдання
+  workflow, а наступне завдання виконує наступну спробу після її backoff.
+  Спроба, яку зупинений або втрачений worker залишив виконуватися, записується
+  як перервана, коли спливає її оренда, і повторюється, якщо спроби залишилися.
+- **Скасування.** `LocalActivityOptions.CancellationPolicy` задає, що робить
+  скасування області з локальною activity, яка виконується.
+  `workflow.ActivityCancellationTryCancel`, типове значення, скасовує контекст
+  callback без очікування. `workflow.ActivityCancellationWaitForStop` доставляє
+  скасування після повернення callback.
+- **Порядок.** Область або група `Parallel` не може йти після кореневої
+  локальної activity в тому самому завданні workflow. Поставте між ними durable-
+  очікування або помістіть ранішу activity в область.
 
 ## Реєстрація та запуск worker {#worker}
 
@@ -580,6 +600,7 @@ workflow і до `MaxConcurrentActivityTasks` завдань activity (типо�
 | `PayloadCodec` | Відкриває захищені вхідні дані й запечатує нові payload. Див. [Захист payload](#payload-protection). |
 | `Interceptors` | Обгортають кожне завдання workflow і кожну спробу activity, зовнішній — першим. Interceptor не може змінити те, що записує workflow, чи приховати невдалу спробу. Див. [Трасування](#tracing). |
 | `StartWorkflowTrace` | Отримує контекст трасування кожного claim workflow. Див. [Трасування](#tracing). |
+| `StickyExecution`, `StickyCacheSize` | Зберігають історію кожного run між завданнями workflow, починаючи з версії 1.13.0. Див. [Sticky execution](#sticky-execution). |
 
 Реєстрація також повідомляє версію SDK, наприклад
 `durable-workflow-go/1.1.0`, яку зчитано з інформації про модуль у бінарному
@@ -600,6 +621,29 @@ worker у тому самому namespace. Для скриптів і тесті
 Зберігайте ревізію, коли еквівалентна збірка
 переміщує або перекомпільовує workflow, і змінюйте її після навмисної зміни
 його поведінки під час replay.
+
+### Sticky execution {#sticky-execution}
+
+Починаючи з версії 1.13.0, задайте `StickyExecution`, щоб зберігати в worker
+історію кожного run між завданнями workflow. Для цього потрібен Server, що
+оголошує `sticky_execution` і `sticky_history_suffix`. З кожним завершенням
+worker повідомляє останню подію, яку відтворив. Наступне завдання run на тому
+самому worker тоді містить лише новіші події.
+
+Worker, як і раніше, відтворює всю історію з початку, тож результати workflow
+не змінюються. Він читає всю історію знову у трьох випадках:
+- події в кеші не закінчуються там, де починаються нові;
+- Server відтворює run холодно, бо його перейняв інший worker або сплив його
+  affinity;
+- запис run було витіснено.
+
+На Server без цих можливостей worker записує це в лог і працює без кешу.
+
+`StickyCacheSize` обмежує кеш кількістю run. Типове значення — 100, і першим
+витісняється run, що найдовше не використовувався. Кеш також зберігає не
+більше 16 MiB історії загалом, а запис спливає через 300 секунд. Запис run
+відкидається, коли run закривається, коли завдання не завершується і коли
+worker зупиняється.
 
 ## Запуск workflow через клієнт {#client}
 
@@ -1479,6 +1523,9 @@ SDK, поки workflow переноситься на Go: `interop.ReplayActivity
   `task_kind`, `task_queue` і `outcome`
 - `durable_workflow_worker_task_schedule_to_start_seconds` з мітками
   `task_kind` і `task_queue`
+- `durable_workflow_worker_sticky_cache` з мітками `task_queue` і
+  `outcome` (`hit`, `miss`, `eviction` або `forced_cold_replay`), починаючи з
+  версії 1.13.0 зі [sticky execution](#sticky-execution)
 
 Маршрути — це обмежені шаблони, наприклад
 `/workflows/{workflow_id}/runs/{run_id}`. Тримайте кількість назв task queue
@@ -1581,7 +1628,7 @@ timers. Фейк локальної activity виконується один р�
 
 ## Тестування із сервером розробки {#testing}
 
-Модуль `workflowtest` (`v1.15.0`) запускає для кожного тесту ізольований
+Модуль `workflowtest` (`v1.16.0`) запускає для кожного тесту ізольований
 сервер розробки `dw` з вільним loopback-портом, власними даними SQLite
 і новим токеном. Під час першого використання він завантажує й перевіряє
 зафіксований CLI 2.26.0, сервер якого містить Native Server 3.62.0:
@@ -1638,7 +1685,7 @@ Go SDK дотримується семантичного версіонуван�
 
 ## Ще не підтримується {#not-yet-supported}
 
-Версія 1.11.0 поки не надає:
+Версія 1.13.0 поки не надає:
 
 - вибору першого завершення понад два futures або для пар, інших, ніж
   перелічені для `workflow.Select`
@@ -1647,7 +1694,7 @@ Go SDK дотримується семантичного версіонуван�
 - доставки скасування до групи з дочірнім workflow або до вибору з
   учасником-дочірнім workflow чи signal
 - операцій сервісу між namespaces
-- сеансів worker і sticky execution
+- сеансів worker
 
 Кожна можливість з'являється в цьому посібнику, щойно стає доступною
 в основній гілці SDK.

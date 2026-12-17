@@ -58,7 +58,7 @@ modules distincts ont leurs propres versions :
 
 | Module | Dernière version | Contenu |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.15.0` | Démarre un serveur de développement isolé pour les tests. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.16.0` | Démarre un serveur de développement isolé pour les tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Un trousseau XChaCha20-Poly1305 pour `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapte un meter OpenTelemetry à `metrics.Recorder` et crée des spans de tâches et de tentatives. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | L’analyseur vet `workflowcheck`, qui détecte le code de workflow incompatible avec la relecture. |
@@ -502,9 +502,30 @@ donc une activité locale ne fait pas avancer `ctx.Now()`.
   activités locales sûres à répéter.
 - L’enregistrement échoue avec `local_activities_unavailable` sur un Server qui
   n’annonce pas les activités locales.
-- Un worker avec un `Protector` de payloads, une portée d’annulation, une
-  branche de `workflow.Parallel` et un `workflow.Select` refusent les
-  activités locales.
+- Un worker avec un `Protector` de payloads refuse les activités locales, et un
+  `workflow.Select` ne peut pas en contenir.
+
+Depuis la version 1.13.0, une activité locale peut aussi s’exécuter dans une
+[portée d’annulation](#cancellation-scopes) ou une branche de
+`workflow.Parallel`. Elles utilisent le chemin préparé de Native. Cela exige un
+worker à annulation coopérative et un Server qui annonce
+`prepared_local_activities`, et `prepared_local_activity_groups` pour
+`Parallel`.
+
+- **Tentatives.** Le Server admet chaque tentative avant l’exécution de son
+  callback, et enregistre ses heartbeats et son issue au fur et à mesure. Une
+  nouvelle tentative met fin à la tâche de workflow, et la tâche suivante
+  exécute la tentative suivante après son délai. Une tentative qu’un worker
+  arrêté ou perdu a laissée en cours est enregistrée comme interrompue à
+  l’expiration de son bail, puis relancée s’il reste des tentatives.
+- **Annulation.** `LocalActivityOptions.CancellationPolicy` définit l’effet de
+  l’annulation d’une portée sur une activité locale en cours.
+  `workflow.ActivityCancellationTryCancel`, la valeur par défaut, annule le
+  contexte du callback sans attendre. `workflow.ActivityCancellationWaitForStop`
+  remet l’annulation après le retour du callback.
+- **Ordre.** Une portée ou un groupe `Parallel` ne peut pas suivre une activité
+  locale racine dans la même tâche de workflow. Placez une attente durable
+  entre les deux, ou placez l’activité précédente dans une portée.
 
 ## Enregistrer et exécuter un worker {#worker}
 
@@ -591,6 +612,7 @@ désenregistre. Un worker ne s’exécute qu’une seule fois.
 | `PayloadCodec` | Ouvre les entrées protégées et scelle les nouveaux payloads. Consultez [Protection des payloads](#payload-protection). |
 | `Interceptors` | Enveloppent chaque tâche de workflow et chaque tentative d’activité, le plus externe en premier. Un intercepteur ne peut ni modifier ce qu’un workflow enregistre ni masquer une tentative échouée. Consultez [Traçage](#tracing). |
 | `StartWorkflowTrace` | Reçoit le contexte de trace de chaque réclamation de workflow. Consultez [Traçage](#tracing). |
+| `StickyExecution`, `StickyCacheSize` | Conservent l’historique de chaque exécution entre les tâches de workflow, depuis la version 1.13.0. Consultez [Exécution sticky](#sticky-execution). |
 
 L’enregistrement indique aussi la version du SDK, par exemple
 `durable-workflow-go/1.1.0`, lue dans les informations de module du binaire. Le
@@ -612,6 +634,33 @@ une révision de relecture définie par l’auteur. Les mêmes options portent
 `ActivityRegistrationOptions{Aliases: ...}`. Conservez la révision
 lorsqu’un build équivalent déplace ou recompile le workflow, et changez-la
 après une modification volontaire de son comportement de relecture.
+
+### Exécution sticky {#sticky-execution}
+
+Depuis la version 1.13.0, définissez `StickyExecution` pour conserver dans le
+worker l’historique de chaque exécution entre les tâches de workflow. Cela
+exige un Server qui annonce `sticky_execution` et `sticky_history_suffix`. Le
+worker signale, à chaque achèvement, le dernier événement qu’il a rejoué. La
+tâche suivante de l’exécution sur le même worker ne porte alors que les
+événements plus récents.
+
+Le worker rejoue toujours tout l’historique depuis le début, de sorte que les
+résultats du workflow ne changent pas. Il relit tout l’historique dans trois
+cas :
+- les événements en cache ne se terminent pas là où commencent les nouveaux ;
+- le Server rejoue l’exécution à froid, parce qu’un autre worker l’a prise ou
+  que son affinité a expiré ;
+- l’entrée de l’exécution a été évincée.
+
+Sur un Server sans ces capacités, le worker le consigne et s’exécute sans le
+cache.
+
+`StickyCacheSize` borne le cache en nombre d’exécutions. La valeur par défaut
+est 100, et l’exécution la moins récemment utilisée est évincée en premier. Le
+cache conserve aussi au plus 16 MiB d’historique au total, et une entrée
+expire après 300 secondes. L’entrée d’une exécution est supprimée quand
+l’exécution se termine, quand une tâche ne s’achève pas et quand le worker
+s’arrête.
 
 ## Démarrer un workflow avec le client {#client}
 
@@ -1533,6 +1582,9 @@ client et du worker, ainsi que les histogrammes en secondes :
   `task_kind`, `task_queue` et `outcome`
 - `durable_workflow_worker_task_schedule_to_start_seconds`, étiqueté avec
   `task_kind` et `task_queue`
+- `durable_workflow_worker_sticky_cache`, étiqueté avec `task_queue` et
+  `outcome` (`hit`, `miss`, `eviction` ou `forced_cold_replay`), depuis la
+  version 1.13.0 avec l’[exécution sticky](#sticky-execution)
 
 Les routes sont des modèles bornés, comme
 `/workflows/{workflow_id}/runs/{run_id}`. Limitez le nombre de noms de files
@@ -1640,7 +1692,7 @@ parallèle son propre `Registry`.
 
 ## Tester avec un serveur de développement {#testing}
 
-Le module `workflowtest` (`v1.15.0`) démarre pour chaque test un serveur de
+Le module `workflowtest` (`v1.16.0`) démarre pour chaque test un serveur de
 développement `dw` isolé, avec un port de bouclage libre, ses propres données
 SQLite et un nouveau jeton. Au premier usage, il télécharge et vérifie la CLI
 2.26.0 épinglée, dont le serveur intègre Native Server 3.62.0 :
@@ -1700,7 +1752,7 @@ liste tous les changements depuis la v0.33.
 
 ## Pas encore pris en charge {#not-yet-supported}
 
-La version 1.11.0 ne fournit pas encore :
+La version 1.13.0 ne fournit pas encore :
 
 - la sélection de la première complétion sur plus de deux futures, ou sur des
   paires autres que celles listées pour `workflow.Select`
@@ -1710,7 +1762,7 @@ La version 1.11.0 ne fournit pas encore :
 - la remise de l’annulation à un groupe qui contient un workflow enfant, ou à
   une sélection avec un membre enfant ou signal
 - les opérations de service entre espaces de noms
-- les sessions de worker et l’exécution sticky
+- les sessions de worker
 
 Chaque fonctionnalité est ajoutée à ce guide lorsqu’elle est disponible sur la
 branche principale du SDK.

@@ -54,7 +54,7 @@ Go SDK が現在対応している内容だけを扱います。
 
 | モジュール | 最新版 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.15.0` | テスト用に分離された開発用サーバーを起動します。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.16.0` | テスト用に分離された開発用サーバーを起動します。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | `payload.Codec` 用の XChaCha20-Poly1305 キーリング。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | OpenTelemetry の meter を `metrics.Recorder` に適合させ、タスクとアテンプトの span を作成します。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | リプレイに安全でないワークフローコードを検出する `workflowcheck` vet アナライザー。 |
@@ -447,8 +447,25 @@ Worker は各試行をインラインで実行し、その間ワークフロー�
   再実行する Worker に渡します。ローカルアクティビティは繰り返しても安全にしてください。
 - ローカルアクティビティを通知しない Server では、登録が `local_activities_unavailable` で
   失敗します。
-- ペイロード `Protector` を持つ Worker、キャンセルスコープ、`workflow.Parallel` の分岐、
-  `workflow.Select` は、ローカルアクティビティを拒否します。
+- ペイロード `Protector` を持つ Worker はローカルアクティビティを拒否し、
+  `workflow.Select` はローカルアクティビティを保持できません。
+
+バージョン 1.13.0 以降では、ローカルアクティビティを
+[キャンセルスコープ](#cancellation-scopes)内や `workflow.Parallel` の分岐内でも実行できます。
+この場合は Native の準備済みパスを使います。そのためには、協調的キャンセルに対応した Worker と、
+`prepared_local_activities` を通知する Server が必要です。`Parallel` では
+`prepared_local_activity_groups` も必要です。
+
+- **試行。** Server は、コールバックを実行する前に各試行を受け付け、そのハートビートと結果を
+  発生した時点で記録します。再試行はワークフロータスクを終了させ、次のタスクがバックオフの後に
+  次の試行を実行します。停止または喪失した Worker が実行中のまま残した試行は、リースが切れた時点で
+  中断として記録され、試行回数が残っていれば再試行されます。
+- **キャンセル。** `LocalActivityOptions.CancellationPolicy` は、スコープのキャンセルが
+  実行中のローカルアクティビティに与える影響を設定します。既定の
+  `workflow.ActivityCancellationTryCancel` は、待たずにコールバックのコンテキストをキャンセルします。
+  `workflow.ActivityCancellationWaitForStop` は、コールバックが戻った後にキャンセルを配信します。
+- **順序。** スコープまたは `Parallel` グループは、同じワークフロータスク内でルートのローカル
+  アクティビティの後に置けません。両者の間に永続的な待機を入れるか、先のアクティビティをスコープに入れてください。
 
 ## Worker を登録して実行する {#worker}
 
@@ -528,6 +545,7 @@ Worker は一度だけ実行できます。
 | `PayloadCodec` | 保護された入力を開き、新しいペイロードを暗号化します。[ペイロード保護](#payload-protection)を参照してください。 |
 | `Interceptors` | 各ワークフロータスクと各アクティビティアテンプトを、外側のものから順にラップします。インターセプターは、ワークフローが記録する内容を変更することも、失敗したアテンプトを隠すこともできません。[トレース](#tracing)を参照してください。 |
 | `StartWorkflowTrace` | 各ワークフロー取得のトレースコンテキストを受け取ります。[トレース](#tracing)を参照してください。 |
+| `StickyExecution`, `StickyCacheSize` | バージョン 1.13.0 以降で、各 Run の履歴をワークフロータスクの間も保持します。[スティッキー実行](#sticky-execution)を参照してください。 |
 
 登録では、バイナリのモジュール情報から読み取った SDK バージョン（たとえば
 `durable-workflow-go/1.1.0`）も報告します。Server はこれを Worker の一覧とタスクキューのビルド ID ビューに表示します。
@@ -544,6 +562,25 @@ Worker は一度だけ実行できます。
 同等のビルドでワークフローを移動または
 再コンパイルしただけならリビジョンを維持し、リプレイ時の動作を意図的に変更した後は
 リビジョンを変更してください。
+
+### スティッキー実行 {#sticky-execution}
+
+バージョン 1.13.0 以降では、`StickyExecution` を設定すると、各 Run の履歴をワークフロータスクの間も
+Worker 内に保持します。これには `sticky_execution` と `sticky_history_suffix` を通知する Server が
+必要です。Worker は、完了のたびに最後にリプレイしたイベントを報告します。同じ Worker 上のその Run の
+次のタスクには、それより新しいイベントだけが含まれます。
+
+Worker は引き続き履歴全体を先頭からリプレイするため、ワークフローの結果は変わりません。
+次の三つの場合は、履歴全体を再度読み込みます。
+- キャッシュされたイベントの末尾が、新しいイベントの先頭と続いていない。
+- 別の Worker が Run を引き継いだ、またはアフィニティが期限切れになったため、Server が Run をコールドでリプレイする。
+- Run のエントリが追い出された。
+
+これらの機能を持たない Server では、Worker はその旨をログに記録し、キャッシュなしで動作します。
+
+`StickyCacheSize` は、キャッシュを Run 数で制限します。既定値は 100 で、最も長く使われていない Run から
+追い出されます。キャッシュが保持する履歴は合計で最大 16 MiB で、エントリは 300 秒で期限切れになります。
+Run のエントリは、Run が閉じたとき、タスクが完了しなかったとき、Worker が停止したときに破棄されます。
 
 ## クライアントでワークフローを開始する {#client}
 
@@ -1329,6 +1366,9 @@ if err := worker.ReplayDirectory(ctx, &registry, root.FS()); err != nil {
   `task_kind`、`task_queue`、`outcome`
 - `durable_workflow_worker_task_schedule_to_start_seconds`。ラベルは
   `task_kind` と `task_queue`
+- `durable_workflow_worker_sticky_cache`。ラベルは `task_queue` と
+  `outcome`（`hit`、`miss`、`eviction`、`forced_cold_replay`）。バージョン 1.13.0 以降で、
+  [スティッキー実行](#sticky-execution)とともに使います。
 
 ルートは `/workflows/{workflow_id}/runs/{run_id}` のような有限のテンプレートです。
 ラベルのカーディナリティを抑えるため、タスクキュー名は有限の集合にしてください。記録を
@@ -1422,7 +1462,7 @@ Native と同じように記録されます。フェイクがない場合、フ�
 
 ## 開発用サーバーでテストする {#testing}
 
-`workflowtest` モジュール（`v1.15.0`）は、テストごとに分離された `dw` 開発用サーバーを
+`workflowtest` モジュール（`v1.16.0`）は、テストごとに分離された `dw` 開発用サーバーを
 起動します。サーバーは空いているループバックのポート、専用の SQLite データ、新しいトークンを
 使います。初回使用時に、バージョン固定の CLI 2.26.0 をダウンロードして検証します。この CLI の
 サーバーには Native Server 3.62.0 が組み込まれています。
@@ -1473,14 +1513,14 @@ Go SDK はセマンティック バージョニングに従います。v1 では
 
 ## 未対応の機能 {#not-yet-supported}
 
-バージョン 1.11.0 では、次の機能をまだ提供していません。
+バージョン 1.13.0 では、次の機能をまだ提供していません。
 
 - 三つ以上の Future に対する最初に完了したものの選択、または `workflow.Select` が挙げる組み合わせ以外の
   ペアに対する選択
 - 他の種類と同じグループに入れた条件待機、または更新ハンドラーを持つワークフローでの条件待機のグループ
 - 子ワークフローを含むグループ、または子もしくはシグナルのメンバーを含む選択へのキャンセル配信
 - 名前空間をまたぐサービス操作
-- Worker セッションとスティッキー実行
+- Worker セッション
 
 各機能は、SDK の main ブランチで利用できるようになった時点でこのガイドに追加されます。
 
