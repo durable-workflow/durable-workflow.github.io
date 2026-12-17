@@ -35,7 +35,7 @@
 //    replay bundle, worker-session runtime, local activity runtime,
 //    Waterline read API +
 //    diagnostic objects, repair / actionability objects, CLI JSON
-//    envelopes, MCP discovery + tool results, cluster-info envelope) is
+//    envelopes, cluster-info envelope) is
 //    fully enumerated.
 // 5. Every non-planned entry exposes an HTTPS `spec_url` in the public
 //    protocol-spec namespace. The URL resolves to a shipped static file,
@@ -51,9 +51,6 @@
 //    symbols, conformance fixtures, and the legacy authority fields that
 //    exposed them. Validation-only provenance retains those diagnostics
 //    outside the published static tree and covers every entry/object family.
-// 7. Public JSON Schema documents that embed an agent-tooling object schema
-//    id must declare matching catalog object-family authority, and duplicate
-//    embedded definitions must describe the same machine-readable shape.
 //
 // Human-readable pages can be reorganized independently; this gate compares
 // only machine-readable authorities and published spec artifacts.
@@ -118,20 +115,9 @@ const DELIVERABLE_SPEC_NAMES = [
   'waterline_diagnostic_objects',
   'repair_actionability_objects',
   'cli_json_envelopes',
-  'mcp_discovery',
-  'mcp_tool_results',
   'cluster_info_envelope',
 ];
 
-const REQUIRED_AGENT_TOOLING_SCHEMA_IDS = [
-  'durable-workflow.v2.agent-root-cause',
-  'durable-workflow.v2.agent-remediation',
-  'durable-workflow.v2.safe-mutation',
-];
-const AGENT_TOOLING_SCHEMA_SPEC_PATHS = [
-  'static/platform-protocol-specs/mcp-tool-results.schema.json',
-  'static/platform-protocol-specs/repair-actionability-objects.schema.json',
-];
 const FORBIDDEN_PUBLIC_ENTRY_FIELDS = new Set([
   'spec_path',
   'owner_symbol',
@@ -952,186 +938,6 @@ function assertPublishedSpecFileMatchesEntry(name, entry, publicSpec, catalogVer
   }
 }
 
-function assertAgentToolingSchemaDefinitionsAreAligned(catalog) {
-  const recordsBySchemaId = new Map();
-  for (const schemaId of REQUIRED_AGENT_TOOLING_SCHEMA_IDS) {
-    recordsBySchemaId.set(schemaId, []);
-  }
-  const records = [];
-
-  for (const [entryName, entry] of Object.entries(catalog.specs)) {
-    if (entry.status !== 'published' || entry.format !== 'json_schema') {
-      continue;
-    }
-
-    const publicSpec = resolvePublicSpecReference(
-      entry.spec_url,
-      `platform-protocol-specs entry "${entryName}" spec_url`,
-    );
-    const document = loadJson(
-      publicSpec.absolutePath,
-      `published spec ${publicSpec.repoRelativePath}`,
-    );
-    for (const record of collectAgentToolingSchemaDefinitions(
-      document,
-      publicSpec.repoRelativePath,
-    )) {
-      record.catalogEntryName = entryName;
-      records.push(record);
-      if (!recordsBySchemaId.has(record.schemaId)) {
-        recordsBySchemaId.set(record.schemaId, []);
-      }
-      recordsBySchemaId.get(record.schemaId).push(record);
-    }
-  }
-
-  assertAgentToolingSchemaIdsHaveCatalogFamilies(catalog, records);
-
-  for (const schemaId of REQUIRED_AGENT_TOOLING_SCHEMA_IDS) {
-    const records = recordsBySchemaId.get(schemaId);
-
-    for (const specPath of AGENT_TOOLING_SCHEMA_SPEC_PATHS) {
-      if (!records.some((record) => record.specPath === specPath)) {
-        throw new Error(
-          `published spec ${specPath} must embed a definition for ` +
-            `${schemaId}. Agent-tooling object schema ids are published by ` +
-            `both the MCP tool-result and repair/actionability specs, so ` +
-            `both files must expose the same machine-readable shape.`,
-        );
-      }
-    }
-  }
-
-  for (const [schemaId, records] of recordsBySchemaId.entries()) {
-    if (records.length === 0) {
-      continue;
-    }
-    const [firstRecord, ...remainingRecords] = records;
-    const firstNormalized = normalizeSchemaForComparison(
-      firstRecord.node,
-      firstRecord.document,
-    );
-    const firstFingerprint = JSON.stringify(firstNormalized);
-
-    for (const record of remainingRecords) {
-      const normalized = normalizeSchemaForComparison(record.node, record.document);
-      const fingerprint = JSON.stringify(normalized);
-      if (fingerprint !== firstFingerprint) {
-        throw new Error(
-          `embedded definition for ${schemaId} differs between ` +
-            `${firstRecord.specPath}${firstRecord.pointer} and ` +
-            `${record.specPath}${record.pointer}. Keep duplicate public ` +
-            `agent-tooling schema definitions aligned. Property sets: ` +
-            `${formatPropertySet(firstNormalized)} vs ${formatPropertySet(normalized)}.`,
-        );
-      }
-    }
-  }
-}
-
-function collectAgentToolingSchemaDefinitions(document, specPath) {
-  const records = [];
-
-  function visit(node, pointer) {
-    if (node === null || typeof node !== 'object') {
-      return;
-    }
-
-    if (Array.isArray(node)) {
-      node.forEach((item, index) => visit(item, `${pointer}/${index}`));
-      return;
-    }
-
-    const schemaId = node.properties?.schema?.const;
-    if (isAgentToolingSchemaId(schemaId)) {
-      records.push({ document, node, pointer, schemaId, specPath });
-    }
-
-    for (const [key, value] of Object.entries(node)) {
-      visit(value, `${pointer}/${escapeJsonPointerSegment(key)}`);
-    }
-  }
-
-  visit(document, '#');
-  return records;
-}
-
-function assertAgentToolingSchemaIdsHaveCatalogFamilies(catalog, records) {
-  for (const record of records) {
-    const expectedFamilyName = objectFamilyNameForAgentToolingSchemaId(record.schemaId);
-    const entry = catalog.specs[record.catalogEntryName];
-    const family = entry.object_families.find(
-      (candidate) => candidate.name === expectedFamilyName,
-    );
-
-    if (family === undefined) {
-      throw new Error(
-        `platform-protocol-specs entry "${record.catalogEntryName}" embeds ` +
-          `public agent-tooling schema id ${record.schemaId} at ` +
-          `${record.specPath}${record.pointer}, but object_families does not ` +
-          `declare "${expectedFamilyName}".`,
-      );
-    }
-  }
-}
-
-function isAgentToolingSchemaId(schemaId) {
-  return (
-    typeof schemaId === 'string' &&
-    (schemaId.startsWith('durable-workflow.v2.agent-') ||
-      schemaId.startsWith('durable-workflow.v2.safe-'))
-  );
-}
-
-function objectFamilyNameForAgentToolingSchemaId(schemaId) {
-  return schemaId.replace(/^durable-workflow\.v2\./, '').replace(/-/g, '_');
-}
-
-function normalizeSchemaForComparison(node, document, seenRefs = new Set()) {
-  if (node === null || typeof node !== 'object') {
-    return node;
-  }
-
-  if (Array.isArray(node)) {
-    return node.map((item) => normalizeSchemaForComparison(item, document, seenRefs));
-  }
-
-  if (typeof node.$ref === 'string' && node.$ref.startsWith('#/')) {
-    const ref = node.$ref;
-    if (seenRefs.has(ref)) {
-      return { $ref: ref };
-    }
-    const nextSeenRefs = new Set(seenRefs);
-    nextSeenRefs.add(ref);
-    const resolved = normalizeSchemaForComparison(
-      resolveJsonPointer(document, ref),
-      document,
-      nextSeenRefs,
-    );
-
-    const siblingKeys = Object.keys(node).filter((key) => key !== '$ref');
-    if (siblingKeys.length === 0) {
-      return resolved;
-    }
-
-    const normalizedWithSiblings = { $ref: resolved };
-    for (const key of siblingKeys.sort()) {
-      normalizedWithSiblings[key] = normalizeSchemaForComparison(
-        node[key],
-        document,
-        seenRefs,
-      );
-    }
-    return normalizedWithSiblings;
-  }
-
-  const normalized = {};
-  for (const key of Object.keys(node).sort()) {
-    normalized[key] = normalizeSchemaForComparison(node[key], document, seenRefs);
-  }
-  return normalized;
-}
-
 function resolveJsonPointer(document, pointer) {
   let current = document;
   for (const part of pointer.slice(2).split('/').map(unescapeJsonPointerSegment)) {
@@ -1241,7 +1047,6 @@ function main() {
   assertWorkflowCatalogMirrorMatchesWhenAvailable();
   assertServerOwnedSpecMirrorsMatchWhenAvailable(catalog);
   assertCatalogEntriesAreWellFormed(catalog, surfaceFamilies);
-  assertAgentToolingSchemaDefinitionsAreAligned(catalog);
   assertRelativeSpecReferencesResolve(
     path.join(repoRoot, 'static', 'platform-protocol-specs', 'worker-protocol-api.openapi.yaml'),
   );

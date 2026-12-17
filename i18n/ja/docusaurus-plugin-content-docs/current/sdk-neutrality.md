@@ -25,7 +25,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 # SDK の中立性 {#sdk-neutrality}
 
-このページは、プラットフォーム全体の SDK 中立性契約を人向けに説明するガイドです。Durable Workflow の全公開インターフェースが満たすべき最低限の中立性ルールと、新しい Server、Workflow、CLI、Waterline、MCP インターフェースにリリースレビュアーが適用する、継続的な言語非依存監査を列挙します。
+このページは、プラットフォーム全体の SDK 中立性契約を人向けに説明するガイドです。Durable Workflow の全公開インターフェースが満たすべき最低限の中立性ルールと、新しい Server、Workflow、CLI、Waterline インターフェースにリリースレビュアーが適用する、継続的な言語非依存監査を列挙します。
 
 上流のアーキテクチャガイドは [`sdk-neutrality.md`](https://github.com/durable-workflow/workflow/blob/main/docs/architecture/sdk-neutrality.md) です。利用可能な機械可読の規範は、このサイトの [`/sdk-neutrality-contract.json`](/sdk-neutrality-contract.json) に、スキーマ ID `durable-workflow.v2.sdk-neutrality.contract` として公開されています。プロトコルと SDK の対応範囲の規範は、Workflow Composer パッケージの `resources/sdk-neutrality-contract.json` にある JSON です。公開ミラーは、そのファイルとバイト単位で一致します。スタンドアロン Durable Workflow Server は、パッケージの基本マニフェストを `GET /api/cluster/info` の `sdk_neutrality_contract` に再公開します。このページと公開 JSON 契約が食い違う場合は JSON 契約が優先し、食い違いはドキュメントのバグです。
 
@@ -84,13 +84,12 @@ Durable の全公開契約は、次の七つの中立性ルールすべてを満
 
 ## 継続的な言語非依存監査 {#standing-language-agnosticism-audit}
 
-新しい Server、Workflow、CLI、Waterline、MCP インターフェースは、`stable` への昇格前に中立性監査を通過しなければなりません。監査範囲のインターフェース分類に触れる全変更について、リリース PR の継続的レビュー項目とします。対象分類は次のとおりです。
+新しい Server、Workflow、CLI、Waterline インターフェースは、`stable` への昇格前に中立性監査を通過しなければなりません。監査範囲のインターフェース分類に触れる全変更について、リリース PR の継続的レビュー項目とします。対象分類は次のとおりです。
 
 - `server_api`
 - `worker_protocol`
 - `cli_json`
 - `waterline_api`
-- `mcp_discovery_results`
 - `cluster_info_manifests`
 
 チェックリストは八段階です。七つは上記のルールに対応します。八つ目の**将来 SDK の思考実験**では、公開仕様カタログと標準の HTTP+JSON ツール群だけを使い、TypeScript または Go SDK が新しいインターフェースをどう利用するかを二文で説明します。ファーストパーティ SDK が必要な回答になるなら、中立ではありません。昇格前に形式を変更するか、中立性の不足を既知の制限として記録します。

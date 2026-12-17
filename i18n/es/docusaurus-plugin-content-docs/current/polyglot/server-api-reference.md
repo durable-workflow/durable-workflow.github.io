@@ -43,7 +43,7 @@ X-Durable-Workflow-Protocol-Version: 1.0
 
 El servidor publica versiones admitidas y contratos legibles por máquinas en `GET /api/cluster/info`. Los clientes deben descubrir allí las versiones antes de iniciar automatizaciones de larga duración. Las versiones ausentes o no admitidas del plano de control se rechazan con un motivo como `missing_control_plane_version` o `unsupported_control_plane_version`.
 
-Para validación, generación de código y detección de desviaciones, utiliza el catálogo normativo de [especificaciones del protocolo de plataforma](/docs/platform-protocol-specs) en lugar de esta referencia en prosa. Enlaza OpenAPI del plano de control, OpenAPI y AsyncAPI de workers, JSON Schema de `cluster_info` y esquemas relacionados de MCP, historial, Waterline y reparación/acciones disponibles.
+Para validación, generación de código y detección de desviaciones, utiliza el catálogo normativo de [especificaciones del protocolo de plataforma](/docs/platform-protocol-specs) en lugar de esta referencia en prosa. Enlaza OpenAPI del plano de control, OpenAPI y AsyncAPI de workers, JSON Schema de `cluster_info` y esquemas relacionados de historial, Waterline y reparación/acciones disponibles.
 
 ## Descubrimiento y salud {#discovery-and-health}
 

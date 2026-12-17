@@ -51,7 +51,6 @@ import platformConformanceContract from '@site/static/platform-conformance-contr
 | `cli_json_client` | `cli_json` | `control_plane_request_response`, `signal_query_runtime_contract`, `workflow_update_runtime_contract`, `search_attribute_runtime_contract`, `schedules_runtime_contract`, `namespace_runtime_contract`, `child_workflow_runtime_contract`, `saga_runtime_contract`, `worker_versioning_runtime_contract`, `migration_runtime_contract`, `skew_refusal_matrix_contract`, `principal_attribution_contract`, `cli_json_envelopes` |
 | `waterline_contract_surface` | `waterline_api` | `signal_query_runtime_contract`, `workflow_update_runtime_contract`, `search_attribute_runtime_contract`, `namespace_runtime_contract`, `saga_runtime_contract`, `worker_versioning_runtime_contract`, `migration_runtime_contract`, `skew_refusal_matrix_contract`, `principal_attribution_contract`, `waterline_observer_envelopes` |
 | `repair_actionability_surface` | `worker_protocol`, `server_api` | `failure_repair_actionability` |
-| `mcp_discovery_surface` | `mcp_discovery_results` | `mcp_discovery_envelopes` |
 | `prerelease_release_candidate` | `server_api`, `official_sdks`, `cli_json`, `waterline_api`, `cluster_info_manifests` | `skew_refusal_matrix_contract`, `workflow_update_runtime_contract`, `principal_attribution_contract`, `prerelease_readiness_contract` |
 
 対象は安定しています。対象追加、既存対象の必須インターフェース追加、必須カテゴリ追加、暫定カテゴリの必須化、安定ランタイムシナリオの `operations`・`pass_criteria` 変更、公開要件（`artifact_policy`、`common_result_evidence`、`required_matrix`、`scenario_requirements`、`host_runner_contract`）変更、合否ルール変更は、スイート契約の変更であり、マニフェスト版を進めなければなりません。
@@ -87,7 +86,7 @@ import platformConformanceContract from '@site/static/platform-conformance-contr
 
 現在の Worker プロトコル対象は、`durable-workflow.v2.worker-protocol-api@catalog-16` と `durable-workflow.v2.worker-protocol-stream@catalog-16` に記録した、ライフサイクル中立のプロトコル 1.19 バイト列を使います。1.15～1.18 は履歴に残る版付き resolver URL から利用できます。これらはバージョンなしの現在の公開 Server プロトコル規範を置き換えません。旧 beta 表現のバイト列は、マニフェスト内で明示的に過去扱いした [`durable-workflow.v2.worker-protocol-api@catalog-16-beta-history`](https://raw.githubusercontent.com/durable-workflow/durable-workflow.github.io/e990bc36731463cc5b2cb2a9175dbccfdea61704/static/platform-protocol-specs/worker-protocol-api.openapi.yaml) としてだけ残ります。
 
-計画中の `waterline_observer_envelopes` と `mcp_discovery_envelopes` は `provisional` です。予定ソースツリー位置は規範でない仮置きであり、ハーネスはフィクスチャとして解決したり、安定適合性の主張に使ったりしてはいけません。
+計画中の `waterline_observer_envelopes` は `provisional` です。予定ソースツリー位置は規範でない仮置きであり、ハーネスはフィクスチャとして解決したり、安定適合性の主張に使ったりしてはいけません。
 
 ## ワークフローライフサイクルのリリース規範 {#workflow-lifecycle-release-authority}
 

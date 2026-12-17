@@ -43,7 +43,7 @@ X-Durable-Workflow-Protocol-Version: 1.0
 
 Server は `GET /api/cluster/info` から対応バージョンと機械可読契約を公開します。長時間動く自動化の開始前にそこでバージョンを検出するべきです。欠落または未対応のコントロールプレーンバージョンは、`missing_control_plane_version`、`unsupported_control_plane_version` など名前付き理由で安全側に失敗します。
 
-検証、コード生成、ずれの検査には、この文章リファレンスではなく規範的な[プラットフォームプロトコル仕様](/docs/platform-protocol-specs)カタログを使います。コントロールプレーン OpenAPI、Worker プロトコルの OpenAPI と AsyncAPI、`cluster_info` JSON Schema、関連する MCP、履歴、Waterline、修復・対処可能性のスキーマへリンクしています。
+検証、コード生成、ずれの検査には、この文章リファレンスではなく規範的な[プラットフォームプロトコル仕様](/docs/platform-protocol-specs)カタログを使います。コントロールプレーン OpenAPI、Worker プロトコルの OpenAPI と AsyncAPI、`cluster_info` JSON Schema、関連する履歴、Waterline、修復・対処可能性のスキーマへリンクしています。
 
 ## ディスカバリーとヘルス {#discovery-and-health}
 

@@ -537,5 +537,5 @@ de Waterline a Server para la interfaz gestionada.
   reintentos, fallos no reintentables, tiempos de espera y reparaciones que
   aparecen en el panel.
 - [Desarrollo asistido por IA](./ai-assisted-development.md) identifica los
-  contratos de Waterline, CLI, MCP y formatos para LLM que deben usar los agentes
+  contratos de Server, Waterline, CLI y formatos para LLM que deben usar los agentes
   al diagnosticar el estado de workflows.

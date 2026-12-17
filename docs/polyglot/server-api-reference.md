@@ -56,7 +56,7 @@ For validation, code generation, and drift checks, use the normative
 [Platform Protocol Specs](/docs/platform-protocol-specs) catalog instead
 of this prose reference. It links the control-plane OpenAPI document, worker
 protocol OpenAPI and AsyncAPI documents, the `cluster_info` JSON Schema, and
-the adjacent MCP, history, Waterline, and repair/actionability schemas.
+the adjacent history, Waterline, and repair/actionability schemas.
 
 ## Discovery And Health
 

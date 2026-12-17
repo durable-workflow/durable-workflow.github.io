@@ -51,7 +51,6 @@ import platformConformanceContract from '@site/static/platform-conformance-contr
 | `cli_json_client` | `cli_json` | `control_plane_request_response`, `signal_query_runtime_contract`, `workflow_update_runtime_contract`, `search_attribute_runtime_contract`, `schedules_runtime_contract`, `namespace_runtime_contract`, `child_workflow_runtime_contract`, `saga_runtime_contract`, `worker_versioning_runtime_contract`, `migration_runtime_contract`, `skew_refusal_matrix_contract`, `principal_attribution_contract`, `cli_json_envelopes` |
 | `waterline_contract_surface` | `waterline_api` | `signal_query_runtime_contract`, `workflow_update_runtime_contract`, `search_attribute_runtime_contract`, `namespace_runtime_contract`, `saga_runtime_contract`, `worker_versioning_runtime_contract`, `migration_runtime_contract`, `skew_refusal_matrix_contract`, `principal_attribution_contract`, `waterline_observer_envelopes` |
 | `repair_actionability_surface` | `worker_protocol`, `server_api` | `failure_repair_actionability` |
-| `mcp_discovery_surface` | `mcp_discovery_results` | `mcp_discovery_envelopes` |
 | `prerelease_release_candidate` | `server_api`, `official_sdks`, `cli_json`, `waterline_api`, `cluster_info_manifests` | `skew_refusal_matrix_contract`, `workflow_update_runtime_contract`, `principal_attribution_contract`, `prerelease_readiness_contract` |
 
 目标是稳定的。新增目标、给现有目标添加必需接口、添加必需夹具类别、将临时类别提升为必需类别、修改稳定运行时场景的 `operations` 或 `pass_criteria`、修改稳定运行时场景的公开要求字段（`artifact_policy`、`common_result_evidence`、`required_matrix`、`scenario_requirements` 或 `host_runner_contract`），或修改通过/失败规则，都属于套件契约变更，必须提升清单版本。
@@ -87,7 +86,7 @@ import platformConformanceContract from '@site/static/platform-conformance-contr
 
 当前一致性套件 Worker 协议目标使用 `durable-workflow.v2.worker-protocol-api@catalog-16` 和 `durable-workflow.v2.worker-protocol-stream@catalog-16` 记录的生命周期中立协议 1.19 字节。协议修订 1.15 至 1.18 仍可通过套件历史保留的版本化解析 URL 获取。这些版本化夹具不能替代无版本前缀的当前已发布 Server 协议权威来源。之前带 beta 表述的字节只通过套件清单中明确标识为历史的 [`durable-workflow.v2.worker-protocol-api@catalog-16-beta-history`](https://raw.githubusercontent.com/durable-workflow/durable-workflow.github.io/e990bc36731463cc5b2cb2a9175dbccfdea61704/static/platform-protocol-specs/worker-protocol-api.openapi.yaml) 绑定保留。
 
-计划中的 `waterline_observer_envelopes` 和 `mcp_discovery_envelopes` 类别仍为 `provisional`。它们计划使用的源码树位置是不具规范效力的占位信息：测试框架不得将其解析为夹具，也不得用于稳定一致性声明。
+计划中的 `waterline_observer_envelopes` 类别仍为 `provisional`。它计划使用的源码树位置是不具规范效力的占位信息：测试框架不得将其解析为夹具，也不得用于稳定一致性声明。
 
 ## 工作流生命周期发布权威来源 {#workflow-lifecycle-release-authority}
 
