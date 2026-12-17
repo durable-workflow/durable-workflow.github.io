@@ -29,7 +29,7 @@ This page is the human-readable guide to the platform-wide SDK neutrality
 contract. It enumerates the minimum neutrality rules that
 every public Durable Workflow surface must satisfy and the standing
 language-agnosticism audit that release reviewers apply to new server,
-workflow, CLI, Waterline, and MCP surfaces.
+workflow, CLI, and Waterline surfaces.
 
 The upstream architecture guide is published at
 [`sdk-neutrality.md`](https://github.com/durable-workflow/workflow/blob/main/docs/architecture/sdk-neutrality.md).
@@ -134,7 +134,7 @@ URL to its published artifact.
 
 ## Standing language-agnosticism audit
 
-Every new server, workflow, CLI, Waterline, or MCP surface must clear
+Every new server, workflow, CLI, or Waterline surface must clear
 the neutrality audit before promotion to `stable`. The audit is a
 standing review item on the release PR for every change that touches an
 audit-scoped surface family. The audit-scoped families are:
@@ -143,7 +143,6 @@ audit-scoped surface family. The audit-scoped families are:
 - `worker_protocol`
 - `cli_json`
 - `waterline_api`
-- `mcp_discovery_results`
 - `cluster_info_manifests`
 
 The checklist has eight steps. Seven correspond to the neutrality rules

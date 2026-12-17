@@ -388,4 +388,4 @@ Waterline 以带版本的可操作性契约标注列表行、所选运行详情�
 - [执行保证与幂等性](./constraints/execution-guarantees.md)解释形成操作证据的重放、重试、租约过期和持久结果契约。
 - [操作运行边界](./operator-operating-envelope.md)将健康、队列状态、重建、导出、归档和拓扑预期统一为操作契约。
 - [失败与恢复](./failures-and-recovery.md)解释仪表板事实背后的重试耗尽、不可重试失败、超时和修复行为。
-- [AI 辅助开发](./ai-assisted-development.md)列明智能体在诊断工作流状态时应使用的 Waterline、CLI、MCP 和 LLM 可读契约。
+- [AI 辅助开发](./ai-assisted-development.md)列明智能体在诊断工作流状态时应使用的 Server、Waterline、CLI 和 LLM 可读契约。

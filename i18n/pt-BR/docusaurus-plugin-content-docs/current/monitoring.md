@@ -553,5 +553,5 @@ Waterline-Server para a interface gerenciada.
   de tentativas, falhas não repetíveis, tempos limite e comportamento de
   reparo por trás dos fatos mostrados no painel.
 - [Desenvolvimento assistido por IA](./ai-assisted-development.md)
-  identifica os contratos Waterline, CLI, MCP e legíveis por LLM que os
+  identifica os contratos Server, Waterline, CLI e legíveis por LLM que os
   agentes devem usar para diagnosticar estado de workflows.

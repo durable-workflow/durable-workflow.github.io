@@ -25,7 +25,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 # SDK-Neutralität {#sdk-neutrality}
 
-Diese Seite ist der menschenlesbare Leitfaden zum plattformweiten Vertrag für SDK-Neutralität. Sie nennt die Mindestregeln, die jede öffentliche Durable-Workflow-Schnittstelle erfüllen muss, und die fortlaufende Prüfung auf Sprachunabhängigkeit, die Veröffentlichungsprüfer auf neue Server-, Workflow-, CLI-, Waterline- und MCP-Schnittstellen anwenden.
+Diese Seite ist der menschenlesbare Leitfaden zum plattformweiten Vertrag für SDK-Neutralität. Sie nennt die Mindestregeln, die jede öffentliche Durable-Workflow-Schnittstelle erfüllen muss, und die fortlaufende Prüfung auf Sprachunabhängigkeit, die Veröffentlichungsprüfer auf neue Server-, Workflow-, CLI- und Waterline-Schnittstellen anwenden.
 
 Der zugrunde liegende Architekturleitfaden ist als [`sdk-neutrality.md`](https://github.com/durable-workflow/workflow/blob/main/docs/architecture/sdk-neutrality.md) veröffentlicht. Die nutzbare maschinenlesbare maßgebliche Quelle wird auf dieser Website unter [`/sdk-neutrality-contract.json`](/sdk-neutrality-contract.json) mit der Schema-ID `durable-workflow.v2.sdk-neutrality.contract` veröffentlicht. Ihre Festlegungen zu Protokoll und SDK-Breite stammen aus dem JSON des Workflow-Composer-Pakets unter `resources/sdk-neutrality-contract.json`. Der öffentliche Spiegel ist eine bytegenaue Kopie dieser Datei. Der eigenständige Durable-Workflow-Server exportiert das Basismanifest des Pakets über `GET /api/cluster/info` unter `sdk_neutrality_contract` erneut. Widerspricht diese Seite dem veröffentlichten JSON-Vertrag, gilt der JSON-Vertrag. Die Abweichung ist ein Dokumentationsfehler.
 
@@ -84,13 +84,12 @@ Jeder öffentliche Durable-Vertrag muss alle sieben folgenden Neutralitätsregel
 
 ## Fortlaufende Prüfung auf Sprachunabhängigkeit {#standing-language-agnosticism-audit}
 
-Jede neue Server-, Workflow-, CLI-, Waterline- oder MCP-Schnittstelle muss vor der Einstufung als `stable` die Neutralitätsprüfung bestehen. Die Prüfung ist ein dauerhafter Punkt im Veröffentlichungs-PR jeder Änderung an einer betroffenen Schnittstellenfamilie. Die erfassten Familien sind:
+Jede neue Server-, Workflow-, CLI- oder Waterline-Schnittstelle muss vor der Einstufung als `stable` die Neutralitätsprüfung bestehen. Die Prüfung ist ein dauerhafter Punkt im Veröffentlichungs-PR jeder Änderung an einer betroffenen Schnittstellenfamilie. Die erfassten Familien sind:
 
 - `server_api`
 - `worker_protocol`
 - `cli_json`
 - `waterline_api`
-- `mcp_discovery_results`
 - `cluster_info_manifests`
 
 Die Prüfliste hat acht Schritte. Sieben entsprechen den obigen Neutralitätsregeln. Der achte, das **Gedankenexperiment eines künftigen SDKs**, fordert den Prüfer auf, in zwei Sätzen zu beschreiben, wie ein TypeScript- oder Go-SDK die neue Schnittstelle allein mit dem veröffentlichten Spezifikationskatalog und üblichen HTTP+JSON-Werkzeugen nutzen würde. Erfordert die Antwort ein offizielles SDK, ist die Schnittstelle nicht neutral. Dann wird entweder die Schnittstelle umgestaltet oder die Neutralitätslücke vor der Hochstufung als bekannte Einschränkung festgehalten.

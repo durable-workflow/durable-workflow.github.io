@@ -56,7 +56,7 @@ Para validação, geração de código e verificações de divergência, use o
 catálogo normativo [Especificações de protocolo da plataforma](/docs/platform-protocol-specs)
 em vez desta referência em prosa. Ele vincula o OpenAPI do plano de controle,
 OpenAPI e AsyncAPI de workers, JSON Schema de `cluster_info` e schemas
-adjacentes de MCP, histórico, Waterline e reparo/ações disponíveis.
+adjacentes de histórico, Waterline e reparo/ações disponíveis.
 
 ## Descoberta e saúde {#discovery-and-health}
 

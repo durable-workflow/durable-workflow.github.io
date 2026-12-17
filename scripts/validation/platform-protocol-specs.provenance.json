@@ -1,7 +1,7 @@
 {
   "schema": "durable-workflow.validation.platform-protocol-specs.provenance",
   "catalog_schema": "durable-workflow.v2.platform-protocol-specs.catalog",
-  "catalog_version": 16,
+  "catalog_version": 17,
   "purpose": "Repository-local diagnostic data used only by docs-site validation. This file is not published as protocol authority.",
   "specs": {
     "control_plane_api": {
@@ -284,24 +284,6 @@
           "owner_repo": "durable-workflow/waterline",
           "schema_authority": "Waterline\\Support\\ActionabilityContract",
           "version_authority": "Waterline\\Support\\ActionabilityContract::VERSION"
-        },
-        {
-          "name": "agent_root_cause",
-          "owner_repo": "durable-workflow/durable-workflow.github.io",
-          "schema_authority": "docs/agent-tooling-contract.md Root Cause And Remediation and static/platform-protocol-specs/repair-actionability-objects.schema.json",
-          "version_authority": "durable-workflow.v2.agent-root-cause"
-        },
-        {
-          "name": "agent_remediation",
-          "owner_repo": "durable-workflow/durable-workflow.github.io",
-          "schema_authority": "docs/agent-tooling-contract.md Root Cause And Remediation and static/platform-protocol-specs/repair-actionability-objects.schema.json",
-          "version_authority": "durable-workflow.v2.agent-remediation"
-        },
-        {
-          "name": "safe_mutation",
-          "owner_repo": "durable-workflow/durable-workflow.github.io",
-          "schema_authority": "docs/agent-tooling-contract.md MCP Tool Design and static/platform-protocol-specs/repair-actionability-objects.schema.json",
-          "version_authority": "durable-workflow.v2.safe-mutation"
         }
       ]
     },
@@ -320,54 +302,6 @@
           "owner_repo": "durable-workflow/cli",
           "schema_authority": "schemas/output/*.schema.json via DurableWorkflow\\Cli\\Support\\OutputSchemaRegistry",
           "version_authority": "schemas/output/manifest.json schema_id and version metadata"
-        }
-      ]
-    },
-    "mcp_discovery": {
-      "owner_symbol": "static/platform-protocol-specs/mcp-discovery.schema.json, scripts/generate-llms.js, and scripts/generate-llms-full.js",
-      "conformance_test": "durable-workflow/durable-workflow.github.io: npm run build and scripts/check-platform-protocol-specs.js",
-      "object_families": [
-        {
-          "name": "mcp_tool_discovery",
-          "owner_repo": "durable-workflow/durable-workflow.github.io",
-          "schema_authority": "static/platform-protocol-specs/mcp-discovery.schema.json",
-          "version_authority": "durable-workflow.v2.mcp-discovery"
-        },
-        {
-          "name": "llms_txt_discovery",
-          "owner_repo": "durable-workflow/durable-workflow.github.io",
-          "schema_authority": "generated llms files",
-          "version_authority": "durable-workflow.v2.mcp-discovery"
-        }
-      ]
-    },
-    "mcp_tool_results": {
-      "owner_symbol": "static/platform-protocol-specs/mcp-tool-results.schema.json",
-      "conformance_test": "durable-workflow/durable-workflow.github.io: npm run build and scripts/check-platform-protocol-specs.js",
-      "object_families": [
-        {
-          "name": "mcp_tool_result_envelope",
-          "owner_repo": "durable-workflow/durable-workflow.github.io",
-          "schema_authority": "static/platform-protocol-specs/mcp-tool-results.schema.json",
-          "version_authority": "durable-workflow.v2.mcp-tool-results"
-        },
-        {
-          "name": "agent_root_cause",
-          "owner_repo": "durable-workflow/durable-workflow.github.io",
-          "schema_authority": "static/platform-protocol-specs/mcp-tool-results.schema.json",
-          "version_authority": "durable-workflow.v2.agent-root-cause"
-        },
-        {
-          "name": "agent_remediation",
-          "owner_repo": "durable-workflow/durable-workflow.github.io",
-          "schema_authority": "static/platform-protocol-specs/mcp-tool-results.schema.json",
-          "version_authority": "durable-workflow.v2.agent-remediation"
-        },
-        {
-          "name": "safe_mutation",
-          "owner_repo": "durable-workflow/durable-workflow.github.io",
-          "schema_authority": "static/platform-protocol-specs/mcp-tool-results.schema.json",
-          "version_authority": "durable-workflow.v2.safe-mutation"
         }
       ]
     },
