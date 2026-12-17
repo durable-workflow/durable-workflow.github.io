@@ -16,14 +16,6 @@ sidebar_position: 3
 [моделей розгортання](/docs/polyglot/deployment-modes). Ця сторінка описує
 вбудований режим Laravel.
 
-> **Хочете почати з робочого застосунку?**
-> [Вбудована галерея Sample App](/docs/sample-app#embedded-laravel-gallery)
-> є готовим проєктом Laravel 13 на Durable Workflow 2.0 з окремим workflow
-> для кожного шаблону, запуском через Codespaces або `docker compose`.
-> Перейдіть на її коміт, виконайте `php artisan app:init`, і потрібне встановлення вже буде
-> налаштовано. Поверніться сюди, коли будете готові додати Durable Workflow
-> до власного застосунку Laravel.
-
 ## Вимоги {#requirements}
 
 - PHP 8.2 або новіший у лінійці 8.x

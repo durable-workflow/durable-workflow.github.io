@@ -270,18 +270,3 @@ L’interface actuelle n’inclut pas :
 - de fonctions intégrées de concurrence bornée au-delà des barrières actuelles `all([fn () => child(...)])`, `all([fn () => activity(...)])` et mixtes `all([fn () => child(...), fn () => activity(...)])`
 
 Les références enfants durables sont donc prises en charge pour les étapes déjà atteintes, mais il n’existe pas encore d’API de lancement avec référence ou de concurrence bornée de plus haut niveau au-delà de `child(...)` et `all([...])`.
-
-## Exécuter ce modèle {#run-this-pattern}
-
-Le workflow de coordination de microservices de la [galerie embarquée de la Sample App](/docs/sample-app#embedded-laravel-gallery)
-est la référence exécutable pour l’orchestration parent-enfant entre applications :
-
-```bash
-php artisan app:microservice
-```
-
-`App\Workflows\Microservice\MicroserviceWorkflow` exécute le parent dans
-l’application Laravel principale et envoie le travail enfant au worker de
-microservice inclus. Ouvrez Waterline pendant l’exécution pour voir les liens
-enfants sous le parent et la politique de clôture dans la vue de filiation,
-comme décrit sur cette page.

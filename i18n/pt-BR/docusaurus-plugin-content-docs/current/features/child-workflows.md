@@ -270,19 +270,3 @@ A interface atual não inclui:
 - helpers integrados de concorrência limitada além das barreiras atuais `all([fn () => child(...)])`, `all([fn () => activity(...)])` e mistas `all([fn () => child(...), fn () => activity(...)])`
 
 Em outras palavras, há suporte a handles duráveis de filhos para etapas já alcançadas, mas ainda não há APIs de nível superior para iniciar e obter handles ou limitar a concorrência além de `child(...)` e `all([...])` atuais.
-
-## Execute este padrão {#run-this-pattern}
-
-O workflow de coordenação de microsserviços na
-[galeria embutida do aplicativo de exemplo](/docs/sample-app#embedded-laravel-gallery) é a referência executável para
-orquestração entre pai e filho através dos limites de aplicações:
-
-```bash
-php artisan app:microservice
-```
-
-`App\Workflows\Microservice\MicroserviceWorkflow` executa o pai na aplicação
-Laravel principal e encaminha o trabalho dos filhos ao worker de microsserviço
-incluído. Abra o Waterline durante a execução para ver os vínculos de filhos
-preenchidos sob a execução pai, com a política de encerramento visível na
-visão de linhagem exatamente como descrito nesta página.

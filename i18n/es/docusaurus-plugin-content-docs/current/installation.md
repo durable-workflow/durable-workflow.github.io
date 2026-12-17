@@ -16,14 +16,6 @@ Si estás eligiendo entre integrar el paquete en tu aplicación y usar el Server
 independiente, empieza por [Modos de despliegue](/docs/polyglot/deployment-modes).
 Esta página describe la integración en Laravel.
 
-> **¿Prefieres empezar con una aplicación que ya funciona?** La
-> [galería integrada de la aplicación de ejemplo](/docs/sample-app#embedded-laravel-gallery)
-> es un proyecto Laravel 13 ejecutable con Durable Workflow 2.0. Incluye un
-> workflow para cada patrón, un entorno Codespaces y una opción con
-> `docker compose`. Obtén su commit y ejecuta `php artisan app:init` para
-> aplicar esta misma instalación. Vuelve a esta guía
-> cuando quieras añadir Durable Workflow a tu propia aplicación Laravel.
-
 ## Requisitos {#requirements}
 
 - PHP 8.2 o posterior de la serie 8.x

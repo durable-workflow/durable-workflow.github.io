@@ -399,13 +399,3 @@ SDK-виклики в service mode використовують HTTP-автор�
 **Важливо:** функцію `await()` слід використовувати лише у workflow, а не в activity.
 
 Для очікування умов, коли предикат над стійким станом має стати істинним, дивіться [очікування умов](./condition-waits.md). Для `await` із тайм-аутом дивіться [signal + timer](./signal+timer.md). Для повторюваних потоків inbox/outbox дивіться [потоки повідомлень](./message-streams.md).
-
-## Запуск цього шаблону {#run-this-pattern}
-
-Workflow, що запускається через webhook у [вбудованій галереї Sample App](/docs/sample-app#embedded-laravel-gallery), — виконуваний приклад шаблону очікування іменованого signal із цієї сторінки:
-
-```bash
-php artisan app:webhook
-```
-
-`App\Workflows\Webhooks\WebhookWorkflow` запускається через вхідний HTTP webhook і зупиняється на `await('ready')` до надходження відповідного signal. Відкрийте Waterline під час очікування: подія `SignalReceived` з’явиться в момент прийняття signal.

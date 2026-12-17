@@ -102,13 +102,3 @@ $setting = sideEffect(fn () => cache('feature.flag'));
 ```
 
 これは決定性のために意図的に固定する設計です。ワークフローの存続中に更新される値が必要なら、シグナルやアクティビティを使います。
-
-## このパターンの実行 {#run-this-pattern}
-
-[サンプルアプリの組み込みギャラリー](/docs/sample-app#embedded-laravel-gallery)の経過時間ワークフローは、時刻の読み取りを `sideEffect()` 内で行う実行可能な参照例です。
-
-```bash
-php artisan app:elapsed
-```
-
-`App\Workflows\Elapsed\ElapsedTimeWorkflow` は `sideEffect()` コールバック内で開始・終了のタイムスタンプを整数として記録し、リプレイ時の Avro デコード後も値を保ちます。Waterline の詳細にはタイマー発火を挟む2つの `MarkerRecorded` が表示されます。この対のマーカーが、時刻の読み取りが決定的だったことを示す保存済みの証拠です。

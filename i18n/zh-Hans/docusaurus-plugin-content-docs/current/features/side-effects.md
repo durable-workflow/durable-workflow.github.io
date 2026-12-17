@@ -102,13 +102,3 @@ $setting = sideEffect(fn () => cache('feature.flag'));
 ```
 
 这是有意的设计：快照固定以确保确定性。如果需要在工作流生命周期中持续更新的值，请使用信号或活动。
-
-## 运行此模式 {#run-this-pattern}
-
-[示例应用的嵌入式示例集](/docs/sample-app#embedded-laravel-gallery)中的计时工作流提供可运行的参考，将时钟读取封装在 `sideEffect()` 中：
-
-```bash
-php artisan app:elapsed
-```
-
-`App\Workflows\Elapsed\ElapsedTimeWorkflow` 在 `sideEffect()` 回调内将开始和结束时间戳记录为整数，使记录值在重放的 Avro 载荷解码后仍能保留。Waterline 运行详情会展示位于定时器触发前后的两个 `MarkerRecorded` 事件。这对标记就是时钟读取保持确定性的磁盘证据。

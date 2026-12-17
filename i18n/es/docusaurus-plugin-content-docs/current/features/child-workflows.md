@@ -270,13 +270,3 @@ La superficie actual no incluye:
 - funciones integradas de concurrencia limitada más allá de las barreras actuales `all([fn () => child(...)])`, `all([fn () => activity(...)])` y mixtas `all([fn () => child(...), fn () => activity(...)])`.
 
 Se admiten referencias duraderas a pasos de hijo ya alcanzados, pero aún no hay API de mayor nivel para lanzar y obtener referencias o limitar concurrencia más allá de `child(...)` y `all([...])`.
-
-## Ejecutar este patrón {#run-this-pattern}
-
-El workflow de coordinación de microservicios de la [galería integrada de la aplicación de ejemplo](/docs/sample-app#embedded-laravel-gallery) es la referencia ejecutable de orquestación padre/hijo entre aplicaciones:
-
-```bash
-php artisan app:microservice
-```
-
-`App\Workflows\Microservice\MicroserviceWorkflow` ejecuta al padre en la aplicación Laravel principal y despacha trabajo hijo al worker de microservicio incluido. Abre Waterline durante la ejecución para ver los enlaces hijos bajo el padre y la política de cierre en el linaje, como describe esta página.

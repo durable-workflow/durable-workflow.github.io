@@ -297,13 +297,3 @@ Route::post('/orders/{order}/approve', function (Request $request, Order $order)
 **重要:** `await()` はワークフロー内でのみ使い、アクティビティ内では使わないでください。
 
 永続状態の述語が true になるまで待つ場合は[条件待機](./condition-waits.md)、タイムアウト付き `await` は[シグナル + タイマー](./signal+timer.md)、繰り返す inbox/outbox の流れは[メッセージストリーム](./message-streams.md)を参照してください。
-
-## このパターンの実行 {#run-this-pattern}
-
-[サンプルアプリの組み込みギャラリー](/docs/sample-app#embedded-laravel-gallery)の Webhook 起動ワークフローは、このページの名前付きシグナル待機を実行できる参照例です。
-
-```bash
-php artisan app:webhook
-```
-
-`App\Workflows\Webhooks\WebhookWorkflow` は HTTP Webhook の入口から開始し、対応するシグナルが来るまで `await('ready')` で待ちます。待機中に Waterline を開くと、受理の瞬間に `SignalReceived` イベントが現れます。

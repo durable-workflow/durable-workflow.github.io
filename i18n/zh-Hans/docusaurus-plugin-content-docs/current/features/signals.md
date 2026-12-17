@@ -297,13 +297,3 @@ Route::post('/orders/{order}/approve', function (Request $request, Order $order)
 **注意：** `await()` 只能在工作流中使用，不能在活动中使用。
 
 等待持久状态上的谓词变为真时，参阅[条件等待](./condition-waits.md)。带超时的 `await` 见[信号与定时器](./signal+timer.md)。重复收件箱／发件箱流程见[消息流](./message-streams.md)。
-
-## 运行此模式 {#run-this-pattern}
-
-[示例应用的嵌入式示例集](/docs/sample-app#embedded-laravel-gallery)中由 Webhook 启动的工作流，是本页具名信号等待模式的可运行参考：
-
-```bash
-php artisan app:webhook
-```
-
-`App\Workflows\Webhooks\WebhookWorkflow` 从 HTTP Webhook 入口启动，并停在 `await('ready')`，直到匹配信号到达。等待期间打开 Waterline，可以在信号被接受时看到 `SignalReceived` 事件。
