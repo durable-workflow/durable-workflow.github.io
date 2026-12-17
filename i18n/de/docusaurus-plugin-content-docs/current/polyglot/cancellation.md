@@ -116,17 +116,18 @@ Bereiche benötigen einen kooperativen Worker und einen Server, der
   Sobald der Abbruch eines Laufs angefordert ist, öffnet sich kein neuer
   Bereich. Bereiche gehören zu einem Lauf: Ein fortgesetzter Lauf beginnt ohne
   Bereiche.
-- Eine Aktivität in einem Bereich kann `Abandon` nicht verwenden. Signal- und
-  Bedingungswartezustände treten einem Bereich ab Native 3.63.0 in Go 1.14.0
-  bei, und Bedingungswartezustände tun es in Python 2.51.0, das keinen eigenen
-  Signal-Wartezustand hat. Die SDKs für PHP und Rust lehnen sie im
-  Workflow-Code weiterhin ab, bevor etwas gesendet wird. Starten Sie diese Wartezustände daher außerhalb
-  des Bereichs. Go 1.13.0 führt außerdem lokale Aktivitäten in einem Bereich
-  aus, auf dem vorbereiteten Pfad von Native. Jedes SDK dokumentiert seine
-  eigene Unterstützung.
-- In Go kann ein Update-Handler den Bereich, in dem der Workflow wartet, mit
-  `workflow.CurrentCancellationScope(ctx).Cancel` abbrechen. Die Update-Handler
-  von PHP, Python und Rust können noch keinen Bereich abbrechen.
+- Eine Aktivität in einem Bereich kann `Abandon` nicht verwenden. Ab Native
+  3.63.0 treten Signal- und Bedingungswartezustände einem Bereich in Go 1.14.0,
+  Python 2.51.0 und Rust 6.4.0 bei. Python hat keinen eigenen
+  Signal-Wartezustand, daher treten dort nur Bedingungswartezustände bei. Das
+  PHP-SDK lehnt sie im Workflow-Code weiterhin ab, bevor etwas gesendet wird.
+  Starten Sie diese Wartezustände daher außerhalb des Bereichs. Go 1.13.0 führt
+  außerdem lokale Aktivitäten in einem Bereich aus, auf dem vorbereiteten Pfad
+  von Native. Jedes SDK dokumentiert seine eigene Unterstützung.
+- Ein Update-Handler kann den Bereich abbrechen, in dem der Workflow wartet: in
+  Go mit `workflow.CurrentCancellationScope(ctx).Cancel` und in Rust ab 6.3.0
+  mit `QueryContext::request_scope_cancellation`. Die Update-Handler von PHP
+  und Python können noch keinen Bereich abbrechen.
 
 Gegen einen Server ohne diese Fähigkeit schlägt das Öffnen eines Bereichs mit
 `cancellation_scope_execution_not_supported` fehl, und nichts wird
