@@ -73,7 +73,7 @@ Waterline 页面列说明健康运行中预期出现的事件；若本地运行�
 | [子工作流](/docs/features/child-workflows) | 尚无专门示例集条目。请使用子工作流指南。 |
 | [副作用](/docs/features/side-effects) | `App\Workflows\Elapsed\ElapsedTimeWorkflow`（`php artisan app:elapsed`） |
 | [Webhook](/docs/features/webhooks) | `App\Workflows\Webhooks\WebhookWorkflow`（`php artisan app:webhook`） |
-| [MCP 工作流](/docs/mcp-workflows) | 全部示例集条目，通过 `config/workflow_mcp.php` 公开 |
+| MCP 工作流 | 全部示例集条目，通过 `config/workflow_mcp.php` 公开 |
 
 **步骤 1**
 
@@ -230,7 +230,7 @@ vendor/bin/phpunit
 
 示例应用还在 `/mcp/workflows` 公开 Laravel MCP 服务器。这是 Durable Workflow v2 的 AI 客户端参考接口：为代理提供结构化的工作流发现、启动、状态、输出、近期类型化历史和失败事实，无需抓取 Waterline。
 
-MCP 端点和工具契约详见 [MCP 工作流接口](/docs/mcp-workflows)。更广泛的 AI 辅助开发契约，包括 v2 LLM 清单、CLI 退出码、Waterline 导出和 SDK 参考，参见 [AI 辅助开发](/docs/ai-assisted-development)。
+该 MCP 服务器只存在于嵌入式示例集中，不属于当前产品。现在代理直接操作 Durable Workflow Server，参见 [AI 辅助开发](/docs/ai-assisted-development)。
 
 MCP 服务器由 Laravel MCP 软件包在 `routes/ai.php` 中注册。公开的工作流键位于 `config/workflow_mcp.php`；每个条目可以包含工作流类及描述、凭据要求、预期参数等发现元数据。
 

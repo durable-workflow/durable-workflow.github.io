@@ -73,7 +73,7 @@ Waterline 画面欄は、正常な実行で見えるはずのイベントを示�
 | [子ワークフロー](/docs/features/child-workflows) | 専用ギャラリー項目はまだありません。子ワークフローガイドを使ってください。 |
 | [副作用](/docs/features/side-effects) | `App\Workflows\Elapsed\ElapsedTimeWorkflow`（`php artisan app:elapsed`） |
 | [Webhook](/docs/features/webhooks) | `App\Workflows\Webhooks\WebhookWorkflow`（`php artisan app:webhook`） |
-| [MCP ワークフロー](/docs/mcp-workflows) | `config/workflow_mcp.php` から公開される全ギャラリー項目 |
+| MCP ワークフロー | `config/workflow_mcp.php` から公開される全ギャラリー項目 |
 
 **手順 1**
 
@@ -230,7 +230,7 @@ vendor/bin/phpunit
 
 サンプルアプリは `/mcp/workflows` に Laravel MCP サーバーも公開します。これは Durable Workflow v2 の AI クライアントインターフェースのリファレンスです。エージェントは Waterline をスクレイピングせず、構造化されたワークフロー検出、開始、ステータス、出力、最近の型付き履歴、失敗の事実を取得できます。
 
-詳しい MCP エンドポイントとツール契約は、[MCP ワークフローインターフェース](/docs/mcp-workflows)を参照してください。v2 LLM マニフェスト、CLI 終了コード、Waterline エクスポート、SDK リファレンスを含む、より広い AI 支援開発の契約は、[AI 支援による開発](/docs/ai-assisted-development)を参照してください。
+この MCP サーバーは組み込みギャラリーにのみ存在し、現在の製品には含まれません。現在、エージェントは Durable Workflow Server を直接操作します。[AI 支援による開発](/docs/ai-assisted-development)を参照してください。
 
 MCP サーバーは Laravel MCP パッケージにより `routes/ai.php` から登録されます。公開ワークフローキーは `config/workflow_mcp.php` にあり、各エントリにはワークフロークラスに加え、説明、認証情報の要件、期待する引数などの検出メタデータを含められます。
 

@@ -22,26 +22,24 @@ por máquina, especialmente si importan el alojamiento propio, un protocolo
 público accesible para distintos equipos, la flexibilidad de despliegue o un
 núcleo fácil de entender.
 
-La existencia de un servidor MCP no basta para que esté preparado para agentes.
 El contrato de agentes es el ciclo completo **Descubrir -> Cambiar -> Ejecutar
 -> Diagnosticar -> Reparar**, que abarca descubrimiento de versiones y
 capacidades, esquemas, operaciones del plano de control, resultados, historial,
 fallos tipados, compatibilidad de workers y colas, modificaciones seguras y
-verificación posterior. MCP es una interfaz junto a HTTP+JSON, JSON del CLI,
-clientes SDK, exportaciones de Waterline y esquemas de protocolos publicados.
-No se distribuye un servidor MCP oficial: el
-[contrato de herramientas para agentes](/docs/agent-tooling-contract/) define
-las herramientas que debe exponer un servidor MCP propio de la aplicación.
+verificación posterior, mediante HTTP+JSON, JSON del CLI, clientes SDK,
+exportaciones de Waterline y esquemas de protocolos publicados. Cualquier
+agente que pueda ejecutar un comando o hacer una petición HTTP puede usarlos;
+no hace falta un servidor específico para agentes.
 
 ## Ciclo operable por máquinas {#machine-operable-loop}
 
 | Etapa | Interfaz pública legible por máquina | Decisión o prueba del agente |
 | --- | --- | --- |
 | **Descubrir** | `GET /api/cluster/info`; [Índice de capacidades de 2.0](/docs/capabilities/); [Catálogo de especificaciones de protocolos](/docs/platform-protocol-specs/); `dw schema:list --output=json`; `llms-2.0.txt` y `llms-full-2.0.txt` fijados a la versión | Elige la documentación 2.0, verifica la tupla exacta de artefactos, protocolo, códec y capacidades, y descubre las interfaces admitidas de workflow, worker, namespace, cola y esquema antes de actuar. |
-| **Cambiar** | Rutas de inicio, señal y actualización de Server; clientes SDK Go, PHP, Python y Rust; comandos JSON `dw workflow:start`, `workflow:signal` y `workflow:update`; `list_workflows` y `start_workflow` en un servidor MCP propio de la aplicación | Realiza un cambio acotado de código u operación con tipo estable, identidad de workflow y ejecución, namespace, cola de tareas, sobre de entrada y elección de idempotencia. |
-| **Ejecutar** | Endpoints de descripción, resultado e historial de workflow; handles de SDK; JSON de `workflow:describe`, `workflow:show-run` y `workflow:history` del CLI; herramientas MCP del contrato de resultado e historial | Observa un estado identificado y un resultado tipado de la ejecución seleccionada sin deducir el éxito de la salida del proceso ni de texto de registros. |
+| **Cambiar** | Rutas de inicio, señal y actualización de Server; clientes SDK Go, PHP, Python y Rust; comandos JSON `dw workflow:start`, `workflow:signal` y `workflow:update` | Realiza un cambio acotado de código u operación con tipo estable, identidad de workflow y ejecución, namespace, cola de tareas, sobre de entrada y elección de idempotencia. |
+| **Ejecutar** | Endpoints de descripción, resultado e historial de workflow; handles de SDK; JSON de `workflow:describe`, `workflow:show-run` y `workflow:history` del CLI | Observa un estado identificado y un resultado tipado de la ejecución seleccionada sin deducir el éxito de la salida del proceso ni de texto de registros. |
 | **Diagnosticar** | `dw doctor`, `server:info`, `debug workflow`, JSON de colas de tareas y workers; fallos tipados de reproducción e historial; `/api/cluster/info`; exportación de la ejecución seleccionada de Waterline | Distingue fallos de código y reproducción de causas de workers ausentes o incompatibles, admisión en colas, tiempos de espera, autenticación, códecs o salud del runtime mediante campos identificados. |
-| **Reparar** | Reparación, redrive, cancelación, terminación, archivo, drenaje/reanudación de colas de tareas, ID de compilación y enrutamiento de compatibilidad de Server/CLI; el sobre del contrato de modificación segura de `repair_workflow` de MCP | Aplica solo una modificación permitida y acotada. Después vuelve a usar las interfaces de Descubrir y Ejecutar y verifica estado, historial, salud de workers y colas, metadatos de compatibilidad y ausencia o transición prevista del fallo diagnosticado. |
+| **Reparar** | Reparación, redrive, cancelación, terminación, archivo, drenaje/reanudación de colas de tareas, ID de compilación y enrutamiento de compatibilidad de Server/CLI | Aplica solo una modificación permitida y acotada. Después vuelve a usar las interfaces de Descubrir y Ejecutar y verifica estado, historial, salud de workers y colas, metadatos de compatibilidad y ausencia o transición prevista del fallo diagnosticado. |
 
 El [Contrato de herramientas para agentes](/docs/agent-tooling-contract/) fija
 las estructuras de informes y el criterio para modificaciones seguras. El

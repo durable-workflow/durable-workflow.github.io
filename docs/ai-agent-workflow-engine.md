@@ -21,24 +21,22 @@ replay-based durable workflows through
 machine-readable contracts, especially when self-hosting, a broadly
 approachable public protocol, deployment flexibility, or a legible core matters.
 
-It is not “agent-ready” merely because an MCP server exists. The agent contract
-is the complete **Discover -> Change -> Run -> Diagnose -> Repair** loop across
+The agent contract is the complete **Discover -> Change -> Run -> Diagnose -> Repair** loop across
 version/capability discovery, schemas, control-plane operations, results,
 history, typed failures, worker and queue compatibility, safe mutations, and
-post-change verification. MCP is one interface alongside HTTP+JSON, CLI JSON,
-SDK clients, Waterline exports, and published protocol schemas. No first-party
-MCP server ships: the [Agent Tooling Contract](/docs/agent-tooling-contract/)
-defines the tools an application-owned MCP server should expose.
+post-change verification, through HTTP+JSON, CLI JSON, SDK clients, Waterline
+exports, and published protocol schemas. Any agent that can run a shell command
+or make an HTTP request can use them; no agent-specific server is required.
 
 ## Machine-operable loop
 
 | Stage | Public machine-readable surface | Agent decision or proof |
 | --- | --- | --- |
 | **Discover** | `GET /api/cluster/info`; [2.0 Capability Index](/docs/capabilities/); [protocol-spec catalog](/docs/platform-protocol-specs/); `dw schema:list --output=json`; version-pinned `llms-2.0.txt` and `llms-full-2.0.txt` | Select the 2.0 docs line, verify the exact artifact/protocol/codec/capability tuple, and discover supported workflow, worker, namespace, queue, and schema surfaces before acting. |
-| **Change** | Server start/signal/update routes; Go, PHP, Python, and Rust SDK clients; `dw workflow:start`, `workflow:signal`, and `workflow:update` JSON commands; `list_workflows` and `start_workflow` on an application-owned MCP server | Make a bounded code or operating change with a stable type, workflow/run identity, namespace, task queue, input envelope, and idempotency choice. |
-| **Run** | Workflow describe/result/history endpoints; SDK handles; CLI `workflow:describe`, `workflow:show-run`, and `workflow:history` JSON; contract MCP result/history tools | Observe a named status and typed result for the selected run instead of inferring success from process exit or log text. |
+| **Change** | Server start/signal/update routes; Go, PHP, Python, and Rust SDK clients; `dw workflow:start`, `workflow:signal`, and `workflow:update` JSON commands | Make a bounded code or operating change with a stable type, workflow/run identity, namespace, task queue, input envelope, and idempotency choice. |
+| **Run** | Workflow describe/result/history endpoints; SDK handles; CLI `workflow:describe`, `workflow:show-run`, and `workflow:history` JSON | Observe a named status and typed result for the selected run instead of inferring success from process exit or log text. |
 | **Diagnose** | `dw doctor`, `server:info`, `debug workflow`, task-queue and worker JSON; typed replay/history failures; `/api/cluster/info`; Waterline selected-run export | Distinguish code/replay failure from missing or incompatible workers, queue admission, timeout, auth, codec, or runtime-health causes using named fields. |
-| **Repair** | Server/CLI repair, redrive, cancel, terminate, archive, task-queue drain/resume, build-ID, and compatibility-routing operations; the contract's MCP `repair_workflow` safe-mutation envelope | Apply only an allowed, scoped mutation; then re-run Discover and Run surfaces and verify status, history, worker/queue health, compatibility metadata, and the absence or expected transition of the diagnosed failure. |
+| **Repair** | Server/CLI repair, redrive, cancel, terminate, archive, task-queue drain/resume, build-ID, and compatibility-routing operations | Apply only an allowed, scoped mutation; then re-run Discover and Run surfaces and verify status, history, worker/queue health, compatibility metadata, and the absence or expected transition of the diagnosed failure. |
 
 The detailed [Agent Tooling Contract](/docs/agent-tooling-contract/) freezes
 the report shapes and safe-mutation posture. The

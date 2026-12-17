@@ -1,155 +1,126 @@
 ---
 sidebar_position: 9.1
 title: エージェント運用ループ
-description: Durable Workflow アプリケーションの検出、変更、実行、診断、修復を行う、安定した v2 の手順を AI エージェントに提供します。
+description: AI エージェントが Durable Workflow Server 上のワークフローを検出・変更・実行・診断・修復するための手順です。
 tags:
   - ai
   - agents
-  - mcp
   - operations
 keywords:
-  - Durable Workflow エージェント運用ループ
-  - AI ワークフローのデバッグ
-  - MCP ワークフロー
+  - Durable Workflow エージェントループ
+  - AI によるワークフローのデバッグ
   - Waterline 履歴エクスポート
   - dw JSON 出力
 ---
 
 # エージェント運用ループ {#agent-operating-loop}
 
-Durable Workflow v2 は、各手順に安定した操作手段があるとエージェントにとって使いやすくなります。以下のループは、人が学ぶものと同じ不変条件から始め、検出、実行、診断、修復には機械可読な契約を使います。
+各ステップに Server 上の安定した操作手段があると、エージェントは Durable Workflow を最も扱いやすくなります。次のループは、人が学ぶのと同じ不変条件から始め、検出、実行、診断、修復には機械可読な契約を使います。
 
-## 1. 適切なドキュメント系列を使う {#1-use-the-right-docs-line}
+## 1. 正しいドキュメント系列を使う {#1-use-the-right-docs-line}
 
-安定版 2.0 の作業には、正規バンドルを使ってください。これは、公開サイトから人がアクセスするものと同じ、バージョンなしの既定 Docs パスに追従します。
+安定版 2.0 の作業では正規バンドルを使います。公開サイトから読者がたどり着くのと同じ、バージョンなしの既定ドキュメントパスに追従します。
 
 ```text
 https://durable-workflow.com/llms-full.txt
 ```
 
-URL 自体で現在のメジャー系列を示す必要がある場合は、2.0 固有のバンドルを使います。
+URL 自体に現在のメジャー系列を明示する必要がある場合は、2.0 専用のバンドルを使います。
 
 ```text
 https://durable-workflow.com/llms-full-2.0.txt
 ```
 
-URL 自体で安定版メジャー系列を示す必要がある場合は、明示的な 1.x 固定 URL を使います。
+1.x の明示的な固定は、1.x アプリケーションを保守する場合にのみ使います。
 
 ```text
 https://durable-workflow.com/llms-full-1.x.txt
 ```
 
-## 2. ローカルのワークフローインターフェースを検出する {#2-discover-the-local-workflow-surface}
+## 2. Server を検出する {#2-discover-the-local-workflow-surface}
 
-利用できる場合は、サンプルアプリの MCP エンドポイントから始めます。
-
-```text
-/mcp/workflows
-```
-
-リファレンスとなるツール契約、安全なスモークテスト用ワークフローキー、エージェントのレポート形式については、[MCP ワークフローインターフェース](./mcp-workflows.md)を参照してください。
-
-最初に `list_workflows` を呼び出します。レスポンスから、公開されているワークフロー、必要な認証情報、受け付ける引数、既存の最近の実行が分かります。外部 API キーを必要とする例を操作する前に、`simple` または `elapsed` を使って認証情報なしのスモークテストを行ってください。
-
-MCP が利用できない場合は、代わりに CLI とサーバーの契約を使います。
+まず Server に接続します。ローカル作業では、`dw server:start-dev` が追加設定なしで `127.0.0.1:8080` に起動します。次に、Server が提供する内容を読み取ります。
 
 ```bash
+dw doctor --output=json
 dw server:info --output=json
 dw workflow:list --output=json
 dw task-queue:list --output=json
 ```
 
-これらのコマンドは、UI のスクレイピングなしで、プロトコルバージョン、名前空間のコンテキスト、ワークフローの可視性、タスクキューのヘルスを提供します。
+これらのコマンドは、Server のバージョン、プロトコルと機能のマニフェスト、名前空間の情報、ワークフローの可視性、タスクキューの健全性を返します。`GET /api/cluster/info` は同じ検出情報を HTTP で返します。機能に依存する前に、使用する SDK を [機能索引](./capabilities.md)で確認してください。
 
 ## 3. 最小限の変更を行う {#3-make-the-smallest-change}
 
-ワークフローコードを編集する際は、永続性の境界を守ってください。
+ワークフローコードを編集するときは、永続性の境界を守ります。
 
-- オーケストレーションの判断はワークフローメソッドに置く
-- I/O、乱数、ネットワーク呼び出し、外部認証情報はアクティビティに置く
-- その場しのぎのテーブルやキュージョブではなく、シグナル、更新、クエリ、タイマー、メッセージストリームを使う
-- 繰り返しの人間や AI の入力にはシグナルまたは更新を使い、永続的な出力には
-  [Workflow Streams](./polyglot/workflow-streams.md) を使う
+- オーケストレーションの判断はワークフローコードに置く
+- I/O、乱数、ネットワーク呼び出し、外部の認証情報はアクティビティに置く
+- 場当たり的なテーブルやキュージョブではなく、シグナル、更新、クエリ、タイマー、メッセージストリームを使う
+- 人や AI からの繰り返し入力はシグナルか更新で、永続的な出力は [Workflow Streams](./polyglot/workflow-streams.md) で扱う
 
-この境界は言語ごとのインターフェースよりも重要です。PHP ワークフロークラス、`dw`、Python SDK、外部 Worker は、すべて同じコントロールプレーン操作を表すべきです。
+この境界は言語よりも重要です。Go、PHP、Python、Rust の SDK、`dw`、外部 Worker はすべて同じコントロールプレーン操作を表します。
 
-ソース編集が不要な場合、「変更」は明示的な運用上の選択でも構いません。公開されたワークフローキーを選び、安定した `business_key` を指定し、冪等なスモーク実行のために `duplicate_start_policy=return_existing_active` を選択するか、`diagnose_workflow` が推奨する文書化済みのシグナル・更新入力を送ります。
+ソースの編集が不要な場合、「変更」ステップは明示的な運用上の選択でもかまいません。ワークフロー型とタスクキューを選ぶ、再試行で 2 つ目の実行が始まらないよう開始時に安定した `--workflow-id` を指定する、あるいはワークフローが待っているシグナルや更新の入力を `--request-id` 付きで送る、などです。
 
 ## 4. 構造化された操作手段で実行する {#4-run-through-structured-handles}
 
-タスクに最も適した具体的な操作手段を使ってください。
+利用できる中で最も具体的な操作手段を使います。
 
-| タスク | 推奨する操作手段 |
+| 作業 | 推奨される操作手段 |
 | --- | --- |
-| ローカルのサンプルワークフローを開始する | `/mcp/workflows` の `start_workflow` |
-| ローカルのサンプルワークフローを修復する | `diagnose_workflow` を使い、修復方法が許可する場合にのみ `repair_workflow` を使う |
-| サーバーワークフローを開始または操作する | `dw workflow:start`、`dw workflow:signal`、`dw workflow:update`、または SDK の同等機能 |
+| ワークフローを開始・操作する | `dw workflow:start`、`dw workflow:signal`、`dw workflow:update`、または SDK クライアント |
+| 結果を待つ | `dw workflow:describe <id> --output=json`、`dw workflow:update --wait=completed`、または SDK ハンドル |
 | 互換性を確認する | `dw server:info --output=json` と `/api/cluster/info` |
-| キューのヘルスを調べる | `dw task-queue:describe <queue> --output=json` |
-| クライアントと Worker の機能を比較する | [クライアントと Worker の機能](./polyglot/cli-python-parity.md) |
-| PHP 以外の Worker を実装する | [Worker プロトコル](./polyglot/worker-protocol.md) |
+| キューの健全性を調べる | `dw task-queue:describe <queue> --output=json` |
+| クライアントと Worker のインターフェースを比較する | [クライアントと Worker の機能](./polyglot/cli-python-parity.md) |
+| 別の言語で Worker を実装する | [Worker プロトコル](./polyglot/worker-protocol.md) |
 | 外部ハンドラーを実装する | [外部実行インターフェース](./polyglot/external-execution.md) |
 
-エージェントのループには JSON または JSONL 出力を優先してください。ターミナルの表は人間向けです。
+エージェントのループでは JSON または JSONL 出力を優先します。ターミナルの表は人間向けです。
 
-## 5. 修復する前に診断する {#5-diagnose-before-repairing}
+## 5. 修復の前に診断する {#5-diagnose-before-repairing}
 
-コードを変更したりコマンドを再実行したりする前に、事実を収集します。
+コードを変更したりコマンドを再実行したりする前に、事実を集めます。
 
 ```bash
 dw doctor --output=json
-dw server:info --output=json
 dw debug workflow <workflow-id> --output=json
 dw workflow:history <workflow-id> <run-id> --output=json
+dw task-queue:describe <queue> --output=json
 ```
 
-MCP のサンプルアプリインターフェースでは、次を呼び出します。
+`dw debug workflow` は、実行状態、保留中のワークフロータスクとアクティビティタスク、タスクキューの滞留とポーラー、最近の失敗、互換性メタデータを一度に取得します。Server で Waterline が有効な場合、選択した実行の履歴エクスポートで、待機、タイマー、系譜、投影元メタデータ、整合性チェックも得られます。
 
-```json
-{"tool": "diagnose_workflow", "arguments": {"workflow_id": "<workflow_id>"}}
+これらの事実があれば、エージェントはワークフローのバグを、利用できない Worker、不足している認証情報、タスクキューの障害、非互換のクライアント、オペレーターの対応待ちと区別できます。修復は、事実がコードや入力不足ではなく、タスク状態の停止を示している場合にのみ行います。
+
+```bash
+dw workflow:repair <workflow-id> --output=json
 ```
 
-`root_cause.category`、`remediation.classification`、`remediation.automatic_repair.allowed` を読みます。最後のフィールドが true の場合にのみ `repair_workflow` を呼び出します。
+## 6. 契約に沿って報告する {#6-report-with-contracts}
 
-```json
-{"tool": "repair_workflow", "arguments": {"workflow_id": "<workflow_id>"}}
-```
-
-Waterline が利用できる場合は、選択した実行の履歴をエクスポートします。エクスポートには、型付き履歴イベント、選択実行のコンテキスト、待機、タイマー、系譜、投影元メタデータ、整合性チェック、永続化された失敗が含まれます。これらの事実により、エージェントはワークフローのバグと、Worker の不在、認証情報の不足、タスクキューの停止、クライアントの非互換性、保留中の運用操作を区別できます。
-
-## 6. 契約に基づいて報告する {#6-report-with-contracts}
-
-エージェントのレポートでは、スクリーンショットではなく安定した事実を示してください。
+エージェントの報告では、スクリーンショットではなく安定した事実を示します。
 
 - 使用したドキュメントのバージョンと LLM バンドル
+- `server:info` または `/api/cluster/info` から得た Server のバージョン
 - ワークフロー ID、実行 ID、名前空間、タスクキュー
-- 呼び出したコマンドまたは MCP ツール
-- JSON ステータス、終了コード、または名前付きの失敗理由
-- `root_cause.category`、`remediation.classification`、修復が許可されたか拒否されたか
-- 最近の型付き履歴イベントと最新の永続化された失敗
-- `server:info` または `/api/cluster/info` の互換性・プロトコルバージョン
+- 呼び出したコマンドまたは SDK メソッド
+- JSON のステータス、終了コード、または名前付きの失敗理由
+- 修復を要求したかどうかとその結果
+- 最近の型付き履歴イベントと最新の永続的な失敗
 
-このレポート形式は、ローカルのサンプルアプリ、スタンドアロンサーバーのデプロイ、Python Worker、将来のクライアント SDK の間で共通に使えます。
+この報告の形は、ローカルの開発用 Server でも本番デプロイでも、Worker がどの SDK を使っていても同じです。
 
-## 7. 公開済み成果物による検証 {#7-published-proof}
+## 7. 変更を検証する {#7-published-proof}
 
-サンプルアプリの適合性ハーネスは、公開済み成果物を使ってエージェントループを検証します。MCP シャードは次を実行します。
-
-1. 検出: JSON-RPC の `tools/list` と `list_workflows`
-2. 変更: 明示的な `business_key` を使い、認証情報不要の `simple` ワークフローを選ぶ
-3. 実行: `start_workflow`
-4. 診断: 根本原因と修復方法のオブジェクトを返す `diagnose_workflow`
-5. 修復: 安全な構造化変更または拒否としての `repair_workflow`
-6. 検証: `get_workflow_result`、`diagnose_workflow`、`get_workflow_history`
-
-この検証では、ツールのステータスコード、ワークフロー ID、完了ステータス、根本原因スキーマ ID、修復方法スキーマ ID、安全な変更スキーマ ID、件数を制限した履歴の証拠を適合性メタデータに記録します。
+変更や修復の後は、検出と実行の操作手段をもう一度実行します。実行のステータスと履歴が想定どおりに進んだこと、Worker とタスクキューが健全であること、診断した失敗が解消したか予想どおりに変化したことを確認します。試みたことだけでなく、検証したことを報告します。
 
 ## 関連ページ {#related-pages}
 
 - [AI 支援による開発](./ai-assisted-development.md)
 - [エージェントツール契約](./agent-tooling-contract.md)
-- [MCP ワークフローインターフェース](./mcp-workflows.md)
-- [サンプルアプリ](./sample-app.md)
+- [スタンドアロン Server](./polyglot/server.md)
 - [CLI コマンドリファレンス](./polyglot/cli-reference.md)
 - [Worker プロトコル](./polyglot/worker-protocol.md)
 - [外部実行インターフェース](./polyglot/external-execution.md)

@@ -1,89 +1,88 @@
 ---
 sidebar_position: 9
 title: AI 辅助开发
-description: 将 Durable Workflow 的 v2 文档、MCP 接口、CLI 输出和历史导出作为编程代理可以稳定使用的入口。
+description: 让编码代理使用 Durable Workflow Server、其 HTTP API、dw CLI JSON、SDK 和 Waterline，而不是截图和猜测。
 tags:
   - ai
   - agents
   - llms
 keywords:
-  - durable workflow AI 文档
+  - Durable Workflow AI 文档
   - llms.txt
-  - AI 编程助手
+  - AI 编码助手
 ---
 
 # AI 辅助开发 {#ai-assisted-development}
 
-Durable Workflow v2 的设计让人先理解持久执行模型，再由工具承担反复检查和操作的工作。关键的产品接口是一组稳定的入口，代理可以直接读取、调用和引用，无须猜测；仅有聊天提示词并不足以做到这一点。
+编码代理通过有文档、机器可读的接口与 [Durable Workflow Server](/docs/polyglot/server/) 交互时，效果最好。这些接口包括 Server 的 HTTP API、`dw` CLI 的 JSON 输出、Go、PHP、Python 和 Rust SDK，以及 Waterline。不需要任何代理专用的插件或服务器。只要代理能运行 shell 命令或发出 HTTP 请求，就能使用全部接口。
 
-## 检索入口 {#retrieval-surfaces}
+## 文档获取接口 {#retrieval-surfaces}
 
-使用以下 LLM 文档产物，让 AI 助手依据 Durable Workflow 的机器可读文档工作：
+用以下 LLM 产物让代理以文档为依据：
 
-| 入口 | URL | 用途 |
+| 接口 | URL | 用途 |
 | --- | --- | --- |
-| 规范清单 | `https://durable-workflow.com/llms.txt` | 稳定版 2.0 文档索引，跟随网站不带版本号的默认文档路径。 |
-| 规范完整文档包 | `https://durable-workflow.com/llms-full.txt` | 与规范清单一致的单文件文档包。 |
-| v1 清单 | `https://durable-workflow.com/llms-1.x.txt` | 固定到 1.x 版本的归档。 |
-| v1 完整文档包 | `https://durable-workflow.com/llms-full-1.x.txt` | 固定到 1.x 稳定版的文档包。 |
-| v2 清单 | `https://durable-workflow.com/llms-2.0.txt` | 固定到 2.0 版本的索引，与规范清单等价。 |
-| v2 完整文档包 | `https://durable-workflow.com/llms-full-2.0.txt` | 固定到 2.0 版本的文档包。 |
+| 规范清单 | `https://durable-workflow.com/llms.txt` | 稳定版 2.0 文档索引。跟随无版本的默认文档路径。 |
+| 规范完整包 | `https://durable-workflow.com/llms-full.txt` | 与规范清单对应的单文件文档包。 |
+| v1 清单 | `https://durable-workflow.com/llms-1.x.txt` | 固定版本的 1.x 归档。 |
+| v1 完整包 | `https://durable-workflow.com/llms-full-1.x.txt` | 固定版本的 1.x 稳定包。 |
+| v2 清单 | `https://durable-workflow.com/llms-2.0.txt` | 固定版本的 2.0 索引，与规范清单等价。 |
+| v2 完整包 | `https://durable-workflow.com/llms-full-2.0.txt` | 固定版本的 2.0 文档包。 |
 
-默认的代理提示词应为稳定版 2.0 工作获取 `/llms.txt` 或 `/llms-full.txt`。维护 1.x 应用时，固定使用带 `-1.x.txt` 的 URL。
+稳定版 2.0 工作的默认代理提示应获取 `/llms.txt` 或 `/llms-full.txt`。只有在维护 1.x 应用时才固定 `-1.x.txt` URL。
 
-## 本地 MCP 接口 {#local-mcp-surface}
+## 为代理准备 Server {#give-the-agent-a-server}
 
-已冻结的[示例应用嵌入式示例集](/docs/sample-app#embedded-laravel-gallery)在 `/mcp/workflows` 提供 Laravel MCP 服务器。专门的 [MCP 工作流接口](/docs/mcp-workflows)页面定义了端点、工具集、安全的冒烟测试工作流和报告结构。
+本地工作时，`dw server:start-dev` 会在 `127.0.0.1:8080` 上运行带内置 SQLite 的原生 Server。它不需要 Docker 或单独安装，会创建默认命名空间，并且只接受回环地址，因此代理可以安全地启动和丢弃它。应用的 SDK Worker 单独运行。
 
-MCP 服务器向代理提供结构化工作流操作：
+使用已部署的 Server 时，把它保存为 `dw` 环境，并给代理一个权限最小且够用的角色令牌：查看用 `viewer`，启动和操作工作流用 `operator`。然后确认连接：
 
-| 工具 | 稳定入口 |
-| --- | --- |
-| `list_workflows` | 发现已配置的工作流键、凭据要求、状态值和最近运行。 |
-| `start_workflow` | 启动已配置的 v2 工作流，接收 `workflow_id`、`run_id`、状态、业务键和命令结果。 |
-| `get_workflow_result` | 轮询当前或指定运行，获取状态、输出、可见性元数据和最近的失败摘要。 |
-| `get_workflow_history` | 获取有数量上限的 v2 类型化历史事件尾部和最近的持久失败记录。 |
-
-使用 `simple` 或 `elapsed` 进行无凭据冒烟测试。仅在本地环境已包含所需密钥后，使用需要外部凭据的工作流。
-
-代理编辑需要反复接收 AI 或人工输入的工作流时，应引导它通过所选 SDK 的公开 API，用信号或更新接收输入，用[工作流输出流](/docs/polyglot/workflow-streams/)提供持久输出。
-
-## 命令与诊断契约 {#command-and-diagnostic-contracts}
-
-代理应优先使用机器可读接口：
-
-- [代理操作循环](/docs/agent-operating-loop)将 v2 文档、MCP 端点、`dw` JSON 输出、Waterline 历史导出和 SDK 参考组织成可重复的发现、修改、运行、诊断流程。
-- [代理工具契约](/docs/agent-tooling-contract)定义 MCP 工具、CLI JSON、服务器诊断、Waterline 导出和 SDK 测试夹具如何组成统一的机器可操作接口。
-- `dw` 命令为自动化提供稳定的退出码。参见 [CLI 参考](/docs/polyglot/cli#exit-codes)。
-- [客户端与 Worker 能力](/docs/polyglot/cli-python-parity/)比较 `dw` 与三个官方 SDK 的生命周期、消息、计划、可见性和 Worker 执行接口，并在已有证据时给出共享请求证据。
-- [外部执行接口](/docs/polyglot/external-execution)通过 `/api/cluster/info` 发布具有活动执行语义的任务边界、载体要求、桥接结果以及输入和结果封装路径。
-- 服务器的健康、信息、命名空间、工作流、计划、Worker 和任务队列命令，是基于 shell 进行检查的适当入口。
-- Waterline 历史导出是重放和失败诊断的依据。它包含类型化历史事件、投影来源元数据、完整性检查、所选运行上下文、等待、定时器、运行谱系和最近的持久失败记录。
-- Python SDK 的类型和方法签名见生成的 [Python API 参考](https://python.durable-workflow.com/)。
-
-代理需要解释工作流为何停滞时，应先收集以下事实：
-
-1. `workflow_id` 和 `run_id`
-2. 当前运行状态和最近的失败摘要
-3. 最近的类型化历史事件
-4. 尚未结束的等待、定时器和待处理任务
-5. Worker 与任务队列的健康状况
-6. 对应的文档版本。当前产品工作使用 `2.0`，仅旧版维护使用 `1.x`
-
-这些信息足以区分持久工作流失败、Worker 运行时失败、外部凭据缺失、队列故障，以及等待批准的操作。
-
-## 提示词结构 {#prompt-shape}
-
-为编程代理提供明确的约束和入口：
-
-```text
-Use Durable Workflow docs from https://durable-workflow.com/llms-full-2.0.txt.
-Use the sample app MCP endpoint at /mcp/workflows for workflow discovery,
-start, result, and history. Prefer dw JSON/exit-code contracts and Waterline
-history exports over screenshots. For external handlers or bridge adapters,
-read worker_protocol.external_execution_surface_contract from /api/cluster/info
-and preserve the external task input/result envelopes. Use Durable Workflow
-2.0 APIs unless I explicitly ask for legacy 1.x maintenance.
+```bash
+dw doctor --output=json
+dw server:info --output=json
 ```
 
-目标很明确：人理解工作流、活动和重放的不变量，工具则依据已记录的契约操作。
+`dw doctor` 以具名字段报告解析后的连接、认证以及客户端与 Server 的兼容性，代理因此可以在做任何改动之前分清配置问题和工作流问题。
+
+## 操作接口 {#operating-surfaces}
+
+代理应优先使用这些接口，而不是截图或文字描述：
+
+- **Server HTTP API。** `GET /api/cluster/info` 发布 Server 版本、协议清单、能力和外部执行契约。控制平面路由见 [Server HTTP API 参考](/docs/polyglot/server-api-reference/)。
+- **`dw` CLI。** 每个命令都支持 `--output=json` 并返回[稳定的退出码](/docs/polyglot/cli#exit-codes)。完整列表见 [CLI 参考](/docs/polyglot/cli-reference/)。
+- **SDK 客户端。** Go、PHP、Python 和 Rust SDK 共享控制平面和 Worker 契约。它们的角色差异见[客户端与 Worker 能力](/docs/polyglot/cli-python-parity/)。
+- **Waterline。** Server 可以提供运维界面 Waterline。所选运行的详情和历史导出包含类型化历史事件、等待、定时器、谱系、完整性检查和持久失败。把它当作证据使用，而不是变更 API。
+- **协议 schema。** [协议规范目录](/docs/platform-protocol-specs/)发布这些接口背后的 JSON schema。
+
+代理编辑工作流代码时，引导它通过所选 SDK 的公开 API，用信号或更新处理来自人或 AI 的重复输入，用 [Workflow Streams](/docs/polyglot/workflow-streams/) 处理持久输出。
+
+[代理操作循环](/docs/agent-operating-loop)把这些接口整理成可重复的发现、修改、运行、诊断和修复流程。[代理工具契约](/docs/agent-tooling-contract)定义了它们之间的关系。
+
+## 需要收集的事实 {#facts-to-collect}
+
+当代理需要解释卡住的工作流时，先收集这些事实：
+
+1. `workflow_id` 和 `run_id`
+2. 运行的当前状态和最近一次失败摘要
+3. 近期类型化历史事件
+4. 未完成的等待、定时器和待处理任务
+5. Worker 和任务队列的健康状况
+6. Server 版本和文档版本，当前产品工作使用 `2.0`
+
+`dw debug workflow <workflow-id> --output=json` 一次调用即可收集其中大部分。这些事实足以把工作流缺陷与 Worker 不可用、缺少凭据、任务队列故障、客户端不兼容或等待运维人员操作区分开。
+
+## 提示结构 {#prompt-shape}
+
+给编码代理明确的约束和操作入口：
+
+```text
+Use Durable Workflow docs from https://durable-workflow.com/llms-full.txt.
+Work against the Durable Workflow Server configured in dw (run `dw doctor
+--output=json` first), or start a local one with `dw server:start-dev`.
+Use dw commands with --output=json, the Server HTTP API, and the SDK's
+public client for discovery, starts, results, history, and repair.
+Diagnose with `dw debug workflow` before repairing, and re-check status and
+history afterwards. Never scrape Waterline or parse terminal tables.
+```
+
+目标很简单：人学习工作流、活动和重放的不变式，工具通过有文档的契约而不是推测的行为来操作 Server。

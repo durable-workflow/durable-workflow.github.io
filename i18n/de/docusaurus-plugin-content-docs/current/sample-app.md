@@ -73,7 +73,7 @@ Die Musterseiten dieser Website verlinken direkt den Beispiel-Workflow für den 
 | [Untergeordnete Workflows](/docs/features/child-workflows) | Noch kein eigener Galerieeintrag. Verwenden Sie den Leitfaden zu untergeordneten Workflows. |
 | [Seiteneffekte](/docs/features/side-effects) | `App\Workflows\Elapsed\ElapsedTimeWorkflow` (`php artisan app:elapsed`) |
 | [Webhooks](/docs/features/webhooks) | `App\Workflows\Webhooks\WebhookWorkflow` (`php artisan app:webhook`) |
-| [MCP-Workflows](/docs/mcp-workflows) | Jeder Galerieeintrag, bereitgestellt über `config/workflow_mcp.php` |
+| MCP-Workflows | Jeder Galerieeintrag, bereitgestellt über `config/workflow_mcp.php` |
 
 **Schritt 1**
 
@@ -230,7 +230,7 @@ Nun können Sie Workflows erstellen und testen.
 
 Die Beispielanwendung stellt unter `/mcp/workflows` außerdem einen Laravel-MCP-Server bereit. Dies ist die Referenzschnittstelle für KI-Clients in Durable Workflow v2: Agenten erhalten strukturierte Workflow-Ermittlung, Start, Status, Ausgabe, jüngste typisierte Historie und Fehlerfakten, ohne Waterline auslesen zu müssen.
 
-Den ausführlichen Endpunkt- und Werkzeugvertrag finden Sie unter [MCP-Workflow-Schnittstelle](/docs/mcp-workflows). Der umfassendere Vertrag für KI-gestützte Entwicklung mit v2-LLM-Manifesten, CLI-Exit-Codes, Waterline-Exporten und SDK-Referenzen steht unter [KI-gestützte Entwicklung](/docs/ai-assisted-development).
+Dieser MCP-Server existierte nur in der eingebetteten Galerie und gehört nicht zum aktuellen Produkt. Agenten arbeiten heute direkt mit einem Durable Workflow Server; siehe [KI-gestützte Entwicklung](/docs/ai-assisted-development).
 
 Der MCP-Server wird durch das Laravel-MCP-Paket in `routes/ai.php` registriert. Die freigegebenen Workflow-Schlüssel stehen in `config/workflow_mcp.php`. Jeder Eintrag kann neben der Workflow-Klasse Ermittlungsmetadaten wie Beschreibung, Anforderungen an Zugangsdaten und erwartete Argumente enthalten.
 

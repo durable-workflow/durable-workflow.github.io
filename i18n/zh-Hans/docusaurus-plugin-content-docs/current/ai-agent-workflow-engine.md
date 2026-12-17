@@ -18,17 +18,17 @@ keywords:
 
 **适合。** 如果代理需要通过机器可读契约操作基于重放的持久工作流，Durable Workflow 2.0 是值得评估的选择，尤其适合看重自托管、易于使用的公开协议、灵活部署方式或易于理解的核心实现的团队。
 
-仅有 MCP 服务器并不意味着已经适合代理使用。代理契约涵盖完整的**发现 → 修改 → 运行 → 诊断 → 修复**循环，包括版本和能力发现、schema、控制平面操作、结果、历史、类型化失败、Worker 和队列兼容性、安全变更，以及变更后的验证。MCP 是其中一种接口，其他接口包括 HTTP+JSON、CLI JSON、SDK 客户端、Waterline 导出和已发布的协议 schema。官方不提供 MCP 服务器：[代理工具契约](/docs/agent-tooling-contract/)规定了应用自有 MCP 服务器应提供的工具。
+代理契约涵盖完整的**发现 → 修改 → 运行 → 诊断 → 修复**循环，包括版本和能力发现、schema、控制平面操作、结果、历史、类型化失败、Worker 和队列兼容性、安全变更，以及变更后的验证，通过 HTTP+JSON、CLI JSON、SDK 客户端、Waterline 导出和已发布的协议 schema 提供。任何能运行 shell 命令或发出 HTTP 请求的代理都可以使用，无需专门的代理服务器。
 
 ## 机器可操作的循环 {#machine-operable-loop}
 
 | 阶段 | 公开的机器可读接口 | 代理的决策或验证证据 |
 | --- | --- | --- |
 | **发现** | `GET /api/cluster/info`；[2.0 能力索引](/docs/capabilities/)；[协议规范目录](/docs/platform-protocol-specs/)；`dw schema:list --output=json`；固定版本的 `llms-2.0.txt` 和 `llms-full-2.0.txt` | 选择 2.0 文档，验证确切的产物、协议、编解码器和能力组合，并在操作前发现受支持的工作流、Worker、命名空间、队列和 schema 接口。 |
-| **修改** | Server 的启动、信号和更新路由；Go、PHP、Python、Rust SDK 客户端；`dw workflow:start`、`workflow:signal` 和 `workflow:update` JSON 命令；应用自有 MCP 服务器上的 `list_workflows` 和 `start_workflow` | 做出范围受限的代码或操作修改，明确稳定类型、工作流和运行标识、命名空间、任务队列、输入封装和幂等选择。 |
-| **运行** | 工作流详情、结果和历史端点；SDK 句柄；CLI `workflow:describe`、`workflow:show-run` 和 `workflow:history` JSON；契约规定的 MCP 结果和历史工具 | 观察所选运行的具名状态和类型化结果，避免依据进程退出或日志文字推断成功。 |
+| **修改** | Server 的启动、信号和更新路由；Go、PHP、Python、Rust SDK 客户端；`dw workflow:start`、`workflow:signal` 和 `workflow:update` JSON 命令 | 做出范围受限的代码或操作修改，明确稳定类型、工作流和运行标识、命名空间、任务队列、输入封装和幂等选择。 |
+| **运行** | 工作流详情、结果和历史端点；SDK 句柄；CLI `workflow:describe`、`workflow:show-run` 和 `workflow:history` JSON | 观察所选运行的具名状态和类型化结果，避免依据进程退出或日志文字推断成功。 |
 | **诊断** | `dw doctor`、`server:info`、`debug workflow`、任务队列和 Worker JSON；类型化重放和历史失败；`/api/cluster/info`；Waterline 所选运行导出 | 依据具名字段，将代码或重放失败与 Worker 缺失或不兼容、队列准入、超时、认证、编解码器或运行时健康问题区分开。 |
-| **修复** | Server/CLI 的修复、redrive、取消、终止、归档、任务队列排空与恢复、构建 ID、兼容性路由操作；契约规定的 MCP `repair_workflow` 安全变更封装 | 仅执行获准且范围明确的变更。随后重新运行发现和运行接口，验证状态、历史、Worker 和队列健康、兼容性元数据，以及已诊断失败是否消失或按预期发生状态转换。 |
+| **修复** | Server/CLI 的修复、redrive、取消、终止、归档、任务队列排空与恢复、构建 ID、兼容性路由操作 | 仅执行获准且范围明确的变更。随后重新运行发现和运行接口，验证状态、历史、Worker 和队列健康、兼容性元数据，以及已诊断失败是否消失或按预期发生状态转换。 |
 
 详细的[代理工具契约](/docs/agent-tooling-contract/)规定了报告结构和安全变更原则。[代理操作循环](/docs/agent-operating-loop/)提供更完整的操作指南。
 

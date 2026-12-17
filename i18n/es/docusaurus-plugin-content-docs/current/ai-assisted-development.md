@@ -1,127 +1,88 @@
 ---
 sidebar_position: 9
 title: Desarrollo asistido por IA
-description: Usa la documentación v2 de Durable Workflow, la interfaz MCP, la salida del CLI y las exportaciones de historial como referencias estables para agentes de programación.
+description: Orienta a los agentes de programación hacia un Durable Workflow Server, su API HTTP, el JSON del CLI dw, los SDK y Waterline en lugar de capturas de pantalla y suposiciones.
 tags:
   - ai
   - agents
   - llms
 keywords:
-  - documentación de IA de Durable Workflow
+  - documentación de IA de durable workflow
   - llms.txt
   - asistentes de programación con IA
 ---
 
 # Desarrollo asistido por IA {#ai-assisted-development}
 
-Durable Workflow v2 está diseñado para que una persona aprenda el modelo de
-ejecución duradera y deje a las herramientas el trabajo repetitivo de inspección
-y operación. La interfaz importante del producto no es un prompt de chat, sino
-el conjunto de referencias estables que un agente puede leer, invocar y citar
-sin adivinar.
+Un agente de programación trabaja mejor con Durable Workflow cuando se comunica con un [Durable Workflow Server](/docs/polyglot/server/) mediante interfaces documentadas y legibles por máquina: la API HTTP del Server, la salida JSON del CLI `dw`, los SDK de Go, PHP, Python y Rust, y Waterline. No hace falta ningún plugin ni servidor específico para agentes. Un agente que pueda ejecutar un comando de shell o hacer una petición HTTP puede usarlo todo.
 
-## Interfaces de recuperación de documentación {#retrieval-surfaces}
+## Interfaces de consulta {#retrieval-surfaces}
 
-Usa estos artefactos para LLM para proporcionar a un asistente de IA la
-documentación legible por máquina de Durable Workflow:
+Ancla al agente en la documentación con estos artefactos para LLM:
 
 | Interfaz | URL | Uso |
 | --- | --- | --- |
-| Manifiesto canónico | `https://durable-workflow.com/llms.txt` | Índice de documentación estable de 2.0. Sigue la ruta predeterminada de documentación sin versión del sitio. |
-| Paquete completo canónico | `https://durable-workflow.com/llms-full.txt` | Documentación en un solo archivo que coincide con el manifiesto canónico. |
-| Manifiesto v1 | `https://durable-workflow.com/llms-1.x.txt` | Archivo de 1.x fijado a esa versión. |
-| Paquete completo v1 | `https://durable-workflow.com/llms-full-1.x.txt` | Paquete estable de 1.x fijado a esa versión. |
-| Manifiesto v2 | `https://durable-workflow.com/llms-2.0.txt` | Índice de 2.0 fijado a esa versión, equivalente al manifiesto canónico. |
-| Paquete completo v2 | `https://durable-workflow.com/llms-full-2.0.txt` | Paquete de 2.0 fijado a esa versión. |
+| manifiesto canónico | `https://durable-workflow.com/llms.txt` | Índice estable de la documentación 2.0. Sigue la ruta predeterminada sin versión de la documentación. |
+| paquete completo canónico | `https://durable-workflow.com/llms-full.txt` | Documentación en un solo archivo que coincide con el manifiesto canónico. |
+| manifiesto v1 | `https://durable-workflow.com/llms-1.x.txt` | Archivo 1.x fijado por versión. |
+| paquete completo v1 | `https://durable-workflow.com/llms-full-1.x.txt` | Paquete estable 1.x fijado por versión. |
+| manifiesto v2 | `https://durable-workflow.com/llms-2.0.txt` | Índice 2.0 fijado por versión, equivalente al manifiesto canónico. |
+| paquete completo v2 | `https://durable-workflow.com/llms-full-2.0.txt` | Paquete 2.0 fijado por versión. |
 
-Los prompts predeterminados de los agentes deben obtener `/llms.txt` o
-`/llms-full.txt` para trabajar con la versión estable 2.0. Fija las URL
-`-1.x.txt` al mantener una aplicación 1.x.
+Los prompts predeterminados de agentes deben obtener `/llms.txt` o `/llms-full.txt` para el trabajo estable con 2.0. Fija las URL `-1.x.txt` solo al mantener una aplicación 1.x.
 
-## Interfaz MCP local {#local-mcp-surface}
+## Dale un Server al agente {#give-the-agent-a-server}
 
-La [galería integrada congelada de la aplicación de ejemplo](/docs/sample-app#embedded-laravel-gallery)
-expone un servidor MCP de Laravel en `/mcp/workflows`. La página
-[Interfaz MCP de workflows](/docs/mcp-workflows) define el endpoint, las
-herramientas, los workflows seguros para pruebas de humo y la estructura del informe.
+Para trabajo local, `dw server:start-dev` ejecuta el Server nativo con SQLite integrado en `127.0.0.1:8080`. No necesita Docker ni una instalación aparte, crea el namespace predeterminado y solo acepta direcciones de loopback, así que un agente puede iniciarlo y descartarlo con seguridad. Los workers SDK de la aplicación se ejecutan por separado.
 
-El servidor MCP ofrece operaciones estructuradas de workflow al agente, sin
-extraer información de la interfaz gráfica:
+Para trabajar con un Server desplegado, guárdalo como entorno de `dw` y da al agente un token con el rol más limitado que sirva: `viewer` para inspeccionar, `operator` para iniciar y dirigir workflows. Después confirma la conexión:
 
-| Herramienta | Referencia estable |
-| --- | --- |
-| `list_workflows` | Descubre claves de workflow configuradas, requisitos de credenciales, valores de estado y ejecuciones recientes. |
-| `start_workflow` | Inicia un workflow v2 configurado y recibe `workflow_id`, `run_id`, estado, clave de negocio y resultado del comando. |
-| `get_workflow_result` | Sondea la ejecución actual o seleccionada para obtener estado, salida, metadatos de visibilidad y resumen del último fallo. |
-| `get_workflow_history` | Obtiene un tramo final acotado de eventos tipados de historial v2 y fallos duraderos recientes. |
-
-Usa `simple` o `elapsed` como pruebas de humo sin credenciales. Usa workflows
-con credenciales externas solo cuando el entorno local contenga las claves necesarias.
-
-Cuando un agente modifique workflows repetitivos de IA o entrada humana,
-dirígelo a señales o actualizaciones para la entrada y a
-[Workflow Streams](/docs/polyglot/workflow-streams/) para la salida duradera,
-mediante la API pública del SDK elegido.
-
-## Contratos de comandos y diagnósticos {#command-and-diagnostic-contracts}
-
-Los agentes deben preferir interfaces legibles por máquina frente a capturas o prosa:
-
-- El [Ciclo operativo de agentes](/docs/agent-operating-loop) convierte la
-  documentación v2, el endpoint MCP, la salida JSON de `dw`, la exportación de
-  historial de Waterline y las referencias de SDK en un proceso repetible de
-  descubrir, cambiar, ejecutar y diagnosticar.
-- El [Contrato de herramientas para agentes](/docs/agent-tooling-contract)
-  define cómo se alinean herramientas MCP, JSON del CLI, diagnósticos de Server,
-  exportaciones de Waterline y fixtures de SDK como una interfaz operable por máquinas.
-- Los comandos `dw` exponen códigos de salida estables para automatización.
-  Consulta la [Referencia del CLI](/docs/polyglot/cli#exit-codes).
-- [Capacidades de clientes y workers](/docs/polyglot/cli-python-parity/)
-  compara ciclo de vida, mensajes, programaciones, visibilidad y ejecución de
-  workers entre `dw` y los tres SDK oficiales, con evidencia compartida de
-  solicitudes donde existe.
-- La [interfaz de ejecución externa](/docs/polyglot/external-execution)
-  publica el límite de tareas con semántica de actividad, requisitos de
-  transporte, resultados del puente y rutas de sobres de entrada y resultado
-  mediante `/api/cluster/info`.
-- Los comandos de salud, información, namespaces, workflows, programaciones,
-  workers y colas de tareas de Server son las referencias adecuadas para
-  comprobaciones desde el terminal.
-- La exportación de historial de Waterline es la fuente para reproducir y
-  diagnosticar fallos. Incluye eventos tipados de historial, metadatos de fuentes
-  de proyección, comprobaciones de integridad, contexto de ejecución seleccionada,
-  esperas, temporizadores, linaje y últimos fallos duraderos.
-- Los tipos y firmas de métodos del SDK Python están en la
-  [Referencia de la API de Python](https://python.durable-workflow.com/) generada.
-
-Cuando un agente deba explicar un workflow atascado, recoge primero estos hechos:
-
-1. `workflow_id` y `run_id`.
-2. Estado actual de la ejecución y resumen del último fallo.
-3. Eventos tipados de historial recientes.
-4. Esperas abiertas, temporizadores y tareas pendientes.
-5. Salud de workers y colas de tareas.
-6. Versión pertinente de la documentación: `2.0` para el producto actual y
-   `1.x` solo para mantenimiento heredado.
-
-Este conjunto permite distinguir un fallo duradero del workflow de un fallo
-del runtime del worker, una credencial externa ausente, una caída de la cola o
-una acción de operador pendiente de aprobación.
-
-## Estructura del prompt {#prompt-shape}
-
-Da a los agentes de programación restricciones y referencias explícitas:
-
-```text
-Use Durable Workflow docs from https://durable-workflow.com/llms-full-2.0.txt.
-Use the sample app MCP endpoint at /mcp/workflows for workflow discovery,
-start, result, and history. Prefer dw JSON/exit-code contracts and Waterline
-history exports over screenshots. For external handlers or bridge adapters,
-read worker_protocol.external_execution_surface_contract from /api/cluster/info
-and preserve the external task input/result envelopes. Use Durable Workflow
-2.0 APIs unless I explicitly ask for legacy 1.x maintenance.
+```bash
+dw doctor --output=json
+dw server:info --output=json
 ```
 
-El objetivo es sencillo: las personas aprenden el principio de workflow,
-actividad y reproducción, y las herramientas operan mediante contratos
-documentados en lugar de deducir el comportamiento del producto.
+`dw doctor` informa de la conexión resuelta, la autenticación y la compatibilidad entre cliente y Server como campos con nombre, para que el agente distinga un problema de configuración de un problema del workflow antes de cambiar nada.
+
+## Interfaces de operación {#operating-surfaces}
+
+Los agentes deben preferir estas interfaces a capturas de pantalla o texto:
+
+- **API HTTP del Server.** `GET /api/cluster/info` publica la versión del Server, los manifiestos de protocolo, las capacidades y el contrato de ejecución externa. La [referencia de la API HTTP del Server](/docs/polyglot/server-api-reference/) cubre las rutas del plano de control.
+- **CLI `dw`.** Todos los comandos aceptan `--output=json` y devuelven [códigos de salida estables](/docs/polyglot/cli#exit-codes). La [referencia del CLI](/docs/polyglot/cli-reference/) los enumera.
+- **Clientes SDK.** Los SDK de Go, PHP, Python y Rust comparten los contratos del plano de control y de workers. [Capacidades de clientes y workers](/docs/polyglot/cli-python-parity/) muestra dónde difieren sus funciones.
+- **Waterline.** El Server puede servir Waterline, la interfaz de operación. El detalle de la ejecución seleccionada y la exportación del historial contienen eventos de historial tipados, esperas, temporizadores, linaje, comprobaciones de integridad y fallos duraderos. Úsalo como evidencia, no como API de modificación.
+- **Esquemas de protocolo.** El [catálogo de especificaciones de protocolo](/docs/platform-protocol-specs/) publica los esquemas JSON de estas interfaces.
+
+Cuando un agente edite código de workflow, indícale que use señales o actualizaciones para la entrada repetida de personas o IA y [Workflow Streams](/docs/polyglot/workflow-streams/) para la salida duradera, mediante la API pública del SDK elegido.
+
+El [ciclo de operación para agentes](/docs/agent-operating-loop) convierte estas interfaces en un procedimiento repetible para descubrir, cambiar, ejecutar, diagnosticar y reparar. El [contrato de herramientas para agentes](/docs/agent-tooling-contract) define cómo encajan.
+
+## Datos que hay que reunir {#facts-to-collect}
+
+Cuando un agente deba explicar un workflow bloqueado, primero reúne estos datos:
+
+1. `workflow_id` y `run_id`
+2. estado actual de la ejecución y resumen del último fallo
+3. eventos recientes del historial tipado
+4. esperas, temporizadores y tareas pendientes
+5. salud de los workers y de las colas de tareas
+6. la versión del Server y la versión de la documentación, con `2.0` para el trabajo actual del producto
+
+`dw debug workflow <workflow-id> --output=json` reúne la mayoría en una sola llamada. Con esos datos basta para distinguir un error del workflow de un worker no disponible, una credencial que falta, una caída de la cola de tareas, un cliente incompatible o una acción pendiente de un operador.
+
+## Forma del prompt {#prompt-shape}
+
+Da a los agentes de programación restricciones e identificadores explícitos:
+
+```text
+Use Durable Workflow docs from https://durable-workflow.com/llms-full.txt.
+Work against the Durable Workflow Server configured in dw (run `dw doctor
+--output=json` first), or start a local one with `dw server:start-dev`.
+Use dw commands with --output=json, the Server HTTP API, and the SDK's
+public client for discovery, starts, results, history, and repair.
+Diagnose with `dw debug workflow` before repairing, and re-check status and
+history afterwards. Never scrape Waterline or parse terminal tables.
+```
+
+El objetivo es sencillo: las personas aprenden la invariante de workflow, actividad y reproducción, y las herramientas operan el Server mediante contratos documentados en lugar de comportamiento deducido.

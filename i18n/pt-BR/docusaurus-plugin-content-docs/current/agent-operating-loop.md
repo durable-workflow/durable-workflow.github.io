@@ -1,190 +1,126 @@
 ---
 sidebar_position: 9.1
-title: Ciclo operacional do agente
-description: Ofereça aos agentes de IA um processo v2 estável para descobrir, alterar, executar, diagnosticar e reparar aplicações Durable Workflow.
+title: Ciclo de operação de agentes
+description: Um roteiro para agentes de IA descobrirem, alterarem, executarem, diagnosticarem e repararem workflows em um Durable Workflow Server.
 tags:
   - ai
   - agents
-  - mcp
   - operations
 keywords:
-  - ciclo do agente durable workflow
-  - depuração de workflows com ia
-  - workflows mcp
-  - exportação do histórico waterline
-  - saída json dw
+  - ciclo de agentes do durable workflow
+  - depuração de workflows com IA
+  - exportação de histórico do waterline
+  - saída JSON do dw
 ---
 
-# Ciclo operacional do agente {#agent-operating-loop}
+# Ciclo de operação de agentes {#agent-operating-loop}
 
-O Durable Workflow v2 é mais fácil de usar por agentes quando cada etapa
-tem uma referência estável. O ciclo abaixo começa com a mesma invariante
-ensinada a uma pessoa e depois usa contratos legíveis por máquina para
-descoberta, execução, diagnóstico e reparo.
+Fica mais fácil para agentes operarem o Durable Workflow quando cada etapa tem um identificador estável no Server. O ciclo abaixo começa com a mesma invariante que uma pessoa aprende e depois usa contratos legíveis por máquina para descoberta, execução, diagnóstico e reparo.
 
-## 1. Use a linha correta da documentação {#1-use-the-right-docs-line}
+## 1. Use a linha de documentação certa {#1-use-the-right-docs-line}
 
-Para trabalhar na versão estável 2.0, use o pacote canônico. Ele acompanha
-o mesmo caminho padrão Docs sem versão que os leitores acessam no site público:
+Para o trabalho estável com 2.0, use o pacote canônico. Ele acompanha o mesmo caminho padrão sem versão que os leitores acessam pelo site público:
 
 ```text
 https://durable-workflow.com/llms-full.txt
 ```
 
-Use o pacote específico da versão 2.0 quando a própria URL precisar
-identificar a linha principal atual:
+Use o pacote específico de 2.0 quando a própria URL precisar nomear a versão principal atual:
 
 ```text
 https://durable-workflow.com/llms-full-2.0.txt
 ```
 
-Use a versão 1.x explicitamente fixada quando a própria URL precisar
-identificar essa linha principal estável:
+Use a fixação explícita 1.x apenas ao manter uma aplicação 1.x:
 
 ```text
 https://durable-workflow.com/llms-full-1.x.txt
 ```
 
-## 2. Descubra a interface local de workflows {#2-discover-the-local-workflow-surface}
+## 2. Descubra o Server {#2-discover-the-local-workflow-surface}
 
-Comece pelo endpoint MCP do aplicativo de exemplo quando estiver disponível:
-
-```text
-/mcp/workflows
-```
-
-Consulte [Interface MCP para workflows](./mcp-workflows.md) para conhecer o
-contrato de referência das ferramentas, as chaves de workflows seguros para
-verificações básicas e o formato dos relatórios do agente.
-
-Chame `list_workflows` primeiro. A resposta informa quais workflows são
-expostos, de quais credenciais precisam, quais argumentos aceitam e quais
-execuções recentes já existem. Use `simple` ou `elapsed` para verificações
-básicas sem credenciais antes de usar exemplos que exigem chaves de APIs externas.
-
-Se MCP estiver indisponível, use os contratos da CLI e do servidor:
+Conecte-se primeiro a um Server. Para trabalho local, `dw server:start-dev` executa um em `127.0.0.1:8080` sem outra configuração. Depois leia o que ele oferece:
 
 ```bash
+dw doctor --output=json
 dw server:info --output=json
 dw workflow:list --output=json
 dw task-queue:list --output=json
 ```
 
-Esses comandos fornecem versões de protocolo, contexto de namespace,
-visibilidade de workflows e saúde das filas de tarefas sem extrair dados da interface visual.
+Esses comandos retornam a versão do Server, os manifestos de protocolo e capacidades, o contexto de namespace, a visibilidade dos workflows e a saúde das filas de tarefas. `GET /api/cluster/info` retorna os mesmos fatos por HTTP. Consulte o [índice de capacidades](./capabilities.md) do SDK em uso antes de depender de um recurso.
 
 ## 3. Faça a menor alteração {#3-make-the-smallest-change}
 
-Ao editar código de workflow, preserve o limite durável:
+Ao editar código de workflow, preserve a fronteira durável:
 
-- mantenha decisões de orquestração nos métodos de workflow
+- mantenha as decisões de orquestração no código do workflow
 - coloque E/S, aleatoriedade, chamadas de rede e credenciais externas em atividades
-- use sinais, atualizações, consultas, temporizadores e fluxos de mensagens
-  em vez de tabelas ou jobs de fila improvisados
-- mantenha entradas humanas ou de IA repetidas em sinais ou atualizações, e a
-  saída durável em [Workflow Streams](./polyglot/workflow-streams.md)
+- use sinais, atualizações, consultas, temporizadores e fluxos de mensagens em vez de tabelas improvisadas ou jobs de fila
+- mantenha entradas repetidas de pessoas ou de IA em sinais ou atualizações, e saídas duráveis em [Workflow Streams](./polyglot/workflow-streams.md)
 
-Esse limite importa mais que a interface da linguagem. Classes PHP de workflow,
-`dw`, o SDK Python e workers externos devem descrever as mesmas operações
-do plano de controle.
+Essa fronteira importa mais que a linguagem. Os SDKs de Go, PHP, Python e Rust, o `dw` e os workers externos descrevem as mesmas operações do plano de controle.
 
-Quando não for preciso editar código-fonte, a etapa de "alteração" pode ser
-uma escolha operacional explícita: selecionar a chave de workflow exposta,
-fornecer uma `business_key` estável, escolher
-`duplicate_start_policy=return_existing_active` para verificações básicas
-idempotentes ou enviar a entrada documentada de sinal/atualização recomendada
-por `diagnose_workflow`.
+Quando nenhuma edição de código é necessária, a etapa "alterar" pode ser uma escolha operacional explícita: escolher o tipo de workflow e a fila de tarefas, dar ao início um `--workflow-id` estável para que uma nova tentativa não inicie uma segunda execução, ou enviar com um `--request-id` a entrada de sinal ou atualização que o workflow aguarda.
 
-## 4. Execute por referências estruturadas {#4-run-through-structured-handles}
+## 4. Execute por identificadores estruturados {#4-run-through-structured-handles}
 
-Use a referência mais específica disponível para a tarefa:
+Use o identificador mais específico disponível:
 
-| Tarefa | Referência preferencial |
+| Tarefa | Identificador preferido |
 | --- | --- |
-| Iniciar um workflow de exemplo local | `start_workflow` por `/mcp/workflows` |
-| Reparar um workflow de exemplo local | `diagnose_workflow`, seguido de `repair_workflow` somente quando a remediação permitir |
-| Iniciar ou enviar comandos a um workflow no servidor | `dw workflow:start`, `dw workflow:signal`, `dw workflow:update` ou equivalentes nos SDKs |
+| Iniciar ou comandar um workflow | `dw workflow:start`, `dw workflow:signal`, `dw workflow:update` ou o cliente do SDK |
+| Aguardar um resultado | `dw workflow:describe <id> --output=json`, `dw workflow:update --wait=completed` ou o handle do SDK |
 | Verificar compatibilidade | `dw server:info --output=json` e `/api/cluster/info` |
-| Inspecionar a saúde da fila | `dw task-queue:describe <queue> --output=json` |
-| Comparar interfaces de clientes e workers | [Capacidades de clientes e workers](./polyglot/cli-python-parity.md) |
-| Implementar um worker em outra linguagem que não PHP | [Protocolo de workers](./polyglot/worker-protocol.md) |
+| Inspecionar a saúde de uma fila | `dw task-queue:describe <queue> --output=json` |
+| Comparar interfaces de cliente e worker | [Capacidades de clientes e workers](./polyglot/cli-python-parity.md) |
+| Implementar um worker em outra linguagem | [Protocolo de workers](./polyglot/worker-protocol.md) |
 | Implementar um handler externo | [Interface de execução externa](./polyglot/external-execution.md) |
 
-Prefira saídas JSON ou JSONL para os ciclos de agentes. Tabelas de terminal são para pessoas.
+Prefira saídas JSON ou JSONL em ciclos de agentes. Tabelas de terminal são para pessoas.
 
 ## 5. Diagnostique antes de reparar {#5-diagnose-before-repairing}
 
-Reúna fatos antes de alterar código ou reenviar comandos:
+Colete fatos antes de alterar código ou repetir comandos:
 
 ```bash
 dw doctor --output=json
-dw server:info --output=json
 dw debug workflow <workflow-id> --output=json
 dw workflow:history <workflow-id> <run-id> --output=json
+dw task-queue:describe <queue> --output=json
 ```
 
-Na interface MCP do aplicativo de exemplo, chame:
+`dw debug workflow` coleta em uma chamada o estado de execução, as tarefas de workflow e de atividade pendentes, o acúmulo e os pollers da fila de tarefas, as falhas recentes e os metadados de compatibilidade. Se o Waterline estiver ativado no Server, a exportação do histórico da execução selecionada acrescenta esperas, temporizadores, linhagem, metadados da fonte de projeção e verificações de integridade.
 
-```json
-{"tool": "diagnose_workflow", "arguments": {"workflow_id": "<workflow_id>"}}
+Com esses fatos, um agente diferencia um bug do workflow de um worker indisponível, uma credencial ausente, uma queda da fila de tarefas, um cliente incompatível ou uma ação pendente de um operador. Repare apenas quando os fatos apontarem para estado de tarefas travado, e não para o código ou para uma entrada ausente:
+
+```bash
+dw workflow:repair <workflow-id> --output=json
 ```
 
-Leia `root_cause.category`, `remediation.classification` e
-`remediation.automatic_repair.allowed`. Chame `repair_workflow` somente
-quando o último campo for verdadeiro:
+## 6. Relate com contratos {#6-report-with-contracts}
 
-```json
-{"tool": "repair_workflow", "arguments": {"workflow_id": "<workflow_id>"}}
-```
+Os relatórios de agentes devem citar fatos estáveis, não capturas de tela:
 
-Se o Waterline estiver disponível, exporte o histórico da execução selecionada.
-A exportação inclui eventos tipados do histórico, contexto da execução
-selecionada, esperas, temporizadores, linhagem, metadados da origem das
-projeções, verificações de integridade e falhas duráveis. Esses fatos permitem
-distinguir um bug no workflow de um worker indisponível, uma credencial
-ausente, uma fila indisponível, um cliente incompatível ou uma ação pendente do operador.
-
-## 6. Relate usando contratos {#6-report-with-contracts}
-
-Os relatórios dos agentes devem citar fatos estáveis, não capturas de tela:
-
-- versão da documentação e pacote para LLM usado
-- ID do workflow, ID da execução, namespace e fila de tarefas
-- comando ou ferramenta MCP chamado
+- versão da documentação e pacote LLM usado
+- versão do Server segundo `server:info` ou `/api/cluster/info`
+- id do workflow, id da execução, namespace e fila de tarefas
+- comando ou método do SDK chamado
 - status JSON, código de saída ou motivo de falha nomeado
-- `root_cause.category`, `remediation.classification` e se o reparo
-  foi permitido ou recusado
-- eventos tipados recentes do histórico e a falha durável mais recente
-- compatibilidade ou versão de protocolo obtida de `server:info` ou `/api/cluster/info`
+- se um reparo foi solicitado e qual foi o resultado
+- eventos recentes do histórico tipado e a última falha durável
 
-Esse formato de relatório é portátil entre aplicativos de exemplo locais,
-implantações do servidor independente, workers Python e futuros SDKs clientes.
+Esse formato de relatório é o mesmo para um Server de desenvolvimento local e para uma implantação de produção, seja qual for o SDK dos workers.
 
-## 7. Comprovação com artefatos publicados {#7-published-proof}
+## 7. Verifique a alteração {#7-published-proof}
 
-A estrutura de testes de conformidade do aplicativo de exemplo comprova o
-ciclo do agente com artefatos publicados. Sua partição MCP executa:
-
-1. descobrir: JSON-RPC `tools/list` e `list_workflows`
-2. alterar: escolher o workflow `simple`, sem credenciais, com uma
-   `business_key` explícita
-3. executar: `start_workflow`
-4. diagnosticar: `diagnose_workflow` com objetos de causa raiz e remediação
-5. reparar: `repair_workflow` como mutação estruturada segura ou recusa
-6. verificar: `get_workflow_result`, `diagnose_workflow` e
-   `get_workflow_history`
-
-A comprovação registra códigos de status das ferramentas, ID do workflow,
-status de conclusão, ID do esquema de causa raiz, ID do esquema de remediação,
-ID do esquema de mutação segura e evidências limitadas de histórico nos
-metadados de conformidade.
+Depois de uma alteração ou reparo, execute de novo a descoberta e os identificadores de execução. Confirme que o status e o histórico da execução avançaram como esperado, que workers e filas de tarefas estão saudáveis e que a falha diagnosticada sumiu ou mudou como previsto. Relate o que foi verificado, não só o que foi tentado.
 
 ## Páginas relacionadas {#related-pages}
 
 - [Desenvolvimento assistido por IA](./ai-assisted-development.md)
 - [Contrato de ferramentas para agentes](./agent-tooling-contract.md)
-- [Interface MCP para workflows](./mcp-workflows.md)
-- [Aplicativo de exemplo](./sample-app.md)
+- [Server independente](./polyglot/server.md)
 - [Referência de comandos da CLI](./polyglot/cli-reference.md)
 - [Protocolo de workers](./polyglot/worker-protocol.md)
 - [Interface de execução externa](./polyglot/external-execution.md)
