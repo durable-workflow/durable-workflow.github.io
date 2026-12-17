@@ -118,8 +118,9 @@ worker se registra.
   ejecución continuada empieza sin ninguno.
 - Una actividad dentro de un ámbito no puede usar `Abandon`. Las esperas de
   señal y de condición se unen a un ámbito en Native 3.63.0 y posteriores con Go
-  1.14.0. Los SDK de PHP, Python y Rust siguen rechazándolas en el código del
-  workflow antes de enviar nada, así que inicia esas esperas fuera del ámbito.
+  1.14.0, y las esperas de condición lo hacen con Python 2.51.0, que no tiene
+  una espera de señal propia. Los SDK de PHP y Rust siguen rechazándolas en el
+  código del workflow antes de enviar nada, así que inicia esas esperas fuera del ámbito.
   Go 1.13.0 también ejecuta actividades locales en un ámbito, por la ruta
   preparada de Native. Cada SDK documenta su propia compatibilidad.
 - En Go, un manejador de actualizaciones puede cancelar el ámbito en el que
@@ -136,9 +137,9 @@ Server.
 Cada SDK documenta sus propios límites. En Go, los miembros de un ámbito se
 ejecutan de uno en uno, y `Parallel`, `All` y `Select` se rechazan dentro de un
 ámbito. En Python, una selección dentro de un ámbito empareja una actividad con
-un temporizador, o un workflow hijo con una espera de señal o de condición
-creada antes de abrir el ámbito, y el handle de un miembro de la selección no
-recibe la cancelación. Consulta la [guía de Go](/docs/polyglot/go#cancellation-scopes),
+un temporizador, o un workflow hijo con una espera de condición. Antes de
+Native 3.63.0, esa espera debe crearse antes de abrir el ámbito, y el handle de
+un miembro de la selección no recibe la cancelación. Consulta la [guía de Go](/docs/polyglot/go#cancellation-scopes),
 los sitios de los SDK de [PHP](https://php.durable-workflow.com/),
 [Python](https://python.durable-workflow.com/) y
 [Rust](https://rust.durable-workflow.com/), y el README de cada SDK.

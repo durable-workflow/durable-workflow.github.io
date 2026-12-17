@@ -66,7 +66,8 @@ PHP と Python の SDK の Saga 補償は自動的に保護の中で実行され
 - スコープはネストできます。スコープをキャンセルすると、シールドされていない内側のスコープにも届きます。シールドされたスコープには、親のキャンセルも実行のキャンセルも届かないため、そのメンバーは完了まで実行されます。
 - 実行のキャンセルは、引き続きシールドされていないすべてのスコープに届きます。実行のキャンセルが要求された後は、新しいスコープは開きません。スコープは一つの実行に属し、continue-as-new による後続実行はスコープのない状態で始まります。
 - スコープ内のアクティビティは `Abandon` を使えません。シグナル待機と条件待機は、Go 1.14.0 の Native
-  3.63.0 以降でスコープに参加します。PHP、Python、Rust SDK は引き続き、
+  3.63.0 以降でスコープに参加し、条件待機は Python 2.51.0 でも参加します（Python
+  には独立したシグナル待機がありません）。PHP、Rust SDK は引き続き、
   何かを送信する前にワークフローコード内でこれらを拒否するため、
   これらの待機はスコープの外で開始してください。Go 1.13.0 は、Native
   の準備済みパスでローカルアクティビティもスコープ内で実行します。対応状況は各 SDK
@@ -75,7 +76,7 @@ PHP と Python の SDK の Saga 補償は自動的に保護の中で実行され
 
 この機能を持たない Server に対してスコープを開くと、`cancellation_scope_execution_not_supported` で失敗し、何も記録されません。Go、Python、Rust はそのエラーをワークフローコードに返します。PHP は代わりにワークフロータスクを失敗させるため、Server をアップグレードすると実行は続行します。
 
-制限は SDK ごとに文書化されています。Go では、スコープのメンバーは一度に一つずつ実行され、スコープ内では `Parallel`、`All`、`Select` が拒否されます。Python では、スコープ内の選択は、アクティビティとタイマー、または子ワークフローとスコープを開く前に行ったシグナル待機か条件待機を組み合わせます。また、選択のメンバーのハンドルはキャンセルを受け取りません。[Go ガイド](/docs/polyglot/go#cancellation-scopes)、[PHP](https://php.durable-workflow.com/)、[Python](https://python.durable-workflow.com/)、[Rust](https://rust.durable-workflow.com/) の SDK サイト、各 SDK の README を参照してください。
+制限は SDK ごとに文書化されています。Go では、スコープのメンバーは一度に一つずつ実行され、スコープ内では `Parallel`、`All`、`Select` が拒否されます。Python では、スコープ内の選択は、アクティビティとタイマー、または子ワークフローと条件待機を組み合わせます。Native 3.63.0 より前では、その待機はスコープを開く前に行う必要があり、また、選択のメンバーのハンドルはキャンセルを受け取りません。[Go ガイド](/docs/polyglot/go#cancellation-scopes)、[PHP](https://php.durable-workflow.com/)、[Python](https://python.durable-workflow.com/)、[Rust](https://rust.durable-workflow.com/) の SDK サイト、各 SDK の README を参照してください。
 
 ## カスケードを検査する {#inspect-the-cascade}
 
