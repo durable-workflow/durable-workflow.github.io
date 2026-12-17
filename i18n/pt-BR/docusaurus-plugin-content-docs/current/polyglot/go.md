@@ -58,7 +58,7 @@ separados têm versões próprias:
 
 | Módulo | Mais recente | Conteúdo |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.10.0` | Inicia um servidor de desenvolvimento isolado para testes. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.11.0` | Inicia um servidor de desenvolvimento isolado para testes. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Um chaveiro XChaCha20-Poly1305 para `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapta um meter do OpenTelemetry para `metrics.Recorder` e cria spans de tarefas e tentativas. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | O analisador vet `workflowcheck` para código de workflow inseguro no replay. |
@@ -82,7 +82,7 @@ Instale a versão publicada no seu módulo Go:
 
 Você precisa do Go 1.26 ou 1.27, do `curl` e do
 [CLI do Durable Workflow](./cli.mdx), que fornece o servidor de
-desenvolvimento. Use o CLI 2.24.0 neste exemplo. Inicie
+desenvolvimento. Use o CLI 2.25.0 neste exemplo. Inicie
 o servidor em um terminal com um arquivo de token privado:
 
 ```sh
@@ -595,7 +595,7 @@ Um `client.WorkflowSummary` tem `WorkflowID`, `RunID`, `WorkflowType`,
 `StartedAt` e `ClosedAt`. `sdk.ListRuns(ctx, workflowID, options)` e
 `sdk.Runs` listam as execuções de um workflow, incluindo as que ele continuou
 como novas, das mais antigas para as mais recentes ou com `NewestFirst`. O
-Native Server 3.60.1 recusa uma página inteira da lista que conteria uma
+Native Server 3.61.0 recusa uma página inteira da lista que conteria uma
 execução fixada a um build de worker, com um `*client.Error` cujo `Code` é
 `unqualified_build_visibility`
 ([server#1791](https://github.com/durable-workflow/server/issues/1791));
@@ -1398,10 +1398,10 @@ registrado até aquele ponto. Dê a cada teste paralelo o seu próprio `Registry
 
 ## Teste com um servidor de desenvolvimento {#testing}
 
-O módulo `workflowtest` (`v1.10.0`) inicia, para cada teste, um servidor de
+O módulo `workflowtest` (`v1.11.0`) inicia, para cada teste, um servidor de
 desenvolvimento `dw` isolado, com uma porta de loopback livre, seus próprios
-dados SQLite e um token novo. No primeiro uso, ele baixa e verifica a CLI 2.24.0
-fixada, cujo servidor incorpora o Native Server 3.60.1:
+dados SQLite e um token novo. No primeiro uso, ele baixa e verifica a CLI 2.25.0
+fixada, cujo servidor incorpora o Native Server 3.61.0:
 
 ```go
 server := workflowtest.StartDevServer(t)

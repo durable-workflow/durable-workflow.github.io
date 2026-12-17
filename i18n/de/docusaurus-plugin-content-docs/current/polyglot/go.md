@@ -59,7 +59,7 @@ Module haben eigene Versionen:
 
 | Modul | Neueste Version | Inhalt |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.10.0` | Startet für Tests einen isolierten Entwicklungsserver. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.11.0` | Startet für Tests einen isolierten Entwicklungsserver. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Ein XChaCha20-Poly1305-Schlüsselring für `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Passt einen OpenTelemetry-Meter an `metrics.Recorder` an und erzeugt Spans für Tasks und Versuche. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Der Vet-Analyzer `workflowcheck` für nicht Replay-sicheren Workflow-Code. |
@@ -83,7 +83,7 @@ Installieren Sie das veröffentlichte Release in Ihrem Go-Modul:
 
 Sie benötigen Go 1.26 oder 1.27, `curl` und die
 [Durable Workflow CLI](./cli.mdx), die den Entwicklungsserver bereitstellt. Verwenden Sie für dieses Beispiel
-CLI 2.24.0. Starten Sie den Server in einem Terminal mit einer privaten Token-Datei:
+CLI 2.25.0. Starten Sie den Server in einem Terminal mit einer privaten Token-Datei:
 
 ```sh
 workdir=$(mktemp -d)
@@ -605,7 +605,7 @@ Eine `client.WorkflowSummary` enthält `WorkflowID`, `RunID`, `WorkflowType`,
 `StartedAt` und `ClosedAt`. `sdk.ListRuns(ctx, workflowID, options)` und
 `sdk.Runs` listen die Ausführungen eines Workflows auf, einschließlich der mit
 Continue-as-new fortgesetzten, die älteste zuerst oder mit `NewestFirst`.
-Native Server 3.60.1 lehnt eine ganze Listenseite, die eine an einen
+Native Server 3.61.0 lehnt eine ganze Listenseite, die eine an einen
 Worker-Build gebundene Ausführung enthalten würde, mit einem `*client.Error`
 ab, dessen `Code` `unqualified_build_visibility` lautet
 ([server#1791](https://github.com/durable-workflow/server/issues/1791));
@@ -1433,10 +1433,10 @@ eigene `Registry`.
 
 ## Mit einem Entwicklungsserver testen {#testing}
 
-Das Modul `workflowtest` (`v1.10.0`) startet für jeden Test einen isolierten
+Das Modul `workflowtest` (`v1.11.0`) startet für jeden Test einen isolierten
 `dw`-Entwicklungsserver mit einem freien Loopback-Port, eigenen SQLite-Daten
 und einem neuen Token. Beim ersten Einsatz lädt es die fest vorgegebene
-CLI 2.24.0 herunter und prüft sie; deren Server enthält Native Server 3.60.1:
+CLI 2.25.0 herunter und prüft sie; deren Server enthält Native Server 3.61.0:
 
 ```go
 server := workflowtest.StartDevServer(t)
