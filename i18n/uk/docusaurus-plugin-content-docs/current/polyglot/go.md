@@ -58,7 +58,7 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 
 | Модуль | Остання версія | Вміст |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.17.0` | Запускає ізольований сервер розробки для тестів. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.17.1` | Запускає ізольований сервер розробки для тестів. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Keyring XChaCha20-Poly1305 для `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Адаптує meter OpenTelemetry до `metrics.Recorder` і створює spans завдань і спроб. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Аналізатор vet `workflowcheck` для небезпечного для replay коду workflow. |
@@ -82,7 +82,7 @@ Payload використовують спільний формат Avro `Value`,
 
 Вам потрібні Go 1.26 або 1.27, `curl` і
 [Durable Workflow CLI](./cli.mdx), який надає сервер розробки. Для цього
-прикладу використовуйте CLI 2.27.0. В одному терміналі запустіть сервер
+прикладу використовуйте CLI 2.27.1. В одному терміналі запустіть сервер
 із приватним файлом токена:
 
 ```sh
@@ -1698,10 +1698,10 @@ timers. Фейк локальної activity виконується один р�
 
 ## Тестування із сервером розробки {#testing}
 
-Модуль `workflowtest` (`v1.17.0`) запускає для кожного тесту ізольований
+Модуль `workflowtest` (`v1.17.1`) запускає для кожного тесту ізольований
 сервер розробки `dw` з вільним loopback-портом, власними даними SQLite
 і новим токеном. Під час першого використання він завантажує й перевіряє
-зафіксований CLI 2.27.0, сервер якого містить Native Server 3.63.0:
+зафіксований CLI 2.27.1, сервер якого містить Native Server 3.63.2:
 
 ```go
 server := workflowtest.StartDevServer(t)
