@@ -120,17 +120,18 @@ cette capacité lors de l'enregistrement du worker.
   issue d'un continue-as-new démarre sans aucune portée.
 - Une activité dans une portée ne peut pas utiliser `Abandon`. Avec Native
   3.63.0 et versions ultérieures, les attentes de signal et de condition
-  rejoignent une portée dans Go 1.14.0, Python 2.51.0 et Rust 6.4.0. Python n'a
-  pas d'attente de signal distincte, donc seules ses attentes de condition la
-  rejoignent. Le SDK PHP les refuse toujours dans le code du workflow avant tout
-  envoi ; démarrez donc ces attentes en dehors de la portée. Go 1.13.0 exécute
-  aussi les activités locales dans une portée, via le chemin préparé de Native.
-  Chaque SDK documente sa propre prise en charge.
+  rejoignent une portée dans Go 1.14.0, PHP 3.60.0, Python 2.51.0 et Rust
+  6.4.0. PHP et Python n'ont pas d'attente de signal distincte, donc seules
+  leurs attentes de condition la rejoignent. Les workflows PHP attendent les
+  signaux au moyen de conditions sur `signals()`. Go 1.13.0 exécute aussi les
+  activités locales dans une portée, via le chemin préparé de Native. Chaque
+  SDK documente sa propre prise en charge.
 - Un gestionnaire de mise à jour peut annuler la portée dans laquelle le
   workflow attend : en Go avec `workflow.CurrentCancellationScope(ctx).Cancel`,
-  et en Rust 6.3.0 et versions ultérieures avec
-  `QueryContext::request_scope_cancellation`. Les gestionnaires de mise à jour
-  PHP et Python ne peuvent pas encore annuler une portée.
+  en PHP 3.59.0 et versions ultérieures avec
+  `QueryContext::requestScopeCancellation()`, et en Rust 6.3.0 et versions
+  ultérieures avec `QueryContext::request_scope_cancellation`. Les
+  gestionnaires de mise à jour Python ne peuvent pas encore annuler une portée.
 
 Face à un Server sans cette capacité, l'ouverture d'une portée échoue avec
 `cancellation_scope_execution_not_supported` et rien n'est enregistré. Go,
