@@ -19,12 +19,12 @@ Lokale Aktivitäten, Worker-Sitzungen und Sticky Execution folgen derselben Port
 
 | SDK-Worker | Lokale Aktivitäten | Worker-Sitzungen | Sticky Execution |
 | --- | --- | --- | --- |
-| Go | Seit 1.10.0 mit `worker.Config.LocalActivities` | Nicht unterstützt | Seit 1.13.0 mit `worker.Config.StickyExecution` |
+| Go | Seit 1.10.0 mit `worker.Config.LocalActivities` | Seit 1.14.0 mit `worker.Config.WorkerSessions` | Seit 1.13.0 mit `worker.Config.StickyExecution` |
 | PHP | Unterstützt | Unterstützt | Unterstützt |
 | Python | Seit 2.2.0 | Seit 2.3.0 | Seit 2.5.0 mit `sticky_cache_capacity` größer als null |
 | Rust | Seit 3.1.0 mit `Worker::local_activities(true)` | Seit 3.2.0 mit `Worker::worker_sessions(true)` | Seit 3.4.0 mit `Worker::sticky_cache(...)` |
 
-Worker melden nur implementierte und im Profil aktivierte Fähigkeiten. Rust benötigt für lokale Aktivitäten, Sitzungen und Sticky Execution eine ausdrückliche Aktivierung, Go und Python für Sticky Execution. Ältere SDKs lehnen nicht implementierte Fähigkeiten ab. Gewöhnliche Workflows und Queue-Aktivitäten verwenden ohne diese Optimierungen vollständiges Replay dauerhafter Historie.
+Worker melden nur implementierte und im Profil aktivierte Fähigkeiten. Rust benötigt für lokale Aktivitäten, Sitzungen und Sticky Execution eine ausdrückliche Aktivierung, Go für Sitzungen sowie Go und Python für Sticky Execution. Ältere SDKs lehnen nicht implementierte Fähigkeiten ab. Gewöhnliche Workflows und Queue-Aktivitäten verwenden ohne diese Optimierungen vollständiges Replay dauerhafter Historie.
 
 ## Aufzeichnung lokaler Aktivitäten {#local-activity-recording}
 
@@ -42,7 +42,7 @@ Go führt jeden Versuch im Worker-Prozess aus und erneuert währenddessen das Le
 
 ## Lebenszyklus einer Worker-Sitzung {#worker-session-lifecycle}
 
-Die PHP-, Python- und Rust-SDKs bieten typisierte Sitzungsoptionen sowie Erstellen, Verwenden, Erneuern und Schließen. Optionen umfassen Anforderungen, Queue, Lease-Dauer, Gesamt-TTL, Aktivitätsparallelität und Wiedererwerbsregel. Bei geordnetem Herunterfahren schließt ein Worker seine Sitzungen.
+Die Go-, PHP-, Python- und Rust-SDKs bieten typisierte Sitzungsoptionen sowie Erstellen, Verwenden, Erneuern und Schließen. Optionen umfassen Anforderungen, Queue, Lease-Dauer, Gesamt-TTL, Aktivitätsparallelität und Wiedererwerbsregel. Bei geordnetem Herunterfahren schließt ein Worker seine Sitzungen.
 
 Verschwindet ein Inhaber, laufen Lease und Gleichzeitigkeitsreservierung ab. Ein neuer Inhaber kann die Sitzung bei passenden Anforderungen wiedererwerben, muss aber lokale Ressourcen vor der ersten Aktivität neu aufbauen. Sitzungsidentität macht Prozessspeicher niemals dauerhaft.
 

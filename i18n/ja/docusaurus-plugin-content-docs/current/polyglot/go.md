@@ -76,7 +76,7 @@ Go モジュールで公開済みのリリースをインストールします�
 ## 最初のワークフローを実行する {#run-from-source}
 
 Go 1.26 または 1.27、`curl`、そして開発用サーバーを提供する
-[Durable Workflow CLI](./cli.mdx) が必要です。この例では CLI 2.26.0 を使います。
+[Durable Workflow CLI](./cli.mdx) が必要です。この例では CLI 2.27.0 を使います。
 一つ目のターミナルで、非公開のトークンファイルを使ってサーバーを起動します。
 
 ```sh
@@ -467,6 +467,65 @@ Worker は各試行をインラインで実行し、その間ワークフロー�
 - **順序。** スコープまたは `Parallel` グループは、同じワークフロータスク内でルートのローカル
   アクティビティの後に置けません。両者の間に永続的な待機を入れるか、先のアクティビティをスコープに入れてください。
 
+## Worker セッション {#worker-sessions}
+
+バージョン 1.14.0 から、Worker セッションは一連のアクティビティを一つの Worker で実行します。
+ディスク上のファイルやメモリ上のモデルのように、単一のプロセスが保持するものを共有する処理に使います。
+Worker はオプトインし、提供する内容を列挙します。
+
+```go
+running := worker.New(&registry, worker.Config{
+	TaskQueue:           "documents",
+	WorkerSessions:      true,
+	SessionCapabilities: []string{"fs:documents"},
+})
+```
+
+ワークフローは、そこで実行する必要がある各アクティビティにセッションを指定します。
+
+```go
+session := &workflow.WorkerSessionOptions{
+	ID:           "documents:" + job.ID, // one session per run
+	Requirements: []string{"fs:documents"},
+}
+options := workflow.ActivityOptions{
+	StartToCloseTimeout:    time.Minute,
+	ScheduleToStartTimeout: 5 * time.Minute,
+	WorkerSession:          session,
+}
+path, err := workflow.CallActivityWithOptions(ctx, download, job, options)
+if err != nil {
+	return "", err
+}
+// Runs on the worker that downloaded the file.
+return workflow.CallActivityWithOptions(ctx, convert, path, options)
+```
+
+Worker セッションには Native 3.62.0 以降が必要です。`WorkerSessions` を設定したのに Server
+が広告していない場合、登録は失敗します。ワークフロー Worker でも設定してください。
+
+- **セッションの保持。** Server が最初に受け入れたアクティビティが、それをポーリングした Worker
+  のセッションを作成します。その Worker がセッションを保持し、
+  アクティビティの合間にもリースを更新し続けます。これは、セッションが閉じられるか TTL
+  が過ぎるまで続きます。既定では、リースは 2 分、TTL は 30 分です。Server は、
+  セッションの後続のアクティビティを保持者にだけ渡します。`MaxConcurrentWorkerSessions` は Worker
+  が保持するセッション数の上限で、既定は 10 です。
+- **セッションの終了。** アクティビティは `worker.CloseWorkerSession(ctx)`
+  で自分のセッションを閉じます。Worker は、アクティビティが戻った時点、
+  結果を報告する前にセッションを閉じます。停止する Worker は、登録を解除する前に、
+  保持しているセッションを閉じます。
+- **保持者の喪失。** セッションのリースが失効するか、Worker の登録が古くなった時点で Native
+  がセッションを孤立としてマークします。セッションの次のアクティビティをポーリングした次の Worker
+  がセッションを引き継ぎ、失われた Worker が保持していたものを再構築する必要があります。ただし
+  `NoReacquire` が設定されている場合は引き継ぎません。セッションを失った実行中のアクティビティは、
+  `worker.ErrActivityWorkerLost` と `worker.ErrWorkerSessionLost` の両方に一致する原因で停止します。
+- **開始されないアクティビティ。** 閉じられたセッション内のアクティビティ、TTL
+  を過ぎたアクティビティ、`NoReacquire` が設定された状態で保持者を失ったアクティビティは、
+  開始されません。これらは schedule-to-start または schedule-to-close のタイムアウトで終了するため、
+  セッションのアクティビティにはどちらかを指定してください。
+- **リプレイ。** Native は各アクティビティのセッションを記録し、
+  リプレイは変更または削除されたセッションを `activity_identity_mismatch` で拒否します。
+
 ## Worker を登録して実行する {#worker}
 
 各参照を `worker.Registry` でハンドラーに結び付け、タスクキュー上で `worker.Worker` を実行します。
@@ -545,6 +604,7 @@ Worker は一度だけ実行できます。
 | `PayloadCodec` | 保護された入力を開き、新しいペイロードを暗号化します。[ペイロード保護](#payload-protection)を参照してください。 |
 | `Interceptors` | 各ワークフロータスクと各アクティビティアテンプトを、外側のものから順にラップします。インターセプターは、ワークフローが記録する内容を変更することも、失敗したアテンプトを隠すこともできません。[トレース](#tracing)を参照してください。 |
 | `StartWorkflowTrace` | 各ワークフロー取得のトレースコンテキストを受け取ります。[トレース](#tracing)を参照してください。 |
+| `WorkerSessions`, `MaxConcurrentWorkerSessions`, `SessionCapabilities` | バージョン 1.14.0 以降で、Worker セッションを保持します。[Worker セッション](#worker-sessions)を参照してください。 |
 | `StickyExecution`, `StickyCacheSize` | バージョン 1.13.0 以降で、各 Run の履歴をワークフロータスクの間も保持します。[スティッキー実行](#sticky-execution)を参照してください。 |
 
 登録では、バイナリのモジュール情報から読み取った SDK バージョン（たとえば
@@ -1021,10 +1081,17 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   待機に届きます。そのエラーを返すと、実行はキャンセルとして閉じます。実行のキャンセルが要求された後は
   新しいスコープは開かず、`WithCancellationScope` は理由 `cancellation_scope_run_not_active` を
   返します。
-- スコープのメンバーは一度に一つずつ実行されます。シグナル待機、条件待機、`workflow.Parallel`、
+- スコープのメンバーは一度に一つずつ実行されます。`workflow.Parallel`、
   `workflow.All`、`workflow.Select`、`ActivityCancellationAbandon` を指定したアクティビティは、
   スコープ内では `*workflow.CancellationScopeError` で拒否されます。子ワークフローには任意の
   キャンセルポリシーを指定できます。
+- バージョン 1.14.0 以降では、Server が `signal_wait` と `condition_wait`
+  をスコープのメンバーとして挙げている場合（Native 3.63.0 以降）、`workflow.AwaitSignal`、
+  `workflow.AwaitCondition`、および準備済みのシグナルと条件の Future がスコープに参加します。
+  スコープをキャンセルすると、開いている待機とそのタイムアウトがキャンセルされ、待機はスコープの
+  `*workflow.CancellationError` を返します。先に戻った待機は結果を保持し、
+  キャンセル後に届いたシグナルは、同じ名前の次の `AwaitSignal` のためにバッファーされます。古い
+  Server では、スコープ内で開こうとする待機は拒否されます。
 
 スコープには、`cancellation_scopes` のバージョン 1 を広告する Server（Native 3.58.0
 以降）と、協調ワークフローキャンセルをネゴシエートした Worker が必要です。古い Server では、
@@ -1464,8 +1531,8 @@ Native と同じように記録されます。フェイクがない場合、フ�
 
 `workflowtest` モジュール（`v1.16.0`）は、テストごとに分離された `dw` 開発用サーバーを
 起動します。サーバーは空いているループバックのポート、専用の SQLite データ、新しいトークンを
-使います。初回使用時に、バージョン固定の CLI 2.26.0 をダウンロードして検証します。この CLI の
-サーバーには Native Server 3.62.0 が組み込まれています。
+使います。初回使用時に、バージョン固定の CLI 2.27.0 をダウンロードして検証します。この CLI の
+サーバーには Native Server 3.63.0 が組み込まれています。
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -1513,14 +1580,13 @@ Go SDK はセマンティック バージョニングに従います。v1 では
 
 ## 未対応の機能 {#not-yet-supported}
 
-バージョン 1.13.0 では、次の機能をまだ提供していません。
+バージョン 1.14.0 では、次の機能をまだ提供していません。
 
 - 三つ以上の Future に対する最初に完了したものの選択、または `workflow.Select` が挙げる組み合わせ以外の
   ペアに対する選択
 - 他の種類と同じグループに入れた条件待機、または更新ハンドラーを持つワークフローでの条件待機のグループ
 - 子ワークフローを含むグループ、または子もしくはシグナルのメンバーを含む選択へのキャンセル配信
 - 名前空間をまたぐサービス操作
-- Worker セッション
 
 各機能は、SDK の main ブランチで利用できるようになった時点でこのガイドに追加されます。
 

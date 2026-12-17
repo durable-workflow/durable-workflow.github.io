@@ -65,7 +65,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 
 ## 运行第一个工作流 {#run-from-source}
 
-你需要 Go 1.26 或 1.27、`curl`，以及提供开发服务器的 [Durable Workflow CLI](./cli.mdx)。本示例使用 CLI 2.26.0。在一个终端中使用私有令牌文件启动服务器：
+你需要 Go 1.26 或 1.27、`curl`，以及提供开发服务器的 [Durable Workflow CLI](./cli.mdx)。本示例使用 CLI 2.27.0。在一个终端中使用私有令牌文件启动服务器：
 
 ```sh
 workdir=$(mktemp -d)
@@ -362,6 +362,46 @@ Worker 以内联方式运行每次尝试，并在运行期间续租工作流任�
 - **取消。** `LocalActivityOptions.CancellationPolicy` 设置作用域的取消对运行中的本地活动产生什么影响。默认的 `workflow.ActivityCancellationTryCancel` 不等待就取消回调的上下文。`workflow.ActivityCancellationWaitForStop` 在回调返回之后才传递取消。
 - **顺序。** 在同一个工作流任务中，作用域或 `Parallel` 组不能跟在根本地活动之后。请在两者之间放置持久等待，或把较早的活动放进作用域。
 
+## Worker 会话 {#worker-sessions}
+
+自 1.14.0 版本起，Worker 会话会在同一个 Worker 上运行一系列活动。当这些工作共享单个进程持有的资源时，例如其磁盘上的文件或其内存中的模型，请使用会话。Worker 需要显式启用，并列出自己提供的内容：
+
+```go
+running := worker.New(&registry, worker.Config{
+	TaskQueue:           "documents",
+	WorkerSessions:      true,
+	SessionCapabilities: []string{"fs:documents"},
+})
+```
+
+工作流在每个必须在该处运行的活动上指定会话：
+
+```go
+session := &workflow.WorkerSessionOptions{
+	ID:           "documents:" + job.ID, // one session per run
+	Requirements: []string{"fs:documents"},
+}
+options := workflow.ActivityOptions{
+	StartToCloseTimeout:    time.Minute,
+	ScheduleToStartTimeout: 5 * time.Minute,
+	WorkerSession:          session,
+}
+path, err := workflow.CallActivityWithOptions(ctx, download, job, options)
+if err != nil {
+	return "", err
+}
+// Runs on the worker that downloaded the file.
+return workflow.CallActivityWithOptions(ctx, convert, path, options)
+```
+
+Worker 会话需要 Native 3.62.0 或更高版本。设置了 `WorkerSessions` 而 Server 没有公布支持时，注册会失败。请在工作流 Worker 上也进行设置。
+
+- **持有会话。** Server 接纳的第一个活动会为轮询到它的 Worker 创建会话。该 Worker 持有会话，并在活动之间也持续续约其租约，直到会话被关闭或其 TTL 到期。默认租约为两分钟，TTL 为 30 分钟。Server 只会把该会话之后的活动交给其持有者。`MaxConcurrentWorkerSessions` 限制一个 Worker 持有的会话数，默认为 10。
+- **关闭会话。** 活动通过 `worker.CloseWorkerSession(ctx)` 关闭自己的会话。Worker 会在活动返回时、报告结果之前关闭它。停止的 Worker 会在注销之前关闭其持有的会话。
+- **失去持有者。** 会话的租约到期，或在 Worker 的注册过期后 Native 将其标记为孤立。下一个轮询到该会话下一个活动的 Worker 会接管它，并且必须重建丢失的 Worker 所持有的内容，除非设置了 `NoReacquire`。会话丢失时正在运行的活动会停止，其原因同时匹配 `worker.ErrActivityWorkerLost` 和 `worker.ErrWorkerSessionLost`。
+- **永远不会启动的活动。** 已关闭会话中的活动、超过 TTL 的活动，或持有者丢失且设置了 `NoReacquire` 的活动，永远不会启动。它们在 schedule-to-start 或 schedule-to-close 超时处结束，因此请为会话活动设置其中之一。
+- **重放。** Native 记录每个活动的会话，重放会以 `activity_identity_mismatch` 拒绝被更改或移除的会话。
+
 ## 注册并运行 Worker {#worker}
 
 在 `worker.Registry` 中将每个引用绑定到对应的处理器，然后在任务队列上运行 `worker.Worker`。在 Worker 开始轮询之前，注册会拒绝无效的传输名称、不是结构体的输入、nil 处理器、重复名称和别名冲突。冲突错误会同时指出双方的注册位置。
@@ -430,6 +470,7 @@ func main() {
 | `PayloadCodec` | 打开受保护的输入并加密新负载。请参阅[负载保护](#payload-protection)。 |
 | `Interceptors` | 包装每个工作流任务和每次活动尝试，最外层的最先执行。拦截器不能更改工作流记录的内容，也不能隐藏失败的尝试。请参阅[追踪](#tracing)。 |
 | `StartWorkflowTrace` | 接收每次工作流认领的追踪上下文。请参阅[追踪](#tracing)。 |
+| `WorkerSessions`, `MaxConcurrentWorkerSessions`, `SessionCapabilities` | 自 1.14.0 版本起，持有 Worker 会话。请参阅[Worker 会话](#worker-sessions)。 |
 | `StickyExecution`, `StickyCacheSize` | 自 1.13.0 版本起，在工作流任务之间保留每次运行的历史。请参阅[粘性执行](#sticky-execution)。 |
 
 注册时还会报告从二进制文件的模块信息中读取的 SDK 版本，例如 `durable-workflow-go/1.1.0`。Server 会在 Worker 列表和任务队列的构建 ID 视图中显示它。
@@ -762,7 +803,8 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
 - `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: "..."})` 从主体中请求取消。更新处理器可以通过 `workflow.CurrentCancellationScope(ctx).Cancel` 取消工作流正在其中等待的作用域。取消会传递到该作用域的下一次等待：一个仍处于打开状态的活动、定时器或子工作流，或者主体启动的下一个此类操作。`CleanupTimeout` 设置清理时间预算，以整秒计，范围为 1 秒到 1 小时，默认 30 秒。
 - 作用域可以嵌套。取消一个作用域会取消其未屏蔽的内层作用域。使用 `CancellationScopeOptions{Shielded: true}` 打开的作用域不会随其父作用域或运行一起被取消，因此其成员会运行至完成。
 - 运行取消以作用域取消的形式传递到未屏蔽的作用域。随后，运行自身的 `*workflow.CancellationError`（`ScopeID` 为空）会传递到所有作用域之外的下一次等待。返回该错误即可使运行以已取消状态关闭。运行的取消一经请求，就不会再打开新的作用域，`WithCancellationScope` 会返回原因 `cancellation_scope_run_not_active`。
-- 作用域的成员一次运行一个。信号等待、条件等待、`workflow.Parallel`、`workflow.All`、`workflow.Select` 以及使用 `ActivityCancellationAbandon` 的活动在作用域内会被拒绝，并返回 `*workflow.CancellationScopeError`。子工作流可以使用任意取消策略。
+- 作用域的成员一次运行一个。`workflow.Parallel`、`workflow.All`、`workflow.Select` 以及使用 `ActivityCancellationAbandon` 的活动在作用域内会被拒绝，并返回 `*workflow.CancellationScopeError`。子工作流可以使用任意取消策略。
+- 自 1.14.0 版本起，当 Server 将 `signal_wait` 和 `condition_wait` 列为作用域成员时（Native 3.63.0 及更高版本），`workflow.AwaitSignal`、`workflow.AwaitCondition` 以及预备的信号和条件 future 会加入该作用域。作用域的取消会取消处于打开状态的等待及其超时，等待返回该作用域的 `*workflow.CancellationError`。先返回的等待保留其结果，取消之后到达的信号会为下一个同名的 `AwaitSignal` 缓冲。在较旧的 Server 上，会在作用域中打开的等待会被拒绝。
 
 作用域需要通告 `cancellation_scopes` 版本 1 的 Server（Native 3.58.0 及更高版本），以及已协商协作式工作流取消的 Worker。在较旧的 Server 上，打开作用域会返回原因为 `cancellation_scope_execution_not_supported` 的 `*workflow.CancellationScopeError`。已记录的作用域历史可以通过 `worker.ReplayExport` 重放。`workflowtest` v1.6.0 及更高版本运行 Native 3.58.0，因此可以运行作用域。所有 SDK 共有的行为请参阅[取消作用域](/docs/polyglot/cancellation#cancellation-scopes)。
 
@@ -1068,7 +1110,7 @@ if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
 
 ## 使用开发服务器测试 {#testing}
 
-`workflowtest` 模块（`v1.16.0`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.26.0，其服务器内嵌 Native Server 3.62.0：
+`workflowtest` 模块（`v1.16.0`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.27.0，其服务器内嵌 Native Server 3.63.0：
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -1101,13 +1143,12 @@ Go SDK 遵循语义化版本。在 v1 中，导出的标识符保持其含义，
 
 ## 尚不支持的功能 {#not-yet-supported}
 
-1.13.0 版本尚未提供：
+1.14.0 版本尚未提供：
 
 - 对两个以上 future 的首个完成选择，或对 `workflow.Select` 所列组合之外的配对的选择
 - 与其他种类同组的条件等待，或在带有更新处理器的工作流中使用条件等待组
 - 向包含子工作流的组，或包含子工作流或信号成员的选择传递取消
 - 跨命名空间的服务操作
-- Worker 会话
 
 每项功能在 SDK 的 main 分支上可用后，都会加入本指南。
 

@@ -25,14 +25,13 @@ Server відхиляє плоску можливість маршрутизац
 
 | Worker SDK | Локальні activity | Сеанси worker | Sticky execution |
 | --- | --- | --- | --- |
-| Go | Підтримується з 1.10.0 із `worker.Config.LocalActivities` | Не підтримується | Підтримується з 1.13.0 із `worker.Config.StickyExecution` |
+| Go | Підтримується з 1.10.0 із `worker.Config.LocalActivities` | Підтримується з 1.14.0 із `worker.Config.WorkerSessions` | Підтримується з 1.13.0 із `worker.Config.StickyExecution` |
 | PHP | Підтримується | Підтримується | Підтримується |
 | Python | Підтримується з 2.2.0 | Підтримується з 2.3.0 | Підтримується з 2.5.0, якщо `sticky_cache_capacity` більше нуля |
 | Rust | Підтримується з 3.1.0 із `Worker::local_activities(true)` | Підтримується з 3.2.0 із `Worker::worker_sessions(true)` | Підтримується з 3.4.0 із `Worker::sticky_cache(...)` |
 
 Worker оголошують лише реалізовані й увімкнені для свого профілю
-можливості. Локальні activity, сеанси та sticky execution Rust, а також sticky execution у
-Go і Python потребують явного увімкнення. Старі версії SDK відхиляють нереалізовані
+можливості. Локальні activity, сеанси та sticky execution Rust, а також сеанси Go і sticky execution у Go і Python потребують явного увімкнення. Старі версії SDK відхиляють нереалізовані
 можливості. Звичайні workflow та activity
 в черзі використовують повний replay стійкої історії без цих оптимізацій.
 
@@ -75,7 +74,7 @@ Go виконує кожну спробу в процесі worker і понов
 
 ## Життєвий цикл сеансу worker {#worker-session-lifecycle}
 
-SDK PHP, Python і Rust мають типізовані параметри сеансів та операції
+SDK Go, PHP, Python і Rust мають типізовані параметри сеансів та операції
 створення, використання, поновлення й закриття. Параметри містять вимоги,
 чергу, тривалість оренди, загальний TTL, максимальну кількість одночасних
 activity та політику повторного отримання. Під час коректної зупинки

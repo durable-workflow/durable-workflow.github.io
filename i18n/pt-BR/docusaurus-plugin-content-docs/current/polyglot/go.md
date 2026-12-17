@@ -82,7 +82,7 @@ Instale a versão publicada no seu módulo Go:
 
 Você precisa do Go 1.26 ou 1.27, do `curl` e do
 [CLI do Durable Workflow](./cli.mdx), que fornece o servidor de
-desenvolvimento. Use o CLI 2.26.0 neste exemplo. Inicie
+desenvolvimento. Use o CLI 2.27.0 neste exemplo. Inicie
 o servidor em um terminal com um arquivo de token privado:
 
 ```sh
@@ -519,6 +519,69 @@ worker com cancelamento cooperativo e um Server que anuncie
   local raiz na mesma tarefa de workflow. Coloque uma espera durável entre os
   dois, ou coloque a atividade anterior em um escopo.
 
+## Sessões de worker {#worker-sessions}
+
+A partir da versão 1.14.0, uma sessão de worker executa uma série de atividades
+em um único worker. Use uma para trabalho que compartilha algo que um único
+processo mantém, como arquivos em seu disco ou um modelo em sua memória. Os
+workers ativam o recurso explicitamente e listam o que oferecem:
+
+```go
+running := worker.New(&registry, worker.Config{
+	TaskQueue:           "documents",
+	WorkerSessions:      true,
+	SessionCapabilities: []string{"fs:documents"},
+})
+```
+
+O workflow nomeia a sessão em cada atividade que precisa rodar ali:
+
+```go
+session := &workflow.WorkerSessionOptions{
+	ID:           "documents:" + job.ID, // one session per run
+	Requirements: []string{"fs:documents"},
+}
+options := workflow.ActivityOptions{
+	StartToCloseTimeout:    time.Minute,
+	ScheduleToStartTimeout: 5 * time.Minute,
+	WorkerSession:          session,
+}
+path, err := workflow.CallActivityWithOptions(ctx, download, job, options)
+if err != nil {
+	return "", err
+}
+// Runs on the worker that downloaded the file.
+return workflow.CallActivityWithOptions(ctx, convert, path, options)
+```
+
+Sessões de worker exigem Native 3.62.0 ou posterior. O registro falha quando
+`WorkerSessions` está definido e o Server não as anuncia. Defina-o também no
+worker de workflows.
+
+- **Manter uma sessão.** A primeira atividade que o Server admite cria a sessão
+  para o worker que a consulta. Esse worker mantém a sessão e renova seu lease
+  também entre atividades, até a sessão ser fechada ou seu TTL passar. Por
+  padrão, o lease é de dois minutos e o TTL de 30 minutos. O Server entrega as
+  atividades seguintes da sessão apenas ao seu detentor.
+  `MaxConcurrentWorkerSessions` limita as sessões que um worker mantém, 10 por
+  padrão.
+- **Fechar uma sessão.** Uma atividade fecha sua sessão com
+  `worker.CloseWorkerSession(ctx)`. O worker a fecha quando a atividade retorna,
+  antes de informar o resultado. Um worker que para fecha as sessões que mantém
+  antes de se desregistrar.
+- **Perder o detentor.** O lease da sessão expira, ou o Native a marca como órfã
+  quando o registro do worker fica obsoleto. O próximo worker que consulta a
+  próxima atividade da sessão a assume e precisa reconstruir o que o worker
+  perdido mantinha, a menos que `NoReacquire` esteja definido. Uma atividade em
+  execução cuja sessão é perdida para com uma causa que corresponde tanto a
+  `worker.ErrActivityWorkerLost` quanto a `worker.ErrWorkerSessionLost`.
+- **Atividades que nunca começam.** Uma atividade em uma sessão fechada, uma que
+  passou do TTL ou uma cujo detentor foi perdido com `NoReacquire` definido
+  nunca começa. Ela termina no timeout schedule-to-start ou schedule-to-close,
+  então dê um deles às atividades de sessão.
+- **Replay.** O Native registra a sessão de cada atividade, e o replay recusa
+  uma sessão alterada ou removida com `activity_identity_mismatch`.
+
 ## Registre e execute um worker {#worker}
 
 Vincule cada referência ao seu handler em um `worker.Registry` e depois execute
@@ -603,6 +666,7 @@ worker é executado uma única vez.
 | `PayloadCodec` | Abre entradas protegidas e protege novos payloads. Consulte [Proteção de payloads](#payload-protection). |
 | `Interceptors` | Envolvem cada tarefa de workflow e cada tentativa de atividade, o mais externo primeiro. Um interceptor não pode mudar o que um workflow registra nem esconder uma tentativa que falhou. Consulte [Rastreamento](#tracing). |
 | `StartWorkflowTrace` | Recebe o contexto de rastreamento de cada reivindicação de workflow. Consulte [Rastreamento](#tracing). |
+| `WorkerSessions`, `MaxConcurrentWorkerSessions`, `SessionCapabilities` | Mantêm sessões de worker, a partir da versão 1.14.0. Consulte [Sessões de worker](#worker-sessions). |
 | `StickyExecution`, `StickyCacheSize` | Mantêm o histórico de cada execução entre tarefas de workflow, a partir da versão 1.13.0. Consulte [Execução sticky](#sticky-execution). |
 
 O registro também informa a versão do SDK, como
@@ -1154,11 +1218,19 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   cancelamento da execução é pedido, nenhum novo escopo é aberto, e
   `WithCancellationScope` devolve o motivo
   `cancellation_scope_run_not_active`.
-- Os membros de um escopo são executados um de cada vez. Esperas de sinal,
-  esperas de condição, `workflow.Parallel`, `workflow.All`, `workflow.Select`
-  e atividades com `ActivityCancellationAbandon` são recusados dentro de um
-  escopo com um `*workflow.CancellationScopeError`. Workflows filhos aceitam
-  qualquer política de cancelamento.
+- Os membros de um escopo são executados um de cada vez. `workflow.Parallel`,
+  `workflow.All`, `workflow.Select` e atividades com
+  `ActivityCancellationAbandon` são recusados dentro de um escopo com um
+  `*workflow.CancellationScopeError`. Workflows filhos aceitam qualquer política
+  de cancelamento.
+- A partir da versão 1.14.0, `workflow.AwaitSignal`, `workflow.AwaitCondition` e
+  os futures preparados de sinal e de condição entram no escopo quando o Server
+  lista `signal_wait` e `condition_wait` como membros de escopo (Native 3.63.0 e
+  posteriores). O cancelamento do escopo cancela uma espera aberta e seu
+  timeout, e a espera devolve o `*workflow.CancellationError` do escopo. Uma
+  espera que retornou antes mantém seu resultado, e um sinal que chega após o
+  cancelamento fica em buffer para o próximo `AwaitSignal` do seu nome. Com um
+  Server mais antigo, uma espera que abriria em um escopo é recusada.
 
 Escopos exigem um Server que anuncie `cancellation_scopes` na versão 1 (Native
 3.58.0 e posteriores) e um worker que tenha negociado o
@@ -1648,8 +1720,8 @@ teste paralelo o seu próprio `Registry`.
 
 O módulo `workflowtest` (`v1.16.0`) inicia, para cada teste, um servidor de
 desenvolvimento `dw` isolado, com uma porta de loopback livre, seus próprios
-dados SQLite e um token novo. No primeiro uso, ele baixa e verifica a CLI 2.26.0
-fixada, cujo servidor incorpora o Native Server 3.62.0:
+dados SQLite e um token novo. No primeiro uso, ele baixa e verifica a CLI 2.27.0
+fixada, cujo servidor incorpora o Native Server 3.63.0:
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -1703,7 +1775,7 @@ lista todas as mudanças desde a v0.33.
 
 ## Ainda não suportado {#not-yet-supported}
 
-A versão 1.13.0 ainda não oferece:
+A versão 1.14.0 ainda não oferece:
 
 - seleção da primeira conclusão sobre mais de dois futures, ou sobre pares
   diferentes dos que `workflow.Select` lista
@@ -1712,7 +1784,6 @@ A versão 1.13.0 ainda não oferece:
 - entrega de cancelamento a um grupo que contém um workflow filho, ou a uma
   seleção com um membro filho ou sinal
 - operações de serviço entre namespaces
-- sessões de worker
 
 Cada recurso chega a este guia quando fica disponível no branch principal do
 SDK.

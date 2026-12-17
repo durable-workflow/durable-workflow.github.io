@@ -82,7 +82,7 @@ Payload використовують спільний формат Avro `Value`,
 
 Вам потрібні Go 1.26 або 1.27, `curl` і
 [Durable Workflow CLI](./cli.mdx), який надає сервер розробки. Для цього
-прикладу використовуйте CLI 2.26.0. В одному терміналі запустіть сервер
+прикладу використовуйте CLI 2.27.0. В одному терміналі запустіть сервер
 із приватним файлом токена:
 
 ```sh
@@ -517,6 +517,68 @@ activity не просуває `ctx.Now()`.
   локальної activity в тому самому завданні workflow. Поставте між ними durable-
   очікування або помістіть ранішу activity в область.
 
+## Сеанси worker {#worker-sessions}
+
+Починаючи з версії 1.14.0, сеанс worker виконує серію activity в одному worker.
+Використовуйте його для роботи, яка спільно використовує те, що тримає один
+процес, як-от файли на його диску або модель у його пам'яті. Worker вмикають
+його явно й перелічують, що пропонують:
+
+```go
+running := worker.New(&registry, worker.Config{
+	TaskQueue:           "documents",
+	WorkerSessions:      true,
+	SessionCapabilities: []string{"fs:documents"},
+})
+```
+
+Workflow вказує сеанс у кожній activity, яка має виконуватися там:
+
+```go
+session := &workflow.WorkerSessionOptions{
+	ID:           "documents:" + job.ID, // one session per run
+	Requirements: []string{"fs:documents"},
+}
+options := workflow.ActivityOptions{
+	StartToCloseTimeout:    time.Minute,
+	ScheduleToStartTimeout: 5 * time.Minute,
+	WorkerSession:          session,
+}
+path, err := workflow.CallActivityWithOptions(ctx, download, job, options)
+if err != nil {
+	return "", err
+}
+// Runs on the worker that downloaded the file.
+return workflow.CallActivityWithOptions(ctx, convert, path, options)
+```
+
+Сеанси worker потребують Native 3.62.0 або новішого. Реєстрація не вдається,
+якщо задано `WorkerSessions`, а Server їх не оголошує. Задайте його також у
+worker workflow.
+
+- **Утримання сеансу.** Перша activity, яку приймає Server, створює сеанс для
+  worker, що її опитує. Цей worker утримує сеанс і поновлює його lease також між
+  activity, доки сеанс не буде закрито або не мине його TTL. Типово lease
+  становить дві хвилини, а TTL — 30 хвилин. Server віддає наступні activity
+  сеансу лише його власнику. `MaxConcurrentWorkerSessions` обмежує кількість
+  сеансів, які утримує worker; типово 10.
+- **Закриття сеансу.** Activity закриває свій сеанс через
+  `worker.CloseWorkerSession(ctx)`. Worker закриває його, коли activity
+  завершується, до того як повідомить результат. Worker, що зупиняється,
+  закриває утримувані сеанси, перш ніж скасує реєстрацію.
+- **Втрата власника.** Lease сеансу спливає, або Native позначає його як
+  осиротілий, коли реєстрація worker застаріває. Наступний worker, що опитує
+  наступну activity сеансу, перебирає його й має відновити те, що тримав
+  втрачений worker, якщо не задано `NoReacquire`. Activity, що виконується і чий
+  сеанс втрачено, зупиняється з причиною, яка відповідає і
+  `worker.ErrActivityWorkerLost`, і `worker.ErrWorkerSessionLost`.
+- **Activity, що ніколи не стартують.** Activity у закритому сеансі, після
+  спливу його TTL або з власником, втраченим за заданого `NoReacquire`, ніколи
+  не стартує. Вона завершується за своїм тайм-аутом schedule-to-start або
+  schedule-to-close, тож задайте activity сеансу один із них.
+- **Replay.** Native записує сеанс кожної activity, а replay відхиляє змінений
+  або вилучений сеанс із `activity_identity_mismatch`.
+
 ## Реєстрація та запуск worker {#worker}
 
 Прив'яжіть кожне посилання до його обробника в `worker.Registry`, а потім
@@ -600,6 +662,7 @@ workflow і до `MaxConcurrentActivityTasks` завдань activity (типо�
 | `PayloadCodec` | Відкриває захищені вхідні дані й запечатує нові payload. Див. [Захист payload](#payload-protection). |
 | `Interceptors` | Обгортають кожне завдання workflow і кожну спробу activity, зовнішній — першим. Interceptor не може змінити те, що записує workflow, чи приховати невдалу спробу. Див. [Трасування](#tracing). |
 | `StartWorkflowTrace` | Отримує контекст трасування кожного claim workflow. Див. [Трасування](#tracing). |
+| `WorkerSessions`, `MaxConcurrentWorkerSessions`, `SessionCapabilities` | Утримують сеанси worker, починаючи з версії 1.14.0. Див. [Сеанси worker](#worker-sessions). |
 | `StickyExecution`, `StickyCacheSize` | Зберігають історію кожного run між завданнями workflow, починаючи з версії 1.13.0. Див. [Sticky execution](#sticky-execution). |
 
 Реєстрація також повідомляє версію SDK, наприклад
@@ -1144,11 +1207,18 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   закрити run як скасований. Щойно запитано скасування run, нові області не
   відкриваються, а `WithCancellationScope` повертає причину
   `cancellation_scope_run_not_active`.
-- Учасники області виконуються по одному. Очікування signal, очікування умов,
-  `workflow.Parallel`, `workflow.All`, `workflow.Select` та activities з
-  `ActivityCancellationAbandon` відхиляються всередині області з
-  `*workflow.CancellationScopeError`. Дочірні workflows приймають будь-яку
-  політику скасування.
+- Учасники області виконуються по одному. `workflow.Parallel`, `workflow.All`,
+  `workflow.Select` та activities з `ActivityCancellationAbandon` відхиляються
+  всередині області з `*workflow.CancellationScopeError`. Дочірні workflows
+  приймають будь-яку політику скасування.
+- Починаючи з версії 1.14.0, `workflow.AwaitSignal`, `workflow.AwaitCondition`
+  та підготовлені futures signal і умов долучаються до області, коли Server
+  перелічує `signal_wait` і `condition_wait` як учасників області (Native 3.63.0
+  і новіші). Скасування області скасовує відкрите очікування та його тайм-аут, і
+  очікування повертає `*workflow.CancellationError` області. Очікування, що
+  завершилося раніше, зберігає свій результат, а signal, що надходить після
+  скасування, буферизується для наступного `AwaitSignal` з його іменем. Зі
+  старішим Server очікування, що відкрилося б в області, відхиляється.
 
 Області потребують Server, що оголошує `cancellation_scopes` версії 1
 (Native 3.58.0 і новіші), і worker, що узгодив кооперативне скасування
@@ -1631,7 +1701,7 @@ timers. Фейк локальної activity виконується один р�
 Модуль `workflowtest` (`v1.16.0`) запускає для кожного тесту ізольований
 сервер розробки `dw` з вільним loopback-портом, власними даними SQLite
 і новим токеном. Під час першого використання він завантажує й перевіряє
-зафіксований CLI 2.26.0, сервер якого містить Native Server 3.62.0:
+зафіксований CLI 2.27.0, сервер якого містить Native Server 3.63.0:
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -1685,7 +1755,7 @@ Go SDK дотримується семантичного версіонуван�
 
 ## Ще не підтримується {#not-yet-supported}
 
-Версія 1.13.0 поки не надає:
+Версія 1.14.0 поки не надає:
 
 - вибору першого завершення понад два futures або для пар, інших, ніж
   перелічені для `workflow.Select`
@@ -1694,7 +1764,6 @@ Go SDK дотримується семантичного версіонуван�
 - доставки скасування до групи з дочірнім workflow або до вибору з
   учасником-дочірнім workflow чи signal
 - операцій сервісу між namespaces
-- сеансів worker
 
 Кожна можливість з'являється в цьому посібнику, щойно стає доступною
 в основній гілці SDK.
