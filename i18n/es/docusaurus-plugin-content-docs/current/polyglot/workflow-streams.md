@@ -1,9 +1,10 @@
 ---
 title: Flujos de salida de workflows
-description: Produce y consume flujos de salida duraderos por ejecución con los SDK de PHP, Python y Rust.
+description: Produce y consume flujos de salida duraderos por ejecución con los SDK de Go, PHP, Python y Rust.
 tags:
   - service-mode
   - workflow-streams
+  - go
   - php
   - python
   - rust
@@ -12,9 +13,10 @@ tags:
 # Flujos de salida de workflows {#workflow-streams}
 
 Los Workflow Streams son registros de salida con nombre, asociados a una
-ejecución y administrados por Durable Workflow Server. PHP, Python y Rust ofrecen
-operaciones tipadas para listar, describir, suscribirse, añadir, cerrar y marcar
-un error, de modo que las aplicaciones no tienen que construir solicitudes HTTP.
+ejecución y administrados por Durable Workflow Server. Go, PHP, Python y Rust
+ofrecen operaciones tipadas para listar, describir, suscribirse, añadir, cerrar
+y marcar un error, de modo que las aplicaciones no tienen que construir
+solicitudes HTTP.
 El runtime anuncia `durable-workflow.v2.workflow-streams.contract@1`; la
 [matriz de SDK legible por máquinas](/workflow-stream-capabilities.json) registra
 la compatibilidad exacta de cada SDK.
@@ -27,12 +29,23 @@ Un fallo antes de guardarlo puede provocar una nueva entrega de elementos.
 
 ## Emitir desde el código del workflow {#emit-from-workflow-code}
 
-Los tres SDK emiten mediante el mismo límite de comando determinista:
+Los cuatro SDK emiten mediante el mismo límite de comando determinista:
 `record_side_effect.workflow_stream`. Cada SDK deriva la clave de idempotencia
 del elemento de la identidad duradera del comando de workflow de la tarea, el
 ordinal del comando de flujo y el índice del lote. Server confirma conjuntamente
 la modificación del flujo y el efecto registrado. La reproducción consume ese
 efecto y no puede crear otro elemento duradero para la misma adición lógica.
+
+Go (desde la versión 1.11.0, con Native Server 3.62.0 o posterior):
+
+```go
+if err := workflow.AppendStream(ctx, "progress", workflow.StreamItem{Payload: map[string]any{"percent": int64(50)}}); err != nil {
+	return "", err
+}
+if err := workflow.CloseStream(ctx, "progress", 0); err != nil {
+	return "", err
+}
+```
 
 PHP:
 
@@ -71,12 +84,14 @@ y proporcionar su propia clave de idempotencia estable.
 ## Suscribirse y reanudar {#subscribe-and-resume}
 
 La suscripción lee una página acotada y, opcionalmente, espera nuevos elementos
-hasta 60 segundos. PHP acepta un callback de cancelación entre sondeos acotados.
+hasta 60 segundos. Cancelar el `context.Context` de la lectura de Go cancela su
+solicitud. PHP acepta un callback de cancelación entre sondeos acotados.
 Python acepta la cancelación normal de tareas o un `asyncio.Event` que cancela
 el sondeo en curso. Descartar el futuro de suscripción de Rust cancela su solicitud.
 
 | SDK | Operación de página | Valor de reanudación | Iteración tipada |
 | --- | --- | --- | --- |
+| Go | `handle.Read(ctx, from, options)` | `WorkflowStreamPage.NextOffset` | Repetir `Read` hasta `Terminal`. |
 | PHP | `subscribeWorkflowStream(...)` | `WorkflowStreamPage::$nextOffset` | `iterateWorkflowStream(...)` |
 | Python | `await subscribe_workflow_stream(...)` | `WorkflowStreamPage.next_offset` | `iter_workflow_stream(...)` |
 | Rust | `subscribe_workflow_stream(...).await` | `WorkflowStreamPage::next_offset` | Repetir el futuro de página acotada hasta `terminal`. |
@@ -95,6 +110,7 @@ inventar otro transporte:
 
 | SDK | Comportamiento de las referencias externas |
 | --- | --- |
+| Go | Añade y devuelve un `PayloadReference` opaco; la aplicación sigue encargándose de subir y recuperar los datos del almacenamiento. |
 | PHP | Añade y devuelve un `payload_reference` opaco; la aplicación sigue encargándose de subir y recuperar los datos del almacenamiento. |
 | Python | Utiliza el controlador de almacenamiento externo configurado para subir, verificar la integridad, almacenar en caché, recuperar y decodificar un sobre Avro externo. Sin controlador, se puede añadir o inspeccionar un `payload_reference` opaco. |
 | Rust | Añade y devuelve una referencia opaca y sus metadatos. El SDK actual de Rust no ofrece un controlador de almacenamiento externo. |

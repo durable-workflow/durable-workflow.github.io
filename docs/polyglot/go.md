@@ -47,7 +47,7 @@ covers only what the Go SDK supports today.
 | `go.durable-workflow.com/sdk/workflow` | Replay-safe workflow operations, futures, parallel groups, selection and `workflow.Context`. |
 | `go.durable-workflow.com/sdk/worker` | The registry, the managed `Worker`, activity helpers, the offline replayer and the in-process test runner. |
 | `go.durable-workflow.com/sdk/worker/interop` | Experimental adapters that replay histories recorded by another SDK. |
-| `go.durable-workflow.com/sdk/client` | Starting and selecting runs, describing them, and sending signals, queries, updates, cancellation and termination. The client never imports worker code. |
+| `go.durable-workflow.com/sdk/client` | Starting and selecting runs, describing them, sending signals, queries, updates, cancellation and termination, and reading and writing workflow streams. The client never imports worker code. |
 | `go.durable-workflow.com/sdk/payload` | `Codec` and the `Protector` interface for payload protection. |
 | `go.durable-workflow.com/sdk/avro` | The shared Avro `Value` codec and its Go value mapping. |
 | `go.durable-workflow.com/sdk/metrics` | The `Recorder` interface, `NoopRecorder` and the shared metric names. |
@@ -58,7 +58,7 @@ modules have their own versions:
 
 | Module | Latest | Contents |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.13.0` | Starts an isolated development server for tests. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.14.0` | Starts an isolated development server for tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | An XChaCha20-Poly1305 keyring for `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapts an OpenTelemetry meter to `metrics.Recorder` and creates task and attempt spans. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | The `workflowcheck` vet analyzer for replay-unsafe workflow code. |
@@ -81,7 +81,7 @@ Install the published release from your Go module:
 
 You need Go 1.26 or 1.27, `curl`, and the
 [Durable Workflow CLI](./cli.mdx), which provides the development server. Use
-CLI 2.25.0 for this example. Start the server in one terminal with a private token file:
+CLI 2.26.0 for this example. Start the server in one terminal with a private token file:
 
 ```sh
 workdir=$(mktemp -d)

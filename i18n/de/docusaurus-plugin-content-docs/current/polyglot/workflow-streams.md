@@ -1,9 +1,10 @@
 ---
 title: Workflow-Streams
-description: Dauerhafte, laufgebundene Ausgabestreams mit den PHP-, Python- und Rust-SDKs erzeugen und konsumieren.
+description: Dauerhafte, laufgebundene Ausgabestreams mit den Go-, PHP-, Python- und Rust-SDKs erzeugen und konsumieren.
 tags:
   - service-mode
   - workflow-streams
+  - go
   - php
   - python
   - rust
@@ -12,8 +13,8 @@ tags:
 # Workflow-Streams {#workflow-streams}
 
 Workflow-Streams sind benannte, laufgebundene Ausgabeprotokolle unter der
-Verantwortung von Durable Workflow Server. PHP, Python und Rust bieten typisierte
-Operationen zum Auflisten, Beschreiben, Abonnieren, Anhängen, Schließen und
+Verantwortung von Durable Workflow Server. Go, PHP, Python und Rust bieten
+typisierte Operationen zum Auflisten, Beschreiben, Abonnieren, Anhängen, Schließen und
 Melden von Fehlern, sodass Anwendungen keine HTTP-Anfragen zusammenstellen
 müssen. Die Runtime meldet `durable-workflow.v2.workflow-streams.contract@1`.
 Die [maschinenlesbare SDK-Matrix](/workflow-stream-capabilities.json) hält die
@@ -27,13 +28,24 @@ vor diesem Checkpoint kann zur erneuten Zustellung von Elementen führen.
 
 ## Aus Workflow-Code ausgeben {#emit-from-workflow-code}
 
-Die drei SDKs erzeugen Ausgaben an derselben deterministischen Befehlsgrenze:
+Die vier SDKs erzeugen Ausgaben an derselben deterministischen Befehlsgrenze:
 `record_side_effect.workflow_stream`. Jedes SDK leitet den Idempotenzschlüssel
 eines Elements aus der dauerhaften Workflow-Befehlsidentität des Tasks, der
 Ordnungsnummer des Stream-Befehls und dem Batch-Index ab. Server schreibt die
 Stream-Änderung und den aufgezeichneten Seiteneffekt gemeinsam fest. Replay
 verbraucht diesen Seiteneffekt und kann für dasselbe logische Anhängen kein
 weiteres dauerhaftes Element erzeugen.
+
+Go (ab Version 1.11.0, auf Native Server 3.62.0 oder neuer):
+
+```go
+if err := workflow.AppendStream(ctx, "progress", workflow.StreamItem{Payload: map[string]any{"percent": int64(50)}}); err != nil {
+	return "", err
+}
+if err := workflow.CloseStream(ctx, "progress", 0); err != nil {
+	return "", err
+}
+```
 
 PHP:
 
@@ -72,13 +84,15 @@ Clients verwenden und einen eigenen stabilen Idempotenzschlüssel angeben.
 ## Abonnieren und fortsetzen {#subscribe-and-resume}
 
 Ein Abonnement liest eine begrenzte Seite und wartet optional bis zu 60 Sekunden
-auf neue Elemente. PHP akzeptiert einen Abbruch-Callback zwischen begrenzten
+auf neue Elemente. Das Abbrechen des `context.Context` eines Go-Lesevorgangs
+bricht dessen Anfrage ab. PHP akzeptiert einen Abbruch-Callback zwischen begrenzten
 Abfragen. Python akzeptiert den normalen Task-Abbruch oder ein `asyncio.Event`,
 das die laufende Abfrage abbricht. Das Verwerfen des Rust-Abonnement-Futures
 bricht dessen Anfrage ab.
 
 | SDK | Seitenoperation | Wert zum Fortsetzen | Typisierte Iteration |
 | --- | --- | --- | --- |
+| Go | `handle.Read(ctx, from, options)` | `WorkflowStreamPage.NextOffset` | `Read` wiederholen, bis `Terminal` erreicht ist. |
 | PHP | `subscribeWorkflowStream(...)` | `WorkflowStreamPage::$nextOffset` | `iterateWorkflowStream(...)` |
 | Python | `await subscribe_workflow_stream(...)` | `WorkflowStreamPage.next_offset` | `iter_workflow_stream(...)` |
 | Rust | `subscribe_workflow_stream(...).await` | `WorkflowStreamPage::next_offset` | Das begrenzte Seiten-Future wiederholen, bis `terminal` erreicht ist. |
@@ -98,6 +112,7 @@ weiteren Transport einzuführen:
 
 | SDK | Verhalten externer Referenzen |
 | --- | --- |
+| Go | Hängt eine opake `PayloadReference` an und gibt sie zurück; Hochladen und Abrufen des Speichers bleiben Aufgabe der Anwendung. |
 | PHP | Hängt eine opake `payload_reference` an und gibt sie zurück; Hochladen und Abrufen des Speichers bleiben Aufgabe der Anwendung. |
 | Python | Verwendet den konfigurierten Treiber für externen Speicher zum Hochladen, Prüfen der Integrität, Zwischenspeichern, Abrufen und Decodieren einer externen Avro-Envelope. Ohne Treiber können Aufrufer eine opake `payload_reference` anhängen oder untersuchen. |
 | Rust | Hängt eine opake Referenz samt Metadaten an und gibt sie zurück. Das aktuelle Rust SDK beansprucht keinen Treiber für externen Speicher. |

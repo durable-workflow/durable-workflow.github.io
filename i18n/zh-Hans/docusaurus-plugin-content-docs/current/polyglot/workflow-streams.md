@@ -1,9 +1,10 @@
 ---
 title: 工作流输出流
-description: 使用 PHP、Python 和 Rust SDK 生产和消费作用域限于单次运行的持久化输出流。
+description: 使用 Go、PHP、Python 和 Rust SDK 生产和消费作用域限于单次运行的持久化输出流。
 tags:
   - service-mode
   - workflow-streams
+  - go
   - php
   - python
   - rust
@@ -11,13 +12,24 @@ tags:
 
 # 工作流输出流 {#workflow-streams}
 
-工作流输出流是由 Durable Workflow Server 管理的具名输出日志，作用域限于单次运行。PHP、Python 和 Rust 提供类型化的列表、描述、订阅、追加、关闭及错误操作，应用无需自行组装 HTTP 请求。运行时公布 `durable-workflow.v2.workflow-streams.contract@1`；[机器可读的 SDK 矩阵](/workflow-stream-capabilities.json) 记录各 SDK 的精确支持范围。
+工作流输出流是由 Durable Workflow Server 管理的具名输出日志，作用域限于单次运行。Go、PHP、Python 和 Rust 提供类型化的列表、描述、订阅、追加、关闭及错误操作，应用无需自行组装 HTTP 请求。运行时公布 `durable-workflow.v2.workflow-streams.contract@1`；[机器可读的 SDK 矩阵](/workflow-stream-capabilities.json) 记录各 SDK 的精确支持范围。
 
 每条流从 0 开始分配单调递增的偏移量。一页的 `next_offset` 是下次请求的起始偏移量，包含该位置。向消费者交付采用至少一次语义：先完成该页的幂等副作用，再持久化 `next_offset` 检查点。在写入该检查点前崩溃，可能导致条目重新交付。
 
 ## 从工作流代码输出 {#emit-from-workflow-code}
 
-三个 SDK 都通过相同的确定性命令边界输出：`record_side_effect.workflow_stream`。各 SDK 根据任务的持久化工作流命令标识、流命令序号及批次索引派生条目幂等键。Server 将流变更与记录的副作用一起提交。重放消费该副作用，不会为同一次逻辑追加创建另一个持久化条目。
+四个 SDK 都通过相同的确定性命令边界输出：`record_side_effect.workflow_stream`。各 SDK 根据任务的持久化工作流命令标识、流命令序号及批次索引派生条目幂等键。Server 将流变更与记录的副作用一起提交。重放消费该副作用，不会为同一次逻辑追加创建另一个持久化条目。
+
+Go（自 1.11.0 版本起，需要 Native Server 3.62.0 或更高版本）：
+
+```go
+if err := workflow.AppendStream(ctx, "progress", workflow.StreamItem{Payload: map[string]any{"percent": int64(50)}}); err != nil {
+	return "", err
+}
+if err := workflow.CloseStream(ctx, "progress", 0); err != nil {
+	return "", err
+}
+```
 
 PHP：
 
@@ -53,10 +65,11 @@ ctx.close_workflow_stream("progress", None)?;
 
 ## 订阅与恢复 {#subscribe-and-resume}
 
-订阅读取大小有限的一页，可选择等待新条目，最长 60 秒。PHP 支持在有限轮询之间调用取消回调。Python 支持普通任务取消，或使用 `asyncio.Event` 取消正在进行的轮询。丢弃 Rust 的订阅 future 会取消其请求。
+订阅读取大小有限的一页，可选择等待新条目，最长 60 秒。取消 Go 读取所用的 `context.Context` 会取消其请求。PHP 支持在有限轮询之间调用取消回调。Python 支持普通任务取消，或使用 `asyncio.Event` 取消正在进行的轮询。丢弃 Rust 的订阅 future 会取消其请求。
 
 | SDK | 分页操作 | 恢复值 | 类型化迭代 |
 | --- | --- | --- | --- |
+| Go | `handle.Read(ctx, from, options)` | `WorkflowStreamPage.NextOffset` | 重复执行 `Read`，直到 `Terminal`。 |
 | PHP | `subscribeWorkflowStream(...)` | `WorkflowStreamPage::$nextOffset` | `iterateWorkflowStream(...)` |
 | Python | `await subscribe_workflow_stream(...)` | `WorkflowStreamPage.next_offset` | `iter_workflow_stream(...)` |
 | Rust | `subscribe_workflow_stream(...).await` | `WorkflowStreamPage::next_offset` | 重复执行有限分页 future，直到 `terminal`。 |
@@ -69,6 +82,7 @@ ctx.close_workflow_stream("progress", None)?;
 
 | SDK | 外部引用行为 |
 | --- | --- |
+| Go | 追加并返回不透明的 `PayloadReference`；存储上传和获取仍由应用负责。 |
 | PHP | 追加并返回不透明的 `payload_reference`；存储上传和获取仍由应用负责。 |
 | Python | 使用配置的外部存储驱动上传、校验完整性、缓存、获取及解码外部 Avro 信封。未配置驱动时，调用方可以追加或检查不透明的 `payload_reference`。 |
 | Rust | 追加并返回不透明引用及其元数据。当前 Rust SDK 不声明支持外部存储驱动。 |

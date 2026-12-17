@@ -47,7 +47,7 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 | `go.durable-workflow.com/sdk/workflow` | Безпечні для replay операції workflow, futures, паралельні групи, вибір і `workflow.Context`. |
 | `go.durable-workflow.com/sdk/worker` | Реєстр, керований `Worker`, допоміжні функції activity, офлайн-replayer і внутрішньопроцесний запускач тестів. |
 | `go.durable-workflow.com/sdk/worker/interop` | Експериментальні адаптери, що відтворюють історії, записані іншим SDK. |
-| `go.durable-workflow.com/sdk/client` | Запуск і вибір runs, їх опис та надсилання signals, queries, updates, скасування й примусового завершення. Клієнт ніколи не імпортує код worker. |
+| `go.durable-workflow.com/sdk/client` | Запуск і вибір runs, їх опис та надсилання signals, queries, updates, скасування й примусового завершення, а також читання й запис потоків workflow. Клієнт ніколи не імпортує код worker. |
 | `go.durable-workflow.com/sdk/payload` | `Codec` та інтерфейс `Protector` для захисту payload. |
 | `go.durable-workflow.com/sdk/avro` | Спільний кодек Avro `Value` і його відображення на значення Go. |
 | `go.durable-workflow.com/sdk/metrics` | Інтерфейс `Recorder`, `NoopRecorder` і спільні назви метрик. |
@@ -58,7 +58,7 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 
 | Модуль | Остання версія | Вміст |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.13.0` | Запускає ізольований сервер розробки для тестів. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.14.0` | Запускає ізольований сервер розробки для тестів. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Keyring XChaCha20-Poly1305 для `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Адаптує meter OpenTelemetry до `metrics.Recorder` і створює spans завдань і спроб. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Аналізатор vet `workflowcheck` для небезпечного для replay коду workflow. |
@@ -82,7 +82,7 @@ Payload використовують спільний формат Avro `Value`,
 
 Вам потрібні Go 1.26 або 1.27, `curl` і
 [Durable Workflow CLI](./cli.mdx), який надає сервер розробки. Для цього
-прикладу використовуйте CLI 2.25.0. В одному терміналі запустіть сервер
+прикладу використовуйте CLI 2.26.0. В одному терміналі запустіть сервер
 із приватним файлом токена:
 
 ```sh
@@ -170,6 +170,7 @@ Durable-операції — це функції пакета `workflow`:
 | `workflow.DeprecatePatch(ctx, changeID)` | Зберігає маркер версії в місці патча після видалення застарілої гілки. |
 | `workflow.ContinueAsNew(ctx, input)` | Закриває run і запускає новий run того самого workflow у тій самій черзі. |
 | `workflow.Parallel`, `workflow.All`, `workflow.Select` | Виконують групу durable-очікувань разом. Див. [Паралельні групи та futures](#parallel-groups) і [Вибір першого завершення](#selection). |
+| `workflow.AppendStream`, `workflow.CloseStream`, `workflow.FailStream` | Створюють елементи в іменованих вихідних потоках run. Див. [Потоки workflow](#workflow-streams). |
 | `ctx.Now()` | Повертає відтворений час workflow. |
 | `ctx.Logger()` | Повертає `*slog.Logger` worker з ідентичністю run і завдання. Під час replay історії він відкидає записи. |
 | `workflow.WithValue(ctx, key, value)` | Додає значення в межах workflow, яке можуть читати обробники signal, update та query. |
@@ -253,11 +254,15 @@ results, err := workflow.Parallel(ctx,
 )
 ```
 
-Кожна гілка може викликати одну activity, один раз виконати sleep, очікувати
-одну умову або одразу повернути результат, а всі очікування в групі мають бути
-одного виду. Повторні спроби activity залишаються всередині групи. Остаточний
-збій activity повертає перший записаний `*dw.ActivityError`, не відновлюючи
-інші гілки.
+Кожна гілка може викликати одну activity, викликати один дочірній workflow,
+один раз виконати sleep, очікувати одну умову, один раз викликати
+`workflow.Parallel`, щоб вкласти групу, або одразу повернути результат. Група
+може змішувати activities, дочірні workflows і timers, але очікування умов не
+можуть бути в одній групі з ними. Очікування вкладеної групи приєднуються до
+зовнішньої групи, а її результати повертаються гілці, що її викликала.
+Повторні спроби activity залишаються всередині групи. Перший записаний
+остаточний збій activity або дочірнього workflow, `*dw.ActivityError` чи
+`*dw.ChildWorkflowError`, повертається одразу, не відновлюючи інші гілки.
 
 `*workflow.Future[T]` — це durable-операція, підготовлена в поточному
 виконанні workflow:
@@ -265,13 +270,20 @@ results, err := workflow.Parallel(ctx,
 - `workflow.PrepareActivity(ref, input)` і
   `workflow.PrepareActivityWithOptions(ref, input, options)` фіксують знімок
   виклику activity.
+- `workflow.PrepareChildWorkflow(ref, input)` і
+  `workflow.PrepareChildWorkflowWithOptions(ref, input, options)` фіксують
+  знімок виклику дочірнього workflow. Перший `Get`, `All` або `Select`
+  запускає дочірній workflow.
 - `workflow.PrepareTimer(duration)` готує durable timer за тими самими
   правилами, що й `Sleep`.
+- `workflow.PrepareSignal(ref)` готує очікування наступного входу signal для
+  `Select`. Його `Get` очікує так само, як `AwaitSignal`.
 - `future.Get(ctx)` запускає операцію й очікує її. Подальші виклики
   повертають той самий результат або збій.
 - `workflow.All(ctx, futures...)` запускає ще не запущені futures однією групою
-  й повертає їхні результати в порядку входу. Усі futures мають бути
-  activities або всі — timers. Остаточний збій завершує групу й зберігається
+  й повертає їхні результати в порядку входу. Futures можуть змішувати
+  activities, дочірні workflows і timers за тими самими правилами, що й
+  `workflow.Parallel`. Остаточний збій завершує групу й зберігається
   в кожному future.
 
 ```go
@@ -286,14 +298,16 @@ if err != nil {
 charges, err := workflow.All(ctx, first, second)
 ```
 
-Групи не можуть містити дочірні workflows, змішувати види чи бути
-вкладеними. Починаючи з версії 1.6.0, workflow з
-[обробниками update](#updates) може використовувати групи activities або
-timers. Група очікувань умов і далі не може використовуватися у workflow, що
-має обробники update. Коли група activities або timers отримує
-[кооперативне скасування](#cancellation), вона повертає
-`*workflow.CancellationError`. Група очікувань умов не може отримати
-скасування.
+Починаючи з версії 1.11.0, групи можуть містити дочірні workflows, змішувати
+activities, дочірні workflows і timers та бути вкладеними. Згрупований
+дочірній workflow не приймає явної політики скасування. Починаючи з версії
+1.6.0, workflow з [обробниками update](#updates) може використовувати групи
+activities, дочірніх workflows або timers; update виконується на рівні групи,
+перш ніж гілки відновляться. Група очікувань умов і далі не може
+використовуватися у workflow, що має обробники update. Коли група activities
+або timers отримує [кооперативне скасування](#cancellation), вона повертає
+`*workflow.CancellationError`. Група очікувань умов або група з дочірнім
+workflow не може отримати скасування.
 
 ## Вибір першого завершення {#selection}
 
@@ -330,12 +344,21 @@ return charge.Get(ctx)
 лише `*workflow.Future`, тому один виклик може поєднувати різні типи
 результатів.
 
-`Select` приймає один future activity, за яким іде один future timer; інші
-комбінації повертають помилку ще до запуску. Потрібні Native Server 3.49.0
-або новіший, що оголошує `activity_timer_selection`. Починаючи з версії 1.6.0,
-workflow може мати обробники update. Вибір, який очікує, коли run отримує
-[кооперативне скасування](#cancellation), повертає
-`*workflow.CancellationError`.
+`Select` приймає два futures, в будь-якому порядку, з таких пар:
+
+- activity і timer, що потребує Native Server 3.49.0 або новішого
+  (`activity_timer_selection`);
+- дочірній workflow і signal, починаючи з версії 1.11.0;
+- два signals з різними іменами, починаючи з версії 1.11.0.
+
+Інші комбінації повертають помилку ще до запуску. Дочірній workflow, що
+програв, продовжує працювати за своєю політикою parent-close. Очікування
+signal, що програло, залишається відкритим: наступний `AwaitSignal` з тим
+самим іменем отримає наступний вхід signal. Починаючи з версії 1.6.0,
+workflow може мати обробники update. Вибір activity і timer, що очікує, коли
+run отримує [кооперативне скасування](#cancellation), повертає
+`*workflow.CancellationError`. Вибір з учасником-дочірнім workflow або signal
+не може отримати скасування.
 
 ## Activities {#activities}
 
@@ -436,8 +459,8 @@ activity не просуває `ctx.Now()`.
   локальні activities безпечними для повторення.
 - Реєстрація завершується помилкою `local_activities_unavailable` на Server, що
   не оголошує локальні activities.
-- Worker із `Protector` для payload, область скасування та гілка
-  `workflow.Parallel` відхиляють локальні activities.
+- Worker із `Protector` для payload, область скасування, гілка
+  `workflow.Parallel` і `workflow.Select` відхиляють локальні activities.
 
 ## Реєстрація та запуск worker {#worker}
 
@@ -1069,6 +1092,67 @@ Run закривається зі статусом `terminated`, а `receipt.Com
 відхиляється з `*client.Error`, у якого `Code` дорівнює `run_not_active`, а run,
 що вже не є поточним, — з `historical_run_command_rejected`.
 
+## Потоки workflow {#workflow-streams}
+
+Потік workflow — це іменований вихідний журнал окремого run, який веде
+Server. Починаючи з версії 1.11.0, код workflow створює елементи потоку, а
+клієнти їх читають. [Workflow Streams](/docs/polyglot/workflow-streams/)
+описує модель для кожного SDK.
+
+```go
+// In the workflow:
+if err := workflow.AppendStream(ctx, "progress", workflow.StreamItem{Payload: map[string]any{"percent": int64(50)}}); err != nil {
+	return "", err
+}
+if err := workflow.CloseStream(ctx, "progress", 0); err != nil {
+	return "", err
+}
+```
+
+Перше додавання відкриває потік. Кожен emit записується разом із завданням
+workflow, як `SideEffect`, а replay не створює його повторно. Ключі
+ідемпотентності елементів утворюються з ідентичності команди завдання та
+позиції emit, тож повторне завдання зберігає свої зміщення. Emit не очікує й
+не просуває `ctx.Now()`. `workflow.AppendStreamWithOptions` задає межу
+незавершених елементів, а `workflow.FailStream` завершує потік причиною, яку
+бачать читачі. Закритий потік зберігається протягом свого строку: нуль
+залишає типове значення Server — одну годину, а найдовший строк — 30 днів.
+
+Для emit потрібен Server, що оголошує `workflow_stream_directives`, — Native
+Server 3.62.0 або новіший. Раніші Servers відкидали emit, тож на них worker
+завершує завдання workflow помилкою `workflow_stream_directives_unavailable`.
+
+На боці клієнта `sdk.WorkflowStream(workflowID, runID, name)` повертає
+дескриптор без запиту, а `sdk.ListWorkflowStreams` перелічує потоки run:
+
+```go
+progress, err := sdk.WorkflowStream(handle.WorkflowID, handle.RunID, "progress")
+if err != nil {
+	return err
+}
+page, err := progress.Read(ctx, offset, client.WorkflowStreamReadOptions{Wait: 30 * time.Second})
+if err != nil {
+	return err
+}
+for _, item := range page.Items {
+	var update map[string]any
+	if err := item.Decode(&update); err != nil {
+		return err
+	}
+	// apply the update
+}
+offset = page.NextOffset // store it once the page's effects are durable
+```
+
+`Read` повертає елементи з включного зміщення та, з `Wait`, виконує
+long-poll до 60 секунд у пошуку нових. Скасування `ctx` скасовує опитування.
+`page.Terminal` повідомляє, що потік завершився й читання досягло його кінця.
+Дескриптор також може виконувати `Describe`, `Append`, `Close` і `Fail` для
+потоку. Додавання від клієнта — це зовнішній виробник: надайте його елементам
+стабільні ключі ідемпотентності, щоб повторне додавання зберігало їхні перші
+зміщення. `PayloadReference` елемента — це зовнішнє посилання, яке SDK
+передає далі, не відкриваючи.
+
 ## Компенсація saga {#saga-compensation}
 
 `workflow.Saga` скасовує завершені кроки, коли пізніший крок завершується
@@ -1454,16 +1538,18 @@ if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
 
 `run.Result` — це типізований результат. Коли workflow повертає помилку,
 виклик повертає її разом з історією невдалого run. Підтримуються успішні
-activities з типовими параметрами та послідовні timers. Відсутній фейк,
-невдалий фейк або інша команда повертають помилку з історією, записаною на
-той момент. Дайте кожному паралельному тесту власний `Registry`.
+activities з типовими параметрами, успішні локальні activities та послідовні
+timers. Фейк локальної activity виконується один раз, а історія записує її так
+само, як Native. Відсутній фейк, невдалий фейк або інша команда повертають
+помилку з історією, записаною на той момент. Дайте кожному паралельному тесту
+власний `Registry`.
 
 ## Тестування із сервером розробки {#testing}
 
-Модуль `workflowtest` (`v1.13.0`) запускає для кожного тесту ізольований
+Модуль `workflowtest` (`v1.14.0`) запускає для кожного тесту ізольований
 сервер розробки `dw` з вільним loopback-портом, власними даними SQLite
 і новим токеном. Під час першого використання він завантажує й перевіряє
-зафіксований CLI 2.25.0, сервер якого містить Native Server 3.61.0:
+зафіксований CLI 2.26.0, сервер якого містить Native Server 3.62.0:
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -1517,16 +1603,16 @@ Go SDK дотримується семантичного версіонуван�
 
 ## Ще не підтримується {#not-yet-supported}
 
-Версія 1.10.0 поки не надає:
+Версія 1.11.0 поки не надає:
 
-- паралельних груп дочірніх workflows, а також змішаних або вкладених груп.
-  `workflow.Parallel` групує activities, timers або очікування умов одного
-  виду, а `workflow.All` групує підготовлені activities або підготовлені timers.
-- вибору першого завершення, крім змагання одного future activity з одним
-  future timer у `workflow.Select`
-- груп очікувань умов у workflow, що має обробники update
+- вибору першого завершення понад два futures або для пар, інших, ніж
+  перелічені для `workflow.Select`
+- очікувань умов у групі з іншими видами або груп очікувань умов у workflow,
+  що має обробники update
+- доставки скасування до групи з дочірнім workflow або до вибору з
+  учасником-дочірнім workflow чи signal
 - операцій сервісу між namespaces
-- потоків workflow, сеансів worker і sticky execution
+- сеансів worker і sticky execution
 
 Кожна можливість з'являється в цьому посібнику, щойно стає доступною
 в основній гілці SDK.

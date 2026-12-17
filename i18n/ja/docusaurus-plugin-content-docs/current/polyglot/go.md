@@ -43,7 +43,7 @@ Go SDK が現在対応している内容だけを扱います。
 | `go.durable-workflow.com/sdk/workflow` | リプレイしても安全なワークフロー操作、Future、並列グループ、選択、`workflow.Context`。 |
 | `go.durable-workflow.com/sdk/worker` | レジストリ、管理された `Worker`、アクティビティ用のヘルパー、オフラインリプレイヤー、プロセス内テストランナー。 |
 | `go.durable-workflow.com/sdk/worker/interop` | 別の SDK が記録した履歴をリプレイする実験的なアダプター。 |
-| `go.durable-workflow.com/sdk/client` | 実行の開始と選択、実行の詳細の取得、シグナル、クエリ、更新、キャンセル、終了の送信。クライアントは Worker のコードをインポートしません。 |
+| `go.durable-workflow.com/sdk/client` | 実行の開始と選択、実行の詳細の取得、シグナル、クエリ、更新、キャンセル、終了の送信、ワークフローストリームの読み書き。クライアントは Worker のコードをインポートしません。 |
 | `go.durable-workflow.com/sdk/payload` | `Codec` と、ペイロード保護のための `Protector` インターフェース。 |
 | `go.durable-workflow.com/sdk/avro` | 共通の Avro `Value` コーデックと、その Go の値との対応付け。 |
 | `go.durable-workflow.com/sdk/metrics` | `Recorder` インターフェース、`NoopRecorder`、共通のメトリクス名。 |
@@ -54,7 +54,7 @@ Go SDK が現在対応している内容だけを扱います。
 
 | モジュール | 最新版 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.13.0` | テスト用に分離された開発用サーバーを起動します。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.14.0` | テスト用に分離された開発用サーバーを起動します。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | `payload.Codec` 用の XChaCha20-Poly1305 キーリング。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | OpenTelemetry の meter を `metrics.Recorder` に適合させ、タスクとアテンプトの span を作成します。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | リプレイに安全でないワークフローコードを検出する `workflowcheck` vet アナライザー。 |
@@ -76,7 +76,7 @@ Go モジュールで公開済みのリリースをインストールします�
 ## 最初のワークフローを実行する {#run-from-source}
 
 Go 1.26 または 1.27、`curl`、そして開発用サーバーを提供する
-[Durable Workflow CLI](./cli.mdx) が必要です。この例では CLI 2.25.0 を使います。
+[Durable Workflow CLI](./cli.mdx) が必要です。この例では CLI 2.26.0 を使います。
 一つ目のターミナルで、非公開のトークンファイルを使ってサーバーを起動します。
 
 ```sh
@@ -163,6 +163,7 @@ type Note struct {
 | `workflow.DeprecatePatch(ctx, changeID)` | 旧来の分岐を削除した後も、パッチ箇所のバージョンマーカーを維持します。 |
 | `workflow.ContinueAsNew(ctx, input)` | 実行を閉じ、同じキューで同じワークフローの新しい実行を開始します。 |
 | `workflow.Parallel`, `workflow.All`, `workflow.Select` | 永続的な待機のグループをまとめて実行します。[並列グループと Future](#parallel-groups)と[最初の完了の選択](#selection)を参照してください。 |
+| `workflow.AppendStream`, `workflow.CloseStream`, `workflow.FailStream` | 実行の名前付き出力ストリームに出力します。[ワークフローストリーム](#workflow-streams)を参照してください。 |
 | `ctx.Now()` | リプレイされたワークフロー時刻を返します。 |
 | `ctx.Logger()` | 実行とタスクの識別情報を持つ Worker の `*slog.Logger` を返します。履歴のリプレイ中はレコードを破棄します。 |
 | `workflow.WithValue(ctx, key, value)` | シグナルハンドラー、更新ハンドラー、クエリハンドラーから読める、ワークフロースコープの値を付加します。 |
@@ -241,21 +242,28 @@ results, err := workflow.Parallel(ctx,
 )
 ```
 
-各分岐では、アクティビティの呼び出し、スリープ、条件の待機をそれぞれ一回だけ行うか、すぐに戻ることが
-できます。一つのグループ内の待機はすべて同じ種類でなければなりません。アクティビティの再試行はグループ内に
-とどまります。アクティビティが最終的に失敗すると、他の分岐を再開せずに、最初に記録された
-`*dw.ActivityError` を返します。
+各分岐では、アクティビティの呼び出し、子ワークフローの呼び出し、スリープ、条件の待機をそれぞれ一回だけ行うか、
+`workflow.Parallel` を一回呼び出してグループをネストするか、すぐに戻ることができます。グループにはアクティビティ、
+子ワークフロー、タイマーを混在させられますが、条件待機はそれらと同じグループに入れられません。ネストしたグループの
+待機は外側のグループに加わり、その結果はそれを呼び出した分岐に返ります。アクティビティの再試行はグループ内に
+とどまります。最初に記録された、アクティビティまたは子の最終的な失敗（`*dw.ActivityError` または
+`*dw.ChildWorkflowError`）は、他の分岐を再開せずに直ちに返ります。
 
 `*workflow.Future[T]` は、現在のワークフロー実行で準備された永続的な操作です。
 
 - `workflow.PrepareActivity(ref, input)` と
   `workflow.PrepareActivityWithOptions(ref, input, options)` は、アクティビティ呼び出しを
   スナップショットします。
+- `workflow.PrepareChildWorkflow(ref, input)` と
+  `workflow.PrepareChildWorkflowWithOptions(ref, input, options)` は、子ワークフローの呼び出しを
+  スナップショットします。最初の `Get`、`All`、`Select` が子を開始します。
 - `workflow.PrepareTimer(duration)` は、`Sleep` と同じ規則で永続タイマーを準備します。
+- `workflow.PrepareSignal(ref)` は、`Select` 用に、シグナルの次の入力を待つ処理を準備します。その `Get` は
+  `AwaitSignal` と同じように待機します。
 - `future.Get(ctx)` は操作を開始して待機します。以降の呼び出しは同じ結果または失敗を返します。
 - `workflow.All(ctx, futures...)` は、保留中の Future を一つのグループとして開始し、その結果を入力順で
-  返します。Future はすべてアクティビティか、すべてタイマーでなければなりません。最終的な失敗は
-  グループを終了させ、各 Future に保持されます。
+  返します。Future にはアクティビティ、子ワークフロー、タイマーを混在させられ、規則は
+  `workflow.Parallel` と同じです。最終的な失敗はグループを終了させ、各 Future に保持されます。
 
 ```go
 first, err := workflow.PrepareActivity(ChargeCard, ChargeInput{OrderID: "1042"})
@@ -269,11 +277,13 @@ if err != nil {
 charges, err := workflow.All(ctx, first, second)
 ```
 
-グループには子ワークフローを含めることはできず、種類を混在させたりネストしたりすることもできません。
-バージョン 1.6.0 以降では、[更新ハンドラー](#updates)を持つワークフローでも、アクティビティまたは
-タイマーのグループを使えます。条件待機のグループは、更新ハンドラーを持つワークフローでは引き続き
-使えません。アクティビティまたはタイマーのグループが[協調キャンセル](#cancellation)を受け取ると、`*workflow.CancellationError` を返します。
-条件待機のグループはキャンセルを受け取れません。
+バージョン 1.11.0 以降では、グループに子ワークフローを含めたり、アクティビティ、子ワークフロー、タイマーを
+混在させたり、ネストしたりできます。グループ内の子には明示的なキャンセルポリシーを指定できません。
+バージョン 1.6.0 以降では、[更新ハンドラー](#updates)を持つワークフローでも、アクティビティ、子ワークフロー、
+タイマーのグループを使えます。更新は、分岐が再開する前にグループの位置で実行されます。条件待機のグループは、
+更新ハンドラーを持つワークフローでは引き続き使えません。アクティビティまたはタイマーのグループが
+[協調キャンセル](#cancellation)を受け取ると、`*workflow.CancellationError` を返します。
+条件待機のグループ、または子ワークフローを含むグループは、キャンセルを受け取れません。
 
 ## 最初の完了の選択 {#selection}
 
@@ -307,11 +317,17 @@ return charge.Get(ctx)
 `Select` は `workflow.Awaitable` 値を受け取ります。これを実装するのは `*workflow.Future` だけなので、
 一回の呼び出しで結果の型を混在させることができます。
 
-`Select` が受け付けるのは、一つのアクティビティ Future とそれに続く一つのタイマー Future だけです。
-それ以外の組み合わせは、何も開始する前にエラーを返します。`activity_timer_selection` を広告する
-Native Server 3.49.0 以降が必要です。バージョン 1.6.0 以降では、ワークフローが更新ハンドラーを
-持っていてもかまいません。実行が
-[協調キャンセル](#cancellation)を受け取ったときに待機中の選択は、`*workflow.CancellationError` を返します。
+`Select` は、次の組み合わせから、どちらの順序でも二つの Future を受け取ります。
+
+- アクティビティとタイマー。Native Server 3.49.0 以降（`activity_timer_selection`）が必要です。
+- 子ワークフローとシグナル。バージョン 1.11.0 以降。
+- 名前の異なる二つのシグナル。バージョン 1.11.0 以降。
+
+それ以外の組み合わせは、何も開始する前にエラーを返します。敗れた子は、親クローズポリシーに従って
+実行を続けます。敗れたシグナル待機は開いたままで、その名前の次の `AwaitSignal` がシグナルの次の入力を
+受け取ります。バージョン 1.6.0 以降では、ワークフローが更新ハンドラーを持っていてもかまいません。
+実行が[協調キャンセル](#cancellation)を受け取ったときに待機中のアクティビティとタイマーの選択は、
+`*workflow.CancellationError` を返します。子またはシグナルのメンバーを含む選択は、キャンセルを受け取れません。
 
 ## アクティビティ {#activities}
 
@@ -400,8 +416,8 @@ Worker は各試行をインラインで実行し、その間ワークフロー�
   再実行する Worker に渡します。ローカルアクティビティは繰り返しても安全にしてください。
 - ローカルアクティビティを通知しない Server では、登録が `local_activities_unavailable` で
   失敗します。
-- ペイロード `Protector` を持つ Worker、キャンセルスコープ、`workflow.Parallel` の分岐は
-  ローカルアクティビティを拒否します。
+- ペイロード `Protector` を持つ Worker、キャンセルスコープ、`workflow.Parallel` の分岐、
+  `workflow.Select` は、ローカルアクティビティを拒否します。
 
 ## Worker を登録して実行する {#worker}
 
@@ -959,6 +975,62 @@ receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplica
 理由は省略可能で、最大 1000 文字です。すでに閉じた実行は `Code` が `run_not_active` の
 `*client.Error` で拒否され、現在の実行ではなくなった実行は `historical_run_command_rejected` で拒否されます。
 
+## ワークフローストリーム {#workflow-streams}
+
+ワークフローストリームは、Server が保持する、名前付きで実行スコープの出力ログです。バージョン 1.11.0 以降、
+ワークフローコードがストリームに出力し、クライアントがそれを読み取ります。
+[ワークフローストリーム](/docs/polyglot/workflow-streams/)では、すべての SDK に共通のモデルを説明しています。
+
+```go
+// In the workflow:
+if err := workflow.AppendStream(ctx, "progress", workflow.StreamItem{Payload: map[string]any{"percent": int64(50)}}); err != nil {
+	return "", err
+}
+if err := workflow.CloseStream(ctx, "progress", 0); err != nil {
+	return "", err
+}
+```
+
+最初の追加でストリームが開きます。各出力は `SideEffect` と同様にワークフロータスクとともに記録され、
+リプレイでは再び出力されません。項目の冪等性キーはタスクのコマンド識別情報と出力の位置から導出されるため、
+再試行されたタスクでもオフセットは変わりません。出力は待機せず、`ctx.Now()` も進めません。
+`workflow.AppendStreamWithOptions` は保留数の上限を設定し、`workflow.FailStream` は読み取り側に見える理由とともに
+ストリームを終了します。閉じたストリームは保持期間の間残ります。0 は Server の既定である 1 時間を意味し、
+最長は 30 日です。
+
+出力するには、`workflow_stream_directives` を広告する Server、つまり Native Server 3.62.0 以降が必要です。
+それより前の Server は出力を破棄していたため、そのような Server では Worker が
+`workflow_stream_directives_unavailable` でワークフロータスクを失敗させます。
+
+クライアント側では、`sdk.WorkflowStream(workflowID, runID, name)` がリクエストを送らずにハンドルを返し、
+`sdk.ListWorkflowStreams` が実行のストリームを一覧します。
+
+```go
+progress, err := sdk.WorkflowStream(handle.WorkflowID, handle.RunID, "progress")
+if err != nil {
+	return err
+}
+page, err := progress.Read(ctx, offset, client.WorkflowStreamReadOptions{Wait: 30 * time.Second})
+if err != nil {
+	return err
+}
+for _, item := range page.Items {
+	var update map[string]any
+	if err := item.Decode(&update); err != nil {
+		return err
+	}
+	// apply the update
+}
+offset = page.NextOffset // store it once the page's effects are durable
+```
+
+`Read` は包含的なオフセットから項目を返し、`Wait` を指定すると、新しい項目を最大 60 秒ロングポーリングで
+待ちます。`ctx` をキャンセルするとポーリングもキャンセルされます。`page.Terminal` は、ストリームが終了し、
+読み取りがその末尾に達したことを示します。ハンドルは、ストリームの `Describe`、`Append`、`Close`、`Fail` も
+行えます。クライアントからの追加は外部の生成側なので、項目には安定した冪等性キーを指定してください。
+そうすれば、再試行された追加でも最初のオフセットが保たれます。項目の `PayloadReference` は外部参照で、
+SDK は開かずにそのまま渡します。
+
 ## Saga 補償 {#saga-compensation}
 
 `workflow.Saga` は、後のステップが失敗したときに完了済みのステップを元に戻します。前進処理のステップが
@@ -1312,16 +1384,17 @@ if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
 ```
 
 `run.Result` は型付きの結果です。ワークフローがエラーを返した場合、呼び出しは失敗した実行の履歴とともに
-そのエラーを返します。既定のオプションで成功するアクティビティと、逐次的なタイマーに対応しています。
-フェイクがない場合、フェイクが失敗した場合、その他のコマンドの場合は、それまでに記録された履歴とともに
-エラーを返します。並列に実行するテストには、それぞれ専用の `Registry` を用意してください。
+そのエラーを返します。既定のオプションで成功するアクティビティ、成功するローカルアクティビティ、
+逐次的なタイマーに対応しています。ローカルアクティビティのフェイクは一度だけ実行され、履歴には
+Native と同じように記録されます。フェイクがない場合、フェイクが失敗した場合、その他のコマンドの場合は、
+それまでに記録された履歴とともにエラーを返します。並列に実行するテストには、それぞれ専用の `Registry` を用意してください。
 
 ## 開発用サーバーでテストする {#testing}
 
-`workflowtest` モジュール（`v1.13.0`）は、テストごとに分離された `dw` 開発用サーバーを
+`workflowtest` モジュール（`v1.14.0`）は、テストごとに分離された `dw` 開発用サーバーを
 起動します。サーバーは空いているループバックのポート、専用の SQLite データ、新しいトークンを
-使います。初回使用時に、バージョン固定の CLI 2.25.0 をダウンロードして検証します。この CLI の
-サーバーには Native Server 3.61.0 が組み込まれています。
+使います。初回使用時に、バージョン固定の CLI 2.26.0 をダウンロードして検証します。この CLI の
+サーバーには Native Server 3.62.0 が組み込まれています。
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -1369,16 +1442,14 @@ Go SDK はセマンティック バージョニングに従います。v1 では
 
 ## 未対応の機能 {#not-yet-supported}
 
-バージョン 1.10.0 では、次の機能をまだ提供していません。
+バージョン 1.11.0 では、次の機能をまだ提供していません。
 
-- 子ワークフローの並列グループ、および種類が混在するグループやネストしたグループ。
-  `workflow.Parallel` は、同じ種類のアクティビティ、タイマー、条件待機をグループ化し、
-  `workflow.All` は準備済みのアクティビティまたは準備済みのタイマーをグループ化します。
-- `workflow.Select` で一つのアクティビティの Future と一つのタイマーの Future を競わせる場合以外の、
-  最初に完了したものの選択
-- 更新ハンドラーを持つワークフローでの、条件待機のグループ
+- 三つ以上の Future に対する最初に完了したものの選択、または `workflow.Select` が挙げる組み合わせ以外の
+  ペアに対する選択
+- 他の種類と同じグループに入れた条件待機、または更新ハンドラーを持つワークフローでの条件待機のグループ
+- 子ワークフローを含むグループ、または子もしくはシグナルのメンバーを含む選択へのキャンセル配信
 - 名前空間をまたぐサービス操作
-- ワークフローストリーム、Worker セッション、スティッキー実行
+- Worker セッションとスティッキー実行
 
 各機能は、SDK の main ブランチで利用できるようになった時点でこのガイドに追加されます。
 

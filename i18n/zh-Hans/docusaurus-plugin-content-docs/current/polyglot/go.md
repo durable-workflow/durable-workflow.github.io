@@ -37,7 +37,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 | `go.durable-workflow.com/sdk/workflow` | 可安全重放的工作流操作、future、并行组、选择和 `workflow.Context`。 |
 | `go.durable-workflow.com/sdk/worker` | 注册表、受管的 `Worker`、活动辅助函数、离线重放器和进程内测试运行器。 |
 | `go.durable-workflow.com/sdk/worker/interop` | 实验性适配器，用于重放由其他 SDK 记录的历史。 |
-| `go.durable-workflow.com/sdk/client` | 启动和选择运行、查看运行详情，以及发送信号、查询、更新、取消和终止。客户端从不导入 Worker 代码。 |
+| `go.durable-workflow.com/sdk/client` | 启动和选择运行、查看运行详情，以及发送信号、查询、更新、取消和终止，以及读写工作流输出流。客户端从不导入 Worker 代码。 |
 | `go.durable-workflow.com/sdk/payload` | `Codec` 和用于负载保护的 `Protector` 接口。 |
 | `go.durable-workflow.com/sdk/avro` | 共享的 Avro `Value` 编解码器及其 Go 值映射。 |
 | `go.durable-workflow.com/sdk/metrics` | `Recorder` 接口、`NoopRecorder` 和共享的指标名称。 |
@@ -47,7 +47,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 
 | 模块 | 最新版本 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.13.0` | 为测试启动隔离的开发服务器。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.14.0` | 为测试启动隔离的开发服务器。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | 为 `payload.Codec` 提供基于 XChaCha20-Poly1305 的密钥环。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | 将 OpenTelemetry meter 适配为 `metrics.Recorder`，并创建任务和尝试 span。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | `workflowcheck` vet 分析器，用于发现不可安全重放的工作流代码。 |
@@ -65,7 +65,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 
 ## 运行第一个工作流 {#run-from-source}
 
-你需要 Go 1.26 或 1.27、`curl`，以及提供开发服务器的 [Durable Workflow CLI](./cli.mdx)。本示例使用 CLI 2.25.0。在一个终端中使用私有令牌文件启动服务器：
+你需要 Go 1.26 或 1.27、`curl`，以及提供开发服务器的 [Durable Workflow CLI](./cli.mdx)。本示例使用 CLI 2.26.0。在一个终端中使用私有令牌文件启动服务器：
 
 ```sh
 workdir=$(mktemp -d)
@@ -145,6 +145,7 @@ type Note struct {
 | `workflow.DeprecatePatch(ctx, changeID)` | 移除旧分支后，在补丁位置保留版本标记。 |
 | `workflow.ContinueAsNew(ctx, input)` | 关闭当前运行，并在同一队列上启动同一工作流的新运行。 |
 | `workflow.Parallel`, `workflow.All`, `workflow.Select` | 同时运行一组持久等待。请参阅[并行组和 future](#parallel-groups) 以及[首个完成选择](#selection)。 |
+| `workflow.AppendStream`、`workflow.CloseStream`、`workflow.FailStream` | 向运行的具名输出流输出。请参阅[工作流输出流](#workflow-streams)。 |
 | `ctx.Now()` | 返回重放的工作流时间。 |
 | `ctx.Logger()` | 返回带有运行和任务标识的 Worker `*slog.Logger`。重放历史期间，它会丢弃日志记录。 |
 | `workflow.WithValue(ctx, key, value)` | 附加一个工作流作用域的值，供信号、更新和查询处理器读取。 |
@@ -212,14 +213,16 @@ results, err := workflow.Parallel(ctx,
 )
 ```
 
-每个分支可以调用一个活动、休眠一次、等待一个条件，或立即返回；同一组中的所有等待必须是同一种类。活动重试保留在组内。活动的最终失败会返回第一个已记录的 `*dw.ActivityError`，而不恢复其他分支。
+每个分支可以调用一个活动、调用一个子工作流、休眠一次、等待一个条件、调用一次 `workflow.Parallel` 来嵌套一个组，或立即返回。一个组可以混合活动、子工作流和定时器，但条件等待不能与它们同组。嵌套组的等待并入外层组，其结果返回给调用它的分支。活动重试保留在组内。第一个已记录的活动或子工作流最终失败（`*dw.ActivityError` 或 `*dw.ChildWorkflowError`）会立即返回，而不恢复其他分支。
 
 `*workflow.Future[T]` 是在当前工作流执行中准备好的持久操作：
 
 - `workflow.PrepareActivity(ref, input)` 和 `workflow.PrepareActivityWithOptions(ref, input, options)` 为一次活动调用生成快照。
+- `workflow.PrepareChildWorkflow(ref, input)` 和 `workflow.PrepareChildWorkflowWithOptions(ref, input, options)` 为一次子工作流调用生成快照。第一次 `Get`、`All` 或 `Select` 会启动该子工作流。
 - `workflow.PrepareTimer(duration)` 准备一个持久定时器，规则与 `Sleep` 相同。
+- `workflow.PrepareSignal(ref)` 准备等待某个信号的下一个输入，供 `Select` 使用。它的 `Get` 与 `AwaitSignal` 一样等待。
 - `future.Get(ctx)` 启动该操作并等待其完成。之后的调用返回相同的结果或失败。
-- `workflow.All(ctx, futures...)` 将尚未启动的 future 作为一组启动，并按输入顺序返回结果。这些 future 必须全部是活动或全部是定时器。最终失败会结束该组，并保留在每个 future 上。
+- `workflow.All(ctx, futures...)` 将尚未启动的 future 作为一组启动，并按输入顺序返回结果。这些 future 可以混合活动、子工作流和定时器，规则与 `workflow.Parallel` 相同。最终失败会结束该组，并保留在每个 future 上。
 
 ```go
 first, err := workflow.PrepareActivity(ChargeCard, ChargeInput{OrderID: "1042"})
@@ -233,7 +236,7 @@ if err != nil {
 charges, err := workflow.All(ctx, first, second)
 ```
 
-组不能包含子工作流，不能混合种类，也不能嵌套。从 1.6.0 版本起，带有[更新处理器](#updates)的工作流可以使用活动或定时器组。条件等待组仍不能用于带有更新处理器的工作流。活动或定时器组收到[协作式取消](#cancellation)时，会返回 `*workflow.CancellationError`。条件等待组无法接收取消。
+从 1.11.0 版本起，组可以包含子工作流，可以混合活动、子工作流和定时器，也可以嵌套。组内的子工作流不接受显式取消策略。从 1.6.0 版本起，带有[更新处理器](#updates)的工作流可以使用活动、子工作流或定时器组；更新在组处运行，先于各分支恢复。条件等待组仍不能用于带有更新处理器的工作流。活动或定时器组收到[协作式取消](#cancellation)时，会返回 `*workflow.CancellationError`。条件等待组，或包含子工作流的组，无法接收取消。
 
 ## 首个完成选择 {#selection}
 
@@ -260,7 +263,13 @@ return charge.Get(ctx)
 
 `Index()` 是胜出者在调用中的位置。使用胜出者自己的 `Get` 读取其结果或失败。对落败的 future 调用 `Get` 会返回 `workflow.ErrSelectionLost`；它标注为 `Experimental:`，因为以后的版本可能会让它等待落败者的结果。`CancelLosers()` 取消仍处于打开状态的落败者；已经有结果的落败者保留其结果。`Select` 接受 `workflow.Awaitable` 值，只有 `*workflow.Future` 实现了该接口，因此一次调用可以混合不同的结果类型。
 
-`Select` 接受一个活动 future，后跟一个定时器 future；其他组合会在任何操作启动之前返回错误。它需要公布 `activity_timer_selection` 的 Native Server 3.49.0 或更高版本。从 1.6.0 版本起，工作流可以有更新处理器。如果选择在运行收到[协作式取消](#cancellation)时仍在等待，它会返回 `*workflow.CancellationError`。
+`Select` 接受两个 future，顺序不限，取自以下组合：
+
+- 一个活动和一个定时器，需要 Native Server 3.49.0 或更高版本（`activity_timer_selection`）；
+- 一个子工作流和一个信号，自 1.11.0 版本起；
+- 两个名称不同的信号，自 1.11.0 版本起。
+
+其他组合会在任何操作启动之前返回错误。落败的子工作流按其父级关闭策略继续运行。落败的信号等待保持打开：下一次同名的 `AwaitSignal` 会收到该信号的下一个输入。从 1.6.0 版本起，工作流可以有更新处理器。如果活动和定时器的选择在运行收到[协作式取消](#cancellation)时仍在等待，它会返回 `*workflow.CancellationError`。包含子工作流或信号成员的选择无法接收取消。
 
 ## 活动 {#activities}
 
@@ -321,7 +330,7 @@ Worker 以内联方式运行每次尝试，并在运行期间续租工作流任�
 - 失败以 `*dw.ActivityError` 的形式到达工作流，与远程活动相同。
 - 如果活动运行期间认领结束，Worker 不报告任何内容，Server 会把任务交给重新运行它的 Worker。请确保本地活动可以安全重复执行。
 - 在未通告本地活动的 Server 上，注册会以 `local_activities_unavailable` 失败。
-- 带有载荷 `Protector` 的 Worker、取消作用域和 `workflow.Parallel` 分支会拒绝本地活动。
+- 带有载荷 `Protector` 的 Worker、取消作用域、`workflow.Parallel` 分支和 `workflow.Select` 会拒绝本地活动。
 
 ## 注册并运行 Worker {#worker}
 
@@ -721,6 +730,47 @@ receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplica
 
 运行以状态 `terminated` 关闭，`receipt.CommandID` 标识 Server 的命令。原因是可选的，最多 1000 个字符。已关闭的运行会被拒绝，返回 `Code` 为 `run_not_active` 的 `*client.Error`；已不是当前运行的运行则以 `historical_run_command_rejected` 被拒绝。
 
+## 工作流输出流 {#workflow-streams}
+
+工作流输出流是由 Server 保存的、具名且作用域限于单次运行的输出日志。自 1.11.0 版本起，工作流代码向流输出，客户端读取流。[工作流输出流](/docs/polyglot/workflow-streams/)描述了适用于所有 SDK 的模型。
+
+```go
+// In the workflow:
+if err := workflow.AppendStream(ctx, "progress", workflow.StreamItem{Payload: map[string]any{"percent": int64(50)}}); err != nil {
+	return "", err
+}
+if err := workflow.CloseStream(ctx, "progress", 0); err != nil {
+	return "", err
+}
+```
+
+第一次追加会打开该流。每次输出都与工作流任务一起记录，与 `SideEffect` 类似，重放不会再次输出。条目幂等键由任务的命令标识和输出的位置派生，因此重试的任务会保持其偏移量。输出不会等待，也不会推进 `ctx.Now()`。`workflow.AppendStreamWithOptions` 设置积压上限，`workflow.FailStream` 以读取者可见的原因结束该流。已关闭的流会按其保留期保存：0 表示使用 Server 的默认值一小时，最长为 30 天。
+
+输出需要公布 `workflow_stream_directives` 的 Server，即 Native Server 3.62.0 或更高版本。更早的 Server 会丢弃输出，因此在这类 Server 上，Worker 会以 `workflow_stream_directives_unavailable` 使工作流任务失败。
+
+在客户端，`sdk.WorkflowStream(workflowID, runID, name)` 不发出请求即返回一个句柄，`sdk.ListWorkflowStreams` 列出一次运行的流：
+
+```go
+progress, err := sdk.WorkflowStream(handle.WorkflowID, handle.RunID, "progress")
+if err != nil {
+	return err
+}
+page, err := progress.Read(ctx, offset, client.WorkflowStreamReadOptions{Wait: 30 * time.Second})
+if err != nil {
+	return err
+}
+for _, item := range page.Items {
+	var update map[string]any
+	if err := item.Decode(&update); err != nil {
+		return err
+	}
+	// apply the update
+}
+offset = page.NextOffset // store it once the page's effects are durable
+```
+
+`Read` 从包含该位置的偏移量开始返回条目，使用 `Wait` 时最多长轮询 60 秒等待新条目。取消 `ctx` 会取消轮询。`page.Terminal` 表示流已结束且读取已到达末尾。句柄还可以对该流执行 `Describe`、`Append`、`Close` 和 `Fail`。客户端追加属于外部生产者：请为其条目提供稳定的幂等键，使重试的追加保持其首次偏移量。条目的 `PayloadReference` 是外部引用，SDK 原样传递而不打开它。
+
 ## Saga 补偿 {#saga-compensation}
 
 当后续步骤失败时，`workflow.Saga` 会撤销已完成的步骤。在正向步骤成功后注册其补偿。`Compensate` 按注册的逆序运行各项补偿，并返回供工作流返回的错误：
@@ -969,11 +1019,11 @@ if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
 }
 ```
 
-`run.Result` 是类型化结果。工作流返回错误时，该调用会返回该错误以及失败运行的历史。它支持使用默认选项且成功的活动，以及顺序执行的定时器。缺少替身、替身失败或出现其他命令时，会返回错误以及截至此时记录的历史。请为每个并行测试使用各自的 `Registry`。
+`run.Result` 是类型化结果。工作流返回错误时，该调用会返回该错误以及失败运行的历史。它支持使用默认选项且成功的活动、成功的本地活动，以及顺序执行的定时器。本地活动的替身只运行一次，历史按 Native 的方式记录它。缺少替身、替身失败或出现其他命令时，会返回错误以及截至此时记录的历史。请为每个并行测试使用各自的 `Registry`。
 
 ## 使用开发服务器测试 {#testing}
 
-`workflowtest` 模块（`v1.13.0`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.25.0，其服务器内嵌 Native Server 3.61.0：
+`workflowtest` 模块（`v1.14.0`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.26.0，其服务器内嵌 Native Server 3.62.0：
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -1006,13 +1056,13 @@ Go SDK 遵循语义化版本。在 v1 中，导出的标识符保持其含义，
 
 ## 尚不支持的功能 {#not-yet-supported}
 
-1.10.0 版本尚未提供：
+1.11.0 版本尚未提供：
 
-- 子工作流的并行组，以及混合或嵌套的组。`workflow.Parallel` 对同一种类的活动、定时器或条件等待分组，`workflow.All` 对已准备好的活动或已准备好的定时器分组
-- 除在 `workflow.Select` 中让一个活动 future 与一个定时器 future 竞争之外的首个完成选择
-- 在带有更新处理器的工作流中使用条件等待组
+- 对两个以上 future 的首个完成选择，或对 `workflow.Select` 所列组合之外的配对的选择
+- 与其他种类同组的条件等待，或在带有更新处理器的工作流中使用条件等待组
+- 向包含子工作流的组，或包含子工作流或信号成员的选择传递取消
 - 跨命名空间的服务操作
-- 工作流流、Worker 会话和粘性执行
+- Worker 会话和粘性执行
 
 每项功能在 SDK 的 main 分支上可用后，都会加入本指南。
 

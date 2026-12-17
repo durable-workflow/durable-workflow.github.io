@@ -1,9 +1,10 @@
 ---
 title: Streams de workflow
-description: Produza e consuma streams de saída duráveis vinculados à execução com os SDKs PHP, Python e Rust.
+description: Produza e consuma streams de saída duráveis vinculados à execução com os SDKs Go, PHP, Python e Rust.
 tags:
   - service-mode
   - workflow-streams
+  - go
   - php
   - python
   - rust
@@ -12,9 +13,9 @@ tags:
 # Streams de workflow {#workflow-streams}
 
 Os Workflow Streams são logs de saída nomeados, vinculados à execução e
-gerenciados pelo Durable Workflow Server. PHP, Python e Rust expõem operações
-tipadas de listagem, descrição, assinatura, acréscimo, fechamento e erro, para
-que as aplicações não precisem montar requisições HTTP. O runtime anuncia
+gerenciados pelo Durable Workflow Server. Go, PHP, Python e Rust expõem
+operações tipadas de listagem, descrição, assinatura, acréscimo, fechamento e
+erro, para que as aplicações não precisem montar requisições HTTP. O runtime anuncia
 `durable-workflow.v2.workflow-streams.contract@1`; a
 [matriz de SDKs legível por máquina](/workflow-stream-capabilities.json) registra
 o suporte exato em cada SDK.
@@ -27,12 +28,23 @@ checkpoint pode fazer com que os itens sejam entregues novamente.
 
 ## Emitir a partir do código do workflow {#emit-from-workflow-code}
 
-Os três SDKs emitem pelo mesmo ponto de comando determinístico:
+Os quatro SDKs emitem pelo mesmo ponto de comando determinístico:
 `record_side_effect.workflow_stream`. Cada SDK deriva a chave de idempotência
 do item da identidade durável do comando de workflow da tarefa, da posição
 ordinal do comando de stream e do índice no lote. O Server confirma a mutação
 do stream e o efeito colateral registrado juntos. O replay consome esse efeito
 colateral e não pode criar outro item durável para o mesmo acréscimo lógico.
+
+Go (a partir da versão 1.11.0, no Native Server 3.62.0 ou posterior):
+
+```go
+if err := workflow.AppendStream(ctx, "progress", workflow.StreamItem{Payload: map[string]any{"percent": int64(50)}}); err != nil {
+	return "", err
+}
+if err := workflow.CloseStream(ctx, "progress", 0); err != nil {
+	return "", err
+}
+```
 
 PHP:
 
@@ -71,13 +83,15 @@ própria chave de idempotência estável.
 ## Assinar e retomar {#subscribe-and-resume}
 
 A assinatura lê uma página de tamanho limitado, opcionalmente aguardando novos
-itens por até 60 segundos. PHP aceita um callback de cancelamento entre polls
+itens por até 60 segundos. Cancelar o `context.Context` da leitura em Go cancela sua
+requisição. PHP aceita um callback de cancelamento entre polls
 limitados. Python aceita o cancelamento normal da tarefa ou um `asyncio.Event`
 que cancela o poll em andamento. Descartar a future de assinatura do Rust
 cancela sua requisição.
 
 | SDK | Operação de página | Valor para retomada | Iteração tipada |
 | --- | --- | --- | --- |
+| Go | `handle.Read(ctx, from, options)` | `WorkflowStreamPage.NextOffset` | Repita `Read` até `Terminal`. |
 | PHP | `subscribeWorkflowStream(...)` | `WorkflowStreamPage::$nextOffset` | `iterateWorkflowStream(...)` |
 | Python | `await subscribe_workflow_stream(...)` | `WorkflowStreamPage.next_offset` | `iter_workflow_stream(...)` |
 | Rust | `subscribe_workflow_stream(...).await` | `WorkflowStreamPage::next_offset` | Repita a future da página limitada até `terminal`. |
@@ -96,6 +110,7 @@ outro transporte:
 
 | SDK | Comportamento da referência externa |
 | --- | --- |
+| Go | Acrescenta e retorna uma `PayloadReference` opaca; o upload e a busca no armazenamento continuam sob responsabilidade da aplicação. |
 | PHP | Acrescenta e retorna uma `payload_reference` opaca; o upload e a busca no armazenamento continuam sob responsabilidade da aplicação. |
 | Python | Usa o driver de armazenamento externo configurado para fazer upload, verificar a integridade, armazenar em cache, buscar e decodificar um envelope Avro externo. Sem um driver, os chamadores podem acrescentar ou inspecionar uma `payload_reference` opaca. |
 | Rust | Acrescenta e retorna uma referência opaca e seus metadados. O SDK Rust atual não declara suporte a um driver de armazenamento externo. |
