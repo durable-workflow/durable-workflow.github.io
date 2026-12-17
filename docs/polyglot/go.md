@@ -58,7 +58,7 @@ modules have their own versions:
 
 | Module | Latest | Contents |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.15.0` | Starts an isolated development server for tests. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.16.0` | Starts an isolated development server for tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | An XChaCha20-Poly1305 keyring for `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapts an OpenTelemetry meter to `metrics.Recorder` and creates task and attempt spans. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | The `workflowcheck` vet analyzer for replay-unsafe workflow code. |
@@ -478,8 +478,28 @@ does not advance `ctx.Now()`.
   activities safe to repeat.
 - Registration fails with `local_activities_unavailable` on a Server that
   does not advertise local activities.
-- A worker with a payload `Protector`, a cancellation scope, a
-  `workflow.Parallel` branch and a `workflow.Select` refuse local activities.
+- A worker with a payload `Protector` refuses local activities, and a
+  `workflow.Select` can't hold one.
+
+From version 1.13.0, a local activity can also run inside a
+[cancellation scope](#cancellation-scopes) or a `workflow.Parallel` branch.
+These use Native's prepared path. That needs a worker with cooperative
+cancellation and a Server that advertises `prepared_local_activities`, and
+`prepared_local_activity_groups` for `Parallel`.
+
+- **Attempts.** The Server admits each attempt before its callback runs, and
+  records its heartbeats and outcome as they happen. A retry ends the
+  workflow task, and the next task runs the next attempt after its backoff.
+  An attempt that a stopped or lost worker left running is recorded as
+  interrupted once its lease runs out, and retried if attempts remain.
+- **Cancellation.** `LocalActivityOptions.CancellationPolicy` sets what a
+  scope's cancellation does to a running local activity.
+  `workflow.ActivityCancellationTryCancel`, the default, cancels the
+  callback's context without waiting. `workflow.ActivityCancellationWaitForStop`
+  delivers the cancellation after the callback returns.
+- **Order.** A scope or a `Parallel` group can't follow a root local activity
+  in the same workflow task. Put a durable wait between them, or put the
+  earlier activity in a scope.
 
 ## Register and run a worker {#worker}
 
@@ -563,6 +583,7 @@ worker runs once.
 | `PayloadCodec` | Opens protected inputs and seals new payloads. See [Payload protection](#payload-protection). |
 | `Interceptors` | Wrap each workflow task and activity attempt, outermost first. An interceptor can't change what a workflow records or hide a failed attempt. See [Tracing](#tracing). |
 | `StartWorkflowTrace` | Receives the trace context of each workflow claim. See [Tracing](#tracing). |
+| `StickyExecution`, `StickyCacheSize` | Keep each run's history between workflow tasks, from version 1.13.0. See [Sticky execution](#sticky-execution). |
 
 Registration also reports the SDK version, such as
 `durable-workflow-go/1.1.0`, read from the binary's module information. The
@@ -582,6 +603,30 @@ replay revision. The same options carry `Aliases`, and
 Keep the revision when an equivalent build moves or
 recompiles the workflow, and change it after an intentional change to its
 replay behavior.
+
+### Sticky execution {#sticky-execution}
+
+From version 1.13.0, set `StickyExecution` to keep each run's history in the
+worker between workflow tasks. This needs a Server that advertises
+`sticky_execution` and `sticky_history_suffix`. The worker reports the last
+event it replayed with each completion. The run's next task on the same worker
+then carries only the newer events.
+
+The worker still replays the whole history from the start, so workflow
+results don't change. It reads the whole history again in three cases:
+- the cached events don't end where the new ones start;
+- the Server replays the run cold, because another worker took it or its
+  affinity expired;
+- the run's entry was evicted.
+
+On a Server without these capabilities, the worker logs that and runs without
+the cache.
+
+`StickyCacheSize` bounds the cache by runs. The default is 100, and the least
+recently used run is evicted first. The cache also keeps at most 16 MiB of
+history in total, and an entry expires after 300 seconds. A run's entry is
+dropped when the run closes, when a task doesn't complete, and when the
+worker stops.
 
 ## Start a workflow with the client {#client}
 
@@ -1465,6 +1510,9 @@ seconds histograms:
   `task_kind`, `task_queue` and `outcome`
 - `durable_workflow_worker_task_schedule_to_start_seconds`, labeled with
   `task_kind` and `task_queue`
+- `durable_workflow_worker_sticky_cache`, labeled with `task_queue` and
+  `outcome` (`hit`, `miss`, `eviction` or `forced_cold_replay`), from
+  version 1.13.0 with [sticky execution](#sticky-execution)
 
 Routes are bounded templates, such as
 `/workflows/{workflow_id}/runs/{run_id}`. Keep task queue names bounded to
@@ -1570,7 +1618,7 @@ error with the history recorded so far. Give each parallel test its own `Registr
 
 ## Test with a development server {#testing}
 
-The `workflowtest` module (`v1.15.0`) starts an isolated `dw` development
+The `workflowtest` module (`v1.16.0`) starts an isolated `dw` development
 server for each test, with a free loopback port, its own SQLite data and a
 fresh token. It downloads and verifies the pinned CLI 2.26.0 on first use,
 whose server embeds Native Server 3.62.0:
@@ -1625,7 +1673,7 @@ lists every change since v0.33.
 
 ## Not yet supported {#not-yet-supported}
 
-Version 1.11.0 does not yet provide:
+Version 1.13.0 does not yet provide:
 
 - first-completion selection over more than two futures, or over pairs other
   than those `workflow.Select` lists
@@ -1634,7 +1682,7 @@ Version 1.11.0 does not yet provide:
 - cancellation delivery to a group that holds a child workflow, or to a
   selection with a child or signal member
 - cross-namespace service operations
-- worker sessions and sticky execution
+- worker sessions
 
 Each feature reaches this guide when it is available on the SDK's main
 branch.
