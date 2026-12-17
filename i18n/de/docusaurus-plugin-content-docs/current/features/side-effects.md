@@ -119,19 +119,3 @@ $setting = sideEffect(fn () => cache('feature.flag'));
 Dies ist beabsichtigt: Der Snapshot wird für den Determinismus bewusst
 eingefroren. Wenn sich ein Wert während der Workflow-Lebensdauer aktualisieren
 soll, verwenden Sie ein Signal oder eine Aktivität.
-
-## Dieses Muster ausführen {#run-this-pattern}
-
-Der Workflow für verstrichene Zeit in der [eingebetteten Galerie der Beispielanwendung](/docs/sample-app#embedded-laravel-gallery)
-ist die ausführbare Referenz für Uhrzeitabfragen hinter `sideEffect()`:
-
-```bash
-php artisan app:elapsed
-```
-
-`App\Workflows\Elapsed\ElapsedTimeWorkflow` zeichnet Start- und Endzeitstempel
-als Ganzzahlen in `sideEffect()`-Callbacks auf. Der aufgezeichnete Wert
-übersteht so die Avro-Payload-Dekodierung beim Replay. Waterlines Laufdetails
-zeigen zwei `MarkerRecorded`-Ereignisse vor und nach der Timer-Auslösung.
-Dieses Markerpaar ist der gespeicherte Nachweis für deterministische
-Uhrzeitabfragen.

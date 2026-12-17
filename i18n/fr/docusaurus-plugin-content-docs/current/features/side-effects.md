@@ -102,19 +102,3 @@ $setting = sideEffect(fn () => cache('feature.flag'));
 ```
 
 Ce comportement est voulu : l’instantané est délibérément figé pour préserver le déterminisme. Si une valeur doit évoluer pendant la vie du workflow, utilisez un signal ou une activité.
-
-## Exécuter ce modèle {#run-this-pattern}
-
-Le workflow de temps écoulé de la [galerie embarquée de la Sample App](/docs/sample-app#embedded-laravel-gallery) est la référence
-exécutable pour encapsuler les lectures d’horloge dans `sideEffect()` :
-
-```bash
-php artisan app:elapsed
-```
-
-`App\Workflows\Elapsed\ElapsedTimeWorkflow` enregistre les horodatages de début
-et de fin sous forme d’entiers dans des fonctions de rappel `sideEffect()` pour
-que la valeur survive au décodage Avro lors de la relecture. Les détails
-Waterline montrent deux événements `MarkerRecorded` encadrant le déclenchement
-du temporisateur. Cette paire de marqueurs constitue la preuve persistée que
-les lectures d’horloge sont restées déterministes.

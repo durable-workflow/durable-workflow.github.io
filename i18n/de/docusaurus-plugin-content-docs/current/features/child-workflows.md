@@ -324,19 +324,3 @@ Die aktuelle Oberfläche enthält nicht:
 Dauerhafte Kindreferenzen sind also für bereits erreichte Kindschritte
 unterstützt. Höhere APIs für Startreferenzen oder begrenzte Nebenläufigkeit über
 die heutige Oberfläche `child(...)` und `all([...])` hinaus fehlen noch.
-
-## Dieses Muster ausführen {#run-this-pattern}
-
-Der Workflow zur Microservice-Koordination in der [eingebetteten Galerie der Beispielanwendung](/docs/sample-app#embedded-laravel-gallery)
-ist die ausführbare Referenz für Eltern-Kind-Orchestrierung über
-Anwendungsgrenzen hinweg:
-
-```bash
-php artisan app:microservice
-```
-
-`App\Workflows\Microservice\MicroserviceWorkflow` führt den Elternworkflow in
-der Laravel-Hauptanwendung aus und leitet Kindarbeit an den enthaltenen
-Microservice-Worker weiter. Öffnen Sie Waterline während des Laufs, um die
-Kindverknüpfungen unter dem Elternlauf und die Abschlussrichtlinie in der
-Abstammungsansicht wie hier beschrieben zu sehen.

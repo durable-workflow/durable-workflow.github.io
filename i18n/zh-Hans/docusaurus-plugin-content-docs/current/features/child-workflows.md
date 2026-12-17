@@ -270,13 +270,3 @@ Waterline 在以下位置展示 `parent_close_policy`：
 - 超出目前 `all([fn () => child(...)])`、`all([fn () => activity(...)])` 和混合 `all([fn () => child(...), fn () => activity(...)])` 屏障的内置有界并发辅助功能
 
 也就是说，已到达的子步骤支持持久子句柄，但尚未提供超出当前 `child(...)` 和 `all([...])` 接口的更高级启动句柄或有界并发 API。
-
-## 运行此模式 {#run-this-pattern}
-
-[示例应用的嵌入式示例集](/docs/sample-app#embedded-laravel-gallery)中的微服务协调工作流，是跨应用边界进行父子编排的可运行参考：
-
-```bash
-php artisan app:microservice
-```
-
-`App\Workflows\Microservice\MicroserviceWorkflow` 在主 Laravel 应用中运行父工作流，并将子工作派发至附带的微服务 Worker。运行进行期间打开 Waterline，可在父运行下看到子链接，谱系视图中的关闭策略与本页说明一致。

@@ -153,6 +153,15 @@ const config = {
           },
           {
             from: [
+              '/docs/contribute-a-sample',
+              '/docs/2.0/contribute-a-sample',
+              '/docs/conversational-workflows',
+              '/docs/2.0/conversational-workflows',
+            ],
+            to: '/docs/sample-app',
+          },
+          {
+            from: [
               '/docs/features/portable-worker-affinity',
               '/docs/2.0/features/portable-worker-affinity',
             ],

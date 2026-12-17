@@ -412,17 +412,3 @@ pour les identifiants d’accès, passerelles de confiance et identités d’aud
 **Important :** La fonction `await()` doit être utilisée uniquement dans un workflow, pas dans une activité.
 
 Pour attendre qu’un prédicat sur un état durable devienne vrai, consultez [Attentes conditionnelles](./condition-waits.md). Pour un `await` avec expiration, consultez [Signal + temporisateur](./signal+timer.md). Pour des flux répétés de réception et d’émission, consultez [Flux de messages](./message-streams.md).
-
-## Exécuter ce modèle {#run-this-pattern}
-
-Le workflow démarré par webhook dans la [galerie embarquée de la Sample App](/docs/sample-app#embedded-laravel-gallery) est la
-référence exécutable du modèle d’attente de signal nommé de cette page :
-
-```bash
-php artisan app:webhook
-```
-
-`App\Workflows\Webhooks\WebhookWorkflow` démarre depuis une entrée webhook HTTP
-et s’arrête sur `await('ready')` jusqu’à l’arrivée du signal correspondant.
-Ouvrez Waterline pendant cette attente : l’événement `SignalReceived`
-apparaît dès l’acceptation du signal.

@@ -102,13 +102,3 @@ $setting = sideEffect(fn () => cache('feature.flag'));
 ```
 
 Це навмисна поведінка: знімок фіксується для детермінованості. Якщо потрібне значення, яке оновлюється протягом життя workflow, використовуйте signal чи activity.
-
-## Запуск цього шаблону {#run-this-pattern}
-
-Workflow вимірювання тривалості у [вбудованій галереї Sample App](/docs/sample-app#embedded-laravel-gallery) — виконуваний приклад читання годинника через `sideEffect()`:
-
-```bash
-php artisan app:elapsed
-```
-
-`App\Workflows\Elapsed\ElapsedTimeWorkflow` записує початкову й кінцеву часові позначки як цілі значення всередині callback `sideEffect()`, щоб значення зберігалося після декодування Avro під час відтворення. Деталі запуску Waterline показують дві події `MarkerRecorded` до й після спрацювання timer. Ця пара маркерів є збереженим на диску свідченням детермінованості читання годинника.

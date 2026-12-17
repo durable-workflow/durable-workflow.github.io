@@ -233,20 +233,3 @@ saber qual execução detém o cursor do fluxo no momento.
 - Para eventos externos únicos, use [Sinais](./signals.md). Para alterações de
   estado com requisição e retorno, use [Atualizações](./updates.md). Use fluxos
   de mensagens quando mensagens repetidas e ordenadas precisarem de semântica de cursor.
-
-## Execute este padrão {#run-this-pattern}
-
-O workflow de agente de viagens na
-[galeria embutida do aplicativo de exemplo](/docs/sample-app#embedded-laravel-gallery) é a referência executável para o
-formato de entrada e saída descrito nesta página:
-
-```bash
-php artisan app:ai
-```
-
-`App\Workflows\Ai\AiWorkflow` armazena payloads grandes do assistente na tabela
-`ai_workflow_messages` da própria aplicação e publica apenas uma referência
-durável na saída `ai.assistant`. Respostas chegam pelo fluxo de entrada
-correspondente por meio da atualização `receive`. Leia a classe do workflow
-junto com esta página para ver, de ponta a ponta, as mesmas chamadas
-`inbox()` / `outbox()` / `sendReference()` usadas nos trechos acima.

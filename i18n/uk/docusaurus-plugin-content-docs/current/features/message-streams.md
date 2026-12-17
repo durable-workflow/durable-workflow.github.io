@@ -233,20 +233,3 @@ final class HumanInputLoopWorkflow extends Workflow
   Для зміни стану з поверненням результату — [Update](./updates.md). Обирайте
   потоки повідомлень, коли повторюваним упорядкованим повідомленням потрібна
   семантика курсора.
-
-## Запуск цього прикладу {#run-this-pattern}
-
-Workflow туристичного агента у
-[вбудованій галереї Sample App](/docs/sample-app#embedded-laravel-gallery) — це виконуваний приклад структури
-inbox/outbox, описаної на цій сторінці:
-
-```bash
-php artisan app:ai
-```
-
-`App\Workflows\Ai\AiWorkflow` зберігає великі дані асистента в таблиці
-застосунку `ai_workflow_messages` і публікує лише стійке посилання у вихідному
-потоці `ai.assistant`. Відповіді надходять через відповідний вхідний потік
-за допомогою update `receive`. Перегляньте клас workflow разом із цією
-сторінкою, щоб побачити наскрізне використання тих самих викликів `inbox()`,
-`outbox()` та `sendReference()`, що й у наведених прикладах.

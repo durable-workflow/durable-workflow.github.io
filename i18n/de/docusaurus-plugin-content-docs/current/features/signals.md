@@ -428,18 +428,3 @@ Warten auf ein Prädikat über dauerhaftem Zustand beschreibt
 [Auf Bedingungen warten](./condition-waits.md). `await` mit Timeout beschreibt
 [Signal + Timer](./signal+timer.md). Wiederholte Inbox-/Outbox-Abläufe
 beschreibt [Nachrichtenströme](./message-streams.md).
-
-## Dieses Muster ausführen {#run-this-pattern}
-
-Der per Webhook gestartete Workflow in der [eingebetteten Galerie der Beispielanwendung](/docs/sample-app#embedded-laravel-gallery)
-ist die ausführbare Referenz für das hier beschriebene Warten auf benannte
-Signale:
-
-```bash
-php artisan app:webhook
-```
-
-`App\Workflows\Webhooks\WebhookWorkflow` startet über einen HTTP-Webhook-Eingang
-und wartet bei `await('ready')`, bis das passende Signal eintrifft. Öffnen Sie
-Waterline während dieser Wartezeit. Das Ereignis `SignalReceived`
-erscheint in dem Moment, in dem das Signal angenommen wird.

@@ -270,13 +270,3 @@ Waterline は `parent_close_policy` を次に表示します。
 - 現在の子専用 `all([fn () => child(...)])`、アクティビティ専用 `all([fn () => activity(...)])`、混合 `all([fn () => child(...), fn () => activity(...)])` バリア以外の、同時実行数を制限する組み込みヘルパー。
 
 既に到達した子ステップの永続ハンドルは使えますが、`child(...)` と `all([...])` を超える高水準の起動ハンドルや同時実行数制限 API はまだありません。
-
-## このパターンの実行 {#run-this-pattern}
-
-[サンプルアプリの組み込みギャラリー](/docs/sample-app#embedded-laravel-gallery)のマイクロサービス調整ワークフローは、アプリ境界をまたぐ親子構成の実行可能な参照例です。
-
-```bash
-php artisan app:microservice
-```
-
-`App\Workflows\Microservice\MicroserviceWorkflow` はメイン Laravel アプリで親を実行し、同梱のマイクロサービス Worker へ子処理を送ります。実行中に Waterline を開くと、親の下に子リンクが現れ、系譜画面に終了時ポリシーが表示されます。

@@ -237,19 +237,3 @@ savoir quelle exécution détient actuellement le curseur.
   Pour les changements d’état avec requête et résultat, utilisez les
   [Mises à jour](./updates.md). Choisissez les flux pour les messages répétés
   ordonnés nécessitant une sémantique de curseur.
-
-## Exécuter ce modèle {#run-this-pattern}
-
-Le workflow d’agent de voyage de la [galerie embarquée de la Sample App](/docs/sample-app#embedded-laravel-gallery) est la
-référence exécutable du modèle de réception et d’émission de cette page :
-
-```bash
-php artisan app:ai
-```
-
-`App\Workflows\Ai\AiWorkflow` stocke les données volumineuses de l’assistant dans
-la table applicative `ai_workflow_messages` et ne publie qu’une référence durable
-dans la boîte d’envoi `ai.assistant`. Les réponses arrivent par le flux de
-réception correspondant via la mise à jour `receive`. Lisez la classe du workflow
-avec cette page pour voir de bout en bout les mêmes appels `inbox()` / `outbox()` /
-`sendReference()` que dans les exemples ci-dessus.

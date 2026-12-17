@@ -137,16 +137,6 @@ rules abstractly, but you understand them in your bones the first
 time you accidentally call `now()` in workflow code and watch the
 replay diverge.
 
-When you are ready to build something new, follow the
-[Contribute a Sample](/docs/contribute-a-sample) guide. The
-guide describes the contract every merged sample meets: a workflow
-class under `app/Workflows/<Pattern>/`, an artisan command, a
-`config/workflow_mcp.php` entry, a test, a README index row, a
-docs-site gallery row, and a cross-link from the matching pattern
-page. If your idea passes the contract, it lands in the sample app
-on a predictable cadence and the next engineer learns from it the
-same way you just did.
-
 ## Why the sample app, and not a tutorial?
 
 A tutorial decays. The minute the workflow package adds a new
@@ -171,10 +161,8 @@ will read the same code your local run is going to execute.
 
 ## What to read next
 
-- [Sample App](/docs/sample-app) — the reference page, with the
-  full sample gallery and pattern-page cross-links.
-- [Contribute a Sample](/docs/contribute-a-sample) — the
-  contract for landing a new sample.
+- [Sample App](/docs/sample-app) — the current standard apps, one
+  for each language and framework.
 - [How It Works](/docs/how-it-works) — the engine internals
   story for when "the run committed" stops being magic and you want
   to know how.

@@ -329,13 +329,3 @@ Las llamadas de SDK en modo servicio usan el límite de autorización HTTP de Se
 **Importante:** usa `await()` únicamente en workflows, no en actividades.
 
 Para esperar un predicado sobre estado duradero, consulta [Esperas por condición](./condition-waits.md). Para `await` con plazo, consulta [Señal + temporizador](./signal+timer.md). Para flujos repetidos de entrada/salida, consulta [Flujos de mensajes](./message-streams.md).
-
-## Ejecutar este patrón {#run-this-pattern}
-
-El workflow iniciado mediante webhook de la [galería integrada de la aplicación de ejemplo](/docs/sample-app#embedded-laravel-gallery) es la referencia ejecutable de la espera de señales con nombre:
-
-```bash
-php artisan app:webhook
-```
-
-`App\Workflows\Webhooks\WebhookWorkflow` comienza desde un webhook HTTP y se detiene en `await('ready')` hasta que llega la señal. Abre Waterline durante la espera y verás aparecer el evento `SignalReceived` en cuanto se acepte.
