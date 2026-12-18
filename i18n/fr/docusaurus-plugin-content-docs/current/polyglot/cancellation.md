@@ -129,9 +129,9 @@ cette capacité lors de l'enregistrement du worker.
 - Un gestionnaire de mise à jour peut annuler la portée dans laquelle le
   workflow attend : en Go avec `workflow.CurrentCancellationScope(ctx).Cancel`,
   en PHP 3.59.0 et versions ultérieures avec
-  `QueryContext::requestScopeCancellation()`, et en Rust 6.3.0 et versions
-  ultérieures avec `QueryContext::request_scope_cancellation`. Les
-  gestionnaires de mise à jour Python ne peuvent pas encore annuler une portée.
+  `QueryContext::requestScopeCancellation()`, en Python 2.53.0 et versions
+  ultérieures avec `ctx.request_scope_cancellation()`, et en Rust 6.3.0 et
+  versions ultérieures avec `QueryContext::request_scope_cancellation`.
 
 Face à un Server sans cette capacité, l'ouverture d'une portée échoue avec
 `cancellation_scope_execution_not_supported` et rien n'est enregistré. Go,

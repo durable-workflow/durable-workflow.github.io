@@ -126,9 +126,9 @@ Bereiche benötigen einen kooperativen Worker und einen Server, der
   Unterstützung.
 - Ein Update-Handler kann den Bereich abbrechen, in dem der Workflow wartet: in
   Go mit `workflow.CurrentCancellationScope(ctx).Cancel`, in PHP ab 3.59.0 mit
-  `QueryContext::requestScopeCancellation()` und in Rust ab 6.3.0 mit
-  `QueryContext::request_scope_cancellation`. Die Update-Handler von Python
-  können noch keinen Bereich abbrechen.
+  `QueryContext::requestScopeCancellation()`, in Python ab 2.53.0 mit
+  `ctx.request_scope_cancellation()` und in Rust ab 6.3.0 mit
+  `QueryContext::request_scope_cancellation`.
 
 Gegen einen Server ohne diese Fähigkeit schlägt das Öffnen eines Bereichs mit
 `cancellation_scope_execution_not_supported` fehl, und nichts wird

@@ -125,10 +125,9 @@ worker se registra.
   preparada de Native. Cada SDK documenta su propia compatibilidad.
 - Un manejador de actualizaciones puede cancelar el ámbito en el que espera el
   workflow: en Go con `workflow.CurrentCancellationScope(ctx).Cancel`, en PHP
-  3.59.0 y posteriores con `QueryContext::requestScopeCancellation()`, y en
-  Rust 6.3.0 y posteriores con `QueryContext::request_scope_cancellation`. Los
-  manejadores de actualizaciones de Python todavía no pueden cancelar un
-  ámbito.
+  3.59.0 y posteriores con `QueryContext::requestScopeCancellation()`, en
+  Python 2.53.0 y posteriores con `ctx.request_scope_cancellation()`, y en
+  Rust 6.3.0 y posteriores con `QueryContext::request_scope_cancellation`.
 
 Con un Server sin la capacidad, abrir un ámbito falla con
 `cancellation_scope_execution_not_supported` y no se registra nada. Go, Python

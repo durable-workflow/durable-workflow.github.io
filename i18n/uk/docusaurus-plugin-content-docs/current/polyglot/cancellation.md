@@ -121,9 +121,9 @@ workflow міг скасувати їх разом, поки run продовж�
   Кожен SDK документує власну підтримку.
 - Обробник update може скасувати область, у якій чекає workflow: у Go через
   `workflow.CurrentCancellationScope(ctx).Cancel`, у PHP 3.59.0 і новіших
-  через `QueryContext::requestScopeCancellation()`, а в Rust 6.3.0 і новіших
-  через `QueryContext::request_scope_cancellation`. Обробники update у Python
-  поки не можуть скасовувати області.
+  через `QueryContext::requestScopeCancellation()`, у Python 2.53.0 і новіших
+  через `ctx.request_scope_cancellation()`, а в Rust 6.3.0 і новіших через
+  `QueryContext::request_scope_cancellation`.
 
 Із Server без цієї можливості відкриття області завершується помилкою
 `cancellation_scope_execution_not_supported`, і нічого не записується. Go,

@@ -66,7 +66,7 @@ PHP と Python の SDK の Saga 補償は自動的に保護の中で実行され
 - スコープはネストできます。スコープをキャンセルすると、シールドされていない内側のスコープにも届きます。シールドされたスコープには、親のキャンセルも実行のキャンセルも届かないため、そのメンバーは完了まで実行されます。
 - 実行のキャンセルは、引き続きシールドされていないすべてのスコープに届きます。実行のキャンセルが要求された後は、新しいスコープは開きません。スコープは一つの実行に属し、continue-as-new による後続実行はスコープのない状態で始まります。
 - スコープ内のアクティビティは `Abandon` を使えません。Native 3.63.0 以降では、Go 1.14.0、PHP 3.60.0、Python 2.51.0、Rust 6.4.0 でシグナル待機と条件待機がスコープに参加します。PHP と Python には独立したシグナル待機がないため、参加するのは条件待機だけです。PHP のワークフローは、`signals()` に対する条件でシグナルを待機します。Go 1.13.0 は、Native の準備済みパスでローカルアクティビティもスコープ内で実行します。対応状況は各 SDK のドキュメントを参照してください。
-- 更新ハンドラーは、ワークフローが待機しているスコープをキャンセルできます。Go では `workflow.CurrentCancellationScope(ctx).Cancel` で、PHP 3.59.0 以降では `QueryContext::requestScopeCancellation()` で、Rust 6.3.0 以降では `QueryContext::request_scope_cancellation` で行います。Python の更新ハンドラーは、まだスコープをキャンセルできません。
+- 更新ハンドラーは、ワークフローが待機しているスコープをキャンセルできます。Go では `workflow.CurrentCancellationScope(ctx).Cancel` で、PHP 3.59.0 以降では `QueryContext::requestScopeCancellation()` で、Python 2.53.0 以降では `ctx.request_scope_cancellation()` で、Rust 6.3.0 以降では `QueryContext::request_scope_cancellation` で行います。
 
 この機能を持たない Server に対してスコープを開くと、`cancellation_scope_execution_not_supported` で失敗し、何も記録されません。Go、Python、Rust はそのエラーをワークフローコードに返します。PHP は代わりにワークフロータスクを失敗させるため、Server をアップグレードすると実行は続行します。
 

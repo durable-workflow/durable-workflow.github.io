@@ -126,9 +126,9 @@ registra.
   caminho preparado do Native. Cada SDK documenta seu próprio suporte.
 - Um handler de atualização pode cancelar o escopo em que o workflow está
   aguardando: em Go com `workflow.CurrentCancellationScope(ctx).Cancel`, em PHP
-  3.59.0 e posteriores com `QueryContext::requestScopeCancellation()`, e em
-  Rust 6.3.0 e posteriores com `QueryContext::request_scope_cancellation`. Os
-  handlers de atualização de Python ainda não podem cancelar um escopo.
+  3.59.0 e posteriores com `QueryContext::requestScopeCancellation()`, em
+  Python 2.53.0 e posteriores com `ctx.request_scope_cancellation()`, e em
+  Rust 6.3.0 e posteriores com `QueryContext::request_scope_cancellation`.
 
 Contra um Server sem a capacidade, abrir um escopo falha com
 `cancellation_scope_execution_not_supported` e nada é registrado. Go, Python e
