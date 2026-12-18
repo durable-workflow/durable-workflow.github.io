@@ -58,7 +58,7 @@ separados têm versões próprias:
 
 | Módulo | Mais recente | Conteúdo |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.17.2` | Inicia um servidor de desenvolvimento isolado para testes. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.18.0` | Inicia um servidor de desenvolvimento isolado para testes. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Um chaveiro XChaCha20-Poly1305 para `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapta um meter do OpenTelemetry para `metrics.Recorder` e cria spans de tarefas e tentativas. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | O analisador vet `workflowcheck` para código de workflow inseguro no replay. |
@@ -161,6 +161,7 @@ entrada. As operações duráveis são funções do pacote `workflow`:
 | `workflow.CallActivityWithOptions(ctx, ref, input, options)` | Define a fila, os prazos, a política de novas tentativas e a política de cancelamento para esta chamada de atividade. |
 | `workflow.CallChildWorkflow(ctx, ref, input)` | Inicia um workflow filho na fila do pai e aguarda seu resultado tipado. |
 | `workflow.CallChildWorkflowWithOptions(ctx, ref, input, options)` | Inicia um workflow filho com uma política de cancelamento. Consulte [Cancelamento](#cancellation). |
+| `workflow.CallServiceOperation(ctx, ref, input, options)` | Chama uma operação de serviço, normalmente de outro namespace, e aguarda seu resultado tipado. Consulte [Operações de serviço](#service-operations). |
 | `workflow.Sleep(ctx, duration)` | Aguarda um temporizador durável. A duração é um número inteiro positivo de segundos. |
 | `workflow.AwaitSignal(ctx, ref)` | Aguarda a próxima entrada de um sinal. |
 | `workflow.AwaitCondition(ctx, options, predicate)` | Aguarda até que um predicado sobre o estado do workflow seja verdadeiro, com tempo limite opcional. |
@@ -1011,6 +1012,66 @@ anuncia `signal_external_workflow`, e o recusa com proteção de payloads. Ele n
 pode ser chamado a partir de um ramo paralelo, de um handler nem de um
 predicado de condição.
 
+## Operações de serviço {#service-operations}
+
+A partir da versão 1.15.0, `workflow.CallServiceOperation` chama uma operação
+do catálogo de serviços (Nexus): um endpoint, um serviço e uma operação que um
+namespace publica. Consulte [Chamadas de serviço entre namespaces](./service-operations.md)
+para publicar uma. A chamada é um comando durável de workflow. O Server executa
+o handler da operação no namespace de destino, que inicia, sinaliza, atualiza
+ou consulta um workflow nesse namespace, ou agenda uma atividade. O histórico
+do chamador registra `ServiceCallStarted` e depois `ServiceCallCompleted`,
+`ServiceCallFailed` ou `ServiceCallCancelled`. O replay devolve o resultado
+registrado sem chamar de novo, inclusive em um worker que substituiu outro
+interrompido no meio da chamada:
+
+```go
+CreateInvoice := dw.ServiceOperation[Order, Invoice]("pay", "invoices", "create")
+
+result, err := workflow.CallServiceOperation(ctx, CreateInvoice, Order{ID: "o-1"},
+	workflow.ServiceOperationOptions{Namespace: "billing"})
+var failed *workflow.ServiceOperationError
+if errors.As(err, &failed) {
+	// failed.Type is the stable failure type, such as unknown_target,
+	// invocable_carrier_unavailable, ServiceCallTimedOut or the target's
+	// own exception type. failed.Cancelled reports ServiceCallCancelled.
+}
+// result.Value is the invoice, and result.ServiceCallID the durable call ID.
+```
+
+A requisição é uma única struct de entrada. Um `Namespace` vazio chama o
+próprio namespace do workflow. Por padrão, a chamada aguarda o resultado.
+`WaitFor: workflow.ServiceOperationWaitAccepted` retorna assim que a chamada é
+admitida, com `Completed` falso e sem valor, e o resultado posterior da chamada
+não chega ao workflow. `TargetWorkflowID` indica o workflow ao qual uma
+operação de sinal, atualização ou consulta se dirige quando seu binding não
+indica nenhum. `IdempotencyKey`, `TaskQueue`, as opções de início de uma
+operação `start_workflow` e os `Metadata` da chamada são opcionais. O prazo da
+chamada é o `deadline_policy` da operação no catálogo. Uma operação de sinal
+conclui sem valor, o que `dw.Unit` recebe.
+
+`workflow.PrepareServiceOperation` devolve um future cujo `Get` faz a chamada.
+`workflow.All` e `workflow.Select` não o aceitam. A chamada não pode ser feita
+em um escopo de cancelamento, em um ramo paralelo, em um handler nem em um
+predicado de condição, porque o Server executa uma chamada de serviço apenas
+como uma operação raiz sequencial.
+
+Quando o cancelamento do workflow é solicitado enquanto ele aguarda uma
+chamada, o Server pede ao workflow que a chamada iniciou que seja cancelado.
+Quando esse workflow é encerrado, a chamada devolve um
+`*workflow.CancellationError`. Isso exige uma operação `start_workflow` cujo
+`cancellation_policy` permita o cancelamento e o propague.
+
+A chamada exige o Native Server 3.64.0 ou posterior, que lista
+`start_service_operation` entre os comandos de tarefa de workflow suportados.
+Em um Server anterior, a chamada devolve um
+`*workflow.ServiceOperationsUnavailableError` e o worker falha a tarefa sem
+enviar nada. Um worker com [proteção de payloads](#payload-protection) recusa a
+chamada, porque a requisição atravessa namespaces como Avro simples. Uma
+mudança no endpoint, no serviço, na operação, na requisição, no namespace de
+destino ou em `WaitFor` faz o replay falhar com
+`recorded_command_detail_mismatch`.
+
 ## Consultas {#queries}
 
 As consultas do Go exigem o Native Server 3.30.0 ou posterior. O worker
@@ -1718,7 +1779,7 @@ teste paralelo o seu próprio `Registry`.
 
 ## Teste com um servidor de desenvolvimento {#testing}
 
-O módulo `workflowtest` (`v1.17.2`) inicia, para cada teste, um servidor de
+O módulo `workflowtest` (`v1.18.0`) inicia, para cada teste, um servidor de
 desenvolvimento `dw` isolado, com uma porta de loopback livre, seus próprios
 dados SQLite e um token novo. No primeiro uso, ele baixa e verifica a CLI 2.27.1
 fixada, cujo servidor incorpora o Native Server 3.63.2:
@@ -1775,7 +1836,7 @@ lista todas as mudanças desde a v0.33.
 
 ## Ainda não suportado {#not-yet-supported}
 
-A versão 1.14.0 ainda não oferece:
+A versão 1.15.0 ainda não oferece:
 
 - seleção da primeira conclusão sobre mais de dois futures, ou sobre pares
   diferentes dos que `workflow.Select` lista
@@ -1783,7 +1844,6 @@ A versão 1.14.0 ainda não oferece:
   condição em um workflow que tem handlers de atualização
 - entrega de cancelamento a um grupo que contém um workflow filho, ou a uma
   seleção com um membro filho ou sinal
-- operações de serviço entre namespaces
 
 Cada recurso chega a este guia quando fica disponível no branch principal do
 SDK.

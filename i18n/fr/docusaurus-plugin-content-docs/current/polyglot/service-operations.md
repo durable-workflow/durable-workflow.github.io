@@ -11,7 +11,7 @@ Une opération de service, également appelée opération Nexus, est l’appel d
 
 | Appelant | Interface publiée | Espace de noms cible |
 | --- | --- | --- |
-| Go SDK | Non publiée | Le Go SDK ne propose pas d’appel d’opération de service. Suivi dans [Go SDK #245](https://github.com/durable-workflow/sdk-go/issues/245). |
+| Go SDK | 1.15.0 ou version ultérieure : `workflow.CallServiceOperation(...)` | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Option de tableau `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Argument nommé `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `NexusServiceOptions { target_namespace: Some("billing".into()), ..Default::default() }` |
@@ -20,7 +20,7 @@ Une opération de service, également appelée opération Nexus, est l’appel d
 Le Durable Workflow Server n'exécute pas encore un appel de service écrit dans le code du workflow ([Server #1746](https://github.com/durable-workflow/server/issues/1746)). Un appelant PHP s'arrête avant d'envoyer la commande avec `service_operations_unavailable`. À partir du Python SDK 2.46.0, un appelant Python lève `ServiceOperationsUnavailable` lors de l'appel, avant tout envoi. Si l'erreur n'est pas interceptée, l'exécution échoue avec la même raison. Les Python SDK antérieurs envoient la commande, le Server la refuse avec `unsupported_workflow_command` et la tâche de workflow est relancée. À partir du Rust SDK 5.14.0, un appel Rust renvoie `Error::ServiceOperationsUnavailable` avant tout envoi. Si le workflow renvoie cette erreur, l'exécution échoue une fois avec la même raison. Les Rust SDK antérieurs relancent la tâche de workflow comme les Python SDK antérieurs. La prise en charge arrivera lorsque le Server listera `start_service_operation` dans `worker_protocol.server_capabilities.supported_workflow_task_commands`. Publier des opérations, ainsi qu'exécuter, inspecter et annuler des appels via l'API client, fonctionne dès aujourd'hui.
 :::
 
-Utilisez l’[exemple du PHP SDK](https://php.durable-workflow.com/build/workflows-activities/) pour son API de worker séquentielle ou la [référence des workflows Python](https://python.durable-workflow.com/reference/workflow/) pour les générateurs. Avant de déployer un appelant, vérifiez le contrat des opérations de service annoncé par le runtime connecté. Une API de gestion du client ne prouve pas à elle seule la prise en charge par un worker de workflows.
+Utilisez le [guide du Go SDK](./go.md#service-operations) pour son appel typé, l’[exemple du PHP SDK](https://php.durable-workflow.com/build/workflows-activities/) pour son API de worker séquentielle ou la [référence des workflows Python](https://python.durable-workflow.com/reference/workflow/) pour les générateurs. Avant de déployer un appelant, vérifiez le contrat des opérations de service annoncé par le runtime connecté. Une API de gestion du client ne prouve pas à elle seule la prise en charge par un worker de workflows.
 
 Dans le PHP SDK, l’option de tableau est actuellement la voie de création des appels entre espaces de noms. L’option typée équivalente est suivie dans [PHP SDK #193](https://github.com/durable-workflow/sdk-php/issues/193).
 

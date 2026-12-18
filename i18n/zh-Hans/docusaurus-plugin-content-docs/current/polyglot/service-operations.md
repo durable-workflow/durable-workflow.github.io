@@ -11,7 +11,7 @@ description: 发布服务操作，并从其他命名空间持久调用它。
 
 | 调用方 | 已发布接口 | 目标命名空间 |
 | --- | --- | --- |
-| Go SDK | 未发布 | Go SDK 没有服务操作调用。由 [Go SDK #245](https://github.com/durable-workflow/sdk-go/issues/245) 跟踪。 |
+| Go SDK | 1.15.0 或更高版本：`workflow.CallServiceOperation(...)` | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | 数组选项 `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | 关键字参数 `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `NexusServiceOptions { target_namespace: Some("billing".into()), ..Default::default() }` |
@@ -20,7 +20,7 @@ description: 发布服务操作，并从其他命名空间持久调用它。
 Durable Workflow Server 尚未执行在工作流代码中编写的服务调用（[Server #1746](https://github.com/durable-workflow/server/issues/1746)）。PHP 调用方会在发送命令前以 `service_operations_unavailable` 停止。从 Python SDK 2.46.0 起，Python 调用方会在调用处抛出 `ServiceOperationsUnavailable`，不发送任何内容。如果未捕获，该运行会以相同原因失败。更早的 Python SDK 会发送该命令，Server 以 `unsupported_workflow_command` 拒绝，工作流任务随之重试。从 Rust SDK 5.14.0 起，Rust 调用会在不发送任何内容的情况下返回 `Error::ServiceOperationsUnavailable`。如果工作流返回该错误，运行会以相同原因失败一次。更早的 Rust SDK 会像更早的 Python SDK 一样重试工作流任务。当 Server 在 `worker_protocol.server_capabilities.supported_workflow_task_commands` 中列出 `start_service_operation` 时即获得支持。发布操作，以及通过客户端 API 执行、检查和取消调用，目前已可使用。
 :::
 
-顺序编写的 Worker API 请参考 [PHP SDK 服务调用示例](https://php.durable-workflow.com/build/workflows-activities/)，生成器编写方式请参考 [Python 工作流参考](https://python.durable-workflow.com/reference/workflow/)。部署调用方之前，先发现所连接运行时公布的服务操作契约。仅有客户端管理 API 并不能证明工作流 Worker 支持此功能。
+类型化调用请参考 [Go SDK 指南](./go.md#service-operations)，顺序编写的 Worker API 请参考 [PHP SDK 服务调用示例](https://php.durable-workflow.com/build/workflows-activities/)，生成器编写方式请参考 [Python 工作流参考](https://python.durable-workflow.com/reference/workflow/)。部署调用方之前，先发现所连接运行时公布的服务操作契约。仅有客户端管理 API 并不能证明工作流 Worker 支持此功能。
 
 PHP SDK 当前通过数组选项编写跨命名空间调用。等效的类型化选项由 [PHP SDK #193](https://github.com/durable-workflow/sdk-php/issues/193) 跟踪。
 
