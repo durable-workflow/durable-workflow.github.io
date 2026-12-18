@@ -83,7 +83,7 @@ Installieren Sie das veröffentlichte Release in Ihrem Go-Modul:
 
 Sie benötigen Go 1.26 oder 1.27, `curl` und die
 [Durable Workflow CLI](./cli.mdx), die den Entwicklungsserver bereitstellt. Verwenden Sie für dieses Beispiel
-CLI 2.27.1. Starten Sie den Server in einem Terminal mit einer privaten Token-Datei:
+CLI 2.28.0. Starten Sie den Server in einem Terminal mit einer privaten Token-Datei:
 
 ```sh
 workdir=$(mktemp -d)
@@ -1838,7 +1838,7 @@ Historie zurück. Geben Sie jedem parallelen Test eine eigene `Registry`.
 Das Modul `workflowtest` (`v1.18.0`) startet für jeden Test einen isolierten
 `dw`-Entwicklungsserver mit einem freien Loopback-Port, eigenen SQLite-Daten
 und einem neuen Token. Beim ersten Einsatz lädt es die fest vorgegebene
-CLI 2.27.1 herunter und prüft sie; deren Server enthält Native Server 3.63.2:
+CLI 2.28.0 herunter und prüft sie; deren Server enthält Native Server 3.64.0:
 
 ```go
 server := workflowtest.StartDevServer(t)

@@ -11,13 +11,13 @@ description: サービス操作を公開し、別の名前空間から永続的�
 
 | 呼び出し元 | 公開済みのインターフェース | 対象名前空間 |
 | --- | --- | --- |
-| Go SDK | 1.15.0 以降：`workflow.CallServiceOperation(...)` | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
+| Go SDK | 1.15.0 以降、Native Server 3.64.0 以降：`workflow.CallServiceOperation(...)`（[Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)） | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | 配列オプション `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | キーワード引数 `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `NexusServiceOptions { target_namespace: Some("billing".into()), ..Default::default() }` |
 
-:::caution Server ではまだ実行されません
-Durable Workflow Server は、ワークフローコードに記述したサービス呼び出しをまだ実行しません（[Server #1746](https://github.com/durable-workflow/server/issues/1746)）。PHP の呼び出し元は `service_operations_unavailable` でコマンド送信前に停止します。Python SDK 2.46.0 以降では、Python の呼び出し元は何も送信せず、呼び出し時に `ServiceOperationsUnavailable` を送出します。捕捉しない場合、実行は同じ理由で失敗します。それより前の Python SDK はコマンドを送信し、Server が `unsupported_workflow_command` で拒否するため、ワークフロータスクが再試行されます。Rust SDK 5.14.0 以降では、Rust の呼び出しは何も送信せずに `Error::ServiceOperationsUnavailable` を返します。ワークフローがそれを返すと、実行は同じ理由で一度だけ失敗します。それより前の Rust SDK は、以前の Python SDK と同様にワークフロータスクを再試行します。Server が `worker_protocol.server_capabilities.supported_workflow_task_commands` に `start_service_operation` を含めた時点で対応となります。操作の公開と、クライアント API による呼び出しの実行・確認・キャンセルは現在でも利用できます。
+:::note Invocable carrier
+Server はリリース 3.64.0 から、ワークフローコードに記述したサービス呼び出しを実行します。送信用の HTTP クライアントをまだ持たないため、invocable carrier（`invocable_http`）を除くすべてのハンドラー種別を実行します。ワークフローコードからそのような操作を呼び出すと、すぐに `invocable_carrier_unavailable` で失敗し、ワークフローはこれを捕捉できます。代わりに、操作をワークフロー（`start_workflow`、`signal_workflow`、`update_workflow`、`query_workflow`）またはアクティビティ（`activity_execution`）にバインドしてください。
 :::
 
 型付きの呼び出しには [Go SDK ガイド](./go.md#service-operations)、順次記述する Worker API には [PHP SDK のサービス呼び出し例](https://php.durable-workflow.com/build/workflows-activities/)、ジェネレーター形式には [Python ワークフローリファレンス](https://python.durable-workflow.com/reference/workflow/)を使ってください。呼び出し元をデプロイする前に、接続先ランタイムが公開するサービス操作の契約を確認します。クライアント管理 API だけでは、ワークフロー Worker の対応は証明できません。

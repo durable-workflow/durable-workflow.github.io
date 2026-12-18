@@ -11,13 +11,13 @@ Une opération de service, également appelée opération Nexus, est l’appel d
 
 | Appelant | Interface publiée | Espace de noms cible |
 | --- | --- | --- |
-| Go SDK | 1.15.0 ou version ultérieure : `workflow.CallServiceOperation(...)` | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
+| Go SDK | 1.15.0 ou version ultérieure, avec Native Server 3.64.0 ou version ultérieure : `workflow.CallServiceOperation(...)` ([Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)) | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Option de tableau `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Argument nommé `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `NexusServiceOptions { target_namespace: Some("billing".into()), ..Default::default() }` |
 
-:::caution Pas encore exécuté par le Server
-Le Durable Workflow Server n'exécute pas encore un appel de service écrit dans le code du workflow ([Server #1746](https://github.com/durable-workflow/server/issues/1746)). Un appelant PHP s'arrête avant d'envoyer la commande avec `service_operations_unavailable`. À partir du Python SDK 2.46.0, un appelant Python lève `ServiceOperationsUnavailable` lors de l'appel, avant tout envoi. Si l'erreur n'est pas interceptée, l'exécution échoue avec la même raison. Les Python SDK antérieurs envoient la commande, le Server la refuse avec `unsupported_workflow_command` et la tâche de workflow est relancée. À partir du Rust SDK 5.14.0, un appel Rust renvoie `Error::ServiceOperationsUnavailable` avant tout envoi. Si le workflow renvoie cette erreur, l'exécution échoue une fois avec la même raison. Les Rust SDK antérieurs relancent la tâche de workflow comme les Python SDK antérieurs. La prise en charge arrivera lorsque le Server listera `start_service_operation` dans `worker_protocol.server_capabilities.supported_workflow_task_commands`. Publier des opérations, ainsi qu'exécuter, inspecter et annuler des appels via l'API client, fonctionne dès aujourd'hui.
+:::note Carriers invocables
+Le Server exécute les appels de service écrits dans le code du workflow à partir de la version 3.64.0. Il exécute tous les types de handler sauf les carriers invocables (`invocable_http`), car il n'a pas encore de client HTTP sortant. Un appel à une telle opération depuis le code du workflow échoue immédiatement avec `invocable_carrier_unavailable`, que le workflow peut intercepter. Liez plutôt l'opération à un workflow (`start_workflow`, `signal_workflow`, `update_workflow`, `query_workflow`) ou à une activité (`activity_execution`).
 :::
 
 Utilisez le [guide du Go SDK](./go.md#service-operations) pour son appel typé, l’[exemple du PHP SDK](https://php.durable-workflow.com/build/workflows-activities/) pour son API de worker séquentielle ou la [référence des workflows Python](https://python.durable-workflow.com/reference/workflow/) pour les générateurs. Avant de déployer un appelant, vérifiez le contrat des opérations de service annoncé par le runtime connecté. Une API de gestion du client ne prouve pas à elle seule la prise en charge par un worker de workflows.

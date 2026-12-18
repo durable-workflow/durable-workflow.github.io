@@ -11,13 +11,13 @@ Uma operação de serviço, também chamada de operação Nexus, é a chamada du
 
 | Chamador | Interface publicada | Namespace de destino |
 | --- | --- | --- |
-| Go SDK | 1.15.0 ou posterior: `workflow.CallServiceOperation(...)` | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
+| Go SDK | 1.15.0 ou posterior, com Native Server 3.64.0 ou posterior: `workflow.CallServiceOperation(...)` ([Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)) | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Opção de array `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Argumento nomeado `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `NexusServiceOptions { target_namespace: Some("billing".into()), ..Default::default() }` |
 
-:::caution Ainda não executado pelo Server
-O Durable Workflow Server ainda não executa uma chamada de serviço escrita no código do workflow ([Server #1746](https://github.com/durable-workflow/server/issues/1746)). Um chamador PHP para antes de enviar o comando com `service_operations_unavailable`. A partir do Python SDK 2.46.0, um chamador Python lança `ServiceOperationsUnavailable` na chamada, antes de enviar qualquer coisa. Se não for capturado, a execução falha com o mesmo motivo. Python SDKs anteriores enviam o comando, o Server o recusa com `unsupported_workflow_command` e a tarefa de workflow é repetida. A partir do Rust SDK 5.14.0, uma chamada Rust retorna `Error::ServiceOperationsUnavailable` antes de enviar qualquer coisa. Se o workflow retorná-lo, a execução falha uma vez com o mesmo motivo. Rust SDKs anteriores repetem a tarefa de workflow como os Python SDKs anteriores. O suporte chega quando o Server listar `start_service_operation` em `worker_protocol.server_capabilities.supported_workflow_task_commands`. Publicar operações, e executar, inspecionar e cancelar chamadas pela API de cliente, já funciona hoje.
+:::note Carriers invocáveis
+O Server executa chamadas de serviço escritas no código do workflow a partir da versão 3.64.0. Ele executa todos os tipos de handler, exceto carriers invocáveis (`invocable_http`), porque ainda não tem um cliente HTTP de saída. Uma chamada a uma operação desse tipo a partir do código do workflow falha imediatamente com `invocable_carrier_unavailable`, que o workflow pode capturar. Em vez disso, vincule a operação a um workflow (`start_workflow`, `signal_workflow`, `update_workflow`, `query_workflow`) ou a uma atividade (`activity_execution`).
 :::
 
 Use o [guia do Go SDK](./go.md#service-operations) para sua chamada tipada, o [exemplo do PHP SDK](https://php.durable-workflow.com/build/workflows-activities/) para sua API sequencial de worker, ou a [referência de workflows Python](https://python.durable-workflow.com/reference/workflow/) para geradores. Antes de implantar um chamador, consulte o contrato de operações de serviço anunciado pelo runtime conectado. Uma API de administração do cliente, sozinha, não comprova suporte pelo worker de workflows.

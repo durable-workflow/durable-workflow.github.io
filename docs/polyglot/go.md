@@ -81,7 +81,7 @@ Install the published release from your Go module:
 
 You need Go 1.26 or 1.27, `curl`, and the
 [Durable Workflow CLI](./cli.mdx), which provides the development server. Use
-CLI 2.27.1 for this example. Start the server in one terminal with a private token file:
+CLI 2.28.0 for this example. Start the server in one terminal with a private token file:
 
 ```sh
 workdir=$(mktemp -d)
@@ -1751,8 +1751,8 @@ error with the history recorded so far. Give each parallel test its own `Registr
 
 The `workflowtest` module (`v1.18.0`) starts an isolated `dw` development
 server for each test, with a free loopback port, its own SQLite data and a
-fresh token. It downloads and verifies the pinned CLI 2.27.1 on first use,
-whose server embeds Native Server 3.63.2:
+fresh token. It downloads and verifies the pinned CLI 2.28.0 on first use,
+whose server embeds Native Server 3.64.0:
 
 ```go
 server := workflowtest.StartDevServer(t)

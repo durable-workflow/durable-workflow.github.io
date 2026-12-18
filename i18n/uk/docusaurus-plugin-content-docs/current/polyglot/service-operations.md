@@ -11,13 +11,13 @@ description: Опублікуйте сервісну операцію та до�
 
 | Викликач | Опублікований API | Цільовий namespace |
 | --- | --- | --- |
-| Go SDK | 1.15.0 або новіша версія: `workflow.CallServiceOperation(...)` | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
+| Go SDK | 1.15.0 або новіша версія, з Native Server 3.64.0 або новішим: `workflow.CallServiceOperation(...)` ([Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)) | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Параметр масиву `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Ключовий аргумент `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `NexusServiceOptions { target_namespace: Some("billing".into()), ..Default::default() }` |
 
-:::caution Server ще не виконує
-Durable Workflow Server ще не виконує сервісний виклик, написаний у коді workflow ([Server #1746](https://github.com/durable-workflow/server/issues/1746)). Викликач PHP зупиняється до надсилання команди з `service_operations_unavailable`. Починаючи з Python SDK 2.46.0, викликач Python під час виклику генерує `ServiceOperationsUnavailable`, нічого не надсилаючи. Якщо помилку не перехоплено, виконання завершується невдачею з тією самою причиною. Старіші Python SDK надсилають команду, Server відхиляє її з `unsupported_workflow_command`, і завдання workflow повторюється. Починаючи з Rust SDK 5.14.0, виклик Rust повертає `Error::ServiceOperationsUnavailable`, нічого не надсилаючи. Якщо workflow повертає цю помилку, виконання один раз завершується збоєм з тією самою причиною. Попередні Rust SDK повторюють завдання workflow так само, як попередні Python SDK. Підтримка з'явиться, коли Server перелічить `start_service_operation` у `worker_protocol.server_capabilities.supported_workflow_task_commands`. Публікація операцій, а також виконання, перегляд і скасування викликів через клієнтський API вже працюють.
+:::note Invocable carriers
+Server виконує сервісні виклики, написані в коді workflow, починаючи з релізу 3.64.0. Він виконує всі види обробників, крім invocable carriers (`invocable_http`), бо ще не має вихідного HTTP-клієнта. Виклик такої операції з коду workflow одразу завершується збоєм з `invocable_carrier_unavailable`, який workflow може перехопити. Натомість прив’яжіть операцію до workflow (`start_workflow`, `signal_workflow`, `update_workflow`, `query_workflow`) або до activity (`activity_execution`).
 :::
 
 Для типізованого виклику Go використовуйте [посібник Go SDK](./go.md#service-operations), для прямолінійного API worker — [приклад PHP SDK](https://php.durable-workflow.com/build/workflows-activities/), а для генераторів — [довідник Python workflow](https://python.durable-workflow.com/reference/workflow/). Перед розгортанням викликача перевірте оголошений підключеним runtime контракт сервісних операцій. Сам API керування клієнта не доводить підтримку workflow worker.

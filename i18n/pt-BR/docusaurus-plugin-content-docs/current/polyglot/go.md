@@ -82,7 +82,7 @@ Instale a versão publicada no seu módulo Go:
 
 Você precisa do Go 1.26 ou 1.27, do `curl` e do
 [CLI do Durable Workflow](./cli.mdx), que fornece o servidor de
-desenvolvimento. Use o CLI 2.27.1 neste exemplo. Inicie
+desenvolvimento. Use o CLI 2.28.0 neste exemplo. Inicie
 o servidor em um terminal com um arquivo de token privado:
 
 ```sh
@@ -1781,8 +1781,8 @@ teste paralelo o seu próprio `Registry`.
 
 O módulo `workflowtest` (`v1.18.0`) inicia, para cada teste, um servidor de
 desenvolvimento `dw` isolado, com uma porta de loopback livre, seus próprios
-dados SQLite e um token novo. No primeiro uso, ele baixa e verifica a CLI 2.27.1
-fixada, cujo servidor incorpora o Native Server 3.63.2:
+dados SQLite e um token novo. No primeiro uso, ele baixa e verifica a CLI 2.28.0
+fixada, cujo servidor incorpora o Native Server 3.64.0:
 
 ```go
 server := workflowtest.StartDevServer(t)

@@ -15,26 +15,20 @@ different language changes that rule.
 
 | Caller | Published surface | Target namespace |
 | --- | --- | --- |
-| Go SDK | 1.15.0 or later: `workflow.CallServiceOperation(...)` | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
+| Go SDK | 1.15.0 or later, on Native Server 3.64.0 or later: `workflow.CallServiceOperation(...)` ([Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)) | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Array option `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Keyword `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `NexusServiceOptions { target_namespace: Some("billing".into()), ..Default::default() }` |
 
-:::caution Not yet run by the Server
-The Durable Workflow Server does not yet run a service call written in
-workflow code ([Server #1746](https://github.com/durable-workflow/server/issues/1746)). A PHP caller stops before sending the
-command with `service_operations_unavailable`. From Python SDK 2.46.0, a Python
-caller raises `ServiceOperationsUnavailable` at the call, before sending
-anything. Uncaught, it fails the run with the same reason. Earlier Python SDKs
-send the command, the Server refuses it with `unsupported_workflow_command`,
-and the workflow task retries. From Rust SDK 5.14.0, a Rust call returns
-`Error::ServiceOperationsUnavailable` before sending anything. If the workflow
-returns it, the run fails once with the same reason. Earlier Rust SDKs retry
-the workflow task like earlier Python SDKs. Support arrives when the
-Server lists `start_service_operation` in
-`worker_protocol.server_capabilities.supported_workflow_task_commands`.
-Publishing operations, and executing, inspecting and cancelling calls through
-the client API, work today.
+:::note Invocable carriers
+The Server runs service calls written in workflow code from release
+3.64.0. It runs every handler kind except invocable carriers
+(`invocable_http`), because it has no outbound HTTP client yet. A call
+to such an operation from workflow code fails at once with
+`invocable_carrier_unavailable`, which the workflow can catch. Bind the
+operation to a workflow (`start_workflow`, `signal_workflow`,
+`update_workflow`, `query_workflow`) or an activity
+(`activity_execution`) instead.
 :::
 
 Use the [Go SDK guide](./go.md#service-operations) for its typed call, the
