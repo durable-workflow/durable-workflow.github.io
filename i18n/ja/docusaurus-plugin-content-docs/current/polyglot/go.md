@@ -65,6 +65,15 @@ Go SDK が現在対応している内容だけを扱います。
 フィールドの規則は `encoding/json` と同じです。`avro.Marshal`、`avro.Unmarshal`、`avro.ValueOf` も
 同じ対応付けを公開します。
 
+v1.16.0 から、バイナリ Avro デコーダーはすべての Durable Workflow SDK で共通の上限を適用します。
+1 つのペイロードがデコードできる値は最大 1,048,576 個で、各値と各マップキーをそれぞれ 1 個と数えます。
+これを超えると `avro_value_limit_exceeded` で拒否されます。フレームの残りバイト数より多い要素数を
+宣言する配列またはマップのブロックは、何も割り当てる前に `avro_block_count_exceeds_input` で拒否され、
+ネストの上限は引き続き 1,024 段です。`avro.DecodeOptions{MaxValues, MaxDepth}` は 1 回のデコードの上限を、
+`payload.Codec.DecodeOptions` はクライアント、Worker、オフラインリプレイの上限を設定します。
+`MaxDepth` はネストの上限を下げることしかできません。上限を下げると、すでに履歴に記録されたペイロードも
+拒否されます。
+
 ## インストール {#install}
 
 Go モジュールで公開済みのリリースをインストールします。
