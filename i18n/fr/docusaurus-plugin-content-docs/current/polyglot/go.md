@@ -58,7 +58,7 @@ modules distincts ont leurs propres versions :
 
 | Module | Dernière version | Contenu |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.18.0` | Démarre un serveur de développement isolé pour les tests. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.18.1` | Démarre un serveur de développement isolé pour les tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Un trousseau XChaCha20-Poly1305 pour `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapte un meter OpenTelemetry à `metrics.Recorder` et crée des spans de tâches et de tentatives. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | L’analyseur vet `workflowcheck`, qui détecte le code de workflow incompatible avec la relecture. |
@@ -93,7 +93,7 @@ Installez la version publiée depuis votre module Go :
 ## Exécuter le premier workflow {#run-from-source}
 
 Il vous faut Go 1.26 ou 1.27, `curl` et la
-[CLI Durable Workflow](./cli.mdx), qui fournit le serveur de développement. Utilisez la CLI 2.28.0 pour
+[CLI Durable Workflow](./cli.mdx), qui fournit le serveur de développement. Utilisez la CLI 2.29.0 pour
 cet exemple. Démarrez le serveur dans
 un premier terminal avec un fichier de jeton privé :
 
@@ -1843,10 +1843,10 @@ parallèle son propre `Registry`.
 
 ## Tester avec un serveur de développement {#testing}
 
-Le module `workflowtest` (`v1.18.0`) démarre pour chaque test un serveur de
+Le module `workflowtest` (`v1.18.1`) démarre pour chaque test un serveur de
 développement `dw` isolé, avec un port de bouclage libre, ses propres données
 SQLite et un nouveau jeton. Au premier usage, il télécharge et vérifie la CLI
-2.28.0 épinglée, dont le serveur intègre Native Server 3.64.0 :
+2.29.0 épinglée, dont le serveur intègre Native Server 3.65.0 :
 
 ```go
 server := workflowtest.StartDevServer(t)
