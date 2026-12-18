@@ -1313,6 +1313,10 @@ nur, wenn ein Programm direkt eine Envelope austauschen muss.
 
 Wenn der gewünschte Serde-Typ eine Map wie `BTreeMap` oder `HashMap` ist, kann Rust ein leeres PHP-Array (`[]`) als leere Map dekodieren. Das gilt auch für verschachtelte Felder. Eine nicht leere Liste lässt sich weiterhin nicht als Map dekodieren. Rust kodiert eine leere Map als Avro-Map. Beim Dekodieren als `serde_json::Value` bleiben `[]` und `{}` unterscheidbar.
 
+### Grenzen beim Dekodieren {#avro-decode-limits}
+
+Ab 6.5.0 setzt der binäre Avro-Decoder die Grenzen durch, die alle Durable-Workflow-SDKs teilen. Eine Nutzlast dekodiert zu höchstens 1.048.576 Werten, wobei jeder Wert und jeder Map-Schlüssel einmal zählt; andernfalls wird sie mit `avro_value_limit_exceeded` abgelehnt. Ein Array- oder Map-Block, der mehr Elemente angibt, als Bytes in der Nutzlast übrig sind, wird mit `avro_block_count_exceeds_input` abgelehnt, bevor etwas allokiert wird, und die Verschachtelung bleibt auf 1.024 Ebenen begrenzt. Jede Ablehnung ist ein `Error::Codec`, dessen Meldung mit ihrem Code beginnt. `AvroDecodeLimits::new().with_max_values(n).with_max_depth(d)` baut die Grenzen, und `set_avro_decode_limits(...)` legt sie für den gesamten Prozess fest, bevor ein Client oder Worker läuft. `with_max_depth` kann die Verschachtelungsgrenze nur senken, zum Beispiel auf 64, und eine niedrigere Grenze lehnt auch Nutzlasten ab, die bereits in Workflow-Historien aufgezeichnet sind.
+
 ## Aktivitäts-Heartbeats {#activity-heartbeats}
 
 Für entfernte Aktivitäten gibt `ActivityContext::heartbeat(...).await` einen `Result<ActivityHeartbeatResponse>` zurück. Geben Sie Fehler weiter und prüfen Sie bei einer erfolgreichen Antwort `should_stop()`. Fehler direkter Anfragen umfassen `Error::Transport` und typisierte HTTP-Ablehnungen als `Error::ActivityTaskRejected`. Eine kooperativ überwachte Beanspruchung kann stattdessen bei fehlgeschlagenen Heartbeat- oder Besitzprüfungen `Error::ActivityExecutionAbandoned` zurückgeben. Stoppen Sie externe Arbeit nach Verlust der Befugnis. Verlassen Sie sich nicht darauf, dass ein Callback immer den Bereinigungscode der Anwendung erreicht.

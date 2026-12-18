@@ -81,6 +81,19 @@ Das SDK verwendet das offizielle Composer-Paket `apache/avro` für die öffentli
 Nutzlast-Envelope. Sein Produktionsabhängigkeitsgraph enthält weder Laravel
 noch Illuminate, `durable-workflow/workflow` oder `durable-workflow/server`.
 
+Ab 3.61.0 setzt der binäre Avro-Decoder die Grenzen durch, die alle
+Durable-Workflow-SDKs teilen. Eine Nutzlast dekodiert zu höchstens 1.048.576
+Werten, wobei jeder Wert und jeder Map-Schlüssel einmal zählt; andernfalls wird
+sie mit `avro_value_limit_exceeded` abgelehnt. Ein Array- oder Map-Block, der
+mehr Elemente angibt, als Bytes in der Nutzlast übrig sind, wird mit
+`avro_block_count_exceeds_input` abgelehnt, bevor etwas allokiert wird, und die
+Verschachtelung bleibt auf 1.024 Ebenen begrenzt. Jede Ablehnung ist eine
+`CodecException`, deren Meldung mit ihrem Code beginnt.
+`new AvroPayloadCodec(maxValues: ..., maxDepth: ...)`, als `Client(codec: ...)`
+übergeben, legt die Grenzen fest. `maxDepth` kann die Verschachtelungsgrenze
+nur senken, zum Beispiel auf 64, und eine niedrigere Grenze lehnt auch
+Nutzlasten ab, die bereits in Workflow-Historien aufgezeichnet sind.
+
 ## Einen Workflow starten und untersuchen {#start-and-inspect-a-workflow}
 
 Der SDK-eigene Schnellstart erstellt ein sauberes Composer-Projekt, definiert

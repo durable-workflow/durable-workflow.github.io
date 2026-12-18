@@ -48,6 +48,8 @@ composer require %%artifact.publishedPhpSdkComposerPackage%%
 
 SDK 使用官方 `apache/avro` Composer 包处理公开负载封装。其生产依赖图不包含 Laravel、Illuminate、`durable-workflow/workflow` 和 `durable-workflow/server`。
 
+从 3.61.0 起，二进制 Avro 解码器执行所有 Durable Workflow SDK 共享的限制。一个负载最多解码出 1,048,576 个值，每个值和每个映射键各计一次；超出时以 `avro_value_limit_exceeded` 拒绝。数组或映射块声明的条目数多于负载中剩余字节数时，会在分配任何内存之前以 `avro_block_count_exceeds_input` 拒绝；嵌套上限仍为 1,024 层。每次拒绝都是 `CodecException`，其消息以对应的代码开头。`new AvroPayloadCodec(maxValues: ..., maxDepth: ...)` 以 `Client(codec: ...)` 传入，用于设置限制。`maxDepth` 只能降低嵌套上限，例如降到 64，而更低的限制也会拒绝工作流历史中已记录的负载。
+
 ## 启动并检查工作流 {#start-and-inspect-a-workflow}
 
 SDK 维护的快速入门创建干净的 Composer 项目，定义带特性的工作流和活动，启动 Worker，启动唯一工作流，并等待结果。随包提供的同一套 `bootstrap.php`、`worker.php` 和 `client.php` 从包中安装，并由受保护的已发布制品冒烟测试执行，因此本页不维护另一套代码清单。

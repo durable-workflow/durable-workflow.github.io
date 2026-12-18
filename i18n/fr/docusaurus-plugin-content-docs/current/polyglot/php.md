@@ -82,6 +82,18 @@ Le SDK utilise le paquet Composer officiel `apache/avro` pour l’enveloppe
 publique de données utiles. Ses dépendances de production excluent Laravel,
 Illuminate, `durable-workflow/workflow` et `durable-workflow/server`.
 
+Depuis la 3.61.0, le décodeur Avro binaire applique les limites que partagent
+tous les SDK Durable Workflow. Un payload se décode en 1 048 576 valeurs au
+plus, chaque valeur et chaque clé de map comptant une fois ; au-delà, il est
+refusé avec `avro_value_limit_exceeded`. Un bloc de tableau ou de map qui
+déclare plus d’éléments qu’il ne reste d’octets dans le payload est refusé avec
+`avro_block_count_exceeds_input` avant toute allocation, et l’imbrication reste
+plafonnée à 1 024 niveaux. Chaque refus est une `CodecException` dont le
+message commence par son code. `new AvroPayloadCodec(maxValues: ..., maxDepth: ...)`,
+passé comme `Client(codec: ...)`, fixe les limites. `maxDepth` ne peut qu’abaisser
+le plafond d’imbrication, par exemple à 64, et une limite plus basse refuse
+aussi les payloads déjà enregistrés dans les historiques de workflow.
+
 ## Démarrer et inspecter un workflow {#start-and-inspect-a-workflow}
 
 Le démarrage rapide du SDK crée un projet Composer vierge, définit un workflow

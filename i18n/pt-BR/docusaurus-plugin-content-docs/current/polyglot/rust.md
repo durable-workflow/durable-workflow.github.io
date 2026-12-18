@@ -1278,6 +1278,10 @@ quando um programa precisar trocar um envelope diretamente.
 
 Quando o tipo Serde solicitado é um mapa como `BTreeMap` ou `HashMap`, o Rust pode decodificar um array PHP vazio (`[]`) como um mapa vazio, inclusive em campos aninhados. A decodificação de uma lista com elementos como mapa continua falhando. O Rust codifica um mapa vazio como mapa Avro, e a decodificação em `serde_json::Value` mantém a distinção entre `[]` e `{}`.
 
+### Limites de decodificação {#avro-decode-limits}
+
+Desde a 6.5.0, o decodificador binário de Avro aplica os limites que todos os SDKs do Durable Workflow compartilham. Um payload decodifica no máximo 1.048.576 valores, contando uma vez cada valor e cada chave de mapa; se passar disso, é recusado com `avro_value_limit_exceeded`. Um bloco de array ou de mapa que declara mais itens do que os bytes restantes no payload é recusado com `avro_block_count_exceeds_input` antes de qualquer alocação, e o aninhamento continua limitado a 1.024 níveis. Toda recusa é um `Error::Codec` cuja mensagem começa pelo seu código. `AvroDecodeLimits::new().with_max_values(n).with_max_depth(d)` monta os limites, e `set_avro_decode_limits(...)` os define para todo o processo antes de qualquer cliente ou worker executar. `with_max_depth` só pode reduzir o limite de aninhamento, por exemplo para 64, e um limite menor também recusa payloads já registrados em históricos de workflow.
+
 ## Heartbeats de atividade {#activity-heartbeats}
 
 Para atividades remotas, `ActivityContext::heartbeat(...).await` retorna `Result<ActivityHeartbeatResponse>`. Propague erros e inspecione `should_stop()` em uma resposta bem-sucedida. Falhas de requisições diretas incluem `Error::Transport` e recusas HTTP tipadas como `Error::ActivityTaskRejected`. Uma reivindicação com supervisão cooperativa pode retornar `Error::ActivityExecutionAbandoned` quando heartbeats ou verificações de posse falham. Pare o trabalho externo ao perder autoridade. Não suponha que um callback sempre alcance o código de limpeza da aplicação.

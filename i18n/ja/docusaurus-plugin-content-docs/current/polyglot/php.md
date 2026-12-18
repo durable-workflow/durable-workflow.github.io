@@ -48,6 +48,15 @@ composer require %%artifact.publishedPhpSdkComposerPackage%%
 
 SDK は公開ペイロードエンベロープに公式の `apache/avro` Composer パッケージを使います。本番依存関係グラフに Laravel、Illuminate、`durable-workflow/workflow`、`durable-workflow/server` は含みません。
 
+3.61.0 以降、バイナリ Avro デコーダーは、すべての Durable Workflow SDK が共有する上限を適用します。
+1 つのペイロードがデコードされる値は最大 1,048,576 個で、各値と各マップキーを 1 回ずつ数えます。
+これを超えると `avro_value_limit_exceeded` で拒否されます。ペイロードの残りバイト数より多い要素数を
+宣言する配列またはマップのブロックは、何も割り当てる前に `avro_block_count_exceeds_input` で拒否され、
+ネストの上限は引き続き 1,024 段です。拒否はすべて `CodecException` で、メッセージはそのコードで始まります。
+`new AvroPayloadCodec(maxValues: ..., maxDepth: ...)` を `Client(codec: ...)` として渡すと上限を設定できます。
+`maxDepth` はネストの上限を下げることしかできず、たとえば 64 にできます。上限を下げると、すでに
+ワークフロー履歴に記録されたペイロードも拒否されます。
+
 ## ワークフローの開始と検査 {#start-and-inspect-a-workflow}
 
 SDK 所有のクイックスタートは、空の Composer プロジェクトを作成し、属性付きのワークフローとアクティビティを1つずつ定義し、Worker を起動し、一意なワークフローを開始して結果を待ちます。同じ同梱 `bootstrap.php`、`worker.php`、`client.php` をパッケージからインストールし、保護された公開成果物のスモークテストで実行するため、このページは2つ目のコード一覧を管理しません。
