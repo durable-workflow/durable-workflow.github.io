@@ -58,7 +58,7 @@ modules distincts ont leurs propres versions :
 
 | Module | Dernière version | Contenu |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.18.1` | Démarre un serveur de développement isolé pour les tests. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.18.2` | Démarre un serveur de développement isolé pour les tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Un trousseau XChaCha20-Poly1305 pour `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapte un meter OpenTelemetry à `metrics.Recorder` et crée des spans de tâches et de tentatives. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | L’analyseur vet `workflowcheck`, qui détecte le code de workflow incompatible avec la relecture. |
@@ -1843,7 +1843,7 @@ parallèle son propre `Registry`.
 
 ## Tester avec un serveur de développement {#testing}
 
-Le module `workflowtest` (`v1.18.1`) démarre pour chaque test un serveur de
+Le module `workflowtest` (`v1.18.2`) démarre pour chaque test un serveur de
 développement `dw` isolé, avec un port de bouclage libre, ses propres données
 SQLite et un nouveau jeton. Au premier usage, il télécharge et vérifie la CLI
 2.29.0 épinglée, dont le serveur intègre Native Server 3.65.0 :
