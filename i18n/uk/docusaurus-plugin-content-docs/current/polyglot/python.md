@@ -2371,6 +2371,23 @@ for command in outcome.commands:
 кодування результату activity й дії schedule надсилають Avro payload
 оптимізованим production шляхом. Додатковий codec пакет не потрібен.
 
+### Обмеження декодування {#avro-decode-limits}
+
+Починаючи з 2.52.0, SDK декодує кожен двійковий payload Avro, зокрема
+результати клієнта, аргументи завдань worker, replay історії, а також захищені
+й зовнішні payload, у межах обмежень, спільних для всіх SDK Durable Workflow.
+Payload, що оголошує понад 1 048 576 значень (значення верхнього рівня, кожен
+елемент масиву і кожен ключ і значення map рахуються по одному разу), або блок
+масиву чи map, що оголошує більше елементів, ніж залишилося байтів, викликає
+`AvroDecodeLimitExceeded` — `ValueError`, у якого `codec_error` дорівнює
+`avro_value_limit_exceeded` або `avro_block_count_exceeds_input`. Масиви й map
+із вкладеністю понад 1 024 рівні відхиляються як `invalid_payload_framing`.
+Змініть обмеження для процесу через
+`serializer.set_avro_decode_limits(AvroDecodeLimits(...))` або для одного
+блоку коду через `serializer.avro_decode_limits(...)`. `max_depth` можна лише
+зменшити, а нижчі обмеження також відхиляють значення, уже записані в історіях
+workflow.
+
 ### Фіксовані типізовані значення {#fixed-typed-values}
 
 SDK явно вибирає іменовані гілки спільної схеми `durable_workflow.protocol.Value`.

@@ -2097,6 +2097,10 @@ for command in outcome.commands:
 
 固定された 2.0 SDK 成果物はランタイム依存として `fastavro` を取得するため、すべての送信サーフェス（`start_workflow`、`signal_workflow`、`query_workflow`、`update_workflow`、アクティビティ結果のエンコード、スケジュールアクション）が最適化された本番経路で Avro タグ付きペイロードを出力します。任意のコーデック extra のインストールは不要です。
 
+### デコードの上限 {#avro-decode-limits}
+
+2.52.0 から、SDK はクライアントの結果、Worker タスクの引数、履歴のリプレイ、保護されたペイロードや外部ペイロードを含むすべてのバイナリ Avro ペイロードを、すべての Durable Workflow SDK で共通の上限内でデコードします。1,048,576 個を超える値（最上位の値、配列の各要素、マップの各キーと各値をそれぞれ 1 個と数えます）を宣言するペイロードや、残りのバイト数より多い要素を宣言する配列またはマップのブロックは、`AvroDecodeLimitExceeded` を送出します。これは `ValueError` で、`codec_error` は `avro_value_limit_exceeded` または `avro_block_count_exceeds_input` です。1,024 段を超えて入れ子になった配列とマップは `invalid_payload_framing` として拒否されます。プロセス全体の上限は `serializer.set_avro_decode_limits(AvroDecodeLimits(...))` で、コードの 1 ブロックの上限は `serializer.avro_decode_limits(...)` で変更します。`max_depth` は下げることしかできず、上限を下げるとワークフロー履歴にすでに記録された値も拒否されます。
+
 ### 固定された型付きの値 {#fixed-typed-values}
 
 SDK は共有 `durable_workflow.protocol.Value` スキーマ内の名前付き分岐を明示的に選びます。Avro 内で値を JSON エンコードしません。したがって整数と倍精度浮動小数点数、文字列とバイト列、真偽値と整数、リストとマップは SDK 間でも区別されます。ワイヤーでは Avro single-object フレームとスキーマフィンガープリントを使い、未知のフィンガープリントは `unsupported_payload_schema` で失敗します。

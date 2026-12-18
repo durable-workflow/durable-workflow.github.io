@@ -2415,6 +2415,24 @@ encodage de résultats d'activité, actions de planification) émet donc des
 charges Avro par le parcours optimisé de production. Aucune option de codec
 supplémentaire n'est à installer.
 
+### Limites de décodage {#avro-decode-limits}
+
+Depuis 2.52.0, le SDK décode chaque payload Avro binaire, y compris les
+résultats du client, les arguments des tâches du worker, la relecture de
+l'historique et les payloads protégés et externes, dans les limites que
+partagent tous les SDK Durable Workflow. Un payload qui déclare plus de
+1 048 576 valeurs (la valeur de premier niveau, chaque élément de tableau et
+chaque clé et valeur de map comptent une fois chacun), ou un bloc de tableau ou
+de map qui annonce plus d'éléments qu'il ne reste d'octets, lève
+`AvroDecodeLimitExceeded`, une `ValueError` dont le `codec_error` vaut
+`avro_value_limit_exceeded` ou `avro_block_count_exceeds_input`. Les tableaux
+et maps imbriqués sur plus de 1 024 niveaux sont refusés comme
+`invalid_payload_framing`. Modifiez les limites pour le processus avec
+`serializer.set_avro_decode_limits(AvroDecodeLimits(...))`, ou pour un bloc de
+code avec `serializer.avro_decode_limits(...)`. `max_depth` ne peut qu'être
+abaissé, et des limites plus basses refusent aussi les valeurs déjà
+enregistrées dans les historiques de workflow.
+
 ### Valeurs typées fixes {#fixed-typed-values}
 
 Le SDK sélectionne explicitement des branches nommées du schéma partagé
