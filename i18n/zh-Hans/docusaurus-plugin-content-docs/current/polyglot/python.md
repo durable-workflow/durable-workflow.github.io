@@ -2017,6 +2017,10 @@ for command in outcome.commands:
 
 固定版本的 2.0 SDK 制品将 `fastavro` 作为运行时依赖，因此每个出站接口（`start_workflow`、`signal_workflow`、`query_workflow`、`update_workflow`、活动结果编码、计划动作）都通过优化的生产路径输出带 Avro 标签的负载。无需安装可选编解码器附加依赖。
 
+### 解码限制 {#avro-decode-limits}
+
+从 2.52.0 起，SDK 在所有 Durable Workflow SDK 共享的限制内解码每个二进制 Avro 负载，包括客户端结果、Worker 任务参数、历史重放以及受保护负载和外部负载。声明超过 1,048,576 个值（顶层值、每个数组条目以及每个映射键和值各计一次）的负载，或者声明的条目数多于剩余字节数的数组或映射块，会抛出 `AvroDecodeLimitExceeded`，这是一个 `ValueError`，其 `codec_error` 为 `avro_value_limit_exceeded` 或 `avro_block_count_exceeds_input`。嵌套超过 1,024 层的数组和映射会以 `invalid_payload_framing` 拒绝。使用 `serializer.set_avro_decode_limits(AvroDecodeLimits(...))` 更改整个进程的限制，或使用 `serializer.avro_decode_limits(...)` 更改单个代码块的限制。`max_depth` 只能降低，而更低的限制也会拒绝工作流历史中已记录的值。
+
 ### 固定类型化值 {#fixed-typed-values}
 
 SDK 在共享的 `durable_workflow.protocol.Value` 模式中显式选择具名分支。它不在 Avro 中将值编码为 JSON。因此整数和双精度数、字符串和字节、布尔值和整数，以及列表和映射跨 SDK 保持不同。线格式使用 Avro 单对象帧及模式指纹；未知指纹以 `unsupported_payload_schema` 失败。

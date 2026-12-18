@@ -2365,6 +2365,24 @@ Todas las salidas (`start_workflow`, `signal_workflow`, `query_workflow`,
 `update_workflow`, resultados de actividad y acciones de programación) emiten
 cargas Avro por la ruta optimizada de producción. No hay un extra de códec opcional.
 
+### Límites de decodificación {#avro-decode-limits}
+
+Desde 2.52.0, el SDK decodifica toda carga útil Avro binaria, incluidos los
+resultados del cliente, los argumentos de las tareas del worker, la
+reproducción del historial y las cargas útiles protegidas y externas, dentro de
+los límites que comparten todos los SDK de Durable Workflow. Una carga útil que
+declara más de 1.048.576 valores (el valor de nivel superior, cada elemento de
+array y cada clave y valor de mapa cuentan una vez), o un bloque de array o de
+mapa con más elementos que los bytes que quedan, lanza
+`AvroDecodeLimitExceeded`, un `ValueError` cuyo `codec_error` es
+`avro_value_limit_exceeded` o `avro_block_count_exceeds_input`. Los arrays y
+mapas anidados a más de 1.024 niveles se rechazan como
+`invalid_payload_framing`. Cambia los límites para el proceso con
+`serializer.set_avro_decode_limits(AvroDecodeLimits(...))`, o para un bloque
+de código con `serializer.avro_decode_limits(...)`. `max_depth` solo puede
+reducirse, y los límites más bajos también rechazan valores ya registrados en
+historiales de workflow.
+
 ### Valores tipados fijos {#fixed-typed-values}
 
 El SDK selecciona explícitamente ramas con nombre del esquema compartido

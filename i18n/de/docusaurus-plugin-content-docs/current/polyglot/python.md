@@ -2425,6 +2425,24 @@ Jede ausgehende Oberfläche (`start_workflow`, `signal_workflow`,
 Zeitplanaktionen) erzeugt daher Avro-getaggte Nutzlasten über den optimierten
 Produktionspfad. Es gibt kein optionales Codec-Extra zu installieren.
 
+### Grenzen beim Dekodieren {#avro-decode-limits}
+
+Ab 2.52.0 dekodiert das SDK jede binäre Avro-Nutzlast, einschließlich
+Client-Ergebnissen, Argumenten von Worker-Tasks, Historien-Replay sowie
+geschützter und externer Nutzlasten, innerhalb der Grenzen, die alle
+Durable-Workflow-SDKs teilen. Eine Nutzlast, die mehr als 1.048.576 Werte
+angibt (der Wert auf oberster Ebene, jedes Array-Element sowie jeder
+Map-Schlüssel und -Wert zählen je einmal), oder ein Array- oder Map-Block mit
+mehr Elementen, als Bytes übrig sind, löst `AvroDecodeLimitExceeded` aus, einen
+`ValueError`, dessen `codec_error` `avro_value_limit_exceeded` oder
+`avro_block_count_exceeds_input` ist. Arrays und Maps, die tiefer als 1.024
+Ebenen verschachtelt sind, werden als `invalid_payload_framing` abgelehnt.
+Ändern Sie die Grenzen für den Prozess mit
+`serializer.set_avro_decode_limits(AvroDecodeLimits(...))` oder für einen
+Codeblock mit `serializer.avro_decode_limits(...)`. `max_depth` kann nur
+gesenkt werden, und niedrigere Grenzen lehnen auch Werte ab, die bereits in
+Workflow-Historien aufgezeichnet sind.
+
 ### Feste typisierte Werte {#fixed-typed-values}
 
 Das SDK wählt benannte Zweige im gemeinsamen Schema
