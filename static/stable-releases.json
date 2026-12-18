@@ -3,22 +3,22 @@
   "schema_version": 1,
   "updated_at": "2026-12-18",
   "artifacts": {
-    "cli": "2.29.0",
-    "helm-chart": "6.12.0",
+    "cli": "2.30.0",
+    "helm-chart": "6.13.0",
     "sdk-go": "1.16.1",
     "sdk-php": "3.61.1",
     "sdk-python": "2.53.0",
     "sdk-rust": "6.5.3",
-    "server": "3.65.0",
+    "server": "3.66.0",
     "waterline": "2.25.9",
     "workflow": "2.51.1"
   },
   "helm_chart": {
-    "app_version": "3.65.0",
+    "app_version": "3.66.0",
     "repository": "oci://ghcr.io/durable-workflow/charts/durable-workflow",
-    "oci_manifest_digest": "sha256:aa056ccacdde349a726a86d4b03f039cfcb294c032db0eee1967c7c36d331df9",
-    "package_digest": "sha256:2ae16eab3fd65eeb7d0cf944061d48258bfe9de71fd218129e461901c9857710",
-    "source_commit": "76b331a02f8c9f5411d7d8b4a70e5b55110a36f5",
-    "qualification_url": "https://github.com/durable-workflow/server/actions/runs/50278802973"
+    "oci_manifest_digest": "sha256:58137bc598e229c1f32f19b6cfa309fe890b96f8aed15b7273cc09f112f3f61b",
+    "package_digest": "sha256:2c175ebb2e053e600f5949c06340977a23031cc632a9a6fc923a67149b23217f",
+    "source_commit": "427fc3b3d0116e1935eb4fc56dd0ded4b8162282",
+    "qualification_url": "https://github.com/durable-workflow/server/actions/runs/50380201892"
   }
 }
