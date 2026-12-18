@@ -1848,7 +1848,7 @@ lista todas as mudanças desde a v0.33.
 
 ## Ainda não suportado {#not-yet-supported}
 
-A versão 1.15.0 ainda não oferece:
+A versão 1.16.0 ainda não oferece:
 
 - seleção da primeira conclusão sobre mais de dois futures, ou sobre pares
   diferentes dos que `workflow.Select` lista

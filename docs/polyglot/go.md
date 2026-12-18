@@ -1815,7 +1815,7 @@ lists every change since v0.33.
 
 ## Not yet supported {#not-yet-supported}
 
-Version 1.15.0 does not yet provide:
+Version 1.16.0 does not yet provide:
 
 - first-completion selection over more than two futures, or over pairs other
   than those `workflow.Select` lists
