@@ -975,6 +975,10 @@ fn round_trip() -> Result<()> {
 
 当目标 Serde 类型为 `BTreeMap` 或 `HashMap` 等映射类型时，Rust 可以将 PHP 空数组 (`[]`) 解码为空映射，嵌套字段也适用。非空列表仍无法解码为映射。Rust 将空映射编码为 Avro 映射。解码为 `serde_json::Value` 时，`[]` 与 `{}` 仍可区分。
 
+### 解码限制 {#avro-decode-limits}
+
+从 6.5.0 起，二进制 Avro 解码器执行所有 Durable Workflow SDK 共享的限制。一个负载最多解码出 1,048,576 个值，每个值和每个映射键各计一次；超出时以 `avro_value_limit_exceeded` 拒绝。数组或映射块声明的条目数多于负载中剩余字节数时，会在分配任何内存之前以 `avro_block_count_exceeds_input` 拒绝；嵌套上限仍为 1,024 层。每次拒绝都是 `Error::Codec`，其消息以对应的代码开头。`AvroDecodeLimits::new().with_max_values(n).with_max_depth(d)` 构建限制，`set_avro_decode_limits(...)` 在任何客户端或 Worker 运行之前为整个进程设置限制。`with_max_depth` 只能降低嵌套上限，例如降到 64，而更低的限制也会拒绝工作流历史中已记录的负载。
+
 ## 活动心跳 {#activity-heartbeats}
 
 对于远程活动，`ActivityContext::heartbeat(...).await` 返回 `Result<ActivityHeartbeatResponse>`。请传播错误，并在成功响应上检查 `should_stop()`。直接请求故障包括 `Error::Transport` 和类型化 HTTP 拒绝 `Error::ActivityTaskRejected`。协作监督下的任务在心跳或所有权检查失败时，可能返回 `Error::ActivityExecutionAbandoned`。失去权限后请停止外部工作。不要假定回调总能执行到应用清理代码。

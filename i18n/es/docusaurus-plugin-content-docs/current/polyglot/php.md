@@ -77,6 +77,19 @@ El SDK utiliza el paquete Composer oficial `apache/avro` para el sobre público
 de cargas útiles. Sus dependencias de producción excluyen Laravel, Illuminate,
 `durable-workflow/workflow` y `durable-workflow/server`.
 
+Desde 3.61.0, el decodificador binario de Avro aplica los límites que comparten
+todos los SDK de Durable Workflow. Una carga útil decodifica como máximo
+1.048.576 valores, contando una vez cada valor y cada clave de mapa; si los
+supera, se rechaza con `avro_value_limit_exceeded`. Un bloque de array o de mapa
+que declara más elementos que los bytes que quedan en la carga útil se rechaza
+con `avro_block_count_exceeds_input` antes de reservar memoria, y el
+anidamiento sigue limitado a 1.024 niveles. Cada rechazo es una
+`CodecException` cuyo mensaje empieza por su código.
+`new AvroPayloadCodec(maxValues: ..., maxDepth: ...)`, pasado como
+`Client(codec: ...)`, fija los límites. `maxDepth` solo puede reducir el límite
+de anidamiento, por ejemplo a 64, y un límite más bajo también rechaza cargas
+útiles ya registradas en historiales de workflow.
+
 ## Iniciar e inspeccionar un workflow {#start-and-inspect-a-workflow}
 
 El inicio rápido del SDK crea un proyecto Composer limpio, define un workflow

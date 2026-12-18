@@ -1300,6 +1300,10 @@ program needs to exchange an envelope directly.
 
 When the requested Serde type is a map such as `BTreeMap` or `HashMap`, Rust can decode an empty PHP array (`[]`) as an empty map, including in a nested field. A nonempty list still fails to decode into a map. Rust encodes an empty map as an Avro map, and decoding to `serde_json::Value` preserves the distinction between `[]` and `{}`.
 
+### Decode limits {#avro-decode-limits}
+
+From 6.5.0, the binary Avro decoder enforces the limits that every Durable Workflow SDK shares. One payload decodes to at most 1,048,576 values, counting each value and each map key once, or it is refused with `avro_value_limit_exceeded`. An array or map block that declares more items than the bytes left in the payload is refused with `avro_block_count_exceeds_input` before anything is allocated, and nesting stays capped at 1,024 levels. Every refusal is an `Error::Codec` whose message starts with its code. `AvroDecodeLimits::new().with_max_values(n).with_max_depth(d)` builds the limits, and `set_avro_decode_limits(...)` sets them for the whole process before any client or worker runs. `with_max_depth` can only lower the nesting cap, for example to 64, and a lower limit also refuses payloads already recorded in workflow histories.
+
 ## Activity heartbeats {#activity-heartbeats}
 
 For remote activities, `ActivityContext::heartbeat(...).await` returns a `Result<ActivityHeartbeatResponse>`. Propagate errors and inspect `should_stop()` on a successful response. Direct request failures include `Error::Transport` and typed `Error::ActivityTaskRejected` HTTP refusals. A cooperatively supervised claim can instead return `Error::ActivityExecutionAbandoned` when heartbeat or ownership checks fail. Stop external work after losing authority. Do not assume a callback always reaches application cleanup code.

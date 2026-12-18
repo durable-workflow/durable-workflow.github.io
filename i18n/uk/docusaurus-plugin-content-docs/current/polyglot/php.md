@@ -80,6 +80,19 @@ SDK використовує офіційний Composer-пакет `apache/avro
 payload. Його production-залежності не включають Laravel, Illuminate,
 `durable-workflow/workflow` чи `durable-workflow/server`.
 
+Починаючи з 3.61.0, бінарний декодер Avro застосовує обмеження, спільні для
+всіх SDK Durable Workflow. Один payload декодується щонайбільше у 1 048 576
+значень, причому кожне значення й кожен ключ map враховується один раз;
+інакше його відхиляють з `avro_value_limit_exceeded`. Блок масиву або map, що
+оголошує більше елементів, ніж залишилося байтів у payload, відхиляється з
+`avro_block_count_exceeds_input` ще до будь-якого виділення пам’яті, а
+вкладеність, як і раніше, обмежена 1 024 рівнями. Кожна відмова — це
+`CodecException`, повідомлення якого починається з її коду.
+`new AvroPayloadCodec(maxValues: ..., maxDepth: ...)`, переданий як
+`Client(codec: ...)`, задає обмеження. `maxDepth` може лише зменшити обмеження
+вкладеності, наприклад до 64, а нижче обмеження також відхиляє payload, уже
+записані в історіях workflow.
+
 ## Запуск та огляд workflow {#start-and-inspect-a-workflow}
 
 Quickstart SDK створює чистий Composer-проєкт, визначає workflow та activity

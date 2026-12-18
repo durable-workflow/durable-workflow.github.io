@@ -995,6 +995,10 @@ fn round_trip() -> Result<()> {
 
 指定した Serde 型が `BTreeMap` や `HashMap` などのマップ型であれば、Rust は PHP の空配列 (`[]`) を空のマップとしてデコードできます。ネストされたフィールドにも適用されます。要素があるリストをマップにデコードすると引き続きエラーになります。Rust は空のマップを Avro マップとしてエンコードします。`serde_json::Value` にデコードした場合は `[]` と `{}` の区別が保たれます。
 
+### デコードの上限 {#avro-decode-limits}
+
+6.5.0 以降、バイナリ Avro デコーダーは、すべての Durable Workflow SDK が共有する上限を適用します。1 つのペイロードがデコードされる値は最大 1,048,576 個で、各値と各マップキーを 1 回ずつ数えます。これを超えると `avro_value_limit_exceeded` で拒否されます。ペイロードの残りバイト数より多い要素数を宣言する配列またはマップのブロックは、何も割り当てる前に `avro_block_count_exceeds_input` で拒否され、ネストの上限は引き続き 1,024 段です。拒否はすべて `Error::Codec` で、メッセージはそのコードで始まります。`AvroDecodeLimits::new().with_max_values(n).with_max_depth(d)` で上限を組み立て、`set_avro_decode_limits(...)` で、クライアントや Worker が動き出す前にプロセス全体へ設定します。`with_max_depth` はネストの上限を下げることしかできず、たとえば 64 にできます。上限を下げると、すでにワークフロー履歴に記録されたペイロードも拒否されます。
+
 ## アクティビティのハートビート {#activity-heartbeats}
 
 リモートアクティビティでは、`ActivityContext::heartbeat(...).await` は `Result<ActivityHeartbeatResponse>` を返します。エラーを伝播し、成功応答では `should_stop()` を確認してください。直接リクエストの失敗には `Error::Transport` と、型付き HTTP 拒否の `Error::ActivityTaskRejected` があります。協調的な監督下のタスクは、ハートビートや所有権の確認に失敗すると `Error::ActivityExecutionAbandoned` を返す場合があります。権限を失ったら外部処理を止めてください。コールバックが必ずアプリケーションの後始末に到達するとは考えないでください。

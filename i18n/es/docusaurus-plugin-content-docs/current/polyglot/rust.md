@@ -1120,6 +1120,10 @@ fn round_trip() -> Result<()> {
 
 Cuando el tipo Serde solicitado es un mapa como `BTreeMap` o `HashMap`, Rust puede decodificar un array PHP vacío (`[]`) como un mapa vacío, incluso en un campo anidado. Una lista con elementos sigue dando error al decodificarse como mapa. Rust codifica un mapa vacío como un mapa Avro, y la decodificación a `serde_json::Value` conserva la distinción entre `[]` y `{}`.
 
+### Límites de decodificación {#avro-decode-limits}
+
+Desde 6.5.0, el decodificador binario de Avro aplica los límites que comparten todos los SDK de Durable Workflow. Una carga útil decodifica como máximo 1.048.576 valores, contando una vez cada valor y cada clave de mapa; si los supera, se rechaza con `avro_value_limit_exceeded`. Un bloque de array o de mapa que declara más elementos que los bytes que quedan en la carga útil se rechaza con `avro_block_count_exceeds_input` antes de reservar memoria, y el anidamiento sigue limitado a 1.024 niveles. Cada rechazo es un `Error::Codec` cuyo mensaje empieza por su código. `AvroDecodeLimits::new().with_max_values(n).with_max_depth(d)` construye los límites, y `set_avro_decode_limits(...)` los fija para todo el proceso antes de que se ejecute cualquier cliente o worker. `with_max_depth` solo puede reducir el límite de anidamiento, por ejemplo a 64, y un límite más bajo también rechaza cargas útiles ya registradas en historiales de workflow.
+
 ## Heartbeats de actividad {#activity-heartbeats}
 
 Para actividades remotas, `ActivityContext::heartbeat(...).await` devuelve `Result<ActivityHeartbeatResponse>`. Propague los errores e inspeccione `should_stop()` en una respuesta correcta. Los fallos de peticiones directas incluyen `Error::Transport` y rechazos HTTP tipados como `Error::ActivityTaskRejected`. Una reclamación con supervisión cooperativa puede devolver `Error::ActivityExecutionAbandoned` cuando fallan los heartbeats o las comprobaciones de titularidad. Detenga el trabajo externo al perder autoridad. No suponga que un callback siempre llega al código de limpieza de la aplicación.
