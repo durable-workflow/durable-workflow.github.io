@@ -15,7 +15,7 @@ different language changes that rule.
 
 | Caller | Published surface | Target namespace |
 | --- | --- | --- |
-| Go SDK | Not published | The Go SDK has no service-operation call. Tracked in [Go SDK #245](https://github.com/durable-workflow/sdk-go/issues/245). |
+| Go SDK | 1.15.0 or later: `workflow.CallServiceOperation(...)` | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Array option `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Keyword `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `NexusServiceOptions { target_namespace: Some("billing".into()), ..Default::default() }` |
@@ -37,7 +37,8 @@ Publishing operations, and executing, inspecting and cancelling calls through
 the client API, work today.
 :::
 
-Use the [PHP SDK service-call example](https://php.durable-workflow.com/build/workflows-activities/)
+Use the [Go SDK guide](./go.md#service-operations) for its typed call, the
+[PHP SDK service-call example](https://php.durable-workflow.com/build/workflows-activities/)
 for its straight-line worker API, or the [Python workflow reference](https://python.durable-workflow.com/reference/workflow/)
 for generator-based authoring. Discover the connected runtime's advertised
 service-operation contract before deploying a caller. A client management API
