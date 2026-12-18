@@ -70,6 +70,18 @@ structs se codifican como mapas cuyas claves son sus etiquetas de struct
 `json`, con las mismas reglas de campos que `encoding/json`. `avro.Marshal`,
 `avro.Unmarshal` y `avro.ValueOf` exponen la misma correspondencia.
 
+Desde v1.16.0, el decodificador binario de Avro aplica los límites que comparten
+todos los SDK de Durable Workflow. Una carga útil decodifica como máximo
+1.048.576 valores, contando una vez cada valor y cada clave de mapa; si los
+supera, se rechaza con `avro_value_limit_exceeded`. Un bloque de array o de mapa
+que declara más elementos que los bytes que quedan en el frame se rechaza con
+`avro_block_count_exceeds_input` antes de reservar memoria, y el anidamiento
+sigue limitado a 1.024 niveles. `avro.DecodeOptions{MaxValues, MaxDepth}` fija
+los límites para una decodificación, y `payload.Codec.DecodeOptions` los fija
+para un cliente, un worker o una reproducción sin conexión. `MaxDepth` solo
+puede reducir el límite de anidamiento, y un límite más bajo también rechaza
+cargas útiles ya registradas en historiales.
+
 ## Instalación {#install}
 
 Instala la versión publicada desde tu módulo de Go:
@@ -1860,7 +1872,7 @@ enumera todos los cambios desde v0.33.
 
 ## Todavía no admitido {#not-yet-supported}
 
-La versión 1.15.0 todavía no ofrece:
+La versión 1.16.0 todavía no ofrece:
 
 - selección de la primera finalización sobre más de dos futures, o sobre pares
   distintos de los que lista `workflow.Select`

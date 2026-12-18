@@ -71,6 +71,19 @@ werden als Maps kodiert, deren Schlüssel aus ihren `json`-Struct-Tags stammen,
 mit denselben Feldregeln wie `encoding/json`. `avro.Marshal`, `avro.Unmarshal`
 und `avro.ValueOf` stellen dieselbe Zuordnung bereit.
 
+Ab v1.16.0 setzt der binäre Avro-Decoder die Grenzen durch, die alle
+Durable-Workflow-SDKs teilen. Eine Nutzlast dekodiert zu höchstens 1.048.576
+Werten, wobei jeder Wert und jeder Map-Schlüssel einmal zählt; andernfalls wird
+sie mit `avro_value_limit_exceeded` abgelehnt. Ein Array- oder Map-Block, der
+mehr Elemente angibt, als Bytes im Frame übrig sind, wird mit
+`avro_block_count_exceeds_input` abgelehnt, bevor etwas allokiert wird, und die
+Verschachtelung bleibt auf 1.024 Ebenen begrenzt.
+`avro.DecodeOptions{MaxValues, MaxDepth}` legt die Grenzen für einen einzelnen
+Dekodiervorgang fest, `payload.Codec.DecodeOptions` für einen Client, einen
+Worker oder ein Offline-Replay. `MaxDepth` kann die Verschachtelungsgrenze nur
+senken, und eine niedrigere Grenze lehnt auch Nutzlasten ab, die bereits in
+Historien aufgezeichnet sind.
+
 ## Installation {#install}
 
 Installieren Sie das veröffentlichte Release in Ihrem Go-Modul:
@@ -1893,7 +1906,7 @@ listet jede Änderung seit v0.33 auf.
 
 ## Noch nicht unterstützt {#not-yet-supported}
 
-Version 1.15.0 bietet noch nicht:
+Version 1.16.0 bietet noch nicht:
 
 - die Auswahl des ersten Abschlusses über mehr als zwei Futures oder über
   andere Paare, als `workflow.Select` aufführt

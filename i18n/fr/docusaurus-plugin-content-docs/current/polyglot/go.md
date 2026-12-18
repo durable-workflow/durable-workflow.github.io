@@ -70,6 +70,18 @@ sont encodées comme des tables indexées par leurs balises de structure `json`,
 avec les mêmes règles de champs que `encoding/json`. `avro.Marshal`,
 `avro.Unmarshal` et `avro.ValueOf` exposent la même correspondance.
 
+Depuis v1.16.0, le décodeur Avro binaire applique les limites que partagent
+tous les SDK Durable Workflow. Un payload se décode en 1 048 576 valeurs au
+plus, chaque valeur et chaque clé de map comptant une fois ; au-delà, il est
+refusé avec `avro_value_limit_exceeded`. Un bloc de tableau ou de map qui
+déclare plus d’éléments qu’il ne reste d’octets dans la trame est refusé avec
+`avro_block_count_exceeds_input` avant toute allocation, et l’imbrication reste
+plafonnée à 1 024 niveaux. `avro.DecodeOptions{MaxValues, MaxDepth}` fixe les
+limites d’un décodage, et `payload.Codec.DecodeOptions` celles d’un client,
+d’un worker ou d’une relecture hors ligne. `MaxDepth` ne peut qu’abaisser le
+plafond d’imbrication, et une limite plus basse refuse aussi les payloads déjà
+enregistrés dans les historiques.
+
 ## Installation {#install}
 
 Installez la version publiée depuis votre module Go :
@@ -1891,7 +1903,7 @@ liste tous les changements depuis la v0.33.
 
 ## Pas encore pris en charge {#not-yet-supported}
 
-La version 1.15.0 ne fournit pas encore :
+La version 1.16.0 ne fournit pas encore :
 
 - la sélection de la première complétion sur plus de deux futures, ou sur des
   paires autres que celles listées pour `workflow.Select`

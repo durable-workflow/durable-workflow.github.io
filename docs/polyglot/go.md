@@ -69,6 +69,17 @@ and results with PHP, Python and Rust workers. Structs encode as maps keyed by
 their `json` struct tags, with the same field rules as `encoding/json`.
 `avro.Marshal`, `avro.Unmarshal` and `avro.ValueOf` expose the same mapping.
 
+From v1.16.0, the binary Avro decoder enforces the limits that every Durable
+Workflow SDK shares. One payload decodes to at most 1,048,576 values, counting
+each value and each map key once, or it is refused with
+`avro_value_limit_exceeded`. An array or map block that declares more items
+than the bytes left in the frame is refused with
+`avro_block_count_exceeds_input` before anything is allocated, and nesting
+stays capped at 1,024 levels. `avro.DecodeOptions{MaxValues, MaxDepth}` sets
+the limits for one decode, and `payload.Codec.DecodeOptions` sets them for a
+client, a worker or an offline replay. `MaxDepth` can only lower the nesting
+cap, and a lower limit also refuses payloads already recorded in histories.
+
 ## Install {#install}
 
 Install the published release from your Go module:
@@ -1804,7 +1815,7 @@ lists every change since v0.33.
 
 ## Not yet supported {#not-yet-supported}
 
-Version 1.15.0 does not yet provide:
+Version 1.16.0 does not yet provide:
 
 - first-completion selection over more than two futures, or over pairs other
   than those `workflow.Select` lists

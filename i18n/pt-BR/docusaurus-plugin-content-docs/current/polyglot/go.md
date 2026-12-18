@@ -70,6 +70,18 @@ como mapas cujas chaves vêm das tags `json` da struct, com as mesmas regras de
 campos de `encoding/json`. `avro.Marshal`, `avro.Unmarshal` e `avro.ValueOf`
 expõem o mesmo mapeamento.
 
+A partir da v1.16.0, o decodificador Avro binário aplica os limites que todos
+os SDKs do Durable Workflow compartilham. Um payload decodifica no máximo
+1.048.576 valores, contando uma vez cada valor e cada chave de mapa; acima disso,
+é recusado com `avro_value_limit_exceeded`. Um bloco de array ou de mapa que
+declara mais itens do que os bytes restantes no frame é recusado com
+`avro_block_count_exceeds_input` antes de qualquer alocação, e o aninhamento
+continua limitado a 1.024 níveis. `avro.DecodeOptions{MaxValues, MaxDepth}`
+define os limites de uma decodificação, e `payload.Codec.DecodeOptions` os
+define para um cliente, um worker ou um replay offline. `MaxDepth` só pode
+reduzir o limite de aninhamento, e um limite menor também recusa payloads já
+registrados em históricos.
+
 ## Instalação {#install}
 
 Instale a versão publicada no seu módulo Go:
@@ -1836,7 +1848,7 @@ lista todas as mudanças desde a v0.33.
 
 ## Ainda não suportado {#not-yet-supported}
 
-A versão 1.15.0 ainda não oferece:
+A versão 1.16.0 ainda não oferece:
 
 - seleção da primeira conclusão sobre mais de dois futures, ou sobre pares
   diferentes dos que `workflow.Select` lista
