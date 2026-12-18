@@ -47,7 +47,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 
 | 模块 | 最新版本 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.17.3` | 为测试启动隔离的开发服务器。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.18.0` | 为测试启动隔离的开发服务器。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | 为 `payload.Codec` 提供基于 XChaCha20-Poly1305 的密钥环。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | 将 OpenTelemetry meter 适配为 `metrics.Recorder`，并创建任务和尝试 span。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | `workflowcheck` vet 分析器，用于发现不可安全重放的工作流代码。 |
@@ -136,6 +136,7 @@ type Note struct {
 | `workflow.CallActivityWithOptions(ctx, ref, input, options)` | 为本次活动调用设置队列、期限、重试策略和取消策略。 |
 | `workflow.CallChildWorkflow(ctx, ref, input)` | 在父工作流所在的队列上启动子工作流，并等待其类型化结果。 |
 | `workflow.CallChildWorkflowWithOptions(ctx, ref, input, options)` | 使用取消策略启动子工作流。请参阅[取消](#cancellation)。 |
+| `workflow.CallServiceOperation(ctx, ref, input, options)` | 调用一个服务操作（通常位于另一个命名空间），并等待其类型化结果。请参阅[服务操作](#service-operations)。 |
 | `workflow.Sleep(ctx, duration)` | 在持久定时器上等待。时长必须是正整数秒。 |
 | `workflow.AwaitSignal(ctx, ref)` | 等待某个信号的下一个输入。 |
 | `workflow.AwaitCondition(ctx, options, predicate)` | 等待基于工作流状态的谓词变为 true，可选设置超时。 |
@@ -683,6 +684,32 @@ if errors.As(err, &failed) {
 
 运行 ID 为空时，向目标的当前运行发送信号。如果目标、运行、信号名称或输入发生变化，重放会以 `recorded_command_detail_mismatch` 失败。只有当 Server 公布 `signal_external_workflow` 时，Worker 才会发送该命令；启用负载保护时，Worker 会拒绝该命令。不能从并行分支、处理器或条件谓词中调用它。
 
+## 服务操作 {#service-operations}
+
+从 1.15.0 版本起，`workflow.CallServiceOperation` 调用服务目录（Nexus）中的操作：即某个命名空间发布的端点、服务和操作。关于如何发布操作，请参阅[跨命名空间服务调用](./service-operations.md)。该调用是一个持久的工作流命令。Server 在目标命名空间中运行该操作的处理器，处理器会在那里启动工作流、向工作流发送信号、更新或查询工作流，或者调度活动。调用方的历史会记录 `ServiceCallStarted`，随后记录 `ServiceCallCompleted`、`ServiceCallFailed` 或 `ServiceCallCancelled`。重放时返回已记录的结果而不会再次调用，接替了中途停止的 Worker 的 Worker 也是如此：
+
+```go
+CreateInvoice := dw.ServiceOperation[Order, Invoice]("pay", "invoices", "create")
+
+result, err := workflow.CallServiceOperation(ctx, CreateInvoice, Order{ID: "o-1"},
+	workflow.ServiceOperationOptions{Namespace: "billing"})
+var failed *workflow.ServiceOperationError
+if errors.As(err, &failed) {
+	// failed.Type is the stable failure type, such as unknown_target,
+	// invocable_carrier_unavailable, ServiceCallTimedOut or the target's
+	// own exception type. failed.Cancelled reports ServiceCallCancelled.
+}
+// result.Value is the invoice, and result.ServiceCallID the durable call ID.
+```
+
+请求是一个输入结构体。`Namespace` 为空时调用工作流自身的命名空间。调用默认等待结果。`WaitFor: workflow.ServiceOperationWaitAccepted` 在调用被接纳后即返回，此时 `Completed` 为 false 且没有值，调用之后的结果不会传回工作流。当信号、更新或查询操作的绑定未指定工作流时，`TargetWorkflowID` 指定该操作所针对的工作流。`IdempotencyKey`、`TaskQueue`、`start_workflow` 操作的启动选项以及调用的 `Metadata` 都是可选的。调用的截止时间是目录中该操作的 `deadline_policy`。信号操作完成时没有值，可用 `dw.Unit` 接收。
+
+`workflow.PrepareServiceOperation` 返回一个 future，其 `Get` 会发起调用。`workflow.All` 和 `workflow.Select` 不接受它。不能在取消作用域、并行分支、处理器或条件谓词中发起该调用，因为 Server 只将服务调用作为顺序执行的根操作运行。
+
+如果在工作流等待调用期间请求取消该工作流，Server 会请求取消该调用所启动的工作流。该工作流关闭后，调用返回 `*workflow.CancellationError`。这需要一个 `cancellation_policy` 允许并传播取消的 `start_workflow` 操作。
+
+该调用需要 Native Server 3.64.0 或更高版本，该版本会在支持的工作流任务命令中列出 `start_service_operation`。在更早的 Server 上，调用返回 `*workflow.ServiceOperationsUnavailableError`，Worker 会使任务失败而不发送任何内容。启用[负载保护](#payload-protection)的 Worker 会拒绝该调用，因为请求以明文 Avro 形式跨命名空间传输。如果端点、服务、操作、请求、目标命名空间或 `WaitFor` 发生变化，重放会以 `recorded_command_detail_mismatch` 失败。
+
 ## 查询 {#queries}
 
 Go 查询需要 Native Server 3.30.0 或更高版本。工作器需要查询任务附带的重放时钟。CLI 2.16.0 及更高版本中的开发服务器会发送该时钟。CLI 2.15.0 及更早版本中的开发服务器会对 Go 查询返回 HTTP 409（`query_rejected`）。
@@ -1110,7 +1137,7 @@ if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
 
 ## 使用开发服务器测试 {#testing}
 
-`workflowtest` 模块（`v1.17.3`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.28.0，其服务器内嵌 Native Server 3.64.0：
+`workflowtest` 模块（`v1.18.0`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.28.0，其服务器内嵌 Native Server 3.64.0：
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -1143,12 +1170,11 @@ Go SDK 遵循语义化版本。在 v1 中，导出的标识符保持其含义，
 
 ## 尚不支持的功能 {#not-yet-supported}
 
-1.14.0 版本尚未提供：
+1.15.0 版本尚未提供：
 
 - 对两个以上 future 的首个完成选择，或对 `workflow.Select` 所列组合之外的配对的选择
 - 与其他种类同组的条件等待，或在带有更新处理器的工作流中使用条件等待组
 - 向包含子工作流的组，或包含子工作流或信号成员的选择传递取消
-- 跨命名空间的服务操作
 
 每项功能在 SDK 的 main 分支上可用后，都会加入本指南。
 

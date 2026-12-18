@@ -11,7 +11,7 @@ Una operación de servicio, también llamada operación Nexus, es la llamada dur
 
 | Llamante | Interfaz publicada | Espacio de nombres de destino |
 | --- | --- | --- |
-| Go SDK | No publicado | El Go SDK no tiene llamada de operación de servicio. Se sigue en [Go SDK #245](https://github.com/durable-workflow/sdk-go/issues/245). |
+| Go SDK | 1.15.0 o posterior, con Native Server 3.64.0 o posterior: `workflow.CallServiceOperation(...)` ([Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)) | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Opción de array `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Argumento `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `NexusServiceOptions { target_namespace: Some("billing".into()), ..Default::default() }` |
@@ -20,7 +20,7 @@ Una operación de servicio, también llamada operación Nexus, es la llamada dur
 El Server ejecuta las llamadas de servicio escritas en el código del workflow a partir de la versión 3.64.0. Ejecuta todos los tipos de handler excepto los carriers invocables (`invocable_http`), porque aún no tiene un cliente HTTP saliente. Una llamada a una operación de ese tipo desde el código del workflow falla de inmediato con `invocable_carrier_unavailable`, que el workflow puede capturar. Vincula la operación a un workflow (`start_workflow`, `signal_workflow`, `update_workflow`, `query_workflow`) o a una actividad (`activity_execution`) en su lugar.
 :::
 
-Usa el [ejemplo del PHP SDK](https://php.durable-workflow.com/build/workflows-activities/) para su API secuencial de worker o la [referencia de workflows de Python](https://python.durable-workflow.com/reference/workflow/) para generadores. Antes de desplegar un llamante, consulta el contrato de operaciones de servicio anunciado por el runtime conectado. Una API de administración del cliente no demuestra por sí sola soporte en el worker de workflows.
+Usa la [guía del Go SDK](./go.md#service-operations) para su llamada tipada, el [ejemplo del PHP SDK](https://php.durable-workflow.com/build/workflows-activities/) para su API secuencial de worker o la [referencia de workflows de Python](https://python.durable-workflow.com/reference/workflow/) para generadores. Antes de desplegar un llamante, consulta el contrato de operaciones de servicio anunciado por el runtime conectado. Una API de administración del cliente no demuestra por sí sola soporte en el worker de workflows.
 
 En el PHP SDK, la opción de array es actualmente la vía para seleccionar otro espacio de nombres. La opción tipada equivalente se sigue en [PHP SDK #193](https://github.com/durable-workflow/sdk-php/issues/193).
 

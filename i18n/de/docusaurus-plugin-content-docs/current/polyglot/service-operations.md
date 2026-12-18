@@ -11,7 +11,7 @@ Eine Service-Operation, auch Nexus-Operation genannt, ist der unterstützte daue
 
 | Aufrufer | Veröffentlichte Schnittstelle | Ziel-Namespace |
 | --- | --- | --- |
-| Go SDK | Nicht veröffentlicht | Das Go SDK hat keinen Aufruf für Service-Operationen. Verfolgt in [Go SDK #245](https://github.com/durable-workflow/sdk-go/issues/245). |
+| Go SDK | Ab 1.15.0, auf Native Server 3.64.0 oder neuer: `workflow.CallServiceOperation(...)` ([Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)) | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Array-Option `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Schlüsselwort `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `NexusServiceOptions { target_namespace: Some("billing".into()), ..Default::default() }` |
@@ -20,7 +20,7 @@ Eine Service-Operation, auch Nexus-Operation genannt, ist der unterstützte daue
 Der Server führt im Workflow-Code geschriebene Service-Aufrufe ab Release 3.64.0 aus. Er führt jede Handler-Art aus außer Invocable Carriers (`invocable_http`), weil er noch keinen ausgehenden HTTP-Client hat. Ein Aufruf einer solchen Operation aus Workflow-Code schlägt sofort mit `invocable_carrier_unavailable` fehl, was der Workflow abfangen kann. Binden Sie die Operation stattdessen an einen Workflow (`start_workflow`, `signal_workflow`, `update_workflow`, `query_workflow`) oder eine Activity (`activity_execution`).
 :::
 
-Verwenden Sie das [PHP-SDK-Beispiel](https://php.durable-workflow.com/build/workflows-activities/) für dessen geradlinige Worker-API oder die [Python-Workflow-Referenz](https://python.durable-workflow.com/reference/workflow/) für Generatoren. Prüfen Sie vor der Bereitstellung den von der verbundenen Runtime angekündigten Vertrag für Service-Operationen. Eine Client-Verwaltungs-API allein beweist keine Unterstützung durch Workflow-Worker.
+Verwenden Sie den [Go-SDK-Leitfaden](./go.md#service-operations) für dessen typisierten Aufruf, das [PHP-SDK-Beispiel](https://php.durable-workflow.com/build/workflows-activities/) für dessen geradlinige Worker-API oder die [Python-Workflow-Referenz](https://python.durable-workflow.com/reference/workflow/) für Generatoren. Prüfen Sie vor der Bereitstellung den von der verbundenen Runtime angekündigten Vertrag für Service-Operationen. Eine Client-Verwaltungs-API allein beweist keine Unterstützung durch Workflow-Worker.
 
 Im PHP SDK ist die Array-Option derzeit der Weg für Namespace-übergreifende Aufrufe. Eine gleichwertige typisierte Option wird in [PHP SDK #193](https://github.com/durable-workflow/sdk-php/issues/193) verfolgt.
 

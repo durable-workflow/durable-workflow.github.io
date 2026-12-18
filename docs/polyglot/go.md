@@ -58,7 +58,7 @@ modules have their own versions:
 
 | Module | Latest | Contents |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.17.3` | Starts an isolated development server for tests. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.18.0` | Starts an isolated development server for tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | An XChaCha20-Poly1305 keyring for `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapts an OpenTelemetry meter to `metrics.Recorder` and creates task and attempt spans. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | The `workflowcheck` vet analyzer for replay-unsafe workflow code. |
@@ -158,6 +158,7 @@ struct. Durable operations are functions in the `workflow` package:
 | `workflow.CallActivityWithOptions(ctx, ref, input, options)` | Sets the activity queue, deadlines, retry policy and cancellation policy for this call. |
 | `workflow.CallChildWorkflow(ctx, ref, input)` | Starts a child on the parent's queue and waits for its typed result. |
 | `workflow.CallChildWorkflowWithOptions(ctx, ref, input, options)` | Starts a child with a cancellation policy. See [Cancellation](#cancellation). |
+| `workflow.CallServiceOperation(ctx, ref, input, options)` | Calls a service operation, usually one in another namespace, and waits for its typed result. See [Service operations](#service-operations). |
 | `workflow.Sleep(ctx, duration)` | Waits on a durable timer. The duration is a positive whole number of seconds. |
 | `workflow.AwaitSignal(ctx, ref)` | Waits for the next input of a signal. |
 | `workflow.AwaitCondition(ctx, options, predicate)` | Waits until a predicate over workflow state is true, with an optional timeout. |
@@ -978,6 +979,65 @@ The worker sends the command only when the Server advertises
 `signal_external_workflow`, and refuses it with payload protection. It can't
 be called from a parallel branch, a handler or a condition predicate.
 
+## Service operations {#service-operations}
+
+From version 1.15.0, `workflow.CallServiceOperation` calls an operation in
+the service catalog (Nexus): an endpoint, a service and an operation that a
+namespace publishes. See [Cross-namespace service calls](./service-operations.md)
+for publishing one. The call is a durable workflow command. The Server runs
+the operation's handler in the target namespace, which starts, signals,
+updates or queries a workflow there, or schedules an activity. The caller's
+history records `ServiceCallStarted` and then `ServiceCallCompleted`,
+`ServiceCallFailed` or `ServiceCallCancelled`. Replay returns the recorded
+outcome without calling again, including on a worker that replaced one
+stopped mid-call:
+
+```go
+CreateInvoice := dw.ServiceOperation[Order, Invoice]("pay", "invoices", "create")
+
+result, err := workflow.CallServiceOperation(ctx, CreateInvoice, Order{ID: "o-1"},
+	workflow.ServiceOperationOptions{Namespace: "billing"})
+var failed *workflow.ServiceOperationError
+if errors.As(err, &failed) {
+	// failed.Type is the stable failure type, such as unknown_target,
+	// invocable_carrier_unavailable, ServiceCallTimedOut or the target's
+	// own exception type. failed.Cancelled reports ServiceCallCancelled.
+}
+// result.Value is the invoice, and result.ServiceCallID the durable call ID.
+```
+
+The request is one input struct. An empty `Namespace` calls the workflow's
+own namespace. The call waits for the result by default.
+`WaitFor: workflow.ServiceOperationWaitAccepted` returns once the call is
+admitted, with `Completed` false and no value, and the call's later outcome
+doesn't reach the workflow. `TargetWorkflowID` names the workflow that a
+signal, update or query operation addresses when its binding names none.
+`IdempotencyKey`, `TaskQueue`, the start options of a `start_workflow`
+operation and call `Metadata` are optional. The call's deadline is the
+operation's `deadline_policy` in the catalog. A signal operation completes
+with no value, which `dw.Unit` takes.
+
+`workflow.PrepareServiceOperation` returns a future whose `Get` makes the
+call. `workflow.All` and `workflow.Select` don't take it. The call can't be
+made in a cancellation scope, a parallel branch, a handler or a condition
+predicate, because the Server runs a service call only as a sequential root
+operation.
+
+When cancellation of the workflow is requested while it waits on a call, the
+Server asks the workflow that the call started to cancel. Once that workflow
+closes, the call returns a `*workflow.CancellationError`. This needs a
+`start_workflow` operation whose `cancellation_policy` allows cancellation and
+propagates it.
+
+The call needs Native Server 3.64.0 or later, which lists
+`start_service_operation` in its supported workflow-task commands. On an
+earlier Server the call returns a `*workflow.ServiceOperationsUnavailableError`
+and the worker fails the task without sending anything. A worker with
+[payload protection](#payload-protection) refuses the call, because the
+request crosses namespaces as plain Avro. A changed endpoint, service,
+operation, request, target namespace or `WaitFor` fails replay with
+`recorded_command_detail_mismatch`.
+
 ## Queries {#queries}
 
 Go queries require Native Server 3.30.0 or later. The worker needs the replay
@@ -1689,7 +1749,7 @@ error with the history recorded so far. Give each parallel test its own `Registr
 
 ## Test with a development server {#testing}
 
-The `workflowtest` module (`v1.17.3`) starts an isolated `dw` development
+The `workflowtest` module (`v1.18.0`) starts an isolated `dw` development
 server for each test, with a free loopback port, its own SQLite data and a
 fresh token. It downloads and verifies the pinned CLI 2.28.0 on first use,
 whose server embeds Native Server 3.64.0:
@@ -1744,7 +1804,7 @@ lists every change since v0.33.
 
 ## Not yet supported {#not-yet-supported}
 
-Version 1.14.0 does not yet provide:
+Version 1.15.0 does not yet provide:
 
 - first-completion selection over more than two futures, or over pairs other
   than those `workflow.Select` lists
@@ -1752,7 +1812,6 @@ Version 1.14.0 does not yet provide:
   a workflow that has update handlers
 - cancellation delivery to a group that holds a child workflow, or to a
   selection with a child or signal member
-- cross-namespace service operations
 
 Each feature reaches this guide when it is available on the SDK's main
 branch.

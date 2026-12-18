@@ -11,7 +11,7 @@ description: サービス操作を公開し、別の名前空間から永続的�
 
 | 呼び出し元 | 公開済みのインターフェース | 対象名前空間 |
 | --- | --- | --- |
-| Go SDK | 未公開 | Go SDK にはサービス操作の呼び出しがありません。[Go SDK #245](https://github.com/durable-workflow/sdk-go/issues/245)で追跡中です。 |
+| Go SDK | 1.15.0 以降、Native Server 3.64.0 以降：`workflow.CallServiceOperation(...)`（[Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)） | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | 配列オプション `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | キーワード引数 `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `NexusServiceOptions { target_namespace: Some("billing".into()), ..Default::default() }` |
@@ -20,7 +20,7 @@ description: サービス操作を公開し、別の名前空間から永続的�
 Server はリリース 3.64.0 から、ワークフローコードに記述したサービス呼び出しを実行します。送信用の HTTP クライアントをまだ持たないため、invocable carrier（`invocable_http`）を除くすべてのハンドラー種別を実行します。ワークフローコードからそのような操作を呼び出すと、すぐに `invocable_carrier_unavailable` で失敗し、ワークフローはこれを捕捉できます。代わりに、操作をワークフロー（`start_workflow`、`signal_workflow`、`update_workflow`、`query_workflow`）またはアクティビティ（`activity_execution`）にバインドしてください。
 :::
 
-順次記述する Worker API には [PHP SDK のサービス呼び出し例](https://php.durable-workflow.com/build/workflows-activities/)、ジェネレーター形式には [Python ワークフローリファレンス](https://python.durable-workflow.com/reference/workflow/)を使ってください。呼び出し元をデプロイする前に、接続先ランタイムが公開するサービス操作の契約を確認します。クライアント管理 API だけでは、ワークフロー Worker の対応は証明できません。
+型付きの呼び出しには [Go SDK ガイド](./go.md#service-operations)、順次記述する Worker API には [PHP SDK のサービス呼び出し例](https://php.durable-workflow.com/build/workflows-activities/)、ジェネレーター形式には [Python ワークフローリファレンス](https://python.durable-workflow.com/reference/workflow/)を使ってください。呼び出し元をデプロイする前に、接続先ランタイムが公開するサービス操作の契約を確認します。クライアント管理 API だけでは、ワークフロー Worker の対応は証明できません。
 
 PHP SDK では現在、名前空間をまたぐ呼び出しに配列オプションを使います。同等の型付きオプションは [PHP SDK #193](https://github.com/durable-workflow/sdk-php/issues/193)で追跡しています。
 

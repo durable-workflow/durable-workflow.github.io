@@ -11,7 +11,7 @@ description: 发布服务操作，并从其他命名空间持久调用它。
 
 | 调用方 | 已发布接口 | 目标命名空间 |
 | --- | --- | --- |
-| Go SDK | 未发布 | Go SDK 没有服务操作调用。由 [Go SDK #245](https://github.com/durable-workflow/sdk-go/issues/245) 跟踪。 |
+| Go SDK | 1.15.0 或更高版本，需要 Native Server 3.64.0 或更高版本：`workflow.CallServiceOperation(...)`（[Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)） | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | 数组选项 `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | 关键字参数 `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `NexusServiceOptions { target_namespace: Some("billing".into()), ..Default::default() }` |
@@ -20,7 +20,7 @@ description: 发布服务操作，并从其他命名空间持久调用它。
 Server 从 3.64.0 版本起执行在工作流代码中编写的服务调用。由于尚无出站 HTTP 客户端，它执行除 invocable carrier（`invocable_http`）之外的所有处理器类型。从工作流代码调用此类操作会立即以 `invocable_carrier_unavailable` 失败，工作流可以捕获该错误。请改为将操作绑定到工作流（`start_workflow`、`signal_workflow`、`update_workflow`、`query_workflow`）或活动（`activity_execution`）。
 :::
 
-顺序编写的 Worker API 请参考 [PHP SDK 服务调用示例](https://php.durable-workflow.com/build/workflows-activities/)，生成器编写方式请参考 [Python 工作流参考](https://python.durable-workflow.com/reference/workflow/)。部署调用方之前，先发现所连接运行时公布的服务操作契约。仅有客户端管理 API 并不能证明工作流 Worker 支持此功能。
+类型化调用请参考 [Go SDK 指南](./go.md#service-operations)，顺序编写的 Worker API 请参考 [PHP SDK 服务调用示例](https://php.durable-workflow.com/build/workflows-activities/)，生成器编写方式请参考 [Python 工作流参考](https://python.durable-workflow.com/reference/workflow/)。部署调用方之前，先发现所连接运行时公布的服务操作契约。仅有客户端管理 API 并不能证明工作流 Worker 支持此功能。
 
 PHP SDK 当前通过数组选项编写跨命名空间调用。等效的类型化选项由 [PHP SDK #193](https://github.com/durable-workflow/sdk-php/issues/193) 跟踪。
 

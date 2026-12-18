@@ -59,7 +59,7 @@ Module haben eigene Versionen:
 
 | Modul | Neueste Version | Inhalt |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.17.3` | Startet für Tests einen isolierten Entwicklungsserver. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.18.0` | Startet für Tests einen isolierten Entwicklungsserver. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Ein XChaCha20-Poly1305-Schlüsselring für `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Passt einen OpenTelemetry-Meter an `metrics.Recorder` an und erzeugt Spans für Tasks und Versuche. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Der Vet-Analyzer `workflowcheck` für nicht Replay-sicheren Workflow-Code. |
@@ -163,6 +163,7 @@ Eingabe-Struct entgegennimmt. Dauerhafte Operationen sind Funktionen im Paket
 | `workflow.CallActivityWithOptions(ctx, ref, input, options)` | Legt die Aktivitätswarteschlange, Fristen, Wiederholungsrichtlinie und Abbruchrichtlinie für diesen Aufruf fest. |
 | `workflow.CallChildWorkflow(ctx, ref, input)` | Startet einen Kind-Workflow in der Queue des Eltern-Workflows und wartet auf sein typisiertes Ergebnis. |
 | `workflow.CallChildWorkflowWithOptions(ctx, ref, input, options)` | Startet einen Kind-Workflow mit einer Abbruchrichtlinie. Siehe [Abbruch](#cancellation). |
+| `workflow.CallServiceOperation(ctx, ref, input, options)` | Ruft eine Service-Operation auf, meist in einem anderen Namespace, und wartet auf ihr typisiertes Ergebnis. Siehe [Service-Operationen](#service-operations). |
 | `workflow.Sleep(ctx, duration)` | Wartet auf einen dauerhaften Timer. Die Dauer ist eine positive ganze Zahl von Sekunden. |
 | `workflow.AwaitSignal(ctx, ref)` | Wartet auf die nächste Eingabe eines Signals. |
 | `workflow.AwaitCondition(ctx, options, predicate)` | Wartet, bis ein Prädikat über den Workflow-Zustand wahr ist, optional mit Timeout. |
@@ -1039,6 +1040,69 @@ fehlschlagen. Der Worker sendet den Befehl nur, wenn der Server
 kann nicht aus einem parallelen Zweig, einem Handler oder einem
 Bedingungsprädikat aufgerufen werden.
 
+## Service-Operationen {#service-operations}
+
+Ab Version 1.15.0 ruft `workflow.CallServiceOperation` eine Operation im
+Service-Katalog (Nexus) auf: einen Endpunkt, einen Service und eine Operation,
+die ein Namespace veröffentlicht. Wie Sie eine veröffentlichen, beschreibt
+[Namespace-übergreifende Service-Aufrufe](./service-operations.md). Der Aufruf
+ist ein dauerhafter Workflow-Befehl. Der Server führt den Handler der Operation
+im Ziel-Namespace aus, der dort einen Workflow startet, signalisiert,
+aktualisiert oder abfragt oder eine Aktivität einplant. Die Historie des
+Aufrufers zeichnet `ServiceCallStarted` und danach `ServiceCallCompleted`,
+`ServiceCallFailed` oder `ServiceCallCancelled` auf. Replay gibt das
+aufgezeichnete Ergebnis zurück, ohne erneut aufzurufen, auch auf einem Worker,
+der einen mitten im Aufruf gestoppten Worker ersetzt hat:
+
+```go
+CreateInvoice := dw.ServiceOperation[Order, Invoice]("pay", "invoices", "create")
+
+result, err := workflow.CallServiceOperation(ctx, CreateInvoice, Order{ID: "o-1"},
+	workflow.ServiceOperationOptions{Namespace: "billing"})
+var failed *workflow.ServiceOperationError
+if errors.As(err, &failed) {
+	// failed.Type is the stable failure type, such as unknown_target,
+	// invocable_carrier_unavailable, ServiceCallTimedOut or the target's
+	// own exception type. failed.Cancelled reports ServiceCallCancelled.
+}
+// result.Value is the invoice, and result.ServiceCallID the durable call ID.
+```
+
+Die Anfrage ist eine einzelne Eingabe-Struct. Ein leerer `Namespace` ruft den
+eigenen Namespace des Workflows auf. Der Aufruf wartet standardmäßig auf das
+Ergebnis. `WaitFor: workflow.ServiceOperationWaitAccepted` kehrt zurück, sobald
+der Aufruf angenommen ist, mit `Completed` auf false und ohne Wert, und der
+spätere Ausgang des Aufrufs erreicht den Workflow nicht. `TargetWorkflowID`
+nennt den Workflow, an den sich eine Signal-, Update- oder Abfrageoperation
+richtet, wenn ihre Bindung keinen nennt. `IdempotencyKey`, `TaskQueue`, die
+Startoptionen einer `start_workflow`-Operation und die `Metadata` des Aufrufs
+sind optional. Die Frist des Aufrufs ist die `deadline_policy` der Operation im
+Katalog. Eine Signaloperation wird ohne Wert abgeschlossen, den `dw.Unit`
+aufnimmt.
+
+`workflow.PrepareServiceOperation` gibt ein Future zurück, dessen `Get` den
+Aufruf ausführt. `workflow.All` und `workflow.Select` nehmen es nicht an. Der
+Aufruf ist nicht in einem Abbruchbereich, einem parallelen Zweig, einem Handler
+oder einem Bedingungsprädikat möglich, weil der Server einen Service-Aufruf nur
+als sequenzielle Wurzeloperation ausführt.
+
+Wird der Abbruch des Workflows angefordert, während er auf einen Aufruf wartet,
+fordert der Server den vom Aufruf gestarteten Workflow zum Abbruch auf. Sobald
+dieser Workflow geschlossen ist, gibt der Aufruf einen
+`*workflow.CancellationError` zurück. Dafür ist eine `start_workflow`-Operation
+nötig, deren `cancellation_policy` den Abbruch erlaubt und weitergibt.
+
+Der Aufruf erfordert Native Server 3.64.0 oder neuer, der
+`start_service_operation` in seinen unterstützten Workflow-Task-Befehlen
+aufführt. Auf einem älteren Server gibt der Aufruf einen
+`*workflow.ServiceOperationsUnavailableError` zurück, und der Worker lässt den
+Task fehlschlagen, ohne etwas zu senden. Ein Worker mit
+[Nutzlastschutz](#payload-protection) lehnt den Aufruf ab, weil die Anfrage
+Namespaces als ungeschütztes Avro überquert. Ein geänderter Endpunkt, Service,
+eine geänderte Operation, Anfrage, ein geänderter Ziel-Namespace oder ein
+geändertes `WaitFor` lassen das Replay mit `recorded_command_detail_mismatch`
+fehlschlagen.
+
 ## Abfragen {#queries}
 
 Go-Abfragen erfordern Native Server 3.30.0 oder höher. Der Worker benötigt
@@ -1771,7 +1835,7 @@ Historie zurück. Geben Sie jedem parallelen Test eine eigene `Registry`.
 
 ## Mit einem Entwicklungsserver testen {#testing}
 
-Das Modul `workflowtest` (`v1.17.3`) startet für jeden Test einen isolierten
+Das Modul `workflowtest` (`v1.18.0`) startet für jeden Test einen isolierten
 `dw`-Entwicklungsserver mit einem freien Loopback-Port, eigenen SQLite-Daten
 und einem neuen Token. Beim ersten Einsatz lädt es die fest vorgegebene
 CLI 2.28.0 herunter und prüft sie; deren Server enthält Native Server 3.64.0:
@@ -1829,7 +1893,7 @@ listet jede Änderung seit v0.33 auf.
 
 ## Noch nicht unterstützt {#not-yet-supported}
 
-Version 1.14.0 bietet noch nicht:
+Version 1.15.0 bietet noch nicht:
 
 - die Auswahl des ersten Abschlusses über mehr als zwei Futures oder über
   andere Paare, als `workflow.Select` aufführt
@@ -1837,7 +1901,6 @@ Version 1.14.0 bietet noch nicht:
   Bedingungswartestellen in einem Workflow mit Update-Handlern
 - Abbruchzustellung an eine Gruppe mit einem Kind-Workflow oder an eine
   Auswahl mit einem Kind- oder Signal-Mitglied
-- Service-Operationen über Namespaces hinweg
 
 Jede dieser Funktionen wird in diesem Leitfaden beschrieben, sobald sie auf dem
 Main-Branch des SDK verfügbar ist.

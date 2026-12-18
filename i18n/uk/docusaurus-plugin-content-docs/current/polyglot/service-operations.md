@@ -11,7 +11,7 @@ description: Опублікуйте сервісну операцію та до�
 
 | Викликач | Опублікований API | Цільовий namespace |
 | --- | --- | --- |
-| Go SDK | Не опубліковано | Go SDK не має виклику сервісних операцій. Відстежується у [Go SDK #245](https://github.com/durable-workflow/sdk-go/issues/245). |
+| Go SDK | 1.15.0 або новіша версія, з Native Server 3.64.0 або новішим: `workflow.CallServiceOperation(...)` ([Go SDK #295](https://github.com/durable-workflow/sdk-go/issues/295)) | `workflow.ServiceOperationOptions{Namespace: "billing"}` |
 | PHP SDK | `WorkflowContext::serviceOperation()` | Параметр масиву `['namespace' => 'billing']` |
 | Python SDK | `yield context.call_nexus_service(...)` | Ключовий аргумент `target_namespace='billing'` |
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `NexusServiceOptions { target_namespace: Some("billing".into()), ..Default::default() }` |
@@ -20,7 +20,7 @@ description: Опублікуйте сервісну операцію та до�
 Server виконує сервісні виклики, написані в коді workflow, починаючи з релізу 3.64.0. Він виконує всі види обробників, крім invocable carriers (`invocable_http`), бо ще не має вихідного HTTP-клієнта. Виклик такої операції з коду workflow одразу завершується збоєм з `invocable_carrier_unavailable`, який workflow може перехопити. Натомість прив’яжіть операцію до workflow (`start_workflow`, `signal_workflow`, `update_workflow`, `query_workflow`) або до activity (`activity_execution`).
 :::
 
-Для прямолінійного API worker використовуйте [приклад PHP SDK](https://php.durable-workflow.com/build/workflows-activities/), а для генераторів — [довідник Python workflow](https://python.durable-workflow.com/reference/workflow/). Перед розгортанням викликача перевірте оголошений підключеним runtime контракт сервісних операцій. Сам API керування клієнта не доводить підтримку workflow worker.
+Для типізованого виклику Go використовуйте [посібник Go SDK](./go.md#service-operations), для прямолінійного API worker — [приклад PHP SDK](https://php.durable-workflow.com/build/workflows-activities/), а для генераторів — [довідник Python workflow](https://python.durable-workflow.com/reference/workflow/). Перед розгортанням викликача перевірте оголошений підключеним runtime контракт сервісних операцій. Сам API керування клієнта не доводить підтримку workflow worker.
 
 У PHP SDK міжпросторові виклики наразі використовують параметр масиву. Еквівалентний типізований параметр відстежується у [PHP SDK #193](https://github.com/durable-workflow/sdk-php/issues/193).
 

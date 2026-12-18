@@ -54,7 +54,7 @@ Go SDK が現在対応している内容だけを扱います。
 
 | モジュール | 最新版 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.17.3` | テスト用に分離された開発用サーバーを起動します。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.18.0` | テスト用に分離された開発用サーバーを起動します。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | `payload.Codec` 用の XChaCha20-Poly1305 キーリング。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | OpenTelemetry の meter を `metrics.Recorder` に適合させ、タスクとアテンプトの span を作成します。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | リプレイに安全でないワークフローコードを検出する `workflowcheck` vet アナライザー。 |
@@ -154,6 +154,7 @@ type Note struct {
 | `workflow.CallActivityWithOptions(ctx, ref, input, options)` | このアクティビティ呼び出しのキュー、期限、再試行ポリシー、キャンセルポリシーを指定します。 |
 | `workflow.CallChildWorkflow(ctx, ref, input)` | 親ワークフローと同じキューで子ワークフローを開始し、型付きの結果を待ちます。 |
 | `workflow.CallChildWorkflowWithOptions(ctx, ref, input, options)` | キャンセルポリシーを指定して子ワークフローを開始します。[キャンセル](#cancellation)を参照してください。 |
+| `workflow.CallServiceOperation(ctx, ref, input, options)` | サービス操作（通常は別の名前空間のもの）を呼び出し、その型付きの結果を待ちます。[サービス操作](#service-operations)を参照してください。 |
 | `workflow.Sleep(ctx, duration)` | 永続タイマーで待機します。期間は正の整数の秒数です。 |
 | `workflow.AwaitSignal(ctx, ref)` | シグナルの次の入力を待ちます。 |
 | `workflow.AwaitCondition(ctx, options, predicate)` | ワークフローの状態に対する述語が真になるまで待ちます。タイムアウトは任意です。 |
@@ -907,6 +908,56 @@ if errors.As(err, &failed) {
 `signal_external_workflow` を広告している場合にだけコマンドを送信し、ペイロード保護を使う場合は
 コマンドを拒否します。並列ブランチ、ハンドラー、条件の述語からは呼び出せません。
 
+## サービス操作 {#service-operations}
+
+バージョン 1.15.0 から、`workflow.CallServiceOperation` はサービスカタログ（Nexus）の操作を
+呼び出します。これは、名前空間が公開するエンドポイント、サービス、操作の組です。操作の公開方法は
+[名前空間をまたぐサービス呼び出し](./service-operations.md)を参照してください。この呼び出しは永続的な
+ワークフローコマンドです。Server は対象の名前空間で操作のハンドラーを実行し、ハンドラーはそこで
+ワークフローの開始、シグナル送信、更新、クエリ、またはアクティビティのスケジュールを行います。
+呼び出し元の履歴には `ServiceCallStarted` が記録され、続いて `ServiceCallCompleted`、
+`ServiceCallFailed`、`ServiceCallCancelled` のいずれかが記録されます。リプレイは再度呼び出さずに
+記録済みの結果を返します。呼び出しの途中で停止した Worker を引き継いだ Worker でも同じです。
+
+```go
+CreateInvoice := dw.ServiceOperation[Order, Invoice]("pay", "invoices", "create")
+
+result, err := workflow.CallServiceOperation(ctx, CreateInvoice, Order{ID: "o-1"},
+	workflow.ServiceOperationOptions{Namespace: "billing"})
+var failed *workflow.ServiceOperationError
+if errors.As(err, &failed) {
+	// failed.Type is the stable failure type, such as unknown_target,
+	// invocable_carrier_unavailable, ServiceCallTimedOut or the target's
+	// own exception type. failed.Cancelled reports ServiceCallCancelled.
+}
+// result.Value is the invoice, and result.ServiceCallID the durable call ID.
+```
+
+リクエストは一つの入力構造体です。`Namespace` が空の場合は、ワークフロー自身の名前空間を呼び出します。
+呼び出しは既定で結果を待ちます。`WaitFor: workflow.ServiceOperationWaitAccepted` は呼び出しが
+受け付けられた時点で、`Completed` が false で値のない状態で返り、呼び出しのその後の結果は
+ワークフローに届きません。`TargetWorkflowID` は、シグナル、更新、クエリの操作のバインディングが
+ワークフローを指定していない場合に、その操作の宛先となるワークフローを指定します。
+`IdempotencyKey`、`TaskQueue`、`start_workflow` 操作の開始オプション、呼び出しの `Metadata` は
+任意です。呼び出しの期限は、カタログにある操作の `deadline_policy` です。シグナル操作は値なしで
+完了し、それは `dw.Unit` で受け取ります。
+
+`workflow.PrepareServiceOperation` は、`Get` で呼び出しを行う Future を返します。`workflow.All` と
+`workflow.Select` はこれを受け付けません。Server はサービス呼び出しを順次実行されるルートの操作と
+してのみ実行するため、キャンセルスコープ、並列ブランチ、ハンドラー、条件の述語の中では呼び出せません。
+
+呼び出しを待機している間にワークフローのキャンセルが要求されると、Server は呼び出しが開始した
+ワークフローにキャンセルを求めます。そのワークフローが閉じると、呼び出しは
+`*workflow.CancellationError` を返します。これには、`cancellation_policy` がキャンセルを許可して
+伝播する `start_workflow` 操作が必要です。
+
+この呼び出しには Native Server 3.64.0 以降が必要です。このバージョンは、対応するワークフロータスク
+コマンドに `start_service_operation` を含めます。それより前の Server では、呼び出しは
+`*workflow.ServiceOperationsUnavailableError` を返し、Worker は何も送信せずにタスクを失敗させます。
+[ペイロード保護](#payload-protection)を使う Worker は、リクエストがプレーンな Avro として名前空間を
+またぐため、呼び出しを拒否します。エンドポイント、サービス、操作、リクエスト、対象名前空間、
+`WaitFor` のいずれかが変わると、`recorded_command_detail_mismatch` でリプレイが失敗します。
+
 ## クエリ {#queries}
 
 Go のクエリには Native Server 3.30.0 以降が必要です。ワーカーはクエリタスクとともに送信されるリプレイクロックを使います。CLI 2.16.0 以降の開発サーバーはこれを送信します。CLI 2.15.0 以前の開発サーバーで Go のクエリを実行すると、HTTP 409 (`query_rejected`) が返ります。
@@ -1529,7 +1580,7 @@ Native と同じように記録されます。フェイクがない場合、フ�
 
 ## 開発用サーバーでテストする {#testing}
 
-`workflowtest` モジュール（`v1.17.3`）は、テストごとに分離された `dw` 開発用サーバーを
+`workflowtest` モジュール（`v1.18.0`）は、テストごとに分離された `dw` 開発用サーバーを
 起動します。サーバーは空いているループバックのポート、専用の SQLite データ、新しいトークンを
 使います。初回使用時に、バージョン固定の CLI 2.28.0 をダウンロードして検証します。この CLI の
 サーバーには Native Server 3.64.0 が組み込まれています。
@@ -1580,13 +1631,12 @@ Go SDK はセマンティック バージョニングに従います。v1 では
 
 ## 未対応の機能 {#not-yet-supported}
 
-バージョン 1.14.0 では、次の機能をまだ提供していません。
+バージョン 1.15.0 では、次の機能をまだ提供していません。
 
 - 三つ以上の Future に対する最初に完了したものの選択、または `workflow.Select` が挙げる組み合わせ以外の
   ペアに対する選択
 - 他の種類と同じグループに入れた条件待機、または更新ハンドラーを持つワークフローでの条件待機のグループ
 - 子ワークフローを含むグループ、または子もしくはシグナルのメンバーを含む選択へのキャンセル配信
-- 名前空間をまたぐサービス操作
 
 各機能は、SDK の main ブランチで利用できるようになった時点でこのガイドに追加されます。
 

@@ -58,7 +58,7 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 
 | Модуль | Остання версія | Вміст |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.17.3` | Запускає ізольований сервер розробки для тестів. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.18.0` | Запускає ізольований сервер розробки для тестів. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Keyring XChaCha20-Poly1305 для `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Адаптує meter OpenTelemetry до `metrics.Recorder` і створює spans завдань і спроб. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Аналізатор vet `workflowcheck` для небезпечного для replay коду workflow. |
@@ -161,6 +161,7 @@ Durable-операції — це функції пакета `workflow`:
 | `workflow.CallActivityWithOptions(ctx, ref, input, options)` | Задає чергу, граничні строки, політику повторних спроб і політику скасування для цього виклику activity. |
 | `workflow.CallChildWorkflow(ctx, ref, input)` | Запускає дочірній workflow у черзі батьківського workflow й очікує його типізований результат. |
 | `workflow.CallChildWorkflowWithOptions(ctx, ref, input, options)` | Запускає дочірній workflow із політикою скасування. Див. [Скасування](#cancellation). |
+| `workflow.CallServiceOperation(ctx, ref, input, options)` | Викликає сервісну операцію, зазвичай в іншому namespace, й очікує її типізований результат. Див. [Сервісні операції](#service-operations). |
 | `workflow.Sleep(ctx, duration)` | Очікує на durable timer. Тривалість — додатне ціле число секунд. |
 | `workflow.AwaitSignal(ctx, ref)` | Очікує наступні вхідні дані signal. |
 | `workflow.AwaitCondition(ctx, options, predicate)` | Очікує, доки предикат над станом workflow стане істинним, з необов'язковим тайм-аутом. |
@@ -1001,6 +1002,64 @@ Server оголошує `signal_external_workflow`, і відхиляє її, я
 захист payload. Її не можна викликати з паралельної гілки, обробника чи
 предиката умови.
 
+## Сервісні операції {#service-operations}
+
+Починаючи з версії 1.15.0, `workflow.CallServiceOperation` викликає операцію
+з каталогу сервісів (Nexus): endpoint, сервіс і операцію, які публікує
+namespace. Як її опублікувати, див. у розділі [Виклики сервісів між namespace](./service-operations.md).
+Виклик є durable-командою workflow. Server виконує обробник операції в
+цільовому namespace, і той запускає workflow там, надсилає йому signal,
+виконує update чи query або планує activity. Історія викликача записує
+`ServiceCallStarted`, а потім `ServiceCallCompleted`, `ServiceCallFailed` або
+`ServiceCallCancelled`. Replay повертає записаний результат без повторного
+виклику, зокрема на worker, який замінив інший, зупинений посеред виклику:
+
+```go
+CreateInvoice := dw.ServiceOperation[Order, Invoice]("pay", "invoices", "create")
+
+result, err := workflow.CallServiceOperation(ctx, CreateInvoice, Order{ID: "o-1"},
+	workflow.ServiceOperationOptions{Namespace: "billing"})
+var failed *workflow.ServiceOperationError
+if errors.As(err, &failed) {
+	// failed.Type is the stable failure type, such as unknown_target,
+	// invocable_carrier_unavailable, ServiceCallTimedOut or the target's
+	// own exception type. failed.Cancelled reports ServiceCallCancelled.
+}
+// result.Value is the invoice, and result.ServiceCallID the durable call ID.
+```
+
+Запит — це одна вхідна структура. Порожній `Namespace` викликає власний
+namespace workflow. За замовчуванням виклик очікує результат.
+`WaitFor: workflow.ServiceOperationWaitAccepted` повертається, щойно виклик
+прийнято, з `Completed`, що дорівнює false, і без значення, а подальший
+результат виклику до workflow не доходить. `TargetWorkflowID` указує workflow,
+якому адресована операція signal, update або query, коли її прив'язка не
+вказує жодного. `IdempotencyKey`, `TaskQueue`, параметри запуску операції
+`start_workflow` і `Metadata` виклику необов'язкові. Граничний строк виклику —
+це `deadline_policy` операції в каталозі. Операція signal завершується без
+значення, яке приймає `dw.Unit`.
+
+`workflow.PrepareServiceOperation` повертає future, чий `Get` виконує виклик.
+`workflow.All` і `workflow.Select` його не приймають. Виклик не можна
+виконати в області скасування, паралельній гілці, обробнику чи предикаті
+умови, бо Server виконує сервісний виклик лише як послідовну кореневу
+операцію.
+
+Коли для workflow запитано скасування, поки він очікує на виклик, Server
+просить скасувати workflow, запущений цим викликом. Щойно той workflow
+закривається, виклик повертає `*workflow.CancellationError`. Для цього
+потрібна операція `start_workflow`, чия `cancellation_policy` дозволяє
+скасування й поширює його.
+
+Для виклику потрібен Native Server 3.64.0 або новішої версії, який перелічує
+`start_service_operation` серед підтримуваних команд завдань workflow. На
+старішому Server виклик повертає `*workflow.ServiceOperationsUnavailableError`,
+а worker завершує завдання збоєм, нічого не надсилаючи. Worker із
+[захистом payload](#payload-protection) відхиляє виклик, бо запит перетинає
+межі namespace як звичайний Avro. Змінені endpoint, сервіс, операція, запит,
+цільовий namespace або `WaitFor` спричиняють збій replay з
+`recorded_command_detail_mismatch`.
+
 ## Queries {#queries}
 
 Для запитів Go потрібен Native Server 3.30.0 або новішої версії. Worker
@@ -1698,7 +1757,7 @@ timers. Фейк локальної activity виконується один р�
 
 ## Тестування із сервером розробки {#testing}
 
-Модуль `workflowtest` (`v1.17.3`) запускає для кожного тесту ізольований
+Модуль `workflowtest` (`v1.18.0`) запускає для кожного тесту ізольований
 сервер розробки `dw` з вільним loopback-портом, власними даними SQLite
 і новим токеном. Під час першого використання він завантажує й перевіряє
 зафіксований CLI 2.28.0, сервер якого містить Native Server 3.64.0:
@@ -1755,7 +1814,7 @@ Go SDK дотримується семантичного версіонуван�
 
 ## Ще не підтримується {#not-yet-supported}
 
-Версія 1.14.0 поки не надає:
+Версія 1.15.0 поки не надає:
 
 - вибору першого завершення понад два futures або для пар, інших, ніж
   перелічені для `workflow.Select`
@@ -1763,7 +1822,6 @@ Go SDK дотримується семантичного версіонуван�
   що має обробники update
 - доставки скасування до групи з дочірнім workflow або до вибору з
   учасником-дочірнім workflow чи signal
-- операцій сервісу між namespaces
 
 Кожна можливість з'являється в цьому посібнику, щойно стає доступною
 в основній гілці SDK.
