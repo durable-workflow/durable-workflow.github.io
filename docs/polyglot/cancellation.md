@@ -115,9 +115,9 @@ and later. The SDKs read the capability when the worker registers.
   prepared path. Each SDK documents its own support.
 - An update handler can cancel the scope the workflow is waiting in: in Go
   with `workflow.CurrentCancellationScope(ctx).Cancel`, in PHP 3.59.0 and
-  later with `QueryContext::requestScopeCancellation()`, and in Rust 6.3.0 and
-  later with `QueryContext::request_scope_cancellation`. Python update
-  handlers can't cancel a scope yet.
+  later with `QueryContext::requestScopeCancellation()`, in Python 2.53.0 and
+  later with `ctx.request_scope_cancellation()`, and in Rust 6.3.0 and later
+  with `QueryContext::request_scope_cancellation`.
 
 Against a Server without the capability, opening a scope fails with
 `cancellation_scope_execution_not_supported` and nothing is recorded. Go,
