@@ -109,6 +109,18 @@ Native honors these settings with a meaning that differs from PHP 2.x:
 - `DW_COMPRESSION_ENABLED`: gzip- or deflate-encodes JSON responses of 1024
   bytes or more when the request's `Accept-Encoding` allows it.
 
+Native 3.68.0 and later reads `DW_INVOCABLE_CARRIERS_PATH`, the path to a
+`durable-workflow.invocable-carriers.config` file. The file lists the only
+endpoints that service calls bound to an invocable carrier (`invocable_http`)
+may reach. Native reads it once at startup, and an invalid file refuses
+startup with a message naming the carrier and the rule. It is not an external
+executor configuration: native still refuses
+`DW_EXTERNAL_EXECUTOR_CONFIG_PATH` and `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`,
+which mapped activity tasks to carriers on PHP 2.x. See
+[service-call invocable carriers](./invocable-carrier.md#service-call-invocable-carriers)
+and [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)
+in the Server reference.
+
 Native 3.9.1 supports opt-in storage admission from an operator-published local
 observation. Set `DW_STORAGE_ADMISSION_FILE` to its absolute path and
 `DW_STORAGE_ADMISSION_SOURCE` to the expected source identity;
@@ -284,8 +296,8 @@ still honors the value.
 | `DW_DEFAULT_NAMESPACE` | `default` | Namespace used when a request omits the namespace header. | `WORKFLOW_SERVER_DEFAULT_NAMESPACE` |
 | `DW_TASK_DISPATCH_MODE` | unset | Overrides `workflows.v2.task_dispatch_mode`; in service mode the server defaults to `poll` unless you set a different value. | `WORKFLOW_V2_TASK_DISPATCH_MODE` |
 | `DW_WORKFLOW_MEMO_MIGRATION_RECOVERY` | unset | One-run MySQL recovery proof for an unrecorded memo rewrite: `raw-json` or `envelope-prefix:<last-converted-id>`. | `WORKFLOW_SERVER_WORKFLOW_MEMO_MIGRATION_RECOVERY` |
-| `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` | unset | Path to a `durable-workflow.external-executor.config` JSON file for external executor handler mappings. | `WORKFLOW_SERVER_EXTERNAL_EXECUTOR_CONFIG_PATH` |
-| `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` | unset | Overlay name from the external executor config file to apply before server validation and discovery. | `WORKFLOW_SERVER_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` |
+| `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` | unset | PHP 2.x: path to a `durable-workflow.external-executor.config` JSON file for external executor handler mappings. Native 3.x refuses to start when it is set; see [Native Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_EXTERNAL_EXECUTOR_CONFIG_PATH` |
+| `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` | unset | PHP 2.x: overlay name from the external executor config file to apply before server validation and discovery. Native 3.x refuses to start when it is set; see [Native Server 3.x](#native-server-3x). | `WORKFLOW_SERVER_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` |
 
 ## Authentication
 

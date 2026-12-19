@@ -1371,12 +1371,16 @@ stay available for discovery, liveness, and topology inspection even on
 `scheduler_node`, `matching_node`, or `execution_node` processes that do not
 host the current HTTP control surface.
 
-For carrier-neutral external handlers, the same endpoint publishes
+For carrier-neutral external handlers, PHP Server 2.x also published
 `worker_protocol.external_execution_surface_contract`. That manifest names the
 [activity-grade external execution surface](/docs/polyglot/external-execution),
 links the external task input/result envelope contracts, and keeps workflow
 replay, `ContinueAsNew`, signal/update/query ordering, and event-history
-interpretation inside real runtimes.
+interpretation inside real runtimes. The native Server doesn't publish it or
+the invocable carrier contract, and refuses activity handler mappings. From
+release 3.68.0 it sends service calls to
+[invocable carriers](/docs/polyglot/invocable-carrier#service-call-invocable-carriers)
+that the operator configures.
 
 Key field notes for client code:
 
