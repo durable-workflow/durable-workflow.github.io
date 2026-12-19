@@ -36,9 +36,8 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 SDK、Server マニフェスト、CI ゲートが一つの正しい情報源に対して検証できるよう、同じ契約を機械可読形式でも公開しています。
 
-- スタンドアロン Durable Workflow Server の `GET /api/cluster/info` レスポンス本文にある `surface_stability_contract`。スキーマは `durable-workflow.v2.surface-stability.contract`、バージョンは `6`。
-- このリポジトリの `static/compatibility-contract.json` にある、同じマニフェストの固定ミラー。
-- Server が再公開するプロセス内の情報源である PHP クラス `Workflow\V2\Support\SurfaceStabilityContract`。
+- このリポジトリの `static/compatibility-contract.json` にある、マニフェストの固定ミラー。スキーマは `durable-workflow.v2.surface-stability.contract`、バージョンは `6`。
+- PHP クラス `Workflow\V2\Support\SurfaceStabilityContract`。PHP Server 2.x はこれを `GET /api/cluster/info` のレスポンス本文で `surface_stability_contract` として再公開していました。ネイティブ Server はこれを公開しません。
 
 以下のインターフェースの安定性レベル、フィールド集合、破壊的変更のルールを変えるリリースは、同じ変更でこのページ、JSON ミラー、PHP マニフェスト、該当する個別の安定性ドキュメントを更新しなければなりません。ドキュメント CI は、機械可読契約、利用可能な公開 Rust メタデータ、Worker プロトコル仕様を検証します。このページとマニフェストの文章の整合性は、明示的にリリースレビューの責任です。
 
@@ -46,7 +45,7 @@ SDK、Server マニフェスト、CI ゲートが一つの正しい情報源に�
 
 このページは、*どの*インターフェースが公開で、*どのように*変更できるかを定めます。[プラットフォームプロトコル仕様](/docs/platform-protocol-specs)カタログは、各インターフェースの規範となる機械可読仕様が*どこに*あるか、*形式*（HTTP API は OpenAPI、オブジェクト分類は JSON Schema、イベントストリームの意味は AsyncAPI）、*担当リポジトリ*、規定するオブジェクト分類、成果物を解決する公開 URL を示します。SDK 作者、エージェント、運用者は、文章の再読やリポジトリ内の実装詳細への依存ではなく、仕様カタログに対して検証してください。
 
-カタログは `GET /api/cluster/info` の `platform_protocol_specs` として通知されます。
+カタログは `https://durable-workflow.github.io/platform-protocol-specs.json` で公開されています。PHP Server 2.x は `GET /api/cluster/info` の `platform_protocol_specs` としても通知していました。ネイティブ Server は通知しません。
 
 <PublicAuthorityIdentity
   manifest={protocolCatalog}
@@ -57,7 +56,7 @@ SDK、Server マニフェスト、CI ゲートが一つの正しい情報源に�
 
 <WorkerProtocolAuthorityRoles />
 
-必須の全プラットフォームプロトコルカタログエントリは `published` です。呼び出し可能なキャリアのエントリは `in_progress` のままです。このエントリは PHP Server 2.x のアクティビティ用キャリアを記述しています。ネイティブ Server はその検出パスである `worker_protocol.invocable_carrier_contract` を公開せず、アクティビティハンドラーの対応付けを拒否します。[呼び出し可能な HTTP キャリア](/docs/polyglot/invocable-carrier)を参照してください。利用可能な各エントリは、公開 OpenAPI、AsyncAPI、JSON Schema ドキュメントへ直接リンクします。[`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes) スキーマは、他の全エントリに到達できる検出インターフェースを固定します。
+全プラットフォームプロトコルカタログエントリは `published` です。カタログバージョン 18 で `invocable_carrier_execution` エントリが削除されました。このエントリは PHP Server 2.x のアクティビティ用キャリアを記述していました。ネイティブ Server はその検出パスである `worker_protocol.invocable_carrier_contract` を公開せず、アクティビティハンドラーの対応付けを拒否します。[呼び出し可能な HTTP キャリア](/docs/polyglot/invocable-carrier)を参照してください。利用可能な各エントリは、公開 OpenAPI、AsyncAPI、JSON Schema ドキュメントへ直接リンクします。[`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes) スキーマは、他の全エントリに到達できる検出インターフェースを固定します。
 
 ## 公開済み Laravel サポート {#laravel-support}
 
@@ -184,7 +183,7 @@ Workflow PHP パッケージは、業務ステートマシン API やネイテ�
 | `waterline_api` | `stable` | 該当なし（Waterline 運用者 API 参照） | `/waterline/api/v2/*` の可観測性 HTTP API、エンジン情報源契約、ダッシュボード JSON 形式。Waterline は Workflow パッケージのメジャーバージョンと一致させる必要があります。 |
 | `official_sdks` | `stable` | `client_compatibility` | ファーストパーティ SDK: PHP `durable-workflow/sdk`、Python `durable_workflow`、Rust `durable-workflow`。`dw` CLI は公式コマンドクライアントです。各 SDK の公開インターフェースは、このページに従う個別の安定性ドキュメントが規定します。 |
 | `history_event_wire_formats` | `frozen` | 該当なし（固定形式。Workflow の `docs/api-stability.md` 参照） | `workflow_history_events` と `workflow_schedule_history_events` の全行の永続化形式。ワークフローがイベントを書いた後は、それをリプレイする将来の全 SDK が同じフィールド集合をデコードしなければなりません。 |
-| `cluster_info_manifests` | `stable` | `surface_stability_contract`、`client_compatibility`、`control_plane`、`worker_protocol`、`auth_composition_contract`、`coordination_health` | `GET /api/cluster/info` 自体が公開するプロトコルマニフェスト。入れ子の各マニフェストは独自の `schema` と `version` を持ち、独自の契約ルールに従って進化します。エンベロープのキーは安定しています。 |
+| `cluster_info_manifests` | `stable` | `client_compatibility`、`control_plane`、`worker_protocol`、`auth_composition_contract` | `GET /api/cluster/info` 自体が公開するプロトコルマニフェスト。入れ子の各マニフェストは独自の `schema` と `version` を持ち、独自の契約ルールに従って進化します。エンベロープのキーは安定しています。PHP Server 2.x は `surface_stability_contract` と `coordination_health` も公開していましたが、ネイティブ Server はどちらも公開しません。 |
 
 ### パッケージごとの安定性ドキュメント {#per-package-stability-documents}
 
@@ -304,7 +303,7 @@ PHP、Python、Rust の SDK は、互換性のある古い Server 向けに Work
 
 現在の公開 Server は、上の規範役割表にある Worker プロトコルバージョンを通知します。同じメジャーで、通知したマイナー以下のリクエストヘッダーを受理し、通知バージョンを返します。ヘッダーの欠如・不正形式、異なるメジャー、Server より先の Worker マイナーは安全側に拒否します。CLI は `control_plane.version: "2"` を検証します。
 
-Server 最上位の `version` はビルド識別情報です。クライアントは、プロトコル交渉に `GET /api/cluster/info` の `control_plane`、`worker_protocol`、`client_compatibility`、`surface_stability_contract` マニフェストを使わなければなりません。
+Server 最上位の `version` はビルド識別情報です。クライアントは、プロトコル交渉に `GET /api/cluster/info` の `control_plane`、`worker_protocol`、`client_compatibility` マニフェストを使わなければなりません。
 
 Workflow と Waterline は互換性のある 2.x リリースを使用しなければなりません。安定版確定後の互換性境界は、実行時検出とパッケージ制約で定めます。
 

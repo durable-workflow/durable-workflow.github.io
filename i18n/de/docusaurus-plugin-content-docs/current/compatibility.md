@@ -36,9 +36,8 @@ Paketspezifische Stabilitätsdokumente wie `docs/api-stability.md` im Repository
 
 Derselbe Vertrag wird maschinenlesbar veröffentlicht, damit SDKs, Servermanifeste und CI-Prüfungen sich gegen eine gemeinsame maßgebliche Quelle validieren können:
 
-- `surface_stability_contract` im Antwortinhalt von `GET /api/cluster/info` auf dem eigenständigen Durable-Workflow-Server, Schema `durable-workflow.v2.surface-stability.contract`, Version `6`.
-- Ein eingefrorener Spiegel desselben Manifests in diesem Repository unter `static/compatibility-contract.json`.
-- Die PHP-Klasse `Workflow\V2\Support\SurfaceStabilityContract` als prozessinterne Quelle, die der Server erneut exportiert.
+- Ein eingefrorener Spiegel des Manifests in diesem Repository unter `static/compatibility-contract.json`, Schema `durable-workflow.v2.surface-stability.contract`, Version `6`.
+- Die PHP-Klasse `Workflow\V2\Support\SurfaceStabilityContract`. PHP Server 2.x exportierte sie als `surface_stability_contract` im Antwortinhalt von `GET /api/cluster/info`. Der native Server veröffentlicht sie nicht.
 
 Eine Veröffentlichung, die eine unten aufgeführte Schnittstelle verändert, etwa Stabilitätsstufe, Feldmenge oder Regeln für inkompatible Änderungen, muss diese Seite, den JSON-Spiegel, das PHP-Manifest und alle paketspezifischen Stabilitätsdokumente gemeinsam aktualisieren. Die Dokumentations-CI validiert den maschinenlesbaren Vertrag, veröffentlichte Rust-Metadaten soweit verfügbar und Worker-Protokollspezifikationen. Die redaktionelle Übereinstimmung dieser Seite mit dem Manifest bleibt eine ausdrückliche Aufgabe der Veröffentlichungsprüfung.
 
@@ -46,7 +45,7 @@ Eine Veröffentlichung, die eine unten aufgeführte Schnittstelle verändert, et
 
 Diese Seite bestimmt, *welche* Schnittstellen öffentlich sind und *wie* sie sich ändern dürfen. Der zugehörige Katalog [Protokollspezifikationen der Plattform](/docs/platform-protocol-specs) bestimmt, *wo* die normative maschinenlesbare Spezifikation jeder Schnittstelle liegt, *welches Format* sie verwendet (OpenAPI für HTTP-APIs, JSON Schema für Objektfamilien, AsyncAPI für Ereignisstromsemantik), *welches Repository* sie verantwortet, welche Objektfamilien sie regelt und welche öffentliche URL das Artefakt auflöst. SDK-Autoren, Agenten und Operatoren sollten gegen den Spezifikationskatalog validieren, statt Prosa erneut auszuwerten oder repositorylokale Implementierungsdetails zu verwenden.
 
-Der Katalog wird als `platform_protocol_specs` in `GET /api/cluster/info` ausgewiesen.
+Der Katalog ist unter `https://durable-workflow.github.io/platform-protocol-specs.json` veröffentlicht. PHP Server 2.x wies ihn zusätzlich als `platform_protocol_specs` in `GET /api/cluster/info` aus. Der native Server tut das nicht.
 
 <PublicAuthorityIdentity
   manifest={protocolCatalog}
@@ -57,7 +56,7 @@ Jedes `surface_family` eines Katalogeintrags muss im obigen Vertrag existieren. 
 
 <WorkerProtocolAuthorityRoles />
 
-Jeder erforderliche Plattform-Protokollkatalogeintrag ist als `published` markiert. Der Eintrag für den aufrufbaren Transportadapter bleibt `in_progress`. Dieser Eintrag beschreibt den Aktivitäts-Transportadapter von PHP Server 2.x: Der native Server veröffentlicht dessen Ermittlungspfad `worker_protocol.invocable_carrier_contract` nicht und lehnt Aktivitäts-Handler-Zuordnungen ab. Siehe [Aufrufbarer HTTP-Transportadapter](/docs/polyglot/invocable-carrier). Jeder verfügbare Eintrag verlinkt direkt ein öffentliches OpenAPI-, AsyncAPI- oder JSON-Schema-Dokument. Das Schema [`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes) legt die Ermittlungsschnittstelle fest, von der aus alle anderen Katalogeinträge erreichbar sind.
+Jeder Plattform-Protokollkatalogeintrag ist als `published` markiert. Katalogversion 18 hat den Eintrag `invocable_carrier_execution` entfernt. Er beschrieb den Aktivitäts-Transportadapter von PHP Server 2.x: Der native Server veröffentlicht dessen Ermittlungspfad `worker_protocol.invocable_carrier_contract` nicht und lehnt Aktivitäts-Handler-Zuordnungen ab. Siehe [Aufrufbarer HTTP-Transportadapter](/docs/polyglot/invocable-carrier). Jeder verfügbare Eintrag verlinkt direkt ein öffentliches OpenAPI-, AsyncAPI- oder JSON-Schema-Dokument. Das Schema [`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes) legt die Ermittlungsschnittstelle fest, von der aus alle anderen Katalogeinträge erreichbar sind.
 
 ## Veröffentlichter Laravel-Support {#laravel-support}
 
@@ -190,7 +189,7 @@ Dies ist die vollständige Liste öffentlicher Schnittstellenfamilien. Ergänzen
 | `waterline_api` | `stable` | Nicht anwendbar (siehe Waterline-Operator-API) | Waterlines HTTP-API für Beobachtbarkeit unter `/waterline/api/v2/*`, der Engine-Quellvertrag und Dashboard-JSON-Strukturen. Waterline muss zur Hauptversion des Workflow-Pakets passen. |
 | `official_sdks` | `stable` | `client_compatibility` | Die offiziellen SDKs: PHP `durable-workflow/sdk`, Python `durable_workflow` und Rust `durable-workflow`. Die CLI `dw` ist der offizielle Befehlsclient. Die öffentliche Schnittstelle jedes SDKs wird durch dessen paketspezifisches Stabilitätsdokument bestimmt, das dieser Seite untergeordnet sein muss. |
 | `history_event_wire_formats` | `frozen` | Nicht anwendbar (eingefrorene Strukturen; siehe Workflow `docs/api-stability.md`) | Die gespeicherte Struktur jeder Zeile in `workflow_history_events` und `workflow_schedule_history_events`. Sobald ein Workflow ein Ereignis schreibt, muss jedes künftige SDK es mit derselben Feldmenge dekodieren können. |
-| `cluster_info_manifests` | `stable` | `surface_stability_contract`, `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract`, `coordination_health` | Die durch `GET /api/cluster/info` selbst veröffentlichten Protokollmanifeste. Jedes verschachtelte Manifest trägt sein eigenes `schema` und seine eigene `version` und entwickelt sich nach eigenen Vertragsregeln. Die Hüllenschlüssel sind stabil. |
+| `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract` | Die durch `GET /api/cluster/info` selbst veröffentlichten Protokollmanifeste. Jedes verschachtelte Manifest trägt sein eigenes `schema` und seine eigene `version` und entwickelt sich nach eigenen Vertragsregeln. Die Hüllenschlüssel sind stabil. PHP Server 2.x veröffentlichte zusätzlich `surface_stability_contract` und `coordination_health`; der native Server veröffentlicht keines von beiden. |
 
 ### Paketspezifische Stabilitätsdokumente {#per-package-stability-documents}
 
@@ -310,7 +309,7 @@ sendet.
 
 Der aktuell veröffentlichte Server weist die Worker-Protokollversion aus der obigen Tabelle der Autoritätsrollen aus. Er akzeptiert Anfrageheader derselben Hauptversion mit einer Nebenversionsnummer kleiner oder gleich der ausgewiesenen Nebenversionsnummer und gibt dann die ausgewiesene Version zurück. Fehlende oder fehlerhafte Header, andere Hauptversionen und höhere Worker-Nebenversionen als beim Server werden sicher abgelehnt. Die CLI validiert `control_plane.version: "2"`.
 
-Die übergeordnete Server-`version` ist die Build-Identität. Clients müssen für die Protokollaushandlung die von `GET /api/cluster/info` zurückgegebenen Manifeste `control_plane`, `worker_protocol`, `client_compatibility` und `surface_stability_contract` verwenden.
+Die übergeordnete Server-`version` ist die Build-Identität. Clients müssen für die Protokollaushandlung die von `GET /api/cluster/info` zurückgegebenen Manifeste `control_plane`, `worker_protocol` und `client_compatibility` verwenden.
 
 Workflow und Waterline müssen kompatible 2.x-Versionen verwenden. Laufzeitermittlung und Paketbedingungen bilden nach der stabilen Veröffentlichung die Kompatibilitätsgrenze.
 
