@@ -82,7 +82,7 @@ The official-SDK roster is intentionally narrow:
 | PHP | `priority` | [`durable-workflow/sdk`](https://packagist.org/packages/durable-workflow/sdk) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), actors `sdk_php`, `php_sdk_client`, and `php_worker` |
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json), actor `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), actors `rust_sdk`, `rust_worker`, and `rust_sdk_client` |
-| TypeScript | `approved_prototype` | `@durable-workflow/sdk` (not yet published), from [`durable-workflow/sdk-typescript`](https://github.com/durable-workflow/sdk-typescript) | Pending. The entry moves to `first_party` when its conformance scenarios are published. |
+| TypeScript | `approved_prototype` | `@durable-workflow/sdk`, from [`durable-workflow/sdk-typescript`](https://github.com/durable-workflow/sdk-typescript) | Pending. The entry moves to `first_party` when its conformance scenarios are published. |
 | Java | `demand_driven` | None | Public contracts must remain implementable in Java without protocol redesign. |
 | .NET | `demand_driven` | None | Public contracts must remain implementable in .NET without protocol redesign. |
 
