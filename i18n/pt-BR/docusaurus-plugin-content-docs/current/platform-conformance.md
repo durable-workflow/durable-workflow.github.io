@@ -32,11 +32,12 @@ declaram compatibilidade com o Durable Workflow v2.
   manifestUrl="https://durable-workflow.github.io/platform-conformance-contract.json"
 />
 
-O mesmo manifesto é anunciado pelo servidor independente em
-`GET /api/cluster/info`, no campo `platform_conformance_suite`. O catálogo de
+O PHP Server 2.x também anunciava o mesmo manifesto em
+`GET /api/cluster/info`, no campo `platform_conformance_suite`. O Server nativo
+não faz isso e, desde a versão 19 do catálogo, a especificação
+`cluster_info_envelope` do catálogo de
 [especificações do protocolo da plataforma](/docs/platform-protocol-specs)
-identifica esse manifesto aninhado como a família de objetos
-`platform_conformance_suite_manifest` na especificação `cluster_info_envelope`.
+não o identifica mais como família de objetos.
 
 A suíte depende da referência oficial de
 [Compatibilidade de versões](/docs/compatibility). Ao enumerar uma família de

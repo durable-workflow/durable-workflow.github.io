@@ -51,12 +51,12 @@ El catálogo también está disponible mediante:
 
 - el catálogo JSON público en
   https://durable-workflow.github.io/platform-protocol-specs.json;
-- platform_protocol_specs en GET /api/cluster/info del servidor independiente;
 - esta guía 2.0, que aporta contexto para las personas.
 
-La URL JSON es la referencia del catálogo consumible por máquinas. El servidor
-vuelve a exponer el mismo catálogo para que los clientes descubran los protocolos
-activos sin asumir una estructura de repositorio.
+La URL JSON es la referencia del catálogo consumible por máquinas. PHP Server 2.x
+también volvía a exponer el catálogo como platform_protocol_specs en
+GET /api/cluster/info. El Server nativo no lo hace, así que los clientes leen la
+URL JSON.
 
 <WorkerProtocolAuthorityRoles />
 
@@ -104,9 +104,19 @@ durable-workflow.v2.local-activity-runtime.
 
 ### Notas sobre el sobre de información del clúster {#cluster-info-envelope-notes}
 
-Este esquema cubre GET /api/cluster/info y los manifiestos de descubrimiento
-anidados disponibles en ese endpoint. Su identificador estable es
+Este esquema cubre GET /api/cluster/info en el Server nativo: identidad y build
+del servidor, indicadores de capacidades, límites, la política de almacenamiento
+del espacio de nombres solicitado, rutas de descubrimiento, los miembros que el
+Server nativo omite (native_unqualified) y los manifiestos de protocolo anidados
+que publica. Su identificador estable es
 durable-workflow.v2.cluster-info-envelope.
+
+La versión 19 del catálogo sustituyó el sobre de PHP Server 2.x, un cambio
+incompatible. El esquema ya no incluye surface_stability_contract,
+platform_protocol_specs, platform_conformance_suite, sdk_neutrality_contract,
+task_repair, bridge_adapter_outcome_contract, replay_verification_contract ni
+package_provenance. worker_fleet, topology y coordination_health siguen siendo
+miembros opcionales que el Server nativo no envía.
 
 ## Formatos {#formats}
 

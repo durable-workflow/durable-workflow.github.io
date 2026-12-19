@@ -51,12 +51,12 @@ AsyncAPI або JSON Schema.
 
 - публічний каталог JSON за адресою
   https://durable-workflow.github.io/platform-protocol-specs.json;
-- platform_protocol_specs у GET /api/cluster/info окремого Server;
 - цей посібник 2.0 для пояснень читачам.
 
 URL-адреса JSON є джерелом істини каталогу для машинного використання.
-Server повторно публікує той самий каталог, щоб клієнти виявляли активні
-інтерфейси протоколів без припущень щодо структури репозиторію.
+PHP Server 2.x також повторно публікував каталог як platform_protocol_specs у
+GET /api/cluster/info. Нативний Server цього не робить, тому клієнти читають
+URL-адресу JSON.
 
 <WorkerProtocolAuthorityRoles />
 
@@ -103,9 +103,18 @@ durable-workflow.v2.local-activity-runtime.
 
 ### Примітки конверта cluster-info {#cluster-info-envelope-notes}
 
-Ця схема охоплює GET /api/cluster/info та вкладені маніфести виявлення,
-доступні через цей endpoint. Її стабільний ідентифікатор —
-durable-workflow.v2.cluster-info-envelope.
+Ця схема охоплює GET /api/cluster/info нативного Server: ідентичність і збірку
+сервера, прапорці можливостей, ліміти, політику зберігання запитаного простору
+імен, шляхи виявлення, члени, які нативний Server пропускає
+(native_unqualified), і вкладені маніфести протоколів, які він публікує. Її
+стабільний ідентифікатор — durable-workflow.v2.cluster-info-envelope.
+
+Версія 19 каталогу замінила конверт PHP Server 2.x, і це несумісна зміна.
+Схема більше не містить surface_stability_contract, platform_protocol_specs,
+platform_conformance_suite, sdk_neutrality_contract, task_repair,
+bridge_adapter_outcome_contract, replay_verification_contract і
+package_provenance. worker_fleet, topology і coordination_health лишаються
+необов'язковими членами, яких нативний Server не надсилає.
 
 ## Формати {#formats}
 
