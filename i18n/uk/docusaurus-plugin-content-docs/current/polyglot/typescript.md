@@ -1,0 +1,688 @@
+---
+sidebar_position: 10
+title: TypeScript SDK
+description: Встановлення офіційного TypeScript SDK, workflows як async-функції, що відтворюються з історії, запуск workers і старт workflows з клієнта.
+tags:
+  - TypeScript
+  - SDK
+  - workers
+  - polyglot
+keywords:
+  - TypeScript SDK
+  - "@durable-workflow/sdk"
+  - TypeScript worker
+  - workflow у Node.js
+  - npm
+---
+
+# TypeScript SDK {#typescript-sdk}
+
+`@durable-workflow/sdk` — офіційний TypeScript SDK клієнта й worker для
+Durable Workflow Server. Workflows — звичайні `async`-функції, які worker
+відтворює з durable-історії. Workflows, activities, signals, queries та
+updates мають явні wire-імена, а payloads використовують спільний Avro-конверт,
+тож TypeScript workers обмінюються вхідними даними й результатами з workers на
+Go, PHP, Python і Rust.
+
+Пакет складається зі звичайних ES-модулів з оголошеннями TypeScript. Він не має
+залежностей під час виконання, sandbox, нативних addon і декораторів.
+
+- [Пакет у npm](https://www.npmjs.com/package/@durable-workflow/sdk)
+- [Репозиторій вихідного коду](https://github.com/durable-workflow/sdk-typescript)
+- [Довідник API](https://typescript.durable-workflow.com/), згенерований для
+  кожної точки входу
+
+## Встановлення {#install}
+
+Встановіть стабільний випуск:
+
+```bash
+%%artifact.typescriptNpmInstallCommand%%
+```
+
+SDK використовує лише Web API (`fetch`, `AbortSignal`, `TextDecoder` і Web
+Crypto), тому працює в кількох середовищах виконання:
+
+| Середовище виконання | Що працює |
+| --- | --- |
+| Node.js 22.18 або новіший | Workers і клієнти. Node.js 22.18 — перший випуск 22.x, який типово відкидає типи, тож `node worker.ts` запускає файл TypeScript безпосередньо. |
+| Bun і Deno | Workers і клієнти. |
+| Cloudflare Workers, Vercel Edge Functions і браузери | Точки входу клієнта й workflow, які збираються в бандл без вбудованих модулів Node.js. |
+
+Проєктам TypeScript потрібен `moduleResolution` зі значенням `nodenext`,
+`node16` або `bundler`, які читають мапу `exports` пакета. Код CommonJS може
+завантажити пакет через `require()`.
+
+Кожна частина SDK має власну точку входу:
+
+| Імпорт | Для чого |
+| --- | --- |
+| `@durable-workflow/sdk/workflow` | Визначення workflows, activities, signals, queries та updates і написання коду workflow з `WorkflowContext` |
+| `@durable-workflow/sdk/worker` | Запуск worker і реалізація activities |
+| `@durable-workflow/sdk/client` | Запуск workflows і надсилання їм signals, queries та updates |
+| `@durable-workflow/sdk/testing` | Відтворення workflow за записаною історією, без Server |
+| `@durable-workflow/sdk` | Усе перелічене, а також кодек payloads і `ApplicationFailure` |
+
+SDK працює з протоколом worker `1.20` і версією `2` площини керування, тож
+йому потрібен Server, що оголошує протокол worker `1.20` або новіший.
+[Platform Conformance Suite](/docs/platform-conformance/) фіксує Server, на
+якому кваліфіковано кожен випуск, а
+[Сумісність версій](/docs/compatibility/) перелічує підтримувані версії.
+
+SDK не читає змінних середовища. Передавайте URL Server, токен і namespace у
+`Worker` та `Client`. Застосунки, що беруть їх із середовища, мають
+використовувати [імена, спільні для всіх SDK](./sdk-environment.md).
+
+## Визначення workflows і activities {#define}
+
+Workflow — це `async`-функція, яка отримує `WorkflowContext` і свої
+аргументи. Посилання на activity задає її ім'я та типи аргументів і
+результату; реалізацію надає worker.
+
+```ts title="workflows.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+// Wire names are explicit strings, shared with workers in any language.
+export const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge', {
+  startToCloseTimeout: 30,
+  retryPolicy: { maxAttempts: 5, backoffSeconds: [1, 5, 30] },
+});
+
+export const fulfil = defineWorkflow('orders.fulfil', async (ctx, orderId: string, amount: number) => {
+  const receipt = await ctx.activity(charge, orderId, amount);
+  await ctx.sleep(60); // a durable timer, in whole seconds
+  return { orderId, receipt };
+});
+```
+
+Кожен workflow, activity, signal, query та update отримує wire-ім'я довжиною
+від 1 до 255 символів без керівних символів і пробілів на початку чи в кінці.
+SDK ніколи не читає `Function.name`, тому мініфікатори й бандлери не можуть
+змінити wire-ім'я.
+
+Код workflow виконується без sandbox, і worker відтворює його з історії на
+кожному task. Зберігайте його детермінованим:
+
+- Звертайтеся до зовнішніх систем з activities, а не з коду workflow.
+- Чекайте через `ctx.sleep()` і `ctx.condition()`, а не через `setTimeout`.
+- Записуйте значення на кшталт випадкових чисел чи ідентифікаторів через
+  `ctx.sideEffect()`.
+- Не читайте системний годинник для ухвалення рішень. TypeScript SDK не має
+  безпечного для replay годинника workflow; передавайте час як аргумент або
+  записуйте його один раз через `ctx.sideEffect()`.
+
+Виконуйте паралельні durable-виклики лише через комбінатори SDK
+([`ctx.all()`, `ctx.race()` та інші](#parallel-groups)). Worker відхиляє task,
+що очікує двох чи більше durable-викликів через `Promise.all()` або
+`Promise.race()`, з відмовою `ungrouped_concurrent_await`, бо тоді їхній
+порядок залежав би від таймінгу.
+
+## Запуск worker {#worker}
+
+Worker опитує одну чергу tasks, відтворює зареєстровані workflows і виконує
+реалізовані activities.
+
+```ts title="worker.ts"
+import { implementActivity, Worker } from '@durable-workflow/sdk/worker';
+import { charge, fulfil } from './workflows.ts';
+
+const worker = new Worker({
+  endpoint: 'http://localhost:8080',
+  token: process.env.DW_WORKER_TOKEN,
+  namespace: 'default',
+  taskQueue: 'orders',
+  workflows: [fulfil],
+  activities: [
+    implementActivity(charge, async (ctx, orderId, amount) => {
+      await ctx.heartbeat({ message: 'charging' });
+      ctx.signal.throwIfAborted();
+      return `receipt-${orderId}-${amount}`;
+    }),
+  ],
+});
+
+const shutdown = new AbortController();
+process.once('SIGTERM', () => shutdown.abort());
+await worker.run({ signal: shutdown.signal });
+```
+
+`worker.run()` реєструє worker із середовищем виконання (`typescript`),
+версією SDK, необов'язковим `buildId`, wire-іменами та signals, queries і
+updates, які оголошує кожен workflow. Потім опитує чергу, доки сигнал не буде
+перервано. Під час зупинки завершує поточну роботу й скасовує реєстрацію.
+Worker, якому Server відповідає `401`, `403` або
+`unsupported_protocol_version`, зупиняється, бо повторні спроби цього не
+виправлять.
+
+Параметри worker включають:
+
+| Параметр | Типово | Значення |
+| --- | --- | --- |
+| `maxConcurrentWorkflowTasks` | `4` | Скільки workflow tasks worker виконує одночасно. |
+| `maxConcurrentActivityTasks` | `8` | Скільки activity tasks worker виконує одночасно. |
+| `stickyCacheSize` | `100` | Теплі runs, які цей процес зберігає між tasks. `0` не зберігає жодного. |
+| `buildId` | | Build ID, який реєструє worker, для [розгортань за build ID](./worker-build-id-rollout.md). |
+| `longs` | `'number'` | `'bigint'` декодує кожен Avro long як `bigint`. |
+| `externalPayloads` | вимкнено | Виносить великі payloads назовні; див. [Payloads](#payloads). |
+| `logger` | | Отримує події worker `debug`, `info`, `warn` і `error`. |
+
+Worker зберігає теплі runs в обмеженому локальному кеші процесу, але кожен task
+несе повну історію. Він оголошує sticky execution і worker sessions
+непідтримуваними, тож наступний task run може взяти будь-який worker черги.
+
+## Activities {#activities}
+
+`implementActivity(reference, fn)` прив'язує реалізацію до посилання на
+activity. Функція отримує `ActivityContext` і аргументи activity:
+
+- `ctx.info` містить тип activity, номер спроби, чергу tasks, ID, run ID і тип
+  workflow, що викликає, а також `idempotencyKey` для подальших викликів.
+- `ctx.signal` — це `AbortSignal`, який переривається, коли activity
+  скасовано, worker зупиняється, його lease втрачено або сплив тайм-аут.
+  Передавайте його в `fetch` та інші виклики, що підтримують скасування.
+- `ctx.heartbeat(progress)` записує прогрес (`message`, `current`, `total`,
+  `unit`, `details`) і не дає спливти тайм-ауту heartbeat.
+
+Викидайте `ApplicationFailure`, щоб повідомити переносний тип збою, ознаку
+«без повторних спроб» і деталі. Інші SDK бачать той самий тип і повідомлення.
+
+```ts title="activities.ts"
+import { ApplicationFailure } from '@durable-workflow/sdk';
+import { defineActivity } from '@durable-workflow/sdk/workflow';
+import { implementActivity } from '@durable-workflow/sdk/worker';
+
+export const reserve = defineActivity<[sku: string, quantity: number], string>('inventory.reserve', {
+  scheduleToCloseTimeout: 600,
+  heartbeatTimeout: 30,
+  retryPolicy: { maxAttempts: 3, nonRetryableErrorTypes: ['OutOfStock'] },
+});
+
+export const reserveActivity = implementActivity(reserve, async (ctx, sku, quantity) => {
+  const response = await fetch(`https://inventory.example.com/reserve/${sku}`, {
+    method: 'POST',
+    headers: { 'Idempotency-Key': ctx.info.idempotencyKey ?? ctx.info.activityExecutionId },
+    body: JSON.stringify({ quantity }),
+    signal: ctx.signal,
+  });
+  if (response.status === 409) {
+    throw ApplicationFailure.nonRetryable(`${sku} is out of stock`, 'OutOfStock', { sku });
+  }
+  const { reservationId } = (await response.json()) as { reservationId: string };
+  return reservationId;
+});
+```
+
+Параметри activity задаються в цілих секундах. Встановлюйте їх у посиланні
+через `defineActivity(name, options)` або для одного виклику через
+`withActivityOptions(reference, options)`:
+
+| Параметр | Поле Server |
+| --- | --- |
+| `taskQueue` | `queue` |
+| `startToCloseTimeout` | `start_to_close_timeout` |
+| `scheduleToStartTimeout` | `schedule_to_start_timeout` |
+| `scheduleToCloseTimeout` | `schedule_to_close_timeout` |
+| `heartbeatTimeout` | `heartbeat_timeout` |
+| `retryPolicy` (`maxAttempts`, `backoffSeconds`, `nonRetryableErrorTypes`) | `retry_policy` |
+| `cancellationPolicy` (`try_cancel`, `wait_cancellation_completed`, `abandon`) | `cancellation_policy` |
+
+[Параметри activity у різних SDK](./activity-options.md) порівнює їх з
+іншими SDK.
+
+### Локальні activities {#local-activities}
+
+`ctx.localActivity(reference, ...args)` виконує коротку activity всередині
+workflow worker під час workflow task, без activity task. Для цього потрібна
+можливість Server `local_activities`. Локальна activity виконується лише в
+кореневій області та поза комбінаторами й не приймає `taskQueue` чи
+`scheduleToStartTimeout`. Кожна повторна спроба вичікує свій backoff,
+утримуючи workflow task, а втрачений worker запускає activity знову зі спроби
+1, тож робіть локальні activities короткими та ідемпотентними. Для довгих
+розкладів повторних спроб використовуйте `ctx.activity()`.
+
+## Запуск workflow з клієнта {#client}
+
+`Client` — клієнт площини керування. Він запускає workflows і повертає
+`WorkflowHandle`, прив'язаний до run.
+
+```ts title="client.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { fulfil } from './workflows.ts';
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+
+const handle = await client.start(fulfil, {
+  workflowId: 'order-42',
+  taskQueue: 'orders',
+  args: ['order-42', 1999],
+  executionTimeoutSeconds: 86_400,
+});
+const { receipt } = await handle.result();
+console.log(receipt); // 'receipt-order-42-1999'
+
+const description = await handle.describe();
+console.log(description.status, description.runId);
+```
+
+`client.start()` також приймає `runTimeoutSeconds`, `duplicatePolicy` (`fail`
+або `use-existing`), `businessKey`, `memo` і `searchAttributes`.
+`handle.result()` опитує run кожні 250 мс, переходить за continue-as-new до
+поточного run і викидає `WorkflowFailedError` або `WorkflowClosedError`, якщо
+run не завершився успішно. `client.handle(workflowId, runId?)` повертає handle
+для run, який запустив інший процес.
+
+Handle також скасовує й завершує (terminate) run і читає його історію через
+`handle.history()`. `client.createSchedule()` створює розклад і повертає
+`ScheduleHandle`, який описує, оновлює, призупиняє, відновлює, запускає,
+дозаповнює (backfill) і видаляє його.
+
+## Signals {#signals}
+
+Workflow оголошує signals, які приймає, у `defineWorkflow`, а потім очікує
+signal через `ctx.waitForSignal()` або обробляє кожен через
+`ctx.setSignalHandler()`. Server відхиляє signal, якого worker не оголосив.
+
+```ts title="signals.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const approve = defineSignal<[approver: string]>('orders.approve');
+export const addNote = defineSignal<[note: string]>('orders.add-note');
+
+export const review = defineWorkflow(
+  'orders.review',
+  async (ctx, orderId: string) => {
+    const notes: string[] = [];
+    ctx.setSignalHandler(addNote, (note) => {
+      notes.push(note);
+    });
+    // Resolves with the signal's arguments, or null after 24 hours.
+    const approval = await ctx.waitForSignal(approve, { timeout: 86_400 });
+    return { orderId, approvedBy: approval?.[0] ?? null, notes };
+  },
+  { signals: [approve, addNote] },
+);
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const handle = await client.start(review, { workflowId: 'review-42', taskQueue: 'orders', args: ['order-42'] });
+await handle.signal(addNote, 'Gift wrap');
+await handle.signal(approve, 'carol');
+
+// Start the workflow, or reuse its open run, and signal it in one operation.
+const { receipt } = await client.signalWithStart(review, approve, {
+  workflowId: 'review-43',
+  taskQueue: 'orders',
+  args: ['order-43'],
+  signalArgs: ['dave'],
+});
+console.log(receipt.startOutcome);
+```
+
+`client.signalWithStart()` потребує можливості Server `signal_with_start`;
+див. [Signals workflow](./workflow-signals.md). TypeScript SDK не має виклику
+для надсилання signal іншому workflow з коду workflow. Надсилайте такий signal
+з activity через `Client`.
+
+## Queries {#queries}
+
+Обробник query читає стан workflow і синхронно повертає значення. Query task
+відтворює історію run у чистому run і викликає обробник, тож обробник не
+повинен змінювати стан.
+
+```ts title="queries.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineQuery, defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const addItem = defineSignal<[sku: string]>('cart.add-item');
+export const checkout = defineSignal<[]>('cart.checkout');
+export const itemCount = defineQuery<[], number>('cart.item-count');
+
+export const cart = defineWorkflow(
+  'cart.session',
+  async (ctx) => {
+    const items: string[] = [];
+    ctx.setQueryHandler(itemCount, () => items.length);
+    ctx.setSignalHandler(addItem, (sku) => {
+      items.push(sku);
+    });
+    await ctx.waitForSignal(checkout);
+    return items;
+  },
+  { signals: [addItem, checkout], queries: [itemCount] },
+);
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const handle = client.handle<string[]>('cart-7');
+console.log(await handle.query(itemCount));
+```
+
+Query без обробника завершується помилкою `WorkflowQueryFailedError` з
+причиною `rejected_unknown_query`.
+
+## Updates {#updates}
+
+Update змінює стан workflow і повертає результат викликачу. Оголосіть його в
+`defineWorkflow`, встановіть обробник через `ctx.setUpdateHandler()` і
+викликайте через `handle.update(reference, args)`.
+
+```ts title="updates.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineUpdate, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const addItem = defineUpdate<[sku: string, quantity: number], number>('orders.add-item');
+export const close = defineUpdate<[], void>('orders.close');
+
+export const order = defineWorkflow(
+  'orders.collect',
+  async (ctx, orderId: string) => {
+    const items = new Map<string, number>();
+    let closed = false;
+    ctx.setUpdateHandler(
+      addItem,
+      (sku, quantity) => {
+        items.set(sku, (items.get(sku) ?? 0) + quantity);
+        return items.size;
+      },
+      {
+        validator: (sku, quantity) => {
+          if (closed) throw new Error('the order is closed');
+          if (!Number.isInteger(quantity) || quantity < 1) throw new Error(`invalid quantity for ${sku}`);
+        },
+      },
+    );
+    ctx.setUpdateHandler(close, () => {
+      closed = true;
+    });
+    await ctx.condition('order-closed', () => closed);
+    return { orderId, items: Object.fromEntries(items) };
+  },
+  { updates: [addItem, close], updateValidators: [addItem] },
+);
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const handle = await client.start(order, { workflowId: 'order-44', taskQueue: 'orders', args: ['order-44'] });
+console.log(await handle.update(addItem, ['sku-1', 2], { requestId: 'add-sku-1' })); // 1
+await handle.update(close, []);
+```
+
+`handle.update()` надсилає `requestId` (випадковий, якщо ви не передали
+власний); повторне надсилання того самого ключа повертає початковий
+результат. Update, що завершився збоєм або був відхилений, викидає
+`WorkflowUpdateFailedError`.
+
+`validator` виконується до того, як Server прийме update, коли workflow
+перелічує цей update в `updateValidators`, а Server оголошує синхронну
+валідацію updates. Валідатор, що викидає виняток, відхиляє update ще до того,
+як Server його прийме.
+
+Обробник update не може очікувати activity, timer, дочірній workflow чи інший
+durable-виклик. Він має завершитися до кінця workflow task, а обробник, що
+чекає durable-виклику, відхиляється з `update_handler_not_settled`. Змінюйте
+стан в обробнику, а durable-роботу залиште основному коду workflow, як це
+робить приклад вище з `ctx.condition()`.
+
+## Timers і умови {#timers}
+
+- `ctx.sleep(seconds)` запускає durable timer на ціле число секунд.
+- `ctx.condition(key, predicate, { timeout })` чекає, доки `predicate()` не
+  стане істинним. Обробники signals і updates пробуджують його. Він
+  повертає `true` або `false`, якщо необов'язковий тайм-аут (у цілих секундах)
+  спрацює раніше. Очікування в історії ідентифікує `key`, а не вихідний код
+  предиката; передайте іншу `revision`, коли зміниться зміст предиката.
+- `ctx.waitForSignal(reference, { timeout })` повертає аргументи signal або
+  `null` після тайм-ауту.
+
+## Дочірні workflows {#child-workflows}
+
+`ctx.child(workflow, options)` запускає дочірній workflow і повертає його
+результат. Він відхиляється з `ChildWorkflowFailure`, коли дочірній workflow
+завершується збоєм, скасовується або завершується примусово. Workflow може
+бути визначенням або рядком wire-імені, тож дочірній workflow може виконуватися
+у worker, написаному будь-якою мовою.
+
+```ts title="children.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const shipParcel = defineWorkflow('shipping.parcel', async (ctx, parcelId: string) => {
+  await ctx.sleep(1);
+  return `${parcelId}-shipped`;
+});
+
+export const shipOrder = defineWorkflow('shipping.order', async (ctx, orderId: string) => {
+  const parcel = await ctx.child(shipParcel, {
+    args: [`${orderId}-1`],
+    workflowId: `${orderId}-parcel-1`,
+    parentClosePolicy: 'request_cancellation',
+  });
+  // A child in another language, by wire name.
+  const invoice = await ctx.child<[string], string>('billing.invoice', { args: [orderId], taskQueue: 'billing' });
+  return { parcel, invoice };
+});
+
+const trackingStatus = defineActivity<[trackingId: string], string>('shipping.tracking-status');
+
+export const track = defineWorkflow('shipping.track', async (ctx, trackingId: string, checks: number) => {
+  if ((await ctx.activity(trackingStatus, trackingId)) === 'delivered') {
+    return checks;
+  }
+  await ctx.sleep(3_600);
+  // Carry on in a fresh run with the same workflow ID, so history stays short.
+  return ctx.continueAsNew([trackingId, checks + 1]);
+});
+```
+
+Параметри дочірнього workflow: `args`, `workflowId`, `taskQueue`,
+`parentClosePolicy`, `cancellationPolicy`, `executionTimeoutSeconds` і
+`runTimeoutSeconds`. Server відхиляє ID дочірнього workflow, який уже
+використав інший workflow у namespace (`child_workflow_id_unavailable`).
+Виводьте його з чогось унікального для run або пропустіть, і Server
+призначить ID сам.
+
+`ctx.continueAsNew(args, { workflowType, taskQueue })` закриває run і запускає
+чистий run з тим самим ID workflow. Клієнтський `handle.result()` проходить
+ланцюжком до останнього run.
+
+## Паралельні групи та вибір {#parallel-groups}
+
+Комбінатори групують durable-виклики так, щоб їхній порядок в історії ніколи
+не залежав від таймінгу:
+
+| Виклик | Результат |
+| --- | --- |
+| `ctx.all(members)` | Значення в порядку учасників. Відхиляється з першим збоєм, який записує історія. `{ onFailure: 'cancel_remaining' }` скасовує відкритих учасників у разі збою. |
+| `ctx.allSettled(members)` | Значення `PromiseSettledResult` у порядку учасників. |
+| `ctx.race({ a, b })` | Перший учасник, що завершився, у вигляді `{ key, value }`. Його збій відхиляє race. |
+| `ctx.any({ a, b })` | Перший успішний учасник. Відхиляється з `AggregateError`, коли збій мають усі учасники. |
+
+Учасник — це durable-виклик, зроблений у тій самій області, або гілка
+`(m) => ...`, яка спершу може очікувати не-durable допоміжні функції, а потім
+робить рівно один durable-виклик через `m`.
+
+```ts title="parallel.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const quote = defineActivity<[carrier: string, orderId: string], number>('shipping.quote');
+const ship = defineActivity<[orderId: string], string>('shipping.ship');
+
+export const cheapestShipping = defineWorkflow('shipping.cheapest', async (ctx, orderId: string) => {
+  const [ups, dhl] = await ctx.all([ctx.activity(quote, 'ups', orderId), (m) => m.activity(quote, 'dhl', orderId)]);
+
+  const selection = await ctx.race({ shipped: ctx.activity(ship, orderId), timeout: ctx.sleep(3_600) });
+  await selection.cancelLosers();
+  return { cheapest: Math.min(ups, dhl), outcome: selection.key };
+});
+```
+
+Вибір має двох учасників, і пара має бути серед тих, що Server перелічує у
+можливості `selection_member_pairs`. `cancelLosers()` скасовує відкриту
+activity чи timer, що програли. Гілка учасника, яка робить другий
+durable-виклик, відхиляється з `group_member_extra_call`, бо Server приймає
+виклики групи разом. Щоб мати більше одного кроку на учасника, зробіть кожного
+учасника дочірнім workflow або виконайте кроки після завершення комбінатора.
+
+## Скасування {#cancellation}
+
+`handle.cancel()` одразу закриває run як скасований.
+`handle.requestCancellation()` просить workflow скасуватися кооперативно:
+виклик, якого очікує workflow, відхиляється з `CancelledError`, `ctx.signal`
+переривається, і workflow може прибрати за собою, перш ніж закритися як
+скасований.
+
+`ctx.cancellationScope(body)` відкриває область, виклики якої можна
+скасувати разом через `scope.cancel(reason)`. `{ shieldParent: true }` не дає
+скасуванню зовнішньої області дістатися до неї.
+
+```ts title="cancellation.ts"
+import { CancelledError, defineActivity, defineSignal, defineWorkflow, type ScopeContext } from '@durable-workflow/sdk/workflow';
+
+const enrich = defineActivity<[orderId: string], void>('orders.enrich', { cancellationPolicy: 'try_cancel' });
+const ship = defineActivity<[orderId: string], string>('orders.ship');
+const releaseStock = defineActivity<[orderId: string], void>('inventory.release');
+export const skipEnrichment = defineSignal<[]>('orders.skip-enrichment');
+
+export const deliver = defineWorkflow(
+  'orders.deliver',
+  async (ctx, orderId: string) => {
+    let enrichment: ScopeContext | undefined;
+    ctx.setSignalHandler(skipEnrichment, () => enrichment?.cancel('skipped by operator'));
+    try {
+      await ctx.cancellationScope(async (scope) => {
+        enrichment = scope;
+        await scope.activity(enrich, orderId);
+      });
+    } catch (error) {
+      // Carry on without enrichment, unless the whole run is being cancelled.
+      if (!(error instanceof CancelledError) || ctx.signal.aborted) throw error;
+    }
+
+    try {
+      return await ctx.activity(ship, orderId);
+    } catch (error) {
+      if (error instanceof CancelledError) {
+        // The run's cancellation was requested: release stock, then close as cancelled.
+        await ctx.activity(releaseStock, orderId);
+      }
+      throw error;
+    }
+  },
+  { signals: [skipEnrichment] },
+);
+```
+
+Кооперативне скасування та області потребують можливості Server
+`cancellation_scopes`. Область не можна відкрити після очікування signal чи
+умови або після локальної activity в тому самому task, а дочірній workflow
+усередині групи не може належати до області. Див.
+[Скасування в сервісному режимі](./cancellation.md).
+
+## Побічні ефекти, версіонування та метадані {#versioning}
+
+- `ctx.sideEffect(fn)` один раз записує значення `fn()`; replay повертає
+  записане значення, не викликаючи `fn`. Повертайте значення, яке кодек
+  передає туди й назад без змін.
+- `ctx.patched(changeId)` повертає `true` для runs, що доходять до точки зміни
+  з кодом, який містить patch, і `false` для runs, записаних до нього.
+  `ctx.getVersion(changeId, min, max)` — форма з діапазоном, яка повертає
+  `DEFAULT_VERSION` (`-1`) для runs, записаних без маркера. Див.
+  [Версіонування](../features/versioning.md).
+- `ctx.upsertMemo(entries)` і `ctx.upsertSearchAttributes(attributes, types)`
+  змінюють memo та типізовані атрибути пошуку run.
+
+```ts title="versioning.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const priceV1 = defineActivity<[orderId: string], number>('orders.price');
+const priceV2 = defineActivity<[orderId: string], number>('orders.price-v2');
+
+export const price = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  const quoteId = await ctx.sideEffect(() => crypto.randomUUID());
+  const total = (await ctx.patched('pricing-v2')) ? await ctx.activity(priceV2, orderId) : await ctx.activity(priceV1, orderId);
+  ctx.upsertSearchAttributes({ OrderTotal: total }, { OrderTotal: 'float' });
+  return { quoteId, total };
+});
+```
+
+SDK не має `deprecatePatch()` і не оголошує підтримувані ID patches, які
+потрібні [поетапним patches](./staged-patches.md) з протоколом worker `1.24`.
+
+## Payloads {#payloads}
+
+Кожен payload — це base64 Avro-кадр одного об'єкта за спільною схемою
+`durable_workflow.protocol.Value`, тож значення без змін проходять туди й
+назад між SDK. Кодек не має залежностей:
+
+```ts title="payloads.ts"
+import { avroDouble, decodePayload, encodePayload } from '@durable-workflow/sdk';
+
+const blob = encodePayload({ id: 42, ratio: avroDouble(7), tags: ['a'] });
+console.log(decodePayload(blob)); // { id: 42, ratio: 7, tags: ['a'] }
+console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, tags: ['a'] }
+```
+
+- Безпечне ціле `number` або знакове 64-бітне `bigint` кодується як long, а
+  інші скінченні числа та `avroDouble(n)` — як double.
+- Long декодується в `number`. Значення поза ±(2^53−1) відхиляється з
+  `unsafe_integer`, якщо worker чи клієнт не декодує з `longs: 'bigint'`.
+- Екземпляри класів (зокрема `Date`), функції, символи, `undefined` усередині
+  значення, цикли, розріджені масиви, `NaN` і `±Infinity` відхиляються з
+  `CodecError`. Надсилайте дату як рядок ISO 8601.
+- Декодування зупиняється після 1 048 576 значень або 1024 рівнів
+  вкладеності.
+
+З `externalPayloads: { offload: true }` на клієнті чи worker payloads, більші
+за поріг політики зберігання namespace, вивантажуються та надсилаються як
+посилання; див. [Зовнішнє зберігання payloads](../features/external-payload-storage.md).
+Вивантаження типово вимкнене, а SDK завжди отримує й перевіряє посилання, які
+отримує. `avroJson: true` надсилає Avro JSON на маршрутах, де Server його
+оголошує; див. [Avro JSON workers](./avro-json-workers.md).
+
+## Помилки {#errors}
+
+| Помилка | Де | Значення |
+| --- | --- | --- |
+| `ApplicationFailure` | Activities і workflows | Збій із переносним `type`, ознакою `nonRetryable` і `details`. |
+| `ActivityFailure` | Код workflow | Activity завершилася збоєм після повторних спроб. Її описують `failureType`, `nonRetryable`, `details` і `timeoutKind`. |
+| `ChildWorkflowFailure` | Код workflow | Дочірній workflow завершився збоєм, був скасований або примусово завершений. |
+| `CancelledError` | Код workflow | Область або run скасовано на виклику, якого очікували. |
+| `WorkflowFailedError` | Клієнт | Run завершився збоєм. |
+| `WorkflowClosedError` | Клієнт | Run скасовано, примусово завершено або сплив його тайм-аут. |
+| `WorkflowQueryFailedError` | Клієнт | Query не мав обробника або його обробник викинув виняток. |
+| `WorkflowUpdateFailedError` | Клієнт | Update завершився збоєм або був відхилений. |
+| `ServerError`, `TransportError` | Клієнт і worker | Server відхилив запит, або його не вдалося надіслати чи прочитати. |
+
+Workflow, що викидає виняток, завершує свій run збоєм. Форма, якої протокол не
+може виразити, як-от незгруповане паралельне очікування, натомість завершує
+збоєм workflow task із типізованою відмовою; run залишається відкритим, і
+виправлене розгортання відновлює його.
+
+## Тести replay {#replay}
+
+`replay(definition, history, { input })` з `@durable-workflow/sdk/testing`
+виконує визначення workflow на записаних подіях історії, без Server і worker,
+і повертає кроки, які надіслав би код. `outcome` зі значенням
+`nondeterminism` називає послідовність і записану подію, з якими код більше не
+збігається. Запускайте його на експортованих історіях перед розгортанням зміни
+workflow.
+
+## Чого SDK не надає {#not-provided}
+
+- Безпечного для replay годинника workflow. Передавайте час як аргументи або
+  записуйте його через `ctx.sideEffect()`.
+- Обробників updates, що очікують durable-викликів, і гілок учасників
+  комбінаторів, що роблять більше одного durable-виклику; див.
+  [Updates](#updates) і [Паралельні групи та вибір](#parallel-groups).
+- Надсилання signal іншому workflow з коду workflow, допоміжних засобів saga,
+  [workflow streams](./workflow-streams.md),
+  [сервісних операцій](./service-operations.md), worker sessions,
+  [поетапних patches](./staged-patches.md), переліку workflows та історії
+  розкладів.
+
+[Індекс можливостей](/docs/capabilities/) порівнює підтримку в кожному SDK.
+
+## Додаткові матеріали {#further-reading}
+
+- [Довідник API TypeScript SDK](https://typescript.durable-workflow.com/)
+- [Нотатки щодо дизайну](https://github.com/durable-workflow/sdk-typescript/tree/main/docs/design)
+  про модель написання коду, worker, клієнт, payloads і пакування
+- [Параметри activity у різних SDK](./activity-options.md)
+- [Self-hosted Server](./server.md)

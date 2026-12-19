@@ -117,5 +117,6 @@
   "support.md": "bac4d2c6695036dda030c73a04b617559c07c92e703a52a84eced5431778dcf7",
   "testing.md": "85310ed74fdc8f1b370a959f87453873b19b41af6393a74077b8c0b1092c8df3",
   "waterline-migration.md": "3ce1b5ee151b99e85648867f6bd8f706b145c2119a817bb56f2aa6bca2e1e16e",
-  "waterline-operator-api.md": "2d548bfce958c830f90d7c76b897474d7ef7e52be77bd298a40f7a459147021b"
+  "waterline-operator-api.md": "2d548bfce958c830f90d7c76b897474d7ef7e52be77bd298a40f7a459147021b",
+  "polyglot/typescript.md": "76edbaa6fcee2af8b4304cd7181e28bf85ef40124a2e99db6a32e44555c26de4"
 }
