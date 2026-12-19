@@ -17,7 +17,11 @@ description: 发布服务操作，并从其他命名空间持久调用它。
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `NexusServiceOptions { target_namespace: Some("billing".into()), ..Default::default() }` |
 
 :::note Invocable carrier
-Server 从 3.64.0 版本起执行在工作流代码中编写的服务调用。由于尚无出站 HTTP 客户端，它执行除 invocable carrier（`invocable_http`）之外的所有处理器类型。从工作流代码调用此类操作会立即以 `invocable_carrier_unavailable` 失败，工作流可以捕获该错误。请改为将操作绑定到工作流（`start_workflow`、`signal_workflow`、`update_workflow`、`query_workflow`）或活动（`activity_execution`）。
+Server 从 3.64.0 版本起执行在工作流代码中编写的服务调用。从 3.68.0 版本起，它也执行绑定到 invocable carrier（`invocable_http`）的操作：它把调用发送给运维方在 `DW_INVOCABLE_CARRIERS_PATH` 所指文件中列出的 carrier，carrier 的结果决定调用完成或失败。工作流输入从不提供端点。绑定指定一个已配置的 carrier，且该 carrier 必须列出调用的目标命名空间。如果绑定没有指定任何已配置的 carrier（包括更早版本上的所有 carrier 调用），调用会立即以 `invocable_carrier_unavailable` 失败，工作流可以捕获该错误。carrier 文件、出站安全规则和各项限制，请参阅 Server 参考中的 [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)。
+:::
+
+:::note 按引用存储的请求载荷
+从 3.68.0 版本起，服务调用可以传递按引用存储的请求载荷（`{codec, external_payload}`）。当工作流或活动目标的策略会按引用存储该大小的值时，目标在其自身命名空间的存储中获得一份副本，否则获得内联字节。信号、更新和查询目标以及 invocable carrier 始终获得内联字节。更早的版本会让此类调用以 `external_request_payload_unsupported` 失败。
 :::
 
 类型化调用请参考 [Go SDK 指南](./go.md#service-operations)，顺序编写的 Worker API 请参考 [PHP SDK 服务调用示例](https://php.durable-workflow.com/build/workflows-activities/)，生成器编写方式请参考 [Python 工作流参考](https://python.durable-workflow.com/reference/workflow/)。部署调用方之前，先发现所连接运行时公布的服务操作契约。仅有客户端管理 API 并不能证明工作流 Worker 支持此功能。

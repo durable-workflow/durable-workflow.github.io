@@ -17,7 +17,11 @@ description: サービス操作を公開し、別の名前空間から永続的�
 | Rust SDK | `ctx.call_nexus_service_with_options(...)` | `NexusServiceOptions { target_namespace: Some("billing".into()), ..Default::default() }` |
 
 :::note Invocable carrier
-Server はリリース 3.64.0 から、ワークフローコードに記述したサービス呼び出しを実行します。送信用の HTTP クライアントをまだ持たないため、invocable carrier（`invocable_http`）を除くすべてのハンドラー種別を実行します。ワークフローコードからそのような操作を呼び出すと、すぐに `invocable_carrier_unavailable` で失敗し、ワークフローはこれを捕捉できます。代わりに、操作をワークフロー（`start_workflow`、`signal_workflow`、`update_workflow`、`query_workflow`）またはアクティビティ（`activity_execution`）にバインドしてください。
+Server はリリース 3.64.0 から、ワークフローコードに記述したサービス呼び出しを実行します。リリース 3.68.0 からは、invocable carrier（`invocable_http`）にバインドされた操作も実行します。運用者が `DW_INVOCABLE_CARRIERS_PATH` で指定するファイルに記載した carrier に呼び出しを送信し、carrier の結果で呼び出しが完了または失敗します。ワークフローの入力がエンドポイントを指定することはありません。バインディングは設定済みの carrier を名前で選び、その carrier は呼び出しの対象 namespace を記載している必要があります。設定済みの carrier を指定しないバインディングへの呼び出しは、それ以前のリリースでのすべての carrier 呼び出しを含め、すぐに `invocable_carrier_unavailable` で失敗し、ワークフローはこれを捕捉できます。carrier ファイル、送信時の安全規則、制限については、Server リファレンスの [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) を参照してください。
+:::
+
+:::note 参照として保存されたリクエストペイロード
+リリース 3.68.0 から、サービス呼び出しは参照として保存されたリクエストペイロード（`{codec, external_payload}`）を渡せます。ワークフローまたはアクティビティの対象は、そのポリシーがそのサイズの値を参照として保存する場合は自身の namespace のストレージにあるコピーを、それ以外の場合はインラインのバイト列を受け取ります。シグナル、更新、クエリの対象と invocable carrier は常にインラインのバイト列を受け取ります。それ以前のリリースでは、このような呼び出しは `external_request_payload_unsupported` で失敗します。
 :::
 
 型付きの呼び出しには [Go SDK ガイド](./go.md#service-operations)、順次記述する Worker API には [PHP SDK のサービス呼び出し例](https://php.durable-workflow.com/build/workflows-activities/)、ジェネレーター形式には [Python ワークフローリファレンス](https://python.durable-workflow.com/reference/workflow/)を使ってください。呼び出し元をデプロイする前に、接続先ランタイムが公開するサービス操作の契約を確認します。クライアント管理 API だけでは、ワークフロー Worker の対応は証明できません。
