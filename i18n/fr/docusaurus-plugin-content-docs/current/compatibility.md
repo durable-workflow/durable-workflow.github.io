@@ -44,7 +44,7 @@ manifestes serveur et contrôles CI se valident contre une référence unique :
 
 - Un miroir figé du manifeste dans ce dépôt à
   `static/compatibility-contract.json`, schéma
-  `durable-workflow.v2.surface-stability.contract`, version `6`.
+  `durable-workflow.v2.surface-stability.contract`, version `7`.
 - La classe PHP `Workflow\V2\Support\SurfaceStabilityContract`. PHP Server 2.x
   la réexportait sous `surface_stability_contract` dans la réponse de
   `GET /api/cluster/info`. Le Server natif ne la publie pas.
@@ -231,7 +231,7 @@ une famille exige une modification du contrat : incrément de version de
 | `waterline_api` | `stable` | sans objet (voir API opérateur Waterline) | API HTTP d'observabilité Waterline à `/waterline/api/v2/*`, contrat de source du moteur et formes JSON du tableau de bord. Waterline doit correspondre à la version majeure du paquet Workflow. |
 | `official_sdks` | `stable` | `client_compatibility` | SDK officiels : PHP `durable-workflow/sdk`, Python `durable_workflow` et Rust `durable-workflow`. La CLI `dw` est le client de commandes officiel. L'interface publique de chaque SDK dépend de son document de stabilité, qui doit se conformer à cette page. |
 | `history_event_wire_formats` | `frozen` | sans objet (formes figées, voir `docs/api-stability.md` de Workflow) | Forme persistée de chaque ligne de `workflow_history_events` et `workflow_schedule_history_events`. Dès qu'un workflow écrit un événement, tous les futurs SDK qui le relisent doivent décoder le même ensemble de champs. |
-| `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract` | Manifestes de protocole publiés par `GET /api/cluster/info`. Chaque manifeste imbriqué porte son propre `schema` et `version` et évolue selon ses règles contractuelles. Les clés de l'enveloppe sont stables. PHP Server 2.x publiait aussi `surface_stability_contract` et `coordination_health` ; le Server natif ne publie ni l'un ni l'autre. |
+| `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract`, `principal_attribution_contract`, `service_catalog_read_contract`, `nexus_contract`, `message_streams_contract` | Manifestes de protocole publiés par `GET /api/cluster/info`. Chaque manifeste imbriqué porte sa propre `version` et, sauf `control_plane` et `worker_protocol`, son propre `schema` ; chacun évolue selon ses règles contractuelles. Retirer ou renommer une clé de manifeste publiée est un changement majeur ; de nouvelles clés peuvent être ajoutées dans une version mineure. PHP Server 2.x publiait aussi `surface_stability_contract`, `coordination_health`, `platform_protocol_specs` et `platform_conformance_suite` ; le Server natif n'en publie aucun. |
 
 ### Documents de stabilité par paquet {#per-package-stability-documents}
 

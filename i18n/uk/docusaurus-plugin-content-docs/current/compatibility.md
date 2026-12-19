@@ -45,7 +45,7 @@ Server manifests та перевірки CI могли звірятися з о�
 
 - Закріплене дзеркало manifest у цьому репозиторії:
   `static/compatibility-contract.json`, schema
-  `durable-workflow.v2.surface-stability.contract`, версія `6`.
+  `durable-workflow.v2.surface-stability.contract`, версія `7`.
 - PHP-клас `Workflow\V2\Support\SurfaceStabilityContract`. PHP Server 2.x
   повторно експортував його як `surface_stability_contract` у тілі відповіді
   `GET /api/cluster/info`. Нативний Server його не публікує.
@@ -227,7 +227,7 @@ Workflow 2.28.0 зберігає мінімальні вимоги підтри�
 | `waterline_api` | `stable` | не застосовується (дивіться операторський API Waterline) | HTTP API спостереження Waterline під `/waterline/api/v2/*`, контракт engine source та JSON-форми dashboard. Waterline має відповідати major-версії пакета workflow. |
 | `official_sdks` | `stable` | `client_compatibility` | Офіційні SDK: PHP `durable-workflow/sdk`, Python `durable_workflow` та Rust `durable-workflow`. CLI `dw` є офіційним клієнтом команд. Публічну поверхню кожного SDK визначає його документ стабільності, підпорядкований цій сторінці. |
 | `history_event_wire_formats` | `frozen` | не застосовується (закріплені форми, дивіться workflow `docs/api-stability.md`) | Збережена форма кожного рядка `workflow_history_events` та `workflow_schedule_history_events`. Після запису події workflow кожен майбутній SDK, який replay її, має декодувати той самий набір полів. |
-| `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract` | Самі protocol manifests, опубліковані `GET /api/cluster/info`. Кожен вкладений manifest має власні `schema` і `version` та змінюється за власними правилами контракту. Ключі оболонки сталі. PHP Server 2.x також публікував `surface_stability_contract` і `coordination_health`; нативний Server не публікує жодного з них. |
+| `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract`, `principal_attribution_contract`, `service_catalog_read_contract`, `nexus_contract`, `message_streams_contract` | Самі protocol manifests, опубліковані `GET /api/cluster/info`. Кожен вкладений manifest має власну `version`, а всі, крім `control_plane` і `worker_protocol`, також власну `schema`; кожен змінюється за власними правилами контракту. Вилучення або перейменування опублікованого ключа manifest є major-зміною; нові ключі можна додавати в minor-релізі. PHP Server 2.x також публікував `surface_stability_contract`, `coordination_health`, `platform_protocol_specs` і `platform_conformance_suite`; нативний Server не публікує жодного з них. |
 
 ### Документи стабільності пакетів {#per-package-stability-documents}
 

@@ -36,7 +36,7 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 SDK、Server マニフェスト、CI ゲートが一つの正しい情報源に対して検証できるよう、同じ契約を機械可読形式でも公開しています。
 
-- このリポジトリの `static/compatibility-contract.json` にある、マニフェストの固定ミラー。スキーマは `durable-workflow.v2.surface-stability.contract`、バージョンは `6`。
+- このリポジトリの `static/compatibility-contract.json` にある、マニフェストの固定ミラー。スキーマは `durable-workflow.v2.surface-stability.contract`、バージョンは `7`。
 - PHP クラス `Workflow\V2\Support\SurfaceStabilityContract`。PHP Server 2.x はこれを `GET /api/cluster/info` のレスポンス本文で `surface_stability_contract` として再公開していました。ネイティブ Server はこれを公開しません。
 
 以下のインターフェースの安定性レベル、フィールド集合、破壊的変更のルールを変えるリリースは、同じ変更でこのページ、JSON ミラー、PHP マニフェスト、該当する個別の安定性ドキュメントを更新しなければなりません。ドキュメント CI は、機械可読契約、利用可能な公開 Rust メタデータ、Worker プロトコル仕様を検証します。このページとマニフェストの文章の整合性は、明示的にリリースレビューの責任です。
@@ -183,7 +183,7 @@ Workflow PHP パッケージは、業務ステートマシン API やネイテ�
 | `waterline_api` | `stable` | 該当なし（Waterline 運用者 API 参照） | `/waterline/api/v2/*` の可観測性 HTTP API、エンジン情報源契約、ダッシュボード JSON 形式。Waterline は Workflow パッケージのメジャーバージョンと一致させる必要があります。 |
 | `official_sdks` | `stable` | `client_compatibility` | ファーストパーティ SDK: PHP `durable-workflow/sdk`、Python `durable_workflow`、Rust `durable-workflow`。`dw` CLI は公式コマンドクライアントです。各 SDK の公開インターフェースは、このページに従う個別の安定性ドキュメントが規定します。 |
 | `history_event_wire_formats` | `frozen` | 該当なし（固定形式。Workflow の `docs/api-stability.md` 参照） | `workflow_history_events` と `workflow_schedule_history_events` の全行の永続化形式。ワークフローがイベントを書いた後は、それをリプレイする将来の全 SDK が同じフィールド集合をデコードしなければなりません。 |
-| `cluster_info_manifests` | `stable` | `client_compatibility`、`control_plane`、`worker_protocol`、`auth_composition_contract` | `GET /api/cluster/info` 自体が公開するプロトコルマニフェスト。入れ子の各マニフェストは独自の `schema` と `version` を持ち、独自の契約ルールに従って進化します。エンベロープのキーは安定しています。PHP Server 2.x は `surface_stability_contract` と `coordination_health` も公開していましたが、ネイティブ Server はどちらも公開しません。 |
+| `cluster_info_manifests` | `stable` | `client_compatibility`、`control_plane`、`worker_protocol`、`auth_composition_contract`、`principal_attribution_contract`、`service_catalog_read_contract`、`nexus_contract`、`message_streams_contract` | `GET /api/cluster/info` 自体が公開するプロトコルマニフェスト。入れ子の各マニフェストは独自の `version` を持ち、`control_plane` と `worker_protocol` 以外は独自の `schema` も持ちます。各マニフェストは独自の契約ルールに従って進化します。公開済みのマニフェストキーの削除や名前変更はメジャー変更です。新しいキーはマイナーリリースで追加できます。PHP Server 2.x は `surface_stability_contract`、`coordination_health`、`platform_protocol_specs`、`platform_conformance_suite` も公開していましたが、ネイティブ Server はいずれも公開しません。 |
 
 ### パッケージごとの安定性ドキュメント {#per-package-stability-documents}
 
