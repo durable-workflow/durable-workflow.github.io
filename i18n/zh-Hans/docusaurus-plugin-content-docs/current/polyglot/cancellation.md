@@ -65,13 +65,13 @@ PHP 和 Python SDK 中的 Saga 补偿会自动在保护范围内运行。
 - 历史记录请求及其交付，因此重放会在同一调用处抛出取消。
 - 作用域可以嵌套。取消一个作用域会传递到其未屏蔽的内层作用域。被屏蔽的作用域既不受父作用域取消的影响，也不受运行取消的影响，因此其成员会运行至完成。
 - 运行取消仍会传递到每个未屏蔽的作用域。运行的取消一经请求，就不会再打开新的作用域。作用域属于单次运行：通过 continue-as-new 继续的运行开始时没有任何作用域。
-- 在 Native 3.67.0 及更高版本上，当 Server 在 `cancellation_scopes.activity_cancellation_policies` 中列出 `abandon` 时，Go 1.17.0、PHP 3.62.0 和 Python 2.54.0 中作用域内的活动可以使用 `Abandon`。作用域的取消会让该活动继续运行，直到其完成或超过其 schedule-to-close 超时，其结果照常记录。之后对它的等待，只有在历史于作用域的取消交付之前已记录该结果时，才会返回该结果。在 Rust 中，作用域内的活动尚不能使用 `Abandon`。
+- 在 Native 3.67.0 及更高版本上，当 Server 在 `cancellation_scopes.activity_cancellation_policies` 中列出 `abandon` 时，Go 1.17.0、PHP 3.62.0、Python 2.54.0 和 Rust 6.6.0 中作用域内的活动可以使用 `Abandon`。作用域的取消会让该活动继续运行，直到其完成或超过其 schedule-to-close 超时，其结果照常记录。之后对它的等待，只有在历史于作用域的取消交付之前已记录该结果时，才会返回该结果。
 - 在 Native 3.63.0 及更高版本上，Go 1.14.0、PHP 3.60.0、Python 2.51.0 和 Rust 6.4.0 中的信号等待和条件等待可以加入作用域。PHP 和 Python 没有单独的信号等待，因此只有其条件等待会加入。PHP 工作流通过基于 `signals()` 的条件等待信号。Go 1.13.0 还会通过 Native 的预备路径在作用域中运行本地活动。各 SDK 会记录各自的支持情况。
 - 更新处理器可以取消工作流正在其中等待的作用域：在 Go 中通过 `workflow.CurrentCancellationScope(ctx).Cancel`，在 PHP 3.59.0 及更高版本中通过 `QueryContext::requestScopeCancellation()`，在 Python 2.53.0 及更高版本中通过 `ctx.request_scope_cancellation()`，在 Rust 6.3.0 及更高版本中通过 `QueryContext::request_scope_cancellation`。
 
 如果 Server 不具备该能力，打开作用域会以 `cancellation_scope_execution_not_supported` 失败，且不会记录任何内容。Go、Python 和 Rust 会将该错误返回给工作流代码。PHP 则使工作流任务失败，因此 Server 升级后运行会继续。
 
-每个 SDK 各自说明其限制。在 Go 中，作用域的成员一次运行一个，作用域内会拒绝 `Parallel`、`All` 和 `Select`。在 PHP 中，由 Server 决定选择可以配对哪些成员，并在 `selection_member_pairs` 中列出。在 Native 3.67.0 及更高版本上，PHP 3.62.0 还会将一个定时器与一个子工作流、一组子工作流或一个条件等待配对。在 Python 中，作用域内的选择将一个活动与一个定时器配对，或将一个子工作流与一个条件等待配对。在 Native 3.67.0 及更高版本上，Python 2.54.0 还会将一个定时器与一个子工作流、一组子工作流或一个条件等待配对。在 Native 3.63.0 之前，条件等待必须在作用域打开之前发起，且选择成员的句柄不会收到取消。参见 [Go 指南](/docs/polyglot/go#cancellation-scopes)、[PHP](https://php.durable-workflow.com/)、[Python](https://python.durable-workflow.com/) 和 [Rust](https://rust.durable-workflow.com/) SDK 站点，以及各 SDK 的 README。
+每个 SDK 各自说明其限制。在 Go 中，作用域的成员一次运行一个，作用域内会拒绝 `Parallel`、`All` 和 `Select`。在 PHP 中，由 Server 决定选择可以配对哪些成员，并在 `selection_member_pairs` 中列出。在 Native 3.67.0 及更高版本上，PHP 3.62.0 还会将一个定时器与一个子工作流、一组子工作流或一个条件等待配对。在 Python 中，作用域内的选择将一个活动与一个定时器配对，或将一个子工作流与一个条件等待配对。在 Native 3.67.0 及更高版本上，Python 2.54.0 还会将一个定时器与一个子工作流、一组子工作流或一个条件等待配对。在 Native 3.63.0 之前，条件等待必须在作用域打开之前发起，且选择成员的句柄不会收到取消。在 Rust 中，与 PHP 一样，由 Server 决定选择可以配对哪些成员。在 Native 3.67.0 及更高版本上，Rust 6.6.0 还会将一个定时器与一个子工作流、一组子工作流或一个条件等待配对。参见 [Go 指南](/docs/polyglot/go#cancellation-scopes)、[PHP](https://php.durable-workflow.com/)、[Python](https://python.durable-workflow.com/) 和 [Rust](https://rust.durable-workflow.com/) SDK 站点，以及各 SDK 的 README。
 
 ## 检查取消级联 {#inspect-the-cascade}
 

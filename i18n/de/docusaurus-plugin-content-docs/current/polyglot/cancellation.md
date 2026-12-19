@@ -117,14 +117,13 @@ Bereiche benötigen einen kooperativen Worker und einen Server, der
   Bereich. Bereiche gehören zu einem Lauf: Ein fortgesetzter Lauf beginnt ohne
   Bereiche.
 - Ab Native 3.67.0 kann eine Aktivität in einem Bereich in Go 1.17.0, PHP
-  3.62.0 und Python 2.54.0 `Abandon` verwenden, wenn der Server `abandon` in
+  3.62.0, Python 2.54.0 und Rust 6.6.0 `Abandon` verwenden, wenn der Server `abandon` in
   `cancellation_scopes.activity_cancellation_policies` aufführt. Der Abbruch des
   Bereichs lässt die Aktivität weiterlaufen, bis sie abgeschlossen ist oder ihr
   schedule-to-close-Timeout abläuft, und ihr Ergebnis wird wie üblich
   aufgezeichnet. Ein späteres Warten auf sie liefert dieses Ergebnis nur, wenn
   die Historie es aufgezeichnet hat, bevor der Abbruch des Bereichs zugestellt
-  wurde. In Rust kann eine Aktivität in einem Bereich `Abandon` noch nicht
-  verwenden.
+  wurde.
 - Ab Native 3.63.0 treten Signal- und Bedingungswartezustände einem Bereich in
   Go 1.14.0, PHP 3.60.0, Python 2.51.0 und Rust 6.4.0 bei. PHP und Python haben
   keinen eigenen Signal-Wartezustand, daher treten dort nur
@@ -156,7 +155,10 @@ einem Bedingungswartezustand. Python 2.54.0 paart ab Native 3.67.0 außerdem
 einen Timer mit einem Kind-Workflow, einer Gruppe von Kind-Workflows oder einem
 Bedingungswartezustand. Vor Native 3.63.0 muss ein Bedingungswartezustand vor
 dem Öffnen des Bereichs erzeugt werden, und das Handle eines Auswahlmitglieds
-erhält den Abbruch nicht.
+erhält den Abbruch nicht. In Rust entscheidet wie in PHP der Server, welche
+Mitglieder eine Auswahl paaren kann. Rust 6.6.0 paart ab Native 3.67.0 außerdem
+einen Timer mit einem Kind-Workflow, einer Gruppe von Kind-Workflows oder einem
+Bedingungswartezustand.
 Siehe den [Go-Leitfaden](/docs/polyglot/go#cancellation-scopes), die
 SDK-Websites für [PHP](https://php.durable-workflow.com/),
 [Python](https://python.durable-workflow.com/) und
