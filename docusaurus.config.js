@@ -206,6 +206,8 @@ const config = {
             'features/webhooks': '/docs/polyglot/server-api-reference',
             'features/payload-protection': '/docs/polyglot/payload-protection',
             'features/service-operations': '/docs/polyglot/service-operations',
+            'features/compensation-scopes': '/docs/features/sagas',
+            'features/business-state-machines': '/docs/laravel-adoption',
           }).map(([page, to]) => ({
             from: [`/docs/${page}`, `/docs/2.0/${page}`],
             to,
