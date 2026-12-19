@@ -72,7 +72,7 @@ Worker 或载体访问其他系统时，默认使用 `activity_execution_id` 作
 | 操作 | 描述 |
 |------|-------------|
 | `poll` | 查找符合队列和兼容性条件的就绪工作流任务 |
-| `claim` / `claimStatus` | 认领指定任务，获得 5 分钟租约 |
+| `claim` / `claimStatus` | 认领指定任务并获得租约；租约在响应的 `lease_expires_at` 结束，`heartbeat` 可延长它 |
 | `historyPayload` | 获取已认领任务的完整重放历史 |
 | `historyPayloadPaginated` | 为大型工作流分页获取历史 |
 | `execute` | 使用包执行器在进程内认领并执行任务 |
@@ -190,6 +190,22 @@ Worker 应先按 `poll_status` 分支处理，再对 `task` 做路由专用假�
 
 应用任何命令前，先拒绝过期尝试或不匹配的租约持有者，因此已过期 Worker 无法向被重新认领的任务提交重放命令。
 
+工作流任务的 `complete` 必须至少携带一条命令；空的 `commands` 数组会以 `422` 被拒绝。当任务没有新的内容需要记录时，例如处理程序不调度任何内容的信号投递轮次，或所有未完成等待仍处于挂起状态的轮次，请用 `fail` 并设置 `failure.type: "WorkflowTaskWaitingForHistory"` 来结束它：
+
+```json
+{
+  "lease_owner": "py-worker-1",
+  "workflow_task_attempt": 1,
+  "registration_token": "<registration-token>",
+  "failure": {
+    "message": "No new commands",
+    "type": "WorkflowTaskWaitingForHistory"
+  }
+}
+```
+
+Native Server 以 `outcome: "waiting_for_history"` 应答，记录该任务携带的投递（对于信号投递轮次即 `SignalApplied`），且不重试该任务。运行会等待下一次持久唤醒。任何其他失败类型都会以下一个 `workflow_task_attempt` 重试工作流任务。
+
 请求端点与请求体：
 
 - `POST /api/worker/workflow-tasks/{task_id}/complete`：要求 `lease_owner`、`workflow_task_attempt` 和非空 `commands` 数组。命令结构见[命令类型](#command-types)。
@@ -280,6 +296,8 @@ Worker 应先按 `poll_status` 分支处理，再对 `task` 做路由专用假�
 | `complete_workflow` | — | 将运行标记为完成，可选 `result` |
 | `fail_workflow` | `message` | 将运行标记为失败 |
 | `continue_as_new` | — | 关闭运行并启动新运行，可选 `arguments`、`workflow_type` |
+
+符合条件的信号会在成功[关闭](../features/signals.md#acceptance-and-closure)前获得一次投递轮次。如果完成请求携带终止命令时，已为该运行接受的信号尚未获得投递轮次，Native Server 会推迟关闭。例如，在 worker 的第一个任务之前收到的信号，已作为没有 `SignalApplied` 的 `SignalReceived` 出现在该任务的历史中。完成回执仍返回 `outcome: "completed"` 和 `recorded: true`，但 `run_status` 保持打开（例如 `"waiting"`），`created_task_ids` 指向一个投递该信号的新工作流任务，该任务设置了 `resume_source_kind: "workflow_signal"` 和 `workflow_signal_id`。终止命令不会记录到历史中。worker 在信号已投递的该任务上重新决策，如果终止命令仍然适用，就再次发送。要了解运行是否已关闭，请读取 `run_status`，而不是 `outcome`。
 
 工作流任务持有租约期间，如果取消或终止命令关闭了运行，工作流任务的 `history`、`heartbeat`、`complete` 和 `fail` 调用仍保留 Worker 协议封装，但以 `reason: "run_closed"` 拒绝。响应还包含 `can_continue: false`、`cancel_requested: true`，以及 `run_cancelled` 或 `run_terminated` 等具体 `stop_reason`，使 Worker 能区分取消观察与一般租约错误。同一响应还包含持久运行记录中的 `run_closed_reason` 和 `run_closed_at`，便于 Worker 记录导致已租用任务停止的确切关闭状态。
 
@@ -391,6 +409,21 @@ Worker 应先按 `poll_status` 分支处理，再对 `task` 做路由专用假�
 | `heartbeat` | 延长租约，并报告可选进度 |
 
 活动心跳响应包含 `can_continue` 和 `cancel_requested` 字段，让长时间运行的活动能够响应取消请求。运行级取消或终止命令停止已租用活动时，心跳、完成和失败响应还包含 `run_closed_reason` 和 `run_closed_at`。
+
+`POST /api/worker/activity-tasks/{task_id}/heartbeat` 携带活动轮询响应中的尝试栅栏 `lease_owner` 和 `activity_attempt_id`，注册返回了 `registration_token` 时也一并携带。[进度快照](../features/heartbeats.md#progress-snapshots)字段（`message`、`current`、`total`、`unit`、`details`）放在请求体顶层：
+
+```json
+{
+  "lease_owner": "worker-1",
+  "activity_attempt_id": "01J...",
+  "registration_token": "<registration-token>",
+  "message": "chunk 2",
+  "current": 2,
+  "total": 5
+}
+```
+
+Native Server 3.69.0 会以 `422` 和 `reason: "unsupported_request_field"` 拒绝 `worker_id` 字段或嵌套的 `progress` 对象。
 
 ## 负载编解码器 {#payload-codecs}
 

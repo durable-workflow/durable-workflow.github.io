@@ -72,7 +72,7 @@ Consulta [Garantías de ejecución e idempotencia](/docs/constraints/execution-g
 | Operación | Descripción |
 |------|-------------|
 | `poll` | Encontrar tareas listas coincidentes con cola y compatibilidad |
-| `claim` / `claimStatus` | Reclamar una tarea concreta con una lease de 5 minutos |
+| `claim` / `claimStatus` | Reclamar una tarea concreta y obtener su lease, que termina en el `lease_expires_at` de la respuesta salvo que `heartbeat` lo amplíe |
 | `historyPayload` | Recuperar el historial completo de reproducción de una tarea reclamada |
 | `historyPayloadPaginated` | Recuperar historial paginado para workflows grandes |
 | `execute` | Reclamar y ejecutar en el proceso mediante el ejecutor del paquete |
@@ -190,6 +190,22 @@ Los endpoints `complete`, `heartbeat` y `fail` exigen que el worker repita dos c
 
 Se rechazan intentos obsoletos o titulares incorrectos antes de aplicar comandos, para impedir que un worker cuya lease venció confirme comandos de reproducción sobre una tarea reclamada de nuevo.
 
+Un `complete` de tarea de workflow debe llevar al menos un comando; un array `commands` vacío se rechaza con `422`. Cuando una tarea no tiene nada nuevo que registrar, como el turno de entrega de una señal cuyo manejador no programa nada o un turno cuyas esperas abiertas siguen todas pendientes, termínala con `fail` y `failure.type: "WorkflowTaskWaitingForHistory"`:
+
+```json
+{
+  "lease_owner": "py-worker-1",
+  "workflow_task_attempt": 1,
+  "registration_token": "<registration-token>",
+  "failure": {
+    "message": "No new commands",
+    "type": "WorkflowTaskWaitingForHistory"
+  }
+}
+```
+
+Native Server responde con `outcome: "waiting_for_history"`, registra la entrega que llevaba la tarea (en un turno de entrega de señal, `SignalApplied`) y no reintenta la tarea. La ejecución espera su siguiente activación duradera. Cualquier otro tipo de fallo reintenta la tarea de workflow con el siguiente `workflow_task_attempt`.
+
 Endpoints y cuerpos:
 
 - `POST /api/worker/workflow-tasks/{task_id}/complete`: requiere `lease_owner`, `workflow_task_attempt` y un array no vacío `commands`. Consulta [Tipos de comando](#command-types) para sus estructuras.
@@ -280,6 +296,8 @@ La política se registra al programar la actividad. Conserve sus demoras registr
 | `complete_workflow` | — | Marcar la ejecución como completada (`result` opcional) |
 | `fail_workflow` | `message` | Marcar la ejecución como fallida |
 | `continue_as_new` | — | Cerrar la ejecución e iniciar otra (`arguments` y `workflow_type` opcionales) |
+
+Las señales aptas tienen un turno de entrega antes del [cierre](../features/signals.md#acceptance-and-closure) satisfactorio. Si una señal aceptada para la ejecución aún no ha tenido su turno de entrega cuando una finalización lleva un comando terminal, Native Server aplaza el cierre. Por ejemplo, una señal recibida antes de la primera tarea del worker ya figura en el historial de esa tarea como `SignalReceived`, sin `SignalApplied`. El recibo de finalización sigue indicando `outcome: "completed"` y `recorded: true`, pero `run_status` sigue abierto (por ejemplo, `"waiting"`) y `created_task_ids` nombra una nueva tarea de workflow que entrega la señal, con `resume_source_kind: "workflow_signal"` y `workflow_signal_id` definido. El comando terminal no se registra en el historial. El worker vuelve a decidir en esa tarea con la señal entregada y envía de nuevo el comando terminal si sigue siendo aplicable. Lee `run_status`, no `outcome`, para saber si la ejecución se cerró.
 
 Si cancelar o terminar cierra la ejecución mientras una tarea tiene lease, sus llamadas `history`, `heartbeat`, `complete` y `fail` conservan el sobre pero rechazan con `reason: "run_closed"`. Incluyen `can_continue: false`, `cancel_requested: true` y un `stop_reason` concreto como `run_cancelled` o `run_terminated`, para distinguir cancelación de un error genérico de lease. También incluyen `run_closed_reason` y `run_closed_at` del registro duradero para registrar el estado exacto de cierre que detuvo la tarea.
 
@@ -391,6 +409,21 @@ Utiliza `reason: "rejected_unknown_query"` si no hay manejador coincidente; quie
 | `heartbeat` | Ampliar la lease e informar opcionalmente del progreso |
 
 Los latidos de actividad incluyen `can_continue` y `cancel_requested` para responder a cancelaciones en actividades largas. Si cancelar o terminar una ejecución detiene una actividad con lease, las respuestas de latido, finalización y fallo también incluyen `run_closed_reason` y `run_closed_at`.
+
+`POST /api/worker/activity-tasks/{task_id}/heartbeat` lleva la barrera del intento de la respuesta del sondeo de actividad, `lease_owner` y `activity_attempt_id`, más `registration_token` cuando el registro devolvió uno. Los campos de la [instantánea de progreso](../features/heartbeats.md#progress-snapshots) (`message`, `current`, `total`, `unit`, `details`) van en el nivel superior del cuerpo:
+
+```json
+{
+  "lease_owner": "worker-1",
+  "activity_attempt_id": "01J...",
+  "registration_token": "<registration-token>",
+  "message": "chunk 2",
+  "current": 2,
+  "total": 5
+}
+```
+
+Native Server 3.69.0 rechaza un campo `worker_id` o un objeto `progress` anidado con `422` y `reason: "unsupported_request_field"`.
 
 ## Códecs de cargas útiles {#payload-codecs}
 

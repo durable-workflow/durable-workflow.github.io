@@ -115,7 +115,7 @@ Affinity activity між кількома durable-кроками описано 
 | Операція | Опис |
 |------|-------------|
 | `poll` | Пошук готових workflow tasks за чергою та критеріями сумісності |
-| `claim` / `claimStatus` | Claim конкретного task з отриманням lease на 5 хвилин |
+| `claim` / `claimStatus` | Claim конкретного task з отриманням lease, який завершується в `lease_expires_at` відповіді, якщо `heartbeat` його не продовжить |
 | `historyPayload` | Отримання повної історії replay leased task |
 | `historyPayloadPaginated` | Отримання історії сторінками для великих workflows |
 | `execute` | Claim та виконання task у процесі через executor пакета |
@@ -259,6 +259,22 @@ Endpoints workflow-task `complete`, `heartbeat` та `fail` вимагають
 застосуванням команд. Worker зі спливлим lease не може зафіксувати
 команди replay для task, який уже отримав інший claim.
 
+Workflow-task `complete` має містити принаймні одну команду; порожній масив `commands` відхиляється з `422`. Коли task не має нічого нового для запису, наприклад хід доставки сигналу, обробник якого нічого не планує, або хід, у якому всі відкриті очікування ще тривають, завершіть його через `fail` з `failure.type: "WorkflowTaskWaitingForHistory"`:
+
+```json
+{
+  "lease_owner": "py-worker-1",
+  "workflow_task_attempt": 1,
+  "registration_token": "<registration-token>",
+  "failure": {
+    "message": "No new commands",
+    "type": "WorkflowTaskWaitingForHistory"
+  }
+}
+```
+
+Native Server відповідає `outcome: "waiting_for_history"`, записує доставку, яку ніс task (для ходу доставки сигналу це `SignalApplied`), і не повторює task. Run чекає на наступне стійке пробудження. Будь-який інший тип збою повторює workflow task з наступним `workflow_task_attempt`.
+
 Endpoints і тіла запитів:
 
 - `POST /api/worker/workflow-tasks/{task_id}/complete` — потребує
@@ -376,6 +392,8 @@ update handler worker. Він приймає необов'язковий payload
 | `complete_workflow` | — | Позначення run завершеним, необов'язковий `result` |
 | `fail_workflow` | `message` | Позначення run невдалим |
 | `continue_as_new` | — | Закриття run та початок нового, необов'язкові `arguments`, `workflow_type` |
+
+Придатні сигнали отримують хід доставки перед успішним [закриттям](../features/signals.md#acceptance-and-closure). Якщо прийнятий для run сигнал ще не мав свого ходу доставки, коли завершення містить термінальну команду, Native Server відкладає закриття. Наприклад, сигнал, отриманий до першого task воркера, уже є в історії цього task як `SignalReceived` без `SignalApplied`. Квитанція завершення все одно містить `outcome: "completed"` і `recorded: true`, але `run_status` лишається відкритим (наприклад, `"waiting"`), а `created_task_ids` називає новий workflow task, який доставляє сигнал, з `resume_source_kind: "workflow_signal"` і заданим `workflow_signal_id`. Термінальна команда не записується в історію. Воркер ухвалює рішення знову на цьому task із доставленим сигналом і повторно надсилає термінальну команду, якщо вона досі актуальна. Щоб дізнатися, чи закрився run, читайте `run_status`, а не `outcome`.
 
 Якщо cancel чи terminate закриває run під час lease workflow task,
 виклики task `history`, `heartbeat`, `complete` і `fail` зберігають
@@ -526,6 +544,21 @@ Poll-відповідь:
 Коли cancel чи terminate рівня run зупиняє leased activity,
 відповіді heartbeat, complete та fail також містять
 `run_closed_reason` і `run_closed_at`.
+
+`POST /api/worker/activity-tasks/{task_id}/heartbeat` передає обмеження спроби з відповіді poll для activity, `lease_owner` і `activity_attempt_id`, а також `registration_token`, якщо реєстрація його повернула. Поля [знімка прогресу](../features/heartbeats.md#progress-snapshots) (`message`, `current`, `total`, `unit`, `details`) розміщуються на верхньому рівні тіла:
+
+```json
+{
+  "lease_owner": "worker-1",
+  "activity_attempt_id": "01J...",
+  "registration_token": "<registration-token>",
+  "message": "chunk 2",
+  "current": 2,
+  "total": 5
+}
+```
+
+Native Server 3.69.0 відхиляє поле `worker_id` або вкладений об'єкт `progress` з `422` і `reason: "unsupported_request_field"`.
 
 ## Кодеки даних {#payload-codecs}
 

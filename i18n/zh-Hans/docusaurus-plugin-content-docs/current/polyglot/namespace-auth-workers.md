@@ -134,7 +134,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/workflows" \
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
   -H "Authorization: Bearer $DW_WORKER_TOKEN" \
   -H "X-Namespace: orders-prod" \
-  -H "X-Durable-Workflow-Protocol-Version: 1.0" \
+  -H "X-Durable-Workflow-Protocol-Version: 1.20" \
   -H "Content-Type: application/json" \
   -d '{
     "worker_id": "py-orders-1",
@@ -148,7 +148,25 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
     },
     "supported_activity_types": ["payments.capture"],
     "max_concurrent_workflow_tasks": 10,
-    "max_concurrent_activity_tasks": 50
+    "max_concurrent_activity_tasks": 50,
+    "capabilities": ["workflow_updates"],
+    "capability_manifest": {
+      "local_activities": {"supported": false},
+      "worker_sessions": {"supported": false},
+      "sticky_execution": {"supported": false}
+    },
+    "workflow_command_contracts": {
+      "orders.fulfillment": {
+        "signals": ["cancel-order"],
+        "queries": ["status"],
+        "updates": ["change-address"],
+        "query_contracts": [{"name": "status", "parameters": []}],
+        "update_contracts": [
+          {"name": "change-address", "parameters": [{"name": "address", "type": "string"}]}
+        ],
+        "update_validators": ["change-address"]
+      }
+    }
   }'
 ```
 
@@ -164,6 +182,15 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 | `supported_activity_types` | 否 | 此 Worker 能够执行的活动类型键。为空表示不进行活动类型过滤。 |
 | `max_concurrent_workflow_tasks` | 否 | 公布的本地工作流任务槽位。默认 `100`；最小 `1`。 |
 | `max_concurrent_activity_tasks` | 否 | 公布的本地活动任务槽位。默认 `100`；最小 `1`。 |
+| `capabilities` | 否 | Worker 能力名称数组。Worker 必须列出 `workflow_updates` 才能租用更新工作流任务。 |
+| `capability_manifest` | 是（当前协议版本） | 对象，须为 `local_activities`、`worker_sessions` 和 `sticky_execution` 各提供一个条目。不具备该功能的 Worker 为该条目发送 `{"supported": false}`。 |
+| `workflow_command_contracts` | 否 | 按工作流类型列出其处理的 `signals`、`queries` 和 `updates`。`query_contracts` 和 `update_contracts` 条目为 `{"name": ..., "parameters": [{"name": ..., "type": ...}]}`；`update_validators` 列出带有验证器的更新。 |
+
+缺少 `capability_manifest` 时，Native Server 3.69.0 返回 `422`、`reason: "validation_failed"` 和 "The capability manifest field is required."。缺少某个条目时，返回 "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution."。发送 `X-Durable-Workflow-Protocol-Version: 1.0` 的请求在没有该字段时也会被接受。
+
+只要队列上没有 Worker 在 `capabilities` 中列出 `workflow_updates`，已接受的更新就不会被投递。已声明的信号处理程序，即 `workflow_command_contracts` 中 `signals` 下的名称，使信号能够为未在等待该信号的运行创建工作流任务。
+
+注册会返回 `registration_token`。请按[租约注册令牌](./worker-protocol.md#lease-registration-token)中的说明，在后续租约调用中回传它。
 
 公布的定义指纹未变时，运行中的 Worker 可以使用相同 Worker ID 重新注册。如果运行中的 Worker 更改了已公布类型的工作流代码，必须使用新的 `worker_id` 重启；否则注册以 `reason: "workflow_definition_changed"` 失败。
 

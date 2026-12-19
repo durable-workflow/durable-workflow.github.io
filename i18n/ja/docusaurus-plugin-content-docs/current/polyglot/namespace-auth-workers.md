@@ -134,7 +134,7 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/workflows" \
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
   -H "Authorization: Bearer $DW_WORKER_TOKEN" \
   -H "X-Namespace: orders-prod" \
-  -H "X-Durable-Workflow-Protocol-Version: 1.0" \
+  -H "X-Durable-Workflow-Protocol-Version: 1.20" \
   -H "Content-Type: application/json" \
   -d '{
     "worker_id": "py-orders-1",
@@ -148,7 +148,25 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
     },
     "supported_activity_types": ["payments.capture"],
     "max_concurrent_workflow_tasks": 10,
-    "max_concurrent_activity_tasks": 50
+    "max_concurrent_activity_tasks": 50,
+    "capabilities": ["workflow_updates"],
+    "capability_manifest": {
+      "local_activities": {"supported": false},
+      "worker_sessions": {"supported": false},
+      "sticky_execution": {"supported": false}
+    },
+    "workflow_command_contracts": {
+      "orders.fulfillment": {
+        "signals": ["cancel-order"],
+        "queries": ["status"],
+        "updates": ["change-address"],
+        "query_contracts": [{"name": "status", "parameters": []}],
+        "update_contracts": [
+          {"name": "change-address", "parameters": [{"name": "address", "type": "string"}]}
+        ],
+        "update_validators": ["change-address"]
+      }
+    }
   }'
 ```
 
@@ -164,6 +182,15 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 | `supported_activity_types` | いいえ | この Worker が実行できるアクティビティ型キー。空はアクティビティ型フィルターなしを意味する。 |
 | `max_concurrent_workflow_tasks` | いいえ | 広告するローカルのワークフロータスクスロット。既定 `100`、最小 `1`。 |
 | `max_concurrent_activity_tasks` | いいえ | 広告するローカルのアクティビティタスクスロット。既定 `100`、最小 `1`。 |
+| `capabilities` | いいえ | Worker の機能名の配列。更新のワークフロータスクをリースされるには、`workflow_updates` を含める必要がある。 |
+| `capability_manifest` | 現在のプロトコルバージョンでは、はい | `local_activities`、`worker_sessions`、`sticky_execution` のそれぞれにエントリを持つオブジェクト。その機能を持たない Worker は、そのエントリに `{"supported": false}` を送る。 |
+| `workflow_command_contracts` | いいえ | ワークフロー型ごとに、扱う `signals`、`queries`、`updates`。`query_contracts` と `update_contracts` のエントリは `{"name": ..., "parameters": [{"name": ..., "type": ...}]}`。`update_validators` はバリデーターを持つ更新を列挙する。 |
+
+`capability_manifest` がない場合、Native Server 3.69.0 は `422`、`reason: "validation_failed"`、"The capability manifest field is required." で応答します。エントリが欠けている場合は "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution." で応答します。`X-Durable-Workflow-Protocol-Version: 1.0` を送るリクエストは、これがなくても受け入れられます。
+
+キュー上のどの Worker も `capabilities` に `workflow_updates` を含めていない間、受理された更新は配信されません。宣言されたシグナルハンドラー、つまり `workflow_command_contracts` の `signals` にある名前があることで、そのシグナルを待っていない実行に対してもシグナルがワークフロータスクを作成できます。
+
+登録は `registration_token` を返します。[リース登録トークン](./worker-protocol.md#lease-registration-token)の説明どおり、後続のリース呼び出しで送り返してください。
 
 広告する定義フィンガープリントが変わらない場合、同じ Worker ID の有効な Worker を再登録できます。稼働中 Worker が、すでに広告した型のワークフローコードを変更した場合、新しい `worker_id` で再起動する必要があります。そうしないと登録は `reason: "workflow_definition_changed"` で失敗します。
 
