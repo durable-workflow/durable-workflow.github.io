@@ -36,7 +36,7 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 同一契约也以机器可读形式发布，让 SDK、Server 清单和 CI 门槛依据同一事实来源自检：
 
-- 本仓库 `static/compatibility-contract.json` 中该清单的冻结镜像，schema 为 `durable-workflow.v2.surface-stability.contract`，版本为 `6`。
+- 本仓库 `static/compatibility-contract.json` 中该清单的冻结镜像，schema 为 `durable-workflow.v2.surface-stability.contract`，版本为 `7`。
 - PHP 类 `Workflow\V2\Support\SurfaceStabilityContract`。PHP Server 2.x 曾在 `GET /api/cluster/info` 响应体中以 `surface_stability_contract` 重新导出它。原生 Server 不发布它。
 
 发布若修改下列任何接口的稳定性级别、字段集或破坏性变更规则，必须在同一修改中更新本页、JSON 镜像、PHP 清单以及所有相关的软件包稳定性文档。文档 CI 验证机器可读契约、可用时的已发布 Rust 元数据以及 Worker 协议规范。本页与清单在文字上的对齐仍是明确的发布审查责任。
@@ -167,7 +167,7 @@ Durable Workflow 中每个公开接口恰好具有以下一个稳定性级别。
 | `waterline_api` | `stable` | 不适用（参见 Waterline 操作 API） | `/waterline/api/v2/*` 下的 Waterline 可观测性 HTTP API、引擎来源契约和仪表板 JSON 结构。Waterline 必须与工作流软件包主版本匹配。 |
 | `official_sdks` | `stable` | `client_compatibility` | 第一方 SDK：PHP `durable-workflow/sdk`、`durable_workflow` Python SDK 和 `durable-workflow` Rust SDK。`dw` CLI 是官方命令客户端。各 SDK 公开接口由其软件包稳定性文档约束，且必须服从本页。 |
 | `history_event_wire_formats` | `frozen` | 不适用（冻结结构；参见 Workflow 的 `docs/api-stability.md`） | `workflow_history_events` 和 `workflow_schedule_history_events` 每行的持久化结构。工作流一旦写入事件，未来每个重放它的 SDK 都必须解码同一字段集。 |
-| `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract` | `GET /api/cluster/info` 本身发布的协议清单。每个嵌套清单都有自己的 `schema` 和 `version`，按自己的契约规则演进。封装键保持稳定。PHP Server 2.x 还发布 `surface_stability_contract` 和 `coordination_health`；原生 Server 两者都不发布。 |
+| `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract`, `principal_attribution_contract`, `service_catalog_read_contract`, `nexus_contract`, `message_streams_contract` | `GET /api/cluster/info` 本身发布的协议清单。每个嵌套清单都有自己的 `version`，除 `control_plane` 和 `worker_protocol` 外还都有自己的 `schema`；每个清单按自己的契约规则演进。删除或重命名已发布的清单键属于 major 变更；新键可以在 minor 版本中加入。PHP Server 2.x 还发布 `surface_stability_contract`、`coordination_health`、`platform_protocol_specs` 和 `platform_conformance_suite`；原生 Server 都不发布。 |
 
 ### 各软件包稳定性文档 {#per-package-stability-documents}
 

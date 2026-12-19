@@ -1,6 +1,6 @@
 {
   "schema": "durable-workflow.v2.surface-stability.contract",
-  "version": 6,
+  "version": 7,
   "authority_url": "https://durable-workflow.com/docs/compatibility/",
   "stability_levels": {
     "frozen": {
@@ -184,11 +184,11 @@
       "notes": "Renaming, removing, or repurposing a field on any published event is a protocol break regardless of whether the producing PHP class is `@internal`. Treat any new shape as a parallel primitive with a new event type name. The frozen field tables in workflow `docs/api-stability.md` are the per-event source of truth."
     },
     "cluster_info_manifests": {
-      "description": "The protocol manifests published by `GET /api/cluster/info` itself: `client_compatibility`, `control_plane`, `worker_protocol`, and `auth_composition_contract`. PHP Server 2.x also published `coordination_health` and `surface_stability_contract`; the native Server publishes neither.",
+      "description": "The protocol manifests published by `GET /api/cluster/info` itself: `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract`, `principal_attribution_contract`, `service_catalog_read_contract`, `nexus_contract`, and `message_streams_contract`. The `cluster_info_envelope` schema in the platform protocol spec catalog pins the envelope that carries them.",
       "stability_level": "stable",
       "authority_manifest": "cluster_info",
       "breaking_change_release": "major",
-      "notes": "Each nested manifest carries its own `schema` and `version` and evolves under its own contract rules. The envelope keys themselves are stable; renaming `client_compatibility`, `control_plane`, or `worker_protocol` is a major change."
+      "notes": "Each nested manifest carries its own `version` and evolves under its own contract rules; every manifest except `control_plane` and `worker_protocol` also carries its own `schema`. The manifest keys themselves are stable: removing or renaming a published key is a major change. New manifest keys may be added additively in a minor release without bumping `cluster_info_manifests`. This contract, the platform protocol spec catalog, and the platform conformance suite are not cluster info members; each is published on the docs site."
     }
   },
   "release_check": {

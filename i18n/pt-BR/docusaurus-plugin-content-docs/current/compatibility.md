@@ -46,7 +46,7 @@ manifestos do servidor e verificações de CI se validem contra uma única fonte
 
 - Uma cópia congelada do manifesto neste repositório em
   `static/compatibility-contract.json`, esquema
-  `durable-workflow.v2.surface-stability.contract`, versão `6`.
+  `durable-workflow.v2.surface-stability.contract`, versão `7`.
 - A classe PHP `Workflow\V2\Support\SurfaceStabilityContract`. O PHP Server
   2.x a reexpunha como `surface_stability_contract` no corpo da resposta de
   `GET /api/cluster/info`. O Server nativo não a publica.
@@ -233,7 +233,7 @@ da versão de `SurfaceStabilityContract`, esta página e a cópia JSON no mesmo 
 | `waterline_api` | `stable` | não se aplica (consulte a API do operador Waterline) | API HTTP de observabilidade do Waterline em `/waterline/api/v2/*`, contrato da origem da engine e formatos JSON do painel. A versão principal do Waterline deve corresponder à do pacote Workflow. |
 | `official_sdks` | `stable` | `client_compatibility` | Os SDKs oficiais: PHP `durable-workflow/sdk`, Python `durable_workflow` e Rust `durable-workflow`. A CLI `dw` é o cliente oficial de comandos. A interface pública de cada SDK é regida pelo documento de estabilidade do próprio pacote, subordinado a esta página. |
 | `history_event_wire_formats` | `frozen` | não se aplica (formatos congelados; consulte `docs/api-stability.md` do Workflow) | O formato persistido de cada linha em `workflow_history_events` e `workflow_schedule_history_events`. Depois que um workflow grava um evento, qualquer SDK futuro que o reproduza deve decodificar o mesmo conjunto de campos. |
-| `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract` | Os próprios manifestos de protocolo publicados por `GET /api/cluster/info`. Cada manifesto aninhado tem seu próprio `schema` e `version` e evolui segundo suas regras contratuais. As chaves do envelope são estáveis. O PHP Server 2.x também publicava `surface_stability_contract` e `coordination_health`; o Server nativo não publica nenhum dos dois. |
+| `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract`, `principal_attribution_contract`, `service_catalog_read_contract`, `nexus_contract`, `message_streams_contract` | Os próprios manifestos de protocolo publicados por `GET /api/cluster/info`. Cada manifesto aninhado tem sua própria `version` e, exceto `control_plane` e `worker_protocol`, também seu próprio `schema`; cada um evolui segundo suas regras contratuais. Remover ou renomear uma chave de manifesto publicada é uma mudança major; novas chaves podem ser adicionadas em uma versão minor. O PHP Server 2.x também publicava `surface_stability_contract`, `coordination_health`, `platform_protocol_specs` e `platform_conformance_suite`; o Server nativo não publica nenhum deles. |
 
 ### Documentos de estabilidade por pacote {#per-package-stability-documents}
 
