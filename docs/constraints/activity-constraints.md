@@ -1,68 +1,70 @@
 ---
 sidebar_position: 3
+description: Why activity code must be safe to repeat, which identifiers to deduplicate external effects with, and what not to assume about activity attempts.
 ---
 
-# Activity Constraints
+# Activity Constraints {#activity-constraints}
 
-:::caution Embedded Laravel library
+Activities are where a workflow crosses the durable boundary into IO and side
+effects. They are not replayed like workflow code. The Server runs them **at
+least once**: retries, lease expiry and lost responses can all run the same
+logical activity more than once.
 
-The concepts on this page apply to every SDK. Its examples use the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+That is normal behavior, not an error path. If an activity creates a charge,
+sends an email, writes to another system or changes an external resource, the
+operation must be safe to repeat.
 
-:::
+## What This Means In Practice {#what-this-means-in-practice}
 
-Activities are where workflow code crosses the durable boundary into IO and
-side effects. They are not replayed like workflow code. They are **executed
-at-least-once**, which means retries, lease expiry, and redelivery can all
-cause the same logical work to be observed more than once.
+- Each logical activity has one `activity_execution_id`, the same across all
+  of its retries.
+- Each attempt also gets its own `activity_attempt_id` and an attempt number.
+- A worker can finish external work, lose its lease and report late. The
+  Server refuses the late report because another attempt already holds the
+  activity, but the remote effect may still have happened.
+- Activity code may use IO, the clock, randomness and mutable process state.
+  Workflow code may not. Keep that boundary clear.
 
-That behavior is first-class, not an error path. If your activity creates a
-charge, sends an email, writes to another system, or mutates an external
-resource, the operation must be safe to repeat.
+## Preferred Idempotency Patterns {#preferred-idempotency-patterns}
 
-## What This Means In Practice
+Many external APIs accept an `Idempotency-Key`. Pass the activity's durable
+identity when the remote service supports one:
 
-- The default idempotency surface for one logical activity execution is
-  `activity_execution_id`.
-- Each retry attempt also gets its own `activity_attempt_id`.
-- A worker can finish external work, lose its lease, and then report late.
-  The engine may reject that late report because another worker already won
-  the durable race, but the remote side effect may still have happened.
-- Activity code is allowed to use IO, wall-clock time, and mutable process
-  state. Workflow code is not. Keep that boundary clear.
-
-## Preferred Idempotency Patterns
-
-Many external APIs support passing an `Idempotency-Key`. Use the workflow
-runtime's logical activity identity when the remote service supports it.
-
-- Prefer `activity_execution_id` when the remote system should treat retries
+- Use the activity execution ID when the remote system should treat retries
   as the same logical request.
-- Use `activity_attempt_id` only when the remote system must distinguish
-  separate tries of the same logical work.
+- Use the attempt ID only when the remote system must tell separate tries of
+  the same logical work apart.
+
+Every SDK gives activity code these values; see
+[Activity identity in each SDK](./execution-guarantees.md#service-activity-identity).
 
 Other good patterns:
 
-- Write to a deterministic external resource name or natural key.
-- Use upserts or dedupe tables keyed by a durable identifier.
-- Make the operation naturally idempotent so the second call becomes a no-op.
+- Write to an external resource named by the workflow, or by a natural key.
+- Use upserts or deduplication tables keyed by a durable identifier.
+- Make the operation naturally idempotent, so the second call changes nothing.
 
-Many operations are naturally idempotent. If you encode a video twice, you
-still end up with the same video. If you delete the same file twice, the
-second deletion does nothing.
+Many operations are naturally idempotent. Encoding a video twice still gives
+the same video. Deleting the same file twice does nothing the second time.
 
-Some operations are not inherently idempotent, but duplication may still be
-the safer failure mode. If you are unsure whether an email actually left the
-provider, a duplicate email may be preferable to silently dropping the
-notification. Make that trade-off deliberately.
+Some operations are not idempotent, but a duplicate may still be the safer
+failure. If you can't tell whether an email left the provider, a duplicate
+email may be better than silently dropping the notification. Make that
+trade-off deliberately.
 
-## What Not To Assume
+## What Not To Assume {#what-not-to-assume}
 
-- Do not assume one activity attempt only ever runs on one worker.
-- Do not assume a retry means the previous external side effect failed.
-- Do not assume late completion implies the activity never ran.
-- Do not move side effects into workflow code to avoid retries; that only
+- Don't assume one activity only ever runs on one worker.
+- Don't assume a retry means the previous external effect failed.
+- Don't assume a refused late completion means the activity never ran.
+- Don't move side effects into workflow code to avoid retries; that only
   turns an idempotency problem into a determinism bug.
 
+Bound each attempt with a start-to-close timeout, and heartbeat long attempts
+so the Server notices a lost worker sooner; see
+[Activity options across SDKs](../polyglot/activity-options.md) and
+[Heartbeats](../features/heartbeats.md).
+
 See [Execution Guarantees and Idempotency](./execution-guarantees.md) for the
-full contract and [Failures and Recovery](../failures-and-recovery.md) for the
-operator-facing recovery model.
+full contract and [Failures and Recovery](../failures-and-recovery.md) for how
+the Server retries and recovers.

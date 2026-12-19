@@ -1,108 +1,241 @@
 ---
 sidebar_position: 6
+title: Workflow ID
+description: How the Durable Workflow Server identifies a workflow instance and each of its runs, the rules for caller-supplied workflow IDs, and how to read the IDs in workflow and activity code.
+tags:
+  - authoring
+  - workflow-start
+keywords:
+  - workflow id
+  - run id
+  - workflow instance id
 ---
 
-# Workflow ID
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-:::caution Embedded Laravel library
+# Workflow ID {#workflow-id}
 
-This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+## Instance IDs and run IDs {#instance-ids-and-run-ids}
 
-:::
+The Server identifies a workflow with two IDs that have different lifetimes:
 
-## Instance IDs and Run IDs
+- The **workflow ID**, also called the instance ID, is the stable public
+  handle. The caller supplies it at start, or the Server generates it, and it
+  never changes for the life of the workflow, including across
+  continue-as-new.
+- The **run ID** identifies one run of that workflow. The Server assigns a new
+  one when it creates a run: on the first start, and each time the workflow
+  continues as new.
 
-A durable workflow has two identifiers with different lifecycles:
+Treat the workflow ID as the handle that callers keep. Treat a run ID as a
+pointer to one run, useful for inspection, debugging and audit.
 
-- The **instance id** (`id()`, `workflowId()`) is the stable public handle for the workflow. It is generated when the workflow is first started — or supplied by the caller — and never changes for the lifetime of that workflow, including across continue-as-new chains.
-- The **run id** (`runId()`) identifies one concrete execution generation of that workflow. It is newly allocated every time a new run is created, which happens on the first start and when the workflow continues as new.
+## Run ID lifecycle {#run-id-lifecycle}
 
-Treat the instance id as the public, callable handle. Treat the run id as a pointer to a specific generation that is useful for inspection, debugging, or audit — not as something long-lived control-plane callers should track.
+One workflow ID can span many runs over time:
 
-```php
-use Workflow\V2\WorkflowStub;
+- A start creates the first run and its run ID.
+- [Continue-as-new](/docs/features/continue-as-new) closes the current run
+  with status `completed` and closed reason `continued`, and starts a new run
+  with a new run ID under the same workflow ID.
 
-$workflow = WorkflowStub::make(MyWorkflow::class);
+Requests resolve a workflow ID to its current run. Signals, queries, updates,
+cancellation and termination sent to a workflow ID reach the newest run, so
+callers don't need to track run IDs across continue-as-new. Signals, updates,
+cancellation and termination also have a run-targeted form,
+`/api/workflows/{workflowId}/runs/{runId}/...`, which the Server refuses when
+that run is no longer the current one. Use it, or an SDK's selected-run
+methods, when a command must not reach a later run. History, history export and the
+describe route accept an explicit run ID to inspect one run in isolation.
 
-$id = $workflow->id();
+The run ID on a history event, a list row or an export always belongs to the
+run that owns that record. Don't expect a run ID on an older run's history to
+match the workflow's current run ID.
 
-$workflow->start();
+## User-defined instance IDs {#user-defined-instance-ids}
 
-$runId = $workflow->runId();
-```
+A workflow ID is 1 to 128 characters long and uses only ASCII letters, digits,
+`.`, `_`, `-` and `:`. It can't be `.` or `..`, so it always stays one URL path
+segment. The Server refuses any other ID with `422` before creating anything.
 
-Use the id when you want the stable public handle for the workflow. Use the run id when you need to inspect one concrete execution.
+Every SDK client takes the workflow ID as a required start option; see
+[Starting Workflows](./starting-workflows.md). A direct HTTP caller can omit
+`workflow_id`, and the Server then generates one and returns it in the start
+response.
 
-## Run ID Lifecycle
+### Choosing a caller-supplied ID {#choosing-a-caller-supplied-id}
 
-A run id is an execution-generation identifier. Every v2 workflow generation has its own run id, and a single instance id can span many generations over time:
-
-- A fresh `start()` creates the first run and its first run id.
-- `continueAsNew(...)` closes the current run as `completed` / `continued` and starts a new run with a fresh run id under the same instance id. See [Continue As New](/docs/features/continue-as-new).
-
-Because a run id belongs to one generation, callers that want durable behavior across those transitions should resolve by instance id:
-
-- Signals, queries, updates, and operator commands always resolve the newest durable run for an instance. Callers do not need to track run ids across continue-as-new boundaries.
-- Drill-down tools that pin a specific generation — for example Waterline's run-detail view, a history export, or a replay debugger — accept an explicit run id so they can inspect one execution in isolation.
-
-The run id surfaces as `runId()` inside workflow code and activities, and as the `workflow_run_id` / `run_id` field on history, projections, and exports. It is always the run id of the generation that owns the event or row. Do not expect a run id recorded on older history events to equal the current run id of the same instance.
-
-## User-defined Instance IDs
-
-When starting a workflow you may optionally specify the id. User-defined ids must be URL-safe strings up to 191 characters using only letters, numbers, `.`, `_`, `-`, and `:`.
-
-```php
-$workflow = WorkflowStub::make(MyWorkflow::class, 'order-123');
-```
-
-Later when you want to reference the workflow, you can load it with your custom id.
-
-```php
-$workflow = WorkflowStub::load('order-123');
-```
-
-### Choosing a caller-supplied ID
-
-Choose an ID that identifies one business operation consistently. Retrying the
-same start should reuse that ID; generate a new ID for a different operation.
-Include a workflow-type prefix and, when needed, an opaque tenant reference to
-avoid collisions between applications sharing a store. For example,
+Choose an ID that names one business operation. Retrying the same start
+should reuse that ID; a different operation gets a new ID. Include a
+workflow-type prefix and, when needed, an opaque tenant reference to avoid
+collisions between applications that share a Server. For example,
 `order:tenant-7f2:01J9Z6K6Z2EPV5G0C3R8F4M9AN` combines those prefixes with a
-collision-resistant identifier. A tenant prefix is a naming convention, not an
-authorization boundary. Configure namespace isolation separately.
+collision-resistant identifier.
 
-The ID does not override the duplicate-start policy.
-The default rejects a duplicate start. `ReturnExistingActive` can return the
-existing active workflow without starting another run or replacing its original
-arguments. A completed instance's ID remains reserved; changing the workflow
-type does not make that ID available again.
+Workflow IDs are unique across the whole Server, not per namespace: a start
+with an ID already used in another namespace is refused with
+`workflow_id_reserved_in_namespace`. A tenant prefix is a naming convention,
+not an authorization boundary; configure
+[namespace isolation](../polyglot/namespace-auth-workers.md) separately.
 
-### IDs are visible metadata
+The ID does not override the
+[duplicate policy](./starting-workflows.md#duplicate-policy). The default,
+`fail`, refuses a second start. `use-existing` returns the open run without
+starting another or replacing its arguments. An ID whose run has closed stays
+reserved under both policies, and starting a different workflow type does not
+free it.
 
-Instance IDs appear in plaintext in Waterline, URLs, CLI output, logs, history
-exports and the database. Avro encoding does not encrypt payloads or protect
-these identifiers. Released packages have no supported client-side payload
-encryption hook. [Shared #217](https://github.com/durable-workflow/.github/issues/217)
-tracks that feature. Use opaque references instead of email addresses,
-names, access tokens or other personal or secret data. Keep sensitive business
-details in payload fields protected by your application's data-handling policy.
-An unguessable ID does not replace authorization.
+### IDs are visible metadata {#ids-are-visible-metadata}
 
-## Accessing IDs Inside Activities and Workflows
+Workflow IDs appear in plaintext in Waterline, URLs, CLI output, logs, history
+exports and the database. The Avro encoding does not hide them, and
+[payload protection](../polyglot/payload-protection.md) seals business values,
+not IDs. Use opaque references instead of email addresses, names, access
+tokens or other personal or secret data. An unguessable ID does not replace
+authorization.
 
-Inside an activity:
+## Read the IDs in workflow and activity code {#read-the-ids}
+
+Workflow code reads the IDs of the run it is executing; they stay the same
+during replay. Activity code reads the IDs of the run that scheduled it.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+The Go SDK exposes neither ID to workflow code. An activity reads the run ID
+of the run that scheduled it from `worker.ActivityInfoFromContext`, but not
+the workflow ID. When code needs the workflow ID, pass it in the input when
+you start the workflow.
+
+```go
+package orders
+
+import (
+	"context"
+
+	"go.durable-workflow.com/sdk/worker"
+)
+
+type Receipt struct {
+	OrderID string
+}
+
+func recordReceipt(ctx context.Context, input Receipt) (string, error) {
+	info, ok := worker.ActivityInfoFromContext(ctx)
+	if !ok {
+		return "", nil
+	}
+	return info.RunID + ":" + input.OrderID, nil
+}
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Activity;
+<?php
 
-class MyActivity extends Activity
+use DurableWorkflow\Attribute\Activity;
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\ActivityContext;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class ReceiptWorkflow
 {
-    public function handle(): void
+    #[Workflow('orders.receipt')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        $id = $this->workflowId();
-        $runId = $this->runId();
+        return $context->activity('orders.record-receipt', [
+            $orderId,
+            $context->workflowId,
+            $context->runId,
+        ]);
+    }
+}
+
+final class ReceiptActivities
+{
+    #[Activity('orders.record-receipt')]
+    public function record(ActivityContext $context, string $orderId, string $workflowId, string $runId): string
+    {
+        // $context->workflowId and $context->runId name the run that scheduled this activity.
+        return "{$context->runId}:{$orderId}";
     }
 }
 ```
 
-Inside a workflow, `$this->workflowId()` returns the instance id and `$this->runId()` returns the selected run id for the currently executing run.
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import activity, workflow
+
+
+@workflow.defn(name="orders.receipt")
+class ReceiptWorkflow:
+    def run(self, ctx, order_id):
+        identity = {"workflow_id": ctx.workflow_id, "run_id": ctx.run_id}
+        return (yield ctx.schedule_activity("orders.record-receipt", [order_id, identity]))
+
+
+@activity.defn(name="orders.record-receipt")
+async def record_receipt(order_id: str, identity: dict) -> str:
+    info = activity.context().info
+    return f"{info.run_id}:{order_id}"
+```
+
+See [Current workflow identity](../polyglot/python.md#workflow-identity).
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.receipt", |ctx, input| async move {
+        let identity = ctx.workflow_identity()?;
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        ctx.activity(
+            "orders.record-receipt",
+            json!([order_id, identity.workflow_id, identity.run_id]),
+        )
+        .await
+    });
+
+    worker.register_activity("orders.record-receipt", |ctx, arguments| async move {
+        let order_id = arguments.get(0).and_then(|value| value.as_str()).unwrap_or_default();
+        Ok(json!(format!("{}:{order_id}", ctx.run_id().unwrap_or_default())))
+    });
+}
+```
+
+`workflow_identity()` returns optional `workflow_id` and `run_id` fields.
+In an activity, `ctx.workflow_id()` and `ctx.run_id()` return `None` when an
+older Server omitted them.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+The TypeScript SDK exposes neither ID to workflow code. An activity reads both
+from `ctx.info`. When workflow code needs the workflow ID, pass it as an
+argument when you start the workflow.
+
+```ts title="receipt.ts"
+import { implementActivity } from '@durable-workflow/sdk/worker';
+import { defineActivity } from '@durable-workflow/sdk/workflow';
+
+export const recordReceipt = defineActivity<[orderId: string], string>('orders.record-receipt');
+
+export const recordReceiptActivity = implementActivity(recordReceipt, (ctx, orderId) => {
+  return `${ctx.info.workflowId ?? 'unknown'}/${ctx.info.runId ?? 'unknown'}:${orderId}`;
+});
+```
+
+</TabItem>
+</Tabs>
+
+From a client, a start returns a handle that holds both IDs, and each SDK can
+build a handle for an existing workflow ID; see
+[Workflow Status](./workflow-status.md#read-a-runs-status).

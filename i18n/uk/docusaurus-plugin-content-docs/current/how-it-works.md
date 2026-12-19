@@ -1,109 +1,219 @@
 ---
 sidebar_position: 10
+description: Як Durable Workflow Server, task queue та worker-и виконують workflow, записують його історію й виконують replay від старту до завершення.
 ---
 
-# Принцип роботи {#how-it-works}
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import ThemedImage from '@site/src/components/ThemedImage';
 
-:::caution Вбудована бібліотека Laravel
+# Як це працює {#how-it-works}
 
-Ця сторінка описує вбудовану бібліотеку Laravel (`durable-workflow/workflow`), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+Durable Workflow Server зберігає історію кожного workflow й передає роботу
+worker-ам через task queue. Worker-и — це ваші процеси, написані за допомогою
+Go, PHP, Python, Rust або TypeScript SDK. Вони опитують Server через HTTP,
+виконують код workflow та activity й повідомляють результати. Server ніколи
+не виконує ваш код; ваші worker-и ніколи не пишуть у базу даних Server.
 
-:::
+## Server {#the-server}
 
-Durable Workflow використовує завдання черг Laravel та зберігання на основі подій для створення стійких корутин. Workflow призупиняються через допоміжні виклики на основі Fiber, забезпечуючи контракт стійкого відтворення.
+Server володіє durable станом кожного workflow:
 
-## Середовище виконання {#runtime}
+- **Історія.** Кожен запуск має впорядкований список типізованих подій, до
+  якого можна лише додавати, наприклад `WorkflowStarted`, `ActivityScheduled`,
+  `ActivityCompleted`, `TimerFired`, `SignalReceived` і `WorkflowCompleted`.
+  Server зберігає її у своїй базі даних SQLite, PostgreSQL або MySQL.
+- **Task-и.** Workflow task просить worker вирішити, що запуск робитиме далі.
+  Activity task просить worker виконати одну спробу activity. Кожен task
+  належить до task queue, і Server передає його в оренду одному worker за раз.
+- **Timer-и та дедлайни.** Server сам запускає durable timer-и й контролює
+  тайм-аути activity, запуску та виконання, тож вони діють навіть тоді, коли
+  жоден worker не працює.
+- **Перевірка.** Server перевіряє кожен запуск, signal, update і завершення
+  workflow task перед записом і відхиляє роботу, яка порушила б
+  [структурне обмеження](./constraints/structural-limits.md).
 
-Workflow — клас, метод `handle()` якого послідовно викликає допоміжні функції, зокрема `activity()`, `await()`, `timer()`, `sideEffect()`, `child()` та `all([...])`. Кожен виклик призупиняє workflow до завершення відповідного стійкого кроку, а потім продовжує з того самого місця із записаним результатом.
+## Worker-и та task queue {#workers-and-task-queues}
 
-Кожен крок створює стійку подію історії. Рушій відтворює історію щоразу, коли workflow прокидається, відновлюючи стан із потоку подій перед виконанням наступного невиконаного кроку. Це відтворення дозволяє workflow переживати перезапуски worker, розгортання та збої машин без втрати позиції.
+Worker реєструє типи workflow та activity, які він може виконувати, і
+виконує long-poll однієї task queue. Коли task готовий, Server передає його в
+оренду одному з worker-ів, що опитують чергу:
 
-`WorkflowStub::make()` резервує публічний ідентифікатор екземпляра workflow. Запуск workflow створює перший запуск і перше завдання workflow. Кожен запуск має власний ідентифікатор. Операції `signal()`, `cancel()` та `terminate()` спрямовані на поточний запуск екземпляра.
+- Для **workflow task** worker отримує історію запуску, виконує на ній
+  функцію workflow і завершує task списком команд, наприклад
+  `schedule_activity`, `start_timer` або `complete_workflow`. Server записує
+  команди як події історії в одній транзакції та створює потрібні їм task-и.
+- Для **activity task** worker виконує activity й завершує task її
+  результатом або невдачею. Server записує результат і створює workflow task,
+  щоб workflow міг продовжити роботу.
 
-## Event sourcing {#event-sourcing}
+Worker надсилає heartbeat-и для довгих task-ів. Якщо його оренда
+закінчується, Server робить task доступним для іншого worker. Контракт
+протоколу описано в [Протоколі worker](./polyglot/worker-protocol.md).
 
-Event sourcing відновлює поточний стан із послідовності збережених подій замість безпосереднього збереження стану. Це надає повну історію подій виконання та дозволяє продовжити workflow, якщо worker аварійно завершиться.
+## Replay {#replay}
 
-## Корутини {#coroutines}
+Workflow — це не довготривалий процес. Між task-ами жоден worker не тримає
+його в пам'яті. Кожен workflow task виконує replay запуску з його історії:
+SDK виконує функцію workflow від початку, і кожен durable виклик, на який
+історія вже має відповідь, одразу повертає записаний результат. Коли функція
+доходить до виклику, на який історія ще не відповіла, SDK надсилає його до
+Server як нову команду, і workflow task завершується.
 
-Корутини — функції, виконання яких можна призупиняти та продовжувати. Стійкі точки призупинення виражаються послідовними допоміжними викликами на основі Fiber, зокрема `activity()`, `await()`, `timer()` та `sideEffect()`.
-
-Код користувацького workflow розміщується в `handle()`, звичайному методі, що безпосередньо викликає ці допоміжні функції. Середовище виконання спочатку перевіряє, чи крок уже завершився стійко. Якщо так, збережений результат відтворюється з історії без повторного виконання кроку. Інакше середовище ставить у чергу наступну activity, timer чи дочірню роботу та призупиняється до успіху чи помилки цього стійкого кроку.
-
-## Activity {#activities}
-
-Викликаючи кілька activity, workflow може координувати їхні результати. Виконання workflow чергується зі стійкими кроками, які він планує: workflow доходить до виклику activity, призупиняється до її завершення, а потім продовжує виконання з того самого місця.
-
-Якщо worker workflow аварійно завершується, зафіксовані події відтворюються для відновлення поточного стану. Це дозволяє workflow продовжити з того самого місця з тими самими вхідними даними й результатами, зберігаючи детермінованість. Необроблена помилка workflow завершує run у термінальному стані. Replay не повторює невдалий run.
-
-Звичайні activity у v2 — стійка робота в черзі. Явні
-[локальні activity](./features/local-activities.md) виконують коротку роботу
-activity в процесі worker workflow зі збереженням стійкої історії та семантики
-повторних спроб. Звичайні activity можуть працювати на будь-якому сумісному
-worker, а [сесії worker](./features/worker-sessions.md) додають явну оренду,
-коли послідовності кроків activity потрібен той самий локальний ресурс worker.
-Якщо потрібне одноразове значення, безпечне для відтворення, без постановки
-activity в чергу, використовуйте [`sideEffect(...)`](./features/side-effects.md).
-Повний контракт наведено в [моделі виконання activity](./features/activity-execution-model.md).
-
-## Гарантії виконання {#execution-guarantees}
-
-Код workflow та activity має різну семантику повторного виконання:
-
-- **Код workflow відтворюється.** Повторна доставка завдання workflow відновлює стан зі стійкої історії та повторно виконує детермінований код. Відтворення не повторює зовнішні побічні ефекти.
-- **Activity — робота в черзі з виконанням щонайменше один раз.** Логічна activity може виконуватися повторно, доставлятися знову після завершення оренди чи спостерігатися повторно після втрати worker. Повторна доставка — звичайна умова розподіленої системи, а не помилка сама по собі.
-- **Ідентичність activity стійка.** `activity_execution_id` визначає одне логічне виконання activity між повторними спробами й доставками, а `activity_attempt_id` — окрему спробу. Використовуйте `activity_execution_id` як типовий ключ віддаленої ідемпотентності. Використовуйте `activity_attempt_id` лише тоді, коли системі отримувача потрібна кореляція окремих спроб.
-
-Повний контракт v2 наведено в [гарантіях виконання та ідемпотентності](./constraints/execution-guarantees.md), [моделі виконання activity](./features/activity-execution-model.md) та [збоях і відновленні](./failures-and-recovery.md).
-
-## Черги {#queues}
-
-Завдання черг — фонові процеси, які виконуються пізніше. Laravel підтримує черги через Amazon SQS, Redis чи реляційну базу даних. Workflow й activity є завданнями черг, але поводяться дещо по-різному. Workflow під час звичайної роботи надсилається кілька разів: він виконується, надсилає одну чи кілька activity та виходить до їх завершення. Activity — завдання черги з виконанням щонайменше один раз. Зазвичай достатньо однієї успішної спроби, але повторна спроба, завершення оренди чи втрата worker можуть спричинити повторну доставку того самого логічного виконання activity.
+Саме replay дає workflow змогу пережити перезапуски worker, розгортання та
+збої машин, не втрачаючи свого місця. Саме через нього код workflow має бути
+[детермінованим](./constraints/workflow-constraints.md): replay має робити ті
+самі виклики в тому самому порядку. Worker може зберігати стан запуску в
+пам'яті між task-ами як оптимізацію, яку називають
+[sticky execution](./features/sticky-execution.md), але холодний replay
+завжди дає той самий результат.
 
 ## Приклад {#example}
 
-```php
-use Workflow\V2\Workflow;
-use function Workflow\V2\{activity, all};
+Цей workflow резервує товар, а потім списує кошти з клієнта.
 
-class MyWorkflow extends Workflow
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct {
+	ID     string
+	Amount int64
+}
+
+var (
+	ProcessOrder = dw.Workflow[Order, string]("orders.process")
+	Reserve      = dw.Activity[Order, string]("orders.reserve")
+	Charge       = dw.Activity[Order, string]("orders.charge")
+)
+
+func processOrder(ctx workflow.Context, order Order) (string, error) {
+	if _, err := workflow.CallActivity(ctx, Reserve, order); err != nil {
+		return "", err
+	}
+	return workflow.CallActivity(ctx, Charge, order)
+}
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class OrderWorkflow
 {
-    public function handle(): array
+    #[Workflow('orders.process')]
+    public function run(WorkflowContext $context, string $orderId, int $amount): string
     {
-        return [
-            activity(TestActivity::class),
-            activity(TestOtherActivity::class),
-            all([
-                fn () => activity(TestParallelActivity::class),
-                fn () => activity(TestParallelOtherActivity::class),
-            ]),
-        ];
+        $context->activity('orders.reserve', [$orderId]);
+
+        return $context->activity('orders.charge', [$orderId, $amount]);
     }
 }
 ```
 
-## Діаграма послідовності {#sequence-diagram}
+</TabItem>
+<TabItem value="python" label="Python">
 
-Ця діаграма послідовності показує, як workflow проходить через послідовні та паралельні activity.
+```python
+from durable_workflow import workflow
 
-import ThemedImage from '@site/src/components/ThemedImage';
+
+@workflow.defn(name="orders.process")
+class OrderWorkflow:
+    def run(self, ctx, order_id, amount):
+        yield ctx.schedule_activity("orders.reserve", [order_id])
+        return (yield ctx.schedule_activity("orders.charge", [order_id, amount]))
+```
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.process", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        ctx.activity("orders.reserve", json!([order_id])).await?;
+        ctx.activity("orders.charge", input).await
+    });
+}
+```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="process-order.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const reserve = defineActivity<[orderId: string], string>('orders.reserve');
+const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge');
+
+export const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string, amount: number) => {
+  await ctx.activity(reserve, orderId);
+  return ctx.activity(charge, orderId, amount);
+});
+```
+
+</TabItem>
+</Tabs>
+
+## Послідовність {#sequence}
 
 <ThemedImage
-  lightSrc="https://mermaid.ink/img/pako:eNqdkkFrg0AQhf_KMmcTdGOi7iFg2muph4JQvCw6SaTrrl3XtGnIf--qmFakhXZPO2_e9waGuUCuCgQGDb62KHO8L_lB8yqTxL6aa1PmZc2lISnhDUmVftkL9TZvx137CRsT56Y8leY8t-xGy6M5ov7Zl3ijMeGaC4HiFy-dhM6BAUkX223MSGMsOijxwkopI7mqaoEGv5yDrrEW_EzwhNI032N2k5jdf2MSb5LTS_QmDWLizdJ7mf5tKDhw0GUBzOgWHahQV7wr4dJhGdjFVZgBs98C97wVJoNMXi1mV_ysVDWSWrWHI7A9F42t2rrgZryXmwVlgfpOtdIAo14fAewC78BWkbek_ioMgsgLvE0Yrh04dyYrRxENos3GX0V-GFwd-Oinuks_9N1wTV1KLeJS1yJYlEbph-Fq--O9fgJv_eFJ?type=png"
-  darkSrc="https://mermaid.ink/img/pako:eNqdkkFrg0AQhf-KzNmE7Gp0dw8B015LPRSE4mXRSSJR165r2jTkv3ejmDZICu2edr557w0Mc4JM5QgCWnzrsM7wsZBbLau0duxrpDZFVjSyNk7iyNZJlN5vSvU-bUeX9gu2JspMcSjMcSpZj5Jns0N9XxeTURhLLcsSy1-09CZ0ahgsyWy1ioTTGmsdSDSzKBFOpqqmRIPfyoFrbEp5dPCAtWl_xqxvYtb_jYnJTU6P6BUNMCaT9B7Tvw0FF7a6yEEY3aELFepKXko4XWwp2MVVmIKw31zqfQppfbYeu99XparRplW33YHYyLK1Vdfk0ozHcqUa6xz1g-pqAyLwWB8C4gQfIDxO5tT3WBhyEpKAsaULRxCUWMw5DXkQ-B73WXh24bOfu5j7zF-wJSWLgFPuUxa4gHlhlH4ajra_3fMXT1fgqg?type=png"
-  lightLink="https://mermaid.live/edit#pako:eNqdkkFrg0AQhf_KMmcTdGOi7iFg2muph4JQvCw6SaTrrl3XtGnIf--qmFakhXZPO2_e9waGuUCuCgQGDb62KHO8L_lB8yqTxL6aa1PmZc2lISnhDUmVftkL9TZvx137CRsT56Y8leY8t-xGy6M5ov7Zl3ijMeGaC4HiFy-dhM6BAUkX223MSGMsOijxwkopI7mqaoEGv5yDrrEW_EzwhNI032N2k5jdf2MSb5LTS_QmDWLizdJ7mf5tKDhw0GUBzOgWHahQV7wr4dJhGdjFVZgBs98C97wVJoNMXi1mV_ysVDWSWrWHI7A9F42t2rrgZryXmwVlgfpOtdIAo14fAewC78BWkbek_ioMgsgLvE0Yrh04dyYrRxENos3GX0V-GFwd-Oinuks_9N1wTV1KLeJS1yJYlEbph-Fq--O9fgJv_eFJ"
-  darkLink="https://mermaid.live/edit#pako:eNqdkkFrg0AQhf-KzNmE7Gp0dw8B015LPRSE4mXRSSJR165r2jTkv3ejmDZICu2edr557w0Mc4JM5QgCWnzrsM7wsZBbLau0duxrpDZFVjSyNk7iyNZJlN5vSvU-bUeX9gu2JspMcSjMcSpZj5Jns0N9XxeTURhLLcsSy1-09CZ0ahgsyWy1ioTTGmsdSDSzKBFOpqqmRIPfyoFrbEp5dPCAtWl_xqxvYtb_jYnJTU6P6BUNMCaT9B7Tvw0FF7a6yEEY3aELFepKXko4XWwp2MVVmIKw31zqfQppfbYeu99XparRplW33YHYyLK1Vdfk0ozHcqUa6xz1g-pqAyLwWB8C4gQfIDxO5tT3WBhyEpKAsaULRxCUWMw5DXkQ-B73WXh24bOfu5j7zF-wJSWLgFPuUxa4gHlhlH4ajra_3fMXT1fgqg"
-  alt="Діаграма послідовності workflow"
+  lightSrc="https://mermaid.ink/img/pako:eNqtk8FugzAMhl_FyrndA3CYhNh5Fw5ckKoscUvUkDDHaVdVffclpVRlTJM2jQuR_f32bwfOQnmNogAR8D2iU_hi5I5k3zpIzyCJjTKDdAwVyACVNeh4maxzskY6IC2TTU42nvZb649wTIfvqDJTpWJzMHyaUdX6-bkuIHCiwZNGCk8DeYUhjEC9TkRVXEW5x8boFVB06T0CzVhh8NbeIWAZ9g_6prhG4Gi4g84E9nSaqZXvB4uMyYnqUEeLGznZvbkiDHkHo6x8aHoHvzQti5-kU8fRUyKi5T8OtI2JnE316lNhny4MEkg4WJnceeAOweEHg44k3yyCktb-dg-qk7RbruF6KXNmdS_3b4MtbE6nzVSwdWIFokfqpdH54z9nZSvS7D22KdAKjVuZty1ad8mwjOzrk1MpyRSTbREHLXn6XW7hyydtwRxk?type=png"
+  darkSrc="https://mermaid.ink/img/pako:eNqtk8FugzAMhl_FyrndA3CYhNh5Fw5ckKoscUvUkDAnaVdVffc5pVRlTJM2jQuR_f32bwfOQnmNogAR8D2hU_hi5I5k3zrgZ5AUjTKDdBEqkAEqa9DFZbLOyRrpgLRMNjnZeNpvrT_CkQ_fUWWmShXNwcTTjKrWz891ASEyDZ40UngayCsMYQTqNRNVcRXlHhujV0DJ8XsEmrHC4K29QxBl2D_om-IagaOJHXQmRE-nmVr5frAYkZ2oDnWyuJGT3ZsrwpB3MMrKh6Z38EvTsvhJOnUcPTGRbPzjQNvE5GyqV8-FPV8YMEg4WMnuPMQOweFHBJ1IvlkEJa397R5UJ2m3XMP1UubM6l7u3wZb2JxOm6lg68QKRI_US6Pzx3_Oylbw7D22HGiFlrRvResumZQp-vrkFGciJfYs0qBlnP6VW_jyCQ5BGyE?type=png"
+  lightLink="https://mermaid.live/edit#pako:eNqtk8FugzAMhl_FyrndA3CYhNh5Fw5ckKoscUvUkDDHaVdVffclpVRlTJM2jQuR_f32bwfOQnmNogAR8D2iU_hi5I5k3zpIzyCJjTKDdAwVyACVNeh4maxzskY6IC2TTU42nvZb649wTIfvqDJTpWJzMHyaUdX6-bkuIHCiwZNGCk8DeYUhjEC9TkRVXEW5x8boFVB06T0CzVhh8NbeIWAZ9g_6prhG4Gi4g84E9nSaqZXvB4uMyYnqUEeLGznZvbkiDHkHo6x8aHoHvzQti5-kU8fRUyKi5T8OtI2JnE316lNhny4MEkg4WJnceeAOweEHg44k3yyCktb-dg-qk7RbruF6KXNmdS_3b4MtbE6nzVSwdWIFokfqpdH54z9nZSvS7D22KdAKjVuZty1ad8mwjOzrk1MpyRSTbREHLXn6XW7hyydtwRxk"
+  darkLink="https://mermaid.live/edit#pako:eNqtk8FugzAMhl_FyrndA3CYhNh5Fw5ckKoscUvUkDAnaVdVffc5pVRlTJM2jQuR_f32bwfOQnmNogAR8D2hU_hi5I5k3zrgZ5AUjTKDdBEqkAEqa9DFZbLOyRrpgLRMNjnZeNpvrT_CkQ_fUWWmShXNwcTTjKrWz891ASEyDZ40UngayCsMYQTqNRNVcRXlHhujV0DJ8XsEmrHC4K29QxBl2D_om-IagaOJHXQmRE-nmVr5frAYkZ2oDnWyuJGT3ZsrwpB3MMrKh6Z38EvTsvhJOnUcPTGRbPzjQNvE5GyqV8-FPV8YMEg4WMnuPMQOweFHBJ1IvlkEJa397R5UJ2m3XMP1UubM6l7u3wZb2JxOm6lg68QKRI_US6Pzx3_Oylbw7D22HGiFlrRvResumZQp-vrkFGciJfYs0qBlnP6VW_jyCQ5BGyE"
+  alt="Діаграма послідовності: клієнт запускає orders.process; worker workflow отримує workflow task і планує orders.reserve; worker activity виконує її; worker workflow виконує replay історії та планує orders.charge; після її завершення worker workflow знову виконує replay і завершує workflow."
 />
 
-1. Workflow починається з надсилання як завдання черги.
-2. Перша activity, `TestActivity`, надсилається як завдання черги. Потім завдання workflow виходить. Після завершення `TestActivity` зберігає результат у базі даних та повертає керування workflow, знову надсилаючи його.
-3. Workflow входить у цикл відтворення event sourcing. Він повертається до бази даних і читає потік подій для відновлення поточного стану. Це потрібно, бо workflow не є тривалим процесом. Він виходить, поки activity виконуються, та знову надсилається після їх завершення.
-4. Після відтворення потоку подій workflow переходить до наступної activity, `TestOtherActivity`, запускаючи її як завдання черги. Після завершення вона також зберігає результат у базі даних і повертає керування workflow, надсилаючи його як завдання черги.
-5. Workflow знову входить у цикл відтворення event sourcing та відновлює поточний стан із потоку подій.
-6. Далі workflow запускає дві паралельні activity, `TestParallelActivity` та `TestParallelOtherActivity`. Обидві надсилаються. Після завершення вони зберігають результати в базі даних та повертають керування workflow.
-7. Нарешті workflow востаннє входить у цикл відтворення event sourcing для відновлення поточного стану з потоку подій. Це завершує виконання workflow.
+1. Клієнт запускає `orders.process`. Server записує `WorkflowStarted`,
+   створює перший workflow task і повертає ідентифікатор workflow та
+   ідентифікатор запуску.
+2. Worker workflow опитує task queue й отримує task з історією запуску.
+   Функція workflow доходить до `orders.reserve`, на яку історія ще не
+   відповіла, тож worker завершує task командою `schedule_activity`. Server
+   записує `ActivityScheduled` і створює activity task.
+3. Worker activity опитує чергу, виконує `orders.reserve` і завершує task.
+   Server записує `ActivityCompleted` і створює workflow task.
+4. Worker workflow отримує task з повною історією та виконує replay функції
+   від початку. `orders.reserve` повертає свій записаний результат без
+   повторного виконання, і функція доходить до `orders.charge`. Worker
+   планує її, і worker activity виконує її, як і раніше.
+5. Останній workflow task виконує replay обох записаних результатів, функція
+   повертає значення, і worker завершує task командою `complete_workflow`.
+   Server записує `WorkflowCompleted`, і запуск закривається.
 
-## Детермінованість {#determinism}
+Той самий процес worker може опитувати як workflow task-и, так і activity
+task-и; на діаграмі вони показані окремо, бо Server може передати кожен task
+іншому worker.
 
-Оскільки історія відтворюється під час кожного пробудження, код workflow має створювати ті самі команди за тієї самої історії. Дивіться [обмеження](./constraints/overview.md) для правил написання та допоміжних засобів Durable Workflow (`Workflow::now()` у `Workflow\V2\Workflow`, `sideEffect()`, `getVersion()` тощо) для ситуацій, де код інакше був би недетермінованим.
+## Гарантії виконання {#execution-guarantees}
+
+- **Для коду workflow виконується replay.** Повторна доставка workflow task
+  відбудовує стан з історії й знову виконує детермінований код workflow.
+  Replay не повторює зовнішніх ефектів.
+- **Activity виконуються щонайменше один раз.** Повторна спроба, прострочена
+  оренда або втрачена відповідь можуть виконати ту саму логічну activity
+  більше одного разу.
+- **Ідентичність activity є durable.** `activity_execution_id` позначає одну
+  логічну activity в усіх повторних спробах, а `activity_attempt_id` — одну
+  спробу. Використовуйте `activity_execution_id` як типовий ключ
+  ідемпотентності для віддалених систем.
+
+Повний контракт описано в [Гарантіях виконання та ідемпотентності](./constraints/execution-guarantees.md),
+[Моделі виконання activity](./features/activity-execution-model.md) і
+[Збоях і відновленні](./failures-and-recovery.md).

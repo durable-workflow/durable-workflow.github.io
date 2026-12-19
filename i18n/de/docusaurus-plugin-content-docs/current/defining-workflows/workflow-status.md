@@ -1,93 +1,223 @@
 ---
 sidebar_position: 5
+title: Workflow-Status
+description: Die Laufstatus, Statusgruppen und Abschlussgründe, die der Durable Workflow Server aufzeichnet, und wie Sie mit jedem SDK den Status eines Laufs lesen und auf sein Ergebnis warten.
+tags:
+  - authoring
+  - visibility
+keywords:
+  - Workflow-Status
+  - Abschlussgrund
+  - Statusgruppe
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import ThemedImage from '@site/src/components/ThemedImage';
 
 # Workflow-Status {#workflow-status}
 
-:::caution Eingebettete Laravel-Bibliothek
-
-Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
-
-:::
-
-`running()` liest den geladenen Zustand der Referenz. Rufen Sie `refresh()`
-auf, bevor Sie einen Workflow beobachten, den ein anderer Queue-Worker
-ausführt. Verwenden Sie eine begrenzte Wartezeit mit Pausen zwischen den
-Lesezugriffen:
-
-```php
-$deadline = hrtime(true) + 20_000_000_000;
-do {
-    $workflow->refresh();
-    if (! $workflow->running()) {
-        break;
-    }
-    usleep(100_000);
-} while (hrtime(true) < $deadline);
-
-if ($workflow->running()) {
-    throw new RuntimeException('Workflow is still running; observation deadline expired.');
-}
-if (! $workflow->completed()) {
-    throw new RuntimeException('Workflow ended with status '.$workflow->status());
-}
-$result = $workflow->output();
-```
-
-Ein Beobachtungs-Timeout beendet das Warten dieses Aufrufers. Er bricht den
-Workflow nicht ab. Bewahren Sie die Workflow-ID auf, damit ein anderer
-Beobachter den aktuellen Zustand laden kann. Ein endgültiger Fehler, Abbruch
-oder eine Beendigung muss behandelt werden, bevor eine erfolgreiche Ausgabe
-gelesen wird.
-
-Eine Instanzreferenz aus `Workflow\V2\WorkflowStub::load($workflowId)` folgt
-beim Aktualisieren dem aktuellen Lauf, auch über `continueAsNew()` hinweg.
-Eine Referenz aus `loadRun()` oder `loadSelection()` beobachtet weiterhin den
-ausgewählten Lauf. Dessen Abschluss kann bedeuten, dass er in einem Nachfolger
-fortgesetzt wurde. Details zu Laufauswahl und Abschluss finden Sie unter
-[Workflow-API](./workflow-api.md).
+Der Server führt für jeden Lauf einen Status. Das Beschreiben eines Workflows
+liefert den Status seines aktuellen Laufs, und das Beschreiben eines Laufs
+anhand seiner Lauf-ID liefert den Status dieses Laufs.
 
 ## Statuswerte {#status-values}
 
-Die Methode `status()` gibt Statuswerte als Zeichenfolgen zurück:
+| Status | Bedeutung | Statusgruppe |
+| --- | --- | --- |
+| `pending` | Der Lauf hat einen Workflow-Task, der zur Übernahme durch einen Worker bereitsteht. | `running` |
+| `running` | Ein Workflow-Task ist an einen Worker verleast. | `running` |
+| `waiting` | Der Lauf ist durch einen dauerhaften Schritt blockiert, etwa eine Aktivität, einen Timer, ein Signal oder eine Bedingung. | `running` |
+| `completed` | Der Workflow hat ein Ergebnis zurückgegeben oder wurde als neuer Lauf fortgesetzt. | `completed` |
+| `failed` | Der Workflow ist fehlgeschlagen, oder ein Lauf- oder Ausführungs-Timeout hat ihn geschlossen. | `failed` |
+| `cancelled` | Ein angenommener Abbruchbefehl hat den Lauf geschlossen. | `failed` |
+| `terminated` | Ein angenommener Beendigungsbefehl hat den Lauf geschlossen. | `failed` |
 
-```text
-reserved
-pending
-running
-waiting
-cancelled
-terminated
-completed
-failed
-```
+`pending`, `running` und `waiting` sind offen; die anderen vier sind
+Endzustände. Ein Lauf in einem Endzustand wird nie wieder geöffnet. Die
+Describe-Antwort meldet außerdem `status_bucket` und `is_terminal`.
 
-- `reserved` bedeutet, dass eine Instanz-ID erstellt, aber der erste Startbefehl noch nicht angenommen wurde.
-- `pending` bedeutet, dass der Lauf existiert und Arbeit zur Übernahme bereitsteht.
-- `running` bedeutet, dass eine Workflow-Aufgabe aktiv an einen Worker verleast ist.
-- `waiting` bedeutet, dass der Lauf auf eine dauerhafte Fortsetzungsquelle wie eine Aktivität, einen Timer oder ein benanntes Signal wartet.
-- `cancelled` bedeutet, dass ein angenommener Abbruchbefehl auf Engine-Ebene den aktuellen Lauf geschlossen hat.
-- `terminated` bedeutet, dass ein angenommener Beendigungsbefehl auf Engine-Ebene den aktuellen Lauf zwangsweise geschlossen hat.
-- `completed`, `failed`, `cancelled` und `terminated` sind endgültige Laufzustände.
+Ein geschlossener Lauf hat zusätzlich einen `closed_reason`:
 
-Verwendet ein Lauf `continueAsNew()`, endet der alte Lauf mit
-`status = completed` und `closed_reason = continued`. Waterline führt ihn
-weiter in der Gruppe abgeschlossener Läufe, zeigt aber den genauen
-`closed_reason`, damit Betreiber die Fortsetzung der Instanz in einem neueren
-Lauf erkennen können.
+| `closed_reason` | Status |
+| --- | --- |
+| `completed` | `completed` |
+| `continued` | `completed`: Der Lauf wurde [als neuer Lauf fortgesetzt](/docs/features/continue-as-new), in einen neuen Lauf derselben Workflow-ID. |
+| `failed` | `failed` |
+| `timed_out` | `failed`: Ein [Lauf- oder Ausführungs-Timeout](/docs/features/timeouts) ist abgelaufen. |
+| `cancelled` | `cancelled` |
+| `terminated` | `terminated` |
 
-`running()` gibt für `pending`, `running` und `waiting` den Wert `true` zurück.
+Ein als neuer Lauf fortgesetzter Lauf ist `completed` mit dem Grund
+`continued`. Eine Auflistung zeigt ihn daher in der Gruppe der abgeschlossenen
+Läufe, während der Grund Betreibern mitteilt, dass der Workflow weitergerollt
+ist. Lesen Sie die Workflow-ID erneut, um den neuen Lauf zu erreichen.
 
 ## Zustandsautomat {#state-machine}
 
-Dies ist der Zustandsautomat für den Workflow-Status.
-
-import ThemedImage from '@site/src/components/ThemedImage';
-
 <ThemedImage
-  lightSrc="https://mermaid.ink/img/pako:eNqVkktPhDAUhf8KuUsDhFfp0IWbMe5MjC4mUVw0tjCN0JLS-iL8dztMdIIBM3bV23O-e3LTO8CzYhwI9IYafiVorWkbvCal9Nx5vHjyguDS2yn9UjXqbau5c7F757V9KY-mRXGG3XLJhKyXsZk4w66paE5h5zF3VsrVqJk4H0y1XcPNctpfmDRC2v9i64OtMzsqzOpgM_HMqHXm13eBD7UWDIjRlvvQct3SQwnDoWEJZs9bXgJxV8YrahtTQilHh3VUPijVfpNa2XoPpKJN7yrbsdPG_bxql831VllpgKTp1APIAO9AkgyFGEUZwnGO8jgrch8-gMQFDvNNmmO0KVK0yXEy-vA5xUZhGifOHOOoiHCBsyTzgTNhlL45bv20_OMXsXQLGg?type=png"
-  darkSrc="https://mermaid.ink/img/pako:eNqVkstugzAQRX8FzbICxMs4eNFNqu4qVe0iUksXVu0QK2AjY_eF-Pc6RG1EBFXqlcf3nrkaeXp4VYwDgc5Qw28ErTRtgreklJ47z1cvXhBcexul99tava81dy726Ly2K-XRNCtOsHsumZDVPDYRJ9gtFfUp7DLmwUq5GDURp4Oppq25mU_7C5NGSPtfbHmwZWZDhVkcbCJeGLXMnH0X-FBpwYAYbbkPDdcNPZTQHxqWYHa84SUQd2VU70vo5eCYlsonpZofTCtb7YBsad25yrbstG6_r9oFc71WVhogKR57AOnhA0iSoRCjKEM4zlEeZ0XuwyeQuMBhvkpzjFZFilY5TgYfvsbYKEzjxJljHBURLnCWZD5wJozSd8eVHzd_-AZPCQnb?type=png"
-  lightLink="https://mermaid.live/edit#pako:eNqVkktPhDAUhf8KuUsDhFfp0IWbMe5MjC4mUVw0tjCN0JLS-iL8dztMdIIBM3bV23O-e3LTO8CzYhwI9IYafiVorWkbvCal9Nx5vHjyguDS2yn9UjXqbau5c7F757V9KY-mRXGG3XLJhKyXsZk4w66paE5h5zF3VsrVqJk4H0y1XcPNctpfmDRC2v9i64OtMzsqzOpgM_HMqHXm13eBD7UWDIjRlvvQct3SQwnDoWEJZs9bXgJxV8YrahtTQilHh3VUPijVfpNa2XoPpKJN7yrbsdPG_bxql831VllpgGTx1APIAO9AkgyFGEUZwnGO8jgrch8-gMQFDvNNmmO0KVK0yXEy-vA5xUZhGifOHOOoiHCBsyTzgTNhlL45bv20_OMXsQ4LGQ"
-  darkLink="https://mermaid.live/edit#pako:eNqVkstugzAQRX8FzbICxMs4eNFNqu4qVe0iUksXVu0QK2AjY_eF-Pc6RG1EBFXqlcf3nrkaeXp4VYwDgc5Qw28ErTRtgreklJ47z1cvXhBcexul99tava81dy726Ly2K-XRNCtOsHsumZDVPDYRJ9gtFfUp7DLmwUq5GDURp4Oppq25mU_7C5NGSPtfbHmwZWZDhVkcbCJeGLXMnH0X-FBpwYAYbbkPDdcNPZTQHxqWYHa84SUQd2VU70vo5eCYlconpZofTCtb7YBsad25yrbstG6_r9oFc71WVhogGRp7AOnhA0iSoRCjKEM4zlEeZ0XuwyeQuMBhvkpzjFZFilY5TgYfvsbYKEzjxJljHBURLnCWZD5wJozSd8eVHzd_-AZOowna"
-  alt="Zustandsautomat für den Workflow-Status"
+  lightSrc="https://mermaid.ink/img/pako:eNpdksFShTAMRX8l06UjG5csXPkHLq2LSMOz80rKtOljnDf8u2lBUboh3HsPTVruZoiOTA8mCwq9eLwknLrbk2XQ1USwJs7E1gBmqBXcN7eut4d36LpnUNl5vhzGLjQzFWate0BYYrpSgkCYKYN8UlPGEBcQzNeD35nGL-il8TWvRhO0F9YPupLwI5C2SvNB78Tf1ja6xiBRjuFGecuv2-NnkjphXydPAjgMNAu5LdFmr5EhTnMg1fuj-0RSEmtTSW3WzYvOpwfGtJzoEX34h1ahgeInhWKR837IA4UGbeXJF0qTZ2wN_daWzSOYSV_Ru3rD7das0VOYyKpgjaMRSxBrLK81jEXi6xcPakoqpEqZ3fFb7PL6DS-PuMA?type=png"
+  darkSrc="https://mermaid.ink/img/pako:eNpdkrFSwzAMhl9F55GjC2MGJt6AETOIWC2-OnJOlpvjen13ZCcQqJco__9_sWTn6sYcyA3giqLSS8ST4HS4PHkGW10E7_JM7B1ggVbBdXXbent4h8PhGUwOkU-7sQndlMps9QAIS5YzCSTCQgX0k7pyTHkBxXLe-Y3p_IJRO9_yZnTBemH7YKiCH4msVZp3eiP-trbSLQZCJacLlTV_Wx8_k7QJhza5KOA40qwU1kSfvUXGPM2JTB_27oW0CltTYjbb5tXmswNjWu7oI8b0D21CBzVOBuWq9_shj5Q6tJZ3vpJMkbE39Ft7do_gJnvFGNoN91vzzk5hIm-CdwHl7J3nW0ti1fz6xaM5KpVMqXPY_4lNvn0D-s63fQ?type=png"
+  lightLink="https://mermaid.live/edit#pako:eNpdksFShTAMRX8l06UjG5csXPkHLq2LSMOz80rKtOljnDf8u2lBUboh3HsPTVruZoiOTA8mCwq9eLwknLrbk2XQ1USwJs7E1gBmqBXcN7eut4d36LpnUNl5vhzGLjQzFWate0BYYrpSgkCYKYN8UlPGEBcQzNeD35nGL-il8TWvRhO0F9YPupLwI5C2SvNB78Tf1ja6xiBRjuFGecuv2-NnkjphXydPAjgMNAu5LdFmr5EhTnMg1fuj-0RSEmtTSW3WzYvOpwfGtJzoEX34h1ahgeInhWKR837IA4UGbeXJF0qTZ2wN_daWzSOYSV_Ru3rD7das0VOYyKpgjaMRSxBrLK81jEXi6xcPakoqpEqZ3fFb7PL6DS-PuMA"
+  darkLink="https://mermaid.live/edit#pako:eNpdkrFSwzAMhl9F55GjC2MGJt6AETOIWC2-OnJOlpvjen13ZCcQqJco__9_sWTn6sYcyA3giqLSS8ST4HS4PHkGW10E7_JM7B1ggVbBdXXbent4h8PhGUwOkU-7sQndlMps9QAIS5YzCSTCQgX0k7pyTHkBxXLe-Y3p_IJRO9_yZnTBemH7YKiCH4msVZp3eiP-trbSLQZCJacLlTV_Wx8_k7QJhza5KOA40qwU1kSfvUXGPM2JTB_27oW0CltTYjbb5tXmswNjWu7oI8b0D21CBzVOBuWq9_shj5Q6tJZ3vpJMkbE39Ft7do_gJnvFGNoN91vzzk5hIm-CdwHl7J3nW0ti1fz6xaM5KpVMqXPY_4lNvn0D-s63fQ"
+  alt="Zustandsautomat eines Workflow-Laufs: Ein Start legt einen Lauf im Status pending an; ein Lauf in pending wird zu running, wenn ein Worker seinen Workflow-Task least, zu waiting, solange er auf einen dauerhaften Schritt wartet, und wieder zu pending, wenn der Schritt aufgelöst ist; ein offener Lauf wird als completed, failed, cancelled oder terminated geschlossen."
 />
+
+## Den Status eines Laufs lesen {#read-a-runs-status}
+
+Jedes Beispiel beschreibt den aktuellen Lauf von `order-1042` und wartet dann
+bis zu 20 Sekunden auf sein Ergebnis. Ein Beobachtungs-Timeout beendet nur das
+Warten des Aufrufers. Er bricht den Workflow nicht ab, und ein anderer Aufrufer
+kann ihn später mit derselben Workflow-ID erneut beschreiben.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+)
+
+func Observe(ctx context.Context, sdk *client.Client) (string, error) {
+	handle, err := client.SelectWorkflow[string](ctx, sdk, "order-1042")
+	if err != nil {
+		return "", err
+	}
+	description, err := handle.Describe(ctx)
+	if err != nil {
+		return "", err
+	}
+	if description.Status == dw.RunStatusCompleted && description.ClosedReason == dw.ClosedReasonContinued {
+		return "", fmt.Errorf("run %s continued as new", description.RunID)
+	}
+	wait, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	return handle.Result(wait)
+}
+```
+
+`client.SelectWorkflow` bindet das Handle an den aktuellen Lauf, und `Result`
+liest diesen Lauf. Für einen Lauf, der ohne Abschluss geschlossen wurde, gibt
+es einen Fehler zurück. Siehe
+[Einen Workflow mit dem Client starten](../polyglot/go.md#client).
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+
+use DurableWorkflow\Client;
+
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
+
+$handle = $client->workflowHandle('order-1042');
+$execution = $handle->describe();
+
+echo "{$execution->runId} {$execution->status} {$execution->statusBucket}\n";
+
+$result = $handle->result(timeoutSeconds: 20);
+```
+
+`WorkflowHandle` folgt nach Continue-as-new dem aktuellen Lauf. Seine Methoden
+`describeSelectedRun()` und `resultOfSelectedRun()` bleiben bei einem Lauf. Ein
+Lauf, der fehlgeschlagen ist, abgebrochen oder beendet wurde, wirft
+`WorkflowFailed`, `WorkflowCancelled` oder `WorkflowTerminated`.
+`WorkflowTimedOut` bedeutet, dass entweder der Lauf in einen Timeout gelaufen
+oder das Warten abgelaufen ist.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Client
+
+
+async def observe(client: Client):
+    handle = client.get_workflow_handle("order-1042")
+    execution = await handle.describe()
+    print(execution.run_id, execution.status)
+    return await handle.result(timeout=20.0)
+```
+
+`result()` löst für einen Lauf, der ohne Abschluss geschlossen wurde,
+`WorkflowFailed`, `WorkflowCancelled` oder `WorkflowTerminated` aus, für einen
+Lauf- oder Ausführungs-Timeout `WorkflowTimedOut` und `TimeoutError`, wenn das
+Warten abläuft. Siehe
+[Workflow-Operationen](../polyglot/python.md#workflow-operations).
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use std::time::Duration;
+
+use durable_workflow::{Client, Value, WorkflowResultOptions};
+
+pub async fn observe(client: &Client) -> durable_workflow::Result<Value> {
+    let handle = client.workflow_handle("order-1042", None);
+    let description = handle.describe().await?;
+    println!(
+        "{} {} terminal={}",
+        description.run_id.as_deref().unwrap_or_default(),
+        description.status.as_deref().unwrap_or("unknown"),
+        description.is_terminal(),
+    );
+
+    let mut options = WorkflowResultOptions::default();
+    options.timeout = Duration::from_secs(20);
+    handle.result(options).await
+}
+```
+
+`describe()` liest den aktuellen Lauf; `describe_selected_run()` liest den
+Lauf, den das Handle hält. Siehe
+[Abbrechen, beenden und Endergebnisse behandeln](../polyglot/rust.md#cancel-terminate-and-handle-terminal-outcomes).
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="observe.ts"
+import { Client } from '@durable-workflow/sdk/client';
+
+export async function observe(client: Client): Promise<unknown> {
+  const handle = client.handle('order-1042');
+  const description = await handle.describe();
+  console.log(description.runId, description.status, description.closedReason, description.isTerminal);
+  return handle.result({ signal: AbortSignal.timeout(20_000) });
+}
+```
+
+`handle.result()` folgt Continue-as-new bis zum letzten Lauf, sofern nicht
+`followContinueAsNew: false` gesetzt ist, und wirft `WorkflowFailedError` oder
+`WorkflowClosedError`, wenn der Lauf nicht abgeschlossen wurde.
+Siehe [Einen Workflow mit dem Client starten](../polyglot/typescript.md#client).
+
+</TabItem>
+</Tabs>
+
+## Läufe nach Status auflisten {#list-runs-by-status}
+
+`GET /api/workflows` listet die Läufe in einem Namespace auf. Sein Filter
+`status` nimmt eine Gruppe, `running`, `completed` oder `failed`, oder genau
+`cancelled` oder `terminated` entgegen. Die
+[Visibility-Abfragesprache](../polyglot/visibility-query-language.md) filtert
+nach Status, Typ, Zeit und Suchattributen.
+
+| SDK | Workflows auflisten |
+| --- | --- |
+| Go | `sdk.ListWorkflows` für eine Seite, `sdk.Workflows` für alle Seiten; siehe [Workflows auflisten](../polyglot/go.md#list-workflows) |
+| PHP | `Client::listWorkflows()` für eine Seite, `Client::iterateWorkflows()` für alle Seiten; siehe [Seiten der Workflow-Liste und der Historie](../polyglot/php.md#workflow-list-and-history-pages) |
+| Python | `client.list_workflows()` für eine Seite, `client.iter_workflows()` für alle Seiten; siehe [Seiten der Workflow-Liste und der Historie](../polyglot/python.md#workflow-list-and-history-pages) |
+| Rust | `Client::list_workflows` für eine Seite, `Client::iter_workflows` für alle Seiten; siehe [Workflow-Listen und vollständige Laufhistorie](../polyglot/rust.md#workflow-lists-and-history) |
+| TypeScript | Nicht vorhanden; verwenden Sie die HTTP-Route oder ein anderes SDK. Siehe [Was das SDK nicht bereitstellt](../polyglot/typescript.md#not-provided). |

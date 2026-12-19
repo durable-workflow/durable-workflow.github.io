@@ -1,113 +1,260 @@
 ---
 sidebar_position: 6
+title: Identifiant de workflow
+description: Comment le Durable Workflow Server identifie une instance de workflow et chacune de ses exécutions, les règles applicables aux identifiants de workflow fournis par l’appelant, et comment lire ces identifiants dans le code de workflow et d’activité.
+tags:
+  - authoring
+  - workflow-start
+keywords:
+  - identifiant de workflow
+  - identifiant d’exécution
+  - identifiant d’instance de workflow
 ---
 
-# Identifiant du workflow {#workflow-id}
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-:::caution Bibliothèque Laravel embarquée
+# Identifiant de workflow {#workflow-id}
 
-Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+## Identifiants d’instance et identifiants d’exécution {#instance-ids-and-run-ids}
 
-:::
+Le Server identifie un workflow avec deux identifiants dont la durée de vie
+diffère :
 
-## Identifiants d’instance et d’exécution {#instance-ids-and-run-ids}
+- L’**identifiant de workflow**, aussi appelé identifiant d’instance, est la
+  référence publique stable. L’appelant le fournit au démarrage, ou le Server
+  le génère, et il ne change jamais pendant toute la vie du workflow, y compris
+  à travers continue-as-new.
+- L’**identifiant d’exécution** (run ID) identifie une exécution de ce
+  workflow. Le Server en attribue un nouveau chaque fois qu’il crée une
+  exécution : au premier démarrage, puis chaque fois que le workflow continue
+  sous une nouvelle exécution (continue-as-new).
 
-Un workflow durable possède deux identifiants dont les cycles de vie diffèrent :
-
-- L’**identifiant d’instance** (`id()`, `workflowId()`) est la référence publique stable du workflow. Il est généré au premier démarrage du workflow, ou fourni par l’appelant, et ne change jamais pendant sa durée de vie, y compris dans les chaînes de continuation avec une nouvelle exécution.
-- L’**identifiant d’exécution** (`runId()`) désigne une génération d’exécution précise de ce workflow. Un nouvel identifiant est attribué à chaque création d’exécution, lors du premier démarrage et de chaque continuation avec une nouvelle exécution.
-
-Utilisez l’identifiant d’instance comme référence publique pour les appels. L’identifiant d’exécution désigne une génération précise pour l’inspection, le débogage ou l’audit. Les appelants du plan de contrôle ne doivent pas le suivre à long terme.
-
-```php
-use Workflow\V2\WorkflowStub;
-
-$workflow = WorkflowStub::make(MyWorkflow::class);
-
-$id = $workflow->id();
-
-$workflow->start();
-
-$runId = $workflow->runId();
-```
-
-Utilisez l’identifiant d’instance pour une référence publique stable au workflow. Utilisez l’identifiant d’exécution pour inspecter une exécution précise.
+Considérez l’identifiant de workflow comme la référence que conservent les
+appelants. Considérez un identifiant d’exécution comme un pointeur vers une
+exécution, utile pour l’inspection, le débogage et l’audit.
 
 ## Cycle de vie de l’identifiant d’exécution {#run-id-lifecycle}
 
-Un identifiant d’exécution désigne une génération d’exécution. Chaque génération d’un workflow v2 possède le sien, et un même identifiant d’instance peut couvrir de nombreuses générations au fil du temps :
+Un même identifiant de workflow peut couvrir de nombreuses exécutions au fil
+du temps :
 
-- Un premier appel à `start()` crée la première exécution et son identifiant.
-- `continueAsNew(...)` clôture l’exécution courante avec `completed` / `continued` et démarre une nouvelle exécution, dotée d’un nouvel identifiant, sous le même identifiant d’instance. Consultez la [continuation avec une nouvelle exécution](/docs/features/continue-as-new).
+- Un démarrage crée la première exécution et son identifiant d’exécution.
+- [Continue-as-new](/docs/features/continue-as-new) ferme l’exécution en cours
+  avec le statut `completed` et la raison de fermeture `continued`, et démarre
+  une nouvelle exécution avec un nouvel identifiant d’exécution sous le même
+  identifiant de workflow.
 
-Comme l’identifiant d’exécution appartient à une génération précise, les appelants qui souhaitent un comportement durable à travers ces transitions doivent résoudre la cible par identifiant d’instance :
+Les requêtes résolvent un identifiant de workflow vers son exécution en cours.
+Les signaux, requêtes de lecture, mises à jour, annulations et terminaisons
+envoyés à un identifiant de workflow atteignent l’exécution la plus récente ;
+les appelants n’ont donc pas besoin de suivre les identifiants d’exécution à
+travers continue-as-new. Les signaux, les mises à jour, l’annulation et la
+terminaison ont aussi une forme ciblant une exécution,
+`/api/workflows/{workflowId}/runs/{runId}/...`, que le Server refuse quand
+cette exécution n’est plus l’exécution en cours. Utilisez-la, ou les méthodes
+d’exécution sélectionnée d’un SDK, quand une commande ne doit pas atteindre une
+exécution ultérieure. L’historique, l’export d’historique et la route describe
+acceptent un identifiant d’exécution explicite pour inspecter une exécution
+isolément.
 
-- Les signaux, requêtes de lecture, mises à jour et commandes d’opérateur ciblent toujours l’exécution durable la plus récente de l’instance. Les appelants n’ont pas besoin de suivre les identifiants d’exécution lors des continuations avec une nouvelle exécution.
-- Les outils qui ciblent une génération précise, comme la vue de détail d’exécution de Waterline, un export d’historique ou un débogueur de relecture, acceptent un identifiant d’exécution explicite afin d’inspecter une exécution isolément.
-
-L’identifiant d’exécution est exposé par `runId()` dans le code des workflows et des activités, et par les champs `workflow_run_id` / `run_id` dans l’historique, les projections et les exports. Il correspond toujours à la génération à laquelle appartient l’événement ou la ligne. Un identifiant enregistré dans un ancien événement d’historique ne correspond donc pas nécessairement à l’identifiant d’exécution courant de la même instance.
+L’identifiant d’exécution d’un événement d’historique, d’une ligne de liste ou
+d’un export appartient toujours à l’exécution qui possède cet enregistrement.
+Ne vous attendez pas à ce que l’identifiant d’exécution de l’historique d’une
+exécution plus ancienne corresponde à l’identifiant d’exécution en cours du
+workflow.
 
 ## Identifiants d’instance définis par l’utilisateur {#user-defined-instance-ids}
 
-Au démarrage d’un workflow, vous pouvez préciser son identifiant. Les identifiants définis par l’utilisateur doivent être des chaînes compatibles avec les URL, de 191 caractères maximum, composées uniquement de lettres, chiffres, `.`, `_`, `-` et `:`.
+Un identifiant de workflow compte de 1 à 128 caractères et n’utilise que des
+lettres ASCII, des chiffres, `.`, `_`, `-` et `:`. Il ne peut pas valoir `.` ni
+`..`, de sorte qu’il reste toujours un seul segment de chemin d’URL. Le Server
+refuse tout autre identifiant avec `422` avant de créer quoi que ce soit.
 
-```php
-$workflow = WorkflowStub::make(MyWorkflow::class, 'order-123');
-```
-
-Vous pouvez ensuite charger le workflow à l’aide de cet identifiant personnalisé.
-
-```php
-$workflow = WorkflowStub::load('order-123');
-```
+Chaque client SDK prend l’identifiant de workflow comme option de démarrage
+obligatoire ; consultez [Démarrer des workflows](./starting-workflows.md). Un
+appelant HTTP direct peut omettre `workflow_id` ; le Server en génère alors un
+et le renvoie dans la réponse de démarrage.
 
 ### Choisir un identifiant fourni par l’appelant {#choosing-a-caller-supplied-id}
 
-Choisissez un identifiant qui désigne toujours la même opération métier.
-Réutilisez-le lors d’une nouvelle tentative du même démarrage. Générez-en un
-nouveau pour une opération différente. Ajoutez un préfixe indiquant le type de
-workflow et, si nécessaire, une référence opaque au locataire pour éviter les
-collisions entre applications partageant le même stockage. Par exemple,
+Choisissez un identifiant qui désigne une opération métier. Relancer le même
+démarrage doit réutiliser cet identifiant ; une opération différente reçoit un
+nouvel identifiant. Ajoutez un préfixe de type de workflow et, si nécessaire,
+une référence opaque au locataire pour éviter les collisions entre
+applications qui partagent un Server. Par exemple,
 `order:tenant-7f2:01J9Z6K6Z2EPV5G0C3R8F4M9AN` combine ces préfixes avec un
-identifiant résistant aux collisions. Un préfixe de locataire est une convention
-de nommage, sans constituer une frontière d’autorisation. Configurez séparément
-l’isolation des espaces de noms.
+identifiant résistant aux collisions.
 
-L’identifiant ne remplace pas la politique de démarrage en double.
-Par défaut, un démarrage en double est refusé. `ReturnExistingActive` peut
-retourner le workflow actif existant sans démarrer une autre exécution ni
-remplacer ses arguments initiaux. L’identifiant d’une instance terminée reste
-réservé. Changer le type de workflow ne le rend pas de nouveau disponible.
+Les identifiants de workflow sont uniques sur l’ensemble du Server, et non par
+espace de noms : un démarrage avec un identifiant déjà utilisé dans un autre
+espace de noms est refusé avec `workflow_id_reserved_in_namespace`. Un préfixe
+de locataire est une convention de nommage, pas une frontière d’autorisation ;
+configurez séparément l’[isolation des espaces de noms](../polyglot/namespace-auth-workers.md).
+
+L’identifiant ne prend pas le pas sur la
+[politique de doublon](./starting-workflows.md#duplicate-policy). La politique
+par défaut, `fail`, refuse un second démarrage. `use-existing` renvoie
+l’exécution ouverte sans en démarrer une autre ni remplacer ses arguments. Un
+identifiant dont l’exécution est fermée reste réservé sous les deux
+politiques, et démarrer un type de workflow différent ne le libère pas.
 
 ### Les identifiants sont des métadonnées visibles {#ids-are-visible-metadata}
 
-Les identifiants d’instance apparaissent en clair dans Waterline, les URL, les
-sorties CLI, les journaux, les exports d’historique et la base de données.
-L’encodage Avro ne chiffre pas les données utiles et ne protège pas ces
-identifiants. Les paquets publiés ne proposent aucun hook pris en charge pour
-le chiffrement des données utiles côté client.
-[L’issue partagée #217](https://github.com/durable-workflow/.github/issues/217)
-suit cette fonctionnalité. Utilisez des références opaques plutôt que des adresses e-mail,
-des noms, des jetons d’accès ou d’autres données personnelles ou secrètes.
-Conservez les détails métier sensibles dans les champs de données utiles
-protégés par la politique de traitement des données de votre application.
-Un identifiant impossible à deviner ne remplace pas l’autorisation.
+Les identifiants de workflow apparaissent en clair dans Waterline, les URL, la
+sortie de la CLI, les journaux, les exports d’historique et la base de données.
+L’encodage Avro ne les masque pas, et la
+[protection des charges utiles](../polyglot/payload-protection.md) scelle les
+valeurs métier, pas les identifiants. Utilisez des références opaques plutôt
+que des adresses e-mail, des noms, des jetons d’accès ou d’autres données
+personnelles ou secrètes. Un identifiant impossible à deviner ne remplace pas
+une autorisation.
 
-## Accéder aux identifiants dans les activités et les workflows {#accessing-ids-inside-activities-and-workflows}
+## Lire les identifiants dans le code de workflow et d’activité {#read-the-ids}
 
-Dans une activité :
+Le code de workflow lit les identifiants de l’exécution qu’il exécute ; ils
+restent identiques pendant la relecture. Le code d’activité lit les
+identifiants de l’exécution qui l’a planifiée.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+Le SDK Go n’expose aucun des deux identifiants au code de workflow. Une
+activité lit l’identifiant de l’exécution qui l’a planifiée depuis
+`worker.ActivityInfoFromContext`, mais pas l’identifiant de workflow.
+Quand le code a besoin de l’identifiant de workflow, transmettez-le dans
+l’entrée au démarrage du workflow.
+
+```go
+package orders
+
+import (
+	"context"
+
+	"go.durable-workflow.com/sdk/worker"
+)
+
+type Receipt struct {
+	OrderID string
+}
+
+func recordReceipt(ctx context.Context, input Receipt) (string, error) {
+	info, ok := worker.ActivityInfoFromContext(ctx)
+	if !ok {
+		return "", nil
+	}
+	return info.RunID + ":" + input.OrderID, nil
+}
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Activity;
+<?php
 
-class MyActivity extends Activity
+use DurableWorkflow\Attribute\Activity;
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\ActivityContext;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class ReceiptWorkflow
 {
-    public function handle(): void
+    #[Workflow('orders.receipt')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        $id = $this->workflowId();
-        $runId = $this->runId();
+        return $context->activity('orders.record-receipt', [
+            $orderId,
+            $context->workflowId,
+            $context->runId,
+        ]);
+    }
+}
+
+final class ReceiptActivities
+{
+    #[Activity('orders.record-receipt')]
+    public function record(ActivityContext $context, string $orderId, string $workflowId, string $runId): string
+    {
+        // $context->workflowId and $context->runId name the run that scheduled this activity.
+        return "{$context->runId}:{$orderId}";
     }
 }
 ```
 
-Dans un workflow, `$this->workflowId()` retourne l’identifiant d’instance et `$this->runId()` retourne l’identifiant de l’exécution sélectionnée pour l’exécution en cours.
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import activity, workflow
+
+
+@workflow.defn(name="orders.receipt")
+class ReceiptWorkflow:
+    def run(self, ctx, order_id):
+        identity = {"workflow_id": ctx.workflow_id, "run_id": ctx.run_id}
+        return (yield ctx.schedule_activity("orders.record-receipt", [order_id, identity]))
+
+
+@activity.defn(name="orders.record-receipt")
+async def record_receipt(order_id: str, identity: dict) -> str:
+    info = activity.context().info
+    return f"{info.run_id}:{order_id}"
+```
+
+Consultez [Identité du workflow en cours](../polyglot/python.md#workflow-identity).
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.receipt", |ctx, input| async move {
+        let identity = ctx.workflow_identity()?;
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        ctx.activity(
+            "orders.record-receipt",
+            json!([order_id, identity.workflow_id, identity.run_id]),
+        )
+        .await
+    });
+
+    worker.register_activity("orders.record-receipt", |ctx, arguments| async move {
+        let order_id = arguments.get(0).and_then(|value| value.as_str()).unwrap_or_default();
+        Ok(json!(format!("{}:{order_id}", ctx.run_id().unwrap_or_default())))
+    });
+}
+```
+
+`workflow_identity()` renvoie des champs optionnels `workflow_id` et `run_id`.
+Dans une activité, `ctx.workflow_id()` et `ctx.run_id()` renvoient `None`
+quand un Server plus ancien les a omis.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+Le SDK TypeScript n’expose aucun des deux identifiants au code de workflow. Une
+activité lit les deux depuis `ctx.info`. Quand le code de workflow a besoin de
+l’identifiant de workflow, transmettez-le comme argument au démarrage du
+workflow.
+
+```ts title="receipt.ts"
+import { implementActivity } from '@durable-workflow/sdk/worker';
+import { defineActivity } from '@durable-workflow/sdk/workflow';
+
+export const recordReceipt = defineActivity<[orderId: string], string>('orders.record-receipt');
+
+export const recordReceiptActivity = implementActivity(recordReceipt, (ctx, orderId) => {
+  return `${ctx.info.workflowId ?? 'unknown'}/${ctx.info.runId ?? 'unknown'}:${orderId}`;
+});
+```
+
+</TabItem>
+</Tabs>
+
+Depuis un client, un démarrage renvoie une référence (handle) qui contient les
+deux identifiants, et chaque SDK peut construire une référence pour un
+identifiant de workflow existant ; consultez
+[Statut du workflow](./workflow-status.md#read-a-runs-status).

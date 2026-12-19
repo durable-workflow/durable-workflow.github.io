@@ -1,50 +1,79 @@
 ---
 sidebar_position: 3
-title: Restrições das atividades
-description: Torne os efeitos externos seguros para novas tentativas, expiração de leases e reentrega.
+description: Por que o código de atividade precisa ser seguro para repetir, com quais identificadores deduplicar efeitos externos e o que não presumir sobre as tentativas de atividade.
 ---
 
-# Restrições das atividades {#activity-constraints}
+# Restrições de atividade {#activity-constraints}
 
-:::caution Biblioteca integrada ao Laravel
+As atividades são onde um workflow atravessa a fronteira durável rumo a IO e
+efeitos colaterais. Elas não passam por replay como o código de workflow. O
+Server as executa **pelo menos uma vez**: retentativas, expiração de lease e
+respostas perdidas podem executar a mesma atividade lógica mais de uma vez.
 
-Os conceitos desta página valem para todos os SDKs. Os exemplos usam a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+Esse é o comportamento normal, não um caminho de erro. Se uma atividade cria
+uma cobrança, envia um e-mail, grava em outro sistema ou altera um recurso
+externo, a operação precisa ser segura para repetir.
 
-:::
+## O que isso significa na prática {#what-this-means-in-practice}
 
-As atividades atravessam a fronteira durável para realizar operações de entrada e saída e efeitos externos. Elas não passam por replay como o código do workflow. São **executadas pelo menos uma vez**, o que significa que novas tentativas, expiração de leases e reentrega podem fazer com que o mesmo trabalho lógico seja observado mais de uma vez.
+- Cada atividade lógica tem um `activity_execution_id`, o mesmo em todas as
+  suas retentativas.
+- Cada tentativa também recebe seu próprio `activity_attempt_id` e um número
+  de tentativa.
+- Um worker pode concluir o trabalho externo, perder seu lease e reportar
+  com atraso. O Server recusa o relato atrasado porque outra tentativa já
+  detém a atividade, mas o efeito remoto pode ter acontecido mesmo assim.
+- O código de atividade pode usar IO, o relógio, aleatoriedade e estado
+  mutável do processo. O código de workflow, não. Mantenha essa fronteira
+  clara.
 
-Esse comportamento faz parte do contrato. Se uma atividade faz uma cobrança, envia um e-mail, grava em outro sistema ou modifica um recurso externo, a operação precisa ser segura para repetição.
+## Padrões de idempotência preferidos {#preferred-idempotency-patterns}
 
-## Na prática {#what-this-means-in-practice}
+Muitas APIs externas aceitam um `Idempotency-Key`. Passe a identidade
+durável da atividade quando o serviço remoto oferecer suporte a isso:
 
-- O identificador padrão para garantir a idempotência de uma execução lógica de atividade é `activity_execution_id`.
-- Cada tentativa também recebe seu próprio `activity_attempt_id`.
-- Um worker pode concluir uma operação externa, perder seu lease e enviar o resultado depois. O mecanismo pode rejeitar esse relato tardio porque outro worker já venceu a disputa pelo resultado durável, mas o efeito externo pode ter ocorrido.
-- O código da atividade pode realizar operações de entrada e saída, consultar o relógio do sistema e usar estado mutável do processo. O código do workflow não pode. Mantenha essa fronteira clara.
+- Use o ID de execução da atividade quando o sistema remoto deve tratar as
+  retentativas como a mesma requisição lógica.
+- Use o ID da tentativa apenas quando o sistema remoto precisar distinguir
+  tentativas separadas do mesmo trabalho lógico.
 
-## Padrões de idempotência recomendados {#preferred-idempotency-patterns}
+Todo SDK entrega esses valores ao código de atividade; consulte
+[Identidade da atividade em cada SDK](./execution-guarantees.md#service-activity-identity).
 
-Muitas APIs externas aceitam um `Idempotency-Key`. Quando o serviço remoto oferecer esse recurso, use a identidade lógica da atividade fornecida pelo runtime.
+Outros bons padrões:
 
-- Prefira `activity_execution_id` quando o sistema remoto deve tratar novas tentativas como a mesma solicitação lógica.
-- Use `activity_attempt_id` apenas quando o sistema remoto precisa distinguir as tentativas de um mesmo trabalho lógico.
+- Grave em um recurso externo nomeado pelo workflow ou por uma chave
+  natural.
+- Use upserts ou tabelas de deduplicação com chave em um identificador
+  durável.
+- Torne a operação naturalmente idempotente, para que a segunda chamada não
+  mude nada.
 
-Outros padrões úteis:
+Muitas operações são naturalmente idempotentes. Codificar um vídeo duas
+vezes ainda produz o mesmo vídeo. Excluir o mesmo arquivo duas vezes não faz
+nada na segunda vez.
 
-- Grave em um recurso externo com nome determinístico ou chave natural.
-- Use upserts ou tabelas de deduplicação com um identificador durável como chave.
-- Torne a operação naturalmente idempotente, para que a segunda chamada não faça nenhuma alteração.
-
-Muitas operações já são naturalmente idempotentes. Codificar o mesmo vídeo duas vezes ainda produz o mesmo vídeo. Excluir o mesmo arquivo duas vezes não faz nada na segunda chamada.
-
-Algumas operações não são naturalmente idempotentes, mas a duplicação ainda pode ser a falha menos prejudicial. Se você não sabe se um e-mail saiu do provedor, enviar uma cópia pode ser preferível a perder a notificação silenciosamente. Faça essa escolha de forma consciente.
+Algumas operações não são idempotentes, mas uma duplicata ainda pode ser a
+falha mais segura. Se você não consegue saber se um e-mail saiu do provedor,
+um e-mail duplicado pode ser melhor do que descartar a notificação em
+silêncio. Faça essa escolha de forma deliberada.
 
 ## O que não presumir {#what-not-to-assume}
 
-- Não presuma que uma tentativa de atividade só executa em um worker.
-- Não presuma que uma nova tentativa significa que o efeito externo anterior falhou.
-- Não presuma que um relato tardio de conclusão significa que a atividade nunca executou.
-- Não mova efeitos externos para o código do workflow para evitar novas tentativas. Isso transforma um problema de idempotência em uma falha de determinismo.
+- Não presuma que uma atividade só roda em um único worker.
+- Não presuma que uma retentativa significa que o efeito externo anterior
+  falhou.
+- Não presuma que uma conclusão atrasada recusada significa que a atividade
+  nunca rodou.
+- Não mova efeitos colaterais para o código de workflow para evitar
+  retentativas; isso só transforma um problema de idempotência em um bug de
+  determinismo.
 
-Veja [Garantias de execução e idempotência](./execution-guarantees.md) para o contrato completo e [Falhas e recuperação](../failures-and-recovery.md) para o modelo de recuperação disponível ao operador.
+Limite cada tentativa com um timeout start-to-close e envie heartbeats em
+tentativas longas para que o Server perceba mais cedo um worker perdido;
+consulte [Opções de atividade entre SDKs](../polyglot/activity-options.md) e
+[Heartbeats](../features/heartbeats.md).
+
+Consulte [Garantias de execução e idempotência](./execution-guarantees.md)
+para o contrato completo e [Falhas e recuperação](../failures-and-recovery.md)
+para saber como o Server faz retentativas e se recupera.

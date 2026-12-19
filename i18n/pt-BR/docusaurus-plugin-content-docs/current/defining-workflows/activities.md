@@ -1,140 +1,284 @@
 ---
 sidebar_position: 2
 title: Atividades
-description: Defina classes de atividade para efeitos externos não determinísticos, novas tentativas, roteamento e opções por chamada.
+description: Defina atividades para efeitos colaterais, chame-as a partir do código de workflow com retentativas, timeouts e roteamento por fila de tarefas, e use sua identidade durável para idempotência.
 tags:
   - authoring
   - activities
   - retries
 keywords:
-  - classe de atividade do durable workflow
+  - atividade de durable workflow
   - opções de atividade
-  - efeitos externos não determinísticos
+  - ID de execução de atividade
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Atividades {#activities}
 
-:::caution Biblioteca integrada ao Laravel
-
-Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
-
-:::
-
-Uma atividade é uma unidade de trabalho que realiza uma tarefa ou operação específica (por exemplo, fazer uma requisição à API, processar dados ou enviar um e-mail) e pode ser executada por um workflow.
+Uma atividade é uma unidade de trabalho com efeitos colaterais, como uma
+requisição a uma API, uma escrita em banco de dados ou um e-mail. As
+atividades rodam nos seus workers, como os workflows, mas não passam por
+replay. O Server as agenda, faz as retentativas, impõe seus prazos e
+registra seu resultado no histórico do workflow.
 
 :::note Contrato de execução durável
-Atividades comuns da v2 executam como tarefas duráveis em fila. Atividades locais
-são uma primitiva explícita no mesmo processo para trabalhos curtos de atividade
-que ainda registram histórico durável de atividade. Sessões de worker estão
-disponíveis quando várias etapas de atividades duráveis precisam de um lease de
-worker. A execução sticky é uma otimização de replay suportada, não um contrato
-de correção. Consulte [Modelo de execução de atividades](/docs/features/activity-execution-model),
-[Atividades locais](/docs/features/local-activities), [Sessões de worker](/docs/features/worker-sessions)
-e [Execução sticky](/docs/features/sticky-execution) para os contratos
-exatos.
+Uma atividade comum é uma tarefa em uma fila de tarefas que qualquer worker
+que registre seu tipo pode reivindicar. [Atividades locais](/docs/features/local-activities)
+executam uma atividade curta dentro do worker de workflow durante a tarefa de
+workflow e ainda registram histórico de atividade. [Sessões de worker](/docs/features/worker-sessions)
+mantêm várias chamadas de atividade em um único worker. A [execução sticky](/docs/features/sticky-execution)
+é uma otimização de replay, não um contrato de corretude. Consulte o
+[modelo de execução de atividades](/docs/features/activity-execution-model)
+para os contratos exatos.
 :::
 
-Você pode usar o comando Artisan `make:activity` para criar uma atividade:
+## O que o Server registra {#what-the-server-records}
 
-```php
-php artisan make:activity MyActivity --v2
+Quando o código de workflow chama uma atividade, o worker devolve um comando
+`schedule_activity`. O Server então:
+
+- registra um evento `ActivityScheduled` e cria uma **execução de atividade**
+  com um `activity_execution_id` estável;
+- coloca uma tarefa de atividade na `queue` do comando, ou na fila de tarefas
+  do workflow quando a chamada não indica nenhuma;
+- cria uma **tentativa**, com seu próprio `activity_attempt_id`, cada vez que
+  um worker reivindica a tarefa, e concede o lease da tentativa a esse
+  worker;
+- registra a política de retentativa e os timeouts junto com o comando, faz
+  a retentativa de uma tentativa que falhou segundo essa política registrada
+  e falha uma tentativa cujo prazo expira;
+- registra `ActivityCompleted` ou `ActivityFailed` uma única vez e acorda o
+  workflow com uma nova tarefa de workflow.
+
+No Native Server 3.35.0 e posteriores, uma atividade que não define nenhum
+dos timeouts start-to-close, schedule-to-close e de heartbeat recebe um
+[prazo padrão de uma hora](../polyglot/activity-options.md#default-remote-activity-deadline).
+O Server recusa uma conclusão atrasada de um worker cujo lease ele já
+concedeu a outra tentativa.
+
+## Defina e chame uma atividade {#define-and-call}
+
+Cada exemplo define `orders.charge` e a chama a partir de um workflow na fila
+`payments`, com cinco tentativas, intervalos de retentativa de 1, 2, 4 e 8
+segundos e um limite de 30 segundos para cada tentativa.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	"context"
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type ChargeInput struct {
+	OrderID string
+	Amount  int64
+}
+
+var Charge = dw.Activity[ChargeInput, string]("orders.charge")
+
+func charge(ctx context.Context, input ChargeInput) (string, error) {
+	worker.ActivityLogger(ctx).Info("charging", "order", input.OrderID)
+	return "receipt-" + input.OrderID, nil
+}
+
+func chargeOrder(ctx workflow.Context, input ChargeInput) (string, error) {
+	return workflow.CallActivityWithOptions(ctx, Charge, input, workflow.ActivityOptions{
+		TaskQueue:           "payments",
+		StartToCloseTimeout: 30 * time.Second,
+		RetryPolicy: &workflow.ActivityRetryPolicy{
+			MaxAttempts: 5,
+			Backoff:     []time.Duration{1 * time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second},
+		},
+	})
+}
 ```
 
-Ela é definida estendendo a classe `Activity` e implementando o método `handle()`.
+Registre a função com `worker.RegisterActivity(&registry, Charge, charge)`.
+Consulte [Atividades](../polyglot/go.md#activities) no guia do SDK de Go.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Activity;
+<?php
 
-class MyActivity extends Activity
+use DurableWorkflow\Attribute\Activity;
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\ActivityContext;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class PaymentActivities
 {
-    public function handle()
+    #[Activity('orders.charge')]
+    public function charge(ActivityContext $context, string $orderId, int $amount): string
     {
-        // Perform some work...
-        return $result;
+        return "receipt-{$orderId}";
+    }
+}
+
+final class ChargeOrderWorkflow
+{
+    #[Workflow('orders.charge-order')]
+    public function run(WorkflowContext $context, string $orderId, int $amount): string
+    {
+        return $context->activity('orders.charge', [$orderId, $amount], [
+            'queue' => 'payments',
+            'start_to_close_timeout' => 30,
+            'retry_policy' => [
+                'max_attempts' => 5,
+                'backoff_seconds' => [1, 2, 4, 8],
+            ],
+        ]);
     }
 }
 ```
 
-## Contrato de execução {#execution-contract}
+Consulte [Contexto de retentativa da atividade e execução proprietária](../polyglot/php.md#activity-retry-context)
+no guia do SDK de PHP.
 
-Toda chamada `activity(...)` registra um comando de atividade no histórico do
-workflow e cria uma tarefa durável em fila para um worker assumir. Atividades
-comuns podem ser assumidas por qualquer worker compatível, enquanto
-[sessões de worker](/docs/features/worker-sessions) podem fixar uma sequência
-de tentativas de atividade a um lease de sessão de worker quando o workflow
-opta explicitamente por esse contrato.
+</TabItem>
+<TabItem value="python" label="Python">
 
-Se precisar de um valor seguro para replay sem agendar trabalho em fila, use
-[`sideEffect(...)`](/docs/features/side-effects). Se precisar de uma atividade
-curta no mesmo processo, com novas tentativas e semântica de limite de tempo,
-heartbeat e histórico de atividade, use [Atividades locais](/docs/features/local-activities).
-Para o modelo completo de posicionamento, consulte [Modelo de execução de atividades](/docs/features/activity-execution-model).
-Para o comportamento do cache de replay sticky, consulte
-[Execução sticky](/docs/features/sticky-execution).
+```python
+from durable_workflow import ActivityRetryPolicy, activity, workflow
+
+
+@activity.defn(name="orders.charge")
+async def charge(order_id: str, amount: int) -> str:
+    return f"receipt-{order_id}"
+
+
+@workflow.defn(name="orders.charge-order")
+class ChargeOrderWorkflow:
+    def run(self, ctx, order_id, amount):
+        return (yield ctx.schedule_activity(
+            "orders.charge",
+            [order_id, amount],
+            queue="payments",
+            start_to_close_timeout=30,
+            retry_policy=ActivityRetryPolicy(max_attempts=5, backoff_seconds=[1, 2, 4, 8]),
+        ))
+```
+
+Consulte [Definindo atividades](../polyglot/python.md#defining-activities) no
+guia do SDK de Python.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use std::time::Duration;
+
+use durable_workflow::{ActivityOptions, ActivityRetryPolicy, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_typed_activity_args(
+        "orders.charge",
+        |_ctx, (order_id, _amount): (String, u64)| async move {
+            Ok(format!("receipt-{order_id}"))
+        },
+    );
+
+    worker.register_workflow("orders.charge-order", |ctx, input| async move {
+        ctx.activity_with_options(
+            "orders.charge",
+            ActivityOptions::new()
+                .task_queue("payments")
+                .start_to_close_timeout(Duration::from_secs(30))
+                .retry_policy(
+                    ActivityRetryPolicy::new(5).backoff_intervals([1, 2, 4, 8].map(Duration::from_secs)),
+                ),
+            input,
+        )
+        .await
+    });
+}
+```
+
+Consulte [Argumentos posicionais de atividade](../polyglot/rust.md#positional-activity-arguments)
+e [Backoff de retentativa de atividade](../polyglot/rust.md#activity-retry-backoff) no
+guia do SDK de Rust.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="charge.ts"
+import { implementActivity } from '@durable-workflow/sdk/worker';
+import { defineActivity, defineWorkflow, withActivityOptions } from '@durable-workflow/sdk/workflow';
+
+export const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge');
+
+export const chargeActivity = implementActivity(charge, async (_ctx, orderId, _amount) => `receipt-${orderId}`);
+
+export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, orderId: string, amount: number) => {
+  return ctx.activity(
+    withActivityOptions(charge, {
+      taskQueue: 'payments',
+      startToCloseTimeout: 30,
+      retryPolicy: { maxAttempts: 5, backoffSeconds: [1, 2, 4, 8] },
+    }),
+    orderId,
+    amount,
+  );
+});
+```
+
+As opções também podem ser definidas uma única vez na referência com
+`defineActivity(name, options)`. Consulte [Atividades](../polyglot/typescript.md#activities)
+no guia do SDK de TypeScript.
+
+</TabItem>
+</Tabs>
+
+[Opções de atividade entre SDKs](../polyglot/activity-options.md) mapeia cada
+opção, sua unidade e o campo do Server que ela define.
 
 ## Idempotência e identidade durável {#idempotency-and-durable-identity}
 
-A execução de atividades ocorre pelo menos uma vez. Novas tentativas, expiração
-de leases e reentrega podem fazer com que a mesma atividade lógica seja observada
-mais de uma vez. Portanto, o efeito externo ou o destino remoto deve ser seguro
-para repetição.
+A execução de atividades é at-least-once. Uma retentativa, um lease expirado
+ou uma resposta perdida pode executar a mesma atividade lógica mais de uma
+vez, então seu efeito precisa ser seguro para repetir. Cada tentativa carrega
+a identidade que o Server atribuiu:
 
-Dentro da atividade, use os identificadores duráveis do runtime quando precisar
-de correlação ou deduplicação remota:
+- O **ID de execução da atividade** nomeia uma atividade lógica ao longo de
+  todas as suas retentativas. Use-o como chave de idempotência para um
+  sistema remoto.
+- O **ID da tentativa** nomeia uma única tentativa. Use-o apenas quando o
+  sistema remoto precisar distinguir as tentativas.
+- O **número da tentativa** conta as tentativas, começando em 1.
 
-- `activityId()` identifica uma execução lógica de atividade ao longo das novas
-  tentativas e é a chave padrão de idempotência remota.
-- `attemptId()` identifica uma tentativa concreta dessa execução.
-- `attemptCount()` informa qual tentativa está em execução no momento.
+| SDK | ID de execução | ID e número da tentativa | Workflow e execução proprietários |
+| --- | --- | --- | --- |
+| Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.AttemptID`, `.AttemptNumber` | Apenas `.RunID`; o SDK de Go não expõe o ID do workflow às atividades |
+| PHP | `$context->activityExecutionId` | `$context->activityAttemptId`, `$context->attemptNumber` | `$context->workflowId`, `$context->runId` |
+| Python | `activity.context().info.activity_execution_id` | `.activity_attempt_id`, `.attempt_number` | `.workflow_id`, `.run_id` |
+| Rust | `ctx.activity_execution_id()` | `ctx.activity_attempt_id`, `ctx.attempt_number` | `ctx.workflow_id()`, `ctx.run_id()` |
+| TypeScript | `ctx.info.activityExecutionId` | `ctx.info.activityAttemptId`, `ctx.info.attemptNumber` | `ctx.info.workflowId`, `ctx.info.runId` |
 
-Prefira `activityId()` quando o sistema remoto deva tratar novas tentativas como
-a mesma solicitação lógica. Use `attemptId()` apenas quando o sistema remoto
-realmente precisar distinguir tentativas separadas. Se um worker concluir um
-trabalho remoto, perder seu lease e relatar o resultado tarde, o mecanismo pode
-rejeitar essa conclusão tardia porque outro worker já venceu a disputa durável,
-mas o efeito externo remoto pode ter ocorrido mesmo assim.
-
+Um worker pode concluir o trabalho remoto, perder seu lease e reportar com
+atraso. O Server então recusa o relato atrasado porque outra tentativa já
+detém a atividade, mas o efeito remoto pode ter acontecido mesmo assim.
 Consulte [Garantias de execução e idempotência](/docs/constraints/execution-guarantees),
 [Heartbeats](/docs/features/heartbeats) e
-[Falhas e recuperação](/docs/failures-and-recovery) para o modelo operacional
-por trás desses identificadores.
+[Falhas e recuperação](/docs/failures-and-recovery).
 
-## Substituições por chamada {#per-call-overrides}
+## Atividades locais e efeitos colaterais {#local-activities-and-side-effects}
 
-O roteamento e as novas tentativas usam por padrão os valores de `$connection`, `$queue`, `$tries` e `backoff()` da própria classe da atividade. Quando uma chamada precisar substituir esses valores, por exemplo, para direcioná-la a uma fila de maior prioridade ou permitir mais tentativas, passe uma instância de `ActivityOptions`:
+Uma [atividade local](/docs/features/local-activities) executa uma atividade
+curta e idempotente dentro do worker de workflow durante a tarefa de
+workflow. Ela ainda registra histórico de atividade, retentativas e
+timeouts, mas não usa fila de tarefas nem timeout schedule-to-start, porque
+nenhuma tarefa de atividade é criada.
 
-```php
-use function Workflow\V2\activity;
-use Workflow\V2\Support\ActivityOptions;
-
-$result = activity(
-    MyActivity::class,
-    new ActivityOptions(queue: 'high-priority', maxAttempts: 5),
-    'Taylor',
-);
-```
-
-Consulte [Opções de atividade](/docs/polyglot/activity-options/) para a lista completa de campos, incluindo limites de tempo e heartbeats.
-
-## Chamadas de atividade local {#local-activity-calls}
-
-Use `localActivity(...)` quando um efeito externo curto e idempotente deva
-executar dentro do processo atual do worker de workflow, mas ainda precise da
-semântica de novas tentativas, limite de tempo, heartbeat, cancelamento e
-histórico de atividade:
-
-```php
-use Workflow\V2\Support\LocalActivityOptions;
-use function Workflow\V2\localActivity;
-
-$receipt = localActivity(
-    SendReceiptActivity::class,
-    new LocalActivityOptions(maxAttempts: 3, startToCloseTimeout: 10),
-    $orderId,
-);
-```
-
-Atividades locais rejeitam `connection`, `queue`, roteamento por sessão de worker
-e opções de tempo entre agendamento e início, pois não criam tarefas comuns de
-atividade. Consulte [Atividades locais](/docs/features/local-activities) para
-o contrato completo.
+Para registrar um valor seguro para replay sem executar uma atividade, como
+um ID aleatório, use um [efeito colateral](/docs/features/side-effects).

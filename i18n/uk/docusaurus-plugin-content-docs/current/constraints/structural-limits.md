@@ -1,335 +1,162 @@
 ---
 sidebar_position: 5
+description: Обмеження для кожного запуску, які Durable Workflow Server застосовує до незавершеної роботи, payload, memo, search attributes, транзакцій історії та розміру запиту, їхні налаштування і як повідомляється про кожну відмову.
 ---
 
 # Структурні обмеження {#structural-limits}
 
-:::caution Вбудована бібліотека Laravel
+Структурні обмеження визначають, скільки один запуск workflow може утримувати
+або записати за раз. Вони захищають Server від необмеженого fan-out,
+завеликих payload і розростання метаданих. Server перевіряє кожне обмеження
+там, де робота надходить, ще до того, як щось записати, і повідомляє про
+відмову з машиночитаним видом обмеження, поточним значенням і налаштованим
+обмеженням.
 
-Поняття на цій сторінці стосуються кожного SDK. Приклади використовують вбудовану бібліотеку Laravel (`durable-workflow/workflow`), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+## Обмеження та налаштування {#limits-and-settings}
 
-:::
+| Вид обмеження | Типове значення | Налаштування | Що обмежує |
+| --- | --- | --- | --- |
+| `pending_activity_count` | 2 000 | `DW_V2_LIMIT_PENDING_ACTIVITIES` | Незавершені або виконувані activity одного запуску |
+| `pending_child_count` | 1 000 | `DW_V2_LIMIT_PENDING_CHILDREN` | Відкриті дочірні workflow одного запуску |
+| `pending_timer_count` | 2 000 | `DW_V2_LIMIT_PENDING_TIMERS` | Незавершені timer-и одного запуску |
+| `pending_signal_count` | 5 000 | `DW_V2_LIMIT_PENDING_SIGNALS` | Отримані signal-и, які запуск ще не застосував |
+| `pending_update_count` | 500 | `DW_V2_LIMIT_PENDING_UPDATES` | Прийняті update, які запуск ще не закрив |
+| `payload_size` | 2 MiB | `DW_V2_LIMIT_PAYLOAD_SIZE_BYTES` | Один серіалізований payload |
+| `memo_size` | 256 KiB | `DW_V2_LIMIT_MEMO_SIZE_BYTES` | Закодована мапа memo запуску |
+| `history_transaction_size` | 5 000 подій | `DW_V2_LIMIT_HISTORY_TRANSACTION_SIZE` | Події історії, які записує одне завершення workflow task |
+| `history_transaction_bytes` | 128 MiB | `DW_V2_LIMIT_HISTORY_TRANSACTION_BYTES` | Байти історії, які записує одне завершення workflow task; типове значення вчетверо більше за обмеження розміру завершення |
+| `history_transaction_rows` | 20 000 | `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` | Рядки, які записує одне завершення workflow task |
+| Розмір паралельної групи | 1 000 | Фіксоване | Учасники однієї паралельної групи |
 
-Структурні обмеження встановлюють межі споживання ресурсів одним запуском
-workflow. Якщо операція перевищила б налаштовану межу, рушій записує типізовану
-помилку з машинозчитуваною категорією `structural_limit` та конкретним видом
-обмеження, а потім завершує запуск із помилкою. Це захищає систему від
-необмеженого розгалуження, завеликих даних та розростання метаданих.
+Значення `0` або менше вимикає відповідне обмеження. Server відмовляється
+запускатися, коли `DW_V2_LIMIT_COMMAND_BATCH_SIZE` має будь-яке значення, крім
+`1000`. Server не має попереджень про м'які обмеження: він ігнорує
+`DW_V2_LIMIT_WARNING_THRESHOLD_PERCENT`. Memo та search attributes також мають
+фіксовані обмеження, описані нижче.
 
-## Види обмежень {#limit-kinds}
+Історія одного запуску не обмежена. Server рекомендує
+[continue-as-new](../features/continue-as-new.md) після 10 000 подій
+(`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) або 5 MiB історії
+(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`).
 
-| Вид обмеження | Типове значення | Що обмежує |
-|---|---|---|
-| `pending_activity_count` | 2,000 | Одночасно відкриті виконання activity без кінцевого стану |
-| `pending_child_count` | 1,000 | Одночасно відкриті дочірні workflow без кінцевого стану |
-| `pending_timer_count` | 2,000 | Одночасно відкриті timer в очікуванні |
-| `pending_signal_count` | 5,000 | Одночасно очікувані необроблені signal |
-| `pending_update_count` | 500 | Одночасно очікувані нерозв’язані update |
-| `command_batch_size` | 1,000 | Елементи одного паралельного розгалуження (`all()`) |
-| `payload_size_bytes` | 2 MiB | Серіалізований розмір одного набору аргументів |
-| `memo_size_bytes` | 64 KiB | Серіалізований розмір неіндексованих метаданих memo |
-| `search_attribute_size_bytes` | 40 KiB | Серіалізований розмір індексованих метаданих атрибутів пошуку |
-| `history_transaction_size` | 5,000 | Події історії за одне виконання завдання workflow |
+## Застосування {#enforcement}
 
-Усі обмеження застосовуються під час планування, запису чи прийому команди.
-Значення `0` вимикає перевірку відповідного виду обмеження.
+### Незавершені activity, дочірні workflow і timer-и {#pending-activities-children-and-timers}
 
-## Попередження про наближення до межі {#soft-limit-warnings}
+Коли завершення workflow task запланувало б activity, дочірній workflow чи
+timer, а запуск уже досяг обмеження, Server відхиляє все завершення з `422`,
+`reason: "structural_limit_exceeded"`, `limit_kind`, `current_value` і
+`configured_limit`. Нічого з цього завершення не записується. Replay task
+створює ті самі команди, тож відмова повторюється: тримайте fan-out
+обмеженим, наприклад обробляючи елементи пакетами й чекаючи на кожен пакет,
+перш ніж планувати наступний, або переносячи роботу в дочірні workflow.
 
-Перш ніж жорстка межа завершить запуск чи відхилить команду, рушій може
-попередити, що ресурс наближається до максимуму. Коли кількісний ресурс
-(очікувані activity, дочірні workflow, timer, signal, update, розмір пакета команд
-чи події транзакції історії) перевищує налаштований відсоток жорсткої межі,
-рушій записує структуроване попередження.
+### Незавершені signal-и та update {#pending-signals-and-updates}
 
-Типовий поріг попередження — **80%**. Наприклад, за типового обмеження
-`pending_activity_count` у 2,000 попередження записується, коли запуск досягає
-1,600 очікуваних activity. Запуск продовжується звичайним чином. Попередження
-дає операторам час відреагувати: масштабувати worker, запустити continue-as-new
-чи підвищити межу до того, як жорсткий захист завершить запуск із помилкою.
+Signal, надісланий у запуск, який уже утримує `pending_signal_count`
+отриманих signal-ів, відхиляється з `409` і
+`reason: "structural_limit_exceeded"`. Update, надісланий у запуск, який
+утримує `pending_update_count` прийнятих update, відхиляється з
+`structural_limit_exceeded`, `structural_limit_kind`,
+`structural_limit_value` і `structural_limit_configured`. Запуск залишається
+відкритим, і клієнт може повторити спробу, щойно workflow наздожене.
 
-Налаштовуйте поріг через `workflows.v2.structural_limits.warning_threshold_percent`:
+Відхилений signal чи update, надісланий з `request_id`, зберігає цю відмову:
+повторне використання ключа повертає початкову відмову навіть після того, як
+місткість звільниться. Для нової спроби використовуйте новий ключ. Див.
+[ключі команд](../polyglot/server-api-reference.md#command-keys).
 
-```env
-DW_V2_LIMIT_WARNING_THRESHOLD_PERCENT=80
-```
+### Розмір payload {#payload-size}
 
-Задайте `0`, щоб повністю вимкнути попередження про наближення до межі.
+`payload_size` обмежує один серіалізований payload, типово 2 MiB:
 
-Записи попереджень містять структурований контекст:
+- Signal, аргументи якого перевищують обмеження, відхиляється з `409` і
+  `structural_limit_exceeded`, а update відхиляється з
+  `structural_limit_exceeded`.
+- Результат activity, що перевищує обмеження, завершує activity невдачею без
+  повторної спроби з `failure_category = structural_limit`.
+- Тіло кожного запиту також обмежене `DW_MAX_PAYLOAD_BYTES`, тож запуск або
+  аргумент команди, більший за це значення, відхиляється на
+  [межі запиту](#server-request-boundary-limits).
 
-```
-[Durable Workflow] Run 42 approaching structural limit [pending_activity_count]: 1620 / 2000 (81% utilization, warning at 80%).
-```
-
-Структурований контекст журналу містить `workflow_run_id`, `workflow_type`,
-`limit_kind`, `current`, `limit` та `utilization_percent` для інтеграції із засобами
-збирання журналів і сповіщень.
-
-## Налаштування {#configuration}
-
-Перевизначайте будь-яку межу через `workflows.v2.structural_limits` у
-налаштуваннях або через змінні середовища:
-
-```php
-// config/workflows.php
-'v2' => [
-    'structural_limits' => [
-        'pending_activity_count' => (int) env('DW_V2_LIMIT_PENDING_ACTIVITIES', 2000),
-        'pending_child_count' => (int) env('DW_V2_LIMIT_PENDING_CHILDREN', 1000),
-        'pending_timer_count' => (int) env('DW_V2_LIMIT_PENDING_TIMERS', 2000),
-        'pending_signal_count' => (int) env('DW_V2_LIMIT_PENDING_SIGNALS', 5000),
-        'pending_update_count' => (int) env('DW_V2_LIMIT_PENDING_UPDATES', 500),
-        'command_batch_size' => (int) env('DW_V2_LIMIT_COMMAND_BATCH_SIZE', 1000),
-        'payload_size_bytes' => (int) env('DW_V2_LIMIT_PAYLOAD_SIZE_BYTES', 2097152),
-        'memo_size_bytes' => (int) env('DW_V2_LIMIT_MEMO_SIZE_BYTES', 65536),
-        'search_attribute_size_bytes' => (int) env('DW_V2_LIMIT_SEARCH_ATTRIBUTE_SIZE_BYTES', 40960),
-        'history_transaction_size' => (int) env('DW_V2_LIMIT_HISTORY_TRANSACTION_SIZE', 5000),
-        'warning_threshold_percent' => (int) env('DW_V2_LIMIT_WARNING_THRESHOLD_PERCENT', 80),
-    ],
-],
-```
-
-## Точки застосування {#enforcement-points}
-
-### Кількісні межі очікування на боці виконавця {#pending-count-limits-executor-side}
-
-Перш ніж виконавець планує activity, дочірній workflow чи timer, він рахує
-поточні елементи цього типу без кінцевого стану в запуску. Якщо кількість уже
-досягла чи перевищила налаштовану межу, запуск одразу завершується з
-`StructuralLimitExceededException`.
-
-Це захищає від шаблонів на кшталт необмежених циклів паралельного розгалуження,
-які накопичують тисячі очікуваних операцій:
-
-```php
-// This will fail if $items exceeds the pending_activity_count limit
-$calls = [];
-foreach ($items as $item) {
-    $calls[] = fn () => activity(ProcessItemActivity::class, $item);
-}
-return all($calls); // Also checked against command_batch_size
-```
-
-Для обробки великих пакетів у межах обмежень обробляйте елементи частинами
-обмеженого розміру:
-
-```php
-foreach (array_chunk($items, 500) as $chunk) {
-    $calls = [];
-    foreach ($chunk as $item) {
-        $calls[] = fn () => activity(ProcessItemActivity::class, $item);
-    }
-    all($calls);
-}
-```
-
-### Кількісні межі очікування на боці прийому {#pending-count-limits-intake-side}
-
-Коли команда signal чи update надходить через площину керування, webhook або
-`WorkflowStub`, рушій до прийняття команди перевіряє кількість необроблених
-signal (стан `received`) чи нерозв’язаних update (стан `accepted`) цільового запуску.
-
-Якщо кількість досягла чи перевищила налаштовану межу, команда **відхиляється**
-з причиною `structural_limit_exceeded`. Відповідь містить машинозчитувані
-метадані (`structural_limit_kind`, `structural_limit_value`,
-`structural_limit_configured`), щоб викликачі могли визначити першопричину.
-
-На відміну від меж виконавця, які завершують запуск із помилкою, межі прийому
-відхиляють окрему команду без завершення workflow. Запуск залишається активним,
-і викликач може повторити спробу після обробки очікуваних елементів.
-
-Для update у Server з `request_id` відхилення зберігається за цим ключем.
-Повторне використання ключа повертає початкове відхилення навіть після зміни
-місткості чи налаштувань. Після підтвердженого відхилення й відновлення місткості
-використайте новий ключ для нової спроби приймання. Якщо відповідь невизначена,
-спочатку відновіть початкову квитанцію, перш ніж вирішувати, чи безпечне нове
-приймання.
-
-```php
-// If 5,000 signals are already pending, this will be rejected:
-$result = $workflow->attemptSignal('process-item', $data);
-if ($result->rejected()) {
-    // $result->rejectionReason() === 'structural_limit_exceeded'
-    // back off and retry later
-}
-```
-
-### Розмір пакета команд {#command-batch-size}
-
-Функція `all()` перевіряє загальну кількість кінцевих операцій в одній групі
-розгалуження щодо `command_batch_size`. Перевірка відбувається до планування
-окремих activity чи дочірніх workflow, тож запуск завершується з помилкою
-цілісно, без часткового планування пакета.
-
-### Розмір даних {#payload-size}
-
-Під час планування activity чи дочірнього workflow виконавець серіалізує
-аргументи й перевіряє довжину в байтах щодо `payload_size_bytes`. Якщо
-серіалізовані дані перевищують межу, запуск завершується з помилкою до створення
-будь-яких рядків цієї операції в базі даних.
-
-Це застосовується до:
-
-- **Аргументів activity**: перевірка під час серіалізації аргументів
-  `ActivityCall` у `scheduleActivity`.
-- **Аргументів дочірнього workflow**: перевірка під час серіалізації аргументів
-  запуску дочірнього workflow в `scheduleChildWorkflow`, до створення рядків
-  дочірнього екземпляра чи запуску.
-
-```php
-// A 3 MiB payload will fail with the default 2 MiB limit
-activity(ProcessDocumentActivity::class, $threeMegabyteBlob);
-```
-
-Щоб працювати в межах обмеження, увімкніть
-[зовнішнє сховище даних](../features/external-payload-storage.md) для простору
-імен, щоб середовище виконання автоматично виносило дані понад поріг до
-налаштованого об’єктного сховища. Або зберігайте байти самостійно й передавайте
-посилання на рівні застосунку:
-
-```php
-$ref = Storage::put('docs/incoming.pdf', $blob);
-activity(ProcessDocumentActivity::class, $ref);
-```
-
-Зовнішнє сховище даних зберігає цілісність відтворення, записуючи в історію
-оболонку `durable-workflow.v2.external-payload-reference.v1` із хешем. Тому
-обмеження бачить оболонку посилання як дані, а не самі байти.
+Щоб не виходити за обмеження, зберігайте великі дані деінде й передавайте
+посилання, як описано в
+[Передаванні даних](../defining-workflows/passing-data.md#keep-payloads-small),
+або увімкніть для namespace
+[Зовнішнє сховище payload](../features/external-payload-storage.md). Тоді SDK
+завантажує payload, що перевищують поріг namespace, і записує в історію
+обгортку з посиланням, яке можна перевірити, тож обмеження вимірює посилання,
+а не байти.
 
 ### Розмір memo {#memo-size}
 
-Memo має фіксовані межі: кожне значення до 10 240 байтів у закодованому вигляді (`memo_value_bytes`), щонайбільше 100 ключів (`memo_keys`) і загалом 65 536 байтів (`memo_total_bytes`). `memo_size_bytes` перевіряє закодований розмір об’єднаної мапи memo і може зменшити загальне обмеження, але не збільшити його: більше значення діє як 65 536. Значення `0` вимикає цю перевірку; фіксовані межі лишаються.
+Memo запуску має фіксовані обмеження: щонайбільше 100 ключів, кожне значення
+до 10 240 байтів у закодованому вигляді та 65 536 байтів загалом. `memo_size`
+вимірює закодовану мапу разом із ключами й може лише посилити загальне
+обмеження. За типового значення 256 KiB першим діє фіксоване загальне
+обмеження.
 
-Запуск, `upsertMemo()` і upsert memo від сервісних воркерів перевіряють memo, яке запис залишив би на запуску, до будь-якого запису. Перевищення обмеження викидає `StructuralLimitExceededException` з `limitName`. Upsert із коду workflow завершує запуск збоєм, а його подія `WorkflowFailed` записує `structural_limit_name`.
-
-Ці правила діють з Workflow 2.25.0. Попередні версії типово задавали `memo_size_bytes` у 256 KiB, що було недосяжним через фіксоване загальне обмеження, і викидали `InvalidArgumentException` для фіксованих меж.
+Запуск або команда `upsert_memo` з коду workflow перевіряється щодо memo,
+який залишився б у запуску після запису, ще до того, як щось буде записано.
+Memo, що перевищує `memo_size`, відхиляється з `422`,
+`reason: "structural_limit_exceeded"` і `limit_kind: "memo_size"`; memo, що
+порушує фіксоване обмеження, відхиляється з `422` і
+`workflow_memo_validation_failed`. Див. [Memo](../features/memo.md).
 
 ### Розмір транзакції історії {#history-transaction-size}
 
-Кожне виконання завдання workflow (один крок відтворення та поступу вперед)
-може створювати нові події історії: планування activity, створення timer, запис
-побічного ефекту, оновлення атрибутів пошуку тощо. `history_transaction_size`
-обмежує загальну кількість нових подій, які може створити одне завдання.
+Одне завершення workflow task записує події, байти й рядки історії всіх своїх
+команд в одній транзакції. Завершення, що перевищує будь-яке обмеження
+транзакції історії, відхиляється з `409`,
+`reason: "history_transaction_limit_exceeded"`, `limit_kind`, `current_value`
+і `configured_limit`, і нічого з нього не записується. Події, прочитані під
+час replay, не враховуються; враховуються лише нові події.
 
-Це виявляє неконтрольовані цикли, які створюють необмежену кількість подій
-в одному завданні без передавання керування:
+Це виявляє workflow, який планує тисячі операцій в одному task. Обробляйте
+великі пакети обмеженими частинами, щоб кожну частину записував окремий
+workflow task.
 
-```php
-// If a workflow schedules thousands of operations in one task,
-// the history transaction limit prevents the task from growing
-// without bound. Process large batches in bounded chunks instead.
-foreach (array_chunk($items, 500) as $chunk) {
-    $calls = [];
-    foreach ($chunk as $item) {
-        $calls[] = fn () => activity(ProcessItemActivity::class, $item);
-    }
-    all($calls);  // Each chunk is a separate task execution
-}
-```
+### Розмір search attributes {#search-attribute-size}
 
-Перевірка виконується на початку кожної ітерації головного циклу виконавця.
-Події під час відтворення (читання наявної історії) не зараховуються до межі.
-Враховуються лише нові події, записані поточним завданням.
+Search attributes мають фіксовані обмеження: щонайбільше 100 атрибутів у
+запуску, рядкові значення до 2 048 символів, значення keyword і keyword-list
+до 255 символів та 65 536 байтів загалом. Під час запуску кожен ключ
+обмежено `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` байтами (128), а кожне рядкове
+значення — `DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` (2 048). Namespace може
+зареєструвати щонайбільше `DW_MAX_SEARCH_ATTRIBUTES` власних атрибутів (100).
+Server ігнорує `DW_V2_LIMIT_SEARCH_ATTRIBUTE_SIZE_BYTES`.
 
-### Розмір атрибутів пошуку {#search-attribute-size}
+Запуск або команда `upsert_search_attributes` перевіряється до того, як щось
+буде записано, а недійсне значення відхиляється з `422` і полями, що не
+пройшли перевірку. Див. [Search attributes](../features/search-attributes.md).
 
-Атрибути пошуку мають фіксовані межі: рядки до 2 048 символів (`search_attribute_string_characters`), keyword і елементи списків keyword до 255 символів (`search_attribute_keyword_characters`), щонайбільше 100 атрибутів (`search_attribute_count`) і загалом 65 536 байтів (`search_attribute_total_bytes`). `search_attribute_size_bytes` перевіряє JSON-розмір об’єднаної мапи атрибутів і може зменшити загальне обмеження, але не збільшити його. Значення `0` вимикає цю перевірку; фіксовані межі лишаються.
+## Як запуск завершується невдачею через обмеження {#failure-taxonomy}
 
-Запуск, `upsertSearchAttributes()` і upsert від сервісних воркерів застосовують ті самі обмеження до будь-якого запису й завершуються збоєм так само, як для обмежень memo.
+Server відхиляє запит або завершення; сам він не завершує запуск невдачею.
+Там, де відмова повторювалася б на кожному replay, SDK для PHP, Python і Rust
+один раз завершують запуск невдачею командою `fail_workflow`, повідомлення
+якої починається з `Structural limit exceeded:`. Server записує цю невдачу з
+`failure_category = structural_limit`. Результат activity, що перевищує
+обмеження payload, записується як невдача activity з тією самою категорією, і
+workflow отримує її як будь-яку іншу невдачу activity.
 
-## Класифікація помилок {#failure-taxonomy}
+## Обмеження на межі запиту Server {#server-request-boundary-limits}
 
-Коли структурне обмеження перевищено, рушій записує:
+Server також обмежує кожен HTTP-запит ще до будь-якої з перевірок вище. Тіло,
+більше за `DW_MAX_PAYLOAD_BYTES` (2 MiB), відхиляється з `413` і
+`reason: "payload_too_large"`, а порушення меж полів, як-от
+[ідентифікатора workflow до 128 символів](../defining-workflows/workflow-id.md#user-defined-instance-ids),
+відхиляються з `422`. Поточні значення публікуються в `limits` у
+`GET /api/cluster/info`. Див.
+[довідник запитів Server](../polyglot/server-config-reference.md#server-request-boundary-limits)
+і [межі полів команд worker](../polyglot/server-config-reference.md#native-worker-command-name-limits).
 
-- Рядок `WorkflowFailure` із `failure_category = structural_limit`
-- Подію історії `WorkflowFailed` із такими полями:
-  - `failure_category = structural_limit`
-  - `structural_limit_kind` — конкретне перевищене обмеження (наприклад,
-    `pending_activity_count`, `command_batch_size`)
-  - `structural_limit_value` — поточна кількість чи розмір, що спричинили перевищення
-  - `structural_limit_configured` — налаштована верхня межа
+### Розмір завершення workflow task {#workflow-task-completion-size}
 
-Ці метадані машинозчитувані, тож оператори, Waterline та зовнішні інструменти
-можуть визначати першопричину без розбору повідомлень довільним текстом.
-
-## Перевірка стану {#health-check}
-
-Поточні налаштування структурних обмежень містяться у знімку перевірки стану v2
-під `structural_limits`, що показує операторам активні верхні межі:
-
-```json
-{
-  "structural_limits": {
-    "pending_activity_count": 2000,
-    "pending_child_count": 1000,
-    "pending_timer_count": 2000,
-    "pending_signal_count": 5000,
-    "pending_update_count": 500,
-    "command_batch_size": 1000,
-    "payload_size_bytes": 2097152,
-    "memo_size_bytes": 65536,
-    "search_attribute_size_bytes": 40960,
-    "history_transaction_size": 5000,
-    "warning_threshold_percent": 80
-  }
-}
-```
-
-## Обмеження залежно від бекенду {#backend-dependent-limits}
-
-Знімок можливостей бекенду публікує повний контракт структурних обмежень з
-урахуванням поточної інфраструктури. Більшість меж є значеннями налаштувань,
-незалежними від бекенду, але деякі бекенди додають обмеження:
-
-- **Черга SQS**: [окреме повідомлення Standard SQS](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-message-timers.html)
-  можна відкласти щонайбільше на 900 секунд. Довші затримки таймерів, повторних
-  спроб activity і workflow tasks транспортний рівень поділяє на частини.
-  Для сумісності знімок зберігає `max_single_timer_delay_seconds: 900`.
-- **База даних SQLite**: SQLite виконує записи послідовно, тож знімок містить
-  `concurrent_write_safety: limited`. Високі кількісні межі очікування можуть
-  спричинити конкуренцію за блокування під одночасним навантаженням worker.
-
-Рання доставка SQS ставить у чергу наступне повідомлення з обмеженою затримкою,
-не орендуючи стійке завдання, не витрачаючи спробу виконання, не записуючи
-історію виконання й не запускаючи користувацький код. Початкове `available_at`
-залишається незмінним. Після настання цього часу діють звичайні правила виконання
-та захисту від повторної доставки. Загальні строки workflow й activity спливають
-і під час очікування, тому backoff має вкладатися в ці бюджети. Драйвери черг без
-межі затримки зберігають точну запитану затримку.
-
-Повний контракт доступний у розділі `structural_limits` відповіді про можливості бекенду:
-
-```json
-{
-  "structural_limits": {
-    "configured": { "pending_activity_count": 2000, "..." : "..." },
-    "backend_adjustments": { "max_single_timer_delay_seconds": 900 },
-    "effective": { "pending_activity_count": 2000, "max_single_timer_delay_seconds": 900, "..." : "..." },
-    "issues": [
-      {
-        "component": "structural_limits",
-        "severity": "info",
-        "code": "queue_max_delay_constraint",
-        "message": "The [sqs] queue driver limits delayed dispatch to 900 seconds; longer task delays are chunked by the transport layer."
-      }
-    ]
-  }
-}
-```
-
-## Waterline
-
-Waterline показує помилки структурних обмежень у таблиці винятків із категорією
-`structural_limit`. Деталі помилки на часовій шкалі містять вид обмеження,
-поточне значення та налаштовану верхню межу.
-
-## Обмеження Service Mode {#server-request-boundary-limits}
-
-Див. [довідник запитів Server](../polyglot/server-config-reference.md#server-request-boundary-limits).
-
-Межі імен та ID команд нативних воркерів наведені в [обмеженнях полів](../polyglot/server-config-reference.md#native-worker-command-name-limits).
-
-### Розмір завершення завдання workflow {#workflow-task-completion-size}
-
-Обмеження запитів завершення та обробка відмов SDK у Service Mode описані в [довіднику Server](../polyglot/server-config-reference.md#workflow-task-completion-size).
+Завершення workflow task може бути в 16 разів більшим за
+`DW_MAX_PAYLOAD_BYTES`, типово 32 MiB, і Server оголошує точне значення як
+`limits.max_workflow_task_completion_bytes`. Більше завершення відхиляється з
+`413` і `limit_kind: "workflow_task_completion_bytes"` ще до того, як щось
+буде записано. Аргументи кожної команди однаково мають відповідати обмеженню
+на один payload. Як це обробляє кожен SDK, див. у розділі
+[Розмір завершення workflow task](../polyglot/server-config-reference.md#workflow-task-completion-size).
