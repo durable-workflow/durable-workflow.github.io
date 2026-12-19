@@ -1,9 +1,10 @@
 # Documentation response-header design
 
-## Current path: one ruleset for all five hostnames
+## Current path: one ruleset for all seven hostnames
 
 [`zone-rules.json`](zone-rules.json) is the response-header ruleset for
-durable-workflow.com, www, python, rust and php. It is the body for the
+durable-workflow.com, www, go, php, python, rust and typescript. It is the
+body for the
 Cloudflare zone's `http_response_headers_transform` phase entrypoint. It
 replaces the Rust-only candidate below, which must not be applied with it,
 because both set `Content-Security-Policy`.
@@ -13,11 +14,11 @@ Each rule matches HTTPS with the `ssl` field, for example
 Cloudflare Free plan, which accepts `ssl` and rejects `http.request.scheme`
 in response-header rule expressions.
 
-The Cloudflare proxy sets response headers for GitHub Pages on all five
-hostnames. The records use Proxied DNS and Full SSL. Four resource-policy
+The Cloudflare proxy sets response headers for GitHub Pages on all seven
+hostnames. The records use Proxied DNS and Full SSL. Six resource-policy
 rules follow the common rule.
 
-The first rule sets these headers on all five hostnames:
+The first rule sets these headers on all seven hostnames:
 
 | Header | Value |
 | --- | --- |
@@ -28,7 +29,7 @@ The first rule sets these headers on all five hostnames:
 | `Referrer-Policy` | `strict-origin-when-cross-origin` |
 | `Permissions-Policy` | disables accelerometer, camera, geolocation, gyroscope, magnetometer, microphone, payment and USB |
 
-The four resource rules set `Content-Security-Policy` for their respective
+The six resource rules set `Content-Security-Policy` for their respective
 hostnames and preserve `frame-ancestors 'none'`. Each policy starts from
 `default-src 'self'` and allows the resources that site's build output and
 scripts load.
@@ -39,12 +40,25 @@ scripts load.
   about 1,700 client-redirect pages, each with its own inline script, and
   roughly 227,000 inline style attributes, so hashes cannot cover it. Images
   from GitHub, mermaid.ink and miro.medium.com.
-- **python:** five inline-script hashes from mkdocs-material, and api.github.com
-  for the repository widget.
-- **rust:** four inline-script hashes, and README badge images.
+- **go:** no inline scripts. The doc2go pages and the landing page load only
+  the site's own scripts, styles and fonts. The `?go-get=1` responses keep
+  their `go-import` and `go-source` meta tags; the headers don't change the
+  HTML the go command reads.
 - **php:** one inline-script hash. Prism, Fuse and css-vars-ponyfill are
   served from the site itself (sdk-php #483), so no third-party script or
   style origin remains.
+- **python:** five inline-script hashes from mkdocs-material, and api.github.com
+  for the repository widget.
+- **rust:** four inline-script hashes, and README badge images.
+- **typescript:** one inline-script hash, TypeDoc's theme preload script, and
+  three `<style>` hashes for the member filters. TypeDoc's `main.js` adds an
+  empty `<style data-for="filters">` and appends one rule per filter
+  (Inherited, then External); each state is hashed. Search and navigation
+  data are separate files. The hashes change only when the pinned TypeDoc
+  version or the site's filter options change.
+
+Only the durable-workflow.com and www policies may use `'unsafe-inline'`;
+`validate` refuses it for the SDK sites.
 
 ### Verification and changes
 
@@ -54,7 +68,8 @@ scripts load.
    Update the selected host rule individually and preserve the ruleset order.
    Keep the previous rule body available for rollback.
 3. Run `node scripts/docs-security-headers.js check-live --json` and check the
-   five live hostnames, including the `www` redirect. Rerun the browser journeys
+   seven live hostnames, including the `www` redirect. For go it also checks
+   that `/sdk/workflow?go-get=1` still returns the `go-import` meta tag. Rerun the browser journeys
    against the enforced responses.
 4. Keep HSTS at `max-age=300` for this rollout. A longer policy needs separate
    hostname and rollback verification.
@@ -70,6 +85,19 @@ builds (docs and php artifacts, python and rust mirrors). Headless Chromium
 158 loaded 83 sample pages under each host's real origin with the Report-Only
 header, including home, versioned, localized, search, help, settings, API and
 mermaid pages, and recorded no violations.
+
+The go and typescript policies were checked on December 19, 2026 against the
+Pages artifacts of sdk-go run 50541333619 and sdk-typescript run 50522683584.
+[`sdk-sites/run.sh`](sdk-sites/run.sh) serves each build with the headers
+this ruleset sets on its hostname and loads it in headless Chromium 160 under
+the real origin, without network access. It visits every page and the 404
+page, and exercises the theme toggle, SDK switcher, copy button, API
+navigation, TypeDoc search, filters and theme setting, a 375px viewport and
+the `?go-get=1` pages of every Go module. It fails on any CSP violation,
+console error or failed request, and checks that an injected inline script,
+an inline style attribute and a cross-origin frame are refused. The
+`inventory` command doesn't see the `<style>` elements TypeDoc creates at
+run time, so rerun `run.sh` after a TypeDoc upgrade.
 
 ## Earlier Rust-only design
 
