@@ -54,7 +54,7 @@ Durable 提供四个第一方独立 SDK：Go 模块 `go.durable-workflow.com/sdk
 | PHP | `priority` | [`durable-workflow/sdk`](https://packagist.org/packages/durable-workflow/sdk) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json)，参与方 `sdk_php`、`php_sdk_client` 和 `php_worker` |
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json)，参与方 `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json)，参与方 `rust_sdk`、`rust_worker` 和 `rust_sdk_client` |
-| TypeScript | `approved_prototype` | `@durable-workflow/sdk`（尚未发布），来自 [`durable-workflow/sdk-typescript`](https://github.com/durable-workflow/sdk-typescript) | 待定。其一致性场景发布后，该条目移入 `first_party`。 |
+| TypeScript | `approved_prototype` | `@durable-workflow/sdk`，来自 [`durable-workflow/sdk-typescript`](https://github.com/durable-workflow/sdk-typescript) | 待定。其一致性场景发布后，该条目移入 `first_party`。 |
 | Java | `demand_driven` | 无 | 公开契约必须能够在 Java 中实现，无需重新设计协议。 |
 | .NET | `demand_driven` | 无 | 公开契约必须能够在 .NET 中实现，无需重新设计协议。 |
 

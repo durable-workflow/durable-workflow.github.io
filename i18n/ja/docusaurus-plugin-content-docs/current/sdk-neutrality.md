@@ -54,7 +54,7 @@ Durable は、Go の `go.durable-workflow.com/sdk` モジュール、PHP の `du
 | PHP | `priority` | [`durable-workflow/sdk`](https://packagist.org/packages/durable-workflow/sdk) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json)、アクター `sdk_php`、`php_sdk_client`、`php_worker` |
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json)、アクター `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json)、アクター `rust_sdk`、`rust_worker`、`rust_sdk_client` |
-| TypeScript | `approved_prototype` | `@durable-workflow/sdk`（未公開）、[`durable-workflow/sdk-typescript`](https://github.com/durable-workflow/sdk-typescript) から提供 | 保留中。適合性シナリオが公開されると、エントリは `first_party` に移る。 |
+| TypeScript | `approved_prototype` | `@durable-workflow/sdk`、[`durable-workflow/sdk-typescript`](https://github.com/durable-workflow/sdk-typescript) から提供 | 保留中。適合性シナリオが公開されると、エントリは `first_party` に移る。 |
 | Java | `demand_driven` | なし | 公開契約は、プロトコル再設計なしで Java に実装可能でなければならない。 |
 | .NET | `demand_driven` | なし | 公開契約は、プロトコル再設計なしで .NET に実装可能でなければならない。 |
 
