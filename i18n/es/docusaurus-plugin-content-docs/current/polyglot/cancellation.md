@@ -117,13 +117,14 @@ worker se registra.
   ningún ámbito nuevo. Los ámbitos pertenecen a una sola ejecución: una
   ejecución continuada empieza sin ninguno.
 - En Native 3.67.0 y posteriores, una actividad dentro de un ámbito puede usar
-  `Abandon` con Go 1.17.0 y Python 2.54.0, cuando el Server incluye `abandon` en
+  `Abandon` con Go 1.17.0, PHP 3.62.0 y Python 2.54.0, cuando el Server incluye
+  `abandon` en
   `cancellation_scopes.activity_cancellation_policies`. La cancelación del
   ámbito deja la actividad en ejecución hasta que termina o vence su timeout
   schedule-to-close, y su resultado se registra como de costumbre. Una espera
   posterior sobre ella devuelve ese resultado solo si el historial lo registró
-  antes de que se entregara la cancelación del ámbito. En PHP y Rust, una
-  actividad dentro de un ámbito todavía no puede usar `Abandon`.
+  antes de que se entregara la cancelación del ámbito. En Rust, una actividad
+  dentro de un ámbito todavía no puede usar `Abandon`.
 - En Native 3.63.0 y posteriores, las esperas de señal y de condición se unen a
   un ámbito con Go 1.14.0, PHP 3.60.0, Python 2.51.0 y Rust 6.4.0. PHP y Python
   no tienen una espera de señal propia, así que allí solo se unen las esperas de
@@ -144,7 +145,10 @@ Server.
 
 Cada SDK documenta sus propios límites. En Go, los miembros de un ámbito se
 ejecutan de uno en uno, y `Parallel`, `All` y `Select` se rechazan dentro de un
-ámbito. En Python, una selección dentro de un ámbito empareja una actividad con
+ámbito. En PHP, el Server decide qué miembros puede emparejar una selección y
+los incluye en `selection_member_pairs`. En Native 3.67.0 y posteriores, PHP
+3.62.0 también empareja un temporizador con un workflow hijo, un grupo de hijos
+o una espera de condición. En Python, una selección dentro de un ámbito empareja una actividad con
 un temporizador, o un workflow hijo con una espera de condición. Python 2.54.0
 en Native 3.67.0 y posteriores también empareja un temporizador con un workflow
 hijo, un grupo de hijos o una espera de condición. Antes de Native 3.63.0, una

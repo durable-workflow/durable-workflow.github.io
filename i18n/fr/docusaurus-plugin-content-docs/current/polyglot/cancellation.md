@@ -119,14 +119,15 @@ cette capacité lors de l'enregistrement du worker.
   s'ouvre. Les portées appartiennent à une seule exécution : une exécution
   issue d'un continue-as-new démarre sans aucune portée.
 - Avec Native 3.67.0 et versions ultérieures, une activité dans une portée peut
-  utiliser `Abandon` dans Go 1.17.0 et Python 2.54.0, lorsque le Server liste
+  utiliser `Abandon` dans Go 1.17.0, PHP 3.62.0 et Python 2.54.0, lorsque le
+  Server liste
   `abandon` dans `cancellation_scopes.activity_cancellation_policies`.
   L'annulation de la portée laisse l'activité s'exécuter jusqu'à ce qu'elle se
   termine ou que son délai schedule-to-close expire, et son résultat est
   enregistré comme d'habitude. Une attente ultérieure sur cette activité ne
   renvoie ce résultat que si l'historique l'a enregistré avant la livraison de
-  l'annulation de la portée. Dans PHP et Rust, une activité dans une portée ne
-  peut pas encore utiliser `Abandon`.
+  l'annulation de la portée. Dans Rust, une activité dans une portée ne peut pas
+  encore utiliser `Abandon`.
 - Avec Native 3.63.0 et versions ultérieures, les attentes de signal et de
   condition rejoignent une portée dans Go 1.14.0, PHP 3.60.0, Python 2.51.0 et
   Rust 6.4.0. PHP et Python n'ont pas d'attente de signal distincte, donc seules
@@ -149,7 +150,11 @@ Server mis à niveau.
 
 Chaque SDK documente ses propres limites. En Go, les membres d'une portée
 s'exécutent un par un, et `Parallel`, `All` et `Select` sont refusés dans une
-portée. En Python, une sélection dans une portée associe une activité à un
+portée. En PHP, le Server décide quels membres une sélection peut associer et
+les liste dans `selection_member_pairs`. Avec Native 3.67.0 et versions
+ultérieures, PHP 3.62.0 associe aussi un temporisateur à un workflow enfant, à
+un groupe d'enfants ou à une attente de condition. En Python, une sélection dans
+une portée associe une activité à un
 temporisateur, ou un workflow enfant à une attente de condition. Python 2.54.0
 avec Native 3.67.0 et versions ultérieures associe aussi un temporisateur à un
 workflow enfant, à un groupe d'enfants ou à une attente de condition. Avant
