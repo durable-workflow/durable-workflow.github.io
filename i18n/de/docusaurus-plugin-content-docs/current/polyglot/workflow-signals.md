@@ -1,6 +1,6 @@
 ---
 title: Signal-with-start und Workflow-Signale
-description: Einen Workflow in einer Operation starten oder wiederverwenden und signalisieren sowie aus Workflow-Code dauerhaft einen anderen Workflow signalisieren, mit dem Go-, PHP-, Python- und Rust-SDK.
+description: Einen Workflow in einer Operation starten oder wiederverwenden und signalisieren sowie aus Workflow-Code dauerhaft einen anderen Workflow signalisieren, mit dem Go-, PHP-, Python-, Rust- und TypeScript-SDK.
 ---
 
 # Signal-with-start und Workflow-Signale {#signal-with-start-and-workflow-signals}
@@ -24,6 +24,7 @@ Der native Server 3.15.0 ergänzt zwei Signaloperationen:
 | PHP SDK | 3.22.0 oder neuer: `Client::signalWithStart()` | 3.22.0 oder neuer: `WorkflowContext::signalExternalWorkflow()` |
 | Python SDK | 2.20.0 oder neuer: `Client.signal_with_start()` | 2.20.0 oder neuer: `ctx.signal_external_workflow()` |
 | Rust SDK | 4.21.0 oder neuer: `Client::signal_with_start()` | 4.21.0 oder neuer: `ctx.signal_external_workflow()` |
+| TypeScript SDK | 0.1.1 oder neuer: `client.signalWithStart()` | Nicht verfügbar |
 
 Der veröffentlichte PHP-Server 2.x unterstützt keine der beiden Operationen.
 Die SDKs prüfen den verbundenen Server vor dem Senden. Gegenüber einem älteren
@@ -31,6 +32,8 @@ Server gibt ein Client-Aufruf einen `*client.Error` mit dem `Code`
 `signal_with_start_unavailable` zurück (Go), löst `ServerCapabilityUnavailable`
 (PHP) oder `RuntimeCapabilityUnsupported` (Python) aus oder gibt
 `Error::SignalWithStartUnavailable` zurück (Rust), und es wird nichts gesendet.
+Der TypeScript-Client sendet die Anfrage und wirft die Ablehnung des Servers als
+`ServerError`.
 Ein Worker lehnt einen neuen Signalbefehl ab, bevor er etwas übermittelt (PHP,
 Python und Rust mit `signal_external_workflow_unavailable`). Die Workflow-Aufgabe wird daher nicht abgeschlossen, und der Lauf
 schlägt nicht fehl.
@@ -150,11 +153,33 @@ match client
 }
 ```
 
+```ts
+import { Client, defineSignal, ServerError } from '@durable-workflow/sdk';
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const changed = defineSignal<[revision: number]>('changed');
+
+try {
+  const { handle, receipt } = await client.signalWithStart('orders.entity', changed, {
+    workflowId: 'order-42',
+    taskQueue: 'orders',
+    args: ['order-42'], // input for a run this call starts
+    signalArgs: [2],
+    requestId: 'order-42-revision-2',
+  });
+  console.log(receipt.startOutcome, handle.runId); // "started_new" or "returned_existing_active"
+} catch (error) {
+  if (!(error instanceof ServerError)) throw error;
+  console.log(error.reason); // For example "run_not_active". Nothing was written.
+}
+```
+
 Setzen Sie `ClosedRunPolicy: client.ClosedRunStartNew` (Go) oder übergeben Sie
-`closedRunPolicy: 'start_new_run'` (PHP), `closed_run_policy="start_new_run"`
+`closedRunPolicy: 'start_new_run'` (PHP und TypeScript), `closed_run_policy="start_new_run"`
 (Python) oder `ClosedRunPolicy::StartNewRun` (Rust), um nach einem
 geschlossenen Lauf einen neuen zu starten. In Go ist
-`OpenRunPolicy: client.OpenRunFail` die Duplikatrichtlinie `fail`.
+`OpenRunPolicy: client.OpenRunFail` die Duplikatrichtlinie `fail`, in
+TypeScript `duplicatePolicy: 'fail'`.
 Signal-with-start nimmt das Signal einmal an. Die vom Signal ausgelöste Arbeit
 benötigt weiterhin ihre eigene Idempotenz.
 
@@ -313,6 +338,11 @@ nicht passt:
   über eine Aktivität signalisieren. Geben Sie auch diesem Signal eine stabile
   Anfrage-ID, damit eine Wiederholung der Aktivität kein zweites Signal
   aufzeichnet.
+- **Ein TypeScript-Workflow.** Das TypeScript SDK hat keinen Befehl, um einen
+  anderen Workflow zu signalisieren. Eine Aktivität kann mit einem `Client`
+  signalisieren, aber `handle.signal()` sendet keine Anfrage-ID, sodass eine
+  wiederholte Aktivität das Signal zweimal zustellen kann. Gestalten Sie die
+  Verarbeitung dieses Signals im Ziel-Workflow idempotent.
 
 Eine Aktivität wird mindestens einmal ausgeführt. Die stabile Anfrage-ID
 verhindert deshalb, dass eine Wiederholung ein zweites Signal sendet. Der

@@ -1,6 +1,6 @@
 ---
 title: Signal-with-start et signaux entre workflows
-description: Démarrer ou réutiliser un workflow et lui envoyer un signal en une seule opération, et signaler durablement un autre workflow depuis le code d’un workflow, avec les SDK Go, PHP, Python et Rust.
+description: Démarrer ou réutiliser un workflow et lui envoyer un signal en une seule opération, et signaler durablement un autre workflow depuis le code d’un workflow, avec les SDK Go, PHP, Python, Rust et TypeScript.
 ---
 
 # Signal-with-start et signaux entre workflows {#signal-with-start-and-workflow-signals}
@@ -24,13 +24,16 @@ Le Server natif 3.15.0 ajoute deux opérations de signal :
 | PHP SDK | 3.22.0 ou ultérieur : `Client::signalWithStart()` | 3.22.0 ou ultérieur : `WorkflowContext::signalExternalWorkflow()` |
 | Python SDK | 2.20.0 ou ultérieur : `Client.signal_with_start()` | 2.20.0 ou ultérieur : `ctx.signal_external_workflow()` |
 | Rust SDK | 4.21.0 ou ultérieur : `Client::signal_with_start()` | 4.21.0 ou ultérieur : `ctx.signal_external_workflow()` |
+| TypeScript SDK | 0.1.1 ou ultérieur : `client.signalWithStart()` | Non disponible |
 
 Le PHP Server 2.x publié ne prend en charge aucune des deux opérations. Les SDK
 vérifient le Server connecté avant l’envoi. Face à un Server plus ancien, un
 appel client renvoie une `*client.Error` dont le `Code` vaut
 `signal_with_start_unavailable` (Go), lève `ServerCapabilityUnavailable` (PHP)
 ou `RuntimeCapabilityUnsupported` (Python), ou renvoie
-`Error::SignalWithStartUnavailable` (Rust), et rien n’est envoyé. Un worker
+`Error::SignalWithStartUnavailable` (Rust), et rien n’est envoyé. Le client
+TypeScript envoie la requête et lève le refus du Server sous forme de
+`ServerError`. Un worker
 refuse une nouvelle commande de signal avant de soumettre quoi que ce soit
 (PHP, Python et Rust avec `signal_external_workflow_unavailable`) : la tâche de
 workflow ne se termine donc pas et l’exécution n’échoue pas.
@@ -151,11 +154,33 @@ match client
 }
 ```
 
+```ts
+import { Client, defineSignal, ServerError } from '@durable-workflow/sdk';
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const changed = defineSignal<[revision: number]>('changed');
+
+try {
+  const { handle, receipt } = await client.signalWithStart('orders.entity', changed, {
+    workflowId: 'order-42',
+    taskQueue: 'orders',
+    args: ['order-42'], // input for a run this call starts
+    signalArgs: [2],
+    requestId: 'order-42-revision-2',
+  });
+  console.log(receipt.startOutcome, handle.runId); // "started_new" or "returned_existing_active"
+} catch (error) {
+  if (!(error instanceof ServerError)) throw error;
+  console.log(error.reason); // For example "run_not_active". Nothing was written.
+}
+```
+
 Définissez `ClosedRunPolicy: client.ClosedRunStartNew` (Go), ou passez
-`closedRunPolicy: 'start_new_run'` (PHP), `closed_run_policy="start_new_run"`
+`closedRunPolicy: 'start_new_run'` (PHP et TypeScript), `closed_run_policy="start_new_run"`
 (Python) ou `ClosedRunPolicy::StartNewRun` (Rust) pour démarrer une nouvelle
 exécution après une exécution close. En Go, `OpenRunPolicy: client.OpenRunFail`
-correspond à la politique de doublon `fail`. Signal-with-start admet le signal une seule fois. Le travail que déclenche le
+correspond à la politique de doublon `fail`, et en TypeScript
+`duplicatePolicy: 'fail'`. Signal-with-start admet le signal une seule fois. Le travail que déclenche le
 signal a toujours besoin de sa propre idempotence.
 
 ## Signaler un autre workflow {#signal-another-workflow}
@@ -311,6 +336,11 @@ convient pas :
   workflow ne peut envoyer de signal que par une activité. Donnez aussi à ce
   signal un identifiant de requête stable, afin qu’une nouvelle tentative de
   l’activité n’enregistre pas un second signal.
+- **Un workflow TypeScript.** Le SDK TypeScript n’a pas de commande pour
+  signaler un autre workflow. Une activité peut envoyer le signal avec un
+  `Client`, mais `handle.signal()` n’envoie pas d’identifiant de requête : une
+  nouvelle tentative de l’activité peut donc livrer le signal deux fois. Rendez
+  idempotent le traitement de ce signal dans le workflow cible.
 
 Une activité s’exécute au moins une fois : c’est l’identifiant de requête
 stable qui empêche une nouvelle tentative d’envoyer un second signal. La

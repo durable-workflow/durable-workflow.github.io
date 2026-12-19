@@ -1,7 +1,7 @@
 ---
 sidebar_position: 2
 title: Швидкий старт Durable Workflow 2.0
-description: Запустіть локальний Durable Workflow Server і завершіть перший workflow із Go, PHP, Python або Rust.
+description: Запустіть локальний Durable Workflow Server і завершіть перший workflow із Go, PHP, Python, Rust або TypeScript.
 tags:
   - quickstart
   - getting-started
@@ -9,6 +9,7 @@ tags:
   - PHP
   - Python
   - Rust
+  - TypeScript
 keywords:
   - швидкий старт Durable Workflow
   - швидкий старт Durable Workflow 2.0
@@ -16,6 +17,7 @@ keywords:
   - швидкий старт окремого PHP SDK
   - швидкий старт Python SDK
   - швидкий старт Rust SDK
+  - швидкий старт TypeScript SDK
   - швидкий старт окремого Server Docker
 ---
 
@@ -28,7 +30,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 ## Перед початком {#before-you-begin}
 
 **Мета:** виконати один workflow сервісного режиму та прочитати його
-завершений стійкий результат із Go, PHP, Python або Rust.
+завершений стійкий результат із Go, PHP, Python, Rust або TypeScript.
 
 **Очікуваний час:** приблизно 15 хвилин після підготовки runtime.
 
@@ -40,7 +42,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 - `curl` і термінал;
 - Docker для локального власного розгортання;
 - інструменти однієї мови: Go 1.26 або 1.27, PHP 8.1+ із Composer,
-  Python 3.10+ або Rust 1.86+.
+  Python 3.10+, Rust 1.86+ або Node.js 22.18+.
 
 Сервісний режим не потребує Laravel.
 
@@ -553,6 +555,89 @@ cargo run
 Продовжіть із [посібником Rust SDK](/docs/polyglot/rust/).
 
 </TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+Вимоги: Node.js 22.18 або новіший. Приклад запускає worker і клієнт
+в одному процесі Node.js. Node.js виконує файл TypeScript безпосередньо,
+видаляючи типи, тож кроку збирання немає.
+
+1. **Встановіть SDK.**
+
+<!-- docs-example id="quickstart.typescript.install" -->
+```bash
+mkdir durable-workflow-typescript-quickstart
+cd durable-workflow-typescript-quickstart
+npm init -y
+npm pkg set type=module
+%%artifact.typescriptNpmInstallCommand%%
+```
+
+2. **Створіть і запустіть worker та клієнт.** Розгорніть повну програму.
+   Її остання команда запускає виконання.
+
+<details>
+<summary>Повний виконуваний код TypeScript</summary>
+
+<!-- docs-example id="quickstart.typescript.greeter" -->
+```bash
+cat > main.ts <<'TS'
+import { Client } from '@durable-workflow/sdk/client';
+import { implementActivity, Worker } from '@durable-workflow/sdk/worker';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+type Greeting = { greeting: string; language: string };
+
+const greet = defineActivity<[name: string], Greeting>('quickstart.greet');
+const greeter = defineWorkflow('quickstart.greeter', async (ctx, name: string) => ctx.activity(greet, name));
+
+const endpoint = 'http://localhost:8080';
+const token = 'dev-token';
+const taskQueue = 'quickstart-typescript';
+
+const worker = new Worker({
+  endpoint,
+  token,
+  taskQueue,
+  workflows: [greeter],
+  activities: [
+    implementActivity(greet, (_ctx, name) => ({ greeting: `Hello, ${name}!`, language: 'typescript' })),
+  ],
+});
+const stopWorker = new AbortController();
+const running = worker.run({ signal: stopWorker.signal });
+
+try {
+  const client = new Client({ endpoint, token });
+  const handle = await client.start(greeter, {
+    workflowId: `quickstart-typescript-greeter-${crypto.randomUUID().slice(0, 8)}`,
+    taskQueue,
+    args: ['TypeScript'],
+  });
+
+  const result = await handle.result({ signal: AbortSignal.timeout(30_000) });
+  const execution = await handle.describe();
+
+  console.log(`workflow_id=${execution.workflowId}`);
+  console.log(`status=${execution.status}`);
+  console.log(`result=${JSON.stringify(result)}`);
+} finally {
+  stopWorker.abort();
+  await running;
+}
+TS
+
+node main.ts
+```
+
+</details>
+
+**Очікуваний результат:** `status=completed` і результат JSON із
+`"greeting":"Hello, TypeScript!"`. Програма чекає на результат workflow,
+потім читає стійкий статус run із Server і лише після цього зупиняє свій worker.
+
+Продовжіть із [посібником TypeScript SDK](/docs/polyglot/typescript/).
+
+</TabItem>
 </Tabs>
 
 ## 4. Приберіть локальний Server {#4-clean-up-the-local-server}
@@ -569,8 +654,9 @@ docker volume rm durable-workflow-quickstart
 - Використовуйте [індекс можливостей](/docs/capabilities/) для перевірки
   підтримуваного інтерфейсу обраного runtime та SDK.
 - Продовжіть із посібником сервісного режиму [Go SDK](/docs/polyglot/go/),
-  [PHP SDK](/docs/polyglot/php/), [Python SDK](/docs/polyglot/python/)
-  або [Rust SDK](/docs/polyglot/rust/).
+  [PHP SDK](/docs/polyglot/php/), [Python SDK](/docs/polyglot/python/),
+  [Rust SDK](/docs/polyglot/rust/) або
+  [TypeScript SDK](/docs/polyglot/typescript/).
 - Переносите наявний застосунок Laravel? Скористайтеся посібником
   [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
 - Порівняйте життєвий цикл, повідомлення, розклади, видимість і виконання

@@ -1,7 +1,7 @@
 ---
 sidebar_position: 2
 title: Durable Workflow 2.0 クイックスタート
-description: ローカルの Durable Workflow Server を起動し、Go、PHP、Python、Rust のいずれかで最初のワークフローを完了させます。
+description: ローカルの Durable Workflow Server を起動し、Go、PHP、Python、Rust、TypeScript のいずれかで最初のワークフローを完了させます。
 tags:
   - quickstart
   - getting-started
@@ -9,6 +9,7 @@ tags:
   - PHP
   - Python
   - Rust
+  - TypeScript
 keywords:
   - Durable Workflow クイックスタート
   - Durable Workflow 2.0 クイックスタート
@@ -16,6 +17,7 @@ keywords:
   - 独立 PHP SDK クイックスタート
   - Python SDK クイックスタート
   - Rust SDK クイックスタート
+  - TypeScript SDK クイックスタート
   - Server Docker クイックスタート
 ---
 
@@ -27,7 +29,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 ## 始める前に {#before-you-begin}
 
-**目的：** Go、PHP、Python、Rust のいずれかでサービスモードのワークフローを一つ実行し、完了した永続結果を読み取ります。
+**目的：** Go、PHP、Python、Rust、TypeScript のいずれかでサービスモードのワークフローを一つ実行し、完了した永続結果を読み取ります。
 
 **所要時間：** ランタイムの準備後、約 15 分です。
 
@@ -38,7 +40,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 - `curl` とターミナル
 - セルフホストのローカル手順に使う Docker
 - 次のいずれかの言語ツールチェーン：Go 1.26 または 1.27、PHP 8.1+ と Composer、
-  Python 3.10+、Rust 1.86+
+  Python 3.10+、Rust 1.86+、Node.js 22.18+
 
 サービスモードに Laravel は不要です。
 
@@ -511,6 +513,84 @@ cargo run
 次は [Rust SDK ガイド](/docs/polyglot/rust/)へ進んでください。
 
 </TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+必要な環境：Node.js 22.18 以降。この例は、同じ Node.js プロセスで Worker とクライアントを動かします。Node.js は型を取り除いて TypeScript ファイルを直接実行するため、ビルド手順はありません。
+
+1. **SDK をインストールします。**
+
+<!-- docs-example id="quickstart.typescript.install" -->
+```bash
+mkdir durable-workflow-typescript-quickstart
+cd durable-workflow-typescript-quickstart
+npm init -y
+npm pkg set type=module
+%%artifact.typescriptNpmInstallCommand%%
+```
+
+2. **Worker とクライアントを作成して実行します。** 完全なプログラムを開いてください。最後のコマンドで実行します。
+
+<details>
+<summary>そのまま実行できる TypeScript の完全なソース</summary>
+
+<!-- docs-example id="quickstart.typescript.greeter" -->
+```bash
+cat > main.ts <<'TS'
+import { Client } from '@durable-workflow/sdk/client';
+import { implementActivity, Worker } from '@durable-workflow/sdk/worker';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+type Greeting = { greeting: string; language: string };
+
+const greet = defineActivity<[name: string], Greeting>('quickstart.greet');
+const greeter = defineWorkflow('quickstart.greeter', async (ctx, name: string) => ctx.activity(greet, name));
+
+const endpoint = 'http://localhost:8080';
+const token = 'dev-token';
+const taskQueue = 'quickstart-typescript';
+
+const worker = new Worker({
+  endpoint,
+  token,
+  taskQueue,
+  workflows: [greeter],
+  activities: [
+    implementActivity(greet, (_ctx, name) => ({ greeting: `Hello, ${name}!`, language: 'typescript' })),
+  ],
+});
+const stopWorker = new AbortController();
+const running = worker.run({ signal: stopWorker.signal });
+
+try {
+  const client = new Client({ endpoint, token });
+  const handle = await client.start(greeter, {
+    workflowId: `quickstart-typescript-greeter-${crypto.randomUUID().slice(0, 8)}`,
+    taskQueue,
+    args: ['TypeScript'],
+  });
+
+  const result = await handle.result({ signal: AbortSignal.timeout(30_000) });
+  const execution = await handle.describe();
+
+  console.log(`workflow_id=${execution.workflowId}`);
+  console.log(`status=${execution.status}`);
+  console.log(`result=${JSON.stringify(result)}`);
+} finally {
+  stopWorker.abort();
+  await running;
+}
+TS
+
+node main.ts
+```
+
+</details>
+
+**期待する結果：** `status=completed` と、`"greeting":"Hello, TypeScript!"` を含む JSON の結果です。プログラムはワークフローの結果を待ち、Server から実行の永続状態を読み取ってから Worker を停止します。
+
+次は [TypeScript SDK ガイド](/docs/polyglot/typescript/)へ進んでください。
+
+</TabItem>
 </Tabs>
 
 ## 4. ローカル Server を片付ける {#4-clean-up-the-local-server}
@@ -525,7 +605,7 @@ docker volume rm durable-workflow-quickstart
 ## 次のステップ {#next-steps}
 
 - [機能一覧](/docs/capabilities/)で、選んだランタイムと SDK の対応範囲を確認します。
-- サービスモードの [Go SDK](/docs/polyglot/go/)、[PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/) のガイドへ進みます。
+- サービスモードの [Go SDK](/docs/polyglot/go/)、[PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/)、[TypeScript SDK](/docs/polyglot/typescript/) のガイドへ進みます。
 - 既存の Laravel アプリケーションを移行する場合は、[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってください。
 - [クライアントと Worker の機能](/docs/polyglot/cli-python-parity/)で、ライフサイクル、メッセージ、スケジュール、可視性、Worker 実行を比較します。
 - 対応するランタイムを[セルフホスト Server](/docs/polyglot/server/) で運用し、シェルでの自動化が役立つ場合は [CLI](/docs/polyglot/cli/) を追加します。
