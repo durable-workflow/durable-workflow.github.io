@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: durable-workflow.v2.control-plane-api
-  version: "15"
+  version: "17"
   summary: Durable Workflow control-plane HTTP+JSON API
   description: >
     Normative OpenAPI specification for the standalone Durable Workflow
@@ -12,7 +12,7 @@ info:
     protocol catalog.
 x-durable-workflow-catalog-entry: control_plane_api
 x-durable-workflow-catalog-schema: durable-workflow.v2.platform-protocol-specs.catalog
-x-durable-workflow-catalog-version: 17
+x-durable-workflow-catalog-version: 18
 x-durable-workflow-evolution-rule: additive_minor_breaking_major
 x-durable-workflow-message-streams-contract:
   discovery_path: /cluster/info#/message_streams_contract
@@ -64,6 +64,30 @@ paths:
     get:
       tags: [discovery]
       operationId: getClusterInfo
+      description: >-
+        Each Avro JSON ingress member under capabilities covers a fixed set of
+        routes and is present only while its switch is on and
+        authentication is enforced. avro_json_signal_input_v1 covers POST
+        /workflows/{workflowId}/signal/{signalName}.
+        avro_json_selected_run_signal_input_v1 covers POST
+        /workflows/{workflowId}/runs/{runId}/signal/{signalName}.
+        avro_json_signal_with_start_input_v1 covers signal_input, not the
+        start input, on the Native-only POST
+        /workflows/{workflowId}/signal-with-start/{signalName}.
+        avro_json_update_input_v1 covers input on POST
+        /workflows/{workflowId}/update/{updateName} and POST
+        /workflows/{workflowId}/runs/{runId}/update/{updateName}.
+        avro_json_message_stream_input_v1 covers input on POST
+        /workflows/{workflowId}/message-streams/{streamName}/messages.
+        avro_json_activity_worker_input_v1 covers the activity worker's
+        result on complete, failure.details on fail and details on heartbeat
+        under /worker/activity-tasks/{taskId}.
+        avro_json_workflow_worker_input_v1 covers the workflow worker's
+        command payloads on /worker/workflow-tasks/{taskId}/complete and the
+        cancellation-scope checkpoint, result and command payloads on
+        /worker/activity-tasks/{taskId}/continuation/complete, and
+        result_envelope on /worker/query-tasks/{taskId}/complete. Without a
+        route's member, send binary Avro on that route.
       parameters:
         - $ref: "#/components/parameters/NamespaceHeaderOptional"
       responses:
@@ -85,6 +109,15 @@ paths:
     post:
       tags: [namespaces]
       operationId: createNamespace
+      description: >
+        Native accepts default_activity_start_to_close_timeout_seconds as a
+        positive integer, or null to reset to 3600. The effective namespace
+        value applies to new remote activities without an explicit attempt,
+        total or heartbeat timeout. The optional Native fields
+        max_workflow_execution_timeout_seconds and max_workflow_run_timeout_seconds
+        accept positive integers up to 3153600000. Null clears the corresponding
+        maximum, and omission preserves the current setting. Namespace responses
+        include the maxima that are set.
       parameters: [{ $ref: "#/components/parameters/ControlPlaneVersionHeader" }]
       requestBody: { $ref: "#/components/requestBodies/JsonObject" }
       responses:
@@ -103,6 +136,15 @@ paths:
     put:
       tags: [namespaces]
       operationId: updateNamespace
+      description: >
+        Native accepts default_activity_start_to_close_timeout_seconds as a
+        positive integer, or null to reset to 3600. The effective namespace
+        value applies to new remote activities without an explicit attempt,
+        total or heartbeat timeout. The optional Native fields
+        max_workflow_execution_timeout_seconds and max_workflow_run_timeout_seconds
+        accept positive integers up to 3153600000. Null clears the corresponding
+        maximum, and omission preserves the current setting. Namespace responses
+        include the maxima that are set.
       parameters:
         - $ref: "#/components/parameters/ControlPlaneVersionHeader"
         - $ref: "#/components/parameters/NamespacePath"
@@ -194,12 +236,111 @@ paths:
     post:
       tags: [workflows]
       operationId: startWorkflow
+      description: >
+        When a Native namespace maximum is set for a workflow timeout, the
+        maximum supplies an omitted timeout and clamps a higher request. The
+        optional workflow_timeout_limits receipt includes an execution and/or
+        run object with requested_seconds (nullable), maximum_seconds,
+        effective_seconds, and clamped. Returning an existing active run
+        preserves its original decision.
       parameters: [{ $ref: "#/components/parameters/ControlPlaneVersionHeader" }]
       requestBody: { $ref: "#/components/requestBodies/JsonObject" }
       responses:
         "200": { $ref: "#/components/responses/ControlPlaneEnvelope" }
         "201": { $ref: "#/components/responses/ControlPlaneEnvelope" }
         "409": { $ref: "#/components/responses/ControlPlaneError" }
+        "422": { $ref: "#/components/responses/ControlPlaneError" }
+  /workflow-version-usage:
+    get:
+      tags: [workflows]
+      operationId: getWorkflowVersionUsage
+      summary: Count and page open runs by retained version-marker decision
+      description: >
+        Requires capabilities.workflow_version_usage=true and the authenticated
+        namespace context. Reads open pending/running/waiting runs of the exact
+        workflow type and change ID. No marker, unavailable history and invalid
+        decisions remain unknown; unknown never means zero legacy usage or safe
+        removal. Counts include all states before the optional state filter.
+        Each response uses one read-only storage snapshot. Pagination is a live
+        ascending run-ID keyset, fixed to the first page's through_run_id, not a
+        durable fleet snapshot or deployment fence. A marker inspection budget
+        of 1000 per run yields history_unavailable when exceeded.
+        Reused marker provenance must be a complete source-ID and explicit-offset
+        RFC3339 clock pair, otherwise history_invalid. Native clocks retain up to
+        nine fractional digits and retained strings are never rewritten. Arguments,
+        results and external payloads are not read. The shared v1 contract is
+        https://github.com/durable-workflow/workflow/blob/30341b139323c4bf3fa26a34c2c562f88c075bbe/docs/version-usage.md.
+      parameters:
+        - $ref: "#/components/parameters/ControlPlaneVersionHeader"
+        - in: query
+          name: workflow_type
+          required: true
+          description: Exact nonempty workflow type, at most 255 UTF-8 bytes.
+          schema: { type: string, minLength: 1 }
+        - in: query
+          name: change_id
+          required: true
+          description: Exact nonempty change-point ID, at most 1024 UTF-8 bytes.
+          schema: { type: string, minLength: 1 }
+        - in: query
+          name: min_version
+          required: true
+          schema: { type: integer, minimum: -2147483648, maximum: 2147483647 }
+        - in: query
+          name: state
+          schema: { type: string, enum: [legacy, current, unknown] }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+        - in: query
+          name: cursor
+          description: Opaque namespace/type/change/minimum/state-bound continuation. Invalid or mismatched cursors are errors.
+          schema: { type: string }
+      responses:
+        "200":
+          description: Open-run version usage v1; no safe-to-remove flag.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [schema_version, namespace, workflow_type, change_id, min_version, state, consistency, through_run_id, counts, runs, limit, returned_count, has_more, next_cursor]
+                properties:
+                  schema_version: { const: 1 }
+                  namespace: { type: string }
+                  workflow_type: { type: string }
+                  change_id: { type: string }
+                  min_version: { type: integer, minimum: -2147483648, maximum: 2147483647 }
+                  state: { enum: [null, legacy, current, unknown] }
+                  consistency: { const: live }
+                  through_run_id: { type: [string, "null"] }
+                  counts:
+                    type: object
+                    additionalProperties: false
+                    required: [total, legacy, current, unknown]
+                    properties:
+                      total: { type: integer, minimum: 0 }
+                      legacy: { type: integer, minimum: 0 }
+                      current: { type: integer, minimum: 0 }
+                      unknown: { type: integer, minimum: 0 }
+                  runs:
+                    type: array
+                    maxItems: 200
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [instance_id, run_id, status, state, recorded_version, unknown_reason]
+                      properties:
+                        instance_id: { type: string }
+                        run_id: { type: string }
+                        status: { enum: [pending, running, waiting] }
+                        state: { enum: [legacy, current, unknown] }
+                        recorded_version: { type: [integer, "null"], minimum: -2147483648, maximum: 2147483647 }
+                        unknown_reason: { enum: [null, marker_absent, history_unavailable, history_invalid] }
+                  limit: { type: integer, minimum: 1, maximum: 200 }
+                  returned_count: { type: integer, minimum: 0, maximum: 200 }
+                  has_more: { type: boolean }
+                  next_cursor: { type: [string, "null"] }
         "422": { $ref: "#/components/responses/ControlPlaneError" }
   /workflows/import/embedded-v2:
     post:
@@ -211,6 +352,23 @@ paths:
         "201": { $ref: "#/components/responses/ControlPlaneEnvelope" }
         "409": { $ref: "#/components/responses/ControlPlaneError" }
         "422": { $ref: "#/components/responses/ControlPlaneError" }
+  /workflows/import/history:
+    post:
+      tags: [workflows]
+      operationId: importTrackedWorkflowHistory
+      description: >
+        Native administrators can restore a complete revision 3 history
+        export after releasing live source leases. The bundle preserves
+        logical turns, applied inputs, and staged decisions. A ready
+        continuation receives a new lease.
+      parameters: [{ $ref: "#/components/parameters/ControlPlaneVersionHeader" }]
+      requestBody: { $ref: "#/components/requestBodies/JsonObject" }
+      responses:
+        "200": { $ref: "#/components/responses/ControlPlaneEnvelope" }
+        "201": { $ref: "#/components/responses/ControlPlaneEnvelope" }
+        "403": { $ref: "#/components/responses/ControlPlaneError" }
+        "409": { $ref: "#/components/responses/ControlPlaneError" }
+        "422": { $ref: "#/components/responses/ControlPlaneError" }
   /workflows/{workflowId}:
     get:
       tags: [workflows]
@@ -220,7 +378,11 @@ paths:
         output previews are null for external objects above the ordinary API
         payload limit; payload_previews reports input_omitted, output_omitted,
         and max_encoded_bytes. Read the full value through its envelope using
-        the SDK or authenticated external-payload endpoint.
+        the SDK or authenticated external-payload endpoint. Native includes
+        an optional findings array for pending activities whose queue has no
+        active poller or whose exact type no active poller advertises.
+        A pending workflow-task fault retry includes workflow_task_retry with
+        task_id, available_at, and consecutive_fault_count.
       parameters:
         - $ref: "#/components/parameters/ControlPlaneVersionHeader"
         - $ref: "#/components/parameters/WorkflowIdPath"
@@ -231,6 +393,12 @@ paths:
     post:
       tags: [workflows]
       operationId: signalWorkflow
+      description: >-
+        When GET /api/cluster/info advertises
+        capabilities.avro_json_signal_input_v1, an authenticated operator or
+        admin can send input as an Avro JSON envelope, codec avro-json with a
+        value member holding a Value datum, together with a request_id. The
+        server stores binary Avro. Without the advertisement, send binary Avro.
       parameters:
         - $ref: "#/components/parameters/ControlPlaneVersionHeader"
         - $ref: "#/components/parameters/WorkflowIdPath"
@@ -469,6 +637,11 @@ paths:
     get:
       tags: [workflows]
       operationId: getWorkflowRun
+      description: >
+        Native includes an optional findings array for pending activities whose
+        queue has no active poller or whose exact type no active poller advertises.
+        A pending workflow-task fault retry includes workflow_task_retry with
+        task_id, available_at, and consecutive_fault_count.
       parameters:
         - $ref: "#/components/parameters/ControlPlaneVersionHeader"
         - $ref: "#/components/parameters/WorkflowIdPath"
@@ -559,17 +732,62 @@ paths:
         - $ref: "#/components/parameters/ControlPlaneVersionHeader"
         - $ref: "#/components/parameters/WorkflowIdPath"
         - $ref: "#/components/parameters/RunIdPath"
+        - name: schema
+          in: query
+          required: false
+          schema: { type: string, enum: [durable-workflow.v2.history-export, durable-workflow.portable.history-export] }
+          description: >-
+            The export schema. Absent or the bundle schema selects a bundle revision. The portable
+            history envelope is selected only with schema_version 1. A run that retains an activity
+            failure cause chain is exported only in the envelope; a bundle request for it is refused
+            with 409 history_export_portable_envelope_required.
+        - name: schema_version
+          in: query
+          required: false
+          schema: { type: integer, enum: [1, 2, 3], default: 2 }
+          description: >-
+            Native revision 3 preserves logical turns and applied inputs. Revision 1 applies only
+            to the portable history envelope schema.
       responses:
         "200":
-          description: History export bundle.
+          description: History export bundle, or the portable history envelope when requested.
           content:
             application/json:
               schema:
-                $ref: "./history-export-bundle.schema.json"
+                oneOf:
+                  - $ref: "./history-export-bundle.schema.json"
+                  - type: object
+                    required: [schema, schema_version, workflow_task_turns, workflow_task_turn_inputs]
+                    additionalProperties: true
+                    properties:
+                      schema: { const: durable-workflow.v2.history-export }
+                      schema_version: { const: 3 }
+                      workflow_task_turns: { type: array, items: { type: object } }
+                      workflow_task_turn_inputs: { type: array, items: { type: object } }
+                  - type: object
+                    required: [schema, schema_version, replay_body, integrity]
+                    additionalProperties: false
+                    properties:
+                      schema: { const: durable-workflow.portable.history-export }
+                      schema_version: { const: 1 }
+                      replay_body:
+                        type: object
+                        not: { anyOf: [{ required: [schema] }, { required: [schema_version] }, { required: [integrity] }] }
+                      integrity: { type: object }
+        "409": { $ref: "#/components/responses/ControlPlaneError" }
+        "422": { $ref: "#/components/responses/ControlPlaneError" }
   /workflows/{workflowId}/runs/{runId}/{command}/{name}:
     post:
       tags: [workflows]
       operationId: commandWorkflowRunByName
+      description: >-
+        For command signal only: when GET /api/cluster/info advertises
+        capabilities.avro_json_selected_run_signal_input_v1, an authenticated
+        operator or admin can send input as an Avro JSON envelope, codec
+        avro-json with a value member holding a Value datum, together with a
+        request_id. The server stores binary Avro. Query and update, and
+        avro_json_signal_input_v1 alone, do not admit it. Without the
+        advertisement, send binary Avro.
       parameters:
         - $ref: "#/components/parameters/ControlPlaneVersionHeader"
         - $ref: "#/components/parameters/WorkflowIdPath"
@@ -698,6 +916,46 @@ paths:
         - $ref: "#/components/parameters/TaskQueuePath"
       responses:
         "200": { $ref: "#/components/responses/ControlPlaneEnvelope" }
+  /task-queues/{taskQueue}/staged-workflow-patches:
+    parameters:
+      - $ref: "#/components/parameters/ControlPlaneVersionHeader"
+      - $ref: "#/components/parameters/TaskQueuePath"
+    get:
+      tags: [task-queues]
+      operationId: listStagedWorkflowPatches
+      description: Native operators can read staged patches, readiness, and recorded actors while enrollment is paused.
+      responses:
+        "200": { $ref: "#/components/responses/ControlPlaneEnvelope" }
+        "403": { $ref: "#/components/responses/ControlPlaneError" }
+    post:
+      tags: [task-queues]
+      operationId: stageWorkflowPatch
+      description: The authenticated Native operator stages the change ID on this queue in the resolved namespace.
+      requestBody: { $ref: "#/components/requestBodies/StagedWorkflowPatchChange" }
+      responses:
+        "200": { $ref: "#/components/responses/ControlPlaneEnvelope" }
+        "403": { $ref: "#/components/responses/ControlPlaneError" }
+        "409":
+          $ref: "#/components/responses/ControlPlaneError"
+          description: workflow_turn_enrollment_disabled
+        "422": { $ref: "#/components/responses/ControlPlaneError" }
+  /task-queues/{taskQueue}/staged-workflow-patches/activate:
+    post:
+      tags: [task-queues]
+      operationId: activateStagedWorkflowPatch
+      description: A Native operator permanently activates a staged change after every live workflow poller declares it.
+      parameters:
+        - $ref: "#/components/parameters/ControlPlaneVersionHeader"
+        - $ref: "#/components/parameters/TaskQueuePath"
+      requestBody: { $ref: "#/components/requestBodies/StagedWorkflowPatchChange" }
+      responses:
+        "200": { $ref: "#/components/responses/ControlPlaneEnvelope" }
+        "403": { $ref: "#/components/responses/ControlPlaneError" }
+        "404": { $ref: "#/components/responses/ControlPlaneError" }
+        "409":
+          $ref: "#/components/responses/ControlPlaneError"
+          description: workflow_turn_enrollment_disabled or staged_workflow_patch_unready
+        "422": { $ref: "#/components/responses/ControlPlaneError" }
   /task-queues/{taskQueue}/build-ids:
     get:
       tags: [task-queues]
@@ -721,6 +979,62 @@ paths:
       requestBody: { $ref: "#/components/requestBodies/JsonObject" }
       responses:
         "200": { $ref: "#/components/responses/ControlPlaneEnvelope" }
+  /task-queues/{taskQueue}/retirement:
+    get:
+      tags: [task-queues]
+      operationId: getTaskQueueRetirement
+      summary: Inspect whether every cohort on the queue can be retired.
+      description: >
+        Native Server only, advertised by cluster info
+        capabilities.worker_build_retirement (Server #519). Read-only
+        inventory of live dependencies: open runs (waiting, continued and
+        child counts), ready, leased and delayed tasks (activity retries and
+        timers), open activities with their recorded queues, update
+        validations and schedules that start runs on the queue, and open runs with no recorded queue, which make
+        observation.status incomplete. Each blocker has an exact count, at
+        most 20 sample identities and a recovery action. The answer carries
+        retirable, reason, observation.inventory_revision and counts. It is a
+        preview, not a barrier. See docs/worker-build-retirement.md.
+      x-durable-workflow-server-capability: worker_build_retirement
+      parameters:
+        - $ref: "#/components/parameters/ControlPlaneVersionHeader"
+        - $ref: "#/components/parameters/TaskQueuePath"
+      responses:
+        "200": { $ref: "#/components/responses/ControlPlaneEnvelope" }
+  /task-queues/{taskQueue}/retire:
+    post:
+      tags: [task-queues]
+      operationId: retireTaskQueue
+      summary: Retire every cohort on the queue, refused while live dependencies remain.
+      description: >
+        Native Server only, advertised by cluster info
+        capabilities.worker_build_retirement (Server #519). Repeats the
+        retirement inventory inside the serialized transition and, only when
+        it is empty and complete, records the terminal drained intent for every cohort known on the queue
+        and marks the workers draining. Otherwise answers 409 with reason
+        unknown_deployment, unknown_task_queue, selected_for_new_starts,
+        inventory_incomplete, live_dependencies or inventory_changed, the
+        full inventory, and changed false. The optional body names
+        expected_inventory_revision from an inspection. Recorded pins,
+        queues, history and deadlines are never changed. Drain keeps its
+        emergency-stop contract.
+      x-durable-workflow-server-capability: worker_build_retirement
+      parameters:
+        - $ref: "#/components/parameters/ControlPlaneVersionHeader"
+        - $ref: "#/components/parameters/TaskQueuePath"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                expected_inventory_revision: { type: [string, "null"], maxLength: 128 }
+      responses:
+        "200": { $ref: "#/components/responses/ControlPlaneEnvelope" }
+        "409": { $ref: "#/components/responses/ControlPlaneError" }
+        "422": { $ref: "#/components/responses/ControlPlaneError" }
   /task-queues/{taskQueue}/activity-dispatch:
     get:
       tags: [task-queues]
@@ -791,6 +1105,63 @@ paths:
         - $ref: "#/components/parameters/DeploymentNamePath"
       responses:
         "200": { $ref: "#/components/responses/ControlPlaneEnvelope" }
+  /deployments/{name}/retirement:
+    get:
+      tags: [deployments]
+      operationId: getDeploymentRetirement
+      summary: Inspect whether one build on one queue can be retired.
+      description: >
+        Native Server only, advertised by cluster info
+        capabilities.worker_build_retirement (Server #519). Read-only
+        inventory of live dependencies: open runs (waiting, continued and
+        child counts), ready, leased and delayed tasks (activity retries and
+        timers), open activities with their recorded queues, update
+        validations, and open runs with no recorded queue, which make
+        observation.status incomplete. Each blocker has an exact count, at
+        most 20 sample identities and a recovery action. The answer carries
+        retirable, reason, observation.inventory_revision and counts. It is a
+        preview, not a barrier. See docs/worker-build-retirement.md.
+      x-durable-workflow-server-capability: worker_build_retirement
+      parameters:
+        - $ref: "#/components/parameters/ControlPlaneVersionHeader"
+        - $ref: "#/components/parameters/DeploymentNamePath"
+      responses:
+        "200": { $ref: "#/components/responses/ControlPlaneEnvelope" }
+        "400": { $ref: "#/components/responses/ControlPlaneError" }
+  /deployments/{name}/retire:
+    post:
+      tags: [deployments]
+      operationId: retireDeployment
+      summary: Retire one build on one queue, refused while live dependencies remain.
+      description: >
+        Native Server only, advertised by cluster info
+        capabilities.worker_build_retirement (Server #519). Repeats the
+        retirement inventory inside the serialized transition and, only when
+        it is empty and complete, records the terminal drained intent
+        and marks the workers draining. Otherwise answers 409 with reason
+        unknown_deployment, unknown_task_queue, selected_for_new_starts,
+        inventory_incomplete, live_dependencies or inventory_changed, the
+        full inventory, and changed false. The optional body names
+        expected_inventory_revision from an inspection. Recorded pins,
+        queues, history and deadlines are never changed. Drain keeps its
+        emergency-stop contract.
+      x-durable-workflow-server-capability: worker_build_retirement
+      parameters:
+        - $ref: "#/components/parameters/ControlPlaneVersionHeader"
+        - $ref: "#/components/parameters/DeploymentNamePath"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                expected_inventory_revision: { type: [string, "null"], maxLength: 128 }
+      responses:
+        "200": { $ref: "#/components/responses/ControlPlaneEnvelope" }
+        "409": { $ref: "#/components/responses/ControlPlaneError" }
+        "422": { $ref: "#/components/responses/ControlPlaneError" }
   /deployments/{name}/{action}:
     post:
       tags: [deployments]
@@ -1069,6 +1440,15 @@ components:
         value changed. Mutations to other schedules do not make the token stale.
       schema: { type: string, minLength: 1, maxLength: 8192 }
   requestBodies:
+    StagedWorkflowPatchChange:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [change_id]
+            properties:
+              change_id: { type: string, minLength: 1 }
     JsonObject:
       required: false
       content:

@@ -36,9 +36,8 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 同一契约也以机器可读形式发布，让 SDK、Server 清单和 CI 门槛依据同一事实来源自检：
 
-- 独立 Durable Workflow Server 的 `GET /api/cluster/info` 响应体中的 `surface_stability_contract`，schema 为 `durable-workflow.v2.surface-stability.contract`，版本为 `6`。
-- 本仓库 `static/compatibility-contract.json` 中同一清单的冻结镜像。
-- PHP 类 `Workflow\V2\Support\SurfaceStabilityContract`，即 Server 重新导出的进程内来源。
+- 本仓库 `static/compatibility-contract.json` 中该清单的冻结镜像，schema 为 `durable-workflow.v2.surface-stability.contract`，版本为 `6`。
+- PHP 类 `Workflow\V2\Support\SurfaceStabilityContract`。PHP Server 2.x 曾在 `GET /api/cluster/info` 响应体中以 `surface_stability_contract` 重新导出它。原生 Server 不发布它。
 
 发布若修改下列任何接口的稳定性级别、字段集或破坏性变更规则，必须在同一修改中更新本页、JSON 镜像、PHP 清单以及所有相关的软件包稳定性文档。文档 CI 验证机器可读契约、可用时的已发布 Rust 元数据以及 Worker 协议规范。本页与清单在文字上的对齐仍是明确的发布审查责任。
 
@@ -46,7 +45,7 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 本页说明*哪些*接口公开以及*如何*变更。配套的[平台协议规范](/docs/platform-protocol-specs)目录说明每个接口的规范性机器可读规范*位于何处*、采用*何种格式*（HTTP API 使用 OpenAPI，对象族使用 JSON Schema，事件流语义使用 AsyncAPI）、由*哪个仓库*负责、约束哪些对象族，以及哪个公开 URL 可以获取产物。SDK 作者、代理和操作人员应根据规范目录验证，而不必反复阅读正文或依赖仓库本地实现细节。
 
-目录在 `GET /api/cluster/info` 中以 `platform_protocol_specs` 声明。
+目录发布在 `https://durable-workflow.github.io/platform-protocol-specs.json`。PHP Server 2.x 还曾在 `GET /api/cluster/info` 中以 `platform_protocol_specs` 声明它。原生 Server 不这样做。
 
 <PublicAuthorityIdentity
   manifest={protocolCatalog}
@@ -57,7 +56,7 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 <WorkerProtocolAuthorityRoles />
 
-每个必需的平台协议目录条目都标记为 `published`；可调用载体条目仍是 `in_progress`。该条目描述的是 PHP Server 2.x 的活动载体：原生 Server 不发布其发现路径 `worker_protocol.invocable_carrier_contract`，并拒绝活动处理程序映射。参见[可调用 HTTP 载体](/docs/polyglot/invocable-carrier)。每个可用条目直接链接公开 OpenAPI、AsyncAPI 或 JSON Schema 文档。[`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes) schema 固定了发现接口，其他所有目录条目均可从中到达。
+每个平台协议目录条目都标记为 `published`。目录版本 18 移除了 `invocable_carrier_execution` 条目。该条目描述的是 PHP Server 2.x 的活动载体：原生 Server 不发布其发现路径 `worker_protocol.invocable_carrier_contract`，并拒绝活动处理程序映射。参见[可调用 HTTP 载体](/docs/polyglot/invocable-carrier)。每个可用条目直接链接公开 OpenAPI、AsyncAPI 或 JSON Schema 文档。[`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes) schema 固定了发现接口，其他所有目录条目均可从中到达。
 
 ## 已发布的 Laravel 支持范围 {#laravel-support}
 
@@ -168,7 +167,7 @@ Durable Workflow 中每个公开接口恰好具有以下一个稳定性级别。
 | `waterline_api` | `stable` | 不适用（参见 Waterline 操作 API） | `/waterline/api/v2/*` 下的 Waterline 可观测性 HTTP API、引擎来源契约和仪表板 JSON 结构。Waterline 必须与工作流软件包主版本匹配。 |
 | `official_sdks` | `stable` | `client_compatibility` | 第一方 SDK：PHP `durable-workflow/sdk`、`durable_workflow` Python SDK 和 `durable-workflow` Rust SDK。`dw` CLI 是官方命令客户端。各 SDK 公开接口由其软件包稳定性文档约束，且必须服从本页。 |
 | `history_event_wire_formats` | `frozen` | 不适用（冻结结构；参见 Workflow 的 `docs/api-stability.md`） | `workflow_history_events` 和 `workflow_schedule_history_events` 每行的持久化结构。工作流一旦写入事件，未来每个重放它的 SDK 都必须解码同一字段集。 |
-| `cluster_info_manifests` | `stable` | `surface_stability_contract`, `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract`, `coordination_health` | `GET /api/cluster/info` 本身发布的协议清单。每个嵌套清单都有自己的 `schema` 和 `version`，按自己的契约规则演进。封装键保持稳定。 |
+| `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract` | `GET /api/cluster/info` 本身发布的协议清单。每个嵌套清单都有自己的 `schema` 和 `version`，按自己的契约规则演进。封装键保持稳定。PHP Server 2.x 还发布 `surface_stability_contract` 和 `coordination_health`；原生 Server 两者都不发布。 |
 
 ### 各软件包稳定性文档 {#per-package-stability-documents}
 
@@ -288,7 +287,7 @@ PHP、Python 和 Rust SDK 也支持显式选择 Worker 协议 `1.19`，以连接
 
 当前已发布 Server 声明上方权威角色表中的 Worker 协议版本。它接受主版本相同、次版本小于或等于声明次版本的请求头，并返回声明版本。缺失或格式错误的请求头、不同主版本，以及领先于 Server 的 Worker 次版本都会被默认拒绝。CLI 验证 `control_plane.version: "2"`。
 
-Server 顶层 `version` 是构建身份。客户端必须使用 `GET /api/cluster/info` 返回的 `control_plane`、`worker_protocol`、`client_compatibility` 和 `surface_stability_contract` 清单协商协议。
+Server 顶层 `version` 是构建身份。客户端必须使用 `GET /api/cluster/info` 返回的 `control_plane`、`worker_protocol` 和 `client_compatibility` 清单协商协议。
 
 Workflow 和 Waterline 必须使用兼容的 2.x 发布。稳定版发布后，运行时发现和软件包约束提供兼容性边界。
 

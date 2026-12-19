@@ -6,7 +6,7 @@
   "type": "object",
   "x-durable-workflow-catalog-entry": "cluster_info_envelope",
   "x-durable-workflow-catalog-schema": "durable-workflow.v2.platform-protocol-specs.catalog",
-  "x-durable-workflow-catalog-version": 17,
+  "x-durable-workflow-catalog-version": 18,
   "x-durable-workflow-evolution-rule": "additive_minor_breaking_major",
   "x-durable-workflow-object-families": [
     {
@@ -104,7 +104,71 @@
       "properties": {
         "workflow_tasks": {"type": "boolean"},
         "activity_tasks": {"type": "boolean"},
+        "workflow_activity_result_inspection": {"type": "boolean", "description": "Targeted canonical result inspection for a remote activity in one explicit run. Missing or false means unsupported; local activities remain explicitly unqualified."},
         "signals": {"type": "boolean"},
+        "avro_json_signal_input_v1": {
+          "type": "object",
+          "description": "Optional. The instance accepts an Avro JSON input envelope on the keyed current-run signal route, POST /api/workflows/{workflow_id}/signal/{signal_name}, from an authenticated operator or admin with a request_id. Version 1 covers no other route. Absent, malformed, a supported value other than true, or an unknown version means unavailable: send binary Avro.",
+          "required": ["supported", "version"],
+          "properties": {
+            "supported": {"type": "boolean", "const": true},
+            "version": {"type": "integer", "const": 1}
+          }
+        },
+        "avro_json_selected_run_signal_input_v1": {
+          "type": "object",
+          "description": "Optional. The instance accepts an Avro JSON input envelope on the selected-run signal route, POST /api/workflows/{workflow_id}/runs/{run_id}/signal/{signal_name}, from an authenticated operator or admin with a request_id. Version 1 covers no other route; avro_json_signal_input_v1 does not cover this route. Absent, malformed, a supported value other than true, or an unknown version means unavailable: send binary Avro.",
+          "required": ["supported", "version"],
+          "properties": {
+            "supported": {"type": "boolean", "const": true},
+            "version": {"type": "integer", "const": 1}
+          }
+        },
+        "avro_json_signal_with_start_input_v1": {
+          "type": "object",
+          "description": "Optional. The instance accepts an Avro JSON envelope in signal_input, not the start input, on POST /api/workflows/{workflow_id}/signal-with-start/{signal_name}, from an authenticated operator or admin with a request_id. Version 1 covers no other route or member. Absent, malformed, a supported value other than true, or an unknown version means unavailable: send binary Avro.",
+          "required": ["supported", "version"],
+          "properties": {
+            "supported": {"type": "boolean", "const": true},
+            "version": {"type": "integer", "const": 1}
+          }
+        },
+        "avro_json_update_input_v1": {
+          "type": "object",
+          "description": "Optional. The instance accepts an Avro JSON input envelope on both update routes, POST /api/workflows/{workflow_id}/update/{update_name} and POST /api/workflows/{workflow_id}/runs/{run_id}/update/{update_name}, from an authenticated operator or admin with a request_id. Version 1 covers no other route or member; no signal member covers these routes. Absent, malformed, a supported value other than true, or an unknown version means unavailable: send binary Avro.",
+          "required": ["supported", "version"],
+          "properties": {
+            "supported": {"type": "boolean", "const": true},
+            "version": {"type": "integer", "const": 1}
+          }
+        },
+        "avro_json_message_stream_input_v1": {
+          "type": "object",
+          "description": "Optional. The instance accepts an Avro JSON input envelope on POST /api/workflows/{workflow_id}/message-streams/{stream_name}/messages from an authenticated operator or admin. The message_id keys the append; the stream compares the canonical binary bytes. Version 1 covers no other route or member. Absent, malformed, a supported value other than true, or an unknown version means unavailable: send binary Avro.",
+          "required": ["supported", "version"],
+          "properties": {
+            "supported": {"type": "boolean", "const": true},
+            "version": {"type": "integer", "const": 1}
+          }
+        },
+        "avro_json_activity_worker_input_v1": {
+          "type": "object",
+          "description": "Optional. The instance accepts an Avro JSON envelope in result on POST /api/worker/activity-tasks/{task_id}/complete, in failure.details on POST /api/worker/activity-tasks/{task_id}/fail and in details on POST /api/worker/activity-tasks/{task_id}/heartbeat, from an authenticated worker. Version 1 covers no other route or member. Absent, malformed, a supported value other than true, or an unknown version means unavailable: send binary Avro.",
+          "required": ["supported", "version"],
+          "properties": {
+            "supported": {"type": "boolean", "const": true},
+            "version": {"type": "integer", "const": 1}
+          }
+        },
+        "avro_json_workflow_worker_input_v1": {
+          "type": "object",
+          "description": "Optional. The instance accepts an Avro JSON envelope, from an authenticated worker, in every command payload member on POST /api/worker/workflow-tasks/{task_id}/complete and POST /api/worker/workflow-tasks/{task_id}/cancellation-scopes/checkpoint, in result and the continuation commands' payload members on POST /api/worker/activity-tasks/{task_id}/continuation/complete, and in result_envelope on POST /api/worker/query-tasks/{task_id}/complete. Version 1 covers no other route or member. Absent, malformed, a supported value other than true, or an unknown version means unavailable: send binary Avro.",
+          "required": ["supported", "version"],
+          "properties": {
+            "supported": {"type": "boolean", "const": true},
+            "version": {"type": "integer", "const": 1}
+          }
+        },
         "queries": {"type": "boolean"},
         "updates": {"type": "boolean"},
         "schedules": {"type": "boolean"},
@@ -173,6 +237,7 @@
       "additionalProperties": true,
       "properties": {
         "max_payload_bytes": {"type": "integer", "minimum": 1},
+        "max_workflow_task_completion_bytes": {"type": "integer", "minimum": 1, "description": "Optional actual encoded JSON HTTP request-body cap for workflow-task completion and activity continuation completion. Per-value max_payload_bytes still applies. Missing means the producer has not advertised a separate completion budget; consumers must preserve their conservative fallback and must not infer a multiplier from server version."},
         "max_memo_bytes": {"type": "integer", "minimum": 1},
         "max_search_attributes": {"type": "integer", "minimum": 0},
         "max_search_attribute_key_length": {"type": "integer", "minimum": 1},
@@ -334,6 +399,19 @@
             },
             "local_activities": {
               "$ref": "./local-activity-runtime.schema.json#/$defs/localActivityRuntimeContract"
+            },
+            "activity_failure_cause_chain": {
+              "type": "object",
+              "description": "Optional. Native admits a v1 failure.causes list on POST /api/worker/activity-tasks/{taskId}/fail with these bounds. Absent, malformed or an unknown version means unavailable: send no list. Workflow workers that can read a retained list register the flat capability activity_failure_cause_chain_reader.",
+              "additionalProperties": false,
+              "required": ["version", "max_causes", "max_encoded_bytes", "max_type_bytes", "max_message_bytes"],
+              "properties": {
+                "version": {"type": "integer", "const": 1},
+                "max_causes": {"type": "integer", "const": 8},
+                "max_encoded_bytes": {"type": "integer", "const": 16384},
+                "max_type_bytes": {"type": "integer", "const": 128},
+                "max_message_bytes": {"type": "integer", "const": 2048}
+              }
             }
           }
         }

@@ -45,13 +45,12 @@ paquete.
 El mismo contrato se publica en formato legible por máquinas para que SDK,
 manifiestos del servidor y controles de CI se validen contra una sola referencia:
 
-- `surface_stability_contract` en el cuerpo de respuesta de
-  `GET /api/cluster/info` del servidor independiente de Durable Workflow,
-  esquema `durable-workflow.v2.surface-stability.contract`, versión `6`.
-- Una copia congelada del mismo manifiesto en
-  `static/compatibility-contract.json` de este repositorio.
-- La clase PHP `Workflow\V2\Support\SurfaceStabilityContract`, que es la fuente
-  dentro del proceso que el servidor vuelve a exponer.
+- Una copia congelada del manifiesto en
+  `static/compatibility-contract.json` de este repositorio, esquema
+  `durable-workflow.v2.surface-stability.contract`, versión `6`.
+- La clase PHP `Workflow\V2\Support\SurfaceStabilityContract`. PHP Server 2.x
+  la volvía a exponer como `surface_stability_contract` en el cuerpo de
+  respuesta de `GET /api/cluster/info`. El Server nativo no la publica.
 
 Una publicación que cambie una interfaz de las siguientes, su estabilidad,
 sus campos o sus reglas para cambios incompatibles, debe actualizar a la vez
@@ -73,8 +72,10 @@ mantiene, qué familias de objetos rige y qué URL pública resuelve al artefact
 Autores de SDK, agentes y operadores deben validar contra el catálogo, en vez de
 releer prosa o depender de detalles de implementación locales del repositorio.
 
-El catálogo se anuncia como `platform_protocol_specs` en
-`GET /api/cluster/info`.
+El catálogo se publica en
+`https://durable-workflow.github.io/platform-protocol-specs.json`. PHP Server
+2.x también lo anunciaba como `platform_protocol_specs` en
+`GET /api/cluster/info`. El Server nativo no lo hace.
 
 <PublicAuthorityIdentity
   manifest={protocolCatalog}
@@ -87,8 +88,8 @@ de autoridad locales del repositorio.
 
 <WorkerProtocolAuthorityRoles />
 
-Cada entrada obligatoria del catálogo está marcada como `published`. La entrada
-del transportador invocable sigue en `in_progress`. Esa entrada describe el
+Cada entrada del catálogo está marcada como `published`. La versión 18 del
+catálogo eliminó la entrada `invocable_carrier_execution`. Describía el
 transportador de actividades de PHP Server 2.x: el Server nativo no publica su
 ruta de descubrimiento, `worker_protocol.invocable_carrier_contract`, y rechaza
 las asignaciones de manejadores de actividades. Consulta
@@ -231,7 +232,7 @@ reclasificar una familia requiere cambiar el contrato (incremento de versión de
 | `waterline_api` | `stable` | No aplicable (véase la API de operadores de Waterline) | API HTTP de observabilidad de Waterline en `/waterline/api/v2/*`, el contrato de origen del motor y las estructuras JSON del panel. Waterline debe coincidir con la versión mayor del paquete Workflow. |
 | `official_sdks` | `stable` | `client_compatibility` | SDK oficiales: PHP `durable-workflow/sdk`, Python `durable_workflow` y Rust `durable-workflow`. La CLI `dw` es el cliente de comandos oficial. La interfaz pública de cada SDK se rige por su documento de estabilidad, subordinado a esta página. |
 | `history_event_wire_formats` | `frozen` | No aplicable (estructuras congeladas; véase `docs/api-stability.md` de workflow) | Estructura persistida de cada fila en `workflow_history_events` y `workflow_schedule_history_events`. Tras escribir un evento, todo SDK futuro que lo reproduzca debe decodificar el mismo conjunto de campos. |
-| `cluster_info_manifests` | `stable` | `surface_stability_contract`, `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract`, `coordination_health` | Los propios manifiestos publicados por `GET /api/cluster/info`. Cada manifiesto anidado tiene su `schema` y `version`, y evoluciona según sus reglas de contrato. Las claves del sobre son estables. |
+| `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract` | Los propios manifiestos publicados por `GET /api/cluster/info`. Cada manifiesto anidado tiene su `schema` y `version`, y evoluciona según sus reglas de contrato. Las claves del sobre son estables. PHP Server 2.x también publicaba `surface_stability_contract` y `coordination_health`; el Server nativo no publica ninguno de los dos. |
 
 ### Documentos de estabilidad por paquete {#per-package-stability-documents}
 
@@ -394,8 +395,8 @@ distintas y las menores por delante del servidor se rechazan. La CLI valida
 `control_plane.version: "2"`.
 
 El `version` superior del servidor identifica la compilación. Los clientes deben
-usar los manifiestos `control_plane`, `worker_protocol`, `client_compatibility`
-y `surface_stability_contract` de `GET /api/cluster/info` para negociar protocolos.
+usar los manifiestos `control_plane`, `worker_protocol` y `client_compatibility`
+de `GET /api/cluster/info` para negociar protocolos.
 
 Workflow y Waterline deben usar versiones 2.x compatibles. El descubrimiento en
 ejecución y las restricciones de paquetes delimitan la compatibilidad después de
