@@ -37,4 +37,4 @@ Passe argumentos ao método `handle()` do workflow por meio de `start()`:
 $workflow->start($orderId);
 ```
 
-Você pode adicionar rótulos de visibilidade, uma chave de negócio, memo ou limites de tempo por meio de `StartOptions`. Consulte [Opções de início](/docs/configuration/options#startoptions) quando precisar delas.
+Você pode adicionar rótulos de visibilidade, uma chave de negócio, memo ou limites de tempo por meio de `StartOptions`.

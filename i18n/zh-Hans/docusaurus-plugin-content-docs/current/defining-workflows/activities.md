@@ -82,7 +82,7 @@ $result = activity(
 );
 ```
 
-包含超时和心跳在内的完整字段列表见[活动选项](/docs/configuration/options#activityoptions)。
+包含超时和心跳在内的完整字段列表见[活动选项](/docs/polyglot/activity-options/)。
 
 ## 本地活动调用 {#local-activity-calls}
 

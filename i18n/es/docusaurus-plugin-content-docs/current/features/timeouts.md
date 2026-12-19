@@ -205,7 +205,7 @@ Una tarea de workflow es un turno de un worker que reproduce el historial confir
 | Laravel embebido | `300` | `DW_V2_WORKFLOW_TASK_LEASE_SECONDS` |
 | Server | `60` | `DW_WORKFLOW_TASK_TIMEOUT` |
 
-El ajuste embebido corresponde a `workflows.v2.workflow_task_lease_seconds`. Server asigna su propio ajuste a esa clave del paquete al arrancar, por lo que debes usar el ajuste de Server en Server. Es configuración del runtime, no una opción de `StartOptions` ni un timeout de actividad por inicio. Consulta [Publicar la configuración](../configuration/publishing-config.md#workflow-task-lease-v2) y la [referencia de configuración de Server](../polyglot/server-config-reference.md#worker-protocol-and-query-transport).
+El ajuste embebido corresponde a `workflows.v2.workflow_task_lease_seconds`. Server asigna su propio ajuste a esa clave del paquete al arrancar, por lo que debes usar el ajuste de Server en Server. Es configuración del runtime, no una opción de `StartOptions` ni un timeout de actividad por inicio. Consulta la [referencia de configuración de Server](../polyglot/server-config-reference.md#worker-protocol-and-query-transport).
 
 ### Heartbeats y ejecución {#workflow-task-heartbeats}
 

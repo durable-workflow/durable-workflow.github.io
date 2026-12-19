@@ -28,7 +28,7 @@ Signals allow you to trigger events in a workflow from outside the workflow. Thi
 
 An ordinary signal targets a workflow in the client's namespace. A child
 handle also retains its original namespace. Use a
-[service operation](./service-operations.md) for an operation published in
+[service operation](../polyglot/service-operations.md) for an operation published in
 another namespace; changing a workflow id or queue is not cross-namespace
 authority.
 
@@ -191,7 +191,7 @@ final class OrderApproverWorkflow extends Workflow
   replay as a history shape mismatch.
 
 Signals stay within the namespace. Use a
-[service operation](./service-operations.md) to reach another namespace. Use an
+[service operation](../polyglot/service-operations.md) to reach another namespace. Use an
 activity when you need signal-with-start from workflow code, and give it a
 stable request ID so that a retried activity does not signal twice.
 

@@ -16,7 +16,7 @@ sidebar_position: 9
 
 ## Межа namespace {#namespace-boundary}
 
-Дочірній workflow і signal, надіслані через його handle, залишаються в namespace батьківського workflow. Вибір іншого типу workflow, мови чи черги не змінює namespace. Для довговічного виклику операції іншого namespace того самого кластера використовуйте [сервісну операцію](./service-operations.md).
+Дочірній workflow і signal, надіслані через його handle, залишаються в namespace батьківського workflow. Вибір іншого типу workflow, мови чи черги не змінює namespace. Для довговічного виклику операції іншого namespace того самого кластера використовуйте [сервісну операцію](../polyglot/service-operations.md).
 
 ```php
 use function Workflow\V2\child;

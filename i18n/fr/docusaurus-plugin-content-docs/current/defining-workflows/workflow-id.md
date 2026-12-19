@@ -73,7 +73,7 @@ identifiant résistant aux collisions. Un préfixe de locataire est une conventi
 de nommage, sans constituer une frontière d’autorisation. Configurez séparément
 l’isolation des espaces de noms.
 
-L’identifiant ne remplace pas la [politique de démarrage en double](../configuration/options.md).
+L’identifiant ne remplace pas la politique de démarrage en double.
 Par défaut, un démarrage en double est refusé. `ReturnExistingActive` peut
 retourner le workflow actif existant sans démarrer une autre exécution ni
 remplacer ses arguments initiaux. L’identifiant d’une instance terminée reste

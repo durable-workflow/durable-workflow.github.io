@@ -131,7 +131,7 @@ Workflow 2.25 和 2.26 保留 2.21 的支持下限和嵌入式 worker 协议 `1.
 
 Workflow 2.27 保持 2.21 的支持下限和嵌入式 worker 协议 `1.22`，不新增数据库迁移。升级前需要检查的变更：
 
-- 从 2.27 起，嵌入式应用只修复和运行自己命名空间中的工作。如果应用在 `DW_V2_NAMESPACE` 以外的命名空间中启动、调度工作流或向其发送信号，请把它们全部列入 `DW_V2_NAMESPACES`。服务所有命名空间的进程应设置 `DW_V2_ALL_NAMESPACES=true`。参见[应用运行哪些命名空间](./configuration/options.md#namespace-allowlist)。
+- 从 2.27 起，嵌入式应用只修复和运行自己命名空间中的工作。如果应用在 `DW_V2_NAMESPACE` 以外的命名空间中启动、调度工作流或向其发送信号，请把它们全部列入 `DW_V2_NAMESPACES`。服务所有命名空间的进程应设置 `DW_V2_ALL_NAMESPACES=true`。
 - 从 2.27 起，无论有多少兄弟子工作流，关闭一个子工作流给父工作流带来的工作量都相同。参见[大规模扇出的开销](./features/child-workflows.md#fan-out-cost)。
 
 参见 [2.27.0 发布说明](https://github.com/durable-workflow/workflow/releases/tag/2.27.0)。
@@ -227,7 +227,7 @@ Durable Workflow 中每个公开接口恰好具有以下一个稳定性级别。
 
 - 至少在主版本发布前的一个次版本发布说明中预告
 - 可行时，在先前次版本中同时交付新旧接口，让调用方在主版本前迁移
-- 发布前在[迁移指南](/docs/migration)中记录迁移路径
+- 发布前在[迁移指南](/docs/rolling-upgrades/)中记录迁移路径
 
 ## 仅诊断字段与保证字段 {#diagnostic-only-versus-guaranteed-fields}
 

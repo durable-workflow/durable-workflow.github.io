@@ -115,7 +115,7 @@ $result = activity(
 );
 ```
 
-Les [options d’activité](/docs/configuration/options#activityoptions) donnent la liste complète des champs, dont les délais d’expiration et les battements de cœur.
+Les [options d’activité](/docs/polyglot/activity-options/) donnent la liste complète des champs, dont les délais d’expiration et les battements de cœur.
 
 ## Appels d’activités locales {#local-activity-calls}
 

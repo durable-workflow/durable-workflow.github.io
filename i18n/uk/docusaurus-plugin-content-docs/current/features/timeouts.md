@@ -222,7 +222,7 @@ Workflow task — це один цикл роботи worker, який відт�
 | Вбудований Laravel | `300` | `DW_V2_WORKFLOW_TASK_LEASE_SECONDS` |
 | Server | `60` | `DW_WORKFLOW_TASK_TIMEOUT` |
 
-Вбудоване налаштування відповідає `workflows.v2.workflow_task_lease_seconds`. Під час старту Server відображає власне налаштування на цей ключ пакета, тому на Server використовуйте налаштування Server. Це конфігурація runtime, а не параметр `StartOptions` чи таймаут activity для окремого запуску. Дивіться [Публікація конфігурації](../configuration/publishing-config.md#workflow-task-lease-v2) та [довідник конфігурації Server](../polyglot/server-config-reference.md#worker-protocol-and-query-transport).
+Вбудоване налаштування відповідає `workflows.v2.workflow_task_lease_seconds`. Під час старту Server відображає власне налаштування на цей ключ пакета, тому на Server використовуйте налаштування Server. Це конфігурація runtime, а не параметр `StartOptions` чи таймаут activity для окремого запуску. Дивіться [довідник конфігурації Server](../polyglot/server-config-reference.md#worker-protocol-and-query-transport).
 
 ### Heartbeat і виконання {#workflow-task-heartbeats}
 

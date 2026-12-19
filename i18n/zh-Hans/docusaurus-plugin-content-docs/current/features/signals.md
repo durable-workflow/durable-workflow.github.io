@@ -26,7 +26,7 @@ import SignalSimulator from '@site/src/components/SignalSimulator';
 
 ## 命名空间边界 {#namespace-boundary}
 
-普通信号以客户端命名空间中的工作流为目标。子工作流句柄也保留原命名空间。对于另一个命名空间发布的操作，请使用[服务操作](./service-operations.md)。更改工作流 id 或队列并不授予跨命名空间权限。
+普通信号以客户端命名空间中的工作流为目标。子工作流句柄也保留原命名空间。对于另一个命名空间发布的操作，请使用[服务操作](../polyglot/service-operations.md)。更改工作流 id 或队列并不授予跨命名空间权限。
 
 ## 接受与关闭 {#acceptance-and-closure}
 
@@ -146,7 +146,7 @@ final class OrderApproverWorkflow extends Workflow
 - 信号名称遵循 Server 的规则（不能为空、不含控制字符、最多 191 个字符和 255 个字节）。被拒绝的名称会在记录任何内容之前，在工作流代码中抛出 `InvalidExternalSignalException`。
 - 在已记录的步骤上更改目标、运行、信号名称或参数，会作为历史形状不匹配而阻止重放。
 
-信号仅限于命名空间内。要访问另一个命名空间，请使用[服务操作](./service-operations.md)。需要从工作流代码执行 signal-with-start 时，请使用活动，并为其提供稳定的请求 ID，避免重试的活动发送两次信号。
+信号仅限于命名空间内。要访问另一个命名空间，请使用[服务操作](../polyglot/service-operations.md)。需要从工作流代码执行 signal-with-start 时，请使用活动，并为其提供稳定的请求 ID，避免重试的活动发送两次信号。
 
 ## 兼容地演进信号载荷 {#evolve-a-signal-payload}
 

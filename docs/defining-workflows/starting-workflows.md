@@ -37,4 +37,4 @@ Pass arguments to the workflow's `handle()` method through `start()`:
 $workflow->start($orderId);
 ```
 
-You can attach visibility labels, a business key, memo, or timeouts through `StartOptions`. See [Start Options](/docs/configuration/options#startoptions) when you need them.
+You can attach visibility labels, a business key, memo, or timeouts through `StartOptions`.

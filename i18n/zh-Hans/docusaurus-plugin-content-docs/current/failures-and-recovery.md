@@ -90,7 +90,7 @@ class MyNonRetryableActivity extends Activity
 
 先检查所选运行的持久状态和活动重试策略。使用默认单次尝试时，未处理的活动失败已经使运行进入终态。部署修复或调用 `repair()` 不会重新打开这个已失败的运行。
 
-只有活动仍有有效重试机会时，才能在原运行等待期间修复代码。必须在调度活动之前，将 `$tries` 设为大于 `1` 的值，或设为 `0` 以允许无限次尝试，并配置 `backoff()`。也可以用 `ActivityOptions::$scheduleToCloseTimeout` 限制活动所有重试的总时长；工作流期限仍然适用。参见[重试](./configuration/options.md#retries)、[退避](./configuration/options.md#backoff)和 [ActivityOptions](./configuration/options.md#activityoptions)。活动被调度时会保存重试策略快照，因此后续部署不会延长已有活动的尝试次数或时间预算。
+只有活动仍有有效重试机会时，才能在原运行等待期间修复代码。必须在调度活动之前，将 `$tries` 设为大于 `1` 的值，或设为 `0` 以允许无限次尝试，并配置 `backoff()`。也可以用 `ActivityOptions::$scheduleToCloseTimeout` 限制活动所有重试的总时长；工作流期限仍然适用。活动被调度时会保存重试策略快照，因此后续部署不会延长已有活动的尝试次数或时间预算。
 
 对于仍在等待可重试活动的运行：
 

@@ -198,7 +198,7 @@ Consulte las notas de versión de [2.25.0](https://github.com/durable-workflow/w
 
 Workflow 2.27 mantiene los mínimos de soporte de 2.21 y el protocolo de workers integrado `1.22`, y no añade ninguna migración de base de datos. Cambios que conviene revisar antes de actualizar:
 
-- Desde 2.27, una aplicación integrada repara y ejecuta trabajo solo en sus propios espacios de nombres. Si la aplicación inicia, programa o envía señales a workflows en espacios de nombres distintos de `DW_V2_NAMESPACE`, inclúyalos todos en `DW_V2_NAMESPACES`. Un proceso que atiende todos los espacios de nombres define `DW_V2_ALL_NAMESPACES=true`. Consulte [Qué espacios de nombres ejecuta una aplicación](./configuration/options.md#namespace-allowlist).
+- Desde 2.27, una aplicación integrada repara y ejecuta trabajo solo en sus propios espacios de nombres. Si la aplicación inicia, programa o envía señales a workflows en espacios de nombres distintos de `DW_V2_NAMESPACE`, inclúyalos todos en `DW_V2_NAMESPACES`. Un proceso que atiende todos los espacios de nombres define `DW_V2_ALL_NAMESPACES=true`.
 - Desde 2.27, cerrar un hijo le cuesta al padre el mismo trabajo sin importar cuántos hermanos tenga. Consulte [Coste de una ramificación amplia](./features/child-workflows.md#fan-out-cost).
 
 Consulte las [notas de la versión 2.27.0](https://github.com/durable-workflow/workflow/releases/tag/2.27.0).
@@ -298,7 +298,7 @@ Obligatorio:
   antes de publicar la mayor
 - cuando sea viable, distribuir la interfaz nueva junto a la antigua en una
   versión menor anterior para permitir migrar antes de la mayor
-- documentar la ruta en la [guía de migración](/docs/migration) antes de publicar
+- documentar la ruta en la [guía de migración](/docs/rolling-upgrades/) antes de publicar
 
 ## Campos solo de diagnóstico y campos garantizados {#diagnostic-only-versus-guaranteed-fields}
 

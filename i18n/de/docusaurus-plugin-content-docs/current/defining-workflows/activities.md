@@ -124,7 +124,7 @@ $result = activity(
 ```
 
 Die vollständige Feldliste einschließlich Timeouts und Heartbeats finden Sie
-unter [Aktivitätsoptionen](/docs/configuration/options#activityoptions).
+unter [Aktivitätsoptionen](/docs/polyglot/activity-options/).
 
 ## Lokale Aktivitätsaufrufe {#local-activity-calls}
 

@@ -37,4 +37,4 @@ $workflow->start();
 $workflow->start($orderId);
 ```
 
-`StartOptions` では可視化ラベル、ビジネスキー、メモ、タイムアウトを指定できます。必要に応じて[開始オプション](/docs/configuration/options#startoptions)を参照してください。
+`StartOptions` では可視化ラベル、ビジネスキー、メモ、タイムアウトを指定できます。
