@@ -347,6 +347,7 @@ as versões exatas e os digests de imagens usados em cada verificação concluí
 | SDK PHP | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | SDK Python | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
 | SDK Rust | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
+| SDK TypeScript | `%%artifact.typescriptSdkVersion%%` | `%%artifact.typescriptPackagePin%%` |
 
 O Server selecionado é o Server nativo 3.x. O PHP Server 2.x está congelado na versão 2.11.8 e não receberá novas releases; instalações PHP existentes podem passar para o Server nativo com o `upgrade-takeover` seguindo o [runbook de migração para o Server nativo](%%artifact.serverTakeoverRunbookUrl%%). A migração está qualificada na imagem publicada 3.0.4 dentro do escopo declarado no runbook; ela é sem volta e exige um backup prévio.
 
@@ -386,10 +387,11 @@ Manifestos de protocolo em runtime fornecem uma segunda verificação com recusa
 | SDK PHP | `%%artifact.phpSdkVersion%%` | `2` | `1.20` |
 | SDK Python | `%%artifact.pythonSdkVersion%%` | `2` | `1.20` |
 | SDK Rust | `%%artifact.rustSdkVersion%%` | `2` | `1.20` |
+| SDK TypeScript | `%%artifact.typescriptSdkVersion%%` | `2` | `1.20` |
 
 Os SDKs PHP, Python e Rust também permitem selecionar explicitamente o
-protocolo de workers `1.19` para um Server compatível mais antigo. O SDK Go
-sempre se registra com `1.20`. O cancelamento cooperativo
+protocolo de workers `1.19` para um Server compatível mais antigo. Os SDKs Go
+e TypeScript sempre se registram com `1.20`. O cancelamento cooperativo
 exige `1.20`; selecionar `1.19` não fornece essa capacidade. Cada operação
 pode usar sua versão mínima documentada de protocolo, portanto o padrão
 de registro não significa que toda requisição de worker envie `1.20`.

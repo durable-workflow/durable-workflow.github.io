@@ -273,6 +273,7 @@ Workflow PHP パッケージは、業務ステートマシン API やネイテ�
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
+| TypeScript SDK | `%%artifact.typescriptSdkVersion%%` | `%%artifact.typescriptPackagePin%%` |
 
 選択した Server はネイティブ 3.x Server です。PHP Server 2.x は 2.11.8 で凍結され、今後リリースはありません。既存の PHP インストールは、[ネイティブ移行（テイクオーバー）手順書](%%artifact.serverTakeoverRunbookUrl%%)に従って `upgrade-takeover` でネイティブへ移行できます。テイクオーバーは、手順書に記載された範囲内で、公開済みの 3.0.4 イメージで適格性が確認されています。一方向の操作であり、事前のバックアップが前提です。
 
@@ -300,8 +301,9 @@ PyPI は Python 配布版を `%%artifact.pythonRegistryVersion%%` と表示し�
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `2` | `1.20` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `2` | `1.20` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `2` | `1.20` |
+| TypeScript SDK | `%%artifact.typescriptSdkVersion%%` | `2` | `1.20` |
 
-PHP、Python、Rust の SDK は、互換性のある古い Server 向けに Worker プロトコル `1.19` を明示的に選ぶこともできます。Go SDK は常に `1.20` で登録します。協調的キャンセルには `1.20` が必要で、`1.19` を選ぶとその機能は利用できません。個々の操作は、文書化された最小プロトコルバージョンを使えます。登録時の既定値は、すべての Worker リクエストが `1.20` を送るという意味ではありません。
+PHP、Python、Rust の SDK は、互換性のある古い Server 向けに Worker プロトコル `1.19` を明示的に選ぶこともできます。Go と TypeScript の SDK は常に `1.20` で登録します。協調的キャンセルには `1.20` が必要で、`1.19` を選ぶとその機能は利用できません。個々の操作は、文書化された最小プロトコルバージョンを使えます。登録時の既定値は、すべての Worker リクエストが `1.20` を送るという意味ではありません。
 
 現在の公開 Server は、上の規範役割表にある Worker プロトコルバージョンを通知します。同じメジャーで、通知したマイナー以下のリクエストヘッダーを受理し、通知バージョンを返します。ヘッダーの欠如・不正形式、異なるメジャー、Server より先の Worker マイナーは安全側に拒否します。CLI は `control_plane.version: "2"` を検証します。
 

@@ -9,6 +9,7 @@ const REQUIRED_ARTIFACTS = Object.freeze([
   'sdk-php',
   'sdk-python',
   'sdk-rust',
+  'sdk-typescript',
   'server',
   'waterline',
   'workflow',
@@ -140,6 +141,16 @@ function buildRustPackageAuthority(versions = ARTIFACT_VERSIONS) {
   });
 }
 
+function buildTypeScriptPackageAuthority(versions = ARTIFACT_VERSIONS) {
+  const version = assertStableVersion('TypeScript SDK', versions['sdk-typescript']);
+  return Object.freeze({
+    package: '@durable-workflow/sdk',
+    version,
+    readerReleaseUrl: `https://www.npmjs.com/package/@durable-workflow/sdk/v/${version}`,
+    registryReleaseUrl: `https://registry.npmjs.org/@durable-workflow/sdk/${version}`,
+  });
+}
+
 // Native Server releases 3.0.0 through 3.0.2 are tagged `native-X.Y.Z` in the
 // Server repository. PHP 2.x releases and later native releases (the next is
 // 3.0.4) use the plain version as their Git tag.
@@ -166,6 +177,7 @@ function buildArtifactPins(versions = ARTIFACT_VERSIONS, helmChart = HELM_CHART)
   const go = buildGoModuleAuthority(versions);
   const python = buildPythonPackageAuthority(versions);
   const rust = buildRustPackageAuthority(versions);
+  const typescript = buildTypeScriptPackageAuthority(versions);
   const serverTag = serverGitTag(versions.server);
 
   return Object.freeze({
@@ -202,6 +214,15 @@ function buildArtifactPins(versions = ARTIFACT_VERSIONS, helmChart = HELM_CHART)
     rustCratesIoUrl: 'https://crates.io/crates/durable-workflow',
     rustRepositoryUrl: 'https://github.com/durable-workflow/sdk-rust',
     rustDocumentationUrl: 'https://rust.durable-workflow.com/',
+    typescriptSdkVersion: typescript.version,
+    typescriptPackage: typescript.package,
+    typescriptPackagePin: `${typescript.package}@${typescript.version}`,
+    typescriptNpmInstallCommand: `npm install --save-exact ${typescript.package}@${typescript.version}`,
+    typescriptPackageUrl: typescript.readerReleaseUrl,
+    typescriptRegistryReleaseUrl: typescript.registryReleaseUrl,
+    typescriptNpmUrl: 'https://www.npmjs.com/package/@durable-workflow/sdk',
+    typescriptRepositoryUrl: 'https://github.com/durable-workflow/sdk-typescript',
+    typescriptDocumentationUrl: 'https://typescript.durable-workflow.com/',
     serverVersion: versions.server,
     helmChartVersion: versions['helm-chart'],
     helmChartAppVersion: helmChart.app_version,
@@ -254,7 +275,7 @@ const ARTIFACT_PINS = Object.freeze({
   publishedRustSdkVersion: PUBLISHED_ARTIFACT_PINS.rustSdkVersion,
 });
 
-const SERVICE_MODE_SDK_ARTIFACTS = Object.freeze(['sdk-go', 'sdk-php', 'sdk-python', 'sdk-rust']);
+const SERVICE_MODE_SDK_ARTIFACTS = Object.freeze(['sdk-go', 'sdk-php', 'sdk-python', 'sdk-rust', 'sdk-typescript']);
 const QUALIFIED_ARTIFACT_DEPLOYMENT_PATHS = Object.freeze([
   Object.freeze({id: 'self_hosted_service', label: 'Self-hosted service mode', required_artifacts: Object.freeze(['server']), choose_one_artifacts: SERVICE_MODE_SDK_ARTIFACTS, optional_artifacts: Object.freeze(['cli', 'helm-chart']), provisioned_components: Object.freeze([]), separately_deployed_components: Object.freeze(['waterline_service'])}),
   Object.freeze({id: 'embedded_laravel', label: 'Embedded Laravel', required_artifacts: Object.freeze(['workflow']), choose_one_artifacts: Object.freeze([]), optional_artifacts: Object.freeze(['waterline']), provisioned_components: Object.freeze([]), separately_deployed_components: Object.freeze([])}),
@@ -271,6 +292,7 @@ const QUALIFIED_ARTIFACT_MATRIX = Object.freeze([
   Object.freeze({artifact: 'sdk-php', label: 'PHP SDK', role: 'service_mode_sdk', identity: ARTIFACT_PINS.phpSdkComposerPackage, packageUrl: ARTIFACT_PINS.phpSdkPackageUrl, applicability: applicability('choose_one', 'not_used')}),
   Object.freeze({artifact: 'sdk-python', label: 'Python SDK', role: 'service_mode_sdk', identity: ARTIFACT_PINS.pythonPackagePin, packageUrl: ARTIFACT_PINS.pythonQualifiedPackageUrl, applicability: applicability('choose_one', 'not_used')}),
   Object.freeze({artifact: 'sdk-rust', label: 'Rust SDK', role: 'service_mode_sdk', identity: ARTIFACT_PINS.rustCargoRequirement, packageUrl: ARTIFACT_PINS.rustPackageUrl, applicability: applicability('choose_one', 'not_used')}),
+  Object.freeze({artifact: 'sdk-typescript', label: 'TypeScript SDK', role: 'service_mode_sdk', identity: ARTIFACT_PINS.typescriptPackagePin, packageUrl: ARTIFACT_PINS.typescriptPackageUrl, applicability: applicability('choose_one', 'not_used')}),
 ]);
 
 const QUALIFIED_ARTIFACT_TUPLE_AUTHORITY = Object.freeze({
@@ -318,6 +340,11 @@ function buildArtifactDistributionSurfaces(versions = ARTIFACT_VERSIONS) {
       Object.freeze({surface: 'crates_io_package', package: 'durable-workflow', version: versions['sdk-rust'], url: 'https://crates.io/crates/durable-workflow'}),
       Object.freeze({surface: 'source_repository', repository: 'durable-workflow/sdk-rust', url: 'https://github.com/durable-workflow/sdk-rust'}),
       Object.freeze({surface: 'api_documentation', url: 'https://rust.durable-workflow.com/'}),
+    ]),
+    'sdk-typescript': Object.freeze([
+      Object.freeze({surface: 'npm_package', package: '@durable-workflow/sdk', version: versions['sdk-typescript'], url: 'https://www.npmjs.com/package/@durable-workflow/sdk'}),
+      Object.freeze({surface: 'source_repository', repository: 'durable-workflow/sdk-typescript', url: 'https://github.com/durable-workflow/sdk-typescript'}),
+      Object.freeze({surface: 'api_documentation', url: 'https://typescript.durable-workflow.com/'}),
     ]),
   });
 }
@@ -376,6 +403,7 @@ module.exports = {
   buildGoModuleAuthority,
   buildPythonPackageAuthority,
   buildRustPackageAuthority,
+  buildTypeScriptPackageAuthority,
   composerPrereleaseStability,
   isAuthorizedProductTrainVersion,
   productTrainVersion,

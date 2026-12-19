@@ -257,6 +257,7 @@ Durable Workflow 中每个公开接口恰好具有以下一个稳定性级别。
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
+| TypeScript SDK | `%%artifact.typescriptSdkVersion%%` | `%%artifact.typescriptPackagePin%%` |
 
 所选 Server 为原生 3.x Server。PHP Server 2.x 已冻结在 2.11.8，不再发布新版本；现有 PHP 安装可以按照[原生接管运行手册](%%artifact.serverTakeoverRunbookUrl%%)，使用 `upgrade-takeover` 迁移到原生 Server。接管已在运行手册说明的范围内于已发布的 3.0.4 镜像上通过资格验证；它是单向的，且必须先备份。
 
@@ -284,8 +285,9 @@ PyPI 将 Python 分发版本显示为 `%%artifact.pythonRegistryVersion%%`；文
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `2` | `1.20` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `2` | `1.20` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `2` | `1.20` |
+| TypeScript SDK | `%%artifact.typescriptSdkVersion%%` | `2` | `1.20` |
 
-PHP、Python 和 Rust SDK 也支持显式选择 Worker 协议 `1.19`，以连接较旧的兼容 Server。Go SDK 始终以 `1.20` 注册。协作式取消要求 `1.20`，选择 `1.19` 不提供该能力。各操作可以使用其文档规定的最低协议版本，因此默认注册版本并不意味着每个 Worker 请求都发送 `1.20`。
+PHP、Python 和 Rust SDK 也支持显式选择 Worker 协议 `1.19`，以连接较旧的兼容 Server。Go 和 TypeScript SDK 始终以 `1.20` 注册。协作式取消要求 `1.20`，选择 `1.19` 不提供该能力。各操作可以使用其文档规定的最低协议版本，因此默认注册版本并不意味着每个 Worker 请求都发送 `1.20`。
 
 当前已发布 Server 声明上方权威角色表中的 Worker 协议版本。它接受主版本相同、次版本小于或等于声明次版本的请求头，并返回声明版本。缺失或格式错误的请求头、不同主版本，以及领先于 Server 的 Worker 次版本都会被默认拒绝。CLI 验证 `control_plane.version: "2"`。
 

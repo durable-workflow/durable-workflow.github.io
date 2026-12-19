@@ -337,6 +337,7 @@ forward compatibility в документах стабільності паке�
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
+| TypeScript SDK | `%%artifact.typescriptSdkVersion%%` | `%%artifact.typescriptPackagePin%%` |
 
 Вибраний Server — це нативний Server 3.x. PHP Server 2.x заморожено на версії 2.11.8, і нових випусків він не отримуватиме; наявні PHP-встановлення можна перевести на нативний Server за допомогою `upgrade-takeover` за [runbook переходу на нативний Server](%%artifact.serverTakeoverRunbookUrl%%). Перехід кваліфіковано на опублікованому образі 3.0.4 у межах, зазначених у runbook; він односторонній і вимагає попередньої резервної копії.
 
@@ -375,9 +376,10 @@ Protocol manifests runtime надають другу перевірку з ві�
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `2` | `1.20` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `2` | `1.20` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `2` | `1.20` |
+| TypeScript SDK | `%%artifact.typescriptSdkVersion%%` | `2` | `1.20` |
 
 SDK для PHP, Python і Rust також дозволяють явно вибрати worker-протокол
-`1.19` для сумісного старішого Server. Go SDK завжди реєструється з `1.20`.
+`1.19` для сумісного старішого Server. Go SDK і TypeScript SDK завжди реєструються з `1.20`.
 Спільне скасування потребує `1.20`; вибір `1.19` не надає
 цієї можливості. Окремі операції можуть використовувати документовану
 мінімальну версію протоколу, тому стандарт реєстрації не означає, що кожен
