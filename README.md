@@ -6,9 +6,9 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 This repository contains the source for
-[durable-workflow.com](https://durable-workflow.com/), including the current
-Durable Workflow 2.0 documentation, the versioned 1.x documentation, the blog,
-and public protocol references.
+[durable-workflow.com](https://durable-workflow.com/), including the
+Durable Workflow documentation, the blog, and public protocol references. The
+site shows one, current set of docs; it has no version selector.
 
 ## Local development
 
@@ -88,11 +88,11 @@ affected. See [#413](https://github.com/durable-workflow/durable-workflow.github
 English is the default locale. The offered documentation languages are Ukrainian
 (`/uk/`), Spanish (`/es/`), Brazilian Portuguese (`/pt-BR/`), Simplified Chinese
 (`/zh-Hans/`), Japanese (`/ja/`), French (`/fr/`) and German (`/de/`).
-Current 2.0 guides must have reviewed translations in every offered language.
+Every guide must have reviewed translations in every offered language.
 Completing the existing gaps is tracked in [#169](https://github.com/durable-workflow/durable-workflow.github.io/issues/169).
 The visible English fallback remains a temporary indication of missing work,
-not completed language support. Blog articles and versioned 1.x documentation
-have separate English-only scope.
+not completed language support. Blog articles have separate English-only
+scope.
 
 Preview one locale with:
 
@@ -195,8 +195,7 @@ languages are tracked separately in
 
 | Path | Purpose |
 | --- | --- |
-| `docs/` | Current 2.0 documentation |
-| `versioned_docs/` | Maintained 1.x documentation snapshot |
+| `docs/` | Documentation |
 | `blog/` | Durable Workflow articles |
 | `src/` | Docusaurus pages, components, theme overrides, and styling |
 | `static/` | Public images, installers, and machine-readable protocol artifacts |

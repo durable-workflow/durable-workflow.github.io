@@ -2389,7 +2389,7 @@ um registro entre muitos históricos.
   data-authority-manifest="https://durable-workflow.github.io/sdk-neutrality-contract.json"
   data-legacy-v1-import-drain="none">
   Todo payload que cruza o limite do protocolo de workers tem uma tag de codec.
-  O Durable Workflow 2.0 tem um único codec público de payload: <code data-payload-codec-field="codec">avro</code>.
+  O Durable Workflow tem um único codec público de payload: <code data-payload-codec-field="codec">avro</code>.
   O SDK Python rejeita payloads duráveis com tag JSON, desconhecidos e sem tag
   em vez de selecionar outro decodificador. Veja o <a href="/docs/polyglot/avro-value-protocol/">protocolo Avro Value</a>.
 </div>

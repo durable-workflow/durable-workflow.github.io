@@ -19,23 +19,13 @@ Agenten können Durable Workflow am leichtesten bedienen, wenn jeder Schritt ein
 
 ## 1. Die richtige Dokumentationslinie verwenden {#1-use-the-right-docs-line}
 
-Verwenden Sie für stabile 2.0-Arbeit das kanonische Paket. Es folgt demselben unversionierten Standardpfad, den menschliche Leser auf der öffentlichen Website erreichen:
+Verwenden Sie das Gesamtpaket. Es enthält dieselbe Dokumentation, die menschliche Leser auf der öffentlichen Website erreichen; die Dokumentation ist nicht versioniert:
 
 ```text
 https://durable-workflow.com/llms-full.txt
 ```
 
-Verwenden Sie das versionsspezifische 2.0-Paket, wenn die URL selbst die aktuelle Hauptversion nennen muss:
-
-```text
-https://durable-workflow.com/llms-full-2.0.txt
-```
-
-Verwenden Sie die explizite 1.x-Bindung nur bei der Wartung einer 1.x-Anwendung:
-
-```text
-https://durable-workflow.com/llms-full-1.x.txt
-```
+`llms-full-2.0.txt` bleibt ein identischer Alias für bestehende Links.
 
 ## 2. Den Server ermitteln {#2-discover-the-local-workflow-surface}
 

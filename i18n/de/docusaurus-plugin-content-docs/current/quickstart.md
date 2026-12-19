@@ -1,6 +1,6 @@
 ---
 sidebar_position: 2
-title: Schnellstart mit Durable Workflow 2.0
+title: Schnellstart
 description: Starten Sie einen lokalen Durable Workflow Server und schließen Sie einen ersten Workflow mit Go, PHP, Python, Rust oder TypeScript ab.
 tags:
   - quickstart
@@ -12,7 +12,6 @@ tags:
   - TypeScript
 keywords:
   - Durable Workflow Schnellstart
-  - Durable Workflow 2.0 Schnellstart
   - Go-SDK Schnellstart
   - eigenständiges PHP-SDK
   - Python-SDK Schnellstart
@@ -25,7 +24,7 @@ import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
 
-# Schnellstart mit Durable Workflow 2.0 {#durable-workflow-20-quickstart}
+# Schnellstart {#quickstart}
 
 ## Bevor Sie beginnen {#before-you-begin}
 

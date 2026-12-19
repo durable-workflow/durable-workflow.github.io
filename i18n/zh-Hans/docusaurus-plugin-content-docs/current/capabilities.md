@@ -1,22 +1,22 @@
 ---
 sidebar_position: 2
-title: 2.0 能力索引
-description: Durable Workflow 2.0 面向 Go、PHP、Python、Rust 和 TypeScript 的服务模式渠道、SDK 最低版本、协议契约和能力索引。
+title: 能力索引
+description: Durable Workflow 面向 Go、PHP、Python、Rust 和 TypeScript 的服务模式渠道、SDK 最低版本、协议契约和能力索引。
 tags:
   - capabilities
   - compatibility
   - polyglot
 keywords:
-  - Durable Workflow 2.0 能力
+  - Durable Workflow 能力
   - Go PHP Python Rust TypeScript SDK
   - Go SDK v1
   - 工作流引擎功能矩阵
   - 确切的功能最低版本
 ---
 
-# Durable Workflow 2.0 能力索引 {#durable-workflow-20-capability-index}
+# 能力索引 {#capability-index}
 
-本页是 Durable Workflow 2.0 稳定发布系列的能力索引。Durable Workflow 以服务模式运行：自托管 Server 管理持久状态，任何受支持语言编写的 Worker 都通过 HTTP 连接到它。
+本页是 Durable Workflow 的能力索引。Durable Workflow 以服务模式运行：自托管 Server 管理持久状态，任何受支持语言编写的 Worker 都通过 HTTP 连接到它。
 
 ## 受支持的可安装渠道 {#supported-installable-channels}
 
@@ -24,14 +24,14 @@ keywords:
 
 | 接口或组件 | 受支持渠道 | 在本索引中的角色 |
 | --- | --- | --- |
-| Server | 2.0 稳定版 | 自托管原生运行时，提供 v2 控制平面和 Worker 协议。 |
-| CLI | 2.0 稳定版 | 机器可读的运维和诊断客户端。 |
-| Go SDK | v1 稳定版 | 服务模式 `go.durable-workflow.com/sdk` 客户端及工作流和活动 Worker，面向自托管原生 Server。要求 Go 1.26 或 1.27。 |
-| PHP SDK | 2.0 稳定版 | 服务模式客户端和 Worker，不依赖框架，提供 Laravel 和 Symfony 桥接。 |
-| Python SDK | 2.0 稳定版 | 服务模式客户端和 Worker。 |
-| Rust SDK | 2.0 稳定版 | 服务模式客户端和 Worker。 |
-| TypeScript SDK | 0.1 稳定版 | 服务模式 `@durable-workflow/sdk` 客户端和工作流/活动 Worker。需要 Node.js 22.18 或更新版本、Bun 或 Deno；客户端也可在 Cloudflare Workers 和浏览器中运行。 |
-| Waterline | 2.0 稳定版 | 运维界面，自 3.52.1 起内置于 Server，默认关闭。`durableworkflow/waterline` 服务镜像已弃用，安全修复持续到 2027-06-30；参见[迁移指南](/docs/waterline-migration/)。 |
+| Server | 稳定版（3.x） | 自托管原生运行时，提供 v2 控制平面和 Worker 协议。 |
+| CLI | 稳定版（2.x） | 机器可读的运维和诊断客户端。 |
+| Go SDK | 稳定版（v1） | 服务模式 `go.durable-workflow.com/sdk` 客户端及工作流和活动 Worker，面向自托管原生 Server。要求 Go 1.26 或 1.27。 |
+| PHP SDK | 稳定版（3.x） | 服务模式客户端和 Worker，不依赖框架，提供 Laravel 和 Symfony 桥接。 |
+| Python SDK | 稳定版（2.x） | 服务模式客户端和 Worker。 |
+| Rust SDK | 稳定版（6.x） | 服务模式客户端和 Worker。 |
+| TypeScript SDK | 稳定版（0.1） | 服务模式 `@durable-workflow/sdk` 客户端和工作流/活动 Worker。需要 Node.js 22.18 或更新版本、Bun 或 Deno；客户端也可在 Cloudflare Workers 和浏览器中运行。 |
+| Waterline | 内置于 Server | 运维界面，自 3.52.1 起内置于 Server，默认关闭。`durableworkflow/waterline` 服务镜像已弃用，安全修复持续到 2027-06-30；参见[迁移指南](/docs/waterline-migration/)。 |
 
 Go、PHP、Python、Rust 和 TypeScript 是五种稳定的第一方服务模式 SDK 语言。它们共享稳定的字符串类型名、同一套持久命令与历史模型、控制平面版本 `2`、Worker 协议主版本 `1` 以及公开负载封装。Rust 是工作流 SDK：它运行确定性工作流代码、活动和 Worker 服务，而不只是发起原始协议调用。Python 将工作流编写与命名空间、计划、Worker、队列、历史、修复及其他运维客户端接口结合在一起。
 
@@ -51,7 +51,7 @@ PHP SDK 2.3.2、Python SDK 2.5.7 和 Rust SDK 3.5.0 默认使用 Worker 协议 `
 
 每一行都描述服务模式：自托管 Server 管理运行时，第一方 SDK Worker 运行工作流和活动代码。SDK 一栏会刻意记录差异；某个 SDK 留空或标注受限，并不意味着它具备同等能力。
 
-| 能力 | 当前 2.0 契约与官方最低要求 | 明确的 2.0 证据 |
+| 能力 | 当前契约与官方最低要求 | 证据 |
 | --- | --- | --- |
 | 工作流 | Go、PHP、Python、Rust 和 TypeScript 远程 Worker 可编写确定性工作流。 | [Go SDK](/docs/polyglot/go/#workflows)、[PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/)、[TypeScript SDK](/docs/polyglot/typescript/) |
 | 活动与服务 | 五个服务模式 SDK 都支持编写活动。Go、Rust 和 TypeScript 工作流和活动在官方 Worker 服务中运行；Python 和 PHP 也提供官方控制与服务客户端。 | [各 SDK 的活动选项](/docs/polyglot/activity-options/)、[Go SDK 活动](/docs/polyglot/go/#activities)、[PHP SDK](/docs/polyglot/php/)、[TypeScript SDK 活动](/docs/polyglot/typescript/#activities)、[外部执行](/docs/polyglot/external-execution/) |
@@ -91,4 +91,4 @@ PHP SDK 2.3.2、Python SDK 2.5.7 和 Rust SDK 3.5.0 默认使用 Worker 协议 `
 
 ## 发布与成熟度边界 {#release-and-maturity-boundary}
 
-本索引中的平台契约是稳定版 2.0 产品接口。需要简短的适用性判断时，请使用 [AI 代理评估指南](/docs/ai-agent-workflow-engine/)。
+本索引中的平台契约是稳定版产品接口。需要简短的适用性判断时，请使用 [AI 代理评估指南](/docs/ai-agent-workflow-engine/)。

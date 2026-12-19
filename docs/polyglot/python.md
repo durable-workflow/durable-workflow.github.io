@@ -2452,7 +2452,7 @@ suite can share one registration across many histories.
   data-authority-manifest="https://durable-workflow.github.io/sdk-neutrality-contract.json"
   data-legacy-v1-import-drain="none">
   Every payload that crosses the worker-protocol boundary is codec-tagged.
-  Durable Workflow 2.0 has one public payload codec: <code data-payload-codec-field="codec">avro</code>.
+  Durable Workflow has one public payload codec: <code data-payload-codec-field="codec">avro</code>.
   The Python SDK rejects JSON-tagged, unknown, and untagged durable payloads
   instead of selecting another decoder. See the <a href="/docs/polyglot/avro-value-protocol/">Avro Value protocol</a>.
 </div>

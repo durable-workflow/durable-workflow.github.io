@@ -22,14 +22,10 @@ Verankern Sie den Agenten mit diesen LLM-Artefakten in der Dokumentation:
 
 | Schnittstelle | URL | Verwendung |
 | --- | --- | --- |
-| kanonisches Manifest | `https://durable-workflow.com/llms.txt` | Stabiler 2.0-Dokumentationsindex. Folgt dem unversionierten Standardpfad der Dokumentation. |
-| kanonisches Gesamtpaket | `https://durable-workflow.com/llms-full.txt` | Dokumentation in einer Datei, passend zum kanonischen Manifest. |
-| v1-Manifest | `https://durable-workflow.com/llms-1.x.txt` | Versionsgebundenes 1.x-Archiv. |
-| v1-Gesamtpaket | `https://durable-workflow.com/llms-full-1.x.txt` | Versionsgebundenes stabiles 1.x-Paket. |
-| v2-Manifest | `https://durable-workflow.com/llms-2.0.txt` | Versionsgebundener 2.0-Index, gleichwertig mit dem kanonischen Manifest. |
-| v2-Gesamtpaket | `https://durable-workflow.com/llms-full-2.0.txt` | Versionsgebundenes 2.0-Paket. |
+| Manifest | `https://durable-workflow.com/llms.txt` | Dokumentationsindex. |
+| Gesamtpaket | `https://durable-workflow.com/llms-full.txt` | Dokumentation in einer Datei, passend zum Manifest. |
 
-Standard-Prompts für Agenten sollten für stabile 2.0-Arbeit `/llms.txt` oder `/llms-full.txt` abrufen. Binden Sie die `-1.x.txt`-URLs nur bei der Wartung einer 1.x-Anwendung.
+Die Dokumentation ist nicht versioniert. `llms-2.0.txt` und `llms-full-2.0.txt` bleiben identische Aliasse für bestehende Links. Standard-Prompts für Agenten sollten `/llms.txt` oder `/llms-full.txt` abrufen.
 
 ## Dem Agenten einen Server geben {#give-the-agent-a-server}
 
@@ -67,7 +63,7 @@ Wenn ein Agent einen hängenden Workflow erklären soll, sammelt er zuerst diese
 3. jüngste typisierte Verlaufsereignisse
 4. offene Wartezustände, Timer und ausstehende Aufgaben
 5. Zustand von Workern und Aufgabenwarteschlangen
-6. Serverversion und Dokumentationsversion, mit `2.0` für aktuelle Produktarbeit
+6. Serverversion
 
 `dw debug workflow <workflow-id> --output=json` erfasst die meisten davon in einem Aufruf. Diese Fakten reichen, um einen Workflow-Fehler von einem nicht verfügbaren Worker, fehlenden Zugangsdaten, einem Ausfall der Aufgabenwarteschlange, einem inkompatiblen Client oder einer ausstehenden Bedieneraktion zu unterscheiden.
 

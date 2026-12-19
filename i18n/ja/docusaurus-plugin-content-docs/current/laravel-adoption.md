@@ -432,4 +432,4 @@ Composer 要件を変更しても、処理中のワークフロー、その履�
 - [SDK の環境変数](/docs/polyglot/sdk-environment/)
 - [組み込みから Server への移行](/docs/polyglot/embedded-to-server/)：対象となる組み込み実行のインポートを含む、Server 側の手順書
 - [サービスモードのランタイム間の移行](/docs/polyglot/runtime-migration/)
-- 移行元のコードについては [Workflow v1 のドキュメント](/docs/1.x/installation/)
+- 移行元のコードについては [Workflow v1 のドキュメント](https://github.com/durable-workflow/workflow/tree/1.x)

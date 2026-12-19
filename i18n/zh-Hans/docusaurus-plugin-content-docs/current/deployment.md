@@ -30,10 +30,10 @@ PHP Server 2.11.8 已退役，仍未修补 11 月的 Laravel 安全公告问题�
 | 单节点生产 | [`docker-compose.published.yml`](%%artifact.serverComposeSourceUrl%%)，配合生产 env 文件、MySQL 和 Server 存储卷、强共享令牌及按角色限定权限的令牌、备份、反向代理 TLS，以及固定镜像标签或摘要 | 一台 VM、VPS 或内部 Docker 主机，具有持久工作流状态和简单运维模型 | 主机级高可用、自动数据库故障转移、多区域恢复、重大拓扑变化零停机 | 部署承载生产流量，希望审查备份、恢复、身份验证、TLS、升级或回滚流程 |
 | 小型集群部署 | 按照[小型集群契约](https://github.com/durable-workflow/server/blob/main/docs/small-cluster-validation.md)，在无状态负载均衡器后运行两到三个 `%%artifact.serverDockerHubImage%%` 原生副本，使用一个共享的外部 MySQL 或 PostgreSQL 数据库、一个存放 Server 外部 payload 对象的共享卷，以及独立扩缩的 Worker | 单个节点不再够用时的 API 和 Worker 横向容量；按照[滚动升级契约](/docs/rolling-upgrades)在同一原生次版本系列内逐个替换副本 | SQLite 集群、多写入方主主数据库、滚动 schema 升级、自托管的无人值守区域故障转移、“五个九”或“零停机”之类的笼统 SLA 承诺，以及在通过[发布证据门槛](#release-evidence-status)之前自助使用单区域高可用故障转移 | 需要跨多台主机进行容量、故障域、发布或恢复规划，或希望声明受门槛约束的单区域高可用行为。 |
 | Kubernetes Helm chart | 来自 `oci://ghcr.io/durable-workflow/charts/durable-workflow` 的 [Server 所属 Helm chart](https://github.com/durable-workflow/server/tree/main/k8s/helm/durable-workflow)，配合外部 MySQL 或 PostgreSQL 数据库、ingress 和密钥管理 | 原生 Server 的可重复生产安装及升级路径：一个 Server Deployment 及 Service、探针和策略资源。Chart 6.0.0 已移除 `runtime=php`；PHP 2.x 安装需先在 Chart 5.x 上迁移到原生 Server | 捆绑持久化、提供商托管基础设施、双活多区域、自定义 operator，以及在[发布证据门槛](#release-evidence-status)通过前自助单区域高可用故障转移 | 需要提供商特定架构、容量、恢复，或超出 chart 已发布 values 契约的变更 |
-| 主备多区域评估 | 每区域一个已验证单节点或小型集群部署，加主区域到备用区域的异步数据库复制，以及已审查的故障转移/回切手册 | 支持团队指导下的区域灾难恢复架构评估和环境特定演练 | 已验证的自助 2.0 契约、双活多区域、自动或无人值守区域故障转移、同步跨区域复制（RPO=0）、跨区域活动可见性或联合搜索，或引擎强制的区域固定任务队列路由轴 | 在生产中依赖跨区域复制、故障转移、回切、RPO 或 RTO 之前 |
+| 主备多区域评估 | 每区域一个已验证单节点或小型集群部署，加主区域到备用区域的异步数据库复制，以及已审查的故障转移/回切手册 | 支持团队指导下的区域灾难恢复架构评估和环境特定演练 | 已验证的自助契约、双活多区域、自动或无人值守区域故障转移、同步跨区域复制（RPO=0）、跨区域活动可见性或联合搜索，或引擎强制的区域固定任务队列路由轴 | 在生产中依赖跨区域复制、故障转移、回切、RPO 或 RTO 之前 |
 | 由支持主导的拓扑 | 针对您环境审查过的设计 | 自托管的主备或主主多区域、无人值守区域故障转移、写入方之间 RPO=0 的复制、定制安全与网络、私有 SLO、自定义 overlay、迁移规划 | 复制粘贴式的自助运维 | 拓扑本身就是产品风险的一部分。 |
 
-公开发行版有意针对本地开发、单节点生产环境和小型集群进行优化。Helm chart 是已经运维 Kubernetes 的团队所用的 Kubernetes 路径。主备多区域相关资料是由支持主导的评估指南（参见[主备多区域](#activepassive-multi-region)），而不是经过验证的自助 2.0 契约。单区域高可用故障转移——托管数据库故障转移、丢失 API 节点或 Worker，以及区域内所有 API 节点重启——在确切版本证据门槛关闭期间仍由支持主导（参见[单区域高可用与故障转移](#single-region-high-availability-and-failover)）。对于自托管服务器，主主多区域、自动区域故障转移以及特定提供商的托管 Kubernetes 验证仍由支持主导，因为它们取决于您在数据库、存储、网络、安全、执行进程和升级方面的选择。已发布的 Helm chart 是在同样由运维人员管理的边界内的自助打包路径。商业支持模式请参见[支持边界](/docs/support)。
+公开发行版有意针对本地开发、单节点生产环境和小型集群进行优化。Helm chart 是已经运维 Kubernetes 的团队所用的 Kubernetes 路径。主备多区域相关资料是由支持主导的评估指南（参见[主备多区域](#activepassive-multi-region)），而不是经过验证的自助契约。单区域高可用故障转移——托管数据库故障转移、丢失 API 节点或 Worker，以及区域内所有 API 节点重启——在确切版本证据门槛关闭期间仍由支持主导（参见[单区域高可用与故障转移](#single-region-high-availability-and-failover)）。对于自托管服务器，主主多区域、自动区域故障转移以及特定提供商的托管 Kubernetes 验证仍由支持主导，因为它们取决于您在数据库、存储、网络、安全、执行进程和升级方面的选择。已发布的 Helm chart 是在同样由运维人员管理的边界内的自助打包路径。商业支持模式请参见[支持边界](/docs/support)。
 
 ## 生产恢复交付物 {#production-recovery-deliverables}
 
@@ -652,7 +652,7 @@ scripts/conformance/single-region-failover-published-artifacts.sh \
 
 ## 主备多区域 {#activepassive-multi-region}
 
-主备多区域是一份**由支持主导的评估指南**，而不是受支持的 2.0 运维范围内经过验证的自助契约。请使用本节审查候选架构，并在生产中依赖它之前与支持团队一起准备针对您环境的演练。每个区域仍从文档中的单节点、小型集群或 Helm chart 路径开始，但这些单区域契约并不确立跨区域复制、故障转移、故障回切、RPO、RTO 或脑裂行为。更深入的设计资料——数据归属、复制假设、命名空间/任务队列/Worker 行为、故障转移与故障回切运行手册、隔离以及一致性与延迟的取舍——位于 workflow 库的 [`docs/deployment/multi-region.md`](https://github.com/durable-workflow/workflow/blob/main/docs/deployment/multi-region.md) 和独立服务器的 [`docs/multi-region-validation.md`](https://github.com/durable-workflow/server/blob/main/docs/multi-region-validation.md)。目前尚未发布原生多区域演练。
+主备多区域是一份**由支持主导的评估指南**，而不是受支持的运维范围内经过验证的自助契约。请使用本节审查候选架构，并在生产中依赖它之前与支持团队一起准备针对您环境的演练。每个区域仍从文档中的单节点、小型集群或 Helm chart 路径开始，但这些单区域契约并不确立跨区域复制、故障转移、故障回切、RPO、RTO 或脑裂行为。更深入的设计资料——数据归属、复制假设、命名空间/任务队列/Worker 行为、故障转移与故障回切运行手册、隔离以及一致性与延迟的取舍——位于 workflow 库的 [`docs/deployment/multi-region.md`](https://github.com/durable-workflow/workflow/blob/main/docs/deployment/multi-region.md) 和独立服务器的 [`docs/multi-region-validation.md`](https://github.com/durable-workflow/server/blob/main/docs/multi-region-validation.md)。目前尚未发布原生多区域演练。
 
 需要评估的候选形态：
 

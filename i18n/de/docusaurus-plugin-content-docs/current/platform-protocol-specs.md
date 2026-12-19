@@ -42,7 +42,7 @@ Repository-Pfade, Implementierungssymbole und Test-Fixtures sind bewusst keine m
 Der Katalog ist außerdem verfügbar über:
 
 - den öffentlichen JSON-Katalog unter https://durable-workflow.github.io/platform-protocol-specs.json;
-- diesen 2.0-Leitfaden für menschenlesbaren Kontext.
+- diesen Leitfaden für menschenlesbaren Kontext.
 
 Die JSON-URL ist die maßgebliche maschinell nutzbare Katalogquelle. PHP Server 2.x hat den Katalog zusätzlich als platform_protocol_specs in GET /api/cluster/info exportiert. Der native Server tut das nicht, daher lesen Clients die JSON-URL.
 
@@ -126,7 +126,7 @@ Die CI der Dokumentationswebsite erzwingt folgende maschinelle Prüfungen:
 | server_owned_spec_mirrors_aligned | Veröffentlichte Artefakte unter Server-Verantwortung stimmen mit den Spiegeln im verantwortlichen Repository überein, sofern diese Eingaben verfügbar sind. |
 | diagnostic_provenance_complete | Die ausschließlich zur Validierung verwendeten Herkunftsnachweise decken jeden Katalogeintrag und jede Objektfamilie ab. |
 | object_family_metadata_declared | Katalogeinträge und veröffentlichte Dokumente stimmen bei Namen und Verantwortlichen der Objektfamilien überein. |
-| rendered_retrieval_surfaces_aligned | Die erzeugte 2.0-Seite und die vollständigen 2.0-Bündel für Modellabruf enthalten Katalogidentität, öffentliche URL und Verantwortlichkeit für Objektfamilien jedes verfügbaren Eintrags. |
+| rendered_retrieval_surfaces_aligned | Die erzeugte Seite und die vollständigen Bündel für Modellabruf enthalten Katalogidentität, öffentliche URL und Verantwortlichkeit für Objektfamilien jedes verfügbaren Eintrags. |
 | breaking_change_release_consistent_with_evolution_rule | Jeder Veröffentlichungswert für inkompatible Änderungen entspricht seiner Entwicklungsregel. |
 | deliverable_specs_published | Für jede erforderliche Plattformschnittstelle liegt eine veröffentlichte, einlesbare Spezifikation vor. |
 

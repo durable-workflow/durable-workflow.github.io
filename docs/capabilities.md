@@ -1,22 +1,22 @@
 ---
 sidebar_position: 2
-title: 2.0 Capability Index
-description: Durable Workflow 2.0 service-mode channels, SDK floors, protocol contracts, and capability index for Go, PHP, Python, Rust, and TypeScript.
+title: Capability Index
+description: Durable Workflow service-mode channels, SDK floors, protocol contracts, and capability index for Go, PHP, Python, Rust, and TypeScript.
 tags:
   - capabilities
   - compatibility
   - polyglot
 keywords:
-  - Durable Workflow 2.0 capabilities
+  - Durable Workflow capabilities
   - Go PHP Python Rust TypeScript SDK
   - Go SDK v1
   - workflow engine feature matrix
   - exact feature floors
 ---
 
-# Durable Workflow 2.0 Capability Index
+# Capability Index
 
-This is the capability index for the stable Durable Workflow 2.0 release line.
+This is the capability index for Durable Workflow.
 Durable Workflow runs in service mode: a self-hosted Server owns durable state,
 and workers in any supported language connect to it over HTTP.
 
@@ -27,14 +27,14 @@ not this capability summary.
 
 | Surface | Supported channel | Role in this index |
 | --- | --- | --- |
-| Server | 2.0 stable | Self-hosted native runtime for the v2 control-plane and worker protocols. |
-| CLI | 2.0 stable | Machine-readable operator and diagnostic client. |
-| Go SDK | v1 stable | Service-mode `go.durable-workflow.com/sdk` client and workflow/activity worker for a self-hosted native Server. Requires Go 1.26 or 1.27. |
-| PHP SDK | 2.0 stable | Service-mode client and worker, framework-neutral, with Laravel and Symfony bridges. |
-| Python SDK | 2.0 stable | Service-mode client and worker. |
-| Rust SDK | 2.0 stable | Service-mode client and worker. |
-| TypeScript SDK | 0.1 stable | Service-mode `@durable-workflow/sdk` client and workflow/activity worker. Requires Node.js 22.18 or newer, Bun, or Deno; the client also runs on Cloudflare Workers and in browsers. |
-| Waterline | 2.0 stable | Operator UI built into the Server from 3.52.1, off by default. The `durableworkflow/waterline` service image is deprecated, with security fixes until 2027-06-30; see the [migration guide](/docs/waterline-migration/). |
+| Server | Stable (3.x) | Self-hosted native runtime for the v2 control-plane and worker protocols. |
+| CLI | Stable (2.x) | Machine-readable operator and diagnostic client. |
+| Go SDK | Stable (v1) | Service-mode `go.durable-workflow.com/sdk` client and workflow/activity worker for a self-hosted native Server. Requires Go 1.26 or 1.27. |
+| PHP SDK | Stable (3.x) | Service-mode client and worker, framework-neutral, with Laravel and Symfony bridges. |
+| Python SDK | Stable (2.x) | Service-mode client and worker. |
+| Rust SDK | Stable (6.x) | Service-mode client and worker. |
+| TypeScript SDK | Stable (0.1) | Service-mode `@durable-workflow/sdk` client and workflow/activity worker. Requires Node.js 22.18 or newer, Bun, or Deno; the client also runs on Cloudflare Workers and in browsers. |
+| Waterline | Built into the Server | Operator UI built into the Server from 3.52.1, off by default. The `durableworkflow/waterline` service image is deprecated, with security fixes until 2027-06-30; see the [migration guide](/docs/waterline-migration/). |
 
 Go, PHP, Python, Rust, and TypeScript are the five stable first-party
 service-mode SDK languages. They share stable string type names, one durable command/history
@@ -83,7 +83,7 @@ first-party SDK workers run the workflow and activity code.
 The SDK column deliberately records differences; a blank or limited SDK is not
 implied to have parity.
 
-| Capability | Current 2.0 contract and first-party floor | Explicit 2.0 evidence |
+| Capability | Current contract and first-party floor | Evidence |
 | --- | --- | --- |
 | Workflows | Remote Go, PHP, Python, Rust, and TypeScript workers author deterministic workflows. | [Go SDK](/docs/polyglot/go/#workflows), [PHP SDK](/docs/polyglot/php/), [Python SDK](/docs/polyglot/python/), [Rust SDK](/docs/polyglot/rust/), [TypeScript SDK](/docs/polyglot/typescript/) |
 | Activities and services | All five service-mode SDKs author activities. Go, Rust, and TypeScript workflows and activities run in first-party worker services; Python and PHP also expose first-party control/service clients. | [Activity options across SDKs](/docs/polyglot/activity-options/), [Go SDK activities](/docs/polyglot/go/#activities), [PHP SDK](/docs/polyglot/php/), [TypeScript SDK activities](/docs/polyglot/typescript/#activities), [External execution](/docs/polyglot/external-execution/) |
@@ -135,6 +135,6 @@ admitting a worker.
 
 ## Release and maturity boundary
 
-The platform contracts indexed here are the stable 2.0 product surface.
+The platform contracts indexed here are the stable product surface.
 Use the [AI-agent evaluator](/docs/ai-agent-workflow-engine/) for a concise
 fit decision.

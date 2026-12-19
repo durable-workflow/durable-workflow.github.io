@@ -19,23 +19,13 @@ Les agents exploitent Durable Workflow plus facilement lorsque chaque étape dis
 
 ## 1. Utiliser la bonne ligne de documentation {#1-use-the-right-docs-line}
 
-Pour le travail stable sur 2.0, utilisez l’ensemble canonique. Il suit le même chemin par défaut non versionné que les lecteurs atteignent depuis le site public :
+Utilisez l’ensemble complet. Il contient la même documentation que celle que les lecteurs atteignent depuis le site public ; la documentation n’est pas versionnée :
 
 ```text
 https://durable-workflow.com/llms-full.txt
 ```
 
-Utilisez l’ensemble propre à 2.0 lorsque l’URL elle-même doit nommer la version majeure actuelle :
-
-```text
-https://durable-workflow.com/llms-full-2.0.txt
-```
-
-N’utilisez l’épinglage 1.x explicite que pour maintenir une application 1.x :
-
-```text
-https://durable-workflow.com/llms-full-1.x.txt
-```
+`llms-full-2.0.txt` reste un alias identique pour les liens existants.
 
 ## 2. Découvrir le Server {#2-discover-the-local-workflow-surface}
 

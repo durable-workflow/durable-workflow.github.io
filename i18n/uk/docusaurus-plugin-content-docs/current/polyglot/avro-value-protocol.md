@@ -5,7 +5,7 @@ sidebar_label: Протокол Avro Value
 
 # Протокол Avro Value {#avro-value-protocol}
 
-Durable Workflow 2.0 використовує одну фіксовану рекурсивну схему
+Durable Workflow використовує одну фіксовану рекурсивну схему
 [`durable_workflow.protocol.Value`](/schemas/v2/durable_workflow.protocol.Value.v1.avsc)
 для кожного payload Avro. Входи й результати workflow, значення та деталі
 помилок activity, signal, query, update, історія replay та payload у зовнішньому
@@ -55,7 +55,7 @@ C3 01 || 8-byte little-endian CRC-64-AVRO fingerprint || Avro datum
   Pydantic та об’єкти предметної області потребують явних адаптерів
   до канонічного виду значення.
 
-Avro — єдиний кодек payload Durable Workflow 2.0. Документи запитів і
+Avro — єдиний кодек payload Durable Workflow. Документи запитів і
 відповідей HTTP залишаються транспортом JSON, але кожне стійке значення
 в них використовує цю фіксовану схему й кадр single-object. Позначка кодека
 `json`, невідомий кодек або сирий стійкий blob без позначки відхиляються

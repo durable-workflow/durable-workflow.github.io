@@ -43,4 +43,4 @@ El README de cada aplicación indica qué archivos leer primero. El
 [README de las aplicaciones](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md)
 describe el escenario compartido y el contrato que implementa cada aplicación.
 Para un primer workflow con un SDK, usa el
-[inicio rápido de Durable Workflow 2.0](/docs/quickstart/).
+[inicio rápido](/docs/quickstart/).

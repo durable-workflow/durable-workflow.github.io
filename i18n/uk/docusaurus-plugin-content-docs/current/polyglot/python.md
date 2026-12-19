@@ -2359,7 +2359,7 @@ for command in outcome.commands:
   data-authority-manifest="https://durable-workflow.github.io/sdk-neutrality-contract.json"
   data-legacy-v1-import-drain="none">
   Кожен payload межі протоколу worker має тег кодека.
-  Durable Workflow 2.0 має один публічний кодек: <code data-payload-codec-field="codec">avro</code>.
+  Durable Workflow має один публічний кодек: <code data-payload-codec-field="codec">avro</code>.
   Python SDK відхиляє JSON, невідомі й нетеговані надійні payload
   замість вибору іншого декодера. Див. <a href="/docs/polyglot/avro-value-protocol/">протокол Avro Value</a>.
 </div>

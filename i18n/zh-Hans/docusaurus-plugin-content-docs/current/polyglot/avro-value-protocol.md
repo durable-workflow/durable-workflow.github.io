@@ -5,7 +5,7 @@ sidebar_label: Avro Value 协议
 
 # Avro Value 协议 {#avro-value-protocol}
 
-Durable Workflow 2.0 对所有 Avro 负载使用同一个固定的递归 [`durable_workflow.protocol.Value`](/schemas/v2/durable_workflow.protocol.Value.v1.avsc) schema。工作流输入和结果、活动值和失败详情、信号、查询、更新、重放历史，以及外部存储的负载都使用该 schema。应用无需发布自己的 Avro schema，平台也不需要网络 schema 注册服务。
+Durable Workflow 对所有 Avro 负载使用同一个固定的递归 [`durable_workflow.protocol.Value`](/schemas/v2/durable_workflow.protocol.Value.v1.avsc) schema。工作流输入和结果、活动值和失败详情、信号、查询、更新、重放历史，以及外部存储的负载都使用该 schema。应用无需发布自己的 Avro schema，平台也不需要网络 schema 注册服务。
 
 Value 联合类型为 null、布尔值、有符号 64 位整数、有限双精度浮点数、字节、UTF-8 字符串、列表和字符串键映射分别定义了具名分支。因此，Go、PHP、Python、Rust 和 TypeScript 中的 `7` 与 `7.0`、文本与字节、列表与映射都能保持区别。
 
@@ -31,7 +31,7 @@ schema v1 的指纹为 `e2a33dff55802237`。SDK 内置各个受支持指纹对�
 - Python `bytes` 和 Rust `AvroValue::Bytes` 选择 Avro `bytes`。PHP 调用方使用 `AvroBinaryValue::fromBytes()`，因为仅凭 PHP 字符串无法声明内容是文本还是二进制。
 - 十进制数、任意精度整数、日期时间、UUID、枚举、dataclass、Pydantic 对象和领域对象，需要通过显式适配器转换为规范的值种类。
 
-Avro 是 Durable Workflow 2.0 唯一的负载编解码器。HTTP 请求和响应文档仍以 JSON 传输，但其中的每个持久值都使用该固定 schema 和单对象帧。`json` 编解码器标签、未知编解码器或未标记的原始持久 blob，都会以 `unsupported_payload_codec` 拒绝处理。运行时绝不转码或猜测。
+Avro 是 Durable Workflow 唯一的负载编解码器。HTTP 请求和响应文档仍以 JSON 传输，但其中的每个持久值都使用该固定 schema 和单对象帧。`json` 编解码器标签、未知编解码器或未标记的原始持久 blob，都会以 `unsupported_payload_codec` 拒绝处理。运行时绝不转码或猜测。
 
 空列表、空映射和 null 具有各自独立的 Avro 编码。PHP 会将普通空数组（`[]`）作为列表发送。如果声明的解码目标是映射，解码器可以将该空列表读为空映射。Rust 在类型化字段中也支持这种转换。非空列表仍不能解码到映射类型，非类型化读取会保留原有值类别。
 

@@ -22,14 +22,10 @@ Ancrez l’agent dans la documentation avec ces artefacts pour LLM :
 
 | Interface | URL | Usage |
 | --- | --- | --- |
-| manifeste canonique | `https://durable-workflow.com/llms.txt` | Index stable de la documentation 2.0. Suit le chemin par défaut non versionné de la documentation. |
-| ensemble complet canonique | `https://durable-workflow.com/llms-full.txt` | Documentation en un seul fichier, conforme au manifeste canonique. |
-| manifeste v1 | `https://durable-workflow.com/llms-1.x.txt` | Archive 1.x épinglée. |
-| ensemble complet v1 | `https://durable-workflow.com/llms-full-1.x.txt` | Ensemble stable 1.x épinglé. |
-| manifeste v2 | `https://durable-workflow.com/llms-2.0.txt` | Index 2.0 épinglé, équivalent au manifeste canonique. |
-| ensemble complet v2 | `https://durable-workflow.com/llms-full-2.0.txt` | Ensemble 2.0 épinglé. |
+| manifeste | `https://durable-workflow.com/llms.txt` | Index de la documentation. |
+| ensemble complet | `https://durable-workflow.com/llms-full.txt` | Documentation en un seul fichier, conforme au manifeste. |
 
-Les prompts d’agent par défaut doivent récupérer `/llms.txt` ou `/llms-full.txt` pour le travail stable sur 2.0. N’épinglez les URL `-1.x.txt` que pour maintenir une application 1.x.
+La documentation n’est pas versionnée. `llms-2.0.txt` et `llms-full-2.0.txt` restent des alias identiques pour les liens existants. Les prompts d’agent par défaut doivent récupérer `/llms.txt` ou `/llms-full.txt`.
 
 ## Donner un Server à l’agent {#give-the-agent-a-server}
 
@@ -67,7 +63,7 @@ Lorsqu’un agent doit expliquer un workflow bloqué, il collecte d’abord ces 
 3. événements récents de l’historique typé
 4. attentes, temporisateurs et tâches en attente
 5. santé des workers et des files de tâches
-6. la version du Server et la version de la documentation, `2.0` pour le travail actuel sur le produit
+6. la version du Server
 
 `dw debug workflow <workflow-id> --output=json` en capture la plupart en un seul appel. Ces faits suffisent pour distinguer un bogue de workflow d’un worker indisponible, d’un identifiant manquant, d’une panne de file de tâches, d’un client incompatible ou d’une action d’opérateur en attente.
 

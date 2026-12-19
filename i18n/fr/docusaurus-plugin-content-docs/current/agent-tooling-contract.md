@@ -23,7 +23,7 @@ Cette page définit la forme de contrat que les agents, scripts, SDK et tout out
 
 | Couche | Point d’accès stable | Attente du contrat |
 | --- | --- | --- |
-| Consultation de la documentation | Les `llms.txt` et `llms-full.txt` canoniques suivent la documentation stable 2.0. `llms-2.0.txt` et `llms-full-2.0.txt` sont des alias épinglés de la même ligne. | Utiliser les URL canoniques pour le travail produit 2.0. Épingler `-1.x.txt` quand une URL doit nommer la ligne 1.x archivée, ou `-2.0.txt` quand un consommateur exige une URL de version majeure explicite. |
+| Consultation de la documentation | `llms.txt` et `llms-full.txt` suivent la documentation actuelle. La documentation n’est pas versionnée ; `llms-2.0.txt` et `llms-full-2.0.txt` restent des alias identiques pour les liens existants. | Utiliser `llms.txt` et `llms-full.txt`. |
 | Découverte du Server | `GET /api/cluster/info`, `dw server:info --output=json`, `dw doctor --output=json` | Version, manifestes de protocole et de capacités, authentification et compatibilité client sont des champs nommés. |
 | Opérations de workflow | Routes du plan de contrôle du Server ; commandes JSON `dw` ; clients SDK Go, PHP, Python, Rust et TypeScript | Chaque client rapporte l’identifiant de workflow, l’identifiant d’exécution, l’espace de noms, la file de tâches, l’état de la commande et des champs d’échec nommés sans extraire une interface. |
 | Diagnostic | `dw debug workflow --output=json`, `dw workflow:history --output=json`, `dw task-queue:describe --output=json` | Les faits sur les exécutions bloquées, l’historique, les files de tâches, les workers et la compatibilité sont lisibles par machine et bornés. |

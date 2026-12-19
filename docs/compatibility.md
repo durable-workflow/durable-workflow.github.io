@@ -127,7 +127,7 @@ The [published embedded upgrade contract](https://github.com/durable-workflow/wo
 and each release's `composer.json` are the package authorities. The current
 embedded release was verified on Laravel 12 with PHP 8.2–8.4 and Laravel 13 with
 PHP 8.3–8.4. Its PHP 8.1 and Laravel 10/11 support has been removed. This does
-not change the [historical stable-v1 installation guide](/docs/1.x/installation/)
+not change the [historical stable-v1 installation guide](https://github.com/durable-workflow/workflow/tree/1.x)
 or the independently published [PHP SDK requirements](https://php.durable-workflow.com/).
 
 Workflow 2.51.1 and PHP SDK 3.51.0 raise the Laravel minimums to 12.77.0 and

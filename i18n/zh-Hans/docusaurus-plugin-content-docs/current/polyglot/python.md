@@ -2010,7 +2010,7 @@ for command in outcome.commands:
   data-payload-codec="avro"
   data-authority-manifest="https://durable-workflow.github.io/sdk-neutrality-contract.json"
   data-legacy-v1-import-drain="none">
-  越过 Worker 协议边界的每个负载都带编解码器标签。Durable Workflow 2.0 只有一种公开负载编解码器：<code data-payload-codec-field="codec">avro</code>。Python SDK 拒绝标记为 JSON、未知及无标签的持久负载，不会选择其他解码器。参见 <a href="/docs/polyglot/avro-value-protocol/">Avro Value 协议</a>。
+  越过 Worker 协议边界的每个负载都带编解码器标签。Durable Workflow 只有一种公开负载编解码器：<code data-payload-codec-field="codec">avro</code>。Python SDK 拒绝标记为 JSON、未知及无标签的持久负载，不会选择其他解码器。参见 <a href="/docs/polyglot/avro-value-protocol/">Avro Value 协议</a>。
 </div>
 
 ### 内置 Avro 支持 {#avro-support-is-built-in}

@@ -70,11 +70,11 @@ which surface you read them through. A Waterline deployment is scoped to its
 configured runtime and namespace; it does not combine embedded and
 server-managed runs.
 
-## Dated 2.0 evidence snapshot
+## Dated evidence snapshot
 
 This snapshot separates behavior that has been measured on released artifacts
 from procedures that the product supports but each operator must rehearse in
-their own environment. A passing row applies to the documented 2.0 scenario
+their own environment. A passing row applies to the documented scenario
 and topology; it is not a blanket claim for different substrates or larger
 deployments.
 
@@ -119,16 +119,16 @@ release you intend to operate.
 
 ### Explicitly out of scope
 
-The 2.0 evidence claim does not cover:
+The evidence claim does not cover:
 
 - network partitions
 - deliberate clock drift
 - multi-region operation
 - split-brain behavior
 
-Those experiments are not release prerequisites for 2.0. They are prerequisites
+Those experiments are not release prerequisites. They are prerequisites
 only for making the corresponding partition, clock-skew, multi-region, or
-split-brain claim. The supported 2.0 release envelope remains the published
+split-brain claim. The supported release envelope remains the published
 topology plus its recovery packet and the behavior measured by the documented
 scenarios; unsupported chaos scenarios should not be presented as
 evidence that the documented single-region procedures are unusable.
@@ -648,7 +648,7 @@ these facts:
    return to baseline before you call the environment healthy.
 
 Multi-region operation and split-brain behavior remain outside the supported
-2.0 operating envelope. The
+operating envelope. The
 [self-hosting guide](/docs/deployment#activepassive-multi-region) retains
 active/passive architecture and runbook material only for support-led
 evaluation; it does not establish self-serve replication, failover, failback,

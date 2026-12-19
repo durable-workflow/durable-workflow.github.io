@@ -17,7 +17,7 @@ description: 将 Laravel 嵌入式 v2 部署迁移到独立 Durable Workflow Ser
   data-payload-codec="avro"
   data-authority-manifest="https://durable-workflow.github.io/sdk-neutrality-contract.json"
   data-legacy-v1-import-drain="internal">
-  Durable Workflow 2.0 只有一种公开负载编解码器：<code data-payload-codec-field="codec">avro</code>。
+  Durable Workflow 只有一种公开负载编解码器：<code data-payload-codec-field="codec">avro</code>。
   JSON 是 HTTP 文档传输格式，不是持久负载编解码器。仅支持 PHP 的 v1 读取器保留在导入/排空路径内部，不能用于新的 v2 运行。参见 <a href="/docs/polyglot/avro-value-protocol/">Avro Value 协议</a>。
 </div>
 

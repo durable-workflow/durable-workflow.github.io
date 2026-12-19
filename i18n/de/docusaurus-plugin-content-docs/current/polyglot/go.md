@@ -37,7 +37,7 @@ Fehler.
 - Laufzeitumgebung: ein selbst gehosteter nativer Server oder
   `dw server:start-dev`, der das Worker-Protokoll `1.20` anbietet
 
-Verwenden Sie den [2.0-Fähigkeitsindex](/docs/capabilities/), um SDKs zu
+Verwenden Sie den [Fähigkeitsindex](/docs/capabilities/), um SDKs zu
 vergleichen. Diese Seite beschreibt nur, was das Go SDK heute unterstützt.
 
 ## Pakete {#packages}
@@ -1969,7 +1969,7 @@ Verwende für Freigabeanfragen per E-Mail einen signierten Signallink. Beim Öff
 
 - [Website des Go SDK](https://go.durable-workflow.com/)
 - [Quellcode und README des Go SDK](https://github.com/durable-workflow/sdk-go)
-- [2.0-Fähigkeitsindex](/docs/capabilities/)
+- [Fähigkeitsindex](/docs/capabilities/)
 - [Worker-Protokoll](./worker-protocol.md)
 - [Avro-Value-Protokoll](./avro-value-protocol.md)
 - [SDK-Neutralität](/docs/sdk-neutrality/)

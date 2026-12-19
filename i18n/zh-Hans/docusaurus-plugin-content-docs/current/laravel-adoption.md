@@ -432,4 +432,4 @@ Worker 通过 Laravel 的 PSR logger 输出生命周期、重试、处理器失�
 - [SDK 环境变量](/docs/polyglot/sdk-environment/)
 - [从嵌入式迁移到 Server](/docs/polyglot/embedded-to-server/)：Server 端运维手册，包括导入符合条件的嵌入式运行
 - [在服务模式运行时之间迁移](/docs/polyglot/runtime-migration/)
-- [Workflow v1 文档](/docs/1.x/installation/)，即你要迁移的旧代码所对应的文档
+- [Workflow v1 文档](https://github.com/durable-workflow/workflow/tree/1.x)，即你要迁移的旧代码所对应的文档

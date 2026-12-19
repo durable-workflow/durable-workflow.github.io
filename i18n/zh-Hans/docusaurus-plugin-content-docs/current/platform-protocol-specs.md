@@ -42,7 +42,7 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 还可通过以下途径获取目录：
 
 - 公开 JSON 目录：https://durable-workflow.github.io/platform-protocol-specs.json；
-- 本篇 2.0 指南提供的可读说明。
+- 本篇指南提供的可读说明。
 
 JSON URL 是可供机器消费的目录权威来源。PHP Server 2.x 还曾在 GET /api/cluster/info 中以 platform_protocol_specs 重新导出该目录。原生 Server 不这样做，因此客户端读取 JSON URL。
 
@@ -126,7 +126,7 @@ experimental_any_release 仅适用于明确标记为实验性的规范，允许�
 | server_owned_spec_mirrors_aligned | 当所属仓库输入可用时，Server 所属的已发布产物与所属仓库镜像一致。 |
 | diagnostic_provenance_complete | 仅用于验证的来源信息覆盖每个目录条目和对象族。 |
 | object_family_metadata_declared | 目录条目和已发布文档对对象族名称及所属方的声明一致。 |
-| rendered_retrieval_surfaces_aligned | 构建后的 2.0 页面和完整 2.0 模型检索包公开每个可用条目的目录身份、公开 URL 和对象族归属。 |
+| rendered_retrieval_surfaces_aligned | 构建后的页面和完整模型检索包公开每个可用条目的目录身份、公开 URL 和对象族归属。 |
 | breaking_change_release_consistent_with_evolution_rule | 每个破坏性变更发布值都与演进规则相符。 |
 | deliverable_specs_published | 每个必需的平台接口都有已发布、可解析的规范。 |
 

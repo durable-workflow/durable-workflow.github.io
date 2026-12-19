@@ -421,7 +421,7 @@ preliminar.
 
 Identificadores y criterios:
 [`static/platform-conformance/prerelease-readiness-scenarios.json`](pathname:///platform-conformance/prerelease-readiness-scenarios.json).
-El [inicio rápido 2.0](/docs/quickstart/) conciso es la ruta pública de incorporación.
+El [inicio rápido](/docs/quickstart/) conciso es la ruta pública de incorporación.
 
 ## Reglas de éxito y fallo {#pass--fail-rules}
 

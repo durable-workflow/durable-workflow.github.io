@@ -107,7 +107,7 @@ Elle convient généralement si vous :
 - Exécutez Durable Workflow en **production**
 - Déployez le serveur autonome pour **plusieurs équipes ou services**
 - Construisez des **workflows longs ou avec intervention humaine**
-- Concevez une **topologie en cluster, Kubernetes/Helm personnalisée ou propre à un fournisseur, multirégion actif/passif ou actif/actif, ou à basculement automatique auto-hébergé** au-delà du périmètre d'exploitation 2.0 éprouvé dans une seule région
+- Concevez une **topologie en cluster, Kubernetes/Helm personnalisée ou propre à un fournisseur, multirégion actif/passif ou actif/actif, ou à basculement automatique auto-hébergé** au-delà du périmètre d'exploitation éprouvé dans une seule région
 - Travaillez dans un environnement où **l'exactitude et la sécurité des mises à niveau comptent**
 - Recherchez **l'expertise du mainteneur**
 - Souhaitez éviter les forks et les risques de maintenance à long terme

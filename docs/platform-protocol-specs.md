@@ -51,7 +51,7 @@ The catalog is also available through:
 
 - the public JSON catalog at
   https://durable-workflow.github.io/platform-protocol-specs.json;
-- this 2.0 guide for human-readable context.
+- this guide for human-readable context.
 
 The JSON URL is the machine-consumable catalog authority. PHP Server 2.x also
 re-exported the catalog as platform_protocol_specs in GET /api/cluster/info.
@@ -158,7 +158,7 @@ Docs-site CI enforces the following machine checks:
 | server_owned_spec_mirrors_aligned | Server-owned published artifacts match owner-repository mirrors when those inputs are available. |
 | diagnostic_provenance_complete | Validation-only provenance covers every catalog entry and object family. |
 | object_family_metadata_declared | Catalog entries and published documents agree on object-family names and owners. |
-| rendered_retrieval_surfaces_aligned | The built 2.0 page and full 2.0 model-retrieval bundles expose every available entry's catalog identity, public URL, and object-family ownership. |
+| rendered_retrieval_surfaces_aligned | The built page and full model-retrieval bundles expose every available entry's catalog identity, public URL, and object-family ownership. |
 | breaking_change_release_consistent_with_evolution_rule | Every breaking-change release value matches its evolution rule. |
 | deliverable_specs_published | Every required platform surface has a published, parseable specification. |
 

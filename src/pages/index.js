@@ -17,7 +17,7 @@ const sdkLanguages = [
 
 function HomepageHeader() {
   return (
-    <header className={styles.heroBanner} data-homepage-release="stable-2.0">
+    <header className={styles.heroBanner}>
       <div className={`container ${styles.heroGrid}`}>
         <div>
           <p className="dw-eyebrow"><Translate id="identity.durableExecution">Durable execution</Translate></p>

@@ -1136,7 +1136,7 @@ DW_WATERLINE_ENABLED=true
 
 在部署生产流量之前，请使用[自托管部署指南](/docs/deployment)选择受支持的拓扑。该指南区分本地开发、单节点生产环境、小型集群部署、适用于 Kubernetes 的 Helm chart 以及由支持主导的拓扑。
 
-自助的小型集群契约有意保持精简：无状态负载均衡器后的 2–3 个原生 Server 副本、一个共享的外部 MySQL 或 PostgreSQL 数据库、一个存放外部 payload 对象的共享卷，以及独立扩缩的 Worker。每个副本都运行 API 及其维护任务，因此没有 Redis、队列 Worker 或调度器。在同一原生次版本系列内，请按照[滚动升级契约](/docs/rolling-upgrades)逐个替换副本；对于需要 `schema-upgrade` 的版本，请停止所有副本。SQLite 集群、主主多区域以及特定提供商的故障转移在单独验证之前不在此契约范围内。[小型集群部署](/docs/deployment#small-clustered-deployments)一节包含完整契约，Kubernetes 则由 Helm chart 覆盖。[自托管指南](/docs/deployment#activepassive-multi-region)中的主备多区域资料是由支持主导的评估指南，而不是经过验证的自助 2.0 契约；每个候选区域仍必须从文档中的单区域或小型集群形态开始。
+自助的小型集群契约有意保持精简：无状态负载均衡器后的 2–3 个原生 Server 副本、一个共享的外部 MySQL 或 PostgreSQL 数据库、一个存放外部 payload 对象的共享卷，以及独立扩缩的 Worker。每个副本都运行 API 及其维护任务，因此没有 Redis、队列 Worker 或调度器。在同一原生次版本系列内，请按照[滚动升级契约](/docs/rolling-upgrades)逐个替换副本；对于需要 `schema-upgrade` 的版本，请停止所有副本。SQLite 集群、主主多区域以及特定提供商的故障转移在单独验证之前不在此契约范围内。[小型集群部署](/docs/deployment#small-clustered-deployments)一节包含完整契约，Kubernetes 则由 Helm chart 覆盖。[自托管指南](/docs/deployment#activepassive-multi-region)中的主备多区域资料是由支持主导的评估指南，而不是经过验证的自助契约；每个候选区域仍必须从文档中的单区域或小型集群形态开始。
 
 对于自托管服务器部署，请从已发布镜像开始，而不是从源码树构建：
 

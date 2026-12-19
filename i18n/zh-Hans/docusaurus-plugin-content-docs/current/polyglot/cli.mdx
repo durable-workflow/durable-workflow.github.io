@@ -197,7 +197,7 @@ dw workflow:history quickstart-order-001 <run-id-from-start-or-describe>
 dw task-queue:describe quickstart
 ```
 
-运行现在已是 Server 的持久状态。在处理 `quickstart.order` 的 Worker 轮询 `quickstart` 队列之前，`dw task-queue:describe quickstart` 是查看运行等待原因的最快方式。连接 Worker 后，用 `dw watch workflow quickstart-order-001` 跟踪运行直到终态。如需连接已发布 Python SDK Worker 并达到 `status=completed` 的端到端运行，请按 [Durable Workflow 2.0 快速入门](/docs/quickstart)操作。
+运行现在已是 Server 的持久状态。在处理 `quickstart.order` 的 Worker 轮询 `quickstart` 队列之前，`dw task-queue:describe quickstart` 是查看运行等待原因的最快方式。连接 Worker 后，用 `dw watch workflow quickstart-order-001` 跟踪运行直到终态。如需连接已发布 Python SDK Worker 并达到 `status=completed` 的端到端运行，请按 [快速入门](/docs/quickstart)操作。
 
 ## 命令 {#commands}
 

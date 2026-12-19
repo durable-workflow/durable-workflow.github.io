@@ -107,7 +107,7 @@ El soporte comercial suele ser adecuado si:
 - Ejecutas Durable Workflow en **producción**
 - Despliegas el servidor independiente para **varios equipos o servicios**
 - Creas **workflows de larga duración o con intervención humana**
-- Diseñas una **topología de clúster, Kubernetes/Helm personalizada o específica de un proveedor, multirregión activo/pasivo o activo/activo, o con conmutación automática autogestionada** que supera el ámbito operativo probado de 2.0 en una sola región
+- Diseñas una **topología de clúster, Kubernetes/Helm personalizada o específica de un proveedor, multirregión activo/pasivo o activo/activo, o con conmutación automática autogestionada** que supera el ámbito operativo probado en una sola región
 - Operas en un entorno donde **importan la corrección y la seguridad de las actualizaciones**
 - Buscas **la experiencia del mantenedor** en lugar de consultoría genérica
 - Quieres evitar bifurcaciones y riesgos de mantenimiento a largo plazo

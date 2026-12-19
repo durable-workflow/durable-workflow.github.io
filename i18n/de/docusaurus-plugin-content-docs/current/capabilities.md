@@ -1,22 +1,22 @@
 ---
 sidebar_position: 2
-title: Fähigkeitsübersicht für 2.0
-description: Kanäle im Dienstmodus, SDK-Mindeststände, Protokollverträge und Fähigkeitsübersicht von Durable Workflow 2.0 für Go, PHP, Python, Rust und TypeScript.
+title: Fähigkeitsübersicht
+description: Kanäle im Dienstmodus, SDK-Mindeststände, Protokollverträge und Fähigkeitsübersicht von Durable Workflow für Go, PHP, Python, Rust und TypeScript.
 tags:
   - capabilities
   - compatibility
   - polyglot
 keywords:
-  - Durable Workflow 2.0 Fähigkeiten
+  - Durable Workflow Fähigkeiten
   - Go PHP Python Rust TypeScript SDK
   - Go SDK v1
   - Workflow-Engine Funktionsmatrix
   - genaue Funktionsmindeststände
 ---
 
-# Fähigkeitsübersicht für Durable Workflow 2.0 {#durable-workflow-20-capability-index}
+# Fähigkeitsübersicht {#capability-index}
 
-Dies ist die Fähigkeitsübersicht für die stabile Durable-Workflow-2.0-Versionslinie. Durable Workflow läuft im Dienstmodus: Ein selbst gehosteter Server verwaltet den dauerhaften Zustand, und Worker in jeder unterstützten Sprache verbinden sich über HTTP mit ihm.
+Dies ist die Fähigkeitsübersicht für Durable Workflow. Durable Workflow läuft im Dienstmodus: Ein selbst gehosteter Server verwaltet den dauerhaften Zustand, und Worker in jeder unterstützten Sprache verbinden sich über HTTP mit ihm.
 
 ## Unterstützte installierbare Kanäle {#supported-installable-channels}
 
@@ -24,14 +24,14 @@ Genaue Artefaktidentitäten gehören in Paketregistries und Veröffentlichungsme
 
 | Schnittstelle | Unterstützter Kanal | Rolle in dieser Übersicht |
 | --- | --- | --- |
-| Server | 2.0 stabil | Selbst gehostete native Laufzeit für die v2-Control-Plane- und Worker-Protokolle. |
-| CLI | 2.0 stabil | Maschinenlesbarer Operator- und Diagnoseclient. |
-| Go-SDK | v1 stabil | Dienstmodus-Client `go.durable-workflow.com/sdk` und Workflow-/Aktivitäts-Worker für einen selbst gehosteten nativen Server. Erfordert Go 1.26 oder 1.27. |
-| PHP-SDK | 2.0 stabil | Client und Worker für den Dienstmodus, frameworkneutral, mit Bridges für Laravel und Symfony. |
-| Python-SDK | 2.0 stabil | Client und Worker für den Dienstmodus. |
-| Rust-SDK | 2.0 stabil | Client und Worker für den Dienstmodus. |
-| TypeScript-SDK | 0.1 stabil | Client `@durable-workflow/sdk` und Workflow-/Aktivitäts-Worker für den Dienstmodus. Erfordert Node.js 22.18 oder neuer, Bun oder Deno; der Client läuft außerdem auf Cloudflare Workers und im Browser. |
-| Waterline | 2.0 stabil | Ab 3.52.1 in den Server integrierte Operatoroberfläche, standardmäßig deaktiviert. Das Dienst-Image `durableworkflow/waterline` ist abgekündigt und erhält Sicherheitskorrekturen bis 2027-06-30; siehe den [Migrationsleitfaden](/docs/waterline-migration/). |
+| Server | Stabil (3.x) | Selbst gehostete native Laufzeit für die v2-Control-Plane- und Worker-Protokolle. |
+| CLI | Stabil (2.x) | Maschinenlesbarer Operator- und Diagnoseclient. |
+| Go-SDK | Stabil (v1) | Dienstmodus-Client `go.durable-workflow.com/sdk` und Workflow-/Aktivitäts-Worker für einen selbst gehosteten nativen Server. Erfordert Go 1.26 oder 1.27. |
+| PHP-SDK | Stabil (3.x) | Client und Worker für den Dienstmodus, frameworkneutral, mit Bridges für Laravel und Symfony. |
+| Python-SDK | Stabil (2.x) | Client und Worker für den Dienstmodus. |
+| Rust-SDK | Stabil (6.x) | Client und Worker für den Dienstmodus. |
+| TypeScript-SDK | Stabil (0.1) | Client `@durable-workflow/sdk` und Workflow-/Aktivitäts-Worker für den Dienstmodus. Erfordert Node.js 22.18 oder neuer, Bun oder Deno; der Client läuft außerdem auf Cloudflare Workers und im Browser. |
+| Waterline | In den Server integriert | Ab 3.52.1 in den Server integrierte Operatoroberfläche, standardmäßig deaktiviert. Das Dienst-Image `durableworkflow/waterline` ist abgekündigt und erhält Sicherheitskorrekturen bis 2027-06-30; siehe den [Migrationsleitfaden](/docs/waterline-migration/). |
 
 Go, PHP, Python, Rust und TypeScript sind die fünf stabilen offiziellen SDK-Sprachen für den Dienstmodus. Sie teilen stabile Typnamen als Zeichenketten, ein dauerhaftes Befehls-/Historienmodell, Control-Plane-Version `2`, Worker-Protokollhauptversion `1` und die öffentliche Nutzdatenhülle. Rust ist ein Workflow-SDK: Es führt deterministischen Workflow-Code, Aktivitäten und Worker-Dienste aus und beschränkt sich nicht auf rohe Protokollaufrufe. Python verbindet Workflow-Programmierung mit Clientschnittstellen für Namespace, Zeitplan, Worker, Warteschlange, Historie, Reparatur und weitere Betriebsaufgaben.
 
@@ -51,7 +51,7 @@ Die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`) und Workflow v
 
 Jede Zeile beschreibt den Dienstmodus: Ein selbst gehosteter Server verwaltet die Laufzeit, und offizielle SDK-Worker führen den Workflow- und Aktivitätscode aus. Die SDK-Spalte hält Unterschiede bewusst fest. Ein leeres oder eingeschränktes SDK gilt nicht stillschweigend als gleichwertig.
 
-| Fähigkeit | Aktueller 2.0-Vertrag und offizieller Mindeststand | Expliziter 2.0-Nachweis |
+| Fähigkeit | Aktueller Vertrag und offizieller Mindeststand | Nachweis |
 | --- | --- | --- |
 | Workflows | Entfernte Go-, PHP-, Python-, Rust- und TypeScript-Worker ermöglichen deterministische Workflows. | [Go-SDK](/docs/polyglot/go/#workflows), [PHP-SDK](/docs/polyglot/php/), [Python-SDK](/docs/polyglot/python/), [Rust-SDK](/docs/polyglot/rust/), [TypeScript-SDK](/docs/polyglot/typescript/) |
 | Aktivitäten und Dienste | Alle fünf Dienstmodus-SDKs ermöglichen Aktivitäten. Go-, Rust- und TypeScript-Workflows und -Aktivitäten laufen in offiziellen Worker-Diensten. Python und PHP bieten außerdem offizielle Steuerungs-/Dienstclients. | [Aktivitätsoptionen der SDKs](/docs/polyglot/activity-options/), [Aktivitäten im Go-SDK](/docs/polyglot/go/#activities), [PHP-SDK](/docs/polyglot/php/), [Aktivitäten im TypeScript-SDK](/docs/polyglot/typescript/#activities), [Externe Ausführung](/docs/polyglot/external-execution/) |
@@ -91,4 +91,4 @@ Dieser Vertrag gilt für Workflow-Eingabe und -Ergebnis, untergeordnete Workflow
 
 ## Veröffentlichungs- und Reifegradgrenze {#release-and-maturity-boundary}
 
-Die hier aufgeführten Plattformverträge bilden die stabile 2.0-Produktoberfläche. Verwenden Sie die [Bewertung für KI-Agenten](/docs/ai-agent-workflow-engine/) für eine kurze Eignungsentscheidung.
+Die hier aufgeführten Plattformverträge bilden die stabile Produktoberfläche. Verwenden Sie die [Bewertung für KI-Agenten](/docs/ai-agent-workflow-engine/) für eine kurze Eignungsentscheidung.

@@ -2,7 +2,7 @@
 sidebar_position: 2
 title: "Idempotenz und Determinismus"
 sidebar_label: Idempotent und deterministisch
-description: In Durable Workflow 2.0 hält Determinismus die Orchestrierung Replay-sicher, während Idempotenz die Effekte wiederholter Aktivitäten absichert.
+description: In Durable Workflow hält Determinismus die Orchestrierung Replay-sicher, während Idempotenz die Effekte wiederholter Aktivitäten absichert.
 slug: /constraints/idempotent-vs-deterministic
 canonical_path: /de/docs/constraints/idempotent-vs-deterministic/
 image: /img/idempotent-vs-deterministic.png

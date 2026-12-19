@@ -107,7 +107,7 @@ Kommerzieller Support passt typischerweise, wenn Sie:
 - Durable Workflow in **Produktion** betreiben
 - den eigenständigen Server für **mehrere Teams oder Dienste** bereitstellen
 - **lang laufende Workflows oder Workflows mit menschlicher Beteiligung** entwickeln
-- eine **Cluster-, providerspezifische oder angepasste Kubernetes-/Helm-, regionsübergreifende Aktiv/Passiv- oder Aktiv/Aktiv-Topologie oder eine selbst gehostete Topologie mit automatischem Failover** jenseits der nachgewiesenen Betriebsgrenzen von 2.0 in einer einzelnen Region entwerfen
+- eine **Cluster-, providerspezifische oder angepasste Kubernetes-/Helm-, regionsübergreifende Aktiv/Passiv- oder Aktiv/Aktiv-Topologie oder eine selbst gehostete Topologie mit automatischem Failover** jenseits der nachgewiesenen Betriebsgrenzen in einer einzelnen Region entwerfen
 - in einer Umgebung arbeiten, in der **Korrektheit und sichere Upgrades wichtig sind**
 - **Expertise auf Maintainer-Niveau** suchen
 - Forks und langfristige Wartungsrisiken vermeiden möchten

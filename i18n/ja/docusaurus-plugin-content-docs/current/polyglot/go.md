@@ -32,7 +32,7 @@ SDK はすべてのワークフロータスクを履歴からリプレイし、�
 - ランタイム: Worker プロトコル `1.20` を広告するセルフホストのネイティブ Server、
   または `dw server:start-dev`
 
-SDK の比較には [2.0 機能索引](/docs/capabilities/)を使ってください。このページでは、
+SDK の比較には [機能索引](/docs/capabilities/)を使ってください。このページでは、
 Go SDK が現在対応している内容だけを扱います。
 
 ## パッケージ {#packages}
@@ -1693,7 +1693,7 @@ laravel dev
 
 - [Go SDK サイト](https://go.durable-workflow.com/)
 - [Go SDK のソースと README](https://github.com/durable-workflow/sdk-go)
-- [2.0 機能索引](/docs/capabilities/)
+- [機能索引](/docs/capabilities/)
 - [Worker プロトコル](./worker-protocol.md)
 - [Avro Value プロトコル](./avro-value-protocol.md)
 - [SDK の中立性](/docs/sdk-neutrality/)

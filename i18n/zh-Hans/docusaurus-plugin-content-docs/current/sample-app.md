@@ -34,4 +34,4 @@ scripts/dev list           # the apps and their ports
 scripts/dev python-django  # Server + Waterline, then the app and its worker
 ```
 
-每个应用的 README 都列出了应先阅读的文件。[apps README](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md) 说明了共享场景以及每个应用都要实现的约定。若要用某个 SDK 编写第一个工作流，请使用 [Durable Workflow 2.0 快速入门](/docs/quickstart/)。
+每个应用的 README 都列出了应先阅读的文件。[apps README](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md) 说明了共享场景以及每个应用都要实现的约定。若要用某个 SDK 编写第一个工作流，请使用 [快速入门](/docs/quickstart/)。

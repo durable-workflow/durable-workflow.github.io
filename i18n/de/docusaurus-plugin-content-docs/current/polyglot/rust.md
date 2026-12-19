@@ -47,7 +47,7 @@ Sticky-Ausführung, Signale, Abfrage-Handler mit Replay, Abbruch und Terminierun
 serverseitig erzwungene Workflow-Fristen, typisierte Seiteneffekte,
 Versionsmarker, Updates und typisierte Terminal-/Replay-Fehler. Es beansprucht
 noch keine Zeitplanverwaltung. Verwenden Sie den
-[2.0-Fähigkeitsindex](/docs/capabilities/), statt identischen Funktionsumfang
+[Fähigkeitsindex](/docs/capabilities/), statt identischen Funktionsumfang
 aller SDKs anzunehmen.
 
 ## Die Sample App ausprobieren {#try-the-sample-app}

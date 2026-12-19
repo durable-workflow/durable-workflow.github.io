@@ -123,7 +123,7 @@ Commercial support is typically a good fit if you are:
 - Running Durable Workflow in **production**
 - Deploying the standalone server for **multiple teams or services**
 - Building **long-running or human-in-the-loop workflows**
-- Designing a **clustered, provider-specific or customized Kubernetes/Helm, active/passive or active/active multi-region, or self-hosted automatic-failover topology** beyond the proven single-region 2.0 operating envelope
+- Designing a **clustered, provider-specific or customized Kubernetes/Helm, active/passive or active/active multi-region, or self-hosted automatic-failover topology** beyond the proven single-region operating envelope
 - Operating in an environment where **correctness and upgrade safety matter**
 - Looking for **maintainer-level expertise** rather than generic consulting
 - Wanting to avoid forks and long-term maintenance risk

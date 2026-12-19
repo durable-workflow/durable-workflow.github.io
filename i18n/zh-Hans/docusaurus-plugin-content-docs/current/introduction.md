@@ -16,7 +16,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 # 简介 {#introduction}
 
-Durable Workflow 2.0 将工作流的状态和历史保存在短生命周期的应用进程之外，让 Go、PHP、Python、Rust 和 TypeScript Worker 能在重启后安全地继续执行。第一次使用时，建议先阅读[快速开始](/docs/quickstart/)，把一个工作流运行到 `completed`，再查阅内容更详细的[能力索引](/docs/capabilities/)。
+Durable Workflow 将工作流的状态和历史保存在短生命周期的应用进程之外，让 Go、PHP、Python、Rust 和 TypeScript Worker 能在重启后安全地继续执行。第一次使用时，建议先阅读[快速开始](/docs/quickstart/)，把一个工作流运行到 `completed`，再查阅内容更详细的[能力索引](/docs/capabilities/)。
 
 ## 选择部署方式 {#choose-a-deployment-model}
 

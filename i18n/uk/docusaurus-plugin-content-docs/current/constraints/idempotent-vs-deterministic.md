@@ -2,7 +2,7 @@
 sidebar_position: 2
 title: "Ідемпотентність і детермінованість"
 sidebar_label: Ідемпотентність і детермінованість
-description: У Durable Workflow 2.0 детермінованість робить оркестрацію безпечною для відтворення, а ідемпотентність робить безпечними ефекти повторних спроб activity.
+description: У Durable Workflow детермінованість робить оркестрацію безпечною для відтворення, а ідемпотентність робить безпечними ефекти повторних спроб activity.
 slug: /constraints/idempotent-vs-deterministic
 canonical_path: /uk/docs/constraints/idempotent-vs-deterministic/
 image: /img/idempotent-vs-deterministic.png

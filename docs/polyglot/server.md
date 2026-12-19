@@ -1557,7 +1557,7 @@ separately validated. The
 section has the full contract, and the Helm chart covers Kubernetes. Active/passive
 multi-region material in the
 [self-hosting guide](/docs/deployment#activepassive-multi-region) is
-support-led evaluation guidance, not a proven self-serve 2.0 contract; each
+support-led evaluation guidance, not a proven self-serve contract; each
 candidate region must still start from the documented single-region or
 small-cluster shape.
 

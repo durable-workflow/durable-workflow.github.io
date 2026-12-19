@@ -84,7 +84,7 @@ Laravel ブリッジへ移すには、
 と各リリースの `composer.json` がパッケージの根拠です。現在の組み込みリリースは
 Laravel 12/PHP 8.2～8.4 と Laravel 13/PHP 8.3～8.4 で検証されています。
 PHP 8.1 と Laravel 10/11 のサポートは終了しました。
-[従来の安定版 v1 ガイド](/docs/1.x/installation/)と
+[従来の安定版 v1 ガイド](https://github.com/durable-workflow/workflow/tree/1.x)と
 [PHP SDK 独自の要件](https://php.durable-workflow.com/)は別に維持されます。
 
 Workflow 2.51.1 と PHP SDK 3.51.0 は Laravel の最低バージョンを、Laravel の

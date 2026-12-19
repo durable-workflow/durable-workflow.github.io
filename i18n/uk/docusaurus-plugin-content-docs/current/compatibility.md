@@ -126,7 +126,7 @@ OpenAPI, AsyncAPI чи JSON Schema. Schema
 Першоджерела пакета — [опублікований контракт вбудованого оновлення](https://github.com/durable-workflow/workflow/blob/2.51.1/resources/laravel-embedded-upgrade-contract.json)
 і `composer.json` кожного випуску. Поточний вбудований випуск перевірено з
 Laravel 12/PHP 8.2–8.4 та Laravel 13/PHP 8.3–8.4. Підтримку PHP 8.1 і Laravel
-10/11 вилучено. [Історичний посібник стабільної v1](/docs/1.x/installation/) та
+10/11 вилучено. [Історичний посібник стабільної v1](https://github.com/durable-workflow/workflow/tree/1.x) та
 [окремі вимоги PHP SDK](https://php.durable-workflow.com/) залишаються окремими.
 
 Workflow 2.51.1 і PHP SDK 3.51.0 підвищують мінімальні версії Laravel до 12.77.0

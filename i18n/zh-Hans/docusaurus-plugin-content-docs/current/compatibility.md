@@ -78,7 +78,7 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 包的依据是[已发布的嵌入式升级契约](https://github.com/durable-workflow/workflow/blob/2.51.1/resources/laravel-embedded-upgrade-contract.json)
 及各版本的 `composer.json`。当前嵌入式版本已验证 Laravel 12/PHP 8.2–8.4 与 Laravel 13/PHP 8.3–8.4，
-不再支持 PHP 8.1 和 Laravel 10/11。[历史稳定 v1 安装指南](/docs/1.x/installation/)与
+不再支持 PHP 8.1 和 Laravel 10/11。[历史稳定 v1 安装指南](https://github.com/durable-workflow/workflow/tree/1.x)与
 [PHP SDK 的独立要求](https://php.durable-workflow.com/)保持独立。
 
 Workflow 2.51.1 和 PHP SDK 3.51.0 将 Laravel 最低版本提升至 12.77.0 和 13.46.0，这两个版本包含十项 Laravel 安全公告的框架修复。

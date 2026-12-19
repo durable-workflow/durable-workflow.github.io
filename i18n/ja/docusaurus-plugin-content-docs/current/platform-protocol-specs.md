@@ -42,7 +42,7 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 カタログは次からも利用できます。
 
 - https://durable-workflow.github.io/platform-protocol-specs.json の公開 JSON カタログ
-- 人が理解するための背景を提供する、この 2.0 ガイド
+- 人が理解するための背景を提供する、このガイド
 
 JSON URL は機械が利用するカタログの規範となる情報源です。PHP Server 2.x はカタログを GET /api/cluster/info の platform_protocol_specs としても再公開していました。ネイティブ Server は再公開しないため、クライアントは JSON URL を読み取ります。
 
@@ -126,7 +126,7 @@ experimental_any_release は、実験的であると明示した仕様にだけ�
 | server_owned_spec_mirrors_aligned | 入力が利用できる場合、Server 所有の公開成果物が担当リポジトリのミラーと一致する。 |
 | diagnostic_provenance_complete | 検証専用の由来情報が、全カタログエントリとオブジェクト分類を網羅する。 |
 | object_family_metadata_declared | カタログエントリと公開ドキュメントで、オブジェクト分類名と担当が一致する。 |
-| rendered_retrieval_surfaces_aligned | ビルド済み 2.0 ページと完全な 2.0 モデル取得バンドルが、利用可能な各エントリのカタログ識別情報、公開 URL、オブジェクト分類の担当を公開する。 |
+| rendered_retrieval_surfaces_aligned | ビルド済みページと完全なモデル取得バンドルが、利用可能な各エントリのカタログ識別情報、公開 URL、オブジェクト分類の担当を公開する。 |
 | breaking_change_release_consistent_with_evolution_rule | すべての破壊的変更リリース値が進化ルールと一致する。 |
 | deliverable_specs_published | 必須の全プラットフォームインターフェースに、公開済みで解析可能な仕様がある。 |
 

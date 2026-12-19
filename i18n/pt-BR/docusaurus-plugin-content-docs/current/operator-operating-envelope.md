@@ -53,9 +53,9 @@ As rotas anteriores estão disponíveis nos dois modos do Waterline. O modo inco
 
 As famílias de campos e os nomes de contrato abaixo não mudam conforme a interface usada. Um Waterline é limitado ao runtime e namespace configurados. Não combina execuções incorporadas com execuções gerenciadas pelo Server.
 
-## Evidências datadas da versão 2.0 {#dated-20-evidence-snapshot}
+## Evidências datadas {#dated-evidence-snapshot}
 
-Este resumo distingue o comportamento medido em artefatos publicados dos procedimentos aceitos que cada operador deve ensaiar no próprio ambiente. Uma linha aprovada vale para o cenário e a topologia 2.0 documentados, não para outros substratos ou implantações maiores em geral.
+Este resumo distingue o comportamento medido em artefatos publicados dos procedimentos aceitos que cada operador deve ensaiar no próprio ambiente. Uma linha aprovada vale para o cenário e a topologia documentados, não para outros substratos ou implantações maiores em geral.
 
 O inventário atual de provas é:
 
@@ -88,14 +88,14 @@ Trate-o como um **teste breve de correção**, não como uma medição sustentad
 
 ### Exclusões explícitas {#explicitly-out-of-scope}
 
-As evidências de 2.0 não cobrem:
+As evidências não cobrem:
 
 - Partições de rede
 - Desvio deliberado do relógio
 - Operação multirregião
 - Comportamento split-brain
 
-Esses experimentos não são requisitos de publicação da versão 2.0. São requisitos para fazer as afirmações correspondentes sobre partições, desvio de relógio, multirregião ou split-brain. O escopo 2.0 aceito continua sendo a topologia publicada com seu pacote de recuperação e o comportamento medido nos cenários documentados. Cenários de caos não aceitos não provam que os procedimentos documentados de uma região sejam inutilizáveis.
+Esses experimentos não são requisitos de publicação. São requisitos para fazer as afirmações correspondentes sobre partições, desvio de relógio, multirregião ou split-brain. O escopo aceito continua sendo a topologia publicada com seu pacote de recuperação e o comportamento medido nos cenários documentados. Cenários de caos não aceitos não provam que os procedimentos documentados de uma região sejam inutilizáveis.
 
 ## Topologias aceitas {#supported-topologies}
 
@@ -407,7 +407,7 @@ Backups, restauração e recuperação de desastres fazem parte do contrato oper
 4. Verificação: `/api/ready` ou `/waterline/api/v2/health`, `/api/cluster/info` quando aplicável, um registro representativo de worker e uma exportação representativa do estado restaurado.
 5. Reparo posterior: reconstrua projeções, preencha contratos se necessário e confirme que as métricas de fila, compatibilidade e reparo voltem à referência antes de declarar o ambiente saudável.
 
-A operação multirregião e split-brain continuam fora do escopo 2.0 aceito. O [guia de autogerenciamento](/docs/deployment#activepassive-multi-region) mantém arquitetura e procedimentos ativo/passivo apenas para avaliação com suporte. Não garante replicação, failover, retorno, RPO ou RTO de autosserviço.
+A operação multirregião e split-brain continuam fora do escopo operacional aceito. O [guia de autogerenciamento](/docs/deployment#activepassive-multi-region) mantém arquitetura e procedimentos ativo/passivo apenas para avaliação com suporte. Não garante replicação, failover, retorno, RPO ou RTO de autosserviço.
 
 A frequência dos ensaios também faz parte do contrato público. No mínimo, ensaie a sequência documentada:
 

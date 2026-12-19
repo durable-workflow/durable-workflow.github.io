@@ -1,6 +1,6 @@
 ---
 sidebar_position: 2
-title: Durable Workflow 2.0 Quickstart
+title: Quickstart
 description: Start a local Durable Workflow Server and complete a first workflow from Go, PHP, Python, Rust, or TypeScript.
 tags:
   - quickstart
@@ -12,7 +12,6 @@ tags:
   - TypeScript
 keywords:
   - Durable Workflow quickstart
-  - Durable Workflow 2.0 quickstart
   - Go SDK quickstart
   - standalone PHP SDK quickstart
   - Python SDK quickstart
@@ -25,7 +24,7 @@ import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
 
-# Durable Workflow 2.0 Quickstart
+# Quickstart
 
 ## Before you begin
 

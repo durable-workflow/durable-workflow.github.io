@@ -22,14 +22,10 @@ Ancla al agente en la documentación con estos artefactos para LLM:
 
 | Interfaz | URL | Uso |
 | --- | --- | --- |
-| manifiesto canónico | `https://durable-workflow.com/llms.txt` | Índice estable de la documentación 2.0. Sigue la ruta predeterminada sin versión de la documentación. |
-| paquete completo canónico | `https://durable-workflow.com/llms-full.txt` | Documentación en un solo archivo que coincide con el manifiesto canónico. |
-| manifiesto v1 | `https://durable-workflow.com/llms-1.x.txt` | Archivo 1.x fijado por versión. |
-| paquete completo v1 | `https://durable-workflow.com/llms-full-1.x.txt` | Paquete estable 1.x fijado por versión. |
-| manifiesto v2 | `https://durable-workflow.com/llms-2.0.txt` | Índice 2.0 fijado por versión, equivalente al manifiesto canónico. |
-| paquete completo v2 | `https://durable-workflow.com/llms-full-2.0.txt` | Paquete 2.0 fijado por versión. |
+| manifiesto | `https://durable-workflow.com/llms.txt` | Índice de la documentación. |
+| paquete completo | `https://durable-workflow.com/llms-full.txt` | Documentación en un solo archivo que coincide con el manifiesto. |
 
-Los prompts predeterminados de agentes deben obtener `/llms.txt` o `/llms-full.txt` para el trabajo estable con 2.0. Fija las URL `-1.x.txt` solo al mantener una aplicación 1.x.
+La documentación no tiene versiones. `llms-2.0.txt` y `llms-full-2.0.txt` siguen siendo alias idénticos para los enlaces existentes. Los prompts predeterminados de agentes deben obtener `/llms.txt` o `/llms-full.txt`.
 
 ## Dale un Server al agente {#give-the-agent-a-server}
 
@@ -67,7 +63,7 @@ Cuando un agente deba explicar un workflow bloqueado, primero reúne estos datos
 3. eventos recientes del historial tipado
 4. esperas, temporizadores y tareas pendientes
 5. salud de los workers y de las colas de tareas
-6. la versión del Server y la versión de la documentación, con `2.0` para el trabajo actual del producto
+6. la versión del Server
 
 `dw debug workflow <workflow-id> --output=json` reúne la mayoría en una sola llamada. Con esos datos basta para distinguir un error del workflow de un worker no disponible, una credencial que falta, una caída de la cola de tareas, un cliente incompatible o una acción pendiente de un operador.
 
