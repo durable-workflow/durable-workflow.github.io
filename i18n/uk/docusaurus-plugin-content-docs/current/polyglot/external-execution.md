@@ -17,9 +17,27 @@ keywords:
 # Інтерфейс зовнішнього виконання {#external-execution-surface}
 
 Durable Workflow v2 визначає зовнішнє виконання публічним контрактом
-продукту. Окремий Server публікує його машиночитаний загальний опис
+продукту. PHP Server 2.x публікував його машиночитаний загальний опис
 через `GET /api/cluster/info` у
 `worker_protocol.external_execution_surface_contract`.
+
+:::note Нативний Server 3.x
+
+Нативний Server 3.x не публікує маніфестів, описаних на цій сторінці. Його
+виявлення кластера не містить `external_execution_surface_contract`,
+`external_task_input_contract`, `external_task_result_contract`,
+`invocable_carrier_contract` і `external_executor_config_contract`, і він
+відмовляється стартувати з конфігурацією зовнішнього виконавця
+(`DW_EXTERNAL_EXECUTOR_CONFIG_PATH` або `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`).
+
+На нативному Server виконуйте роботу activity поза runtime workflow звичайним
+activity worker у Go, PHP, Python або Rust SDK. Починаючи з релізу 3.68.0,
+нативний Server також надсилає конверт входу зовнішнього завдання
+[invocable carriers для сервісних викликів](./invocable-carrier.md#service-call-invocable-carriers)
+і зчитує їхній конверт результату. Webhook
+[адаптер мосту](#bridge-adapters) працює на нативному Server.
+
+:::
 
 Контракт називається `activity_grade_external_execution`. Він призначений
 для стійкої обмеженої роботи, яка може виконуватися поза повним runtime
@@ -61,8 +79,9 @@ AI-агенти й скрипти є важливими споживачами �
 
 ## Опубліковані точки контракту {#published-contract-seams}
 
-Прочитайте `GET /api/cluster/info` перед підключенням транспорту.
-Відповідні шляхи v2:
+На PHP Server 2.x прочитайте `GET /api/cluster/info` перед підключенням
+транспорту. Відповідні шляхи v2 наведено нижче; нативний Server не публікує
+жодного з них.
 
 | Шлях | Призначення |
 | --- | --- |
@@ -95,13 +114,17 @@ payload і безпеки допуску/розгортання. Це точки
 фактами workflow лише після відображення транспортом в оголошений
 конверт результату або `malformed_output`.
 
-Перший конкретний транспорт за цим контрактом —
-[викличний транспорт HTTP](./invocable-carrier.md), опублікований у
-`worker_protocol.invocable_carrier_contract`. Він підтримує лише завдання
-activity, потребує HTTPS, дозволяючи loopback HTTP лише для розробки,
-та розв’язує автентифікацію через конфігурацію зовнішнього виконавця.
-Його транспортна `retry_policy` відрізняється від стійкої політики повторних
-спроб activity. Після повідомлення результату останню визначає Server/runtime.
+Першим конкретним транспортом за цим контрактом був
+[викличний транспорт HTTP](./invocable-carrier.md) PHP Server 2.x, опублікований у
+`worker_protocol.invocable_carrier_contract`. Він підтримував лише завдання
+activity, потребував HTTPS, дозволяючи loopback HTTP лише для розробки,
+та розв’язував автентифікацію через конфігурацію зовнішнього виконавця.
+Його транспортна `retry_policy` відрізнялася від стійкої політики повторних
+спроб activity. Після повідомлення результату останню визначав Server/runtime.
+Нативний Server відхиляє ці зіставлення обробників activity. Починаючи з релізу
+3.68.0, він надсилає
+[сервісні виклики invocable carriers](./invocable-carrier.md#service-call-invocable-carriers),
+які оператор налаштовує в `DW_INVOCABLE_CARRIERS_PATH`.
 
 ## Адаптери мостів {#bridge-adapters}
 
@@ -136,10 +159,11 @@ dw bridge:webhook stripe \
   --json
 ```
 
-Відповідь JSON є тим самим контрактом результатів адаптера мосту, який
-публікує `/api/cluster/info`, включно з `outcome`, `reason`,
-`control_plane_outcome`, `idempotency_key` і прихованим від чутливих даних
-описом `target`.
+Відповідь JSON відповідає контракту результатів адаптера мосту, включно з
+`outcome`, `reason`, `control_plane_outcome`, `idempotency_key` і прихованим
+від чутливих даних описом `target`. PHP Server 2.x також публікував цей контракт
+через `/api/cluster/info`; нативний Server повертає ті самі поля, не публікуючи
+контракту.
 
 ## Форма для керування агентами {#agent-operable-shape}
 
@@ -147,7 +171,7 @@ dw bridge:webhook stripe \
 допомогою AI. Люди вивчають інваріант workflow/activity/replay, а
 інструменти працюють через стабільні контракти:
 
-1. виявити інтерфейс зовнішнього виконання через `/api/cluster/info`;
+1. прочитати контракт інтерфейсу зовнішнього виконання;
 2. обрати транспорт за опублікованими вимогами;
 3. створити конверт входу зовнішнього завдання;
 4. зберегти ідентичність та ідемпотентність завдання;

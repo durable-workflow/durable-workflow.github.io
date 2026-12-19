@@ -1011,7 +1011,7 @@ Server のビルドバージョン、対応 SDK、エンジン能力、クライ
 
 ホストルートのゲートは認証済み API と Worker エンドポイントだけに適用します。現在の HTTP 制御面を持たない `scheduler_node`、`matching_node`、`execution_node` でも、`GET /api/health`、`GET /api/ready`、認証付き `GET /api/cluster/info` は検出、稼働確認、トポロジー調査に使用できます。
 
-搬送方式に依存しない外部ハンドラー向けには、同じ接続先が `worker_protocol.external_execution_surface_contract` を公開します。[アクティビティ相当の外部実行面](/docs/polyglot/external-execution)を定義し、入出力エンベロープへリンクします。Replay、`ContinueAsNew`、シグナル・Update・クエリ順序、イベント履歴解釈は実際の runtime 内に残します。
+搬送方式に依存しない外部ハンドラー向けには、PHP Server 2.x は同じ接続先で `worker_protocol.external_execution_surface_contract` も公開していました。このマニフェストは[アクティビティ相当の外部実行面](/docs/polyglot/external-execution)を定義し、入出力エンベロープへリンクします。Replay、`ContinueAsNew`、シグナル・Update・クエリ順序、イベント履歴解釈は実際の runtime 内に残します。ネイティブ Server はこのマニフェストも呼び出し可能なキャリア契約も公開せず、アクティビティハンドラーマッピングを拒否します。リリース 3.68.0 からは、運用担当者が設定した[呼び出し可能なキャリア](/docs/polyglot/invocable-carrier#service-call-invocable-carriers)へサービス呼び出しを送信します。
 
 クライアントコード向けの主な注意点：
 

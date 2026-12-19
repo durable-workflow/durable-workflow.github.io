@@ -17,9 +17,27 @@ keywords:
 # External Execution Surface
 
 Durable Workflow v2 treats external execution as a contract-first product
-surface, not as a shell convention or a single worker transport. The standalone
-server publishes the machine-readable umbrella at `GET /api/cluster/info` under
+surface, not as a shell convention or a single worker transport. PHP Server
+2.x published the machine-readable umbrella at `GET /api/cluster/info` under
 `worker_protocol.external_execution_surface_contract`.
+
+:::note Native Server 3.x
+
+The native 3.x Server doesn't publish the manifests on this page. Its cluster
+discovery has no `external_execution_surface_contract`,
+`external_task_input_contract`, `external_task_result_contract`,
+`invocable_carrier_contract` or `external_executor_config_contract`, and it
+refuses to start with an external executor configuration
+(`DW_EXTERNAL_EXECUTOR_CONFIG_PATH` or `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`).
+
+On native, run activity work outside a workflow runtime with an ordinary
+activity worker in the Go, PHP, Python or Rust SDK. From release 3.68.0, the
+native Server also sends the external task input envelope to
+[service-call invocable carriers](./invocable-carrier.md#service-call-invocable-carriers)
+and reads back their result envelope. The webhook
+[bridge adapter](#bridge-adapters) works on native.
+
+:::
 
 That contract is named `activity_grade_external_execution`. It is for durable,
 bounded work that can run outside a full workflow runtime:
@@ -56,7 +74,8 @@ move declared input and result envelopes across a transport boundary.
 
 ## Published Contract Seams
 
-Read `GET /api/cluster/info` before wiring a carrier. The relevant v2 paths are:
+On PHP Server 2.x, read `GET /api/cluster/info` before wiring a carrier. The
+relevant v2 paths are listed below; the native Server publishes none of them.
 
 | Path | Purpose |
 | --- | --- |
@@ -87,13 +106,16 @@ and serverless platform errors are transport facts. They only become workflow
 facts after the carrier maps them to the declared result envelope or to
 `malformed_output`.
 
-The first concrete carrier under this contract is the
+The first concrete carrier under this contract was the PHP Server 2.x
 [invocable HTTP carrier](./invocable-carrier.md), published at
-`worker_protocol.invocable_carrier_contract`. It is activity-task only,
-requires HTTPS (with loopback HTTP allowed only for development), and resolves
+`worker_protocol.invocable_carrier_contract`. It was activity-task only,
+required HTTPS (with loopback HTTP allowed only for development), and resolved
 auth through the external executor configuration. Its transport-level
-`retry_policy` is distinct from the durable activity retry policy, which
-remains the server/runtime authority once a result is reported.
+`retry_policy` was distinct from the durable activity retry policy, which
+remained the server/runtime authority once a result was reported. The native
+Server refuses these activity handler mappings. From release 3.68.0 it sends
+[service calls to invocable carriers](./invocable-carrier.md#service-call-invocable-carriers)
+that the operator configures in `DW_INVOCABLE_CARRIERS_PATH`.
 
 ## Bridge Adapters
 
@@ -126,9 +148,11 @@ dw bridge:webhook stripe \
   --json
 ```
 
-The JSON response is the same bridge-adapter outcome contract published by
-`/api/cluster/info`, including `outcome`, `reason`,
-`control_plane_outcome`, `idempotency_key`, and the redacted `target` summary.
+The JSON response follows the bridge-adapter outcome contract, including
+`outcome`, `reason`, `control_plane_outcome`, `idempotency_key`, and the
+redacted `target` summary. PHP Server 2.x also published that contract from
+`/api/cluster/info`; the native Server returns the same fields without
+publishing the contract.
 
 ## Agent-Operable Shape
 
@@ -136,7 +160,7 @@ The external execution surface is part of the v2 AI-assisted development
 posture. Humans learn the workflow/activity/replay invariant; tools operate
 through stable contracts:
 
-1. discover the external execution surface from `/api/cluster/info`
+1. read the external execution surface contract
 2. choose a carrier that satisfies the published requirements
 3. emit an external task input envelope
 4. preserve task identity and idempotency

@@ -1012,7 +1012,7 @@ La séparation des rôles reste une évolution de topologie, sans second moteur 
 
 La barrière de rôle ne concerne que les routes API et worker authentifiées. `GET /api/health`, `GET /api/ready` et le `GET /api/cluster/info` authentifié restent disponibles pour découverte, vie du processus et topologie, même sur `scheduler_node`, `matching_node` et `execution_node` sans interface HTTP de contrôle.
 
-Pour les gestionnaires externes indépendants du transport, ce point publie aussi `worker_protocol.external_execution_surface_contract`. Le manifeste nomme l’[interface d’exécution externe de niveau activité](/docs/polyglot/external-execution), lie les enveloppes d’entrée/résultat des tâches et conserve relecture, `ContinueAsNew`, ordre signaux/mises à jour/requêtes et interprétation de l’historique dans les véritables runtimes.
+Pour les gestionnaires externes indépendants du transport, PHP Server 2.x publiait aussi `worker_protocol.external_execution_surface_contract` sur ce point. Le manifeste nomme l’[interface d’exécution externe de niveau activité](/docs/polyglot/external-execution), lie les enveloppes d’entrée/résultat des tâches et conserve relecture, `ContinueAsNew`, ordre signaux/mises à jour/requêtes et interprétation de l’historique dans les véritables runtimes. Le Server natif ne publie ni ce manifeste ni le contrat du transporteur invocable, et refuse les correspondances de gestionnaires d’activité. À partir de la version 3.68.0, il envoie des appels de service aux [transporteurs invocables](/docs/polyglot/invocable-carrier#service-call-invocable-carriers) que l’opérateur configure.
 
 Points importants pour le code client :
 

@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
 title: Transportador HTTP invocable
-description: Configura el transportador invocable_http exclusivo de actividades, que asigna una tarea con lease a un manejador HTTPS y concilia el resultado estructurado.
+description: El transportador invocable_http exclusivo de actividades era una asignación de manejadores de PHP Server 2.x que el Server nativo rechaza. Utiliza en su lugar transportadores invocables de llamadas de servicio o un worker de actividades normal.
 tags:
   - external-execution
   - invocable-carrier
@@ -10,6 +10,7 @@ keywords:
   - transportador invocable
   - invocable_http
   - configuración de ejecutor externo
+  - DW_INVOCABLE_CARRIERS_PATH
   - manejador HTTP de actividad
   - sobre de entrada de tarea externa
   - sobre de resultado de tarea externa
@@ -17,9 +18,122 @@ keywords:
 
 # Transportador HTTP invocable {#invocable-http-carrier}
 
-El transportador HTTP invocable es el primer transportador concreto definido en
-la [interfaz de ejecución externa](./external-execution.md). Se publica mediante
-`GET /api/cluster/info` en `worker_protocol.invocable_carrier_contract`, con
+:::caution No compatible con el Server nativo
+
+El transportador `invocable_http` exclusivo de actividades que se describe en
+esta página, con sus asignaciones de manejadores de actividad, es una función de
+PHP Server 2.x. PHP Server 2.x está
+[retirado](./server.md#retired-php-server-security). El Server nativo 3.x no
+admite asignaciones de manejadores de actividad:
+
+- Se niega a arrancar cuando se define `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` o
+  `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`. Consulta
+  [Server nativo 3.x](./server-config-reference.md#native-server-3x).
+- Su descubrimiento del clúster no publica
+  `worker_protocol.invocable_carrier_contract` ni
+  `worker_protocol.external_executor_config_contract`, y comunica ambos como
+  `false` en `capabilities`.
+
+Para ejecutar trabajo detrás de un endpoint HTTPS en el Server nativo, utiliza
+una de las [opciones nativas](#on-the-native-server) que se describen a
+continuación.
+
+:::
+
+## En el Server nativo {#on-the-native-server}
+
+### Transportadores invocables de llamadas de servicio {#service-call-invocable-carriers}
+
+A partir de la versión 3.68.0, el Server nativo envía él mismo las solicitudes a
+los transportadores invocables para las **llamadas de servicio**: operaciones de
+servicio entre espacios de nombres cuyo vínculo de catálogo es
+`handler_binding_kind: invocable_http`. El operador enumera los únicos
+endpoints a los que puede acceder el Server en un archivo
+`durable-workflow.invocable-carriers.config`, indicado por
+`DW_INVOCABLE_CARRIERS_PATH`. Cada transportador enumera los espacios de nombres
+de destino que pueden usarlo:
+
+```json
+{
+  "schema": "durable-workflow.invocable-carriers.config",
+  "version": 1,
+  "auth_refs": {
+    "billing-token": {"type": "env", "env": "DW_BILLING_CARRIER_TOKEN"}
+  },
+  "carriers": {
+    "billing-http": {
+      "type": "invocable_http",
+      "url": "https://carrier.example.com/run",
+      "namespaces": ["billing"],
+      "auth_ref": "billing-token",
+      "timeout_seconds": 30,
+      "retry_policy": {"max_attempts": 3, "backoff_seconds": [1, 5]}
+    }
+  }
+}
+```
+
+El espacio de nombres de destino publica una operación cuyo `handler_binding`
+nombra el transportador, por ejemplo
+`{"carrier": "billing-http", "handler": "billing.reconcile-ledger"}`.
+Después, el código del workflow o un cliente llama a esa operación. Una vez
+admitida la llamada, el Server envía al transportador un `POST` con un sobre
+`external-task-input` de tipo `activity_task`, y el sobre `external-task-result`
+del transportador completa la llamada o la hace fallar. La entrada del workflow
+nunca proporciona un endpoint.
+
+En versiones anteriores a la 3.68.0, o cuando el vínculo no nombra ningún
+transportador configurado, una llamada desde el código del workflow falla con
+`invocable_carrier_unavailable`, y una llamada de cliente permanece en
+`accepted`. Consulta
+[Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)
+en la referencia del Server para conocer las reglas de destino, TLS, secretos,
+entrega y límites, y
+[Llamadas de servicio entre espacios de nombres](./service-operations.md) para
+publicar una operación y llamarla desde código de workflow en Go, PHP, Python o
+Rust.
+
+### Un worker de actividades que llama a tu servicio HTTP {#activity-worker-that-calls-your-http-service}
+
+Para mantener el trabajo como un paso de actividad en el workflow, ejecuta un
+worker de actividades normal con el SDK de Go, PHP, Python o Rust. Registra una
+actividad cuyo código llame a tu servicio HTTP y ejecuta el worker en la cola de
+tareas en la que el workflow planifica la actividad. El worker hace sondeo al
+Server como cualquier otro worker, se aplican la política de reintentos y los
+plazos propios de la actividad, y las credenciales del servicio permanecen en el
+worker. Consulta
+[Opciones de actividad entre SDKs](./activity-options.md).
+
+### Migrar una asignación de PHP Server 2.x {#moving-a-php-server-2x-mapping}
+
+Elimina `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` y
+`DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` antes de arrancar el Server nativo. Para
+conservar el endpoint HTTPS, trasládalo a un transportador de llamadas de
+servicio:
+
+- Copia el transportador en el archivo de transportadores. Los transportadores y
+  los `auth_refs` usan los mismos nombres de campo que en
+  `durable-workflow.external-executor.config`. Añade `namespaces` y define
+  `auth_ref` en el propio transportador, porque el archivo de transportadores no
+  tiene `defaults`, `mappings` ni superposiciones.
+- Usa una referencia de autenticación `env`, `token_file` o `hmac_sha256`. El
+  Server nativo rechaza `profile`, `mtls` y `signed_headers`.
+- Publica una operación de servicio por cada asignación anterior. Pon el
+  `handler` de la asignación en el `handler_binding` de la operación y llama a
+  la operación desde el workflow en lugar de planificar una actividad.
+
+El endpoint sigue recibiendo un sobre `external-task-input` y devolviendo un
+sobre `external-task-result`.
+
+## Transportador de PHP Server 2.x {#php-server-2x-carrier}
+
+El resto de esta página describe el transportador exclusivo de actividades tal
+como lo publicaba PHP Server 2.x.
+
+El transportador HTTP invocable fue el primer transportador concreto definido en
+la [interfaz de ejecución externa](./external-execution.md). PHP Server 2.x lo
+publicaba mediante `GET /api/cluster/info` en
+`worker_protocol.invocable_carrier_contract`, con
 `schema: durable-workflow.v2.invocable-carrier.contract`, `version: 1` y
 `carrier_type: invocable_http`.
 
@@ -32,13 +146,14 @@ Las tareas de workflow, el orden de señales/actualizaciones, la reproducción y
 la modificación del historial permanecen en el servidor. El transportador solo
 traslada los sobres declarados de entrada y resultado a través de HTTPS.
 
-:::warning
+PHP Server 2.x nunca envió la solicitud HTTP por sí mismo. Validaba la
+asignación y la devolvía en la respuesta del sondeo de actividades. Un proceso
+que ejecutaras tenía que hacer sondeo de la cola, llamar al endpoint e informar
+del resultado, y si nadie hacía sondeo de la cola, la tarea de actividad
+esperaba. La entrega a transportadores del Server nativo solo envía llamadas de
+servicio, no tareas de actividad.
 
-**Limitación actual:** el Server no envía la solicitud HTTP por sí mismo. Valida la asignación y la devuelve en la respuesta del poll de actividades. Un proceso que usted ejecute debe hacer poll de la cola, llamar al endpoint e informar el resultado. Si nadie hace poll de la cola, la tarea de actividad espera. Se construirá un despachador en el Server cuando los usuarios lo necesiten ([#527](https://github.com/durable-workflow/server/issues/527)).
-
-:::
-
-## Qué es {#what-it-is}
+### Qué es {#what-it-is}
 
 El transportador sirve para trabajo con garantías de actividad que el equipo
 operador prefiera alojar como manejador HTTPS en lugar de worker de sondeo largo:
@@ -52,7 +167,7 @@ La ejecución de la actividad se delega al endpoint configurado. El servidor
 conserva la responsabilidad del estado duradero del workflow, el historial y el
 contrato de finalización de actividades.
 
-## Alcance exclusivo de actividades {#activity-only-scope}
+### Alcance exclusivo de actividades {#activity-only-scope}
 
 El manifiesto publicado fija el alcance en `task_kinds: [activity_task]` y
 declara exclusiones explícitas para que la configuración no desplace el límite:
@@ -67,7 +182,7 @@ Una asignación con un `kind` que no sea actividad, o un transportador con una
 capacidad distinta de `activity_task`, falla la validación de configuración con
 `invalid_invocable_carrier_scope` antes de aparecer en la respuesta de sondeo.
 
-## Destino y método HTTPS {#https-target-and-method}
+### Destino y método HTTPS {#https-target-and-method}
 
 El servidor valida los `target_fields` del transportador antes de exponer una asignación:
 
@@ -81,7 +196,7 @@ El servidor valida los `target_fields` del transportador antes de exponer una as
 Los destinos no válidos se rechazan con `invalid_carrier_target` y nunca
 aparecen en la salida de descubrimiento.
 
-## Modelo de autenticación {#auth-model}
+### Modelo de autenticación {#auth-model}
 
 Las asignaciones `invocable_http` fuera de loopback deben resolver un `auth_ref`
 desde la configuración del ejecutor externo. Solo se permite HTTP invocable
@@ -100,7 +215,7 @@ sin autenticación hacia destinos HTTP de loopback para desarrollo local.
 Así el operador puede leer los diagnósticos censurados del runtime y confirmar
 qué secreto de autenticación se usará sin que el servidor exponga su valor.
 
-## Reintentos de transporte y de actividad duradera {#transport-retry-versus-durable-activity-retry}
+### Reintentos de transporte y de actividad duradera {#transport-retry-versus-durable-activity-retry}
 
 La `retry_policy` opcional del transportador invocable es **solo de transporte**.
 Rige la entrega HTTP antes de que el manejador informe de un resultado:
@@ -123,7 +238,7 @@ reintentos, la planificación y las esperas de tarea siguen la política de
 actividad declarada por el workflow. La `retry_policy` del transportador no
 la amplía, reemplaza ni sustituye.
 
-## Sobres de solicitud y respuesta {#request-and-response-envelope}
+### Sobres de solicitud y respuesta {#request-and-response-envelope}
 
 El proceso transportador envía el sobre de entrada independiente del transportador y espera
 recibir el sobre de resultado independiente del transportador:
@@ -150,11 +265,12 @@ Los manejadores deben ser idempotentes. El mismo `task.id` y
 `task.idempotency_key` puede llegar más de una vez si el transportador reintenta
 la entrega o el runtime vuelve a entregar una lease sin finalizar.
 
-## Ejemplo de configuración {#configuration-example}
+### Ejemplo de configuración {#configuration-example}
 
-El servidor lee las asignaciones de manejadores de
-`DW_EXTERNAL_EXECUTOR_CONFIG_PATH` y puede seleccionar una configuración
-superpuesta con `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`. Consulta la
+PHP Server 2.x leía las asignaciones de manejadores de
+`DW_EXTERNAL_EXECUTOR_CONFIG_PATH` y podía seleccionar una configuración
+superpuesta con `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`. El Server nativo se niega
+a arrancar cuando se define cualquiera de las dos. Consulta la
 [referencia de configuración del servidor](./server-config-reference.md) para
 ver todas las variables de entorno.
 
@@ -209,10 +325,11 @@ Una variante local de desarrollo utiliza `"url": "http://127.0.0.1:8080/durable/
 y puede omitir `auth_ref` porque HTTP de loopback es la única ruta sin
 autenticación permitida.
 
-## Inspección y diagnóstico {#inspection-and-diagnostics}
+### Inspección y diagnóstico {#inspection-and-diagnostics}
 
 Dos comandos de CLI muestran el contrato publicado del transportador invocable
-de un servidor en ejecución:
+de un PHP Server 2.x en ejecución. El Server nativo no publica el contrato, por
+lo que no tienen ningún bloque de transportador que mostrar para él:
 
 - `dw server:info` muestra el nombre del esquema, la versión del contrato, el
   tipo de transportador y tareas, los tipos de contenido permitidos de solicitud
@@ -229,7 +346,7 @@ destino del transportador (con autenticación censurada) y la `retry_policy`
 efectiva. Los workers y las herramientas operativas utilizan estos campos como
 fuente de verdad en lugar de guardar su propia copia del archivo de configuración.
 
-## Coexistencia y despliegue {#coexistence-and-rollout}
+### Coexistencia y despliegue {#coexistence-and-rollout}
 
 El mismo manifiesto publica los límites del despliegue del transportador:
 
@@ -246,16 +363,25 @@ El mismo manifiesto publica los límites del despliegue del transportador:
 
 ## Interfaces relacionadas {#related-surfaces}
 
+- [Llamadas de servicio entre espacios de nombres](./service-operations.md):
+  cómo publicar y llamar las operaciones de servicio que ejecutan los
+  transportadores nativos de llamadas de servicio.
+- [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)
+  en la referencia del Server: el archivo nativo `DW_INVOCABLE_CARRIERS_PATH` y
+  sus reglas.
 - [Interfaz de ejecución externa](./external-execution.md): el límite de producto
   independiente del transportador que implementa este componente.
 - [Manejador PHP de actividades invocables](./invocable-php-handler.md): el
-  método auxiliar PHP que un proceso externo utiliza para analizar sobres de
-  entrada, despachar funciones de actividad y emitir los sobres de resultado esperados.
-- [Referencia de configuración del servidor](./server-config-reference.md):
-  variables `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` y `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`.
+  método auxiliar PHP que un endpoint HTTPS utiliza para analizar sobres de
+  entrada, despachar funciones de actividad y emitir los sobres de resultado
+  estructurados que espera un transportador.
+- [Referencia de configuración del servidor](./server-config-reference.md): las
+  variables de PHP 2.x `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` y
+  `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`, que el Server nativo rechaza.
 - [Almacenamiento externo de cargas útiles](../features/external-payload-storage.md):
   cómo se trasladan cargas grandes de solicitud o resultado a un controlador
   configurado y se representan mediante referencias verificables dentro de los
   mismos esquemas de entrada y resultado del transportador.
 - [Protocolo de workers](./worker-protocol.md): el contrato general del plano de
-  workers que publica este transportador junto a manejadores basados en sondeo.
+  workers con el que PHP Server 2.x publicaba este transportador junto a
+  manejadores basados en sondeo.

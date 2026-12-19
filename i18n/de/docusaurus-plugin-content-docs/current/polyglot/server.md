@@ -1058,7 +1058,7 @@ Dieselbe Vorgabe ist über `topology.kernel_invariants` maschinenlesbar. So kön
 
 Die Rollenschranke betrifft nur authentifizierte API- und Worker-Endpunkte. `GET /api/health`, `GET /api/ready` und authentifiziertes `GET /api/cluster/info` bleiben für Erkennung, Liveness und Topologieprüfung verfügbar, auch auf `scheduler_node`, `matching_node` oder `execution_node` ohne HTTP-Steuerungsoberfläche.
 
-Für transportunabhängige externe Handler veröffentlicht derselbe Endpunkt `worker_protocol.external_execution_surface_contract`. Das Manifest benennt die [externe Ausführungsschnittstelle auf Aktivitätsniveau](/docs/polyglot/external-execution), verknüpft Eingabe-/Ergebnishüllen und belässt Workflow-Replay, `ContinueAsNew`, Signal-/Update-/Abfragereihenfolge und Historieninterpretation in echten Laufzeiten.
+Für transportunabhängige externe Handler veröffentlichte PHP Server 2.x außerdem `worker_protocol.external_execution_surface_contract`. Das Manifest benennt die [externe Ausführungsschnittstelle auf Aktivitätsniveau](/docs/polyglot/external-execution), verknüpft Eingabe-/Ergebnishüllen und belässt Workflow-Replay, `ContinueAsNew`, Signal-/Update-/Abfragereihenfolge und Historieninterpretation in echten Laufzeiten. Der native Server veröffentlicht weder dieses Manifest noch den Vertrag des aufrufbaren Transportadapters und lehnt Aktivitäts-Handler-Zuordnungen ab. Ab Release 3.68.0 sendet er Service-Aufrufe an [aufrufbare Transportadapter](/docs/polyglot/invocable-carrier#service-call-invocable-carriers), die der Betreiber konfiguriert.
 
 Wichtige Feldhinweise für Client-Code:
 

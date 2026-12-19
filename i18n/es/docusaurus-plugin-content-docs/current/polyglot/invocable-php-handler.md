@@ -1,7 +1,7 @@
 ---
 sidebar_position: 5
 title: Manejador PHP de actividades invocables
-description: Utiliza InvocableActivityHandler de PHP para alojar manejadores de actividad en un endpoint HTTPS que recibe sobres de entrada de tareas externas y devuelve sobres de resultado.
+description: Utiliza InvocableActivityHandler de PHP para alojar manejadores en un endpoint HTTPS, como un transportador invocable nativo de llamadas de servicio, que recibe sobres de entrada de tareas externas y devuelve sobres de resultado.
 tags:
   - external-execution
   - invocable-carrier
@@ -17,12 +17,16 @@ keywords:
 
 # Manejador PHP de actividades invocables {#php-invocable-activity-handler}
 
-El [transportador HTTP invocable](./invocable-carrier.md) permite al servidor
-enviar por POST una tarea de actividad con lease a un endpoint HTTPS en lugar
-de esperar un worker de sondeo largo. El auxiliar PHP
-`Workflow\V2\Support\InvocableActivityHandler` es la implementación de
-referencia que un proceso PHP externo utiliza para convertir la solicitud en
-un sobre de resultado que el servidor pueda conciliar.
+El auxiliar PHP `Workflow\V2\Support\InvocableActivityHandler` convierte un
+sobre `external-task-input`, enviado por POST a un endpoint HTTPS, en el sobre
+`external-task-result` que concilia el servidor.
+
+En el Server nativo, a partir de la versión 3.68.0, estas solicitudes proceden
+de [transportadores invocables de llamadas de servicio](./invocable-carrier.md#service-call-invocable-carriers):
+el Server envía por POST un sobre `activity_task` a un transportador que el
+operador incluye en `DW_INVOCABLE_CARRIERS_PATH`. En PHP Server 2.x procedían de
+un proceso que ejecutabas para una asignación de manejador de actividad. El
+Server nativo rechaza esas asignaciones al arrancar.
 
 Utilízalo para conectar un manejador de actividad a:
 
@@ -71,8 +75,12 @@ codificar resultados y clasificar fallos.
 ## Registrar manejadores {#registering-handlers}
 
 El primer argumento del constructor es un mapa cuya clave es el valor
-`task.handler` que envía el servidor en el sobre de entrada. Es el campo
-`handler` de la entrada coincidente de la configuración del ejecutor externo:
+`task.handler` que envía el servidor en el sobre de entrada. En el Server
+nativo, ese valor es el `handler` del `handler_binding` de la operación de
+servicio (o `carrier_handler` o `handler_name`); si no existe, el
+`handler_target_reference` de la operación y, en su defecto, el nombre de la
+operación. En PHP Server 2.x era el campo `handler` de la entrada coincidente de
+la configuración del ejecutor externo:
 
 ```php
 new InvocableActivityHandler(
@@ -235,6 +243,11 @@ escribir la carga, para que coincidan referencia, hash y códec. Una referencia
 que el proceso externo no pueda resolver produce `decode_failure` en lugar de
 una carga vacía silenciosa.
 
+El Server nativo siempre envía los bytes de los argumentos en línea a un
+transportador de llamadas de servicio, nunca una referencia, por lo que el
+controlador solo es necesario donde los sobres pueden contener referencias, como
+en las asignaciones de PHP Server 2.x.
+
 ## Conexión en producción {#production-wiring}
 
 Un controlador Laravel que aloja el manejador tras una única ruta POST tiene
@@ -261,14 +274,16 @@ final class BillingActivityController
 }
 ```
 
-Apunta la configuración del ejecutor externo a la URL HTTPS de este controlador
-y declara un `auth_ref` para autenticar la ruta. La excepción HTTP de loopback
+En el Server nativo, define la `url` del transportador en el archivo
+`DW_INVOCABLE_CARRIERS_PATH` con la URL HTTPS de este controlador y declara un
+`auth_ref` para autenticar la ruta. La excepción HTTP de loopback
 solo se aplica al desarrollo local.
 
 ## Interfaces relacionadas {#related-surfaces}
 
-- [Transportador HTTP invocable](./invocable-carrier.md): el contrato del
-  transportador del servidor que entrega sobres de entrada y concilia los de resultado.
+- [Transportador HTTP invocable](./invocable-carrier.md): los transportadores
+  nativos de llamadas de servicio, que entregan sobres de entrada y concilian los
+  de resultado, y el transportador de actividades retirado de PHP Server 2.x.
 - [Interfaz de ejecución externa](./external-execution.md): el límite de producto
   independiente del transportador, incluidos los esquemas de entrada y resultado
   que implementa el auxiliar.
@@ -276,5 +291,5 @@ solo se aplica al desarrollo local.
   cómo se trasladan argumentos o resultados grandes a un controlador configurado
   y se representan mediante un sobre de referencia verificable.
 - [Protocolo de workers](./worker-protocol.md): el contrato general del plano
-  de workers que publica el contrato del transportador junto a los manejadores
-  basados en sondeo.
+  de workers con el que PHP Server 2.x publicaba el contrato del transportador
+  invocable junto a los manejadores basados en sondeo.

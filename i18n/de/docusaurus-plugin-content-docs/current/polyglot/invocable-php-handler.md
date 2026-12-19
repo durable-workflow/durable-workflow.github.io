@@ -1,7 +1,7 @@
 ---
 sidebar_position: 5
 title: Aufrufbarer PHP-Aktivitäts-Handler
-description: Mit der PHP-Hilfe InvocableActivityHandler Aktivitäts-Handler hinter einem HTTPS-Endpunkt hosten, der externe Task-Eingabe-Envelopes empfängt und Ergebnis-Envelopes zurückgibt.
+description: Mit der PHP-Hilfe InvocableActivityHandler Handler hinter einem HTTPS-Endpunkt hosten, etwa einem nativen aufrufbaren Transportadapter für Service-Aufrufe, der externe Task-Eingabe-Envelopes empfängt und Ergebnis-Envelopes zurückgibt.
 tags:
   - external-execution
   - invocable-carrier
@@ -17,12 +17,17 @@ keywords:
 
 # Aufrufbarer PHP-Aktivitäts-Handler {#php-invocable-activity-handler}
 
-Mit dem [aufrufbaren HTTP-Transportadapter](./invocable-carrier.md) kann der Server
-einen geleasten Aktivitäts-Task per POST an einen HTTPS-Endpunkt senden, statt
-auf einen Long-Poll-Worker zu warten. Die PHP-Hilfe
-`Workflow\V2\Support\InvocableActivityHandler` ist die Referenzimplementierung,
-mit der ein externer PHP-Prozess diese Anfrage in eine durch den Server
-abgleichbare Ergebnis-Envelope umwandelt.
+Die PHP-Hilfe `Workflow\V2\Support\InvocableActivityHandler` wandelt eine
+`external-task-input`-Envelope, die per POST an einen HTTPS-Endpunkt gesendet
+wird, in die `external-task-result`-Envelope um, die der Server abgleicht.
+
+Auf dem nativen Server kommen diese Anfragen ab Release 3.68.0 von
+[aufrufbaren Transportadaptern für Service-Aufrufe](./invocable-carrier.md#service-call-invocable-carriers):
+Der Server sendet eine `activity_task`-Envelope per POST an einen
+Transportadapter, den der Betreiber in `DW_INVOCABLE_CARRIERS_PATH` aufführt.
+Auf PHP Server 2.x kamen sie von einem von Ihnen betriebenen Prozess für eine
+Aktivitäts-Handler-Zuordnung. Der native Server lehnt solche Zuordnungen beim
+Start ab.
 
 Verwenden Sie sie zum Einbinden eines Aktivitäts-Handlers in:
 
@@ -71,8 +76,11 @@ Fehlerklassifikation.
 ## Handler registrieren {#registering-handlers}
 
 Das erste Konstruktorargument ist eine Map mit dem vom Server gesendeten
-`task.handler`-Wert als Schlüssel. Dieser Wert ist das Feld `handler` des
-passenden Eintrags in der externen Executor-Konfiguration:
+`task.handler`-Wert als Schlüssel. Auf dem nativen Server ist dieser Wert der
+`handler` im `handler_binding` der Service-Operation (oder `carrier_handler`
+oder `handler_name`), andernfalls die `handler_target_reference` der Operation,
+andernfalls der Operationsname. Auf PHP Server 2.x war es das Feld `handler`
+des passenden Eintrags in der externen Executor-Konfiguration:
 
 ```php
 new InvocableActivityHandler(
@@ -235,6 +243,11 @@ Der Treiber muss denselben Vertrag wie der schreibende Server erfüllen, damit
 Referenz, Hash und Codec zusammenpassen. Eine für den externen Prozess nicht
 auflösbare Referenz erzeugt `decode_failure` statt einer stillen leeren Nutzlast.
 
+Der native Server sendet einem Transportadapter für Service-Aufrufe die
+Argument-Bytes immer inline, nie als Referenz. Der Treiber wird daher nur dort
+gebraucht, wo Envelopes Referenzen enthalten können, etwa bei Zuordnungen von
+PHP Server 2.x.
+
 ## Einbindung in der Produktion {#production-wiring}
 
 Ein Laravel-Controller, der den Handler hinter einer einzigen POST-Route hostet,
@@ -261,18 +274,21 @@ final class BillingActivityController
 }
 ```
 
-Richten Sie die externe Executor-Konfiguration auf die HTTPS-URL vor diesem
-Controller und deklarieren Sie eine `auth_ref`, damit die Route authentifiziert
-ist. Die Ausnahme für Loopback-HTTP gilt nur für lokale Entwicklungsschritte.
+Setzen Sie auf dem nativen Server die `url` des Transportadapters in der Datei
+`DW_INVOCABLE_CARRIERS_PATH` auf die HTTPS-URL vor diesem Controller und
+deklarieren Sie eine `auth_ref`, damit die Route authentifiziert ist. Die Ausnahme für Loopback-HTTP gilt nur für lokale Entwicklungsschritte.
 
 ## Verwandte Oberflächen {#related-surfaces}
 
-- [Aufrufbarer HTTP-Transportadapter](./invocable-carrier.md): der serverseitige
-  Transportvertrag für Zustellung der Eingabe- und Abgleich der Ergebnis-Envelopes.
+- [Aufrufbarer HTTP-Transportadapter](./invocable-carrier.md): native
+  Transportadapter für Service-Aufrufe, die Eingabe-Envelopes zustellen und
+  Ergebnis-Envelopes abgleichen, sowie der eingestellte Aktivitäts-Transportadapter
+  von PHP Server 2.x.
 - [Oberfläche für externe Ausführung](./external-execution.md): die transportneutrale
   Produktgrenze mit den von der Hilfe implementierten Eingabe- und Ergebnisschemas.
 - [Externer Nutzlastspeicher](../features/external-payload-storage.md): wie zu
   große Argumente oder Ergebnisse an einen konfigurierten Treiber ausgelagert
   und als prüfbare Referenz-Envelope dargestellt werden.
 - [Worker-Protokoll](./worker-protocol.md): der umfassendere Worker-Plane-Vertrag,
-  der den aufrufbaren Transportvertrag neben abfragebasierten Handler-Formen veröffentlicht.
+  unter dem PHP Server 2.x den aufrufbaren Transportvertrag neben
+  abfragebasierten Handler-Formen veröffentlicht hat.

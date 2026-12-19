@@ -1012,7 +1012,7 @@ La misma restricción se expone de forma legible por máquina en `topology.kerne
 
 El bloqueo de rutas alojadas solo afecta a endpoints autenticados de API y workers. `GET /api/health`, `GET /api/ready` y `GET /api/cluster/info` autenticado siguen disponibles para descubrimiento, vida e inspección de topología incluso en procesos `scheduler_node`, `matching_node` y `execution_node` que no alojan la interfaz HTTP de control.
 
-Para manejadores externos independientes del transporte, el mismo endpoint publica `worker_protocol.external_execution_surface_contract`. Ese manifiesto define la [interfaz de ejecución externa de nivel actividad](/docs/polyglot/external-execution), enlaza los contratos de entrada y resultado de tareas externas y mantiene el replay del workflow, `ContinueAsNew`, el orden de señales, actualizaciones y consultas y la interpretación del historial dentro de runtimes reales.
+Para manejadores externos independientes del transporte, PHP Server 2.x también publicaba `worker_protocol.external_execution_surface_contract`. Ese manifiesto define la [interfaz de ejecución externa de nivel actividad](/docs/polyglot/external-execution), enlaza los contratos de entrada y resultado de tareas externas y mantiene el replay del workflow, `ContinueAsNew`, el orden de señales, actualizaciones y consultas y la interpretación del historial dentro de runtimes reales. El Server nativo no lo publica, ni tampoco el contrato del transportador invocable, y rechaza las asignaciones de manejadores de actividad. A partir de la versión 3.68.0, envía llamadas de servicio a [transportadores invocables](/docs/polyglot/invocable-carrier#service-call-invocable-carriers) que configura el operador.
 
 Notas de campos para clientes:
 

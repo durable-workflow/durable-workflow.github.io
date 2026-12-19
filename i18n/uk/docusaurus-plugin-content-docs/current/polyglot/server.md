@@ -1251,11 +1251,16 @@ control-plane API. Під час переходу від вузького пар
 топології навіть у процесах `scheduler_node`,
 `matching_node`, `execution_node` без поточної HTTP поверхні керування.
 
-Для незалежних від носія зовнішніх обробників endpoint також публікує
+Для незалежних від носія зовнішніх обробників PHP Server 2.x також публікував
 `worker_protocol.external_execution_surface_contract`. Маніфест визначає
 [зовнішнє виконання рівня activity](/docs/polyglot/external-execution),
 посилається на обгортки вводу/результату та залишає replay, `ContinueAsNew`,
 порядок signal/update/query й тлумачення історії справжнім runtime.
+Нативний Server не публікує ні його, ні контракт invocable carrier і відхиляє
+зіставлення обробників activity. Починаючи з релізу 3.68.0, він надсилає
+сервісні виклики
+[invocable carriers](/docs/polyglot/invocable-carrier#service-call-invocable-carriers),
+які налаштовує оператор.
 
 Примітки щодо полів для клієнтського коду:
 

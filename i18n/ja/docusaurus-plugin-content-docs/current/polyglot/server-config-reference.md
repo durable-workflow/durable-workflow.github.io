@@ -76,6 +76,8 @@ PHP 2.x Server は `DB_*`、`REDIS_*`、`QUEUE_CONNECTION`、`CACHE_STORE` な�
 - `DW_OBSERVABILITY_CONTEXT_ENABLED`：`true` または `1` で、ワークフローの開始、シグナル、更新、キャンセル時に呼び出し元の W3C `traceparent` を受け付け、それを要求する poll に渡します。
 - `DW_COMPRESSION_ENABLED`：リクエストの `Accept-Encoding` が許す場合、1024 バイト以上の JSON レスポンスを gzip または deflate で圧縮します。
 
+ネイティブ 3.68.0 以降は、`durable-workflow.invocable-carriers.config` ファイルのパスである `DW_INVOCABLE_CARRIERS_PATH` を読み込みます。このファイルには、呼び出し可能なキャリア（`invocable_http`）にバインドされたサービス呼び出しが到達してよいエンドポイントだけを列挙します。ネイティブは起動時に一度だけこのファイルを読み込み、ファイルが無効な場合は、該当するキャリアと規則を示すメッセージを出して起動を拒否します。これは外部エグゼキューター設定ではありません。ネイティブは引き続き、PHP 2.x でアクティビティタスクをキャリアに対応付けていた `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` と `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` を拒否します。[サービス呼び出しの呼び出し可能なキャリア](./invocable-carrier.md#service-call-invocable-carriers)と、Server リファレンスの [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers) を参照してください。
+
 ネイティブには、Server 側のタスクキューのリース上限・ディスパッチ上限、予算グループ、namespace のリクエスト受付制限、namespace の永続状態クォータ、namespace ごとの保持中の poll の上限がなく、現時点ではネイティブの代替手段もありません。保持中の poll の上限は、上記のノード全体の上限です。ネイティブ Server の各プロセスは最大4本のデータベース接続を開きます。クエリタスクには namespace ごとに保留中またはリース中16件という固定の上限があり、それを超える新規クエリは、PHP と同様に HTTP `429` と `query_task_queue_full` で拒否されます。この上限は設定できません。ネイティブでタスクの並行数を制限するには、各 SDK Worker のスロット数と Worker 数を調整してください。PHP 2.x の制御は[タスクキューの受け入れ制御](/docs/polyglot/task-queue-admission)で説明しています。
 
 ネイティブの認証は、次の点で PHP 2.x と異なります。
@@ -146,8 +148,8 @@ DW_WORKER_TOKEN="${DW_WORKER_TOKEN}"
 | `DW_DEFAULT_NAMESPACE` | `default` | リクエストに Namespace ヘッダーがない場合に使用する Namespace。 | `WORKFLOW_SERVER_DEFAULT_NAMESPACE` |
 | `DW_TASK_DISPATCH_MODE` | 未設定 | `workflows.v2.task_dispatch_mode` を上書きします。service モードでは、別の値を指定しなければ `poll` が既定値です。 | `WORKFLOW_V2_TASK_DISPATCH_MODE` |
 | `DW_WORKFLOW_MEMO_MIGRATION_RECOVERY` | 未設定 | 記録されていないメモ書き換えに対する一度限りの MySQL 復旧証明。`raw-json` または `envelope-prefix:<last-converted-id>`。 | `WORKFLOW_SERVER_WORKFLOW_MEMO_MIGRATION_RECOVERY` |
-| `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` | 未設定 | 外部実行ハンドラーのマッピングを定義する `durable-workflow.external-executor.config` JSON ファイルのパス。 | `WORKFLOW_SERVER_EXTERNAL_EXECUTOR_CONFIG_PATH` |
-| `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` | 未設定 | Server の検証と検出の前に適用する、外部実行設定ファイル内のオーバーレイ名。 | `WORKFLOW_SERVER_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` |
+| `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` | 未設定 | PHP 2.x：外部実行ハンドラーのマッピングを定義する `durable-workflow.external-executor.config` JSON ファイルのパス。設定されていると、ネイティブ 3.x は起動を拒否します。[ネイティブ Server 3.x](#native-server-3x) を参照してください。 | `WORKFLOW_SERVER_EXTERNAL_EXECUTOR_CONFIG_PATH` |
+| `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` | 未設定 | PHP 2.x：Server の検証と検出の前に適用する、外部実行設定ファイル内のオーバーレイ名。設定されていると、ネイティブ 3.x は起動を拒否します。[ネイティブ Server 3.x](#native-server-3x) を参照してください。 | `WORKFLOW_SERVER_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` |
 
 ## 認証 {#authentication}
 
