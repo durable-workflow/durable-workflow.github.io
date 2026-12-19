@@ -215,6 +215,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 </TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+Das TypeScript SDK unterstützt keine gestuften Patches. Es registriert sich
+mit Worker-Protokoll `1.20` und deklariert keine unterstützten Patch-IDs.
+Solange ein TypeScript-Workflow-Worker die Task-Queue bedient, wird die
+Aktivierung daher mit `staged_workflow_patch_unready` abgelehnt. Verzweigen Sie
+einen TypeScript-Workflow stattdessen mit einem gewöhnlichen
+`ctx.patched()`-Aufruf; siehe
+[Seiteneffekte, Versionierung und Metadaten](./typescript.md#versioning).
+
+</TabItem>
 </Tabs>
 
 Änderungs-IDs werden exakt verglichen. Sie dürfen nicht leer sein und weder mit
@@ -383,6 +394,12 @@ worker.register_workflow("orders.process", |ctx, input| async move {
     ctx.activity("orders.price-v2", input).await
 });
 ```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+Das TypeScript SDK hat kein `deprecatePatch()`, weil es keine gestuften
+Patches unterstützt.
 
 </TabItem>
 </Tabs>

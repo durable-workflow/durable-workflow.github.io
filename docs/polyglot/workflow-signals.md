@@ -1,6 +1,6 @@
 ---
 title: Signal-with-start and workflow signals
-description: Start or reuse a workflow and signal it in one operation, and signal another workflow durably from workflow code, with the Go, PHP, Python and Rust SDKs.
+description: Start or reuse a workflow and signal it in one operation, and signal another workflow durably from workflow code, with the Go, PHP, Python, Rust and TypeScript SDKs.
 ---
 
 # Signal-with-start and workflow signals {#signal-with-start-and-workflow-signals}
@@ -23,12 +23,15 @@ Native Server 3.15.0 adds two signal operations:
 | PHP SDK | 3.22.0 or later: `Client::signalWithStart()` | 3.22.0 or later: `WorkflowContext::signalExternalWorkflow()` |
 | Python SDK | 2.20.0 or later: `Client.signal_with_start()` | 2.20.0 or later: `ctx.signal_external_workflow()` |
 | Rust SDK | 4.21.0 or later: `Client::signal_with_start()` | 4.21.0 or later: `ctx.signal_external_workflow()` |
+| TypeScript SDK | 0.1.1 or later: `client.signalWithStart()` | Not available |
 
 Published PHP Server 2.x supports neither operation. The SDKs check the
 connected Server before sending. Against an older Server a client call returns
 a `*client.Error` with `Code` `signal_with_start_unavailable` (Go), raises
 `ServerCapabilityUnavailable` (PHP) or `RuntimeCapabilityUnsupported` (Python),
-or returns `Error::SignalWithStartUnavailable` (Rust), and nothing is sent. A
+or returns `Error::SignalWithStartUnavailable` (Rust), and nothing is sent.
+The TypeScript client sends the request and throws the Server's refusal as a
+`ServerError`. A
 worker refuses a new signal command before it submits anything (PHP, Python
 and Rust with `signal_external_workflow_unavailable`), so the workflow task
 does not complete and the run is not failed.
@@ -143,11 +146,33 @@ match client
 }
 ```
 
+```ts
+import { Client, defineSignal, ServerError } from '@durable-workflow/sdk';
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const changed = defineSignal<[revision: number]>('changed');
+
+try {
+  const { handle, receipt } = await client.signalWithStart('orders.entity', changed, {
+    workflowId: 'order-42',
+    taskQueue: 'orders',
+    args: ['order-42'], // input for a run this call starts
+    signalArgs: [2],
+    requestId: 'order-42-revision-2',
+  });
+  console.log(receipt.startOutcome, handle.runId); // "started_new" or "returned_existing_active"
+} catch (error) {
+  if (!(error instanceof ServerError)) throw error;
+  console.log(error.reason); // For example "run_not_active". Nothing was written.
+}
+```
+
 Set `ClosedRunPolicy: client.ClosedRunStartNew` (Go), or pass
-`closedRunPolicy: 'start_new_run'` (PHP), `closed_run_policy="start_new_run"`
-(Python) or `ClosedRunPolicy::StartNewRun` (Rust) to start a fresh run after a
-closed one. In Go, `OpenRunPolicy: client.OpenRunFail` is the `fail`
-duplicate policy. Signal-with-start admits the signal once. The work the signal
+`closedRunPolicy: 'start_new_run'` (PHP and TypeScript),
+`closed_run_policy="start_new_run"` (Python) or `ClosedRunPolicy::StartNewRun`
+(Rust) to start a fresh run after a closed one. In Go,
+`OpenRunPolicy: client.OpenRunFail` is the `fail` duplicate policy, and in
+TypeScript `duplicatePolicy: 'fail'`. Signal-with-start admits the signal once. The work the signal
 triggers still needs its own idempotency.
 
 ## Signal another workflow {#signal-another-workflow}
@@ -295,6 +320,10 @@ Use an activity that calls the client when the workflow command does not fit:
 - **An older Server.** Before native Server 3.15.0, workflow code can only
   signal through an activity. Give that signal a stable request ID as well, so
   an activity retry does not record a second signal.
+- **A TypeScript workflow.** The TypeScript SDK has no command for signalling
+  another workflow. An activity can signal with a `Client`, but
+  `handle.signal()` sends no request ID, so a retried activity can deliver the
+  signal twice. Make the target's handling of that signal idempotent.
 
 An activity runs at least once, so the stable request ID is what keeps a retry
 from sending a second signal. The signal command records its outcome in history

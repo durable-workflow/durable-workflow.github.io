@@ -1,0 +1,21 @@
+{
+  // The documentation's TypeScript examples, extracted by
+  // scripts/check-typescript-snippets.js, compiled as an application that
+  // installed the pinned SDK would compile them. Node.js 22.18 runs .ts files
+  // by stripping types, so the examples use erasable syntax only.
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["es2023"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "skipLibCheck": false
+  },
+  "include": ["snippets/**/*.ts"]
+}

@@ -1,12 +1,13 @@
 ---
 sidebar_position: 6
 title: SDK 間のアクティビティオプション
-description: Go、PHP、Python、Rust の各 SDK の間で、アクティビティのキュー、リトライ、タイムアウトのオプションを単位とともに対応付け、各オプションが設定する Server フィールドを示します。
+description: Go、PHP、Python、Rust、TypeScript の各 SDK の間で、アクティビティのキュー、リトライ、タイムアウトのオプションを単位とともに対応付け、各オプションが設定する Server フィールドを示します。
 tags:
   - Go
   - PHP
   - Python
   - Rust
+  - TypeScript
   - activities
 keywords:
   - アクティビティオプション
@@ -18,7 +19,7 @@ keywords:
 
 # SDK 間のアクティビティオプション {#activity-options-across-sdks}
 
-ある言語で書いたワークフローから、別の言語の Worker が実行するアクティビティを呼び出せます。Go、PHP、Python、Rust の各 SDK では一部のアクティビティオプションの名前や単位が異なりますが、どのオプションも `schedule_activity` コマンドの同じフィールドを設定します。どの SDK から送られても、Server はそのフィールドを同じように適用します。
+ある言語で書いたワークフローから、別の言語の Worker が実行するアクティビティを呼び出せます。Go、PHP、Python、Rust、TypeScript の各 SDK では一部のアクティビティオプションの名前や単位が異なりますが、どのオプションも `schedule_activity` コマンドの同じフィールドを設定します。どの SDK から送られても、Server はそのフィールドを同じように適用します。
 
 ## 各 SDK での同じアクティビティ呼び出し {#the-same-call}
 
@@ -93,22 +94,41 @@ let receipt: String = ctx
     .await?;
 ```
 
+```ts
+import { defineActivity, defineWorkflow, withActivityOptions } from '@durable-workflow/sdk/workflow';
+
+const capturePayment = defineActivity<[orderId: string], string>('payments.capture');
+
+export const checkout = defineWorkflow('orders.checkout', async (ctx, orderId: string) => {
+  const receipt = await ctx.activity(
+    withActivityOptions(capturePayment, {
+      taskQueue: 'payments',
+      startToCloseTimeout: 30,
+      scheduleToCloseTimeout: 600,
+      retryPolicy: { maxAttempts: 5, backoffSeconds: [1, 2, 4, 8], nonRetryableErrorTypes: ['CardDeclined'] },
+    }),
+    orderId,
+  );
+  return receipt;
+});
+```
+
 ## オプションの対応 {#option-mapping}
 
-Go のオプションは `workflow.ActivityOptions` のフィールドで、リトライのフィールドは `workflow.ActivityRetryPolicy` にあり、`workflow.CallActivityWithOptions` または `workflow.PrepareActivityWithOptions` に渡します。PHP のオプションは、`$context->activity()` に渡すオプション配列のキーです。Python のオプションは `ctx.schedule_activity()` のキーワード引数で、リトライのフィールドは `ActivityRetryPolicy` にあります。Rust のオプションは `ActivityOptions` と `ActivityRetryPolicy` のメソッドで、`ctx.activity_with_options` または `ctx.activity_typed_with_options` に渡します。各オプションは、最後の列の [`schedule_activity` フィールド](./worker-protocol.md#command-types)を設定します。
+Go のオプションは `workflow.ActivityOptions` のフィールドで、リトライのフィールドは `workflow.ActivityRetryPolicy` にあり、`workflow.CallActivityWithOptions` または `workflow.PrepareActivityWithOptions` に渡します。PHP のオプションは、`$context->activity()` に渡すオプション配列のキーです。Python のオプションは `ctx.schedule_activity()` のキーワード引数で、リトライのフィールドは `ActivityRetryPolicy` にあります。Rust のオプションは `ActivityOptions` と `ActivityRetryPolicy` のメソッドで、`ctx.activity_with_options` または `ctx.activity_typed_with_options` に渡します。TypeScript のオプションは `ActivityOptions` のフィールドで、リトライのフィールドは `retryPolicy` にあり、`defineActivity(name, options)` で参照に設定するか、`withActivityOptions(reference, options)` で 1 回の呼び出しに設定します。各オプションは、最後の列の [`schedule_activity` フィールド](./worker-protocol.md#command-types)を設定します。
 
-| オプション | Go | PHP | Python | Rust | Server フィールド |
-| --- | --- | --- | --- | --- | --- |
-| タスクキュー | `TaskQueue: "payments"` | `'queue' => 'payments'` | `queue="payments"` | `.task_queue("payments")` | `queue` |
-| 試行回数 (初回を含む) | `RetryPolicy: &workflow.ActivityRetryPolicy{MaxAttempts: 5}` | `'retry_policy' => ['max_attempts' => 5]` | `ActivityRetryPolicy(max_attempts=5)` | `ActivityRetryPolicy::new(5)` | `retry_policy.max_attempts` |
-| リトライ前の待機時間 | `RetryPolicy` 内の `Backoff: []time.Duration{..}` (整数秒) | `retry_policy` 内の `'backoff_seconds' => [1, 2, 4]` (整数秒) | `backoff_seconds=[1, 2, 4]` (整数秒)、または `ActivityRetryPolicy.exponential(..)` | `Duration` 値を渡す `.backoff_intervals([..])`、または `.exponential_backoff(initial, coefficient, maximum)` | `retry_policy.backoff_seconds` |
-| リトライしない失敗の型 | `RetryPolicy` 内の `NonRetryableErrorTypes: []string{..}` | `retry_policy` 内の `'non_retryable_error_types' => [..]` | `non_retryable_error_types=[..]` | `.non_retryable_error_types([..])` または `.non_retryable_error_type(..)` | `retry_policy.non_retryable_error_types` |
-| 1 回の試行の開始から終了まで | `StartToCloseTimeout: 30 * time.Second` | `'start_to_close_timeout' => 30` | `start_to_close_timeout=30` | `.start_to_close_timeout(Duration)` | `start_to_close_timeout` |
-| 試行が始まるまでのキューでの待機 | `ScheduleToStartTimeout: time.Minute` | `'schedule_to_start_timeout' => 60` | `schedule_to_start_timeout=60` | `.schedule_to_start_timeout(Duration)` | `schedule_to_start_timeout` |
-| 全試行を通したアクティビティ全体 | `ScheduleToCloseTimeout: 10 * time.Minute` | `'schedule_to_close_timeout' => 600` | `schedule_to_close_timeout=600` | `.schedule_to_close_timeout(Duration)` | `schedule_to_close_timeout` |
-| ハートビートの最大間隔 | `HeartbeatTimeout: 15 * time.Second` | `'heartbeat_timeout' => 15` | `heartbeat_timeout=15` | `.heartbeat_timeout(Duration)` | `heartbeat_timeout` |
+| オプション | Go | PHP | Python | Rust | TypeScript | Server フィールド |
+| --- | --- | --- | --- | --- | --- | --- |
+| タスクキュー | `TaskQueue: "payments"` | `'queue' => 'payments'` | `queue="payments"` | `.task_queue("payments")` | `taskQueue: 'payments'` | `queue` |
+| 試行回数 (初回を含む) | `RetryPolicy: &workflow.ActivityRetryPolicy{MaxAttempts: 5}` | `'retry_policy' => ['max_attempts' => 5]` | `ActivityRetryPolicy(max_attempts=5)` | `ActivityRetryPolicy::new(5)` | `retryPolicy: { maxAttempts: 5 }` | `retry_policy.max_attempts` |
+| リトライ前の待機時間 | `RetryPolicy` 内の `Backoff: []time.Duration{..}` (整数秒) | `retry_policy` 内の `'backoff_seconds' => [1, 2, 4]` (整数秒) | `backoff_seconds=[1, 2, 4]` (整数秒)、または `ActivityRetryPolicy.exponential(..)` | `Duration` 値を渡す `.backoff_intervals([..])`、または `.exponential_backoff(initial, coefficient, maximum)` | `retryPolicy` 内の `backoffSeconds: [1, 2, 4]` (整数秒) | `retry_policy.backoff_seconds` |
+| リトライしない失敗の型 | `RetryPolicy` 内の `NonRetryableErrorTypes: []string{..}` | `retry_policy` 内の `'non_retryable_error_types' => [..]` | `non_retryable_error_types=[..]` | `.non_retryable_error_types([..])` または `.non_retryable_error_type(..)` | `retryPolicy` 内の `nonRetryableErrorTypes: [..]` | `retry_policy.non_retryable_error_types` |
+| 1 回の試行の開始から終了まで | `StartToCloseTimeout: 30 * time.Second` | `'start_to_close_timeout' => 30` | `start_to_close_timeout=30` | `.start_to_close_timeout(Duration)` | `startToCloseTimeout: 30` | `start_to_close_timeout` |
+| 試行が始まるまでのキューでの待機 | `ScheduleToStartTimeout: time.Minute` | `'schedule_to_start_timeout' => 60` | `schedule_to_start_timeout=60` | `.schedule_to_start_timeout(Duration)` | `scheduleToStartTimeout: 60` | `schedule_to_start_timeout` |
+| 全試行を通したアクティビティ全体 | `ScheduleToCloseTimeout: 10 * time.Minute` | `'schedule_to_close_timeout' => 600` | `schedule_to_close_timeout=600` | `.schedule_to_close_timeout(Duration)` | `scheduleToCloseTimeout: 600` | `schedule_to_close_timeout` |
+| ハートビートの最大間隔 | `HeartbeatTimeout: 15 * time.Second` | `'heartbeat_timeout' => 15` | `heartbeat_timeout=15` | `.heartbeat_timeout(Duration)` | `heartbeatTimeout: 15` | `heartbeat_timeout` |
 
-キューのオプション名は、Go では `TaskQueue`、PHP と Python では `queue`、Rust では `task_queue` です。4 つとも同じ `queue` フィールドを設定します。Go の `TaskQueue` が空の場合は、ワークフローのキューを使います。
+キューのオプション名は、Go では `TaskQueue`、PHP と Python では `queue`、Rust では `task_queue`、TypeScript では `taskQueue` です。5 つとも同じ `queue` フィールドを設定します。Go の `TaskQueue` が空の場合は、ワークフローのキューを使います。
 
 ## リモートアクティビティのデフォルト期限 {#default-remote-activity-deadline}
 
@@ -124,6 +144,7 @@ Server は、すべてのタイムアウトとリトライ前の待機時間を�
 - **PHP** のタイムアウトには、整数または浮動小数点数の秒、`'10 minutes'` のような文字列、`DateInterval` または `CarbonInterval` を指定できます。秒以外の期間指定には PHP SDK 3.9.0 以降が必要です。各値は整数秒に切り上げられ、アクティビティのタイムアウトは 1 秒以上でなければなりません。`backoff_seconds` には整数秒を並べます。
 - **Python** のタイムアウトは整数秒で、1 秒以上でなければなりません。`backoff_seconds` には整数秒を並べます。`ActivityRetryPolicy.exponential(..)` と `initial_interval_seconds`、`maximum_interval_seconds` フィールドは小数の秒を受け付け、生成された各待機時間は整数秒に切り上げられます。
 - **Rust** のタイムアウトと待機時間は `std::time::Duration` 値です。各値は整数秒に切り上げられるため、`Duration::from_millis(100)` は 1 秒になります。タイムアウトは 0 より大きくなければなりません。
+- **TypeScript** のタイムアウトと `backoffSeconds` の要素は整数秒です。タイムアウトは正の整数、待機時間は 0 以上の整数でなければなりません。SDK はそれ以外の値を丸めずに `TypeError` で拒否します。
 
 `max_attempts` は初回を含むすべての試行を数えます。リトライの回数が待機時間の数より多い場合は、最後の待機時間が繰り返されます。たとえば、`backoff_seconds` が `[1, 2]` で 5 回試行する場合、待機時間は 1、2、2、2 秒です。Server はアクティビティをスケジュールした時点でポリシーを記録し、その後ワークフローのコードが変わっても、リトライは記録済みのポリシーに従います。
 
@@ -167,6 +188,14 @@ return Err(ActivityError::new("ledger.period_closed", "The ledger period is clos
     .into());
 ```
 
+**TypeScript**
+
+```ts
+import { ApplicationFailure } from '@durable-workflow/sdk';
+
+throw ApplicationFailure.nonRetryable('The ledger period is closed.', 'ledger.period_closed');
+```
+
 アクティビティは再試行を停止するフラグを立てずに、同じ型を報告することもできます。ワークフロー側で再試行を止めるには、`non_retryable_error_types` に `ledger.period_closed` を指定します。リモートとローカルのどちらのアクティビティでも、型の文字列全体を大文字と小文字を区別して照合します。履歴の終端イベント `ActivityFailed` で `exception_type` と `non_retryable` を確認できます。
 
 インストール済みの SDK による検証で、報告された失敗型と試行が 1 回であることを確認しました。 [PHP・Rust](https://github.com/durable-workflow/.github/issues/530#issuecomment-7358919036) · [Python](https://github.com/durable-workflow/.github/issues/530#issuecomment-7357036617)
@@ -177,5 +206,6 @@ return Err(ActivityError::new("ledger.period_closed", "The ledger period is clos
 - [PHP SDK の期間指定](./php.md#durations)
 - [Python SDK](./python.md)
 - [Rust SDK のアクティビティのリトライ待機時間](./rust.md#activity-retry-backoff)
+- [TypeScript SDK のアクティビティ](./typescript.md#activities)
 - [Worker プロトコルのコマンド型](./worker-protocol.md#command-types)
 - [Laravel ブリッジのハンドラーを登録する](./php.md#laravel-bridge-handlers) (他の言語から呼び出されるアクティビティを PHP Worker が処理するため)

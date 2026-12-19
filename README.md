@@ -31,6 +31,23 @@ pin in the docs with the exact `laravel-rust` release that the newest published
 integration moves to a new Laravel for Rust release, update the pin in the
 English guide and all seven translations together.
 
+Every TypeScript example in the English guides (each `ts` block, and each
+`cat > name.ts <<'TS'` heredoc in a shell block) must compile against the
+published TypeScript SDK. `scripts/check-typescript-snippets.js` extracts them
+into `tests/typescript-snippets/snippets/`, and the build fails when that
+fixture is out of date. CI then type-checks the fixture with the
+`@durable-workflow/sdk` release and TypeScript version pinned in
+`tests/typescript-snippets/package.json`; the SDK pin must equal the
+`sdk-typescript` entry of `static/stable-releases.json`. Give examples that
+import each other a `title="name.ts"` so they share a file name. To check
+locally:
+
+```bash
+node scripts/check-typescript-snippets.js --write
+npm ci --ignore-scripts --prefix tests/typescript-snippets
+node scripts/check-typescript-snippets.js --typecheck
+```
+
 ## Dependency security
 
 `npm run check:dependency-security` checks the recorded dependency version

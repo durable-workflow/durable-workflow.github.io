@@ -212,6 +212,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 </TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+TypeScript SDK не підтримує поетапні патчі. Він реєструється з протоколом
+worker `1.20` і не оголошує підтримуваних ідентифікаторів патчів, тому, доки
+workflow worker на TypeScript обслуговує чергу, активацію відхиляють із
+`staged_workflow_patch_unready`. Розгалужуйте workflow на TypeScript звичайним
+викликом `ctx.patched()`; див.
+[Побічні ефекти, версіонування та метадані](./typescript.md#versioning).
+
+</TabItem>
 </Tabs>
 
 Ідентифікатори змін порівнюються точно. Вони не можуть бути порожніми, а також
@@ -375,6 +385,11 @@ worker.register_workflow("orders.process", |ctx, input| async move {
     ctx.activity("orders.price-v2", input).await
 });
 ```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+TypeScript SDK не має `deprecatePatch()`, бо не підтримує поетапні патчі.
 
 </TabItem>
 </Tabs>

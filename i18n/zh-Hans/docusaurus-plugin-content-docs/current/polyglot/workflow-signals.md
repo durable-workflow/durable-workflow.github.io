@@ -1,6 +1,6 @@
 ---
 title: Signal-with-start 与工作流信号
-description: 通过一次操作启动或复用工作流并向其发送信号，并从工作流代码持久地向另一个工作流发送信号，适用于 Go、PHP、Python 和 Rust SDK。
+description: 通过一次操作启动或复用工作流并向其发送信号，并从工作流代码持久地向另一个工作流发送信号，适用于 Go、PHP、Python、Rust 和 TypeScript SDK。
 ---
 
 # Signal-with-start 与工作流信号 {#signal-with-start-and-workflow-signals}
@@ -19,8 +19,9 @@ description: 通过一次操作启动或复用工作流并向其发送信号，�
 | PHP SDK | 3.22.0 或更高版本：`Client::signalWithStart()` | 3.22.0 或更高版本：`WorkflowContext::signalExternalWorkflow()` |
 | Python SDK | 2.20.0 或更高版本：`Client.signal_with_start()` | 2.20.0 或更高版本：`ctx.signal_external_workflow()` |
 | Rust SDK | 4.21.0 或更高版本：`Client::signal_with_start()` | 4.21.0 或更高版本：`ctx.signal_external_workflow()` |
+| TypeScript SDK | 0.1.1 或更高版本：`client.signalWithStart()` | 不可用 |
 
-已发布的 PHP Server 2.x 不支持这两个操作。SDK 在发送前会检查所连接的 Server。针对较旧的 Server，客户端调用会返回 `Code` 为 `signal_with_start_unavailable` 的 `*client.Error`（Go）、引发 `ServerCapabilityUnavailable`（PHP）或 `RuntimeCapabilityUnsupported`（Python），或返回 `Error::SignalWithStartUnavailable`（Rust），且不发送任何内容。Worker 会在提交任何内容之前拒绝新的信号命令（PHP、Python 和 Rust 使用 `signal_external_workflow_unavailable`），因此工作流任务不会完成，运行也不会失败。
+已发布的 PHP Server 2.x 不支持这两个操作。SDK 在发送前会检查所连接的 Server。针对较旧的 Server，客户端调用会返回 `Code` 为 `signal_with_start_unavailable` 的 `*client.Error`（Go）、引发 `ServerCapabilityUnavailable`（PHP）或 `RuntimeCapabilityUnsupported`（Python），或返回 `Error::SignalWithStartUnavailable`（Rust），且不发送任何内容。TypeScript 客户端会发送请求，并将 Server 的拒绝作为 `ServerError` 抛出。Worker 会在提交任何内容之前拒绝新的信号命令（PHP、Python 和 Rust 使用 `signal_external_workflow_unavailable`），因此工作流任务不会完成，运行也不会失败。
 
 ## Signal-with-start {#signal-with-start}
 
@@ -112,7 +113,28 @@ match client
 }
 ```
 
-要在已关闭的运行之后启动新运行，请设置 `ClosedRunPolicy: client.ClosedRunStartNew`（Go），或传入 `closedRunPolicy: 'start_new_run'`（PHP）、`closed_run_policy="start_new_run"`（Python）或 `ClosedRunPolicy::StartNewRun`（Rust）。在 Go 中，`OpenRunPolicy: client.OpenRunFail` 即 `fail` 重复策略。Signal-with-start 只接收信号一次。信号触发的工作仍需自行保证幂等。
+```ts
+import { Client, defineSignal, ServerError } from '@durable-workflow/sdk';
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const changed = defineSignal<[revision: number]>('changed');
+
+try {
+  const { handle, receipt } = await client.signalWithStart('orders.entity', changed, {
+    workflowId: 'order-42',
+    taskQueue: 'orders',
+    args: ['order-42'], // input for a run this call starts
+    signalArgs: [2],
+    requestId: 'order-42-revision-2',
+  });
+  console.log(receipt.startOutcome, handle.runId); // "started_new" or "returned_existing_active"
+} catch (error) {
+  if (!(error instanceof ServerError)) throw error;
+  console.log(error.reason); // For example "run_not_active". Nothing was written.
+}
+```
+
+要在已关闭的运行之后启动新运行，请设置 `ClosedRunPolicy: client.ClosedRunStartNew`（Go），或传入 `closedRunPolicy: 'start_new_run'`（PHP 和 TypeScript）、`closed_run_policy="start_new_run"`（Python）或 `ClosedRunPolicy::StartNewRun`（Rust）。在 Go 中，`OpenRunPolicy: client.OpenRunFail` 即 `fail` 重复策略，在 TypeScript 中则为 `duplicatePolicy: 'fail'`。Signal-with-start 只接收信号一次。信号触发的工作仍需自行保证幂等。
 
 ## 向另一个工作流发送信号 {#signal-another-workflow}
 
@@ -227,5 +249,6 @@ worker.register_workflow("orders.approver", |ctx, input| async move {
 - **从工作流代码执行 signal-with-start。** signal-with-start 没有对应的工作流命令。请从活动中调用客户端的 signal-with-start，并根据稳定的工作流数据（例如工作流 ID 和业务键）派生其请求 ID，使每次活动重试都发送相同的键，Server 只接收一次信号。
 - **另一个命名空间。** 信号仅限于命名空间内。请改用[跨命名空间服务调用](./service-operations.md)。
 - **较旧的 Server。** 在原生 Server 3.15.0 之前，工作流代码只能通过活动发送信号。同样要为该信号提供稳定的请求 ID，避免活动重试记录第二个信号。
+- **TypeScript 工作流。** TypeScript SDK 没有向另一个工作流发送信号的命令。活动可以通过 `Client` 发送信号，但 `handle.signal()` 不发送请求 ID，因此活动重试可能会将信号投递两次。请让目标工作流对该信号的处理保持幂等。
 
 活动至少运行一次，因此正是稳定的请求 ID 防止重试发送第二个信号。信号命令在历史中记录其结果，无需活动任务。

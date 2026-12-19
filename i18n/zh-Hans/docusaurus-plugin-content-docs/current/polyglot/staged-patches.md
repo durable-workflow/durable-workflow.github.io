@@ -182,6 +182,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 </TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+TypeScript SDK 不支持暂存补丁。它以 Worker 协议 `1.20` 注册，并且不声明支持的补丁 ID，因此只要有 TypeScript 工作流 Worker 在服务该队列，激活就会以 `staged_workflow_patch_unready` 被拒绝。请改用普通的 `ctx.patched()` 调用为 TypeScript 工作流分支；参见[副作用、版本控制和元数据](./typescript.md#versioning)。
+
+</TabItem>
 </Tabs>
 
 变更 ID 按精确值比较。它们不能为空，也不能以空白字符或 NUL 字符开头或结尾。空列表（Go 中为 `[]string{}`）让 Worker 在尚不支持任何补丁时就选择加入工作流轮次。省略该选项则保持普通注册。在不协商暂存补丁的 Server 上（例如 3.37.0 之前的 Native），已声明的补丁采用旧分支，不记录任何内容。3.52.1 之前的 PHP SDK 在这类 Server 上会回退为普通的 `patched()`，因此使用这些版本时不要依赖已声明的补丁。
@@ -305,6 +310,11 @@ worker.register_workflow("orders.process", |ctx, input| async move {
     ctx.activity("orders.price-v2", input).await
 });
 ```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+TypeScript SDK 不支持暂存补丁，因此没有 `deprecatePatch()`。
 
 </TabItem>
 </Tabs>

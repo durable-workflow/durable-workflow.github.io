@@ -1,6 +1,6 @@
 ---
 title: Signal-with-start とワークフローシグナル
-description: 1つの操作でワークフローを開始または再利用してシグナルを送り、ワークフローコードから別のワークフローへ永続的にシグナルを送ります。Go、PHP、Python、Rust SDK に対応します。
+description: 1つの操作でワークフローを開始または再利用してシグナルを送り、ワークフローコードから別のワークフローへ永続的にシグナルを送ります。Go、PHP、Python、Rust、TypeScript SDK に対応します。
 ---
 
 # Signal-with-start とワークフローシグナル {#signal-with-start-and-workflow-signals}
@@ -19,8 +19,9 @@ description: 1つの操作でワークフローを開始または再利用して
 | PHP SDK | 3.22.0 以降: `Client::signalWithStart()` | 3.22.0 以降: `WorkflowContext::signalExternalWorkflow()` |
 | Python SDK | 2.20.0 以降: `Client.signal_with_start()` | 2.20.0 以降: `ctx.signal_external_workflow()` |
 | Rust SDK | 4.21.0 以降: `Client::signal_with_start()` | 4.21.0 以降: `ctx.signal_external_workflow()` |
+| TypeScript SDK | 0.1.1 以降: `client.signalWithStart()` | 利用できません |
 
-公開済みの PHP Server 2.x はどちらの操作にも対応していません。SDK は送信前に接続先の Server を確認します。古い Server に対しては、クライアント呼び出しが `Code` が `signal_with_start_unavailable` の `*client.Error` を返すか (Go)、`ServerCapabilityUnavailable` (PHP) または `RuntimeCapabilityUnsupported` (Python) を発生させるか、`Error::SignalWithStartUnavailable` を返し (Rust)、何も送信しません。Worker は何かを送信する前に新しいシグナルコマンドを拒否します (PHP、Python、Rust は `signal_external_workflow_unavailable` で拒否します)。そのためワークフロータスクは完了せず、実行も失敗しません。
+公開済みの PHP Server 2.x はどちらの操作にも対応していません。SDK は送信前に接続先の Server を確認します。古い Server に対しては、クライアント呼び出しが `Code` が `signal_with_start_unavailable` の `*client.Error` を返すか (Go)、`ServerCapabilityUnavailable` (PHP) または `RuntimeCapabilityUnsupported` (Python) を発生させるか、`Error::SignalWithStartUnavailable` を返し (Rust)、何も送信しません。TypeScript クライアントはリクエストを送信し、Server の拒否を `ServerError` として投げます。Worker は何かを送信する前に新しいシグナルコマンドを拒否します (PHP、Python、Rust は `signal_external_workflow_unavailable` で拒否します)。そのためワークフロータスクは完了せず、実行も失敗しません。
 
 ## Signal-with-start {#signal-with-start}
 
@@ -112,7 +113,28 @@ match client
 }
 ```
 
-閉じた実行の後に新しい実行を開始するには、`ClosedRunPolicy: client.ClosedRunStartNew` を設定するか (Go)、`closedRunPolicy: 'start_new_run'` (PHP)、`closed_run_policy="start_new_run"` (Python)、`ClosedRunPolicy::StartNewRun` (Rust) を渡します。Go では、`OpenRunPolicy: client.OpenRunFail` が重複ポリシー `fail` にあたります。Signal-with-start はシグナルを一度だけ受理します。シグナルがきっかけとなる処理には、別途冪等性が必要です。
+```ts
+import { Client, defineSignal, ServerError } from '@durable-workflow/sdk';
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const changed = defineSignal<[revision: number]>('changed');
+
+try {
+  const { handle, receipt } = await client.signalWithStart('orders.entity', changed, {
+    workflowId: 'order-42',
+    taskQueue: 'orders',
+    args: ['order-42'], // input for a run this call starts
+    signalArgs: [2],
+    requestId: 'order-42-revision-2',
+  });
+  console.log(receipt.startOutcome, handle.runId); // "started_new" or "returned_existing_active"
+} catch (error) {
+  if (!(error instanceof ServerError)) throw error;
+  console.log(error.reason); // For example "run_not_active". Nothing was written.
+}
+```
+
+閉じた実行の後に新しい実行を開始するには、`ClosedRunPolicy: client.ClosedRunStartNew` を設定するか (Go)、`closedRunPolicy: 'start_new_run'` (PHP と TypeScript)、`closed_run_policy="start_new_run"` (Python)、`ClosedRunPolicy::StartNewRun` (Rust) を渡します。Go では、`OpenRunPolicy: client.OpenRunFail` が重複ポリシー `fail` にあたり、TypeScript では `duplicatePolicy: 'fail'` にあたります。Signal-with-start はシグナルを一度だけ受理します。シグナルがきっかけとなる処理には、別途冪等性が必要です。
 
 ## 別のワークフローへのシグナル {#signal-another-workflow}
 
@@ -227,5 +249,6 @@ Native Server 3.27.0 以降と対応するワーカーを使用し、順序付�
 - **ワークフローコードからの signal-with-start。** signal-with-start のワークフローコマンドはありません。アクティビティからクライアントの signal-with-start を呼び出し、そのリクエスト ID をワークフロー ID や業務キーなどの安定したワークフローデータから導出します。これにより、アクティビティを再試行するたびに同じキーが送られ、Server はシグナルを一度だけ受理します。
 - **別の名前空間。** シグナルは名前空間内にとどまります。代わりに[名前空間をまたぐサービス呼び出し](./service-operations.md)を使います。
 - **古い Server。** ネイティブ Server 3.15.0 より前では、ワークフローコードはアクティビティ経由でしかシグナルを送れません。この場合もシグナルに安定したリクエスト ID を付け、アクティビティの再試行で2つ目のシグナルが記録されないようにします。
+- **TypeScript のワークフロー。** TypeScript SDK には、別のワークフローへシグナルを送るコマンドがありません。アクティビティから `Client` でシグナルを送れますが、`handle.signal()` はリクエスト ID を送らないため、アクティビティの再試行でシグナルが2回届くことがあります。送信先でのそのシグナルの処理を冪等にしてください。
 
 アクティビティは少なくとも1回実行されるため、再試行で2つ目のシグナルが送られるのを防ぐのは安定したリクエスト ID です。シグナルコマンドは、アクティビティタスクなしで結果を履歴に記録します。

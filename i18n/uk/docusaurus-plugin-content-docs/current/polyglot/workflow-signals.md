@@ -1,6 +1,6 @@
 ---
 title: Signal-with-start і signal між workflow
-description: Запускайте або повторно використовуйте workflow і надсилайте йому signal однією операцією, а також довговічно надсилайте signal іншому workflow з коду workflow за допомогою Go, PHP, Python і Rust SDK.
+description: Запускайте або повторно використовуйте workflow і надсилайте йому signal однією операцією, а також довговічно надсилайте signal іншому workflow з коду workflow за допомогою Go, PHP, Python, Rust і TypeScript SDK.
 ---
 
 # Signal-with-start і signal між workflow {#signal-with-start-and-workflow-signals}
@@ -23,13 +23,15 @@ Native Server 3.15.0 додає дві операції signal:
 | PHP SDK | 3.22.0 або новіший: `Client::signalWithStart()` | 3.22.0 або новіший: `WorkflowContext::signalExternalWorkflow()` |
 | Python SDK | 2.20.0 або новіший: `Client.signal_with_start()` | 2.20.0 або новіший: `ctx.signal_external_workflow()` |
 | Rust SDK | 4.21.0 або новіший: `Client::signal_with_start()` | 4.21.0 або новіший: `ctx.signal_external_workflow()` |
+| TypeScript SDK | 0.1.1 або новіший: `client.signalWithStart()` | Недоступно |
 
 Опублікований PHP Server 2.x не підтримує жодної з цих операцій. SDK
 перевіряють підключений Server до надсилання. Зі старішим Server виклик клієнта
 повертає `*client.Error` із `Code` `signal_with_start_unavailable` (Go),
 спричиняє `ServerCapabilityUnavailable` (PHP) або `RuntimeCapabilityUnsupported`
 (Python) чи повертає `Error::SignalWithStartUnavailable` (Rust), і нічого не
-надсилається. Worker відхиляє нову команду signal ще до надсилання будь-чого
+надсилається. Клієнт TypeScript надсилає запит і кидає відмову Server як
+`ServerError`. Worker відхиляє нову команду signal ще до надсилання будь-чого
 (PHP, Python і Rust — із `signal_external_workflow_unavailable`), тому завдання
 workflow не завершується, а запуск не отримує стану помилки.
 
@@ -145,11 +147,32 @@ match client
 }
 ```
 
+```ts
+import { Client, defineSignal, ServerError } from '@durable-workflow/sdk';
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const changed = defineSignal<[revision: number]>('changed');
+
+try {
+  const { handle, receipt } = await client.signalWithStart('orders.entity', changed, {
+    workflowId: 'order-42',
+    taskQueue: 'orders',
+    args: ['order-42'], // input for a run this call starts
+    signalArgs: [2],
+    requestId: 'order-42-revision-2',
+  });
+  console.log(receipt.startOutcome, handle.runId); // "started_new" or "returned_existing_active"
+} catch (error) {
+  if (!(error instanceof ServerError)) throw error;
+  console.log(error.reason); // For example "run_not_active". Nothing was written.
+}
+```
+
 Задайте `ClosedRunPolicy: client.ClosedRunStartNew` (Go) або передайте
-`closedRunPolicy: 'start_new_run'` (PHP), `closed_run_policy="start_new_run"`
+`closedRunPolicy: 'start_new_run'` (PHP і TypeScript), `closed_run_policy="start_new_run"`
 (Python) чи `ClosedRunPolicy::StartNewRun` (Rust), щоб запустити новий запуск
 після закритого. У Go `OpenRunPolicy: client.OpenRunFail` — це політика
-дублікатів `fail`. Signal-with-start приймає signal один раз. Робота, яку
+дублікатів `fail`, а в TypeScript — `duplicatePolicy: 'fail'`. Signal-with-start приймає signal один раз. Робота, яку
 спричиняє signal, усе одно потребує власної ідемпотентності.
 
 ## Signal іншому workflow {#signal-another-workflow}
@@ -298,6 +321,11 @@ HTTP-signal. Розміщуйте в окремому namespace workflow, яко
 - **Старіший Server.** До native Server 3.15.0 код workflow може надсилати
   signal лише через activity. Дайте й цьому signal стабільний ідентифікатор
   запиту, щоб повторна спроба activity не записала другий signal.
+- **Workflow на TypeScript.** TypeScript SDK не має команди, щоб надіслати
+  signal іншому workflow. Activity може надіслати signal через `Client`, але
+  `handle.signal()` не надсилає ідентифікатора запиту, тож повторна спроба
+  activity може доставити signal двічі. Зробіть обробку цього signal у
+  цільовому workflow ідемпотентною.
 
 Activity виконується щонайменше один раз, тому саме стабільний ідентифікатор
 запиту не дає повторній спробі надіслати другий signal. Команда signal записує
