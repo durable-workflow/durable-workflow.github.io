@@ -58,7 +58,7 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 
 | Модуль | Остання версія | Вміст |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.18.4` | Запускає ізольований сервер розробки для тестів. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.0` | Запускає ізольований сервер розробки для тестів. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Keyring XChaCha20-Poly1305 для `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Адаптує meter OpenTelemetry до `metrics.Recorder` і створює spans завдань і спроб. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Аналізатор vet `workflowcheck` для небезпечного для replay коду workflow. |
@@ -365,7 +365,11 @@ return charge.Get(ctx)
 - два signals з різними іменами, починаючи з версії 1.11.0;
 - дочірній workflow або група дочірніх workflow і condition, починаючи з
   версії 1.12.0;
-- група дочірніх workflow і signal, починаючи з версії 1.12.0.
+- група дочірніх workflow і signal, починаючи з версії 1.12.0;
+- дочірній workflow або група дочірніх workflow і timer, а також timer
+  і condition, починаючи з версії 1.17.0. Вони потребують Native Server 3.67.0
+  або новішого, який перелічує їх у `selection_member_pairs`. Зі старішим
+  Server `Select` над однією з них повертає помилку ще до запуску.
 
 `workflow.PrepareCondition(options, predicate)` повертає future умови. Його
 `Get` працює так само, як `AwaitCondition`: true, коли предикат виконується,
@@ -401,8 +405,11 @@ selection, err := workflow.Select(ctx, approval, reviews)
 програв, або дочірні workflow групи, що програла, продовжують працювати за
 своєю політикою parent-close. Очікування signal, що програло, залишається
 відкритим: наступний `AwaitSignal` з тим самим іменем отримає наступний вхід
-signal. Condition, що програла, більше не обчислюється. `CancelLosers`
-працює лише для вибору activity і timer. Починаючи з версії 1.6.0, workflow
+signal. Condition, що програла, більше не обчислюється. Timer, що програв
+дочірньому workflow, групі або condition, продовжує працювати, доки
+`CancelLosers` його не скасує. `CancelLosers` скасовує лише activities і timers,
+що програли, і повертає помилку, коли програв дочірній workflow, група, signal
+або condition. Починаючи з версії 1.6.0, workflow
 може мати обробники update, окрім вибору з учасником condition. Вибір activity
 і timer, що очікує, коли run отримує [кооперативне скасування](#cancellation),
 повертає `*workflow.CancellationError`. Вибір з учасником-дочірнім workflow,
@@ -1278,10 +1285,21 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   закрити run як скасований. Щойно запитано скасування run, нові області не
   відкриваються, а `WithCancellationScope` повертає причину
   `cancellation_scope_run_not_active`.
-- Учасники області виконуються по одному. `workflow.Parallel`, `workflow.All`,
-  `workflow.Select` та activities з `ActivityCancellationAbandon` відхиляються
-  всередині області з `*workflow.CancellationScopeError`. Дочірні workflows
-  приймають будь-яку політику скасування.
+- Учасники області виконуються по одному. `workflow.Parallel`, `workflow.All`
+  і `workflow.Select` відхиляються всередині області з
+  `*workflow.CancellationScopeError`. Дочірні workflows приймають будь-яку
+  політику скасування.
+- Починаючи з версії 1.17.0, activity в області може використовувати
+  `ActivityCancellationAbandon`, коли Server перелічує `abandon` у
+  `cancellation_scopes.activity_cancellation_policies` (Native 3.67.0
+  і новіші). Скасування області залишає activity виконуватися до її
+  `ScheduleToCloseTimeout`. Очікування на неї повертає її результат, якщо
+  історія записала цей результат до того, як скасування було доставлено в цьому
+  очікуванні, а інакше — `*workflow.CancellationError` області. Пізніший
+  результат записується, але не змінює того, що повернуло очікування. Якщо run
+  завершується, поки activity ще виконується, Server скасовує її разом з іншою
+  відкритою роботою run. Зі старішим Server activity відхиляється з причиною
+  `cancellation_scope_activity_abandon_not_supported`.
 - Починаючи з версії 1.14.0, `workflow.AwaitSignal`, `workflow.AwaitCondition`
   та підготовлені futures signal і умов долучаються до області, коли Server
   перелічує `signal_wait` і `condition_wait` як учасників області (Native 3.63.0
@@ -1769,7 +1787,7 @@ timers. Фейк локальної activity виконується один р�
 
 ## Тестування із сервером розробки {#testing}
 
-Модуль `workflowtest` (`v1.18.4`) запускає для кожного тесту ізольований
+Модуль `workflowtest` (`v1.19.0`) запускає для кожного тесту ізольований
 сервер розробки `dw` з вільним loopback-портом, власними даними SQLite
 і новим токеном. Під час першого використання він завантажує й перевіряє
 зафіксований CLI 2.31.0, сервер якого містить Native Server 3.67.0:
@@ -1826,7 +1844,7 @@ Go SDK дотримується семантичного версіонуван�
 
 ## Ще не підтримується {#not-yet-supported}
 
-Версія 1.16.0 поки не надає:
+Версія 1.17.0 поки не надає:
 
 - вибору першого завершення понад два futures або для пар, інших, ніж
   перелічені для `workflow.Select`

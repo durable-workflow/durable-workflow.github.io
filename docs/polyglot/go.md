@@ -58,7 +58,7 @@ modules have their own versions:
 
 | Module | Latest | Contents |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.18.4` | Starts an isolated development server for tests. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.0` | Starts an isolated development server for tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | An XChaCha20-Poly1305 keyring for `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapts an OpenTelemetry meter to `metrics.Recorder` and creates task and attempt spans. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | The `workflowcheck` vet analyzer for replay-unsafe workflow code. |
@@ -352,7 +352,11 @@ implements, so one call can mix result types.
 - a child workflow and a signal, from version 1.11.0;
 - two signals with different names, from version 1.11.0;
 - a child workflow or a child group and a condition, from version 1.12.0;
-- a child group and a signal, from version 1.12.0.
+- a child group and a signal, from version 1.12.0;
+- a child workflow or a child group and a timer, and a timer and a
+  condition, from version 1.17.0. These need Native Server 3.67.0 or later,
+  which lists them in `selection_member_pairs`. With an older Server, `Select`
+  over one of them returns an error before anything starts.
 
 `workflow.PrepareCondition(options, predicate)` returns a condition future.
 Its `Get` works as `AwaitCondition` does: true when the predicate holds, false
@@ -386,8 +390,11 @@ selection, err := workflow.Select(ctx, approval, reviews)
 Other combinations return an error before anything starts. A losing child, or
 the children of a losing group, keep running under their parent-close policy.
 A losing signal wait stays open: the next `AwaitSignal` of that name receives
-the signal's next input. A losing condition isn't evaluated again.
-`CancelLosers` works only for an activity and timer selection. From version
+the signal's next input. A losing condition isn't evaluated again. A timer
+that loses to a child, a group or a condition keeps running until
+`CancelLosers` cancels it. `CancelLosers` cancels only activity and timer
+losers, and returns an error when the loser is a child, a group, a signal or
+a condition. From version
 1.6.0, the workflow may have update handlers, except in a selection with a
 condition member. An activity and timer selection that is waiting when the run
 receives [cooperative cancellation](#cancellation) returns the
@@ -1250,10 +1257,21 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   run as cancelled. Once the run's cancellation is requested, no new scope
   opens, and `WithCancellationScope` returns reason
   `cancellation_scope_run_not_active`.
-- A scope's members run one at a time. `workflow.Parallel`, `workflow.All`,
-  `workflow.Select` and activities with `ActivityCancellationAbandon` are
-  refused inside a scope with a `*workflow.CancellationScopeError`. Child
-  workflows take any cancellation policy.
+- A scope's members run one at a time. `workflow.Parallel`, `workflow.All`
+  and `workflow.Select` are refused inside a scope with a
+  `*workflow.CancellationScopeError`. Child workflows take any cancellation
+  policy.
+- From version 1.17.0, an activity in a scope can use
+  `ActivityCancellationAbandon` when the Server lists `abandon` in
+  `cancellation_scopes.activity_cancellation_policies` (Native 3.67.0 and
+  later). The scope's cancellation leaves the activity running until its
+  `ScheduleToCloseTimeout`. Awaiting it returns its outcome if history
+  recorded the outcome before the cancellation was delivered at that wait,
+  and the scope's `*workflow.CancellationError` otherwise. A later outcome is
+  recorded but doesn't change what the wait returned. If the run completes
+  while the activity still runs, the Server cancels it with the run's other
+  open work. With an older Server, the activity is refused with reason
+  `cancellation_scope_activity_abandon_not_supported`.
 - From version 1.14.0, `workflow.AwaitSignal`, `workflow.AwaitCondition` and
   prepared signal and condition futures join the scope when the Server lists
   `signal_wait` and `condition_wait` as scope members (Native 3.63.0 and
@@ -1760,7 +1778,7 @@ error with the history recorded so far. Give each parallel test its own `Registr
 
 ## Test with a development server {#testing}
 
-The `workflowtest` module (`v1.18.4`) starts an isolated `dw` development
+The `workflowtest` module (`v1.19.0`) starts an isolated `dw` development
 server for each test, with a free loopback port, its own SQLite data and a
 fresh token. It downloads and verifies the pinned CLI 2.31.0 on first use,
 whose server embeds Native Server 3.67.0:
@@ -1815,7 +1833,7 @@ lists every change since v0.33.
 
 ## Not yet supported {#not-yet-supported}
 
-Version 1.16.0 does not yet provide:
+Version 1.17.0 does not yet provide:
 
 - first-completion selection over more than two futures, or over pairs other
   than those `workflow.Select` lists

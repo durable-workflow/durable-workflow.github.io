@@ -58,7 +58,7 @@ independientes tienen sus propias versiones:
 
 | Módulo | Última versión | Contenido |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.18.4` | Inicia un servidor de desarrollo aislado para las pruebas. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.0` | Inicia un servidor de desarrollo aislado para las pruebas. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Un llavero XChaCha20-Poly1305 para `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapta un medidor de OpenTelemetry a `metrics.Recorder` y crea spans de tareas e intentos. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | El analizador de vet `workflowcheck` para código de workflow no seguro para la reproducción. |
@@ -364,7 +364,12 @@ resultado.
 - un workflow hijo y una señal, desde la versión 1.11.0;
 - dos señales con nombres distintos, desde la versión 1.11.0;
 - un workflow hijo o un grupo de hijos y una condición, desde la versión 1.12.0;
-- un grupo de hijos y una señal, desde la versión 1.12.0.
+- un grupo de hijos y una señal, desde la versión 1.12.0;
+- un workflow hijo o un grupo de hijos y un temporizador, y un temporizador y
+  una condición, desde la versión 1.17.0. Estos requieren Native Server 3.67.0
+  o posterior, que los lista en `selection_member_pairs`. Con un Server
+  anterior, `Select` sobre uno de ellos devuelve un error antes de que se
+  inicie nada.
 
 `workflow.PrepareCondition(options, predicate)` devuelve un future de
 condición. Su `Get` funciona como `AwaitCondition`: true cuando se cumple el
@@ -399,8 +404,11 @@ Las demás combinaciones devuelven un error antes de que se inicie nada. Un
 hijo perdedor, o los hijos de un grupo perdedor, siguen ejecutándose bajo su
 política de cierre del padre. Una espera de señal perdedora sigue abierta: el
 siguiente `AwaitSignal` de ese nombre recibe la siguiente entrada de la señal.
-Una condición perdedora no se vuelve a evaluar. `CancelLosers` solo funciona
-con una selección de actividad y temporizador. Desde la versión 1.6.0, el
+Una condición perdedora no se vuelve a evaluar. Un temporizador que pierde
+frente a un hijo, un grupo o una condición sigue ejecutándose hasta que
+`CancelLosers` lo cancela. `CancelLosers` solo cancela actividades y
+temporizadores perdedores, y devuelve un error cuando el perdedor es un hijo,
+un grupo, una señal o una condición. Desde la versión 1.6.0, el
 workflow puede tener manejadores de actualizaciones, salvo en una selección con
 un miembro de condición. Una selección de actividad y temporizador que está
 esperando cuando la ejecución recibe una [cancelación cooperativa](#cancellation)
@@ -1302,10 +1310,21 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   ningún ámbito nuevo, y `WithCancellationScope` devuelve el motivo
   `cancellation_scope_run_not_active`.
 - Los miembros de un ámbito se ejecutan de uno en uno. `workflow.Parallel`,
-  `workflow.All`, `workflow.Select` y las actividades con
-  `ActivityCancellationAbandon` se rechazan dentro de un ámbito con un
+  `workflow.All` y `workflow.Select` se rechazan dentro de un ámbito con un
   `*workflow.CancellationScopeError`. Los workflows hijos admiten cualquier
   política de cancelación.
+- Desde la versión 1.17.0, una actividad en un ámbito puede usar
+  `ActivityCancellationAbandon` cuando el Server lista `abandon` en
+  `cancellation_scopes.activity_cancellation_policies` (Native 3.67.0 y
+  posteriores). La cancelación del ámbito deja la actividad en ejecución hasta
+  su `ScheduleToCloseTimeout`. Esperarla devuelve su desenlace si el historial
+  registró el desenlace antes de que la cancelación se entregara en esa espera,
+  y el `*workflow.CancellationError` del ámbito en caso contrario. Un desenlace
+  posterior se registra, pero no cambia lo que devolvió la espera. Si la
+  ejecución termina mientras la actividad sigue en ejecución, el Server la
+  cancela junto con el resto del trabajo abierto de la ejecución. Con un Server
+  anterior, la actividad se rechaza con el motivo
+  `cancellation_scope_activity_abandon_not_supported`.
 - Desde la versión 1.14.0, `workflow.AwaitSignal`, `workflow.AwaitCondition` y
   los futures preparados de señal y de condición se unen al ámbito cuando el
   Server lista `signal_wait` y `condition_wait` como miembros de ámbito (Native
@@ -1814,7 +1833,7 @@ propio `Registry`.
 
 ## Pruebas con un servidor de desarrollo {#testing}
 
-El módulo `workflowtest` (`v1.18.4`) inicia para cada prueba un servidor de
+El módulo `workflowtest` (`v1.19.0`) inicia para cada prueba un servidor de
 desarrollo `dw` aislado, con un puerto de loopback libre, sus propios datos
 SQLite y un token nuevo. En el primer uso descarga y verifica la CLI 2.31.0
 fijada, cuyo servidor incluye Native Server 3.67.0:
@@ -1872,7 +1891,7 @@ enumera todos los cambios desde v0.33.
 
 ## Todavía no admitido {#not-yet-supported}
 
-La versión 1.16.0 todavía no ofrece:
+La versión 1.17.0 todavía no ofrece:
 
 - selección de la primera finalización sobre más de dos futures, o sobre pares
   distintos de los que lista `workflow.Select`
