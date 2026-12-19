@@ -1,7 +1,7 @@
 ---
 sidebar_position: 19
 title: SDK Neutrality
-description: The language-neutral contract behind the Go, PHP, Python, and Rust SDKs and future Durable Workflow SDKs.
+description: The language-neutral contract behind the Go, PHP, Python, Rust, and TypeScript SDKs and future Durable Workflow SDKs.
 tags:
   - compatibility
   - protocols
@@ -49,28 +49,28 @@ This contract is downstream of the
 [Platform Protocol Specs](/docs/platform-protocol-specs) catalog
 (which says *where* the normative spec for each surface lives). It says
 *what shape* those specs are allowed to take so that a future SDK outside the
-current Go, PHP, Python, and Rust roster can target them without requiring a
-protocol redesign.
+current Go, PHP, Python, Rust, and TypeScript roster can target them without
+requiring a protocol redesign.
 
 ## Why this exists
 
-Durable ships four first-party standalone SDKs: the Go
+Durable ships five first-party standalone SDKs: the Go
 `go.durable-workflow.com/sdk` module, PHP `durable-workflow/sdk` package,
-Python `durable_workflow` package, and Rust `durable-workflow` crate.
+Python `durable_workflow` package, Rust `durable-workflow` crate, and
+TypeScript `@durable-workflow/sdk` npm package.
 The separate PHP `durable-workflow/workflow` package is the frozen embedded
 Laravel engine; it is not the framework-neutral PHP SDK.
-TypeScript is an approved prototype. Java and .NET remain demand-driven. The
-published wire protocol gives future SDKs a shared contract for clients and
-workers.
+Java and .NET remain demand-driven. The published wire protocol gives future
+SDKs a shared contract for clients and workers.
 
 ## Scope
 
 | Scope key | Meaning |
 | --- | --- |
-| `goal` | Preserve protocol neutrality so the TypeScript prototype and future Java and .NET SDKs can use the published wire protocol. |
+| `goal` | Preserve protocol neutrality so future Java and .NET SDKs can use the published wire protocol. |
 | `non_goal` | Ship a broad official SDK portfolio. First-party SDK breadth is intentionally narrow and grows only when adoption demand justifies it. |
 | `present_priority` | Python is the current highest-value non-PHP path for existing users and is treated as a priority surface for parity coverage. |
-| `future_posture` | Java, .NET, and other languages are demand-driven, and TypeScript is an approved prototype. |
+| `future_posture` | Java, .NET, and other languages are demand-driven. |
 
 ## Official SDK breadth policy
 
@@ -82,7 +82,7 @@ The official-SDK roster is intentionally narrow:
 | PHP | `priority` | [`durable-workflow/sdk`](https://packagist.org/packages/durable-workflow/sdk) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), actors `sdk_php`, `php_sdk_client`, and `php_worker` |
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json), actor `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), actors `rust_sdk`, `rust_worker`, and `rust_sdk_client` |
-| TypeScript | `approved_prototype` | `@durable-workflow/sdk`, from [`durable-workflow/sdk-typescript`](https://github.com/durable-workflow/sdk-typescript) | Pending. The entry moves to `first_party` when its conformance scenarios are published. |
+| TypeScript | `priority` | [`@durable-workflow/sdk`](https://www.npmjs.com/package/@durable-workflow/sdk), see the [TypeScript SDK documentation](https://typescript.durable-workflow.com/) | [`typescript_sdk_runtime_contract`](https://durable-workflow.github.io/platform-conformance/typescript-sdk-runtime-scenarios.json), actors `typescript_sdk_runtime`, `typescript_worker`, and `typescript_sdk_client` |
 | Java | `demand_driven` | None | Public contracts must remain implementable in Java without protocol redesign. |
 | .NET | `demand_driven` | None | Public contracts must remain implementable in .NET without protocol redesign. |
 
@@ -95,23 +95,17 @@ replay. The entry also links four additions to the shared contract for payload
 mapping, history flags, staged patch activation, and compiled definition
 identity.
 
-The `approved_prototypes.typescript_sdk` entry has posture
-`approved_prototype`: the SDK has an owner but no published conformance
-scenarios yet. The operator approved a first-party TypeScript SDK on
-2026-12-19 in the
-[TypeScript SDK tracking issue](https://github.com/durable-workflow/.github/issues/763),
-to start once the Server correctness, payload hardening, and four-SDK parity
-gates closed. The entry names the npm package `@durable-workflow/sdk`, the
-[`durable-workflow/sdk-typescript`](https://github.com/durable-workflow/sdk-typescript)
-repository, and the owner `sdk-typescript`, which owns qualification and keeps
-the SDK represented in the conformance harness, protocol-spec catalog, and
-release authority manifest. Its conformance status is `pending`; the entry
-moves to `first_party` when its conformance scenarios are published, as Go's
-did. Java and .NET remain under `demand_driven`.
+The TypeScript entry at `first_party.typescript_sdk` links the
+[TypeScript SDK qualification](https://github.com/durable-workflow/.github/issues/763).
+Its scenarios cover installing the npm release, binary payloads in every
+direction with the Go, PHP, Python, and Rust SDKs, pairwise failure
+envelopes, payload decode recovery, the worker lifecycle, and the first
+cross-release replay set. `approved_prototypes` is empty. Java and .NET remain
+under `demand_driven`.
 
 The JSON contract lists the exact `scenario_ids` that constitute coverage for
-`first_party.go_sdk`, `first_party.php_sdk`, `first_party.python_sdk`, and
-`first_party.rust_sdk`.
+`first_party.go_sdk`, `first_party.php_sdk`, `first_party.python_sdk`,
+`first_party.rust_sdk`, and `first_party.typescript_sdk`.
 It tracks the Laravel package separately as
 `embedded_engines.php_workflow_engine`, with replay coverage under actor
 `workflow_php_runtime`. Consumers can resolve those identifiers directly in

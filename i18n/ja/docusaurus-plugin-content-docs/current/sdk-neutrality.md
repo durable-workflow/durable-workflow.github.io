@@ -1,7 +1,7 @@
 ---
 sidebar_position: 19
 title: SDK の中立性
-description: Go、PHP、Python、Rust の SDK と、今後の Durable Workflow SDK のための言語に依存しない契約。
+description: Go、PHP、Python、Rust、TypeScript の SDK と、今後の Durable Workflow SDK のための言語に依存しない契約。
 tags:
   - compatibility
   - protocols
@@ -29,20 +29,20 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 上流のアーキテクチャガイドは [`sdk-neutrality.md`](https://github.com/durable-workflow/workflow/blob/main/docs/architecture/sdk-neutrality.md) です。利用可能な機械可読の規範は、このサイトの [`/sdk-neutrality-contract.json`](/sdk-neutrality-contract.json) に、スキーマ ID `durable-workflow.v2.sdk-neutrality.contract` として公開されています。プロトコルと SDK の対応範囲の規範は、Workflow Composer パッケージの `resources/sdk-neutrality-contract.json` にある JSON です。公開ミラーは、そのファイルとバイト単位で一致します。スタンドアロン Durable Workflow Server は、パッケージの基本マニフェストを `GET /api/cluster/info` の `sdk_neutrality_contract` に再公開します。このページと公開 JSON 契約が食い違う場合は JSON 契約が優先し、食い違いはドキュメントのバグです。
 
-この契約は、*どの*インターフェースが公開で*どのように*変更できるかを定める[バージョン互換性](/docs/compatibility)の規範と、各インターフェースの規範仕様が*どこに*あるかを示す[プラットフォームプロトコル仕様](/docs/platform-protocol-specs)カタログに従います。現在の Go、PHP、Python、Rust 以外の将来の SDK が、プロトコル再設計なしで対象にできるよう、仕様が*どのような形*を取れるかを定めます。
+この契約は、*どの*インターフェースが公開で*どのように*変更できるかを定める[バージョン互換性](/docs/compatibility)の規範と、各インターフェースの規範仕様が*どこに*あるかを示す[プラットフォームプロトコル仕様](/docs/platform-protocol-specs)カタログに従います。現在の Go、PHP、Python、Rust、TypeScript 以外の将来の SDK が、プロトコル再設計なしで対象にできるよう、仕様が*どのような形*を取れるかを定めます。
 
 ## この契約が必要な理由 {#why-this-exists}
 
-Durable は、Go の `go.durable-workflow.com/sdk` モジュール、PHP の `durable-workflow/sdk`、Python の `durable_workflow`、Rust の `durable-workflow` という四つのファーストパーティのスタンドアロン SDK を提供します。別の PHP パッケージ `durable-workflow/workflow` は凍結された組み込み Laravel エンジンであり、フレームワーク非依存の PHP SDK ではありません。TypeScript は承認済みのプロトタイプです。Java と .NET は引き続き需要に基づいて検討します。公開ワイヤプロトコルは、今後の SDK に共通するクライアントとワーカーの基盤です。
+Durable は、Go の `go.durable-workflow.com/sdk` モジュール、PHP の `durable-workflow/sdk`、Python の `durable_workflow`、Rust の `durable-workflow`、TypeScript の npm パッケージ `@durable-workflow/sdk` という五つのファーストパーティのスタンドアロン SDK を提供します。別の PHP パッケージ `durable-workflow/workflow` は凍結された組み込み Laravel エンジンであり、フレームワーク非依存の PHP SDK ではありません。Java と .NET は引き続き需要に基づいて検討します。公開ワイヤプロトコルは、今後の SDK に共通するクライアントとワーカーの基盤です。
 
 ## 範囲 {#scope}
 
 | 範囲キー | 意味 |
 | --- | --- |
-| `goal` | プロトコルの中立性を保ち、TypeScript のプロトタイプと今後の Java、.NET SDK が公開ワイヤプロトコルを利用できるようにする。 |
+| `goal` | プロトコルの中立性を保ち、今後の Java、.NET SDK が公開ワイヤプロトコルを利用できるようにする。 |
 | `non_goal` | 幅広い公式 SDK 群の提供。ファーストパーティ SDK の範囲は意図的に狭くし、採用需要が正当化するときだけ広げる。 |
 | `present_priority` | Python は、既存ユーザーにとって現在最も価値の高い非 PHP 経路であり、同等性の網羅で優先する。 |
-| `future_posture` | Java、.NET などは引き続き需要に基づいて検討し、TypeScript は承認済みのプロトタイプとする。 |
+| `future_posture` | Java、.NET などは引き続き需要に基づいて検討する。 |
 
 ## 公式 SDK の対応範囲ポリシー {#official-sdk-breadth-policy}
 
@@ -54,15 +54,15 @@ Durable は、Go の `go.durable-workflow.com/sdk` モジュール、PHP の `du
 | PHP | `priority` | [`durable-workflow/sdk`](https://packagist.org/packages/durable-workflow/sdk) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json)、アクター `sdk_php`、`php_sdk_client`、`php_worker` |
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json)、アクター `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json)、アクター `rust_sdk`、`rust_worker`、`rust_sdk_client` |
-| TypeScript | `approved_prototype` | `@durable-workflow/sdk`、[`durable-workflow/sdk-typescript`](https://github.com/durable-workflow/sdk-typescript) から提供 | 保留中。適合性シナリオが公開されると、エントリは `first_party` に移る。 |
+| TypeScript | `priority` | [`@durable-workflow/sdk`](https://www.npmjs.com/package/@durable-workflow/sdk)。[TypeScript SDK のドキュメント](https://typescript.durable-workflow.com/)を参照 | [`typescript_sdk_runtime_contract`](https://durable-workflow.github.io/platform-conformance/typescript-sdk-runtime-scenarios.json)、アクター `typescript_sdk_runtime`、`typescript_worker`、`typescript_sdk_client` |
 | Java | `demand_driven` | なし | 公開契約は、プロトコル再設計なしで Java に実装可能でなければならない。 |
 | .NET | `demand_driven` | なし | 公開契約は、プロトコル再設計なしで .NET に実装可能でなければならない。 |
 
 `first_party.go_sdk` の Go エントリは、[Go v1.0.0 の適合性確認](https://github.com/durable-workflow/sdk-go/issues/245)にリンクしています。そのシナリオは、他の SDK との子ワークフロー、タイマー、更新、Saga、アクティビティの回復、ペアごとの失敗エンベロープ、失敗原因の連鎖、ペイロードのデコード回復、ワーカーのライフサイクル、リリースをまたぐ再生を網羅します。このエントリは、ペイロードのマッピング、履歴内の動作フラグ、段階的なパッチ有効化、コンパイル済み定義の識別子という四つの共通契約への追加にもリンクしています。
 
-`approved_prototypes.typescript_sdk` エントリの方針は `approved_prototype` です。この SDK には担当者がいますが、公開済みの適合性シナリオはまだありません。運営者は 2026-12-19 に [TypeScript SDK の追跡 Issue](https://github.com/durable-workflow/.github/issues/763) でファーストパーティの TypeScript SDK を承認しました。Server の正確性、ペイロードの強化、四つの SDK の同等性のゲートが閉じた後に開始します。このエントリは、npm パッケージ `@durable-workflow/sdk`、リポジトリ [`durable-workflow/sdk-typescript`](https://github.com/durable-workflow/sdk-typescript)、担当者 `sdk-typescript` を記録しています。担当者は適合性確認を担い、適合性ハーネス、プロトコル仕様カタログ、リリースの規範マニフェスト上で SDK を維持します。適合性の状態は `pending` です。適合性シナリオが公開されると、Go と同様にエントリは `first_party` に移ります。Java と .NET は引き続き `demand_driven` に残ります。
+`first_party.typescript_sdk` エントリは [TypeScript SDK の適合性確認](https://github.com/durable-workflow/.github/issues/763)にリンクしています。そのシナリオは、npm で公開されたリリースのインストール、Go・PHP・Python・Rust SDK とのあらゆる方向のバイナリペイロード、ペアごとの失敗エンベロープ、ペイロードのデコード回復、ワーカーのライフサイクル、そしてリリースをまたぐ再生の最初のセットを網羅します。`approved_prototypes` は空です。Java と .NET は引き続き `demand_driven` に残ります。
 
-JSON 契約は、`first_party.go_sdk`、`first_party.php_sdk`、`first_party.python_sdk`、`first_party.rust_sdk` の網羅を構成する正確な `scenario_ids` を列挙します。Laravel パッケージは `embedded_engines.php_workflow_engine` として別途追跡し、リプレイの網羅はアクター `workflow_php_runtime` に置きます。利用者は SDK リポジトリを clone したりテスト群を読んだりせず、リンクされたカタログでこれらの識別子を直接解決できます。
+JSON 契約は、`first_party.go_sdk`、`first_party.php_sdk`、`first_party.python_sdk`、`first_party.rust_sdk`、`first_party.typescript_sdk` の網羅を構成する正確な `scenario_ids` を列挙します。Laravel パッケージは `embedded_engines.php_workflow_engine` として別途追跡し、リプレイの網羅はアクター `workflow_php_runtime` に置きます。利用者は SDK リポジトリを clone したりテスト群を読んだりせず、リンクされたカタログでこれらの識別子を直接解決できます。
 
 新しいファーストパーティ SDK を追加するのは、次の場合だけです。
 

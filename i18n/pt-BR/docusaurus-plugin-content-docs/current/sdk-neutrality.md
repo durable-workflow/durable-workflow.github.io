@@ -1,7 +1,7 @@
 ---
 sidebar_position: 19
 title: Neutralidade dos SDKs
-description: Contrato independente de linguagem por trás dos SDKs Go, PHP, Python e Rust e dos futuros SDKs do Durable Workflow.
+description: Contrato independente de linguagem por trás dos SDKs Go, PHP, Python, Rust e TypeScript e dos futuros SDKs do Durable Workflow.
 tags:
   - compatibility
   - protocols
@@ -48,21 +48,21 @@ são públicas e *como* podem mudar) e ao catálogo de
 [Especificações de protocolos da plataforma](/docs/platform-protocol-specs)
 (que define *onde* está a especificação normativa de cada interface).
 Ele define *qual formato* essas especificações podem ter para que um futuro
-SDK fora do conjunto atual Go, PHP, Python e Rust possa implementá-las sem
+SDK fora do conjunto atual Go, PHP, Python, Rust e TypeScript possa implementá-las sem
 exigir um redesenho do protocolo.
 
 ## Por que este contrato existe {#why-this-exists}
 
-O Durable oferece quatro SDKs próprios e independentes: o módulo Go `go.durable-workflow.com/sdk`, o pacote PHP `durable-workflow/sdk`, o pacote Python `durable_workflow` e o crate Rust `durable-workflow`. O pacote PHP separado `durable-workflow/workflow` é a engine incorporada ao Laravel, congelada; ele não é o SDK PHP independente de framework. TypeScript é um protótipo aprovado. Java e .NET continuam dependendo da demanda. O protocolo de transmissão publicado serve de base comum de clientes e workers para os futuros SDKs.
+O Durable oferece cinco SDKs próprios e independentes: o módulo Go `go.durable-workflow.com/sdk`, o pacote PHP `durable-workflow/sdk`, o pacote Python `durable_workflow`, o crate Rust `durable-workflow` e o pacote npm TypeScript `@durable-workflow/sdk`. O pacote PHP separado `durable-workflow/workflow` é a engine incorporada ao Laravel, congelada; ele não é o SDK PHP independente de framework. Java e .NET continuam dependendo da demanda. O protocolo de transmissão publicado serve de base comum de clientes e workers para os futuros SDKs.
 
 ## Escopo {#scope}
 
 | Chave de escopo | Significado |
 | --- | --- |
-| `goal` | Preservar a neutralidade do protocolo para que o protótipo TypeScript e os futuros SDKs Java e .NET possam usar o protocolo publicado. |
+| `goal` | Preservar a neutralidade do protocolo para que os futuros SDKs Java e .NET possam usar o protocolo publicado. |
 | `non_goal` | Distribuir um portfólio amplo de SDKs oficiais. A abrangência dos SDKs oficiais é intencionalmente restrita e cresce somente quando a demanda de adoção justifica. |
 | `present_priority` | Python é atualmente o caminho de maior valor fora do PHP para os usuários existentes e é tratado como interface prioritária para cobertura de paridade. |
-| `future_posture` | Java, .NET e outras linguagens continuam dependendo da demanda, e TypeScript é um protótipo aprovado. |
+| `future_posture` | Java, .NET e outras linguagens continuam dependendo da demanda. |
 
 ## Política de abrangência dos SDKs oficiais {#official-sdk-breadth-policy}
 
@@ -74,17 +74,17 @@ O conjunto de SDKs oficiais é intencionalmente restrito:
 | PHP | `priority` | [`durable-workflow/sdk`](https://packagist.org/packages/durable-workflow/sdk) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), atores `sdk_php`, `php_sdk_client` e `php_worker` |
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json), ator `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), atores `rust_sdk`, `rust_worker` e `rust_sdk_client` |
-| TypeScript | `approved_prototype` | `@durable-workflow/sdk`, a partir de [`durable-workflow/sdk-typescript`](https://github.com/durable-workflow/sdk-typescript) | Pendente. A entrada passa para `first_party` quando seus cenários de conformidade forem publicados. |
+| TypeScript | `priority` | [`@durable-workflow/sdk`](https://www.npmjs.com/package/@durable-workflow/sdk), consulte a [documentação do SDK TypeScript](https://typescript.durable-workflow.com/) | [`typescript_sdk_runtime_contract`](https://durable-workflow.github.io/platform-conformance/typescript-sdk-runtime-scenarios.json), atores `typescript_sdk_runtime`, `typescript_worker` e `typescript_sdk_client` |
 | Java | `demand_driven` | Nenhum | Os contratos públicos devem continuar implementáveis em Java sem redesenhar o protocolo. |
 | .NET | `demand_driven` | Nenhum | Os contratos públicos devem continuar implementáveis em .NET sem redesenhar o protocolo. |
 
 A entrada `first_party.go_sdk` aponta para a [qualificação do Go v1.0.0](https://github.com/durable-workflow/sdk-go/issues/245). Seus cenários cobrem workflows filhos, timers, atualizações, sagas e recuperação de atividades com os outros SDKs, envelopes de falha entre pares, cadeias de causas de falha, recuperação de erros de decodificação de payload, o ciclo de vida do worker e replay entre releases. A entrada também aponta para quatro complementos ao contrato compartilhado: mapeamento de dados, indicadores de comportamento no histórico, ativação gradual de patches e identidade de definições compiladas.
 
-A entrada `approved_prototypes.typescript_sdk` tem a abordagem `approved_prototype`: o SDK tem um responsável, mas ainda não tem cenários de conformidade publicados. O operador aprovou um SDK TypeScript próprio em 2026-12-19 na [issue de acompanhamento do SDK TypeScript](https://github.com/durable-workflow/.github/issues/763), para começar quando os gates de correção do Server, de reforço de payloads e de paridade dos quatro SDKs fossem fechados. A entrada registra o pacote npm `@durable-workflow/sdk`, o repositório [`durable-workflow/sdk-typescript`](https://github.com/durable-workflow/sdk-typescript) e o responsável `sdk-typescript`, que cuida da qualificação e de manter o SDK na estrutura de conformidade, no catálogo de especificações de protocolo e no manifesto de autoridade de releases. Seu status de conformidade é `pending`; a entrada passa para `first_party` quando seus cenários de conformidade forem publicados, como aconteceu com o Go. Java e .NET continuam em `demand_driven`.
+A entrada `first_party.typescript_sdk` aponta para a [qualificação do SDK TypeScript](https://github.com/durable-workflow/.github/issues/763). Seus cenários cobrem a instalação da release publicada no npm, payloads binários em todas as direções com os SDKs Go, PHP, Python e Rust, envelopes de falha entre pares, recuperação de erros de decodificação de payload, o ciclo de vida do worker e o primeiro conjunto de replay entre releases. `approved_prototypes` está vazio. Java e .NET continuam em `demand_driven`.
 
 O contrato JSON lista os `scenario_ids` exatos que constituem a cobertura de
-`first_party.go_sdk`, `first_party.php_sdk`, `first_party.python_sdk` e
-`first_party.rust_sdk`.
+`first_party.go_sdk`, `first_party.php_sdk`, `first_party.python_sdk`,
+`first_party.rust_sdk` e `first_party.typescript_sdk`.
 Ele acompanha separadamente o pacote Laravel como
 `embedded_engines.php_workflow_engine`, com cobertura de replay pelo ator
 `workflow_php_runtime`. Consumidores podem resolver esses identificadores

@@ -1,0 +1,237 @@
+{
+  "schema": "durable-workflow.v2.platform-conformance.runtime-scenarios",
+  "version": 1,
+  "category": "typescript_sdk_runtime_contract",
+  "suite_schema": "durable-workflow.v2.platform-conformance.suite",
+  "suite_version": 49,
+  "status": "stable",
+  "description": "Published TypeScript SDK conformance. Each scenario runs the @durable-workflow/sdk package installed from the npm registry against a published Native Server image, alone or with the published Go, PHP, Python and Rust SDKs.",
+  "fixture_type": "published_artifact_runtime_scenario_manifest",
+  "artifact_policy": {
+    "published_artifacts_only": true,
+    "requires_resolved_versions": true,
+    "implementation_tests_are_not_sources": true
+  },
+  "published_artifacts": {
+    "typescript_sdk": {
+      "package": "@durable-workflow/sdk",
+      "registry": "npm",
+      "version": "0.1.1",
+      "integrity": "sha512-baU6MxmUx2FrZL6AajrdMSJwLiWMxPGrTrh9PagNFCGcKQ3gvGNw2rx178n2mlQQr/xPqSj/CPQmtjLs7+hdPg==",
+      "tarball_sha256": "64d4741521b70624a0ddf644a39ed591fcbb17ccd70f465bece3a1ae1da64d37",
+      "source_revision": "2230947adb486e0b7fbd56d11a04da6796f9fc88"
+    },
+    "native_server": {
+      "image": "ghcr.io/durable-workflow/server",
+      "version": "3.68.0",
+      "image_index": "sha256:84c170553e02c9764db8ae5016eeaf98141aea6f1ce5ad3d148e2dd6638532b6"
+    }
+  },
+  "result_statuses": [
+    "pass",
+    "fail",
+    "unsupported",
+    "not_covered",
+    "runner_blocked"
+  ],
+  "common_result_evidence": [
+    "suite_version",
+    "scenario_id",
+    "status",
+    "published_artifact_versions",
+    "implementation_identity",
+    "runtime_matrix",
+    "observed_outputs",
+    "history_dumps",
+    "replay_diagnostics",
+    "linked_findings"
+  ],
+  "scenarios": [
+    {
+      "id": "published_artifact_install_only",
+      "title": "Published artifact install only",
+      "claim_targets": [
+        "official_sdk",
+        "worker_protocol_implementation"
+      ],
+      "actors": [
+        "server",
+        "typescript_sdk_runtime",
+        "typescript_worker",
+        "typescript_sdk_client"
+      ],
+      "operations": [
+        "install @durable-workflow/sdk from the npm registry at an exact version, from a lockfile that records the registry tarball and its SHA-512 integrity",
+        "run the published Native Server image by digest",
+        "record the npm version, integrity, tarball SHA-256 and release tag commit for every TypeScript actor"
+      ],
+      "pass_criteria": [
+        "the installed package.json names the exact version and the files match the registry tarball",
+        "every TypeScript worker advertises durable-workflow-typescript/<version> at registration",
+        "local product source checkouts are not used as artifacts under test"
+      ],
+      "unsupported_when": [
+        "the implementation does not claim the runtime or surface under test"
+      ],
+      "evidence": {
+        "package": "https://registry.npmjs.org/@durable-workflow/sdk/0.1.1",
+        "provenance": "https://www.npmjs.com/package/@durable-workflow/sdk/v/0.1.1#provenance"
+      }
+    },
+    {
+      "id": "typescript_polyglot_directions",
+      "title": "TypeScript binary payloads across SDKs",
+      "claim_targets": [
+        "official_sdk",
+        "worker_protocol_implementation"
+      ],
+      "actors": [
+        "server",
+        "typescript_worker",
+        "typescript_sdk_client",
+        "go_worker",
+        "php_worker",
+        "python_worker",
+        "rust_worker"
+      ],
+      "operations": [
+        "run the binary-type round trip in the twelve directions between TypeScript and each of Go, PHP, Python and Rust: TypeScript workflows calling each SDK's activity, each SDK's workflows calling a TypeScript activity, and TypeScript starting each SDK's workflow",
+        "check every worker's advertised SDK version against the qualified artifact tuple"
+      ],
+      "pass_criteria": [
+        "every direction returns the committed bytes, strings and numbers unchanged",
+        "each echo reports the Avro implementation and the installed TypeScript version and integrity"
+      ],
+      "unsupported_when": [
+        "the implementation does not claim the runtime or surface under test"
+      ],
+      "evidence": {
+        "runner": "https://github.com/durable-workflow/.github/blob/f6dd1b11829045ee6ca90d055bbc63b567f7b0ea/conformance/polyglot/README.md",
+        "tuple": "https://github.com/durable-workflow/.github/blob/f6dd1b11829045ee6ca90d055bbc63b567f7b0ea/conformance/polyglot/qualified-artifact-tuple.json",
+        "run": "https://github.com/durable-workflow/.github/actions/runs/50525194653"
+      }
+    },
+    {
+      "id": "typescript_activity_failure_envelope_pairwise",
+      "title": "TypeScript activity failure envelope pairs",
+      "claim_targets": [
+        "official_sdk",
+        "worker_protocol_implementation"
+      ],
+      "actors": [
+        "server",
+        "typescript_worker",
+        "go_worker",
+        "php_worker",
+        "python_worker",
+        "rust_worker"
+      ],
+      "operations": [
+        "run the shared failure case in the eight directed pairs between TypeScript and each of Go, PHP, Python and Rust, as producer and as workflow receiver",
+        "run the full twenty-direction matrix of the five SDKs"
+      ],
+      "pass_criteria": [
+        "each receiver decodes the committed type, message, non-retryable flag and Avro details",
+        "the activity runs one attempt with no retry"
+      ],
+      "unsupported_when": [
+        "the implementation does not claim the runtime or surface under test",
+        "the case is the ordered activity cause chain, which the TypeScript 0.1.1 failure report does not carry"
+      ],
+      "evidence": {
+        "runner": "https://github.com/durable-workflow/.github/blob/f6dd1b11829045ee6ca90d055bbc63b567f7b0ea/conformance/failures/pairwise/README.md",
+        "receipt": "https://github.com/durable-workflow/.github/blob/f6dd1b11829045ee6ca90d055bbc63b567f7b0ea/conformance/failures/pairwise/installed-native-3.68.0-typescript.json",
+        "matrix_receipt": "https://github.com/durable-workflow/.github/blob/f6dd1b11829045ee6ca90d055bbc63b567f7b0ea/conformance/failures/pairwise/installed-native-3.68.0.json"
+      }
+    },
+    {
+      "id": "typescript_payload_decode_recovery",
+      "title": "TypeScript payload decode recovery",
+      "claim_targets": [
+        "official_sdk",
+        "worker_protocol_implementation"
+      ],
+      "actors": [
+        "server",
+        "typescript_worker"
+      ],
+      "operations": [
+        "run the update input and external payload cases of the shared decode-recovery fixture, and the activity result, signal input and child result cases with an unsafe long",
+        "fault the workflow task with an incompatible binding, then resume it with a compatible replacement"
+      ],
+      "pass_criteria": [
+        "each fault is a fenced PayloadDecodeFailure that leaves the run open and the history unchanged",
+        "the compatible replacement completes the original run with the recorded value"
+      ],
+      "unsupported_when": [
+        "the implementation does not claim the runtime or surface under test",
+        "the case decodes a map payload into a bound type, which TypeScript does not bind"
+      ],
+      "evidence": {
+        "fixture": "https://github.com/durable-workflow/.github/blob/f6dd1b11829045ee6ca90d055bbc63b567f7b0ea/conformance/payloads/payload-decode-recovery-v1.json",
+        "runner": "https://github.com/durable-workflow/sdk-typescript/blob/ca6113146eebfe0c77c401d0a2006e2c6967a1d3/scripts/conformance/decode_recovery/README.md",
+        "receipt": "https://github.com/durable-workflow/sdk-typescript/tree/ca6113146eebfe0c77c401d0a2006e2c6967a1d3/conformance/receipts/0.1.1/decode-recovery"
+      }
+    },
+    {
+      "id": "typescript_worker_lifecycle",
+      "title": "TypeScript worker lifecycle",
+      "claim_targets": [
+        "official_sdk",
+        "worker_protocol_implementation"
+      ],
+      "actors": [
+        "server",
+        "typescript_worker"
+      ],
+      "operations": [
+        "run the seven base cells of the shared worker lifecycle fixture with the installed TypeScript SDK: SIGTERM drain, terminal report, shutdown deregistration, shutdown expiry, fenced worker release, stale report and cancellation latency"
+      ],
+      "pass_criteria": [
+        "each cell's receipt validates against the shared fixture",
+        "no activity outcome is lost or recorded twice"
+      ],
+      "unsupported_when": [
+        "the implementation does not claim the runtime or surface under test",
+        "the cell is a provisional activity delivery cell, which the TypeScript worker does not negotiate"
+      ],
+      "evidence": {
+        "fixture": "https://github.com/durable-workflow/.github/blob/f6dd1b11829045ee6ca90d055bbc63b567f7b0ea/conformance/lifecycle/worker-lifecycle-v1.json",
+        "runner": "https://github.com/durable-workflow/sdk-typescript/blob/ca6113146eebfe0c77c401d0a2006e2c6967a1d3/scripts/conformance/worker_lifecycle/README.md",
+        "receipt": "https://github.com/durable-workflow/sdk-typescript/blob/ca6113146eebfe0c77c401d0a2006e2c6967a1d3/conformance/receipts/0.1.1/worker-lifecycle.json",
+        "run": "https://github.com/durable-workflow/sdk-typescript/actions/runs/50525370652"
+      }
+    },
+    {
+      "id": "typescript_cross_release_replay",
+      "title": "TypeScript cross-release replay",
+      "claim_targets": [
+        "official_sdk",
+        "worker_protocol_implementation"
+      ],
+      "actors": [
+        "server",
+        "typescript_sdk_runtime"
+      ],
+      "operations": [
+        "record the six shared replay families with the installed release, stopping each writer before its checkpoint event",
+        "resume each live run with a new process after the recorded checkpoint",
+        "replay each completed export offline",
+        "deliver reordered activity results after a restart"
+      ],
+      "pass_criteria": [
+        "every resumed run keeps the recorded prefix, decisions and terminal result, and every export replays offline with no new commands",
+        "the live and offline readers report the same workflow_history_shape_mismatch for the reordered results"
+      ],
+      "unsupported_when": [
+        "the implementation does not claim the runtime or surface under test",
+        "the comparison needs a predecessor release; 0.1.1 is the first retained TypeScript set"
+      ],
+      "evidence": {
+        "runner": "https://github.com/durable-workflow/sdk-typescript/blob/ca6113146eebfe0c77c401d0a2006e2c6967a1d3/scripts/conformance/release_replay/README.md",
+        "receipt": "https://github.com/durable-workflow/sdk-typescript/tree/ca6113146eebfe0c77c401d0a2006e2c6967a1d3/conformance/receipts/0.1.1/release-replay",
+        "retained_set": "https://github.com/durable-workflow/.github/blob/f6dd1b11829045ee6ca90d055bbc63b567f7b0ea/conformance/cross-release-replay/sets/typescript/durable-workflow-sdk/0.1.1/sqlite/manifest.json"
+      }
+    }
+  ]
+}
