@@ -548,5 +548,5 @@ e [Vindo dos workflows Laravel (Rust)](/docs/polyglot/rust-coming-from-laravel-w
   o runbook do lado do Server, incluindo a importação de execuções integradas
   elegíveis
 - [Mover cargas entre runtimes em modo de serviço](/docs/polyglot/runtime-migration/)
-- [Documentação do Workflow v1](/docs/1.x/installation/), para o código que
+- [Documentação do Workflow v1](https://github.com/durable-workflow/workflow/tree/1.x), para o código que
   você está migrando

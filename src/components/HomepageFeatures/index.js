@@ -46,9 +46,7 @@ function Feature({title, description, index}) {
 
 export default function HomepageFeatures() {
   return (
-    <section
-      className={styles.features}
-      data-homepage-release="stable-2.0">
+    <section className={styles.features}>
       <div className="container">
         <div className={styles.grid}>
           {FeatureList.map((props, idx) => (

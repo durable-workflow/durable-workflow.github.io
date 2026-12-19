@@ -23,7 +23,7 @@ production credential is needed. It does not install tools or alter the site.
 
 Checks cover light/dark, desktop/390px/320px widths, visible action contrast,
 SDK keyboard disclosure and Escape focus restoration, mobile drawer isolation,
-contained code blocks, real copy-to-clipboard content, 1.x navigation, search,
+contained code blocks, real copy-to-clipboard content, no version selector, search,
 light-default/dark-opt-in persistence, and representative localized routes.
 Screenshots are home and docs at 1440px/390px in both themes.
 

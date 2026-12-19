@@ -436,7 +436,7 @@ PHP, Python, Rust і Laravel як `pass`, `fail`, `unsupported`, `not_covered`
 
 ID сценаріїв готовності prerelease та критерії успіху опубліковані в
 [`static/platform-conformance/prerelease-readiness-scenarios.json`](pathname:///platform-conformance/prerelease-readiness-scenarios.json).
-Стислий [quickstart 2.0](/docs/quickstart/) є публічним шляхом початку роботи.
+Стислий [quickstart](/docs/quickstart/) є публічним шляхом початку роботи.
 
 ## Правила успіху й помилок {#pass--fail-rules}
 

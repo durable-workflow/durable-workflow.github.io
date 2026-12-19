@@ -104,3 +104,31 @@ assert.equal(
 
   console.log(`PASS llms bundles leave out ${cautionPages.length} pages that carry the embedded caution.`);
 }
+
+// The docs are not versioned: /llms-full.txt is the bundle, /llms-full-2.0.txt
+// stays an identical alias, and the retired 1.x URL points at the bundle.
+{
+  const { ALIASES, RETIRED, retiredNotice } = require('./generate-llms-full');
+  assert.deepEqual(ALIASES, ['llms-full-2.0.txt']);
+  assert.deepEqual(RETIRED, ['llms-full-1.x.txt']);
+  assert.match(retiredNotice(), /https:\/\/durable-workflow\.com\/llms-full\.txt/);
+
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const build = path.join(__dirname, '..', 'build');
+  if (fs.existsSync(path.join(build, 'llms-full.txt'))) {
+    assert.equal(
+      fs.readFileSync(path.join(build, 'llms-full-2.0.txt'), 'utf8'),
+      fs.readFileSync(path.join(build, 'llms-full.txt'), 'utf8'),
+      'build/llms-full-2.0.txt is an identical alias of build/llms-full.txt',
+    );
+    assert.equal(
+      fs.readFileSync(path.join(build, 'llms-2.0.txt'), 'utf8'),
+      fs.readFileSync(path.join(build, 'llms.txt'), 'utf8'),
+      'build/llms-2.0.txt is an identical alias of build/llms.txt',
+    );
+    assert.match(fs.readFileSync(path.join(build, 'llms.txt'), 'utf8'),
+      /\(https:\/\/durable-workflow\.com\/llms-full\.txt\)/);
+  }
+  console.log('PASS llms-full.txt is the bundle; the 2.0 alias and the retired 1.x pointer are in place.');
+}

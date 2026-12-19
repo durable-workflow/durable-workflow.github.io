@@ -36,7 +36,7 @@ comandos registrados e informa qualquer divergência como uma falha tipada.
 - Runtime: um Server nativo auto-hospedado, ou `dw server:start-dev`, que
   anuncie o protocolo de workers `1.20`
 
-Use o [Índice de capacidades 2.0](/docs/capabilities/) para comparar os SDKs.
+Use o [Índice de capacidades](/docs/capabilities/) para comparar os SDKs.
 Esta página trata apenas do que o SDK Go suporta hoje.
 
 ## Pacotes {#packages}
@@ -1910,7 +1910,7 @@ Use um link de sinal assinado para aprovações enviadas por e-mail. Ao abri-lo,
 
 - [Site do SDK Go](https://go.durable-workflow.com/)
 - [Código-fonte e README do SDK Go](https://github.com/durable-workflow/sdk-go)
-- [Índice de capacidades 2.0](/docs/capabilities/)
+- [Índice de capacidades](/docs/capabilities/)
 - [Protocolo de workers](./worker-protocol.md)
 - [Protocolo Avro Value](./avro-value-protocol.md)
 - [Neutralidade dos SDKs](/docs/sdk-neutrality/)

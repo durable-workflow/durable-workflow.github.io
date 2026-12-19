@@ -51,7 +51,7 @@ El catálogo también está disponible mediante:
 
 - el catálogo JSON público en
   https://durable-workflow.github.io/platform-protocol-specs.json;
-- esta guía 2.0, que aporta contexto para las personas.
+- esta guía, que aporta contexto para las personas.
 
 La URL JSON es la referencia del catálogo consumible por máquinas. PHP Server 2.x
 también volvía a exponer el catálogo como platform_protocol_specs en
@@ -163,7 +163,7 @@ El CI del sitio de documentación impone estas comprobaciones automáticas:
 | server_owned_spec_mirrors_aligned | Los artefactos publicados propiedad de Server coinciden con sus copias en el repositorio responsable cuando esas entradas están disponibles. |
 | diagnostic_provenance_complete | La procedencia usada solo para validación cubre todas las entradas del catálogo y familias de objetos. |
 | object_family_metadata_declared | Las entradas del catálogo y los documentos publicados coinciden en los nombres y responsables de las familias de objetos. |
-| rendered_retrieval_surfaces_aligned | La página 2.0 generada y los paquetes completos de recuperación para modelos de 2.0 exponen la identidad de catálogo, URL pública y propiedad de familias de objetos de cada entrada disponible. |
+| rendered_retrieval_surfaces_aligned | La página generada y los paquetes completos de recuperación para modelos exponen la identidad de catálogo, URL pública y propiedad de familias de objetos de cada entrada disponible. |
 | breaking_change_release_consistent_with_evolution_rule | Cada valor de versión para cambios incompatibles coincide con su regla de evolución. |
 | deliverable_specs_published | Cada interfaz de plataforma requerida tiene una especificación publicada que se puede analizar. |
 

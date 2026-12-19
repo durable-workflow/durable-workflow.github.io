@@ -5,7 +5,7 @@ sidebar_label: Avro Value プロトコル
 
 # Avro Value プロトコル {#avro-value-protocol}
 
-Durable Workflow 2.0 は、すべての Avro ペイロードに単一の固定再帰スキーマ
+Durable Workflow は、すべての Avro ペイロードに単一の固定再帰スキーマ
 [`durable_workflow.protocol.Value`](/schemas/v2/durable_workflow.protocol.Value.v1.avsc)
 を使います。ワークフローの入力と結果、アクティビティの値と失敗の詳細、シグナル、クエリ、更新、リプレイ履歴、外部保存ペイロードはすべて同じスキーマを使います。アプリケーションが独自の Avro スキーマを公開する必要はなく、プラットフォームもネットワーク上のスキーマレジストリを必要としません。
 
@@ -33,7 +33,7 @@ C3 01 || 8-byte little-endian CRC-64-AVRO fingerprint || Avro datum
 - Python の `bytes` と Rust の `AvroValue::Bytes` は Avro の `bytes` を選びます。PHP の文字列だけではテキストかバイナリかを宣言できないため、PHP の呼び出し元は `AvroBinaryValue::fromBytes()` を使います。
 - Decimal、任意精度整数、日時、UUID、enum、dataclass、Pydantic、ドメインオブジェクトには、正規の値の種類への明示的なアダプターが必要です。
 
-Avro は Durable Workflow 2.0 で唯一のペイロードコーデックです。HTTP のリクエストとレスポンスのドキュメントは引き続き JSON トランスポートですが、その中のすべての永続値はこの固定スキーマと single-object フレームを使います。`json` コーデックタグ、未知のコーデック、タグのない生の永続 blob は `unsupported_payload_codec` で安全側に失敗します。ランタイムは変換や推測を行いません。
+Avro は Durable Workflow で唯一のペイロードコーデックです。HTTP のリクエストとレスポンスのドキュメントは引き続き JSON トランスポートですが、その中のすべての永続値はこの固定スキーマと single-object フレームを使います。`json` コーデックタグ、未知のコーデック、タグのない生の永続 blob は `unsupported_payload_codec` で安全側に失敗します。ランタイムは変換や推測を行いません。
 
 空のリスト、空のマップ、null は Avro でそれぞれ異なる形式にエンコードされます。PHP は通常の空配列（`[]`）をリストとして送信します。デコード先の型がマップの場合、その空リストを空のマップとして受け入れられます。Rust では型付きフィールド内でもこの変換が行われます。要素のあるリストはマップ型にデコードできず、型を指定しない読み取りでは元の値の種類が保たれます。
 

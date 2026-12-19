@@ -34,4 +34,4 @@ scripts/dev list           # the apps and their ports
 scripts/dev python-django  # Server + Waterline, then the app and its worker
 ```
 
-各アプリの README に、最初に読むべきファイルが載っています。[apps README](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md) は、共通のシナリオと、すべてのアプリが実装する契約を説明しています。一つの SDK で最初のワークフローを作るには、[Durable Workflow 2.0 クイックスタート](/docs/quickstart/)を使ってください。
+各アプリの README に、最初に読むべきファイルが載っています。[apps README](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md) は、共通のシナリオと、すべてのアプリが実装する契約を説明しています。一つの SDK で最初のワークフローを作るには、[クイックスタート](/docs/quickstart/)を使ってください。

@@ -16,7 +16,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 # Einführung {#introduction}
 
-Durable Workflow 2.0 speichert den Zustand und die Historie von Workflows außerhalb kurzlebiger Anwendungsprozesse. So können Go-, PHP-, Python-, Rust- und TypeScript-Worker nach einem Neustart sicher fortfahren. Beginnen Sie beim ersten Besuch mit dem [Schnellstart](/docs/quickstart/). Er führt einen Workflow bis zum Zustand `completed`, bevor Sie den umfangreicheren [Funktionsindex](/docs/capabilities/) lesen.
+Durable Workflow speichert den Zustand und die Historie von Workflows außerhalb kurzlebiger Anwendungsprozesse. So können Go-, PHP-, Python-, Rust- und TypeScript-Worker nach einem Neustart sicher fortfahren. Beginnen Sie beim ersten Besuch mit dem [Schnellstart](/docs/quickstart/). Er führt einen Workflow bis zum Zustand `completed`, bevor Sie den umfangreicheren [Funktionsindex](/docs/capabilities/) lesen.
 
 ## Ein Bereitstellungsmodell wählen {#choose-a-deployment-model}
 

@@ -507,7 +507,7 @@ Evidência apenas do runner é não conforme e não pode aprovar a prontidão de
 Esses IDs de cenário de prontidão de pré-lançamento e seus critérios de
 aprovação são publicados em
 [`static/platform-conformance/prerelease-readiness-scenarios.json`](pathname:///platform-conformance/prerelease-readiness-scenarios.json).
-O [início rápido 2.0](/docs/quickstart/) conciso é o caminho público de integração inicial.
+O [início rápido](/docs/quickstart/) conciso é o caminho público de integração inicial.
 
 ## Regras de aprovação e reprovação {#pass--fail-rules}
 

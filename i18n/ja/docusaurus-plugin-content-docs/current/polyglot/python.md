@@ -2089,7 +2089,7 @@ for command in outcome.commands:
   data-authority-manifest="https://durable-workflow.github.io/sdk-neutrality-contract.json"
   data-legacy-v1-import-drain="none">
   Worker プロトコル境界を越えるすべてのペイロードにはコーデックタグが付きます。
-  Durable Workflow 2.0 の公開ペイロードコーデックは <code data-payload-codec-field="codec">avro</code> だけです。
+  Durable Workflow の公開ペイロードコーデックは <code data-payload-codec-field="codec">avro</code> だけです。
   Python SDK は別のデコーダーを選ばず、JSON タグ付き、未知、タグなしの永続ペイロードを拒否します。<a href="/docs/polyglot/avro-value-protocol/">Avro Value プロトコル</a>を参照してください。
 </div>
 

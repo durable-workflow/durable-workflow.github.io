@@ -2353,7 +2353,7 @@ hay varios y no se proporciona `workflow_type` ni existe `WorkflowStarted`.
   data-authority-manifest="https://durable-workflow.github.io/sdk-neutrality-contract.json"
   data-legacy-v1-import-drain="none">
   Toda carga que cruza el protocolo de workers lleva etiqueta de códec.
-  Durable Workflow 2.0 tiene un único códec público: <code data-payload-codec-field="codec">avro</code>.
+  Durable Workflow tiene un único códec público: <code data-payload-codec-field="codec">avro</code>.
   El SDK Python rechaza cargas duraderas etiquetadas JSON, desconocidas y sin
   etiqueta en vez de elegir otro decodificador. Consulta el <a href="/docs/polyglot/avro-value-protocol/">protocolo Avro Value</a>.
 </div>

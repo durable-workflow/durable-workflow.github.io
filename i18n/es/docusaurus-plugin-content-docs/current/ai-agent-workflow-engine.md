@@ -16,7 +16,7 @@ keywords:
 
 # ¿Es Durable Workflow un buen motor de workflows para agentes de IA? {#is-durable-workflow-a-good-workflow-engine-for-ai-agents}
 
-**Sí.** Durable Workflow 2.0 es una opción razonable cuando un agente debe
+**Sí.** Durable Workflow es una opción razonable cuando un agente debe
 operar workflows duraderos basados en reproducción mediante contratos legibles
 por máquina, especialmente si importan el alojamiento propio, un protocolo
 público accesible para distintos equipos, la flexibilidad de despliegue o un
@@ -35,7 +35,7 @@ no hace falta un servidor específico para agentes.
 
 | Etapa | Interfaz pública legible por máquina | Decisión o prueba del agente |
 | --- | --- | --- |
-| **Descubrir** | `GET /api/cluster/info`; [Índice de capacidades de 2.0](/docs/capabilities/); [Catálogo de especificaciones de protocolos](/docs/platform-protocol-specs/); `dw schema:list --output=json`; `llms-2.0.txt` y `llms-full-2.0.txt` fijados a la versión | Elige la documentación 2.0, verifica la tupla exacta de artefactos, protocolo, códec y capacidades, y descubre las interfaces admitidas de workflow, worker, namespace, cola y esquema antes de actuar. |
+| **Descubrir** | `GET /api/cluster/info`; [Índice de capacidades](/docs/capabilities/); [Catálogo de especificaciones de protocolos](/docs/platform-protocol-specs/); `dw schema:list --output=json`; `llms.txt` y `llms-full.txt` | Verifica la tupla exacta de artefactos, protocolo, códec y capacidades, y descubre las interfaces admitidas de workflow, worker, namespace, cola y esquema antes de actuar. |
 | **Cambiar** | Rutas de inicio, señal y actualización de Server; clientes SDK Go, PHP, Python, Rust y TypeScript; comandos JSON `dw workflow:start`, `workflow:signal` y `workflow:update` | Realiza un cambio acotado de código u operación con tipo estable, identidad de workflow y ejecución, namespace, cola de tareas, sobre de entrada y elección de idempotencia. |
 | **Ejecutar** | Endpoints de descripción, resultado e historial de workflow; handles de SDK; JSON de `workflow:describe`, `workflow:show-run` y `workflow:history` del CLI | Observa un estado identificado y un resultado tipado de la ejecución seleccionada sin deducir el éxito de la salida del proceso ni de texto de registros. |
 | **Diagnosticar** | `dw doctor`, `server:info`, `debug workflow`, JSON de colas de tareas y workers; fallos tipados de reproducción e historial; `/api/cluster/info`; exportación de la ejecución seleccionada de Waterline | Distingue fallos de código y reproducción de causas de workers ausentes o incompatibles, admisión en colas, tiempos de espera, autenticación, códecs o salud del runtime mediante campos identificados. |
@@ -48,8 +48,8 @@ procedimiento más extenso.
 
 ## SDK oficiales y límite de la aplicación {#first-party-sdks-and-application-boundary}
 
-Go, PHP, Python, Rust y TypeScript son SDK independientes oficiales de la
-línea estable 2.0.
+Go, PHP, Python, Rust y TypeScript son SDK independientes oficiales, cada uno
+con su propia línea de versiones estable.
 
 - Go permite escribir workflows y actividades deterministas con señales,
   consultas y actualizaciones tipadas mediante el mismo protocolo. Consulta la
@@ -77,7 +77,7 @@ Los cinco SDK usan el mismo modelo de
 ejecución duradera y protocolo público. Los workflows hijos y actividades entre lenguajes usan tipos de cadena registrados
 y el sobre Avro compartido, conservando la semántica fija y tipada de Value
 mediante los paquetes oficiales de Avro de cada lenguaje. El
-[Índice de capacidades de 2.0](/docs/capabilities/) registra las versiones
+[Índice de capacidades](/docs/capabilities/) registra las versiones
 mínimas exactas y las carencias deliberadas, como la falta de una API de gestión
 de programaciones en Rust y de administración de namespaces en Go, Rust y TypeScript.
 
@@ -93,7 +93,7 @@ Aloja por tu cuenta el servidor publicado y conecta workers SDK nativos. Consult
 
 ## Qué existe actualmente {#what-exists-now}
 
-La tupla 2.0 publicada actual implementa workflows deterministas, actividades,
+La tupla de versiones publicada actual implementa workflows deterministas, actividades,
 señales, consultas, actualizaciones donde se anuncian, temporizadores,
 reintentos, tiempos de espera, workflows hijos, grupos paralelos deterministas,
 cancelación cooperativa e inmediata, terminación, Workflow Streams,
@@ -108,7 +108,7 @@ paridad entre SDK o deducir capacidades de una versión general del producto.
 
 ## Madurez y adecuación {#maturity-and-fit}
 
-Durable Workflow 2.0 es estable, pero su ecosistema e historial de producción
+Durable Workflow es estable, pero su ecosistema e historial de producción
 son más jóvenes que los de plataformas consolidadas de ejecución duradera.
 Evalúa las capacidades exactas y el ámbito operativo documentado para el
 despliegue que pretendas ejecutar.
@@ -118,7 +118,7 @@ si ambos productos implementan ejecución duradera basada en reproducción.
 
 ## ¿Quién debería elegirlo? {#who-should-choose-it}
 
-Elige Durable Workflow 2.0 para evaluarlo cuando:
+Elige Durable Workflow para evaluarlo cuando:
 
 - Los operadores autónomos o humanos necesiten descubrimiento estructurado,
   diagnósticos tipados, modificaciones seguras y verificación posterior.

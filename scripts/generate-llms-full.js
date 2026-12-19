@@ -208,40 +208,20 @@ function collectContent(rootDir, dirPath = rootDir) {
   return combined;
 }
 
-function getVersionPaths() {
-  const configPath = path.join(__dirname, '..', 'docusaurus.config.js');
-  const configContent = fs.readFileSync(configPath, 'utf8');
+// The docs are not versioned. /llms-full.txt is the bundle; /llms-full-2.0.txt
+// stays as an identical alias because external tools link it. The retired
+// 1.x bundle URL keeps a short pointer instead of a 404.
+const ALIASES = ['llms-full-2.0.txt'];
+const RETIRED = ['llms-full-1.x.txt'];
 
-  const versions = {};
-  const lastVersionMatch = configContent.match(/lastVersion:\s*['"]([^'"]*)['"]/);
-  versions.lastVersion = lastVersionMatch ? lastVersionMatch[1] : null;
-
-  const versionBlockMatch = configContent.match(/versions:\s*\{([^}]+)\}/s);
-  if (versionBlockMatch) {
-    const versionBlock = versionBlockMatch[1];
-    const currentPathMatch = versionBlock.match(/current:\s*\{[^}]*path:\s*['"]([^'"]*)['"]/);
-    const currentBannerMatch = versionBlock.match(/current:\s*\{[^}]*banner:\s*['"]([^'"]*)['"]/);
-    const v1xPathMatch = versionBlock.match(/['"]1\.x['"]:\s*\{[^}]*path:\s*['"]([^'"]*)['"]/);
-
-    versions.current = currentPathMatch ? currentPathMatch[1] : '';
-    versions.currentBanner = currentBannerMatch ? currentBannerMatch[1] : null;
-    versions['1.x'] = v1xPathMatch ? v1xPathMatch[1] : '';
-  }
-
-  return versions;
-}
-
-function withVersionNotice(content, notice) {
-  if (!notice) {
-    return content;
-  }
-
+function retiredNotice(siteUrl = 'https://durable-workflow.com/') {
   return [
-    '# Durable Workflow 2.0 Documentation',
+    '# Durable Workflow',
     '',
-    notice,
+    'The versioned 1.x documentation has been removed. The site now publishes one, current set of docs.',
     '',
-    content.trimStart(),
+    `Use ${new URL('llms-full.txt', siteUrl)} for the full documentation bundle, or ${new URL('llms.txt', siteUrl)} for the index.`,
+    '',
   ].join('\n');
 }
 
@@ -249,62 +229,18 @@ function main() {
   const buildDir = path.join(__dirname, '..', 'build');
   ensureDir(buildDir);
 
-  const versions = getVersionPaths();
-  const lastVersion = versions.lastVersion;
-  const v2Notice = null;
+  const docsDir = path.join(__dirname, '..', 'docs');
+  const content = collectContent(docsDir).trimStart() + '\n';
 
-  // Generate manifest for v2.0 (current docs)
-  const v2DocsDir = path.join(__dirname, '..', 'docs');
-  let v2Content = null;
-  if (fs.existsSync(v2DocsDir)) {
-    v2Content = collectContent(v2DocsDir).trimStart() + '\n';
-    console.log('Generated v2.0 manifest');
+  fs.writeFileSync(path.join(buildDir, 'llms-full.txt'), content, 'utf8');
+  console.log('Generated /llms-full.txt');
+  for (const alias of ALIASES) {
+    fs.writeFileSync(path.join(buildDir, alias), content, 'utf8');
+    console.log(`Alias /${alias} -> same content as /llms-full.txt`);
   }
-
-  // Generate manifest for v1.x (versioned docs)
-  const v1DocsDir = path.join(__dirname, '..', 'versioned_docs', 'version-1.x');
-  let v1Content = null;
-  if (fs.existsSync(v1DocsDir)) {
-    v1Content = collectContent(v1DocsDir).trimStart() + '\n';
-    console.log('Generated v1.x manifest');
-  }
-
-  // Canonical /llms-full.txt tracks the site's lastVersion cutover gate in
-  // docusaurus.config.js. Advancing lastVersion to 'current' in the config
-  // automatically promotes v2 to canonical without any change to this script.
-  const isV2Canonical = lastVersion === 'current' || !lastVersion;
-  const canonicalContent = isV2Canonical ? v2Content : v1Content;
-  if (canonicalContent) {
-    fs.writeFileSync(path.join(buildDir, 'llms-full.txt'), canonicalContent, 'utf8');
-    console.log(`Canonical /llms-full.txt -> ${lastVersion || 'current'} content (matches lastVersion)`);
-
-    if (lastVersion && lastVersion !== 'current') {
-      fs.writeFileSync(path.join(buildDir, `llms-full-${lastVersion}.txt`), canonicalContent, 'utf8');
-      console.log(`${lastVersion} version-specific manifest -> /llms-full-${lastVersion}.txt`);
-    }
-  }
-
-  // v1.x remains a version-pinned legacy alias after canonical moves to v2.
-  if (v1Content) {
-    fs.writeFileSync(path.join(buildDir, 'llms-full-1.x.txt'), v1Content, 'utf8');
-    const pinLabel = isV2Canonical ? '(pinned alias only)' : '(matches canonical)';
-    console.log(`v1.x version-specific manifest -> /llms-full-1.x.txt ${pinLabel}`);
-  }
-
-  // Always emit the v2.0 pinned alias so version-explicit consumers can reach
-  // it regardless of what canonical serves.
-  if (v2Content) {
-    const v2PublishedContent = withVersionNotice(v2Content, v2Notice);
-    fs.writeFileSync(path.join(buildDir, 'llms-full-2.0.txt'), v2PublishedContent, 'utf8');
-    const pinLabel = isV2Canonical ? '(matches canonical)' : '(pinned alias only)';
-    console.log(`v2.0 version-specific manifest -> /llms-full-2.0.txt ${pinLabel}`);
-
-    if (versions.current) {
-      const v2Path = path.join(buildDir, versions.current);
-      ensureDir(v2Path);
-      fs.writeFileSync(path.join(v2Path, 'llms-full.txt'), v2PublishedContent, 'utf8');
-      console.log(`v2.0 manifest -> /${versions.current}/llms-full.txt`);
-    }
+  for (const retired of RETIRED) {
+    fs.writeFileSync(path.join(buildDir, retired), retiredNotice(), 'utf8');
+    console.log(`Retired /${retired} -> pointer to /llms-full.txt`);
   }
 }
 
@@ -312,4 +248,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { collectContent, stripHtmlTags };
+module.exports = { ALIASES, RETIRED, collectContent, retiredNotice, stripHtmlTags };

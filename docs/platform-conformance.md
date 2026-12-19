@@ -504,7 +504,7 @@ make prerelease readiness green.
 Those prerelease readiness scenario ids and their pass criteria are
 published at
 [`static/platform-conformance/prerelease-readiness-scenarios.json`](pathname:///platform-conformance/prerelease-readiness-scenarios.json).
-The concise [2.0 quickstart](/docs/quickstart/) is the public onboarding path.
+The concise [quickstart](/docs/quickstart/) is the public onboarding path.
 
 ## Pass / Fail Rules
 

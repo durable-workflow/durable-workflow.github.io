@@ -1,6 +1,6 @@
 ---
 sidebar_position: 2
-title: Швидкий старт Durable Workflow 2.0
+title: Швидкий старт
 description: Запустіть локальний Durable Workflow Server і завершіть перший workflow із Go, PHP, Python, Rust або TypeScript.
 tags:
   - quickstart
@@ -12,7 +12,6 @@ tags:
   - TypeScript
 keywords:
   - швидкий старт Durable Workflow
-  - швидкий старт Durable Workflow 2.0
   - швидкий старт Go SDK
   - швидкий старт окремого PHP SDK
   - швидкий старт Python SDK
@@ -25,7 +24,7 @@ import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
 
-# Швидкий старт Durable Workflow 2.0 {#durable-workflow-20-quickstart}
+# Швидкий старт {#quickstart}
 
 ## Перед початком {#before-you-begin}
 

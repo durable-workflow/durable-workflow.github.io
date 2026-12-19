@@ -46,7 +46,7 @@ execução sticky, sinais, handlers de consulta com replay, cancelamento e
 terminação, prazos de workflow aplicados pelo servidor, efeitos colaterais
 tipados, marcadores de versão, atualizações e falhas tipadas de término/replay.
 Ele ainda não declara suporte a gerenciamento de agendamentos. Use o
-[Índice de capacidades 2.0](/docs/capabilities/) em vez de presumir que todos
+[Índice de capacidades](/docs/capabilities/) em vez de presumir que todos
 os SDKs têm a mesma abrangência de recursos.
 
 ## Experimentar a Sample App {#try-the-sample-app}

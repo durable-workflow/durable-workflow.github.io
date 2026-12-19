@@ -176,7 +176,7 @@ PHP/Python 跨语言固定证据必须记录 Worker 运行时身份、工作流�
 `prerelease_readiness_contract` 是面向协调 2.0 候选发布的稳定运行时场景类别。结果只能使用已发布产物和面向用户的公开文档，分别记录 Workflow 和 Waterline 的 GO / NO-GO 判定，覆盖核心功能完整性、迁移就绪、公开 API 稳定性、文档准确性、配置可理解性和跨组件兼容性，并将 Server、CLI、PHP、Python 和 Rust SDK、Workflow、Waterline、示例应用和公开文档作为一个生态产物组合评估。还必须根据当前公开文档执行每个版本化 2.0 独立快速入门路径，以及单独的嵌入式 Laravel 路径，在 10 分钟内观察到工作流完成，并记录确切命令、输出、产物版本、软件包来源和实际耗时。仅发现信息的快速入门检查不符合契约，直到 PHP、Python、Rust 和 Laravel 快速入门场景都记录为 `pass`、`fail`、`unsupported`、`not_covered` 或 `runner_blocked`。
 任何缺失产物、过期文档页面、未记录的迁移步骤、可安装性缺口、API 不稳定、跨组件破坏性变更风险或发布渠道不匹配，都必须记录为非通过单元并链接发现。只有运行器自身证据不符合契约，不能让预发布就绪状态变为通过。
 
-这些预发布就绪场景 ID 和通过标准发布在 [`static/platform-conformance/prerelease-readiness-scenarios.json`](pathname:///platform-conformance/prerelease-readiness-scenarios.json)。简明的 [2.0 快速入门](/docs/quickstart/)是公开入门路径。
+这些预发布就绪场景 ID 和通过标准发布在 [`static/platform-conformance/prerelease-readiness-scenarios.json`](pathname:///platform-conformance/prerelease-readiness-scenarios.json)。简明的 [快速入门](/docs/quickstart/)是公开入门路径。
 
 ## 通过/失败规则 {#pass--fail-rules}
 

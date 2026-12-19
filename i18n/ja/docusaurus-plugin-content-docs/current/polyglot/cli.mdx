@@ -197,7 +197,7 @@ dw workflow:history quickstart-order-001 <run-id-from-start-or-describe>
 dw task-queue:describe quickstart
 ```
 
-実行は永続的な Server 状態になりました。`quickstart.order` 用の Worker が `quickstart` キューをポーリングするまでは、`dw task-queue:describe quickstart` で待機理由を最も手早く確認できます。Worker の接続後は `dw watch workflow quickstart-order-001` で終端状態まで追跡します。公開 Python SDK Worker を接続し、`status=completed` に達する一連の実行には、[Durable Workflow 2.0 クイックスタート](/docs/quickstart)を使います。
+実行は永続的な Server 状態になりました。`quickstart.order` 用の Worker が `quickstart` キューをポーリングするまでは、`dw task-queue:describe quickstart` で待機理由を最も手早く確認できます。Worker の接続後は `dw watch workflow quickstart-order-001` で終端状態まで追跡します。公開 Python SDK Worker を接続し、`status=completed` に達する一連の実行には、[クイックスタート](/docs/quickstart)を使います。
 
 ## コマンド {#commands}
 

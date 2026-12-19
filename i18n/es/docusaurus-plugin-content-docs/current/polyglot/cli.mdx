@@ -200,7 +200,7 @@ dw workflow:history quickstart-order-001 <run-id-from-start-or-describe>
 dw task-queue:describe quickstart
 ```
 
-La ejecución ya es estado duradero del servidor. Hasta que un worker para `quickstart.order` sondee la cola `quickstart`, `dw task-queue:describe quickstart` es la forma más rápida de ver por qué espera. Con un worker conectado, utiliza `dw watch workflow quickstart-order-001` para seguirla hasta un estado terminal. Para una ejecución completa con un worker publicado del SDK de Python y `status=completed`, sigue el [inicio rápido de Durable Workflow 2.0](/docs/quickstart).
+La ejecución ya es estado duradero del servidor. Hasta que un worker para `quickstart.order` sondee la cola `quickstart`, `dw task-queue:describe quickstart` es la forma más rápida de ver por qué espera. Con un worker conectado, utiliza `dw watch workflow quickstart-order-001` para seguirla hasta un estado terminal. Para una ejecución completa con un worker publicado del SDK de Python y `status=completed`, sigue el [inicio rápido](/docs/quickstart).
 
 ## Comandos {#commands}
 

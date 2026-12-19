@@ -44,7 +44,7 @@ Rust SDK 4.12.0 також надає [`RawRequest`](https://rust.durable-workfl
 query handlers з replay, cancellation і termination, серверні deadlines
 workflow, типізовані side effects, маркери версій, updates та типізовані
 термінальні помилки й помилки replay. Керування schedules поки не заявлено.
-Використовуйте [каталог можливостей 2.0](/docs/capabilities/),
+Використовуйте [каталог можливостей](/docs/capabilities/),
 а не припускайте однаковий набір можливостей у кожному SDK.
 
 ## Спробуйте Sample App {#try-the-sample-app}

@@ -1,22 +1,22 @@
 ---
 sidebar_position: 2
-title: 2.0 機能索引
-description: Go、PHP、Python、Rust、TypeScript 向けの、Durable Workflow 2.0 サービスモードのチャネル、SDK の最低対応版、プロトコル契約、機能の索引。
+title: 機能索引
+description: Go、PHP、Python、Rust、TypeScript 向けの、Durable Workflow サービスモードのチャネル、SDK の最低対応版、プロトコル契約、機能の索引。
 tags:
   - capabilities
   - compatibility
   - polyglot
 keywords:
-  - Durable Workflow 2.0 の機能
+  - Durable Workflow の機能
   - Go PHP Python Rust TypeScript SDK
   - Go SDK v1
   - ワークフローエンジンの機能比較
   - 正確な最低対応版
 ---
 
-# Durable Workflow 2.0 機能索引 {#durable-workflow-20-capability-index}
+# 機能索引 {#capability-index}
 
-これは安定版 Durable Workflow 2.0 リリース系列の機能索引です。
+これは Durable Workflow の機能索引です。
 Durable Workflow はサービスモードで動作します。セルフホストの Server が永続状態を所有し、サポートされる任意の言語の Worker が HTTP で Server に接続します。
 
 ## サポートするインストール可能なチャネル {#supported-installable-channels}
@@ -25,14 +25,14 @@ Durable Workflow はサービスモードで動作します。セルフホスト
 
 | インターフェース | サポートするチャネル | この索引での役割 |
 | --- | --- | --- |
-| Server | 2.0 安定版 | v2 コントロールプレーン・Worker プロトコル向けの、セルフホストのネイティブランタイム。 |
-| CLI | 2.0 安定版 | 機械可読な運用・診断クライアント。 |
-| Go SDK | v1 安定版 | セルフホストのネイティブ Server 向けの、サービスモードの `go.durable-workflow.com/sdk` クライアントとワークフロー・アクティビティ Worker。Go 1.26 または 1.27 が必要です。 |
-| PHP SDK | 2.0 安定版 | フレームワークに依存しないサービスモードのクライアントと Worker。Laravel と Symfony 向けのブリッジを備えます。 |
-| Python SDK | 2.0 安定版 | サービスモードのクライアントと Worker。 |
-| Rust SDK | 2.0 安定版 | サービスモードのクライアントと Worker。 |
-| TypeScript SDK | 0.1 安定版 | サービスモードの `@durable-workflow/sdk` クライアントと、ワークフロー・アクティビティ Worker。Node.js 22.18 以降、Bun、Deno のいずれかが必要です。クライアントは Cloudflare Workers やブラウザーでも動作します。 |
-| Waterline | 2.0 安定版 | 3.52.1 から Server に組み込まれた運用 UI で、既定では無効です。`durableworkflow/waterline` サービスイメージは非推奨で、セキュリティ修正は 2027-06-30 までです。[移行ガイド](/docs/waterline-migration/)を参照してください。 |
+| Server | 安定版（3.x） | v2 コントロールプレーン・Worker プロトコル向けの、セルフホストのネイティブランタイム。 |
+| CLI | 安定版（2.x） | 機械可読な運用・診断クライアント。 |
+| Go SDK | 安定版（v1） | セルフホストのネイティブ Server 向けの、サービスモードの `go.durable-workflow.com/sdk` クライアントとワークフロー・アクティビティ Worker。Go 1.26 または 1.27 が必要です。 |
+| PHP SDK | 安定版（3.x） | フレームワークに依存しないサービスモードのクライアントと Worker。Laravel と Symfony 向けのブリッジを備えます。 |
+| Python SDK | 安定版（2.x） | サービスモードのクライアントと Worker。 |
+| Rust SDK | 安定版（6.x） | サービスモードのクライアントと Worker。 |
+| TypeScript SDK | 安定版（0.1） | サービスモードの `@durable-workflow/sdk` クライアントと、ワークフロー・アクティビティ Worker。Node.js 22.18 以降、Bun、Deno のいずれかが必要です。クライアントは Cloudflare Workers やブラウザーでも動作します。 |
+| Waterline | Server に組み込み | 3.52.1 から Server に組み込まれた運用 UI で、既定では無効です。`durableworkflow/waterline` サービスイメージは非推奨で、セキュリティ修正は 2027-06-30 までです。[移行ガイド](/docs/waterline-migration/)を参照してください。 |
 
 Go、PHP、Python、Rust、TypeScript は、安定版のファーストパーティ・サービスモード SDK の五言語です。安定した文字列の型名、一つの永続コマンド・履歴モデル、コントロールプレーンバージョン `2`、Worker プロトコルのメジャー `1`、公開ペイロードエンベロープを共有します。Rust はワークフロー SDK であり、生のプロトコル呼び出しだけでなく、決定的なワークフローコード、アクティビティ、Worker サービスを実行します。Python は、ワークフローの記述に加えて、名前空間、スケジュール、Worker、キュー、履歴、修復などの運用クライアント機能を備えます。
 
@@ -53,7 +53,7 @@ Laravel 組み込みライブラリ（`durable-workflow/workflow`）と Workflow
 どの行もサービスモードを説明しています。セルフホストの Server がランタイムを所有し、ファーストパーティ SDK の Worker がワークフローとアクティビティのコードを実行します。
 SDK 列はあえて差異を記録しています。空欄や制限付きの SDK が同等の機能を持つとはみなされません。
 
-| 機能 | 現在の 2.0 契約とファーストパーティの最低対応版 | 明示的な 2.0 の証拠 |
+| 機能 | 現在の契約とファーストパーティの最低対応版 | 証拠 |
 | --- | --- | --- |
 | ワークフロー | リモートの Go、PHP、Python、Rust、TypeScript Worker で決定的なワークフローを記述します。 | [Go SDK](/docs/polyglot/go/#workflows)、[PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/)、[TypeScript SDK](/docs/polyglot/typescript/) |
 | アクティビティとサービス | 五つのサービスモード SDK すべてでアクティビティを記述できます。Go、Rust、TypeScript のワークフローとアクティビティはファーストパーティ Worker サービスで実行します。Python と PHP はファーストパーティの制御・サービスクライアントも提供します。 | [SDK 間のアクティビティオプション](/docs/polyglot/activity-options/)、[Go SDK のアクティビティ](/docs/polyglot/go/#activities)、[PHP SDK](/docs/polyglot/php/)、[TypeScript SDK のアクティビティ](/docs/polyglot/typescript/#activities)、[外部実行](/docs/polyglot/external-execution/) |
@@ -93,4 +93,4 @@ SDK 列はあえて差異を記録しています。空欄や制限付きの SDK
 
 ## リリースと成熟度の境界 {#release-and-maturity-boundary}
 
-ここで索引化したプラットフォーム契約は、安定版 2.0 の製品インターフェースです。簡潔な適合性判断には、[AI エージェント向け評価](/docs/ai-agent-workflow-engine/)を使用してください。
+ここで索引化したプラットフォーム契約は、安定版の製品インターフェースです。簡潔な適合性判断には、[AI エージェント向け評価](/docs/ai-agent-workflow-engine/)を使用してください。

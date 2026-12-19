@@ -119,12 +119,9 @@ async function run() {
           const actual = await page.evaluate(()=>navigator.clipboard.readText());
           assert.equal(actual.trim(),expected);
         });
-        await check(`${theme}/${width}: historical version navigation works`,async()=>{
-          const versions = page.locator('.dw-docs-controls .dropdown').first();
-          await versions.locator('a[role="button"]').press('Enter');
-          await versions.getByRole('link',{name:'1.x',exact:true}).click();
-          await page.waitForURL('**/docs/1.x/**');
-          await noOverflow(); assert.ok(await page.locator('main h1').innerText());
+        await check(`${theme}/${width}: docs show only the current docs, with no version selector`,async()=>{
+          assert.equal(await page.locator('.navbar a[href*="/docs/1.x/"], .navbar-sidebar a[href*="/docs/1.x/"]').count(),0);
+          assert.equal(await page.locator('.dw-docs-controls').getByRole('link',{name:/^(1|2)\.x$/}).count(),0);
         });
         assert.deepEqual(errors,[]);
         await context.close();

@@ -23,7 +23,7 @@ Esta página define o formato de contrato que agentes, scripts, SDKs e qualquer 
 
 | Camada | Identificador estável | Expectativa do contrato |
 | --- | --- | --- |
-| Consulta à documentação | `llms.txt` e `llms-full.txt` canônicos acompanham a documentação estável 2.0. `llms-2.0.txt` e `llms-full-2.0.txt` são aliases fixados da mesma linha. | Use URLs canônicas para o trabalho de produto 2.0. Fixe `-1.x.txt` quando uma URL precisar nomear a linha 1.x arquivada, ou `-2.0.txt` quando um consumidor exigir uma URL com versão principal explícita. |
+| Consulta à documentação | `llms.txt` e `llms-full.txt` acompanham a documentação atual. A documentação não tem versões; `llms-2.0.txt` e `llms-full-2.0.txt` continuam sendo aliases idênticos para links existentes. | Use `llms.txt` e `llms-full.txt`. |
 | Descoberta do Server | `GET /api/cluster/info`, `dw server:info --output=json`, `dw doctor --output=json` | Versão, manifestos de protocolo e capacidades, autenticação e compatibilidade do cliente são campos nomeados. |
 | Operações de workflow | Rotas do plano de controle do Server; comandos JSON do `dw`; clientes dos SDKs Go, PHP, Python, Rust e TypeScript | Todo cliente relata id do workflow, id da execução, namespace, fila de tarefas, status do comando e campos de falha nomeados sem extrair dados de uma interface. |
 | Diagnóstico | `dw debug workflow --output=json`, `dw workflow:history --output=json`, `dw task-queue:describe --output=json` | Fatos de execuções travadas, histórico, filas de tarefas, workers e compatibilidade são legíveis por máquina e limitados. |

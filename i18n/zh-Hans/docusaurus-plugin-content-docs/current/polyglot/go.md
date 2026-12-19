@@ -27,7 +27,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 - Go 版本：最近的两个主要版本，即 Go 1.26 和 Go 1.27
 - 运行时：公布 Worker 协议 `1.20` 的自托管原生 Server 或 `dw server:start-dev`
 
-请使用 [2.0 能力索引](/docs/capabilities/)比较各 SDK。本页仅介绍 Go SDK 目前支持的功能。
+请使用 [能力索引](/docs/capabilities/)比较各 SDK。本页仅介绍 Go SDK 目前支持的功能。
 
 ## 包 {#packages}
 
@@ -1213,7 +1213,7 @@ laravel dev
 
 - [Go SDK 站点](https://go.durable-workflow.com/)
 - [Go SDK 源码与 README](https://github.com/durable-workflow/sdk-go)
-- [2.0 能力索引](/docs/capabilities/)
+- [能力索引](/docs/capabilities/)
 - [Worker 协议](./worker-protocol.md)
 - [Avro Value 协议](./avro-value-protocol.md)
 - [SDK 中立性](/docs/sdk-neutrality/)

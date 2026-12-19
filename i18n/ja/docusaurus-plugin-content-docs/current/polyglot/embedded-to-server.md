@@ -17,7 +17,7 @@ description: Laravel 組み込み v2 デプロイをスタンドアロンの Dur
   data-payload-codec="avro"
   data-authority-manifest="https://durable-workflow.github.io/sdk-neutrality-contract.json"
   data-legacy-v1-import-drain="internal">
-  Durable Workflow 2.0 の公開ペイロードコーデックは <code data-payload-codec-field="codec">avro</code> だけです。
+  Durable Workflow の公開ペイロードコーデックは <code data-payload-codec-field="codec">avro</code> だけです。
   JSON は HTTP ドキュメントのトランスポートであり、永続ペイロードコーデックではありません。PHP 専用の v1 reader はインポート・既存実行完了の内部経路に残り、新しい v2 実行には選択できません。<a href="/docs/polyglot/avro-value-protocol/">Avro Value プロトコル</a>を参照してください。
 </div>
 

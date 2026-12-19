@@ -22,14 +22,10 @@ keywords:
 
 | 接口 | URL | 用途 |
 | --- | --- | --- |
-| 规范清单 | `https://durable-workflow.com/llms.txt` | 稳定版 2.0 文档索引。跟随无版本的默认文档路径。 |
-| 规范完整包 | `https://durable-workflow.com/llms-full.txt` | 与规范清单对应的单文件文档包。 |
-| v1 清单 | `https://durable-workflow.com/llms-1.x.txt` | 固定版本的 1.x 归档。 |
-| v1 完整包 | `https://durable-workflow.com/llms-full-1.x.txt` | 固定版本的 1.x 稳定包。 |
-| v2 清单 | `https://durable-workflow.com/llms-2.0.txt` | 固定版本的 2.0 索引，与规范清单等价。 |
-| v2 完整包 | `https://durable-workflow.com/llms-full-2.0.txt` | 固定版本的 2.0 文档包。 |
+| 清单 | `https://durable-workflow.com/llms.txt` | 文档索引。 |
+| 完整包 | `https://durable-workflow.com/llms-full.txt` | 与清单对应的单文件文档包。 |
 
-稳定版 2.0 工作的默认代理提示应获取 `/llms.txt` 或 `/llms-full.txt`。只有在维护 1.x 应用时才固定 `-1.x.txt` URL。
+文档不分版本。`llms-2.0.txt` 和 `llms-full-2.0.txt` 作为内容相同的别名保留，供现有链接使用。默认代理提示应获取 `/llms.txt` 或 `/llms-full.txt`。
 
 ## 为代理准备 Server {#give-the-agent-a-server}
 
@@ -67,7 +63,7 @@ dw server:info --output=json
 3. 近期类型化历史事件
 4. 未完成的等待、定时器和待处理任务
 5. Worker 和任务队列的健康状况
-6. Server 版本和文档版本，当前产品工作使用 `2.0`
+6. Server 版本
 
 `dw debug workflow <workflow-id> --output=json` 一次调用即可收集其中大部分。这些事实足以把工作流缺陷与 Worker 不可用、缺少凭据、任务队列故障、客户端不兼容或等待运维人员操作区分开。
 

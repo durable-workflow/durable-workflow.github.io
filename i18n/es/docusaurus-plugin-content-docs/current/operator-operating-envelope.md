@@ -56,9 +56,9 @@ Las rutas anteriores están disponibles en ambos modos de Waterline. El modo int
 
 Las familias de campos y los nombres de contrato siguientes no cambian según la interfaz usada. Un Waterline está limitado al runtime y namespace configurados. No combina ejecuciones integradas con ejecuciones gestionadas por Server.
 
-## Evidencia fechada de la versión 2.0 {#dated-20-evidence-snapshot}
+## Evidencia fechada {#dated-evidence-snapshot}
 
-Este resumen distingue el comportamiento medido en artefactos publicados de los procedimientos admitidos que cada operador debe ensayar en su entorno. Una fila aprobada se aplica al escenario y topología 2.0 documentados, no a otros sustratos o despliegues mayores en general.
+Este resumen distingue el comportamiento medido en artefactos publicados de los procedimientos admitidos que cada operador debe ensayar en su entorno. Una fila aprobada se aplica al escenario y topología documentados, no a otros sustratos o despliegues mayores en general.
 
 El inventario actual de pruebas es:
 
@@ -91,14 +91,14 @@ Trátelo como una **prueba breve de corrección**, no como una medición sosteni
 
 ### Exclusiones explícitas {#explicitly-out-of-scope}
 
-La evidencia de 2.0 no cubre:
+La evidencia no cubre:
 
 - Particiones de red
 - Desviación deliberada del reloj
 - Operación multirregión
 - Comportamiento split-brain
 
-Esos experimentos no son requisitos de publicación de 2.0. Son requisitos para hacer las afirmaciones correspondientes sobre particiones, desviación de reloj, multirregión o split-brain. El ámbito 2.0 admitido sigue siendo la topología publicada con su paquete de recuperación y el comportamiento medido en los escenarios documentados. Los escenarios de caos no admitidos no demuestran que los procedimientos documentados de una región sean inutilizables.
+Esos experimentos no son requisitos de publicación. Son requisitos para hacer las afirmaciones correspondientes sobre particiones, desviación de reloj, multirregión o split-brain. El ámbito admitido sigue siendo la topología publicada con su paquete de recuperación y el comportamiento medido en los escenarios documentados. Los escenarios de caos no admitidos no demuestran que los procedimientos documentados de una región sean inutilizables.
 
 ## Topologías admitidas {#supported-topologies}
 
@@ -410,7 +410,7 @@ Copias, restauración y recuperación ante desastres forman parte del contrato o
 4. Verificación: `/api/ready` o `/waterline/api/v2/health`, `/api/cluster/info` cuando corresponda, un registro representativo de worker y una exportación representativa del estado restaurado.
 5. Reparación posterior: reconstruya proyecciones, complete contratos si hace falta y confirme que métricas de cola, compatibilidad y reparación vuelvan a la referencia antes de declarar sano el entorno.
 
-La operación multirregión y split-brain siguen fuera del ámbito 2.0 admitido. La [guía de autogestión](/docs/deployment#activepassive-multi-region) conserva arquitectura y procedimientos activo/pasivo solo para evaluación con soporte. No garantiza replicación, failover, retorno, RPO o RTO autoservicio.
+La operación multirregión y split-brain siguen fuera del ámbito operativo admitido. La [guía de autogestión](/docs/deployment#activepassive-multi-region) conserva arquitectura y procedimientos activo/pasivo solo para evaluación con soporte. No garantiza replicación, failover, retorno, RPO o RTO autoservicio.
 
 La frecuencia de ensayos también forma parte del contrato público. Como mínimo, ensaye la secuencia documentada:
 

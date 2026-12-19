@@ -27,15 +27,12 @@ Ground the agent in the docs with these LLM artifacts:
 
 | Surface | URL | Use |
 | --- | --- | --- |
-| canonical manifest | `https://durable-workflow.com/llms.txt` | Stable 2.0 docs index. Tracks the site's unversioned default Docs path. |
-| canonical full bundle | `https://durable-workflow.com/llms-full.txt` | Single-file docs bundle matching the canonical manifest. |
-| v1 manifest | `https://durable-workflow.com/llms-1.x.txt` | Version-pinned 1.x archive. |
-| v1 full bundle | `https://durable-workflow.com/llms-full-1.x.txt` | Version-pinned 1.x stable bundle. |
-| v2 manifest | `https://durable-workflow.com/llms-2.0.txt` | Version-pinned 2.0 index, equivalent to the canonical manifest. |
-| v2 full bundle | `https://durable-workflow.com/llms-full-2.0.txt` | Version-pinned 2.0 bundle. |
+| manifest | `https://durable-workflow.com/llms.txt` | Docs index. |
+| full bundle | `https://durable-workflow.com/llms-full.txt` | Single-file docs bundle matching the manifest. |
 
-Default agent prompts should fetch `/llms.txt` or `/llms-full.txt` for stable
-2.0 work. Pin the `-1.x.txt` URLs only when maintaining a 1.x application.
+The docs are not versioned. `llms-2.0.txt` and `llms-full-2.0.txt` remain
+identical aliases for existing links. Default agent prompts should fetch
+`/llms.txt` or `/llms-full.txt`.
 
 ## Give The Agent A Server
 
@@ -95,8 +92,7 @@ When an agent needs to explain a stuck workflow, collect these facts first:
 3. recent typed history events
 4. open waits, timers, and pending tasks
 5. worker and task-queue health
-6. the Server version and the docs version, using `2.0` for current product
-   work
+6. the Server version
 
 `dw debug workflow <workflow-id> --output=json` captures most of them in one
 call. That set is enough to tell a workflow bug from an unavailable worker, a

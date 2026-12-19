@@ -31,7 +31,7 @@ Anwendungs-Worker behalten die Verantwortung für Workflow- und Aktivitätscode.
   data-payload-codec="avro"
   data-authority-manifest="https://durable-workflow.github.io/sdk-neutrality-contract.json"
   data-legacy-v1-import-drain="internal">
-  Durable Workflow 2.0 hat einen öffentlichen Nutzlast-Codec: <code data-payload-codec-field="codec">avro</code>.
+  Durable Workflow hat einen öffentlichen Nutzlast-Codec: <code data-payload-codec-field="codec">avro</code>.
   JSON ist der HTTP-Dokumenttransport, kein dauerhafter Nutzlast-Codec. Reine
   PHP-v1-Reader bleiben intern im Import-/Auslaufpfad und können für neue
   v2-Läufe nicht ausgewählt werden. Siehe das <a href="/docs/polyglot/avro-value-protocol/">Avro-Value-Protokoll</a>.

@@ -5,7 +5,7 @@ sidebar_label: Avro Value protocol
 
 # Avro Value protocol
 
-Durable Workflow 2.0 uses one fixed recursive
+Durable Workflow uses one fixed recursive
 [`durable_workflow.protocol.Value`](/schemas/v2/durable_workflow.protocol.Value.v1.avsc)
 schema for every Avro payload. Workflow inputs and results, activity values and
 failure details, signals, queries, updates, replay history, and externally
@@ -54,7 +54,7 @@ union. Released branches are never reordered or reused.
   Pydantic, and domain objects require explicit adapters to a canonical value
   kind.
 
-Avro is the only Durable Workflow 2.0 payload codec. HTTP request and response
+Avro is the only Durable Workflow payload codec. HTTP request and response
 documents remain JSON transport, but every durable value inside those
 documents uses this fixed schema and single-object frame. A `json` codec tag,
 an unknown codec, or an untagged raw durable blob fails closed with

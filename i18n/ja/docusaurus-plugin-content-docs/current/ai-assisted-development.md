@@ -22,14 +22,10 @@ keywords:
 
 | インターフェース | URL | 用途 |
 | --- | --- | --- |
-| 正規マニフェスト | `https://durable-workflow.com/llms.txt` | 安定版 2.0 ドキュメントの索引。バージョンなしの既定ドキュメントパスに追従します。 |
-| 正規フルバンドル | `https://durable-workflow.com/llms-full.txt` | 正規マニフェストに対応する単一ファイルのドキュメント。 |
-| v1 マニフェスト | `https://durable-workflow.com/llms-1.x.txt` | バージョン固定の 1.x アーカイブ。 |
-| v1 フルバンドル | `https://durable-workflow.com/llms-full-1.x.txt` | バージョン固定の 1.x 安定版バンドル。 |
-| v2 マニフェスト | `https://durable-workflow.com/llms-2.0.txt` | バージョン固定の 2.0 索引。正規マニフェストと同等です。 |
-| v2 フルバンドル | `https://durable-workflow.com/llms-full-2.0.txt` | バージョン固定の 2.0 バンドル。 |
+| マニフェスト | `https://durable-workflow.com/llms.txt` | ドキュメントの索引。 |
+| フルバンドル | `https://durable-workflow.com/llms-full.txt` | マニフェストに対応する単一ファイルのドキュメント。 |
 
-安定版 2.0 の作業では、既定のエージェントプロンプトで `/llms.txt` または `/llms-full.txt` を取得します。`-1.x.txt` の URL は 1.x アプリケーションを保守する場合にのみ固定します。
+ドキュメントにバージョンはありません。`llms-2.0.txt` と `llms-full-2.0.txt` は既存のリンク向けに、内容が同一のエイリアスとして残ります。既定のエージェントプロンプトでは `/llms.txt` または `/llms-full.txt` を取得します。
 
 ## エージェントに Server を用意する {#give-the-agent-a-server}
 
@@ -67,7 +63,7 @@ dw server:info --output=json
 3. 最近の型付き履歴イベント
 4. 未完了の待機、タイマー、保留中のタスク
 5. Worker とタスクキューの健全性
-6. Server のバージョンとドキュメントのバージョン(現在の製品作業では `2.0`)
+6. Server のバージョン
 
 `dw debug workflow <workflow-id> --output=json` で、その大部分を一度に取得できます。これだけあれば、ワークフローのバグを、利用できない Worker、不足している認証情報、タスクキューの障害、非互換のクライアント、オペレーターの対応待ちと区別できます。
 

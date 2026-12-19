@@ -49,7 +49,7 @@ de worker, exécution sticky, signaux, gestionnaires de requête de lecture par
 relecture, annulation et arrêt forcé, échéances de workflow appliquées par le
 serveur, effets de bord typés, marqueurs de version, mises à jour et échecs
 terminaux ou de relecture typés. Il ne revendique pas encore la gestion des
-planifications. Consultez l’[index des capacités 2.0](/docs/capabilities/)
+planifications. Consultez l’[index des capacités](/docs/capabilities/)
 pour connaître l’étendue exacte de chaque SDK.
 
 ## Essayer l’application d’exemple {#try-the-sample-app}

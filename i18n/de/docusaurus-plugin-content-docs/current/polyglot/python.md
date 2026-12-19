@@ -2412,7 +2412,7 @@ Ereignis `WorkflowStarted` enthält.
   data-authority-manifest="https://durable-workflow.github.io/sdk-neutrality-contract.json"
   data-legacy-v1-import-drain="none">
   Jede Nutzlast über die Worker-Protokollgrenze trägt ein Codec-Tag.
-  Durable Workflow 2.0 hat einen öffentlichen Nutzlast-Codec: <code data-payload-codec-field="codec">avro</code>.
+  Durable Workflow hat einen öffentlichen Nutzlast-Codec: <code data-payload-codec-field="codec">avro</code>.
   Das Python SDK lehnt JSON-getaggte, unbekannte und nicht getaggte dauerhafte
   Nutzlasten ab, statt einen anderen Decoder zu wählen. Siehe das <a href="/docs/polyglot/avro-value-protocol/">Avro-Value-Protokoll</a>.
 </div>

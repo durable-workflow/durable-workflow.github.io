@@ -2,7 +2,7 @@
 sidebar_position: 2
 title: "Idempotency vs. Determinism"
 sidebar_label: Idempotent vs. deterministic
-description: In Durable Workflow 2.0, determinism keeps orchestration replay-safe while idempotency makes retried activity effects safe.
+description: In Durable Workflow, determinism keeps orchestration replay-safe while idempotency makes retried activity effects safe.
 slug: /constraints/idempotent-vs-deterministic
 canonical_path: /docs/constraints/idempotent-vs-deterministic/
 image: /img/idempotent-vs-deterministic.png

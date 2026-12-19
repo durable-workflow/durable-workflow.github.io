@@ -19,23 +19,13 @@ keywords:
 
 ## 1. 使用正确的文档版本线 {#1-use-the-right-docs-line}
 
-稳定版 2.0 工作使用规范文档包。它与读者从公开网站访问的无版本默认文档路径一致：
+使用完整文档包。它包含读者从公开网站访问的同一套文档；文档不分版本：
 
 ```text
 https://durable-workflow.com/llms-full.txt
 ```
 
-当 URL 本身必须写明当前主版本时，使用 2.0 专用文档包：
-
-```text
-https://durable-workflow.com/llms-full-2.0.txt
-```
-
-只有在维护 1.x 应用时才使用显式固定的 1.x：
-
-```text
-https://durable-workflow.com/llms-full-1.x.txt
-```
+`llms-full-2.0.txt` 作为内容相同的别名保留，供现有链接使用。
 
 ## 2. 发现 Server {#2-discover-the-local-workflow-surface}
 

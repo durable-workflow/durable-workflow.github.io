@@ -1,6 +1,6 @@
 ---
 sidebar_position: 2
-title: Durable Workflow 2.0 快速入门
+title: 快速入门
 description: 启动本地 Durable Workflow Server，用 Go、PHP、Python、Rust 或 TypeScript 完成第一个工作流。
 tags:
   - quickstart
@@ -12,7 +12,6 @@ tags:
   - TypeScript
 keywords:
   - Durable Workflow 快速入门
-  - Durable Workflow 2.0 快速入门
   - Go SDK 快速入门
   - 独立 PHP SDK 快速入门
   - Python SDK 快速入门
@@ -25,7 +24,7 @@ import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
 
-# Durable Workflow 2.0 快速入门 {#durable-workflow-20-quickstart}
+# 快速入门 {#quickstart}
 
 ## 开始之前 {#before-you-begin}
 

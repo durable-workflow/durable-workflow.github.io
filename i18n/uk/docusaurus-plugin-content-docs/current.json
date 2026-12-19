@@ -1,8 +1,4 @@
 {
-  "version.label": {
-    "message": "2.x",
-    "description": "The label for version current"
-  },
   "sidebar.tutorialSidebar.category.Service Mode": {
     "message": "Режим сервісу",
     "description": "The label for category 'Service Mode' in sidebar 'tutorialSidebar'"

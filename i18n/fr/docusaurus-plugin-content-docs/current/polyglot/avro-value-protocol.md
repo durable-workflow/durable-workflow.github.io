@@ -5,7 +5,7 @@ sidebar_label: Protocole Avro Value
 
 # Protocole Avro Value {#avro-value-protocol}
 
-Durable Workflow 2.0 utilise un unique schéma récursif fixe
+Durable Workflow utilise un unique schéma récursif fixe
 [`durable_workflow.protocol.Value`](/schemas/v2/durable_workflow.protocol.Value.v1.avsc)
 pour toutes les charges utiles Avro. Les entrées et résultats des workflows, les
 valeurs des activités et détails d'échec, les signaux, requêtes de lecture,
@@ -58,7 +58,7 @@ réordonnées ni réutilisées.
   énumérations, dataclass, objets Pydantic et objets métier nécessitent des
   adaptateurs explicites vers un type de valeur canonique.
 
-Avro est le seul codec de charge utile de Durable Workflow 2.0. Les documents
+Avro est le seul codec de charge utile de Durable Workflow. Les documents
 des requêtes et réponses HTTP conservent JSON comme transport, mais chaque
 valeur durable qu'ils contiennent utilise ce schéma fixe et cette trame
 single-object. Une étiquette de codec `json`, un codec inconnu ou un blob

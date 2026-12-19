@@ -1,22 +1,22 @@
 ---
 sidebar_position: 2
-title: Índice de capacidades de 2.0
-description: Índice de canales en modo servicio, versiones mínimas de SDK, contratos de protocolo y capacidades de Durable Workflow 2.0 para Go, PHP, Python, Rust y TypeScript.
+title: Índice de capacidades
+description: Índice de canales en modo servicio, versiones mínimas de SDK, contratos de protocolo y capacidades de Durable Workflow para Go, PHP, Python, Rust y TypeScript.
 tags:
   - capabilities
   - compatibility
   - polyglot
 keywords:
-  - capacidades de Durable Workflow 2.0
+  - capacidades de Durable Workflow
   - SDK Go PHP Python Rust TypeScript
   - SDK de Go v1
   - matriz de funcionalidades del motor de workflows
   - versiones mínimas exactas de funcionalidades
 ---
 
-# Índice de capacidades de Durable Workflow 2.0 {#durable-workflow-20-capability-index}
+# Índice de capacidades {#capability-index}
 
-Este es el índice de capacidades de la línea estable Durable Workflow 2.0.
+Este es el índice de capacidades de Durable Workflow.
 Durable Workflow funciona en modo servicio: un Server autogestionado conserva el
 estado duradero y los workers de cualquier lenguaje admitido se conectan a él
 por HTTP.
@@ -28,14 +28,14 @@ paquetes y a los metadatos de publicación, no a este resumen de capacidades.
 
 | Interfaz | Canal admitido | Función en este índice |
 | --- | --- | --- |
-| Server | 2.0 estable | Runtime nativo autogestionado para los protocolos v2 del plano de control y de workers. |
-| CLI | 2.0 estable | Cliente de operador y diagnóstico con salida legible por máquina. |
-| SDK de Go | v1 estable | Cliente y worker de workflows y actividades `go.durable-workflow.com/sdk` en modo servicio para un Server nativo autogestionado. Requiere Go 1.26 o 1.27. |
-| SDK de PHP | 2.0 estable | Cliente y worker en modo servicio, independiente del framework, con puentes para Laravel y Symfony. |
-| SDK de Python | 2.0 estable | Cliente y worker en modo servicio. |
-| SDK de Rust | 2.0 estable | Cliente y worker en modo servicio. |
-| SDK de TypeScript | 0.1 estable | Cliente `@durable-workflow/sdk` y worker de workflows y actividades en modo servicio. Requiere Node.js 22.18 o posterior, Bun o Deno; el cliente también funciona en Cloudflare Workers y en navegadores. |
-| Waterline | 2.0 estable | Interfaz de operador incorporada en Server desde 3.52.1, desactivada de forma predeterminada. La imagen de servicio `durableworkflow/waterline` está obsoleta y recibe correcciones de seguridad hasta 2027-06-30; consulta la [guía de migración](/docs/waterline-migration/). |
+| Server | Estable (3.x) | Runtime nativo autogestionado para los protocolos v2 del plano de control y de workers. |
+| CLI | Estable (2.x) | Cliente de operador y diagnóstico con salida legible por máquina. |
+| SDK de Go | Estable (v1) | Cliente y worker de workflows y actividades `go.durable-workflow.com/sdk` en modo servicio para un Server nativo autogestionado. Requiere Go 1.26 o 1.27. |
+| SDK de PHP | Estable (3.x) | Cliente y worker en modo servicio, independiente del framework, con puentes para Laravel y Symfony. |
+| SDK de Python | Estable (2.x) | Cliente y worker en modo servicio. |
+| SDK de Rust | Estable (6.x) | Cliente y worker en modo servicio. |
+| SDK de TypeScript | Estable (0.1) | Cliente `@durable-workflow/sdk` y worker de workflows y actividades en modo servicio. Requiere Node.js 22.18 o posterior, Bun o Deno; el cliente también funciona en Cloudflare Workers y en navegadores. |
+| Waterline | Incorporado en Server | Interfaz de operador incorporada en Server desde 3.52.1, desactivada de forma predeterminada. La imagen de servicio `durableworkflow/waterline` está obsoleta y recibe correcciones de seguridad hasta 2027-06-30; consulta la [guía de migración](/docs/waterline-migration/). |
 
 Go, PHP, Python, Rust y TypeScript son los cinco lenguajes estables con SDK
 oficiales en modo servicio. Comparten nombres de tipo estables de cadena, un modelo de comandos e
@@ -90,7 +90,7 @@ los workers de los SDK oficiales ejecutan el código de workflows y actividades.
 La columna de SDK registra las diferencias deliberadamente. Una entrada vacía o
 un SDK limitado no implica paridad.
 
-| Capacidad | Contrato actual de 2.0 y versión mínima oficial | Evidencia explícita de 2.0 |
+| Capacidad | Contrato actual y versión mínima oficial | Evidencia |
 | --- | --- | --- |
 | Workflows | Los workers remotos Go, PHP, Python, Rust y TypeScript permiten escribir workflows deterministas. | [SDK de Go](/docs/polyglot/go/#workflows), [SDK de PHP](/docs/polyglot/php/), [SDK de Python](/docs/polyglot/python/), [SDK de Rust](/docs/polyglot/rust/), [SDK de TypeScript](/docs/polyglot/typescript/) |
 | Actividades y servicios | Los cinco SDK en modo servicio permiten escribir actividades. Los workflows y actividades Go, Rust y TypeScript se ejecutan en servicios de workers oficiales. Python y PHP también ofrecen clientes oficiales de control y servicio. | [Opciones de actividad en los SDK](/docs/polyglot/activity-options/), [Actividades en el SDK de Go](/docs/polyglot/go/#activities), [SDK de PHP](/docs/polyglot/php/), [Actividades en el SDK de TypeScript](/docs/polyglot/typescript/#activities), [Ejecución externa](/docs/polyglot/external-execution/) |
@@ -143,6 +143,6 @@ ejecución externa. Los despliegues deben verificar los códecs anunciados por
 
 ## Alcance de publicación y madurez {#release-and-maturity-boundary}
 
-Los contratos de plataforma de este índice constituyen la interfaz del producto
-estable 2.0. Usa el [evaluador para agentes de IA](/docs/ai-agent-workflow-engine/)
+Los contratos de plataforma de este índice constituyen la interfaz estable del
+producto. Usa el [evaluador para agentes de IA](/docs/ai-agent-workflow-engine/)
 para decidir de forma concisa si se ajusta a tus necesidades.

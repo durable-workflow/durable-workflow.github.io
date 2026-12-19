@@ -1,6 +1,6 @@
 ---
 sidebar_position: 2
-title: Primeiros passos com Durable Workflow 2.0
+title: Primeiros passos
 description: Inicie um Server local do Durable Workflow e conclua seu primeiro workflow com Go, PHP, Python, Rust ou TypeScript.
 tags:
   - quickstart
@@ -12,7 +12,7 @@ tags:
   - TypeScript
 keywords:
   - primeiros passos Durable Workflow
-  - tutorial Durable Workflow 2.0
+  - tutorial Durable Workflow
   - SDK Go
   - SDK PHP independente
   - SDK Python
@@ -25,7 +25,7 @@ import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
 
-# Primeiros passos com Durable Workflow 2.0 {#durable-workflow-20-quickstart}
+# Primeiros passos {#quickstart}
 
 ## Antes de começar {#before-you-begin}
 

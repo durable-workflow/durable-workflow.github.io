@@ -176,7 +176,7 @@ ID・基準は [`static/platform-conformance/principal-attribution-scenarios.jso
 
 `prerelease_readiness_contract` は協調 2.0 リリース候補向けの安定ランタイムカテゴリです。公開成果物と公開ユーザードキュメントだけを使い、Workflow・Waterline 個別の GO / NO-GO を記録します。中核機能、移行、公開 API 安定性、文書正確性、設定の理解しやすさ、相互互換性を検証し、Server、CLI、PHP・Python・Rust SDK、Workflow、Waterline、サンプル、文書を一つの組み合わせとして評価します。現行公開文書から、各版付き 2.0 スタンドアロン経路と別の組み込み Laravel 経路を実行し、10 分以内の観測可能な完了まで、正確なコマンド、出力、版、由来、実時間を記録します。検出だけでは、PHP、Python、Rust、Laravel 各シナリオを `pass`、`fail`、`unsupported`、`not_covered`、`runner_blocked` とするまで不適合です。成果物不足、古い文書、未記載移行手順、導入不能、API 不安定、破壊リスク、チャネル不一致は非合格セルと知見リンクを記録します。ランナーだけの証拠は不適合で、準備完了にできません。
 
-ID・基準は [`static/platform-conformance/prerelease-readiness-scenarios.json`](pathname:///platform-conformance/prerelease-readiness-scenarios.json) にあります。簡潔な [2.0 クイックスタート](/docs/quickstart/)が公開導入経路です。
+ID・基準は [`static/platform-conformance/prerelease-readiness-scenarios.json`](pathname:///platform-conformance/prerelease-readiness-scenarios.json) にあります。簡潔な [クイックスタート](/docs/quickstart/)が公開導入経路です。
 
 ## 合否ルール {#pass--fail-rules}
 

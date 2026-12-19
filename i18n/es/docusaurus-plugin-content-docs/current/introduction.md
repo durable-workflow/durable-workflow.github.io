@@ -16,7 +16,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 # Introducción {#introduction}
 
-Durable Workflow 2.0 guarda el estado y el historial de los workflows fuera de
+Durable Workflow guarda el estado y el historial de los workflows fuera de
 los procesos de corta duración de la aplicación. Así, los workers de Go, PHP,
 Python, Rust y TypeScript pueden reanudar su trabajo con seguridad después de un reinicio. Empieza con la
 [Guía de inicio rápido](/docs/quickstart/) para llevar un workflow a `completed` antes de

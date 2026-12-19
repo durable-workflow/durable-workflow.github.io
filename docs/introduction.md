@@ -17,10 +17,10 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 # Introduction
 
-Durable Workflow 2.0 keeps workflow state and history outside short-lived
+Durable Workflow keeps workflow state and history outside short-lived
 application processes so Go, PHP, Python, Rust, and TypeScript workers can resume safely
 after a restart. If this is your first visit, take the
-[Durable Workflow 2.0 Quickstart](/docs/quickstart/) first: it gets one workflow
+[Quickstart](/docs/quickstart/) first: it gets one workflow
 to `completed` before you enter the reference-heavy
 [Capability Index](/docs/capabilities/).
 

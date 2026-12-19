@@ -2,8 +2,6 @@ import React from 'react';
 import Link from '@docusaurus/Link';
 import Translate from '@docusaurus/Translate';
 import useBaseUrl from '@docusaurus/useBaseUrl';
-import {useLocation} from '@docusaurus/router';
-import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import links from '@site/static/identity/links.json';
 
 const sdkLanguages = [
@@ -15,11 +13,6 @@ const sdkLanguages = [
 ];
 
 export default function Footer() {
-  const {i18n: {currentLocale, defaultLocale}} = useDocusaurusContext();
-  const {pathname} = useLocation();
-  const prefix = currentLocale === defaultLocale ? '/docs/' : `/${currentLocale}/docs/`;
-  const currentDocs = pathname.startsWith(prefix) && !pathname.startsWith(`${prefix}1.x/`);
-  const llmDocs = currentDocs ? '/llms-full-2.0.txt' : '/llms-full.txt';
   return (
     <footer className="dw-footer">
       <div className="container">
@@ -33,7 +26,7 @@ export default function Footer() {
             <h2><Translate id="identity.run">Run</Translate></h2>
             <ul>
               <li><Link to="/docs/polyglot/server/"><Translate id="identity.selfHosted">Self-hosted Server</Translate></Link></li>
-              <li><a href={`https://durable-workflow.com${llmDocs}`}>LLM Docs</a></li>
+              <li><a href="https://durable-workflow.com/llms-full.txt">LLM Docs</a></li>
             </ul>
           </div>
           <div>

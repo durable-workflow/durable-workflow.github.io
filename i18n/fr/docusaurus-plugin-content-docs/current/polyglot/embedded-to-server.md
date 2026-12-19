@@ -33,7 +33,7 @@ conservent le code des workflows et activités.
   data-payload-codec="avro"
   data-authority-manifest="https://durable-workflow.github.io/sdk-neutrality-contract.json"
   data-legacy-v1-import-drain="internal">
-  Durable Workflow 2.0 possède un seul codec public de données utiles : <code data-payload-codec-field="codec">avro</code>.
+  Durable Workflow possède un seul codec public de données utiles : <code data-payload-codec-field="codec">avro</code>.
   JSON sert au transport des documents HTTP. Les lecteurs v1 réservés à PHP
   restent internes au parcours d’import et de drainage et ne peuvent pas être
   sélectionnés pour de nouvelles exécutions v2.

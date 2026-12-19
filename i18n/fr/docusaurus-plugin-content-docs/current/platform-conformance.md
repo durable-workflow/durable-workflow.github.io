@@ -490,7 +490,7 @@ conformes et ne peuvent rendre la préparation de préversion réussie.
 
 Ces identifiants de scénarios de préparation et leurs critères sont publiés à
 [`static/platform-conformance/prerelease-readiness-scenarios.json`](pathname:///platform-conformance/prerelease-readiness-scenarios.json).
-Le [démarrage rapide 2.0](/docs/quickstart/) concis est le parcours public d'intégration.
+Le [démarrage rapide](/docs/quickstart/) concis est le parcours public d'intégration.
 
 ## Règles de réussite et d'échec {#pass--fail-rules}
 

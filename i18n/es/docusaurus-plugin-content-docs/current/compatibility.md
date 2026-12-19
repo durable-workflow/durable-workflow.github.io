@@ -129,7 +129,7 @@ Las filas anteriores registran los requisitos de sus versiones indicadas.
 Las autoridades son el [contrato integrado publicado](https://github.com/durable-workflow/workflow/blob/2.51.1/resources/laravel-embedded-upgrade-contract.json)
 y el `composer.json` de cada versión. La versión integrada actual se verificó
 con Laravel 12/PHP 8.2–8.4 y Laravel 13/PHP 8.3–8.4. Retira PHP 8.1 y Laravel
-10/11. No cambia la [guía histórica de v1 estable](/docs/1.x/installation/)
+10/11. No cambia la [guía histórica de v1 estable](https://github.com/durable-workflow/workflow/tree/1.x)
 ni los [requisitos independientes del SDK PHP](https://php.durable-workflow.com/).
 
 Workflow 2.51.1 y el SDK PHP 3.51.0 elevan los mínimos de Laravel a 12.77.0 y
