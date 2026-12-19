@@ -314,6 +314,8 @@ Esses IDs de cenário de replay e seus critérios de aprovação são publicados
 
 O [catálogo do SDK Go](pathname:///platform-conformance/go-sdk-runtime-scenarios.json) define os cenários estáveis de `go_sdk_runtime_contract` para o SDK Go instalado. Eles cobrem workflows filhos, timers, atualizações, sagas e recuperação de atividades com os SDKs PHP, Python e Rust, envelopes de falha entre pares, cadeias de causas de falha, recuperação de erros de decodificação de payload, o ciclo de vida do worker e replay entre releases, incluindo marcadores de versão após a conclusão e após uma reinicialização a frio do worker. O SDK Go v1.0.0 passou em todos os cenários. Cada cenário aponta para seu runner e para a evidência registrada. A reprodução entre runtimes é acompanhada em [Server #1476](https://github.com/durable-workflow/server/issues/1476).
 
+O [catálogo do SDK TypeScript](pathname:///platform-conformance/typescript-sdk-runtime-scenarios.json) define os cenários estáveis de `typescript_sdk_runtime_contract` para o pacote `@durable-workflow/sdk` instalado a partir do npm. Eles cobrem payloads binários em todas as direções com os SDKs Go, PHP, Python e Rust, envelopes de falha entre pares, recuperação de erros de decodificação de payload, o ciclo de vida do worker e o primeiro conjunto de replay entre releases. O SDK TypeScript 0.1.1 passou em todos os cenários no Native Server 3.68.0. Cada cenário aponta para seu runner e para a evidência registrada, e indica os casos que o TypeScript não suporta.
+
 A categoria `namespace_runtime_contract` é uma categoria estável de cenários
 de runtime. Um resultado deve usar artefatos publicados e cobrir criação,
 atualização, descrição e listagem de namespaces; limpeza de ciclo de vida e

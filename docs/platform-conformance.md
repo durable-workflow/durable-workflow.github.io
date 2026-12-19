@@ -313,6 +313,15 @@ restart. Go v1.0.0 passed every scenario. Each scenario links its runner and
 the recorded evidence. Cross-runtime readers are tracked in
 [Server #1476](https://github.com/durable-workflow/server/issues/1476).
 
+The [TypeScript SDK catalog](pathname:///platform-conformance/typescript-sdk-runtime-scenarios.json)
+defines the stable `typescript_sdk_runtime_contract` scenarios for the
+`@durable-workflow/sdk` package installed from npm. They cover binary payloads
+in every direction with the Go, PHP, Python, and Rust SDKs, pairwise failure
+envelopes, payload decode recovery, the worker lifecycle, and the first
+cross-release replay set. TypeScript 0.1.1 passed every scenario on Native
+Server 3.68.0. Each scenario links its runner and the recorded evidence, and
+names the cases TypeScript does not support.
+
 The `namespace_runtime_contract` category is a stable runtime scenario
 category. A result for it must use published artifacts, cover namespace
 create/update/describe/list, lifecycle cleanup and recreate, workflow
