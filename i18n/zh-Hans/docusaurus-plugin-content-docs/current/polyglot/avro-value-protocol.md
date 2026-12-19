@@ -19,6 +19,8 @@ C3 01 || 8-byte little-endian CRC-64-AVRO fingerprint || Avro datum
 
 schema v1 的指纹为 `e2a33dff55802237`。SDK 内置各个受支持指纹对应的不可变 schema，根据帧选择写入方 schema，并与当前读取方 schema 进行解析匹配。未知指纹或不兼容的新分支会以 `unsupported_payload_schema` 失败；解码器不会猜测，也不会回退到 JSON。
 
+一个帧只包含一个数据。`blob` 是带填充、不含空白字符的规范 base64，帧在数据结束处结束。解码器会以 `invalid_payload_framing` 拒绝多余的字节、被截断的数据以及任何其他 base64 写法，且绝不返回已读取的部分。否则，例如长度前缀过短的字符串会被无错误地解码成更短的字符串。
+
 未来新增的值种类将作为具有唯一名称的记录分支追加到联合类型。已发布的分支永不重新排序或复用。
 
 ## 值策略 {#value-policy}

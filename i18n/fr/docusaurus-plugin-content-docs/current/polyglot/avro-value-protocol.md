@@ -33,6 +33,14 @@ inconnue ou une nouvelle branche incompatible entraîne
 `unsupported_payload_schema`. Les décodeurs ne font aucune supposition et ne
 se rabattent pas sur JSON.
 
+Une trame contient exactement une donnée. Le `blob` est en base64 canonique,
+avec remplissage et sans espaces, et la trame se termine là où la donnée se
+termine. Les décodeurs refusent les octets restants, une donnée tronquée et
+toute autre écriture base64 avec `invalid_payload_framing`, et ne renvoient
+jamais la partie qu'ils ont pu lire. Sans cela, une chaîne écrite avec un
+préfixe de longueur trop court, par exemple, serait décodée en une chaîne plus
+courte, sans erreur.
+
 Les futurs types de valeur seront de nouvelles branches d'enregistrement aux
 noms uniques, ajoutées à la fin de l'union. Les branches publiées ne sont jamais
 réordonnées ni réutilisées.

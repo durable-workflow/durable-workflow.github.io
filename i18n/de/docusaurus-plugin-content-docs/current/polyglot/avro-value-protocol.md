@@ -31,6 +31,13 @@ dem Rahmen und gleichen es mit dem aktuellen Reader ab. Ein unbekannter
 Fingerabdruck oder ein inkompatibler neuer Zweig schlägt mit
 `unsupported_payload_schema` fehl. Decoder raten nicht und fallen nicht auf JSON zurück.
 
+Ein Rahmen enthält genau ein Datum. Der `blob` ist kanonisches Base64 mit
+Padding und ohne Leerraum, und der Rahmen endet dort, wo das Datum endet.
+Decoder lehnen übrig gebliebene Bytes, ein abgeschnittenes Datum und jede andere
+Base64-Schreibweise mit `invalid_payload_framing` ab und geben nie den Teil
+zurück, den sie lesen konnten. Sonst würde zum Beispiel ein String mit zu kurzem
+Längenpräfix ohne Fehler als kürzerer String dekodiert.
+
 Künftige Wertarten werden als neue, eindeutig benannte Record-Zweige an die Union
 angehängt. Veröffentlichte Zweige werden niemals umgeordnet oder wiederverwendet.
 
