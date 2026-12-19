@@ -5,7 +5,7 @@ import styles from './styles.module.css';
 const FeatureList = [
   {
     id: 'languages',
-    title: <Translate id="homepage.features.languages.title">Build in Go, PHP, Python, or Rust</Translate>,
+    title: <Translate id="homepage.features.languages.title">Build in Go, PHP, Python, Rust, or TypeScript</Translate>,
     description: (
       <Translate id="homepage.features.languages.description">
         Author clients, workflows, and activities with first-party SDKs that
