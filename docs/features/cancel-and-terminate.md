@@ -22,8 +22,8 @@ In the current embedded API, both commands close the run immediately. **Cancel**
 records a `cancelled` outcome; **terminate** records a `terminated` outcome.
 Neither command schedules cleanup inside the closed workflow. Embedded Laravel
 also provides `requestCancellation()` for bounded cooperative cleanup.
-Server and the PHP, Python and Rust SDKs support the separate cooperative
-request with workers that explicitly enable it. See
+Server and the PHP, Python, Rust and TypeScript SDKs support the separate
+cooperative request with workers that enable it. See
 [Cooperative Cancellation](/docs/polyglot/cancellation) for the capability,
 deadline, cleanup and recovery contract.
 

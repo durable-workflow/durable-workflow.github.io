@@ -18,7 +18,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 # Introduction
 
 Durable Workflow 2.0 keeps workflow state and history outside short-lived
-application processes so Go, PHP, Python, and Rust workers can resume safely
+application processes so Go, PHP, Python, Rust, and TypeScript workers can resume safely
 after a restart. If this is your first visit, take the
 [Durable Workflow 2.0 Quickstart](/docs/quickstart/) first: it gets one workflow
 to `completed` before you enter the reference-heavy
@@ -47,6 +47,9 @@ namespace model, and language-neutral payload envelope.
   stable release manifest as the Server quickstart.
 - **[Rust SDK](/docs/polyglot/rust/):** author deterministic workflows and
   activities and run native worker services.
+- **[TypeScript SDK](/docs/polyglot/typescript/):** author workflows as
+  replayed `async` functions and run workers on Node.js, Bun, or Deno. The
+  client also runs on Cloudflare Workers and in browsers.
 
 All first-party SDKs implement the same public service boundary.
 The [Client and Worker Capabilities](/docs/polyglot/cli-python-parity/)
@@ -56,7 +59,7 @@ explicit.
 ## Your first completed workflow
 
 The [Quickstart](/docs/quickstart/) states the goal, prerequisites, time, and
-expected outcome up front. It keeps Go, PHP, Python, and Rust equally available
+expected outcome up front. It keeps Go, PHP, Python, Rust, and TypeScript equally available
 while showing one runnable language path at a time.
 
 ## How Durable Workflow fits together
@@ -66,7 +69,7 @@ A Durable Workflow deployment has three parts:
 - **The runtime** owns durable state, command and history recording, task
   matching, timers, schedules, namespaces, and authenticated protocols.
 - **Application workers** run workflow and activity code through the
-  [Go](/docs/polyglot/go/), PHP, Python, or Rust SDK. They can deploy
+  [Go](/docs/polyglot/go/), PHP, Python, Rust, or TypeScript SDK. They can deploy
   with an application or as independent services and scale separately from
   the runtime.
 - **Clients and operational tools** start, inspect, and command the same
@@ -89,8 +92,9 @@ discovery before depending on a specific SDK surface.
 ## Learn from the matching examples
 
 Use the [Quickstart](/docs/quickstart/) and the [Go](/docs/polyglot/go/),
-[PHP](/docs/polyglot/php/), [Python](/docs/polyglot/python/), or
-[Rust](/docs/polyglot/rust/) SDK guide to run end-to-end examples.
+[PHP](/docs/polyglot/php/), [Python](/docs/polyglot/python/),
+[Rust](/docs/polyglot/rust/), or [TypeScript](/docs/polyglot/typescript/) SDK
+guide to run end-to-end examples.
 
 ## Agent-operable by contract
 

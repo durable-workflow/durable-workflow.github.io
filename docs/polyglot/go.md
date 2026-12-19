@@ -65,7 +65,7 @@ modules have their own versions:
 | `go.durable-workflow.com/sdk/integrations/laravel` | `v0.13.0` | The [Laravel Go integration](#laravel-go). |
 
 Payloads use the shared Avro `Value` format, so a Go worker exchanges inputs
-and results with PHP, Python and Rust workers. Structs encode as maps keyed by
+and results with PHP, Python, Rust and TypeScript workers. Structs encode as maps keyed by
 their `json` struct tags, with the same field rules as `encoding/json`.
 `avro.Marshal`, `avro.Unmarshal` and `avro.ValueOf` expose the same mapping.
 

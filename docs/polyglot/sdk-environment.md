@@ -1,12 +1,13 @@
 ---
 sidebar_position: 5
 title: SDK environment variables
-description: The environment variable names that the Go, PHP, Python and Rust SDKs and their framework integrations read for the Server URL, credentials, namespace and task queue.
+description: The environment variable names that the Go, PHP, Python, Rust and TypeScript SDKs and their framework integrations read for the Server URL, credentials, namespace and task queue.
 tags:
   - Go
   - PHP
   - Python
   - Rust
+  - TypeScript
   - config
   - reference
 keywords:
@@ -55,6 +56,7 @@ SDKs add the `/api` path themselves.
 | PHP | The [Laravel bridge](./php.md#laravel-and-symfony-bridges) through its published `config/durable-workflow.php`. A framework-neutral `Client` reads no environment. | PHP SDK 3.51.0 |
 | Python | [`Client.from_env()`](./python.md#running-against-a-shared-server) and `EnvironmentConfig.from_env()`. Constructing `Client(...)` directly reads no environment. | Python SDK 2.44.0 |
 | Rust | The [`durable-workflow-laravel` integration](./rust-coming-from-laravel-workflows.md). The core SDK reads no environment: pass the values to `Client::builder`. | `durable-workflow-laravel` 0.7.0 |
+| TypeScript | None. Pass the values to `Client` and `Worker`, reading these names from `process.env` or your runtime's equivalent if you want them. | Not applicable |
 
 A PHP Laravel application whose `config/durable-workflow.php` was published by
 an earlier SDK release keeps reading the names it was published with.

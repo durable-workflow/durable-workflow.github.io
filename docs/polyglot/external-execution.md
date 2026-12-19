@@ -31,7 +31,7 @@ refuses to start with an external executor configuration
 (`DW_EXTERNAL_EXECUTOR_CONFIG_PATH` or `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`).
 
 On native, run activity work outside a workflow runtime with an ordinary
-activity worker in the Go, PHP, Python or Rust SDK. From release 3.68.0, the
+activity worker in the Go, PHP, Python, Rust or TypeScript SDK. From release 3.68.0, the
 native Server also sends the external task input envelope to
 [service-call invocable carriers](./invocable-carrier.md#service-call-invocable-carriers)
 and reads back their result envelope. The webhook

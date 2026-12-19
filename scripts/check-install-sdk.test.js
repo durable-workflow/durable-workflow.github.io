@@ -18,6 +18,7 @@ const constraints = [
   ['waterline', /'durable-workflow\/waterline:\^(\d+)(?:\.\d+)*'/],
   ['sdk-python', /'durable-workflow>=(\d+)(?:\.\d+)*,<\d+'/],
   ['sdk-rust', /'durable-workflow@(\d+)(?:\.\d+)*'/],
+  ['sdk-typescript', /'@durable-workflow\/sdk@\^(\d+)(?:\.\d+)*'/],
 ];
 
 for (const [artifact, pattern] of constraints) {
@@ -33,4 +34,14 @@ test('the python upper bound is the next major', () => {
   const match = /'durable-workflow>=(\d+),<(\d+)'/.exec(script);
   assert.ok(match);
   assert.equal(Number.parseInt(match[2], 10), Number.parseInt(match[1], 10) + 1);
+});
+
+test('the typescript range stays on the stable 0.x minor line', () => {
+  const match = /'@durable-workflow\/sdk@\^(\d+)\.(\d+)'/.exec(script);
+  assert.ok(match, 'install-sdk.sh installs @durable-workflow/sdk with a ^major.minor range');
+  const [stableMajor, stableMinor] = String(artifacts['sdk-typescript']).split('.').map(Number);
+  assert.equal(Number(match[1]), stableMajor);
+  if (stableMajor === 0) {
+    assert.equal(Number(match[2]), stableMinor, 'a ^0.minor range must name the stable 0.x minor');
+  }
 });

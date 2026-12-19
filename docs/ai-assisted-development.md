@@ -17,7 +17,7 @@ keywords:
 A coding agent works best against Durable Workflow when it talks to a
 [Durable Workflow Server](/docs/polyglot/server/) through documented,
 machine-readable surfaces: the Server's HTTP API, `dw` CLI JSON output, the Go,
-PHP, Python, and Rust SDKs, and Waterline. Nothing here needs an agent-specific
+PHP, Python, Rust, and TypeScript SDKs, and Waterline. Nothing here needs an agent-specific
 plugin or server. An agent that can run a shell command or make an HTTP request
 can use all of it.
 
@@ -68,7 +68,7 @@ Agents should prefer these over screenshots or prose:
 - **`dw` CLI.** Every command takes `--output=json` and returns
   [stable exit codes](/docs/polyglot/cli#exit-codes). The
   [CLI reference](/docs/polyglot/cli-reference/) lists them.
-- **SDK clients.** The Go, PHP, Python, and Rust SDKs share the control-plane
+- **SDK clients.** The Go, PHP, Python, Rust, and TypeScript SDKs share the control-plane
   and worker contracts. [Client and Worker Capabilities](/docs/polyglot/cli-python-parity/)
   shows where their roles differ.
 - **Waterline.** The Server can serve Waterline, the operator UI. Its

@@ -515,7 +515,7 @@ deployment is the last step, never the cut-over mechanism.
 
 ## Workers in other languages {#other-languages}
 
-Once a workflow family runs on the Server, workers in Go, Python or Rust can
+Once a workflow family runs on the Server, workers in Go, Python, Rust or TypeScript can
 serve the same namespace, task queue and type keys as your Laravel workers.
 Keep activity inputs and outputs language-neutral: arrays, objects, strings,
 numbers, booleans and nulls. Laravel for Go and Laravel for Rust applications

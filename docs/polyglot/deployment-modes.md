@@ -31,7 +31,7 @@ shipped PHP SDK bridge and its Laravel test fake.
 
 | Runtime choice | Who operates durable state | What your team runs | Start here |
 | --- | --- | --- | --- |
-| Self-hosted Server | Your team deploys, secures, scales, backs up, and upgrades the Server and its persistence. | Server plus application clients and Go, PHP, Python, or Rust workers. If wanted, turn on the Server's built-in Waterline UI. | [Self-hosted Server](/docs/polyglot/server/) |
+| Self-hosted Server | Your team deploys, secures, scales, backs up, and upgrades the Server and its persistence. | Server plus application clients and Go, PHP, Python, Rust, or TypeScript workers. If wanted, turn on the Server's built-in Waterline UI. | [Self-hosted Server](/docs/polyglot/server/) |
 
 Both choices use the same client and worker model. The difference is runtime
 operations and credentials, not workflow authoring.
