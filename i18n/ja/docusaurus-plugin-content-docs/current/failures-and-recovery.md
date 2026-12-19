@@ -84,7 +84,7 @@ class MyNonRetryableActivity extends Activity
 }
 ```
 
-サービスモードの PHP、Python、Rust ワーカーについては、[SDK 間で失敗を分類する](./polyglot/activity-options.md#portable-activity-failures)を参照してください。
+サービスモードの Go、PHP、Python、Rust、TypeScript ワーカーについては、[SDK 間で失敗を分類する](./polyglot/activity-options.md#portable-activity-failures)を参照してください。
 
 ## 復旧手順 {#recovery-process}
 

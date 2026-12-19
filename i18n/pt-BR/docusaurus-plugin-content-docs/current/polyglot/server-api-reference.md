@@ -502,9 +502,10 @@ Os clientes oficiais escolhem ou geram uma chave antes do envio, para que a chav
 | PHP SDK 3.17.0+ | O argumento `requestId` de `Client::signalWorkflow()`, `updateWorkflow()` e `updateWorkflowReceipt()`, ou de `signal()` e `update()` do handle. Caso contrário, uma chave `sdk-php-signal-…` ou `sdk-php-update-…` por chamada. | `SignalFailed` ou `UpdateFailed`: `isRequestIdConflict()` com `conflict()` e `retainedCommandId()`; `isRequestIdAmbiguous()` a partir do PHP SDK 3.21.0 |
 | Python SDK 2.19.1+ | `request_id=` em `Client.signal_workflow()`, `update_workflow()`, `handle.signal()` e `handle.update()`. Caso contrário, uma chave `sdk-python-signal-…` ou `sdk-python-update-…` por chamada. | `SignalFailed` ou `UpdateFailed` com `reason` `request_id_conflict` ou `request_id_ambiguous`, além de `request_id` e `details` |
 | Rust SDK 4.20.0+ | `Client::signal_workflow_with_request_id()`, `update_workflow()`, `update_workflow_receipt()` e os métodos correspondentes de `WorkflowHandle`. `Client::generate_signal_request_id()` e `generate_update_request_id()` retornam uma chave antecipadamente. | `Error::request_id_conflict()` e `Error::request_id_ambiguous()` |
+| SDK TypeScript 0.1.1+ | `requestId` nas opções de `handle.update()` e `client.signalWithStart()`. Caso contrário, uma chave `sdk-typescript-…` por chamada. `handle.signal()` não envia nenhuma. | `ServerError` com `reason` `request_id_conflict` ou `request_id_ambiguous` |
 | CLI 2.11.0+ | `--request-id` em `workflow:signal` e `workflow:update`. Caso contrário, uma chave `cli-signal-…` ou `cli-update-…` por invocação. | Código de saída `9` para `request_id_conflict` e `10` para `request_id_ambiguous` |
 
-Go, PHP, Rust e a CLI enviam cada sinal ou atualização uma única vez e nunca os reenviam por conta própria. A política de repetição de transporte do Python reenvia a mesma chave. Uma chave gerada existe apenas para aquela chamada, então salve sua própria chave quando uma repetição precisar sobreviver a uma reinicialização do processo. Repita com a mesma chave e a mesma entrada:
+Go, PHP, Rust, TypeScript e a CLI enviam cada sinal ou atualização uma única vez e nunca os reenviam por conta própria. A política de repetição de transporte do Python reenvia a mesma chave. Uma chave gerada existe apenas para aquela chamada, então salve sua própria chave quando uma repetição precisar sobreviver a uma reinicialização do processo. Repita com a mesma chave e a mesma entrada:
 
 ```php
 use DurableWorkflow\Exception\SignalFailed;
@@ -725,6 +726,7 @@ O Server controla a retenção. Não há rota de exclusão para clientes. Uma re
 | SDK PHP | Envio e busca automáticos descobertos com referências opacas. | Server. |
 | SDK Python | Envio e busca automáticos descobertos com referências opacas. | Server. |
 | SDK Rust | Envio e busca automáticos descobertos com referências opacas. | Server. |
+| SDK TypeScript | Busca automática em runtime com referências verificadas; envio quando o descarregamento `externalPayloads` está ativado. | Server. |
 | HTTP direto | Envio e busca explícitos do runtime e referência retornada em um campo de payload suportado. | Server. |
 
 Todos os SDKs exigem transporte do runtime compatível e disponível. Helpers de provedor servem para integrações embutidas ou diretas com armazenamento da aplicação.

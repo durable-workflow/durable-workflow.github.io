@@ -65,7 +65,7 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 | `go.durable-workflow.com/sdk/integrations/laravel` | `v0.13.0` | [Інтеграція з Laravel Go](#laravel-go). |
 
 Payload використовують спільний формат Avro `Value`, тому Go worker
-обмінюється вхідними даними й результатами з workers на PHP, Python і Rust.
+обмінюється вхідними даними й результатами з workers на PHP, Python, Rust і TypeScript.
 Структури кодуються як мапи з ключами за їхніми тегами структур `json`,
 за тими самими правилами полів, що й `encoding/json`. `avro.Marshal`,
 `avro.Unmarshal` і `avro.ValueOf` надають те саме відображення.

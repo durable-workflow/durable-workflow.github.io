@@ -31,7 +31,7 @@ Durable Workflow v2 визначає зовнішнє виконання пуб�
 (`DW_EXTERNAL_EXECUTOR_CONFIG_PATH` або `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`).
 
 На нативному Server виконуйте роботу activity поза runtime workflow звичайним
-activity worker у Go, PHP, Python або Rust SDK. Починаючи з релізу 3.68.0,
+activity worker у Go, PHP, Python, Rust або TypeScript SDK. Починаючи з релізу 3.68.0,
 нативний Server також надсилає конверт входу зовнішнього завдання
 [invocable carriers для сервісних викликів](./invocable-carrier.md#service-call-invocable-carriers)
 і зчитує їхній конверт результату. Webhook

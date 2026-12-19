@@ -516,7 +516,7 @@ Um processo do Server nativo 3.x abre no máximo quatro conexões de banco, e um
 | --- | --- |
 | Réplicas do Server | Quatro sessões por réplica em execução, antiga e nova, durante a maior sobreposição planejada. |
 | Ferramentas de esquema e operação | `schema-bootstrap`, `schema-upgrade`, takeover, backups, monitoramento e clientes SQL interativos que possam coincidir com a implantação. Conte separadamente comandos concorrentes deliberados. |
-| Clientes e workers do SDK | Normalmente nenhuma sessão direta com o banco do Server, porque os SDKs de Go, PHP, Python e Rust em modo de serviço usam HTTP. Adicione conexões apenas se o seu código de atividade ou outro código da aplicação realmente se conectar a esse banco. |
+| Clientes e workers do SDK | Normalmente nenhuma sessão direta com o banco do Server, porque os SDKs de Go, PHP, Python, Rust e TypeScript em modo de serviço usam HTTP. Adicione conexões apenas se o seu código de atividade ou outro código da aplicação realmente se conectar a esse banco. |
 
 ### Exemplo conservador de atualização gradual {#a-conservative-rolling-upgrade-example}
 
@@ -580,7 +580,7 @@ O histórico publicado inclui uma exceção: o chart 0.2.2 atravessou uma versã
 
 ## Executar workers dos SDKs no Kubernetes {#sdk-workers-on-kubernetes}
 
-Implante os workers da sua aplicação separadamente do Server. Construa uma imagem com seus handlers registrados de Go, PHP, Python ou Rust e as dependências do SDK travadas. Use um entrypoint em forma exec para que o processo do worker receba `SIGTERM`. Substitua a imagem abaixo pelo digest imutável desse build.
+Implante os workers da sua aplicação separadamente do Server. Construa uma imagem com seus handlers registrados de Go, PHP, Python, Rust ou TypeScript e as dependências do SDK travadas. Use um entrypoint em forma exec para que o processo do worker receba `SIGTERM`. Substitua a imagem abaixo pelo digest imutável desse build.
 
 Para workers no mesmo cluster, use o nome, o namespace e a porta reais do Service do Server. A release Helm do comando de instalação acima, `durable-workflow` no namespace `durable-workflow`, serve `http://durable-workflow-server.durable-workflow.svc.cluster.local:8080`; outro nome de release muda o nome do Service. Workers fora do cluster precisam da URL HTTPS acessível do ingress ou do balanceador, com verificação normal de certificados. Mantenha os orçamentos de long poll e de transporte alinhados com [as orientações de timeout](#worker-long-poll-timeout-budgets).
 
@@ -674,6 +674,7 @@ A consulta usa um destino de coleta saudável para o namespace e retorna zero qu
 | PHP | Use o loop gerenciado `Worker::run()` com `pcntl` instalado. Seu handler de sinais solicita a parada; a tarefa síncrona ativa chega a um ponto de parada antes da limpeza e remoção do registro gerenciadas. Um loop próprio em torno de `tick()` não fornece esse ciclo de vida. Veja o [encerramento gracioso do PHP](https://php.durable-workflow.com/operate/graceful-shutdown/). |
 | Python | Conecte `SIGTERM` ao encerramento do mesmo Worker e aguarde tanto `Worker.stop()` quanto sua tarefa de execução. Defina `shutdown_timeout` explicitamente. O trabalho aceito compartilha esse prazo de drenagem. Cancelar um await não força a parada de uma thread síncrona ativa; uma parada não confirmada continua sendo um erro. Use o [exemplo de processos separados e sinais](https://python.durable-workflow.com/guides/separate-workers/) e o [contrato do ciclo de vida](https://python.durable-workflow.com/reference/worker/). |
 | Rust | Passe a `Worker::run_until(...)` um future que resolva com Unix `SIGTERM` e aguarde seu resultado. Um future que trate apenas Ctrl-C não processa o sinal de término do Pod. Os handlers assíncronos devem ceder o controle; limite o trabalho bloqueante separadamente. Veja [Worker::run_until](https://rust.durable-workflow.com/durable_workflow/struct.Worker.html#method.run_until). |
+| TypeScript | Passe a `worker.run({ signal })` um `AbortSignal` que seja abortado com `SIGTERM` e aguarde sua conclusão. O worker para de fazer poll, dá às atividades em execução `activityShutdownGraceMs` (10 segundos por padrão) antes que seu `ctx.signal` seja abortado com `worker_shutdown`, e cancela o registro. Veja [Worker do SDK TypeScript](/docs/polyglot/typescript/#worker). |
 
 Reserve em `terminationGracePeriodSeconds` tempo suficiente para o poll, o encerramento das tarefas aceitas e a limpeza de HTTP, sessões e registro do SDK instalado. Confira os 75 segundos do exemplo contra os limites reais da aplicação. O Kubernetes inclui qualquer hook `preStop` nesse mesmo período de tolerância e força a parada dos processos restantes após seu término. Um hook que apenas dorme não solicita drenagem ao SDK nem estende seu prazo. Veja o [fluxo de término de Pods do Kubernetes](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination-flow).
 

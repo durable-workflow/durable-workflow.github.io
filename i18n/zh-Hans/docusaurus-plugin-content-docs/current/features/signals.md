@@ -108,7 +108,7 @@ $result = WorkflowStub::make(OrderApprovalWorkflow::class, 'order-123')
 $result->startOutcome(); // "started_new" or "returned_existing_active"
 ```
 
-当前运行已关闭时，嵌入式 signal-with-start 会在其之后启动新运行，已关闭的运行保留其结果。服务模式客户端使用 Server 的 signal-with-start，它需要原生 Server 3.15.0 或更高版本，并且除非调用方要求新运行，否则会拒绝已关闭的运行。PHP、Python 和 Rust SDK 的调用方式见 [signal-with-start](/docs/polyglot/workflow-signals#signal-with-start)。
+当前运行已关闭时，嵌入式 signal-with-start 会在其之后启动新运行，已关闭的运行保留其结果。服务模式客户端使用 Server 的 signal-with-start，它需要原生 Server 3.15.0 或更高版本，并且除非调用方要求新运行，否则会拒绝已关闭的运行。Go、PHP、Python、Rust 和 TypeScript SDK 的调用方式见 [signal-with-start](/docs/polyglot/workflow-signals#signal-with-start)。
 
 ## 向另一个工作流发送信号 {#signal-another-workflow}
 
@@ -244,7 +244,7 @@ if ($result->requestIdConflict()) {
 
 升级之前，先应用 Workflow 的 `intent_digest` 迁移，然后排空并同时升级所有嵌入式数据库写入方。旧版本不比较意图：在那些版本中，重复的信号键会记录第二个信号。
 
-服务模式客户端将该键作为请求体中的 `request_id` 发送。原生 Server 3.9.2 及更高版本应用相同的规则，并针对部分旧版键增加 `request_id_ambiguous` 拒绝。HTTP 契约以及 Go、PHP、Python、Rust 和 CLI 调用方式见[信号与更新命令键](/docs/polyglot/server-api-reference#command-keys)。
+服务模式客户端将该键作为请求体中的 `request_id` 发送。原生 Server 3.9.2 及更高版本应用相同的规则，并针对部分旧版键增加 `request_id_ambiguous` 拒绝。HTTP 契约以及 Go、PHP、Python、Rust、TypeScript 和 CLI 调用方式见[信号与更新命令键](/docs/polyglot/server-api-reference#command-keys)。
 
 命令键只保证信号被接收一次，并不能让该信号触发的活动恰好执行一次。保留更新检查和应用自行管理的对账见[不确定命令的恢复](./updates.md#recover-after-an-uncertain-response)。
 

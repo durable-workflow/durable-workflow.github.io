@@ -93,7 +93,7 @@ Workflow-Code in Go, PHP, Python oder Rust aufrufen, steht unter
 ### Ein Aktivitäts-Worker, der Ihren HTTP-Dienst aufruft {#activity-worker-that-calls-your-http-service}
 
 Soll die Arbeit ein Aktivitätsschritt im Workflow bleiben, betreiben Sie einen
-gewöhnlichen Aktivitäts-Worker mit dem Go-, PHP-, Python- oder Rust-SDK.
+gewöhnlichen Aktivitäts-Worker mit dem Go-, PHP-, Python-, Rust- oder TypeScript-SDK.
 Registrieren Sie eine Aktivität, deren Code Ihren HTTP-Dienst aufruft, und
 betreiben Sie den Worker auf der Task-Queue, auf der der Workflow die Aktivität
 plant. Der Worker pollt den Server wie jeder andere Worker, die eigene

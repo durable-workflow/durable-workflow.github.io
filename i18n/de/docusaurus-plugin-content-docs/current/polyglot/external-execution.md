@@ -32,8 +32,8 @@ verweigert den Start mit einer Konfiguration des externen Executors
 (`DW_EXTERNAL_EXECUTOR_CONFIG_PATH` oder `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`).
 
 Auf dem nativen Server führen Sie Aktivitätsarbeit außerhalb einer
-Workflow-Runtime mit einem gewöhnlichen Aktivitäts-Worker im Go-, PHP-, Python-
-oder Rust-SDK aus. Ab Release 3.68.0 sendet der native Server die externe
+Workflow-Runtime mit einem gewöhnlichen Aktivitäts-Worker im Go-, PHP-, Python-,
+Rust- oder TypeScript-SDK aus. Ab Release 3.68.0 sendet der native Server die externe
 Task-Eingabe-Envelope außerdem an
 [aufrufbare Transportadapter für Service-Aufrufe](./invocable-carrier.md#service-call-invocable-carriers)
 und liest deren Ergebnis-Envelope zurück. Der Webhook-[Brückenadapter](#bridge-adapters)

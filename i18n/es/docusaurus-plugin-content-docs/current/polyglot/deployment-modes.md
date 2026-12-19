@@ -32,7 +32,7 @@ Laravel.
 
 | Entorno | Quién opera el estado duradero | Qué ejecuta tu equipo | Primer paso |
 | --- | --- | --- | --- |
-| Server autogestionado | Tu equipo despliega, protege, escala, respalda y actualiza Server y su persistencia. | Server, clientes de aplicación y workers de Go, PHP, Python o Rust. Si quieres, activa la interfaz Waterline incorporada en Server. | [Server autogestionado](/docs/polyglot/server/) |
+| Server autogestionado | Tu equipo despliega, protege, escala, respalda y actualiza Server y su persistencia. | Server, clientes de aplicación y workers de Go, PHP, Python, Rust o TypeScript. Si quieres, activa la interfaz Waterline incorporada en Server. | [Server autogestionado](/docs/polyglot/server/) |
 
 Ambos usan el mismo modelo de clientes y workers. Cambian la operación del
 entorno y las credenciales, no la autoría de workflows.

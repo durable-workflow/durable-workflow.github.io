@@ -30,7 +30,7 @@ integração publicada do SDK PHP e seu fake de testes para Laravel.
 
 | Runtime | Quem opera o estado durável | O que sua equipe executa | Comece aqui |
 | --- | --- | --- | --- |
-| Server sob sua administração | Sua equipe implanta, protege, escala, faz backup e atualiza o Server e sua persistência. | Server, clientes da aplicação e workers Go, PHP, Python ou Rust. Se quiser, ative a interface Waterline integrada ao Server. | [Server sob sua administração](/docs/polyglot/server/) |
+| Server sob sua administração | Sua equipe implanta, protege, escala, faz backup e atualiza o Server e sua persistência. | Server, clientes da aplicação e workers Go, PHP, Python, Rust ou TypeScript. Se quiser, ative a interface Waterline integrada ao Server. | [Server sob sua administração](/docs/polyglot/server/) |
 
 As duas opções usam o mesmo modelo de cliente e worker. A diferença está na
 operação do runtime e nas credenciais, não no código dos workflows.

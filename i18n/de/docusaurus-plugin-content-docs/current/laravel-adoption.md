@@ -533,8 +533,8 @@ zuletzt stillgelegt; dies ist nie der Umstellungsmechanismus.
 
 ## Worker in anderen Sprachen {#other-languages}
 
-Sobald eine Workflow-Familie auf dem Server läuft, können Worker in Go, Python
-oder Rust denselben Namespace, dieselbe Aufgabenwarteschlange und dieselben
+Sobald eine Workflow-Familie auf dem Server läuft, können Worker in Go, Python,
+Rust oder TypeScript denselben Namespace, dieselbe Aufgabenwarteschlange und dieselben
 Typenschlüssel bedienen wie Ihre Laravel-Worker. Halten Sie Aktivitätseingaben
 und -ausgaben sprachneutral: Arrays, Objekte, Zeichenketten, Zahlen, boolesche
 Werte und null. Laravel-für-Go- und Laravel-für-Rust-Anwendungen haben eigene

@@ -61,7 +61,7 @@ keywords:
 
 ### HTTP サービスを呼び出すアクティビティ Worker {#activity-worker-that-calls-your-http-service}
 
-処理をワークフロー内のアクティビティのステップとして残すには、Go、PHP、Python、Rust の SDK で通常のアクティビティ Worker を実行します。HTTP サービスを呼び出すコードを持つアクティビティを登録し、ワークフローがそのアクティビティをスケジュールするタスクキューで Worker を実行します。Worker はほかの Worker と同じように Server をポーリングし、アクティビティ自体の再試行ポリシーとタイムアウトが適用され、サービスの認証情報は Worker 側に留まります。[SDK 間のアクティビティオプション](./activity-options.md)を参照してください。
+処理をワークフロー内のアクティビティのステップとして残すには、Go、PHP、Python、Rust、TypeScript の SDK で通常のアクティビティ Worker を実行します。HTTP サービスを呼び出すコードを持つアクティビティを登録し、ワークフローがそのアクティビティをスケジュールするタスクキューで Worker を実行します。Worker はほかの Worker と同じように Server をポーリングし、アクティビティ自体の再試行ポリシーとタイムアウトが適用され、サービスの認証情報は Worker 側に留まります。[SDK 間のアクティビティオプション](./activity-options.md)を参照してください。
 
 ### PHP Server 2.x のマッピングを移行する {#moving-a-php-server-2x-mapping}
 

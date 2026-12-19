@@ -23,7 +23,7 @@ Durable Workflow 以服务模式运行：应用和 Worker 通过 SDK 连接到[�
 
 | 运行时选择 | 谁运维持久状态 | 团队需要运行什么 | 从这里开始 |
 | --- | --- | --- | --- |
-| 自托管 Server | 团队自行部署、保护、扩容、备份和升级 Server 及其持久存储。 | Server、应用客户端，以及 Go、PHP、Python 或 Rust Worker。需要时，启用 Server 内置的 Waterline UI。 | [自托管 Server](/docs/polyglot/server/) |
+| 自托管 Server | 团队自行部署、保护、扩容、备份和升级 Server 及其持久存储。 | Server、应用客户端，以及 Go、PHP、Python、Rust 或 TypeScript Worker。需要时，启用 Server 内置的 Waterline UI。 | [自托管 Server](/docs/polyglot/server/) |
 
 两种选择使用相同的客户端与 Worker 模型，区别在于运行时运维和凭据。
 

@@ -90,7 +90,7 @@ Server надсилає carrier `POST` з оболонкою `external-task-inpu
 ### Activity worker, який викликає ваш HTTP-сервіс {#activity-worker-that-calls-your-http-service}
 
 Щоб робота залишалася кроком activity у workflow, запустіть звичайний activity
-worker на Go, PHP, Python або Rust SDK. Зареєструйте activity, код якої
+worker на Go, PHP, Python, Rust або TypeScript SDK. Зареєструйте activity, код якої
 викликає ваш HTTP-сервіс, і запустіть worker на черзі завдань, у яку workflow
 планує цю activity. Worker опитує Server, як і будь-який інший worker,
 діють власні retry policy і тайм-аути activity, а облікові дані сервісу

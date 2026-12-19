@@ -59,7 +59,7 @@ dw task-queue:list --output=json
 - 使用信号、更新、查询、定时器和消息流，而不是临时表或队列任务
 - 来自人或 AI 的重复输入通过信号或更新处理，持久输出通过 [Workflow Streams](./polyglot/workflow-streams.md) 处理
 
-这个边界比语言更重要。Go、PHP、Python 和 Rust SDK、`dw` 以及外部 Worker 描述的都是同一组控制平面操作。
+这个边界比语言更重要。Go、PHP、Python、Rust 和 TypeScript SDK、`dw` 以及外部 Worker 描述的都是同一组控制平面操作。
 
 不需要改代码时，"修改"这一步可以是明确的运维选择：选择工作流类型和任务队列，为启动指定稳定的 `--workflow-id`，避免重试启动第二个运行，或者带上 `--request-id` 发送工作流正在等待的信号或更新输入。
 

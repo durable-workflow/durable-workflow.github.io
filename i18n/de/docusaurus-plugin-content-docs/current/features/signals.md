@@ -144,8 +144,8 @@ Ist der aktuelle Lauf geschlossen, startet eingebettetes Signal-with-start
 danach einen neuen Lauf, und der geschlossene Lauf behält sein Ergebnis.
 Clients im Service-Modus verwenden das Signal-with-start des Servers. Es
 benötigt den nativen Server 3.15.0 oder neuer und lehnt einen geschlossenen
-Lauf ab, sofern der Aufrufer keinen neuen anfordert. Die Aufrufe der PHP-,
-Python- und Rust-SDKs finden Sie unter [Signal-with-start](/docs/polyglot/workflow-signals#signal-with-start).
+Lauf ab, sofern der Aufrufer keinen neuen anfordert. Die Aufrufe der Go-, PHP-,
+Python-, Rust- und TypeScript-SDKs finden Sie unter [Signal-with-start](/docs/polyglot/workflow-signals#signal-with-start).
 
 ## Einen anderen Workflow signalisieren {#signal-another-workflow}
 
@@ -341,7 +341,7 @@ Signalschlüssel zeichnet dort ein zweites Signal auf.
 Clients im Service-Modus senden den Schlüssel als `request_id` im Body. Native
 Server 3.9.2 und neuer wenden dieselben Regeln an und ergänzen für einige
 Legacy-Schlüssel eine Ablehnung `request_id_ambiguous`. Den HTTP-Vertrag und die
-Aufrufe für Go, PHP, Python, Rust und die CLI beschreibt
+Aufrufe für Go, PHP, Python, Rust, TypeScript und die CLI beschreibt
 [Befehlsschlüssel für Signale und Updates](/docs/polyglot/server-api-reference#command-keys).
 
 Ein Befehlsschlüssel nimmt das Signal einmal an. Er sorgt nicht dafür, dass die

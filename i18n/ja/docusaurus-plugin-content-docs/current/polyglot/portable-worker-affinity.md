@@ -1,7 +1,7 @@
 ---
 sidebar_position: 26
 title: 言語間で共通の Worker アフィニティ
-description: PHP、Python、Rust SDK の service モードにおける Worker アフィニティの対応状況と制限。
+description: Go、PHP、Python、Rust、TypeScript SDK の service モードにおける Worker アフィニティの対応状況と制限。
 tags:
   - workers
   - activities
@@ -23,6 +23,7 @@ service モードの Worker は Server の Worker プロトコルを通じて以
 | PHP | 対応 | 対応 | 対応 |
 | Python | 対応開始：2.2.0 | 対応開始：2.3.0 | 対応開始：2.5.0（`sticky_cache_capacity` がゼロより大きい場合） |
 | Rust | 対応開始：3.1.0、設定：`Worker::local_activities(true)` | 対応開始：3.2.0、設定：`Worker::worker_sessions(true)` | 対応開始：3.4.0、設定：`Worker::sticky_cache(...)` |
+| TypeScript | 対応（キャンセルスコープとコンビネーターの外側） | 非対応と宣言 | 非対応と宣言。ウォームな実行はプロセス内のキャッシュに残り、各タスクは完全な履歴を運びます |
 
 Worker はそのプロファイルで実装・有効化した能力だけを通知します。Rust のローカルアクティビティと Sticky 実行、Go と Rust のセッション、および Go と Python の Sticky 実行は明示的な有効化が必要です。古い SDK は未実装機能を拒否します。通常のワークフローとキュー経由のアクティビティは、これらの最適化なしでも完全な永続履歴を Replay します。
 

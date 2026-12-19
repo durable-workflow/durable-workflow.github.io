@@ -423,7 +423,7 @@ Composer 要件を変更しても、処理中のワークフロー、その履�
 
 ## ほかの言語の Worker {#other-languages}
 
-ワークフロー系統が Server で動くようになれば、Go、Python、Rust の Worker も、Laravel Worker と同じ名前空間、タスクキュー、型キーを処理できます。アクティビティの入出力は、配列、オブジェクト、文字列、数値、真偽値、null といった言語中立な形に保ってください。Go 向け Laravel と Rust 向け Laravel のアプリケーションには、それぞれ専用の連携があります。[Laravel Go 連携](/docs/polyglot/go/#laravel-go)と [Laravel workflows からの移行（Rust）](/docs/polyglot/rust-coming-from-laravel-workflows/)を参照してください。
+ワークフロー系統が Server で動くようになれば、Go、Python、Rust、TypeScript の Worker も、Laravel Worker と同じ名前空間、タスクキュー、型キーを処理できます。アクティビティの入出力は、配列、オブジェクト、文字列、数値、真偽値、null といった言語中立な形に保ってください。Go 向け Laravel と Rust 向け Laravel のアプリケーションには、それぞれ専用の連携があります。[Laravel Go 連携](/docs/polyglot/go/#laravel-go)と [Laravel workflows からの移行（Rust）](/docs/polyglot/rust-coming-from-laravel-workflows/)を参照してください。
 
 ## 関連ガイド {#related-guides}
 

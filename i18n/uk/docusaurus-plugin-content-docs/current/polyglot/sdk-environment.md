@@ -1,12 +1,13 @@
 ---
 sidebar_position: 5
 title: Змінні середовища SDK
-description: Назви змінних середовища, які SDK для Go, PHP, Python і Rust та їхні інтеграції з фреймворками читають для URL Server, облікових даних, namespace і task queue.
+description: Назви змінних середовища, які SDK для Go, PHP, Python, Rust і TypeScript та їхні інтеграції з фреймворками читають для URL Server, облікових даних, namespace і task queue.
 tags:
   - Go
   - PHP
   - Python
   - Rust
+  - TypeScript
   - config
   - reference
 keywords:
@@ -56,6 +57,7 @@ URL Server — це лише origin, наприклад `https://workflow.exampl
 | PHP | [Міст Laravel](./php.md#laravel-and-symfony-bridges) через опублікований `config/durable-workflow.php`. `Client`, не прив'язаний до фреймворку, не читає середовище. | PHP SDK 3.51.0 |
 | Python | [`Client.from_env()`](./python.md#running-against-a-shared-server) і `EnvironmentConfig.from_env()`. Пряме створення `Client(...)` не читає середовище. | Python SDK 2.44.0 |
 | Rust | [Інтеграція `durable-workflow-laravel`](./rust-coming-from-laravel-workflows.md). Основний SDK не читає середовище: передайте значення в `Client::builder`. | `durable-workflow-laravel` 0.7.0 |
+| TypeScript | Жодних. Передайте значення в `Client` і `Worker`, за бажання читаючи ці назви з `process.env` або відповідника у вашому runtime. | Не застосовується |
 
 Застосунок PHP Laravel, чий `config/durable-workflow.php` опубліковано
 старішим випуском SDK, і далі читає назви, з якими його було опубліковано.

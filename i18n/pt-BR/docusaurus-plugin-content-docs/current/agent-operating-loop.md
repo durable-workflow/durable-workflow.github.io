@@ -59,7 +59,7 @@ Ao editar código de workflow, preserve a fronteira durável:
 - use sinais, atualizações, consultas, temporizadores e fluxos de mensagens em vez de tabelas improvisadas ou jobs de fila
 - mantenha entradas repetidas de pessoas ou de IA em sinais ou atualizações, e saídas duráveis em [Workflow Streams](./polyglot/workflow-streams.md)
 
-Essa fronteira importa mais que a linguagem. Os SDKs de Go, PHP, Python e Rust, o `dw` e os workers externos descrevem as mesmas operações do plano de controle.
+Essa fronteira importa mais que a linguagem. Os SDKs de Go, PHP, Python, Rust e TypeScript, o `dw` e os workers externos descrevem as mesmas operações do plano de controle.
 
 Quando nenhuma edição de código é necessária, a etapa "alterar" pode ser uma escolha operacional explícita: escolher o tipo de workflow e a fila de tarefas, dar ao início um `--workflow-id` estável para que uma nova tentativa não inicie uma segunda execução, ou enviar com um `--request-id` a entrada de sinal ou atualização que o workflow aguarda.
 

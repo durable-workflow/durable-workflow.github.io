@@ -16,7 +16,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 # Einführung {#introduction}
 
-Durable Workflow 2.0 speichert den Zustand und die Historie von Workflows außerhalb kurzlebiger Anwendungsprozesse. So können Go-, PHP-, Python- und Rust-Worker nach einem Neustart sicher fortfahren. Beginnen Sie beim ersten Besuch mit dem [Schnellstart](/docs/quickstart/). Er führt einen Workflow bis zum Zustand `completed`, bevor Sie den umfangreicheren [Funktionsindex](/docs/capabilities/) lesen.
+Durable Workflow 2.0 speichert den Zustand und die Historie von Workflows außerhalb kurzlebiger Anwendungsprozesse. So können Go-, PHP-, Python-, Rust- und TypeScript-Worker nach einem Neustart sicher fortfahren. Beginnen Sie beim ersten Besuch mit dem [Schnellstart](/docs/quickstart/). Er führt einen Workflow bis zum Zustand `completed`, bevor Sie den umfangreicheren [Funktionsindex](/docs/capabilities/) lesen.
 
 ## Ein Bereitstellungsmodell wählen {#choose-a-deployment-model}
 
@@ -34,18 +34,19 @@ Beide Angebote verwenden dieselbe versionierte HTTP+JSON-Steuerungsschnittstelle
 - **[PHP-SDK](/docs/polyglot/php/):** Installieren Sie `durable-workflow/sdk` in einer frameworkunabhängigen PHP-Anwendung oder einem entfernten Worker.
 - **[Python-SDK](/docs/polyglot/python/):** Schreiben Sie deterministische Workflows und Aktivitäten und nutzen Sie den asynchronen Steuerungsclient. Die <PythonPackageReleaseLink authority="qualified">stabile Python-Version</PythonPackageReleaseLink> steht im selben maschinenlesbaren Versionsmanifest wie der Server-Schnellstart.
 - **[Rust-SDK](/docs/polyglot/rust/):** Schreiben Sie deterministische Workflows und Aktivitäten und betreiben Sie native Worker-Dienste.
+- **[TypeScript-SDK](/docs/polyglot/typescript/):** Schreiben Sie Workflows als wiedergegebene `async`-Funktionen und betreiben Sie Worker auf Node.js, Bun oder Deno. Der Client läuft außerdem auf Cloudflare Workers und im Browser.
 
 Alle offiziellen SDKs sind Implementierungen derselben öffentlichen Dienstschnittstelle. Der Leitfaden [Client- und Worker-Funktionen](/docs/polyglot/cli-python-parity/) zeigt unterstützte Funktionen und bewusste Unterschiede zwischen den Clients und Workern.
 
 ## Einen ersten Workflow abschließen {#your-first-completed-workflow}
 
-Der [Schnellstart](/docs/quickstart/) nennt zuerst Ziel, Laufzeitumgebung, Voraussetzungen, Zeitbedarf und erwartetes Ergebnis. Go, PHP, Python und Rust stehen gleichberechtigt zur Wahl. Es wird jeweils nur ein ausführbarer Sprachpfad angezeigt. Der lokale, selbst betriebene Weg verwendet veröffentlichte Pakete und Images ohne Quellcode-Checkout.
+Der [Schnellstart](/docs/quickstart/) nennt zuerst Ziel, Laufzeitumgebung, Voraussetzungen, Zeitbedarf und erwartetes Ergebnis. Go, PHP, Python, Rust und TypeScript stehen gleichberechtigt zur Wahl. Es wird jeweils nur ein ausführbarer Sprachpfad angezeigt. Der lokale, selbst betriebene Weg verwendet veröffentlichte Pakete und Images ohne Quellcode-Checkout.
 
 ## Die Bestandteile des Dienstmodus {#how-service-mode-fits-together}
 
 Eine Bereitstellung im Dienstmodus besteht aus drei Teilen:
 
-- **Anwendungs-Worker** führen Workflow- und Aktivitätscode über das [Go-](/docs/polyglot/go/), PHP-, Python- oder Rust-SDK aus. Sie können zusammen mit der Anwendung oder als eigenständige Dienste bereitgestellt und unabhängig von der Laufzeitumgebung skaliert werden.
+- **Anwendungs-Worker** führen Workflow- und Aktivitätscode über das [Go-](/docs/polyglot/go/), PHP-, Python-, Rust- oder TypeScript-SDK aus. Sie können zusammen mit der Anwendung oder als eigenständige Dienste bereitgestellt und unabhängig von der Laufzeitumgebung skaliert werden.
 - **Clients und Betriebswerkzeuge** starten, prüfen und steuern denselben Laufzeitzustand über SDK-Clients, die `dw`-CLI, HTTP-APIs, maschinenlesbare Schemas, Waterline und Agentenschnittstellen.
 
 ## Ein öffentlicher Vertrag für dauerhafte Ausführung {#one-public-durable-execution-contract}
@@ -56,7 +57,7 @@ Workflow-Worker rekonstruieren Entscheidungen aus dauerhaft gespeicherten Befehl
 
 ## Die passenden Beispiele verwenden {#learn-from-the-matching-examples}
 
-- **Dienstmodus und mehrere Sprachen:** Nutzen Sie den [Schnellstart](/docs/quickstart/) und den SDK-Leitfaden für [Go](/docs/polyglot/go/), PHP, Python oder Rust.
+- **Dienstmodus und mehrere Sprachen:** Nutzen Sie den [Schnellstart](/docs/quickstart/) und den SDK-Leitfaden für [Go](/docs/polyglot/go/), PHP, Python, Rust oder [TypeScript](/docs/polyglot/typescript/).
 
 Die eingebettete Beispielgalerie richtet sich an Laravel-Nutzer.
 

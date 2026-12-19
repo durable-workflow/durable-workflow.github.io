@@ -53,7 +53,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | `workflowcheck` vet 分析器，用于发现不可安全重放的工作流代码。 |
 | `go.durable-workflow.com/sdk/integrations/laravel` | `v0.13.0` | [Laravel Go 集成](#laravel-go)。 |
 
-负载使用共享的 Avro `Value` 格式，因此 Go Worker 可以与 PHP、Python 和 Rust Worker 交换输入和结果。结构体编码为以其 `json` 结构体标签为键的映射，字段规则与 `encoding/json` 相同。`avro.Marshal`、`avro.Unmarshal` 和 `avro.ValueOf` 提供同样的映射。
+负载使用共享的 Avro `Value` 格式，因此 Go Worker 可以与 PHP、Python、Rust 和 TypeScript Worker 交换输入和结果。结构体编码为以其 `json` 结构体标签为键的映射，字段规则与 `encoding/json` 相同。`avro.Marshal`、`avro.Unmarshal` 和 `avro.ValueOf` 提供同样的映射。
 
 从 v1.16.0 起，二进制 Avro 解码器执行所有 Durable Workflow SDK 共享的限制。一个负载最多解码出 1,048,576 个值，每个值和每个映射键各计一次；超出时以 `avro_value_limit_exceeded` 拒绝。数组或映射块声明的条目数多于帧中剩余字节数时，会在分配任何内存之前以 `avro_block_count_exceeds_input` 拒绝；嵌套上限仍为 1,024 层。`avro.DecodeOptions{MaxValues, MaxDepth}` 为单次解码设置限制，`payload.Codec.DecodeOptions` 为客户端、Worker 或离线重放设置限制。`MaxDepth` 只能降低嵌套上限，而更低的限制也会拒绝历史中已记录的负载。
 

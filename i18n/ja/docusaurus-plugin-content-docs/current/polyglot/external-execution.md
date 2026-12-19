@@ -22,7 +22,7 @@ Durable Workflow v2 は、外部実行をシェルの慣習や単一の Worker �
 
 ネイティブ 3.x Server は、このページのマニフェストを公開しません。そのクラスターディスカバリーには `external_execution_surface_contract`、`external_task_input_contract`、`external_task_result_contract`、`invocable_carrier_contract`、`external_executor_config_contract` がなく、外部エグゼキューター設定（`DW_EXTERNAL_EXECUTOR_CONFIG_PATH` または `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`）があると起動を拒否します。
 
-ネイティブでは、ワークフローランタイムの外でアクティビティの処理を実行するには、Go、PHP、Python、Rust の SDK の通常のアクティビティ Worker を使います。リリース 3.68.0 から、ネイティブ Server は[サービス呼び出しの呼び出し可能なキャリア](./invocable-carrier.md#service-call-invocable-carriers)にも外部タスク入力エンベロープを送信し、その結果エンベロープを読み取ります。Webhook の[ブリッジアダプター](#bridge-adapters)はネイティブでも動作します。
+ネイティブでは、ワークフローランタイムの外でアクティビティの処理を実行するには、Go、PHP、Python、Rust、TypeScript の SDK の通常のアクティビティ Worker を使います。リリース 3.68.0 から、ネイティブ Server は[サービス呼び出しの呼び出し可能なキャリア](./invocable-carrier.md#service-call-invocable-carriers)にも外部タスク入力エンベロープを送信し、その結果エンベロープを読み取ります。Webhook の[ブリッジアダプター](#bridge-adapters)はネイティブでも動作します。
 
 :::
 

@@ -200,6 +200,7 @@ SDK は既定でバイナリ Avro を書き込み、読み取ります。各 SDK
 | PHP | 3.57.0 | `new Client(..., avroJson: true)`。`Worker` はそのクライアントの設定を使います。Laravel ブリッジは `DURABLE_WORKFLOW_AVRO_JSON` を、Symfony バンドルは `durable_workflow.avro_json` を読み取ります。 |
 | Python | 2.49.0 | `Client(..., avro_json=True)`。`Worker` はそのクライアントの設定を使います。 |
 | Rust | 5.16.0 | `Client::builder(url).avro_json(true)`。`Worker` はそのクライアントの設定を使います。 |
+| TypeScript | 0.1.1 | `Client` または `Worker` のオプションで `avroJson: true` |
 
 このオプションは Go v1.1.0、PHP 3.55.0、Python 2.47.0、Rust 5.15.0 で初めて提供されました。PHP 3.55.0 と Python 2.47.0 は、Avro JSON で読み取るワークフロータスクのレスポンスのマップをソートします。PHP 3.55.1 と Python 2.47.1 は、それらのレスポンスをバイナリで読み取ります。`DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED` をオンにする前にアップグレードしてください。
 

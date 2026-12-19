@@ -22,8 +22,8 @@ Na API embarcada atual, ambos os comandos encerram a execução imediatamente.
 **Cancelar** registra o resultado `cancelled`; **terminar** registra `terminated`.
 Nenhum dos comandos agenda limpeza dentro do workflow encerrado. O Laravel
 embarcado também oferece `requestCancellation()` para limpeza cooperativa com
-limites definidos. O Server e os SDKs PHP, Python e Rust oferecem essa
-solicitação cooperativa separada com workers que a habilitam explicitamente.
+limites definidos. O Server e os SDKs PHP, Python, Rust e TypeScript oferecem essa
+solicitação cooperativa separada com workers que a habilitam.
 Consulte [Cancelamento cooperativo](/docs/polyglot/cancellation) para conhecer
 os contratos de capacidade, prazo, limpeza e recuperação.
 

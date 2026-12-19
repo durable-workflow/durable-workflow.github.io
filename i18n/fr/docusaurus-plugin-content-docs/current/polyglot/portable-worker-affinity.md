@@ -23,6 +23,7 @@ Les activités locales, sessions worker et caches sticky suivent une même règl
 | PHP | Prises en charge | Prises en charge | Prise en charge |
 | Python | Depuis 2.2.0 | Depuis 2.3.0 | Depuis 2.5.0 avec `sticky_cache_capacity` supérieur à zéro |
 | Rust | Depuis 3.1.0 avec `Worker::local_activities(true)` | Depuis 3.2.0 avec `Worker::worker_sessions(true)` | Depuis 3.4.0 avec `Worker::sticky_cache(...)` |
+| TypeScript | Prises en charge, hors des portées d’annulation et des combinateurs | Déclarées non prises en charge | Déclarée non prise en charge ; les exécutions actives restent dans un cache local au processus et chaque tâche transporte l’historique complet |
 
 Les workers n’annoncent que les capacités implémentées et activées dans leur profil. Les activités locales, sessions et caches sticky Rust, les sessions Go, ainsi que les caches sticky Go et Python, exigent une activation explicite. Les anciens SDK refusent les capacités non implémentées. Les workflows ordinaires et les activités en file relisent entièrement l’historique durable sans ces optimisations.
 

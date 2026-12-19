@@ -65,7 +65,7 @@ modules distincts ont leurs propres versions :
 | `go.durable-workflow.com/sdk/integrations/laravel` | `v0.13.0` | L’[intégration Laravel Go](#laravel-go). |
 
 Les payloads utilisent le format `Value` Avro partagé : un worker Go échange
-donc entrées et résultats avec les workers PHP, Python et Rust. Les structures
+donc entrées et résultats avec les workers PHP, Python, Rust et TypeScript. Les structures
 sont encodées comme des tables indexées par leurs balises de structure `json`,
 avec les mêmes règles de champs que `encoding/json`. `avro.Marshal`,
 `avro.Unmarshal` et `avro.ValueOf` exposent la même correspondance.
