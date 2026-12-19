@@ -31,6 +31,13 @@ resolve it against the current reader. An unknown fingerprint or incompatible
 new branch fails as `unsupported_payload_schema`; decoders do not guess or
 fall back to JSON.
 
+A frame holds exactly one datum. The `blob` is canonical base64, with
+padding and without whitespace, and the frame ends where the datum ends.
+Decoders refuse leftover bytes, a datum cut short, and any other base64
+spelling with `invalid_payload_framing`, and never return the part they could
+read. Otherwise a string written with a length prefix that is too short, for
+example, would decode to a shorter string without an error.
+
 Future value kinds are new uniquely named record branches appended to the
 union. Released branches are never reordered or reused.
 
