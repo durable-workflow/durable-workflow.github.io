@@ -117,11 +117,18 @@ registra.
   que o cancelamento de uma execução é solicitado, nenhum novo escopo é aberto.
   Escopos pertencem a uma única execução: uma execução continuada começa sem
   nenhum.
-- Uma atividade dentro de um escopo não pode usar `Abandon`. No Native 3.63.0 e
-  posteriores, esperas de sinal e de condição entram em um escopo com o Go
-  1.14.0, o PHP 3.60.0, o Python 2.51.0 e o Rust 6.4.0. O PHP e o Python não
-  têm uma espera de sinal própria, então neles só as esperas de condição
-  entram. Workflows PHP aguardam sinais por meio de condições sobre
+- No Native 3.67.0 e posteriores, uma atividade dentro de um escopo pode usar
+  `Abandon` no Go 1.17.0 e no Python 2.54.0, quando o Server lista `abandon` em
+  `cancellation_scopes.activity_cancellation_policies`. O cancelamento do escopo
+  deixa a atividade em execução até que ela termine ou que seu timeout
+  schedule-to-close expire, e seu resultado é registrado normalmente. Uma espera
+  posterior por ela retorna esse resultado somente se o histórico o tiver
+  registrado antes da entrega do cancelamento do escopo. No PHP e no Rust, uma
+  atividade dentro de um escopo ainda não pode usar `Abandon`.
+- No Native 3.63.0 e posteriores, esperas de sinal e de condição entram em um
+  escopo com o Go 1.14.0, o PHP 3.60.0, o Python 2.51.0 e o Rust 6.4.0. O PHP e
+  o Python não têm uma espera de sinal própria, então neles só as esperas de
+  condição entram. Workflows PHP aguardam sinais por meio de condições sobre
   `signals()`. O Go 1.13.0 também executa atividades locais em um escopo, pelo
   caminho preparado do Native. Cada SDK documenta seu próprio suporte.
 - Um handler de atualização pode cancelar o escopo em que o workflow está
@@ -139,8 +146,10 @@ atualizado.
 Cada SDK documenta seus próprios limites. Em Go, os membros de um escopo são
 executados um de cada vez, e `Parallel`, `All` e `Select` são recusados dentro
 de um escopo. Em Python, uma seleção dentro de um escopo combina uma atividade
-com um temporizador, ou um workflow filho com uma espera de condição. Antes
-do Native 3.63.0, essa espera precisa ser feita antes de o escopo ser aberto, e
+com um temporizador, ou um workflow filho com uma espera de condição. O Python
+2.54.0 no Native 3.67.0 e posteriores também combina um temporizador com um
+workflow filho, um grupo de filhos ou uma espera de condição. Antes do Native
+3.63.0, uma espera de condição precisa ser feita antes de o escopo ser aberto, e
 o handle de um membro da seleção não recebe o cancelamento. Consulte o
 [guia de Go](/docs/polyglot/go#cancellation-scopes), os sites dos SDKs
 [PHP](https://php.durable-workflow.com/),

@@ -107,12 +107,20 @@ and later. The SDKs read the capability when the worker registers.
 - Run cancellation still reaches every unshielded scope. Once a run's
   cancellation is requested, no new scope opens. Scopes belong to one run: a
   continued run starts with none.
-- A scoped activity can't use `Abandon`. On Native 3.63.0 and later, signal
-  and condition waits join a scope in Go 1.14.0, PHP 3.60.0, Python 2.51.0 and
-  Rust 6.4.0. PHP and Python have no separate signal wait, so only their
-  condition waits join. PHP workflows wait for signals through conditions over
-  `signals()`. Go 1.13.0 also runs local activities in a scope, on Native's
-  prepared path. Each SDK documents its own support.
+- On Native 3.67.0 and later, a scoped activity can use `Abandon` in Go 1.17.0
+  and Python 2.54.0, when the Server lists `abandon` in
+  `cancellation_scopes.activity_cancellation_policies`. The scope's
+  cancellation leaves the activity running until it finishes or its
+  schedule-to-close timeout passes, and its result is recorded as usual. A
+  later wait on it returns that result only if history recorded it before the
+  scope's cancellation was delivered. In PHP and Rust, a scoped activity
+  can't use `Abandon` yet.
+- On Native 3.63.0 and later, signal and condition waits join a scope in Go
+  1.14.0, PHP 3.60.0, Python 2.51.0 and Rust 6.4.0. PHP and Python have no
+  separate signal wait, so only their condition waits join. PHP workflows wait
+  for signals through conditions over `signals()`. Go 1.13.0 also runs local
+  activities in a scope, on Native's prepared path. Each SDK documents its own
+  support.
 - An update handler can cancel the scope the workflow is waiting in: in Go
   with `workflow.CurrentCancellationScope(ctx).Cancel`, in PHP 3.59.0 and
   later with `QueryContext::requestScopeCancellation()`, in Python 2.53.0 and
@@ -127,9 +135,10 @@ task instead, so the run continues once the Server is upgraded.
 Each SDK documents its own limits. In Go, a scope's members run one at a
 time, and `Parallel`, `All` and `Select` are refused inside a scope. In
 Python, a selection inside a scope pairs an activity with a timer, or a child
-workflow with a condition wait. Before Native 3.63.0, that wait must be made
-before the scope opened, and a selection member's handle doesn't receive the
-cancellation. See the
+workflow with a condition wait. Python 2.54.0 on Native 3.67.0 and later also
+pairs a timer with a child workflow, a group of children or a condition wait.
+Before Native 3.63.0, a condition wait must be made before the scope opened,
+and a selection member's handle doesn't receive the cancellation. See the
 [Go guide](/docs/polyglot/go#cancellation-scopes), the
 [PHP](https://php.durable-workflow.com/),
 [Python](https://python.durable-workflow.com/) and
