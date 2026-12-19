@@ -54,7 +54,7 @@ Go SDK が現在対応している内容だけを扱います。
 
 | モジュール | 最新版 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.3` | テスト用に分離された開発用サーバーを起動します。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.4` | テスト用に分離された開発用サーバーを起動します。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | `payload.Codec` 用の XChaCha20-Poly1305 キーリング。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | OpenTelemetry の meter を `metrics.Recorder` に適合させ、タスクとアテンプトの span を作成します。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | リプレイに安全でないワークフローコードを検出する `workflowcheck` vet アナライザー。 |
@@ -1602,7 +1602,7 @@ Native と同じように記録されます。フェイクがない場合、フ�
 
 ## 開発用サーバーでテストする {#testing}
 
-`workflowtest` モジュール（`v1.19.3`）は、テストごとに分離された `dw` 開発用サーバーを
+`workflowtest` モジュール（`v1.19.4`）は、テストごとに分離された `dw` 開発用サーバーを
 起動します。サーバーは空いているループバックのポート、専用の SQLite データ、新しいトークンを
 使います。初回使用時に、バージョン固定の CLI 2.33.0 をダウンロードして検証します。この CLI の
 サーバーには Native Server 3.69.0 が組み込まれています。
