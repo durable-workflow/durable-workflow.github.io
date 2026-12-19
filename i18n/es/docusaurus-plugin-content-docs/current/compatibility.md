@@ -47,7 +47,7 @@ manifiestos del servidor y controles de CI se validen contra una sola referencia
 
 - Una copia congelada del manifiesto en
   `static/compatibility-contract.json` de este repositorio, esquema
-  `durable-workflow.v2.surface-stability.contract`, versión `8`.
+  `durable-workflow.v2.surface-stability.contract`, versión `9`.
 - La clase PHP `Workflow\V2\Support\SurfaceStabilityContract`. PHP Server 2.x
   la volvía a exponer como `surface_stability_contract` en el cuerpo de
   respuesta de `GET /api/cluster/info`. El Server nativo no la publica.
@@ -235,7 +235,7 @@ reclasificar una familia requiere cambiar el contrato (incremento de versión de
 | `worker_protocol` | `stable` | `worker_protocol` | API HTTP del plano de workers que usan los workers externos de SDK para registrarse, sondear, enviar latidos, gestionar leases de sesiones y completar o fallar tareas de workflows, actividades y consultas. Incluye los contratos de ejecución `worker_sessions` y `local_activities` en `worker_protocol.server_capabilities`. En el Server nativo, `worker_protocol` contiene solo `version`, `server_capabilities` y `negotiation`. PHP Server 2.x también publicaba `external_execution_surface_contract`, `external_executor_config_contract`, `invocable_carrier_contract`, `external_task_input_contract` y `external_task_result_contract`; el Server nativo no publica ninguno de ellos. |
 | `cli_json` | `stable` | No aplicable (véase la referencia de la CLI) | Estructuras `--output=json` y `--output=jsonl` emitidas por `dw`. Los códigos de salida JSON y nombres de campos JSON son la interfaz duradera. El formato legible por personas `--output=table` es documentación, no contrato. |
 | `waterline_api` | `stable` | No aplicable (véase la API de operadores de Waterline) | API HTTP de observabilidad de Waterline en `/waterline/api/v2/*`, el contrato de origen del motor y las estructuras JSON del panel. Waterline debe coincidir con la versión mayor del paquete Workflow. |
-| `official_sdks` | `stable` | `client_compatibility` | SDK oficiales: PHP `durable-workflow/sdk`, Python `durable_workflow` y Rust `durable-workflow`. La CLI `dw` es el cliente de comandos oficial. La interfaz pública de cada SDK se rige por su documento de estabilidad, subordinado a esta página. |
+| `official_sdks` | `stable` | `client_compatibility` | SDK oficiales: Go `go.durable-workflow.com/sdk`, PHP `durable-workflow/sdk`, Python `durable_workflow`, Rust `durable-workflow` y TypeScript `@durable-workflow/sdk`. La CLI `dw` es el cliente de comandos oficial. La interfaz pública de cada SDK se rige por su documento de estabilidad, subordinado a esta página. |
 | `history_event_wire_formats` | `frozen` | No aplicable (estructuras congeladas; véase `docs/api-stability.md` de workflow) | Estructura persistida de cada fila en `workflow_history_events` y `workflow_schedule_history_events`. Tras escribir un evento, todo SDK futuro que lo reproduzca debe decodificar el mismo conjunto de campos. |
 | `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract`, `principal_attribution_contract`, `service_catalog_read_contract`, `nexus_contract`, `message_streams_contract` | Los propios manifiestos publicados por `GET /api/cluster/info`. Cada manifiesto anidado tiene su `version` y, salvo `control_plane` y `worker_protocol`, también su `schema`; cada uno evoluciona según sus reglas de contrato. Eliminar o renombrar una clave de manifiesto publicada es un cambio mayor; se pueden añadir claves nuevas en una versión menor. PHP Server 2.x también publicaba `surface_stability_contract`, `coordination_health`, `platform_protocol_specs` y `platform_conformance_suite`; el Server nativo no publica ninguno. |
 
@@ -247,10 +247,14 @@ Estos documentos añaden detalles de cada paquete siguiendo las reglas de esta p
 - `durable-workflow/sdk` (PHP): [`README.md`](https://github.com/durable-workflow/sdk-php/blob/main/README.md). Referencia de la API de cliente remoto y worker independiente del framework distribuida en Packagist.
 - `durable-workflow/server`: [`README.md`](https://github.com/durable-workflow/server/blob/main/README.md) y `docs/contracts/*`. Referencia de los contratos de petición/respuesta del servidor independiente.
 - CLI `dw`: [`/docs/polyglot/cli-reference`](/docs/polyglot/cli-reference). Referencia de estructuras de salida JSON y códigos de salida.
+- SDK Go: `README.md` en `durable-workflow/sdk-go`. Referencia de la API pública del módulo `go.durable-workflow.com/sdk`.
 - SDK Python: `README.md` en `durable-workflow/sdk-python`. Referencia de la API pública de `durable_workflow`.
 - SDK Rust: `README.md` y `[package.metadata.durable-workflow]` en
   `durable-workflow/sdk-rust`. Referencia de la API pública del crate
   `durable-workflow` y de su declaración de compatibilidad del paquete.
+- SDK TypeScript: `README.md` y `package.json` en
+  `durable-workflow/sdk-typescript`. Referencia de la API pública del paquete
+  `@durable-workflow/sdk`.
 
 ## Reglas de publicación {#release-rules}
 

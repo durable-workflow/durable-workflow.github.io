@@ -273,6 +273,8 @@ Identificadores y criterios:
 
 El [catálogo del SDK de Go](pathname:///platform-conformance/go-sdk-runtime-scenarios.json) define los escenarios estables de `go_sdk_runtime_contract` para el SDK de Go instalado. Cubren workflows hijos, temporizadores, actualizaciones, sagas y recuperación de actividades con los SDK de PHP, Python y Rust, sobres de fallo entre cada par de SDK, cadenas de causas de fallos, recuperación tras errores de decodificación de payloads, el ciclo de vida del worker y la reproducción entre versiones, incluidos los marcadores de versión tras la finalización y tras un reinicio del worker en frío. Go v1.0.0 superó todos los escenarios. Cada escenario enlaza su runner y la evidencia registrada. La reproducción entre entornos de ejecución se sigue en [Server #1476](https://github.com/durable-workflow/server/issues/1476).
 
+El [catálogo del SDK de TypeScript](pathname:///platform-conformance/typescript-sdk-runtime-scenarios.json) define los escenarios estables de `typescript_sdk_runtime_contract` para el paquete `@durable-workflow/sdk` instalado desde npm. Cubren payloads binarios en todas las direcciones con los SDK de Go, PHP, Python y Rust, sobres de fallo entre cada par de SDK, recuperación tras errores de decodificación de payloads, el ciclo de vida del worker y el primer conjunto de reproducción entre versiones. TypeScript 0.1.1 superó todos los escenarios en Native Server 3.68.0. Cada escenario enlaza su runner y la evidencia registrada, e indica los casos que TypeScript no admite.
+
 `namespace_runtime_contract` es estable. Con artefactos publicados cubre
 creación/actualización/detalle/listado, limpieza y recreación, aislamiento de
 visibilidad y mutaciones, colas de workers PHP, contexto CLI y ámbito

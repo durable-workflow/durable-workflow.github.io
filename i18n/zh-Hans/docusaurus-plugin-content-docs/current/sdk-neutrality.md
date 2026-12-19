@@ -1,7 +1,7 @@
 ---
 sidebar_position: 19
 title: SDK 中立性
-description: 适用于 Go、PHP、Python 和 Rust SDK 及未来 Durable Workflow SDK 的语言中立契约。
+description: 适用于 Go、PHP、Python、Rust 和 TypeScript SDK 及未来 Durable Workflow SDK 的语言中立契约。
 tags:
   - compatibility
   - protocols
@@ -29,20 +29,20 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 上游架构指南位于 [`sdk-neutrality.md`](https://github.com/durable-workflow/workflow/blob/main/docs/architecture/sdk-neutrality.md)。供使用方消费的机器可读权威契约由本站发布在 [`/sdk-neutrality-contract.json`](/sdk-neutrality-contract.json)，schema ID 为 `durable-workflow.v2.sdk-neutrality.contract`。其协议和 SDK 覆盖范围的权威来源是 Workflow Composer 软件包中的 `resources/sdk-neutrality-contract.json`。公开镜像与该文件逐字节一致。独立 Durable Workflow Server 在 `GET /api/cluster/info` 的 `sdk_neutrality_contract` 下重新导出软件包内的基础清单。如果本页与已发布 JSON 契约不一致，以 JSON 契约为准，并将不一致视为文档错误。
 
-本契约遵循[版本兼容性](/docs/compatibility)的权威规则（定义*哪些*接口公开，以及*如何*变更），以及[平台协议规范](/docs/platform-protocol-specs)目录（定义每个接口的规范性规范*位于何处*）。本契约规定这些规范允许采用*何种形式*，让当前 Go、PHP、Python 和 Rust 之外的未来 SDK 能够使用它们而无需重新设计协议。
+本契约遵循[版本兼容性](/docs/compatibility)的权威规则（定义*哪些*接口公开，以及*如何*变更），以及[平台协议规范](/docs/platform-protocol-specs)目录（定义每个接口的规范性规范*位于何处*）。本契约规定这些规范允许采用*何种形式*，让当前 Go、PHP、Python、Rust 和 TypeScript 之外的未来 SDK 能够使用它们而无需重新设计协议。
 
 ## 为什么需要它 {#why-this-exists}
 
-Durable 提供四个第一方独立 SDK：Go 模块 `go.durable-workflow.com/sdk`、PHP 软件包 `durable-workflow/sdk`、Python 软件包 `durable_workflow` 和 Rust crate `durable-workflow`。独立的 PHP 软件包 `durable-workflow/workflow` 是已冻结的嵌入式 Laravel 引擎，并不是框架无关的 PHP SDK。TypeScript 是已批准的原型。Java 和 .NET 仍由需求驱动。已发布的线协议为未来 SDK 的客户端和 Worker 提供共同契约。
+Durable 提供五个第一方独立 SDK：Go 模块 `go.durable-workflow.com/sdk`、PHP 软件包 `durable-workflow/sdk`、Python 软件包 `durable_workflow`、Rust crate `durable-workflow` 和 TypeScript npm 软件包 `@durable-workflow/sdk`。独立的 PHP 软件包 `durable-workflow/workflow` 是已冻结的嵌入式 Laravel 引擎，并不是框架无关的 PHP SDK。Java 和 .NET 仍由需求驱动。已发布的线协议为未来 SDK 的客户端和 Worker 提供共同契约。
 
 ## 范围 {#scope}
 
 | 范围键 | 含义 |
 | --- | --- |
-| `goal` | 保持协议中立，使 TypeScript 原型以及未来的 Java 和 .NET SDK 都能使用已发布的线协议。 |
+| `goal` | 保持协议中立，使未来的 Java 和 .NET SDK 都能使用已发布的线协议。 |
 | `non_goal` | 交付庞大的官方 SDK 组合。第一方 SDK 覆盖范围刻意收窄，只有实际采用需求足以支撑时才扩展。 |
 | `present_priority` | 对现有用户而言，Python 是当前价值最高的非 PHP 路径，视为一致性覆盖的优先接口。 |
-| `future_posture` | Java、.NET 及其他语言仍由需求驱动，TypeScript 是已批准的原型。 |
+| `future_posture` | Java、.NET 及其他语言仍由需求驱动。 |
 
 ## 官方 SDK 覆盖范围策略 {#official-sdk-breadth-policy}
 
@@ -54,15 +54,15 @@ Durable 提供四个第一方独立 SDK：Go 模块 `go.durable-workflow.com/sdk
 | PHP | `priority` | [`durable-workflow/sdk`](https://packagist.org/packages/durable-workflow/sdk) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json)，参与方 `sdk_php`、`php_sdk_client` 和 `php_worker` |
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json)，参与方 `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json)，参与方 `rust_sdk`、`rust_worker` 和 `rust_sdk_client` |
-| TypeScript | `approved_prototype` | `@durable-workflow/sdk`，来自 [`durable-workflow/sdk-typescript`](https://github.com/durable-workflow/sdk-typescript) | 待定。其一致性场景发布后，该条目移入 `first_party`。 |
+| TypeScript | `priority` | [`@durable-workflow/sdk`](https://www.npmjs.com/package/@durable-workflow/sdk)，参见 [TypeScript SDK 文档](https://typescript.durable-workflow.com/) | [`typescript_sdk_runtime_contract`](https://durable-workflow.github.io/platform-conformance/typescript-sdk-runtime-scenarios.json)，参与方 `typescript_sdk_runtime`、`typescript_worker` 和 `typescript_sdk_client` |
 | Java | `demand_driven` | 无 | 公开契约必须能够在 Java 中实现，无需重新设计协议。 |
 | .NET | `demand_driven` | 无 | 公开契约必须能够在 .NET 中实现，无需重新设计协议。 |
 
 `first_party.go_sdk` 处的 Go 条目链接了 [Go v1.0.0 验证](https://github.com/durable-workflow/sdk-go/issues/245)。其场景覆盖与其他 SDK 交互的子工作流、定时器、更新、saga 和活动恢复，成对失败信封、失败原因链、载荷解码恢复、Worker 生命周期，以及跨版本重放。该条目还链接了共享契约的四项新增内容：载荷映射、历史中的行为标志、分阶段启用补丁，以及编译型 SDK 的定义标识。
 
-`approved_prototypes.typescript_sdk` 条目的策略为 `approved_prototype`：该 SDK 已有负责人，但尚无已发布的一致性场景。运营方于 2026-12-19 在 [TypeScript SDK 跟踪 issue](https://github.com/durable-workflow/.github/issues/763) 中批准了第一方 TypeScript SDK，待 Server 正确性、载荷加固和四个 SDK 对等这几项关卡关闭后启动。该条目记录了 npm 软件包 `@durable-workflow/sdk`、仓库 [`durable-workflow/sdk-typescript`](https://github.com/durable-workflow/sdk-typescript) 和负责人 `sdk-typescript`。负责人承担验证工作，并持续让 SDK 对齐一致性测试框架、协议规范目录和发布权威清单。其一致性状态为 `pending`；一致性场景发布后，该条目会像 Go 一样移入 `first_party`。Java 和 .NET 仍保留在 `demand_driven` 中。
+`first_party.typescript_sdk` 条目链接了 [TypeScript SDK 验证](https://github.com/durable-workflow/.github/issues/763)。其场景覆盖安装 npm 发布版本、与 Go、PHP、Python 和 Rust SDK 之间各个方向的二进制负载、成对失败信封、负载解码恢复、Worker 生命周期，以及第一个跨版本重放集。`approved_prototypes` 为空。Java 和 .NET 仍保留在 `demand_driven` 中。
 
-JSON 契约列出构成 `first_party.go_sdk`、`first_party.php_sdk`、`first_party.python_sdk` 和 `first_party.rust_sdk` 覆盖范围的确切 `scenario_ids`。它单独将 Laravel 软件包跟踪为 `embedded_engines.php_workflow_engine`，其重放覆盖位于参与方 `workflow_php_runtime` 下。使用方可以直接在链接的目录中解析这些标识符，无需克隆 SDK 仓库或阅读其测试套件。
+JSON 契约列出构成 `first_party.go_sdk`、`first_party.php_sdk`、`first_party.python_sdk`、`first_party.rust_sdk` 和 `first_party.typescript_sdk` 覆盖范围的确切 `scenario_ids`。它单独将 Laravel 软件包跟踪为 `embedded_engines.php_workflow_engine`，其重放覆盖位于参与方 `workflow_php_runtime` 下。使用方可以直接在链接的目录中解析这些标识符，无需克隆 SDK 仓库或阅读其测试套件。
 
 只有满足以下条件才会增加新的第一方 SDK：
 
