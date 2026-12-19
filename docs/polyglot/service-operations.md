@@ -22,13 +22,26 @@ different language changes that rule.
 
 :::note Invocable carriers
 The Server runs service calls written in workflow code from release
-3.64.0. It runs every handler kind except invocable carriers
-(`invocable_http`), because it has no outbound HTTP client yet. A call
-to such an operation from workflow code fails at once with
-`invocable_carrier_unavailable`, which the workflow can catch. Bind the
-operation to a workflow (`start_workflow`, `signal_workflow`,
-`update_workflow`, `query_workflow`) or an activity
-(`activity_execution`) instead.
+3.64.0. From release 3.68.0 it also runs operations bound to an invocable
+carrier (`invocable_http`): it sends the call to a carrier that the
+operator lists in the file named by `DW_INVOCABLE_CARRIERS_PATH`, and the
+carrier's result completes or fails the call. Workflow input never supplies
+an endpoint. The binding names a configured carrier, and that carrier must
+list the call's target namespace. A call whose binding names no configured
+carrier, including every carrier call on an earlier release, fails at once
+with `invocable_carrier_unavailable`, which the workflow can catch. See
+[Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)
+in the Server reference for the carrier file, its outbound safety rules and
+its limits.
+:::
+
+:::note Request payloads stored by reference
+From release 3.68.0, a service call can pass a request payload stored by
+reference (`{codec, external_payload}`). A workflow or activity target gets
+a copy in its own namespace's storage when its policy stores a value that
+size by reference, and the bytes inline otherwise. Signal, update and query
+targets and invocable carriers always get the bytes inline. Earlier releases
+fail such a call with `external_request_payload_unsupported`.
 :::
 
 Use the [Go SDK guide](./go.md#service-operations) for its typed call, the
