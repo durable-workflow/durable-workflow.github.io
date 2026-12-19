@@ -118,14 +118,13 @@ registra.
   Escopos pertencem a uma única execução: uma execução continuada começa sem
   nenhum.
 - No Native 3.67.0 e posteriores, uma atividade dentro de um escopo pode usar
-  `Abandon` no Go 1.17.0, no PHP 3.62.0 e no Python 2.54.0, quando o Server
+  `Abandon` no Go 1.17.0, no PHP 3.62.0, no Python 2.54.0 e no Rust 6.6.0, quando o Server
   lista `abandon` em
   `cancellation_scopes.activity_cancellation_policies`. O cancelamento do escopo
   deixa a atividade em execução até que ela termine ou que seu timeout
   schedule-to-close expire, e seu resultado é registrado normalmente. Uma espera
   posterior por ela retorna esse resultado somente se o histórico o tiver
-  registrado antes da entrega do cancelamento do escopo. No Rust, uma atividade
-  dentro de um escopo ainda não pode usar `Abandon`.
+  registrado antes da entrega do cancelamento do escopo.
 - No Native 3.63.0 e posteriores, esperas de sinal e de condição entram em um
   escopo com o Go 1.14.0, o PHP 3.60.0, o Python 2.51.0 e o Rust 6.4.0. O PHP e
   o Python não têm uma espera de sinal própria, então neles só as esperas de
@@ -155,7 +154,10 @@ com um temporizador, ou um workflow filho com uma espera de condição. O Python
 2.54.0 no Native 3.67.0 e posteriores também combina um temporizador com um
 workflow filho, um grupo de filhos ou uma espera de condição. Antes do Native
 3.63.0, uma espera de condição precisa ser feita antes de o escopo ser aberto, e
-o handle de um membro da seleção não recebe o cancelamento. Consulte o
+o handle de um membro da seleção não recebe o cancelamento. Em Rust, como em
+PHP, o Server decide quais membros uma seleção pode combinar. O Rust 6.6.0 no
+Native 3.67.0 e posteriores também combina um temporizador com um workflow filho,
+um grupo de filhos ou uma espera de condição. Consulte o
 [guia de Go](/docs/polyglot/go#cancellation-scopes), os sites dos SDKs
 [PHP](https://php.durable-workflow.com/),
 [Python](https://python.durable-workflow.com/) e
