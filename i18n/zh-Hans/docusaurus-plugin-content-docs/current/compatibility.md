@@ -36,10 +36,10 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 同一契约也以机器可读形式发布，让 SDK、Server 清单和 CI 门槛依据同一事实来源自检：
 
-- 本仓库 `static/compatibility-contract.json` 中该清单的冻结镜像，schema 为 `durable-workflow.v2.surface-stability.contract`，版本为 `7`。
+- 本仓库 `static/compatibility-contract.json` 中该清单的冻结镜像，schema 为 `durable-workflow.v2.surface-stability.contract`，版本为 `8`。
 - PHP 类 `Workflow\V2\Support\SurfaceStabilityContract`。PHP Server 2.x 曾在 `GET /api/cluster/info` 响应体中以 `surface_stability_contract` 重新导出它。原生 Server 不发布它。
 
-发布若修改下列任何接口的稳定性级别、字段集或破坏性变更规则，必须在同一修改中更新本页、JSON 镜像、PHP 清单以及所有相关的软件包稳定性文档。文档 CI 验证机器可读契约、可用时的已发布 Rust 元数据以及 Worker 协议规范。本页与清单在文字上的对齐仍是明确的发布审查责任。
+发布若修改下列任何接口的稳定性级别、字段集或破坏性变更规则，必须在同一修改中更新本页、JSON 镜像、PHP 清单以及所有相关的软件包稳定性文档。文档 CI 检查 JSON 镜像与 workflow 软件包中的 `resources/compatibility-contract.json` 逐字节一致，检查协议规范目录的每个条目都指向此处声明的接口族，并检查 Worker 协议 OpenAPI 文档按 `worker_protocol` 接口族的规定进行协商。本页与清单在文字上的对齐仍是明确的发布审查责任。
 
 ## 配套资料：平台协议规范目录 {#companion-platform-protocol-spec-catalog}
 

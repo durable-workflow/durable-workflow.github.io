@@ -199,7 +199,7 @@ Das Testumgebungsergebnis deklariert eine von vier Konformitätsstufen:
 
 Eine konforme Testumgebung:
 
-- lädt das Suite-Manifest aus `platform_conformance_suite` in `GET /api/cluster/info` oder für Offline-Läufe aus dem statischen Spiegel;
+- lädt das Suite-Manifest aus `https://durable-workflow.com/platform-conformance-contract.json` und den Vertrag zur Schnittstellenstabilität aus `https://durable-workflow.com/compatibility-contract.json` oder für Offline-Läufe aus einer mitgelieferten Kopie des jeweiligen Dokuments; Implementierungen liefern keines der beiden Dokumente über `GET /api/cluster/info` aus;
 - lädt jedes deklarierte Fixture aus seinem maßgeblichen Quellpfad;
 - steuert die Implementierung über die dokumentierte Operation des Fixtures;
 - vergleicht die Antwort nach den obigen Bestehens-/Fehlschlagregeln;

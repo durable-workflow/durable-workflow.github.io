@@ -458,8 +458,11 @@ El resultado declara uno de cuatro niveles:
 
 Un ejecutor conforme:
 
-- carga el manifiesto desde `platform_conformance_suite` de
-  `GET /api/cluster/info` o su copia estática para pruebas sin conexión;
+- carga el manifiesto desde `https://durable-workflow.com/platform-conformance-contract.json`
+  y el contrato de estabilidad de interfaces desde
+  `https://durable-workflow.com/compatibility-contract.json`, o desde una copia local
+  de cada documento para pruebas sin conexión; las implementaciones no sirven
+  ninguno de los dos desde `GET /api/cluster/info`;
 - carga cada caso desde su ruta de referencia;
 - ejercita la implementación mediante la operación documentada;
 - compara respuestas según las reglas anteriores;

@@ -47,7 +47,7 @@ manifiestos del servidor y controles de CI se validen contra una sola referencia
 
 - Una copia congelada del manifiesto en
   `static/compatibility-contract.json` de este repositorio, esquema
-  `durable-workflow.v2.surface-stability.contract`, versión `7`.
+  `durable-workflow.v2.surface-stability.contract`, versión `8`.
 - La clase PHP `Workflow\V2\Support\SurfaceStabilityContract`. PHP Server 2.x
   la volvía a exponer como `surface_stability_contract` en el cuerpo de
   respuesta de `GET /api/cluster/info`. El Server nativo no la publica.
@@ -55,8 +55,11 @@ manifiestos del servidor y controles de CI se validen contra una sola referencia
 Una publicación que cambie una interfaz de las siguientes, su estabilidad,
 sus campos o sus reglas para cambios incompatibles, debe actualizar a la vez
 esta página, la copia JSON, el manifiesto PHP y los documentos de estabilidad de
-paquetes afectados. El CI valida el contrato legible por máquinas, los metadatos
-Rust publicados cuando están disponibles y las especificaciones del protocolo de workers. La coherencia
+paquetes afectados. El CI comprueba que la copia JSON es idéntica byte a byte a
+`resources/compatibility-contract.json` del paquete workflow, que cada entrada
+del catálogo de especificaciones de protocolos nombra una familia declarada
+aquí y que el documento OpenAPI del protocolo de workers negocia como indica la
+familia `worker_protocol`. La coherencia
 editorial entre esta página y el manifiesto sigue siendo una responsabilidad
 explícita de la revisión de la publicación.
 

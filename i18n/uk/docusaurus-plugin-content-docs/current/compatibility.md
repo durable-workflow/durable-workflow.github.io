@@ -45,7 +45,7 @@ Server manifests та перевірки CI могли звірятися з о�
 
 - Закріплене дзеркало manifest у цьому репозиторії:
   `static/compatibility-contract.json`, schema
-  `durable-workflow.v2.surface-stability.contract`, версія `7`.
+  `durable-workflow.v2.surface-stability.contract`, версія `8`.
 - PHP-клас `Workflow\V2\Support\SurfaceStabilityContract`. PHP Server 2.x
   повторно експортував його як `surface_stability_contract` у тілі відповіді
   `GET /api/cluster/info`. Нативний Server його не публікує.
@@ -53,8 +53,11 @@ Server manifests та перевірки CI могли звірятися з о�
 Випуск, який змінює рівень стабільності, набір полів або правила
 несумісних змін будь-якої наведеної нижче поверхні, має одночасно
 оновити цю сторінку, JSON-дзеркало, PHP manifest та відповідні документи
-стабільності пакетів. Docs CI перевіряє машиночитаний контракт,
-metadata опублікованого Rust за наявності та worker-protocol specs.
+стабільності пакетів. Docs CI перевіряє, що JSON-дзеркало побайтово збігається з
+`resources/compatibility-contract.json` пакета workflow, що кожен запис
+каталогу специфікацій протоколів називає оголошене тут сімейство і що
+OpenAPI-документ worker protocol узгоджує версії так, як визначає сімейство
+`worker_protocol`.
 Узгодження тексту цієї сторінки з manifest
 залишається явним обов'язком перевірки випуску.
 

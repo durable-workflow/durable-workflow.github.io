@@ -199,7 +199,7 @@ ID・基準は [`static/platform-conformance/prerelease-readiness-scenarios.json
 
 適合するハーネスは次を行います。
 
-- `GET /api/cluster/info` の `platform_conformance_suite`、オフライン時は静的ミラーからマニフェストを読む
+- スイートのマニフェストを `https://durable-workflow.com/platform-conformance-contract.json` から、インターフェース安定性契約を `https://durable-workflow.com/compatibility-contract.json` から読む。オフライン時は各ドキュメントの同梱コピーを使う。実装はどちらのドキュメントも `GET /api/cluster/info` では提供しない
 - 各宣言フィクスチャを正しい情報源パスから読む
 - 文書化された操作で実装を動かす
 - 上記合否ルールで比較

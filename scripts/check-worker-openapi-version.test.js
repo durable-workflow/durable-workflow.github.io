@@ -83,10 +83,16 @@ for (const schemaName of [
 }
 
 const negotiation = spec['x-durable-workflow-worker-protocol-negotiation'];
+const contractNegotiation = compatibility.surface_families.worker_protocol.negotiation;
 assert.strictEqual(
   negotiation.default_advertised_version,
-  compatibility.surface_families.worker_protocol.negotiation.default_advertised_version,
+  contractNegotiation.default_advertised_version,
 );
+assert.deepStrictEqual(
+  negotiation.accepted_request_versions_by_default,
+  contractNegotiation.accepted_request_versions_by_default,
+);
+assert.deepStrictEqual(negotiation.fail_closed_on, contractNegotiation.fail_closed_on);
 assert.deepStrictEqual(
   negotiation.fail_closed_on,
   ['missing_header', 'malformed_version', 'different_major', 'minor_greater_than_advertised'],

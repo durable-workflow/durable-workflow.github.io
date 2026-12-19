@@ -539,8 +539,11 @@ The harness result declares one of four conformance levels:
 
 A conforming harness:
 
-- loads the suite manifest from `platform_conformance_suite` in
-  `GET /api/cluster/info`, or from the static mirror for offline runs;
+- loads the suite manifest from `https://durable-workflow.com/platform-conformance-contract.json`
+  and the surface stability contract from
+  `https://durable-workflow.com/compatibility-contract.json`, or from a vendored copy
+  of either document for offline runs; implementations do not serve either
+  document from `GET /api/cluster/info`;
 - loads each declared fixture from its source-of-truth path;
 - drives the implementation through the fixture's documented operation;
 - compares the response under the pass / fail rules above;

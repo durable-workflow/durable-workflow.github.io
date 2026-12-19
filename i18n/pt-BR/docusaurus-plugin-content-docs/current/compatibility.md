@@ -46,7 +46,7 @@ manifestos do servidor e verificações de CI se validem contra uma única fonte
 
 - Uma cópia congelada do manifesto neste repositório em
   `static/compatibility-contract.json`, esquema
-  `durable-workflow.v2.surface-stability.contract`, versão `7`.
+  `durable-workflow.v2.surface-stability.contract`, versão `8`.
 - A classe PHP `Workflow\V2\Support\SurfaceStabilityContract`. O PHP Server
   2.x a reexpunha como `surface_stability_contract` no corpo da resposta de
   `GET /api/cluster/info`. O Server nativo não a publica.
@@ -55,8 +55,11 @@ Um release que altere qualquer interface listada abaixo, seu nível de
 estabilidade, conjunto de campos ou regras de alterações incompatíveis deve
 atualizar esta página, a cópia JSON, o manifesto PHP e os documentos de
 estabilidade de pacotes pertinentes na mesma alteração. A CI da documentação
-valida o contrato legível por máquina, os metadados Rust publicados quando disponíveis e as especificações
-do protocolo de workers. O alinhamento editorial entre esta página e o
+verifica que a cópia JSON é idêntica byte a byte a
+`resources/compatibility-contract.json` do pacote workflow, que cada entrada do
+catálogo de especificações de protocolos nomeia uma família declarada aqui e que
+o documento OpenAPI do protocolo de workers negocia como a família
+`worker_protocol` define. O alinhamento editorial entre esta página e o
 manifesto continua sendo responsabilidade explícita da revisão de release.
 
 ## Documento complementar: catálogo de especificações de protocolos da plataforma {#companion-platform-protocol-spec-catalog}

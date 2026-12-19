@@ -23,8 +23,24 @@ jobs:
         with:
           node-version: 24
 
+      - name: Check out workflow contract authority
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
+        with:
+          repository: durable-workflow/workflow
+          ref: main
+          path: .workflow-authority
+          persist-credentials: false
+          sparse-checkout: resources
+          sparse-checkout-cone-mode: true
+
       - name: Install dependencies without lifecycle scripts
         run: npm ci --ignore-scripts
+
+      - name: Test workflow contract mirror check
+        run: node scripts/check-workflow-contract-mirrors.test.js
+
+      - name: Check workflow contract mirrors match the workflow main branch
+        run: node scripts/check-workflow-contract-mirrors.js .workflow-authority
 
       - name: Check platform protocol specs
         run: node scripts/check-platform-protocol-specs.js
