@@ -47,7 +47,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 
 | 模块 | 最新版本 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.18.4` | 为测试启动隔离的开发服务器。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.0` | 为测试启动隔离的开发服务器。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | 为 `payload.Codec` 提供基于 XChaCha20-Poly1305 的密钥环。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | 将 OpenTelemetry meter 适配为 `metrics.Recorder`，并创建任务和尝试 span。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | `workflowcheck` vet 分析器，用于发现不可安全重放的工作流代码。 |
@@ -272,7 +272,8 @@ return charge.Get(ctx)
 - 一个子工作流和一个信号，自 1.11.0 版本起；
 - 两个名称不同的信号，自 1.11.0 版本起；
 - 一个子工作流或一个子工作流组和一个条件，自 1.12.0 版本起；
-- 一个子工作流组和一个信号，自 1.12.0 版本起。
+- 一个子工作流组和一个信号，自 1.12.0 版本起；
+- 一个子工作流或一个子工作流组和一个定时器，以及一个定时器和一个条件，自 1.17.0 版本起。这些组合需要 Native Server 3.67.0 或更高版本，它会在 `selection_member_pairs` 中列出这些组合。在较旧的 Server 上，对其中任一组合调用 `Select` 会在任何操作启动之前返回错误。
 
 `workflow.PrepareCondition(options, predicate)` 返回一个条件 future。它的 `Get` 与 `AwaitCondition` 一样：谓词成立时返回 true，超时先到期时返回 false。在选择中，使谓词仍为 false 的信号会以剩余的超时时间重新打开同一个等待，而已经为 true 的谓词会立即胜出。`workflow.PrepareChildGroup(futures...)` 把子工作流 future 组合成一个成员。它在最后一个子工作流完成时胜出，或在第一个子工作流失败时胜出，其 `Get` 按顺序返回结果。
 
@@ -296,7 +297,7 @@ if err != nil {
 selection, err := workflow.Select(ctx, approval, reviews)
 ```
 
-其他组合会在任何操作启动之前返回错误。落败的子工作流，或落败组中的子工作流，按其父级关闭策略继续运行。落败的信号等待保持打开：下一次同名的 `AwaitSignal` 会收到该信号的下一个输入。落败的条件不会再次求值。`CancelLosers` 仅适用于活动和定时器的选择。从 1.6.0 版本起，工作流可以有更新处理器，但包含条件成员的选择除外。如果活动和定时器的选择在运行收到[协作式取消](#cancellation)时仍在等待，它会返回 `*workflow.CancellationError`。包含子工作流、组、信号或条件成员的选择无法接收取消。
+其他组合会在任何操作启动之前返回错误。落败的子工作流，或落败组中的子工作流，按其父级关闭策略继续运行。落败的信号等待保持打开：下一次同名的 `AwaitSignal` 会收到该信号的下一个输入。落败的条件不会再次求值。输给子工作流、组或条件的定时器会继续运行，直到 `CancelLosers` 将其取消。`CancelLosers` 只取消落败的活动和定时器；落败者是子工作流、组、信号或条件时，它会返回错误。从 1.6.0 版本起，工作流可以有更新处理器，但包含条件成员的选择除外。如果活动和定时器的选择在运行收到[协作式取消](#cancellation)时仍在等待，它会返回 `*workflow.CancellationError`。包含子工作流、组、信号或条件成员的选择无法接收取消。
 
 ## 活动 {#activities}
 
@@ -832,7 +833,8 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
 - `scope.Cancel(ctx, workflow.ScopeCancelOptions{Reason: "..."})` 从主体中请求取消。更新处理器可以通过 `workflow.CurrentCancellationScope(ctx).Cancel` 取消工作流正在其中等待的作用域。取消会传递到该作用域的下一次等待：一个仍处于打开状态的活动、定时器或子工作流，或者主体启动的下一个此类操作。`CleanupTimeout` 设置清理时间预算，以整秒计，范围为 1 秒到 1 小时，默认 30 秒。
 - 作用域可以嵌套。取消一个作用域会取消其未屏蔽的内层作用域。使用 `CancellationScopeOptions{Shielded: true}` 打开的作用域不会随其父作用域或运行一起被取消，因此其成员会运行至完成。
 - 运行取消以作用域取消的形式传递到未屏蔽的作用域。随后，运行自身的 `*workflow.CancellationError`（`ScopeID` 为空）会传递到所有作用域之外的下一次等待。返回该错误即可使运行以已取消状态关闭。运行的取消一经请求，就不会再打开新的作用域，`WithCancellationScope` 会返回原因 `cancellation_scope_run_not_active`。
-- 作用域的成员一次运行一个。`workflow.Parallel`、`workflow.All`、`workflow.Select` 以及使用 `ActivityCancellationAbandon` 的活动在作用域内会被拒绝，并返回 `*workflow.CancellationScopeError`。子工作流可以使用任意取消策略。
+- 作用域的成员一次运行一个。`workflow.Parallel`、`workflow.All` 和 `workflow.Select` 在作用域内会被拒绝，并返回 `*workflow.CancellationScopeError`。子工作流可以使用任意取消策略。
+- 自 1.17.0 版本起，当 Server 在 `cancellation_scopes.activity_cancellation_policies` 中列出 `abandon` 时（Native 3.67.0 及更高版本），作用域中的活动可以使用 `ActivityCancellationAbandon`。作用域的取消会让该活动继续运行，直到其 `ScheduleToCloseTimeout`。如果历史在取消传递到该等待之前已记录活动的结果，等待它会返回该结果；否则返回该作用域的 `*workflow.CancellationError`。之后的结果会被记录，但不会改变该等待已返回的内容。如果运行在活动仍在运行时完成，Server 会将其与运行的其他打开工作一起取消。在较旧的 Server 上，该活动会以原因 `cancellation_scope_activity_abandon_not_supported` 被拒绝。
 - 自 1.14.0 版本起，当 Server 将 `signal_wait` 和 `condition_wait` 列为作用域成员时（Native 3.63.0 及更高版本），`workflow.AwaitSignal`、`workflow.AwaitCondition` 以及预备的信号和条件 future 会加入该作用域。作用域的取消会取消处于打开状态的等待及其超时，等待返回该作用域的 `*workflow.CancellationError`。先返回的等待保留其结果，取消之后到达的信号会为下一个同名的 `AwaitSignal` 缓冲。在较旧的 Server 上，会在作用域中打开的等待会被拒绝。
 
 作用域需要通告 `cancellation_scopes` 版本 1 的 Server（Native 3.58.0 及更高版本），以及已协商协作式工作流取消的 Worker。在较旧的 Server 上，打开作用域会返回原因为 `cancellation_scope_execution_not_supported` 的 `*workflow.CancellationScopeError`。已记录的作用域历史可以通过 `worker.ReplayExport` 重放。`workflowtest` v1.6.0 及更高版本运行 Native 3.58.0，因此可以运行作用域。所有 SDK 共有的行为请参阅[取消作用域](/docs/polyglot/cancellation#cancellation-scopes)。
@@ -1139,7 +1141,7 @@ if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
 
 ## 使用开发服务器测试 {#testing}
 
-`workflowtest` 模块（`v1.18.4`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.31.0，其服务器内嵌 Native Server 3.67.0：
+`workflowtest` 模块（`v1.19.0`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.31.0，其服务器内嵌 Native Server 3.67.0：
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -1172,7 +1174,7 @@ Go SDK 遵循语义化版本。在 v1 中，导出的标识符保持其含义，
 
 ## 尚不支持的功能 {#not-yet-supported}
 
-1.16.0 版本尚未提供：
+1.17.0 版本尚未提供：
 
 - 对两个以上 future 的首个完成选择，或对 `workflow.Select` 所列组合之外的配对的选择
 - 与其他种类同组的条件等待，或在带有更新处理器的工作流中使用条件等待组

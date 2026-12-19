@@ -54,7 +54,7 @@ Go SDK が現在対応している内容だけを扱います。
 
 | モジュール | 最新版 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.18.4` | テスト用に分離された開発用サーバーを起動します。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.0` | テスト用に分離された開発用サーバーを起動します。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | `payload.Codec` 用の XChaCha20-Poly1305 キーリング。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | OpenTelemetry の meter を `metrics.Recorder` に適合させ、タスクとアテンプトの span を作成します。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | リプレイに安全でないワークフローコードを検出する `workflowcheck` vet アナライザー。 |
@@ -334,6 +334,9 @@ return charge.Get(ctx)
 - 名前の異なる二つのシグナル。バージョン 1.11.0 以降。
 - 子ワークフローまたは子グループと条件。バージョン 1.12.0 以降。
 - 子グループとシグナル。バージョン 1.12.0 以降。
+- 子ワークフローまたは子グループとタイマー、およびタイマーと条件。バージョン 1.17.0 以降。これらには、
+  `selection_member_pairs` にそれらを挙げる Native Server 3.67.0 以降が必要です。古い Server では、
+  そのいずれかに対する `Select` は、何も開始する前にエラーを返します。
 
 `workflow.PrepareCondition(options, predicate)` は条件 Future を返します。その `Get` は
 `AwaitCondition` と同じように動作し、述語が成り立てば true、先にタイムアウトすれば false を返します。
@@ -364,8 +367,10 @@ selection, err := workflow.Select(ctx, approval, reviews)
 
 それ以外の組み合わせは、何も開始する前にエラーを返します。敗れた子、または敗れたグループの子は、
 親クローズポリシーに従って実行を続けます。敗れたシグナル待機は開いたままで、その名前の次の
-`AwaitSignal` がシグナルの次の入力を受け取ります。敗れた条件は再評価されません。`CancelLosers` が使える
-のは、アクティビティとタイマーの選択だけです。バージョン 1.6.0 以降では、条件メンバーを含む選択を除き、
+`AwaitSignal` がシグナルの次の入力を受け取ります。敗れた条件は再評価されません。子、グループ、または
+条件に敗れたタイマーは、`CancelLosers` がキャンセルするまで実行を続けます。`CancelLosers` がキャンセル
+するのはアクティビティとタイマーの敗者だけで、敗者が子、グループ、シグナル、または条件の場合はエラーを
+返します。バージョン 1.6.0 以降では、条件メンバーを含む選択を除き、
 ワークフローが更新ハンドラーを持っていてもかまいません。実行が[協調キャンセル](#cancellation)を受け取った
 ときに待機中のアクティビティとタイマーの選択は、`*workflow.CancellationError` を返します。子、グループ、
 シグナル、または条件のメンバーを含む選択は、キャンセルを受け取れません。
@@ -1142,9 +1147,17 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
   新しいスコープは開かず、`WithCancellationScope` は理由 `cancellation_scope_run_not_active` を
   返します。
 - スコープのメンバーは一度に一つずつ実行されます。`workflow.Parallel`、
-  `workflow.All`、`workflow.Select`、`ActivityCancellationAbandon` を指定したアクティビティは、
+  `workflow.All`、`workflow.Select` は、
   スコープ内では `*workflow.CancellationScopeError` で拒否されます。子ワークフローには任意の
   キャンセルポリシーを指定できます。
+- バージョン 1.17.0 以降では、Server が `cancellation_scopes.activity_cancellation_policies` に
+  `abandon` を挙げている場合（Native 3.67.0 以降）、スコープ内のアクティビティで
+  `ActivityCancellationAbandon` を使えます。スコープをキャンセルしても、アクティビティは
+  `ScheduleToCloseTimeout` まで実行を続けます。アクティビティを待機すると、その待機にキャンセルが届く前に
+  履歴が結果を記録していればその結果を、そうでなければスコープの `*workflow.CancellationError` を返します。
+  後から届いた結果は記録されますが、待機が返した値は変わりません。アクティビティの実行中に実行が完了すると、
+  Server は実行の他の開いている作業とともにそのアクティビティをキャンセルします。古い Server では、
+  アクティビティは理由 `cancellation_scope_activity_abandon_not_supported` で拒否されます。
 - バージョン 1.14.0 以降では、Server が `signal_wait` と `condition_wait`
   をスコープのメンバーとして挙げている場合（Native 3.63.0 以降）、`workflow.AwaitSignal`、
   `workflow.AwaitCondition`、および準備済みのシグナルと条件の Future がスコープに参加します。
@@ -1589,7 +1602,7 @@ Native と同じように記録されます。フェイクがない場合、フ�
 
 ## 開発用サーバーでテストする {#testing}
 
-`workflowtest` モジュール（`v1.18.4`）は、テストごとに分離された `dw` 開発用サーバーを
+`workflowtest` モジュール（`v1.19.0`）は、テストごとに分離された `dw` 開発用サーバーを
 起動します。サーバーは空いているループバックのポート、専用の SQLite データ、新しいトークンを
 使います。初回使用時に、バージョン固定の CLI 2.31.0 をダウンロードして検証します。この CLI の
 サーバーには Native Server 3.67.0 が組み込まれています。
@@ -1640,7 +1653,7 @@ Go SDK はセマンティック バージョニングに従います。v1 では
 
 ## 未対応の機能 {#not-yet-supported}
 
-バージョン 1.16.0 では、次の機能をまだ提供していません。
+バージョン 1.17.0 では、次の機能をまだ提供していません。
 
 - 三つ以上の Future に対する最初に完了したものの選択、または `workflow.Select` が挙げる組み合わせ以外の
   ペアに対する選択
