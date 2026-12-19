@@ -59,17 +59,18 @@ Durable ships four first-party standalone SDKs: the Go
 Python `durable_workflow` package, and Rust `durable-workflow` crate.
 The separate PHP `durable-workflow/workflow` package is the frozen embedded
 Laravel engine; it is not the framework-neutral PHP SDK.
-TypeScript, Java, and .NET remain demand-driven. The published wire
-protocol gives future SDKs a shared contract for clients and workers.
+TypeScript is an approved prototype. Java and .NET remain demand-driven. The
+published wire protocol gives future SDKs a shared contract for clients and
+workers.
 
 ## Scope
 
 | Scope key | Meaning |
 | --- | --- |
-| `goal` | Preserve protocol neutrality so future TypeScript, Java, and .NET SDKs can use the published wire protocol. |
+| `goal` | Preserve protocol neutrality so the TypeScript prototype and future Java and .NET SDKs can use the published wire protocol. |
 | `non_goal` | Ship a broad official SDK portfolio. First-party SDK breadth is intentionally narrow and grows only when adoption demand justifies it. |
 | `present_priority` | Python is the current highest-value non-PHP path for existing users and is treated as a priority surface for parity coverage. |
-| `future_posture` | TypeScript, Java, .NET, and other languages are demand-driven. |
+| `future_posture` | Java, .NET, and other languages are demand-driven, and TypeScript is an approved prototype. |
 
 ## Official SDK breadth policy
 
@@ -81,7 +82,7 @@ The official-SDK roster is intentionally narrow:
 | PHP | `priority` | [`durable-workflow/sdk`](https://packagist.org/packages/durable-workflow/sdk) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), actors `sdk_php`, `php_sdk_client`, and `php_worker` |
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json), actor `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), actors `rust_sdk`, `rust_worker`, and `rust_sdk_client` |
-| TypeScript | `demand_driven` | None | Public contracts must remain implementable in TypeScript without protocol redesign. |
+| TypeScript | `approved_prototype` | `@durable-workflow/sdk` (not yet published), from [`durable-workflow/sdk-typescript`](https://github.com/durable-workflow/sdk-typescript) | Pending. The entry moves to `first_party` when its conformance scenarios are published. |
 | Java | `demand_driven` | None | Public contracts must remain implementable in Java without protocol redesign. |
 | .NET | `demand_driven` | None | Public contracts must remain implementable in .NET without protocol redesign. |
 
@@ -92,7 +93,21 @@ recovery with the other SDKs, pairwise failure envelopes, failure cause
 chains, payload decode recovery, the worker lifecycle, and cross-release
 replay. The entry also links four additions to the shared contract for payload
 mapping, history flags, staged patch activation, and compiled definition
-identity. The `approved_prototypes` map is empty.
+identity.
+
+The `approved_prototypes.typescript_sdk` entry has posture
+`approved_prototype`: the SDK has an owner but no published conformance
+scenarios yet. The operator approved a first-party TypeScript SDK on
+2026-12-19 in the
+[TypeScript SDK tracking issue](https://github.com/durable-workflow/.github/issues/763),
+to start once the Server correctness, payload hardening, and four-SDK parity
+gates closed. The entry names the npm package `@durable-workflow/sdk`, the
+[`durable-workflow/sdk-typescript`](https://github.com/durable-workflow/sdk-typescript)
+repository, and the owner `sdk-typescript`, which owns qualification and keeps
+the SDK represented in the conformance harness, protocol-spec catalog, and
+release authority manifest. Its conformance status is `pending`; the entry
+moves to `first_party` when its conformance scenarios are published, as Go's
+did. Java and .NET remain under `demand_driven`.
 
 The JSON contract lists the exact `scenario_ids` that constitute coverage for
 `first_party.go_sdk`, `first_party.php_sdk`, `first_party.python_sdk`, and
