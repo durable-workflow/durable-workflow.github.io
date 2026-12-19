@@ -46,7 +46,7 @@ manifestos do servidor e verificações de CI se validem contra uma única fonte
 
 - Uma cópia congelada do manifesto neste repositório em
   `static/compatibility-contract.json`, esquema
-  `durable-workflow.v2.surface-stability.contract`, versão `8`.
+  `durable-workflow.v2.surface-stability.contract`, versão `9`.
 - A classe PHP `Workflow\V2\Support\SurfaceStabilityContract`. O PHP Server
   2.x a reexpunha como `surface_stability_contract` no corpo da resposta de
   `GET /api/cluster/info`. O Server nativo não a publica.
@@ -234,7 +234,7 @@ da versão de `SurfaceStabilityContract`, esta página e a cópia JSON no mesmo 
 | `worker_protocol` | `stable` | `worker_protocol` | API HTTP do plano de workers usada por workers externos dos SDKs para registrar, consultar tarefas, enviar heartbeats, gerenciar leases de sessões de worker, concluir e informar falhas de tarefas de workflow, atividade e consulta. Inclui os contratos de runtime `worker_sessions` e `local_activities` em `worker_protocol.server_capabilities`. No Server nativo, `worker_protocol` contém apenas `version`, `server_capabilities` e `negotiation`. O PHP Server 2.x também publicava `external_execution_surface_contract`, `external_executor_config_contract`, `invocable_carrier_contract`, `external_task_input_contract` e `external_task_result_contract`; o Server nativo não publica nenhum deles. |
 | `cli_json` | `stable` | não se aplica (consulte a referência da CLI) | Os formatos `--output=json` e `--output=jsonl` emitidos por `dw`. Códigos de saída JSON e nomes de campos JSON são a interface durável; o formato legível por pessoas `--output=table` é documentação, não contrato. |
 | `waterline_api` | `stable` | não se aplica (consulte a API do operador Waterline) | API HTTP de observabilidade do Waterline em `/waterline/api/v2/*`, contrato da origem da engine e formatos JSON do painel. A versão principal do Waterline deve corresponder à do pacote Workflow. |
-| `official_sdks` | `stable` | `client_compatibility` | Os SDKs oficiais: PHP `durable-workflow/sdk`, Python `durable_workflow` e Rust `durable-workflow`. A CLI `dw` é o cliente oficial de comandos. A interface pública de cada SDK é regida pelo documento de estabilidade do próprio pacote, subordinado a esta página. |
+| `official_sdks` | `stable` | `client_compatibility` | Os SDKs oficiais: Go `go.durable-workflow.com/sdk`, PHP `durable-workflow/sdk`, Python `durable_workflow`, Rust `durable-workflow` e TypeScript `@durable-workflow/sdk`. A CLI `dw` é o cliente oficial de comandos. A interface pública de cada SDK é regida pelo documento de estabilidade do próprio pacote, subordinado a esta página. |
 | `history_event_wire_formats` | `frozen` | não se aplica (formatos congelados; consulte `docs/api-stability.md` do Workflow) | O formato persistido de cada linha em `workflow_history_events` e `workflow_schedule_history_events`. Depois que um workflow grava um evento, qualquer SDK futuro que o reproduza deve decodificar o mesmo conjunto de campos. |
 | `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract`, `principal_attribution_contract`, `service_catalog_read_contract`, `nexus_contract`, `message_streams_contract` | Os próprios manifestos de protocolo publicados por `GET /api/cluster/info`. Cada manifesto aninhado tem sua própria `version` e, exceto `control_plane` e `worker_protocol`, também seu próprio `schema`; cada um evolui segundo suas regras contratuais. Remover ou renomear uma chave de manifesto publicada é uma mudança major; novas chaves podem ser adicionadas em uma versão minor. O PHP Server 2.x também publicava `surface_stability_contract`, `coordination_health`, `platform_protocol_specs` e `platform_conformance_suite`; o Server nativo não publica nenhum deles. |
 
@@ -246,10 +246,14 @@ Estes documentos acrescentam detalhes de cada pacote sob as regras desta página
 - `durable-workflow/sdk` (PHP): [`README.md`](https://github.com/durable-workflow/sdk-php/blob/main/README.md). Normativo para a API de cliente remoto e worker independente de framework distribuída pelo Packagist.
 - `durable-workflow/server`: [`README.md`](https://github.com/durable-workflow/server/blob/main/README.md) e `docs/contracts/*`. Normativos para os contratos de requisição/resposta do servidor independente.
 - CLI `dw`: [`/docs/polyglot/cli-reference`](/docs/polyglot/cli-reference). Normativo para formatos de saída JSON e códigos de saída.
+- SDK Go: `README.md` em `durable-workflow/sdk-go`. Normativo para a API pública do módulo `go.durable-workflow.com/sdk`.
 - SDK Python: `README.md` em `durable-workflow/sdk-python`. Normativo para a API pública do pacote `durable_workflow`.
 - SDK Rust: `README.md` e `[package.metadata.durable-workflow]` em
   `durable-workflow/sdk-rust`. Normativos para a API pública da crate
   `durable-workflow` e sua declaração de compatibilidade de pacote.
+- SDK TypeScript: `README.md` e `package.json` em
+  `durable-workflow/sdk-typescript`. Normativos para a API pública do pacote
+  `@durable-workflow/sdk`.
 
 ## Regras de release {#release-rules}
 
@@ -343,6 +347,7 @@ as versões exatas e os digests de imagens usados em cada verificação concluí
 | SDK PHP | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | SDK Python | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
 | SDK Rust | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
+| SDK TypeScript | `%%artifact.typescriptSdkVersion%%` | `%%artifact.typescriptPackagePin%%` |
 
 O Server selecionado é o Server nativo 3.x. O PHP Server 2.x está congelado na versão 2.11.8 e não receberá novas releases; instalações PHP existentes podem passar para o Server nativo com o `upgrade-takeover` seguindo o [runbook de migração para o Server nativo](%%artifact.serverTakeoverRunbookUrl%%). A migração está qualificada na imagem publicada 3.0.4 dentro do escopo declarado no runbook; ela é sem volta e exige um backup prévio.
 
@@ -382,10 +387,11 @@ Manifestos de protocolo em runtime fornecem uma segunda verificação com recusa
 | SDK PHP | `%%artifact.phpSdkVersion%%` | `2` | `1.20` |
 | SDK Python | `%%artifact.pythonSdkVersion%%` | `2` | `1.20` |
 | SDK Rust | `%%artifact.rustSdkVersion%%` | `2` | `1.20` |
+| SDK TypeScript | `%%artifact.typescriptSdkVersion%%` | `2` | `1.20` |
 
 Os SDKs PHP, Python e Rust também permitem selecionar explicitamente o
-protocolo de workers `1.19` para um Server compatível mais antigo. O SDK Go
-sempre se registra com `1.20`. O cancelamento cooperativo
+protocolo de workers `1.19` para um Server compatível mais antigo. Os SDKs Go
+e TypeScript sempre se registram com `1.20`. O cancelamento cooperativo
 exige `1.20`; selecionar `1.19` não fornece essa capacidade. Cada operação
 pode usar sua versão mínima documentada de protocolo, portanto o padrão
 de registro não significa que toda requisição de worker envie `1.20`.

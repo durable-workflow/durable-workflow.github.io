@@ -36,7 +36,7 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 SDK、Server マニフェスト、CI ゲートが一つの正しい情報源に対して検証できるよう、同じ契約を機械可読形式でも公開しています。
 
-- このリポジトリの `static/compatibility-contract.json` にある、マニフェストの固定ミラー。スキーマは `durable-workflow.v2.surface-stability.contract`、バージョンは `8`。
+- このリポジトリの `static/compatibility-contract.json` にある、マニフェストの固定ミラー。スキーマは `durable-workflow.v2.surface-stability.contract`、バージョンは `9`。
 - PHP クラス `Workflow\V2\Support\SurfaceStabilityContract`。PHP Server 2.x はこれを `GET /api/cluster/info` のレスポンス本文で `surface_stability_contract` として再公開していました。ネイティブ Server はこれを公開しません。
 
 以下のインターフェースの安定性レベル、フィールド集合、破壊的変更のルールを変えるリリースは、同じ変更でこのページ、JSON ミラー、PHP マニフェスト、該当する個別の安定性ドキュメントを更新しなければなりません。ドキュメント CI は、JSON ミラーが workflow パッケージの `resources/compatibility-contract.json` とバイト単位で一致すること、プロトコル仕様カタログの各エントリがここで宣言された分類を指すこと、Worker プロトコルの OpenAPI ドキュメントが `worker_protocol` 分類の定めるとおりにネゴシエーションすることを検証します。このページとマニフェストの文章の整合性は、明示的にリリースレビューの責任です。
@@ -181,7 +181,7 @@ Workflow PHP パッケージは、業務ステートマシン API やネイテ�
 | `worker_protocol` | `stable` | `worker_protocol` | 外部 SDK Worker が、登録、ポーリング、ハートビート、Worker セッションリース管理、ワークフロー・アクティビティ・クエリタスクの完了・失敗に使う Worker プレーン HTTP API。`worker_protocol.server_capabilities` にある `worker_sessions` と `local_activities` のランタイム契約を含みます。ネイティブ Server の `worker_protocol` には `version`、`server_capabilities`、`negotiation` だけが含まれます。PHP Server 2.x は `external_execution_surface_contract`、`external_executor_config_contract`、`invocable_carrier_contract`、`external_task_input_contract`、`external_task_result_contract` も公開していましたが、ネイティブ Server はこれらをいずれも公開しません。 |
 | `cli_json` | `stable` | 該当なし（CLI リファレンス参照） | `dw` の `--output=json` と `--output=jsonl` の形式。JSON の終了コードとフィールド名が永続的なインターフェースです。人向けの `--output=table` はドキュメントであり、契約ではありません。 |
 | `waterline_api` | `stable` | 該当なし（Waterline 運用者 API 参照） | `/waterline/api/v2/*` の可観測性 HTTP API、エンジン情報源契約、ダッシュボード JSON 形式。Waterline は Workflow パッケージのメジャーバージョンと一致させる必要があります。 |
-| `official_sdks` | `stable` | `client_compatibility` | ファーストパーティ SDK: PHP `durable-workflow/sdk`、Python `durable_workflow`、Rust `durable-workflow`。`dw` CLI は公式コマンドクライアントです。各 SDK の公開インターフェースは、このページに従う個別の安定性ドキュメントが規定します。 |
+| `official_sdks` | `stable` | `client_compatibility` | ファーストパーティ SDK: Go `go.durable-workflow.com/sdk`、PHP `durable-workflow/sdk`、Python `durable_workflow`、Rust `durable-workflow`、TypeScript `@durable-workflow/sdk`。`dw` CLI は公式コマンドクライアントです。各 SDK の公開インターフェースは、このページに従う個別の安定性ドキュメントが規定します。 |
 | `history_event_wire_formats` | `frozen` | 該当なし（固定形式。Workflow の `docs/api-stability.md` 参照） | `workflow_history_events` と `workflow_schedule_history_events` の全行の永続化形式。ワークフローがイベントを書いた後は、それをリプレイする将来の全 SDK が同じフィールド集合をデコードしなければなりません。 |
 | `cluster_info_manifests` | `stable` | `client_compatibility`、`control_plane`、`worker_protocol`、`auth_composition_contract`、`principal_attribution_contract`、`service_catalog_read_contract`、`nexus_contract`、`message_streams_contract` | `GET /api/cluster/info` 自体が公開するプロトコルマニフェスト。入れ子の各マニフェストは独自の `version` を持ち、`control_plane` と `worker_protocol` 以外は独自の `schema` も持ちます。各マニフェストは独自の契約ルールに従って進化します。公開済みのマニフェストキーの削除や名前変更はメジャー変更です。新しいキーはマイナーリリースで追加できます。PHP Server 2.x は `surface_stability_contract`、`coordination_health`、`platform_protocol_specs`、`platform_conformance_suite` も公開していましたが、ネイティブ Server はいずれも公開しません。 |
 
@@ -193,8 +193,10 @@ Workflow PHP パッケージは、業務ステートマシン API やネイテ�
 - `durable-workflow/sdk`（PHP）: [`README.md`](https://github.com/durable-workflow/sdk-php/blob/main/README.md)。Packagist から配布する、フレームワーク非依存のリモートクライアント・Worker API の規範です。
 - `durable-workflow/server`: [`README.md`](https://github.com/durable-workflow/server/blob/main/README.md) と `docs/contracts/*`。スタンドアロン Server のリクエスト・レスポンス契約の規範です。
 - `dw` CLI: [`/docs/polyglot/cli-reference`](/docs/polyglot/cli-reference)。JSON 出力形式と終了コードの規範です。
+- Go SDK: `durable-workflow/sdk-go` の `README.md`。`go.durable-workflow.com/sdk` モジュール公開 API の規範です。
 - Python SDK: `durable-workflow/sdk-python` の `README.md`。`durable_workflow` パッケージ公開 API の規範です。
 - Rust SDK: `durable-workflow/sdk-rust` の `README.md` と `[package.metadata.durable-workflow]`。`durable-workflow` crate 公開 API とパッケージ互換性宣言の規範です。
+- TypeScript SDK: `durable-workflow/sdk-typescript` の `README.md` と `package.json`。`@durable-workflow/sdk` パッケージ公開 API の規範です。
 
 ## リリースルール {#release-rules}
 
@@ -271,6 +273,7 @@ Workflow PHP パッケージは、業務ステートマシン API やネイテ�
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
+| TypeScript SDK | `%%artifact.typescriptSdkVersion%%` | `%%artifact.typescriptPackagePin%%` |
 
 選択した Server はネイティブ 3.x Server です。PHP Server 2.x は 2.11.8 で凍結され、今後リリースはありません。既存の PHP インストールは、[ネイティブ移行（テイクオーバー）手順書](%%artifact.serverTakeoverRunbookUrl%%)に従って `upgrade-takeover` でネイティブへ移行できます。テイクオーバーは、手順書に記載された範囲内で、公開済みの 3.0.4 イメージで適格性が確認されています。一方向の操作であり、事前のバックアップが前提です。
 
@@ -298,8 +301,9 @@ PyPI は Python 配布版を `%%artifact.pythonRegistryVersion%%` と表示し�
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `2` | `1.20` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `2` | `1.20` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `2` | `1.20` |
+| TypeScript SDK | `%%artifact.typescriptSdkVersion%%` | `2` | `1.20` |
 
-PHP、Python、Rust の SDK は、互換性のある古い Server 向けに Worker プロトコル `1.19` を明示的に選ぶこともできます。Go SDK は常に `1.20` で登録します。協調的キャンセルには `1.20` が必要で、`1.19` を選ぶとその機能は利用できません。個々の操作は、文書化された最小プロトコルバージョンを使えます。登録時の既定値は、すべての Worker リクエストが `1.20` を送るという意味ではありません。
+PHP、Python、Rust の SDK は、互換性のある古い Server 向けに Worker プロトコル `1.19` を明示的に選ぶこともできます。Go と TypeScript の SDK は常に `1.20` で登録します。協調的キャンセルには `1.20` が必要で、`1.19` を選ぶとその機能は利用できません。個々の操作は、文書化された最小プロトコルバージョンを使えます。登録時の既定値は、すべての Worker リクエストが `1.20` を送るという意味ではありません。
 
 現在の公開 Server は、上の規範役割表にある Worker プロトコルバージョンを通知します。同じメジャーで、通知したマイナー以下のリクエストヘッダーを受理し、通知バージョンを返します。ヘッダーの欠如・不正形式、異なるメジャー、Server より先の Worker マイナーは安全側に拒否します。CLI は `control_plane.version: "2"` を検証します。
 

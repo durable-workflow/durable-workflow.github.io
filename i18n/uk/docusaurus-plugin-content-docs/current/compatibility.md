@@ -45,7 +45,7 @@ Server manifests та перевірки CI могли звірятися з о�
 
 - Закріплене дзеркало manifest у цьому репозиторії:
   `static/compatibility-contract.json`, schema
-  `durable-workflow.v2.surface-stability.contract`, версія `8`.
+  `durable-workflow.v2.surface-stability.contract`, версія `9`.
 - PHP-клас `Workflow\V2\Support\SurfaceStabilityContract`. PHP Server 2.x
   повторно експортував його як `surface_stability_contract` у тілі відповіді
   `GET /api/cluster/info`. Нативний Server його не публікує.
@@ -228,7 +228,7 @@ Workflow 2.28.0 зберігає мінімальні вимоги підтри�
 | `worker_protocol` | `stable` | `worker_protocol` | HTTP API worker plane для реєстрації зовнішніх SDK workers, polling, heartbeat, leases worker sessions, успішного завершення та помилок workflow, activity і query tasks. Включає runtime-контракти `worker_sessions` і `local_activities` у `worker_protocol.server_capabilities`. У нативному Server `worker_protocol` містить лише `version`, `server_capabilities` і `negotiation`. PHP Server 2.x також публікував `external_execution_surface_contract`, `external_executor_config_contract`, `invocable_carrier_contract`, `external_task_input_contract` та `external_task_result_contract`; нативний Server не публікує жодного з них. |
 | `cli_json` | `stable` | не застосовується (дивіться довідник CLI) | Форми `--output=json` та `--output=jsonl`, які виводить `dw`. JSON exit codes і назви JSON-полів є durable-поверхнею. Людиночитана форма `--output=table` є документацією, а не контрактом. |
 | `waterline_api` | `stable` | не застосовується (дивіться операторський API Waterline) | HTTP API спостереження Waterline під `/waterline/api/v2/*`, контракт engine source та JSON-форми dashboard. Waterline має відповідати major-версії пакета workflow. |
-| `official_sdks` | `stable` | `client_compatibility` | Офіційні SDK: PHP `durable-workflow/sdk`, Python `durable_workflow` та Rust `durable-workflow`. CLI `dw` є офіційним клієнтом команд. Публічну поверхню кожного SDK визначає його документ стабільності, підпорядкований цій сторінці. |
+| `official_sdks` | `stable` | `client_compatibility` | Офіційні SDK: Go `go.durable-workflow.com/sdk`, PHP `durable-workflow/sdk`, Python `durable_workflow`, Rust `durable-workflow` та TypeScript `@durable-workflow/sdk`. CLI `dw` є офіційним клієнтом команд. Публічну поверхню кожного SDK визначає його документ стабільності, підпорядкований цій сторінці. |
 | `history_event_wire_formats` | `frozen` | не застосовується (закріплені форми, дивіться workflow `docs/api-stability.md`) | Збережена форма кожного рядка `workflow_history_events` та `workflow_schedule_history_events`. Після запису події workflow кожен майбутній SDK, який replay її, має декодувати той самий набір полів. |
 | `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract`, `principal_attribution_contract`, `service_catalog_read_contract`, `nexus_contract`, `message_streams_contract` | Самі protocol manifests, опубліковані `GET /api/cluster/info`. Кожен вкладений manifest має власну `version`, а всі, крім `control_plane` і `worker_protocol`, також власну `schema`; кожен змінюється за власними правилами контракту. Вилучення або перейменування опублікованого ключа manifest є major-зміною; нові ключі можна додавати в minor-релізі. PHP Server 2.x також публікував `surface_stability_contract`, `coordination_health`, `platform_protocol_specs` і `platform_conformance_suite`; нативний Server не публікує жодного з них. |
 
@@ -240,8 +240,10 @@ Workflow 2.28.0 зберігає мінімальні вимоги підтри�
 - `durable-workflow/sdk` (PHP) — [`README.md`](https://github.com/durable-workflow/sdk-php/blob/main/README.md). Джерело контракту незалежного від фреймворку API віддаленого клієнта та worker з Packagist.
 - `durable-workflow/server` — [`README.md`](https://github.com/durable-workflow/server/blob/main/README.md) та `docs/contracts/*`. Джерело контрактів запитів і відповідей окремого Server.
 - CLI `dw` — [`/docs/polyglot/cli-reference`](/docs/polyglot/cli-reference). Джерело контракту форм JSON-виводу та exit codes.
+- Go SDK — `README.md` у `durable-workflow/sdk-go`. Джерело контракту публічного API модуля `go.durable-workflow.com/sdk`.
 - Python SDK — `README.md` у `durable-workflow/sdk-python`. Джерело контракту публічного API пакета `durable_workflow`.
 - Rust SDK — `README.md` і `[package.metadata.durable-workflow]` у `durable-workflow/sdk-rust`. Джерело контракту публічного API crate `durable-workflow` та його оголошення сумісності.
+- TypeScript SDK — `README.md` і `package.json` у `durable-workflow/sdk-typescript`. Джерело контракту публічного API пакета `@durable-workflow/sdk`.
 
 ## Правила випусків {#release-rules}
 
@@ -335,6 +337,7 @@ forward compatibility в документах стабільності паке�
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
+| TypeScript SDK | `%%artifact.typescriptSdkVersion%%` | `%%artifact.typescriptPackagePin%%` |
 
 Вибраний Server — це нативний Server 3.x. PHP Server 2.x заморожено на версії 2.11.8, і нових випусків він не отримуватиме; наявні PHP-встановлення можна перевести на нативний Server за допомогою `upgrade-takeover` за [runbook переходу на нативний Server](%%artifact.serverTakeoverRunbookUrl%%). Перехід кваліфіковано на опублікованому образі 3.0.4 у межах, зазначених у runbook; він односторонній і вимагає попередньої резервної копії.
 
@@ -373,9 +376,10 @@ Protocol manifests runtime надають другу перевірку з ві�
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `2` | `1.20` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `2` | `1.20` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `2` | `1.20` |
+| TypeScript SDK | `%%artifact.typescriptSdkVersion%%` | `2` | `1.20` |
 
 SDK для PHP, Python і Rust також дозволяють явно вибрати worker-протокол
-`1.19` для сумісного старішого Server. Go SDK завжди реєструється з `1.20`.
+`1.19` для сумісного старішого Server. Go SDK і TypeScript SDK завжди реєструються з `1.20`.
 Спільне скасування потребує `1.20`; вибір `1.19` не надає
 цієї можливості. Окремі операції можуть використовувати документовану
 мінімальну версію протоколу, тому стандарт реєстрації не означає, що кожен

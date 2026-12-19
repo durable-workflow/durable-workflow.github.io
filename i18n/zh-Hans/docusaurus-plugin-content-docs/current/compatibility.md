@@ -36,7 +36,7 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 同一契约也以机器可读形式发布，让 SDK、Server 清单和 CI 门槛依据同一事实来源自检：
 
-- 本仓库 `static/compatibility-contract.json` 中该清单的冻结镜像，schema 为 `durable-workflow.v2.surface-stability.contract`，版本为 `8`。
+- 本仓库 `static/compatibility-contract.json` 中该清单的冻结镜像，schema 为 `durable-workflow.v2.surface-stability.contract`，版本为 `9`。
 - PHP 类 `Workflow\V2\Support\SurfaceStabilityContract`。PHP Server 2.x 曾在 `GET /api/cluster/info` 响应体中以 `surface_stability_contract` 重新导出它。原生 Server 不发布它。
 
 发布若修改下列任何接口的稳定性级别、字段集或破坏性变更规则，必须在同一修改中更新本页、JSON 镜像、PHP 清单以及所有相关的软件包稳定性文档。文档 CI 检查 JSON 镜像与 workflow 软件包中的 `resources/compatibility-contract.json` 逐字节一致，检查协议规范目录的每个条目都指向此处声明的接口族，并检查 Worker 协议 OpenAPI 文档按 `worker_protocol` 接口族的规定进行协商。本页与清单在文字上的对齐仍是明确的发布审查责任。
@@ -165,7 +165,7 @@ Durable Workflow 中每个公开接口恰好具有以下一个稳定性级别。
 | `worker_protocol` | `stable` | `worker_protocol` | 外部 SDK Worker 用于注册、轮询、心跳、管理 Worker 会话租约，以及完成或报告工作流、活动和查询任务失败的 Worker 平面 HTTP API。包含 `worker_protocol.server_capabilities` 下的 `worker_sessions` 和 `local_activities` 运行时契约。原生 Server 的 `worker_protocol` 只包含 `version`、`server_capabilities` 和 `negotiation`。PHP Server 2.x 还发布过 `external_execution_surface_contract`、`external_executor_config_contract`、`invocable_carrier_contract`、`external_task_input_contract` 和 `external_task_result_contract`；原生 Server 不发布其中任何一个。 |
 | `cli_json` | `stable` | 不适用（参见 CLI 参考） | `dw` 输出的 `--output=json` 和 `--output=jsonl` 结构。JSON 退出码和字段名是持久接口；供人阅读的 `--output=table` 形式是文档，不是契约。 |
 | `waterline_api` | `stable` | 不适用（参见 Waterline 操作 API） | `/waterline/api/v2/*` 下的 Waterline 可观测性 HTTP API、引擎来源契约和仪表板 JSON 结构。Waterline 必须与工作流软件包主版本匹配。 |
-| `official_sdks` | `stable` | `client_compatibility` | 第一方 SDK：PHP `durable-workflow/sdk`、`durable_workflow` Python SDK 和 `durable-workflow` Rust SDK。`dw` CLI 是官方命令客户端。各 SDK 公开接口由其软件包稳定性文档约束，且必须服从本页。 |
+| `official_sdks` | `stable` | `client_compatibility` | 第一方 SDK：Go `go.durable-workflow.com/sdk` 模块、PHP `durable-workflow/sdk`、`durable_workflow` Python SDK、`durable-workflow` Rust SDK 和 TypeScript `@durable-workflow/sdk` npm 软件包。`dw` CLI 是官方命令客户端。各 SDK 公开接口由其软件包稳定性文档约束，且必须服从本页。 |
 | `history_event_wire_formats` | `frozen` | 不适用（冻结结构；参见 Workflow 的 `docs/api-stability.md`） | `workflow_history_events` 和 `workflow_schedule_history_events` 每行的持久化结构。工作流一旦写入事件，未来每个重放它的 SDK 都必须解码同一字段集。 |
 | `cluster_info_manifests` | `stable` | `client_compatibility`, `control_plane`, `worker_protocol`, `auth_composition_contract`, `principal_attribution_contract`, `service_catalog_read_contract`, `nexus_contract`, `message_streams_contract` | `GET /api/cluster/info` 本身发布的协议清单。每个嵌套清单都有自己的 `version`，除 `control_plane` 和 `worker_protocol` 外还都有自己的 `schema`；每个清单按自己的契约规则演进。删除或重命名已发布的清单键属于 major 变更；新键可以在 minor 版本中加入。PHP Server 2.x 还发布 `surface_stability_contract`、`coordination_health`、`platform_protocol_specs` 和 `platform_conformance_suite`；原生 Server 都不发布。 |
 
@@ -177,8 +177,10 @@ Durable Workflow 中每个公开接口恰好具有以下一个稳定性级别。
 - `durable-workflow/sdk`（PHP）：[`README.md`](https://github.com/durable-workflow/sdk-php/blob/main/README.md)。通过 Packagist 分发、与框架无关的远程客户端和 Worker API 的权威来源。
 - `durable-workflow/server`：[`README.md`](https://github.com/durable-workflow/server/blob/main/README.md) 和 `docs/contracts/*`。独立 Server 请求/响应契约的权威来源。
 - `dw` CLI：[`/docs/polyglot/cli-reference`](/docs/polyglot/cli-reference)。JSON 输出结构和退出码的权威来源。
+- Go SDK：`durable-workflow/sdk-go` 中的 `README.md`。`go.durable-workflow.com/sdk` 模块公开 API 的权威来源。
 - Python SDK：`durable-workflow/sdk-python` 中的 `README.md`。`durable_workflow` 软件包公开 API 的权威来源。
 - Rust SDK：`durable-workflow/sdk-rust` 中的 `README.md` 和 `[package.metadata.durable-workflow]`。`durable-workflow` crate 公开 API 及软件包兼容性声明的权威来源。
+- TypeScript SDK：`durable-workflow/sdk-typescript` 中的 `README.md` 和 `package.json`。`@durable-workflow/sdk` 软件包公开 API 的权威来源。
 
 ## 发布规则 {#release-rules}
 
@@ -255,6 +257,7 @@ Durable Workflow 中每个公开接口恰好具有以下一个稳定性级别。
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
+| TypeScript SDK | `%%artifact.typescriptSdkVersion%%` | `%%artifact.typescriptPackagePin%%` |
 
 所选 Server 为原生 3.x Server。PHP Server 2.x 已冻结在 2.11.8，不再发布新版本；现有 PHP 安装可以按照[原生接管运行手册](%%artifact.serverTakeoverRunbookUrl%%)，使用 `upgrade-takeover` 迁移到原生 Server。接管已在运行手册说明的范围内于已发布的 3.0.4 镜像上通过资格验证；它是单向的，且必须先备份。
 
@@ -282,8 +285,9 @@ PyPI 将 Python 分发版本显示为 `%%artifact.pythonRegistryVersion%%`；文
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `2` | `1.20` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `2` | `1.20` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `2` | `1.20` |
+| TypeScript SDK | `%%artifact.typescriptSdkVersion%%` | `2` | `1.20` |
 
-PHP、Python 和 Rust SDK 也支持显式选择 Worker 协议 `1.19`，以连接较旧的兼容 Server。Go SDK 始终以 `1.20` 注册。协作式取消要求 `1.20`，选择 `1.19` 不提供该能力。各操作可以使用其文档规定的最低协议版本，因此默认注册版本并不意味着每个 Worker 请求都发送 `1.20`。
+PHP、Python 和 Rust SDK 也支持显式选择 Worker 协议 `1.19`，以连接较旧的兼容 Server。Go 和 TypeScript SDK 始终以 `1.20` 注册。协作式取消要求 `1.20`，选择 `1.19` 不提供该能力。各操作可以使用其文档规定的最低协议版本，因此默认注册版本并不意味着每个 Worker 请求都发送 `1.20`。
 
 当前已发布 Server 声明上方权威角色表中的 Worker 协议版本。它接受主版本相同、次版本小于或等于声明次版本的请求头，并返回声明版本。缺失或格式错误的请求头、不同主版本，以及领先于 Server 的 Worker 次版本都会被默认拒绝。CLI 验证 `control_plane.version: "2"`。
 
