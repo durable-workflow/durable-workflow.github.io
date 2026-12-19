@@ -36,10 +36,10 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 SDK、Server マニフェスト、CI ゲートが一つの正しい情報源に対して検証できるよう、同じ契約を機械可読形式でも公開しています。
 
-- このリポジトリの `static/compatibility-contract.json` にある、マニフェストの固定ミラー。スキーマは `durable-workflow.v2.surface-stability.contract`、バージョンは `7`。
+- このリポジトリの `static/compatibility-contract.json` にある、マニフェストの固定ミラー。スキーマは `durable-workflow.v2.surface-stability.contract`、バージョンは `8`。
 - PHP クラス `Workflow\V2\Support\SurfaceStabilityContract`。PHP Server 2.x はこれを `GET /api/cluster/info` のレスポンス本文で `surface_stability_contract` として再公開していました。ネイティブ Server はこれを公開しません。
 
-以下のインターフェースの安定性レベル、フィールド集合、破壊的変更のルールを変えるリリースは、同じ変更でこのページ、JSON ミラー、PHP マニフェスト、該当する個別の安定性ドキュメントを更新しなければなりません。ドキュメント CI は、機械可読契約、利用可能な公開 Rust メタデータ、Worker プロトコル仕様を検証します。このページとマニフェストの文章の整合性は、明示的にリリースレビューの責任です。
+以下のインターフェースの安定性レベル、フィールド集合、破壊的変更のルールを変えるリリースは、同じ変更でこのページ、JSON ミラー、PHP マニフェスト、該当する個別の安定性ドキュメントを更新しなければなりません。ドキュメント CI は、JSON ミラーが workflow パッケージの `resources/compatibility-contract.json` とバイト単位で一致すること、プロトコル仕様カタログの各エントリがここで宣言された分類を指すこと、Worker プロトコルの OpenAPI ドキュメントが `worker_protocol` 分類の定めるとおりにネゴシエーションすることを検証します。このページとマニフェストの文章の整合性は、明示的にリリースレビューの責任です。
 
 ## 併用する資料: プラットフォームプロトコル仕様カタログ {#companion-platform-protocol-spec-catalog}
 

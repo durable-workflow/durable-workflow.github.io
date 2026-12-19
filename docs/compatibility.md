@@ -45,7 +45,7 @@ manifests, and CI gates can validate themselves against one source of truth:
 
 - A frozen mirror of the manifest in this repository at
   `static/compatibility-contract.json`, schema
-  `durable-workflow.v2.surface-stability.contract`, version `7`.
+  `durable-workflow.v2.surface-stability.contract`, version `8`.
 - The PHP class `Workflow\V2\Support\SurfaceStabilityContract`. PHP Server
   2.x re-exported it as `surface_stability_contract` in the response body of
   `GET /api/cluster/info`. The native Server doesn't publish it.
@@ -53,8 +53,11 @@ manifests, and CI gates can validate themselves against one source of truth:
 A release that changes any surface listed below — its stability level, its
 field set, its breaking-change rules — must update this page, the JSON
 mirror, the PHP manifest, and any per-package stability document in the same
-change. Docs CI validates the machine-readable contract, released Rust metadata
-when available, and worker-protocol specs.
+change. Docs CI checks that the JSON mirror is byte-identical to the workflow
+package's `resources/compatibility-contract.json`, that every protocol spec
+catalog entry names a surface family declared here, and that the
+worker-protocol OpenAPI document negotiates as the `worker_protocol` family
+states.
 Editorial alignment between this page and the manifest remains an explicit
 release-review responsibility.
 

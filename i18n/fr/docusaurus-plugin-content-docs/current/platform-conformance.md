@@ -529,8 +529,11 @@ Le résultat du banc déclare un des quatre niveaux de conformité :
 
 Un banc conforme :
 
-- charge le manifeste depuis `platform_conformance_suite` dans
-  `GET /api/cluster/info`, ou depuis le miroir statique hors ligne ;
+- charge le manifeste depuis `https://durable-workflow.com/platform-conformance-contract.json`
+  et le contrat de stabilité des interfaces depuis
+  `https://durable-workflow.com/compatibility-contract.json`, ou depuis une copie
+  embarquée de chaque document hors ligne ; les implémentations ne servent
+  aucun des deux documents depuis `GET /api/cluster/info` ;
 - charge chaque jeu déclaré depuis son chemin de référence ;
 - pilote l'implémentation par l'opération documentée du jeu ;
 - compare la réponse selon les règles de réussite/échec ci-dessus ;

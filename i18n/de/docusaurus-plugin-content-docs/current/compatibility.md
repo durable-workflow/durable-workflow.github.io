@@ -36,10 +36,10 @@ Paketspezifische Stabilitätsdokumente wie `docs/api-stability.md` im Repository
 
 Derselbe Vertrag wird maschinenlesbar veröffentlicht, damit SDKs, Servermanifeste und CI-Prüfungen sich gegen eine gemeinsame maßgebliche Quelle validieren können:
 
-- Ein eingefrorener Spiegel des Manifests in diesem Repository unter `static/compatibility-contract.json`, Schema `durable-workflow.v2.surface-stability.contract`, Version `7`.
+- Ein eingefrorener Spiegel des Manifests in diesem Repository unter `static/compatibility-contract.json`, Schema `durable-workflow.v2.surface-stability.contract`, Version `8`.
 - Die PHP-Klasse `Workflow\V2\Support\SurfaceStabilityContract`. PHP Server 2.x exportierte sie als `surface_stability_contract` im Antwortinhalt von `GET /api/cluster/info`. Der native Server veröffentlicht sie nicht.
 
-Eine Veröffentlichung, die eine unten aufgeführte Schnittstelle verändert, etwa Stabilitätsstufe, Feldmenge oder Regeln für inkompatible Änderungen, muss diese Seite, den JSON-Spiegel, das PHP-Manifest und alle paketspezifischen Stabilitätsdokumente gemeinsam aktualisieren. Die Dokumentations-CI validiert den maschinenlesbaren Vertrag, veröffentlichte Rust-Metadaten soweit verfügbar und Worker-Protokollspezifikationen. Die redaktionelle Übereinstimmung dieser Seite mit dem Manifest bleibt eine ausdrückliche Aufgabe der Veröffentlichungsprüfung.
+Eine Veröffentlichung, die eine unten aufgeführte Schnittstelle verändert, etwa Stabilitätsstufe, Feldmenge oder Regeln für inkompatible Änderungen, muss diese Seite, den JSON-Spiegel, das PHP-Manifest und alle paketspezifischen Stabilitätsdokumente gemeinsam aktualisieren. Die Dokumentations-CI prüft, dass der JSON-Spiegel byte-identisch mit `resources/compatibility-contract.json` im Workflow-Paket ist, dass jeder Eintrag im Katalog der Protokollspezifikationen eine hier deklarierte Familie nennt und dass das OpenAPI-Dokument des Worker-Protokolls so verhandelt, wie es die Familie `worker_protocol` festlegt. Die redaktionelle Übereinstimmung dieser Seite mit dem Manifest bleibt eine ausdrückliche Aufgabe der Veröffentlichungsprüfung.
 
 ## Ergänzung: Katalog der Plattform-Protokollspezifikationen {#companion-platform-protocol-spec-catalog}
 

@@ -199,7 +199,7 @@ PHP/Python 跨语言固定证据必须记录 Worker 运行时身份、工作流�
 
 符合要求的测试框架：
 
-- 从 `GET /api/cluster/info` 的 `platform_conformance_suite` 加载套件清单，离线运行则从静态镜像加载；
+- 从 `https://durable-workflow.com/platform-conformance-contract.json` 加载套件清单，从 `https://durable-workflow.com/compatibility-contract.json` 加载接口稳定性契约，离线运行则从各文档的随附副本加载；实现不会通过 `GET /api/cluster/info` 提供这两个文档；
 - 从事实来源路径加载每个声明的夹具；
 - 通过夹具记录的操作驱动实现；
 - 按上述通过/失败规则比较响应；

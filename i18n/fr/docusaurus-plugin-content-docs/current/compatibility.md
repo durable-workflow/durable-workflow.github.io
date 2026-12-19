@@ -44,7 +44,7 @@ manifestes serveur et contrôles CI se valident contre une référence unique :
 
 - Un miroir figé du manifeste dans ce dépôt à
   `static/compatibility-contract.json`, schéma
-  `durable-workflow.v2.surface-stability.contract`, version `7`.
+  `durable-workflow.v2.surface-stability.contract`, version `8`.
 - La classe PHP `Workflow\V2\Support\SurfaceStabilityContract`. PHP Server 2.x
   la réexportait sous `surface_stability_contract` dans la réponse de
   `GET /api/cluster/info`. Le Server natif ne la publie pas.
@@ -52,9 +52,11 @@ manifestes serveur et contrôles CI se valident contre une référence unique :
 Une publication qui modifie une interface ci-dessous, son niveau de stabilité,
 ses champs ou ses règles d'incompatibilité doit mettre à jour cette page, le
 miroir JSON, le manifeste PHP et les documents de stabilité des paquets concernés
-dans la même modification. La CI documentaire valide le contrat lisible par
-machine, les métadonnées Rust publiées
-quand elles sont disponibles et les spécifications du protocole worker.
+dans la même modification. La CI documentaire vérifie que le miroir JSON est
+identique octet pour octet à `resources/compatibility-contract.json` du paquet
+workflow, que chaque entrée du catalogue des spécifications de protocoles nomme
+une famille déclarée ici et que le document OpenAPI du protocole worker négocie
+comme l'indique la famille `worker_protocol`.
 L'alignement éditorial de cette page avec le manifeste reste une responsabilité
 explicite de la revue de publication.
 

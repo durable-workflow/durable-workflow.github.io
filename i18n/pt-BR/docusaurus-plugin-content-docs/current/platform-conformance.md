@@ -549,8 +549,11 @@ O resultado do executor declara um entre quatro níveis de conformidade:
 
 Um executor conforme:
 
-- carrega o manifesto da suíte de `platform_conformance_suite` em
-  `GET /api/cluster/info` ou do espelho estático para execuções offline;
+- carrega o manifesto da suíte de `https://durable-workflow.com/platform-conformance-contract.json`
+  e o contrato de estabilidade de interfaces de
+  `https://durable-workflow.com/compatibility-contract.json`, ou de uma cópia local de
+  cada documento para execuções offline; as implementações não servem nenhum
+  dos dois documentos em `GET /api/cluster/info`;
 - carrega cada fixture declarada de seu caminho de fonte de verdade;
 - exercita a implementação pela operação documentada da fixture;
 - compara a resposta segundo as regras de aprovação e reprovação acima;
