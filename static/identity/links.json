@@ -5,6 +5,7 @@
   "php": "https://php.durable-workflow.com/",
   "python": "https://python.durable-workflow.com/",
   "rust": "https://rust.durable-workflow.com/",
+  "typescript": "https://typescript.durable-workflow.com/",
   "server": "https://durable-workflow.com/docs/polyglot/server/",
   "github": "https://github.com/durable-workflow",
   "compatibility": "https://durable-workflow.com/docs/compatibility/"

@@ -368,7 +368,10 @@
     "description": "The title of the tag list page"
   },
   "homepage.tagline": {
-    "message": "Стійке виконання для Go, PHP, Python і Rust."
+    "message": "Стійке виконання для Go, PHP, Python, Rust і TypeScript."
+  },
+  "homepage.description": {
+    "message": "Мовно-нейтральна платформа стійкого виконання для Go, PHP, Python, Rust і TypeScript. Розгорніть автономний Server на власній інфраструктурі та запускайте worker-процеси вашою мовою."
   },
   "homepage.getStarted": {
     "message": "Почати"
@@ -377,7 +380,7 @@
     "message": "Обрати режим розгортання"
   },
   "homepage.features.languages.title": {
-    "message": "Розробляйте на Go, PHP, Python або Rust"
+    "message": "Розробляйте на Go, PHP, Python, Rust або TypeScript"
   },
   "homepage.features.languages.description": {
     "message": "Створюйте клієнти, workflow й activity з офіційними SDK, які мають спільний публічний протокол та переносиму модель даних Avro."
