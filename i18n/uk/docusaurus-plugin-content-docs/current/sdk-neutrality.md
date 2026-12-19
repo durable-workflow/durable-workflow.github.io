@@ -73,7 +73,7 @@ Durable випускає чотири власні самостійні SDK: м�
 | PHP | `priority` | [`durable-workflow/sdk`](https://packagist.org/packages/durable-workflow/sdk) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), учасники `sdk_php`, `php_sdk_client` і `php_worker` |
 | Python | `priority` | <PythonPackageReleaseLink>`durable_workflow` %%artifact.pythonPublishedSdkVersion%%</PythonPackageReleaseLink> | [`history_replay_bundles`](https://durable-workflow.github.io/platform-conformance/replay-runtime-scenarios.json), учасник `python_sdk_runtime` |
 | Rust | `priority` | [`durable-workflow`](https://crates.io/crates/durable-workflow) | [`signal_query_runtime_contract`](https://durable-workflow.github.io/platform-conformance/signal-query-runtime-scenarios.json), учасники `rust_sdk`, `rust_worker` і `rust_sdk_client` |
-| TypeScript | `approved_prototype` | `@durable-workflow/sdk` (ще не опублікований), з [`durable-workflow/sdk-typescript`](https://github.com/durable-workflow/sdk-typescript) | Очікується. Запис переходить до `first_party`, щойно буде опубліковано його сценарії відповідності. |
+| TypeScript | `approved_prototype` | `@durable-workflow/sdk`, з [`durable-workflow/sdk-typescript`](https://github.com/durable-workflow/sdk-typescript) | Очікується. Запис переходить до `first_party`, щойно буде опубліковано його сценарії відповідності. |
 | Java | `demand_driven` | Немає | Публічні контракти мають залишатися придатними до реалізації в Java без зміни протоколу. |
 | .NET | `demand_driven` | Немає | Публічні контракти мають залишатися придатними до реалізації в .NET без зміни протоколу. |
 
