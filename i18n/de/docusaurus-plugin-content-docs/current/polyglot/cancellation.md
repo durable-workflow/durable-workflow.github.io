@@ -116,14 +116,22 @@ Bereiche benötigen einen kooperativen Worker und einen Server, der
   Sobald der Abbruch eines Laufs angefordert ist, öffnet sich kein neuer
   Bereich. Bereiche gehören zu einem Lauf: Ein fortgesetzter Lauf beginnt ohne
   Bereiche.
-- Eine Aktivität in einem Bereich kann `Abandon` nicht verwenden. Ab Native
-  3.63.0 treten Signal- und Bedingungswartezustände einem Bereich in Go 1.14.0,
-  PHP 3.60.0, Python 2.51.0 und Rust 6.4.0 bei. PHP und Python haben keinen
-  eigenen Signal-Wartezustand, daher treten dort nur Bedingungswartezustände
-  bei. PHP-Workflows warten auf Signale mit Bedingungen über `signals()`.
-  Go 1.13.0 führt außerdem lokale Aktivitäten in einem Bereich aus, auf dem
-  vorbereiteten Pfad von Native. Jedes SDK dokumentiert seine eigene
-  Unterstützung.
+- Ab Native 3.67.0 kann eine Aktivität in einem Bereich in Go 1.17.0 und Python
+  2.54.0 `Abandon` verwenden, wenn der Server `abandon` in
+  `cancellation_scopes.activity_cancellation_policies` aufführt. Der Abbruch des
+  Bereichs lässt die Aktivität weiterlaufen, bis sie abgeschlossen ist oder ihr
+  schedule-to-close-Timeout abläuft, und ihr Ergebnis wird wie üblich
+  aufgezeichnet. Ein späteres Warten auf sie liefert dieses Ergebnis nur, wenn
+  die Historie es aufgezeichnet hat, bevor der Abbruch des Bereichs zugestellt
+  wurde. In PHP und Rust kann eine Aktivität in einem Bereich `Abandon` noch
+  nicht verwenden.
+- Ab Native 3.63.0 treten Signal- und Bedingungswartezustände einem Bereich in
+  Go 1.14.0, PHP 3.60.0, Python 2.51.0 und Rust 6.4.0 bei. PHP und Python haben
+  keinen eigenen Signal-Wartezustand, daher treten dort nur
+  Bedingungswartezustände bei. PHP-Workflows warten auf Signale mit Bedingungen
+  über `signals()`. Go 1.13.0 führt außerdem lokale Aktivitäten in einem Bereich
+  aus, auf dem vorbereiteten Pfad von Native. Jedes SDK dokumentiert seine
+  eigene Unterstützung.
 - Ein Update-Handler kann den Bereich abbrechen, in dem der Workflow wartet: in
   Go mit `workflow.CurrentCancellationScope(ctx).Cancel`, in PHP ab 3.59.0 mit
   `QueryContext::requestScopeCancellation()`, in Python ab 2.53.0 mit
@@ -140,7 +148,9 @@ Jedes SDK dokumentiert seine eigenen Grenzen. In Go laufen die Mitglieder
 eines Bereichs nacheinander, und `Parallel`, `All` und `Select` werden
 innerhalb eines Bereichs abgelehnt. In Python paart eine Auswahl innerhalb
 eines Bereichs eine Aktivität mit einem Timer oder einen Kind-Workflow mit
-einem Bedingungswartezustand. Vor Native 3.63.0 muss dieser Wartezustand vor
+einem Bedingungswartezustand. Python 2.54.0 paart ab Native 3.67.0 außerdem
+einen Timer mit einem Kind-Workflow, einer Gruppe von Kind-Workflows oder einem
+Bedingungswartezustand. Vor Native 3.63.0 muss ein Bedingungswartezustand vor
 dem Öffnen des Bereichs erzeugt werden, und das Handle eines Auswahlmitglieds
 erhält den Abbruch nicht.
 Siehe den [Go-Leitfaden](/docs/polyglot/go#cancellation-scopes), die

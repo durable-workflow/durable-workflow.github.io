@@ -118,14 +118,22 @@ cette capacité lors de l'enregistrement du worker.
   fois l'annulation d'une exécution demandée, aucune nouvelle portée ne
   s'ouvre. Les portées appartiennent à une seule exécution : une exécution
   issue d'un continue-as-new démarre sans aucune portée.
-- Une activité dans une portée ne peut pas utiliser `Abandon`. Avec Native
-  3.63.0 et versions ultérieures, les attentes de signal et de condition
-  rejoignent une portée dans Go 1.14.0, PHP 3.60.0, Python 2.51.0 et Rust
-  6.4.0. PHP et Python n'ont pas d'attente de signal distincte, donc seules
+- Avec Native 3.67.0 et versions ultérieures, une activité dans une portée peut
+  utiliser `Abandon` dans Go 1.17.0 et Python 2.54.0, lorsque le Server liste
+  `abandon` dans `cancellation_scopes.activity_cancellation_policies`.
+  L'annulation de la portée laisse l'activité s'exécuter jusqu'à ce qu'elle se
+  termine ou que son délai schedule-to-close expire, et son résultat est
+  enregistré comme d'habitude. Une attente ultérieure sur cette activité ne
+  renvoie ce résultat que si l'historique l'a enregistré avant la livraison de
+  l'annulation de la portée. Dans PHP et Rust, une activité dans une portée ne
+  peut pas encore utiliser `Abandon`.
+- Avec Native 3.63.0 et versions ultérieures, les attentes de signal et de
+  condition rejoignent une portée dans Go 1.14.0, PHP 3.60.0, Python 2.51.0 et
+  Rust 6.4.0. PHP et Python n'ont pas d'attente de signal distincte, donc seules
   leurs attentes de condition la rejoignent. Les workflows PHP attendent les
   signaux au moyen de conditions sur `signals()`. Go 1.13.0 exécute aussi les
-  activités locales dans une portée, via le chemin préparé de Native. Chaque
-  SDK documente sa propre prise en charge.
+  activités locales dans une portée, via le chemin préparé de Native. Chaque SDK
+  documente sa propre prise en charge.
 - Un gestionnaire de mise à jour peut annuler la portée dans laquelle le
   workflow attend : en Go avec `workflow.CurrentCancellationScope(ctx).Cancel`,
   en PHP 3.59.0 et versions ultérieures avec
@@ -142,10 +150,12 @@ Server mis à niveau.
 Chaque SDK documente ses propres limites. En Go, les membres d'une portée
 s'exécutent un par un, et `Parallel`, `All` et `Select` sont refusés dans une
 portée. En Python, une sélection dans une portée associe une activité à un
-temporisateur, ou un workflow enfant à une attente de condition. Avant
-Native 3.63.0, cette attente doit être engagée avant l'ouverture de la portée,
-et le handle d'un membre de la sélection ne reçoit pas l'annulation. Consultez
-le
+temporisateur, ou un workflow enfant à une attente de condition. Python 2.54.0
+avec Native 3.67.0 et versions ultérieures associe aussi un temporisateur à un
+workflow enfant, à un groupe d'enfants ou à une attente de condition. Avant
+Native 3.63.0, une attente de condition doit être engagée avant l'ouverture de
+la portée, et le handle d'un membre de la sélection ne reçoit pas l'annulation.
+Consultez le
 [guide Go](/docs/polyglot/go#cancellation-scopes), les sites des SDK
 [PHP](https://php.durable-workflow.com/),
 [Python](https://python.durable-workflow.com/) et
