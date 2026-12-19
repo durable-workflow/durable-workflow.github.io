@@ -31,6 +31,9 @@ const FENCE = /^```([^\n]*)\n([\s\S]*?)^```[ \t]*$/gm;
 const HEREDOC = /^cat > ([A-Za-z0-9_./-]+\.m?ts) <<'TS'\n([\s\S]*?)^TS$/gm;
 const FILE_NAME = /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.m?ts$/;
 
+
+const compareText = (left, right) => left.localeCompare(right, 'en');
+
 function header(relative) {
   return `// Extracted from docs/${relative}. Edit the guide, then run\n` +
     '// node scripts/check-typescript-snippets.js --write.\n';
@@ -75,7 +78,7 @@ function guides(directory = docsRoot) {
       found.push(path.relative(docsRoot, file).split(path.sep).join('/'));
     }
   }
-  return found.sort();
+  return found.sort(compareText);
 }
 
 // The fixture the guides call for: {fixture-relative path: file content}.
@@ -107,11 +110,11 @@ function actualFixture(directory = snippetsRoot) {
 
 function fixtureDifferences(expected, actual) {
   const differences = [];
-  for (const file of Object.keys(expected).sort()) {
+  for (const file of Object.keys(expected).sort(compareText)) {
     if (!(file in actual)) differences.push(`missing ${file}`);
     else if (actual[file] !== expected[file]) differences.push(`out of date ${file}`);
   }
-  for (const file of Object.keys(actual).sort()) {
+  for (const file of Object.keys(actual).sort(compareText)) {
     if (!(file in expected)) differences.push(`no longer in the guides ${file}`);
   }
   return differences;
