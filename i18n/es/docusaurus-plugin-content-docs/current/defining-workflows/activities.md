@@ -109,7 +109,7 @@ $result = activity(
 );
 ```
 
-Consulta la lista completa de campos, incluidos tiempos de espera y latidos, en [Opciones de actividad](/docs/configuration/options#activityoptions).
+Consulta la lista completa de campos, incluidos tiempos de espera y latidos, en [Opciones de actividad](/docs/polyglot/activity-options/).
 
 ## Llamadas a actividades locales {#local-activity-calls}
 

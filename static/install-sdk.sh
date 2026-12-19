@@ -6,9 +6,10 @@ GO_BIN="${GO_BIN:-go}"
 COMPOSER_BIN="${COMPOSER_BIN:-composer}"
 PIP_BIN="${PIP_BIN:-pip}"
 CARGO_BIN="${CARGO_BIN:-cargo}"
+NPM_BIN="${NPM_BIN:-npm}"
 
 usage() {
-    echo "Usage: install-sdk.sh <go|php|python|rust|workflow|waterline>" >&2
+    echo "Usage: install-sdk.sh <go|php|python|rust|typescript|workflow|waterline>" >&2
     exit 64
 }
 
@@ -42,6 +43,9 @@ case "$target" in
         ;;
     rust)
         exec "$CARGO_BIN" add 'durable-workflow@6'
+        ;;
+    typescript)
+        exec "$NPM_BIN" install '@durable-workflow/sdk@^0.1'
         ;;
     *)
         usage

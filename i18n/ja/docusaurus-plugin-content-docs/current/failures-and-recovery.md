@@ -84,13 +84,13 @@ class MyNonRetryableActivity extends Activity
 }
 ```
 
-サービスモードの PHP、Python、Rust ワーカーについては、[SDK 間で失敗を分類する](./polyglot/activity-options.md#portable-activity-failures)を参照してください。
+サービスモードの Go、PHP、Python、Rust、TypeScript ワーカーについては、[SDK 間で失敗を分類する](./polyglot/activity-options.md#portable-activity-failures)を参照してください。
 
 ## 復旧手順 {#recovery-process}
 
 まず、選択した実行の永続的な状態と、アクティビティの再試行ポリシーを確認します。既定の 1 回の試行では、捕捉されないアクティビティ失敗によって、その実行はすでに終端状態になっています。修正のデプロイや `repair()` の呼び出しで、その失敗した実行が再開されることはありません。
 
-元の実行が待機している間にコードを修正できるのは、アクティビティに有効な再試行が残っている場合だけです。アクティビティをスケジュールする前に、`$tries` を `1` より大きくするか、回数無制限なら `0` にし、`backoff()` を設定します。必要に応じて `ActivityOptions::$scheduleToCloseTimeout` で全試行を含むアクティビティの合計時間を制限できます。ワークフローの期限も引き続き適用されます。[再試行](./configuration/options.md#retries)、[再試行間隔](./configuration/options.md#backoff)、[ActivityOptions](./configuration/options.md#activityoptions) を参照してください。ポリシーはスケジュール時に保存されるため、後のデプロイで既存アクティビティの試行回数や時間の予算を延長することはできません。
+元の実行が待機している間にコードを修正できるのは、アクティビティに有効な再試行が残っている場合だけです。アクティビティをスケジュールする前に、`$tries` を `1` より大きくするか、回数無制限なら `0` にし、`backoff()` を設定します。必要に応じて `ActivityOptions::$scheduleToCloseTimeout` で全試行を含むアクティビティの合計時間を制限できます。ワークフローの期限も引き続き適用されます。ポリシーはスケジュール時に保存されるため、後のデプロイで既存アクティビティの試行回数や時間の予算を延長することはできません。
 
 再試行可能なアクティビティをまだ待っている実行では、次の手順を使います。
 

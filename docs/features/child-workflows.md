@@ -18,7 +18,7 @@ A child run is still a normal workflow run with its own workflow instance id and
 
 A child and signals sent through its handle stay in the parent's namespace.
 Selecting another workflow type, language or queue does not change that
-namespace. Use a [service operation](./service-operations.md) for a durable
+namespace. Use a [service operation](../polyglot/service-operations.md) for a durable
 call to an operation published in another namespace of the same cluster.
 
 ```php

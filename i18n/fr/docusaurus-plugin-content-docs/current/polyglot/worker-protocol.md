@@ -121,7 +121,7 @@ les tâches durables de workflow :
 | Opération | Description |
 |------|-------------|
 | `poll` | Trouver les tâches de workflow prêtes correspondant aux critères de file et de compatibilité |
-| `claim` / `claimStatus` | Prendre une tâche précise en acquérant un bail de 5 minutes |
+| `claim` / `claimStatus` | Prendre une tâche précise et acquérir son bail, qui se termine au `lease_expires_at` de la réponse sauf si `heartbeat` le prolonge |
 | `historyPayload` | Récupérer l'historique complet de relecture d'une tâche prise en charge |
 | `historyPayloadPaginated` | Récupérer l'historique par pages pour les grands workflows |
 | `execute` | Prendre et exécuter une tâche dans le processus avec l'exécuteur du paquet |
@@ -263,6 +263,22 @@ Les tentatives périmées ou les mauvais détenteurs de bail sont rejetés avant
 l'application des commandes : un worker au bail expiré ne peut donc pas
 valider de commandes de relecture sur une tâche reprise par un autre worker.
 
+Un `complete` de tâche de workflow doit porter au moins une commande ; un tableau `commands` vide est refusé avec `422`. Quand une tâche n'a rien de nouveau à enregistrer, par exemple le tour de livraison d'un signal dont le gestionnaire ne planifie rien, ou un tour dont toutes les attentes ouvertes sont encore en suspens, terminez-la avec `fail` et `failure.type: "WorkflowTaskWaitingForHistory"` :
+
+```json
+{
+  "lease_owner": "py-worker-1",
+  "workflow_task_attempt": 1,
+  "registration_token": "<registration-token>",
+  "failure": {
+    "message": "No new commands",
+    "type": "WorkflowTaskWaitingForHistory"
+  }
+}
+```
+
+Native Server répond avec `outcome: "waiting_for_history"`, enregistre la livraison portée par la tâche (pour un tour de livraison de signal, `SignalApplied`) et ne relance pas la tâche. L'exécution attend son prochain réveil durable. Tout autre type d'échec relance la tâche de workflow avec le `workflow_task_attempt` suivant.
+
 Points de terminaison et corps des requêtes :
 
 - `POST /api/worker/workflow-tasks/{task_id}/complete` : exige `lease_owner`,
@@ -378,6 +394,8 @@ en plus du `message` obligatoire.
 | `complete_workflow` | — | Marquer l'exécution terminée (`result` facultatif) |
 | `fail_workflow` | `message` | Marquer l'exécution échouée |
 | `continue_as_new` | — | Fermer l'exécution et en démarrer une nouvelle (`arguments`, `workflow_type` facultatifs) |
+
+Les signaux éligibles bénéficient d'un tour de livraison avant la [clôture](../features/signals.md#acceptance-and-closure) réussie. Si un signal accepté pour l'exécution n'a pas encore eu son tour de livraison quand une finalisation porte une commande terminale, Native Server diffère la clôture. Par exemple, un signal reçu avant la première tâche du worker figure déjà dans l'historique de cette tâche comme `SignalReceived`, sans `SignalApplied`. Le reçu de finalisation indique toujours `outcome: "completed"` et `recorded: true`, mais `run_status` reste ouvert (par exemple `"waiting"`) et `created_task_ids` nomme une nouvelle tâche de workflow qui livre le signal, avec `resume_source_kind: "workflow_signal"` et `workflow_signal_id` renseigné. La commande terminale n'est pas enregistrée dans l'historique. Le worker décide à nouveau sur cette tâche, le signal livré, et renvoie la commande terminale si elle s'applique encore. Lisez `run_status`, et non `outcome`, pour savoir si l'exécution s'est fermée.
 
 Si une commande d'annulation ou de terminaison ferme l'exécution pendant le
 bail d'une tâche de workflow, les appels `history`, `heartbeat`, `complete`
@@ -531,6 +549,21 @@ Les réponses de heartbeat d'activité incluent `can_continue` et
 d'annulation. Si une commande d'annulation ou de terminaison d'exécution
 arrête une activité sous bail, les réponses de heartbeat, de finalisation et
 d'échec incluent aussi `run_closed_reason` et `run_closed_at`.
+
+`POST /api/worker/activity-tasks/{task_id}/heartbeat` porte la barrière de tentative issue de la réponse de poll d'activité, `lease_owner` et `activity_attempt_id`, plus `registration_token` lorsque l'enregistrement en a renvoyé un. Placez les champs de l'[instantané de progression](../features/heartbeats.md#progress-snapshots) (`message`, `current`, `total`, `unit`, `details`) au niveau supérieur du corps :
+
+```json
+{
+  "lease_owner": "worker-1",
+  "activity_attempt_id": "01J...",
+  "registration_token": "<registration-token>",
+  "message": "chunk 2",
+  "current": 2,
+  "total": 5
+}
+```
+
+Native Server 3.69.0 refuse un champ `worker_id` ou un objet `progress` imbriqué avec `422` et `reason: "unsupported_request_field"`.
 
 ## Codecs des charges utiles {#payload-codecs}
 

@@ -22,9 +22,9 @@ Dans l’API intégrée actuelle, les deux commandes clôturent immédiatement
 l’exécution. **Cancel** enregistre le résultat `cancelled`. **Terminate**
 enregistre `terminated`. Aucune ne programme de nettoyage dans le workflow
 clôturé. Le mode Laravel intégré fournit aussi `requestCancellation()` pour
-un nettoyage coopératif borné. Server et les SDK PHP, Python et Rust prennent
-en charge cette demande coopérative distincte avec les workers qui l’activent
-explicitement. Consultez [Annulation coopérative](/docs/polyglot/cancellation)
+un nettoyage coopératif borné. Server et les SDK PHP, Python, Rust et TypeScript
+prennent en charge cette demande coopérative distincte avec les workers qui
+l’activent. Consultez [Annulation coopérative](/docs/polyglot/cancellation)
 pour le contrat de capacité, d’échéance, de nettoyage et de récupération.
 
 ## Annuler {#cancel}

@@ -26,7 +26,7 @@ Las señales permiten activar eventos desde fuera del workflow. Sirven para reac
 
 ## Límite del espacio de nombres {#namespace-boundary}
 
-Una señal ordinaria se dirige a un workflow del espacio de nombres del cliente. El handle de un hijo también conserva su espacio original. Usa una [operación de servicio](./service-operations.md) para una operación publicada en otro espacio. Cambiar un id de workflow o una cola no concede autoridad entre espacios de nombres.
+Una señal ordinaria se dirige a un workflow del espacio de nombres del cliente. El handle de un hijo también conserva su espacio original. Usa una [operación de servicio](../polyglot/service-operations.md) para una operación publicada en otro espacio. Cambiar un id de workflow o una cola no concede autoridad entre espacios de nombres.
 
 ## Aceptación y cierre {#acceptance-and-closure}
 
@@ -116,7 +116,7 @@ una nueva ejecución después de ella, y la ejecución cerrada conserva su
 resultado. Los clientes en modo servicio usan el signal-with-start del Server,
 que requiere el Server nativo 3.15.0 o posterior y rechaza una ejecución
 cerrada salvo que quien llama pida una nueva. Consulta [signal-with-start](/docs/polyglot/workflow-signals#signal-with-start)
-para las llamadas de los SDK de PHP, Python y Rust.
+para las llamadas de los SDK de Go, PHP, Python, Rust y TypeScript.
 
 ## Enviar una señal a otro workflow {#signal-another-workflow}
 
@@ -175,7 +175,7 @@ final class OrderApproverWorkflow extends Workflow
   del historial.
 
 Las señales permanecen dentro del espacio de nombres. Usa una
-[operación de servicio](./service-operations.md) para llegar a otro espacio de
+[operación de servicio](../polyglot/service-operations.md) para llegar a otro espacio de
 nombres. Usa una actividad cuando necesites signal-with-start desde el código
 de un workflow, y dale un id de solicitud estable para que una actividad
 reintentada no envíe la señal dos veces.
@@ -276,7 +276,7 @@ if ($result->requestIdConflict()) {
 
 Antes de actualizar, aplica la migración `intent_digest` de Workflow y, después, drena y actualiza a la vez todos los procesos que escriben en la base de datos embebida. Las versiones anteriores no comparan la intención: en ellas, una clave de señal repetida registra una segunda señal.
 
-Los clientes en modo servicio envían la clave como `request_id` en el cuerpo. El Server nativo 3.9.2 y posteriores aplican las mismas reglas y añaden un rechazo `request_id_ambiguous` para algunas claves heredadas. Consulta [claves de comando de señales y actualizaciones](/docs/polyglot/server-api-reference#command-keys) para el contrato HTTP y las llamadas de Go, PHP, Python, Rust y la CLI.
+Los clientes en modo servicio envían la clave como `request_id` en el cuerpo. El Server nativo 3.9.2 y posteriores aplican las mismas reglas y añaden un rechazo `request_id_ambiguous` para algunas claves heredadas. Consulta [claves de comando de señales y actualizaciones](/docs/polyglot/server-api-reference#command-keys) para el contrato HTTP y las llamadas de Go, PHP, Python, Rust, TypeScript y la CLI.
 
 Una clave de comando admite la señal una sola vez. No hace que las actividades que desencadena la señal se ejecuten exactamente una vez. Consulta [recuperar un comando incierto](./updates.md#recover-after-an-uncertain-response) para inspeccionar actualizaciones conservadas y conciliar desde la aplicación.
 

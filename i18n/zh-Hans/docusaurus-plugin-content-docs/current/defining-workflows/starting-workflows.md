@@ -37,4 +37,4 @@ $workflow->start();
 $workflow->start($orderId);
 ```
 
-可通过 `StartOptions` 附加可见性标签、业务键、memo 或超时。需要时请参阅[启动选项](/docs/configuration/options#startoptions)。
+可通过 `StartOptions` 附加可见性标签、业务键、memo 或超时。

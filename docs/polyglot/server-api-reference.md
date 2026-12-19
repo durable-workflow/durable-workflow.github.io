@@ -554,9 +554,10 @@ survives a lost response:
 | PHP SDK 3.17.0+ | The `requestId` argument of `Client::signalWorkflow()`, `updateWorkflow()` and `updateWorkflowReceipt()`, or of the handle's `signal()` and `update()`. Otherwise one `sdk-php-signal-…` or `sdk-php-update-…` key per call. | `SignalFailed` or `UpdateFailed`: `isRequestIdConflict()` with `conflict()` and `retainedCommandId()`; `isRequestIdAmbiguous()` from PHP SDK 3.21.0 |
 | Python SDK 2.19.1+ | `request_id=` on `Client.signal_workflow()`, `update_workflow()`, `handle.signal()` and `handle.update()`. Otherwise one `sdk-python-signal-…` or `sdk-python-update-…` key per call. | `SignalFailed` or `UpdateFailed` with `reason` `request_id_conflict` or `request_id_ambiguous`, plus `request_id` and `details` |
 | Rust SDK 4.20.0+ | `Client::signal_workflow_with_request_id()`, `update_workflow()`, `update_workflow_receipt()` and the matching `WorkflowHandle` methods. `Client::generate_signal_request_id()` and `generate_update_request_id()` return a key up front. | `Error::request_id_conflict()` and `Error::request_id_ambiguous()` |
+| TypeScript SDK 0.1.1+ | `requestId` in the options of `handle.update()` and `client.signalWithStart()`. Otherwise one `sdk-typescript-…` key per call. `handle.signal()` sends none. | `ServerError` with `reason` `request_id_conflict` or `request_id_ambiguous` |
 | CLI 2.11.0+ | `--request-id` on `workflow:signal` and `workflow:update`. Otherwise one `cli-signal-…` or `cli-update-…` key per invocation. | Exit `9` for `request_id_conflict` and `10` for `request_id_ambiguous` |
 
-Go, PHP, Rust and the CLI send each signal or update once and never resend it
+Go, PHP, Rust, TypeScript and the CLI send each signal or update once and never resend it
 by themselves. Python's transport retry policy resends the same key. A generated
 key exists only for that call, so save your own key when a retry must survive
 a process restart. Retry with the same key and the same input:
@@ -819,6 +820,7 @@ export containing a reference is not a self-contained backup of its bytes.
 | PHP SDK | Automatic discovered runtime upload/fetch with opaque references. | Server. |
 | Python SDK | Automatic discovered runtime upload/fetch with opaque references. | Server. |
 | Rust SDK | Automatic discovered runtime upload/fetch with opaque references. | Server. |
+| TypeScript SDK | Automatic runtime fetch with verified references; upload when `externalPayloads` offloading is turned on. | Server. |
 | Direct HTTP | Explicit runtime upload/fetch plus the returned runtime reference in a supported payload slot. | Server. |
 
 All SDK rows require an available compatible runtime transport. Provider driver

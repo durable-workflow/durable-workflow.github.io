@@ -10,7 +10,7 @@ tags: [ui, horizon, queues, workflows]
 ---
 
 :::info V2 Update
-This post was written for Durable Workflow v1. For v2, the package name has changed from `durable-workflow/waterline` to `durable-workflow/waterline`. See the [migration guide](/docs/migration/) for details.
+This post was written for Durable Workflow v1. For v2, the package name has changed from `durable-workflow/waterline` to `durable-workflow/waterline`. See the [migration guide](/docs/laravel-adoption/) for details.
 :::
 
 One of the pros to using workflows is that it makes monitoring easy. Using Waterline makes it even easier!

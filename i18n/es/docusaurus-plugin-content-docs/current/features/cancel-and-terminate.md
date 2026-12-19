@@ -14,7 +14,7 @@ Esta guía cubre la API embebida Laravel `Workflow\V2\WorkflowStub`. Para client
 
 Cancelar y terminar son comandos duraderos de primera clase que cierran un workflow activo. Ambos quedan en el historial de comandos, producen eventos tipados y aparecen en Waterline.
 
-En la API embebida actual, ambos cierran inmediatamente la ejecución. **Cancelar** registra `cancelled`; **terminar** registra `terminated`. Ninguno programa limpieza dentro del workflow cerrado. Laravel embebido también ofrece `requestCancellation()` para limpieza cooperativa con plazo. Server y los SDK PHP, Python y Rust admiten esa solicitud separada con workers que la habiliten explícitamente. Consulta el contrato de capacidad, plazo, limpieza y recuperación en [Cancelación cooperativa](/docs/polyglot/cancellation).
+En la API embebida actual, ambos cierran inmediatamente la ejecución. **Cancelar** registra `cancelled`; **terminar** registra `terminated`. Ninguno programa limpieza dentro del workflow cerrado. Laravel embebido también ofrece `requestCancellation()` para limpieza cooperativa con plazo. Server y los SDK PHP, Python, Rust y TypeScript admiten esa solicitud separada con workers que la habiliten. Consulta el contrato de capacidad, plazo, limpieza y recuperación en [Cancelación cooperativa](/docs/polyglot/cancellation).
 
 ## Cancelar {#cancel}
 

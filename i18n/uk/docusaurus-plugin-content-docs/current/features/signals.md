@@ -26,7 +26,7 @@ Signal дозволяють спричиняти події у workflow ззов
 
 ## Межа namespace {#namespace-boundary}
 
-Звичайний signal адресує workflow в namespace клієнта. Handle дочірнього workflow також зберігає початковий namespace. Для операції, опублікованої в іншому namespace, використовуйте [сервісну операцію](./service-operations.md). Зміна id workflow або черги не надає міжпросторових повноважень.
+Звичайний signal адресує workflow в namespace клієнта. Handle дочірнього workflow також зберігає початковий namespace. Для операції, опублікованої в іншому namespace, використовуйте [сервісну операцію](../polyglot/service-operations.md). Зміна id workflow або черги не надає міжпросторових повноважень.
 
 ## Прийняття та закриття {#acceptance-and-closure}
 
@@ -133,7 +133,7 @@ $result->startOutcome(); // "started_new" or "returned_existing_active"
 запуск після нього, а закритий запуск зберігає свій результат. Клієнти
 сервісного режиму використовують signal-with-start у Server, що потребує native
 Server 3.15.0 або новішого й відхиляє закритий запуск, якщо викликач не попросив
-новий. Виклики PHP, Python і Rust SDK описано в розділі [signal-with-start](/docs/polyglot/workflow-signals#signal-with-start).
+новий. Виклики Go, PHP, Python, Rust і TypeScript SDK описано в розділі [signal-with-start](/docs/polyglot/workflow-signals#signal-with-start).
 
 ## Signal іншому workflow {#signal-another-workflow}
 
@@ -189,7 +189,7 @@ final class OrderApproverWorkflow extends Workflow
   replay як невідповідність структури історії.
 
 Signal залишаються в межах namespace. Щоб звернутися до іншого namespace,
-використовуйте [сервісну операцію](./service-operations.md). Використовуйте
+використовуйте [сервісну операцію](../polyglot/service-operations.md). Використовуйте
 activity, коли потрібен signal-with-start із коду workflow, і передавайте їй
 стабільний ідентифікатор запиту, щоб повторна спроба activity не надіслала
 signal двічі.
@@ -320,7 +320,7 @@ signal.
 Native Server 3.9.2 і новіші застосовують ті самі правила та додають відмову
 `request_id_ambiguous` для деяких legacy-ключів. Дивіться
 [ключі команд signal і update](/docs/polyglot/server-api-reference#command-keys),
-де описано HTTP-контракт і виклики Go, PHP, Python, Rust та CLI.
+де описано HTTP-контракт і виклики Go, PHP, Python, Rust, TypeScript та CLI.
 
 Ключ команди приймає signal один раз. Він не гарантує, що activity, запущені
 цим signal, виконаються рівно один раз. Дивіться

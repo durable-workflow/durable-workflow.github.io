@@ -14,7 +14,7 @@ keywords:
 
 # Développement assisté par IA {#ai-assisted-development}
 
-Un agent de code travaille au mieux avec Durable Workflow lorsqu’il dialogue avec un [Durable Workflow Server](/docs/polyglot/server/) via des interfaces documentées et lisibles par machine : l’API HTTP du Server, la sortie JSON de la CLI `dw`, les SDK Go, PHP, Python et Rust, et Waterline. Aucun plugin ni serveur dédié aux agents n’est nécessaire. Un agent capable de lancer une commande shell ou d’envoyer une requête HTTP peut tout utiliser.
+Un agent de code travaille au mieux avec Durable Workflow lorsqu’il dialogue avec un [Durable Workflow Server](/docs/polyglot/server/) via des interfaces documentées et lisibles par machine : l’API HTTP du Server, la sortie JSON de la CLI `dw`, les SDK Go, PHP, Python, Rust et TypeScript, et Waterline. Aucun plugin ni serveur dédié aux agents n’est nécessaire. Un agent capable de lancer une commande shell ou d’envoyer une requête HTTP peut tout utiliser.
 
 ## Interfaces de consultation {#retrieval-surfaces}
 
@@ -50,7 +50,7 @@ Les agents doivent préférer ces interfaces aux captures d’écran ou au texte
 
 - **API HTTP du Server.** `GET /api/cluster/info` publie la version du Server, les manifestes de protocole, les capacités et le contrat d’exécution externe. La [référence de l’API HTTP du Server](/docs/polyglot/server-api-reference/) décrit les routes du plan de contrôle.
 - **CLI `dw`.** Chaque commande accepte `--output=json` et renvoie des [codes de sortie stables](/docs/polyglot/cli#exit-codes). La [référence de la CLI](/docs/polyglot/cli-reference/) les liste.
-- **Clients SDK.** Les SDK Go, PHP, Python et Rust partagent les contrats du plan de contrôle et des workers. [Capacités des clients et workers](/docs/polyglot/cli-python-parity/) montre où leurs rôles diffèrent.
+- **Clients SDK.** Les SDK Go, PHP, Python, Rust et TypeScript partagent les contrats du plan de contrôle et des workers. [Capacités des clients et workers](/docs/polyglot/cli-python-parity/) montre où leurs rôles diffèrent.
 - **Waterline.** Le Server peut servir Waterline, l’interface d’exploitation. Le détail de l’exécution sélectionnée et l’export d’historique contiennent les événements d’historique typés, les attentes, les temporisateurs, la filiation, les contrôles d’intégrité et les échecs durables. Utilisez-le comme preuve, pas comme API de mutation.
 - **Schémas de protocole.** Le [catalogue des spécifications de protocole](/docs/platform-protocol-specs/) publie les schémas JSON de ces interfaces.
 

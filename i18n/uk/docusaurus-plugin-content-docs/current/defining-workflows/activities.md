@@ -122,7 +122,7 @@ $result = activity(
 ```
 
 Повний перелік полів, зокрема тайм-аути та heartbeat, наведено в
-[параметрах activity](/docs/configuration/options#activityoptions).
+[параметрах activity](/docs/polyglot/activity-options/).
 
 ## Виклики локальних activity {#local-activity-calls}
 

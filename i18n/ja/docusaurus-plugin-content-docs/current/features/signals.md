@@ -26,7 +26,7 @@ import SignalSimulator from '@site/src/components/SignalSimulator';
 
 ## 名前空間の境界 {#namespace-boundary}
 
-通常のシグナルはクライアントの名前空間にあるワークフローを対象とします。子のハンドルも元の名前空間を保持します。別の名前空間で公開された操作には[サービス操作](./service-operations.md)を使ってください。ワークフロー id やキューの変更で名前空間間の権限を得ることはできません。
+通常のシグナルはクライアントの名前空間にあるワークフローを対象とします。子のハンドルも元の名前空間を保持します。別の名前空間で公開された操作には[サービス操作](../polyglot/service-operations.md)を使ってください。ワークフロー id やキューの変更で名前空間間の権限を得ることはできません。
 
 ## 受理と終了 {#acceptance-and-closure}
 
@@ -108,7 +108,7 @@ $result = WorkflowStub::make(OrderApprovalWorkflow::class, 'order-123')
 $result->startOutcome(); // "started_new" or "returned_existing_active"
 ```
 
-現在の実行が閉じている場合、組み込みの signal-with-start はその後に新しい実行を開始し、閉じた実行は結果を維持します。サービスモードのクライアントは Server の signal-with-start を使います。これにはネイティブ Server 3.15.0 以降が必要で、呼び出し元が新しい実行を求めない限り、閉じた実行への送信は拒否されます。PHP、Python、Rust SDK の呼び出しは [signal-with-start](/docs/polyglot/workflow-signals#signal-with-start) を参照してください。
+現在の実行が閉じている場合、組み込みの signal-with-start はその後に新しい実行を開始し、閉じた実行は結果を維持します。サービスモードのクライアントは Server の signal-with-start を使います。これにはネイティブ Server 3.15.0 以降が必要で、呼び出し元が新しい実行を求めない限り、閉じた実行への送信は拒否されます。Go、PHP、Python、Rust、TypeScript SDK の呼び出しは [signal-with-start](/docs/polyglot/workflow-signals#signal-with-start) を参照してください。
 
 ## 別のワークフローへシグナルを送る {#signal-another-workflow}
 
@@ -146,7 +146,7 @@ final class OrderApproverWorkflow extends Workflow
 - シグナル名は Server の規則に従います（空でない、制御文字を含まない、最大 191 文字かつ 255 バイト）。拒否された名前は、何かが記録される前にワークフローコード内で `InvalidExternalSignalException` をスローします。
 - 記録済みのステップで対象、実行、シグナル名、引数のいずれかを変更すると、履歴の形状不一致としてリプレイがブロックされます。
 
-シグナルは名前空間内にとどまります。別の名前空間に届けるには[サービス操作](./service-operations.md)を使います。ワークフローコードから signal-with-start が必要な場合はアクティビティを使い、再試行されたアクティビティが二重にシグナルを送らないよう、安定したリクエスト ID を付けてください。
+シグナルは名前空間内にとどまります。別の名前空間に届けるには[サービス操作](../polyglot/service-operations.md)を使います。ワークフローコードから signal-with-start が必要な場合はアクティビティを使い、再試行されたアクティビティが二重にシグナルを送らないよう、安定したリクエスト ID を付けてください。
 
 ## シグナルペイロードの互換性を保って拡張する {#evolve-a-signal-payload}
 
@@ -244,7 +244,7 @@ if ($result->requestIdConflict()) {
 
 アップグレード前に Workflow の `intent_digest` マイグレーションを適用し、埋め込みデータベースに書き込むすべてのプロセスを停止してまとめてアップグレードしてください。古いリリースは意図を比較しないため、同じシグナルキーを繰り返すと2つ目のシグナルが記録されます。
 
-サービスモードのクライアントは、キーを本文の `request_id` として送ります。Native Server 3.9.2 以降は同じ規則を適用し、一部のレガシーキーに対して `request_id_ambiguous` による拒否を追加します。HTTP 契約と Go、PHP、Python、Rust、CLI の呼び出しは、[シグナルと更新のコマンドキー](/docs/polyglot/server-api-reference#command-keys)を参照してください。
+サービスモードのクライアントは、キーを本文の `request_id` として送ります。Native Server 3.9.2 以降は同じ規則を適用し、一部のレガシーキーに対して `request_id_ambiguous` による拒否を追加します。HTTP 契約と Go、PHP、Python、Rust、TypeScript、CLI の呼び出しは、[シグナルと更新のコマンドキー](/docs/polyglot/server-api-reference#command-keys)を参照してください。
 
 コマンドキーはシグナルを一度だけ受理させます。シグナルがきっかけとなるアクティビティを厳密に1回だけ実行させるものではありません。保持された更新の調査とアプリ側の照合は、[不確かなコマンドからの復旧](./updates.md#recover-after-an-uncertain-response)を参照してください。
 

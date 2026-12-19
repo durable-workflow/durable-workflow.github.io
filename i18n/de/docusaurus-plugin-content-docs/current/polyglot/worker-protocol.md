@@ -110,7 +110,7 @@ Der Vertrag `WorkflowTaskBridge` definiert die Interaktion externer Worker mit d
 | Operation | Beschreibung |
 |------|-------------|
 | `poll` | Bereite Workflow-Tasks passend zu Warteschlange und Kompatibilität finden |
-| `claim` / `claimStatus` | Bestimmten Task übernehmen und eine fünfminütige Lease erhalten |
+| `claim` / `claimStatus` | Bestimmten Task übernehmen und seine Lease erhalten, die zum `lease_expires_at` der Antwort endet, sofern `heartbeat` sie nicht verlängert |
 | `historyPayload` | Vollständige Replay-Historie eines übernommenen Tasks abrufen |
 | `historyPayloadPaginated` | Historie großer Workflows seitenweise abrufen |
 | `execute` | Task im Prozess mit dem Paket-Executor übernehmen und ausführen |
@@ -236,6 +236,22 @@ Veraltete Versuche oder falsche Lease-Inhaber werden vor Anwendung eines Befehls
 abgelehnt. Ein abgelaufener Worker kann daher keine Replay-Befehle für einen
 neu übernommenen Task festschreiben.
 
+Ein Workflow-Task-`complete` muss mindestens einen Befehl enthalten; ein leeres `commands`-Array wird mit `422` abgelehnt. Hat ein Task nichts Neues festzuhalten, etwa der Zustellungsdurchlauf für ein Signal, dessen Handler nichts plant, oder ein Durchlauf, dessen offene Wartepunkte alle noch ausstehen, beenden Sie ihn mit `fail` und `failure.type: "WorkflowTaskWaitingForHistory"`:
+
+```json
+{
+  "lease_owner": "py-worker-1",
+  "workflow_task_attempt": 1,
+  "registration_token": "<registration-token>",
+  "failure": {
+    "message": "No new commands",
+    "type": "WorkflowTaskWaitingForHistory"
+  }
+}
+```
+
+Native Server antwortet mit `outcome: "waiting_for_history"`, zeichnet die Zustellung auf, die der Task mitbrachte (bei einem Signal-Zustellungsdurchlauf `SignalApplied`), und wiederholt den Task nicht. Der Lauf wartet auf sein nächstes dauerhaftes Aufwecken. Jeder andere Fehlertyp wiederholt den Workflow-Task mit dem nächsten `workflow_task_attempt`.
+
 Anfrageendpunkte und -inhalte:
 
 - `POST /api/worker/workflow-tasks/{task_id}/complete`: benötigt `lease_owner`,
@@ -347,6 +363,8 @@ fehlgeschlagen und akzeptiert neben `message` optional `exception_class`,
 | `complete_workflow` | — | Lauf als abgeschlossen markieren (optional `result`) |
 | `fail_workflow` | `message` | Lauf als fehlgeschlagen markieren |
 | `continue_as_new` | — | Lauf schließen und neuen starten (optional `arguments`, `workflow_type`) |
+
+Zulässige Signale erhalten vor erfolgreichem [Abschluss](../features/signals.md#acceptance-and-closure) einen Zustellungsdurchlauf. Hatte ein für den Lauf angenommenes Signal seinen Zustellungsdurchlauf noch nicht, wenn ein Abschluss einen terminalen Befehl enthält, verschiebt Native Server das Schließen. Ein Signal, das vor dem ersten Task des Workers empfangen wurde, steht zum Beispiel bereits als `SignalReceived` ohne `SignalApplied` in der Historie dieses Tasks. Die Abschlussquittung meldet weiterhin `outcome: "completed"` und `recorded: true`, aber `run_status` bleibt offen (zum Beispiel `"waiting"`), und `created_task_ids` nennt einen neuen Workflow-Task, der das Signal zustellt, mit `resume_source_kind: "workflow_signal"` und gesetztem `workflow_signal_id`. Der terminale Befehl wird nicht in der Historie aufgezeichnet. Der Worker entscheidet auf diesem Task mit zugestelltem Signal erneut und sendet den terminalen Befehl noch einmal, wenn er weiterhin zutrifft. Lesen Sie `run_status`, nicht `outcome`, um zu erfahren, ob der Lauf geschlossen wurde.
 
 Schließt Abbruch oder Terminierung einen Lauf bei geleastem Workflow-Task,
 behalten `history`, `heartbeat`, `complete` und `fail` die Worker-Protokoll-Envelope,
@@ -498,6 +516,21 @@ damit lang laufende Aktivitäten auf Abbruchanfragen reagieren können.
 Stoppt ein Abbruch- oder Terminierungsbefehl des Laufs eine geleaste Aktivität,
 enthalten Heartbeat-, Abschluss- und Fehlerantworten zusätzlich
 `run_closed_reason` und `run_closed_at`.
+
+`POST /api/worker/activity-tasks/{task_id}/heartbeat` trägt die Versuchsabgrenzung aus der Aktivitäts-Poll-Antwort, `lease_owner` und `activity_attempt_id`, sowie `registration_token`, wenn die Registrierung eines zurückgegeben hat. Felder des [Fortschritts-Snapshots](../features/heartbeats.md#progress-snapshots) (`message`, `current`, `total`, `unit`, `details`) stehen auf der obersten Ebene des Inhalts:
+
+```json
+{
+  "lease_owner": "worker-1",
+  "activity_attempt_id": "01J...",
+  "registration_token": "<registration-token>",
+  "message": "chunk 2",
+  "current": 2,
+  "total": 5
+}
+```
+
+Native Server 3.69.0 lehnt ein Feld `worker_id` oder ein verschachteltes `progress`-Objekt mit `422` und `reason: "unsupported_request_field"` ab.
 
 ## Nutzlast-Codecs {#payload-codecs}
 

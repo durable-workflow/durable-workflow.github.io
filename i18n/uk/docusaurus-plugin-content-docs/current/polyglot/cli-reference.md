@@ -826,4 +826,4 @@ dw storage:test --driver=s3 --small-bytes=128 --large-bytes=3145728 --json
 - [CLI](./cli.mdx): встановлення, профілі та коди завершення.
 - [Server](./server.md): площина керування HTTP для серверних команд.
 - [Можливості клієнтів і worker](./cli-python-parity.md): порівняння
-  клієнтів і worker CLI, PHP, Python та Rust.
+  клієнтів і worker CLI, Go, PHP, Python, Rust та TypeScript.

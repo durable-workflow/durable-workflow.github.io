@@ -89,7 +89,7 @@ operation and call it from Go, PHP, Python or Rust workflow code.
 ### An activity worker that calls your HTTP service {#activity-worker-that-calls-your-http-service}
 
 To keep the work as an activity step in the workflow, run an ordinary activity
-worker with the Go, PHP, Python or Rust SDK. Register an activity whose code
+worker with the Go, PHP, Python, Rust or TypeScript SDK. Register an activity whose code
 calls your HTTP service, and run the worker on the task queue the workflow
 schedules the activity on. The worker polls the Server like any other worker,
 the activity's own retry policy and timeouts apply, and the service's

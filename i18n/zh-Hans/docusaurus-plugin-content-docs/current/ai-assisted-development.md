@@ -14,7 +14,7 @@ keywords:
 
 # AI 辅助开发 {#ai-assisted-development}
 
-编码代理通过有文档、机器可读的接口与 [Durable Workflow Server](/docs/polyglot/server/) 交互时，效果最好。这些接口包括 Server 的 HTTP API、`dw` CLI 的 JSON 输出、Go、PHP、Python 和 Rust SDK，以及 Waterline。不需要任何代理专用的插件或服务器。只要代理能运行 shell 命令或发出 HTTP 请求，就能使用全部接口。
+编码代理通过有文档、机器可读的接口与 [Durable Workflow Server](/docs/polyglot/server/) 交互时，效果最好。这些接口包括 Server 的 HTTP API、`dw` CLI 的 JSON 输出、Go、PHP、Python、Rust 和 TypeScript SDK，以及 Waterline。不需要任何代理专用的插件或服务器。只要代理能运行 shell 命令或发出 HTTP 请求，就能使用全部接口。
 
 ## 文档获取接口 {#retrieval-surfaces}
 
@@ -50,7 +50,7 @@ dw server:info --output=json
 
 - **Server HTTP API。** `GET /api/cluster/info` 发布 Server 版本、协议清单、能力和外部执行契约。控制平面路由见 [Server HTTP API 参考](/docs/polyglot/server-api-reference/)。
 - **`dw` CLI。** 每个命令都支持 `--output=json` 并返回[稳定的退出码](/docs/polyglot/cli#exit-codes)。完整列表见 [CLI 参考](/docs/polyglot/cli-reference/)。
-- **SDK 客户端。** Go、PHP、Python 和 Rust SDK 共享控制平面和 Worker 契约。它们的角色差异见[客户端与 Worker 能力](/docs/polyglot/cli-python-parity/)。
+- **SDK 客户端。** Go、PHP、Python、Rust 和 TypeScript SDK 共享控制平面和 Worker 契约。它们的角色差异见[客户端与 Worker 能力](/docs/polyglot/cli-python-parity/)。
 - **Waterline。** Server 可以提供运维界面 Waterline。所选运行的详情和历史导出包含类型化历史事件、等待、定时器、谱系、完整性检查和持久失败。把它当作证据使用，而不是变更 API。
 - **协议 schema。** [协议规范目录](/docs/platform-protocol-specs/)发布这些接口背后的 JSON schema。
 

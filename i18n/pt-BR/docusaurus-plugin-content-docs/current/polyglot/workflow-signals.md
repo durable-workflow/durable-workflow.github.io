@@ -1,6 +1,6 @@
 ---
 title: Signal-with-start e sinais entre workflows
-description: Inicie ou reutilize um workflow e envie um sinal a ele em uma única operação, e sinalize outro workflow de forma durável a partir do código do workflow, com os SDKs Go, PHP, Python e Rust.
+description: Inicie ou reutilize um workflow e envie um sinal a ele em uma única operação, e sinalize outro workflow de forma durável a partir do código do workflow, com os SDKs Go, PHP, Python, Rust e TypeScript.
 ---
 
 # Signal-with-start e sinais entre workflows {#signal-with-start-and-workflow-signals}
@@ -24,13 +24,16 @@ O Server nativo 3.15.0 adiciona duas operações de sinal:
 | PHP SDK | 3.22.0 ou posterior: `Client::signalWithStart()` | 3.22.0 ou posterior: `WorkflowContext::signalExternalWorkflow()` |
 | Python SDK | 2.20.0 ou posterior: `Client.signal_with_start()` | 2.20.0 ou posterior: `ctx.signal_external_workflow()` |
 | Rust SDK | 4.21.0 ou posterior: `Client::signal_with_start()` | 4.21.0 ou posterior: `ctx.signal_external_workflow()` |
+| TypeScript SDK | 0.1.1 ou posterior: `client.signalWithStart()` | Não disponível |
 
 O PHP Server 2.x publicado não oferece nenhuma das duas operações. Os SDKs
 verificam o Server conectado antes do envio. Com um Server mais antigo, uma
 chamada de cliente retorna um `*client.Error` com `Code`
 `signal_with_start_unavailable` (Go), lança `ServerCapabilityUnavailable` (PHP)
 ou `RuntimeCapabilityUnsupported` (Python), ou retorna
-`Error::SignalWithStartUnavailable` (Rust), e nada é enviado. Um worker recusa
+`Error::SignalWithStartUnavailable` (Rust), e nada é enviado. O cliente
+TypeScript envia a requisição e lança a recusa do Server como `ServerError`.
+Um worker recusa
 um novo comando de sinal antes de enviar qualquer coisa (PHP, Python e Rust com
 `signal_external_workflow_unavailable`); assim, a tarefa de workflow não é
 concluída e a execução não falha.
@@ -149,11 +152,32 @@ match client
 }
 ```
 
+```ts
+import { Client, defineSignal, ServerError } from '@durable-workflow/sdk';
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const changed = defineSignal<[revision: number]>('changed');
+
+try {
+  const { handle, receipt } = await client.signalWithStart('orders.entity', changed, {
+    workflowId: 'order-42',
+    taskQueue: 'orders',
+    args: ['order-42'], // input for a run this call starts
+    signalArgs: [2],
+    requestId: 'order-42-revision-2',
+  });
+  console.log(receipt.startOutcome, handle.runId); // "started_new" or "returned_existing_active"
+} catch (error) {
+  if (!(error instanceof ServerError)) throw error;
+  console.log(error.reason); // For example "run_not_active". Nothing was written.
+}
+```
+
 Defina `ClosedRunPolicy: client.ClosedRunStartNew` (Go), ou passe
-`closedRunPolicy: 'start_new_run'` (PHP), `closed_run_policy="start_new_run"`
+`closedRunPolicy: 'start_new_run'` (PHP e TypeScript), `closed_run_policy="start_new_run"`
 (Python) ou `ClosedRunPolicy::StartNewRun` (Rust) para iniciar uma nova execução
 após uma encerrada. Em Go, `OpenRunPolicy: client.OpenRunFail` é a política de
-duplicidade `fail`. Signal-with-start admite o sinal uma única vez. O trabalho
+duplicidade `fail`, e em TypeScript, `duplicatePolicy: 'fail'`. Signal-with-start admite o sinal uma única vez. O trabalho
 que o sinal dispara ainda precisa de sua própria idempotência.
 
 ## Sinalizar outro workflow {#signal-another-workflow}
@@ -306,6 +330,11 @@ Use uma atividade que chame o cliente quando o comando de workflow não servir:
   só consegue sinalizar por meio de uma atividade. Dê também a esse sinal um ID
   de requisição estável, para que uma nova tentativa da atividade não registre
   um segundo sinal.
+- **Um workflow TypeScript.** O SDK TypeScript não tem comando para sinalizar
+  outro workflow. Uma atividade pode enviar o sinal com um `Client`, mas
+  `handle.signal()` não envia ID de requisição, então uma nova tentativa da
+  atividade pode entregar o sinal duas vezes. Torne idempotente o tratamento
+  desse sinal no workflow de destino.
 
 Uma atividade é executada pelo menos uma vez; por isso, o ID de requisição
 estável é o que impede que uma nova tentativa envie um segundo sinal. O comando

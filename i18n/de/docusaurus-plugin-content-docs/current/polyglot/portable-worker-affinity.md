@@ -23,6 +23,7 @@ Lokale Aktivitäten, Worker-Sitzungen und Sticky Execution folgen derselben Port
 | PHP | Unterstützt | Unterstützt | Unterstützt |
 | Python | Seit 2.2.0 | Seit 2.3.0 | Seit 2.5.0 mit `sticky_cache_capacity` größer als null |
 | Rust | Seit 3.1.0 mit `Worker::local_activities(true)` | Seit 3.2.0 mit `Worker::worker_sessions(true)` | Seit 3.4.0 mit `Worker::sticky_cache(...)` |
+| TypeScript | Unterstützt, außerhalb von Abbruchbereichen und Kombinatoren | Als nicht unterstützt deklariert | Als nicht unterstützt deklariert; aktive Läufe bleiben in einem prozesslokalen Cache, und jede Aufgabe enthält die vollständige Historie |
 
 Worker melden nur implementierte und im Profil aktivierte Fähigkeiten. Rust benötigt für lokale Aktivitäten, Sitzungen und Sticky Execution eine ausdrückliche Aktivierung, Go für Sitzungen sowie Go und Python für Sticky Execution. Ältere SDKs lehnen nicht implementierte Fähigkeiten ab. Gewöhnliche Workflows und Queue-Aktivitäten verwenden ohne diese Optimierungen vollständiges Replay dauerhafter Historie.
 

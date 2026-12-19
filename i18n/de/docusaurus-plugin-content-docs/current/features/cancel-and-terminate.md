@@ -25,8 +25,8 @@ In der aktuellen eingebetteten API schließen beide Befehle den Lauf sofort.
 `terminated`. Keiner der Befehle plant Aufräumarbeiten innerhalb des
 geschlossenen Workflows ein. Eingebettetes Laravel stellt außerdem
 `requestCancellation()` für begrenztes kooperatives Aufräumen bereit.
-Server und die PHP-, Python- und Rust-SDKs unterstützen diese separate
-kooperative Anforderung mit Workern, die sie explizit aktivieren. Den Vertrag
+Server und die PHP-, Python-, Rust- und TypeScript-SDKs unterstützen diese
+separate kooperative Anforderung mit Workern, die sie aktivieren. Den Vertrag
 für Fähigkeiten, Fristen, Aufräumen und Wiederherstellung beschreibt
 [Kooperativer Abbruch](/docs/polyglot/cancellation).
 

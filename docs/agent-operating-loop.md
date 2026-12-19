@@ -71,8 +71,8 @@ When editing workflow code, preserve the durable boundary:
 - keep repeated human or AI input on signals or updates, and durable output on
   [Workflow Streams](./polyglot/workflow-streams.md)
 
-That boundary matters more than the language. The Go, PHP, Python, and Rust
-SDKs, `dw`, and external workers all describe the same control-plane
+That boundary matters more than the language. The Go, PHP, Python, Rust, and
+TypeScript SDKs, `dw`, and external workers all describe the same control-plane
 operations.
 
 When no source edit is required, the "change" step can be an explicit operating

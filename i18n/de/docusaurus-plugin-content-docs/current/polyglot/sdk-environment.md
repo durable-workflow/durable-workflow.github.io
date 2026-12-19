@@ -1,12 +1,13 @@
 ---
 sidebar_position: 5
 title: SDK-Umgebungsvariablen
-description: Die Namen der Umgebungsvariablen, die die SDKs für Go, PHP, Python und Rust und ihre Framework-Integrationen für Server-URL, Zugangsdaten, Namespace und Task-Queue lesen.
+description: Die Namen der Umgebungsvariablen, die die SDKs für Go, PHP, Python, Rust und TypeScript und ihre Framework-Integrationen für Server-URL, Zugangsdaten, Namespace und Task-Queue lesen.
 tags:
   - Go
   - PHP
   - Python
   - Rust
+  - TypeScript
   - config
   - reference
 keywords:
@@ -56,6 +57,7 @@ Pfad `/api` ergänzen die SDKs selbst.
 | PHP | Die [Laravel-Brücke](./php.md#laravel-and-symfony-bridges) über ihre veröffentlichte `config/durable-workflow.php`. Ein Framework-neutraler `Client` liest keine Umgebung. | PHP SDK 3.51.0 |
 | Python | [`Client.from_env()`](./python.md#running-against-a-shared-server) und `EnvironmentConfig.from_env()`. Wer `Client(...)` direkt erzeugt, liest keine Umgebung. | Python SDK 2.44.0 |
 | Rust | Die [Integration `durable-workflow-laravel`](./rust-coming-from-laravel-workflows.md). Das Kern-SDK liest keine Umgebung: Übergeben Sie die Werte an `Client::builder`. | `durable-workflow-laravel` 0.7.0 |
+| TypeScript | Keine. Übergeben Sie die Werte an `Client` und `Worker` und lesen Sie diese Namen bei Bedarf aus `process.env` oder dem Gegenstück Ihrer Laufzeit. | Nicht zutreffend |
 
 Eine PHP-Laravel-Anwendung, deren `config/durable-workflow.php` von einem
 früheren SDK-Release veröffentlicht wurde, liest weiterhin die Namen, mit denen

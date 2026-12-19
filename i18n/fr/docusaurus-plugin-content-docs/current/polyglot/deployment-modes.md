@@ -32,7 +32,7 @@ publié et son fake pour les tests Laravel.
 
 | Choix du runtime | Responsable de l’état durable | Ce que votre équipe exécute | Point de départ |
 | --- | --- | --- | --- |
-| Server auto-hébergé | Votre équipe déploie, sécurise, dimensionne, sauvegarde et met à niveau Server et sa persistance. | Server, les clients applicatifs et les workers Go, PHP, Python ou Rust. Si nécessaire, activez l’interface Waterline intégrée au Server. | [Server auto-hébergé](/docs/polyglot/server/) |
+| Server auto-hébergé | Votre équipe déploie, sécurise, dimensionne, sauvegarde et met à niveau Server et sa persistance. | Server, les clients applicatifs et les workers Go, PHP, Python, Rust ou TypeScript. Si nécessaire, activez l’interface Waterline intégrée au Server. | [Server auto-hébergé](/docs/polyglot/server/) |
 
 Les deux choix utilisent le même modèle de clients et de workers.
 L’exploitation du runtime et les identifiants changent, pas la manière

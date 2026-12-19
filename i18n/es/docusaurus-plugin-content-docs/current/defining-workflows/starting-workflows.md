@@ -37,4 +37,4 @@ Pasa argumentos al método `handle()` del workflow mediante `start()`:
 $workflow->start($orderId);
 ```
 
-Puedes adjuntar etiquetas de visibilidad, una clave de negocio, un memo o tiempos de espera mediante `StartOptions`. Consulta [Opciones de inicio](/docs/configuration/options#startoptions) cuando las necesites.
+Puedes adjuntar etiquetas de visibilidad, una clave de negocio, un memo o tiempos de espera mediante `StartOptions`.

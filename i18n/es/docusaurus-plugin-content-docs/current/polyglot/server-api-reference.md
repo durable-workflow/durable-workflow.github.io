@@ -373,9 +373,10 @@ Los clientes oficiales eligen o generan una clave antes de enviar, de modo que l
 | PHP SDK 3.17.0+ | El argumento `requestId` de `Client::signalWorkflow()`, `updateWorkflow()` y `updateWorkflowReceipt()`, o de `signal()` y `update()` del handle. Si no, una clave `sdk-php-signal-…` o `sdk-php-update-…` por llamada. | `SignalFailed` o `UpdateFailed`: `isRequestIdConflict()` con `conflict()` y `retainedCommandId()`; `isRequestIdAmbiguous()` desde PHP SDK 3.21.0 |
 | Python SDK 2.19.1+ | `request_id=` en `Client.signal_workflow()`, `update_workflow()`, `handle.signal()` y `handle.update()`. Si no, una clave `sdk-python-signal-…` o `sdk-python-update-…` por llamada. | `SignalFailed` o `UpdateFailed` con `reason` `request_id_conflict` o `request_id_ambiguous`, además de `request_id` y `details` |
 | Rust SDK 4.20.0+ | `Client::signal_workflow_with_request_id()`, `update_workflow()`, `update_workflow_receipt()` y los métodos equivalentes de `WorkflowHandle`. `Client::generate_signal_request_id()` y `generate_update_request_id()` devuelven una clave por adelantado. | `Error::request_id_conflict()` y `Error::request_id_ambiguous()` |
+| SDK de TypeScript 0.1.1+ | `requestId` en las opciones de `handle.update()` y `client.signalWithStart()`. En otro caso, una clave `sdk-typescript-…` por llamada. `handle.signal()` no envía ninguna. | `ServerError` con `reason` `request_id_conflict` o `request_id_ambiguous` |
 | CLI 2.11.0+ | `--request-id` en `workflow:signal` y `workflow:update`. Si no, una clave `cli-signal-…` o `cli-update-…` por invocación. | Salida `9` para `request_id_conflict` y `10` para `request_id_ambiguous` |
 
-Go, PHP, Rust y la CLI envían cada señal o actualización una vez y nunca la reenvían por su cuenta. La política de reintentos de transporte de Python reenvía la misma clave. Una clave generada solo existe para esa llamada, así que guarde su propia clave cuando un reintento deba sobrevivir a un reinicio del proceso. Reintente con la misma clave y la misma entrada:
+Go, PHP, Rust, TypeScript y la CLI envían cada señal o actualización una vez y nunca la reenvían por su cuenta. La política de reintentos de transporte de Python reenvía la misma clave. Una clave generada solo existe para esa llamada, así que guarde su propia clave cuando un reintento deba sobrevivir a un reinicio del proceso. Reintente con la misma clave y la misma entrada:
 
 ```php
 use DurableWorkflow\Exception\SignalFailed;
@@ -593,6 +594,7 @@ Server controla la retención. No hay ruta de borrado para el cliente. Desalojar
 | SDK PHP | Subida y descarga automáticas descubiertas con referencias opacas. | Server. |
 | SDK Python | Subida y descarga automáticas descubiertas con referencias opacas. | Server. |
 | SDK Rust | Subida y descarga automáticas descubiertas con referencias opacas. | Server. |
+| SDK de TypeScript | Descarga automática en runtime con referencias verificadas; subida cuando la descarga `externalPayloads` está activada. | Server. |
 | HTTP directo | Subida y descarga explícitas del runtime y referencia devuelta en un campo de carga admitido. | Server. |
 
 Todos los SDK requieren un transporte del runtime compatible y disponible. Los helpers de proveedores sirven para integraciones embebidas o directas con almacenamiento de la aplicación.

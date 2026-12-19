@@ -26,7 +26,7 @@ Les signaux permettent de déclencher des événements dans un workflow depuis l
 
 ## Frontière de l’espace de noms {#namespace-boundary}
 
-Un signal ordinaire cible un workflow dans l’espace de noms du client. Le handle d’un enfant conserve aussi son espace d’origine. Utilisez une [opération de service](./service-operations.md) pour une opération publiée dans un autre espace. Changer un id de workflow ou une file ne confère aucune autorité entre espaces de noms.
+Un signal ordinaire cible un workflow dans l’espace de noms du client. Le handle d’un enfant conserve aussi son espace d’origine. Utilisez une [opération de service](../polyglot/service-operations.md) pour une opération publiée dans un autre espace. Changer un id de workflow ou une file ne confère aucune autorité entre espaces de noms.
 
 ## Acceptation et clôture {#acceptance-and-closure}
 
@@ -136,7 +136,7 @@ une nouvelle exécution après elle, et l’exécution close conserve son résul
 Les clients en mode service utilisent le signal-with-start du Server, qui
 nécessite le Server natif 3.15.0 ou ultérieur et refuse une exécution close
 sauf si l’appelant en demande une nouvelle. Voir [signal-with-start](/docs/polyglot/workflow-signals#signal-with-start)
-pour les appels des SDK PHP, Python et Rust.
+pour les appels des SDK Go, PHP, Python, Rust et TypeScript.
 
 ## Signaler un autre workflow {#signal-another-workflow}
 
@@ -195,7 +195,7 @@ final class OrderApproverWorkflow extends Workflow
   enregistrée bloque le rejeu comme une incohérence de forme d’historique.
 
 Les signaux restent dans l’espace de noms. Utilisez une
-[opération de service](./service-operations.md) pour atteindre un autre espace
+[opération de service](../polyglot/service-operations.md) pour atteindre un autre espace
 de noms. Utilisez une activité lorsque vous avez besoin de signal-with-start
 depuis le code d’un workflow, et donnez-lui un identifiant de requête stable
 afin qu’une activité réessayée ne signale pas deux fois.
@@ -331,7 +331,7 @@ Les clients en mode service envoient la clé dans la propriété `request_id` du
 corps. Server natif 3.9.2 et les versions ultérieures appliquent les mêmes règles
 et ajoutent un refus `request_id_ambiguous` pour certaines anciennes clés.
 Consultez les [clés de commande des signaux et des mises à jour](/docs/polyglot/server-api-reference#command-keys)
-pour le contrat HTTP et les appels Go, PHP, Python, Rust et CLI.
+pour le contrat HTTP et les appels Go, PHP, Python, Rust, TypeScript et CLI.
 
 Une clé de commande admet le signal une seule fois. Elle ne garantit pas que les
 activités déclenchées par le signal s’exécutent exactement une fois. Consultez la

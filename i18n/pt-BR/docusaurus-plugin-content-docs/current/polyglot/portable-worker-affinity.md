@@ -1,7 +1,7 @@
 ---
 sidebar_position: 26
 title: Afinidade portável dos workers
-description: Compatibilidade e limites de afinidade dos workers de serviço nos SDKs PHP, Python e Rust.
+description: Compatibilidade e limites de afinidade dos workers de serviço nos SDKs Go, PHP, Python, Rust e TypeScript.
 tags:
   - workers
   - atividades
@@ -23,6 +23,7 @@ Atividades locais, sessões de worker e execução sticky compartilham uma regra
 | PHP | Compatível | Compatível | Compatível |
 | Python | Compatível desde 2.2.0 | Compatível desde 2.3.0 | Compatível desde 2.5.0 com `sticky_cache_capacity` maior que zero |
 | Rust | Compatível desde 3.1.0 com `Worker::local_activities(true)` | Compatível desde 3.2.0 com `Worker::worker_sessions(true)` | Compatível desde 3.4.0 com `Worker::sticky_cache(...)` |
+| TypeScript | Compatível, fora de escopos de cancelamento e combinadores | Declarado como não compatível | Declarado como não compatível; execuções aquecidas ficam em um cache local ao processo e cada tarefa leva o histórico completo |
 
 Os workers anunciam apenas capacidades implementadas e ativadas em seu perfil. As atividades locais do Rust, as sessões do Go e do Rust, e sticky do Go, Python e Rust exigem ativação explícita. SDKs antigos recusam capacidades que não implementam. Workflows normais e atividades em fila usam replay completo do histórico sem essas otimizações.
 

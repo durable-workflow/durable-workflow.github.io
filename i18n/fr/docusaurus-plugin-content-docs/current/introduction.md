@@ -16,7 +16,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 # Introduction {#introduction}
 
-Durable Workflow 2.0 conserve l’état et l’historique des workflows en dehors des processus applicatifs de courte durée. Les workers Go, PHP, Python et Rust peuvent ainsi reprendre leur travail après un redémarrage. Pour une première visite, commencez par le [démarrage rapide](/docs/quickstart/) : vous obtiendrez un workflow `completed` avant de consulter l’[index des fonctionnalités](/docs/capabilities/).
+Durable Workflow 2.0 conserve l’état et l’historique des workflows en dehors des processus applicatifs de courte durée. Les workers Go, PHP, Python, Rust et TypeScript peuvent ainsi reprendre leur travail après un redémarrage. Pour une première visite, commencez par le [démarrage rapide](/docs/quickstart/) : vous obtiendrez un workflow `completed` avant de consulter l’[index des fonctionnalités](/docs/capabilities/).
 
 ## Choisir un modèle de déploiement {#choose-a-deployment-model}
 
@@ -34,12 +34,13 @@ Les deux options exposent le même plan de contrôle HTTP+JSON versionné, le m�
 - **[SDK PHP](/docs/polyglot/php/) :** installez `durable-workflow/sdk` dans une application PHP indépendante du framework ou dans un worker distant.
 - **[SDK Python](/docs/polyglot/python/) :** définissez des workflows et des activités déterministes et utilisez le client asynchrone du plan de contrôle. La <PythonPackageReleaseLink authority="qualified">version stable du SDK Python</PythonPackageReleaseLink> figure dans le même manifeste de versions stables que le démarrage rapide de Server.
 - **[SDK Rust](/docs/polyglot/rust/) :** définissez des workflows et des activités déterministes et exécutez des services workers natifs.
+- **[SDK TypeScript](/docs/polyglot/typescript/) :** écrivez des workflows sous forme de fonctions `async` rejouées et exécutez des workers sur Node.js, Bun ou Deno. Le client fonctionne aussi sur Cloudflare Workers et dans les navigateurs.
 
 Tous les SDK officiels implémentent la même frontière de service publique. Le guide des [fonctionnalités des clients et workers](/docs/polyglot/cli-python-parity/) précise les fonctions prises en charge et les différences intentionnelles.
 
 ## Terminer un premier workflow {#your-first-completed-workflow}
 
-Le [démarrage rapide](/docs/quickstart/) indique dès le début l’objectif, le choix du runtime, les prérequis, la durée et le résultat attendu. Go, PHP, Python et Rust disposent chacun d’un parcours exécutable. Un seul langage est affiché à la fois.
+Le [démarrage rapide](/docs/quickstart/) indique dès le début l’objectif, le choix du runtime, les prérequis, la durée et le résultat attendu. Go, PHP, Python, Rust et TypeScript disposent chacun d’un parcours exécutable. Un seul langage est affiché à la fois.
 
 Le parcours local auto-hébergé utilise des packages et des images publiés, sans récupérer le code source du produit.
 
@@ -47,7 +48,7 @@ Le parcours local auto-hébergé utilise des packages et des images publiés, sa
 
 Un déploiement en mode service comporte trois éléments :
 
-- **Les workers applicatifs** exécutent le code des workflows et des activités avec le [SDK Go](/docs/polyglot/go/) ou les SDK PHP, Python ou Rust. Ils peuvent être déployés avec l’application ou comme services indépendants, et dimensionnés séparément du runtime.
+- **Les workers applicatifs** exécutent le code des workflows et des activités avec le [SDK Go](/docs/polyglot/go/) ou les SDK PHP, Python, Rust ou TypeScript. Ils peuvent être déployés avec l’application ou comme services indépendants, et dimensionnés séparément du runtime.
 - **Les clients et outils d’exploitation** démarrent, inspectent et commandent le même état géré par le runtime, avec les clients SDK, la CLI `dw`, les API HTTP, les schémas lisibles par machine, Waterline et les interfaces pour agents.
 
 ## Un contrat public d’exécution durable {#one-public-durable-execution-contract}
@@ -58,7 +59,7 @@ Les workers de workflows reconstruisent leurs décisions à partir des commandes
 
 ## Utiliser les exemples adaptés {#learn-from-the-matching-examples}
 
-- **Mode service et plusieurs langages :** utilisez le [démarrage rapide](/docs/quickstart/) et le guide du SDK [Go](/docs/polyglot/go/), PHP, Python ou Rust.
+- **Mode service et plusieurs langages :** utilisez le [démarrage rapide](/docs/quickstart/) et le guide du SDK [Go](/docs/polyglot/go/), PHP, Python, Rust ou [TypeScript](/docs/polyglot/typescript/).
 
 La galerie intégrée est destinée aux applications Laravel.
 

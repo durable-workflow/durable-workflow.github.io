@@ -182,6 +182,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 </TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+El SDK de TypeScript no admite parches escalonados. Se registra con el
+protocolo de worker `1.20` y no declara ID de parche admitidos, así que,
+mientras un worker de workflows de TypeScript atienda la cola, la activación se
+rechaza con `staged_workflow_patch_unready`. Ramifica un workflow de TypeScript
+con una llamada `ctx.patched()` ordinaria; consulta
+[Efectos secundarios, versionado y metadatos](./typescript.md#versioning).
+
+</TabItem>
 </Tabs>
 
 Los ID de cambio se comparan de forma exacta. No pueden estar vacíos ni empezar o terminar con espacios en blanco o con un carácter NUL. Una lista vacía (`[]string{}` en Go) incorpora un worker a los turnos de workflow antes de que admita ningún parche. Omitir la opción mantiene el registro ordinario. En un Server que no negocia parches escalonados, como Native anterior a 3.37.0, un parche declarado toma la rama heredada y no registra nada. Las versiones del SDK de PHP anteriores a 3.52.1 recurren allí al `patched()` ordinario, así que no confíes en un parche declarado con ellas.
@@ -305,6 +315,12 @@ worker.register_workflow("orders.process", |ctx, input| async move {
     ctx.activity("orders.price-v2", input).await
 });
 ```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+El SDK de TypeScript no tiene `deprecatePatch()`, porque no admite parches
+escalonados.
 
 </TabItem>
 </Tabs>

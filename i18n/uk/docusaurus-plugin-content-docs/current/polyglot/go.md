@@ -58,14 +58,14 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 
 | Модуль | Остання версія | Вміст |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.2` | Запускає ізольований сервер розробки для тестів. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.3` | Запускає ізольований сервер розробки для тестів. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Keyring XChaCha20-Poly1305 для `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Адаптує meter OpenTelemetry до `metrics.Recorder` і створює spans завдань і спроб. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Аналізатор vet `workflowcheck` для небезпечного для replay коду workflow. |
 | `go.durable-workflow.com/sdk/integrations/laravel` | `v0.13.0` | [Інтеграція з Laravel Go](#laravel-go). |
 
 Payload використовують спільний формат Avro `Value`, тому Go worker
-обмінюється вхідними даними й результатами з workers на PHP, Python і Rust.
+обмінюється вхідними даними й результатами з workers на PHP, Python, Rust і TypeScript.
 Структури кодуються як мапи з ключами за їхніми тегами структур `json`,
 за тими самими правилами полів, що й `encoding/json`. `avro.Marshal`,
 `avro.Unmarshal` і `avro.ValueOf` надають те саме відображення.
@@ -94,7 +94,7 @@ Payload використовують спільний формат Avro `Value`,
 
 Вам потрібні Go 1.26 або 1.27, `curl` і
 [Durable Workflow CLI](./cli.mdx), який надає сервер розробки. Для цього
-прикладу використовуйте CLI 2.32.0. В одному терміналі запустіть сервер
+прикладу використовуйте CLI 2.33.0. В одному терміналі запустіть сервер
 із приватним файлом токена:
 
 ```sh
@@ -1787,10 +1787,10 @@ timers. Фейк локальної activity виконується один р�
 
 ## Тестування із сервером розробки {#testing}
 
-Модуль `workflowtest` (`v1.19.2`) запускає для кожного тесту ізольований
+Модуль `workflowtest` (`v1.19.3`) запускає для кожного тесту ізольований
 сервер розробки `dw` з вільним loopback-портом, власними даними SQLite
 і новим токеном. Під час першого використання він завантажує й перевіряє
-зафіксований CLI 2.32.0, сервер якого містить Native Server 3.68.0:
+зафіксований CLI 2.33.0, сервер якого містить Native Server 3.69.0:
 
 ```go
 server := workflowtest.StartDevServer(t)

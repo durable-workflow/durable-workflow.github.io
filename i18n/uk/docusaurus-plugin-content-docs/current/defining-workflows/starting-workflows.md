@@ -39,4 +39,4 @@ $workflow->start($orderId);
 ```
 
 За допомогою `StartOptions` можна додати мітки видимості, бізнес-ключ, memo або
-тайм-аути. За потреби дивіться [параметри запуску](/docs/configuration/options#startoptions).
+тайм-аути.

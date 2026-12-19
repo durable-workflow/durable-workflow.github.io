@@ -1,12 +1,13 @@
 ---
 sidebar_position: 6
 title: 各 SDK 的活动选项
-description: 对照 Go、PHP、Python 和 Rust SDK 中活动的队列、重试和超时选项，说明各自的单位以及每个选项设置的 Server 字段。
+description: 对照 Go、PHP、Python、Rust 和 TypeScript SDK 中活动的队列、重试和超时选项，说明各自的单位以及每个选项设置的 Server 字段。
 tags:
   - Go
   - PHP
   - Python
   - Rust
+  - TypeScript
   - activities
 keywords:
   - 活动选项
@@ -18,7 +19,7 @@ keywords:
 
 # 各 SDK 的活动选项 {#activity-options-across-sdks}
 
-用一种语言编写的工作流可以调用由另一种语言的 Worker 执行的活动。Go、PHP、Python 和 Rust SDK 对部分活动选项的命名和单位不同，但每个选项设置的都是 `schedule_activity` 命令中的同一个字段。无论由哪个 SDK 发送，Server 都以相同方式应用该字段。
+用一种语言编写的工作流可以调用由另一种语言的 Worker 执行的活动。Go、PHP、Python、Rust 和 TypeScript SDK 对部分活动选项的命名和单位不同，但每个选项设置的都是 `schedule_activity` 命令中的同一个字段。无论由哪个 SDK 发送，Server 都以相同方式应用该字段。
 
 ## 各 SDK 中的同一个活动调用 {#the-same-call}
 
@@ -93,22 +94,41 @@ let receipt: String = ctx
     .await?;
 ```
 
+```ts
+import { defineActivity, defineWorkflow, withActivityOptions } from '@durable-workflow/sdk/workflow';
+
+const capturePayment = defineActivity<[orderId: string], string>('payments.capture');
+
+export const checkout = defineWorkflow('orders.checkout', async (ctx, orderId: string) => {
+  const receipt = await ctx.activity(
+    withActivityOptions(capturePayment, {
+      taskQueue: 'payments',
+      startToCloseTimeout: 30,
+      scheduleToCloseTimeout: 600,
+      retryPolicy: { maxAttempts: 5, backoffSeconds: [1, 2, 4, 8], nonRetryableErrorTypes: ['CardDeclined'] },
+    }),
+    orderId,
+  );
+  return receipt;
+});
+```
+
 ## 选项对照 {#option-mapping}
 
-Go 的选项是 `workflow.ActivityOptions` 的字段，重试字段位于 `workflow.ActivityRetryPolicy` 上，传给 `workflow.CallActivityWithOptions` 或 `workflow.PrepareActivityWithOptions`。PHP 的选项是传给 `$context->activity()` 的选项数组中的键。Python 的选项是 `ctx.schedule_activity()` 的关键字参数，重试字段位于 `ActivityRetryPolicy` 上。Rust 的选项是 `ActivityOptions` 和 `ActivityRetryPolicy` 的方法，传给 `ctx.activity_with_options` 或 `ctx.activity_typed_with_options`。每个选项都设置最后一列中的 [`schedule_activity` 字段](./worker-protocol.md#command-types)。
+Go 的选项是 `workflow.ActivityOptions` 的字段，重试字段位于 `workflow.ActivityRetryPolicy` 上，传给 `workflow.CallActivityWithOptions` 或 `workflow.PrepareActivityWithOptions`。PHP 的选项是传给 `$context->activity()` 的选项数组中的键。Python 的选项是 `ctx.schedule_activity()` 的关键字参数，重试字段位于 `ActivityRetryPolicy` 上。Rust 的选项是 `ActivityOptions` 和 `ActivityRetryPolicy` 的方法，传给 `ctx.activity_with_options` 或 `ctx.activity_typed_with_options`。TypeScript 的选项是 `ActivityOptions` 的字段，重试字段位于 `retryPolicy` 中，可以用 `defineActivity(name, options)` 设置在引用上，或用 `withActivityOptions(reference, options)` 为单次调用设置。每个选项都设置最后一列中的 [`schedule_activity` 字段](./worker-protocol.md#command-types)。
 
-| 选项 | Go | PHP | Python | Rust | Server 字段 |
-| --- | --- | --- | --- | --- | --- |
-| 任务队列 | `TaskQueue: "payments"` | `'queue' => 'payments'` | `queue="payments"` | `.task_queue("payments")` | `queue` |
-| 尝试次数（含首次） | `RetryPolicy: &workflow.ActivityRetryPolicy{MaxAttempts: 5}` | `'retry_policy' => ['max_attempts' => 5]` | `ActivityRetryPolicy(max_attempts=5)` | `ActivityRetryPolicy::new(5)` | `retry_policy.max_attempts` |
-| 重试前的等待时间 | `RetryPolicy` 中的 `Backoff: []time.Duration{..}`，整数秒 | `retry_policy` 中的 `'backoff_seconds' => [1, 2, 4]`，整数秒 | `backoff_seconds=[1, 2, 4]`，整数秒，或 `ActivityRetryPolicy.exponential(..)` | 使用 `Duration` 值的 `.backoff_intervals([..])`，或 `.exponential_backoff(initial, coefficient, maximum)` | `retry_policy.backoff_seconds` |
-| 不重试的失败类型 | `RetryPolicy` 中的 `NonRetryableErrorTypes: []string{..}` | `retry_policy` 中的 `'non_retryable_error_types' => [..]` | `non_retryable_error_types=[..]` | `.non_retryable_error_types([..])` 或 `.non_retryable_error_type(..)` | `retry_policy.non_retryable_error_types` |
-| 单次尝试从开始到结束 | `StartToCloseTimeout: 30 * time.Second` | `'start_to_close_timeout' => 30` | `start_to_close_timeout=30` | `.start_to_close_timeout(Duration)` | `start_to_close_timeout` |
-| 尝试开始前在队列中的等待 | `ScheduleToStartTimeout: time.Minute` | `'schedule_to_start_timeout' => 60` | `schedule_to_start_timeout=60` | `.schedule_to_start_timeout(Duration)` | `schedule_to_start_timeout` |
-| 整个活动（含所有尝试） | `ScheduleToCloseTimeout: 10 * time.Minute` | `'schedule_to_close_timeout' => 600` | `schedule_to_close_timeout=600` | `.schedule_to_close_timeout(Duration)` | `schedule_to_close_timeout` |
-| 两次心跳之间的最长间隔 | `HeartbeatTimeout: 15 * time.Second` | `'heartbeat_timeout' => 15` | `heartbeat_timeout=15` | `.heartbeat_timeout(Duration)` | `heartbeat_timeout` |
+| 选项 | Go | PHP | Python | Rust | TypeScript | Server 字段 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 任务队列 | `TaskQueue: "payments"` | `'queue' => 'payments'` | `queue="payments"` | `.task_queue("payments")` | `taskQueue: 'payments'` | `queue` |
+| 尝试次数（含首次） | `RetryPolicy: &workflow.ActivityRetryPolicy{MaxAttempts: 5}` | `'retry_policy' => ['max_attempts' => 5]` | `ActivityRetryPolicy(max_attempts=5)` | `ActivityRetryPolicy::new(5)` | `retryPolicy: { maxAttempts: 5 }` | `retry_policy.max_attempts` |
+| 重试前的等待时间 | `RetryPolicy` 中的 `Backoff: []time.Duration{..}`，整数秒 | `retry_policy` 中的 `'backoff_seconds' => [1, 2, 4]`，整数秒 | `backoff_seconds=[1, 2, 4]`，整数秒，或 `ActivityRetryPolicy.exponential(..)` | 使用 `Duration` 值的 `.backoff_intervals([..])`，或 `.exponential_backoff(initial, coefficient, maximum)` | `retryPolicy` 中的 `backoffSeconds: [1, 2, 4]`，整数秒 | `retry_policy.backoff_seconds` |
+| 不重试的失败类型 | `RetryPolicy` 中的 `NonRetryableErrorTypes: []string{..}` | `retry_policy` 中的 `'non_retryable_error_types' => [..]` | `non_retryable_error_types=[..]` | `.non_retryable_error_types([..])` 或 `.non_retryable_error_type(..)` | `retryPolicy` 中的 `nonRetryableErrorTypes: [..]` | `retry_policy.non_retryable_error_types` |
+| 单次尝试从开始到结束 | `StartToCloseTimeout: 30 * time.Second` | `'start_to_close_timeout' => 30` | `start_to_close_timeout=30` | `.start_to_close_timeout(Duration)` | `startToCloseTimeout: 30` | `start_to_close_timeout` |
+| 尝试开始前在队列中的等待 | `ScheduleToStartTimeout: time.Minute` | `'schedule_to_start_timeout' => 60` | `schedule_to_start_timeout=60` | `.schedule_to_start_timeout(Duration)` | `scheduleToStartTimeout: 60` | `schedule_to_start_timeout` |
+| 整个活动（含所有尝试） | `ScheduleToCloseTimeout: 10 * time.Minute` | `'schedule_to_close_timeout' => 600` | `schedule_to_close_timeout=600` | `.schedule_to_close_timeout(Duration)` | `scheduleToCloseTimeout: 600` | `schedule_to_close_timeout` |
+| 两次心跳之间的最长间隔 | `HeartbeatTimeout: 15 * time.Second` | `'heartbeat_timeout' => 15` | `heartbeat_timeout=15` | `.heartbeat_timeout(Duration)` | `heartbeatTimeout: 15` | `heartbeat_timeout` |
 
-队列选项在 Go 中名为 `TaskQueue`，在 PHP 和 Python 中名为 `queue`，在 Rust 中名为 `task_queue`。四者设置的都是同一个 `queue` 字段。Go 的 `TaskQueue` 为空时使用工作流的队列。
+队列选项在 Go 中名为 `TaskQueue`，在 PHP 和 Python 中名为 `queue`，在 Rust 中名为 `task_queue`，在 TypeScript 中名为 `taskQueue`。五者设置的都是同一个 `queue` 字段。Go 的 `TaskQueue` 为空时使用工作流的队列。
 
 ## 远程活动的默认期限 {#default-remote-activity-deadline}
 
@@ -124,6 +144,7 @@ Server 以整数秒记录每个超时和每个重试前的等待时间。
 - **PHP** 的超时可以是整数或浮点数秒、`'10 minutes'` 这样的字符串，或 `DateInterval`、`CarbonInterval`。秒以外的时长形式需要 PHP SDK 3.9.0 或更高版本。每个值都向上取整为整数秒，活动超时至少为 1 秒。`backoff_seconds` 列出整数秒。
 - **Python** 的超时是整数秒，至少为 1 秒。`backoff_seconds` 列出整数秒。`ActivityRetryPolicy.exponential(..)` 以及 `initial_interval_seconds` 和 `maximum_interval_seconds` 字段接受小数秒，生成的每个等待时间都会向上取整为整数秒。
 - **Rust** 的超时和等待时间是 `std::time::Duration` 值。每个值都向上取整为整数秒，因此 `Duration::from_millis(100)` 会变成 1 秒。超时必须大于零。
+- **TypeScript** 的超时和 `backoffSeconds` 中的值都是整数秒。超时必须是正整数，等待时间必须是非负整数；SDK 会以 `TypeError` 拒绝其他任何值，而不是对其取整。
 
 `max_attempts` 计算所有尝试，包括首次尝试。重试次数多于等待时间的个数时，最后一个等待时间会重复使用：`backoff_seconds` 为 `[1, 2]` 且尝试 5 次时，依次等待 1、2、2、2 秒。Server 在调度活动时记录该策略，即使之后工作流代码发生变化，重试仍沿用记录下来的策略。
 
@@ -167,6 +188,14 @@ return Err(ActivityError::new("ledger.period_closed", "The ledger period is clos
     .into());
 ```
 
+**TypeScript**
+
+```ts
+import { ApplicationFailure } from '@durable-workflow/sdk';
+
+throw ApplicationFailure.nonRetryable('The ledger period is closed.', 'ledger.period_closed');
+```
+
 活动也可以报告相同的类型，而不设置禁止重试的标志。要由工作流停止重试，请将 `ledger.period_closed` 加入 `non_retryable_error_types`。远程活动和本地活动都会匹配完整类型，并区分大小写。可以在历史记录的终止事件 `ActivityFailed` 中查看 `exception_type` 和 `non_retryable`。
 
 使用已安装的 SDK 进行的验证确认了报告的类型和仅一次尝试。 [PHP 与 Rust](https://github.com/durable-workflow/.github/issues/530#issuecomment-7358919036) · [Python](https://github.com/durable-workflow/.github/issues/530#issuecomment-7357036617)
@@ -177,5 +206,6 @@ return Err(ActivityError::new("ledger.period_closed", "The ledger period is clos
 - [PHP SDK 时长](./php.md#durations)
 - [Python SDK](./python.md)
 - [Rust SDK 活动重试等待时间](./rust.md#activity-retry-backoff)
+- [TypeScript SDK 活动](./typescript.md#activities)
 - [Worker 协议命令类型](./worker-protocol.md#command-types)
 - [注册 Laravel 桥接的处理器](./php.md#laravel-bridge-handlers)，让 PHP Worker 处理其他语言调用的活动

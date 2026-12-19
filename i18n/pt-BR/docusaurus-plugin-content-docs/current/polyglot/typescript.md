@@ -1,0 +1,695 @@
+---
+sidebar_position: 10
+title: TypeScript SDK
+description: Instale o SDK TypeScript de primeira parte, escreva workflows como funções async reproduzidas, execute workers e inicie workflows a partir de um cliente.
+tags:
+  - TypeScript
+  - SDK
+  - workers
+  - polyglot
+keywords:
+  - SDK TypeScript
+  - "@durable-workflow/sdk"
+  - worker TypeScript
+  - workflow em Node.js
+  - npm
+---
+
+# TypeScript SDK {#typescript-sdk}
+
+`@durable-workflow/sdk` é o SDK TypeScript de primeira parte de cliente e
+worker para o Durable Workflow Server. Workflows são funções `async` comuns que
+o worker reproduz a partir do histórico durável. Workflows, atividades, sinais,
+consultas e atualizações têm nomes de wire explícitos, e os payloads usam o
+envelope Avro compartilhado, então workers TypeScript trocam entradas e
+resultados com workers Go, PHP, Python e Rust.
+
+O pacote é composto de módulos ES simples com declarações TypeScript. Ele não
+tem dependências em tempo de execução, sandbox, addon nativo nem decorators.
+
+- [Pacote no npm](https://www.npmjs.com/package/@durable-workflow/sdk)
+- [Repositório do código-fonte](https://github.com/durable-workflow/sdk-typescript)
+- [Referência da API](https://typescript.durable-workflow.com/), gerada para
+  cada ponto de entrada
+
+## Instalação {#install}
+
+Instale a versão estável:
+
+```bash
+%%artifact.typescriptNpmInstallCommand%%
+```
+
+O SDK usa apenas APIs web (`fetch`, `AbortSignal`, `TextDecoder` e Web
+Crypto), então funciona em vários runtimes:
+
+| Runtime | O que executa |
+| --- | --- |
+| Node.js 22.18 ou mais recente | Workers e clientes. Node.js 22.18 é a primeira versão 22.x que remove tipos por padrão, então `node worker.ts` executa um arquivo TypeScript diretamente. |
+| Bun e Deno | Workers e clientes. |
+| Cloudflare Workers, Vercel Edge Functions e navegadores | Os pontos de entrada do cliente e dos workflows, que são empacotados sem módulos internos do Node.js. |
+
+Projetos TypeScript precisam de `moduleResolution` definido como `nodenext`,
+`node16` ou `bundler`, que leem o mapa `exports` do pacote. Código CommonJS
+pode carregar o pacote com `require()`.
+
+Cada parte do SDK tem seu próprio ponto de entrada:
+
+| Importação | Para |
+| --- | --- |
+| `@durable-workflow/sdk/workflow` | Definir workflows, atividades, sinais, consultas e atualizações, e escrever código de workflow com `WorkflowContext` |
+| `@durable-workflow/sdk/worker` | Executar um worker e implementar atividades |
+| `@durable-workflow/sdk/client` | Iniciar workflows e enviar a eles sinais, consultas e atualizações |
+| `@durable-workflow/sdk/testing` | Reproduzir um workflow com um histórico gravado, sem Server |
+| `@durable-workflow/sdk` | Tudo acima, mais o codec de payloads e `ApplicationFailure` |
+
+O SDK fala o protocolo de worker `1.20` e a versão `2` do plano de controle,
+então precisa de um Server que anuncie o protocolo de worker `1.20` ou mais
+recente. A [Platform Conformance Suite](/docs/platform-conformance/) registra o
+Server com o qual cada versão é qualificada, e a
+[Compatibilidade de versões](/docs/compatibility/) lista as versões
+suportadas.
+
+O SDK não lê variáveis de ambiente. Passe a URL do Server, o token e o
+namespace para `Worker` e `Client`. Aplicações que os leem do ambiente devem
+usar os [nomes compartilhados por todos os SDKs](./sdk-environment.md).
+
+## Definir workflows e atividades {#define}
+
+Um workflow é uma função `async` que recebe um `WorkflowContext` e seus
+argumentos. Uma referência de atividade nomeia uma atividade e os tipos de seus
+argumentos e resultado; o worker fornece a implementação.
+
+```ts title="workflows.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+// Wire names are explicit strings, shared with workers in any language.
+export const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge', {
+  startToCloseTimeout: 30,
+  retryPolicy: { maxAttempts: 5, backoffSeconds: [1, 5, 30] },
+});
+
+export const fulfil = defineWorkflow('orders.fulfil', async (ctx, orderId: string, amount: number) => {
+  const receipt = await ctx.activity(charge, orderId, amount);
+  await ctx.sleep(60); // a durable timer, in whole seconds
+  return { orderId, receipt };
+});
+```
+
+Cada workflow, atividade, sinal, consulta e atualização recebe um nome de wire
+de 1 a 255 caracteres, sem caracteres de controle nem espaços no início ou no
+fim. O SDK nunca lê `Function.name`, então minificadores e bundlers não podem
+alterar um nome de wire.
+
+O código de workflow roda sem sandbox, e o worker o reproduz a partir do
+histórico em cada tarefa. Mantenha-o determinístico:
+
+- Chame sistemas externos a partir de atividades, não do código de workflow.
+- Espere com `ctx.sleep()` e `ctx.condition()`, não com `setTimeout`.
+- Registre valores como números aleatórios ou IDs com `ctx.sideEffect()`.
+- Não leia o relógio do sistema para tomar decisões. O SDK TypeScript não tem
+  um relógio de workflow seguro para replay; passe o horário como argumento ou
+  registre-o uma vez com `ctx.sideEffect()`.
+
+Execute chamadas duráveis concorrentes somente pelos combinadores do SDK
+([`ctx.all()`, `ctx.race()` e os demais](#parallel-groups)). O worker recusa
+uma tarefa que aguarda duas ou mais chamadas duráveis por meio de
+`Promise.all()` ou `Promise.race()`, com a recusa `ungrouped_concurrent_await`,
+porque a ordem delas dependeria então do tempo.
+
+## Executar um worker {#worker}
+
+Um worker consulta uma fila de tarefas, reproduz os workflows que registra e
+executa as atividades que implementa.
+
+```ts title="worker.ts"
+import { implementActivity, Worker } from '@durable-workflow/sdk/worker';
+import { charge, fulfil } from './workflows.ts';
+
+const worker = new Worker({
+  endpoint: 'http://localhost:8080',
+  token: process.env.DW_WORKER_TOKEN,
+  namespace: 'default',
+  taskQueue: 'orders',
+  workflows: [fulfil],
+  activities: [
+    implementActivity(charge, async (ctx, orderId, amount) => {
+      await ctx.heartbeat({ message: 'charging' });
+      ctx.signal.throwIfAborted();
+      return `receipt-${orderId}-${amount}`;
+    }),
+  ],
+});
+
+const shutdown = new AbortController();
+process.once('SIGTERM', () => shutdown.abort());
+await worker.run({ signal: shutdown.signal });
+```
+
+`worker.run()` registra o worker com seu runtime (`typescript`), a versão do
+SDK, o `buildId` opcional, os nomes de wire e os sinais, consultas e
+atualizações que cada workflow declara. Depois consulta a fila até o sinal ser
+abortado. No desligamento, conclui o trabalho em andamento e cancela o
+registro. Um worker a quem o Server responde com `401`, `403` ou
+`unsupported_protocol_version` para, porque tentar de novo não resolve.
+
+As opções do worker incluem:
+
+| Opção | Padrão | Significado |
+| --- | --- | --- |
+| `maxConcurrentWorkflowTasks` | `4` | Tarefas de workflow que o worker executa ao mesmo tempo. |
+| `maxConcurrentActivityTasks` | `8` | Tarefas de atividade que o worker executa ao mesmo tempo. |
+| `stickyCacheSize` | `100` | Execuções aquecidas mantidas neste processo entre tarefas. `0` não mantém nenhuma. |
+| `buildId` | | O build ID que o worker registra, para [rollouts por build ID](./worker-build-id-rollout.md). |
+| `longs` | `'number'` | `'bigint'` decodifica cada long Avro como `bigint`. |
+| `externalPayloads` | desligado | Descarrega payloads grandes; veja [Payloads](#payloads). |
+| `logger` | | Recebe os eventos `debug`, `info`, `warn` e `error` do worker. |
+
+O worker mantém execuções aquecidas em um cache local do processo com tamanho
+limitado, mas cada tarefa traz o histórico completo. Ele declara execução
+sticky e sessões de worker como não suportadas, então qualquer worker da fila
+pode pegar a próxima tarefa de uma execução.
+
+## Atividades {#activities}
+
+`implementActivity(reference, fn)` associa uma implementação a uma referência
+de atividade. A função recebe um `ActivityContext` e os argumentos da
+atividade:
+
+- `ctx.info` tem o tipo da atividade, o número da tentativa, a fila de tarefas,
+  o ID, o run ID e o tipo do workflow chamador, e uma `idempotencyKey` para
+  chamadas posteriores.
+- `ctx.signal` é um `AbortSignal` que é abortado quando a atividade é
+  cancelada, o worker é desligado, seu lease é perdido ou o tempo dela se
+  esgota. Passe-o para `fetch` e outras chamadas canceláveis.
+- `ctx.heartbeat(progress)` registra o progresso (`message`, `current`,
+  `total`, `unit`, `details`) e evita que um timeout de heartbeat expire.
+
+Lance `ApplicationFailure` para informar um tipo de falha portável, uma flag de
+não repetível e detalhes. Os outros SDKs veem o mesmo tipo e a mesma mensagem.
+
+```ts title="activities.ts"
+import { ApplicationFailure } from '@durable-workflow/sdk';
+import { defineActivity } from '@durable-workflow/sdk/workflow';
+import { implementActivity } from '@durable-workflow/sdk/worker';
+
+export const reserve = defineActivity<[sku: string, quantity: number], string>('inventory.reserve', {
+  scheduleToCloseTimeout: 600,
+  heartbeatTimeout: 30,
+  retryPolicy: { maxAttempts: 3, nonRetryableErrorTypes: ['OutOfStock'] },
+});
+
+export const reserveActivity = implementActivity(reserve, async (ctx, sku, quantity) => {
+  const response = await fetch(`https://inventory.example.com/reserve/${sku}`, {
+    method: 'POST',
+    headers: { 'Idempotency-Key': ctx.info.idempotencyKey ?? ctx.info.activityExecutionId },
+    body: JSON.stringify({ quantity }),
+    signal: ctx.signal,
+  });
+  if (response.status === 409) {
+    throw ApplicationFailure.nonRetryable(`${sku} is out of stock`, 'OutOfStock', { sku });
+  }
+  const { reservationId } = (await response.json()) as { reservationId: string };
+  return reservationId;
+});
+```
+
+As opções de atividade são em segundos inteiros. Defina-as na referência com
+`defineActivity(name, options)` ou para uma chamada com
+`withActivityOptions(reference, options)`:
+
+| Opção | Campo do Server |
+| --- | --- |
+| `taskQueue` | `queue` |
+| `startToCloseTimeout` | `start_to_close_timeout` |
+| `scheduleToStartTimeout` | `schedule_to_start_timeout` |
+| `scheduleToCloseTimeout` | `schedule_to_close_timeout` |
+| `heartbeatTimeout` | `heartbeat_timeout` |
+| `retryPolicy` (`maxAttempts`, `backoffSeconds`, `nonRetryableErrorTypes`) | `retry_policy` |
+| `cancellationPolicy` (`try_cancel`, `wait_cancellation_completed`, `abandon`) | `cancellation_policy` |
+
+[Opções de atividade entre SDKs](./activity-options.md) as compara com as dos
+outros SDKs.
+
+### Atividades locais {#local-activities}
+
+`ctx.localActivity(reference, ...args)` executa uma atividade curta dentro do
+worker de workflows durante a tarefa de workflow, sem tarefa de atividade. Ela
+precisa da capacidade `local_activities` do Server. Uma atividade local roda
+apenas no escopo raiz e fora dos combinadores, e não aceita `taskQueue` nem
+`scheduleToStartTimeout`. Cada nova tentativa aguarda seu backoff mantendo a
+tarefa de workflow, e um worker perdido executa a atividade de novo a partir da
+tentativa 1, então mantenha as atividades locais curtas e idempotentes. Use
+`ctx.activity()` para agendas de novas tentativas longas.
+
+## Iniciar um workflow com o cliente {#client}
+
+`Client` é o cliente do plano de controle. Ele inicia workflows e retorna um
+`WorkflowHandle` vinculado à execução.
+
+```ts title="client.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { fulfil } from './workflows.ts';
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+
+const handle = await client.start(fulfil, {
+  workflowId: 'order-42',
+  taskQueue: 'orders',
+  args: ['order-42', 1999],
+  executionTimeoutSeconds: 86_400,
+});
+const { receipt } = await handle.result();
+console.log(receipt); // 'receipt-order-42-1999'
+
+const description = await handle.describe();
+console.log(description.status, description.runId);
+```
+
+`client.start()` também aceita `runTimeoutSeconds`, `duplicatePolicy` (`fail`
+ou `use-existing`), `businessKey`, `memo` e `searchAttributes`.
+`handle.result()` consulta a execução a cada 250 ms, segue o continue-as-new
+até a execução atual e lança `WorkflowFailedError` ou `WorkflowClosedError`
+quando a execução não foi concluída. `client.handle(workflowId, runId?)`
+retorna um handle para uma execução que outro processo iniciou.
+
+Um handle também cancela e encerra a execução, e lê seu histórico com
+`handle.history()`. `client.createSchedule()` cria um agendamento e retorna um
+`ScheduleHandle` que o descreve, atualiza, pausa, retoma, dispara, preenche
+retroativamente e exclui.
+
+## Sinais {#signals}
+
+Um workflow declara os sinais que aceita em `defineWorkflow` e então aguarda um
+com `ctx.waitForSignal()` ou trata cada um com `ctx.setSignalHandler()`. O
+Server recusa um sinal que o worker não declarou.
+
+```ts title="signals.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const approve = defineSignal<[approver: string]>('orders.approve');
+export const addNote = defineSignal<[note: string]>('orders.add-note');
+
+export const review = defineWorkflow(
+  'orders.review',
+  async (ctx, orderId: string) => {
+    const notes: string[] = [];
+    ctx.setSignalHandler(addNote, (note) => {
+      notes.push(note);
+    });
+    // Resolves with the signal's arguments, or null after 24 hours.
+    const approval = await ctx.waitForSignal(approve, { timeout: 86_400 });
+    return { orderId, approvedBy: approval?.[0] ?? null, notes };
+  },
+  { signals: [approve, addNote] },
+);
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const handle = await client.start(review, { workflowId: 'review-42', taskQueue: 'orders', args: ['order-42'] });
+await handle.signal(addNote, 'Gift wrap');
+await handle.signal(approve, 'carol');
+
+// Start the workflow, or reuse its open run, and signal it in one operation.
+const { receipt } = await client.signalWithStart(review, approve, {
+  workflowId: 'review-43',
+  taskQueue: 'orders',
+  args: ['order-43'],
+  signalArgs: ['dave'],
+});
+console.log(receipt.startOutcome);
+```
+
+`client.signalWithStart()` precisa da capacidade `signal_with_start` do
+Server; veja [Sinais de workflow](./workflow-signals.md). O SDK TypeScript não
+tem chamada para enviar um sinal a outro workflow a partir do código de
+workflow. Envie esse sinal de uma atividade com um `Client`.
+
+## Consultas {#queries}
+
+Um handler de consulta lê o estado do workflow e retorna um valor de forma
+síncrona. Uma tarefa de consulta reproduz o histórico da execução em uma
+execução limpa e chama o handler, então um handler não deve alterar o estado.
+
+```ts title="queries.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineQuery, defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const addItem = defineSignal<[sku: string]>('cart.add-item');
+export const checkout = defineSignal<[]>('cart.checkout');
+export const itemCount = defineQuery<[], number>('cart.item-count');
+
+export const cart = defineWorkflow(
+  'cart.session',
+  async (ctx) => {
+    const items: string[] = [];
+    ctx.setQueryHandler(itemCount, () => items.length);
+    ctx.setSignalHandler(addItem, (sku) => {
+      items.push(sku);
+    });
+    await ctx.waitForSignal(checkout);
+    return items;
+  },
+  { signals: [addItem, checkout], queries: [itemCount] },
+);
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const handle = client.handle<string[]>('cart-7');
+console.log(await handle.query(itemCount));
+```
+
+Uma consulta sem handler falha com `WorkflowQueryFailedError` e o motivo
+`rejected_unknown_query`.
+
+## Atualizações {#updates}
+
+Uma atualização altera o estado do workflow e retorna um resultado a quem a
+chamou. Declare-a em `defineWorkflow`, defina um handler com
+`ctx.setUpdateHandler()` e chame-a com `handle.update(reference, args)`.
+
+```ts title="updates.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineUpdate, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const addItem = defineUpdate<[sku: string, quantity: number], number>('orders.add-item');
+export const close = defineUpdate<[], void>('orders.close');
+
+export const order = defineWorkflow(
+  'orders.collect',
+  async (ctx, orderId: string) => {
+    const items = new Map<string, number>();
+    let closed = false;
+    ctx.setUpdateHandler(
+      addItem,
+      (sku, quantity) => {
+        items.set(sku, (items.get(sku) ?? 0) + quantity);
+        return items.size;
+      },
+      {
+        validator: (sku, quantity) => {
+          if (closed) throw new Error('the order is closed');
+          if (!Number.isInteger(quantity) || quantity < 1) throw new Error(`invalid quantity for ${sku}`);
+        },
+      },
+    );
+    ctx.setUpdateHandler(close, () => {
+      closed = true;
+    });
+    await ctx.condition('order-closed', () => closed);
+    return { orderId, items: Object.fromEntries(items) };
+  },
+  { updates: [addItem, close], updateValidators: [addItem] },
+);
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const handle = await client.start(order, { workflowId: 'order-44', taskQueue: 'orders', args: ['order-44'] });
+console.log(await handle.update(addItem, ['sku-1', 2], { requestId: 'add-sku-1' })); // 1
+await handle.update(close, []);
+```
+
+`handle.update()` envia um `requestId` (aleatório, a menos que você passe um);
+reenviar a mesma chave retorna o resultado original. Uma atualização que falha
+ou é rejeitada lança `WorkflowUpdateFailedError`.
+
+Um `validator` roda antes de o Server aceitar a atualização quando o workflow a
+lista em `updateValidators` e o Server anuncia validação síncrona de
+atualizações. Um validador que lança uma exceção rejeita a atualização antes
+de o Server aceitá-la.
+
+Um handler de atualização não pode aguardar uma atividade, um temporizador, um
+workflow filho ou outra chamada durável. Ele precisa ser resolvido antes de a
+tarefa de workflow terminar, e um que aguarda uma chamada durável é recusado
+com `update_handler_not_settled`. Altere o estado no handler e deixe o código
+principal do workflow fazer o trabalho durável, como o exemplo acima faz com
+`ctx.condition()`.
+
+## Temporizadores e condições {#timers}
+
+- `ctx.sleep(seconds)` inicia um temporizador durável de um número inteiro de
+  segundos.
+- `ctx.condition(key, predicate, { timeout })` aguarda até `predicate()` ser
+  verdadeiro. Handlers de sinal e atualizações o acordam. Resolve com `true`,
+  ou `false` quando o timeout opcional (em segundos inteiros) dispara antes. A
+  `key`, não o código-fonte do predicado, identifica a espera no histórico;
+  passe outra `revision` quando o significado do predicado mudar.
+- `ctx.waitForSignal(reference, { timeout })` resolve com os argumentos do
+  sinal, ou `null` no timeout.
+
+## Workflows filhos {#child-workflows}
+
+`ctx.child(workflow, options)` inicia um workflow filho e resolve com o
+resultado dele. Rejeita com `ChildWorkflowFailure` quando o filho falha, é
+cancelado ou é encerrado. O workflow pode ser uma definição ou um nome de wire
+em string, então o filho pode rodar em um worker escrito em qualquer
+linguagem.
+
+```ts title="children.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const shipParcel = defineWorkflow('shipping.parcel', async (ctx, parcelId: string) => {
+  await ctx.sleep(1);
+  return `${parcelId}-shipped`;
+});
+
+export const shipOrder = defineWorkflow('shipping.order', async (ctx, orderId: string) => {
+  const parcel = await ctx.child(shipParcel, {
+    args: [`${orderId}-1`],
+    workflowId: `${orderId}-parcel-1`,
+    parentClosePolicy: 'request_cancellation',
+  });
+  // A child in another language, by wire name.
+  const invoice = await ctx.child<[string], string>('billing.invoice', { args: [orderId], taskQueue: 'billing' });
+  return { parcel, invoice };
+});
+
+const trackingStatus = defineActivity<[trackingId: string], string>('shipping.tracking-status');
+
+export const track = defineWorkflow('shipping.track', async (ctx, trackingId: string, checks: number) => {
+  if ((await ctx.activity(trackingStatus, trackingId)) === 'delivered') {
+    return checks;
+  }
+  await ctx.sleep(3_600);
+  // Carry on in a fresh run with the same workflow ID, so history stays short.
+  return ctx.continueAsNew([trackingId, checks + 1]);
+});
+```
+
+As opções do filho são `args`, `workflowId`, `taskQueue`, `parentClosePolicy`,
+`cancellationPolicy`, `executionTimeoutSeconds` e `runTimeoutSeconds`. O Server
+recusa um ID de workflow filho que outro workflow do namespace já usou
+(`child_workflow_id_unavailable`). Derive-o de algo único da execução, ou
+omita-o e o Server atribui um.
+
+`ctx.continueAsNew(args, { workflowType, taskQueue })` fecha a execução e
+inicia outra limpa com o mesmo ID de workflow. O `handle.result()` do cliente
+segue a cadeia até a última execução.
+
+## Grupos paralelos e seleção {#parallel-groups}
+
+Os combinadores agrupam chamadas duráveis para que a ordem delas no histórico
+nunca dependa do tempo:
+
+| Chamada | Resultado |
+| --- | --- |
+| `ctx.all(members)` | Os valores na ordem dos membros. Rejeita com a primeira falha que o histórico registra. `{ onFailure: 'cancel_remaining' }` cancela os membros abertos em caso de falha. |
+| `ctx.allSettled(members)` | Valores `PromiseSettledResult` na ordem dos membros. |
+| `ctx.race({ a, b })` | O primeiro membro a ser resolvido, como `{ key, value }`. A falha dele rejeita a corrida. |
+| `ctx.any({ a, b })` | O primeiro membro a ter sucesso. Rejeita com um `AggregateError` quando todos os membros falham. |
+
+Um membro é uma chamada durável feita no mesmo escopo, ou um ramo `(m) => ...`
+que pode aguardar primeiro auxiliares não duráveis e depois faz exatamente uma
+chamada durável por meio de `m`.
+
+```ts title="parallel.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const quote = defineActivity<[carrier: string, orderId: string], number>('shipping.quote');
+const ship = defineActivity<[orderId: string], string>('shipping.ship');
+
+export const cheapestShipping = defineWorkflow('shipping.cheapest', async (ctx, orderId: string) => {
+  const [ups, dhl] = await ctx.all([ctx.activity(quote, 'ups', orderId), (m) => m.activity(quote, 'dhl', orderId)]);
+
+  const selection = await ctx.race({ shipped: ctx.activity(ship, orderId), timeout: ctx.sleep(3_600) });
+  await selection.cancelLosers();
+  return { cheapest: Math.min(ups, dhl), outcome: selection.key };
+});
+```
+
+Uma seleção tem dois membros, e o par precisa ser um dos que o Server lista em
+sua capacidade `selection_member_pairs`. `cancelLosers()` cancela uma atividade
+ou um temporizador perdedor que ainda esteja aberto. Um ramo de membro que faz
+uma segunda chamada durável é recusado com `group_member_extra_call`, porque o
+Server admite as chamadas de um grupo juntas. Para mais de um passo por
+membro, transforme cada membro em um workflow filho ou execute os passos depois
+que o combinador for resolvido.
+
+## Cancelamento {#cancellation}
+
+`handle.cancel()` fecha a execução como cancelada imediatamente.
+`handle.requestCancellation()` pede ao workflow que cancele de forma
+cooperativa: a chamada que o workflow está aguardando rejeita com
+`CancelledError`, `ctx.signal` é abortado, e o workflow pode fazer a limpeza
+antes de fechar como cancelado.
+
+`ctx.cancellationScope(body)` abre um escopo cujas chamadas você pode cancelar
+juntas com `scope.cancel(reason)`. `{ shieldParent: true }` impede que o
+cancelamento do escopo externo o alcance.
+
+```ts title="cancellation.ts"
+import { CancelledError, defineActivity, defineSignal, defineWorkflow, type ScopeContext } from '@durable-workflow/sdk/workflow';
+
+const enrich = defineActivity<[orderId: string], void>('orders.enrich', { cancellationPolicy: 'try_cancel' });
+const ship = defineActivity<[orderId: string], string>('orders.ship');
+const releaseStock = defineActivity<[orderId: string], void>('inventory.release');
+export const skipEnrichment = defineSignal<[]>('orders.skip-enrichment');
+
+export const deliver = defineWorkflow(
+  'orders.deliver',
+  async (ctx, orderId: string) => {
+    let enrichment: ScopeContext | undefined;
+    ctx.setSignalHandler(skipEnrichment, () => enrichment?.cancel('skipped by operator'));
+    try {
+      await ctx.cancellationScope(async (scope) => {
+        enrichment = scope;
+        await scope.activity(enrich, orderId);
+      });
+    } catch (error) {
+      // Carry on without enrichment, unless the whole run is being cancelled.
+      if (!(error instanceof CancelledError) || ctx.signal.aborted) throw error;
+    }
+
+    try {
+      return await ctx.activity(ship, orderId);
+    } catch (error) {
+      if (error instanceof CancelledError) {
+        // The run's cancellation was requested: release stock, then close as cancelled.
+        await ctx.activity(releaseStock, orderId);
+      }
+      throw error;
+    }
+  },
+  { signals: [skipEnrichment] },
+);
+```
+
+O cancelamento cooperativo e os escopos precisam da capacidade
+`cancellation_scopes` do Server. Um escopo não pode ser aberto depois de uma
+espera de sinal ou de condição, ou de uma atividade local, na mesma tarefa, e
+um workflow filho dentro de um grupo não pode pertencer a um escopo. Veja
+[Cancelamento no modo de serviço](./cancellation.md).
+
+## Efeitos colaterais, versionamento e metadados {#versioning}
+
+- `ctx.sideEffect(fn)` registra o valor de `fn()` uma vez; o replay retorna o
+  valor registrado sem chamar `fn`. Retorne um valor que o codec preserve sem
+  alterações na ida e volta.
+- `ctx.patched(changeId)` retorna `true` para execuções que chegam ao ponto de
+  mudança com código que tem o patch, e `false` para execuções gravadas antes
+  dele. `ctx.getVersion(changeId, min, max)` é a forma com intervalo, e retorna
+  `DEFAULT_VERSION` (`-1`) para execuções gravadas sem marcador. Veja
+  [Versionamento](../features/versioning.md).
+- `ctx.upsertMemo(entries)` e `ctx.upsertSearchAttributes(attributes, types)`
+  alteram o memo e os atributos de pesquisa tipados da execução.
+
+```ts title="versioning.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const priceV1 = defineActivity<[orderId: string], number>('orders.price');
+const priceV2 = defineActivity<[orderId: string], number>('orders.price-v2');
+
+export const price = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  const quoteId = await ctx.sideEffect(() => crypto.randomUUID());
+  const total = (await ctx.patched('pricing-v2')) ? await ctx.activity(priceV2, orderId) : await ctx.activity(priceV1, orderId);
+  ctx.upsertSearchAttributes({ OrderTotal: total }, { OrderTotal: 'float' });
+  return { quoteId, total };
+});
+```
+
+O SDK não tem `deprecatePatch()` e não declara os IDs de patch suportados, de
+que os [patches escalonados](./staged-patches.md) precisam com o protocolo de
+worker `1.24`.
+
+## Payloads {#payloads}
+
+Cada payload é um frame Avro de objeto único em base64 do esquema
+compartilhado `durable_workflow.protocol.Value`, então os valores fazem a ida e
+volta com os outros SDKs. O codec não tem dependências:
+
+```ts title="payloads.ts"
+import { avroDouble, decodePayload, encodePayload } from '@durable-workflow/sdk';
+
+const blob = encodePayload({ id: 42, ratio: avroDouble(7), tags: ['a'] });
+console.log(decodePayload(blob)); // { id: 42, ratio: 7, tags: ['a'] }
+console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, tags: ['a'] }
+```
+
+- Um `number` inteiro seguro ou um `bigint` de 64 bits com sinal é codificado
+  como long, e os demais números finitos e `avroDouble(n)`, como double.
+- Um long é decodificado como `number`. Um valor fora de ±(2^53−1) é recusado
+  com `unsafe_integer`, a menos que o worker ou o cliente decodifique com
+  `longs: 'bigint'`.
+- Instâncias de classe (incluindo `Date`), funções, símbolos, `undefined`
+  dentro de um valor, ciclos, arrays esparsos, `NaN` e `±Infinity` são
+  recusados com um `CodecError`. Envie datas como strings ISO 8601.
+- A decodificação para ao passar de 1.048.576 valores ou 1.024 níveis de
+  aninhamento.
+
+Com `externalPayloads: { offload: true }` no cliente ou no worker, payloads
+maiores que o limite da política de armazenamento do namespace são enviados
+para o armazenamento e transmitidos como referências; veja
+[Armazenamento externo de payloads](../features/external-payload-storage.md).
+O descarregamento fica desligado por padrão, e o SDK sempre busca e verifica as
+referências que recebe. `avroJson: true` envia Avro JSON nas rotas em que o
+Server o anuncia; veja [Workers Avro JSON](./avro-json-workers.md).
+
+## Erros {#errors}
+
+| Erro | Onde | Significado |
+| --- | --- | --- |
+| `ApplicationFailure` | Atividades e workflows | Uma falha com `type` portável, flag `nonRetryable` e `details`. |
+| `ActivityFailure` | Código de workflow | Uma atividade falhou depois das novas tentativas. `failureType`, `nonRetryable`, `details` e `timeoutKind` a descrevem. |
+| `ChildWorkflowFailure` | Código de workflow | Um workflow filho falhou, foi cancelado ou foi encerrado. |
+| `CancelledError` | Código de workflow | Um escopo ou a execução foi cancelado na chamada aguardada. |
+| `WorkflowFailedError` | Cliente | A execução falhou. |
+| `WorkflowClosedError` | Cliente | A execução foi cancelada, encerrada ou atingiu o timeout. |
+| `WorkflowQueryFailedError` | Cliente | A consulta não tinha handler ou o handler lançou uma exceção. |
+| `WorkflowUpdateFailedError` | Cliente | A atualização falhou ou foi rejeitada. |
+| `ServerError`, `TransportError` | Cliente e worker | O Server recusou uma requisição, ou ela não pôde ser enviada ou lida. |
+
+Um workflow que lança uma exceção faz a execução falhar. Uma forma que o
+protocolo não consegue expressar, como uma espera concorrente não agrupada,
+faz falhar a tarefa de workflow com uma recusa tipada; a execução continua
+aberta e uma implantação corrigida a retoma.
+
+## Testes de replay {#replay}
+
+`replay(definition, history, { input })` de `@durable-workflow/sdk/testing`
+executa uma definição de workflow com eventos de histórico gravados, sem
+Server e sem worker, e retorna os passos que o código enviaria. Um `outcome`
+`nondeterminism` indica a sequência e o evento gravado com os quais o código
+não corresponde mais. Execute-o com históricos exportados antes de implantar
+uma mudança de workflow.
+
+## O que o SDK não oferece {#not-provided}
+
+- Um relógio de workflow seguro para replay. Passe os horários como argumentos
+  ou registre-os com `ctx.sideEffect()`.
+- Handlers de atualização que aguardam chamadas duráveis, e ramos de membros
+  de combinadores que fazem mais de uma chamada durável; veja
+  [Atualizações](#updates) e [Grupos paralelos e seleção](#parallel-groups).
+- Envio de sinais para outro workflow a partir do código de workflow,
+  auxiliares de saga, [workflow streams](./workflow-streams.md),
+  [operações de serviço](./service-operations.md), sessões de worker,
+  [patches escalonados](./staged-patches.md), listagem de workflows e
+  histórico de agendamentos.
+
+O [Índice de capacidades](/docs/capabilities/) compara o suporte de cada SDK.
+
+## Leitura adicional {#further-reading}
+
+- [Referência da API do SDK TypeScript](https://typescript.durable-workflow.com/)
+- [Notas de design](https://github.com/durable-workflow/sdk-typescript/tree/main/docs/design)
+  sobre o modelo de autoria, o worker, o cliente, os payloads e o
+  empacotamento
+- [Opções de atividade entre SDKs](./activity-options.md)
+- [Server auto-hospedado](./server.md)

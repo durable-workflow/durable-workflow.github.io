@@ -299,7 +299,7 @@ A workflow task is one worker turn that replays committed history and produces d
 | Embedded Laravel | `300` | `DW_V2_WORKFLOW_TASK_LEASE_SECONDS` |
 | Server | `60` | `DW_WORKFLOW_TASK_TIMEOUT` |
 
-The embedded setting maps to `workflows.v2.workflow_task_lease_seconds`. Server maps its own setting into that package key at boot, so use the Server setting on Server. This is runtime configuration, not a `StartOptions` or per-start activity timeout. See [Publishing Config](../configuration/publishing-config.md#workflow-task-lease-v2) and the [Server configuration reference](../polyglot/server-config-reference.md#worker-protocol-and-query-transport).
+The embedded setting maps to `workflows.v2.workflow_task_lease_seconds`. Server maps its own setting into that package key at boot, so use the Server setting on Server. This is runtime configuration, not a `StartOptions` or per-start activity timeout. See the [Server configuration reference](../polyglot/server-config-reference.md#worker-protocol-and-query-transport).
 
 ### Heartbeats and execution {#workflow-task-heartbeats}
 

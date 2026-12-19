@@ -59,7 +59,7 @@ Al editar código de workflow, conserva el límite duradero:
 - usa señales, actualizaciones, consultas, temporizadores y flujos de mensajes en lugar de tablas improvisadas o trabajos de cola
 - mantén la entrada repetida de personas o IA en señales o actualizaciones, y la salida duradera en [Workflow Streams](./polyglot/workflow-streams.md)
 
-Ese límite importa más que el lenguaje. Los SDK de Go, PHP, Python y Rust, `dw` y los workers externos describen las mismas operaciones del plano de control.
+Ese límite importa más que el lenguaje. Los SDK de Go, PHP, Python, Rust y TypeScript, `dw` y los workers externos describen las mismas operaciones del plano de control.
 
 Cuando no hace falta editar código, el paso de "cambiar" puede ser una decisión operativa explícita: elegir el tipo de workflow y la cola de tareas, dar al inicio un `--workflow-id` estable para que un reintento no inicie una segunda ejecución, o enviar la entrada de señal o actualización que espera el workflow, con un `--request-id`.
 

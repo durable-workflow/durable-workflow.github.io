@@ -216,6 +216,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 </TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+Le SDK TypeScript ne prend pas en charge les correctifs échelonnés. Il
+s’enregistre avec le protocole worker `1.20` et ne déclare aucun identifiant de
+correctif pris en charge : tant qu’un worker de workflows TypeScript sert la
+file, l’activation est refusée avec `staged_workflow_patch_unready`. Faites
+plutôt bifurquer un workflow TypeScript avec un appel `ctx.patched()`
+ordinaire ; voir
+[Effets de bord, versionnage et métadonnées](./typescript.md#versioning).
+
+</TabItem>
 </Tabs>
 
 Les identifiants de changement sont comparés à l’identique. Ils ne peuvent pas
@@ -386,6 +397,12 @@ worker.register_workflow("orders.process", |ctx, input| async move {
     ctx.activity("orders.price-v2", input).await
 });
 ```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+Le SDK TypeScript n’a pas de `deprecatePatch()`, car il ne prend pas en
+charge les correctifs échelonnés.
 
 </TabItem>
 </Tabs>

@@ -111,7 +111,7 @@ $result = activity(
 );
 ```
 
-See [Activity options](/docs/configuration/options#activityoptions) for the full list of fields, including timeouts and heartbeats.
+See [Activity options](/docs/polyglot/activity-options/) for the full list of fields, including timeouts and heartbeats.
 
 ## Local Activity Calls
 

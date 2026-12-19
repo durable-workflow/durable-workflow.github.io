@@ -345,6 +345,7 @@ JSON on the routes a Server advertises. Use these releases or later:
 | PHP | 3.57.0 | `new Client(..., avroJson: true)`. A `Worker` uses its client's setting. The Laravel bridge reads `DURABLE_WORKFLOW_AVRO_JSON`, and the Symfony bundle reads `durable_workflow.avro_json`. |
 | Python | 2.49.0 | `Client(..., avro_json=True)`. A `Worker` uses its client's setting. |
 | Rust | 5.16.0 | `Client::builder(url).avro_json(true)`. A `Worker` uses its client's setting. |
+| TypeScript | 0.1.1 | `avroJson: true` in the options of a `Client` or a `Worker` |
 
 The option first shipped in Go v1.1.0, PHP 3.55.0, Python 2.47.0 and Rust
 5.15.0. PHP 3.55.0 and Python 2.47.0 sort the maps of the workflow-task

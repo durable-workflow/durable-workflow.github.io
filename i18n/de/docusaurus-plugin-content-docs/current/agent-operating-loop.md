@@ -59,7 +59,7 @@ Wahren Sie beim Bearbeiten von Workflow-Code die dauerhafte Grenze:
 - Signale, Updates, Abfragen, Timer und Nachrichtenströme statt improvisierter Tabellen oder Queue-Jobs verwenden
 - wiederholte menschliche oder KI-Eingaben über Signale oder Updates, dauerhafte Ausgaben über [Workflow Streams](./polyglot/workflow-streams.md) führen
 
-Diese Grenze zählt mehr als die Sprache. Die SDKs für Go, PHP, Python und Rust, `dw` und externe Worker beschreiben alle dieselben Control-Plane-Operationen.
+Diese Grenze zählt mehr als die Sprache. Die SDKs für Go, PHP, Python, Rust und TypeScript, `dw` und externe Worker beschreiben alle dieselben Control-Plane-Operationen.
 
 Wenn keine Quelltextänderung nötig ist, kann der Schritt „Ändern“ eine ausdrückliche Betriebsentscheidung sein: Workflow-Typ und Aufgabenwarteschlange wählen, dem Start eine stabile `--workflow-id` geben, damit eine Wiederholung keine zweite Ausführung startet, oder die erwartete Signal- oder Update-Eingabe mit einer `--request-id` senden.
 

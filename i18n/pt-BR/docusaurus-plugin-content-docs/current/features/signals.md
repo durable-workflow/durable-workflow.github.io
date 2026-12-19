@@ -26,7 +26,7 @@ Sinais permitem acionar eventos em um workflow a partir de fora dele. Isso é ú
 
 ## Fronteira do namespace {#namespace-boundary}
 
-Um sinal comum tem como destino um workflow no namespace do cliente. O handle de um filho também preserva o namespace original. Use uma [operação de serviço](./service-operations.md) para uma operação publicada em outro namespace. Alterar um id de workflow ou uma fila não concede autoridade entre namespaces.
+Um sinal comum tem como destino um workflow no namespace do cliente. O handle de um filho também preserva o namespace original. Use uma [operação de serviço](../polyglot/service-operations.md) para uma operação publicada em outro namespace. Alterar um id de workflow ou uma fila não concede autoridade entre namespaces.
 
 ## Aceitação e encerramento {#acceptance-and-closure}
 
@@ -135,7 +135,7 @@ nova execução após ela, e a execução encerrada mantém seu resultado. Clien
 modo de serviço usam o signal-with-start do Server, que exige o Server nativo
 3.15.0 ou posterior e recusa uma execução encerrada, a menos que o chamador peça
 uma nova. Consulte [signal-with-start](/docs/polyglot/workflow-signals#signal-with-start)
-para as chamadas dos SDKs PHP, Python e Rust.
+para as chamadas dos SDKs Go, PHP, Python, Rust e TypeScript.
 
 ## Sinalizar outro workflow {#signal-another-workflow}
 
@@ -192,7 +192,7 @@ final class OrderApproverWorkflow extends Workflow
   registrada bloqueia o replay como divergência no formato do histórico.
 
 Sinais permanecem dentro do namespace. Use uma
-[operação de serviço](./service-operations.md) para alcançar outro namespace. Use
+[operação de serviço](../polyglot/service-operations.md) para alcançar outro namespace. Use
 uma atividade quando precisar de signal-with-start a partir do código do
 workflow, e dê a ela um ID de requisição estável para que uma nova tentativa da
 atividade não envie o sinal duas vezes.
@@ -325,7 +325,7 @@ Clientes no modo de serviço enviam a chave como `request_id` no corpo. O Server
 nativo 3.9.2 e posteriores aplicam as mesmas regras e acrescentam uma recusa
 `request_id_ambiguous` para algumas chaves legadas. Consulte
 [chaves de comando de sinais e atualizações](/docs/polyglot/server-api-reference#command-keys)
-para o contrato HTTP e as chamadas em Go, PHP, Python, Rust e CLI.
+para o contrato HTTP e as chamadas em Go, PHP, Python, Rust, TypeScript e CLI.
 
 Uma chave de comando admite o sinal uma única vez. Ela não faz com que as
 atividades disparadas pelo sinal sejam executadas exatamente uma vez. Consulte

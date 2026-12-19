@@ -58,14 +58,14 @@ modules have their own versions:
 
 | Module | Latest | Contents |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.2` | Starts an isolated development server for tests. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.3` | Starts an isolated development server for tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | An XChaCha20-Poly1305 keyring for `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapts an OpenTelemetry meter to `metrics.Recorder` and creates task and attempt spans. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | The `workflowcheck` vet analyzer for replay-unsafe workflow code. |
 | `go.durable-workflow.com/sdk/integrations/laravel` | `v0.13.0` | The [Laravel Go integration](#laravel-go). |
 
 Payloads use the shared Avro `Value` format, so a Go worker exchanges inputs
-and results with PHP, Python and Rust workers. Structs encode as maps keyed by
+and results with PHP, Python, Rust and TypeScript workers. Structs encode as maps keyed by
 their `json` struct tags, with the same field rules as `encoding/json`.
 `avro.Marshal`, `avro.Unmarshal` and `avro.ValueOf` expose the same mapping.
 
@@ -92,7 +92,7 @@ Install the published release from your Go module:
 
 You need Go 1.26 or 1.27, `curl`, and the
 [Durable Workflow CLI](./cli.mdx), which provides the development server. Use
-CLI 2.32.0 for this example. Start the server in one terminal with a private token file:
+CLI 2.33.0 for this example. Start the server in one terminal with a private token file:
 
 ```sh
 workdir=$(mktemp -d)
@@ -1778,10 +1778,10 @@ error with the history recorded so far. Give each parallel test its own `Registr
 
 ## Test with a development server {#testing}
 
-The `workflowtest` module (`v1.19.2`) starts an isolated `dw` development
+The `workflowtest` module (`v1.19.3`) starts an isolated `dw` development
 server for each test, with a free loopback port, its own SQLite data and a
-fresh token. It downloads and verifies the pinned CLI 2.32.0 on first use,
-whose server embeds Native Server 3.68.0:
+fresh token. It downloads and verifies the pinned CLI 2.33.0 on first use,
+whose server embeds Native Server 3.69.0:
 
 ```go
 server := workflowtest.StartDevServer(t)

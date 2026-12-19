@@ -229,7 +229,7 @@ See the release notes for
 
 Workflow 2.27 keeps the 2.21 support floors and the embedded worker protocol `1.22`, and adds no database migration. Changes to check before upgrading:
 
-- From 2.27, an embedded app repairs and runs work only in its own namespaces. If the app starts, schedules or signals workflows in namespaces other than `DW_V2_NAMESPACE`, list them all in `DW_V2_NAMESPACES`. A process that serves every namespace sets `DW_V2_ALL_NAMESPACES=true`. See [Which namespaces an app runs](./configuration/options.md#namespace-allowlist).
+- From 2.27, an embedded app repairs and runs work only in its own namespaces. If the app starts, schedules or signals workflows in namespaces other than `DW_V2_NAMESPACE`, list them all in `DW_V2_NAMESPACES`. A process that serves every namespace sets `DW_V2_ALL_NAMESPACES=true`.
 - From 2.27, closing a child costs the parent the same work however many siblings it has. See [Cost of wide fan-out](./features/child-workflows.md#fan-out-cost).
 
 See the [2.27.0 release notes](https://github.com/durable-workflow/workflow/releases/tag/2.27.0).
@@ -330,7 +330,7 @@ Required:
   one minor release before cutting the major
 - where feasible, ship the new surface alongside the old surface in a
   previous minor release so callers can migrate before the major
-- document the migration path on the [migration guide](/docs/migration)
+- document the migration path on the [migration guide](/docs/rolling-upgrades/)
   before publish
 
 ## Diagnostic-Only Versus Guaranteed Fields

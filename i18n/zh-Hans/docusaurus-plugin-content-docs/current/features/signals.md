@@ -26,7 +26,7 @@ import SignalSimulator from '@site/src/components/SignalSimulator';
 
 ## 命名空间边界 {#namespace-boundary}
 
-普通信号以客户端命名空间中的工作流为目标。子工作流句柄也保留原命名空间。对于另一个命名空间发布的操作，请使用[服务操作](./service-operations.md)。更改工作流 id 或队列并不授予跨命名空间权限。
+普通信号以客户端命名空间中的工作流为目标。子工作流句柄也保留原命名空间。对于另一个命名空间发布的操作，请使用[服务操作](../polyglot/service-operations.md)。更改工作流 id 或队列并不授予跨命名空间权限。
 
 ## 接受与关闭 {#acceptance-and-closure}
 
@@ -108,7 +108,7 @@ $result = WorkflowStub::make(OrderApprovalWorkflow::class, 'order-123')
 $result->startOutcome(); // "started_new" or "returned_existing_active"
 ```
 
-当前运行已关闭时，嵌入式 signal-with-start 会在其之后启动新运行，已关闭的运行保留其结果。服务模式客户端使用 Server 的 signal-with-start，它需要原生 Server 3.15.0 或更高版本，并且除非调用方要求新运行，否则会拒绝已关闭的运行。PHP、Python 和 Rust SDK 的调用方式见 [signal-with-start](/docs/polyglot/workflow-signals#signal-with-start)。
+当前运行已关闭时，嵌入式 signal-with-start 会在其之后启动新运行，已关闭的运行保留其结果。服务模式客户端使用 Server 的 signal-with-start，它需要原生 Server 3.15.0 或更高版本，并且除非调用方要求新运行，否则会拒绝已关闭的运行。Go、PHP、Python、Rust 和 TypeScript SDK 的调用方式见 [signal-with-start](/docs/polyglot/workflow-signals#signal-with-start)。
 
 ## 向另一个工作流发送信号 {#signal-another-workflow}
 
@@ -146,7 +146,7 @@ final class OrderApproverWorkflow extends Workflow
 - 信号名称遵循 Server 的规则（不能为空、不含控制字符、最多 191 个字符和 255 个字节）。被拒绝的名称会在记录任何内容之前，在工作流代码中抛出 `InvalidExternalSignalException`。
 - 在已记录的步骤上更改目标、运行、信号名称或参数，会作为历史形状不匹配而阻止重放。
 
-信号仅限于命名空间内。要访问另一个命名空间，请使用[服务操作](./service-operations.md)。需要从工作流代码执行 signal-with-start 时，请使用活动，并为其提供稳定的请求 ID，避免重试的活动发送两次信号。
+信号仅限于命名空间内。要访问另一个命名空间，请使用[服务操作](../polyglot/service-operations.md)。需要从工作流代码执行 signal-with-start 时，请使用活动，并为其提供稳定的请求 ID，避免重试的活动发送两次信号。
 
 ## 兼容地演进信号载荷 {#evolve-a-signal-payload}
 
@@ -244,7 +244,7 @@ if ($result->requestIdConflict()) {
 
 升级之前，先应用 Workflow 的 `intent_digest` 迁移，然后排空并同时升级所有嵌入式数据库写入方。旧版本不比较意图：在那些版本中，重复的信号键会记录第二个信号。
 
-服务模式客户端将该键作为请求体中的 `request_id` 发送。原生 Server 3.9.2 及更高版本应用相同的规则，并针对部分旧版键增加 `request_id_ambiguous` 拒绝。HTTP 契约以及 Go、PHP、Python、Rust 和 CLI 调用方式见[信号与更新命令键](/docs/polyglot/server-api-reference#command-keys)。
+服务模式客户端将该键作为请求体中的 `request_id` 发送。原生 Server 3.9.2 及更高版本应用相同的规则，并针对部分旧版键增加 `request_id_ambiguous` 拒绝。HTTP 契约以及 Go、PHP、Python、Rust、TypeScript 和 CLI 调用方式见[信号与更新命令键](/docs/polyglot/server-api-reference#command-keys)。
 
 命令键只保证信号被接收一次，并不能让该信号触发的活动恰好执行一次。保留更新检查和应用自行管理的对账见[不确定命令的恢复](./updates.md#recover-after-an-uncertain-response)。
 

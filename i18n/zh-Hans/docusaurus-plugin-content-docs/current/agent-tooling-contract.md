@@ -25,7 +25,7 @@ Durable Workflow 通过稳定的契约公开 Server 的事实，让 AI 辅助运
 | --- | --- | --- |
 | 文档获取 | 规范的 `llms.txt` 和 `llms-full.txt` 跟随稳定版 2.0 文档。`llms-2.0.txt` 和 `llms-full-2.0.txt` 是同一版本线的固定别名。 | 2.0 产品工作使用规范 URL。URL 必须指明已归档的 1.x 版本线时固定 `-1.x.txt`；使用方需要显式主版本 URL 时固定 `-2.0.txt`。 |
 | Server 发现 | `GET /api/cluster/info`、`dw server:info --output=json`、`dw doctor --output=json` | 版本、协议和能力清单、认证以及客户端兼容性都是具名字段。 |
-| 工作流操作 | Server 控制平面路由；`dw` JSON 命令；Go、PHP、Python 和 Rust SDK 客户端 | 每个客户端都报告工作流 ID、运行 ID、命名空间、任务队列、命令状态和具名失败字段，无需抓取界面。 |
+| 工作流操作 | Server 控制平面路由；`dw` JSON 命令；Go、PHP、Python、Rust 和 TypeScript SDK 客户端 | 每个客户端都报告工作流 ID、运行 ID、命名空间、任务队列、命令状态和具名失败字段，无需抓取界面。 |
 | 诊断 | `dw debug workflow --output=json`、`dw workflow:history --output=json`、`dw task-queue:describe --output=json` | 关于卡住的运行、历史、任务队列、Worker 和兼容性的事实是机器可读且有界的。 |
 | 持久证据 | Waterline 中所选运行的详情和历史导出 | 重放、等待、定时器、谱系、投影来源、完整性检查、持久失败以及运维人员可执行的操作都来自类型化状态。 |
 | 跨语言一致性 | 共享请求 fixture 和 SDK 测试 | 共享的控制平面操作在 CLI 和各 SDK 之间保持相同的请求结构。 |

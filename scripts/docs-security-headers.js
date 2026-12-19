@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Response security headers for the five public documentation hostnames
+// Response security headers for the seven public documentation hostnames
 // (organization issue 268). GitHub Pages cannot set response headers, so the
 // headers come from one Cloudflare response-header ruleset for the zone,
 // security/browser-headers/zone-rules.json. This script never calls a
@@ -19,6 +19,8 @@ const HOSTS = [
   'python.durable-workflow.com',
   'rust.durable-workflow.com',
   'php.durable-workflow.com',
+  'go.durable-workflow.com',
+  'typescript.durable-workflow.com',
 ];
 const COMMON_HEADERS = [
   'strict-transport-security',
@@ -64,6 +66,11 @@ const EXPRESSION = /^\(ssl and http\.host (in \{[^}]+\}|eq "[^"]+")\)$/;
 const REQUIRED_FEATURES = ['camera', 'microphone', 'geolocation', 'payment', 'usb'];
 const RESOURCE_POLICY_FIXED = [['default-src', "'self'"], ['object-src', "'none'"], ['base-uri', "'self'"], ['frame-ancestors', "'none'"]];
 const ANY_ORIGIN = new Set(['*', 'https:', 'http:']);
+// Only the apex build needs inline scripts and styles without hashes.
+const UNSAFE_INLINE_HOSTS = new Set(['durable-workflow.com', 'www.durable-workflow.com']);
+// The go command reads this tag from ?go-get=1 responses to resolve the module.
+const GO_GET_URL = 'https://go.durable-workflow.com/sdk/workflow?go-get=1';
+const GO_IMPORT = /<meta name="go-import" content="go\.durable-workflow\.com\/sdk git https:\/\/github\.com\/durable-workflow\/sdk-go">/;
 const compareText = (left, right) => left.localeCompare(right, 'en');
 
 function headerProblems(ref, name, header) {
@@ -116,6 +123,7 @@ function resourcePolicyProblems(host, policy) {
   }
   for (const [name, values] of resource) {
     if (values.includes("'unsafe-eval'")) problems.push(`${host}: CSP ${name} allows eval`);
+    if (values.includes("'unsafe-inline'") && !UNSAFE_INLINE_HOSTS.has(host)) problems.push(`${host}: CSP ${name} allows unsafe-inline`);
     if (values.some((value) => ANY_ORIGIN.has(value))) problems.push(`${host}: CSP ${name} allows any origin`);
   }
   return problems;
@@ -145,14 +153,26 @@ async function fetchHeaders(host) {
   return {status: response.status, location: headers.location || null, server: headers.server || null, headers};
 }
 
-async function checkLive(rules, fetcher = fetchHeaders) {
-  const responses = await Promise.all(HOSTS.map((host) => fetcher(host)));
+async function fetchGoGet(url = GO_GET_URL) {
+  const response = await fetch(url, {redirect: 'follow', signal: AbortSignal.timeout(20000)});
+  return {url, status: response.status, final_url: response.url, body: await response.text()};
+}
+
+async function checkLive(rules, fetcher = fetchHeaders, goGetFetcher = fetchGoGet) {
+  const [responses, goGet] = await Promise.all([Promise.all(HOSTS.map((host) => fetcher(host))), goGetFetcher()]);
   return HOSTS.map((host, index) => {
     const response = responses[index];
-    return {host, status: response.status, location: response.location, server: response.server,
+    const result = {host, status: response.status, location: response.location, server: response.server,
       headers: compareLive(rules, host, response.headers)};
+    if (host === 'go.durable-workflow.com') {
+      result.go_get = {url: goGet.url, status: goGet.status, final_url: goGet.final_url,
+        go_import: goGet.status === 200 && GO_IMPORT.test(goGet.body)};
+    }
+    return result;
   });
 }
+
+const livePasses = (result) => result.headers.every((header) => header.matches) && result.go_get?.go_import !== false;
 
 function addPage(totals, page) {
   totals.pages += 1;
@@ -197,17 +217,21 @@ function describeHeader(header) {
   return `  MISMATCH ${header.name}: ${header.actual ?? 'absent'}`;
 }
 
+function describeResult(result) {
+  const redirect = result.location ? ' -> ' + result.location : '';
+  const lines = [`${result.host}: HTTP ${result.status}${redirect} (server: ${result.server})`, ...result.headers.map(describeHeader)];
+  if (result.go_get) {
+    const state = result.go_get.go_import ? 'ok      ' : 'MISSING ';
+    lines.push(`  ${state}go-import meta at ${result.go_get.url} (HTTP ${result.go_get.status})`);
+  }
+  return lines.join('\n');
+}
+
 async function runCheckLive(rest) {
   const results = await checkLive(loadRules());
   if (rest.includes('--json')) console.log(JSON.stringify({checked_at: new Date().toISOString(), results}, null, 2));
-  else {
-    for (const result of results) {
-      const redirect = result.location ? ' -> ' + result.location : '';
-      console.log(`${result.host}: HTTP ${result.status}${redirect} (server: ${result.server})`);
-      for (const header of result.headers) console.log(describeHeader(header));
-    }
-  }
-  return results.every((result) => result.headers.every((header) => header.matches)) ? 0 : 1;
+  else for (const result of results) console.log(describeResult(result));
+  return results.every(livePasses) ? 0 : 1;
 }
 
 function runInventory(rest) {
@@ -233,4 +257,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = {HOSTS, RULES_PATH, expectedHeaders, validateRules, compareLive, checkLive, inventory, hostsIn};
+module.exports = {HOSTS, RULES_PATH, expectedHeaders, validateRules, compareLive, checkLive, livePasses, inventory, hostsIn};

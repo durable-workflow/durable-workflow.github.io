@@ -1,7 +1,7 @@
 ---
 sidebar_position: 2
 title: Durable Workflow 2.0 快速入门
-description: 启动本地 Durable Workflow Server，用 Go、PHP、Python 或 Rust 完成第一个工作流。
+description: 启动本地 Durable Workflow Server，用 Go、PHP、Python、Rust 或 TypeScript 完成第一个工作流。
 tags:
   - quickstart
   - getting-started
@@ -9,6 +9,7 @@ tags:
   - PHP
   - Python
   - Rust
+  - TypeScript
 keywords:
   - Durable Workflow 快速入门
   - Durable Workflow 2.0 快速入门
@@ -16,6 +17,7 @@ keywords:
   - 独立 PHP SDK 快速入门
   - Python SDK 快速入门
   - Rust SDK 快速入门
+  - TypeScript SDK 快速入门
   - 独立 Server Docker 快速入门
 ---
 
@@ -27,7 +29,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 ## 开始之前 {#before-you-begin}
 
-**目标：** 用 Go、PHP、Python 或 Rust 运行一个服务模式工作流，并读取已完成的持久结果。
+**目标：** 用 Go、PHP、Python、Rust 或 TypeScript 运行一个服务模式工作流，并读取已完成的持久结果。
 
 **预计时间：** 运行时就绪后约 15 分钟。
 
@@ -37,7 +39,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 - `curl` 和终端
 - 用于自托管本地路径的 Docker
-- 一种语言工具链：Go 1.26 或 1.27、PHP 8.1+ 和 Composer、Python 3.10+，或 Rust 1.86+
+- 一种语言工具链：Go 1.26 或 1.27、PHP 8.1+ 和 Composer、Python 3.10+、Rust 1.86+，或 Node.js 22.18+
 
 服务模式不需要 Laravel。
 
@@ -510,6 +512,84 @@ cargo run
 接下来阅读 [Rust SDK 指南](/docs/polyglot/rust/)。
 
 </TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+要求：Node.js 22.18 或更高版本。此示例在同一个 Node.js 进程中运行 Worker 和客户端。Node.js 通过去除类型直接运行 TypeScript 文件，因此无需构建步骤。
+
+1. **安装 SDK。**
+
+<!-- docs-example id="quickstart.typescript.install" -->
+```bash
+mkdir durable-workflow-typescript-quickstart
+cd durable-workflow-typescript-quickstart
+npm init -y
+npm pkg set type=module
+%%artifact.typescriptNpmInstallCommand%%
+```
+
+2. **创建并运行 Worker 和客户端。** 展开完整程序，最后一条命令会运行它。
+
+<details>
+<summary>可直接运行的完整 TypeScript 源码</summary>
+
+<!-- docs-example id="quickstart.typescript.greeter" -->
+```bash
+cat > main.ts <<'TS'
+import { Client } from '@durable-workflow/sdk/client';
+import { implementActivity, Worker } from '@durable-workflow/sdk/worker';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+type Greeting = { greeting: string; language: string };
+
+const greet = defineActivity<[name: string], Greeting>('quickstart.greet');
+const greeter = defineWorkflow('quickstart.greeter', async (ctx, name: string) => ctx.activity(greet, name));
+
+const endpoint = 'http://localhost:8080';
+const token = 'dev-token';
+const taskQueue = 'quickstart-typescript';
+
+const worker = new Worker({
+  endpoint,
+  token,
+  taskQueue,
+  workflows: [greeter],
+  activities: [
+    implementActivity(greet, (_ctx, name) => ({ greeting: `Hello, ${name}!`, language: 'typescript' })),
+  ],
+});
+const stopWorker = new AbortController();
+const running = worker.run({ signal: stopWorker.signal });
+
+try {
+  const client = new Client({ endpoint, token });
+  const handle = await client.start(greeter, {
+    workflowId: `quickstart-typescript-greeter-${crypto.randomUUID().slice(0, 8)}`,
+    taskQueue,
+    args: ['TypeScript'],
+  });
+
+  const result = await handle.result({ signal: AbortSignal.timeout(30_000) });
+  const execution = await handle.describe();
+
+  console.log(`workflow_id=${execution.workflowId}`);
+  console.log(`status=${execution.status}`);
+  console.log(`result=${JSON.stringify(result)}`);
+} finally {
+  stopWorker.abort();
+  await running;
+}
+TS
+
+node main.ts
+```
+
+</details>
+
+**预期结果：** 输出 `status=completed`，JSON 结果包含 `"greeting":"Hello, TypeScript!"`。程序等待工作流结果，再从 Server 读取运行的持久状态，然后停止其 Worker。
+
+接下来阅读 [TypeScript SDK 指南](/docs/polyglot/typescript/)。
+
+</TabItem>
 </Tabs>
 
 ## 4. 清理本地 Server {#4-clean-up-the-local-server}
@@ -524,7 +604,7 @@ docker volume rm durable-workflow-quickstart
 ## 下一步 {#next-steps}
 
 - 在[能力索引](/docs/capabilities/)中检查所选运行时和 SDK 的支持范围。
-- 继续阅读服务模式的 [Go SDK](/docs/polyglot/go/)、[PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/)或 [Rust SDK](/docs/polyglot/rust/)指南。
+- 继续阅读服务模式的 [Go SDK](/docs/polyglot/go/)、[PHP SDK](/docs/polyglot/php/)、[Python SDK](/docs/polyglot/python/)、[Rust SDK](/docs/polyglot/rust/)或 [TypeScript SDK](/docs/polyglot/typescript/)指南。
 - 要迁移现有的 Laravel 应用？请按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)操作。
 - 在[客户端与 Worker 能力](/docs/polyglot/cli-python-parity/)中比较生命周期、消息、调度、可见性和 Worker 执行。
 - 通过[自托管 Server](/docs/polyglot/server/)运维对应的运行时；需要 shell 自动化时，再添加 [CLI](/docs/polyglot/cli/)。

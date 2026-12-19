@@ -1,0 +1,632 @@
+---
+sidebar_position: 10
+title: TypeScript SDK
+description: 安装第一方 TypeScript SDK，将工作流编写为可重放的 async 函数，运行 Worker，并通过客户端启动工作流。
+tags:
+  - TypeScript
+  - SDK
+  - workers
+  - polyglot
+keywords:
+  - TypeScript SDK
+  - "@durable-workflow/sdk"
+  - TypeScript Worker
+  - Node.js 工作流
+  - npm
+---
+
+# TypeScript SDK {#typescript-sdk}
+
+`@durable-workflow/sdk` 是 Durable Workflow Server 的第一方 TypeScript 客户端和
+Worker SDK。工作流是普通的 `async` 函数，由 Worker 根据持久历史重放。工作流、
+活动、信号、查询和更新都有显式的线路名称，载荷使用共享的 Avro 信封，因此
+TypeScript Worker 可以与 Go、PHP、Python 和 Rust Worker 交换输入和结果。
+
+该包是带有 TypeScript 声明的纯 ES 模块。它没有运行时依赖、没有沙箱、没有原生
+插件，也不使用装饰器。
+
+- [npm 上的包](https://www.npmjs.com/package/@durable-workflow/sdk)
+- [源码仓库](https://github.com/durable-workflow/sdk-typescript)
+- [API 参考](https://typescript.durable-workflow.com/)，按入口点生成
+
+## 安装 {#install}
+
+安装稳定版本：
+
+```bash
+%%artifact.typescriptNpmInstallCommand%%
+```
+
+SDK 只使用 Web API（`fetch`、`AbortSignal`、`TextDecoder` 和 Web Crypto），因此
+可以在多种运行时中运行：
+
+| 运行时 | 可运行的内容 |
+| --- | --- |
+| Node.js 22.18 或更新版本 | Worker 和客户端。Node.js 22.18 是第一个默认剥离类型的 22.x 版本，因此 `node worker.ts` 可以直接运行 TypeScript 文件。 |
+| Bun 和 Deno | Worker 和客户端。 |
+| Cloudflare Workers、Vercel Edge Functions 和浏览器 | 客户端和工作流入口点，打包时不需要 Node.js 内置模块。 |
+
+TypeScript 项目需要将 `moduleResolution` 设置为 `nodenext`、`node16` 或
+`bundler`，它们会读取包的 `exports` 映射。CommonJS 代码可以 `require()` 该包。
+
+SDK 的每个部分都有自己的入口点：
+
+| 导入 | 用途 |
+| --- | --- |
+| `@durable-workflow/sdk/workflow` | 定义工作流、活动、信号、查询和更新，并基于 `WorkflowContext` 编写工作流代码 |
+| `@durable-workflow/sdk/worker` | 运行 Worker 并实现活动 |
+| `@durable-workflow/sdk/client` | 启动工作流并向其发送信号、查询和更新 |
+| `@durable-workflow/sdk/testing` | 在没有 Server 的情况下，根据记录的历史重放工作流 |
+| `@durable-workflow/sdk` | 以上全部，外加载荷编解码器和 `ApplicationFailure` |
+
+SDK 使用 Worker 协议 `1.20` 和控制平面版本 `2`，因此需要一个声明 Worker 协议
+`1.20` 或更新版本的 Server。[Platform Conformance Suite](/docs/platform-conformance/)
+记录了每个版本经过认证所用的 Server，[版本兼容性](/docs/compatibility/)列出了
+受支持的版本。
+
+SDK 不读取环境变量。请将 Server URL、令牌和命名空间传给 `Worker` 和 `Client`。
+从环境中读取这些值的应用应使用[所有 SDK 共用的名称](./sdk-environment.md)。
+
+## 定义工作流和活动 {#define}
+
+工作流是一个接收 `WorkflowContext` 及其参数的 `async` 函数。活动引用为活动命名，
+并声明其参数和结果类型；实现由 Worker 提供。
+
+```ts title="workflows.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+// Wire names are explicit strings, shared with workers in any language.
+export const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge', {
+  startToCloseTimeout: 30,
+  retryPolicy: { maxAttempts: 5, backoffSeconds: [1, 5, 30] },
+});
+
+export const fulfil = defineWorkflow('orders.fulfil', async (ctx, orderId: string, amount: number) => {
+  const receipt = await ctx.activity(charge, orderId, amount);
+  await ctx.sleep(60); // a durable timer, in whole seconds
+  return { orderId, receipt };
+});
+```
+
+每个工作流、活动、信号、查询和更新都使用一个 1 到 255 个字符、不含控制字符且
+首尾没有空白的线路名称。SDK 从不读取 `Function.name`，因此压缩工具和打包工具
+无法改变线路名称。
+
+工作流代码在没有沙箱的情况下运行，Worker 会在每个任务中根据历史重放它。请保持
+其确定性：
+
+- 从活动而不是工作流代码中调用外部系统。
+- 使用 `ctx.sleep()` 和 `ctx.condition()` 等待，而不是 `setTimeout`。
+- 使用 `ctx.sideEffect()` 记录随机数或 ID 等值。
+- 不要读取系统时钟来做决策。TypeScript SDK 没有可安全重放的工作流时钟；请将
+  时间作为参数传入，或使用 `ctx.sideEffect()` 记录一次。
+
+只能通过 SDK 的组合器（[`ctx.all()`、`ctx.race()` 等](#parallel-groups)）运行
+并发的持久调用。如果任务通过 `Promise.all()` 或 `Promise.race()` 等待两个或更多
+持久调用，Worker 会以 `ungrouped_concurrent_await` 拒绝该任务，因为这样它们的
+顺序将取决于时序。
+
+## 运行 Worker {#worker}
+
+Worker 轮询一个任务队列，重放它注册的工作流，并运行它实现的活动。
+
+```ts title="worker.ts"
+import { implementActivity, Worker } from '@durable-workflow/sdk/worker';
+import { charge, fulfil } from './workflows.ts';
+
+const worker = new Worker({
+  endpoint: 'http://localhost:8080',
+  token: process.env.DW_WORKER_TOKEN,
+  namespace: 'default',
+  taskQueue: 'orders',
+  workflows: [fulfil],
+  activities: [
+    implementActivity(charge, async (ctx, orderId, amount) => {
+      await ctx.heartbeat({ message: 'charging' });
+      ctx.signal.throwIfAborted();
+      return `receipt-${orderId}-${amount}`;
+    }),
+  ],
+});
+
+const shutdown = new AbortController();
+process.once('SIGTERM', () => shutdown.abort());
+await worker.run({ signal: shutdown.signal });
+```
+
+`worker.run()` 会使用运行时（`typescript`）、SDK 版本、可选的 `buildId`、线路
+名称以及每个工作流声明的信号、查询和更新来注册 Worker。随后它会一直轮询，直到
+信号中止。关闭时，它会先处理完正在运行的工作，再注销。如果 Server 返回 `401`、
+`403` 或 `unsupported_protocol_version`，Worker 会停止，因为重试无法解决这些问题。
+
+Worker 选项包括：
+
+| 选项 | 默认值 | 含义 |
+| --- | --- | --- |
+| `maxConcurrentWorkflowTasks` | `4` | Worker 同时运行的工作流任务数。 |
+| `maxConcurrentActivityTasks` | `8` | Worker 同时运行的活动任务数。 |
+| `stickyCacheSize` | `100` | 在任务之间保留在此进程中的热运行数。`0` 表示不保留。 |
+| `buildId` | | Worker 注册的构建 ID，用于[构建 ID 发布](./worker-build-id-rollout.md)。 |
+| `longs` | `'number'` | `'bigint'` 会将每个 Avro long 解码为 `bigint`。 |
+| `externalPayloads` | 关闭 | 卸载大型载荷；请参阅[载荷](#payloads)。 |
+| `logger` | | 接收 Worker 的 `debug`、`info`、`warn` 和 `error` 事件。 |
+
+Worker 将热运行保存在有界的进程本地缓存中，但每个任务都携带完整历史。它将粘性
+执行和 Worker 会话声明为不支持，因此队列上的任何 Worker 都可以处理某次运行的
+下一个任务。
+
+## 活动 {#activities}
+
+`implementActivity(reference, fn)` 将一个实现绑定到活动引用。函数接收
+`ActivityContext` 和活动的参数：
+
+- `ctx.info` 包含活动类型、尝试次数、任务队列、调用方工作流的 ID、运行 ID 和
+  类型，以及用于下游调用的 `idempotencyKey`。
+- `ctx.signal` 是一个 `AbortSignal`，在活动被取消、Worker 关闭、租约丢失或超时
+  时中止。请将它传给 `fetch` 和其他可取消的调用。
+- `ctx.heartbeat(progress)` 记录进度（`message`、`current`、`total`、`unit`、
+  `details`），并防止心跳超时到期。
+
+抛出 `ApplicationFailure` 可以报告可移植的失败类型、不可重试标志和详细信息。
+其他 SDK 会看到相同的类型和消息。
+
+```ts title="activities.ts"
+import { ApplicationFailure } from '@durable-workflow/sdk';
+import { defineActivity } from '@durable-workflow/sdk/workflow';
+import { implementActivity } from '@durable-workflow/sdk/worker';
+
+export const reserve = defineActivity<[sku: string, quantity: number], string>('inventory.reserve', {
+  scheduleToCloseTimeout: 600,
+  heartbeatTimeout: 30,
+  retryPolicy: { maxAttempts: 3, nonRetryableErrorTypes: ['OutOfStock'] },
+});
+
+export const reserveActivity = implementActivity(reserve, async (ctx, sku, quantity) => {
+  const response = await fetch(`https://inventory.example.com/reserve/${sku}`, {
+    method: 'POST',
+    headers: { 'Idempotency-Key': ctx.info.idempotencyKey ?? ctx.info.activityExecutionId },
+    body: JSON.stringify({ quantity }),
+    signal: ctx.signal,
+  });
+  if (response.status === 409) {
+    throw ApplicationFailure.nonRetryable(`${sku} is out of stock`, 'OutOfStock', { sku });
+  }
+  const { reservationId } = (await response.json()) as { reservationId: string };
+  return reservationId;
+});
+```
+
+活动选项均为整数秒。可以通过 `defineActivity(name, options)` 在引用上设置，
+也可以通过 `withActivityOptions(reference, options)` 为单次调用设置：
+
+| 选项 | Server 字段 |
+| --- | --- |
+| `taskQueue` | `queue` |
+| `startToCloseTimeout` | `start_to_close_timeout` |
+| `scheduleToStartTimeout` | `schedule_to_start_timeout` |
+| `scheduleToCloseTimeout` | `schedule_to_close_timeout` |
+| `heartbeatTimeout` | `heartbeat_timeout` |
+| `retryPolicy` (`maxAttempts`, `backoffSeconds`, `nonRetryableErrorTypes`) | `retry_policy` |
+| `cancellationPolicy` (`try_cancel`, `wait_cancellation_completed`, `abandon`) | `cancellation_policy` |
+
+[跨 SDK 的活动选项](./activity-options.md)将这些选项与其他 SDK 进行了比较。
+
+### 本地活动 {#local-activities}
+
+`ctx.localActivity(reference, ...args)` 在工作流任务期间于工作流 Worker 内运行
+一个短活动，不创建活动任务。它需要 Server 的 `local_activities` 能力。本地活动
+只能在根作用域中、组合器之外运行，并且不接受 `taskQueue` 或
+`scheduleToStartTimeout`。每次重试都会在持有工作流任务的同时等待退避时间，而
+Worker 丢失时会从第 1 次尝试重新运行活动，因此请保持本地活动简短且幂等。较长的
+重试计划请使用 `ctx.activity()`。
+
+## 使用客户端启动工作流 {#client}
+
+`Client` 是控制平面客户端。它启动工作流并返回绑定到该运行的 `WorkflowHandle`。
+
+```ts title="client.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { fulfil } from './workflows.ts';
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+
+const handle = await client.start(fulfil, {
+  workflowId: 'order-42',
+  taskQueue: 'orders',
+  args: ['order-42', 1999],
+  executionTimeoutSeconds: 86_400,
+});
+const { receipt } = await handle.result();
+console.log(receipt); // 'receipt-order-42-1999'
+
+const description = await handle.describe();
+console.log(description.status, description.runId);
+```
+
+`client.start()` 还接受 `runTimeoutSeconds`、`duplicatePolicy`（`fail` 或
+`use-existing`）、`businessKey`、`memo` 和 `searchAttributes`。
+`handle.result()` 每 250 ms 轮询一次运行，沿 continue-as-new 跟随到当前运行，
+并在运行未完成时抛出 `WorkflowFailedError` 或 `WorkflowClosedError`。
+`client.handle(workflowId, runId?)` 返回由另一个进程启动的运行的句柄。
+
+句柄还可以取消和终止运行，并通过 `handle.history()` 读取其历史。
+`client.createSchedule()` 创建计划，并返回一个可以描述、更新、暂停、恢复、触发、
+回填和删除该计划的 `ScheduleHandle`。
+
+## 信号 {#signals}
+
+工作流在 `defineWorkflow` 中声明它接受的信号，然后使用 `ctx.waitForSignal()`
+等待一个信号，或使用 `ctx.setSignalHandler()` 处理每个信号。Server 会拒绝
+Worker 未声明的信号。
+
+```ts title="signals.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const approve = defineSignal<[approver: string]>('orders.approve');
+export const addNote = defineSignal<[note: string]>('orders.add-note');
+
+export const review = defineWorkflow(
+  'orders.review',
+  async (ctx, orderId: string) => {
+    const notes: string[] = [];
+    ctx.setSignalHandler(addNote, (note) => {
+      notes.push(note);
+    });
+    // Resolves with the signal's arguments, or null after 24 hours.
+    const approval = await ctx.waitForSignal(approve, { timeout: 86_400 });
+    return { orderId, approvedBy: approval?.[0] ?? null, notes };
+  },
+  { signals: [approve, addNote] },
+);
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const handle = await client.start(review, { workflowId: 'review-42', taskQueue: 'orders', args: ['order-42'] });
+await handle.signal(addNote, 'Gift wrap');
+await handle.signal(approve, 'carol');
+
+// Start the workflow, or reuse its open run, and signal it in one operation.
+const { receipt } = await client.signalWithStart(review, approve, {
+  workflowId: 'review-43',
+  taskQueue: 'orders',
+  args: ['order-43'],
+  signalArgs: ['dave'],
+});
+console.log(receipt.startOutcome);
+```
+
+`client.signalWithStart()` 需要 Server 的 `signal_with_start` 能力；请参阅
+[工作流信号](./workflow-signals.md)。TypeScript SDK 没有从工作流代码向另一个
+工作流发送信号的调用。请在活动中使用 `Client` 发送该信号。
+
+## 查询 {#queries}
+
+查询处理器读取工作流状态并同步返回一个值。查询任务会在一个独立的运行中重放该
+运行的历史并调用处理器，因此处理器不得更改状态。
+
+```ts title="queries.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineQuery, defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const addItem = defineSignal<[sku: string]>('cart.add-item');
+export const checkout = defineSignal<[]>('cart.checkout');
+export const itemCount = defineQuery<[], number>('cart.item-count');
+
+export const cart = defineWorkflow(
+  'cart.session',
+  async (ctx) => {
+    const items: string[] = [];
+    ctx.setQueryHandler(itemCount, () => items.length);
+    ctx.setSignalHandler(addItem, (sku) => {
+      items.push(sku);
+    });
+    await ctx.waitForSignal(checkout);
+    return items;
+  },
+  { signals: [addItem, checkout], queries: [itemCount] },
+);
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const handle = client.handle<string[]>('cart-7');
+console.log(await handle.query(itemCount));
+```
+
+没有处理器的查询会以 `WorkflowQueryFailedError` 失败，原因为
+`rejected_unknown_query`。
+
+## 更新 {#updates}
+
+更新会更改工作流状态并向调用方返回结果。在 `defineWorkflow` 中声明它，使用
+`ctx.setUpdateHandler()` 设置处理器，并通过 `handle.update(reference, args)`
+调用它。
+
+```ts title="updates.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineUpdate, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const addItem = defineUpdate<[sku: string, quantity: number], number>('orders.add-item');
+export const close = defineUpdate<[], void>('orders.close');
+
+export const order = defineWorkflow(
+  'orders.collect',
+  async (ctx, orderId: string) => {
+    const items = new Map<string, number>();
+    let closed = false;
+    ctx.setUpdateHandler(
+      addItem,
+      (sku, quantity) => {
+        items.set(sku, (items.get(sku) ?? 0) + quantity);
+        return items.size;
+      },
+      {
+        validator: (sku, quantity) => {
+          if (closed) throw new Error('the order is closed');
+          if (!Number.isInteger(quantity) || quantity < 1) throw new Error(`invalid quantity for ${sku}`);
+        },
+      },
+    );
+    ctx.setUpdateHandler(close, () => {
+      closed = true;
+    });
+    await ctx.condition('order-closed', () => closed);
+    return { orderId, items: Object.fromEntries(items) };
+  },
+  { updates: [addItem, close], updateValidators: [addItem] },
+);
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const handle = await client.start(order, { workflowId: 'order-44', taskQueue: 'orders', args: ['order-44'] });
+console.log(await handle.update(addItem, ['sku-1', 2], { requestId: 'add-sku-1' })); // 1
+await handle.update(close, []);
+```
+
+`handle.update()` 会发送一个 `requestId`（未传入时随机生成）；使用相同的键重发会
+返回原始结果。失败或被拒绝的更新会抛出 `WorkflowUpdateFailedError`。
+
+当工作流在 `updateValidators` 中列出该更新，且 Server 声明支持同步更新验证时，
+`validator` 会在 Server 接受更新之前运行。抛出异常的验证器会在 Server 接受更新
+之前拒绝它。
+
+更新处理器不能 await 活动、定时器、子工作流或其他持久调用。它必须在工作流任务
+结束前完成，等待持久调用的处理器会以 `update_handler_not_settled` 被拒绝。请在
+处理器中更改状态，并让工作流的主代码完成持久工作，就像上面的示例使用
+`ctx.condition()` 那样。
+
+## 定时器和条件 {#timers}
+
+- `ctx.sleep(seconds)` 启动一个整数秒的持久定时器。
+- `ctx.condition(key, predicate, { timeout })` 等待 `predicate()` 成立。信号
+  处理器和更新会唤醒它。它解析为 `true`，或在可选超时（整数秒）先触发时解析为
+  `false`。在历史中标识该等待的是 `key`，而不是谓词的源代码；当谓词的含义改变时，
+  请传入不同的 `revision`。
+- `ctx.waitForSignal(reference, { timeout })` 解析为信号的参数，超时时解析为
+  `null`。
+
+## 子工作流 {#child-workflows}
+
+`ctx.child(workflow, options)` 启动一个子工作流，并以其结果解析。当子工作流失败、
+被取消或被终止时，它会以 `ChildWorkflowFailure` 拒绝。工作流可以是定义，也可以是
+线路名称字符串，因此子工作流可以在任何语言编写的 Worker 中运行。
+
+```ts title="children.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const shipParcel = defineWorkflow('shipping.parcel', async (ctx, parcelId: string) => {
+  await ctx.sleep(1);
+  return `${parcelId}-shipped`;
+});
+
+export const shipOrder = defineWorkflow('shipping.order', async (ctx, orderId: string) => {
+  const parcel = await ctx.child(shipParcel, {
+    args: [`${orderId}-1`],
+    workflowId: `${orderId}-parcel-1`,
+    parentClosePolicy: 'request_cancellation',
+  });
+  // A child in another language, by wire name.
+  const invoice = await ctx.child<[string], string>('billing.invoice', { args: [orderId], taskQueue: 'billing' });
+  return { parcel, invoice };
+});
+
+const trackingStatus = defineActivity<[trackingId: string], string>('shipping.tracking-status');
+
+export const track = defineWorkflow('shipping.track', async (ctx, trackingId: string, checks: number) => {
+  if ((await ctx.activity(trackingStatus, trackingId)) === 'delivered') {
+    return checks;
+  }
+  await ctx.sleep(3_600);
+  // Carry on in a fresh run with the same workflow ID, so history stays short.
+  return ctx.continueAsNew([trackingId, checks + 1]);
+});
+```
+
+子工作流选项包括 `args`、`workflowId`、`taskQueue`、`parentClosePolicy`、
+`cancellationPolicy`、`executionTimeoutSeconds` 和 `runTimeoutSeconds`。Server
+会拒绝命名空间中其他工作流已经使用过的子工作流 ID
+（`child_workflow_id_unavailable`）。请根据该运行独有的内容派生 ID，或者省略它，
+由 Server 分配。
+
+`ctx.continueAsNew(args, { workflowType, taskQueue })` 关闭当前运行，并以相同的
+工作流 ID 启动另一个运行。客户端的 `handle.result()` 会沿着链跟随到最后一个运行。
+
+## 并行组和选择 {#parallel-groups}
+
+组合器对持久调用进行分组，使它们在历史中的顺序永远不取决于时序：
+
+| 调用 | 结果 |
+| --- | --- |
+| `ctx.all(members)` | 按成员顺序排列的值。以历史记录的第一个失败拒绝。`{ onFailure: 'cancel_remaining' }` 会在失败时取消仍未完成的成员。 |
+| `ctx.allSettled(members)` | 按成员顺序排列的 `PromiseSettledResult` 值。 |
+| `ctx.race({ a, b })` | 第一个完成的成员，形式为 `{ key, value }`。它的失败会拒绝该竞争。 |
+| `ctx.any({ a, b })` | 第一个成功的成员。所有成员都失败时以 `AggregateError` 拒绝。 |
+
+成员可以是在同一作用域中发起的持久调用，也可以是一个分支 `(m) => ...`：它可以先
+await 非持久的辅助函数，然后通过 `m` 恰好发起一个持久调用。
+
+```ts title="parallel.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const quote = defineActivity<[carrier: string, orderId: string], number>('shipping.quote');
+const ship = defineActivity<[orderId: string], string>('shipping.ship');
+
+export const cheapestShipping = defineWorkflow('shipping.cheapest', async (ctx, orderId: string) => {
+  const [ups, dhl] = await ctx.all([ctx.activity(quote, 'ups', orderId), (m) => m.activity(quote, 'dhl', orderId)]);
+
+  const selection = await ctx.race({ shipped: ctx.activity(ship, orderId), timeout: ctx.sleep(3_600) });
+  await selection.cancelLosers();
+  return { cheapest: Math.min(ups, dhl), outcome: selection.key };
+});
+```
+
+一个选择包含两个成员，并且这对成员必须是 Server 在其 `selection_member_pairs`
+能力中列出的组合。`cancelLosers()` 会取消仍在进行的落败活动或定时器。发起第二个
+持久调用的成员分支会以 `group_member_extra_call` 被拒绝，因为 Server 会一起接纳
+一个组的所有调用。如果每个成员需要多个步骤，请将每个成员设为子工作流，或在组合器
+完成后再运行这些步骤。
+
+## 取消 {#cancellation}
+
+`handle.cancel()` 立即将运行关闭为已取消。`handle.requestCancellation()` 请求
+工作流协作取消：工作流正在 await 的调用会以 `CancelledError` 拒绝，`ctx.signal`
+中止，工作流可以在关闭为已取消之前执行清理。
+
+`ctx.cancellationScope(body)` 打开一个作用域，可以使用 `scope.cancel(reason)`
+一起取消其中的调用。`{ shieldParent: true }` 可阻止外层作用域的取消传递到该作用域。
+
+```ts title="cancellation.ts"
+import { CancelledError, defineActivity, defineSignal, defineWorkflow, type ScopeContext } from '@durable-workflow/sdk/workflow';
+
+const enrich = defineActivity<[orderId: string], void>('orders.enrich', { cancellationPolicy: 'try_cancel' });
+const ship = defineActivity<[orderId: string], string>('orders.ship');
+const releaseStock = defineActivity<[orderId: string], void>('inventory.release');
+export const skipEnrichment = defineSignal<[]>('orders.skip-enrichment');
+
+export const deliver = defineWorkflow(
+  'orders.deliver',
+  async (ctx, orderId: string) => {
+    let enrichment: ScopeContext | undefined;
+    ctx.setSignalHandler(skipEnrichment, () => enrichment?.cancel('skipped by operator'));
+    try {
+      await ctx.cancellationScope(async (scope) => {
+        enrichment = scope;
+        await scope.activity(enrich, orderId);
+      });
+    } catch (error) {
+      // Carry on without enrichment, unless the whole run is being cancelled.
+      if (!(error instanceof CancelledError) || ctx.signal.aborted) throw error;
+    }
+
+    try {
+      return await ctx.activity(ship, orderId);
+    } catch (error) {
+      if (error instanceof CancelledError) {
+        // The run's cancellation was requested: release stock, then close as cancelled.
+        await ctx.activity(releaseStock, orderId);
+      }
+      throw error;
+    }
+  },
+  { signals: [skipEnrichment] },
+);
+```
+
+协作取消和作用域需要 Server 的 `cancellation_scopes` 能力。在同一任务中，作用域
+不能在信号等待、条件等待或本地活动之后打开，组内的子工作流也不能属于某个作用域。
+请参阅[服务模式取消](./cancellation.md)。
+
+## 副作用、版本控制和元数据 {#versioning}
+
+- `ctx.sideEffect(fn)` 只记录一次 `fn()` 的值；重放时返回记录的值而不调用 `fn`。
+  请返回编解码器可以原样往返的值。
+- 对于在包含补丁的代码上到达变更点的运行，`ctx.patched(changeId)` 返回 `true`；
+  对于在此之前记录的运行，返回 `false`。`ctx.getVersion(changeId, min, max)` 是
+  带范围的形式，对于没有标记而记录的运行返回 `DEFAULT_VERSION`（`-1`）。请参阅
+  [版本控制](../features/versioning.md)。
+- `ctx.upsertMemo(entries)` 和 `ctx.upsertSearchAttributes(attributes, types)`
+  会更改运行的备忘录和类型化搜索属性。
+
+```ts title="versioning.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const priceV1 = defineActivity<[orderId: string], number>('orders.price');
+const priceV2 = defineActivity<[orderId: string], number>('orders.price-v2');
+
+export const price = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  const quoteId = await ctx.sideEffect(() => crypto.randomUUID());
+  const total = (await ctx.patched('pricing-v2')) ? await ctx.activity(priceV2, orderId) : await ctx.activity(priceV1, orderId);
+  ctx.upsertSearchAttributes({ OrderTotal: total }, { OrderTotal: 'float' });
+  return { quoteId, total };
+});
+```
+
+SDK 没有 `deprecatePatch()`，也不声明受支持的补丁 ID，而
+[分阶段补丁](./staged-patches.md)需要这些内容以及 Worker 协议 `1.24`。
+
+## 载荷 {#payloads}
+
+每个载荷都是共享 `durable_workflow.protocol.Value` 模式的 base64 Avro
+single-object 帧，因此值可以与其他 SDK 往返。编解码器没有依赖：
+
+```ts title="payloads.ts"
+import { avroDouble, decodePayload, encodePayload } from '@durable-workflow/sdk';
+
+const blob = encodePayload({ id: 42, ratio: avroDouble(7), tags: ['a'] });
+console.log(decodePayload(blob)); // { id: 42, ratio: 7, tags: ['a'] }
+console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, tags: ['a'] }
+```
+
+- 安全整数范围内的 `number` 或有符号 64 位 `bigint` 编码为 long，其他有限数字和
+  `avroDouble(n)` 编码为 double。
+- long 解码为 `number`。超出 ±(2^53−1) 的值会以 `unsafe_integer` 被拒绝，除非
+  Worker 或客户端使用 `longs: 'bigint'` 解码。
+- 类实例（包括 `Date`）、函数、符号、值内部的 `undefined`、循环引用、稀疏数组、
+  `NaN` 和 `±Infinity` 会以 `CodecError` 被拒绝。日期请以 ISO 8601 字符串发送。
+- 解码在超过 1,048,576 个值或 1,024 层嵌套时停止。
+
+在客户端或 Worker 上使用 `externalPayloads: { offload: true }` 时，大于命名空间
+存储策略阈值的载荷会被上传并以引用形式发送；请参阅
+[外部载荷存储](../features/external-payload-storage.md)。卸载默认关闭，SDK 始终会
+获取并验证它收到的引用。`avroJson: true` 会在 Server 声明支持的路由上发送 Avro
+JSON；请参阅 [Avro JSON Worker](./avro-json-workers.md)。
+
+## 错误 {#errors}
+
+| 错误 | 位置 | 含义 |
+| --- | --- | --- |
+| `ApplicationFailure` | 活动和工作流 | 带有可移植 `type`、`nonRetryable` 标志和 `details` 的失败。 |
+| `ActivityFailure` | 工作流代码 | 活动在重试后失败。`failureType`、`nonRetryable`、`details` 和 `timeoutKind` 描述了该失败。 |
+| `ChildWorkflowFailure` | 工作流代码 | 子工作流失败、被取消或被终止。 |
+| `CancelledError` | 工作流代码 | 作用域或运行在正在 await 的调用处被取消。 |
+| `WorkflowFailedError` | 客户端 | 运行失败。 |
+| `WorkflowClosedError` | 客户端 | 运行被取消、被终止或超时。 |
+| `WorkflowQueryFailedError` | 客户端 | 查询没有处理器，或其处理器抛出了异常。 |
+| `WorkflowUpdateFailedError` | 客户端 | 更新失败或被拒绝。 |
+| `ServerError`、`TransportError` | 客户端和 Worker | Server 拒绝了请求，或者请求无法发送或读取。 |
+
+抛出异常的工作流会使其运行失败。协议无法表达的形态（例如未分组的并发 await）则会
+以类型化的拒绝使工作流任务失败；运行保持打开，修复后的部署会恢复它。
+
+## 重放测试 {#replay}
+
+`@durable-workflow/sdk/testing` 中的 `replay(definition, history, { input })`
+在没有 Server 和 Worker 的情况下，根据记录的历史事件运行工作流定义，并返回代码
+将发送的步骤。当 `outcome` 为 `nondeterminism` 时，会指明代码不再匹配的序号和
+记录的事件。在部署工作流变更之前，请针对导出的历史运行它。
+
+## SDK 不提供的内容 {#not-provided}
+
+- 可安全重放的工作流时钟。请将时间作为参数传入，或使用 `ctx.sideEffect()` 记录。
+- await 持久调用的更新处理器，以及发起多个持久调用的组合器成员分支；请参阅
+  [更新](#updates)和[并行组和选择](#parallel-groups)。
+- 从工作流代码向另一个工作流发送信号、Saga 辅助功能、
+  [工作流流](./workflow-streams.md)、[服务操作](./service-operations.md)、
+  Worker 会话、[分阶段补丁](./staged-patches.md)、工作流列表和计划历史。
+
+[能力索引](/docs/capabilities/)比较了各 SDK 的支持情况。
+
+## 延伸阅读 {#further-reading}
+
+- [TypeScript SDK API 参考](https://typescript.durable-workflow.com/)
+- 关于编写模型、Worker、客户端、载荷和打包的
+  [设计说明](https://github.com/durable-workflow/sdk-typescript/tree/main/docs/design)
+- [跨 SDK 的活动选项](./activity-options.md)
+- [自托管 Server](./server.md)

@@ -182,6 +182,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 </TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+TypeScript SDK は段階的パッチをサポートしていません。Worker プロトコル `1.20` で登録し、サポートするパッチ ID を宣言しないため、TypeScript のワークフロー Worker がそのキューを処理している間は、有効化が `staged_workflow_patch_unready` で拒否されます。TypeScript のワークフローでは、代わりに通常の `ctx.patched()` 呼び出しで分岐してください。[副作用、バージョン管理、メタデータ](./typescript.md#versioning)を参照してください。
+
+</TabItem>
 </Tabs>
 
 変更 ID は完全一致で比較されます。空にすることはできず、先頭や末尾を空白文字または NUL 文字にすることもできません。空の一覧（Go では `[]string{}`）を指定すると、Worker はどのパッチもサポートする前にワークフローターンへオプトインします。このオプションを省略すると、通常の登録のままです。段階的パッチをネゴシエートしない Server（3.37.0 より前の Native など）では、宣言したパッチは旧分岐を通り、何も記録しません。3.52.1 より前の PHP SDK はそこで通常の `patched()` にフォールバックするため、それらのバージョンでは宣言したパッチに依存しないでください。
@@ -305,6 +310,11 @@ worker.register_workflow("orders.process", |ctx, input| async move {
     ctx.activity("orders.price-v2", input).await
 });
 ```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+TypeScript SDK は段階的パッチをサポートしていないため、`deprecatePatch()` はありません。
 
 </TabItem>
 </Tabs>

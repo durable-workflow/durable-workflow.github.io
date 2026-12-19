@@ -3,16 +3,16 @@
   "schema_version": 1,
   "updated_at": "2026-12-19",
   "artifacts": {
-    "cli": "2.32.0",
+    "cli": "2.33.0",
     "helm-chart": "6.16.0",
-    "sdk-go": "1.17.1",
-    "sdk-php": "3.62.0",
-    "sdk-python": "2.54.1",
+    "sdk-go": "1.18.0",
+    "sdk-php": "3.62.1",
+    "sdk-python": "2.54.2",
     "sdk-rust": "6.6.0",
-    "sdk-typescript": "0.1.1",
+    "sdk-typescript": "0.1.2",
     "server": "3.69.0",
     "waterline": "2.25.9",
-    "workflow": "2.51.1"
+    "workflow": "2.52.0"
   },
   "helm_chart": {
     "app_version": "3.69.0",

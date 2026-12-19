@@ -59,14 +59,14 @@ Module haben eigene Versionen:
 
 | Modul | Neueste Version | Inhalt |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.2` | Startet für Tests einen isolierten Entwicklungsserver. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.3` | Startet für Tests einen isolierten Entwicklungsserver. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Ein XChaCha20-Poly1305-Schlüsselring für `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Passt einen OpenTelemetry-Meter an `metrics.Recorder` an und erzeugt Spans für Tasks und Versuche. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Der Vet-Analyzer `workflowcheck` für nicht Replay-sicheren Workflow-Code. |
 | `go.durable-workflow.com/sdk/integrations/laravel` | `v0.13.0` | Die [Laravel-Go-Integration](#laravel-go). |
 
 Nutzlasten verwenden das gemeinsame Avro-Format `Value`, sodass ein Go-Worker
-Eingaben und Ergebnisse mit PHP-, Python- und Rust-Workern austauscht. Structs
+Eingaben und Ergebnisse mit PHP-, Python-, Rust- und TypeScript-Workern austauscht. Structs
 werden als Maps kodiert, deren Schlüssel aus ihren `json`-Struct-Tags stammen,
 mit denselben Feldregeln wie `encoding/json`. `avro.Marshal`, `avro.Unmarshal`
 und `avro.ValueOf` stellen dieselbe Zuordnung bereit.
@@ -96,7 +96,7 @@ Installieren Sie das veröffentlichte Release in Ihrem Go-Modul:
 
 Sie benötigen Go 1.26 oder 1.27, `curl` und die
 [Durable Workflow CLI](./cli.mdx), die den Entwicklungsserver bereitstellt. Verwenden Sie für dieses Beispiel
-CLI 2.32.0. Starten Sie den Server in einem Terminal mit einer privaten Token-Datei:
+CLI 2.33.0. Starten Sie den Server in einem Terminal mit einer privaten Token-Datei:
 
 ```sh
 workdir=$(mktemp -d)
@@ -1868,10 +1868,10 @@ Historie zurück. Geben Sie jedem parallelen Test eine eigene `Registry`.
 
 ## Mit einem Entwicklungsserver testen {#testing}
 
-Das Modul `workflowtest` (`v1.19.2`) startet für jeden Test einen isolierten
+Das Modul `workflowtest` (`v1.19.3`) startet für jeden Test einen isolierten
 `dw`-Entwicklungsserver mit einem freien Loopback-Port, eigenen SQLite-Daten
 und einem neuen Token. Beim ersten Einsatz lädt es die fest vorgegebene
-CLI 2.32.0 herunter und prüft sie; deren Server enthält Native Server 3.68.0:
+CLI 2.33.0 herunter und prüft sie; deren Server enthält Native Server 3.69.0:
 
 ```go
 server := workflowtest.StartDevServer(t)

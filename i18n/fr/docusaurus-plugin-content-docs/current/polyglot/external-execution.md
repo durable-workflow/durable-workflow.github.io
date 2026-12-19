@@ -32,7 +32,7 @@ refuse de démarrer avec une configuration d'exécuteur externe
 (`DW_EXTERNAL_EXECUTOR_CONFIG_PATH` ou `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`).
 
 Sur le natif, exécutez le travail d'activité hors d'un runtime de workflow avec
-un worker d'activité ordinaire du SDK Go, PHP, Python ou Rust. À partir de la
+un worker d'activité ordinaire du SDK Go, PHP, Python, Rust ou TypeScript. À partir de la
 version 3.68.0, le Server natif envoie aussi l'enveloppe d'entrée de tâche
 externe aux
 [transporteurs invocables d'appels de service](./invocable-carrier.md#service-call-invocable-carriers)

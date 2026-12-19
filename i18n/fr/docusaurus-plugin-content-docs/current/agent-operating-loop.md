@@ -59,7 +59,7 @@ Lorsque vous modifiez du code de workflow, préservez la frontière durable :
 - utilisez signaux, mises à jour, requêtes de lecture, temporisateurs et flux de messages plutôt que des tables improvisées ou des jobs de file
 - gardez les entrées répétées humaines ou IA sur les signaux ou mises à jour, et les sorties durables sur [Workflow Streams](./polyglot/workflow-streams.md)
 
-Cette frontière compte plus que le langage. Les SDK Go, PHP, Python et Rust, `dw` et les workers externes décrivent tous les mêmes opérations du plan de contrôle.
+Cette frontière compte plus que le langage. Les SDK Go, PHP, Python, Rust et TypeScript, `dw` et les workers externes décrivent tous les mêmes opérations du plan de contrôle.
 
 Quand aucune modification de code n’est nécessaire, l’étape « modifier » peut être un choix d’exploitation explicite : choisir le type de workflow et la file de tâches, donner au démarrage un `--workflow-id` stable pour qu’une nouvelle tentative ne lance pas une seconde exécution, ou envoyer avec un `--request-id` l’entrée de signal ou de mise à jour attendue par le workflow.
 

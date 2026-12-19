@@ -73,7 +73,7 @@ When working with microservices, it’s common for each service to have its dedi
 ## Step-By-Step Integration
 
 #### 1. Install `laravel-workflow` in all microservices.
-Follow the [installation guide](https://durable-workflow.com/docs/installation/).
+Follow the [installation guide](https://durable-workflow.com/docs/laravel-adoption/).
 
 #### 2. Create a shared database/redis connection in all microservices.
 ```php

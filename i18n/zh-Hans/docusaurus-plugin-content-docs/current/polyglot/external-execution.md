@@ -22,7 +22,7 @@ Durable Workflow v2 将外部执行视为以契约为基础的产品接口，而
 
 原生 3.x Server 不发布本页介绍的清单。它的集群发现中没有 `external_execution_surface_contract`、`external_task_input_contract`、`external_task_result_contract`、`invocable_carrier_contract` 或 `external_executor_config_contract`，并且在设置了外部执行器配置（`DW_EXTERNAL_EXECUTOR_CONFIG_PATH` 或 `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`）时拒绝启动。
 
-在原生 Server 上，如需在工作流运行时之外执行活动工作，请使用 Go、PHP、Python 或 Rust SDK 运行普通的活动 Worker。从 3.68.0 版本起，原生 Server 还会把外部任务输入封装发送给[服务调用可调用载体](./invocable-carrier.md#service-call-invocable-carriers)，并读回它们的结果封装。Webhook [桥接适配器](#bridge-adapters)可在原生 Server 上使用。
+在原生 Server 上，如需在工作流运行时之外执行活动工作，请使用 Go、PHP、Python、Rust 或 TypeScript SDK 运行普通的活动 Worker。从 3.68.0 版本起，原生 Server 还会把外部任务输入封装发送给[服务调用可调用载体](./invocable-carrier.md#service-call-invocable-carriers)，并读回它们的结果封装。Webhook [桥接适配器](#bridge-adapters)可在原生 Server 上使用。
 
 :::
 

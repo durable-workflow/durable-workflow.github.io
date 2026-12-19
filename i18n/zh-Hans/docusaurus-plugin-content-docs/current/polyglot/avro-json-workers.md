@@ -200,6 +200,7 @@ SDK 默认写入和读取二进制 Avro。每个 SDK 都可以在 Server 通告�
 | PHP | 3.57.0 | `new Client(..., avroJson: true)`。`Worker` 使用其客户端的设置。Laravel 桥接读取 `DURABLE_WORKFLOW_AVRO_JSON`，Symfony bundle 读取 `durable_workflow.avro_json`。 |
 | Python | 2.49.0 | `Client(..., avro_json=True)`。`Worker` 使用其客户端的设置。 |
 | Rust | 5.16.0 | `Client::builder(url).avro_json(true)`。`Worker` 使用其客户端的设置。 |
+| TypeScript | 0.1.1 | 在 `Client` 或 `Worker` 的选项中设置 `avroJson: true` |
 
 该选项最早随 Go v1.1.0、PHP 3.55.0、Python 2.47.0 和 Rust 5.15.0 提供。PHP 3.55.0 和 Python 2.47.0 会对以 Avro JSON 读取的工作流任务响应中的映射排序，PHP 3.55.1 和 Python 2.47.1 则以二进制读取这些响应。在打开 `DW_AVRO_JSON_WORKFLOW_TASK_RESPONSES_ENABLED` 之前，请先升级它们。
 

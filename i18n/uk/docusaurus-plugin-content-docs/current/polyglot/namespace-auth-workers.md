@@ -192,7 +192,7 @@ namespace: вони визначають namespace у маршруті або т
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
   -H "Authorization: Bearer $DW_WORKER_TOKEN" \
   -H "X-Namespace: orders-prod" \
-  -H "X-Durable-Workflow-Protocol-Version: 1.0" \
+  -H "X-Durable-Workflow-Protocol-Version: 1.20" \
   -H "Content-Type: application/json" \
   -d '{
     "worker_id": "py-orders-1",
@@ -206,7 +206,25 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
     },
     "supported_activity_types": ["payments.capture"],
     "max_concurrent_workflow_tasks": 10,
-    "max_concurrent_activity_tasks": 50
+    "max_concurrent_activity_tasks": 50,
+    "capabilities": ["workflow_updates"],
+    "capability_manifest": {
+      "local_activities": {"supported": false},
+      "worker_sessions": {"supported": false},
+      "sticky_execution": {"supported": false}
+    },
+    "workflow_command_contracts": {
+      "orders.fulfillment": {
+        "signals": ["cancel-order"],
+        "queries": ["status"],
+        "updates": ["change-address"],
+        "query_contracts": [{"name": "status", "parameters": []}],
+        "update_contracts": [
+          {"name": "change-address", "parameters": [{"name": "address", "type": "string"}]}
+        ],
+        "update_validators": ["change-address"]
+      }
+    }
   }'
 ```
 
@@ -222,6 +240,15 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 | `supported_activity_types` | ні | Ключі типів activity, які worker може виконувати. Порожній список означає відсутність фільтра типів activity. |
 | `max_concurrent_workflow_tasks` | ні | Оголошена кількість локальних слотів workflow tasks. Стандартне значення `100`, мінімальне `1`. |
 | `max_concurrent_activity_tasks` | ні | Оголошена кількість локальних слотів activity tasks. Стандартне значення `100`, мінімальне `1`. |
+| `capabilities` | ні | Масив назв можливостей воркера. Щоб отримувати в lease workflow tasks для update, воркер має вказати `workflow_updates`. |
+| `capability_manifest` | так, у поточній версії протоколу | Об'єкт із записом для кожного з `local_activities`, `worker_sessions` і `sticky_execution`. Воркер без цієї функції надсилає для відповідного запису `{"supported": false}`. |
+| `workflow_command_contracts` | ні | Для кожного типу workflow — `signals`, `queries` і `updates`, які він обробляє. Записи `query_contracts` і `update_contracts` мають вигляд `{"name": ..., "parameters": [{"name": ..., "type": ...}]}`; `update_validators` перелічує updates, що мають валідатор. |
+
+Без `capability_manifest` Native Server 3.69.0 відповідає `422` з `reason: "validation_failed"` і "The capability manifest field is required." Якщо запису бракує, відповідь — "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution." Запити, що надсилають `X-Durable-Workflow-Protocol-Version: 1.0`, приймаються без цього поля.
+
+Прийнятий update не доставляється, доки жоден воркер черги не вказує `workflow_updates` у `capabilities`. Саме оголошений обробник сигналу, тобто назва в `signals` у `workflow_command_contracts`, дозволяє сигналу створити workflow task для run, який не чекає на цей сигнал.
+
+Реєстрація повертає `registration_token`. Надсилайте його в подальших lease-викликах, як описано в розділі [Реєстраційний токен lease](./worker-protocol.md#lease-registration-token).
 
 Повторна реєстрація активного worker з тим самим ідентифікатором дозволена,
 якщо оголошені fingerprints визначень не змінилися. Якщо активний worker

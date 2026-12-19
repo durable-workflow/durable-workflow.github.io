@@ -1,7 +1,7 @@
 ---
 sidebar_position: 26
 title: 可移植 Worker 亲和性
-description: PHP、Python 和 Rust SDK 在服务模式下的 Worker 亲和性支持与限制。
+description: Go、PHP、Python、Rust 和 TypeScript SDK 在服务模式下的 Worker 亲和性支持与限制。
 tags:
   - workers
   - activities
@@ -23,6 +23,7 @@ tags:
 | PHP | 支持 | 支持 | 支持 |
 | Python | 支持起始版本：2.2.0 | 支持起始版本：2.3.0 | 支持起始版本：2.5.0，要求 `sticky_cache_capacity` 大于零 |
 | Rust | 支持起始版本：3.1.0，设置 `Worker::local_activities(true)` | 支持起始版本：3.2.0，设置 `Worker::worker_sessions(true)` | 支持起始版本：3.4.0，设置 `Worker::sticky_cache(...)` |
+| TypeScript | 支持（取消作用域和组合器之外） | 声明为不支持 | 声明为不支持；热运行保留在进程本地缓存中，每个任务都携带完整历史 |
 
 Worker 只通告其配置中已实现并启用的能力。Rust 本地活动及 sticky 执行、Go 和 Rust 会话，以及 Go 和 Python sticky 执行均须显式启用。旧 SDK 拒绝未实现能力。普通工作流和队列活动无需这些优化，使用完整持久化历史重放。
 

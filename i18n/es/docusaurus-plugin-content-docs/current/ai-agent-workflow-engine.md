@@ -36,7 +36,7 @@ no hace falta un servidor específico para agentes.
 | Etapa | Interfaz pública legible por máquina | Decisión o prueba del agente |
 | --- | --- | --- |
 | **Descubrir** | `GET /api/cluster/info`; [Índice de capacidades de 2.0](/docs/capabilities/); [Catálogo de especificaciones de protocolos](/docs/platform-protocol-specs/); `dw schema:list --output=json`; `llms-2.0.txt` y `llms-full-2.0.txt` fijados a la versión | Elige la documentación 2.0, verifica la tupla exacta de artefactos, protocolo, códec y capacidades, y descubre las interfaces admitidas de workflow, worker, namespace, cola y esquema antes de actuar. |
-| **Cambiar** | Rutas de inicio, señal y actualización de Server; clientes SDK Go, PHP, Python y Rust; comandos JSON `dw workflow:start`, `workflow:signal` y `workflow:update` | Realiza un cambio acotado de código u operación con tipo estable, identidad de workflow y ejecución, namespace, cola de tareas, sobre de entrada y elección de idempotencia. |
+| **Cambiar** | Rutas de inicio, señal y actualización de Server; clientes SDK Go, PHP, Python, Rust y TypeScript; comandos JSON `dw workflow:start`, `workflow:signal` y `workflow:update` | Realiza un cambio acotado de código u operación con tipo estable, identidad de workflow y ejecución, namespace, cola de tareas, sobre de entrada y elección de idempotencia. |
 | **Ejecutar** | Endpoints de descripción, resultado e historial de workflow; handles de SDK; JSON de `workflow:describe`, `workflow:show-run` y `workflow:history` del CLI | Observa un estado identificado y un resultado tipado de la ejecución seleccionada sin deducir el éxito de la salida del proceso ni de texto de registros. |
 | **Diagnosticar** | `dw doctor`, `server:info`, `debug workflow`, JSON de colas de tareas y workers; fallos tipados de reproducción e historial; `/api/cluster/info`; exportación de la ejecución seleccionada de Waterline | Distingue fallos de código y reproducción de causas de workers ausentes o incompatibles, admisión en colas, tiempos de espera, autenticación, códecs o salud del runtime mediante campos identificados. |
 | **Reparar** | Reparación, redrive, cancelación, terminación, archivo, drenaje/reanudación de colas de tareas, ID de compilación y enrutamiento de compatibilidad de Server/CLI | Aplica solo una modificación permitida y acotada. Después vuelve a usar las interfaces de Descubrir y Ejecutar y verifica estado, historial, salud de workers y colas, metadatos de compatibilidad y ausencia o transición prevista del fallo diagnosticado. |
@@ -48,8 +48,8 @@ procedimiento más extenso.
 
 ## SDK oficiales y límite de la aplicación {#first-party-sdks-and-application-boundary}
 
-Go, PHP, Python y Rust son SDK independientes oficiales de la línea estable
-2.0.
+Go, PHP, Python, Rust y TypeScript son SDK independientes oficiales de la
+línea estable 2.0.
 
 - Go permite escribir workflows y actividades deterministas con señales,
   consultas y actualizaciones tipadas mediante el mismo protocolo. Consulta la
@@ -67,19 +67,24 @@ Go, PHP, Python y Rust son SDK independientes oficiales de la línea estable
   tiempos de espera de actividades, señales, consultas mediante reproducción,
   cancelación/terminación y resultados tipados en la versión mínima actual.
   Su alcance supera el de un adaptador de protocolo.
+- TypeScript permite escribir workflows como funciones `async` que se
+  reproducen, con actividades, señales, consultas, actualizaciones, workflows
+  hijos, temporizadores duraderos, ámbitos de cancelación y un cliente del plano
+  de control que también funciona en entornos edge. Consulta la
+  [guía del SDK de TypeScript](/docs/polyglot/typescript/) para conocer su alcance actual.
 
-Los cuatro SDK usan el mismo modelo de
+Los cinco SDK usan el mismo modelo de
 ejecución duradera y protocolo público. Los workflows hijos y actividades entre lenguajes usan tipos de cadena registrados
 y el sobre Avro compartido, conservando la semántica fija y tipada de Value
 mediante los paquetes oficiales de Avro de cada lenguaje. El
 [Índice de capacidades de 2.0](/docs/capabilities/) registra las versiones
 mínimas exactas y las carencias deliberadas, como la falta de una API de gestión
-de programaciones en Rust y de administración de namespaces en Go y Rust.
+de programaciones en Rust y de administración de namespaces en Go, Rust y TypeScript.
 
 ## ¿Necesita Laravel un equipo de Python o Rust? {#does-a-python-or-rust-team-need-laravel}
 
 No. El Server independiente se ejecuta como un proceso nativo de Rust y se despliega
-como infraestructura. Los equipos cuyas aplicaciones solo usan Go, Python o Rust
+como infraestructura. Los equipos cuyas aplicaciones solo usan Go, Python, Rust o TypeScript
 ejecutan workers SDK nativos contra su protocolo HTTP+JSON versionado. Su código
 de aplicación no integra Laravel ni se convierte en una aplicación Laravel.
 
@@ -117,7 +122,7 @@ Elige Durable Workflow 2.0 para evaluarlo cuando:
 
 - Los operadores autónomos o humanos necesiten descubrimiento estructurado,
   diagnósticos tipados, modificaciones seguras y verificación posterior.
-- El código de workflow y aplicación Go, PHP, Python y Rust deba compartir un
+- El código de workflow y aplicación Go, PHP, Python, Rust y TypeScript deba compartir un
   modelo de ejecución duradera y un contrato de códec.
 - El equipo quiera alojar por su cuenta el Server independiente.
 - El equipo pueda validar las capacidades mínimas que requiere contra los

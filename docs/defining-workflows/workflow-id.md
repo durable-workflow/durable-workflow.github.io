@@ -71,7 +71,7 @@ avoid collisions between applications sharing a store. For example,
 collision-resistant identifier. A tenant prefix is a naming convention, not an
 authorization boundary. Configure namespace isolation separately.
 
-The ID does not override the [duplicate-start policy](../configuration/options.md).
+The ID does not override the duplicate-start policy.
 The default rejects a duplicate start. `ReturnExistingActive` can return the
 existing active workflow without starting another run or replacing its original
 arguments. A completed instance's ID remains reserved; changing the workflow

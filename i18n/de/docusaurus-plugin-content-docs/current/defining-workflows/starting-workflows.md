@@ -41,5 +41,5 @@ $workflow->start($orderId);
 ```
 
 Über `StartOptions` können Sie Sichtbarkeitslabels, einen Geschäftsschlüssel,
-ein Memo oder Timeouts hinzufügen. Bei Bedarf finden Sie diese unter
-[Startoptionen](/docs/configuration/options#startoptions).
+ein Memo oder Timeouts hinzufügen.
+

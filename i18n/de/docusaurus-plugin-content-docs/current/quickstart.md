@@ -1,7 +1,7 @@
 ---
 sidebar_position: 2
 title: Schnellstart mit Durable Workflow 2.0
-description: Starten Sie einen lokalen Durable Workflow Server und schließen Sie einen ersten Workflow mit Go, PHP, Python oder Rust ab.
+description: Starten Sie einen lokalen Durable Workflow Server und schließen Sie einen ersten Workflow mit Go, PHP, Python, Rust oder TypeScript ab.
 tags:
   - quickstart
   - getting-started
@@ -9,6 +9,7 @@ tags:
   - PHP
   - Python
   - Rust
+  - TypeScript
 keywords:
   - Durable Workflow Schnellstart
   - Durable Workflow 2.0 Schnellstart
@@ -16,6 +17,7 @@ keywords:
   - eigenständiges PHP-SDK
   - Python-SDK Schnellstart
   - Rust-SDK Schnellstart
+  - TypeScript-SDK Schnellstart
   - Server Docker Schnellstart
 ---
 
@@ -27,7 +29,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 ## Bevor Sie beginnen {#before-you-begin}
 
-**Ziel:** Führen Sie einen Workflow im Dienstmodus aus und lesen Sie sein dauerhaft gespeichertes Ergebnis mit Go, PHP, Python oder Rust.
+**Ziel:** Führen Sie einen Workflow im Dienstmodus aus und lesen Sie sein dauerhaft gespeichertes Ergebnis mit Go, PHP, Python, Rust oder TypeScript.
 
 **Zeitbedarf:** ungefähr 15 Minuten, sobald die Laufzeitumgebung verfügbar ist.
 
@@ -38,7 +40,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 - `curl` und ein Terminal
 - Docker für den lokalen, selbst betriebenen Weg
 - eine Sprachumgebung: Go 1.26 oder 1.27, PHP 8.1+ mit Composer,
-  Python 3.10+ oder Rust 1.86+
+  Python 3.10+, Rust 1.86+ oder Node.js 22.18+
 
 Der Dienstmodus benötigt Laravel nicht.
 
@@ -531,6 +533,84 @@ cargo run
 Fahren Sie mit dem [Rust-SDK-Leitfaden](/docs/polyglot/rust/) fort.
 
 </TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+Voraussetzungen: Node.js 22.18 oder neuer. Dieses Beispiel führt einen Worker und einen Client in einem Node.js-Prozess aus. Node.js führt die TypeScript-Datei direkt aus, indem es ihre Typen entfernt, daher gibt es keinen Build-Schritt.
+
+1. **Das SDK installieren.**
+
+<!-- docs-example id="quickstart.typescript.install" -->
+```bash
+mkdir durable-workflow-typescript-quickstart
+cd durable-workflow-typescript-quickstart
+npm init -y
+npm pkg set type=module
+%%artifact.typescriptNpmInstallCommand%%
+```
+
+2. **Worker und Client erstellen und ausführen.** Klappen Sie das vollständige Programm auf. Der abschließende Befehl startet es.
+
+<details>
+<summary>Vollständiger ausführbarer TypeScript-Quellcode</summary>
+
+<!-- docs-example id="quickstart.typescript.greeter" -->
+```bash
+cat > main.ts <<'TS'
+import { Client } from '@durable-workflow/sdk/client';
+import { implementActivity, Worker } from '@durable-workflow/sdk/worker';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+type Greeting = { greeting: string; language: string };
+
+const greet = defineActivity<[name: string], Greeting>('quickstart.greet');
+const greeter = defineWorkflow('quickstart.greeter', async (ctx, name: string) => ctx.activity(greet, name));
+
+const endpoint = 'http://localhost:8080';
+const token = 'dev-token';
+const taskQueue = 'quickstart-typescript';
+
+const worker = new Worker({
+  endpoint,
+  token,
+  taskQueue,
+  workflows: [greeter],
+  activities: [
+    implementActivity(greet, (_ctx, name) => ({ greeting: `Hello, ${name}!`, language: 'typescript' })),
+  ],
+});
+const stopWorker = new AbortController();
+const running = worker.run({ signal: stopWorker.signal });
+
+try {
+  const client = new Client({ endpoint, token });
+  const handle = await client.start(greeter, {
+    workflowId: `quickstart-typescript-greeter-${crypto.randomUUID().slice(0, 8)}`,
+    taskQueue,
+    args: ['TypeScript'],
+  });
+
+  const result = await handle.result({ signal: AbortSignal.timeout(30_000) });
+  const execution = await handle.describe();
+
+  console.log(`workflow_id=${execution.workflowId}`);
+  console.log(`status=${execution.status}`);
+  console.log(`result=${JSON.stringify(result)}`);
+} finally {
+  stopWorker.abort();
+  await running;
+}
+TS
+
+node main.ts
+```
+
+</details>
+
+**Erwartetes Ergebnis:** `status=completed` und ein JSON-Ergebnis mit `"greeting":"Hello, TypeScript!"`. Das Programm wartet auf das Workflow-Ergebnis, liest dann den dauerhaften Status des Laufs vom Server und stoppt anschließend seinen Worker.
+
+Fahren Sie mit dem [TypeScript-SDK-Leitfaden](/docs/polyglot/typescript/) fort.
+
+</TabItem>
 </Tabs>
 
 ## 4. Den lokalen Server entfernen {#4-clean-up-the-local-server}
@@ -546,8 +626,9 @@ docker volume rm durable-workflow-quickstart
 
 - Prüfen Sie im [Funktionsindex](/docs/capabilities/) die unterstützten Funktionen Ihrer Laufzeitumgebung und Ihres SDKs.
 - Lesen Sie den Leitfaden zum [Go-SDK](/docs/polyglot/go/),
-  [PHP-SDK](/docs/polyglot/php/), [Python-SDK](/docs/polyglot/python/) oder
-  [Rust-SDK](/docs/polyglot/rust/) im Dienstmodus.
+  [PHP-SDK](/docs/polyglot/php/), [Python-SDK](/docs/polyglot/python/),
+  [Rust-SDK](/docs/polyglot/rust/) oder
+  [TypeScript-SDK](/docs/polyglot/typescript/) im Dienstmodus.
 - Sie stellen eine bestehende Laravel-Anwendung um? Folgen Sie
   [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
 - Vergleichen Sie Lebenszyklus, Nachrichten, Zeitpläne, Sichtbarkeit und Worker-Ausführung unter [Client- und Worker-Funktionen](/docs/polyglot/cli-python-parity/).

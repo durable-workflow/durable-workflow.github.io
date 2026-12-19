@@ -88,13 +88,13 @@ class MyNonRetryableActivity extends Activity
 }
 ```
 
-Para workers de PHP, Python o Rust en modo servicio, consulta [Clasificar un fallo en varios SDK](./polyglot/activity-options.md#portable-activity-failures).
+Para workers de Go, PHP, Python, Rust o TypeScript en modo servicio, consulta [Clasificar un fallo en varios SDK](./polyglot/activity-options.md#portable-activity-failures).
 
 ## Proceso de recuperación {#recovery-process}
 
 Primero consulta el estado duradero de la ejecución seleccionada y la política de reintentos de la actividad. Con el intento único predeterminado, un fallo de actividad sin manejar ya ha dejado la ejecución en un estado terminal. Desplegar una corrección o llamar a `repair()` no reabre esa ejecución fallida.
 
-Solo es posible corregir el código mientras la ejecución original espera si la actividad aún dispone de un reintento válido. Antes de programarla, configura `$tries` por encima de `1`, o en `0` para intentos ilimitados, junto con `backoff()`. Opcionalmente, define `ActivityOptions::$scheduleToCloseTimeout` para limitar la duración total de la actividad entre todos los intentos; los plazos del workflow siguen aplicándose. Consulta [Reintentos](./configuration/options.md#retries), [Espera entre intentos](./configuration/options.md#backoff) y [ActivityOptions](./configuration/options.md#activityoptions). La política se guarda al programar la actividad, por lo que un despliegue posterior no amplía su presupuesto de intentos ni de tiempo.
+Solo es posible corregir el código mientras la ejecución original espera si la actividad aún dispone de un reintento válido. Antes de programarla, configura `$tries` por encima de `1`, o en `0` para intentos ilimitados, junto con `backoff()`. Opcionalmente, define `ActivityOptions::$scheduleToCloseTimeout` para limitar la duración total de la actividad entre todos los intentos; los plazos del workflow siguen aplicándose. La política se guarda al programar la actividad, por lo que un despliegue posterior no amplía su presupuesto de intentos ni de tiempo.
 
 Para una ejecución que aún espera una actividad reintentable:
 

@@ -16,7 +16,7 @@ Un hijo sigue siendo una ejecución normal de workflow con sus propios ids de in
 
 ## Límite del espacio de nombres {#namespace-boundary}
 
-Un workflow hijo y las señales enviadas mediante su handle permanecen en el espacio de nombres del padre. Elegir otro tipo de workflow, lenguaje o cola no cambia ese espacio. Usa una [operación de servicio](./service-operations.md) para llamar de forma duradera a una operación publicada en otro espacio de nombres del mismo clúster.
+Un workflow hijo y las señales enviadas mediante su handle permanecen en el espacio de nombres del padre. Elegir otro tipo de workflow, lenguaje o cola no cambia ese espacio. Usa una [operación de servicio](../polyglot/service-operations.md) para llamar de forma duradera a una operación publicada en otro espacio de nombres del mismo clúster.
 
 ```php
 use function Workflow\V2\child;
