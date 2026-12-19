@@ -207,6 +207,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 </TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+The TypeScript SDK does not support staged patches. It registers with worker
+protocol `1.20` and declares no supported patch IDs, so while a TypeScript
+workflow worker serves the queue, activation is refused with
+`staged_workflow_patch_unready`. Branch a TypeScript workflow with an ordinary
+`ctx.patched()` call instead; see
+[Side effects, versioning and metadata](./typescript.md#versioning).
+
+</TabItem>
 </Tabs>
 
 Change IDs are compared exactly. They can't be empty or start or end with
@@ -366,6 +376,12 @@ worker.register_workflow("orders.process", |ctx, input| async move {
     ctx.activity("orders.price-v2", input).await
 });
 ```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+The TypeScript SDK has no `deprecatePatch()`, because it does not support
+staged patches.
 
 </TabItem>
 </Tabs>
