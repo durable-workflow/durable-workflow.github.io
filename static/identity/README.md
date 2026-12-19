@@ -54,7 +54,7 @@ links using its existing router. External SDK and product links stay canonical.
 
 Footer columns: **Brand / SDKs / Run / Project**. Brand has the original mark,
 wordmark and product description. SDKs: Go / PHP / Python / Rust / TypeScript. Run: self-hosted
-Server and the embedded Laravel runtime. Project retains GitHub, compatibility,
+Server. Project retains GitHub, compatibility,
 and community and documentation links.
 
 ## Delivery
@@ -63,3 +63,6 @@ Check actual built pages at desktop and narrow mobile widths in both themes.
 Verify navigation, SDK switching, search, version/locale selectors, focus and
 copy controls. Preserve executable examples and existing publication boundaries.
 Each site owns its normal protected build/deployment and actual live acceptance.
+The Go site also answers `go get` for `go.durable-workflow.com/sdk`: every page,
+including `404.html`, keeps its single repository-root `go-import` and
+`go-source` lines when the shared chrome is applied.
