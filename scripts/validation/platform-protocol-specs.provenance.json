@@ -1,7 +1,7 @@
 {
   "schema": "durable-workflow.validation.platform-protocol-specs.provenance",
   "catalog_schema": "durable-workflow.v2.platform-protocol-specs.catalog",
-  "catalog_version": 18,
+  "catalog_version": 19,
   "purpose": "Repository-local diagnostic data used only by docs-site validation. This file is not published as protocol authority.",
   "specs": {
     "control_plane_api": {
@@ -306,44 +306,20 @@
       ]
     },
     "cluster_info_envelope": {
-      "owner_symbol": "App\\Http\\Controllers\\Api\\HealthController::clusterInfo",
-      "conformance_test": "durable-workflow/server: tests/Feature/ClusterInfoCompatibilityTest.php",
+      "owner_symbol": "durable-workflow/server: the cluster handler in src/runtime/http.rs and src/runtime/cluster_info.rs",
+      "conformance_test": "durable-workflow/server: tests/execution/cluster_info_envelope.rs",
       "object_families": [
         {
           "name": "cluster_info_envelope",
           "owner_repo": "durable-workflow/server",
-          "schema_authority": "App\\Http\\Controllers\\Api\\HealthController::clusterInfo",
+          "schema_authority": "durable-workflow/server: the cluster handler in src/runtime/http.rs",
           "version_authority": "durable-workflow.v2.cluster-info-envelope"
         },
         {
           "name": "client_compatibility_manifest",
           "owner_repo": "durable-workflow/server",
-          "schema_authority": "App\\Support\\ClientCompatibility::SCHEMA",
-          "version_authority": "App\\Support\\ClientCompatibility::VERSION"
-        },
-        {
-          "name": "surface_stability_contract",
-          "owner_repo": "durable-workflow/workflow",
-          "schema_authority": "Workflow\\V2\\Support\\SurfaceStabilityContract::SCHEMA",
-          "version_authority": "Workflow\\V2\\Support\\SurfaceStabilityContract::VERSION"
-        },
-        {
-          "name": "platform_protocol_specs_catalog",
-          "owner_repo": "durable-workflow/workflow",
-          "schema_authority": "Workflow\\V2\\Support\\PlatformProtocolSpecs::SCHEMA",
-          "version_authority": "Workflow\\V2\\Support\\PlatformProtocolSpecs::VERSION"
-        },
-        {
-          "name": "platform_conformance_suite_manifest",
-          "owner_repo": "durable-workflow/workflow",
-          "schema_authority": "Workflow\\V2\\Support\\PlatformConformanceSuite::SCHEMA",
-          "version_authority": "Workflow\\V2\\Support\\PlatformConformanceSuite::VERSION"
-        },
-        {
-          "name": "sdk_neutrality_contract",
-          "owner_repo": "durable-workflow/workflow",
-          "schema_authority": "Workflow\\V2\\Support\\SdkNeutralityContract::SCHEMA",
-          "version_authority": "Workflow\\V2\\Support\\SdkNeutralityContract::VERSION"
+          "schema_authority": "durable-workflow/server: client_compatibility in src/runtime/cluster_info.rs",
+          "version_authority": "durable-workflow/server: client_compatibility in src/runtime/cluster_info.rs"
         }
       ]
     }

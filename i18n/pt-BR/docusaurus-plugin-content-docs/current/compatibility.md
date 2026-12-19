@@ -89,7 +89,9 @@ e rejeita campos normativos locais do repositório.
 <WorkerProtocolAuthorityRoles />
 
 Cada entrada do catálogo de protocolos da plataforma está marcada como
-`published`. A versão 18 do catálogo removeu a entrada
+`published`. A versão 19 do catálogo fez o esquema `cluster_info_envelope`
+descrever o envelope do Server nativo em vez do envelope do PHP Server 2.x, uma
+mudança incompatível. A versão 18 do catálogo removeu a entrada
 `invocable_carrier_execution`. Ela descrevia o transportador de atividades do PHP Server 2.x: o Server
 nativo não publica seu caminho de descoberta,
 `worker_protocol.invocable_carrier_contract`, e recusa mapeamentos de handlers
@@ -97,8 +99,7 @@ de atividades. Consulte [Transportador HTTP invocável](/docs/polyglot/invocable
 Cada entrada disponível aponta diretamente para um documento público OpenAPI,
 AsyncAPI ou JSON Schema. O esquema
 [`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes)
-fixa a interface de descoberta a partir da qual todas as outras entradas do
-catálogo podem ser alcançadas.
+fixa a resposta de `GET /api/cluster/info` do Server nativo.
 
 ## Suporte publicado ao Laravel {#laravel-support}
 

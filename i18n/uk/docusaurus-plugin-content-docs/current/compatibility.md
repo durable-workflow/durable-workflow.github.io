@@ -86,6 +86,8 @@ CI документації перевіряє каталог, отримує к
 <WorkerProtocolAuthorityRoles />
 
 Кожен запис каталогу протоколів платформи має позначку `published`. Версія
+19 каталогу змусила schema `cluster_info_envelope` описувати конверт нативного
+Server замість конверта PHP Server 2.x, і це несумісна зміна. Версія
 18 каталогу вилучила запис `invocable_carrier_execution`. Він
 описував activity carrier PHP Server 2.x: нативний Server не публікує його шлях
 виявлення, `worker_protocol.invocable_carrier_contract`, і відхиляє
@@ -94,7 +96,7 @@ CI документації перевіряє каталог, отримує к
 Кожен доступний запис безпосередньо посилається на публічний документ
 OpenAPI, AsyncAPI чи JSON Schema. Schema
 [`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes)
-закріплює discovery-поверхню, через яку доступні всі інші записи каталогу.
+закріплює відповідь `GET /api/cluster/info` нативного Server.
 
 ## Опублікована підтримка Laravel {#laravel-support}
 

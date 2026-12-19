@@ -42,10 +42,9 @@ Repository-Pfade, Implementierungssymbole und Test-Fixtures sind bewusst keine m
 Der Katalog ist außerdem verfügbar über:
 
 - den öffentlichen JSON-Katalog unter https://durable-workflow.github.io/platform-protocol-specs.json;
-- platform_protocol_specs in GET /api/cluster/info auf dem eigenständigen Server;
 - diesen 2.0-Leitfaden für menschenlesbaren Kontext.
 
-Die JSON-URL ist die maßgebliche maschinell nutzbare Katalogquelle. Der Server exportiert denselben Katalog erneut, damit Clients die aktive Protokollschnittstelle ohne Annahmen zur Repository-Struktur ermitteln können.
+Die JSON-URL ist die maßgebliche maschinell nutzbare Katalogquelle. PHP Server 2.x hat den Katalog zusätzlich als platform_protocol_specs in GET /api/cluster/info exportiert. Der native Server tut das nicht, daher lesen Clients die JSON-URL.
 
 <WorkerProtocolAuthorityRoles />
 
@@ -84,7 +83,9 @@ Dieses Schema umfasst Fähigkeitsermittlung für lokale Aktivitäten, Optionsmom
 
 ### Hinweise zur Cluster-Info-Hülle {#cluster-info-envelope-notes}
 
-Dieses Schema umfasst GET /api/cluster/info und die über diesen Endpunkt verfügbaren verschachtelten Ermittlungsmanifeste. Seine stabile Kennung lautet durable-workflow.v2.cluster-info-envelope.
+Dieses Schema umfasst GET /api/cluster/info auf dem nativen Server: Serveridentität und Build, Fähigkeitsflags, Limits, die Speicherrichtlinie des angefragten Namespace, Ermittlungspfade, die Elemente, die der native Server auslässt (native_unqualified), und die verschachtelten Protokollmanifeste, die er veröffentlicht. Seine stabile Kennung lautet durable-workflow.v2.cluster-info-envelope.
+
+Katalogversion 19 hat die Hülle von PHP Server 2.x ersetzt, eine inkompatible Änderung. Das Schema enthält surface_stability_contract, platform_protocol_specs, platform_conformance_suite, sdk_neutrality_contract, task_repair, bridge_adapter_outcome_contract, replay_verification_contract und package_provenance nicht mehr. worker_fleet, topology und coordination_health bleiben optionale Elemente, die der native Server nicht sendet.
 
 ## Formate {#formats}
 

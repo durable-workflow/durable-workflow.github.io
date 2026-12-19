@@ -28,7 +28,7 @@ import platformConformanceContract from '@site/static/platform-conformance-contr
   manifestUrl="https://durable-workflow.github.io/platform-conformance-contract.json"
 />
 
-独立 Server 在 `GET /api/cluster/info` 的 `platform_conformance_suite` 下声明同一清单。[平台协议规范](/docs/platform-protocol-specs)目录将该嵌套清单列为 `cluster_info_envelope` 规范中的 `platform_conformance_suite_manifest` 对象族。
+PHP Server 2.x 还曾在 `GET /api/cluster/info` 的 `platform_conformance_suite` 下声明同一清单。原生 Server 不这样做；自目录版本 19 起，[平台协议规范](/docs/platform-protocol-specs)目录中的 `cluster_info_envelope` 规范不再将其列为对象族。
 
 套件从属于[版本兼容性](/docs/compatibility)权威规则。凡是套件列举接口族或稳定性规则之处，都必须与接口稳定性契约一致。兼容性权威来源定义契约是什么；本页定义实现如何证明自己遵循该契约。
 

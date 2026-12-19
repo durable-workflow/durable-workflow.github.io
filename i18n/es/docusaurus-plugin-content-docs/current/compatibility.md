@@ -88,7 +88,9 @@ de autoridad locales del repositorio.
 
 <WorkerProtocolAuthorityRoles />
 
-Cada entrada del catálogo está marcada como `published`. La versión 18 del
+Cada entrada del catálogo está marcada como `published`. La versión 19 del
+catálogo hizo que el esquema `cluster_info_envelope` describa el sobre del Server
+nativo en lugar del de PHP Server 2.x, un cambio incompatible. La versión 18 del
 catálogo eliminó la entrada `invocable_carrier_execution`. Describía el
 transportador de actividades de PHP Server 2.x: el Server nativo no publica su
 ruta de descubrimiento, `worker_protocol.invocable_carrier_contract`, y rechaza
@@ -97,7 +99,7 @@ las asignaciones de manejadores de actividades. Consulta
 Cada entrada disponible enlaza
 directamente un documento público OpenAPI, AsyncAPI o JSON Schema. El esquema
 [`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes)
-fija la interfaz de descubrimiento desde la que se alcanza el resto del catálogo.
+fija la respuesta de `GET /api/cluster/info` del Server nativo.
 
 ## Compatibilidad de Laravel publicada {#laravel-support}
 

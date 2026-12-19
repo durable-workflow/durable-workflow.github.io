@@ -56,7 +56,7 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 <WorkerProtocolAuthorityRoles />
 
-每个平台协议目录条目都标记为 `published`。目录版本 18 移除了 `invocable_carrier_execution` 条目。该条目描述的是 PHP Server 2.x 的活动载体：原生 Server 不发布其发现路径 `worker_protocol.invocable_carrier_contract`，并拒绝活动处理程序映射。参见[可调用 HTTP 载体](/docs/polyglot/invocable-carrier)。每个可用条目直接链接公开 OpenAPI、AsyncAPI 或 JSON Schema 文档。[`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes) schema 固定了发现接口，其他所有目录条目均可从中到达。
+每个平台协议目录条目都标记为 `published`。目录版本 19 让 `cluster_info_envelope` schema 描述原生 Server 的封装，而不是 PHP Server 2.x 的封装，这是不兼容的变更。目录版本 18 移除了 `invocable_carrier_execution` 条目。该条目描述的是 PHP Server 2.x 的活动载体：原生 Server 不发布其发现路径 `worker_protocol.invocable_carrier_contract`，并拒绝活动处理程序映射。参见[可调用 HTTP 载体](/docs/polyglot/invocable-carrier)。每个可用条目直接链接公开 OpenAPI、AsyncAPI 或 JSON Schema 文档。[`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes) schema 固定了原生 Server 的 `GET /api/cluster/info` 响应。
 
 ## 已发布的 Laravel 支持范围 {#laravel-support}
 

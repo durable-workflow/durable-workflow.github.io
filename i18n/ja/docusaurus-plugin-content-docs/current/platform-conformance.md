@@ -28,7 +28,7 @@ import platformConformanceContract from '@site/static/platform-conformance-contr
   manifestUrl="https://durable-workflow.github.io/platform-conformance-contract.json"
 />
 
-スタンドアロン Server は同じマニフェストを `GET /api/cluster/info` の `platform_conformance_suite` で通知します。[プラットフォームプロトコル仕様](/docs/platform-protocol-specs)カタログは、この入れ子のマニフェストを `cluster_info_envelope` 仕様の `platform_conformance_suite_manifest` オブジェクト分類と名付けます。
+PHP Server 2.x は同じマニフェストを `GET /api/cluster/info` の `platform_conformance_suite` でも通知していました。ネイティブ Server は通知せず、カタログバージョン 19 以降、[プラットフォームプロトコル仕様](/docs/platform-protocol-specs)カタログの `cluster_info_envelope` 仕様はこれをオブジェクト分類として名付けなくなりました。
 
 スイートは[バージョン互換性](/docs/compatibility)の規範に従います。インターフェース分類・安定性ルールは安定性契約と一致しなければなりません。互換性の規範は契約の内容を、このページはそれに従うことの証明方法を定義します。
 

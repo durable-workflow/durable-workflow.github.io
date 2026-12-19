@@ -56,7 +56,7 @@ SDK、Server マニフェスト、CI ゲートが一つの正しい情報源に�
 
 <WorkerProtocolAuthorityRoles />
 
-全プラットフォームプロトコルカタログエントリは `published` です。カタログバージョン 18 で `invocable_carrier_execution` エントリが削除されました。このエントリは PHP Server 2.x のアクティビティ用キャリアを記述していました。ネイティブ Server はその検出パスである `worker_protocol.invocable_carrier_contract` を公開せず、アクティビティハンドラーの対応付けを拒否します。[呼び出し可能な HTTP キャリア](/docs/polyglot/invocable-carrier)を参照してください。利用可能な各エントリは、公開 OpenAPI、AsyncAPI、JSON Schema ドキュメントへ直接リンクします。[`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes) スキーマは、他の全エントリに到達できる検出インターフェースを固定します。
+全プラットフォームプロトコルカタログエントリは `published` です。カタログバージョン 19 で、`cluster_info_envelope` スキーマは PHP Server 2.x ではなくネイティブ Server のエンベロープを記述するようになりました。これは破壊的変更です。カタログバージョン 18 で `invocable_carrier_execution` エントリが削除されました。このエントリは PHP Server 2.x のアクティビティ用キャリアを記述していました。ネイティブ Server はその検出パスである `worker_protocol.invocable_carrier_contract` を公開せず、アクティビティハンドラーの対応付けを拒否します。[呼び出し可能な HTTP キャリア](/docs/polyglot/invocable-carrier)を参照してください。利用可能な各エントリは、公開 OpenAPI、AsyncAPI、JSON Schema ドキュメントへ直接リンクします。[`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes) スキーマは、ネイティブ Server の `GET /api/cluster/info` レスポンスを固定します。
 
 ## 公開済み Laravel サポート {#laravel-support}
 

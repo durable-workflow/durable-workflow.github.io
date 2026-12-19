@@ -87,6 +87,8 @@ repository-local authority fields.
 <WorkerProtocolAuthorityRoles />
 
 Every platform protocol catalog entry is marked `published`. Catalog version
+19 made the `cluster_info_envelope` schema describe the native Server's
+envelope instead of the PHP Server 2.x one, a breaking change. Catalog version
 18 removed the `invocable_carrier_execution` entry. It described the PHP
 Server 2.x activity carrier: the native Server doesn't publish its discovery
 path, `worker_protocol.invocable_carrier_contract`, and refuses activity
@@ -94,8 +96,7 @@ handler mappings. See [Invocable HTTP Carrier](/docs/polyglot/invocable-carrier)
 Every available entry links
 directly to a public OpenAPI, AsyncAPI, or JSON Schema document. The
 [`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes)
-schema pins the discovery surface every other catalog entry can be
-reached from.
+schema pins the native Server's `GET /api/cluster/info` response.
 
 ## Published Laravel support {#laravel-support}
 
