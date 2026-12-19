@@ -1,7 +1,7 @@
 {
   "schema": "durable-workflow.validation.platform-protocol-specs.provenance",
   "catalog_schema": "durable-workflow.v2.platform-protocol-specs.catalog",
-  "catalog_version": 17,
+  "catalog_version": 18,
   "purpose": "Repository-local diagnostic data used only by docs-site validation. This file is not published as protocol authority.",
   "specs": {
     "control_plane_api": {
@@ -344,30 +344,6 @@
           "owner_repo": "durable-workflow/workflow",
           "schema_authority": "Workflow\\V2\\Support\\SdkNeutralityContract::SCHEMA",
           "version_authority": "Workflow\\V2\\Support\\SdkNeutralityContract::VERSION"
-        }
-      ]
-    },
-    "invocable_carrier_execution": {
-      "owner_symbol": "App\\Support\\InvocableCarrierContract, App\\Support\\ExternalTaskInputContract, App\\Support\\ExternalTaskResultContract, App\\Support\\ExternalExecutionSurfaceContract, and App\\Support\\ExternalExecutorConfigContract",
-      "conformance_test": "durable-workflow/server: tests/Unit/InvocableCarrierContractTest.php, tests/Unit/ExternalTaskInputContractTest.php, tests/Unit/ExternalTaskResultContractTest.php, and tests/Unit/ExternalExecutionSurfaceContractTest.php",
-      "object_families": [
-        {
-          "name": "invocable_carrier_contract",
-          "owner_repo": "durable-workflow/server",
-          "schema_authority": "App\\Support\\InvocableCarrierContract::SCHEMA",
-          "version_authority": "App\\Support\\InvocableCarrierContract::VERSION"
-        },
-        {
-          "name": "external_execution_surface_contract",
-          "owner_repo": "durable-workflow/server",
-          "schema_authority": "App\\Support\\ExternalExecutionSurfaceContract::SCHEMA",
-          "version_authority": "App\\Support\\ExternalExecutionSurfaceContract::VERSION"
-        },
-        {
-          "name": "external_executor_config_contract",
-          "owner_repo": "durable-workflow/server",
-          "schema_authority": "App\\Support\\ExternalExecutorConfigContract::CONTRACT_SCHEMA",
-          "version_authority": "App\\Support\\ExternalExecutorConfigContract::CONTRACT_VERSION"
         }
       ]
     }
