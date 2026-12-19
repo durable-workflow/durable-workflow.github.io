@@ -200,7 +200,7 @@ inscrite doit correspondre aux futures interrogations de cet identifiant worker.
 curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
   -H "Authorization: Bearer $DW_WORKER_TOKEN" \
   -H "X-Namespace: orders-prod" \
-  -H "X-Durable-Workflow-Protocol-Version: 1.0" \
+  -H "X-Durable-Workflow-Protocol-Version: 1.20" \
   -H "Content-Type: application/json" \
   -d '{
     "worker_id": "py-orders-1",
@@ -214,7 +214,25 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
     },
     "supported_activity_types": ["payments.capture"],
     "max_concurrent_workflow_tasks": 10,
-    "max_concurrent_activity_tasks": 50
+    "max_concurrent_activity_tasks": 50,
+    "capabilities": ["workflow_updates"],
+    "capability_manifest": {
+      "local_activities": {"supported": false},
+      "worker_sessions": {"supported": false},
+      "sticky_execution": {"supported": false}
+    },
+    "workflow_command_contracts": {
+      "orders.fulfillment": {
+        "signals": ["cancel-order"],
+        "queries": ["status"],
+        "updates": ["change-address"],
+        "query_contracts": [{"name": "status", "parameters": []}],
+        "update_contracts": [
+          {"name": "change-address", "parameters": [{"name": "address", "type": "string"}]}
+        ],
+        "update_validators": ["change-address"]
+      }
+    }
   }'
 ```
 
@@ -230,6 +248,15 @@ curl -sS -X POST "$DURABLE_WORKFLOW_SERVER_URL/api/worker/register" \
 | `supported_activity_types` | non | Clés de types d'activités que ce worker sait exécuter. Vide signifie aucun filtre de types d'activités. |
 | `max_concurrent_workflow_tasks` | non | Emplacements locaux de tâches de workflow annoncés. Valeur par défaut `100` ; minimum `1`. |
 | `max_concurrent_activity_tasks` | non | Emplacements locaux de tâches d'activité annoncés. Valeur par défaut `100` ; minimum `1`. |
+| `capabilities` | non | Tableau de noms de capacités du worker. Un worker doit indiquer `workflow_updates` pour recevoir sous bail des tâches de workflow de mise à jour. |
+| `capability_manifest` | oui, à la version actuelle du protocole | Objet avec une entrée pour chacun de `local_activities`, `worker_sessions` et `sticky_execution`. Un worker sans la fonctionnalité envoie `{"supported": false}` pour cette entrée. |
+| `workflow_command_contracts` | non | Pour chaque type de workflow, les `signals`, `queries` et `updates` qu'il traite. Les entrées de `query_contracts` et `update_contracts` sont `{"name": ..., "parameters": [{"name": ..., "type": ...}]}` ; `update_validators` liste les mises à jour qui ont un validateur. |
+
+Sans `capability_manifest`, Native Server 3.69.0 répond `422` avec `reason: "validation_failed"` et "The capability manifest field is required." Si une entrée manque, il répond "The capability manifest field must contain entries for: local_activities, worker_sessions, sticky_execution." Les requêtes qui envoient `X-Durable-Workflow-Protocol-Version: 1.0` sont acceptées sans ce champ.
+
+Une mise à jour acceptée n'est pas livrée tant qu'aucun worker de la file n'indique `workflow_updates` dans `capabilities`. Un gestionnaire de signal déclaré, c'est-à-dire un nom sous `signals` dans `workflow_command_contracts`, est ce qui permet à un signal de créer une tâche de workflow pour une exécution qui n'attend pas ce signal.
+
+L'enregistrement renvoie un `registration_token`. Renvoyez-le lors des appels de bail suivants, comme décrit dans [Jeton d'enregistrement du bail](./worker-protocol.md#lease-registration-token).
 
 Une réinscription active avec le même identifiant worker est autorisée si les
 empreintes de définitions annoncées sont inchangées. Si un worker en marche

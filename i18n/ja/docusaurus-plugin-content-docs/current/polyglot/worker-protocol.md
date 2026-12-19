@@ -72,7 +72,7 @@ Worker やキャリアが他システムと通信する場合、既定のリモ�
 | 操作 | 説明 |
 |------|-------------|
 | `poll` | キューと互換性条件に一致する実行可能ワークフロータスクを探す |
-| `claim` / `claimStatus` | 特定タスクをクレームし、5分のリースを取得する |
+| `claim` / `claimStatus` | 特定タスクをクレームしてリースを取得する。リースはレスポンスの `lease_expires_at` で終了し、`heartbeat` で延長できる |
 | `historyPayload` | クレーム済みタスクの完全なリプレイ履歴を取得する |
 | `historyPayloadPaginated` | 大規模ワークフローの履歴をページ単位で取得する |
 | `execute` | パッケージ実行器でプロセス内でタスクをクレームし実行する |
@@ -190,6 +190,22 @@ Worker は `task` についてルート固有の想定をする前に `poll_stat
 
 古い試行や誤ったリース所有者はコマンド適用前に拒否されます。期限切れ Worker が再クレームされたタスクへリプレイコマンドをコミットすることはできません。
 
+ワークフロータスクの `complete` には少なくとも1つのコマンドが必要です。空の `commands` 配列は `422` で拒否されます。ハンドラーが何もスケジュールしないシグナルの配信ターンや、開いている待機がすべてまだ保留中のターンなど、記録する新しい内容がないタスクは、`fail` と `failure.type: "WorkflowTaskWaitingForHistory"` で終了します。
+
+```json
+{
+  "lease_owner": "py-worker-1",
+  "workflow_task_attempt": 1,
+  "registration_token": "<registration-token>",
+  "failure": {
+    "message": "No new commands",
+    "type": "WorkflowTaskWaitingForHistory"
+  }
+}
+```
+
+Native Server は `outcome: "waiting_for_history"` で応答し、タスクが運んだ配信（シグナル配信ターンでは `SignalApplied`）を記録し、タスクを再試行しません。実行は次の永続的な起床を待ちます。それ以外の失敗タイプでは、次の `workflow_task_attempt` でワークフロータスクが再試行されます。
+
 エンドポイントと本文:
 
 - `POST /api/worker/workflow-tasks/{task_id}/complete`: `lease_owner`、`workflow_task_attempt`、空でない `commands` 配列が必要。構造は[コマンド型](#command-types)を参照。
@@ -280,6 +296,8 @@ Native Server 3.50.0 以降、すべてのワーカーは既定でこれを送�
 | `complete_workflow` | — | 実行を完了にする（任意の `result`） |
 | `fail_workflow` | `message` | 実行を失敗にする |
 | `continue_as_new` | — | 実行を閉じ新しい実行を開始する（任意の `arguments`、`workflow_type`） |
+
+対象シグナルは成功[終了](../features/signals.md#acceptance-and-closure)前に配信ターンを得ます。実行に受理されたシグナルがまだ配信ターンを得ていない時点で完了が終端コマンドを含む場合、Native Server は終了を延期します。たとえば Worker の最初のタスクより前に受信したシグナルは、そのタスクの履歴に `SignalApplied` のない `SignalReceived` としてすでに含まれています。完了の受領応答は `outcome: "completed"` と `recorded: true` のままですが、`run_status` は開いたまま（たとえば `"waiting"`）で、`created_task_ids` はシグナルを配信する新しいワークフロータスクを示し、そのタスクには `resume_source_kind: "workflow_signal"` と `workflow_signal_id` が設定されます。終端コマンドは履歴に記録されません。Worker はシグナルが配信されたそのタスクで改めて判断し、終端コマンドがまだ該当すれば再送します。実行が閉じたかどうかは `outcome` ではなく `run_status` で判断してください。
 
 ワークフロータスクのリース中にキャンセルや終了が実行を閉じると、`history`、`heartbeat`、`complete`、`fail` は Worker プロトコルエンベロープを保ちながら `reason: "run_closed"` で拒否します。レスポンスには `can_continue: false`、`cancel_requested: true`、`run_cancelled` や `run_terminated` など具体的な `stop_reason` も含み、汎用リースエラーとキャンセル観測を区別できます。同じレスポンスは永続実行レコードの `run_closed_reason` と `run_closed_at` を含み、リース中タスクを停止した正確な終了状態をログに残せます。
 
@@ -391,6 +409,21 @@ Native Server 3.50.0 以降、すべてのワーカーは既定でこれを送�
 | `heartbeat` | リースを延長し任意の進捗を報告 |
 
 ハートビート応答は `can_continue` と `cancel_requested` を含み、長時間のアクティビティがキャンセル要求に対応できます。実行単位のキャンセル・終了コマンドがリース中アクティビティを停止すると、ハートビート、完了、失敗のレスポンスは `run_closed_reason` と `run_closed_at` も含みます。
+
+`POST /api/worker/activity-tasks/{task_id}/heartbeat` は、アクティビティのポーリング応答から得た試行フェンス `lease_owner` と `activity_attempt_id` を送り、登録が `registration_token` を返した場合はそれも送ります。[進捗スナップショット](../features/heartbeats.md#progress-snapshots)のフィールド（`message`、`current`、`total`、`unit`、`details`）は本文の最上位に置きます。
+
+```json
+{
+  "lease_owner": "worker-1",
+  "activity_attempt_id": "01J...",
+  "registration_token": "<registration-token>",
+  "message": "chunk 2",
+  "current": 2,
+  "total": 5
+}
+```
+
+Native Server 3.69.0 は、`worker_id` フィールドや入れ子の `progress` オブジェクトを `422` と `reason: "unsupported_request_field"` で拒否します。
 
 ## ペイロードコーデック {#payload-codecs}
 
