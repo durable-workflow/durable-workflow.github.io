@@ -423,7 +423,7 @@ Worker 通过 Laravel 的 PSR logger 输出生命周期、重试、处理器失�
 
 ## 其他语言的 Worker {#other-languages}
 
-工作流族在 Server 上运行后，Go、Python 或 Rust Worker 可以与你的 Laravel Worker 处理相同的命名空间、任务队列和类型键。活动输入和输出应保持语言中立：数组、对象、字符串、数字、布尔值和 null。Laravel for Go 和 Laravel for Rust 应用有各自的集成：参见 [Laravel Go 集成](/docs/polyglot/go/#laravel-go)和[从 Laravel workflows 迁移（Rust）](/docs/polyglot/rust-coming-from-laravel-workflows/)。
+工作流族在 Server 上运行后，Go、Python、Rust 或 TypeScript Worker 可以与你的 Laravel Worker 处理相同的命名空间、任务队列和类型键。活动输入和输出应保持语言中立：数组、对象、字符串、数字、布尔值和 null。Laravel for Go 和 Laravel for Rust 应用有各自的集成：参见 [Laravel Go 集成](/docs/polyglot/go/#laravel-go)和[从 Laravel workflows 迁移（Rust）](/docs/polyglot/rust-coming-from-laravel-workflows/)。
 
 ## 相关指南 {#related-guides}
 

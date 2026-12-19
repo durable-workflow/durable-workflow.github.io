@@ -144,7 +144,8 @@ constructing stored envelopes themselves.
 
 In service mode, PHP, Python and Rust SDK clients and workers automatically
 upload and fetch runtime payloads when the Server advertises an available
-transport. Do not submit a provider `external_storage` envelope to Server or
+transport. TypeScript SDK clients and workers fetch them automatically and
+upload only when `externalPayloads` offloading is turned on. Do not submit a provider `external_storage` envelope to Server or
 delete Server-managed objects through a direct provider helper. See the
 [runtime upload and fetch contract](../polyglot/server-api-reference.md#runtime-external-payload-transport)
 and the [Python helper boundary](../polyglot/python.md#external-payload-storage).

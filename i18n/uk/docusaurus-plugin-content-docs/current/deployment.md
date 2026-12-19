@@ -506,7 +506,7 @@ proxy_read_timeout 8s;
 | --- | --- |
 | Репліки Server | Чотири сесії на кожну запущену репліку, стару й нову, під час найбільшого запланованого перекриття. |
 | Інструменти схеми й експлуатації | `schema-bootstrap`, `schema-upgrade`, перехоплення, резервне копіювання, моніторинг та інтерактивні SQL-клієнти, які можуть перетинатися з розгортанням. Навмисно паралельні команди рахуйте окремо. |
-| SDK-клієнти й worker | Зазвичай жодних прямих сесій із базою Server, бо SDK для Go, PHP, Python і Rust у режимі сервісу використовують HTTP. Додавайте з’єднання, лише якщо ваш код activity чи інший код застосунку справді підключається до цієї бази. |
+| SDK-клієнти й worker | Зазвичай жодних прямих сесій із базою Server, бо SDK для Go, PHP, Python, Rust і TypeScript у режимі сервісу використовують HTTP. Додавайте з’єднання, лише якщо ваш код activity чи інший код застосунку справді підключається до цієї бази. |
 
 ### Консервативний приклад поступового оновлення {#a-conservative-rolling-upgrade-example}
 
@@ -569,7 +569,7 @@ Chart 1.2.0 змінює типовий образ на Server 3.4.0 без зм
 
 ## Запуск SDK workers у Kubernetes {#sdk-workers-on-kubernetes}
 
-Розгортайте worker вашого застосунку окремо від Server. Зберіть образ із вашими зареєстрованими обробниками Go, PHP, Python або Rust і зафіксованими залежностями SDK. Використовуйте entrypoint у формі exec, щоб процес worker отримував `SIGTERM`. Замініть образ нижче на незмінний digest цієї збірки.
+Розгортайте worker вашого застосунку окремо від Server. Зберіть образ із вашими зареєстрованими обробниками Go, PHP, Python, Rust або TypeScript і зафіксованими залежностями SDK. Використовуйте entrypoint у формі exec, щоб процес worker отримував `SIGTERM`. Замініть образ нижче на незмінний digest цієї збірки.
 
 Для worker у тому самому кластері використовуйте фактичні назву, namespace і порт Service сервера. Випуск Helm із команди встановлення вище, `durable-workflow` у namespace `durable-workflow`, обслуговує `http://durable-workflow-server.durable-workflow.svc.cluster.local:8080`; інша назва випуску змінює назву Service. Worker поза кластером потребують доступного HTTPS URL ingress або балансувальника зі звичайною перевіркою сертифікатів. Узгоджуйте бюджети довгого опитування й транспорту з [настановами щодо таймаутів](#worker-long-poll-timeout-budgets).
 
@@ -663,6 +663,7 @@ or (vector(0) and on() up{job="durable-workflow-server"} == 1)
 | PHP | Використовуйте керований цикл `Worker::run()` зі встановленим `pcntl`. Його signal handler запитує завершення, після чого активне синхронне завдання доходить до межі перед керованим очищенням і зняттям реєстрації. Власний цикл навколо `tick()` не надає цього lifecycle. Див. [коректне завершення PHP](https://php.durable-workflow.com/operate/graceful-shutdown/). |
 | Python | Під’єднайте `SIGTERM` до шляху завершення того самого Worker та дочекайтеся і `Worker.stop()`, і його run task. Явно задайте `shutdown_timeout`. Прийняті завдання поділяють цей deadline спорожнення. Скасування await не може примусово зупинити активний синхронний потік, а непідтверджена зупинка залишається помилкою. Використовуйте [приклад окремих процесів і signal wiring](https://python.durable-workflow.com/guides/separate-workers/) та [контракт lifecycle](https://python.durable-workflow.com/reference/worker/). |
 | Rust | Передайте до `Worker::run_until(...)` future, який завершується за Unix `SIGTERM`, і дочекайтеся результату. Future лише для Ctrl-C не обробляє signal завершення Pod. Асинхронні обробники мають віддавати керування, а блокувальну роботу потрібно обмежувати окремо. Див. [Worker::run_until](https://rust.durable-workflow.com/durable_workflow/struct.Worker.html#method.run_until). |
+| TypeScript | Передайте до `worker.run({ signal })` `AbortSignal`, який переривається за `SIGTERM`, і дочекайтеся завершення. Worker припиняє опитування, дає activity, що виконуються, `activityShutdownGraceMs` (типово 10 секунд), перш ніж їхній `ctx.signal` перерветься з `worker_shutdown`, і скасовує реєстрацію. Див. [worker TypeScript SDK](/docs/polyglot/typescript/#worker). |
 
 Виділіть у `terminationGracePeriodSeconds` достатньо часу для poll, завершення прийнятих завдань і очищення HTTP/session/реєстрації у встановленому SDK. Приклад із 75 секундами потрібно звірити з фактичними межами вашого застосунку. Kubernetes зараховує будь-який hook `preStop` у той самий пільговий період і примусово зупиняє процеси, що залишилися після його спливу. Hook лише зі sleep не просить SDK спорожнити роботу й не подовжує його deadline. Див. [процес завершення Pod у Kubernetes](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination-flow).
 

@@ -93,7 +93,7 @@ une opération et l'appeler depuis du code de workflow Go, PHP, Python ou Rust.
 ### Un worker d'activité qui appelle votre service HTTP {#activity-worker-that-calls-your-http-service}
 
 Pour conserver le travail comme étape d'activité du workflow, exécutez un
-worker d'activité ordinaire avec le SDK Go, PHP, Python ou Rust. Enregistrez
+worker d'activité ordinaire avec le SDK Go, PHP, Python, Rust ou TypeScript. Enregistrez
 une activité dont le code appelle votre service HTTP, et exécutez le worker
 sur la file de tâches où le workflow planifie l'activité. Le worker interroge
 le Server comme n'importe quel autre worker, la politique de nouvelle tentative

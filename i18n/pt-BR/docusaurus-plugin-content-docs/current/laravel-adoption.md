@@ -531,8 +531,8 @@ etapa, nunca o mecanismo de transição.
 
 ## Workers em outras linguagens {#other-languages}
 
-Depois que uma família de workflows executar no Server, workers em Go, Python
-ou Rust podem atender ao mesmo namespace, à mesma fila de tarefas e às mesmas
+Depois que uma família de workflows executar no Server, workers em Go, Python,
+Rust ou TypeScript podem atender ao mesmo namespace, à mesma fila de tarefas e às mesmas
 chaves de tipo que seus workers Laravel. Mantenha entradas e saídas de
 atividade independentes de linguagem: arrays, objetos, strings, números,
 booleanos e nulos. Aplicações Laravel para Go e Laravel para Rust têm

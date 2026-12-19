@@ -1,7 +1,7 @@
 ---
 sidebar_position: 26
 title: Portable Worker Affinity
-description: Service-mode worker-affinity support and limitations for PHP, Python, and Rust SDKs.
+description: Service-mode worker-affinity support and limitations for the Go, PHP, Python, Rust, and TypeScript SDKs.
 tags:
   - workers
   - activities
@@ -28,6 +28,7 @@ manifest marks the same feature as supported.
 | PHP | Supported | Supported | Supported |
 | Python | Supported since 2.2.0 | Supported since 2.3.0 | Supported since 2.5.0 with `sticky_cache_capacity` above zero |
 | Rust | Supported since 3.1.0 with `Worker::local_activities(true)` | Supported since 3.2.0 with `Worker::worker_sessions(true)` | Supported since 3.4.0 with `Worker::sticky_cache(...)` |
+| TypeScript | Supported, outside cancellation scopes and combinators | Declared unsupported | Declared unsupported; warm runs stay in a process-local cache and every task carries the full history |
 
 Workers advertise only the capabilities implemented and enabled for their
 profile. Go and Rust local activities, Go and Rust sessions, and Go, Python and Rust sticky execution

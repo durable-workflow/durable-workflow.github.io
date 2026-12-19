@@ -25,7 +25,7 @@ Der Agentenvertrag umfasst den vollständigen Zyklus **Ermitteln -> Ändern -> A
 | Phase | Öffentliche maschinenlesbare Schnittstelle | Entscheidung oder Nachweis des Agenten |
 | --- | --- | --- |
 | **Ermitteln** | `GET /api/cluster/info`; [Fähigkeitsübersicht für 2.0](/docs/capabilities/); [Katalog der Protokollspezifikationen](/docs/platform-protocol-specs/); `dw schema:list --output=json`; versionsgebundene Dateien `llms-2.0.txt` und `llms-full-2.0.txt` | Die 2.0-Dokumentationslinie auswählen, das genaue Tupel aus Artefakten, Protokoll, Codec und Fähigkeiten prüfen und vor dem Handeln die unterstützten Workflow-, Worker-, Namespace-, Warteschlangen- und Schemaschnittstellen ermitteln. |
-| **Ändern** | Serverrouten für Start, Signal und Update; Go-, PHP-, Python- und Rust-SDK-Clients; JSON-Befehle `dw workflow:start`, `workflow:signal` und `workflow:update` | Eine begrenzte Code- oder Betriebsänderung mit stabilem Typ, Workflow-/Ausführungsidentität, Namespace, Aufgabenwarteschlange, Eingabehülle und bewusster Idempotenzentscheidung vornehmen. |
+| **Ändern** | Serverrouten für Start, Signal und Update; Go-, PHP-, Python-, Rust- und TypeScript-SDK-Clients; JSON-Befehle `dw workflow:start`, `workflow:signal` und `workflow:update` | Eine begrenzte Code- oder Betriebsänderung mit stabilem Typ, Workflow-/Ausführungsidentität, Namespace, Aufgabenwarteschlange, Eingabehülle und bewusster Idempotenzentscheidung vornehmen. |
 | **Ausführen** | Endpunkte für Workflow-Beschreibung, Ergebnis und Verlauf; SDK-Handles; CLI-JSON `workflow:describe`, `workflow:show-run` und `workflow:history` | Einen benannten Status und ein typisiertes Ergebnis der ausgewählten Ausführung beobachten, statt Erfolg aus Prozessende oder Logtext abzuleiten. |
 | **Diagnostizieren** | `dw doctor`, `server:info`, `debug workflow`, JSON zu Aufgabenwarteschlangen und Workern; typisierte Replay-/Verlaufsfehler; `/api/cluster/info`; Waterline-Export der ausgewählten Ausführung | Code-/Replay-Fehler anhand benannter Felder von fehlenden oder inkompatiblen Workern, Warteschlangenzulassung, Timeout, Authentifizierung, Codec oder Laufzeitzustand unterscheiden. |
 | **Reparieren** | Server-/CLI-Operationen für Reparatur, Redrive, Abbruch, Terminierung, Archivierung, Stilllegen/Wiederaufnehmen von Aufgabenwarteschlangen, Build-IDs und Kompatibilitätsrouting | Nur eine erlaubte, gezielte Mutation anwenden. Danach Ermittlung und Ausführung erneut aufrufen und Status, Verlauf, Worker-/Warteschlangenzustand, Kompatibilitätsmetadaten sowie das Verschwinden oder den erwarteten Übergang des diagnostizierten Fehlers prüfen. |
@@ -34,7 +34,7 @@ Der ausführliche [Vertrag für Agentenwerkzeuge](/docs/agent-tooling-contract/)
 
 ## Offizielle SDKs und Anwendungsgrenze {#first-party-sdks-and-application-boundary}
 
-Go, PHP, Python und Rust sind offizielle eigenständige SDKs der stabilen 2.0-Versionslinie.
+Go, PHP, Python, Rust und TypeScript sind offizielle eigenständige SDKs der stabilen 2.0-Versionslinie.
 
 - Go ermöglicht deterministische Workflows und Aktivitäten mit typisierten
   Signalen, Abfragen und Updates über dasselbe Protokoll. Den aktuellen
@@ -42,12 +42,13 @@ Go, PHP, Python und Rust sind offizielle eigenständige SDKs der stabilen 2.0-Ve
 - Frameworkneutrale PHP-Anwendungen und entfernte Worker verwenden [`durable-workflow/sdk`](/docs/polyglot/php/), Laravel-Anwendungen dessen Laravel-Bridge. Anwendungen auf der eingefrorenen eingebetteten Bibliothek (`durable-workflow/workflow`) können der Anleitung [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/) folgen.
 - Python ermöglicht deterministische Workflows und Aktivitäten sowie Betriebs-/Control-Plane-Operationen für Workflows, Zeitpläne, Namespaces, Worker, Warteschlangen, Verlauf und Reparatur.
 - Rust ermöglicht deterministische Workflows, Aktivitäten und Worker-Dienste. Auf dem aktuellen Mindeststand unterstützt es dauerhafte Timer, untergeordnete Workflows, Aktivitätswiederholungen und -timeouts, Signale, per Replay ausgeführte Abfragen, Abbruch/Terminierung und typisierte Ergebnisse. Es ist mehr als ein Protokolladapter.
+- TypeScript schreibt Workflows als wiedergegebene `async`-Funktionen, mit Aktivitäten, Signalen, Abfragen, Updates, untergeordneten Workflows, dauerhaften Timern, Abbruchbereichen und einem Control-Plane-Client, der auch auf Edge-Laufzeiten läuft. Den aktuellen Umfang beschreibt der [TypeScript-SDK-Leitfaden](/docs/polyglot/typescript/).
 
-Die vier SDKs verwenden dasselbe dauerhafte Ausführungsmodell und öffentliche Protokoll. Sprachübergreifende untergeordnete Workflows und Aktivitäten verwenden registrierte Typnamen als Zeichenketten und die gemeinsame Avro-Hülle. Die offiziellen Avro-Sprachpakete erhalten dabei die festgelegte typisierte Value-Semantik. Die [Fähigkeitsübersicht für 2.0](/docs/capabilities/) nennt genaue Mindeststände und bewusste Lücken wie die fehlende Zeitplanverwaltungs-API in Rust und die fehlende Namespace-Verwaltung in Go und Rust.
+Die fünf SDKs verwenden dasselbe dauerhafte Ausführungsmodell und öffentliche Protokoll. Sprachübergreifende untergeordnete Workflows und Aktivitäten verwenden registrierte Typnamen als Zeichenketten und die gemeinsame Avro-Hülle. Die offiziellen Avro-Sprachpakete erhalten dabei die festgelegte typisierte Value-Semantik. Die [Fähigkeitsübersicht für 2.0](/docs/capabilities/) nennt genaue Mindeststände und bewusste Lücken wie die fehlende Zeitplanverwaltungs-API in Rust und die fehlende Namespace-Verwaltung in Go, Rust und TypeScript.
 
 ## Braucht ein Python- oder Rust-Team Laravel? {#does-a-python-or-rust-team-need-laravel}
 
-Nein. Der eigenständige Server läuft als nativer Rust-Prozess und wird als Infrastruktur bereitgestellt. Anwendungsteams, die nur Go, Python oder Rust verwenden, betreiben native SDK-Worker gegen sein versioniertes HTTP+JSON-Protokoll. Ihr Anwendungscode bettet Laravel nicht ein und wird dadurch nicht zu einer Laravel-Anwendung.
+Nein. Der eigenständige Server läuft als nativer Rust-Prozess und wird als Infrastruktur bereitgestellt. Anwendungsteams, die nur Go, Python, Rust oder TypeScript verwenden, betreiben native SDK-Worker gegen sein versioniertes HTTP+JSON-Protokoll. Ihr Anwendungscode bettet Laravel nicht ein und wird dadurch nicht zu einer Laravel-Anwendung.
 
 Hosten Sie den veröffentlichten Server selbst und verbinden Sie native SDK-Worker. Siehe
 [Eigenständiger Server](/docs/polyglot/server/).
@@ -69,7 +70,7 @@ Der Vergleich betrifft Eignung und Reifegrad. Beide Produkte können Replay-basi
 Ziehen Sie Durable Workflow 2.0 zur Bewertung heran, wenn:
 
 - autonome oder menschliche Operatoren strukturierte Ermittlung, typisierte Diagnose, sichere Mutationen und Überprüfung nach Änderungen benötigen;
-- Workflow-/Anwendungscode in Go, PHP, Python und Rust ein dauerhaftes Ausführungsmodell und einen Codec-Vertrag teilen soll;
+- Workflow-/Anwendungscode in Go, PHP, Python, Rust und TypeScript ein dauerhaftes Ausführungsmodell und einen Codec-Vertrag teilen soll;
 - das Team die benötigten Mindeststände anhand veröffentlichter Laufzeitmanifeste überprüfen kann.
 
 Wählen Sie es vorerst nicht, wenn:

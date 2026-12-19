@@ -355,6 +355,7 @@ task чекає, і це видно, доки poll не виконає worker, �
 | PHP | 3.57.0 | `new Client(..., avroJson: true)`. `Worker` використовує налаштування свого клієнта. Laravel bridge читає `DURABLE_WORKFLOW_AVRO_JSON`, а Symfony bundle читає `durable_workflow.avro_json`. |
 | Python | 2.49.0 | `Client(..., avro_json=True)`. `Worker` використовує налаштування свого клієнта. |
 | Rust | 5.16.0 | `Client::builder(url).avro_json(true)`. `Worker` використовує налаштування свого клієнта. |
+| TypeScript | 0.1.1 | `avroJson: true` у параметрах `Client` або `Worker` |
 
 Опція вперше з’явилася в Go v1.1.0, PHP 3.55.0, Python 2.47.0 і Rust 5.15.0.
 PHP 3.55.0 і Python 2.47.0 сортують maps у відповідях workflow task, які

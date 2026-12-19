@@ -52,19 +52,19 @@ Laravel реєструє підписані маршрути `GET /storage/{path
 
 ## Це лише для команд PHP? {#is-this-only-for-php-teams}
 
-Ні. [Go](./go.md), PHP, Python і Rust мають офіційні SDK. Команда
-застосунку лише на Go, Python чи Rust може розгорнути опублікований Server як інфраструктуру, писати
+Ні. [Go](./go.md), PHP, Python, Rust і [TypeScript](./typescript.md) мають офіційні SDK. Команда
+застосунку лише на Go, Python, Rust чи TypeScript може розгорнути опублікований Server як інфраструктуру, писати
 workflow й activity своїм SDK та спілкуватися публічним протоколом.
 Її застосунок не вбудовує Laravel і не стає застосунком Laravel.
 
 Оператори розгортають опублікований образ Server і його базу. Команди
-застосунків запускають worker Go, PHP, Python чи Rust проти цього endpoint.
+застосунків запускають worker Go, PHP, Python, Rust чи TypeScript проти цього endpoint.
 Server володіє станом оркестрації та публічною межею control-plane/worker.
 Laravel-застосунки використовують міст Laravel із PHP SDK; більше ніде
 встановлювати Laravel не потрібно.
 
 Використовуйте самостійний Server, якщо потрібні:
-- **Міжмовні workflow:** worker workflow й activity Go, PHP, Python і Rust зі спільним runtime
+- **Міжмовні workflow:** worker workflow й activity Go, PHP, Python, Rust і TypeScript зі спільним runtime
 - **Оркестрація мікросервісів:** сервіси різними мовами
 - **Централізований runtime workflow:** кілька застосунків на одному рушії
 - **Середовища без Laravel:** Durable Workflow поза Laravel

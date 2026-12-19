@@ -60,7 +60,7 @@ Go SDK が現在対応している内容だけを扱います。
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | リプレイに安全でないワークフローコードを検出する `workflowcheck` vet アナライザー。 |
 | `go.durable-workflow.com/sdk/integrations/laravel` | `v0.13.0` | [Laravel Go との統合](#laravel-go)。 |
 
-ペイロードは共通の Avro `Value` 形式を使うため、Go の Worker は PHP、Python、Rust の Worker と
+ペイロードは共通の Avro `Value` 形式を使うため、Go の Worker は PHP、Python、Rust、TypeScript の Worker と
 入力や結果をやり取りできます。構造体は `json` 構造体タグをキーとするマップとしてエンコードされ、
 フィールドの規則は `encoding/json` と同じです。`avro.Marshal`、`avro.Unmarshal`、`avro.ValueOf` も
 同じ対応付けを公開します。

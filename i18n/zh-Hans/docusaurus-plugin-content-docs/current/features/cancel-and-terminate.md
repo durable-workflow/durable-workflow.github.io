@@ -14,7 +14,7 @@ sidebar_position: 16
 
 取消和终止是关闭运行中工作流的正式持久命令。二者都记录在命令历史中，产生类型化历史事件，并在 Waterline 展示。
 
-当前嵌入式 API 中，两个命令都立即关闭运行。**取消**记录 `cancelled` 结果，**终止**记录 `terminated` 结果。两者都不会在已关闭工作流内调度清理。嵌入式 Laravel 另提供 `requestCancellation()`，用于有时限的协作清理。Server 和 PHP、Python、Rust SDK 支持此独立协作请求，但 Worker 必须显式启用该能力。能力、截止时间、清理和恢复契约见[协作取消](/docs/polyglot/cancellation)。
+当前嵌入式 API 中，两个命令都立即关闭运行。**取消**记录 `cancelled` 结果，**终止**记录 `terminated` 结果。两者都不会在已关闭工作流内调度清理。嵌入式 Laravel 另提供 `requestCancellation()`，用于有时限的协作清理。Server 和 PHP、Python、Rust、TypeScript SDK 支持此独立协作请求，但 Worker 必须启用该能力。能力、截止时间、清理和恢复契约见[协作取消](/docs/polyglot/cancellation)。
 
 ## 取消 {#cancel}
 

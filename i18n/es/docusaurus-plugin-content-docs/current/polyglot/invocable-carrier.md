@@ -96,7 +96,7 @@ Rust.
 ### Un worker de actividades que llama a tu servicio HTTP {#activity-worker-that-calls-your-http-service}
 
 Para mantener el trabajo como un paso de actividad en el workflow, ejecuta un
-worker de actividades normal con el SDK de Go, PHP, Python o Rust. Registra una
+worker de actividades normal con el SDK de Go, PHP, Python, Rust o TypeScript. Registra una
 actividad cuyo código llame a tu servicio HTTP y ejecuta el worker en la cola de
 tareas en la que el workflow planifica la actividad. El worker hace sondeo al
 Server como cualquier otro worker, se aplican la política de reintentos y los

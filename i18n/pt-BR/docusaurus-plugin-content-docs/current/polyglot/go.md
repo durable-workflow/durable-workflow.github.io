@@ -65,7 +65,7 @@ separados têm versões próprias:
 | `go.durable-workflow.com/sdk/integrations/laravel` | `v0.13.0` | A [integração com Laravel Go](#laravel-go). |
 
 Os payloads usam o formato Avro `Value` compartilhado, então um worker Go troca
-entradas e resultados com workers PHP, Python e Rust. Structs são codificadas
+entradas e resultados com workers PHP, Python, Rust e TypeScript. Structs são codificadas
 como mapas cujas chaves vêm das tags `json` da struct, com as mesmas regras de
 campos de `encoding/json`. `avro.Marshal`, `avro.Unmarshal` e `avro.ValueOf`
 expõem o mesmo mapeamento.

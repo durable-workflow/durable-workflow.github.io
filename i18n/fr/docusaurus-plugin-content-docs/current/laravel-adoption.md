@@ -544,7 +544,7 @@ bascule.
 ## Workers dans d'autres langages {#other-languages}
 
 Une fois qu'une famille de workflows s'exécute sur le Server, des workers Go,
-Python ou Rust peuvent servir les mêmes espace de noms, file de tâches et clés
+Python, Rust ou TypeScript peuvent servir les mêmes espace de noms, file de tâches et clés
 de type que vos workers Laravel. Gardez les entrées et sorties d'activité
 indépendantes du langage : tableaux, objets, chaînes, nombres, booléens et
 valeurs null. Les applications Laravel for Go et Laravel for Rust disposent de

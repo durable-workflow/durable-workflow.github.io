@@ -672,7 +672,7 @@ these clients:
 | --- | --- |
 | Server replicas | Four sessions per running replica, old and new, during the largest planned overlap. |
 | Schema and operational tools | `schema-bootstrap`, `schema-upgrade`, takeover, backups, monitoring and interactive SQL clients that can overlap the deployment. Count any deliberately concurrent commands separately. |
-| SDK clients and workers | Normally zero direct Server-database sessions because the Go, PHP, Python and Rust service-mode SDKs use HTTP. Add connections only if your activity code or other application code actually connects to that database. |
+| SDK clients and workers | Normally zero direct Server-database sessions because the Go, PHP, Python, Rust and TypeScript service-mode SDKs use HTTP. Add connections only if your activity code or other application code actually connects to that database. |
 
 ### A conservative rolling-upgrade example {#a-conservative-rolling-upgrade-example}
 
@@ -821,7 +821,7 @@ The published history includes an exception: chart 0.2.2 crossed a Server minor 
 
 ## Running SDK workers on Kubernetes {#sdk-workers-on-kubernetes}
 
-Deploy your application workers separately from the Server. Build an image containing your registered Go, PHP, Python or Rust handlers and its locked SDK dependencies. Use an exec-form entrypoint so the worker process receives `SIGTERM`. Replace the image below with that build's immutable digest.
+Deploy your application workers separately from the Server. Build an image containing your registered Go, PHP, Python, Rust or TypeScript handlers and its locked SDK dependencies. Use an exec-form entrypoint so the worker process receives `SIGTERM`. Replace the image below with that build's immutable digest.
 
 For workers in the same cluster, use the Server Service's actual name, namespace and port. The Helm release from the install command above, `durable-workflow` in the `durable-workflow` namespace, serves `http://durable-workflow-server.durable-workflow.svc.cluster.local:8080`; another release name changes the Service name. Workers outside the cluster need the reachable ingress or load balancer's HTTPS URL and normal certificate verification. Keep long-poll and transport budgets aligned with [the timeout guidance](#worker-long-poll-timeout-budgets).
 
@@ -915,6 +915,7 @@ This query uses one healthy scrape target for the namespace to turn an empty que
 | PHP | Use the managed `Worker::run()` loop with `pcntl` installed. Its signal handler requests shutdown, then the active synchronous task reaches a boundary before managed cleanup and deregistration. A custom loop around `tick()` does not supply that lifecycle. See [PHP graceful shutdown](https://php.durable-workflow.com/operate/graceful-shutdown/). |
 | Python | Wire `SIGTERM` to the same Worker's shutdown path and await both `Worker.stop()` and its run task. Set an explicit `shutdown_timeout`. Accepted work shares that drain deadline. A running synchronous thread cannot be forcibly stopped by cancelling its await, and an unconfirmed stop remains an error. Use the [separate-process example and signal wiring](https://python.durable-workflow.com/guides/separate-workers/) and [lifecycle contract](https://python.durable-workflow.com/reference/worker/). |
 | Rust | Pass a future that resolves on Unix `SIGTERM` to `Worker::run_until(...)` and await its result. A Ctrl-C-only future does not handle the Pod's termination signal. Keep asynchronous handlers yielding and bound blocking work separately. See [Worker::run_until](https://rust.durable-workflow.com/durable_workflow/struct.Worker.html#method.run_until). |
+| TypeScript | Pass an `AbortSignal` that aborts on `SIGTERM` to `worker.run({ signal })` and await it. The worker stops polling, gives running activities `activityShutdownGraceMs` (10 seconds by default) before their `ctx.signal` aborts with `worker_shutdown`, and deregisters. See [TypeScript SDK worker](/docs/polyglot/typescript/#worker). |
 
 Give `terminationGracePeriodSeconds` enough time for the installed SDK's poll, accepted-task shutdown and HTTP/session/deregistration cleanup. The example's 75 seconds must be checked against your application's actual bounds. Kubernetes counts any `preStop` hook within that same grace period and force-stops remaining processes after expiry. A sleep hook alone neither asks the SDK to drain nor extends its deadline. See the [Kubernetes Pod termination flow](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination-flow).
 

@@ -562,9 +562,10 @@ clé survive à une perte de réponse :
 | PHP SDK 3.17.0+ | L’argument `requestId` de `Client::signalWorkflow()`, `updateWorkflow()` et `updateWorkflowReceipt()`, ou des méthodes `signal()` et `update()` du handle. Sinon, une clé `sdk-php-signal-…` ou `sdk-php-update-…` par appel. | `SignalFailed` ou `UpdateFailed` : `isRequestIdConflict()` avec `conflict()` et `retainedCommandId()` ; `isRequestIdAmbiguous()` à partir de PHP SDK 3.21.0 |
 | Python SDK 2.19.1+ | `request_id=` sur `Client.signal_workflow()`, `update_workflow()`, `handle.signal()` et `handle.update()`. Sinon, une clé `sdk-python-signal-…` ou `sdk-python-update-…` par appel. | `SignalFailed` ou `UpdateFailed` avec `reason` valant `request_id_conflict` ou `request_id_ambiguous`, ainsi que `request_id` et `details` |
 | Rust SDK 4.20.0+ | `Client::signal_workflow_with_request_id()`, `update_workflow()`, `update_workflow_receipt()` et les méthodes `WorkflowHandle` correspondantes. `Client::generate_signal_request_id()` et `generate_update_request_id()` renvoient une clé à l’avance. | `Error::request_id_conflict()` et `Error::request_id_ambiguous()` |
+| SDK TypeScript 0.1.1+ | `requestId` dans les options de `handle.update()` et `client.signalWithStart()`. Sinon, une clé `sdk-typescript-…` par appel. `handle.signal()` n’en envoie aucune. | `ServerError` avec `reason` `request_id_conflict` ou `request_id_ambiguous` |
 | CLI 2.11.0+ | `--request-id` sur `workflow:signal` et `workflow:update`. Sinon, une clé `cli-signal-…` ou `cli-update-…` par invocation. | Code de sortie `9` pour `request_id_conflict` et `10` pour `request_id_ambiguous` |
 
-Go, PHP, Rust et la CLI envoient chaque signal ou mise à jour une seule fois et ne
+Go, PHP, Rust, TypeScript et la CLI envoient chaque signal ou mise à jour une seule fois et ne
 le renvoient jamais d’eux-mêmes. La politique de nouvelles tentatives de transport
 de Python renvoie la même clé. Une clé générée n’existe que pour cet appel :
 enregistrez donc votre propre clé lorsqu’une nouvelle tentative doit survivre au
@@ -794,6 +795,7 @@ Server gère la rétention. Aucune route de suppression cliente n’existe. L’
 | SDK PHP | Téléversement/récupération automatiques découverts avec références opaques. | Server. |
 | SDK Python | Téléversement/récupération automatiques découverts avec références opaques. | Server. |
 | SDK Rust | Téléversement/récupération automatiques découverts avec références opaques. | Server. |
+| SDK TypeScript | Récupération automatique au runtime avec références vérifiées ; téléversement quand le déchargement `externalPayloads` est activé. | Server. |
 | HTTP direct | Téléversement/récupération explicites et référence renvoyée dans un champ de charge pris en charge. | Server. |
 
 Tous les SDK exigent un transport du runtime compatible et disponible. Les utilitaires fournisseur servent aux intégrations de stockage embarquées ou directes appartenant à l’application.

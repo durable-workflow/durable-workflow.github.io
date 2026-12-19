@@ -534,8 +534,8 @@ es el último paso, nunca el mecanismo de transición.
 
 ## Workers en otros lenguajes {#other-languages}
 
-Cuando una familia de workflows se ejecuta en Server, los workers Go, Python o
-Rust pueden atender el mismo namespace, la misma cola de tareas y las mismas
+Cuando una familia de workflows se ejecuta en Server, los workers Go, Python, Rust o
+TypeScript pueden atender el mismo namespace, la misma cola de tareas y las mismas
 claves de tipo que tus workers Laravel. Mantén las entradas y salidas de las
 actividades independientes del lenguaje: arrays, objetos, cadenas, números,
 booleanos y nulos. Las aplicaciones Laravel para Go y Laravel para Rust tienen

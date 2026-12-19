@@ -17,7 +17,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 # Вступ {#introduction}
 
 Durable Workflow 2.0 зберігає стан та історію workflow поза короткочасними
-процесами застосунку. Завдяки цьому worker на Go, PHP, Python або Rust може
+процесами застосунку. Завдяки цьому worker на Go, PHP, Python, Rust або TypeScript може
 безпечно продовжити роботу після перезапуску. Якщо ви тут уперше, почніть із
 [швидкого старту Durable Workflow 2.0](/docs/quickstart/). Він допоможе довести
 один workflow до стану `completed`, перш ніж ви перейдете до докладного
@@ -54,6 +54,9 @@ Durable Workflow 2.0 зберігає стан та історію workflow по
   маніфесті стабільних випусків, що й у швидкому старті для Server.
 - **[Rust SDK](/docs/polyglot/rust/):** створюйте детерміновані workflow
   та activity й запускайте нативні сервіси worker.
+- **[TypeScript SDK](/docs/polyglot/typescript/):** пишіть workflow як
+  `async`-функції, що відтворюються з історії, і запускайте worker на Node.js,
+  Bun або Deno. Клієнт також працює в Cloudflare Workers і в браузерах.
 
 Усі офіційні SDK реалізують ту саму публічну сервісну межу.
 Посібник [можливості клієнтів і worker](/docs/polyglot/cli-python-parity/)
@@ -63,8 +66,8 @@ Durable Workflow 2.0 зберігає стан та історію workflow по
 ## Ваш перший завершений workflow {#your-first-completed-workflow}
 
 [Швидкий старт](/docs/quickstart/) одразу визначає мету, вибір середовища
-виконання, передумови, потрібний час та очікуваний результат. Go, PHP, Python і
-Rust доступні на рівних умовах, а кожен приклад показує один робочий шлях
+виконання, передумови, потрібний час та очікуваний результат. Go, PHP, Python,
+Rust і TypeScript доступні на рівних умовах, а кожен приклад показує один робочий шлях
 для обраної мови. Для вправи з опублікованими артефактами без вихідного коду
 використовуйте локальний Server.
 
@@ -76,7 +79,7 @@ Rust доступні на рівних умовах, а кожен прикла
   історії, зіставлення завдань, timer, розклади, namespace та протоколи з
   власного розгортання ваша команда.
 - **Worker застосунку** виконують код workflow та activity через
-  [Go](/docs/polyglot/go/), PHP, Python або Rust SDK. Їх можна розгортати разом із застосунком або як
+  [Go](/docs/polyglot/go/), PHP, Python, Rust або TypeScript SDK. Їх можна розгортати разом із застосунком або як
   незалежні сервіси та масштабувати окремо від середовища виконання.
 - **Клієнти й інструменти оператора** запускають, перевіряють та керують
   тим самим станом через клієнти SDK, CLI `dw`, HTTP API,
@@ -100,7 +103,8 @@ Worker відновлюють рішення workflow із збережених 
 
 - **Сервісний режим та кілька мов:** скористайтеся
   [швидким стартом](/docs/quickstart/) і посібником
-  [Go](/docs/polyglot/go/), PHP, Python або Rust SDK.
+  [Go](/docs/polyglot/go/), [PHP](/docs/polyglot/php/), [Python](/docs/polyglot/python/),
+  [Rust](/docs/polyglot/rust/) або [TypeScript](/docs/polyglot/typescript/) SDK.
 
 ## Контракт для роботи агентів {#agent-operable-by-contract}
 

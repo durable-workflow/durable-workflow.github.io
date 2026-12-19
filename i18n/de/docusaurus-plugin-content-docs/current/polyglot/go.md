@@ -66,7 +66,7 @@ Module haben eigene Versionen:
 | `go.durable-workflow.com/sdk/integrations/laravel` | `v0.13.0` | Die [Laravel-Go-Integration](#laravel-go). |
 
 Nutzlasten verwenden das gemeinsame Avro-Format `Value`, sodass ein Go-Worker
-Eingaben und Ergebnisse mit PHP-, Python- und Rust-Workern austauscht. Structs
+Eingaben und Ergebnisse mit PHP-, Python-, Rust- und TypeScript-Workern austauscht. Structs
 werden als Maps kodiert, deren Schlüssel aus ihren `json`-Struct-Tags stammen,
 mit denselben Feldregeln wie `encoding/json`. `avro.Marshal`, `avro.Unmarshal`
 und `avro.ValueOf` stellen dieselbe Zuordnung bereit.

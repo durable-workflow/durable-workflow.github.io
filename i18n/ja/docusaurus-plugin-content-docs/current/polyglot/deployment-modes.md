@@ -23,7 +23,7 @@ Laravel アプリケーションがランタイムを直接管理していた組
 
 | ランタイムの選択肢 | 永続状態を運用する担当 | チームが動かすもの | 最初に読むガイド |
 | --- | --- | --- | --- |
-| セルフホスト Server | チームが Server と永続ストレージのデプロイ、セキュリティ、スケーリング、バックアップ、アップグレードを担当します。 | Server、アプリケーションクライアント、Go、PHP、Python、Rust の Worker。必要に応じて、Server に組み込まれた Waterline UI を有効にします。 | [セルフホスト Server](/docs/polyglot/server/) |
+| セルフホスト Server | チームが Server と永続ストレージのデプロイ、セキュリティ、スケーリング、バックアップ、アップグレードを担当します。 | Server、アプリケーションクライアント、Go、PHP、Python、Rust、TypeScript の Worker。必要に応じて、Server に組み込まれた Waterline UI を有効にします。 | [セルフホスト Server](/docs/polyglot/server/) |
 
 どちらも同じクライアントと Worker のモデルを使います。違いはランタイムの運用と認証情報で、ワークフローの書き方は共通です。
 

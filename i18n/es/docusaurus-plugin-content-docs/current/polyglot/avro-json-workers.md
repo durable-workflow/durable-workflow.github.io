@@ -365,6 +365,7 @@ posteriores:
 | PHP | 3.57.0 | `new Client(..., avroJson: true)`. Un `Worker` usa la configuración de su cliente. El puente de Laravel lee `DURABLE_WORKFLOW_AVRO_JSON` y el bundle de Symfony lee `durable_workflow.avro_json`. |
 | Python | 2.49.0 | `Client(..., avro_json=True)`. Un `Worker` usa la configuración de su cliente. |
 | Rust | 5.16.0 | `Client::builder(url).avro_json(true)`. Un `Worker` usa la configuración de su cliente. |
+| TypeScript | 0.1.1 | `avroJson: true` en las opciones de un `Client` o un `Worker` |
 
 La opción llegó por primera vez en Go v1.1.0, PHP 3.55.0, Python 2.47.0 y Rust
 5.15.0. PHP 3.55.0 y Python 2.47.0 ordenan los mapas de las respuestas de

@@ -64,21 +64,21 @@ These controls reduce the identified storage-route exposure; they do not install
 
 ## Is this only for PHP teams?
 
-No. [Go](./go.md), PHP, Python, and Rust are first-party SDK surfaces. A Go-,
-Python- or Rust-only
+No. [Go](./go.md), PHP, Python, Rust, and [TypeScript](./typescript.md) are
+first-party SDK surfaces. A Go-, Python-, Rust- or TypeScript-only
 application team can deploy the published standalone server as infrastructure,
 write application workflows and activities with its native SDK, and communicate
 through the public protocol. Its application does not embed Laravel and does
 not become a Laravel application.
 
 Operators deploy the published server image and its database. Application
-teams run Go, PHP, Python, or Rust workers against that endpoint. The server
+teams run Go, PHP, Python, Rust, or TypeScript workers against that endpoint. The server
 owns orchestration state and the public control-plane/worker boundary.
 Laravel applications use the PHP SDK's Laravel bridge; no Laravel install is
 needed anywhere else.
 
 Use the standalone server when you need:
-- **Polyglot workflows** — Go, PHP, Python, and Rust workflow and activity workers sharing one durable runtime
+- **Polyglot workflows** — Go, PHP, Python, Rust, and TypeScript workflow and activity workers sharing one durable runtime
 - **Microservice orchestration** — orchestrate services written in different languages
 - **Centralized workflow runtime** — multiple applications sharing one workflow engine
 - **Non-Laravel environments** — use Durable Workflow outside Laravel

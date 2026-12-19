@@ -134,7 +134,7 @@ When the current run has closed, embedded signal-with-start starts a new run
 after it, and the closed run keeps its outcome. Service-mode clients use the
 Server's signal-with-start, which needs native Server 3.15.0 or later and
 refuses a closed run unless the caller asks for a new one. See [signal-with-start](/docs/polyglot/workflow-signals#signal-with-start)
-for the PHP, Python and Rust SDK calls.
+for the Go, PHP, Python, Rust and TypeScript SDK calls.
 
 ## Signal another workflow {#signal-another-workflow}
 
@@ -351,7 +351,7 @@ Service-mode clients send the key as the body `request_id`. Native Server
 3.9.2 and later apply the same rules and add a `request_id_ambiguous` refusal
 for some legacy keys. See
 [signal and update command keys](/docs/polyglot/server-api-reference#command-keys)
-for the HTTP contract and the Go, PHP, Python, Rust and CLI calls.
+for the HTTP contract and the Go, PHP, Python, Rust, TypeScript and CLI calls.
 
 A command key admits the signal once. It does not make the activities that the
 signal triggers run exactly once. See

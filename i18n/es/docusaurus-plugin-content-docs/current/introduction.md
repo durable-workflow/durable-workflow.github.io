@@ -18,7 +18,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 Durable Workflow 2.0 guarda el estado y el historial de los workflows fuera de
 los procesos de corta duración de la aplicación. Así, los workers de Go, PHP,
-Python y Rust pueden reanudar su trabajo con seguridad después de un reinicio. Empieza con la
+Python, Rust y TypeScript pueden reanudar su trabajo con seguridad después de un reinicio. Empieza con la
 [Guía de inicio rápido](/docs/quickstart/) para llevar un workflow a `completed` antes de
 consultar el [Índice de capacidades](/docs/capabilities/).
 
@@ -52,6 +52,9 @@ para conocer las responsabilidades de cada modelo.
   estables que la guía de inicio de Server.
 - **[SDK Rust](/docs/polyglot/rust/):** escribe workflows deterministas y
   actividades, y ejecuta servicios de workers nativos.
+- **[SDK TypeScript](/docs/polyglot/typescript/):** escribe workflows como
+  funciones `async` que se reproducen y ejecuta workers en Node.js, Bun o Deno.
+  El cliente también funciona en Cloudflare Workers y en navegadores.
 
 Todos los SDK oficiales implementan la misma interfaz pública. La guía de
 [Capacidades de clientes y workers](/docs/polyglot/cli-python-parity/) explica
@@ -60,7 +63,7 @@ qué funciones admiten y dónde difieren sus interfaces.
 ## Tu primer workflow completado {#your-first-completed-workflow}
 
 La [Guía de inicio rápido](/docs/quickstart/) indica el objetivo, la elección
-del entorno, los requisitos, el tiempo estimado y el resultado esperado. Puedes seguir una ruta de Go, PHP, Python o Rust. La ruta local usa artefactos
+del entorno, los requisitos, el tiempo estimado y el resultado esperado. Puedes seguir una ruta de Go, PHP, Python, Rust o TypeScript. La ruta local usa artefactos
 publicados sin descargar el código fuente.
 
 ## Cómo encajan las piezas del modo servicio {#how-service-mode-fits-together}
@@ -71,7 +74,7 @@ Un despliegue en modo servicio tiene tres partes:
   historial, la asignación de tareas, los temporizadores, las programaciones,
   los espacios gestionados. Tu equipo lo opera en un despliegue autogestionado.
 - **Los workers de la aplicación** ejecutan workflows y actividades con los
-  SDK de [Go](/docs/polyglot/go/), PHP, Python o Rust. Pueden desplegarse junto a la aplicación o como
+  SDK de [Go](/docs/polyglot/go/), PHP, Python, Rust o TypeScript. Pueden desplegarse junto a la aplicación o como
   servicios independientes, y escalar por separado.
 - **Los clientes y las herramientas de operación** inician, inspeccionan y
   controlan el mismo estado mediante los SDK, el CLI `dw`, las API HTTP, los
@@ -95,7 +98,8 @@ antes de depender de una función concreta de un SDK.
 
 - **Modo servicio y varios lenguajes:** sigue la
   [Guía de inicio rápido](/docs/quickstart/) y la guía del SDK de
-  [Go](/docs/polyglot/go/), PHP, Python o Rust.
+  [Go](/docs/polyglot/go/), [PHP](/docs/polyglot/php/), [Python](/docs/polyglot/python/),
+  [Rust](/docs/polyglot/rust/) o [TypeScript](/docs/polyglot/typescript/).
 
 La galería integrada está orientada a Laravel.
 

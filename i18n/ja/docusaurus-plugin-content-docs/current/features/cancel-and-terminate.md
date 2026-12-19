@@ -14,7 +14,7 @@ sidebar_position: 16
 
 キャンセルと強制終了は実行中のワークフローを閉じる正式な永続コマンドです。両方ともコマンド履歴と型付き履歴に記録され、Waterline に表示されます。
 
-現在の埋め込み API では、両方とも直ちに実行を閉じます。**キャンセル**は `cancelled`、**強制終了**は `terminated` を記録します。閉じたワークフロー内のクリーンアップはスケジュールしません。埋め込み Laravel は期限付きの協調的クリーンアップ用に `requestCancellation()` も提供します。Server と PHP、Python、Rust SDK でも、明示的に有効化した Worker で別の協調的要求をサポートします。機能、期限、クリーンアップ、復旧の契約は[協調的キャンセル](/docs/polyglot/cancellation)を参照してください。
+現在の埋め込み API では、両方とも直ちに実行を閉じます。**キャンセル**は `cancelled`、**強制終了**は `terminated` を記録します。閉じたワークフロー内のクリーンアップはスケジュールしません。埋め込み Laravel は期限付きの協調的クリーンアップ用に `requestCancellation()` も提供します。Server と PHP、Python、Rust、TypeScript SDK でも、それを有効にした Worker で別の協調的要求をサポートします。機能、期限、クリーンアップ、復旧の契約は[協調的キャンセル](/docs/polyglot/cancellation)を参照してください。
 
 ## キャンセル {#cancel}
 

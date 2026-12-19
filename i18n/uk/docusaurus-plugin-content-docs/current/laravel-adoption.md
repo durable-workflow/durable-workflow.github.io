@@ -518,7 +518,7 @@ Worker записує діагностику життєвого циклу, retr
 
 ## Worker іншими мовами {#other-languages}
 
-Коли сімейство workflow працює на Server, worker на Go, Python або Rust можуть
+Коли сімейство workflow працює на Server, worker на Go, Python, Rust або TypeScript можуть
 обслуговувати ті самі namespace, task queue і ключі типів, що й ваші worker
 Laravel. Зберігайте вхідні дані та результати activity мовно-нейтральними:
 масиви, об’єкти, рядки, числа, булеві значення та null. Застосунки Laravel for Go

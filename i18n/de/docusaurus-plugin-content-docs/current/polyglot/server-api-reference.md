@@ -506,9 +506,10 @@ Die offiziellen Clients wählen oder erzeugen einen Schlüssel vor dem Senden, s
 | PHP SDK 3.17.0+ | Das Argument `requestId` von `Client::signalWorkflow()`, `updateWorkflow()` und `updateWorkflowReceipt()` oder von `signal()` und `update()` des Handles. Andernfalls ein Schlüssel `sdk-php-signal-…` bzw. `sdk-php-update-…` pro Aufruf. | `SignalFailed` oder `UpdateFailed`: `isRequestIdConflict()` mit `conflict()` und `retainedCommandId()`; `isRequestIdAmbiguous()` ab PHP SDK 3.21.0 |
 | Python SDK 2.19.1+ | `request_id=` bei `Client.signal_workflow()`, `update_workflow()`, `handle.signal()` und `handle.update()`. Andernfalls ein Schlüssel `sdk-python-signal-…` bzw. `sdk-python-update-…` pro Aufruf. | `SignalFailed` oder `UpdateFailed` mit `reason` `request_id_conflict` oder `request_id_ambiguous`, dazu `request_id` und `details` |
 | Rust SDK 4.20.0+ | `Client::signal_workflow_with_request_id()`, `update_workflow()`, `update_workflow_receipt()` und die entsprechenden `WorkflowHandle`-Methoden. `Client::generate_signal_request_id()` und `generate_update_request_id()` liefern vorab einen Schlüssel. | `Error::request_id_conflict()` und `Error::request_id_ambiguous()` |
+| TypeScript SDK 0.1.1+ | `requestId` in den Optionen von `handle.update()` und `client.signalWithStart()`. Andernfalls ein Schlüssel `sdk-typescript-…` pro Aufruf. `handle.signal()` sendet keinen. | `ServerError` mit `reason` `request_id_conflict` oder `request_id_ambiguous` |
 | CLI 2.11.0+ | `--request-id` bei `workflow:signal` und `workflow:update`. Andernfalls ein Schlüssel `cli-signal-…` bzw. `cli-update-…` pro Aufruf. | Exit-Code `9` für `request_id_conflict` und `10` für `request_id_ambiguous` |
 
-Go, PHP, Rust und die CLI senden jedes Signal und jedes Update einmal und senden es nie von sich aus erneut. Die Transport-Wiederholungsrichtlinie von Python sendet denselben Schlüssel erneut. Ein erzeugter Schlüssel existiert nur für diesen Aufruf; speichern Sie daher Ihren eigenen Schlüssel, wenn eine Wiederholung einen Prozessneustart überstehen muss. Wiederholen Sie mit demselben Schlüssel und derselben Eingabe:
+Go, PHP, Rust, TypeScript und die CLI senden jedes Signal und jedes Update einmal und senden es nie von sich aus erneut. Die Transport-Wiederholungsrichtlinie von Python sendet denselben Schlüssel erneut. Ein erzeugter Schlüssel existiert nur für diesen Aufruf; speichern Sie daher Ihren eigenen Schlüssel, wenn eine Wiederholung einen Prozessneustart überstehen muss. Wiederholen Sie mit demselben Schlüssel und derselben Eingabe:
 
 ```php
 use DurableWorkflow\Exception\SignalFailed;
@@ -731,6 +732,7 @@ Der Server steuert die Aufbewahrung. Es gibt keine Client-Löschroute. Cache-Ver
 | PHP-SDK | Automatisch ermittelter Runtime-Upload/-Abruf mit opaken Referenzen. | Server. |
 | Python-SDK | Automatisch ermittelter Runtime-Upload/-Abruf mit opaken Referenzen. | Server. |
 | Rust-SDK | Automatisch ermittelter Runtime-Upload/-Abruf mit opaken Referenzen. | Server. |
+| TypeScript-SDK | Automatischer Runtime-Abruf mit geprüften Referenzen; Upload, wenn das Auslagern über `externalPayloads` aktiviert ist. | Server. |
 | Direktes HTTP | Expliziter Runtime-Upload/-Abruf und zurückgegebene Referenz in einem unterstützten Nutzlastfeld. | Server. |
 
 Alle SDK-Zeilen benötigen einen verfügbaren kompatiblen Runtime-Transport. Anbieterhelfer dienen anwendungseigenen eingebetteten oder direkten Speicherintegrationen.

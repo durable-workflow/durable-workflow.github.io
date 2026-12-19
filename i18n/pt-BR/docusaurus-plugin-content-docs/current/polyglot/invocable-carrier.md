@@ -94,7 +94,7 @@ PHP, Python ou Rust.
 ### Um worker de atividades que chama seu serviço HTTP {#activity-worker-that-calls-your-http-service}
 
 Para manter o trabalho como uma etapa de atividade no workflow, execute um
-worker de atividades comum com o SDK de Go, PHP, Python ou Rust. Registre uma
+worker de atividades comum com o SDK de Go, PHP, Python, Rust ou TypeScript. Registre uma
 atividade cujo código chame seu serviço HTTP e execute o worker na fila de
 tarefas em que o workflow agenda a atividade. O worker faz poll no Server como
 qualquer outro worker, a política de novas tentativas e os timeouts da própria

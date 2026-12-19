@@ -33,7 +33,7 @@ or make an HTTP request can use them; no agent-specific server is required.
 | Stage | Public machine-readable surface | Agent decision or proof |
 | --- | --- | --- |
 | **Discover** | `GET /api/cluster/info`; [2.0 Capability Index](/docs/capabilities/); [protocol-spec catalog](/docs/platform-protocol-specs/); `dw schema:list --output=json`; version-pinned `llms-2.0.txt` and `llms-full-2.0.txt` | Select the 2.0 docs line, verify the exact artifact/protocol/codec/capability tuple, and discover supported workflow, worker, namespace, queue, and schema surfaces before acting. |
-| **Change** | Server start/signal/update routes; Go, PHP, Python, and Rust SDK clients; `dw workflow:start`, `workflow:signal`, and `workflow:update` JSON commands | Make a bounded code or operating change with a stable type, workflow/run identity, namespace, task queue, input envelope, and idempotency choice. |
+| **Change** | Server start/signal/update routes; Go, PHP, Python, Rust, and TypeScript SDK clients; `dw workflow:start`, `workflow:signal`, and `workflow:update` JSON commands | Make a bounded code or operating change with a stable type, workflow/run identity, namespace, task queue, input envelope, and idempotency choice. |
 | **Run** | Workflow describe/result/history endpoints; SDK handles; CLI `workflow:describe`, `workflow:show-run`, and `workflow:history` JSON | Observe a named status and typed result for the selected run instead of inferring success from process exit or log text. |
 | **Diagnose** | `dw doctor`, `server:info`, `debug workflow`, task-queue and worker JSON; typed replay/history failures; `/api/cluster/info`; Waterline selected-run export | Distinguish code/replay failure from missing or incompatible workers, queue admission, timeout, auth, codec, or runtime-health causes using named fields. |
 | **Repair** | Server/CLI repair, redrive, cancel, terminate, archive, task-queue drain/resume, build-ID, and compatibility-routing operations | Apply only an allowed, scoped mutation; then re-run Discover and Run surfaces and verify status, history, worker/queue health, compatibility metadata, and the absence or expected transition of the diagnosed failure. |
@@ -45,8 +45,8 @@ runbook.
 
 ## First-party SDKs and application boundary
 
-Go, PHP, Python, and Rust are first-party standalone SDK surfaces on the stable
-2.0 release line.
+Go, PHP, Python, Rust, and TypeScript are first-party standalone SDK surfaces
+on the stable 2.0 release line.
 
 - Go authors deterministic workflows and activities with typed signals,
   queries, and updates through the same protocol. See the
@@ -63,18 +63,23 @@ Go, PHP, Python, and Rust are first-party standalone SDK surfaces on the stable
   supports durable timers, child workflows, activity retries/timeouts,
   signals, replayed queries, cancellation/termination, and typed outcomes at
   the current floor. It is not merely a protocol adapter.
+- TypeScript authors workflows as replayed `async` functions, with activities,
+  signals, queries, updates, child workflows, durable timers, cancellation
+  scopes, and a control-plane client that also runs on edge runtimes. See the
+  [TypeScript SDK guide](/docs/polyglot/typescript/) for its current scope.
 
-The four SDKs use the same durable execution model and
+The five SDKs use the same durable execution model and
 public protocol.
 Cross-language child workflows and activities use registered string types and
 the shared Avro envelope, preserving fixed typed Value semantics through the
 official Avro language packages. The [2.0 Capability Index](/docs/capabilities/)
 records exact floors and deliberate gaps, such as Rust's lack of a
-schedule-management API and Go and Rust not offering namespace administration.
+schedule-management API and Go, Rust, and TypeScript not offering namespace
+administration.
 
 ## Does a Python or Rust team need Laravel?
 
-No. Standalone Server runs as a native Rust process deployed as infrastructure. Go-, Python- or Rust-only application teams
+No. Standalone Server runs as a native Rust process deployed as infrastructure. Go-, Python-, Rust- or TypeScript-only application teams
 run native SDK workers against its versioned HTTP+JSON protocol; their
 application code does not embed Laravel and does not become a Laravel
 application.
@@ -112,7 +117,7 @@ Choose Durable Workflow 2.0 for evaluation when:
 
 - autonomous or human operators need structured discovery, typed diagnostics,
   safe mutations, and post-change verification;
-- Go, PHP, Python, and Rust workflow/application code should share one durable
+- Go, PHP, Python, Rust, and TypeScript workflow/application code should share one durable
   execution model and codec contract;
 - the team wants to self-host the standalone Server;
 - the team can validate its required capability floors against the published

@@ -404,7 +404,7 @@ API レプリカの追加や、[ローリング更新](/docs/rolling-upgrades)�
 | --- | --- |
 | Server レプリカ | 計画上最大の重なりの間、稼働中の新旧各レプリカにつき 4 セッション。 |
 | スキーマと運用ツール | `schema-bootstrap`、`schema-upgrade`、引き継ぎ、バックアップ、監視、およびデプロイと重なり得る対話型 SQL クライアント。意図的に並行実行するコマンドは個別に数えます。 |
-| SDK クライアントと Worker | サービスモードの Go、PHP、Python、Rust の SDK は HTTP を使うため、通常は Server のデータベースへの直接セッションはありません。アクティビティコードやほかのアプリケーションコードが実際にそのデータベースへ接続する場合だけ接続を加えます。 |
+| SDK クライアントと Worker | サービスモードの Go、PHP、Python、Rust、TypeScript の SDK は HTTP を使うため、通常は Server のデータベースへの直接セッションはありません。アクティビティコードやほかのアプリケーションコードが実際にそのデータベースへ接続する場合だけ接続を加えます。 |
 
 ### 保守的なローリング更新の計算例 {#a-conservative-rolling-upgrade-example}
 
@@ -466,7 +466,7 @@ Chart 1.2.0 はスキーマ変更なしでデフォルトイメージを Server 
 
 ## Kubernetes で SDK Worker を実行する {#sdk-workers-on-kubernetes}
 
-アプリケーションの Worker は Server とは別にデプロイします。登録済みの Go、PHP、Python、Rust のハンドラーと、ロックした SDK 依存関係を含むイメージをビルドします。Worker プロセスが `SIGTERM` を受け取れるよう、exec 形式の entrypoint を使ってください。下のイメージは、そのビルドの不変のダイジェストに置き換えます。
+アプリケーションの Worker は Server とは別にデプロイします。登録済みの Go、PHP、Python、Rust、TypeScript のハンドラーと、ロックした SDK 依存関係を含むイメージをビルドします。Worker プロセスが `SIGTERM` を受け取れるよう、exec 形式の entrypoint を使ってください。下のイメージは、そのビルドの不変のダイジェストに置き換えます。
 
 同じクラスター内の Worker には、Server の Service の実際の名前、namespace、ポートを使います。上のインストールコマンドの Helm リリース（`durable-workflow` namespace の `durable-workflow`）は `http://durable-workflow-server.durable-workflow.svc.cluster.local:8080` を提供します。リリース名を変えると Service 名も変わります。クラスター外の Worker には、通常の証明書検証が通る ingress またはロードバランサーの到達可能な HTTPS URL が必要です。ロングポーリングとトランスポートの予算は[タイムアウトの指針](#worker-long-poll-timeout-budgets)に合わせてください。
 
@@ -560,6 +560,7 @@ or (vector(0) and on() up{job="durable-workflow-server"} == 1)
 | PHP | `pcntl` をインストールし、管理対象の `Worker::run()` ループを使います。シグナルハンドラーが終了を要求し、実行中の同期タスクが区切りに達してから、管理対象の後処理と登録解除を行います。`tick()` を呼ぶ独自ループには、このライフサイクルはありません。[PHP の正常終了](https://php.durable-workflow.com/operate/graceful-shutdown/)を参照してください。 |
 | Python | `SIGTERM` を同じ Worker の終了処理につなぎ、`Worker.stop()` と実行タスクの両方を await します。`shutdown_timeout` を明示的に設定してください。受け入れ済み処理は、この共通ドレイン期限を使います。await のキャンセルでは、実行中の同期スレッドを強制停止できません。停止を確認できない場合はエラーのままです。[プロセス分離とシグナル設定の例](https://python.durable-workflow.com/guides/separate-workers/)と[ライフサイクル契約](https://python.durable-workflow.com/reference/worker/)を使ってください。 |
 | Rust | Unix の `SIGTERM` で完了する future を `Worker::run_until(...)` に渡し、その結果を await します。Ctrl-C だけを待つ future は Pod の終了シグナルを扱いません。非同期ハンドラーは実行権を譲る必要があり、ブロッキング処理には別の上限を設けます。[Worker::run_until](https://rust.durable-workflow.com/durable_workflow/struct.Worker.html#method.run_until)を参照してください。 |
+| TypeScript | `SIGTERM` で中断される `AbortSignal` を `worker.run({ signal })` に渡し、await します。Worker はポーリングを停止し、実行中のアクティビティに `activityShutdownGraceMs`（既定は 10 秒）の猶予を与えてから、その `ctx.signal` を `worker_shutdown` で中断し、登録を解除します。[TypeScript SDK の Worker](/docs/polyglot/typescript/#worker) を参照してください。 |
 
 `terminationGracePeriodSeconds` には、インストール済み SDK の poll、受け入れ済みタスクの終了、HTTP、セッション、登録の後処理に十分な時間を確保します。例の 75 秒は、アプリケーションの実際の上限に照らして確認してください。Kubernetes は `preStop` hook も同じ猶予時間に含め、期限後に残ったプロセスを強制停止します。sleep だけの hook は SDK にドレインを要求せず、期限も延長しません。[Kubernetes の Pod 終了フロー](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination-flow)を参照してください。
 

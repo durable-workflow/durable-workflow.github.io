@@ -65,7 +65,7 @@ independientes tienen sus propias versiones:
 | `go.durable-workflow.com/sdk/integrations/laravel` | `v0.13.0` | La [integración con Laravel Go](#laravel-go). |
 
 Las cargas útiles usan el formato Avro `Value` compartido, así que un worker de
-Go intercambia entradas y resultados con workers de PHP, Python y Rust. Las
+Go intercambia entradas y resultados con workers de PHP, Python, Rust y TypeScript. Las
 structs se codifican como mapas cuyas claves son sus etiquetas de struct
 `json`, con las mismas reglas de campos que `encoding/json`. `avro.Marshal`,
 `avro.Unmarshal` y `avro.ValueOf` exponen la misma correspondencia.

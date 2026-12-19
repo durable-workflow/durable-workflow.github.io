@@ -32,8 +32,8 @@ a arrancar con una configuración de ejecutor externo
 (`DW_EXTERNAL_EXECUTOR_CONFIG_PATH` o `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`).
 
 En el Server nativo, ejecuta el trabajo de actividades fuera de un runtime de
-workflows con un worker de actividades normal del SDK de Go, PHP, Python o
-Rust. A partir de la versión 3.68.0, el Server nativo también envía el sobre de
+workflows con un worker de actividades normal del SDK de Go, PHP, Python,
+Rust o TypeScript. A partir de la versión 3.68.0, el Server nativo también envía el sobre de
 entrada de tarea externa a los
 [transportadores invocables de llamadas de servicio](./invocable-carrier.md#service-call-invocable-carriers)
 y lee el sobre de resultado que devuelven. El
