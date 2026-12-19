@@ -88,7 +88,12 @@ de autoridad locales del repositorio.
 <WorkerProtocolAuthorityRoles />
 
 Cada entrada obligatoria del catálogo está marcada como `published`. La entrada
-del contenedor invocable sigue en `in_progress`. Cada entrada disponible enlaza
+del transportador invocable sigue en `in_progress`. Esa entrada describe el
+transportador de actividades de PHP Server 2.x: el Server nativo no publica su
+ruta de descubrimiento, `worker_protocol.invocable_carrier_contract`, y rechaza
+las asignaciones de manejadores de actividades. Consulta
+[Transportador HTTP invocable](/docs/polyglot/invocable-carrier).
+Cada entrada disponible enlaza
 directamente un documento público OpenAPI, AsyncAPI o JSON Schema. El esquema
 [`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes)
 fija la interfaz de descubrimiento desde la que se alcanza el resto del catálogo.
@@ -221,7 +226,7 @@ reclasificar una familia requiere cambiar el contrato (incremento de versión de
 | Familia | Estabilidad | Manifiesto de autoridad en `/api/cluster/info` | Qué cubre |
 |--------|-----------|-------------------------------------------|----------------|
 | `server_api` | `stable` | `control_plane` | API HTTP del servidor independiente: rutas del plano de control, namespaces, programaciones y sistema, además de `/api/health`, `/api/ready` y `/api/cluster/info`. La versión por ruta se rige por `control_plane.request_contract` y `control_plane.response.contract`. El `version` superior del servidor identifica la compilación, no la autoridad de compatibilidad del cliente. |
-| `worker_protocol` | `stable` | `worker_protocol` | API HTTP del plano de workers que usan los workers externos de SDK para registrarse, sondear, enviar latidos, gestionar leases de sesiones y completar o fallar tareas de workflows, actividades y consultas. Incluye los contratos de ejecución `worker_sessions` y `local_activities`, `external_execution_surface_contract`, `external_executor_config_contract`, `invocable_carrier_contract`, `external_task_input_contract` y `external_task_result_contract`. |
+| `worker_protocol` | `stable` | `worker_protocol` | API HTTP del plano de workers que usan los workers externos de SDK para registrarse, sondear, enviar latidos, gestionar leases de sesiones y completar o fallar tareas de workflows, actividades y consultas. Incluye los contratos de ejecución `worker_sessions` y `local_activities` en `worker_protocol.server_capabilities`. En el Server nativo, `worker_protocol` contiene solo `version`, `server_capabilities` y `negotiation`. PHP Server 2.x también publicaba `external_execution_surface_contract`, `external_executor_config_contract`, `invocable_carrier_contract`, `external_task_input_contract` y `external_task_result_contract`; el Server nativo no publica ninguno de ellos. |
 | `cli_json` | `stable` | No aplicable (véase la referencia de la CLI) | Estructuras `--output=json` y `--output=jsonl` emitidas por `dw`. Los códigos de salida JSON y nombres de campos JSON son la interfaz duradera. El formato legible por personas `--output=table` es documentación, no contrato. |
 | `waterline_api` | `stable` | No aplicable (véase la API de operadores de Waterline) | API HTTP de observabilidad de Waterline en `/waterline/api/v2/*`, el contrato de origen del motor y las estructuras JSON del panel. Waterline debe coincidir con la versión mayor del paquete Workflow. |
 | `official_sdks` | `stable` | `client_compatibility` | SDK oficiales: PHP `durable-workflow/sdk`, Python `durable_workflow` y Rust `durable-workflow`. La CLI `dw` es el cliente de comandos oficial. La interfaz pública de cada SDK se rige por su documento de estabilidad, subordinado a esta página. |

@@ -1,7 +1,7 @@
 ---
 sidebar_position: 3
 title: Interfaz de ejecución externa
-description: Utiliza el contrato de ejecución externa independiente del transporte, con garantías de actividad, para tareas acotadas, puentes y manejadores operables por IA.
+description: Utiliza el contrato de ejecución externa independiente del transportador, con garantías de actividad, para tareas acotadas, puentes y manejadores operables por IA.
 tags:
   - external-execution
   - bridge-adapters

@@ -1,7 +1,7 @@
 ---
 sidebar_position: 5
 title: Gestionnaire d’activité PHP invocable
-description: Utilisez InvocableActivityHandler pour héberger des gestionnaires derrière un point de terminaison HTTPS, tel qu’un support invocable d’appels de service natif, recevant les enveloppes d’entrée des tâches externes et retournant les enveloppes de résultat.
+description: Utilisez InvocableActivityHandler pour héberger des gestionnaires derrière un point de terminaison HTTPS, tel qu’un transporteur invocable d’appels de service natif, recevant les enveloppes d’entrée des tâches externes et retournant les enveloppes de résultat.
 tags:
   - external-execution
   - invocable-carrier
@@ -22,8 +22,8 @@ enveloppe `external-task-input`, envoyée par POST à un point de terminaison
 HTTPS, en enveloppe `external-task-result` que le serveur rapproche.
 
 Sur le Server natif, à partir de la version 3.68.0, ces requêtes proviennent des
-[supports invocables d’appels de service](./invocable-carrier.md#service-call-invocable-carriers) :
-le Server envoie par POST une enveloppe `activity_task` à un support que
+[transporteurs invocables d’appels de service](./invocable-carrier.md#service-call-invocable-carriers) :
+le Server envoie par POST une enveloppe `activity_task` à un transporteur que
 l’opérateur déclare dans `DW_INVOCABLE_CARRIERS_PATH`. Sur PHP Server 2.x,
 elles provenaient d’un processus que vous exploitiez pour une correspondance de
 gestionnaire d’activité. Le Server natif refuse ces correspondances au
@@ -35,9 +35,9 @@ Utilisez-la pour intégrer un gestionnaire d’activité dans :
 - un contrôleur Laravel derrière un service HTTP léger
 - un conteneur exposant un point de terminaison POST par file d’activités
 
-La classe analyse l’enveloppe d’entrée de tâche externe indépendante du support,
+La classe analyse l’enveloppe d’entrée de tâche externe indépendante du transporteur,
 recherche le callable enregistré, applique l’échéance du bail et produit une
-enveloppe de résultat indépendante du support, y compris les formes d’échec
+enveloppe de résultat indépendante du transporteur, y compris les formes d’échec
 attendues par le serveur.
 
 ## Démarrage rapide {#quick-start}
@@ -68,7 +68,7 @@ echo json_encode($result, JSON_UNESCAPED_SLASHES);
 ```
 
 Le gestionnaire reçoit l’enveloppe d’entrée et retourne celle du résultat.
-Le support HTTP invocable définit le contrat de transport : HTTPS, POST,
+Le transporteur HTTP invocable définit le contrat de transport : HTTPS, POST,
 authentification, délais et budget de nouvelles tentatives. La classe PHP
 gère le décodage des arguments, l’appel du gestionnaire, les échéances,
 l’encodage du résultat et la classification des échecs.
@@ -113,7 +113,7 @@ données durables des workers PHP. Le codec doit être connu du
 
 ## Enveloppe de résultat {#result-envelope}
 
-En cas de réussite, `handle()` retourne l’enveloppe de succès indépendante du support :
+En cas de réussite, `handle()` retourne l’enveloppe de succès indépendante du transporteur :
 
 ```json
 {
@@ -191,7 +191,7 @@ d’échéance inclut aussi le nom `deadline` et la valeur `expires_at` :
 | `application` | `application_error` | non | `task.kind` n’est pas `activity_task`, ou `task.handler` n’est pas enregistré dans la table. |
 
 La classe ne retourne jamais une exception seule. Tous les chemins de code
-produisent une enveloppe de résultat structurée afin que le support invocable
+produisent une enveloppe de résultat structurée afin que le transporteur invocable
 puisse rapprocher la réponse de manière déterministe.
 
 ## Échéances et idempotence {#deadlines-and-idempotency}
@@ -207,7 +207,7 @@ L’enveloppe d’entrée porte le bail actif `lease.expires_at` et les
   Un gestionnaire qui dépasse son bail produit le même échec `timeout`,
   et sa valeur de retour est retirée de l’enveloppe.
 
-Le support réessaie les livraisons de transport et le runtime redistribue les
+Le transporteur réessaie les livraisons de transport et le runtime redistribue les
 tâches sous bail sans compte rendu. Les mêmes `task.id` et
 `task.idempotency_key` peuvent donc arriver plusieurs fois. Le gestionnaire
 doit être idempotent. La clé d’idempotence de chaque enveloppe reste stable
@@ -245,7 +245,7 @@ Le pilote doit respecter le même contrat que celui utilisé par le serveur pour
 Une référence que le processus externe ne peut pas résoudre produit un
 `decode_failure`, sans retourner silencieusement des données vides.
 
-Le Server natif envoie toujours à un support d’appels de service les octets des
+Le Server natif envoie toujours à un transporteur d’appels de service les octets des
 arguments en ligne, jamais une référence ; le pilote n’est donc nécessaire que
 là où les enveloppes peuvent contenir des références, comme les correspondances
 de PHP Server 2.x.
@@ -275,18 +275,18 @@ final class BillingActivityController
 }
 ```
 
-Sur le Server natif, définissez l’`url` du support dans le fichier
+Sur le Server natif, définissez l’`url` du transporteur dans le fichier
 `DW_INVOCABLE_CARRIERS_PATH` sur l’URL HTTPS du contrôleur, et déclarez un
 `auth_ref` pour authentifier la route.
 L’exception HTTP sur l’adresse de boucle locale est réservée au développement.
 
 ## Interfaces associées {#related-surfaces}
 
-- [Support HTTP invocable](./invocable-carrier.md) : supports d’appels de
+- [Transporteur HTTP invocable](./invocable-carrier.md) : transporteurs d’appels de
   service natifs, qui livrent les enveloppes d’entrée et rapprochent les
-  enveloppes de résultat, et support d’activité retiré de PHP Server 2.x.
+  enveloppes de résultat, et transporteur d’activité retiré de PHP Server 2.x.
 - [Interface d’exécution externe](./external-execution.md) : frontière produit
-  indépendante du support, y compris les schémas d’entrée et de résultat
+  indépendante du transporteur, y compris les schémas d’entrée et de résultat
   implémentés par la classe.
 - [Stockage externe des données utiles](../features/external-payload-storage.md) :
   déchargement des arguments ou résultats volumineux vers un pilote configuré

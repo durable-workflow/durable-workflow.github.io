@@ -84,7 +84,11 @@ et rejette les champs de référence propres à un dépôt.
 <WorkerProtocolAuthorityRoles />
 
 Chaque entrée obligatoire du catalogue des protocoles porte l'état `published`.
-L'entrée du transport invocable reste `in_progress`. Chaque entrée disponible
+L'entrée du transporteur invocable reste `in_progress`. Cette entrée décrit le
+transporteur d'activités de PHP Server 2.x : le Server natif ne publie pas son
+chemin de découverte, `worker_protocol.invocable_carrier_contract`, et refuse
+les correspondances de gestionnaires d'activité. Consultez
+[Transporteur HTTP invocable](/docs/polyglot/invocable-carrier). Chaque entrée disponible
 renvoie directement à un document public OpenAPI, AsyncAPI ou JSON Schema. Le
 schéma [`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes)
 fixe l'interface de découverte depuis laquelle toutes les autres entrées sont accessibles.
@@ -218,7 +222,7 @@ une famille exige une modification du contrat : incrément de version de
 | Famille | Stabilité | Manifeste de référence dans `/api/cluster/info` | Périmètre |
 |--------|-----------|-------------------------------------------|----------------|
 | `server_api` | `stable` | `control_plane` | API HTTP du serveur autonome : routes du plan de contrôle, des espaces de noms, des planifications et du système, ainsi que `/api/health`, `/api/ready`, `/api/cluster/info`. La version par route est régie par `control_plane.request_contract` et `control_plane.response.contract`. Le `version` racine du serveur identifie le build et ne fait pas autorité pour la compatibilité client. |
-| `worker_protocol` | `stable` | `worker_protocol` | API HTTP du plan worker utilisée par les workers SDK externes pour s'enregistrer, interroger les files, envoyer des battements de cœur, gérer les baux de session, terminer et faire échouer les tâches de workflow, d'activité et de requête de lecture. Inclut les contrats runtime `worker_sessions` et `local_activities`, `external_execution_surface_contract`, `external_executor_config_contract`, `invocable_carrier_contract`, `external_task_input_contract` et `external_task_result_contract`. |
+| `worker_protocol` | `stable` | `worker_protocol` | API HTTP du plan worker utilisée par les workers SDK externes pour s'enregistrer, interroger les files, envoyer des battements de cœur, gérer les baux de session, terminer et faire échouer les tâches de workflow, d'activité et de requête de lecture. Inclut les contrats runtime `worker_sessions` et `local_activities` sous `worker_protocol.server_capabilities`. Sur le Server natif, `worker_protocol` ne contient que `version`, `server_capabilities` et `negotiation`. PHP Server 2.x publiait aussi `external_execution_surface_contract`, `external_executor_config_contract`, `invocable_carrier_contract`, `external_task_input_contract` et `external_task_result_contract` ; le Server natif n'en publie aucun. |
 | `cli_json` | `stable` | sans objet (voir référence CLI) | Formes `--output=json` et `--output=jsonl` émises par `dw`. Les codes de sortie JSON et noms de champs sont l'interface durable. La forme lisible `--output=table` relève de la documentation, pas du contrat. |
 | `waterline_api` | `stable` | sans objet (voir API opérateur Waterline) | API HTTP d'observabilité Waterline à `/waterline/api/v2/*`, contrat de source du moteur et formes JSON du tableau de bord. Waterline doit correspondre à la version majeure du paquet Workflow. |
 | `official_sdks` | `stable` | `client_compatibility` | SDK officiels : PHP `durable-workflow/sdk`, Python `durable_workflow` et Rust `durable-workflow`. La CLI `dw` est le client de commandes officiel. L'interface publique de chaque SDK dépend de son document de stabilité, qui doit se conformer à cette page. |

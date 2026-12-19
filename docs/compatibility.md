@@ -86,7 +86,11 @@ repository-local authority fields.
 <WorkerProtocolAuthorityRoles />
 
 Every required platform protocol catalog entry is marked `published`; the
-invocable carrier entry remains `in_progress`. Every available entry links
+invocable carrier entry remains `in_progress`. That entry describes the PHP
+Server 2.x activity carrier: the native Server doesn't publish its discovery
+path, `worker_protocol.invocable_carrier_contract`, and refuses activity
+handler mappings. See [Invocable HTTP Carrier](/docs/polyglot/invocable-carrier).
+Every available entry links
 directly to a public OpenAPI, AsyncAPI, or JSON Schema document. The
 [`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes)
 schema pins the discovery surface every other catalog entry can be
@@ -255,7 +259,7 @@ version bump, this page, and the JSON mirror in the same commit).
 | Family | Stability | Authority manifest in `/api/cluster/info` | What it covers |
 |--------|-----------|-------------------------------------------|----------------|
 | `server_api` | `stable` | `control_plane` | Standalone server HTTP API: control-plane routes, namespace routes, schedule routes, system routes, plus `/api/health`, `/api/ready`, `/api/cluster/info`. Per-route version is governed by `control_plane.request_contract` and `control_plane.response.contract`. The top-level server `version` is build identity, not the client compatibility authority. |
-| `worker_protocol` | `stable` | `worker_protocol` | Worker-plane HTTP API used by external SDK workers to register, poll, heartbeat, manage worker-session leases, complete, and fail workflow, activity, and query tasks. Includes the `worker_sessions` and `local_activities` runtime contracts, `external_execution_surface_contract`, `external_executor_config_contract`, `invocable_carrier_contract`, `external_task_input_contract`, and `external_task_result_contract`. |
+| `worker_protocol` | `stable` | `worker_protocol` | Worker-plane HTTP API used by external SDK workers to register, poll, heartbeat, manage worker-session leases, complete, and fail workflow, activity, and query tasks. Includes the `worker_sessions` and `local_activities` runtime contracts under `worker_protocol.server_capabilities`. The native Server's `worker_protocol` holds only `version`, `server_capabilities`, and `negotiation`. PHP Server 2.x also published `external_execution_surface_contract`, `external_executor_config_contract`, `invocable_carrier_contract`, `external_task_input_contract`, and `external_task_result_contract`; the native Server publishes none of them. |
 | `cli_json` | `stable` | n/a (see CLI reference) | The `--output=json` and `--output=jsonl` shapes emitted by `dw`. JSON exit codes and JSON field names are the durable surface; the human-readable `--output=table` form is documentation, not contract. |
 | `waterline_api` | `stable` | n/a (see Waterline operator API) | Waterline observability HTTP API at `/waterline/api/v2/*`, the engine-source contract, and the dashboard JSON shapes. Waterline must match the workflow package major version. |
 | `official_sdks` | `stable` | `client_compatibility` | The first-party SDKs: PHP `durable-workflow/sdk`, the `durable_workflow` Python SDK, and the `durable-workflow` Rust SDK. The `dw` CLI is the official command client. Each SDK's public surface is governed by its own per-package stability document, which must defer to this page. |

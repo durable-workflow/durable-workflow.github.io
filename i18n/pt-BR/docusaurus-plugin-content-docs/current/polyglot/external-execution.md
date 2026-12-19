@@ -1,7 +1,7 @@
 ---
 sidebar_position: 3
 title: Interface de execução externa
-description: Use o contrato de execução externa independente de transporte com garantias de atividade para tarefas limitadas, pontes e handlers operáveis por IA.
+description: Use o contrato de execução externa independente de transportador com garantias de atividade para tarefas limitadas, pontes e handlers operáveis por IA.
 tags:
   - external-execution
   - bridge-adapters

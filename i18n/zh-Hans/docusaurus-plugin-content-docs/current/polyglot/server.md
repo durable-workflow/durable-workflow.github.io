@@ -512,6 +512,7 @@ curl http://localhost:8080/api/cluster/info \
 - 唯一的载荷编解码器是 Avro：`capabilities.payload_codecs` 恰好为 `["avro"]`。
 - `qualified_for_php_takeover` 始终为 `false`。它描述的是正在运行的 Server（启动时从不接管数据库），而不是表示 `upgrade-takeover` 是否会接受某个数据库。
 - 响应还携带 `auth_composition_contract`、`principal_attribution_contract`、`service_catalog_read_contract` 和 `message_streams_contract` 清单。
+- `worker_protocol` 只包含 `version`、`server_capabilities`，以及从 3.31.5 起描述默认 Worker 请求头准入的 `negotiation`。原生 Server 不公开 PHP 2.x 的任何外部执行清单：没有 `external_execution_surface_contract`、`external_task_input_contract`、`external_task_result_contract`、`invocable_carrier_contract` 或 `external_executor_config_contract`，并且 `capabilities.external_executor_config_contract` 和 `capabilities.invocable_carrier_contract` 为 `false`。参见[外部执行接口](/docs/polyglot/external-execution)。
 
 ## PHP Server 2.x 健康、就绪与拓扑 {#php-server-2x-health-readiness-and-topology}
 
@@ -698,7 +699,7 @@ curl http://localhost:8080/api/cluster/info \
 
 逐字段说明见 [Server 角色拓扑](/docs/polyglot/server-role-topology)。本节保留内联 `cluster/info` 示例；需要统一查阅支持的形态、权限边界、故障域、扩缩边界或迁移契约时，请使用专页。
 
-`GET /api/cluster/info` 也公开 `topology` 清单。它是响应节点的机器可读角色映射，让运维与自动化读取统一契约，而不从容器名称或发布手册猜测节点职责。
+在 PHP Server 2.x 上，`GET /api/cluster/info` 也公开 `topology` 清单。它是响应节点的机器可读角色映射，让运维与自动化读取统一契约，而不从容器名称或发布手册猜测节点职责。原生 Server 不公开 `topology` 清单：`native_unqualified.topology` 记录了它以单一进程角色运行。
 
 ```json
 {
@@ -1005,15 +1006,15 @@ curl http://localhost:8080/api/cluster/info \
 - `migration_path` 按顺序列出从现有独立发行版走向更隔离角色边界的步骤，不引入第二引擎。每项 `reversible: true` 表示退回较少隔离的形态仍是合法拓扑。
 - `kernel_invariants` 列出角色拆分必须保留的 `single_persistence_engine`、`single_worker_protocol`、`single_history_writer`、`single_control_authority_per_run`、`embedded_topology_remains_supported` 和 `role_split_is_topology_only`。各项 `applies_to` 指明适用形态；自动化可在变更前用它验证内核不变量。
 
-角色拆分仍是拓扑变化，不是第二引擎或独立控制平面 API。从 `standalone_server` 演进到明确的 `split_control_execution` 时，运维仍读取相同发现接口。`current_shape`、`current_roles`、`execution_mode`、`matching_role`、`shape_assignments`、`authority_boundaries`、`failure_domains`、`scaling_boundaries` 与 `migration_path` 作为同一清单版本管理，使发布工具理解实际 Server 的统一拓扑。
+在 PHP Server 2.x 上，角色拆分仍是拓扑变化，不是第二引擎或独立控制平面 API。从 `standalone_server` 演进到明确的 `split_control_execution` 时，运维仍读取相同发现接口。`current_shape`、`current_roles`、`execution_mode`、`matching_role`、`shape_assignments`、`authority_boundaries`、`failure_domains`、`scaling_boundaries` 与 `migration_path` 作为同一清单版本管理，使发布工具理解实际 Server 的统一拓扑。
 
-同一约束也通过 `topology.kernel_invariants` 机器可读地呈现，使自动化在应用拓扑变更前确认没有引入第二持久化引擎、分叉 Worker 协议、第二历史写入者或不可逆迁移。
+PHP Server 2.x 还通过 `topology.kernel_invariants` 机器可读地呈现同一约束，使自动化在应用拓扑变更前确认没有引入第二持久化引擎、分叉 Worker 协议、第二历史写入者或不可逆迁移。
 
-托管路由门只适用于经过认证的 API 与 Worker 端点。即使 `scheduler_node`、`matching_node` 或 `execution_node` 不提供当前 HTTP 控制接口，`GET /api/health`、`GET /api/ready` 与经过认证的 `GET /api/cluster/info` 仍可用于发现、存活及拓扑检查。
+PHP Server 2.x 的托管路由门只适用于经过认证的 API 与 Worker 端点。即使 `scheduler_node`、`matching_node` 或 `execution_node` 不提供当前 HTTP 控制接口，`GET /api/health`、`GET /api/ready` 与经过认证的 `GET /api/cluster/info` 仍可用于发现、存活及拓扑检查。
 
 对于载体中立的外部处理程序，PHP Server 2.x 还在同一端点公开 `worker_protocol.external_execution_surface_contract`。该清单命名[活动级外部执行接口](/docs/polyglot/external-execution)，链接外部任务输入/结果信封契约，并将工作流重放、`ContinueAsNew`、信号/更新/查询排序和事件历史解释保留在真正运行时内。原生 Server 不公开该清单，也不公开可调用载体契约，并拒绝活动处理器映射。从 3.68.0 版本起，它向运维人员配置的[可调用载体](/docs/polyglot/invocable-carrier#service-call-invocable-carriers)发送服务调用。
 
-客户端代码的主要字段说明：
+PHP 2.x 客户端代码的主要字段说明（原生 Server 见 [Server 能力](#server-capabilities)）：
 
 - 应用版本字段是 `version`，不是 `server_version`。
 - 工作流任务命令能力位于 `worker_protocol.server_capabilities.supported_workflow_task_commands`，不在 `worker_protocol` 顶层。同一嵌套对象也通过每次 Worker 响应的 `server_capabilities` 返回。

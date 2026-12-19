@@ -85,7 +85,11 @@ CI документації перевіряє каталог, отримує к
 <WorkerProtocolAuthorityRoles />
 
 Кожен обов'язковий запис каталогу протоколів платформи має позначку
-`published`. Запис invocable carrier залишається `in_progress`.
+`published`. Запис invocable carrier залишається `in_progress`. Цей запис
+описує activity carrier PHP Server 2.x: нативний Server не публікує його шлях
+виявлення, `worker_protocol.invocable_carrier_contract`, і відхиляє
+зіставлення обробників activity. Див.
+[Invocable HTTP carrier](/docs/polyglot/invocable-carrier).
 Кожен доступний запис безпосередньо посилається на публічний документ
 OpenAPI, AsyncAPI чи JSON Schema. Schema
 [`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes)
@@ -215,7 +219,7 @@ Workflow 2.28.0 зберігає мінімальні вимоги підтри�
 | Сімейство | Стабільність | Джерело manifest у `/api/cluster/info` | Область |
 |--------|-----------|-------------------------------------------|----------------|
 | `server_api` | `stable` | `control_plane` | HTTP API окремого Server: маршрути керування, namespaces, schedules, системи та `/api/health`, `/api/ready`, `/api/cluster/info`. Версію маршруту визначають `control_plane.request_contract` і `control_plane.response.contract`. Верхньорівнева `version` Server визначає збірку, а не сумісність клієнта. |
-| `worker_protocol` | `stable` | `worker_protocol` | HTTP API worker plane для реєстрації зовнішніх SDK workers, polling, heartbeat, leases worker sessions, успішного завершення та помилок workflow, activity і query tasks. Включає runtime-контракти `worker_sessions` і `local_activities`, `external_execution_surface_contract`, `external_executor_config_contract`, `invocable_carrier_contract`, `external_task_input_contract` та `external_task_result_contract`. |
+| `worker_protocol` | `stable` | `worker_protocol` | HTTP API worker plane для реєстрації зовнішніх SDK workers, polling, heartbeat, leases worker sessions, успішного завершення та помилок workflow, activity і query tasks. Включає runtime-контракти `worker_sessions` і `local_activities` у `worker_protocol.server_capabilities`. У нативному Server `worker_protocol` містить лише `version`, `server_capabilities` і `negotiation`. PHP Server 2.x також публікував `external_execution_surface_contract`, `external_executor_config_contract`, `invocable_carrier_contract`, `external_task_input_contract` та `external_task_result_contract`; нативний Server не публікує жодного з них. |
 | `cli_json` | `stable` | не застосовується (дивіться довідник CLI) | Форми `--output=json` та `--output=jsonl`, які виводить `dw`. JSON exit codes і назви JSON-полів є durable-поверхнею. Людиночитана форма `--output=table` є документацією, а не контрактом. |
 | `waterline_api` | `stable` | не застосовується (дивіться операторський API Waterline) | HTTP API спостереження Waterline під `/waterline/api/v2/*`, контракт engine source та JSON-форми dashboard. Waterline має відповідати major-версії пакета workflow. |
 | `official_sdks` | `stable` | `client_compatibility` | Офіційні SDK: PHP `durable-workflow/sdk`, Python `durable_workflow` та Rust `durable-workflow`. CLI `dw` є офіційним клієнтом команд. Публічну поверхню кожного SDK визначає його документ стабільності, підпорядкований цій сторінці. |

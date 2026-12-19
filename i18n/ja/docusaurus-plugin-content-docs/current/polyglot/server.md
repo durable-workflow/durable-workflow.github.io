@@ -512,6 +512,7 @@ curl http://localhost:8080/api/cluster/info \
 - ペイロードコーデックは Avro だけです。`capabilities.payload_codecs` は正確に `["avro"]` です。
 - `qualified_for_php_takeover` は常に `false` です。これは起動時にデータベースをテイクオーバーすることのない、実行中の Server を表すもので、`upgrade-takeover` がお使いのデータベースを受け入れるかどうかを示すものではありません。
 - 応答には `auth_composition_contract`、`principal_attribution_contract`、`service_catalog_read_contract`、`message_streams_contract` のマニフェストも含まれます。
+- `worker_protocol` に含まれるのは `version`、`server_capabilities`、そして 3.31.5 以降はデフォルトの Worker ヘッダー受け入れを記述する `negotiation` だけです。ネイティブは PHP 2.x の外部実行マニフェストをいずれも公開しません。`external_execution_surface_contract`、`external_task_input_contract`、`external_task_result_contract`、`invocable_carrier_contract`、`external_executor_config_contract` はなく、`capabilities.external_executor_config_contract` と `capabilities.invocable_carrier_contract` は `false` です。[外部実行サーフェス](/docs/polyglot/external-execution)を参照してください。
 
 ## PHP Server 2.x のヘルスチェック、準備状態、トポロジー {#php-server-2x-health-readiness-and-topology}
 
@@ -698,7 +699,7 @@ Server のビルドバージョン、対応 SDK、エンジン能力、クライ
 
 各フィールドの詳細は [Server ロールトポロジー](/docs/polyglot/server-role-topology)にあります。この節は `cluster/info` の例として使い、対応形態、権限境界、障害、拡張、移行経路をまとめて確認する場合は専用ページを使ってください。
 
-`GET /api/cluster/info` は `topology` マニフェストも公開します。応答ノードの機械可読ロールマップなので、コンテナ名や手順書から役割を推測せず、一つの契約を参照できます。
+PHP Server 2.x では、`GET /api/cluster/info` は `topology` マニフェストも公開します。応答ノードの機械可読ロールマップなので、コンテナ名や手順書から役割を推測せず、一つの契約を参照できます。ネイティブ Server は `topology` マニフェストを公開しません。`native_unqualified.topology` には、単一のプロセスロールで動作することが記録されています。
 
 ```json
 {
@@ -1005,15 +1006,15 @@ Server のビルドバージョン、対応 SDK、エンジン能力、クライ
 - `migration_path` は、別エンジンを作らずに独立配布からロールを隔離する順序付き手順です。各 `reversible: true` は、隔離の少ない形態へ戻しても合法なトポロジーであることを示します。
 - `kernel_invariants` は形態を問わず維持する `single_persistence_engine`、`single_worker_protocol`、`single_history_writer`、`single_control_authority_per_run`、`embedded_topology_remains_supported`、`role_split_is_topology_only` を列挙します。各 `applies_to` は対象形態です。自動化は変更前に、不変条件が維持されるかの確認へ使用できます。
 
-ロール分割は別エンジンや別のコントロール API ではなく、トポロジーの変更です。`standalone_server` から明示的な `split_control_execution` へ進んでも、同じ検出面を使います。`current_shape`、`current_roles`、`execution_mode`、`matching_role`、`shape_assignments`、`authority_boundaries`、`failure_domains`、`scaling_boundaries`、`migration_path` は一つのマニフェストとしてバージョン管理し、Server と更新ツールが同じ契約を判断できます。
+PHP Server 2.x では、ロール分割は別エンジンや別のコントロール API ではなく、トポロジーの変更です。`standalone_server` から明示的な `split_control_execution` へ進んでも、同じ検出面を使います。`current_shape`、`current_roles`、`execution_mode`、`matching_role`、`shape_assignments`、`authority_boundaries`、`failure_domains`、`scaling_boundaries`、`migration_path` は一つのマニフェストとしてバージョン管理し、Server と更新ツールが同じ契約を判断できます。
 
-同じ制約を `topology.kernel_invariants` から機械可読で確認できます。自動化は変更前に、二つ目の永続エンジン、分岐した Worker プロトコル、二つ目の履歴書き込み元、元へ戻せない移行が導入されていないかを確認できます。
+PHP Server 2.x では、同じ制約を `topology.kernel_invariants` から機械可読で確認することもできます。自動化は変更前に、二つ目の永続エンジン、分岐した Worker プロトコル、二つ目の履歴書き込み元、元へ戻せない移行が導入されていないかを確認できます。
 
-ホストルートのゲートは認証済み API と Worker エンドポイントだけに適用します。現在の HTTP 制御面を持たない `scheduler_node`、`matching_node`、`execution_node` でも、`GET /api/health`、`GET /api/ready`、認証付き `GET /api/cluster/info` は検出、稼働確認、トポロジー調査に使用できます。
+PHP Server 2.x は、ホストルートのゲートを認証済み API と Worker エンドポイントだけに適用します。現在の HTTP 制御面を持たない `scheduler_node`、`matching_node`、`execution_node` でも、`GET /api/health`、`GET /api/ready`、認証付き `GET /api/cluster/info` は検出、稼働確認、トポロジー調査に使用できます。
 
-搬送方式に依存しない外部ハンドラー向けには、PHP Server 2.x は同じ接続先で `worker_protocol.external_execution_surface_contract` も公開していました。このマニフェストは[アクティビティ相当の外部実行面](/docs/polyglot/external-execution)を定義し、入出力エンベロープへリンクします。Replay、`ContinueAsNew`、シグナル・Update・クエリ順序、イベント履歴解釈は実際の runtime 内に残します。ネイティブ Server はこのマニフェストも呼び出し可能なキャリア契約も公開せず、アクティビティハンドラーマッピングを拒否します。リリース 3.68.0 からは、運用担当者が設定した[呼び出し可能なキャリア](/docs/polyglot/invocable-carrier#service-call-invocable-carriers)へサービス呼び出しを送信します。
+キャリアに依存しない外部ハンドラー向けには、PHP Server 2.x は同じ接続先で `worker_protocol.external_execution_surface_contract` も公開していました。このマニフェストは[アクティビティ相当の外部実行面](/docs/polyglot/external-execution)を定義し、入出力エンベロープへリンクします。Replay、`ContinueAsNew`、シグナル・Update・クエリ順序、イベント履歴解釈は実際の runtime 内に残します。ネイティブ Server はこのマニフェストも呼び出し可能なキャリア契約も公開せず、アクティビティハンドラーマッピングを拒否します。リリース 3.68.0 からは、運用担当者が設定した[呼び出し可能なキャリア](/docs/polyglot/invocable-carrier#service-call-invocable-carriers)へサービス呼び出しを送信します。
 
-クライアントコード向けの主な注意点：
+PHP 2.x のクライアントコード向けの主な注意点（ネイティブ Server については [Server の機能](#server-capabilities)を参照）：
 
 - アプリケーションのバージョンは `version` で、`server_version` ではありません。
 - ワークフロータスクのコマンド能力は `worker_protocol` の直下ではなく、`worker_protocol.server_capabilities.supported_workflow_task_commands` にあります。同じオブジェクトを Worker の各応答の `server_capabilities` に含めます。

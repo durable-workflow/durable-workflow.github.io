@@ -138,7 +138,7 @@ veröffentlichte ihn durch `GET /api/cluster/info` unter
 `carrier_type: invocable_http`.
 
 Wird eine konfigurierte Handler-Zuordnung zu einem `invocable_http`-Transportadapter
-aufgelöst, ruft der Carrier-Prozess den konfigurierten Endpunkt mit der transportneutralen
+aufgelöst, ruft der Transportadapter-Prozess den konfigurierten Endpunkt mit der transportneutralen
 [externen Task-Eingabe-Envelope](./external-execution.md#published-contract-seams)
 auf und gleicht die Antwort mit der
 [externen Task-Ergebnis-Envelope](./external-execution.md#published-contract-seams)
@@ -241,7 +241,7 @@ des Transportadapters verlängert, überschreibt oder ersetzt diese nicht.
 
 ### Anfrage- und Antwort-Envelope {#request-and-response-envelope}
 
-Der Carrier-Prozess sendet die transportneutrale Eingabe-Envelope und erwartet die
+Der Transportadapter-Prozess sendet die transportneutrale Eingabe-Envelope und erwartet die
 transportneutrale Ergebnis-Envelope zurück:
 
 | Richtung | Inhaltstyp | Schema |

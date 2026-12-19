@@ -557,6 +557,13 @@ Wichtige Feldhinweise für Client-Code:
 - Die Antwort enthält außerdem die Manifeste `auth_composition_contract`,
   `principal_attribution_contract`, `service_catalog_read_contract` und
   `message_streams_contract`.
+- `worker_protocol` enthält nur `version`, `server_capabilities` und seit 3.31.5
+  `negotiation`, das die standardmäßige Zulassung von Worker-Headern beschreibt.
+  Native veröffentlicht keines der externen Ausführungsmanifeste von PHP 2.x:
+  Es gibt kein `external_execution_surface_contract`, `external_task_input_contract`, `external_task_result_contract`, `invocable_carrier_contract` oder
+  `external_executor_config_contract`, und `capabilities.external_executor_config_contract` sowie
+  `capabilities.invocable_carrier_contract` sind `false`. Siehe
+  [Externe Ausführungsschnittstelle](/docs/polyglot/external-execution).
 
 ## Gesundheit, Bereitschaft und Topologie von PHP Server 2.x {#php-server-2x-health-readiness-and-topology}
 
@@ -745,7 +752,7 @@ Für Client-Prüfungen gilt `client_compatibility.authority: "protocol_manifests
 
 Die feldgenaue Referenz dieses Manifests steht unter [Server-Rollentopologie](/docs/polyglot/server-role-topology). Dieser Abschnitt enthält das eingebettete `cluster/info`-Beispiel; verwenden Sie die eigene Seite für unterstützte Formen, Zuständigkeiten, Fehlerdomänen, Skalierungsgrenzen und Migration.
 
-`GET /api/cluster/info` veröffentlicht auch das Manifest `topology`, die maschinenlesbare Rollenkarte des antwortenden Knotens. Betreiber und Werkzeuge erhalten einen Vertrag, statt Aufgaben aus Containernamen oder Rollout-Handbüchern abzuleiten.
+Bei PHP Server 2.x veröffentlicht `GET /api/cluster/info` auch das Manifest `topology`, die maschinenlesbare Rollenkarte des antwortenden Knotens. Betreiber und Werkzeuge erhalten einen Vertrag, statt Aufgaben aus Containernamen oder Rollout-Handbüchern abzuleiten. Der native Server veröffentlicht kein `topology`-Manifest: `native_unqualified.topology` hält fest, dass er als eine einzige Prozessrolle läuft.
 
 ```json
 {
@@ -1052,15 +1059,15 @@ Lesen Sie die Felder wie folgt:
 - `migration_path` beschreibt geordnete Schritte zu stärkerer Rollentrennung ohne zweite Engine. `reversible: true` erlaubt die Rückkehr zu einer weniger getrennten Topologie.
 - `kernel_invariants` nennt dauerhaft einzuhaltende Garantien: `single_persistence_engine`, `single_worker_protocol`, `single_history_writer`, `single_control_authority_per_run`, `embedded_topology_remains_supported` und `role_split_is_topology_only`. `applies_to` nennt betroffene Formen. Rollout-Werkzeuge DÜRFEN damit vor einer Formänderung den Kernvertrag prüfen.
 
-Rollentrennung bleibt eine Topologieänderung ohne zweite Engine oder gesonderte Steuerungs-API. Beim Übergang von `standalone_server` zu `split_control_execution` lesen Betreiber dieselbe Erkennungsoberfläche. `current_shape`, `current_roles`, `execution_mode`, `matching_role`, `shape_assignments`, `authority_boundaries`, `failure_domains`, `scaling_boundaries` und `migration_path` sind gemeinsam versioniert, damit Werkzeuge die tatsächlich gelieferte Topologie beurteilen.
+Bei PHP Server 2.x bleibt die Rollentrennung eine Topologieänderung ohne zweite Engine oder gesonderte Steuerungs-API. Beim Übergang von `standalone_server` zu `split_control_execution` lesen Betreiber dieselbe Erkennungsoberfläche. `current_shape`, `current_roles`, `execution_mode`, `matching_role`, `shape_assignments`, `authority_boundaries`, `failure_domains`, `scaling_boundaries` und `migration_path` sind gemeinsam versioniert, damit Werkzeuge die tatsächlich gelieferte Topologie beurteilen.
 
-Dieselbe Vorgabe ist über `topology.kernel_invariants` maschinenlesbar. So können Werkzeuge vor Änderungen prüfen, dass keine zweite Persistenz-Engine, kein abweichendes Worker-Protokoll, kein zweiter Historienschreiber und keine unumkehrbare Migration eingeführt werden.
+PHP Server 2.x macht dieselbe Vorgabe auch über `topology.kernel_invariants` maschinenlesbar. So können Werkzeuge vor Änderungen prüfen, dass keine zweite Persistenz-Engine, kein abweichendes Worker-Protokoll, kein zweiter Historienschreiber und keine unumkehrbare Migration eingeführt werden.
 
-Die Rollenschranke betrifft nur authentifizierte API- und Worker-Endpunkte. `GET /api/health`, `GET /api/ready` und authentifiziertes `GET /api/cluster/info` bleiben für Erkennung, Liveness und Topologieprüfung verfügbar, auch auf `scheduler_node`, `matching_node` oder `execution_node` ohne HTTP-Steuerungsoberfläche.
+Bei PHP Server 2.x betrifft die Rollenschranke nur authentifizierte API- und Worker-Endpunkte. `GET /api/health`, `GET /api/ready` und authentifiziertes `GET /api/cluster/info` bleiben für Erkennung, Liveness und Topologieprüfung verfügbar, auch auf `scheduler_node`, `matching_node` oder `execution_node` ohne HTTP-Steuerungsoberfläche.
 
 Für transportunabhängige externe Handler veröffentlichte PHP Server 2.x außerdem `worker_protocol.external_execution_surface_contract`. Das Manifest benennt die [externe Ausführungsschnittstelle auf Aktivitätsniveau](/docs/polyglot/external-execution), verknüpft Eingabe-/Ergebnishüllen und belässt Workflow-Replay, `ContinueAsNew`, Signal-/Update-/Abfragereihenfolge und Historieninterpretation in echten Laufzeiten. Der native Server veröffentlicht weder dieses Manifest noch den Vertrag des aufrufbaren Transportadapters und lehnt Aktivitäts-Handler-Zuordnungen ab. Ab Release 3.68.0 sendet er Service-Aufrufe an [aufrufbare Transportadapter](/docs/polyglot/invocable-carrier#service-call-invocable-carriers), die der Betreiber konfiguriert.
 
-Wichtige Feldhinweise für Client-Code:
+Wichtige Feldhinweise für PHP-2.x-Client-Code (für den nativen Server siehe [Server-Fähigkeiten](#server-capabilities)):
 
 - Die Anwendungsversion heißt `version`, nicht `server_version`.
 - Aufgabenbefehle stehen unter `worker_protocol.server_capabilities.supported_workflow_task_commands`, nicht direkt unter `worker_protocol`. Dasselbe Objekt erscheint in jeder Worker-Antwort als `server_capabilities`.

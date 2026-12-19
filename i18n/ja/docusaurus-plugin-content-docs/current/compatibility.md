@@ -57,7 +57,7 @@ SDK、Server マニフェスト、CI ゲートが一つの正しい情報源に�
 
 <WorkerProtocolAuthorityRoles />
 
-必須の全プラットフォームプロトコルカタログエントリは `published` です。呼び出し可能キャリアのエントリは `in_progress` のままです。利用可能な各エントリは、公開 OpenAPI、AsyncAPI、JSON Schema ドキュメントへ直接リンクします。[`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes) スキーマは、他の全エントリに到達できる検出インターフェースを固定します。
+必須の全プラットフォームプロトコルカタログエントリは `published` です。呼び出し可能なキャリアのエントリは `in_progress` のままです。このエントリは PHP Server 2.x のアクティビティ用キャリアを記述しています。ネイティブ Server はその検出パスである `worker_protocol.invocable_carrier_contract` を公開せず、アクティビティハンドラーの対応付けを拒否します。[呼び出し可能な HTTP キャリア](/docs/polyglot/invocable-carrier)を参照してください。利用可能な各エントリは、公開 OpenAPI、AsyncAPI、JSON Schema ドキュメントへ直接リンクします。[`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes) スキーマは、他の全エントリに到達できる検出インターフェースを固定します。
 
 ## 公開済み Laravel サポート {#laravel-support}
 
@@ -179,7 +179,7 @@ Workflow PHP パッケージは、業務ステートマシン API やネイテ�
 | 分類 | 安定性 | `/api/cluster/info` の規範マニフェスト | 対象 |
 |--------|-----------|-------------------------------------------|----------------|
 | `server_api` | `stable` | `control_plane` | スタンドアロン Server の HTTP API。コントロールプレーン、名前空間、スケジュール、システムのルートと `/api/health`、`/api/ready`、`/api/cluster/info`。ルートごとのバージョンは `control_plane.request_contract` と `control_plane.response.contract` が規定します。Server 最上位の `version` はビルド識別情報であり、クライアント互換性の規範ではありません。 |
-| `worker_protocol` | `stable` | `worker_protocol` | 外部 SDK Worker が、登録、ポーリング、ハートビート、Worker セッションリース管理、ワークフロー・アクティビティ・クエリタスクの完了・失敗に使う Worker プレーン HTTP API。`worker_sessions` と `local_activities` のランタイム契約、`external_execution_surface_contract`、`external_executor_config_contract`、`invocable_carrier_contract`、`external_task_input_contract`、`external_task_result_contract` を含みます。 |
+| `worker_protocol` | `stable` | `worker_protocol` | 外部 SDK Worker が、登録、ポーリング、ハートビート、Worker セッションリース管理、ワークフロー・アクティビティ・クエリタスクの完了・失敗に使う Worker プレーン HTTP API。`worker_protocol.server_capabilities` にある `worker_sessions` と `local_activities` のランタイム契約を含みます。ネイティブ Server の `worker_protocol` には `version`、`server_capabilities`、`negotiation` だけが含まれます。PHP Server 2.x は `external_execution_surface_contract`、`external_executor_config_contract`、`invocable_carrier_contract`、`external_task_input_contract`、`external_task_result_contract` も公開していましたが、ネイティブ Server はこれらをいずれも公開しません。 |
 | `cli_json` | `stable` | 該当なし（CLI リファレンス参照） | `dw` の `--output=json` と `--output=jsonl` の形式。JSON の終了コードとフィールド名が永続的なインターフェースです。人向けの `--output=table` はドキュメントであり、契約ではありません。 |
 | `waterline_api` | `stable` | 該当なし（Waterline 運用者 API 参照） | `/waterline/api/v2/*` の可観測性 HTTP API、エンジン情報源契約、ダッシュボード JSON 形式。Waterline は Workflow パッケージのメジャーバージョンと一致させる必要があります。 |
 | `official_sdks` | `stable` | `client_compatibility` | ファーストパーティ SDK: PHP `durable-workflow/sdk`、Python `durable_workflow`、Rust `durable-workflow`。`dw` CLI は公式コマンドクライアントです。各 SDK の公開インターフェースは、このページに従う個別の安定性ドキュメントが規定します。 |

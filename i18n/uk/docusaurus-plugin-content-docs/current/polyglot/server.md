@@ -639,6 +639,13 @@ curl http://localhost:8080/api/cluster/info \
 - Відповідь також містить маніфести `auth_composition_contract`,
   `principal_attribution_contract`, `service_catalog_read_contract` і
   `message_streams_contract`.
+- `worker_protocol` містить лише `version`, `server_capabilities` і, починаючи
+  з 3.31.5, `negotiation`, що описує типове допущення заголовків worker.
+  Нативний Server не публікує жодного маніфесту зовнішнього виконання PHP 2.x:
+  немає `external_execution_surface_contract`, `external_task_input_contract`, `external_task_result_contract`, `invocable_carrier_contract` чи
+  `external_executor_config_contract`, а `capabilities.external_executor_config_contract` і
+  `capabilities.invocable_carrier_contract` мають значення `false`. Див.
+  [зовнішнє виконання](/docs/polyglot/external-execution).
 
 ## Здоров'я, готовність і топологія PHP Server 2.x {#php-server-2x-health-readiness-and-topology}
 
@@ -876,9 +883,11 @@ curl http://localhost:8080/api/cluster/info \
 зберігає приклад `cluster/info`. Окрема сторінка збирає форми, повноваження,
 області відмов, межі масштабування й контракт шляху міграції.
 
-`GET /api/cluster/info` також публікує маніфест `topology`: машиночитану
-мапу ролей вузла, що відповів. Оператор та автоматизація читають один
-контракт замість виведення обов'язків із назв контейнерів чи інструкцій.
+У PHP Server 2.x `GET /api/cluster/info` також публікує маніфест `topology`:
+машиночитану мапу ролей вузла, що відповів. Оператор та автоматизація читають
+один контракт замість виведення обов'язків із назв контейнерів чи інструкцій.
+Нативний Server не публікує маніфест `topology`: `native_unqualified.topology`
+фіксує, що він працює як одна роль процесу.
 
 ```json
 {
@@ -1233,7 +1242,7 @@ Server. Перевіряйте її до використання полів н�
   `role_split_is_topology_only`. `applies_to` називає відповідні форми.
   Автоматизація МОЖЕ перевіряти збереження ядра до зміни топології.
 
-Так розділення ролей залишається зміною топології зі спільними рушієм і
+У PHP Server 2.x розділення ролей так залишається зміною топології зі спільними рушієм і
 control-plane API. Під час переходу від вузького парку `standalone_server`
 до явнішого `split_control_execution` оператор читає ту саму поверхню.
 `current_shape`, `current_roles`, `execution_mode`, `matching_role`,
@@ -1241,17 +1250,17 @@ control-plane API. Під час переходу від вузького пар
 `scaling_boundaries`, `migration_path` версіонуються одним маніфестом,
 щоб інструменти розгортання оцінювали ту саму топологію, яку надає Server.
 
-Це обмеження також надається машиночитано через `topology.kernel_invariants`.
+PHP Server 2.x також надає це обмеження машиночитано через `topology.kernel_invariants`.
 Автоматизація може до зміни перевірити відсутність другого рушія зберігання,
 розгалуженого протоколу worker, другого записувача історії чи незворотної міграції.
 
-Перевірка ролі маршруту стосується лише автентифікованих API й worker.
+У PHP Server 2.x перевірка ролі маршруту стосується лише автентифікованих API й worker.
 `GET /api/health`, `GET /api/ready` та автентифікований `GET /api/cluster/info`
 залишаються доступними для виявлення, перевірки працездатності й огляду
 топології навіть у процесах `scheduler_node`,
 `matching_node`, `execution_node` без поточної HTTP поверхні керування.
 
-Для незалежних від носія зовнішніх обробників PHP Server 2.x також публікував
+Для незалежних від carrier зовнішніх обробників PHP Server 2.x також публікував
 `worker_protocol.external_execution_surface_contract`. Маніфест визначає
 [зовнішнє виконання рівня activity](/docs/polyglot/external-execution),
 посилається на обгортки вводу/результату та залишає replay, `ContinueAsNew`,
@@ -1262,7 +1271,7 @@ control-plane API. Під час переходу від вузького пар
 [invocable carriers](/docs/polyglot/invocable-carrier#service-call-invocable-carriers),
 які налаштовує оператор.
 
-Примітки щодо полів для клієнтського коду:
+Примітки щодо полів для клієнтського коду PHP 2.x (для нативного Server див. [можливості Server](#server-capabilities)):
 
 - Версія застосунку: `version`, а не `server_version`.
 - Команди завдань workflow містяться в

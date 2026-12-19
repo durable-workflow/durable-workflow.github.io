@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
-title: Викличний HTTP-транспорт
-description: Транспорт invocable_http лише для activities був зіставленням обробників PHP Server 2.x, яке нативний Server відхиляє. Натомість використовуйте invocable carriers для сервісних викликів або звичайний activity worker.
+title: Invocable HTTP carrier
+description: Carrier invocable_http лише для activities був зіставленням обробників PHP Server 2.x, яке нативний Server відхиляє. Натомість використовуйте invocable carriers для сервісних викликів або звичайний activity worker.
 tags:
   - external-execution
   - invocable-carrier
@@ -16,7 +16,7 @@ keywords:
   - оболонка результату external task
 ---
 
-# Викличний HTTP-транспорт {#invocable-http-carrier}
+# Invocable HTTP carrier {#invocable-http-carrier}
 
 :::caution Не підтримується на нативному Server
 
@@ -121,7 +121,7 @@ Endpoint і далі отримує оболонку `external-task-input` і п
 Решта сторінки описує carrier лише для activities у тому вигляді, у якому його
 публікував PHP Server 2.x.
 
-Викличний HTTP-транспорт був першою конкретною реалізацією транспорту, визначеною в межах
+Invocable HTTP carrier був першим конкретним carrier, визначеним у межах
 [зовнішнього виконання](./external-execution.md). PHP Server 2.x
 публікував його в `GET /api/cluster/info` за шляхом
 `worker_protocol.invocable_carrier_contract`
