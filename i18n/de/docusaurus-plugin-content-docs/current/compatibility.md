@@ -273,6 +273,7 @@ Die Tabelle zeigt die für diese Dokumentation geprüfte stabile Kombination aus
 | PHP-SDK | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | Python-SDK | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
 | Rust-SDK | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
+| TypeScript-SDK | `%%artifact.typescriptSdkVersion%%` | `%%artifact.typescriptPackagePin%%` |
 
 Der ausgewählte Server ist der native Server 3.x. Der PHP-Server 2.x ist bei 2.11.8 eingefroren und erhält keine weiteren Veröffentlichungen; bestehende PHP-Installationen können mit `upgrade-takeover` auf den nativen Server wechseln; folgen Sie dazu dem [Runbook zur nativen Übernahme](%%artifact.serverTakeoverRunbookUrl%%). Die Übernahme ist auf dem veröffentlichten 3.0.4-Image innerhalb des im Runbook angegebenen Umfangs qualifiziert; sie ist einseitig und erfordert vorab eine Sicherung.
 
@@ -300,10 +301,11 @@ Jede stabile Komponente folgt semantischer Versionierung. Additive Fähigkeiten 
 | PHP-SDK | `%%artifact.phpSdkVersion%%` | `2` | `1.20` |
 | Python-SDK | `%%artifact.pythonSdkVersion%%` | `2` | `1.20` |
 | Rust-SDK | `%%artifact.rustSdkVersion%%` | `2` | `1.20` |
+| TypeScript-SDK | `%%artifact.typescriptSdkVersion%%` | `2` | `1.20` |
 
 Die PHP-, Python- und Rust-SDKs unterstützen außerdem die explizite Auswahl des
-Worker-Protokolls `1.19` für einen kompatiblen älteren Server. Das Go-SDK
-registriert sich immer mit `1.20`. Kooperativer Abbruch benötigt `1.20`;
+Worker-Protokolls `1.19` für einen kompatiblen älteren Server. Das Go- und das
+TypeScript-SDK registrieren sich immer mit `1.20`. Kooperativer Abbruch benötigt `1.20`;
 die Auswahl von `1.19` stellt diese Fähigkeit nicht bereit. Einzelne Operationen
 können ihre dokumentierte Mindestprotokollversion verwenden. Der
 Registrierungsstandard bedeutet daher nicht, dass jede Worker-Anfrage `1.20`

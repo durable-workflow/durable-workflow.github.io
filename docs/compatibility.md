@@ -379,6 +379,7 @@ and image digests used for each completed check.
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `%%artifact.phpSdkComposerPackage%%` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `%%artifact.pythonPackagePin%%` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `%%artifact.rustCargoRequirement%%` |
+| TypeScript SDK | `%%artifact.typescriptSdkVersion%%` | `%%artifact.typescriptPackagePin%%` |
 
 The selected Server is the native 3.x Server. PHP Server 2.x is frozen at 2.11.8 and receives no further releases; existing PHP installations can move to native with `upgrade-takeover` by following the [native takeover runbook](%%artifact.serverTakeoverRunbookUrl%%). Takeover is qualified on the published 3.0.4 image within the runbook's stated scope; it is one-way and backup-first.
 
@@ -416,10 +417,11 @@ manifests provide a second, fail-closed check:
 | PHP SDK | `%%artifact.phpSdkVersion%%` | `2` | `1.20` |
 | Python SDK | `%%artifact.pythonSdkVersion%%` | `2` | `1.20` |
 | Rust SDK | `%%artifact.rustSdkVersion%%` | `2` | `1.20` |
+| TypeScript SDK | `%%artifact.typescriptSdkVersion%%` | `2` | `1.20` |
 
 The PHP, Python, and Rust SDKs also support explicitly selecting worker
-protocol `1.19` for a compatible older Server. The Go SDK always registers
-with `1.20`. Cooperative cancellation requires `1.20`; selecting
+protocol `1.19` for a compatible older Server. The Go and TypeScript SDKs
+always register with `1.20`. Cooperative cancellation requires `1.20`; selecting
 `1.19` does not provide that capability. Individual operations can use their
 documented minimum protocol version, so the registration default is not a
 claim that every worker request sends `1.20`.
