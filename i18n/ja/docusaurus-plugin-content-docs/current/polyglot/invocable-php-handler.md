@@ -1,7 +1,7 @@
 ---
 sidebar_position: 5
 title: PHP の呼び出し可能なアクティビティハンドラー
-description: PHP の InvocableActivityHandler ヘルパーを使い、外部タスク入力エンベロープを受け取り結果エンベロープを返す HTTPS エンドポイントでアクティビティハンドラーをホストします。
+description: PHP の InvocableActivityHandler ヘルパーを使い、外部タスク入力エンベロープを受け取り結果エンベロープを返す HTTPS エンドポイント（ネイティブのサービス呼び出しの呼び出し可能なキャリアなど）でハンドラーをホストします。
 tags:
   - external-execution
   - invocable-carrier
@@ -17,7 +17,9 @@ keywords:
 
 # PHP の呼び出し可能なアクティビティハンドラー {#php-invocable-activity-handler}
 
-[呼び出し可能な HTTP キャリア](./invocable-carrier.md)により、Server はロングポーリング Worker を待つ代わりに、リースしたアクティビティタスクを HTTPS エンドポイントへ POST できます。PHP ヘルパー `Workflow\V2\Support\InvocableActivityHandler` は、外部 PHP プロセスがそのリクエストを Server で照合できる結果エンベロープへ変換するための参照実装です。
+PHP ヘルパー `Workflow\V2\Support\InvocableActivityHandler` は、HTTPS エンドポイントに POST された `external-task-input` エンベロープを、Server が照合する `external-task-result` エンベロープへ変換します。
+
+ネイティブ Server では、リリース 3.68.0 から、これらのリクエストは[サービス呼び出しの呼び出し可能なキャリア](./invocable-carrier.md#service-call-invocable-carriers)から届きます。Server は、運用担当者が `DW_INVOCABLE_CARRIERS_PATH` に列挙したキャリアへ `activity_task` エンベロープを POST します。PHP Server 2.x では、アクティビティハンドラーマッピングのために自分で実行するプロセスから届いていました。ネイティブ Server は、そのようなマッピングを起動時に拒否します。
 
 次の環境にアクティビティハンドラーを接続する際に使います。
 
@@ -56,7 +58,7 @@ echo json_encode($result, JSON_UNESCAPED_SLASHES);
 
 ## ハンドラーの登録 {#registering-handlers}
 
-最初のコンストラクター引数は、Server が入力エンベロープで送る `task.handler` 値をキーにしたマップです。この値は外部エグゼキューター設定の一致するエントリーの `handler` フィールドです。
+最初のコンストラクター引数は、Server が入力エンベロープで送る `task.handler` 値をキーにしたマップです。ネイティブ Server では、この値はサービス操作の `handler_binding` にある `handler`（または `carrier_handler` か `handler_name`）で、それがなければ操作の `handler_target_reference`、それもなければ操作名です。PHP Server 2.x では、外部エグゼキューター設定の一致するエントリーの `handler` フィールドでした。
 
 ```php
 new InvocableActivityHandler(
@@ -182,6 +184,8 @@ $handler = new InvocableActivityHandler(
 
 参照、ハッシュ、コーデックがすべて一致するように、ドライバーは Server がペイロードの書き込みに使うものと同じ契約を満たす必要があります。外部プロセスが解決できない参照は、黙って空のペイロードになるのではなく `decode_failure` を生成します。
 
+ネイティブ Server はサービス呼び出しのキャリアに常に引数のバイト列をインラインで送り、参照は送りません。そのため、ドライバーが必要になるのは、PHP Server 2.x のマッピングのようにエンベロープが参照を含みうる場合だけです。
+
 ## 本番環境への接続 {#production-wiring}
 
 単一の POST ルートでハンドラーをホストする Laravel コントローラーは次のようになります。
@@ -207,11 +211,11 @@ final class BillingActivityController
 }
 ```
 
-外部エグゼキューター設定でこのコントローラーの前面の HTTPS URL を指定し、ルートを認証するために `auth_ref` を宣言してください。ループバック HTTP の例外は開発時の反復にだけ適用されます。
+ネイティブ Server では、`DW_INVOCABLE_CARRIERS_PATH` のファイルでキャリアの `url` にこのコントローラーの前面の HTTPS URL を設定し、ルートを認証するために `auth_ref` を宣言してください。ループバック HTTP の例外は開発時の反復にだけ適用されます。
 
 ## 関連サーフェス {#related-surfaces}
 
-- [呼び出し可能な HTTP キャリア](./invocable-carrier.md): 入力エンベロープを配信し、結果エンベロープを照合する Server 側のキャリア契約。
+- [呼び出し可能な HTTP キャリア](./invocable-carrier.md): 入力エンベロープを配信し、結果エンベロープを照合するネイティブのサービス呼び出しキャリアと、サポートを終了した PHP Server 2.x のアクティビティキャリア。
 - [外部実行サーフェス](./external-execution.md): ヘルパーが実装する入力・結果エンベロープのスキーマを含む、キャリアに依存しない製品の境界。
 - [外部ペイロードストレージ](../features/external-payload-storage.md): 大きすぎる引数や結果を設定済みドライバーへ退避し、検証可能な参照エンベロープとして表す方法。
-- [Worker プロトコル](./worker-protocol.md): 呼び出し可能なキャリア契約をポーリング型ハンドラーの構造とともに公開する、より広い Worker プレーンの契約。
+- [Worker プロトコル](./worker-protocol.md): PHP Server 2.x が呼び出し可能なキャリア契約をポーリング型ハンドラーの構造とともに公開していた、より広い Worker プレーンの契約。

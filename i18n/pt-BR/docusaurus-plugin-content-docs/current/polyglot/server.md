@@ -1012,7 +1012,7 @@ A mesma restrição é exposta de forma legível por máquina em `topology.kerne
 
 O bloqueio de rotas hospedadas afeta apenas endpoints autenticados de API e workers. `GET /api/health`, `GET /api/ready` e `GET /api/cluster/info` autenticado continuam disponíveis para descoberta, liveness e inspeção de topologia mesmo em processos `scheduler_node`, `matching_node` e `execution_node` que não hospedam a interface HTTP de controle.
 
-Para handlers externos independentes do transporte, o mesmo endpoint publica `worker_protocol.external_execution_surface_contract`. Esse manifesto define a [interface de execução externa no nível de atividade](/docs/polyglot/external-execution), vincula os contratos de entrada e resultado das tarefas externas e mantém o replay do workflow, `ContinueAsNew`, a ordem de sinais, atualizações e consultas e a interpretação do histórico dentro de runtimes reais.
+Para handlers externos independentes do transporte, o PHP Server 2.x também publicava `worker_protocol.external_execution_surface_contract`. Esse manifesto define a [interface de execução externa no nível de atividade](/docs/polyglot/external-execution), vincula os contratos de entrada e resultado das tarefas externas e mantém o replay do workflow, `ContinueAsNew`, a ordem de sinais, atualizações e consultas e a interpretação do histórico dentro de runtimes reais. O Server nativo não publica esse manifesto nem o contrato do transportador invocável, e recusa mapeamentos de handlers de atividade. A partir da versão 3.68.0, ele envia chamadas de serviço a [transportadores invocáveis](/docs/polyglot/invocable-carrier#service-call-invocable-carriers) que o operador configura.
 
 Notas de campos para clientes:
 

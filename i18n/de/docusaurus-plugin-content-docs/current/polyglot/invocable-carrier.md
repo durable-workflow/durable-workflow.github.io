@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
 title: Aufrufbarer HTTP-Transportadapter
-description: Den auf Aktivitäten begrenzten invocable_http-Transportadapter konfigurieren, der einen geleasten Aktivitäts-Task einem HTTPS-Handler-Endpunkt zuordnet und das strukturierte Ergebnis abgleicht.
+description: Der auf Aktivitäten begrenzte invocable_http-Transportadapter war eine Handler-Zuordnung von PHP Server 2.x, die der native Server ablehnt. Verwenden Sie stattdessen aufrufbare Transportadapter für Service-Aufrufe oder einen gewöhnlichen Aktivitäts-Worker.
 tags:
   - external-execution
   - invocable-carrier
@@ -10,6 +10,7 @@ keywords:
   - aufrufbarer Transportadapter
   - invocable_http
   - externe Executor-Konfiguration
+  - DW_INVOCABLE_CARRIERS_PATH
   - HTTP-Aktivitäts-Handler
   - externe Task-Eingabe-Envelope
   - externe Task-Ergebnis-Envelope
@@ -17,11 +18,124 @@ keywords:
 
 # Aufrufbarer HTTP-Transportadapter {#invocable-http-carrier}
 
-Der aufrufbare HTTP-Transportadapter ist der erste konkrete Transportadapter der
-[Oberfläche für externe Ausführung](./external-execution.md). Er wird durch
-`GET /api/cluster/info` unter `worker_protocol.invocable_carrier_contract` mit
+:::caution Auf dem nativen Server nicht unterstützt
+
+Der auf dieser Seite beschriebene, auf Aktivitäten begrenzte
+`invocable_http`-Transportadapter mit seinen Aktivitäts-Handler-Zuordnungen ist
+eine Funktion von PHP Server 2.x. PHP Server 2.x ist
+[eingestellt](./server.md#retired-php-server-security). Der native 3.x-Server
+unterstützt keine Aktivitäts-Handler-Zuordnungen:
+
+- Er verweigert den Start, wenn `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` oder
+  `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` gesetzt ist. Siehe
+  [Nativer Server 3.x](./server-config-reference.md#native-server-3x).
+- Seine Cluster-Erkennung veröffentlicht weder
+  `worker_protocol.invocable_carrier_contract` noch
+  `worker_protocol.external_executor_config_contract` und meldet beide unter
+  `capabilities` als `false`.
+
+Um Arbeit hinter einem HTTPS-Endpunkt auf dem nativen Server auszuführen,
+nutzen Sie eine der unten beschriebenen [nativen Möglichkeiten](#on-the-native-server).
+
+:::
+
+## Auf dem nativen Server {#on-the-native-server}
+
+### Aufrufbare Transportadapter für Service-Aufrufe {#service-call-invocable-carriers}
+
+Ab Release 3.68.0 sendet der native Server selbst Anfragen an aufrufbare
+Transportadapter, und zwar für **Service-Aufrufe**: Namespace-übergreifende
+Service-Operationen, deren Katalogbindung `handler_binding_kind: invocable_http`
+lautet. Der Betreiber führt die einzigen Endpunkte, die der Server erreichen
+darf, in einer Datei `durable-workflow.invocable-carriers.config` auf, die
+`DW_INVOCABLE_CARRIERS_PATH` benennt. Jeder Transportadapter führt die
+Ziel-Namespaces auf, die ihn nutzen dürfen:
+
+```json
+{
+  "schema": "durable-workflow.invocable-carriers.config",
+  "version": 1,
+  "auth_refs": {
+    "billing-token": {"type": "env", "env": "DW_BILLING_CARRIER_TOKEN"}
+  },
+  "carriers": {
+    "billing-http": {
+      "type": "invocable_http",
+      "url": "https://carrier.example.com/run",
+      "namespaces": ["billing"],
+      "auth_ref": "billing-token",
+      "timeout_seconds": 30,
+      "retry_policy": {"max_attempts": 3, "backoff_seconds": [1, 5]}
+    }
+  }
+}
+```
+
+Der Ziel-Namespace veröffentlicht eine Operation, deren `handler_binding` den
+Transportadapter benennt, zum Beispiel
+`{"carrier": "billing-http", "handler": "billing.reconcile-ledger"}`.
+Workflow-Code oder ein Client ruft dann diese Operation auf. Nachdem der Aufruf
+zugelassen ist, sendet der Server dem Transportadapter einen `POST` mit einer
+`external-task-input`-Envelope für `activity_task`, und die
+`external-task-result`-Envelope des Transportadapters schließt den Aufruf ab
+oder lässt ihn fehlschlagen. Workflow-Eingaben liefern nie einen Endpunkt.
+
+Auf Releases vor 3.68.0 oder wenn die Bindung keinen konfigurierten
+Transportadapter benennt, schlägt ein Aufruf aus Workflow-Code mit
+`invocable_carrier_unavailable` fehl, und ein Client-Aufruf bleibt `accepted`.
+Die Regeln für Ziele, TLS, Geheimnisse, Zustellung und Grenzen beschreibt der
+Abschnitt
+[Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)
+in der Server-Referenz. Wie Sie eine Operation veröffentlichen und sie aus
+Workflow-Code in Go, PHP, Python oder Rust aufrufen, steht unter
+[Namespace-übergreifende Service-Aufrufe](./service-operations.md).
+
+### Ein Aktivitäts-Worker, der Ihren HTTP-Dienst aufruft {#activity-worker-that-calls-your-http-service}
+
+Soll die Arbeit ein Aktivitätsschritt im Workflow bleiben, betreiben Sie einen
+gewöhnlichen Aktivitäts-Worker mit dem Go-, PHP-, Python- oder Rust-SDK.
+Registrieren Sie eine Aktivität, deren Code Ihren HTTP-Dienst aufruft, und
+betreiben Sie den Worker auf der Task-Queue, auf der der Workflow die Aktivität
+plant. Der Worker pollt den Server wie jeder andere Worker, die eigene
+Wiederholungsrichtlinie und die Timeouts der Aktivität gelten, und die
+Zugangsdaten des Dienstes bleiben beim Worker. Siehe
+[Aktivitätsoptionen in den SDKs](./activity-options.md).
+
+### Eine Zuordnung von PHP Server 2.x umziehen {#moving-a-php-server-2x-mapping}
+
+Entfernen Sie `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` und
+`DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`, bevor Sie den nativen Server starten. Um
+den HTTPS-Endpunkt zu behalten, ziehen Sie ihn in einen Transportadapter für
+Service-Aufrufe um:
+
+- Kopieren Sie den Transportadapter in die Transportadapter-Datei.
+  Transportadapter und `auth_refs` verwenden dieselben Feldnamen wie in
+  `durable-workflow.external-executor.config`. Ergänzen Sie `namespaces` und
+  setzen Sie `auth_ref` direkt am Transportadapter, denn die
+  Transportadapter-Datei kennt weder `defaults` noch `mappings` noch
+  Überlagerungen.
+- Verwenden Sie eine Authentifizierungsreferenz vom Typ `env`, `token_file`
+  oder `hmac_sha256`. Der native Server lehnt `profile`, `mtls` und
+  `signed_headers` ab.
+- Veröffentlichen Sie für jede frühere Zuordnung eine Service-Operation.
+  Übernehmen Sie den `handler` der Zuordnung in das `handler_binding` der
+  Operation, und rufen Sie die Operation aus dem Workflow auf, statt eine
+  Aktivität zu planen.
+
+Der Endpunkt empfängt weiterhin eine `external-task-input`-Envelope und gibt
+eine `external-task-result`-Envelope zurück.
+
+## Transportadapter von PHP Server 2.x {#php-server-2x-carrier}
+
+Der Rest dieser Seite beschreibt den auf Aktivitäten begrenzten
+Transportadapter so, wie PHP Server 2.x ihn veröffentlicht hat.
+
+Der aufrufbare HTTP-Transportadapter war der erste konkrete Transportadapter der
+[Oberfläche für externe Ausführung](./external-execution.md). PHP Server 2.x
+veröffentlichte ihn durch `GET /api/cluster/info` unter
+`worker_protocol.invocable_carrier_contract` mit
 `schema: durable-workflow.v2.invocable-carrier.contract`, `version: 1` und
-`carrier_type: invocable_http` veröffentlicht.
+`carrier_type: invocable_http`.
 
 Wird eine konfigurierte Handler-Zuordnung zu einem `invocable_http`-Transportadapter
 aufgelöst, ruft der Carrier-Prozess den konfigurierten Endpunkt mit der transportneutralen
@@ -32,13 +146,14 @@ ab. Workflow-Tasks, Signal-/Update-Reihenfolge, Replay und Änderungen an der
 Historie bleiben im Server. Der Transportadapter bewegt nur deklarierte
 Eingabe- und Ergebnis-Envelopes über eine HTTPS-Grenze.
 
-:::warning
+PHP Server 2.x hat die HTTP-Anfrage nie selbst gesendet. Er prüfte die
+Zuordnung und lieferte sie in der Antwort auf den Aktivitäts-Poll. Ein von
+Ihnen betriebener Prozess musste die Queue pollen, den Endpunkt aufrufen und
+das Ergebnis melden, und pollte niemand die Queue, wartete der Aktivitäts-Task.
+Die Transportadapter-Zustellung des nativen Servers sendet nur Service-Aufrufe,
+keine Aktivitäts-Tasks.
 
-**Aktuelle Einschränkung:** Der Server sendet die HTTP-Anfrage nicht selbst. Er prüft die Zuordnung und liefert sie in der Antwort auf den Activity-Poll. Ein von Ihnen betriebener Prozess muss die Queue pollen, den Endpunkt aufrufen und das Ergebnis melden. Pollt niemand die Queue, wartet die Activity-Aufgabe. Ein serverseitiger Dispatcher wird gebaut, sobald Nutzer ihn brauchen ([#527](https://github.com/durable-workflow/server/issues/527)).
-
-:::
-
-## Zweck {#what-it-is}
+### Zweck {#what-it-is}
 
 Der aufrufbare HTTP-Transportadapter dient Arbeit auf Aktivitätsniveau, die ein
 Betriebsteam lieber als HTTPS-Handler statt als Long-Poll-Worker hostet:
@@ -51,7 +166,7 @@ Die Aktivitätsausführung wird an den konfigurierten Endpunkt delegiert.
 Dauerhafter Workflow-Zustand, Historie und Aktivitätsabschlussvertrag bleiben
 unter der Verantwortung des Servers.
 
-## Auf Aktivitäten begrenzter Umfang {#activity-only-scope}
+### Auf Aktivitäten begrenzter Umfang {#activity-only-scope}
 
 Das veröffentlichte Manifest legt `task_kinds: [activity_task]` fest und nennt
 explizite Nichtziele, damit sich die Grenze nicht durch Konfiguration verschiebt:
@@ -66,7 +181,7 @@ Transportzuordnung mit einer anderen Fähigkeit als `activity_task` scheitert
 bei der Konfigurationsprüfung mit `invalid_invocable_carrier_scope`, bevor sie
 in einer Aktivitätsabfrageantwort erscheinen kann.
 
-## HTTPS-Ziel und Methode {#https-target-and-method}
+### HTTPS-Ziel und Methode {#https-target-and-method}
 
 Der Server prüft die `target_fields` des Transportadapters, bevor eine Zuordnung
 bereitgestellt wird:
@@ -81,7 +196,7 @@ bereitgestellt wird:
 Ungültige Ziele werden mit `invalid_carrier_target` strikt abgelehnt und
 erscheinen niemals in der Erkennungsausgabe.
 
-## Authentifizierungsmodell {#auth-model}
+### Authentifizierungsmodell {#auth-model}
 
 `invocable_http`-Zuordnungen außerhalb von Loopback müssen eine `auth_ref` aus
 der externen Executor-Konfiguration auflösen. Nicht authentifiziertes
@@ -101,7 +216,7 @@ So kann der Betrieb die geschwärzte Laufzeitdiagnose lesen und bestätigen,
 welches Authentifizierungsgeheimnis verwendet wird, ohne dass der Server das
 Geheimnis selbst offenlegt.
 
-## Transportwiederholung und dauerhafte Aktivitätswiederholung {#transport-retry-versus-durable-activity-retry}
+### Transportwiederholung und dauerhafte Aktivitätswiederholung {#transport-retry-versus-durable-activity-retry}
 
 Die optionale `retry_policy` eines aufrufbaren Transportadapters gilt
 **ausschließlich für den Transport**. Sie steuert die HTTP-Zustellung, bevor
@@ -124,7 +239,7 @@ Task-Wiederholung, Planung und Wartezeiten folgen weiterhin der auf
 Workflow-Seite deklarierten Aktivitäts-Wiederholungsrichtlinie. Die `retry_policy`
 des Transportadapters verlängert, überschreibt oder ersetzt diese nicht.
 
-## Anfrage- und Antwort-Envelope {#request-and-response-envelope}
+### Anfrage- und Antwort-Envelope {#request-and-response-envelope}
 
 Der Carrier-Prozess sendet die transportneutrale Eingabe-Envelope und erwartet die
 transportneutrale Ergebnis-Envelope zurück:
@@ -149,11 +264,12 @@ Handler müssen idempotent sein. Dieselbe `task.id` und `task.idempotency_key`
 können mehrfach eintreffen, wenn der Transportadapter die Zustellung wiederholt
 oder die Laufzeitumgebung eine unvollständige Lease erneut zustellt.
 
-## Konfigurationsbeispiel {#configuration-example}
+### Konfigurationsbeispiel {#configuration-example}
 
-Der Server liest Handler-Zuordnungen aus `DW_EXTERNAL_EXECUTOR_CONFIG_PATH`
-und wählt optional mit `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` eine Überlagerung.
-Die vollständige Liste der Umgebungsvariablen steht in der
+PHP Server 2.x las Handler-Zuordnungen aus `DW_EXTERNAL_EXECUTOR_CONFIG_PATH`
+und wählte optional mit `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` eine Überlagerung.
+Der native Server verweigert den Start, wenn eine der beiden Variablen gesetzt
+ist. Die vollständige Liste der Umgebungsvariablen steht in der
 [Server-Konfigurationsreferenz](./server-config-reference.md).
 
 Dieses minimale `durable-workflow.external-executor.config`-Dokument registriert
@@ -207,9 +323,12 @@ Eine Loopback-Entwicklungsvariante verwendet
 `"url": "http://127.0.0.1:8080/durable/activity"` und darf `auth_ref` auslassen,
 da Loopback-HTTP der einzige erlaubte Pfad ohne Authentifizierung ist.
 
-## Inspektion und Diagnose {#inspection-and-diagnostics}
+### Inspektion und Diagnose {#inspection-and-diagnostics}
 
-Zwei CLI-Befehle zeigen den veröffentlichten Vertrag eines laufenden Servers:
+Zwei CLI-Befehle zeigen den veröffentlichten Vertrag des aufrufbaren
+Transportadapters eines laufenden PHP Server 2.x. Der native Server
+veröffentlicht den Vertrag nicht, daher haben sie dafür keinen
+Transportadapter-Block anzuzeigen:
 
 - `dw server:info` zeigt Schemanamen, Vertragsversion, Transporttyp, Task-Arten,
   erlaubte Anfrage-/Antwort-Inhaltstypen und die geschwärzten Diagnosen der
@@ -226,7 +345,7 @@ Transportziel mit geschwärzter Authentifizierung und die wirksame `retry_policy
 Worker und Betriebswerkzeuge verwenden diese Felder als maßgebliche Quelle,
 statt eine eigene Kopie der Konfigurationsdatei zwischenzuspeichern.
 
-## Koexistenz und Rollout {#coexistence-and-rollout}
+### Koexistenz und Rollout {#coexistence-and-rollout}
 
 Die Rollout-Grenze wird im selben Manifest veröffentlicht:
 
@@ -243,16 +362,25 @@ Die Rollout-Grenze wird im selben Manifest veröffentlicht:
 
 ## Verwandte Oberflächen {#related-surfaces}
 
+- [Namespace-übergreifende Service-Aufrufe](./service-operations.md): wie Sie
+  die Service-Operationen veröffentlichen und aufrufen, die native
+  Transportadapter für Service-Aufrufe ausführen.
+- [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)
+  in der Server-Referenz: die native Datei `DW_INVOCABLE_CARRIERS_PATH` und
+  ihre Regeln.
 - [Oberfläche für externe Ausführung](./external-execution.md): die
   transportneutrale Produktgrenze, die dieser Transportadapter implementiert.
 - [Aufrufbarer PHP-Aktivitäts-Handler](./invocable-php-handler.md): die PHP-Hilfe,
-  mit der ein externer Prozess Eingabe-Envelopes liest, Aktivitäts-Callables
-  aufruft und die erwarteten strukturierten Ergebnis-Envelopes ausgibt.
-- [Server-Konfigurationsreferenz](./server-config-reference.md): Umgebungsvariablen
-  für `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` und `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`.
+  mit der ein HTTPS-Endpunkt Eingabe-Envelopes liest, Aktivitäts-Callables
+  aufruft und die strukturierten Ergebnis-Envelopes ausgibt, die ein
+  Transportadapter erwartet.
+- [Server-Konfigurationsreferenz](./server-config-reference.md): die
+  PHP-2.x-Variablen `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` und
+  `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`, die der native Server ablehnt.
 - [Externer Nutzlastspeicher](../features/external-payload-storage.md): wie zu
   große Anfrage- oder Ergebnisnutzlasten an einen konfigurierten Treiber
   ausgelagert und als prüfbare Referenz-Envelope in denselben Eingabe- und
   Ergebnisschemas dargestellt werden.
 - [Worker-Protokoll](./worker-protocol.md): der umfassendere Worker-Plane-Vertrag,
-  der diesen Transportadapter neben abfragebasierten Handler-Formen veröffentlicht.
+  unter dem PHP Server 2.x diesen Transportadapter neben abfragebasierten
+  Handler-Formen veröffentlicht hat.

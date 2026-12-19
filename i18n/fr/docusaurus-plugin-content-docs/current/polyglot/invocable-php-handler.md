@@ -1,7 +1,7 @@
 ---
 sidebar_position: 5
 title: Gestionnaire d’activité PHP invocable
-description: Utilisez InvocableActivityHandler pour héberger des gestionnaires d’activité derrière un point de terminaison HTTPS recevant les enveloppes d’entrée des tâches externes et retournant les enveloppes de résultat.
+description: Utilisez InvocableActivityHandler pour héberger des gestionnaires derrière un point de terminaison HTTPS, tel qu’un support invocable d’appels de service natif, recevant les enveloppes d’entrée des tâches externes et retournant les enveloppes de résultat.
 tags:
   - external-execution
   - invocable-carrier
@@ -17,12 +17,17 @@ keywords:
 
 # Gestionnaire d’activité PHP invocable {#php-invocable-activity-handler}
 
-Le [support HTTP invocable](./invocable-carrier.md) permet au serveur d’envoyer
-par POST une tâche d’activité sous bail à un point de terminaison HTTPS, sans
-attendre un worker en long polling. La classe PHP
-`Workflow\V2\Support\InvocableActivityHandler` est l’implémentation
-de référence qu’un processus PHP externe utilise pour convertir cette requête
-en enveloppe de résultat que le serveur peut rapprocher de la tâche.
+La classe PHP `Workflow\V2\Support\InvocableActivityHandler` convertit une
+enveloppe `external-task-input`, envoyée par POST à un point de terminaison
+HTTPS, en enveloppe `external-task-result` que le serveur rapproche.
+
+Sur le Server natif, à partir de la version 3.68.0, ces requêtes proviennent des
+[supports invocables d’appels de service](./invocable-carrier.md#service-call-invocable-carriers) :
+le Server envoie par POST une enveloppe `activity_task` à un support que
+l’opérateur déclare dans `DW_INVOCABLE_CARRIERS_PATH`. Sur PHP Server 2.x,
+elles provenaient d’un processus que vous exploitiez pour une correspondance de
+gestionnaire d’activité. Le Server natif refuse ces correspondances au
+démarrage.
 
 Utilisez-la pour intégrer un gestionnaire d’activité dans :
 
@@ -72,8 +77,11 @@ l’encodage du résultat et la classification des échecs.
 
 Le premier argument du constructeur est une table dont les clés sont les
 valeurs de `task.handler` envoyées par le serveur dans l’enveloppe d’entrée.
-Cette valeur correspond au champ `handler` de l’entrée associée dans la
-configuration des exécuteurs externes :
+Sur le Server natif, cette valeur est le `handler` du `handler_binding` de
+l’opération de service (ou `carrier_handler` ou `handler_name`), à défaut le
+`handler_target_reference` de l’opération, à défaut le nom de l’opération. Sur
+PHP Server 2.x, elle correspondait au champ `handler` de l’entrée associée dans
+la configuration des exécuteurs externes :
 
 ```php
 new InvocableActivityHandler(
@@ -237,6 +245,11 @@ Le pilote doit respecter le même contrat que celui utilisé par le serveur pour
 Une référence que le processus externe ne peut pas résoudre produit un
 `decode_failure`, sans retourner silencieusement des données vides.
 
+Le Server natif envoie toujours à un support d’appels de service les octets des
+arguments en ligne, jamais une référence ; le pilote n’est donc nécessaire que
+là où les enveloppes peuvent contenir des références, comme les correspondances
+de PHP Server 2.x.
+
 ## Intégration en production {#production-wiring}
 
 Voici un contrôleur Laravel hébergeant le gestionnaire derrière une route POST :
@@ -262,14 +275,16 @@ final class BillingActivityController
 }
 ```
 
-Faites pointer la configuration de l’exécuteur externe sur l’URL HTTPS du
-contrôleur et déclarez un `auth_ref` pour authentifier la route.
+Sur le Server natif, définissez l’`url` du support dans le fichier
+`DW_INVOCABLE_CARRIERS_PATH` sur l’URL HTTPS du contrôleur, et déclarez un
+`auth_ref` pour authentifier la route.
 L’exception HTTP sur l’adresse de boucle locale est réservée au développement.
 
 ## Interfaces associées {#related-surfaces}
 
-- [Support HTTP invocable](./invocable-carrier.md) : contrat de transport côté
-  serveur qui livre les entrées et rapproche les résultats.
+- [Support HTTP invocable](./invocable-carrier.md) : supports d’appels de
+  service natifs, qui livrent les enveloppes d’entrée et rapprochent les
+  enveloppes de résultat, et support d’activité retiré de PHP Server 2.x.
 - [Interface d’exécution externe](./external-execution.md) : frontière produit
   indépendante du support, y compris les schémas d’entrée et de résultat
   implémentés par la classe.
@@ -277,4 +292,5 @@ L’exception HTTP sur l’adresse de boucle locale est réservée au développe
   déchargement des arguments ou résultats volumineux vers un pilote configuré
   et représentation par une enveloppe de référence vérifiable.
 - [Protocole worker](./worker-protocol.md) : contrat plus large du plan worker
-  qui publie le contrat invocable avec les formes de gestionnaires fondées sur l’interrogation.
+  dans le cadre duquel PHP Server 2.x publiait le contrat invocable avec les
+  formes de gestionnaires fondées sur l’interrogation.

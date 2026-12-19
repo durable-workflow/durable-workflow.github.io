@@ -1011,7 +1011,7 @@ curl http://localhost:8080/api/cluster/info \
 
 托管路由门只适用于经过认证的 API 与 Worker 端点。即使 `scheduler_node`、`matching_node` 或 `execution_node` 不提供当前 HTTP 控制接口，`GET /api/health`、`GET /api/ready` 与经过认证的 `GET /api/cluster/info` 仍可用于发现、存活及拓扑检查。
 
-对于载体中立的外部处理程序，同一端点公开 `worker_protocol.external_execution_surface_contract`。该清单命名[活动级外部执行接口](/docs/polyglot/external-execution)，链接外部任务输入/结果信封契约，并将工作流重放、`ContinueAsNew`、信号/更新/查询排序和事件历史解释保留在真正运行时内。
+对于载体中立的外部处理程序，PHP Server 2.x 还在同一端点公开 `worker_protocol.external_execution_surface_contract`。该清单命名[活动级外部执行接口](/docs/polyglot/external-execution)，链接外部任务输入/结果信封契约，并将工作流重放、`ContinueAsNew`、信号/更新/查询排序和事件历史解释保留在真正运行时内。原生 Server 不公开该清单，也不公开可调用载体契约，并拒绝活动处理器映射。从 3.68.0 版本起，它向运维人员配置的[可调用载体](/docs/polyglot/invocable-carrier#service-call-invocable-carriers)发送服务调用。
 
 客户端代码的主要字段说明：
 

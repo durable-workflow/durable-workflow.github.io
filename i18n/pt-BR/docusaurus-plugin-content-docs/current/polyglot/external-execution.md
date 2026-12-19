@@ -18,9 +18,28 @@ keywords:
 
 O Durable Workflow v2 trata a execução externa como uma interface de produto
 definida primeiro pelo contrato, não como uma convenção de shell ou um único
-transporte de worker. O servidor independente publica o contrato abrangente
+transporte de worker. O PHP Server 2.x publicava o contrato abrangente
 legível por máquina em `GET /api/cluster/info`, em
 `worker_protocol.external_execution_surface_contract`.
+
+:::note Server nativo 3.x
+
+O Server nativo 3.x não publica os manifestos desta página. Sua descoberta de
+cluster não tem `external_execution_surface_contract`,
+`external_task_input_contract`, `external_task_result_contract`,
+`invocable_carrier_contract` nem `external_executor_config_contract`, e ele se
+recusa a iniciar com uma configuração de executor externo
+(`DW_EXTERNAL_EXECUTOR_CONFIG_PATH` ou `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`).
+
+No Server nativo, execute trabalho de atividade fora de um runtime de workflow
+com um worker de atividades comum no SDK de Go, PHP, Python ou Rust. A partir
+da versão 3.68.0, o Server nativo também envia o envelope de entrada de tarefa
+externa para
+[transportadores invocáveis de chamadas de serviço](./invocable-carrier.md#service-call-invocable-carriers)
+e lê de volta o envelope de resultado deles. O
+[adaptador de ponte](#bridge-adapters) de webhook funciona no Server nativo.
+
+:::
 
 Esse contrato se chama `activity_grade_external_execution`. Ele se destina a
 trabalho durável e limitado que pode executar fora de um runtime completo de workflow:
@@ -57,7 +76,9 @@ deve apenas mover envelopes declarados de entrada e resultado por um limite de t
 
 ## Pontos de integração publicados do contrato {#published-contract-seams}
 
-Leia `GET /api/cluster/info` antes de conectar um transportador. Os caminhos v2 relevantes são:
+No PHP Server 2.x, leia `GET /api/cluster/info` antes de conectar um
+transportador. Os caminhos v2 relevantes estão listados abaixo; o Server
+nativo não publica nenhum deles.
 
 | Caminho | Finalidade |
 | --- | --- |
@@ -89,14 +110,17 @@ visibilidade de fila e erros da plataforma serverless são fatos de transporte.
 Eles só se tornam fatos de workflow depois que o transportador os mapeia para
 o envelope de resultado declarado ou para `malformed_output`.
 
-O primeiro transportador concreto sob esse contrato é o
-[transportador HTTP invocável](./invocable-carrier.md), publicado em
-`worker_protocol.invocable_carrier_contract`. Ele serve apenas para tarefas de
-atividade, exige HTTPS (com HTTP em loopback permitido só para desenvolvimento)
-e resolve a autenticação pela configuração do executor externo. Sua
-`retry_policy` de transporte é distinta da política de novas tentativas da
-atividade durável, cuja autoridade continua no servidor/runtime depois que um
-resultado é informado.
+O primeiro transportador concreto sob esse contrato foi o
+[transportador HTTP invocável](./invocable-carrier.md) do PHP Server 2.x,
+publicado em `worker_protocol.invocable_carrier_contract`. Ele servia apenas
+para tarefas de atividade, exigia HTTPS (com HTTP em loopback permitido só
+para desenvolvimento) e resolvia a autenticação pela configuração do executor
+externo. Sua `retry_policy` de transporte era distinta da política de novas
+tentativas da atividade durável, cuja autoridade continuava no
+servidor/runtime depois que um resultado era informado. O Server nativo recusa
+esses mapeamentos de handlers de atividade. A partir da versão 3.68.0, ele
+envia [chamadas de serviço a transportadores invocáveis](./invocable-carrier.md#service-call-invocable-carriers)
+que o operador configura em `DW_INVOCABLE_CARRIERS_PATH`.
 
 ## Adaptadores de ponte {#bridge-adapters}
 
@@ -130,9 +154,11 @@ dw bridge:webhook stripe \
   --json
 ```
 
-A resposta JSON segue o mesmo contrato de resultado de adaptador de ponte
-publicado por `/api/cluster/info`, incluindo `outcome`, `reason`,
-`control_plane_outcome`, `idempotency_key` e o resumo `target` com dados sensíveis ocultos.
+A resposta JSON segue o contrato de resultado de adaptador de ponte,
+incluindo `outcome`, `reason`, `control_plane_outcome`, `idempotency_key` e o
+resumo `target` com dados sensíveis ocultos. O PHP Server 2.x também publicava
+esse contrato em `/api/cluster/info`; o Server nativo retorna os mesmos campos
+sem publicar o contrato.
 
 ## Formato operável por agentes {#agent-operable-shape}
 
@@ -140,7 +166,7 @@ A interface de execução externa faz parte da abordagem v2 de desenvolvimento
 assistido por IA. Pessoas aprendem o invariante workflow/atividade/replay;
 ferramentas operam por contratos estáveis:
 
-1. descobrir a interface de execução externa em `/api/cluster/info`
+1. ler o contrato da interface de execução externa
 2. escolher um transportador que atenda aos requisitos publicados
 3. emitir um envelope de entrada de tarefa externa
 4. preservar a identidade e a idempotência da tarefa

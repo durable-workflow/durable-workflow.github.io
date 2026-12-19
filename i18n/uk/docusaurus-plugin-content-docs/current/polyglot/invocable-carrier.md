@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
 title: Викличний HTTP-транспорт
-description: Налаштування транспорту invocable_http лише для activities, який зіставляє орендоване завдання activity з HTTPS-обробником і узгоджує структурований результат.
+description: Транспорт invocable_http лише для activities був зіставленням обробників PHP Server 2.x, яке нативний Server відхиляє. Натомість використовуйте invocable carriers для сервісних викликів або звичайний activity worker.
 tags:
   - external-execution
   - invocable-carrier
@@ -10,6 +10,7 @@ keywords:
   - invocable carrier
   - invocable_http
   - конфігурація зовнішнього виконавця
+  - DW_INVOCABLE_CARRIERS_PATH
   - HTTP-обробник activity
   - оболонка вхідних даних external task
   - оболонка результату external task
@@ -17,9 +18,112 @@ keywords:
 
 # Викличний HTTP-транспорт {#invocable-http-carrier}
 
-Викличний HTTP-транспорт є першою конкретною реалізацією транспорту, визначеною в межах
-[зовнішнього виконання](./external-execution.md). Він публікується
-в `GET /api/cluster/info` за шляхом
+:::caution Не підтримується на нативному Server
+
+Описаний на цій сторінці carrier `invocable_http` лише для activities разом
+із зіставленнями обробників activity є можливістю PHP Server 2.x. PHP Server 2.x
+[виведено з підтримки](./server.md#retired-php-server-security). Нативний Server 3.x
+не підтримує зіставлень обробників activity:
+
+- Він відмовляється стартувати, якщо задано `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` або
+  `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`. Див.
+  [Нативний Server 3.x](./server-config-reference.md#native-server-3x).
+- Його виявлення кластера не публікує
+  `worker_protocol.invocable_carrier_contract` і
+  `worker_protocol.external_executor_config_contract`, а в `capabilities`
+  повідомляє для обох значення `false`.
+
+Щоб виконувати роботу за HTTPS endpoint на нативному Server, скористайтеся одним із
+[нативних варіантів](#on-the-native-server) нижче.
+
+:::
+
+## На нативному Server {#on-the-native-server}
+
+### Invocable carriers для сервісних викликів {#service-call-invocable-carriers}
+
+Починаючи з релізу 3.68.0, нативний Server сам надсилає запити invocable carriers
+для **сервісних викликів**: сервісних операцій між namespace, прив'язка яких
+у каталозі має `handler_binding_kind: invocable_http`. Оператор перелічує
+єдині endpoint, до яких може звертатися Server, у файлі
+`durable-workflow.invocable-carriers.config`, шлях до якого задає
+`DW_INVOCABLE_CARRIERS_PATH`. Кожен carrier перелічує цільові namespace,
+які можуть ним користуватися:
+
+```json
+{
+  "schema": "durable-workflow.invocable-carriers.config",
+  "version": 1,
+  "auth_refs": {
+    "billing-token": {"type": "env", "env": "DW_BILLING_CARRIER_TOKEN"}
+  },
+  "carriers": {
+    "billing-http": {
+      "type": "invocable_http",
+      "url": "https://carrier.example.com/run",
+      "namespaces": ["billing"],
+      "auth_ref": "billing-token",
+      "timeout_seconds": 30,
+      "retry_policy": {"max_attempts": 3, "backoff_seconds": [1, 5]}
+    }
+  }
+}
+```
+
+Цільовий namespace публікує операцію, `handler_binding` якої називає
+carrier, наприклад
+`{"carrier": "billing-http", "handler": "billing.reconcile-ledger"}`.
+Потім цю операцію викликає код workflow або клієнт. Після допуску виклику
+Server надсилає carrier `POST` з оболонкою `external-task-input`
+`activity_task`, а оболонка `external-task-result` від carrier
+завершує виклик успішно або збоєм. Вхідні дані workflow ніколи не задають endpoint.
+
+У релізах до 3.68.0 або коли прив'язка не називає жодного налаштованого carrier,
+виклик із коду workflow завершується збоєм з `invocable_carrier_unavailable`, а
+виклик клієнта залишається в стані `accepted`. Правила щодо цілі, TLS, секретів,
+доставки й обмежень описано в розділі
+[Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)
+довідника Server, а про публікацію операції та її виклик із коду workflow
+на Go, PHP, Python або Rust читайте в посібнику
+[Виклики сервісів між namespace](./service-operations.md).
+
+### Activity worker, який викликає ваш HTTP-сервіс {#activity-worker-that-calls-your-http-service}
+
+Щоб робота залишалася кроком activity у workflow, запустіть звичайний activity
+worker на Go, PHP, Python або Rust SDK. Зареєструйте activity, код якої
+викликає ваш HTTP-сервіс, і запустіть worker на черзі завдань, у яку workflow
+планує цю activity. Worker опитує Server, як і будь-який інший worker,
+діють власні retry policy і тайм-аути activity, а облікові дані сервісу
+залишаються у worker. Див.
+[Параметри activity у різних SDK](./activity-options.md).
+
+### Перенесення зіставлення PHP Server 2.x {#moving-a-php-server-2x-mapping}
+
+Перед запуском нативного Server приберіть `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` і
+`DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`. Щоб зберегти HTTPS endpoint, перенесіть
+його в carrier для сервісних викликів:
+
+- Скопіюйте carrier у файл carriers. Carriers і `auth_refs` використовують
+  ті самі назви полів, що й у `durable-workflow.external-executor.config`. Додайте
+  `namespaces` і задайте `auth_ref` безпосередньо в carrier, бо у
+  файлі carriers немає `defaults`, `mappings` чи overlays.
+- Використовуйте посилання автентифікації типу `env`, `token_file` або `hmac_sha256`.
+  Нативний Server відхиляє `profile`, `mtls` і `signed_headers`.
+- Опублікуйте сервісну операцію для кожного колишнього зіставлення. Перенесіть
+  `handler` зіставлення в `handler_binding` операції та викликайте операцію з
+  workflow замість планування activity.
+
+Endpoint і далі отримує оболонку `external-task-input` і повертає
+оболонку `external-task-result`.
+
+## Carrier PHP Server 2.x {#php-server-2x-carrier}
+
+Решта сторінки описує carrier лише для activities у тому вигляді, у якому його
+публікував PHP Server 2.x.
+
+Викличний HTTP-транспорт був першою конкретною реалізацією транспорту, визначеною в межах
+[зовнішнього виконання](./external-execution.md). PHP Server 2.x
+публікував його в `GET /api/cluster/info` за шляхом
 `worker_protocol.invocable_carrier_contract`
 зі значеннями `schema: durable-workflow.v2.invocable-carrier.contract`,
 `version: 1` та `carrier_type: invocable_http`.
@@ -33,13 +137,13 @@ Workflow tasks, порядок signals/updates, replay і зміни істор�
 залишаються всередині Server. Carrier лише передає визначені оболонки
 вхідних даних і результатів через межу HTTPS.
 
-:::warning
+PHP Server 2.x ніколи не надсилав HTTP-запит сам. Він перевіряв зіставлення
+й повертав його у відповіді на poll activity. Процес, який запускали ви, мав
+опитувати чергу, викликати endpoint і повідомляти результат, а якщо чергу ніхто
+не опитував, activity task чекав. Доставка через carrier у нативному Server
+надсилає лише сервісні виклики, а не activity tasks.
 
-**Поточне обмеження:** Server не надсилає HTTP-запит сам. Він перевіряє відображення й повертає його у відповіді на poll activity. Процес, який ви запускаєте, має опитувати чергу, викликати endpoint і повідомляти результат. Якщо чергу ніхто не опитує, activity task чекає. Диспетчер на боці Server буде створено, коли він знадобиться користувачам ([#527](https://github.com/durable-workflow/server/issues/527)).
-
-:::
-
-## Призначення {#what-it-is}
+### Призначення {#what-it-is}
 
 Invocable HTTP carrier призначений для роботи рівня activity, яку
 операторська команда воліє розмістити як HTTPS-обробник замість long-poll worker:
@@ -53,7 +157,7 @@ Invocable HTTP carrier призначений для роботи рівня act
 Durable-стан workflow, історія та контракт завершення activity
 залишаються відповідальністю Server.
 
-## Область лише activities {#activity-only-scope}
+### Область лише activities {#activity-only-scope}
 
 Опублікований manifest закріплює область carrier як
 `task_kinds: [activity_task]` і явно визначає те, чого він не робить,
@@ -69,7 +173,7 @@ Durable-стан workflow, історія та контракт завершен
 конфігурації з `invalid_invocable_carrier_scope` ще до появи
 в activity poll-відповіді.
 
-## HTTPS-ціль та метод {#https-target-and-method}
+### HTTPS-ціль та метод {#https-target-and-method}
 
 Server перевіряє `target_fields` carrier перед публікацією зіставлення:
 
@@ -83,7 +187,7 @@ Server перевіряє `target_fields` carrier перед публікаці�
 Некоректні цілі відхиляються з `invalid_carrier_target`
 і ніколи не потрапляють у discovery.
 
-## Модель автентифікації {#auth-model}
+### Модель автентифікації {#auth-model}
 
 Зіставлення `invocable_http` поза loopback мають отримати `auth_ref`
 з конфігурації зовнішнього виконавця. Invocable HTTP без автентифікації
@@ -102,7 +206,7 @@ Server перевіряє `target_fields` carrier перед публікаці�
 Оператор може перевірити за діагностикою runtime, який секрет автентифікації
 буде використано, без розкриття самого секрету Server.
 
-## Транспортні повторні спроби та довговічні повторні спроби activity {#transport-retry-versus-durable-activity-retry}
+### Транспортні повторні спроби та довговічні повторні спроби activity {#transport-retry-versus-durable-activity-retry}
 
 Необов'язкова `retry_policy` invocable carrier діє **лише на транспорт**.
 Вона керує HTTP-доставкою carrier до повідомлення результату обробником:
@@ -124,7 +228,7 @@ Server перевіряє `target_fields` carrier перед публікаці�
 та backoff продовжують виконувати політику activity, оголошену у workflow.
 `retry_policy` carrier не подовжує, не перевизначає й не замінює її.
 
-## Оболонки запиту та відповіді {#request-and-response-envelope}
+### Оболонки запиту та відповіді {#request-and-response-envelope}
 
 Процес carrier надсилає незалежну від carrier оболонку вхідних даних
 і очікує таку саму незалежну оболонку результату:
@@ -150,11 +254,11 @@ Carrier детерміновано зіставляє транспортні ф�
 можуть надійти кілька разів, якщо carrier повторює транспортну доставку
 або runtime повторно доставляє незавершений lease.
 
-## Приклад конфігурації {#configuration-example}
+### Приклад конфігурації {#configuration-example}
 
-Server читає зіставлення обробників з `DW_EXTERNAL_EXECUTOR_CONFIG_PATH`
-і може вибрати overlay через `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`.
-Повний список змінних середовища наведено в
+PHP Server 2.x читав зіставлення обробників з `DW_EXTERNAL_EXECUTOR_CONFIG_PATH`
+і міг вибрати overlay через `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`.
+Нативний Server відмовляється стартувати, якщо задано будь-яку з цих змінних. Повний список змінних середовища наведено в
 [довіднику конфігурації Server](./server-config-reference.md).
 
 Мінімальний документ `durable-workflow.external-executor.config` нижче
@@ -209,10 +313,11 @@ Server читає зіставлення обробників з `DW_EXTERNAL_EX
 і може не містити `auth_ref`, бо loopback HTTP є єдиним дозволеним
 шляхом без автентифікації.
 
-## Огляд та діагностика {#inspection-and-diagnostics}
+### Огляд та діагностика {#inspection-and-diagnostics}
 
 Дві CLI-команди показують опублікований контракт invocable carrier
-з активного Server:
+із запущеного PHP Server 2.x. Нативний Server не публікує цей контракт, тому
+для нього вони не мають блоку carrier, який можна показати:
 
 - `dw server:info` відображає назву schema, версію контракту, тип carrier,
   види tasks, дозволені content types запитів і відповідей та діагностику
@@ -229,7 +334,7 @@ Activity poll-відповідь сама повідомляє вибране з
 Workers і операторські інструменти використовують ці поля як джерело
 істини замість власної кешованої копії конфігурації.
 
-## Співіснування та поетапне впровадження {#coexistence-and-rollout}
+### Співіснування та поетапне впровадження {#coexistence-and-rollout}
 
 Межа rollout invocable carrier публікується в тому самому manifest:
 
@@ -246,16 +351,22 @@ Workers і операторські інструменти використов�
 
 ## Пов'язані поверхні {#related-surfaces}
 
+- [Виклики сервісів між namespace](./service-operations.md) — публікація та
+  виклик сервісних операцій, які виконують нативні carriers для сервісних викликів.
+- [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)
+  у довіднику Server — нативний файл `DW_INVOCABLE_CARRIERS_PATH` і
+  його правила.
 - [Зовнішнє виконання](./external-execution.md) — незалежна від carrier
   продуктова межа, яку реалізує цей carrier.
-- [Викличний PHP-обробник activity](./invocable-php-handler.md) — PHP-помічник
-  для розбору вхідних оболонок зовнішнім процесом, виклику activity callable
-  та формування структурованих оболонок результату, яких очікує carrier.
-- [Довідник конфігурації Server](./server-config-reference.md) — змінні
-  середовища `DW_EXTERNAL_EXECUTOR_CONFIG_PATH`
-  та `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`.
+- [Викличний PHP-обробник activity](./invocable-php-handler.md) — PHP-помічник,
+  яким HTTPS endpoint розбирає вхідні оболонки, викликає activity callable
+  та формує структуровані оболонки результату, яких очікує carrier.
+- [Довідник конфігурації Server](./server-config-reference.md) — змінні PHP 2.x
+  `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` і `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`,
+  які нативний Server відхиляє.
 - [Зовнішнє сховище payload](../features/external-payload-storage.md) —
   перенесення завеликих payload запиту чи результату в налаштований driver
   та подання їх перевірюваними посиланнями в тих самих schemas.
 - [Worker-протокол](./worker-protocol.md) — ширший контракт worker plane,
-  який публікує цей carrier поруч із poll-based формами обробників.
+  у межах якого PHP Server 2.x публікував цей carrier поруч із poll-based
+  формами обробників.

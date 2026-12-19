@@ -1,7 +1,7 @@
 ---
 sidebar_position: 5
 title: Викличний PHP-обробник activity
-description: Використання PHP-помічника InvocableActivityHandler для HTTPS-обробників activities, які отримують оболонки вхідних даних external task та повертають оболонки результату.
+description: Використання PHP-помічника InvocableActivityHandler для розміщення обробників за HTTPS endpoint, наприклад нативним invocable carrier для сервісних викликів, який отримує оболонки вхідних даних external task та повертає оболонки результату.
 tags:
   - external-execution
   - invocable-carrier
@@ -17,11 +17,16 @@ keywords:
 
 # Викличний PHP-обробник activity {#php-invocable-activity-handler}
 
-[Викличний HTTP-транспорт](./invocable-carrier.md) дає змогу Server надсилати
-орендоване завдання activity через POST до HTTPS-адреси замість очікування
-worker із тривалим опитуванням. PHP-помічник `Workflow\V2\Support\InvocableActivityHandler`
-є еталонною реалізацією, за допомогою якої зовнішній PHP-процес перетворює
-запит на оболонку результату, яку Server може узгодити.
+PHP-помічник `Workflow\V2\Support\InvocableActivityHandler` перетворює
+оболонку `external-task-input`, надіслану на HTTPS endpoint, на
+оболонку `external-task-result`, яку узгоджує Server.
+
+На нативному Server, починаючи з релізу 3.68.0, ці запити надходять від
+[invocable carriers для сервісних викликів](./invocable-carrier.md#service-call-invocable-carriers):
+Server надсилає оболонку `activity_task` carrier, якого оператор указав
+у `DW_INVOCABLE_CARRIERS_PATH`. На PHP Server 2.x вони надходили від
+процесу, який ви запускали для зіставлення обробника activity. Нативний Server
+відхиляє такі зіставлення під час запуску.
 
 Використовуйте його для інтеграції обробника activity з:
 
@@ -70,7 +75,10 @@ Invocable HTTP carrier відповідає за контракт carrier: HTTPS
 ## Реєстрація обробників {#registering-handlers}
 
 Перший аргумент конструктора є map із ключами, що відповідають
-`task.handler` у вхідній оболонці від Server. Це значення поля `handler`
+`task.handler` у вхідній оболонці від Server. На нативному Server це значення
+`handler` у `handler_binding` сервісної операції (або `carrier_handler`
+чи `handler_name`), інакше `handler_target_reference` операції, інакше
+назва операції. На PHP Server 2.x це було значення поля `handler`
 відповідного запису конфігурації зовнішнього виконавця:
 
 ```php
@@ -236,6 +244,10 @@ Driver має виконувати той самий контракт, який 
 Посилання, яке зовнішній процес не може отримати, дає
 `decode_failure` замість прихованого порожнього payload.
 
+Нативний Server завжди надсилає carrier для сервісних викликів байти аргументів
+inline, а не посилання, тому driver потрібен лише там, де оболонки можуть
+містити посилання, наприклад для зіставлень PHP Server 2.x.
+
 ## Інтеграція у виробничому середовищі {#production-wiring}
 
 Laravel controller, який розміщує обробник за одним POST-маршрутом,
@@ -262,14 +274,16 @@ final class BillingActivityController
 }
 ```
 
-У конфігурації зовнішнього виконавця вкажіть HTTPS URL цього controller
+На нативному Server задайте `url` carrier у файлі
+`DW_INVOCABLE_CARRIERS_PATH` як HTTPS URL цього controller
 і оголосіть `auth_ref` для автентифікації маршруту.
 Виняток loopback HTTP діє лише для локальної розробки.
 
 ## Пов'язані поверхні {#related-surfaces}
 
-- [Викличний HTTP-транспорт](./invocable-carrier.md) — серверний контракт
-  carrier для доставки вхідних оболонок та узгодження оболонок результату.
+- [Викличний HTTP-транспорт](./invocable-carrier.md) — нативні carriers
+  для сервісних викликів, які доставляють вхідні оболонки й узгоджують оболонки
+  результату, а також виведений з підтримки carrier activity PHP Server 2.x.
 - [Зовнішнє виконання](./external-execution.md) — незалежна від carrier
   продуктова межа, включно зі schemas вхідних даних і результату,
   які реалізує помічник.
@@ -277,4 +291,5 @@ final class BillingActivityController
   перенесення завеликих аргументів чи результатів у налаштований driver
   та подання їх перевірюваними посиланнями.
 - [Worker-протокол](./worker-protocol.md) — ширший контракт worker plane,
-  що публікує invocable carrier поруч із poll-based формами обробників.
+  у межах якого PHP Server 2.x публікував контракт invocable carrier поруч
+  із poll-based формами обробників.

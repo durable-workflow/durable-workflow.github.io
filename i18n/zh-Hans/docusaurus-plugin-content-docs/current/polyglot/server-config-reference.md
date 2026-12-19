@@ -76,6 +76,8 @@ PHP 2.x Server 还使用常规 Laravel 运行时设置，例如 `DB_*`、`REDIS_
 - `DW_OBSERVABILITY_CONTEXT_ENABLED`：设为 `true` 或 `1` 时，在工作流启动、信号、更新和取消时接受调用方的 W3C `traceparent`，并在请求它的轮询中交付。
 - `DW_COMPRESSION_ENABLED`：当请求的 `Accept-Encoding` 允许时，用 gzip 或 deflate 压缩 1024 字节及以上的 JSON 响应。
 
+原生 Server 3.68.0 及更高版本读取 `DW_INVOCABLE_CARRIERS_PATH`，即 `durable-workflow.invocable-carriers.config` 文件的路径。该文件列出绑定到可调用载体（`invocable_http`）的服务调用可以访问的全部端点，不在其中的端点一律不可访问。原生 Server 在启动时读取该文件一次；文件无效时拒绝启动，并在消息中指明相关载体和违反的规则。它不是外部执行器配置：原生 Server 仍然拒绝 `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` 和 `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`，这两个变量在 PHP 2.x 上用于将活动任务映射到载体。参见[服务调用可调用载体](./invocable-carrier.md#service-call-invocable-carriers)以及 Server 参考中的 [Invocable carriers](https://github.com/durable-workflow/server/blob/main/docs/server-reference.md#invocable-carriers)。
+
 原生 Server 没有服务器端任务队列租约上限或派发上限、预算组、命名空间请求准入、命名空间持久状态配额或按命名空间的保持中轮询上限，目前也没有对应的原生替代方案。它的保持中轮询上限是上文所述的整个节点上限。每个原生 Server 进程最多打开四个数据库连接。查询任务有固定上限：每个命名空间最多16个待处理或已租用的任务，超出后新查询会与 PHP 一样以 HTTP `429` 和 `query_task_queue_full` 被拒绝；该上限不可配置。要在原生 Server 上限制任务并发，请调整每个 SDK Worker 的执行槽数量和 Worker 数量。PHP 2.x 的控制项见[任务队列准入](/docs/polyglot/task-queue-admission)。
 
 原生 Server 的身份验证与 PHP 2.x 有以下不同：
@@ -146,8 +148,8 @@ DW_WORKER_TOKEN="${DW_WORKER_TOKEN}"
 | `DW_DEFAULT_NAMESPACE` | `default` | 请求省略命名空间请求头时使用的命名空间。 | `WORKFLOW_SERVER_DEFAULT_NAMESPACE` |
 | `DW_TASK_DISPATCH_MODE` | 未设置 | 覆盖 `workflows.v2.task_dispatch_mode`；在 service 模式中，未指定其他值时默认为 `poll`。 | `WORKFLOW_V2_TASK_DISPATCH_MODE` |
 | `DW_WORKFLOW_MEMO_MIGRATION_RECOVERY` | 未设置 | 用于未记录的 memo 重写的一次性 MySQL 恢复证明：`raw-json` 或 `envelope-prefix:<last-converted-id>`。 | `WORKFLOW_SERVER_WORKFLOW_MEMO_MIGRATION_RECOVERY` |
-| `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` | 未设置 | 包含外部执行器处理程序映射的 `durable-workflow.external-executor.config` JSON 文件路径。 | `WORKFLOW_SERVER_EXTERNAL_EXECUTOR_CONFIG_PATH` |
-| `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` | 未设置 | 在 Server 验证和发现之前应用的外部执行器配置文件中的覆盖层名称。 | `WORKFLOW_SERVER_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` |
+| `DW_EXTERNAL_EXECUTOR_CONFIG_PATH` | 未设置 | PHP 2.x：包含外部执行器处理程序映射的 `durable-workflow.external-executor.config` JSON 文件路径。设置该变量时，原生 3.x 拒绝启动；参见[原生 Server 3.x](#native-server-3x)。 | `WORKFLOW_SERVER_EXTERNAL_EXECUTOR_CONFIG_PATH` |
+| `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` | 未设置 | PHP 2.x：在 Server 验证和发现之前应用的外部执行器配置文件中的覆盖层名称。设置该变量时，原生 3.x 拒绝启动；参见[原生 Server 3.x](#native-server-3x)。 | `WORKFLOW_SERVER_EXTERNAL_EXECUTOR_CONFIG_OVERLAY` |
 
 ## 身份验证 {#authentication}
 

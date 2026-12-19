@@ -18,9 +18,28 @@ keywords:
 
 Durable Workflow v2 trata la ejecución externa como una interfaz de producto
 definida por contrato, no como una convención de shell ni un único transporte de
-workers. El servidor independiente publica el contrato general legible por
-máquinas en `GET /api/cluster/info`, bajo
+workers. PHP Server 2.x publicaba el contrato general legible por máquinas en
+`GET /api/cluster/info`, bajo
 `worker_protocol.external_execution_surface_contract`.
+
+:::note Server nativo 3.x
+
+El Server nativo 3.x no publica los manifiestos de esta página. Su
+descubrimiento del clúster no incluye `external_execution_surface_contract`,
+`external_task_input_contract`, `external_task_result_contract`,
+`invocable_carrier_contract` ni `external_executor_config_contract`, y se niega
+a arrancar con una configuración de ejecutor externo
+(`DW_EXTERNAL_EXECUTOR_CONFIG_PATH` o `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`).
+
+En el Server nativo, ejecuta el trabajo de actividades fuera de un runtime de
+workflows con un worker de actividades normal del SDK de Go, PHP, Python o
+Rust. A partir de la versión 3.68.0, el Server nativo también envía el sobre de
+entrada de tarea externa a los
+[transportadores invocables de llamadas de servicio](./invocable-carrier.md#service-call-invocable-carriers)
+y lee el sobre de resultado que devuelven. El
+[adaptador puente](#bridge-adapters) de webhooks funciona en el Server nativo.
+
+:::
 
 El contrato se llama `activity_grade_external_execution`. Sirve para trabajo
 duradero y acotado que puede ejecutarse fuera de un runtime completo de workflows:
@@ -58,7 +77,9 @@ a través de un límite de transporte.
 
 ## Puntos de integración publicados del contrato {#published-contract-seams}
 
-Consulta `GET /api/cluster/info` antes de conectar un transportador. Estas son las rutas v2 pertinentes:
+En PHP Server 2.x, consulta `GET /api/cluster/info` antes de conectar un
+transportador. Las rutas v2 pertinentes se indican a continuación; el Server
+nativo no publica ninguna de ellas.
 
 | Ruta | Finalidad |
 | --- | --- |
@@ -90,12 +111,17 @@ visibilidad de cola y errores de plataformas serverless son hechos del
 transporte. Solo pasan a ser hechos del workflow cuando el transportador los
 convierte al sobre de resultado declarado o a `malformed_output`.
 
-El primer transportador concreto es el [transportador HTTP invocable](./invocable-carrier.md),
-publicado en `worker_protocol.invocable_carrier_contract`. Solo admite tareas
-de actividad, exige HTTPS (HTTP de loopback solo para desarrollo) y resuelve la
+El primer transportador concreto de este contrato fue el
+[transportador HTTP invocable](./invocable-carrier.md) de PHP Server 2.x,
+publicado en `worker_protocol.invocable_carrier_contract`. Solo admitía tareas
+de actividad, exigía HTTPS (HTTP de loopback solo para desarrollo) y resolvía la
 autenticación mediante la configuración del ejecutor externo. Su `retry_policy`
-de transporte es distinta de la política de reintentos duraderos de actividad,
-cuya autoridad sigue en el servidor/runtime cuando se informa de un resultado.
+de transporte era distinta de la política de reintentos duraderos de actividad,
+cuya autoridad seguía en el servidor/runtime cuando se informaba de un
+resultado. El Server nativo rechaza estas asignaciones de manejadores de
+actividad. A partir de la versión 3.68.0, envía
+[llamadas de servicio a transportadores invocables](./invocable-carrier.md#service-call-invocable-carriers)
+que el operador configura en `DW_INVOCABLE_CARRIERS_PATH`.
 
 ## Adaptadores puente {#bridge-adapters}
 
@@ -128,9 +154,11 @@ dw bridge:webhook stripe \
   --json
 ```
 
-La respuesta JSON sigue el mismo contrato de resultados de adaptadores puente
-publicado en `/api/cluster/info`, con `outcome`, `reason`,
-`control_plane_outcome`, `idempotency_key` y el resumen censurado de `target`.
+La respuesta JSON sigue el contrato de resultados de adaptadores puente, con
+`outcome`, `reason`, `control_plane_outcome`, `idempotency_key` y el resumen
+censurado de `target`. PHP Server 2.x también publicaba ese contrato en
+`/api/cluster/info`; el Server nativo devuelve los mismos campos sin publicar el
+contrato.
 
 ## Forma operable por agentes {#agent-operable-shape}
 
@@ -138,7 +166,7 @@ La interfaz de ejecución externa forma parte del desarrollo asistido por IA de
 v2. Las personas aprenden el invariante de workflow/actividad/reproducción;
 las herramientas operan mediante contratos estables:
 
-1. descubrir la interfaz de ejecución externa desde `/api/cluster/info`
+1. leer el contrato de la interfaz de ejecución externa
 2. elegir un transportador que cumpla los requisitos publicados
 3. emitir un sobre de entrada de tarea externa
 4. conservar la identidad y la idempotencia de la tarea

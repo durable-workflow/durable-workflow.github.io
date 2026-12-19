@@ -16,7 +16,15 @@ keywords:
 
 # 外部実行サーフェス {#external-execution-surface}
 
-Durable Workflow v2 は、外部実行をシェルの慣習や単一の Worker トランスポートではなく、契約を起点とする製品サーフェスとして扱います。スタンドアロン Server は、機械可読な包括契約を `GET /api/cluster/info` の `worker_protocol.external_execution_surface_contract` で公開します。
+Durable Workflow v2 は、外部実行をシェルの慣習や単一の Worker トランスポートではなく、契約を起点とする製品サーフェスとして扱います。PHP Server 2.x は、機械可読な包括契約を `GET /api/cluster/info` の `worker_protocol.external_execution_surface_contract` で公開していました。
+
+:::note ネイティブ Server 3.x
+
+ネイティブ 3.x Server は、このページのマニフェストを公開しません。そのクラスターディスカバリーには `external_execution_surface_contract`、`external_task_input_contract`、`external_task_result_contract`、`invocable_carrier_contract`、`external_executor_config_contract` がなく、外部エグゼキューター設定（`DW_EXTERNAL_EXECUTOR_CONFIG_PATH` または `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`）があると起動を拒否します。
+
+ネイティブでは、ワークフローランタイムの外でアクティビティの処理を実行するには、Go、PHP、Python、Rust の SDK の通常のアクティビティ Worker を使います。リリース 3.68.0 から、ネイティブ Server は[サービス呼び出しの呼び出し可能なキャリア](./invocable-carrier.md#service-call-invocable-carriers)にも外部タスク入力エンベロープを送信し、その結果エンベロープを読み取ります。Webhook の[ブリッジアダプター](#bridge-adapters)はネイティブでも動作します。
+
+:::
 
 この契約の名前は `activity_grade_external_execution` です。完全なワークフローランタイムの外で動かせる、永続的で範囲の制限された処理を対象とします。
 
@@ -49,7 +57,7 @@ Durable Workflow v2 は、外部実行をシェルの慣習や単一の Worker �
 
 ## 公開された契約の接点 {#published-contract-seams}
 
-キャリアを接続する前に `GET /api/cluster/info` を確認してください。関連する v2 パスは次のとおりです。
+PHP Server 2.x では、キャリアを接続する前に `GET /api/cluster/info` を確認してください。関連する v2 パスは次のとおりで、ネイティブ Server はこれらをいずれも公開しません。
 
 | パス | 用途 |
 | --- | --- |
@@ -72,7 +80,7 @@ Durable Workflow v2 は、外部実行をシェルの慣習や単一の Worker �
 
 終了コード、stderr、プロセスクラッシュ、HTTP の失敗、キューの可視性タイムアウト、サーバーレスプラットフォームのエラーはトランスポート上の事実です。キャリアが宣言された結果エンベロープまたは `malformed_output` に対応付けて初めて、ワークフロー上の事実になります。
 
-この契約の最初の具体的なキャリアは、`worker_protocol.invocable_carrier_contract` で公開される[呼び出し可能な HTTP キャリア](./invocable-carrier.md)です。対象はアクティビティタスクだけで、HTTPS が必要です（ループバック HTTP は開発時のみ許可）。認証は外部エグゼキューター設定から解決します。トランスポート層の `retry_policy` は、永続アクティビティの再試行ポリシーとは別です。結果の報告後は、後者を Server とランタイムが引き続き管理します。
+この契約の最初の具体的なキャリアは、`worker_protocol.invocable_carrier_contract` で公開されていた PHP Server 2.x の[呼び出し可能な HTTP キャリア](./invocable-carrier.md)でした。対象はアクティビティタスクだけで、HTTPS が必要でした（ループバック HTTP は開発時のみ許可）。認証は外部エグゼキューター設定から解決していました。トランスポート層の `retry_policy` は、永続アクティビティの再試行ポリシーとは別でした。結果の報告後は、後者を Server とランタイムが引き続き管理していました。ネイティブ Server はこれらのアクティビティハンドラーマッピングを拒否します。リリース 3.68.0 からは、運用担当者が `DW_INVOCABLE_CARRIERS_PATH` で設定する[呼び出し可能なキャリアへサービス呼び出しを送信](./invocable-carrier.md#service-call-invocable-carriers)します。
 
 ## ブリッジアダプター {#bridge-adapters}
 
@@ -101,13 +109,13 @@ dw bridge:webhook stripe \
   --json
 ```
 
-JSON レスポンスは `/api/cluster/info` で公開されるものと同じブリッジアダプター結果契約で、`outcome`、`reason`、`control_plane_outcome`、`idempotency_key`、機密情報を除去した `target` の概要を含みます。
+JSON レスポンスはブリッジアダプター結果契約に従い、`outcome`、`reason`、`control_plane_outcome`、`idempotency_key`、機密情報を除去した `target` の概要を含みます。PHP Server 2.x はこの契約を `/api/cluster/info` でも公開していました。ネイティブ Server は契約を公開せずに同じフィールドを返します。
 
 ## エージェントが操作できる構造 {#agent-operable-shape}
 
 外部実行サーフェスは v2 の AI 支援開発方針の一部です。人はワークフロー、アクティビティ、リプレイの不変条件を学び、ツールは安定した契約を通じて操作します。
 
-1. `/api/cluster/info` から外部実行サーフェスを検出する
+1. 外部実行サーフェスの契約を読む
 2. 公開要件を満たすキャリアを選ぶ
 3. 外部タスク入力エンベロープを出力する
 4. タスク ID と冪等性を保持する

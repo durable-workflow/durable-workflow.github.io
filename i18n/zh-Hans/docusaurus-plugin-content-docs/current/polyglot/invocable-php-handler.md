@@ -1,7 +1,7 @@
 ---
 sidebar_position: 5
 title: PHP 可调用活动处理器
-description: 使用 PHP InvocableActivityHandler 辅助工具，将活动处理器托管在 HTTPS 端点后，接收外部任务输入封装并返回结果封装。
+description: 使用 PHP InvocableActivityHandler 辅助工具，将处理器托管在 HTTPS 端点（例如原生服务调用可调用载体）后，接收外部任务输入封装并返回结果封装。
 tags:
   - external-execution
   - invocable-carrier
@@ -17,7 +17,9 @@ keywords:
 
 # PHP 可调用活动处理器 {#php-invocable-activity-handler}
 
-[可调用 HTTP 载体](./invocable-carrier.md)让服务器将已租用活动任务 POST 到 HTTPS 端点，无须等待长轮询 Worker。PHP 辅助类 `Workflow\V2\Support\InvocableActivityHandler` 是参考实现，外部 PHP 进程使用它将请求转换为服务器可以核对的结果封装。
+PHP 辅助类 `Workflow\V2\Support\InvocableActivityHandler` 将 POST 到 HTTPS 端点的 `external-task-input` 封装转换为服务器核对的 `external-task-result` 封装。
+
+在原生 Server 上，从 3.68.0 版本起，这些请求来自[服务调用可调用载体](./invocable-carrier.md#service-call-invocable-carriers)：Server 将 `activity_task` 封装 POST 到运维人员在 `DW_INVOCABLE_CARRIERS_PATH` 中列出的载体。在 PHP Server 2.x 上，这些请求来自你为活动处理器映射运行的进程。原生 Server 在启动时拒绝这些映射。
 
 使用它将活动处理器接入：
 
@@ -56,7 +58,7 @@ echo json_encode($result, JSON_UNESCAPED_SLASHES);
 
 ## 注册处理器 {#registering-handlers}
 
-构造函数的第一个参数是映射，其键为服务器在输入封装中发送的 `task.handler` 值。该值对应外部执行器配置中匹配条目的 `handler` 字段：
+构造函数的第一个参数是映射，其键为服务器在输入封装中发送的 `task.handler` 值。在原生 Server 上，该值是服务操作 `handler_binding` 中的 `handler`（或 `carrier_handler`、`handler_name`），否则为操作的 `handler_target_reference`，再否则为操作名称。在 PHP Server 2.x 上，该值对应外部执行器配置中匹配条目的 `handler` 字段：
 
 ```php
 new InvocableActivityHandler(
@@ -182,6 +184,8 @@ $handler = new InvocableActivityHandler(
 
 驱动必须满足服务器写入负载时使用的同一契约，确保引用、哈希和编解码器全部匹配。外部进程无法解析的引用会产生 `decode_failure`，不会悄然变成空负载。
 
+原生 Server 始终以内联方式向服务调用载体发送参数字节，从不发送引用，因此只有在封装可能携带引用的场景（例如 PHP Server 2.x 映射）中才需要该驱动。
+
 ## 生产环境连接 {#production-wiring}
 
 通过单个 POST 路由托管处理器的 Laravel 控制器如下：
@@ -207,11 +211,11 @@ final class BillingActivityController
 }
 ```
 
-将外部执行器配置指向此控制器前方的 HTTPS URL，并声明 `auth_ref`，使路由经过认证。回环 HTTP 豁免仅用于开发迭代。
+在原生 Server 上，将 `DW_INVOCABLE_CARRIERS_PATH` 文件中载体的 `url` 设置为此控制器前方的 HTTPS URL，并声明 `auth_ref`，使路由经过认证。回环 HTTP 豁免仅用于开发迭代。
 
 ## 相关接口 {#related-surfaces}
 
-- [可调用 HTTP 载体](./invocable-carrier.md)：投递输入封装并核对结果封装的服务器端载体契约。
+- [可调用 HTTP 载体](./invocable-carrier.md)：投递输入封装并核对结果封装的原生服务调用载体，以及已退役的 PHP Server 2.x 活动载体。
 - [外部执行接口](./external-execution.md)：与载体无关的产品边界，包括辅助工具实现的输入和结果封装 schema。
 - [外部负载存储](../features/external-payload-storage.md)：如何将过大参数或结果转存到配置的驱动，并表示为可验证的引用封装。
-- [Worker 协议](./worker-protocol.md)：更广泛的 Worker 平面契约，在发布可调用载体契约的同时也规定基于轮询的处理器形式。
+- [Worker 协议](./worker-protocol.md)：更广泛的 Worker 平面契约，PHP Server 2.x 在该契约下发布可调用载体契约，同时规定基于轮询的处理器形式。

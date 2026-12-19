@@ -16,7 +16,15 @@ keywords:
 
 # 外部执行接口 {#external-execution-surface}
 
-Durable Workflow v2 将外部执行视为以契约为基础的产品接口，而非 shell 约定或单一 Worker 传输方式。独立服务器在 `GET /api/cluster/info` 的 `worker_protocol.external_execution_surface_contract` 中发布机器可读的总契约。
+Durable Workflow v2 将外部执行视为以契约为基础的产品接口，而非 shell 约定或单一 Worker 传输方式。PHP Server 2.x 曾在 `GET /api/cluster/info` 的 `worker_protocol.external_execution_surface_contract` 中发布机器可读的总契约。
+
+:::note 原生 Server 3.x
+
+原生 3.x Server 不发布本页介绍的清单。它的集群发现中没有 `external_execution_surface_contract`、`external_task_input_contract`、`external_task_result_contract`、`invocable_carrier_contract` 或 `external_executor_config_contract`，并且在设置了外部执行器配置（`DW_EXTERNAL_EXECUTOR_CONFIG_PATH` 或 `DW_EXTERNAL_EXECUTOR_CONFIG_OVERLAY`）时拒绝启动。
+
+在原生 Server 上，如需在工作流运行时之外执行活动工作，请使用 Go、PHP、Python 或 Rust SDK 运行普通的活动 Worker。从 3.68.0 版本起，原生 Server 还会把外部任务输入封装发送给[服务调用可调用载体](./invocable-carrier.md#service-call-invocable-carriers)，并读回它们的结果封装。Webhook [桥接适配器](#bridge-adapters)可在原生 Server 上使用。
+
+:::
 
 该契约名为 `activity_grade_external_execution`，面向可以在完整工作流运行时之外执行的持久、有界工作：
 
@@ -49,7 +57,7 @@ Durable Workflow v2 将外部执行视为以契约为基础的产品接口，而
 
 ## 已发布的契约衔接点 {#published-contract-seams}
 
-连接载体前先读取 `GET /api/cluster/info`。相关 v2 路径如下：
+在 PHP Server 2.x 上，连接载体前先读取 `GET /api/cluster/info`。相关 v2 路径如下；原生 Server 不发布其中任何一项。
 
 | 路径 | 用途 |
 | --- | --- |
@@ -72,7 +80,7 @@ Durable Workflow v2 将外部执行视为以契约为基础的产品接口，而
 
 退出码、stderr、进程崩溃、HTTP 失败、队列可见性超时和无服务器平台错误都是传输层事实。只有在载体将其映射到声明的结果封装或 `malformed_output` 后，它们才成为工作流事实。
 
-该契约下首个具体载体是[可调用 HTTP 载体](./invocable-carrier.md)，发布在 `worker_protocol.invocable_carrier_contract`。它仅支持活动任务，要求 HTTPS（仅开发环境允许回环 HTTP），并通过外部执行器配置解析认证。它在传输层的 `retry_policy` 与持久活动重试策略不同。报告结果后，持久活动重试仍由服务器或运行时负责。
+该契约下首个具体载体是 PHP Server 2.x 的[可调用 HTTP 载体](./invocable-carrier.md)，发布在 `worker_protocol.invocable_carrier_contract`。它仅支持活动任务，要求 HTTPS（仅开发环境允许回环 HTTP），并通过外部执行器配置解析认证。它在传输层的 `retry_policy` 与持久活动重试策略不同。报告结果后，持久活动重试仍由服务器或运行时负责。原生 Server 拒绝这些活动处理器映射。从 3.68.0 版本起，它向运维人员在 `DW_INVOCABLE_CARRIERS_PATH` 中配置的[可调用载体发送服务调用](./invocable-carrier.md#service-call-invocable-carriers)。
 
 ## 桥接适配器 {#bridge-adapters}
 
@@ -101,13 +109,13 @@ dw bridge:webhook stripe \
   --json
 ```
 
-JSON 响应与 `/api/cluster/info` 发布的桥接适配器结果契约一致，包含 `outcome`、`reason`、`control_plane_outcome`、`idempotency_key` 和已脱敏的 `target` 摘要。
+JSON 响应遵循桥接适配器结果契约，包含 `outcome`、`reason`、`control_plane_outcome`、`idempotency_key` 和已脱敏的 `target` 摘要。PHP Server 2.x 还从 `/api/cluster/info` 发布该契约；原生 Server 返回相同字段，但不发布该契约。
 
 ## 代理可操作的结构 {#agent-operable-shape}
 
 外部执行接口是 v2 AI 辅助开发方式的一部分。人理解工作流、活动和重放的不变量，工具则通过稳定契约操作：
 
-1. 从 `/api/cluster/info` 发现外部执行接口
+1. 读取外部执行接口契约
 2. 选择满足已发布要求的载体
 3. 产生外部任务输入封装
 4. 保留任务标识和幂等性
