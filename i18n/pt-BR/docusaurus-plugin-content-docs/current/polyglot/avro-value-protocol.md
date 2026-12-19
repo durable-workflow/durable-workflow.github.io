@@ -33,6 +33,14 @@ desconhecido ou uma nova variante incompatível falha com
 `unsupported_payload_schema`; os decodificadores não fazem suposições nem
 recorrem a JSON.
 
+Um frame contém exatamente um dado. O `blob` é base64 canônico, com
+preenchimento e sem espaços em branco, e o frame termina onde o dado termina.
+Os decodificadores recusam bytes que sobram, um dado incompleto e qualquer outra
+grafia do base64 com `invalid_payload_framing`, e nunca retornam a parte que
+conseguiram ler. Caso contrário, uma string gravada com um prefixo de
+comprimento curto demais, por exemplo, seria decodificada como uma string mais
+curta, sem erro.
+
 Tipos de valor futuros são novas variantes de registro com nomes únicos,
 acrescentadas à união. Variantes já publicadas nunca são reordenadas nem
 reutilizadas.

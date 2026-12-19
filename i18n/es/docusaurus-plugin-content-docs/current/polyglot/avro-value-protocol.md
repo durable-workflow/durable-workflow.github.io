@@ -32,6 +32,14 @@ de la trama y lo resuelven frente al lector actual. Una huella desconocida o una
 nueva rama incompatible produce `unsupported_payload_schema`; los decodificadores
 no hacen suposiciones ni recurren a JSON.
 
+Una trama contiene exactamente un dato. El `blob` es base64 canónico, con
+relleno y sin espacios en blanco, y la trama termina donde termina el dato. Los
+decodificadores rechazan los bytes sobrantes, un dato incompleto y cualquier
+otra forma de escribir el base64 con `invalid_payload_framing`, y nunca
+devuelven la parte que pudieron leer. De lo contrario, una cadena escrita con un
+prefijo de longitud demasiado corto, por ejemplo, se decodificaría como una
+cadena más corta sin ningún error.
+
 Los futuros tipos de valor serán nuevas ramas de registro con nombres únicos
 añadidas al final de la unión. Las ramas publicadas nunca se reordenan ni reutilizan.
 
