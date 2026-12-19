@@ -18,7 +18,6 @@ drain, coexistence, cutover, and rollback boundary. Switching Composer packages
 does not migrate in-flight history, timers, retries, or durable Laravel queue
 state.
 
-Keep the [stable installation guide](/docs/installation/) for the running 1.x
-fleet until every run it owns is terminal. After choosing embedded 2.0, follow
-the [detailed package migration procedure](/docs/migration/). After choosing
-service mode, follow the [PHP SDK guide](/docs/polyglot/php/).
+Keep the [1.x installation guide](/docs/1.x/installation/) for the running 1.x
+fleet until every run it owns is terminal. Then follow the
+[PHP SDK guide](/docs/polyglot/php/) to run the application in service mode.

@@ -203,7 +203,7 @@ worker 发现已到工作截止时间后，运行只进入一次清理并记录 
 | 嵌入式Laravel | `300` | `DW_V2_WORKFLOW_TASK_LEASE_SECONDS` |
 | Server | `60` | `DW_WORKFLOW_TASK_TIMEOUT` |
 
-嵌入式设置映射到 `workflows.v2.workflow_task_lease_seconds`。Server在启动时将自己的设置映射到这个包配置键，因此在Server上应使用Server设置。这是运行时配置，不是 `StartOptions` 选项或每次启动时的活动超时。参阅[发布配置](../configuration/publishing-config.md#workflow-task-lease-v2)和[Server配置参考](../polyglot/server-config-reference.md#worker-protocol-and-query-transport)。
+嵌入式设置映射到 `workflows.v2.workflow_task_lease_seconds`。Server在启动时将自己的设置映射到这个包配置键，因此在Server上应使用Server设置。这是运行时配置，不是 `StartOptions` 选项或每次启动时的活动超时。参阅[Server配置参考](../polyglot/server-config-reference.md#worker-protocol-and-query-transport)。
 
 ### 心跳与执行 {#workflow-task-heartbeats}
 

@@ -72,7 +72,7 @@ con un identificador resistente a colisiones. El prefijo de cliente es una
 convención de nombres, no un límite de autorización. Configura por separado el
 aislamiento por espacios de nombres.
 
-El ID no sustituye la [política de inicios duplicados](../configuration/options.md).
+El ID no sustituye la política de inicios duplicados.
 Por defecto se rechazan. `ReturnExistingActive` puede devolver el workflow activo
 existente sin iniciar otra ejecución ni reemplazar sus argumentos originales.
 El ID de una instancia completada sigue reservado; cambiar el tipo de workflow

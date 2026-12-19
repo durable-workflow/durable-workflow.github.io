@@ -37,4 +37,4 @@ Transmettez les arguments à la méthode `handle()` du workflow via `start()` :
 $workflow->start($orderId);
 ```
 
-Vous pouvez joindre des libellés de visibilité, une clé métier, un mémo ou des délais d’expiration via `StartOptions`. Consultez les [options de démarrage](/docs/configuration/options#startoptions) si vous en avez besoin.
+Vous pouvez joindre des libellés de visibilité, une clé métier, un mémo ou des délais d’expiration via `StartOptions`.

@@ -191,6 +191,27 @@ const config = {
             from: '/docs/2.0/configuration/worker-protocol',
             to: '/docs/polyglot/worker-protocol',
           },
+          // Pages that documented only the embedded Laravel library
+          // (durable-workflow/workflow) point at their service-mode successor.
+          ...Object.entries({
+            'installation': '/docs/quickstart',
+            'migration': '/docs/laravel-adoption',
+            'configuration/options': '/docs/polyglot/server-config-reference',
+            'configuration/publishing-config': '/docs/polyglot/server-config-reference',
+            'configuration/database-connection': '/docs/polyglot/server-config-reference',
+            'configuration/customization-matrix': '/docs/polyglot/server-config-reference',
+            'configuration/ensuring-same-server': '/docs/polyglot/portable-worker-affinity',
+            'configuration/microservices': '/docs/laravel-adoption',
+            'features/events': '/docs/laravel-adoption',
+            'features/webhooks': '/docs/polyglot/server-api-reference',
+            'features/payload-protection': '/docs/polyglot/payload-protection',
+            'features/service-operations': '/docs/polyglot/service-operations',
+            'features/compensation-scopes': '/docs/features/sagas',
+            'features/business-state-machines': '/docs/laravel-adoption',
+          }).map(([page, to]) => ({
+            from: [`/docs/${page}`, `/docs/2.0/${page}`],
+            to,
+          })),
         ],
       },
     ],

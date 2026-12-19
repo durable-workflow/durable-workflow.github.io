@@ -205,7 +205,7 @@ Ein Workflow-Task ist ein Verarbeitungsschritt eines Workers, der gespeicherte H
 | Eingebettetes Laravel | `300` | `DW_V2_WORKFLOW_TASK_LEASE_SECONDS` |
 | Server | `60` | `DW_WORKFLOW_TASK_TIMEOUT` |
 
-Die eingebettete Einstellung wird auf `workflows.v2.workflow_task_lease_seconds` abgebildet. Server überträgt beim Start seine eigene Einstellung auf diesen Paketschlüssel. Verwenden Sie auf Server deshalb die Server-Einstellung. Dies ist Laufzeitkonfiguration, keine `StartOptions`-Option und kein Aktivitäts-Timeout pro Start. Siehe [Konfiguration veröffentlichen](../configuration/publishing-config.md#workflow-task-lease-v2) und die [Server-Konfigurationsreferenz](../polyglot/server-config-reference.md#worker-protocol-and-query-transport).
+Die eingebettete Einstellung wird auf `workflows.v2.workflow_task_lease_seconds` abgebildet. Server überträgt beim Start seine eigene Einstellung auf diesen Paketschlüssel. Verwenden Sie auf Server deshalb die Server-Einstellung. Dies ist Laufzeitkonfiguration, keine `StartOptions`-Option und kein Aktivitäts-Timeout pro Start. Siehe die [Server-Konfigurationsreferenz](../polyglot/server-config-reference.md#worker-protocol-and-query-transport).
 
 ### Heartbeats und Ausführung {#workflow-task-heartbeats}
 

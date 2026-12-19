@@ -114,7 +114,7 @@ $result = activity(
 );
 ```
 
-Consulte [Opções de atividade](/docs/configuration/options#activityoptions) para a lista completa de campos, incluindo limites de tempo e heartbeats.
+Consulte [Opções de atividade](/docs/polyglot/activity-options/) para a lista completa de campos, incluindo limites de tempo e heartbeats.
 
 ## Chamadas de atividade local {#local-activity-calls}
 

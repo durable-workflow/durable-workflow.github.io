@@ -203,7 +203,7 @@ SDK 作成者向け: service worker は、捕捉されなかった、または�
 | 組み込みLaravel | `300` | `DW_V2_WORKFLOW_TASK_LEASE_SECONDS` |
 | Server | `60` | `DW_WORKFLOW_TASK_TIMEOUT` |
 
-組み込みの設定は `workflows.v2.workflow_task_lease_seconds` に対応します。Serverは起動時に独自の設定をこのパッケージキーへ反映するため、ServerではServer側の設定を使用してください。これはランタイムの設定であり、`StartOptions` や開始ごとのアクティビティタイムアウトではありません。[設定の公開](../configuration/publishing-config.md#workflow-task-lease-v2)と[Server設定リファレンス](../polyglot/server-config-reference.md#worker-protocol-and-query-transport)を参照してください。
+組み込みの設定は `workflows.v2.workflow_task_lease_seconds` に対応します。Serverは起動時に独自の設定をこのパッケージキーへ反映するため、ServerではServer側の設定を使用してください。これはランタイムの設定であり、`StartOptions` や開始ごとのアクティビティタイムアウトではありません。[Server設定リファレンス](../polyglot/server-config-reference.md#worker-protocol-and-query-transport)を参照してください。
 
 ### ハートビートと実行 {#workflow-task-heartbeats}
 

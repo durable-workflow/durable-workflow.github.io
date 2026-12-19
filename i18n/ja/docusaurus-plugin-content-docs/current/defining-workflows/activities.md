@@ -82,7 +82,7 @@ $result = activity(
 );
 ```
 
-タイムアウトとハートビートを含む全フィールドは[アクティビティのオプション](/docs/configuration/options#activityoptions)を参照してください。
+タイムアウトとハートビートを含む全フィールドは[アクティビティのオプション](/docs/polyglot/activity-options/)を参照してください。
 
 ## ローカルアクティビティの呼び出し {#local-activity-calls}
 

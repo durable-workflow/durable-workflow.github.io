@@ -26,7 +26,7 @@ Sinais permitem acionar eventos em um workflow a partir de fora dele. Isso é ú
 
 ## Fronteira do namespace {#namespace-boundary}
 
-Um sinal comum tem como destino um workflow no namespace do cliente. O handle de um filho também preserva o namespace original. Use uma [operação de serviço](./service-operations.md) para uma operação publicada em outro namespace. Alterar um id de workflow ou uma fila não concede autoridade entre namespaces.
+Um sinal comum tem como destino um workflow no namespace do cliente. O handle de um filho também preserva o namespace original. Use uma [operação de serviço](../polyglot/service-operations.md) para uma operação publicada em outro namespace. Alterar um id de workflow ou uma fila não concede autoridade entre namespaces.
 
 ## Aceitação e encerramento {#acceptance-and-closure}
 
@@ -192,7 +192,7 @@ final class OrderApproverWorkflow extends Workflow
   registrada bloqueia o replay como divergência no formato do histórico.
 
 Sinais permanecem dentro do namespace. Use uma
-[operação de serviço](./service-operations.md) para alcançar outro namespace. Use
+[operação de serviço](../polyglot/service-operations.md) para alcançar outro namespace. Use
 uma atividade quando precisar de signal-with-start a partir do código do
 workflow, e dê a ela um ID de requisição estável para que uma nova tentativa da
 atividade não envie o sinal duas vezes.

@@ -72,7 +72,7 @@ combina esses prefixos com um identificador resistente a colisões. Um prefixo d
 tenant é uma convenção de nomenclatura, não uma fronteira de autorização.
 Configure o isolamento por namespace separadamente.
 
-O ID não substitui a [política de início duplicado](../configuration/options.md).
+O ID não substitui a política de início duplicado.
 O padrão rejeita um início duplicado. `ReturnExistingActive` pode retornar o
 workflow ativo existente sem iniciar outra execução nem substituir seus argumentos
 originais. O ID de uma instância concluída permanece reservado. Alterar o tipo

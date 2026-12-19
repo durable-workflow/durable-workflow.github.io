@@ -16,7 +16,7 @@ Uma execução filha continua sendo uma execução normal de workflow, com seu p
 
 ## Fronteira do namespace {#namespace-boundary}
 
-Um workflow filho e os sinais enviados por seu handle permanecem no namespace do pai. Escolher outro tipo de workflow, linguagem ou fila não altera esse namespace. Use uma [operação de serviço](./service-operations.md) para chamar de forma durável uma operação publicada em outro namespace do mesmo cluster.
+Um workflow filho e os sinais enviados por seu handle permanecem no namespace do pai. Escolher outro tipo de workflow, linguagem ou fila não altera esse namespace. Use uma [operação de serviço](../polyglot/service-operations.md) para chamar de forma durável uma operação publicada em outro namespace do mesmo cluster.
 
 ```php
 use function Workflow\V2\child;

@@ -65,7 +65,7 @@ $workflow = WorkflowStub::load('order-123');
 
 选择能够一致标识某个业务操作的 ID。同一次启动的重试应复用该 ID；不同操作应生成新 ID。添加工作流类型前缀，必要时加入不透明的租户引用，避免共享存储的应用之间发生冲突。例如，`order:tenant-7f2:01J9Z6K6Z2EPV5G0C3R8F4M9AN` 将这些前缀与抗冲突标识组合。租户前缀只是命名约定，不是授权边界。请单独配置命名空间隔离。
 
-ID 不会覆盖[重复启动策略](../configuration/options.md)。默认会拒绝重复启动。`ReturnExistingActive` 可返回已有活动工作流，不会启动另一个运行或替换原始参数。已完成实例的 ID 仍被保留；更改工作流类型也不会使该 ID 再次可用。
+ID 不会覆盖重复启动策略。默认会拒绝重复启动。`ReturnExistingActive` 可返回已有活动工作流，不会启动另一个运行或替换原始参数。已完成实例的 ID 仍被保留；更改工作流类型也不会使该 ID 再次可用。
 
 ### ID 是可见元数据 {#ids-are-visible-metadata}
 

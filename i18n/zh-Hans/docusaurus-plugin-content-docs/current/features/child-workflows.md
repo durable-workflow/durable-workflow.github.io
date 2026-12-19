@@ -16,7 +16,7 @@ sidebar_position: 9
 
 ## 命名空间边界 {#namespace-boundary}
 
-子工作流及通过其句柄发送的信号仍属于父工作流的命名空间。选择不同的工作流类型、语言或队列不会改变该命名空间。要持久调用同一集群中其他命名空间发布的操作，请使用[服务操作](./service-operations.md)。
+子工作流及通过其句柄发送的信号仍属于父工作流的命名空间。选择不同的工作流类型、语言或队列不会改变该命名空间。要持久调用同一集群中其他命名空间发布的操作，请使用[服务操作](../polyglot/service-operations.md)。
 
 ```php
 use function Workflow\V2\child;

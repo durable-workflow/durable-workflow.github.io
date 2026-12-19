@@ -194,7 +194,7 @@ Voir les notes de version de [2.25.0](https://github.com/durable-workflow/workfl
 
 Workflow 2.27 conserve les planchers de support de 2.21 et le protocole de worker embarqué `1.22`, et n'ajoute aucune migration de base de données. Changements à vérifier avant la mise à niveau :
 
-- Depuis 2.27, une application embarquée ne répare et n'exécute le travail que dans ses propres espaces de noms. Si l'application démarre, planifie ou signale des workflows dans d'autres espaces de noms que `DW_V2_NAMESPACE`, listez-les tous dans `DW_V2_NAMESPACES`. Un processus qui sert tous les espaces de noms définit `DW_V2_ALL_NAMESPACES=true`. Voir [Espaces de noms exécutés par une application](./configuration/options.md#namespace-allowlist).
+- Depuis 2.27, une application embarquée ne répare et n'exécute le travail que dans ses propres espaces de noms. Si l'application démarre, planifie ou signale des workflows dans d'autres espaces de noms que `DW_V2_NAMESPACE`, listez-les tous dans `DW_V2_NAMESPACES`. Un processus qui sert tous les espaces de noms définit `DW_V2_ALL_NAMESPACES=true`.
 - Depuis 2.27, la clôture d'un enfant coûte au parent le même travail, quel que soit le nombre de ses frères et sœurs. Voir [Coût d’un large éventail d’enfants](./features/child-workflows.md#fan-out-cost).
 
 Voir les [notes de version de 2.27.0](https://github.com/durable-workflow/workflow/releases/tag/2.27.0).
@@ -294,7 +294,7 @@ Obligatoire :
   la publication majeure
 - si possible, fournir l'ancienne et la nouvelle interface ensemble dans une
   version mineure antérieure pour permettre la migration avant la majeure
-- documenter la migration dans le [guide de migration](/docs/migration)
+- documenter la migration dans le [guide de migration](/docs/rolling-upgrades/)
   avant la publication
 
 ## Champs de diagnostic et champs garantis {#diagnostic-only-versus-guaranteed-fields}

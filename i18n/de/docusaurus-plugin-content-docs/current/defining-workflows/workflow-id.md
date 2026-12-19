@@ -86,7 +86,7 @@ Anwendungen mit gemeinsamem Speicher zu vermeiden. Beispielsweise kombiniert
 kollisionsresistenten Kennung. Ein Mandantenpräfix ist eine Namenskonvention,
 keine Autorisierungsgrenze. Konfigurieren Sie Namespace-Isolation separat.
 
-Die ID überschreibt nicht die [Richtlinie für doppelte Starts](../configuration/options.md).
+Die ID überschreibt nicht die Richtlinie für doppelte Starts.
 Standardmäßig wird ein doppelter Start abgelehnt. `ReturnExistingActive` kann
 den vorhandenen aktiven Workflow zurückgeben, ohne einen weiteren Lauf zu
 starten oder die ursprünglichen Argumente zu ersetzen. Die ID einer

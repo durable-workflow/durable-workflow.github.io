@@ -205,7 +205,7 @@ Une tâche de workflow est un tour de traitement d’un worker qui relit l’his
 | Laravel intégré | `300` | `DW_V2_WORKFLOW_TASK_LEASE_SECONDS` |
 | Server | `60` | `DW_WORKFLOW_TASK_TIMEOUT` |
 
-Le réglage intégré correspond à `workflows.v2.workflow_task_lease_seconds`. Au démarrage, Server applique son propre réglage à cette clé du package. Utilisez donc le réglage Server sur Server. Il s’agit d’une configuration du runtime, pas d’une option `StartOptions` ni d’un délai d’activité propre à un démarrage. Consultez [Publication de la configuration](../configuration/publishing-config.md#workflow-task-lease-v2) et la [référence de configuration Server](../polyglot/server-config-reference.md#worker-protocol-and-query-transport).
+Le réglage intégré correspond à `workflows.v2.workflow_task_lease_seconds`. Au démarrage, Server applique son propre réglage à cette clé du package. Utilisez donc le réglage Server sur Server. Il s’agit d’une configuration du runtime, pas d’une option `StartOptions` ni d’un délai d’activité propre à un démarrage. Consultez la [référence de configuration Server](../polyglot/server-config-reference.md#worker-protocol-and-query-transport).
 
 ### Heartbeats et exécution {#workflow-task-heartbeats}
 

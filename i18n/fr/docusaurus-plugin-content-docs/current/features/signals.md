@@ -26,7 +26,7 @@ Les signaux permettent de déclencher des événements dans un workflow depuis l
 
 ## Frontière de l’espace de noms {#namespace-boundary}
 
-Un signal ordinaire cible un workflow dans l’espace de noms du client. Le handle d’un enfant conserve aussi son espace d’origine. Utilisez une [opération de service](./service-operations.md) pour une opération publiée dans un autre espace. Changer un id de workflow ou une file ne confère aucune autorité entre espaces de noms.
+Un signal ordinaire cible un workflow dans l’espace de noms du client. Le handle d’un enfant conserve aussi son espace d’origine. Utilisez une [opération de service](../polyglot/service-operations.md) pour une opération publiée dans un autre espace. Changer un id de workflow ou une file ne confère aucune autorité entre espaces de noms.
 
 ## Acceptation et clôture {#acceptance-and-closure}
 
@@ -195,7 +195,7 @@ final class OrderApproverWorkflow extends Workflow
   enregistrée bloque le rejeu comme une incohérence de forme d’historique.
 
 Les signaux restent dans l’espace de noms. Utilisez une
-[opération de service](./service-operations.md) pour atteindre un autre espace
+[opération de service](../polyglot/service-operations.md) pour atteindre un autre espace
 de noms. Utilisez une activité lorsque vous avez besoin de signal-with-start
 depuis le code d’un workflow, et donnez-lui un identifiant de requête stable
 afin qu’une activité réessayée ne signale pas deux fois.

@@ -26,7 +26,7 @@ Signal дозволяють спричиняти події у workflow ззов
 
 ## Межа namespace {#namespace-boundary}
 
-Звичайний signal адресує workflow в namespace клієнта. Handle дочірнього workflow також зберігає початковий namespace. Для операції, опублікованої в іншому namespace, використовуйте [сервісну операцію](./service-operations.md). Зміна id workflow або черги не надає міжпросторових повноважень.
+Звичайний signal адресує workflow в namespace клієнта. Handle дочірнього workflow також зберігає початковий namespace. Для операції, опублікованої в іншому namespace, використовуйте [сервісну операцію](../polyglot/service-operations.md). Зміна id workflow або черги не надає міжпросторових повноважень.
 
 ## Прийняття та закриття {#acceptance-and-closure}
 
@@ -189,7 +189,7 @@ final class OrderApproverWorkflow extends Workflow
   replay як невідповідність структури історії.
 
 Signal залишаються в межах namespace. Щоб звернутися до іншого namespace,
-використовуйте [сервісну операцію](./service-operations.md). Використовуйте
+використовуйте [сервісну операцію](../polyglot/service-operations.md). Використовуйте
 activity, коли потрібен signal-with-start із коду workflow, і передавайте їй
 стабільний ідентифікатор запиту, щоб повторна спроба activity не надіслала
 signal двічі.
