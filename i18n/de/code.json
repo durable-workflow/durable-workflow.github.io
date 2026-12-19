@@ -39,7 +39,10 @@
     "message": "Auf Englisch lesen"
   },
   "homepage.tagline": {
-    "message": "Dauerhafte Ausführung für Go, PHP, Python und Rust."
+    "message": "Dauerhafte Ausführung für Go, PHP, Python, Rust und TypeScript."
+  },
+  "homepage.description": {
+    "message": "Eine sprachneutrale Plattform für dauerhafte Ausführung in Go, PHP, Python, Rust und TypeScript. Betreiben Sie den eigenständigen Server selbst und führen Sie Worker in Ihrer Sprache aus."
   },
   "homepage.getStarted": {
     "message": "Erste Schritte"
@@ -48,7 +51,7 @@
     "message": "Bereitstellung wählen"
   },
   "homepage.features.languages.title": {
-    "message": "Entwickeln Sie mit Go, PHP, Python oder Rust"
+    "message": "Entwickeln Sie mit Go, PHP, Python, Rust oder TypeScript"
   },
   "homepage.features.languages.description": {
     "message": "Erstellen Sie Clients, Workflows und Aktivitäten mit den offiziellen SDKs. Nutzen Sie ein gemeinsames öffentliches Protokoll und ein sprachübergreifendes Avro-Format."

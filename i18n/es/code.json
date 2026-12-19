@@ -36,7 +36,10 @@
     "message": "Leer en inglés"
   },
   "homepage.tagline": {
-    "message": "Ejecución duradera para Go, PHP, Python y Rust."
+    "message": "Ejecución duradera para Go, PHP, Python, Rust y TypeScript."
+  },
+  "homepage.description": {
+    "message": "Una plataforma de ejecución duradera independiente del lenguaje para Go, PHP, Python, Rust y TypeScript. Aloja tú mismo el Server independiente y ejecuta workers en tu lenguaje."
   },
   "homepage.getStarted": {
     "message": "Empieza aquí"
@@ -45,7 +48,7 @@
     "message": "Elige un modelo de despliegue"
   },
   "homepage.features.languages.title": {
-    "message": "Desarrolla con Go, PHP, Python o Rust"
+    "message": "Desarrolla con Go, PHP, Python, Rust o TypeScript"
   },
   "homepage.features.languages.description": {
     "message": "Crea clientes, workflows y actividades con SDK oficiales que comparten un protocolo público y un modelo de datos Avro portable."

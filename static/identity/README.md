@@ -1,6 +1,6 @@
 # One Durable Workflow
 
-Canonical shared identity for the main documentation, Go, PHP, Python, and Rust sites. Implement these values in each site's existing components;
+Canonical shared identity for the main documentation, Go, PHP, Python, Rust, and TypeScript sites. Implement these values in each site's existing components;
 these exports do not require a shared package or a runtime dependency.
 
 Design authority: One Identity PDF SHA256
@@ -32,12 +32,12 @@ The viewer scripts and illustrative product data are not implementation inputs.
 
 Use `Durable Workflow / <surface>` beside the original mark. The surface label
 is lowercase mono and Action (Durable Green in light, Mint in dark). Main docs
-use `docs`; the other labels are `go`, `php`, `python`, `rust`.
+use `docs`; the other labels are `go`, `php`, `python`, `rust`, `typescript`.
 The logo sits on an unchanging Paper chip (`#F6F7F5`, 8px radius, 4px padding)
 in dark mode. The main brand link returns to the site's landing page.
 
 Global navigation order: **Docs / SDKs**. SDKs opens
-Go / PHP / Python / Rust. Indicate the
+Go / PHP / Python / Rust / TypeScript. Indicate the
 current surface with bold Ink and an accessible
 current-page state. Include GitHub and a contextual action (Get started,
 Dashboard or Subscribe). Keep keyboard focus visible. The switcher must open
@@ -53,7 +53,7 @@ the historical `/docs/2.0/` alias. Each renderer may localize internal main-site
 links using its existing router. External SDK and product links stay canonical.
 
 Footer columns: **Brand / SDKs / Run / Project**. Brand has the original mark,
-wordmark and product description. SDKs: Go / PHP / Python / Rust. Run: self-hosted
+wordmark and product description. SDKs: Go / PHP / Python / Rust / TypeScript. Run: self-hosted
 Server and the embedded Laravel runtime. Project retains GitHub, compatibility,
 and community and documentation links.
 

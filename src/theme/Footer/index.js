@@ -6,6 +6,14 @@ import {useLocation} from '@docusaurus/router';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import links from '@site/static/identity/links.json';
 
+const sdkLanguages = [
+  ['go', 'Go'],
+  ['php', 'PHP'],
+  ['python', 'Python'],
+  ['rust', 'Rust'],
+  ['typescript', 'TypeScript'],
+];
+
 export default function Footer() {
   const {i18n: {currentLocale, defaultLocale}} = useDocusaurusContext();
   const {pathname} = useLocation();
@@ -18,9 +26,9 @@ export default function Footer() {
         <div className="dw-footer-grid">
           <div>
             <Link to="/" className="dw-footer-brand"><span className="dw-logo-chip"><img src={useBaseUrl('/img/logo.svg')} width="28" height="28" alt="" /></span>Durable Workflow</Link>
-            <p><Translate id="homepage.tagline">Durable execution for Go, PHP, Python, and Rust.</Translate></p>
+            <p><Translate id="homepage.tagline">Durable execution for Go, PHP, Python, Rust, and TypeScript.</Translate></p>
           </div>
-          <div><h2>SDKs</h2><ul>{['go', 'php', 'python', 'rust'].map(name => <li key={name}><a href={links[name]}>{name === 'php' ? 'PHP' : name[0].toUpperCase() + name.slice(1)}</a></li>)}</ul></div>
+          <div><h2>SDKs</h2><ul>{sdkLanguages.map(([name, label]) => <li key={name}><a href={links[name]}>{label}</a></li>)}</ul></div>
           <div>
             <h2><Translate id="identity.run">Run</Translate></h2>
             <ul>

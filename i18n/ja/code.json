@@ -39,7 +39,10 @@
     "message": "英語版を読む"
   },
   "homepage.tagline": {
-    "message": "Go、PHP、Python、Rust のための永続実行。"
+    "message": "Go、PHP、Python、Rust、TypeScript のための永続実行。"
+  },
+  "homepage.description": {
+    "message": "Go、PHP、Python、Rust、TypeScript に対応した、言語に依存しない永続実行プラットフォーム。スタンドアロンの Server をセルフホストし、使い慣れた言語でワーカーを実行できます。"
   },
   "homepage.getStarted": {
     "message": "はじめる"
@@ -48,7 +51,7 @@
     "message": "デプロイ方法を選ぶ"
   },
   "homepage.features.languages.title": {
-    "message": "Go、PHP、Python、Rust で開発"
+    "message": "Go、PHP、Python、Rust、TypeScript で開発"
   },
   "homepage.features.languages.description": {
     "message": "公式 SDK でクライアント、ワークフロー、アクティビティを作成。共通の公開プロトコルと、言語をまたいで利用できる Avro 形式を使います。"
