@@ -131,8 +131,8 @@ observations refuse new work with `503 storage_admission_unavailable`;
 Readiness also returns 503 while database health can remain 200. The
 [published 3.9.1 file-consumer controls](https://github.com/durable-workflow/server/issues/951#issuecomment-6853859351)
 verify these cases and recovery after atomic file replacement. They do not
-qualify physical quota measurement . This is
-admission control, not a write fence or byte reservation.
+qualify physical quota measurement. This is admission control, not a write
+fence or byte reservation.
 
 Native 3.9.2 additionally requires the already-opened observation descriptor to
 belong to root or the effective Server UID. A foreign owner fails closed as
@@ -140,8 +140,8 @@ belong to root or the effective Server UID. A foreign owner fails closed as
 descriptor. Operators must still provide trusted ancestors and the intended
 read-only container mapping: the runtime does not enforce ancestor ownership.
 The [published 3.9.2 correction](https://github.com/durable-workflow/server/releases/tag/3.9.2#storage-admission-observation-ownership)
-does not establish physical collector  and adds no
-draining completion-upload allowance.
+does not establish physical collector acceptance and adds no draining
+completion-upload allowance.
 
 Native has no server-side task-queue lease or dispatch caps, budget groups,
 namespace request admission, namespace durable-state quotas or per-namespace

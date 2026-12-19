@@ -1,7 +1,7 @@
 ---
 sidebar_position: 3
 title: Interface d'exécution externe
-description: Utiliser le contrat d'exécution externe de niveau activité, indépendant du transport, pour les tâches bornées, les passerelles et les gestionnaires pilotables par IA.
+description: Utiliser le contrat d'exécution externe de niveau activité, indépendant du transporteur, pour les tâches bornées, les passerelles et les gestionnaires pilotables par IA.
 tags:
   - external-execution
   - bridge-adapters

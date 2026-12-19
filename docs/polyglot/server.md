@@ -720,6 +720,15 @@ Key field notes for client code:
 - The response also carries `auth_composition_contract`,
   `principal_attribution_contract`, `service_catalog_read_contract` and
   `message_streams_contract` manifests.
+- `worker_protocol` holds only `version`, `server_capabilities` and, since
+  3.31.5, `negotiation`, which describes default worker header admission.
+  Native publishes none of the PHP 2.x external-execution manifests: there is
+  no `external_execution_surface_contract`, `external_task_input_contract`,
+  `external_task_result_contract`, `invocable_carrier_contract` or
+  `external_executor_config_contract`, and
+  `capabilities.external_executor_config_contract` and
+  `capabilities.invocable_carrier_contract` are `false`. See
+  [External Execution Surface](/docs/polyglot/external-execution).
 
 ## PHP Server 2.x health, readiness and topology
 
@@ -972,10 +981,12 @@ section for the inline `cluster/info` example and use the dedicated page when
 you need the supported shapes, authority boundaries, failure domains, scaling
 boundaries, or migration-path contract in one place.
 
-`GET /api/cluster/info` also publishes a `topology` manifest. It is the
-machine-readable role map for the node that answered the request, so operators
-and automation can read one contract instead of inferring node duties from
-container names or rollout runbooks.
+On PHP Server 2.x, `GET /api/cluster/info` also publishes a `topology`
+manifest. It is the machine-readable role map for the node that answered the
+request, so operators and automation can read one contract instead of
+inferring node duties from container names or rollout runbooks. The native
+Server publishes no `topology` manifest: `native_unqualified.topology` records
+that it runs as one process role.
 
 ```json
 {
@@ -1349,8 +1360,8 @@ Read the fields as follows:
   covers; rollout automation MAY use the field to assert that a candidate
   topology change preserves the kernel before applying the shape change.
 
-This keeps the role split as a topology change, not a second engine or a
-separate control-plane API. When a deployment evolves from a narrow
+On PHP Server 2.x, this keeps the role split as a topology change, not a
+second engine or a separate control-plane API. When a deployment evolves from a narrow
 `standalone_server` fleet toward a more explicit `split_control_execution`
 shape, operators still read the same discovery surface. The values under
 `current_shape`, `current_roles`, `execution_mode`, `matching_role`,
@@ -1359,13 +1370,14 @@ shape, operators still read the same discovery surface. The values under
 versioned as one manifest so rollout tooling can reason about the same
 topology surface the server ships.
 
-The same constraint also surfaces machine-readably through
+PHP Server 2.x also surfaces the same constraint machine-readably through
 `topology.kernel_invariants` so rollout automation can verify that no
 candidate topology change introduces a second persistence engine, a
 forked worker protocol, a second history writer, or a non-reversible
 migration before applying the change.
 
-The hosted-route gate applies only to authenticated API and worker endpoints.
+PHP Server 2.x applies the hosted-route gate only to authenticated API and
+worker endpoints.
 `GET /api/health`, `GET /api/ready`, and authenticated `GET /api/cluster/info`
 stay available for discovery, liveness, and topology inspection even on
 `scheduler_node`, `matching_node`, or `execution_node` processes that do not
@@ -1382,7 +1394,8 @@ release 3.68.0 it sends service calls to
 [invocable carriers](/docs/polyglot/invocable-carrier#service-call-invocable-carriers)
 that the operator configures.
 
-Key field notes for client code:
+Key field notes for PHP 2.x client code (for the native Server, see
+[Server Capabilities](#server-capabilities)):
 
 - The app version is `version`, not `server_version`.
 - Workflow-task command capabilities live under `worker_protocol.server_capabilities.supported_workflow_task_commands`, not at the top of `worker_protocol`. The same nested object is echoed on every worker-plane response via the `server_capabilities` field.

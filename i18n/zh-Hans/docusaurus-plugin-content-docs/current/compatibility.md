@@ -57,7 +57,7 @@ import protocolCatalog from '@site/static/platform-protocol-specs.json';
 
 <WorkerProtocolAuthorityRoles />
 
-每个必需的平台协议目录条目都标记为 `published`；可调用载体条目仍是 `in_progress`。每个可用条目直接链接公开 OpenAPI、AsyncAPI 或 JSON Schema 文档。[`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes) schema 固定了发现接口，其他所有目录条目均可从中到达。
+每个必需的平台协议目录条目都标记为 `published`；可调用载体条目仍是 `in_progress`。该条目描述的是 PHP Server 2.x 的活动载体：原生 Server 不发布其发现路径 `worker_protocol.invocable_carrier_contract`，并拒绝活动处理程序映射。参见[可调用 HTTP 载体](/docs/polyglot/invocable-carrier)。每个可用条目直接链接公开 OpenAPI、AsyncAPI 或 JSON Schema 文档。[`cluster_info_envelope`](/docs/platform-protocol-specs#cluster-info-envelope-notes) schema 固定了发现接口，其他所有目录条目均可从中到达。
 
 ## 已发布的 Laravel 支持范围 {#laravel-support}
 
@@ -163,7 +163,7 @@ Durable Workflow 中每个公开接口恰好具有以下一个稳定性级别。
 | 接口族 | 稳定性 | `/api/cluster/info` 中的权威清单 | 覆盖范围 |
 |--------|-----------|-------------------------------------------|----------------|
 | `server_api` | `stable` | `control_plane` | 独立 Server HTTP API：控制平面、命名空间、计划和系统路由，以及 `/api/health`、`/api/ready`、`/api/cluster/info`。每路由版本由 `control_plane.request_contract` 和 `control_plane.response.contract` 约束。Server 顶层 `version` 是构建身份，不是客户端兼容性的权威来源。 |
-| `worker_protocol` | `stable` | `worker_protocol` | 外部 SDK Worker 用于注册、轮询、心跳、管理 Worker 会话租约，以及完成或报告工作流、活动和查询任务失败的 Worker 平面 HTTP API。包含 `worker_sessions` 和 `local_activities` 运行时契约、`external_execution_surface_contract`、`external_executor_config_contract`、`invocable_carrier_contract`、`external_task_input_contract` 和 `external_task_result_contract`。 |
+| `worker_protocol` | `stable` | `worker_protocol` | 外部 SDK Worker 用于注册、轮询、心跳、管理 Worker 会话租约，以及完成或报告工作流、活动和查询任务失败的 Worker 平面 HTTP API。包含 `worker_protocol.server_capabilities` 下的 `worker_sessions` 和 `local_activities` 运行时契约。原生 Server 的 `worker_protocol` 只包含 `version`、`server_capabilities` 和 `negotiation`。PHP Server 2.x 还发布过 `external_execution_surface_contract`、`external_executor_config_contract`、`invocable_carrier_contract`、`external_task_input_contract` 和 `external_task_result_contract`；原生 Server 不发布其中任何一个。 |
 | `cli_json` | `stable` | 不适用（参见 CLI 参考） | `dw` 输出的 `--output=json` 和 `--output=jsonl` 结构。JSON 退出码和字段名是持久接口；供人阅读的 `--output=table` 形式是文档，不是契约。 |
 | `waterline_api` | `stable` | 不适用（参见 Waterline 操作 API） | `/waterline/api/v2/*` 下的 Waterline 可观测性 HTTP API、引擎来源契约和仪表板 JSON 结构。Waterline 必须与工作流软件包主版本匹配。 |
 | `official_sdks` | `stable` | `client_compatibility` | 第一方 SDK：PHP `durable-workflow/sdk`、`durable_workflow` Python SDK 和 `durable-workflow` Rust SDK。`dw` CLI 是官方命令客户端。各 SDK 公开接口由其软件包稳定性文档约束，且必须服从本页。 |

@@ -513,6 +513,7 @@ Points clés pour le code client :
 - Le seul codec de payload est Avro : `capabilities.payload_codecs` vaut exactement `["avro"]`.
 - `qualified_for_php_takeover` vaut toujours `false`. Il décrit le Server en cours d’exécution, qui ne reprend jamais une base au démarrage, et n’indique pas si `upgrade-takeover` acceptera la vôtre.
 - La réponse contient aussi les manifestes `auth_composition_contract`, `principal_attribution_contract`, `service_catalog_read_contract` et `message_streams_contract`.
+- `worker_protocol` ne contient que `version`, `server_capabilities` et, depuis 3.31.5, `negotiation`, qui décrit l’admission par défaut des en-têtes de worker. Le natif ne publie aucun des manifestes d’exécution externe de PHP 2.x : il n’y a ni `external_execution_surface_contract`, ni `external_task_input_contract`, ni `external_task_result_contract`, ni `invocable_carrier_contract`, ni `external_executor_config_contract`, et `capabilities.external_executor_config_contract` et `capabilities.invocable_carrier_contract` valent `false`. Consultez l’[interface d’exécution externe](/docs/polyglot/external-execution).
 
 ## Santé, disponibilité et topologie de PHP Server 2.x {#php-server-2x-health-readiness-and-topology}
 
@@ -699,7 +700,7 @@ Renvoie la version du build Server, les SDK pris en charge, les capacités du mo
 
 La référence détaillée de ce manifeste se trouve dans [Topologie des rôles Server](/docs/polyglot/server-role-topology). Cette section conserve l’exemple intégré `cluster/info`. Utilisez la page dédiée pour les formes prises en charge, frontières d’autorité, domaines de panne, limites de dimensionnement et étapes de migration.
 
-`GET /api/cluster/info` publie aussi un manifeste `topology`, la carte de rôles lisible par machine du nœud qui répond. Les opérateurs et outils disposent ainsi d’un contrat unique sans déduire les fonctions des noms de conteneurs ou des guides de déploiement.
+Sur PHP Server 2.x, `GET /api/cluster/info` publie aussi un manifeste `topology`, la carte de rôles lisible par machine du nœud qui répond. Les opérateurs et outils disposent ainsi d’un contrat unique sans déduire les fonctions des noms de conteneurs ou des guides de déploiement. Le Server natif ne publie aucun manifeste `topology` : `native_unqualified.topology` indique qu’il s’exécute comme un seul rôle de processus.
 
 ```json
 {
@@ -1006,15 +1007,15 @@ Lisez les champs ainsi :
 - `migration_path` liste les étapes ordonnées vers une séparation accrue des rôles, sans second moteur. `reversible: true` signifie qu’un retour à une forme moins séparée reste une topologie légale.
 - `kernel_invariants` énumère les garanties à préserver : `single_persistence_engine`, `single_worker_protocol`, `single_history_writer`, `single_control_authority_per_run`, `embedded_topology_remains_supported` et `role_split_is_topology_only`. `applies_to` indique les formes couvertes. Les outils de déploiement PEUVENT vérifier ces invariants avant modification.
 
-La séparation des rôles reste une évolution de topologie, sans second moteur ni autre API de contrôle. En passant de `standalone_server` à `split_control_execution`, l’opérateur lit le même point de découverte. `current_shape`, `current_roles`, `execution_mode`, `matching_role`, `shape_assignments`, `authority_boundaries`, `failure_domains`, `scaling_boundaries` et `migration_path` sont versionnés ensemble afin que les outils interprètent la topologie réellement livrée.
+Sur PHP Server 2.x, la séparation des rôles reste une évolution de topologie, sans second moteur ni autre API de contrôle. En passant de `standalone_server` à `split_control_execution`, l’opérateur lit le même point de découverte. `current_shape`, `current_roles`, `execution_mode`, `matching_role`, `shape_assignments`, `authority_boundaries`, `failure_domains`, `scaling_boundaries` et `migration_path` sont versionnés ensemble afin que les outils interprètent la topologie réellement livrée.
 
-`topology.kernel_invariants` expose cette contrainte aux outils pour vérifier, avant application, qu’un changement n’introduit ni second moteur de persistance, ni protocole worker divergent, ni second rédacteur d’historique, ni migration irréversible.
+Sur PHP Server 2.x, `topology.kernel_invariants` expose aussi cette contrainte aux outils pour vérifier, avant application, qu’un changement n’introduit ni second moteur de persistance, ni protocole worker divergent, ni second rédacteur d’historique, ni migration irréversible.
 
-La barrière de rôle ne concerne que les routes API et worker authentifiées. `GET /api/health`, `GET /api/ready` et le `GET /api/cluster/info` authentifié restent disponibles pour découverte, vie du processus et topologie, même sur `scheduler_node`, `matching_node` et `execution_node` sans interface HTTP de contrôle.
+Sur PHP Server 2.x, la barrière de rôle ne concerne que les routes API et worker authentifiées. `GET /api/health`, `GET /api/ready` et le `GET /api/cluster/info` authentifié restent disponibles pour découverte, vie du processus et topologie, même sur `scheduler_node`, `matching_node` et `execution_node` sans interface HTTP de contrôle.
 
-Pour les gestionnaires externes indépendants du transport, PHP Server 2.x publiait aussi `worker_protocol.external_execution_surface_contract` sur ce point. Le manifeste nomme l’[interface d’exécution externe de niveau activité](/docs/polyglot/external-execution), lie les enveloppes d’entrée/résultat des tâches et conserve relecture, `ContinueAsNew`, ordre signaux/mises à jour/requêtes et interprétation de l’historique dans les véritables runtimes. Le Server natif ne publie ni ce manifeste ni le contrat du transporteur invocable, et refuse les correspondances de gestionnaires d’activité. À partir de la version 3.68.0, il envoie des appels de service aux [transporteurs invocables](/docs/polyglot/invocable-carrier#service-call-invocable-carriers) que l’opérateur configure.
+Pour les gestionnaires externes indépendants du transporteur, PHP Server 2.x publiait aussi `worker_protocol.external_execution_surface_contract` sur ce point. Le manifeste nomme l’[interface d’exécution externe de niveau activité](/docs/polyglot/external-execution), lie les enveloppes d’entrée/résultat des tâches et conserve relecture, `ContinueAsNew`, ordre signaux/mises à jour/requêtes et interprétation de l’historique dans les véritables runtimes. Le Server natif ne publie ni ce manifeste ni le contrat du transporteur invocable, et refuse les correspondances de gestionnaires d’activité. À partir de la version 3.68.0, il envoie des appels de service aux [transporteurs invocables](/docs/polyglot/invocable-carrier#service-call-invocable-carriers) que l’opérateur configure.
 
-Points importants pour le code client :
+Points importants pour le code client PHP 2.x (pour le Server natif, voir [Capacités du Server](#server-capabilities)) :
 
 - La version applicative est `version`, pas `server_version`.
 - Les commandes de tâches se trouvent sous `worker_protocol.server_capabilities.supported_workflow_task_commands`, pas directement sous `worker_protocol`. Le même objet est renvoyé dans chaque réponse worker via `server_capabilities`.

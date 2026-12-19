@@ -281,7 +281,7 @@ final class BillingActivityController
 
 ## Пов'язані поверхні {#related-surfaces}
 
-- [Викличний HTTP-транспорт](./invocable-carrier.md) — нативні carriers
+- [Invocable HTTP carrier](./invocable-carrier.md) — нативні carriers
   для сервісних викликів, які доставляють вхідні оболонки й узгоджують оболонки
   результату, а також виведений з підтримки carrier activity PHP Server 2.x.
 - [Зовнішнє виконання](./external-execution.md) — незалежна від carrier
