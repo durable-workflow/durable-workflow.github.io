@@ -2,12 +2,15 @@
 
 ## Current path: one ruleset for all seven hostnames
 
-[`zone-rules.json`](zone-rules.json) is the response-header ruleset for
-durable-workflow.com, www, go, php, python, rust and typescript. It is the
-body for the
-Cloudflare zone's `http_response_headers_transform` phase entrypoint. It
-replaces the Rust-only candidate below, which must not be applied with it,
-because both set `Content-Security-Policy`.
+[`zone-rules.json`](zone-rules.json) holds the documentation rules in the
+Cloudflare zone's `http_response_headers_transform` phase entrypoint, for
+durable-workflow.com, www, go, php, python, rust and typescript. It is not
+the whole entrypoint: the phase also holds rules for other hostnames, such as
+"HSTS for the HTTPS chat front door" for chat.durable-workflow.com, which
+sits before the documentation rules. Change the documentation rules one at a
+time and never replace the entrypoint with this file. It replaces the
+Rust-only candidate below, which must not be applied with it, because both
+set `Content-Security-Policy`.
 
 Each rule matches HTTPS with the `ssl` field, for example
 `(ssl and http.host eq "php.durable-workflow.com")`. The zone is on the
@@ -15,8 +18,9 @@ Cloudflare Free plan, which accepts `ssl` and rejects `http.request.scheme`
 in response-header rule expressions.
 
 The Cloudflare proxy sets response headers for GitHub Pages on all seven
-hostnames. The records use Proxied DNS and Full SSL. Six resource-policy
-rules follow the common rule.
+hostnames. The records use Proxied DNS and Full SSL. In the entrypoint, the
+common documentation rule comes first among the documentation rules and the
+six resource-policy rules follow it, in this file's order.
 
 The first rule sets these headers on all seven hostnames:
 
@@ -64,8 +68,9 @@ Only the durable-workflow.com and www policies may use `'unsafe-inline'`;
 
 1. Exercise navigation, versioned pages, search, code samples and fonts under
    the candidate policy. Inspect browser CSP violations and failed requests.
-2. Read the zone's current `http_response_headers_transform` entrypoint.
-   Update the selected host rule individually and preserve the ruleset order.
+2. Read the zone's current `http_response_headers_transform` entrypoint,
+   including the rules for other hostnames. Update the selected host rule
+   individually and preserve the ruleset order.
    Keep the previous rule body available for rollback.
 3. Run `node scripts/docs-security-headers.js check-live --json` and check the
    seven live hostnames, including the `www` redirect. For go it also checks
@@ -88,16 +93,17 @@ mermaid pages, and recorded no violations.
 
 The go and typescript policies were checked on December 19, 2026 against the
 Pages artifacts of sdk-go run 50541333619 and sdk-typescript run 50522683584.
-[`sdk-sites/run.sh`](sdk-sites/run.sh) serves each build with the headers
-this ruleset sets on its hostname and loads it in headless Chromium 160 under
-the real origin, without network access. It visits every page and the 404
+A local static server served each build with the headers this ruleset sets
+on its hostname, and headless Chromium 160 loaded it under the real origin
+without network access (the script and full results are in
+[#859](https://github.com/durable-workflow/durable-workflow.github.io/pull/859)). It visits every page and the 404
 page, and exercises the theme toggle, SDK switcher, copy button, API
 navigation, TypeDoc search, filters and theme setting, a 375px viewport and
 the `?go-get=1` pages of every Go module. It fails on any CSP violation,
 console error or failed request, and checks that an injected inline script,
 an inline style attribute and a cross-origin frame are refused. The
 `inventory` command doesn't see the `<style>` elements TypeDoc creates at
-run time, so rerun `run.sh` after a TypeDoc upgrade.
+run time, so repeat the browser check after a TypeDoc upgrade.
 
 ## Earlier Rust-only design
 

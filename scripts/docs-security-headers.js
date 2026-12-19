@@ -217,17 +217,20 @@ function describeHeader(header) {
   return `  MISMATCH ${header.name}: ${header.actual ?? 'absent'}`;
 }
 
+function describeResult(result) {
+  const redirect = result.location ? ' -> ' + result.location : '';
+  const lines = [`${result.host}: HTTP ${result.status}${redirect} (server: ${result.server})`, ...result.headers.map(describeHeader)];
+  if (result.go_get) {
+    const state = result.go_get.go_import ? 'ok      ' : 'MISSING ';
+    lines.push(`  ${state}go-import meta at ${result.go_get.url} (HTTP ${result.go_get.status})`);
+  }
+  return lines.join('\n');
+}
+
 async function runCheckLive(rest) {
   const results = await checkLive(loadRules());
   if (rest.includes('--json')) console.log(JSON.stringify({checked_at: new Date().toISOString(), results}, null, 2));
-  else {
-    for (const result of results) {
-      const redirect = result.location ? ' -> ' + result.location : '';
-      console.log(`${result.host}: HTTP ${result.status}${redirect} (server: ${result.server})`);
-      for (const header of result.headers) console.log(describeHeader(header));
-      if (result.go_get) console.log(`  ${result.go_get.go_import ? 'ok      ' : 'MISSING '} go-import meta at ${result.go_get.url} (HTTP ${result.go_get.status})`);
-    }
-  }
+  else for (const result of results) console.log(describeResult(result));
   return results.every(livePasses) ? 0 : 1;
 }
 
