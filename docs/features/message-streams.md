@@ -66,7 +66,7 @@ The Server refuses an append when:
 | The workflow's current run has closed. | `409`, `run_not_active` |
 | The stream name isn't 1 to 128 characters of `A-Z`, `a-z`, `0-9`, `.`, `_`, `:` or `-`. | `422`, with `stream_name` |
 | The `message_id` is missing, or isn't 1 to 191 characters from the same set. | `422`, with `message_id` |
-| The run already holds `pending_signal_count` unapplied signals, messages included, or the message is larger than `payload_size`. | `409`, `message_stream_not_supported`, with `detail: "structural_limit_exceeded"`; see [structural limits](../constraints/structural-limits.md#pending-signals-and-updates) |
+| The run already holds `pending_signal_count` unapplied signals, messages included, or the message is larger than `payload_size`. | `409`, `structural_limit_exceeded`, with `limit_kind` (`pending_signal_count` or `payload_size`), `current_value`, `configured_limit` and `message`. Before Native 3.71.0 it answered `message_stream_not_supported` with `detail: "structural_limit_exceeded"`. See [structural limits](../constraints/structural-limits.md#pending-signals-and-updates) |
 
 Messages travel as signals with the reserved name
 `__durable_workflow_message_stream`, so the pending-signal limit counts them

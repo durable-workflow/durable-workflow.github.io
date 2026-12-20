@@ -72,7 +72,7 @@ Le Server refuse un ajout quand :
 | L’exécution en cours du workflow est fermée. | `409`, `run_not_active` |
 | Le nom du flux ne compte pas de 1 à 128 caractères parmi `A-Z`, `a-z`, `0-9`, `.`, `_`, `:` ou `-`. | `422`, avec `stream_name` |
 | Le `message_id` est absent, ou ne compte pas de 1 à 191 caractères du même ensemble. | `422`, avec `message_id` |
-| L’exécution détient déjà `pending_signal_count` signaux non appliqués, messages compris, ou le message dépasse `payload_size`. | `409`, `message_stream_not_supported`, avec `detail: "structural_limit_exceeded"` ; consultez les [limites structurelles](../constraints/structural-limits.md#pending-signals-and-updates) |
+| L’exécution détient déjà `pending_signal_count` signaux non appliqués, messages compris, ou le message dépasse `payload_size`. | `409`, `structural_limit_exceeded`, avec `limit_kind` (`pending_signal_count` ou `payload_size`), `current_value`, `configured_limit` et `message`. Avant Native 3.71.0, la réponse était `message_stream_not_supported` avec `detail: "structural_limit_exceeded"`. Consultez les [limites structurelles](../constraints/structural-limits.md#pending-signals-and-updates) |
 
 Les messages circulent comme des signaux portant le nom réservé
 `__durable_workflow_message_stream` ; la limite de signaux en attente les

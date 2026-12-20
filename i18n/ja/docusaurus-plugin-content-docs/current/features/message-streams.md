@@ -64,7 +64,7 @@ Server はカーソル、つまりワークフローが消費した最大の位�
 | ワークフローの現在の実行が閉じている。 | `409`、`run_not_active` |
 | ストリーム名が、`A-Z`、`a-z`、`0-9`、`.`、`_`、`:`、`-` からなる 1～128 文字ではない。 | `422` と `stream_name` |
 | `message_id` がない、または同じ文字の集合からなる 1～191 文字ではない。 | `422` と `message_id` |
-| 実行がすでにメッセージを含めて `pending_signal_count` 個の未適用シグナルを保持している、またはメッセージが `payload_size` より大きい。 | `409`、`message_stream_not_supported` と `detail: "structural_limit_exceeded"`。[構造上の制限](../constraints/structural-limits.md#pending-signals-and-updates)を参照 |
+| 実行がすでにメッセージを含めて `pending_signal_count` 個の未適用シグナルを保持している、またはメッセージが `payload_size` より大きい。 | `409`、`structural_limit_exceeded` と `limit_kind`（`pending_signal_count` または `payload_size`）、`current_value`、`configured_limit`、`message`。Native 3.71.0 より前は `message_stream_not_supported` と `detail: "structural_limit_exceeded"` を返していました。[構造上の制限](../constraints/structural-limits.md#pending-signals-and-updates)を参照 |
 
 メッセージは予約名 `__durable_workflow_message_stream` を持つシグナルとして運ばれるため、
 保留中のシグナルの制限にはメッセージも数えられ、クライアントはその名前を通常のシグナルとして
