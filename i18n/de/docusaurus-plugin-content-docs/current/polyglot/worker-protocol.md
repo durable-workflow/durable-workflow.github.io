@@ -151,6 +151,19 @@ do {
 
 Die Standardseitengröße ist 500 Ereignisse, entsprechend `WorkerProtocolVersion::DEFAULT_HISTORY_PAGE_SIZE` und dem vom Server in seinen Worker-Protokollfähigkeiten veröffentlichten `default_history_page_size`. Das Maximum ist 1000. Server können im Worker-Protokollmanifest einen anderen wirksamen Standard melden. Lesen Sie daher bevorzugt die veröffentlichte Fähigkeit, statt eine der Zahlen fest zu codieren. Die Antwort enthält `has_more` und `next_after_sequence` für Cursor-basierte Seitennavigation.
 
+Die Historie eines Workers kann ein Ereignis anders zeigen als die Historie
+des Laufs selbst. Sobald die Historie, die ein Worker liest, die Anwendung
+eines Signals enthält, trägt dessen `SignalReceived`-Ereignis ein weiteres
+Payload-Member, `workflow_sequence`. Es enthält die Sequenz des
+`SignalApplied`- oder `ConditionWaitSatisfied`-Ereignisses, das das Signal
+angewendet hat. Das gespeicherte Ereignis ändert sich nie, und die
+Historienroute des Laufs sowie der Historienexport zeigen es ohne das Member.
+Ist das Member einmal vorhanden, ändert es sich nie. Ein Worker, der ein
+zwischengespeichertes `SignalReceived` mit einer frischen Seite vergleicht,
+muss beide Formen als dasselbe Ereignis behandeln. Die Regel ist
+`x-durable-workflow-signal-received-late-sequence` in der
+[Worker-Protokoll-OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
+
 ### Historienkomprimierung {#history-compression}
 
 Bei sehr großen Historien kann die Brücke oder der Server die Historienereignisnutzlast zur Verringerung der Übertragungsgröße komprimieren. Komprimierung muss explizit über einen Parameter nach Art von `Accept-Encoding` angefordert werden.

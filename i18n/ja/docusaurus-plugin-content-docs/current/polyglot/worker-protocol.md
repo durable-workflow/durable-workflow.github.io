@@ -103,6 +103,8 @@ do {
 
 既定のページサイズは500イベント（`WorkerProtocolVersion::DEFAULT_HISTORY_PAGE_SIZE` と、Server が Worker プロトコル機能に公開する `default_history_page_size` に一致）、最大1000です。Server は Worker プロトコルマニフェストで異なる有効既定値を広告できるため、値を固定せず公開機能を読むことを優先してください。レスポンスはカーソルページング用の `has_more` と `next_after_sequence` を含みます。
 
+Worker の履歴は、実行自体の履歴と一つのイベントを異なる形で示すことがあります。Worker が読む履歴にシグナルの適用が含まれると、そのシグナルの `SignalReceived` イベントはペイロードにもう一つのメンバー `workflow_sequence` を持ちます。これは、そのシグナルを適用した `SignalApplied` または `ConditionWaitSatisfied` イベントのシーケンスです。保存されたイベントは決して変わらず、実行の履歴ルートと履歴エクスポートはこのメンバーなしで示します。一度現れたメンバーは決して変わりません。キャッシュした `SignalReceived` を新しいページと比較する Worker は、二つの形を同じイベントとして扱う必要があります。このルールは [Worker プロトコル OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml) の `x-durable-workflow-signal-received-late-sequence` です。
+
 ### 履歴の圧縮 {#history-compression}
 
 非常に大きい履歴では、ブリッジや Server は転送量を減らすためにイベントペイロードを圧縮できます。圧縮はオプトインで、呼び出し元が `Accept-Encoding` 形式のパラメーターで要求する必要があります。
