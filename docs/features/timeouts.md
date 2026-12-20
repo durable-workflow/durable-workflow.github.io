@@ -1,403 +1,423 @@
 ---
 sidebar_position: 19
+title: Timeouts
+description: Workflow execution and run timeouts, deadline-triggered cleanup, the workflow-task lease and activity timeouts, as the Durable Workflow Server records and enforces them, with examples in the Go, PHP, Python, Rust and TypeScript SDKs.
+tags:
+  - timeouts
+  - deadlines
+  - activities
+keywords:
+  - workflow execution timeout
+  - workflow run timeout
+  - activity timeout
 ---
 
-# Timeouts
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-:::caution Embedded Laravel library
+# Timeouts {#timeouts}
 
-This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+The Server enforces three kinds of deadline:
 
-:::
+- **Workflow timeouts** bound how long a workflow may run: the whole
+  execution, or each run.
+- **The workflow-task lease** bounds how long one worker may hold one
+  workflow task.
+- **Activity timeouts** bound how long an activity may wait, run or go
+  without a heartbeat.
 
-Workflow-level timeouts let you bound how long a workflow is allowed to run. There are two timeout scopes:
+Every deadline is durable Server state. It holds after the process that set
+it exits, and no SDK or worker enforces it on the Server's behalf.
 
-- **Execution timeout** — caps the total wall-clock time across all runs of a workflow instance, including continue-as-new transitions. The deadline is computed once at start and carried forward unchanged.
-- **Run timeout** — caps a single run. The deadline is recomputed each time a new run begins (including continue-as-new).
+## Workflow timeouts {#workflow-timeouts}
 
-Both are optional and can be combined.
+A start can set two optional timeouts, in whole seconds:
 
-## Configuration
+- **`execution_timeout_seconds`** caps the whole workflow, across every run.
+  The Server computes the execution deadline once, at start, and every run
+  that continues as new keeps it.
+- **`run_timeout_seconds`** caps one run. The Server computes a fresh run
+  deadline each time a run starts, including after continue-as-new.
 
-Timeouts are configured through `StartOptions` when starting a workflow:
+The Server accepts each timeout from 1 to 3,153,600,000 seconds and refuses
+any other value with `422`. Without a timeout, a run has no deadline of that
+kind, unless the namespace sets `max_workflow_execution_timeout_seconds` or
+`max_workflow_run_timeout_seconds`. A namespace maximum supplies an omitted
+timeout and clamps a larger one, and the start response and the
+`WorkflowStarted` event then carry `workflow_timeout_limits` with the
+requested, maximum and effective values. Changing the namespace later doesn't
+move existing deadlines. Describe shows the timeouts and both deadlines. Child
+workflows take the same two timeouts in their start options, where the run
+timeout can't exceed the execution timeout.
 
-```php
-use Workflow\V2\StartOptions;
-use Workflow\V2\WorkflowStub;
+### Set workflow timeouts at start {#set-workflow-timeouts}
 
-$workflow = WorkflowStub::make(MyWorkflow::class, 'order-123');
+Each example starts `orders.await-payment` with a 24-hour execution timeout
+and a one-hour run timeout.
 
-$workflow->start(
-    $orderId,
-    StartOptions::rejectDuplicate()
-        ->withExecutionTimeout(7200)   // 2 hours across all runs
-        ->withRunTimeout(3600),        // 1 hour per run
-);
-```
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-### Execution timeout
+The Go client doesn't set workflow timeouts: `client.StartOptions` has no
+execution or run timeout. Set a namespace maximum, or start the workflow from
+a schedule whose `ScheduleAction` sets `ExecutionTimeout` and `RunTimeout`;
+see [Schedules](./schedules.md). The gap is tracked in
+[sdk-go issue 448](https://github.com/durable-workflow/sdk-go/issues/448).
 
-The execution timeout spans the entire workflow instance. If the workflow uses continue-as-new, the deadline stays the same across every run in the chain.
-
-```php
-StartOptions::rejectDuplicate()->withExecutionTimeout(86400); // 24 hours
-```
-
-The timeout value is stored on the `WorkflowInstance` model and the computed deadline is snapped on every `WorkflowRun`.
-
-### Run timeout
-
-The run timeout applies to a single run. When a workflow continues as new, the new run gets a fresh deadline computed from the current time plus the configured run timeout.
-
-```php
-StartOptions::rejectDuplicate()->withRunTimeout(1800); // 30 minutes per run
-```
-
-### Validation
-
-Timeout values must be at least 1 second. Passing zero or a negative value throws a `LogicException`:
-
-```php
-// Throws LogicException: "Workflow v2 execution timeout must be at least 1 second."
-StartOptions::rejectDuplicate()->withExecutionTimeout(0);
-```
-
-### Control plane
-
-Timeouts can also be set when starting a workflow through the control plane:
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-$controlPlane->start('my-app.order-workflow', 'order-123', [
-    'execution_timeout_seconds' => 7200,
-    'run_timeout_seconds' => 3600,
-]);
-```
+<?php
 
-The `describe` response includes timeout and deadline fields:
+use DurableWorkflow\Client;
 
-```php
-$description = $controlPlane->describe('order-123');
-
-$description['execution_timeout_seconds']; // 7200
-$description['run']['run_timeout_seconds']; // 3600
-$description['run']['execution_deadline_at']; // ISO 8601 timestamp
-$description['run']['run_deadline_at'];       // ISO 8601 timestamp
-```
-
-### Waterline
-
-When timeouts are configured, the run detail view in Waterline displays the timeout durations and their computed deadlines.
-
-### History
-
-The `WorkflowStarted` history event payload includes timeout and deadline fields when configured:
-
-```json
+function startAwaitPayment(Client $client): void
 {
-    "execution_timeout_seconds": 7200,
-    "run_timeout_seconds": 3600,
-    "execution_deadline_at": "2026-04-12T14:00:00+00:00",
-    "run_deadline_at": "2026-04-12T13:00:00+00:00"
+    $client->startWorkflow(
+        workflowType: 'orders.await-payment',
+        workflowId: 'order-42',
+        taskQueue: 'orders',
+        input: ['order-42'],
+        executionTimeoutSeconds: 86_400,
+        runTimeoutSeconds: 3_600,
+    );
 }
 ```
 
-### Continue-as-new
+</TabItem>
+<TabItem value="python" label="Python">
 
-When a workflow continues as new:
+```python
+from durable_workflow import Client
 
-- The **execution deadline** is carried forward unchanged from the previous run.
-- The **run timeout** value is carried forward, but the **run deadline** is recomputed from the current time.
 
-This means the execution timeout always measures from the original start, while each new run gets its own fresh run-timeout window.
+async def start_await_payment(client: Client) -> None:
+    await client.start_workflow(
+        workflow_type="orders.await-payment",
+        task_queue="orders",
+        workflow_id="order-42",
+        input=["order-42"],
+        execution_timeout_seconds=86_400,
+        run_timeout_seconds=3_600,
+    )
+```
 
-## Enforcement
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-Workflow-level timeouts are enforced at two points:
+```rust
+use durable_workflow::{json, Client, Result, WorkflowStartOptions};
 
-1. **At workflow task start** — every workflow task checks `deadlineExpired()` before executing the workflow. If the deadline has passed, the run is immediately timed out.
-2. **By the TaskWatchdog** — the watchdog scans for non-terminal runs whose execution or run deadline has passed but that have no open workflow task. When found, it creates a deadline-expired workflow task and dispatches it, which triggers the timeout on the next task execution.
+pub async fn start_await_payment(client: &Client) -> Result<()> {
+    client
+        .start_workflow_with_options(
+            "orders.await-payment",
+            "orders",
+            "order-42",
+            WorkflowStartOptions::new()
+                .execution_timeout_seconds(86_400)
+                .run_timeout_seconds(3_600),
+            json!(["order-42"]),
+        )
+        .await?;
+    Ok(())
+}
+```
 
-When a timeout fires, the engine:
+Pass `0` to leave a timeout unset. A local `WorkflowResultOptions::timeout`
+only stops the caller from waiting; it doesn't change the run.
 
-- Cancels all open tasks (activity, timer, workflow) except the current one
-- Cancels all open activity executions with `ActivityCancelled` history events
-- Cancels all pending timers with `TimerCancelled` history events
-- Records a `WorkflowFailure` with `failure_category = timeout` and a `WorkflowTimeoutException`
-- Records a terminal `WorkflowTimedOut` history event with `timeout_kind` set to `execution_timeout` or `run_timeout`
-- Applies parent-close policy to any open child workflows
-- Notifies parent workflows if this was a child run
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-The failure row stores `Workflow\V2\Exceptions\WorkflowTimeoutException` as the exception class, carrying the `timeout_kind` and the deadline timestamp for programmatic inspection.
+```ts title="start-await-payment.ts"
+import { Client } from '@durable-workflow/sdk/client';
 
-### Timeout outcome and cleanup
+export async function startAwaitPayment(client: Client): Promise<void> {
+  await client.start('orders.await-payment', {
+    workflowId: 'order-42',
+    taskQueue: 'orders',
+    args: ['order-42'],
+    executionTimeoutSeconds: 86_400,
+    runTimeoutSeconds: 3_600,
+  });
+}
+```
 
-With the default hard-timeout policy, a workflow deadline closes the run with status `failed` and
-`closed_reason = timed_out`. `WorkflowTimedOut` is the terminal history event.
-The runtime records `WorkflowTimeoutException` as failure data. It does **not**
-throw that exception into the workflow body or resume workflow code for cleanup.
-Workflow `catch` and `finally` blocks and registered saga compensations do not
-run when the engine enforces this deadline.
+</TabItem>
+</Tabs>
 
-Cancelling an activity's durable execution does not undo an external side
-effect or prove that its callback stopped. Use idempotent operations and
-application-owned reconciliation for effects that may already have committed.
+### What happens when a deadline passes {#timeout-outcome-and-cleanup}
 
-When cleanup must follow an application deadline, use a shorter durable timer
-or timeout-backed wait that lets workflow code run
-[compensation before closure](./sagas.md#deadline-driven-compensation).
-Leave time for activity retries, worker scheduling and cleanup before either
-the run or execution deadline. The engine timeout remains the final backstop.
-A delayed worker can reach that backstop before compensation finishes.
+When the execution or run deadline passes, the Server closes the run in one
+transaction:
 
-The immediate `cancel()` and `terminate()` commands also close the run without
-a workflow cleanup window. The separate cooperative `requestCancellation()`
-operation can deliver bounded cleanup to a compatible worker while the run is
-still active. A workflow timeout does not automatically become a cooperative
-cancellation request, and a cancellation shield does not extend an execution
-or run deadline. See [Cancel and Terminate](./cancel-and-terminate.md) and
+- it cancels the run's open workflow tasks, open activities (with
+  `ActivityCancelled`) and pending timers (with `TimerCancelled`);
+- it records a failure with category `timeout`, sets the run's status to
+  `failed` with closed reason `timed_out`, and appends a terminal
+  `WorkflowTimedOut` event whose `timeout_kind` is `execution_timeout` or
+  `run_timeout`;
+- it applies the parent-close policy of each open child, and resolves the
+  run's parent if it is a child.
+
+The Server doesn't resume workflow code first. Catch blocks, `finally`
+blocks and saga compensations in the workflow don't run when the Server
+enforces the deadline. Cancelling an activity's execution doesn't undo an
+effect it already made, so keep activities idempotent.
+
+When cleanup must happen before a business deadline, use a shorter durable
+timer or a timed wait in workflow code, run the cleanup there, and leave the
+workflow timeout as the final backstop; see [Sagas](./sagas.md). Leave time for activity
+retries and worker scheduling before the backstop. Clients see a timed-out
+run as a failed result; Rust, for example, returns
+`Error::WorkflowTimedOut` with reason `execution_timeout` or `run_timeout`.
+
+## Deadline-triggered cleanup {#timeout-cleanup}
+
+A run can instead reserve the last part of its timeout for cleanup by
+starting with `timeout_cleanup_seconds` (1 to 86,400). The allowance comes out
+of the existing timeout and never adds time after it:
+
+- The start needs an execution or run timeout, and the allowance must be
+  shorter than each timeout that is set. With `execution_timeout_seconds: 70`
+  and `timeout_cleanup_seconds: 10`, work gets 60 seconds and cleanup the
+  last 10.
+- The Server admits the start only when a live worker on the task queue
+  advertises the `timeout_cleanup` capability. Otherwise it refuses with
+  `422 timeout_cleanup_not_supported` and writes nothing.
+- When a worker observes the work deadline, the Server records
+  `WorkflowTimeoutCleanupStarted`, and the workflow receives its SDK's
+  cooperative-cancellation interruption with cause `timeout` at its next
+  unresolved durable wait. Workflow code can then run compensation, inside a
+  cancellation shield.
+- The run still closes as `failed` with closed reason `timed_out` and a
+  terminal `WorkflowTimedOut`. The `timeout_cleanup` object on that event,
+  and `run.timeout_cleanup` in describe, record the cleanup outcome:
+  `completed`, `failed`, `expired` or `preempted` (an immediate cancel or
+  terminate, or the hard deadline, cut it short).
+
+`completed` means workflow code returned or rethrew the interruption before
+the cleanup deadline. It doesn't prove that cleanup code ran: if the wait the
+workflow was blocked on had already resolved, the code can return without
+receiving the interruption. Make compensation idempotent and run it on every
+path that can return after the work deadline.
+
+Workers advertise `timeout_cleanup` when cooperative cancellation is enabled:
+PHP SDK 3.32.0 and later, Python SDK 2.24.0 and later, and Rust SDK 4.25.0 and
+later. Go and TypeScript workers don't advertise it. Admission checks only
+that one live worker on the queue supports it, so upgrade every worker on a
+queue before you start opted-in runs there.
+
+No SDK client sets `timeout_cleanup_seconds` yet. Send it in the body of
+`POST /api/workflows`, or on a `start_child_workflow` command; see the
+[Server API reference](../polyglot/server-api-reference.md) and
 [Cooperative Cancellation](../polyglot/cancellation.md).
-
-## Experimental deadline-triggered cleanup {#timeout-cleanup}
-
-**Experimental.** Embedded queue workers support this option from Workflow
-2.29.0; embedded poll-mode starts refuse it. Service mode supports it from
-native Server 3.30.0 with supporting workers, as described below. The option
-is an `experimental` surface under the
-[stability levels](../compatibility.md#stability-levels), with no
-backward-compatibility promise yet. Runs that do not opt in keep the default
-hard-timeout behavior above.
-
-Before enabling this option in embedded mode, install Workflow 2.29.0 or later,
-run the application migrations, and deploy compatible embedded queue workers.
-The new migration adds `workflow_runs.timeout_cleanup_work_deadline_at`; it
-does not opt existing runs in. Do not enable the option before the migration
-completes.
-
-```bash
-php artisan migrate
-```
-
-Reserve a finite part of the existing hard timeout when starting a run:
-
-```php
-use Workflow\V2\StartOptions;
-use Workflow\V2\WorkflowStub;
-
-WorkflowStub::make(MyWorkflow::class, 'order-123')->start(
-    $orderId,
-    StartOptions::rejectDuplicate()
-        ->withExecutionTimeout(70)
-        ->withTimeoutCleanup(10),
-);
-```
-
-Chain `withTimeoutCleanup()` after `withExecutionTimeout()` or
-`withRunTimeout()`; calling it first throws because no hard timeout is set yet.
-`timeoutCleanupSeconds:` is the constructor alternative. The allowance must be
-1–86400 seconds, requires an execution or run timeout, and must be smaller than
-every configured hard timeout. Passing `null` leaves the default policy.
-
-In this example, ordinary work gets 60 seconds and cleanup may use the last
-10 seconds inside the original 70-second hard cap. The allowance never adds
-time after that cap. If both hard deadlines apply, the earlier one bounds
-cleanup. Late detection, retries, worker replacement and lease renewal do not
-refresh any deadline. Continue-as-new and redrive preserve the admitted
-allowance and original execution clocks; each run derives its own run clocks.
-
-When a worker observes the work deadline, the run enters cleanup once and
-records `WorkflowTimeoutCleanupStarted`. If no worker observes it before the
-hard deadline, that event is never written and the `expired` outcome has no
-`started_at`. At its next unresolved durable wait, compatible workflow code
-receives `WorkflowTimeoutCleanupRequested`, a subtype of
-`WorkflowCancellationRequestedException` with cancellation `cause: timeout`.
-Handle that interruption to run registered saga compensation or protected
-cleanup; `compensate()` uses its cancellation shield. The shield does not
-extend the hard cap. See [Sagas](./sagas.md#deadline-driven-compensation).
-
-Cleanup has a separate `timeout_cleanup.outcome`:
-
-| Outcome | Meaning |
-|---|---|
-| `completed` | Workflow code returned, or rethrew the timeout interruption, before the cleanup deadline. It does not prove cleanup code ran. A returned value does not become the business result. |
-| `failed` | Cleanup threw another exception; `failure_id` links the cleanup failure. |
-| `expired` | The hard cap arrived before cleanup finished, including when no worker could run it. |
-| `preempted` | Immediate `cancel()` or `terminate()`, or a hard deadline before the cleanup deadline, interrupted cleanup; the preempting outcome remains terminal. |
-
-`completed` does not prove that cleanup code ran, in embedded and service mode
-alike. The interruption is delivered at the next durable wait (activity,
-timer, child, signal, condition or selection) whose result was not already in
-history when cleanup started, never in a side effect or inside
-`cancellationShield()`. If the wait the workflow is blocked on had already
-resolved, for example a timer that fired or an activity that completed,
-workflow code can return without receiving the interruption, and the outcome
-is still `completed`. History then shows `WorkflowTimeoutCleanupStarted` with
-no `CooperativeCancellationDelivered` after it. Make compensation that must
-always run idempotent, and run it on every path that can return after the work
-deadline, for example by comparing workflow time with the deadline the run was
-admitted with, not only in the interruption handler.
-
-Completed, failed or expired cleanup still ends with business status `failed`,
-`closed_reason = timed_out` and `WorkflowTimedOut`. Successful compensation does
-not turn that timeout into a successful workflow. When cleanup completes early,
-the run closes right away, but the timed-out message still cites the original
-hard-deadline time.
-
-Read the cleanup outcome from history. The `timeout_cleanup` payload on the
-terminal `WorkflowTimedOut`, `WorkflowTerminated` or `WorkflowCancelled` event,
-also included in `php artisan workflow:v2:history-export` output, is the
-authoritative record. From Workflow 2.40.0, and on native Server 3.30.0 and
-later, describe reports the recorded state under `run.timeout_cleanup`, and run
-detail and the bounded run observation that Waterline reads report it as
-top-level `timeout_cleanup`. While cleanup is open, it shows `outcome: running`
-with `cause: timeout`, the timeout kind, the detection time and the work and
-cleanup deadlines. After closure, it shows the terminal outcome, with
-`failure_id` for `failed`. The field is omitted when no cleanup was recorded.
-List views do not show the cleanup state yet, so open run detail.
-
-Unavailable or delayed workers cannot guarantee an external cleanup effect;
-keep compensation idempotent and reconcile uncertain effects in your application.
-
-In embedded mode, bridge workers cannot claim an opted-in run; the claim
-returns `timeout_cleanup_not_supported` without taking the lease.
-
-**Service mode.** Native Server 3.30.0 and later accepts
-`timeout_cleanup_seconds` on service starts and `start_child_workflow`
-commands, with the same limits as the embedded allowance, and advertises
-`timeout_cleanup: {supported: true, version: 1}`. It admits an opted-in start
-only when a live worker on the task queue advertises the capability.
-Otherwise it answers `422 timeout_cleanup_not_supported`, writes nothing and
-never falls back to a plain hard timeout. Workers with cooperative
-cancellation enabled advertise the capability from PHP SDK 3.31.0 (3.32.0 for
-the stricter marker rule below), Python SDK 2.24.0 and Rust SDK 4.25.0.
-Workflow code receives the SDK's cooperative-cancellation interruption with
-`cause: timeout`. See [Cooperative Cancellation](../polyglot/cancellation.md).
-
-For SDK authors: a service worker reports an uncaught or rethrown cleanup
-interruption with `fail_workflow.failure.interruption: "timeout_cleanup"`, and
-only for the interruption it delivered for the run's root timeout request (no
-parent request, no scope). Anything else, including an application-built or
-wrapped interruption, records `failed`. Server accepts the marker only while
-the run's engine-owned timeout request is active and only from a claim that
-negotiated `timeout_cleanup`. Workflow 2.42.0 states this rule in the
-[portable contract](https://github.com/durable-workflow/workflow/blob/main/docs/architecture/timeout-cleanup.md).
-
-**Mixed queues.** Admission checks only that at least one live worker on the
-task queue advertises `timeout_cleanup`; any worker on the queue can claim the
-cleanup turn. Server refuses the marker from a worker that did not advertise
-the capability, so an interruption that escapes there is recorded as `failed`
-or `expired`. But such a worker may never deliver the interruption: if its
-workflow code returns, the run records cleanup `completed` although no cleanup
-ran. Before starting opted-in runs on a queue, upgrade every worker on it to a
-supporting SDK with cooperative cancellation enabled.
 
 ## Workflow-task lease {#workflow-task-lease}
 
-A workflow task is one worker turn that replays committed history and produces durable commands. It is not the entire workflow. Waiting on a durable timer, queued activity or signal does not hold one workflow task for the whole wait. A later task resumes the run.
-
-| Deployment | Default seconds | Setting |
-| --- | --- | --- |
-| Embedded Laravel | `300` | `DW_V2_WORKFLOW_TASK_LEASE_SECONDS` |
-| Server | `60` | `DW_WORKFLOW_TASK_TIMEOUT` |
-
-The embedded setting maps to `workflows.v2.workflow_task_lease_seconds`. Server maps its own setting into that package key at boot, so use the Server setting on Server. This is runtime configuration, not a `StartOptions` or per-start activity timeout. See the [Server configuration reference](../polyglot/server-config-reference.md#worker-protocol-and-query-transport).
+A workflow task is one worker turn: the worker replays history and returns
+commands. It isn't the whole workflow, and waiting on a timer, an activity or
+a signal holds no workflow task. The Server leases each workflow task to one
+worker for `DW_WORKFLOW_TASK_TIMEOUT` seconds, 60 by default; see the
+[Server configuration reference](../polyglot/server-config-reference.md).
 
 ### Heartbeats and execution {#workflow-task-heartbeats}
 
-Service-mode workers use task heartbeats to renew an in-progress workflow-task claim. Server validates the task, attempt and lease owner. An acknowledged renewal uses the effective lease duration, subject to applicable cancellation-cleanup bounds. It does not change the original run/execution deadlines or activity timeouts. Worker-registration heartbeats keep the registration fresh. A stale registration can invalidate a Server claim before the task lease expires. These heartbeats do not renew that task lease. A queued activity's heartbeat reports activity progress and does not replace a workflow-task renewal.
-
-Synchronous embedded workflow code cannot periodically renew while blocked. Keep workflow code deterministic and short. Put long I/O or CPU work in activities. The lease is not a hard process or CPU execution limit.
-
-Embedded local activities retain the hosting workflow task. Their `$this->heartbeat()` can also renew its lease while the original activity attempt and workflow-task claim remain valid.
+A worker renews a long workflow task with
+`POST /api/worker/workflow-tasks/{task_id}/heartbeat`. The Server checks the
+task, the attempt and the lease owner before it renews, and a renewal never
+moves a run, execution or activity deadline. Worker-registration heartbeats
+keep a worker's registration fresh but don't renew task leases, and an
+activity heartbeat reports activity progress only. Keep workflow code short:
+put slow IO and computation in activities.
 
 ### Lease expiry {#workflow-task-lease-expiry}
 
-An expired, unfinished claim becomes eligible for recovery. Matching/watchdog or repair clears the expired claim and redispatches work so a compatible worker can replay committed history. Recovery requires running recovery processes, an available database and an eligible worker. Expiry does not kill the old process or guarantee immediate redelivery. On Server, an expired or replaced claim cannot submit new commands; a rejected renewal must be treated as lost authority.
+When a lease expires before the worker completes the task, the Server's
+repair pass clears the claim and offers the task again, so another worker
+can replay the history and continue. The old worker's completion is refused
+once its claim is gone. Expiry doesn't stop the old process, reopen a closed
+run, add business retries or reset a deadline.
 
-Repair does not reopen a closed run, grant extra business retries or reset original deadlines. Activity `startToCloseTimeout` instead bounds one activity attempt under its recorded retry policy. Run and execution timeouts bound the workflow lifetime. Workflow-task renewal or replay does not extend them.
+## Activity timeouts {#activity-timeouts}
 
-## Activity timeouts
+Each `schedule_activity` command can carry four timeouts, in whole seconds of
+at least 1. The Server records them with the activity and enforces them
+itself:
 
-For remote activities on Native Server, see the [default attempt deadline and namespace setting](../polyglot/activity-options.md#default-remote-activity-deadline).
+| Timeout | Bounds | On expiry |
+| --- | --- | --- |
+| Schedule-to-start | Time from scheduling, or from a retry becoming available, until a worker claims the attempt. | Retries while attempts remain. |
+| Start-to-close | One attempt, from claim to outcome. Each attempt gets a fresh deadline. | Retries while attempts remain. |
+| Schedule-to-close | The whole activity, across every attempt. Set once, never reset. | Always terminal, even with attempts left. |
+| Heartbeat | The longest gap between heartbeats from a running attempt. | Retries while attempts remain. |
 
-Activity timeouts let you bound how long individual activity executions are allowed to take. There are four activity timeout scopes:
+On one call, the heartbeat timeout can't exceed the start-to-close timeout,
+and neither the start-to-close nor the schedule-to-start timeout can exceed the
+schedule-to-close timeout; the Server refuses the completion otherwise. On Native
+Server 3.35.0 and later, an activity that sets none of start-to-close,
+schedule-to-close and heartbeat gets a
+[one-hour default deadline](../polyglot/activity-options.md#default-remote-activity-deadline).
 
-- **Schedule-to-start** — caps the time from scheduling to the first worker claim. Enforced while the activity is `Pending`.
-- **Start-to-close** — caps the time from when a worker claims the activity to when it must complete. Resets on each retry attempt.
-- **Schedule-to-close** — caps the total wall-clock time from scheduling to completion across all retry attempts. This is always terminal — retrying would not help because the overall deadline has passed.
-- **Heartbeat** — caps the time between heartbeats. For long-running activities that call `$this->heartbeat()`, the engine requires a heartbeat within the configured interval or the activity is considered unresponsive.
+When a deadline passes, the Server closes the attempt. It schedules a retry
+by the activity's recorded retry policy, or records a terminal
+`ActivityTimedOut` event with `timeout_kind` set to `schedule_to_start`,
+`start_to_close`, `schedule_to_close` or `heartbeat`, records a failure with
+category `timeout`, and wakes the workflow. Closing an attempt doesn't stop
+the activity's code: the worker learns of it at its next heartbeat, and code
+that never heartbeats runs until it returns.
 
-All are optional and can be combined. Configure them through `ActivityOptions` when calling an activity:
+### Schedule-to-start timeout {#schedule-to-start-timeout}
 
-```php
-use function Workflow\V2\activity;
-use Workflow\V2\Support\ActivityOptions;
+Use it to notice that no worker is serving the activity's queue. A retry gets
+a fresh schedule-to-start window measured from when the retry becomes
+available.
 
-$result = activity(
-    LongRunningActivity::class,
-    new ActivityOptions(
-        scheduleToStartTimeout: 30,     // must be claimed within 30s
-        startToCloseTimeout: 300,       // each attempt has 5 minutes
-        scheduleToCloseTimeout: 600,    // total 10 minutes across all retries
-        heartbeatTimeout: 15,           // heartbeat well before this 15-second window expires
-        maxAttempts: 3,
-    ),
-    $input,
-);
+### Start-to-close timeout {#start-to-close-timeout}
+
+Set it a little above the longest time one attempt should take. A slow
+attempt then fails and retries instead of holding the activity forever.
+
+### Schedule-to-close timeout {#schedule-to-close-timeout}
+
+Use it to bound the total cost of a flaky activity, whatever its retry
+policy.
+
+### Heartbeat timeout {#heartbeat-timeout}
+
+The first heartbeat deadline starts when the Server leases the attempt.
+Each accepted heartbeat sets the next deadline to the time the Server records
+it plus the timeout; it doesn't add to the previous deadline. Send heartbeats
+well inside the window, to allow for delivery, pauses and request latency. A
+heartbeat from an attempt that has expired or been replaced is refused and
+doesn't win back the lease. See [Heartbeats](./heartbeats.md).
+
+### Set activity timeouts {#set-activity-timeouts}
+
+Each example calls `reports.build` with all four timeouts and three attempts.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package reports
+
+import (
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Report struct {
+	ID string
+}
+
+var BuildReport = dw.Activity[Report, string]("reports.build")
+
+func buildReport(ctx workflow.Context, input Report) (string, error) {
+	return workflow.CallActivityWithOptions(ctx, BuildReport, input, workflow.ActivityOptions{
+		ScheduleToStartTimeout: 30 * time.Second,
+		StartToCloseTimeout:    5 * time.Minute,
+		ScheduleToCloseTimeout: 10 * time.Minute,
+		HeartbeatTimeout:       15 * time.Second,
+		RetryPolicy:            &workflow.ActivityRetryPolicy{MaxAttempts: 3},
+	})
+}
 ```
 
-In service mode, PHP SDK 3.9.0 and later accept a string such as `'5 minutes'` or a `DateInterval` or `CarbonInterval` for activity timeouts and for child workflow execution and run timeouts, as well as seconds. Those timeouts must be at least one second. See [PHP SDK durations](../polyglot/php.md#durations).
-
-In service mode, closing an activity attempt does not forcibly stop SDK application code. Python SDK 2.9.0 reports a refusal at the next heartbeat; code that never heartbeats can run until it returns, and a physical thread slot remains occupied until exit. See [Python heartbeat refusals and callback exit](../polyglot/python.md#heartbeat-refusals-and-callback-exit).
-
-### Schedule-to-start timeout
-
-The deadline is computed when the activity is scheduled. If no worker claims the activity before the deadline, the `TaskWatchdog` enforces the timeout. If retry attempts remain, a new activity task is scheduled with the snapped backoff and the schedule-to-start deadline is recomputed relative to the retry's available-at time — each retry gets a fresh window. If no `scheduleToStartTimeout` was configured, the deadline is cleared on retry. If all attempts are exhausted, a terminal `ActivityTimedOut` history event is recorded and the workflow is woken.
-
-### Start-to-close timeout
-
-The deadline is computed when a worker claims the activity task. Each retry gets a fresh start-to-close deadline. If the activity does not complete before the deadline, the current attempt is closed. If retry attempts remain, the execution returns to `Pending` with a reset schedule-to-start deadline (if configured) so the retried task is not immediately re-timed-out. If all attempts are exhausted, a terminal timeout is recorded.
-
-### Schedule-to-close timeout
-
-The deadline is computed once at scheduling time and never resets. When it expires, the activity is immediately failed as terminal — even if retry attempts remain, because the total allowed wall-clock time has passed. This is useful for bounding the overall cost of a flaky activity that might otherwise retry indefinitely within its per-attempt limits.
-
-### Heartbeat timeout
-
-For a queued activity, the first deadline starts when the runtime claims it, before task delivery and user code. Each accepted heartbeat sets the deadline to its recorded runtime timestamp plus the configured timeout. It does not add time to the previous deadline or start a fresh window when the caller receives the response. Leave room for delivery, bounded work, scheduling pauses, request latency and transport retries. Send heartbeats well before the window expires. An expired or replaced attempt cannot regain authority by sending a late heartbeat. If retry attempts remain, a new attempt is scheduled with a reset schedule-to-start deadline (if configured). Otherwise a terminal timeout is recorded.
-
-Moving the deadline adds no history. A heartbeat writes an `ActivityHeartbeatRecorded` event only when its progress changed, at most once per recording interval, so you can heartbeat as often as this timeout needs. See [Heartbeats](./heartbeats.md).
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Activity;
+<?php
 
-class LongRunningActivity extends Activity
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class BuildReportWorkflow
 {
-    public function handle($input)
+    #[Workflow('reports.build-report')]
+    public function run(WorkflowContext $context, string $reportId): string
     {
-        foreach ($items as $item) {
-            $this->heartbeat(['processed' => $count]);
-            // ... process item ...
-        }
+        return $context->activity('reports.build', [$reportId], [
+            'schedule_to_start_timeout' => 30,
+            'start_to_close_timeout' => '5 minutes',
+            'schedule_to_close_timeout' => '10 minutes',
+            'heartbeat_timeout' => 15,
+            'retry_policy' => ['max_attempts' => 3],
+        ]);
     }
 }
 ```
 
-### Enforcement
+</TabItem>
+<TabItem value="python" label="Python">
 
-Activity timeouts are enforced by the `TaskWatchdog` on each worker-loop pass. The watchdog scans for executions whose deadline columns have passed and delegates to `ActivityTimeoutEnforcer`. Each enforcement records:
+```python
+from durable_workflow import ActivityRetryPolicy, workflow
 
-- A terminal `ActivityTimedOut` history event with `timeout_kind` set to `schedule_to_start`, `start_to_close`, `schedule_to_close`, or `heartbeat`
-- A `WorkflowFailure` row with `failure_category = timeout` and `propagation_kind = timeout`
-- A workflow resume task to wake the parent workflow so it can observe the failure
 
-Waterline displays the retry policy including all configured timeout types in the activity detail view. The timeline shows the timeout kind in the activity timed-out event message.
+@workflow.defn(name="reports.build-report")
+class BuildReport:
+    def run(self, ctx, report_id):
+        return (yield ctx.schedule_activity(
+            "reports.build",
+            [report_id],
+            schedule_to_start_timeout=30,
+            start_to_close_timeout=300,
+            schedule_to_close_timeout=600,
+            heartbeat_timeout=15,
+            retry_policy=ActivityRetryPolicy(max_attempts=3),
+        ))
+```
 
-### What is not yet covered
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-The following are planned but not yet implemented:
+```rust
+use durable_workflow::{json, ActivityOptions, ActivityRetryPolicy, Worker};
+use std::time::Duration;
 
-- Retry policies at the workflow level
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("reports.build-report", |ctx, input| async move {
+        let report_id = input.get(0).cloned().unwrap_or_default();
+        let options = ActivityOptions::new()
+            .schedule_to_start_timeout(Duration::from_secs(30))
+            .start_to_close_timeout(Duration::from_secs(300))
+            .schedule_to_close_timeout(Duration::from_secs(600))
+            .heartbeat_timeout(Duration::from_secs(15))
+            .retry_policy(ActivityRetryPolicy::new(3));
+        ctx.activity_with_options("reports.build", options, json!([report_id])).await
+    });
+}
+```
 
-### Structural limits
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-Typed structural-limit failures for payload size, pending fan-out counts, and metadata size ceilings are enforced by the engine. See [Structural Limits](../constraints/structural-limits.md) for the full limit contract, configuration, and failure taxonomy.
+```ts title="build-report.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const build = defineActivity<[reportId: string], string>('reports.build', {
+  scheduleToStartTimeout: 30,
+  startToCloseTimeout: 300,
+  scheduleToCloseTimeout: 600,
+  heartbeatTimeout: 15,
+  retryPolicy: { maxAttempts: 3 },
+});
+
+export const buildReport = defineWorkflow('reports.build-report', async (ctx, reportId: string) => {
+  return await ctx.activity(build, reportId);
+});
+```
+
+</TabItem>
+</Tabs>
+
+[Activity options across SDKs](../polyglot/activity-options.md) maps every
+option, its units and its Server field. Payload, history and pending-work
+limits are a separate contract; see
+[Structural Limits](../constraints/structural-limits.md).
