@@ -16,8 +16,17 @@
 //   `HISTORY_EVENT_TYPES` in src/runtime/workflow_import.rs, and the
 //   `supported_workflow_task_commands` list built in src/runtime/store.rs.
 //
+// - the published history event schema
+//   (static/platform-protocol-specs/history-event-payloads.schema.json) does
+//   not list every event type in the inventory in its
+//   `$defs.historyEventType` enum, or pins a payload under `$defs.payloads`
+//   for a type the enum lacks;
+// - with a Server checkout that carries the schema
+//   (resources/platform-protocol-specs/history-event-payloads.schema.json),
+//   the two copies differ.
+//
 // So a new Native event type or command fails this check until the
-// inventory and both reference pages describe it.
+// inventory, both reference pages and the published schema describe it.
 //
 // Usage: node scripts/check-protocol-references.js [--require-server]
 //
@@ -33,6 +42,7 @@ const PAGES = {
   workflow_task_commands: 'polyglot/workflow-task-commands.md',
 };
 const LOCALES = ['de', 'es', 'fr', 'ja', 'pt-BR', 'uk', 'zh-Hans'];
+const HISTORY_SCHEMA = 'platform-protocol-specs/history-event-payloads.schema.json';
 
 // A reference entry is a level-3 heading holding one code span, with an
 // optional explicit anchor: ### `SignalReceived` {#signalreceived}
@@ -180,6 +190,8 @@ function checkProtocolReferences({siteRoot = repoRoot, serverRoot = null, locale
     }
   }
 
+  failures.push(...historySchemaFailures(siteRoot, serverRoot, inventory.history_event_types ?? []));
+
   if (serverRoot) {
     const native = {
       history_event_types: nativeHistoryEventTypes(serverRoot),
@@ -194,6 +206,38 @@ function checkProtocolReferences({siteRoot = repoRoot, serverRoot = null, locale
       for (const name of difference(listed, names)) {
         failures.push(`${INVENTORY} lists ${name} (${key}), but Native no longer declares it.`);
       }
+    }
+  }
+  return failures;
+}
+
+// The published history event schema must accept every event type a Native
+// history can hold, and the Server's copy, when it has one, must be the same
+// bytes.
+function historySchemaFailures(siteRoot, serverRoot, eventTypes) {
+  const relative = `static/${HISTORY_SCHEMA}`;
+  const file = path.join(siteRoot, relative);
+  if (!fs.existsSync(file)) {
+    return [`${relative} is missing.`];
+  }
+  const text = read(file);
+  const schema = JSON.parse(text);
+  const listed = schema?.$defs?.historyEventType?.enum ?? [];
+  const failures = [];
+  for (const name of difference(eventTypes, listed)) {
+    failures.push(`${relative} does not list ${name}, which ${INVENTORY} lists in history_event_types. ` +
+      'Add it to $defs.historyEventType and publish a catalog bump.');
+  }
+  for (const name of Object.keys(schema?.$defs?.payloads ?? {})) {
+    if (!listed.includes(name)) {
+      failures.push(`${relative} pins a payload for ${name}, which its $defs.historyEventType does not list.`);
+    }
+  }
+  if (serverRoot) {
+    const serverCopy = path.join(serverRoot, 'resources', HISTORY_SCHEMA);
+    if (fs.existsSync(serverCopy) && read(serverCopy) !== text) {
+      failures.push(`${relative} differs from the Server's resources/${HISTORY_SCHEMA}. ` +
+        'Publish the same bytes in both.');
     }
   }
   return failures;

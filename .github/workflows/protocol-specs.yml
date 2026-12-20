@@ -40,7 +40,9 @@ jobs:
           ref: main
           path: .server-authority
           persist-credentials: false
-          sparse-checkout: src/runtime
+          sparse-checkout: |
+            src/runtime
+            resources/platform-protocol-specs
           sparse-checkout-cone-mode: true
 
       - name: Install dependencies without lifecycle scripts

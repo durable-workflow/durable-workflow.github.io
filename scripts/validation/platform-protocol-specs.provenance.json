@@ -1,7 +1,7 @@
 {
   "schema": "durable-workflow.validation.platform-protocol-specs.provenance",
   "catalog_schema": "durable-workflow.v2.platform-protocol-specs.catalog",
-  "catalog_version": 19,
+  "catalog_version": 20,
   "purpose": "Repository-local diagnostic data used only by docs-site validation. This file is not published as protocol authority.",
   "specs": {
     "control_plane_api": {

@@ -27,8 +27,14 @@ function page(names) {
   return `# Reference\n\nIntro.\n\n${names.map(name => `### \`${name}\` {#${name.toLowerCase()}}\n\nText.\n`).join('\n')}`;
 }
 
-function site({events, commands, translatedEvents = events, translatedCommands = commands, inventory}) {
+function schema(events, payloads = {}) {
+  return JSON.stringify({$defs: {historyEventType: {type: 'string', enum: events}, payloads}}, null, 2) + '\n';
+}
+
+function site({events, commands, translatedEvents = events, translatedCommands = commands, inventory,
+  schemaEvents = inventory.history_event_types}) {
   write(siteRoot, 'scripts/validation/native-protocol-inventory.json', JSON.stringify(inventory));
+  write(siteRoot, 'static/platform-protocol-specs/history-event-payloads.schema.json', schema(schemaEvents));
   write(siteRoot, 'docs/polyglot/history-events.md', page(events));
   write(siteRoot, 'docs/polyglot/workflow-task-commands.md', page(commands));
   write(siteRoot, 'i18n/de/docusaurus-plugin-content-docs/current/polyglot/history-events.md', page(translatedEvents));
@@ -120,6 +126,33 @@ try {
     failures.join('\n'));
   assert.ok(failures.some(failure => /lists Gone \(history_event_types\), but Native no longer declares it/.test(failure)),
     failures.join('\n'));
+
+  // The published history schema lacks an inventory event type, pins a
+  // payload for a type it does not list, or differs from the Server's copy.
+  server(events);
+  site({events, commands, inventory, schemaEvents: ['WorkflowStarted', 'WorkflowCompleted', 'PhpOnly']});
+  failures = checkProtocolReferences({siteRoot, serverRoot, locales});
+  assert.deepStrictEqual(failures, [
+    'static/platform-protocol-specs/history-event-payloads.schema.json does not list FlagsActivated, which ' +
+      'scripts/validation/native-protocol-inventory.json lists in history_event_types. ' +
+      'Add it to $defs.historyEventType and publish a catalog bump.',
+  ]);
+  site({events, commands, inventory});
+  write(siteRoot, 'static/platform-protocol-specs/history-event-payloads.schema.json',
+    schema(events, {Invented: {type: 'object'}}));
+  failures = checkProtocolReferences({siteRoot, locales});
+  assert.deepStrictEqual(failures, [
+    'static/platform-protocol-specs/history-event-payloads.schema.json pins a payload for Invented, ' +
+      'which its $defs.historyEventType does not list.',
+  ]);
+  site({events, commands, inventory});
+  write(serverRoot, 'resources/platform-protocol-specs/history-event-payloads.schema.json', schema(events));
+  assert.deepStrictEqual(checkProtocolReferences({siteRoot, serverRoot, locales}), []);
+  write(serverRoot, 'resources/platform-protocol-specs/history-event-payloads.schema.json', schema([...events, 'Other']));
+  failures = checkProtocolReferences({siteRoot, serverRoot, locales});
+  assert.strictEqual(failures.length, 1);
+  assert.match(failures[0], /differs from the Server's resources\/platform-protocol-specs\/history-event-payloads\.schema\.json/);
+  fs.rmSync(path.join(serverRoot, 'resources'), {recursive: true});
 
   // An unresolvable Server constant is an error, not a silent omission.
   write(serverRoot, 'src/runtime/workflow_import.rs',
