@@ -80,6 +80,13 @@ enregistre rien, quand :
   (`422 cancellation_cleanup_command_not_available` ; voir
   [Annuler et arrêter de force](./cancel-and-terminate.md#request-cancellation)).
 
+Le Server enregistre un identifiant explicite sous `requested_child_id` dans
+l’événement `ChildWorkflowScheduled`. Les SDK Python et Rust le comparent à
+l’identifiant du code lors du replay : ajouter, retirer ou modifier
+l’identifiant d’un enfant que l’historique enregistre déjà échoue donc avec
+`child_workflow_id_changed`. Protégez un tel changement par une
+[vérification de version](./versioning.md).
+
 ### Frontière du namespace {#namespace-boundary}
 
 Un enfant s’exécute toujours dans le namespace de son parent. Choisir un autre
@@ -168,6 +175,7 @@ class FulfilOrder:
         return (yield ctx.start_child_workflow(
             "shipping.parcel",
             [order_id],
+            workflow_id=f"parcel-{order_id}",
             task_queue="shipping",
             parent_close_policy="terminate",
         ))
@@ -175,8 +183,10 @@ class FulfilOrder:
 
 `start_child_workflow` accepte aussi `cancellation_policy`, `retry_policy`
 (une `ChildWorkflowRetryPolicy`), `execution_timeout_seconds`,
-`run_timeout_seconds` et `result_type`. Il n’accepte pas d’identifiant de
-workflow enfant ; le Server en attribue un.
+`run_timeout_seconds` et `result_type`. Sans `workflow_id`, le Server
+attribue l’identifiant de l’enfant. Un identifiant invalide lève `ValueError`
+avant tout envoi, et un Server qui n’annonce pas `child_workflow_explicit_id`
+fait échouer la tâche de workflow avec `child_workflow_explicit_id_unavailable`.
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -186,11 +196,13 @@ use durable_workflow::{json, ChildWorkflowOptions, ParentClosePolicy, Worker};
 
 pub fn register(worker: &mut Worker) {
     worker.register_workflow("orders.fulfil", |ctx, input| async move {
-        let order_id = input.get(0).cloned().unwrap_or_default();
+        let order_id = input[0].as_str().unwrap_or_default().to_string();
         let parcel = ctx
             .start_child_workflow(
                 "shipping.parcel",
-                ChildWorkflowOptions::new("shipping").parent_close_policy(ParentClosePolicy::Terminate),
+                ChildWorkflowOptions::new("shipping")
+                    .workflow_id(format!("parcel-{order_id}"))
+                    .parent_close_policy(ParentClosePolicy::Terminate),
                 json!([order_id]),
             )
             .await?;
@@ -200,9 +212,13 @@ pub fn register(worker: &mut Worker) {
 ```
 
 `ChildWorkflowOptions` fixe aussi `cancellation_policy`, `retry_policy`,
-`execution_timeout_seconds` et `run_timeout_seconds`. Le résultat transporte
-les identifiants de workflow et d’exécution de l’enfant. Il n’existe pas
-d’option pour un identifiant de workflow enfant ; le Server en attribue un.
+`execution_timeout_seconds` et `run_timeout_seconds`. Sans `workflow_id`, le
+Server attribue l’identifiant de l’enfant. Le résultat transporte les
+identifiants de workflow et d’exécution de l’enfant. Un identifiant invalide
+renvoie `Error::InvalidChildWorkflowOptions` avant tout envoi, et un Server
+qui n’annonce pas `child_workflow_explicit_id` renvoie
+`Error::ChildWorkflowExplicitIdUnavailable`, ce qui fait échouer la tâche de
+workflow.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -232,7 +248,7 @@ options acceptent aussi `cancellationPolicy`, `executionTimeoutSeconds` et
 
 | Option | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| Identifiant de workflow enfant | Non fourni | `workflow_id` | Non fourni | Non fourni | `workflowId` |
+| Identifiant de workflow enfant | Non fourni | `workflow_id` | `workflow_id` | `.workflow_id()` | `workflowId` |
 | File de tâches | Non fournie (file du parent) | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
 | Politique de clôture du parent | `ParentClosePolicy` | `parent_close_policy` | `parent_close_policy` | `.parent_close_policy()` | `parentClosePolicy` |
 | Politique d’annulation | `CancellationPolicy` | `cancellation_policy` | `cancellation_policy` | `.cancellation_policy()` | `cancellationPolicy` |
@@ -241,9 +257,6 @@ options acceptent aussi `cancellationPolicy`, `executionTimeoutSeconds` et
 
 Les manques sont suivis dans les dépôts des SDK : les options Go dans
 [l’issue 452 de sdk-go](https://github.com/durable-workflow/sdk-go/issues/452),
-l’identifiant de workflow enfant dans
-[l’issue 600 de sdk-python](https://github.com/durable-workflow/sdk-python/issues/600)
-et [l’issue 610 de sdk-rust](https://github.com/durable-workflow/sdk-rust/issues/610),
 et la politique de relance des enfants dans
 [l’issue 50 de sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/50).
 

@@ -204,8 +204,9 @@ async fn read_memo(client: &Client) -> durable_workflow::Result<()> {
 }
 ```
 
-O SDK de Rust não define um memo no início. A descrição do workflow traz o
-memo nos seus campos brutos. Consulte
+`WorkflowStartOptions::memo(key, value)` define uma entrada de memo no
+início, por meio de `start_workflow_with_options` ou de signal-with-start. A
+descrição do workflow traz o memo nos seus campos brutos. Consulte
 [Listas de workflows e histórico](../polyglot/rust.md#workflow-lists-and-history)
 no guia do SDK de Rust.
 
@@ -250,7 +251,7 @@ no guia do SDK de TypeScript.
 
 | Operação | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| Definir no início | Sim | Sim | Sim | Não | Sim |
+| Definir no início | Sim | Sim | Sim | Sim | Sim |
 | Fazer upsert a partir do código de workflow | Não | Sim | Sim | Sim | Sim |
 | Ler na descrição | Não | `memo` | `memo` | Campos brutos | Campos brutos |
 

@@ -360,15 +360,19 @@ Das erste Positionsargument ist der Namespace-`name`, passend zu
 Alias `namespace=` erzeugt eine `DeprecationWarning`. Neuer Code sollte den
 positionellen `name` verwenden. Der Server akzeptiert nur `driver="local"` und
 übernimmt aus `config` nur die Verzeichnis-URI, als `{"uri": "file:///..."}`.
-Die zurückgegebene `NamespaceDescription`
+Der Client sendet `driver` und `config` unverändert, und der Server lehnt jeden
+anderen Treiber mit `422 development_external_storage_driver_unqualified` ab,
+ausgelöst als `InvalidArgument`. Die zurückgegebene `NamespaceDescription`
 zeigt die tatsächlich gespeicherte Richtlinie, einschließlich der vom Server
 gewählten Standardschwelle, wenn der Aufrufer keine angegeben hat.
 
 `test_external_storage` entspricht `dw storage:test`. Der Server schreibt und
 liest eine kleine und eine große Nutzlast über den gebundenen externen
 Speichertreiber und liefert `StorageTestResult` mit
-`StoragePayloadTestResult`-Datensätzen je Nutzlast und den Feldern `wrote`,
-`read`, `verified`, `latency_ms` und `bytes`.
+`StoragePayloadTestResult`-Datensätzen je Nutzlast und den Feldern `status`,
+`bytes`, `sha256` und `reference_identity_sha256`. Ein anderer `driver` als
+`local` wird mit `422 storage_driver_unavailable` abgelehnt, ausgelöst als
+`InvalidArgument`.
 
 `NamespaceDescription` enthält die unter [Externer Nutzlastspeicher](#external-payload-storage) beschriebene `external_payload_storage`-Richtlinie. Normale Clients verwenden automatisch den ermittelten Runtime-Transport. Direkte Anbieterhelfer setzen anwendungseigenen Anbieterzugriff voraus; eine Richtlinienbeschreibung macht Anbieter-Envelopes nicht zu gültigen Server-Anfragen.
 
@@ -1323,6 +1327,17 @@ Wiederholungen und Continue-as-new-Läufe hinweg. `run_timeout_seconds`
 begrenzt jeden Kindlaufversuch. Wiederholungswartezeiten gelten nach
 fehlgeschlagenem Kindlauf. Ungültige Kindstartbefehle sind Protokollfehler und
 werden nicht als Kindversuche wiederholt.
+
+Übergeben Sie `workflow_id="order-42-shipment"`, um dem Kind diese ID statt
+einer vom Server vergebenen zu geben. Die ID besteht aus 1 bis 128
+ASCII-Buchstaben, Ziffern oder `._:-` und ist nicht `.` oder `..`; jeder andere
+Wert löst `ValueError` aus. Der Server muss `child_workflow_explicit_id`
+ankündigen; andernfalls lässt der Worker den Workflow-Task mit
+`child_workflow_explicit_id_unavailable` fehlschlagen, bevor er etwas
+übermittelt. Eine ID, die bereits einen Workflow im Namespace bezeichnet, wird
+mit `409 child_workflow_id_unavailable` abgelehnt. Das Replay lehnt eine
+geänderte ID mit `child_workflow_id_changed` ab. Siehe
+[Kind-Workflows](../features/child-workflows.md#child-options).
 
 ### Continue-as-new {#continue-as-new}
 

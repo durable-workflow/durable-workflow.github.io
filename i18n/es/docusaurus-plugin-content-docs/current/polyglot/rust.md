@@ -727,6 +727,14 @@ async fn start(client: &Client) -> Result<()> {
 
 `Client::start_workflow` deja ambos tiempos de espera sin configurar. Indica un plazo en segundos enteros o usa `0` para quitar ese valor. Si configuras ambos, el tiempo de espera de una ejecución no puede superar el de la instancia completa. El SDK omite los tiempos sin configurar. El servidor aplica la política del espacio de nombres y, si no hay un límite aplicable, ese tiempo de espera queda sin límite. Consulta [Tiempos de espera](/docs/features/timeouts) para los plazos y el comportamiento al continuar como nuevo.
 
+`WorkflowStartOptions` también fija el memo de la nueva ejecución con `.memo(key, value)`
+y sus atributos de búsqueda con `.search_attributes(update)`, a partir de un
+`SearchAttributeUpdate` tipado. Cada uno se envía solo cuando tiene alguna entrada, así que una
+descripción o una consulta de visibilidad los ve antes de la primera tarea de workflow de la ejecución.
+`Client::signal_with_start` los recibe en `SignalWithStartOptions.start`. Un borrado de atributo de búsqueda
+no tiene sentido al iniciar y se rechaza antes de enviar nada. Un inicio que
+devuelve una ejecución abierta existente conserva el memo y los atributos de búsqueda de esa ejecución.
+
 Son políticas de workflow, no tiempos de espera HTTP ni de sondeo de resultados. En particular, `WorkflowResultOptions::timeout` solo detiene la espera de la llamada local `result()`. No cierra, cancela ni modifica la ejecución. Quien llama puede inspeccionar la identidad devuelta y volver a esperar. Un plazo configurado con `WorkflowStartOptions` es estado duradero del servidor; al vencer, el servidor cierra la ejecución con resultado terminal `timed_out`.
 
 ## Grupos paralelos deterministas {#deterministic-parallel-groups}
@@ -961,7 +969,7 @@ La simulación de timeouts de actividad, **nuevas carreras select**, señales, h
 
 El worker gestionado anuncia `workflow_entry_arguments_validation` automáticamente. Un Server validado conserva la tarea fallida bloqueada para replay y deja la ejecución original no terminal. Los runtimes anteriores pueden reintentar la tarea, por lo que el SDK solo no establece el contrato completo de recuperación.
 
-Use `Client::describe_workflow_run(workflow_id, run_id)` para inspeccionar el original y el endpoint de depuración de la ejecución seleccionada para consultar el motivo de tarea. Restaure la decodificación de entrada y el código compatibles antes de usar la ruta HTTP de reparación seleccionada del [procedimiento de recuperación](../failures-and-recovery.md#service-entry-recovery). Este crate no tiene un método auxiliar `repair_workflow`. Conserve la entrada, el historial, el namespace, la cola, el build y los plazos originales; versione los cambios de comandos durables dentro de un manejador compatible y valide el replay en frío. Consulte el [enrutamiento de definiciones](./worker-compatibility-routing.md#definition-fingerprint-evolution).
+Use `Client::describe_workflow_run(workflow_id, run_id)` para inspeccionar el original y el endpoint de depuración de la ejecución seleccionada para consultar el motivo de tarea. Restaure la decodificación de entrada y el código compatibles antes de llamar a `Client::repair_workflow_run(workflow_id, run_id)` en el [procedimiento de recuperación](../failures-and-recovery.md#service-entry-recovery). Devuelve `repair_dispatched` o `repair_not_needed`, y rechaza una ejecución que ya no es la actual con `historical_run_command_rejected`. Conserve la entrada, el historial, el namespace, la cola, el build y los plazos originales; versione los cambios de comandos durables dentro de un manejador compatible y valide el replay en frío. Consulte el [enrutamiento de definiciones](./worker-compatibility-routing.md#definition-fingerprint-evolution).
 
 ## Cancelar, terminar y manejar resultados terminales {#cancel-terminate-and-handle-terminal-outcomes}
 

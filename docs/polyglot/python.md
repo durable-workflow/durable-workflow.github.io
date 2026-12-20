@@ -410,7 +410,10 @@ first positional argument is the namespace `name`, matching `describe_namespace`
 `create_namespace`, and `update_namespace`. The deprecated `namespace=` alias
 emits a `DeprecationWarning`; new code should use the positional `name`. The
 Server accepts only `driver="local"` and keeps only the directory URI from
-`config`, as `{"uri": "file:///..."}`. The returned
+`config`, as `{"uri": "file:///..."}`. The client sends `driver` and `config`
+as given, and the Server refuses any other driver with
+`422 development_external_storage_driver_unqualified`, raised as
+`InvalidArgument`. The returned
 `NamespaceDescription` reflects the policy the server actually persisted —
 including the threshold the server fell back to when no caller value was
 provided.
@@ -418,7 +421,9 @@ provided.
 `test_external_storage` mirrors `dw storage:test`. The server round-trips a
 small and large payload through the bound external storage driver and returns
 `StorageTestResult`, which exposes per-payload `StoragePayloadTestResult`
-records with `wrote`, `read`, `verified`, `latency_ms`, and `bytes` fields.
+records with `status`, `bytes`, `sha256` and `reference_identity_sha256`
+fields. A `driver` other than `local` is refused with
+`422 storage_driver_unavailable`, raised as `InvalidArgument`.
 
 `NamespaceDescription` carries the namespace's `external_payload_storage`
 policy as documented in [External Payload Storage](#external-payload-storage).
@@ -1371,6 +1376,16 @@ result = yield ctx.start_child_workflow(
 retries and continue-as-new runs. `run_timeout_seconds` caps each child run
 attempt. Retry backoff is applied after a child run fails; invalid child start
 commands are protocol errors and are not retried as child attempts.
+
+Pass `workflow_id="order-42-shipment"` to give the child that ID instead of
+one the Server assigns. The ID is 1 to 128 ASCII letters, digits or `._:-`,
+and not `.` or `..`; any other value raises `ValueError`. The Server must
+advertise `child_workflow_explicit_id`; otherwise the Worker fails the
+workflow task with `child_workflow_explicit_id_unavailable` before submitting
+anything. An ID that already names a workflow in the namespace is refused with
+`409 child_workflow_id_unavailable`. Replay refuses a changed ID with
+`child_workflow_id_changed`. See
+[Child Workflows](../features/child-workflows.md#child-options).
 
 ### Continue-as-New
 

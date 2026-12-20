@@ -364,14 +364,19 @@ El primer argumento posicional es `name`, igual que en `describe_namespace`,
 `create_namespace` y `update_namespace`. El alias obsoleto `namespace=` emite
 `DeprecationWarning`; usa `name` posicional en código nuevo. El Server
 solo acepta `driver="local"` y de `config` conserva solo el URI del directorio,
-como `{"uri": "file:///..."}`. `NamespaceDescription`
+como `{"uri": "file:///..."}`. El cliente envía `driver` y `config` tal
+cual, y el Server rechaza cualquier otro controlador con
+`422 development_external_storage_driver_unqualified`, lanzado como
+`InvalidArgument`. `NamespaceDescription`
 refleja lo realmente persistido, incluido el umbral usado por defecto si no se
 aportó uno.
 
 `test_external_storage` equivale a `dw storage:test`. El servidor escribe y lee
 una carga pequeña y otra grande mediante el controlador vinculado. Devuelve
 `StorageTestResult`, con registros `StoragePayloadTestResult` por carga y campos
-`wrote`, `read`, `verified`, `latency_ms` y `bytes`.
+`status`, `bytes`, `sha256` y `reference_identity_sha256`. Un `driver` distinto
+de `local` se rechaza con `422 storage_driver_unavailable`, lanzado como
+`InvalidArgument`.
 
 `NamespaceDescription` contiene la política `external_payload_storage` descrita en [Almacenamiento externo de cargas](#external-payload-storage). Los clientes normales usan automáticamente el transporte descubierto del runtime. Los helpers directos requieren acceso al proveedor propiedad de la aplicación; describir una política no hace válidos los sobres de proveedor en solicitudes a Server.
 
@@ -1285,6 +1290,16 @@ result = yield ctx.start_child_workflow(
 y continue-as-new. `run_timeout_seconds` limita cada intento. La espera progresiva
 de reintento se aplica tras fallar el hijo. Los comandos de inicio inválidos son
 errores de protocolo y no se reintentan como intentos del hijo.
+
+Pasa `workflow_id="order-42-shipment"` para dar al hijo ese ID en lugar de uno
+asignado por el Server. El ID tiene de 1 a 128 letras ASCII, dígitos o `._:-`,
+y no es `.` ni `..`; cualquier otro valor lanza `ValueError`. El Server debe
+anunciar `child_workflow_explicit_id`; si no, el worker hace fallar la tarea de
+workflow con `child_workflow_explicit_id_unavailable` antes de enviar nada. Un
+ID que ya nombra un workflow del namespace se rechaza con
+`409 child_workflow_id_unavailable`. El replay rechaza un ID cambiado con
+`child_workflow_id_changed`. Consulta
+[Workflows hijos](../features/child-workflows.md#child-options).
 
 ### Continue-as-new {#continue-as-new}
 

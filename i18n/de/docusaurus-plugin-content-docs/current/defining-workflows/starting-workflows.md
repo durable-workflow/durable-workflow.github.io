@@ -191,7 +191,9 @@ Siehe [Workflow-Operationen](../polyglot/python.md#workflow-operations).
 <TabItem value="rust" label="Rust">
 
 ```rust
-use durable_workflow::{json, Client, OpenRunPolicy, WorkflowResultOptions, WorkflowStartOptions};
+use durable_workflow::{
+    json, Client, OpenRunPolicy, SearchAttributeUpdate, WorkflowResultOptions, WorkflowStartOptions,
+};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -204,7 +206,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             "orders.process",
             "orders",
             "order-1042",
-            WorkflowStartOptions::new().execution_timeout_seconds(86_400),
+            WorkflowStartOptions::new()
+                .execution_timeout_seconds(86_400)
+                .memo("source", "checkout")
+                .search_attributes(SearchAttributeUpdate::new().keyword("CustomerTier", "gold")?),
             OpenRunPolicy::UseExisting,
             json!(["1042", 1999]),
         )
@@ -216,9 +221,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 `Client::start_workflow` startet mit der Standardrichtlinie `fail` des Servers,
-und `start_workflow_with_options` ergänzt die Ausführungs- und Lauf-Timeouts.
-Der Rust-Client setzt beim Start weder Memo noch Suchattribute. Ein abgelehnter
-Start gibt `Error::Http` mit dem Status `409` zurück. Siehe
+und `start_workflow_with_options` ergänzt die Ausführungs- und Lauf-Timeouts,
+das Memo und die Suchattribute. Das Löschen eines Suchattributs wird abgelehnt,
+bevor der Start gesendet wird. Ein abgelehnter Start gibt `Error::Http` mit dem
+Status `409` zurück. Siehe
 [Mit vom Server durchgesetzten Workflow-Timeouts starten](../polyglot/rust.md#start-with-server-enforced-workflow-timeouts).
 
 </TabItem>
@@ -258,8 +264,8 @@ Servers ist. Siehe [Einen Workflow mit dem Client starten](../polyglot/typescrip
 | `workflow_id`, `task_queue`, Argumente | Ja | Ja | Ja | Ja | Ja |
 | `duplicate_policy` | Ja | Ja | Ja | Ja | Ja |
 | `execution_timeout_seconds`, `run_timeout_seconds` | Ja | Ja | Ja | Ja | Ja |
-| `memo` | Ja | Ja | Ja | Nein | Ja |
-| `search_attributes` | Ja | Ja | Ja | Nein | Ja |
+| `memo` | Ja | Ja | Ja | Ja | Ja |
+| `search_attributes` | Ja | Ja | Ja | Ja | Ja |
 | `business_key` | Nein | Nein | Nein | Nein | Ja |
 
 Jeder SDK-Client verlangt eine Workflow-ID. Ein direkter HTTP-Aufrufer kann sie

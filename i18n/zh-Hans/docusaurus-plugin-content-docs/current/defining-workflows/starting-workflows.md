@@ -182,7 +182,9 @@ asyncio.run(main())
 <TabItem value="rust" label="Rust">
 
 ```rust
-use durable_workflow::{json, Client, OpenRunPolicy, WorkflowResultOptions, WorkflowStartOptions};
+use durable_workflow::{
+    json, Client, OpenRunPolicy, SearchAttributeUpdate, WorkflowResultOptions, WorkflowStartOptions,
+};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -195,7 +197,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             "orders.process",
             "orders",
             "order-1042",
-            WorkflowStartOptions::new().execution_timeout_seconds(86_400),
+            WorkflowStartOptions::new()
+                .execution_timeout_seconds(86_400)
+                .memo("source", "checkout")
+                .search_attributes(SearchAttributeUpdate::new().keyword("CustomerTier", "gold")?),
             OpenRunPolicy::UseExisting,
             json!(["1042", 1999]),
         )
@@ -207,8 +212,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 `Client::start_workflow` 使用 Server 默认的 `fail` 策略启动，
-`start_workflow_with_options` 则增加了执行超时和运行超时。Rust
-客户端在启动时不设置 memo 或搜索属性。被拒绝的启动会返回状态为 `409` 的
+`start_workflow_with_options` 则增加了执行超时和运行超时、memo 和搜索属性。
+删除搜索属性的操作会在发送启动请求之前被拒绝。被拒绝的启动会返回状态为 `409` 的
 `Error::Http`。参见
 [使用由服务器强制执行的工作流超时启动](../polyglot/rust.md#start-with-server-enforced-workflow-timeouts)。
 
@@ -249,9 +254,8 @@ console.log(handle.startOutcome, await handle.result());
 | `workflow_id`、`task_queue`、参数 | 是 | 是 | 是 | 是 | 是 |
 | `duplicate_policy` | 是 | 是 | 是 | 是 | 是 |
 | `execution_timeout_seconds`、`run_timeout_seconds` | 是 | 是 | 是 | 是 | 是 |
-| `memo` | 是 | 是 | 是 | 否 | 是 |
-| `search_attributes` | 是 | 是 | 是 | 否 | 是 |
-
+| `memo` | 是 | 是 | 是 | 是 | 是 |
+| `search_attributes` | 是 | 是 | 是 | 是 | 是 |
 | `business_key` | 否 | 否 | 否 | 否 | 是 |
 
 每个 SDK 客户端都要求提供工作流 ID。直接调用 HTTP 的调用方可以省略它，

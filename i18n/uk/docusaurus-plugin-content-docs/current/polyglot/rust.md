@@ -811,6 +811,14 @@ async fn start(client: &Client) -> Result<()> {
 
 `Client::start_workflow` залишає обидва тайм-аути невстановленими. Укажіть термін у цілих секундах або передайте `0`, щоб скинути параметр. Якщо встановлено обидва тайм-аути, тайм-аут запуску не може перевищувати тайм-аут виконання. SDK пропускає невстановлені тайм-аути в запиті. Сервер застосовує політику простору імен. Якщо відповідного обмеження немає, тайм-аут не обмежений. Дивіться [Тайм-аути](/docs/features/timeouts) щодо термінів і поведінки continue-as-new.
 
+`WorkflowStartOptions` також задає memo нового run через `.memo(key, value)`
+і його search attributes через `.search_attributes(update)` із типізованого
+`SearchAttributeUpdate`. Кожне з них надсилається лише тоді, коли має запис,
+тож describe або запит видимості бачить їх ще до першого workflow task run.
+`Client::signal_with_start` приймає їх у `SignalWithStartOptions.start`. Видалення search attribute
+не має сенсу під час запуску й відхиляється ще до надсилання будь-чого. Запуск,
+який повертає наявний відкритий run, зберігає memo і search attributes цього run.
+
 Це політика workflow, а не HTTP timeout чи timeout polling результату.
 Зокрема, `WorkflowResultOptions::timeout` лише припиняє локальне очікування
 виклику `result()`. Він не закриває, не скасовує й не змінює run workflow.
@@ -1085,7 +1093,7 @@ Replay використовує декодування worker, side effect, vers
 
 Керований worker автоматично оголошує `workflow_entry_arguments_validation`. Перевірений Server зберігає невдалий task заблокованим для replay і залишає оригінальний run нетермінальним. Старіші runtime можуть натомість повторювати task, тому самого SDK недостатньо для повного контракту відновлення.
 
-Використайте `Client::describe_workflow_run(workflow_id, run_id)` для огляду оригіналу та debug endpoint вибраного run для причини task. Відновіть сумісне декодування входу й код перед HTTP-маршрутом repair вибраного run із [процедури відновлення](../failures-and-recovery.md#service-entry-recovery). У crate немає допоміжного методу `repair_workflow`. Збережіть початкові вхід, історію, namespace, queue, build і дедлайни; версіонуйте зміни durable-команд усередині сумісного handler і перевіряйте холодний replay. Див. [маршрутизацію визначень](./worker-compatibility-routing.md#definition-fingerprint-evolution).
+Використайте `Client::describe_workflow_run(workflow_id, run_id)` для огляду оригіналу та debug endpoint вибраного run для причини task. Відновіть сумісне декодування входу й код перед викликом `Client::repair_workflow_run(workflow_id, run_id)` із [процедури відновлення](../failures-and-recovery.md#service-entry-recovery). Він повертає `repair_dispatched` або `repair_not_needed` і відхиляє run, який уже не є поточним, із `historical_run_command_rejected`. Збережіть початкові вхід, історію, namespace, queue, build і дедлайни; версіонуйте зміни durable-команд усередині сумісного handler і перевіряйте холодний replay. Див. [маршрутизацію визначень](./worker-compatibility-routing.md#definition-fingerprint-evolution).
 
 ## Скасування, примусове завершення та термінальні результати {#cancel-terminate-and-handle-terminal-outcomes}
 

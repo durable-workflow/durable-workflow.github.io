@@ -78,6 +78,13 @@ Server відхиляє все завершення workflow task і нічог�
   команди очищення (`422 cancellation_cleanup_command_not_available`; див.
   [Скасування та примусове завершення](./cancel-and-terminate.md#request-cancellation)).
 
+Server записує явний ідентифікатор як `requested_child_id` у події
+`ChildWorkflowScheduled`. Python і Rust SDK під час replay порівнюють його з
+ідентифікатором у коді, тому додавання, вилучення чи зміна ідентифікатора
+дочірнього workflow, який уже записано в історії, завершується невдачею з
+`child_workflow_id_changed`. Захищайте таку зміну
+[перевіркою версії](./versioning.md).
+
 ### Межа простору імен {#namespace-boundary}
 
 Дочірній workflow завжди виконується в просторі імен свого батьківського
@@ -166,6 +173,7 @@ class FulfilOrder:
         return (yield ctx.start_child_workflow(
             "shipping.parcel",
             [order_id],
+            workflow_id=f"parcel-{order_id}",
             task_queue="shipping",
             parent_close_policy="terminate",
         ))
@@ -173,8 +181,11 @@ class FulfilOrder:
 
 `start_child_workflow` також приймає `cancellation_policy`, `retry_policy`
 (`ChildWorkflowRetryPolicy`), `execution_timeout_seconds`,
-`run_timeout_seconds` і `result_type`. Він не приймає ідентифікатор
-дочірнього workflow; Server призначає його сам.
+`run_timeout_seconds` і `result_type`. Без `workflow_id` Server призначає
+ідентифікатор дочірнього workflow сам. Недійсний ідентифікатор викликає
+`ValueError` ще до надсилання будь-чого, а Server, який не оголошує
+`child_workflow_explicit_id`, завершує workflow task невдачею з
+`child_workflow_explicit_id_unavailable`.
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -184,11 +195,13 @@ use durable_workflow::{json, ChildWorkflowOptions, ParentClosePolicy, Worker};
 
 pub fn register(worker: &mut Worker) {
     worker.register_workflow("orders.fulfil", |ctx, input| async move {
-        let order_id = input.get(0).cloned().unwrap_or_default();
+        let order_id = input[0].as_str().unwrap_or_default().to_string();
         let parcel = ctx
             .start_child_workflow(
                 "shipping.parcel",
-                ChildWorkflowOptions::new("shipping").parent_close_policy(ParentClosePolicy::Terminate),
+                ChildWorkflowOptions::new("shipping")
+                    .workflow_id(format!("parcel-{order_id}"))
+                    .parent_close_policy(ParentClosePolicy::Terminate),
                 json!([order_id]),
             )
             .await?;
@@ -198,9 +211,13 @@ pub fn register(worker: &mut Worker) {
 ```
 
 `ChildWorkflowOptions` також задає `cancellation_policy`, `retry_policy`,
-`execution_timeout_seconds` і `run_timeout_seconds`. Результат містить
-ідентифікатори workflow і запуску дочірнього workflow. Параметра для
-ідентифікатора дочірнього workflow немає; Server призначає його сам.
+`execution_timeout_seconds` і `run_timeout_seconds`. Без `workflow_id`
+Server призначає ідентифікатор дочірнього workflow сам. Результат містить
+ідентифікатори workflow і запуску дочірнього workflow. Недійсний ідентифікатор
+повертає `Error::InvalidChildWorkflowOptions` ще до надсилання будь-чого, а
+Server, який не оголошує `child_workflow_explicit_id`, повертає
+`Error::ChildWorkflowExplicitIdUnavailable`, що завершує workflow task
+невдачею.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -230,7 +247,7 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 
 | Параметр | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| Ідентифікатор дочірнього workflow | Немає | `workflow_id` | Немає | Немає | `workflowId` |
+| Ідентифікатор дочірнього workflow | Немає | `workflow_id` | `workflow_id` | `.workflow_id()` | `workflowId` |
 | Task queue | Немає (черга батьківського workflow) | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
 | Політика закриття батьківського workflow | `ParentClosePolicy` | `parent_close_policy` | `parent_close_policy` | `.parent_close_policy()` | `parentClosePolicy` |
 | Політика скасування | `CancellationPolicy` | `cancellation_policy` | `cancellation_policy` | `.cancellation_policy()` | `cancellationPolicy` |
@@ -239,9 +256,6 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 
 Прогалини відстежуються в репозиторіях SDK: параметри Go — в
 [issue 452 у sdk-go](https://github.com/durable-workflow/sdk-go/issues/452),
-ідентифікатор дочірнього workflow — в
-[issue 600 у sdk-python](https://github.com/durable-workflow/sdk-python/issues/600)
-і [issue 610 у sdk-rust](https://github.com/durable-workflow/sdk-rust/issues/610),
 а політика повторних спроб дочірнього workflow — в
 [issue 50 у sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/50).
 

@@ -827,6 +827,17 @@ async fn start(client: &Client) -> Result<()> {
 
 `Client::start_workflow` laisse les deux délais non définis. Spécifiez un délai en secondes entières ou passez `0` pour effacer cette option. Si les deux délais sont définis, celui d’une exécution ne peut pas dépasser celui de l’instance. Le SDK omet les délais non définis. Le serveur applique la politique de l’espace de noms. Sans limite applicable, le délai reste illimité. Consultez [Délais d’attente](/docs/features/timeouts) pour les échéances et le comportement de continue-as-new.
 
+`WorkflowStartOptions` définit aussi le mémo de la nouvelle exécution avec
+`.memo(key, value)` et ses attributs de recherche avec
+`.search_attributes(update)`, à partir d’un `SearchAttributeUpdate` typé.
+Chacun n’est envoyé que s’il contient une entrée ; une description ou une
+requête de visibilité les voit donc avant la première tâche de workflow de
+l’exécution. `Client::signal_with_start` les accepte dans
+`SignalWithStartOptions.start`. Une suppression d’attribut de recherche n’a
+pas de sens au démarrage et est refusée avant tout envoi. Un démarrage qui
+renvoie une exécution ouverte existante conserve le mémo et les attributs de
+recherche de cette exécution.
+
 Ce sont des politiques de workflow. `WorkflowResultOptions::timeout`
 interrompt uniquement l’attente locale de `result()`. Il ne ferme,
 n’annule ni ne modifie l’exécution. L’appelant peut inspecter l’identité
@@ -1102,7 +1113,7 @@ La simulation de timeouts d’activité, les **nouvelles courses select**, signa
 
 Le worker géré annonce automatiquement `workflow_entry_arguments_validation`. Un Server qualifié conserve la tâche en échec comme bloquée pour la relecture et laisse l’exécution d’origine non terminale. Les anciens runtimes peuvent relancer cette tâche ; le SDK seul n’établit donc pas le contrat complet de récupération.
 
-Utilisez `Client::describe_workflow_run(workflow_id, run_id)` pour inspecter l’original et l’endpoint de débogage ciblant l’exécution pour lire le motif de tâche. Restaurez un décodage d’entrée et du code compatibles avant d’utiliser la route HTTP de réparation ciblant l’exécution dans la [procédure de récupération](../failures-and-recovery.md#service-entry-recovery). Cette crate n’a pas de méthode de commodité `repair_workflow`. Préservez l’entrée, l’historique, le namespace, la file, le build et les échéances d’origine ; versionnez les changements de commandes durables dans un handler compatible et qualifiez la relecture à froid. Consultez le [routage des définitions](./worker-compatibility-routing.md#definition-fingerprint-evolution).
+Utilisez `Client::describe_workflow_run(workflow_id, run_id)` pour inspecter l’original et l’endpoint de débogage ciblant l’exécution pour lire le motif de tâche. Restaurez un décodage d’entrée et du code compatibles avant d’appeler `Client::repair_workflow_run(workflow_id, run_id)` dans la [procédure de récupération](../failures-and-recovery.md#service-entry-recovery). Elle renvoie `repair_dispatched` ou `repair_not_needed`, et refuse une exécution qui n’est plus courante avec `historical_run_command_rejected`. Préservez l’entrée, l’historique, le namespace, la file, le build et les échéances d’origine ; versionnez les changements de commandes durables dans un handler compatible et qualifiez la relecture à froid. Consultez le [routage des définitions](./worker-compatibility-routing.md#definition-fingerprint-evolution).
 
 ## Annuler, arrêter de force et traiter les résultats terminaux {#cancel-terminate-and-handle-terminal-outcomes}
 

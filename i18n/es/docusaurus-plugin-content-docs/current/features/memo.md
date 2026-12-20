@@ -206,8 +206,9 @@ async fn read_memo(client: &Client) -> durable_workflow::Result<()> {
 }
 ```
 
-El SDK de Rust no fija un memo al iniciar. La descripción del workflow lleva el
-memo en sus campos sin procesar. Consulta
+`WorkflowStartOptions::memo(key, value)` fija una entrada del memo al iniciar,
+mediante `start_workflow_with_options` o signal-with-start. La descripción del
+workflow lleva el memo en sus campos sin procesar. Consulta
 [Listados de workflows e historial completo de ejecuciones](../polyglot/rust.md#workflow-lists-and-history)
 en la guía del SDK de Rust.
 
@@ -252,7 +253,7 @@ en la guía del SDK de TypeScript.
 
 | Operación | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| Fijar al iniciar | Sí | Sí | Sí | No | Sí |
+| Fijar al iniciar | Sí | Sí | Sí | Sí | Sí |
 | Upsert desde el código de workflow | No | Sí | Sí | Sí | Sí |
 | Leer de la descripción | No | `memo` | `memo` | Campos sin procesar | Campos sin procesar |
 

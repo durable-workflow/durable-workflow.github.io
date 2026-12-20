@@ -615,6 +615,8 @@ async fn start(client: &Client) -> Result<()> {
 
 `Client::start_workflow` 默认不设置这两个超时。若要指定截止时间，请使用整数秒。传入 `0` 可清除对应设置。同时设置二者时，运行超时不能超过执行超时。SDK 会在请求中省略未设置的超时，服务器会应用命名空间策略。若无适用的限制，则该超时没有期限。截止时间和继续为新运行的行为见[超时](/docs/features/timeouts)。
 
+`WorkflowStartOptions` 还可以通过 `.memo(key, value)` 设置新运行的 memo，并通过 `.search_attributes(update)` 使用带类型的 `SearchAttributeUpdate` 设置其搜索属性。二者仅在有条目时才会发送，因此描述或可见性查询在运行的第一个工作流任务之前就能看到它们。`Client::signal_with_start` 通过 `SignalWithStartOptions.start` 接收它们。删除搜索属性在启动时没有意义，会在发送任何内容之前被拒绝。返回已有打开运行的启动会保留该运行的 memo 和搜索属性。
+
 这些是工作流策略，不是 HTTP 或结果轮询超时。尤其是 `WorkflowResultOptions::timeout` 仅停止本地 `result()` 调用等待。它不会关闭、取消或以其他方式更改工作流运行。调用方可以检查返回标识并再次等待。通过 `WorkflowStartOptions` 配置的执行或运行截止时间是持久 Server 状态；到期时，Server 以终态 `timed_out` 结果关闭运行。
 
 ## 确定性并行组 {#deterministic-parallel-groups}
@@ -834,7 +836,7 @@ Ok(())
 
 托管 Worker 会自动声明 `workflow_entry_arguments_validation`。经过验证的 Server 会将失败任务保留为重放受阻状态，并让原运行保持非终态。较旧的运行时可能重试任务，因此仅 SDK 本身不能确立完整恢复契约。
 
-使用 `Client::describe_workflow_run(workflow_id, run_id)` 检查原运行，通过指定运行的调试端点查看任务原因。恢复兼容的输入解码和代码之后，再使用[恢复流程](../failures-and-recovery.md#service-entry-recovery)中指定运行的 HTTP 修复路由。此 crate 不提供 `repair_workflow` 便捷方法。保留原输入、历史、命名空间、队列、构建和截止时间；在兼容处理器内部对持久命令变更进行版本分支，并验证冷重放。请参阅[定义路由](./worker-compatibility-routing.md#definition-fingerprint-evolution)。
+使用 `Client::describe_workflow_run(workflow_id, run_id)` 检查原运行，通过指定运行的调试端点查看任务原因。恢复兼容的输入解码和代码之后，再按照[恢复流程](../failures-and-recovery.md#service-entry-recovery)调用 `Client::repair_workflow_run(workflow_id, run_id)`。它返回 `repair_dispatched` 或 `repair_not_needed`，并以 `historical_run_command_rejected` 拒绝不再是当前运行的运行。保留原输入、历史、命名空间、队列、构建和截止时间；在兼容处理器内部对持久命令变更进行版本分支，并验证冷重放。请参阅[定义路由](./worker-compatibility-routing.md#definition-fingerprint-evolution)。
 
 ## 取消、终止及处理终态结果 {#cancel-terminate-and-handle-terminal-outcomes}
 

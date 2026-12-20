@@ -359,14 +359,19 @@ Namespace є межею орендарів workflow, schedule, атрибуті�
 `create_namespace`, `update_namespace`. Застарілий псевдонім `namespace=`
 дає `DeprecationWarning`. Новий код має використовувати позиційний `name`.
 Server приймає лише `driver="local"` і зберігає з `config` тільки URI
-каталогу у вигляді `{"uri": "file:///..."}`.
+каталогу у вигляді `{"uri": "file:///..."}`. Клієнт надсилає `driver` і
+`config` як є, а Server відхиляє будь-який інший драйвер із
+`422 development_external_storage_driver_unqualified`, що піднімається як
+`InvalidArgument`.
 `NamespaceDescription` відображає фактично збережену політику, включно
 з типовим порогом сервера, якщо викликач не задав значення.
 
 `test_external_storage` відповідає `dw storage:test`. Server перевіряє
 запис і читання малого й великого payload через прив'язаний драйвер
 та повертає `StorageTestResult` із записами `StoragePayloadTestResult`
-і полями `wrote`, `read`, `verified`, `latency_ms`, `bytes`.
+і полями `status`, `bytes`, `sha256`, `reference_identity_sha256`.
+`driver`, відмінний від `local`, відхиляється з
+`422 storage_driver_unavailable`, що піднімається як `InvalidArgument`.
 
 `NamespaceDescription` містить політику namespace `external_payload_storage`, описану в [зовнішньому сховищі payload](#external-payload-storage). Звичайні клієнти автоматично використовують виявлений транспорт runtime. Прямі допоміжні функції провайдера потребують доступу, яким володіє застосунок. Опис політики не робить конверти провайдера припустимими запитами Server.
 
@@ -1280,6 +1285,17 @@ result = yield ctx.start_child_workflow(
 continue-as-new. `run_timeout_seconds` обмежує кожну спробу run.
 Retry backoff застосовується після помилки дочірнього виконання.
 Неправильні команди запуску є помилками протоколу й не повторюються як дочірні спроби.
+
+Передайте `workflow_id="order-42-shipment"`, щоб дочірній workflow отримав цей
+ідентифікатор замість призначеного Server. Ідентифікатор містить від 1 до 128
+ASCII-літер, цифр або символів `._:-` і не може бути `.` чи `..`; будь-яке
+інше значення піднімає `ValueError`. Server має оголошувати
+`child_workflow_explicit_id`; інакше Worker завершує workflow task невдачею з
+`child_workflow_explicit_id_unavailable`, нічого не надсилаючи. Ідентифікатор,
+який уже належить workflow у namespace, відхиляється з
+`409 child_workflow_id_unavailable`. Replay відхиляє змінений ідентифікатор із
+`child_workflow_id_changed`. Див.
+[Дочірні workflow](../features/child-workflows.md#child-options).
 
 ### Continue-as-new {#continue-as-new}
 

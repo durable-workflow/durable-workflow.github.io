@@ -823,6 +823,14 @@ async fn start(client: &Client) -> Result<()> {
 
 `Client::start_workflow` leaves both timeouts unset. Use whole seconds to set a deadline, or pass `0` to clear that option. When both timeouts are set, the run timeout cannot exceed the execution timeout. The SDK omits unset timeouts. The server applies its policy for the namespace, and a timeout with no applicable limit is unbounded. See [Timeouts](/docs/features/timeouts) for deadline and continue-as-new behavior.
 
+`WorkflowStartOptions` also sets the new run's memo with `.memo(key, value)`
+and its search attributes with `.search_attributes(update)`, from a typed
+`SearchAttributeUpdate`. Each is sent only when it has an entry, so a describe
+or a visibility query sees them before the run's first workflow task.
+`Client::signal_with_start` takes them in `SignalWithStartOptions.start`. A search-attribute delete
+has no meaning at start and is refused before anything is sent. A start that
+returns an existing open run keeps that run's memo and search attributes.
+
 These are workflow policy, not HTTP or result-polling timeouts. In particular,
 `WorkflowResultOptions::timeout` only stops the local `result()` call from
 waiting. It does not close, cancel, or otherwise change the workflow run. The
@@ -1096,7 +1104,7 @@ Activity-timeout simulation, **new select races**, signals, children, services, 
 
 The managed worker automatically advertises `workflow_entry_arguments_validation`. A qualified Server retains the failed task as replay-blocked and leaves the original run nonterminal. Older runtimes may retry the task instead, so the SDK alone does not establish the complete recovery contract.
 
-Use `Client::describe_workflow_run(workflow_id, run_id)` to inspect the original and the selected-run debug endpoint for the task reason. Restore compatible input decoding and code before using the selected-run HTTP repair route in the [recovery procedure](../failures-and-recovery.md#service-entry-recovery). This crate has no `repair_workflow` convenience method. Keep original input, history, namespace, queue, build and deadlines; version durable-command changes inside a compatible handler and qualify cold replay. See [definition routing](./worker-compatibility-routing.md#definition-fingerprint-evolution).
+Use `Client::describe_workflow_run(workflow_id, run_id)` to inspect the original and the selected-run debug endpoint for the task reason. Restore compatible input decoding and code before calling `Client::repair_workflow_run(workflow_id, run_id)` in the [recovery procedure](../failures-and-recovery.md#service-entry-recovery). It returns `repair_dispatched` or `repair_not_needed`, and refuses a run that is no longer current with `historical_run_command_rejected`. Keep original input, history, namespace, queue, build and deadlines; version durable-command changes inside a compatible handler and qualify cold replay. See [definition routing](./worker-compatibility-routing.md#definition-fingerprint-evolution).
 
 ## Cancel, terminate, and handle terminal outcomes
 

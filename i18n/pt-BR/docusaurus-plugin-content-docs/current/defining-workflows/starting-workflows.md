@@ -188,7 +188,9 @@ Um início duplicado recusado lança `WorkflowAlreadyStarted`. Consulte
 <TabItem value="rust" label="Rust">
 
 ```rust
-use durable_workflow::{json, Client, OpenRunPolicy, WorkflowResultOptions, WorkflowStartOptions};
+use durable_workflow::{
+    json, Client, OpenRunPolicy, SearchAttributeUpdate, WorkflowResultOptions, WorkflowStartOptions,
+};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -201,7 +203,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             "orders.process",
             "orders",
             "order-1042",
-            WorkflowStartOptions::new().execution_timeout_seconds(86_400),
+            WorkflowStartOptions::new()
+                .execution_timeout_seconds(86_400)
+                .memo("source", "checkout")
+                .search_attributes(SearchAttributeUpdate::new().keyword("CustomerTier", "gold")?),
             OpenRunPolicy::UseExisting,
             json!(["1042", 1999]),
         )
@@ -213,9 +218,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 `Client::start_workflow` inicia com a política padrão `fail` do Server, e
-`start_workflow_with_options` acrescenta os timeouts de execução e de run. O
-cliente de Rust não define memo nem atributos de busca no início. Um início
-recusado devolve `Error::Http` com status `409`. Consulte
+`start_workflow_with_options` acrescenta os timeouts de execução e de run, o
+memo e os atributos de busca. Uma exclusão de atributo de busca é recusada
+antes de o início ser enviado. Um início recusado devolve `Error::Http` com
+status `409`. Consulte
 [Inicie com timeouts de workflow impostos pelo servidor](../polyglot/rust.md#start-with-server-enforced-workflow-timeouts).
 
 </TabItem>
@@ -255,8 +261,8 @@ Consulte [Inicie um workflow com o cliente](../polyglot/typescript.md#client).
 | `workflow_id`, `task_queue`, argumentos | Sim | Sim | Sim | Sim | Sim |
 | `duplicate_policy` | Sim | Sim | Sim | Sim | Sim |
 | `execution_timeout_seconds`, `run_timeout_seconds` | Sim | Sim | Sim | Sim | Sim |
-| `memo` | Sim | Sim | Sim | Não | Sim |
-| `search_attributes` | Sim | Sim | Sim | Não | Sim |
+| `memo` | Sim | Sim | Sim | Sim | Sim |
+| `search_attributes` | Sim | Sim | Sim | Sim | Sim |
 | `business_key` | Não | Não | Não | Não | Sim |
 
 Todo cliente de SDK exige um ID de workflow. Quem chama diretamente por HTTP

@@ -307,9 +307,10 @@ closes runs whose deadline passed and enforces activity deadlines.
 | CLI | `dw workflow:repair <workflow-id>` |
 | PHP SDK | `Client::repairWorkflow($workflowId, $runId)` |
 | Python SDK | `await client.repair_workflow(workflow_id)`, for the current run |
+| Rust SDK | `client.repair_workflow(workflow_id)` for the current run, `client.repair_workflow_run(workflow_id, run_id)` for a selected run |
 
-The Go, Rust and TypeScript SDKs have no repair call; use the CLI or the
-HTTP route.
+The Go and TypeScript SDKs have no repair call; use the CLI or the HTTP
+route.
 
 ## Service entry refusal and recovery {#service-entry-recovery}
 

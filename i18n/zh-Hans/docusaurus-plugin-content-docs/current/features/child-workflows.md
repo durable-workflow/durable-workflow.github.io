@@ -63,6 +63,11 @@ continue-as-new 继续，父工作流会跟随到其最新的运行。失败的�
   （`422 cancellation_cleanup_command_not_available`；参见
   [取消与终止](./cancel-and-terminate.md#request-cancellation)）。
 
+Server 会在 `ChildWorkflowScheduled` 事件上把显式 ID 记录为 `requested_child_id`。
+Python 和 Rust SDK 在重放时会把它与代码中的 ID 进行比较，因此对于历史中已记录的子工作流，
+添加、移除或更改其 ID 都会以 `child_workflow_id_changed` 失败。请用
+[版本检查](./versioning.md)保护此类更改。
+
 ### 命名空间边界 {#namespace-boundary}
 
 子工作流始终运行在父工作流的命名空间中。选择另一种工作流类型、语言或任务队列
@@ -146,6 +151,7 @@ class FulfilOrder:
         return (yield ctx.start_child_workflow(
             "shipping.parcel",
             [order_id],
+            workflow_id=f"parcel-{order_id}",
             task_queue="shipping",
             parent_close_policy="terminate",
         ))
@@ -153,7 +159,9 @@ class FulfilOrder:
 
 `start_child_workflow` 还接受 `cancellation_policy`、`retry_policy`（一个
 `ChildWorkflowRetryPolicy`）、`execution_timeout_seconds`、
-`run_timeout_seconds` 和 `result_type`。它不接受子工作流 ID，由 Server 分配一个。
+`run_timeout_seconds` 和 `result_type`。未提供 `workflow_id` 时，由 Server 分配子工作流的 ID。
+无效的 ID 会在发送任何内容之前抛出 `ValueError`；如果 Server 未声明
+`child_workflow_explicit_id`，工作流任务会以 `child_workflow_explicit_id_unavailable` 失败。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -163,11 +171,13 @@ use durable_workflow::{json, ChildWorkflowOptions, ParentClosePolicy, Worker};
 
 pub fn register(worker: &mut Worker) {
     worker.register_workflow("orders.fulfil", |ctx, input| async move {
-        let order_id = input.get(0).cloned().unwrap_or_default();
+        let order_id = input[0].as_str().unwrap_or_default().to_string();
         let parcel = ctx
             .start_child_workflow(
                 "shipping.parcel",
-                ChildWorkflowOptions::new("shipping").parent_close_policy(ParentClosePolicy::Terminate),
+                ChildWorkflowOptions::new("shipping")
+                    .workflow_id(format!("parcel-{order_id}"))
+                    .parent_close_policy(ParentClosePolicy::Terminate),
                 json!([order_id]),
             )
             .await?;
@@ -177,8 +187,11 @@ pub fn register(worker: &mut Worker) {
 ```
 
 `ChildWorkflowOptions` 还可以设置 `cancellation_policy`、`retry_policy`、
-`execution_timeout_seconds` 和 `run_timeout_seconds`。结果携带子工作流的
-工作流 ID 和运行 ID。没有用于子工作流 ID 的选项，由 Server 分配一个。
+`execution_timeout_seconds` 和 `run_timeout_seconds`。未提供 `workflow_id` 时，
+由 Server 分配子工作流的 ID。结果携带子工作流的工作流 ID 和运行 ID。
+无效的 ID 会在发送任何内容之前返回 `Error::InvalidChildWorkflowOptions`；如果 Server 未声明
+`child_workflow_explicit_id`，则返回
+`Error::ChildWorkflowExplicitIdUnavailable`，使工作流任务失败。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -208,7 +221,7 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 
 | 选项 | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| 子工作流 ID | 未提供 | `workflow_id` | 未提供 | 未提供 | `workflowId` |
+| 子工作流 ID | 未提供 | `workflow_id` | `workflow_id` | `.workflow_id()` | `workflowId` |
 | 任务队列 | 未提供（父工作流的队列） | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
 | 父关闭策略 | `ParentClosePolicy` | `parent_close_policy` | `parent_close_policy` | `.parent_close_policy()` | `parentClosePolicy` |
 | 取消策略 | `CancellationPolicy` | `cancellation_policy` | `cancellation_policy` | `.cancellation_policy()` | `cancellationPolicy` |
@@ -216,9 +229,7 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 | 执行超时和运行超时 | 未提供 | `execution_timeout_seconds`, `run_timeout_seconds` | `execution_timeout_seconds`, `run_timeout_seconds` | `.execution_timeout_seconds()`, `.run_timeout_seconds()` | `executionTimeoutSeconds`, `runTimeoutSeconds` |
 
 这些缺口在各 SDK 仓库中跟踪：Go 的选项见
-[sdk-go issue 452](https://github.com/durable-workflow/sdk-go/issues/452)，子工作流 ID 见
-[sdk-python issue 600](https://github.com/durable-workflow/sdk-python/issues/600)
-和 [sdk-rust issue 610](https://github.com/durable-workflow/sdk-rust/issues/610)，
+[sdk-go issue 452](https://github.com/durable-workflow/sdk-go/issues/452)，
 子工作流重试策略见
 [sdk-typescript issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50)。
 

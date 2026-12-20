@@ -187,7 +187,9 @@ asyncio.run(main())
 <TabItem value="rust" label="Rust">
 
 ```rust
-use durable_workflow::{json, Client, OpenRunPolicy, WorkflowResultOptions, WorkflowStartOptions};
+use durable_workflow::{
+    json, Client, OpenRunPolicy, SearchAttributeUpdate, WorkflowResultOptions, WorkflowStartOptions,
+};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -200,7 +202,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             "orders.process",
             "orders",
             "order-1042",
-            WorkflowStartOptions::new().execution_timeout_seconds(86_400),
+            WorkflowStartOptions::new()
+                .execution_timeout_seconds(86_400)
+                .memo("source", "checkout")
+                .search_attributes(SearchAttributeUpdate::new().keyword("CustomerTier", "gold")?),
             OpenRunPolicy::UseExisting,
             json!(["1042", 1999]),
         )
@@ -212,8 +217,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 `Client::start_workflow` は Server の既定の `fail` ポリシーで開始し、
-`start_workflow_with_options` は実行タイムアウトとランタイムアウトを追加します。Rust
-クライアントは、開始時にメモや検索属性を設定しません。拒否された開始は、ステータス `409` の
+`start_workflow_with_options` は実行タイムアウトとランタイムアウト、メモ、検索属性を追加します。
+検索属性の削除は、開始が送信される前に拒否されます。拒否された開始は、ステータス `409` の
 `Error::Http` を返します。
 [Server が強制するワークフロータイムアウトを指定して開始する](../polyglot/rust.md#start-with-server-enforced-workflow-timeouts)を
 参照してください。
@@ -255,8 +260,8 @@ console.log(handle.startOutcome, await handle.result());
 | `workflow_id`、`task_queue`、引数 | あり | あり | あり | あり | あり |
 | `duplicate_policy` | あり | あり | あり | あり | あり |
 | `execution_timeout_seconds`、`run_timeout_seconds` | あり | あり | あり | あり | あり |
-| `memo` | あり | あり | あり | なし | あり |
-| `search_attributes` | あり | あり | あり | なし | あり |
+| `memo` | あり | あり | あり | あり | あり |
+| `search_attributes` | あり | あり | あり | あり | あり |
 | `business_key` | なし | なし | なし | なし | あり |
 
 どの SDK のクライアントでもワークフロー ID は必須です。HTTP を直接呼び出す場合は省略でき、
