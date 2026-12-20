@@ -232,8 +232,8 @@ signals, updates, child workflows, worker sessions, external payload storage
 and history export.
 
 In Go, the `workflowtest` module (`go.durable-workflow.com/sdk/workflowtest`
-v1.19.8) starts that Server for each test. It downloads and verifies the
-pinned CLI 2.35.1 on first use, whose Server is Native Server 3.70.1, and
+v1.19.9) starts that Server for each test. It downloads and verifies the
+pinned CLI 2.36.0 on first use, whose Server is Native Server 3.71.0, and
 gives each test a free loopback port, its own data directory and a fresh
 token:
 
