@@ -16,7 +16,7 @@ keywords:
 
 # Supervisión {#monitoring}
 
-[Waterline](https://github.com/durable-workflow/waterline) es la interfaz de
+[Waterline](#built-in-waterline) es la interfaz de
 operador y API del estado de los workflows.
 
 Waterline se ofrece de tres formas:

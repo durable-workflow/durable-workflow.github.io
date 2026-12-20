@@ -16,7 +16,7 @@ keywords:
 
 # Моніторинг {#monitoring}
 
-[Waterline](https://github.com/durable-workflow/waterline) — UI та API
+[Waterline](#built-in-waterline) — UI та API
 оператора для стану workflow.
 
 Waterline існує у трьох формах:
