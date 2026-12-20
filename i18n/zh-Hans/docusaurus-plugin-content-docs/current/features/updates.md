@@ -417,7 +417,7 @@ TypeScript SDK 指南中的[更新](../polyglot/typescript.md#updates)。
 而不是再次发送。每个 SDK 都有相应的调用；参见
 [信号和更新的命令键](../polyglot/server-api-reference.md#command-keys)。
 只要运行的详细信息仍被保留，结果就可以读取。在
-[历史保留](../configuration/pruning-workflows.md)清除这些信息之后，该键会被遗忘，
+[历史保留](../retention.md)清除这些信息之后，该键会被遗忘，
 同一个请求 ID 会接纳一个新的更新。缺少证据时结果是未知的；这并不意味着效果没有发生。
 
 ### 保护业务效果 {#protect-the-business-effect}

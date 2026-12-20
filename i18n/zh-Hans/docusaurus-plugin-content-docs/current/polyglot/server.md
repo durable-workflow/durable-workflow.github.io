@@ -340,7 +340,7 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/system/retention?limit=100" \
 
 保留清理跳过已归档运行与配置为 `forever` 的命名空间。归档只在同一数据库保留历史，并非独立备份。未完成的分离活动等其他保留约束也可阻止删除。应检查返回原因，不要假定选中就已删除。
 
-记录需要超过 1 至 365 天有界窗口时，应选择在数据库保留历史，或维护独立的已验证导出。[长期历史流程](../configuration/pruning-workflows.md#keeping-history-beyond-database-retention)说明 `CloseTime` 选择、分页、外部字节和清理前对账。已发布 API 无取消归档操作，因此归档运行以后也不能通过 Server 保留清理删除。
+记录需要超过 1 至 365 天有界窗口时，应选择在数据库保留历史，或维护独立的已验证导出。[长期历史流程](../retention.md#keeping-history-beyond-database-retention)说明 `CloseTime` 选择、分页、外部字节和清理前对账。已发布 API 无取消归档操作，因此归档运行以后也不能通过 Server 保留清理删除。
 
 清理移除历史、相关明细及符合条件的外部载荷，之后延长策略无法恢复。其他运行时应先验证保留行为，再应用此 PHP Server 流程。
 

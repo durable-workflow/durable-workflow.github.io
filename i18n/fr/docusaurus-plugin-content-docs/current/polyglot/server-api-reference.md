@@ -727,7 +727,7 @@ L’identifiant et l’empreinte ci-dessus sont illustratifs. Utilisez sans modi
 
 ### Transport des charges externes du runtime {#runtime-external-payload-transport}
 
-Découvrez `namespace.external_payload_storage.transport` via `GET /api/cluster/info`. Son schéma est `durable-workflow.v2.runtime-external-payload-transport.v1`, version `1`. Utilisez ses routes et limites uniquement lorsque le stockage de l’espace de noms est `available`. Server conserve les identifiants fournisseur et ne renvoie aucun emplacement fournisseur.
+Découvrez `namespace.external_payload_storage.transport` via `GET /api/cluster/info`. Son schéma est `durable-workflow.v2.runtime-external-payload-transport.v1`, version `1`. Utilisez ses routes et limites uniquement lorsque le stockage de l’espace de noms est `available`. Server détient le stockage et ne renvoie aucun emplacement de stockage. Le contrat complet, en version 2, est publié sous la forme de [`external-payload-transport.openapi.yaml`](/platform-protocol-specs/external-payload-transport.openapi.yaml).
 
 | Méthode | Chemin | Résultat |
 | --- | --- | --- |
@@ -777,12 +777,13 @@ Lisez `limits.max_payload_bytes`, `request_timeout_seconds` et `abandoned_upload
 
 | Résultat | Statut HTTP | Action |
 | --- | --- | --- |
-| Référence absente ou expirée | `404` / `410` | Restaurez l’objet requis ou corrigez la référence. Ne décodez pas une absence comme `null`. |
+| Référence absente ou expirée, ou espace de noms inconnu | `404` / `410` | Restaurez l’objet requis ou corrigez la référence ou l’espace de noms. Ne décodez pas une absence comme `null`. |
 | Non autorisé | `401` / `403` | Corrigez identifiant, rôle ou autorisation de l’espace de noms. |
 | Enveloppe non prise en charge ou intégrité incorrecte | `415` / `422` | Corrigez codec, champs, taille, empreinte ou octets encodés. |
 | Charge trop grande | `413` | Réduisez la valeur encodée ou utilisez une politique supérieure autorisée. |
-| Quota ou autorisation de téléversement épuisés | `429` | Inspectez la capacité et réessayez uniquement dans le budget d’origine. |
-| Stockage indisponible | `503` | Rétablissez la disponibilité avant de réessayer dans ce même budget. |
+| Le stockage a refusé l’accès du Server | `424` | `external_payload_storage_access_denied`. Corrigez les permissions de stockage de l’identité du Server ; réessayer plus tôt n’aide pas. |
+| Quota, autorisation de téléversement ou budget de terminaison épuisés | `429` | Inspectez la capacité et réessayez uniquement dans le budget d’origine. |
+| Stockage indisponible, ou admission au stockage refusée | `503` | Rétablissez la disponibilité du stockage, ou attendez que le refus `storage_pressure` ou `storage_admission_unavailable` soit levé, avant de réessayer dans ce même budget. |
 | Terminaison périmée ou conflictuelle | `409` | Ne réessayez pas avec une identité de tâche inventée ou un nouveau bail. |
 
 Server gère la rétention. Aucune route de suppression cliente n’existe. L’éviction du cache ne doit pas supprimer l’objet. Les téléversements non revendiqués peuvent expirer ; propriétaires conservés, objets partagés, défaillances du stockage et blocages de sauvegarde affectent le nettoyage. Un export d’historique contenant une référence n’est pas une sauvegarde autonome de ses octets.
@@ -791,14 +792,14 @@ Server gère la rétention. Aucune route de suppression cliente n’existe. L’
 
 | Client ou worker | Chemin de stockage | Identifiants fournisseur |
 | --- | --- | --- |
-| Paquet workflow Laravel embarqué | Politique de l’application et références avec URI fournisseur. | Application embarquée. |
+| SDK Go | Récupération automatique au runtime avec références vérifiées ; téléversement quand `OffloadLargePayloads` est défini sur le client ou le worker. | Server. |
 | SDK PHP | Téléversement/récupération automatiques découverts avec références opaques. | Server. |
 | SDK Python | Téléversement/récupération automatiques découverts avec références opaques. | Server. |
 | SDK Rust | Téléversement/récupération automatiques découverts avec références opaques. | Server. |
 | SDK TypeScript | Récupération automatique au runtime avec références vérifiées ; téléversement quand le déchargement `externalPayloads` est activé. | Server. |
 | HTTP direct | Téléversement/récupération explicites et référence renvoyée dans un champ de charge pris en charge. | Server. |
 
-Tous les SDK exigent un transport du runtime compatible et disponible. Les utilitaires fournisseur servent aux intégrations de stockage embarquées ou directes appartenant à l’application.
+Tous les SDK exigent un transport du runtime compatible et disponible. Les utilitaires de pilote fournisseur d’un SDK servent au stockage dont l’application est propriétaire. Leur disponibilité ne fait pas des enveloppes fournisseur un format d’entrée pris en charge par Server.
 
 Le contrat complet d’autorité des requêtes, de résolution des espaces de noms, d’identifiants par rôle et d’enregistrement des workers figure dans [Espaces de noms, authentification et enregistrement des workers](/docs/polyglot/namespace-auth-workers).
 

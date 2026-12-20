@@ -526,7 +526,7 @@ El identificador y el hash anteriores son ilustrativos. Utiliza sin cambios la r
 
 ### Transporte de cargas externas del runtime {#runtime-external-payload-transport}
 
-Descubre `namespace.external_payload_storage.transport` mediante `GET /api/cluster/info`. Su esquema es `durable-workflow.v2.runtime-external-payload-transport.v1`, versión `1`. Usa sus rutas y límites solo cuando el almacenamiento del espacio de nombres esté `available`. Server conserva las credenciales del proveedor y no devuelve ubicaciones del proveedor.
+Descubre `namespace.external_payload_storage.transport` mediante `GET /api/cluster/info`. Su esquema es `durable-workflow.v2.runtime-external-payload-transport.v1`, versión `1`. Usa sus rutas y límites solo cuando el almacenamiento del espacio de nombres esté `available`. Server gestiona el almacenamiento y no devuelve ubicaciones de almacenamiento. El contrato completo, versión 2, se publica como [`external-payload-transport.openapi.yaml`](/platform-protocol-specs/external-payload-transport.openapi.yaml).
 
 | Método | Ruta | Resultado |
 | --- | --- | --- |
@@ -576,12 +576,13 @@ Lee `limits.max_payload_bytes`, `request_timeout_seconds` y `abandoned_upload_ex
 
 | Resultado | Estado HTTP | Acción |
 | --- | --- | --- |
-| Referencia ausente o caducada | `404` / `410` | Restaura el objeto necesario o corrige la referencia. No decodifiques una ausencia como `null`. |
+| Referencia ausente o caducada, o espacio de nombres desconocido | `404` / `410` | Restaura el objeto necesario o corrige la referencia o el espacio de nombres. No decodifiques una ausencia como `null`. |
 | Sin autorización | `401` / `403` | Corrige credencial, rol o autorización del espacio de nombres. |
 | Sobre no admitido o integridad incorrecta | `415` / `422` | Corrige códec, campos, tamaño, hash o bytes codificados. |
 | Carga demasiado grande | `413` | Reduce el valor codificado o usa una política mayor permitida. |
-| Cuota o permiso de subida agotados | `429` | Revisa la capacidad y reintenta solo dentro del presupuesto original. |
-| Almacenamiento no disponible | `503` | Restablece su disponibilidad antes de reintentar dentro del mismo presupuesto. |
+| El almacenamiento rechazó el acceso de Server | `424` | `external_payload_storage_access_denied`. Corrige los permisos de almacenamiento de la identidad de Server; reintentar antes no sirve de nada. |
+| Cuota, permiso de subida o presupuesto de finalización agotados | `429` | Revisa la capacidad y reintenta solo dentro del presupuesto original. |
+| Almacenamiento no disponible, o admisión de almacenamiento rechazada | `503` | Restablece su disponibilidad, o espera a que desaparezca el rechazo `storage_pressure` o `storage_admission_unavailable`, antes de reintentar dentro del mismo presupuesto. |
 | Finalización obsoleta o en conflicto | `409` | No reintentes inventando una identidad de tarea o un lease nuevo. |
 
 Server controla la retención. No hay ruta de borrado para el cliente. Desalojar una caché no debe borrar el objeto. Las subidas sin reclamar pueden caducar; los propietarios retenidos, objetos compartidos, fallos de almacenamiento y retenciones de copias afectan a la limpieza. Un historial exportado con referencias no es una copia autosuficiente de sus bytes.
@@ -590,14 +591,14 @@ Server controla la retención. No hay ruta de borrado para el cliente. Desalojar
 
 | Cliente o worker | Ruta de almacenamiento | Credenciales del proveedor |
 | --- | --- | --- |
-| Paquete workflow de Laravel embebido | Política de la aplicación y referencias con URI del proveedor. | Aplicación embebida. |
+| SDK de Go | Descarga automática en runtime con referencias verificadas; subida cuando `OffloadLargePayloads` está activado en el cliente o el worker. | Server. |
 | SDK PHP | Subida y descarga automáticas descubiertas con referencias opacas. | Server. |
 | SDK Python | Subida y descarga automáticas descubiertas con referencias opacas. | Server. |
 | SDK Rust | Subida y descarga automáticas descubiertas con referencias opacas. | Server. |
 | SDK de TypeScript | Descarga automática en runtime con referencias verificadas; subida cuando la descarga `externalPayloads` está activada. | Server. |
 | HTTP directo | Subida y descarga explícitas del runtime y referencia devuelta en un campo de carga admitido. | Server. |
 
-Todos los SDK requieren un transporte del runtime compatible y disponible. Los helpers de proveedores sirven para integraciones embebidas o directas con almacenamiento de la aplicación.
+Todos los SDK requieren un transporte del runtime compatible y disponible. Los helpers de drivers de proveedores de un SDK sirven para almacenamiento propiedad de la aplicación. Su disponibilidad no convierte los sobres de proveedor en un formato de entrada admitido por Server.
 
 El contrato completo de autoridad de solicitudes, resolución de espacios de nombres, credenciales por rol y registro de workers está en [Espacios de nombres, autenticación y registro de workers](/docs/polyglot/namespace-auth-workers).
 

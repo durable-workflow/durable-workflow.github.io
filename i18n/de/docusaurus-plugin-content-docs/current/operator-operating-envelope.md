@@ -386,7 +386,7 @@ Verwenden Sie diese Prüfreihenfolge:
    ```
 
 2. Prüfen Sie Laufkennung, Schemaversion und konfigurierte Schwärzungsmetadaten im Paket.
-3. Prüfen und erhalten Sie referenzierte externe Bytes für die notwendige Lebensdauer. Das [Verfahren vor Bereinigung](./configuration/pruning-workflows.md#export-before-pruning) inventarisiert alle geschlossenen Läufe und erkennt fehlende Kopien.
+3. Prüfen und erhalten Sie referenzierte externe Bytes für die notwendige Lebensdauer. Das [Verfahren vor Bereinigung](./retention.md#export-before-pruning) inventarisiert alle geschlossenen Läufe und erkennt fehlende Kopien.
 4. Archivieren Sie nur zur Erhaltung des Laufs in der Datenbank. Server überspringt Archive und kann sie nicht aufheben. Eingebettete Bereinigung liegt bei der Anwendung und verlangt keine vorherige Archivierung.
 5. Bereinigen Sie geeignete Details über den zuständigen Aufbewahrungsvorgang. Erhalten Sie Lauf-/Instanznachweise. Projektionsneubau stellt keine Historie wieder her; markierte bereinigte Läufe sind ausgeschlossen.
 
@@ -461,5 +461,5 @@ Nach Upgrades und vor Vertrauen in eine neue Umgebung:
 
 - [Überwachung](./monitoring.md)
 - [Waterline-Betriebs-API](./waterline-operator-api.md)
-- [Workflow-Daten bereinigen](./configuration/pruning-workflows.md)
+- [Aufbewahrung und Archivierung](./retention.md)
 - [Selbst betriebene Bereitstellungen](./deployment.md)

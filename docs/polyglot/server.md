@@ -483,7 +483,7 @@ selected run was removed.
 
 For a record longer than the bounded 1-to-365-day window, choose between
 retaining history in the database and maintaining independent verified exports.
-The [long-term history procedure](../configuration/pruning-workflows.md#keeping-history-beyond-database-retention)
+The [long-term history procedure](../retention.md#keeping-history-beyond-database-retention)
 covers `CloseTime` selection, pagination, external bytes and export-before-prune
 reconciliation. The published API has no unarchive operation. An archived run
 therefore cannot later be removed through Server retention passes.

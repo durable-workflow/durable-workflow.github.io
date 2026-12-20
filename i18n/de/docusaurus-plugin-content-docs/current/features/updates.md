@@ -471,7 +471,7 @@ Wenn Sie die `update_id` gespeichert haben, lesen Sie das Ergebnis mit
 erneut zu senden. Jedes SDK hat dafür einen Aufruf; siehe
 [Befehlsschlüssel für Signale und Updates](../polyglot/server-api-reference.md#command-keys).
 Das Ergebnis bleibt lesbar, solange die Details des Laufs aufbewahrt werden.
-Nachdem die [Historienaufbewahrung](../configuration/pruning-workflows.md) sie
+Nachdem die [Historienaufbewahrung](../retention.md) sie
 bereinigt hat, ist der Schlüssel vergessen, und dieselbe Request-ID nimmt ein
 neues Update an. Fehlende Belege lassen das Ergebnis offen; sie bedeuten
 nicht, dass die Wirkung nicht eingetreten ist.

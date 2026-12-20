@@ -658,7 +658,7 @@ O identificador e o hash acima são ilustrativos. Use sem alterações a referê
 
 ### Transporte de payloads externos do runtime {#runtime-external-payload-transport}
 
-Descubra `namespace.external_payload_storage.transport` por `GET /api/cluster/info`. Seu esquema é `durable-workflow.v2.runtime-external-payload-transport.v1`, versão `1`. Use suas rotas e limites apenas quando o armazenamento do namespace estiver `available`. O Server mantém as credenciais do provedor e não retorna localizações do provedor.
+Descubra `namespace.external_payload_storage.transport` por `GET /api/cluster/info`. Seu esquema é `durable-workflow.v2.runtime-external-payload-transport.v1`, versão `1`. Use suas rotas e limites apenas quando o armazenamento do namespace estiver `available`. O Server é dono do armazenamento e não retorna localizações de armazenamento. O contrato completo, versão 2, é publicado como [`external-payload-transport.openapi.yaml`](/platform-protocol-specs/external-payload-transport.openapi.yaml).
 
 | Método | Caminho | Resultado |
 | --- | --- | --- |
@@ -708,12 +708,13 @@ Leia `limits.max_payload_bytes`, `request_timeout_seconds` e `abandoned_upload_e
 
 | Resultado | Status HTTP | Ação |
 | --- | --- | --- |
-| Referência ausente ou expirada | `404` / `410` | Restaure o objeto necessário ou corrija a referência. Não decodifique ausência como `null`. |
+| Referência ausente ou expirada, ou namespace desconhecido | `404` / `410` | Restaure o objeto necessário ou corrija a referência ou o namespace. Não decodifique ausência como `null`. |
 | Sem autorização | `401` / `403` | Corrija credencial, papel ou autorização do namespace. |
 | Envelope incompatível ou falha de integridade | `415` / `422` | Corrija codec, campos, tamanho, hash ou bytes codificados. |
 | Payload grande demais | `413` | Reduza o valor codificado ou use uma política maior permitida. |
-| Cota ou permissão de envio esgotada | `429` | Inspecione a capacidade e repita apenas dentro do orçamento original. |
-| Armazenamento indisponível | `503` | Restaure a disponibilidade antes de repetir dentro do mesmo orçamento. |
+| O armazenamento recusou o acesso do Server | `424` | `external_payload_storage_access_denied`. Corrija as permissões de armazenamento da identidade do Server; repetir mais cedo não ajuda. |
+| Cota, permissão de envio ou orçamento de conclusão esgotado | `429` | Inspecione a capacidade e repita apenas dentro do orçamento original. |
+| Armazenamento indisponível, ou admissão de armazenamento recusada | `503` | Restaure a disponibilidade do armazenamento, ou espere a recusa `storage_pressure` ou `storage_admission_unavailable` deixar de ocorrer, antes de repetir dentro do mesmo orçamento. |
 | Conclusão obsoleta ou conflitante | `409` | Não repita inventando identidade de tarefa ou novo lease. |
 
 O Server controla a retenção. Não há rota de exclusão para clientes. Uma remoção do cache não deve excluir o objeto. Envios não reivindicados podem expirar; proprietários retidos, objetos compartilhados, falhas de armazenamento e retenções para backup afetam a limpeza. Um histórico exportado com referências não é um backup autossuficiente dos bytes.
@@ -722,14 +723,14 @@ O Server controla a retenção. Não há rota de exclusão para clientes. Uma re
 
 | Cliente ou worker | Caminho de armazenamento | Credenciais do provedor |
 | --- | --- | --- |
-| Pacote workflow Laravel embutido | Política da aplicação e referências com URI de provedor. | Aplicação embutida. |
+| SDK Go | Busca automática em runtime com referências verificadas; envio quando `OffloadLargePayloads` está definido no cliente ou no worker. | Server. |
 | SDK PHP | Envio e busca automáticos descobertos com referências opacas. | Server. |
 | SDK Python | Envio e busca automáticos descobertos com referências opacas. | Server. |
 | SDK Rust | Envio e busca automáticos descobertos com referências opacas. | Server. |
 | SDK TypeScript | Busca automática em runtime com referências verificadas; envio quando o descarregamento `externalPayloads` está ativado. | Server. |
 | HTTP direto | Envio e busca explícitos do runtime e referência retornada em um campo de payload suportado. | Server. |
 
-Todos os SDKs exigem transporte do runtime compatível e disponível. Helpers de provedor servem para integrações embutidas ou diretas com armazenamento da aplicação.
+Todos os SDKs exigem transporte do runtime compatível e disponível. Helpers de driver de provedor em um SDK servem para armazenamento que pertence à aplicação. A disponibilidade deles não torna os envelopes de provedor um formato de entrada suportado pelo Server.
 
 O contrato completo de autoridade de solicitações, resolução de namespaces, credenciais por papel e registro de workers está em [Namespaces, autenticação e registro de workers](/docs/polyglot/namespace-auth-workers).
 

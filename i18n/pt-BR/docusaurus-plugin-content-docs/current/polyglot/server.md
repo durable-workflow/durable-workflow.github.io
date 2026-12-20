@@ -341,7 +341,7 @@ No PHP Server, fornecer `run_ids` direciona diretamente essas execuções encerr
 
 As passagens de retenção ignoram execuções arquivadas e namespaces configurados como `forever`. Arquivar mantém o histórico no mesmo banco de dados, não é uma cópia independente. Outras restrições, como uma atividade destacada ainda aberta, também podem impedir a exclusão. Verifique o motivo retornado em vez de presumir que uma execução selecionada foi removida.
 
-Para manter um registro além da janela limitada de 1 a 365 dias, escolha entre preservar o histórico no banco de dados ou manter exportações verificadas independentes. O [procedimento de histórico de longo prazo](../configuration/pruning-workflows.md#keeping-history-beyond-database-retention) explica seleção por `CloseTime`, paginação, bytes externos e reconciliação antes da remoção. A API publicada não permite desarquivar. Uma execução arquivada não pode ser removida depois pelas passagens de retenção do Server.
+Para manter um registro além da janela limitada de 1 a 365 dias, escolha entre preservar o histórico no banco de dados ou manter exportações verificadas independentes. O [procedimento de histórico de longo prazo](../retention.md#keeping-history-beyond-database-retention) explica seleção por `CloseTime`, paginação, bytes externos e reconciliação antes da remoção. A API publicada não permite desarquivar. Uma execução arquivada não pode ser removida depois pelas passagens de retenção do Server.
 
 A limpeza remove histórico, detalhes relacionados e payloads externos elegíveis. Uma ampliação posterior da política não pode recuperá-los. Para outro runtime, confirme o comportamento de retenção antes de aplicar este procedimento do PHP Server.
 

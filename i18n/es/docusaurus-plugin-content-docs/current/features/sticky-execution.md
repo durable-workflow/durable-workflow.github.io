@@ -1,166 +1,274 @@
 ---
 sidebar_position: 25
 title: Ejecución sticky
-description: Afinidad orientativa de tareas de workflow, cachés locales, selección normal y diagnósticos de replay en frío.
+description: Permite que un worker conserve el historial de un run en una caché acotada entre tareas de workflow, con la afinidad orientativa, los modos de replay y los sufijos de historial que registra el Durable Workflow Server, en los SDK de Go, PHP, Python y Rust.
 tags:
   - sticky-execution
   - replay
-  - operaciones
+  - operations
 keywords:
   - ejecución sticky
   - caché de replay sticky
   - recurso al replay en frío
-  - enrutamiento worker_id
-  - diagnósticos de caché sticky
+  - enrutamiento por worker_id
+  - diagnóstico de la caché sticky
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Ejecución sticky {#sticky-execution}
 
-:::caution Biblioteca Laravel integrada
+La ejecución sticky permite que un worker conserve el historial de un run en
+una caché acotada y local del proceso después de completar una tarea de
+workflow. Cuando el mismo worker reclama la siguiente tarea del run, el Server
+envía solo los eventos registrados desde entonces, y el worker hace replay
+desde su caché en lugar de volver a descargar todo el historial.
 
-Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+La ejecución sticky ahorra trabajo de transferencia y de decodificación. No
+cambia nada en cuanto a corrección: el progreso solo se confirma mediante el
+historial durable, y un replay desde el historial completo, llamado replay en
+frío, siempre es válido. El código de workflow debe dar los mismos resultados
+con la caché vacía.
 
-:::
+## Qué registra el Server {#what-the-server-records}
 
-La ejecución sticky es una optimización de replay compatible con Durable Workflow v2. Un worker puede mantener una caché de workflow caliente y local al proceso después de completar una tarea. Si reclama una tarea posterior de la misma ejecución, puede reutilizar su caché válida. La afinidad no le reserva la tarea.
+Un worker que completa una tarea de workflow puede reclamar el run con un
+objeto `sticky_cache` en su finalización. La reclamación nombra el worker, el
+workflow, el run y la build del worker, el TTL que quiere el worker, el último
+evento del historial que contiene la caché y las métricas de caché del worker.
+El Server:
 
-La ejecución sticky no garantiza la corrección. El avance del workflow solo se confirma mediante historial duradero y siempre es válido reproducir en frío desde ese historial. El código del workflow no debe depender de estado local al proceso para ser correcto.
+- exige la versión `1.18` o posterior del protocolo de workers y, en caso
+  contrario, rechaza la finalización con
+  `409 portable_worker_affinity_protocol_floor_unavailable`;
+- exige que el worker haya registrado la capacidad `sticky_execution` y la haya
+  marcado como soportada en su manifiesto de capacidades y, en caso contrario,
+  rechaza con `409 worker_capability_not_supported`;
+- exige que la reclamación nombre exactamente el worker que retiene la tarea,
+  el workflow y el run de la tarea, y el ID de build registrado del worker (o
+  su versión del SDK cuando no registró ningún ID de build) y, en caso
+  contrario, rechaza con `409 sticky_cache_identity_mismatch`;
+- rechaza con `422 sticky_history_suffix_not_supported` una reclamación que
+  informa de un límite en caché desde un worker que no registró
+  `sticky_history_suffix`;
+- registra el worker como `sticky_worker_id` del run hasta `sticky_until`, que
+  es el momento de la finalización más el TTL reclamado. Un run que la
+  finalización cierra o continúa como nuevo no conserva ninguna afinidad;
+- guarda con su registro las métricas de caché que informa el worker.
 
-## Resumen del contrato {#contract-summary}
+### Identidad de enrutamiento {#routing-identity}
 
-La ejecución sticky ofrece cuatro garantías:
+La afinidad sticky es orientativa. No reserva una tarea lista para su
+propietario, no da prioridad al propietario ni retrasa a otros workers. Las
+tareas de workflow listas se asignan como de costumbre, por prioridad,
+disponibilidad y equidad, y se siguen aplicando las comprobaciones habituales
+de compatibilidad, tipo de workflow, cola, capacidad y lease. Cualquier worker
+apto puede reclamar la siguiente tarea, también mientras la afinidad del
+propietario está activa y cuando el propietario no tiene ranuras de workflow
+libres. Aumentar el TTL no crea una reserva más larga.
 
-- Las cachés sticky pertenecen a los procesos de worker, no a Server ni a la base de datos.
-- La afinidad sticky usa `worker_id` del protocolo de workers como identidad del propietario de la caché.
-- La afinidad sticky es orientativa y caduca. El replay en frío es obligatorio ante fallos de caché, reinicio del worker, drenaje, actualización o expulsión.
-- Los operadores disponen de controles y diagnósticos identificados para activación, TTL, capacidad, aciertos, fallos, replay en frío forzado y presión de capacidad.
+Cuando un worker reclama una tarea de workflow, el Server registra en el
+`sticky_replay_mode` de la tarea el replay que debe esperar:
 
-Los campos duraderos de afinidad son `sticky_worker_id` y `sticky_until` en ejecuciones y tareas de workflow. Los campos de diagnóstico de tareas son `sticky_replay_mode` y `sticky_claimed_at`.
+| Modo de replay | Cuándo |
+| --- | --- |
+| `sticky_hit_expected` | El propietario sticky del run reclamó la tarea antes de `sticky_until`. |
+| `forced_cold_replay` | El run tiene propietario, pero otro worker reclamó la tarea, o la afinidad venció. |
+| `cold_replay` | El run no tiene propietario sticky. |
 
-## Ciclo de vida de la caché sticky {#sticky-cache-lifecycle}
+Un `forced_cold_replay` no es un fallo. Significa que la optimización no se
+aplicó a esa tarea, lo cual es normal durante despliegues, escalados y
+reinicios de workers.
 
-Una caché sticky es una estructura local del worker con el estado reproducido de uno o más workflows. Cuando un worker compatible completa una tarea, Server puede registrarlo como propietario sticky de la ejecución hasta `sticky_until`. Las tareas posteriores heredan esa afinidad al crearse.
+### Sufijos de historial {#history-suffixes}
 
-El worker controla el contenido y la política de expulsión. Puede expulsar ejecuciones al alcanzar la capacidad, comenzar el drenaje, reiniciar, cambiar de compilación, detectar estado inseguro o liberar memoria. Server nunca considera duradero el contenido de la caché.
+Un worker que registra tanto `sticky_execution` como `sticky_history_suffix`
+informa con cada finalización del último evento del historial que contiene su
+caché. Cuando ese worker reclama la siguiente tarea del run como
+`sticky_hit_expected`, el Server envía solo los eventos posteriores a ese
+límite, con `history_after_sequence` y `history_last_sequence` en la tarea. En
+cualquier otra reclamación envía el historial completo desde el principio. Un
+worker cuya caché no termina exactamente donde empieza el sufijo descarta la
+entrada y lee el historial completo.
 
-Si un worker recibe una tarea con afinidad sticky pero ya no tiene una entrada válida, debe hacer replay en frío del historial duradero. El lease de la tarea sigue siendo la única autoridad para confirmar avance del workflow.
+## Activar la caché {#turn-on-the-cache}
 
-## Identidad de enrutamiento {#routing-identity}
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-La identidad de enrutamiento es `worker_id` del protocolo. Los workers habilitan el enrutamiento sticky al registrarse con la caché activada y seguir enviando heartbeats como workers activos en la cola.
+```go
+package orders
 
-La afinidad sticky no añade preferencia por el propietario ni reserva exclusiva en la selección de tareas listas. El runtime PHP selecciona candidatos por prioridad, `available_at` y después ID de tarea. Server también puede redistribuir el lote entre claves de equidad dentro de una prioridad. Siguen aplicándose las comprobaciones normales de compatibilidad, tipo de workflow, cola, namespace, capacidad y lease.
+import "go.durable-workflow.com/sdk/worker"
 
-Cualquier worker elegible que sondee puede reclamar la tarea antes de `sticky_until`, aunque otro worker activo tenga la afinidad. Si el propietario no tiene slots libres para workflows, otro puede reclamarla de inmediato y reproducir en frío. La tarea no espera a la caché del propietario ni a que caduque la afinidad. Subir el TTL no crea una reserva más larga.
+func newWorker(registry *worker.Registry) *worker.Worker {
+	return worker.New(registry, worker.Config{
+		TaskQueue:       "orders",
+		StickyExecution: true,
+		StickyCacheSize: 200,
+	})
+}
+```
 
-`sticky_until` limita cuándo la afinidad almacenada está activa y cuándo una reclamación del propietario puede marcarse como `sticky_hit_expected`. No fija la disponibilidad de la tarea, amplía un lease ni garantiza que la caché local aún contenga la ejecución.
+Go SDK 1.13.0 y posteriores, en un Server que anuncia `sticky_execution` y
+`sticky_history_suffix`; en otro Server, el worker lo registra en el log y se
+ejecuta sin la caché. `StickyCacheSize` acota la caché por runs (100 de forma
+predeterminada, expulsando primero los usados menos recientemente), la caché
+guarda como máximo 16 MiB de historial y una entrada vence a los 300 segundos.
+Consulta [Ejecución sticky](../polyglot/go.md#sticky-execution) en la guía del
+SDK de Go.
 
-## Semántica del recurso al replay en frío {#fallback-semantics}
-
-El replay en frío es obligatorio en estos casos:
-
-- La ejecución sticky está desactivada.
-- El worker no declaró compatibilidad con caché sticky.
-- La tarea no tiene `sticky_worker_id` y `sticky_until` activos.
-- El propietario sticky está obsoleto, ausente, drenando, reiniciado o actualizado.
-- El propietario sticky expulsó la ejecución.
-- Otro worker reclama la tarea, incluso con la afinidad del propietario aún activa.
-- La afinidad caducó antes de reclamar la tarea.
-
-Los diagnósticos de modo de replay son:
-
-- `sticky_hit_expected`: el propietario sticky reclamó la tarea antes de la caducidad. El worker aún debe validar su caché local antes de usarla.
-- `cold_replay`: no se aplicó afinidad sticky.
-- `forced_cold_replay`: se registró un propietario sticky, pero otro worker reclamó la tarea o la afinidad caducó. Puede ocurrir aunque el propietario original esté sano.
-
-`forced_cold_replay` no es un error de corrección. Significa que la ejecución sticky no aportó la mejora prevista en el coste de replay de esa tarea.
-
-## Despliegue, drenaje y actualizaciones {#deployment-drain-and-rollout}
-
-La ejecución sticky sigue el ciclo de vida del worker. Durante el drenaje, el worker debe dejar de reclamar tareas nuevas de workflow mientras completa, mantiene con heartbeat, falla o deja caducar leases existentes según el contrato normal. Otros workers compatibles pueden reclamar tareas listas y reproducirlas en frío sin esperar a que caduque la afinidad.
-
-Los workers de reemplazo no heredan cachés locales. Por eso una actualización puede aumentar `forced_cold_replay` hasta que los nuevos workers calienten sus cachés. Use valores `worker_id` únicos por proceso o reinicio para distinguir al antiguo propietario de un proceso nuevo en los diagnósticos.
-
-La compatibilidad por build-id y las huellas de definición del workflow siguen decidiendo si un worker puede ejecutar una tarea. Sticky nunca permite dirigir código incompatible a una ejecución.
-
-## Controles del operador {#operator-controls}
-
-La ejecución sticky se controla mediante configuración del workflow/runtime y capacidades del worker, no con variables independientes de la imagen de Server. La configuración del paquete expone la activación y el TTL de afinidad:
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-'workflows' => [
-    'v2' => [
-        'sticky_execution' => [
-            'enabled' => true,
-            'ttl_seconds' => 300,
-        ],
-    ],
-],
-```
+<?php
 
-Cada worker anuncia la capacidad de caché al registrarse y en sus heartbeats. Puede desactivar el enrutamiento sticky en la configuración o ejecutar workers sin soporte de caché sticky sin cambiar la semántica del workflow. Las ejecuciones existentes continúan mediante replay en frío normal.
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker;
 
-## Campos del protocolo de workers {#worker-protocol-fields}
-
-Los workers compatibles anuncian el soporte al registrarse:
-
-```json
+function ordersWorker(Client $client): Worker
 {
-  "worker_id": "orders-worker-01",
-  "task_queue": "orders",
-  "runtime": "python",
-  "sticky_cache_enabled": true,
-  "sticky_cache_capacity": 100
+    return new Worker(
+        $client,
+        'orders',
+        stickyCacheCapacity: 200,
+        stickyCacheTtlSeconds: 300,
+    );
 }
 ```
 
-Los workers informan diagnósticos de caché en sus heartbeats:
+Todos los workers de PHP mantienen una caché sticky y registran
+`sticky_execution` y `sticky_history_suffix`. La caché contiene 100 runs
+durante 300 segundos de forma predeterminada; ambos valores deben ser
+positivos. `Worker::stickyCacheMetrics()` devuelve sus recuentos de `hit`,
+`miss`, `eviction` y `forced_cold_replay`.
 
-```json
-{
-  "worker_id": "orders-worker-01",
-  "sticky_cache": {
-    "enabled": true,
-    "capacity": 100,
-    "size": 72,
-    "hit_count": 940,
-    "miss_count": 31,
-    "forced_cold_replay_count": 8,
-    "eviction_count": 15
-  }
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Worker
+
+
+def orders_worker(client, workflows, activities):
+    return Worker(
+        client,
+        task_queue="orders",
+        workflows=workflows,
+        activities=activities,
+        sticky_cache_capacity=200,
+        sticky_cache_max_bytes=16 * 1024 * 1024,
+        sticky_cache_ttl_seconds=300,
+    )
+```
+
+La caché está desactivada de forma predeterminada; un `sticky_cache_capacity`
+mayor que cero la activa. Almacena el historial codificado, acotado por número
+de runs, bytes totales y TTL, así que reserva memoria adicional para la
+decodificación y el replay. Consulta la
+[guía de ejecución sticky de Python](https://python.durable-workflow.com/guides/sticky-execution/).
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{Result, StickyCacheOptions, Worker};
+use std::time::Duration;
+
+pub fn configure(worker: Worker) -> Result<Worker> {
+    worker.sticky_cache(
+        StickyCacheOptions::new(200)
+            .max_history_bytes(16 * 1024 * 1024)
+            .ttl(Duration::from_secs(300)),
+    )
 }
 ```
 
-Las respuestas de sondeo de workflow incluyen `task.sticky_execution` con `sticky_worker_id`, `sticky_until`, `replay_mode` y `cache_directive`. Interprete `resume_if_present` como permiso para usar una caché caliente válida y haga replay en frío si la entrada falta o no es válida.
+Rust SDK 3.4.0 y posteriores. La caché está desactivada de forma
+predeterminada. Contiene historial codificado, no instancias de workflow vivas,
+y cada replay decodifica una instantánea nueva.
+`Worker::sticky_cache_metrics()` devuelve sus recuentos. Consulta
+[Ejecución sticky acotada](../polyglot/rust.md#bounded-sticky-execution) en la
+guía del SDK de Rust.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+El SDK de TypeScript no ofrece ejecución sticky. Sus workers declaran
+`sticky_execution` como no soportada, de modo que cada tarea de workflow lleva
+el historial completo del run. Un worker mantiene hasta `stickyCacheSize` runs
+en caliente en una caché local del proceso (100 de forma predeterminada; 0
+hace siempre replay en frío), que el Server nunca ve. Consulta
+[Lo que el SDK no ofrece](../polyglot/typescript.md#not-provided) en la guía
+del SDK de TypeScript.
+
+</TabItem>
+</Tabs>
+
+Una entrada de caché tiene como clave el ID de workflow, el ID de run y el ID
+de build. Cuando una entrada falta, se expulsó, venció o no coincide con la
+tarea, el worker hace replay del historial completo.
+
+## Despliegues, drenaje y actualizaciones {#deployments-drain-and-rollout}
+
+Los workers de reemplazo no heredan cachés, de modo que un despliegue aumenta
+los `forced_cold_replay` hasta que los nuevos workers calientan las suyas. Da a
+cada proceso de worker un ID de worker único, para que los diagnósticos puedan
+distinguir a un antiguo propietario de caché de un proceso nuevo. Un worker en
+drenaje deja de reclamar tareas nuevas, y otros workers hacen replay en frío de
+sus runs sin esperar a que venza su afinidad.
+
+La compatibilidad de build y el enrutamiento por definición de workflow siguen
+decidiendo si un worker puede ejecutar una tarea de workflow. La ejecución
+sticky nunca enruta un run hacia código que no puede reproducirlo con replay;
+consulta [Enrutamiento por compatibilidad de workers](../polyglot/worker-compatibility-routing.md).
 
 ## Métricas y diagnósticos {#metrics-and-diagnostics}
 
-Las métricas del operador incluyen:
+Las métricas del operador informan de la ejecución sticky del namespace en
+`sticky_execution`:
 
-- `sticky_execution.active_sticky_runs`
-- `sticky_execution.ready_sticky_tasks`
-- `sticky_execution.leased_sticky_tasks`
-- `sticky_execution.hit_expected_last_minute`
-- `sticky_execution.miss_last_minute`
-- `sticky_execution.forced_cold_replay_last_minute`
-- `sticky_execution.cold_replay_last_minute`
-- `sticky_execution.hit_rate_last_minute`
-- `sticky_execution.miss_rate_last_minute`
-- `sticky_execution.capacity_pressure_tasks`
+| Métrica | Significado |
+| --- | --- |
+| `active_sticky_runs` | Runs abiertos cuya afinidad no ha vencido. |
+| `ready_sticky_tasks` | Tareas de workflow listas de esos runs. No se reservan para sus propietarios. |
+| `leased_sticky_tasks` | Tareas de workflow en lease reclamadas con una afinidad registrada. |
+| `hit_expected_last_minute` | Reclamaciones etiquetadas como `sticky_hit_expected` en el último minuto. |
+| `forced_cold_replay_last_minute`, `miss_last_minute` | Reclamaciones etiquetadas como `forced_cold_replay` en el último minuto. |
+| `cold_replay_last_minute` | Reclamaciones etiquetadas como `cold_replay` en el último minuto. |
+| `hit_rate_last_minute`, `miss_rate_last_minute` | Aciertos esperados y replays en frío forzados como proporción de ambos. |
+| `capacity_pressure_tasks` | El mismo recuento que `ready_sticky_tasks`. |
 
-Server independiente también informa capacidad y tamaño de caché, aciertos, fallos, replay en frío forzado, expulsiones y cantidad de workers bajo presión de capacidad en `sticky_execution_workers`.
-
-Use los diagnósticos así:
-
-- `ready_sticky_tasks` cuenta tareas de workflow listas cuya afinidad registrada no ha caducado. No significa que estén reservadas para sus propietarios. `capacity_pressure_tasks` del runtime PHP informa actualmente el mismo recuento.
-- Una tasa baja de aciertos esperados puede deberse a otros workers que reclaman tareas, caducidad del TTL, reemplazos o expulsiones de caché. Compare los IDs reclamantes y las métricas que informan los workers antes de cambiar TTL o capacidad.
-- Muchos fallos de caché o replays en frío forzados indican que la corrección se conserva, pero sticky no reduce el coste de replay.
-- La presión de caché informa de workers cerca o por encima de la capacidad anunciada. Es distinta de los slots libres de ejecución y de la cantidad de tareas listas.
+Una tasa de aciertos baja puede deberse a que otros workers reclaman tareas, al
+vencimiento del TTL, al reemplazo de workers o a la expulsión de entradas de la
+caché. Compara los ID de los workers que reclaman y las métricas de caché que
+informan los workers antes de cambiar un TTL o el tamaño de la caché. Una tasa
+alta de replays en frío forzados significa que la caché no está ahorrando
+trabajo, no que algo vaya mal.
 
 ## Código seguro para replay {#replay-safe-code}
 
-El código debe comportarse igual con sticky y replay en frío. Las decisiones deben usar historial duradero: entradas, resultados de actividad, temporizadores, señales, actualizaciones, efectos registrados y marcadores de versión. Las proyecciones de memo y atributos de búsqueda son metadatos del operador. No base decisiones en sus valores mutables.
+El código de workflow debe comportarse igual con una caché caliente y con un
+replay en frío. Basa las decisiones solo en el historial durable: entradas,
+resultados de actividades, temporizadores, señales, actualizaciones, efectos
+secundarios y marcadores de versión. No dependas de variables globales
+mutables, archivos locales, sockets abiertos, identidad de objetos, valores
+aleatorios ni el reloj del sistema. Una caché caliente podría conservar ese
+estado por casualidad durante una tarea y perderlo en la siguiente. Consulta
+[Restricciones de workflow](../constraints/workflow-constraints.md) y
+[Efectos secundarios](./side-effects.md).
 
-No dependa de globales mutables, archivos locales, sockets abiertos, identidad de objetos, valores aleatorios, reloj real u otro estado local al proceso para la corrección. Sticky puede conservarlos por accidente en una tarea y perderlos ante un fallo de caché, reinicio, actualización o expulsión.
+## Soporte por SDK {#support-by-sdk}
 
-Use [`sideEffect(...)`](/docs/features/side-effects) para valores no deterministas que deban registrarse una vez y actividades normales para efectos externos. Consulte [Garantías de ejecución e idempotencia](/docs/constraints/execution-guarantees) para el contrato de replay e historial duradero.
+| SDK | Ejecución sticky |
+| --- | --- |
+| Go | 1.13.0 y posteriores, con `worker.Config.StickyExecution`. |
+| PHP | Todos los workers, con tamaño y TTL configurables. |
+| Python | Con `sticky_cache_capacity` mayor que cero. |
+| Rust | 3.4.0 y posteriores, con `Worker::sticky_cache(...)`. |
+| TypeScript | Declarada como no soportada; cada tarea lleva el historial completo. |
+
+Consulta [Afinidad portable de workers](../polyglot/portable-worker-affinity.md)
+para ver cómo los workers declaran la capacidad.

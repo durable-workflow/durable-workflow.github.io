@@ -1,5 +1,7 @@
 ---
 sidebar_position: 21
+title: External Payload Storage
+description: Keep large encoded payloads out of workflow history with the namespace storage policy and authenticated transport the Durable Workflow Server owns, and see how the Go, PHP, Python, Rust and TypeScript SDKs upload and fetch them.
 tags:
   - payloads
   - storage
@@ -8,155 +10,299 @@ keywords:
   - external payload storage
   - large payloads
   - payload offload
-  - S3 storage
-  - GCS storage
-  - Azure Blob storage
+  - runtime external payload transport
+  - payload reference
 ---
 
-# External Payload Storage
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-:::caution Embedded Laravel library
+# External Payload Storage {#external-payload-storage}
 
-Some sections of this page cover the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+External payload storage keeps large encoded values out of workflow history.
+When a namespace turns it on, a client or worker uploads a value above the
+namespace's threshold to the Server, and history holds a small reference in
+its place. Workers and clients fetch the bytes back through the Server when
+they need the value.
 
-:::
+The Server owns the storage, its location, integrity checks, retention and
+deletion. SDKs use their normal Server URL, namespace and credential; they
+never receive a storage location or a storage credential.
 
-In embedded Laravel, external payload storage replaces large encoded values in
-workflow history with verified references to application-managed storage. This
-page covers that embedded storage boundary. Service-mode clients and workers
-use the [Server runtime transport](../polyglot/server-api-reference.md#runtime-external-payload-transport)
-instead: the Server holds provider credentials and SDKs exchange opaque reference
-ids over authenticated HTTP. A provider URI is not a valid Server payload envelope.
+Offload doesn't remove limits. The Server still bounds each payload's size,
+each request and each namespace's total storage, and history still counts
+every reference.
 
-## When To Use It
+## What the Server stores and refuses {#what-the-server-stores-and-refuses}
 
-Use external storage for large documents, media, reports, activity arguments or
-results that genuinely need to pass through durable execution. Small values stay
-inline and require no object-store write. Offload does not remove payload limits,
-history-event limits or the need to bound the number of objects a run retains.
+### The namespace policy {#namespace-policy}
 
-## How Offload Works
+Each namespace has one storage policy: a driver, whether it is enabled, a
+`threshold_bytes` and an optional location. `GET /api/cluster/info` reports
+the selected namespace's policy under `namespace.external_payload_storage`,
+with a `status`:
 
-The application's namespace policy supplies a storage driver and a positive
-`threshold_bytes`. Encoded payloads whose size is **greater than** the threshold
-are stored through the driver. Values equal to or below it remain inline.
-A disabled policy or absent driver leaves values inline.
+| Status | Meaning |
+| --- | --- |
+| `unconfigured` | The namespace has no policy. Every value stays inline. |
+| `disabled` | The policy exists but is turned off. Existing references stay readable. |
+| `available` | New values above the threshold can be stored by reference. |
+| `driver_unavailable` | The policy names a driver this Server can't use. |
 
-The embedded provider reference uses schema
-`durable-workflow.v2.external-payload-reference.v1` with `uri`, `sha256`,
-`size_bytes`, `codec` and optional `expires_at`. The codec is `avro`.
-`Workflow\V2\Support\ExternalPayloads` stores the encoded envelope with the
-`dw-external-payload:v1:` prefix. When the runtime needs the value, it fetches the
-encoded bytes and verifies size and SHA-256 before decoding. Missing or changed
-bytes are failures, never a substitute `null` value.
+The Server stores external payloads with the `local` driver, on a filesystem
+directory. A policy that names another driver is refused with
+`422 development_external_storage_driver_unqualified`. Every Server process
+that serves the namespace must reach the directory, so a multi-node
+deployment needs shared storage mounted at the same path.
 
-This provider reference differs from the Server's
-`durable-workflow.v2.runtime-external-payload-reference.v1` schema. See the
-[mode support table](../polyglot/server-api-reference.md#external-payload-support-by-mode)
-before moving a driver helper or stored envelope between deployment modes.
+An encoded value whose size is **greater than** `threshold_bytes` goes to
+storage; a value at or below it stays inline. Without a threshold, the Server
+uses its payload limit. SDKs may also store a smaller value by reference when
+the request would otherwise exceed the Server's request limit.
 
-## Decode Trust Boundary
+### The reference {#the-reference}
 
-Storage and decoding are separate trust boundaries. A provider can hold encoded
-bytes while a worker, codec server or export tool that decodes them can see
-application values. Choose where decoders run, which keys they can access and
-how previews and logs are redacted. Hashes, sizes and codec names are integrity
-metadata, not an end-to-end encryption guarantee. Provider URIs may also contain
-sensitive object names.
+A stored value is replaced by a reference envelope:
 
-## Driver Choices
+```json
+{
+  "codec": "avro",
+  "external_payload": {
+    "schema": "durable-workflow.v2.runtime-external-payload-reference.v1",
+    "reference_id": "ep_01JFXQ5V8M3TQ2N6Z4R7B9C1DE",
+    "codec": "avro",
+    "size_bytes": 4194304,
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  }
+}
+```
 
-| Driver | URI scheme | Embedded requirement |
+The reference carries no location. The bytes are the UTF-8 bytes of the Avro
+envelope's base64 `blob` string, and `size_bytes` and `sha256` cover exactly
+those bytes. The Server refuses a provider-specific `external_storage`
+envelope or a storage URI in any payload slot.
+
+### Upload and fetch {#upload-and-fetch}
+
+`POST /api/external-payloads/v1` uploads bytes, and
+`GET /api/external-payloads/v1/{referenceId}` fetches them. Both take a
+worker, operator or admin credential and `X-Namespace`, plus the
+`X-Durable-Workflow-Payload-Codec`, `X-Durable-Workflow-Payload-Size` and
+`X-Durable-Workflow-Payload-SHA256` headers. The Server:
+
+- checks the declared size against its maximum, 64 MiB by default
+  (`DW_EXTERNAL_PAYLOAD_MAX_BYTES`), before it reads the body;
+- verifies the observed size and SHA-256 before it commits a reference, and
+  returns the same reference for the same bytes in the same namespace;
+- binds every lookup to the authenticated namespace, so a reference from
+  another namespace is not found and its existence isn't disclosed;
+- verifies the stored bytes again before it returns them;
+- lets an upload expire if no workflow state claims it within the abandoned
+  upload window, 3,600 seconds by default (`DW_EXTERNAL_PAYLOAD_UPLOAD_EXPIRY`).
+  The first accepted request that stores the reference claims it, and a
+  claimed reference lives as long as the workflow state that holds it;
+- applies namespace byte and object quotas when they are configured.
+
+Holding a reference ID grants no access by itself, and there is no client
+delete route.
+
+| Status | Reason | What to do |
 | --- | --- | --- |
-| Local filesystem | `file://` | Every embedded process that resolves a reference must reach the same storage root. |
-| S3-compatible storage | `s3://` | Application-managed driver or filesystem disk with the appropriate bucket, prefix and credentials. |
-| Google Cloud Storage | `gs://` | Application-managed driver or filesystem disk and provider client. |
-| Azure Blob Storage | `azure://` | Application-managed driver or filesystem disk and provider client. |
+| `401`, `403` | `external_payload_unauthorized` | Fix the credential, role or namespace. |
+| `404` | `external_payload_not_found`, `namespace_not_found` | Restore the object or correct the reference or namespace. Never decode a missing value as `null`. |
+| `409`, `422` | `external_payload_integrity_mismatch`, `external_payload_completion_conflict` and other reference reasons | Correct the declared size, hash or codec. Don't retry a completion with an invented task identity. |
+| `410` | `external_payload_expired` | The upload wasn't claimed in time. Upload it again. |
+| `413` | `external_payload_oversized` | Reduce the encoded value. |
+| `415` | `external_payload_unsupported` | Send `application/octet-stream` and the `avro` codec. |
+| `424` | `external_payload_storage_access_denied` | The storage refused the Server's own access. Give the Server's user read and write access to the directory; retrying earlier doesn't help. |
+| `429` | `external_payload_namespace_bytes_exhausted`, `external_payload_namespace_objects_exhausted`, `external_payload_completion_budget_exhausted` | Free capacity, then retry within the original operation's budget. |
+| `503` | `external_payload_unavailable`, `external_payload_namespace_quota_unavailable`, `storage_pressure`, `storage_admission_unavailable` | Restore storage, or wait for storage admission, then retry. |
 
-A Server can itself use local storage while remote SDK workers fetch through
-HTTP. Those workers do not need a shared filesystem or provider credentials.
+The full contract, version 2, is published as
+[`external-payload-transport.openapi.yaml`](/platform-protocol-specs/external-payload-transport.openapi.yaml).
+See [Runtime External Payload Transport](../polyglot/server-api-reference.md#runtime-external-payload-transport)
+for a worked `curl` upload and fetch.
 
-## Configuring A Namespace
+### Where references appear {#where-references-appear}
 
-Embedded applications configure their namespace storage policy and
-`ExternalPayloadStorageDriver` in their Laravel runtime. Keep credentials in
-application configuration, not workflow arguments, history or reference URIs.
-Use one policy consistently across the processes that execute and replay a run.
+Workflow, activity, child workflow, signal, query, update, side effect,
+schedule, stream and result payloads can all hold references. A workflow
+description keeps the complete `input_envelope` and `output_envelope`, but its
+decoded `input` or `output` is `null` for a value too large to show;
+`payload_previews.input_omitted` and `output_omitted` tell that apart from a
+real `null`. Read the full value through an SDK or the fetch route.
 
-For self-hosted Server, the admin
-[namespace storage API](../polyglot/server-api-reference.md#namespace-and-storage)
-and [CLI storage commands](../polyglot/cli-reference.md#namespace-and-search-attribute-commands)
-configure Server-owned policy. They do not give SDK workers direct provider access.
+## Configuring a namespace {#configuring-a-namespace}
 
-### With The CLI
+An admin turns storage on for a namespace with
+`PUT /api/namespaces/{namespace}/external-storage` or the CLI. This example
+stores values above 256 KiB under a mounted directory:
 
-Use `dw namespace:set-storage-driver` to configure a Server namespace, not to
-configure an unrelated embedded application's Laravel container. See the CLI
-reference for the driver's required disk, bucket and prefix options.
+```bash
+dw namespace:set-storage-driver billing local \
+  --uri=file:///var/lib/durable-workflow/payloads/billing \
+  --threshold-bytes=262144
+dw storage:test --namespace=billing --json
+```
 
-### With The Server API
+Without `--uri`, the Server uses `storage/app/external-payloads/<namespace>`
+under its working directory. `dw storage:test` writes, reads, verifies and
+deletes a small and a large test payload through the policy and reports the
+step that failed. It checks the storage path, not every SDK's workflow
+execution or a backup restore.
 
-`PUT /api/namespaces/{namespace}/external-storage` is an admin policy operation.
-Normal SDK clients discover the resulting runtime transport through
-`GET /api/cluster/info`; they do not copy its provider configuration into workers.
+Turning the policy off keeps existing references readable. Pointing it at a
+new directory sends new objects there, while existing objects keep the
+directory they were written to; keep every directory that still holds
+objects mounted until those objects are reclaimed. A directory that is
+missing answers `external_payload_storage_binding_unavailable`. See
+[Namespace And Storage](../polyglot/server-api-reference.md#namespace-and-storage)
+and the [CLI namespace and storage commands](../polyglot/cli-reference.md#namespace-and-search-attribute-commands).
 
-## Verifying The Policy
+## Use it from an SDK {#use-it-from-an-sdk}
 
-Exercise a value above the threshold through the actual configured driver and
-the processes that will replay it. Verify the exact encoded byte length and
-SHA-256 after fetch. For Server policy, `dw storage:test --namespace=billing --json`
-checks the configured storage path. A storage diagnostic is not proof of every
-SDK's workflow execution, backup restoration or all provider adapters.
+Workflow and activity code never sees a reference: an SDK fetches and
+verifies the bytes before it decodes the value. The SDKs differ in when they
+upload.
 
-## Picking A Threshold
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-Choose a threshold with headroom under the ordinary request and payload limits.
-It applies to **encoded bytes**, not the original file size or business JSON
-length. Very low thresholds add storage requests and retained references for
-small values. The runtime transport may also externalize values to fit an
-aggregate HTTP request within its limit. Use the discovered Server limits for
-service-mode clients rather than treating an embedded threshold as a wire limit.
+```go
+package payloads
 
-## Replay, Retention, And Cleanup
+import (
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/worker"
+)
 
-- **Replay integrity.** A value is decoded only after fetching and verifying its
-  referenced bytes. Preserve objects for every retained run that still needs them.
-- **Verified-fetch cache.** `ExternalPayloadStorage` bounds its verified-byte
-  cache. Clearing a cache does not delete the backing object or change ownership.
-- **Retention.** Runtime cleanup accounts for retained owners and shared objects.
-  Storage failures, backup holds or remaining references can delay deletion.
-  Running retention is not a guarantee that no orphan objects remain.
-- **History export.** An export can preserve reference metadata without fetching
-  the object. Its checksum or `history_complete` flag does not prove that external
-  bytes exist or that the archive can be replayed. Follow the
-  [backup and restore boundary](../configuration/pruning-workflows.md#export-before-pruning)
-  and verify objects independently. Embedded exports stay reference-only. On
-  native Server, `dw workflow:history-archive` copies the bytes into a
+func newClient(endpoint, token string) (*client.Client, error) {
+	return client.New(client.Config{Endpoint: endpoint, Token: token, OffloadLargePayloads: true})
+}
+
+func newWorker(registry *worker.Registry, endpoint, token string) *worker.Worker {
+	return worker.New(registry, worker.Config{
+		Endpoint:             endpoint,
+		Token:                token,
+		TaskQueue:            "billing",
+		OffloadLargePayloads: true,
+	})
+}
+```
+
+Go workers and `Handle.Result` always fetch references. Uploading is opt-in:
+`client.Config.OffloadLargePayloads` stores large start, signal, query and
+update inputs, and `worker.Config.OffloadLargePayloads` stores large activity
+and workflow results (and, from 1.8.0 on Native 3.58.0 or later, update and
+side-effect results). Without it, a client uploads an input only when you
+call `Offload` on a prepared signal or update. See
+[External payload storage](../polyglot/go.md#external-payload-storage) in the
+Go SDK guide.
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+The PHP `Client` and `Worker` upload and fetch automatically whenever the
+namespace's storage is `available`; there is nothing to configure. They read
+the policy from `GET /api/cluster/info`, upload values above the threshold
+or needed to fit a request, and keep worker uploads within the task's lease.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+The Python `Client` and `Worker` upload and fetch automatically whenever the
+namespace's storage is `available`; there is nothing to configure. The
+`ExternalStorageDriver` helpers in the package write to storage the
+application owns, and the Server refuses the envelopes they produce. See
+[External Payload Storage](../polyglot/python.md#external-payload-storage) in
+the Python SDK guide.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+The Rust `Client` and `Worker` upload and fetch automatically whenever the
+namespace's storage is `available`; there is nothing to configure. They
+refresh the discovered policy periodically and keep worker uploads within the
+task's lease.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="payload-offload.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { Worker } from '@durable-workflow/sdk/worker';
+
+export const client = new Client({
+  endpoint: 'http://localhost:8080',
+  token: process.env.DW_OPERATOR_TOKEN,
+  externalPayloads: { offload: true },
+});
+
+export const worker = new Worker({
+  endpoint: 'http://localhost:8080',
+  token: process.env.DW_WORKER_TOKEN,
+  taskQueue: 'billing',
+  externalPayloads: { offload: true },
+});
+```
+
+TypeScript clients and workers always fetch references. Uploading is opt-in:
+`externalPayloads: { offload: true }` follows the namespace threshold, and
+`thresholdBytes` sets a lower one. A request that can't be sent is refused
+with `external_payload_oversized`, `payload_too_large` or
+`external_payload_unavailable`; it never falls back to inline.
+
+</TabItem>
+</Tabs>
+
+[Workflow stream](../polyglot/workflow-streams.md) items differ: the Python
+SDK resolves their references with its configured storage driver, while the
+Go, PHP and Rust SDKs return them as opaque references.
+
+## Choose a threshold {#choose-a-threshold}
+
+The threshold applies to encoded bytes, not to the original file or JSON
+size. Leave headroom under the Server's payload and request limits, and read
+the limits SDKs use from `limits.max_payload_bytes` in the discovered
+transport. A very low threshold adds an upload and a stored object for small
+values. See [Structural Limits](../constraints/structural-limits.md#payload-size).
+
+## Decode trust boundary {#decode-trust-boundary}
+
+Storage and decoding are separate. The Server holds encoded bytes, but any
+worker, client or export tool that decodes them sees the application values.
+Hashes and sizes prove integrity, not confidentiality. To keep values
+unreadable outside your workers, use
+[payload protection](../polyglot/payload-protection.md), which encrypts the
+value before it is uploaded.
+
+## Replay, retention and cleanup {#replay-retention-and-cleanup}
+
+- **Replay.** A worker decodes a stored value only after it fetches and
+  verifies the bytes. A missing or changed object fails the task; it is never
+  replaced with `null`.
+- **Retention.** Workflow history, schedules, updates, stream items and
+  activity state own their references. When retention prunes a run, the
+  Server releases its references and deletes an object once nothing in any
+  namespace still holds it. Deletion runs after the prune commits, so a
+  storage failure leaves the deletion pending for a later pass.
+  `GET /api/system/external-payload-cleanup` reports the backlog, and
+  `POST /api/system/external-payload-cleanup/pass` runs a pass.
+- **Caches.** SDK caches of fetched bytes are bounded. Evicting a cache entry
+  never deletes the object.
+- **History export.** An export keeps references, not bytes, so its
+  checksum doesn't prove the objects still exist. `dw workflow:history-archive`
+  copies every referenced object under a backup hold into a
   [self-contained verified archive](../polyglot/cli-reference.md#history-archives).
+  See [Retention and Archive](../retention.md#export-before-pruning).
+- **Redrive.** [Redrive](../failures-and-recovery.md#redrive) refuses a run
+  whose reused results or input are held in external storage.
+- **Backups.** A recovery point needs the database and every storage
+  directory together.
 
-## Using It From Code
-
-Embedded PHP uses `Workflow\V2\Support\ExternalPayloadStorage` with an
-`ExternalPayloadStorageDriver`. `LocalFilesystemExternalPayloadStorage` handles
-local roots. Provider adapters own their own access configuration and URI rules.
-Applications normally let the runtime apply their namespace policy rather than
-constructing stored envelopes themselves.
-
-In service mode, PHP, Python and Rust SDK clients and workers automatically
-upload and fetch runtime payloads when the Server advertises an available
-transport. TypeScript SDK clients and workers fetch them automatically and
-upload only when `externalPayloads` offloading is turned on. Do not submit a provider `external_storage` envelope to Server or
-delete Server-managed objects through a direct provider helper. See the
-[runtime upload and fetch contract](../polyglot/server-api-reference.md#runtime-external-payload-transport)
-and the [Python helper boundary](../polyglot/python.md#external-payload-storage).
-Go SDK workers and result reads fetch referenced payloads the same way. A Go
-client uploads an input only when `Offload` is called on a prepared signal or
-update, and Go workers upload only protected activity and workflow results.
-See the [Go SDK](../polyglot/go.md#external-payload-storage).
-
-## See Also
+## See also {#see-also}
 
 - [Passing Data](../defining-workflows/passing-data.md)
 - [Structural Limits: Payload Size](../constraints/structural-limits.md#payload-size)
 - [Server API: Runtime External Payload Transport](../polyglot/server-api-reference.md#runtime-external-payload-transport)
-- [Python SDK: External Payload Storage](../polyglot/python.md#external-payload-storage)
+- [Payload Protection](../polyglot/payload-protection.md)

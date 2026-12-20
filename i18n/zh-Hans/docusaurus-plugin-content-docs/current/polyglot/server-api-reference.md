@@ -525,7 +525,7 @@ Server 接受**运行时引用**，不接受嵌入式存储辅助函数使用的
 
 ### 运行时外部负载传输 {#runtime-external-payload-transport}
 
-通过 `GET /api/cluster/info` 发现 `namespace.external_payload_storage.transport`。其模式为 `durable-workflow.v2.runtime-external-payload-transport.v1`，版本为 `1`。仅当命名空间存储状态为 `available` 时使用声明的上传、获取路由与限制。Server 保管提供商凭据，不返回提供商对象位置。
+通过 `GET /api/cluster/info` 发现 `namespace.external_payload_storage.transport`。其模式为 `durable-workflow.v2.runtime-external-payload-transport.v1`，版本为 `1`。仅当命名空间存储状态为 `available` 时使用声明的上传、获取路由与限制。Server 掌管存储，不返回存储位置。完整契约（第 2 版）发布为 [`external-payload-transport.openapi.yaml`](/platform-protocol-specs/external-payload-transport.openapi.yaml)。
 
 | 方法 | 路径 | 结果 |
 | --- | --- | --- |
@@ -575,12 +575,13 @@ cmp payload.avro.txt fetched.avro.txt
 
 | 结果 | HTTP 状态 | 操作 |
 | --- | --- | --- |
-| 引用缺失或过期 | `404` / `410` | 恢复所需对象或修正引用。不要把缺失值解码成 `null`。 |
+| 引用缺失或过期，或命名空间未知 | `404` / `410` | 恢复所需对象，或修正引用或命名空间。不要把缺失值解码成 `null`。 |
 | 未授权 | `401` / `403` | 修正凭据、角色或命名空间授权。 |
 | 不支持的封装或完整性不符 | `415` / `422` | 修正编解码器、字段、大小、哈希或编码字节。 |
 | 负载过大 | `413` | 减小编码值或使用允许的更大策略。 |
-| 配额或上传额度耗尽 | `429` | 检查容量，仅在原操作预算内重试。 |
-| 存储不可用 | `503` | 恢复可用性后，在同一预算内重试。 |
+| 存储拒绝了 Server 的访问 | `424` | `external_payload_storage_access_denied`。修正 Server 身份的存储权限；提前重试无济于事。 |
+| 命名空间配额、上传额度或完成预算耗尽 | `429` | 检查容量，仅在原操作预算内重试。 |
+| 存储不可用，或存储准入被拒绝 | `503` | 恢复存储可用性，或等待 `storage_pressure` 或 `storage_admission_unavailable` 拒绝解除，然后在同一预算内重试。 |
 | 过期或冲突的完成 | `409` | 不要伪造任务身份或更换租约后重试。 |
 
 Server 管理保留，没有客户端删除路由。缓存淘汰不能删除底层对象。未认领上传可能过期；保留所有者、共享对象、存储故障和备份保留会影响清理。含有引用的历史导出不是包含引用字节的自包含备份。
@@ -589,12 +590,14 @@ Server 管理保留，没有客户端删除路由。缓存淘汰不能删除底�
 
 | 客户端或 Worker | 存储路径 | 提供商凭据 |
 | --- | --- | --- |
-| 嵌入式 Laravel 工作流包 | 应用命名空间策略和提供商 URI 引用。 | 嵌入式应用。 |
+| Go SDK | 通过已验证引用自动获取运行时载荷；在客户端或 Worker 上设置 `OffloadLargePayloads` 时上传。 | Server。 |
 | PHP SDK | 自动发现的运行时上传、获取及不透明引用。 | Server。 |
 | Python SDK | 自动发现的运行时上传、获取及不透明引用。 | Server。 |
 | Rust SDK | 自动发现的运行时上传、获取及不透明引用。 | Server。 |
 | TypeScript SDK | 通过已验证引用自动获取运行时负载；开启 `externalPayloads` 卸载时上传。 | Server。 |
 | 直接 HTTP | 显式运行时上传、获取，并把返回引用放入受支持的负载字段。 | Server。 |
+
+所有 SDK 行都要求有一个可用且兼容的运行时传输。SDK 中的提供商驱动辅助工具服务于应用自有的存储。它们的存在并不会让提供商封装成为 Server 支持的入口格式。
 
 包含命名空间解析、角色凭据和 Worker 注册字段的完整请求权限契约见[命名空间、身份验证与 Worker 注册](/docs/polyglot/namespace-auth-workers)。
 

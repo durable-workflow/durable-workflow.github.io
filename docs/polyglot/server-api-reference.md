@@ -731,7 +731,9 @@ Discover `namespace.external_payload_storage.transport` from
 `GET /api/cluster/info`. Its schema is
 `durable-workflow.v2.runtime-external-payload-transport.v1`, version `1`.
 Use its upload/fetch routes and limits only when the namespace storage status is
-`available`. Server owns provider credentials and returns no provider locations.
+`available`. Server owns the storage and returns no storage locations. The
+complete contract, version 2, is published as
+[`external-payload-transport.openapi.yaml`](/platform-protocol-specs/external-payload-transport.openapi.yaml).
 
 | Method | Path | Result |
 | --- | --- | --- |
@@ -799,12 +801,13 @@ aggregate request.
 
 | Outcome | HTTP status | Action |
 | --- | --- | --- |
-| Missing or expired reference | `404` / `410` | Restore the required object or correct the reference. Do not decode a missing value as `null`. |
+| Missing or expired reference, or unknown namespace | `404` / `410` | Restore the required object or correct the reference or namespace. Do not decode a missing value as `null`. |
 | Unauthorized | `401` / `403` | Correct credential, role or namespace authorization. |
 | Unsupported envelope or integrity mismatch | `415` / `422` | Correct codec, fields, size, hash or encoded bytes. |
 | Oversized payload | `413` | Reduce the encoded value or use an allowed larger policy. |
-| Namespace quota or upload allowance exhausted | `429` | Inspect capacity and retry only within the original operation's budget. |
-| Storage unavailable | `503` | Restore storage availability before retrying within that budget. |
+| Storage refused the Server's access | `424` | `external_payload_storage_access_denied`. Fix the storage permissions of the Server's identity; retrying earlier doesn't help. |
+| Namespace quota, upload allowance or completion budget exhausted | `429` | Inspect capacity and retry only within the original operation's budget. |
+| Storage unavailable, or storage admission refused | `503` | Restore storage availability, or wait for the `storage_pressure` or `storage_admission_unavailable` refusal to clear, before retrying within that budget. |
 | Stale or conflicting completion | `409` | Do not retry with invented task identity or a new lease. |
 
 Server owns retention. There is no client delete route. A cache eviction must
@@ -816,7 +819,7 @@ export containing a reference is not a self-contained backup of its bytes.
 
 | Caller or worker | Storage path | Provider credentials |
 | --- | --- | --- |
-| Embedded Laravel workflow package | Application namespace policy and provider-URI references. | Embedded application. |
+| Go SDK | Automatic runtime fetch with verified references; upload when `OffloadLargePayloads` is set on the client or worker. | Server. |
 | PHP SDK | Automatic discovered runtime upload/fetch with opaque references. | Server. |
 | Python SDK | Automatic discovered runtime upload/fetch with opaque references. | Server. |
 | Rust SDK | Automatic discovered runtime upload/fetch with opaque references. | Server. |
@@ -824,9 +827,8 @@ export containing a reference is not a self-contained backup of its bytes.
 | Direct HTTP | Explicit runtime upload/fetch plus the returned runtime reference in a supported payload slot. | Server. |
 
 All SDK rows require an available compatible runtime transport. Provider driver
-helpers serve application-owned embedded/direct storage integrations. Their
-availability does not make provider envelopes a supported Server ingress
-format.
+helpers in an SDK serve storage the application owns. Their availability does
+not make provider envelopes a supported Server ingress format.
 
 For the full request-authority contract, including namespace resolution,
 role-scoped credentials, and worker registration fields, see

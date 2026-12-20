@@ -697,9 +697,15 @@ avant de déployer une modification de workflow.
 - Le signalement d’un autre workflow depuis le code de workflow, les aides
   saga, les [flux de messages](../features/message-streams.md), les
   [flux de workflow](./workflow-streams.md), les
-  [opérations de service](./service-operations.md), les sessions de worker,
-  les [patchs échelonnés](./staged-patches.md), la liste des workflows et
+  [opérations de service](./service-operations.md), les
+  [sessions de worker](../features/worker-sessions.md),
+  l’[exécution sticky](../features/sticky-execution.md), les
+  [patchs échelonnés](./staged-patches.md), la liste des workflows et
   l’historique des planifications.
+- Les appels de [redrive et de réparation](../failures-and-recovery.md#redrive),
+  les empreintes de définition de workflow, les chaînes de causes des échecs
+  d’activité et un exécuteur de tests dans le processus avec des activités
+  factices.
 
 L’[index des capacités](/docs/capabilities/) compare la prise en charge de
 chaque SDK.

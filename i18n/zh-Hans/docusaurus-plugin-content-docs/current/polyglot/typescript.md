@@ -620,7 +620,11 @@ JSON；请参阅 [Avro JSON Worker](./avro-json-workers.md)。
 - 从工作流代码向另一个工作流发送信号、Saga 辅助功能、
   [消息流](../features/message-streams.md)、
   [工作流流](./workflow-streams.md)、[服务操作](./service-operations.md)、
-  Worker 会话、[分阶段补丁](./staged-patches.md)、工作流列表和计划历史。
+  [Worker 会话](../features/worker-sessions.md)、
+  [粘性执行](../features/sticky-execution.md)、
+  [分阶段补丁](./staged-patches.md)、工作流列表和计划历史。
+- [redrive 和修复](../failures-and-recovery.md#redrive)调用、工作流定义指纹、
+  活动失败原因链，以及带活动伪造的进程内测试运行器。
 
 [能力索引](/docs/capabilities/)比较了各 SDK 的支持情况。
 

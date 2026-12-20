@@ -1,7 +1,7 @@
 ---
 sidebar_position: 24
 title: Сесії worker
-description: Прив’язуйте послідовність стійких спроб activity до однієї оренди сесії worker для GPU, файлової системи або локального стану процесу.
+description: Виконуйте послідовність activity на одному worker, що утримує оренду сесії, заради пам'яті GPU, локальних файлів чи іншого локального стану процесу, з правилами оренди, допуску й втрати власника, які контролює Durable Workflow Server, у Go, PHP, Python і Rust SDK.
 tags:
   - activities
   - workers
@@ -9,172 +9,338 @@ tags:
   - operations
 keywords:
   - сесії worker
-  - прив’язка activity
-  - worker GPU
-  - worker з локальною файловою системою
+  - прив'язка activity
+  - worker-и з GPU
+  - worker-и з локальною файловою системою
   - сесії протоколу worker
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Сесії worker {#worker-sessions}
 
-:::caution Вбудована бібліотека Laravel
+Сесія worker виконує послідовність activity на одному worker. Використовуйте
+її, коли кілька кроків activity спільно використовують щось, що утримує один
+процес: модель, завантажену в пам'ять GPU, файли, завантажені на локальний
+диск, або відкрите з'єднання з пристроєм. Server передає сесію одному worker
+за раз і, поки діє його оренда, пропонує activity сесії лише цьому worker.
 
-Деякі розділи цієї сторінки стосуються вбудованої бібліотеки Laravel (`durable-workflow/workflow`), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+Сесія не робить пам'ять процесу durable. Якщо worker, який її утримує, буде
+втрачено, інший worker може перебрати сесію, і він мусить відтворити те, що
+утримував утрачений worker.
 
-:::
+## Що записує і контролює Server {#what-the-server-records-and-enforces}
 
-Сесії worker — це примітив прив’язки activity у v2. Використовуйте їх, коли
-кілька стійких кроків activity мають повторно використовувати локальний стан
-процесу, пам’ять GPU, змонтовану файлову систему або інший локальний ресурс worker.
+Workflow вказує сесію для кожної activity, яка має виконуватися в ній.
+Команда `schedule_activity` містить об'єкт `worker_session`, і Server записує
+його разом із параметрами activity:
 
-## Стислий контракт {#contract-summary}
+| Поле | Типово | Обмеження |
+| --- | --- | --- |
+| `session_id` | Обов'язкове | Непорожнє; унікальне в межах простору імен. |
+| `queue` | Task queue activity | Має збігатися з чергою activity, якщо задано обидва. |
+| `requirements` | Немає | Рядки можливостей, наприклад `gpu:nvidia-l4` або `fs:documents`. |
+| `lease_seconds` | 120 | Щонайбільше 86 400. |
+| `ttl_seconds` | 1 800 | Щонайбільше 2 592 000 (30 днів). |
+| `max_concurrent_activities` | 1 | Щонайбільше 1 000. |
+| `create_if_missing` | `true` | |
+| `allow_reacquire_after_failure` | `true` | |
 
-- У кожен момент сесія має одного власника оренди.
-- Перша допущена activity у сесії створює або повторно отримує оренду.
-- Heartbeat activity поновлюють оренду спроби activity та оренду сесії.
-- `POST /api/worker/sessions`, `POST /api/worker/sessions/{sessionId}/heartbeat`
-  та `DELETE /api/worker/sessions/{sessionId}` надають явні операції життєвого
-  циклу для зовнішніх worker.
-- Спочатку виконується маршрутизація черг. Допуск до сесії worker відбувається
-  після реєстрації worker у черзі завдань.
-- `capabilities` реєстрації worker мають задовольняти всі вимоги сесії.
-- Прострочені сесії та сесії без власника видимі операторам і можуть бути
-  отримані повторно, якщо сесія дозволяє відновлення після збою.
+Server пропонує activity сесії лише тому worker, який:
 
-## API для написання коду {#authoring-api}
+- використовує протокол worker `1.8` або новіший;
+- зареєстрував можливість `worker_sessions` і позначив її як підтримувану у
+  своєму маніфесті можливостей;
+- опитує task queue сесії;
+- перелічує кожну з вимог сесії в `capabilities` своєї реєстрації;
+- утримує сесію або може створити чи перебрати її.
 
-Автори PHP workflow створюють дескриптор сесії через `Workflow::workerSession()`
-або `Workflow\V2\workerSession()` і планують activity через цей дескриптор:
+Спочатку виконується маршрутизація черг, тож сесія ніколи не переносить
+activity в іншу чергу. Кожна реєстрація worker також обмежує кількість сесій,
+які він утримує одночасно, через `max_concurrent_worker_sessions`.
 
-```php
-use Workflow\V2\Support\WorkerSessionOptions;
-use Workflow\V2\Workflow;
+### Утримання сесії {#holding-a-session}
 
-$session = Workflow::workerSession(
-    'gpu-render',
-    new WorkerSessionOptions(
-        queue: 'gpu-activities',
-        requirements: ['gpu:nvidia-l4'],
-        leaseSeconds: 120,
-        ttlSeconds: 1800,
-        maxConcurrentActivities: 1,
-    ),
-);
+Оренду сесії в кожен момент утримує щонайбільше один worker. Server передає
+оренду worker, коли виконується одна з умов:
 
-$frames = $session->activity(RenderFramesActivity::class, $videoId);
-$manifest = $session->activity(AssembleManifestActivity::class, $frames['path']);
-```
+- сесії з таким ID не існує, а `create_if_missing` має значення true. Перша
+  допущена activity створює її;
+- worker уже утримує її;
+- оренда сесії закінчилася або її власника втрачено, а
+  `allow_reacquire_after_failure` має значення true.
 
-Знімок параметрів activity зберігає той самий контракт у
-`activity_options.worker_session`. Зовнішні runtime використовують таку саму
-структуру JSON у полі `worker_session` команди завдання workflow `schedule_activity`.
+Worker також може сам створити сесію до опитування через
+`POST /api/worker/sessions`. Server відхиляє такий запит з
+`worker_not_registered` для worker, який не зареєструвався, і з
+`session_queue_mismatch`, коли черга сесії не є чергою worker.
 
-```json
-{
-  "type": "schedule_activity",
-  "activity_type": "media.render-frames",
-  "worker_session": {
-    "session_id": "gpu-render",
-    "queue": "gpu-activities",
-    "requirements": ["gpu:nvidia-l4"],
-    "lease_seconds": 120,
-    "ttl_seconds": 1800,
-    "max_concurrent_activities": 1,
-    "create_if_missing": true,
-    "allow_reacquire_after_failure": true
-  }
+Оренда сесії не замінює власної оренди activity. Кожна спроба й надалі має
+власний ID спроби, оренду, heartbeat-и, тайм-аути й результат, а запізнілий
+результат від заміненої спроби відхиляється, як для будь-якої activity.
+
+### Життєвий цикл {#lifecycle}
+
+| Подія | Наслідок |
+| --- | --- |
+| Activity в сесії надсилає heartbeat | Поновлює оренду сесії та оренду спроби. |
+| `POST /api/worker/sessions/{sessionId}/heartbeat` | Поновлює оренду сесії без activity. |
+| `DELETE /api/worker/sessions/{sessionId}` | Закриває сесію. |
+| Оренду не поновлено вчасно | Сесія стає `expired`. |
+| Реєстрація власника застаріває або зникає | Сесія стає `orphaned`. |
+| Минає абсолютний TTL | Сесія завершується з `ttl_expired`. |
+
+Закриття сесії та досягнення її TTL назавжди завершують цей ID сесії: пізніша
+activity у ній ніколи не стартує і завершується за своїм тайм-аутом
+schedule-to-start або schedule-to-close. Задавайте activity сесії один із цих
+тайм-аутів і використовуйте новий ID сесії для нової роботи. Сесію, оренда
+якої закінчилася, або осиротілу сесію можна перебрати, коли
+`allow_reacquire_after_failure` має значення true. Новий власник зберігає
+початковий TTL сесії; поновлення оренди ніколи його не подовжує.
+
+Server перевіряє оренду й TTL сесії, коли читає сесію, тож статус змінюється
+під час наступного читання після того, як минув дедлайн, а не точно в цей
+момент.
+
+Коли Server не може передати worker сесію, він відповідає з однією з таких
+причин:
+
+| Причина | Значення |
+| --- | --- |
+| `worker_sessions_unavailable` | Worker використовує протокол, старіший за `1.8`. |
+| `session_requirements_not_met` | Можливості worker не покривають вимог сесії. |
+| `session_owned_by_another_worker` | Чинну оренду утримує інший worker. |
+| `session_missing` | Сесії не існує, а `create_if_missing` має значення false. |
+| `session_closed` | Сесію закрито, і її не можна відкрити знову. |
+| `session_reacquire_disallowed` | Власника втрачено, а `allow_reacquire_after_failure` має значення false. |
+| `session_activity_limit_exceeded` | Сесія вже виконує `max_concurrent_activities` спроб. |
+| `worker_session_limit_exceeded` | Worker уже утримує `max_concurrent_worker_sessions` сесій. |
+| `session_not_found`, `session_not_active`, `session_owner_mismatch` | Heartbeat вказує сесію, якої немає, яка не активна або яку утримує інший worker. |
+
+### Скасування та зупинка {#cancellation-and-shutdown}
+
+Скасування workflow доходить до activity в сесії через відповідь на її
+heartbeat, як і для будь-якої activity; утримання сесії ніколи не дозволяє
+activity його ігнорувати. Worker має закрити сесії, які він утримує, перш ніж
+зупинитися. Activity, які ще виконуються, завершуються, зазнають невдачі,
+скасовуються або закінчуються за власними орендами спроб.
+
+## Виконання activity в сесії {#run-activities-in-a-session}
+
+Кожен приклад завантажує документ і перетворює його на тому самому worker.
+Workflow використовує одну сесію на запуск, тож новий запуск ніколи повторно
+не використовує ID сесії, який закрив попередній запуск.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package documents
+
+import (
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Job struct {
+	ID  string
+	URL string
+}
+
+var (
+	Download = dw.Activity[Job, string]("documents.download")
+	Convert  = dw.Activity[string, string]("documents.convert")
+)
+
+func convertDocument(ctx workflow.Context, job Job) (string, error) {
+	options := workflow.ActivityOptions{
+		StartToCloseTimeout:    time.Minute,
+		ScheduleToStartTimeout: 5 * time.Minute,
+		WorkerSession: &workflow.WorkerSessionOptions{
+			ID:           "documents:" + job.ID,
+			Requirements: []string{"fs:documents"},
+		},
+	}
+	path, err := workflow.CallActivityWithOptions(ctx, Download, job, options)
+	if err != nil {
+		return "", err
+	}
+	return workflow.CallActivityWithOptions(ctx, Convert, path, options)
+}
+
+func newWorker(registry *worker.Registry) *worker.Worker {
+	return worker.New(registry, worker.Config{
+		TaskQueue:           "documents",
+		WorkerSessions:      true,
+		SessionCapabilities: []string{"fs:documents"},
+	})
 }
 ```
 
-## Сервісні worker на Python {#python-service-workers}
+Go SDK 1.14.0 і новіші, з Native 3.62.0 або новішим. Задайте `WorkerSessions`
+для worker activity і для worker workflow. Activity може закрити свою сесію
+через `worker.CloseWorkerSession(ctx)`, а activity, що виконується і втратила
+сесію, зупиняється з причиною, яка відповідає `worker.ErrWorkerSessionLost`.
+Див. [Сесії worker](../polyglot/go.md#worker-sessions) у посібнику з Go SDK.
 
-[Приклад worker session на Python](../polyglot/python.md#worker-sessions) створює `WorkerSessionOptions`, планує дві послідовні віддалені activity, оголошує capability власника й обробляє остаточну помилку activity. Він також показує відновлення тимчасового локального стану після втрати власника та пояснює, чому явне закриття чи завершення TTL потребує нового ідентифікатора сесії. Рецепт перевірено з опублікованими Python SDK 2.9.0 і Server 2.11.0, включно з роллю scheduler/maintenance Server.
+</TabItem>
+<TabItem value="php" label="PHP">
 
-## Життєвий цикл {#lifecycle}
+```php
+<?php
 
-Сесія створюється ліниво. Шар підбору завдань створює або повторно отримує
-сесію, коли перше завдання activity у сесії допускається до worker із потрібними
-можливостями. Worker також може явно створити сесію перед опитуванням через
-`POST /api/worker/sessions`.
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkerSessionOptions;
+use DurableWorkflow\Worker\WorkflowContext;
 
-Активна сесія завершується після закриття власником, спливу оренди сесії,
-спливу абсолютного TTL або виявлення збою worker-власника. Сплив TTL і явне
-закриття є термінальними для цього ID сесії. Після спливу оренди або виявлення
-відсутності власника сесію можна отримати повторно, якщо
-`allow_reacquire_after_failure` має значення true.
+final class ConvertDocumentWorkflow
+{
+    #[Workflow('documents.convert-document')]
+    public function run(WorkflowContext $context, string $jobId, string $url): string
+    {
+        $session = new WorkerSessionOptions(sessionId: 'documents:'.$jobId);
+        $options = [
+            'start_to_close_timeout' => 60,
+            'schedule_to_start_timeout' => 300,
+            'worker_session' => $session->toWire(),
+        ];
 
-## Оренда й володіння {#lease-and-ownership}
+        $path = $context->activity('documents.download', [$jobId, $url], $options);
 
-Одночасно орендою сесії володіє щонайбільше один worker. Сервер допускає
-завдання activity у сесії лише за виконання однієї з умов:
+        return $context->activity('documents.convert', [$path], $options);
+    }
+}
+```
 
-- сесія відсутня, а `create_if_missing` має значення true;
-- активною сесією вже володіє worker, який опитує чергу;
-- сесія прострочена, завершилася збоєм або втратила власника, а повторне отримання дозволено.
+Кожен PHP worker підтримує сесії worker. Workflow передає масив `toWire()`
+сесії як параметр activity `worker_session`.
+`Worker::workerSession($options)` повертає дескриптор із `create()`,
+`renew()` і `close($reason)` для явних викликів життєвого циклу.
 
-Володіння сесією не замінює оренди окремої спроби activity. Кожна спроба
-activity має власні `activity_attempt_id`, власника оренди, heartbeat,
-шляхи завершення, помилки, тайм-ауту й скасування.
+PHP `Worker` не реєструє додаткових рядків можливостей, тож PHP worker може
+утримувати лише сесії без `requirements`. PHP workflow усе одно може
+вказувати вимоги для сесій, які утримують worker-и Go, Python або Rust.
 
-## Допуск і маршрутизація {#admission-and-routing}
+</TabItem>
+<TabItem value="python" label="Python">
 
-Сесії worker беруть участь у звичайній маршрутизації черг. `WorkerSessionOptions`
-може задавати `connection` та `queue`, а `ActivityOptions` окремого виклику
-може їх перевизначити. Сервер перевіряє допуск до конкретної сесії після
-звичайного допуску до черги завдань:
+```python
+from durable_workflow import Worker, WorkerSessionOptions, workflow
 
-- `capabilities` реєстрації worker мають покривати всі вимоги сесії;
-- `max_concurrent_activities` обмежує кількість орендованих спроб activity
-  у сесії;
-- `max_concurrent_worker_sessions` обмежує кількість активних оренд сесій,
-  які утримує одна реєстрація worker.
 
-Маршрутизація для конкретної групи worker використовує звичайні рядки
-можливостей, наприклад `gpu:nvidia-l4`, `gpu:a100`, `fs:/mnt/models` або
-`zone:us-east-1a`.
+@workflow.defn(name="documents.convert-document")
+class ConvertDocument:
+    def run(self, ctx, job_id, url):
+        session = WorkerSessionOptions(
+            session_id="documents:" + job_id,
+            requirements=("fs:documents",),
+        )
+        options = dict(
+            worker_session=session,
+            start_to_close_timeout=60,
+            schedule_to_start_timeout=300,
+        )
+        path = yield ctx.schedule_activity("documents.download", [job_id, url], **options)
+        return (yield ctx.schedule_activity("documents.convert", [path], **options))
 
-## Збої, скасування й зупинка {#failure-cancellation-and-shutdown}
 
-Heartbeat activity поновлюють оренду спроби activity та оренду сесії. Worker
-також можуть поновлювати сесію безпосередньо через протокол worker. Після
-спливу оренди сесія стає `expired`. Якщо heartbeat реєстрації worker-власника
-застарів або відсутній, сесія стає `orphaned`.
+def build_worker(client, activities):
+    return Worker(
+        client,
+        task_queue="documents",
+        workflows=[ConvertDocument],
+        activities=activities,
+        capabilities=["fs:documents"],
+    )
+```
 
-Якщо worker-власник гине посеред послідовності, активні activity зберігають
-звичайну семантику at-least-once: оренди спроб спливають, відновлення робить
-їх знову доступними для отримання, а застаріле завершення може бути відхилене.
-Worker із потрібними можливостями може повторно отримати сесію, якщо контракт
-це дозволяє. Автори workflow мають передбачити відновлення локального стану
-процесу після повторного отримання.
+Кожен Python worker підтримує сесії worker; `capabilities` перелічує вимоги,
+які він задовольняє, а `max_concurrent_worker_sessions` обмежує кількість
+сесій, які він утримує (типово 10). `worker.worker_session(options)` повертає
+дескриптор із `create()`, `renew()` і `close(reason)`. Див.
+[Сесії worker](../polyglot/python.md#worker-sessions) у посібнику з Python
+SDK, де є рецепт відтворення локального ресурсу після втрати власника.
 
-Скасування workflow також передається у відповідях heartbeat activity. Оренда
-сесії ніколи не дозволяє activity у сесії ігнорувати `cancel_requested`.
-Перед запланованою зупинкою процесу worker має закрити свої сесії через
-`DELETE /api/worker/sessions/{sessionId}`. Активні activity і далі завершуються,
-повідомляють помилку, скасовуються або спливають за власними орендами спроб.
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-## Видимість {#visibility}
+```rust
+use durable_workflow::{Worker, WorkerSessionOptions, json};
 
-Можливості протоколу worker повідомляють `worker_session_verbs` і контракт
-runtime `worker_sessions` через `GET /api/cluster/info` та кожну відповідь
-площини worker. Машиночитаний контракт опубліковано в
-[`worker-sessions-runtime.schema.json`](/platform-protocol-specs/worker-sessions-runtime.schema.json)
-і включено до каталогу
-[специфікації протоколів платформи](/docs/platform-protocol-specs#worker-session-runtime-notes).
+pub fn configure(worker: Worker) -> Worker {
+    let mut worker = worker.worker_sessions(true).capabilities(["fs:documents"]);
+    worker.register_workflow("documents.convert-document", |ctx, input| async move {
+        let job_id = input.get(0).and_then(|value| value.as_str()).unwrap_or_default().to_owned();
+        let session = WorkerSessionOptions::new(format!("documents:{job_id}"))
+            .requirements(["fs:documents"]);
+        let path = ctx
+            .activity("documents.download", input.clone())
+            .in_worker_session(session.clone())
+            .await?;
+        ctx.activity("documents.convert", json!([path]))
+            .in_worker_session(session)
+            .await
+    });
+    worker
+}
+```
 
-Оператори можуть переглядати активні, закриті, прострочені, неуспішні сесії
-та сесії без власника через `GET /api/worker-sessions`. Деталі містять ID сесії,
-власника, чергу, вимоги, сплив оренди, сплив TTL, кількість активних activity
-та причину збою. Системні метрики оператора містять кількість сесій кожного стану.
+Rust SDK 3.2.0 і новіші. Worker вмикає їх через
+`Worker::worker_sessions(true)` і перелічує вимоги, які він задовольняє,
+через `capabilities(...)`. Усередині activity `ctx.worker_session()` повертає
+дескриптор сесії. Локальні activity не можуть використовувати маршрутизацію
+сесій. Див. [Сесії worker](../polyglot/rust.md#worker-sessions) у посібнику з
+Rust SDK.
 
-## Коли обирати сесії worker {#choosing-worker-sessions}
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-Обирайте звичайні activity у черзі, коли кожен крок незалежний. Обирайте одну
-більшу activity, коли вся операція є одним атомарним побічним ефектом.
-Використовуйте сесію worker лише тоді, коли кілька стійких кроків activity
-мають повторно використовувати локальний ресурс worker, а workflow допускає
-відновлення цього ресурсу після збою worker.
+TypeScript SDK не надає сесій worker. Його worker-и оголошують
+`worker_sessions` непідтримуваними, тож Server ніколи не пропонує їм activity
+сесії. Виконуйте кроки як одну activity або виконуйте activity сесії на
+worker-ах Go, PHP, Python чи Rust. Див.
+[Чого SDK не надає](../polyglot/typescript.md#not-provided) у посібнику з
+TypeScript SDK.
 
-Як сесії worker пов’язані зі звичайними activity у черзі, локальними activity
-та sticky execution, описано в розділі
-[Модель виконання activity](/docs/features/activity-execution-model).
+</TabItem>
+</Tabs>
+
+## Відтворення стану після втрати власника {#rebuild-state-after-holder-loss}
+
+Коли власник зникає посеред послідовності, activity, що виконувалися,
+зберігають звичайну поведінку «щонайменше один раз»: оренди їхніх спроб
+закінчуються, Server знову робить їх доступними для забирання, а їхні
+запізнілі результати відхиляються. Уже зафіксовані результати відтворюються
+під час replay без повторного виконання activity. Потім новий власник
+перебирає сесію й виконує решту activity.
+
+Пишіть activity сесії так, щоб кожна з них могла відтворити локальний ресурс
+із durable вхідних даних, наприклад ID завдання або URL, коли його немає.
+Використовуйте ключі ідемпотентності для зовнішніх ефектів, які могла почати
+перервана спроба.
+
+## Перегляд сесій {#inspect-sessions}
+
+`GET /api/worker-sessions` перелічує сесії простору імен з їхнім статусом
+(`active`, `closed`, `expired`, `failed` або `orphaned`), власником, чергою,
+вимогами, дедлайнами оренди й TTL і причиною невдачі, а
+`GET /api/worker-sessions/{sessionId}` описує одну сесію. Server оголошує
+контракт сесій у `GET /api/cluster/info` у
+`worker_protocol.server_capabilities.worker_sessions` і публікує його як
+[`worker-sessions-runtime.schema.json`](/platform-protocol-specs/worker-sessions-runtime.schema.json).
+
+## Коли обирати сесію worker {#choose-a-worker-session}
+
+Віддавайте перевагу звичайним activity, коли кроки незалежні, і одній більшій
+activity, коли вся операція є одним атомарним побічним ефектом.
+Використовуйте сесію лише тоді, коли кілька кроків activity мають спільно
+використовувати локальний ресурс worker, а workflow може дозволити собі
+відтворити його після втрати worker. Див.
+[Модель виконання activity](./activity-execution-model.md), щоб порівняти
+сесії з локальними activity і sticky execution, і
+[Переносну прив'язку worker](../polyglot/portable-worker-affinity.md), щоб
+дізнатися, як кожен SDK оголошує цю можливість.

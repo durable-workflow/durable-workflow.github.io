@@ -604,7 +604,7 @@ Use this verification sequence:
 2. Verify the bundle includes the expected run id, schema version, and any
    configured redaction metadata.
 3. Verify referenced external bytes and retain them for the artifact's required
-   lifetime. Follow the [export-before-prune procedure](./configuration/pruning-workflows.md#export-before-pruning)
+   lifetime. Follow the [export-before-prune procedure](./retention.md#export-before-pruning)
    to inventory every closed run and detect missing copies.
 4. Archive only when you intend to retain the run in the database. Server
    retention skips archived runs and provides no unarchive API. Embedded
@@ -741,5 +741,5 @@ Use this checklist after upgrades and before trusting a new environment:
 
 - [Monitoring](./monitoring.md)
 - [Waterline Operator API Reference](./waterline-operator-api.md)
-- [Pruning Workflows](./configuration/pruning-workflows.md)
+- [Retention and Archive](./retention.md)
 - [Self-Hosting Deployments](./deployment.md)

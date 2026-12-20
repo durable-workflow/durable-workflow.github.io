@@ -386,7 +386,7 @@ Utilisez cette séquence de vérification :
    ```
 
 2. Vérifiez identifiant de run, version du schéma et éventuelles métadonnées d’occultation dans le bundle.
-3. Vérifiez les objets externes et conservez-les pendant la durée requise. Suivez l’[export avant suppression](./configuration/pruning-workflows.md#export-before-pruning) pour inventorier tous les runs fermés et détecter les copies manquantes.
+3. Vérifiez les objets externes et conservez-les pendant la durée requise. Suivez l’[export avant suppression](./retention.md#export-before-pruning) pour inventorier tous les runs fermés et détecter les copies manquantes.
 4. Archivez seulement pour garder le run en base. Server ignore les archives et n’a pas d’API de désarchivage. Le nettoyage intégré appartient à l’application et n’exige pas d’archivage préalable.
 5. Supprimez les détails éligibles par le processus de rétention propriétaire. Gardez les traces de run et d’instance. Une reconstruction ne restaure pas l’historique, et les runs marqués nettoyés sont exclus.
 
@@ -461,5 +461,5 @@ Après une mise à jour ou avant de faire confiance à un nouvel environnement :
 
 - [Surveillance](./monitoring.md)
 - [API opérateur Waterline](./waterline-operator-api.md)
-- [Nettoyer les workflows](./configuration/pruning-workflows.md)
+- [Rétention et archivage](./retention.md)
 - [Déploiements auto-hébergés](./deployment.md)

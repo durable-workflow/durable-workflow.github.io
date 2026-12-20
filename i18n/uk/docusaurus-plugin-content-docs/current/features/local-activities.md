@@ -1,7 +1,7 @@
 ---
 sidebar_position: 23
 title: Локальні activity
-description: Виконуйте короткі activity у поточному процесі worker workflow зі збереженням стійкої історії activity, повторних спроб, тайм-аутів і видимості.
+description: Виконуйте коротку activity всередині worker workflow під час його workflow task зі спробами, повторними спробами й результатом, які Durable Workflow Server записує як звичайну історію activity, у Go, PHP, Python, Rust і TypeScript SDK.
 tags:
   - activities
   - workers
@@ -9,193 +9,298 @@ tags:
 keywords:
   - локальні activity
   - localActivity
-  - executeLocalActivity
-  - activity у тому самому процесі
-  - heartbeat завдання workflow
+  - record_local_activity
+  - activity в тому самому процесі
+  - оренда workflow task
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Локальні activity {#local-activities}
 
-:::caution Вбудована бібліотека Laravel
+Локальна activity виконується всередині worker workflow, поки він утримує
+workflow task, а не проходить через task queue activity. Worker сам виконує
+спроби й повідомляє про них разом із завершенням task. Server записує їх як
+звичайну історію activity, тож replay, експорт історії та Waterline бачать
+таку activity як будь-яку іншу, лише з позначкою «локальна».
 
-Ця сторінка описує вбудовану бібліотеку Laravel (`durable-workflow/workflow`), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+Використовуйте локальну activity для короткої ідемпотентної роботи, яку worker
+workflow може виконати сам, наприклад читання з кешу, швидкої перевірки або
+виклику швидкого внутрішнього сервісу. Використовуйте звичайну
+[activity](../defining-workflows/activities.md) для повільного введення-виведення,
+роботи, що інтенсивно навантажує CPU, роботи, якій потрібні власні worker-и чи
+черга, і всього, що має продовжувати виконуватися, якщо worker workflow буде
+втрачено.
 
-:::
+## Що записує Server {#what-the-server-records}
 
-Локальні activity — це примітив v2 для короткої роботи activity, яку слід
-виконувати в процесі worker workflow, що зараз виконує завдання workflow.
-Вони зберігають семантику повторних спроб, тайм-аутів, heartbeat, скасування,
-історії та видимості для оператора, але оминають звичайну чергу завдань activity.
+Локальна activity надходить до Server як команда `record_local_activity` у
+завершенні workflow task. Команда містить тип activity, її аргументи,
+налаштування повторних спроб і тайм-аутів, кожну спробу, яку виконав worker,
+з її результатом і heartbeat-ами, а також остаточний результат або невдачу.
+Server:
 
-Використовуйте локальні activity для роботи з малою затримкою, яка є
-ідемпотентною й підходить для самого worker workflow. Обирайте звичайні
-activity у черзі, коли потрібні незалежне масштабування worker, маршрутизація
-черг, тривале виконання або окрема оренда завдання activity.
+- вимагає протокол worker `1.18` або новіший, інакше відхиляє завершення з
+  `409 portable_worker_affinity_protocol_floor_unavailable`. Починаючи з
+  протоколу `1.19`, команда має перелічувати свої спроби;
+- вимагає, щоб worker, який утримує task, зареєстрував можливість
+  `local_activities` і позначив її як підтримувану у своєму маніфесті
+  можливостей, інакше відхиляє з `409 worker_capability_not_supported`;
+- відхиляє параметри, які мають сенс лише для activity в черзі: task queue,
+  сесію worker і тайм-аут schedule-to-start;
+- записує activity в тій самій транзакції, що й решту завершення:
+  `ActivityScheduled`, `ActivityStarted`, по одному
+  `ActivityHeartbeatRecorded` на кожен повідомлений heartbeat,
+  `ActivityRetryScheduled` між спробами та одну завершальну подію:
+  `ActivityCompleted`, `ActivityFailed`, `ActivityTimedOut` або
+  `ActivityCancelled`. Кожна подія містить `execution_mode: local` і
+  `local_activity: true`, а параметри виконання activity записують
+  `execution_mode: local`;
+- не створює activity task, тож жоден worker activity ніколи не опитує чергу
+  заради неї.
 
-## Стислий контракт {#contract-summary}
+Server обмежує кожну команду: щонайбільше 100 спроб, щонайбільше 1 000
+heartbeat-ів на спробу й на команду, час спроби або heartbeat щонайбільше сім
+днів, затримка між повторними спробами щонайбільше 86 400 секунд і подробиці
+невдачі щонайбільше 64 KiB. Він відхиляє завершення, команда якого порушує ці
+межі, і нічого з нього не записує.
 
-- `localActivity(...)` та `Workflow::localActivity(...)` виконують клас activity
-  у тому самому процесі, що й поточне завдання workflow.
-- Runtime створює запис `activity_executions` і звичайні події історії activity
-  з позначками `execution_mode=local` та `local_activity=true`.
-- Звичайне завдання `TaskType::Activity` не створюється, тому параметри
-  маршрутизації `connection`, `queue`, worker-session і schedule-to-start відхиляються.
-- Локальна спроба володіє орендою завдання workflow. `heartbeat()` activity
-  поновлює цю оренду й записує `ActivityHeartbeatRecorded`.
-- Повторні спроби — це стійкі завдання workflow із затримкою, а не приховані повторення в циклі.
-- Холодний replay читає зафіксовану історію activity. Якщо після втрати worker
-  розпочата локальна спроба не має термінальної події, наступна спроба записує
-  `retry_reason=cold_replay`.
-- Деталі запуску, експорт історії, хронологія та метрики оператора показують
-  локальні спроби окремо від звичайних спроб із черги.
+Worker-и, які також підтримують
+[кооперативне скасування](../polyglot/cancellation.md), можуть використовувати
+підготовлений шлях, який Server оголошує як `prepared_local_activities`. На
+ньому Server допускає кожну спробу до запуску callback і записує її
+heartbeat-и та результат у міру того, як вони відбуваються. Саме цим шляхом
+іде локальна activity всередині області скасування або паралельної групи, якщо
+SDK це підтримує.
 
-## API для написання коду {#authoring-api}
+Метрики оператора рахують локальні activity окремо від activity в черзі у
+`activities.local`, `activities.local_open` і
+`activities.local_attempts`. Server публікує контракт у
+`GET /api/cluster/info` у
+`worker_protocol.server_capabilities.local_activities`.
 
-Використовуйте допоміжну функцію з простору імен:
+## Виклик локальної activity {#call-a-local-activity}
 
-```php
-use Workflow\V2\Support\LocalActivityOptions;
-use function Workflow\V2\localActivity;
+Кожен приклад перевіряє адресу локальною activity, яка дозволяє три спроби
+тривалістю щонайбільше десять секунд кожна. Activity має бути зареєстрована на
+тому самому worker, що й workflow.
 
-$receipt = localActivity(
-    SendReceiptActivity::class,
-    new LocalActivityOptions(
-        maxAttempts: 3,
-        startToCloseTimeout: 10,
-        scheduleToCloseTimeout: 30,
-        heartbeatTimeout: 5,
-    ),
-    $orderId,
-);
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package addresses
+
+import (
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Address struct {
+	Street string
+	City   string
+}
+
+var Validate = dw.Activity[Address, bool]("addresses.validate")
+
+func checkAddress(ctx workflow.Context, address Address) (bool, error) {
+	return workflow.CallLocalActivityWithOptions(ctx, Validate, address, workflow.LocalActivityOptions{
+		StartToCloseTimeout: 10 * time.Second,
+		RetryPolicy:         &workflow.ActivityRetryPolicy{MaxAttempts: 3},
+	})
+}
+
+func newWorker(registry *worker.Registry) *worker.Worker {
+	return worker.New(registry, worker.Config{TaskQueue: "addresses", LocalActivities: true})
+}
 ```
 
-Або використовуйте статичний фасад workflow:
+Go SDK 1.10.0 і новіші. Worker вмикає їх через `worker.Config.LocalActivities`,
+а реєстрація завершується невдачею з `local_activities_unavailable` на Server,
+який їх не оголошує. Починаючи з 1.13.0, локальна activity також може
+виконуватися в області скасування або в гілці `workflow.Parallel` через
+підготовлений шлях. Worker із `Protector` для payload відхиляє локальні
+activity. Див. [Локальні activity](../polyglot/go.md#local-activities) у
+посібнику з Go SDK.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Workflow;
+<?php
 
-$receipt = Workflow::localActivity(SendReceiptActivity::class, $orderId);
-$receipt = Workflow::executeLocalActivity(SendReceiptActivity::class, $orderId);
-```
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
 
-`LocalActivityOptions` приймає поля повторних спроб і тайм-аутів:
-
-- `maxAttempts`
-- `backoff`
-- `startToCloseTimeout`
-- `scheduleToCloseTimeout`
-- `heartbeatTimeout`
-- `nonRetryableErrorTypes`
-
-Він відхиляє `connection`, `queue`, маршрутизацію worker-session та
-`scheduleToStartTimeout`, оскільки локальна activity не проходить звичайний
-підбір завдань.
-
-## Виконання та історія {#execution-and-history}
-
-Коли replay workflow доходить до локальної activity, поточне завдання workflow:
-
-1. створює виконання activity з `activity_options.execution_mode=local`;
-2. записує `ActivityScheduled` та `ActivityStarted` з локальною позначкою;
-3. створює екземпляр класу activity й виконує його в процесі worker workflow;
-4. записує `ActivityCompleted`, `ActivityFailed`, `ActivityTimedOut` або
-   `ActivityCancelled`;
-5. відновлює код workflow із записаної події activity.
-
-Replay не виконує завершену локальну activity повторно. Replay query і холодний
-replay читають ті самі події історії activity, що й звичайні activity.
-
-## Heartbeat {#heartbeats}
-
-Локальна activity не володіє орендою завдання activity. Вона володіє орендою
-завдання workflow, яке зараз виконує workflow. На початку спроби runtime
-поновлює цю оренду. Коли код activity викликає `$this->heartbeat()`, runtime
-записує прогрес, оновлює спробу activity й поновлює оренду завдання workflow.
-
-Тривалі локальні activity мають надсилати heartbeat достатньо часто, щоб
-не спливли ні тайм-аут heartbeat локальної activity, ні оренда завдання workflow:
-
-```php
-use Workflow\V2\Activity;
-
-final class PollShortJobActivity extends Activity
+final class CheckAddressWorkflow
 {
-    public function handle(string $jobId): array
+    #[Workflow('addresses.check')]
+    public function run(WorkflowContext $context, array $address): bool
     {
-        $state = $this->fetch($jobId);
-
-        $this->heartbeat([
-            'message' => 'Polling remote job',
-            'job_id' => $jobId,
-            'state' => $state['status'],
+        return $context->localActivity('addresses.validate', [$address], [
+            'start_to_close_timeout' => 10,
+            'retry_policy' => ['max_attempts' => 3],
         ]);
-
-        return $state;
     }
 }
 ```
 
-## Тайм-аути й повторні спроби {#timeouts-and-retries}
+Кожен PHP worker підтримує локальні activity; вмикати нічого не потрібно.
+`localActivity()` приймає `retry_policy`, `start_to_close_timeout`,
+`schedule_to_close_timeout` і `heartbeat_timeout` та викидає
+`InvalidArgumentException` для будь-якого іншого параметра. Worker, створений
+з `enableCooperativeCancellation: true` і `enablePreparedLocalActivities: true`,
+використовує підготовлений шлях, який також дозволяє `cancellation_policy`.
 
-`startToCloseTimeout` обмежує одну спробу. `scheduleToCloseTimeout` обмежує
-все локальне виконання з повторними спробами. `heartbeatTimeout` обмежує
-інтервал між записаними heartbeat локальної activity.
+</TabItem>
+<TabItem value="python" label="Python">
 
-У разі помилки, яка допускає повторну спробу, або тайм-ауту runtime записує
-`ActivityRetryScheduled` і створює завдання workflow, доступне після затримки
-повторної спроби. Це завдання відтворює історію workflow, доходить до тієї самої
-позиції локальної activity й починає наступну локальну спробу.
+```python
+from durable_workflow import workflow
 
-Кожна локальна спроба — це новий запис `activity_attempts`. Повторна спроба
-записує в `retry_reason` значення `failure`, `timeout` або `cold_replay`.
 
-## Скасування та втрата worker {#cancellation-and-worker-loss}
+@workflow.defn(name="addresses.check")
+class CheckAddress:
+    def run(self, ctx, address):
+        return (yield ctx.local_activity(
+            "addresses.validate",
+            [address],
+            start_to_close_timeout=10,
+            retry_policy={"max_attempts": 3},
+        ))
+```
 
-Скасування є кооперативним. Локальна activity виявляє скасування на межах
-heartbeat, застосування тайм-ауту й завершення спроби. Скасована локальна
-спроба записує `ActivityCancelled` із локальною позначкою.
+Кожен Python worker, що виконує workflow, підтримує локальні activity;
+вмикати нічого не потрібно. `ctx.local_activity()` приймає `retry_policy`,
+`start_to_close_timeout`, `schedule_to_close_timeout`, `heartbeat_timeout` і,
+на підготовленому шляху, `cancellation_policy`. Workflow, який вимагає
+захисту payload, не може її викликати.
 
-Якщо worker завершується до фіксації термінальної події локальної activity,
-оренда завдання workflow спливає, а звичайне відновлення завдань повторно
-отримує це завдання. Холодний replay читає зафіксовану історію. Якщо історія
-містить розпочату локальну спробу без термінальної події, runtime планує
-повторну спробу з `retry_reason=cold_replay`.
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-## Видимість {#visibility}
+```rust
+use durable_workflow::{ActivityRetryPolicy, LocalActivityOptions, Worker, json};
+use std::time::Duration;
 
-Оператори можуть розрізняти локальні activity скрізь, де показано стан activity:
+pub fn configure(worker: Worker) -> Worker {
+    let mut worker = worker.local_activities(true);
+    worker.register_workflow("addresses.check", |ctx, input| async move {
+        let address = input.get(0).cloned().unwrap_or_default();
+        ctx.local_activity_with_options(
+            "addresses.validate",
+            LocalActivityOptions::new()
+                .retry_policy(ActivityRetryPolicy::new(3))
+                .start_to_close_timeout(Duration::from_secs(10)),
+            json!([address]),
+        )
+        .await
+    });
+    worker
+}
+```
 
-- дані історії містять `execution_mode=local` та `local_activity=true`;
-- `activity_executions.activity_options.execution_mode` має значення `local`;
-- деталі запуску й експорт історії містять `execution_mode` та `local_activity`;
-- метрики оператора містять `activities.local`, `activities.local_open`,
-  `activities.local_attempts` і лічильники activity у черзі та локальних activity.
+Rust SDK 3.1.0 і новіші. Worker вмикає їх через
+`Worker::local_activities(true)` і реєструє activity звичайними методами
+реєстрації. Асинхронні callback-и мають поступатися керуванням Tokio. Див.
+[Локальні activity](../polyglot/rust.md#local-activities) у посібнику з
+Rust SDK.
 
-Маніфест runtime публікується в
-`worker_protocol.server_capabilities.local_activities` у відповіді
-`GET /api/cluster/info`. Машиночитаний контракт — це
-[`local-activity-runtime.schema.json`](/platform-protocol-specs/local-activity-runtime.schema.json),
-включений до каталогу
-[специфікації протоколів платформи](/docs/platform-protocol-specs#local-activity-runtime-notes).
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-Назви подій залишаються звичайними назвами подій activity, тому хронологія
-та засоби replay зберігають порядок без окремої родини подій.
+```ts title="check-address.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-## Вибір відповідного примітива {#choosing-the-right-primitive}
+interface Address {
+  street: string;
+  city: string;
+}
 
-Використовуйте локальну activity для коротких ідемпотентних побічних ефектів
-із повторними спробами, які найкраще виконувати в процесі worker workflow
-і які не потребують маршрутизації черг.
+const validate = defineActivity<[address: Address], boolean>('addresses.validate', {
+  startToCloseTimeout: 10,
+  retryPolicy: { maxAttempts: 3 },
+});
 
-Використовуйте звичайну [activity](/docs/defining-workflows/activities) для
-віддалених викликів, повільного вводу-виводу, інтенсивних обчислень, окремих
-груп worker, контролю навантаження або роботи, яка має продовжуватися через
-окремо орендоване завдання activity після втрати worker workflow.
+export const checkAddress = defineWorkflow('addresses.check', async (ctx, address: Address) => {
+  return await ctx.localActivity(validate, address);
+});
+```
 
-Використовуйте [сесії worker](/docs/features/worker-sessions), коли кілька
-кроків звичайних activity мають повторно використовувати локальні ресурси
-worker, наприклад пам’ять GPU або змонтовану файлову систему.
+Worker, що виконує workflow, підтримує локальні activity; вмикати нічого не
+потрібно. Локальна activity виконується лише в кореневій області та поза
+`ctx.all()` й іншими комбінаторами, а її посилання не може задавати
+`taskQueue`, `scheduleToStartTimeout` або політику скасування `abandon`. Див.
+[Локальні activity](../polyglot/typescript.md#local-activities) у посібнику з
+TypeScript SDK.
 
-Використовуйте [`sideEffect(...)`](/docs/features/side-effects) лише для
-безпечних щодо replay знімків, яким не потрібна семантика повторних спроб,
-тайм-аутів, heartbeat або скасування activity.
+</TabItem>
+</Tabs>
+
+## Повторні спроби, тайм-аути та heartbeat-и {#retries-timeouts-and-heartbeats}
+
+Worker виконує кожну спробу, поки утримує workflow task, і поновлює оренду
+task, поки триває спроба. Тайм-аути означають те саме, що й для activity в
+черзі:
+
+| Тайм-аут | Обмежує |
+| --- | --- |
+| `start_to_close_timeout` | Одну спробу. Якщо тайм-аут не задано, усі п'ять SDK дають спробі одну годину. |
+| `schedule_to_close_timeout` | Усі спроби разом із затримками між ними. |
+| `heartbeat_timeout` | Проміжок між двома heartbeat-ами під час спроби. |
+
+Політика повторних спроб дозволяє щонайбільше 100 спроб. Без неї activity
+виконується один раз. Невдача, що вичерпала спроби, надходить до коду workflow
+як звичайна невдача activity відповідного SDK, так само як для activity в
+черзі; див. [Помилки й відновлення](../failures-and-recovery.md#handling-exceptions).
+
+На вбудованому шляху worker вичікує затримку кожної повторної спроби, поки
+утримує workflow task, тож увесь розклад повторних спроб має вміститися в
+один workflow task. Робіть локальні activity короткими, а їхні розклади
+повторних спроб невеликими й використовуйте activity в черзі для довгих
+розкладів.
+
+## Втрата worker і replay {#worker-loss-and-replay}
+
+Replay читає записану завершальну подію й повертає її результат або невдачу.
+Він ніколи не виконує завершену локальну activity повторно.
+
+Результат стає durable лише тоді, коли Server фіксує завершення. Якщо worker
+буде втрачено раніше або він втратить оренду task під час виконання спроби,
+він нічого не повідомить. Оренда workflow task закінчується, інший worker
+забирає task, виконує replay історії й знову виконує локальну activity з
+першої спроби. Робіть локальні activity безпечними для повторення, наприклад
+передаючи ключ ідемпотентності системі, яку вони викликають.
+
+На підготовленому шляху спроба, яку втрачений worker залишив виконуватися,
+записується як перервана, щойно закінчується її оренда, і повторюється, якщо
+спроби ще залишилися.
+
+## Вибір між локальною activity та activity в черзі {#choose-local-or-queued}
+
+| Потреба | Використовуйте |
+| --- | --- |
+| Швидкий ідемпотентний крок, який worker workflow може виконати сам | Локальну activity |
+| Повільне введення-виведення, робота з інтенсивним навантаженням на CPU або довгий розклад повторних спроб | [Activity](../defining-workflows/activities.md) в черзі |
+| Власний парк worker-ів, task queue або обмеження частоти | Activity в черзі з [допуском task queue](../polyglot/task-queue-admission.md) |
+| Кілька кроків activity на одному worker, що утримує локальний ресурс | [Сесію worker](./worker-sessions.md) |
+| Записане значення без повторних спроб, тайм-аутів і heartbeat-ів | [Побічний ефект](./side-effects.md) |
+
+## Підтримка в SDK {#support-by-sdk}
+
+| SDK | Локальні activity |
+| --- | --- |
+| Go | 1.10.0 і новіші, з `worker.Config.LocalActivities`. В областях скасування й паралельних групах починаючи з 1.13.0. |
+| PHP | Кожен worker. Підготовлений шлях — з `enablePreparedLocalActivities`. |
+| Python | Кожен worker, що виконує workflow. |
+| Rust | 3.1.0 і новіші, з `Worker::local_activities(true)`. |
+| TypeScript | Кожен worker, що виконує workflow, у кореневій області та поза комбінаторами. |
+
+Див. [Переносну прив'язку worker](../polyglot/portable-worker-affinity.md), щоб
+дізнатися, як worker-и оголошують цю можливість, і
+[Модель виконання activity](./activity-execution-model.md), щоб порівняти
+локальні activity з activity в черзі, сесіями worker і sticky execution.

@@ -1,542 +1,643 @@
 ---
 sidebar_position: 11
 title: Falhas e recuperação
-description: Diagnostique falhas de atividades, exceções permanentes, timeouts de execução, limpeza de cancelamento e ações de recuperação.
+description: Como o Durable Workflow Server registra falhas de atividades, retentativas, timeouts e falhas de tarefas de workflow, como cada SDK as informa ao código de workflow e como recuperar com reparo e redrive.
 tags:
   - failures
   - recovery
   - operations
 keywords:
   - falhas de workflow
-  - exceção permanente
+  - exceção sem retentativa
   - recuperação de workflow
+  - redrive
+  - reparo
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Falhas e recuperação {#failures-and-recovery}
 
-:::caution Biblioteca integrada ao Laravel
+Antes de fazer a triagem de uma falha, tenha em mente o contrato de execução:
 
-Algumas seções desta página tratam da biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+- as tarefas de workflow se recuperam fazendo o replay do histórico
+  confirmado;
+- a execução de atividades é at-least-once e pode ser observada mais de uma
+  vez;
+- a expiração de lease e a reentrega são caminhos normais de recuperação, e
+  não prova de que o worker anterior nunca executou o efeito colateral.
 
-:::
+[Garantias de execução e idempotência](./constraints/execution-guarantees.md)
+traz a semântica precisa por trás das retentativas, da reentrega e dos
+resultados duráveis.
 
-Antes de investigar uma falha, lembre-se do contrato central de execução:
+## O que o Server registra {#what-the-server-records}
 
-- tarefas de workflow se recuperam por replay do histórico confirmado
-- atividades executam pelo menos uma vez e podem ser observadas mais de uma vez
-- expiração de leases e reentrega são caminhos normais de recuperação, sem
-  provar que o worker anterior deixou de realizar o efeito externo
+O Server distingue as falhas pelo lugar onde acontecem, e cada tipo tem um
+efeito diferente sobre a execução:
 
-Leia [Garantias de execução e idempotência](./constraints/execution-guarantees.md)
-para entender as regras exatas de novas tentativas, reentrega e resultados
-duráveis.
+| Falha | O que o Server registra | Efeito sobre a execução |
+| --- | --- | --- |
+| Uma tentativa de atividade falha e sua política de retentativa permite outra | `ActivityRetryScheduled` e uma nova tentativa após o backoff | Nenhum. O workflow continua esperando a mesma atividade. |
+| A última tentativa permitida falha, ou uma falha não admite retentativa | `ActivityFailed` com o tipo da falha, a mensagem, a flag `non_retryable` e a `failure_category` | O código de workflow recebe a falha e pode tratá-la. |
+| Uma atividade atinge o timeout | `ActivityTimedOut` com seu `timeout_kind` | O mesmo que uma falha, após as retentativas. |
+| O código de workflow lança ou devolve um erro que não trata | `WorkflowFailed` | A execução é fechada como `failed`. |
+| Um worker não consegue executar a tarefa de workflow, por exemplo porque o código não corresponde mais ao histórico | Uma tarefa de workflow com falha, muitas vezes marcada como `replay_blocked` | A execução continua aberta. Um deploy corrigido a retoma. |
+| O prazo da execução completa ou de cada execução passa | `WorkflowTimedOut` com `timeout_kind` `execution_timeout` ou `run_timeout` | A execução é fechada como `failed` com `closed_reason: timed_out`. |
+| Um limite estrutural interrompe a execução | `WorkflowFailed` com uma falha de limite estrutural | A execução é fechada como `failed`. |
+
+Uma execução com falha nunca é reaberta, e o Server nunca faz por conta
+própria a retentativa de um workflow inteiro. Para continuar o trabalho, faça
+o [redrive](#redrive) da execução com falha ou inicie uma nova.
 
 ## Tratamento de exceções {#handling-exceptions}
 
-`Workflow\V2\Activity` usa `$tries = 1` por padrão: uma tentativa, sem repetição automática após uma exceção. A primeira falha da atividade é devolvida ao workflow. O código pode capturá-la, como no exemplo; se não tratar a exceção, a execução falha e se torna terminal.
+Uma falha de atividade só chega ao código de workflow depois que sua política
+de retentativa se esgota, ou imediatamente quando a falha não admite
+retentativa. Cada exemplo captura a falha de uma atividade `orders.charge` e
+toma um caminho de acordo com seu tipo portátil.
 
-Novas tentativas precisam ser configuradas explicitamente. Defina `$tries` acima de `1` para permitir mais tentativas, ou como `0` para tentativas ilimitadas, e escolha uma política de `backoff()`. Uma falha que permite repetição só é entregue ao código do workflow quando o orçamento configurado de tentativas ou de tempo se esgota. Uma falha não repetível ignora as tentativas restantes.
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-```php
-use Exception;
-use Workflow\V2\Activity;
+```go
+package orders
 
-class MyActivity extends Activity
-{
-    public int $tries = 1;
+import (
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
 
-    public function handle(): void
-    {
-        throw new Exception();
-    }
+var Charge = dw.Activity[string, string]("orders.charge")
+
+func chargeOrder(ctx workflow.Context, orderID string) (string, error) {
+	receipt, err := workflow.CallActivity(ctx, Charge, orderID)
+	if dw.IsApplicationErrorType(err, "payments.card_declined") {
+		return "declined", nil
+	}
+	return receipt, err
 }
 ```
 
-```php
-use Exception;
-use function Workflow\V2\activity;
-use Workflow\V2\Workflow;
+Uma falha de atividade é um `*dw.ActivityError`. Sua `Cause` é o
+`*dw.ApplicationError` que a atividade devolveu, com seu `Type`, sua
+`Message`, a flag `NonRetryable` e seus `Details`; `TimeoutKind` é definido
+para um timeout e `Causes` contém uma cadeia de causas. Uma falha de workflow
+filho é um `*dw.ChildWorkflowError`. Consulte
+[Erros](./polyglot/go.md#errors) no guia do SDK de Go.
 
-class MyWorkflow extends Workflow
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Exception\ActivityFailed;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class ChargeOrderWorkflow
 {
-    public function handle(): void
+    #[Workflow('orders.charge-order')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
         try {
-            $result = activity(MyActivity::class);
-        } catch (Exception) {
-            // handle the exception here
+            return $context->activity('orders.charge', [$orderId]);
+        } catch (ActivityFailed $failure) {
+            if ($failure->failureType === 'payments.card_declined') {
+                return 'declined';
+            }
+
+            throw $failure;
         }
     }
 }
 ```
 
-## Exceções que não permitem novas tentativas {#non-retryable-exceptions}
+Uma falha de atividade é um `ActivityFailed` com `activityType`,
+`failureType`, `nonRetryable` e `causes()`; um timeout é um
+`ActivityTimedOut` com seu `ActivityTimeoutKind`. Uma falha de workflow filho
+é um `ChildWorkflowFailed`. As chamadas do cliente lançam `WorkflowFailed`,
+`WorkflowCancelled`, `WorkflowTerminated` ou `WorkflowTimedOut` para uma
+execução fechada, e `ServerException` ou `TransportException` para uma
+requisição recusada ou que falhou.
 
-Algumas exceções representam falhas permanentes que não devem provocar uma
-nova tentativa. Quando uma atividade lança uma dessas exceções, o mecanismo
-marca a atividade como falha imediatamente e interrompe as tentativas.
+</TabItem>
+<TabItem value="python" label="Python">
 
-```php
-use Workflow\V2\Activity;
-use Workflow\Exceptions\NonRetryableException;
+```python
+from durable_workflow import ActivityFailed, workflow
 
-class MyNonRetryableActivity extends Activity
-{
-    public function handle(): void
-    {
-        throw new NonRetryableException('This is a non-retryable error');
-    }
+
+@workflow.defn(name="orders.charge-order")
+class ChargeOrder:
+    def run(self, ctx, order_id):
+        try:
+            return (yield ctx.schedule_activity("orders.charge", [order_id]))
+        except ActivityFailed as failure:
+            if failure.exception_type == "payments.card_declined":
+                return "declined"
+            raise
+```
+
+Uma falha de atividade é um `ActivityFailed` com `activity_type`,
+`exception_type`, `non_retryable`, `failure_category` e `causes`.
+`ActivityCancelled` e `WorkflowCancelled` derivam de `BaseException`, então um
+`except Exception` amplo não engole um cancelamento. As chamadas do cliente
+lançam `WorkflowFailed` para uma execução com falha. Consulte
+[Tratamento de erros](./polyglot/python.md#error-handling) no guia do SDK de
+Python.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{Error, Worker, json};
+
+pub fn configure(mut worker: Worker) -> Worker {
+    worker.register_workflow("orders.charge-order", |ctx, input| async move {
+        match ctx.activity("orders.charge", input).await {
+            Err(Error::ActivityFailed(failure))
+                if failure.exception_type.as_deref() == Some("payments.card_declined") =>
+            {
+                Ok(json!("declined"))
+            }
+            result => result,
+        }
+    });
+    worker
 }
 ```
 
-Para workers de Go, PHP, Python, Rust ou TypeScript no modo de serviço, consulte [Classificar uma falha em diferentes SDKs](./polyglot/activity-options.md#portable-activity-failures).
+Uma falha de atividade é `Error::ActivityFailed` com um `ActivityFailure`
+que carrega `exception_type`, `non_retryable`, `timeout_kind`,
+`failure_category` e `causes()`. Os resultados de fechamento de um workflow
+são `Error::WorkflowFailed`, `Error::WorkflowCancelled`,
+`Error::WorkflowTerminated` e `Error::WorkflowTimedOut`. Consulte
+[Causas de falha de atividade](./polyglot/rust.md#activity-failure-causes) no
+guia do SDK de Rust.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="charge-order.ts"
+import { ActivityFailure, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const charge = defineActivity<[orderId: string], string>('orders.charge', { startToCloseTimeout: 30 });
+
+export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, orderId: string) => {
+  try {
+    return await ctx.activity(charge, orderId);
+  } catch (error) {
+    if (error instanceof ActivityFailure && error.failureType === 'payments.card_declined') {
+      return 'declined';
+    }
+    throw error;
+  }
+});
+```
+
+Uma falha de atividade é um `ActivityFailure` com `activityType`,
+`failureType`, `nonRetryable`, `details` e `timeoutKind`. Uma falha de
+workflow filho é um `ChildWorkflowFailure`, e um escopo cancelado lança
+`CancelledError`. Consulte [Erros](./polyglot/typescript.md#errors) no guia
+do SDK de TypeScript.
+
+</TabItem>
+</Tabs>
+
+Uma atividade informa uma falha como sem retentativa lançando a falha de
+aplicação do seu SDK com a flag de não retentativa definida, ou um workflow
+pode listar o tipo da falha nos `non_retryable_error_types` da atividade.
+Consulte [Classifique uma falha entre SDKs](./polyglot/activity-options.md#portable-activity-failures)
+para o lado da atividade em cada SDK.
+
+## Retentativas de atividades {#activity-retries}
+
+O Server mantém a política de retentativa de cada atividade, registrada como
+snapshot quando a atividade é agendada: `max_attempts`, os `backoff_seconds`
+entre as tentativas e os `non_retryable_error_types`, junto com os timeouts
+da atividade. Um deploy posterior não altera a política de uma atividade que
+já está agendada. Os atrasos duráveis de retentativa têm resolução de
+segundos inteiros, e uma retentativa se torna elegível depois do seu atraso,
+então a latência da fila e a carga dos workers podem iniciá-la mais tarde.
+Consulte [Opções de atividade](./polyglot/activity-options.md) para os
+padrões e os nomes das opções em cada SDK.
+
+Para um orçamento de tentativas compartilhado entre workflows e filas,
+combine os limites de retentativa com a
+[admissão do Server e um disjuntor na aplicação](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets).
+
+### Identidade de execução da atividade e idempotência {#activity-execution-identity}
+
+A retentativa não é o único motivo pelo qual a mesma atividade lógica pode
+rodar mais de uma vez. A expiração de lease, a perda de um worker, relatórios
+de conclusão atrasados e a reentrega podem, cada um, produzir outra
+tentativa, ou um relatório atrasado de uma tentativa que o Server já
+substituiu.
+
+- `activity_execution_id` identifica a atividade lógica ao longo das
+  retentativas e da reentrega. Use-o como chave de idempotência padrão para
+  efeitos externos.
+- `activity_attempt_id` identifica uma tentativa. Use-o apenas quando um
+  sistema downstream precisar distinguir as tentativas.
+- O Server recusa uma conclusão ou uma falha de uma tentativa substituída.
+  Essa recusa não significa que o efeito externo da tentativa não aconteceu.
+
+Ao investigar uma conclusão atrasada, confie no histórico do Server para
+saber qual tentativa venceu, e verifique o sistema externo pela sua chave de
+idempotência antes de repetir qualquer coisa manualmente.
+
+## Timeouts de workflow {#workflow-timeout-enforcement}
+
+Uma execução iniciada com um timeout de execução completa ou um timeout de
+cada execução registra um prazo. O prazo da execução completa cobre o
+workflow inteiro, ao longo de continue-as-new; o prazo de cada execução
+recomeça a cada execução. Quando um prazo passa, o Server fecha a execução
+em uma única transação: cancela as atividades e os temporizadores abertos
+com `ActivityCancelled` e `TimerCancelled`, registra uma falha de timeout e
+um evento `WorkflowTimedOut`, define a execução como `failed` com
+`closed_reason: timed_out` e notifica um pai que esteja esperando. Uma
+execução que espera uma atividade ou um temporizador quando seu prazo passa
+é fechada pela passagem de manutenção do Server. Consulte
+[Timeouts](./features/timeouts.md).
 
 ## Processo de recuperação {#recovery-process}
 
-Primeiro, consulte o estado durável da execução selecionada e a política de novas tentativas da atividade. Com a tentativa única padrão, uma falha de atividade não tratada já tornou a execução terminal. Implantar uma correção ou chamar `repair()` não reabre essa execução com falha.
+Primeiro, inspecione o status durável da execução e a política de retentativa
+da atividade que está falhando. Uma falha de atividade que esgotou suas
+tentativas já chegou ao código de workflow e, se o código de workflow não a
+tratou, a execução está fechada. Fazer o deploy de uma correção não a
+reabre.
 
-Corrigir o código enquanto a execução original aguarda só é possível se a atividade ainda tiver uma tentativa válida disponível. Configure `$tries` acima de `1`, ou como `0` para tentativas ilimitadas, com `backoff()` antes de agendar a atividade. Opcionalmente, defina `ActivityOptions::$scheduleToCloseTimeout` para limitar a duração total da atividade entre todas as tentativas; os prazos do workflow continuam valendo. A política é armazenada ao agendar a atividade; uma implantação posterior não amplia seus orçamentos de tentativas ou de tempo.
+Você só pode corrigir o código enquanto uma execução espera se a atividade
+dela ainda tiver uma tentativa e tempo restantes. Para uma execução que ainda
+espera uma atividade que admite retentativa:
 
-Para uma execução que ainda aguarda uma atividade que permite novas tentativas:
+1. Encontre a atividade que está falhando e seu erro no histórico da execução
+   e nos logs do worker.
+2. Corrija a causa e faça o deploy dos workers corrigidos.
+3. Deixe a próxima retentativa elegível rodar em um worker corrigido. O
+   reparo recupera o transporte de tarefas perdido; ele não acrescenta
+   tentativas.
+4. Verifique o resultado durável no Waterline, na exportação de histórico ou
+   na API do Server, e não na linha de log de um único worker.
 
-1. Consulte seus logs e identifique os erros ou exceções.
-2. Encontre a causa e corrija o código.
-3. Implante a correção onde os workers da fila são executados.
-4. Reinicie ou substitua gradualmente os workers relevantes para que carreguem o novo código e adquiram trabalho com segurança.
-5. Deixe um worker saudável executar a próxima tentativa válida. Reparo ou reentrega pode recuperar o transporte de tarefas perdido; não concede outra tentativa de negócio depois que a atividade ou a execução se encerra.
-6. Verifique o resultado durável no Waterline, na exportação do histórico ou na API do Server. Uma linha de log de um worker não é a fonte de verdade.
-7. Se a atividade continuar falhando, confira os orçamentos restantes de tentativas e de tempo antes de repetir o processo.
+Para uma execução fechada com falha, guarde seu histórico e reconcilie seus
+efeitos externos antes de decidir o que fazer. Use o [redrive](#redrive)
+quando uma falha de atividade não capturada ou um limite estrutural encerrou
+a execução e a definição do workflow não mudou; caso contrário, inicie um
+novo workflow.
 
-Uma execução com uma tentativa válida disponível permanece aguardando e pode continuar quando o código corrigido tiver sucesso, desde que seus orçamentos originais não tenham expirado. Isso não garante corrigir todo workflow no mesmo lugar: uma falha final de atividade não tratada, uma falha do código do workflow, um limite estrutural ou um prazo do workflow podem tornar a execução terminal.
+## Reparo {#repair}
 
-Para uma execução terminal com falha, preserve o histórico e reconcilie os efeitos externos antes de decidir se a aplicação deve iniciar outro workflow. Use idempotência na aplicação para operações de negócio repetidas. Se uma falha de atividade não capturada, uma falha no código do workflow ou um limite estrutural encerrou a execução, verifique depois de implantar a correção se você pode fazer um [redrive](#redrive). O redrive continua em uma nova execução que reutiliza os passos concluídos. Uma falha no código do workflow exige código corrigido e o Workflow 2.19.0 ou posterior. Veja [Redrive com o código do workflow corrigido](#redrive-corrected-definition). Não há repetição automática do workflow inteiro nem reabertura de execução terminal; consulte [Novas tentativas no nível do workflow](#workflow-level-retry).
+O reparo recupera uma execução cujo transporte de tarefas foi perdido ou cuja
+tarefa de workflow está bloqueada, sem alterar seu histórico. Envie
+`POST /api/workflows/{workflowId}/repair` para a execução atual, ou
+`POST /api/workflows/{workflowId}/runs/{runId}/repair` para uma execução
+selecionada, com um `request_id` opcional. Para uma execução aberta, o
+Server:
 
-## Redrive de uma execução com falha {#redrive}
+- faz a retentativa de uma tarefa de workflow bloqueada no replay, para que um
+  worker corrigido possa reivindicá-la, e responde `repair_dispatched`;
+- despacha a tarefa de novo quando a execução precisa de uma, e responde
+  `repair_dispatched`;
+- registra `repair_not_needed` nos demais casos.
 
-O redrive continua uma execução com falha em uma nova execução da mesma instância de workflow. A nova execução reutiliza os resultados registrados dos passos concluídos antes da falha e executa de novo o restante do workflow. Use-o depois de corrigir a causa da falha, para que o trabalho já concluído, como um pagamento ou um e-mail, não seja repetido.
+O reparo de uma execução fechada é registrado como rejeitado com
+`run_not_active`, e a rota de execução selecionada recusa uma execução que
+não é a atual com `409 historical_run_command_rejected`.
 
-A execução com falha continua fechada e inalterada. A nova execução, chamada de sucessora, recebe o próximo número de execução e passa a ser a execução atual da instância. O `continued_from_run_id` dela indica a execução com falha. O evento `WorkflowStarted` dela registra `recovery_kind: redrive` e `resume_step_sequence`, o passo em que a execução é retomada.
-
-Esta seção descreve o redrive no Workflow 2.20.1 e versões posteriores. Versões anteriores do Workflow, e o redrive no Server nativo, aceitam menos execuções. Veja [Versões anteriores e o Server nativo](#redrive-earlier-releases).
-
-A sucessora reproduz o código do workflow desde o início:
-
-- Cada chamada de atividade concluída na execução com falha retorna o resultado registrado. A atividade não é executada de novo.
-- Um efeito colateral ou marcador de versão antes do passo com falha é reutilizado na ordem dos passos. O efeito colateral não é executado de novo, e uma verificação de versão retorna a versão registrada.
-- Um `timer()` que disparou antes do passo com falha é registrado na sucessora como já disparado. A sucessora não espera por ele de novo.
-- Um memo ou atributo de busca em que o código do workflow fez upsert antes do passo com falha é reutilizado na ordem dos passos, e a sucessora mantém os mesmos valores.
-- Uma espera de sinal (`await('name')`) que recebeu e aplicou o sinal é reutilizada com o valor do sinal. O sinal não é entregue de novo.
-- Um update que foi aceito, aplicado e concluído antes do passo com falha é registrado de novo na mesma posição. O replay executa o handler do update com os argumentos registrados, então o estado do workflow confere. O update não é entregue de novo. Um update rejeitado, e um que a falha fechou antes de ser executado, ficam de fora.
-- No Workflow 2.26 e posteriores, uma chamada de workflow filho concluída antes do passo com falha retorna o resultado registrado. O filho não é iniciado de novo. A sucessora registra os eventos `ChildWorkflowScheduled`, `ChildRunStarted` e `ChildRunCompleted` da chamada e mantém a instância filha, a execução filha, o id de vínculo e o id de chamada originais, mas não recebe um vínculo de filho próprio.
-- `outbox()->sendReference()` e `inbox()->receive()` no código de workflow reutilizado retornam a mensagem que a execução com falha enviou ou consumiu. Eles não a enviam nem a consomem de novo. Um receive em replay cuja chamada original não encontrou nada lê o stream de novo.
-- No Workflow 2.20.2 e posteriores, mensagens de entrada do stream ainda pendentes na execução com falha passam para a sucessora. O Workflow 2.20.1 e anteriores as deixavam na execução com falha, então a sucessora nunca as recebia ([workflow#1013](https://github.com/durable-workflow/workflow/issues/1013)).
-- Se uma falha de atividade encerrou a execução, a chamada de atividade que falhou é agendada como uma nova execução de atividade, com a política de novas tentativas do código do workflow. As tentativas recomeçam.
-- Se a execução falhou no código do workflow ou em um limite estrutural, a sucessora é retomada no passo que o código do workflow nunca alcançou.
-- Tudo o que vem depois do passo com falha é executado como em uma nova execução.
-- Memos e atributos de busca definidos no início da execução passam para a sucessora, como no continue-as-new.
-- A sucessora mantém o prazo de execução da execução com falha. O timeout de execução dela recomeça no redrive.
-- Cada passo reutilizado carrega `reused_from_run_id` e `reused_recorded_at`. Em um evento reutilizado de update ou de sinal, os dois sempre vêm em par.
-- Um sucessor que reutilizou passos pode passar por um novo redrive. Um payload de sinal ou de update reutilizado mantém em `workflow_run_id` a execução que o registrou primeiro, `reused_from_run_id` indica a execução de onde veio o redrive, e cada passo reutilizado mantém o horário em que foi executado pela primeira vez, então uma cadeia de redrives reutiliza cada passo uma única vez.
-- No modo embedded, `Workflow::now()` na sucessora começa no horário de início da execução com falha. A reprodução usa `reused_recorded_at`, então `Workflow::now()` depois de um passo reutilizado corresponde ao horário da execução com falha. Depois de uma chamada de workflow filho reutilizada, esse é o horário em que o filho terminou pela primeira vez. Um passo reutilizado por um segundo redrive mantém o horário em que foi executado pela primeira vez.
-
-### Solicitar um redrive {#request-a-redrive}
-
-No modo embedded, resolva o contrato `Workflow\V2\Contracts\WorkflowControlPlane` a partir do contêiner do Laravel e chame `redrive()` com o id da instância de workflow e o id da execução com falha:
-
-```php
-use Workflow\V2\Contracts\WorkflowControlPlane;
-
-$result = app(WorkflowControlPlane::class)->redrive($instanceId, $failedRunId, [
-    'request_id' => 'incident-42',
-]);
-
-if ($result['accepted']) {
-    $successorRunId = $result['workflow_run_id'];
-} else {
-    $reason = $result['reason'];
-}
-```
-
-No modo de serviço, envie `POST /api/workflows/{workflowId}/runs/{runId}/redrive` com um `request_id` opcional no corpo. Os clientes encapsulam a mesma rota:
+A passagem de manutenção do Server também executa o reparo a cada minuto:
+ela despacha de novo as tarefas atrasadas, devolve os leases expirados, cria
+uma tarefa de workflow ausente, fecha as execuções cujo prazo passou e impõe
+os prazos das atividades. `GET /api/system/repair` mostra a política e os
+candidatos atuais, e `POST /api/system/repair/pass` executa uma passagem
+imediatamente.
 
 | Superfície | Chamada |
 | --- | --- |
-| CLI | `dw workflow:redrive <workflow-id> <run-id> --request-id <id>` |
-| PHP SDK | `Client::redriveWorkflow($workflowId, $failedRunId, $requestId)` |
-| Python SDK | `await client.redrive_workflow(workflow_id, failed_run_id, request_id=...)` ou `await handle.redrive()` |
-| Rust SDK | `client.redrive_workflow_run(workflow_id, failed_run_id, request_id)` ou `handle.redrive(request_id)` |
+| CLI | `dw workflow:repair <workflow-id>` |
+| SDK de PHP | `Client::repairWorkflow($workflowId, $runId)` |
+| SDK de Python | `await client.repair_workflow(workflow_id)`, para a execução atual |
 
-Um redrive aceito retorna o id de execução da sucessora e `resume_step_sequence`. Um redrive recusado retorna um `reason` e não altera nada. Fazer redrive de uma execução que já passou por redrive retorna a sucessora existente em vez de criar outra. Passe um `request_id` para que repetir a solicitação seja seguro. Um `request_id` já usado em outro redrive da mesma instância é recusado com `request_id_already_used`.
+Os SDKs de Go, Rust e TypeScript não têm chamada de reparo; use a CLI ou a
+rota HTTP.
 
-Os workers de serviço informam uma impressão digital da definição do workflow. O redrive a compara com a impressão digital registrada no início da execução. No SDK Rust, chame `Worker::set_workflow_definition_sources()` para cada workflow em que você quer poder fazer redrive. Um workflow registrado sem identidade de código-fonte continua executando, mas o redrive o recusa.
+## Recusa de entrada no serviço e recuperação {#service-entry-recovery}
 
-### Redrive com o código do workflow corrigido {#redrive-corrected-definition}
+Quando um worker não consegue decodificar a entrada registrada de uma
+execução nos parâmetros do workflow, ele informa
+`workflow_entry_arguments_mismatch` antes que qualquer código de workflow
+rode. O Server mantém a tarefa de workflow com falha como `replay_blocked`,
+com `replay_blocked_reason: worker_reported_replay_failure`, e não cria outra
+tentativa. A execução continua aberta, com sua entrada, seu histórico e seus
+prazos inalterados. Um erro lançado por um código de workflow que chegou a
+começar é diferente: ele pode fazer a execução falhar.
 
-Quando uma execução falhou porque o código do workflow lançou uma exceção, o mesmo código lançaria a exceção de novo no mesmo passo, então o redrive a recusa com `workflow_code_failure_requires_corrected_definition`. Implante a correção e depois solicite o redrive com `allow_definition_change`:
+Para recuperar:
 
-```php
-$result = app(WorkflowControlPlane::class)->redrive($instanceId, $failedRunId, [
-    'request_id' => 'incident-42',
-    'allow_definition_change' => true,
-]);
+1. Leia a execução com `GET /api/workflows/{workflowId}/runs/{runId}/debug`.
+   Confirme que `latest_workflow_task_failure.reason` é
+   `workflow_entry_arguments_mismatch` e que a execução ainda está aberta.
+2. Faça o deploy de um código que aceite os argumentos registrados. Mantenha
+   os IDs do workflow e da execução, o namespace, a fila, a compatibilidade
+   de build, o histórico e os prazos. Nunca edite a entrada armazenada.
+3. Confirme que um worker elegível executa o código corrigido; consulte
+   [roteamento por definição](./polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution).
+4. Faça o [reparo](#repair) da execução selecionada.
+5. Verifique se a execução é retomada com sua entrada registrada e registra
+   seu resultado uma única vez. Se o novo código ainda recusar a entrada, leia
+   a nova recusa em vez de reparar de novo.
+
+Consulte [Versionamento](./features/versioning.md#service-sdk-entry-safeguard)
+para as verificações de entrada de cada SDK.
+
+## Redrive de uma execução com falha {#redrive}
+
+O redrive continua uma execução com falha em uma nova execução da mesma
+instância de workflow. A nova execução reutiliza os resultados registrados
+das etapas concluídas antes da falha e executa de novo o restante do
+workflow. Use-o depois de corrigir a causa, para que o trabalho já concluído,
+como um pagamento ou um e-mail, não seja repetido.
+
+A execução com falha continua fechada e inalterada. A nova execução, chamada
+de sucessora, recebe o próximo número de execução e passa a ser a execução
+atual da instância. Seu `continued_from_run_id` nomeia a execução com falha,
+e seu evento `WorkflowStarted` registra `recovery_kind: redrive` e
+`resume_step_sequence`, a etapa em que a execução é retomada.
+
+A sucessora faz o replay do código de workflow desde o início:
+
+- Uma atividade concluída na execução com falha, inclusive uma que foi
+  concluída após retentativas, devolve seu resultado registrado sem rodar de
+  novo.
+- Um efeito colateral ou marcador de versão anterior à etapa com falha
+  devolve seu valor registrado.
+- Um temporizador simples que disparou antes da etapa com falha é registrado
+  como disparado, e não é esperado de novo.
+- Se uma falha de atividade encerrou a execução, essa atividade é agendada de
+  novo como uma nova execução de atividade, com tentativas novas sob a
+  política de retentativa do workflow.
+- Se um limite estrutural encerrou a execução, a sucessora é retomada na
+  etapa que o código de workflow nunca alcançou.
+- Os memos e os atributos de busca definidos quando a execução começou passam
+  para a sucessora, como acontece com continue-as-new.
+- A sucessora mantém o prazo da execução completa da execução com falha. Seu
+  timeout de cada execução recomeça.
+- Cada etapa reutilizada carrega `reused_from_run_id` e `reused_recorded_at`,
+  então uma sucessora pode passar por um novo redrive e cada etapa é
+  reutilizada uma única vez.
+
+### Solicitar um redrive {#request-a-redrive}
+
+Envie `POST /api/workflows/{workflowId}/runs/{runId}/redrive` com um
+`request_id` opcional de no máximo 191 caracteres. Um redrive aceito devolve
+o ID da execução sucessora e o `resume_step_sequence`. Um redrive recusado
+devolve um `reason` e não altera nada. Fazer o redrive de uma execução que já
+passou por redrive devolve a sucessora existente. Um `request_id` que um
+redrive anterior da mesma instância usou é recusado com
+`request_id_already_used`. A forma na CLI é
+`dw workflow:redrive <workflow-id> <run-id> --request-id <id>`.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	"context"
+
+	"go.durable-workflow.com/sdk/client"
+)
+
+func redrive(ctx context.Context, sdk *client.Client, workflowID, failedRunID string) (string, error) {
+	failed, err := client.SelectRun[string](sdk, workflowID, failedRunID)
+	if err != nil {
+		return "", err
+	}
+	successor, _, err := failed.Redrive(ctx, client.RedriveOptions{RequestID: "incident-42"})
+	if err != nil {
+		return "", err
+	}
+	return successor.RunID, nil
+}
 ```
 
-Antes de gravar qualquer coisa, o redrive reproduz em memória os passos concluídos com o novo código. O novo código precisa executar os mesmos passos, na mesma ordem, e chegar ao passo em que o código antigo falhou. Se não conseguir, o redrive recusa a execução com `definition_incompatible_with_prefix`, e `definition_mismatch` indica o primeiro passo que difere (`sequence`) e um `kind` como `step_shape` ou `version_range`. Se o histórico concluído for maior que o orçamento de histórico, o redrive recusa a execução com `definition_check_over_budget`.
+O Server compara as definições por revisão, então a execução precisa ter
+começado a partir de um workflow registrado com
+`worker.WorkflowRegistrationOptions.Revision`, e os workers da sua fila
+precisam continuar registrando essa revisão. Consulte
+[Redrive](./polyglot/go.md#redrive) no guia do SDK de Go.
 
-Uma alteração aceita executa o código corrigido e registra a impressão digital da definição substituída como `definition_changed_from` no `WorkflowStarted` da sucessora. Um redrive posterior com a mesma definição não registra esse campo.
+</TabItem>
+<TabItem value="php" label="PHP">
 
-`allow_definition_change` se aplica a execuções no modo embedded. Para uma execução iniciada por um worker de serviço, o redrive recusa a alteração de definição com `definition_change_requires_replay_check`. Sem `allow_definition_change`, uma definição alterada é recusada com `workflow_definition_unavailable_or_changed`.
+```php
+<?php
+
+use DurableWorkflow\Client;
+
+function redrive(Client $client, string $workflowId, string $failedRunId): string
+{
+    $result = $client->redriveWorkflow($workflowId, $failedRunId, 'incident-42');
+
+    return $result['run_id'];
+}
+```
+
+Os workers de PHP informam automaticamente uma impressão digital de definição
+para cada workflow.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+async def redrive(client, workflow_id, failed_run_id):
+    result = await client.redrive_workflow(workflow_id, failed_run_id, request_id="incident-42")
+    return result.run_id
+```
+
+`handle.redrive(request_id=...)` faz o redrive da execução que um handle
+seleciona. Os workers de Python informam automaticamente uma impressão
+digital de definição para cada workflow.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{Client, Result};
+
+pub async fn redrive(client: &Client, workflow_id: &str, failed_run_id: &str) -> Result<String> {
+    let result = client
+        .redrive_workflow_run(workflow_id, failed_run_id, Some("incident-42"))
+        .await?;
+    Ok(result.run_id)
+}
+```
+
+`handle.redrive(request_id)` faz o redrive da execução que um handle
+seleciona. Chame `Worker::set_workflow_definition_sources()` para cada
+workflow do qual você quer fazer redrive; um workflow registrado sem
+identidade de origem continua rodando, mas o Server se recusa a fazer o
+redrive dele.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+O SDK de TypeScript não oferece redrive. Seus workers não informam nenhuma
+impressão digital de definição de workflow, então o Server se recusa a fazer
+o redrive das execuções que eles iniciaram, com
+`workflow_definition_unavailable_or_changed`. Consulte
+[O que o SDK não oferece](./polyglot/typescript.md#not-provided) no guia do
+SDK de TypeScript.
+
+</TabItem>
+</Tabs>
+
+### Redrive com o código de workflow corrigido {#redrive-corrected-definition}
+
+O redrive executa a sucessora com a mesma definição de workflow da execução
+com falha. Quando o código de workflow lançou um erro, o mesmo código
+lançaria de novo na mesma etapa, então o Server recusa o redrive com
+`workflow_code_failure_requires_corrected_definition`. Quando os workers da
+fila da execução informam uma impressão digital de definição diferente da
+registrada no início, ele recusa com
+`workflow_definition_unavailable_or_changed`. O Server não tem nenhuma opção
+para fazer o redrive com um código de workflow alterado.
+
+Corrija o código de atividade, a configuração ou os sistemas downstream e
+então faça o redrive. Para uma correção que precise alterar o código de
+workflow, guarde o histórico da execução com falha, reconcilie seus efeitos e
+inicie um novo workflow com o código corrigido.
 
 ### Quando uma execução com falha aceita redrive {#redrive-eligibility}
 
-O redrive aceita uma execução com falha quando tudo isto é verdadeiro:
+O Server aceita um redrive quando todas estas condições são verdadeiras:
 
-- A execução é a execução atual da instância.
-- A execução falhou porque uma falha de atividade chegou ao código do workflow e não foi capturada, ou porque o código do workflow lançou uma exceção ou um limite estrutural a interrompeu. Uma execução que falhou em um timeout do workflow é recusada.
-- Cada passo antes do passo com falha é uma atividade concluída, um efeito colateral, um marcador de versão, um `timer()` que disparou, um upsert de memo ou de atributo de busca, uma espera de sinal que recebeu e aplicou o sinal, um update que foi aceito, aplicado e concluído com os mesmos argumentos ou, no Workflow 2.26 e posteriores, uma chamada de workflow filho que foi concluída. Um update rejeitado, e um que a falha fechou antes de ser executado, são permitidos e ficam de fora. Payloads de atividades, de efeitos colaterais, de sinais, de updates e de resultados de filhos precisam estar armazenados inline. Um payload no armazenamento externo de payloads é recusado.
-- A definição do workflow corresponde à impressão digital registrada no início da execução, ou você passou `allow_definition_change` e o código corrigido reproduz os passos concluídos. Uma falha no código do workflow com a mesma definição é recusada.
-- O prazo de execução não venceu.
-- A execução não tem workflow pai nem atividades locais, e a entrada dela está armazenada em linha. Antes do Workflow 2.26, ela também não tem workflows filhos. Uma execução que é ela própria filha nunca passa por redrive, porque o pai já registrou o resultado do filho.
-- Cada chamada de workflow filho antes do passo com falha foi concluída por conta própria, fora de um grupo paralelo ou escopo de cancelamento, sem nova tentativa nem continue-as-new.
-- Se um worker de serviço iniciou a execução, os passos antes da falha são apenas atividades, efeitos colaterais, marcadores de versão e timers disparados. Upserts de memo e de atributo de busca, esperas de sinal, updates aplicados e chamadas de workflow filho concluídas são recusados em execuções de serviço.
+- a execução é a execução atual da instância e seu status é `failed`;
+- uma falha de atividade que o código de workflow não capturou, ou um limite
+  estrutural, encerrou a execução. Uma falha do código de workflow ou um
+  timeout de workflow é recusado;
+- toda etapa anterior à etapa com falha é uma atividade concluída, um efeito
+  colateral, um marcador de versão ou um temporizador simples disparado, e os
+  resultados delas estão armazenados inline;
+- a execução não tem workflow pai nem atividades locais, e sua entrada está
+  armazenada inline;
+- o prazo da execução completa não passou;
+- a impressão digital de definição do workflow registrada no início
+  corresponde à que os workers da fila da execução informam.
 
-Uma recusa indica a primeira regra que não foi atendida:
+Uma recusa nomeia a primeira regra que falhou:
 
 | Motivo | Significado |
 | --- | --- |
 | `run_not_failed` | A execução não está no estado `failed`. |
 | `source_run_not_current` | Existe uma execução mais recente da instância. |
-| `unrecorded_failure_boundary` | A falha da execução não tem um passo registrado, como uma falha no código do workflow registrada por uma versão anterior à 2.19.0. |
-| `workflow_code_failure_requires_corrected_definition` | O código do workflow lançou uma exceção e a definição não mudou, então o mesmo código lançaria a exceção de novo. |
-| `unsupported_history` | O histórico antes da falha tem um passo que o redrive não consegue reutilizar, como um timer cancelado. Antes do Workflow 2.26, qualquer workflow filho. |
-| `unsupported_open_child` | Uma chamada de workflow filho antes da falha nunca foi fechada. Workflow 2.26 e posteriores. |
-| `unsupported_child_outcome` | Um workflow filho antes da falha falhou, foi cancelado ou foi terminado. Workflow 2.26 e posteriores. |
-| `unsupported_child_workflow` | Uma chamada de workflow filho está em um grupo paralelo ou escopo de cancelamento, recebeu nova tentativa ou continuou como nova, ou seus eventos não indicam uma única chamada de filho. Workflow 2.26 e posteriores. |
-| `external_child_result_not_supported` | O resultado de um workflow filho concluído está no armazenamento externo de payloads. Workflow 2.26 e posteriores. |
-| `unavailable_child_result` | O resultado de um workflow filho concluído não pode ser decodificado. Workflow 2.26 e posteriores. |
+| `unrecorded_failure_boundary` | A falha da execução não tem etapa registrada. |
+| `workflow_code_failure_requires_corrected_definition` | O código de workflow lançou um erro, então o mesmo código lançaria de novo. |
+| `workflow_definition_unavailable_or_changed` | Nenhuma impressão digital de definição foi registrada, ou os workers agora informam uma diferente. |
+| `service_redrive_history_not_qualified` | As etapas anteriores à falha incluem uma espera de sinal, uma atualização aplicada, uma chamada de workflow filho concluída ou um upsert de memo ou de atributo de busca. Os workers dos SDKs ainda não fazem o replay dessas etapas reutilizadas. |
+| `unsupported_visibility_metadata` | O código de workflow gravou um memo ou atributo de busca em uma etapa que a sucessora não reutilizaria. |
+| `unsupported_source_metadata`, `unsupported_source_link_or_payload` | A execução é filha de outro workflow, ou sua entrada está no armazenamento externo de payloads. |
 | `unsupported_local_activity` | O histórico contém uma atividade local. |
-| `unsupported_timer` | O histórico contém um timeout de condição ou de sinal, um timer de limpeza de cancelamento, ou um timer dentro de um escopo de cancelamento ou de um grupo paralelo. |
-| `incomplete_timer_step` | Um passo de timer não tem os dois eventos, de agendamento e de disparo. |
-| `unsupported_signal_wait` | Uma espera de sinal tem um timeout ou está dentro de um escopo de cancelamento ou de um grupo paralelo. |
-| `unsupported_pending_signal` | A execução recebeu um sinal que nunca aplicou. |
-| `incomplete_signal_step` | Falta o recebimento ou a aplicação de uma espera de sinal, ou a aplicação não tem um valor registrado. |
-| `mismatched_signal_receipt` | Um recebimento de sinal indica outra execução, instância, comando ou espera, um mesmo recebimento é aplicado a duas esperas, ou um evento de sinal reutilizado tem só um de `reused_from_run_id` e `reused_recorded_at`, ou indica outra origem. |
-| `unsupported_pending_update` | A execução aceitou um update que nunca aplicou nem fechou. |
-| `mismatched_update_history` | Os eventos de um update não têm nenhuma das formas aceitas, indicam outra execução, update, comando ou handler, mudam os argumentos entre a aceitação e a aplicação, ou têm incompleto o par `reused_from_run_id` e `reused_recorded_at`. |
-| `incomplete_update_step` | A conclusão de um update aplicado registra uma falha ou não tem resultado. |
-| `invalid_step_sequence` | Um passo reutilizado não tem um número de passo válido. |
-| `duplicate_step_sequence` | Dois passos reutilizados compartilham o mesmo número de passo. |
-| `external_activity_result_not_supported` | Um resultado de atividade concluída está no armazenamento externo de payloads. |
-| `external_side_effect_result_not_supported` | Um resultado de efeito colateral está no armazenamento externo de payloads. |
-| `external_signal_payload_not_supported` | Os argumentos ou o valor aplicado de um sinal estão no armazenamento externo de payloads. Qualquer chave `external_storage` conta, mesmo nula. |
-| `external_update_payload_not_supported` | Os argumentos ou o resultado de um update estão no armazenamento externo de payloads. |
-| `unavailable_update_payload` | Os argumentos ou o resultado inline de um update não podem ser decodificados. |
-| `missing_activity_result`, `unavailable_activity_result` | Um resultado de atividade concluída está ausente ou não pode ser decodificado. |
-| `unsupported_visibility_metadata` | O código do workflow gravou um memo ou atributo de busca em um passo que a sucessora não reutilizaria. |
-| `unsupported_source_metadata` | A execução foi iniciada como filha de outro workflow. |
-| `unsupported_source_link_or_payload` | A execução está vinculada como filha de outro workflow, ou a entrada dela está no armazenamento externo de payloads. |
-| `execution_deadline_elapsed` | O prazo de execução venceu. |
-| `workflow_definition_unavailable_or_changed` | A impressão digital da definição está ausente, ou difere da registrada no início e `allow_definition_change` não foi passado. |
-| `definition_incompatible_with_prefix` | O código corrigido não consegue reproduzir os passos concluídos. `definition_mismatch` indica o primeiro passo que difere. |
-| `definition_check_over_budget` | O histórico concluído é maior que o orçamento de histórico permitido pela verificação de reprodução. |
-| `definition_change_requires_replay_check` | Um worker de serviço iniciou a execução, então o redrive não consegue verificar uma definição alterada. |
-| `service_redrive_history_not_qualified` | Um worker de serviço iniciou a execução, e os passos antes da falha incluem um upsert de memo, um upsert de atributo de busca, uma espera de sinal, um update aplicado ou uma chamada de workflow filho concluída. O redrive recusa esses passos em execuções de serviço até poder verificar, para cada runtime de SDK, se ele consegue reproduzi-los no replay. |
-| `request_id_already_used` | O `request_id` já foi usado em outro redrive da instância. |
-| `already_redriven` | Informado pelos detalhes da execução e por `describe()` para uma execução que já passou por redrive. Uma solicitação de redrive para ela retorna o sucessor existente. |
+| `unsupported_history`, `unsupported_timer` | O histórico anterior à falha tem uma etapa que o redrive não consegue reutilizar, como um temporizador cancelado ou um temporizador em um escopo de cancelamento ou em um grupo paralelo. |
+| `invalid_activity_retry_history` | As tentativas de uma atividade com retentativas não formam uma sequência de retentativas única e consistente. |
+| `external_activity_result_not_supported`, `external_side_effect_result_not_supported` | Um resultado reutilizado está armazenado no armazenamento externo de payloads. |
+| `missing_activity_result`, `unavailable_activity_result` | O resultado de uma atividade concluída está ausente ou não pode ser decodificado. |
+| `execution_deadline_elapsed` | O prazo da execução completa passou. |
+| `redrive_turn_projection_not_qualified` | O Server não consegue reconstruir os turnos de workflow de que a sucessora faz replay. |
+| `request_id_already_used` | O `request_id` foi usado para outro redrive da instância. |
 | `invalid_request_id` | O `request_id` tem mais de 191 caracteres. |
+| `already_redriven` | Informado pelo detalhe da execução para uma execução que já passou por redrive. Uma solicitação de redrive para ela devolve a sucessora existente. |
 | `run_not_found`, `instance_not_found` | A execução ou a instância não existe no namespace. |
 
-Os demais motivos indicam um histórico que não tem o formato esperado: `invalid_history`, `events_after_failure`, `duplicate_start`, `missing_start`, `unexpected_start`, `missing_terminal_history`, `invalid_activity_sequence`, `activity_sequence_gap`, `missing_activity_type`, `activity_type_mismatch`, `duplicate_activity_completion`, `incomplete_activity_prefix` e `invalid_failed_step`. Exporte o histórico da execução e inspecione-o antes de decidir como recuperá-la.
-
-Quando o redrive recusa uma execução, preserve o histórico, reconcilie os efeitos externos e decida se a aplicação deve iniciar um novo workflow.
+Outros motivos informam um histórico sem a forma esperada, como
+`invalid_history`, `events_after_failure`, `missing_start`,
+`activity_sequence_gap` e `invalid_failed_step`. Exporte o histórico da
+execução e inspecione-o antes de decidir como recuperar.
 
 ### Verificar se uma execução aceita redrive {#redrive-check}
 
-No Workflow 2.18.0 e versões posteriores, o detalhe da execução informa `can_redrive` e `redrive_blocked_reason`. O detalhe da execução selecionada do Waterline lê esses campos. `WorkflowControlPlane::describe()` informa os mesmos campos em `actions`. Eles vêm da mesma verificação que `redrive()` aplica, então você vê se uma execução aceita redrive, e por que não, antes de solicitá-lo.
-
-Uma execução que não falhou informa `run_not_failed`. Uma execução que já passou por redrive informa `already_redriven`. Para uma execução no modo de serviço, o relatório só verifica se uma impressão digital foi registrada. `redrive()` continua comparando-a com a impressão digital do worker. O relatório não executa a verificação de reprodução do código corrigido, então uma definição alterada mostra `workflow_definition_unavailable_or_changed` até você solicitar o redrive com `allow_definition_change`.
-
-No Workflow 2.19.0 e versões posteriores, uma sucessora que executa código corrigido informa a impressão digital substituída como `workflow_definition_changed_from` no detalhe da execução e como `run.definition_changed_from` em `describe()`.
-
-No Workflow 2.20.0 e posteriores, os detalhes da execução e `describe()` informam o vínculo de redrive como linhagem tipada. `parents` do sucessor e `continuedWorkflows` da execução com falha o listam com `link_type: redrive` e `history_authority: typed_history`, usando o passo e o horário do `WorkflowStarted` do sucessor. Um vínculo que o histórico não confirma aparece uma vez com `history_authority: mutable_open_fallback` e `diagnostic_only: true`.
-
-### Versões anteriores e o Server nativo {#redrive-earlier-releases}
-
-Versões do Workflow anteriores à 2.26.0 recusam qualquer workflow filho no histórico com `unsupported_history`. Elas ignoram `reused_recorded_at` nos eventos de workflow filho, então uma sucessora da 2.26.0 que reutilizou uma chamada de filho pode ser reproduzida nelas com um horário de workflow diferente, e prazos diferentes, depois da chamada. Elas também recusam um novo redrive dela. Depois que existir uma sucessora assim, mantenha os workers na 2.26.0 ou posterior, ou confirme que nenhum histórico assim pode ser reproduzido, antes de fazer rollback.
-
-O Workflow 2.20.0 não recusa nada que o 2.20.1 aceite. No 2.20.0, `outbox()->sendReference()` no código de workflow reutilizado envia de novo, e um `inbox()->receive()` em replay pode retornar outras mensagens ou nenhuma, ou consumir uma mensagem mais nova ([workflow#1010](https://github.com/durable-workflow/workflow/issues/1010)).
-
-O Workflow 2.19.0 recusa um update aplicado (`unsupported_history`). Ele também recusa o redrive de um sucessor que reutilizou um update (`unsupported_history`) ou uma espera de sinal (`mismatched_signal_receipt`). Os detalhes da execução e `describe()` mostram os vínculos de redrive como fallback de diagnóstico.
-
-O Workflow 2.18.0 reutiliza atividades concluídas, efeitos colaterais, marcadores de versão e timers disparados. Ele recusa um upsert de memo ou de atributo de busca feito pelo código do workflow (`unsupported_history`), uma espera de sinal (`unsupported_history`), uma execução que falhou no código do workflow (`unrecorded_failure_boundary`) e uma definição alterada (`workflow_definition_unavailable_or_changed`).
-
-Versões do Workflow anteriores à 2.18.0 aceitam um conjunto menor de execuções. Cada passo antes da atividade que falhou precisa ser uma atividade concluída. Um efeito colateral, marcador de versão ou timer nesse histórico é recusado com `unsupported_history`, e qualquer memo ou atributo de busca é recusado com `unsupported_visibility_metadata`. O detalhe da execução e `describe()` não informam `can_redrive` nem `redrive_blocked_reason`.
-
-Versões anteriores à 2.19.0 ignoram `reused_recorded_at` em passos reutilizados de sinal, memo e atributo de busca. Depois que um sucessor do Workflow 2.19.0 ou posterior reutilizar esses passos, mantenha workers 2.19.0 ou posteriores, ou confirme que nenhum histórico assim pode ser reproduzido, antes de voltar de versão. No modo embarcado, o Workflow 2.19.0 reproduz, importa e retoma um sucessor do 2.20.0 que reutilizou um update ou uma espera de sinal encadeada do mesmo jeito que o 2.20.0 ([comprovante de qualificação](https://github.com/durable-workflow/workflow/issues/864#issuecomment-6617902412)).
-
-Desde 3.7.0, o redrive do Server nativo leva ao sucessor memos e atributos de busca definidos no início, e `describe()` informa `can_redrive` e `redrive_blocked_reason` em `actions`. Desde 3.8.0 também reutiliza efeitos colaterais e marcadores de versão anteriores ao passo que falhou, registrando payload original, `reused_from_run_id` e `reused_recorded_at`. As versões nativas 3.8.0–3.10.x preservam strings existentes de timestamps reutilizados, mas escrevem novos relógios de fallback em segundos inteiros; isso não comprova igualdade fracionária do relógio de replay. Essas versões recusam upserts de memo/atributo no código do workflow (`service_redrive_history_not_qualified`), resultados externos de efeitos colaterais (`external_side_effect_result_not_supported`) e temporizadores disparados (`unsupported_history`). O Server nativo 3.11.0 aceita um temporizador simples concluído antes da atividade que falhou e escreve relógios de fallback com a precisão completa de milissegundos que o servidor armazena ([redrive nativo de temporizadores disparados](./polyglot/server-api-reference.md#native-redrive-timers)). O trabalho de precisão/referência do Core e a paridade nativa restante continuam em [server#980](https://github.com/durable-workflow/server/issues/980).
-
-## Recusa de entrada e recuperação no modo de serviço {#service-entry-recovery}
-
-**Suporte publicado.** O Server 2.9.9 e os SDKs PHP 2.5.4, Python 2.6.2 e Rust 3.5.6 introduziram as proteções de entrada e o comportamento de roteamento e recuperação descritos abaixo. Essas são as versões mínimas para esses recursos; instale as versões estáveis atuais para receber correções de segurança.
-
-Uma entrada incompatível provoca uma recusa de implantação/replay antes de executar o código de workflow da aplicação, não uma nova tentativa de atividade nem uma falha terminal de negócio. O worker informa `failure_reason = workflow_entry_arguments_mismatch`, e o Server mantém a tarefa de workflow com falha e `replay_blocked = true`, sem criar outra tentativa automaticamente. Seu `replay_blocked_reason` genérico é `worker_reported_replay_failure`. A execução permanece não terminal, com entrada, histórico e prazos registrados intactos. Já uma exceção lançada pelo corpo do workflow após a entrada bem-sucedida ainda pode fazer a execução falhar.
-
-Recupere somente depois de conferir o estado durável real:
-
-1. Inspecione a execução selecionada com `GET /api/workflows/{workflowId}/runs/{runId}/debug`. Confirme que `latest_workflow_task_failure.reason` é `workflow_entry_arguments_mismatch` e que o original continua aberto. Esse procedimento não reabre uma execução terminal.
-2. Implante código que aceite os argumentos posicionais ou a entrada tipada registrados. Preserve os ids originais de workflow e execução, namespace, fila, compatibilidade de build, histórico e prazos. Nunca edite a entrada armazenada nem a substitua por novos valores padrão de DTO.
-3. Confirme no [roteamento de definições](./polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution) que há um worker elegível. Repair não cria um worker nem comprova compatibilidade de replay.
-4. Use `POST /api/workflows/{workflowId}/runs/{runId}/repair` com a credencial normal de operador autorizado e o namespace. A rota da execução selecionada recusa um alvo histórico em vez de reparar silenciosamente uma execução mais recente. PHP também oferece `Client::repairWorkflow($workflowId, $runId)`; `repair_workflow(workflow_id)` do Python aponta para a instância atual, e Rust não tem um método auxiliar de reparo equivalente.
-5. Verifique se o mesmo original continua com a entrada e o prefixo do histórico registrados e confirma o resultado esperado uma única vez. Um prazo original já vencido continua valendo. Se a substituição ainda for incompatível, inspecione a nova recusa em vez de repetir repair continuamente.
-
-Versões antigas do Server podem armazenar o motivo específico do SDK sem classificá-lo como bloqueio de replay; informar a falha, por si só, não garante a ausência de novas tentativas automáticas. Use a combinação qualificada de runtime e SDK. Consulte os limites por linguagem em [Versionamento](./features/versioning.md#service-sdk-entry-safeguard) e as rotas autenticadas de execução selecionada em [Comandos de workflow](./polyglot/server-api-reference.md#workflow-commands).
-
-## Aplicação de timeouts do workflow {#workflow-timeout-enforcement}
-
-Quando `StartOptions::withExecutionTimeout()` ou
-`StartOptions::withRunTimeout()` é configurado, o mecanismo registra um prazo
-na execução do workflow. O prazo de execução lógica abrange o workflow inteiro,
-incluindo execuções criadas por continue-as-new. O prazo de uma execução
-individual recomeça em cada nova execução.
-
-Se o prazo já tiver passado quando o mecanismo iniciar uma tarefa de workflow,
-a execução é encerrada imediatamente:
-
-- Atividades abertas, temporizadores e tarefas pendentes são cancelados, com
-  eventos de histórico tipados como `ActivityCancelled` e `TimerCancelled`.
-- Um registro `WorkflowFailure` é criado com `failure_category = timeout` e
-  `propagation_kind = timeout`.
-- Um evento `WorkflowTimedOut` é registrado com `timeout_kind` igual a
-  `execution_timeout` ou `run_timeout`.
-- O estado da execução passa a `failed`, com `closed_reason = timed_out`.
-- Workflows pais que aguardam o filho são notificados.
-
-O monitor de tarefas em segundo plano também procura execuções não terminais
-com prazos vencidos e sem tarefa de workflow aberta, como uma execução que
-aguarda uma atividade ou temporizador. Ao encontrar uma, cria uma tarefa para
-que o executor detecte e aplique o timeout na próxima passagem.
-
-Waterline mostra `failure_category` na coluna **Category** da tabela de
-exceções e nos detalhes de falhas da linha do tempo. Exportações de histórico
-incluem `failure_category` em `failures[*]`. A v2 final grava essa
-classificação quando registra a falha. Registros importados da v1 que não podem
-ser classificados continuam visíveis como diagnósticos sem classificação.
-
-## Novas tentativas de atividades {#activity-retries}
-
-Para um orçamento compartilhado de tentativas entre workflows e filas, combine os limites de repetição com [admission do Server e breaker da aplicação](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets). Primeiras tentativas e repetições contam; a execução local/integrada tem outros limites.
-
-O padrão de `Workflow\V2\Activity` é `$tries = 1`. Assim, uma falha é
-entregue ao workflow imediatamente, a menos que a atividade configure mais
-tentativas.
-
-```php
-use RuntimeException;
-use Workflow\V2\Activity;
-
-class ChargeCard extends Activity
-{
-    public int $tries = 3;
-
-    public function backoff(): array
-    {
-        return [5, 30];
-    }
-
-    public function handle(): string
-    {
-        throw new RuntimeException('temporary gateway failure');
-    }
-}
-```
-
-No código do workflow, limite o tempo total da atividade, incluindo as esperas na fila e entre tentativas:
-
-```php
-use Workflow\V2\Support\ActivityOptions;
-use function Workflow\V2\activity;
-
-$result = activity(ChargeCard::class, new ActivityOptions(
-    scheduleToCloseTimeout: 120,
-));
-```
-
-Juntas, essas configurações permitem no máximo três tentativas, com intervalos de 5 e 30 segundos, dentro do prazo original de 120 segundos de schedule-to-close. Se o prazo do workflow vencer antes, ele também se aplica. Habilite novas tentativas apenas para operações que possam ser repetidas com segurança e proteja os efeitos externos com controles de idempotência.
-
-Quando uma atividade que permite novas tentativas lança uma exceção antes de esgotar
-`$tries`, o mecanismo encerra o registro atual de `activity_attempts` no
-estado do runtime, devolve o registro de `activity_executions` a `pending`,
-grava um evento tipado `ActivityRetryScheduled` e cria uma nova tarefa durável.
-O valor de `available_at` segue a política de `backoff()`. O workflow continua
-aguardando a mesma execução de atividade. Ele só recebe a exceção quando falha
-a última tentativa permitida.
-
-A tarefa registra `retry_of_task_id`, `retry_after_attempt_id`,
-`retry_after_attempt` e `retry_backoff_seconds` em seu payload, para que
-Waterline explique o agendamento. Os detalhes da execução selecionada
-reconstroem a tentativa com falha em `activities[*].attempts` a partir do
-histórico tipado de atividades, mostram `ActivityRetryScheduled` na linha do
-tempo e informam as contagens de novas tentativas em
-`operator_metrics.activities.retrying`,
-`operator_metrics.activities.failed_attempts` e
-`operator_metrics.backlog.retrying_activities`.
-
-`Workflow\Exceptions\NonRetryableExceptionContract` interrompe a política de
-novas tentativas. Uma exceção que implementa esse contrato faz a atividade
-falhar imediatamente e retoma o workflow com a exceção.
-
-### Resolução do atraso entre tentativas {#retry-delay-resolution}
-
-Os valores de `backoff()` de uma atividade são segundos inteiros. Os intervalos
-de novas tentativas duráveis têm resolução de um segundo. Não use uma fração como
-`0.1` para pedir uma nova tentativa em 100 ms. As APIs dos SDKs que geram intervalos
-a partir de valores fracionários os arredondam para cima, até o próximo segundo
-inteiro. As referências dos SDKs Python e Rust descrevem os tipos de parâmetros
-aceitos e suas conversões.
-
-A próxima tentativa fica apta a começar após o atraso, mas a latência da fila e a
-carga dos workers podem adiá-la ainda mais. Para testes rápidos, use
-[tempo controlado ou casos limitados com atraso zero](./testing.md#keeping-delay-tests-fast).
-
-### Identidade e idempotência da atividade {#activity-execution-identity-and-idempotency}
-
-Uma nova tentativa não é o único motivo para observar a mesma atividade lógica
-mais de uma vez. Expiração de lease, perda de worker, atraso no relato de
-conclusão e reentrega podem produzir outra tentativa ou um relato de conclusão
-obsoleto para a mesma execução durável.
-
-- `activity_execution_id` identifica a atividade lógica ao longo de novas
-  tentativas e reentregas. Use-o como chave padrão de idempotência de efeitos
-  remotos.
-- `activity_attempt_id` identifica uma tentativa específica. Use-o apenas
-  quando o sistema de destino precisa distinguir as tentativas.
-- Um relato tardio de conclusão ou falha de uma tentativa substituída é um
-  comportamento normal de tentativa obsoleta. Não prova que o mecanismo
-  confirmou a mesma tentativa duas vezes.
-
-Ao investigar uma conclusão tardia após a expiração de um lease:
-
-- consulte Waterline, a exportação de histórico ou a API do Server para saber
-  qual tentativa venceu a disputa pelo resultado durável
-- não presuma que a rejeição do relato tardio significa que o efeito remoto não
-  aconteceu
-- verifique o sistema externo pela chave de idempotência antes de forçar uma
-  nova tentativa ou um reparo manual
-
-O padrão mais seguro é tornar o efeito remoto idempotente por
-`activity_execution_id` e usar o resultado durável para saber se o mecanismo
-aceitou o relato daquela tentativa específica.
-
-### Marcadores de falha permanente {#non-retryable-failure-markers}
-
-Quando uma atividade ou workflow lança uma exceção que implementa
-`Workflow\Exceptions\NonRetryableExceptionContract`, o mecanismo grava
-`non_retryable = true` no registro `WorkflowFailure` e no payload do evento
-tipado, como `ActivityFailed`, `WorkflowFailed` ou `UpdateCompleted`.
-Esse marcador durável informa a operadores, workers externos e ferramentas que
-a falha é permanente e que repetir a mesma operação não terá sucesso.
-
-O marcador aparece em toda a camada de visibilidade:
-
-- **Registros de falha:** coluna booleana `workflow_failures.non_retryable`.
-- **Eventos de histórico:** campo `non_retryable` no payload tipado.
-- **Snapshots de falha:** `non_retryable` em `FailureSnapshots::forRun()`.
-- **Detalhes da execução:** `non_retryable` na lista de exceções.
-- **Linha do tempo:** `non_retryable` nos metadados de detalhes da falha.
-- **Exportações de histórico:** `non_retryable` em `failures[*]`.
-- **Waterline:** marcador “non-retryable” ao lado da categoria de falha na tabela
-  de exceções e na linha do tempo.
-- **Integração de workers externos:** o payload do comando `complete()` aceita
-  `non_retryable`. Workers externos podem informar falhas permanentes sem
-  exigir que o processo do runtime resolva a classe da exceção.
-
-Para falhas que não implementam o contrato, `non_retryable` é `false` por
-padrão. A v2 final grava o marcador no momento da falha. Declare o contrato antes
-de registrar a falha quando operadores ou SDKs precisarem distinguir falhas
-permanentes das que permitem novas tentativas.
-
-```php
-use Workflow\Exceptions\NonRetryableExceptionContract;
-
-class PaymentDeclinedException extends \RuntimeException implements NonRetryableExceptionContract
-{
-    // This failure will be marked as non-retryable in the durable record.
-}
-```
-
-## Novas tentativas do workflow inteiro {#workflow-level-retry}
-
-Durable Workflow v2 **não** inicia automaticamente uma nova tentativa do
-workflow inteiro. Quando uma execução falha por exceção não tratada, limite
-estrutural ou timeout, seu estado é terminal. O mecanismo não inicia
-automaticamente outra execução da mesma instância.
-
-Essa é uma escolha de projeto:
-
-- **Atividades já oferecem novas tentativas.** Políticas com `$tries`,
-  `backoff()` e exceções permanentes tratam falhas transitórias na etapa
-  apropriada.
-- **O replay é o mecanismo de recuperação.** Se uma tarefa de workflow encontra
-  uma falha transitória de infraestrutura, como erro de banco ou perda de
-  worker, o sistema de tarefas duráveis despacha a tarefa novamente e retoma
-  pelo histórico confirmado, sem criar outra execução.
-- **Continue-as-new atende workflows longos.** Workflows que precisam renovar o
-  estado ou compactar o histórico usam `continueAsNew()` como reinício
-  explícito.
-- **O reparo recupera execuções presas.** O comando `repair()` e o reparo
-  automático no loop do worker recuperam execuções cujo transporte de tarefas
-  duráveis foi perdido.
-- **O redrive é uma ação explícita do operador.** O [redrive](#redrive) continua uma execução com falha em uma nova execução somente quando você solicita, e reutiliza os resultados das atividades concluídas.
-
-Se sua aplicação precisa tentar novamente o workflow inteiro, modele esse
-comportamento explicitamente:
-
-```php
-use function Workflow\V2\activity;
-use Throwable;
-use Workflow\V2\Workflow;
-
-class RetryableWorkflow extends Workflow
-{
-    public function handle(string $orderId): void
-    {
-        try {
-            activity(ProcessOrderActivity::class, $orderId);
-        } catch (Throwable $e) {
-            // Record the failure, then start a new workflow
-            // for retry-at-workflow-level scenarios.
-            activity(NotifyFailureActivity::class, $orderId, $e->getMessage());
-        }
-    }
-}
-```
-
-## Limites do resumo de timeline do Core {#core-timeline-summary-bounds}
-
-Workflow **2.12.0 ou posterior** limita o resumo derivado completo da timeline a 65.535 bytes UTF-8, incluindo rótulos, pontuação, marcador ` [truncated]` e eventual aviso de recuperação de callback. Preserva a falha registrada autoritativa, o tipo original e a decisão de não repetir. Confira o `composer.lock` real do runtime receptor. O [recibo do pacote instalado normalmente](https://github.com/durable-workflow/workflow/issues/915#issuecomment-6372539577) verifica os limites do resumo separadamente dos limites de reporte do SDK.
-
-A margem de reporte de 62 KiB dos SDKs não corrige um escritor de resumos Core antigo. Uma falha de atividade grande demais é registrada de ponta a ponta ([.github#225](https://github.com/durable-workflow/.github/issues/225)) com PHP SDK 3.5.0, Python SDK 2.11.0 ou Rust SDK 4.10.1 contra o Server nativo 3.5.0 ou o Server PHP 2.11.3 ou posterior, e com Workflow 2.13.0 ou posterior no modo embutido. O modo embutido não tem limite de requisição, então o Workflow registra a falha inteira e o workflow a recebe com o tipo original e a mensagem completa. Uma mensagem além da capacidade `TEXT` do MySQL, ou que contenha um byte NUL, é mantida completa na coluna adicional `message_full`; `WorkflowFailure::message`, o histórico retido e as exportações de histórico retornam a mensagem completa, enquanto a coluna legada `workflow_failures.message` e as listas de falhas recentes guardam uma prévia limitada e rotulada. O Workflow 2.12.0 limita o resumo da timeline, o 2.12.2 adiciona o armazenamento da mensagem completa e a leitura no PostgreSQL de mensagens com NUL, e o 2.13.0 adiciona leitores limitados para diagnósticos de resultados recusados. Execute as migrações do pacote depois de atualizar; elas adicionam a coluna sem preencher as linhas existentes. O Server nativo 3.5.0 registra uma mensagem de falha acima de 64 KiB que versões anteriores recusavam com `503 storage_unavailable` no MySQL e no MariaDB: a linha da falha mantém uma prévia rotulada e o histórico retido carrega a falha completa. O Waterline 2.16.0 marca cada mensagem encurtada nos detalhes da execução. A [reparação datetime baseada no histórico](./features/search-attributes.md#repair-datetime-search-attributes) também exige Workflow 2.12.0 ou posterior realmente instalado. Repara linhas de busca derivadas, não gravações de timeline que falharam ou histórico autoritativo ausente.
-
-## Limites de relatórios de falha PHP no modo de serviço {#php-failure-report-limits}
-
-O SDK PHP **3.5.0 ou posterior** limita os relatórios de falha enviados no modo de serviço a mensagens UTF-8 de 62 KiB, pilhas de 128 KiB, 64 KiB de metadados opcionais combinados e um corpo completo codificado de 1 MiB, incluindo os marcadores. Limites de transporte conhecidos menores são respeitados. O [guia de relatórios PHP](./polyglot/php.md#bounded-failure-reports) explica a configuração, os diagnósticos de omissão, a semântica de novas tentativas preservada e a igualdade entre a primeira execução local e o replay a frio. Esses limites se aplicam aos relatórios do SDK. O registro embarcado e o armazenamento de resumos do Core mantêm contratos separados.
-
-## Limites de relatórios de falha Python no modo de serviço {#python-failure-report-limits}
-
-O SDK Python **2.11.0 ou posterior** limita os relatórios de falha enviados no modo de serviço a mensagens UTF-8 de 62 KiB, pilhas de 128 KiB, 64 KiB de metadados opcionais combinados e um corpo completo codificado de 1 MiB, incluindo os marcadores. Limites de transporte conhecidos menores são respeitados. O [guia de relatórios Python](./polyglot/python.md#bounded-failure-reports) explica a configuração, os diagnósticos de omissão, a semântica de novas tentativas preservada e a igualdade entre a primeira execução local e o replay a frio. Esses limites se aplicam aos relatórios do SDK. O registro embarcado e o armazenamento de resumos do Core mantêm contratos separados.
-
-## Limites de relatos de falha Rust no modo serviço {#rust-failure-report-limits}
-
-Em workers de serviço realmente executando Rust SDK **4.10.1 ou posterior**, mensagem enviada tem até 62 KiB UTF-8 com marcador, stack 128 KiB quando suportado, metadata opcional serializada combinada 64 KiB e corpo codificado completo 1 MiB ou limite de transporte conhecido menor. Tipo, retry e identidade permanecem; envelope obrigatório impossível é recusado. A [guia Rust](./polyglot/rust.md#bounded-failure-reports) explica marcadores, details Avro inteiros e resultados locais. Não qualifica SDKs antigos, modo embedded nem a correção separada do armazenamento de resumo Core.
+A descrição da execução informa `can_redrive` e `redrive_blocked_reason` em
+`actions`, e o detalhe da execução no Waterline os exibe. Eles vêm da mesma
+verificação que o redrive aplica, exceto que a descrição só verifica se uma
+impressão digital foi registrada; a solicitação de redrive também a compara
+com a impressão digital atual dos workers.
+
+### Histórico de versões {#redrive-earlier-releases}
+
+O Native Server 3.7.0 passa os memos e os atributos de busca do início para a
+sucessora e informa `can_redrive`. A 3.8.0 reutiliza efeitos colaterais e
+marcadores de versão, e a 3.11.0 reutiliza temporizadores simples
+disparados. A partir da 3.54.0, o Server reutiliza atividades com
+retentativas, então uma execução cuja atividade com falha esgotou suas
+retentativas pode passar por redrive, e ele aceita falhas de limite
+estrutural.
+
+## Retentativa no nível do workflow {#workflow-level-retry}
+
+O Server não faz por conta própria a retentativa de um workflow com falha. As
+políticas de retentativa de atividades tratam as falhas transitórias no
+nível certo, o replay recupera as tarefas de workflow após a perda de um
+worker, o [continue-as-new](./features/continue-as-new.md) reinicia de
+propósito um workflow de longa duração, o [reparo](#repair) recupera o
+transporte de tarefas perdido e o [redrive](#redrive) continua uma execução
+com falha quando você pede. Se a sua aplicação precisar de retentativa no
+nível do workflow, trate a falha da atividade no código de workflow, ou faça
+com que o código que iniciou o workflow inicie um novo.
+
+## Limites dos relatórios de falha {#failure-report-limits}
+
+Os SDKs limitam os relatórios de falha que enviam, para que uma mensagem ou
+uma pilha grande demais não faça o Server recusar o relatório. O tipo
+original, a decisão de retentativa e a identidade da tentativa permanecem
+intactos.
+
+### PHP {#php-failure-report-limits}
+
+O SDK de PHP 3.5.0 e posteriores limitam as mensagens a 62 KiB de UTF-8, as
+pilhas a 128 KiB, os metadados opcionais somados a 64 KiB e o relatório
+codificado inteiro a 1 MiB, incluindo os marcadores de truncamento. Consulte
+[Relatórios de falha limitados](./polyglot/php.md#bounded-failure-reports) no
+guia do SDK de PHP.
+
+### Python {#python-failure-report-limits}
+
+O SDK de Python 2.11.0 e posteriores aplicam os mesmos limites. Consulte
+[Relatórios de falha limitados](./polyglot/python.md#bounded-failure-reports)
+no guia do SDK de Python.
+
+### Rust {#rust-failure-report-limits}
+
+O SDK de Rust 4.10.1 e posteriores aplicam os mesmos limites, ou um limite de
+transporte menor quando ele é conhecido. Consulte
+[Relatórios de falha limitados](./polyglot/rust.md#bounded-failure-reports)
+no guia do SDK de Rust.
 
 ## Cadeias de causas de falhas de atividade {#activity-failure-cause-chains}
 
-Uma falha de atividade remota pode levar uma cadeia de causas: uma lista ordenada de até oito causas portáveis, cada uma com um `type` e uma `message` definidos pela aplicação, com a causa imediata primeiro. Por exemplo, `ledger.limit_exceeded` pode informar que foi causada por `ledger.storage_busy`, que por sua vez foi causada por `ledger.connection_reset`. O código de workflow em qualquer SDK lê a mesma lista, e ela é preservada na exportação, na importação e no replay a frio.
+Uma falha de atividade pode carregar uma cadeia de causas: uma lista ordenada
+de até oito causas portáteis, cada uma com um `type` e uma `message` escritos
+pela aplicação, com a causa imediata primeiro. Por exemplo,
+`ledger.limit_exceeded` pode informar que foi causada por
+`ledger.storage_busy`, que foi causada por `ledger.connection_reset`. O
+código de workflow de cada SDK que lê causas vê a mesma lista, e ela
+sobrevive à exportação, à importação e ao replay a frio.
 
-As causas são descritivas. O tipo, a mensagem, os detalhes e o indicador de não repetível de nível superior são informados como antes, e só eles decidem as novas tentativas. Incluir o tipo de uma causa em `non_retryable_error_types` não tem efeito. Só tipos e mensagens são enviados, nunca nomes de classe, stack traces ou posições no código-fonte.
+As causas são descritivas. O tipo, a mensagem, os detalhes e a flag de não
+retentativa do nível superior decidem as retentativas; listar o tipo de uma
+causa em `non_retryable_error_types` não tem efeito. Apenas tipos e mensagens
+são enviados, nunca nomes de classes, stack traces ou localizações no
+código-fonte.
 
-As cadeias de causas exigem o Server nativo **3.54.0 ou posterior** com `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. A configuração fica desativada por padrão, aceita `true`, `false`, `1` ou `0`, e qualquer outro valor impede a inicialização. Enquanto ela está desativada, o Server ignora uma lista de causas e não anuncia nada, então os produtores não enviam nenhuma. Estas versões dos SDKs enviam e leem causas:
+As cadeias de causas exigem o Server nativo 3.54.0 ou posterior com
+`DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. A configuração vem desativada por
+padrão, aceita `true`, `false`, `1` ou `0` e impede a inicialização com
+qualquer outro valor. Enquanto ela está desativada, o Server ignora uma lista
+de causas e não anuncia nada, então os produtores não enviam nenhuma.
 
 | SDK | Versão | Produtor | Leitor |
 | --- | --- | --- | --- |
@@ -544,29 +645,52 @@ As cadeias de causas exigem o Server nativo **3.54.0 ou posterior** com `DW_ACTI
 | PHP | 3.53.0 e posteriores | [`FailureCause`](./polyglot/php.md#activity-failure-causes) | `ActivityFailed::causes()` |
 | Python | 2.45.0 e posteriores | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
 | Rust | 5.13.0 e posteriores | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |
+| TypeScript | Não oferecido | A `cause` de um erro lançado fica no worker | Não oferecido |
 
 ### Implantar as cadeias de causas {#cause-chain-rollout}
 
-Uma execução que guarda uma cadeia de causas só é entregue a workers de workflow capazes de lê-la. Esses workers registram a capacidade `activity_failure_cause_chain_reader`. Implante nesta ordem:
+Uma execução que contém uma cadeia de causas vai apenas para workers de
+workflow que conseguem lê-la. Esses workers registram a capacidade
+`activity_failure_cause_chain_reader`. Implante nesta ordem:
 
-1. Atualize cada worker de workflow da fila para uma das versões de SDK acima, para que todos se registrem como leitores.
+1. Atualize todo worker de workflow da fila para uma das versões de SDK
+   acima, para que cada um se registre como leitor. Os workers de TypeScript
+   não se registram, então mantenha-os fora das filas cujas atividades enviam
+   causas.
 2. Defina `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` e reinicie o Server.
 3. Publique o código de atividade que encadeia causas.
 
-Enquanto a configuração está ativada, o Server anuncia a capacidade `activity_failure_cause_chain`, e os workers de atividade só enviam causas quando a veem. Uma lista que excede os limites é recusada com `422 invalid_activity_failure_causes`. Uma fila que ainda tem um worker de workflow sem a capacidade de leitor a recusa com `409 activity_failure_causes_reader_unavailable`. Nenhuma das recusas registra a falha. Os SDKs então informam a mesma falha mais uma vez sem causas, de modo que o resultado e as novas tentativas da atividade não mudam.
+Enquanto a configuração está ativada, o Server anuncia a capacidade
+`activity_failure_cause_chain`, e os workers de atividade só enviam causas
+quando a veem. Uma lista que viola os limites é recusada com
+`422 invalid_activity_failure_causes`. Uma fila que ainda tem um worker de
+workflow sem a capacidade de leitor a recusa com
+`409 activity_failure_causes_reader_unavailable`. Nenhuma das duas recusas
+registra a falha. Os SDKs então informam a mesma falha mais uma vez sem
+causas, então o resultado e as retentativas da atividade não mudam.
 
-Desativar a configuração depois interrompe novas cadeias de causas, mas mantém as já guardadas. Uma execução que guarda uma cadeia continua indo só para workers leitores: tarefas de workflow, páginas de histórico, consultas e validação de atualizações. Um worker que não é leitor nunca a recebe.
+Desativar a configuração depois interrompe novas cadeias de causas, mas
+mantém as que já estão retidas. Uma execução que contém uma cadeia continua
+indo apenas para workers leitores, para tarefas de workflow, páginas de
+histórico, consultas e validação de atualizações.
 
 ### Exportar uma execução com causas {#cause-chain-export}
 
-Uma execução que guarda uma cadeia de causas só é exportada no envelope de histórico portável, `GET /api/workflows/{workflow_id}/runs/{run_id}/history/export?schema=durable-workflow.portable.history-export&schema_version=1`. Sua soma de verificação de integridade cobre o texto das causas. A chamada de exportação portável de cada SDK o solicita e o verifica, e os replayers dos SDKs o aceitam. Uma exportação de bundle comum de uma execução assim é recusada com `409 history_export_portable_envelope_required`, então uma causa nunca se perde em silêncio. O Server importa o envelope com `POST /api/workflows/import/history` só enquanto a configuração está ativada.
+Uma execução que retém uma cadeia de causas só é exportada no envelope de
+histórico portátil,
+`GET /api/workflows/{workflow_id}/runs/{run_id}/history/export?schema=durable-workflow.portable.history-export&schema_version=1`.
+Seu checksum de integridade cobre o texto das causas. A chamada de exportação
+portátil de cada SDK o solicita e o verifica, e os replayers dos SDKs o
+aceitam. Uma exportação comum em pacote de uma execução assim é recusada com
+`409 history_export_portable_envelope_required`, então uma causa nunca é
+descartada silenciosamente. O Server só importa o envelope com
+`POST /api/workflows/import/history` enquanto a configuração está ativada.
 
-O [contrato do Server](https://github.com/durable-workflow/server/blob/main/docs/contracts/activity-failure-cause-chain.md) informa os limites exatos, as regras de recusa e o formato do envelope.
+O [contrato do Server](https://github.com/durable-workflow/server/blob/main/docs/contracts/activity-failure-cause-chain.md)
+traz os limites exatos, as regras de recusa e o formato do envelope.
 
 ## Guias relacionados {#related-guides}
 
 - [Garantias de execução e idempotência](./constraints/execution-guarantees.md)
-  explica o contrato de replay, novas tentativas, expiração de leases e
-  reentrega que orienta todos os caminhos de recuperação desta página.
-- [Monitoramento](./monitoring.md) mostra onde Waterline, exportação de histórico,
-  logs de workers e telemetria do runtime expõem as informações de falha.
+- [Testes](./testing.md)
+- [Monitoramento](./monitoring.md)

@@ -389,7 +389,7 @@ Workflow 2.6.3 以降では `details_pruned_at` がある実行は、summary 欠
    ```
 
 2. 想定の実行 ID、スキーマ、秘匿化メタデータを確認します。
-3. 参照された外部バイトを検証し、成果物の必要期間だけ保持します。[削除前のエクスポート手順](./configuration/pruning-workflows.md#export-before-pruning)で全終了実行と不足コピーを照合します。
+3. 参照された外部バイトを検証し、成果物の必要期間だけ保持します。[削除前のエクスポート手順](./retention.md#export-before-pruning)で全終了実行と不足コピーを照合します。
 4. データベース内に残す場合だけアーカイブします。Server はアーカイブ済みを削除せず、解除 API もありません。組み込みの削除はアプリケーション所有で、アーカイブを要求しません。
 5. 所有する保持処理から許可された詳細を削除します。実行・インスタンスの墓石は残します。プロジェクション再構築は履歴を復元せず、マーク済み実行も除外します。
 
@@ -462,5 +462,5 @@ Durable Workflow v2 は各環境で測るべき軸を定義します。本番が
 
 - [監視](./monitoring.md)
 - [Waterline 運用 API](./waterline-operator-api.md)
-- [ワークフローの削除](./configuration/pruning-workflows.md)
+- [保持とアーカイブ](./retention.md)
 - [セルフホストのデプロイ](./deployment.md)

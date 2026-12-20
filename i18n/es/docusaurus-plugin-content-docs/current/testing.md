@@ -1,557 +1,489 @@
 ---
 sidebar_position: 9
+title: Pruebas
+description: Prueba el código de Durable Workflow sin Server, contra un Server de desarrollo local y haciendo replay de historiales exportados antes de un despliegue, con las herramientas de pruebas de los SDK de Go, PHP, Python, Rust y TypeScript.
+tags:
+  - testing
+  - replay
+  - operations
+keywords:
+  - pruebas de workflows
+  - pruebas de replay
+  - exportación del historial
+  - servidor de desarrollo
+  - no determinismo
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Pruebas {#testing}
 
-:::caution Biblioteca Laravel integrada
+Prueba el código de workflow en tres niveles:
 
-Algunas secciones de esta página tratan la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+1. **Sin Server.** Ejecuta un workflow en el mismo proceso con actividades
+   simuladas, para comprobar rápidamente sus ramas y sus resultados.
+2. **Contra un Server de desarrollo.** Ejecuta workers reales contra un Server
+   local, para comprobar lo que el Server registra, acepta y rechaza.
+3. **Mediante replay.** Haz replay de historiales exportados de runs reales
+   contra el código candidato antes de desplegarlo o revertirlo, para demostrar
+   que el código nuevo toma las mismas decisiones para los runs que ya existen.
 
-:::
+Cada nivel detecta problemas que los otros pasan por alto. Una ejecución en el
+mismo proceso no ejercita las comprobaciones de protocolo del Server, y el
+replay solo cubre los caminos que realmente siguieron los runs registrados.
 
-## Replay antes de desplegar o revertir {#replay-before-deployment}
+## Probar sin Server {#test-without-a-server}
 
-Conserve exportaciones de ejecuciones seleccionadas de workflows representativos abiertos y cerrados recientemente. Cubra las rutas de actividades, reintentos, señales, actualizaciones, workflows hijos, temporizadores y marcadores de versión que puede encontrar el candidato. Conserve cada generación necesaria de continue-as-new. Use historiales sin podar con los bytes originales del payload y sus codecs disponibles. Un indicador de exportación por sí solo no demuestra integridad completa. Consulte los [límites de retención](./configuration/pruning-workflows.md).
+Cada ejemplo prueba el mismo workflow, que cobra un pedido mediante una
+actividad `orders.charge` y devuelve el recibo.
 
-### PHP integrado {#embedded-php-replay}
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-Use Workflow **2.11.4 o posterior** para `workflow:v2:history-export` a fin de conservar tipos flotantes de valor entero, flotantes anidados y el signo del cero, como `1.0` y `-0.0`, en nuevos bundles JSON. Revise `composer.lock` en el artefacto que realmente ejecuta `artisan`; la combinación de instalación separada puede fijar una versión anterior. La [aceptación del escritor instalado normalmente](https://github.com/durable-workflow/workflow/issues/912#issuecomment-6364964505) cubre salida compact/pretty de ejecuciones en espera/completadas sin reemplazar la checksum original. Verifica el escritor y la integridad, no el código candidato de su workflow.
+```go
+package orders
 
-El JSON antiguo con pérdida sigue siendo inválido: 2.11.4 no lo reinterpreta ni repara. Si dispone del almacén autoritativo y los bytes originales del payload, vuelva a exportar con el productor corregido. Mantenga el bundle generado intacto; no convierta números ni edite checksum/versión para forzar aceptación. Siga ejecutando replay del candidato y el control de promoción siguiente.
+import (
+	"context"
+	"testing"
+	"time"
 
-Exporte desde el almacén que pertenece a la aplicación. Establezca `WORKFLOW_ID` y `RUN_ID` para la instancia y ejecución seleccionadas exactamente:
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
 
-```bash
-php artisan workflow:v2:history-export "$WORKFLOW_ID" \
-  --run-id="$RUN_ID" --output=replay-bundles/run.json
+type Order struct {
+	ID     string
+	Amount int
+}
+
+var (
+	ChargeOrder = dw.Workflow[Order, string]("orders.charge-order")
+	Charge      = dw.Activity[Order, string]("orders.charge")
+)
+
+func chargeOrder(ctx workflow.Context, order Order) (string, error) {
+	return workflow.CallActivity(ctx, Charge, order)
+}
+
+func TestChargeOrder(t *testing.T) {
+	var registry worker.Registry
+	if err := worker.RegisterWorkflow(&registry, ChargeOrder, chargeOrder); err != nil {
+		t.Fatal(err)
+	}
+	fakeCharge := func(_ context.Context, order Order) (string, error) {
+		return "receipt-" + order.ID, nil
+	}
+	if err := worker.RegisterActivity(&registry, Charge, fakeCharge); err != nil {
+		t.Fatal(err)
+	}
+	start := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	run, err := worker.RunWorkflowInProcess(t.Context(), &registry, ChargeOrder, Order{ID: "1042", Amount: 4200}, start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if run.Result != "receipt-1042" {
+		t.Fatalf("result = %q", run.Result)
+	}
+	if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
+		t.Fatal(err)
+	}
+}
 ```
 
-Ejecute la verificación dentro del artefacto de la aplicación candidata, con sus clases de workflow y configuración cargadas. Guarde los informes fuera del directorio de paquetes. Use un entorno de CI aislado sin credenciales para efectos externos en producción:
+`worker.RunWorkflowInProcess` ejecuta el workflow mediante el motor de replay
+del worker con un reloj virtual, de modo que los temporizadores se completan al
+instante. Soporta actividades que terminan con éxito con las opciones
+predeterminadas, actividades locales que terminan con éxito y temporizadores
+secuenciales; cualquier otro comando devuelve un error con el historial
+registrado hasta ese momento. `run.History` es una exportación del historial
+que acepta `worker.ReplayExport`. Da a cada prueba paralela su propio
+`Registry`. Consulta [Probar workflows en el mismo proceso](./polyglot/go.md#in-process-tests)
+en la guía del SDK de Go, y ejecuta [`workflowcheck`](./polyglot/go.md#workflowcheck)
+en CI para encontrar llamadas que no son seguras para el replay.
 
-```bash
-php artisan workflow:v2:replay-verify replay-bundles/run.json \
-  --json --output=replay-one.json
-php artisan workflow:v2:replay-simulate replay-bundles \
-  --json --output=replay-report.json
-```
-
-A partir de Workflow 2.36.1, una divergencia de reproducción puede incluir el método del workflow, el nombre del archivo y la línea. Consulte la ubicación en el informe de una sola ejecución.
-
-```bash
-jq '.replay_diff.divergence.workflow_source' replay-one.json
-```
-
-Un código de salida distinto de cero bloquea la promoción. Un cero todavía puede exigir revisión. Guarde esta comprobación del informe de lote como `gate-replay.php` y ejecute `php gate-replay.php replay-report.json` en CI:
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
 <?php
-$report = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
-$evidence = $report['evidence'] ?? [];
-$count = $evidence['bundle_count'] ?? 0;
-$allowed = ($report['promotion_decision'] ?? null) === 'safe_to_promote'
-    && $count > 0
-    && ($evidence['missing_bundle_count'] ?? 1) === 0
-    && ($evidence['replay_checked_count'] ?? 0) === $count;
-exit($allowed ? 0 : 1);
+
+use DurableWorkflow\Client;
+use DurableWorkflow\Testing\InMemoryTransport;
+use DurableWorkflow\Testing\WorkerTestHarness;
+use DurableWorkflow\Worker;
+use PHPUnit\Framework\TestCase;
+
+final class ChargeOrderWorkflowTest extends TestCase
+{
+    public function testChargesTheOrder(): void
+    {
+        $client = new Client('http://durable-workflow.test', transport: new InMemoryTransport());
+        $worker = (new Worker($client, 'orders'))
+            ->register(ChargeOrderWorkflow::class, PaymentActivities::class);
+        $harness = new WorkerTestHarness($worker);
+
+        $harness->assertWorkflowEmits('orders.charge-order', 'schedule_activity', ['1042', 4200]);
+        $harness->assertActivityResult('orders.charge', 'receipt-1042', ['1042', 4200]);
+    }
+}
 ```
 
-`--skip-replay` comprueba solo la integridad. Ni siquiera un resultado limpio autoriza una promoción segura para replay. Un éxito cubre únicamente las rutas registradas y el prefijo visible de una ejecución abierta, no ramas futuras, corrección de negocio ni comportamiento de red. Antes de revertir, pruebe el artefacto antiguo con los historiales ya escritos por workers nuevos que podría recibir. Mantenga también pruebas unitarias y con un runtime real.
+`WorkerTestHarness` ejecuta los handlers de un worker registrado sin sondear
+ningún Server. `runWorkflow()` ejecuta una tarea de workflow contra el
+historial que le pasas y devuelve los comandos que enviaría; `runActivity()`,
+`runQuery()` y `runUpdate()` llaman directamente a esos handlers, y cada uno
+tiene su equivalente `assert…`. `WorkflowClientFake` registra los inicios,
+señales y actualizaciones que el código de la aplicación envía mediante un
+cliente. Consulta la
+[guía de pruebas de PHP](https://php.durable-workflow.com/build/testing/).
 
-### SDK de servicio {#service-sdk-replay}
+</TabItem>
+<TabItem value="python" label="Python">
 
-Las imágenes Server, su CLI incluido y las exportaciones HTTP de `dw`/SDK dependen del productor Server real. La versión Core 2.11.4 por sí sola no actualiza ni cualifica esos artefactos. Siga la [cualificación separada de pin de paquete, imagen y transportes instalados de Server #692](https://github.com/durable-workflow/server/issues/692); no deduzca una corrección HTTP del tag Core. Mantenga el rechazo de bundles inválidos.
+```python
+from durable_workflow import workflow
+from durable_workflow.testing import WorkflowEnvironment
 
-**PHP:** use `DurableWorkflow\Worker\Replayer::replay()` con el codec de la aplicación, el callable, la lista de eventos, la entrada original, la cola y la identidad registrada de la tarea. Deje que `NonDeterministicWorkflow` haga fallar la prueba y compruebe comandos y resultados esperados. Consulte las [pruebas de replay de PHP](https://php.durable-workflow.com/build/testing/).
 
-A partir del SDK de PHP 3.24.2, use `NonDeterministicWorkflow::workflowSource()` para obtener la función o el método del workflow, el nombre del archivo y la línea.
+@workflow.defn(name="orders.charge-order")
+class ChargeOrder:
+    def run(self, ctx, order_id, amount):
+        return (yield ctx.schedule_activity("orders.charge", [order_id, amount]))
 
-**Python:** use `Replayer.replay()` o `verify_replay()` con los workflows candidatos registrados y compruebe el resultado esperado. Recibir un objeto no es, por sí solo, una aserción satisfactoria. Proporcione el `start_input` original decodificado cuando los eventos no lo incluyan: Core lo almacena en `payloads.arguments`. Conserve el tipo, los ID y el codec registrados. Consulte las [API de replay de Python](https://python.durable-workflow.com/sdk-reference/#replay-captured-histories). `--simulate-bundles` comprueba integridad, no código candidato; la compatibilidad actual con el esquema 2 se sigue en [Python #173](https://github.com/durable-workflow/sdk-python/issues/173). No reescriba la versión ni la suma de comprobación para evitar un rechazo.
 
-En el SDK 2.22.1 o posterior, `report.to_dict()["divergence"]["workflow_source"]` indica la función del workflow, el nombre del archivo y la línea cuando el paso emitido difiere del historial y se dispone de su ubicación.
+def test_charge_order():
+    env = WorkflowEnvironment()
+    env.register_activity("orders.charge", lambda order_id, amount: "receipt-" + order_id)
+    assert env.execute_workflow(ChargeOrder, "1042", 4200) == "receipt-1042"
+```
 
-**Rust:** el SDK **4.5.0 o posterior** proporciona `testing::WorkflowEnvironment` y `WorkflowHistory` para pruebas de actividades/workflows sin Server y reproducción de exportaciones completas. Reutilice los registros candidatos, conserve la entrada original/todas las páginas y compruebe la finalización o el prefijo pendiente esperado. Una divergencia devuelve `Error::NonDeterministicReplay` tipado con la secuencia duradera y los comandos esperados/reales. Las carreras select nuevas y otros caminos no soportados necesitan integración. Consulte las [pruebas, reglas de determinismo y ejemplos de reproducción de Rust](./polyglot/rust.md#offline-testing-and-replay).
+`WorkflowEnvironment` lleva un workflow hasta su finalización en un solo
+proceso. Resuelve las actividades y los workflows hijos a partir de los
+resultados o funciones que registras, dispara al instante los temporizadores y
+los efectos secundarios, entrega las señales en cola y sigue los
+continue-as-new. Una actividad sin resultado registrado lanza `KeyError`, de
+modo que un fixture ausente falla de forma visible. `env.runs` conserva el
+historial de cada run para aserciones posteriores. Consulta
+[Pruebas](./polyglot/python.md#testing) en la guía del SDK de Python.
 
-A partir del SDK 4.22.1, `ReplayFailure.message` también indica el nombre del archivo y la línea donde se creó el futuro de una llamada directa a una actividad, una actividad local o un temporizador.
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{Result, json, testing::{WorkflowEnvironment, WorkflowHistory}};
+
+pub async fn test_charge_order() -> Result<()> {
+    let mut env = WorkflowEnvironment::new()?;
+    env.register_workflow("orders.charge-order", |ctx, input| async move {
+        ctx.activity("orders.charge", input).await
+    });
+    env.mock_activity("orders.charge", |_, input| async move {
+        Ok(json!(format!("receipt-{}", input[0].as_str().unwrap_or_default())))
+    });
+
+    assert_eq!(env.run_workflow("orders.charge-order", json!(["1042", 4200])).await?, json!("receipt-1042"));
+
+    let history = WorkflowHistory::from_export(env.last_history().unwrap().export())?;
+    assert!(env.replay(&history)?.completed);
+    Ok(())
+}
+```
+
+`testing::WorkflowEnvironment` ejecuta los workflows y actividades registrados
+en el proceso actual, sin Server. `run_activity()` ejecuta un intento de
+actividad, `mock_activity()` sustituye explícitamente una actividad y
+`run_workflow()` ejecuta un workflow hasta su finalización, omitiendo las
+esperas de temporizadores y reintentos. `from_worker(worker)` reutiliza los
+registros de una aplicación. Las señales, los hijos, las sesiones de worker,
+continue-as-new y la cancelación necesitan pruebas de integración; el entorno
+devuelve `Error::Testing` para ellos. Consulta
+[Pruebas sin conexión y replay](./polyglot/rust.md#offline-testing-and-replay)
+en la guía del SDK de Rust.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+El SDK de TypeScript no tiene un ejecutor en el mismo proceso con actividades
+simuladas. Prueba las implementaciones de actividades como funciones
+ordinarias, usa un Server de desarrollo para el comportamiento del workflow y
+usa [`replay()`](#service-sdk-replay) para los historiales registrados.
+Consulta [Pruebas de replay](./polyglot/typescript.md#replay) en la guía del
+SDK de TypeScript.
+
+</TabItem>
+</Tabs>
+
+## Probar contra un Server de desarrollo {#test-against-a-development-server}
+
+`dw server:start-dev` ejecuta un Server local con una base de datos SQLite
+incluida y no necesita Docker ni una instalación aparte. Inicia uno por cada
+ejecución de pruebas, apunta a él el cliente y el worker del SDK, y detenlo
+después:
+
+```bash
+dw server:start-dev --port=0 --data-dir=./workflow-test-data --token-file=./dev.token
+```
+
+`--port=0` elige un puerto libre e imprime el endpoint. Usa un directorio de
+datos nuevo en cada ejecución, para que las pruebas no vean los workflows de
+las demás. Consulta
+[`dw server:start-dev`](./polyglot/cli-reference.md#local-development-server)
+para ver sus opciones.
+
+Un Server de desarrollo prueba lo que una ejecución en el mismo proceso no
+puede: las comprobaciones de protocolo y de capacidades, los leases y
+reintentos de tareas, los temporizadores con el reloj del Server, las señales,
+las actualizaciones, los workflows hijos, las sesiones de worker, el
+almacenamiento externo de payloads y la exportación del historial.
+
+En Go, el módulo `workflowtest` (`go.durable-workflow.com/sdk/workflowtest`
+v1.19.4) inicia ese Server para cada prueba. En el primer uso descarga y
+verifica la CLI fijada 2.33.0, cuyo Server es Native Server 3.69.0, y da a
+cada prueba un puerto loopback libre, su propio directorio de datos y un token
+nuevo:
+
+```go
+package orders
+
+import (
+	"testing"
+
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/workflowtest"
+)
+
+func TestChargeOrderOnServer(t *testing.T) {
+	server := workflowtest.StartDevServer(t)
+	sdk, err := client.New(client.Config{Endpoint: server.Endpoint(), Token: server.Token()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = sdk // Start a worker and the workflow, then check the result.
+}
+```
+
+`server.ExportHistory(ctx, workflowID, runID)` devuelve la exportación del
+historial del run para `worker.ReplayExport`. Consulta
+[Probar con un servidor de desarrollo](./polyglot/go.md#testing) en la guía
+del SDK de Go.
+
+## Replay antes de desplegar o revertir {#replay-before-deployment}
+
+El replay ejecuta el código de workflow candidato contra un historial
+registrado, sin ejecutar ninguna actividad. Si el código toma una decisión
+distinta de la registrada, como llamar a otra actividad o llamarlas en otro
+orden, el replay informa de no determinismo en ese paso. Un run en producción
+fallaría su siguiente tarea de workflow de la misma manera. Consulta
+[Restricciones de workflow](./constraints/workflow-constraints.md) para ver las
+reglas que mantienen el código determinista, y
+[Versionado](./features/versioning.md) para cambiar código que los runs
+abiertos siguen reproduciendo con replay.
+
+### Reunir historiales {#collect-histories}
+
+Exporta runs representativos desde el Server:
+
+```bash
+dw workflow:history-export "$WORKFLOW_ID" "$RUN_ID" --output-file="replay/$RUN_ID.json"
+```
+
+`GET /api/workflows/{workflowId}/runs/{runId}/history/export` devuelve el
+mismo paquete. Elige runs abiertos y runs cerrados recientemente que cubran los
+caminos de actividades, reintentos, señales, actualizaciones, workflows hijos,
+temporizadores y marcadores de versión que pueda encontrar el candidato, y
+conserva cada generación de un run que continuó como nuevo.
+
+Usa historiales completos. El Server marca la exportación de un run depurado
+con `history_complete: false` y `workflow.details_state: pruned`, y esa
+exportación no puede reproducirse con replay. Un run que contiene una cadena de
+causas de fallo de actividad solo se exporta en el sobre de historial portable;
+consulta [Exportar un run con causas](./failures-and-recovery.md#cause-chain-export).
+Una exportación conserva las referencias a payloads externos, de modo que el
+replay también necesita los objetos referenciados; consulta
+[Retención y archivo](./retention.md#export-before-pruning).
+
+Ejecuta el replay en CI con la build exacta que vas a desplegar y sin
+credenciales de producción. Antes de una reversión, haz replay también contra
+la build anterior de los historiales que escribió la build más reciente. Un
+replay superado solo cubre los caminos registrados y el prefijo registrado de
+un run abierto, no las ramas que ningún run ha seguido todavía.
+
+### Replay con cada SDK {#service-sdk-replay}
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	"os"
+	"testing"
+
+	"go.durable-workflow.com/sdk/worker"
+)
+
+func TestReplayRecordedRuns(t *testing.T) {
+	var registry worker.Registry
+	if err := worker.RegisterWorkflow(&registry, ChargeOrder, chargeOrder); err != nil {
+		t.Fatal(err)
+	}
+	if err := worker.ReplayDirectory(t.Context(), &registry, os.DirFS("replay")); err != nil {
+		t.Fatal(err)
+	}
+}
+```
+
+`worker.ReplayDirectory` hace replay de cada exportación de un directorio,
+`worker.ReplayExport` hace replay de una, y `worker.ReplayContinuation` hace
+replay de un run que continuó como nuevo. Una divergencia se informa como un
+`*worker.ShapeMismatch` con los comandos registrados y los escritos, la
+secuencia del historial y la línea de código fuente. Consulta
+[Replay](./polyglot/go.md#replay) en la guía del SDK de Go.
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+
+use DurableWorkflow\Exception\NonDeterministicWorkflow;
+use DurableWorkflow\Worker;
+use DurableWorkflow\Worker\Replayer;
+use DurableWorkflow\Worker\ReplayResult;
+
+function replayRecordedRun(Worker $worker, Replayer $replayer, string $exportPath): ReplayResult
+{
+    try {
+        return $replayer->replayPortableHistory(
+            $worker->registeredHandler('workflow', 'orders.charge-order'),
+            file_get_contents($exportPath),
+            $worker->taskQueue,
+        );
+    } catch (NonDeterministicWorkflow $divergence) {
+        throw new RuntimeException('Replay diverged: '.$divergence->getMessage(), previous: $divergence);
+    }
+}
+```
+
+`Replayer::replayPortableHistory()` verifica una exportación de historial
+portable y hace replay de ella; `Replayer::replay()` acepta eventos de
+historial sin procesar con la entrada y la cola originales. Construye el
+`Replayer` con el códec de payloads de la aplicación. Una divergencia lanza
+`NonDeterministicWorkflow`, cuyo `workflowSource()` nombra el método escrito,
+el archivo y la línea. Consulta la
+[guía de pruebas de PHP](https://php.durable-workflow.com/build/testing/).
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+import json
+from pathlib import Path
+
+from durable_workflow import Replayer
+
+
+def test_replay_recorded_runs():
+    replayer = Replayer(workflows=[ChargeOrder])
+    for path in sorted(Path("replay").glob("*.json")):
+        replayer.replay(json.loads(path.read_text()))
+```
+
+`Replayer.replay()` verifica una exportación de historial portable y hace
+replay de ella, o acepta eventos de historial sin procesar con la entrada de
+inicio original. Una divergencia lanza `NonDeterministicReplayError`.
+`verify_replay()` devuelve en su lugar un informe, con la función escrita, el
+archivo y la línea de una divergencia. Consulta
+[Pruebas de replay contra el historial de producción](./polyglot/python.md#replay-testing-against-production-history)
+en la guía del SDK de Python.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::testing::{WorkflowEnvironment, WorkflowHistory};
+
+pub fn replay_recorded_run(env: &WorkflowEnvironment, path: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let export = serde_json::from_slice(&std::fs::read(path)?)?;
+    let history = WorkflowHistory::from_export(export)?;
+    let report = env.replay(&history)?;
+    assert!(report.completed);
+    Ok(())
+}
+```
+
+`WorkflowEnvironment::replay` ejecuta el workflow registrado contra la
+exportación sin llamar a las actividades. Una divergencia devuelve
+`Error::NonDeterministicReplay` con la secuencia del paso y los comandos
+esperados y reales. La exportación de un run abierto puede informar de un
+prefijo pendiente en lugar de una finalización; comprueba el resultado que
+esperas. Consulta [Hacer replay de un run exportado](./polyglot/rust.md#rust-replay-export)
+en la guía del SDK de Rust.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="replay-charge-order.ts"
+import { readFile } from 'node:fs/promises';
+import { fromEnvelope } from '@durable-workflow/sdk';
+import { type HistoryEvent, replay } from '@durable-workflow/sdk/testing';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge', {
+  startToCloseTimeout: 30,
+});
+
+export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, orderId: string, amount: number) => {
+  return await ctx.activity(charge, orderId, amount);
+});
+
+const events = JSON.parse(await readFile('replay/order-1042.json', 'utf8')) as HistoryEvent[];
+const result = await replay(chargeOrder, events, {
+  input: ['1042', 4200],
+  decodePayload: (payload) => fromEnvelope(payload),
+});
+if (result.outcome === 'nondeterminism') {
+  throw new Error(result.nondeterminism.message);
+}
+```
+
+`replay()` ejecuta una definición de workflow contra eventos de historial
+registrados, sin Server y sin worker, y devuelve los pasos que el código
+enviaría a continuación. Pasa la entrada original del run, y `decodePayload`
+para decodificar los resultados registrados. Un `outcome` de `nondeterminism`
+nombra la secuencia y el evento registrado con los que el código ya no
+coincide. `WorkflowHandle.history()` lee los eventos de un run. Consulta
+[Pruebas de replay](./polyglot/typescript.md#replay) en la guía del SDK de
+TypeScript.
+
+</TabItem>
+</Tabs>
 
 ## Pruebas rápidas con retrasos {#keeping-delay-tests-fast}
 
-Los retrasos de los temporizadores y el backoff de reintentos duraderos usan
-segundos enteros. Si una API del SDK admite fracciones y las redondea hacia
-arriba, 100 ms se convierten en un segundo. Esos valores no aceleran las pruebas
-con muchos reintentos.
-
-En pruebas embebidas, use `WorkflowStub::fake()`, simule los resultados de las
-actividades y avance el reloj de pruebas de Laravel según el retraso configurado.
-Después llame a `WorkflowStub::runReadyTasks()` para procesar el trabajo ya vencido.
-Limite el número de intentos. Un backoff de cero segundos específico de la prueba
-permite comprobar reintentos acotados sin esperar tiempo real. Conserve una prueba
-separada del calendario de backoff real. Cambiar el reloj local de pruebas no
-adelanta el reloj de un Server remoto.
-
-## `Workflow\V2` {#workflowv2}
-
-`Workflow\V2\WorkflowStub::fake()` ofrece una ruta de prueba determinista con ejecución inmediata para las funciones admitidas por el modo simulado de `V2`.
-
-- las tareas listas de workflow y actividad se ejecutan inmediatamente sin esperar a un worker de colas
-- los workflows hijos anidados se ejecutan como ejecuciones `V2` reales anidadas bajo el mismo modo simulado
-- las actividades simuladas siguen escribiendo filas duraderas de `activity_executions`, tareas e historial
-- se omiten las comprobaciones de capacidades del backend en esta ruta, por lo que `sync` sigue siendo utilizable en pruebas
-- `WorkflowStub::assertDispatched()`, `assertDispatchedTimes()`, `assertNotDispatched()` y `assertNothingDispatched()` cubren los despachos de actividades `V2`
-- `WorkflowStub::assertSignalSent()`, `assertSignalSentTimes()` y `assertSignalNotSent()` cubren las señales `V2` enviadas mediante `WorkflowStub::signal()` o `signalWithStart()`
-- `WorkflowStub::assertUpdateSent()`, `assertUpdateSentTimes()` y `assertUpdateNotSent()` cubren las actualizaciones `V2` enviadas mediante `WorkflowStub::update()`, `attemptUpdate()` o `submitUpdate()`
-- las tareas de temporizador diferidas siguen en la cola duradera hasta su vencimiento; tras avanzar el tiempo, `WorkflowStub::runReadyTasks()` ejecuta inmediatamente las que ya vencieron
-
-### Alcance de pruebas de la primera publicación {#first-release-testing-scope}
-
-Lo siguiente **no** forma parte del modo simulado de la primera publicación de `V2` y podría añadirse en futuros contratos aditivos:
-
-- no existe un equivalente `V2` del puente heredado `resume()`
-- no hay un auxiliar específico para simular workflows hijos ni comprobar su despacho; se ejecutan como ejecuciones `V2` reales anidadas, por lo que debes probar su salida observable
-- no hay un hook de callback diferido para inyectar señales o actualizaciones en instantes virtuales durante una misma ejecución simulada; avanza el tiempo y llama a `WorkflowStub::runReadyTasks()` entre llamadas explícitas de señal o actualización
-
-`WorkflowStub::mock()` impone este alcance en ejecución: pasar una subclase de `Workflow` lanza `LogicException` con un mensaje que indica que debes probar la salida observable de los workflows hijos. Solo acepta clases `Activity` (y claves de cadena sin resolver) como objetivos de simulación.
-
-```php
-use function Workflow\V2\activity;
-use Workflow\V2\Workflow;
-
-final class MyWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        return [
-            'result' => activity(MyActivity::class, 'Taylor'),
-            'workflow_id' => $this->workflowId(),
-            'run_id' => $this->runId(),
-        ];
-    }
-}
-```
-
-```php
-use Workflow\V2\Testing\ActivityFakeContext;
-use Workflow\V2\WorkflowStub;
-
-public function testWorkflow(): void
-{
-    WorkflowStub::fake();
-
-    WorkflowStub::mock(MyActivity::class, function (ActivityFakeContext $context, string $name): string {
-        $this->assertSame('Taylor', $name);
-        $this->assertSame('my-workflow-id', $context->workflowId());
-
-        return "Hello, {$name}!";
-    });
-
-    $workflow = WorkflowStub::make(MyWorkflow::class, 'my-workflow-id');
-    $workflow->start();
-
-    $this->assertTrue($workflow->refresh()->completed());
-    $this->assertSame('Hello, Taylor!', $workflow->output()['result']);
-
-    WorkflowStub::assertDispatched(MyActivity::class, function (string $name): bool {
-        return $name === 'Taylor';
-    });
-}
-```
-
-Usa `WorkflowStub::assertDispatched()`, `assertDispatchedTimes()`, `assertNotDispatched()` y `assertNothingDispatched()` para comprobar los despachos registrados de actividades `V2`.
-
-Para workflows con temporizadores, avanza el tiempo con los auxiliares de Laravel y ejecuta explícitamente las tareas vencidas de la cola:
-
-```php
-use function Workflow\V2\timer;
-use Workflow\V2\Workflow;
-use Workflow\V2\WorkflowStub;
-
-final class MyTimerWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        timer(60);
-
-        return ['done' => true];
-    }
-}
-
-public function testTimerWorkflow(): void
-{
-    WorkflowStub::fake();
-
-    $workflow = WorkflowStub::make(MyTimerWorkflow::class, 'timer-workflow');
-    $workflow->start();
-
-    $this->travel(60)->seconds();
-
-    WorkflowStub::runReadyTasks();
-
-    $this->assertTrue($workflow->refresh()->completed());
-    $this->assertSame(['done' => true], $workflow->output());
-}
-```
-
-`WorkflowStub::runReadyTasks()` solo ejecuta tareas cuyo plazo ya llegó. No adelanta el reloj ni fuerza la activación anticipada de temporizadores futuros.
-
-Workflow 2.20.3 procesa las tareas fake en su instante exacto de vencimiento,
-incluidas las fracciones de segundo, con la precisión de marcas temporales
-que persiste el modelo de tareas configurado. Las versiones anteriores
-podían omitir tareas de SQLite que vencían en ese instante. Un plazo futuro
-con fracciones de segundo permanece pendiente hasta su vencimiento. Los
-retrasos de temporizador y el backoff de reintento siguen usando segundos
-enteros. Consulta los
-[límites de actualización y reversión de flujos](./features/message-streams.md#stream-upgrades)
-antes de revertir una aplicación integrada a un paquete anterior.
-
-### Enviar señales en modo simulado {#sending-signals-in-fake-mode}
-
-Los workflows que esperan señales pueden recibirlas en modo simulado. Al llamar a `$workflow->signal(...)`, el motor registra el comando duradero y crea una tarea de workflow. Esa tarea se ejecuta inmediatamente en modo simulado y el workflow se reanuda de forma síncrona:
-
-```php
-use function Workflow\V2\activity;
-use Workflow\V2\Attributes\Signal;
-use function Workflow\V2\await;
-use Workflow\V2\Workflow;
-use Workflow\V2\WorkflowStub;
-
-#[Signal('name-provided')]
-final class ApprovalWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        $name = await('name-provided');
-        $greeting = activity(GreetingActivity::class, $name);
-
-        return ['name' => $name, 'greeting' => $greeting];
-    }
-}
-
-public function testSignalWorkflow(): void
-{
-    WorkflowStub::fake();
-    WorkflowStub::mock(GreetingActivity::class, 'Hello, Taylor!');
-
-    $workflow = WorkflowStub::make(ApprovalWorkflow::class, 'approval-1');
-    $workflow->start();
-
-    // Workflow suspends at await('name-provided')
-    $this->assertSame('waiting', $workflow->refresh()->status());
-
-    // Send the signal — resumes the workflow inline
-    $workflow->signal('name-provided', 'Taylor');
-
-    $this->assertTrue($workflow->refresh()->completed());
-    $this->assertSame('Taylor', $workflow->output()['name']);
-
-    WorkflowStub::assertSignalSent('name-provided');
-    WorkflowStub::assertSignalSentTimes('name-provided', 1);
-    WorkflowStub::assertSignalNotSent('other-signal');
-}
-```
-
-Usa `WorkflowStub::assertSignalSent()`, `assertSignalSentTimes()` y `assertSignalNotSent()` para verificar qué señales se enviaron. La forma con callback recibe el identificador de instancia y los argumentos de la señal:
-
-```php
-WorkflowStub::assertSignalSent(
-    'name-provided',
-    fn (string $instanceId, string $name): bool =>
-        $instanceId === 'approval-1' && $name === 'Taylor'
-);
-```
-
-### Enviar actualizaciones en modo simulado {#sending-updates-in-fake-mode}
-
-Las actualizaciones también se aplican inmediatamente. Al llamar a `$workflow->attemptUpdate(...)` o `$workflow->update(...)`, el motor registra el comando duradero, crea una tarea que aplica la actualización y la ejecuta de inmediato:
-
-```php
-use Workflow\UpdateMethod;
-use Workflow\V2\Attributes\Signal;
-use function Workflow\V2\await;
-use Workflow\V2\Workflow;
-use Workflow\V2\WorkflowStub;
-
-#[Signal('done')]
-final class SettingsWorkflow extends Workflow
-{
-    private bool $enabled = false;
-
-    public function handle(): array
-    {
-        await('done');
-
-        return ['enabled' => $this->enabled];
-    }
-
-    #[UpdateMethod]
-    public function toggle(bool $enabled): array
-    {
-        $this->enabled = $enabled;
-
-        return ['enabled' => $this->enabled];
-    }
-}
-
-public function testUpdateWorkflow(): void
-{
-    WorkflowStub::fake();
-
-    $workflow = WorkflowStub::make(SettingsWorkflow::class, 'settings-1');
-    $workflow->start();
-
-    $this->assertSame('waiting', $workflow->refresh()->status());
-
-    $result = $workflow->attemptUpdate('toggle', true);
-
-    $this->assertTrue($result->accepted());
-
-    WorkflowStub::assertUpdateSent('toggle');
-    WorkflowStub::assertUpdateSentTimes('toggle', 1);
-    WorkflowStub::assertUpdateNotSent('other-update');
-
-    // Complete the workflow
-    $workflow->signal('done');
-    $this->assertTrue($workflow->refresh()->completed());
-    $this->assertTrue($workflow->output()['enabled']);
-}
-```
-
-Usa `WorkflowStub::assertUpdateSent()`, `assertUpdateSentTimes()` y `assertUpdateNotSent()` para verificar qué actualizaciones se enviaron. La forma con callback recibe el identificador de instancia y los argumentos de la actualización:
-
-```php
-WorkflowStub::assertUpdateSent(
-    'toggle',
-    fn (string $instanceId, bool $enabled): bool =>
-        $instanceId === 'settings-1' && $enabled === true
-);
-```
-
-### Probar resultados de inicio y políticas de inicio duplicado {#testing-start-outcomes-and-duplicate-start-policy}
-
-Usa `attemptStart()` para verificar el comportamiento de inicios duplicados sin lanzar excepciones. `StartResult` expone auxiliares de resultado tipados:
-
-```php
-use Workflow\V2\StartOptions;
-use Workflow\V2\WorkflowStub;
-
-public function testRejectDuplicateStart(): void
-{
-    WorkflowStub::fake();
-    WorkflowStub::mock(MyActivity::class, 'result');
-
-    $workflow = WorkflowStub::make(MyWorkflow::class, 'order-123');
-
-    $first = $workflow->start('Taylor');
-    $this->assertTrue($first->startedNew());
-
-    $second = WorkflowStub::load('order-123');
-    $duplicate = $second->attemptStart('Taylor');
-
-    $this->assertTrue($duplicate->rejected());
-    $this->assertTrue($duplicate->rejectedDuplicate());
-    $this->assertSame('instance_already_started', $duplicate->rejectionReason());
-}
-```
-
-Para probar la política de devolver la ejecución activa existente, pasa `StartOptions::returnExistingActive()`:
-
-```php
-public function testReturnExistingActiveStart(): void
-{
-    WorkflowStub::fake();
-
-    $workflow = WorkflowStub::make(MySignalWorkflow::class, 'order-123');
-    $workflow->start();
-
-    $this->assertSame('waiting', $workflow->refresh()->status());
-
-    $second = WorkflowStub::load('order-123');
-    $result = $second->attemptStart(StartOptions::returnExistingActive());
-
-    $this->assertTrue($result->accepted());
-    $this->assertTrue($result->returnedExistingActive());
-    $this->assertSame($workflow->runId(), $result->runId());
-}
-```
-
-Ambas políticas registran comandos duraderos y eventos de historial. También puedes comprobar filas `WorkflowCommand` y `WorkflowHistoryEvent` para verificar más detalles.
-
-### Probar el presupuesto del historial {#testing-history-budget}
-
-Los campos de `HistoryBudget` (`history_event_count`, `history_size_bytes`, `continue_as_new_recommended`) aparecen en la proyección del resumen de ejecución y están disponibles mediante `RunDetailView`. En el workflow, la clase base `Workflow` los expone como `$this->historyLength()`, `$this->historySize()` y `$this->shouldContinueAsNew()`. Dentro de un bucle, usa `$this->shouldContinueAsNewAtStep()` (Workflow 2.26 y versiones posteriores), que da la misma respuesta en cada replay:
-
-```php
-use Workflow\V2\Workflow;
-
-final class LongRunningWorkflow extends Workflow
-{
-    public function handle(): void
-    {
-        while (true) {
-            // ... process work ...
-
-            if ($this->shouldContinueAsNewAtStep()) {
-                Workflow::continueAsNew($this->carryForwardState());
-            }
-        }
-    }
-}
-```
-
-Para probar los umbrales del presupuesto, configura valores bajos y verifica la recomendación:
-
-```php
-public function testHistoryBudgetRecommendsContinueAsNew(): void
-{
-    config()->set('workflows.v2.history_budget.continue_as_new_event_threshold', 5);
-
-    WorkflowStub::fake();
-
-    // Run a workflow that produces enough history events to trip the threshold
-    $workflow = WorkflowStub::make(ManyActivitiesWorkflow::class, 'budget-test');
-    $workflow->start();
-
-    $summary = $workflow->summary();
-    $this->assertTrue($summary->continue_as_new_recommended);
-}
-```
-
-## `Workflow\WorkflowStub` heredado {#legacy-workflowworkflowstub}
-
-:::warning v1 heredada
-
-Los ejemplos de esta sección usan el entorno v1 (`Workflow\Workflow`, `use function Workflow\activity`, `execute()` como generador con `yield`, `Workflow\Models\StoredWorkflow`). Conserva estos patrones para pruebas que aún ejercitan workflows v1 durante la migración. Las pruebas nuevas deben usar `Workflow\V2\WorkflowStub::fake()` con `Workflow\V2\Workflow` y métodos `handle()` de código secuencial, como se muestra arriba.
-
-:::
-
-### Workflows {#workflows}
-
-Puedes ejecutar workflows de forma síncrona en pruebas y simular actividades y workflows hijos para definir comportamientos y salidas esperados sin ejecutar sus implementaciones reales.
-
-```
-use function Workflow\activity;
-use Workflow\Workflow;
-
-class MyWorkflow extends Workflow
-{
-    public function execute()
-    {
-        $result = yield activity(MyActivity::class);
-
-        return $result;
-    }
-}
-```
-
-Para probar el workflow anterior, llama primero a `WorkflowStub::fake()` y después simula la actividad.
-
-```
-public function testWorkflow()
-{
-    WorkflowStub::fake();
-
-    WorkflowStub::mock(MyActivity::class, 'result');
-
-    $workflow = WorkflowStub::make(MyWorkflow::class);
-    $workflow->start();
-
-    $this->assertSame($workflow->output(), 'result');
-}
-```
-
-También puedes pasar un callback en lugar de un valor de resultado a ` WorkflowStub::mock()`.
-
-El callback recibirá el `$context` del workflow y los argumentos de la actividad actual.
-
-```
-public function testWorkflow()
-{
-    WorkflowStub::fake();
-
-    WorkflowStub::mock(MyActivity::class, function ($context) {
-        return 'result';
-    });
-
-    $workflow = WorkflowStub::make(MyWorkflow::class);
-    $workflow->start();
-
-    $this->assertSame($workflow->output(), 'result');
-}
-```
-
-Puedes comprobar qué actividades o workflows hijos se despacharon mediante `assertDispatched`, `assertNotDispatched` y `assertNothingDispatched`:
-
-```
-WorkflowStub::assertDispatched(MyActivity::class);
-
-// Assert the activity was dispatched twice...
-WorkflowStub::assertDispatched(MyActivity::class, 2);
-
-WorkflowStub::assertNotDispatched(MyActivity::class);
-
-WorkflowStub::assertNothingDispatched();
-```
-
-Puedes pasar una función anónima a `assertDispatched` o `assertNotDispatched` para comprobar si se despachó una actividad o workflow hijo que cumple una condición. El callback recibe sus argumentos.
-
-```
-WorkflowStub::assertDispatched(TestOtherActivity::class, function ($string) {
-    return $string === 'other';
-});
-```
-
-### Saltar en el tiempo {#skipping-time}
-
-Al manipular la hora del sistema con `$this->travel()` o `$this->travelTo()`, puedes simular workflows dependientes del tiempo. Así puedes probar vencimientos, retrasos y otra lógica temporal.
-
-```
-use function Workflow\{activity, timer};
-use Workflow\Workflow;
-
-class MyTimerWorkflow extends Workflow
-{
-    public function execute()
-    {
-        yield timer(60);
-
-        $result = yield activity(MyActivity::class);
-
-        return $result;
-    }
-}
-```
-
-El workflow anterior espera 60 segundos antes de ejecutar la actividad. `$this->travel()` y `$workflow->resume()` permiten omitir esa espera en el entorno heredado.
-
-```
-public function testTimeTravelWorkflow()
-{
-    WorkflowStub::fake();
-
-    WorkflowStub::mock(MyActivity::class, 'result');
-
-    $workflow = WorkflowStub::make(MyTimerWorkflow::class);
-    $workflow->start();
-
-    $this->travel(120)->seconds();
-
-    $workflow->resume();
-
-    $this->assertSame($workflow->output(), 'result');
-}
-```
-
-Los auxiliares `$this->travel()` y `$this->travelTo()` usan internamente `Carbon::setTestNow()`.
-
-### Actividades {#activities}
-
-Probar actividades es similar a probar trabajos de Laravel. Crea la actividad manualmente y llama a `handle()`.
-
-```
-$workflow = WorkflowStub::make(MyWorkflow::class);
-
-$activity = new MyActivity(0, now()->toDateTimeString(), StoredWorkflow::findOrFail($workflow->id()));
-
-$result = $activity->handle();
-```
-
-Las actividades heredadas siguen ejecutándose mediante el método de trabajo `handle()` del entorno. En `Workflow\V2`, el código de workflows y actividades definido por el usuario también está en `handle()`.
+Las esperas de los temporizadores y entre reintentos en el Server usan segundos
+enteros, de modo que un retraso fraccionario no hace más rápida una prueba: un
+SDK que acepta 100 ms lo redondea hacia arriba a un segundo.
+
+- Los ejecutores en el mismo proceso no esperan. El reloj virtual de Go
+  completa los temporizadores al instante, el `WorkflowEnvironment` de Python
+  dispara los temporizadores inmediatamente y el `WorkflowEnvironment` de Rust
+  omite las esperas de temporizadores y reintentos.
+- Un Server de desarrollo espera en tiempo real. Haz que el retraso sea una
+  entrada o un ajuste del workflow, mantenlo corto en las pruebas de
+  integración y conserva una prueba aparte del calendario real.
+- Mantén finitos los presupuestos de reintentos. Una espera de cero segundos
+  entre reintentos en una prueba ejercita los resultados de los reintentos sin
+  esperar.
+- Cambiar el reloj de un proceso de pruebas no cambia el reloj del Server.
+
+## Véase también {#see-also}
+
+- [Fallos y recuperación](./failures-and-recovery.md)
+- [Versionado](./features/versioning.md)
+- [Despliegue por ID de build de workers](./polyglot/worker-build-id-rollout.md)
+- [Actualizaciones graduales](./rolling-upgrades.md)

@@ -681,9 +681,15 @@ uma mudança de workflow.
   auxiliares de saga,
   [fluxos de mensagens](../features/message-streams.md),
   [workflow streams](./workflow-streams.md),
-  [operações de serviço](./service-operations.md), sessões de worker,
+  [operações de serviço](./service-operations.md),
+  [sessões de worker](../features/worker-sessions.md),
+  [execução sticky](../features/sticky-execution.md),
   [patches escalonados](./staged-patches.md), listagem de workflows e
   histórico de agendamentos.
+- Chamadas de [redrive e reparo](../failures-and-recovery.md#redrive),
+  impressões digitais de definição de workflow, cadeias de causas de falhas
+  de atividade e um executor de testes no próprio processo com atividades
+  falsas.
 
 O [Índice de capacidades](/docs/capabilities/) compara o suporte de cada SDK.
 

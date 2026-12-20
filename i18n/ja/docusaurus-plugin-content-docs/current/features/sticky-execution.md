@@ -1,166 +1,247 @@
 ---
 sidebar_position: 25
-title: Sticky 実行
-description: 参考情報としてのタスクアフィニティ、Worker 内 Replay キャッシュ、通常のマッチング、コールド Replay 診断を説明します。
+title: スティッキー実行
+description: Worker がワークフロータスクの間にランの履歴を上限付きのキャッシュに保持できるようにする仕組みと、Durable Workflow Server が記録する参考情報としてのアフィニティ、リプレイモード、履歴サフィックスを、Go、PHP、Python、Rust の SDK で説明します。
 tags:
   - sticky-execution
   - replay
   - operations
 keywords:
-  - Sticky 実行
-  - Sticky Replay キャッシュ
-  - コールド Replay フォールバック
+  - スティッキー実行
+  - スティッキーリプレイキャッシュ
+  - コールドリプレイへのフォールバック
   - worker_id ルーティング
-  - Sticky キャッシュ診断
+  - スティッキーキャッシュの診断
 ---
 
-# Sticky 実行 {#sticky-execution}
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-:::caution Laravel 組み込みライブラリ
+# スティッキー実行 {#sticky-execution}
 
-このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+スティッキー実行では、Worker はワークフロータスクを完了した後、ランの履歴を上限付きのプロセス
+ローカルなキャッシュに保持できます。同じ Worker がランの次のタスクを取得すると、Server はそれ以降に
+記録されたイベントだけを送り、Worker は履歴全体を再びダウンロードする代わりに、キャッシュから
+リプレイします。
 
-:::
+スティッキー実行は、転送とデコードの作業を節約します。正しさについては何も変えません。進行は
+永続的な履歴を通じてのみコミットされ、完全な履歴からのリプレイ（コールドリプレイと呼びます）は
+常に有効です。ワークフローコードは、キャッシュが空でも同じ結果を出さなければなりません。
 
-Sticky 実行は、Durable Workflow v2 で対応している Replay の最適化です。Worker はワークフロータスク完了後、プロセス内にワークフローのキャッシュを保持できます。同じ実行の後続タスクを取得した場合、有効なキャッシュを再利用できます。アフィニティがその Worker のためにタスクを予約することはありません。
+## Server が記録するもの {#what-the-server-records}
 
-Sticky 実行は正しさを保証する機能ではありません。進捗を確定するのは永続履歴だけであり、履歴からの通常のコールド Replay は常に有効です。ワークフローの正しさをプロセス内状態に依存させないでください。
+ワークフロータスクを完了する Worker は、完了に `sticky_cache` オブジェクトを含めることで、ランを
+自分のものとして申告できます。この申告には、Worker、ワークフロー、ラン、Worker のビルド、Worker が
+望む TTL、キャッシュが保持する最後の履歴イベント、Worker のキャッシュメトリクスが含まれます。
+Server は次のことを行います。
 
-## 契約の概要 {#contract-summary}
+- Worker プロトコル `1.18` 以降を要求し、そうでなければ
+  `409 portable_worker_affinity_protocol_floor_unavailable` で完了を拒否します。
+- Worker が `sticky_execution` ケイパビリティを登録し、ケイパビリティマニフェストでサポート済みと
+  示していることを要求し、そうでなければ `409 worker_capability_not_supported` で拒否します。
+- 申告が、タスクを保持している Worker、タスクのワークフローとラン、Worker の登録済みビルド ID
+  （ビルド ID を登録していない場合は SDK のバージョン）を正確に指定していることを要求し、そうで
+  なければ `409 sticky_cache_identity_mismatch` で拒否します。
+- `sticky_history_suffix` を登録していない Worker からの、キャッシュ済みの境界を報告する申告を
+  `422 sticky_history_suffix_not_supported` で拒否します。
+- その Worker をランの `sticky_worker_id` として、`sticky_until`（完了時刻に申告された TTL を
+  加えた時刻）まで記録します。完了によって閉じられたラン、または continue-as-new したランには
+  アフィニティは残りません。
+- Worker が報告したキャッシュメトリクスを、その登録とともに保持します。
 
-Sticky 実行には四つの保証があります。
+### ルーティングの識別情報 {#routing-identity}
 
-- Sticky キャッシュを所有するのは Worker プロセスであり、Server やデータベースではありません。
-- キャッシュ所有者の識別には、Worker プロトコルの `worker_id` を使用します。
-- アフィニティは参考情報で期限があります。キャッシュミス、再起動、ドレイン、ロールアウト、退避時にはコールド Replay が必須です。
-- 有効化、TTL、容量、ヒット率、ミス率、強制コールド Replay、容量圧力に対して、運用者向けの設定と診断があります。
+スティッキーなアフィニティは参考情報です。準備のできたタスクを所有者のために確保したり、所有者を
+優先したり、他の Worker を遅らせたりすることはありません。準備のできたワークフロータスクは、通常
+どおり優先度、空き状況、公平性によってマッチングされ、通常の互換性、ワークフロー型、キュー、容量、
+リースの確認も引き続き適用されます。所有者のアフィニティが有効な間や、所有者に空いているワーク
+フロースロットがない場合も含め、条件を満たす Worker ならどれでも次のタスクを取得できます。TTL を
+長くしても、より長い予約が作られることはありません。
 
-永続的なアフィニティのフィールドは、実行とワークフロータスクの `sticky_worker_id` と `sticky_until` です。タスクの診断フィールドは `sticky_replay_mode` と `sticky_claimed_at` です。
+Worker がワークフロータスクを取得すると、Server はその Worker が想定すべきリプレイを、タスクの
+`sticky_replay_mode` に記録します。
 
-## Sticky キャッシュのライフサイクル {#sticky-cache-lifecycle}
+| リプレイモード | 条件 |
+| --- | --- |
+| `sticky_hit_expected` | ランのスティッキー所有者が `sticky_until` より前にタスクを取得した。 |
+| `forced_cold_replay` | ランには所有者がいるが、別の Worker がタスクを取得した、またはアフィニティが期限切れになった。 |
+| `cold_replay` | ランにスティッキー所有者がいない。 |
 
-Sticky キャッシュは、一つ以上の実行について Replay 済みのワークフロー状態を持つ、Worker 内のデータ構造です。対応 Worker がタスクを完了すると、Server は `sticky_until` までその Worker を所有者として記録できます。後続タスクも作成時にこのアフィニティを引き継ぎます。
+`forced_cold_replay` は失敗ではありません。そのタスクには最適化が適用されなかったという意味であり、
+デプロイ、スケーリング、Worker の再起動の間にはよくあることです。
 
-キャッシュの内容と退避方針は Worker が管理します。容量到達、ドレイン開始、再起動、ビルド変更、安全でない状態の検出、メモリ解放などにより退避できます。Server はキャッシュ内容を永続状態として扱いません。
+### 履歴サフィックス {#history-suffixes}
 
-Sticky ルーティングのタスクを受け取っても、有効なキャッシュが残っていなければ、Worker は永続履歴からコールド Replay しなければなりません。進捗を確定する権限はタスクリースだけです。
+`sticky_execution` と `sticky_history_suffix` の両方を登録した Worker は、完了のたびに、キャッシュが
+保持する最後の履歴イベントを報告します。その Worker がランの次のタスクを `sticky_hit_expected` として
+取得すると、Server はその境界より後のイベントだけを、タスク内の `history_after_sequence` と
+`history_last_sequence` とともに送ります。それ以外の取得では、先頭からの完全な履歴を送ります。
+キャッシュがサフィックスの開始位置でちょうど終わっていない Worker は、そのエントリを破棄して完全な
+履歴を読みます。
 
-## ルーティングの識別情報 {#routing-identity}
+## キャッシュを有効にする {#turn-on-the-cache}
 
-ルーティングの識別子は、Worker プロトコルの `worker_id` です。Sticky キャッシュを有効にして登録し、タスクキュー上の有効な Worker としてハートビートを続けることで参加します。
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-Sticky アフィニティは、準備済みタスクのマッチングで所有者を優先したり、所有者専用に保持したりしません。PHP runtime は優先度、`available_at`、タスク ID の順で候補を選びます。Server は同一優先度内で公平性キーに従って候補バッチを再配分することもあります。通常の互換性、型、キュー、Namespace、容量、リースの確認は引き続き適用されます。
+```go
+package orders
 
-別の稼働中 Worker にアフィニティがある場合でも、条件を満たす任意のポーリング Worker が `sticky_until` より前に取得できます。所有者に空きスロットがなければ、別の Worker が即座に取得してコールド Replay できます。所有者のキャッシュや期限切れを待ちません。TTL を増やしても、所有者の予約時間は延びません。
+import "go.durable-workflow.com/sdk/worker"
 
-`sticky_until` は保存されたアフィニティの有効期間と、所有者の取得を `sticky_hit_expected` と表示できる期間を制限します。タスクの実行可能時刻やリースを変更せず、所有者のキャッシュにその実行が残っている保証もしません。
+func newWorker(registry *worker.Registry) *worker.Worker {
+	return worker.New(registry, worker.Config{
+		TaskQueue:       "orders",
+		StickyExecution: true,
+		StickyCacheSize: 200,
+	})
+}
+```
 
-## フォールバックの意味 {#fallback-semantics}
+Go SDK 1.13.0 以降で、`sticky_execution` と `sticky_history_suffix` を通知する Server が必要です。
+それ以外の Server では、Worker はその旨をログに出力し、キャッシュなしで実行します。
+`StickyCacheSize` はキャッシュをランの数で制限し（既定値は 100、最も長く使われていないものから
+追い出されます）、キャッシュが保持する履歴は最大 16 MiB で、エントリは 300 秒後に期限切れになります。
+Go SDK ガイドの[スティッキー実行](../polyglot/go.md#sticky-execution)を参照してください。
 
-コールド Replay は必須のフォールバックです。次の場合に行います。
-
-- Sticky 実行が無効
-- Worker が Sticky キャッシュ対応を登録していない
-- タスクに有効な `sticky_worker_id` と `sticky_until` がない
-- 所有者が古い、不在、ドレイン中、再起動済み、入れ替え済み
-- 所有者が実行をキャッシュから退避した
-- 所有者のアフィニティが有効な間を含め、別の Worker が取得した
-- タスク取得前にアフィニティが期限切れになった
-
-Replay モードの診断は次のとおりです。
-
-- `sticky_hit_expected`：所有者が期限前に取得しました。使用前にローカルキャッシュの有効性を検証する必要があります。
-- `cold_replay`：Sticky アフィニティは適用されませんでした。
-- `forced_cold_replay`：所有者は記録されていましたが、別の Worker が取得したか、期限切れでした。元の所有者が正常な間にも起こります。
-
-`forced_cold_replay` は正しさの失敗ではありません。そのタスクで Sticky 実行による Replay の高速化が得られなかったことを示します。
-
-## デプロイ、ドレイン、ロールアウト {#deployment-drain-and-rollout}
-
-Sticky 実行は Worker のライフサイクルに従います。ドレイン時は新しいタスク取得を止め、既存タスクを通常のリース契約で完了、ハートビート、失敗処理、期限切れさせます。他の互換 Worker は、アフィニティの期限を待たずに準備済みタスクを取得してコールド Replay できます。
-
-置換 Worker はプロセス内キャッシュを引き継ぎません。新 Worker がキャッシュを温めるまで、ロールアウトで `forced_cold_replay` が増える場合があります。プロセスごと・再起動ごとに一意の `worker_id` を使い、古いキャッシュ所有者と新プロセスを診断で区別してください。
-
-タスクを実行できるかは、引き続きビルド ID の互換性とワークフロー定義のフィンガープリントで決まります。Sticky 実行で互換性のないコードにルーティングすることはできません。
-
-## 運用者の設定 {#operator-controls}
-
-Sticky 実行はワークフローと runtime の設定、および Worker 能力で制御し、独立 Server イメージの環境変数では制御しません。Workflow パッケージでは有効フラグと TTL を設定できます。
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-'workflows' => [
-    'v2' => [
-        'sticky_execution' => [
-            'enabled' => true,
-            'ttl_seconds' => 300,
-        ],
-    ],
-],
-```
+<?php
 
-各 Worker は登録とハートビートでキャッシュ容量を通知します。runtime で Sticky ルーティングを無効にしたり、非対応 Worker を使ったりしても、ワークフローの意味は変わりません。既存実行は通常のコールド Replay で継続します。
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker;
 
-## Worker プロトコルのフィールド {#worker-protocol-fields}
-
-対応 Worker は登録時に能力を通知します。
-
-```json
+function ordersWorker(Client $client): Worker
 {
-  "worker_id": "orders-worker-01",
-  "task_queue": "orders",
-  "runtime": "python",
-  "sticky_cache_enabled": true,
-  "sticky_cache_capacity": 100
+    return new Worker(
+        $client,
+        'orders',
+        stickyCacheCapacity: 200,
+        stickyCacheTtlSeconds: 300,
+    );
 }
 ```
 
-Worker はハートビートでキャッシュ診断を報告します。
+すべての PHP Worker はスティッキーキャッシュを保持し、`sticky_execution` と
+`sticky_history_suffix` を登録します。キャッシュは既定で 100 個のランを 300 秒間保持し、どちらの値も
+正でなければなりません。`Worker::stickyCacheMetrics()` は、`hit`、`miss`、`eviction`、
+`forced_cold_replay` の件数を返します。
 
-```json
-{
-  "worker_id": "orders-worker-01",
-  "sticky_cache": {
-    "enabled": true,
-    "capacity": 100,
-    "size": 72,
-    "hit_count": 940,
-    "miss_count": 31,
-    "forced_cold_replay_count": 8,
-    "eviction_count": 15
-  }
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Worker
+
+
+def orders_worker(client, workflows, activities):
+    return Worker(
+        client,
+        task_queue="orders",
+        workflows=workflows,
+        activities=activities,
+        sticky_cache_capacity=200,
+        sticky_cache_max_bytes=16 * 1024 * 1024,
+        sticky_cache_ttl_seconds=300,
+    )
+```
+
+キャッシュは既定で無効であり、`sticky_cache_capacity` を 0 より大きくすると有効になります。キャッシュ
+はエンコードされた履歴を、ランの数、合計バイト数、TTL で制限して保存するため、デコードとリプレイの
+ための追加のメモリを見込んでください。
+[Python のスティッキー実行ガイド](https://python.durable-workflow.com/guides/sticky-execution/)を
+参照してください。
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{Result, StickyCacheOptions, Worker};
+use std::time::Duration;
+
+pub fn configure(worker: Worker) -> Result<Worker> {
+    worker.sticky_cache(
+        StickyCacheOptions::new(200)
+            .max_history_bytes(16 * 1024 * 1024)
+            .ttl(Duration::from_secs(300)),
+    )
 }
 ```
 
-ワークフロータスクのポーリング応答には、`sticky_worker_id`、`sticky_until`、`replay_mode`、`cache_directive` を持つ `task.sticky_execution` が含まれます。`resume_if_present` は、有効な温まったキャッシュの使用許可として扱い、キャッシュがないか無効ならコールド Replay します。
+Rust SDK 3.4.0 以降。キャッシュは既定で無効です。キャッシュが保持するのはエンコードされた履歴で
+あり、動作中のワークフローインスタンスではありません。リプレイのたびに新しいスナップショットが
+デコードされます。`Worker::sticky_cache_metrics()` はその件数を返します。Rust SDK ガイドの
+[上限付きのスティッキー実行](../polyglot/rust.md#bounded-sticky-execution)を参照してください。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+TypeScript SDK はスティッキー実行を提供していません。その Worker は `sticky_execution` を非対応と
+宣言するため、すべてのワークフロータスクはランの完全な履歴を持ちます。Worker は最大
+`stickyCacheSize` 個のウォームなランをプロセスローカルなキャッシュに保持しますが（既定値は 100、
+0 にすると常にコールドリプレイします）、Server がそれを見ることはありません。TypeScript SDK
+ガイドの[SDK が提供しないもの](../polyglot/typescript.md#not-provided)を参照してください。
+
+</TabItem>
+</Tabs>
+
+キャッシュのエントリは、ワークフロー ID、ラン ID、ビルド ID をキーとします。エントリが存在しない、
+追い出された、期限切れになった、またはタスクと一致しない場合、Worker は完全な履歴をリプレイします。
+
+## デプロイ、ドレイン、ロールアウト {#deployments-drain-and-rollout}
+
+置き換えられた Worker のキャッシュは新しい Worker に引き継がれないため、ロールアウトの間は、新しい
+Worker が自分のキャッシュを温めるまで `forced_cold_replay` が増えます。診断で古いキャッシュ所有者と
+新しいプロセスを区別できるよう、各 Worker プロセスには一意の Worker ID を与えてください。ドレイン中の
+Worker は新しいタスクの取得をやめ、他の Worker は、そのアフィニティが期限切れになるのを待たずに、
+そのランをコールドリプレイします。
+
+Worker がワークフロータスクを実行してよいかどうかは、引き続きビルドの互換性とワークフロー定義の
+ルーティングが決めます。スティッキー実行が、リプレイできないコードにランをルーティングすることは
+ありません。[ワーカーの互換性とルーティング](../polyglot/worker-compatibility-routing.md)を参照して
+ください。
 
 ## メトリクスと診断 {#metrics-and-diagnostics}
 
-運用メトリクスには次が含まれます。
+運用メトリクスは、名前空間のスティッキー実行を `sticky_execution` の下に報告します。
 
-- `sticky_execution.active_sticky_runs`
-- `sticky_execution.ready_sticky_tasks`
-- `sticky_execution.leased_sticky_tasks`
-- `sticky_execution.hit_expected_last_minute`
-- `sticky_execution.miss_last_minute`
-- `sticky_execution.forced_cold_replay_last_minute`
-- `sticky_execution.cold_replay_last_minute`
-- `sticky_execution.hit_rate_last_minute`
-- `sticky_execution.miss_rate_last_minute`
-- `sticky_execution.capacity_pressure_tasks`
+| メトリクス | 意味 |
+| --- | --- |
+| `active_sticky_runs` | アフィニティが期限切れになっていない、開いているラン。 |
+| `ready_sticky_tasks` | それらのランの、準備のできたワークフロータスク。所有者のために確保されることはありません。 |
+| `leased_sticky_tasks` | 記録済みのアフィニティとともに取得された、リース中のワークフロータスク。 |
+| `hit_expected_last_minute` | 直近 1 分間に `sticky_hit_expected` とラベル付けされた取得。 |
+| `forced_cold_replay_last_minute`、`miss_last_minute` | 直近 1 分間に `forced_cold_replay` とラベル付けされた取得。 |
+| `cold_replay_last_minute` | 直近 1 分間に `cold_replay` とラベル付けされた取得。 |
+| `hit_rate_last_minute`、`miss_rate_last_minute` | 想定されたヒットと強制コールドリプレイの、両者の合計に対する割合。 |
+| `capacity_pressure_tasks` | `ready_sticky_tasks` と同じ件数。 |
 
-独立 Server は `sticky_execution_workers` に、Worker キャッシュの容量、サイズ、ヒット数、ミス数、強制コールド Replay 数、退避数、容量圧力のある Worker 数も報告します。
+ヒット率が低い原因としては、他の Worker によるタスクの取得、TTL の期限切れ、Worker の入れ替え、
+キャッシュからの追い出しが考えられます。TTL やキャッシュサイズを変える前に、取得した Worker の ID と、
+Worker が報告するキャッシュメトリクスを比較してください。強制コールドリプレイの割合が高いことは、
+キャッシュが作業を節約していないという意味であり、何かが壊れているという意味ではありません。
 
-これらの診断は次のように使用します。
+## リプレイ安全なコード {#replay-safe-code}
 
-- `ready_sticky_tasks` は、記録されたアフィニティが期限切れでない準備済みタスク数です。所有者のために保持されているという意味ではありません。PHP runtime の `capacity_pressure_tasks` も現在は同じ数を報告します。
-- 予想ヒット率の低さは、別 Worker の取得、TTL 切れ、Worker 置換、退避などで起こります。TTL や容量を変える前に、取得者 ID と Worker のキャッシュメトリクスを照合します。
-- ミスや強制コールド Replay が多くても正しさは守られていますが、Replay コストの削減は得られていません。
-- Worker のキャッシュ容量圧力は、通知容量に近い、または超えた Worker を示します。ワークフロー実行スロットの空きや準備済みタスク数とは異なります。
+ワークフローコードは、ウォームなキャッシュでもコールドリプレイでも同じように振る舞わなければなり
+ません。判断は永続的な履歴、つまり入力、アクティビティの結果、タイマー、シグナル、更新、副作用、
+バージョンマーカーだけに基づいてください。変更可能なグローバル変数、ローカルファイル、開いた
+ソケット、オブジェクトの同一性、ランダムな値、システム時計に頼ってはいけません。ウォームな
+キャッシュは、そのような状態をあるタスクではたまたま保持し、次のタスクでは失うことがあります。
+[ワークフローの制約](../constraints/workflow-constraints.md)と[副作用](./side-effects.md)を参照して
+ください。
 
-## Replay に安全なコード {#replay-safe-code}
+## SDK ごとのサポート {#support-by-sdk}
 
-ワークフローコードは Sticky 実行とコールド Replay で同じ動作をする必要があります。判断には永続履歴である入力、アクティビティ結果、タイマー、シグナル、Update、副作用、バージョンマーカーを使います。メモと検索属性のプロジェクションは運用メタデータなので、その可変値で業務ロジックを分岐しないでください。
+| SDK | スティッキー実行 |
+| --- | --- |
+| Go | 1.13.0 以降、`worker.Config.StickyExecution` を指定。 |
+| PHP | すべての Worker。サイズと TTL を設定可能。 |
+| Python | `sticky_cache_capacity` を 0 より大きくした場合。 |
+| Rust | 3.4.0 以降、`Worker::sticky_cache(...)` を指定。 |
+| TypeScript | 非対応と宣言。すべてのタスクが完全な履歴を持ちます。 |
 
-可変グローバル、ローカルファイル、開いたソケット、オブジェクトの同一性、乱数、壁時計などのプロセス内状態に正しさを依存させないでください。Sticky 実行が偶然保持しても、ミス、再起動、ロールアウト、退避で失われます。
-
-一度記録すべき非決定的な値には [`sideEffect(...)`](/docs/features/side-effects) を、外部への副作用には通常のアクティビティを使用します。Replay と永続履歴の契約は[実行保証と冪等性](/docs/constraints/execution-guarantees)を参照してください。
+Worker がケイパビリティを宣言する方法については
+[言語間で共通の Worker アフィニティ](../polyglot/portable-worker-affinity.md)を参照してください。
