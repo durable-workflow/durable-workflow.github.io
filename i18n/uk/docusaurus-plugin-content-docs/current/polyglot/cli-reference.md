@@ -732,9 +732,13 @@ Server зберігає зовнішні payload лише з драйвером 
 шляхом у кожному процесі Server. `--disable` зберігає запис політики, але
 забороняє нове винесення payload.
 
-CLI досі приймає назви драйверів `s3`, `gcs` і `azure` та параметри
-`--disk`, `--bucket`, `--prefix`, `--region`, `--endpoint` і
-`--auth-profile`. Server відхиляє політику з іншим драйвером із
+`dw` приймає як драйвер `namespace:set-storage-driver` і `storage:test --driver`
+лише `local`. Починаючи з CLI 2.35.0, він відхиляє будь-який інший драйвер,
+зокрема `s3`, `gcs` і `azure`, повідомленням `driver must be one of: local.`, а
+також відхиляє значення параметрів `--disk`, `--bucket`, `--prefix`, `--region`,
+`--endpoint` або `--auth-profile`. Обидві відмови завершуються з кодом виходу 1
+і не надсилають запит. Попередні випуски CLI їх надсилали: Server відхиляє
+політику з іншим драйвером із
 `422 development_external_storage_driver_unqualified`, зберігає з політики
 `local` лише `--uri`, а на `storage:test --driver` з будь-яким драйвером, крім
 драйвера namespace, відповідає `storage_driver_unavailable`.

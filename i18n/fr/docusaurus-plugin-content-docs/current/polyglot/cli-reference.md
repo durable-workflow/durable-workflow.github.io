@@ -766,11 +766,15 @@ Dans un déploiement multi-nœuds, montez un même répertoire partagé au même
 chemin sur chaque processus Server. `--disable` conserve l'enregistrement de
 politique tout en empêchant de nouvelles externalisations.
 
-La CLI accepte toujours les noms de pilote `s3`, `gcs` et `azure` ainsi que les
-options `--disk`, `--bucket`, `--prefix`, `--region`, `--endpoint` et
-`--auth-profile`. Le Server refuse une politique qui désigne un autre pilote
-avec `422 development_external_storage_driver_unqualified`, ne conserve que
-`--uri` d'une politique `local`, et répond à `storage:test --driver` par
+`dw` n'accepte que `local` comme pilote de `namespace:set-storage-driver` et de
+`storage:test --driver`. Depuis la CLI 2.35.0, il refuse tout autre pilote, y
+compris `s3`, `gcs` et `azure`, avec `driver must be one of: local.`, et refuse
+une valeur pour `--disk`, `--bucket`, `--prefix`, `--region`, `--endpoint` ou
+`--auth-profile`. Les deux refus se terminent avec le code de sortie 1 et
+n'envoient aucune requête. Les versions antérieures de la CLI les envoyaient :
+le Server refuse une politique qui désigne un autre pilote avec
+`422 development_external_storage_driver_unqualified`, ne conserve que `--uri`
+d'une politique `local`, et répond à `storage:test --driver` par
 `storage_driver_unavailable` pour tout pilote autre que celui de l'espace de
 noms.
 

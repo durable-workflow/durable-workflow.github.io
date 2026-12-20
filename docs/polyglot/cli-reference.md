@@ -746,11 +746,14 @@ In a multi-node deployment, mount one shared directory at the same path on
 every Server process. Use `--disable` to keep the policy record while
 preventing new offloads.
 
-The CLI still accepts the driver names `s3`, `gcs` and `azure` and the
-`--disk`, `--bucket`, `--prefix`, `--region`, `--endpoint` and
-`--auth-profile` options. The Server refuses a policy that names another
-driver with `422 development_external_storage_driver_unqualified`, keeps only
-`--uri` from a `local` policy, and answers `storage:test --driver` with
+`dw` accepts only `local` as the driver of `namespace:set-storage-driver` and
+`storage:test --driver`. From CLI 2.35.0 it refuses any other driver, including
+`s3`, `gcs` and `azure`, with `driver must be one of: local.`, and refuses a
+value for `--disk`, `--bucket`, `--prefix`, `--region`, `--endpoint` or
+`--auth-profile`. Both refusals exit 1 and send no request. Earlier CLI
+releases sent them: the Server refuses a policy that names another driver with
+`422 development_external_storage_driver_unqualified`, keeps only `--uri` from
+a `local` policy, and answers `storage:test --driver` with
 `storage_driver_unavailable` for any driver but the namespace's.
 
 Examples:

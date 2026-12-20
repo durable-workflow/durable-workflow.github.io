@@ -498,7 +498,7 @@ JSON 出力はフィールド名を変更しない Server レスポンスです�
 
 外部ペイロードストレージコマンドは Server の名前空間ストレージ API を呼びます。Server は外部ペイロードを `local` ドライバーでのみ保存し、保存先は `--uri` が `file://` URI で指定するファイルシステムのディレクトリです。`--uri` を省略すると、Server は作業ディレクトリ配下の `storage/app/external-payloads/<namespace>` を使います。マルチノード構成では、共有ディレクトリを一つ、すべての Server プロセスの同じパスにマウントしてください。`--disable` はポリシーレコードを残して新しい退避を防ぎます。
 
-CLI は引き続きドライバー名 `s3`、`gcs`、`azure` と、`--disk`、`--bucket`、`--prefix`、`--region`、`--endpoint`、`--auth-profile` オプションを受け付けます。Server は、ほかのドライバーを指定するポリシーを `422 development_external_storage_driver_unqualified` で拒否し、`local` ポリシーからは `--uri` だけを保持し、名前空間のドライバー以外を指定した `storage:test --driver` には `storage_driver_unavailable` を返します。
+`dw` は `namespace:set-storage-driver` と `storage:test --driver` のドライバーとして `local` だけを受け付けます。CLI 2.35.0 以降は、`s3`、`gcs`、`azure` を含むほかのドライバーを `driver must be one of: local.` で拒否し、`--disk`、`--bucket`、`--prefix`、`--region`、`--endpoint`、`--auth-profile` に値を指定した場合も拒否します。どちらの拒否も終了コード 1 で終了し、リクエストは送信しません。以前の CLI リリースはこれらを送信していました。Server は、ほかのドライバーを指定するポリシーを `422 development_external_storage_driver_unqualified` で拒否し、`local` ポリシーからは `--uri` だけを保持し、名前空間のドライバー以外を指定した `storage:test --driver` には `storage_driver_unavailable` を返します。
 
 例:
 
