@@ -1315,8 +1315,8 @@ return {"status": "resolved", "value": selected.result()}
 
 The `SelectionResult` includes the winner's stable key, input index, operation
 kind and durable identity, typed outcome, and all `DurableOperationHandle`
-instances. `yield handle.await_result()` waits for a non-winner later; `yield
-handle.cancel()` records an explicit void request. Only committed
+instances. `yield handle.await_result()` waits for a non-winner later;
+`yield handle.cancel()` records an explicit void request. Only committed
 `SelectionOperationCancelled` history proves cancellation won; replay advances
 past an unmarked request, and `await_result()` still returns a completion that
 committed first. Replay consumes the persisted winner even if later history

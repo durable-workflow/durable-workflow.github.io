@@ -494,7 +494,7 @@ Diese Referenz beschreibt den veröffentlichten Vertrag von **PHP Server 2.11.0*
 
 [Kontingente für dauerhaften Namespace-Zustand](./task-queue-admission.md#namespace-durable-state).
 
-### Externe Payload-Kontingente und S3-Transport {#external-payload-quotas-and-s3}
+### Externe Payload-Kontingente und S3-Einstellungen {#external-payload-quotas-and-s3}
 
 | Variable | Vorgabe | Zweck | Alter Alias |
 | --- | --- | --- | --- |
@@ -504,13 +504,13 @@ Diese Referenz beschreibt den veröffentlichten Vertrag von **PHP Server 2.11.0*
 | `DW_EXTERNAL_PAYLOAD_HARD_MAX_BYTES_PER_NAMESPACE` | `unset` | Unübergehbare Obergrenze kumulierter externer Payload-Bytes pro Namespace einschließlich Overrides. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_HARD_MAX_BYTES_PER_NAMESPACE` |
 | `DW_EXTERNAL_PAYLOAD_HARD_MAX_OBJECTS_PER_NAMESPACE` | `unset` | Unübergehbare Obergrenze externer Payload-Objekte pro Namespace einschließlich Overrides. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_HARD_MAX_OBJECTS_PER_NAMESPACE` |
 | `DW_EXTERNAL_PAYLOAD_NAMESPACE_OVERRIDES` | `{}` | JSON-Objekt nach Namespace mit Kontingent-Overrides für `max_bytes` und `max_objects`. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_NAMESPACE_OVERRIDES` |
-| `DW_EXTERNAL_PAYLOAD_S3_ACCESS_KEY_ID` | `unset` | Optionale Access-Key-ID des laufzeitverwalteten S3-kompatiblen Datenträgers; bei Workload Identity entbehrlich. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_ACCESS_KEY_ID` |
-| `DW_EXTERNAL_PAYLOAD_S3_SECRET_ACCESS_KEY` | `unset` | Optionaler geheimer Schlüssel des verwalteten S3-kompatiblen Datenträgers; zusammen mit der Access-Key-ID setzen. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_SECRET_ACCESS_KEY` |
-| `DW_EXTERNAL_PAYLOAD_S3_SESSION_TOKEN` | `unset` | Optionales Session-Token temporärer Zugangsdaten des verwalteten S3-kompatiblen Datenträgers. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_SESSION_TOKEN` |
-| `DW_EXTERNAL_PAYLOAD_S3_REGION` | `us-east-1` | Region des laufzeitverwalteten S3-kompatiblen Datenträgers. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_REGION` |
-| `DW_EXTERNAL_PAYLOAD_S3_BUCKET` | `unset` | Bucket des laufzeitverwalteten S3-kompatiblen Datenträgers. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_BUCKET` |
-| `DW_EXTERNAL_PAYLOAD_S3_ENDPOINT` | `unset` | Optionaler HTTPS-Endpunkt des S3-kompatiblen Dienstes für externe Payloads. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_ENDPOINT` |
-| `DW_EXTERNAL_PAYLOAD_S3_USE_PATH_STYLE_ENDPOINT` | `false` | Path-Style-Bucket-Adressierung für den verwalteten S3-kompatiblen Dienst verwenden. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_USE_PATH_STYLE_ENDPOINT` |
+| `DW_EXTERNAL_PAYLOAD_S3_ACCESS_KEY_ID` | `unset` | PHP 2.x: optionale Access-Key-ID seines S3-kompatiblen Datenträgers für externe Payloads. Natives 3.x ignoriert sie, da es externe Payloads nur mit dem Treiber `local` speichert. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_ACCESS_KEY_ID` |
+| `DW_EXTERNAL_PAYLOAD_S3_SECRET_ACCESS_KEY` | `unset` | PHP 2.x: optionaler geheimer Schlüssel seines S3-kompatiblen Datenträgers für externe Payloads. Natives 3.x ignoriert sie, da es externe Payloads nur mit dem Treiber `local` speichert. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_SECRET_ACCESS_KEY` |
+| `DW_EXTERNAL_PAYLOAD_S3_SESSION_TOKEN` | `unset` | PHP 2.x: optionales Session-Token seines S3-kompatiblen Datenträgers für externe Payloads. Natives 3.x ignoriert sie, da es externe Payloads nur mit dem Treiber `local` speichert. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_SESSION_TOKEN` |
+| `DW_EXTERNAL_PAYLOAD_S3_REGION` | `us-east-1` | PHP 2.x: Region seines S3-kompatiblen Datenträgers für externe Payloads. Natives 3.x ignoriert sie, da es externe Payloads nur mit dem Treiber `local` speichert. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_REGION` |
+| `DW_EXTERNAL_PAYLOAD_S3_BUCKET` | `unset` | PHP 2.x: Bucket seines S3-kompatiblen Datenträgers für externe Payloads. Natives 3.x speichert externe Payloads nur mit dem Treiber `local` und startet nur, wenn diese Variable nicht gesetzt oder leer ist. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_BUCKET` |
+| `DW_EXTERNAL_PAYLOAD_S3_ENDPOINT` | `unset` | PHP 2.x: optionaler HTTPS-Endpunkt seines S3-kompatiblen Dienstes für externe Payloads. Natives 3.x ignoriert sie, da es externe Payloads nur mit dem Treiber `local` speichert. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_ENDPOINT` |
+| `DW_EXTERNAL_PAYLOAD_S3_USE_PATH_STYLE_ENDPOINT` | `false` | PHP 2.x: Path-Style-Bucket-Adressierung für seinen S3-kompatiblen Dienst für externe Payloads verwenden. Natives 3.x ignoriert sie, da es externe Payloads nur mit dem Treiber `local` speichert. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_USE_PATH_STYLE_ENDPOINT` |
 
 ### Service-Grenzen pro aufrufendem Namespace {#service-caller-namespace-controls}
 

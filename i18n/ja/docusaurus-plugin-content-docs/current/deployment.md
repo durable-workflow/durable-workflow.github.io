@@ -1,12 +1,12 @@
 ---
 sidebar_position: 13
 title: セルフホストのデプロイ
-description: サポートする Durable Workflow v2 のセルフホスト経路と、出発点となる成果物を選びます。
+description: サポートする Durable Workflow のセルフホスト経路と、出発点となる成果物を選びます。
 ---
 
 # セルフホストのデプロイ {#self-hosting-deployments}
 
-Durable Workflow v2 は複数のセルフホスト構成に対応します。運用環境に合う最小の経路を選び、イメージ、DB、キャッシュ、認証、準備状態、アップグレードの契約を明示してください。
+Durable Workflow は複数のセルフホスト構成に対応します。運用環境に合う最小の経路を選び、イメージ、DB、キャッシュ、認証、準備状態、アップグレードの契約を明示してください。
 
 このガイドはスタンドアロン Server の配布形態を扱います。組み込み Laravel ライブラリで動作するアプリケーションを Server へ移すには、[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってください。
 

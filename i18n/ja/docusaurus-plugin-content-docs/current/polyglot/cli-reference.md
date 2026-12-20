@@ -488,31 +488,28 @@ JSON 出力はフィールド名を変更しない Server レスポンスです�
 | `dw namespace:create <name>` | 名前空間を作成。 | `--description`, `--retention`, `--json` |
 | `dw namespace:describe <name>` | 1名前空間を説明。 | `--json` |
 | `dw namespace:update <name>` | 名前空間メタデータを更新。 | `--description`, `--retention`, `--json` |
-| `dw namespace:set-storage-driver <name> <driver>` | エンコード済みペイロードが退避しきい値を超えた際の外部ストレージポリシーを設定。 | `--threshold-bytes`, `--uri`, `--disk`, `--bucket`, `--prefix`, `--region`, `--endpoint`, `--auth-profile`, `--disable`, `--json` |
-| `dw storage:test` | 選択した名前空間ポリシーまたはドライバー上書きで、小さなインラインと大きな退避ペイロードを書いて読み戻す。 | `--driver=local\|s3\|gcs\|azure`, `--small-bytes`, `--large-bytes`、グローバルオプション、`--json` |
+| `dw namespace:set-storage-driver <name> <driver>` | エンコード済みペイロードが退避しきい値を超えた際の外部ストレージポリシーを設定。 | `--threshold-bytes`, `--uri`, `--disable`, `--json` |
+| `dw storage:test` | 選択した名前空間ポリシーまたはドライバー上書きで、小さなインラインと大きな退避ペイロードを書いて読み戻す。 | `--driver=local`, `--small-bytes`, `--large-bytes`、グローバルオプション、`--json` |
 | `dw search-attribute:list` | 検索属性を一覧。 | グローバル出力オプション |
 | `dw search-attribute:create <name> <type>` | 検索属性を登録。 | `--json` |
 | `dw search-attribute:delete <name>` | 検索属性を削除。 | `--json` |
 
 検索属性型は `keyword`、`text`、`int`、`double`、`bool`、`datetime`、`keyword_list` など Server 互換の値です。
 
-外部ペイロードストレージコマンドは Server の名前空間ストレージ API を呼びます。ドライバー引数は `local`、`s3`、`gcs`、`azure` のいずれかです。オブジェクトストアは Server 側ファイルシステム設定を使うため、CLI フラグはプロバイダー認証情報ではなく名前空間ポリシーを表します。`--disk` は `s3`、`gcs`、`azure` を、実際の認証情報を持つ名前付き Server 側ディスクへ結び付けます。`--disable` はポリシーレコードを残して新しい退避を防ぎます。
+外部ペイロードストレージコマンドは Server の名前空間ストレージ API を呼びます。Server は外部ペイロードを `local` ドライバーでのみ保存し、保存先は `--uri` が `file://` URI で指定するファイルシステムのディレクトリです。`--uri` を省略すると、Server は作業ディレクトリ配下の `storage/app/external-payloads/<namespace>` を使います。マルチノード構成では、共有ディレクトリを一つ、すべての Server プロセスの同じパスにマウントしてください。`--disable` はポリシーレコードを残して新しい退避を防ぎます。
+
+CLI は引き続きドライバー名 `s3`、`gcs`、`azure` と、`--disk`、`--bucket`、`--prefix`、`--region`、`--endpoint`、`--auth-profile` オプションを受け付けます。Server は、ほかのドライバーを指定するポリシーを `422 development_external_storage_driver_unqualified` で拒否し、`local` ポリシーからは `--uri` だけを保持し、名前空間のドライバー以外を指定した `storage:test --driver` には `storage_driver_unavailable` を返します。
 
 例:
 
 ```bash
-dw namespace:set-storage-driver billing s3 \
-  --disk=external-payload-objects \
-  --bucket=dw-payloads \
-  --prefix=billing/ \
+dw namespace:set-storage-driver billing local \
+  --uri=file:///var/lib/durable-workflow/payloads/billing \
   --threshold-bytes=2097152 \
   --json
 
-dw namespace:set-storage-driver dev local \
-  --uri=file:///var/lib/durable-workflow/payloads
-
 dw storage:test --namespace=billing --large-bytes=2097152 --json
-dw storage:test --driver=s3 --small-bytes=128 --large-bytes=3145728 --json
+dw storage:test --namespace=billing --driver=local --small-bytes=128 --large-bytes=3145728 --json
 ```
 
 JSON モードの `namespace:set-storage-driver` は `external_payload_storage` ポリシー付きの名前空間ペイロードを返します。`storage:test` は診断状態と `small_payload`、`large_payload` 結果オブジェクトを返します。自動化は人間向けテーブルを解析せずこれらで分岐するべきです。

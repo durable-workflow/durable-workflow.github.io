@@ -16,7 +16,7 @@ keywords:
 
 # Інтерфейс зовнішнього виконання {#external-execution-surface}
 
-Durable Workflow v2 визначає зовнішнє виконання публічним контрактом
+Durable Workflow визначає зовнішнє виконання публічним контрактом
 продукту. PHP Server 2.x публікував його машиночитаний загальний опис
 через `GET /api/cluster/info` у
 `worker_protocol.external_execution_surface_contract`.

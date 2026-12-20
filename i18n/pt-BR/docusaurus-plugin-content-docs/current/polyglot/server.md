@@ -230,7 +230,7 @@ WORKFLOW_PACKAGE_SOURCE=       # custom Git remote (optional)
 
 ### Retenção {#retention}
 
-O PHP Server usa a retenção por namespace para selecionar o histórico encerrado que pode ser limpo. A duração limitada padrão é configurada com:
+O Server usa a retenção por namespace para selecionar o histórico encerrado que pode ser limpo. A duração limitada padrão é configurada com:
 
 ```bash
 DW_HISTORY_RETENTION_DAYS=30
@@ -327,7 +327,7 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/system/retention?limit=100" \
 
 `cutoff` descreve a busca atual. `expired_run_count` conta os IDs retornados até `scan_limit`, não todo o trabalho pendente. `scan_pressure: true` significa que esse limite foi atingido. Essa leitura não remove histórico.
 
-A atualização não é uma prévia nem um período de carência: heartbeats normais dos workers já podem acionar uma pequena passagem de retenção com frequência limitada após alterar a política. `history:prune` agendado e as passagens explícitas do sistema também podem processar execuções elegíveis. Faça backups e revise **antes** de reduzir a política.
+A atualização não é uma prévia nem um período de carência: heartbeats normais dos workers já podem acionar uma pequena passagem de retenção com frequência limitada após alterar a política. O loop de manutenção do Server, executado a cada minuto, e as passagens explícitas do sistema também podem processar execuções elegíveis. Faça backups e revise **antes** de reduzir a política.
 
 #### Limpeza e proteções {#retention-cleanup-and-protections}
 
@@ -335,7 +335,7 @@ A atualização não é uma prévia nem um período de carência: heartbeats nor
 
 :::warning IDs explícitos ignoram a busca por idade
 
-No PHP Server, fornecer `run_ids` direciona diretamente essas execuções encerradas, inclusive as mais recentes que a janela de retenção limitada atual. Não há interseção com a lista de execuções expiradas. Revise cada alvo como uma operação destrutiva. Omita `run_ids` na limpeza normal por idade.
+Fornecer `run_ids` direciona diretamente essas execuções encerradas, inclusive as mais recentes que a janela de retenção limitada atual. Não há interseção com a lista de execuções expiradas. Revise cada alvo como uma operação destrutiva. Omita `run_ids` na limpeza normal por idade.
 
 :::
 
@@ -343,7 +343,7 @@ As passagens de retenção ignoram execuções arquivadas e namespaces configura
 
 Para manter um registro além da janela limitada de 1 a 365 dias, escolha entre preservar o histórico no banco de dados ou manter exportações verificadas independentes. O [procedimento de histórico de longo prazo](../retention.md#keeping-history-beyond-database-retention) explica seleção por `CloseTime`, paginação, bytes externos e reconciliação antes da remoção. A API publicada não permite desarquivar. Uma execução arquivada não pode ser removida depois pelas passagens de retenção do Server.
 
-A limpeza remove histórico, detalhes relacionados e payloads externos elegíveis. Uma ampliação posterior da política não pode recuperá-los. Para outro runtime, confirme o comportamento de retenção antes de aplicar este procedimento do PHP Server.
+A limpeza remove histórico, detalhes relacionados e payloads externos elegíveis. Uma ampliação posterior da política não pode recuperá-los.
 
 Uma exportação de histórico preserva referências externas, não cópias independentes dos objetos. No Server native 3.0.3 ou posterior, `dw workflow:history-archive` (dw 2.13.0 ou posterior, credencial de administrador) grava um arquivo autossuficiente verificado. Ele contém a exportação, os bytes exatos de cada objeto externo referenciado por ela, um manifesto com os digests desses objetos e um recibo. O arquivo continua legível depois que a retenção limpa a execução, e também sem o Server ou seu armazenamento de payloads. Consulte os [comandos de arquivo de histórico](./cli-reference.md#history-archives) e o [guia do formato de arquivo](https://github.com/durable-workflow/server/blob/main/docs/history-archives.md) do Server. O Server native 3.30.0 adiciona apenas o verificador offline `durable-workflow-server history-archive verify`. Recuse também históricos já limpos em vez de confiar no indicador `history_complete`: o caso conhecido de falsa completude permanece aberto em [Workflow #856](https://github.com/durable-workflow/workflow/issues/856).
 

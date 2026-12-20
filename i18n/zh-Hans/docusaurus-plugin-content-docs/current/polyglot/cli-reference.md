@@ -488,31 +488,28 @@ JSON 输出是 Server 原始响应，不重命名字段：
 | `dw namespace:create <name>` | 创建命名空间。 | `--description`, `--retention`, `--json` |
 | `dw namespace:describe <name>` | 描述一个命名空间。 | `--json` |
 | `dw namespace:update <name>` | 更新命名空间元数据。 | `--description`, `--retention`, `--json` |
-| `dw namespace:set-storage-driver <name> <driver>` | 配置编码负载超过外移阈值时使用的命名空间外部负载存储策略。 | `--threshold-bytes`, `--uri`, `--disk`, `--bucket`, `--prefix`, `--region`, `--endpoint`, `--auth-profile`, `--disable`, `--json` |
-| `dw storage:test` | 通过选定命名空间存储策略或驱动覆盖值，往返测试小型内联负载及大型外移负载。 | `--driver=local\|s3\|gcs\|azure`, `--small-bytes`, `--large-bytes`, 全局选项, `--json` |
+| `dw namespace:set-storage-driver <name> <driver>` | 配置编码负载超过外移阈值时使用的命名空间外部负载存储策略。 | `--threshold-bytes`, `--uri`, `--disable`, `--json` |
+| `dw storage:test` | 通过选定命名空间存储策略或驱动覆盖值，往返测试小型内联负载及大型外移负载。 | `--driver=local`, `--small-bytes`, `--large-bytes`, 全局选项, `--json` |
 | `dw search-attribute:list` | 列出搜索属性。 | 全局输出选项 |
 | `dw search-attribute:create <name> <type>` | 注册搜索属性。 | `--json` |
 | `dw search-attribute:delete <name>` | 删除搜索属性。 | `--json` |
 
 搜索属性类型为兼容 Server 的值，例如 `keyword`、`text`、`int`、`double`、`bool`、`datetime` 和 `keyword_list`。
 
-外部负载存储命令调用 Server 命名空间存储 API。驱动参数为 `local`、`s3`、`gcs` 或 `azure` 之一；对象存储驱动使用 Server 端文件系统配置，因此 CLI 标志描述命名空间策略，不携带提供商凭据。用 `--disk` 将 `s3`、`gcs` 或 `azure` 驱动绑定到持有实际提供商凭据的具名 Server 端文件系统磁盘。用 `--disable` 保留策略记录，同时阻止新的外移。
+外部负载存储命令调用 Server 命名空间存储 API。Server 只使用 `local` 驱动存储外部负载，存放在 `--uri` 以 `file://` URI 指定的文件系统目录中。未指定 `--uri` 时，Server 使用其工作目录下的 `storage/app/external-payloads/<namespace>`。在多节点部署中，请在每个 Server 进程的相同路径上挂载同一个共享目录。用 `--disable` 保留策略记录，同时阻止新的外移。
+
+CLI 仍接受驱动名 `s3`、`gcs` 和 `azure`，以及 `--disk`、`--bucket`、`--prefix`、`--region`、`--endpoint` 和 `--auth-profile` 选项。Server 会以 `422 development_external_storage_driver_unqualified` 拒绝指定其他驱动的策略，对 `local` 策略只保留 `--uri`，并且当 `storage:test --driver` 指定的驱动不是该命名空间所用的驱动时，返回 `storage_driver_unavailable`。
 
 示例：
 
 ```bash
-dw namespace:set-storage-driver billing s3 \
-  --disk=external-payload-objects \
-  --bucket=dw-payloads \
-  --prefix=billing/ \
+dw namespace:set-storage-driver billing local \
+  --uri=file:///var/lib/durable-workflow/payloads/billing \
   --threshold-bytes=2097152 \
   --json
 
-dw namespace:set-storage-driver dev local \
-  --uri=file:///var/lib/durable-workflow/payloads
-
 dw storage:test --namespace=billing --large-bytes=2097152 --json
-dw storage:test --driver=s3 --small-bytes=128 --large-bytes=3145728 --json
+dw storage:test --namespace=billing --driver=local --small-bytes=128 --large-bytes=3145728 --json
 ```
 
 JSON 模式中，`namespace:set-storage-driver` 返回带 `external_payload_storage` 策略的命名空间负载。`storage:test` 返回诊断状态及 `small_payload` 和 `large_payload` 结果对象；自动化应根据这些字段分支，不解析供人阅读的表格。

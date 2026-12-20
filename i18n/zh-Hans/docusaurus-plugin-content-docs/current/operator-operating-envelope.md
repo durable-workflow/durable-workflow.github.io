@@ -1,7 +1,7 @@
 ---
 sidebar_position: 14
 title: 运维适用边界
-description: Durable Workflow v2 健康、队列状态、重建、导出、归档及部署拓扑的运维契约。
+description: Durable Workflow 健康、队列状态、重建、导出、归档及部署拓扑的运维契约。
 tags:
   - operations
   - observability
@@ -18,7 +18,7 @@ keywords:
 
 # 运维适用边界 {#operator-operating-envelope}
 
-本指南定义 Durable Workflow v2 面向运维的契约，用于判断哪些诊断阻断发布、哪些只是建议，哪些队列事实属于 Waterline 或 Worker 遥测，如何验证重建与导出，以及哪些部署形态属于文档中的运维范围。
+本指南定义 Durable Workflow 面向运维的契约，用于判断哪些诊断阻断发布、哪些只是建议，哪些队列事实属于 Waterline 或 Worker 遥测，如何验证重建与导出，以及哪些部署形态属于文档中的运维范围。
 
 此处的部署和恢复流程适用于自托管 Server 和现有的嵌入式 Laravel 应用。嵌入式库已冻结：要将应用迁移到 Server，请按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)操作。
 
@@ -99,7 +99,7 @@ keywords:
 
 ## 支持的拓扑 {#supported-topologies}
 
-Durable Workflow v2 支持以下运维形态。第一列名称与 `/api/cluster/info` 和 [Server 角色拓扑](./polyglot/server-role-topology.md)清单中的 `topology.current_shape` 一致，使此运维契约对齐自动化读取的发现契约。
+Durable Workflow 支持以下运维形态。第一列名称与 `/api/cluster/info` 和 [Server 角色拓扑](./polyglot/server-role-topology.md)清单中的 `topology.current_shape` 一致，使此运维契约对齐自动化读取的发现契约。
 
 | 运维形态（`topology.current_shape`） | 支持的运维契约 | 主要故障域 | 恢复与故障转移预期 |
 | --- | --- | --- | --- |
@@ -159,7 +159,7 @@ Waterline 服务模式是观察者部署，不是另一种 Server 拓扑。增�
 
 ## 阻断与建议诊断 {#blocking-and-advisory-diagnostics}
 
-Durable Workflow v2 区分阻断诊断与建议诊断。
+Durable Workflow 区分阻断诊断与建议诊断。
 
 | 严重性 | 含义 | 典型操作 |
 | --- | --- | --- |
@@ -417,7 +417,7 @@ Waterline 对应导出与归档路由见 [Waterline 运维 API 参考](./waterli
 
 ## 基准测试边界 {#benchmark-envelope}
 
-Durable Workflow v2 公开应在自有环境测量的维度。在生产流量依赖之前，于预发布或金丝雀环境记录这些基线：
+Durable Workflow 公开应在自有环境测量的维度。在生产流量依赖之前，于预发布或金丝雀环境记录这些基线：
 
 | 维度 | 基线内容 | 来源 |
 | --- | --- | --- |

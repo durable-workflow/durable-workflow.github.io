@@ -526,31 +526,28 @@ La automatización debe leer `history_events`, `total_history_events` y `next_hi
 | `dw namespace:create <name>` | Crear un espacio. | `--description`, `--retention`, `--json` |
 | `dw namespace:describe <name>` | Describir un espacio. | `--json` |
 | `dw namespace:update <name>` | Actualizar sus metadatos. | `--description`, `--retention`, `--json` |
-| `dw namespace:set-storage-driver <name> <driver>` | Configurar la política de almacenamiento externo para cargas codificadas que superen el umbral. | `--threshold-bytes`, `--uri`, `--disk`, `--bucket`, `--prefix`, `--region`, `--endpoint`, `--auth-profile`, `--disable`, `--json` |
-| `dw storage:test` | Probar ida y vuelta de una carga pequeña en línea y otra grande externa mediante la política seleccionada o un controlador alternativo. | `--driver=local\|s3\|gcs\|azure`, `--small-bytes`, `--large-bytes`, opciones globales, `--json` |
+| `dw namespace:set-storage-driver <name> <driver>` | Configurar la política de almacenamiento externo para cargas codificadas que superen el umbral. | `--threshold-bytes`, `--uri`, `--disable`, `--json` |
+| `dw storage:test` | Probar ida y vuelta de una carga pequeña en línea y otra grande externa mediante la política seleccionada o un controlador alternativo. | `--driver=local`, `--small-bytes`, `--large-bytes`, opciones globales, `--json` |
 | `dw search-attribute:list` | Listar atributos de búsqueda. | opciones globales de salida |
 | `dw search-attribute:create <name> <type>` | Registrar un atributo de búsqueda. | `--json` |
 | `dw search-attribute:delete <name>` | Eliminar un atributo de búsqueda. | `--json` |
 
 Los tipos de atributos son valores compatibles con el servidor como `keyword`, `text`, `int`, `double`, `bool`, `datetime` y `keyword_list`.
 
-Los comandos de almacenamiento externo llaman a la API de almacenamiento del espacio de nombres. El controlador es `local`, `s3`, `gcs` o `azure`; los de objetos utilizan la configuración del sistema de archivos del servidor, por lo que las opciones CLI describen la política y no transportan credenciales del proveedor. Utiliza `--disk` para vincular `s3`, `gcs` o `azure` a un disco con nombre del servidor que contenga las credenciales reales. Usa `--disable` para conservar la política e impedir nuevas externalizaciones de cargas.
+Los comandos de almacenamiento externo llaman a la API de almacenamiento del espacio de nombres. El Server solo almacena cargas externas con el controlador `local`, en un directorio del sistema de archivos que `--uri` indica como URI `file://`. Sin `--uri`, el Server usa `storage/app/external-payloads/<namespace>` dentro de su directorio de trabajo. En un despliegue de varios nodos, monta un único directorio compartido en la misma ruta en cada proceso del Server. Usa `--disable` para conservar la política e impedir nuevas externalizaciones de cargas.
+
+El CLI sigue aceptando los nombres de controlador `s3`, `gcs` y `azure` y las opciones `--disk`, `--bucket`, `--prefix`, `--region`, `--endpoint` y `--auth-profile`. El Server rechaza una política que indique otro controlador con `422 development_external_storage_driver_unqualified`, conserva solo `--uri` de una política `local` y responde a `storage:test --driver` con `storage_driver_unavailable` para cualquier controlador distinto del del espacio de nombres.
 
 Ejemplos:
 
 ```bash
-dw namespace:set-storage-driver billing s3 \
-  --disk=external-payload-objects \
-  --bucket=dw-payloads \
-  --prefix=billing/ \
+dw namespace:set-storage-driver billing local \
+  --uri=file:///var/lib/durable-workflow/payloads/billing \
   --threshold-bytes=2097152 \
   --json
 
-dw namespace:set-storage-driver dev local \
-  --uri=file:///var/lib/durable-workflow/payloads
-
 dw storage:test --namespace=billing --large-bytes=2097152 --json
-dw storage:test --driver=s3 --small-bytes=128 --large-bytes=3145728 --json
+dw storage:test --namespace=billing --driver=local --small-bytes=128 --large-bytes=3145728 --json
 ```
 
 En JSON, `namespace:set-storage-driver` devuelve la carga del espacio con su política `external_payload_storage`. `storage:test` devuelve estado diagnóstico y objetos `small_payload` y `large_payload`; la automatización debe decidir según esos campos, no según la tabla.

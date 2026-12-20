@@ -748,8 +748,8 @@ champs d'historique du plan de contrôle `events` ou `next_page_token`.
 | `dw namespace:create <name>` | Créer un espace de noms. | `--description`, `--retention`, `--json` |
 | `dw namespace:describe <name>` | Décrire un espace de noms. | `--json` |
 | `dw namespace:update <name>` | Mettre à jour les métadonnées d'un espace de noms. | `--description`, `--retention`, `--json` |
-| `dw namespace:set-storage-driver <name> <driver>` | Configurer la politique de stockage externe d'un espace de noms, utilisée quand les charges encodées dépassent le seuil de délestage. | `--threshold-bytes`, `--uri`, `--disk`, `--bucket`, `--prefix`, `--region`, `--endpoint`, `--auth-profile`, `--disable`, `--json` |
-| `dw storage:test` | Effectuer un aller-retour d'une petite charge en ligne et d'une grande charge externalisée via la politique de stockage sélectionnée ou le pilote substitué. | `--driver=local\|s3\|gcs\|azure`, `--small-bytes`, `--large-bytes`, options globales, `--json` |
+| `dw namespace:set-storage-driver <name> <driver>` | Configurer la politique de stockage externe d'un espace de noms, utilisée quand les charges encodées dépassent le seuil de délestage. | `--threshold-bytes`, `--uri`, `--disable`, `--json` |
+| `dw storage:test` | Effectuer un aller-retour d'une petite charge en ligne et d'une grande charge externalisée via la politique de stockage sélectionnée ou le pilote substitué. | `--driver=local`, `--small-bytes`, `--large-bytes`, options globales, `--json` |
 | `dw search-attribute:list` | Lister les attributs de recherche. | options globales de sortie |
 | `dw search-attribute:create <name> <type>` | Enregistrer un attribut de recherche. | `--json` |
 | `dw search-attribute:delete <name>` | Supprimer un attribut de recherche. | `--json` |
@@ -758,29 +758,32 @@ Les types d'attributs de recherche sont des valeurs compatibles avec le
 serveur comme `keyword`, `text`, `int`, `double`, `bool`, `datetime` et `keyword_list`.
 
 Les commandes de stockage externe appellent l'API serveur de stockage des
-espaces de noms. Le pilote est `local`, `s3`, `gcs` ou `azure`. Les pilotes de
-stockage objet utilisent la configuration de système de fichiers côté
-serveur : les options CLI décrivent donc la politique de l'espace plutôt que
-de transporter les identifiants du fournisseur. `--disk` associe le pilote
-`s3`, `gcs` ou `azure` à un disque nommé côté serveur contenant les véritables
-identifiants. `--disable` conserve l'enregistrement de politique tout en
-empêchant de nouvelles externalisations.
+espaces de noms. Le Server ne stocke les charges externes qu'avec le pilote
+`local`, dans un répertoire du système de fichiers que `--uri` désigne par une
+URI `file://`. Sans `--uri`, le Server utilise
+`storage/app/external-payloads/<namespace>` sous son répertoire de travail.
+Dans un déploiement multi-nœuds, montez un même répertoire partagé au même
+chemin sur chaque processus Server. `--disable` conserve l'enregistrement de
+politique tout en empêchant de nouvelles externalisations.
+
+La CLI accepte toujours les noms de pilote `s3`, `gcs` et `azure` ainsi que les
+options `--disk`, `--bucket`, `--prefix`, `--region`, `--endpoint` et
+`--auth-profile`. Le Server refuse une politique qui désigne un autre pilote
+avec `422 development_external_storage_driver_unqualified`, ne conserve que
+`--uri` d'une politique `local`, et répond à `storage:test --driver` par
+`storage_driver_unavailable` pour tout pilote autre que celui de l'espace de
+noms.
 
 Exemples :
 
 ```bash
-dw namespace:set-storage-driver billing s3 \
-  --disk=external-payload-objects \
-  --bucket=dw-payloads \
-  --prefix=billing/ \
+dw namespace:set-storage-driver billing local \
+  --uri=file:///var/lib/durable-workflow/payloads/billing \
   --threshold-bytes=2097152 \
   --json
 
-dw namespace:set-storage-driver dev local \
-  --uri=file:///var/lib/durable-workflow/payloads
-
 dw storage:test --namespace=billing --large-bytes=2097152 --json
-dw storage:test --driver=s3 --small-bytes=128 --large-bytes=3145728 --json
+dw storage:test --namespace=billing --driver=local --small-bytes=128 --large-bytes=3145728 --json
 ```
 
 En mode JSON, `namespace:set-storage-driver` renvoie la charge utile de

@@ -5,8 +5,8 @@ sidebar_label: Migration des Vorabversionsverlaufs
 
 # Aufbewahrten Vorabversionsverlauf migrieren {#migrate-retained-prerelease-history}
 
-Verwenden Sie dieses Offline-Verfahren, wenn eine reine Avro-Bereitstellung von
-Durable Workflow 2.0 für aus einer früheren öffentlichen 2.0-Vorabversion
+Verwenden Sie dieses Offline-Verfahren, wenn eine reine Avro-Bereitstellung des
+Workflow-PHP-Pakets 2.0 für aus einer früheren öffentlichen 2.0-Vorabversion
 aufbewahrten Zustand `unsupported_payload_codec` meldet. Es konvertiert die
 bekannten Darstellungen mit JSON-Tag, ohne Tag und mit veraltetem Avro Value,
 ohne einen alten Codec für eine laufende v2-Anwendung verfügbar zu machen.

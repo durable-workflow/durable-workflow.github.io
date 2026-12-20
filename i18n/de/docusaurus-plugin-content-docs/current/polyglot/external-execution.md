@@ -16,7 +16,7 @@ keywords:
 
 # Oberfläche für externe Ausführung {#external-execution-surface}
 
-Durable Workflow v2 behandelt externe Ausführung als Produktoberfläche mit
+Durable Workflow behandelt externe Ausführung als Produktoberfläche mit
 explizitem Vertrag. Sie ist weder eine Shell-Konvention noch ein einzelner
 Worker-Transport. PHP Server 2.x veröffentlichte den maschinenlesbaren
 übergreifenden Vertrag unter `GET /api/cluster/info` in

@@ -127,7 +127,7 @@ Drenar ou parar todos os workers não comprova que o artefato pode ser excluído
 
 ## Retirar um build ou uma fila {#retire-a-build-or-queue}
 
-O Native Server 3.14.0 e posteriores informam se um build ou uma fila pode ser removido com segurança e recusam a retirada enquanto restar alguma dependência viva. Exija que `capabilities.worker_build_retirement` seja exatamente `true` em `GET /api/cluster/info`; o Server PHP publicado não atende essas rotas. Use um token de operador ou administrador e o namespace, como nas demais rotas de build-id.
+O Native Server 3.14.0 e posteriores informam se um build ou uma fila pode ser removido com segurança e recusam a retirada enquanto restar alguma dependência viva. Exija que `capabilities.worker_build_retirement` seja exatamente `true` em `GET /api/cluster/info`; o PHP Server 2.x não atende essas rotas. Use um token de operador ou administrador e o namespace, como nas demais rotas de build-id.
 
 | Intenção | Endpoint HTTP |
 | --- | --- |

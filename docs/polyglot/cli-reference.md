@@ -200,9 +200,9 @@ For the meaning of those fields, see
 
 `dw server:info` also publishes the server's all-namespaces rollout-safety
 verdict so operators can read coordination health without standing up a
-separate health surface. In table mode the CLI renders a `Coordination
-Health:` section under `Topology:`. In `--output=json` the same data lives
-under `coordination_health`, with these stable machine fields:
+separate health surface. In table mode the CLI renders a
+`Coordination Health:` section under `Topology:`. In `--output=json` the same
+data lives under `coordination_health`, with these stable machine fields:
 
 - `coordination_health.schema` and `coordination_health.version` pin the
   manifest contract revision.
@@ -677,9 +677,9 @@ Workflow results, activity arguments and results, failure details and query
 results are Avro payloads. From CLI 2.18.0, `dw` takes them as JSON and
 encodes each into a `{"codec":"avro","blob":"..."}` envelope with the Rust
 SDK's codec, as the SDKs do. That covers `--complete-result`, the payload
-fields of each `--command`, `activity:complete` input, `activity:fail
---details` and `query-task:complete --result`. A workflow task completed
-without a result returns null. An explicit envelope, such as the `arguments`
+fields of each `--command`, `activity:complete` input,
+`activity:fail --details` and `query-task:complete --result`. A workflow task
+completed without a result returns null. An explicit envelope, such as the `arguments`
 envelope of a leased task, is sent unchanged:
 
 ```bash
@@ -835,8 +835,9 @@ All commands use the stable exit-code policy documented in the
 | `9` | A signal or update command key already names a different command (`request_id_conflict`, CLI 2.11.0+). |
 | `10` | A signal or update command key matches an ambiguous legacy identity (`request_id_ambiguous`, CLI 2.11.0+). |
 
-For support bundles, collect `dw doctor --output=json`, `dw server:info
---output=json`, and `dw debug workflow <workflow-id> --output=json`.
+For support bundles, collect `dw doctor --output=json`,
+`dw server:info --output=json`, and
+`dw debug workflow <workflow-id> --output=json`.
 
 ## Related Guides
 

@@ -277,11 +277,11 @@ with the worker's own digest headers, does not.
 
 - Offers and worker sessions are refused at registration. A claim for a strict
   registration that does not come from its own strict poll, such as a carried
-  activity poll on a completion, is refused with `409
-  avro_json_strict_route_unsupported`.
+  activity poll on a completion, is refused with
+  `409 avro_json_strict_route_unsupported`.
 - A strict worker's `…/history` page that cannot be sent as Avro JSON is
-  refused with `503 avro_json_strict_unavailable` (`detail:
-  "projection_unavailable"`). Retry the page.
+  refused with `503 avro_json_strict_unavailable`
+  (`detail: "projection_unavailable"`). Retry the page.
 - A completion is committed first. If its carried workflow poll cannot be
   converted, the task is returned to the queue and the reply comes without
   `workflow_poll`. Poll as usual.

@@ -16,7 +16,7 @@ keywords:
 
 # Interface de execução externa {#external-execution-surface}
 
-O Durable Workflow v2 trata a execução externa como uma interface de produto
+O Durable Workflow trata a execução externa como uma interface de produto
 definida primeiro pelo contrato, não como uma convenção de shell ou um único
 transporte de worker. O PHP Server 2.x publicava o contrato abrangente
 legível por máquina em `GET /api/cluster/info`, em

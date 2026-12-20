@@ -1,14 +1,14 @@
 ---
 sidebar_position: 13
 title: Selbsthosting-Bereitstellungen
-description: Einen unterstützten Selbsthosting-Weg für Durable Workflow v2 und das passende Ausgangsartefakt wählen.
+description: Einen unterstützten Selbsthosting-Weg für Durable Workflow und das passende Ausgangsartefakt wählen.
 ---
 
 # Selbsthosting-Bereitstellungen {#self-hosting-deployments}
 
 Bestehende Läufe bleiben auf der Quelle, während neue Starts verlagert werden.
 
-Durable Workflow v2 unterstützt mehrere selbst gehostete Formen. Wählen Sie den kleinsten Weg, der zu Ihrer Betriebsumgebung passt, und halten Sie Verträge für Image, Datenbank, Cache, Authentifizierung, Bereitschaft und Upgrades explizit.
+Durable Workflow unterstützt mehrere selbst gehostete Formen. Wählen Sie den kleinsten Weg, der zu Ihrer Betriebsumgebung passt, und halten Sie Verträge für Image, Datenbank, Cache, Authentifizierung, Bereitschaft und Upgrades explizit.
 
 Dieser Leitfaden behandelt die eigenständige Serverdistribution. Um eine Anwendung, die die eingebettete Laravel-Bibliothek ausführt, auf den Server umzustellen, folgen Sie [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/). Er verspricht keine regionsübergreifende Replikation, automatisches regionales Failover oder Failback.
 

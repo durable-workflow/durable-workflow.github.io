@@ -5,7 +5,7 @@ sidebar_label: Migração de histórico de pré-release
 
 # Migrar o histórico retido de pré-release {#migrate-retained-prerelease-history}
 
-Use este procedimento offline quando uma implantação do Durable Workflow 2.0
+Use este procedimento offline quando uma implantação do pacote PHP Workflow 2.0
 exclusiva de Avro informar `unsupported_payload_codec` para estado retido de um
 pré-release público anterior da versão 2.0. Ele converte representações
 conhecidas com tag JSON, sem tag e de Avro Value obsoleto sem disponibilizar

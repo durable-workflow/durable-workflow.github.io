@@ -91,16 +91,7 @@ La guía explica cómo activar las trazas, añadir el tap de logs, ejecutar las
 migraciones del esquema y limitar las exportaciones. Revisa el diagrama de spans
 y la matriz de capacidades de runtimes y SDKs antes del despliegue.
 
-En el archivo `config/workflows.php` de la aplicación, asocie una variable de entorno propia de la aplicación con la configuración de trazas existente:
-
-```php
-'tracing' => [
-    'enabled' => (bool) env('DW_TRACING_ENABLED', false),
-    'baggage_allowlist' => [],
-],
-```
-
-Este ejemplo comienza sin baggage. Instale la API opcional y configure el proveedor, el tap de logs, las migraciones y el exportador con límites según la guía enlazada. Después, reinicie los workers.
+Para trazar esas mismas ejecuciones en el Server, lleva la aplicación al modo servicio con [Llevar una aplicación Laravel al modo servicio](./laravel-adoption.md) y sigue después [Trazas en modo servicio](#service-mode-tracing).
 
 ### Trazas en modo servicio {#service-mode-tracing}
 
@@ -108,11 +99,9 @@ Configure el proveedor, muestreo, propagadores y exportación acotada antes de a
 
 | Runtime | Límite de propagación |
 | --- | --- |
-| Laravel embebido | La integración Core opcional conserva contexto entre los workers de cola de la aplicación. |
-| Servidor PHP | La [guía del servidor](https://github.com/durable-workflow/server/blob/2.10.0/docs/observability-context.md) exige una imagen de aplicación con la API opcional, la opción activada y el esquema nullable real. |
+| Server | Con [`DW_OBSERVABILITY_CONTEXT_ENABLED=true`](./polyglot/server-config-reference.md#native-server-3x), el Server acepta el `traceparent` W3C del llamante al iniciar un workflow y en señales, actualizaciones y cancelaciones, y lo entrega en los sondeos de workflows y actividades que lo solicitan. Anuncia `observability_context` en las capacidades de workers de `GET /api/cluster/info`. No conserva `tracestate` ni baggage, y no anuncia la capacidad cuando la autenticación está desactivada. |
 | SDK Go | Spans opcionales de tarea e intento mediante el interceptor de trazas del módulo `otel` (`v0.4.0`). El cliente reenvía un trace parent W3C proporcionado explícitamente (`tracecontext.WithTraceParent`), los logs de actividades y workflows llevan los IDs de traza de la ejecución, y el hook experimental `worker.Config.StartWorkflowTrace` pasa el contexto de traza de cada reclamación de workflow al tracer de la aplicación. |
 | SDK PHP, Python y Rust | Spans opcionales de tarea/intento y correlación acotada de logs. La propagación duradera exige la capacidad exacta anunciada por el servidor. Si falta o es inválida, se usan trazas de tarea independientes. |
-| Servidor Rust nativo | Esta versión PHP no cualifica carriers nativos ni conversión del catálogo. |
 
 Los identificadores de traza, run, actividad, intento y petición siguen separados. Baggage usa una lista permitida, vacía por defecto; los enlaces no contienen baggage. La aplicación controla proveedores y exportadores. Una terminación abrupta puede perder telemetría; el replay no garantiza exportación exactamente una vez. Use el historial duradero para los resultados de negocio.
 

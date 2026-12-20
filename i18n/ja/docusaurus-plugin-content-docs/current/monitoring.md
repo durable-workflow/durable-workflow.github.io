@@ -54,16 +54,7 @@ OpenTelemetry プロバイダーと Laravel ログチャネルを使用します
 トレースの有効化、ログ tap の追加、スキーマ移行の実行、エクスポートの制限を説明します。
 ロールアウト前に、Span の関係図とランタイム・SDK の機能対応表を確認してください。
 
-アプリケーションの `config/workflows.php` で、アプリケーションが管理する環境変数を既存のトレース設定に対応付けます。
-
-```php
-'tracing' => [
-    'enabled' => (bool) env('DW_TRACING_ENABLED', false),
-    'baggage_allowlist' => [],
-],
-```
-
-この例では baggage を伝播しません。リンク先のガイドに従って任意の API をインストールし、プロバイダー、ログ tap、マイグレーション、上限付きエクスポーターを設定してから、Worker を再起動してください。
+同じ実行を Server でトレースするには、[Laravel アプリをサービスモードへ移行する](./laravel-adoption.md)に従ってアプリケーションをサービスモードへ移し、[サービスモードのトレース](#service-mode-tracing)に従ってください。
 
 ### サービスモードのトレース {#service-mode-tracing}
 
@@ -71,11 +62,9 @@ SDK のテレメトリーを有効にする前に、アプリケーションの 
 
 | Runtime | 伝播の範囲 |
 | --- | --- |
-| 組み込み Laravel | 任意の Core 統合が、アプリケーションのキューワーカー間でコンテキストを永続化します。 |
-| PHP Server | [Server ガイド](https://github.com/durable-workflow/server/blob/2.10.0/docs/observability-context.md)に従い、任意の API、有効な設定フラグ、実際の nullable スキーマを備えたアプリケーションイメージが必要です。 |
+| Server | [`DW_OBSERVABILITY_CONTEXT_ENABLED=true`](./polyglot/server-config-reference.md#native-server-3x) を設定すると、Server はワークフローの開始、シグナル、更新、キャンセルで呼び出し元の W3C `traceparent` を受け付け、オプトインしたワークフローとアクティビティのポーリングでそれを配信します。`GET /api/cluster/info` の Worker capability で `observability_context` を通知します。`tracestate` や baggage は保持せず、認証が無効な場合は capability を通知しません。 |
 | Go SDK | `otel` モジュール（`v0.4.0`）のトレースインターセプターによる、オプトインのタスク・試行 span。クライアントは明示的に渡された W3C trace parent（`tracecontext.WithTraceParent`）を転送し、アクティビティとワークフローのログには実行のトレース ID が含まれます。実験的な `worker.Config.StartWorkflowTrace` フックは、各ワークフロー取得のトレースコンテキストをアプリケーションのトレーサーに渡します。 |
 | PHP、Python、Rust SDK | 任意のタスク・試行 span とスコープ付きログ相関。呼び出し元コンテキストの永続的な伝播には、Server が通知する正確な capability が必要です。欠落または不正な場合、タスクごとの独立したトレースになります。 |
-| ネイティブ Rust Server | この PHP リリースは、ネイティブ carrier やカタログ変換を認定しません。 |
 
 trace、run、activity、attempt、request の ID は別々です。baggage は既定で空の許可リストに制限され、link には含まれません。provider と exporter はアプリケーションが管理します。突然の終了でテレメトリーが失われる場合があり、replay は exactly-once エクスポートを保証しません。業務結果の確認には永続履歴を使用してください。
 

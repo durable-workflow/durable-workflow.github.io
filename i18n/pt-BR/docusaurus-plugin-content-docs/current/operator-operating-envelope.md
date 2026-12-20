@@ -1,7 +1,7 @@
 ---
 sidebar_position: 14
 title: Escopo operacional do operador
-description: Contrato operacional v2 de saúde, filas, reconstrução, exportação, arquivamento e topologia.
+description: Contrato operacional do Durable Workflow para saúde, filas, reconstrução, exportação, arquivamento e topologia.
 tags:
   - operações
   - observabilidade
@@ -18,7 +18,7 @@ keywords:
 
 # Escopo operacional do operador {#operator-operating-envelope}
 
-Este guia define o contrato operacional do Durable Workflow v2. Use-o para decidir quais diagnósticos bloqueiam uma implantação e quais são indicativos, quais dados de filas pertencem ao Waterline ou à telemetria dos workers, como verificar reconstruções e exportações e quais topologias são documentadas.
+Este guia define o contrato operacional do Durable Workflow. Use-o para decidir quais diagnósticos bloqueiam uma implantação e quais são indicativos, quais dados de filas pertencem ao Waterline ou à telemetria dos workers, como verificar reconstruções e exportações e quais topologias são documentadas.
 
 Estes procedimentos de implantação e recuperação se aplicam ao Server autogerenciado e a aplicações Laravel embutidas existentes. A biblioteca embutida está congelada: para migrar uma aplicação para o Server, siga [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/). Os clientes operam clientes e workers dos SDKs pela URL de seu namespace.
 
@@ -99,7 +99,7 @@ Esses experimentos não são requisitos de publicação. São requisitos para fa
 
 ## Topologias aceitas {#supported-topologies}
 
-O Durable Workflow v2 aceita as topologias operacionais abaixo. Os nomes da primeira coluna correspondem a `topology.current_shape` publicado em `/api/cluster/info` e em [Topologia de papéis do Server](./polyglot/server-role-topology.md). Assim, o contrato operacional corresponde à descoberta lida pela sua automação.
+O Durable Workflow aceita as topologias operacionais abaixo. Os nomes da primeira coluna correspondem a `topology.current_shape` publicado em `/api/cluster/info` e em [Topologia de papéis do Server](./polyglot/server-role-topology.md). Assim, o contrato operacional corresponde à descoberta lida pela sua automação.
 
 | Topologia operacional (`topology.current_shape`) | Contrato operacional aceito | Principais domínios de falha | Expectativa de recuperação e failover |
 | --- | --- | --- | --- |
@@ -159,7 +159,7 @@ Instalações incorporadas não publicam `/api/cluster/info`. Para ver a topolog
 
 ## Diagnósticos bloqueantes e indicativos {#blocking-and-advisory-diagnostics}
 
-O Durable Workflow v2 distingue diagnósticos bloqueantes e indicativos.
+O Durable Workflow distingue diagnósticos bloqueantes e indicativos.
 
 | Gravidade | Significado | Ação habitual |
 | --- | --- | --- |
@@ -419,7 +419,7 @@ Se não puder mostrar a data do último ensaio bem-sucedido, o tempo decorrido d
 
 ## Escopo dos testes de desempenho {#benchmark-envelope}
 
-O Durable Workflow v2 publica quais dimensões medir no seu ambiente. Registre estas referências em testes ou canary antes que o tráfego de produção dependa delas:
+O Durable Workflow publica quais dimensões medir no seu ambiente. Registre estas referências em testes ou canary antes que o tráfego de produção dependa delas:
 
 | Dimensão | Referência a medir | Origem |
 | --- | --- | --- |

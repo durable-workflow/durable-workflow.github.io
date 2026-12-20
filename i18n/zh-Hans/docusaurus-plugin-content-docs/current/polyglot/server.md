@@ -229,7 +229,7 @@ WORKFLOW_PACKAGE_SOURCE=       # custom Git remote (optional)
 
 ### 保留 {#retention}
 
-PHP Server 根据命名空间保留策略选择待清理的已关闭运行历史。默认有界时长通过以下值配置：
+Server 根据命名空间保留策略选择待清理的已关闭运行历史。默认有界时长通过以下值配置：
 
 ```bash
 DW_HISTORY_RETENTION_DAYS=30
@@ -326,7 +326,7 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/system/retention?limit=100" \
 
 `cutoff` 描述当前扫描边界。`expired_run_count` 统计返回的 ID，最多 `scan_limit`，不是整个积压数量。`scan_pressure: true` 表示已达到上限。此读取不删除历史。
 
-更新不是清理预览，也没有宽限期。策略改变后，普通 Worker 心跳即可触发小规模、受节流的保留清理。定时 `history:prune` 和显式系统操作也可处理符合条件的运行。必须在缩短策略**之前**备份并检查。
+更新不是清理预览，也没有宽限期。策略改变后，普通 Worker 心跳即可触发小规模、受节流的保留清理。Server 每分钟运行一次的维护循环和显式系统操作也可处理符合条件的运行。必须在缩短策略**之前**备份并检查。
 
 #### 清理与保护 {#retention-cleanup-and-protections}
 
@@ -334,7 +334,7 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/system/retention?limit=100" \
 
 :::warning 显式运行 ID 绕过年龄扫描
 
-在 PHP Server 中，指定 `run_ids` 会直接定位这些已关闭运行，包括比当前有界保留窗口更年轻的运行，并不是与到期列表取交集。应把每个目标当作破坏性操作检查；普通按年龄清理请省略 `run_ids`。
+指定 `run_ids` 会直接定位这些已关闭运行，包括比当前有界保留窗口更年轻的运行，并不是与到期列表取交集。应把每个目标当作破坏性操作检查；普通按年龄清理请省略 `run_ids`。
 
 :::
 
@@ -342,7 +342,7 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/system/retention?limit=100" \
 
 记录需要超过 1 至 365 天有界窗口时，应选择在数据库保留历史，或维护独立的已验证导出。[长期历史流程](../retention.md#keeping-history-beyond-database-retention)说明 `CloseTime` 选择、分页、外部字节和清理前对账。已发布 API 无取消归档操作，因此归档运行以后也不能通过 Server 保留清理删除。
 
-清理移除历史、相关明细及符合条件的外部载荷，之后延长策略无法恢复。其他运行时应先验证保留行为，再应用此 PHP Server 流程。
+清理移除历史、相关明细及符合条件的外部载荷，之后延长策略无法恢复。
 
 历史导出保留外部引用，而不是对象的独立副本。在 native Server 3.0.3 或更高版本上，`dw workflow:history-archive`（dw 2.13.0 或更高版本、管理员凭据）可写出自包含且经过验证的归档。归档包含导出、导出所引用的每个外部对象的确切字节、记录这些对象摘要的清单以及回执。保留策略清理该运行之后，或在没有 Server 及其载荷存储的情况下，归档仍可读取。参见[历史归档命令](./cli-reference.md#history-archives)和 Server 的[归档格式指南](https://github.com/durable-workflow/server/blob/main/docs/history-archives.md)。native Server 3.30.0 仅新增离线验证命令 `durable-workflow-server history-archive verify`。还应拒绝已清理的历史，不要信任其 `history_complete` 标记；已知的错误完整性问题仍在 [Workflow #856](https://github.com/durable-workflow/workflow/issues/856) 中保持未解决状态。
 

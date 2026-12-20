@@ -5,7 +5,7 @@ sidebar_label: 预发布历史迁移
 
 # 迁移保留的预发布历史 {#migrate-retained-prerelease-history}
 
-当仅支持 Avro 的 Durable Workflow 2.0 部署针对早期公开 2.0 预发布版保留的状态报告 `unsupported_payload_codec` 时，使用此离线流程。它转换已知的带 JSON 标签、未标记和过时的 Avro Value 表示形式，不会向正在运行的 v2 应用开放任何旧编解码器。
+当仅支持 Avro 的 Workflow PHP 包 2.0 部署针对早期公开 2.0 预发布版保留的状态报告 `unsupported_payload_codec` 时，使用此离线流程。它转换已知的带 JSON 标签、未标记和过时的 Avro Value 表示形式，不会向正在运行的 v2 应用开放任何旧编解码器。
 
 不要以历史导出代替此流程。导出是某次运行的可移植副本，不会改变部署启动时检查的数据库行。绝不能通过删除历史让预检通过。
 

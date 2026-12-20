@@ -127,7 +127,7 @@ Drenar o detener todos los workers no demuestra que se pueda eliminar el artefac
 
 ## Retirar una compilación o una cola {#retire-a-build-or-queue}
 
-Native Server 3.14.0 y posteriores indican si una compilación o una cola puede eliminarse con seguridad, y rechazan retirarla mientras quede alguna dependencia viva. Exige que `capabilities.worker_build_retirement` sea exactamente `true` en `GET /api/cluster/info`; el Server PHP publicado no ofrece estas rutas. Usa un token de operador o administrador y el namespace, como en las demás rutas de build-id.
+Native Server 3.14.0 y posteriores indican si una compilación o una cola puede eliminarse con seguridad, y rechazan retirarla mientras quede alguna dependencia viva. Exige que `capabilities.worker_build_retirement` sea exactamente `true` en `GET /api/cluster/info`; PHP Server 2.x no ofrece estas rutas. Usa un token de operador o administrador y el namespace, como en las demás rutas de build-id.
 
 | Intención | Endpoint HTTP |
 | --- | --- |

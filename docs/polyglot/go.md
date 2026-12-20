@@ -1476,9 +1476,9 @@ causes. Causes never change the reported type, details or retry decision.
 
 Workflow workers register `activity_failure_cause_chain_reader`. Upgrade them
 before turning the Server setting on. A run that retains causes exports only as
-the portable envelope: `handle.ExportPortableHistory(ctx,
-client.PortableHistoryOptions{})` requests and verifies it, and
-`worker.ReplayExport` replays it. See
+the portable envelope:
+`handle.ExportPortableHistory(ctx, client.PortableHistoryOptions{})` requests
+and verifies it, and `worker.ReplayExport` replays it. See
 [Activity failure cause chains](../failures-and-recovery.md#activity-failure-cause-chains)
 for the rollout order.
 

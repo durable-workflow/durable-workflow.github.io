@@ -81,13 +81,13 @@ Mantén estables el espacio de destino, la terna del catálogo, el payload y las
 
 El valor predeterminado entre espacios de nombres es `allow`. Siguen aplicándose la autenticación, las comprobaciones de roles, las demás políticas de límites y la autorización del espacio de nombres. La identidad del llamante procede del workflow con arrendamiento; la entrada de la aplicación no puede suplantar otro espacio de nombres llamante.
 
-Para que un PHP Server autogestionado rechace estas llamadas, configura y reinicia sus roles API/worker de forma coherente:
+El Server no arranca salvo que `DW_SERVICE_BOUNDARY_CROSS_NAMESPACE_DEFAULT` esté sin definir o valga `allow`, así que el valor predeterminado no puede cambiarse a `deny`. Para rechazar llamantes de otros espacios de nombres, enuméralos en `deny_callers`, o enumera los únicos llamantes admitidos en `allow_callers`, dentro de la `boundary_policy` de la operación. Las listas también se aplican a los llamantes del propio espacio de nombres del destino, así que una lista de permitidos debe incluirlo. Para una operación de `orders-prod` que solo admite su propio espacio de nombres y `billing-prod`:
 
-```bash
-DW_SERVICE_BOUNDARY_CROSS_NAMESPACE_DEFAULT=deny
+```json
+{"allow_callers": ["orders-prod", "billing-prod"]}
 ```
 
-La política rechaza la llamada entre espacios de nombres antes de despachar el manejador. También debes revisar las llamadas del mismo espacio y las otras políticas de límites. Esta variable no sustituye a las credenciales ni a las ACL de los inquilinos.
+La política rechaza la llamada antes de despachar el manejador, con `caller_namespace_denied` o `caller_namespace_not_allowed`. También debes revisar las llamadas del mismo espacio y las otras políticas de límites. Una lista de llamantes no sustituye a las credenciales ni a las ACL de los inquilinos.
 
 ## Inspeccionar la llamada original {#inspect-the-original-call}
 

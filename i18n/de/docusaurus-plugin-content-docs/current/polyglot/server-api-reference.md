@@ -628,10 +628,10 @@ und externe Speicherrouten benötigen die Admin-Rolle.
 Die Routen für Aufbewahrungsplan und -anwendung benötigen die Admin-Rolle. Der Plan schreibt nichts. Die Anwendung lehnt einen veralteten oder abweichenden Plan ab und verlangt für rückwirkende Bereinigung eine ausdrückliche Bestätigung. `PUT /api/namespaces/{namespace}` aktiviert eine Aufbewahrungsregel weiterhin sofort. Ablauf, Antwortfelder und Ablehnungen beschreibt [Aufbewahrungsänderung prüfen und anwenden](./server.md#preview-and-apply-a-retention-change).
 
 Externe Nutzlastspeicherrichtlinien ersetzen rohe Bytes großer Envelopes durch
-stabile Referenzen. Lokale Richtlinien lösen über den konfigurierten
-Dateisystempfad auf. Objektspeicherrichtlinien wie `s3`, `gcs` und `azure`
-verwenden einen explizit konfigurierten Dateisystem-Datenträger sowie
-Bucket-/Präfixeinstellungen auf dem Server.
+stabile Referenzen. Der Server speichert sie mit dem Treiber `local` in dem
+Dateisystemverzeichnis, das `config.uri` der Richtlinie angibt. Eine Richtlinie,
+die einen anderen Treiber wie `s3`, `gcs` oder `azure` nennt, wird mit
+`422 development_external_storage_driver_unqualified` abgelehnt.
 
 ### Externe Nutzlastreferenz-Envelope {#external-payload-reference-envelope}
 
@@ -1036,7 +1036,7 @@ Verwenden Sie in Automatisierung bevorzugt Statusrouten vor Durchlaufrouten.
 | `GET` | `/api/system/retention` | Rückstau der Aufbewahrungsbereinigung untersuchen. |
 | `POST` | `/api/system/retention/pass` | Einen Aufbewahrungsbereinigungsdurchlauf ausführen. |
 
-Für die Aufbewahrung im PHP Server liest die Statusroute die aktuelle
+Für die Aufbewahrung liest die Statusroute die aktuelle
 Namespace-Richtlinie und liefert eine begrenzte Liste geeigneter Läufe.
 Richtlinienänderungen betreffen auch bestehende geschlossene Historie.
 Ein ungefilterter Durchlauf wählt abgelaufene Läufe. Explizite `run_ids`

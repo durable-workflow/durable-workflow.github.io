@@ -236,7 +236,7 @@ WORKFLOW_PACKAGE_SOURCE=       # custom Git remote (optional)
 
 ### Aufbewahrung {#retention}
 
-PHP Server wählt Historie geschlossener Läufe anhand der Namespace-Aufbewahrung zur Bereinigung aus. Die begrenzte Standarddauer wird so konfiguriert:
+Der Server wählt Historie geschlossener Läufe anhand der Namespace-Aufbewahrung zur Bereinigung aus. Die begrenzte Standarddauer wird so konfiguriert:
 
 ```bash
 DW_HISTORY_RETENTION_DAYS=30
@@ -333,7 +333,7 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/system/retention?limit=100" \
 
 `cutoff` beschreibt den aktuellen Suchlauf. `expired_run_count` zählt zurückgegebene Kennungen bis `scan_limit`, nicht den gesamten Rückstand. `scan_pressure: true` bedeutet, dass die Grenze erreicht wurde. Dieser Lesezugriff löscht keine Historie.
 
-Die Änderung ist weder Bereinigungsvorschau noch Schonfrist: Gewöhnliche Worker-Heartbeats können danach bereits eine kleine gedrosselte Bereinigung auslösen. Geplantes `history:prune` und ausdrückliche Systemdurchläufe können ebenfalls geeignete Läufe bearbeiten. Sichern und prüfen Sie **vor** Verkürzung der Regel.
+Die Änderung ist weder Bereinigungsvorschau noch Schonfrist: Gewöhnliche Worker-Heartbeats können danach bereits eine kleine gedrosselte Bereinigung auslösen. Die Wartungsschleife des Servers, die jede Minute läuft, und ausdrückliche Systemdurchläufe können ebenfalls geeignete Läufe bearbeiten. Sichern und prüfen Sie **vor** Verkürzung der Regel.
 
 #### Bereinigung und Schutz {#retention-cleanup-and-protections}
 
@@ -341,7 +341,7 @@ Die Änderung ist weder Bereinigungsvorschau noch Schonfrist: Gewöhnliche Worke
 
 :::warning Explizite Laufkennungen umgehen die altersbasierte Auswahl
 
-Bei PHP Server zielt `run_ids` unmittelbar auf die angegebenen geschlossenen Läufe, auch auf jüngere als die aktuelle begrenzte Aufbewahrung. Es ist keine Schnittmenge mit abgelaufenen Läufen. Prüfen Sie jedes Ziel als destruktiven Vorgang; lassen Sie `run_ids` für gewöhnliche altersbasierte Bereinigung weg.
+Die Angabe von `run_ids` zielt unmittelbar auf die angegebenen geschlossenen Läufe, auch auf jüngere als die aktuelle begrenzte Aufbewahrung. Es ist keine Schnittmenge mit abgelaufenen Läufen. Prüfen Sie jedes Ziel als destruktiven Vorgang; lassen Sie `run_ids` für gewöhnliche altersbasierte Bereinigung weg.
 
 :::
 
@@ -349,7 +349,7 @@ Aufbewahrungsdurchläufe überspringen archivierte Läufe und `forever`-Namespac
 
 Für längere Nachweise als 1 bis 365 Tage wählen Sie Datenbankerhalt oder unabhängige geprüfte Exporte. Das [Verfahren für langfristige Historie](../retention.md#keeping-history-beyond-database-retention) beschreibt `CloseTime`, Paginierung, externe Bytes und Abgleich vor Bereinigung. Die veröffentlichte API kann Archivierung nicht aufheben. Archivierte Läufe können somit später nicht durch Server-Aufbewahrungsdurchläufe gelöscht werden.
 
-Bereinigung entfernt Historie, zugehörige Details und geeignete externe Payloads. Eine spätere Verlängerung stellt sie nicht wieder her. Prüfen Sie für andere Laufzeiten deren Verhalten, bevor Sie dieses PHP-Verfahren anwenden.
+Bereinigung entfernt Historie, zugehörige Details und geeignete externe Payloads. Eine spätere Verlängerung stellt sie nicht wieder her.
 
 Ein Historienexport erhält externe Referenzen, keine unabhängigen Kopien der Objekte. Auf nativem Server 3.0.3 oder neuer schreibt `dw workflow:history-archive` (dw 2.13.0 oder neuer, Admin-Zugangsdaten) ein eigenständiges, verifiziertes Archiv. Es enthält den Export, die exakten Bytes jedes referenzierten externen Objekts, ein Manifest ihrer Digests und eine Quittung. Das Archiv bleibt lesbar, nachdem die Aufbewahrung den Lauf bereinigt hat, und auch ohne den Server oder dessen Payload-Speicher. Siehe die [Befehle für Historienarchive](./cli-reference.md#history-archives) und den [Leitfaden zum Archivformat](https://github.com/durable-workflow/server/blob/main/docs/history-archives.md) des Servers. Der native Server 3.30.0 ergänzt nur den Offline-Prüfer `durable-workflow-server history-archive verify`. Lehnen Sie auch bereits bereinigte Historie ab, statt ihrem Merkmal `history_complete` zu vertrauen. Der bekannte falsche Vollständigkeitsnachweis bleibt unter [Workflow #856](https://github.com/durable-workflow/workflow/issues/856) offen.
 

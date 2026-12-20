@@ -1,12 +1,12 @@
 ---
 sidebar_position: 13
 title: 自托管部署
-description: 选择受支持的 Durable Workflow v2 自托管路径及起始产物。
+description: 选择受支持的 Durable Workflow 自托管路径及起始产物。
 ---
 
 # 自托管部署 {#self-hosting-deployments}
 
-Durable Workflow v2 支持多种自托管形态。选择与你运维环境相符的最小路径，然后明确镜像、数据库、缓存、身份验证、就绪和升级契约。
+Durable Workflow 支持多种自托管形态。选择与你运维环境相符的最小路径，然后明确镜像、数据库、缓存、身份验证、就绪和升级契约。
 
 本指南介绍独立 Server 发行版。要将运行嵌入式 Laravel 库的应用迁移到 Server，请按照[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)操作。
 

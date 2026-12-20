@@ -297,11 +297,11 @@ und nur die gesamte Antwort mit den eigenen Digest-Headern des Workers nicht.
 - Angebote und Worker-Sitzungen werden bei der Registrierung abgelehnt. Eine
   Übernahme für eine strikte Registrierung, die nicht aus deren eigener
   strikter Abfrage stammt, etwa eine mit einem Abschluss mitgeführte
-  Aktivitätsabfrage, wird mit `409
-  avro_json_strict_route_unsupported` abgelehnt.
+  Aktivitätsabfrage, wird mit
+  `409 avro_json_strict_route_unsupported` abgelehnt.
 - Eine `…/history`-Seite eines strikten Workers, die sich nicht als Avro JSON
-  senden lässt, wird mit `503 avro_json_strict_unavailable` (`detail:
-  "projection_unavailable"`) abgelehnt. Fordern Sie die Seite erneut an.
+  senden lässt, wird mit `503 avro_json_strict_unavailable`
+  (`detail: "projection_unavailable"`) abgelehnt. Fordern Sie die Seite erneut an.
 - Ein Abschluss wird zuerst festgeschrieben. Lässt sich seine mitgeführte
   Workflow-Abfrage nicht umwandeln, geht der Task zurück an die Warteschlange,
   und die Antwort kommt ohne `workflow_poll`. Fragen Sie wie gewohnt ab.

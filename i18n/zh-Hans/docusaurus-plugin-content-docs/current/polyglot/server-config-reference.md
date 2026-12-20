@@ -469,7 +469,7 @@ Server 镜像内置 `durable-workflow/workflow`，因此也提供包级 `DW_V2_*
 
 [命名空间持久状态配额](./task-queue-admission.md#namespace-durable-state).
 
-### 外部 payload 配额与 S3 传输 {#external-payload-quotas-and-s3}
+### 外部 payload 配额与 S3 设置 {#external-payload-quotas-and-s3}
 
 | 变量 | 默认值 | 用途 | 旧别名 |
 | --- | --- | --- | --- |
@@ -479,13 +479,13 @@ Server 镜像内置 `durable-workflow/workflow`，因此也提供包级 `DW_V2_*
 | `DW_EXTERNAL_PAYLOAD_HARD_MAX_BYTES_PER_NAMESPACE` | `unset` | 不可绕过的命名空间外部 payload 累计字节硬上限，也约束覆盖值。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_HARD_MAX_BYTES_PER_NAMESPACE` |
 | `DW_EXTERNAL_PAYLOAD_HARD_MAX_OBJECTS_PER_NAMESPACE` | `unset` | 不可绕过的命名空间外部 payload 对象数硬上限，也约束覆盖值。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_HARD_MAX_OBJECTS_PER_NAMESPACE` |
 | `DW_EXTERNAL_PAYLOAD_NAMESPACE_OVERRIDES` | `{}` | 以命名空间为键的 JSON 对象，覆盖 `max_bytes` 和 `max_objects` 配额。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_NAMESPACE_OVERRIDES` |
-| `DW_EXTERNAL_PAYLOAD_S3_ACCESS_KEY_ID` | `unset` | 运行时管理的 S3 兼容磁盘的可选 access-key ID；由 workload identity 提供凭据时可省略。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_ACCESS_KEY_ID` |
-| `DW_EXTERNAL_PAYLOAD_S3_SECRET_ACCESS_KEY` | `unset` | 运行时管理的 S3 兼容磁盘的可选 secret access key；须与 access-key ID 一同设置。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_SECRET_ACCESS_KEY` |
-| `DW_EXTERNAL_PAYLOAD_S3_SESSION_TOKEN` | `unset` | 运行时管理的 S3 兼容磁盘临时凭据的可选 session token。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_SESSION_TOKEN` |
-| `DW_EXTERNAL_PAYLOAD_S3_REGION` | `us-east-1` | 运行时管理的 S3 兼容磁盘所用区域。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_REGION` |
-| `DW_EXTERNAL_PAYLOAD_S3_BUCKET` | `unset` | 运行时管理的 S3 兼容磁盘所用 bucket。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_BUCKET` |
-| `DW_EXTERNAL_PAYLOAD_S3_ENDPOINT` | `unset` | 外部 payload S3 兼容服务的可选 HTTPS endpoint。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_ENDPOINT` |
-| `DW_EXTERNAL_PAYLOAD_S3_USE_PATH_STYLE_ENDPOINT` | `false` | 为运行时管理的 S3 兼容服务启用 path-style bucket 寻址。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_USE_PATH_STYLE_ENDPOINT` |
+| `DW_EXTERNAL_PAYLOAD_S3_ACCESS_KEY_ID` | `unset` | PHP 2.x：其 S3 兼容外部 payload 磁盘的可选 access-key ID。原生 3.x 忽略此项，它只使用 `local` 驱动存储外部 payload。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_ACCESS_KEY_ID` |
+| `DW_EXTERNAL_PAYLOAD_S3_SECRET_ACCESS_KEY` | `unset` | PHP 2.x：其 S3 兼容外部 payload 磁盘的可选 secret access key。原生 3.x 忽略此项，它只使用 `local` 驱动存储外部 payload。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_SECRET_ACCESS_KEY` |
+| `DW_EXTERNAL_PAYLOAD_S3_SESSION_TOKEN` | `unset` | PHP 2.x：其 S3 兼容外部 payload 磁盘的可选 session token。原生 3.x 忽略此项，它只使用 `local` 驱动存储外部 payload。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_SESSION_TOKEN` |
+| `DW_EXTERNAL_PAYLOAD_S3_REGION` | `us-east-1` | PHP 2.x：其 S3 兼容外部 payload 磁盘的区域。原生 3.x 忽略此项，它只使用 `local` 驱动存储外部 payload。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_REGION` |
+| `DW_EXTERNAL_PAYLOAD_S3_BUCKET` | `unset` | PHP 2.x：其 S3 兼容外部 payload 磁盘的 bucket。原生 3.x 只使用 `local` 驱动存储外部 payload，除非此项未设置或为空，否则拒绝启动。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_BUCKET` |
+| `DW_EXTERNAL_PAYLOAD_S3_ENDPOINT` | `unset` | PHP 2.x：其 S3 兼容外部 payload 服务的可选 HTTPS endpoint。原生 3.x 忽略此项，它只使用 `local` 驱动存储外部 payload。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_ENDPOINT` |
+| `DW_EXTERNAL_PAYLOAD_S3_USE_PATH_STYLE_ENDPOINT` | `false` | PHP 2.x：在其 S3 兼容外部 payload 服务上使用 path-style bucket 寻址。原生 3.x 忽略此项，它只使用 `local` 驱动存储外部 payload。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_USE_PATH_STYLE_ENDPOINT` |
 
 ### 调用方命名空间服务边界 {#service-caller-namespace-controls}
 
