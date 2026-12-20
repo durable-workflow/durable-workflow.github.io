@@ -10,15 +10,18 @@
 // - an English reference page lacks a heading for a listed name, or has a
 //   heading for a name the inventory does not list;
 // - a translated reference page lacks a heading the English page has;
-// - with a Server checkout (SERVER_REPO_PATH, or ../server beside this
-//   checkout), the inventory differs from what the Server source declares:
+// - with a Server checkout (.server-authority inside this checkout, as CI
+//   makes it, or ../server beside it), the inventory differs from what the
+//   Server source declares:
 //   `HISTORY_EVENT_TYPES` in src/runtime/workflow_import.rs, and the
 //   `supported_workflow_task_commands` list built in src/runtime/store.rs.
 //
 // So a new Native event type or command fails this check until the
 // inventory and both reference pages describe it.
 //
-// Usage: node scripts/check-protocol-references.js [server checkout]
+// Usage: node scripts/check-protocol-references.js [--require-server]
+//
+// --require-server fails when neither Server checkout exists.
 
 const fs = require('fs');
 const path = require('path');
@@ -196,28 +199,15 @@ function checkProtocolReferences({siteRoot = repoRoot, serverRoot = null, locale
   return failures;
 }
 
-// A Server checkout must sit inside the working directory or beside this
-// repository, so the check reads only files under those roots.
-function confinedCheckout(configured) {
-  const resolved = path.resolve(configured);
-  const roots = [process.cwd(), path.dirname(repoRoot)].map(root => path.resolve(root));
-  if (!roots.some(root => resolved === root || resolved.startsWith(root + path.sep))) {
-    throw new Error(`The Server checkout ${configured} is outside ${roots.join(' and ')}.`);
-  }
-  return resolved;
-}
+// The Server checkout is looked up at fixed places only, never from input.
+const SERVER_CHECKOUTS = [
+  path.join(repoRoot, '.server-authority'),
+  path.join(repoRoot, '..', 'server'),
+];
 
-function serverCheckout(argument) {
-  const configured = argument || process.env.SERVER_REPO_PATH;
-  if (configured) {
-    const resolved = confinedCheckout(configured);
-    if (!fs.existsSync(path.join(resolved, 'src', 'runtime'))) {
-      throw new Error(`No Server source at ${configured}/src/runtime.`);
-    }
-    return resolved;
-  }
-  const sibling = path.join(repoRoot, '..', 'server');
-  return fs.existsSync(path.join(sibling, 'src', 'runtime', 'workflow_import.rs')) ? sibling : null;
+function serverCheckout() {
+  return SERVER_CHECKOUTS.find(root =>
+    fs.existsSync(path.join(root, 'src', 'runtime', 'workflow_import.rs'))) ?? null;
 }
 
 module.exports = {
@@ -228,7 +218,11 @@ module.exports = {
 };
 
 if (require.main === module) {
-  const serverRoot = serverCheckout(process.argv[2]);
+  const serverRoot = serverCheckout();
+  if (!serverRoot && process.argv.includes('--require-server')) {
+    console.error(`No Server checkout at ${SERVER_CHECKOUTS.join(' or ')}.`);
+    process.exit(1);
+  }
   const failures = checkProtocolReferences({serverRoot});
   if (failures.length) {
     console.error(`Protocol reference check failed:\n- ${failures.join('\n- ')}`);
@@ -236,5 +230,5 @@ if (require.main === module) {
   }
   console.log(serverRoot
     ? `Protocol references match the inventory and the Server source at ${serverRoot}.`
-    : 'Protocol references match the inventory. Set SERVER_REPO_PATH to compare it with the Server source.');
+    : 'Protocol references match the inventory. Check out the Server at ../server to compare it with the Server source.');
 }

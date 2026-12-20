@@ -68,4 +68,4 @@ jobs:
         run: node scripts/check-protocol-references.test.js
 
       - name: Check protocol references cover Native Server main
-        run: node scripts/check-protocol-references.js .server-authority
+        run: node scripts/check-protocol-references.js --require-server
