@@ -196,13 +196,25 @@ function checkProtocolReferences({siteRoot = repoRoot, serverRoot = null, locale
   return failures;
 }
 
+// A Server checkout must sit inside the working directory or beside this
+// repository, so the check reads only files under those roots.
+function confinedCheckout(configured) {
+  const resolved = path.resolve(configured);
+  const roots = [process.cwd(), path.dirname(repoRoot)].map(root => path.resolve(root));
+  if (!roots.some(root => resolved === root || resolved.startsWith(root + path.sep))) {
+    throw new Error(`The Server checkout ${configured} is outside ${roots.join(' and ')}.`);
+  }
+  return resolved;
+}
+
 function serverCheckout(argument) {
   const configured = argument || process.env.SERVER_REPO_PATH;
   if (configured) {
-    if (!fs.existsSync(path.join(configured, 'src', 'runtime'))) {
+    const resolved = confinedCheckout(configured);
+    if (!fs.existsSync(path.join(resolved, 'src', 'runtime'))) {
       throw new Error(`No Server source at ${configured}/src/runtime.`);
     }
-    return configured;
+    return resolved;
   }
   const sibling = path.join(repoRoot, '..', 'server');
   return fs.existsSync(path.join(sibling, 'src', 'runtime', 'workflow_import.rs')) ? sibling : null;
