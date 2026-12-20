@@ -380,9 +380,9 @@ dauerhaften Task-Nutzlast:
 
 | Feld | Bedeutung |
 |------|---------|
-| `workflow_wait_kind` | Durch diesen Task angewendete Warteart: `update`, `signal`, `child`, `condition`, `timer` oder `null` für gewöhnliche Replay-/Start-Tasks |
+| `workflow_wait_kind` | Durch diesen Task angewendete Warteart: `update`, `signal`, `activity`, `child`, `condition`, `timer` oder `null` für gewöhnliche Replay-/Start-Tasks |
 | `open_wait_id` | Stabile Warteidentität wie `update:{id}` oder `signal-application:{id}` |
-| `resume_source_kind` / `resume_source_id` | Dauerhafte Quelle, die den Task weckte, etwa `workflow_update`, `workflow_signal`, `timer` oder `child_workflow_run` |
+| `resume_source_kind` / `resume_source_id` | Dauerhafte Quelle, die den Task weckte, etwa `workflow_update`, `workflow_signal`, `activity_execution`, `timer` oder `child_workflow_run` |
 | `workflow_update_id` | Angenommene Update-ID bei Anwendung eines Updates |
 | `workflow_signal_id` | Angenommene Signal-ID bei Anwendung eines Signals |
 | `signal_name` / `signal_wait_id` | Signalziel und stabile Warteidentität bei Signal oder timerbasierter Signalwarteoperation |
@@ -405,6 +405,8 @@ Signalwarteoperationen setzen `signal_wait_id` und die auslösende `timer_id`.
 Bedingungs-Timeout-Fortsetzungen setzen `workflow_wait_kind: "condition"`,
 `condition_wait_id` und bei schlüsselbasierten Warteoperationen `condition_key`
 plus `condition_definition_fingerprint`.
+
+Aktivitätsfortsetzungen setzen `workflow_wait_kind: "activity"`, `open_wait_id: "activity:{activity_execution_id}"`, `resume_source_kind: "activity_execution"`, `resume_source_id` und `activity_execution_id` auf die Aktivitätsausführung, `activity_attempt_id` und `activity_type` sowie `workflow_sequence` und `workflow_event_type` (`ActivityCompleted`, `ActivityFailed` oder `ActivityTimedOut`).
 
 ## Abfrage-Tasks {#query-tasks}
 

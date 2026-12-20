@@ -305,9 +305,9 @@ Las respuestas de sondeo incluyen contexto estable de reanudación copiado de la
 
 | Campo | Significado |
 |------|---------|
-| `workflow_wait_kind` | Espera aplicada: `update`, `signal`, `child`, `condition`, `timer` o `null` para reproducción/inicio ordinarios |
+| `workflow_wait_kind` | Espera aplicada: `update`, `signal`, `activity`, `child`, `condition`, `timer` o `null` para reproducción/inicio ordinarios |
 | `open_wait_id` | Identidad estable de espera como `update:{id}` o `signal-application:{id}` |
-| `resume_source_kind` / `resume_source_id` | Origen duradero que despertó la tarea, como `workflow_update`, `workflow_signal`, `timer` o `child_workflow_run` |
+| `resume_source_kind` / `resume_source_id` | Origen duradero que despertó la tarea, como `workflow_update`, `workflow_signal`, `activity_execution`, `timer` o `child_workflow_run` |
 | `workflow_update_id` | ID de actualización aceptada que aplica la tarea |
 | `workflow_signal_id` | ID de señal aceptada que aplica la tarea |
 | `signal_name` / `signal_wait_id` | Destino de señal e identidad estable al aplicar una señal o espera de señal con temporizador |
@@ -319,6 +319,8 @@ Las respuestas de sondeo incluyen contexto estable de reanudación copiado de la
 | `workflow_sequence` / `workflow_event_type` | Secuencia y tipo de evento de historial para tareas de resolución de actividad, hijo o temporizador basadas en eventos |
 
 Los campos no aplicables son `null`. Los workers SDK deben preferirlos a recorrer el historial para correlacionar una tarea con una actualización o señal aceptada, resultado de actividad, resolución de hijo o espera con temporizador. Las reanudaciones de temporizador puro fijan `workflow_wait_kind: "timer"`, `open_wait_id: "timer:{timer_id}"`, `resume_source_kind: "timer"` y `timer_id`. Las de señal fijan `workflow_wait_kind: "signal"` y `signal_name`; las de aplicación de señal aceptada añaden `workflow_signal_id`, y las esperas de señal con temporizador fijan `signal_wait_id` con el `timer_id` disparado. Los vencimientos de condición fijan `workflow_wait_kind: "condition"`, `condition_wait_id` y, para esperas con clave, `condition_key` y `condition_definition_fingerprint`.
+
+Las reanudaciones de actividad fijan `workflow_wait_kind: "activity"`, `open_wait_id: "activity:{activity_execution_id}"`, `resume_source_kind: "activity_execution"`, `resume_source_id` y `activity_execution_id` con la ejecución de la actividad, `activity_attempt_id` y `activity_type`, además de `workflow_sequence` y `workflow_event_type` (`ActivityCompleted`, `ActivityFailed` o `ActivityTimedOut`).
 
 ## Tareas de consulta {#query-tasks}
 

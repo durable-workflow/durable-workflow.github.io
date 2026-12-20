@@ -305,9 +305,9 @@ Native Server 以 `outcome: "waiting_for_history"` 应答，记录该任务携�
 
 | 字段 | 含义 |
 |------|---------|
-| `workflow_wait_kind` | 本任务应用的等待：`update`、`signal`、`child`、`condition`、`timer`；普通重放或启动任务为 `null` |
+| `workflow_wait_kind` | 本任务应用的等待：`update`、`signal`、`activity`、`child`、`condition`、`timer`；普通重放或启动任务为 `null` |
 | `open_wait_id` | 稳定等待标识，例如 `update:{id}` 或 `signal-application:{id}` |
-| `resume_source_kind` / `resume_source_id` | 唤醒任务的持久来源，例如 `workflow_update`、`workflow_signal`、`timer` 或 `child_workflow_run` |
+| `resume_source_kind` / `resume_source_id` | 唤醒任务的持久来源，例如 `workflow_update`、`workflow_signal`、`activity_execution`、`timer` 或 `child_workflow_run` |
 | `workflow_update_id` | 任务应用更新时的已接受更新 ID |
 | `workflow_signal_id` | 任务应用信号时的已接受信号 ID |
 | `signal_name` / `signal_wait_id` | 任务应用信号或带定时器的信号等待时，对应的信号目标和稳定等待标识 |
@@ -319,6 +319,8 @@ Native Server 以 `outcome: "waiting_for_history"` 应答，记录该任务携�
 | `workflow_sequence` / `workflow_event_type` | 基于事件的活动、子工作流和定时器结果解析任务的历史序列与事件类型 |
 
 不适用的字段为 `null`。SDK Worker 需要将已租用任务与已接受更新、信号、活动结果、子工作流结果或带定时器等待关联时，应优先使用这些字段，无须扫描历史。纯定时器恢复设置 `workflow_wait_kind: "timer"`、`open_wait_id: "timer:{timer_id}"`、`resume_source_kind: "timer"` 和 `timer_id`。基于信号的恢复设置 `workflow_wait_kind: "signal"` 和 `signal_name`；已接受信号的应用任务还设置 `workflow_signal_id`，带定时器信号等待则设置 `signal_wait_id` 和触发的 `timer_id`。条件超时恢复设置 `workflow_wait_kind: "condition"`、`condition_wait_id`；具名等待还设置 `condition_key` 和 `condition_definition_fingerprint`。
+
+活动恢复设置 `workflow_wait_kind: "activity"`、`open_wait_id: "activity:{activity_execution_id}"`、`resume_source_kind: "activity_execution"`，`resume_source_id` 和 `activity_execution_id` 指向活动执行，并设置 `activity_attempt_id`、`activity_type`，以及 `workflow_sequence` 和 `workflow_event_type`（`ActivityCompleted`、`ActivityFailed` 或 `ActivityTimedOut`）。
 
 ## 查询任务 {#query-tasks}
 

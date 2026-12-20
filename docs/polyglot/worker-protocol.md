@@ -418,9 +418,9 @@ durable task payload:
 
 | Field | Meaning |
 |------|---------|
-| `workflow_wait_kind` | The wait being applied by this task: `update`, `signal`, `child`, `condition`, `timer`, or `null` for ordinary replay/start tasks |
+| `workflow_wait_kind` | The wait being applied by this task: `update`, `signal`, `activity`, `child`, `condition`, `timer`, or `null` for ordinary replay/start tasks |
 | `open_wait_id` | Stable wait identity such as `update:{id}` or `signal-application:{id}` |
-| `resume_source_kind` / `resume_source_id` | Durable source that woke the task, such as `workflow_update`, `workflow_signal`, `timer`, or `child_workflow_run` |
+| `resume_source_kind` / `resume_source_id` | Durable source that woke the task, such as `workflow_update`, `workflow_signal`, `activity_execution`, `timer`, or `child_workflow_run` |
 | `workflow_update_id` | Accepted update id when the task applies an update |
 | `workflow_signal_id` | Accepted signal id when the task applies a signal |
 | `signal_name` / `signal_wait_id` | Signal target and stable wait identity when the task applies a signal or a timer-backed signal wait |
@@ -442,6 +442,8 @@ and timer-backed signal waits set `signal_wait_id` with the firing `timer_id`.
 Condition-timeout resumes set `workflow_wait_kind: "condition"`,
 `condition_wait_id`, and, for keyed waits, `condition_key` plus
 `condition_definition_fingerprint`.
+
+Activity resumes set `workflow_wait_kind: "activity"`, `open_wait_id: "activity:{activity_execution_id}"`, `resume_source_kind: "activity_execution"`, `resume_source_id` and `activity_execution_id` to the activity execution, `activity_attempt_id` and `activity_type`, plus `workflow_sequence` and `workflow_event_type` (`ActivityCompleted`, `ActivityFailed` or `ActivityTimedOut`).
 
 ## Query Tasks
 
