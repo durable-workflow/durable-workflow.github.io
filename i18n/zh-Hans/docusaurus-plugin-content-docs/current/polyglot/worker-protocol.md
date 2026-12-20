@@ -103,6 +103,8 @@ do {
 
 默认每页 500 个事件，与 `WorkerProtocolVersion::DEFAULT_HISTORY_PAGE_SIZE` 以及服务器在 Worker 协议能力中发布的 `default_history_page_size` 一致；最大为 1000。服务器可通过 Worker 协议清单声明不同的有效默认值，因此应优先读取已发布能力，不要硬编码任一数值。响应包含 `has_more` 和 `next_after_sequence`，用于基于游标的分页。
 
+Worker 的历史可能与运行自身的历史以不同形式显示同一个事件。一旦 Worker 读取的历史包含某个信号的应用，该信号的 `SignalReceived` 事件就会在 payload 中多带一个成员 `workflow_sequence`，其值为应用该信号的 `SignalApplied` 或 `ConditionWaitSatisfied` 事件的序号。已存储的事件从不改变，运行的历史路由和历史导出显示的事件不含该成员。该成员一旦出现就不再改变。将缓存的 `SignalReceived` 与新页面比较的 Worker 必须把两种形式视为同一事件。该规则见 [Worker 协议 OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml) 中的 `x-durable-workflow-signal-received-late-sequence`。
+
 ### 历史压缩 {#history-compression}
 
 历史非常大的工作流可以由桥接或服务器压缩历史事件负载，减少传输大小。压缩需要主动选择：调用方必须通过类似 `Accept-Encoding` 的参数请求压缩。

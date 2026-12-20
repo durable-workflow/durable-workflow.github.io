@@ -103,6 +103,8 @@ do {
 
 El tamaño predeterminado es 500 eventos (coincide con `WorkerProtocolVersion::DEFAULT_HISTORY_PAGE_SIZE` y `default_history_page_size` publicado por el servidor); el máximo es 1000. El servidor puede anunciar otro valor predeterminado efectivo en el manifiesto, así que prefiere la capacidad publicada a fijar cualquiera de esos números. La respuesta incluye `has_more` y `next_after_sequence` para paginar por cursor.
 
+El historial de un worker puede mostrar un evento de forma distinta al historial propio de la ejecución. Cuando el historial que lee un worker incluye la aplicación de una señal, el evento `SignalReceived` de esa señal lleva un miembro más en el payload, `workflow_sequence`. Contiene la secuencia del evento `SignalApplied` o `ConditionWaitSatisfied` que aplicó la señal. El evento almacenado nunca cambia, y la ruta del historial de la ejecución y la exportación del historial lo muestran sin el miembro. Una vez presente, el miembro nunca cambia. Un worker que compara un `SignalReceived` en caché con una página nueva debe tratar ambas formas como el mismo evento. La regla es `x-durable-workflow-signal-received-late-sequence` en el [OpenAPI del protocolo de workers](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
+
 ### Compresión del historial {#history-compression}
 
 Para historiales muy grandes, el puente o servidor puede comprimir eventos y reducir la transferencia. Es opcional: quien llama debe solicitarla con un parámetro de estilo `Accept-Encoding`.

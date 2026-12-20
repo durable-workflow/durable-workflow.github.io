@@ -147,6 +147,17 @@ do {
 
 The default page size is 500 events (matching `WorkerProtocolVersion::DEFAULT_HISTORY_PAGE_SIZE` and the `default_history_page_size` value the server publishes in its worker-protocol capabilities); the maximum is 1000. Servers can advertise a different effective default through the worker-protocol manifest, so prefer reading the published capability over hard-coding either number. The response includes `has_more` and `next_after_sequence` for cursor-based pagination.
 
+A worker's history can show one event differently from the run's own history.
+Once the history a worker reads includes a signal's application, that
+signal's `SignalReceived` event carries one more payload member,
+`workflow_sequence`. It holds the sequence of the `SignalApplied` or
+`ConditionWaitSatisfied` event that applied the signal. The stored event never
+changes, and the run history route and history export show it without the
+member. Once present, the member never changes. A worker that compares a cached
+`SignalReceived` with a fresh page must treat the two forms as the same event.
+The rule is `x-durable-workflow-signal-received-late-sequence` in the
+[worker protocol OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
+
 ### History Compression
 
 For workflows with very large histories, the bridge or server can compress the history events payload to reduce transfer size. Compression is opt-in: the caller must request it via an `Accept-Encoding`-style parameter.

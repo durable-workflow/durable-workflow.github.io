@@ -162,6 +162,17 @@ do {
 задання числа. Відповідь містить `has_more` та `next_after_sequence`
 для cursor pagination.
 
+Історія worker-а може показувати одну подію інакше, ніж власна історія
+запуску. Щойно історія, яку читає worker, містить застосування signal-у, подія
+`SignalReceived` цього signal-у несе ще один член payload — `workflow_sequence`.
+Він містить sequence події `SignalApplied` або `ConditionWaitSatisfied`, яка
+застосувала signal. Збережена подія ніколи не змінюється, а маршрут історії
+запуску та експорт історії показують її без цього члена. Щойно член з'явився,
+він ніколи не змінюється. Worker, який порівнює кешований `SignalReceived` зі
+свіжою сторінкою, мусить вважати обидві форми однією подією. Правило —
+`x-durable-workflow-signal-received-late-sequence` в
+[OpenAPI worker-протоколу](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
+
 ### Стиснення історії {#history-compression}
 
 Для workflows з дуже великою історією bridge чи Server може стиснути

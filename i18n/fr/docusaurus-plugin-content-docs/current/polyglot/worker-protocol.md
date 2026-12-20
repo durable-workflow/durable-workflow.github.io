@@ -169,6 +169,19 @@ défaut effective dans le manifeste : préférez lire la capacité publiée plut
 que coder l'un de ces nombres en dur. La réponse inclut `has_more` et
 `next_after_sequence` pour la pagination par curseur.
 
+L'historique d'un worker peut montrer un événement autrement que l'historique
+propre de l'exécution. Dès que l'historique lu par un worker inclut
+l'application d'un signal, l'événement `SignalReceived` de ce signal porte un
+membre de payload supplémentaire, `workflow_sequence`. Il contient la séquence
+de l'événement `SignalApplied` ou `ConditionWaitSatisfied` qui a appliqué le
+signal. L'événement stocké ne change jamais, et la route d'historique de
+l'exécution ainsi que l'export d'historique le montrent sans ce membre. Une
+fois présent, le membre ne change jamais. Un worker qui compare un
+`SignalReceived` en cache avec une page récente doit traiter les deux formes
+comme le même événement. La règle est
+`x-durable-workflow-signal-received-late-sequence` dans
+l'[OpenAPI du protocole worker](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
+
 ### Compression de l'historique {#history-compression}
 
 Pour les historiques très volumineux, la passerelle ou le serveur peut
