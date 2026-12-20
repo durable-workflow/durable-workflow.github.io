@@ -71,7 +71,7 @@ El Server rechaza un mensaje cuando:
 | La ejecución actual del workflow se ha cerrado. | `409`, `run_not_active` |
 | El nombre del flujo no tiene de 1 a 128 caracteres de `A-Z`, `a-z`, `0-9`, `.`, `_`, `:` o `-`. | `422`, con `stream_name` |
 | Falta el `message_id`, o no tiene de 1 a 191 caracteres del mismo conjunto. | `422`, con `message_id` |
-| La ejecución ya tiene `pending_signal_count` señales sin aplicar, mensajes incluidos, o el mensaje supera `payload_size`. | `409`, `message_stream_not_supported`, con `detail: "structural_limit_exceeded"`; consulta los [límites estructurales](../constraints/structural-limits.md#pending-signals-and-updates) |
+| La ejecución ya tiene `pending_signal_count` señales sin aplicar, mensajes incluidos, o el mensaje supera `payload_size`. | `409`, `structural_limit_exceeded`, con `limit_kind` (`pending_signal_count` o `payload_size`), `current_value`, `configured_limit` y `message`. Antes de Native 3.71.0 respondía `message_stream_not_supported` con `detail: "structural_limit_exceeded"`. Consulta los [límites estructurales](../constraints/structural-limits.md#pending-signals-and-updates) |
 
 Los mensajes viajan como señales con el nombre reservado
 `__durable_workflow_message_stream`, así que el límite de señales pendientes los

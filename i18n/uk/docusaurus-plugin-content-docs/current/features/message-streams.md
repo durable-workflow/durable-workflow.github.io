@@ -68,7 +68,7 @@ Server відхиляє додавання, коли:
 | Поточний запуск workflow закрито. | `409`, `run_not_active` |
 | Назва потоку не складається з 1–128 символів із набору `A-Z`, `a-z`, `0-9`, `.`, `_`, `:` або `-`. | `422`, з `stream_name` |
 | `message_id` відсутній або не складається з 1–191 символу з того самого набору. | `422`, з `message_id` |
-| Запуск уже утримує `pending_signal_count` незастосованих signal-ів, включно з повідомленнями, або повідомлення більше за `payload_size`. | `409`, `message_stream_not_supported`, з `detail: "structural_limit_exceeded"`; див. [структурні обмеження](../constraints/structural-limits.md#pending-signals-and-updates) |
+| Запуск уже утримує `pending_signal_count` незастосованих signal-ів, включно з повідомленнями, або повідомлення більше за `payload_size`. | `409`, `structural_limit_exceeded`, з `limit_kind` (`pending_signal_count` або `payload_size`), `current_value`, `configured_limit` і `message`. До Native 3.71.0 відповідь була `message_stream_not_supported` з `detail: "structural_limit_exceeded"`. Див. [структурні обмеження](../constraints/structural-limits.md#pending-signals-and-updates) |
 
 Повідомлення передаються як signal-и із зарезервованою назвою
 `__durable_workflow_message_stream`, тож обмеження незавершених signal-ів їх
