@@ -230,10 +230,15 @@ later. Go and TypeScript workers don't advertise it. Admission checks only
 that at least one live worker on the queue supports it, so upgrade every
 worker on a queue before you start runs there with `timeout_cleanup_seconds`.
 
-No SDK client sets `timeout_cleanup_seconds` yet. Send it in the body of
-`POST /api/workflows`, or on a `start_child_workflow` command; see the
-[Server API reference](../polyglot/server-api-reference.md) and
-[Cooperative Cancellation](../polyglot/cancellation.md).
+The PHP SDK client sets the allowance from 3.63.0, with
+`timeoutCleanupSeconds` on `startWorkflow()` and `signalWithStart()` and the
+`timeout_cleanup_seconds` child option, and raises `TimeoutCleanupNotSupported`
+for the `422` refusal; see
+[Timeout cleanup and the history budget](../polyglot/php.md#timeout-cleanup-and-history-budget).
+The Go, Python, Rust and TypeScript clients don't set it yet. From those, send
+it in the body of `POST /api/workflows`, or on a `start_child_workflow`
+command; see the [Server API reference](../polyglot/server-api-reference.md)
+and [Cooperative Cancellation](../polyglot/cancellation.md).
 
 ## Workflow-task lease {#workflow-task-lease}
 

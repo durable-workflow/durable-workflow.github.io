@@ -242,8 +242,14 @@ task: `ctx.history_budget()` returns the event count, size, pressure and a
 `continue_as_new_recommended` flag. The figures describe the whole history
 at the time of the task, so on replay an earlier step sees the later total.
 Read them only at a point where the decision can't change on replay, such as
-once at the start of the run. The Go, PHP, Python and TypeScript SDKs don't
-expose the budget to workflow code.
+once at the start of the run.
+
+The PHP SDK, from 3.63.0, records the reading instead:
+`$context->historyBudget()` returns the same figures for the current task,
+records them in history as a side effect, and returns the recorded value on
+every replay. A loop can check `continueAsNewRecommended` at each iteration and
+still continue at the same point on replay. Each call records one event. The
+Go, Python and TypeScript SDKs don't expose the budget to workflow code.
 
 ## Message streams and open children {#message-streams-and-children}
 
