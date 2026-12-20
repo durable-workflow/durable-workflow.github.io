@@ -38,9 +38,14 @@ $summary = WorkerProtocolVersion::describe();
 
 ## 能力发现 {#capability-discovery}
 
-独立服务器在 `GET /api/cluster/info` 的 `worker_protocol.server_capabilities` 下发布 Worker 协议能力。同一对象还会作为 `server_capabilities` 出现在 Worker 平面响应中，包括轮询、心跳、完成和失败响应。
+独立服务器在 `GET /api/cluster/info` 中以两个对象发布 Worker 协议能力：
 
-Worker 可以不再在每个响应中接收该对象。它在 Worker 平面请求中发送 `X-Durable-Workflow-Server-Capabilities-Digest`，值为它所持有能力的摘要；尚未持有任何能力时为 `none`。此后，Worker 已持有的每个副本都以摘要字符串返回：`sha256:` 加 64 位小写十六进制数字。已变化的能力会带着 `digest` 成员完整返回。不带该请求头的请求会收到完整对象。空轮询从约 19 KB 降到 200 字节以下。相关规则（包括请求重叠时如何解析摘要）见 [Worker 协议 OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml) 中的 `x-durable-workflow-server-capabilities-digest`。
+- `worker_protocol.server_capabilities` 是完整集合：Worker 在此服务器上可以使用或协商的每项能力。请在注册前读取它，以决定要提供哪些能力。
+- `worker_protocol.answer_capabilities` 是 Worker 平面响应作为 `server_capabilities` 返回的对象，包括轮询、心跳、完成和失败响应，以及随附轮询的应答。无论 Worker 发送哪个协议版本，它对每个 Worker 都相同。`worker_protocol.answer_capabilities_digest` 是它的摘要。
+
+注册响应包含该次注册协商的内容，因此可能与这两个对象都不同。例如，工作流任务轮次只会出现在以协议 1.24 注册了它的 Worker 的注册响应中。
+
+Worker 可以不再在每个响应中接收该对象。它在 Worker 平面请求中发送 `X-Durable-Workflow-Server-Capabilities-Digest`，值为它所持有能力的摘要；尚未持有任何能力时为 `none`。此后，Worker 已持有的每个副本都以摘要字符串返回：`sha256:` 加 64 位小写十六进制数字。已变化的能力会带着 `digest` 成员完整返回。不带该请求头的请求会收到完整对象。空轮询从约 19 KB 降到 200 字节以下。收到无法解析的摘要字符串的 Worker 会保留该响应，并改用 `GET /api/cluster/info` 中的 `worker_protocol.answer_capabilities`。3.72.0 之前的服务器不发送该成员；对这些服务器，请使用 `worker_protocol.server_capabilities`。相关规则（包括请求重叠时如何解析摘要）见 [Worker 协议 OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml) 中的 `x-durable-workflow-server-capabilities-digest`。
 
 发送可选命令字段前，读取以下字段：
 

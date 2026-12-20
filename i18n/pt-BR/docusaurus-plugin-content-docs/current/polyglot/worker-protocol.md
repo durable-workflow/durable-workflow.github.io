@@ -54,10 +54,21 @@ $summary = WorkerProtocolVersion::describe();
 
 ## Descoberta de capacidades {#capability-discovery}
 
-O servidor independente publica capacidades do protocolo em
-`worker_protocol.server_capabilities` em `GET /api/cluster/info`. O mesmo
-objeto é repetido como `server_capabilities` nas respostas do plano de workers,
-incluindo poll, heartbeat, conclusão e falha.
+O servidor independente publica capacidades do protocolo de workers em
+`GET /api/cluster/info`, como dois objetos:
+
+- `worker_protocol.server_capabilities` é o conjunto completo: cada capacidade
+  que um worker pode usar ou negociar neste servidor. Leia-o antes de registrar
+  o worker, para decidir o que oferecer.
+- `worker_protocol.answer_capabilities` é o objeto que as respostas do plano de
+  workers repetem como `server_capabilities`, incluindo poll, heartbeat,
+  conclusão e falha, e a resposta de um poll embutido. Ele é o mesmo para todo
+  worker, qualquer que seja a versão de protocolo que o worker envie.
+  `worker_protocol.answer_capabilities_digest` é o digest dele.
+
+Uma resposta de registro traz o que aquele registro negociou, então pode
+diferir dos dois objetos. Por exemplo, os turnos de tarefas de workflow só
+aparecem nela para um worker que se registrou para eles com o protocolo 1.24.
 
 Um worker pode deixar de receber esse objeto em toda resposta. Ele envia
 `X-Durable-Workflow-Server-Capabilities-Digest` nas requisições do plano de
@@ -66,7 +77,10 @@ mantém nenhuma. Cada cópia que o worker já mantém volta então como a string
 digest: `sha256:` e 64 dígitos hexadecimais minúsculos. Capacidades que mudaram
 voltam completas, com um membro `digest`. Uma requisição sem o cabeçalho recebe
 o objeto completo. Um poll vazio cai de cerca de 19 KB para menos de 200 bytes.
-As regras, incluindo como resolver um digest quando requisições se sobrepõem,
+Um worker que recebe uma string de digest que não consegue resolver mantém a
+resposta e usa no lugar dela `worker_protocol.answer_capabilities` de
+`GET /api/cluster/info`. Servidores anteriores à 3.72.0 não enviam esse membro;
+com eles, use `worker_protocol.server_capabilities`. As regras, incluindo como resolver um digest quando requisições se sobrepõem,
 estão em `x-durable-workflow-server-capabilities-digest` no
 [OpenAPI do protocolo de workers](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
 

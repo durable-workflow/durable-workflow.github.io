@@ -57,10 +57,23 @@ $summary = WorkerProtocolVersion::describe();
 
 ## Découverte des capacités {#capability-discovery}
 
-Le serveur autonome publie les capacités du protocole worker sous
-`worker_protocol.server_capabilities` dans `GET /api/cluster/info`. Le même
-objet est repris sous `server_capabilities` dans les réponses du plan worker,
-y compris celles d'interrogation, de heartbeat, de finalisation et d'échec.
+Le serveur autonome publie les capacités du protocole worker dans
+`GET /api/cluster/info`, sous forme de deux objets :
+
+- `worker_protocol.server_capabilities` est l'ensemble complet : chaque
+  capacité qu'un worker peut utiliser ou négocier sur ce serveur. Lisez-le
+  avant l'enregistrement, pour décider de ce que le worker propose.
+- `worker_protocol.answer_capabilities` est l'objet que les réponses du plan
+  worker reprennent sous `server_capabilities`, y compris celles
+  d'interrogation, de heartbeat, de finalisation et d'échec, et la réponse
+  d'une interrogation embarquée. Il est le même pour chaque worker, quelle que
+  soit la version de protocole qu'il envoie.
+  `worker_protocol.answer_capabilities_digest` est son digest.
+
+Une réponse d'enregistrement contient ce que cet enregistrement a négocié ;
+elle peut donc différer des deux objets. Par exemple, les tours de tâches de
+workflow n'y figurent que pour un worker qui s'est enregistré pour eux avec le
+protocole 1.24.
 
 Un worker peut cesser de recevoir cet objet dans chaque réponse. Il envoie
 `X-Durable-Workflow-Server-Capabilities-Digest` dans les requêtes du plan
@@ -69,7 +82,11 @@ détient aucune. Chaque copie que le worker détient déjà revient alors sous l
 forme de la chaîne du digest : `sha256:` suivi de 64 chiffres hexadécimaux en
 minuscules. Des capacités modifiées reviennent en entier, avec un membre
 `digest`. Une requête sans l'en-tête reçoit l'objet complet. Une interrogation
-vide passe d'environ 19 Ko à moins de 200 octets. Les règles, y compris la
+vide passe d'environ 19 Ko à moins de 200 octets. Un worker qui reçoit une
+chaîne de digest qu'il ne sait pas résoudre garde la réponse et utilise à sa
+place `worker_protocol.answer_capabilities` de `GET /api/cluster/info`. Les
+serveurs antérieurs à 3.72.0 n'envoient pas ce membre ; avec eux, utilisez
+`worker_protocol.server_capabilities`. Les règles, y compris la
 résolution d'un digest quand des requêtes se chevauchent, sont dans
 `x-durable-workflow-server-capabilities-digest` de
 l'[OpenAPI du protocole worker](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
