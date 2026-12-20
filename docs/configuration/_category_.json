@@ -1,8 +1,0 @@
-{
-  "label": "Configuration",
-  "position": 8,
-  "link": {
-    "type": "generated-index",
-    "description": "Retention, export and pruning of workflow history."
-  }
-}

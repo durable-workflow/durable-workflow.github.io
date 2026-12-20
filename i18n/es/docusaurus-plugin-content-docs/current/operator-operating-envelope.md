@@ -392,7 +392,7 @@ Use esta secuencia de verificación:
    ```
 
 2. Verifique el id de ejecución esperado, versión del esquema y metadatos de ocultación configurados del paquete.
-3. Verifique los bytes externos referenciados y consérvelos durante toda la vida requerida del artefacto. Siga el [procedimiento de exportación previo al borrado](./configuration/pruning-workflows.md#export-before-pruning) para inventariar cada ejecución cerrada y detectar copias ausentes.
+3. Verifique los bytes externos referenciados y consérvelos durante toda la vida requerida del artefacto. Siga el [procedimiento de exportación previo al borrado](./retention.md#export-before-pruning) para inventariar cada ejecución cerrada y detectar copias ausentes.
 4. Archive solo si quiere conservar la ejecución en la base de datos. Server omite las archivadas y no tiene API para desarchivar. La limpieza integrada es de la aplicación y no requiere archivar primero.
 5. Depure los detalles elegibles mediante el proceso de retención propietario. Conserve los registros terminales de ejecución e instancia. Reconstruir proyecciones no restaura historial eliminado y omite las ejecuciones marcadas como depuradas.
 
@@ -467,5 +467,5 @@ Use esta lista tras actualizaciones y antes de confiar en un entorno nuevo:
 
 - [Monitorización](./monitoring.md)
 - [Referencia de la API de operador de Waterline](./waterline-operator-api.md)
-- [Depuración de workflows](./configuration/pruning-workflows.md)
+- [Retención y archivo](./retention.md)
 - [Despliegues autogestionados](./deployment.md)

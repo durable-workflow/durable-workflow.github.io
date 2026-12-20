@@ -670,8 +670,13 @@ Server も Worker もなしで、記録された履歴イベントに対して�
 - ワークフローコードから別のワークフローへのシグナル送信、Saga ヘルパー、
   [メッセージストリーム](../features/message-streams.md)、
   [ワークフローストリーム](./workflow-streams.md)、
-  [サービス操作](./service-operations.md)、Worker セッション、
+  [サービス操作](./service-operations.md)、
+  [Worker セッション](../features/worker-sessions.md)、
+  [スティッキー実行](../features/sticky-execution.md)、
   [段階的パッチ](./staged-patches.md)、ワークフロー一覧、スケジュール履歴。
+- [redrive と修復](../failures-and-recovery.md#redrive)の呼び出し、ワークフロー
+  定義のフィンガープリント、アクティビティの失敗の原因チェーン、アクティビティの
+  フェイクを使うプロセス内のテスト実行環境。
 
 [機能インデックス](/docs/capabilities/)では各 SDK の対応状況を比較しています。
 

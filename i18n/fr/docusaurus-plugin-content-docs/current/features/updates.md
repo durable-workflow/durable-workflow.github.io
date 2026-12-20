@@ -468,7 +468,7 @@ Si vous avez enregistré l’`update_id`, lisez l’issue avec
 renvoyer la mise à jour. Chaque SDK a un appel pour cela ; consultez les
 [clés de commande des signaux et des mises à jour](../polyglot/server-api-reference.md#command-keys).
 L’issue reste lisible tant que les détails de l’exécution sont conservés.
-Après que la [rétention de l’historique](../configuration/pruning-workflows.md)
+Après que la [rétention de l’historique](../retention.md)
 les a purgés, la clé est oubliée et le même identifiant de requête admet une
 nouvelle mise à jour. L’absence de preuve laisse l’issue inconnue ; elle ne
 signifie pas que l’effet n’a pas eu lieu.

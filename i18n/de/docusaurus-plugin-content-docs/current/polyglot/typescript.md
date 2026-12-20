@@ -696,9 +696,14 @@ exportierte Historien aus, bevor Sie eine Workflow-Änderung ausrollen.
 - Das Signalisieren eines anderen Workflows aus Workflow-Code, Saga-Hilfen,
   [Nachrichtenströme](../features/message-streams.md),
   [Workflow-Streams](./workflow-streams.md),
-  [Service-Operationen](./service-operations.md), Worker-Sessions,
+  [Service-Operationen](./service-operations.md),
+  [Worker-Sitzungen](../features/worker-sessions.md),
+  [Sticky Execution](../features/sticky-execution.md),
   [gestaffelte Patches](./staged-patches.md), das Auflisten von Workflows und
   die Zeitplanhistorie.
+- Aufrufe für [Redrive und Repair](../failures-and-recovery.md#redrive),
+  Fingerabdrücke von Workflow-Definitionen, Ursachenketten von
+  Aktivitätsfehlern und ein Test-Runner im Prozess mit gefälschten Aktivitäten.
 
 Der [Capability Index](/docs/capabilities/) vergleicht die Unterstützung der
 einzelnen SDKs.

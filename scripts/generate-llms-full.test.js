@@ -61,6 +61,26 @@ assert.equal(
     .filter(carriesEmbeddedCaution)
     .map(file => path.relative(repoRoot, file).split(path.sep).join('/'));
 
+  // Every page now documents service mode only, so the caution must not come
+  // back, in English or in any translation. A translation words the caution's
+  // title in its own language, so it is recognised by what the caution names:
+  // the embedded package and the Laravel adoption guide.
+  function carriesTranslatedCaution(file) {
+    const text = fs.readFileSync(file, 'utf8');
+    return [...text.matchAll(/^:::caution[^\n]*\n([\s\S]*?)^:::\s*$/gm)]
+      .some(([, body]) => body.includes('durable-workflow/workflow') && body.includes('/docs/laravel-adoption'));
+  }
+  const i18nDir = path.join(repoRoot, 'i18n');
+  const translatedCautionPages = fs.readdirSync(i18nDir, { withFileTypes: true })
+    .filter(entry => entry.isDirectory())
+    .map(entry => path.join(i18nDir, entry.name, 'docusaurus-plugin-content-docs', 'current'))
+    .filter(dir => fs.existsSync(dir))
+    .flatMap(docFiles)
+    .filter(file => carriesEmbeddedCaution(file) || carriesTranslatedCaution(file))
+    .map(file => path.relative(repoRoot, file).split(path.sep).join('/'));
+  assert.deepEqual(cautionPages, [], 'no English docs page carries the embedded Laravel library caution');
+  assert.deepEqual(translatedCautionPages, [], 'no translated docs page carries the embedded Laravel library caution');
+
   const full = collectContent(docsDir);
   const bundled = bundledSources(full);
   assert.ok(bundled.length > 0, 'the service-mode bundle lists its source pages');
@@ -102,7 +122,7 @@ assert.equal(
     fs.rmSync(fixture, { recursive: true, force: true });
   }
 
-  console.log(`PASS llms bundles leave out ${cautionPages.length} pages that carry the embedded caution.`);
+  console.log('PASS no docs page carries the embedded caution, and the llms bundles would leave one out.');
 }
 
 // The docs are not versioned: /llms-full.txt is the bundle, /llms-full-2.0.txt

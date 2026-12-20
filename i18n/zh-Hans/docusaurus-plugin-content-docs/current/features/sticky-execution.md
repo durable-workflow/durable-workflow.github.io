@@ -1,166 +1,223 @@
 ---
 sidebar_position: 25
-title: Sticky 执行
-description: 了解建议性工作流任务亲和性、Worker 本地重放缓存、常规任务匹配与冷重放诊断。
+title: 粘性执行
+description: 让 Worker 在两个工作流任务之间把运行的历史保存在一个有界缓存中，并介绍 Durable Workflow Server 记录的建议性亲和性、重放模式和历史后缀，附有 Go、PHP、Python 和 Rust SDK 示例。
 tags:
   - sticky-execution
   - replay
   - operations
 keywords:
-  - Sticky 执行
-  - Sticky 重放缓存
+  - 粘性执行
+  - 粘性重放缓存
   - 冷重放回退
   - worker_id 路由
-  - Sticky 缓存诊断
+  - 粘性缓存诊断
 ---
 
-# Sticky 执行 {#sticky-execution}
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-:::caution 嵌入式 Laravel 库
+# 粘性执行 {#sticky-execution}
 
-本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+粘性执行让 Worker 在完成一个工作流任务后，把运行的历史保存在一个有界的进程本地缓存中。
+当同一个 Worker 领取该运行的下一个任务时，Server 只发送此后记录的事件，
+Worker 从其缓存重放，而不必再次下载整个历史。
 
-:::
+粘性执行节省的是传输和解码工作。它对正确性没有任何改变：进度只通过持久历史提交，
+而从完整历史进行的重放（称为冷重放）始终有效。工作流代码在缓存为空时必须给出相同的结果。
 
-Sticky 执行是 Durable Workflow v2 支持的重放优化。Worker 完成工作流任务后，可以保留进程内已预热的工作流缓存。之后同一 Worker 领取同一运行的任务时，可复用有效缓存。亲和性不会为该 Worker 预留任务。
+## Server 记录什么 {#what-the-server-records}
 
-Sticky 执行不是正确性机制。工作流进度仍只通过持久化历史提交，直接从历史进行普通冷重放始终有效。工作流代码不得依赖进程内状态保证正确性。
+完成一个工作流任务的 Worker 可以在其完成中通过一个 `sticky_cache` 对象认领该运行。
+该认领会指明 Worker、工作流、运行和 Worker 的构建、Worker 期望的 TTL、缓存所含的最后一个历史事件，
+以及 Worker 的缓存指标。Server 会：
 
-## 契约摘要 {#contract-summary}
+- 要求 Worker 协议 `1.18` 或更新版本，否则以
+  `409 portable_worker_affinity_protocol_floor_unavailable` 拒绝该完成；
+- 要求该 Worker 注册了 `sticky_execution` 能力，并在其能力清单中把它标记为受支持，
+  否则以 `409 worker_capability_not_supported` 拒绝；
+- 要求该认领准确指明持有该任务的 Worker、该任务的工作流和运行，以及该 Worker 注册的构建 ID
+  （未注册构建 ID 时则为其 SDK 版本），否则以 `409 sticky_cache_identity_mismatch` 拒绝；
+- 如果未注册 `sticky_history_suffix` 的 Worker 在认领中上报了缓存边界，则以
+  `422 sticky_history_suffix_not_supported` 拒绝该认领；
+- 把该 Worker 记录为该运行的 `sticky_worker_id`，有效期至 `sticky_until`，即完成时间加上所认领的 TTL。
+  被该完成关闭或以 continue-as-new 继续的运行不保留任何亲和性；
+- 把 Worker 上报的缓存指标与其注册一起保存。
 
-Sticky 执行提供四项保证：
+### 路由标识 {#routing-identity}
 
-- Sticky 缓存由 Worker 进程持有，而非 Server 或数据库。
-- Sticky 亲和性使用 Worker 协议的 `worker_id` 标识缓存所有者。
-- Sticky 亲和性是有期限的建议；缓存未命中、Worker 重启、排空、发布或驱逐后，必须回退到冷重放。
-- 运维人员可使用明确的配置与诊断，检查启用状态、TTL、容量、命中率、未命中率、强制冷重放及容量压力。
+粘性亲和性是建议性的。它不会为其所有者保留一个就绪任务，不会给所有者优先权，也不会延迟其他 Worker。
+就绪的工作流任务照常按优先级、可用性和公平性进行匹配，通常的兼容性、工作流类型、队列、容量和租约检查也仍然适用。
+任何符合条件的 Worker 都可以领取下一个任务，包括在所有者的亲和性有效期间，以及所有者没有空闲工作流槽位时。
+调高 TTL 并不会产生更长的预留。
 
-运行与工作流任务上的持久化亲和性字段为 `sticky_worker_id` 和 `sticky_until`。工作流任务诊断字段为 `sticky_replay_mode` 和 `sticky_claimed_at`。
+当某个 Worker 领取一个工作流任务时，Server 会在该任务的 `sticky_replay_mode` 中记录它应当预期的重放：
 
-## Sticky 缓存生命周期 {#sticky-cache-lifecycle}
+| 重放模式 | 何时 |
+| --- | --- |
+| `sticky_hit_expected` | 该运行的粘性所有者在 `sticky_until` 之前领取了该任务。 |
+| `forced_cold_replay` | 该运行有所有者，但另一个 Worker 领取了该任务，或者亲和性已过期。 |
+| `cold_replay` | 该运行没有粘性所有者。 |
 
-Sticky 缓存是 Worker 本地的数据结构，保存一个或多个运行的已重放状态。具备此能力的 Worker 完成任务时，Server 可将它记录为运行的 sticky 所有者，直到 `sticky_until`。后续工作流任务创建时继承此亲和性。
+`forced_cold_replay` 并不是失败。它表示该优化没有作用于这个任务，这在部署、扩缩容和 Worker 重启期间都是正常的。
 
-Worker 管理缓存内容与驱逐策略，可在容量耗尽、开始排空、重启、更换构建、发现不安全缓存状态或主动释放内存时驱逐运行。Server 从不把缓存内容视为持久化状态。
+### 历史后缀 {#history-suffixes}
 
-Worker 收到带 sticky 路由信息的任务但已无有效缓存条目时，必须从持久化历史冷重放。任务租约仍是提交工作流进度的唯一权限。
+同时注册了 `sticky_execution` 和 `sticky_history_suffix` 的 Worker，会在每次完成时上报其缓存所含的最后一个历史事件。
+当该 Worker 以 `sticky_hit_expected` 领取该运行的下一个任务时，Server 只发送该边界之后的事件，
+并在任务中附上 `history_after_sequence` 和 `history_last_sequence`。在其他任何领取中，
+Server 都从头发送完整历史。如果 Worker 的缓存没有恰好在后缀开始处结束，它会丢弃该条目并读取完整历史。
 
-## 路由标识 {#routing-identity}
+## 开启缓存 {#turn-on-the-cache}
 
-路由标识为 Worker 协议中的 `worker_id`。Worker 通过启用 sticky 缓存注册，并持续作为任务队列中的活动 Worker 发送心跳来选择加入。
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-Sticky 亲和性不会在就绪任务匹配中增加所有者优先级或仅限所有者的保留。PHP 运行时按优先级、`available_at`、任务 ID 选择候选。Server 也可在同一优先级内按公平性键重新平衡候选批次。兼容性、工作流类型、队列、命名空间、容量与租约的常规检查仍然适用。
+```go
+package orders
 
-即使另一个在线 Worker 持有亲和性，任何符合条件的轮询 Worker 仍可在 `sticky_until` 前领取任务。所有者没有空闲工作流槽位时，其他合格 Worker 可立即领取并冷重放。任务不等待所有者缓存或亲和性到期。提高 TTL 不会延长所有者预留。
+import "go.durable-workflow.com/sdk/worker"
 
-`sticky_until` 限定持久化亲和性有效的时间，以及所有者领取可被标记为 `sticky_hit_expected` 的时间。它不设置任务可用性、不延长租约，也不保证所有者本地缓存仍包含该运行。
+func newWorker(registry *worker.Registry) *worker.Worker {
+	return worker.New(registry, worker.Config{
+		TaskQueue:       "orders",
+		StickyExecution: true,
+		StickyCacheSize: 200,
+	})
+}
+```
 
-## 回退语义 {#fallback-semantics}
+Go SDK 1.13.0 及更高版本，需要 Server 声明 `sticky_execution` 和
+`sticky_history_suffix`；在其他 Server 上，Worker 会记录这一情况并在没有缓存的情况下运行。
+`StickyCacheSize` 按运行数限制缓存（默认为 100，最近最少使用的先被淘汰），缓存最多保存 16 MiB
+的历史，条目在 300 秒后过期。参见 Go SDK 指南中的[粘性执行](../polyglot/go.md#sticky-execution)。
 
-冷重放是强制回退路径，发生于：
-
-- Sticky 执行已禁用。
-- Worker 未注册 sticky 缓存支持。
-- 任务没有有效的 `sticky_worker_id` 与 `sticky_until`。
-- 所有者已过期、缺失、正在排空、重启或已被替换。
-- 所有者驱逐了运行。
-- 另一 Worker 领取任务，包括所有者亲和性仍有效时。
-- 任务领取前亲和性已过期。
-
-重放模式诊断为：
-
-- `sticky_hit_expected`：所有者在到期前领取任务，仍须先验证本地缓存再使用。
-- `cold_replay`：未应用 sticky 亲和性。
-- `forced_cold_replay`：已记录 sticky 所有者，但任务被其他 Worker 领取，或亲和性已过期。原所有者健康时也可能发生。
-
-`forced_cold_replay` 不是正确性失败，它表示该任务未获得 sticky 执行预期的重放性能收益。
-
-## 部署、排空与滚动发布 {#deployment-drain-and-rollout}
-
-Sticky 执行遵循 Worker 生命周期。排空时，Worker 应停止领取新工作流任务，同时按照常规租约契约完成、续心跳、报告失败或等待现有租约到期。其他兼容 Worker 无需等待亲和性到期，即可领取就绪任务并冷重放。
-
-替换 Worker 不继承进程内缓存。因此发布可能增加 `forced_cold_replay`，直到新 Worker 预热自身缓存。每个 Worker 进程或重启应使用唯一 `worker_id`，让诊断区分旧缓存所有者与新进程。
-
-能否执行工作流任务仍由构建 ID 兼容性及工作流定义指纹决定。Sticky 执行绝不能把不兼容代码路由到运行。
-
-## 运维控制 {#operator-controls}
-
-Sticky 执行由工作流/运行时配置与 Worker 能力控制，不由独立 Server 镜像环境变量控制。Workflow 包配置提供启用标志与亲和性 TTL：
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-'workflows' => [
-    'v2' => [
-        'sticky_execution' => [
-            'enabled' => true,
-            'ttl_seconds' => 300,
-        ],
-    ],
-],
-```
+<?php
 
-每个 Worker 在注册和心跳中通告缓存容量。可以在运行时配置禁用 sticky 路由，或运行不支持 sticky 缓存的 Worker，而不改变工作流语义。现有运行通过普通冷重放继续。
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker;
 
-## Worker 协议字段 {#worker-protocol-fields}
-
-支持 sticky 的 Worker 在注册时通告支持：
-
-```json
+function ordersWorker(Client $client): Worker
 {
-  "worker_id": "orders-worker-01",
-  "task_queue": "orders",
-  "runtime": "python",
-  "sticky_cache_enabled": true,
-  "sticky_cache_capacity": 100
+    return new Worker(
+        $client,
+        'orders',
+        stickyCacheCapacity: 200,
+        stickyCacheTtlSeconds: 300,
+    );
 }
 ```
 
-Worker 在心跳中报告缓存诊断：
+每个 PHP Worker 都保留一个粘性缓存，并注册 `sticky_execution` 和
+`sticky_history_suffix`。默认情况下，缓存保存 100 个运行，有效期 300 秒；这两个值都必须为正数。
+`Worker::stickyCacheMetrics()` 返回其 `hit`、`miss`、`eviction` 和
+`forced_cold_replay` 计数。
 
-```json
-{
-  "worker_id": "orders-worker-01",
-  "sticky_cache": {
-    "enabled": true,
-    "capacity": 100,
-    "size": 72,
-    "hit_count": 940,
-    "miss_count": 31,
-    "forced_cold_replay_count": 8,
-    "eviction_count": 15
-  }
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Worker
+
+
+def orders_worker(client, workflows, activities):
+    return Worker(
+        client,
+        task_queue="orders",
+        workflows=workflows,
+        activities=activities,
+        sticky_cache_capacity=200,
+        sticky_cache_max_bytes=16 * 1024 * 1024,
+        sticky_cache_ttl_seconds=300,
+    )
+```
+
+缓存默认关闭；`sticky_cache_capacity` 大于零即可开启。它存储编码后的历史，
+受运行数、总字节数和 TTL 的限制，因此请为解码和重放预留额外内存。参见
+[Python 粘性执行指南](https://python.durable-workflow.com/guides/sticky-execution/)。
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{Result, StickyCacheOptions, Worker};
+use std::time::Duration;
+
+pub fn configure(worker: Worker) -> Result<Worker> {
+    worker.sticky_cache(
+        StickyCacheOptions::new(200)
+            .max_history_bytes(16 * 1024 * 1024)
+            .ttl(Duration::from_secs(300)),
+    )
 }
 ```
 
-工作流任务轮询响应包含 `task.sticky_execution`，内含 `sticky_worker_id`、`sticky_until`、`replay_mode` 与 `cache_directive`。Worker 应把 `resume_if_present` 视为允许使用有效暖缓存；条目缺失或无效时应冷重放。
+Rust SDK 3.4.0 及更高版本。缓存默认关闭。它保存的是编码后的历史，而不是活的工作流实例，
+每次重放都会解码一个全新的快照。`Worker::sticky_cache_metrics()` 返回其计数。参见 Rust SDK 指南中的
+[有界粘性执行](../polyglot/rust.md#bounded-sticky-execution)。
 
-## 指标与诊断 {#metrics-and-diagnostics}
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-运维指标包括：
+TypeScript SDK 不提供粘性执行。它的 Worker 声明 `sticky_execution` 为不受支持，
+因此每个工作流任务都携带运行的完整历史。Worker 会在一个进程本地缓存中保留最多
+`stickyCacheSize` 个预热的运行（默认为 100；为 0 时始终冷重放），Server 永远看不到这个缓存。参见
+TypeScript SDK 指南中的 [SDK 不提供的内容](../polyglot/typescript.md#not-provided)。
 
-- `sticky_execution.active_sticky_runs`
-- `sticky_execution.ready_sticky_tasks`
-- `sticky_execution.leased_sticky_tasks`
-- `sticky_execution.hit_expected_last_minute`
-- `sticky_execution.miss_last_minute`
-- `sticky_execution.forced_cold_replay_last_minute`
-- `sticky_execution.cold_replay_last_minute`
-- `sticky_execution.hit_rate_last_minute`
-- `sticky_execution.miss_rate_last_minute`
-- `sticky_execution.capacity_pressure_tasks`
+</TabItem>
+</Tabs>
 
-独立 Server 也在 `sticky_execution_workers` 下报告 Worker 缓存容量、缓存大小、命中数、未命中数、强制冷重放数、驱逐数及存在容量压力的 Worker 数。
+缓存条目以工作流 ID、运行 ID 和构建 ID 为键。当条目缺失、被淘汰、已过期或与任务不匹配时，
+Worker 会重放完整历史。
 
-可按以下方式使用这些诊断：
+## 部署、排空和发布 {#deployments-drain-and-rollout}
 
-- `ready_sticky_tasks` 统计已记录亲和性尚未过期的就绪工作流任务，并不表示为所有者保留这些任务。PHP 运行时的 `capacity_pressure_tasks` 当前报告相同数量。
-- 预期命中率低可能由其他 Worker 领取、TTL 到期、Worker 替换或缓存驱逐导致。调整 TTL 或容量前，应比较领取者 ID 与 Worker 报告的缓存指标。
-- 高未命中率或大量强制冷重放意味着正确性仍受保护，但 sticky 执行未改善重放成本。
-- Worker 缓存容量压力指接近或超过其通告缓存容量的 Worker，区别于空闲工作流执行槽位和就绪任务数量。
+替换的 Worker 不会继承缓存，因此在新 Worker 预热自己的缓存之前，一次发布会使
+`forced_cold_replay` 上升。请为每个 Worker 进程分配唯一的 Worker ID，以便诊断能够区分旧的缓存所有者和新进程。
+正在排空的 Worker 停止领取新任务，其他 Worker 会冷重放它的运行，而不必等待其亲和性过期。
+
+构建兼容性和工作流定义路由仍然决定某个 Worker 是否可以运行一个工作流任务。
+粘性执行绝不会把运行路由到无法重放它的代码；参见
+[Worker 兼容性与路由](../polyglot/worker-compatibility-routing.md)。
+
+## 指标和诊断 {#metrics-and-diagnostics}
+
+运维指标在 `sticky_execution` 下报告命名空间的粘性执行情况：
+
+| 指标 | 含义 |
+| --- | --- |
+| `active_sticky_runs` | 亲和性尚未过期的打开运行。 |
+| `ready_sticky_tasks` | 这些运行的就绪工作流任务。它们不会为其所有者保留。 |
+| `leased_sticky_tasks` | 以已记录的亲和性领取的已租出工作流任务。 |
+| `hit_expected_last_minute` | 最近一分钟内标记为 `sticky_hit_expected` 的领取。 |
+| `forced_cold_replay_last_minute`, `miss_last_minute` | 最近一分钟内标记为 `forced_cold_replay` 的领取。 |
+| `cold_replay_last_minute` | 最近一分钟内标记为 `cold_replay` 的领取。 |
+| `hit_rate_last_minute`, `miss_rate_last_minute` | 预期命中和强制冷重放各自在两者总和中所占的比例。 |
+| `capacity_pressure_tasks` | 与 `ready_sticky_tasks` 相同的计数。 |
+
+命中率低可能源于其他 Worker 领取了任务、TTL 过期、Worker 被替换或缓存淘汰。
+在修改 TTL 或缓存大小之前，请先比较领取任务的 Worker ID 和 Worker 上报的缓存指标。
+强制冷重放率高意味着缓存没有节省工作，而不是出了什么问题。
 
 ## 重放安全的代码 {#replay-safe-code}
 
-工作流代码在 sticky 与冷重放执行下必须表现一致。决策必须使用持久化历史中的工作流输入、活动结果、定时器、信号、更新、副作用及版本标记。Memo 与搜索属性投影是运维元数据，不应依据其可变值分支工作流逻辑。
+工作流代码在缓存预热时和冷重放时的行为必须相同。请只依据持久历史做出决策：输入、活动结果、定时器、
+信号、更新、副作用和版本标记。不要依赖可变的全局变量、本地文件、打开的套接字、对象标识、随机值或系统时钟。
+预热的缓存可能会在某一个任务中意外地保留这类状态，然后在下一个任务中丢失它。参见
+[工作流约束](../constraints/workflow-constraints.md)和[副作用](./side-effects.md)。
 
-不要依赖可变全局变量、本地文件、打开的套接字、对象身份、随机值、挂钟读取或其他进程内状态保证正确性。Sticky 执行可能偶然保留这些值，又在缓存未命中、Worker 重启、发布或驱逐时丢失。
+## 各 SDK 的支持情况 {#support-by-sdk}
 
-对必须记录一次的非确定值使用 [`sideEffect(...)`](/docs/features/side-effects)，对外部副作用使用普通活动。重放与持久化历史契约见[执行保证与幂等性](/docs/constraints/execution-guarantees)。
+| SDK | 粘性执行 |
+| --- | --- |
+| Go | 1.13.0 及更高版本，需设置 `worker.Config.StickyExecution`。 |
+| PHP | 每个 Worker，大小和 TTL 可配置。 |
+| Python | 需 `sticky_cache_capacity` 大于零。 |
+| Rust | 3.4.0 及更高版本，需设置 `Worker::sticky_cache(...)`。 |
+| TypeScript | 声明为不受支持；每个任务都携带完整历史。 |
+
+Worker 如何声明该能力，参见[可移植 Worker 亲和性](../polyglot/portable-worker-affinity.md)。

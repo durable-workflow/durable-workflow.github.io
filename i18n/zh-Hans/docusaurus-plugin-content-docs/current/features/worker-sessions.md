@@ -1,7 +1,7 @@
 ---
 sidebar_position: 24
 title: Worker 会话
-description: 将一系列持久活动尝试固定到同一 Worker 会话租约，以获得 GPU、文件系统或进程本地状态的亲和性。
+description: 在一个持有会话租约的 Worker 上运行一系列活动，以利用 GPU 内存、本地文件或其他进程本地状态，并介绍 Durable Workflow Server 强制执行的租约、接纳和持有者丢失规则，附有 Go、PHP、Python 和 Rust SDK 示例。
 tags:
   - activities
   - workers
@@ -15,114 +15,289 @@ keywords:
   - Worker 协议会话
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Worker 会话 {#worker-sessions}
 
-:::caution 嵌入式 Laravel 库
+Worker 会话在一个 Worker 上运行一系列活动。当多个活动步骤共享某个由单个进程持有的东西时，
+请使用会话：加载到 GPU 内存中的模型、下载到本地磁盘的文件，或者一个到设备的打开连接。
+Server 每次只把会话交给一个 Worker，并且在其租约有效期间，只把该会话的活动提供给这个 Worker。
 
-本页部分章节介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+会话并不会让进程内存变得持久。如果持有会话的 Worker 丢失，另一个 Worker 可以接管该会话，
+并且必须重建丢失的 Worker 所持有的东西。
 
-:::
+## Server 记录和强制执行什么 {#what-the-server-records-and-enforces}
 
-Worker 会话是 v2 的活动亲和性原语。多个持久活动步骤必须复用进程本地状态、GPU 内存、挂载文件系统或其他 Worker 本地资源时，使用会话。
+工作流在每个必须于会话中运行的活动上指定一个会话。`schedule_activity` 命令携带一个
+`worker_session` 对象，Server 把它与活动的选项一起记录：
 
-## 契约概要 {#contract-summary}
+| 字段 | 默认值 | 限制 |
+| --- | --- | --- |
+| `session_id` | 必填 | 非空；在命名空间内唯一。 |
+| `queue` | 活动的任务队列 | 两者都设置时，必须与活动的队列一致。 |
+| `requirements` | 无 | 能力字符串，例如 `gpu:nvidia-l4` 或 `fs:documents`。 |
+| `lease_seconds` | 120 | 最多 86,400。 |
+| `ttl_seconds` | 1,800 | 最多 2,592,000（30 天）。 |
+| `max_concurrent_activities` | 1 | 最多 1,000。 |
+| `create_if_missing` | `true` | |
+| `allow_reacquire_after_failure` | `true` | |
 
-- 同一时间，一个会话只有一个租约持有者。
-- 首个被接纳的会话内活动创建或重新获取租约。
-- 活动心跳同时续租活动尝试和会话。
-- `POST /api/worker/sessions`、`POST /api/worker/sessions/{sessionId}/heartbeat` 和 `DELETE /api/worker/sessions/{sessionId}` 为外部 Worker 提供显式生命周期操作。
-- 先执行队列路由，Worker 注册到任务队列后再执行 Worker 会话接纳。
-- Worker 注册的 `capabilities` 必须满足会话的所有要求。
-- 过期和孤立会话对运维人员可见，允许故障恢复的会话可以被重新获取。
+Server 只把会话的活动提供给满足以下条件的 Worker：
 
-## 编写 API {#authoring-api}
+- 使用 Worker 协议 `1.8` 或更新版本；
+- 注册了 `worker_sessions` 能力，并在其能力清单中把它标记为受支持；
+- 轮询该会话的任务队列；
+- 在其注册的 `capabilities` 中列出了该会话的每一项要求；
+- 持有该会话，或者可以创建或接管它。
 
-PHP 工作流作者使用 `Workflow::workerSession()` 或 `Workflow\V2\workerSession()` 创建会话句柄，并通过该句柄调度活动：
+队列路由优先，因此会话绝不会把活动移到另一个队列。每个 Worker 注册还会通过
+`max_concurrent_worker_sessions` 限制其同时持有的会话数。
 
-```php
-use Workflow\V2\Support\WorkerSessionOptions;
-use Workflow\V2\Workflow;
+### 持有会话 {#holding-a-session}
 
-$session = Workflow::workerSession(
-    'gpu-render',
-    new WorkerSessionOptions(
-        queue: 'gpu-activities',
-        requirements: ['gpu:nvidia-l4'],
-        leaseSeconds: 120,
-        ttlSeconds: 1800,
-        maxConcurrentActivities: 1,
-    ),
-);
+同一时间最多只有一个 Worker 持有会话租约。当以下条件之一成立时，Server 会把租约交给某个 Worker：
 
-$frames = $session->activity(RenderFramesActivity::class, $videoId);
-$manifest = $session->activity(AssembleManifestActivity::class, $frames['path']);
-```
+- 不存在该 ID 的会话，且 `create_if_missing` 为 true。第一个被接纳的活动会创建它；
+- 该 Worker 已经持有它；
+- 该会话的租约已过期或其持有者已丢失，且 `allow_reacquire_after_failure` 为 true。
 
-活动选项快照在 `activity_options.worker_session` 下保存同一契约。外部运行时在 `schedule_activity` 工作流任务命令的 `worker_session` 下使用相同 JSON 结构。
+Worker 也可以在轮询之前通过 `POST /api/worker/sessions` 自行创建会话。对于尚未注册的 Worker，
+Server 会以 `worker_not_registered` 拒绝该请求；当会话的队列不是该 Worker 的队列时，
+则以 `session_queue_mismatch` 拒绝。
 
-```json
-{
-  "type": "schedule_activity",
-  "activity_type": "media.render-frames",
-  "worker_session": {
-    "session_id": "gpu-render",
-    "queue": "gpu-activities",
-    "requirements": ["gpu:nvidia-l4"],
-    "lease_seconds": 120,
-    "ttl_seconds": 1800,
-    "max_concurrent_activities": 1,
-    "create_if_missing": true,
-    "allow_reacquire_after_failure": true
-  }
+会话租约并不取代活动自己的租约。每次尝试仍有自己的尝试 ID、租约、心跳、超时和结果，
+来自已被替换的尝试的迟到结果会像任何活动一样被拒绝。
+
+### 生命周期 {#lifecycle}
+
+| 事件 | 效果 |
+| --- | --- |
+| 会话中的某个活动发送心跳 | 续租会话租约和尝试租约。 |
+| `POST /api/worker/sessions/{sessionId}/heartbeat` | 在没有活动的情况下续租会话租约。 |
+| `DELETE /api/worker/sessions/{sessionId}` | 关闭该会话。 |
+| 租约未及时续租 | 会话变为 `expired`。 |
+| 持有者的注册变得陈旧或消失 | 会话变为 `orphaned`。 |
+| 绝对 TTL 已过 | 会话以 `ttl_expired` 结束。 |
+
+关闭会话和到达其 TTL 都会永久结束该会话 ID：之后在其中的活动永远不会开始，
+并会在其 schedule-to-start 或 schedule-to-close 超时到期时结束。请为会话活动设置这两种超时之一，
+并为新的工作使用新的会话 ID。当 `allow_reacquire_after_failure` 为 true 时，
+已过期或已孤立的会话可以被接管。新的持有者沿用该会话原有的 TTL；续租永远不会延长它。
+
+Server 在读取会话时检查其租约和 TTL，因此状态是在截止时间过后的下一次读取时改变，而不是恰好在截止时刻改变。
+
+当 Server 无法把会话交给某个 Worker 时，它会以下列原因之一作答：
+
+| 原因 | 含义 |
+| --- | --- |
+| `worker_sessions_unavailable` | 该 Worker 使用的协议早于 `1.8`。 |
+| `session_requirements_not_met` | 该 Worker 的能力不能覆盖会话的要求。 |
+| `session_owned_by_another_worker` | 另一个 Worker 持有有效的租约。 |
+| `session_missing` | 会话不存在，且 `create_if_missing` 为 false。 |
+| `session_closed` | 会话已关闭，无法重新打开。 |
+| `session_reacquire_disallowed` | 持有者已丢失，且 `allow_reacquire_after_failure` 为 false。 |
+| `session_activity_limit_exceeded` | 该会话已在运行 `max_concurrent_activities` 个尝试。 |
+| `worker_session_limit_exceeded` | 该 Worker 已持有 `max_concurrent_worker_sessions` 个会话。 |
+| `session_not_found`, `session_not_active`, `session_owner_mismatch` | 心跳指定的会话不存在、不处于活动状态，或由另一个 Worker 持有。 |
+
+### 取消与关闭 {#cancellation-and-shutdown}
+
+与任何活动一样，工作流取消会通过心跳响应到达会话中的活动；持有会话绝不会让活动忽略取消。
+Worker 应在停止之前关闭它持有的会话。仍在运行的活动会在其各自的尝试租约下完成、失败、被取消或过期。
+
+## 在会话中运行活动 {#run-activities-in-a-session}
+
+每个示例都在同一个 Worker 上下载一份文档并对其进行转换。该工作流每次运行使用一个会话，
+因此新的运行绝不会复用之前某次运行已关闭的会话 ID。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package documents
+
+import (
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Job struct {
+	ID  string
+	URL string
+}
+
+var (
+	Download = dw.Activity[Job, string]("documents.download")
+	Convert  = dw.Activity[string, string]("documents.convert")
+)
+
+func convertDocument(ctx workflow.Context, job Job) (string, error) {
+	options := workflow.ActivityOptions{
+		StartToCloseTimeout:    time.Minute,
+		ScheduleToStartTimeout: 5 * time.Minute,
+		WorkerSession: &workflow.WorkerSessionOptions{
+			ID:           "documents:" + job.ID,
+			Requirements: []string{"fs:documents"},
+		},
+	}
+	path, err := workflow.CallActivityWithOptions(ctx, Download, job, options)
+	if err != nil {
+		return "", err
+	}
+	return workflow.CallActivityWithOptions(ctx, Convert, path, options)
+}
+
+func newWorker(registry *worker.Registry) *worker.Worker {
+	return worker.New(registry, worker.Config{
+		TaskQueue:           "documents",
+		WorkerSessions:      true,
+		SessionCapabilities: []string{"fs:documents"},
+	})
 }
 ```
 
-## Python 服务 Worker {#python-service-workers}
+Go SDK 1.14.0 及更高版本，需配合 Native 3.62.0 或更高版本。请在活动 Worker 和工作流 Worker
+上都设置 `WorkerSessions`。活动可以用 `worker.CloseWorkerSession(ctx)` 关闭其会话；
+会话丢失的运行中活动会停止，其原因与 `worker.ErrWorkerSessionLost` 匹配。
+参见 Go SDK 指南中的 [Worker 会话](../polyglot/go.md#worker-sessions)。
 
-[Python Worker 会话示例](../polyglot/python.md#worker-sessions)创建 `WorkerSessionOptions`，安排两个顺序执行的远程活动，声明持有者能力，并处理重试耗尽后的活动失败。它还展示了持有者丢失后如何重建可丢弃的 Worker 本地状态，并解释为何显式关闭或 TTL 到期后需要新会话 ID。该方案已使用发布的 Python SDK 2.9.0 和 Server 2.11.0 验证，包括 Server 调度器/维护角色。
+</TabItem>
+<TabItem value="php" label="PHP">
 
-## 生命周期 {#lifecycle}
+```php
+<?php
 
-会话按需创建。首个会话内活动任务被具备所需能力的 Worker 接纳时，匹配层创建或重新获取会话。Worker 也可以在轮询前调用 `POST /api/worker/sessions` 显式创建会话。
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkerSessionOptions;
+use DurableWorkflow\Worker\WorkflowContext;
 
-持有者关闭会话、会话租约过期、绝对 TTL 到期或检测到持有 Worker 故障时，活动会话结束。TTL 到期和显式关闭对该会话 ID 是终态。`allow_reacquire_after_failure` 为真时，租约过期或检测为孤立的会话可以被重新获取。
+final class ConvertDocumentWorkflow
+{
+    #[Workflow('documents.convert-document')]
+    public function run(WorkflowContext $context, string $jobId, string $url): string
+    {
+        $session = new WorkerSessionOptions(sessionId: 'documents:'.$jobId);
+        $options = [
+            'start_to_close_timeout' => 60,
+            'schedule_to_start_timeout' => 300,
+            'worker_session' => $session->toWire(),
+        ];
 
-## 租约与所有权 {#lease-and-ownership}
+        $path = $context->activity('documents.download', [$jobId, $url], $options);
 
-同一时间最多一个 Worker 持有会话租约。只有满足以下条件之一时，Server 才接纳会话内活动任务：
+        return $context->activity('documents.convert', [$path], $options);
+    }
+}
+```
 
-- 会话不存在，且 `create_if_missing` 为真；
-- 活动会话已由当前轮询 Worker 持有；
-- 会话已过期、失败或孤立，且允许重新获取。
+每个 PHP Worker 都支持 Worker 会话。工作流把会话的 `toWire()` 数组作为活动的
+`worker_session` 选项传入。`Worker::workerSession($options)` 返回一个句柄，提供
+`create()`、`renew()` 和 `close($reason)`，用于显式的生命周期调用。
 
-会话所有权不取代每次活动尝试的租约。每次活动尝试仍有自己的 `activity_attempt_id`、租约持有者、心跳、完成、失败、超时和取消路径。
+PHP `Worker` 不注册额外的能力字符串，因此 PHP Worker 只能持有不带 `requirements` 的会话。
+PHP 工作流仍然可以为由 Go、Python 或 Rust Worker 持有的会话指定要求。
 
-## 接纳与路由 {#admission-and-routing}
+</TabItem>
+<TabItem value="python" label="Python">
 
-Worker 会话参与普通队列路由。`WorkerSessionOptions` 可设置 `connection` 和 `queue`；逐调用的 `ActivityOptions` 仍可覆盖它们。Server 在普通任务队列接纳之后应用会话专有接纳规则：
+```python
+from durable_workflow import Worker, WorkerSessionOptions, workflow
 
-- Worker 注册的 `capabilities` 必须覆盖所有会话要求；
-- `max_concurrent_activities` 限制会话内持有租约的活动尝试数；
-- `max_concurrent_worker_sessions` 限制单个 Worker 注册持有的活动会话租约数。
 
-针对特定 Worker 集群的路由使用普通能力字符串，如 `gpu:nvidia-l4`、`gpu:a100`、`fs:/mnt/models` 或 `zone:us-east-1a`。
+@workflow.defn(name="documents.convert-document")
+class ConvertDocument:
+    def run(self, ctx, job_id, url):
+        session = WorkerSessionOptions(
+            session_id="documents:" + job_id,
+            requirements=("fs:documents",),
+        )
+        options = dict(
+            worker_session=session,
+            start_to_close_timeout=60,
+            schedule_to_start_timeout=300,
+        )
+        path = yield ctx.schedule_activity("documents.download", [job_id, url], **options)
+        return (yield ctx.schedule_activity("documents.convert", [path], **options))
 
-## 故障、取消与关闭 {#failure-cancellation-and-shutdown}
 
-活动心跳同时续租活动尝试和会话。Worker 也可通过 Worker 协议直接续租会话。会话租约过期后，会话变为 `expired`；持有者的 Worker 注册心跳过期或缺失时，会话变为 `orphaned`。
+def build_worker(client, activities):
+    return Worker(
+        client,
+        task_queue="documents",
+        workflows=[ConvertDocument],
+        activities=activities,
+        capabilities=["fs:documents"],
+    )
+```
 
-持有 Worker 在步骤序列中途失效时，执行中的活动保留普通至少一次行为：尝试租约过期，修复使其可再次认领，过期完成报告可能被拒绝。契约允许时，具备所需能力的 Worker 可以重新获取会话。工作流作者必须预期重新获取后需要重建进程本地状态。
+每个 Python Worker 都支持 Worker 会话；`capabilities` 列出它满足的要求，
+`max_concurrent_worker_sessions` 限制它持有的会话数（默认为 10）。`worker.worker_session(options)`
+返回一个句柄，提供 `create()`、`renew()` 和 `close(reason)`。在持有者丢失后重建本地资源的做法，
+参见 Python SDK 指南中的 [Worker 会话](../polyglot/python.md#worker-sessions)。
 
-工作流取消仍通过活动心跳响应传播。会话租约绝不允许会话内活动忽略 `cancel_requested`。计划关闭 Worker 时，应先通过 `DELETE /api/worker/sessions/{sessionId}` 关闭持有的会话，再停止进程；执行中的活动仍按各自尝试租约完成、失败、取消或过期。
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-## 可见性 {#visibility}
+```rust
+use durable_workflow::{Worker, WorkerSessionOptions, json};
 
-Worker 协议能力通过 `GET /api/cluster/info` 和每个 Worker 平面响应公告 `worker_session_verbs` 和 `worker_sessions` 运行时契约。机器可读契约发布在 [`worker-sessions-runtime.schema.json`](/platform-protocol-specs/worker-sessions-runtime.schema.json)，并在[平台协议规范](/docs/platform-protocol-specs#worker-session-runtime-notes)目录中建立索引。
+pub fn configure(worker: Worker) -> Worker {
+    let mut worker = worker.worker_sessions(true).capabilities(["fs:documents"]);
+    worker.register_workflow("documents.convert-document", |ctx, input| async move {
+        let job_id = input.get(0).and_then(|value| value.as_str()).unwrap_or_default().to_owned();
+        let session = WorkerSessionOptions::new(format!("documents:{job_id}"))
+            .requirements(["fs:documents"]);
+        let path = ctx
+            .activity("documents.download", input.clone())
+            .in_worker_session(session.clone())
+            .await?;
+        ctx.activity("documents.convert", json!([path]))
+            .in_worker_session(session)
+            .await
+    });
+    worker
+}
+```
 
-运维人员可通过 `GET /api/worker-sessions` 列出活动、已关闭、已过期、失败和孤立会话。详情包含会话 ID、持有者、队列、要求、租约到期、TTL 到期、活动中的活动数量和失败原因。系统运维指标包含各会话状态的数量。
+Rust SDK 3.2.0 及更高版本。Worker 通过 `Worker::worker_sessions(true)` 选择启用，
+并用 `capabilities(...)` 列出它满足的要求。在活动内部，`ctx.worker_session()` 返回会话的句柄。
+本地活动不能使用会话路由。参见 Rust SDK 指南中的 [Worker 会话](../polyglot/rust.md#worker-sessions)。
 
-## 何时选择 Worker 会话 {#choosing-worker-sessions}
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-每个步骤彼此独立时，优先使用普通队列活动。整个操作是一个原子副作用时，优先使用一个较大的活动。只有多个持久活动步骤必须复用 Worker 本地资源，且工作流能够容忍 Worker 故障后重建该资源时，才使用 Worker 会话。
+TypeScript SDK 不提供 Worker 会话。它的 Worker 声明 `worker_sessions` 为不受支持，
+因此 Server 绝不会把会话的活动提供给它们。请把这些步骤作为一个活动运行，
+或者在 Go、PHP、Python 或 Rust Worker 上运行会话的活动。参见 TypeScript SDK 指南中的
+[SDK 不提供的内容](../polyglot/typescript.md#not-provided)。
 
-Worker 会话与普通队列活动、本地活动和粘性执行的关系见[活动执行模型](/docs/features/activity-execution-model)。
+</TabItem>
+</Tabs>
+
+## 持有者丢失后重建状态 {#rebuild-state-after-holder-loss}
+
+当持有者在一系列步骤中途消失时，正在运行的活动保持普通的至少一次行为：它们的尝试租约过期，
+Server 让它们可以再次被领取，它们的迟到结果会被拒绝。已经提交的结果会被重放，而不会再次运行活动。
+随后新的持有者接管该会话，并运行剩余的活动。
+
+编写会话活动时，请让每个活动在本地资源不存在时，都能从持久输入（例如作业 ID 或某个 URL）重建该资源。
+对于中断的尝试可能已经开始的外部效果，请使用幂等键。
+
+## 查看会话 {#inspect-sessions}
+
+`GET /api/worker-sessions` 列出命名空间中的会话及其状态（`active`、`closed`、`expired`、
+`failed` 或 `orphaned`）、持有者、队列、要求、租约和 TTL 截止时间以及失败原因；
+`GET /api/worker-sessions/{sessionId}` 描述单个会话。Server 在 `GET /api/cluster/info` 的
+`worker_protocol.server_capabilities.worker_sessions` 下声明会话契约，并将其发布为
+[`worker-sessions-runtime.schema.json`](/platform-protocol-specs/worker-sessions-runtime.schema.json)。
+
+## 选择 Worker 会话 {#choose-a-worker-session}
+
+当各步骤相互独立时，优先使用普通活动；当整个操作是一个原子副作用时，优先使用一个更大的活动。
+只有当多个活动步骤必须共享一个 Worker 本地资源，并且工作流能够承受在 Worker 丢失后重建它时，才使用会话。
+会话与本地活动和粘性执行相比有何不同，参见[活动执行模型](./activity-execution-model.md)；
+各 SDK 如何声明该能力，参见[可移植 Worker 亲和性](../polyglot/portable-worker-affinity.md)。

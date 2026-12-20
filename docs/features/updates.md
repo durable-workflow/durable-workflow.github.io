@@ -446,7 +446,7 @@ When you saved the `update_id`, read the outcome with
 sending again. Each SDK has a call for it; see
 [signal and update command keys](../polyglot/server-api-reference.md#command-keys).
 The outcome stays readable while the run's details are retained. After
-[history retention](../configuration/pruning-workflows.md) prunes them, the key
+[history retention](../retention.md) prunes them, the key
 is forgotten and the same request ID admits a new update. Missing evidence
 leaves the outcome unknown; it doesn't mean the effect didn't happen.
 

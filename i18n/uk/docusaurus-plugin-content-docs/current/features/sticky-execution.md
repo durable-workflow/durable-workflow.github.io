@@ -1,7 +1,7 @@
 ---
 sidebar_position: 25
 title: Sticky execution
-description: Рекомендаційна прив’язка завдань workflow, локальні кеші replay, звичайний підбір завдань і діагностика холодного replay.
+description: Дозвольте worker зберігати історію запуску в обмеженому кеші між workflow task з рекомендаційною прив'язкою, режимами replay і суфіксами історії, які записує Durable Workflow Server, у Go, PHP, Python і Rust SDK.
 tags:
   - sticky-execution
   - replay
@@ -9,236 +9,257 @@ tags:
 keywords:
   - sticky execution
   - кеш sticky replay
-  - запасний шлях холодного replay
+  - запасний холодний replay
   - маршрутизація worker_id
   - діагностика sticky-кешу
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Sticky execution {#sticky-execution}
 
-:::caution Вбудована бібліотека Laravel
+Sticky execution дозволяє worker зберігати історію запуску в обмеженому
+локальному кеші процесу після того, як він завершив workflow task. Коли той
+самий worker забирає наступний task цього запуску, Server надсилає лише
+події, записані відтоді, і worker виконує replay зі свого кешу, а не
+завантажує всю історію знову.
 
-Ця сторінка описує вбудовану бібліотеку Laravel (`durable-workflow/workflow`), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+Sticky execution заощаджує передавання й декодування даних. На коректність
+вона ніяк не впливає: прогрес фіксується лише через durable історію, а replay
+з повної історії, який називають холодним replay, завжди коректний. Код
+workflow мусить давати ті самі результати з порожнім кешем.
 
-:::
+## Що записує Server {#what-the-server-records}
 
-Sticky execution — це підтримувана оптимізація replay Durable Workflow v2.
-Worker може зберігати прогрітий локальний кеш workflow після завершення
-завдання workflow. Якщо цей worker отримає наступне завдання того самого
-запуску, він може повторно використати чинний кеш. Прив’язка не резервує
-завдання для цього worker.
+Worker, що завершує workflow task, може заявити права на запуск об'єктом
+`sticky_cache` у своєму завершенні. Заява вказує worker, workflow, запуск і
+збірку worker, бажаний для worker TTL, останню подію історії, яку містить
+кеш, і метрики кешу worker. Server:
 
-Sticky execution не є засобом забезпечення коректності. Прогрес workflow
-фіксується лише через стійку історію, а звичайний холодний replay з історії
-завжди залишається коректним. Код workflow не має покладатися на локальний
-стан процесу для забезпечення правильності.
+- вимагає протокол worker `1.18` або новіший, інакше відхиляє завершення з
+  `409 portable_worker_affinity_protocol_floor_unavailable`;
+- вимагає, щоб worker зареєстрував можливість `sticky_execution` і позначив
+  її як підтримувану у своєму маніфесті можливостей, інакше відхиляє з
+  `409 worker_capability_not_supported`;
+- вимагає, щоб заява точно вказувала worker, який утримує task, workflow і
+  запуск цього task та зареєстрований ID збірки worker (або версію його SDK,
+  якщо він не зареєстрував ID збірки), інакше відхиляє з
+  `409 sticky_cache_identity_mismatch`;
+- відхиляє заяву, яка повідомляє межу кешу, від worker, що не зареєстрував
+  `sticky_history_suffix`, з `422 sticky_history_suffix_not_supported`;
+- записує worker як `sticky_worker_id` запуску до `sticky_until`, тобто часу
+  завершення плюс заявлений TTL. Запуск, який це завершення закриває або
+  продовжує як новий (continue-as-new), не зберігає прив'язки;
+- зберігає повідомлені worker метрики кешу разом з його реєстрацією.
 
-## Стислий контракт {#contract-summary}
+### Ідентичність маршрутизації {#routing-identity}
 
-Sticky execution надає чотири гарантії:
+Sticky-прив'язка має рекомендаційний характер. Вона не утримує готовий task
+для свого власника, не дає власнику пріоритету й не затримує інших worker-ів.
+Готові workflow task зіставляються як зазвичай — за пріоритетом, доступністю
+та справедливістю, і звичайні перевірки сумісності, типу workflow, черги,
+потужності та оренди й далі діють. Будь-який придатний worker може забрати
+наступний task, зокрема поки прив'язка власника активна і коли власник не має
+вільних слотів workflow. Збільшення TTL не створює довшого резервування.
 
-- Sticky-кеші належать процесам worker, а не серверу чи базі даних.
-- Sticky-прив’язка використовує `worker_id` протоколу worker як ідентичність власника кешу.
-- Sticky-прив’язка є рекомендаційною та має термін дії. Холодний replay —
-  обов’язковий запасний шлях після промаху кешу, перезапуску worker, drain,
-  розгортання або витіснення.
-- Оператори мають явні параметри й діагностику ввімкнення, TTL, місткості,
-  частки влучань і промахів, примусового холодного replay та тиску на місткість.
+Коли worker забирає workflow task, Server записує в `sticky_replay_mode`
+task, на який replay worker має очікувати:
 
-Стійкі поля прив’язки — `sticky_worker_id` та `sticky_until` у запусках і
-завданнях workflow. Поля діагностики завдань workflow — `sticky_replay_mode`
-та `sticky_claimed_at`.
+| Режим replay | Коли |
+| --- | --- |
+| `sticky_hit_expected` | Sticky-власник запуску забрав task до `sticky_until`. |
+| `forced_cold_replay` | Запуск має власника, але task забрав інший worker або прив'язка закінчилася. |
+| `cold_replay` | Запуск не має sticky-власника. |
 
-## Життєвий цикл sticky-кешу {#sticky-cache-lifecycle}
+`forced_cold_replay` не є невдачею. Він означає, що оптимізація не
+застосувалася до цього task, що нормально під час розгортань, масштабування
+та перезапусків worker-ів.
 
-Sticky-кеш — це локальна структура даних worker із відтвореним станом
-workflow одного чи кількох запусків. Коли worker із підтримкою sticky завершує
-завдання workflow, сервер може записати його як sticky-власника запуску до
-`sticky_until`. Подальші завдання workflow успадковують цю прив’язку під час
-створення.
+### Суфікси історії {#history-suffixes}
 
-Worker володіє вмістом кешу й політикою витіснення. Він може витісняти
-кешовані запуски за досягнення місткості, початку drain, перезапуску, зміни
-збірки, виявлення небезпечного кешованого стану або потреби звільнити пам’ять.
-Сервер ніколи не вважає вміст кешу стійким станом.
+Worker, що реєструє і `sticky_execution`, і `sticky_history_suffix`, з кожним
+завершенням повідомляє останню подію історії, яку містить його кеш. Коли цей
+worker забирає наступний task запуску як `sticky_hit_expected`, Server
+надсилає лише події після цієї межі, з `history_after_sequence` і
+`history_last_sequence` у task. За будь-якого іншого забирання він надсилає
+повну історію від початку. Worker, чий кеш не закінчується точно там, де
+починається суфікс, відкидає запис і читає повну історію.
 
-Якщо worker отримує завдання зі sticky-маршрутизацією, але вже не має чинного
-запису кешу, він мусить виконати холодний replay зі стійкої історії. Оренда
-завдання залишається єдиною підставою для фіксації прогресу workflow.
+## Увімкнення кешу {#turn-on-the-cache}
 
-## Ідентичність маршрутизації {#routing-identity}
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-Ідентичність маршрутизації — це `worker_id` протоколу worker. Worker обирають
-sticky-маршрутизацію, реєструючись із увімкненим sticky-кешем і продовжуючи
-надсилати heartbeat як активні worker черги завдань.
+```go
+package orders
 
-Sticky-прив’язка не надає власнику переваги й не утримує готове завдання лише
-для нього. PHP runtime відбирає кандидатів за пріоритетом, `available_at`, а
-потім ідентифікатором завдання. Server також може збалансувати пакет кандидатів
-за fairness keys у межах одного рівня пріоритету. Звичайні перевірки
-сумісності, типу workflow, черги, namespace, місткості й оренди залишаються.
+import "go.durable-workflow.com/sdk/worker"
 
-Будь-який придатний worker, що опитує чергу, може отримати завдання до
-`sticky_until`, навіть якщо прив’язка належить іншому живому worker. Якщо
-власник не має вільних слотів workflow, інший придатний worker може одразу
-отримати завдання й виконати холодний replay. Завдання не чекає на кеш власника
-або завершення строку прив’язки. Збільшення TTL не подовжує резервування
-завдання для власника.
+func newWorker(registry *worker.Registry) *worker.Worker {
+	return worker.New(registry, worker.Config{
+		TaskQueue:       "orders",
+		StickyExecution: true,
+		StickyCacheSize: 200,
+	})
+}
+```
 
-`sticky_until` визначає, доки збережена прив’язка активна й отримання завдання
-власником можна позначити `sticky_hit_expected`. Це поле не визначає час
-доступності завдання, не подовжує оренду й не гарантує, що локальний кеш
-власника досі містить запуск.
+Go SDK 1.13.0 і новіші, на Server, який оголошує `sticky_execution` і
+`sticky_history_suffix`; на іншому Server worker записує це в журнал і
+працює без кешу. `StickyCacheSize` обмежує кеш кількістю запусків (типово
+100, першими витісняються ті, що використовувалися найдавніше), кеш
+зберігає щонайбільше 16 MiB історії, а запис закінчується через 300 секунд.
+Див. [Sticky execution](../polyglot/go.md#sticky-execution) у посібнику з
+Go SDK.
 
-## Семантика запасного шляху {#fallback-semantics}
-
-Холодний replay є обов’язковим запасним шляхом. Він застосовується, коли:
-
-- sticky execution вимкнено.
-- worker не зареєстрував підтримку sticky-кешу.
-- завдання не має активних `sticky_worker_id` та `sticky_until`.
-- sticky-власник застарів, відсутній, перебуває у drain, перезапущений або замінений під час розгортання.
-- sticky-власник витіснив запуск.
-- інший worker отримав завдання, зокрема під час активної прив’язки власника.
-- прив’язка спливла до отримання завдання.
-
-Діагностика режиму replay:
-
-- `sticky_hit_expected` — sticky-власник отримав завдання до спливу терміну.
-  Worker усе одно має перевірити локальний кеш перед використанням.
-- `cold_replay` — sticky-прив’язка не застосовувалася.
-- `forced_cold_replay` — sticky-власника було записано, але завдання отримав
-  інший worker або прив’язка спливла. Це можливо й за здорового початкового
-  власника.
-
-`forced_cold_replay` не означає порушення коректності. Він означає, що sticky
-execution не забезпечив очікуваного прискорення replay для цього завдання.
-
-## Розгортання, drain і заміна worker {#deployment-drain-and-rollout}
-
-Sticky execution дотримується життєвого циклу worker. Під час drain worker
-має припинити отримання нових завдань workflow, водночас завершуючи поточні,
-надсилаючи heartbeat, повідомляючи про помилки або дозволяючи чинним орендам
-спливти за звичайним контрактом. Інші сумісні worker можуть отримати готові
-завдання й виконати холодний replay, не чекаючи на сплив прив’язки.
-
-Нові worker не успадковують локальних кешів попередніх процесів. Тому
-розгортання може збільшити `forced_cold_replay`, доки нові worker не прогріють
-власні кеші. Використовуйте унікальні `worker_id` для кожного процесу worker
-або перезапуску, щоб діагностика оператора розрізняла старого власника кешу
-й новий процес.
-
-Сумісність build-id та відбиток визначення workflow і далі визначають,
-чи може worker виконувати завдання workflow. Sticky execution не дозволяє
-спрямувати несумісний код до запуску.
-
-## Засоби керування оператора {#operator-controls}
-
-Sticky execution керується налаштуваннями workflow/runtime та можливостями
-worker, а не окремими змінними середовища серверного образу. Конфігурація
-пакета workflow надає прапорець увімкнення й TTL прив’язки:
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-'workflows' => [
-    'v2' => [
-        'sticky_execution' => [
-            'enabled' => true,
-            'ttl_seconds' => 300,
-        ],
-    ],
-],
-```
+<?php
 
-Кожен worker повідомляє місткість кешу під час реєстрації та heartbeat.
-Sticky-маршрутизацію можна вимкнути в налаштуваннях runtime або запускати
-worker без підтримки sticky-кешу, не змінюючи семантики workflow. Наявні
-запуски продовжуються через звичайний холодний replay.
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker;
 
-## Поля протоколу worker {#worker-protocol-fields}
-
-Worker із підтримкою sticky повідомляють про неї під час реєстрації:
-
-```json
+function ordersWorker(Client $client): Worker
 {
-  "worker_id": "orders-worker-01",
-  "task_queue": "orders",
-  "runtime": "python",
-  "sticky_cache_enabled": true,
-  "sticky_cache_capacity": 100
+    return new Worker(
+        $client,
+        'orders',
+        stickyCacheCapacity: 200,
+        stickyCacheTtlSeconds: 300,
+    );
 }
 ```
 
-Worker повідомляють діагностику кешу через heartbeat:
+Кожен PHP worker зберігає sticky-кеш і реєструє `sticky_execution` та
+`sticky_history_suffix`. Типово кеш зберігає 100 запусків протягом 300 секунд;
+обидва значення мають бути додатними. `Worker::stickyCacheMetrics()` повертає
+його лічильники `hit`, `miss`, `eviction` і `forced_cold_replay`.
 
-```json
-{
-  "worker_id": "orders-worker-01",
-  "sticky_cache": {
-    "enabled": true,
-    "capacity": 100,
-    "size": 72,
-    "hit_count": 940,
-    "miss_count": 31,
-    "forced_cold_replay_count": 8,
-    "eviction_count": 15
-  }
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Worker
+
+
+def orders_worker(client, workflows, activities):
+    return Worker(
+        client,
+        task_queue="orders",
+        workflows=workflows,
+        activities=activities,
+        sticky_cache_capacity=200,
+        sticky_cache_max_bytes=16 * 1024 * 1024,
+        sticky_cache_ttl_seconds=300,
+    )
+```
+
+Типово кеш вимкнено; `sticky_cache_capacity`, більше за нуль, вмикає його.
+Він зберігає закодовану історію, обмежену кількістю запусків, загальним
+обсягом у байтах і TTL, тож передбачте додаткову пам'ять для декодування й
+replay. Див.
+[посібник зі sticky execution для Python](https://python.durable-workflow.com/guides/sticky-execution/).
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{Result, StickyCacheOptions, Worker};
+use std::time::Duration;
+
+pub fn configure(worker: Worker) -> Result<Worker> {
+    worker.sticky_cache(
+        StickyCacheOptions::new(200)
+            .max_history_bytes(16 * 1024 * 1024)
+            .ttl(Duration::from_secs(300)),
+    )
 }
 ```
 
-Відповіді опитування завдань workflow містять `task.sticky_execution` з
-`sticky_worker_id`, `sticky_until`, `replay_mode` та `cache_directive`.
-Worker мають трактувати `resume_if_present` як дозвіл використати чинний
-прогрітий кеш і виконувати холодний replay, якщо запис відсутній або нечинний.
+Rust SDK 3.4.0 і новіші. Типово кеш вимкнено. Він зберігає закодовану
+історію, а не живі екземпляри workflow, і кожен replay декодує свіжий
+знімок. `Worker::sticky_cache_metrics()` повертає його лічильники. Див.
+[Обмежений sticky execution](../polyglot/rust.md#bounded-sticky-execution) у
+посібнику з Rust SDK.
 
-## Метрики й діагностика {#metrics-and-diagnostics}
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-Метрики оператора містять:
+TypeScript SDK не надає sticky execution. Його worker-и оголошують
+`sticky_execution` непідтримуваним, тож кожен workflow task містить повну
+історію запуску. Worker зберігає до `stickyCacheSize` прогрітих запусків у
+локальному кеші процесу (типово 100; 0 означає завжди холодний replay),
+якого Server ніколи не бачить. Див.
+[Чого SDK не надає](../polyglot/typescript.md#not-provided) у посібнику з
+TypeScript SDK.
 
-- `sticky_execution.active_sticky_runs`
-- `sticky_execution.ready_sticky_tasks`
-- `sticky_execution.leased_sticky_tasks`
-- `sticky_execution.hit_expected_last_minute`
-- `sticky_execution.miss_last_minute`
-- `sticky_execution.forced_cold_replay_last_minute`
-- `sticky_execution.cold_replay_last_minute`
-- `sticky_execution.hit_rate_last_minute`
-- `sticky_execution.miss_rate_last_minute`
-- `sticky_execution.capacity_pressure_tasks`
+</TabItem>
+</Tabs>
 
-Окремий сервер також повідомляє в `sticky_execution_workers` місткість і
-розмір кешу worker, кількість влучань, промахів, примусових холодних replay,
-витіснень кешу та worker із тиском на місткість.
+Ключем запису кешу є ID workflow, ID запуску та ID збірки. Коли запис
+відсутній, витіснений, закінчився або не відповідає task, worker виконує
+replay повної історії.
 
-Трактуйте діагностику так:
+## Розгортання, drain і rollout {#deployments-drain-and-rollout}
 
-- `ready_sticky_tasks` рахує готові завдання workflow, записана прив’язка яких
-  ще не спливла. Це не означає, що завдання утримуються для власників. У PHP
-  runtime `capacity_pressure_tasks` зараз повідомляє ту саму кількість.
-- Низька частка очікуваних влучань може виникати, коли завдання отримує інший
-  worker, через сплив TTL, заміну worker або витіснення кешу. Порівняйте
-  ідентифікатори отримувачів і показники кешу від worker перед зміною TTL чи
-  місткості.
-- Висока частка промахів або примусових холодних replay означає, що коректність
-  збережено, але sticky execution не зменшує вартість replay.
-- Тиск на місткість кешу worker показує наближення до заявленої місткості або
-  її перевищення. Це окремий показник від вільних слотів виконання workflow та
-  кількості готових завдань.
+Worker-и на заміну не успадковують кешів, тож rollout збільшує кількість
+`forced_cold_replay`, доки нові worker-и не прогріють власні кеші. Давайте
+кожному процесу worker унікальний ID worker, щоб діагностика могла відрізнити
+старого власника кешу від нового процесу. Worker у стані drain перестає
+забирати нові task, а інші worker-и виконують холодний replay його запусків,
+не чекаючи, поки закінчиться його прив'язка.
 
-## Код, безпечний щодо replay {#replay-safe-code}
+Сумісність збірок і маршрутизація за визначенням workflow і далі вирішують,
+чи може worker виконувати workflow task. Sticky execution ніколи не
+спрямовує запуск до коду, який не може виконати його replay; див.
+[Маршрутизацію за сумісністю worker](../polyglot/worker-compatibility-routing.md).
 
-Код workflow має поводитися однаково за sticky-виконання й холодного replay.
-Рішення workflow мають спиратися на стійку історію: вхідні дані workflow,
-результати activity, timer, signal, update, побічні ефекти й маркери версій.
-Проєкції memo та атрибутів пошуку є метаданими оператора. Не обирайте гілки
-логіки workflow за їхніми змінюваними значеннями.
+## Метрики та діагностика {#metrics-and-diagnostics}
 
-Для коректності не покладайтеся на змінювані глобальні дані, локальні файли,
-відкриті сокети, ідентичність об’єктів, випадкові значення, поточний календарний
-час або інший локальний стан процесу. Sticky execution може випадково
-зберегти їх для одного завдання, а потім втратити після промаху кешу,
-перезапуску worker, розгортання або витіснення.
+Метрики оператора показують sticky execution простору імен у
+`sticky_execution`:
 
-Використовуйте [`sideEffect(...)`](/docs/features/side-effects) для
-недетермінованих значень, які потрібно записати один раз, а звичайні activity —
-для зовнішніх побічних ефектів. Контракт replay та стійкої історії наведено в
-розділі [Гарантії виконання та ідемпотентність](/docs/constraints/execution-guarantees).
+| Метрика | Значення |
+| --- | --- |
+| `active_sticky_runs` | Відкриті запуски, чия прив'язка не закінчилася. |
+| `ready_sticky_tasks` | Готові workflow task цих запусків. Вони не утримуються для своїх власників. |
+| `leased_sticky_tasks` | Орендовані workflow task, забрані із записаною прив'язкою. |
+| `hit_expected_last_minute` | Забирання з позначкою `sticky_hit_expected` за останню хвилину. |
+| `forced_cold_replay_last_minute`, `miss_last_minute` | Забирання з позначкою `forced_cold_replay` за останню хвилину. |
+| `cold_replay_last_minute` | Забирання з позначкою `cold_replay` за останню хвилину. |
+| `hit_rate_last_minute`, `miss_rate_last_minute` | Очікувані влучання та примусові холодні replay як частка від їхньої суми. |
+| `capacity_pressure_tasks` | Те саме число, що й `ready_sticky_tasks`. |
+
+Низька частка влучань може бути наслідком того, що task забирають інші
+worker-и, закінчення TTL, заміни worker-ів або витіснення з кешу. Порівняйте
+ID worker-ів, які забирають task, і метрики кешу, які повідомляють worker-и,
+перш ніж змінювати TTL чи розмір кешу. Висока частка примусових холодних
+replay означає, що кеш не заощаджує роботу, а не що щось не так.
+
+## Код, безпечний для replay {#replay-safe-code}
+
+Код workflow мусить поводитися однаково з прогрітим кешем і під час
+холодного replay. Ухвалюйте рішення лише на основі durable історії: вхідних
+даних, результатів activity, timer-ів, signal-ів, update, побічних ефектів і
+маркерів версій. Не покладайтеся на мінливі глобальні змінні, локальні файли,
+відкриті сокети, ідентичність об'єктів, випадкові значення або системний
+годинник. Прогрітий кеш може випадково зберегти такий стан для одного task, а
+потім втратити його на наступному. Див.
+[Обмеження workflow](../constraints/workflow-constraints.md) і
+[Побічні ефекти](./side-effects.md).
+
+## Підтримка в SDK {#support-by-sdk}
+
+| SDK | Sticky execution |
+| --- | --- |
+| Go | 1.13.0 і новіші, з `worker.Config.StickyExecution`. |
+| PHP | Кожен worker, з налаштовуваними розміром і TTL. |
+| Python | Із `sticky_cache_capacity`, більшим за нуль. |
+| Rust | 3.4.0 і новіші, з `Worker::sticky_cache(...)`. |
+| TypeScript | Оголошено непідтримуваним; кожен task містить повну історію. |
+
+Див. [Переносну прив'язку worker](../polyglot/portable-worker-affinity.md),
+щоб дізнатися, як worker-и оголошують цю можливість.

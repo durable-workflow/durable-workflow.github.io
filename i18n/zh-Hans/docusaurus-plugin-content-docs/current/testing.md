@@ -1,549 +1,415 @@
 ---
 sidebar_position: 9
+title: 测试
+description: 不依赖 Server、针对本地开发 Server，以及在部署前重放导出的历史来测试 Durable Workflow 代码，并使用 Go、PHP、Python、Rust 和 TypeScript SDK 的测试工具。
+tags:
+  - testing
+  - replay
+  - operations
+keywords:
+  - 工作流测试
+  - 重放测试
+  - 历史导出
+  - 开发 Server
+  - 非确定性
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # 测试 {#testing}
 
-:::caution 嵌入式 Laravel 库
+在三个层次上测试工作流代码：
 
-本页部分章节介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+1. **不依赖 Server。** 在进程内用伪造的活动运行工作流，快速检查其分支和结果。
+2. **针对开发 Server。** 让真实的 Worker 连接本地 Server，检查 Server 记录、接受和拒绝什么。
+3. **通过重放。** 在部署或回滚候选代码之前，用从真实运行导出的历史对其进行重放，
+   以证明新代码对已经存在的运行做出相同的决策。
 
-:::
+每个层次都能发现其他层次遗漏的问题。进程内运行不会触及 Server 的协议检查，
+而重放只覆盖已记录的运行实际走过的路径。
 
-## 部署或回滚前进行重放 {#replay-before-deployment}
+## 不依赖 Server 进行测试 {#test-without-a-server}
 
-为具有代表性的运行中和最近关闭的运行保存指定运行的导出文件。覆盖候选代码可能遇到的活动、重试、信号、更新、子工作流、定时器和版本标记路径，并保留所需的每一代 continue-as-new 运行。使用未经裁剪、原始载荷字节和编解码器均可用的历史。单靠导出标志不能证明完整性。请参阅[保留限制](./configuration/pruning-workflows.md)。
+每个示例都测试同一个工作流，它通过一个 `orders.charge` 活动为订单扣款并返回收据。
 
-### 嵌入式 PHP {#embedded-php-replay}
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-使用 Workflow **2.11.4 或更新版本**运行 `workflow:v2:history-export`，使新的 JSON bundle 保留整数值浮点数、嵌套浮点数及零的符号，例如 `1.0` 和 `-0.0`。请检查实际运行 `artisan` 的产物中的 `composer.lock`；独立选择的安装组合可能固定旧版本。[普通安装的 writer 验收](https://github.com/durable-workflow/workflow/issues/912#issuecomment-6364964505)覆盖等待中/已完成运行的 compact/pretty 输出，未替换原始 checksum。这验证 writer 和完整性检查，不验证你的候选工作流代码。
+```go
+package orders
 
-旧的有损 JSON 仍然无效：2.11.4 不会重新解释或修复它。如果权威存储及原始 payload 字节仍可用，请使用修复后的 producer 重新导出。保持生成的 bundle 原样；不要强制转换数字或修改 checksum/版本来强行通过。仍需执行候选代码 replay，并落实下面的发布门槛。
+import (
+	"context"
+	"testing"
+	"time"
 
-从应用拥有的存储导出。将 `WORKFLOW_ID` 和 `RUN_ID` 设为所选实例和运行的准确标识：
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
 
-```bash
-php artisan workflow:v2:history-export "$WORKFLOW_ID" \
-  --run-id="$RUN_ID" --output=replay-bundles/run.json
+type Order struct {
+	ID     string
+	Amount int
+}
+
+var (
+	ChargeOrder = dw.Workflow[Order, string]("orders.charge-order")
+	Charge      = dw.Activity[Order, string]("orders.charge")
+)
+
+func chargeOrder(ctx workflow.Context, order Order) (string, error) {
+	return workflow.CallActivity(ctx, Charge, order)
+}
+
+func TestChargeOrder(t *testing.T) {
+	var registry worker.Registry
+	if err := worker.RegisterWorkflow(&registry, ChargeOrder, chargeOrder); err != nil {
+		t.Fatal(err)
+	}
+	fakeCharge := func(_ context.Context, order Order) (string, error) {
+		return "receipt-" + order.ID, nil
+	}
+	if err := worker.RegisterActivity(&registry, Charge, fakeCharge); err != nil {
+		t.Fatal(err)
+	}
+	start := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	run, err := worker.RunWorkflowInProcess(t.Context(), &registry, ChargeOrder, Order{ID: "1042", Amount: 4200}, start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if run.Result != "receipt-1042" {
+		t.Fatalf("result = %q", run.Result)
+	}
+	if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
+		t.Fatal(err)
+	}
+}
 ```
 
-在候选应用制品内部运行验证，加载该制品的工作流类和配置。报告应放在导出包目录之外。使用隔离的 CI 环境，不提供能在生产环境产生外部副作用的凭据：
+`worker.RunWorkflowInProcess` 通过 Worker 的重放引擎、配合虚拟时钟运行工作流，因此定时器会立即完成。
+它支持使用默认选项的成功活动、成功的本地活动和顺序定时器；任何其他命令都会返回一个错误，并附上到当时为止记录的历史。
+`run.History` 是一个 `worker.ReplayExport` 可以接受的历史导出。请为每个并行测试提供各自的 `Registry`。参见
+Go SDK 指南中的[在进程内测试工作流](./polyglot/go.md#in-process-tests)，并在 CI 中运行
+[`workflowcheck`](./polyglot/go.md#workflowcheck) 以找出重放不安全的调用。
 
-```bash
-php artisan workflow:v2:replay-verify replay-bundles/run.json \
-  --json --output=replay-one.json
-php artisan workflow:v2:replay-simulate replay-bundles \
-  --json --output=replay-report.json
-```
-
-从 Workflow 2.36.1 起，重放不一致报告可能包含工作流中的方法名、文件名和行号。可以从单次运行的报告读取该位置。
-
-```bash
-jq '.replay_diff.divergence.workflow_source' replay-one.json
-```
-
-非零退出码会阻止晋升；退出码为零仍可能需要审核。将以下批量报告检查保存为 `gate-replay.php`，并在 CI 中运行 `php gate-replay.php replay-report.json`：
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
 <?php
-$report = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
-$evidence = $report['evidence'] ?? [];
-$count = $evidence['bundle_count'] ?? 0;
-$allowed = ($report['promotion_decision'] ?? null) === 'safe_to_promote'
-    && $count > 0
-    && ($evidence['missing_bundle_count'] ?? 1) === 0
-    && ($evidence['replay_checked_count'] ?? 0) === $count;
-exit($allowed ? 0 : 1);
+
+use DurableWorkflow\Client;
+use DurableWorkflow\Testing\InMemoryTransport;
+use DurableWorkflow\Testing\WorkerTestHarness;
+use DurableWorkflow\Worker;
+use PHPUnit\Framework\TestCase;
+
+final class ChargeOrderWorkflowTest extends TestCase
+{
+    public function testChargesTheOrder(): void
+    {
+        $client = new Client('http://durable-workflow.test', transport: new InMemoryTransport());
+        $worker = (new Worker($client, 'orders'))
+            ->register(ChargeOrderWorkflow::class, PaymentActivities::class);
+        $harness = new WorkerTestHarness($worker);
+
+        $harness->assertWorkflowEmits('orders.charge-order', 'schedule_activity', ['1042', 4200]);
+        $harness->assertActivityResult('orders.charge', 'receipt-1042', ['1042', 4200]);
+    }
+}
 ```
 
-`--skip-replay` 只检查完整性。即使结果没有问题，也不能据此授权重放安全的晋升。通过仅覆盖已记录的路径和运行中历史的可见前缀，不覆盖未来分支、业务正确性或网络行为。回滚前，应使用旧制品测试新 Worker 已写入且旧制品可能接收的历史。同时保留单元测试和使用真实运行时的测试。
+`WorkerTestHarness` 在不轮询 Server 的情况下运行已注册 Worker 的处理器。`runWorkflow()`
+针对你传入的历史运行一个工作流任务，并返回它将会发送的命令；`runActivity()`、`runQuery()` 和
+`runUpdate()` 直接调用相应的处理器，每个方法都有对应的 `assert…` 方法。`WorkflowClientFake`
+记录应用代码通过客户端发送的启动、信号和更新。参见
+[PHP 测试指南](https://php.durable-workflow.com/build/testing/)。
 
-### 服务模式 SDK {#service-sdk-replay}
+</TabItem>
+<TabItem value="python" label="Python">
 
-Server 镜像、镜像内的 CLI 及 `dw`/SDK HTTP 导出依赖实际的 Server producer。单独发布 Core 2.11.4 不会升级或验证这些产物。请遵循 [Server #692 独立的包版本固定、镜像及安装后传输验收](https://github.com/durable-workflow/server/issues/692)，不要从 Core tag 推断 HTTP 已修复。无效 bundle 仍须拒绝。
+```python
+from durable_workflow import workflow
+from durable_workflow.testing import WorkflowEnvironment
 
-**PHP：** 使用 `DurableWorkflow\Worker\Replayer::replay()`，提供应用的编解码器、可调用对象、事件列表、原始输入、队列和记录的任务标识。让 `NonDeterministicWorkflow` 使测试失败，并断言预期命令和结果。请参阅 [PHP 重放测试](https://php.durable-workflow.com/build/testing/)。
 
-从 PHP SDK 3.24.2 起，可以使用 `NonDeterministicWorkflow::workflowSource()` 获取工作流的函数名或方法名、文件名和行号。
+@workflow.defn(name="orders.charge-order")
+class ChargeOrder:
+    def run(self, ctx, order_id, amount):
+        return (yield ctx.schedule_activity("orders.charge", [order_id, amount]))
 
-**Python：** 对已注册的候选工作流使用 `Replayer.replay()` 或 `verify_replay()`，并断言预期结果。仅返回一个对象不代表断言通过。若事件中省略了输入，应提供原始解码后的 `start_input`：Core 导出将其存储在 `payloads.arguments` 中。保留记录的类型、ID 和编解码器。请参阅 [Python 重放 API](https://python.durable-workflow.com/sdk-reference/#replay-captured-histories)。`--simulate-bundles` 检查完整性，而不执行候选代码；当前与 schema 2 的兼容性由 [Python #173](https://github.com/durable-workflow/sdk-python/issues/173) 跟踪。不要通过改写版本或校验和来绕过拒绝。
 
-在 SDK 2.22.1 及更高版本中，如果生成的步骤与历史记录不一致，且可以确定调用位置，`report.to_dict()["divergence"]["workflow_source"]` 会提供工作流的函数名、文件名和行号。
+def test_charge_order():
+    env = WorkflowEnvironment()
+    env.register_activity("orders.charge", lambda order_id, amount: "receipt-" + order_id)
+    assert env.execute_workflow(ChargeOrder, "1042", 4200) == "receipt-1042"
+```
 
-**Rust：** SDK **4.5.0 或更新版本**提供 `testing::WorkflowEnvironment` 和 `WorkflowHistory`，用于无需 Server 的活动/工作流测试和自包含导出的重放。复用候选注册，保留原始输入/全部历史分页，并断言完成状态或预期的等待前缀。偏差返回类型化的 `Error::NonDeterministicReplay`，带有持久序列及预期/实际命令。新的 select 竞争和其他不支持的执行路径仍需集成测试。参见 [Rust 测试、确定性规则和重放示例](./polyglot/rust.md#offline-testing-and-replay)。
+`WorkflowEnvironment` 在一个进程内把工作流驱动到完成。它根据你注册的结果或函数解析活动和子工作流，
+立即触发定时器和副作用，投递排队的信号，并跟随 continue-as-new。没有注册结果的活动会抛出
+`KeyError`，因此缺失的测试夹具会明确地失败。`env.runs` 保存每次运行的历史，以便进一步断言。参见
+Python SDK 指南中的[测试](./polyglot/python.md#testing)。
 
-从 SDK 4.22.1 起，`ReplayFailure.message` 还会提供直接调用活动、本地活动或计时器时创建 Future 所在的文件名和行号。
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{Result, json, testing::{WorkflowEnvironment, WorkflowHistory}};
+
+pub async fn test_charge_order() -> Result<()> {
+    let mut env = WorkflowEnvironment::new()?;
+    env.register_workflow("orders.charge-order", |ctx, input| async move {
+        ctx.activity("orders.charge", input).await
+    });
+    env.mock_activity("orders.charge", |_, input| async move {
+        Ok(json!(format!("receipt-{}", input[0].as_str().unwrap_or_default())))
+    });
+
+    assert_eq!(env.run_workflow("orders.charge-order", json!(["1042", 4200])).await?, json!("receipt-1042"));
+
+    let history = WorkflowHistory::from_export(env.last_history().unwrap().export())?;
+    assert!(env.replay(&history)?.completed);
+    Ok(())
+}
+```
+
+`testing::WorkflowEnvironment` 在当前进程中运行已注册的工作流和活动，无需 Server。`run_activity()`
+运行一次活动尝试，`mock_activity()` 显式替换一个活动，`run_workflow()` 把工作流运行到完成，
+并跳过定时器和重试延迟。`from_worker(worker)` 复用应用的注册。信号、子工作流、Worker 会话、
+continue-as-new 和取消需要集成测试；对于它们，该环境会返回 `Error::Testing`。参见 Rust SDK 指南中的
+[离线测试与重放](./polyglot/rust.md#offline-testing-and-replay)。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+TypeScript SDK 没有带活动伪造的进程内运行器。请把活动实现当作普通函数来测试，用开发 Server
+测试工作流行为，并用 [`replay()`](#service-sdk-replay) 测试已记录的历史。参见 TypeScript SDK
+指南中的[重放测试](./polyglot/typescript.md#replay)。
+
+</TabItem>
+</Tabs>
+
+## 针对开发 Server 进行测试 {#test-against-a-development-server}
+
+`dw server:start-dev` 运行一个带有内置 SQLite 数据库的本地 Server，不需要 Docker 或单独安装。
+每次测试运行启动一个，把 SDK 的客户端和 Worker 指向它，结束后再停止它：
+
+```bash
+dw server:start-dev --port=0 --data-dir=./workflow-test-data --token-file=./dev.token
+```
+
+`--port=0` 会选择一个空闲端口并打印端点。每次运行请使用一个新的数据目录，这样各测试就看不到彼此的工作流。
+其选项参见 [`dw server:start-dev`](./polyglot/cli-reference.md#local-development-server)。
+
+开发 Server 能测试进程内运行测试不到的东西：协议和能力检查、任务租约和重试、基于 Server 时钟的定时器、
+信号、更新、子工作流、Worker 会话、外部载荷存储和历史导出。
+
+在 Go 中，`workflowtest` 模块（`go.durable-workflow.com/sdk/workflowtest`
+v1.19.4）会为每个测试启动这样一个 Server。它在首次使用时下载并验证固定版本的 CLI 2.33.0
+（其 Server 为 Native Server 3.69.0），并为每个测试分配一个空闲的回环端口、各自的数据目录和一个新令牌：
+
+```go
+package orders
+
+import (
+	"testing"
+
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/workflowtest"
+)
+
+func TestChargeOrderOnServer(t *testing.T) {
+	server := workflowtest.StartDevServer(t)
+	sdk, err := client.New(client.Config{Endpoint: server.Endpoint(), Token: server.Token()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = sdk // Start a worker and the workflow, then check the result.
+}
+```
+
+`server.ExportHistory(ctx, workflowID, runID)` 返回该运行的历史导出，供 `worker.ReplayExport` 使用。参见
+Go SDK 指南中的[使用开发 Server 测试](./polyglot/go.md#testing)。
+
+## 部署或回滚前进行重放 {#replay-before-deployment}
+
+重放会针对一份已记录的历史运行候选工作流代码，而不运行任何活动。如果代码做出的决策与记录的不同，
+例如调用了另一个活动或以另一种顺序调用活动，重放会在该步骤报告非确定性。
+生产环境中的运行也会以同样的方式在其下一个工作流任务中失败。让代码保持确定性的规则参见
+[工作流约束](./constraints/workflow-constraints.md)；修改仍有打开运行在重放的代码，参见
+[版本管理](./features/versioning.md)。
+
+### 收集历史 {#collect-histories}
+
+从 Server 导出有代表性的运行：
+
+```bash
+dw workflow:history-export "$WORKFLOW_ID" "$RUN_ID" --output-file="replay/$RUN_ID.json"
+```
+
+`GET /api/workflows/{workflowId}/runs/{runId}/history/export` 返回相同的包。
+请挑选打开的和最近关闭的运行，覆盖候选代码可能遇到的活动、重试、信号、更新、子工作流、定时器和版本标记路径，
+并保留以 continue-as-new 继续的运行的每一代。
+
+请使用完整的历史。Server 会把已清理运行的导出标记为 `history_complete: false` 和
+`workflow.details_state: pruned`，这样的导出无法重放。持有活动失败原因链的运行只能以可移植历史封装导出；参见
+[导出带原因的运行](./failures-and-recovery.md#cause-chain-export)。导出会保留外部载荷引用，
+因此重放也需要被引用的对象；参见[保留与归档](./retention.md#export-before-pruning)。
+
+请在 CI 中用你将要部署的确切构建运行重放，并且不要使用生产凭据。在回滚之前，也要用较旧的构建重放由较新构建写入的历史。
+通过重放只覆盖已记录的路径以及打开运行已记录的前缀，而不覆盖尚无任何运行走过的分支。
+
+### 用各 SDK 重放 {#service-sdk-replay}
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	"os"
+	"testing"
+
+	"go.durable-workflow.com/sdk/worker"
+)
+
+func TestReplayRecordedRuns(t *testing.T) {
+	var registry worker.Registry
+	if err := worker.RegisterWorkflow(&registry, ChargeOrder, chargeOrder); err != nil {
+		t.Fatal(err)
+	}
+	if err := worker.ReplayDirectory(t.Context(), &registry, os.DirFS("replay")); err != nil {
+		t.Fatal(err)
+	}
+}
+```
+
+`worker.ReplayDirectory` 重放一个目录中的每个导出，`worker.ReplayExport` 重放单个导出，
+`worker.ReplayContinuation` 重放一个以 continue-as-new 继续的运行。分歧会以一个
+`*worker.ShapeMismatch` 报告，其中包含已记录的命令和编写的命令、历史序号以及源代码行。参见
+Go SDK 指南中的[重放](./polyglot/go.md#replay)。
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+
+use DurableWorkflow\Exception\NonDeterministicWorkflow;
+use DurableWorkflow\Worker;
+use DurableWorkflow\Worker\Replayer;
+use DurableWorkflow\Worker\ReplayResult;
+
+function replayRecordedRun(Worker $worker, Replayer $replayer, string $exportPath): ReplayResult
+{
+    try {
+        return $replayer->replayPortableHistory(
+            $worker->registeredHandler('workflow', 'orders.charge-order'),
+            file_get_contents($exportPath),
+            $worker->taskQueue,
+        );
+    } catch (NonDeterministicWorkflow $divergence) {
+        throw new RuntimeException('Replay diverged: '.$divergence->getMessage(), previous: $divergence);
+    }
+}
+```
+
+`Replayer::replayPortableHistory()` 验证一个可移植历史导出并重放它；`Replayer::replay()`
+接受原始历史事件以及原始输入和队列。请用应用的载荷编解码器构造 `Replayer`。分歧会抛出
+`NonDeterministicWorkflow`，其 `workflowSource()` 指明编写的方法、文件和行号。参见
+[PHP 测试指南](https://php.durable-workflow.com/build/testing/)。
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+import json
+from pathlib import Path
+
+from durable_workflow import Replayer
+
+
+def test_replay_recorded_runs():
+    replayer = Replayer(workflows=[ChargeOrder])
+    for path in sorted(Path("replay").glob("*.json")):
+        replayer.replay(json.loads(path.read_text()))
+```
+
+`Replayer.replay()` 验证一个可移植历史导出并重放它，或者接受原始历史事件以及原始启动输入。
+分歧会抛出 `NonDeterministicReplayError`。`verify_replay()` 则返回一份报告，其中包含分歧处编写的函数、文件和行号。参见
+Python SDK 指南中的[针对生产历史进行重放测试](./polyglot/python.md#replay-testing-against-production-history)。
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::testing::{WorkflowEnvironment, WorkflowHistory};
+
+pub fn replay_recorded_run(env: &WorkflowEnvironment, path: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let export = serde_json::from_slice(&std::fs::read(path)?)?;
+    let history = WorkflowHistory::from_export(export)?;
+    let report = env.replay(&history)?;
+    assert!(report.completed);
+    Ok(())
+}
+```
+
+`WorkflowEnvironment::replay` 针对导出运行已注册的工作流，而不调用活动。分歧会返回
+`Error::NonDeterministicReplay`，其中包含该步骤的序号以及预期和实际的命令。打开运行的导出可能报告一个待处理的前缀而不是完成；
+请断言你预期的结果。参见 Rust SDK 指南中的[重放导出的运行](./polyglot/rust.md#rust-replay-export)。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="replay-charge-order.ts"
+import { readFile } from 'node:fs/promises';
+import { fromEnvelope } from '@durable-workflow/sdk';
+import { type HistoryEvent, replay } from '@durable-workflow/sdk/testing';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge', {
+  startToCloseTimeout: 30,
+});
+
+export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, orderId: string, amount: number) => {
+  return await ctx.activity(charge, orderId, amount);
+});
+
+const events = JSON.parse(await readFile('replay/order-1042.json', 'utf8')) as HistoryEvent[];
+const result = await replay(chargeOrder, events, {
+  input: ['1042', 4200],
+  decodePayload: (payload) => fromEnvelope(payload),
+});
+if (result.outcome === 'nondeterminism') {
+  throw new Error(result.nondeterminism.message);
+}
+```
+
+`replay()` 针对已记录的历史事件运行工作流定义，无需 Server 和 Worker，并返回代码接下来将要发送的步骤。
+请传入该运行的原始输入，并传入 `decodePayload` 以解码已记录的结果。`outcome` 为 `nondeterminism`
+时，会指明代码不再匹配的序号和已记录事件。`WorkflowHandle.history()` 读取一个运行的事件。参见
+TypeScript SDK 指南中的[重放测试](./polyglot/typescript.md#replay)。
+
+</TabItem>
+</Tabs>
 
 ## 加快含延迟的测试 {#keeping-delay-tests-fast}
 
-定时器延迟和持久重试退避使用整数秒。如果某个 SDK API 接受小数值并向上取整，
-100 ms 就会变成 1 秒。因此，使用亚秒数值不能加快重试较多的测试。
-
-在嵌入式测试中，使用 `WorkflowStub::fake()` 模拟活动结果，并将 Laravel 的测试时钟
-向前推进配置的延迟时长。然后调用 `WorkflowStub::runReadyTasks()` 处理已到期任务。
-保持尝试次数有限。测试专用的零秒退避可以验证次数有限的重试结果，无需等待真实时间。
-请保留单独验证实际退避计划的测试。修改本地测试时钟不会推进远程 Server 的时钟。
-
-## `Workflow\V2` {#workflowv2}
-
-`Workflow\V2\WorkflowStub::fake()` 为受支持的 `V2` fake 功能提供确定性的内联测试路径。
-
-- 就绪的工作流和活动任务内联执行，无需等待队列 Worker
-- 嵌套子工作流在同一 fake 模式下作为真实的嵌套 `V2` 运行实例执行
-- 活动 mock 仍会写入持久的 `activity_executions`、任务和历史行
-- fake 路径绕过后端能力检查，因此测试中仍可使用 `sync`
-- `WorkflowStub::assertDispatched()`、`assertDispatchedTimes()`、`assertNotDispatched()` 和 `assertNothingDispatched()` 覆盖 `V2` 活动分发
-- `WorkflowStub::assertSignalSent()`、`assertSignalSentTimes()` 和 `assertSignalNotSent()` 覆盖通过 `WorkflowStub::signal()` 或 `signalWithStart()` 发送的 `V2` 信号
-- `WorkflowStub::assertUpdateSent()`、`assertUpdateSentTimes()` 和 `assertUpdateNotSent()` 覆盖通过 `WorkflowStub::update()`、`attemptUpdate()` 或 `submitUpdate()` 发送的 `V2` 更新
-- 延迟定时器任务在到期前始终是持久排队工作；推进时间后，`WorkflowStub::runReadyTasks()` 内联排空已到期任务
-
-### 首次发布的测试范围 {#first-release-testing-scope}
-
-以下内容**不属于**首次发布的 `V2` fake 功能，未来可能通过增量契约添加：
-
-- 没有旧版 `resume()` 桥接的 `V2` 等价方法
-- 没有专门的子工作流 mock 或分发断言辅助方法；子工作流在 fake 模式下作为真实嵌套 `V2` 运行实例执行，因此应测试其可观察输出，而不是 mock 它们
-- 没有在一次 fake 执行期间按虚拟时间偏移注入信号或更新的延迟回调钩子；应在明确的信号/更新调用之间推进时间并调用 `WorkflowStub::runReadyTasks()`
-
-`WorkflowStub::mock()` 在运行时落实此范围：传入 `Workflow` 子类会抛出 `LogicException`，其明确消息会引导你通过可观察输出测试子工作流。只有 `Activity` 类（以及未解析的字符串键）可以作为 mock 目标。
-
-```php
-use function Workflow\V2\activity;
-use Workflow\V2\Workflow;
-
-final class MyWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        return [
-            'result' => activity(MyActivity::class, 'Taylor'),
-            'workflow_id' => $this->workflowId(),
-            'run_id' => $this->runId(),
-        ];
-    }
-}
-```
-
-```php
-use Workflow\V2\Testing\ActivityFakeContext;
-use Workflow\V2\WorkflowStub;
-
-public function testWorkflow(): void
-{
-    WorkflowStub::fake();
-
-    WorkflowStub::mock(MyActivity::class, function (ActivityFakeContext $context, string $name): string {
-        $this->assertSame('Taylor', $name);
-        $this->assertSame('my-workflow-id', $context->workflowId());
-
-        return "Hello, {$name}!";
-    });
-
-    $workflow = WorkflowStub::make(MyWorkflow::class, 'my-workflow-id');
-    $workflow->start();
-
-    $this->assertTrue($workflow->refresh()->completed());
-    $this->assertSame('Hello, Taylor!', $workflow->output()['result']);
-
-    WorkflowStub::assertDispatched(MyActivity::class, function (string $name): bool {
-        return $name === 'Taylor';
-    });
-}
-```
-
-使用 `WorkflowStub::assertDispatched()`、`assertDispatchedTimes()`、`assertNotDispatched()` 和 `assertNothingDispatched()` 断言记录的 `V2` 活动分发。
-
-对于使用定时器的工作流，先用 Laravel 时间移动辅助方法推进时间，再明确排空到期任务队列：
-
-```php
-use function Workflow\V2\timer;
-use Workflow\V2\Workflow;
-use Workflow\V2\WorkflowStub;
-
-final class MyTimerWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        timer(60);
-
-        return ['done' => true];
-    }
-}
-
-public function testTimerWorkflow(): void
-{
-    WorkflowStub::fake();
-
-    $workflow = WorkflowStub::make(MyTimerWorkflow::class, 'timer-workflow');
-    $workflow->start();
-
-    $this->travel(60)->seconds();
-
-    WorkflowStub::runReadyTasks();
-
-    $this->assertTrue($workflow->refresh()->completed());
-    $this->assertSame(['done' => true], $workflow->output());
-}
-```
-
-`WorkflowStub::runReadyTasks()` 仅排空已经到期的任务。它不会快进实际时钟，也不会强制尚未到期的延迟定时器提前触发。
-
-Workflow 2.20.3 按配置的任务模型所持久化的时间戳精度，在准确的到期
-时刻处理 fake 任务，包括小数秒。旧版本可能跳过恰在该时刻到期的 SQLite
-任务。带小数秒的未来期限会保持待处理状态，直到真正到期。定时器延迟和
-重试退避仍使用整秒。在将嵌入式应用回退到旧包之前，请参阅
-[流升级与回退限制](./features/message-streams.md#stream-upgrades)。
-
-### 在 fake 模式下发送信号 {#sending-signals-in-fake-mode}
-
-等待信号的工作流可以在 fake 模式下接收信号。调用 `$workflow->signal(...)` 时，引擎记录持久信号命令并创建工作流任务。Fake 模式下该任务内联执行，因此工作流同步恢复：
-
-```php
-use function Workflow\V2\activity;
-use Workflow\V2\Attributes\Signal;
-use function Workflow\V2\await;
-use Workflow\V2\Workflow;
-use Workflow\V2\WorkflowStub;
-
-#[Signal('name-provided')]
-final class ApprovalWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        $name = await('name-provided');
-        $greeting = activity(GreetingActivity::class, $name);
-
-        return ['name' => $name, 'greeting' => $greeting];
-    }
-}
-
-public function testSignalWorkflow(): void
-{
-    WorkflowStub::fake();
-    WorkflowStub::mock(GreetingActivity::class, 'Hello, Taylor!');
-
-    $workflow = WorkflowStub::make(ApprovalWorkflow::class, 'approval-1');
-    $workflow->start();
-
-    // Workflow suspends at await('name-provided')
-    $this->assertSame('waiting', $workflow->refresh()->status());
-
-    // Send the signal — resumes the workflow inline
-    $workflow->signal('name-provided', 'Taylor');
-
-    $this->assertTrue($workflow->refresh()->completed());
-    $this->assertSame('Taylor', $workflow->output()['name']);
-
-    WorkflowStub::assertSignalSent('name-provided');
-    WorkflowStub::assertSignalSentTimes('name-provided', 1);
-    WorkflowStub::assertSignalNotSent('other-signal');
-}
-```
-
-使用 `WorkflowStub::assertSignalSent()`、`assertSignalSentTimes()` 和 `assertSignalNotSent()` 验证测试期间发送了哪些信号。回调形式接收实例 ID 和信号参数：
-
-```php
-WorkflowStub::assertSignalSent(
-    'name-provided',
-    fn (string $instanceId, string $name): bool =>
-        $instanceId === 'approval-1' && $name === 'Taylor'
-);
-```
-
-### 在 fake 模式下发送更新 {#sending-updates-in-fake-mode}
-
-Fake 模式下更新也内联应用。调用 `$workflow->attemptUpdate(...)` 或 `$workflow->update(...)` 时，引擎记录持久更新命令，创建应用该更新的工作流任务并内联执行：
-
-```php
-use Workflow\UpdateMethod;
-use Workflow\V2\Attributes\Signal;
-use function Workflow\V2\await;
-use Workflow\V2\Workflow;
-use Workflow\V2\WorkflowStub;
-
-#[Signal('done')]
-final class SettingsWorkflow extends Workflow
-{
-    private bool $enabled = false;
-
-    public function handle(): array
-    {
-        await('done');
-
-        return ['enabled' => $this->enabled];
-    }
-
-    #[UpdateMethod]
-    public function toggle(bool $enabled): array
-    {
-        $this->enabled = $enabled;
-
-        return ['enabled' => $this->enabled];
-    }
-}
-
-public function testUpdateWorkflow(): void
-{
-    WorkflowStub::fake();
-
-    $workflow = WorkflowStub::make(SettingsWorkflow::class, 'settings-1');
-    $workflow->start();
-
-    $this->assertSame('waiting', $workflow->refresh()->status());
-
-    $result = $workflow->attemptUpdate('toggle', true);
-
-    $this->assertTrue($result->accepted());
-
-    WorkflowStub::assertUpdateSent('toggle');
-    WorkflowStub::assertUpdateSentTimes('toggle', 1);
-    WorkflowStub::assertUpdateNotSent('other-update');
-
-    // Complete the workflow
-    $workflow->signal('done');
-    $this->assertTrue($workflow->refresh()->completed());
-    $this->assertTrue($workflow->output()['enabled']);
-}
-```
-
-使用 `WorkflowStub::assertUpdateSent()`、`assertUpdateSentTimes()` 和 `assertUpdateNotSent()` 验证测试期间发送了哪些更新。回调形式接收实例 ID 和更新参数：
-
-```php
-WorkflowStub::assertUpdateSent(
-    'toggle',
-    fn (string $instanceId, bool $enabled): bool =>
-        $instanceId === 'settings-1' && $enabled === true
-);
-```
-
-### 测试启动结果与重复启动策略 {#testing-start-outcomes-and-duplicate-start-policy}
-
-使用 `attemptStart()` 验证重复启动行为，无需抛出异常。`StartResult` 提供类型化结果辅助方法：
-
-```php
-use Workflow\V2\StartOptions;
-use Workflow\V2\WorkflowStub;
-
-public function testRejectDuplicateStart(): void
-{
-    WorkflowStub::fake();
-    WorkflowStub::mock(MyActivity::class, 'result');
-
-    $workflow = WorkflowStub::make(MyWorkflow::class, 'order-123');
-
-    $first = $workflow->start('Taylor');
-    $this->assertTrue($first->startedNew());
-
-    $second = WorkflowStub::load('order-123');
-    $duplicate = $second->attemptStart('Taylor');
-
-    $this->assertTrue($duplicate->rejected());
-    $this->assertTrue($duplicate->rejectedDuplicate());
-    $this->assertSame('instance_already_started', $duplicate->rejectionReason());
-}
-```
-
-要测试返回现有活跃实例的策略，传入 `StartOptions::returnExistingActive()`：
-
-```php
-public function testReturnExistingActiveStart(): void
-{
-    WorkflowStub::fake();
-
-    $workflow = WorkflowStub::make(MySignalWorkflow::class, 'order-123');
-    $workflow->start();
-
-    $this->assertSame('waiting', $workflow->refresh()->status());
-
-    $second = WorkflowStub::load('order-123');
-    $result = $second->attemptStart(StartOptions::returnExistingActive());
-
-    $this->assertTrue($result->accepted());
-    $this->assertTrue($result->returnedExistingActive());
-    $this->assertSame($workflow->runId(), $result->runId());
-}
-```
-
-两种策略都会记录持久命令和历史事件，因此也可以断言 `WorkflowCommand` 和 `WorkflowHistoryEvent` 行，作更深入的验证。
-
-### 测试历史预算 {#testing-history-budget}
-
-`HistoryBudget` 字段（`history_event_count`、`history_size_bytes`、`continue_as_new_recommended`）通过运行摘要投影公开，并可由 `RunDetailView` 获取。工作流代码中，`Workflow` 基类以 `$this->historyLength()`、`$this->historySize()` 和 `$this->shouldContinueAsNew()` 公开这些值。在循环中，请使用 `$this->shouldContinueAsNewAtStep()`（Workflow 2.26 及更高版本），它在每次重放时都给出相同的结果：
-
-```php
-use Workflow\V2\Workflow;
-
-final class LongRunningWorkflow extends Workflow
-{
-    public function handle(): void
-    {
-        while (true) {
-            // ... process work ...
-
-            if ($this->shouldContinueAsNewAtStep()) {
-                Workflow::continueAsNew($this->carryForwardState());
-            }
-        }
-    }
-}
-```
-
-测试历史预算阈值时，将阈值调低并验证建议：
-
-```php
-public function testHistoryBudgetRecommendsContinueAsNew(): void
-{
-    config()->set('workflows.v2.history_budget.continue_as_new_event_threshold', 5);
-
-    WorkflowStub::fake();
-
-    // Run a workflow that produces enough history events to trip the threshold
-    $workflow = WorkflowStub::make(ManyActivitiesWorkflow::class, 'budget-test');
-    $workflow->start();
-
-    $summary = $workflow->summary();
-    $this->assertTrue($summary->continue_as_new_recommended);
-}
-```
-
-## 旧版 `Workflow\WorkflowStub` {#legacy-workflowworkflowstub}
-
-:::warning 旧版 v1
-
-本节示例使用 v1 运行时（`Workflow\Workflow`、`use function Workflow\activity`、带 `yield` 的生成器风格 `execute()`、`Workflow\Models\StoredWorkflow`）。这些模式仅用于迁移期间仍测试 v1 工作流的测试。新测试应像上文一样，使用 `Workflow\V2\WorkflowStub::fake()`、`Workflow\V2\Workflow` 和直线式 `handle()` 方法。
-
-:::
-
-### 工作流 {#workflows}
-
-可以在测试环境中同步执行工作流，mock 活动和子工作流，在不运行实际实现的情况下定义预期行为和输出。
-
-```
-use function Workflow\activity;
-use Workflow\Workflow;
-
-class MyWorkflow extends Workflow
-{
-    public function execute()
-    {
-        $result = yield activity(MyActivity::class);
-
-        return $result;
-    }
-}
-```
-
-先调用 `WorkflowStub::fake()`，再 mock 活动，即可测试上述工作流。
-
-```
-public function testWorkflow()
-{
-    WorkflowStub::fake();
-
-    WorkflowStub::mock(MyActivity::class, 'result');
-
-    $workflow = WorkflowStub::make(MyWorkflow::class);
-    $workflow->start();
-
-    $this->assertSame($workflow->output(), 'result');
-}
-```
-
-也可以向 ` WorkflowStub::mock()` 传入回调，代替结果值。
-
-工作流 `$context` 及当前活动的全部参数都会传给回调。
-
-```
-public function testWorkflow()
-{
-    WorkflowStub::fake();
-
-    WorkflowStub::mock(MyActivity::class, function ($context) {
-        return 'result';
-    });
-
-    $workflow = WorkflowStub::make(MyWorkflow::class);
-    $workflow->start();
-
-    $this->assertSame($workflow->output(), 'result');
-}
-```
-
-可以使用 `assertDispatched`、`assertNotDispatched` 和 `assertNothingDispatched` 方法断言分发了哪些活动或子工作流：
-
-```
-WorkflowStub::assertDispatched(MyActivity::class);
-
-// Assert the activity was dispatched twice...
-WorkflowStub::assertDispatched(MyActivity::class, 2);
-
-WorkflowStub::assertNotDispatched(MyActivity::class);
-
-WorkflowStub::assertNothingDispatched();
-```
-
-可以向 `assertDispatched` 或 `assertNotDispatched` 传入闭包，断言分发的活动或子工作流满足给定“真值测试”。活动或子工作流参数会传给回调。
-
-```
-WorkflowStub::assertDispatched(TestOtherActivity::class, function ($string) {
-    return $string === 'other';
-});
-```
-
-### 跳过时间 {#skipping-time}
-
-通过 `$this->travel()` 或 `$this->travelTo()` 调整系统时间，可以模拟依赖时间的工作流，从而测试超时、延迟和其他时间敏感逻辑。
-
-```
-use function Workflow\{activity, timer};
-use Workflow\Workflow;
-
-class MyTimerWorkflow extends Workflow
-{
-    public function execute()
-    {
-        yield timer(60);
-
-        $result = yield activity(MyActivity::class);
-
-        return $result;
-    }
-}
-```
-
-上述工作流在执行活动前等待 60 秒。使用 `$this->travel()` 和 `$workflow->resume()` 可在旧版运行时中跳过这段等待。
-
-```
-public function testTimeTravelWorkflow()
-{
-    WorkflowStub::fake();
-
-    WorkflowStub::mock(MyActivity::class, 'result');
-
-    $workflow = WorkflowStub::make(MyTimerWorkflow::class);
-    $workflow->start();
-
-    $this->travel(120)->seconds();
-
-    $workflow->resume();
-
-    $this->assertSame($workflow->output(), 'result');
-}
-```
-
-`$this->travel()` 和 `$this->travelTo()` 辅助方法底层使用 `Carbon::setTestNow()`。
-
-### 活动 {#activities}
-
-测试活动与测试 Laravel job 类似：手动创建活动，然后调用 `handle()` 方法。
-
-```
-$workflow = WorkflowStub::make(MyWorkflow::class);
-
-$activity = new MyActivity(0, now()->toDateTimeString(), StoredWorkflow::findOrFail($workflow->id()));
-
-$result = $activity->handle();
-```
-
-注意，旧版活动仍通过运行时 `handle()` job 方法执行。`Workflow\V2` 中，用户定义的工作流和活动代码同样位于 `handle()` 中。
-
+Server 上的定时器延迟和重试退避使用整秒，因此小数延迟并不会让测试更快：接受 100 ms 的 SDK 会把它向上取整为一秒。
+
+- 进程内运行器不会等待。Go 的虚拟时钟会立即完成定时器，Python 的 `WorkflowEnvironment` 会立即触发定时器，
+  Rust 的 `WorkflowEnvironment` 会跳过定时器和重试延迟。
+- 开发 Server 按真实时间等待。请把延迟设为工作流输入或设置项，在集成测试中让它保持很短，
+  并为真实的时间计划保留一个单独的测试。
+- 让重试预算保持有限。测试中零秒的退避可以在不等待的情况下检验重试结果。
+- 修改测试进程的时钟并不会修改 Server 的时钟。
+
+## 另请参阅 {#see-also}
+
+- [故障与恢复](./failures-and-recovery.md)
+- [版本管理](./features/versioning.md)
+- [Worker 构建 ID 发布](./polyglot/worker-build-id-rollout.md)
+- [滚动升级](./rolling-upgrades.md)

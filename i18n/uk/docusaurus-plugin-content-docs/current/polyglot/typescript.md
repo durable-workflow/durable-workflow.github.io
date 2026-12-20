@@ -674,9 +674,14 @@ workflow.
 - Надсилання signal іншому workflow з коду workflow, допоміжних засобів saga,
   [потоків повідомлень](../features/message-streams.md),
   [workflow streams](./workflow-streams.md),
-  [сервісних операцій](./service-operations.md), worker sessions,
+  [сервісних операцій](./service-operations.md),
+  [сесій worker](../features/worker-sessions.md),
+  [sticky execution](../features/sticky-execution.md),
   [поетапних patches](./staged-patches.md), переліку workflows та історії
   розкладів.
+- Викликів [redrive і repair](../failures-and-recovery.md#redrive), відбитків
+  визначень workflow, ланцюжків причин невдач activity і засобу виконання
+  тестів у процесі з фіктивними activity.
 
 [Індекс можливостей](/docs/capabilities/) порівнює підтримку в кожному SDK.
 

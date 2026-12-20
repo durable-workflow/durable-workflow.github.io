@@ -688,9 +688,14 @@ un cambio de workflow.
 - Enviar señales a otro workflow desde el código de workflow, utilidades de
   saga, [flujos de mensajes](../features/message-streams.md),
   [workflow streams](./workflow-streams.md),
-  [operaciones de servicio](./service-operations.md), sesiones de worker,
+  [operaciones de servicio](./service-operations.md),
+  [sesiones de worker](../features/worker-sessions.md),
+  [ejecución sticky](../features/sticky-execution.md),
   [parches escalonados](./staged-patches.md), listado de workflows e historial
   de programaciones.
+- Llamadas de [redrive y repair](../failures-and-recovery.md#redrive), huellas
+  de definición de workflow, cadenas de causas de fallos de actividad y un
+  ejecutor de pruebas en el mismo proceso con actividades simuladas.
 
 El [Índice de capacidades](/docs/capabilities/) compara la compatibilidad de
 cada SDK.

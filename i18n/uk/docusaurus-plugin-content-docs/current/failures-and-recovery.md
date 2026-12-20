@@ -1,569 +1,680 @@
 ---
 sidebar_position: 11
 title: Помилки й відновлення
-description: Діагностика помилок activity, винятків без повторних спроб, тайм-аутів запуску, очищення під час скасування та дій відновлення.
+description: Як Durable Workflow Server записує невдачі activity, повторні спроби, тайм-аути й невдачі workflow task, як кожен SDK повідомляє про них коду workflow і як відновлюватися за допомогою repair і redrive.
 tags:
   - failures
   - recovery
   - operations
 keywords:
-  - помилки workflow
+  - невдачі workflow
   - виняток без повторних спроб
   - відновлення workflow
+  - redrive
+  - repair
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Помилки й відновлення {#failures-and-recovery}
 
-:::caution Вбудована бібліотека Laravel
+Перш ніж розбиратися з невдачею, пам'ятайте контракт виконання:
 
-Деякі розділи цієї сторінки стосуються вбудованої бібліотеки Laravel (`durable-workflow/workflow`), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+- workflow task відновлюються через replay зафіксованої історії;
+- виконання activity відбувається щонайменше один раз, і його можна
+  спостерігати більше одного разу;
+- закінчення оренди й повторна доставка є звичайними шляхами відновлення, а
+  не доказом того, що попередній worker так і не виконав побічного ефекту.
 
-:::
-
-Перед діагностикою помилки пам’ятайте основний контракт виконання:
-
-- завдання workflow відновлюються через відтворення зафіксованої історії;
-- activity виконуються щонайменше один раз і можуть спостерігатися повторно;
-- спливання оренди й повторна доставка є звичайними шляхами відновлення
-  та не доводять, що попередній worker не виконав побічний ефект.
-
-Спочатку прочитайте [гарантії виконання й ідемпотентність](./constraints/execution-guarantees.md)
-для точної семантики повторних спроб, повторної доставки та стійких
+[Гарантії виконання й ідемпотентність](./constraints/execution-guarantees.md)
+описують точну семантику повторних спроб, повторної доставки й durable
 результатів.
+
+## Що записує Server {#what-the-server-records}
+
+Server розрізняє невдачі за місцем, де вони відбуваються, і кожен вид
+по-різному впливає на запуск:
+
+| Невдача | Що записує Server | Вплив на запуск |
+| --- | --- | --- |
+| Спроба activity зазнає невдачі, і її політика повторних спроб дозволяє ще одну | `ActivityRetryScheduled` і нову спробу після затримки | Жодного. Workflow і далі чекає на ту саму activity. |
+| Остання дозволена спроба зазнає невдачі або невдача не підлягає повторним спробам | `ActivityFailed` з типом невдачі, повідомленням, ознакою `non_retryable` і `failure_category` | Код workflow отримує невдачу й може її обробити. |
+| Тайм-аут activity | `ActivityTimedOut` з її `timeout_kind` | Те саме, що й невдача, після повторних спроб. |
+| Код workflow викидає або повертає помилку, яку не обробляє | `WorkflowFailed` | Запуск закривається як `failed`. |
+| Worker не може виконати workflow task, наприклад тому, що код більше не відповідає історії | Невдалий workflow task, часто позначений `replay_blocked` | Запуск залишається відкритим. Розгортання з виправленням відновлює його. |
+| Минає дедлайн виконання або запуску | `WorkflowTimedOut` з `timeout_kind` `execution_timeout` або `run_timeout` | Запуск закривається як `failed` з `closed_reason: timed_out`. |
+| Структурне обмеження зупиняє запуск | `WorkflowFailed` з невдачею через структурне обмеження | Запуск закривається як `failed`. |
+
+Невдалий запуск ніколи не відкривається знову, і Server ніколи сам не
+повторює весь workflow. Щоб продовжити роботу, виконайте
+[redrive](#redrive) невдалого запуску або почніть новий.
 
 ## Обробка винятків {#handling-exceptions}
 
-`Workflow\V2\Activity` типово має `$tries = 1`: одну спробу без автоматичного повторення після винятку. Перша помилка activity передається workflow. Код workflow може перехопити її, як у прикладі нижче. Якщо виняток не оброблено, запуск завершується помилкою й стає термінальним.
+Невдача activity доходить до коду workflow лише після того, як вичерпано її
+політику повторних спроб, або одразу, якщо невдача не підлягає повторним
+спробам. Кожен приклад перехоплює невдачу activity `orders.charge` і
+розгалужується за її переносним типом.
 
-Повторні спроби потрібно явно налаштувати. Задайте `$tries` більше за `1`, щоб дозволити додаткові спроби, або `0` для необмеженої кількості, і виберіть політику `backoff()`. Помилка, яка допускає повторення, передається коду workflow лише після вичерпання налаштованого бюджету спроб або часу. Неповторювана помилка оминає решту повторних спроб.
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-```php
-use Exception;
-use Workflow\V2\Activity;
+```go
+package orders
 
-class MyActivity extends Activity
-{
-    public int $tries = 1;
+import (
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
 
-    public function handle(): void
-    {
-        throw new Exception();
-    }
+var Charge = dw.Activity[string, string]("orders.charge")
+
+func chargeOrder(ctx workflow.Context, orderID string) (string, error) {
+	receipt, err := workflow.CallActivity(ctx, Charge, orderID)
+	if dw.IsApplicationErrorType(err, "payments.card_declined") {
+		return "declined", nil
+	}
+	return receipt, err
 }
 ```
 
-```php
-use Exception;
-use function Workflow\V2\activity;
-use Workflow\V2\Workflow;
+Невдача activity — це `*dw.ActivityError`. Її `Cause` — це
+`*dw.ApplicationError`, який повернула activity, з `Type`, `Message`, ознакою
+`NonRetryable` і `Details`; `TimeoutKind` задано для тайм-ауту, а `Causes`
+містить ланцюжок причин. Невдача дочірнього workflow — це
+`*dw.ChildWorkflowError`. Див. [Помилки](./polyglot/go.md#errors) у посібнику
+з Go SDK.
 
-class MyWorkflow extends Workflow
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Exception\ActivityFailed;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class ChargeOrderWorkflow
 {
-    public function handle(): void
+    #[Workflow('orders.charge-order')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
         try {
-            $result = activity(MyActivity::class);
-        } catch (Exception) {
-            // handle the exception here
+            return $context->activity('orders.charge', [$orderId]);
+        } catch (ActivityFailed $failure) {
+            if ($failure->failureType === 'payments.card_declined') {
+                return 'declined';
+            }
+
+            throw $failure;
         }
     }
 }
 ```
 
-## Винятки без повторних спроб {#non-retryable-exceptions}
+Невдача activity — це `ActivityFailed` з `activityType`, `failureType`,
+`nonRetryable` і `causes()`; тайм-аут — це `ActivityTimedOut` з його
+`ActivityTimeoutKind`. Невдача дочірнього workflow — це `ChildWorkflowFailed`.
+Виклики клієнта викидають `WorkflowFailed`, `WorkflowCancelled`,
+`WorkflowTerminated` або `WorkflowTimedOut` для закритого запуску та
+`ServerException` або `TransportException` для відхиленого чи невдалого
+запиту.
 
-Деякі винятки не слід повторювати. Це винятки без повторних спроб (non-retryable).
-Коли activity викидає такий виняток, workflow одразу позначає activity
-невдалою та припиняє повторні спроби.
+</TabItem>
+<TabItem value="python" label="Python">
 
-```php
-use Workflow\V2\Activity;
-use Workflow\Exceptions\NonRetryableException;
+```python
+from durable_workflow import ActivityFailed, workflow
 
-class MyNonRetryableActivity extends Activity
-{
-    public function handle(): void
-    {
-        throw new NonRetryableException('This is a non-retryable error');
+
+@workflow.defn(name="orders.charge-order")
+class ChargeOrder:
+    def run(self, ctx, order_id):
+        try:
+            return (yield ctx.schedule_activity("orders.charge", [order_id]))
+        except ActivityFailed as failure:
+            if failure.exception_type == "payments.card_declined":
+                return "declined"
+            raise
+```
+
+Невдача activity — це `ActivityFailed` з `activity_type`, `exception_type`,
+`non_retryable`, `failure_category` і `causes`. `ActivityCancelled` і
+`WorkflowCancelled` походять від `BaseException`, тож широкий
+`except Exception` не поглинає скасування. Виклики клієнта викидають
+`WorkflowFailed` для невдалого запуску. Див.
+[Обробку помилок](./polyglot/python.md#error-handling) у посібнику з Python
+SDK.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{Error, Worker, json};
+
+pub fn configure(mut worker: Worker) -> Worker {
+    worker.register_workflow("orders.charge-order", |ctx, input| async move {
+        match ctx.activity("orders.charge", input).await {
+            Err(Error::ActivityFailed(failure))
+                if failure.exception_type.as_deref() == Some("payments.card_declined") =>
+            {
+                Ok(json!("declined"))
+            }
+            result => result,
+        }
+    });
+    worker
+}
+```
+
+Невдача activity — це `Error::ActivityFailed` з `ActivityFailure`, який
+містить `exception_type`, `non_retryable`, `timeout_kind`,
+`failure_category` і `causes()`. Результати закриття workflow — це
+`Error::WorkflowFailed`, `Error::WorkflowCancelled`,
+`Error::WorkflowTerminated` і `Error::WorkflowTimedOut`. Див.
+[Причини невдач activity](./polyglot/rust.md#activity-failure-causes) у
+посібнику з Rust SDK.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="charge-order.ts"
+import { ActivityFailure, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const charge = defineActivity<[orderId: string], string>('orders.charge', { startToCloseTimeout: 30 });
+
+export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, orderId: string) => {
+  try {
+    return await ctx.activity(charge, orderId);
+  } catch (error) {
+    if (error instanceof ActivityFailure && error.failureType === 'payments.card_declined') {
+      return 'declined';
     }
-}
+    throw error;
+  }
+});
 ```
 
-Для воркерів Go, PHP, Python, Rust або TypeScript у сервісному режимі див. [Класифікуйте помилку в різних SDK](./polyglot/activity-options.md#portable-activity-failures).
+Невдача activity — це `ActivityFailure` з `activityType`, `failureType`,
+`nonRetryable`, `details` і `timeoutKind`. Невдача дочірнього workflow — це
+`ChildWorkflowFailure`, а скасована область викидає `CancelledError`. Див.
+[Помилки](./polyglot/typescript.md#errors) у посібнику з TypeScript SDK.
 
-## Процес відновлення {#recovery-process}
+</TabItem>
+</Tabs>
 
-Спочатку перевірте стійкий статус вибраного запуску й політику повторних спроб activity. За типової єдиної спроби необроблена помилка activity вже зробила запуск термінальним. Розгортання виправлення чи виклик `repair()` не відкриває цей невдалий запуск знову.
-
-Виправлення коду під час очікування початкового запуску можливе, лише поки activity має допустиму повторну спробу. До планування activity задайте `$tries` більше за `1` або `0` для необмеженої кількості спроб і налаштуйте `backoff()`. За потреби задайте `ActivityOptions::$scheduleToCloseTimeout`, щоб обмежити загальну тривалість activity з усіма повторними спробами. Кінцеві терміни workflow залишаються чинними. Політика фіксується під час планування activity, тому подальше розгортання не розширює бюджет спроб чи часу наявної activity.
-
-Для запуску, який досі очікує activity з можливістю повторної спроби:
-
-1. Перевірте журнали невдалої activity та знайдіть помилки чи винятки.
-2. Визначте джерело помилки й виправте код.
-3. Розгорніть виправлення там, де працюють worker черги.
-4. Перезапустіть або поступово замініть відповідні worker, щоб вони отримали новий код і безпечно забрали роботу.
-5. Нехай справний worker виконає наступну допустиму спробу. Відновлення чи повторна доставка можуть відновити втрачений транспорт завдань, але не дають додаткової бізнес-спроби після закриття activity або запуску.
-6. Перевірте стійкий результат у Waterline, експорті історії чи Server API. Один рядок журналу worker не визначає стійкий результат.
-7. Якщо activity продовжує помилятися, перевірте залишок бюджету спроб і часу перед повторенням процесу.
-
-Запуск із допустимою повторною спробою activity залишається в очікуванні й може продовжитися після успішного виконання виправленого коду, якщо початкові бюджети не спливли. Це не гарантує виправлення кожного workflow на місці: необроблена остаточна помилка activity, помилка коду workflow, структурне обмеження чи тайм-аут workflow можуть зробити запуск термінальним.
-
-Для термінального невдалого запуску збережіть історію та звірте зовнішні побічні ефекти перед рішенням, чи має застосунок почати новий workflow. Використовуйте ідемпотентність застосунку для повторних бізнес-операцій. Якщо запуск завершила неперехоплена помилка activity, помилка в коді workflow чи структурний ліміт, після розгортання виправлення перевірте, чи можна виконати для нього [redrive](#redrive). Redrive продовжує роботу в новому запуску, який повторно використовує завершені кроки. Для помилки в коді workflow потрібні виправлений код і Workflow 2.19.0 або новіша версія. Дивіться [Redrive з виправленим кодом workflow](#redrive-corrected-definition). Автоматичних повторних запусків усього workflow чи відкриття термінального запуску немає. Дивіться [Повторні спроби рівня workflow](#workflow-level-retry).
-
-## Redrive невдалого запуску {#redrive}
-
-Redrive продовжує невдалий запуск у новому запуску того самого екземпляра workflow. Новий запуск повторно використовує записані результати кроків, що завершилися до помилки, і знову виконує решту workflow. Використовуйте redrive після виправлення причини помилки, щоб уже виконана робота, наприклад платіж чи лист, не повторювалася.
-
-Невдалий запуск лишається закритим і незмінним. Новий запуск, наступник, отримує наступний номер запуску й стає поточним запуском екземпляра. Його `continued_from_run_id` вказує на невдалий запуск. Його подія `WorkflowStarted` записує `recovery_kind: redrive` і `resume_step_sequence`, тобто крок, з якого продовжується виконання.
-
-Цей розділ описує redrive у Workflow 2.20.1 і новіших версіях. Попередні релізи Workflow і redrive у нативному Server приймають менше запусків. Дивіться [Попередні релізи та нативний Server](#redrive-earlier-releases).
-
-Наступник відтворює код workflow з початку:
-
-- Кожен виклик activity, що завершився в невдалому запуску, повертає свій записаний результат. Activity не виконується повторно.
-- Побічний ефект чи маркер версії перед невдалим кроком повторно використовується в порядку кроків. Побічний ефект не виконується знову, а перевірка версії повертає записану версію.
-- `timer()`, що спрацював перед невдалим кроком, записується в наступнику як такий, що вже спрацював. Наступник не чекає на нього знову.
-- Memo чи атрибут пошуку, які код workflow задав через upsert перед невдалим кроком, повторно використовуються в порядку кроків, і наступник зберігає ті самі значення.
-- Очікування signal (`await('name')`), яке отримало й застосувало свій signal, повторно використовується зі значенням цього signal. Signal не доставляється повторно.
-- Update, який було прийнято, застосовано й завершено до невдалого кроку, записується знову на тій самій позиції. Replay запускає handler update з записаними аргументами, тож стан workflow збігається. Update не доставляється вдруге. Відхилений update і update, який помилка закрила до виконання, пропускаються.
-- У Workflow 2.26 і новіших виклик дочірнього workflow, що завершився перед невдалим кроком, повертає свій записаний результат. Дочірній workflow не запускається знову. Наступник записує події виклику `ChildWorkflowScheduled`, `ChildRunStarted` і `ChildRunCompleted` та зберігає початковий екземпляр дочірнього workflow, дочірній запуск, id зв’язку та id виклику, але не отримує власного дочірнього зв’язку.
-- `outbox()->sendReference()` та `inbox()->receive()` у повторно використаному коді workflow повертають повідомлення, яке невдалий запуск надіслав або спожив. Вони не надсилають і не споживають його вдруге. Receive у replay, початковий виклик якого нічого не знайшов, читає stream знову.
-- У Workflow 2.20.2 і новіших вхідні повідомлення stream, які ще чекають на обробку в невдалому запуску, переходять до наступника. Workflow 2.20.1 і раніші версії залишали їх у невдалому запуску, тож наступник ніколи їх не отримував ([workflow#1013](https://github.com/durable-workflow/workflow/issues/1013)).
-- Якщо запуск завершила помилка activity, невдалий виклик activity планується як нове виконання activity з політикою повторних спроб із коду workflow. Його спроби починаються заново.
-- Якщо запуск завершився помилкою в коді workflow чи на структурному ліміті, наступник продовжує з кроку, до якого код workflow так і не дійшов.
-- Усе після невдалого кроку виконується так само, як у новому запуску.
-- Memo та атрибути пошуку, задані під час старту запуску, переходять до наступника, як і під час continue-as-new.
-- Наступник зберігає дедлайн виконання невдалого запуску. Його тайм-аут запуску починається заново в момент redrive.
-- Кожен повторно використаний крок містить `reused_from_run_id` і `reused_recorded_at`. Для повторно використаної події update чи signal ці два поля завжди йдуть парою.
-- Наступника, який повторно використав кроки, можна знову запустити через redrive. Повторно використаний payload signal чи update зберігає в `workflow_run_id` запуск, який першим його записав, `reused_from_run_id` вказує на запуск, з якого зроблено redrive, а кожен повторно використаний крок зберігає час свого першого виконання, тож ланцюжок redrive використовує кожен крок лише раз.
-- В embedded mode `Workflow::now()` у наступнику починається з часу старту невдалого запуску. Відтворення використовує `reused_recorded_at`, тому `Workflow::now()` після повторно використаного кроку збігається з часом у невдалому запуску. Після повторно використаного виклику дочірнього workflow це час, коли дочірній workflow уперше завершився. Крок, повторно використаний другим redrive, зберігає час свого першого виконання.
-
-### Запит на redrive {#request-a-redrive}
-
-В embedded mode отримайте контракт `Workflow\V2\Contracts\WorkflowControlPlane` з контейнера Laravel і викличте `redrive()` з id екземпляра workflow та id невдалого запуску:
-
-```php
-use Workflow\V2\Contracts\WorkflowControlPlane;
-
-$result = app(WorkflowControlPlane::class)->redrive($instanceId, $failedRunId, [
-    'request_id' => 'incident-42',
-]);
-
-if ($result['accepted']) {
-    $successorRunId = $result['workflow_run_id'];
-} else {
-    $reason = $result['reason'];
-}
-```
-
-У сервісному режимі надішліть `POST /api/workflows/{workflowId}/runs/{runId}/redrive` з необов’язковим `request_id` у тілі запиту. Клієнти обгортають той самий маршрут:
-
-| Інтерфейс | Виклик |
-| --- | --- |
-| CLI | `dw workflow:redrive <workflow-id> <run-id> --request-id <id>` |
-| PHP SDK | `Client::redriveWorkflow($workflowId, $failedRunId, $requestId)` |
-| Python SDK | `await client.redrive_workflow(workflow_id, failed_run_id, request_id=...)` або `await handle.redrive()` |
-| Rust SDK | `client.redrive_workflow_run(workflow_id, failed_run_id, request_id)` або `handle.redrive(request_id)` |
-
-Прийнятий redrive повертає id запуску наступника та `resume_step_sequence`. Відхилений redrive повертає `reason` і нічого не змінює. Redrive запуску, для якого redrive уже виконано, повертає наявного наступника замість створення ще одного. Передавайте `request_id`, щоб повторний запит був безпечним. `request_id`, уже використаний для іншого redrive того самого екземпляра, відхиляється з `request_id_already_used`.
-
-Сервісні worker повідомляють відбиток визначення workflow. Redrive порівнює його з відбитком, записаним під час старту запуску. У Rust SDK викличте `Worker::set_workflow_definition_sources()` для кожного workflow, для якого потрібен redrive. Workflow, зареєстрований без ідентичності вихідного коду, працює й далі, але redrive його відхиляє.
-
-### Redrive з виправленим кодом workflow {#redrive-corrected-definition}
-
-Коли запуск завершився помилкою, бо код workflow викинув виняток, той самий код знову викине його на тому самому кроці. Тому redrive відхиляє такий запуск з `workflow_code_failure_requires_corrected_definition`. Розгорніть виправлення, а потім запросіть redrive з `allow_definition_change`:
-
-```php
-$result = app(WorkflowControlPlane::class)->redrive($instanceId, $failedRunId, [
-    'request_id' => 'incident-42',
-    'allow_definition_change' => true,
-]);
-```
-
-Перш ніж щось записати, redrive відтворює завершені кроки з новим кодом у пам’яті. Новий код має пройти ті самі кроки в тому самому порядку й дійти до кроку, на якому впав старий код. Якщо це неможливо, redrive відхиляє запуск з `definition_incompatible_with_prefix`, а `definition_mismatch` називає перший відмінний крок (`sequence`) і `kind`, наприклад `step_shape` чи `version_range`. Якщо завершена історія більша за бюджет історії, redrive відхиляє запуск з `definition_check_over_budget`.
-
-Прийнята зміна виконує виправлений код і записує відбиток заміненого визначення як `definition_changed_from` у події `WorkflowStarted` наступника. Пізніший redrive на тому самому визначенні нічого такого не записує.
-
-`allow_definition_change` застосовується до запусків в embedded mode. Для запуску, який стартував сервісний worker, redrive відхиляє зміну визначення з `definition_change_requires_replay_check`. Без `allow_definition_change` змінене визначення відхиляється з `workflow_definition_unavailable_or_changed`.
-
-### Коли для невдалого запуску можливий redrive {#redrive-eligibility}
-
-Redrive приймає невдалий запуск, коли виконуються всі ці умови:
-
-- Запуск є поточним запуском екземпляра.
-- Запуск завершився помилкою, бо помилка activity дійшла до коду workflow і не була перехоплена, або бо код workflow викинув виняток чи його зупинив структурний ліміт. Запуск, що впав на тайм-ауті workflow, відхиляється.
-- Кожен крок перед невдалим кроком є завершеною activity, побічним ефектом, маркером версії, `timer()`, що спрацював, upsert для memo чи атрибута пошуку, очікуванням signal, яке отримало й застосувало свій signal, update, який було прийнято, застосовано й завершено з тими самими аргументами, або, у Workflow 2.26 і новіших, завершеним викликом дочірнього workflow. Відхилений update і update, який помилка закрила до виконання, допускаються й пропускаються. Payload activity, побічних ефектів, signal, update і результатів дочірніх workflow мають зберігатися inline. Payload у зовнішньому сховищі payload відхиляється.
-- Визначення workflow збігається з відбитком, записаним під час старту запуску, або ви передали `allow_definition_change` і виправлений код відтворює завершені кроки. Помилка в коді workflow на тому самому визначенні відхиляється.
-- Дедлайн виконання ще не минув.
-- Запуск не має батьківського workflow і локальних activity, а його вхідні дані збережено inline. До Workflow 2.26 він також не має дочірніх workflow. Для запуску, який сам є дочірнім, redrive ніколи не виконується, бо його батьківський workflow уже записав результат дочірнього.
-- Кожен виклик дочірнього workflow перед невдалим кроком завершився сам по собі, поза паралельною групою чи областю скасування, без повторної спроби чи continue-as-new.
-- Якщо запуск стартував сервісний worker, кроки перед помилкою можуть бути лише activity, побічними ефектами, маркерами версій і таймерами, що спрацювали. Upsert для memo й атрибутів пошуку, очікування signal, застосовані update і завершені виклики дочірніх workflow відхиляються для сервісних запусків.
-
-Відмова називає перше правило, яке не виконано:
-
-| Причина | Значення |
-| --- | --- |
-| `run_not_failed` | Запуск не перебуває у стані `failed`. |
-| `source_run_not_current` | Існує новіший запуск екземпляра. |
-| `unrecorded_failure_boundary` | Для помилки запуску немає записаного кроку. Так буває, наприклад, з помилкою в коді workflow, записаною релізом до 2.19.0. |
-| `workflow_code_failure_requires_corrected_definition` | Код workflow викинув виняток, а визначення не змінилося, тож той самий код викине його знову. |
-| `unsupported_history` | Історія до помилки містить крок, який redrive не може повторно використати, наприклад скасований таймер. До Workflow 2.26 — будь-який дочірній workflow. |
-| `unsupported_open_child` | Виклик дочірнього workflow перед помилкою так і не закрився. Workflow 2.26 і новіші. |
-| `unsupported_child_outcome` | Дочірній workflow перед помилкою завершився помилкою, був скасований або примусово завершений. Workflow 2.26 і новіші. |
-| `unsupported_child_workflow` | Виклик дочірнього workflow перебуває в паралельній групі чи області скасування, повторювався або продовжувався як новий запуск, або його події не вказують на один дочірній виклик. Workflow 2.26 і новіші. |
-| `external_child_result_not_supported` | Результат завершеного дочірнього workflow збережено в зовнішньому сховищі payload. Workflow 2.26 і новіші. |
-| `unavailable_child_result` | Результат завершеного дочірнього workflow не декодується. Workflow 2.26 і новіші. |
-| `unsupported_local_activity` | Історія містить локальну activity. |
-| `unsupported_timer` | Історія містить тайм-аут умови чи signal, таймер очищення після скасування або таймер в межах області скасування чи паралельної групи. |
-| `incomplete_timer_step` | Кроку таймера бракує події планування чи події спрацювання. |
-| `unsupported_signal_wait` | Очікування signal має тайм-аут або перебуває в межах області скасування чи паралельної групи. |
-| `unsupported_pending_signal` | Запуск отримав signal, який так і не застосував. |
-| `incomplete_signal_step` | Очікуванню signal бракує запису про отримання чи застосування, або застосування не має записаного значення. |
-| `mismatched_signal_receipt` | Запис про отримання signal вказує на інший запуск, екземпляр, команду чи очікування, один запис про отримання застосовано до двох очікувань, або повторно використана подія signal має лише одне з `reused_from_run_id` і `reused_recorded_at` чи вказує на інше джерело. |
-| `unsupported_pending_update` | Запуск прийняв update, який так і не застосував і не закрив. |
-| `mismatched_update_history` | Події update не мають жодної з допустимих форм, вказують на інший запуск, update, команду чи handler, змінюють аргументи між прийняттям і застосуванням або мають неповну пару `reused_from_run_id` і `reused_recorded_at`. |
-| `incomplete_update_step` | Завершення застосованого update записує помилку або не має результату. |
-| `invalid_step_sequence` | Повторно використаний крок не має коректного номера кроку. |
-| `duplicate_step_sequence` | Два повторно використані кроки мають однаковий номер кроку. |
-| `external_activity_result_not_supported` | Результат завершеної activity зберігається у зовнішньому сховищі payload. |
-| `external_side_effect_result_not_supported` | Результат побічного ефекту зберігається у зовнішньому сховищі payload. |
-| `external_signal_payload_not_supported` | Аргументи signal чи застосоване значення зберігаються у зовнішньому сховищі payload. Враховується будь-який ключ `external_storage`, навіть null. |
-| `external_update_payload_not_supported` | Аргументи чи результат update зберігаються у зовнішньому сховищі payload. |
-| `unavailable_update_payload` | Inline-аргументи чи результат update не вдається декодувати. |
-| `missing_activity_result`, `unavailable_activity_result` | Результат завершеної activity відсутній або не декодується. |
-| `unsupported_visibility_metadata` | Код workflow записав memo чи атрибут пошуку на кроці, який наступник не використав би повторно. |
-| `unsupported_source_metadata` | Запуск стартував як дочірній для іншого workflow. |
-| `unsupported_source_link_or_payload` | Запуск пов’язаний як дочірній з іншим workflow, або його вхідні дані лежать у зовнішньому сховищі payload. |
-| `execution_deadline_elapsed` | Дедлайн виконання минув. |
-| `workflow_definition_unavailable_or_changed` | Відбиток визначення відсутній або відрізняється від записаного під час старту, а `allow_definition_change` не передано. |
-| `definition_incompatible_with_prefix` | Виправлений код не може відтворити завершені кроки. `definition_mismatch` називає перший відмінний крок. |
-| `definition_check_over_budget` | Завершена історія більша за бюджет історії, який дозволяє перевірка відтворення. |
-| `definition_change_requires_replay_check` | Запуск стартував сервісний worker, тому redrive не може перевірити змінене визначення. |
-| `service_redrive_history_not_qualified` | Запуск стартував сервісний worker, і кроки перед помилкою містять upsert для memo, upsert для атрибута пошуку, очікування signal, застосований update або завершений виклик дочірнього workflow. Redrive відхиляє такі кроки для сервісних запусків, доки не зможе перевірити для кожного runtime SDK, чи вміє той відтворювати їх у replay. |
-| `request_id_already_used` | `request_id` уже використано для іншого redrive екземпляра. |
-| `already_redriven` | Повідомляють деталі запуску та `describe()` для запуску, який уже запущено через redrive. Запит redrive для нього повертає наявного наступника. |
-| `invalid_request_id` | `request_id` довший за 191 символ. |
-| `run_not_found`, `instance_not_found` | Запуску чи екземпляра немає в цьому namespace. |
-
-Решта причин повідомляє про історію, що не має очікуваної форми: `invalid_history`, `events_after_failure`, `duplicate_start`, `missing_start`, `unexpected_start`, `missing_terminal_history`, `invalid_activity_sequence`, `activity_sequence_gap`, `missing_activity_type`, `activity_type_mismatch`, `duplicate_activity_completion`, `incomplete_activity_prefix` і `invalid_failed_step`. Експортуйте історію запуску й перегляньте її, перш ніж вирішувати, як відновлюватися.
-
-Коли redrive відхиляє запуск, збережіть його історію, звірте зовнішні побічні ефекти й вирішіть, чи має застосунок почати новий workflow.
-
-### Як перевірити, чи можливий redrive для запуску {#redrive-check}
-
-У Workflow 2.18.0 і новіших версіях деталі запуску повідомляють `can_redrive` і `redrive_blocked_reason`. Ці поля читає подання вибраного запуску у Waterline. `WorkflowControlPlane::describe()` повідомляє ті самі поля в `actions`. Вони походять з тієї самої перевірки, яку застосовує `redrive()`, тож ще до запиту видно, чи можливий redrive для запуску і чому ні.
-
-Запуск, що не завершився помилкою, повідомляє `run_not_failed`. Запуск, для якого redrive уже виконано, повідомляє `already_redriven`. Для запуску в сервісному режимі звіт лише перевіряє, що відбиток було записано. `redrive()` і далі порівнює його з відбитком worker. Звіт не виконує перевірку відтворення виправленого коду, тож для зміненого визначення він показує `workflow_definition_unavailable_or_changed`, доки ви не запросите redrive з `allow_definition_change`.
-
-У Workflow 2.19.0 і новіших версіях наступник, що виконує виправлений код, повідомляє замінений відбиток як `workflow_definition_changed_from` у деталях запуску та як `run.definition_changed_from` у `describe()`.
-
-У Workflow 2.20.0 і новіших деталі запуску та `describe()` показують зв’язок redrive як типізоване походження. `parents` наступника та `continuedWorkflows` невдалого запуску містять його з `link_type: redrive` і `history_authority: typed_history`, беручи крок і час із `WorkflowStarted` наступника. Зв’язок, який історія не підтверджує, показується один раз із `history_authority: mutable_open_fallback` і `diagnostic_only: true`.
-
-### Попередні релізи та нативний Server {#redrive-earlier-releases}
-
-Релізи Workflow до 2.26.0 відхиляють будь-який дочірній workflow в історії з `unsupported_history`. Вони ігнорують `reused_recorded_at` на подіях дочірніх workflow, тож наступник із 2.26.0, який повторно використав виклик дочірнього workflow, може відтворюватися в них з іншим часом workflow та іншими дедлайнами після цього виклику. Вони також відхиляють повторний redrive такого наступника. Щойно такий наступник існує, перед відкатом залиште workers на 2.26.0 чи новіших або переконайтеся, що жодна така історія не може відтворюватися.
-
-Workflow 2.20.0 не відхиляє нічого з того, що приймає 2.20.1. У 2.20.0 `outbox()->sendReference()` у повторно використаному коді workflow надсилає повторно, а `inbox()->receive()` у replay може повернути інші повідомлення чи жодного або спожити новіше повідомлення ([workflow#1010](https://github.com/durable-workflow/workflow/issues/1010)).
-
-Workflow 2.19.0 відхиляє застосований update (`unsupported_history`). Він також відхиляє redrive наступника, який повторно використав update (`unsupported_history`) чи очікування signal (`mismatched_signal_receipt`). Деталі запуску та `describe()` показують зв’язки redrive як діагностичний запасний варіант.
-
-Workflow 2.18.0 повторно використовує завершені activity, побічні ефекти, маркери версій і таймери, що спрацювали. Він відхиляє memo чи атрибут пошуку, які код workflow задав через upsert (`unsupported_history`), очікування signal (`unsupported_history`), запуск, що впав у коді workflow (`unrecorded_failure_boundary`), і змінене визначення (`workflow_definition_unavailable_or_changed`).
-
-Релізи Workflow до 2.18.0 приймають вужче коло запусків. Кожен крок перед невдалою activity має бути завершеною activity. Побічний ефект, маркер версії чи таймер у цій історії відхиляється з `unsupported_history`, а будь-яке memo чи атрибут пошуку відхиляється з `unsupported_visibility_metadata`. Деталі запуску та `describe()` не повідомляють `can_redrive` і `redrive_blocked_reason`.
-
-Релізи до 2.19.0 ігнорують `reused_recorded_at` на повторно використаних кроках signal, memo й атрибутів пошуку. Після того як наступник із Workflow 2.19.0 чи новішого повторно використав ці кроки, залиште worker 2.19.0 чи новіші або переконайтеся перед відкатом, що жодна така історія не може відтворюватися в replay. У вбудованому режимі Workflow 2.19.0 відтворює, імпортує й продовжує наступника з 2.20.0, який повторно використав update чи ланцюжкове очікування signal, так само як 2.20.0 ([звіт кваліфікації](https://github.com/durable-workflow/workflow/issues/864#issuecomment-6617902412)).
-
-Починаючи з 3.7.0 native Server redrive переносить задані при старті memo й атрибути пошуку до наступника, а `describe()` повертає `can_redrive` та `redrive_blocked_reason` у `actions`. З 3.8.0 він також повторно використовує side effects і маркери версій перед помилковим кроком, записуючи початковий payload, `reused_from_run_id` та `reused_recorded_at`. Native 3.8.0–3.10.x зберігає наявні рядки повторно використаних часових позначок, але записує нові fallback-годинники цілими секундами, тому ці записи не доводять дробову рівність годинника replay. Ці релізи відмовляють у memo/search-attribute upsert з workflow-коду (`service_redrive_history_not_qualified`), зовнішніх результатах side effect (`external_side_effect_result_not_supported`) і спрацьованих timer (`unsupported_history`). Native 3.11.0 приймає завершений простий timer перед помилковою activity і записує fallback-годинники з повною мілісекундною точністю, яку зберігає Server ([native redrive спрацьованих timer](./polyglot/server-api-reference.md#native-redrive-timers)). Супровід точності/посилань Core і решта native-паритету залишаються в [server#980](https://github.com/durable-workflow/server/issues/980).
-
-## Відмова входу та відновлення в сервісному режимі {#service-entry-recovery}
-
-**Підтримка в опублікованих випусках.** Server 2.9.9 та SDK PHP 2.5.4, Python 2.6.2 і Rust 3.5.6 запровадили захист входу й описану нижче поведінку маршрутизації та відновлення. Це мінімальні версії для цих можливостей. Установлюйте поточні стабільні випуски, щоб отримувати виправлення безпеки.
-
-Невідповідність входу є відмовою розгортання/replay до виконання коду workflow застосунку, а не повторною спробою activity чи термінальною бізнесовою помилкою. Worker повідомляє `failure_reason = workflow_entry_arguments_mismatch`, а Server зберігає невдалий task workflow з `replay_blocked = true`, не створюючи автоматично наступну спробу. Загальне поле `replay_blocked_reason` має значення `worker_reported_replay_failure`. Run залишається нетермінальним зі своїми записаними входом, історією та дедлайнами. Виняток у тілі workflow після успішного входу, навпаки, усе ще може завершити run помилкою.
-
-Відновлюйте роботу лише після перевірки фактичного durable-стану:
-
-1. Перевірте вибраний run через `GET /api/workflows/{workflowId}/runs/{runId}/debug`. Переконайтеся, що `latest_workflow_task_failure.reason` дорівнює `workflow_entry_arguments_mismatch`, а оригінальний run ще відкритий. Процедура не відкриває термінальний run повторно.
-2. Розгорніть код, який приймає записані позиційні аргументи або типізований вхід. Збережіть початкові workflow/run id, namespace, queue, сумісність build, історію та дедлайни. Не редагуйте збережений вхід і не підставляйте нові значення DTO за замовчуванням.
-3. Переконайтеся через [маршрутизацію визначень](./polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution), що доступний придатний worker. Repair не створює worker і не доводить сумісність replay.
-4. Використайте `POST /api/workflows/{workflowId}/runs/{runId}/repair` зі звичайними авторизованими обліковими даними оператора та namespace. Маршрут вибраного run відхиляє історичну ціль, замість непомітно відновлювати новіший run. PHP також надає `Client::repairWorkflow($workflowId, $runId)`; Python `repair_workflow(workflow_id)` адресує поточний екземпляр, а Rust не має відповідного допоміжного методу repair.
-5. Перевірте, що той самий оригінал продовжився із записаним входом і префіксом історії та зафіксував очікуваний результат один раз. Початковий дедлайн, що вже сплив, залишається чинним. Якщо заміна все ще несумісна, дослідіть нову відмову, а не повторюйте repair без кінця.
-
-Старіші Server можуть зберігати специфічну причину SDK, не класифікуючи її як replay-блокування, тому самого звіту про помилку недостатньо для гарантії відсутності автоматичних повторів. Використовуйте перевірену комбінацію runtime/SDK. Мовні межі описано у [Версіонуванні](./features/versioning.md#service-sdk-entry-safeguard), а авторизовані маршрути вибраного run — у [Командах workflow](./polyglot/server-api-reference.md#workflow-commands).
-
-## Забезпечення тайм-аутів workflow {#workflow-timeout-enforcement}
-
-За заданих `StartOptions::withExecutionTimeout()` або
-`StartOptions::withRunTimeout()` рушій записує кінцевий термін запуску workflow.
-Кінцевий термін виконання охоплює весь логічний workflow, включно із запусками
-continue-as-new, а кінцевий термін окремого запуску скидається для кожного нового запуску.
-
-Якщо кінцевий термін минув на момент початку завдання workflow, запуск одразу закривається:
-
-- Усі відкриті виконання activity, timer і незавершені завдання
-  скасовуються з типізованими подіями історії (`ActivityCancelled`, `TimerCancelled`).
-- Записується рядок `WorkflowFailure` з `failure_category = timeout`
-  і `propagation_kind = timeout`.
-- Записується подія історії `WorkflowTimedOut` з `timeout_kind`, заданим
-  як `execution_timeout` або `run_timeout`.
-- Статус запуску стає `failed` з `closed_reason = timed_out`.
-- Батьківські workflow, що очікують дочірній із тайм-аутом, отримують
-  повідомлення.
-
-Фоновий наглядач завдань також шукає нетермінальні запуски зі спливлими
-кінцевими термінами без відкритого завдання workflow, наприклад запуск, що очікує
-activity або timer на момент спливання терміну. Знайшовши такий запуск,
-він створює завдання workflow, щоб виконавець виявив і забезпечив
-тайм-аут під час наступного проходу.
-
-Waterline показує `failure_category` в окремому стовпці **Category**
-таблиці винятків і деталях помилок часової шкали. Експорт історії містить
-`failure_category` у масиві `failures[*]`. Фінальна v2 записує класифікацію
-під час помилки. Імпортовані рядки v1, які неможливо класифікувати,
-залишаються видимими як некласифікована діагностика.
+Activity повідомляє, що невдача не підлягає повторним спробам, викидаючи
+невдачу застосунку свого SDK з увімкненою ознакою non-retryable, або workflow
+може вказати тип невдачі в `non_retryable_error_types` activity. Див.
+[Класифікацію невдач у різних SDK](./polyglot/activity-options.md#portable-activity-failures),
+щоб дізнатися про бік activity в кожному SDK.
 
 ## Повторні спроби activity {#activity-retries}
 
-Для спільного бюджету спроб різних workflow і черг поєднуйте авторські retry-ліміти з [Server admission і breaker застосунку](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets). Перші спроби та повтори враховуються; local/embedded виконання має інші межі.
+Server зберігає політику повторних спроб кожної activity, зафіксовану на
+момент її планування: `max_attempts`, затримки `backoff_seconds` між
+спробами та `non_retryable_error_types` разом із тайм-аутами activity.
+Пізніше розгортання не змінює політики activity, яку вже заплановано.
+Durable затримки повторних спроб мають роздільність в одну секунду, а
+повторна спроба стає придатною після своєї затримки, тож затримка черги й
+навантаження на worker-и можуть почати її пізніше. Типові значення й назви
+параметрів кожного SDK описано в
+[Параметрах activity](./polyglot/activity-options.md).
 
-`Workflow\V2\Activity` має типове `$tries = 1`, тому помилка activity
-одразу повертається workflow, якщо activity явно не вмикає повторні спроби.
+Для спільного бюджету спроб між workflow і чергами поєднуйте обмеження
+повторних спроб із
+[допуском Server і запобіжником застосунку](./polyglot/task-queue-admission.md#retry-load-and-downstream-budgets).
 
-```php
-use RuntimeException;
-use Workflow\V2\Activity;
+### Ідентичність виконання activity та ідемпотентність {#activity-execution-identity}
 
-class ChargeCard extends Activity
-{
-    public int $tries = 3;
+Повторна спроба — не єдина причина, з якої та сама логічна activity може
+виконатися більше одного разу. Закінчення оренди, втрата worker, запізнілі
+звіти про завершення та повторна доставка можуть кожне спричинити ще одну
+спробу або запізнілий звіт від спроби, яку Server уже замінив.
 
-    public function backoff(): array
-    {
-        return [5, 30];
-    }
+- `activity_execution_id` ідентифікує логічну activity через повторні спроби
+  й повторну доставку. Використовуйте його як типовий ключ ідемпотентності
+  для зовнішніх ефектів.
+- `activity_attempt_id` ідентифікує одну спробу. Використовуйте його лише
+  тоді, коли подальша система мусить розрізняти спроби.
+- Server відхиляє завершення або невдачу від заміненої спроби. Таке
+  відхилення не означає, що зовнішній ефект спроби не відбувся.
 
-    public function handle(): string
-    {
-        throw new RuntimeException('temporary gateway failure');
-    }
+Розслідуючи запізніле завершення, довіряйте історії Server щодо того, яка
+спроба перемогла, і перевіряйте зовнішню систему за ключем ідемпотентності,
+перш ніж щось повторювати вручну.
+
+## Тайм-аути workflow {#workflow-timeout-enforcement}
+
+Запуск, стартований із тайм-аутом виконання або тайм-аутом запуску,
+записує дедлайн. Дедлайн виконання охоплює весь workflow, зокрема через
+continue-as-new; дедлайн запуску починається знову з кожним запуском. Коли
+дедлайн минає, Server закриває запуск в одній транзакції: скасовує відкриті
+activity і timer-и з `ActivityCancelled` і `TimerCancelled`, записує невдачу
+через тайм-аут і подію `WorkflowTimedOut`, переводить запуск у `failed` з
+`closed_reason: timed_out` і сповіщає батьківський workflow, що чекає. Запуск,
+який на момент дедлайну чекає на activity або timer, закриває прохід
+обслуговування Server. Див. [Тайм-аути](./features/timeouts.md).
+
+## Процес відновлення {#recovery-process}
+
+Спершу перевірте durable статус запуску й політику повторних спроб activity,
+що зазнає невдачі. Невдача activity, яка вичерпала свої спроби, вже дійшла до
+коду workflow, і якщо код workflow її не обробив, запуск закрито.
+Розгортання виправлення не відкриває його знову.
+
+Виправити код, поки запуск чекає, можна лише доти, доки activity ще має
+спробу й час. Для запуску, що досі чекає на activity, яка підлягає повторним
+спробам:
+
+1. Знайдіть activity, що зазнає невдачі, і її помилку в історії запуску та
+   журналах worker.
+2. Усуньте причину й розгорніть виправлені worker-и.
+3. Дайте наступній придатній повторній спробі виконатися на виправленому
+   worker. Repair відновлює втрачене транспортування task; він не додає
+   спроб.
+4. Перевіряйте durable результат у Waterline, експорті історії або API
+   Server, а не за рядком журналу одного worker.
+
+Для закритого невдалого запуску збережіть його історію та звірте його
+зовнішні ефекти, перш ніж вирішувати, що робити. Використовуйте
+[redrive](#redrive), коли запуск завершила неперехоплена невдача activity або
+структурне обмеження, а визначення workflow не змінилося; інакше почніть
+новий workflow.
+
+## Repair {#repair}
+
+Repair відновлює запуск, чиє транспортування task втрачено або чий workflow
+task заблоковано, не змінюючи його історії. Надішліть
+`POST /api/workflows/{workflowId}/repair` для поточного запуску або
+`POST /api/workflows/{workflowId}/runs/{runId}/repair` для вибраного запуску
+з необов'язковим `request_id`. Для відкритого запуску Server:
+
+- повторює workflow task, заблокований для replay, щоб виправлений worker міг
+  його забрати, і відповідає `repair_dispatched`;
+- знову надсилає task, коли запуску він потрібен, і відповідає
+  `repair_dispatched`;
+- в інших випадках записує `repair_not_needed`.
+
+Repair закритого запуску записується як відхилений з `run_not_active`, а
+маршрут вибраного запуску відхиляє запуск, який не є поточним, з
+`409 historical_run_command_rejected`.
+
+Прохід обслуговування Server також щохвилини виконує repair: знову надсилає
+прострочені task, повертає оренди, що закінчилися, створює відсутній
+workflow task, закриває запуски, чий дедлайн минув, і контролює дедлайни
+activity. `GET /api/system/repair` показує політику та поточних кандидатів,
+а `POST /api/system/repair/pass` одразу запускає прохід.
+
+| Інтерфейс | Виклик |
+| --- | --- |
+| CLI | `dw workflow:repair <workflow-id>` |
+| PHP SDK | `Client::repairWorkflow($workflowId, $runId)` |
+| Python SDK | `await client.repair_workflow(workflow_id)`, для поточного запуску |
+
+Go, Rust і TypeScript SDK не мають виклику repair; використовуйте CLI або
+HTTP-маршрут.
+
+## Відмова входу та відновлення в сервісному режимі {#service-entry-recovery}
+
+Коли worker не може декодувати записані вхідні дані запуску в параметри
+workflow, він повідомляє `workflow_entry_arguments_mismatch` ще до того, як
+виконається будь-який код workflow. Server зберігає невдалий workflow task як
+`replay_blocked` з `replay_blocked_reason: worker_reported_replay_failure` і
+не створює ще однієї спроби. Запуск залишається відкритим, а його вхідні
+дані, історія й дедлайни не змінюються. Помилка, яку викинув код workflow,
+що таки стартував, — це інше: вона може призвести до невдачі запуску.
+
+Щоб відновитися:
+
+1. Прочитайте запуск через `GET /api/workflows/{workflowId}/runs/{runId}/debug`.
+   Переконайтеся, що `latest_workflow_task_failure.reason` має значення
+   `workflow_entry_arguments_mismatch` і що запуск досі відкритий.
+2. Розгорніть код, який приймає записані аргументи. Збережіть ID workflow і
+   запуску, простір імен, чергу, сумісність збірки, історію та дедлайни.
+   Ніколи не редагуйте збережені вхідні дані.
+3. Переконайтеся, що придатний worker виконує виправлений код; див.
+   [маршрутизацію за визначенням](./polyglot/worker-compatibility-routing.md#definition-fingerprint-evolution).
+4. Виконайте [repair](#repair) вибраного запуску.
+5. Перевірте, що запуск продовжується зі своїми записаними вхідними даними
+   й записує свій результат один раз. Якщо новий код усе одно відхиляє вхідні
+   дані, прочитайте нову відмову, а не виконуйте repair знову.
+
+Перевірки входу кожного SDK описано у
+[Версіонуванні](./features/versioning.md#service-sdk-entry-safeguard).
+
+## Redrive невдалого запуску {#redrive}
+
+Redrive продовжує невдалий запуск у новому запуску того самого екземпляра
+workflow. Новий запуск повторно використовує записані результати кроків, які
+завершилися до невдачі, і знову виконує решту workflow. Використовуйте його
+після того, як усунете причину, щоб завершена робота, наприклад платіж або
+електронний лист, не повторювалася.
+
+Невдалий запуск залишається закритим і незмінним. Новий запуск, який
+називають наступником, отримує наступний номер запуску й стає поточним
+запуском екземпляра. Його `continued_from_run_id` вказує невдалий запуск, а
+його подія `WorkflowStarted` записує `recovery_kind: redrive` і
+`resume_step_sequence` — крок, з якого продовжується виконання.
+
+Наступник виконує replay коду workflow від початку:
+
+- Activity, яка завершилася в невдалому запуску, зокрема та, що завершилася
+  після повторних спроб, повертає свій записаний результат без повторного
+  виконання.
+- Побічний ефект або маркер версії перед невдалим кроком повертає своє
+  записане значення.
+- Простий timer, що спрацював перед невдалим кроком, записується як такий,
+  що спрацював, і на нього більше не чекають.
+- Якщо запуск завершила невдача activity, цю activity знову планують як нове
+  виконання activity зі свіжими спробами за політикою повторних спроб
+  workflow.
+- Якщо запуск завершило структурне обмеження, наступник продовжує з кроку, до
+  якого код workflow так і не дійшов.
+- Memo й search attributes, задані під час старту запуску, переносяться, як
+  і для continue-as-new.
+- Наступник зберігає дедлайн виконання невдалого запуску. Його тайм-аут
+  запуску починається знову.
+- Кожен повторно використаний крок містить `reused_from_run_id` і
+  `reused_recorded_at`, тож для наступника можна знову виконати redrive, а
+  кожен крок повторно використовується один раз.
+
+### Запит на redrive {#request-a-redrive}
+
+Надішліть `POST /api/workflows/{workflowId}/runs/{runId}/redrive` з
+необов'язковим `request_id` довжиною щонайбільше 191 символ. Прийнятий
+redrive повертає ID запуску наступника та `resume_step_sequence`. Відхилений
+redrive повертає `reason` і нічого не змінює. Redrive запуску, для якого
+redrive уже виконано, повертає наявного наступника. `request_id`, який
+використав попередній redrive того самого екземпляра, відхиляється з
+`request_id_already_used`. Форма для CLI —
+`dw workflow:redrive <workflow-id> <run-id> --request-id <id>`.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	"context"
+
+	"go.durable-workflow.com/sdk/client"
+)
+
+func redrive(ctx context.Context, sdk *client.Client, workflowID, failedRunID string) (string, error) {
+	failed, err := client.SelectRun[string](sdk, workflowID, failedRunID)
+	if err != nil {
+		return "", err
+	}
+	successor, _, err := failed.Redrive(ctx, client.RedriveOptions{RequestID: "incident-42"})
+	if err != nil {
+		return "", err
+	}
+	return successor.RunID, nil
 }
 ```
 
-У коді workflow обмежте загальний час activity, включно з очікуванням у черзі та паузами між спробами:
+Server порівнює визначення за ревізією, тож запуск мусить стартувати з
+workflow, зареєстрованого з `worker.WorkflowRegistrationOptions.Revision`, а
+worker-и в його черзі мають і далі реєструвати цю ревізію. Див.
+[Redrive](./polyglot/go.md#redrive) у посібнику з Go SDK.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Support\ActivityOptions;
-use function Workflow\V2\activity;
+<?php
 
-$result = activity(ChargeCard::class, new ActivityOptions(
-    scheduleToCloseTimeout: 120,
-));
-```
+use DurableWorkflow\Client;
 
-Разом ці налаштування дозволяють не більше трьох спроб із паузами 5 і 30 секунд у межах початкового 120-секундного строку schedule-to-close. Якщо строк workflow спливає раніше, він також залишається чинним. Дозволяйте повторні спроби лише для операцій, які можна безпечно повторити, і захищайте зовнішні ефекти засобами ідемпотентності.
-
-Коли activity з дозволеними повторними спробами викидає виняток до
-вичерпання `$tries`, рушій закриває поточний рядок `activity_attempts`
-як стан середовища виконання, повертає рядок `activity_executions` до `pending`,
-записує типізовану подію історії `ActivityRetryScheduled` для невдалої
-спроби та створює нове стійке завдання activity з `available_at` за
-політикою `backoff()`. Workflow продовжує очікувати те саме виконання
-activity й отримує виняток лише після помилки останньої дозволеної спроби.
-
-Завдання повторної спроби записує `retry_of_task_id`,
-`retry_after_attempt_id`, `retry_after_attempt` і `retry_backoff_seconds`
-у payload, щоб Waterline пояснював причину планування. Деталі обраного
-запуску спочатку відновлюють невдалу спробу в `activities[*].attempts`
-із типізованої історії activity, показують `ActivityRetryScheduled` на
-часовій шкалі та повідомляють кількість повторюваних activity через
-`operator_metrics.activities.retrying`,
-`operator_metrics.activities.failed_attempts` і
-`operator_metrics.backlog.retrying_activities`.
-
-`Workflow\Exceptions\NonRetryableExceptionContract` негайно обходить
-політику повторних спроб: виняток non-retryable одразу завершує activity
-помилкою й відновлює workflow із цим винятком.
-
-### Роздільність затримок повторних спроб {#retry-delay-resolution}
-
-Значення `backoff()` для activity задаються в цілих секундах. Стійкі інтервали
-повторних спроб мають роздільність в одну секунду. Не використовуйте дробове
-значення на кшталт `0.1`, щоб запросити повторну спробу через 100 мс. API SDK,
-які генерують інтервали з дробових значень, округлюють їх вгору до наступної цілої
-секунди. Довідники Python і Rust SDK описують допустимі типи параметрів та їх перетворення.
-
-Після затримки наступна спроба стає доступною для виконання, але затримка черги та
-навантаження worker можуть відкласти її ще більше. Для швидких тестів використовуйте
-[керований час або обмежені сценарії з нульовою затримкою](./testing.md#keeping-delay-tests-fast).
-
-### Ідентичність виконання activity та ідемпотентність {#activity-execution-identity-and-idempotency}
-
-Повторна спроба — не єдина причина повторного спостереження тієї самої
-логічної activity. Спливання оренди, втрата worker, затримка повідомлення
-завершення та повторна доставка можуть створити іншу спробу чи застаріле
-повідомлення завершення того самого стійкого виконання activity.
-
-- `activity_execution_id` визначає логічну activity між повторними
-  спробами й доставками. Використовуйте його як типовий ключ
-  ідемпотентності віддалених побічних ефектів.
-- `activity_attempt_id` визначає одну конкретну спробу логічної activity.
-  Використовуйте його лише коли зовнішній системі потрібно розрізняти спроби.
-- Пізнє повідомлення завершення чи помилки заміненої спроби є звичайною
-  поведінкою застарілої спроби та не доводить подвійної фіксації рушієм.
-
-Під час розслідування пізнього завершення після спливання оренди:
-
-- визначайте переможну стійку спробу за Waterline, експортом історії
-  або Server API;
-- не вважайте відхилене пізнє завершення доказом відсутності віддаленого
-  побічного ефекту;
-- перевіряйте зовнішню систему за ключем ідемпотентності перед
-  примусовою ручною повторною спробою чи відновленням.
-
-Найбезпечніший типовий підхід — зробити віддалений побічний ефект
-ідемпотентним за `activity_execution_id`, а потім визначати за стійким
-результатом, чи прийняв рушій повідомлення конкретної спроби.
-
-### Маркери помилок без повторних спроб {#non-retryable-failure-markers}
-
-Коли activity або workflow викидає виняток, що реалізує
-`Workflow\Exceptions\NonRetryableExceptionContract`, рушій записує
-`non_retryable = true` у рядок `WorkflowFailure` і payload типізованої
-події історії (`ActivityFailed`, `WorkflowFailed`, `UpdateCompleted`).
-Цей стійкий маркер повідомляє операторам, зовнішнім worker та інструментам,
-що помилка постійна й повторення тієї самої операції не допоможе.
-
-Позначка проходить через усі інтерфейси видимості:
-
-- **Рядки помилок**: логічний стовпець `workflow_failures.non_retryable`.
-- **Події історії**: поле `non_retryable` у типізованому payload події.
-- **Знімки помилок**: `non_retryable` у `FailureSnapshots::forRun()`.
-- **Деталі запуску**: `non_retryable` у масиві винятків.
-- **Записи часової шкали**: `non_retryable` у метаданих деталей помилки.
-- **Експорт історії**: `non_retryable` у масиві `failures[*]`.
-- **Waterline**: позначка «non-retryable» біля категорії помилки в таблиці
-  винятків і часовій шкалі.
-- **Міст зовнішніх worker**: payload команди `complete()` приймає
-  `non_retryable`, щоб зовнішні worker workflow повідомляли такі помилки
-  без потреби хост-процесу визначати клас викинутого об’єкта.
-
-Для помилок, які не реалізують контракт, `non_retryable` за замовчуванням
-дорівнює `false`. Фінальна v2 записує стійкий маркер в момент помилки.
-Тому оголосіть контракт до запису помилки, якщо операторам або SDK
-потрібно відрізняти постійні помилки від придатних до повторної спроби.
-
-```php
-use Workflow\Exceptions\NonRetryableExceptionContract;
-
-class PaymentDeclinedException extends \RuntimeException implements NonRetryableExceptionContract
+function redrive(Client $client, string $workflowId, string $failedRunId): string
 {
-    // This failure will be marked as non-retryable in the durable record.
+    $result = $client->redriveWorkflow($workflowId, $failedRunId, 'incident-42');
+
+    return $result['run_id'];
 }
 ```
+
+PHP worker-и автоматично повідомляють відбиток визначення для кожного
+workflow.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+async def redrive(client, workflow_id, failed_run_id):
+    result = await client.redrive_workflow(workflow_id, failed_run_id, request_id="incident-42")
+    return result.run_id
+```
+
+`handle.redrive(request_id=...)` виконує redrive запуску, який вибирає
+дескриптор. Python worker-и автоматично повідомляють відбиток визначення для
+кожного workflow.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{Client, Result};
+
+pub async fn redrive(client: &Client, workflow_id: &str, failed_run_id: &str) -> Result<String> {
+    let result = client
+        .redrive_workflow_run(workflow_id, failed_run_id, Some("incident-42"))
+        .await?;
+    Ok(result.run_id)
+}
+```
+
+`handle.redrive(request_id)` виконує redrive запуску, який вибирає
+дескриптор. Викликайте `Worker::set_workflow_definition_sources()` для
+кожного workflow, для якого хочете виконувати redrive; workflow,
+зареєстрований без ідентичності джерела, усе одно виконується, але Server
+відмовляється виконувати для нього redrive.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+TypeScript SDK не надає redrive. Його worker-и не повідомляють відбитка
+визначення workflow, тож Server відмовляється виконувати redrive запусків,
+які вони стартували, з `workflow_definition_unavailable_or_changed`. Див.
+[Чого SDK не надає](./polyglot/typescript.md#not-provided) у посібнику з
+TypeScript SDK.
+
+</TabItem>
+</Tabs>
+
+### Redrive з виправленим кодом workflow {#redrive-corrected-definition}
+
+Redrive виконує наступника на тому самому визначенні workflow, що й невдалий
+запуск. Коли код workflow викинув помилку, той самий код викинув би її знову
+на тому самому кроці, тож Server відхиляє redrive з
+`workflow_code_failure_requires_corrected_definition`. Коли worker-и в черзі
+запуску повідомляють інший відбиток визначення, ніж записаний під час старту,
+він відхиляє з `workflow_definition_unavailable_or_changed`. Server не має
+параметра для redrive на зміненому коді workflow.
+
+Виправте код activity, конфігурацію або подальші системи, а потім виконайте
+redrive. Для виправлення, яке мусить змінити код workflow, збережіть історію
+невдалого запуску, звірте його ефекти й почніть новий workflow на
+виправленому коді.
+
+### Коли для невдалого запуску можливий redrive {#redrive-eligibility}
+
+Server приймає redrive, коли виконуються всі ці умови:
+
+- запуск є поточним запуском екземпляра, а його статус — `failed`;
+- запуск завершила невдача activity, яку не перехопив код workflow, або
+  структурне обмеження. Невдача коду workflow або тайм-аут workflow
+  відхиляються;
+- кожен крок перед невдалим кроком є завершеною activity, побічним ефектом,
+  маркером версії або простим timer-ом, що спрацював, а їхні результати
+  зберігаються вбудовано;
+- запуск не має батьківського workflow і локальних activity, а його вхідні
+  дані зберігаються вбудовано;
+- дедлайн виконання не минув;
+- відбиток визначення workflow, записаний під час старту, збігається з тим,
+  який повідомляють worker-и в черзі запуску.
+
+Відмова вказує перше правило, яке не виконалося:
+
+| Причина | Значення |
+| --- | --- |
+| `run_not_failed` | Запуск не перебуває в стані `failed`. |
+| `source_run_not_current` | Існує новіший запуск екземпляра. |
+| `unrecorded_failure_boundary` | Невдача запуску не має записаного кроку. |
+| `workflow_code_failure_requires_corrected_definition` | Код workflow викинув помилку, тож той самий код викинув би її знову. |
+| `workflow_definition_unavailable_or_changed` | Відбиток визначення не записано, або worker-и тепер повідомляють інший. |
+| `service_redrive_history_not_qualified` | Кроки перед невдачею містять очікування signal, застосований update, завершений виклик дочірнього workflow або upsert memo чи search attribute. Worker-и SDK поки не виконують replay таких повторно використаних кроків. |
+| `unsupported_visibility_metadata` | Код workflow записав memo або search attribute на кроці, який наступник не використав би повторно. |
+| `unsupported_source_metadata`, `unsupported_source_link_or_payload` | Запуск є дочірнім для іншого workflow, або його вхідні дані зберігаються в зовнішньому сховищі payload. |
+| `unsupported_local_activity` | Історія містить локальну activity. |
+| `unsupported_history`, `unsupported_timer` | Історія до невдачі має крок, який redrive не може повторно використати, наприклад скасований timer або timer в області скасування чи паралельній групі. |
+| `invalid_activity_retry_history` | Спроби повторюваної activity не утворюють однієї узгодженої послідовності повторних спроб. |
+| `external_activity_result_not_supported`, `external_side_effect_result_not_supported` | Повторно використовуваний результат зберігається в зовнішньому сховищі payload. |
+| `missing_activity_result`, `unavailable_activity_result` | Результат завершеної activity відсутній або його неможливо декодувати. |
+| `execution_deadline_elapsed` | Дедлайн виконання минув. |
+| `redrive_turn_projection_not_qualified` | Server не може відтворити ходи workflow, для яких наступник виконує replay. |
+| `request_id_already_used` | `request_id` уже використано для іншого redrive цього екземпляра. |
+| `invalid_request_id` | `request_id` довший за 191 символ. |
+| `already_redriven` | Повідомляється в подробицях запуску для запуску, для якого redrive уже виконано. Запит на redrive для нього повертає наявного наступника. |
+| `run_not_found`, `instance_not_found` | Запуску або екземпляра не існує в просторі імен. |
+
+Інші причини повідомляють про історію без очікуваної форми, наприклад
+`invalid_history`, `events_after_failure`, `missing_start`,
+`activity_sequence_gap` і `invalid_failed_step`. Експортуйте історію запуску
+й перегляньте її, перш ніж вирішувати, як відновлюватися.
+
+### Як перевірити, чи можливий redrive для запуску {#redrive-check}
+
+Опис запуску показує `can_redrive` і `redrive_blocked_reason` в `actions`, а
+подробиці запуску у Waterline відображають їх. Вони походять із тієї самої
+перевірки, яку застосовує redrive, з тією різницею, що опис лише перевіряє,
+що відбиток записано; запит на redrive також порівнює його з поточним
+відбитком worker-ів.
+
+### Історія релізів {#redrive-earlier-releases}
+
+Native Server 3.7.0 переносить memo й search attributes часу старту до
+наступника та повідомляє `can_redrive`. 3.8.0 повторно використовує побічні
+ефекти й маркери версій, а 3.11.0 — прості timer-и, що спрацювали. Починаючи
+з 3.54.0, Server повторно використовує activity з повторними спробами, тож
+для запуску, невдала activity якого вичерпала свої повторні спроби, можна
+виконати redrive, і він приймає невдачі через структурні обмеження.
 
 ## Повторні спроби на рівні workflow {#workflow-level-retry}
 
-Durable Workflow v2 **не** підтримує автоматичних повторних спроб на
-рівні workflow. Коли запуск workflow завершується помилкою через необроблений
-виняток, структурний ліміт або тайм-аут, він стає термінальним. Рушій
-не запускає автоматично новий запуск того самого екземпляра workflow.
+Server не повторює невдалий workflow сам. Політики повторних спроб activity
+обробляють тимчасові невдачі на правильному рівні, replay відновлює workflow
+task після втрати worker, [continue-as-new](./features/continue-as-new.md)
+навмисно перезапускає довготривалий workflow, [repair](#repair) відновлює
+втрачене транспортування task, а [redrive](#redrive) продовжує невдалий
+запуск, коли ви про це просите. Якщо вашому застосунку потрібні повторні
+спроби на рівні workflow, обробіть невдачу activity в коді workflow або
+нехай код, який стартував workflow, стартує новий.
 
-Це свідоме рішення:
+## Обмеження звітів про невдачі {#failure-report-limits}
 
-- **Activity уже мають повторні спроби.** Політики activity з
-  налаштованими `$tries`, `backoff()` і винятками non-retryable
-  обробляють тимчасові помилки на відповідному рівні.
-- **Відтворення workflow є примітивом відновлення.** Якщо завдання workflow
-  зустрічає тимчасову інфраструктурну помилку, як помилка бази чи падіння
-  worker, система стійких завдань повторно надсилає його, а відтворення
-  продовжує зафіксовану історію без нового запуску.
-- **Continue-as-new обслуговує довготривалі workflow.** Workflow, яким
-  потрібен свіжий стан чи ущільнення історії, використовують
-  `continueAsNew()` як явний перезапуск на рівні workflow.
-- **Відновлення повертає до роботи застряглі запуски.** Команда `repair()` та автоматичне
-  відновлення в циклі worker відновлюють запуски після втрати транспорту
-  стійких завдань.
-- **Redrive є явною дією оператора.** [Redrive](#redrive) продовжує невдалий запуск у новому запуску лише на ваш запит і повторно використовує результати завершених activity.
+SDK обмежують звіти про невдачі, які надсилають, щоб завелике повідомлення
+або стек не змусили Server відхилити звіт. Початковий тип, рішення щодо
+повторної спроби та ідентичність спроби залишаються незмінними.
 
-Якщо застосунку потрібна семантика повторних спроб на рівні workflow,
-моделюйте її явно:
+### PHP {#php-failure-report-limits}
 
-```php
-use function Workflow\V2\activity;
-use Throwable;
-use Workflow\V2\Workflow;
+PHP SDK 3.5.0 і новіші обмежують повідомлення до 62 KiB UTF-8, стеки до
+128 KiB, сукупні необов'язкові метадані до 64 KiB, а весь закодований звіт
+до 1 MiB, включно з маркерами обрізання. Див.
+[Обмежені звіти про невдачі](./polyglot/php.md#bounded-failure-reports) у
+посібнику з PHP SDK.
 
-class RetryableWorkflow extends Workflow
-{
-    public function handle(string $orderId): void
-    {
-        try {
-            activity(ProcessOrderActivity::class, $orderId);
-        } catch (Throwable $e) {
-            // Record the failure, then start a new workflow
-            // for retry-at-workflow-level scenarios.
-            activity(NotifyFailureActivity::class, $orderId, $e->getMessage());
-        }
-    }
-}
-```
+### Python {#python-failure-report-limits}
 
-## Межі підсумків timeline у Core {#core-timeline-summary-bounds}
+Python SDK 2.11.0 і новіші застосовують ті самі обмеження. Див.
+[Обмежені звіти про невдачі](./polyglot/python.md#bounded-failure-reports) у
+посібнику з Python SDK.
 
-Workflow **2.12.0 або новіший** обмежує весь похідний підсумок timeline до 65 535 байтів UTF-8, включно з підписами, пунктуацією, маркером ` [truncated]` і повідомленням відновлення callback. Авторитетний запис помилки, початковий тип і рішення про заборону повторів зберігаються. Перевірте фактичний `composer.lock` середовища, що приймає помилку. [Квитанція звичайно встановленого пакета](https://github.com/durable-workflow/workflow/issues/915#issuecomment-6372539577) перевіряє межі підсумку окремо від лімітів звітів SDK.
+### Rust {#rust-failure-report-limits}
 
-Запас SDK у 62 KiB не виправляє старий записувач підсумків Core. Завелика помилка activity записується наскрізно ([.github#225](https://github.com/durable-workflow/.github/issues/225)) з PHP SDK 3.5.0, Python SDK 2.11.0 або Rust SDK 4.10.1 разом із нативним Server 3.5.0 чи PHP Server 2.11.3 або новішими, а у вбудованому режимі — з Workflow 2.13.0 або новішим. У вбудованому режимі немає ліміту запиту, тож Workflow записує помилку повністю, а workflow отримує її з початковим типом і повним повідомленням. Повідомлення, що перевищує місткість MySQL `TEXT` або містить байт NUL, повністю зберігається в додатковому стовпці `message_full`; `WorkflowFailure::message`, збережена історія та експорт історії повертають повне повідомлення, а застарілий стовпець `workflow_failures.message` і списки нещодавніх помилок містять позначений обмежений попередній перегляд. Workflow 2.12.0 обмежує підсумок timeline, 2.12.2 додає зберігання повного повідомлення та читання повідомлень із NUL у PostgreSQL, а 2.13.0 додає обмежені засоби читання діагностики відхилених результатів. Після оновлення виконайте міграції пакета; вони додають стовпець без заповнення наявних рядків. Нативний Server 3.5.0 записує повідомлення про помилку понад 64 KiB, яке попередні випуски відхиляли з `503 storage_unavailable` у MySQL і MariaDB: його рядок помилки зберігає позначений попередній перегляд, а збережена історія містить повну помилку. Waterline 2.16.0 позначає кожне скорочене повідомлення в подробицях запуску. [Відновлення datetime на основі історії](./features/search-attributes.md#repair-datetime-search-attributes) також вимагає фактично встановленого Workflow 2.12.0 або новішого. Воно виправляє похідні пошукові рядки, а не невдалі записи timeline чи відсутню авторитетну історію.
+Rust SDK 4.10.1 і новіші застосовують ті самі обмеження або нижче обмеження
+транспорту, якщо воно відоме. Див.
+[Обмежені звіти про невдачі](./polyglot/rust.md#bounded-failure-reports) у
+посібнику з Rust SDK.
 
-## Ліміти звітів про помилки PHP у сервісному режимі {#php-failure-report-limits}
+## Ланцюжки причин невдач activity {#activity-failure-cause-chains}
 
-PHP SDK **3.5.0 або новіший** обмежує вихідні звіти про помилки в сервісному режимі: повідомлення UTF-8 до 62 KiB, стеки до 128 KiB, необов’язкові метадані разом до 64 KiB і все закодоване тіло до 1 MiB, включно з маркерами. Застосовуються нижчі відомі транспортні ліміти. [Посібник зі звітів PHP](./polyglot/php.md#bounded-failure-reports) пояснює налаштування, діагностику пропущених полів, збереження семантики повторних спроб і рівність першого локального виконання та холодного відтворення. Це межі звітів SDK. Вбудований запис і зберігання зведень Core мають окремі контракти.
+Невдача activity може містити ланцюжок причин: упорядкований список до
+восьми переносних причин, кожна з яких має написані застосунком `type` і
+`message`, починаючи з безпосередньої причини. Наприклад,
+`ledger.limit_exceeded` може повідомити, що його спричинила
+`ledger.storage_busy`, яку спричинила `ledger.connection_reset`. Код
+workflow у кожному SDK, що читає причини, бачить той самий список, і він
+зберігається під час експорту, імпорту й холодного replay.
 
-## Ліміти звітів про помилки Python у сервісному режимі {#python-failure-report-limits}
+Причини мають описовий характер. Повторні спроби визначають тип верхнього
+рівня, повідомлення, подробиці та ознака non-retryable; зазначення типу
+причини в `non_retryable_error_types` не має жодного ефекту. Надсилаються
+лише типи й повідомлення, ніколи не назви класів, трасування стека чи
+розташування у вихідному коді.
 
-Python SDK **2.11.0 або новіший** обмежує вихідні звіти про помилки в сервісному режимі: повідомлення UTF-8 до 62 KiB, стеки до 128 KiB, необов’язкові метадані разом до 64 KiB і все закодоване тіло до 1 MiB, включно з маркерами. Застосовуються нижчі відомі транспортні ліміти. [Посібник зі звітів Python](./polyglot/python.md#bounded-failure-reports) пояснює налаштування, діагностику пропущених полів, збереження семантики повторних спроб і рівність першого локального виконання та холодного відтворення. Це межі звітів SDK. Вбудований запис і зберігання зведень Core мають окремі контракти.
+Ланцюжкам причин потрібен native Server 3.54.0 або новіший з
+`DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. Типово налаштування вимкнено, воно
+приймає `true`, `false`, `1` або `0` і не дає запуститися з будь-яким іншим
+значенням. Поки воно вимкнене, Server ігнорує список причин і нічого не
+оголошує, тож виробники їх не надсилають.
 
-## Межі звітів про помилки Rust у service mode {#rust-failure-report-limits}
-
-Для service-mode worker, які фактично запускають Rust SDK **4.10.1 або новіший**, вихідний message має до62 KiB UTF-8 разом із маркером, stack —128 KiB за підтримки, сумарні серіалізовані необов’язкові metadata —64 KiB, повне закодоване тіло —1 MiB або нижчу відому транспортну межу. Тип, рішення retry та ідентичність claim зберігаються; неможливий обов’язковий envelope явно відхиляється. [Довідник Rust](./polyglot/rust.md#bounded-failure-reports) пояснює маркери пропусків, цілі Avro details та межі локальних результатів. Це не кваліфікує старі SDK, embedded mode чи окреме виправлення summary-сховища Core.
-
-## Ланцюжки причин збоїв активностей {#activity-failure-cause-chains}
-
-Збій віддаленої активності може містити ланцюжок причин: упорядкований список до восьми переносних причин, кожна з визначеними застосунком `type` і `message`, починаючи з безпосередньої причини. Наприклад, `ledger.limit_exceeded` може повідомити, що його спричинив `ledger.storage_busy`, а той, своєю чергою, спричинив `ledger.connection_reset`. Код workflow у будь-якому SDK читає той самий список, і він зберігається під час експорту, імпорту та холодного replay.
-
-Причини мають описовий характер. Тип, повідомлення, деталі та позначка «без повторних спроб» верхнього рівня передаються як і раніше, і лише вони визначають повторні спроби. Додавання типу причини до `non_retryable_error_types` не має жодного ефекту. Надсилаються лише типи й повідомлення, ніколи не назви класів, трасування стека чи місця в коді.
-
-Для ланцюжків причин потрібен нативний Server **3.54.0 або новіший** з `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true`. За замовчуванням налаштування вимкнене, приймає `true`, `false`, `1` або `0`, а з будь-яким іншим значенням Server не запускається. Поки налаштування вимкнене, Server ігнорує список причин і нічого не оголошує, тому продюсери їх не надсилають. Ці випуски SDK надсилають і читають причини:
-
-| SDK | Випуск | Продюсер | Читач |
+| SDK | Реліз | Виробник | Читач |
 | --- | --- | --- | --- |
 | Go | v1.0.0 і новіші | [`dw.FailureCause`](./polyglot/go.md#activity-failure-causes) | `ActivityError.Causes` |
 | PHP | 3.53.0 і новіші | [`FailureCause`](./polyglot/php.md#activity-failure-causes) | `ActivityFailed::causes()` |
 | Python | 2.45.0 і новіші | [`FailureCause`](./polyglot/python.md#activity-failure-causes) | `ActivityFailed.causes` |
 | Rust | 5.13.0 і новіші | [`FailureCause`](./polyglot/rust.md#activity-failure-causes) | `ActivityFailure::causes()` |
+| TypeScript | Не надається | `cause` викинутої помилки залишається у worker | Не надається |
 
 ### Розгортання ланцюжків причин {#cause-chain-rollout}
 
-Запуск, що зберігає ланцюжок причин, передається лише workflow-воркерам, які можуть його прочитати. Такі воркери реєструють можливість `activity_failure_cause_chain_reader`. Розгортайте в такому порядку:
+Запуск, що містить ланцюжок причин, потрапляє лише до worker-ів workflow,
+які можуть його прочитати. Такі worker-и реєструють можливість
+`activity_failure_cause_chain_reader`. Розгортайте в такому порядку:
 
-1. Оновіть кожен workflow-воркер черги до одного з наведених вище випусків SDK, щоб кожен зареєструвався як читач.
-2. Встановіть `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` і перезапустіть Server.
-3. Випустіть код активностей, який будує ланцюжки причин.
+1. Оновіть кожен worker workflow у черзі до наведеного вище релізу SDK, щоб
+   кожен із них реєструвався як читач. Worker-и TypeScript цього не роблять,
+   тож тримайте їх подалі від черг, чиї activity надсилають причини.
+2. Задайте `DW_ACTIVITY_FAILURE_CAUSES_ENABLED=true` і перезапустіть Server.
+3. Випустіть код activity, який будує ланцюжки причин.
 
-Поки налаштування ввімкнене, Server оголошує можливість `activity_failure_cause_chain`, і воркери активностей надсилають причини лише тоді, коли бачать її. Список, що порушує межі, відхиляється з `422 invalid_activity_failure_causes`. Черга, у якій ще є workflow-воркер без можливості читача, відхиляє його з `409 activity_failure_causes_reader_unavailable`. Жодна з цих відмов не записує збій. Тоді SDK ще раз повідомляють той самий збій без причин, тож результат і повторні спроби активності не змінюються.
+Поки налаштування ввімкнене, Server оголошує можливість
+`activity_failure_cause_chain`, і worker-и activity надсилають причини лише
+тоді, коли бачать її. Список, що порушує обмеження, відхиляється з
+`422 invalid_activity_failure_causes`. Черга, у якій ще є worker workflow без
+можливості читача, відхиляє його з
+`409 activity_failure_causes_reader_unavailable`. Жодна з цих відмов не
+записує невдачу. Потім SDK ще раз повідомляють ту саму невдачу без причин,
+тож результат і повторні спроби activity не змінюються.
 
-Якщо пізніше вимкнути налаштування, нові ланцюжки причин більше не з’являтимуться, але вже збережені залишаться. Запуск із ланцюжком і надалі передається лише воркерам-читачам: workflow-задачі, сторінки історії, запити та перевірка оновлень. Воркер без можливості читача ніколи його не отримає.
+Пізніше вимкнення налаштування зупиняє нові ланцюжки причин, але зберігає ті,
+що вже збережено. Запуск, що містить ланцюжок, і далі потрапляє лише до
+worker-ів-читачів — для workflow task, сторінок історії, query та перевірки
+update.
 
 ### Експорт запуску з причинами {#cause-chain-export}
 
-Запуск, що зберігає ланцюжок причин, експортується лише в переносному конверті історії, `GET /api/workflows/{workflow_id}/runs/{run_id}/history/export?schema=durable-workflow.portable.history-export&schema_version=1`. Його контрольна сума цілісності охоплює текст причин. Переносний експорт кожного SDK запитує й перевіряє його, а replayer-и SDK його приймають. Звичайний експорт bundle такого запуску відхиляється з `409 history_export_portable_envelope_required`, тож причина ніколи не губиться непомітно. Server імпортує конверт через `POST /api/workflows/import/history` лише тоді, коли налаштування ввімкнене.
+Запуск, що зберігає ланцюжок причин, експортується лише в переносному
+конверті історії,
+`GET /api/workflows/{workflow_id}/runs/{run_id}/history/export?schema=durable-workflow.portable.history-export&schema_version=1`.
+Його контрольна сума цілісності покриває текст причин. Виклик переносного
+експорту кожного SDK запитує й перевіряє його, а засоби replay SDK його
+приймають. Звичайний експорт пакета такого запуску відхиляється з
+`409 history_export_portable_envelope_required`, тож причина ніколи не
+відкидається непомітно. Server імпортує конверт через
+`POST /api/workflows/import/history` лише тоді, коли налаштування ввімкнене.
 
-[Контракт Server](https://github.com/durable-workflow/server/blob/main/docs/contracts/activity-failure-cause-chain.md) наводить точні межі, правила відмов і формат конверта.
+[Контракт Server](https://github.com/durable-workflow/server/blob/main/docs/contracts/activity-failure-cause-chain.md)
+наводить точні обмеження, правила відмов і формат конверта.
 
-## Пов’язані посібники {#related-guides}
+## Пов'язані посібники {#related-guides}
 
 - [Гарантії виконання й ідемпотентність](./constraints/execution-guarantees.md)
-  пояснюють контракт відтворення, повторних спроб, спливання оренди та
-  повторної доставки, що визначає кожен шлях відновлення на цій сторінці.
-- [Моніторинг](./monitoring.md) пояснює, де Waterline, експорт історії,
-  журнали worker і телеметрія середовища виконання показують описані факти помилок.
+- [Тестування](./testing.md)
+- [Моніторинг](./monitoring.md)

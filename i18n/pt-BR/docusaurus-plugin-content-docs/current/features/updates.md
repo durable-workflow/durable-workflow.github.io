@@ -462,7 +462,7 @@ Quando você salvou o `update_id`, leia o resultado com
 enviar de novo. Cada SDK tem uma chamada para isso; consulte
 [chaves de comando de sinal e de atualização](../polyglot/server-api-reference.md#command-keys).
 O resultado continua legível enquanto os detalhes da execução estiverem
-retidos. Depois que a [retenção de histórico](../configuration/pruning-workflows.md)
+retidos. Depois que a [retenção de histórico](../retention.md)
 os remove, a chave é esquecida e o mesmo ID de requisição admite uma nova
 atualização. A falta de evidências deixa o resultado desconhecido; não
 significa que o efeito não aconteceu.

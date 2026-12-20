@@ -1,552 +1,446 @@
 ---
 sidebar_position: 9
+title: テスト
+description: Go、PHP、Python、Rust、TypeScript の SDK のテストツールを使い、Durable Workflow のコードを Server なしで、ローカルの開発用 Server に対して、またデプロイ前にエクスポートした履歴をリプレイしてテストする方法を説明します。
+tags:
+  - testing
+  - replay
+  - operations
+keywords:
+  - ワークフローのテスト
+  - リプレイテスト
+  - 履歴のエクスポート
+  - 開発用 Server
+  - 非決定性
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # テスト {#testing}
 
-:::caution Laravel 組み込みライブラリ
+ワークフローコードは三つのレベルでテストします。
 
-このページの一部のセクションは Laravel 組み込みライブラリ（`durable-workflow/workflow`）を対象としています。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+1. **Server なし。** フェイクのアクティビティを使ってワークフローをプロセス内で実行し、その分岐と
+   結果をすばやく確認します。
+2. **開発用 Server に対して。** 本物の Worker をローカルの Server に対して実行し、Server が何を
+   記録し、受け付け、拒否するかを確認します。
+3. **リプレイ。** 実際のランからエクスポートした履歴を、デプロイやロールバックの前に候補のコードに
+   対してリプレイし、新しいコードが既存のランに対して同じ判断を下すことを証明します。
 
-:::
+各レベルは、他のレベルでは見逃す問題を検出します。プロセス内の実行では Server のプロトコルの確認が
+行われず、リプレイが対象とするのは、記録されたランが実際に通った経路だけです。
 
-## デプロイまたはロールバック前のリプレイ {#replay-before-deployment}
+## Server なしでテストする {#test-without-a-server}
 
-代表的な実行中のランと最近終了したランについて、選択したランのエクスポートを保存します。候補コードが通る可能性のあるアクティビティ、再試行、シグナル、更新、子ワークフロー、タイマー、バージョンマーカーの経路を含めてください。必要な continue-as-new の各世代も保存します。プルーニングされておらず、元のペイロードのバイト列とコーデックが利用できる履歴を使います。エクスポートのフラグだけでは完全性を証明できません。[保持の制約](./configuration/pruning-workflows.md)を参照してください。
+各例は同じワークフローをテストします。このワークフローは `orders.charge` アクティビティで注文に
+課金し、領収書を返します。
 
-### 組み込み PHP {#embedded-php-replay}
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-新しい JSON bundle で整数値の浮動小数点数、入れ子の浮動小数点数、ゼロの符号（`1.0` や `-0.0`）を保つには、`workflow:v2:history-export` に Workflow **2.11.4 以降**を使ってください。実際に `artisan` を実行する成果物の `composer.lock` を確認します。別途選択された構成は旧版を固定している場合があります。[通常インストールの writer 検証](https://github.com/durable-workflow/workflow/issues/912#issuecomment-6364964505)は、待機中/完了済み実行の compact/pretty 出力を、元の checksum を置き換えずに確認しています。これは writer と整合性の検証であり、候補 workflow コードの検証ではありません。
+```go
+package orders
 
-情報を失った旧 JSON は無効なままです。2.11.4 は再解釈や修復をしません。正本のストアと元の payload バイトが利用できる場合、修正済み producer で再エクスポートしてください。生成 bundle は変更せず、数値の変換や checksum/バージョンの書き換えで強制的に通さないでください。引き続き候補の replay と以下の昇格判定を実行します。
+import (
+	"context"
+	"testing"
+	"time"
 
-アプリケーションが所有するストアからエクスポートします。`WORKFLOW_ID` と `RUN_ID` に、選択したインスタンスとランの正確な ID を設定します。
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
 
-```bash
-php artisan workflow:v2:history-export "$WORKFLOW_ID" \
-  --run-id="$RUN_ID" --output=replay-bundles/run.json
+type Order struct {
+	ID     string
+	Amount int
+}
+
+var (
+	ChargeOrder = dw.Workflow[Order, string]("orders.charge-order")
+	Charge      = dw.Activity[Order, string]("orders.charge")
+)
+
+func chargeOrder(ctx workflow.Context, order Order) (string, error) {
+	return workflow.CallActivity(ctx, Charge, order)
+}
+
+func TestChargeOrder(t *testing.T) {
+	var registry worker.Registry
+	if err := worker.RegisterWorkflow(&registry, ChargeOrder, chargeOrder); err != nil {
+		t.Fatal(err)
+	}
+	fakeCharge := func(_ context.Context, order Order) (string, error) {
+		return "receipt-" + order.ID, nil
+	}
+	if err := worker.RegisterActivity(&registry, Charge, fakeCharge); err != nil {
+		t.Fatal(err)
+	}
+	start := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	run, err := worker.RunWorkflowInProcess(t.Context(), &registry, ChargeOrder, Order{ID: "1042", Amount: 4200}, start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if run.Result != "receipt-1042" {
+		t.Fatalf("result = %q", run.Result)
+	}
+	if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
+		t.Fatal(err)
+	}
+}
 ```
 
-候補アプリケーションのアーティファクト内で、ワークフローのクラスと設定を読み込んで検証します。レポートはバンドルのディレクトリの外に置きます。本番環境に副作用を起こす認証情報を持たない、隔離した CI 環境を使ってください。
+`worker.RunWorkflowInProcess` は、仮想時計を使って Worker のリプレイエンジンでワークフローを実行する
+ため、タイマーはすぐに完了します。対応しているのは、既定のオプションで成功するアクティビティ、成功
+するローカルアクティビティ、逐次的なタイマーです。それ以外のコマンドでは、それまでに記録された履歴と
+ともにエラーが返されます。`run.History` は、`worker.ReplayExport` が受け付ける履歴エクスポートです。
+並列に実行する各テストには、それぞれ専用の `Registry` を与えてください。Go SDK ガイドの
+[ワークフローをプロセス内でテストする](./polyglot/go.md#in-process-tests)を参照し、リプレイに安全で
+ない呼び出しを見つけるために CI で [`workflowcheck`](./polyglot/go.md#workflowcheck) を実行して
+ください。
 
-```bash
-php artisan workflow:v2:replay-verify replay-bundles/run.json \
-  --json --output=replay-one.json
-php artisan workflow:v2:replay-simulate replay-bundles \
-  --json --output=replay-report.json
-```
-
-Workflow 2.36.1 以降では、リプレイに不一致がある場合に、ワークフローのメソッド名、ファイル名、行番号が報告されることがあります。単一実行のレポートから呼び出し位置を確認できます。
-
-```bash
-jq '.replay_diff.divergence.workflow_source' replay-one.json
-```
-
-終了コードがゼロ以外なら昇格をブロックします。ゼロでもレビューが必要な場合があります。次の一括レポート用の判定を `gate-replay.php` として保存し、CI で `php gate-replay.php replay-report.json` を実行します。
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
 <?php
-$report = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
-$evidence = $report['evidence'] ?? [];
-$count = $evidence['bundle_count'] ?? 0;
-$allowed = ($report['promotion_decision'] ?? null) === 'safe_to_promote'
-    && $count > 0
-    && ($evidence['missing_bundle_count'] ?? 1) === 0
-    && ($evidence['replay_checked_count'] ?? 0) === $count;
-exit($allowed ? 0 : 1);
+
+use DurableWorkflow\Client;
+use DurableWorkflow\Testing\InMemoryTransport;
+use DurableWorkflow\Testing\WorkerTestHarness;
+use DurableWorkflow\Worker;
+use PHPUnit\Framework\TestCase;
+
+final class ChargeOrderWorkflowTest extends TestCase
+{
+    public function testChargesTheOrder(): void
+    {
+        $client = new Client('http://durable-workflow.test', transport: new InMemoryTransport());
+        $worker = (new Worker($client, 'orders'))
+            ->register(ChargeOrderWorkflow::class, PaymentActivities::class);
+        $harness = new WorkerTestHarness($worker);
+
+        $harness->assertWorkflowEmits('orders.charge-order', 'schedule_activity', ['1042', 4200]);
+        $harness->assertActivityResult('orders.charge', 'receipt-1042', ['1042', 4200]);
+    }
+}
 ```
 
-`--skip-replay` は整合性だけを確認します。問題のない結果でも、リプレイ互換な昇格を承認する根拠にはなりません。成功が対象とするのは記録済みの経路と実行中のランの可視プレフィックスだけで、将来の分岐、業務ロジックの正しさ、ネットワーク動作ではありません。ロールバック前には、新しい Worker がすでに書き込み、古いアーティファクトが受け取る可能性のある履歴を、その古いアーティファクトでテストします。ユニットテストと実際のランタイムを使うテストも維持してください。
+`WorkerTestHarness` は、Server をポーリングせずに、登録済みの Worker のハンドラーを実行します。
+`runWorkflow()` は、渡した履歴に対してワークフロータスクを一つ実行し、送信されるはずのコマンドを
+返します。`runActivity()`、`runQuery()`、`runUpdate()` はそれぞれのハンドラーを直接呼び出し、いずれ
+にも対応する `assert…` メソッドがあります。`WorkflowClientFake` は、アプリケーションコードが
+クライアントを通じて送る開始、シグナル、更新を記録します。
+[PHP のテストガイド](https://php.durable-workflow.com/build/testing/)を参照してください。
 
-### サービス SDK {#service-sdk-replay}
+</TabItem>
+<TabItem value="python" label="Python">
 
-Server イメージ、内蔵 CLI、`dw`/SDK の HTTP エクスポートは、実際の Server producer に依存します。Core 2.11.4 の公開だけでは成果物の更新や検証にはなりません。[Server #692 の独立したパッケージ固定・イメージ・インストール済み transport 検証](https://github.com/durable-workflow/server/issues/692)に従い、Core tag から HTTP 修正を推定しないでください。無効な bundle は引き続き拒否します。
+```python
+from durable_workflow import workflow
+from durable_workflow.testing import WorkflowEnvironment
 
-**PHP:** アプリケーションのコーデック、呼び出し可能オブジェクト、イベント一覧、元の入力、キュー、記録されたタスク ID を指定して `DurableWorkflow\Worker\Replayer::replay()` を使います。`NonDeterministicWorkflow` でテストを失敗させ、期待するコマンドと結果を検証してください。[PHP のリプレイテスト](https://php.durable-workflow.com/build/testing/)を参照してください。
 
-PHP SDK 3.24.2 以降では、`NonDeterministicWorkflow::workflowSource()` でワークフローの関数名またはメソッド名、ファイル名、行番号を取得できます。
+@workflow.defn(name="orders.charge-order")
+class ChargeOrder:
+    def run(self, ctx, order_id, amount):
+        return (yield ctx.schedule_activity("orders.charge", [order_id, amount]))
 
-**Python:** 登録した候補ワークフローに対して `Replayer.replay()` または `verify_replay()` を使い、期待する結果を検証します。オブジェクトが返るだけではテストの成功になりません。イベントに入力が含まれない場合は、デコードした元の `start_input` を渡してください。Core のエクスポートでは `payloads.arguments` に保存されます。記録された型、ID、コーデックを維持します。[Python のリプレイ API](https://python.durable-workflow.com/sdk-reference/#replay-captured-histories)を参照してください。`--simulate-bundles` が確認するのは整合性であり、候補コードではありません。現行スキーマ 2 との互換性は [Python #173](https://github.com/durable-workflow/sdk-python/issues/173) で管理しています。拒否を回避するためにバージョンやチェックサムを書き換えないでください。
 
-SDK 2.22.1 以降では、生成したステップが履歴と一致せず、呼び出し位置を特定できる場合、`report.to_dict()["divergence"]["workflow_source"]` でワークフローの関数名、ファイル名、行番号を確認できます。
+def test_charge_order():
+    env = WorkflowEnvironment()
+    env.register_activity("orders.charge", lambda order_id, amount: "receipt-" + order_id)
+    assert env.execute_workflow(ChargeOrder, "1042", 4200) == "receipt-1042"
+```
 
-**Rust:** SDK **4.5.0 以降**の `testing::WorkflowEnvironment` と `WorkflowHistory` で、Server 不要のアクティビティ/ワークフローテストと自己完結したエクスポートのリプレイができます。候補の登録を再利用し、元の入力/全履歴ページを保持して、完了または期待する待機プレフィックスをアサートしてください。不一致は永続シーケンスと期待/実際のコマンドを持つ型付き `Error::NonDeterministicReplay` になります。新しい select 競合など未対応の実行経路には統合テストが必要です。[Rust テスト、決定性ルール、リプレイ例](./polyglot/rust.md#offline-testing-and-replay)を参照してください。
+`WorkflowEnvironment` は、一つのプロセスの中でワークフローを完了まで進めます。登録した結果や関数から
+アクティビティと子ワークフローを解決し、タイマーと副作用をすぐに発火させ、キューに入れたシグナルを
+配信し、continue-as-new に従います。結果が登録されていないアクティビティは `KeyError` を送出する
+ため、フィクスチャの不足ははっきりと失敗します。`env.runs` は、さらにアサーションを行うために各ランの
+履歴を保持します。Python SDK ガイドの[テスト](./polyglot/python.md#testing)を参照してください。
 
-SDK 4.22.1 以降では、`ReplayFailure.message` に、アクティビティ、ローカルアクティビティ、またはタイマーを直接呼び出して Future を作成したファイル名と行番号も表示されます。
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{Result, json, testing::{WorkflowEnvironment, WorkflowHistory}};
+
+pub async fn test_charge_order() -> Result<()> {
+    let mut env = WorkflowEnvironment::new()?;
+    env.register_workflow("orders.charge-order", |ctx, input| async move {
+        ctx.activity("orders.charge", input).await
+    });
+    env.mock_activity("orders.charge", |_, input| async move {
+        Ok(json!(format!("receipt-{}", input[0].as_str().unwrap_or_default())))
+    });
+
+    assert_eq!(env.run_workflow("orders.charge-order", json!(["1042", 4200])).await?, json!("receipt-1042"));
+
+    let history = WorkflowHistory::from_export(env.last_history().unwrap().export())?;
+    assert!(env.replay(&history)?.completed);
+    Ok(())
+}
+```
+
+`testing::WorkflowEnvironment` は、登録したワークフローとアクティビティを、Server なしで現在の
+プロセスの中で実行します。`run_activity()` はアクティビティの試行を一つ実行し、`mock_activity()` は
+アクティビティを明示的に置き換え、`run_workflow()` はタイマーとリトライの遅延を飛ばしてワークフローを
+完了まで実行します。`from_worker(worker)` はアプリケーションの登録を再利用します。シグナル、子、
+Worker セッション、continue-as-new、キャンセルには統合テストが必要で、環境はこれらに対して
+`Error::Testing` を返します。Rust SDK ガイドの
+[オフラインテストとリプレイ](./polyglot/rust.md#offline-testing-and-replay)を参照してください。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+TypeScript SDK には、アクティビティのフェイクを使うプロセス内の実行環境がありません。アクティビティの
+実装は通常の関数としてテストし、ワークフローの振る舞いには開発用 Server を、記録済みの履歴には
+[`replay()`](#service-sdk-replay) を使ってください。TypeScript SDK ガイドの
+[リプレイテスト](./polyglot/typescript.md#replay)を参照してください。
+
+</TabItem>
+</Tabs>
+
+## 開発用 Server に対してテストする {#test-against-a-development-server}
+
+`dw server:start-dev` は、同梱の SQLite データベースでローカルの Server を実行し、Docker や別途の
+インストールを必要としません。テストの実行ごとに一つ起動し、SDK のクライアントと Worker をそこに
+向け、終わったら停止します。
+
+```bash
+dw server:start-dev --port=0 --data-dir=./workflow-test-data --token-file=./dev.token
+```
+
+`--port=0` は空いているポートを選び、エンドポイントを表示します。テストが互いのワークフローを見ない
+よう、実行ごとに新しいデータディレクトリを使ってください。オプションについては
+[`dw server:start-dev`](./polyglot/cli-reference.md#local-development-server) を参照してください。
+
+開発用 Server では、プロセス内の実行ではテストできないもの、つまりプロトコルとケイパビリティの確認、
+タスクのリースとリトライ、Server の時計によるタイマー、シグナル、更新、子ワークフロー、Worker
+セッション、外部ペイロードストレージ、履歴のエクスポートをテストできます。
+
+Go では、`workflowtest` モジュール（`go.durable-workflow.com/sdk/workflowtest` v1.19.4）がテストごとに
+その Server を起動します。初回使用時に、固定された CLI 2.33.0（その Server は Native Server 3.69.0）を
+ダウンロードして検証し、各テストに空いているループバックのポート、専用のデータディレクトリ、新しい
+トークンを与えます。
+
+```go
+package orders
+
+import (
+	"testing"
+
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/workflowtest"
+)
+
+func TestChargeOrderOnServer(t *testing.T) {
+	server := workflowtest.StartDevServer(t)
+	sdk, err := client.New(client.Config{Endpoint: server.Endpoint(), Token: server.Token()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = sdk // Start a worker and the workflow, then check the result.
+}
+```
+
+`server.ExportHistory(ctx, workflowID, runID)` は、`worker.ReplayExport` 用のランの履歴エクスポートを
+返します。Go SDK ガイドの[開発用 Server でテストする](./polyglot/go.md#testing)を参照してください。
+
+## デプロイまたはロールバックの前にリプレイする {#replay-before-deployment}
+
+リプレイは、アクティビティを一切実行せずに、記録済みの履歴に対して候補のワークフローコードを実行
+します。別のアクティビティを呼び出す、アクティビティを別の順序で呼び出すなど、コードが記録とは異なる
+判断を下すと、リプレイはそのステップで非決定性を報告します。本番環境のランも、次のワークフロー
+タスクで同じように失敗するはずです。コードを決定的に保つルールについては
+[ワークフローの制約](./constraints/workflow-constraints.md)を、開いているランがまだリプレイする
+コードの変更については[バージョニング](./features/versioning.md)を参照してください。
+
+### 履歴を集める {#collect-histories}
+
+代表的なランを Server からエクスポートします。
+
+```bash
+dw workflow:history-export "$WORKFLOW_ID" "$RUN_ID" --output-file="replay/$RUN_ID.json"
+```
+
+`GET /api/workflows/{workflowId}/runs/{runId}/history/export` も同じバンドルを返します。候補のコードが
+通る可能性のある、アクティビティ、リトライ、シグナル、更新、子ワークフロー、タイマー、バージョン
+マーカーの経路を網羅する、開いているランと最近閉じたランを選び、continue-as-new したランは各世代を
+保存してください。
+
+完全な履歴を使ってください。Server は、削除されたランのエクスポートに `history_complete: false` と
+`workflow.details_state: pruned` を付け、そのようなエクスポートはリプレイできません。アクティビティの
+失敗の原因チェーンを持つランは、ポータブル履歴エンベロープでのみエクスポートされます。
+[原因を含めてランをエクスポートする](./failures-and-recovery.md#cause-chain-export)を参照してください。
+エクスポートは外部ペイロードの参照を保持するため、リプレイには参照先のオブジェクトも必要です。
+[保持とアーカイブ](./retention.md#export-before-pruning)を参照してください。
+
+リプレイは、デプロイするのとまったく同じビルドで、本番の認証情報を使わずに CI で実行してください。
+ロールバックの前には、新しいビルドが書き込んだ履歴も古いビルドに対してリプレイしてください。
+リプレイが成功しても、対象となるのは記録された経路と、開いているランの記録済みの先頭部分だけであり、
+まだどのランも通っていない分岐は含まれません。
+
+### 各 SDK でリプレイする {#service-sdk-replay}
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	"os"
+	"testing"
+
+	"go.durable-workflow.com/sdk/worker"
+)
+
+func TestReplayRecordedRuns(t *testing.T) {
+	var registry worker.Registry
+	if err := worker.RegisterWorkflow(&registry, ChargeOrder, chargeOrder); err != nil {
+		t.Fatal(err)
+	}
+	if err := worker.ReplayDirectory(t.Context(), &registry, os.DirFS("replay")); err != nil {
+		t.Fatal(err)
+	}
+}
+```
+
+`worker.ReplayDirectory` はディレクトリ内のすべてのエクスポートを、`worker.ReplayExport` は一つの
+エクスポートを、`worker.ReplayContinuation` は continue-as-new したランをリプレイします。食い違いは、
+記録されたコマンドと記述されたコマンド、履歴のシーケンス、ソースの行を含む `*worker.ShapeMismatch`
+として報告されます。Go SDK ガイドの[リプレイ](./polyglot/go.md#replay)を参照してください。
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+
+use DurableWorkflow\Exception\NonDeterministicWorkflow;
+use DurableWorkflow\Worker;
+use DurableWorkflow\Worker\Replayer;
+use DurableWorkflow\Worker\ReplayResult;
+
+function replayRecordedRun(Worker $worker, Replayer $replayer, string $exportPath): ReplayResult
+{
+    try {
+        return $replayer->replayPortableHistory(
+            $worker->registeredHandler('workflow', 'orders.charge-order'),
+            file_get_contents($exportPath),
+            $worker->taskQueue,
+        );
+    } catch (NonDeterministicWorkflow $divergence) {
+        throw new RuntimeException('Replay diverged: '.$divergence->getMessage(), previous: $divergence);
+    }
+}
+```
+
+`Replayer::replayPortableHistory()` は、ポータブル履歴エクスポートを検証してリプレイします。
+`Replayer::replay()` は、生の履歴イベントを元の入力とキューとともに受け取ります。`Replayer` は
+アプリケーションのペイロードコーデックを指定して構築してください。食い違いがあると
+`NonDeterministicWorkflow` が投げられ、その `workflowSource()` は記述されたメソッド、ファイル、行を
+示します。[PHP のテストガイド](https://php.durable-workflow.com/build/testing/)を参照してください。
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+import json
+from pathlib import Path
+
+from durable_workflow import Replayer
+
+
+def test_replay_recorded_runs():
+    replayer = Replayer(workflows=[ChargeOrder])
+    for path in sorted(Path("replay").glob("*.json")):
+        replayer.replay(json.loads(path.read_text()))
+```
+
+`Replayer.replay()` は、ポータブル履歴エクスポートを検証してリプレイするか、生の履歴イベントを元の
+開始入力とともに受け取ります。食い違いがあると `NonDeterministicReplayError` が送出されます。
+`verify_replay()` は代わりにレポートを返し、そこには食い違いのある記述された関数、ファイル、行が
+含まれます。Python SDK ガイドの
+[本番の履歴に対するリプレイテスト](./polyglot/python.md#replay-testing-against-production-history)を
+参照してください。
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::testing::{WorkflowEnvironment, WorkflowHistory};
+
+pub fn replay_recorded_run(env: &WorkflowEnvironment, path: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let export = serde_json::from_slice(&std::fs::read(path)?)?;
+    let history = WorkflowHistory::from_export(export)?;
+    let report = env.replay(&history)?;
+    assert!(report.completed);
+    Ok(())
+}
+```
+
+`WorkflowEnvironment::replay` は、アクティビティを呼び出さずに、登録したワークフローをエクスポートに
+対して実行します。食い違いがあると、ステップのシーケンスと、期待されたコマンドと実際のコマンドを含む
+`Error::NonDeterministicReplay` が返されます。開いているランのエクスポートでは、完了ではなく保留中の
+先頭部分が報告されることがあるため、期待する結果をアサートしてください。Rust SDK ガイドの
+[エクスポートしたランをリプレイする](./polyglot/rust.md#rust-replay-export)を参照してください。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="replay-charge-order.ts"
+import { readFile } from 'node:fs/promises';
+import { fromEnvelope } from '@durable-workflow/sdk';
+import { type HistoryEvent, replay } from '@durable-workflow/sdk/testing';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge', {
+  startToCloseTimeout: 30,
+});
+
+export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, orderId: string, amount: number) => {
+  return await ctx.activity(charge, orderId, amount);
+});
+
+const events = JSON.parse(await readFile('replay/order-1042.json', 'utf8')) as HistoryEvent[];
+const result = await replay(chargeOrder, events, {
+  input: ['1042', 4200],
+  decodePayload: (payload) => fromEnvelope(payload),
+});
+if (result.outcome === 'nondeterminism') {
+  throw new Error(result.nondeterminism.message);
+}
+```
+
+`replay()` は、Server も Worker も使わずに、記録済みの履歴イベントに対してワークフロー定義を実行し、
+コードが次に送るはずのステップを返します。ランの元の入力と、記録済みの結果をデコードするための
+`decodePayload` を渡してください。`outcome` が `nondeterminism` の場合は、コードが一致しなくなった
+シーケンスと記録済みのイベントが示されます。`WorkflowHandle.history()` はランのイベントを読み取り
+ます。TypeScript SDK ガイドの[リプレイテスト](./polyglot/typescript.md#replay)を参照してください。
+
+</TabItem>
+</Tabs>
 
 ## 遅延を含むテストを高速に保つ {#keeping-delay-tests-fast}
 
-タイマー遅延と永続リトライのバックオフは整数秒を使います。小数値を受け付けて切り上げる
-SDK API では、100 ms は 1 秒になります。秒未満の値を使っても、リトライの多いテストは
-高速になりません。
-
-組み込みモードのテストでは `WorkflowStub::fake()` を使い、アクティビティの結果をモックし、
-設定した遅延の分だけ Laravel のテスト時計を進めます。その後 `WorkflowStub::runReadyTasks()`
-を呼び、期限に達したタスクを処理します。試行回数は有限にしてください。テスト専用のゼロ秒
-バックオフを使えば、実時間の待機なしで回数を制限したリトライ結果を確認できます。実際の
-バックオフ予定を検証するテストは別に残してください。ローカルのテスト時計を変更しても、
-リモート Server の時計は進みません。
-
-## `Workflow\V2` {#workflowv2}
-
-`Workflow\V2\WorkflowStub::fake()` は、対応する `V2` fake 機能に対し、決定的なインラインテスト経路を提供します。
-
-- 準備済みのワークフロー・アクティビティタスクは、キュー Worker を待たずにインライン実行します
-- 入れ子の子ワークフローは、同じ fake モード内の実際の入れ子 `V2` 実行として動きます
-- アクティビティのモックも、永続 `activity_executions`、タスク、履歴の行を書き込みます
-- fake 経路ではバックエンド機能チェックを迂回するため、テストで `sync` を使えます
-- `WorkflowStub::assertDispatched()`、`assertDispatchedTimes()`、`assertNotDispatched()`、`assertNothingDispatched()` は `V2` アクティビティの配送を検証します
-- `WorkflowStub::assertSignalSent()`、`assertSignalSentTimes()`、`assertSignalNotSent()` は `WorkflowStub::signal()` または `signalWithStart()` で送った `V2` シグナルを検証します
-- `WorkflowStub::assertUpdateSent()`、`assertUpdateSentTimes()`、`assertUpdateNotSent()` は `WorkflowStub::update()`、`attemptUpdate()`、`submitUpdate()` で送った `V2` 更新を検証します
-- 遅延タイマータスクは期日まで永続キュー内に残ります。時刻を進めた後、`WorkflowStub::runReadyTasks()` が期日到来済みタスクをインラインで処理します
-
-### 初回リリースのテスト範囲 {#first-release-testing-scope}
-
-次は初回リリースの `V2` fake 機能に**含まれず**、将来の追加契約として導入される可能性があります。
-
-- レガシー `resume()` ブリッジに相当する `V2` 機能はありません
-- 子ワークフロー専用のモック・配送検証ヘルパーはありません。fake モードでも実際の入れ子 `V2` 実行として動くため、モックせず観測できる出力でテストします
-- 一回の fake 実行中に仮想時刻のオフセットでシグナル・更新を注入する遅延コールバックフックはありません。代わりに明示的なシグナル・更新呼び出しの間で時刻を進め、`WorkflowStub::runReadyTasks()` を呼びます
-
-`WorkflowStub::mock()` は実行時にこの範囲を強制します。`Workflow` サブクラスを渡すと、子ワークフローは観測できる出力でテストするよう明確に案内する `LogicException` を投げます。モック対象は `Activity` クラス（および未解決の文字列キー）だけです。
-
-```php
-use function Workflow\V2\activity;
-use Workflow\V2\Workflow;
-
-final class MyWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        return [
-            'result' => activity(MyActivity::class, 'Taylor'),
-            'workflow_id' => $this->workflowId(),
-            'run_id' => $this->runId(),
-        ];
-    }
-}
-```
-
-```php
-use Workflow\V2\Testing\ActivityFakeContext;
-use Workflow\V2\WorkflowStub;
-
-public function testWorkflow(): void
-{
-    WorkflowStub::fake();
-
-    WorkflowStub::mock(MyActivity::class, function (ActivityFakeContext $context, string $name): string {
-        $this->assertSame('Taylor', $name);
-        $this->assertSame('my-workflow-id', $context->workflowId());
-
-        return "Hello, {$name}!";
-    });
-
-    $workflow = WorkflowStub::make(MyWorkflow::class, 'my-workflow-id');
-    $workflow->start();
-
-    $this->assertTrue($workflow->refresh()->completed());
-    $this->assertSame('Hello, Taylor!', $workflow->output()['result']);
-
-    WorkflowStub::assertDispatched(MyActivity::class, function (string $name): bool {
-        return $name === 'Taylor';
-    });
-}
-```
-
-記録された `V2` アクティビティ配送の検証には、`WorkflowStub::assertDispatched()`、`assertDispatchedTimes()`、`assertNotDispatched()`、`assertNothingDispatched()` を使います。
-
-タイマーを使うワークフローでは、Laravel の時刻移動ヘルパーで時刻を進め、期日到来タスクキューを明示的に処理します。
-
-```php
-use function Workflow\V2\timer;
-use Workflow\V2\Workflow;
-use Workflow\V2\WorkflowStub;
-
-final class MyTimerWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        timer(60);
-
-        return ['done' => true];
-    }
-}
-
-public function testTimerWorkflow(): void
-{
-    WorkflowStub::fake();
-
-    $workflow = WorkflowStub::make(MyTimerWorkflow::class, 'timer-workflow');
-    $workflow->start();
-
-    $this->travel(60)->seconds();
-
-    WorkflowStub::runReadyTasks();
-
-    $this->assertTrue($workflow->refresh()->completed());
-    $this->assertSame(['done' => true], $workflow->output());
-}
-```
-
-`WorkflowStub::runReadyTasks()` は期日到来済みのタスクだけを処理します。実時計を早送りしたり、将来の遅延タイマーを早く発火させたりはしません。
-
-Workflow 2.20.3 は、設定されたタスクモデルが永続化するタイムスタンプの精度で、
-小数秒を含む正確な期日に fake タスクを処理します。以前のバージョンでは、
-ちょうどその時点で期日を迎えた SQLite タスクを飛ばすことがありました。将来の
-小数秒の期日は、その時刻まで保留されます。タイマーの遅延と再試行バックオフは
-引き続き整数秒です。埋め込みアプリケーションを以前のパッケージへ戻す前に、
-[ストリームのアップグレードとロールバックの制限](./features/message-streams.md#stream-upgrades)を参照してください。
-
-### fake モードでシグナルを送る {#sending-signals-in-fake-mode}
-
-シグナル待機中のワークフローも fake モードで受信できます。`$workflow->signal(...)` を呼ぶと、エンジンは永続シグナルコマンドを記録し、ワークフロータスクを作ります。fake モードではその場で実行するため、ワークフローは同期的に再開します。
-
-```php
-use function Workflow\V2\activity;
-use Workflow\V2\Attributes\Signal;
-use function Workflow\V2\await;
-use Workflow\V2\Workflow;
-use Workflow\V2\WorkflowStub;
-
-#[Signal('name-provided')]
-final class ApprovalWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        $name = await('name-provided');
-        $greeting = activity(GreetingActivity::class, $name);
-
-        return ['name' => $name, 'greeting' => $greeting];
-    }
-}
-
-public function testSignalWorkflow(): void
-{
-    WorkflowStub::fake();
-    WorkflowStub::mock(GreetingActivity::class, 'Hello, Taylor!');
-
-    $workflow = WorkflowStub::make(ApprovalWorkflow::class, 'approval-1');
-    $workflow->start();
-
-    // Workflow suspends at await('name-provided')
-    $this->assertSame('waiting', $workflow->refresh()->status());
-
-    // Send the signal — resumes the workflow inline
-    $workflow->signal('name-provided', 'Taylor');
-
-    $this->assertTrue($workflow->refresh()->completed());
-    $this->assertSame('Taylor', $workflow->output()['name']);
-
-    WorkflowStub::assertSignalSent('name-provided');
-    WorkflowStub::assertSignalSentTimes('name-provided', 1);
-    WorkflowStub::assertSignalNotSent('other-signal');
-}
-```
-
-テスト中に送ったシグナルを、`WorkflowStub::assertSignalSent()`、`assertSignalSentTimes()`、`assertSignalNotSent()` で検証します。コールバック形式はインスタンス ID とシグナル引数を受け取ります。
-
-```php
-WorkflowStub::assertSignalSent(
-    'name-provided',
-    fn (string $instanceId, string $name): bool =>
-        $instanceId === 'approval-1' && $name === 'Taylor'
-);
-```
-
-### fake モードで更新を送る {#sending-updates-in-fake-mode}
-
-更新も fake モードではインラインで適用します。`$workflow->attemptUpdate(...)` または `$workflow->update(...)` を呼ぶと、エンジンは永続更新コマンドを記録し、更新を適用するワークフロータスクを作成して、その場で実行します。
-
-```php
-use Workflow\UpdateMethod;
-use Workflow\V2\Attributes\Signal;
-use function Workflow\V2\await;
-use Workflow\V2\Workflow;
-use Workflow\V2\WorkflowStub;
-
-#[Signal('done')]
-final class SettingsWorkflow extends Workflow
-{
-    private bool $enabled = false;
-
-    public function handle(): array
-    {
-        await('done');
-
-        return ['enabled' => $this->enabled];
-    }
-
-    #[UpdateMethod]
-    public function toggle(bool $enabled): array
-    {
-        $this->enabled = $enabled;
-
-        return ['enabled' => $this->enabled];
-    }
-}
-
-public function testUpdateWorkflow(): void
-{
-    WorkflowStub::fake();
-
-    $workflow = WorkflowStub::make(SettingsWorkflow::class, 'settings-1');
-    $workflow->start();
-
-    $this->assertSame('waiting', $workflow->refresh()->status());
-
-    $result = $workflow->attemptUpdate('toggle', true);
-
-    $this->assertTrue($result->accepted());
-
-    WorkflowStub::assertUpdateSent('toggle');
-    WorkflowStub::assertUpdateSentTimes('toggle', 1);
-    WorkflowStub::assertUpdateNotSent('other-update');
-
-    // Complete the workflow
-    $workflow->signal('done');
-    $this->assertTrue($workflow->refresh()->completed());
-    $this->assertTrue($workflow->output()['enabled']);
-}
-```
-
-送信した更新を、`WorkflowStub::assertUpdateSent()`、`assertUpdateSentTimes()`、`assertUpdateNotSent()` で検証します。コールバック形式はインスタンス ID と更新引数を受け取ります。
-
-```php
-WorkflowStub::assertUpdateSent(
-    'toggle',
-    fn (string $instanceId, bool $enabled): bool =>
-        $instanceId === 'settings-1' && $enabled === true
-);
-```
-
-### 開始結果と重複開始ポリシーをテストする {#testing-start-outcomes-and-duplicate-start-policy}
-
-例外を投げずに重複開始の動作を検証するには、`attemptStart()` を使います。`StartResult` は型付き結果ヘルパーを公開します。
-
-```php
-use Workflow\V2\StartOptions;
-use Workflow\V2\WorkflowStub;
-
-public function testRejectDuplicateStart(): void
-{
-    WorkflowStub::fake();
-    WorkflowStub::mock(MyActivity::class, 'result');
-
-    $workflow = WorkflowStub::make(MyWorkflow::class, 'order-123');
-
-    $first = $workflow->start('Taylor');
-    $this->assertTrue($first->startedNew());
-
-    $second = WorkflowStub::load('order-123');
-    $duplicate = $second->attemptStart('Taylor');
-
-    $this->assertTrue($duplicate->rejected());
-    $this->assertTrue($duplicate->rejectedDuplicate());
-    $this->assertSame('instance_already_started', $duplicate->rejectionReason());
-}
-```
-
-既存アクティブ実行を返すポリシーは、`StartOptions::returnExistingActive()` を渡してテストします。
-
-```php
-public function testReturnExistingActiveStart(): void
-{
-    WorkflowStub::fake();
-
-    $workflow = WorkflowStub::make(MySignalWorkflow::class, 'order-123');
-    $workflow->start();
-
-    $this->assertSame('waiting', $workflow->refresh()->status());
-
-    $second = WorkflowStub::load('order-123');
-    $result = $second->attemptStart(StartOptions::returnExistingActive());
-
-    $this->assertTrue($result->accepted());
-    $this->assertTrue($result->returnedExistingActive());
-    $this->assertSame($workflow->runId(), $result->runId());
-}
-```
-
-両ポリシーとも永続コマンドと履歴イベントを記録するため、詳しい検証には `WorkflowCommand`・`WorkflowHistoryEvent` 行もアサートできます。
-
-### 履歴の使用量上限をテストする {#testing-history-budget}
-
-`HistoryBudget` フィールド（`history_event_count`、`history_size_bytes`、`continue_as_new_recommended`）は、実行概要の投影と `RunDetailView` から利用できます。ワークフローコードでは、`Workflow` 基底クラスが `$this->historyLength()`、`$this->historySize()`、`$this->shouldContinueAsNew()` として公開します。ループ内では、どのリプレイでも同じ結果を返す `$this->shouldContinueAsNewAtStep()`（Workflow 2.26 以降）を使ってください。
-
-```php
-use Workflow\V2\Workflow;
-
-final class LongRunningWorkflow extends Workflow
-{
-    public function handle(): void
-    {
-        while (true) {
-            // ... process work ...
-
-            if ($this->shouldContinueAsNewAtStep()) {
-                Workflow::continueAsNew($this->carryForwardState());
-            }
-        }
-    }
-}
-```
-
-履歴の使用量上限のしきい値をテストするには、低い値に設定し、推奨が出ることを検証します。
-
-```php
-public function testHistoryBudgetRecommendsContinueAsNew(): void
-{
-    config()->set('workflows.v2.history_budget.continue_as_new_event_threshold', 5);
-
-    WorkflowStub::fake();
-
-    // Run a workflow that produces enough history events to trip the threshold
-    $workflow = WorkflowStub::make(ManyActivitiesWorkflow::class, 'budget-test');
-    $workflow->start();
-
-    $summary = $workflow->summary();
-    $this->assertTrue($summary->continue_as_new_recommended);
-}
-```
-
-## レガシー `Workflow\WorkflowStub` {#legacy-workflowworkflowstub}
-
-:::warning レガシー v1
-
-この節の例は v1 ランタイム（`Workflow\Workflow`、`use function Workflow\activity`、`yield` を使うジェネレータースタイルの `execute()`、`Workflow\Models\StoredWorkflow`）を使用します。移行中に v1 ワークフローを検証するテスト用に保持してください。新しいテストは、上記のとおり `Workflow\V2\WorkflowStub::fake()`、`Workflow\V2\Workflow`、直線的な `handle()` メソッドを使うべきです。
-
-:::
-
-### ワークフロー {#workflows}
-
-テスト環境でワークフローを同期実行し、アクティビティと子ワークフローをモックして、実装を実行せずに期待する動作と出力を定義できます。
-
-```
-use function Workflow\activity;
-use Workflow\Workflow;
-
-class MyWorkflow extends Workflow
-{
-    public function execute()
-    {
-        $result = yield activity(MyActivity::class);
-
-        return $result;
-    }
-}
-```
-
-上記は、まず `WorkflowStub::fake()` を呼び、アクティビティをモックしてテストできます。
-
-```
-public function testWorkflow()
-{
-    WorkflowStub::fake();
-
-    WorkflowStub::mock(MyActivity::class, 'result');
-
-    $workflow = WorkflowStub::make(MyWorkflow::class);
-    $workflow->start();
-
-    $this->assertSame($workflow->output(), 'result');
-}
-```
-
-` WorkflowStub::mock()` に結果値の代わりにコールバックを渡すこともできます。
-
-コールバックにはワークフローの `$context` と現在のアクティビティの引数も渡します。
-
-```
-public function testWorkflow()
-{
-    WorkflowStub::fake();
-
-    WorkflowStub::mock(MyActivity::class, function ($context) {
-        return 'result';
-    });
-
-    $workflow = WorkflowStub::make(MyWorkflow::class);
-    $workflow->start();
-
-    $this->assertSame($workflow->output(), 'result');
-}
-```
-
-`assertDispatched`、`assertNotDispatched`、`assertNothingDispatched` で、どのアクティビティ・子ワークフローが配送されたかを検証できます。
-
-```
-WorkflowStub::assertDispatched(MyActivity::class);
-
-// Assert the activity was dispatched twice...
-WorkflowStub::assertDispatched(MyActivity::class, 2);
-
-WorkflowStub::assertNotDispatched(MyActivity::class);
-
-WorkflowStub::assertNothingDispatched();
-```
-
-`assertDispatched`・`assertNotDispatched` にクロージャを渡すと、指定した真偽判定を満たすアクティビティ・子ワークフローが配送されたことを検証できます。引数はコールバックへ渡されます。
-
-```
-WorkflowStub::assertDispatched(TestOtherActivity::class, function ($string) {
-    return $string === 'other';
-});
-```
-
-### 時間を飛ばす {#skipping-time}
-
-`$this->travel()`・`$this->travelTo()` でシステム時刻を操作し、時間に依存するワークフローをシミュレートできます。タイムアウト、遅延、その他の時間依存ロジックをテストできます。
-
-```
-use function Workflow\{activity, timer};
-use Workflow\Workflow;
-
-class MyTimerWorkflow extends Workflow
-{
-    public function execute()
-    {
-        yield timer(60);
-
-        $result = yield activity(MyActivity::class);
-
-        return $result;
-    }
-}
-```
-
-上記ワークフローは、アクティビティ実行前に 60 秒待機します。レガシーランタイムでは `$this->travel()` と `$workflow->resume()` で待機を飛ばせます。
-
-```
-public function testTimeTravelWorkflow()
-{
-    WorkflowStub::fake();
-
-    WorkflowStub::mock(MyActivity::class, 'result');
-
-    $workflow = WorkflowStub::make(MyTimerWorkflow::class);
-    $workflow->start();
-
-    $this->travel(120)->seconds();
-
-    $workflow->resume();
-
-    $this->assertSame($workflow->output(), 'result');
-}
-```
-
-`$this->travel()` と `$this->travelTo()` は内部で `Carbon::setTestNow()` を使います。
-
-### アクティビティ {#activities}
-
-アクティビティのテストは Laravel ジョブと同様です。手動でアクティビティを作り、`handle()` を呼びます。
-
-```
-$workflow = WorkflowStub::make(MyWorkflow::class);
-
-$activity = new MyActivity(0, now()->toDateTimeString(), StoredWorkflow::findOrFail($workflow->id()));
-
-$result = $activity->handle();
-```
-
-レガシーアクティビティも、ランタイムの `handle()` ジョブメソッドで実行されることに注意してください。`Workflow\V2` でも、ユーザー定義のワークフロー・アクティビティコードは `handle()` に置きます。
+Server 上のタイマーの遅延とリトライのバックオフは整数秒を使うため、小数の遅延を指定してもテストは
+速くなりません。100 ms を受け付ける SDK は、それを 1 秒に切り上げます。
+
+- プロセス内の実行環境は待ちません。Go の仮想時計はタイマーをすぐに完了させ、Python の
+  `WorkflowEnvironment` はタイマーを即座に発火させ、Rust の `WorkflowEnvironment` はタイマーと
+  リトライの遅延を飛ばします。
+- 開発用 Server は実時間で待ちます。遅延をワークフローの入力または設定にし、統合テストでは短く
+  保ち、実際のスケジュールは別のテストで確認してください。
+- リトライの予算は有限にしてください。テストでバックオフを 0 秒にすると、待たずにリトライの結果を
+  確かめられます。
+- テストプロセスの時計を変えても、Server の時計は変わりません。
+
+## 関連項目 {#see-also}
+
+- [障害と復旧](./failures-and-recovery.md)
+- [バージョニング](./features/versioning.md)
+- [ワーカーのビルドIDロールアウト](./polyglot/worker-build-id-rollout.md)
+- [ローリングアップグレード](./rolling-upgrades.md)

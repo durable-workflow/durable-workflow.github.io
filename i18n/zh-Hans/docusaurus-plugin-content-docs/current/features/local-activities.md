@@ -1,7 +1,7 @@
 ---
 sidebar_position: 23
 title: 本地活动
-description: 在当前工作流 Worker 进程中运行短时活动，保留持久活动历史、重试、超时和可见性。
+description: 在工作流 Worker 持有工作流任务期间于其内部运行短时活动，Durable Workflow Server 会把其尝试、重试和结果记录为普通的活动历史，并附有 Go、PHP、Python、Rust 和 TypeScript SDK 示例。
 tags:
   - activities
   - workers
@@ -9,144 +9,257 @@ tags:
 keywords:
   - 本地活动
   - localActivity
-  - executeLocalActivity
+  - record_local_activity
   - 同进程活动
-  - 工作流任务心跳
+  - 工作流任务租约
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # 本地活动 {#local-activities}
 
-:::caution 嵌入式 Laravel 库
+本地活动在工作流 Worker 持有一个工作流任务期间于其内部运行，而不经过活动任务队列。
+Worker 自己运行各次尝试，并随该任务的完成一起上报它们。Server 把它们记录为普通的活动历史，
+因此重放、历史导出和 Waterline 看到的活动与其他活动无异，只是被标记为本地。
 
-本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+对于工作流 Worker 自己就能完成的短时、幂等工作，例如一次缓存读取、一次快速校验或一次对快速内部服务的调用，
+请使用本地活动。对于缓慢的 I/O、CPU 密集型工作、需要自己的 Worker 或队列的工作，
+以及任何在工作流 Worker 丢失后仍应继续运行的工作，请使用普通[活动](../defining-workflows/activities.md)。
 
-:::
+## Server 记录什么 {#what-the-server-records}
 
-本地活动是 v2 的短时活动工作原语，在当前执行工作流任务的 Worker 进程内运行。它保留活动重试、超时、心跳、取消、历史和运维可见性语义，但绕过普通活动任务入队。
+本地活动以工作流任务完成中的一个 `record_local_activity` 命令到达 Server。
+该命令携带活动类型、其实参、其重试和超时设置、Worker 运行过的每次尝试及其结果和心跳，
+以及最终结果或失败。Server 会：
 
-工作延迟低、具有幂等性且适合由工作流 Worker 自身执行时，使用本地活动。需要独立 Worker 扩缩容、队列路由、长时间执行或独立活动任务租约时，使用普通队列活动。
+- 要求 Worker 协议 `1.18` 或更新版本，否则以
+  `409 portable_worker_affinity_protocol_floor_unavailable` 拒绝该完成。从协议 `1.19`
+  起，该命令必须列出其各次尝试；
+- 要求持有该任务的 Worker 注册了 `local_activities` 能力，并在其能力清单中把它标记为受支持，
+  否则以 `409 worker_capability_not_supported` 拒绝；
+- 拒绝只对排队活动才有意义的选项：任务队列、Worker 会话和 schedule-to-start 超时；
+- 在与该完成其余部分相同的事务中记录该活动：`ActivityScheduled`、`ActivityStarted`、
+  每个上报的心跳对应一个 `ActivityHeartbeatRecorded`、两次尝试之间的 `ActivityRetryScheduled`，
+  以及一个终态事件：`ActivityCompleted`、`ActivityFailed`、`ActivityTimedOut` 或
+  `ActivityCancelled`。每个事件都携带 `execution_mode: local` 和 `local_activity: true`，
+  活动执行的选项也会记录 `execution_mode: local`；
+- 不创建活动任务，因此不会有任何活动 Worker 轮询它。
 
-## 契约概要 {#contract-summary}
+Server 会限制每个命令：最多 100 次尝试，每次尝试和每个命令最多 1,000 个心跳，
+尝试或心跳时间最多为七天，重试退避最多为 86,400 秒，失败详情最多为 64 KiB。
+如果某个完成中的命令超出这些限制，Server 会拒绝该完成，并且不记录其中的任何内容。
 
-- `localActivity(...)` 和 `Workflow::localActivity(...)` 在与当前工作流任务相同的进程内执行活动类。
-- 运行时创建 `activity_executions` 行及带有 `execution_mode=local` 和 `local_activity=true` 标记的普通活动历史事件。
-- 不创建普通 `TaskType::Activity` 任务，因此拒绝 `connection`、`queue`、Worker 会话和 schedule-to-start 路由选项。
-- 本地尝试持有工作流任务租约。活动 `heartbeat()` 续租该工作流任务并记录 `ActivityHeartbeatRecorded`。
-- 重试是带退避的持久工作流任务，不是隐藏的循环重试。
-- 冷重放读取已提交活动历史。Worker 丢失后，已开始的本地尝试若没有终态事件，下一次尝试会记录 `retry_reason=cold_replay`。
-- 运行详情、历史导出、时间线和运维指标会将本地尝试与普通队列尝试分开展示。
+同时运行[协作式取消](../polyglot/cancellation.md)的 Worker 可以使用 Server 以
+`prepared_local_activities` 声明的预备路径。在该路径上，Server 会在回调运行之前接纳每次尝试，
+并在心跳和结果发生时即时记录它们。在 SDK 支持的情况下，本地活动在取消作用域或并行组内走的就是这条路径。
 
-## 编写 API {#authoring-api}
+运维指标在 `activities.local`、`activities.local_open` 和
+`activities.local_attempts` 下把本地活动与排队活动分开计数。Server 在
+`GET /api/cluster/info` 的
+`worker_protocol.server_capabilities.local_activities` 下发布这一契约。
 
-使用命名空间辅助函数：
+## 调用本地活动 {#call-a-local-activity}
 
-```php
-use Workflow\V2\Support\LocalActivityOptions;
-use function Workflow\V2\localActivity;
+每个示例都用一个本地活动校验地址，该活动允许最多三次尝试，每次最多十秒。
+该活动必须注册在与工作流相同的 Worker 上。
 
-$receipt = localActivity(
-    SendReceiptActivity::class,
-    new LocalActivityOptions(
-        maxAttempts: 3,
-        startToCloseTimeout: 10,
-        scheduleToCloseTimeout: 30,
-        heartbeatTimeout: 5,
-    ),
-    $orderId,
-);
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package addresses
+
+import (
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Address struct {
+	Street string
+	City   string
+}
+
+var Validate = dw.Activity[Address, bool]("addresses.validate")
+
+func checkAddress(ctx workflow.Context, address Address) (bool, error) {
+	return workflow.CallLocalActivityWithOptions(ctx, Validate, address, workflow.LocalActivityOptions{
+		StartToCloseTimeout: 10 * time.Second,
+		RetryPolicy:         &workflow.ActivityRetryPolicy{MaxAttempts: 3},
+	})
+}
+
+func newWorker(registry *worker.Registry) *worker.Worker {
+	return worker.New(registry, worker.Config{TaskQueue: "addresses", LocalActivities: true})
+}
 ```
 
-或使用工作流静态门面：
+Go SDK 1.10.0 及更高版本。Worker 通过 `worker.Config.LocalActivities` 选择启用；
+在不声明本地活动的 Server 上，注册会以 `local_activities_unavailable` 失败。从 1.13.0 起，
+本地活动也可以通过预备路径在取消作用域或 `workflow.Parallel` 分支中运行。
+配置了载荷 `Protector` 的 Worker 会拒绝本地活动。参见 Go SDK 指南中的
+[本地活动](../polyglot/go.md#local-activities)。
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Workflow;
+<?php
 
-$receipt = Workflow::localActivity(SendReceiptActivity::class, $orderId);
-$receipt = Workflow::executeLocalActivity(SendReceiptActivity::class, $orderId);
-```
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
 
-`LocalActivityOptions` 接受重试和超时字段：
-
-- `maxAttempts`
-- `backoff`
-- `startToCloseTimeout`
-- `scheduleToCloseTimeout`
-- `heartbeatTimeout`
-- `nonRetryableErrorTypes`
-
-本地活动不进入普通任务匹配，因此拒绝 `connection`、`queue`、Worker 会话路由和 `scheduleToStartTimeout`。
-
-## 执行与历史 {#execution-and-history}
-
-工作流重放到达本地活动时，当前工作流任务会：
-
-1. 创建带 `activity_options.execution_mode=local` 的活动执行；
-2. 记录带本地标记的 `ActivityScheduled` 和 `ActivityStarted`；
-3. 在工作流 Worker 进程中实例化并运行活动类；
-4. 记录 `ActivityCompleted`、`ActivityFailed`、`ActivityTimedOut` 或 `ActivityCancelled`；
-5. 从已记录的活动事件恢复工作流代码。
-
-重放不重新运行已完成的本地活动。查询重放和冷重放读取与普通活动相同的活动历史事件。
-
-## 心跳 {#heartbeats}
-
-本地活动不持有活动任务租约，而是持有当前执行工作流的工作流任务租约。尝试开始时，运行时续租工作流任务。活动代码调用 `$this->heartbeat()` 时，运行时记录进度、更新活动尝试，并续租工作流任务。
-
-长时间运行的本地活动必须足够频繁地发送心跳，同时满足本地活动心跳超时和工作流任务租约的要求：
-
-```php
-use Workflow\V2\Activity;
-
-final class PollShortJobActivity extends Activity
+final class CheckAddressWorkflow
 {
-    public function handle(string $jobId): array
+    #[Workflow('addresses.check')]
+    public function run(WorkflowContext $context, array $address): bool
     {
-        $state = $this->fetch($jobId);
-
-        $this->heartbeat([
-            'message' => 'Polling remote job',
-            'job_id' => $jobId,
-            'state' => $state['status'],
+        return $context->localActivity('addresses.validate', [$address], [
+            'start_to_close_timeout' => 10,
+            'retry_policy' => ['max_attempts' => 3],
         ]);
-
-        return $state;
     }
 }
 ```
 
-## 超时与重试 {#timeouts-and-retries}
+每个 PHP Worker 都支持本地活动，无需选择启用。
+`localActivity()` 接受 `retry_policy`、`start_to_close_timeout`、
+`schedule_to_close_timeout` 和 `heartbeat_timeout`，对任何其他选项都会抛出
+`InvalidArgumentException`。以 `enableCooperativeCancellation: true` 和
+`enablePreparedLocalActivities: true` 构造的 Worker 使用预备路径，该路径还允许设置 `cancellation_policy`。
 
-`startToCloseTimeout` 限制单次尝试。`scheduleToCloseTimeout` 限制跨重试的整个本地执行。`heartbeatTimeout` 限制已记录本地活动心跳之间的间隔。
+</TabItem>
+<TabItem value="python" label="Python">
 
-发生可重试故障或超时时，运行时记录 `ActivityRetryScheduled`，并创建在重试退避后可用的工作流任务。该重试任务重放工作流历史，到达同一本地活动序列，并开始下一次本地尝试。
+```python
+from durable_workflow import workflow
 
-每次本地尝试都是新的 `activity_attempts` 行。重试将 `retry_reason` 记录为 `failure`、`timeout` 或 `cold_replay`。
 
-## 取消与 Worker 丢失 {#cancellation-and-worker-loss}
+@workflow.defn(name="addresses.check")
+class CheckAddress:
+    def run(self, ctx, address):
+        return (yield ctx.local_activity(
+            "addresses.validate",
+            [address],
+            start_to_close_timeout=10,
+            retry_policy={"max_attempts": 3},
+        ))
+```
 
-取消采用协作方式。本地活动在心跳、超时检查和尝试完成边界观察取消。已取消的本地尝试记录带本地标记的 `ActivityCancelled`。
+每个运行工作流的 Python Worker 都支持本地活动，无需选择启用。`ctx.local_activity()` 接受
+`retry_policy`、`start_to_close_timeout`、`schedule_to_close_timeout`、`heartbeat_timeout`，
+在预备路径上还接受 `cancellation_policy`。要求载荷保护的工作流不能调用本地活动。
 
-Worker 在提交本地活动终态事件前退出时，工作流任务租约会过期，普通任务修复重新认领工作流任务。冷重放随后读取已提交历史。如果历史包含已开始但没有终态事件的本地尝试，运行时以 `retry_reason=cold_replay` 调度重试。
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-## 可见性 {#visibility}
+```rust
+use durable_workflow::{ActivityRetryPolicy, LocalActivityOptions, Worker, json};
+use std::time::Duration;
 
-运维人员可在所有报告活动状态的位置区分本地活动：
+pub fn configure(worker: Worker) -> Worker {
+    let mut worker = worker.local_activities(true);
+    worker.register_workflow("addresses.check", |ctx, input| async move {
+        let address = input.get(0).cloned().unwrap_or_default();
+        ctx.local_activity_with_options(
+            "addresses.validate",
+            LocalActivityOptions::new()
+                .retry_policy(ActivityRetryPolicy::new(3))
+                .start_to_close_timeout(Duration::from_secs(10)),
+            json!([address]),
+        )
+        .await
+    });
+    worker
+}
+```
 
-- 历史载荷包含 `execution_mode=local` 和 `local_activity=true`；
-- `activity_executions.activity_options.execution_mode` 为 `local`；
-- 运行详情和历史导出包含 `execution_mode` 和 `local_activity`；
-- 运维指标提供 `activities.local`、`activities.local_open`、`activities.local_attempts` 及队列活动与本地活动的计数。
+Rust SDK 3.1.0 及更高版本。Worker 通过 `Worker::local_activities(true)` 选择启用，
+并用普通的注册方法注册该活动。异步回调必须让出给 Tokio。参见 Rust SDK 指南中的
+[本地活动](../polyglot/rust.md#local-activities)。
 
-运行时清单发布在 `GET /api/cluster/info` 的 `worker_protocol.server_capabilities.local_activities`。机器可读契约为 [`local-activity-runtime.schema.json`](/platform-protocol-specs/local-activity-runtime.schema.json)，并在[平台协议规范](/docs/platform-protocol-specs#local-activity-runtime-notes)目录中建立索引。
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-事件名仍使用普通活动事件名称，使时间线和重放工具保持顺序，无需另建事件系列。
+```ts title="check-address.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-## 选择合适的原语 {#choosing-the-right-primitive}
+interface Address {
+  street: string;
+  city: string;
+}
 
-短时、可重试、幂等的副作用最适合由工作流 Worker 进程执行，且不需要队列路由时，使用本地活动。
+const validate = defineActivity<[address: Address], boolean>('addresses.validate', {
+  startToCloseTimeout: 10,
+  retryPolicy: { maxAttempts: 3 },
+});
 
-远程调用、缓慢 I/O、CPU 密集工作、专用 Worker 集群、背压，或工作流 Worker 丢失后仍应通过独立租约活动任务继续推进的工作，使用普通[活动](/docs/defining-workflows/activities)。
+export const checkAddress = defineWorkflow('addresses.check', async (ctx, address: Address) => {
+  return await ctx.localActivity(validate, address);
+});
+```
 
-多个普通活动步骤必须复用 GPU 内存或挂载文件系统等 Worker 本地资源时，使用 [Worker 会话](/docs/features/worker-sessions)。
+运行工作流的 Worker 都支持本地活动，无需选择启用。
+本地活动只在根作用域中运行，且不能位于 `ctx.all()` 和其他组合器之内；其引用不能设置
+`taskQueue`、`scheduleToStartTimeout` 或 `abandon` 取消策略。参见 TypeScript SDK 指南中的
+[本地活动](../polyglot/typescript.md#local-activities)。
 
-只有不需要活动重试、超时、心跳或取消语义的可安全重放快照，才使用 [`sideEffect(...)`](/docs/features/side-effects)。
+</TabItem>
+</Tabs>
+
+## 重试、超时和心跳 {#retries-timeouts-and-heartbeats}
+
+Worker 在持有工作流任务期间运行每次尝试，并在尝试运行时续租该任务的租约。
+这些超时的含义与排队活动相同：
+
+| 超时 | 限制范围 |
+| --- | --- |
+| `start_to_close_timeout` | 一次尝试。未设置超时时，全部五个 SDK 都给一次尝试一小时。 |
+| `schedule_to_close_timeout` | 所有尝试及其退避的总和。 |
+| `heartbeat_timeout` | 一次尝试期间两次心跳之间的间隔。 |
+
+重试策略最多允许 100 次尝试。没有重试策略时，活动只运行一次。耗尽所有尝试的失败会以
+SDK 的普通活动失败到达工作流代码，与排队活动相同；参见
+[故障与恢复](../failures-and-recovery.md#handling-exceptions)。
+
+在内联路径上，Worker 在持有工作流任务期间等待每次重试的退避结束，因此整个重试计划必须容纳在一个工作流任务之内。
+请让本地活动保持简短、重试计划保持精简，长的重试计划请使用排队活动。
+
+## Worker 丢失与重放 {#worker-loss-and-replay}
+
+重放会读取已记录的终态事件，并返回其结果或失败。它绝不会再次运行一个已完成的本地活动。
+
+只有在 Server 提交该完成之后，结果才是持久的。如果 Worker 先丢失了，或者在某次尝试运行期间丢失了任务的租约，
+它就什么也不会上报。工作流任务的租约过期后，另一个 Worker 领取该任务，重放历史，
+并从第一次尝试开始再次运行该本地活动。请让本地活动可以安全地重复执行，
+例如向其调用的系统传入一个幂等键。
+
+在预备路径上，丢失的 Worker 留下的仍在运行的尝试，会在其租约耗尽后被记录为已中断，
+如果仍有剩余尝试则会重试。
+
+## 在本地活动与排队活动之间选择 {#choose-local-or-queued}
+
+| 需求 | 使用 |
+| --- | --- |
+| 工作流 Worker 自己就能完成的快速、幂等步骤 | 本地活动 |
+| 缓慢的 I/O、CPU 密集型工作或长的重试计划 | 排队的[活动](../defining-workflows/activities.md) |
+| 自己的 Worker 集群、任务队列或速率限制 | 排队活动，配合[任务队列准入](../polyglot/task-queue-admission.md) |
+| 在一个持有本地资源的 Worker 上运行多个活动步骤 | [Worker 会话](./worker-sessions.md) |
+| 一个没有重试、超时或心跳的已记录值 | [副作用](./side-effects.md) |
+
+## 各 SDK 的支持情况 {#support-by-sdk}
+
+| SDK | 本地活动 |
+| --- | --- |
+| Go | 1.10.0 及更高版本，需设置 `worker.Config.LocalActivities`。从 1.13.0 起可在取消作用域和并行组中使用。 |
+| PHP | 每个 Worker。通过 `enablePreparedLocalActivities` 使用预备路径。 |
+| Python | 每个运行工作流的 Worker。 |
+| Rust | 3.1.0 及更高版本，需设置 `Worker::local_activities(true)`。 |
+| TypeScript | 每个运行工作流的 Worker，限于根作用域且不在组合器之内。 |
+
+Worker 如何声明该能力，参见[可移植 Worker 亲和性](../polyglot/portable-worker-affinity.md)；
+本地活动与排队活动、Worker 会话和粘性执行相比有何不同，参见
+[活动执行模型](./activity-execution-model.md)。

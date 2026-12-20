@@ -667,8 +667,13 @@ change.
 - Signalling another workflow from workflow code, saga helpers,
   [message streams](../features/message-streams.md),
   [workflow streams](./workflow-streams.md),
-  [service operations](./service-operations.md), worker sessions,
+  [service operations](./service-operations.md),
+  [worker sessions](../features/worker-sessions.md),
+  [sticky execution](../features/sticky-execution.md),
   [staged patches](./staged-patches.md), workflow listing and schedule history.
+- [Redrive and repair](../failures-and-recovery.md#redrive) calls, workflow
+  definition fingerprints, activity failure cause chains and an in-process test
+  runner with activity fakes.
 
 The [Capability Index](/docs/capabilities/) compares each SDK's support.
 

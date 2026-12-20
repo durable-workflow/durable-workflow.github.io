@@ -664,7 +664,7 @@ ID und Hash sind illustrative Beispiele. Verwenden Sie unverändert die Referenz
 
 ### Externer Runtime-Nutzlasttransport {#runtime-external-payload-transport}
 
-Ermitteln Sie `namespace.external_payload_storage.transport` über `GET /api/cluster/info`. Das Schema lautet `durable-workflow.v2.runtime-external-payload-transport.v1`, Version `1`. Verwenden Sie seine Routen und Limits nur bei Namespace-Speicherstatus `available`. Der Server hält Anbieter-Zugangsdaten und liefert keine Anbieter-Speicherorte aus.
+Ermitteln Sie `namespace.external_payload_storage.transport` über `GET /api/cluster/info`. Das Schema lautet `durable-workflow.v2.runtime-external-payload-transport.v1`, Version `1`. Verwenden Sie seine Routen und Limits nur bei Namespace-Speicherstatus `available`. Der Server verwaltet den Speicher und liefert keine Speicherorte aus. Der vollständige Vertrag, Version 2, ist als [`external-payload-transport.openapi.yaml`](/platform-protocol-specs/external-payload-transport.openapi.yaml) veröffentlicht.
 
 | Methode | Pfad | Ergebnis |
 | --- | --- | --- |
@@ -714,12 +714,13 @@ Lesen Sie `limits.max_payload_bytes`, `request_timeout_seconds` und `abandoned_u
 
 | Ergebnis | HTTP-Status | Handlung |
 | --- | --- | --- |
-| Fehlende oder abgelaufene Referenz | `404` / `410` | Stellen Sie das benötigte Objekt wieder her oder korrigieren Sie die Referenz. Decodieren Sie einen fehlenden Wert nicht als `null`. |
+| Fehlende oder abgelaufene Referenz oder unbekannter Namespace | `404` / `410` | Stellen Sie das benötigte Objekt wieder her oder korrigieren Sie die Referenz oder den Namespace. Decodieren Sie einen fehlenden Wert nicht als `null`. |
 | Nicht autorisiert | `401` / `403` | Korrigieren Sie Zugangsdaten, Rolle oder Namespace-Berechtigung. |
 | Nicht unterstützter Envelope oder Integritätsfehler | `415` / `422` | Korrigieren Sie Codec, Felder, Größe, Hash oder codierte Bytes. |
 | Zu große Nutzlast | `413` | Verkleinern Sie den codierten Wert oder verwenden Sie eine zulässige größere Richtlinie. |
-| Namespace-Kontingent oder Upload-Freigabe erschöpft | `429` | Prüfen Sie Kapazität und wiederholen Sie nur innerhalb des ursprünglichen Operationsbudgets. |
-| Speicher nicht verfügbar | `503` | Stellen Sie Verfügbarkeit her, bevor Sie innerhalb desselben Budgets wiederholen. |
+| Der Speicher hat den Zugriff des Servers verweigert | `424` | `external_payload_storage_access_denied`. Korrigieren Sie die Speicherberechtigungen der Identität des Servers; früheres Wiederholen hilft nicht. |
+| Namespace-Kontingent, Upload-Freigabe oder Abschlussbudget erschöpft | `429` | Prüfen Sie Kapazität und wiederholen Sie nur innerhalb des ursprünglichen Operationsbudgets. |
+| Speicher nicht verfügbar oder Speicherzulassung verweigert | `503` | Stellen Sie die Verfügbarkeit des Speichers her oder warten Sie, bis die Ablehnung `storage_pressure` oder `storage_admission_unavailable` aufgehoben ist, bevor Sie innerhalb desselben Budgets wiederholen. |
 | Veralteter oder widersprüchlicher Abschluss | `409` | Wiederholen Sie nicht mit erfundener Aufgabenidentität oder neuer Lease. |
 
 Der Server steuert die Aufbewahrung. Es gibt keine Client-Löschroute. Cache-Verdrängung darf das Objekt nicht löschen. Unbeanspruchte Uploads können ablaufen; aufbewahrte Eigentümer, gemeinsame Objekte, Speicherfehler und Backup-Sperren beeinflussen die Bereinigung. Ein Verlaufsexport mit Referenzen ist kein eigenständiges Backup ihrer Bytes.
@@ -728,14 +729,14 @@ Der Server steuert die Aufbewahrung. Es gibt keine Client-Löschroute. Cache-Ver
 
 | Client oder Worker | Speicherweg | Anbieter-Zugangsdaten |
 | --- | --- | --- |
-| Eingebettetes Laravel-Workflow-Paket | Anwendungsrichtlinie und Anbieter-URI-Referenzen. | Eingebettete Anwendung. |
+| Go-SDK | Automatischer Runtime-Abruf mit geprüften Referenzen; Upload, wenn `OffloadLargePayloads` am Client oder Worker gesetzt ist. | Server. |
 | PHP-SDK | Automatisch ermittelter Runtime-Upload/-Abruf mit opaken Referenzen. | Server. |
 | Python-SDK | Automatisch ermittelter Runtime-Upload/-Abruf mit opaken Referenzen. | Server. |
 | Rust-SDK | Automatisch ermittelter Runtime-Upload/-Abruf mit opaken Referenzen. | Server. |
 | TypeScript-SDK | Automatischer Runtime-Abruf mit geprüften Referenzen; Upload, wenn das Auslagern über `externalPayloads` aktiviert ist. | Server. |
 | Direktes HTTP | Expliziter Runtime-Upload/-Abruf und zurückgegebene Referenz in einem unterstützten Nutzlastfeld. | Server. |
 
-Alle SDK-Zeilen benötigen einen verfügbaren kompatiblen Runtime-Transport. Anbieterhelfer dienen anwendungseigenen eingebetteten oder direkten Speicherintegrationen.
+Alle SDK-Zeilen benötigen einen verfügbaren kompatiblen Runtime-Transport. Anbieter-Treiberhelfer in einem SDK bedienen Speicher, den die Anwendung verwaltet. Ihre Verfügbarkeit macht Anbieter-Envelopes nicht zu einem unterstützten Eingangsformat des Servers.
 
 Den vollständigen Anfragevertrag einschließlich Namespace-Auflösung, rollenbezogenen Zugangsdaten und Worker-Registrierung beschreibt [Namespace, Authentifizierung und Worker-Registrierung](/docs/polyglot/namespace-auth-workers).
 

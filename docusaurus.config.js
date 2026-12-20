@@ -191,6 +191,14 @@ const config = {
             from: '/docs/2.0/configuration/worker-protocol',
             to: '/docs/polyglot/worker-protocol',
           },
+          {
+            from: [
+              '/docs/configuration/pruning-workflows',
+              '/docs/2.0/configuration/pruning-workflows',
+              '/docs/1.x/configuration/pruning-workflows',
+            ],
+            to: '/docs/retention',
+          },
           // Pages that documented only the embedded Laravel library
           // (durable-workflow/workflow) point at their service-mode successor.
           ...Object.entries({

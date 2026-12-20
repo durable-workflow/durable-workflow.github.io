@@ -389,7 +389,7 @@ Workflow 2.6.3 及更新版本中，标记 `details_pruned_at` 的保留运行�
    ```
 
 2. 核对包中预期运行 ID、模式版本及已配置脱敏元数据。
-3. 验证引用的外部字节，并保留至产物要求的生命周期。按照[清理前导出流程](./configuration/pruning-workflows.md#export-before-pruning)盘点全部关闭运行并发现缺失副本。
+3. 验证引用的外部字节，并保留至产物要求的生命周期。按照[清理前导出流程](./retention.md#export-before-pruning)盘点全部关闭运行并发现缺失副本。
 4. 只有确实要留在数据库时才归档。Server 保留清理跳过归档且无取消归档 API；嵌入式清理由应用负责，不要求先归档。
 5. 通过拥有数据的保留流程清理符合条件明细。保留运行与实例墓碑。投影重建不恢复已清理历史，并跳过有清理标记的运行。
 
@@ -462,5 +462,5 @@ Durable Workflow v2 公开应在自有环境测量的维度。在生产流量依
 
 - [监控](./monitoring.md)
 - [Waterline 运维 API](./waterline-operator-api.md)
-- [工作流清理](./configuration/pruning-workflows.md)
+- [保留与归档](./retention.md)
 - [自托管部署](./deployment.md)

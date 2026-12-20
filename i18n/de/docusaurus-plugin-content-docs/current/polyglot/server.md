@@ -347,7 +347,7 @@ Bei PHP Server zielt `run_ids` unmittelbar auf die angegebenen geschlossenen Lä
 
 Aufbewahrungsdurchläufe überspringen archivierte Läufe und `forever`-Namespaces. Archivierung erhält Historie in derselben Datenbank und ist keine unabhängige Sicherung. Weitere Sperren, etwa unvollendete abgekoppelte Aktivitäten, können Löschung ebenfalls verhindern. Prüfen Sie den gemeldeten Grund, statt einen ausgewählten Lauf als entfernt anzusehen.
 
-Für längere Nachweise als 1 bis 365 Tage wählen Sie Datenbankerhalt oder unabhängige geprüfte Exporte. Das [Verfahren für langfristige Historie](../configuration/pruning-workflows.md#keeping-history-beyond-database-retention) beschreibt `CloseTime`, Paginierung, externe Bytes und Abgleich vor Bereinigung. Die veröffentlichte API kann Archivierung nicht aufheben. Archivierte Läufe können somit später nicht durch Server-Aufbewahrungsdurchläufe gelöscht werden.
+Für längere Nachweise als 1 bis 365 Tage wählen Sie Datenbankerhalt oder unabhängige geprüfte Exporte. Das [Verfahren für langfristige Historie](../retention.md#keeping-history-beyond-database-retention) beschreibt `CloseTime`, Paginierung, externe Bytes und Abgleich vor Bereinigung. Die veröffentlichte API kann Archivierung nicht aufheben. Archivierte Läufe können somit später nicht durch Server-Aufbewahrungsdurchläufe gelöscht werden.
 
 Bereinigung entfernt Historie, zugehörige Details und geeignete externe Payloads. Eine spätere Verlängerung stellt sie nicht wieder her. Prüfen Sie für andere Laufzeiten deren Verhalten, bevor Sie dieses PHP-Verfahren anwenden.
 

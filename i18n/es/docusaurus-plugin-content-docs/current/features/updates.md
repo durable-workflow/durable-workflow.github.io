@@ -461,7 +461,7 @@ Si guardaste el `update_id`, lee el resultado con
 volver a enviar. Cada SDK tiene una llamada para ello; consulta las
 [claves de comando de señales y actualizaciones](../polyglot/server-api-reference.md#command-keys).
 El resultado sigue siendo legible mientras se conserven los detalles de la
-ejecución. Cuando la [retención del historial](../configuration/pruning-workflows.md)
+ejecución. Cuando la [retención del historial](../retention.md)
 los poda, la clave se olvida y el mismo ID de petición admite una actualización
 nueva. La falta de pruebas deja el resultado desconocido; no significa que el
 efecto no se haya producido.

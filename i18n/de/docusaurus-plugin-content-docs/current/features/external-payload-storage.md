@@ -1,5 +1,7 @@
 ---
 sidebar_position: 21
+title: Externer Payload-Speicher
+description: Halten Sie große kodierte Payloads aus der Workflow-Historie heraus, mit der Speicherrichtlinie pro Namespace und dem authentifizierten Transport, die der Durable Workflow Server verwaltet, und sehen Sie, wie das Go-, PHP-, Python-, Rust- und TypeScript-SDK sie hochladen und abrufen.
 tags:
   - payloads
   - storage
@@ -8,86 +10,319 @@ keywords:
   - externer Payload-Speicher
   - große Payloads
   - Payload-Auslagerung
-  - S3-Speicher
-  - GCS-Speicher
-  - Azure-Blob-Speicher
+  - Runtime-Transport für externe Payloads
+  - Payload-Referenz
 ---
 
-# Externer Nutzlastspeicher {#external-payload-storage}
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-:::caution Eingebettete Laravel-Bibliothek
+# Externer Payload-Speicher {#external-payload-storage}
 
-Einige Abschnitte dieser Seite behandeln die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+Externer Payload-Speicher hält große kodierte Werte aus der Workflow-Historie
+heraus. Wenn ein Namespace ihn einschaltet, lädt ein Client oder Worker einen
+Wert oberhalb des Schwellenwerts des Namespace auf den Server hoch, und die
+Historie hält an seiner Stelle eine kleine Referenz. Worker und Clients rufen
+die Bytes über den Server wieder ab, wenn sie den Wert brauchen.
 
-:::
+Der Server verwaltet den Speicher, seinen Ort, Integritätsprüfungen,
+Aufbewahrung und Löschung. SDKs verwenden ihre normale Server-URL, ihren
+Namespace und ihre Zugangsdaten; sie erhalten nie einen Speicherort oder
+Zugangsdaten für den Speicher.
 
-Im eingebetteten Laravel ersetzt externer Speicher große codierte Werte im Workflow-Verlauf durch geprüfte Referenzen auf den anwendungseigenen Speicher. Diese Seite beschreibt diese Speichergrenze. Clients und Worker im Dienstmodus verwenden den [Runtime-Transport des Servers](../polyglot/server-api-reference.md#runtime-external-payload-transport): Der Server verwahrt die Zugangsdaten des Anbieters, und SDKs tauschen opake Referenz-IDs über authentifiziertes HTTP aus. Eine Anbieter-URI ist kein gültiger Nutzlast-Envelope für Server.
+Auslagerung hebt keine Grenzen auf. Der Server begrenzt weiterhin die Größe
+jedes Payloads, jede Anfrage und den Gesamtspeicher jedes Namespace, und die
+Historie zählt weiterhin jede Referenz.
 
-## Einsatzfälle {#when-to-use-it}
+## Was der Server speichert und ablehnt {#what-the-server-stores-and-refuses}
 
-Verwenden Sie externen Speicher für große Dokumente, Medien, Berichte sowie Aktivitätsargumente oder -ergebnisse, die tatsächlich durch die dauerhafte Ausführung laufen müssen. Kleine Werte bleiben inline und benötigen keinen Objektspeicher-Schreibzugriff. Die Auslagerung hebt weder Nutzlast- oder Verlaufslimits auf noch die Notwendigkeit, die Anzahl der von einem Lauf aufbewahrten Objekte zu begrenzen.
+### Die Namespace-Richtlinie {#namespace-policy}
 
-## Ablauf der Auslagerung {#how-offload-works}
+Jeder Namespace hat eine Speicherrichtlinie: einen Treiber, ob sie aktiviert
+ist, einen `threshold_bytes` und einen optionalen Ort. `GET /api/cluster/info`
+meldet die Richtlinie des ausgewählten Namespace unter
+`namespace.external_payload_storage`, mit einem `status`:
 
-Die Namespace-Richtlinie der Anwendung stellt einen Speichertreiber und einen positiven `threshold_bytes` bereit. Codierte Nutzlasten, deren Größe **über** dem Schwellenwert liegt, werden über den Treiber gespeichert. Werte am oder unter dem Schwellenwert bleiben inline. Auch eine deaktivierte Richtlinie oder ein fehlender Treiber belässt Werte inline.
+| Status | Bedeutung |
+| --- | --- |
+| `unconfigured` | Der Namespace hat keine Richtlinie. Jeder Wert bleibt inline. |
+| `disabled` | Die Richtlinie existiert, ist aber ausgeschaltet. Bestehende Referenzen bleiben lesbar. |
+| `available` | Neue Werte oberhalb des Schwellenwerts können per Referenz gespeichert werden. |
+| `driver_unavailable` | Die Richtlinie nennt einen Treiber, den dieser Server nicht verwenden kann. |
 
-Die eingebettete Anbieterreferenz verwendet das Schema `durable-workflow.v2.external-payload-reference.v1` mit `uri`, `sha256`, `size_bytes`, `codec` und optionalem `expires_at`. Der Codec ist `avro`. `Workflow\V2\Support\ExternalPayloads` speichert den codierten Envelope mit dem Präfix `dw-external-payload:v1:`. Benötigt die Runtime den Wert, lädt sie die codierten Bytes und prüft Größe und SHA-256 vor dem Decodieren. Fehlende oder veränderte Bytes führen zum Fehler, niemals zu einem ersatzweisen `null`.
+Der Server speichert externe Payloads mit dem Treiber `local` in einem
+Dateisystemverzeichnis. Eine Richtlinie, die einen anderen Treiber nennt, wird
+mit `422 development_external_storage_driver_unqualified` abgelehnt. Jeder
+Server-Prozess, der den Namespace bedient, muss das Verzeichnis erreichen,
+sodass eine Bereitstellung mit mehreren Knoten gemeinsamen Speicher braucht,
+der unter demselben Pfad eingehängt ist.
 
-Diese Anbieterreferenz unterscheidet sich vom Server-Schema `durable-workflow.v2.runtime-external-payload-reference.v1`. Prüfen Sie die [Unterstützung nach Betriebsmodus](../polyglot/server-api-reference.md#external-payload-support-by-mode), bevor Sie einen Treiberhelfer oder gespeicherten Envelope zwischen Bereitstellungsmodi übernehmen.
+Ein kodierter Wert, dessen Größe **größer als** `threshold_bytes` ist, geht in
+den Speicher; ein Wert auf oder unter dem Schwellenwert bleibt inline. Ohne
+Schwellenwert verwendet der Server sein Payload-Limit. SDKs können auch einen
+kleineren Wert per Referenz speichern, wenn die Anfrage sonst das
+Anfragelimit des Servers überschreiten würde.
 
-## Vertrauensgrenze beim Decodieren {#decode-trust-boundary}
+### Die Referenz {#the-reference}
 
-Speicherung und Decodierung haben getrennte Vertrauensgrenzen. Ein Anbieter kann codierte Bytes halten, während ein Worker, Codec-Server oder Exportwerkzeug beim Decodieren Anwendungswerte sieht. Legen Sie Ausführungsort, zugängliche Schlüssel sowie die Schwärzung von Vorschauen und Logs fest. Hashes, Größen und Codec-Namen sind Integritätsmetadaten, keine Zusicherung einer Ende-zu-Ende-Verschlüsselung. Auch Anbieter-URIs können vertrauliche Objektnamen enthalten.
+Ein gespeicherter Wert wird durch einen Referenz-Umschlag ersetzt:
 
-## Treiberauswahl {#driver-choices}
+```json
+{
+  "codec": "avro",
+  "external_payload": {
+    "schema": "durable-workflow.v2.runtime-external-payload-reference.v1",
+    "reference_id": "ep_01JFXQ5V8M3TQ2N6Z4R7B9C1DE",
+    "codec": "avro",
+    "size_bytes": 4194304,
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  }
+}
+```
 
-| Treiber | URI-Schema | Voraussetzung im eingebetteten Modus |
+Die Referenz enthält keinen Ort. Die Bytes sind die UTF-8-Bytes des
+base64-`blob`-Strings des Avro-Umschlags, und `size_bytes` und `sha256`
+decken genau diese Bytes ab. Der Server lehnt einen anbieterspezifischen
+`external_storage`-Umschlag oder eine Speicher-URI in jedem Payload-Feld ab.
+
+### Hochladen und Abrufen {#upload-and-fetch}
+
+`POST /api/external-payloads/v1` lädt Bytes hoch, und
+`GET /api/external-payloads/v1/{referenceId}` ruft sie ab. Beide verlangen
+Worker-, Operator- oder Admin-Zugangsdaten und `X-Namespace` sowie die Header
+`X-Durable-Workflow-Payload-Codec`, `X-Durable-Workflow-Payload-Size` und
+`X-Durable-Workflow-Payload-SHA256`. Der Server:
+
+- prüft die angegebene Größe gegen sein Maximum, standardmäßig 64 MiB
+  (`DW_EXTERNAL_PAYLOAD_MAX_BYTES`), bevor er den Body liest;
+- verifiziert die beobachtete Größe und SHA-256, bevor er eine Referenz
+  festschreibt, und gibt für dieselben Bytes im selben Namespace dieselbe
+  Referenz zurück;
+- bindet jede Abfrage an den authentifizierten Namespace, sodass eine Referenz
+  aus einem anderen Namespace nicht gefunden und ihre Existenz nicht
+  offengelegt wird;
+- verifiziert die gespeicherten Bytes erneut, bevor er sie zurückgibt;
+- lässt einen Upload ablaufen, wenn kein Workflow-Zustand ihn innerhalb des
+  Fensters für verwaiste Uploads beansprucht, standardmäßig 3.600 Sekunden
+  (`DW_EXTERNAL_PAYLOAD_UPLOAD_EXPIRY`). Die erste akzeptierte Anfrage, die die
+  Referenz speichert, beansprucht sie, und eine beanspruchte Referenz lebt so
+  lange wie der Workflow-Zustand, der sie hält;
+- wendet Byte- und Objektkontingente des Namespace an, wenn sie konfiguriert
+  sind.
+
+Der Besitz einer Referenz-ID allein gewährt keinen Zugriff, und es gibt keine
+Löschroute für Clients.
+
+| Status | Grund | Was zu tun ist |
 | --- | --- | --- |
-| Lokales Dateisystem | `file://` | Alle eingebetteten Prozesse, die Referenzen auflösen, müssen dieselbe Speicherwurzel erreichen. |
-| S3-kompatibler Speicher | `s3://` | Anwendungseigener Treiber oder Dateisystem-Disk mit passendem Bucket, Präfix und Zugangsdaten. |
-| Google Cloud Storage | `gs://` | Anwendungseigener Treiber oder Dateisystem-Disk und Anbieter-Client. |
-| Azure Blob Storage | `azure://` | Anwendungseigener Treiber oder Dateisystem-Disk und Anbieter-Client. |
+| `401`, `403` | `external_payload_unauthorized` | Korrigieren Sie Zugangsdaten, Rolle oder Namespace. |
+| `404` | `external_payload_not_found`, `namespace_not_found` | Stellen Sie das Objekt wieder her oder korrigieren Sie die Referenz oder den Namespace. Dekodieren Sie einen fehlenden Wert nie als `null`. |
+| `409`, `422` | `external_payload_integrity_mismatch`, `external_payload_completion_conflict` und andere Referenzgründe | Korrigieren Sie die angegebene Größe, den Hash oder den Codec. Wiederholen Sie einen Abschluss nicht mit einer erfundenen Task-Identität. |
+| `410` | `external_payload_expired` | Der Upload wurde nicht rechtzeitig beansprucht. Laden Sie ihn erneut hoch. |
+| `413` | `external_payload_oversized` | Verkleinern Sie den kodierten Wert. |
+| `415` | `external_payload_unsupported` | Senden Sie `application/octet-stream` und den Codec `avro`. |
+| `424` | `external_payload_storage_access_denied` | Der Speicher hat den eigenen Zugriff des Servers verweigert. Geben Sie dem Benutzer des Servers Lese- und Schreibzugriff auf das Verzeichnis; früheres Wiederholen hilft nicht. |
+| `429` | `external_payload_namespace_bytes_exhausted`, `external_payload_namespace_objects_exhausted`, `external_payload_completion_budget_exhausted` | Geben Sie Kapazität frei und wiederholen Sie dann innerhalb des Budgets des ursprünglichen Vorgangs. |
+| `503` | `external_payload_unavailable`, `external_payload_namespace_quota_unavailable`, `storage_pressure`, `storage_admission_unavailable` | Stellen Sie den Speicher wieder her oder warten Sie auf die Speicherzulassung und wiederholen Sie dann. |
 
-Ein Server kann selbst lokalen Speicher verwenden, während entfernte SDK-Worker die Bytes über HTTP abrufen. Diese Worker benötigen weder ein gemeinsames Dateisystem noch Anbieter-Zugangsdaten.
+Der vollständige Vertrag, Version 2, ist als
+[`external-payload-transport.openapi.yaml`](/platform-protocol-specs/external-payload-transport.openapi.yaml)
+veröffentlicht. Ein ausgearbeitetes Hochladen und Abrufen mit `curl` zeigt
+[Runtime-Transport für externe Payloads](../polyglot/server-api-reference.md#runtime-external-payload-transport).
 
-## Namespace konfigurieren {#configuring-a-namespace}
+### Wo Referenzen erscheinen {#where-references-appear}
 
-Eingebettete Anwendungen konfigurieren Namespace-Speicherrichtlinie und `ExternalPayloadStorageDriver` in ihrer Laravel-Runtime. Halten Sie Zugangsdaten in der Anwendungskonfiguration, nicht in Workflow-Argumenten, Verlauf oder Referenz-URIs. Verwenden Sie dieselbe Richtlinie in den Prozessen, die einen Lauf ausführen und wiedergeben.
+Payloads von Workflows, Aktivitäten, Kind-Workflows, Signalen, Queries,
+Updates, Seiteneffekten, Zeitplänen, Streams und Ergebnissen können alle
+Referenzen enthalten. Eine Workflow-Beschreibung behält den vollständigen
+`input_envelope` und `output_envelope`, aber ihr dekodierter `input` oder
+`output` ist `null` für einen Wert, der zu groß zum Anzeigen ist;
+`payload_previews.input_omitted` und `output_omitted` unterscheiden das von
+einem echten `null`. Lesen Sie den vollständigen Wert über ein SDK oder die
+Abrufroute.
 
-Bei selbst betriebenem Server konfigurieren die administrative [Namespace-Speicher-API](../polyglot/server-api-reference.md#namespace-and-storage) und die [CLI-Speicherbefehle](../polyglot/cli-reference.md#namespace-and-search-attribute-commands) die Server-Richtlinie. Sie gewähren SDK-Workern keinen direkten Anbieterzugriff.
+## Einen Namespace konfigurieren {#configuring-a-namespace}
 
-### Mit der CLI {#with-the-cli}
+Ein Admin schaltet den Speicher für einen Namespace mit
+`PUT /api/namespaces/{namespace}/external-storage` oder der CLI ein. Dieses
+Beispiel speichert Werte über 256 KiB in einem eingehängten Verzeichnis:
 
-`dw namespace:set-storage-driver` konfiguriert einen Server-Namespace, nicht den Laravel-Container einer unabhängigen eingebetteten Anwendung. Die erforderlichen Disk-, Bucket- und Präfixoptionen stehen in der CLI-Referenz.
+```bash
+dw namespace:set-storage-driver billing local \
+  --uri=file:///var/lib/durable-workflow/payloads/billing \
+  --threshold-bytes=262144
+dw storage:test --namespace=billing --json
+```
 
-### Mit der Server-API {#with-the-server-api}
+Ohne `--uri` verwendet der Server `storage/app/external-payloads/<namespace>`
+unter seinem Arbeitsverzeichnis. `dw storage:test` schreibt, liest, verifiziert
+und löscht einen kleinen und einen großen Test-Payload über die Richtlinie und
+meldet den Schritt, der fehlgeschlagen ist. Es prüft den Speicherpfad, nicht
+die Workflow-Ausführung jedes SDK und keine Wiederherstellung aus einem Backup.
 
-`PUT /api/namespaces/{namespace}/external-storage` ist eine administrative Richtlinienoperation. Normale SDK-Clients entdecken den resultierenden Runtime-Transport über `GET /api/cluster/info`; sie kopieren dessen Anbieter-Konfiguration nicht in Worker.
+Das Ausschalten der Richtlinie hält bestehende Referenzen lesbar. Zeigt sie auf
+ein neues Verzeichnis, gehen neue Objekte dorthin, während bestehende Objekte
+in dem Verzeichnis bleiben, in das sie geschrieben wurden; halten Sie jedes
+Verzeichnis, das noch Objekte enthält, eingehängt, bis diese Objekte
+freigegeben sind. Ein fehlendes Verzeichnis antwortet mit
+`external_payload_storage_binding_unavailable`. Siehe
+[Namespace und Speicher](../polyglot/server-api-reference.md#namespace-and-storage)
+und die [CLI-Befehle für Namespace und Speicher](../polyglot/cli-reference.md#namespace-and-search-attribute-commands).
 
-## Richtlinie prüfen {#verifying-the-policy}
+## Aus einem SDK verwenden {#use-it-from-an-sdk}
 
-Prüfen Sie einen Wert oberhalb des Schwellenwerts über den tatsächlich konfigurierten Treiber und die späteren Replay-Prozesse. Vergleichen Sie nach dem Abruf die genaue codierte Byteanzahl und SHA-256. Für Server prüft `dw storage:test --namespace=billing --json` den konfigurierten Speicherpfad. Eine Speicherdiagnose belegt weder Workflow-Ausführung in jedem SDK noch Backup-Wiederherstellung oder alle Anbieteradapter.
+Workflow- und Aktivitätscode sieht nie eine Referenz: Ein SDK ruft die Bytes ab
+und verifiziert sie, bevor es den Wert dekodiert. Die SDKs unterscheiden sich
+darin, wann sie hochladen.
 
-## Schwellenwert wählen {#picking-a-threshold}
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-Lassen Sie Abstand zu normalen Anfrage- und Nutzlastlimits. Der Schwellenwert gilt für **codierte Bytes**, nicht für die ursprüngliche Dateigröße oder das Geschäfts-JSON. Sehr niedrige Werte erzeugen Speicheranfragen und aufbewahrte Referenzen für kleine Werte. Der Runtime-Transport kann weitere Werte auslagern, damit eine gesamte HTTP-Anfrage ihr Limit einhält. Verwenden Sie im Dienstmodus die ermittelten Server-Limits, statt den eingebetteten Schwellenwert als Protokolllimit zu behandeln.
+```go
+package payloads
+
+import (
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/worker"
+)
+
+func newClient(endpoint, token string) (*client.Client, error) {
+	return client.New(client.Config{Endpoint: endpoint, Token: token, OffloadLargePayloads: true})
+}
+
+func newWorker(registry *worker.Registry, endpoint, token string) *worker.Worker {
+	return worker.New(registry, worker.Config{
+		Endpoint:             endpoint,
+		Token:                token,
+		TaskQueue:            "billing",
+		OffloadLargePayloads: true,
+	})
+}
+```
+
+Go-Worker und `Handle.Result` rufen Referenzen immer ab. Das Hochladen muss
+aktiviert werden: `client.Config.OffloadLargePayloads` speichert große
+Start-, Signal-, Query- und Update-Eingaben, und
+`worker.Config.OffloadLargePayloads` speichert große Aktivitäts- und
+Workflow-Ergebnisse (und ab 1.8.0 auf Native 3.58.0 oder neuer auch Update-
+und Seiteneffekt-Ergebnisse). Ohne diese Option lädt ein Client eine Eingabe
+nur hoch, wenn Sie `Offload` auf einem vorbereiteten Signal oder Update
+aufrufen. Siehe
+[Externer Payload-Speicher](../polyglot/go.md#external-payload-storage) im
+Go-SDK-Leitfaden.
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+Der PHP-`Client` und der PHP-`Worker` laden automatisch hoch und rufen
+automatisch ab, wann immer der Speicher des Namespace `available` ist; es gibt
+nichts zu konfigurieren. Sie lesen die Richtlinie aus `GET /api/cluster/info`,
+laden Werte oberhalb des Schwellenwerts oder solche, die nötig sind, damit eine
+Anfrage passt, hoch und halten Worker-Uploads innerhalb der Lease des Tasks.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+Der Python-`Client` und der Python-`Worker` laden automatisch hoch und rufen
+automatisch ab, wann immer der Speicher des Namespace `available` ist; es gibt
+nichts zu konfigurieren. Die `ExternalStorageDriver`-Helfer im Paket schreiben
+in Speicher, den die Anwendung verwaltet, und der Server lehnt die Umschläge
+ab, die sie erzeugen. Siehe
+[Externer Payload-Speicher](../polyglot/python.md#external-payload-storage) im
+Python-SDK-Leitfaden.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+Der Rust-`Client` und der Rust-`Worker` laden automatisch hoch und rufen
+automatisch ab, wann immer der Speicher des Namespace `available` ist; es gibt
+nichts zu konfigurieren. Sie aktualisieren die ermittelte Richtlinie
+regelmäßig und halten Worker-Uploads innerhalb der Lease des Tasks.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="payload-offload.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { Worker } from '@durable-workflow/sdk/worker';
+
+export const client = new Client({
+  endpoint: 'http://localhost:8080',
+  token: process.env.DW_OPERATOR_TOKEN,
+  externalPayloads: { offload: true },
+});
+
+export const worker = new Worker({
+  endpoint: 'http://localhost:8080',
+  token: process.env.DW_WORKER_TOKEN,
+  taskQueue: 'billing',
+  externalPayloads: { offload: true },
+});
+```
+
+TypeScript-Clients und -Worker rufen Referenzen immer ab. Das Hochladen muss
+aktiviert werden: `externalPayloads: { offload: true }` folgt dem
+Schwellenwert des Namespace, und `thresholdBytes` setzt einen niedrigeren. Eine
+Anfrage, die nicht gesendet werden kann, wird mit `external_payload_oversized`,
+`payload_too_large` oder `external_payload_unavailable` abgelehnt; sie fällt
+nie auf inline zurück.
+
+</TabItem>
+</Tabs>
+
+Elemente von [Workflow-Streams](../polyglot/workflow-streams.md) verhalten sich
+anders: Das Python-SDK löst ihre Referenzen mit seinem konfigurierten
+Speichertreiber auf, während das Go-, PHP- und Rust-SDK sie als opake
+Referenzen zurückgeben.
+
+## Einen Schwellenwert wählen {#choose-a-threshold}
+
+Der Schwellenwert gilt für kodierte Bytes, nicht für die Größe der
+ursprünglichen Datei oder des JSON. Lassen Sie Spielraum unter den Payload- und
+Anfragelimits des Servers, und lesen Sie die Limits, die SDKs verwenden, aus
+`limits.max_payload_bytes` im ermittelten Transport. Ein sehr niedriger
+Schwellenwert fügt für kleine Werte einen Upload und ein gespeichertes Objekt
+hinzu. Siehe [Strukturelle Grenzen](../constraints/structural-limits.md#payload-size).
+
+## Vertrauensgrenze beim Dekodieren {#decode-trust-boundary}
+
+Speicherung und Dekodierung sind getrennt. Der Server hält kodierte Bytes, aber
+jeder Worker, Client oder jedes Export-Werkzeug, das sie dekodiert, sieht die
+Anwendungswerte. Hashes und Größen belegen Integrität, nicht Vertraulichkeit.
+Um Werte außerhalb Ihrer Worker unlesbar zu halten, verwenden Sie
+[Payload-Schutz](../polyglot/payload-protection.md), der den Wert verschlüsselt,
+bevor er hochgeladen wird.
 
 ## Replay, Aufbewahrung und Bereinigung {#replay-retention-and-cleanup}
 
-- **Replay-Integrität.** Ein Wert wird erst nach Abruf und Prüfung seiner Bytes decodiert. Bewahren Sie Objekte für jeden aufbewahrten Lauf auf, der sie noch benötigt.
-- **Cache geprüfter Abrufe.** `ExternalPayloadStorage` begrenzt seinen Cache geprüfter Bytes. Das Leeren löscht weder das Objekt noch ändert es dessen Eigentümerschaft.
-- **Aufbewahrung.** Die Runtime-Bereinigung berücksichtigt aufbewahrte Eigentümer und gemeinsam verwendete Objekte. Speicherfehler, Backup-Sperren oder verbleibende Referenzen können die Löschung verzögern. Eine laufende Aufbewahrungsbereinigung garantiert keine Abwesenheit verwaister Objekte.
-- **Verlaufsexport.** Ein Export kann Referenzmetadaten ohne Objektabruf aufbewahren. Seine Prüfsumme oder `history_complete` beweisen weder die Existenz externer Bytes noch die Wiedergebbarkeit des Archivs. Beachten Sie die [Backup- und Wiederherstellungsgrenze](../configuration/pruning-workflows.md#export-before-pruning), und prüfen Sie Objekte gesondert. Eingebettete Exporte bleiben reine Referenzexporte. Auf nativem Server kopiert `dw workflow:history-archive` die Bytes in ein [eigenständiges, verifiziertes Archiv](../polyglot/cli-reference.md#history-archives).
+- **Replay.** Ein Worker dekodiert einen gespeicherten Wert erst, nachdem er
+  die Bytes abgerufen und verifiziert hat. Ein fehlendes oder verändertes
+  Objekt lässt den Task fehlschlagen; es wird nie durch `null` ersetzt.
+- **Aufbewahrung.** Workflow-Historie, Zeitpläne, Updates, Stream-Elemente und
+  Aktivitätszustand besitzen ihre Referenzen. Wenn die Aufbewahrung einen Lauf
+  bereinigt, gibt der Server seine Referenzen frei und löscht ein Objekt,
+  sobald nichts in irgendeinem Namespace es mehr hält. Die Löschung läuft nach
+  dem Festschreiben der Bereinigung, sodass ein Speicherfehler die Löschung für
+  einen späteren Durchlauf offen lässt.
+  `GET /api/system/external-payload-cleanup` meldet den Rückstand, und
+  `POST /api/system/external-payload-cleanup/pass` führt einen Durchlauf aus.
+- **Caches.** SDK-Caches abgerufener Bytes sind begrenzt. Das Verdrängen eines
+  Cache-Eintrags löscht das Objekt nie.
+- **Historienexport.** Ein Export behält Referenzen, keine Bytes, sodass seine
+  Prüfsumme nicht belegt, dass die Objekte noch existieren.
+  `dw workflow:history-archive` kopiert jedes referenzierte Objekt unter einer
+  Backup-Sperre in ein
+  [eigenständiges, verifiziertes Archiv](../polyglot/cli-reference.md#history-archives).
+  Siehe [Aufbewahrung und Archivierung](../retention.md#export-before-pruning).
+- **Redrive.** [Redrive](../failures-and-recovery.md#redrive) lehnt einen Lauf
+  ab, dessen wiederverwendete Ergebnisse oder Eingabe im externen Speicher
+  liegen.
+- **Backups.** Ein Wiederherstellungspunkt braucht die Datenbank und jedes
+  Speicherverzeichnis zusammen.
 
-## Verwendung im Code {#using-it-from-code}
-
-Eingebettetes PHP verwendet `Workflow\V2\Support\ExternalPayloadStorage` mit einem `ExternalPayloadStorageDriver`. `LocalFilesystemExternalPayloadStorage` verarbeitet lokale Speicherwurzeln. Anbieteradapter verwalten ihre Zugriffskonfiguration und URI-Regeln. Anwendungen lassen üblicherweise die Runtime ihre Namespace-Richtlinie anwenden, statt gespeicherte Envelopes selbst zu konstruieren.
-
-Im Dienstmodus laden PHP-, Python- und Rust-SDK-Clients und -Worker Runtime-Nutzlasten automatisch hoch und herunter, wenn der Server einen verfügbaren Transport meldet. Clients und Worker des TypeScript-SDK laden sie automatisch herunter und laden nur hoch, wenn das Auslagern über `externalPayloads` aktiviert ist. Senden Sie keinen Anbieter-Envelope `external_storage` an Server, und löschen Sie keine Server-verwalteten Objekte über direkte Anbieterhelfer. Siehe den [Upload-/Abrufvertrag](../polyglot/server-api-reference.md#runtime-external-payload-transport) und die [Grenze der Python-Helfer](../polyglot/python.md#external-payload-storage). Worker und Ergebnisabrufe des Go SDK laden referenzierte Nutzlasten auf dieselbe Weise herunter. Ein Go-Client lädt eine Eingabe nur hoch, wenn `Offload` für ein vorbereitetes Signal oder Update aufgerufen wird, und Go-Worker laden nur geschützte Aktivitäts- und Workflow-Ergebnisse hoch. Siehe das [Go SDK](../polyglot/go.md#external-payload-storage).
-
-## Weiterführende Informationen {#see-also}
+## Siehe auch {#see-also}
 
 - [Daten übergeben](../defining-workflows/passing-data.md)
-- [Strukturelle Limits: Nutzlastgröße](../constraints/structural-limits.md#payload-size)
-- [Server-API: externer Runtime-Nutzlasttransport](../polyglot/server-api-reference.md#runtime-external-payload-transport)
-- [Python-SDK: externer Nutzlastspeicher](../polyglot/python.md#external-payload-storage)
+- [Strukturelle Grenzen: Payload-Größe](../constraints/structural-limits.md#payload-size)
+- [Server-API: Runtime-Transport für externe Payloads](../polyglot/server-api-reference.md#runtime-external-payload-transport)
+- [Payload-Schutz](../polyglot/payload-protection.md)
