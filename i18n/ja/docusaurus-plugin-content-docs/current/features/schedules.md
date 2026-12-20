@@ -1,657 +1,382 @@
 ---
 sidebar_position: 20
+title: スケジュール
+description: Durable Workflow Server が保存して発火させる cron または間隔のスケジュールでワークフローの実行を開始する方法を、重複実行ポリシー、ジッター、バックフィル、スケジュールの起点とともに、Go、PHP、Python、TypeScript の SDK と dw CLI で説明します。
+tags:
+  - schedules
+  - cron
+  - workflows
+keywords:
+  - ワークフローのスケジュール
+  - cron ワークフロー
+  - スケジュールのバックフィル
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # スケジュール {#schedules}
 
-:::caution Laravel 組み込みライブラリ
+スケジュールは、繰り返しの予定表に従ってワークフローの実行を開始します。スケジュールは名前空間内の
+名前付きの永続オブジェクトです。Server がそれを保存し、次にいつ期限が来るかを計算し、各実行を
+自ら開始します。スケジュールが発火するために Worker や cron デーモンを動かし続ける必要は
+ありませんが、開始された実行が進むには、アクションのタスクキューを Worker がポーリングしている
+必要があります。
 
-このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+## Server が記録するもの {#what-the-server-records}
 
-:::
+`POST /api/schedules` は、次の内容からスケジュールを作成します。
 
-cron 式でワークフローを定期的に開始できます。各スケジュールは名前付きの永続エンティティで、エンジンが tick ごとに評価して新しい実行を起動するか決めます。
+- **仕様（spec）**: 一つ以上の `cron_expressions`、一つ以上の `intervals`、またはその両方と、
+  cron 式のための IANA の `timezone`。どちらも持たない仕様は `422 invalid_schedule_spec` で、
+  無効な cron 式は `422 invalid_cron_expression` で拒否されます。
+- **アクション**: 開始する `workflow_type`、その `task_queue`、その `input`、そして開始する
+  すべての実行に適用する省略可能な `execution_timeout_seconds` と `run_timeout_seconds`
+  （1 以上）。
+- 省略可能な設定: 最大 128 文字の `schedule_id`（省略すると Server が生成します）、
+  `overlap_policy`（既定は `skip`）、0〜3,600 の `jitter_seconds`、`max_runs`、開始される
+  すべての実行にコピーされる `memo`、最大 1,000 文字の `note`、`paused`。
 
-## スケジュールの作成 {#creating-a-schedule}
+名前空間内で同じ ID を持つ二つ目のスケジュールは `409 schedule_already_exists` で拒否され、
+不明な ID は `404 schedule_not_found` を返します。Native Server は、作成時と更新時に空でない
+`search_attributes` を `422 schedule_search_attributes_unavailable` で拒否します。代わりに
+メモを使うか、ワークフローコードから検索属性を設定してください。
 
-`ScheduleManager::create()` で定義します。
+すべてのライフサイクルの変更はスケジュール自身の監査ストリームに記録され、スケジュールが
+開始するすべての実行は `ScheduleTriggered` イベントを記録します。[履歴](#history-event-types)を
+参照してください。
 
-```php
-use Workflow\V2\Enums\ScheduleOverlapPolicy;
-use Workflow\V2\Support\ScheduleManager;
+## スケジュールを作成する {#creating-a-schedule}
 
-$schedule = ScheduleManager::create(
-    scheduleId: 'daily-invoice-sync',
-    workflowClass: InvoiceSyncWorkflow::class,
-    cronExpression: '0 2 * * *',
-    arguments: ['nightly'],
-    timezone: 'America/New_York',
-    overlapPolicy: ScheduleOverlapPolicy::Skip,
-    labels: ['team' => 'billing'],
-    memo: ['origin' => 'scheduled'],
-    searchAttributes: ['tenant_id' => '42'],
-    notes: 'Runs every night at 2 AM ET.',
-    executionTimeoutSeconds: 120,
-    runTimeoutSeconds: 60,
-);
+各例では `nightly-report` を作成します。これはニューヨーク時間の 02:00 に `reports` キューで
+`reports.daily` を開始し、前の実行がまだ開いていればその夜をスキップし、開始を 5 分間に
+分散させます。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package reports
+
+import (
+	"context"
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+)
+
+type Report struct {
+	Kind string
+}
+
+var DailyReport = dw.Workflow[Report, string]("reports.daily")
+
+func createNightlyReport(ctx context.Context, c *client.Client) error {
+	action, err := client.ScheduleWorkflow(DailyReport, "reports", Report{Kind: "nightly"})
+	if err != nil {
+		return err
+	}
+	_, err = c.CreateSchedule(ctx, client.ScheduleOptions{
+		ID: "nightly-report",
+		Spec: client.ScheduleSpec{
+			CronExpressions: []string{"0 2 * * *"},
+			Timezone:        "America/New_York",
+		},
+		Action:        action,
+		OverlapPolicy: client.ScheduleOverlapSkip,
+		Jitter:        5 * time.Minute,
+	})
+	return err
+}
 ```
 
-`scheduleId` はユーザーが選ぶ一意な識別子です。スケジュールの発生回に対して開始された実行は、ネームスペース、スケジュール ID、発生時刻から導く決定的なインスタンス ID を持ちます。[実行 ID](#run-ids) を参照してください。
+`c.Schedule(id)` は既存のスケジュールのハンドルを返します。ハンドルには `Describe`、`Update`、
+`Pause`、`Resume`、`Trigger`、`Backfill`、`History`、`Delete` があります。
 
-### パラメーター {#parameters}
-
-| パラメーター | 型 | 既定値 | 説明 |
-|---|---|---|---|
-| `scheduleId` | `string` | 必須 | スケジュールの一意識別子 |
-| `workflowClass` | `string` | 必須 | 起動するクラス |
-| `cronExpression` | `string` | 必須 | 標準の5フィールド cron 式 |
-| `arguments` | `array` | `[]` | `handle()` に渡す引数 |
-| `timezone` | `string` | `'UTC'` | cron 評価のタイムゾーン |
-| `overlapPolicy` | `ScheduleOverlapPolicy` | `Skip` | 前回実行がアクティブな場合の動作 |
-| `labels` | `array` | `[]` | 各実行の可視化ラベル |
-| `memo` | `array` | `[]` | 各実行のメモ |
-| `searchAttributes` | `array` | `[]` | 各実行の検索属性 |
-| `jitterSeconds` | `int` | `0` | 各発火時刻に加える最大ランダム遅延秒数（集中負荷の軽減） |
-| `maxRuns` | `int\|null` | `null` | 自動削除までの最大実行数 |
-| `connection` | `string\|null` | `null` | 起動先キュー接続（クラスの既定値を上書き） |
-| `queue` | `string\|null` | `null` | 起動先キュー名（クラスの既定値を上書き） |
-| `notes` | `string\|null` | `null` | 自由記述の運用メモ |
-| `namespace` | `string\|null` | `null` | 名前空間（省略時は `workflows.v2.namespace`、または `'default'`） |
-| `executionTimeoutSeconds` | `int\|null` | `null` | リトライ・continue-as-new をまたぐ論理実行の制限秒数 |
-| `runTimeoutSeconds` | `int\|null` | `null` | 個々の実行の制限秒数。continue-as-new でリセット |
-
-### タイムゾーンと夏時間 {#time-zones-and-daylight-saving-time}
-
-cron 式は、スケジュールの `timezone` における現地時刻を指定します。
-時計の切り替え時には、次の規則が適用されます。
-
-- 時のフィールドが 24 時間すべてではなく一部の時間を選ぶ場合、
-  繰り返される現地時刻では最初の出現時に 1 回だけ実行します。
-  ニューヨークの `30 1 * * *` は、時計を戻す日に 01:30 EDT に実行します。
-- 時計を進めることで存在しなくなる現地時刻では、飛ばした時間の分だけ
-  後ろにずらして 1 回実行します。ニューヨークの `30 2 * * *` は、
-  その日に 03:30 に実行します。
-- `*`、`*/1`、`0-23` など、時のフィールドが 24 時間すべてを選ぶ場合は、
-  繰り返される時間帯でも実際の経過時間に沿った間隔を保ちます。
-  たとえば `*/15 * * * *` は、ニューヨークで同じ時間帯が 2 回現れる間も、
-  実際の経過時間で 15 分ごとに実行し続けます。
-
-現地の時計の切り替えを避けるには、`timezone: 'UTC'` を指定します。
-現地時刻よりも実行間の一定の経過時間が重要な場合は、間隔仕様を使ってください。
-
-### ワークフローのタイムアウト {#workflow-timeouts}
-
-実行全体のタイムアウトはリトライと continue-as-new をまたぐ1つの論理実行を対象にします。個別の実行タイムアウトは continue-as-new でリセットしますが、全体の残り時間を超えられません。各予定回は別の全体制限時間を持ち、予定時刻ではなく実際の開始から測ります。
-
-どちらも正の整数秒または `null` です。省略・null は未設定です。手動起動、自動 tick、バッファーからの起動、バックフィルも、既定の PHP 起動処理で保存済み上限を適用します。
-
-`createFromSpec()` では action に上限を設定します。
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-$schedule = ScheduleManager::createFromSpec(
-    scheduleId: 'hourly-invoice-sync',
-    spec: ['intervals' => [['every' => 'PT1H']]],
-    action: [
-        'workflow_class' => InvoiceSyncWorkflow::class,
-        'input' => ['hourly'],
-        'execution_timeout_seconds' => 120,
-        'run_timeout_seconds' => 60,
-    ],
-);
-```
+<?php
 
-作成と action 更新は、直接開始と同じ `StartOptions` の規則で PHP のタイムアウトを検証します。独自の起動処理は不要です。
+use DurableWorkflow\Client;
+use DurableWorkflow\Model\ScheduleAction;
+use DurableWorkflow\Model\ScheduleSpec;
 
-今後の起動の上限は action の更新で変えます。
-
-```php
-$schedule = ScheduleManager::update($schedule, action: [
-    ...$schedule->action,
-    'execution_timeout_seconds' => 240,
-    'run_timeout_seconds' => 90,
-]);
-```
-
-action は置換されるので、例のようにクラスと入力を保ってください。開始済み実行の期限は変わりません。フィールドを `null` にすると以後の起動から上限を除けます。
-
-## 高度なスケジューリング {#advanced-scheduling}
-
-基本の cron では不足する場合の、固定間隔、cron と間隔の混在、重複ポリシーを説明します。必要な場合だけ参照してください。
-
-### 間隔ベースのスケジュール {#interval-based-schedules}
-
-cron のほか、ISO 8601 期間形式による間隔発火をサポートします。仕様を完全に制御するには `ScheduleManager::createFromSpec()` を使います。
-
-```php
-use Workflow\V2\Support\ScheduleManager;
-
-$schedule = ScheduleManager::createFromSpec(
-    scheduleId: 'health-check-30m',
-    spec: [
-        'intervals' => [
-            ['every' => 'PT30M'],
-        ],
-    ],
-    action: [
-        'workflow_type' => 'health-check',
-        'workflow_class' => HealthCheckWorkflow::class,
-        'input' => ['region' => 'us-east-1'],
-    ],
-);
-```
-
-### 間隔仕様のフィールド {#interval-spec-fields}
-
-| フィールド | 型 | 説明 |
-|---|---|---|
-| `every` | `string` | ISO 8601 期間（30分は `PT30M`、1時間は `PT1H`、1日は `P1D`） |
-| `offset` | `string\|null` | 間隔の基準点をずらす ISO 8601 期間の位相オフセット |
-
-offset は周期内の発火位置を制御します。たとえば1時間間隔に5分を指定すると `:05`、`:05+1h` などに発火します。
-
-```php
-$schedule = ScheduleManager::createFromSpec(
-    scheduleId: 'offset-hourly',
-    spec: [
-        'intervals' => [
-            ['every' => 'PT1H', 'offset' => 'PT5M'],
-        ],
-    ],
-    action: [
-        'workflow_type' => 'sync-workflow',
-        'workflow_class' => SyncWorkflow::class,
-        'input' => [],
-    ],
-);
-```
-
-### cron と間隔の混在 {#mixed-cron-and-interval-specs}
-
-1つに両方を組み合わせられます。全仕様を評価し、最も早い次回時刻を使います。
-
-```php
-$schedule = ScheduleManager::createFromSpec(
-    scheduleId: 'mixed-schedule',
-    spec: [
-        'cron_expressions' => ['0 12 * * *'],  // noon daily
-        'intervals' => [['every' => 'PT6H']],  // every 6 hours
-        'timezone' => 'America/Chicago',
-    ],
-    action: [
-        'workflow_type' => 'report-workflow',
-        'workflow_class' => ReportWorkflow::class,
-        'input' => [],
-    ],
-);
-```
-
-`createFromSpec` は `create()` と同じライフサイクル引数（`overlapPolicy`、`jitterSeconds`、`maxRuns`、`connection`、`queue`、`namespace` など）を別々の名前付き引数で受け取ります。
-
-## 重複実行ポリシー {#overlap-policies}
-
-前回の実行がアクティブな場合の動作を制御します。
-
-| ポリシー | 動作 |
-|---|---|
-| `Skip` | 新規実行を開始しない（既定）。 |
-| `BufferOne` | 1つだけ保留し、処理されるまで以後をスキップ。アクティブ実行完了後の次の `tick()` で自動起動。 |
-| `BufferAll` | 上限なく全起動を保留し、先行実行が完了するたび順番に処理。 |
-| `AllowAll` | 先行状態を問わず開始。 |
-| `CancelOther` | 先行実行をキャンセルして開始。 |
-| `TerminateOther` | 先行実行を強制終了して開始。 |
-
-## スケジュールの管理 {#managing-schedules}
-
-### 一時停止と再開 {#pause-and-resume}
-
-```php
-ScheduleManager::pause($schedule);
-
-// The schedule will not trigger while paused.
-
-ScheduleManager::resume($schedule);
-// next_fire_at is recalculated from now.
-```
-
-### 更新 {#update}
-
-```php
-ScheduleManager::update(
-    $schedule,
-    cronExpression: '30 3 * * *',
-    timezone: 'America/Chicago',
-    overlapPolicy: ScheduleOverlapPolicy::AllowAll,
-    notes: 'Moved to 3:30 AM CT.',
-);
-```
-
-`next_fire_at` を再計算するのは、仕様（cron 式、間隔、タイムゾーン）またはジッターの変更だけです。その他の更新では値を保持するため、期限到来の起動を飛ばすことはありません。`ScheduleUpdated` イベントの `changed_fields` には、保存値が変わったフィールドだけが入ります。
-
-何も変えない更新はイベントを記録せず、ジッターを含めて `next_fire_at` を保持します。新しく読み込んだスケジュールでは、返されたモデルの `wasChanged()` は `false` です。
-
-アクション（ワークフロー型、引数、キューのルーティング、タイムアウト）を変更すると、`BufferOne` または `BufferAll` でバッファーされた起動は破棄されます。古いアクションのために取り込まれたものだからです。破棄された起動はそれぞれ、理由 `action_changed` とその `occurrence_time` を持つ `ScheduleTriggerSkipped` イベントとして記録されます。
-
-### 削除 {#delete}
-
-```php
-ScheduleManager::delete($schedule);
-```
-
-論理削除のため行は `deleted` と `deleted_at` を持って残ります。削除後は停止、再開、更新、起動できません。ID は使用済みのまま残ります。[設定からの適用](#apply-from-configuration)を参照してください。
-
-### 設定からの適用 {#apply-from-configuration}
-
-デプロイツールは、デプロイのたびに同じスケジュール定義を適用できます。各スケジュールを作成し、ID が使用済みなら更新します。
-
-```php
-use Workflow\V2\Exceptions\ScheduleAlreadyExistsException;
-use Workflow\V2\Support\ScheduleManager;
-
-try {
-    ScheduleManager::create(
-        scheduleId: 'daily-invoice-sync',
-        workflowClass: InvoiceSyncWorkflow::class,
-        cronExpression: '0 2 * * *',
-        timezone: 'America/New_York',
-    );
-} catch (ScheduleAlreadyExistsException $e) {
-    if ($e->existingStatus === 'deleted') {
-        throw $e; // The id belonged to a deleted schedule. Pick a new id.
-    }
-
-    ScheduleManager::update(
-        ScheduleManager::findByScheduleId($e->scheduleId, $e->namespace),
-        cronExpression: '0 2 * * *',
-        timezone: 'America/New_York',
+function createNightlyReport(Client $client): void
+{
+    $client->createSchedule(
+        spec: new ScheduleSpec(
+            cronExpressions: ['0 2 * * *'],
+            timezone: 'America/New_York',
+        ),
+        action: new ScheduleAction(
+            workflowType: 'reports.daily',
+            taskQueue: 'reports',
+            input: ['nightly'],
+        ),
+        scheduleId: 'nightly-report',
+        overlapPolicy: 'skip',
+        jitterSeconds: 300,
     );
 }
 ```
 
-変更のない定義を再適用しても何も記録されないため、デプロイのたびに実行して問題ありません。
+`createSchedule()` は `ScheduleHandle` を返します。`$client->scheduleHandle($id)` は既存の
+スケジュールのハンドルを返します。
 
-スケジュール ID は再利用できません。削除されたスケジュールは、`max_runs` を使い切って削除されたものも含め、ID を保持します。その ID でスケジュールを作成すると、`existingStatus` が `deleted` の `ScheduleAlreadyExistsException` が発生します。新しい ID を使ってください。
+</TabItem>
+<TabItem value="python" label="Python">
 
-ネイティブ Server も同じ ID の規則に従い、使用済みの ID での作成には `409 schedule_already_exists` を返します。ネイティブ Server 3.6.0 以降では、変更のないスケジュールを再適用しても何も起こりません。`ScheduleUpdated` イベントは記録されず、`next_fire_at` も維持されます。レスポンスの結果は引き続き `updated` です。3.6.0 より前のネイティブ Server は、変更のない更新を含むすべての更新で `ScheduleUpdated` を記録し、`next_fire_at` を再計算します。
+```python
+from durable_workflow import Client, ScheduleAction, ScheduleSpec
 
-### 詳細取得 {#describe}
 
-```php
-$description = ScheduleManager::describe($schedule);
-
-$description->scheduleId;      // 'daily-invoice-sync'
-$description->namespace;       // 'default'
-$description->status;          // ScheduleStatus::Active
-$description->spec;            // ['cron_expressions' => ['0 2 * * *'], 'timezone' => 'America/New_York']
-$description->overlapPolicy;   // ScheduleOverlapPolicy::Skip
-$description->firesCount;      // 47
-$description->nextFireAt;      // DateTimeInterface|null
-$description->lastFiredAt;     // DateTimeInterface|null
-$description->latestInstanceId; // 'schedule:daily-invoice-sync:...'
-$description->jitterSeconds;   // 0
-$description->note;            // 'Runs every night at 2 AM ET.'
-$description->toArray();       // full array representation
+async def create_nightly_report(client: Client) -> None:
+    await client.create_schedule(
+        schedule_id="nightly-report",
+        spec=ScheduleSpec(cron_expressions=["0 2 * * *"], timezone="America/New_York"),
+        action=ScheduleAction(
+            workflow_type="reports.daily",
+            task_queue="reports",
+            input=["nightly"],
+        ),
+        overlap_policy="skip",
+        jitter_seconds=300,
+    )
 ```
 
-### スケジュール ID による検索 {#find-by-schedule-id}
+`client.get_schedule_handle(schedule_id)` は既存のスケジュールのハンドルを返します。
 
-```php
-$schedule = ScheduleManager::findByScheduleId('daily-invoice-sync');
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+Rust SDK にはスケジュールのクライアントがありません。スケジュールの作成と管理には、`dw` CLI、
+別の SDK、または Server API を使います。[Rust SDK](https://rust.durable-workflow.com/) を
+参照してください。それでも Rust の Worker は、スケジュールされたワークフローを実行し、その
+[スケジュールの起点](#reading-the-occurrence)を読み取れます。
+
+```bash
+dw schedule:create --schedule-id=nightly-report \
+  --workflow-type=reports.daily --task-queue=reports \
+  --cron="0 2 * * *" --timezone=America/New_York \
+  --overlap-policy=skip --jitter=300
 ```
 
-## スケジュールの起動 {#triggering-schedules}
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-### 手動起動 {#manual-trigger}
+```ts title="create-nightly-report.ts"
+import { Client } from '@durable-workflow/sdk/client';
 
-```php
-$instanceId = ScheduleManager::trigger($schedule);
+export async function createNightlyReport(client: Client): Promise<void> {
+  await client.createSchedule({
+    scheduleId: 'nightly-report',
+    spec: { cronExpressions: ['0 2 * * *'], timezone: 'America/New_York' },
+    action: { workflow: 'reports.daily', taskQueue: 'reports', args: ['nightly'] },
+    overlapPolicy: 'skip',
+    jitterSeconds: 300,
+  });
+}
 ```
 
-直ちにポリシーを評価し、許可されれば開始します。開始したインスタンス ID、スキップなら `null` を返します。
+`client.scheduleHandle(id)` は既存のスケジュールのハンドルを返します。TypeScript クライアントは
+スケジュールの監査履歴を読み取りません。
 
-### Tick（期限到来済みをすべて評価） {#tick-evaluate-all-due-schedules}
+</TabItem>
+</Tabs>
 
-```php
-$results = ScheduleManager::tick();
+`dw` CLI は、`dw schedule:create`、`list`、`describe`、`update`、`pause`、`resume`、
+`trigger`、`backfill`、`delete` で同じスケジュールを管理します。
+[CLI リファレンス](../polyglot/cli-reference.md)を参照してください。
 
-// Returns rows with schedule_id, instance_id, outcome, occurrence_time,
-// last_fired_at, and next_fire_at when those fields apply.
-```
+## 仕様 {#specs}
 
-`tick()` は期限到来済みの予定、つまり `next_fire_at` が過去のアクティブな予定を起動します。1回の呼び出しで開始するのは最大 `$limit` 件（`tick(int $limit = 100)`）で、古いものから順に、名前空間間でラウンドロビンに配分します。上限を超えた期限到来済みの予定は期限到来のまま残り、次の呼び出しで処理されます。`occurrence_time` は観測した予定時刻です。その後 `next_fire_at` を現在時刻から次の cron または間隔の発生時点へ進めます。
+### cron 式とタイムゾーン {#time-zones-and-daylight-saving-time}
+
+cron 式は、スケジュールの `timezone` におけるローカル時刻を選択します。時計の変更は次の
+ルールに従います。
+
+- 時のフィールドが特定の時を選択している場合、時計が戻されて繰り返されるローカル時刻は、
+  最初に現れたときに一度だけ発火します。ニューヨークでは、`30 1 * * *` はその日の 01:30 EDT に
+  発火します。
+- 時計が進められて飛ばされたローカル時刻は、空白の長さだけずらして一度だけ発火します。
+  ニューヨークの `30 2 * * *` は、その日の 03:30 に発火します。
+- `*`、`*/1`、`0-23`、`@hourly` のように毎時を選択する時のフィールドは、繰り返される時間の
+  間も経過時間に基づく動作を保つため、`*/15 * * * *` は実時間で 15 分ごとに発火し続けます。
+
+ローカルの時計の変更を避けるには `UTC` を使います。ローカル時刻よりも一定の経過時間が重要な
+場合は間隔を使います。
+
+### 間隔 {#interval-based-schedules}
+
+間隔は、Unix エポックに省略可能なオフセットを加えた時点に揃えて、一定の期間ごとに発火します。
+Server はどちらも `PT30M` や `P1D` のような ISO 8601 の期間として保存します。5 分の
+オフセットを持つ 1 時間ごとの間隔は、毎時 `:05` に発火します。
+
+| SDK | 間隔 |
+| --- | --- |
+| Go | `client.ScheduleInterval{Every: time.Hour, Offset: 5 * time.Minute}` |
+| PHP | `['every' => 'PT1H', 'offset' => 'PT5M']` |
+| Python | `{"every": "PT1H", "offset": "PT5M"}` |
+| TypeScript | `{ everySeconds: 3600, offsetSeconds: 300 }` |
+| CLI | `--interval=PT1H` |
+
+複数の cron 式と間隔を持つ仕様は、それらすべての中で最も早く来る時刻に発火します。
+
+## 重複実行ポリシー {#overlap-policies}
+
+スケジュールが最後に開始した実行がまだ開いている間にスケジュールが発火した場合、何が起こるかは
+重複実行ポリシーが決めます。
+
+| ポリシー | 動作 |
+| --- | --- |
+| `skip` | 実行を開始せず、スキップを記録します。既定値です。 |
+| `buffer_one` | 開いている実行が閉じるまで開始を一つ保留します。それ以降の発火は `buffer_full` としてスキップされます。 |
+| `buffer_all` | すべての開始を保留し、各実行が閉じるたびに一つずつ順に実行します。 |
+| `cancel_other` | 開いている実行をキャンセルしてから、新しい実行を開始します。 |
+| `terminate_other` | 開いている実行を強制終了してから、新しい実行を開始します。 |
+| `allow_all` | 状況に関係なく新しい実行を開始します。 |
+
+`cancel_other` と `terminate_other` は、理由 "Schedule overlap: cancel_other policy applied."
+（または `terminate_other`）で開いている実行をただちに閉じます。
+[キャンセルと強制終了](./cancel-and-terminate.md)を参照してください。Go クライアントでは
+ポリシーの名前は `client.ScheduleOverlapSkip`、`ScheduleOverlapBufferOne` などで、ほかの
+クライアントは文字列を受け取ります。
+
+## スケジュールを管理する {#managing-schedules}
+
+| 操作 | ルート | 効果 |
+| --- | --- | --- |
+| 詳細取得 | `GET /api/schedules/{id}` | 仕様、アクション、ポリシー、ステータス、次の発火時刻、最近のアクション、カウンター。 |
+| 一覧 | `GET /api/schedules` | `status`、`workflow_type`、`query` で絞り込みます。既定では 1 ページあたり 50 件、最大 200 件です。 |
+| 更新 | `PUT /api/schedules/{id}` | 送信したフィールドを置き換えます。すでに開始された実行は設定を保ちます。 |
+| 一時停止 | `POST /api/schedules/{id}/pause` | 発火を止めます。省略可能なメモを付けられます。 |
+| 再開 | `POST /api/schedules/{id}/resume` | 現在から次の発火時刻を計算します。一時停止中に逃した発火は実行されません。必要であればバックフィルします。 |
+| 起動 | `POST /api/schedules/{id}/trigger` | 今すぐ一度発火します。この発火に対する重複実行ポリシーを省略可能で指定できます。 |
+| バックフィル | `POST /api/schedules/{id}/backfill` | 開始時刻と終了時刻の間のすべての発生回を発火させます。 |
+| 履歴 | `GET /api/schedules/{id}/history` | スケジュールの監査ストリーム。 |
+| 削除 | `DELETE /api/schedules/{id}` | スケジュールを止めます。スケジュールが開始した実行は実行を続けます。 |
+
+## スケジュールが発火するとき {#triggering-schedules}
 
 ### 未実行の予定に対する方針 {#missed-fire-policy}
 
-ライブ評価は**1回起動して再開**します。停止中に予定時刻が1回以上過ぎた場合、復旧後最初の tick は遅れた `next_fire_at` に対し1つだけ起動し、`occurrence_time` にその予定を記録して、現在時刻から次回を計算します。停止中に過ぎた他の予定はライブ評価ではスキップします。
-
-スケジューラーが稼働中でも処理が追いつかない場合に同じ規則が適用されます。評価パスを待っている間に次の予定時刻を迎えた予定は1回だけ起動し、その間の予定はスキップします。[パスサイズとバースト](#pass-size-and-bursts)を参照してください。
-
-全未実行分が必要なら `backfill()` を使います。指定範囲を明示的に列挙し、各回を別々に記録します。
-
-### Artisan コマンド {#artisan-command}
-
-コマンドラインから1回評価します。
-
-```bash
-php artisan workflow:v2:schedule-tick
-php artisan workflow:v2:schedule-tick --json
-php artisan workflow:v2:schedule-tick --limit=500
-```
-
-継続評価するには Laravel のタスクスケジューラーから呼びます。
-
-```php
-// app/Console/Kernel.php
-$schedule->command('workflow:v2:schedule-tick')->everyMinute();
-```
+通常の発火では **一度発火してから再開する** 方式を使います。一つ以上の発火時刻にわたって
+Server が停止していた、または処理が追いつかなかった場合、次のパスは期限を過ぎた時刻に対して
+実行を一つ開始し、その時刻を `occurrence_time` として記録し、現在の時計から次の発火時刻を
+計算します。その間の発生回はスキップされます。逃したすべての発生回を実行する必要がある場合は、
+[バックフィル](#backfill)を使います。
 
 ### パスサイズとバースト {#pass-size-and-bursts}
 
-`workflow:v2:schedule-tick` の各パスは、期限到来済みの予定を最大 `limit` 件開始し、それとは別にバッファー済みのアクションを最大 `limit` 件処理します。`limit` は `--limit` オプションで指定し、なければ `workflows.v2.schedules.tick_limit`（`DW_V2_SCHEDULE_TICK_LIMIT`）から取得し、既定値は 100 です。正の整数でない値を指定するとコマンドは予定を一切評価せずに失敗し、別のサイズに置き換えられることはありません。この設定とオプションには Workflow 2.16.0 以降が必要です。
+各 Server プロセスはメンテナンスループを実行します。250 ms 待機した後、保留中の開始を最大
+100 件処理し、期限が来たスケジュールを `next_fire_at` の古い順に最大 100 件開始します。
+バッチサイズは固定です。スケジュールのパスは Server ノード間で直列化されるため、ノードを
+追加してもスループットは上がりません。同時に期限が来た `N` 個のスケジュールのバーストは、
+期限順に `ceil(N / 100)` パス以内で発火します。
 
-どちらのバッチも古いものから順に名前空間間でラウンドロビンに配分されるため、混雑した1つの名前空間が他の名前空間を妨げることはありません。`limit` を超えた期限到来済みの予定は期限到来のまま残り、次のパスで処理されます。`N` 件の予定が同時に期限を迎え、それより古い期限到来済みの予定がなく、すべての開始が成功する場合、全件が `ceil(N / limit)` パス以内に起動します。毎分実行のレシピでは、最後の予定は最初の予定から最大 `ceil(N / limit) - 1` 分遅れて開始します。`limit` は想定される最大のバースト以上に設定してください。
+Server が拒否した開始は失敗として記録され、スケジュールは次の発生回に進みます。仕様を評価
+できないスケジュールは期限が来たままとなり、パスのたびに再試行されます。運用メトリクス
+`schedules.missed`、`schedules.oldest_overdue_at`、`schedules.max_overdue_ms` と、
+`schedules.failures_total` の増加に対してアラートを設定してください。
 
-次の場合はこの上限より長くかかります。
+### ジッター {#jitter}
 
-- 開始に失敗した場合: その回は期限到来のまま残り、後続のパスで再試行されます。そのため失敗し続ける予定は、最も古い間は枠を1つ占有し続けます。
-- それ以前に期限を迎えた予定や、バーストが解消する前に新たに期限を迎えた予定が先に選ばれる場合。
-- tick の実行が遅れたり、スキップされたりした場合。
+cron 式を共有するスケジュールは、すべて同じ瞬間に発火します。`jitter_seconds` を設定すると、
+各発火を 0 からその秒数までのランダムな時間だけ遅らせます。遅延は、次の発火時刻が計算される
+たび（発火、再開、更新の後）に改めて抽選されます。バックフィルはジッターを無視し、正確な
+発生時刻を使います。
 
-過負荷が続くと、次の予定時刻を過ぎても待たされた予定は1回だけ起動し、その間の予定はスキップします。これは[未実行の予定に対する方針](#missed-fire-policy)で説明したとおりです。それらの回も実行する必要がある場合は `backfill()` を使います。
+### 最大実行数 {#max-runs}
 
-運用メトリクス `schedules.missed`、`schedules.oldest_overdue_at`、`schedules.max_overdue_ms` と、`schedules.failures_total` の増加に対してアラートを設定してください。
+`max_runs` を指定すると、スケジュールは残りの開始回数を減らしていきます。最後の開始の後、
+Server はスケジュールを削除し、理由 `max_runs_exhausted` で `ScheduleDeleted` を記録します。
 
-:::note 2.16.0 より前に設定を公開したアプリのアップグレード
+### スキップ {#skip-tracking}
 
-Laravel はパッケージの設定を公開済みの設定ファイルへトップレベルのキー単位でマージします。2.16.0 より前に `config/workflows.php` を公開したアプリは独自の `v2` 配列を保持するため、`DW_V2_SCHEDULE_TICK_LIMIT` は読み込まれません。コマンドは 100 を使用し、`--limit` は引き続き受け付けます。この設定を使うには、設定ファイルを再公開するか、公開済みファイルの `v2` 配列に次のエントリーを追加します。
-
-```php
-'schedules' => [
-    'tick_limit' => env('DW_V2_SCHEDULE_TICK_LIMIT', 100),
-],
-```
-
-:::
-
-### ネイティブ Server {#native-server}
-
-ネイティブ Server 3.x は予定を自身で評価するため、実行やスケジュール登録が必要なコマンドはありません。各 Server プロセスはメンテナンスループを実行します。250 ms 待機し、バッファー済みのアクションを最大 100 件処理して、期限到来済みの予定を `next_fire_at` の順に最大 100 件開始し、再び待機します。バッチサイズは固定で、変更する設定はありません。予定の評価パスは Server ノード間で直列化されるため、ノードを追加してもスループットは上がりません。`N` 件の期限到来済みの予定のバーストは、期限の順に `ceil(N / 100)` パス以内に起動します。
-
-Server が拒否した開始は失敗として記録され、その予定は次の発生時点へ進みます。そのため失敗する予定が枠を占有し続けることはありません。仕様を評価できない予定は期限到来のまま残り、毎回のパスで再試行されます。凍結された PHP Server の `schedule:evaluate --limit` コマンドはネイティブ Server には適用されません。
-
-## 最大実行数 {#max-runs}
-
-`maxRuns` を設定すると `remaining_actions` を追跡し、最後の許可された起動後に自動で論理削除します。
-
-```php
-$schedule = ScheduleManager::create(
-    scheduleId: 'one-shot-retry',
-    workflowClass: RetryWorkflow::class,
-    cronExpression: '*/5 * * * *',
-    maxRuns: 3,
-);
-
-// After 3 triggers, the schedule status becomes 'deleted'.
-```
+実行を開始しなかった発火は、理由とともに `ScheduleTriggerSkipped` を記録します。理由は
+`overlap_policy_skip`、`buffer_full`、`status_not_triggerable`（スケジュールが一時停止中または
+削除済み）、`remaining_actions_exhausted`、`already_fired_occurrence`（その発生回の実行は
+すでに開始済み）のいずれかです。詳細取得では、スキップ数と最後のスキップ理由が表示されます。
 
 ## バックフィル {#backfill}
 
-停止、デプロイ障害、遅い作成などで逃した過去の cron 予定を起動します。
+バックフィルは、一時停止、障害、作成の遅れの後などに、過去の期間における仕様のすべての発生回に
+対して実行を開始します。各発生回は、ジッターを加えない正確な時刻を使います。重複実行ポリシーは
+各発生回に適用されますが、`buffer_one` と `buffer_all` は `allow_all` として動作します。
+バックフィルは発生回をキューに入れるのではなく、すべて開始するべきだからです。バックフィル全体に
+対するポリシーを渡すこともできます。発生回が 10,000 を超える期間は
+`422 backfill_range_too_large` で拒否され、バックフィルは `max_runs` を使い切ると止まります。
 
-```php
-$results = ScheduleManager::backfill(
-    $schedule,
-    from: new DateTimeImmutable('2026-04-10 00:00:00'),
-    to: new DateTimeImmutable('2026-04-14 00:00:00'),
-);
-
-// Returns: [['schedule_id' => '...', 'instance_id' => '...|null', 'cron_time' => '...'], ...]
-```
-
-各回を順に起動し、ポリシーも適用します。ただし **`BufferOne` と `BufferAll` はバックフィル中 `AllowAll` として扱います**。バッファーはリアルタイムの流量制御で、処理されないバッファーへ溜めるのでなく全回を開始すべき追いつき処理には意味がありません。明示的にも上書きできます。
-
-```php
-$results = ScheduleManager::backfill(
-    $schedule,
-    from: new DateTimeImmutable('2026-04-10 00:00:00'),
-    to: new DateTimeImmutable('2026-04-14 00:00:00'),
-    overlapPolicyOverride: ScheduleOverlapPolicy::AllowAll,
-);
-```
-
-`maxRuns` を守り、途中で残回数を使い切れば停止して自動削除します。
+| SDK | バックフィル |
+| --- | --- |
+| Go | `handle.Backfill(ctx, start, end, client.ScheduleOverlapAllowAll)` |
+| PHP | `$handle->backfill('2026-11-01T00:00:00Z', '2026-11-04T00:00:00Z')` |
+| Python | `await handle.backfill(start_time="2026-11-01T00:00:00Z", end_time="2026-11-04T00:00:00Z")` |
+| TypeScript | `Date` 値を使った `await handle.backfill(start, end)` |
+| CLI | `dw schedule:backfill nightly-report --start-time=... --end-time=...` |
 
 ## 実行 ID {#run-ids}
 
-スケジュールの発生回に対して開始された実行は、予定どおりの起動、バックフィル、バッファされたアクションのいずれであっても、決定的なワークフローインスタンス ID を持ちます。
+通常の発火、バックフィル、保留されていた開始のいずれかによって発生回に対して開始された実行は、
+決定的なワークフロー ID を受け取ります。
 
 ```text
 schedule.ns:{namespace hash}:{schedule ID length}:{schedule ID}:backfill:{occurrence}
 ```
 
-- `{namespace hash}` はスケジュールのネームスペースの SHA-256 の先頭 32 桁の 16 進文字です。
-- `{schedule ID length}` はスケジュール ID のバイト長です。
-- `{occurrence}` は発生時刻の Unix 秒です。サフィックスはバックフィルに限らず、すべての発生回で `backfill` になります。
-- ID 全体が 191 文字を超える場合、またはスケジュール ID に `[A-Za-z0-9._:-]` 以外の文字が含まれる場合は、`{schedule ID length}:{schedule ID}` の部分が `h:{スケジュール ID の SHA-256}`（16 進 64 文字）に置き換わります。
-
-たとえば、ネームスペース `default` のスケジュール `nightly` が 2026-11-18 09:00 UTC に起動すると `schedule.ns:37a8eec1ce19687d132fe29051dca629:7:nightly:backfill:1794992400` を開始します。
-
-ネームスペースが ID に含まれるため、異なるネームスペースにある同じ ID のスケジュールは別々のインスタンスを開始します。実行をすでに開始した発生回は再び開始されません。繰り返された起動はスキップされ、`already_fired_occurrence` として記録されます。
-
-この形式が適用される範囲:
-
-- **埋め込み Workflow 2.15.15 以降。** 手動の `trigger()` には発生回がないため、ID は `backfill:{occurrence}` の代わりに起動時刻の Unix ミリ秒で終わります。以前のリリースが開始した実行は `schedule:{scheduleId}:{suffix}` 形式の ID を保持します。
-- **ネイティブ Server 3.13.0 以降。** 手動起動には発生回がなく、サーバーが生成する ID のままです。以前の Server リリースが開始した実行は生成済みの ID を保持します。
-
-## ワークフローコードで発生回を読み取る {#reading-the-occurrence-in-workflow-code}
-
-スケジュールは、バックフィルによる実行も含め、すべての実行に同じ引数を渡します。実行がどの発生回に対応するかを知るには、ワークフロー内で `$this->scheduleOrigin()` を呼び出します。これは `Workflow\V2\Support\ScheduleOrigin` を返し、スケジュールが開始していない実行では `null` を返します。埋め込み Workflow 2.30.0 以降で利用できます。
-
-- `scheduleId` はスケジュールの識別子です。
-- `occurrenceTime` はスケジューラーが評価した時刻で、`DateTimeImmutable` として返ります。tick ではジッター適用後の起動時刻です。バックフィルでは列挙された過去の発生回です。発生回を持たない手動の `trigger()` では `null` です。
-- `triggerNumber` はスケジュールの何回目の起動かを示し、1 から始まります。
-
-この値は、実行の開始とともにコミットされる、その実行自身の `ScheduleTriggered` 履歴イベントから得られます。最初のワークフロータスクから利用でき、どのリプレイでも同じです。実行の開始時刻や `Workflow::now()` ではないため、ジッター、スケジューラーの遅延、バッファーからの起動によってずれることはありません。
-
-発生回の前日を処理する日次レポート:
-
-```php
-use Workflow\V2\Workflow;
-
-final class DailyReportWorkflow extends Workflow
-{
-    public function handle(): mixed
-    {
-        $windowEnd = $this->scheduleOrigin()?->occurrenceTime
-            ?? throw new LogicException('Start this workflow from a schedule.');
-        $windowStart = $windowEnd->modify('-1 day');
-
-        return Workflow::activity(
-            BuildReport::class,
-            $windowStart->format(DATE_ATOM),
-            $windowEnd->format(DATE_ATOM),
-        );
-    }
-}
-```
-
-`0 0 * * *` の cron とジッターを使う場合、2026-11-18 の 00:00:12 UTC に起動した tick は 2026-11-17T00:00:12 から 2026-11-18T00:00:12 までを対象にします。11 月 1 日、2 日、3 日の午前 0 時の発生回を対象とするバックフィルは、3 つとも今開始されるにもかかわらず、それぞれの午前 0 時で終わる時間窓を持つ 3 つの実行を開始します。
-
-起点を保持する実行:
-
-- **continue-as-new。** 後継は同じスケジュール済みの論理実行に属します。開始直後に前任の `ScheduleTriggered` を記録し、同じ起点を読み取ります。ネイティブ Server は 3.5.0 以降この動作をします。
-- **リトライと redrive。** アクティビティのリトライは実行内で行われるため、同じ起点を参照します。スケジュールが開始した実行が新しい実行としてリトライされることはなく、スケジュールが開始して失敗した実行の redrive は `unsupported_history` で拒否されます。リトライされた実行が起点を失うことはありません。
-- **以降の起動。** tick でもバックフィルでも、各起動はそれぞれ独自の起点を持つ独自の実行を開始します。
-
-この API より前に開始された実行もすでにイベントを持っているため、起点を読み取れます。イベントのない履歴では `null` になります。
-
-サービスモードのワーカーは、ワークフローコンテキストから同じ値を読み取ります。読み取る `ScheduleTriggered` イベントを記録するネイティブ Server 3.13.0 以降と組み合わせて使用してください。
-
-- PHP SDK 3.13.0 以降: `WorkflowContext::scheduleOrigin()`。
-- Python SDK 2.19.0 以降: `ctx.schedule_origin`。
-- Rust SDK 4.19.0 以降: `ctx.schedule_origin()`。
-
-## キュールーティング {#queue-routing}
-
-スケジュールに `connection`、`queue` があればクラスの既定値を上書きします。
-
-```php
-$schedule = ScheduleManager::create(
-    scheduleId: 'priority-sync',
-    workflowClass: InvoiceSyncWorkflow::class,
-    cronExpression: '0 * * * *',
-    connection: 'redis',
-    queue: 'high-priority',
-);
-
-// Every triggered run dispatches to redis/high-priority,
-// regardless of InvoiceSyncWorkflow's default routing.
-```
-
-優先順はスケジュールのフィールド → クラスの既定値 → 全体のキュー設定です。
-
-## ジッター {#jitter}
-
-同じ cron の予定は同時に発火し負荷が集中します。`jitterSeconds` はランダムな時間窓に分散します。
-
-```php
-$schedule = ScheduleManager::create(
-    scheduleId: 'hourly-report',
-    workflowClass: ReportWorkflow::class,
-    cronExpression: '0 * * * *',
-    jitterSeconds: 300, // fire within 0–300 seconds after the top of the hour
-);
-```
-
-各 `next_fire_at` に0〜`jitterSeconds`（両端を含む）の乱数を足します。起動、再開、更新など次回を計算するたびに選び直します。
-
-ジッターはデータベースの tick 評価時刻だけに適用します。バックフィルは常に正規の cron 時刻を列挙し、正確な境界に置きます。
-
-`0`（既定）ならジッターなしで、正確な cron 時刻です。
-
-## 履歴イベントの種類 {#history-event-types}
-
-ライフサイクルは別々の2つのストリームに記録します。
-
-- **実行の系譜**: 起動した実行の `workflow_history_events` に `ScheduleTriggered` を追加し、開始元への検証可能なリンクを作ります。
-- **スケジュール監査**: 各遷移を `workflow_schedule_history_events` に、スケジュールごとに単調増加する `sequence` で記録します。「この予定に何が起きたか」の正は監査ストリーム、「なぜこの実行が開始したか」の正は実行履歴です。
-
-両者は同じ `HistoryEventType` 列挙と `HistoryEventPayloadContract` のキー登録を使い、名前と構造を同期します。
-
-### 実行系譜イベント（開始した実行上） {#run-lineage-event-on-the-started-workflow-run}
-
-`ScheduleTriggered` は次のキーで実行履歴に追加されます。
-
-- `schedule_id`: ユーザー向け識別子。
-- `schedule_ulid`: 内部 ULID 主キー。
-- `cron_expression`、`timezone`、`overlap_policy`: 起動時の主 cron 式、IANA タイムゾーン、有効ポリシー。
-- `trigger_number`: 1から始まる起動番号。
-- `occurrence_time`: 評価した予定時刻。tick は期限到来の `next_fire_at`、バックフィルは列挙した時刻です。ジッター有効時の tick は保存されたジッター付き時刻を含みます。
-
-### スケジュール監査ストリーム（予定自体の記録） {#schedule-audit-stream-on-the-schedule-itself}
-
-各遷移を専用ストリームに記録します。`ScheduleCreated` の `1` からスケジュールごとに単調増加します。
-
-| イベント | 記録時点 | ペイロードキー |
-| --- | --- | --- |
-| `ScheduleCreated` | 作成 | `spec`, `action`, `overlap_policy`, `next_fire_at`, `command_context` |
-| `SchedulePaused` | 一時停止 | `reason`, `paused_at`, `command_context` |
-| `ScheduleResumed` | 再開 | `next_fire_at`, `command_context` |
-| `ScheduleUpdated` | cron、時間帯、仕様、action、ポリシーの変更 | `changed_fields`, `spec`, `action`, `overlap_policy`, `next_fire_at`, `command_context` |
-| `ScheduleTriggered` | 実行の開始 | `workflow_instance_id`, `workflow_run_id`, `outcome`, `effective_overlap_policy`, `trigger_number`, `occurrence_time`, `command_context` |
-| `ScheduleTriggerSkipped` | 重複方針、起動不可状態、残回数消尽でスキップ | `reason`, `skipped_trigger_count`, `last_skipped_at`, `occurrence_time`, `command_context` |
-| `ScheduleDeleted` | 明示削除または `max_runs` 消尽（`reason: max_runs_exhausted`）で論理削除 | `reason`, `deleted_at`, `command_context` |
-
-`CommandContext` を渡すと、`ScheduleManager` が記録した principal、request id、source、reason を `command_context` に含みます。任意なので、未指定なら空値を書かずキーを省略します。
-
-### ペイロード契約の安定性 {#payload-contract-stability}
-
-上の両表のキーは `Workflow\V2\Support\HistoryEventPayloadContract` で宣言し、全書き込みで検証し、パッケージのテストで固定しています。キー追加は通信形式の変更で、[バージョン互換性契約](../compatibility.md)の履歴変更ルールに従います。
-
-### 保持 {#retention}
-
-Laravel 組み込みモードでは、Workflow 2.29.0 以降、既定でスケジュールごとに最大 1,000 件の監査スナップショットを保持します。最初のイベント（通常は
-`ScheduleCreated`）と最新のイベントは元のシーケンス番号を保持します。上限を変更するには、`DW_V2_SCHEDULE_AUDIT_HISTORY_LIMIT` または
-`workflows.v2.schedules.audit_history_limit` に 2 以上の整数を設定します。
-
-監査イベントを追加するたびに、古いスナップショットを最大 100 件削除します。既存のスケジュールの履歴を手動で整理するには、`retained_events` が
-`configured_limit` 以下になるまで次のコマンドを繰り返します。
-
-```sh
-php artisan workflow:v2:schedule-audit-prune --namespace=orders --schedule=daily-invoices
-```
-
-API でスケジュールを削除すると `ScheduleDeleted`
-が記録され、保持対象の監査履歴と起動記録は残ります。スケジュールの行を物理削除した後は、同じ名前空間を明示して孤立したレコードを整理します。
-
-```sh
-php artisan workflow:v2:schedule-audit-prune --namespace=orders --limit=500
-```
-
-整理の上限は監査イベントと起動記録の合計に適用されます。`audit_events_deleted` と `occurrences_deleted` が両方とも 0
-になるまでコマンドを繰り返します。名前空間が SQL の `NULL` である古い行には、`--namespace` の代わりに `--null-namespace` を使います。
-
-上限を有効にする前に、スケジュール実行時刻のマイグレーションを実行し、旧バージョンのスケジューラーとスケジュールを書き込むプロセスを停止します。段階的にアップグレードする場合は、これらのプロセスが停止するまで
-`workflows.v2.schedules.audit_history_limit` を PHP の `null`
-に設定します。スナップショットを削除しても起動記録は残るため、同じ実行時刻の二重起動を防げます。[アップグレード手順](https://github.com/durable-workflow/workflow/releases/tag/2.29.0)
-
-### 可視化 {#visibility}
-
-全運用経路で同じ監査を提供します。
-
-- **プロセス内（Eloquent）**: `WorkflowSchedule::historyEvents()` がストリームを返します。`ConfiguredV2Models::query('schedule_history_event_model', ...)` で解決します。
-- **Waterline HTTP**: `GET /waterline/api/v2/schedules/{scheduleId}/history` は `limit`（1〜500、既定100）と `after_sequence` カーソルで返します。Waterline の名前空間に限定し、自テナントの行だけを表示します。
-- **Waterline UI**: 登録一覧の **History** でモーダルを開き、シーケンス、時刻、種類、関連インスタンス・実行 ID、整形済みペイロードを表示します。**Load more** は100件ずつ進みます。
-- **独立 Server HTTP**: `GET /api/schedules/{scheduleId}/history` も同じページングと `X-Namespace` を使います。削除した予定の再構築に必要なため、論理削除後も参照可能です。
-- **CLI**: `dw schedule:history <schedule-id>` は `Seq`、`Event`、`Recorded At`、`Workflow Refs` の表と、`has_more` 時の **More events available** を表示します。`--limit` と `--after-sequence` は Server に転送し、`--all` は残りすべてを取得、`--output=json` / `--output=jsonl` は構造化出力です。`jsonl` はカーソル外枠を省き1行1イベントです。
-- **Python SDK**: `Client.get_schedule_history(schedule_id, *, limit=None, after_sequence=None)` は `ScheduleHistoryPage`、`Client.iter_schedule_history(schedule_id, *, limit=None, after_sequence=None)` は同じ引数で全ページをたどる `AsyncIterator[ScheduleHistoryEvent]` です。`ScheduleHandle` にも `.history(...)`、`.iter_history(...)` があります。`limit` は Server で1〜500（既定100）に制限され、`after_sequence` は前ページの `next_cursor` から得る非負カーソルです。
-
-すべて同じ `workflow_schedule_history_events` を読みます。[ペイロード契約の安定性](#payload-contract-stability)は利用経路を問いません。
-
-### 監査導入前の予定の移行動作 {#migration-behavior-for-pre-audit-schedules}
-
-監査は `workflow_schedule_history_events` と同時に導入されました。移行前に作成した予定に `ScheduleCreated` を遡及記録しません。`ScheduleManager` は実際の遷移時のみ記録し、移行で既存予定のイベントを合成しません。
-
-運用上の意味:
-
-- 既存予定は次の遷移まで空です。停止、再開、更新、起動、スキップ、削除から通常の記録を始めます。
-- シーケンスは1から単調増加します。最初が `SchedulePaused` ならその行が `sequence = 1` で、前の `ScheduleCreated` がなくても正常です。
-- tick 評価のたびに `ScheduleTriggered` または `ScheduleTriggerSkipped` を書くため、移行後に稼働する予定は介入なしで監査を蓄積します。
-- 有効化作業は不要で常時有効です。移行後最初のイベントまで行がないだけです。
-
-## スキップの追跡 {#skip-tracking}
-
-重複方針、起動不可状態、残回数消尽でスキップすると次を追跡します。
-
-- `last_skip_reason`: 最後の理由（`overlap_policy_skip`、`status_not_triggerable`、`remaining_actions_exhausted` など）。
-- `last_skipped_at`: スキップ時刻。
-- `skipped_trigger_count`: 累計回数。
-
-`ScheduleManager::describe()` と Waterline の詳細 API に含まれます。
-
-## 名前空間の限定 {#namespace-scoping}
-
-`create()` や `createFromSpec()` の `namespace` に属します。省略時は `workflows.v2.namespace`（既定 `'default'`）を継承します。
-
-ID は名前空間内で一意で、異なる名前空間では同じ `scheduleId` を使えます。
-
-標準 PHP 起動処理は保存済み名前空間をインスタンス、実行、永続タスクに渡します。後でアプリの既定値を変えても既存予定の実行は移りません。この伝播には Workflow 2.4.2 以降を使います。
-
-```php
-$schedule = ScheduleManager::create(
-    scheduleId: 'daily-sync',
-    workflowClass: SyncWorkflow::class,
-    cronExpression: '0 2 * * *',
-    namespace: 'billing',
-);
-
-// Find by schedule ID within a namespace:
-$found = ScheduleManager::findByScheduleId('daily-sync', namespace: 'billing');
-```
-
-Waterline に `waterline.namespace` があれば一覧・詳細を自動で限定し、運用者の名前空間の予定だけを表示します。
-
-## データベース {#database}
-
-`workflow_schedules` は移行 `2026_04_14_000157` で作成し、モデルは `workflows.v2.schedule_model` で変更できます。
-
-アプリ移行と併用する場合、移行157は既存の `workflow_schedules` を検出します。スキーマが一致すれば維持し、古い補助移行で異なるスキーマが作られていれば置き換えます。
+- `{namespace hash}` は、名前空間の SHA-256 の先頭 32 文字の 16 進数です。
+- `{schedule ID length}` は、スケジュール ID のバイト単位の長さです。
+- `{occurrence}` は、Unix 秒で表した発生時刻です。接尾辞は、バックフィルだけでなくすべての
+  発生回で `backfill` になります。
+- ID 全体が 191 文字を超える場合、またはスケジュール ID に `[A-Za-z0-9._:-]` 以外の文字が
+  含まれる場合、`{schedule ID length}:{schedule ID}` の部分は
+  `h:{SHA-256 of the schedule ID}` になります。
+
+たとえば、名前空間 `default` のスケジュール `nightly` が 2026-11-18 09:00 UTC に発火すると、
+`schedule.ns:37a8eec1ce19687d132fe29051dca629:7:nightly:backfill:1794992400` を開始します。
+ID は発生回から導出されるため、同じ発生回が二度開始されることはありません。手動の起動には
+発生回がなく、生成された ID を受け取ります。
+
+## ワークフローコードで発生回を読み取る {#reading-the-occurrence}
+
+スケジュールはすべての実行に同じ入力を渡します。実行がどの発生回に対応するかを知るには、
+ワークフローコードでスケジュールの起点を読み取ります。起点はその実行自身の `ScheduleTriggered`
+イベントから得られるため、どのリプレイでも同じであり、ジッター、Server の遅延、保留された開始に
+よってずれることはありません。手動の起動では発生時刻が空になり、スケジュールが開始していない
+実行では起点が空になります。
+
+| SDK | スケジュールの起点 |
+| --- | --- |
+| Go | `origin, ok := workflow.ScheduleOriginOf(ctx)`。`ScheduleID`、`OccurrenceTime`、`TriggerNumber` を持ちます |
+| PHP | `$context->scheduleOrigin()` は、`scheduleId`、`occurrenceTime`、`triggerNumber` を持つ `ScheduleOrigin`、または `null` を返します |
+| Python | `ctx.schedule_origin` は `schedule_id`、`occurrence_time`、`trigger_number` を持つか、`None` です |
+| Rust | `ctx.schedule_origin()?` は、`schedule_id`、`occurrence_time`、`trigger_number` を持つ `Option<ScheduleOrigin>` を返します |
+| TypeScript | 利用できません。期間をスケジュールの入力で渡すか、クライアントを通じて実行の履歴から `ScheduleTriggered` を読み取ります。 |
+
+たとえば、日次レポートは発生時刻の前の 24 時間を対象にできます。そうすれば、過去の三つの
+深夜 0 時をバックフィルすると、三つの実行がすべて今開始されても、三つの異なるレポートが
+作成されます。新しい実行へ継続した実行は起点を保ちます。Server が `ScheduleTriggered` イベントを
+新しい実行にコピーするからです。
+
+## 履歴 {#history-event-types}
+
+スケジュールが開始した実行は、`schedule_id`、`overlap_policy`、`trigger_number`、
+`cron_expression`、`timezone`、`occurrence_time` を含む `ScheduleTriggered` を記録します。
+
+履歴のルートで読み取るスケジュールの監査ストリームは、1 から始まるシーケンス番号とともに、
+各ライフサイクルの変更を記録します。
+
+| イベント | 記録されるとき |
+| --- | --- |
+| `ScheduleCreated` | スケジュールが作成されたとき。 |
+| `SchedulePaused`、`ScheduleResumed` | 一時停止または再開されたとき。 |
+| `ScheduleUpdated` | 仕様、アクション、ポリシーが変更されたとき。 |
+| `ScheduleTriggered` | 実行を開始したとき。 |
+| `ScheduleTriggerSkipped` | 発火しても実行が開始されなかったとき。 |
+| `ScheduleDeleted` | 削除されたとき、または `max_runs` を使い切ったとき。 |
+
+スケジュールは一つの名前空間に属します。二つの名前空間にある同じスケジュール ID は二つの
+スケジュールを指し、それらの実行は異なる ID を受け取ります。

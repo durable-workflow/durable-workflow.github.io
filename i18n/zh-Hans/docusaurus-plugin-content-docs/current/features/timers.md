@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
 title: 定时器
-description: 使用持久定时器和确定性的工作流时间，避免依赖进程的系统时钟状态。
+description: 在 Go、PHP、Python、Rust 和 TypeScript SDK 中，让工作流在由 Durable Workflow Server 记录并触发的持久定时器上暂停，并读取重放安全的工作流时间。
 tags:
   - timers
   - deterministic-time
@@ -9,96 +9,188 @@ tags:
 keywords:
   - 持久定时器
   - 确定性时间
-  - 工作流当前时间
+  - 工作流休眠
 ---
 
-import TimerSimulator from '@site/src/components/TimerSimulator';
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # 定时器 {#timers}
 
-:::caution 嵌入式 Laravel 库
+持久定时器让工作流暂停一段时间。截止时间由 Server 保存，因此这次等待能够在
+Worker 重启、Server 重启和部署之后继续存在，而且在等待期间没有任何 Worker
+持有任务。定时器适用于延迟、提醒、轮询间隔和截止时间。
 
-本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+## Server 记录什么 {#what-the-server-records}
 
-:::
+当工作流代码启动一个定时器时，Worker 会返回一个带有 `delay_seconds` 字段的
+`start_timer` 命令。随后 Server 会：
 
-框架支持暂停工作流执行，并在稍后恢复。持久定时器可在重启和故障后继续存在，同时保持与工作流重放语义一致，适合实现延迟、重试逻辑或超时。
+- 要求 `delay_seconds` 是一个非负整数，否则拒绝整个工作流任务完成；
+- 记录一个 `TimerScheduled` 事件，其中包含定时器的 ID、它在该运行中的序号、
+  延迟以及 `fire_at` 截止时间，该截止时间由 Server 在记录命令时依据自己的时钟计算；
+- 一旦 `fire_at` 已过，记录 `TimerFired` 并为该运行创建一个新的工作流任务，
+  使工作流在定时器之后继续执行；
+- 如果运行被取消、被终止、超时或以 continue-as-new 继续时某个定时器仍在等待，
+  则为该定时器记录 `TimerCancelled`。
 
-在工作流内调用 `timer($duration)` 使用定时器：
+延迟为零的定时器会立即到期。到期的定时器才有资格触发；下一个工作流任务多快运行，
+取决于 Worker 的可用性和积压情况。因此，定时器保证工作流不会提前恢复，
+但不保证它在某个精确时刻恢复。
+
+定时器计入该运行的待触发定时器上限，默认为 2,000；
+参见[结构限制](../constraints/structural-limits.md#pending-activities-children-and-timers)。
+重放时，Worker 会把每个定时器与其已记录的事件进行匹配。修改定时器延迟或删除定时器的代码，
+会让已经记录了该定时器的运行重放失败，因此请把这类修改放在[版本标记](./versioning.md)之后。
+
+## 启动定时器 {#start-a-timer}
+
+每个示例都会等待 24 小时，然后调用 `reminders.send` 活动。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package reminders
+
+import (
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Reminder struct {
+	UserID string
+}
+
+var SendReminder = dw.Activity[Reminder, string]("reminders.send")
+
+func remindLater(ctx workflow.Context, input Reminder) (string, error) {
+	if err := workflow.Sleep(ctx, 24*time.Hour); err != nil {
+		return "", err
+	}
+	return workflow.CallActivity(ctx, SendReminder, input)
+}
+```
+
+`workflow.Sleep` 接受一个由整秒构成的正时长。请立即返回它的错误：
+SDK 用该错误让工作流在定时器处挂起。
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\timer;
-use Workflow\V2\Workflow;
+<?php
 
-class MyWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class RemindLaterWorkflow
 {
-    public function handle(): string
+    #[Workflow('reminders.remind-later')]
+    public function run(WorkflowContext $context, string $userId): string
     {
-        timer(30);
+        $context->sleep('24 hours');
 
-        return 'The workflow waited 30 seconds.';
+        return $context->activity('reminders.send', [$userId]);
     }
 }
 ```
 
-<TimerSimulator />
+`sleep()` 接受以 `int` 或 `float` 表示的秒数、诸如 `'30 minutes'` 的字符串，
+或一个 `DateInterval`。参见 [PHP SDK 时长](../polyglot/php.md#durations)。
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import workflow
+
+
+@workflow.defn(name="reminders.remind-later")
+class RemindLater:
+    def run(self, ctx, user_id):
+        yield ctx.sleep(24 * 60 * 60)
+        return (yield ctx.schedule_activity("reminders.send", [user_id]))
+```
+
+`ctx.start_timer(seconds)` 接受整秒；`ctx.sleep(seconds)` 还接受浮点数。
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Worker};
+use std::time::Duration;
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("reminders.remind-later", |ctx, input| async move {
+        let user_id = input.get(0).cloned().unwrap_or_default();
+        ctx.sleep(Duration::from_secs(24 * 60 * 60)).await?;
+        ctx.activity("reminders.send", json!([user_id])).await
+    });
+}
+```
+
+`ctx.start_timer(duration)` 是同一个调用的另一个名称。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="remind-later.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const sendReminder = defineActivity<[userId: string], string>('reminders.send');
+
+export const remindLater = defineWorkflow('reminders.remind-later', async (ctx, userId: string) => {
+  await ctx.sleep(24 * 60 * 60);
+  return await ctx.activity(sendReminder, userId);
+});
+```
+
+`ctx.sleep(seconds)` 接受一个非负的整秒数。
+
+</TabItem>
+</Tabs>
 
 ## 延迟分辨率 {#delay-resolution}
 
-持久定时器的延迟以整数秒表示。请传入整数秒，例如 `timer(1)`。使用 PHP 间隔字符串或
-`CarbonInterval` 时，正数时长中的小数秒会向上取整到下一整秒。因此，100 ms 会变成
-1 秒。`timer(0)` 仍会在当前任务内触发。
+Server 以整秒存储延迟。每个 SDK 在发送命令之前都会转换自己的时长类型：
 
-服务模式下的 PHP 工作流使用 `WorkflowContext::sleep()` 和 `deferTimer()`。
-从 PHP SDK 3.9.0 起，它们接受相同的字符串和间隔，并采用相同的取整方式；参见
-[PHP SDK 时长](../polyglot/php.md#durations)。
+| SDK | 接受的延迟 | 转换 |
+| --- | --- | --- |
+| Go | `time.Duration` | 必须是正的整秒数。 |
+| PHP | `int`、`float`、时长字符串、`DateInterval` | 向上取整到下一个整秒，因此 `0.1` 会变成 `1`。 |
+| Python | `start_timer(int)`、`sleep(float)` | `sleep()` 向上取整到下一个整秒。 |
+| Rust | `std::time::Duration` | 向上取整到下一个整秒。 |
+| TypeScript | `number` | 必须是非负的整秒数。 |
 
-到期只表示定时器可以被处理。队列延迟和 Worker 负载可能推迟实际处理，因此这种分辨率
-并不保证精确的恢复时刻，也不会降低已记录时间戳的精度。要避免真实等待，请参阅
-[测试指南](../testing.md#keeping-delay-tests-fast)。
+等价的时长会记录完全相同的历史，因此在 PHP 中 `'30 minutes'` 和 `1800`
+会作为同一个定时器重放。不能等待真实时间流逝的测试可以使用 SDK 的测试工具；
+参见[测试](../testing.md)。
 
-定时器行为：
+要带截止时间地等待某个信号或条件，请把定时器与该等待结合起来；参见
+[信号与定时器](./signal+timer.md)和[条件等待](./condition-waits.md)。
+要让定时器与某个活动或子工作流竞速，参见[并发](./concurrency.md)。
 
-- 每次 `timer()` 调用都会创建持久定时器行及类型化 `TimerScheduled`、`TimerFired` 历史事件；被取代时还会记录 `TimerCancelled`
-- 延迟定时器先执行专用定时器任务，再恢复工作流任务
-- `timer(0)` 在工作流任务内直接触发，不创建定时器任务
-- 重放和查询路径将类型化 `TimerScheduled`、`TimerFired` 和 `TimerCancelled` 历史视为定时器生命周期的权威依据，因此纯定时器会持续阻塞直到已提交的触发事件到达，所选运行详情也能从历史重建未完成、已触发或已取消的定时器等待
-- Waterline 在运行详情和仪表板载荷中展示定时器等待
-- 引擎级 `cancel()` 和 `terminate()` 命令以持久方式取代未完成的定时器等待，迟到的定时器作业不执行任何操作，不会重新打开运行
+## 读取工作流时间 {#reading-deterministic-time}
 
-任意时长的定时器都适用于所有 Laravel 队列驱动，包括 Amazon SQS。引擎会将超过驱动单消息上限的长延迟透明地分段处理。
+工作流代码不得读取系统时钟，因为几小时后的重放会看到不同的时间，
+从而可能走上不同的分支。请使用 SDK 的重放安全时钟，它在每次重放时都返回相同的值：
 
-随机值或一次性分支输入等可安全重放的快照可使用 `sideEffect()`。
+| SDK | 重放安全时钟 |
+| --- | --- |
+| Go | `ctx.Now()` 返回重放的工作流时间。 |
+| PHP | `$context->replayNow()` 先返回运行的开始时间，然后返回每个已消费持久步骤的记录时间。 |
+| Python | `ctx.replay_now()` 的推进方式与 PHP 相同；`ctx.now()` 始终停留在运行的开始时间。 |
+| Rust | `ctx.replay_now()` 的推进方式与 PHP 相同。 |
+| TypeScript | 未提供。请把时间作为参数传入，或用 `ctx.sideEffect()` 记录一次。 |
 
-## 读取确定性时间 {#reading-deterministic-time}
+在两个持久步骤之间重复读取会返回相同的值，因此一个把工作流时间与截止时间进行比较的循环
+会终止。当 PHP、Python 和 Rust 的时钟无法确证某个时间时（例如紧接在一个副作用之后），
+它们会抛出错误，而不是进行猜测；参见
+[重放安全的工作流时间](../polyglot/rust.md#replay-safe-workflow-time)。
 
-工作流主体需要当前时间时，使用 `Workflow::now()` 或 `Workflow\V2\now()`，不要使用 Laravel 的 `now()` 辅助函数或 `Carbon::now()`：
-
-```php
-use function Workflow\V2\activity;
-use function Workflow\V2\now;
-use Workflow\V2\Workflow;
-
-class DurationAwareWorkflow extends Workflow
-{
-    public function handle(string $name): array
-    {
-        $startedAt = Workflow::now();
-        $greeting = activity(GreetingActivity::class, $name);
-        $finishedAt = Workflow::now();
-
-        return [
-            'greeting' => $greeting,
-            'took_ms' => $finishedAt->getTimestampMs() - $startedAt->getTimestampMs(),
-        ];
-    }
-}
-```
-
-`Workflow::now()` 随执行器重放历史事件而推进。它返回重放已消费的最后一个活动完成、定时器触发、信号接收、条件解决或子工作流完成事件的 `recorded_at`。尚未消费事件时，返回运行的 `started_at`。在工作流 Fiber 之外，例如活动内，或转调非工作流辅助函数的查询方法内，会回退到系统时钟 `now()`。
-
-使用 `Workflow::now()` 可保持工作流的确定性：即使两次重放之间系统时间已推进，同一历史的两次重放仍产生相同的时间值。
-
-在持久步骤之间重复读取会返回同一个值。因此，围绕持久定时器的截止时间循环会结束，两个持久步骤之后读取值的差就是它们之间记录的经过时间。`sideEffect()` 等内联步骤也会把 `Workflow::now()` 移到该步骤的记录时间；服务模式 SDK 的时钟会把这次读取报告为不可用，因此移植此类代码之前请查看[各 SDK 的时钟差异](../polyglot/python.md#clock-differences-across-sdks)。
-
-不要用工作流时间排列发出的事件：多个事件可能带有相同的值。请按 [Workflow Stream 偏移量](../polyglot/workflow-streams.md)、[发件箱序列](./message-streams.md)或工作流本地计数器排序。
+不要用工作流时间对事件排序：多个事件可能带有相同的时间。请按
+[工作流输出流](../polyglot/workflow-streams.md)偏移量或工作流本地计数器对它们排序。

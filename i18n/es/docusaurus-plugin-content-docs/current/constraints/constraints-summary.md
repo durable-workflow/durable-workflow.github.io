@@ -1,31 +1,39 @@
 ---
 sidebar_position: 4
-description: Qué puede hacer el código de un workflow y de una actividad.
+description: Qué puede hacer el código de workflow y el de actividad, en una sola tabla.
 ---
 
 # Resumen de restricciones {#constraints-summary}
 
-:::caution Biblioteca Laravel integrada
-
-Los conceptos de esta página se aplican a todos los SDK. Sus ejemplos usan la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
-
-:::
-
-| Restricción | Código del workflow | Código de la actividad |
+| Restricción | Código de workflow | Código de actividad |
 | --- | --- | --- |
-| Entrada/salida | No permitida | Permitida |
-| Variables globales mutables | No permitidas | Permitidas |
-| Funciones no deterministas | No permitidas | Permitidas |
-| `Carbon::now()` | No permitido | Permitido |
-| `sleep()` | No permitido | Permitido |
-| Efectos externos | Trasládalos a actividades | Permitidos solo si es seguro repetirlos |
+| E/S de red, archivos y base de datos | No permitida | Permitida |
+| Estado global o estático mutable | No permitido | Permitido |
+| Números aleatorios y UUID nuevos | Solo mediante los helpers seguros ante el replay del SDK o un efecto secundario | Permitidos |
+| Leer el reloj del sistema | Solo mediante el reloj seguro ante el replay del SDK, cuando lo tenga | Permitido |
+| Dormir el hilo o bloquear el bucle de eventos | No permitido; usa un temporizador durable | Permitido, dentro de los timeouts de la actividad |
+| Iniciar hilos, goroutines o tareas sin `await` | No permitido; usa los helpers de paralelismo y selección del SDK | Permitido |
+| Logs | Mediante el logger consciente del replay del SDK, cuando lo tenga | Permitidos |
+| Efectos secundarios externos | Muévelos a actividades | Permitidos cuando pueden repetirse sin riesgo |
 
-El código de un workflow debe ser determinista porque el motor reconstruye su estado reproduciendo el historial de pasos duraderos. Vuelve a invocar el cuerpo del workflow, no las actividades. Si el cuerpo toma decisiones distintas durante la reproducción, el motor no puede reconstruir el estado del workflow ni continuar su ejecución correctamente. El cuerpo del workflow no necesita ser idempotente. El determinismo es el requisito para reproducir el historial.
+El código de workflow debe ser determinista porque el SDK reconstruye el estado
+de un workflow reproduciendo su historial con replay: vuelve a ejecutar la
+función de workflow, no sus actividades. Si la función hace llamadas durables
+distintas durante el replay, el SDK no puede emparejarlas con el historial
+registrado y la tarea de workflow falla. La función de workflow no necesita ser
+idempotente; el determinismo es el requisito del replay.
 
-Las actividades deben ser idempotentes porque se ejecutan al menos una vez. Los reintentos, el vencimiento de leases y la reentrega pueden hacer que el mismo intento se observe más de una vez. Esto forma parte del comportamiento previsto, no es un error. Hacer que el cuerpo de la actividad o su destino externo sea seguro al repetirse, mediante una clave de idempotencia, un recurso de destino determinista o una operación naturalmente idempotente, evita que la ejecución duplicada produzca efectos externos duplicados.
+Las actividades deben ser idempotentes porque la ejecución de actividades es al
+menos una vez. Los reintentos, el vencimiento de leases y las respuestas
+perdidas pueden ejecutar la misma actividad más de una vez. Es un comportamiento
+normal, no un error. Hacer que la actividad o su destino externo puedan
+repetirse sin riesgo, con una clave de idempotencia, un destino nombrado por el
+workflow o una operación que pueda repetirse sin riesgo, evita que una segunda
+ejecución produzca un segundo efecto.
 
-Consulta [Workflows idempotentes y deterministas](/docs/constraints/idempotent-vs-deterministic/)
-para ver una comparación directa y ejemplos que distinguen las dos propiedades.
-
-Consulta [Garantías de ejecución e idempotencia](./execution-guarantees.md) para
-conocer el contrato público de v2 que define estos términos.
+Consulta [Restricciones de workflows](./workflow-constraints.md) para los
+helpers seguros ante el replay de cada SDK,
+[Workflows idempotentes frente a deterministas](/docs/constraints/idempotent-vs-deterministic/)
+para ver ejemplos que separan las dos propiedades, y
+[Garantías de ejecución e idempotencia](./execution-guarantees.md) para el
+contrato que hay detrás de esos términos.

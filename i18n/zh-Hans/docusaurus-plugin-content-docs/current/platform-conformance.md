@@ -137,7 +137,7 @@ Rust 单元从 crates.io 安装运行时场景清单声明的确切 `durable-wor
 
 [Go SDK 目录](pathname:///platform-conformance/go-sdk-runtime-scenarios.json)为已安装的 Go SDK 定义了稳定的 `go_sdk_runtime_contract` 场景。这些场景覆盖与 PHP、Python 和 Rust SDK 交互的子工作流、定时器、更新、saga 和活动恢复，成对失败信封、失败原因链、负载解码恢复、Worker 生命周期，以及跨版本重放，包括完成后和 Worker 冷重启后的版本标记。Go v1.0.0 通过了所有场景。每个场景都链接了其运行器和记录的证据。跨运行时读取方由 [Server #1476](https://github.com/durable-workflow/server/issues/1476) 跟踪。
 
-[TypeScript SDK 目录](pathname:///platform-conformance/typescript-sdk-runtime-scenarios.json)为从 npm 安装的 `@durable-workflow/sdk` 软件包定义了稳定的 `typescript_sdk_runtime_contract` 场景。这些场景覆盖与 Go、PHP、Python 和 Rust SDK 之间各个方向的二进制负载、成对失败信封、负载解码恢复、Worker 生命周期，以及第一个跨版本重放集。TypeScript 0.1.1 在 Native Server 3.68.0 上通过了所有场景。每个场景都链接了其运行器和记录的证据，并列出 TypeScript 不支持的用例。
+[TypeScript SDK 目录](pathname:///platform-conformance/typescript-sdk-runtime-scenarios.json)为从 npm 安装的 `@durable-workflow/sdk` 软件包定义了稳定的 `typescript_sdk_runtime_contract` 场景。这些场景覆盖与 Go、PHP、Python 和 Rust SDK 之间各个方向的二进制负载、成对失败信封、负载解码恢复、Worker 生命周期，以及与上一个版本之间的跨版本重放。TypeScript 0.1.2 通过了所有场景。在 Native Server 3.69.0 上，全部 12 个二进制负载方向和五个 SDK 成对失败矩阵的全部 20 个方向均已通过。在 Native Server 3.68.0 上，Worker 生命周期的全部 7 个单元和负载解码恢复均已通过，与 0.1.1 的版本比较在离线和在线两种方式下的两个方向均已通过。每个场景都链接了其运行器和记录的证据，并列出 TypeScript 不支持的用例。
 
 `namespace_runtime_contract` 是稳定运行时场景类别。结果必须使用已发布产物，覆盖命名空间创建/更新/描述/列表、生命周期清理和重建、工作流可见性和变更隔离、PHP Worker 任务队列隔离、CLI 命名空间上下文和默认范围行为、SDK 命名空间选择对等性、搜索属性 schema 和值查询隔离、计划隔离、Waterline/操作人员范围可见性、明确的 Nexus 跨命名空间调用、保留名称拒绝及产品发现的结果记录路由。命名空间冒烟子集不符合契约，直到每个必需单元均记录为 `pass`、`fail`、`unsupported`、`not_covered` 或 `runner_blocked`，并链接发现。只有 `pass` 单元计入类别通过结果。
 

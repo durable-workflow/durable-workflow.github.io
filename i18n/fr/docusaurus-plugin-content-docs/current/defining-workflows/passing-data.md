@@ -1,139 +1,247 @@
 ---
 sidebar_position: 4
+title: Transmettre des données
+description: Transmettre des arguments aux workflows et aux activités et relire leurs résultats, avec le format de charge utile Avro partagé, sa limite de taille et ce qu’il faut garder hors de l’historique.
+tags:
+  - authoring
+  - payloads
+keywords:
+  - arguments de workflow
+  - arguments d’activité
+  - charge utile durable workflow
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Transmettre des données {#passing-data}
 
-:::caution Bibliothèque Laravel embarquée
+Les workflows et les activités reçoivent des arguments et renvoient des
+résultats. Chaque valeur qui passe par le Server, comme les arguments de
+démarrage, les arguments et résultats d’activité, les signaux, les requêtes de
+lecture et les mises à jour, est une charge utile : le SDK l’encode, le Server
+la stocke dans l’historique, et un autre worker, dans n’importe quel langage,
+la décode.
 
-Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+## Ce que le Server stocke {#what-the-server-stores}
 
-:::
+- **Un seul format de charge utile.** Une charge utile est une enveloppe
+  `{"codec": "avro", "blob": "..."}` autour d’une valeur du
+  [schéma Avro Value](../polyglot/avro-value-protocol.md) partagé. Le schéma
+  comprend null, booléen, entier 64 bits, double, octets, chaîne, liste et
+  map à clés de type chaîne. Il distingue `7` de `7.0` et le texte des octets
+  dans chaque SDK. Le Server refuse tout autre codec avec
+  `unsupported_payload_codec`.
+- **Les arguments sont positionnels.** Les arguments de démarrage et les
+  arguments d’activité forment une seule liste encodée. Chaque élément est
+  transmis au workflow ou à l’activité comme un argument, dans l’ordre. Un
+  résultat est une seule valeur.
+- **Pas d’objets du langage.** Les charges utiles ne transportent jamais
+  d’objets PHP sérialisés, de pickles Python, de structs Go ni d’instances de
+  classes JavaScript. Un SDK fait correspondre ses propres types aux types de
+  valeurs partagés, et inversement.
+- **Enregistrée une seule fois.** Une valeur est écrite dans l’historique
+  quand elle est produite pour la première fois. La relecture la relit dans
+  l’historique ; elle ne la redemande jamais au producteur.
 
-Vous pouvez transmettre des données à un workflow via la méthode `start()`.
+Le Server limite la taille d’une charge utile à 2 Mio par défaut
+(`DW_V2_LIMIT_PAYLOAD_SIZE_BYTES`) et la taille d’une requête à
+`DW_MAX_PAYLOAD_BYTES`. Consultez [Taille de charge utile](../constraints/structural-limits.md#payload-size).
 
-```php
-use Workflow\V2\WorkflowStub;
+## Transmettre des arguments et lire le résultat {#pass-arguments-and-read-the-result}
 
-$workflow = WorkflowStub::make(MyWorkflow::class);
-$workflow->start('world');
-```
+Chaque exemple transmet un identifiant de commande et un identifiant de client
+au workflow, les transmet à son tour à une activité, et lit le résultat du
+workflow depuis le client.
 
-Les arguments sont transmis à la méthode `handle()` du workflow.
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-De la même manière, vous pouvez transmettre des données à une activité via la fonction utilitaire `activity()`.
+Un workflow ou une activité Go prend une structure d’entrée, qui circule comme
+un seul argument de type map dont les clés sont ses balises `json`.
 
-```php
-use function Workflow\V2\activity;
-use Workflow\V2\Workflow;
+```go
+package orders
 
-class MyWorkflow extends Workflow
-{
-    public function handle($name)
-    {
-        return activity(MyActivity::class, $name);
-    }
+import (
+	"context"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Greet struct {
+	OrderID    string `json:"order_id"`
+	CustomerID int64  `json:"customer_id"`
+}
+
+var (
+	GreetCustomer = dw.Workflow[Greet, string]("orders.greet")
+	BuildGreeting = dw.Activity[Greet, string]("orders.build-greeting")
+)
+
+func greetCustomer(ctx workflow.Context, input Greet) (string, error) {
+	return workflow.CallActivity(ctx, BuildGreeting, input)
+}
+
+func StartGreeting(ctx context.Context, sdk *client.Client) (string, error) {
+	handle, err := client.Start(ctx, sdk, GreetCustomer, client.StartOptions{
+		WorkflowID: "greet-1042",
+		TaskQueue:  "orders",
+	}, Greet{OrderID: "1042", CustomerID: 7})
+	if err != nil {
+		return "", err
+	}
+	return handle.Result(ctx)
 }
 ```
 
-Les arguments sont transmis à la méthode `handle()` de l’activité.
+`sdk.StartNamed(ctx, name, options, arguments...)` transmet des arguments
+positionnels à un workflow écrit avec un autre SDK. Consultez
+[Paquets](../polyglot/go.md#packages) pour la correspondance des valeurs.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Activity;
+<?php
 
-class MyActivity extends Activity
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class GreetWorkflow
 {
-    public function handle($name)
+    #[Workflow('orders.greet')]
+    public function run(WorkflowContext $context, string $orderId, int $customerId): string
     {
-        return "Hello, {$name}!";
+        return $context->activity('orders.build-greeting', [$orderId, $customerId]);
     }
+}
+
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
+
+$handle = $client->startWorkflow(
+    workflowType: 'orders.greet',
+    workflowId: 'greet-1042',
+    taskQueue: 'orders',
+    input: ['1042', 7],
+);
+
+$greeting = $handle->result(timeoutSeconds: 30);
+```
+
+Une chaîne PHP est du texte. Enveloppez les données binaires avec
+`AvroBinaryValue::fromBytes()`, et envoyez une map vide explicite avec
+`AvroMapValue::fromPairs([])` ; consultez le
+[protocole Avro Value](../polyglot/avro-value-protocol.md#value-policy).
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Client, workflow
+
+
+@workflow.defn(name="orders.greet")
+class GreetWorkflow:
+    def run(self, ctx, order_id, customer_id):
+        return (yield ctx.schedule_activity("orders.build-greeting", [order_id, customer_id]))
+
+
+async def start_greeting(client: Client) -> str:
+    handle = await client.start_workflow(
+        workflow_type="orders.greet",
+        task_queue="orders",
+        workflow_id="greet-1042",
+        input=["1042", 7],
+    )
+    return await handle.result(timeout=30.0)
+```
+
+Consultez [Codec de charge utile](../polyglot/python.md#payload-codec) pour les
+types qui font l’aller-retour avec les autres SDK.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Client, Value, Worker, WorkflowResultOptions};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.greet", |ctx, input| async move {
+        // `input` is the argument list: ["1042", 7].
+        ctx.activity("orders.build-greeting", input).await
+    });
+}
+
+pub async fn start_greeting(client: &Client) -> durable_workflow::Result<Value> {
+    let handle = client
+        .start_workflow("orders.greet", "orders", "greet-1042", json!(["1042", 7]))
+        .await?;
+    handle.result(WorkflowResultOptions::default()).await
 }
 ```
 
-import PassingDataSimulator from '@site/src/components/PassingDataSimulator';
+Un tuple transmis à `ctx.activity_typed` fournit les mêmes positions ;
+consultez [Arguments d’activité positionnels](../polyglot/rust.md#positional-activity-arguments)
+et [Enveloppe de charge utile](../polyglot/rust.md#payload-envelope).
 
-<PassingDataSimulator />
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-En général, ne transmettez que de petites quantités de données de cette façon. Pour des volumes importants, écrivez les données dans une base de données, un cache ou le système de fichiers. Transmettez ensuite la clé ou le chemin du fichier au workflow et aux activités. Les activités pourront utiliser cette référence pour lire les données.
+```ts title="greet.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-Lorsque l’application doit transporter des volumes importants dans l’historique, comme des documents, des objets multimédias ou des exports sérialisés, activez le [stockage externe des données utiles](../features/external-payload-storage.md) sur l’espace de noms. Le runtime décharge les données dépassant le seuil vers un stockage objet configuré et enregistre une enveloppe de référence vérifiable dans l’historique. Il préserve ainsi l’intégrité de la relecture tout en respectant la [limite structurelle `payload_size_bytes`](../constraints/structural-limits.md#payload-size).
+const buildGreeting = defineActivity<[orderId: string, customerId: number], string>('orders.build-greeting');
 
-## Résultat {#output}
+export const greet = defineWorkflow('orders.greet', async (ctx, orderId: string, customerId: number) => {
+  return ctx.activity(buildGreeting, orderId, customerId);
+});
 
-Une fois le workflow terminé, récupérez son résultat avec la méthode `output()`.
-
-```php
-$workflow->output();
-=> 'Hello, world!'
-```
-
-## Modèles {#models}
-
-Les données utiles V2 utilisent un format de valeurs portable. Un modèle Eloquent ne peut donc pas être un argument ou un résultat de workflow ou d’activité. Transmettez la clé du modèle et chargez le modèle dans l’activité qui l’utilise.
-
-```php
-use function Workflow\V2\activity;
-use Workflow\V2\Workflow;
-
-class MyWorkflow extends Workflow
-{
-    public function handle(int $userId)
-    {
-        return activity(MyActivity::class, $userId);
-    }
+export async function startGreeting(client: Client): Promise<string> {
+  const handle = await client.start(greet, { workflowId: 'greet-1042', taskQueue: 'orders', args: ['1042', 7] });
+  return handle.result();
 }
 ```
 
-```php
-use App\Models\User;
-use Workflow\V2\Activity;
+`Date` et les autres instances de classe sont refusées avec une `CodecError` ;
+envoyez une date sous forme de chaîne ISO 8601. Consultez
+[Charges utiles](../polyglot/typescript.md#payloads).
 
-class MyActivity extends Activity
-{
-    public function handle(int $userId)
-    {
-        $user = User::findOrFail($userId);
+</TabItem>
+</Tabs>
 
-        return "Hello, {$user->name}!";
-    }
-}
-```
+## Garder les charges utiles petites {#keep-payloads-small}
 
-Chargez les modèles dans les activités, pas dans le code du workflow. Le code du workflow est rejoué lors de la relecture, et une requête à la base de données peut renvoyer d’autres lignes lors d’une relecture ultérieure.
+Transmettez de petites valeurs. Plutôt que de transmettre un document
+volumineux, écrivez-le dans une base de données, un cache ou un stockage
+d’objets et transmettez sa clé ou son chemin. L’activité qui a besoin des
+données les lit avec cette clé.
 
-Transmettre un modèle à `start()` lève une `InvalidArgumentException`. Transmettre un modèle à `activity()` fait échouer l’exécution du workflow. Les deux messages d’erreur commencent par `unsupported_value_type`.
+Quand l’application doit réellement faire transiter des octets volumineux par
+l’historique, comme des documents, des médias ou des exports, activez le
+[stockage externe des charges utiles](../features/external-payload-storage.md)
+sur l’espace de noms. Le SDK téléverse les charges utiles qui dépassent le
+seuil de l’espace de noms et enregistre à la place une référence vérifiable
+dans l’historique, ce qui maintient la charge utile dans la
+[limite structurelle `payload_size`](../constraints/structural-limits.md#payload-size).
 
-La même règle s’applique aux collections Eloquent. Transmettez plutôt un tableau de clés. Si l’activité n’a besoin que de quelques attributs, transmettez uniquement ces valeurs sous forme de tableau. L’historique du workflow les conserve : n’y incluez jamais d’identifiants de connexion ni d’autres secrets.
+## Transmettre des identifiants, pas des enregistrements {#pass-identifiers-not-records}
 
-En v1, les workflows et les activités recevaient les modèles via `SerializesModels`, qui stockait un identifiant de modèle et rechargeait le modèle à l’exécution du job. V2 ne le fait pas.
+Transmettez la clé d’un enregistrement de base de données et chargez
+l’enregistrement dans l’activité qui l’utilise, pas dans le code de workflow.
+Le code de workflow est rejoué, et une requête exécutée de nouveau lors d’une
+relecture ultérieure peut renvoyer des lignes différentes. Une activité
+s’exécute une fois par tentative et son résultat est enregistré.
 
-## Injection de dépendances {#dependency-injection}
-
-En plus de transmettre des données, vous pouvez déclarer les types des dépendances dans les méthodes `handle()` des workflows ou des activités. Le conteneur de services Laravel injecte automatiquement ces dépendances.
-
-```php
-use Illuminate\Contracts\Foundation\Application;
-use Workflow\V2\Workflow;
-
-class MyWorkflow extends Workflow
-{
-    public function handle(Application $app)
-    {
-        if ($app->runningInConsole()) {
-            // ...
-        }
-    }
-}
-```
-
-L’injection de dépendances n’assouplit pas les exigences de déterminisme du
-workflow. Un workflow peut déclarer les types de services stables, comme le
-conteneur d’application Laravel ou des lecteurs de configuration. Les dépendances
-injectées qui effectuent du travail doivent toutefois respecter la bonne
-frontière de persistance. Placez les entrées-sorties externes, les accès à la
-base de données, les appels de services et les autres opérations susceptibles
-d’échouer ou de nécessiter une nouvelle tentative dans `activity(...)` ou
-`localActivity(...)`. Réservez `sideEffect()` à la capture ponctuelle d’une
-valeur sûre pour la relecture et figée dans l’historique, comme une lecture de
-l’horloge système, une valeur aléatoire générée ou une valeur de configuration
-capturée au moment d’une décision.
+Si l’activité n’a besoin que de quelques champs, transmettez seulement ces
+valeurs. L’historique conserve chaque argument et chaque résultat, et les
+opérateurs peuvent les lire ; ne transmettez donc jamais d’identifiants de
+connexion ni d’autres secrets. Pour rendre les valeurs métier illisibles par le
+Server, utilisez la [protection des charges utiles](../polyglot/payload-protection.md).

@@ -1,77 +1,217 @@
 ---
 sidebar_position: 5
+title: ワークフローのステータス
+description: Durable Workflow Server が記録する実行のステータス、ステータスバケット、終了理由と、各 SDK から実行のステータスを読み取って結果を待つ方法を説明します。
+tags:
+  - authoring
+  - visibility
+keywords:
+  - ワークフローのステータス
+  - 終了理由
+  - ステータスバケット
 ---
 
-# ワークフローの状態 {#workflow-status}
-
-:::caution Laravel 組み込みライブラリ
-
-このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
-
-:::
-
-`running()` はハンドルに読み込まれた状態を参照します。別のキュー Worker が実行中のワークフローを観測する前に `refresh()` を呼んでください。読み取りの間に休止を挟み、期限付きで待機します。
-
-```php
-$deadline = hrtime(true) + 20_000_000_000;
-do {
-    $workflow->refresh();
-    if (! $workflow->running()) {
-        break;
-    }
-    usleep(100_000);
-} while (hrtime(true) < $deadline);
-
-if ($workflow->running()) {
-    throw new RuntimeException('Workflow is still running; observation deadline expired.');
-}
-if (! $workflow->completed()) {
-    throw new RuntimeException('Workflow ended with status '.$workflow->status());
-}
-$result = $workflow->output();
-```
-
-観測のタイムアウトは、この呼び出し元の待機を終了するだけで、ワークフローをキャンセルしません。別の観測者が現在の状態を読み込めるよう、ワークフロー ID を保持してください。成功時の出力を読む前に、終端の失敗、キャンセル、強制終了を処理する必要があります。
-
-`Workflow\V2\WorkflowStub::load($workflowId)` で得たインスタンスハンドルは、更新すると `continueAsNew()` をまたいで現在の実行を追跡します。`loadRun()` や `loadSelection()` のハンドルは選択した実行を観測し続けます。その完了は後続実行への継続を意味する場合があります。実行の選択と終了の詳細は[ワークフロー API](./workflow-api.md)を参照してください。
-
-## 状態の値 {#status-values}
-
-`status()` は状態を文字列で返します。
-
-```text
-reserved
-pending
-running
-waiting
-cancelled
-terminated
-completed
-failed
-```
-
-- `reserved` はインスタンス ID が作成済みで、最初の開始コマンドがまだ受理されていない状態です。
-- `pending` は実行が存在し、取得可能な処理がある状態です。
-- `running` はワークフロータスクが Worker に有効にリースされている状態です。
-- `waiting` はアクティビティ、タイマー、名前付きシグナルなど、永続的な再開要因を待っている状態です。
-- `cancelled` はエンジンレベルのキャンセルコマンドが受理され、現在の実行が終了した状態です。
-- `terminated` はエンジンレベルの強制終了コマンドが受理され、現在の実行が強制的に終了した状態です。
-- `completed`、`failed`、`cancelled`、`terminated` は実行の終端状態です。
-
-`continueAsNew()` を使うと、旧実行は `status = completed`、`closed_reason = continued` で終了します。Waterline は完了の分類に入れつつ、正確な `closed_reason` を表示するため、運用者はインスタンスが新しい実行へ進んだことを確認できます。
-
-`running()` は `pending`、`running`、`waiting` に対して `true` を返します。
-
-## 状態マシン {#state-machine}
-
-ワークフローの状態遷移を以下に示します。
-
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 import ThemedImage from '@site/src/components/ThemedImage';
 
+# ワークフローのステータス {#workflow-status}
+
+Server は実行ごとに一つのステータスを保持します。ワークフローを describe すると現在の実行の
+ステータスが返り、実行 ID で実行を describe するとその実行のステータスが返ります。
+
+## ステータスの値 {#status-values}
+
+| ステータス | 意味 | ステータスバケット |
+| --- | --- | --- |
+| `pending` | 実行に、Worker が取得できる状態のワークフロータスクがあります。 | `running` |
+| `running` | ワークフロータスクが Worker にリースされています。 | `running` |
+| `waiting` | 実行が、アクティビティ、タイマー、シグナル、条件などの永続ステップで止まっています。 | `running` |
+| `completed` | ワークフローが結果を返したか、continue-as-new しました。 | `completed` |
+| `failed` | ワークフローが失敗したか、ランタイムアウトまたは実行タイムアウトによって閉じられました。 | `failed` |
+| `cancelled` | 受け付けられたキャンセルコマンドが実行を閉じました。 | `failed` |
+| `terminated` | 受け付けられた終了コマンドが実行を閉じました。 | `failed` |
+
+`pending`、`running`、`waiting` は開いている状態で、残りの四つは終端状態です。終端状態の
+実行が再び開くことはありません。describe のレスポンスは `status_bucket` と `is_terminal` も
+返します。
+
+閉じた実行には `closed_reason` もあります。
+
+| `closed_reason` | ステータス |
+| --- | --- |
+| `completed` | `completed` |
+| `continued` | `completed`: 実行が、同じワークフロー ID の新しい実行へと [continue-as-new](/docs/features/continue-as-new) しました。 |
+| `failed` | `failed` |
+| `timed_out` | `failed`: [ランタイムアウトまたは実行タイムアウト](/docs/features/timeouts)が期限切れになりました。 |
+| `cancelled` | `cancelled` |
+| `terminated` | `terminated` |
+
+continue-as-new した実行は、理由が `continued` の `completed` になります。そのため一覧では
+completed バケットに表示され、理由によって、ワークフローが先へ進んだことがオペレーターに
+わかります。新しい実行に到達するには、ワークフロー ID を再び読み取ります。
+
+## 状態遷移 {#state-machine}
+
 <ThemedImage
-  lightSrc="https://mermaid.ink/img/pako:eNqVkktPhDAUhf8KuUsDhFfp0IWbMe5MjC4mUVw0tjCN0JLS-iL8dztMdIIBM3bV23O-e3LTO8CzYhwI9IYafiVorWkbvCal9Nx5vHjyguDS2yn9UjXqbau5c7F757V9KY-mRXGG3XLJhKyXsZk4w66paE5h5zF3VsrVqJk4H0y1XcPNctpfmDRC2v9i64OtMzsqzOpgM_HMqHXm13eBD7UWDIjRlvvQct3SQwnDoWEJZs9bXgJxV8YrahtTQilHh3VUPijVfpNa2XoPpKJN7yrbsdPG_bxql831VllpgKTp1APIAO9AkgyFGEUZwnGO8jgrch8-gMQFDvNNmmO0KVK0yXEy-vA5xUZhGifOHOOoiHCBsyTzgTNhlL45bv20_OMXsXQLGg?type=png"
-  darkSrc="https://mermaid.ink/img/pako:eNqVkstugzAQRX8FzbICxMs4eNFNqu4qVe0iUksXVu0QK2AjY_eF-Pc6RG1EBFXqlcf3nrkaeXp4VYwDgc5Qw28ErTRtgreklJ47z1cvXhBcexul99tava81dy726Ly2K-XRNCtOsHsumZDVPDYRJ9gtFfUp7DLmwUq5GDURp4Oppq25mU_7C5NGSPtfbHmwZWZDhVkcbCJeGLXMnH0X-FBpwYAYbbkPDdcNPZTQHxqWYHa84SUQd2VU70vo5eCYlsonpZofTCtb7YBsad25yrbstG6_r9oFc71WVhogKR57AOnhA0iSoRCjKEM4zlEeZ0XuwyeQuMBhvkpzjFZFilY5TgYfvsbYKEzjxJljHBURLnCWZD5wJozSd8eVHzd_-AZPCQnb?type=png"
-  lightLink="https://mermaid.live/edit#pako:eNqVkktPhDAUhf8KuUsDhFfp0IWbMe5MjC4mUVw0tjCN0JLS-iL8dztMdIIBM3bV23O-e3LTO8CzYhwI9IYafiVorWkbvCal9Nx5vHjyguDS2yn9UjXqbau5c7F757V9KY-mRXGG3XLJhKyXsZk4w66paE5h5zF3VsrVqJk4H0y1XcPNctpfmDRC2v9i64OtMzsqzOpgM_HMqHXm13eBD7UWDIjRlvvQct3SQwnDoWEJZs9bXgJxV8YrahtTQilHh3VUPijVfpNa2XoPpKJN7yrbsdPG_bxql831VllpgGTx1APIAO9AkgyFGEUZwnGO8jgrch8-gMQFDvNNmmO0KVK0yXEy-vA5xUZhGifOHOOoiHCBsyTzgTNhlL45bv20_OMXsQ4LGQ"
-  darkLink="https://mermaid.live/edit#pako:eNqVkstugzAQRX8FzbICxMs4eNFNqu4qVe0iUksXVu0QK2AjY_eF-Pc6RG1EBFXqlcf3nrkaeXp4VYwDgc5Qw28ErTRtgreklJ47z1cvXhBcexul99tava81dy726Ly2K-XRNCtOsHsumZDVPDYRJ9gtFfUp7DLmwUq5GDURp4Oppq25mU_7C5NGSPtfbHmwZWZDhVkcbCJeGLXMnH0X-FBpwYAYbbkPDdcNPZTQHxqWYHa84SUQd2VU70vo5eCYlconpZofTCtb7YBsad25yrbstG6_r9oFc71WVhogGRp7AOnhA0iSoRCjKEM4zlEeZ0XuwyeQuMBhvkpzjFZFilY5TgYfvsbYKEzjxJljHBURLnCWZD5wJozSd8eVHzd_-AZOowna"
-  alt="ワークフロー状態の状態マシン"
+  lightSrc="https://mermaid.ink/img/pako:eNpdksFShTAMRX8l06UjG5csXPkHLq2LSMOz80rKtOljnDf8u2lBUboh3HsPTVruZoiOTA8mCwq9eLwknLrbk2XQ1USwJs7E1gBmqBXcN7eut4d36LpnUNl5vhzGLjQzFWate0BYYrpSgkCYKYN8UlPGEBcQzNeD35nGL-il8TWvRhO0F9YPupLwI5C2SvNB78Tf1ja6xiBRjuFGecuv2-NnkjphXydPAjgMNAu5LdFmr5EhTnMg1fuj-0RSEmtTSW3WzYvOpwfGtJzoEX34h1ahgeInhWKR837IA4UGbeXJF0qTZ2wN_daWzSOYSV_Ru3rD7das0VOYyKpgjaMRSxBrLK81jEXi6xcPakoqpEqZ3fFb7PL6DS-PuMA?type=png"
+  darkSrc="https://mermaid.ink/img/pako:eNpdkrFSwzAMhl9F55GjC2MGJt6AETOIWC2-OnJOlpvjen13ZCcQqJco__9_sWTn6sYcyA3giqLSS8ST4HS4PHkGW10E7_JM7B1ggVbBdXXbent4h8PhGUwOkU-7sQndlMps9QAIS5YzCSTCQgX0k7pyTHkBxXLe-Y3p_IJRO9_yZnTBemH7YKiCH4msVZp3eiP-trbSLQZCJacLlTV_Wx8_k7QJhza5KOA40qwU1kSfvUXGPM2JTB_27oW0CltTYjbb5tXmswNjWu7oI8b0D21CBzVOBuWq9_shj5Q6tJZ3vpJMkbE39Ft7do_gJnvFGNoN91vzzk5hIm-CdwHl7J3nW0ti1fz6xaM5KpVMqXPY_4lNvn0D-s63fQ?type=png"
+  lightLink="https://mermaid.live/edit#pako:eNpdksFShTAMRX8l06UjG5csXPkHLq2LSMOz80rKtOljnDf8u2lBUboh3HsPTVruZoiOTA8mCwq9eLwknLrbk2XQ1USwJs7E1gBmqBXcN7eut4d36LpnUNl5vhzGLjQzFWate0BYYrpSgkCYKYN8UlPGEBcQzNeD35nGL-il8TWvRhO0F9YPupLwI5C2SvNB78Tf1ja6xiBRjuFGecuv2-NnkjphXydPAjgMNAu5LdFmr5EhTnMg1fuj-0RSEmtTSW3WzYvOpwfGtJzoEX34h1ahgeInhWKR837IA4UGbeXJF0qTZ2wN_daWzSOYSV_Ru3rD7das0VOYyKpgjaMRSxBrLK81jEXi6xcPakoqpEqZ3fFb7PL6DS-PuMA"
+  darkLink="https://mermaid.live/edit#pako:eNpdkrFSwzAMhl9F55GjC2MGJt6AETOIWC2-OnJOlpvjen13ZCcQqJco__9_sWTn6sYcyA3giqLSS8ST4HS4PHkGW10E7_JM7B1ggVbBdXXbent4h8PhGUwOkU-7sQndlMps9QAIS5YzCSTCQgX0k7pyTHkBxXLe-Y3p_IJRO9_yZnTBemH7YKiCH4msVZp3eiP-trbSLQZCJacLlTV_Wx8_k7QJhza5KOA40qwU1kSfvUXGPM2JTB_27oW0CltTYjbb5tXmswNjWu7oI8b0D21CBzVOBuWq9_shj5Q6tJZ3vpJMkbE39Ft7do_gJnvFGNoN91vzzk5hIm-CdwHl7J3nW0ti1fz6xaM5KpVMqXPY_4lNvn0D-s63fQ"
+  alt="ワークフロー実行の状態遷移: 開始によって pending の実行が作成されます。pending の実行は、Worker がワークフロータスクをリースすると running になり、永続ステップを待つ間は waiting になり、そのステップが解決すると再び pending になります。開いている実行は completed、failed、cancelled、terminated のいずれかとして閉じます。"
 />
+
+## 実行のステータスを読み取る {#read-a-runs-status}
+
+各例では `order-1042` の現在の実行を describe し、その結果を最大 20 秒待ちます。観測の
+タイムアウトは呼び出し元の待機を止めるだけです。ワークフローはキャンセルされず、別の
+呼び出し元が後で同じワークフロー ID を使って再び describe できます。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+)
+
+func Observe(ctx context.Context, sdk *client.Client) (string, error) {
+	handle, err := client.SelectWorkflow[string](ctx, sdk, "order-1042")
+	if err != nil {
+		return "", err
+	}
+	description, err := handle.Describe(ctx)
+	if err != nil {
+		return "", err
+	}
+	if description.Status == dw.RunStatusCompleted && description.ClosedReason == dw.ClosedReasonContinued {
+		return "", fmt.Errorf("run %s continued as new", description.RunID)
+	}
+	wait, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	return handle.Result(wait)
+}
+```
+
+`client.SelectWorkflow` はハンドルを現在の実行に結び付け、`Result` はその実行を読み取ります。
+完了せずに閉じた実行に対してはエラーを返します。
+[クライアントでワークフローを開始する](../polyglot/go.md#client)を参照してください。
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+
+use DurableWorkflow\Client;
+
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
+
+$handle = $client->workflowHandle('order-1042');
+$execution = $handle->describe();
+
+echo "{$execution->runId} {$execution->status} {$execution->statusBucket}\n";
+
+$result = $handle->result(timeoutSeconds: 20);
+```
+
+`WorkflowHandle` は continue-as-new の後も現在の実行を追跡します。その
+`describeSelectedRun()` と `resultOfSelectedRun()` は一つの実行にとどまります。失敗、
+キャンセル、終了した実行は、それぞれ `WorkflowFailed`、`WorkflowCancelled`、
+`WorkflowTerminated` をスローします。`WorkflowTimedOut` は、実行がタイムアウトしたか、
+待機が期限切れになったかのどちらかを意味します。
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Client
+
+
+async def observe(client: Client):
+    handle = client.get_workflow_handle("order-1042")
+    execution = await handle.describe()
+    print(execution.run_id, execution.status)
+    return await handle.result(timeout=20.0)
+```
+
+`result()` は、完了せずに閉じた実行に対して `WorkflowFailed`、`WorkflowCancelled`、
+`WorkflowTerminated` を、ランタイムアウトまたは実行タイムアウトに対して
+`WorkflowTimedOut` を、待機が期限切れになったときに `TimeoutError` を送出します。
+[ワークフローの操作](../polyglot/python.md#workflow-operations)を参照してください。
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use std::time::Duration;
+
+use durable_workflow::{Client, Value, WorkflowResultOptions};
+
+pub async fn observe(client: &Client) -> durable_workflow::Result<Value> {
+    let handle = client.workflow_handle("order-1042", None);
+    let description = handle.describe().await?;
+    println!(
+        "{} {} terminal={}",
+        description.run_id.as_deref().unwrap_or_default(),
+        description.status.as_deref().unwrap_or("unknown"),
+        description.is_terminal(),
+    );
+
+    let mut options = WorkflowResultOptions::default();
+    options.timeout = Duration::from_secs(20);
+    handle.result(options).await
+}
+```
+
+`describe()` は現在の実行を読み取り、`describe_selected_run()` はハンドルが保持している
+実行を読み取ります。
+[キャンセル、終了、終端状態の結果の扱い](../polyglot/rust.md#cancel-terminate-and-handle-terminal-outcomes)を
+参照してください。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="observe.ts"
+import { Client } from '@durable-workflow/sdk/client';
+
+export async function observe(client: Client): Promise<unknown> {
+  const handle = client.handle('order-1042');
+  const description = await handle.describe();
+  console.log(description.runId, description.status, description.closedReason, description.isTerminal);
+  return handle.result({ signal: AbortSignal.timeout(20_000) });
+}
+```
+
+`handle.result()` は、`followContinueAsNew: false` を設定しない限り continue-as-new を
+たどって最後の実行まで進み、実行が完了しなかった場合は `WorkflowFailedError` または
+`WorkflowClosedError` をスローします。
+[クライアントでワークフローを開始する](../polyglot/typescript.md#client)を参照してください。
+
+</TabItem>
+</Tabs>
+
+## ステータスで実行を一覧表示する {#list-runs-by-status}
+
+`GET /api/workflows` は名前空間内の実行を一覧表示します。その `status` フィルターは、
+バケットである `running`、`completed`、`failed`、または厳密な `cancelled` か `terminated` を
+受け取ります。[可視性クエリ言語](../polyglot/visibility-query-language.md)では、
+ステータス、型、時刻、検索属性で絞り込めます。
+
+| SDK | ワークフローの一覧 |
+| --- | --- |
+| Go | 1 ページなら `sdk.ListWorkflows`、全ページなら `sdk.Workflows`。[ワークフローの一覧](../polyglot/go.md#list-workflows)を参照 |
+| PHP | 1 ページなら `Client::listWorkflows()`、全ページなら `Client::iterateWorkflows()`。[ワークフローの一覧と履歴のページ](../polyglot/php.md#workflow-list-and-history-pages)を参照 |
+| Python | 1 ページなら `client.list_workflows()`、全ページなら `client.iter_workflows()`。[ワークフローの一覧と履歴のページ](../polyglot/python.md#workflow-list-and-history-pages)を参照 |
+| Rust | 1 ページなら `Client::list_workflows`、全ページなら `Client::iter_workflows`。[ワークフローの一覧と実行の完全な履歴](../polyglot/rust.md#workflow-lists-and-history)を参照 |
+| TypeScript | 提供されていません。HTTP ルートか別の SDK を使ってください。[SDK が提供しないもの](../polyglot/typescript.md#not-provided)を参照してください。 |

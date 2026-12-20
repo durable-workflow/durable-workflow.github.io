@@ -1,7 +1,7 @@
 ---
 sidebar_position: 3.5
 title: Ausführungsgarantien und Idempotenz
-description: Der öffentliche v2-Vertrag für Replay, Wiederholungsversuche, abgelaufene Leases, erneute Zustellung und Idempotenzkennungen.
+description: Was der Durable Workflow Server zu Replay, Wiederholungen, Lease-Ablauf, erneuter Zustellung und Exactly-once-Historie garantiert, und mit welchen Kennungen Sie externe Effekte deduplizieren.
 tags:
   - constraints
   - idempotency
@@ -17,161 +17,319 @@ keywords:
   - genau einmal
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Ausführungsgarantien und Idempotenz {#execution-guarantees-and-idempotency}
 
-:::caution Eingebettete Laravel-Bibliothek
+Der Server zieht eine klare Linie zwischen **Workflow-Replay** und
+**Aktivitätsausführung**:
 
-Die Konzepte auf dieser Seite gelten für jedes SDK. Die Beispiele verwenden die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+- Workflow-Code wird aus der festgeschriebenen Historie erneut abgespielt und
+  muss deterministisch sein.
+- Aktivitätscode führt Seiteneffekte aus und läuft **mindestens einmal**.
+- Die Historie zeichnet jedes festgeschriebene Workflow- und
+  Aktivitätsergebnis für seine dauerhafte Kennung genau einmal auf, auch wenn
+  der Transport die Arbeit mehr als einmal zugestellt hat.
 
-:::
+Diese Garantien ermöglichen es einem Workflow, Worker-Neustarts, Lease-Ablauf,
+erneute Zustellung und Rolling Deployments zu überstehen, ohne seine Position
+zu verlieren.
 
-Durable Workflow v2 trennt **Workflow-Replay** und **Aktivitätsausführung**:
+## Replay ist keine Wiederholung {#replay-is-not-retry}
 
-- Workflow-Code wird anhand der festgeschriebenen Historie erneut durchlaufen und muss deterministisch sein.
-- Aktivitätscode führt Nebenwirkungen aus und wird **mindestens einmal** ausgeführt.
-- Die dauerhafte Historie speichert festgeschriebene Workflow- und Aktivitätsergebnisse für dieselbe dauerhafte Kennung genau einmal, auch wenn der Transport Arbeit mehrfach zugestellt hat.
+Ein Workflow-Task rekonstruiert den Zustand des Laufs, indem er dessen
+festgeschriebene Historie erneut abspielt, und entscheidet dann, was als
+Nächstes geschieht. Replay führt die Workflow-Funktion erneut aus, führt aber
+Aktivitäten **nicht** erneut aus, sendet Signale **nicht** erneut und
+wiederholt keinen Effekt, der bereits in der Historie aufgezeichnet ist.
 
-Diese Garantien erlauben die Fortsetzung nach Worker-Neustarts, abgelaufenen Leases, erneuter Queue-Zustellung und schrittweisen Bereitstellungen.
-
-## Replay und Wiederholungsversuche {#replay-is-not-retry}
-
-Workflow-Aufgaben rekonstruieren den Zustand aus der festgeschriebenen Historie und entscheiden anschließend über den nächsten Schritt. Replay durchläuft den Workflow-Code erneut. Es führt aber keine bereits gespeicherten Aktivitäten, Signale oder Nebenwirkungen erneut aus.
-
-Darum muss Workflow-Code deterministisch bleiben. Verwenden Sie geeignete Hilfsfunktionen wie [`Workflow::now()`](../defining-workflows/workflow-api.md), [`sideEffect(...)`](../features/side-effects.md), Abfragen, Updates, Aktivitätsergebnisse, Memos und Suchattribute, wenn Sie die Grenze zur dauerhaften Speicherung überschreiten müssen.
+Deshalb muss Workflow-Code deterministisch bleiben. Überschreiten Sie die
+dauerhafte Grenze mit Aktivitäten, [Seiteneffekten](../features/side-effects.md),
+den Replay-sicheren Hilfsfunktionen des SDK und den Werten, die Signale,
+Updates und Aktivitätsergebnisse liefern; siehe
+[Workflow-Einschränkungen](./workflow-constraints.md).
 
 ## Aktivitäten werden mindestens einmal ausgeführt {#activity-execution-is-at-least-once}
 
-Aktivitäten führen externe Nebenwirkungen aus. Für sie gilt:
+Aktivitäten sind der Teil des Systems mit Seiteneffekten, daher gilt ein
+anderer Vertrag:
 
-- Ein Aktivitätsversuch kann mehrfach beansprucht werden.
-- Nach Ablauf einer Lease kann die Aufgabe an einen anderen Worker zugestellt werden.
-- Ein Worker kann die externe Arbeit abschließen, seine Lease verlieren und das Ergebnis verspätet melden.
-- Ein Wiederholungsversuch plant einen neuen dauerhaften Versuch derselben logischen Aktivitätsausführung.
+- Der Server verleast jeden Aktivitätsversuch jeweils an genau einen Worker,
+  aber eine abgelaufene Lease macht die Aktivität für einen anderen Worker
+  verfügbar.
+- Ein Worker kann die externe Arbeit abschließen, seine Lease verlieren und
+  verspätet berichten. Der Server lehnt diesen verspäteten Bericht ab, der
+  externe Effekt kann aber bereits eingetreten sein.
+- Eine Wiederholung erzeugt einen neuen Versuch für dieselbe logische
+  Aktivitätsausführung.
+- Eine verlorene Antwort kann dazu führen, dass ein Worker Arbeit ausführt, die
+  der Server bereits aufgezeichnet hat.
 
-Mehrfache Ausführung gehört damit zum normalen Verhalten. Der Anwendungsautor muss den Aktivitätskörper oder das angesprochene externe System so gestalten, dass Wiederholungen sicher sind.
+Die mehrfache Ausführung einer Aktivität ist daher **normales Verhalten, kein
+Fehlerzustand**. Die Aktivität oder das entfernte System, das sie aufruft, muss
+gefahrlos wiederholbar sein.
 
-Die [Aktivitäts-Einschränkungen](./activity-constraints.md) zeigen geeignete Entwurfsmuster. [Fehler und Wiederherstellung](../failures-and-recovery.md) beschreibt das Verhalten aus Sicht des Betriebs.
+Hinweise zum Schreiben von Aktivitäten finden Sie unter
+[Aktivitäts-Einschränkungen](./activity-constraints.md); wie der Server
+wiederholt und wiederherstellt, beschreibt
+[Fehler und Wiederherstellung](../failures-and-recovery.md).
 
-## Was genau einmal gespeichert wird {#what-is-exactly-once}
+## Was genau einmal geschieht {#what-is-exactly-once}
 
-Durable Workflow verspricht nicht, dass ein Worker-Prozess Arbeit mit Nebenwirkungen nur einmal erhält. Festgeschriebene dauerhafte Fakten sind jedoch maßgeblich und werden für dieselbe dauerhafte Kennung nicht doppelt gespeichert.
+Der Server verspricht **nicht**, dass ein Worker Arbeit mit Seiteneffekten nur
+einmal sieht. Er verspricht aber, dass die festgeschriebene Historie maßgeblich
+ist und sich für dieselbe dauerhafte Kennung nicht wiederholt:
 
-In der Praxis bedeutet das:
+- Ein festgeschriebener Abschluss eines Workflow-Tasks wird einmal
+  aufgezeichnet. Ein zweiter Abschluss desselben Tasks wird abgelehnt.
+- Ein festgeschriebenes Ergebnis einer Aktivität wird einmal aufgezeichnet. Ein
+  Bericht eines Versuchs, der die Lease nicht mehr hält, wird abgelehnt.
+- Replay liest diese festgeschriebenen Fakten zurück und rekonstruiert daraus
+  den Workflow-Zustand, statt externe Arbeit erneut auszuführen.
 
-- Eine festgeschriebene Workflow-Entscheidung wird für ihre dauerhafte Befehls- oder Schrittkennung einmal in der typisierten Historie gespeichert.
-- Das festgeschriebene abschließende Ergebnis eines Aktivitätsversuchs wird für seine `activity_attempt_id` einmal gespeichert.
-- Replay liest diese Fakten und rekonstruiert daraus den Workflow-Zustand, ohne externe Arbeit erneut auszuführen.
-
-Das zentrale Modell lautet:
+Diese Trennung ist das zentrale Denkmodell:
 
 - **Transport und Worker arbeiten mindestens einmal.**
-- **Die festgeschriebene dauerhafte Historie enthält jeden Fakt pro dauerhafter Kennung genau einmal.**
+- **Die festgeschriebene Historie gilt genau einmal pro dauerhafter Kennung.**
 
-## Abgelaufene Leases und erneute Zustellung {#lease-expiry-and-redelivery}
+## Lease-Ablauf und erneute Zustellung {#lease-expiry-and-redelivery}
 
-Der Ablauf einer Lease gehört zur normalen Wiederherstellung in verteilten Systemen:
+Der Lease-Ablauf ist der normale Wiederherstellungsweg:
 
-- Eine beanspruchte Aufgabe hat einen Lease-Eigentümer und einen Ablaufzeitpunkt.
-- Läuft die Lease ab, bevor der Worker Fortschritt oder Abschluss meldet, kann die Aufgabe erneut zugestellt werden.
-- Ein anderer Worker kann dieselbe logische Arbeit beanspruchen.
+- Ein übernommener Workflow- oder Aktivitäts-Task trägt einen Lease-Inhaber und
+  einen Ablaufzeitpunkt.
+- Läuft die Lease ab, bevor der Worker einen Heartbeat sendet oder abschließt,
+  wird der Task wieder verfügbar.
+- Ein anderer Worker kann dann dieselbe logische Arbeit übernehmen.
 
-Erneute Zustellung bedeutet, dass die Engine mit Unsicherheit im Worker oder Transport umgeht. Bereits festgeschriebene Ergebnisse bleiben erhalten.
+Erneute Zustellung bedeutet nicht, dass der Server vergessen hat, was
+festgeschrieben wurde. Sie bedeutet, dass der Server sich von Unsicherheit beim
+Worker oder im Netzwerk erholt.
 
-Bei Anzeichen doppelter Ausführung prüfen Sie zwei Fragen getrennt:
+Wenn Sie Anzeichen doppelter Ausführung sehen, stellen Sie zwei Fragen getrennt:
 
-1. Wurde die externe Nebenwirkung mehrfach ausgeführt?
-2. Wurde mehr als ein Ergebnis für dieselbe dauerhafte Kennung festgeschrieben?
+1. Ist der externe Effekt mehr als einmal eingetreten?
+2. Hat die Historie für dieselbe dauerhafte Kennung mehr als ein
+   festgeschriebenes Ergebnis aufgezeichnet?
 
-Die erste Frage erfordert idempotenten Aktivitätscode. Die zweite betrifft den Vertrag der Engine.
+Ein idempotentes Aktivitätsdesign löst die erste Frage. Die zweite ist der
+Vertrag des Servers.
 
-## Standardkennungen für Idempotenz {#default-idempotency-surfaces}
+## Standardansatzpunkte für Idempotenz {#default-idempotency-surfaces}
 
-Diese stabilen Kennungen eignen sich zur Duplikaterkennung:
+Diese Kennungen sind die stabilen Stellen zum Deduplizieren von Arbeit:
 
-| Kennung | Bedeutung | Typische Verwendung |
+| Kennung | Was sie benennt | Typische Verwendung |
 | --- | --- | --- |
-| `workflow_instance_id` | Eine öffentliche Workflow-Instanz | Doppelte Starts erkennen und fachliche Instanz identifizieren |
-| `workflow_run_id` | Ein bestimmter dauerhafter Lauf | Einen Lauf für Abfragen, Export oder Diagnosen auswählen |
-| `workflow_command_id` | Ein externer zustandsändernder Befehl | Wiederholte Client-Anfragen deduplizieren |
-| `activity_execution_id` | Eine logische Aktivitätsausführung über Versuche hinweg | Standard-Idempotenzschlüssel für externe Nebenwirkungen |
-| `activity_attempt_id` | Ein konkreter Aktivitätsversuch | Einzelne Versuche mit einem entfernten System korrelieren |
-| `schedule_id` | Eine Zeitplandefinition | Zuständigkeit und Auslöser eines Zeitplans deduplizieren |
-| Nachrichtenstrom-`idempotencyKey` | Eine wiederholt gesendete logische Nachricht | Doppelte Nachrichtenaufnahme bei Sender-Wiederholungen verhindern |
+| `workflow_id` | Eine Workflow-Instanz | Behandlung doppelter Starts und Identität auf Geschäftsebene; siehe [Workflow-ID](../defining-workflows/workflow-id.md) |
+| `run_id` | Einen Lauf dieses Workflows | Auswahl eines Laufs für Describe, Historie, Export oder Diagnose |
+| `request_id` von Signal und Update | Einen Client-Befehl | Ein Signal oder Update wiederholen, ohne es doppelt zuzustellen; siehe [Befehlsschlüssel](../polyglot/server-api-reference.md#command-keys) |
+| `activity_execution_id` | Eine logische Aktivität über alle ihre Wiederholungen | Der Standard-Idempotenzschlüssel für einen externen Effekt |
+| `activity_attempt_id` | Einen Versuch dieser Aktivität | Korrelation, wenn ein entferntes System Versuche unterscheiden muss |
+| `schedule_id` | Einen Zeitplan | Deduplizierung rund um Zeitplan-Zuständigkeit und Auslöser |
 
-Verwenden Sie für externe Operationen standardmäßig `activity_execution_id`. Nutzen Sie `activity_attempt_id` nur, wenn das Ziel jeden Wiederholungsversuch unterscheiden muss.
+Verwenden Sie im Zweifel `activity_execution_id` als Idempotenzschlüssel für
+eine externe Operation. Verwenden Sie `activity_attempt_id` nur, wenn das
+externe System jeden Versuch unterscheiden muss.
+
+### Aktivitätsidentität in jedem SDK {#service-activity-identity}
+
+Jedes SDK gibt Aktivitätscode die Identität aus dem übernommenen Task. Behalten
+Sie die Ausführungs-ID über Wiederholungen hinweg bei. Hat der Server ein Feld
+weggelassen, meldet das SDK es als fehlend; ersetzen Sie es niemals durch eine
+Task-, Versuchs- oder Sitzungs-ID. Diese Werte sind öffentliche Metadaten,
+kein Nachweis einer Lease, und sie machen einen externen Effekt nicht zu einem
+Exactly-once-Effekt. Nachgelagerte Systeme benötigen weiterhin idempotente
+APIs, eigene Schlüssel für unterschiedliche Effekte und eine Möglichkeit,
+Ergebnisse abzugleichen.
+
+| SDK | Ausführungs-ID | Zugehöriger Workflow und Lauf | Leitfaden |
+| --- | --- | --- | --- |
+| Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.RunID`; das Go-SDK stellt Aktivitäten die Workflow-ID nicht bereit | [Aktivitäten](../polyglot/go.md#activities) |
+| PHP | `$context->activityExecutionId` | `$context->workflowId`, `$context->runId` | [Identität der logischen Aktivitätsausführung](../polyglot/php.md#activity-identity) |
+| Python | `activity.context().info.activity_execution_id` | `.workflow_id`, `.run_id` | [Identität der logischen Aktivitätsausführung](../polyglot/python.md#activity-identity) |
+| Rust | `ctx.activity_execution_id()` | `ctx.workflow_id()`, `ctx.run_id()` | [Stabile Aktivitätsidentität](../polyglot/rust.md#activity-identity) |
+| TypeScript | `ctx.info.activityExecutionId` | `ctx.info.workflowId`, `ctx.info.runId` | [Aktivitäten](../polyglot/typescript.md#activities) |
+
+Das TypeScript-SDK stellt außerdem `ctx.info.idempotencyKey` bereit, das über
+Wiederholungen hinweg gleich bleibt und bei einer lokalen Aktivität `null` ist.
+Jedes Beispiel übergibt die Ausführungs-ID als Idempotenzschlüssel an eine
+Zahlungs-API.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package payments
+
+import (
+	"context"
+	"errors"
+
+	"go.durable-workflow.com/sdk/worker"
+)
+
+type Charge struct {
+	OrderID string
+	Amount  int64
+}
+
+type Gateway interface {
+	Charge(ctx context.Context, charge Charge, idempotencyKey string) (string, error)
+}
+
+func chargeCard(gateway Gateway) func(context.Context, Charge) (string, error) {
+	return func(ctx context.Context, charge Charge) (string, error) {
+		info, ok := worker.ActivityInfoFromContext(ctx)
+		if !ok || info.ExecutionID == "" {
+			return "", errors.New("activity execution ID is missing")
+		}
+		return gateway.Charge(ctx, charge, info.ExecutionID)
+	}
+}
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Activity;
+<?php
 
-final class ChargeCard extends Activity
+use DurableWorkflow\Attribute\Activity;
+use DurableWorkflow\Worker\ActivityContext;
+
+final class PaymentActivities
 {
-    public function handle(array $payload): string
+    public function __construct(private readonly PaymentGateway $gateway)
     {
-        return app(PaymentGateway::class)->charge(
-            $payload,
-            idempotencyKey: $this->activityId(),
-            attemptCorrelation: $this->attemptId(),
-        );
+    }
+
+    #[Activity('payments.charge')]
+    public function charge(ActivityContext $context, string $orderId, int $amount): string
+    {
+        $key = $context->activityExecutionId
+            ?? throw new \RuntimeException('activity execution ID is missing');
+
+        return $this->gateway->charge($orderId, $amount, idempotencyKey: $key);
     }
 }
 ```
 
-### Aktivitätsidentität im Service-Modus {#service-activity-identity}
+</TabItem>
+<TabItem value="python" label="Python">
 
-PHP-Service-Activities liefern die schreibgeschützte nullable Eigenschaft `ActivityContext::activityExecutionId` aus dem empfangenen Claim sowie `workflowId` und `runId` des besitzenden Workflows und Laufs. Behalten Sie die logische Ausführungs-ID über Wiederholungen hinweg. Fehlende Identität bleibt `null`; eine Task-, Versuchs- oder Session-ID ist kein Fallback. Der [PHP-Identitätsleitfaden](../polyglot/php.md#activity-identity) verlinkt das Service-Key-Beispiel des SDKs und definiert fehlende, Session-, historische Prepared-local-, Inline-local- und Server-freie Fälle. Diese Zugriffswerte sind öffentliche Metadaten, keine Claim-Autorität. Externe Effekte benötigen weiterhin nachgelagerte Idempotenz, getrennte Schlüssel für verschiedene Effekte und Ergebnisabgleich.
+```python
+from durable_workflow import activity
 
-Python-Aktivitäten im Dienstmodus stellen das schreibgeschützte optionale Feld
-`activity.context().info.activity_execution_id` sowie `workflow_id` und `run_id`
-für die zugehörige Workflow-Instanz und den Run bereit. Verwenden Sie die
-logische Ausführungs-ID über Wiederholungen hinweg. Fehlende Identität bleibt
-`None`. Ersetzen Sie sie niemals durch eine Task-, Versuchs- oder Sitzungs-ID.
-Der [Python-Identitätsleitfaden](../polyglot/python.md#activity-identity) verlinkt
-das Dienstmodus-Beispiel des SDKs und definiert das Verhalten älterer Claims,
-von Sitzungen, vorbereiteten und inline ausgeführten lokalen Aktivitäten sowie
-Tests ohne Server. Sein benannter Beleg mit veröffentlichtem Paket und nativem
-Server belegt nur die Identität bei gewöhnlichen Wiederholungen. Die ID ist
-öffentliche Metainformation, keine Claim-Autorität, und macht einen externen Effekt
-nicht Exactly-once. Behalten Sie nachgelagerte Idempotenz, unterschiedliche
-Schlüssel für verschiedene Effekte und Ergebnisabgleich bei.
+from .gateway import gateway
 
-Für Rust-Aktivitäten im Service-Modus liefert SDK **4.9.0 oder neuer** die ursprünglichen optionalen Werte `activity_execution_id()`, `workflow_id()` (Instanz) und `run_id()` über `ActivityContext`. Nutzen Sie die logische Aktivitäts-ID über Retries hinweg; fehlende Claim-Felder bleiben `None`, und eine Task- oder Versuch-ID ist kein Ersatz. Das [Rust-Handler-Beispiel](../polyglot/rust.md#activity-identity) leitet einen externen Schlüssel ab und erläutert Grenzen älterer Server, lokaler Aktivitäten und serverfreier Tests. Der Schlüssel benötigt weiterhin eine idempotente externe API oder ein dauerhaftes Effektregister; diese Methoden liefern keine fortsetzbaren Checkpoints.
 
-## Was die Anwendung idempotent machen muss {#what-developers-must-make-idempotent}
+@activity.defn(name="payments.charge")
+async def charge(order_id: str, amount: int) -> str:
+    key = activity.context().info.activity_execution_id
+    if key is None:
+        raise RuntimeError("activity execution ID is missing")
+    return await gateway.charge(order_id, amount, idempotency_key=key)
+```
 
-Workflow-Replay selbst müssen Sie nicht idempotent machen. Das Framework rekonstruiert den Zustand aus der festgeschriebenen Historie.
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-Externe Nebenwirkungen müssen dagegen sicher wiederholbar sein, darunter:
+```rust
+use durable_workflow::{ActivityError, Worker};
 
-- Zahlungs- und Abrechnungsaufrufe
-- E-Mails, Textnachrichten und Webhooks
-- Schreibzugriffe auf andere Datenbanken oder Dienste
-- Dateierstellung und Uploads
-- jeder Befehl, der Zustand außerhalb der Workflow-Historie erzeugt oder verändert
+pub fn register(worker: &mut Worker) {
+    worker.register_typed_activity_args(
+        "payments.charge",
+        |ctx, (order_id, amount): (String, u64)| async move {
+            let key = ctx.activity_execution_id().ok_or_else(|| {
+                ActivityError::new("MissingActivityIdentity", "activity execution ID is missing")
+                    .non_retryable(true)
+            })?;
+            crate::gateway::charge(&order_id, amount, key).await
+        },
+    );
+}
+```
 
-Häufige Ansätze:
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="charge.ts"
+import { implementActivity } from '@durable-workflow/sdk/worker';
+import { defineActivity } from '@durable-workflow/sdk/workflow';
+
+declare function chargeGateway(orderId: string, amount: number, idempotencyKey: string): Promise<string>;
+
+export const charge = defineActivity<[orderId: string, amount: number], string>('payments.charge');
+
+export const chargeActivity = implementActivity(charge, async (ctx, orderId, amount) => {
+  return chargeGateway(orderId, amount, ctx.info.activityExecutionId);
+});
+```
+
+</TabItem>
+</Tabs>
+
+## Was Entwickler idempotent machen müssen {#what-developers-must-make-idempotent}
+
+Sie müssen das Workflow-Replay **nicht** idempotent machen. Das SDK behandelt
+Replay, indem es den Zustand aus der festgeschriebenen Historie rekonstruiert.
+
+Sie **müssen** externe Effekte gefahrlos wiederholbar machen, darunter:
+
+- Zahlungs- oder Abrechnungsaufrufe
+- E-Mails, SMS und Webhooks
+- Schreibvorgänge in eine andere Datenbank oder einen anderen Dienst
+- das Erstellen oder Hochladen von Dateien
+- jeden Befehl, der Zustand außerhalb der Workflow-Historie erzeugt oder
+  ändert
+
+Gängige Ansätze:
 
 - Übergeben Sie der entfernten API einen Idempotenzschlüssel.
-- Schreiben Sie in eine deterministische Zielressource, etwa einen bekannten Objektschlüssel.
-- Verwenden Sie einen Upsert oder eine Transaktion mit einer dauerhaften Kennung als Schlüssel.
-- Gestalten Sie die Operation so, dass ein zweiter Aufruf nichts mehr verändert.
+- Schreiben Sie auf ein vom Workflow benanntes Ziel, etwa einen bekannten
+  Objektschlüssel.
+- Verwenden Sie ein Upsert oder eine Transaktion, die über eine dauerhafte
+  Kennung geschlüsselt ist.
+- Machen Sie die Aktion von Natur aus wiederholbar, sodass der zweite Aufruf
+  nichts ändert.
 
-## Hinweise für den Betrieb {#operator-guidance}
+## Hinweise für Betreiber {#operator-guidance}
 
-Bei der Diagnose eines Laufs in Waterline, der CLI oder Server-Protokollen:
+Bei der Diagnose eines Laufs in Waterline, der CLI oder den Server-Logs gilt:
 
-- Erwarten Sie nach dem Ablauf einer Lease eine mögliche mehrfache Aktivitätsausführung, bis das dauerhafte Ergebnis des Versuchs etwas anderes zeigt.
-- Behandeln Sie verspätete Abschluss- oder Fehlerberichte als Rennen, das die Engine entscheidet. Daraus folgt nicht, dass die externe Nebenwirkung ausgeblieben ist.
-- Behandeln Sie das Replay einer Workflow-Aufgabe als Wiederherstellung, nicht als Wiederholungsversuch auf Workflow-Ebene.
-- Untersuchen Sie fehlende kompatible Worker, festhängende Leases und wiederholte Reparaturen. Solche Hinweise sind kein Grund, Nebenwirkungen in den Workflow-Code zu verschieben.
+- Betrachten Sie einen wiederholten Aktivitätsversuch nach Lease-Ablauf als
+  erwartet, solange das aufgezeichnete Aktivitätsergebnis nichts anderes zeigt.
+- Betrachten Sie einen abgelehnten verspäteten Abschluss oder Fehlschlag als
+  einen vom Server aufgelösten Wettlauf, nicht als Beweis, dass der entfernte
+  Effekt nie eingetreten ist.
+- Betrachten Sie das Replay eines Workflow-Tasks als Wiederherstellung, nicht
+  als Wiederholung auf Workflow-Ebene.
+- Betrachten Sie fehlende kompatible Worker, hängende Leases oder wiederholte
+  Reparaturen als betriebliche Signale, die Sie untersuchen sollten, nicht als
+  Grund zu erwarten, dass der Workflow Seiteneffekte erneut ausführt.
 
-Unterscheiden Sie **Unsicherheit im Transport** und **dauerhaftes Ergebnis**. Durable Workflow macht beides sichtbar, damit Sie den tatsächlichen Zustand beurteilen können.
+Die wichtigste Unterscheidung ist die zwischen **Transportunsicherheit** und
+**dauerhaftem Ergebnis**. Der Server meldet beides, sodass Sie sie
+auseinanderhalten können.
 
-## Weitere Leitfäden {#related-guides}
+## Verwandte Leitfäden {#related-guides}
 
-- Der [Überblick](./overview.md) erklärt die Trennung zwischen Workflows und Aktivitäten.
-- [Workflow-Einschränkungen](./workflow-constraints.md) beschreibt deterministischen Workflow-Code.
-- [Aktivitäts-Einschränkungen](./activity-constraints.md) zeigt sichere Nebenwirkungen und Idempotenzmuster.
-- [Fehler und Wiederherstellung](../failures-and-recovery.md) behandelt Wiederholungsversuche, Zeitlimits und Reparatur.
-- Das [Aktivitäts-Ausführungsmodell](../features/activity-execution-model.md) erklärt Queue-Aktivitäten, lokale Aktivitäten, Worker-Sitzungen und Sticky Execution.
-- [Lokale Aktivitäten](../features/local-activities.md) beschreibt Versuche im selben Prozess, Workflow-Aufgaben-Heartbeats, Wiederholungen und kaltes Replay.
-- [Sticky Execution](../features/sticky-execution.md) erklärt Replay-Caches und kaltes Replay als Grundlage korrekter Ausführung.
+- [Überblick](./overview.md) führt in die Trennung zwischen Workflows und
+  Aktivitäten ein.
+- [Workflow-Einschränkungen](./workflow-constraints.md) behandelt die Regeln
+  für deterministischen Code.
+- [Aktivitäts-Einschränkungen](./activity-constraints.md) behandelt die
+  Sicherheit von Seiteneffekten und Idempotenztechniken.
+- [Fehler und Wiederherstellung](../failures-and-recovery.md) behandelt
+  Wiederholungen, die Durchsetzung von Timeouts und Reparatur.
+- [Ausführungsmodell für Aktivitäten](../features/activity-execution-model.md)
+  erklärt, wie Aktivitäten aus der Queue, lokale Aktivitäten,
+  Worker-Sitzungen und Sticky Execution zusammenspielen.
+- [Lokale Aktivitäten](../features/local-activities.md) erklärt Versuche
+  lokaler Aktivitäten, Heartbeats von Workflow-Tasks, Wiederholungen und Cold
+  Replay.
+- [Sticky Execution](../features/sticky-execution.md) erklärt Sticky-Replay-Caches
+  und warum Cold Replay die Rückfallebene für Korrektheit bleibt.

@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
 title: Timers
-description: Use durable timers and deterministic workflow time without depending on wall-clock process state.
+description: Pause a workflow on a durable timer that the Durable Workflow Server records and fires, in the Go, PHP, Python, Rust and TypeScript SDKs, and read replay-safe workflow time.
 tags:
   - timers
   - deterministic-time
@@ -9,98 +9,199 @@ tags:
 keywords:
   - durable timers
   - deterministic time
-  - workflow now
+  - workflow sleep
 ---
 
-import TimerSimulator from '@site/src/components/TimerSimulator';
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-# Timers
+# Timers {#timers}
 
-:::caution Embedded Laravel library
+A durable timer pauses a workflow for a length of time. The Server keeps the
+deadline, so the wait survives worker restarts, Server restarts and
+deployments, and no worker holds a task while it waits. Use a timer for
+delays, reminders, polling intervals and deadlines.
 
-This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+## What the Server records {#what-the-server-records}
 
-:::
+When workflow code starts a timer, the worker returns a `start_timer` command
+with a `delay_seconds` field. The Server then:
 
-The framework provides the ability to suspend the execution of a workflow and resume at a later time. These are durable timers, meaning they survive restarts and failures while remaining consistent with workflow replay semantics. This can be useful for implementing delays, retry logic, or timeouts.
+- requires `delay_seconds` to be a non-negative whole number, and refuses the
+  whole workflow task completion otherwise;
+- records a `TimerScheduled` event with the timer's ID, its sequence in the
+  run, the delay and the `fire_at` deadline, which it computes from its own
+  clock when it records the command;
+- once `fire_at` passes, records `TimerFired` and gives the run a new
+  workflow task, so the workflow resumes after the timer;
+- records `TimerCancelled` for a timer that is still pending when the run is
+  cancelled, terminated, times out or continues as new.
 
-To use timers, call `timer($duration)` within your workflow:
+A delay of zero is due at once. A due timer becomes eligible to fire; worker
+availability and backlog decide how soon the next workflow task runs, so a
+timer guarantees that the workflow doesn't resume early, not that it resumes
+at an exact instant.
+
+Timers are counted against the run's pending-timer limit, 2,000 by default;
+see [Structural Limits](../constraints/structural-limits.md#pending-activities-children-and-timers).
+On replay, the worker matches each timer against its recorded events. Code
+that changes a timer's delay or removes it fails replay of runs that already
+recorded it, so put such changes behind a [version marker](./versioning.md).
+
+## Start a timer {#start-a-timer}
+
+Each example waits 24 hours and then calls the `reminders.send` activity.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package reminders
+
+import (
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Reminder struct {
+	UserID string
+}
+
+var SendReminder = dw.Activity[Reminder, string]("reminders.send")
+
+func remindLater(ctx workflow.Context, input Reminder) (string, error) {
+	if err := workflow.Sleep(ctx, 24*time.Hour); err != nil {
+		return "", err
+	}
+	return workflow.CallActivity(ctx, SendReminder, input)
+}
+```
+
+`workflow.Sleep` takes a positive duration of whole seconds. Return its error
+straight away: the SDK uses it to suspend the workflow at the timer.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\timer;
-use Workflow\V2\Workflow;
+<?php
 
-class MyWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class RemindLaterWorkflow
 {
-    public function handle(): string
+    #[Workflow('reminders.remind-later')]
+    public function run(WorkflowContext $context, string $userId): string
     {
-        timer(30);
+        $context->sleep('24 hours');
 
-        return 'The workflow waited 30 seconds.';
+        return $context->activity('reminders.send', [$userId]);
     }
 }
 ```
 
-<TimerSimulator />
+`sleep()` takes seconds as an `int` or `float`, a string such as
+`'30 minutes'`, or a `DateInterval`. See [PHP SDK durations](../polyglot/php.md#durations).
 
-## Delay resolution
+</TabItem>
+<TabItem value="python" label="Python">
 
-Durable timer delays resolve to whole seconds. Pass integer seconds such as
-`timer(1)`. When using a PHP interval string or `CarbonInterval`, a positive
-fractional duration is rounded up to the next second. A 100 ms interval therefore
-becomes one second. `timer(0)` still fires inline.
+```python
+from durable_workflow import workflow
 
-Service-mode PHP workflows use `WorkflowContext::sleep()` and `deferTimer()`.
-From PHP SDK 3.9.0 they accept the same strings and intervals with the same
-rounding; see [PHP SDK durations](../polyglot/php.md#durations).
 
-Becoming due makes a timer eligible to fire. Queue latency and worker load can
-delay its actual processing, so this resolution is not an exact wake-up guarantee.
-It does not reduce the precision of recorded timestamps. See
-[testing](../testing.md#keeping-delay-tests-fast) for tests that avoid real waits.
+@workflow.defn(name="reminders.remind-later")
+class RemindLater:
+    def run(self, ctx, user_id):
+        yield ctx.sleep(24 * 60 * 60)
+        return (yield ctx.schedule_activity("reminders.send", [user_id]))
+```
 
-Timer behavior:
+`ctx.start_timer(seconds)` takes whole seconds; `ctx.sleep(seconds)` also
+accepts a float.
 
-- each `timer()` call creates a durable timer row plus typed `TimerScheduled`, `TimerFired`, and, when superseded, `TimerCancelled` history events
-- delayed timers run through a dedicated timer task before the workflow task is resumed
-- `timer(0)` fires inline during the workflow task and does not create a timer task
-- replay and query paths treat typed `TimerScheduled`, `TimerFired`, and `TimerCancelled` history as authoritative for timer lifecycle, so pure timers stay blocked until the committed fire event arrives and selected-run detail can rebuild open, fired, or cancelled timer waits from history
-- Waterline surfaces timer waits in run detail and dashboard payloads
-- engine-level `cancel()` and `terminate()` commands supersede open timer waits durably, and late timer jobs no-op instead of reopening the run
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-Timers of any duration work with every Laravel queue driver, including Amazon SQS — the engine transparently chunks long delays over the driver's per-message limit.
+```rust
+use durable_workflow::{json, Worker};
+use std::time::Duration;
 
-`sideEffect()` is available for replay-safe snapshots such as randomness or one-time branch inputs.
-
-## Reading deterministic time
-
-Inside a workflow body, use `Workflow::now()` (or `Workflow\V2\now()`) instead of Laravel's `now()` helper or `Carbon::now()` when you need the current time:
-
-```php
-use function Workflow\V2\activity;
-use function Workflow\V2\now;
-use Workflow\V2\Workflow;
-
-class DurationAwareWorkflow extends Workflow
-{
-    public function handle(string $name): array
-    {
-        $startedAt = Workflow::now();
-        $greeting = activity(GreetingActivity::class, $name);
-        $finishedAt = Workflow::now();
-
-        return [
-            'greeting' => $greeting,
-            'took_ms' => $finishedAt->getTimestampMs() - $startedAt->getTimestampMs(),
-        ];
-    }
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("reminders.remind-later", |ctx, input| async move {
+        let user_id = input.get(0).cloned().unwrap_or_default();
+        ctx.sleep(Duration::from_secs(24 * 60 * 60)).await?;
+        ctx.activity("reminders.send", json!([user_id])).await
+    });
 }
 ```
 
-`Workflow::now()` advances as the executor replays history events — it returns `recorded_at` of the last activity completion, timer fire, signal receipt, condition resolution, or child workflow completion the replay has consumed. Before any event is consumed, it returns the run's `started_at`. Outside a workflow fiber (for example in an activity or a query method that forwards to a non-workflow helper), it falls back to wall-clock `now()`.
+`ctx.start_timer(duration)` is the same call under another name.
 
-Using `Workflow::now()` keeps your workflow deterministic: two replays of the same history produce the same time values, even if wall-clock time has advanced between them.
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-Repeated reads between durable steps return the same value. A deadline loop around a durable timer therefore terminates, and the difference between reads after two durable steps is their recorded elapsed time. An inline step such as `sideEffect()` also moves `Workflow::now()` to its recorded time; the service-mode SDK clocks report that read as unavailable, so see [clock differences across SDKs](../polyglot/python.md#clock-differences-across-sdks) before porting such code.
+```ts title="remind-later.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-Don't use workflow time to order emitted events: several events can carry the same value. Order them by [Workflow Stream offset](../polyglot/workflow-streams.md), [outbox sequence](./message-streams.md) or a workflow-local counter.
+const sendReminder = defineActivity<[userId: string], string>('reminders.send');
+
+export const remindLater = defineWorkflow('reminders.remind-later', async (ctx, userId: string) => {
+  await ctx.sleep(24 * 60 * 60);
+  return await ctx.activity(sendReminder, userId);
+});
+```
+
+`ctx.sleep(seconds)` takes a whole, non-negative number of seconds.
+
+</TabItem>
+</Tabs>
+
+## Delay resolution {#delay-resolution}
+
+The Server stores delays in whole seconds. Each SDK converts its duration
+type before it sends the command:
+
+| SDK | Accepted delay | Conversion |
+| --- | --- | --- |
+| Go | `time.Duration` | Must be a positive whole number of seconds. |
+| PHP | `int`, `float`, duration string, `DateInterval` | Rounded up to the next whole second, so `0.1` becomes `1`. |
+| Python | `start_timer(int)`, `sleep(float)` | `sleep()` rounds up to the next whole second. |
+| Rust | `std::time::Duration` | Rounded up to the next whole second. |
+| TypeScript | `number` | Must be a whole, non-negative number of seconds. |
+
+Equivalent durations record identical history, so `'30 minutes'` and `1800`
+replay as the same timer in PHP. Tests that must not wait for real time can
+use the SDK test tools; see [Testing](../testing.md).
+
+To wait for a signal or a condition with a deadline, combine a timer with the
+wait; see [Signal + Timer](./signal+timer.md) and
+[Condition Waits](./condition-waits.md). To race a timer against an activity
+or a child workflow, see [Concurrency](./concurrency.md).
+
+## Read workflow time {#reading-deterministic-time}
+
+Workflow code must not read the system clock, because a replay hours later
+would see a different time and could take a different branch. Use the SDK's
+replay-safe clock, which returns the same values on every replay:
+
+| SDK | Replay-safe clock |
+| --- | --- |
+| Go | `ctx.Now()` returns the replayed workflow time. |
+| PHP | `$context->replayNow()` returns the run's start, then the recorded time of each consumed durable step. |
+| Python | `ctx.replay_now()` advances like PHP's; `ctx.now()` stays at the run's start time. |
+| Rust | `ctx.replay_now()` advances like PHP's. |
+| TypeScript | Not provided. Pass the time in as an argument, or record it once with `ctx.sideEffect()`. |
+
+Repeated reads between two durable steps return the same value, so a loop
+that compares workflow time with a deadline ends. Where the PHP, Python and
+Rust clocks can't prove a time, such as right after a side effect, they raise
+an error instead of guessing; see
+[Replay-safe workflow time](../polyglot/rust.md#replay-safe-workflow-time).
+
+Don't use workflow time to order events: several events can carry the same
+time. Order them by [workflow stream](../polyglot/workflow-streams.md) offset
+or a workflow-local counter.

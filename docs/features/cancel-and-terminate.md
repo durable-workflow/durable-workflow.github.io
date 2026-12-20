@@ -1,257 +1,388 @@
 ---
 sidebar_position: 16
+title: Cancel and Terminate
+description: Close a workflow run as cancelled or terminated, or request cooperative cleanup first, with the Durable Workflow Server's rules and the Go, PHP, Python, Rust and TypeScript SDK clients and workflow code.
+tags:
+  - cancellation
+  - termination
+  - workflows
+keywords:
+  - cancel workflow
+  - terminate workflow
+  - cooperative cancellation
 ---
 
-# Cancel and Terminate
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-:::caution Embedded Laravel library
+# Cancel and Terminate {#cancel-and-terminate}
 
-This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+The Server offers three ways to stop a running workflow:
 
-:::
+- **Cancel** closes the run at once with status `cancelled`.
+- **Terminate** closes the run at once with status `terminated`.
+- **Request cancellation** keeps the run open and lets workflow code run
+  cleanup before the run closes as `cancelled`, within a cleanup deadline.
 
-This guide covers the embedded Laravel `Workflow\V2\WorkflowStub` API. For
-service-mode clients and workers, use the
-[PHP SDK guide](https://php.durable-workflow.com/),
-[Python cancellation reference](https://python.durable-workflow.com/reference/errors/#durable_workflow.errors.ActivityCancelled), or
-[Rust lifecycle API](https://rust.durable-workflow.com/durable_workflow/struct.Client.html#method.cancel_workflow).
+Cancel and terminate never resume workflow code: no catch block, `finally`
+block or compensation runs. Use a cancellation request when the workflow must
+undo work first.
 
-Cancel and terminate are first-class durable commands that close a running workflow. Both are recorded in command history, appear in typed history events, and surface in Waterline.
+## What the Server records {#what-the-server-records}
 
-In the current embedded API, both commands close the run immediately. **Cancel**
-records a `cancelled` outcome; **terminate** records a `terminated` outcome.
-Neither command schedules cleanup inside the closed workflow. Embedded Laravel
-also provides `requestCancellation()` for bounded cooperative cleanup.
-Server and the PHP, Python, Rust and TypeScript SDKs support the separate
-cooperative request with workers that enable it. See
-[Cooperative Cancellation](/docs/polyglot/cancellation) for the capability,
-deadline, cleanup and recovery contract.
+Cancel and terminate are durable commands on
+`POST /api/workflows/{workflowId}/cancel` and `.../terminate`, which act on the
+workflow's current run. An optional `reason`, at most 1,000 characters, is
+stored with the command and the history events. When the Server accepts the
+command, it closes the run in one transaction:
 
-## Cancel
+1. It records the command and a `CancelRequested` or `TerminateRequested`
+   event with the reason.
+2. It cancels the run's open workflow tasks, its open activities (with
+   `ActivityCancelled`) and its pending timers (with `TimerCancelled`).
+3. It records a failure with category `cancelled` or `terminated`, sets the
+   run's status and closed reason to `cancelled` or `terminated`, and appends
+   a terminal `WorkflowCancelled` or `WorkflowTerminated` event with the
+   failure ID and the reason.
+4. It closes pending updates, applies each open child's parent-close policy,
+   and resolves the run's parent with `ChildRunCancelled` or
+   `ChildRunTerminated`.
 
-Cancel immediately transitions the run to `cancelled` and records durable history.
+Cancelling an activity's execution doesn't undo what the activity already did
+in another system. The activity's worker learns of it at its next heartbeat.
 
-```php
-use Workflow\V2\WorkflowStub;
+### When the Server refuses {#when-the-server-refuses}
 
-$workflow = WorkflowStub::load('order-123');
+| Case | Response |
+| --- | --- |
+| No workflow with that ID in the namespace | `404` with reason `instance_not_found` |
+| The current run is already closed | `409` with `outcome: rejected_not_active` and `rejection_reason: run_not_active`; the rejection is still recorded as a command |
+| A run-targeted command names a run that is no longer current | `409` with reason `historical_run_command_rejected` |
+| The reason is longer than 1,000 characters | `422` with reason `invalid_cancellation_reason` |
 
-$result = $workflow->cancel();
+### Target one run {#run-targeted-commands}
 
-$result->accepted();   // true
-$result->outcome();    // "cancelled"
-$result->commandId();  // Durable command id
-$result->reason();     // null (no reason provided)
-```
+`POST /api/workflows/{workflowId}/runs/{runId}/cancel` and `.../terminate`
+act only if `runId` is still the current run. Use them when a run may have
+continued as new since you read its ID, so that the command never reaches a
+newer run by accident.
 
-### Cancel with reason
+## Cancel or terminate a run {#cancel-or-terminate}
 
-You can provide a structured reason to distinguish user-driven, policy-driven, and operator-driven cancellation in audit trails, command history, and Waterline.
+Each example closes the current run of `order-42` with a reason.
 
-```php
-$result = $workflow->cancel('Customer requested cancellation');
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-$result->reason(); // "Customer requested cancellation"
-```
+```go
+package orders
 
-The reason is persisted on the durable command record and in both the `CancelRequested` and `WorkflowCancelled` typed history events, so it survives replay, export, and offline analysis.
+import (
+	"context"
 
-### What cancel does
+	"go.durable-workflow.com/sdk/client"
+)
 
-When a cancel command is accepted, the engine closes any open activity executions and pending timers, transitions the run to `cancelled`, and resumes a parent workflow waiting on the cancelled child so it can observe the outcome.
-
-### Cancel is rejected when
-
-- The instance has not started yet: `rejection_reason = instance_not_started`
-- The current run is already closed: `rejection_reason = run_not_active`
-- A run-targeted cancel addresses a historical (non-current) run: `rejection_reason = selected_run_not_current`
-
-## Terminate
-
-Terminate immediately closes a running workflow without scheduling further workflow code. Like cancel, it does not provide a cleanup window; use it when the distinct `terminated` outcome is appropriate.
-
-```php
-$result = $workflow->terminate();
-
-$result->accepted();   // true
-$result->outcome();    // "terminated"
-```
-
-### Terminate with reason
-
-```php
-$result = $workflow->terminate('Operator emergency shutdown');
-
-$result->reason(); // "Operator emergency shutdown"
-```
-
-### What terminate does
-
-Terminate follows the same transactional steps as cancel, but:
-
-- Records `TerminateRequested` and `WorkflowTerminated` history events instead.
-- Creates the `WorkflowFailure` row with `failure_category = terminated` and `propagation_kind = terminated`.
-- Sets `closed_reason = terminated` on the run.
-- Does not schedule any further workflow-code execution.
-
-### Terminate is rejected when
-
-Same rejection conditions as cancel.
-
-## Run-targeted commands
-
-Both cancel and terminate can target a specific run instead of the instance's current run.
-
-```php
-$selectedRun = WorkflowStub::loadRun($runId);
-$result = $selectedRun->attemptCancel('Draining old run');
-
-$result->targetScope(); // "run"
-```
-
-Run-targeted commands reject with `selected_run_not_current` when the addressed run is no longer the instance's current run. The response includes `requested_run_id` (the run the caller addressed) and `resolved_run_id` (the current run that should be used next).
-
-## Non-throwing API
-
-Use `attemptCancel()` and `attemptTerminate()` when you want to handle rejection without exceptions:
-
-```php
-$result = $workflow->attemptCancel('Duplicate order');
-
-if ($result->rejected()) {
-    $result->rejectionReason(); // e.g. "run_not_active"
+func terminateOrder(ctx context.Context, c *client.Client) error {
+	handle, err := client.SelectWorkflow[any](ctx, c, "order-42")
+	if err != nil {
+		return err
+	}
+	_, err = handle.Terminate(ctx, client.TerminationOptions{Reason: "Duplicate order"})
+	return err
 }
 ```
 
-`cancel()` and `terminate()` throw `LogicException` on rejection.
+The Go client terminates a selected run and requests cancellation with
+`handle.RequestCancellation`, but has no immediate cancel. Use the
+`/cancel` route or the `dw` CLI for that. `client.SelectRun` binds a known run
+ID, so its commands are run-targeted.
 
-## Webhooks
+</TabItem>
+<TabItem value="php" label="PHP">
 
-Cancel and terminate are available through webhook routes:
+```php
+<?php
 
-```text
-POST /webhooks/instances/{workflowId}/cancel
-POST /webhooks/instances/{workflowId}/terminate
-POST /webhooks/instances/{workflowId}/runs/{runId}/cancel
-POST /webhooks/instances/{workflowId}/runs/{runId}/terminate
-```
+use DurableWorkflow\Client;
 
-Pass the reason in the request body:
-
-```json
+function stopOrder(Client $client): void
 {
-  "reason": "Operator: duplicate order"
+    $handle = $client->workflowHandle('order-42');
+
+    $handle->cancel('Customer withdrew the order');
+    // or: $handle->terminate('Duplicate order');
 }
 ```
 
-The response includes the command outcome, the public instance id, and the reason:
+Pass a run ID as the second argument of `workflowHandle()` and call
+`cancelSelectedRun()` or `terminateSelectedRun()` to target that run.
 
-```json
-{
-  "outcome": "cancelled",
-  "workflow_id": "order-123",
-  "run_id": "01J10000000000000000000021",
-  "reason": "Operator: duplicate order",
-  "command_id": "01J40000000000000000000021",
-  "command_status": "accepted"
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Client
+
+
+async def stop_order(client: Client) -> None:
+    handle = client.get_workflow_handle("order-42")
+    await handle.cancel(reason="Customer withdrew the order")
+    # or: await handle.terminate(reason="Duplicate order")
+```
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{Client, Result, WorkflowCommandOptions};
+
+pub async fn stop_order(client: &Client) -> Result<()> {
+    client
+        .cancel_workflow(
+            "order-42",
+            WorkflowCommandOptions::new().reason("Customer withdrew the order"),
+        )
+        .await?;
+    // or: client.terminate_workflow("order-42", WorkflowCommandOptions::new().reason("Duplicate order"))
+    Ok(())
 }
 ```
+
+`cancel_workflow_run` and `terminate_workflow_run` target one run.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="stop-order.ts"
+import { Client } from '@durable-workflow/sdk/client';
+
+export async function stopOrder(client: Client): Promise<void> {
+  const handle = client.handle('order-42');
+  await handle.cancel('Customer withdrew the order');
+  // or: await handle.terminate('Duplicate order');
+}
+```
+
+Pass a run ID as the second argument of `client.handle()` to target that run.
+
+</TabItem>
+</Tabs>
+
+The CLI has the same commands: `dw workflow:cancel` and `dw workflow:terminate`.
+
+## Request cancellation with cleanup {#request-cancellation}
+
+`POST /api/workflows/{workflowId}/runs/{runId}/request-cancellation` asks the
+run to clean up and stop. The body takes a `reason` and a
+`cleanup_timeout_seconds` from 1 to 3,600, 600 by default. The first request
+returns `202`; a repeat returns `200` with the original request ID and
+deadline, and doesn't extend it.
+
+The run stays open. The Server delivers the request to workflow code at its
+next durable wait, and until the run closes it accepts only cleanup
+commands: activities, timers, local activities, side effects, and completing
+or failing the workflow. Whether workflow code then returns, rethrows or
+fails, the run closes as `cancelled`. If the cleanup deadline passes first,
+the Server closes it as `cancelled` itself. A later cancel or terminate
+still closes it at once.
+
+The workers that run the workflow must support cooperative cancellation:
+the Go, PHP, Python, Rust and TypeScript SDKs do, with PHP, Python and Rust
+workers opting in. See [Cooperative Cancellation](../polyglot/cancellation.md)
+for the capability, child and activity policies, and cancellation scopes.
+
+| SDK | Request from the client |
+| --- | --- |
+| Go | `handle.RequestCancellation(ctx, client.CancellationOptions{Reason: "...", CleanupTimeout: 30 * time.Second})` |
+| PHP | `$client->workflowHandle($id)->requestCancellation('...', 30)` |
+| Python | `await client.get_workflow_handle(id).request_cancellation(reason="...", cleanup_timeout_seconds=30)` |
+| Rust | `client.request_workflow_cancellation(id, CooperativeCancellationOptions::new().reason("...").cleanup_timeout_seconds(30))` |
+| TypeScript | `await client.handle(id).requestCancellation('...', { cleanupTimeoutSeconds: 30 })` |
 
 ## Protected cleanup after a cancellation request {#protected-cleanup}
 
-`requestCancellation()` keeps the run active. Workflow code receives the request at its next durable call as a `Workflow\V2\Exceptions\WorkflowCancellationRequestedException`. Like `WorkflowCancelledException`, it extends `\Error`, so `catch (\Exception $e)` does not catch it. Catch it by name or use `finally`.
+Workflow code receives the request as an error at the durable call it is
+waiting on. Catch it, run the cleanup, then rethrow it. Each example releases
+reserved stock when shipping is cancelled.
 
-Run cleanup that needs durable calls inside `cancellationShield()`. Inside the shield, activities, timers and child workflows run normally instead of receiving the request again:
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package shipping
+
+import (
+	"errors"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct {
+	ID string
+}
+
+var (
+	ShipOrder    = dw.Activity[Order, string]("orders.ship")
+	ReleaseStock = dw.Activity[Order, string]("inventory.release")
+)
+
+func shipOrder(ctx workflow.Context, order Order) (string, error) {
+	result, err := workflow.CallActivity(ctx, ShipOrder, order)
+	var cancelled *workflow.CancellationError
+	if errors.As(err, &cancelled) {
+		if _, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order); cleanupErr != nil {
+			return "", cleanupErr
+		}
+		return "", err
+	}
+	return result, err
+}
+```
+
+The `*workflow.CancellationError` carries the request ID, reason and cleanup
+deadline. Durable calls after it run normally until the deadline.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\{activity, cancellationShield};
-use Workflow\V2\Exceptions\WorkflowCancellationRequestedException;
-use Workflow\V2\Workflow;
+<?php
 
-final class ShipOrderWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Exception\WorkflowCancelled;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class ShipOrderWorkflow
 {
-    public function handle(string $orderId): string
+    #[Workflow('orders.ship-order')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        $reservationId = activity(ReserveStockActivity::class, $orderId);
-
         try {
-            activity(ShipOrderActivity::class, $orderId);
-        } catch (WorkflowCancellationRequestedException $request) {
-            cancellationShield(fn () => activity(ReleaseStockActivity::class, $reservationId));
+            return $context->activity('orders.ship', [$orderId]);
+        } catch (WorkflowCancelled $request) {
+            $context->cancellationShield(
+                static fn () => $context->activity('inventory.release', [$orderId]),
+            );
 
             throw $request;
         }
-
-        return 'shipped';
     }
 }
 ```
 
-Rethrowing the request, or returning normally, closes the run as `cancelled`. The shield does not extend the cleanup deadline set by `requestCancellation()`, and termination and the run and execution timeouts still close the run. Saga `compensate()` runs under a shield automatically. See [Sagas](./sagas.md). Service-mode SDKs have the same shield. See [Cooperative Cancellation](/docs/polyglot/cancellation) and each SDK site.
+Inside `cancellationShield()`, durable calls run instead of receiving the
+request again. The worker must enable cooperative cancellation.
 
-## Cancellation is not an error you catch by accident
+</TabItem>
+<TabItem value="python" label="Python">
 
-Cancellation is an explicit lifecycle outcome, not an unexpected application
-error. The embedded package's
-`Workflow\V2\Exceptions\WorkflowCancelledException` extends `\Error`, not
-`\Exception`. A `catch (\Exception $e)` block will not catch it; a
-`catch (\Throwable $t)` block will.
+```python
+from durable_workflow import workflow
+from durable_workflow.errors import WorkflowCancelled
 
-When reading a cancelled workflow's result, catch the exception by name if you
-need to distinguish cancellation from other failures. Catching a result-side
-exception does not reopen the cancelled run or schedule cleanup inside it.
 
-## Waterline
-
-Waterline exposes cancel and terminate as operator actions on the selected-run detail view. The detail payload includes `can_cancel` and `can_terminate` flags driven from durable state.
-
-The command history view shows each cancel or terminate command with its reason, caller identity, and outcome. The `commands[*].reason` field carries the operator- or caller-provided reason when one was supplied.
-
-## Status mapping
-
-Both `cancelled` and `terminated` runs land in the `failed` status bucket for list routing. The raw `status` and `closed_reason` fields distinguish them:
-
-| Status | Status bucket | Closed reason |
-| --- | --- | --- |
-| `cancelled` | `failed` | `cancelled` |
-| `terminated` | `failed` | `terminated` |
-
-## Typed history
-
-A cancelled run produces this history sequence:
-
-```
-StartAccepted
-WorkflowStarted
-... (workflow progress) ...
-CancelRequested       <- reason field present when supplied
-TimerCancelled        <- for each open timer
-ActivityCancelled     <- for each open activity
-WorkflowCancelled     <- failure_id, failure_category, reason when supplied
+@workflow.defn(name="orders.ship-order")
+class ShipOrder:
+    def run(self, ctx, order_id):
+        try:
+            return (yield ctx.schedule_activity("orders.ship", [order_id]))
+        except WorkflowCancelled:
+            with ctx.cancellation_shield():
+                yield ctx.schedule_activity("inventory.release", [order_id])
+            raise
 ```
 
-A terminated run produces:
+`WorkflowCancelled` derives from `BaseException`, so `except Exception`
+doesn't catch it by accident.
 
-```
-StartAccepted
-WorkflowStarted
-... (workflow progress) ...
-TerminateRequested    <- reason field present when supplied
-TimerCancelled        <- for each open timer
-ActivityCancelled     <- for each open activity
-WorkflowTerminated    <- failure_id, failure_category, reason when supplied
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Error, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.ship-order", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        match ctx.activity("orders.ship", json!([order_id.clone()])).await {
+            Err(Error::WorkflowCancellationRequested(request)) => {
+                let _shield = ctx.cancellation_shield()?;
+                ctx.activity("inventory.release", json!([order_id])).await?;
+                Err(Error::WorkflowCancellationRequested(request))
+            }
+            other => other,
+        }
+    });
+}
 ```
 
-## Cancel vs. terminate
+Keep the shield guard alive for the cleanup calls. The worker must be built
+with `.cooperative_cancellation(true)`.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="ship-order.ts"
+import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const ship = defineActivity<[orderId: string], string>('orders.ship');
+const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
+
+export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
+  try {
+    return await ctx.activity(ship, orderId);
+  } catch (error) {
+    if (error instanceof CancelledError) {
+      await ctx.activity(releaseStock, orderId);
+    }
+    throw error;
+  }
+});
+```
+
+A run cancellation arrives as a `CancelledError` whose `scopeId` is
+`'root'`, and `ctx.signal` aborts at the same time.
+
+</TabItem>
+</Tabs>
+
+The cleanup deadline still applies inside a shield, and terminate and the
+workflow timeouts still close the run. See [Sagas](./sagas.md) for
+compensation and [Timeouts](./timeouts.md#timeout-cleanup) for cleanup that a
+deadline starts.
+
+## Status and history {#status-and-history}
+
+Both outcomes count as failures in list filters; the raw status and closed
+reason tell them apart:
 
 | | Cancel | Terminate |
 | --- | --- | --- |
-| Further workflow code is scheduled | No | No |
-| Open activities cancelled | Yes | Yes |
-| Open timers cancelled | Yes | Yes |
-| Reason metadata | Yes | Yes |
-| Durable command history | Yes | Yes |
-| Parent receives child outcome | Yes | Yes |
-| Failure row recorded | Yes (`cancelled`) | Yes (`terminated`) |
+| Run status and closed reason | `cancelled` | `terminated` |
 | Status bucket | `failed` | `failed` |
-| Closed reason | `cancelled` | `terminated` |
+| Failure category | `cancelled` | `terminated` |
+| Workflow code runs first | No | No |
+| Open activities and timers | Cancelled | Cancelled |
+| History | `CancelRequested`, then `WorkflowCancelled` | `TerminateRequested`, then `WorkflowTerminated` |
+| Parent sees | `ChildRunCancelled` | `ChildRunTerminated` |
+
+A cancelled run's history looks like this:
+
+```text
+WorkflowStarted
+... workflow progress ...
+CancelRequested       reason, when supplied
+ActivityCancelled     one per open activity
+TimerCancelled        one per pending timer
+WorkflowCancelled     failure_id, failure_category, closed_reason, reason
+```
+
+Waterline offers cancel and terminate on the run detail page and shows each
+command with its reason and outcome. Reading the result of a cancelled or
+terminated run raises the SDK's cancelled or terminated error; it doesn't
+reopen the run.
+
+If you run workflows with the embedded Laravel library, see
+[Move a Laravel app to service mode](/docs/laravel-adoption/).

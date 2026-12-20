@@ -1,277 +1,167 @@
 ---
 sidebar_position: 5
+description: Os limites por execução que o Durable Workflow Server impõe a trabalho pendente, payloads, memo, atributos de busca, transações de histórico e tamanho de requisição, suas configurações e como cada recusa é informada.
 ---
 
 # Limites estruturais {#structural-limits}
 
-:::caution Biblioteca integrada ao Laravel
+Os limites estruturais restringem o que uma execução de workflow pode conter
+ou gravar de uma só vez. Eles protegem o Server contra fan-out ilimitado,
+payloads grandes demais e inchaço de metadados. O Server verifica cada
+limite no ponto em que o trabalho entra, antes de registrar qualquer coisa,
+e informa uma recusa com um tipo de limite legível por máquina, o valor
+atual e o limite configurado.
 
-Os conceitos desta página valem para todos os SDKs. Os exemplos usam a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+## Limites e configurações {#limits-and-settings}
 
-:::
+| Tipo de limite | Padrão | Configuração | O que ele limita |
+| --- | --- | --- | --- |
+| `pending_activity_count` | 2.000 | `DW_V2_LIMIT_PENDING_ACTIVITIES` | Atividades pendentes ou em execução em uma execução |
+| `pending_child_count` | 1.000 | `DW_V2_LIMIT_PENDING_CHILDREN` | Workflows filhos abertos em uma execução |
+| `pending_timer_count` | 2.000 | `DW_V2_LIMIT_PENDING_TIMERS` | Temporizadores pendentes em uma execução |
+| `pending_signal_count` | 5.000 | `DW_V2_LIMIT_PENDING_SIGNALS` | Sinais recebidos que a execução ainda não aplicou |
+| `pending_update_count` | 500 | `DW_V2_LIMIT_PENDING_UPDATES` | Atualizações aceitas que a execução ainda não fechou |
+| `payload_size` | 2 MiB | `DW_V2_LIMIT_PAYLOAD_SIZE_BYTES` | Um payload serializado |
+| `memo_size` | 256 KiB | `DW_V2_LIMIT_MEMO_SIZE_BYTES` | O map de memo codificado de uma execução |
+| `history_transaction_size` | 5.000 eventos | `DW_V2_LIMIT_HISTORY_TRANSACTION_SIZE` | Eventos de histórico que uma conclusão de tarefa de workflow grava |
+| `history_transaction_bytes` | 128 MiB | `DW_V2_LIMIT_HISTORY_TRANSACTION_BYTES` | Bytes de histórico que uma conclusão de tarefa de workflow grava; o padrão é quatro vezes o limite de tamanho da conclusão |
+| `history_transaction_rows` | 20.000 | `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` | Linhas que uma conclusão de tarefa de workflow grava |
+| Tamanho de grupo paralelo | 1.000 | Fixo | Membros de um grupo paralelo |
 
-Os limites estruturais restringem o consumo de recursos de uma única execução de workflow. Quando uma operação excederia um limite configurado, o mecanismo registra uma falha tipada com a categoria de falha `structural_limit`, legível por máquina, e o tipo específico de limite, e então faz a execução falhar. Isso protege o sistema contra expansão paralela ilimitada, payloads grandes demais e excesso de metadados.
+Um valor de `0` ou menor desativa esse limite. O Server se recusa a iniciar
+quando `DW_V2_LIMIT_COMMAND_BATCH_SIZE` está definido com qualquer valor
+diferente de `1000`. O Server não tem avisos de limite flexível: ele ignora
+`DW_V2_LIMIT_WARNING_THRESHOLD_PERCENT`. Memo e atributos de busca também
+têm os limites fixos abaixo.
 
-## Tipos de limite {#limit-kinds}
+O histórico por execução não tem limite. O Server recomenda
+[continue-as-new](../features/continue-as-new.md) aos 10.000 eventos
+(`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`) ou aos 5 MiB de histórico
+(`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`).
 
-| Tipo de limite | Padrão | O que restringe |
-|---|---|---|
-| `pending_activity_count` | 2.000 | Execuções de atividades não terminais abertas simultaneamente |
-| `pending_child_count` | 1.000 | Workflows filhos não terminais abertos simultaneamente |
-| `pending_timer_count` | 2.000 | Temporizadores pendentes abertos simultaneamente |
-| `pending_signal_count` | 5.000 | Sinais não processados pendentes simultaneamente |
-| `pending_update_count` | 500 | Atualizações não resolvidas pendentes simultaneamente |
-| `command_batch_size` | 1.000 | Itens em uma única expansão paralela (`all()`) |
-| `payload_size_bytes` | 2 MiB | Tamanho serializado de um único payload de argumentos |
-| `memo_size_bytes` | 64 KiB | Tamanho serializado de metadados de memo não indexados |
-| `search_attribute_size_bytes` | 40 KiB | Tamanho serializado de metadados de atributos de busca indexados |
-| `history_transaction_size` | 5.000 | Eventos de histórico produzidos por uma única execução de tarefa de workflow |
+## Imposição {#enforcement}
 
-Todos os limites são aplicados no momento do agendamento, do registro ou do recebimento de comandos. O valor `0` desativa a verificação desse tipo de limite.
+### Atividades, filhos e temporizadores pendentes {#pending-activities-children-and-timers}
 
-## Avisos de aproximação dos limites {#soft-limit-warnings}
+Quando a conclusão de uma tarefa de workflow agendaria uma atividade, um
+workflow filho ou um temporizador enquanto a execução já está no limite, o
+Server recusa a conclusão inteira com `422`,
+`reason: "structural_limit_exceeded"`, `limit_kind`, `current_value` e
+`configured_limit`. Nada dessa conclusão é registrado. Fazer o replay da
+tarefa produz os mesmos comandos, então a recusa se repete: mantenha o
+fan-out limitado, por exemplo processando os itens em lotes e esperando cada
+lote antes de agendar o próximo, ou movendo o trabalho para workflows
+filhos.
 
-Antes que um limite rígido termine uma execução ou rejeite um comando, o mecanismo pode avisar que um recurso está se aproximando do teto. Quando um recurso baseado em contagem (atividades, filhos, temporizadores, sinais ou atualizações pendentes, tamanho do lote de comandos ou eventos de transação de histórico) ultrapassa uma porcentagem configurável do limite rígido, o mecanismo registra um aviso estruturado no log.
+### Sinais e atualizações pendentes {#pending-signals-and-updates}
 
-O limiar padrão de aviso é **80%**. Por exemplo, com o limite padrão `pending_activity_count` de 2.000, um aviso é registrado quando uma execução chega a 1.600 atividades pendentes. A execução continua normalmente. O aviso dá aos operadores tempo para reagir (escalar workers, acionar a continuação como nova execução, aumentar o limite) antes que a proteção rígida faça a execução falhar.
+Um sinal enviado a uma execução que já contém `pending_signal_count` sinais
+recebidos é recusado com `409` e `reason: "structural_limit_exceeded"`. Uma
+atualização enviada a uma execução que contém `pending_update_count`
+atualizações aceitas é rejeitada com `structural_limit_exceeded`,
+`structural_limit_kind`, `structural_limit_value` e
+`structural_limit_configured`. A execução permanece aberta, e quem chama
+pode tentar de novo quando o workflow tiver alcançado o atraso.
 
-Configure o limiar por meio de `workflows.v2.structural_limits.warning_threshold_percent`:
-
-```env
-DW_V2_LIMIT_WARNING_THRESHOLD_PERCENT=80
-```
-
-Defina como `0` para desativar totalmente os avisos de aproximação dos limites.
-
-As entradas de aviso no log incluem contexto estruturado:
-
-```
-[Durable Workflow] Run 42 approaching structural limit [pending_activity_count]: 1620 / 2000 (81% utilization, warning at 80%).
-```
-
-O contexto estruturado do log inclui `workflow_run_id`, `workflow_type`, `limit_kind`, `current`, `limit` e `utilization_percent` para integração com ferramentas de agregação de logs e alertas.
-
-## Configuração {#configuration}
-
-Substitua qualquer limite por meio de `workflows.v2.structural_limits` na configuração ou por variáveis de ambiente:
-
-```php
-// config/workflows.php
-'v2' => [
-    'structural_limits' => [
-        'pending_activity_count' => (int) env('DW_V2_LIMIT_PENDING_ACTIVITIES', 2000),
-        'pending_child_count' => (int) env('DW_V2_LIMIT_PENDING_CHILDREN', 1000),
-        'pending_timer_count' => (int) env('DW_V2_LIMIT_PENDING_TIMERS', 2000),
-        'pending_signal_count' => (int) env('DW_V2_LIMIT_PENDING_SIGNALS', 5000),
-        'pending_update_count' => (int) env('DW_V2_LIMIT_PENDING_UPDATES', 500),
-        'command_batch_size' => (int) env('DW_V2_LIMIT_COMMAND_BATCH_SIZE', 1000),
-        'payload_size_bytes' => (int) env('DW_V2_LIMIT_PAYLOAD_SIZE_BYTES', 2097152),
-        'memo_size_bytes' => (int) env('DW_V2_LIMIT_MEMO_SIZE_BYTES', 65536),
-        'search_attribute_size_bytes' => (int) env('DW_V2_LIMIT_SEARCH_ATTRIBUTE_SIZE_BYTES', 40960),
-        'history_transaction_size' => (int) env('DW_V2_LIMIT_HISTORY_TRANSACTION_SIZE', 5000),
-        'warning_threshold_percent' => (int) env('DW_V2_LIMIT_WARNING_THRESHOLD_PERCENT', 80),
-    ],
-],
-```
-
-## Pontos de aplicação {#enforcement-points}
-
-### Limites de contagem de pendências (lado do executor) {#pending-count-limits-executor-side}
-
-Antes de agendar uma atividade, workflow filho ou temporizador, o executor conta os itens desse tipo que ainda não são terminais na execução. Se a contagem já estiver no limite configurado ou acima dele, a execução falha imediatamente com uma `StructuralLimitExceededException`.
-
-Isso protege contra padrões como laços de expansão paralela ilimitada que acumulam milhares de operações pendentes:
-
-```php
-// This will fail if $items exceeds the pending_activity_count limit
-$calls = [];
-foreach ($items as $item) {
-    $calls[] = fn () => activity(ProcessItemActivity::class, $item);
-}
-return all($calls); // Also checked against command_batch_size
-```
-
-Para processar lotes grandes dentro dos limites, divida os itens em blocos de tamanho limitado:
-
-```php
-foreach (array_chunk($items, 500) as $chunk) {
-    $calls = [];
-    foreach ($chunk as $item) {
-        $calls[] = fn () => activity(ProcessItemActivity::class, $item);
-    }
-    all($calls);
-}
-```
-
-### Limites de contagem de pendências (lado do recebimento) {#pending-count-limits-intake-side}
-
-Quando um comando de sinal ou atualização chega pelo plano de controle, webhook ou `WorkflowStub`, o mecanismo verifica a contagem de sinais não processados (estado `received`) ou atualizações não resolvidas (estado `accepted`) na execução de destino antes de aceitar o comando.
-
-Se a contagem estiver no limite configurado ou acima dele, o comando é **rejeitado** com o motivo `structural_limit_exceeded`. A resposta de rejeição inclui metadados legíveis por máquina (`structural_limit_kind`, `structural_limit_value`, `structural_limit_configured`) para que os chamadores identifiquem a causa raiz.
-
-Ao contrário dos limites do executor (que fazem a execução falhar), os limites de recebimento rejeitam o comando individual sem terminar o workflow. A execução permanece ativa, e o chamador pode tentar novamente depois que os itens pendentes forem processados.
-
-Em uma atualização do Server com `request_id`, a rejeição fica retida sob essa chave. Reutilizá-la retorna a rejeição original mesmo após mudanças de capacidade ou configuração. Depois de confirmar a rejeição e recuperar a capacidade, use uma chave nova para uma nova tentativa de admissão. Uma resposta incerta é diferente: recupere primeiro o recibo original antes de decidir se outra admissão é segura.
-
-```php
-// If 5,000 signals are already pending, this will be rejected:
-$result = $workflow->attemptSignal('process-item', $data);
-if ($result->rejected()) {
-    // $result->rejectionReason() === 'structural_limit_exceeded'
-    // back off and retry later
-}
-```
-
-### Tamanho do lote de comandos {#command-batch-size}
-
-A função `all()` compara o número total de operações folha em um único grupo de expansão paralela com `command_batch_size`. A verificação acontece antes de qualquer atividade individual ou workflow filho ser agendado. Assim, a execução falha de forma íntegra em vez de agendar parcialmente um lote.
+Um sinal ou uma atualização rejeitados que foram enviados com um
+`request_id` mantêm essa rejeição: reutilizar a chave devolve a rejeição
+original, mesmo depois que houver capacidade livre. Use uma nova chave para
+uma nova tentativa. Consulte
+[chaves de comando](../polyglot/server-api-reference.md#command-keys).
 
 ### Tamanho do payload {#payload-size}
 
-Quando o executor agenda uma atividade ou workflow filho, ele serializa o payload de argumentos e compara seu tamanho em bytes com `payload_size_bytes`. Se o payload serializado exceder o limite, a execução falha antes que qualquer registro da operação seja criado no banco de dados.
+`payload_size` limita um payload serializado, 2 MiB por padrão:
 
-Isso se aplica a:
+- Um sinal cujos argumentos ultrapassam o limite é recusado com `409` e
+  `structural_limit_exceeded`, e uma atualização é rejeitada com
+  `structural_limit_exceeded`.
+- Um resultado de atividade acima do limite faz a atividade falhar sem
+  retentativa, com `failure_category = structural_limit`.
+- Todo corpo de requisição também é limitado por `DW_MAX_PAYLOAD_BYTES`,
+  então um início ou um argumento de comando maior que isso é recusado na
+  [fronteira da requisição](#server-request-boundary-limits).
 
-- **Argumentos de atividades**: verificados quando `scheduleActivity` serializa os argumentos de `ActivityCall`.
-- **Argumentos de workflows filhos**: verificados quando `scheduleChildWorkflow` serializa os argumentos de início do filho, antes de criar os registros de instância ou execução do filho.
-
-```php
-// A 3 MiB payload will fail with the default 2 MiB limit
-activity(ProcessDocumentActivity::class, $threeMegabyteBlob);
-```
-
-Para respeitar o limite, ative o
-[Armazenamento externo de payloads](../features/external-payload-storage.md) no
-namespace para que o runtime transfira de forma transparente payloads acima do
-limiar para um armazenamento de objetos configurado, ou armazene os bytes por
-conta própria e passe uma referência no nível da aplicação:
-
-```php
-$ref = Storage::put('docs/incoming.pdf', $blob);
-activity(ProcessDocumentActivity::class, $ref);
-```
-
-O armazenamento externo de payloads preserva a integridade do replay registrando
-no histórico um envelope `durable-workflow.v2.external-payload-reference.v1`
-com hash. Assim, o envelope de referência passa a ser o payload verificado pelo
-limite, em vez dos bytes.
+Para ficar dentro do limite, armazene dados grandes em outro lugar e passe
+uma referência, como descreve
+[Passando dados](../defining-workflows/passing-data.md#keep-payloads-small),
+ou habilite o
+[armazenamento externo de payloads](../features/external-payload-storage.md)
+no namespace. O SDK então envia os payloads acima do limiar do namespace e
+registra no histórico um envelope de referência verificável, de modo que o
+limite mede a referência, não os bytes.
 
 ### Tamanho do memo {#memo-size}
 
-O memo tem limites fixos: cada valor até 10.240 bytes codificado (`memo_value_bytes`), no máximo 100 chaves (`memo_keys`) e 65.536 bytes no total (`memo_total_bytes`). `memo_size_bytes` verifica o tamanho codificado do mapa de memo combinado e pode apertar o total, mas não aumentá-lo: um valor maior funciona como 65.536. O valor `0` desliga essa verificação; os limites fixos continuam valendo.
+O memo de uma execução tem limites fixos: no máximo 100 chaves, cada valor
+com até 10.240 bytes quando codificado e 65.536 bytes no total. `memo_size`
+mede o map codificado, incluindo as chaves, e só pode tornar o total mais
+restrito. Com seu padrão de 256 KiB, o total fixo se aplica primeiro.
 
-O início, `upsertMemo()` e os upserts de memo dos workers de serviço verificam o memo que a gravação deixaria na execução antes de gravar qualquer coisa. Ultrapassar um limite lança `StructuralLimitExceededException` com `limitName`. Um upsert feito pelo código do workflow faz a execução falhar, e seu evento `WorkflowFailed` registra `structural_limit_name`.
-
-Essas regras valem a partir do Workflow 2.25.0. Versões anteriores usavam 256 KiB como padrão de `memo_size_bytes`, que o total fixo tornava inalcançável, e lançavam `InvalidArgumentException` para os limites fixos.
+Um início, ou um comando `upsert_memo` vindo do código de workflow, é
+verificado contra o memo que a gravação deixaria na execução, antes que
+qualquer coisa seja gravada. Um memo acima de `memo_size` é recusado com
+`422`, `reason: "structural_limit_exceeded"` e `limit_kind: "memo_size"`; um
+que viole um limite fixo é recusado com `422` e
+`workflow_memo_validation_failed`. Consulte [Memo](../features/memo.md).
 
 ### Tamanho da transação de histórico {#history-transaction-size}
 
-Cada execução de tarefa de workflow (um único "turno" de replay e avanço) pode produzir novos eventos de histórico: agendamento de atividades, criação de temporizadores, registro de efeitos, inserção ou atualização de atributos de busca e assim por diante. O limite `history_transaction_size` restringe o número total de novos eventos que uma única tarefa pode produzir.
+Uma conclusão de tarefa de workflow grava os eventos, os bytes e as linhas
+de histórico de todos os seus comandos em uma única transação. Uma conclusão
+acima de qualquer limite de transação de histórico é recusada com `409`,
+`reason: "history_transaction_limit_exceeded"`, `limit_kind`,
+`current_value` e `configured_limit`, e nada dela é registrado. Os eventos
+lidos durante o replay não contam; apenas os novos eventos contam.
 
-Isso detecta laços descontrolados que criam eventos ilimitados em uma única tarefa sem ceder o controle:
-
-```php
-// If a workflow schedules thousands of operations in one task,
-// the history transaction limit prevents the task from growing
-// without bound. Process large batches in bounded chunks instead.
-foreach (array_chunk($items, 500) as $chunk) {
-    $calls = [];
-    foreach ($chunk as $item) {
-        $calls[] = fn () => activity(ProcessItemActivity::class, $item);
-    }
-    all($calls);  // Each chunk is a separate task execution
-}
-```
-
-A verificação é executada no início de cada iteração do laço principal do executor. Eventos criados durante o replay (leitura do histórico existente) não contam para o limite. Apenas novos eventos gravados durante a tarefa atual são contabilizados.
+Isso detecta um workflow que agenda milhares de operações em uma única
+tarefa. Processe lotes grandes em blocos limitados, para que cada bloco seja
+registrado por uma tarefa de workflow separada.
 
 ### Tamanho dos atributos de busca {#search-attribute-size}
 
-Atributos de busca têm limites fixos: strings de até 2.048 caracteres (`search_attribute_string_characters`), keywords e itens de listas de keywords de até 255 caracteres (`search_attribute_keyword_characters`), no máximo 100 atributos (`search_attribute_count`) e 65.536 bytes no total (`search_attribute_total_bytes`). `search_attribute_size_bytes` verifica o tamanho JSON do mapa de atributos combinado e pode apertar o total, mas não aumentá-lo. O valor `0` desliga essa verificação; os limites fixos continuam valendo.
+Os atributos de busca têm limites fixos: no máximo 100 atributos em uma
+execução, valores string com até 2.048 caracteres, valores keyword e
+keyword-list com até 255 caracteres e 65.536 bytes no total. Em um início,
+cada chave é limitada a `DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` bytes (128) e
+cada valor string a `DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES` (2.048). Um
+namespace pode registrar no máximo `DW_MAX_SEARCH_ATTRIBUTES` atributos
+personalizados (100). O Server ignora
+`DW_V2_LIMIT_SEARCH_ATTRIBUTE_SIZE_BYTES`.
 
-O início, `upsertSearchAttributes()` e os upserts dos workers de serviço aplicam os mesmos limites antes de gravar qualquer coisa, e falham da mesma forma que os limites do memo.
+Um início ou um comando `upsert_search_attributes` é verificado antes que
+qualquer coisa seja gravada, e um valor inválido é recusado com `422` e os
+campos que falharam. Consulte [Atributos de busca](../features/search-attributes.md).
 
-## Taxonomia de falhas {#failure-taxonomy}
+## Como uma execução falha em um limite {#failure-taxonomy}
 
-Quando um limite estrutural é excedido, o mecanismo registra:
+O Server recusa a requisição ou a conclusão; ele não faz a execução falhar
+por conta própria. Quando uma recusa se repetiria em todo replay, os SDKs de
+PHP, Python e Rust fazem a execução falhar uma vez, com um comando
+`fail_workflow` cuja mensagem começa com `Structural limit exceeded:`. O
+Server registra essa falha com `failure_category = structural_limit`. Um
+resultado de atividade acima do limite de payload é registrado como uma
+falha de atividade com a mesma categoria, e o workflow a recebe como
+qualquer outra falha de atividade.
 
-- Um registro `WorkflowFailure` com `failure_category = structural_limit`
-- Um evento de histórico `WorkflowFailed` com:
-  - `failure_category = structural_limit`
-  - `structural_limit_kind`: o limite específico que foi excedido (por exemplo, `pending_activity_count`, `command_batch_size`)
-  - `structural_limit_value`: a contagem ou o tamanho atual que acionou o limite
-  - `structural_limit_configured`: o teto configurado
+## Limites na fronteira de requisição do Server {#server-request-boundary-limits}
 
-Esses metadados são legíveis por máquina, então operadores, Waterline e ferramentas externas podem identificar a causa raiz sem interpretar mensagens de texto livre.
-
-## Verificação de integridade {#health-check}
-
-A configuração atual dos limites estruturais é incluída no snapshot de verificação de integridade da v2 em `structural_limits`, tornando os tetos ativos visíveis aos operadores:
-
-```json
-{
-  "structural_limits": {
-    "pending_activity_count": 2000,
-    "pending_child_count": 1000,
-    "pending_timer_count": 2000,
-    "pending_signal_count": 5000,
-    "pending_update_count": 500,
-    "command_batch_size": 1000,
-    "payload_size_bytes": 2097152,
-    "memo_size_bytes": 65536,
-    "search_attribute_size_bytes": 40960,
-    "history_transaction_size": 5000,
-    "warning_threshold_percent": 80
-  }
-}
-```
-
-## Limites dependentes do backend {#backend-dependent-limits}
-
-O snapshot de capacidades do backend publica o contrato completo de limites estruturais ajustado à infraestrutura atual. A maioria dos limites é composta por valores de configuração independentes do backend, mas alguns backends impõem restrições adicionais:
-
-- **Fila SQS**: [os atrasos de mensagens do SQS Standard](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-message-timers.html) são limitados a 900 segundos. Atrasos maiores de temporizadores, novas tentativas de atividades e tarefas de workflow são divididos em blocos pela camada de transporte. O snapshot de capacidades mantém `max_single_timer_delay_seconds: 900` por compatibilidade.
-- **Banco de dados SQLite**: o SQLite serializa escritas, então o snapshot informa `concurrent_write_safety: limited`. Limites altos de contagem de pendências podem causar contenção de bloqueios sob carga de workers concorrentes.
-
-Uma entrega antecipada do SQS agenda outra mensagem com atraso limitado sem
-adquirir um lease da tarefa durável, consumir uma tentativa de execução, gravar
-histórico de execução ou executar código do usuário. O `available_at` original
-permanece inalterado. Quando chega a hora, a tarefa segue a execução normal e a
-proteção contra entregas duplicadas. Os prazos gerais do workflow e da atividade
-continuam correndo durante a espera. Portanto, escolha um intervalo entre
-tentativas que caiba nesses orçamentos. Drivers de fila sem teto de atraso
-mantêm exatamente o atraso solicitado.
-
-O contrato completo está disponível na seção `structural_limits` da resposta de capacidades do backend:
-
-```json
-{
-  "structural_limits": {
-    "configured": { "pending_activity_count": 2000, "..." : "..." },
-    "backend_adjustments": { "max_single_timer_delay_seconds": 900 },
-    "effective": { "pending_activity_count": 2000, "max_single_timer_delay_seconds": 900, "..." : "..." },
-    "issues": [
-      {
-        "component": "structural_limits",
-        "severity": "info",
-        "code": "queue_max_delay_constraint",
-        "message": "The [sqs] queue driver limits delayed dispatch to 900 seconds; longer task delays are chunked by the transport layer."
-      }
-    ]
-  }
-}
-```
-
-## Waterline {#waterline}
-
-O Waterline exibe falhas de limites estruturais na tabela de exceções com a categoria de falha `structural_limit`. Os detalhes da falha na linha do tempo incluem o tipo de limite, o valor atual e o teto configurado.
-
-## Limites do modo de serviço {#server-request-boundary-limits}
-
-Veja a [referência de requisições do Server](../polyglot/server-config-reference.md#server-request-boundary-limits).
-
-Para nomes e IDs de comandos de workers nativos, veja os [limites por campo](../polyglot/server-config-reference.md#native-worker-command-name-limits).
+O Server também limita cada requisição HTTP antes de qualquer uma das
+verificações acima. Um corpo acima de `DW_MAX_PAYLOAD_BYTES` (2 MiB) é
+recusado com `413` e `reason: "payload_too_large"`, e limites de campo como
+o [ID de workflow de 128 caracteres](../defining-workflows/workflow-id.md#user-defined-instance-ids)
+são recusados com `422`. Os valores atuais são publicados em `limits` em
+`GET /api/cluster/info`. Consulte a
+[referência de requisições do Server](../polyglot/server-config-reference.md#server-request-boundary-limits)
+e os [limites de campo dos comandos de worker](../polyglot/server-config-reference.md#native-worker-command-name-limits).
 
 ### Tamanho da conclusão de tarefa de workflow {#workflow-task-completion-size}
 
-Os limites de conclusão e o tratamento de recusas pelos SDKs no modo de serviço estão na [referência do Server](../polyglot/server-config-reference.md#workflow-task-completion-size).
+Uma conclusão de tarefa de workflow pode ter 16 vezes
+`DW_MAX_PAYLOAD_BYTES`, 32 MiB por padrão, e o Server anuncia o valor exato
+como `limits.max_workflow_task_completion_bytes`. Uma conclusão maior é
+recusada com `413` e `limit_kind: "workflow_task_completion_bytes"` antes
+que qualquer coisa seja registrada. Os argumentos de cada comando ainda
+precisam respeitar o limite por payload. Consulte
+[Tamanho da conclusão de tarefa de workflow](../polyglot/server-config-reference.md#workflow-task-completion-size)
+para o tratamento de cada SDK.

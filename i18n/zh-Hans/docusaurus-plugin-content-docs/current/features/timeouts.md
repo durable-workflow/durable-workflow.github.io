@@ -1,307 +1,388 @@
 ---
 sidebar_position: 19
+title: 超时
+description: Durable Workflow Server 如何记录并强制执行工作流执行超时和运行超时、截止时间触发的清理、工作流任务租约和活动超时，并附有 Go、PHP、Python、Rust 和 TypeScript SDK 示例。
+tags:
+  - timeouts
+  - deadlines
+  - activities
+keywords:
+  - 工作流执行超时
+  - 工作流运行超时
+  - 活动超时
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # 超时 {#timeouts}
 
-:::caution 嵌入式 Laravel 库
+Server 强制执行三类截止时间：
 
-本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+- **工作流超时**限制一个工作流可以运行多久：整个执行，或每次运行。
+- **工作流任务租约**限制一个 Worker 可以持有一个工作流任务多久。
+- **活动超时**限制一个活动可以等待多久、运行多久，或多久不发送心跳。
 
-:::
+每个截止时间都是持久的 Server 状态。设置它的进程退出后，它依然有效，
+也没有任何 SDK 或 Worker 代替 Server 去强制执行它。
 
-工作流级超时限制工作流允许运行的时间，分为两种范围：
+## 工作流超时 {#workflow-timeouts}
 
-- **执行超时**：限制整个工作流实例所有运行的总挂钟时间，包括 continue-as-new 转换。截止时间在启动时计算一次，并保持不变。
-- **单次运行超时**：限制一次运行。每次新运行开始时重新计算截止时间，包括 continue-as-new。
+启动时可以设置两个可选超时，单位为整秒：
 
-两者都可选，也可同时使用。
+- **`execution_timeout_seconds`** 限制整个工作流，跨越所有运行。
+  Server 只在启动时计算一次执行截止时间，每个以 continue-as-new 继续的运行都会沿用它。
+- **`run_timeout_seconds`** 限制一次运行。每次运行开始时（包括 continue-as-new 之后），
+  Server 都会计算一个新的运行截止时间。
 
-## 配置 {#configuration}
+Server 接受 1 到 3,153,600,000 秒之间的超时值，其他任何值都会以 `422` 拒绝。
+没有设置超时时，运行就没有该类截止时间，除非命名空间设置了
+`max_workflow_execution_timeout_seconds` 或 `max_workflow_run_timeout_seconds`。
+命名空间上限会为省略的超时提供值，并把更大的超时截断到上限，此时启动响应和
+`WorkflowStarted` 事件会携带 `workflow_timeout_limits`，其中包含请求值、上限值和生效值。
+之后修改命名空间不会移动已有的截止时间。Describe 会显示这些超时以及两个截止时间。
+子工作流在其启动选项中接受同样的两个超时，其中运行超时不能超过执行超时。
 
-启动工作流时通过 `StartOptions` 配置超时：
+### 在启动时设置工作流超时 {#set-workflow-timeouts}
 
-```php
-use Workflow\V2\StartOptions;
-use Workflow\V2\WorkflowStub;
+每个示例都以 24 小时的执行超时和一小时的运行超时启动 `orders.await-payment`。
 
-$workflow = WorkflowStub::make(MyWorkflow::class, 'order-123');
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-$workflow->start(
-    $orderId,
-    StartOptions::rejectDuplicate()
-        ->withExecutionTimeout(7200)   // 2 hours across all runs
-        ->withRunTimeout(3600),        // 1 hour per run
-);
-```
+Go 客户端不设置工作流超时：`client.StartOptions` 没有执行超时或运行超时。
+请设置命名空间上限，或者从一个其 `ScheduleAction` 设置了 `ExecutionTimeout` 和
+`RunTimeout` 的调度启动该工作流；参见[调度](./schedules.md)。这一缺口在
+[sdk-go issue 448](https://github.com/durable-workflow/sdk-go/issues/448) 中跟踪。
 
-### 执行超时 {#execution-timeout}
-
-执行超时覆盖整个工作流实例。工作流使用 continue-as-new 时，链中所有运行的截止时间保持相同。
-
-```php
-StartOptions::rejectDuplicate()->withExecutionTimeout(86400); // 24 hours
-```
-
-超时值保存在 `WorkflowInstance` 模型上，计算出的截止时间会快照到每个 `WorkflowRun`。
-
-### 单次运行超时 {#run-timeout}
-
-单次运行超时只作用于一次运行。工作流继续为新运行时，会以当前时间加上已配置的运行超时来计算新截止时间。
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-StartOptions::rejectDuplicate()->withRunTimeout(1800); // 30 minutes per run
-```
+<?php
 
-### 验证 {#validation}
+use DurableWorkflow\Client;
 
-超时值必须至少为 1 秒。传入零或负值会抛出 `LogicException`：
-
-```php
-// Throws LogicException: "Workflow v2 execution timeout must be at least 1 second."
-StartOptions::rejectDuplicate()->withExecutionTimeout(0);
-```
-
-### 控制平面 {#control-plane}
-
-通过控制平面启动工作流时也可设置超时：
-
-```php
-$controlPlane->start('my-app.order-workflow', 'order-123', [
-    'execution_timeout_seconds' => 7200,
-    'run_timeout_seconds' => 3600,
-]);
-```
-
-`describe` 响应包含超时与截止时间字段：
-
-```php
-$description = $controlPlane->describe('order-123');
-
-$description['execution_timeout_seconds']; // 7200
-$description['run']['run_timeout_seconds']; // 3600
-$description['run']['execution_deadline_at']; // ISO 8601 timestamp
-$description['run']['run_deadline_at'];       // ISO 8601 timestamp
-```
-
-### Waterline {#waterline}
-
-配置超时后，Waterline 运行详情会显示超时时长及其计算出的截止时间。
-
-### 历史 {#history}
-
-配置后，`WorkflowStarted` 历史事件载荷包含超时和截止时间字段：
-
-```json
+function startAwaitPayment(Client $client): void
 {
-    "execution_timeout_seconds": 7200,
-    "run_timeout_seconds": 3600,
-    "execution_deadline_at": "2026-04-12T14:00:00+00:00",
-    "run_deadline_at": "2026-04-12T13:00:00+00:00"
+    $client->startWorkflow(
+        workflowType: 'orders.await-payment',
+        workflowId: 'order-42',
+        taskQueue: 'orders',
+        input: ['order-42'],
+        executionTimeoutSeconds: 86_400,
+        runTimeoutSeconds: 3_600,
+    );
 }
 ```
 
-### Continue-as-new {#continue-as-new}
+</TabItem>
+<TabItem value="python" label="Python">
 
-工作流继续为新运行时：
+```python
+from durable_workflow import Client
 
-- **执行截止时间**从前一次运行原样继承。
-- **单次运行超时**值会继承，但**运行截止时间**根据当前时间重新计算。
 
-因此，执行超时始终从最初启动时计时，而每个新运行都有新的单次运行超时窗口。
-
-## 执行方式 {#enforcement}
-
-工作流级超时在两个位置执行：
-
-1. **工作流任务开始时**：每个任务执行工作流前检查 `deadlineExpired()`。如果超过截止时间，立即将运行置为超时。
-2. **TaskWatchdog 扫描时**：watchdog 扫描已超过执行或运行截止时间、但没有开放工作流任务的非终态运行。发现后，它创建并分派一个截止时间已过的工作流任务，在下次执行时触发超时。
-
-超时触发时，引擎会：
-
-- 取消当前任务以外所有开放任务（活动、定时器、工作流）
-- 取消所有开放的活动执行，并记录 `ActivityCancelled` 历史事件
-- 取消所有待触发定时器，并记录 `TimerCancelled` 历史事件
-- 记录 `failure_category = timeout` 且包含 `WorkflowTimeoutException` 的 `WorkflowFailure`
-- 记录终态 `WorkflowTimedOut` 历史事件，其中 `timeout_kind` 为 `execution_timeout` 或 `run_timeout`
-- 对开放的子工作流应用父关闭策略
-- 如果这是子运行，通知父工作流
-
-失败行将 `Workflow\V2\Exceptions\WorkflowTimeoutException` 保存为异常类，并携带 `timeout_kind` 与截止时间戳，供程序检查。
-
-### 超时结果与清理 {#timeout-outcome-and-cleanup}
-
-默认硬超时策略下，工作流到达截止时间后，以 `failed` 状态和 `closed_reason = timed_out` 关闭。终态历史事件为 `WorkflowTimedOut`。运行时将 `WorkflowTimeoutException` 记录为失败数据，**不会**将异常抛入工作流主体，也不会为清理而恢复工作流代码。因此，引擎强制执行截止时间时，工作流的 `catch`、`finally` 和已注册的 saga 补偿都不会运行。
-
-取消活动的持久化执行并不会撤销外部副作用，也不能证明回调已停止。对于可能已提交的效果，应使用幂等操作与应用负责的核对恢复。
-
-如果应用截止时间到达后必须清理，请使用更短的持久定时器或带超时的等待，让工作流代码在[关闭前执行补偿](./sagas.md#deadline-driven-compensation)。在运行或执行截止时间之前，为活动重试、Worker 调度和清理预留时间。引擎超时仍是最终兜底，Worker 延迟可能使补偿尚未完成就触及该上限。
-
-立即执行的 `cancel()` 和 `terminate()` 也会关闭运行，不提供工作流清理窗口。独立的协作式 `requestCancellation()` 可在运行仍活动时，由兼容 Worker 执行有界清理。工作流超时不会自动转为协作式取消请求，取消屏蔽也不会延长执行或运行截止时间。参阅[取消与终止](./cancel-and-terminate.md)及[协作式取消](../polyglot/cancellation.md)。
-
-## 截止时间触发的实验性清理 {#timeout-cleanup}
-
-**实验性。** 嵌入式队列 worker 从 Workflow 2.29.0 起支持此选项；嵌入式 poll 模式启动会拒绝它。service 模式从原生 Server 3.30.0 起在有支持的 worker 时提供此选项，详见下文。该选项按[稳定性级别](../compatibility.md#stability-levels)属于 `experimental` 接口，目前不承诺向后兼容。未启用该选项的运行继续使用上述默认硬超时行为。
-
-在嵌入式模式下启用前，先安装 Workflow 2.29.0 或更高版本，运行应用 migration，并部署兼容的嵌入式队列 worker。新 migration 添加 `workflow_runs.timeout_cleanup_work_deadline_at`，不会为已有运行启用选项。migration 完成前不要启用。
-
-```bash
-php artisan migrate
+async def start_await_payment(client: Client) -> None:
+    await client.start_workflow(
+        workflow_type="orders.await-payment",
+        task_queue="orders",
+        workflow_id="order-42",
+        input=["order-42"],
+        execution_timeout_seconds=86_400,
+        run_timeout_seconds=3_600,
+    )
 ```
 
-启动运行时，从现有硬超时中预留有限的一部分：
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-```php
-use Workflow\V2\StartOptions;
-use Workflow\V2\WorkflowStub;
+```rust
+use durable_workflow::{json, Client, Result, WorkflowStartOptions};
 
-WorkflowStub::make(MyWorkflow::class, 'order-123')->start(
-    $orderId,
-    StartOptions::rejectDuplicate()
-        ->withExecutionTimeout(70)
-        ->withTimeoutCleanup(10),
-);
+pub async fn start_await_payment(client: &Client) -> Result<()> {
+    client
+        .start_workflow_with_options(
+            "orders.await-payment",
+            "orders",
+            "order-42",
+            WorkflowStartOptions::new()
+                .execution_timeout_seconds(86_400)
+                .run_timeout_seconds(3_600),
+            json!(["order-42"]),
+        )
+        .await?;
+    Ok(())
+}
 ```
 
-`withTimeoutCleanup()` 必须链式调用在 `withExecutionTimeout()` 或 `withRunTimeout()` 之后；先调用会因尚未设置硬超时而抛出异常。构造函数也可使用 `timeoutCleanupSeconds:`。预留范围为 1–86400 秒，必须设置 execution 或 run timeout，且必须小于每一个配置的硬超时。`null` 保持默认策略。
+传入 `0` 表示不设置某个超时。本地的 `WorkflowResultOptions::timeout`
+只会让调用方停止等待，不会改变该运行。
 
-本例为普通工作提供 60 秒，清理可使用原始 70 秒硬上限内的最后 10 秒。预留绝不在硬上限后增加时间。若两个硬截止时间都适用，较早的一个限制清理。延迟检测、重试、worker 替换和 lease 续期都不重置任何截止时间。continue-as-new 和 redrive 保留已接纳的预留及原始 execution 时钟；每个 run 推导自己的时钟。
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-worker 发现已到工作截止时间后，运行只进入一次清理并记录 `WorkflowTimeoutCleanupStarted`。如果在硬截止时间前没有 worker 发现，则不会写入该事件，`expired` 结果也没有 `started_at`。兼容代码会在下一个未解决的持久等待处收到 `WorkflowTimeoutCleanupRequested`，它是 `WorkflowCancellationRequestedException` 的子类型，取消上下文包含 `cause: timeout`。处理此中断以执行已注册的 saga 补偿或受保护清理；`compensate()` 使用其取消屏蔽，但屏蔽不延长硬上限。参阅 [Sagas](./sagas.md#deadline-driven-compensation)。
+```ts title="start-await-payment.ts"
+import { Client } from '@durable-workflow/sdk/client';
 
-清理具有独立的 `timeout_cleanup.outcome`：
+export async function startAwaitPayment(client: Client): Promise<void> {
+  await client.start('orders.await-payment', {
+    workflowId: 'order-42',
+    taskQueue: 'orders',
+    args: ['order-42'],
+    executionTimeoutSeconds: 86_400,
+    runTimeoutSeconds: 3_600,
+  });
+}
+```
 
-| 结果 | 含义 |
-|---|---|
-| `completed` | 工作流代码在清理截止时间前返回，或重新抛出超时中断。这不能证明清理代码已运行。返回值不会成为业务结果。 |
-| `failed` | 清理抛出其他异常；`failure_id` 链接清理失败。 |
-| `expired` | 硬上限先于清理完成到达，包括没有 worker 能运行清理的情况。 |
-| `preempted` | 立即 `cancel()` 或 `terminate()`，或早于清理截止时间的硬截止时间中断了清理；抢先发生的结果仍为终态。 |
+</TabItem>
+</Tabs>
 
-无论嵌入式模式还是 service 模式，`completed` 都不能证明清理代码已运行。中断会在下一个持久等待（activity、timer、child、signal、condition 或 selection）处投递，前提是该等待的结果在清理开始时尚未写入历史；它绝不会在 side effect 中或 `cancellationShield()` 内投递。如果工作流正在阻塞的等待已经解决，例如 timer 已触发或 activity 已完成，工作流代码可能未收到中断就返回，结果仍为 `completed`。此时历史中有 `WorkflowTimeoutCleanupStarted`，其后没有 `CooperativeCancellationDelivered`。必须始终运行的补偿应保持幂等，并在工作截止时间之后可能返回的每条路径上运行，而不只是在中断处理器中运行，例如将工作流时间与运行接纳时的截止时间进行比较。
+### 截止时间过后会发生什么 {#timeout-outcome-and-cleanup}
 
-清理完成、失败或过期后，业务状态仍是 `failed`、`closed_reason = timed_out` 和 `WorkflowTimedOut`。补偿成功不会把超时变为 workflow 成功。清理提前完成时，运行会立即关闭，但超时消息仍引用原始硬截止时间。
+当执行截止时间或运行截止时间已过时，Server 会在一个事务中关闭该运行：
 
-请从历史读取清理结果。终止事件 `WorkflowTimedOut`、`WorkflowTerminated` 或 `WorkflowCancelled` 上的 `timeout_cleanup` 载荷是权威记录，也包含在 `php artisan workflow:v2:history-export` 的输出中。从 Workflow 2.40.0 起，以及在原生 Server 3.30.0 及更高版本上，describe 在 `run.timeout_cleanup` 下报告已记录的清理状态，run detail 和 Waterline 读取的有界运行观察则以顶层 `timeout_cleanup` 报告。清理进行中时，它显示 `outcome: running`、`cause: timeout`、超时类型、检测时间以及工作截止时间和清理截止时间。关闭后，它显示终态结果，`failed` 时附带 `failure_id`。未记录清理时省略该字段。列表视图尚不显示清理状态，请打开 run detail 查看。
+- 取消该运行打开的工作流任务、打开的活动（记录 `ActivityCancelled`）
+  和待触发的定时器（记录 `TimerCancelled`）；
+- 记录一个类别为 `timeout` 的失败，把运行状态设为 `failed`、关闭原因设为 `timed_out`，
+  并追加一个终态 `WorkflowTimedOut` 事件，其 `timeout_kind` 为 `execution_timeout`
+  或 `run_timeout`；
+- 对每个打开的子工作流应用其父关闭策略；如果该运行本身是子工作流，则在其父工作流中记录这一结果，
+  从而结束父工作流对它的等待。
 
-不可用或延迟的 worker 无法保证外部清理效果；补偿必须幂等，并由应用核对不确定的效果。
+Server 不会先恢复工作流代码。当 Server 强制执行截止时间时，工作流中的 catch 块、
+`finally` 块和 saga 补偿都不会运行。取消活动的执行并不会撤销它已经产生的效果，
+因此请保持活动幂等。
 
-在嵌入式模式下，bridge worker 无法 claim 已启用的运行；claim 会返回 `timeout_cleanup_not_supported`，且不获取租约。
+当清理必须在业务截止时间之前完成时，请在工作流代码中使用更短的持久定时器或带超时的等待，
+在那里执行清理，并把工作流超时留作最终兜底；参见 [Saga](./sagas.md)。
+在兜底之前，为活动重试和 Worker 调度预留时间。客户端把超时的运行视为失败的结果；
+例如，Rust 会返回 `Error::WorkflowTimedOut`，其原因为 `execution_timeout` 或 `run_timeout`。
 
-**Service 模式。** 原生 Server 3.30.0 及更高版本在 service 启动和 `start_child_workflow` 命令中接受 `timeout_cleanup_seconds`，限制与嵌入式预留相同，并宣告 `timeout_cleanup: {supported: true, version: 1}`。只有当任务队列上有在线 worker 宣告该能力时，它才接纳启用此选项的启动。否则返回 `422 timeout_cleanup_not_supported`，不写入任何内容，也绝不回退为普通硬超时。启用协作式取消的 worker 从 PHP SDK 3.31.0（下文更严格的标记规则需要 3.32.0）、Python SDK 2.24.0 和 Rust SDK 4.25.0 起宣告该能力。工作流代码会收到 SDK 的协作式取消中断，其 `cause` 为 `timeout`。参见[协作式取消](../polyglot/cancellation.md)。
+## 截止时间触发的清理 {#timeout-cleanup}
 
-面向 SDK 作者：service worker 用 `fail_workflow.failure.interruption: "timeout_cleanup"` 报告未捕获或重新抛出的清理中断，且仅针对它为运行的根超时请求（无父请求、无 scope）投递的那个中断。其他任何情况，包括应用自行构造或包装后的中断，都记录为 `failed`。Server 仅在运行中由引擎拥有的超时请求仍处于活动状态时，且仅从协商了 `timeout_cleanup` 的 claim 接受该标记。Workflow 2.42.0 在[可移植契约](https://github.com/durable-workflow/workflow/blob/main/docs/architecture/timeout-cleanup.md)中说明了这一规则。
+运行也可以在启动时设置 `timeout_cleanup_seconds`（1 到 86,400），
+把其超时的最后一段预留给清理。这段预留取自现有超时，绝不会在超时之后增加时间：
 
-**混合队列。** 接纳只检查任务队列上是否至少有一个在线 worker 宣告 `timeout_cleanup`；队列上的任何 worker 都可以 claim 清理回合。Server 会拒绝未宣告该能力的 worker 发送的标记，因此在那里逃逸的中断会记录为 `failed` 或 `expired`。但这样的 worker 可能根本不会投递该中断：如果其工作流代码直接返回，运行会把清理记录为 `completed`，尽管并未执行任何清理。在某个队列上启动启用此选项的运行之前，请将该队列上的所有 worker 升级到启用协作式取消的受支持 SDK。
+- 启动时需要设置执行超时或运行超时，而且预留必须短于每个已设置的超时。
+  在 `execution_timeout_seconds: 70` 和 `timeout_cleanup_seconds: 10` 的情况下，
+  正常工作获得 60 秒，清理获得最后 10 秒。
+- 只有当任务队列上有一个存活的 Worker 声明了 `timeout_cleanup` 能力时，
+  Server 才会接纳这次启动。否则它会以 `422 timeout_cleanup_not_supported` 拒绝，
+  并且不写入任何内容。
+- 当某个 Worker 观察到工作截止时间时，Server 会记录 `WorkflowTimeoutCleanupStarted`，
+  工作流会在其下一个尚未解决的持久等待处，收到其 SDK 的协作式取消中断，原因为 `timeout`。
+  随后工作流代码可以在取消屏蔽内执行补偿。
+- 运行仍然以 `failed` 关闭，关闭原因为 `timed_out`，并带有终态 `WorkflowTimedOut`。
+  该事件上的 `timeout_cleanup` 对象以及 describe 中的 `run.timeout_cleanup`
+  记录清理结果：`completed`、`failed`、`expired`（超时本身在清理完成之前已过）
+  或 `preempted`（立即取消或终止提前中断了清理）。
+
+`completed` 表示工作流代码在清理截止时间之前返回，或重新抛出了该中断。
+它不能证明清理代码已经运行：如果工作流当时阻塞的等待已经解决，
+代码可能在没有收到中断的情况下返回。请让补偿保持幂等，
+并在工作截止时间之后可能返回的每条路径上执行它。
+
+启用协作式取消时，Worker 会声明 `timeout_cleanup`：PHP SDK 3.32.0 及更高版本、
+Python SDK 2.24.0 及更高版本，以及 Rust SDK 4.25.0 及更高版本。Go 和 TypeScript
+Worker 不声明它。接纳检查只确认队列上至少有一个存活的 Worker 支持它，
+因此在某个队列上启动带有 `timeout_cleanup_seconds` 的运行之前，请先升级该队列上的所有 Worker。
+
+目前还没有 SDK 客户端设置 `timeout_cleanup_seconds`。请在 `POST /api/workflows`
+的请求体中，或在 `start_child_workflow` 命令上发送它；参见
+[Server API 参考](../polyglot/server-api-reference.md)和
+[协作式取消](../polyglot/cancellation.md)。
 
 ## 工作流任务租约 {#workflow-task-lease}
 
-工作流任务是Worker的一轮处理：重放已提交的历史，并生成持久化命令。它不是整个工作流。等待持久定时器、排队活动或信号时，不会在整个等待期间一直持有同一个工作流任务；后续任务会恢复运行。
+一个工作流任务是 Worker 的一个回合：Worker 重放历史并返回命令。它不是整个工作流，
+等待定时器、活动或信号时不会持有任何工作流任务。Server 把每个工作流任务租给一个 Worker，
+租期为 `DW_WORKFLOW_TASK_TIMEOUT` 秒，默认为 60；参见
+[Server 配置参考](../polyglot/server-config-reference.md)。
 
-| 部署方式 | 默认秒数 | 设置 |
-| --- | --- | --- |
-| 嵌入式Laravel | `300` | `DW_V2_WORKFLOW_TASK_LEASE_SECONDS` |
-| Server | `60` | `DW_WORKFLOW_TASK_TIMEOUT` |
+### 工作流任务心跳 {#workflow-task-heartbeats}
 
-嵌入式设置映射到 `workflows.v2.workflow_task_lease_seconds`。Server在启动时将自己的设置映射到这个包配置键，因此在Server上应使用Server设置。这是运行时配置，不是 `StartOptions` 选项或每次启动时的活动超时。参阅[Server配置参考](../polyglot/server-config-reference.md#worker-protocol-and-query-transport)。
+Worker 通过 `POST /api/worker/workflow-tasks/{task_id}/heartbeat` 续租一个长时间的工作流任务。
+Server 在续租之前会检查该任务、该尝试和租约持有者，而且续租绝不会移动运行、执行或活动的截止时间。
+Worker 注册心跳让 Worker 的注册保持新鲜，但不会续租任务租约；活动心跳只报告活动进度。
+请保持工作流代码简短：把缓慢的 IO 和计算放进活动中。
 
-### 心跳与执行 {#workflow-task-heartbeats}
+### 租约过期 {#workflow-task-lease-expiry}
 
-服务模式Worker通过任务心跳续订正在执行的工作流任务所有权。Server验证任务、尝试编号及租约所有者。确认成功的续订采用当前有效的租约时长，并遵守适用的取消清理边界。它不会修改原始运行期限、执行期限或活动超时。Worker注册心跳保持注册信息的时效性。注册过期可能导致Server上的任务所有权在任务租约到期前就失效。这种心跳不会续订该任务租约。排队活动的心跳报告活动进度，同样不能替代工作流任务续租。
-
-同步执行的嵌入式工作流代码在阻塞时无法定期续租。请保持代码具有确定性且简短，将耗时I/O或CPU工作放到活动中。租约不是强制终止进程或CPU执行的时间限制。
-
-嵌入式本地活动会保留承载它的工作流任务。只要原始活动尝试和工作流任务所有权仍然有效，其 `$this->heartbeat()` 也可以续订该任务租约。
-
-### 租约到期 {#workflow-task-lease-expiry}
-
-到期且未完成的任务所有权会成为可恢复对象。Matching/watchdog或repair清除到期所有权并重新派发工作，使兼容Worker能够重放已提交的历史。恢复需要运行中的恢复进程、可用数据库及符合条件的Worker。到期不会终止旧进程，也不保证立即重新投递。在Server上，到期或已被替换的所有权无法提交新命令；续租被拒绝应视为失去执行权限。
-
-Repair不会重新打开已关闭的运行，不会授予额外的业务重试，也不会重置原始期限。相比之下，活动的 `startToCloseTimeout` 按已记录的重试策略限制一次活动尝试。运行超时和执行超时限制工作流的生命周期，工作流任务续租或重放不会延长它们。
+当租约在 Worker 完成任务之前过期时，Server 的修复流程会清除该领取并再次提供该任务，
+这样另一个 Worker 就可以重放历史并继续执行。一旦旧 Worker 的领取被清除，
+它的完成就会被拒绝。过期不会停止旧进程，不会重新打开已关闭的运行，
+不会增加业务重试，也不会重置截止时间。
 
 ## 活动超时 {#activity-timeouts}
 
-有关 Native Server 上的远程活动，请参阅[默认尝试期限和命名空间设置](../polyglot/activity-options.md#default-remote-activity-deadline)。
+每个 `schedule_activity` 命令可以携带四个超时，单位为整秒，且至少为 1。
+Server 把它们与活动一起记录，并自行强制执行：
 
-活动超时限制单个活动执行的时长，共有四种范围：
+| 超时 | 限制范围 | 到期时 |
+| --- | --- | --- |
+| Schedule-to-start | 从调度（或从某次重试变为可用）起，到某个 Worker 领取该尝试为止的时间。 | 尚有剩余尝试时重试。 |
+| Start-to-close | 一次尝试，从领取到产生结果。每次尝试都会获得新的截止时间。 | 尚有剩余尝试时重试。 |
+| Schedule-to-close | 整个活动，跨越所有尝试。只设置一次，从不重置。 | 始终为终态，即使仍有剩余尝试。 |
+| Heartbeat | 正在运行的尝试两次心跳之间的最长间隔。 | 尚有剩余尝试时重试。 |
 
-- **调度到开始**：限制调度到 Worker 首次领取之间的时间。在活动为 `Pending` 时执行。
-- **开始到关闭**：限制 Worker 领取到必须完成之间的时间。每次重试都会重置。
-- **调度到关闭**：限制从调度到完成、跨所有重试的总挂钟时间。这始终导致终态，因为总体截止时间已过，重试也无济于事。
-- **心跳**：限制相邻心跳的间隔。调用 `$this->heartbeat()` 的长时间活动必须在配置间隔内发送心跳，否则被视为无响应。
+在同一次调用中，心跳超时不能超过 start-to-close 超时，start-to-close 超时和
+schedule-to-start 超时都不能超过 schedule-to-close 超时；否则 Server 会拒绝该完成。
+在 Native Server 3.35.0 及更高版本上，一个既没有设置 start-to-close、schedule-to-close，
+也没有设置心跳超时的活动，会获得
+[一小时的默认截止时间](../polyglot/activity-options.md#default-remote-activity-deadline)。
 
-这些设置都可选且可组合。在调用活动时通过 `ActivityOptions` 配置：
+当某个截止时间已过时，Server 会关闭该尝试。它会按活动所记录的重试策略调度一次重试，
+或者记录一个终态 `ActivityTimedOut` 事件（其 `timeout_kind` 设为 `schedule_to_start`、
+`start_to_close`、`schedule_to_close` 或 `heartbeat`），记录一个类别为 `timeout` 的失败，
+并唤醒工作流。关闭一次尝试并不会停止活动的代码：Worker 会在下一次心跳时得知这一点，
+而从不发送心跳的代码会一直运行到它返回为止。
 
-```php
-use function Workflow\V2\activity;
-use Workflow\V2\Support\ActivityOptions;
+### Schedule-to-start 超时 {#schedule-to-start-timeout}
 
-$result = activity(
-    LongRunningActivity::class,
-    new ActivityOptions(
-        scheduleToStartTimeout: 30,     // must be claimed within 30s
-        startToCloseTimeout: 300,       // each attempt has 5 minutes
-        scheduleToCloseTimeout: 600,    // total 10 minutes across all retries
-        heartbeatTimeout: 15,           // heartbeat well before this 15-second window expires
-        maxAttempts: 3,
-    ),
-    $input,
-);
-```
+用它来发现没有任何 Worker 在为该活动的队列提供服务。一次重试会获得一个新的
+schedule-to-start 窗口，从该重试变为可用时开始计算。
 
-在服务模式下，PHP SDK 3.9.0 及更高版本的活动超时以及子工作流执行超时和单次运行超时，除秒数外，还接受 `'5 minutes'` 之类的字符串，或 `DateInterval`、`CarbonInterval`。这些超时必须至少为一秒。参见 [PHP SDK 时长](../polyglot/php.md#durations)。
+### Start-to-close 超时 {#start-to-close-timeout}
 
-在服务模式下，关闭活动尝试不会强制停止 SDK 应用代码。Python SDK 2.9.0 会在下一次心跳时报告拒绝；不发送心跳的代码可能一直运行到返回，而物理线程槽位会一直占用到退出。参见 [Python 心跳拒绝与回调退出](../polyglot/python.md#heartbeat-refusals-and-callback-exit)。
+把它设置得略高于一次尝试应花费的最长时间。这样，缓慢的尝试会失败并重试，
+而不是永远占着该活动。
 
-### 调度到开始超时 {#schedule-to-start-timeout}
+### Schedule-to-close 超时 {#schedule-to-close-timeout}
 
-截止时间在活动被调度时计算。若没有 Worker 在期限前领取，`TaskWatchdog` 执行超时。如果还可重试，则使用已快照的退避调度新活动任务，并相对于重试的可用时间重新计算调度到开始截止时间，每次重试都有新窗口。若未配置 `scheduleToStartTimeout`，重试时会清除此截止时间。所有尝试用尽后，记录终态 `ActivityTimedOut` 历史事件并唤醒工作流。
-
-### 开始到关闭超时 {#start-to-close-timeout}
-
-Worker 领取活动任务时计算截止时间，每次重试都有新的开始到关闭截止时间。活动未按时完成时，关闭当前尝试。若还可重试，执行回到 `Pending`，并重置已配置的调度到开始截止时间，避免重试任务立即再次超时。所有尝试用尽后记录终态超时。
-
-### 调度到关闭超时 {#schedule-to-close-timeout}
-
-截止时间只在调度时计算一次，永不重置。到期时即使还有剩余重试，也会立即将活动置为终态失败，因为总允许时间已过。这可以限制不稳定活动的整体成本，避免它在每次尝试的限制内无限重试。
+无论重试策略如何，都可以用它来限制一个不稳定活动的总成本。
 
 ### 心跳超时 {#heartbeat-timeout}
 
-对于排队活动，第一个截止时间从运行时领取时开始，早于任务交付和用户代码执行。每个被接受的心跳都将截止时间设为运行时记录的该次心跳时间加上配置的超时。它不会在前一个截止时间上累加时长，也不会在调用方收到响应时重新开始计时。请为交付、有界工作、执行暂停、请求延迟和传输重试预留余量。在窗口到期前留足时间发送心跳。已过期或被替换的尝试不能通过迟到的心跳恢复权限。若仍可重试，则调度新尝试，并重置已配置的调度到开始截止时间。否则记录终态超时。
+第一个心跳截止时间从 Server 租出该尝试时开始。每个被接受的心跳都会把下一个截止时间设为
+Server 记录该心跳的时间加上超时；它不会在前一个截止时间上累加。请在窗口内留有充分余量地发送心跳，
+以容纳投递、暂停和请求延迟。来自已过期或已被替换的尝试的心跳会被拒绝，
+也不会夺回租约。参见[心跳](./heartbeats.md)。
 
-推后截止时间不会增加历史。只有当进度发生变化时，心跳才会写入 `ActivityHeartbeatRecorded` 事件，并且每个记录间隔最多一次，因此可以按此超时的需要频繁发送心跳。参见[心跳](./heartbeats.md)。
+### 设置活动超时 {#set-activity-timeouts}
+
+每个示例都以全部四个超时和三次尝试调用 `reports.build`。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package reports
+
+import (
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Report struct {
+	ID string
+}
+
+var BuildReport = dw.Activity[Report, string]("reports.build")
+
+func buildReport(ctx workflow.Context, input Report) (string, error) {
+	return workflow.CallActivityWithOptions(ctx, BuildReport, input, workflow.ActivityOptions{
+		ScheduleToStartTimeout: 30 * time.Second,
+		StartToCloseTimeout:    5 * time.Minute,
+		ScheduleToCloseTimeout: 10 * time.Minute,
+		HeartbeatTimeout:       15 * time.Second,
+		RetryPolicy:            &workflow.ActivityRetryPolicy{MaxAttempts: 3},
+	})
+}
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Activity;
+<?php
 
-class LongRunningActivity extends Activity
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class BuildReportWorkflow
 {
-    public function handle($input)
+    #[Workflow('reports.build-report')]
+    public function run(WorkflowContext $context, string $reportId): string
     {
-        foreach ($items as $item) {
-            $this->heartbeat(['processed' => $count]);
-            // ... process item ...
-        }
+        return $context->activity('reports.build', [$reportId], [
+            'schedule_to_start_timeout' => 30,
+            'start_to_close_timeout' => '5 minutes',
+            'schedule_to_close_timeout' => '10 minutes',
+            'heartbeat_timeout' => 15,
+            'retry_policy' => ['max_attempts' => 3],
+        ]);
     }
 }
 ```
 
-### 执行方式 {#enforcement-1}
+</TabItem>
+<TabItem value="python" label="Python">
 
-`TaskWatchdog` 在每轮 Worker 循环执行活动超时。它扫描截止时间列已过期的执行，并委托 `ActivityTimeoutEnforcer` 处理。每次执行会记录：
+```python
+from durable_workflow import ActivityRetryPolicy, workflow
 
-- 终态 `ActivityTimedOut` 历史事件，`timeout_kind` 为 `schedule_to_start`、`start_to_close`、`schedule_to_close` 或 `heartbeat`
-- `failure_category = timeout` 且 `propagation_kind = timeout` 的 `WorkflowFailure` 行
-- 唤醒父工作流以观察失败的工作流恢复任务
 
-Waterline 活动详情显示包含所有已配置超时类型的重试策略。时间线在活动超时事件消息中显示超时类型。
+@workflow.defn(name="reports.build-report")
+class BuildReport:
+    def run(self, ctx, report_id):
+        return (yield ctx.schedule_activity(
+            "reports.build",
+            [report_id],
+            schedule_to_start_timeout=30,
+            start_to_close_timeout=300,
+            schedule_to_close_timeout=600,
+            heartbeat_timeout=15,
+            retry_policy=ActivityRetryPolicy(max_attempts=3),
+        ))
+```
 
-### 尚未覆盖的内容 {#what-is-not-yet-covered}
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-以下功能在计划中，但尚未实现：
+```rust
+use durable_workflow::{json, ActivityOptions, ActivityRetryPolicy, Worker};
+use std::time::Duration;
 
-- 工作流级重试策略
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("reports.build-report", |ctx, input| async move {
+        let report_id = input.get(0).cloned().unwrap_or_default();
+        let options = ActivityOptions::new()
+            .schedule_to_start_timeout(Duration::from_secs(30))
+            .start_to_close_timeout(Duration::from_secs(300))
+            .schedule_to_close_timeout(Duration::from_secs(600))
+            .heartbeat_timeout(Duration::from_secs(15))
+            .retry_policy(ActivityRetryPolicy::new(3));
+        ctx.activity_with_options("reports.build", options, json!([report_id])).await
+    });
+}
+```
 
-### 结构限制 {#structural-limits}
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-引擎对载荷大小、待处理扇出数量和元数据大小上限执行带类型的结构限制失败。完整限制契约、配置和失败分类见[结构限制](../constraints/structural-limits.md)。
+```ts title="build-report.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const build = defineActivity<[reportId: string], string>('reports.build', {
+  scheduleToStartTimeout: 30,
+  startToCloseTimeout: 300,
+  scheduleToCloseTimeout: 600,
+  heartbeatTimeout: 15,
+  retryPolicy: { maxAttempts: 3 },
+});
+
+export const buildReport = defineWorkflow('reports.build-report', async (ctx, reportId: string) => {
+  return await ctx.activity(build, reportId);
+});
+```
+
+</TabItem>
+</Tabs>
+
+[各 SDK 的活动选项](../polyglot/activity-options.md)对应列出了每个选项、其单位及其 Server 字段。
+载荷、历史和待处理工作的限制是另一份独立的契约；参见
+[结构限制](../constraints/structural-limits.md)。

@@ -2,286 +2,100 @@
 sidebar_position: 6
 title: Workflow API
 sidebar_label: Workflow API
-description: Довідник Workflow API.
+description: Довідник для всіх SDK щодо durable операцій, які може викликати код workflow, команд Server, які вони записують, і назв кожної з них у Go, PHP, Python, Rust і TypeScript.
 tags:
   - reference
   - workflows
   - api
 keywords:
-  - workflow API
+  - API workflow
+  - команди workflow
+  - довідник SDK durable workflow
 ---
 
 # Workflow API {#workflow-api}
 
-:::caution Вбудована бібліотека Laravel
+Ця сторінка зіставляє кожну durable операцію, яку може викликати код
+workflow, з командою Server, яку вона записує, і з її назвою в кожному SDK.
+Як поводиться кожна операція, читайте на сторінці відповідної функції:
 
-Ця сторінка описує вбудовану бібліотеку Laravel (`durable-workflow/workflow`), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+- [Workflow](./workflows.md) — форма workflow і модель replay.
+- [Activity](./activities.md) — побічні ефекти, повторні спроби та
+  маршрутизація.
+- [Локальні activity](../features/local-activities.md) — коротка робота
+  activity у worker workflow.
+- [Signal](../features/signals.md), [Update](../features/updates.md) і
+  [Query](../features/queries.md) — повідомлення, які надсилаються у workflow.
+- [Timer](../features/timers.md),
+  [Очікування умов](../features/condition-waits.md) і
+  [Continue-as-new](../features/continue-as-new.md) — потік керування для
+  довготривалих процесів.
 
-:::
+Повні сигнатури наведено в посібнику кожного SDK:
+[Go](../polyglot/go.md), [PHP](../polyglot/php.md),
+[Python](../polyglot/python.md), [Rust](../polyglot/rust.md) і
+[TypeScript](../polyglot/typescript.md).
 
-Ця сторінка містить повний довідник. Для простішого викладу дивіться сторінку окремої можливості.
+## Що приймає Server {#what-the-server-accepts}
 
-- [Workflow](./workflows.md) описує структуру класу workflow та модель детермінованої оркестрації.
-- [Activity](./activities.md) описує побічні ефекти, повторні спроби й маршрутизацію.
-- [Локальні activity](../features/local-activities.md) описують коротку роботу activity в тому самому процесі з історією activity та семантикою повторних спроб.
-- [Signal](../features/signals.md), [update](../features/updates.md) та [query](../features/queries.md) описують контракти взаємодії з workflow.
-- [Timer](../features/timers.md), [очікування умов](../features/condition-waits.md) та [продовження як новий запуск](../features/continue-as-new.md) описують керування тривалим виконанням.
-- [Потоки повідомлень](../features/message-streams.md) описують повторювані впорядковані повідомлення із семантикою курсора.
+Код workflow ніколи не звертається до Server напряму. Durable виклик змушує
+SDK додати команду до завершення workflow task, а Server перевіряє й записує
+весь список в одній транзакції. Поля кожної команди описано в розділі
+[Типи команд](../polyglot/worker-protocol.md#command-types).
 
-## Додаткові відомості для ШІ {#more-info-for-ai}
+| Команда | Записаний ефект |
+| --- | --- |
+| `schedule_activity` | Планує activity task з його чергою, політикою повторних спроб і тайм-аутами. |
+| `record_local_activity` | Записує результат activity, яку worker виконав під час workflow task. |
+| `start_timer` | Планує durable timer. |
+| `start_child_workflow` | Стартує запуск дочірнього workflow з власним ідентифікатором workflow. |
+| `open_signal_wait`, `open_condition_wait` | Записує, що запуск чекає на signal або умову, з необов'язковим тайм-аутом. |
+| `signal_external_workflow` | Надсилає signal іншому workflow. |
+| `record_side_effect` | Записує значення, один раз обчислене кодом workflow. |
+| `record_version_marker` | Записує рішення щодо версіонування або патча. |
+| `upsert_memo`, `upsert_search_attributes` | Оновлює memo запуску або його індексовані search attributes. |
+| `complete_update`, `fail_update` | Закриває прийнятий update з результатом або невдачею. |
+| `complete_workflow`, `fail_workflow`, `continue_as_new` | Закриває запуск. Завершення містить щонайбільше одну з цих команд. |
 
-Більшість читачів може пропустити блок нижче. Відкрийте його, якщо потрібні точні сигнатури, контракти повернення, відомості для автоматизації або повний API в одному місці.
+Server відхиляє все завершення й нічого з нього не записує, коли тип команди
+невідомий (`422`, `unsupported_workflow_command`), команда недійсна (`422` з
+полями, що не пройшли перевірку) або команди перевищили б
+[структурне обмеження](../constraints/structural-limits.md).
 
-<details id="workflow-api-details">
-<summary><b>Додаткові відомості для ШІ</b></summary>
-
-**Базовий об’єкт workflow**
-
-```php
-use Workflow\V2\Workflow;
-
-abstract class Workflow
-{
-    public ?string $connection = null;
-    public ?string $queue = null;
-
-    public function workflowId(): string;
-    public function runId(): string;
-    public function lastChild(): ?ChildWorkflowHandle;
-    public function children(): array;
-    public function historyLength(): int;
-    public function historySize(): int;
-    public function shouldContinueAsNew(): bool;
-    public function historyBudgetAtStep(): array;
-    public function shouldContinueAsNewAtStep(): bool;
-}
-```
-
-| Член | Коли використовувати | Контракт повернення |
-| --- | --- | --- |
-| `workflowId()` | Workflow потрібен стабільний публічний ідентифікатор екземпляра. | Рядок ідентифікатора екземпляра, незмінний між continue-as-new. |
-| `runId()` | Workflow потрібен ідентифікатор поточного запуску. | Рядок ідентифікатора запуску обраного виконання. |
-| `lastChild()` | Workflow має надіслати signal останньому створеному дочірньому workflow. | `ChildWorkflowHandle` або `null`. |
-| `children()` | Workflow потрібні дескриптори дочірніх workflow, видимих поточній послідовності відтворення. | Список `ChildWorkflowHandle`. |
-| `historyLength()` | Workflow потрібен кількісний показник бюджету історії. | Поточна кількість подій історії. |
-| `historySize()` | Workflow потрібен показник бюджету історії в байтах. | Приблизний розмір збереженої історії в байтах. |
-| `shouldContinueAsNew()` | Workflow має перейти до нового запуску до того, як історія стане дорогою. | `true`, якщо налаштовані бюджети історії рекомендують перехід. |
-| `historyBudgetAtStep()` | Workflow зчитує бюджет більше одного разу за запуск, наприклад у циклі (Workflow 2.26+). | Лічильники бюджету станом на поточний крок, однакові під час кожного відтворення. |
-| `shouldContinueAsNewAtStep()` | Цикл вирішує, чи переходити до нового запуску (Workflow 2.26+). | `true`, якщо історія до поточного кроку перевищує налаштований бюджет. |
-
-## Стійкі команди {#durable-commands}
-
-Статичний фасад делегує виклики допоміжним функціям у просторі імен `Workflow\V2`. Обидві форми еквівалентні:
-
-```php
-use Workflow\V2\Workflow;
-use function Workflow\V2\activity;
-
-$resultFromFacade = Workflow::activity(SendReceipt::class, $orderId);
-$resultFromHelper = activity(SendReceipt::class, $orderId);
-```
+## Durable операції за SDK {#durable-operations-by-sdk}
 
 <span id="durable-command-surface"></span>
 
-| Фасад | Допоміжна функція | Сигнатура | Стійкий ефект |
-| --- | --- | --- | --- |
-| `Workflow::activity()` | `activity()` | `activity(string $activity, mixed ...$arguments): mixed` | Планує activity та очікує її результат. |
-| `Workflow::executeActivity()` | `activity()` | `executeActivity(string $activity, mixed ...$arguments): mixed` | Псевдонім `activity()`. |
-| `Workflow::localActivity()` | `localActivity()` | `localActivity(string $activity, mixed ...$arguments): mixed` | Виконує коротку activity в поточному процесі worker workflow та записує історію activity з `execution_mode=local`. |
-| `Workflow::executeLocalActivity()` | `localActivity()` | `executeLocalActivity(string $activity, mixed ...$arguments): mixed` | Псевдонім `localActivity()`. |
-| `Workflow::child()` | `child()` | `child(string $workflow, ChildWorkflowOptions? $options = null, mixed ...$arguments): mixed` | Запускає дочірній workflow та очікує його результат. Передайте `ChildWorkflowOptions` першим аргументом для політики закриття батьківського workflow (типово `ParentClosePolicy::Abandon`) чи перевизначення маршрутизації дочірнього. |
-| `Workflow::executeChildWorkflow()` | `child()` | `executeChildWorkflow(string $workflow, ChildWorkflowOptions? $options = null, mixed ...$arguments): mixed` | Псевдонім `child()`. |
-| `Workflow::async()` | `async()` | `async(callable $callback): mixed` | Виконує callable як автоматично згенерований дочірній workflow. |
-| `Workflow::all()` | `all()` | `all(iterable $calls): mixed` | Очікує паралельні виклики та повертає результати в порядку ітерації. |
-| `Workflow::parallel()` | `all()` | `parallel(iterable $calls): mixed` | Псевдонім `all()`. |
-| `Workflow::select()` | `select()` | `select(iterable $calls): SelectionResult` | Починає незалежні стійкі виклики та повертає першого зафіксованого переможця і стабільні дескриптори всіх учасників. |
-| `Workflow::await()` | `await()` | `await(callable\|string $condition, int\|string\|CarbonInterval\|null $timeout = null, ?string $conditionKey = null): mixed` | Очікує іменований signal або умову, безпечну для відтворення. |
-| `Workflow::awaitWithTimeout()` | `await()` | `awaitWithTimeout(int\|string\|CarbonInterval $timeout, callable\|string $condition, ?string $conditionKey = null): mixed` | Очікує signal чи умову з явним тайм-аутом. |
-| `Workflow::awaitSignal()` | `await()` | `awaitSignal(string $name): mixed` | Очікує іменований signal. |
-| `Workflow::timer()` | `timer()` | `timer(int\|string\|CarbonInterval $duration): mixed` | Призупиняє виконання до просування стійкого часу. |
-| `Workflow::sideEffect()` | `sideEffect()` | `sideEffect(callable $callback): mixed` | Записує недетермінований результат в історію та відтворює його. |
-| `Workflow::uuid4()` | `uuid4()` | `uuid4(): mixed` | Генерує стабільний під час відтворення UUIDv4. |
-| `Workflow::uuid7()` | `uuid7()` | `uuid7(): mixed` | Генерує стабільний під час відтворення UUIDv7. |
-| `Workflow::continueAsNew()` | `continueAsNew()` | `continueAsNew(mixed ...$arguments): mixed` | Завершує поточний запуск та починає новий для того самого екземпляра. |
-| `Workflow::getVersion()` | `getVersion()` | `getVersion(string $changeId, int $minSupported = WorkflowStub::DEFAULT_VERSION, int $maxSupported = 1): mixed` | Узгоджує версію коду workflow, безпечну для відтворення. |
-| `Workflow::patched()` | `patched()` | `patched(string $changeId): mixed` | Повертає, чи запуск перетнув іменований маркер зміни. |
-| `Workflow::deprecatePatch()` | `deprecatePatch()` | `deprecatePatch(string $changeId): mixed` | Зберігає маркер зміни після видалення старого коду. |
-| `Workflow::upsertMemo()` | `upsertMemo()` | `upsertMemo(array $entries): void` | Оновлює неіндексовані метадані запуску. |
-| `Workflow::upsertSearchAttributes()` | `upsertSearchAttributes()` | `upsertSearchAttributes(array $attributes): void` | Оновлює індексовані метадані, видимі оператору. |
-| `Workflow::now()` | `now()` | `now(): CarbonInterface` | Читає детермінований час workflow. |
+| Операція | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| Виклик activity | `workflow.CallActivity`, `workflow.CallActivityWithOptions` | `$context->activity()` | `ctx.schedule_activity()` | `ctx.activity()`, `ctx.activity_with_options()`, `ctx.activity_typed()` | `ctx.activity()` |
+| Виконання локальної activity | `workflow.CallLocalActivity` | `$context->localActivity()` | `ctx.local_activity()` | `ctx.local_activity()` | `ctx.localActivity()` |
+| Старт дочірнього workflow | `workflow.CallChildWorkflow` | `$context->childWorkflow()` | `ctx.start_child_workflow()` | `ctx.start_child_workflow()` | `ctx.child()` |
+| Очікування часу | `workflow.Sleep` | `$context->sleep()` | `ctx.sleep()`, `ctx.start_timer()` | `ctx.sleep()`, `ctx.start_timer()` | `ctx.sleep()` |
+| Очікування умови | `workflow.AwaitCondition` | `$context->waitCondition()` | `ctx.wait_condition()` | `ctx.wait_condition()` | `ctx.condition()` |
+| Отримання signal | `workflow.AwaitSignal`, `worker.RegisterSignal` | метод `#[Signal]`, `$context->signals()` | метод `@workflow.signal` | `ctx.wait_signal()`, `ctx.signals()` | `ctx.waitForSignal()`, `ctx.setSignalHandler()` |
+| Відповідь на query | `worker.RegisterQuery` | метод `#[Query]` | метод `@workflow.query` | `Worker::register_query` | `ctx.setQueryHandler()` |
+| Обробка update | `worker.RegisterUpdate`, `worker.RegisterUpdateValidator` | методи `#[Update]` і `#[UpdateValidator]` | методи `@workflow.update` і `@workflow.update_validator` | `Worker::register_update`, `Worker::register_update_validator` | `ctx.setUpdateHandler()` |
+| Signal іншому workflow | `workflow.SignalExternalWorkflow` | `$context->signalExternalWorkflow()` | `ctx.signal_external_workflow()` | `ctx.signal_external_workflow()` | Не надається |
+| Паралельне виконання гілок | `workflow.Parallel`, `workflow.All` | `$context->all()`, `$context->parallel()` | `ctx.parallel()` | `ctx.parallel()`, `ctx.join()` | `ctx.all()`, `ctx.allSettled()` |
+| Перший завершений результат | `workflow.Select` | `$context->select()` | `ctx.select()` | `ctx.select()`, `ctx.select_keyed()` | `ctx.race()`, `ctx.any()` |
+| Запис side effect | `workflow.SideEffect` | `$context->sideEffect()` | `ctx.side_effect()` | `ctx.side_effect()` | `ctx.sideEffect()` |
+| Безпечні для replay випадкові значення | `workflow.RandomInt64`, `workflow.RandomUUID` | `$context->sideEffect()` | `ctx.random()`, `ctx.uuid4()`, `ctx.uuid7()` | `ctx.uuid_v4()` | `ctx.sideEffect()` |
+| Безпечний для replay час | `ctx.Now()` | `$context->replayNow()` | `ctx.replay_now()` | `ctx.replay_now()` | Не надається; передавайте час у вхідних даних |
+| Версіонування зміни коду | `workflow.Patched`, `workflow.DeprecatePatch` | `$context->getVersion()`, `$context->patched()`, `$context->deprecatePatch()` | `ctx.get_version()`, `ctx.patched()`, `ctx.deprecate_patch()` | `ctx.get_version()`, `ctx.patched()`, `ctx.deprecate_patch()` | `ctx.getVersion()`, `ctx.patched()` |
+| Оновлення memo | Не надається | `$context->upsertMemo()` | `ctx.upsert_memo()` | `ctx.upsert_memo()` | `ctx.upsertMemo()` |
+| Оновлення search attributes | Не надається | `$context->upsertSearchAttributes()` | `ctx.upsert_search_attributes()` | `ctx.upsert_search_attributes()` | `ctx.upsertSearchAttributes()` |
+| Continue-as-new | `workflow.ContinueAsNew` | `$context->continueAsNew()` | `ctx.continue_as_new()` | `ctx.continue_as_new()` | `ctx.continueAsNew()` |
+| Читання ідентифікаторів workflow і запуску | Не надається | `$context->workflowId`, `$context->runId` | `ctx.workflow_id`, `ctx.run_id` | `ctx.workflow_identity()` | Не надається |
+| Журналювання без дублікатів під час replay | `ctx.Logger()` | `$context->logger()` | `ctx.logger` | `ctx.logger()` | Не надається |
+| Компенсація за допомогою saga | `workflow.NewSaga` | `$context->saga()` | `ctx.saga()` | `ctx.saga()` | Не надається |
 
-`activity()` та `executeActivity()` планують стійкі завдання activity в черзі.
-`localActivity()` та `executeLocalActivity()` працюють у поточному процесі worker workflow й записують звичайну історію activity з локальним маркером. Використовуйте `sideEffect()` для знімків, безпечних для відтворення, яким не потрібна семантика повторних спроб, тайм-ауту, heartbeat чи скасування activity. Використовуйте `Workflow::workerSession()` або `Workflow\V2\workerSession()`, коли кільком звичайним крокам activity потрібен підтримуваний контракт прив’язки до сесії worker. Повний контракт виконання наведено в [моделі виконання activity](/docs/features/activity-execution-model), [локальних activity](/docs/features/local-activities) та [сесіях worker](/docs/features/worker-sessions).
+Повернення з функції workflow записує `complete_workflow`, а неперехоплена
+невдача записує `fail_workflow`. Області скасування, потоки workflow і
+сервісні операції описано на окремих сторінках:
+[Скасування](../polyglot/cancellation.md),
+[Потоки workflow](../polyglot/workflow-streams.md) і
+[Сервісні операції](../polyglot/service-operations.md).
 
-**Допоміжні функції timer**
-
-Допоміжні функції timer — скорочення для `timer()` та `Workflow::timer()`:
-
-```php
-use Workflow\V2\Workflow;
-
-Workflow::seconds(30);
-Workflow::minutes(5);
-Workflow::hours(2);
-Workflow::days(1);
-Workflow::weeks(1);
-Workflow::months(1);
-Workflow::years(1);
-```
-
-| Допоміжна функція | Еквівалент |
-| --- | --- |
-| `seconds(int $seconds)` | `timer($seconds)` |
-| `minutes(int $minutes)` | `timer($minutes * 60)` |
-| `hours(int $hours)` | `timer($hours * 3600)` |
-| `days(int $days)` | `timer($days * 86400)` |
-| `weeks(int $weeks)` | `timer($weeks * 604800)` |
-| `months(int $months)` | `timer("{$months} months")` |
-| `years(int $years)` | `timer("{$years} years")` |
-
-Використовуйте явні виклики `timer()`, коли тривалість походить із налаштувань чи вхідних даних workflow. Використовуйте допоміжні функції timer, коли вихідний код має виражати фіксоване очікування бізнес-процесу.
-
-**Потоки повідомлень**
-
-Відкривайте стійкі потоки повідомлень з екземпляра workflow:
-
-```php
-use Workflow\V2\MessageStream;
-use Workflow\V2\Workflow;
-
-final class AssistantWorkflow extends Workflow
-{
-    public function handle(string $targetWorkflowId): array
-    {
-        $message = $this->inbox('ai.user')->receiveOne();
-
-        if ($message === null) {
-            return ['status' => 'waiting'];
-        }
-
-        $reply = $this->outbox('ai.assistant')->sendReference(
-            targetInstanceId: $targetWorkflowId,
-            payloadReference: 'app://payloads/reply-123',
-            correlationId: $this->workflowId(),
-            idempotencyKey: 'reply-123',
-            metadata: ['kind' => 'assistant_reply'],
-        );
-
-        return [
-            'status' => 'sent',
-            'stream' => $reply->stream_key,
-            'sequence' => $reply->sequence,
-        ];
-    }
-}
-```
-
-| Метод | Сигнатура | Контракт |
-| --- | --- | --- |
-| `$this->messages()` | `messages(?string $streamKey = null, ?MessageService $messages = null): MessageStream` | Відкриває потік для читання чи надсилання. |
-| `$this->inbox()` | `inbox(?string $streamKey = null, ?MessageService $messages = null): MessageStream` | Псевдонім для коду вхідних повідомлень. |
-| `$this->outbox()` | `outbox(?string $streamKey = null, ?MessageService $messages = null): MessageStream` | Псевдонім для коду вихідних повідомлень. |
-| `MessageStream::key()` | `key(): string` | Повертає ключ потоку. |
-| `MessageStream::cursor()` | `cursor(): int` | Повертає стійку позицію курсора цього запуску. |
-| `MessageStream::hasPending()` | `hasPending(): bool` | Повертає, чи потік містить неспожиті повідомлення. |
-| `MessageStream::pendingCount()` | `pendingCount(): int` | Повертає кількість неспожитих повідомлень потоку. |
-| `MessageStream::peek()` | `peek(int $limit = 100): Collection` | Читає очікувані повідомлення без споживання. |
-| `MessageStream::receive()` | `receive(int $limit = 1, ?int $consumedBySequence = null): Collection` | Читає та споживає повідомлення, записуючи просування курсора. |
-| `MessageStream::receiveOne()` | `receiveOne(?int $consumedBySequence = null): ?WorkflowMessage` | Читає та споживає одне повідомлення. |
-| `MessageStream::sendReference()` | `sendReference(string $targetInstanceId, ?string $payloadReference = null, MessageChannel\|string $channel = MessageChannel::WorkflowMessage, ?string $correlationId = null, ?string $idempotencyKey = null, array $metadata = [], ?DateTimeInterface $expiresAt = null): WorkflowMessage` | Надсилає впорядковане повідомлення з посиланням на дані іншому екземпляру workflow. |
-
-Використовуйте потоки повідомлень для повторюваних упорядкованих повідомлень із семантикою курсора. Використовуйте [signal](../features/signals.md) для одноразових зовнішніх подій та [update](../features/updates.md) для змін за моделлю запит/повернення.
-
-**Атрибути та публічні контракти**
-
-```php
-use Workflow\QueryMethod;
-use Workflow\UpdateMethod;
-use Workflow\V2\Attributes\Signal;
-use Workflow\V2\Attributes\Type;
-use Workflow\V2\Workflow;
-
-#[Type('order-approval')]
-#[Signal('approved-by', [
-    ['name' => 'approvedBy', 'type' => 'string', 'allows_null' => false],
-])]
-final class OrderApprovalWorkflow extends Workflow
-{
-    private string $stage = 'waiting';
-
-    public function handle(): void
-    {
-        $this->stage = Workflow::awaitSignal('approved-by');
-    }
-
-    #[QueryMethod('current-stage')]
-    public function currentStage(): string
-    {
-        return $this->stage;
-    }
-
-    #[UpdateMethod('mark-ready')]
-    public function markReady(): string
-    {
-        return $this->stage = 'ready';
-    }
-}
-```
-
-| Атрибут | Ціль | Стабільний контракт |
-| --- | --- | --- |
-| `#[Type('type-key')]` | Клас workflow чи activity | Оголошує стійкий ключ типу, незалежний від мови. |
-| `#[Signal('signal-name', [...])]` | Клас workflow, можна повторювати | Оголошує прийняті назви signal та необов’язкові впорядковані контракти параметрів. |
-| `#[QueryMethod('query-name')]` | Метод workflow | Оголошує назву query, безпечну для відтворення. Без явної назви використовується назва PHP-методу. |
-| `#[UpdateMethod('update-name')]` | Метод workflow | Оголошує назву update, безпечну для відтворення. Без явної назви використовується назва PHP-методу. |
-
-Signal, query та update — публічні контракти workflow. Віддавайте перевагу явним назвам, щоб перейменування PHP-методів не порушувало API.
-
-**Можливі помилки**
-
-Помилки API написання workflow є стійкими помилками workflow, якщо команду не відхилено до виконання:
-
-| API | Типова помилка | Значення для оператора |
-| --- | --- | --- |
-| `activity()` | Activity викидає виняток, перевищує тайм-аут чи вичерпує політику повторних спроб. | Запуск записує історію помилки activity та дотримується обробки помилок workflow. |
-| `child()` | Дочірній workflow завершується з помилкою, скасовується, примусово завершується чи перевищує тайм-аут. | Батьківський workflow бачить помилку дочірнього на команді очікування. |
-| `await()` | Тайм-аут спливає до виконання умови чи отримання signal. | Очікування повертається чи завершується з помилкою відповідно до обраної форми await. |
-| `timer()` | Некоректна тривалість після нормалізації. | Код має передавати додатну тривалість або явне очікування нульової тривалості. |
-| `continueAsNew()` | Новий запуск неможливо створити. | Поточний запуск залишається джерелом відомостей про невдалий перехід. |
-| `upsertSearchAttributes()` | Ключ, кількість чи загальний розмір атрибутів перевищують межі. | Запуск завершується з помилкою до збереження некоректних індексованих метаданих. |
-| `MessageStream::receive()` | Немає додатної послідовності історії workflow. | Отримання має відбуватися під час виконання workflow, а не безпосередньо з коду сервісу. |
-| `MessageStream::sendReference()` | Посилання на дані, маршрут чи контракт сховища некоректні на стороні отримувача. | Упорядкування повідомлень залишається відокремленим від цілісності сховища даних. |
-
-Обмеження даних та історії наведено в [структурних обмеженнях](../constraints/structural-limits.md). Відповіді відхилення команд поза кодом PHP workflow наведено в [довіднику Server API](../polyglot/server-api-reference.md).
-
-**Правила детермінованості**
-
-Код workflow має бути безпечним для відтворення. Розміщуйте незворотну чи недетерміновану роботу за стійкими командами:
-
-```php
-use Workflow\V2\Workflow;
-
-final class DeterministicWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        $workflowTime = Workflow::now();
-        $stableId = Workflow::uuid7();
-        $remoteQuote = Workflow::activity(FetchQuote::class);
-
-        return [
-            'time' => $workflowTime->toIso8601String(),
-            'id' => $stableId,
-            'quote' => $remoteQuote,
-        ];
-    }
-}
-```
-
-- Використовуйте `Workflow::now()` замість реального часу в гілках workflow.
-- Використовуйте `Workflow::uuid4()` або `Workflow::uuid7()` замість прямої випадковості.
-- Розміщуйте мережеві виклики, записи до файлової системи, надсилання листів та зовнішні побічні ефекти в activity.
-- Використовуйте `Workflow::sideEffect()` лише тоді, коли значення потрібно зафіксувати в історії, а сам побічний ефект не є бізнес-дією.
-- Використовуйте `Workflow::getVersion()`, `Workflow::patched()` та `Workflow::deprecatePatch()` для розвитку коду workflow без порушення відтворення.
-
-</details>
+[Індекс можливостей](/docs/capabilities/) перелічує підтримку кожної функції
+в кожному SDK, зокрема тих, які ця таблиця позначає як ненадані.

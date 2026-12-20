@@ -425,10 +425,11 @@ Python SDK 2.17.2 виправляє коректні результати Avro-
 результат, зокрема `None`. Збережіть `update_id`, щоб
 [прочитати результат пізніше](https://python.durable-workflow.com/reference/client/#read-an-update-outcome).
 
-`start_workflow` приймає `workflow_type`, `task_queue`, необов'язкові
-`workflow_id`, `input`, `duplicate_policy`, `memo`, `search_attributes`,
-`business_key`, `execution_timeout_seconds`, `run_timeout_seconds`.
-Усі дані викликача отримують Avro обгортку до перетину HTTP межі.
+`start_workflow` приймає `workflow_type`, `task_queue` і обов'язковий
+`workflow_id`, а також необов'язкові `input`, `duplicate_policy`, `memo`,
+`search_attributes`, `execution_timeout_seconds`, `run_timeout_seconds`,
+`priority`, `fairness_key`, `fairness_weight` і `build_id`. Параметра
+`business_key` він не має. Усі дані викликача отримують Avro обгортку до перетину HTTP межі.
 
 Використовуйте `client.get_workflow_handle(workflow_id, run_id=None, workflow_type="")`,
 якщо скрипт уже знає ID workflow та потребує методів handle.

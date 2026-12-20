@@ -24,7 +24,7 @@
     "message": "Workflows definieren"
   },
   "sidebar.tutorialSidebar.category.Defining Workflows.link.generated-index.description": {
-    "message": "Definieren Sie Workflow- und Aktivitätsklassen, Payloads, Kennungen und Statusbehandlung für die Laufzeitumgebung innerhalb Ihrer Laravel-Anwendung."
+    "message": "Definieren Sie Workflows und Aktivitäten mit den SDKs für Go, PHP, Python, Rust und TypeScript, starten Sie sie auf dem Durable Workflow Server, übergeben Sie Daten und lesen Sie ihre IDs und ihren Status."
   },
   "sidebar.tutorialSidebar.category.Features": {
     "message": "Funktionen"
@@ -36,7 +36,7 @@
     "message": "Einschränkungen"
   },
   "sidebar.tutorialSidebar.category.Constraints.link.generated-index.description": {
-    "message": "Verstehen Sie die Grenzen deterministischer Workflows und die strukturellen Limits der Laufzeitumgebung innerhalb Ihrer Laravel-Anwendung."
+    "message": "Determinismus- und Idempotenz-Einschränkungen für Workflows und Aktivitäten, die Ausführungsgarantien des Servers und die strukturellen Grenzen, die er für jeden Lauf durchsetzt."
   },
   "sidebar.tutorialSidebar.category.Configuration": {
     "message": "Konfiguration"

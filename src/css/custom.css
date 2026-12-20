@@ -347,19 +347,11 @@ a[class^='skipToContent']:focus {
   }
 
   [class~='docs-doc-id-defining-workflows/workflow-api'] #durable-command-surface + table th:nth-child(1) {
-    width: 27%;
+    width: 15%;
   }
 
-  [class~='docs-doc-id-defining-workflows/workflow-api'] #durable-command-surface + table th:nth-child(2) {
-    width: 16%;
-  }
-
-  [class~='docs-doc-id-defining-workflows/workflow-api'] #durable-command-surface + table th:nth-child(3) {
-    width: 29%;
-  }
-
-  [class~='docs-doc-id-defining-workflows/workflow-api'] #durable-command-surface + table th:nth-child(4) {
-    width: 28%;
+  [class~='docs-doc-id-defining-workflows/workflow-api'] #durable-command-surface + table th:not(:first-child) {
+    width: 17%;
   }
 }
 

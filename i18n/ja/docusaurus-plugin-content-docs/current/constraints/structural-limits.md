@@ -1,261 +1,143 @@
 ---
 sidebar_position: 5
+description: Durable Workflow Server が実行ごとに保留中の作業、ペイロード、メモ、検索属性、履歴トランザクション、リクエストサイズに適用する制限と、その設定、各拒否の報告方法を説明します。
 ---
 
 # 構造上の制限 {#structural-limits}
 
-:::caution Laravel 組み込みライブラリ
-
-このページの概念はすべての SDK に当てはまります。例では Laravel 組み込みライブラリ（`durable-workflow/workflow`）を使っています。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
-
-:::
-
-構造上の制限は、1つのワークフロー実行のリソース消費を制限します。操作が設定上限を超える場合、エンジンは機械可読な失敗分類 `structural_limit` と具体的な制限種別を持つ型付き失敗を記録し、実行を失敗させます。無制限の fan-out、巨大なペイロード、メタデータの肥大化から保護します。
-
-## 制限の種類 {#limit-kinds}
-
-| 制限種別 | 既定値 | 制限するもの |
-|---|---|---|
-| `pending_activity_count` | 2,000 | 同時に未終了のアクティビティ実行数 |
-| `pending_child_count` | 1,000 | 同時に未終了の子ワークフロー数 |
-| `pending_timer_count` | 2,000 | 同時に保留中のタイマー数 |
-| `pending_signal_count` | 5,000 | 同時に未処理のシグナル数 |
-| `pending_update_count` | 500 | 同時に未解決の更新数 |
-| `command_batch_size` | 1,000 | 1回の並列 fan-out（`all()`）の項目数 |
-| `payload_size_bytes` | 2 MiB | 単一の引数ペイロードのシリアライズ後のサイズ |
-| `memo_size_bytes` | 64 KiB | 索引のないメモのシリアライズ後のサイズ |
-| `search_attribute_size_bytes` | 40 KiB | 索引付き検索属性のシリアライズ後のサイズ |
-| `history_transaction_size` | 5,000 | 1回のワークフロータスク実行で生成する履歴イベント数 |
-
-スケジュール、記録、コマンド受理の時点で適用します。`0` はその種類の検査を無効にします。
-
-## ソフトリミットの警告 {#soft-limit-warnings}
-
-ハードリミットで実行を終了したりコマンドを拒否したりする前に、上限への接近を警告できます。保留中のアクティビティ、子、タイマー、シグナル、更新、コマンドバッチ数、履歴トランザクションイベント数が、設定した割合を超えると構造化警告を記録します。
-
-既定の警告しきい値は **80%** です。たとえば `pending_activity_count` が既定の2,000なら1,600で警告します。実行は通常どおり続き、運用者は失敗前に Worker の増強、continue-as-new、上限変更などを行えます。
-
-`workflows.v2.structural_limits.warning_threshold_percent` で設定します。
-
-```env
-DW_V2_LIMIT_WARNING_THRESHOLD_PERCENT=80
-```
-
-`0` でソフトリミット警告をすべて無効にします。
-
-警告ログは構造化コンテキストを含みます。
-
-```
-[Durable Workflow] Run 42 approaching structural limit [pending_activity_count]: 1620 / 2000 (81% utilization, warning at 80%).
-```
-
-`workflow_run_id`、`workflow_type`、`limit_kind`、`current`、`limit`、`utilization_percent` を含み、ログ集約やアラートと統合できます。
-
-## 設定 {#configuration}
-
-`workflows.v2.structural_limits` または環境変数で各上限を変更できます。
-
-```php
-// config/workflows.php
-'v2' => [
-    'structural_limits' => [
-        'pending_activity_count' => (int) env('DW_V2_LIMIT_PENDING_ACTIVITIES', 2000),
-        'pending_child_count' => (int) env('DW_V2_LIMIT_PENDING_CHILDREN', 1000),
-        'pending_timer_count' => (int) env('DW_V2_LIMIT_PENDING_TIMERS', 2000),
-        'pending_signal_count' => (int) env('DW_V2_LIMIT_PENDING_SIGNALS', 5000),
-        'pending_update_count' => (int) env('DW_V2_LIMIT_PENDING_UPDATES', 500),
-        'command_batch_size' => (int) env('DW_V2_LIMIT_COMMAND_BATCH_SIZE', 1000),
-        'payload_size_bytes' => (int) env('DW_V2_LIMIT_PAYLOAD_SIZE_BYTES', 2097152),
-        'memo_size_bytes' => (int) env('DW_V2_LIMIT_MEMO_SIZE_BYTES', 65536),
-        'search_attribute_size_bytes' => (int) env('DW_V2_LIMIT_SEARCH_ATTRIBUTE_SIZE_BYTES', 40960),
-        'history_transaction_size' => (int) env('DW_V2_LIMIT_HISTORY_TRANSACTION_SIZE', 5000),
-        'warning_threshold_percent' => (int) env('DW_V2_LIMIT_WARNING_THRESHOLD_PERCENT', 80),
-    ],
-],
-```
-
-## 適用する箇所 {#enforcement-points}
-
-### 保留数の制限（実行器側） {#pending-count-limits-executor-side}
-
-アクティビティ、子、タイマーのスケジュール前に、その種類の未終了項目数を数えます。既に上限以上なら `StructuralLimitExceededException` で直ちに失敗します。
-
-何千もの未完了操作を蓄積する無制限の並列 fan-out などを防ぎます。
-
-```php
-// This will fail if $items exceeds the pending_activity_count limit
-$calls = [];
-foreach ($items as $item) {
-    $calls[] = fn () => activity(ProcessItemActivity::class, $item);
-}
-return all($calls); // Also checked against command_batch_size
-```
-
-大きなバッチは、上限内のチャンクに分けて処理します。
-
-```php
-foreach (array_chunk($items, 500) as $chunk) {
-    $calls = [];
-    foreach ($chunk as $item) {
-        $calls[] = fn () => activity(ProcessItemActivity::class, $item);
-    }
-    all($calls);
-}
-```
-
-### 保留数の制限（受理側） {#pending-count-limits-intake-side}
-
-コントロールプレーン、Webhook、`WorkflowStub` でシグナルや更新が到着すると、受理前に対象実行の未処理シグナル（`received`）や未解決更新（`accepted`）を数えます。
-
-上限以上なら理由 `structural_limit_exceeded` でコマンドを**拒否**します。応答は原因を識別できる `structural_limit_kind`、`structural_limit_value`、`structural_limit_configured` を含みます。
-
-実行器側と異なり、受理側は個別コマンドだけを拒否し、ワークフローを終了しません。実行はアクティブなまま、保留項目の処理後に再試行できます。
-
-`request_id` を指定した Server の更新では、そのキーに対する拒否を保持します。容量や設定が変わっても、同じキーは元の拒否を返します。拒否を確認し容量を回復した後、新たに受理を求める場合は新しいキーを使ってください。応答が不確かな場合は別です。新たな受理が安全か判断する前に、元の記録を取得してください。
-
-```php
-// If 5,000 signals are already pending, this will be rejected:
-$result = $workflow->attemptSignal('process-item', $data);
-if ($result->rejected()) {
-    // $result->rejectionReason() === 'structural_limit_exceeded'
-    // back off and retry later
-}
-```
-
-### コマンドバッチサイズ {#command-batch-size}
-
-`all()` はグループ内の葉操作の総数を `command_batch_size` と比較します。個々のスケジュール前に検査するため、バッチを部分的に開始せず明確に失敗します。
-
-### ペイロードサイズ {#payload-size}
-
-アクティビティや子をスケジュールするとき、引数をシリアライズして `payload_size_bytes` と比較します。超過なら操作のデータベース行を作る前に失敗します。
-
-対象:
-
-- **アクティビティ引数**: `scheduleActivity` が `ActivityCall` 引数をシリアライズする時点。
-- **子ワークフロー引数**: `scheduleChildWorkflow` が開始引数をシリアライズする時点。子のインスタンス・実行行の作成前です。
-
-```php
-// A 3 MiB payload will fail with the default 2 MiB limit
-activity(ProcessDocumentActivity::class, $threeMegabyteBlob);
-```
-
-上限を守るには、名前空間の[外部ペイロードストレージ](../features/external-payload-storage.md)を有効にしてしきい値以上をオブジェクトストアへ透過的に移すか、自分でバイト列を保存してアプリレベルの参照を渡します。
-
-```php
-$ref = Storage::put('docs/incoming.pdf', $blob);
-activity(ProcessDocumentActivity::class, $ref);
-```
-
-外部保存はハッシュ付き `durable-workflow.v2.external-payload-reference.v1` を履歴に記録して完全性を保ちます。上限が検査するのは元のバイト列ではなく参照エンベロープです。
-
-### メモサイズ {#memo-size}
-
-メモには固定の上限があります。各値はエンコード後最大10,240バイト（`memo_value_bytes`）、最大100キー（`memo_keys`）、合計65,536バイト（`memo_total_bytes`）です。`memo_size_bytes` は結合後のメモマップのエンコードサイズを検査し、合計を厳しくできますが、引き上げることはできません。それより大きい設定は65,536として扱われます。`0` にするとこの検査は無効になりますが、固定の上限は残ります。
-
-開始、`upsertMemo()`、サービスワーカーからのメモ upsert はいずれも、書き込みの結果として実行に残るメモを、何かを書き込む前に検査します。上限を超えると `limitName` 付きの `StructuralLimitExceededException` が発生します。ワークフローコードからの upsert は実行を失敗させ、その `WorkflowFailed` イベントに `structural_limit_name` が記録されます。
-
-これらの規則は Workflow 2.25.0 から適用されます。以前のリリースでは `memo_size_bytes` の既定値が 256 KiB で、固定の合計上限のため到達できず、固定の上限には `InvalidArgumentException` が発生していました。
-
-### 履歴トランザクションサイズ {#history-transaction-size}
-
-各ワークフロータスク（リプレイと前進の1ターン）は、スケジュール、タイマー作成、副作用記録、属性の upsert などの新イベントを生成します。`history_transaction_size` は1タスクの新規イベント総数を制限します。
-
-制御を返さず1タスクで際限なくイベントを生成する暴走ループを検出します。
-
-```php
-// If a workflow schedules thousands of operations in one task,
-// the history transaction limit prevents the task from growing
-// without bound. Process large batches in bounded chunks instead.
-foreach (array_chunk($items, 500) as $chunk) {
-    $calls = [];
-    foreach ($chunk as $item) {
-        $calls[] = fn () => activity(ProcessItemActivity::class, $item);
-    }
-    all($calls);  // Each chunk is a separate task execution
-}
-```
-
-実行器の主ループの各反復の先頭で検査します。既存履歴を読むリプレイのイベントは数えず、現在のタスクで新たに書くものだけを数えます。
-
-### 検索属性サイズ {#search-attribute-size}
-
-検索属性には固定の上限があります。文字列は最大2,048文字（`search_attribute_string_characters`）、keyword と keyword リストの要素は最大255文字（`search_attribute_keyword_characters`）、最大100属性（`search_attribute_count`）、合計65,536バイト（`search_attribute_total_bytes`）です。`search_attribute_size_bytes` は結合後の属性マップの JSON サイズを検査し、合計を厳しくできますが、引き上げることはできません。`0` にするとこの検査は無効になりますが、固定の上限は残ります。
-
-開始、`upsertSearchAttributes()`、サービスワーカーからの upsert は、何かを書き込む前に同じ上限を適用し、メモの上限と同じように失敗します。
-
-## 失敗の分類 {#failure-taxonomy}
-
-上限超過時は次を記録します。
-
-- `failure_category = structural_limit` の `WorkflowFailure` 行。
-- 次を持つ `WorkflowFailed` 履歴:
-  - `failure_category = structural_limit`
-  - `structural_limit_kind`: 超えた種類（`pending_activity_count`、`command_batch_size` など）。
-  - `structural_limit_value`: 超過を起こした現在の件数やサイズ。
-  - `structural_limit_configured`: 設定した上限。
-
-機械可読なため、運用者、Waterline、外部ツールは自由記述の文章を解析せず原因を識別できます。
-
-## ヘルスチェック {#health-check}
-
-v2 のヘルススナップショットの `structural_limits` に現在の設定が含まれ、有効な上限を確認できます。
-
-```json
-{
-  "structural_limits": {
-    "pending_activity_count": 2000,
-    "pending_child_count": 1000,
-    "pending_timer_count": 2000,
-    "pending_signal_count": 5000,
-    "pending_update_count": 500,
-    "command_batch_size": 1000,
-    "payload_size_bytes": 2097152,
-    "memo_size_bytes": 65536,
-    "search_attribute_size_bytes": 40960,
-    "history_transaction_size": 5000,
-    "warning_threshold_percent": 80
-  }
-}
-```
-
-## バックエンドに依存する制限 {#backend-dependent-limits}
-
-バックエンド機能スナップショットは、現在のインフラに合わせた全契約を公開します。多くは独立した設定値ですが、一部のバックエンドには追加制約があります。
-
-- **SQS キュー**: [標準 SQS の遅延](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-message-timers.html)は900秒が上限です。長いタイマー、アクティビティのリトライ、タスク遅延は転送層で分割します。互換性のため `max_single_timer_delay_seconds: 900` を維持します。
-- **SQLite**: 書き込みを直列化するため `concurrent_write_safety: limited` です。高い保留数上限は同時 Worker 負荷でロック競合を起こす場合があります。
-
-早い SQS 配信は、永続タスクをリースせず、試行回数を消費せず、履歴やユーザーコードを実行せずに、上限付きメッセージを再予約します。元の `available_at` は維持します。期限になれば通常の実行と重複排除に従います。全体のワークフローとアクティビティの期限は待機中も進むため、その上限時間内のバックオフを選びます。遅延上限のないドライバーは要求した正確な遅延を維持します。
-
-完全な契約は機能応答の `structural_limits` にあります。
-
-```json
-{
-  "structural_limits": {
-    "configured": { "pending_activity_count": 2000, "..." : "..." },
-    "backend_adjustments": { "max_single_timer_delay_seconds": 900 },
-    "effective": { "pending_activity_count": 2000, "max_single_timer_delay_seconds": 900, "..." : "..." },
-    "issues": [
-      {
-        "component": "structural_limits",
-        "severity": "info",
-        "code": "queue_max_delay_constraint",
-        "message": "The [sqs] queue driver limits delayed dispatch to 900 seconds; longer task delays are chunked by the transport layer."
-      }
-    ]
-  }
-}
-```
-
-## Waterline {#waterline}
-
-例外テーブルに失敗分類 `structural_limit` を表示します。タイムラインの詳細は制限種別、現在値、設定上限を含みます。
-
-## Service Mode の上限 {#server-request-boundary-limits}
-
-native ワーカーコマンドの名前と ID については、[フィールドの上限](../polyglot/server-config-reference.md#native-worker-command-name-limits)を参照してください。
-
-### ワークフロータスク完了サイズ {#workflow-task-completion-size}
-
-Service Mode の完了上限と SDK による拒否処理は、[Server リファレンス](../polyglot/server-config-reference.md#workflow-task-completion-size)で説明しています。
+構造上の制限は、一つのワークフロー実行が一度に保持または書き込める量に上限を設けます。これにより、
+際限のないファンアウト、大きすぎるペイロード、メタデータの肥大化から Server を守ります。Server は
+各制限を作業が入ってくる地点で、何かを記録する前に確認し、拒否する場合は機械可読な制限の種類、
+現在の値、設定された上限を報告します。
+
+## 制限と設定 {#limits-and-settings}
+
+| 制限の種類 | 既定値 | 設定 | 上限を設ける対象 |
+| --- | --- | --- | --- |
+| `pending_activity_count` | 2,000 | `DW_V2_LIMIT_PENDING_ACTIVITIES` | 一つの実行で保留中または実行中のアクティビティ |
+| `pending_child_count` | 1,000 | `DW_V2_LIMIT_PENDING_CHILDREN` | 一つの実行で開いている子ワークフロー |
+| `pending_timer_count` | 2,000 | `DW_V2_LIMIT_PENDING_TIMERS` | 一つの実行で保留中のタイマー |
+| `pending_signal_count` | 5,000 | `DW_V2_LIMIT_PENDING_SIGNALS` | 受信したものの、実行がまだ適用していないシグナル |
+| `pending_update_count` | 500 | `DW_V2_LIMIT_PENDING_UPDATES` | 受け付けたものの、実行がまだ閉じていない更新 |
+| `payload_size` | 2 MiB | `DW_V2_LIMIT_PAYLOAD_SIZE_BYTES` | シリアライズされた一つのペイロード |
+| `memo_size` | 256 KiB | `DW_V2_LIMIT_MEMO_SIZE_BYTES` | 実行のエンコードされたメモのマップ |
+| `history_transaction_size` | 5,000 イベント | `DW_V2_LIMIT_HISTORY_TRANSACTION_SIZE` | 一つのワークフロータスクの完了が書き込む履歴イベント |
+| `history_transaction_bytes` | 128 MiB | `DW_V2_LIMIT_HISTORY_TRANSACTION_BYTES` | 一つのワークフロータスクの完了が書き込む履歴のバイト数。既定値は完了サイズの上限の 4 倍です |
+| `history_transaction_rows` | 20,000 | `DW_V2_LIMIT_HISTORY_TRANSACTION_ROWS` | 一つのワークフロータスクの完了が書き込む行数 |
+| 並列グループのサイズ | 1,000 | 固定 | 一つの並列グループのメンバー |
+
+値を `0` 以下にすると、その制限は無効になります。`DW_V2_LIMIT_COMMAND_BATCH_SIZE` が `1000`
+以外に設定されていると、Server は起動を拒否します。Server にはソフトリミットの警告はなく、
+`DW_V2_LIMIT_WARNING_THRESHOLD_PERCENT` は無視されます。メモと検索属性には、以下で説明する
+固定の上限もあります。
+
+実行ごとの履歴には上限がありません。Server は、10,000 イベント
+（`DW_V2_CONTINUE_AS_NEW_EVENT_THRESHOLD`）または 5 MiB の履歴
+（`DW_V2_CONTINUE_AS_NEW_SIZE_BYTES_THRESHOLD`）で
+[continue-as-new](../features/continue-as-new.md) を推奨します。
+
+## 適用 {#enforcement}
+
+### 保留中のアクティビティ、子、タイマー {#pending-activities-children-and-timers}
+
+実行がすでに上限に達しているときに、ワークフロータスクの完了がアクティビティ、子ワークフロー、
+タイマーをスケジュールしようとすると、Server はその完了全体を `422`、
+`reason: "structural_limit_exceeded"`、`limit_kind`、`current_value`、`configured_limit` で
+拒否します。その完了の内容は何も記録されません。タスクをリプレイしても同じコマンドが生成される
+ため、拒否は繰り返されます。たとえば項目をバッチで処理し、各バッチを待ってから次のバッチを
+スケジュールする、あるいは作業を子ワークフローに移すなどして、ファンアウトを有界に保って
+ください。
+
+### 保留中のシグナルと更新 {#pending-signals-and-updates}
+
+受信済みのシグナルをすでに `pending_signal_count` 件保持している実行に送られたシグナルは、
+`409` と `reason: "structural_limit_exceeded"` で拒否されます。受け付けた更新を
+`pending_update_count` 件保持している実行に送られた更新は、`structural_limit_exceeded`、
+`structural_limit_kind`、`structural_limit_value`、`structural_limit_configured` で
+却下されます。実行は開いたままで、ワークフローが追いついたら呼び出し元はリトライできます。
+
+`request_id` を付けて送られ、拒否されたシグナルや更新は、その拒否を保持します。キーを再利用すると、
+容量が空いた後でも元の拒否が返ります。新しい試行には新しいキーを使ってください。
+[コマンドキー](../polyglot/server-api-reference.md#command-keys)を参照してください。
+
+### ペイロードのサイズ {#payload-size}
+
+`payload_size` は、シリアライズされた一つのペイロードに上限を設けます。既定値は 2 MiB です。
+
+- 引数が上限を超えるシグナルは `409` と `structural_limit_exceeded` で拒否され、更新は
+  `structural_limit_exceeded` で却下されます。
+- 上限を超えるアクティビティの結果は、`failure_category = structural_limit` でアクティビティを
+  リトライなしに失敗させます。
+- すべてのリクエストボディには `DW_MAX_PAYLOAD_BYTES` の上限もあるため、それより大きな開始や
+  コマンドの引数は[リクエストの境界](#server-request-boundary-limits)で拒否されます。
+
+上限内に収めるには、[データの受け渡し](../defining-workflows/passing-data.md#keep-payloads-small)で
+説明しているように大きなデータを別の場所に保存して参照を渡すか、名前空間で
+[外部ペイロードストレージ](../features/external-payload-storage.md)を有効にします。そうすると
+SDK は名前空間のしきい値を超えるペイロードをアップロードし、検証可能な参照エンベロープを履歴に
+記録するため、上限はバイト列ではなく参照に対して測られます。
+
+### メモのサイズ {#memo-size}
+
+実行のメモには固定の上限があります。キーは最大 100 個、各値はエンコード後に最大 10,240 バイト、
+合計で 65,536 バイトです。`memo_size` はキーを含むエンコードされたマップを測り、合計を厳しく
+することしかできません。既定値の 256 KiB では、固定の合計が先に適用されます。
+
+開始、またはワークフローコードからの `upsert_memo` コマンドは、何かを書き込む前に、その書き込みの
+結果として実行に残るメモに対して確認されます。`memo_size` を超えるメモは `422`、
+`reason: "structural_limit_exceeded"`、`limit_kind: "memo_size"` で拒否され、固定の上限に
+反するメモは `422` と `workflow_memo_validation_failed` で拒否されます。
+[メモ](../features/memo.md)を参照してください。
+
+### 履歴トランザクションのサイズ {#history-transaction-size}
+
+一つのワークフロータスクの完了は、そのすべてのコマンドの履歴イベント、バイト、行を一つの
+トランザクションで書き込みます。いずれかの履歴トランザクションの上限を超える完了は、`409`、
+`reason: "history_transaction_limit_exceeded"`、`limit_kind`、`current_value`、
+`configured_limit` で拒否され、その内容は何も記録されません。リプレイ中に読み取られたイベントは
+数えられず、新しいイベントだけが数えられます。
+
+これにより、一つのタスクで何千もの操作をスケジュールするワークフローを検出します。大きなバッチは
+有界なチャンクに分けて処理し、各チャンクが別々のワークフロータスクで記録されるようにしてください。
+
+### 検索属性のサイズ {#search-attribute-size}
+
+検索属性には固定の上限があります。一つの実行で属性は最大 100 個、文字列の値は最大 2,048 文字、
+keyword と keyword-list の値は最大 255 文字、合計で 65,536 バイトです。開始時には、各キーは
+`DW_MAX_SEARCH_ATTRIBUTE_KEY_LENGTH` バイト（128）、各文字列の値は
+`DW_MAX_SEARCH_ATTRIBUTE_VALUE_BYTES`（2,048）に制限されます。一つの名前空間に登録できる
+カスタム属性は最大 `DW_MAX_SEARCH_ATTRIBUTES` 個（100）です。Server は
+`DW_V2_LIMIT_SEARCH_ATTRIBUTE_SIZE_BYTES` を無視します。
+
+開始または `upsert_search_attributes` コマンドは、何かを書き込む前に確認され、不正な値は `422` と
+不正なフィールドで拒否されます。[検索属性](../features/search-attributes.md)を参照してください。
+
+## 制限によって実行が失敗する仕組み {#failure-taxonomy}
+
+Server はリクエストや完了を拒否しますが、それ自体で実行を失敗させることはありません。拒否が
+リプレイのたびに繰り返される場合、PHP、Python、Rust の SDK は、メッセージが
+`Structural limit exceeded:` で始まる `fail_workflow` コマンドで実行を一度だけ失敗させます。
+Server はその失敗を `failure_category = structural_limit` で記録します。ペイロードの上限を
+超えるアクティビティの結果は、同じカテゴリのアクティビティの失敗として記録され、ワークフローは
+それを他のアクティビティの失敗と同じように受け取ります。
+
+## Server のリクエスト境界の制限 {#server-request-boundary-limits}
+
+Server は、上記のどの確認よりも前に、各 HTTP リクエストにも上限を設けます。
+`DW_MAX_PAYLOAD_BYTES`（2 MiB）を超えるボディは `413` と `reason: "payload_too_large"` で
+拒否され、[128 文字のワークフロー ID](../defining-workflows/workflow-id.md#user-defined-instance-ids)
+などのフィールドの範囲に反するものは `422` で拒否されます。現在の値は、
+`GET /api/cluster/info` の `limits` に公開されています。
+[Server リクエストリファレンス](../polyglot/server-config-reference.md#server-request-boundary-limits)と
+[Worker コマンドのフィールドの範囲](../polyglot/server-config-reference.md#native-worker-command-name-limits)を
+参照してください。
+
+### ワークフロータスクの完了サイズ {#workflow-task-completion-size}
+
+ワークフロータスクの完了は `DW_MAX_PAYLOAD_BYTES` の 16 倍、既定では 32 MiB まで許され、
+Server は正確な値を `limits.max_workflow_task_completion_bytes` として広告します。それより大きな
+完了は、何かが記録される前に `413` と `limit_kind: "workflow_task_completion_bytes"` で拒否
+されます。各コマンドの引数は、引き続きペイロードごとの上限を満たす必要があります。各 SDK での
+扱いについては
+[ワークフロータスクの完了サイズ](../polyglot/server-config-reference.md#workflow-task-completion-size)を
+参照してください。

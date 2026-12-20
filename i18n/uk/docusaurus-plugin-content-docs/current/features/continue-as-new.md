@@ -1,5 +1,7 @@
 ---
 sidebar_position: 14
+title: Continue As New
+description: Закрийте тривалий запуск workflow і почніть новий запуск того самого workflow з новими аргументами; що Durable Workflow Server переносить далі та як стежити за бюджетом історії в Go, PHP, Python, Rust і TypeScript SDK.
 tags:
   - continue-as-new
   - history
@@ -7,199 +9,250 @@ tags:
   - workflows
 keywords:
   - continue as new
-  - зростання історії workflow
-  - передача виконання новому запуску
-  - перенесення потоку повідомлень
+  - тривалий workflow
+  - розмір історії workflow
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Continue As New {#continue-as-new}
 
-:::caution Вбудована бібліотека Laravel
+Кожна activity, timer, signal і update додає події до історії запуску, а
+worker виконує replay усієї історії на кожному workflow task. Тому workflow,
+який працює в циклі тижнями або обробляє необмежений потік повідомлень, має
+час від часу завершувати свій запуск і продовжувати роботу в новому запуску зі
+свіжою історією. Continue-as-new робить це одним атомарним кроком:
+ідентифікатор workflow залишається тим самим, поточний запуск закривається, а
+новий запуск починається з аргументами, які ви передаєте.
 
-Ця сторінка описує вбудовану бібліотеку Laravel (`durable-workflow/workflow`), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+## Що записує Server {#what-the-server-records}
 
-:::
+Worker повертає команду `continue_as_new` як останню команду workflow task.
+Server відхиляє її з `409 continue_as_new_run_not_current`, якщо запуск уже не
+є поточним запуском workflow. Інакше в одній транзакції він:
 
-Шаблон **Continue As New** дає активному workflow змогу перезапустити себе з новими аргументами.
-Він корисний, коли потрібно:
+- закриває поточний запуск зі статусом `completed` і причиною закриття
+  `continued` та записує `WorkflowContinuedAsNew` з ідентифікатором нового
+  запуску;
+- починає наступний запуск з наступним номером запуску й записує
+  `WorkflowStarted` з `continued_from_run_id`. Команда може назвати інший тип
+  workflow або task queue; без них новий запуск зберігає обидва. Без
+  аргументів новий запуск повторно використовує аргументи попереднього;
+- переносить memo та search attributes, зокрема upsert-и, зроблені під час
+  запуску, бізнес-ключ, мітки видимості, дедлайн виконання, а для запуску,
+  який почав schedule, — запис про спрацювання schedule. Дедлайн запуску
+  відлічується знову від `run_timeout_seconds`;
+- переносить до нового запуску signal-и, які надійшли, але ще не були
+  застосовані, і update, які були прийняті, але не застосовані, у порядку їх
+  отримання. Курсори [потоків повідомлень](./message-streams.md) теж
+  переходять, тож новий запуск знає, які повідомлення вже спожито;
+- передає відкриті дочірні workflow новому запуску, який наглядає за ними; див.
+  [Continue-as-new і відкриті дочірні workflow](./child-workflows.md#continue-as-new-and-open-children);
+- скасовує відкриті activity та очікувані timer-и запуску, що закривається, і
+  закриває update, які він застосував, але так і не завершив.
 
-* Запобігти необмеженому зростанню історії workflow.
-* Моделювати цикли або рекурсивні workflow.
-* Розділити тривалі workflow на менші керовані виконання зі збереженням безперервності.
+Кожен запуск зберігає власну історію. `GET /api/workflows/{workflowId}` стежить
+за поточним запуском, а списки запусків показують увесь ланцюжок.
 
-## Використання `continueAsNew` {#using-continueasnew}
+## Продовження як новий запуск {#using-continue-as-new}
 
-Щоб почати workflow як новий запуск, викличте допоміжну функцію `continueAsNew(...)` усередині методу `handle()` workflow. `continueAsNew()` є повноцінним переходом між запусками.
+Кожен приклад синхронізує стрічку по одній сторінці. Після 100 сторінок він
+продовжується як новий запуск з поточним курсором, тож історія жодного запуску
+не перевищує кількох сотень подій.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package feeds
+
+import (
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Feed struct {
+	Cursor string
+}
+
+var FetchPage = dw.Activity[Feed, Feed]("feeds.fetch-page")
+
+func syncFeed(ctx workflow.Context, feed Feed) (string, error) {
+	for range 100 {
+		next, err := workflow.CallActivity(ctx, FetchPage, feed)
+		if err != nil {
+			return "", err
+		}
+		if next.Cursor == "" {
+			return "done", nil
+		}
+		feed = next
+	}
+	return "", workflow.ContinueAsNew(ctx, feed)
+}
+```
+
+Повертайте помилку з `workflow.ContinueAsNew`. Go SDK продовжує той самий тип
+workflow у тій самій черзі й не може вибрати цільову збірку.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\activity;
-use function Workflow\V2\continueAsNew;
-use Workflow\V2\Workflow;
+<?php
 
-class CounterWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class SyncFeedWorkflow
 {
-    public function handle(int $count = 0, int $max = 3)
+    #[Workflow('feeds.sync')]
+    public function run(WorkflowContext $context, string $cursor = ''): string
     {
-        $result = activity(CountActivity::class, $count);
+        for ($page = 0; $page < 100; $page++) {
+            $cursor = $context->activity('feeds.fetch-page', [$cursor]);
 
-        if ($count >= $max) {
-            return [
-                'count' => $result,
-                'workflow_id' => $this->workflowId(),
-                'run_id' => $this->runId(),
-            ];
+            if ($cursor === '') {
+                return 'done';
+            }
         }
 
-        return continueAsNew($count + 1, $max);
+        $context->continueAsNew([$cursor]);
     }
 }
 ```
 
-У цьому прикладі:
+`continueAsNew()` ніколи не повертає керування. Його іменовані аргументи
+`workflowType`, `taskQueue` і `targetBuild` перевизначають тип, чергу та
+збірку наступного запуску.
 
-* Workflow виконує activity на кожній ітерації.
-* Якщо максимального лічильника ще не досягнуто, він продовжується новим запуском зі збільшеними аргументами.
-* Остаточний результат повертається лише після завершення циклу.
+</TabItem>
+<TabItem value="python" label="Python">
 
-Під час continue-as-new:
+```python
+from durable_workflow import workflow
 
-- ID екземпляра залишається сталим у всьому ланцюжку, а `WorkflowStub::runId()` переходить до найновішого запуску.
-- Продовжений запуск закривається як `completed` / `continued`, а наступний одразу починається з новим ID запуску.
-- Signal, query, update та команди оператора для екземпляра знаходять найновіший стійкий запуск. Команди для конкретного запуску залишаються прив'язаними до нього.
 
-Core 2.7.0 і сумісні Server зберігають прийняті сигнали для екземпляра, обробник
-яких оголошений контрактом команд запуску і які попередній запуск ще не
-застосував. Вони переходять разом із прийнятими
-незастосованими update у початковому порядку команд. Ідентифікатори сигналів
-і команд, байти аргументів та час прийняття не змінюються. Уже застосований
-сигнал не доставляється наступному запуску повторно. Передавайте потрібний
-бізнес-стан через аргументи `continueAsNew()`: довільний локальний стан
-автоматично не копіюється.
+@workflow.defn(name="feeds.sync")
+class SyncFeed:
+    def run(self, ctx, cursor=""):
+        for _ in range(100):
+            cursor = yield ctx.schedule_activity("feeds.fetch-page", [cursor])
+            if cursor == "":
+                return "done"
+        return ctx.continue_as_new(cursor)
+```
 
-Сигнал для конкретного запуску не переспрямовується. Якщо його неможливо
-застосувати до закриття цього запуску, він отримує явний стан відмови,
-описаний у розділі [прийняття та закриття сигналів](./signals.md#acceptance-and-closure).
-Відсутні оголошення старого запуску не дають права на передачу; такі сигнали
-явно закриваються в попередньому запуску.
+Поверніть команду або передайте її через yield. Іменовані аргументи
+`workflow_type`, `task_queue` і `target_build` перевизначають тип, чергу та
+збірку наступного запуску.
 
-Тривалі цикли можуть звільнятися від накопиченої історії без створення нового публічного ID workflow за кожного переходу запуску.
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-Починаючи з Workflow 2.28, активності й таймери, на які запуск, що закривається, ніколи не чекав, скасовуються під час continue-as-new; дочірні workflow натомість передаються продовженому запуску. Див. [Учасники, що програли, під час закриття запуску](./concurrency.md#selection-losers-at-close).
+```rust
+use durable_workflow::{json, Value, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("feeds.sync", |ctx, input| async move {
+        let mut cursor = input.get(0).and_then(Value::as_str).unwrap_or("").to_owned();
+        for _ in 0..100 {
+            let next = ctx.activity("feeds.fetch-page", json!([cursor])).await?;
+            cursor = next.as_str().unwrap_or("").to_owned();
+            if cursor.is_empty() {
+                return Ok(json!("done"));
+            }
+        }
+        ctx.continue_as_new(json!([cursor]))
+    });
+}
+```
+
+Повертайте результат `ctx.continue_as_new()`. Використовуйте
+`continue_as_new_with_options()`, щоб змінити тип або чергу, і
+`continue_as_new_with_target()`, щоб вибрати збірку.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="sync-feed.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const fetchPage = defineActivity<[cursor: string], string>('feeds.fetch-page');
+
+export const syncFeed = defineWorkflow('feeds.sync', async (ctx, start: string = '') => {
+  let cursor = start;
+  for (let page = 0; page < 100; page++) {
+    cursor = await ctx.activity(fetchPage, cursor);
+    if (cursor === '') {
+      return 'done';
+    }
+  }
+  return ctx.continueAsNew([cursor]);
+});
+```
+
+Другий аргумент приймає `workflowType` і `taskQueue`. TypeScript SDK не може
+вибрати цільову збірку.
+
+</TabItem>
+</Tabs>
+
+Передавайте наступному запуску все потрібне як аргументи: продовжений запуск
+починається з порожньою історією та без локального стану. Тримайте аргументи
+невеликими; великий стан має зберігатися у вашому власному сховищі, а в
+аргументах — лише його ключ.
 
 ## Продовження на просунутій збірці {#continue-on-a-promoted-build}
 
-Викликайте `continueAsNewWithTarget('promoted', ...)` у точці, де наступний запуск може початися на просунутій збірці. Він починає нову історію. Передайте потрібний стан в аргументах і переконайтеся, що їх приймає сигнатура workflow на цій збірці та декодує її кодек даних. Викликайте `continueAsNew()`, щоб зберегти маркер сумісності поточного запуску.
+Типово продовжений запуск зберігає прив'язку до збірки попереднього запуску.
+На межі continue-as-new workflow може попросити перейти на збірку, просунуту
+для його простору імен, черги й типу, щоб довготривалий ланцюжок отримав новий
+код без replay старої історії на ньому. Worker і Server мають узгодити
+можливість `continue_as_new_target_build` у протоколі worker 1.21.
 
-```php
-use function Workflow\V2\continueAsNewWithTarget;
+| SDK | Перехід на просунуту збірку |
+| --- | --- |
+| Go | Недоступно. |
+| PHP | `$context->continueAsNew([$cursor], targetBuild: ContinueAsNewTargetBuild::Promoted)` |
+| Python | `return ctx.continue_as_new(cursor, target_build="promoted")` |
+| Rust | `ctx.continue_as_new_with_target(ContinueAsNewOptions::new(), ContinueAsNewTarget::Promoted, json!([cursor]))` |
+| TypeScript | Недоступно. |
 
-return continueAsNewWithTarget('promoted', $nextState);
-```
-
-Оновіть пакет і виконайте міграції. Установіть `DW_V2_CONTINUE_AS_NEW_TARGET_BUILD=true` та задайте вибраний маркер у `DW_V2_PROMOTED_COMPATIBILITY` для всіх вбудованих worker, зокрема тих, що ще обробляють запуски старої збірки. Налаштуйте простори імен, які обслуговує кожен worker, та оголосіть тип workflow у `workflows.v2.types.workflows`. Worker черги Laravel на просунутій збірці повинен мати свіжий heartbeat для відповідного простору імен, черги й типу workflow.
-
-За відсутності придатного worker поточний запуск лишається відкритим, а наступний не створюється. Worker записує `promoted_build_unavailable` і повторює спробу за політикою вихідного завдання workflow. Waterline показує поточну відмову та час запланованої спроби, якщо вона є. Після переходу в історії обох запусків і в ланцюжку запусків у Waterline видно записані маркери обох збірок.
+Просунута збірка має приймати аргументи, які ви передаєте. Якщо тип не
+обслуговує жодна просунута збірка, Server відхиляє команду, поточний запуск
+залишається відкритим, а worker повідомляє `promoted_build_unavailable` через
+шлях повторних спроб workflow task. Див.
+[Перенесення ланцюжка під час наступного продовження](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-continuation).
 
 ## Бюджет історії {#history-budget}
 
-Код workflow може перевіряти поточну довжину історії та прапорець рекомендації continue-as-new через явний контекст runtime. Це дає тривалим циклам змогу свідомо передавати виконання до досягнення граничного бюджету історії.
+Server не обмежує історію запуску, але велика історія сповільнює завантаження
+та replay кожного workflow task. Деталі запуску повідомляють
+`history_event_count`, `history_size_bytes`, `history_fan_out` і
+`history_budget_pressure`. Тиск стає `approaching` на 8 000 подій, 4 MiB
+історії або fan-out 160, а continue-as-new рекомендовано на 10 000 подій,
+5 MiB або fan-out 200 — залежно від того, що настане раніше. Waterline
+позначає запуски під тиском.
 
-У Workflow 2.26 і новіших використовуйте `shouldContinueAsNewAtStep()` і `historyBudgetAtStep()`. Вони враховують лише історію, записану до поточного кроку workflow, тож той самий рядок повертає ту саму відповідь під час кожного відтворення. Цикл, який перевіряє бюджет на кожній ітерації, продовжується як новий запуск один раз — на першій ітерації, що перетинає поріг.
+Переносний спосіб залишатися в межах бюджету — той, що в прикладах: рахуйте
+ітерації в коді workflow і продовжуйте після фіксованої кількості, вибраної
+так, щоб один запуск залишався значно нижче порогів.
 
-Старіші методи читають усю поточну історію. У циклі попередня ітерація під час відтворення може побачити пізнішу загальну кількість і піти іншою гілкою, ніж уперше. Ці методи не змінено, тож запуски, які вже ухвалили рішення з їхньою допомогою, і далі відтворюються.
+Rust SDK також надає показники Server для поточного workflow task:
+`ctx.history_budget()` повертає кількість подій, розмір, тиск і прапорець
+`continue_as_new_recommended`. Показники описують усю історію на момент task,
+тож під час replay ранній крок бачить пізніший підсумок. Читайте їх лише в
+точці, де рішення не може змінитися під час replay, наприклад один раз на
+початку запуску. Go, PHP, Python і TypeScript SDK не надають бюджет коду
+workflow.
 
-```php
-use function Workflow\V2\activity;
-use function Workflow\V2\continueAsNew;
-use Workflow\V2\Workflow;
+## Потоки повідомлень і відкриті дочірні workflow {#message-streams-and-children}
 
-class PollingWorkflow extends Workflow
-{
-    public function handle(int $iteration = 0)
-    {
-        $result = activity(PollActivity::class);
-
-        if ($this->shouldContinueAsNew()) {
-            return continueAsNew($iteration + 1);
-        }
-
-        return ['result' => $result, 'iteration' => $iteration];
-    }
-}
-```
-
-### Доступні методи {#available-methods}
-
-| Метод | Тип результату | Опис |
-| --- | --- | --- |
-| `$this->historyLength()` | `int` | Кількість подій історії поточного запуску |
-| `$this->historySize()` | `int` | Загальний розмір подій історії в байтах |
-| `$this->shouldContinueAsNew()` | `bool` | `true`, коли запуск перевищує налаштований бюджет кількості подій або розміру в байтах |
-| `$this->historyBudgetAtStep()` | `array` | Бюджет станом на поточний крок: `history_event_count`, `history_size_bytes`, `history_fan_out`, `continue_as_new_recommended`, `pressure`, `pressure_dimensions` і `observation` (`step_prefix.v1`). Workflow 2.26 і новіші. |
-| `$this->shouldContinueAsNewAtStep()` | `bool` | `continue_as_new_recommended` з `historyBudgetAtStep()`. Використовуйте в циклах. Workflow 2.26 і новіші. |
-
-### Налаштування {#configuration}
-
-Пороги рекомендації continue-as-new можна налаштувати:
-
-```php
-// config/workflows.php
-'v2' => [
-    'history_budget' => [
-        'continue_as_new_event_threshold' => 10000,
-        'continue_as_new_size_bytes_threshold' => 5242880, // 5 MB
-    ],
-],
-```
-
-`shouldContinueAsNew()` і `shouldContinueAsNewAtStep()` повертають `true` після перетину будь-якого порога. Стислі представлення запусків також відстежують `history_event_count`, `history_size_bytes` та `continue_as_new_recommended`, щоб Waterline міг позначати тривалі запуски в загальних представленнях.
-
-## Перенесення метаданих {#metadata-carry-forward}
-
-Під час continue-as-new новий запуск автоматично успадковує метадані попереднього:
-
-| Метадані | Правила перенесення |
-| --- | --- |
-| Атрибути пошуку | Переноситься повна об’єднана мапа, включно з оновленнями під час запуску |
-| Memo | Переноситься повна об’єднана мапа, включно з оновленнями під час запуску |
-| Позначки видимості | Переносяться без змін, задаються один раз на початку |
-| Бізнес-ключ | Переноситься без змін |
-| Маркер сумісності | Типово успадковується. [Продовження на просунутій збірці](#continue-on-a-promoted-build) визначає маркер наступного запуску під час прийняття переходу. |
-| Позиція курсора повідомлень | Переноситься, щоб новий запуск знав, які вхідні повідомлення вже спожито через [Потоки повідомлень](./message-streams.md) |
-
-Новий запуск починається з успадкованих метаданих і може продовжувати оновлення атрибутів пошуку й memo. Тому тривалий workflow опитування може накопичувати метадані між поколіннями, не втрачаючи стан під час звільнення від історії.
-
-```php
-use function Workflow\V2\{activity, continueAsNew, upsertMemo, upsertSearchAttributes};
-use Workflow\V2\Workflow;
-
-class PollingWorkflow extends Workflow
-{
-    public function handle(int $iteration = 0)
-    {
-        $result = activity(PollActivity::class);
-
-        upsertSearchAttributes(['iteration' => (string) $iteration, 'status' => 'polling']);
-        upsertMemo(['last_result' => $result, 'iteration' => $iteration]);
-
-        if ($this->shouldContinueAsNew()) {
-            // The new run inherits all search attributes and memo
-            return continueAsNew($iteration + 1);
-        }
-
-        return ['result' => $result, 'iteration' => $iteration];
-    }
-}
-```
-
-Батьківський workflow, який продовжується як новий запуск, поки запущені ним дочірні workflow ще відкриті, передає їх продовженому запуску. Див. [Continue-as-new і відкриті дочірні workflow](./child-workflows.md#continue-as-new-and-open-children).
-
-Для тривалих циклів введення користувачем або роботи асистента обирайте
-повноцінний фасад `$this->inbox()` / `$this->outbox()`
-[Потоків повідомлень](./message-streams.md). Повідомлення потоку, які ще чекають
-на обробку, і позиція курсора переходять до продовженого запуску, а спожиті
-повідомлення залишаються в початковому запуску як свідчення історії. Workflow
-2.20.1 і раніші версії залишали повідомлення потоку, які ще чекали на обробку, в
-закритому запуску
-([workflow#1018](https://github.com/durable-workflow/workflow/issues/1018),
-виправлено в 2.20.2); див. [Потоки повідомлень](./message-streams.md#continue-as-new).
+Для довготривалих циклів асистента або введення від людини
+[потік повідомлень](./message-streams.md) зберігає неспожиті повідомлення під
+час continue-as-new: вони переходять до нового запуску разом із курсором, а
+спожиті повідомлення залишаються в закритому запуску як історія. Відкриті
+дочірні workflow продовжують працювати під новим запуском, а останній запуск
+ланцюжка застосовує їхню parent-close policy.

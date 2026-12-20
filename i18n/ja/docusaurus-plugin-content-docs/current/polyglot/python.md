@@ -41,10 +41,12 @@ Python SDK 2.5.0 はスティッキー実行向けに任意の上限付き履歴
 ## 要件 {#requirements}
 
 - Python 3.10 以降
+- Docker（このクイックスタートで使うローカル Server 用）、または既存の
+  [セルフホスト Server](/docs/polyglot/server)
 
 ## インストール {#installation}
 
-<PythonPackageReleaseLink authority="qualified">安定版 Python SDK リリース</PythonPackageReleaseLink>をインストールします。正確な要件は Server クイックスタートと同じ組から生成され、ロックまたは制約ファイルに保持すると再現可能になります。
+インストールするのは<PythonPackageReleaseLink authority="qualified">安定版 Python SDK リリース</PythonPackageReleaseLink>です。正確な要件は Server クイックスタートと同じ組から生成され、ロックまたは制約ファイルに保持すると再現可能になります。
 
 <!-- docs-example id="python.sdk.install" -->
 ```bash
@@ -355,7 +357,7 @@ Python SDK 2.17.2 は、バイトを含む正当な Avro Query 結果を修正�
 
 `update_workflow` の既定は `wait_for="accepted"` です。レシートは `update_status="accepted"` と `result=None` を含む場合があります。`wait_for="completed"` では、`wait_timeout_seconds` が待機時間を制限します。期限が切れると、レシートは受け付け済みのまま `wait_timed_out=True` を設定します。`None` を含む完了した結果は、`update_status="completed"` でのみ識別できます。`update_id` を保持し、[後から結果を読み取ってください](https://python.durable-workflow.com/reference/client/#read-an-update-outcome)。
 
-`start_workflow` は `workflow_type`、`task_queue`、任意の `workflow_id`、`input`、`duplicate_policy`、`memo`、`search_attributes`、`business_key`、`execution_timeout_seconds`、`run_timeout_seconds` を受け入れます。呼び出し元のすべてのペイロードは HTTP 境界を越える前に Avro エンベロープ化します。
+`start_workflow` は `workflow_type`、`task_queue`、必須の `workflow_id` と、任意の `input`、`duplicate_policy`、`memo`、`search_attributes`、`execution_timeout_seconds`、`run_timeout_seconds`、`priority`、`fairness_key`、`fairness_weight`、`build_id` を受け取ります。`business_key` パラメーターはありません。呼び出し元のすべてのペイロードは HTTP 境界を越える前に Avro エンベロープ化します。
 
 スクリプトがワークフロー ID を知っていてハンドル形式のメソッドを使いたい場合、`client.get_workflow_handle(workflow_id, run_id=None, workflow_type="")` を使います。
 

@@ -1,104 +1,191 @@
 ---
 sidebar_position: 7
+title: Side effects
+description: Записуйте невелике недетерміноване значення один раз в історію workflow, щоб кожен replay бачив те саме значення, у Go, PHP, Python, Rust і TypeScript SDK.
+tags:
+  - side-effects
+  - determinism
+  - history
+keywords:
+  - side effect у workflow
+  - недетерміноване значення
+  - безпечне для replay випадкове значення
 ---
 
-# Побічні ефекти {#side-effects}
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-:::caution Вбудована бібліотека Laravel
+# Side effects {#side-effects}
 
-Ця сторінка описує вбудовану бібліотеку Laravel (`durable-workflow/workflow`), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+Side effect виконує короткий фрагмент недетермінованого коду у workflow і
+записує його результат в історію. Під час replay worker повертає записане
+значення замість повторного виконання коду, тож workflow щоразу йде тією
+самою гілкою. Використовуйте його для невеликих локальних значень:
+випадкового токена, прочитаної локальної конфігурації або знімка поточного
+часу.
 
-:::
+## Що записує Server {#what-the-server-records}
 
-Побічний ефект — замикання з недетермінованим кодом. Замикання виконується лише один раз, а результат зберігається. Якщо workflow виконується повторно, замикання не запускається знову, а повертає збережений результат. Це робить workflow детермінованим: відтворення завжди повертає те саме збережене значення без повторного виконання недетермінованого коду.
+Worker виконує callback і повертає команду `record_side_effect`, чий `result`
+— це закодоване значення. Server записує подію `SideEffectRecorded` з
+результатом і порядковим номером side effect у запуску. Значення
+враховується в обмеженнях на payload, як і будь-який інший payload; див.
+[Структурні обмеження](../constraints/structural-limits.md).
+
+Callback виконується на worker під час workflow task. Доки Server не прийме
+завершення цього task, нічого не записується. Якщо worker аварійно
+завершиться або task зазнає невдачі раніше, наступна спроба знову виконає
+callback і може отримати інше значення. Щойно подію записано, кожен replay,
+query і валідатор update читають її й ніколи не виконують callback.
+
+## Запис side effect {#record-a-side-effect}
+
+Кожен приклад один раз читає регіон оформлення замовлення для розгортання,
+коли запуск уперше доходить до цієї точки, і передає його в activity.
+Пізніша зміна середовища не змінює регіон у запусках, які вже його записали.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package checkout
+
+import (
+	"os"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Checkout struct {
+	OrderID string
+	Region  string
+}
+
+var Submit = dw.Activity[Checkout, string]("checkout.submit")
+
+func checkout(ctx workflow.Context, input Checkout) (string, error) {
+	region, err := workflow.SideEffect(ctx, func() (string, error) {
+		return os.Getenv("CHECKOUT_REGION"), nil
+	})
+	if err != nil {
+		return "", err
+	}
+	input.Region = region
+	return workflow.CallActivity(ctx, Submit, input)
+}
+```
+
+Для випадкових значень `workflow.RandomInt64` і `workflow.RandomUUID`
+записують side effect за вас.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\await;
-use function Workflow\V2\sideEffect;
-use Workflow\V2\Attributes\Signal;
-use Workflow\V2\Workflow;
+<?php
 
-#[Signal('finish')]
-class MyWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class CheckoutWorkflow
 {
-    public function handle(): array
+    #[Workflow('checkout.run')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        $token = sideEffect(fn () => random_int(1000, 9999));
-        $finish = await('finish');
+        $region = $context->sideEffect(
+            static fn (): string => (string) getenv('CHECKOUT_REGION'),
+        );
 
-        return compact('token', 'finish');
+        return $context->activity('checkout.submit', [$orderId, $region]);
     }
 }
 ```
 
-Workflow викличе `random_int()` лише один раз і збереже результат, навіть якщо згодом зазнає збою та виконуватиметься повторно.
+</TabItem>
+<TabItem value="python" label="Python">
 
-## Коли використовувати побічні ефекти {#when-to-use-side-effects}
+```python
+import os
 
-Використовуйте `sideEffect()`, якщо потрібне недетерміноване значення, яке:
+from durable_workflow import workflow
 
-- обчислюється локально без зовнішнього введення-виведення: випадкові числа, UUID чи часові позначки
-- не має змінюватися після запису, навіть між відтвореннями
-- не потребує семантики повторних спроб, бо замикання виконується рівно один раз
 
-```php
-// Generate a correlation token for downstream systems.
-$correlationId = sideEffect(fn () => (string) Str::uuid());
-
-// Snapshot the current time for a business rule.
-$decidedAt = sideEffect(fn () => now()->toIso8601String());
+@workflow.defn(name="checkout.run")
+class Checkout:
+    def run(self, ctx, order_id):
+        region = yield ctx.side_effect(lambda: os.environ.get("CHECKOUT_REGION", ""))
+        return (yield ctx.schedule_activity("checkout.submit", [order_id, region]))
 ```
 
-## Коли натомість використовувати activity {#when-to-use-an-activity-instead}
+Для випадкових значень `ctx.random()`, `ctx.uuid4()` і `ctx.uuid7()`
+ініціалізуються від запуску й не потребують side effect.
 
-Якщо код може зазнати збою, звертається до зовнішнього сервісу чи потребує семантики повторних спроб/тайм-ауту, використовуйте [activity](../defining-workflows/activities.md) замість побічного ефекту:
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-| Сценарій | Використовуйте |
-|---|---|
-| Генерування випадкового токена | `sideEffect()` |
-| Читання налаштування в момент рішення | `sideEffect()` |
-| Виклик зовнішнього API | `activity()` |
-| Запис до бази даних | `activity()` |
-| Надсилання листа чи сповіщення | `activity()` |
-| Дороге обчислення, що може викинути виняток | `activity()` |
+```rust
+use durable_workflow::{json, Worker};
 
-Практичне правило: якщо замикання може викинути виняток, після якого ви хотіли б повторити спробу, воно має бути в activity.
-
-## Принцип роботи {#how-it-works}
-
-- кожен `sideEffect()` додає типізовану подію історії `SideEffectRecorded` з послідовністю кроку workflow
-- відтворення workflow та query повторно використовують зафіксоване значення без повторного запуску замикання
-- Waterline показує знімок побічного ефекту як типізований запис історії на часовій шкалі обраного запуску
-- побічні ефекти призначені лише для знімків, безпечних для відтворення, а не для роботи, що може зазнати збою чи потребує повторних спроб
-
-## Антишаблони {#anti-patterns}
-
-**Не викликайте зовнішні сервіси всередині побічного ефекту.** Якщо виклик сервісу зазнає збою, побічний ефект не повторюватиметься, і workflow остаточно завершиться з помилкою:
-
-```php
-// BAD: HTTP calls can fail and side effects do not retry.
-$price = sideEffect(fn () => Http::get('/api/price')->json('amount'));
-
-// GOOD: Use an activity for external calls.
-$price = activity(FetchPriceActivity::class);
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("checkout.run", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        let region: String =
+            ctx.side_effect(|| std::env::var("CHECKOUT_REGION").unwrap_or_default())?;
+        ctx.activity("checkout.submit", json!([order_id, region])).await
+    });
+}
 ```
 
-**Не розміщуйте повільні чи блокувальні операції всередині побічного ефекту.** Замикання працює в потоці завдання workflow. Тривала робота затримує все завдання workflow:
+`ctx.uuid_v4()` записує UUID як side effect за вас.
 
-```php
-// BAD: Expensive computation blocks the workflow task.
-$hash = sideEffect(fn () => bcrypt($largePayload));
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-// GOOD: Offload heavy work to an activity.
-$hash = activity(ComputeHashActivity::class, $largePayload);
+```ts title="checkout.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const submit = defineActivity<[orderId: string, region: string], string>('checkout.submit');
+
+export const checkout = defineWorkflow('checkout.run', async (ctx, orderId: string) => {
+  const region = await ctx.sideEffect(() => process.env['CHECKOUT_REGION'] ?? '');
+  return await ctx.activity(submit, orderId, region);
+});
 ```
 
-**Не покладайтеся на змінний зовнішній стан.** Замикання виконується рівно один раз. Якщо ви читаєте значення, що змінюється з часом, знімок фіксується в момент першого виконання, а не відтворення:
+Callback має повертати своє значення синхронно.
 
-```php
-// The cached value is whatever it was during the first execution.
-// If the cache changes later, this workflow still sees the old value.
-$setting = sideEffect(fn () => cache('feature.flag'));
-```
+</TabItem>
+</Tabs>
 
-Це навмисна поведінка: знімок фіксується для детермінованості. Якщо потрібне значення, яке оновлюється протягом життя workflow, використовуйте signal чи activity.
+## Коли натомість використовувати activity {#when-to-use-an-activity}
+
+Side effect не має політики повторних спроб, тайм-ауту й heartbeat, і він
+утримує workflow task, поки виконується. Використовуйте
+[activity](../defining-workflows/activities.md) для всього, що може зазнати
+невдачі або потребує часу:
+
+| Робота | Що використовувати |
+| --- | --- |
+| Згенерувати випадковий токен або ідентифікатор | Side effect або допоміжну функцію SDK для випадкових значень |
+| Прочитати локальну конфігурацію в момент ухвалення рішення | Side effect |
+| Викликати зовнішній API | Activity |
+| Записати в базу даних або надіслати повідомлення | Activity |
+| Обчислити щось повільне або таке, що може кинути виняток | Activity |
+
+## Правила для side effects {#side-effect-rules}
+
+- **Жодних зовнішніх записів.** Callback може виконатися більше одного разу,
+  перш ніж його результат буде записано, тож він не повинен нічого змінювати
+  за межами workflow.
+- **Жодних durable викликів.** Не запускайте всередині callback activity,
+  timer-и, дочірні workflow чи очікування.
+- **Невеликі значення.** Результат зберігається в історії й читається під час
+  кожного replay.
+- **Навмисно заморожене значення.** Записане значення ніколи не змінюється для
+  цього запуску. Щоб стежити за значенням, яке змінюється протягом життя
+  запуску, використовуйте signal або activity.
+
+[Обмеження workflow](../constraints/workflow-constraints.md) перелічує
+безпечні для replay допоміжні засоби кожного SDK для часу, випадкових значень
+та ідентифікаторів.
