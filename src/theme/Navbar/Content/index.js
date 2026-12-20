@@ -6,35 +6,27 @@ import NavbarColorModeToggle from '@theme/Navbar/ColorModeToggle';
 import NavbarMobileSidebarToggle from '@theme/Navbar/MobileSidebar/Toggle';
 import NavbarLogo from '@theme/Navbar/Logo';
 import SearchBar from '@theme/SearchBar';
-import Translate from '@docusaurus/Translate';
 
-// Keep Docusaurus' native sidebar, version/locale routing and search behavior.
-// Only the composition separates product navigation from local docs controls.
+// One navigation bar for the whole site. Docusaurus keeps its native sidebar,
+// locale routing and search; on narrow screens the items move into the drawer.
 export default function NavbarContent() {
   const {navbar: {items}} = useThemeConfig();
   const mobileSidebar = useNavbarMobileSidebar();
-  const contextual = item => item.className === 'dw-context-item';
-  const global = items.filter(item => !contextual(item));
+  const key = item => item.type || item.href || item.to;
+  const left = items.filter(item => item.position !== 'right');
+  const right = items.filter(item => item.position === 'right');
   return (
-    <>
-      <div className="navbar__inner dw-global-navigation">
-        <div className="navbar__items">
-          {!mobileSidebar.disabled && <NavbarMobileSidebarToggle />}
-          <NavbarLogo />
-          {global.filter(item => item.position !== 'right').map(item => <NavbarItem key={item.type || item.href || item.to} {...item} />)}
-        </div>
-        <div className="navbar__items navbar__items--right">
-          {global.filter(item => item.position === 'right').map(item => <NavbarItem key={item.type || item.href || item.to} {...item} />)}
-          <NavbarColorModeToggle />
-        </div>
+    <div className="navbar__inner dw-global-navigation">
+      <div className="navbar__items">
+        {!mobileSidebar.disabled && <NavbarMobileSidebarToggle />}
+        <NavbarLogo />
+        {left.map(item => <NavbarItem key={key(item)} {...item} />)}
       </div>
-      <div className="dw-docs-toolbar">
-        <span className="dw-docs-toolbar-label"><Translate id="identity.documentation">Documentation</Translate></span>
-        <div className="dw-docs-controls">
-          {items.filter(contextual).map(item => <NavbarItem key={item.type || item.href || item.to} {...item} />)}
-        </div>
-        <div className="dw-docs-search"><SearchBar /></div>
+      <div className="navbar__items navbar__items--right">
+        <div className="dw-nav-search"><SearchBar /></div>
+        {right.map(item => <NavbarItem key={key(item)} {...item} />)}
+        <NavbarColorModeToggle />
       </div>
-    </>
+    </div>
   );
 }

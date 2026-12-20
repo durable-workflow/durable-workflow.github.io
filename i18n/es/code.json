@@ -281,9 +281,6 @@
   "simulator.heartbeatActive": {
     "message": "💓 Latido activo"
   },
-  "identity.documentation": {
-    "message": "Documentación"
-  },
   "identity.durableExecution": {
     "message": "Ejecución duradera"
   },

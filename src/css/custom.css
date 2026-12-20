@@ -738,7 +738,7 @@ a[class^='skipToContent']:focus {
   --ifm-heading-font-weight: 600;
   --ifm-font-weight-semibold: 600;
   --ifm-line-height-base: 1.5;
-  --ifm-navbar-height: 7.75rem;
+  --ifm-navbar-height: 4.75rem;
   --ifm-navbar-background-color: var(--dw-surface);
   --ifm-navbar-link-color: var(--dw-ink-2);
   --ifm-navbar-shadow: none;
@@ -784,12 +784,8 @@ div[class*='codeBlockContainer'] button { color: #e8edea; background: #172019; b
 .navbar__link { font-size: .875rem; font-weight: 400; padding: .5rem .65rem; }
 .navbar__link--active { color: var(--dw-ink); font-weight: 600; }
 .dw-nav-cta { margin: 0 .75rem; }
-.dw-docs-toolbar { height: 48px; border-top: 1px solid var(--dw-line); padding: 0 2.5rem; display: flex; align-items: center; gap: 1rem; background: var(--dw-paper); }
-.dw-docs-toolbar-label { font: 500 .75rem var(--dw-font-mono); color: var(--dw-muted); }
-.dw-docs-controls { display: flex; align-items: center; gap: .5rem; }
-.dw-docs-controls .navbar__item { display: inline-flex; }
-.dw-docs-search { margin-left: auto; min-width: 0; }
-.dw-docs-search .navbar__search { margin-left: 0; }
+.dw-nav-search { display: flex; align-items: center; min-width: 0; margin-right: .25rem; }
+.dw-nav-search .navbar__search { margin-left: 0; }
 .navbar__search-input { border: 1px solid var(--dw-line); border-radius: 6px; font-family: var(--dw-font-body); }
 .dropdown__menu { background: var(--dw-surface); border: 1px solid var(--dw-line); box-shadow: none; }
 .dw-sdk-switcher { position: relative; }
@@ -816,34 +812,38 @@ div[class*='codeBlockContainer'] button { color: #e8edea; background: #172019; b
   .navbar__brand { margin-right: .5rem; }
   .dw-wordmark { font-size: 1rem; }
   .navbar__link { padding: .5rem; }
+  .dw-nav-cta { margin: 0 .25rem; }
+  .dw-nav-search .navbar__search-input { width: 9rem; }
+  .dw-nav-search kbd, .dw-nav-search [class*='searchHintContainer'] { display: none; }
 }
+.dw-global-navigation .navbar__link, .dw-sdk-switcher > button { white-space: nowrap; }
 @media (max-width: 996px) {
-  :root, html[data-theme='dark'], html[data-theme='light'] { --ifm-navbar-height: 7.25rem; }
+  :root, html[data-theme='dark'], html[data-theme='light'] { --ifm-navbar-height: 4rem; }
   .dw-global-navigation { height: 64px; padding: 0 1rem; }
   .dw-global-navigation .navbar__items--right { flex: 0 0 auto; }
-  .dw-docs-toolbar { height: 52px; padding: 0 1rem; gap: .5rem; }
-  .dw-docs-toolbar-label { display: none; }
-  .dw-docs-controls a[href*='/blog'] { display: none; }
-  .dw-docs-controls .navbar__link { font-size: .8125rem; padding: .5rem; }
   .navbar-sidebar__brand { height: 64px; padding: .5rem; }
   .navbar-sidebar__items { height: calc(100% - 65px); }
   .dw-footer-grid { gap: 2rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 520px) {
   .dw-wordmark { max-width: 9rem; font-size: 1rem; }
+  .dw-surface-label { display: none; }
   .dw-surface-label { font-size: .75rem; }
   .navbar__brand { gap: .35rem; margin-right: .25rem; }
-  .dw-docs-search .navbar__search-input { width: 8rem; padding-right: .5rem; }
-  .dw-docs-search kbd, .dw-docs-search [class*='searchHintContainer'] { display: none; }
-  .dw-docs-search .navbar__search { position: relative; right: auto; }
+  .dw-nav-search .navbar__search-input { width: 8rem; padding-right: .5rem; }
+  .dw-nav-search kbd, .dw-nav-search [class*='searchHintContainer'] { display: none; }
+  .dw-nav-search .navbar__search { position: relative; right: auto; }
   .dw-footer { padding: 2.5rem 0 2rem; }
   .dw-footer-grid { gap: 1.5rem; }
   .dw-footer-grid > :first-child { grid-column: 1 / -1; }
   .dw-footer .dw-footer-brand + p { max-width: 100%; }
 }
+@media (max-width: 440px) {
+  .dw-nav-search .navbar__search-input { width: 6rem; }
+}
 @media (max-width: 360px) {
-  .dw-global-navigation, .dw-docs-toolbar { padding-left: .75rem; padding-right: .75rem; }
-  .dw-docs-search .navbar__search-input { width: 7rem; }
+  .dw-global-navigation { padding-left: .75rem; padding-right: .75rem; }
+  .dw-wordmark { display: none; }
 }
 /* Global product navigation uses the same plain labels as the SDK shells. */
 .dw-global-navigation .navbar__link svg[class*='iconExternalLink'] { display: none; }

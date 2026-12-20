@@ -284,9 +284,6 @@
   "workerAuthority.manifest": {
     "message": "適合性マニフェスト"
   },
-  "identity.documentation": {
-    "message": "ドキュメント"
-  },
   "identity.durableExecution": {
     "message": "耐久性のある実行"
   },
