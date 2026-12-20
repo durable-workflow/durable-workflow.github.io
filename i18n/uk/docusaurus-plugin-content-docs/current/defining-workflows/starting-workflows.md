@@ -77,6 +77,7 @@ package orders
 import (
 	"context"
 	"os"
+	"time"
 
 	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
@@ -98,8 +99,11 @@ func StartOrder(ctx context.Context) (string, error) {
 		return "", err
 	}
 	handle, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
-		WorkflowID: "order-1042",
-		TaskQueue:  "orders",
+		WorkflowID:       "order-1042",
+		TaskQueue:        "orders",
+		ExecutionTimeout: 24 * time.Hour,
+		DuplicatePolicy:  client.DuplicatePolicyUseExisting,
+		Memo:             map[string]any{"source": "checkout"},
 	}, Order{ID: "1042", Amount: 1999})
 	if err != nil {
 		return "", err
@@ -108,12 +112,12 @@ func StartOrder(ctx context.Context) (string, error) {
 }
 ```
 
-`client.StartOptions` приймає лише `WorkflowID` і `TaskQueue`. Клієнт Go
-завжди використовує політику дублікатів `fail` і не задає memo, search
-attributes чи тайм-аути workflow. Відхилений запуск повертає `*client.Error`,
-чий `Code` — це `reason` від Server. `sdk.StartNamed` запускає workflow за
+`client.StartOptions` також приймає `RunTimeout` і `SearchAttributes`, а
+`handle.StartOutcome` повідомляє, чи запуск створив run, чи повернув відкритий.
+Відхилений запуск повертає `*client.Error`, чий `Code` — це `reason` від
+Server. `sdk.StartNamed` запускає workflow за
 назвою з позиційними аргументами. Див.
-[Запуск workflow за допомогою клієнта](../polyglot/go.md#client).
+[Параметри запуску](../polyglot/go.md#start-options) у посібнику з Go SDK.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -249,10 +253,10 @@ console.log(handle.startOutcome, await handle.result());
 | Поле запуску | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
 | `workflow_id`, `task_queue`, аргументи | Так | Так | Так | Так | Так |
-| `duplicate_policy` | Ні, завжди `fail` | Так | Так | Так | Так |
-| `execution_timeout_seconds`, `run_timeout_seconds` | Ні | Так | Так | Так | Так |
-| `memo` | Ні | Так | Так | Ні | Так |
-| `search_attributes` | Ні | Так | Так | Ні | Так |
+| `duplicate_policy` | Так | Так | Так | Так | Так |
+| `execution_timeout_seconds`, `run_timeout_seconds` | Так | Так | Так | Так | Так |
+| `memo` | Так | Так | Так | Ні | Так |
+| `search_attributes` | Так | Так | Так | Ні | Так |
 | `business_key` | Ні | Ні | Ні | Ні | Так |
 
 Клієнт кожного SDK вимагає ідентифікатор workflow. Прямий HTTP-клієнт може

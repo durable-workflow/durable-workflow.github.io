@@ -58,11 +58,30 @@ horas y un timeout de run de una hora.
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-El cliente de Go no fija timeouts de workflow: `client.StartOptions` no tiene
-timeout de ejecución ni de run. Fija un máximo del namespace o inicia el
-workflow desde un schedule cuya `ScheduleAction` fije `ExecutionTimeout` y
-`RunTimeout`; consulta [Schedules](./schedules.md). Esta carencia se sigue en
-el [issue 448 de sdk-go](https://github.com/durable-workflow/sdk-go/issues/448).
+```go
+package orders
+
+import (
+	"context"
+	"time"
+
+	"go.durable-workflow.com/sdk/client"
+)
+
+func StartAwaitPayment(ctx context.Context, sdk *client.Client) error {
+	_, err := sdk.StartNamed(ctx, "orders.await-payment", client.StartOptions{
+		WorkflowID:       "order-42",
+		TaskQueue:        "orders",
+		ExecutionTimeout: 24 * time.Hour,
+		RunTimeout:       time.Hour,
+	}, "order-42")
+	return err
+}
+```
+
+Cada timeout es un `time.Duration` de segundos enteros; el valor cero lo deja
+sin fijar. La `ScheduleAction` de un schedule fija `ExecutionTimeout` y
+`RunTimeout` para los runs que inicia; consulta [Schedules](./schedules.md).
 
 </TabItem>
 <TabItem value="php" label="PHP">

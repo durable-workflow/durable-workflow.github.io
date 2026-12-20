@@ -72,6 +72,7 @@ package orders
 import (
 	"context"
 	"os"
+	"time"
 
 	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
@@ -93,8 +94,11 @@ func StartOrder(ctx context.Context) (string, error) {
 		return "", err
 	}
 	handle, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
-		WorkflowID: "order-1042",
-		TaskQueue:  "orders",
+		WorkflowID:       "order-1042",
+		TaskQueue:        "orders",
+		ExecutionTimeout: 24 * time.Hour,
+		DuplicatePolicy:  client.DuplicatePolicyUseExisting,
+		Memo:             map[string]any{"source": "checkout"},
 	}, Order{ID: "1042", Amount: 1999})
 	if err != nil {
 		return "", err
@@ -103,11 +107,11 @@ func StartOrder(ctx context.Context) (string, error) {
 }
 ```
 
-`client.StartOptions` 只接受 `WorkflowID` 和 `TaskQueue`。Go 客户端
-始终使用 `fail` 重复策略，并且不设置 memo、搜索属性或工作流超时。
+`client.StartOptions` 还接受 `RunTimeout` 和 `SearchAttributes`，并且
+`handle.StartOutcome` 会报告这次启动是创建了一个运行，还是返回了一个已打开的运行。
 被拒绝的启动会返回一个 `*client.Error`，其 `Code` 为 Server 的 `reason`。
-`sdk.StartNamed` 按名称以位置参数启动工作流。参见
-[使用客户端启动工作流](../polyglot/go.md#client)。
+`sdk.StartNamed` 按名称以位置参数启动工作流。参见 Go SDK 指南中的
+[启动选项](../polyglot/go.md#start-options)。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -243,10 +247,11 @@ console.log(handle.startOutcome, await handle.result());
 | 启动字段 | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
 | `workflow_id`、`task_queue`、参数 | 是 | 是 | 是 | 是 | 是 |
-| `duplicate_policy` | 否，始终为 `fail` | 是 | 是 | 是 | 是 |
-| `execution_timeout_seconds`、`run_timeout_seconds` | 否 | 是 | 是 | 是 | 是 |
-| `memo` | 否 | 是 | 是 | 否 | 是 |
-| `search_attributes` | 否 | 是 | 是 | 否 | 是 |
+| `duplicate_policy` | 是 | 是 | 是 | 是 | 是 |
+| `execution_timeout_seconds`、`run_timeout_seconds` | 是 | 是 | 是 | 是 | 是 |
+| `memo` | 是 | 是 | 是 | 否 | 是 |
+| `search_attributes` | 是 | 是 | 是 | 否 | 是 |
+
 | `business_key` | 否 | 否 | 否 | 否 | 是 |
 
 每个 SDK 客户端都要求提供工作流 ID。直接调用 HTTP 的调用方可以省略它，

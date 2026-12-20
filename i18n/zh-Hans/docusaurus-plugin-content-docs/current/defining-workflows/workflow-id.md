@@ -89,21 +89,35 @@ Avro 编码不会隐藏它们，[负载保护](../polyglot/payload-protection.md
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-Go SDK 不向工作流代码暴露这两个 ID。活动可以从 `worker.ActivityInfoFromContext`
-读取调度它的那次运行的运行 ID，但不能读取工作流 ID。当代码需要工作流 ID 时，
-请在启动工作流时把它放在输入中传入。
-
 ```go
 package orders
 
 import (
 	"context"
 
+	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
 )
 
+type Order struct {
+	ID string
+}
+
 type Receipt struct {
-	OrderID string
+	OrderID    string
+	WorkflowID string
+	RunID      string
+}
+
+var RecordReceipt = dw.Activity[Receipt, string]("orders.record-receipt")
+
+func receiptWorkflow(ctx workflow.Context, input Order) (string, error) {
+	return workflow.CallActivity(ctx, RecordReceipt, Receipt{
+		OrderID:    input.ID,
+		WorkflowID: ctx.WorkflowID(),
+		RunID:      ctx.RunID(),
+	})
 }
 
 func recordReceipt(ctx context.Context, input Receipt) (string, error) {
@@ -111,9 +125,16 @@ func recordReceipt(ctx context.Context, input Receipt) (string, error) {
 	if !ok {
 		return "", nil
 	}
+	// info.WorkflowID and info.RunID name the run that scheduled this activity.
 	return info.RunID + ":" + input.OrderID, nil
 }
 ```
+
+工作流代码读取 `ctx.WorkflowID()` 和 `ctx.RunID()`，查询和更新处理器
+读取 `workflow.ReadOnlyContext` 上的同名方法。活动从
+`worker.ActivityInfoFromContext` 读取 `WorkflowID` 和 `RunID`；
+当 Server 省略工作流 ID 时，`WorkflowID` 为空。参见 Go SDK 指南中的
+[工作流](../polyglot/go.md#workflows)。
 
 </TabItem>
 <TabItem value="php" label="PHP">

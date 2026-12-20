@@ -76,13 +76,39 @@ relit.
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-Le SDK Go ne définit pas de mémo au démarrage ni depuis le code de workflow,
-et sa description de workflow n’inclut pas le mémo. Une planification créée
-avec `client.ScheduleOptions.Memo` copie son mémo sur chaque exécution qu’elle
-démarre. Utilisez un autre SDK, la [CLI](../polyglot/cli-reference.md) avec
-`dw workflow:start --memo`, ou l’API HTTP. Consultez
-[Pas encore pris en charge](../polyglot/go.md#not-yet-supported) dans le
-guide du SDK Go.
+```go
+package orders
+
+import (
+	"context"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+)
+
+type Order struct {
+	ID string
+}
+
+var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+
+func StartOrder(ctx context.Context, sdk *client.Client) error {
+	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+		WorkflowID: "order-1042",
+		TaskQueue:  "orders",
+		Memo:       map[string]any{"source": "checkout"},
+	}, Order{ID: "1042"})
+	return err
+}
+```
+
+`client.StartOptions.Memo` définit le mémo au démarrage, et une planification
+créée avec `client.ScheduleOptions.Memo` copie son mémo sur chaque exécution
+qu’elle démarre. Le SDK Go ne fait pas d’upsert de mémo depuis le code de
+workflow, et sa description de workflow n’inclut pas le mémo. Lisez-le avec un
+autre SDK, la [CLI](../polyglot/cli-reference.md) ou l’API HTTP. Consultez
+[Options de démarrage](../polyglot/go.md#start-options) dans le guide du SDK
+Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -230,7 +256,7 @@ dans le guide du SDK TypeScript.
 
 | Opération | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| Définir au démarrage | Non | Oui | Oui | Non | Oui |
+| Définir au démarrage | Oui | Oui | Oui | Non | Oui |
 | Upsert depuis le code de workflow | Non | Oui | Oui | Oui | Oui |
 | Lire depuis la description | Non | `memo` | `memo` | Champs bruts | Champs bruts |
 

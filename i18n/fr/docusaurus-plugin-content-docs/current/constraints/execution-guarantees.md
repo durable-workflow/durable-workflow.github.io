@@ -147,7 +147,7 @@ d’un moyen de rapprocher les résultats.
 
 | SDK | Identifiant d’exécution | Workflow et exécution propriétaires | Guide |
 | --- | --- | --- | --- |
-| Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.RunID` ; le SDK Go n’expose pas l’identifiant du workflow aux activités | [Activités](../polyglot/go.md#activities) |
+| Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.WorkflowID`, `.RunID` | [Activités](../polyglot/go.md#activities) |
 | PHP | `$context->activityExecutionId` | `$context->workflowId`, `$context->runId` | [Identité logique d’exécution d’activité](../polyglot/php.md#activity-identity) |
 | Python | `activity.context().info.activity_execution_id` | `.workflow_id`, `.run_id` | [Identité logique d’exécution d’activité](../polyglot/python.md#activity-identity) |
 | Rust | `ctx.activity_execution_id()` | `ctx.workflow_id()`, `ctx.run_id()` | [Identité stable d’activité](../polyglot/rust.md#activity-identity) |

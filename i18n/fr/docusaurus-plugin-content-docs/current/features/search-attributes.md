@@ -95,8 +95,24 @@ import (
 	"context"
 	"fmt"
 
+	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
 )
+
+type Order struct {
+	ID string
+}
+
+var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+
+func StartOrder(ctx context.Context, sdk *client.Client) error {
+	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+		WorkflowID:       "order-1042",
+		TaskQueue:        "orders",
+		SearchAttributes: map[string]any{"OrderStatus": "received"},
+	}, Order{ID: "1042"})
+	return err
+}
 
 func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 	page, err := sdk.ListWorkflows(ctx, client.ListOptions{Query: `OrderStatus = "charged"`})
@@ -110,12 +126,14 @@ func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 }
 ```
 
-Un client Go filtre les listes de workflows par attributs de recherche avec
-`ListOptions.Query`. Le SDK Go ne définit pas d’attributs de recherche au
-démarrage ni depuis le code de workflow, et ne les enregistre pas. Utilisez
-pour cela le client d’un autre SDK, la CLI ou l’API HTTP. Consultez
-[Pas encore pris en charge](../polyglot/go.md#not-yet-supported) dans le
-guide du SDK Go.
+Un client Go définit des attributs de recherche au démarrage avec
+`client.StartOptions.SearchAttributes` et filtre les listes de workflows selon
+leur valeur avec `ListOptions.Query`. Le SDK Go ne fait pas d’upsert
+d’attributs de recherche depuis le code de workflow, et ne les enregistre pas.
+Utilisez le client d’un autre SDK, la CLI ou l’API HTTP pour enregistrer
+`OrderStatus`. Consultez
+[Options de démarrage](../polyglot/go.md#start-options) dans le guide du SDK
+Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -275,7 +293,7 @@ dans le guide du SDK TypeScript.
 | Opération | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
 | Enregistrer, lister et supprimer des définitions | Non | Oui | Oui | Non | Non |
-| Définir au démarrage | Non | Oui | Oui | Non | Oui |
+| Définir au démarrage | Oui | Oui | Oui | Non | Oui |
 | Upsert depuis le code de workflow | Non | Oui | Oui | Oui | Oui |
 | Filtrer les listes de workflows | Oui | Oui | Oui | Oui | Non |
 

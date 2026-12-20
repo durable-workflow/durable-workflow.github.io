@@ -250,7 +250,7 @@ TypeScript SDK ガイドの[アクティビティ](../polyglot/typescript.md#act
 
 | SDK | 実行 ID | 試行 ID と試行番号 | 所有するワークフローと実行 |
 | --- | --- | --- | --- |
-| Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.AttemptID`、`.AttemptNumber` | `.RunID` のみ。Go SDK はワークフロー ID をアクティビティに公開しません |
+| Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.AttemptID`、`.AttemptNumber` | `.WorkflowID`、`.RunID` |
 | PHP | `$context->activityExecutionId` | `$context->activityAttemptId`、`$context->attemptNumber` | `$context->workflowId`、`$context->runId` |
 | Python | `activity.context().info.activity_execution_id` | `.activity_attempt_id`、`.attempt_number` | `.workflow_id`、`.run_id` |
 | Rust | `ctx.activity_execution_id()` | `ctx.activity_attempt_id`、`ctx.attempt_number` | `ctx.workflow_id()`、`ctx.run_id()` |

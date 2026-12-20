@@ -92,8 +92,24 @@ import (
 	"context"
 	"fmt"
 
+	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
 )
+
+type Order struct {
+	ID string
+}
+
+var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+
+func StartOrder(ctx context.Context, sdk *client.Client) error {
+	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+		WorkflowID:       "order-1042",
+		TaskQueue:        "orders",
+		SearchAttributes: map[string]any{"OrderStatus": "received"},
+	}, Order{ID: "1042"})
+	return err
+}
 
 func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 	page, err := sdk.ListWorkflows(ctx, client.ListOptions{Query: `OrderStatus = "charged"`})
@@ -107,11 +123,12 @@ func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 }
 ```
 
-A Go client filters workflow lists by search attributes with
-`ListOptions.Query`. The Go SDK doesn't set search attributes at start or from
-workflow code, and doesn't register them. Use another SDK's client, the CLI or
-the HTTP API for those. See
-[Not yet supported](../polyglot/go.md#not-yet-supported) in the Go SDK guide.
+A Go client sets search attributes at start with
+`client.StartOptions.SearchAttributes` and filters workflow lists by them with
+`ListOptions.Query`. The Go SDK doesn't upsert search attributes from workflow
+code, and doesn't register them. Use another SDK's client, the CLI or the HTTP
+API to register `OrderStatus`. See
+[Start options](../polyglot/go.md#start-options) in the Go SDK guide.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -268,7 +285,7 @@ in the TypeScript SDK guide.
 | Operation | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
 | Register, list and delete definitions | No | Yes | Yes | No | No |
-| Set at start | No | Yes | Yes | No | Yes |
+| Set at start | Yes | Yes | Yes | No | Yes |
 | Upsert from workflow code | No | Yes | Yes | Yes | Yes |
 | Filter workflow lists | Yes | Yes | Yes | Yes | No |
 

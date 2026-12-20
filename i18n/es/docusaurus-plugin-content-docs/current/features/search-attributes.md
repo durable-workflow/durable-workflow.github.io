@@ -94,8 +94,24 @@ import (
 	"context"
 	"fmt"
 
+	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
 )
+
+type Order struct {
+	ID string
+}
+
+var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+
+func StartOrder(ctx context.Context, sdk *client.Client) error {
+	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+		WorkflowID:       "order-1042",
+		TaskQueue:        "orders",
+		SearchAttributes: map[string]any{"OrderStatus": "received"},
+	}, Order{ID: "1042"})
+	return err
+}
 
 func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 	page, err := sdk.ListWorkflows(ctx, client.ListOptions{Query: `OrderStatus = "charged"`})
@@ -109,11 +125,12 @@ func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 }
 ```
 
-Un cliente de Go filtra los listados de workflows por atributos de búsqueda con
-`ListOptions.Query`. El SDK de Go no fija atributos de búsqueda al iniciar ni
-desde el código de workflow, y no los registra. Para eso usa el cliente de otro
-SDK, la CLI o la API HTTP. Consulta
-[Todavía no admitido](../polyglot/go.md#not-yet-supported) en la guía del SDK de
+Un cliente de Go fija atributos de búsqueda al iniciar con
+`client.StartOptions.SearchAttributes` y filtra por ellos los listados de
+workflows con `ListOptions.Query`. El SDK de Go no hace upsert de atributos de
+búsqueda desde el código de workflow, y no los registra. Para registrar
+`OrderStatus` usa el cliente de otro SDK, la CLI o la API HTTP. Consulta
+[Opciones de inicio](../polyglot/go.md#start-options) en la guía del SDK de
 Go.
 
 </TabItem>
@@ -272,7 +289,7 @@ en la guía del SDK de TypeScript.
 | Operación | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
 | Registrar, listar y eliminar definiciones | No | Sí | Sí | No | No |
-| Fijar al iniciar | No | Sí | Sí | No | Sí |
+| Fijar al iniciar | Sí | Sí | Sí | No | Sí |
 | Upsert desde el código de workflow | No | Sí | Sí | Sí | Sí |
 | Filtrar listados de workflows | Sí | Sí | Sí | Sí | No |
 

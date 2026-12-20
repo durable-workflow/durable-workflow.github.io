@@ -112,22 +112,35 @@ namespace: запуск з ідентифікатором, уже викорис
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-Go SDK не надає коду workflow жодного з ідентифікаторів. Activity читає
-ідентифікатор запуску, який її запланував, з `worker.ActivityInfoFromContext`,
-але не ідентифікатор workflow. Коли коду потрібен ідентифікатор workflow,
-передайте його у вхідних даних під час запуску workflow.
-
 ```go
 package orders
 
 import (
 	"context"
 
+	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
 )
 
+type Order struct {
+	ID string
+}
+
 type Receipt struct {
-	OrderID string
+	OrderID    string
+	WorkflowID string
+	RunID      string
+}
+
+var RecordReceipt = dw.Activity[Receipt, string]("orders.record-receipt")
+
+func receiptWorkflow(ctx workflow.Context, input Order) (string, error) {
+	return workflow.CallActivity(ctx, RecordReceipt, Receipt{
+		OrderID:    input.ID,
+		WorkflowID: ctx.WorkflowID(),
+		RunID:      ctx.RunID(),
+	})
 }
 
 func recordReceipt(ctx context.Context, input Receipt) (string, error) {
@@ -135,9 +148,16 @@ func recordReceipt(ctx context.Context, input Receipt) (string, error) {
 	if !ok {
 		return "", nil
 	}
+	// info.WorkflowID and info.RunID name the run that scheduled this activity.
 	return info.RunID + ":" + input.OrderID, nil
 }
 ```
+
+Код workflow читає `ctx.WorkflowID()` і `ctx.RunID()`, а обробники query та
+update читають ті самі методи на `workflow.ReadOnlyContext`. Activity читає
+`WorkflowID` і `RunID` з `worker.ActivityInfoFromContext`; `WorkflowID`
+порожній, коли Server його не передає. Див.
+[Workflow](../polyglot/go.md#workflows) у посібнику з Go SDK.
 
 </TabItem>
 <TabItem value="php" label="PHP">

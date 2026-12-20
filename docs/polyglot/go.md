@@ -58,7 +58,7 @@ modules have their own versions:
 
 | Module | Latest | Contents |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.7` | Starts an isolated development server for tests. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.8` | Starts an isolated development server for tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | An XChaCha20-Poly1305 keyring for `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapts an OpenTelemetry meter to `metrics.Recorder` and creates task and attempt spans. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | The `workflowcheck` vet analyzer for replay-unsafe workflow code. |
@@ -182,8 +182,15 @@ struct. Durable operations are functions in the `workflow` package:
 | `workflow.AppendStream`, `workflow.CloseStream`, `workflow.FailStream` | Emit to the run's named output streams. See [Workflow streams](#workflow-streams). |
 | `ctx.Now()` | Returns the replayed workflow time. |
 | `ctx.Logger()` | Returns the worker's `*slog.Logger` with the run and task identity. It drops records while history replays. |
+| `ctx.WorkflowID()` | Returns the ID of the workflow instance. Every run of the instance, including each continue-as-new successor, has the same workflow ID. |
+| `ctx.RunID()` | Returns the ID of the executing run. A continue-as-new successor gets a new run ID. |
 | `workflow.WithValue(ctx, key, value)` | Attaches a workflow-scoped value that signal, update and query handlers can read. |
-| `ctx.ReadOnly()` | Returns a `workflow.ReadOnlyContext` with the same clock and values. |
+| `ctx.ReadOnly()` | Returns a `workflow.ReadOnlyContext` with the same clock, values, workflow ID and run ID. |
+
+`ctx.WorkflowID()` and `ctx.RunID()` come from the Server's task for the run,
+so every replay of the run sees the same values. Query and update handlers
+read them from the same methods on `workflow.ReadOnlyContext`. Both are empty
+outside a workflow execution, for example in a context built by a unit test.
 
 ```go
 package orders
@@ -432,7 +439,11 @@ func chargeCard(ctx context.Context, input ChargeInput) (string, error) {
   worker stops, or a `*worker.ActivityTimeoutError` with the timeout `Kind`.
 - **Attempt identity.** `worker.ActivityInfoFromContext(ctx)` returns the
   `TaskID`, `ExecutionID` (shared by retries), `AttemptID`, `AttemptNumber`,
-  `RunID` and `WorkerID` of the current attempt. `worker.ActivityLogger(ctx)`
+  `WorkflowID`, `RunID` and `WorkerID` of the current attempt, for remote and
+  local activities. `WorkflowID` and `RunID` name the workflow and run that
+  scheduled the activity; `WorkflowID` is empty when the Server omits it. For
+  example, `info.WorkflowID + "/" + info.ExecutionID` is a key for an external
+  system that stays the same on every retry. `worker.ActivityLogger(ctx)`
   returns a logger with that identity.
 - **Progress.** `worker.ActivityProgress` has optional `Message`, `Current`,
   `Total`, `Unit` and a JSON `Details` object or array. A zero value records a
@@ -740,6 +751,60 @@ To start a workflow by name, for example one registered by another SDK, use
 `sdk.StartNamed(ctx, name, options, arguments...)`, which returns a
 `*client.Handle[any]`.
 
+### Start options {#start-options}
+
+`client.StartOptions` also sets the duplicate policy, the workflow timeouts, a
+memo and search attributes for the run it starts. Each field is sent only when
+it is set, so the Server's defaults apply to the others:
+
+```go
+handle, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+	WorkflowID:       "order-1042",
+	TaskQueue:        "orders",
+	DuplicatePolicy:  client.DuplicatePolicyUseExisting,
+	ExecutionTimeout: 24 * time.Hour,
+	RunTimeout:       time.Hour,
+	Memo:             map[string]any{"source": "checkout"},
+	SearchAttributes: map[string]any{"Region": "eu"},
+}, OrderInput{OrderID: "1042"})
+if err != nil {
+	return err
+}
+if handle.StartOutcome == client.StartOutcomeReturnedExistingActive {
+	// order-1042 already had an open run, and the handle selects it.
+}
+```
+
+- `DuplicatePolicy` decides what happens when the workflow ID already has a
+  run. `client.DuplicatePolicyFail` (`fail`), the Server's default when the
+  field is unset, refuses the start with a `*client.Error` whose `Code` is
+  `instance_already_started` (HTTP 409). `client.DuplicatePolicyUseExisting`
+  (`use-existing`) returns the open run instead, which keeps its input,
+  timeouts, memo and search attributes. A workflow ID whose run has closed is
+  refused under either policy. See
+  [Duplicate policy](../defining-workflows/starting-workflows.md#duplicate-policy).
+- `ExecutionTimeout` bounds the whole workflow execution, across every run
+  including continue-as-new successors. `RunTimeout` bounds the run. Each is a
+  `time.Duration` of whole seconds, from 1 to 3,153,600,000 seconds. See
+  [Timeouts](../features/timeouts.md#workflow-timeouts).
+- `Memo` is a `map[string]any` recorded with the run but not indexed. The
+  Server refuses an invalid memo with `workflow_memo_validation_failed`. See
+  [Memo](../features/memo.md).
+- `SearchAttributes` is a `map[string]any` indexed with the run, so a
+  [list filter](#list-workflows) can find it. The Server refuses invalid
+  values with `validation_failed`. See
+  [Search Attributes](../features/search-attributes.md).
+
+`Handle.StartOutcome` is `client.StartOutcomeStartedNew` for a new run, or
+`client.StartOutcomeReturnedExistingActive` for an open run that `use-existing`
+returned. It is empty on a handle from `SelectRun` or `SelectWorkflow`.
+
+When Native Server refuses a duplicate start, it records a `StartRejected`
+event on the open run. From v1.19.0, replay skips that event, so the run
+carries on.
+
+### Select a run {#select-a-run}
+
 To address a run you did not start in this process, select it:
 
 ```go
@@ -967,8 +1032,12 @@ handle, receipt, err := client.SignalWithStart(ctx, sdk, ProcessOrder,
 
 `receipt.StartOutcome` is `client.StartOutcomeStartedNew` or
 `client.StartOutcomeReturnedExistingActive`, and the handle selects the run
-that received the signal. `OpenRunPolicy: client.OpenRunFail` refuses an open
-run with `instance_already_started`. A closed run is refused with
+that received the signal. The embedded `StartOptions` take the same
+[start options](#start-options) as `client.Start`. The timeouts, memo and
+search attributes apply only to a run this call starts; a reused run keeps its
+own. A set `StartOptions.DuplicatePolicy` fills an empty `OpenRunPolicy`, and
+the two must agree when both are set. `OpenRunPolicy: client.OpenRunFail`
+refuses an open run with `instance_already_started`. A closed run is refused with
 `run_not_active`, unless `ClosedRunPolicy` is `client.ClosedRunStartNew`, which
 starts a new run and reports the closed one in `receipt.ClosedRunID`. Set
 `RequestID` to make retries safe: a retry with the same key returns the
@@ -1778,7 +1847,7 @@ error with the history recorded so far. Give each parallel test its own `Registr
 
 ## Test with a development server {#testing}
 
-The `workflowtest` module (`v1.19.7`) starts an isolated `dw` development
+The `workflowtest` module (`v1.19.8`) starts an isolated `dw` development
 server for each test, with a free loopback port, its own SQLite data and a
 fresh token. It downloads and verifies the pinned CLI 2.35.1 on first use,
 whose server embeds Native Server 3.70.1:
@@ -1833,7 +1902,7 @@ lists every change since v0.33.
 
 ## Not yet supported {#not-yet-supported}
 
-Version 1.17.0 does not yet provide:
+Version 1.19.0 does not provide:
 
 - first-completion selection over more than two futures, or over pairs other
   than those `workflow.Select` lists
@@ -1841,8 +1910,8 @@ Version 1.17.0 does not yet provide:
   a workflow that has update handlers
 - cancellation delivery to a group that holds a child workflow, or to a
   selection with a child or signal member
-- a memo or search attributes on a started workflow, or upserts of either from
-  workflow code; see [Memo](../features/memo.md) and
+- upserts of a memo or search attributes from workflow code, reading a run's
+  memo, or registering search attributes; see [Memo](../features/memo.md) and
   [Search Attributes](../features/search-attributes.md)
 - [message streams](../features/message-streams.md)
 

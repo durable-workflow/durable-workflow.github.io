@@ -59,11 +59,30 @@ workflow приймають ті самі два тайм-аути у своїх
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-Клієнт Go не задає тайм-аути workflow: `client.StartOptions` не має тайм-ауту
-виконання чи запуску. Задайте максимум простору імен або запускайте workflow
-з розкладу, чия `ScheduleAction` задає `ExecutionTimeout` і `RunTimeout`; див.
-[Розклади](./schedules.md). Цю прогалину відстежує
-[issue 448 у sdk-go](https://github.com/durable-workflow/sdk-go/issues/448).
+```go
+package orders
+
+import (
+	"context"
+	"time"
+
+	"go.durable-workflow.com/sdk/client"
+)
+
+func StartAwaitPayment(ctx context.Context, sdk *client.Client) error {
+	_, err := sdk.StartNamed(ctx, "orders.await-payment", client.StartOptions{
+		WorkflowID:       "order-42",
+		TaskQueue:        "orders",
+		ExecutionTimeout: 24 * time.Hour,
+		RunTimeout:       time.Hour,
+	}, "order-42")
+	return err
+}
+```
+
+Кожен тайм-аут — це `time.Duration` у цілих секундах; нуль залишає його
+незаданим. `ScheduleAction` розкладу задає `ExecutionTimeout` і `RunTimeout`
+для запусків, які він стартує; див. [Розклади](./schedules.md).
 
 </TabItem>
 <TabItem value="php" label="PHP">

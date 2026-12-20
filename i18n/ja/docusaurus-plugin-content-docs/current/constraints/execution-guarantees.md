@@ -123,7 +123,7 @@ Server は、副作用を伴う作業を Worker が一度しか見ないこと�
 
 | SDK | 実行 ID | 所有するワークフローと実行 | ガイド |
 | --- | --- | --- | --- |
-| Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.RunID`。Go SDK はワークフロー ID をアクティビティに公開しません | [アクティビティ](../polyglot/go.md#activities) |
+| Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.WorkflowID`、`.RunID` | [アクティビティ](../polyglot/go.md#activities) |
 | PHP | `$context->activityExecutionId` | `$context->workflowId`、`$context->runId` | [論理的なアクティビティ実行の識別情報](../polyglot/php.md#activity-identity) |
 | Python | `activity.context().info.activity_execution_id` | `.workflow_id`、`.run_id` | [論理的なアクティビティ実行の識別情報](../polyglot/python.md#activity-identity) |
 | Rust | `ctx.activity_execution_id()` | `ctx.workflow_id()`、`ctx.run_id()` | [安定したアクティビティの識別情報](../polyglot/rust.md#activity-identity) |

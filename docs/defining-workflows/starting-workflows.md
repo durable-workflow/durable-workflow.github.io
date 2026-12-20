@@ -77,6 +77,7 @@ package orders
 import (
 	"context"
 	"os"
+	"time"
 
 	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
@@ -98,8 +99,11 @@ func StartOrder(ctx context.Context) (string, error) {
 		return "", err
 	}
 	handle, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
-		WorkflowID: "order-1042",
-		TaskQueue:  "orders",
+		WorkflowID:       "order-1042",
+		TaskQueue:        "orders",
+		ExecutionTimeout: 24 * time.Hour,
+		DuplicatePolicy:  client.DuplicatePolicyUseExisting,
+		Memo:             map[string]any{"source": "checkout"},
 	}, Order{ID: "1042", Amount: 1999})
 	if err != nil {
 		return "", err
@@ -108,12 +112,12 @@ func StartOrder(ctx context.Context) (string, error) {
 }
 ```
 
-`client.StartOptions` takes only `WorkflowID` and `TaskQueue`. The Go client
-always uses the `fail` duplicate policy, and does not set a memo, search
-attributes or workflow timeouts. A refused start returns a `*client.Error`
-whose `Code` is the Server's `reason`. `sdk.StartNamed` starts a workflow by
+`client.StartOptions` also takes `RunTimeout` and `SearchAttributes`, and
+`handle.StartOutcome` reports whether the start created a run or returned an
+open one. A refused start returns a `*client.Error` whose `Code` is the
+Server's `reason`. `sdk.StartNamed` starts a workflow by
 name with positional arguments. See
-[Start a workflow with the client](../polyglot/go.md#client).
+[Start options](../polyglot/go.md#start-options) in the Go SDK guide.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -249,10 +253,10 @@ throws a `ServerError` whose `reason` is the Server's reason. See
 | Start field | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
 | `workflow_id`, `task_queue`, arguments | Yes | Yes | Yes | Yes | Yes |
-| `duplicate_policy` | No, always `fail` | Yes | Yes | Yes | Yes |
-| `execution_timeout_seconds`, `run_timeout_seconds` | No | Yes | Yes | Yes | Yes |
-| `memo` | No | Yes | Yes | No | Yes |
-| `search_attributes` | No | Yes | Yes | No | Yes |
+| `duplicate_policy` | Yes | Yes | Yes | Yes | Yes |
+| `execution_timeout_seconds`, `run_timeout_seconds` | Yes | Yes | Yes | Yes | Yes |
+| `memo` | Yes | Yes | Yes | No | Yes |
+| `search_attributes` | Yes | Yes | Yes | No | Yes |
 | `business_key` | No | No | No | No | Yes |
 
 Every SDK client requires a workflow ID. A direct HTTP caller can omit it and

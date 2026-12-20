@@ -94,8 +94,24 @@ import (
 	"context"
 	"fmt"
 
+	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
 )
+
+type Order struct {
+	ID string
+}
+
+var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+
+func StartOrder(ctx context.Context, sdk *client.Client) error {
+	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+		WorkflowID:       "order-1042",
+		TaskQueue:        "orders",
+		SearchAttributes: map[string]any{"OrderStatus": "received"},
+	}, Order{ID: "1042"})
+	return err
+}
 
 func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 	page, err := sdk.ListWorkflows(ctx, client.ListOptions{Query: `OrderStatus = "charged"`})
@@ -109,12 +125,12 @@ func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 }
 ```
 
-Um cliente de Go filtra listas de workflows por atributos de busca com
-`ListOptions.Query`. O SDK de Go não define atributos de busca no início nem
-a partir do código de workflow, e não os registra. Para isso, use o cliente
-de outro SDK, a CLI ou a API HTTP. Consulte
-[Ainda não suportado](../polyglot/go.md#not-yet-supported) no guia do SDK de
-Go.
+Um cliente de Go define atributos de busca no início com
+`client.StartOptions.SearchAttributes` e filtra listas de workflows por eles
+com `ListOptions.Query`. O SDK de Go não faz upsert de atributos de busca a
+partir do código de workflow e não os registra. Use o cliente de outro SDK, a
+CLI ou a API HTTP para registrar `OrderStatus`. Consulte
+[Opções de início](../polyglot/go.md#start-options) no guia do SDK de Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -273,7 +289,7 @@ no guia do SDK de TypeScript.
 | Operação | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
 | Registrar, listar e excluir definições | Não | Sim | Sim | Não | Não |
-| Definir no início | Não | Sim | Sim | Não | Sim |
+| Definir no início | Sim | Sim | Sim | Não | Sim |
 | Fazer upsert a partir do código de workflow | Não | Sim | Sim | Sim | Sim |
 | Filtrar listas de workflows | Sim | Sim | Sim | Sim | Não |
 

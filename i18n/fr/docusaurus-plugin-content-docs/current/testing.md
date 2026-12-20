@@ -244,7 +244,7 @@ signaux, les mises à jour, les workflows enfants, les sessions de worker, le
 stockage externe des charges utiles et l’export d’historique.
 
 En Go, le module `workflowtest` (`go.durable-workflow.com/sdk/workflowtest`
-v1.19.7) démarre ce Server pour chaque test. Il télécharge et vérifie, à la
+v1.19.8) démarre ce Server pour chaque test. Il télécharge et vérifie, à la
 première utilisation, la CLI 2.35.1 épinglée, dont le Server est Native
 Server 3.70.1, et donne à chaque test un port de boucle locale libre, son
 propre répertoire de données et un jeton neuf :

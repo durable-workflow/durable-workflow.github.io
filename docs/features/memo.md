@@ -69,12 +69,38 @@ changes the memo from workflow code around a charge, and reads it back.
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-The Go SDK doesn't set a memo at start or from workflow code, and its
-workflow description doesn't include the memo. A schedule created with
-`client.ScheduleOptions.Memo` copies its memo to each run it starts. Use another SDK, the
-[CLI](../polyglot/cli-reference.md) with `dw workflow:start --memo`, or the
-HTTP API. See [Not yet supported](../polyglot/go.md#not-yet-supported) in the
-Go SDK guide.
+```go
+package orders
+
+import (
+	"context"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+)
+
+type Order struct {
+	ID string
+}
+
+var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+
+func StartOrder(ctx context.Context, sdk *client.Client) error {
+	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+		WorkflowID: "order-1042",
+		TaskQueue:  "orders",
+		Memo:       map[string]any{"source": "checkout"},
+	}, Order{ID: "1042"})
+	return err
+}
+```
+
+`client.StartOptions.Memo` sets the memo at start, and a schedule created with
+`client.ScheduleOptions.Memo` copies its memo to each run it starts. The Go
+SDK doesn't upsert a memo from workflow code, and its workflow description
+doesn't include the memo. Read it with another SDK, the
+[CLI](../polyglot/cli-reference.md) or the HTTP API. See
+[Start options](../polyglot/go.md#start-options) in the Go SDK guide.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -221,7 +247,7 @@ in the TypeScript SDK guide.
 
 | Operation | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| Set at start | No | Yes | Yes | No | Yes |
+| Set at start | Yes | Yes | Yes | No | Yes |
 | Upsert from workflow code | No | Yes | Yes | Yes | Yes |
 | Read from the description | No | `memo` | `memo` | Raw fields | Raw fields |
 

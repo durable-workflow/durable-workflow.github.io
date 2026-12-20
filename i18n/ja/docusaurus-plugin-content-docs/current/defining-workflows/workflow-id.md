@@ -95,22 +95,35 @@ ID が[重複ポリシー](./starting-workflows.md#duplicate-policy)より優先
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-Go SDK は、どちらの ID もワークフローコードに公開しません。アクティビティは、それを
-スケジュールした実行の実行 ID を `worker.ActivityInfoFromContext` から読み取れますが、
-ワークフロー ID は読み取れません。コードでワークフロー ID が必要な場合は、ワークフローを開始するときに
-入力で渡します。
-
 ```go
 package orders
 
 import (
 	"context"
 
+	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
 )
 
+type Order struct {
+	ID string
+}
+
 type Receipt struct {
-	OrderID string
+	OrderID    string
+	WorkflowID string
+	RunID      string
+}
+
+var RecordReceipt = dw.Activity[Receipt, string]("orders.record-receipt")
+
+func receiptWorkflow(ctx workflow.Context, input Order) (string, error) {
+	return workflow.CallActivity(ctx, RecordReceipt, Receipt{
+		OrderID:    input.ID,
+		WorkflowID: ctx.WorkflowID(),
+		RunID:      ctx.RunID(),
+	})
 }
 
 func recordReceipt(ctx context.Context, input Receipt) (string, error) {
@@ -118,9 +131,16 @@ func recordReceipt(ctx context.Context, input Receipt) (string, error) {
 	if !ok {
 		return "", nil
 	}
+	// info.WorkflowID and info.RunID name the run that scheduled this activity.
 	return info.RunID + ":" + input.OrderID, nil
 }
 ```
+
+ワークフローコードは `ctx.WorkflowID()` と `ctx.RunID()` を読み取り、クエリハンドラーと更新ハンドラーは
+`workflow.ReadOnlyContext` の同じメソッドを読み取ります。アクティビティは
+`worker.ActivityInfoFromContext` から `WorkflowID` と `RunID` を読み取ります。
+Server が `WorkflowID` を省略した場合、`WorkflowID` は空です。Go SDK ガイドの
+[ワークフロー](../polyglot/go.md#workflows)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">

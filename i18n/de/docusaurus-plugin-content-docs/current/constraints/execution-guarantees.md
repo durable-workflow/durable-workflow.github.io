@@ -146,7 +146,7 @@ Ergebnisse abzugleichen.
 
 | SDK | Ausführungs-ID | Zugehöriger Workflow und Lauf | Leitfaden |
 | --- | --- | --- | --- |
-| Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.RunID`; das Go-SDK stellt Aktivitäten die Workflow-ID nicht bereit | [Aktivitäten](../polyglot/go.md#activities) |
+| Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.WorkflowID`, `.RunID` | [Aktivitäten](../polyglot/go.md#activities) |
 | PHP | `$context->activityExecutionId` | `$context->workflowId`, `$context->runId` | [Identität der logischen Aktivitätsausführung](../polyglot/php.md#activity-identity) |
 | Python | `activity.context().info.activity_execution_id` | `.workflow_id`, `.run_id` | [Identität der logischen Aktivitätsausführung](../polyglot/python.md#activity-identity) |
 | Rust | `ctx.activity_execution_id()` | `ctx.workflow_id()`, `ctx.run_id()` | [Stabile Aktivitätsidentität](../polyglot/rust.md#activity-identity) |

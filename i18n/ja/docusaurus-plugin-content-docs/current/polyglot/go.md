@@ -54,7 +54,7 @@ Go SDK が現在対応している内容だけを扱います。
 
 | モジュール | 最新版 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.7` | テスト用に分離された開発用サーバーを起動します。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.8` | テスト用に分離された開発用サーバーを起動します。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | `payload.Codec` 用の XChaCha20-Poly1305 キーリング。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | OpenTelemetry の meter を `metrics.Recorder` に適合させ、タスクとアテンプトの span を作成します。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | リプレイに安全でないワークフローコードを検出する `workflowcheck` vet アナライザー。 |
@@ -176,8 +176,14 @@ type Note struct {
 | `workflow.AppendStream`, `workflow.CloseStream`, `workflow.FailStream` | 実行の名前付き出力ストリームに出力します。[ワークフローストリーム](#workflow-streams)を参照してください。 |
 | `ctx.Now()` | リプレイされたワークフロー時刻を返します。 |
 | `ctx.Logger()` | 実行とタスクの識別情報を持つ Worker の `*slog.Logger` を返します。履歴のリプレイ中はレコードを破棄します。 |
+| `ctx.WorkflowID()` | ワークフローインスタンスの ID を返します。continue-as-new の後継実行を含め、インスタンスのすべての実行は同じワークフロー ID を持ちます。 |
+| `ctx.RunID()` | 実行中の実行の ID を返します。continue-as-new の後継実行には新しい実行 ID が割り当てられます。 |
 | `workflow.WithValue(ctx, key, value)` | シグナルハンドラー、更新ハンドラー、クエリハンドラーから読める、ワークフロースコープの値を付加します。 |
-| `ctx.ReadOnly()` | 同じ時計と値を持つ `workflow.ReadOnlyContext` を返します。 |
+| `ctx.ReadOnly()` | 同じ時計、値、ワークフロー ID、実行 ID を持つ `workflow.ReadOnlyContext` を返します。 |
+
+`ctx.WorkflowID()` と `ctx.RunID()` は実行に対する Server のタスクから得られるため、その実行のどのリプレイでも
+同じ値になります。クエリハンドラーと更新ハンドラーは、`workflow.ReadOnlyContext` の同じメソッドからこれらを
+読み取ります。どちらも、単体テストで作成したコンテキストなど、ワークフロー実行の外では空です。
 
 ```go
 package orders
@@ -403,8 +409,11 @@ func chargeCard(ctx context.Context, input ChargeInput) (string, error) {
   `worker.ErrActivityWorkerLost`、Worker が停止した場合は `worker.ErrWorkerShutdown`、
   タイムアウトの場合はその `Kind` を持つ `*worker.ActivityTimeoutError` です。
 - **試行の識別情報。** `worker.ActivityInfoFromContext(ctx)` は、現在の試行の `TaskID`、
-  `ExecutionID`（再試行間で共通）、`AttemptID`、`AttemptNumber`、`RunID`、`WorkerID` を返します。
-  `worker.ActivityLogger(ctx)` は、その識別情報を持つロガーを返します。
+  `ExecutionID`（再試行間で共通）、`AttemptID`、`AttemptNumber`、`WorkflowID`、`RunID`、`WorkerID` を
+  返します。これはリモートアクティビティとローカルアクティビティの両方に当てはまります。`WorkflowID` と `RunID` は
+  アクティビティをスケジュールしたワークフローと実行を示し、Server が `WorkflowID` を省略した場合、
+  `WorkflowID` は空です。たとえば、`info.WorkflowID + "/" + info.ExecutionID` は、再試行のたびに同じままの
+  外部システム向けのキーになります。`worker.ActivityLogger(ctx)` は、その識別情報を持つロガーを返します。
 - **進捗。** `worker.ActivityProgress` には、任意の `Message`、`Current`、`Total`、`Unit` と、
   JSON のオブジェクトまたは配列である `Details` があります。ゼロ値は進捗なしのハートビートを記録します。
 
@@ -685,6 +694,53 @@ result, err := handle.Result(ctx)
 別の SDK が登録したワークフローなどを名前で開始するには、`*client.Handle[any]` を返す
 `sdk.StartNamed(ctx, name, options, arguments...)` を使います。
 
+### 開始オプション {#start-options}
+
+`client.StartOptions` は、開始する実行の重複ポリシー、ワークフローのタイムアウト、メモ、検索属性も
+設定します。各フィールドは設定した場合にのみ送信されるため、それ以外には Server の既定値が適用されます。
+
+```go
+handle, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+	WorkflowID:       "order-1042",
+	TaskQueue:        "orders",
+	DuplicatePolicy:  client.DuplicatePolicyUseExisting,
+	ExecutionTimeout: 24 * time.Hour,
+	RunTimeout:       time.Hour,
+	Memo:             map[string]any{"source": "checkout"},
+	SearchAttributes: map[string]any{"Region": "eu"},
+}, OrderInput{OrderID: "1042"})
+if err != nil {
+	return err
+}
+if handle.StartOutcome == client.StartOutcomeReturnedExistingActive {
+	// order-1042 already had an open run, and the handle selects it.
+}
+```
+
+- `DuplicatePolicy` は、ワークフロー ID にすでに実行がある場合の動作を決めます。
+  `client.DuplicatePolicyFail`（`fail`）は、フィールドが未設定の場合の Server の既定値で、
+  `Code` が `instance_already_started`（HTTP 409）である `*client.Error` で開始を拒否します。
+  `client.DuplicatePolicyUseExisting`（`use-existing`）は、代わりに開いている実行を返します。その実行は
+  自身の入力、タイムアウト、メモ、検索属性を保持します。実行が閉じたワークフロー ID は、どちらのポリシーでも
+  拒否されます。[重複ポリシー](../defining-workflows/starting-workflows.md#duplicate-policy)を参照してください。
+- `ExecutionTimeout` は、continue-as-new の後継実行を含むすべての実行にわたって、ワークフロー実行全体を
+  制限します。`RunTimeout` は実行を制限します。どちらも秒単位の整数の `time.Duration` で、
+  1～3,153,600,000 秒です。[タイムアウト](../features/timeouts.md#workflow-timeouts)を参照してください。
+- `Memo` は、実行とともに記録されるがインデックスされない `map[string]any` です。Server は無効なメモを
+  `workflow_memo_validation_failed` で拒否します。[メモ](../features/memo.md)を参照してください。
+- `SearchAttributes` は、実行とともにインデックスされる `map[string]any` で、
+  [一覧フィルター](#list-workflows)で実行を見つけられます。Server は無効な値を `validation_failed` で
+  拒否します。[検索属性](../features/search-attributes.md)を参照してください。
+
+`Handle.StartOutcome` は、新しい実行では `client.StartOutcomeStartedNew`、`use-existing` が返した
+開いている実行では `client.StartOutcomeReturnedExistingActive` です。`SelectRun` または
+`SelectWorkflow` から得たハンドルでは空です。
+
+Native Server が重複した開始を拒否すると、開いている実行に `StartRejected` イベントを記録します。
+v1.19.0 以降、リプレイはこのイベントをスキップするため、実行はそのまま続行します。
+
+### 実行を選択する {#select-a-run}
+
 このプロセスで開始していない実行を扱うには、その実行を選択します。
 
 ```go
@@ -896,7 +952,10 @@ handle, receipt, err := client.SignalWithStart(ctx, sdk, ProcessOrder,
 
 `receipt.StartOutcome` は `client.StartOutcomeStartedNew` または
 `client.StartOutcomeReturnedExistingActive` で、ハンドルはシグナルを受け取った実行を選択します。
-`OpenRunPolicy: client.OpenRunFail` は、開いている実行を `instance_already_started` で拒否します。
+埋め込まれた `StartOptions` は、`client.Start` と同じ[開始オプション](#start-options)を受け取ります。
+タイムアウト、メモ、検索属性は、この呼び出しが開始する実行にのみ適用され、再利用される実行は自身のものを
+保持します。`StartOptions.DuplicatePolicy` を設定すると空の `OpenRunPolicy` を補い、両方を設定する場合は
+一致している必要があります。`OpenRunPolicy: client.OpenRunFail` は、開いている実行を `instance_already_started` で拒否します。
 閉じた実行は `run_not_active` で拒否されます。ただし `ClosedRunPolicy` が `client.ClosedRunStartNew`
 の場合は新しい実行を開始し、閉じた実行を `receipt.ClosedRunID` で報告します。再試行を安全にするには
 `RequestID` を設定します。同じキーでの再試行は、`Retained` が設定された元のレシートを返します。
@@ -1602,7 +1661,7 @@ Native と同じように記録されます。フェイクがない場合、フ�
 
 ## 開発用サーバーでテストする {#testing}
 
-`workflowtest` モジュール（`v1.19.7`）は、テストごとに分離された `dw` 開発用サーバーを
+`workflowtest` モジュール（`v1.19.8`）は、テストごとに分離された `dw` 開発用サーバーを
 起動します。サーバーは空いているループバックのポート、専用の SQLite データ、新しいトークンを
 使います。初回使用時に、バージョン固定の CLI 2.35.1 をダウンロードして検証します。この CLI の
 サーバーには Native Server 3.70.1 が組み込まれています。
@@ -1653,13 +1712,13 @@ Go SDK はセマンティック バージョニングに従います。v1 では
 
 ## 未対応の機能 {#not-yet-supported}
 
-バージョン 1.17.0 では、次の機能をまだ提供していません。
+バージョン 1.19.0 では、次の機能を提供していません。
 
 - 三つ以上の Future に対する最初に完了したものの選択、または `workflow.Select` が挙げる組み合わせ以外の
   ペアに対する選択
 - 他の種類と同じグループに入れた条件待機、または更新ハンドラーを持つワークフローでの条件待機のグループ
 - 子ワークフローを含むグループ、または子もしくはシグナルのメンバーを含む選択へのキャンセル配信
-- 開始するワークフローへのメモや検索属性の指定、またはワークフローコードからのそれらの upsert。
+- ワークフローコードからのメモや検索属性の upsert、実行のメモの読み取り、または検索属性の登録。
   [メモ](../features/memo.md)と[検索属性](../features/search-attributes.md)を参照してください
 - [メッセージストリーム](../features/message-streams.md)
 

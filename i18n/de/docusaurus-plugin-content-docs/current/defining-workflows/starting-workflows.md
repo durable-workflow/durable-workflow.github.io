@@ -80,6 +80,7 @@ package orders
 import (
 	"context"
 	"os"
+	"time"
 
 	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
@@ -101,8 +102,11 @@ func StartOrder(ctx context.Context) (string, error) {
 		return "", err
 	}
 	handle, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
-		WorkflowID: "order-1042",
-		TaskQueue:  "orders",
+		WorkflowID:       "order-1042",
+		TaskQueue:        "orders",
+		ExecutionTimeout: 24 * time.Hour,
+		DuplicatePolicy:  client.DuplicatePolicyUseExisting,
+		Memo:             map[string]any{"source": "checkout"},
 	}, Order{ID: "1042", Amount: 1999})
 	if err != nil {
 		return "", err
@@ -111,12 +115,12 @@ func StartOrder(ctx context.Context) (string, error) {
 }
 ```
 
-`client.StartOptions` nimmt nur `WorkflowID` und `TaskQueue` entgegen. Der
-Go-Client verwendet immer die Duplikatrichtlinie `fail` und setzt weder Memo
-noch Suchattribute noch Workflow-Timeouts. Ein abgelehnter Start gibt einen
+`client.StartOptions` nimmt außerdem `RunTimeout` und `SearchAttributes`
+entgegen, und `handle.StartOutcome` meldet, ob der Start einen Lauf erstellt
+oder einen offenen Lauf zurückgegeben hat. Ein abgelehnter Start gibt einen
 `*client.Error` zurück, dessen `Code` der `reason` des Servers ist.
 `sdk.StartNamed` startet einen Workflow per Name mit positionellen Argumenten.
-Siehe [Einen Workflow mit dem Client starten](../polyglot/go.md#client).
+Siehe [Startoptionen](../polyglot/go.md#start-options) im Go-SDK-Leitfaden.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -252,10 +256,10 @@ Servers ist. Siehe [Einen Workflow mit dem Client starten](../polyglot/typescrip
 | Startfeld | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
 | `workflow_id`, `task_queue`, Argumente | Ja | Ja | Ja | Ja | Ja |
-| `duplicate_policy` | Nein, immer `fail` | Ja | Ja | Ja | Ja |
-| `execution_timeout_seconds`, `run_timeout_seconds` | Nein | Ja | Ja | Ja | Ja |
-| `memo` | Nein | Ja | Ja | Nein | Ja |
-| `search_attributes` | Nein | Ja | Ja | Nein | Ja |
+| `duplicate_policy` | Ja | Ja | Ja | Ja | Ja |
+| `execution_timeout_seconds`, `run_timeout_seconds` | Ja | Ja | Ja | Ja | Ja |
+| `memo` | Ja | Ja | Ja | Nein | Ja |
+| `search_attributes` | Ja | Ja | Ja | Nein | Ja |
 | `business_key` | Nein | Nein | Nein | Nein | Ja |
 
 Jeder SDK-Client verlangt eine Workflow-ID. Ein direkter HTTP-Aufrufer kann sie

@@ -60,13 +60,30 @@ Jedes Beispiel startet `orders.await-payment` mit einem Ausführungs-Timeout von
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-Der Go-Client setzt keine Workflow-Timeouts: `client.StartOptions` hat weder
-einen Ausführungs- noch einen Lauf-Timeout. Setzen Sie ein Namespace-Maximum,
-oder starten Sie den Workflow aus einem Zeitplan, dessen `ScheduleAction`
-`ExecutionTimeout` und `RunTimeout` setzt; siehe [Zeitpläne](./schedules.md).
-Die Lücke wird in
-[sdk-go-Issue 448](https://github.com/durable-workflow/sdk-go/issues/448)
-verfolgt.
+```go
+package orders
+
+import (
+	"context"
+	"time"
+
+	"go.durable-workflow.com/sdk/client"
+)
+
+func StartAwaitPayment(ctx context.Context, sdk *client.Client) error {
+	_, err := sdk.StartNamed(ctx, "orders.await-payment", client.StartOptions{
+		WorkflowID:       "order-42",
+		TaskQueue:        "orders",
+		ExecutionTimeout: 24 * time.Hour,
+		RunTimeout:       time.Hour,
+	}, "order-42")
+	return err
+}
+```
+
+Jeder Timeout ist eine `time.Duration` in ganzen Sekunden; null lässt ihn
+ungesetzt. Die `ScheduleAction` eines Zeitplans setzt `ExecutionTimeout` und
+`RunTimeout` für die Läufe, die er startet; siehe [Zeitpläne](./schedules.md).
 
 </TabItem>
 <TabItem value="php" label="PHP">

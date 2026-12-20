@@ -61,10 +61,36 @@ memo 和搜索属性，子工作流的重试也会保留它们。参见
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-Go SDK 不会在启动时或从工作流代码中设置 memo，它的工作流描述也不包含 memo。
-使用 `client.ScheduleOptions.Memo` 创建的计划会把其 memo 复制到它启动的每次运行。
-请使用其他 SDK、带 `dw workflow:start --memo` 的 [CLI](../polyglot/cli-reference.md)
-或 HTTP API。参见 Go SDK 指南中的[尚不支持的功能](../polyglot/go.md#not-yet-supported)。
+```go
+package orders
+
+import (
+	"context"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+)
+
+type Order struct {
+	ID string
+}
+
+var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+
+func StartOrder(ctx context.Context, sdk *client.Client) error {
+	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+		WorkflowID: "order-1042",
+		TaskQueue:  "orders",
+		Memo:       map[string]any{"source": "checkout"},
+	}, Order{ID: "1042"})
+	return err
+}
+```
+
+`client.StartOptions.Memo` 在启动时设置 memo，使用 `client.ScheduleOptions.Memo`
+创建的计划会把其 memo 复制到它启动的每次运行。Go SDK 不会从工作流代码中 upsert memo，
+它的工作流描述也不包含 memo。请使用其他 SDK、[CLI](../polyglot/cli-reference.md)
+或 HTTP API 读取它。参见 Go SDK 指南中的[启动选项](../polyglot/go.md#start-options)。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -206,7 +232,7 @@ console.log((await handle.describe()).raw['memo']);
 
 | 操作 | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| 在启动时设置 | 否 | 是 | 是 | 否 | 是 |
+| 在启动时设置 | 是 | 是 | 是 | 否 | 是 |
 | 从工作流代码中 upsert | 否 | 是 | 是 | 是 | 是 |
 | 从描述中读取 | 否 | `memo` | `memo` | 原始字段 | 原始字段 |
 
