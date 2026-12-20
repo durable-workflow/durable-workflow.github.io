@@ -58,7 +58,7 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 
 | Модуль | Остання версія | Вміст |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.3` | Запускає ізольований сервер розробки для тестів. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.4` | Запускає ізольований сервер розробки для тестів. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Keyring XChaCha20-Poly1305 для `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Адаптує meter OpenTelemetry до `metrics.Recorder` і створює spans завдань і спроб. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Аналізатор vet `workflowcheck` для небезпечного для replay коду workflow. |
@@ -1787,7 +1787,7 @@ timers. Фейк локальної activity виконується один р�
 
 ## Тестування із сервером розробки {#testing}
 
-Модуль `workflowtest` (`v1.19.3`) запускає для кожного тесту ізольований
+Модуль `workflowtest` (`v1.19.4`) запускає для кожного тесту ізольований
 сервер розробки `dw` з вільним loopback-портом, власними даними SQLite
 і новим токеном. Під час першого використання він завантажує й перевіряє
 зафіксований CLI 2.33.0, сервер якого містить Native Server 3.69.0:
