@@ -58,16 +58,7 @@ aktivieren, den Log-Tap hinzufügen, die Schema-Migrationen ausführen und Expor
 begrenzen. Prüfen Sie vor dem Rollout das Span-Diagramm und die
 Fähigkeitsmatrix für Laufzeiten und SDKs.
 
-Ordnen Sie in der `config/workflows.php` Ihrer Anwendung eine anwendungseigene Umgebungsvariable der vorhandenen Tracing-Konfiguration zu:
-
-```php
-'tracing' => [
-    'enabled' => (bool) env('DW_TRACING_ENABLED', false),
-    'baggage_allowlist' => [],
-],
-```
-
-Dieses Beispiel überträgt zunächst kein Baggage. Installieren Sie die optionale API und konfigurieren Sie Provider, Log-Tap, Migrationen und begrenzten Exporter wie im verlinkten Leitfaden beschrieben. Starten Sie danach die Worker neu.
+Um dieselben Runs stattdessen auf dem Server zu tracen, überführen Sie die Anwendung mit [Eine Laravel-Anwendung in den Dienstmodus überführen](./laravel-adoption.md) in den Service-Modus und folgen dann [Tracing im Service-Modus](#service-mode-tracing).
 
 ### Tracing im Service-Modus {#service-mode-tracing}
 
@@ -75,11 +66,9 @@ Konfigurieren Sie Provider, Sampling, Propagatoren und begrenzten Export, bevor 
 
 | Runtime | Propagationsgrenze |
 | --- | --- |
-| Eingebettetes Laravel | Die optionale Core-Integration der Anwendung speichert Kontext über ihre Queue-Worker hinweg. |
-| PHP Server | Der [Server-Leitfaden](https://github.com/durable-workflow/server/blob/2.10.0/docs/observability-context.md) erfordert ein Anwendungsimage mit optionaler API, aktiviertem Schalter und tatsächlichem nullable Schema. |
+| Server | Mit [`DW_OBSERVABILITY_CONTEXT_ENABLED=true`](./polyglot/server-config-reference.md#native-server-3x) übernimmt der Server den W3C-`traceparent` eines Aufrufers beim Start, Signal, Update und Abbruch eines Workflows und liefert ihn bei Workflow- und Activity-Polls aus, die ihn anfordern. Er kündigt `observability_context` in den Worker-Fähigkeiten von `GET /api/cluster/info` an. Er speichert weder `tracestate` noch Baggage und kündigt die Fähigkeit nicht an, wenn die Authentifizierung ausgeschaltet ist. |
 | Go SDK | Opt-in-Spans für Tasks und Versuche über den Tracing-Interceptor des Moduls `otel` (`v0.4.0`). Der Client leitet einen ausdrücklich übergebenen W3C-Trace-Parent weiter (`tracecontext.WithTraceParent`), Aktivitäts- und Workflow-Logs tragen die Trace-IDs des Laufs, und der experimentelle Hook `worker.Config.StartWorkflowTrace` übergibt den Trace-Kontext jeder Workflow-Übernahme an den Tracer der Anwendung. |
 | PHP-, Python- und Rust-SDKs | Optionale Task-/Versuchs-Spans und begrenzter Log-Kontext. Dauerhafte Aufruferpropagation erfordert die exakt angekündigte Server-Fähigkeit. Fehlt sie oder ist sie fehlerhaft, entstehen unabhängige Task-Traces. |
-| Nativer Rust Server | Diese PHP-Tracing-Version qualifiziert weder native Carrier noch Katalogkonvertierung. |
 
 Trace-, Run-, Activity-, Versuchs- und Anfrage-IDs bleiben getrennt. Baggage ist auf eine standardmäßig leere Positivliste beschränkt; Links enthalten kein Baggage. Provider und Exporter gehören der Anwendung. Abrupte Beendigung kann Telemetrie verlieren; Replay garantiert keinen genau einmaligen Export. Für Geschäftsergebnisse gilt die dauerhafte History.
 

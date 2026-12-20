@@ -492,7 +492,7 @@ curl -X POST "$SERVER/api/activities" \
 
 保留计划和应用路由要求 admin 角色。计划不写入任何内容。应用会拒绝过期或不匹配的计划，并要求对追溯清理进行明确确认。`PUT /api/namespaces/{namespace}` 仍会立即激活保留策略。操作流程、响应字段和拒绝情况见[预览并应用保留策略变更](./server.md#preview-and-apply-a-retention-change)。
 
-外部负载存储策略允许大型负载封装携带稳定引用，代替原始字节。本地策略通过配置的文件系统路径解析。`s3`、`gcs` 和 `azure` 等对象存储策略使用 Server 上显式配置的文件系统磁盘和桶/前缀设置。
+外部负载存储策略允许大型负载封装携带稳定引用，代替原始字节。Server 使用 `local` 驱动存储这些负载，存放在策略的 `config.uri` 指定的文件系统目录中。指定其他驱动（例如 `s3`、`gcs` 或 `azure`）的策略会被拒绝，返回 `422 development_external_storage_driver_unqualified`。
 
 ### 外部负载引用封装 {#external-payload-reference-envelope}
 
@@ -822,7 +822,7 @@ SDK 行为标志会在运行历史中记录：SDK 从某个逻辑工作流轮次
 | `GET` | `/api/system/retention` | 检查保留期清理积压。 |
 | `POST` | `/api/system/retention/pass` | 运行一次保留期清理轮次。 |
 
-对于 PHP Server 保留期，状态路由读取当前命名空间策略，并返回符合条件运行的有限列表。策略变化也影响现有已关闭历史。未过滤的轮次选择过期运行；显式 `run_ids` 直接定位已关闭运行，不应用有界年龄过滤。永久保留和已归档运行保护仍适用。更改策略或运行清理前，请审查[保留过程及备份步骤](./server.md#retention)。
+对于保留期，状态路由读取当前命名空间策略，并返回符合条件运行的有限列表。策略变化也影响现有已关闭历史。未过滤的轮次选择过期运行；显式 `run_ids` 直接定位已关闭运行，不应用有界年龄过滤。永久保留和已归档运行保护仍适用。更改策略或运行清理前，请审查[保留过程及备份步骤](./server.md#retention)。
 
 `/api/system/health` 是判断某命名空间是否健康到可以继续接收流量的最快方式。它返回 `{namespace, health}`，其中 `health` 包含分类的发布安全检查、嵌套 `health.operator_metrics` 快照，以及健康接口使用的结构限制摘要。
 

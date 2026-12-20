@@ -1,7 +1,7 @@
 ---
 sidebar_position: 14
 title: Betrieblicher Einsatzrahmen
-description: Betriebsvertrag von Durable Workflow v2 für Gesundheit, Queues, Projektionen, Exporte, Archive und Wiederherstellung.
+description: Betriebsvertrag von Durable Workflow für Gesundheit, Queues, Projektionen, Exporte, Archive und Wiederherstellung.
 tags:
   - operations
   - observability
@@ -18,7 +18,7 @@ keywords:
 
 # Betrieblicher Einsatzrahmen {#operator-operating-envelope}
 
-Dieser Leitfaden beschreibt den betrieblichen Vertrag von Durable Workflow v2: blockierende und hinweisende Rollout-Diagnosen, Queue-Fakten in Waterline gegenüber Worker-Telemetrie, Prüfung von Neubau und Export sowie abgedeckte Bereitstellungsformen.
+Dieser Leitfaden beschreibt den betrieblichen Vertrag von Durable Workflow: blockierende und hinweisende Rollout-Diagnosen, Queue-Fakten in Waterline gegenüber Worker-Telemetrie, Prüfung von Neubau und Export sowie abgedeckte Bereitstellungsformen.
 
 Diese Bereitstellungs- und Wiederherstellungsverfahren gelten für selbst betriebenen Server und für bestehende eingebettete Laravel-Anwendungen. Die eingebettete Bibliothek ist eingefroren: Um eine Anwendung auf den Server umzustellen, folgen Sie [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/). Kunden betreiben SDK-Clients und Worker über die Namespace-URL.
 
@@ -99,7 +99,7 @@ Diese Experimente sind keine Releasevoraussetzungen. Sie sind vor entsprechenden
 
 ## Unterstützte Topologien {#supported-topologies}
 
-Durable Workflow v2 unterstützt folgende Betriebsformen. Namen der ersten Spalte entsprechen `topology.current_shape` aus `/api/cluster/info` und [Server-Rollentopologie](./polyglot/server-role-topology.md), damit Betriebsvertrag und automatisierte Erkennung zusammenpassen.
+Durable Workflow unterstützt folgende Betriebsformen. Namen der ersten Spalte entsprechen `topology.current_shape` aus `/api/cluster/info` und [Server-Rollentopologie](./polyglot/server-role-topology.md), damit Betriebsvertrag und automatisierte Erkennung zusammenpassen.
 
 | Form (`topology.current_shape`) | Unterstützter Vertrag | Hauptfehlerdomänen | Erwartete Erholung |
 | --- | --- | --- | --- |
@@ -159,7 +159,7 @@ Eingebettete Installationen veröffentlichen `/api/cluster/info` nicht. Führen 
 
 ## Blockierende und hinweisende Diagnosen {#blocking-and-advisory-diagnostics}
 
-Durable Workflow v2 trennt blockierende von hinweisenden Diagnosen.
+Durable Workflow trennt blockierende von hinweisenden Diagnosen.
 
 | Schwere | Bedeutung | Typische Aktion |
 | --- | --- | --- |
@@ -416,7 +416,7 @@ Ohne Datum der letzten erfolgreichen Probe, Wiederherstellungsdauer und Prüfnac
 
 ## Benchmark-Rahmen {#benchmark-envelope}
 
-Durable Workflow v2 benennt die für Ihre Umgebung zu messenden Dimensionen. Erfassen Sie Basiswerte in Staging oder Canary, bevor Produktionsverkehr davon abhängt:
+Durable Workflow benennt die für Ihre Umgebung zu messenden Dimensionen. Erfassen Sie Basiswerte in Staging oder Canary, bevor Produktionsverkehr davon abhängt:
 
 | Dimension | Zu ermittelnder Basiswert | Quelle |
 | --- | --- | --- |

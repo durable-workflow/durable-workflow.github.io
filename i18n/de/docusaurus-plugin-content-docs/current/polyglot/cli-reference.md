@@ -740,8 +740,8 @@ die Control-Plane-Laufhistorienfelder `events` oder `next_page_token`.
 | `dw namespace:create <name>` | Namespace erstellen. | `--description`, `--retention`, `--json` |
 | `dw namespace:describe <name>` | Einen Namespace beschreiben. | `--json` |
 | `dw namespace:update <name>` | Namespace-Metadaten aktualisieren. | `--description`, `--retention`, `--json` |
-| `dw namespace:set-storage-driver <name> <driver>` | Externe Nutzlastspeicherrichtlinie des Namespace für codierte Nutzlasten oberhalb der Auslagerungsschwelle konfigurieren. | `--threshold-bytes`, `--uri`, `--disk`, `--bucket`, `--prefix`, `--region`, `--endpoint`, `--auth-profile`, `--disable`, `--json` |
-| `dw storage:test` | Eine kleine Inline- und eine große ausgelagerte Nutzlast über die gewählte Namespace-Speicherrichtlinie oder einen Treiber-Override schreiben und zurücklesen. | `--driver=local\|s3\|gcs\|azure`, `--small-bytes`, `--large-bytes`, globale Optionen, `--json` |
+| `dw namespace:set-storage-driver <name> <driver>` | Externe Nutzlastspeicherrichtlinie des Namespace für codierte Nutzlasten oberhalb der Auslagerungsschwelle konfigurieren. | `--threshold-bytes`, `--uri`, `--disable`, `--json` |
+| `dw storage:test` | Eine kleine Inline- und eine große ausgelagerte Nutzlast über die gewählte Namespace-Speicherrichtlinie oder einen Treiber-Override schreiben und zurücklesen. | `--driver=local`, `--small-bytes`, `--large-bytes`, globale Optionen, `--json` |
 | `dw search-attribute:list` | Suchattribute auflisten. | globale Ausgabeoptionen |
 | `dw search-attribute:create <name> <type>` | Suchattribut registrieren. | `--json` |
 | `dw search-attribute:delete <name>` | Suchattribut löschen. | `--json` |
@@ -750,29 +750,31 @@ Suchattributtypen sind serverkompatible Werte wie `keyword`, `text`, `int`,
 `double`, `bool`, `datetime` und `keyword_list`.
 
 Befehle für externen Nutzlastspeicher rufen die Namespace-Speicher-API des
-Servers auf. Das Treiberargument ist `local`, `s3`, `gcs` oder `azure`.
-Objektspeichertreiber verwenden serverseitige Dateisystemkonfiguration. Die
-CLI-Optionen beschreiben daher die Namespace-Richtlinie statt Anbieterzugangsdaten
-zu transportieren. Binden Sie mit `--disk` den Treiber `s3`, `gcs` oder `azure`
-an einen benannten serverseitigen Dateisystem-Datenträger mit den tatsächlichen
-Anbieterzugangsdaten. `--disable` erhält den Richtliniendatensatz und
+Servers auf. Der Server speichert externe Nutzlasten nur mit dem Treiber
+`local`, in einem Dateisystemverzeichnis, das `--uri` als `file://`-URI angibt.
+Ohne `--uri` verwendet der Server `storage/app/external-payloads/<namespace>`
+unterhalb seines Arbeitsverzeichnisses. Binden Sie in einer Bereitstellung mit
+mehreren Knoten ein gemeinsames Verzeichnis unter demselben Pfad in jeden
+Server-Prozess ein. `--disable` erhält den Richtliniendatensatz und
 verhindert neue Auslagerungen.
+
+Die CLI akzeptiert weiterhin die Treibernamen `s3`, `gcs` und `azure` sowie die
+Optionen `--disk`, `--bucket`, `--prefix`, `--region`, `--endpoint` und
+`--auth-profile`. Der Server lehnt eine Richtlinie, die einen anderen Treiber
+nennt, mit `422 development_external_storage_driver_unqualified` ab, übernimmt
+aus einer `local`-Richtlinie nur `--uri` und beantwortet `storage:test --driver`
+für jeden Treiber außer dem des Namespace mit `storage_driver_unavailable`.
 
 Beispiele:
 
 ```bash
-dw namespace:set-storage-driver billing s3 \
-  --disk=external-payload-objects \
-  --bucket=dw-payloads \
-  --prefix=billing/ \
+dw namespace:set-storage-driver billing local \
+  --uri=file:///var/lib/durable-workflow/payloads/billing \
   --threshold-bytes=2097152 \
   --json
 
-dw namespace:set-storage-driver dev local \
-  --uri=file:///var/lib/durable-workflow/payloads
-
 dw storage:test --namespace=billing --large-bytes=2097152 --json
-dw storage:test --driver=s3 --small-bytes=128 --large-bytes=3145728 --json
+dw storage:test --namespace=billing --driver=local --small-bytes=128 --large-bytes=3145728 --json
 ```
 
 Im JSON-Modus liefert `namespace:set-storage-driver` die Namespace-Nutzlast mit

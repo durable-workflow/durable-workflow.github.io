@@ -1,7 +1,7 @@
 ---
 sidebar_position: 14
 title: Ámbito operativo del operador
-description: Contrato operativo v2 de salud, colas, reconstrucción, exportación, archivado y topología.
+description: Contrato operativo de Durable Workflow de salud, colas, reconstrucción, exportación, archivado y topología.
 tags:
   - operaciones
   - observabilidad
@@ -18,7 +18,7 @@ keywords:
 
 # Ámbito operativo del operador {#operator-operating-envelope}
 
-Esta guía define el contrato operativo de Durable Workflow v2. Úsela para decidir qué diagnósticos bloquean un despliegue y cuáles son orientativos, qué datos de colas corresponden a Waterline o a la telemetría de workers, cómo verificar reconstrucciones y exportaciones y qué topologías están documentadas.
+Esta guía define el contrato operativo de Durable Workflow. Úsela para decidir qué diagnósticos bloquean un despliegue y cuáles son orientativos, qué datos de colas corresponden a Waterline o a la telemetría de workers, cómo verificar reconstrucciones y exportaciones y qué topologías están documentadas.
 
 Estos procedimientos de despliegue y recuperación se aplican a Server autogestionado
 y a las aplicaciones Laravel integradas existentes. La biblioteca integrada está
@@ -102,7 +102,7 @@ Esos experimentos no son requisitos de publicación. Son requisitos para hacer l
 
 ## Topologías admitidas {#supported-topologies}
 
-Durable Workflow v2 admite las topologías operativas siguientes. Los nombres de la primera columna coinciden con `topology.current_shape` publicado en `/api/cluster/info` y en [Topología de roles de Server](./polyglot/server-role-topology.md). Así, el contrato operativo coincide con el descubrimiento que lee su automatización.
+Durable Workflow admite las topologías operativas siguientes. Los nombres de la primera columna coinciden con `topology.current_shape` publicado en `/api/cluster/info` y en [Topología de roles de Server](./polyglot/server-role-topology.md). Así, el contrato operativo coincide con el descubrimiento que lee su automatización.
 
 | Topología operativa (`topology.current_shape`) | Contrato operativo admitido | Principales dominios de fallo | Expectativa de recuperación y failover |
 | --- | --- | --- | --- |
@@ -162,7 +162,7 @@ Las instalaciones integradas no publican `/api/cluster/info`. Para ver la topolo
 
 ## Diagnósticos bloqueantes y orientativos {#blocking-and-advisory-diagnostics}
 
-Durable Workflow v2 distingue diagnósticos bloqueantes y orientativos.
+Durable Workflow distingue diagnósticos bloqueantes y orientativos.
 
 | Gravedad | Significado | Acción habitual |
 | --- | --- | --- |
@@ -422,7 +422,7 @@ Si no puede mostrar la fecha del último ensayo correcto, el tiempo transcurrido
 
 ## Ámbito de las pruebas de rendimiento {#benchmark-envelope}
 
-Durable Workflow v2 publica qué dimensiones debe medir en su entorno. Registre estas referencias en pruebas o canary antes de que el tráfico de producción dependa de ellas:
+Durable Workflow publica qué dimensiones debe medir en su entorno. Registre estas referencias en pruebas o canary antes de que el tráfico de producción dependa de ellas:
 
 | Dimensión | Referencia que medir | Origen |
 | --- | --- | --- |

@@ -16,7 +16,7 @@ keywords:
 
 # External Execution Surface
 
-Durable Workflow v2 treats external execution as a contract-first product
+Durable Workflow treats external execution as a contract-first product
 surface, not as a shell convention or a single worker transport. PHP Server
 2.x published the machine-readable umbrella at `GET /api/cluster/info` under
 `worker_protocol.external_execution_surface_contract`.

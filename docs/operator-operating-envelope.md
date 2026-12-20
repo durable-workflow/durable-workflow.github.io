@@ -1,7 +1,7 @@
 ---
 sidebar_position: 14
 title: Operator Operating Envelope
-description: The operator-facing contract for Durable Workflow v2 health, queue state, rebuilds, exports, archives, and deployment topology.
+description: The operator-facing contract for Durable Workflow health, queue state, rebuilds, exports, archives, and deployment topology.
 tags:
   - operations
   - observability
@@ -18,7 +18,7 @@ keywords:
 
 # Operator Operating Envelope
 
-This guide defines the operator-facing contract for Durable Workflow v2.
+This guide defines the operator-facing contract for Durable Workflow.
 Use it to decide which diagnostics block rollouts, which ones are advisory,
 which queue facts belong to Waterline versus worker telemetry, how to verify
 rebuild and export workflows, and which deployment shapes are part of the
@@ -135,7 +135,7 @@ evidence that the documented single-region procedures are unusable.
 
 ## Supported topologies
 
-Durable Workflow v2 supports these operator shapes. The shape names in the
+Durable Workflow supports these operator shapes. The shape names in the
 first column match the `topology.current_shape` values published by
 `/api/cluster/info` and the [Server Role Topology](./polyglot/server-role-topology.md)
 manifest, so the operator contract here lines up with the discovery contract
@@ -257,7 +257,7 @@ embedded app's `current_shape`, `current_process_class`, `current_roles`,
 
 ## Blocking and advisory diagnostics
 
-Durable Workflow v2 separates blocking diagnostics from advisory diagnostics.
+Durable Workflow separates blocking diagnostics from advisory diagnostics.
 
 | Severity | Meaning | Typical operator action |
 | --- | --- | --- |
@@ -669,7 +669,7 @@ for that topology.
 
 ## Benchmark envelope
 
-Durable Workflow v2 publishes the dimensions you should benchmark for your own
+Durable Workflow publishes the dimensions you should benchmark for your own
 environment. Record these baselines in staging or canary before production
 traffic depends on them:
 

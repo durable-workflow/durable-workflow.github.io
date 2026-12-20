@@ -720,8 +720,8 @@ campos `events` ou `next_page_token` do histórico de execução no plano de con
 | `dw namespace:create <name>` | Cria um namespace. | `--description`, `--retention`, `--json` |
 | `dw namespace:describe <name>` | Descreve um namespace. | `--json` |
 | `dw namespace:update <name>` | Atualiza metadados de namespace. | `--description`, `--retention`, `--json` |
-| `dw namespace:set-storage-driver <name> <driver>` | Configura a política de armazenamento externo do namespace usada quando payloads codificados excedem o limite de transferência. | `--threshold-bytes`, `--uri`, `--disk`, `--bucket`, `--prefix`, `--region`, `--endpoint`, `--auth-profile`, `--disable`, `--json` |
-| `dw storage:test` | Grava e lê um payload pequeno inline e um grande externo pela política selecionada ou driver substituto. | `--driver=local\|s3\|gcs\|azure`, `--small-bytes`, `--large-bytes`, opções globais, `--json` |
+| `dw namespace:set-storage-driver <name> <driver>` | Configura a política de armazenamento externo do namespace usada quando payloads codificados excedem o limite de transferência. | `--threshold-bytes`, `--uri`, `--disable`, `--json` |
+| `dw storage:test` | Grava e lê um payload pequeno inline e um grande externo pela política selecionada ou driver substituto. | `--driver=local`, `--small-bytes`, `--large-bytes`, opções globais, `--json` |
 | `dw search-attribute:list` | Lista atributos de busca. | opções globais de saída |
 | `dw search-attribute:create <name> <type>` | Registra um atributo de busca. | `--json` |
 | `dw search-attribute:delete <name>` | Exclui um atributo de busca. | `--json` |
@@ -730,27 +730,30 @@ Tipos de atributos de busca são valores compatíveis com o servidor, como
 `keyword`, `text`, `int`, `double`, `bool`, `datetime` e `keyword_list`.
 
 Comandos de armazenamento externo chamam a API de armazenamento do namespace.
-O driver é `local`, `s3`, `gcs` ou `azure`; drivers de objetos usam a
-configuração de filesystem do servidor, portanto flags descrevem a política
-em vez de carregar credenciais de provedor. Use `--disk` para vincular `s3`,
-`gcs` ou `azure` a um disco nomeado no servidor que contenha as credenciais
-reais. Use `--disable` para manter o registro da política impedindo novas transferências.
+O Server armazena payloads externos apenas com o driver `local`, em um
+diretório do filesystem que `--uri` indica como URI `file://`. Sem `--uri`, o
+Server usa `storage/app/external-payloads/<namespace>` no seu diretório de
+trabalho. Em uma implantação com vários nós, monte um único diretório
+compartilhado no mesmo caminho em todos os processos do Server. Use
+`--disable` para manter o registro da política impedindo novas transferências.
+
+A CLI ainda aceita os nomes de driver `s3`, `gcs` e `azure` e as opções
+`--disk`, `--bucket`, `--prefix`, `--region`, `--endpoint` e
+`--auth-profile`. O Server recusa uma política que indique outro driver com
+`422 development_external_storage_driver_unqualified`, mantém apenas
+`--uri` de uma política `local` e responde a `storage:test --driver` com
+`storage_driver_unavailable` para qualquer driver que não seja o do namespace.
 
 Exemplos:
 
 ```bash
-dw namespace:set-storage-driver billing s3 \
-  --disk=external-payload-objects \
-  --bucket=dw-payloads \
-  --prefix=billing/ \
+dw namespace:set-storage-driver billing local \
+  --uri=file:///var/lib/durable-workflow/payloads/billing \
   --threshold-bytes=2097152 \
   --json
 
-dw namespace:set-storage-driver dev local \
-  --uri=file:///var/lib/durable-workflow/payloads
-
 dw storage:test --namespace=billing --large-bytes=2097152 --json
-dw storage:test --driver=s3 --small-bytes=128 --large-bytes=3145728 --json
+dw storage:test --namespace=billing --driver=local --small-bytes=128 --large-bytes=3145728 --json
 ```
 
 Em JSON, `namespace:set-storage-driver` retorna o payload do namespace com sua

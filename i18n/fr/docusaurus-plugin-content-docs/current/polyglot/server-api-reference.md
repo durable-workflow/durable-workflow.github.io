@@ -691,10 +691,11 @@ routes de modification et celles de stockage externe exigent le rôle admin.
 Les routes de plan et d’application de la rétention exigent le rôle admin. Le plan n’écrit rien. L’application refuse un plan périmé ou non concordant et exige une confirmation explicite pour la suppression rétroactive. `PUT /api/namespaces/{namespace}` active toujours une politique de rétention immédiatement. Consultez [Prévisualiser et appliquer une modification de conservation](./server.md#preview-and-apply-a-retention-change) pour le parcours, les champs de réponse et les refus.
 
 Les politiques de stockage externe permettent aux grandes enveloppes de
-porter des références stables plutôt que des octets bruts. Les politiques
-locales utilisent le chemin de système de fichiers configuré. Celles de
-stockage objet telles que `s3`, `gcs` et `azure` utilisent un disque
-explicitement configuré et les paramètres de bucket/préfixe sur le serveur.
+porter des références stables plutôt que des octets bruts. Le Server stocke
+ces charges utiles avec le pilote `local`, dans le répertoire du système de fichiers que
+désigne le `config.uri` de la politique. Une politique qui désigne un autre
+pilote, comme `s3`, `gcs` ou `azure`, est refusée avec
+`422 development_external_storage_driver_unqualified`.
 
 ### Enveloppe de référence de charge utile externe {#external-payload-reference-envelope}
 
@@ -1106,7 +1107,7 @@ explicites : privilégiez les routes d'état avant les passes en automatisation.
 | `GET` | `/api/system/retention` | Inspecter le retard de nettoyage de rétention. |
 | `POST` | `/api/system/retention/pass` | Exécuter une passe de nettoyage de rétention. |
 
-Pour la rétention de PHP Server, la route d'état lit la politique actuelle de
+Pour la rétention, la route d'état lit la politique actuelle de
 l'espace de noms et renvoie une liste bornée d'exécutions admissibles. Modifier
 la politique affecte aussi l'historique fermé existant. Une passe sans filtre
 sélectionne les exécutions expirées ; des `run_ids` explicites ciblent

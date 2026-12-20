@@ -5,7 +5,7 @@ sidebar_label: Prerelease history migration
 
 # Migrate retained prerelease history
 
-Use this offline procedure when an Avro-only Durable Workflow 2.0 deployment
+Use this offline procedure when an Avro-only Workflow PHP package 2.0 deployment
 reports `unsupported_payload_codec` for state retained from an earlier public
 2.0 prerelease. It converts the known JSON-tagged, untagged, and obsolete Avro
 Value representations without making any legacy codec available to a running

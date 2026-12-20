@@ -362,9 +362,9 @@ cualquier namespace autorizado por el bearer.
 `set_namespace_external_storage` equivale a `dw namespace:set-storage-driver`.
 El primer argumento posicional es `name`, igual que en `describe_namespace`,
 `create_namespace` y `update_namespace`. El alias obsoleto `namespace=` emite
-`DeprecationWarning`; usa `name` posicional en código nuevo. `config` contiene
-claves específicas del controlador, incluido `disk` opcional en `s3`, `gcs` y
-`azure`, para mantener credenciales en el servidor. `NamespaceDescription`
+`DeprecationWarning`; usa `name` posicional en código nuevo. El Server
+solo acepta `driver="local"` y de `config` conserva solo el URI del directorio,
+como `{"uri": "file:///..."}`. `NamespaceDescription`
 refleja lo realmente persistido, incluido el umbral usado por defecto si no se
 aportó uno.
 
@@ -608,7 +608,7 @@ mediante el cliente. Cada método exige ámbito admin en el bearer; sin él devu
 `repair_pass` realiza una pasada de reparación. Sin filtros abarca el namespace.
 `run_ids` limita a ejecuciones concretas; `instance_id`, a una instancia activa.
 
-Sin `run_ids`, `retention_pass` pide a PHP Server podar ejecuciones terminales
+Sin `run_ids`, `retention_pass` pide al Server podar ejecuciones terminales
 vencidas según la política y límite de exploración. Los `run_ids` explícitos
 apuntan directamente a ejecuciones cerradas y omiten ese filtro de antigüedad:
 pueden podar historial más joven que la ventana de retención. Siguen aplicándose

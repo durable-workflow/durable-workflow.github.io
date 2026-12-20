@@ -5,8 +5,8 @@ sidebar_label: Migración del historial preliminar
 
 # Migrar el historial retenido de versiones preliminares {#migrate-retained-prerelease-history}
 
-Utiliza este procedimiento sin conexión cuando un despliegue de Durable
-Workflow 2.0 que solo admite Avro informe de `unsupported_payload_codec` para
+Utiliza este procedimiento sin conexión cuando un despliegue del paquete
+Workflow PHP 2.0 que solo admite Avro informe de `unsupported_payload_codec` para
 estado retenido de una versión preliminar pública anterior de 2.0. Convierte
 las representaciones conocidas etiquetadas como JSON, sin etiqueta y Avro Value
 obsoletas sin exponer ningún códec heredado a una aplicación v2 en ejecución.

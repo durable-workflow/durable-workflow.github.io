@@ -687,10 +687,10 @@ activates a retention policy at once. See
 for the operator flow, answer fields and refusals.
 
 External payload storage policies let large payload envelopes carry stable
-references instead of raw bytes. Local policies resolve through the configured
-filesystem path. Object-storage policies such as `s3`, `gcs`, and `azure` use
-an explicitly configured filesystem disk and bucket/prefix settings on the
-server.
+references instead of raw bytes. The Server stores them with the `local`
+driver, in the filesystem directory the policy's `config.uri` names. A policy
+that names another driver, such as `s3`, `gcs` or `azure`, is refused with
+`422 development_external_storage_driver_unqualified`.
 
 ### External Payload Reference Envelope
 
@@ -1037,9 +1037,10 @@ worker slots, active lease caps, dispatch budgets, and query-task backpressure.
 Drain and resume take a JSON body of `{"build_id": "..."}` (or
 `{"build_id": null}` for the unversioned cohort), are idempotent, and persist
 operator intent on the cohort so rollout state stays honest even after the
-workers are removed. Once a worker heartbeat observes `drain_intent:
-"draining"`, worker poll routes return HTTP `409` with `poll_status:
-"draining"` and `reason: "worker_draining"` instead of leasing new tasks. See
+workers are removed. Once a worker heartbeat observes
+`drain_intent: "draining"`, worker poll routes return HTTP `409` with
+`poll_status: "draining"` and `reason: "worker_draining"` instead of leasing
+new tasks. See
 [Worker Build-Id Rollout](/docs/polyglot/worker-build-id-rollout) for the
 full unversioned-to-versioned cutover, canary, drain, and rollback lifecycle.
 
@@ -1143,7 +1144,7 @@ status routes before pass routes in automation.
 | `GET` | `/api/system/retention` | Inspect retention cleanup backlog. |
 | `POST` | `/api/system/retention/pass` | Run one retention cleanup pass. |
 
-For PHP Server retention, the status route reads the current namespace policy
+For retention, the status route reads the current namespace policy
 and returns a bounded eligible-run list. Policy changes also affect existing
 closed history. An unfiltered pass selects expired runs; explicit `run_ids`
 directly target closed runs without the bounded age filter. Forever retention

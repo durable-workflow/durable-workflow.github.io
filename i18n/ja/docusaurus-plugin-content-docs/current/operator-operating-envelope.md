@@ -1,7 +1,7 @@
 ---
 sidebar_position: 14
 title: 運用の適用範囲
-description: Durable Workflow v2 の健全性、キュー状態、再構築、エクスポート、アーカイブ、デプロイ形態に関する運用者向け契約。
+description: Durable Workflow の健全性、キュー状態、再構築、エクスポート、アーカイブ、デプロイ形態に関する運用者向け契約。
 tags:
   - operations
   - observability
@@ -18,7 +18,7 @@ keywords:
 
 # 運用の適用範囲 {#operator-operating-envelope}
 
-このガイドは Durable Workflow v2 の運用者向け契約を定義します。更新を止める診断と参考診断、Waterline と Worker のテレメトリの分担、再構築とエクスポートの検証、文書化された運用範囲に含まれるデプロイ形態を判断するために使います。
+このガイドは Durable Workflow の運用者向け契約を定義します。更新を止める診断と参考診断、Waterline と Worker のテレメトリの分担、再構築とエクスポートの検証、文書化された運用範囲に含まれるデプロイ形態を判断するために使います。
 
 ここで説明するデプロイと復旧の手順は、セルフホスト Server と既存の組み込み Laravel アプリケーションに適用されます。組み込みライブラリは凍結されています。アプリケーションを Server へ移すには、[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってください。
 
@@ -99,7 +99,7 @@ keywords:
 
 ## 対応トポロジー {#supported-topologies}
 
-Durable Workflow v2 は次の運用形態に対応します。第 1 列は `/api/cluster/info` と [Server ロールトポロジー](./polyglot/server-role-topology.md)の `topology.current_shape` と一致し、自動化が読む検出契約と揃っています。
+Durable Workflow は次の運用形態に対応します。第 1 列は `/api/cluster/info` と [Server ロールトポロジー](./polyglot/server-role-topology.md)の `topology.current_shape` と一致し、自動化が読む検出契約と揃っています。
 
 | 運用形態（`topology.current_shape`） | 対応する運用契約 | 主な障害ドメイン | 復旧・切替の想定 |
 | --- | --- | --- | --- |
@@ -159,7 +159,7 @@ Waterline の service モードは観測用デプロイであり、別の Server
 
 ## 停止が必要な診断と参考診断 {#blocking-and-advisory-diagnostics}
 
-Durable Workflow v2 は、停止が必要な診断と参考診断を区別します。
+Durable Workflow は、停止が必要な診断と参考診断を区別します。
 
 | 重大度 | 意味 | 通常の対応 |
 | --- | --- | --- |
@@ -417,7 +417,7 @@ Waterline の対応ルートは [Waterline 運用 API リファレンス](./wate
 
 ## ベンチマークの範囲 {#benchmark-envelope}
 
-Durable Workflow v2 は各環境で測るべき軸を定義します。本番が依存する前に、ステージングやカナリアで基準を記録します。
+Durable Workflow は各環境で測るべき軸を定義します。本番が依存する前に、ステージングやカナリアで基準を記録します。
 
 | 測定軸 | 基準にする項目 | 情報源 |
 | --- | --- | --- |

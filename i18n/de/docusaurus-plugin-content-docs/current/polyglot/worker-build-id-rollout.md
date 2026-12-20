@@ -127,7 +127,7 @@ Drain oder das Stoppen aller Worker beweist nicht, dass das Build-Artefakt gelö
 
 ## Build oder Queue stilllegen {#retire-a-build-or-queue}
 
-Native Server 3.14.0 und neuer beantworten, ob ein Build oder eine Queue sicher entfernt werden kann, und verweigern die Stilllegung, solange eine aktive Abhängigkeit besteht. Setzen Sie voraus, dass `capabilities.worker_build_retirement` in `GET /api/cluster/info` exakt `true` ist; der veröffentlichte PHP-Server bedient diese Routen nicht. Verwenden Sie wie bei den anderen Build-ID-Routen ein Operator- oder Admin-Token und den Namespace.
+Native Server 3.14.0 und neuer beantworten, ob ein Build oder eine Queue sicher entfernt werden kann, und verweigern die Stilllegung, solange eine aktive Abhängigkeit besteht. Setzen Sie voraus, dass `capabilities.worker_build_retirement` in `GET /api/cluster/info` exakt `true` ist; PHP Server 2.x bedient diese Routen nicht. Verwenden Sie wie bei den anderen Build-ID-Routen ein Operator- oder Admin-Token und den Namespace.
 
 | Absicht | HTTP-Endpunkt |
 | --- | --- |

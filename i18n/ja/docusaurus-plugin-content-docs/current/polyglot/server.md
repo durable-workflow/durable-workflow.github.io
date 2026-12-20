@@ -229,7 +229,7 @@ WORKFLOW_PACKAGE_SOURCE=       # custom Git remote (optional)
 
 ### 保持 {#retention}
 
-PHP Server は Namespace の保持設定で、削除対象となる終了済み履歴を選びます。既定の有限保持期間は次で設定します。
+Server は Namespace の保持設定で、削除対象となる終了済み履歴を選びます。既定の有限保持期間は次で設定します。
 
 ```bash
 DW_HISTORY_RETENTION_DAYS=30
@@ -326,7 +326,7 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/system/retention?limit=100" \
 
 `cutoff` は今回の走査の境界です。`expired_run_count` は全滞留数ではなく、`scan_limit` までの応答 ID 数です。`scan_pressure: true` は上限到達を示します。この読み取りは履歴を削除しません。
 
-更新は削除のプレビューでも猶予期間でもありません。通常の Worker ハートビートも、変更後に小規模で頻度制限された削除を起動できます。定期 `history:prune` や明示的なシステム処理も対象実行を扱います。ポリシー短縮**前に**バックアップと確認を行ってください。
+更新は削除のプレビューでも猶予期間でもありません。通常の Worker ハートビートも、変更後に小規模で頻度制限された削除を起動できます。毎分実行される Server のメンテナンスループや明示的なシステム処理も対象実行を扱います。ポリシー短縮**前に**バックアップと確認を行ってください。
 
 #### 削除と保護 {#retention-cleanup-and-protections}
 
@@ -334,7 +334,7 @@ curl -sS "$DURABLE_WORKFLOW_SERVER_URL/api/system/retention?limit=100" \
 
 :::warning 実行 ID を指定すると経過日数の走査を迂回します
 
-PHP Server に `run_ids` を指定すると、有限保持期間より新しいものも含め、指定した終了実行を直接対象にします。期限切れ一覧との積集合ではありません。対象ごとに破壊的操作として確認してください。通常の経過日数に基づく削除では `run_ids` を省略します。
+`run_ids` を指定すると、有限保持期間より新しいものも含め、指定した終了実行を直接対象にします。期限切れ一覧との積集合ではありません。対象ごとに破壊的操作として確認してください。通常の経過日数に基づく削除では `run_ids` を省略します。
 
 :::
 
@@ -342,7 +342,7 @@ PHP Server に `run_ids` を指定すると、有限保持期間より新しい�
 
 1～365 日の有限保持を超える記録には、データベースに残すか、独立した検証済みエクスポートを管理するかを選びます。[長期履歴の手順](../retention.md#keeping-history-beyond-database-retention)は `CloseTime`、ページング、外部バイト、削除前の照合を説明しています。公開 API にアーカイブ解除はないため、アーカイブ済み実行は後から Server の保持処理で削除できません。
 
-削除は履歴、関連詳細、削除可能な外部ペイロードを取り除きます。後から期間を延長しても復元できません。他の runtime には、PHP Server の手順を使う前に保持動作を確認してください。
+削除は履歴、関連詳細、削除可能な外部ペイロードを取り除きます。後から期間を延長しても復元できません。
 
 履歴エクスポートは外部参照を保持しますが、そのオブジェクトの独立したコピーは作りません。native Server 3.0.3 以降では、`dw workflow:history-archive`（dw 2.13.0 以降、管理者資格情報が必要）が自己完結型の検証済みアーカイブを書き出します。アーカイブには、エクスポート、エクスポートが参照するすべての外部オブジェクトの正確なバイト、それらのダイジェストを記したマニフェスト、レシートが含まれます。アーカイブは、保持期間によって実行が削除された後も、Server やそのペイロードストアがなくても読み取れます。[履歴アーカイブのコマンド](./cli-reference.md#history-archives)と Server の[アーカイブ形式ガイド](https://github.com/durable-workflow/server/blob/main/docs/history-archives.md)を参照してください。native Server 3.30.0 が追加するのは、オフライン検証コマンド `durable-workflow-server history-archive verify` だけです。また、削除済み履歴の `history_complete` フラグを信頼せず拒否してください。既知の誤った完全性の問題は [Workflow #856](https://github.com/durable-workflow/workflow/issues/856) で未解決のままです。
 

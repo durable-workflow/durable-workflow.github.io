@@ -493,7 +493,7 @@ Estas rutas requieren operator o admin. Las que modifican espacios o almacenamie
 
 Las rutas de plan y aplicación de retención requieren admin. El plan no escribe nada. La aplicación rechaza un plan obsoleto o que no coincide y exige confirmación explícita para el borrado retroactivo. `PUT /api/namespaces/{namespace}` sigue activando una política de retención de inmediato. Consulte [Previsualizar y aplicar un cambio de retención](./server.md#preview-and-apply-a-retention-change) para el flujo, los campos de respuesta y los rechazos.
 
-Las políticas permiten que sobres grandes contengan referencias estables en lugar de bytes. Las locales resuelven mediante la ruta de archivos configurada. Las de objetos, como `s3`, `gcs` y `azure`, utilizan un disco explícito y ajustes de bucket/prefijo del servidor.
+Las políticas permiten que sobres grandes contengan referencias estables en lugar de bytes. El Server las almacena con el controlador `local`, en el directorio del sistema de archivos que indica `config.uri` de la política. Una política que indique otro controlador, como `s3`, `gcs` o `azure`, se rechaza con `422 development_external_storage_driver_unqualified`.
 
 ### Sobre de referencia a carga útil externa {#external-payload-reference-envelope}
 
@@ -823,7 +823,7 @@ Requieren admin. Son pasadas explícitas del operador; en automatización consul
 | `GET` | `/api/system/retention` | Inspeccionar limpieza pendiente por retención. |
 | `POST` | `/api/system/retention/pass` | Ejecutar una pasada de limpieza por retención. |
 
-Para retención de PHP Server, la ruta de estado lee la política actual y devuelve una lista acotada de ejecuciones aptas. Cambiar la política también afecta al historial cerrado existente. Una pasada sin filtros selecciona ejecuciones vencidas; `run_ids` explícitos apuntan directamente a ejecuciones cerradas sin el filtro de edad acotado. Se siguen aplicando las protecciones de retención permanente y archivo. Revisa el [procedimiento de retención y copias](./server.md#retention) antes de cambiar la política o limpiar.
+Para la retención, la ruta de estado lee la política actual y devuelve una lista acotada de ejecuciones aptas. Cambiar la política también afecta al historial cerrado existente. Una pasada sin filtros selecciona ejecuciones vencidas; `run_ids` explícitos apuntan directamente a ejecuciones cerradas sin el filtro de edad acotado. Se siguen aplicando las protecciones de retención permanente y archivo. Revisa el [procedimiento de retención y copias](./server.md#retention) antes de cambiar la política o limpiar.
 
 `/api/system/health` responde rápidamente si un espacio está suficientemente sano para seguir recibiendo tráfico. Devuelve `{namespace, health}`, donde `health` contiene comprobaciones categorizadas de seguridad de despliegue, `health.operator_metrics` y el resumen de límites estructurales.
 

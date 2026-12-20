@@ -16,7 +16,7 @@ keywords:
 
 # 外部実行サーフェス {#external-execution-surface}
 
-Durable Workflow v2 は、外部実行をシェルの慣習や単一の Worker トランスポートではなく、契約を起点とする製品サーフェスとして扱います。PHP Server 2.x は、機械可読な包括契約を `GET /api/cluster/info` の `worker_protocol.external_execution_surface_contract` で公開していました。
+Durable Workflow は、外部実行をシェルの慣習や単一の Worker トランスポートではなく、契約を起点とする製品サーフェスとして扱います。PHP Server 2.x は、機械可読な包括契約を `GET /api/cluster/info` の `worker_protocol.external_execution_surface_contract` で公開していました。
 
 :::note ネイティブ Server 3.x
 

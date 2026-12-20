@@ -5,7 +5,7 @@ sidebar_label: Migration de l’historique des préversions
 
 # Migrer l’historique conservé des préversions {#migrate-retained-prerelease-history}
 
-Utilisez cette procédure hors ligne lorsqu’un déploiement Durable Workflow 2.0
+Utilisez cette procédure hors ligne lorsqu’un déploiement du paquet PHP Workflow 2.0
 limité à Avro signale `unsupported_payload_codec` pour un état conservé depuis
 une ancienne préversion publique 2.0. Elle convertit les représentations connues
 marquées JSON, sans étiquette et Avro Value obsolètes sans rendre un ancien

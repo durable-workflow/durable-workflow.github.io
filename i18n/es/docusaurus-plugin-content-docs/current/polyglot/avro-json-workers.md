@@ -292,11 +292,11 @@ no cabe.
 - Las ofertas y las sesiones de worker se rechazan en el registro. Una
   reclamación para un registro estricto que no procede de su propio sondeo
   estricto, como un sondeo de actividad encadenado a una finalización, se
-  rechaza con `409
-  avro_json_strict_route_unsupported`.
+  rechaza con
+  `409 avro_json_strict_route_unsupported`.
 - Una página `…/history` de un worker estricto que no puede enviarse como Avro
-  JSON se rechaza con `503 avro_json_strict_unavailable` (`detail:
-  "projection_unavailable"`). Vuelve a pedir la página.
+  JSON se rechaza con `503 avro_json_strict_unavailable`
+  (`detail: "projection_unavailable"`). Vuelve a pedir la página.
 - La finalización se confirma primero. Si su sondeo de workflow encadenado no se
   puede convertir, la tarea vuelve a la cola y la respuesta llega sin
   `workflow_poll`. Sondea como de costumbre.

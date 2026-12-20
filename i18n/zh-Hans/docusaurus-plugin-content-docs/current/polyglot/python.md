@@ -305,7 +305,7 @@ driver = external_storage_driver_from_policy(
 | `await client.set_namespace_external_storage(name, driver=..., enabled=True, threshold_bytes=None, config=None)` | `NamespaceDescription` | 策略未通过 Server 验证时抛出 `InvalidArgument`，以及认证/Server 错误。 |
 | `await client.test_external_storage(driver=None, small_payload_bytes=None, large_payload_bytes=None)` | `StorageTestResult` | 绑定策略缺少必填字段时抛出 `InvalidArgument`，以及认证/Server 错误。 |
 
-`set_namespace_external_storage` 对应 `dw namespace:set-storage-driver`。第一个位置参数是命名空间 `name`，与 `describe_namespace`、`create_namespace` 和 `update_namespace` 一致。已弃用的 `namespace=` 别名发出 `DeprecationWarning`；新代码应使用位置参数 `name`。`config` 字典携带驱动专属键，包括 `s3`、`gcs` 和 `azure` 可选的 `disk` 字段，使凭据留在 Server。返回的 `NamespaceDescription` 反映 Server 实际持久化的策略，包括调用方未提供值时 Server 回退使用的阈值。
+`set_namespace_external_storage` 对应 `dw namespace:set-storage-driver`。第一个位置参数是命名空间 `name`，与 `describe_namespace`、`create_namespace` 和 `update_namespace` 一致。已弃用的 `namespace=` 别名发出 `DeprecationWarning`；新代码应使用位置参数 `name`。Server 只接受 `driver="local"`，并且只保留 `config` 中的目录 URI，形式为 `{"uri": "file:///..."}`。返回的 `NamespaceDescription` 反映 Server 实际持久化的策略，包括调用方未提供值时 Server 回退使用的阈值。
 
 `test_external_storage` 对应 `dw storage:test`。Server 通过绑定的外部存储驱动往返测试小型和大型负载，返回 `StorageTestResult`，其中每个负载的 `StoragePayloadTestResult` 记录提供 `wrote`、`read`、`verified`、`latency_ms` 和 `bytes` 字段。
 
@@ -485,7 +485,7 @@ Worker 注册表展示 Server 最近见过哪些 Worker，以及每个 Worker �
 
 `repair_pass` 运行一次任务修复扫描。不传过滤条件时，Server 在整个命名空间内执行；传入 `run_ids` 缩小到特定工作流运行列表，或传入 `instance_id` 限定为单个活动实例。
 
-不传 `run_ids` 时，`retention_pass` 要求 PHP Server 根据当前命名空间策略清理过期终态运行，最多到扫描上限。显式 `run_ids` 直接定位已关闭运行，绕过该年龄扫描，可以清理比有限保留窗口更新的历史。永久保留和已归档运行保护仍适用。配套的 `retention_status()` 报告当前策略、截止时间及有限的符合条件列表，不删除历史。缩短策略或提交显式目标前，请审查[保留过程](./server.md#retention)。
+不传 `run_ids` 时，`retention_pass` 要求 Server 根据当前命名空间策略清理过期终态运行，最多到扫描上限。显式 `run_ids` 直接定位已关闭运行，绕过该年龄扫描，可以清理比有限保留窗口更新的历史。永久保留和已归档运行保护仍适用。配套的 `retention_status()` 报告当前策略、截止时间及有限的符合条件列表，不删除历史。缩短策略或提交显式目标前，请审查[保留过程](./server.md#retention)。
 
 `activity_timeout_pass` 对已经超过截止时间的活动执行强制执行从启动到关闭和从调度到关闭的截止时间。不传过滤条件时，Server 处理任意过期活动执行，最多到扫描上限；传入 `execution_ids` 定位特定列表，或用 `limit` 限制单次轮次。
 

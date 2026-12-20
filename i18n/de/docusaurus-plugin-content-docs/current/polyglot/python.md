@@ -358,9 +358,9 @@ jeden Namespace, für den das Bearer-Token autorisiert ist.
 Das erste Positionsargument ist der Namespace-`name`, passend zu
 `describe_namespace`, `create_namespace` und `update_namespace`. Der veraltete
 Alias `namespace=` erzeugt eine `DeprecationWarning`. Neuer Code sollte den
-positionellen `name` verwenden. Das Dictionary `config` enthält treiberspezifische
-Schlüssel, einschließlich optionalem `disk` bei `s3`, `gcs` und `azure`, damit
-Zugangsdaten auf Server bleiben. Die zurückgegebene `NamespaceDescription`
+positionellen `name` verwenden. Der Server akzeptiert nur `driver="local"` und
+übernimmt aus `config` nur die Verzeichnis-URI, als `{"uri": "file:///..."}`.
+Die zurückgegebene `NamespaceDescription`
 zeigt die tatsächlich gespeicherte Richtlinie, einschließlich der vom Server
 gewählten Standardschwelle, wenn der Aufrufer keine angegeben hat.
 
@@ -619,7 +619,7 @@ im Bearer-Token, andernfalls liefert der Server `Unauthorized`.
 gesamten Namespace ab. `run_ids` begrenzt auf eine Liste von Workflow-Läufen,
 `instance_id` auf eine einzelne laufende Instanz.
 
-Ohne `run_ids` fordert `retention_pass` den PHP Server auf, abgelaufene terminale
+Ohne `run_ids` fordert `retention_pass` den Server auf, abgelaufene terminale
 Läufe nach aktueller Namespace-Richtlinie bis zur Suchgrenze zu bereinigen.
 Explizite `run_ids` zielen direkt auf geschlossene Läufe und umgehen diese
 Alterssuche. Sie können jüngere Historie als das begrenzte Aufbewahrungsfenster

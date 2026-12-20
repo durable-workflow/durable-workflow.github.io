@@ -286,11 +286,11 @@ inteira, com os próprios cabeçalhos de digest do worker, não cabe.
 
 - Ofertas e sessões de worker são recusadas no registro. Uma reserva para um
   registro estrito que não vem do próprio poll estrito, como um poll de
-  atividade embutido em uma conclusão, é recusada com `409
-  avro_json_strict_route_unsupported`.
+  atividade embutido em uma conclusão, é recusada com
+  `409 avro_json_strict_route_unsupported`.
 - Uma página `…/history` de um worker estrito que não pode ser enviada como
-  Avro JSON é recusada com `503 avro_json_strict_unavailable` (`detail:
-  "projection_unavailable"`). Peça a página de novo.
+  Avro JSON é recusada com `503 avro_json_strict_unavailable`
+  (`detail: "projection_unavailable"`). Peça a página de novo.
 - Uma conclusão é confirmada primeiro. Se o poll de workflow embutido nela não
   puder ser convertido, a tarefa volta para a fila e a resposta vem sem
   `workflow_poll`. Faça polling normalmente.

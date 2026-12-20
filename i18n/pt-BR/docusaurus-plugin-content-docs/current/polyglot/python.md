@@ -362,9 +362,8 @@ aplica a qualquer namespace autorizado pelo token bearer.
 primeiro argumento posicional é o `name` do namespace, como em
 `describe_namespace`, `create_namespace` e `update_namespace`. O alias
 obsoleto `namespace=` emite `DeprecationWarning`; código novo deve usar `name`
-posicional. O dict `config` contém chaves específicas do driver, incluindo o
-campo opcional `disk` em `s3`, `gcs` e `azure`, para que credenciais fiquem no
-servidor. O `NamespaceDescription` retornado reflete a política realmente
+posicional. O Server aceita apenas `driver="local"` e mantém de `config`
+apenas a URI do diretório, como `{"uri": "file:///..."}`. O `NamespaceDescription` retornado reflete a política realmente
 persistida, incluindo o limite usado como fallback quando o chamador não fornece um.
 
 `test_external_storage` espelha `dw storage:test`. O servidor grava e lê um
@@ -618,7 +617,7 @@ token bearer; sem ele, o servidor retorna `Unauthorized`.
 servidor cobre todo o namespace; passe `run_ids` para restringir a uma lista de
 execuções ou `instance_id` para limitar a uma instância em execução.
 
-Sem `run_ids`, `retention_pass` pede ao Server PHP para podar execuções
+Sem `run_ids`, `retention_pass` pede ao Server para podar execuções
 terminais expiradas pela política atual do namespace, até seu limite de
 varredura. `run_ids` explícitos apontam diretamente para execuções fechadas e
 ignoram essa varredura por idade; podem podar histórico mais recente que a

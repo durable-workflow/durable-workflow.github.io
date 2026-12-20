@@ -614,7 +614,7 @@ workers, які виконують ті самі workflows.
 
 [Квоти сталого стану namespace](./task-queue-admission.md#namespace-durable-state).
 
-### Квоти зовнішніх payload і транспорт S3 {#external-payload-quotas-and-s3}
+### Квоти зовнішніх payload і налаштування S3 {#external-payload-quotas-and-s3}
 
 | Змінна | Типове значення | Призначення | Застарілий псевдонім |
 | --- | --- | --- | --- |
@@ -624,13 +624,13 @@ workers, які виконують ті самі workflows.
 | `DW_EXTERNAL_PAYLOAD_HARD_MAX_BYTES_PER_NAMESPACE` | `unset` | Непереборна верхня межа сумарних байтів зовнішніх payload namespace, включно з перевизначеннями. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_HARD_MAX_BYTES_PER_NAMESPACE` |
 | `DW_EXTERNAL_PAYLOAD_HARD_MAX_OBJECTS_PER_NAMESPACE` | `unset` | Непереборна верхня межа кількості зовнішніх payload-об’єктів namespace, включно з перевизначеннями. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_HARD_MAX_OBJECTS_PER_NAMESPACE` |
 | `DW_EXTERNAL_PAYLOAD_NAMESPACE_OVERRIDES` | `{}` | JSON за namespace із перевизначеннями квот `max_bytes` і `max_objects`. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_NAMESPACE_OVERRIDES` |
-| `DW_EXTERNAL_PAYLOAD_S3_ACCESS_KEY_ID` | `unset` | Необов’язковий access-key ID керованого runtime S3-сумісного диска; може бути відсутній за workload identity. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_ACCESS_KEY_ID` |
-| `DW_EXTERNAL_PAYLOAD_S3_SECRET_ACCESS_KEY` | `unset` | Необов’язковий секретний ключ керованого S3-сумісного диска; задається разом з access-key ID. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_SECRET_ACCESS_KEY` |
-| `DW_EXTERNAL_PAYLOAD_S3_SESSION_TOKEN` | `unset` | Необов’язковий session token тимчасових облікових даних керованого S3-сумісного диска. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_SESSION_TOKEN` |
-| `DW_EXTERNAL_PAYLOAD_S3_REGION` | `us-east-1` | Регіон керованого runtime S3-сумісного диска. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_REGION` |
-| `DW_EXTERNAL_PAYLOAD_S3_BUCKET` | `unset` | Bucket керованого runtime S3-сумісного диска. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_BUCKET` |
-| `DW_EXTERNAL_PAYLOAD_S3_ENDPOINT` | `unset` | Необов’язковий HTTPS endpoint S3-сумісного сховища зовнішніх payload. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_ENDPOINT` |
-| `DW_EXTERNAL_PAYLOAD_S3_USE_PATH_STYLE_ENDPOINT` | `false` | Використовувати path-style адресацію bucket для керованого S3-сумісного сховища. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_USE_PATH_STYLE_ENDPOINT` |
+| `DW_EXTERNAL_PAYLOAD_S3_ACCESS_KEY_ID` | `unset` | PHP 2.x: необов’язковий access-key ID його S3-сумісного диска зовнішніх payload. Нативний 3.x ігнорує цю змінну, бо зберігає зовнішні payload лише з драйвером `local`. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_ACCESS_KEY_ID` |
+| `DW_EXTERNAL_PAYLOAD_S3_SECRET_ACCESS_KEY` | `unset` | PHP 2.x: необов’язковий секретний ключ його S3-сумісного диска зовнішніх payload. Нативний 3.x ігнорує цю змінну, бо зберігає зовнішні payload лише з драйвером `local`. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_SECRET_ACCESS_KEY` |
+| `DW_EXTERNAL_PAYLOAD_S3_SESSION_TOKEN` | `unset` | PHP 2.x: необов’язковий session token його S3-сумісного диска зовнішніх payload. Нативний 3.x ігнорує цю змінну, бо зберігає зовнішні payload лише з драйвером `local`. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_SESSION_TOKEN` |
+| `DW_EXTERNAL_PAYLOAD_S3_REGION` | `us-east-1` | PHP 2.x: регіон його S3-сумісного диска зовнішніх payload. Нативний 3.x ігнорує цю змінну, бо зберігає зовнішні payload лише з драйвером `local`. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_REGION` |
+| `DW_EXTERNAL_PAYLOAD_S3_BUCKET` | `unset` | PHP 2.x: bucket його S3-сумісного диска зовнішніх payload. Нативний 3.x зберігає зовнішні payload лише з драйвером `local` і відмовляється стартувати, якщо цю змінну задано непорожньою. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_BUCKET` |
+| `DW_EXTERNAL_PAYLOAD_S3_ENDPOINT` | `unset` | PHP 2.x: необов’язковий HTTPS endpoint його S3-сумісного сервісу зовнішніх payload. Нативний 3.x ігнорує цю змінну, бо зберігає зовнішні payload лише з драйвером `local`. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_ENDPOINT` |
+| `DW_EXTERNAL_PAYLOAD_S3_USE_PATH_STYLE_ENDPOINT` | `false` | PHP 2.x: використовувати path-style адресацію bucket у його S3-сумісному сервісі зовнішніх payload. Нативний 3.x ігнорує цю змінну, бо зберігає зовнішні payload лише з драйвером `local`. | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_USE_PATH_STYLE_ENDPOINT` |
 
 ### Межі сервісних викликів namespace викликача {#service-caller-namespace-controls}
 

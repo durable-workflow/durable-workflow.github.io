@@ -308,7 +308,7 @@ driver = external_storage_driver_from_policy(
 | `await client.set_namespace_external_storage(name, driver=..., enabled=True, threshold_bytes=None, config=None)` | `NamespaceDescription` | Server のポリシー検証に失敗すると `InvalidArgument`、認証・Server エラー。 |
 | `await client.test_external_storage(driver=None, small_payload_bytes=None, large_payload_bytes=None)` | `StorageTestResult` | 対象ポリシーの必須フィールド不足で `InvalidArgument`、認証・Server エラー。 |
 
-`set_namespace_external_storage` は `dw namespace:set-storage-driver` に対応します。最初の位置引数は名前空間の `name` で、`describe_namespace`、`create_namespace`、`update_namespace` と一致します。非推奨の別名 `namespace=` は `DeprecationWarning` を出します。新しいコードでは位置引数 `name` を使うべきです。`config` 辞書は、認証情報を Server に残すための `s3`、`gcs`、`azure` の任意の `disk` を含め、ドライバー固有キーを持ちます。返される `NamespaceDescription` は、呼び出し元が値を指定しなかったときのしきい値を含め、Server が実際に永続化したポリシーを反映します。
+`set_namespace_external_storage` は `dw namespace:set-storage-driver` に対応します。最初の位置引数は名前空間の `name` で、`describe_namespace`、`create_namespace`、`update_namespace` と一致します。非推奨の別名 `namespace=` は `DeprecationWarning` を出します。新しいコードでは位置引数 `name` を使うべきです。Server は `driver="local"` だけを受け付け、`config` からはディレクトリ URI だけを `{"uri": "file:///..."}` として保持します。返される `NamespaceDescription` は、呼び出し元が値を指定しなかったときのしきい値を含め、Server が実際に永続化したポリシーを反映します。
 
 `test_external_storage` は `dw storage:test` に対応します。Server は対象の外部ストレージドライバーに小・大のペイロードを書いて読み戻し、`StorageTestResult` を返します。各ペイロードの `StoragePayloadTestResult` レコードに `wrote`、`read`、`verified`、`latency_ms`、`bytes` を公開します。
 
@@ -491,7 +491,7 @@ Worker レジストリは、Server が最近観測した Worker と各 Worker �
 
 `repair_pass` はタスク修復走査を1回実行します。フィルターがなければ名前空間全体を対象にします。`run_ids` で特定のワークフロー実行リストへ絞り、`instance_id` で単一の稼働中インスタンスに制限します。
 
-`run_ids` がなければ、`retention_pass` は現在の名前空間ポリシーで期限切れの終了済み実行を走査上限まで削除するよう PHP Server に要求します。明示的な `run_ids` は閉じた実行を直接対象にし、その経過時間走査を回避するため、保持期間より新しい履歴も削除できます。永久保持とアーカイブ済み実行の保護は引き続き適用されます。対応する `retention_status()` は、履歴を削除せず現在のポリシー、基準時刻、上限付きの適格一覧を報告します。ポリシーの短縮や明示対象の送信前に、[保持手順](./server.md#retention)を確認してください。
+`run_ids` がなければ、`retention_pass` は現在の名前空間ポリシーで期限切れの終了済み実行を走査上限まで削除するよう Server に要求します。明示的な `run_ids` は閉じた実行を直接対象にし、その経過時間走査を回避するため、保持期間より新しい履歴も削除できます。永久保持とアーカイブ済み実行の保護は引き続き適用されます。対応する `retention_status()` は、履歴を削除せず現在のポリシー、基準時刻、上限付きの適格一覧を報告します。ポリシーの短縮や明示対象の送信前に、[保持手順](./server.md#retention)を確認してください。
 
 `activity_timeout_pass` は、期限を過ぎたアクティビティ実行の start-to-close と schedule-to-close 期限を強制します。フィルターがなければ走査上限まで期限切れ実行を処理します。`execution_ids` で特定リスト、`limit` で1回の処理数を制限します。
 

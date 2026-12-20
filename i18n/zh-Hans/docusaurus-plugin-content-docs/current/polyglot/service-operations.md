@@ -81,13 +81,13 @@ PHP 通过 `ServiceOperationFailed` 暴露服务终态失败；Python 在 yield 
 
 跨命名空间默认值为 `allow`。身份验证、角色检查、其他边界策略和命名空间授权仍然适用。调用方身份来自持有租约的工作流，应用输入不能冒充另一个调用方命名空间。
 
-如果自托管 PHP Server 应拒绝跨命名空间服务调用，请一致地配置并重启其 API/Worker 角色：
+只有在 `DW_SERVICE_BOUNDARY_CROSS_NAMESPACE_DEFAULT` 未设置或为 `allow` 时，Server 才会启动，因此无法将该默认值改为 `deny`。要拒绝来自其他命名空间的调用方，请在操作的 `boundary_policy` 中将它们列入 `deny_callers`，或在 `allow_callers` 中列出唯一允许的调用方。这些列表同样适用于目标自身命名空间中的调用方，因此允许列表必须包含该命名空间。例如，`orders-prod` 中的某个操作只允许本命名空间和 `billing-prod` 调用：
 
-```bash
-DW_SERVICE_BOUNDARY_CROSS_NAMESPACE_DEFAULT=deny
+```json
+{"allow_callers": ["orders-prod", "billing-prod"]}
 ```
 
-该策略在分派处理程序前拒绝跨命名空间调用。同一命名空间的调用和其他边界策略仍需单独检查。不要将此变量当作凭据或租户 ACL 的替代品。
+该策略在分派处理程序前拒绝调用，返回 `caller_namespace_denied` 或 `caller_namespace_not_allowed`。同一命名空间的调用和其他边界策略仍需单独检查。不要将调用方列表当作凭据或租户 ACL 的替代品。
 
 ## 检查原调用 {#inspect-the-original-call}
 

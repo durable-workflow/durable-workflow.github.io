@@ -16,7 +16,7 @@ keywords:
 
 # 外部执行接口 {#external-execution-surface}
 
-Durable Workflow v2 将外部执行视为以契约为基础的产品接口，而非 shell 约定或单一 Worker 传输方式。PHP Server 2.x 曾在 `GET /api/cluster/info` 的 `worker_protocol.external_execution_surface_contract` 中发布机器可读的总契约。
+Durable Workflow 将外部执行视为以契约为基础的产品接口，而非 shell 约定或单一 Worker 传输方式。PHP Server 2.x 曾在 `GET /api/cluster/info` 的 `worker_protocol.external_execution_surface_contract` 中发布机器可读的总契约。
 
 :::note 原生 Server 3.x
 

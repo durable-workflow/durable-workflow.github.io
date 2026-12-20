@@ -622,10 +622,10 @@ armazenamento externo exigem admin.
 As rotas de plano e aplicação de retenção exigem admin. O plano não grava nada. A aplicação recusa um plano desatualizado ou divergente e exige confirmação explícita para remoção retroativa. `PUT /api/namespaces/{namespace}` continua ativando uma política de retenção imediatamente. Veja [Visualizar e aplicar uma alteração de retenção](./server.md#preview-and-apply-a-retention-change) para o fluxo, os campos da resposta e as recusas.
 
 Políticas de armazenamento externo permitem que envelopes grandes carreguem
-referências estáveis em vez de bytes brutos. Políticas locais resolvem pelo
-caminho de filesystem configurado. Políticas de objetos como `s3`, `gcs` e
-`azure` usam um disco configurado explicitamente e configurações de
-bucket/prefixo no servidor.
+referências estáveis em vez de bytes brutos. O Server os armazena com o driver
+`local`, no diretório do filesystem indicado por `config.uri` da política. Uma
+política que indique outro driver, como `s3`, `gcs` ou `azure`, é recusada com
+`422 development_external_storage_driver_unqualified`.
 
 ### Envelope de referência a payload externo {#external-payload-reference-envelope}
 
@@ -1027,7 +1027,7 @@ rotas de status antes das de passagem na automação.
 | `GET` | `/api/system/retention` | Inspeciona backlog de limpeza por retenção. |
 | `POST` | `/api/system/retention/pass` | Executa uma passagem de limpeza por retenção. |
 
-Na retenção do Server PHP, a rota de status lê a política atual e retorna
+Na retenção, a rota de status lê a política atual e retorna
 uma lista limitada de execuções elegíveis. Mudanças de política também
 afetam histórico fechado existente. Uma passagem sem filtro seleciona
 execuções expiradas; `run_ids` explícitos selecionam execuções fechadas sem

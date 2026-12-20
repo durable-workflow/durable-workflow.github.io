@@ -127,7 +127,7 @@ dw task-queue:resume orders-critical --namespace orders-prod --build-id orders-v
 
 ## ビルドまたはキューを廃止する {#retire-a-build-or-queue}
 
-Native Server 3.14.0以降は、ビルドやキューを安全に削除できるかを判定し、稼働中の依存関係が残っている間は廃止を拒否します。`GET /api/cluster/info`の`capabilities.worker_build_retirement`が厳密に`true`であることを確認してください。公開済みのPHP Serverはこれらのルートを提供しません。他のビルドIDルートと同様に、オペレーターまたは管理者トークンと名前空間を使います。
+Native Server 3.14.0以降は、ビルドやキューを安全に削除できるかを判定し、稼働中の依存関係が残っている間は廃止を拒否します。`GET /api/cluster/info`の`capabilities.worker_build_retirement`が厳密に`true`であることを確認してください。PHP Server 2.xはこれらのルートを提供しません。他のビルドIDルートと同様に、オペレーターまたは管理者トークンと名前空間を使います。
 
 | 目的 | HTTPエンドポイント |
 | --- | --- |

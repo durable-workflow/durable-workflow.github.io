@@ -200,9 +200,9 @@ For the meaning of those fields, see
 
 `dw server:info` also publishes the server's all-namespaces rollout-safety
 verdict so operators can read coordination health without standing up a
-separate health surface. In table mode the CLI renders a `Coordination
-Health:` section under `Topology:`. In `--output=json` the same data lives
-under `coordination_health`, with these stable machine fields:
+separate health surface. In table mode the CLI renders a
+`Coordination Health:` section under `Topology:`. In `--output=json` the same
+data lives under `coordination_health`, with these stable machine fields:
 
 - `coordination_health.schema` and `coordination_health.version` pin the
   manifest contract revision.
@@ -677,9 +677,9 @@ Workflow results, activity arguments and results, failure details and query
 results are Avro payloads. From CLI 2.18.0, `dw` takes them as JSON and
 encodes each into a `{"codec":"avro","blob":"..."}` envelope with the Rust
 SDK's codec, as the SDKs do. That covers `--complete-result`, the payload
-fields of each `--command`, `activity:complete` input, `activity:fail
---details` and `query-task:complete --result`. A workflow task completed
-without a result returns null. An explicit envelope, such as the `arguments`
+fields of each `--command`, `activity:complete` input,
+`activity:fail --details` and `query-task:complete --result`. A workflow task
+completed without a result returns null. An explicit envelope, such as the `arguments`
 envelope of a leased task, is sent unchanged:
 
 ```bash
@@ -729,8 +729,8 @@ control-plane run-history fields `events` or `next_page_token`.
 | `dw namespace:create <name>` | Create a namespace. | `--description`, `--retention`, `--json` |
 | `dw namespace:describe <name>` | Describe one namespace. | `--json` |
 | `dw namespace:update <name>` | Update namespace metadata. | `--description`, `--retention`, `--json` |
-| `dw namespace:set-storage-driver <name> <driver>` | Configure the namespace external payload storage policy used when encoded payloads exceed the offload threshold. | `--threshold-bytes`, `--uri`, `--disk`, `--bucket`, `--prefix`, `--region`, `--endpoint`, `--auth-profile`, `--disable`, `--json` |
-| `dw storage:test` | Round-trip a small inline payload and a large offloaded payload through the selected namespace storage policy or driver override. | `--driver=local\|s3\|gcs\|azure`, `--small-bytes`, `--large-bytes`, global options, `--json` |
+| `dw namespace:set-storage-driver <name> <driver>` | Configure the namespace external payload storage policy used when encoded payloads exceed the offload threshold. | `--threshold-bytes`, `--uri`, `--disable`, `--json` |
+| `dw storage:test` | Round-trip a small inline payload and a large offloaded payload through the selected namespace storage policy or driver override. | `--driver=local`, `--small-bytes`, `--large-bytes`, global options, `--json` |
 | `dw search-attribute:list` | List search attributes. | global output options |
 | `dw search-attribute:create <name> <type>` | Register a search attribute. | `--json` |
 | `dw search-attribute:delete <name>` | Delete a search attribute. | `--json` |
@@ -739,28 +739,30 @@ Search attribute types are server-compatible values such as `keyword`, `text`,
 `int`, `double`, `bool`, `datetime`, and `keyword_list`.
 
 External payload storage commands call the server's namespace storage API. The
-driver argument is one of `local`, `s3`, `gcs`, or `azure`; object-store drivers
-use server-side filesystem configuration, so CLI flags describe the namespace
-policy rather than carrying provider credentials. Use `--disk` to bind the
-`s3`, `gcs`, or `azure` driver to a named server-side filesystem disk that
-holds the actual provider credentials. Use `--disable` to keep the policy
-record while preventing new offloads.
+Server stores external payloads only with the `local` driver, in a filesystem
+directory that `--uri` names as a `file://` URI. Without `--uri`, the Server
+uses `storage/app/external-payloads/<namespace>` under its working directory.
+In a multi-node deployment, mount one shared directory at the same path on
+every Server process. Use `--disable` to keep the policy record while
+preventing new offloads.
+
+The CLI still accepts the driver names `s3`, `gcs` and `azure` and the
+`--disk`, `--bucket`, `--prefix`, `--region`, `--endpoint` and
+`--auth-profile` options. The Server refuses a policy that names another
+driver with `422 development_external_storage_driver_unqualified`, keeps only
+`--uri` from a `local` policy, and answers `storage:test --driver` with
+`storage_driver_unavailable` for any driver but the namespace's.
 
 Examples:
 
 ```bash
-dw namespace:set-storage-driver billing s3 \
-  --disk=external-payload-objects \
-  --bucket=dw-payloads \
-  --prefix=billing/ \
+dw namespace:set-storage-driver billing local \
+  --uri=file:///var/lib/durable-workflow/payloads/billing \
   --threshold-bytes=2097152 \
   --json
 
-dw namespace:set-storage-driver dev local \
-  --uri=file:///var/lib/durable-workflow/payloads
-
 dw storage:test --namespace=billing --large-bytes=2097152 --json
-dw storage:test --driver=s3 --small-bytes=128 --large-bytes=3145728 --json
+dw storage:test --namespace=billing --driver=local --small-bytes=128 --large-bytes=3145728 --json
 ```
 
 In JSON mode, `namespace:set-storage-driver` returns the namespace payload with
@@ -833,8 +835,9 @@ All commands use the stable exit-code policy documented in the
 | `9` | A signal or update command key already names a different command (`request_id_conflict`, CLI 2.11.0+). |
 | `10` | A signal or update command key matches an ambiguous legacy identity (`request_id_ambiguous`, CLI 2.11.0+). |
 
-For support bundles, collect `dw doctor --output=json`, `dw server:info
---output=json`, and `dw debug workflow <workflow-id> --output=json`.
+For support bundles, collect `dw doctor --output=json`,
+`dw server:info --output=json`, and
+`dw debug workflow <workflow-id> --output=json`.
 
 ## Related Guides
 

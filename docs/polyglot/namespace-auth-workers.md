@@ -78,8 +78,8 @@ network.
 Native Server 3.5.0 and later refuses to start if `DW_AUTH_TOKEN`,
 `DW_WORKER_TOKEN`, `DW_OPERATOR_TOKEN`, `DW_ADMIN_TOKEN` or a legacy token
 setting contains leading or trailing whitespace or a control character. The
-diagnostic names the setting and says `has leading or trailing whitespace or a
-control character`. It does not include the token value.
+diagnostic names the setting and says
+`has leading or trailing whitespace or a control character`. It does not include the token value.
 
 A common cause is a Kubernetes Secret created from a file with a trailing
 newline, or with `echo` without `-n`. Create a new Secret from the intended

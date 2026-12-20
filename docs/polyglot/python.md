@@ -409,8 +409,8 @@ below applies to any namespace the bearer token is authorized for.
 first positional argument is the namespace `name`, matching `describe_namespace`,
 `create_namespace`, and `update_namespace`. The deprecated `namespace=` alias
 emits a `DeprecationWarning`; new code should use the positional `name`. The
-`config` dict carries driver-specific keys including the optional `disk` field
-on `s3`, `gcs`, and `azure` so credentials stay on the server. The returned
+Server accepts only `driver="local"` and keeps only the directory URI from
+`config`, as `{"uri": "file:///..."}`. The returned
 `NamespaceDescription` reflects the policy the server actually persisted —
 including the threshold the server fell back to when no caller value was
 provided.
@@ -682,7 +682,7 @@ full-scope pass over the namespace; pass `run_ids` to narrow the sweep to a
 specific list of workflow runs, or `instance_id` to bound it to a single
 running instance.
 
-With no `run_ids`, `retention_pass` asks the PHP Server to prune expired
+With no `run_ids`, `retention_pass` asks the Server to prune expired
 terminal runs under the current namespace policy, up to its scan limit.
 Explicit `run_ids` directly target closed runs and bypass that age scan;
 they can prune history younger than the bounded retention window. Forever
@@ -1315,8 +1315,8 @@ return {"status": "resolved", "value": selected.result()}
 
 The `SelectionResult` includes the winner's stable key, input index, operation
 kind and durable identity, typed outcome, and all `DurableOperationHandle`
-instances. `yield handle.await_result()` waits for a non-winner later; `yield
-handle.cancel()` records an explicit void request. Only committed
+instances. `yield handle.await_result()` waits for a non-winner later;
+`yield handle.cancel()` records an explicit void request. Only committed
 `SelectionOperationCancelled` history proves cancellation won; replay advances
 past an unmarked request, and `await_result()` still returns a completion that
 committed first. Replay consumes the persisted winner even if later history

@@ -1,14 +1,14 @@
 ---
 sidebar_position: 13
 title: Despliegues autogestionados
-description: Elige una opción admitida de alojamiento propio de Durable Workflow v2 y el artefacto del que partir.
+description: Elige una opción admitida de alojamiento propio de Durable Workflow y el artefacto del que partir.
 ---
 
 # Despliegues autogestionados {#self-hosting-deployments}
 
 Las ejecuciones existentes permanecen en el origen mientras se trasladan los nuevos inicios.
 
-Durable Workflow v2 admite varias topologías autogestionadas. Elige la más
+Durable Workflow admite varias topologías autogestionadas. Elige la más
 sencilla que corresponda al entorno que operas y define explícitamente el
 contrato de imagen, base de datos, caché, autenticación, disponibilidad y actualización.
 

@@ -301,11 +301,11 @@ du worker, ne tient pas.
 - Les offres et les sessions de worker sont refusées à l'inscription. Une prise
   en charge pour une inscription stricte qui ne provient pas de sa propre
   interrogation stricte, comme une interrogation d'activité jointe à une
-  finalisation, est refusée avec `409
-  avro_json_strict_route_unsupported`.
+  finalisation, est refusée avec
+  `409 avro_json_strict_route_unsupported`.
 - Une page `…/history` d'un worker strict qui ne peut pas être envoyée en Avro
-  JSON est refusée avec `503 avro_json_strict_unavailable` (`detail:
-  "projection_unavailable"`). Réessayez la page.
+  JSON est refusée avec `503 avro_json_strict_unavailable`
+  (`detail: "projection_unavailable"`). Réessayez la page.
 - Une finalisation est validée en premier. Si l'interrogation de workflow qui
   lui est jointe ne peut pas être convertie, la tâche est remise dans la file
   et la réponse arrive sans `workflow_poll`. Interrogez comme d'habitude.

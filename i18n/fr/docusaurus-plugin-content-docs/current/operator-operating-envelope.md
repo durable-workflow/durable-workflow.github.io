@@ -1,7 +1,7 @@
 ---
 sidebar_position: 14
 title: Périmètre d’exploitation
-description: Contrat d’exploitation de Durable Workflow v2 pour santé, files, projections, exports, archives et récupération.
+description: Contrat d’exploitation de Durable Workflow pour santé, files, projections, exports, archives et récupération.
 tags:
   - operations
   - observability
@@ -18,7 +18,7 @@ keywords:
 
 # Périmètre d’exploitation {#operator-operating-envelope}
 
-Ce guide définit le contrat d’exploitation de Durable Workflow v2 : diagnostics bloquant une mise à jour ou simplement indicatifs, séparation entre état des files dans Waterline et télémétrie worker, vérification des reconstructions et exports, et formes de déploiement couvertes.
+Ce guide définit le contrat d’exploitation de Durable Workflow : diagnostics bloquant une mise à jour ou simplement indicatifs, séparation entre état des files dans Waterline et télémétrie worker, vérification des reconstructions et exports, et formes de déploiement couvertes.
 
 Ces procédures s’appliquent au Server auto-hébergé et aux applications Laravel embarquées existantes. La bibliothèque embarquée est gelée : pour faire passer une application au Server, suivez [Passer une application Laravel en mode service](/docs/laravel-adoption/). Les clients du Server exploitent des clients SDK et des workers via l’URL du namespace.
 
@@ -99,7 +99,7 @@ Ces expériences ne sont pas des prérequis de publication. Elles sont nécessai
 
 ## Topologies prises en charge {#supported-topologies}
 
-Durable Workflow v2 prend en charge les formes suivantes. Les noms de la première colonne correspondent à `topology.current_shape` dans `/api/cluster/info` et au manifeste [Topologie des rôles Server](./polyglot/server-role-topology.md), pour aligner contrat d’exploitation et découverte automatisée.
+Durable Workflow prend en charge les formes suivantes. Les noms de la première colonne correspondent à `topology.current_shape` dans `/api/cluster/info` et au manifeste [Topologie des rôles Server](./polyglot/server-role-topology.md), pour aligner contrat d’exploitation et découverte automatisée.
 
 | Forme (`topology.current_shape`) | Contrat pris en charge | Domaines de panne | Récupération attendue |
 | --- | --- | --- | --- |
@@ -159,7 +159,7 @@ Les installations intégrées ne publient pas `/api/cluster/info`. Exécutez `ph
 
 ## Diagnostics bloquants et indicatifs {#blocking-and-advisory-diagnostics}
 
-Durable Workflow v2 distingue les diagnostics bloquants des indications.
+Durable Workflow distingue les diagnostics bloquants des indications.
 
 | Gravité | Sens | Action habituelle |
 | --- | --- | --- |
@@ -416,7 +416,7 @@ Sans date du dernier exercice réussi, durée de restauration et preuves de vér
 
 ## Périmètre des mesures de performance {#benchmark-envelope}
 
-Durable Workflow v2 publie les dimensions à mesurer dans votre environnement. Enregistrez ces références en préproduction ou canary avant d’y faire dépendre le trafic :
+Durable Workflow publie les dimensions à mesurer dans votre environnement. Enregistrez ces références en préproduction ou canary avant d’y faire dépendre le trafic :
 
 | Dimension | Référence à mesurer | Source |
 | --- | --- | --- |

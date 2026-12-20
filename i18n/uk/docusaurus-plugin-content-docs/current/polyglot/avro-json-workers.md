@@ -282,11 +282,11 @@ JSON. `response_over_budget` означає, що payload вміщується, 
 
 - Offers і сесії worker відхиляються під час реєстрації. Claim для строгої
   реєстрації, що надходить не з її власного строгого poll, наприклад carried
-  poll activity у completion, відхиляється з `409
-  avro_json_strict_route_unsupported`.
+  poll activity у completion, відхиляється з
+  `409 avro_json_strict_route_unsupported`.
 - Сторінка `…/history` строгого worker, яку не можна надіслати як Avro JSON,
-  відхиляється з `503 avro_json_strict_unavailable` (`detail:
-  "projection_unavailable"`). Повторіть запит сторінки.
+  відхиляється з `503 avro_json_strict_unavailable`
+  (`detail: "projection_unavailable"`). Повторіть запит сторінки.
 - Completion фіксується першим. Якщо його carried workflow poll не вдається
   перетворити, task повертається в чергу, а відповідь надходить без
   `workflow_poll`. Виконуйте poll як зазвичай.

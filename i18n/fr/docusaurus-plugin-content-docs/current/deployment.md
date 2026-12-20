@@ -1,14 +1,14 @@
 ---
 sidebar_position: 13
 title: Déploiements auto-hébergés
-description: Choisir un parcours d'auto-hébergement Durable Workflow v2 pris en charge et son artefact de départ.
+description: Choisir un parcours d'auto-hébergement Durable Workflow pris en charge et son artefact de départ.
 ---
 
 # Déploiements auto-hébergés {#self-hosting-deployments}
 
 Les exécutions existantes restent à la source pendant que les nouveaux démarrages changent de destination.
 
-Durable Workflow v2 prend en charge plusieurs topologies auto-hébergées.
+Durable Workflow prend en charge plusieurs topologies auto-hébergées.
 Choisissez la plus petite adaptée à votre environnement, puis explicitez les
 contrats d'image, de base, de cache, d'authentification, de disponibilité et de
 mise à niveau.

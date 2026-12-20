@@ -469,7 +469,7 @@ CI とデプロイ用マニフェストには `DW_V2_GUARDRAILS_BOOT` を使用�
 
 [namespace の永続状態クォータ](./task-queue-admission.md#namespace-durable-state).
 
-### 外部 payload のクォータと S3 転送 {#external-payload-quotas-and-s3}
+### 外部 payload のクォータと S3 設定 {#external-payload-quotas-and-s3}
 
 | 変数 | 既定値 | 目的 | 旧名 |
 | --- | --- | --- | --- |
@@ -479,13 +479,13 @@ CI とデプロイ用マニフェストには `DW_V2_GUARDRAILS_BOOT` を使用�
 | `DW_EXTERNAL_PAYLOAD_HARD_MAX_BYTES_PER_NAMESPACE` | `unset` | namespace の上書きにも適用される、外部 payload の累積バイト数の hard limit。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_HARD_MAX_BYTES_PER_NAMESPACE` |
 | `DW_EXTERNAL_PAYLOAD_HARD_MAX_OBJECTS_PER_NAMESPACE` | `unset` | namespace の上書きにも適用される、外部 payload のオブジェクト数の hard limit。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_HARD_MAX_OBJECTS_PER_NAMESPACE` |
 | `DW_EXTERNAL_PAYLOAD_NAMESPACE_OVERRIDES` | `{}` | namespace をキーに `max_bytes` と `max_objects` のクォータを上書きする JSON。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_NAMESPACE_OVERRIDES` |
-| `DW_EXTERNAL_PAYLOAD_S3_ACCESS_KEY_ID` | `unset` | runtime 管理の S3 互換ディスクの任意 access-key ID。workload identity が認証情報を提供する場合は省略できます。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_ACCESS_KEY_ID` |
-| `DW_EXTERNAL_PAYLOAD_S3_SECRET_ACCESS_KEY` | `unset` | 管理対象 S3 互換ディスクの任意 secret access key。access-key ID と一緒に指定します。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_SECRET_ACCESS_KEY` |
-| `DW_EXTERNAL_PAYLOAD_S3_SESSION_TOKEN` | `unset` | 管理対象 S3 互換ディスクの一時認証情報に使う任意 session token。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_SESSION_TOKEN` |
-| `DW_EXTERNAL_PAYLOAD_S3_REGION` | `us-east-1` | runtime 管理の S3 互換ディスクのリージョン。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_REGION` |
-| `DW_EXTERNAL_PAYLOAD_S3_BUCKET` | `unset` | runtime 管理の S3 互換ディスクの bucket。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_BUCKET` |
-| `DW_EXTERNAL_PAYLOAD_S3_ENDPOINT` | `unset` | 外部 payload の S3 互換サービスに使う任意 HTTPS endpoint。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_ENDPOINT` |
-| `DW_EXTERNAL_PAYLOAD_S3_USE_PATH_STYLE_ENDPOINT` | `false` | 管理対象 S3 互換サービスで bucket の path-style アドレスを使います。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_USE_PATH_STYLE_ENDPOINT` |
+| `DW_EXTERNAL_PAYLOAD_S3_ACCESS_KEY_ID` | `unset` | PHP 2.x：その S3 互換の外部 payload ディスクの任意 access-key ID。native 3.x は外部 payload を `local` ドライバーでのみ保存するため、この設定を無視します。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_ACCESS_KEY_ID` |
+| `DW_EXTERNAL_PAYLOAD_S3_SECRET_ACCESS_KEY` | `unset` | PHP 2.x：その S3 互換の外部 payload ディスクの任意 secret access key。native 3.x は外部 payload を `local` ドライバーでのみ保存するため、この設定を無視します。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_SECRET_ACCESS_KEY` |
+| `DW_EXTERNAL_PAYLOAD_S3_SESSION_TOKEN` | `unset` | PHP 2.x：その S3 互換の外部 payload ディスクの任意 session token。native 3.x は外部 payload を `local` ドライバーでのみ保存するため、この設定を無視します。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_SESSION_TOKEN` |
+| `DW_EXTERNAL_PAYLOAD_S3_REGION` | `us-east-1` | PHP 2.x：その S3 互換の外部 payload ディスクのリージョン。native 3.x は外部 payload を `local` ドライバーでのみ保存するため、この設定を無視します。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_REGION` |
+| `DW_EXTERNAL_PAYLOAD_S3_BUCKET` | `unset` | PHP 2.x：その S3 互換の外部 payload ディスクの bucket。native 3.x は外部 payload を `local` ドライバーでのみ保存し、この値が未設定または空でない限り起動を拒否します。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_BUCKET` |
+| `DW_EXTERNAL_PAYLOAD_S3_ENDPOINT` | `unset` | PHP 2.x：その S3 互換の外部 payload サービスの任意 HTTPS endpoint。native 3.x は外部 payload を `local` ドライバーでのみ保存するため、この設定を無視します。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_ENDPOINT` |
+| `DW_EXTERNAL_PAYLOAD_S3_USE_PATH_STYLE_ENDPOINT` | `false` | PHP 2.x：その S3 互換の外部 payload サービスで bucket の path-style アドレスを使います。native 3.x は外部 payload を `local` ドライバーでのみ保存するため、この設定を無視します。 | `WORKFLOW_SERVER_EXTERNAL_PAYLOAD_S3_USE_PATH_STYLE_ENDPOINT` |
 
 ### 呼び出し元 namespace のサービス境界 {#service-caller-namespace-controls}
 

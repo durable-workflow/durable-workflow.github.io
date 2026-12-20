@@ -34,7 +34,7 @@ Durable Workflow 以服务模式运行：应用和 Worker 通过 SDK 连接到[�
 | 接口或职责 | 内嵌模式 | 服务模式 | 两种模式中的稳定契约 |
 | --- | --- | --- | --- |
 | 持久工作流模型 | Laravel 应用直接托管包，在应用运行时内写入工作流状态。 | | 工作流 ID、运行 ID、类型化历史、命令结果、重试、修复语义和历史导出遵循相同的 v2 契约。 |
-| 控制平面 | 应用代码、`WorkflowStub` 或应用内部操作工具发起启动和命令。 | 通过 Server API、CLI 或 SDK，使用 HTTP+JSON、明确的认证和协议头发起启动和命令。不依赖框架的 PHP 调用方使用 `durable-workflow/sdk` 中的 `DurableWorkflow\Client`。 | 重复启动策略、运行目标、命令 ID 和命名结果保持一致。后续命令必须发往接受启动的运行时。 |
+| 控制平面 | 应用代码或应用内部操作工具发起启动和命令。 | 通过 Server API、CLI 或 SDK，使用 HTTP+JSON、明确的认证和协议头发起启动和命令。不依赖框架的 PHP 调用方使用 `durable-workflow/sdk` 中的 `DurableWorkflow\Client`。 | 重复启动策略、运行目标、命令 ID 和命名结果保持一致。后续命令必须发往接受启动的运行时。 |
 | Worker 传输 | Laravel 队列 Worker 在应用部署内执行工作流和活动任务。 | Worker 通过 HTTP+JSON Worker 协议注册、长轮询、发送心跳并完成工作。PHP 远程 Worker 使用 `durable-workflow/sdk` 中的 `DurableWorkflow\Worker`。 | 任务租约、兼容性标记、重放语义和活动至少一次执行保持一致。 |
 | 默认任务派发 | 通常在应用进程内将任务派发到 Laravel 队列。 | 服务运行时使用轮询派发，让外部 Worker 通过 HTTP 发现工作。自托管 Server 运维人员可以显式覆盖这个默认值。 | 就绪、已租用、修复的生命周期和持久任务模型保持一致。 |
 | 工作流和活动类型键 | PHP 别名可以解析为应用内的本地类。 | Worker 注册时声明支持的类型键。 | 公开类型键应稳定且与语言无关。不要将 PHP 全限定类名或镜像 PHP 占位类型作为公开契约。 |

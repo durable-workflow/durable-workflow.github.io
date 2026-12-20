@@ -81,13 +81,13 @@ Mantenha estáveis o namespace de destino, a combinação do catálogo, o payloa
 
 O padrão entre namespaces é `allow`. Autenticação, verificações de papéis, outras políticas de fronteira e autorização de namespace continuam valendo. A identidade do chamador vem do workflow com lease; a entrada da aplicação não pode se passar por outro namespace chamador.
 
-Para que um PHP Server autogerenciado recuse chamadas entre namespaces, configure e reinicie seus papéis API/worker de maneira consistente:
+O Server não inicia a menos que `DW_SERVICE_BOUNDARY_CROSS_NAMESPACE_DEFAULT` esteja não definida ou igual a `allow`, então o padrão não pode ser alterado para `deny`. Para recusar chamadores de outros namespaces, liste-os em `deny_callers`, ou liste apenas os chamadores admitidos em `allow_callers`, na `boundary_policy` da operação. As listas também se aplicam a chamadores do próprio namespace do destino, então uma lista de permissão precisa incluí-lo. Para uma operação em `orders-prod` que admite apenas o próprio namespace e `billing-prod`:
 
-```bash
-DW_SERVICE_BOUNDARY_CROSS_NAMESPACE_DEFAULT=deny
+```json
+{"allow_callers": ["orders-prod", "billing-prod"]}
 ```
 
-A política recusa a chamada entre namespaces antes do despacho do handler. Chamadas dentro do mesmo namespace e outras políticas de fronteira ainda precisam de revisão. Essa variável não substitui credenciais ou ACLs dos locatários.
+A política recusa a chamada antes do despacho do handler, com `caller_namespace_denied` ou `caller_namespace_not_allowed`. Chamadas dentro do mesmo namespace e outras políticas de fronteira ainda precisam de revisão. Uma lista de chamadores não substitui credenciais ou ACLs dos locatários.
 
 ## Inspecionar a chamada original {#inspect-the-original-call}
 

@@ -715,8 +715,8 @@ JSON повертає відповідь сервера без переймен�
 | `dw namespace:create <name>` | Створити namespace. | `--description`, `--retention`, `--json` |
 | `dw namespace:describe <name>` | Описати один namespace. | `--json` |
 | `dw namespace:update <name>` | Оновити метадані namespace. | `--description`, `--retention`, `--json` |
-| `dw namespace:set-storage-driver <name> <driver>` | Налаштувати політику зовнішнього сховища payload namespace для закодованих payload, що перевищують поріг винесення. | `--threshold-bytes`, `--uri`, `--disk`, `--bucket`, `--prefix`, `--region`, `--endpoint`, `--auth-profile`, `--disable`, `--json` |
-| `dw storage:test` | Перевірити запис і читання малого вбудованого й великого винесеного payload через вибрану політику сховища namespace чи перевизначений драйвер. | `--driver=local\|s3\|gcs\|azure`, `--small-bytes`, `--large-bytes`, глобальні параметри, `--json` |
+| `dw namespace:set-storage-driver <name> <driver>` | Налаштувати політику зовнішнього сховища payload namespace для закодованих payload, що перевищують поріг винесення. | `--threshold-bytes`, `--uri`, `--disable`, `--json` |
+| `dw storage:test` | Перевірити запис і читання малого вбудованого й великого винесеного payload через вибрану політику сховища namespace чи перевизначений драйвер. | `--driver=local`, `--small-bytes`, `--large-bytes`, глобальні параметри, `--json` |
 | `dw search-attribute:list` | Показати атрибути пошуку. | глобальні параметри виводу |
 | `dw search-attribute:create <name> <type>` | Зареєструвати атрибут пошуку. | `--json` |
 | `dw search-attribute:delete <name>` | Видалити атрибут пошуку. | `--json` |
@@ -725,28 +725,30 @@ JSON повертає відповідь сервера без переймен�
 `int`, `double`, `bool`, `datetime` і `keyword_list`.
 
 Команди зовнішнього сховища payload викликають API сховища namespace сервера.
-Драйвер має бути `local`, `s3`, `gcs` чи `azure`. Драйвери об'єктних сховищ
-використовують серверну конфігурацію файлової системи, тому параметри CLI
-описують політику namespace й не містять облікових даних провайдера.
-`--disk` прив'язує драйвер `s3`, `gcs` чи `azure` до іменованого диска серверної
-файлової системи з фактичними обліковими даними. `--disable` зберігає запис
-політики, але забороняє нове винесення payload.
+Server зберігає зовнішні payload лише з драйвером `local`, у каталозі файлової
+системи, який `--uri` задає як URI `file://`. Без `--uri` Server використовує
+`storage/app/external-payloads/<namespace>` у своєму робочому каталозі.
+У розгортанні з кількома вузлами змонтуйте один спільний каталог за тим самим
+шляхом у кожному процесі Server. `--disable` зберігає запис політики, але
+забороняє нове винесення payload.
+
+CLI досі приймає назви драйверів `s3`, `gcs` і `azure` та параметри
+`--disk`, `--bucket`, `--prefix`, `--region`, `--endpoint` і
+`--auth-profile`. Server відхиляє політику з іншим драйвером із
+`422 development_external_storage_driver_unqualified`, зберігає з політики
+`local` лише `--uri`, а на `storage:test --driver` з будь-яким драйвером, крім
+драйвера namespace, відповідає `storage_driver_unavailable`.
 
 Приклади:
 
 ```bash
-dw namespace:set-storage-driver billing s3 \
-  --disk=external-payload-objects \
-  --bucket=dw-payloads \
-  --prefix=billing/ \
+dw namespace:set-storage-driver billing local \
+  --uri=file:///var/lib/durable-workflow/payloads/billing \
   --threshold-bytes=2097152 \
   --json
 
-dw namespace:set-storage-driver dev local \
-  --uri=file:///var/lib/durable-workflow/payloads
-
 dw storage:test --namespace=billing --large-bytes=2097152 --json
-dw storage:test --driver=s3 --small-bytes=128 --large-bytes=3145728 --json
+dw storage:test --namespace=billing --driver=local --small-bytes=128 --large-bytes=3145728 --json
 ```
 
 У режимі JSON `namespace:set-storage-driver` повертає payload namespace із
@@ -818,8 +820,9 @@ dw storage:test --driver=s3 --small-bytes=128 --large-bytes=3145728 --json
 | `9` | Ключ команди signal або update уже називає іншу команду (`request_id_conflict`, CLI 2.11.0+). |
 | `10` | Ключ команди signal або update збігається з неоднозначною legacy-ідентичністю (`request_id_ambiguous`, CLI 2.11.0+). |
 
-Для підтримки зберіть `dw doctor --output=json`, `dw server:info
---output=json` і `dw debug workflow <workflow-id> --output=json`.
+Для підтримки зберіть `dw doctor --output=json`,
+`dw server:info --output=json` і
+`dw debug workflow <workflow-id> --output=json`.
 
 ## Пов'язані посібники {#related-guides}
 

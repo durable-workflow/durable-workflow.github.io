@@ -366,8 +366,8 @@ espace autorisé pour le jeton porteur.
 Son premier argument positionnel est `name`, comme `describe_namespace`,
 `create_namespace` et `update_namespace`. L'alias obsolète `namespace=` émet un
 `DeprecationWarning`. Le nouveau code doit utiliser `name` positionnel. Le
-dictionnaire `config` porte les clés du pilote, dont le champ facultatif `disk`
-pour `s3`, `gcs` et `azure`, afin de garder les identifiants côté serveur.
+Server n'accepte que `driver="local"` et ne conserve de `config` que l'URI du
+répertoire, sous la forme `{"uri": "file:///..."}`.
 `NamespaceDescription` reflète la politique réellement persistée, y compris
 le seuil de repli serveur si l'appelant n'en fournit pas.
 
@@ -620,7 +620,7 @@ sinon le serveur renvoie `Unauthorized`.
 l'espace de noms. `run_ids` limite à une liste d'exécutions, `instance_id` à
 une seule instance en cours.
 
-Sans `run_ids`, `retention_pass` demande au Server PHP de purger les exécutions
+Sans `run_ids`, `retention_pass` demande au Server de purger les exécutions
 terminales expirées selon la politique, dans sa limite de balayage. Des
 `run_ids` explicites ciblent directement les exécutions fermées et contournent
 l'âge : ils peuvent purger un historique plus récent que la rétention bornée.

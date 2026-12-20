@@ -142,16 +142,22 @@ boundary policies and namespace authorization still
 apply. Caller identity comes from the leased workflow; application input cannot
 impersonate a different caller namespace.
 
-For a self-hosted PHP Server that should refuse cross-namespace service calls,
-configure and restart its API/worker roles consistently:
+The Server refuses to start unless `DW_SERVICE_BOUNDARY_CROSS_NAMESPACE_DEFAULT`
+is unset or `allow`, so the default can't be turned to `deny`. To refuse
+callers from other namespaces, list them in `deny_callers`, or list the only
+admitted callers in `allow_callers`, in the operation's `boundary_policy`.
+The lists apply to callers in the target's own namespace too, so an allow
+list must name it. For an operation in `orders-prod` that admits only its own
+namespace and `billing-prod`:
 
-```bash
-DW_SERVICE_BOUNDARY_CROSS_NAMESPACE_DEFAULT=deny
+```json
+{"allow_callers": ["orders-prod", "billing-prod"]}
 ```
 
-The policy refuses the cross-namespace call before handler dispatch. Same-
-namespace calls and other boundary policies still need their own review.
-Do not treat this variable as a replacement for credentials or tenant ACLs.
+The policy refuses the call before handler dispatch, with
+`caller_namespace_denied` or `caller_namespace_not_allowed`. Same-namespace
+calls and other boundary policies still need their own review. Do not treat a
+caller list as a replacement for credentials or tenant ACLs.
 
 ## Inspect the original call {#inspect-the-original-call}
 
