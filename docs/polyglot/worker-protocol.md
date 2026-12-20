@@ -50,10 +50,21 @@ $summary = WorkerProtocolVersion::describe();
 
 ## Capability Discovery
 
-The standalone server publishes worker-protocol capabilities under
-`worker_protocol.server_capabilities` in `GET /api/cluster/info`. The same
-object is echoed as `server_capabilities` on worker-plane responses, including
-poll, heartbeat, complete, and fail responses.
+The standalone server publishes worker-protocol capabilities in
+`GET /api/cluster/info`, as two objects:
+
+- `worker_protocol.server_capabilities` is the full set: every capability a
+  worker can use or negotiate on this server. Read it before registering, to
+  decide what to offer.
+- `worker_protocol.answer_capabilities` is the object worker-plane responses
+  echo as `server_capabilities`, including poll, heartbeat, complete, and fail
+  responses, and a carried poll's answer. It's the same for every worker,
+  whatever protocol version the worker sends.
+  `worker_protocol.answer_capabilities_digest` is its digest.
+
+A registration response carries what that registration negotiated, so it can
+differ from both objects. For example, workflow task turns appear there only
+for a worker that registered for them at protocol 1.24.
 
 A worker can stop receiving that object on every answer. It sends
 `X-Durable-Workflow-Server-Capabilities-Digest` on worker-plane requests, with
@@ -61,8 +72,12 @@ the digest of the capabilities it holds, or `none` before it holds any. Each
 copy the worker already holds then comes back as the digest string: `sha256:`
 and 64 lowercase hex digits. Capabilities that changed come back in full, with
 a `digest` member. A request without the header gets the full object. An empty
-poll falls from about 19 KB to under 200 bytes. The rules, including how to
-resolve a digest when requests overlap, are
+poll falls from about 19 KB to under 200 bytes. A worker that gets a digest
+string it can't resolve keeps the answer and uses
+`worker_protocol.answer_capabilities` from `GET /api/cluster/info` in its
+place. Servers before 3.72.0 don't send that member; with them, use
+`worker_protocol.server_capabilities`. The rules, including how to resolve a
+digest when requests overlap, are
 `x-durable-workflow-server-capabilities-digest` in the
 [worker protocol OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
 

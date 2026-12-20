@@ -38,9 +38,14 @@ $summary = WorkerProtocolVersion::describe();
 
 ## 機能ディスカバリー {#capability-discovery}
 
-スタンドアロン Server は `GET /api/cluster/info` の `worker_protocol.server_capabilities` に Worker プロトコル機能を公開します。同じオブジェクトが、ポーリング、ハートビート、完了、失敗を含む Worker プレーンのレスポンスで `server_capabilities` として返されます。
+スタンドアロン Server は `GET /api/cluster/info` で Worker プロトコル機能を 2 つのオブジェクトとして公開します。
 
-Worker は、このオブジェクトをすべてのレスポンスで受け取らずに済ませられます。Worker プレーンのリクエストで `X-Durable-Workflow-Server-Capabilities-Digest` を送り、保持している機能のダイジェスト、またはまだ何も保持していなければ `none` を指定します。すると、Worker がすでに保持しているコピーはダイジェスト文字列（`sha256:` と小文字 16 進数 64 桁）として返されます。変更された機能は `digest` メンバー付きの完全なオブジェクトとして返されます。ヘッダーのないリクエストは完全なオブジェクトを受け取ります。空のポーリングは約 19 KB から 200 バイト未満に減ります。リクエストが重なったときのダイジェストの解決方法を含むルールは、[Worker プロトコル OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml) の `x-durable-workflow-server-capabilities-digest` にあります。
+- `worker_protocol.server_capabilities` は完全なセットです。この Server で Worker が使用またはネゴシエートできるすべての機能を含みます。登録前に読み、何を提示するかを決めてください。
+- `worker_protocol.answer_capabilities` は、ポーリング、ハートビート、完了、失敗を含む Worker プレーンのレスポンスと、同梱ポーリングの応答が `server_capabilities` として返すオブジェクトです。Worker が送るプロトコルバージョンにかかわらず、すべての Worker で同じです。`worker_protocol.answer_capabilities_digest` はそのダイジェストです。
+
+登録レスポンスにはその登録でネゴシエートされた内容が含まれるため、どちらのオブジェクトとも異なる場合があります。たとえばワークフロータスクのターンは、プロトコル 1.24 でそれを求めて登録した Worker の登録レスポンスにだけ現れます。
+
+Worker は、このオブジェクトをすべてのレスポンスで受け取らずに済ませられます。Worker プレーンのリクエストで `X-Durable-Workflow-Server-Capabilities-Digest` を送り、保持している機能のダイジェスト、またはまだ何も保持していなければ `none` を指定します。すると、Worker がすでに保持しているコピーはダイジェスト文字列（`sha256:` と小文字 16 進数 64 桁）として返されます。変更された機能は `digest` メンバー付きの完全なオブジェクトとして返されます。ヘッダーのないリクエストは完全なオブジェクトを受け取ります。空のポーリングは約 19 KB から 200 バイト未満に減ります。解決できないダイジェスト文字列を受け取った Worker は、そのレスポンスを保持し、代わりに `GET /api/cluster/info` の `worker_protocol.answer_capabilities` を使います。3.72.0 より前の Server はこのメンバーを送らないため、その場合は `worker_protocol.server_capabilities` を使ってください。リクエストが重なったときのダイジェストの解決方法を含むルールは、[Worker プロトコル OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml) の `x-durable-workflow-server-capabilities-digest` にあります。
 
 任意のコマンドフィールドを送る前に次を読みます。
 

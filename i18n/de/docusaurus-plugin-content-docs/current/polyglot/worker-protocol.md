@@ -50,10 +50,22 @@ $summary = WorkerProtocolVersion::describe();
 
 ## Fähigkeiten erkennen {#capability-discovery}
 
-Der eigenständige Server veröffentlicht Worker-Protokollfähigkeiten unter
-`worker_protocol.server_capabilities` in `GET /api/cluster/info`. Dasselbe Objekt
-wird als `server_capabilities` in Worker-Plane-Antworten für Abfragen,
-Heartbeats, Abschluss und Fehler zurückgegeben.
+Der eigenständige Server veröffentlicht Worker-Protokollfähigkeiten in
+`GET /api/cluster/info`, als zwei Objekte:
+
+- `worker_protocol.server_capabilities` ist die vollständige Menge: jede
+  Fähigkeit, die ein Worker auf diesem Server nutzen oder aushandeln kann. Lesen
+  Sie sie vor der Registrierung, um zu entscheiden, was der Worker anbietet.
+- `worker_protocol.answer_capabilities` ist das Objekt, das Worker-Plane-Antworten
+  als `server_capabilities` zurückgeben, für Abfragen, Heartbeats, Abschluss und
+  Fehler sowie in der Antwort einer mitgeführten Abfrage. Es ist für jeden Worker
+  gleich, unabhängig von der Protokollversion, die der Worker sendet.
+  `worker_protocol.answer_capabilities_digest` ist sein Digest.
+
+Eine Registrierungsantwort enthält, was diese Registrierung ausgehandelt hat,
+und kann daher von beiden Objekten abweichen. Workflow-Task-Turns erscheinen
+dort zum Beispiel nur für einen Worker, der sich mit Protokoll 1.24 dafür
+registriert hat.
 
 Ein Worker kann darauf verzichten, dieses Objekt mit jeder Antwort zu
 erhalten. Er sendet `X-Durable-Workflow-Server-Capabilities-Digest` in
@@ -62,7 +74,11 @@ Worker-Plane-Anfragen, mit dem Digest der Fähigkeiten, die er hält, oder
 dann als Digest-String zurück: `sha256:` und 64 hexadezimale Kleinbuchstaben
 und Ziffern. Geänderte Fähigkeiten kommen vollständig zurück, mit einem
 `digest`-Member. Eine Anfrage ohne den Header erhält das vollständige Objekt.
-Eine leere Abfrage schrumpft von etwa 19 KB auf unter 200 Byte. Die Regeln,
+Eine leere Abfrage schrumpft von etwa 19 KB auf unter 200 Byte. Ein Worker,
+der einen Digest-String erhält, den er nicht auflösen kann, behält die Antwort
+und verwendet an dessen Stelle `worker_protocol.answer_capabilities` aus
+`GET /api/cluster/info`. Server vor 3.72.0 senden dieses Member nicht;
+verwenden Sie bei ihnen `worker_protocol.server_capabilities`. Die Regeln,
 auch zum Auflösen eines Digests bei sich überschneidenden Anfragen, stehen in
 `x-durable-workflow-server-capabilities-digest` in der
 [Worker-Protokoll-OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml).

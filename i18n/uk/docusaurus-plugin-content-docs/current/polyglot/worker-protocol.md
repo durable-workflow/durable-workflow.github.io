@@ -56,10 +56,21 @@ $summary = WorkerProtocolVersion::describe();
 
 ## Виявлення можливостей {#capability-discovery}
 
-Окремий Server публікує capabilities worker-протоколу під
-`worker_protocol.server_capabilities` у `GET /api/cluster/info`.
-Той самий об'єкт повертається як `server_capabilities` у відповідях
-worker plane, включно з poll, heartbeat, complete та fail.
+Окремий Server публікує capabilities worker-протоколу в
+`GET /api/cluster/info` як два об'єкти:
+
+- `worker_protocol.server_capabilities` — повний набір: кожна capability, яку
+  worker може використати або узгодити на цьому сервері. Прочитайте його перед
+  реєстрацією, щоб вирішити, що запропонувати.
+- `worker_protocol.answer_capabilities` — об'єкт, який відповіді worker plane
+  повертають як `server_capabilities`, включно з poll, heartbeat, complete та
+  fail, а також відповіддю вкладеного poll. Він однаковий для кожного worker,
+  хоч би яку версію протоколу worker надсилав.
+  `worker_protocol.answer_capabilities_digest` — його дайджест.
+
+Відповідь на реєстрацію містить те, що узгодила ця реєстрація, тож може
+відрізнятися від обох об'єктів. Наприклад, workflow task turns з'являються там
+лише для worker, який зареєструвався для них із протоколом 1.24.
 
 Worker може не отримувати цей об'єкт у кожній відповіді. Він надсилає
 `X-Durable-Workflow-Server-Capabilities-Digest` у запитах worker plane з
@@ -68,6 +79,10 @@ Worker може не отримувати цей об'єкт у кожній в�
 64 шістнадцяткові цифри в нижньому регістрі. Змінені capabilities
 повертаються повністю, з членом `digest`. Запит без заголовка отримує повний
 об'єкт. Порожній poll зменшується приблизно з 19 KB до менш ніж 200 байтів.
+Worker, який отримав рядок дайджесту, що не може розв'язати, зберігає відповідь
+і використовує замість нього `worker_protocol.answer_capabilities` з
+`GET /api/cluster/info`. Сервери до 3.72.0 не надсилають цей член; з ними
+використовуйте `worker_protocol.server_capabilities`.
 Правила, зокрема як розв'язати дайджест, коли запити перекриваються, наведено в
 `x-durable-workflow-server-capabilities-digest` в
 [OpenAPI worker-протоколу](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
