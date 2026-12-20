@@ -253,18 +253,17 @@ and handles graceful shutdown when `pcntl` is available.
 
 ### First-completion selection
 
-Use `WorkflowContext::select()` to start independent deferred activities,
-child workflows, timers, condition waits, or nested ordinary barriers and
-resume from the first durably committed winner. The returned `SelectionResult`
-contains stable member keys and identities plus one handle per member:
+Use `WorkflowContext::select()` to start two independent members, such as an
+activity, a child workflow, a timer, a condition wait or a group of child
+workflows, and resume from the first durably committed winner. Native Server
+admits only the pairs it lists in `selection_member_pairs` and refuses other
+shapes; see [selection pairs](../features/concurrency.md#selection-pairs).
+The returned `SelectionResult` contains stable member keys and identities
+plus one handle per member:
 
 ```php
 $selected = $ctx->select([
     'resolver' => fn () => $ctx->activity('resolve-request', [$requestId]),
-    'input' => fn () => $ctx->waitCondition(
-        fn (): bool => $this->resolution !== null,
-        key: 'resolution-ready',
-    ),
     'deadline' => fn () => $ctx->sleep(2),
 ]);
 

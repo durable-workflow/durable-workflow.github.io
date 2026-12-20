@@ -1,272 +1,326 @@
 ---
 sidebar_position: 9
+title: 子ワークフロー
+description: ワークフローコードから子ワークフローを開始してその結果を待つ方法を、子の識別子、親クローズポリシー、キャンセルポリシーに関する Durable Workflow Server のルールと、Go、PHP、Python、Rust、TypeScript の SDK で説明します。
+tags:
+  - child-workflows
+  - workflows
+  - composition
+keywords:
+  - 子ワークフロー
+  - 親クローズポリシー
+  - 子のキャンセルポリシー
+  - ワークフローの合成
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # 子ワークフロー {#child-workflows}
 
-:::caution Laravel 組み込みライブラリ
+子ワークフローは、別のワークフローが自身のコードから開始するワークフローの実行です。子は
+独自のワークフロー ID、実行 ID、履歴、リトライポリシーを持ち、別のタスクキューや別の言語で
+実行できます。親はアクティビティを待つのと同じように子の結果を待ち、Server は二つの実行の
+間のリンクを保持します。
 
-このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+子ワークフローは、長いプロセスをそれぞれ独自の履歴を持つ部分に分割する場合、別の言語で
+書かれた Worker でステップを実行する場合、一つの履歴には大きすぎる作業をファンアウトする
+場合に使います。
 
-:::
+## Server が記録するもの {#what-the-server-records}
 
-現在の `Workflow\V2` は、逐次の `child()` と、子のみ、アクティビティとの混合、さらに大きいグループ内の入れ子を含む `all([...])` の fan-in バリアで永続子ワークフローをサポートします。親プロセスを動かし続けずに、1つ以上の子を永続的にスケジュールして結果を待てます。
+ワークフローコードは `start_child_workflow` コマンドで子を開始します。このコマンドは子の
+`workflow_type` を指定して `arguments` を運び、さらに `workflow_id`、`queue`、
+`parent_close_policy`、`cancellation_policy`、`retry_policy`、`execution_timeout_seconds`、
+`run_timeout_seconds` を追加できます。コマンドを受け付けると、Server は次のことを行います。
 
-子も固有のインスタンス ID と実行 ID を持つ通常の実行です。親への永続リンクと、その呼び出しに親が発行する安定した `child_call_id` により子として扱います。
+- 子のワークフローインスタンスと最初の実行を、親の名前空間に、指定されたキュー上に作成します。
+  キューの指定がない場合は親のキュー上に作成します。Worker のビルドに固定された実行の子は、
+  その固定を引き継ぎます。
+- 親の現在の memo と検索属性を子にコピーします（[後述](#child-metadata-inheritance)を
+  参照）。
+- 親の履歴に `ChildWorkflowScheduled` と `ChildRunStarted` を記録します。これには子呼び出し
+  ID が含まれ、子がリトライしたり continue-as-new したりしても、この呼び出しについては同じ
+  ままです。
+- 親の実行を示す子の `WorkflowStarted` を記録し、子に最初のワークフロータスクを渡します。
 
-## 名前空間の境界 {#namespace-boundary}
+子の実行が閉じると、Server は親の履歴に `ChildRunCompleted`、`ChildRunFailed`、
+`ChildRunCancelled`、`ChildRunTerminated` のいずれかを記録し、親にワークフロータスクを
+渡すため、親による子の待機が戻ります。子が continue-as-new した場合、親はその最新の実行を
+追跡します。失敗した子の実行は、試行回数を使い切るか失敗がリトライ不可になるまで、
+`retry_policy` に従って同じ子呼び出しのまま再び開始されます。`execution_timeout_seconds` は
+リトライと continue-as-new によるランをまたいだ子の実行全体を、`run_timeout_seconds` は
+各ランを制限します。ランタイムアウトは実行タイムアウトを超えられません。名前空間の
+ワークフロータイムアウトの最大値は子にも適用されます。
 
-子ワークフローとそのハンドルから送るシグナルは親の名前空間に留まります。別のワークフロー型、言語、キューを選んでも名前空間は変わりません。同じクラスターの別の名前空間で公開された操作を永続的に呼び出すには、[サービス操作](../polyglot/service-operations.md)を使ってください。
+次の場合、Server はワークフロータスクの完了全体を拒否し、そこから何も記録しません。
+
+- 要求された `workflow_id` が 128 文字以下の URL セーフな文字列でない場合、または名前空間内の
+  別のワークフローがすでにそれを使っている場合（`409 child_workflow_id_unavailable`）。
+  `workflow_id` がなければ、Server が割り当てます。
+- ポリシー、タイムアウト、リトライのバックオフが無効な場合。
+- 実行がすでに保留中の子の上限（既定は 1,000）に達している場合（
+  [構造上の制限](../constraints/structural-limits.md#pending-activities-children-and-timers)を
+  参照）。
+- 実行がキャンセル要求の後のクリーンアップ中で、クリーンアップのコマンドしか受け付けない場合
+  （`422 cancellation_cleanup_command_not_available`。
+  [キャンセルと強制終了](./cancel-and-terminate.md#request-cancellation)を参照）。
+
+### 名前空間の境界 {#namespace-boundary}
+
+子は常に親の名前空間で実行されます。別のワークフロー型、言語、タスクキューを選んでも、
+これは変わりません。同じクラスターの別の名前空間で公開された操作を永続的に呼び出すには、
+[サービス操作](../polyglot/service-operations.md)を使います。
+
+## 子ワークフローを開始する {#start-a-child-workflow}
+
+各例では、`shipping` タスクキュー上で `shipping.parcel` の子を開始し、親が先に閉じた場合は
+それを強制終了し、子の結果を返します。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct {
+	ID string
+}
+
+var ShipParcel = dw.Workflow[Order, string]("shipping.parcel")
+
+func fulfilOrder(ctx workflow.Context, order Order) (string, error) {
+	return workflow.CallChildWorkflowWithOptions(ctx, ShipParcel, order, workflow.ChildWorkflowOptions{
+		ParentClosePolicy: workflow.ParentCloseTerminate,
+	})
+}
+```
+
+Go SDK は、親のタスクキュー上で Server が割り当てる ID を使って子を開始し、設定するのは
+親クローズポリシーとキャンセルポリシーだけです。子のワークフロー ID、タスクキュー、
+リトライポリシー、タイムアウトは設定しません。`workflow.CallChildWorkflow` は既定の
+ポリシーで子を開始します。[Go SDK のキャンセル](../polyglot/go.md#cancellation)を
+参照してください。
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\child;
-use Workflow\V2\Workflow;
+<?php
 
-final class ParentWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\ParentClosePolicy;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class FulfilOrderWorkflow
 {
-    public function handle(string $name): array
+    #[Workflow('orders.fulfil')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        $child = child(ChildWorkflow::class, $name);
-
-        return [
-            'parent_workflow_id' => $this->workflowId(),
-            'parent_run_id' => $this->runId(),
-            'child' => $child,
-        ];
+        return $context->childWorkflow('shipping.parcel', [$orderId], [
+            'workflow_id' => "parcel-{$orderId}",
+            'queue' => 'shipping',
+            'parent_close_policy' => ParentClosePolicy::Terminate,
+        ]);
     }
 }
 ```
+
+オプションには `cancellation_policy`、`retry_policy`、`execution_timeout_seconds`、
+`run_timeout_seconds` も指定できます。`$context->startChildWorkflow()` は同じオプションを
+受け取り、開始がコミットされるとすぐに `ChildWorkflowHandle` を返すため、親は
+`$handle->await()` を呼び出す前に、子にシグナルを送ったり別の作業をしたりできます。
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import workflow
+
+
+@workflow.defn(name="orders.fulfil")
+class FulfilOrder:
+    def run(self, ctx, order_id):
+        return (yield ctx.start_child_workflow(
+            "shipping.parcel",
+            [order_id],
+            task_queue="shipping",
+            parent_close_policy="terminate",
+        ))
+```
+
+`start_child_workflow` は `cancellation_policy`、`retry_policy`
+（`ChildWorkflowRetryPolicy`）、`execution_timeout_seconds`、`run_timeout_seconds`、
+`result_type` も受け取ります。子のワークフロー ID は受け取らず、Server が割り当てます。
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, ChildWorkflowOptions, ParentClosePolicy, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.fulfil", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        let parcel = ctx
+            .start_child_workflow(
+                "shipping.parcel",
+                ChildWorkflowOptions::new("shipping").parent_close_policy(ParentClosePolicy::Terminate),
+                json!([order_id]),
+            )
+            .await?;
+        Ok(parcel.result)
+    });
+}
+```
+
+`ChildWorkflowOptions` では `cancellation_policy`、`retry_policy`、
+`execution_timeout_seconds`、`run_timeout_seconds` も設定できます。結果には子のワークフロー
+ID と実行 ID が含まれます。子のワークフロー ID のオプションはなく、Server が割り当てます。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="fulfil-order.ts"
+import { defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: string) => {
+  return await ctx.child<[string], string>('shipping.parcel', {
+    args: [orderId],
+    workflowId: `parcel-${orderId}`,
+    taskQueue: 'shipping',
+    parentClosePolicy: 'terminate',
+  });
+});
+```
+
+`ctx.child()` は、ワークフロー定義またはワイヤー上の名前を受け取ります。オプションには
+`cancellationPolicy`、`executionTimeoutSeconds`、`runTimeoutSeconds` も指定できますが、
+リトライポリシーはありません。
+[TypeScript の子ワークフロー](../polyglot/typescript.md#child-workflows)を参照してください。
+
+</TabItem>
+</Tabs>
+
+### SDK ごとの子のオプション {#child-options}
+
+| オプション | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| 子のワークフロー ID | 提供されていません | `workflow_id` | 提供されていません | 提供されていません | `workflowId` |
+| タスクキュー | 提供されていません（親のキュー） | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
+| 親クローズポリシー | `ParentClosePolicy` | `parent_close_policy` | `parent_close_policy` | `.parent_close_policy()` | `parentClosePolicy` |
+| キャンセルポリシー | `CancellationPolicy` | `cancellation_policy` | `cancellation_policy` | `.cancellation_policy()` | `cancellationPolicy` |
+| リトライポリシー | 提供されていません | `retry_policy` | `retry_policy` | `.retry_policy()` | 提供されていません |
+| 実行タイムアウトとランタイムアウト | 提供されていません | `execution_timeout_seconds`、`run_timeout_seconds` | `execution_timeout_seconds`、`run_timeout_seconds` | `.execution_timeout_seconds()`、`.run_timeout_seconds()` | `executionTimeoutSeconds`、`runTimeoutSeconds` |
+
+不足している機能は各 SDK のリポジトリで追跡されています。Go のオプションは
+[sdk-go issue 452](https://github.com/durable-workflow/sdk-go/issues/452)、子の
+ワークフロー ID は
+[sdk-python issue 600](https://github.com/durable-workflow/sdk-python/issues/600) と
+[sdk-rust issue 610](https://github.com/durable-workflow/sdk-rust/issues/610)、子の
+リトライポリシーは
+[sdk-typescript issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50) です。
+
+### 子が失敗した場合 {#child-failures}
+
+子が失敗した場合、キャンセルされた場合、強制終了された場合、親の待機はエラーを発生させます。
+親はアクティビティの失敗と同じように、それを捕捉して処理できます。
+
+| SDK | エラー |
+| --- | --- |
+| Go | `*dw.ChildWorkflowError` |
+| PHP | `DurableWorkflow\Exception\ChildWorkflowFailed` |
+| Python | `ChildWorkflowFailed`。サブクラスとして `ChildWorkflowCancelled` と `ChildWorkflowTerminated` があります |
+| Rust | `Error::ChildWorkflowFailed` |
+| TypeScript | `ChildWorkflowFailure` |
+
+エラーには子の失敗の型とメッセージが含まれるため、親は、別の言語の子がスローした
+`ApplicationFailure` とキャンセルとを区別できます。
 
 ## 検索属性と memo {#child-metadata-inheritance}
 
-新しい子実行は、親の現在の検索属性と memo のコピーで開始します。これは子の作成時点のスナップショットであり、常時連動するリンクではありません。子は継承したキーを更新したり独自のキーを追加したりできます。後から親を更新しても子は変わらず、子を更新しても親は変わりません。変更していないコピー済み検索属性には `inherited_from_parent` が付いています。
+新しい子の実行は、親の現在の検索属性と memo のコピーを持って開始します。これは子の開始時に
+取得されるスナップショットであり、常時連動するリンクではありません。
 
-たとえば、子は最初に `customer=customer-42` と親の memo のノートを継承します。子のステージやノートを変えても、親の値はそのままです。両者が同じ顧客値を保持する間、顧客フィルターは親と子の両方に一致します。[親子の一覧フィルター](./search-attributes.md#parent-child-list-filters)を参照してください。
+- 子はコピーされたキーを upsert したり独自のキーを追加したりでき、親の値は変わりません。
+- 後から親で行った upsert は子に届きません。
+- 子が一度も upsert しないコピー済みの検索属性は、親から継承したものとしてマークされたままです。
 
-[公開済み成果物の検証](https://github.com/durable-workflow/durable-workflow.github.io/issues/368#issuecomment-6362355504)では、組み込み Workflow 2.10.1 と、Python SDK 2.9.0 / Server 2.11.0 のサービスモードで、スナップショットと独立した更新を確認しています。これは明示したバージョンのメタデータ検証であり、選択済みのインストール構成を変更するものではありません。
+そのため、`customer=customer-42` のようなコピー済みの値に対するフィルターは、親と子の両方が
+その値を保持している間は両方に一致します。
+[親子の一覧フィルター](./search-attributes.md#parent-child-list-filters)を参照してください。
 
-## 現在の動作 {#current-behavior}
+## 親クローズポリシー {#parent-close-policy}
 
-- `use function Workflow\V2\child;` をインポートし `child(ChildWorkflow::class, ...)` を呼びます。親を中断して永続子実行を作り、子が閉じると結果を返します。
-- 失敗は親で例外となり、成功は出力を返します。キャンセルと強制終了はそれぞれ別の例外型です。
-- `$this->child()` は最新、`$this->children()` はステップ順の全ハンドルを返します。`id()`、`runId()`、`callId()`、`signal()`、`signalWithArguments()` などを提供します。
-- 子の `continueAsNew()` は透過的に追跡され、`runId()` は進み、`id()` は維持されます。
-- `all()` は `fn () => child(...)` と `fn () => activity(...)` を混在できます。最初の子失敗で親が再開し、成功の場合は全分岐が閉じるまで待ちます。
+子の親クローズポリシーは、子がまだ開いている間に親の実行が閉じたとき、子に何が起こるかを
+決めます。ポリシーは子の呼び出しごとに設定され、その呼び出しとともに記録されます。
 
-## 並列の子バリア {#parallel-child-barrier}
+| ポリシー | 開いている子に起こること |
+| --- | --- |
+| `abandon` | 何も起こりません。子はそのまま単独で実行を続けます。これが既定です。 |
+| `request_cancellation` | 子は協調的なキャンセル要求を受け取り、クリーンアップできます。親がキャンセル要求によってキャンセルされた場合、この要求には親自身のキャンセル要求が、そのルート ID とクリーンアップの期限とともに使われます。それ以外の場合、Server は親に `ParentCloseCancellationRequested` を記録し、親が閉じた時点から 600 秒を子に与えます。 |
+| `request_cancel` | 子はただちにキャンセルされ、`cancelled` として閉じます。そのワークフローコードはクリーンアップを実行しません。 |
+| `terminate` | 子はただちに強制終了されます。 |
 
-1つの親ステップで複数の子をまとめて待つには `use function Workflow\V2\all;` と `use function Workflow\V2\child;` をインポートします。
+Server は、親の実行が閉じるたびに、つまり完了、失敗、タイムアウト、キャンセル、強制終了の
+いずれの場合にもポリシーを適用します。すでに閉じている子はスキップされます。Server は、
+作用した子ごとに親の履歴へ `ParentClosePolicyApplied` を記録し、子がコマンドを拒否した場合は
+`ParentClosePolicyFailed` を記録します。適用に失敗しても、親の閉じ方は変わりません。
 
-```php
-use function Workflow\V2\all;
-use function Workflow\V2\child;
-use Workflow\V2\Workflow;
+`request_cancellation` には、子について協調的キャンセルをサポートする Worker が必要です。
+[協調的キャンセル](../polyglot/cancellation.md)を参照してください。通知のように、親に何が
+起きても作業を終える必要がある子には `abandon` を使い、親にとってしか役に立たない子には
+`request_cancellation` または `terminate` を使います。
 
-final class ParentWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        $children = all([
-            fn () => child(FirstChildWorkflow::class),
-            fn () => child(SecondChildWorkflow::class),
-        ]);
+### continue-as-new と開いている子 {#continue-as-new-and-open-children}
 
-        return $children;
-    }
-}
-```
+continue-as-new はワークフローを閉じないため、親クローズポリシーを適用しません。代わりに、
+監督している子がまだ開いている間に continue-as-new した実行は、同じトランザクションで
+それらの子を新しい実行に引き渡します。
 
-並列メンバーがすべて子なら、この子専用形式が便利です。
+- 各子は、リンク、子呼び出し、期限、親クローズポリシーを保持します。
+- チェーンの最後の実行が閉じるとき、その実行が各子のポリシーを適用し、自身の履歴に
+  `ParentClosePolicyApplied` または `ParentClosePolicyFailed` を記録します。それより前の、
+  すでに閉じた実行には何も追加されません。
+- 引き渡された子が失敗した場合も、チェーンのいずれかの実行が監督している間は、記録済みの
+  リトライポリシーに従ってリトライされます。
+- 新しい実行はこれらの子のハンドルを持たず、子の結果も新しい実行には届きません。次の実行が
+  必要とするものは、continue-as-new の引数で渡してください。
 
-- 子グループ全体を1つの親ステップとして待ちます。
-- 戻り値は元の配列順を維持します。
-- 非成功の子の終了結果を、終了時刻が最も早いもの、同時ならインデックス最小という規則で選び、親本体に例外として投げます。
+[Continue As New](./continue-as-new.md#message-streams-and-children)を参照してください。
 
-同じ fan-in にアクティビティも含むなら混合 `all([...])` を使います。両方の待機が `parallel_group_id` を共有し、Waterline は `parallel_group_kind = mixed` と表示します。より大きな `all([...])` に入れ子になっている場合、最内グループが ID を決め、`parallel_group_path` は外から内への全経路を保ちます。
+## キャンセルポリシー {#child-cancellation-policy}
+
+子のキャンセルポリシーは、親が子を待っている間に、親が協調的にキャンセルされたとき、または
+子を含むキャンセルスコープがキャンセルされたときに、子に何が起こるかを決めます。
+
+| ポリシー | 起こること |
+| --- | --- |
+| `abandon` | 子は実行を続け、親の待機はただちにキャンセルを返します。これが既定です。 |
+| `try_cancel` | Server は同じルート要求とクリーンアップの期限のもとで子にキャンセルを求め、親の待機はただちにキャンセルを返します。 |
+| `wait_cancellation_completed` | Server は子にキャンセルを求め、子が閉じた後にはじめて親にキャンセルを届けます。 |
+
+`abandon` 以外のポリシーと、親クローズポリシー `request_cancellation` には、協調的キャンセルを
+ネゴシエートした Worker が必要です。[協調的キャンセル](../polyglot/cancellation.md)と
+[キャンセルスコープ](../polyglot/cancellation.md#cancellation-scopes)を参照してください。
+
+## 子を並列に実行する {#parallel-children}
+
+どの SDK でも、複数の子、または子とアクティビティを一つの並列グループとして開始して、その
+すべてを待つことができ、子をタイマー、シグナル、条件と競わせることもできます。
+[並行実行](./concurrency.md)を参照してください。
 
 ### 大規模なファンアウトのコスト {#fan-out-cost}
 
-子が完了するたびに、その処理は親の実行をロックしたまま、子の結果の記録、グループバリアの確認、親のプロジェクションの更新を行います。Workflow 2.27 以降では、この処理量は兄弟の数に応じて増えません。完了処理は他の子の履歴を読まず、一定数のクエリだけを実行します。ただし、同じ親の子の完了処理は親のロックを順番に取得し、完了処理がロックを保持している間、親は自身のワークフロータスクを実行できません。
+子が閉じるたびに、それは親の履歴に記録され、ワークフロータスクで親を起こします。また、Server は一つの
+親の子が閉じる処理を、親の実行に一つずつ適用します。そのため、数百の子へのファンアウトでは、
+親は長い履歴をリプレイし、多数の短いワークフロータスクを実行することになり、保留中の子の
+既定の上限 1,000 にも近づきます。その規模のファンアウトでは、作業を分割してください。
 
-2.27 より前は、完了のたびにすべての兄弟の履歴と実行も読み直していたため、大規模なファンアウトのすべての子を完了させる処理量は子の数の二乗に比例して増えていました。
-
-数百の子へのファンアウトや、保留中の子の既定上限 1,000（`pending_child_count`、[構造上の制限](../constraints/structural-limits.md)を参照）に近い場合は、作業を分割してください。
-
-- **バッチ:** 子のグループを開始し、`all([...])` で待ってから次のグループを開始します。
-- **ツリー:** 各子に自身の子を開始させ、1 つの親が同時に監督する子を数百以内に抑えます。
-
-## 識別情報の契約 {#identity-contract}
-
-- `child()->id()` と Waterline の `target_name` は子のインスタンス ID で、子の実行連鎖を通して不変です。
-- `child_call_id` は親が発行した呼び出しを表し、子が `continueAsNew()` しても不変です。
-- `resume_source_id`、`child_workflow_run_id`、選択実行ルートは、その連鎖内の特定の子実行を指します。
-
-## 子のハンドル {#child-handles}
-
-親が永続的に子ステップへ達すると、`ChildWorkflowHandle` で呼び出しを調べられます。
-
-```php
-use Workflow\UpdateMethod;
-use function Workflow\V2\child;
-use Workflow\V2\Workflow;
-
-final class ParentWorkflow extends Workflow
-{
-    public function handle()
-    {
-        return child(ApprovalWorkflow::class);
-    }
-
-    #[UpdateMethod('approve-child')]
-    public function approveChild(string $approvedBy): void
-    {
-        $this->child()?->signal('approved-by', $approvedBy);
-    }
-}
-```
-
-- `$this->child()` は最後に見えるハンドルか `null` を返します。
-- `$this->children()` は見える全ハンドルをステップ順に返します。
-- `all([fn () => child(...)])` でも呼び出し順で現れ、`$this->child()` は最後を返します。
-- `runId()` はその呼び出し連鎖で親が最後に記録した `ChildRunStarted` を追い、元の `callId()` を維持して最新の子実行 ID を表示します。
-
-## ハンドルが利用可能になる時点 {#handle-availability}
-
-ハンドルは推測ではなく履歴に基づきます。
-
-- 子ステップへ永続的に到達する前は `$this->child()` が `null`、`$this->children()` が空リストです。
-- 親がそのステップのスケジュールや子開始履歴を記録すると、クエリ、更新、後のリプレイに見えるようになります。
-- クエリリプレイは記録済み更新から子へのシグナルを送らず、コミット済み履歴が示すメモリ状態だけを復元します。
-
-## Waterline の表示 {#waterline-visibility}
-
-親が子を待つときは、別のタスク種別ではなく子待機として表示します。
-
-- 親サマリーは `wait_kind = child`、`liveness_state = waiting_for_child` を報告します。
-- `waits` は `kind = child`、安定した `child_call_id`、`target_name` の子インスタンス ID、`resume_source_id` の子実行 ID を含みます。
-- 複数が未解決なら `open_wait_count` も表示します。
-- 同じ子専用・混合バリアの待機は `parallel_group_id` を共有し、`parallel_group_kind`、`parallel_group_base_sequence`、`parallel_group_size`、`parallel_group_index` を表示します。
-- 入れ子では最外から最内へ並ぶ `parallel_group_path` も表示します。
-- `timeline` は同じ `child_call_id` を持つ `ChildWorkflowScheduled`、`ChildRunStarted`、`ChildRunCompleted`、`ChildRunFailed` などを含みます。
-- 未解決待機と系譜は親の型付き `ChildWorkflowScheduled` / `ChildRunStarted` を優先し、`child_call_id` ごとに論理項目を1つ維持します。コピーした `workflow_links` が消えたり、子の可変 `current_run_id` が後にずれたりしても、親が記録した最新実行を追います。
-- 親に型付き解決イベントがあれば、後で子の可変行がずれても解決済みを維持します。子の終端履歴や旧リンクは系譜・診断を補えますが、リプレイに必要な親の型付き履歴の代わりにはなりません。
-- 解決後の系譜とエクスポートは、子の型、クラス、実行番号、状態分類、終了理由も可変行を読み直さず親履歴から得ます。
-- 終端の子行やリンクがあっても、親に `ChildWorkflowScheduled`、`ChildRunStarted`、`ChildRunCompleted`、`ChildRunFailed`、`ChildRunCancelled`、`ChildRunTerminated` がなければ、Worker とクエリは `history_shape_mismatch` と記録イベント `no typed history` で停止します。Waterline は `status = unsupported`、`history_authority = unsupported_terminal_without_history`、`history_unsupported_reason = terminal_child_link_without_typed_parent_history` を表示し、可能なら停止タスクや系譜のフォールバックから識別情報を示します。
-- 解決イベント後に親再開タスク行が失われた場合、詳細は `repair_needed` のまま、`workflow_wait_kind = child`、`child_call_id`、`child_workflow_run_id` 付きの合成不足タスクを表示します。手動 `repair()`、`workflow:v2:repair-pass`、Worker ループ修復は親履歴から同じ解決タスクを再作成します。
-- 系譜配列は continue-as-new のリンクとともに親子関係を示し、子項目も同じ `child_call_id` を持ちます。
-
-## 親終了時ポリシー {#parent-close-policy}
-
-親が完了、失敗、タイムアウト、キャンセル、強制終了で閉じると、未完了の子は各呼び出しに設定された**親終了時ポリシー**に従います。
-
-| ポリシー | 値 | 動作 |
-|---|---|---|
-| 独立継続 | `abandon` | 子は独立して実行を続けます。既定値です。 |
-| 協調的キャンセル要求 | `request_cancellation` | 親の元のキャンセル系譜と期限を持つクリーンアップ要求を受けます。 |
-| 即時キャンセル要求 | `request_cancel` | 親の終了時に cancel コマンドを送ります。 |
-| 強制終了 | `terminate` | 親の終了時に terminate コマンドを送ります。 |
-
-### 既定のポリシー {#default-policy}
-
-`ChildWorkflowOptions` のない `child()` は常に `ParentClosePolicy::Abandon` です。ソース互換ヘルパーの `Workflow\V2\child()`、`Workflow\V2\Workflow::child()`、`Workflow\V2\Workflow::executeChildWorkflow()` は、最初の引数がオプションでなければ `parentClosePolicy` が `ParentClosePolicy::Abandon` の既定オプションを作ります。`all([...])` 内の省略時も同じです。以下のように明示的なオプションで変更します。
-
-### ポリシーの設定 {#setting-the-policy}
-
-`child()` の最初の引数として `ChildWorkflowOptions` を渡します。
-
-```php
-use function Workflow\V2\child;
-use Workflow\V2\Enums\ParentClosePolicy;
-use Workflow\V2\Support\ChildWorkflowOptions;
-use Workflow\V2\Workflow;
-
-final class ParentWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        $options = new ChildWorkflowOptions(
-            parentClosePolicy: ParentClosePolicy::RequestCancel,
-        );
-
-        return child(ChildWorkflow::class, $options, 'argument1');
-    }
-}
-```
-
-`all()` のクロージャでも同じパターンを使えます。
-
-```php
-use function Workflow\V2\all;
-use function Workflow\V2\child;
-use Workflow\V2\Enums\ParentClosePolicy;
-use Workflow\V2\Support\ChildWorkflowOptions;
-
-$cancelOptions = new ChildWorkflowOptions(
-    parentClosePolicy: ParentClosePolicy::RequestCancel,
-);
-
-$results = all([
-    fn () => child(FirstChild::class, $cancelOptions),
-    fn () => child(SecondChild::class, $cancelOptions, 'arg'),
-]);
-```
-
-### 仕組み {#how-it-works}
-
-- `workflow_links` の `parent_close_policy` と `ChildWorkflowScheduled` ペイロードに保存します。
-- 親がどの理由で閉じても、abandon 以外の未完了リンクを調べ、対応する要求・cancel・terminate を送ります。
-- 適用時に子が既に閉じていれば何もせず、コマンドは黙ってスキップします。
-- 適用はベストエフォートです。子が終端などで拒否しても親の終了に影響しません。成功なら親に `ParentClosePolicyApplied`、失敗なら `ParentClosePolicyFailed` を記録し、区別できます。
-- continue-as-new はインスタンスが新実行でアクティブなためポリシーを**発動しません**。Workflow 2.26 以降は、代わりにチェーンの最後の実行が適用します。[Continue-as-new と開いている子](#continue-as-new-and-open-children)を参照してください。
-
-### 親の終了結果の一覧 {#parent-disposition-matrix}
-
-全終端結果で適用し、まだ稼働中や継続先に引き継いだ実行では適用しません。親を終端にする結果では共通して、abandon 以外の未完了子リンクに適用します。
-
-| 親の結果 | 適用するか | 補足 |
-|---|---|---|
-| 完了 | はい | `WorkflowCompleted` 後。逐次 `child()` は子を待つため自然完了時は通常未完了の子がありませんが、安全確認として適用処理は呼びます。 |
-| 失敗 | はい | 終端タスク失敗の `WorkflowFailed` 後。 |
-| タイムアウト | はい | 実行・全体タイムアウトの `WorkflowTimedOut` 後。 |
-| キャンセル | はい | 受理した `CancelRequested` が親を閉じた後。 |
-| 強制終了 | はい | 受理した `TerminateRequested` が親を閉じた後。 |
-| continue-as-new | いいえ | インスタンスは新しい実行でアクティブなままです。Workflow 2.26 以降は、継続先の実行が開いている子の監督を引き継ぎ、チェーンの最後の実行がそれらのポリシーを適用します。 |
-| リセット | 現在は対象外 | v2 は独立した reset コマンドや終端結果を提供しません。将来、親を閉じたり置換したりする reset・repair は子の所有権移転を定義し、旧実行を終端にするなら所有を手放す前にポリシーを適用する必要があります。 |
-
-### Continue-as-new と開いている子 {#continue-as-new-and-open-children}
-
-Workflow 2.26 以降、自身が起動した子がまだ開いている間に continue-as-new した親は、同じトランザクション内でそれらの子を継続先の実行に引き渡します。組み込み実行とサービスモードの実行は同じように動作します。
-
-- 開いている各子は、2.26 のマイグレーションが作成する `workflow_child_supervisions` テーブルに行を持ちます。すでに閉じた子は引き渡されません。
-- 子リンク、子の呼び出し、シーケンス、期限、親終了時ポリシーは、開始した実行が記録したとおりに保たれます。継続先の実行がさらに continue-as-new すると、子を再び引き渡します。
-- チェーンの最後の実行が完了、失敗、タイムアウト、キャンセル、強制終了で閉じると、各子のポリシーを適用し、自身の履歴に `ParentClosePolicyApplied` または `ParentClosePolicyFailed` を記録します。`abandon` は `abandon` のままです。閉じた以前の実行には新しい履歴は追加されません。
-- 継続先の実行はこれらの子のハンドルを持たず、子の結果も継続先の実行には届きません。次の実行に必要なものは `continueAsNew()` の引数で渡してください。
-- 引き渡された子が失敗した場合、チェーンのいずれかの実行がまだ監督している間は、開始した実行が記録したリトライポリシーに従い、同じ子の呼び出し識別子と試行回数でリトライされます。リトライ実行の `WorkflowStarted` は開始した実行を親として示し、チェーンの最後の実行がリトライ実行に親終了時ポリシーを適用します。試行回数を使い切った場合、失敗がリトライ不可の場合、またはチェーンが閉じた場合、失敗は確定します。
-
-2.26 より前は、これらの子はチェーンが閉じた後も実行を続け、ポリシーは適用されませんでした。また、親が continue-as-new した後に失敗した子はリトライされませんでした。[2.26.0 のリリースノート](https://github.com/durable-workflow/workflow/releases/tag/2.26.0)を参照してください。
-
-### 各ポリシーの用途 {#when-to-use-each-policy}
-
-**Abandon**（既定）は、通知や必須のクリーンアップなど、親の結果にかかわらず完了すべき独立処理に使います。
-
-**Request Cancellation** は `ParentClosePolicy::RequestCancellation` による協調的クリーンアップです。既存の親要求のルート識別情報と変更不可の期限を維持します。要求なしで親が閉じた場合、記録済み終了時刻から600秒の共有クリーンアップ上限を1つ記録します。繰り返し適用しても延長しません。サービス Worker の機能と契約は[協調的キャンセル](/docs/polyglot/cancellation)を参照してください。
-
-**Request Cancel** は親終了時に子の終端 `cancel()` を適用します。名前にかかわらず、別の協調的 `requestCancellation()` は送りません。終了後にワークフローコードによるクリーンアップや補償はできません。必要な補償は親終了前に完了するか、独立クリーンアップに **Abandon** を使います。
-
-**Terminate** は、親の補助だけを担い、親終了後は独立した価値がない子を即時に止める場合に使います。
-
-### Waterline の表示 {#waterline-visibility-1}
-
-Waterline は `parent_close_policy` を次に表示します。
-
-- 親の系譜画面の子リンク。
-- `ChildWorkflowScheduled` のタイムラインペイロード。
-- 発動時の子の `CancelRequested` または `TerminateRequested` 履歴。理由は親の終了を示します。
-
-## 現在の制限 {#current-limitations}
-
-現在は次を含みません。
-
-- 現在の子専用 `all([fn () => child(...)])`、アクティビティ専用 `all([fn () => activity(...)])`、混合 `all([fn () => child(...), fn () => activity(...)])` バリア以外の、同時実行数を制限する組み込みヘルパー。
-
-既に到達した子ステップの永続ハンドルは使えますが、`child(...)` と `all([...])` を超える高水準の起動ハンドルや同時実行数制限 API はまだありません。
+- **バッチ:** 子のグループを開始し、そのグループを待ってから、次のグループを開始します。
+- **ツリー:** 各子に自身の子を開始させ、一つの親が同時に監督する子が数百を超えないようにします。

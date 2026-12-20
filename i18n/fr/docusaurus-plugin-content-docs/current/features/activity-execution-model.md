@@ -1,163 +1,277 @@
 ---
 sidebar_position: 22
 title: Modèle d’exécution des activités
-description: Articulation des activités ordinaires en file, activités locales, sessions de worker et exécution avec affinité de cache dans Durable Workflow v2.
+description: Comment le Durable Workflow Server planifie, accorde le bail, relance et enregistre une activité, et comment les activités locales, les sessions de worker et l’exécution persistante changent l’endroit où le travail s’exécute, dans les SDK Go, PHP, Python, Rust et TypeScript.
 tags:
   - activities
   - workers
   - execution
 keywords:
   - modèle d’exécution des activités
+  - bail d’activité
   - activités locales
   - sessions de worker
-  - exécution avec affinité de cache
-  - envoi de tâches durables
-  - activités en file
+  - exécution persistante
+  - distribution des tâches
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Modèle d’exécution des activités {#activity-execution-model}
 
-:::caution Bibliothèque Laravel embarquée
+Une activité est l’unité de travail qui peut avoir des effets de bord : un
+appel HTTP, une écriture en base de données, un envoi de fichier. Le code de
+workflow la demande, le Server la conserve sous forme de tâche durable, et un
+worker l’exécute sous un bail. Cette page suit une activité ordinaire à
+travers le Server, puis décrit les trois façons de changer l’endroit où
+s’exécute le travail des activités : les activités locales, les sessions de
+worker et l’exécution persistante.
 
-Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+## Une activité ordinaire {#ordinary-activities}
 
-:::
+Une activité ordinaire passe par ces étapes :
 
-Pour la prise en charge des workers de service et la négociation des capacités
-avec refus par défaut entre PHP, Python et Rust, consultez la matrice
-[Affinité portable des workers](/docs/polyglot/portable-worker-affinity) du mode service.
+1. Le code de workflow appelle une activité. Le worker renvoie une commande
+   `schedule_activity` avec le type d’activité, ses arguments, une file de
+   tâches facultative, des délais d’expiration, une politique de relance et
+   une politique d’annulation.
+2. Quand il accepte la complétion de la tâche de workflow, le Server
+   enregistre `ActivityScheduled` et crée une tâche d’activité sur la file
+   nommée, ou sur la file du workflow.
+3. Un worker qui interroge cette file, et qui est compatible avec le build de
+   l’exécution, réclame la tâche. Le Server accorde le bail de la tentative
+   pour la durée du délai d’expiration des tâches d’activité, 300 secondes par
+   défaut, enregistre `ActivityStarted`, et envoie au worker les arguments, la
+   politique de relance, les échéances et l’identité de l’activité.
+4. Le worker exécute le code de l’activité. Les [heartbeats](./heartbeats.md)
+   renouvellent le bail et rapportent la progression.
+5. Le worker termine la tentative ou la fait échouer. Le Server enregistre
+   `ActivityCompleted` ou `ActivityFailed` et donne une tâche de workflow à
+   l’exécution, de sorte que le code de workflow reprend avec le résultat ou
+   l’erreur.
 
-Durable Workflow v2 dispose désormais de primitives explicites pour les
-principaux choix de placement des activités :
+Un échec relançable, ou un bail ou un délai expiré, enregistre plutôt
+`ActivityRetryScheduled`, et une nouvelle tentative attend la fin de son délai
+entre relances dans la file de tâches. `ActivityTimedOut` enregistre une
+expiration qui met fin à l’activité, et `ActivityCancelled` une annulation.
+Une complétion ou un échec provenant d’une tentative dont le bail a expiré, ou
+qu’une tentative plus récente a remplacée, est refusé : il n’y a donc jamais
+plus d’un résultat enregistré.
 
-- les activités ordinaires en file pour du travail durable sous bail indépendant ;
-- les [activités locales](/docs/features/local-activities) pour du travail court
-  dans le même processus, tout en enregistrant l’historique d’activité ;
-- les [sessions de worker](/docs/features/worker-sessions) pour une affinité durable
-  entre plusieurs étapes d’activité en file ;
-- l’[exécution avec affinité de cache](/docs/features/sticky-execution) pour le cache
-  de relecture des workflows, avec la relecture ordinaire comme garantie de correction.
+N’importe quel worker compatible de la file peut exécuter n’importe quelle
+tentative : une relance peut donc atterrir sur un autre processus, un autre
+hôte ou un autre build. Une activité s’exécute par conséquent au moins une
+fois : rendez-la idempotente, avec pour clé son identifiant d’exécution
+logique d’activité, qui reste le même d’une relance à l’autre, ou une clé
+métier. Consultez
+[Garanties d’exécution](../constraints/execution-guarantees.md#activity-execution-is-at-least-once),
+[Options d’activité](../polyglot/activity-options.md) et
+[Appariement et distribution des tâches](../polyglot/task-matching-dispatch.md).
 
-## Activités ordinaires en file {#ordinary-queued-activities}
+## Où s’exécute le travail des activités {#placement}
 
-`activity(...)` et `Workflow::activity(...)` sont des activités ordinaires en file.
-Elles restent la primitive d’activité par défaut.
+Le Server propose trois modifications du modèle ordinaire. Chacune est un
+contrat entre le Server et le worker : un worker qui ne la prend pas en charge
+laisse le travail à un worker qui la prend en charge, et la correction ne
+dépend jamais du maintien en vie d’un processus particulier.
 
-1. Le code du workflow appelle `activity(MyActivity::class, ...)`.
-2. La tâche de workflow enregistre `ActivityScheduled` et crée une tâche d’activité
-   durable sur la connexion et la file configurées.
-3. Un worker compatible prend la tâche d’activité sous bail.
-4. Le worker exécute la classe d’activité et signale sa fin, son échec,
-   son annulation, ses battements ou son expiration.
-5. Le moteur enregistre le résultat dans l’historique du workflow et reprend
-   le workflow depuis l’état durable.
+| Primitive | Ce qui change | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- | --- |
+| [Activités locales](./local-activities.md) | L’activité s’exécute à l’intérieur de la tâche de workflow, sur le worker qui la détient, sans tâche d’activité. | 1.10.0 et versions ultérieures, avec activation sur le worker | Oui | Oui | 3.1.0 et versions ultérieures, avec activation sur le worker | Oui, hors des portées d’annulation et des combinateurs |
+| [Sessions de worker](./worker-sessions.md) | Une suite d’activités ordinaires s’exécute sur le seul worker qui détient un bail de session. | 1.14.0 et versions ultérieures, avec activation sur le worker | Oui | Oui | 3.2.0 et versions ultérieures, avec activation sur le worker | Non fourni |
+| [Exécution persistante](./sticky-execution.md) | Un worker conserve en mémoire l’état de relecture d’une exécution entre deux tâches de workflow. | 1.13.0 et versions ultérieures, avec activation sur le worker | Oui | Cache borné, sur activation | Cache borné, sur activation | Non fourni |
 
-Les tentatives ordinaires d’activité peuvent s’exécuter sur tout worker compatible.
-Une nouvelle tentative peut arriver sur un autre processus, hôte ou version.
-Le code d’activité doit être idempotent face aux livraisons en double, aux nouvelles
-tentatives après expiration de bail et aux courses de fin tardive. Utilisez
-`activity_execution_id` comme clé d’idempotence distante par défaut, et
-`activity_attempt_id` uniquement si un système aval nécessite une corrélation par tentative.
+Consultez la matrice de prise en charge de
+l’[affinité portable des workers](../polyglot/portable-worker-affinity.md) pour
+les capacités que chaque SDK négocie.
+
+## Activités ordinaires et locales {#ordinary-and-local}
+
+Chaque exemple appelle l’activité `orders.price` comme activité ordinaire,
+puis appelle `orders.validate` comme activité locale. L’activité locale doit
+être enregistrée sur le même worker que le workflow.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct {
+	ID string
+}
+
+var (
+	Price    = dw.Activity[Order, float64]("orders.price")
+	Validate = dw.Activity[Order, bool]("orders.validate")
+)
+
+func priceOrder(ctx workflow.Context, order Order) (float64, error) {
+	price, err := workflow.CallActivity(ctx, Price, order)
+	if err != nil {
+		return 0, err
+	}
+	if _, err := workflow.CallLocalActivity(ctx, Validate, order); err != nil {
+		return 0, err
+	}
+	return price, nil
+}
+```
+
+Le worker l’active avec `worker.Config{LocalActivities: true}`. Consultez
+[les activités locales en Go](../polyglot/go.md#local-activities).
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\activity;
+<?php
 
-$quote = activity(FetchQuoteActivity::class, $customerId);
-$invoice = activity(CreateInvoiceActivity::class, $quote['id']);
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class PriceOrderWorkflow
+{
+    #[Workflow('orders.price-order')]
+    public function run(WorkflowContext $context, string $orderId): float
+    {
+        $price = $context->activity('orders.price', [$orderId]);
+        $context->localActivity('orders.validate', [$orderId]);
+
+        return $price;
+    }
+}
 ```
+
+`localActivity()` accepte des options de relance et de délai d’expiration
+comme troisième argument, mais pas de file de tâches.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import workflow
+
+
+@workflow.defn(name="orders.price-order")
+class PriceOrder:
+    def run(self, ctx, order_id):
+        price = yield ctx.schedule_activity("orders.price", [order_id])
+        yield ctx.local_activity("orders.validate", [order_id])
+        return price
+```
+
+`local_activity()` accepte `retry_policy`, `start_to_close_timeout`,
+`schedule_to_close_timeout`, `heartbeat_timeout` et `cancellation_policy`.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.price-order", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        let price = ctx.activity("orders.price", json!([order_id.clone()])).await?;
+        ctx.local_activity("orders.validate", json!([order_id])).await?;
+        Ok(price)
+    });
+}
+```
+
+Le worker l’active avec `.local_activities(true)`.
+`local_activity_with_options()` accepte des `LocalActivityOptions`.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="price-order.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const price = defineActivity<[orderId: string], number>('orders.price');
+const validate = defineActivity<[orderId: string], boolean>('orders.validate');
+
+export const priceOrder = defineWorkflow('orders.price-order', async (ctx, orderId: string) => {
+  const amount = await ctx.activity(price, orderId);
+  await ctx.localActivity(validate, orderId);
+  return amount;
+});
+```
+
+Une activité locale exige la capacité `local_activities` du Server et ne
+s’exécute que dans la portée racine, hors des combinateurs. Consultez
+[les activités locales en TypeScript](../polyglot/typescript.md#local-activities).
+
+</TabItem>
+</Tabs>
 
 ## Activités locales {#local-activities}
 
-`localActivity(...)`, `Workflow::localActivity(...)` et
-`Workflow::executeLocalActivity(...)` exécutent une classe d’activité dans le
-processus du worker qui exécute actuellement la tâche de workflow. Elles ne
-créent pas de tâche d’activité ordinaire.
+Une activité locale s’exécute sur le worker qui détient la tâche de workflow,
+pendant qu’il la détient. Le worker envoie le résultat et chaque tentative
+avec la complétion de la tâche, sous forme de commande
+`record_local_activity`, et le Server enregistre les mêmes événements
+d’activité que pour une activité ordinaire, marqués `execution_mode: local`.
+Une tâche de workflow ultérieure rejoue le résultat enregistré sans exécuter
+de nouveau l’activité.
 
-Les activités locales enregistrent toujours l’historique normal d’activité :
-
-- `ActivityScheduled`
-- `ActivityStarted`
-- `ActivityHeartbeatRecorded`
-- `ActivityRetryScheduled`
-- `ActivityCompleted`
-- `ActivityFailed`
-- `ActivityCancelled`
-- `ActivityTimedOut`
-
-Chaque événement local porte `execution_mode=local` et `local_activity=true`,
-et l’instantané de l’exécution d’activité stocke
-`activity_options.execution_mode=local`. Les battements d’activité renouvellent
-le bail de la tâche de workflow propriétaire pendant la tentative locale.
-
-Utilisez les activités locales pour des effets de bord courts et idempotents
-nécessitant les nouvelles tentatives, délais d’expiration, battements, annulation
-et visibilité d’une activité, sans routage par file ni parc de workers d’activité
-indépendant. Consultez [Activités locales](/docs/features/local-activities)
-pour le contrat des API, délais, nouvelles tentatives, arrêts, relecture à froid,
-routage et métriques.
-
-```php
-use Workflow\V2\Support\LocalActivityOptions;
-use function Workflow\V2\localActivity;
-
-$receipt = localActivity(
-    SendReceiptActivity::class,
-    new LocalActivityOptions(maxAttempts: 3, startToCloseTimeout: 10),
-    $orderId,
-);
-```
+Il n’y a ni tâche d’activité, ni file de tâches, ni bail distinct : le worker
+renouvelle le bail de la tâche de workflow pendant que l’activité s’exécute,
+et les relances attendent pendant qu’il détient la tâche. Si le worker perd la
+tâche avant de la terminer, le worker suivant exécute de nouveau l’activité
+depuis le début. N’utilisez les activités locales que pour un travail court et
+idempotent, comme une validation ou une lecture de cache, qui n’a besoin ni de
+sa propre file ni de sa propre flotte de workers.
 
 ## Sessions de worker {#worker-sessions}
 
-Les sessions de worker attachent une séquence de tentatives ordinaires en file
-à un même bail de session. Utilisez-les lorsque plusieurs étapes durables doivent
-réutiliser des ressources locales au worker, comme la mémoire GPU, un système
-de fichiers monté ou un modèle chargé.
+Une session de worker épingle une suite d’activités ordinaires à un worker,
+pour un travail qui doit réutiliser une ressource locale à ce processus, comme
+un GPU, un volume monté ou un modèle chargé. Un worker prend le bail d’une
+session nommée, le renouvelle par des heartbeats et la clôture. Le Server ne
+propose les activités d’une session qu’au worker qui détient le bail de
+session, et seulement à un enregistrement qui prend en charge
+`worker_sessions`.
 
-Les sessions de worker ne rendent pas une activité locale. Chaque activité de
-session reste une tâche durable avec son propre bail, ses battements, délais,
-nouvelles tentatives et historique terminal. La session ajoute des règles
-explicites d’affinité et d’admission au routage normal par file.
+Chaque activité d’une session reste une activité ordinaire, avec sa propre
+tâche, son bail, ses délais d’expiration, ses relances et ses événements. La
+session limite seulement le worker qui l’exécute. Consultez
+[Sessions de worker](./worker-sessions.md).
 
-Consultez [Sessions de worker](/docs/features/worker-sessions) pour les API,
-le cycle de vie des baux, le routage, la gestion des échecs, les arrêts et
-les diagnostics opérateur.
+## Exécution persistante {#sticky-execution}
 
-## Exécution avec affinité de cache {#sticky-execution}
+L’exécution persistante garde l’état de relecture d’une exécution chaud dans
+la mémoire d’un worker entre deux tâches de workflow. Une complétion de tâche
+de workflow peut réserver l’exécution à ce worker pendant un certain temps. Le
+routage ne change pas : n’importe quel worker éligible peut réclamer la tâche
+suivante de l’exécution, et la réclamation indique au worker s’il doit trouver
+l’exécution dans son cache ou la rejouer à partir de l’historique. La
+correction repose toujours sur la relecture à partir de l’historique après un
+défaut de cache, un redémarrage, une mise hors service (drain) ou un
+déploiement progressif : le code de workflow ne doit donc pas conserver d’état
+en dehors de l’historique. Consultez
+[Exécution persistante](./sticky-execution.md).
 
-L’exécution avec affinité de cache optimise la relecture des tâches de workflow.
-Un worker peut conserver un cache de relecture chaud local au processus après
-la fin d’une tâche de workflow. S’il prend ensuite une tâche de la même
-exécution, il peut réutiliser son cache valide. L’affinité ne réserve pas les
-tâches prêtes et n’accorde aucune priorité d’appariement au propriétaire du
-cache. Un autre worker admissible peut prendre la tâche et relire son
-historique à froid.
+## Choisir une primitive {#choosing-a-primitive}
 
-La progression du workflow ne devient pas locale au processus. La correction
-repose toujours sur la relecture ordinaire à froid depuis l’historique durable
-après un défaut de cache, un redémarrage de worker, un vidage, un déploiement ou
-une éviction. Le code du workflow ne doit pas dépendre d’un état en mémoire
-absent de l’historique.
-
-Consultez [Exécution avec affinité de cache](/docs/features/sticky-execution) pour
-le cycle de vie du cache, l’identité de routage, les règles de repli, les commandes
-de déploiement et les métriques.
-
-## Choisir la bonne primitive {#choosing-the-right-primitive}
-
-Utilisez directement le code du workflow pour les branchements et calculs déterministes.
-
-Utilisez [`sideEffect(...)`](/docs/features/side-effects) pour un instantané d’une
-valeur non déterministe sûr à relire, sans les nouvelles tentatives, délais,
-battements ou annulations des activités.
-
-Utilisez les [activités locales](/docs/features/local-activities) pour des effets
-de bord courts, réessayables et dans le même processus, visibles comme tentatives
-d’activité sans passer par l’appariement normal des tâches.
-
-Utilisez les [activités](/docs/defining-workflows/activities) ordinaires pour les
-appels distants, E/S lentes, calculs intensifs, régulation par file, parcs de workers
-dédiés ou travaux devant continuer via une tâche d’activité sous bail distinct.
-
-Utilisez les [sessions de worker](/docs/features/worker-sessions) lorsque plusieurs
-étapes d’activité ordinaires nécessitent une affinité explicite locale au worker.
+- Placez les embranchements et les calculs déterministes dans le code de
+  workflow.
+- Utilisez un [effet de bord](./side-effects.md) pour enregistrer une valeur
+  non déterministe, comme un identifiant aléatoire, qui n’a besoin ni de
+  relance, ni de délai d’expiration, ni de heartbeat.
+- Utilisez une activité locale pour un travail court et relançable qui doit
+  apparaître comme une activité dans l’historique mais n’a pas besoin du
+  routage par file.
+- Utilisez une [activité](../defining-workflows/activities.md) ordinaire pour
+  les appels distants, les E/S lentes, le travail gourmand en CPU, les flottes
+  de workers dédiées, ou le travail qui doit survivre à la perte du worker du
+  workflow.
+- Utilisez une session de worker quand plusieurs activités ordinaires doivent
+  s’exécuter sur le même worker.

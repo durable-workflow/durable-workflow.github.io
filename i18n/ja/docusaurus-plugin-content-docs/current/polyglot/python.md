@@ -1030,12 +1030,11 @@ Worker は永続的な末端操作ごとに通常のコマンドを1つ出し、
 
 ### 最初の完了の選択 {#first-completion-selection}
 
-独立した処理をまとめて開始し、1メンバーの完了でワークフローを進めたい場合、`ctx.select()` を使います。
+独立した二つのメンバーをまとめて開始し、一方の完了でワークフローを進めたい場合、`ctx.select()` を使います。Native Server は、アクティビティとタイマー、条件とタイマーなど、`selection_member_pairs` に挙げる組み合わせだけを受け付け、それ以外の形は拒否します。[選択の組み合わせ](../features/concurrency.md#selection-pairs)を参照してください。
 
 ```python
 selected = yield ctx.select({
     "resolver": ctx.schedule_activity("resolve-request", [request_id]),
-    "input": ctx.wait_condition(lambda: self.resolution is not None, key="resolution-ready"),
     "deadline": ctx.start_timer(2),
 })
 

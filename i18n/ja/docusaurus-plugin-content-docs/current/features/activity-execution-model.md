@@ -1,110 +1,250 @@
 ---
 sidebar_position: 22
 title: アクティビティの実行モデル
-description: Durable Workflow v2 におけるキュー経由アクティビティ、ローカルアクティビティ、Worker セッション、スティッキー実行の関係。
+description: Durable Workflow Server がアクティビティをどのようにスケジュールし、リースし、リトライし、記録するか、そしてローカルアクティビティ、Worker セッション、スティッキー実行が作業の実行場所をどう変えるかを、Go、PHP、Python、Rust、TypeScript の SDK で説明します。
 tags:
   - activities
   - workers
   - execution
 keywords:
   - アクティビティの実行モデル
+  - アクティビティのリース
   - ローカルアクティビティ
   - Worker セッション
   - スティッキー実行
-  - 永続タスクのディスパッチ
-  - キュー経由アクティビティ
+  - タスクのディスパッチ
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # アクティビティの実行モデル {#activity-execution-model}
 
-:::caution Laravel 組み込みライブラリ
+アクティビティは、HTTP 呼び出し、データベースへの書き込み、ファイルのアップロードなど、副作用を
+伴う可能性のある作業の単位です。ワークフローコードがそれを要求し、Server がそれを永続的なタスクと
+して保持し、Worker がリースのもとでそれを実行します。このページでは、通常のアクティビティが Server
+の中をどう進むかをたどり、その後で、アクティビティの作業の実行場所を変える三つの方法、つまり
+ローカルアクティビティ、Worker セッション、スティッキー実行について説明します。
 
-このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+## 通常のアクティビティ {#ordinary-activities}
 
-:::
+通常のアクティビティは、次の段階を経ます。
 
-PHP、Python、Rust のサービス Worker のサポート状況と、未対応なら拒否する機能ネゴシエーションは、サービスモードの[ポータブル Worker アフィニティ](/docs/polyglot/portable-worker-affinity)の対応表を参照してください。
+1. ワークフローコードがアクティビティを呼び出します。Worker は、アクティビティ型、その引数、任意の
+   タスクキュー、タイムアウト、リトライポリシー、キャンセルポリシーを含む `schedule_activity`
+   コマンドを返します。
+2. ワークフロータスクの完了を受け付けると、Server は `ActivityScheduled` を記録し、指定された
+   キュー、またはワークフローのキューにアクティビティタスクを作成します。
+3. そのキューをポーリングし、実行のビルドと互換性のある Worker が、タスクを取得します。Server は
+   アクティビティタスクのタイムアウト（既定は 300 秒）の間その試行をリースし、`ActivityStarted` を
+   記録して、引数、リトライポリシー、期限、アクティビティの識別情報を Worker に送ります。
+4. Worker がアクティビティのコードを実行します。[ハートビート](./heartbeats.md)はリースを更新し、
+   進捗を報告します。
+5. Worker が試行を完了または失敗させます。Server は `ActivityCompleted` または `ActivityFailed` を
+   記録し、実行にワークフロータスクを渡すため、ワークフローコードは結果またはエラーとともに再開
+   します。
 
-Durable Workflow v2 は一般的なアクティビティ配置方法を明示的なプリミティブとして提供します。
+リトライ可能な失敗、またはリースの期限切れやタイムアウトの場合は、代わりに
+`ActivityRetryScheduled` が記録され、新しい試行はタスクキューでバックオフの時間が過ぎるのを待ちます。
+`ActivityTimedOut` はアクティビティを終わらせるタイムアウトを、`ActivityCancelled` はキャンセルを
+記録します。リースが期限切れになった試行や、より新しい試行に置き換えられた試行からの完了や失敗は
+拒否されるため、記録される結果は常に一つだけです。
 
-- 通常のキュー経由アクティビティ: 独立したリースを持つ永続処理。
-- [ローカルアクティビティ](/docs/features/local-activities): アクティビティ履歴を記録する短い同一プロセス内の処理。
-- [Worker セッション](/docs/features/worker-sessions): 複数のキュー経由ステップにまたがる永続アクティビティのアフィニティ。
-- [スティッキー実行](/docs/features/sticky-execution): リプレイキャッシュのアフィニティ。正しさは通常のリプレイへのフォールバックで保証します。
+キュー上の互換性のある Worker ならどれでもどの試行でも実行できるため、リトライは別のプロセス、
+ホスト、ビルドで行われることがあります。そのため、アクティビティは少なくとも一回実行されます。
+リトライをまたいで変わらない論理的なアクティビティ実行 ID か、業務キーをキーにして、アクティビティを
+冪等にしてください。
+[実行保証](../constraints/execution-guarantees.md#activity-execution-is-at-least-once)、
+[アクティビティオプション](../polyglot/activity-options.md)、
+[タスクのマッチングとディスパッチ](../polyglot/task-matching-dispatch.md)を参照してください。
 
-## 通常のキュー経由アクティビティ {#ordinary-queued-activities}
+## アクティビティの作業が実行される場所 {#placement}
 
-`activity(...)` と `Workflow::activity(...)` は通常のキュー経由アクティビティで、既定のプリミティブです。
+Server は、通常のモデルに対する三つの変更を提供しています。それぞれが Server と Worker の間の契約
+です。それをサポートしていない Worker は、サポートしている Worker に作業を任せます。また、正しさが
+特定のプロセスが動き続けることに依存することはありません。
 
-1. ワークフローコードが `activity(MyActivity::class, ...)` を呼びます。
-2. ワークフロータスクは `ActivityScheduled` を記録し、設定した接続とキューに永続アクティビティタスクを作成します。
-3. 互換性のある Worker がリースでタスクを取得します。
-4. Worker はクラスを実行し、完了、失敗、キャンセル、ハートビート、タイムアウトを報告します。
-5. エンジンは結果を履歴に記録し、永続状態からワークフローを再開します。
+| プリミティブ | 変わること | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- | --- |
+| [ローカルアクティビティ](./local-activities.md) | アクティビティは、アクティビティタスクなしで、ワークフロータスクの中で、それを保持している Worker 上で実行されます。 | 1.10.0 以降、Worker での明示的な有効化が必要 | 対応 | 対応 | 3.1.0 以降、Worker での明示的な有効化が必要 | 対応。キャンセルスコープとコンビネーターの外側に限ります |
+| [Worker セッション](./worker-sessions.md) | 一連の通常のアクティビティが、セッションのリースを保持している一つの Worker 上で実行されます。 | 1.14.0 以降、Worker での明示的な有効化が必要 | 対応 | 対応 | 3.2.0 以降、Worker での明示的な有効化が必要 | 提供されていません |
+| [スティッキー実行](./sticky-execution.md) | Worker が、ワークフロータスクの間、実行のリプレイ状態をメモリに保持します。 | 1.13.0 以降、Worker での明示的な有効化が必要 | 対応 | 明示的に有効化するサイズ上限付きキャッシュ | 明示的に有効化するサイズ上限付きキャッシュ | 提供されていません |
 
-通常の試行は互換性のあるどの Worker でも実行でき、リトライは別のプロセス、ホスト、ビルドに届く場合があります。重複配信、リース失効後のリトライ、遅れた完了報告の競合を通して、コードは冪等でなければなりません。リモートの冪等性キーには通常 `activity_execution_id` を使い、後続システムが試行単位の関連付けを必要とする場合だけ `activity_attempt_id` を使います。
+各 SDK がネゴシエートするケイパビリティについては、
+[ポータブルな Worker アフィニティ](../polyglot/portable-worker-affinity.md)の対応表を参照して
+ください。
+
+## 通常のアクティビティとローカルアクティビティ {#ordinary-and-local}
+
+各例では、`orders.price` アクティビティを通常のアクティビティとして呼び出し、続いて
+`orders.validate` をローカルアクティビティとして呼び出します。ローカルアクティビティは、ワークフローと
+同じ Worker に登録されている必要があります。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct {
+	ID string
+}
+
+var (
+	Price    = dw.Activity[Order, float64]("orders.price")
+	Validate = dw.Activity[Order, bool]("orders.validate")
+)
+
+func priceOrder(ctx workflow.Context, order Order) (float64, error) {
+	price, err := workflow.CallActivity(ctx, Price, order)
+	if err != nil {
+		return 0, err
+	}
+	if _, err := workflow.CallLocalActivity(ctx, Validate, order); err != nil {
+		return 0, err
+	}
+	return price, nil
+}
+```
+
+Worker は `worker.Config{LocalActivities: true}` で明示的に有効にします。
+[Go のローカルアクティビティ](../polyglot/go.md#local-activities)を参照してください。
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\activity;
+<?php
 
-$quote = activity(FetchQuoteActivity::class, $customerId);
-$invoice = activity(CreateInvoiceActivity::class, $quote['id']);
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class PriceOrderWorkflow
+{
+    #[Workflow('orders.price-order')]
+    public function run(WorkflowContext $context, string $orderId): float
+    {
+        $price = $context->activity('orders.price', [$orderId]);
+        $context->localActivity('orders.validate', [$orderId]);
+
+        return $price;
+    }
+}
 ```
+
+`localActivity()` は、第 3 引数としてリトライとタイムアウトのオプションを受け取りますが、タスク
+キューは受け取りません。
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import workflow
+
+
+@workflow.defn(name="orders.price-order")
+class PriceOrder:
+    def run(self, ctx, order_id):
+        price = yield ctx.schedule_activity("orders.price", [order_id])
+        yield ctx.local_activity("orders.validate", [order_id])
+        return price
+```
+
+`local_activity()` は、`retry_policy`、`start_to_close_timeout`、`schedule_to_close_timeout`、
+`heartbeat_timeout`、`cancellation_policy` を受け取ります。
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.price-order", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        let price = ctx.activity("orders.price", json!([order_id.clone()])).await?;
+        ctx.local_activity("orders.validate", json!([order_id])).await?;
+        Ok(price)
+    });
+}
+```
+
+Worker は `.local_activities(true)` で明示的に有効にします。
+`local_activity_with_options()` は `LocalActivityOptions` を受け取ります。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="price-order.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const price = defineActivity<[orderId: string], number>('orders.price');
+const validate = defineActivity<[orderId: string], boolean>('orders.validate');
+
+export const priceOrder = defineWorkflow('orders.price-order', async (ctx, orderId: string) => {
+  const amount = await ctx.activity(price, orderId);
+  await ctx.localActivity(validate, orderId);
+  return amount;
+});
+```
+
+ローカルアクティビティには Server の `local_activities` ケイパビリティが必要で、コンビネーターの
+外側のルートスコープでしか実行できません。
+[TypeScript のローカルアクティビティ](../polyglot/typescript.md#local-activities)を参照してください。
+
+</TabItem>
+</Tabs>
 
 ## ローカルアクティビティ {#local-activities}
 
-`localActivity(...)`、`Workflow::localActivity(...)`、`Workflow::executeLocalActivity(...)` は、現在ワークフロータスクを実行する Worker プロセス内でクラスを実行します。通常のアクティビティタスクは作成しません。
+ローカルアクティビティは、ワークフロータスクを保持している Worker 上で、それを保持している間に
+実行されます。Worker は、結果と各試行をタスクの完了とともに `record_local_activity` コマンドとして
+送り、Server は通常のアクティビティと同じアクティビティイベントを、`execution_mode: local` という
+印を付けて記録します。後のワークフロータスクは、アクティビティを再実行せずに、記録済みの結果を
+リプレイします。
 
-ローカルアクティビティも通常のアクティビティ履歴を記録します。
-
-- `ActivityScheduled`
-- `ActivityStarted`
-- `ActivityHeartbeatRecorded`
-- `ActivityRetryScheduled`
-- `ActivityCompleted`
-- `ActivityFailed`
-- `ActivityCancelled`
-- `ActivityTimedOut`
-
-各イベントは `execution_mode=local` と `local_activity=true` を持ち、実行スナップショットは `activity_options.execution_mode=local` を保存します。ローカル試行中のハートビートは、そのワークフロータスクのリースを更新します。
-
-リトライ、タイムアウト、ハートビート、キャンセル、可視化の意味論が必要で、キュールーティングや独立したアクティビティ Worker 群が不要な短い冪等な副作用に使います。API、タイムアウト、リトライ、終了、コールドリプレイ、ルーティング、メトリクスの契約は[ローカルアクティビティ](/docs/features/local-activities)を参照してください。
-
-```php
-use Workflow\V2\Support\LocalActivityOptions;
-use function Workflow\V2\localActivity;
-
-$receipt = localActivity(
-    SendReceiptActivity::class,
-    new LocalActivityOptions(maxAttempts: 3, startToCloseTimeout: 10),
-    $orderId,
-);
-```
+アクティビティタスクも、タスクキューも、独立したリースもありません。Worker はアクティビティの
+実行中にワークフロータスクのリースを更新し、リトライは Worker がタスクを保持している間に待機します。
+Worker が完了前にタスクを失った場合、次の Worker がアクティビティを最初から再実行します。
+ローカルアクティビティは、検証やキャッシュの読み取りのように、独自のキューや Worker 群を必要と
+しない、短く冪等な作業にだけ使ってください。
 
 ## Worker セッション {#worker-sessions}
 
-Worker セッションは一連の通常アクティビティ試行を1つのセッションリースに固定します。GPU メモリ、マウント済みファイルシステム、読み込み済みモデルなど、Worker ローカルのリソースを複数の永続ステップで再利用する場合に使います。
+Worker セッションは、GPU、マウントされたボリューム、読み込み済みのモデルなど、そのプロセスに
+ローカルなものを再利用しなければならない作業のために、一連の通常のアクティビティを一つの Worker に
+固定します。Worker は名前付きのセッションをリースし、ハートビートで更新し、閉じます。Server は
+セッションのアクティビティを、そのセッションのリースを保持している Worker にだけ、しかも
+`worker_sessions` をサポートしている登録にだけ提供します。
 
-セッション内でもアクティビティがローカルになるわけではありません。それぞれが固有のリース、ハートビート、タイムアウト、リトライ、終端履歴を持つ永続タスクです。セッションは通常のキュールーティングに明示的なアフィニティと受け入れルールを追加します。
-
-API、リースのライフサイクル、ルーティング、失敗処理、終了動作、運用診断は [Worker セッション](/docs/features/worker-sessions)を参照してください。
+セッション内の各アクティビティは、引き続き、独自のタスク、リース、タイムアウト、リトライ、
+イベントを持つ通常のアクティビティです。セッションは、それを実行する Worker を制限するだけです。
+[Worker セッション](./worker-sessions.md)を参照してください。
 
 ## スティッキー実行 {#sticky-execution}
 
-スティッキー実行はワークフロータスクのリプレイ最適化です。Worker はタスク完了後にプロセスローカルのウォームキャッシュを保持できます。その実行の後続タスクを取得した場合、有効なキャッシュを再利用できます。アフィニティは準備済みタスクを予約せず、キャッシュ所有者をマッチングで優先しません。別の適格な Worker が取得し、履歴をコールドリプレイすることもできます。
+スティッキー実行は、ワークフロータスクの間、実行のリプレイ状態を Worker のメモリ上で温かいまま
+保ちます。ワークフロータスクの完了によって、その実行を一定期間その Worker のものとして確保できます。
+ルーティングは変わりません。対象となるどの Worker でも実行の次のタスクを取得でき、取得結果は、
+その実行をキャッシュから見つけるべきか、履歴からリプレイすべきかを Worker に伝えます。正しさは常に、
+キャッシュミス、再起動、ドレイン、ロールアウトの後の履歴からのリプレイに基づいているため、
+ワークフローコードは履歴の外に状態を保持してはいけません。
+[スティッキー実行](./sticky-execution.md)を参照してください。
 
-ワークフローの進捗がプロセスローカルになるわけではありません。キャッシュミス、再起動、処理の完了待ち、展開、キャッシュ追い出し後の正しさは、永続履歴からの通常のコールドリプレイで保ちます。ワークフローコードは履歴外のメモリ状態に依存してはいけません。
+## プリミティブを選ぶ {#choosing-a-primitive}
 
-キャッシュのライフサイクル、ルーティング識別情報、フォールバックルール、デプロイ制御、メトリクスは[スティッキー実行](/docs/features/sticky-execution)を参照してください。
-
-## 適切なプリミティブの選択 {#choosing-the-right-primitive}
-
-決定的な分岐や計算はワークフローコードに直接記述します。
-
-リトライ、タイムアウト、ハートビート、キャンセルの意味論が不要な非決定的な値の、安全にリプレイできるスナップショットには [`sideEffect(...)`](/docs/features/side-effects) を使います。
-
-通常のタスクマッチングには入れず、試行として可視化したい短いリトライ可能な同一プロセス内の副作用には[ローカルアクティビティ](/docs/features/local-activities)を使います。
-
-リモート呼び出し、低速 I/O、CPU 負荷の高い処理、キューのバックプレッシャー、専用 Worker 群、独立したリースのタスクで継続すべき処理には通常の[アクティビティ](/docs/defining-workflows/activities)を使います。
-
-複数の通常アクティビティステップに明示的な Worker ローカルのアフィニティが必要なら [Worker セッション](/docs/features/worker-sessions)を使います。
+- 決定的な分岐と計算は、ワークフローコードに置きます。
+- ランダムな ID など、リトライ、タイムアウト、ハートビートを必要としない非決定的な値を記録するには、
+  [副作用](./side-effects.md)を使います。
+- 履歴にアクティビティとして現れるべきだが、キューのルーティングを必要としない、短くリトライ可能な
+  作業には、ローカルアクティビティを使います。
+- リモート呼び出し、遅い I/O、CPU 負荷の高い作業、専用の Worker 群、またはワークフローの Worker が
+  失われても存続しなければならない作業には、通常の[アクティビティ](../defining-workflows/activities.md)を
+  使います。
+- 複数の通常のアクティビティを同じ Worker で実行しなければならない場合は、Worker セッションを
+  使います。

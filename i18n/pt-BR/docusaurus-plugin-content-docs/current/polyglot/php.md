@@ -257,19 +257,18 @@ encerramento gracioso quando `pcntl` está disponível.
 
 ### Seleção da primeira conclusão {#first-completion-selection}
 
-Use `WorkflowContext::select()` para iniciar atividades adiadas independentes,
-workflows filhos, temporizadores, esperas por condição ou barreiras comuns
-aninhadas e retomar a partir do primeiro vencedor confirmado duravelmente.
+Use `WorkflowContext::select()` para iniciar dois membros independentes, como
+uma atividade, um workflow filho, um temporizador, uma espera por condição ou
+um grupo de workflows filhos, e retomar a partir do primeiro vencedor
+confirmado duravelmente. O Native Server admite apenas os pares que lista em
+`selection_member_pairs` e recusa outras formas; consulte
+[pares de seleção](../features/concurrency.md#selection-pairs).
 O `SelectionResult` retornado contém chaves e identidades estáveis dos membros
 e um handle por membro:
 
 ```php
 $selected = $ctx->select([
     'resolver' => fn () => $ctx->activity('resolve-request', [$requestId]),
-    'input' => fn () => $ctx->waitCondition(
-        fn (): bool => $this->resolution !== null,
-        key: 'resolution-ready',
-    ),
     'deadline' => fn () => $ctx->sleep(2),
 ]);
 

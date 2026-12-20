@@ -642,7 +642,7 @@ let results = ctx.parallel(vec![
 
 ## 持久首次完成选择 {#durable-first-completion-selection}
 
-`WorkflowContext::select` 和 `select_keyed` 一起启动活动、子工作流、定时器、信号、条件等待及嵌套普通组，然后从运行时记录的胜出项处恢复：
+`WorkflowContext::select` 和 `select_keyed` 一起启动两个成员，例如活动、子工作流、定时器、信号、条件等待或一组子工作流，然后从运行时记录的胜出项处恢复。Native Server 只接纳它在 `selection_member_pairs` 中列出的组合，并以 `development_selection_shape_unqualified` 拒绝其他形态；参见[选择组合](../features/concurrency.md#selection-pairs)：
 
 ```rust
 use durable_workflow::{json, ParallelOperation, SelectionKey};
@@ -650,7 +650,6 @@ use std::time::Duration;
 
 let selected = ctx.select_keyed(vec![
     ("resolver", ParallelOperation::activity("resolve-request", json!([request_id]))),
-    ("input", ParallelOperation::signal("resolution.received")),
     ("deadline", ParallelOperation::timer(Duration::from_secs(2))),
 ]).await?;
 

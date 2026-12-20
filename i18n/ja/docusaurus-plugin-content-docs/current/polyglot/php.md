@@ -187,15 +187,11 @@ SDK は受信した空でない文字列をそのまま保持します。省略�
 
 ### 最初の完了の選択 {#first-completion-selection}
 
-`WorkflowContext::select()` を使うと、独立した遅延アクティビティ、子ワークフロー、タイマー、条件待機、ネストした通常のバリアを開始し、最初に永続コミットされた勝者から再開できます。返された `SelectionResult` には、安定したメンバーキーと ID、および各メンバーのハンドルが入ります。
+`WorkflowContext::select()` を使うと、アクティビティ、子ワークフロー、タイマー、条件待機、子ワークフローのグループなど、独立した二つのメンバーを開始し、最初に永続コミットされた勝者から再開できます。Native Server は `selection_member_pairs` に挙げる組み合わせだけを受け付け、それ以外の形は拒否します。[選択の組み合わせ](../features/concurrency.md#selection-pairs)を参照してください。返された `SelectionResult` には、安定したメンバーキーと ID、および各メンバーのハンドルが入ります。
 
 ```php
 $selected = $ctx->select([
     'resolver' => fn () => $ctx->activity('resolve-request', [$requestId]),
-    'input' => fn () => $ctx->waitCondition(
-        fn (): bool => $this->resolution !== null,
-        key: 'resolution-ready',
-    ),
     'deadline' => fn () => $ctx->sleep(2),
 ]);
 

@@ -970,12 +970,11 @@ Worker 为每个持久叶子输出一个普通命令，并附加共享的稳定 
 
 ### 首次完成选择 {#first-completion-selection}
 
-独立工作应一起启动，但任一成员完成后工作流即可推进时，使用 `ctx.select()`：
+当两个独立的成员应一起启动，但其中一个完成后工作流即可推进时，使用 `ctx.select()`。Native Server 只接纳它在 `selection_member_pairs` 中列出的组合（例如活动与定时器，或条件与定时器），并拒绝其他形态；参见[选择组合](../features/concurrency.md#selection-pairs)：
 
 ```python
 selected = yield ctx.select({
     "resolver": ctx.schedule_activity("resolve-request", [request_id]),
-    "input": ctx.wait_condition(lambda: self.resolution is not None, key="resolution-ready"),
     "deadline": ctx.start_timer(2),
 })
 

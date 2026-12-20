@@ -1,389 +1,475 @@
 ---
 sidebar_position: 10
+title: Nebenläufigkeit
+description: Führen Sie Aktivitäten, Kind-Workflows und Timer in parallelen Gruppen aus oder lassen Sie zwei davon gegeneinander antreten und fahren Sie mit dem zuerst beendeten fort, nach den Gruppen- und Auswahlregeln des Durable Workflow Server und mit den SDKs für Go, PHP, Python, Rust und TypeScript.
+tags:
+  - concurrency
+  - parallel
+  - selection
+keywords:
+  - parallele Aktivitäten
+  - Fan-out und Fan-in
+  - Auswahl nach erstem Abschluss
+  - dauerhaftes Rennen
 ---
 
-import ConcurrencySimulator from '@site/src/components/ConcurrencySimulator';
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Nebenläufigkeit {#concurrency}
 
-:::caution Eingebettete Laravel-Bibliothek
+Workflow-Code läuft auf einem Thread, aber die dauerhaften Aufrufe, die er
+macht, können gleichzeitig laufen. Jedes SDK hat dafür zwei Kombinatoren:
 
-Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+- Eine **parallele Gruppe** startet mehrere Aktivitäten, Kind-Workflows, Timer
+  oder Bedingungswartevorgänge zusammen und setzt fort, wenn alle beendet sind,
+  oder beim ersten Fehlschlag;
+- eine **Auswahl** startet zwei davon zusammen und setzt mit dem ersten fort,
+  der beendet ist, während der andere weiterläuft, bis Workflow-Code auf ihn
+  wartet oder ihn abbricht.
 
-:::
+Gewöhnliche Nebenläufigkeit der Programmiersprache, etwa Goroutinen,
+`Promise.all` oder `asyncio.gather` über dauerhafte Aufrufe, ist nicht
+Replay-sicher: Die Reihenfolge, in der die Aufrufe die Historie erreichen, hinge
+vom Timing ab. Verwenden Sie stattdessen die Kombinatoren des SDK; das
+TypeScript-SDK lehnt `Promise.all` über dauerhafte Aufrufe ab.
 
-Diese Anleitung behandelt Nebenläufigkeit in eingebetteten Laravel-Workflows
-mit `Workflow\V2\Workflow`. Für Worker im Service-Modus verwenden Sie die
-[PHP-SDK-Anleitung](https://php.durable-workflow.com/build/workflows-activities/),
-[Python-SDK-Anleitung](https://python.durable-workflow.com/sdk-reference/#deterministic-parallel-groups)
-oder [Rust-SDK-Referenz](https://rust.durable-workflow.com/durable_workflow/struct.WorkflowContext.html#method.parallel).
+## Was der Server aufzeichnet {#what-the-server-records}
 
-`all([...])` beschreibt die gesamte dauerhafte Gruppe vor der Unterbrechung.
-Die eingebettete Laufzeit plant deren Aktivitäts- und Kindworkflow-Befehle ein
-und gibt Ergebnisse in der ursprünglichen verschachtelten Eingabeform zurück.
+Ein Kombinator sendet alle seine Aufrufe in einem Abschluss eines
+Workflow-Tasks, als gewöhnliche `schedule_activity`-, `start_child_workflow`-,
+`start_timer`- und `open_condition_wait`-Befehle. Jeder Befehl trägt die
+Metadaten der Gruppe: `parallel_group_id`, `parallel_group_kind`,
+`parallel_group_base_sequence`, `parallel_group_size` und
+`parallel_group_index`, dazu einen `parallel_group_path` von der äußersten zur
+innersten Gruppe, wenn Gruppen verschachtelt sind. Der Server zeichnet die
+Metadaten an den Ereignissen jedes Aufrufs auf, sodass Historie, Replay und
+Waterline sehen, welche Aufrufe zusammengehören.
 
-Verwenden Sie eine Auswahlgruppe, wenn der Fortschritt vom zuerst
-abgeschlossenen Mitglied statt von der gesamten Barriere abhängt. Auch die
-Auswahl ist dauerhaft: Sie startet jedes Mitglied, zeichnet einen Gewinner auf
-und lässt alle übrigen Mitglieder weiterlaufen, bis Workflow-Code darauf
-wartet oder sie explizit abbricht.
+Bei einer **parallelen Gruppe**
 
-## Seriell {#series}
+- verlangt der Server jedes Mitglied einer neuen Gruppe im selben Abschluss und
+  lehnt den Abschluss mit `422 development_parallel_group_unqualified` ab, wenn
+  die Metadaten einer Gruppe unvollständig oder widersprüchlich sind;
+- lässt er Aktivitäten, Timer, Kind-Workflows und Bedingungen als Mitglieder
+  zu, ebenso gemischte und verschachtelte Gruppen;
+- weckt er den Workflow, wenn jedes Mitglied beendet ist, oder gemäß der
+  Fehlschlagrichtlinie der Gruppe, wenn ein Mitglied fehlschlägt:
 
-Dieses Beispiel führt 3 Aktivitäten nacheinander aus und wartet jeweils auf
-den Abschluss, bevor die nächste beginnt.
+| Fehlschlagrichtlinie | Wenn ein Mitglied fehlschlägt |
+| --- | --- |
+| Keine Richtlinie oder `propagate` | Der Workflow wacht mit dem ersten aufgezeichneten Fehlschlag auf. Die anderen Mitglieder laufen weiter. |
+| `cancel_remaining` | Der Server bricht die offenen Mitglieder ab und weckt dann den Workflow mit dem ersten Fehlschlag. Ein Mitglied mit der Abbruchrichtlinie `wait_cancellation_completed` kann einer solchen Gruppe nicht angehören. |
+| `settle` | Der Workflow wacht auf, sobald jedes Mitglied ein Ergebnis hat, und erhält das Ergebnis oder den Fehlschlag jedes Mitglieds in Mitgliederreihenfolge. |
 
-```php
-use function Workflow\V2\activity;
-use Workflow\V2\Workflow;
+Eine explizite Richtlinie wird in `parallel_group_policy` aufgezeichnet und ist
+Teil der Identität der Gruppe, sodass Replay sie beibehält. Der Server nimmt
+sie nur von einem Worker an, der diese Richtlinie registriert hat
+(`parallel_group_policies`), und lehnt den Abschluss andernfalls ab.
 
-class MyWorkflow extends Workflow
-{
-    public function handle()
-    {
-        return [
-            activity(MyActivity1::class),
-            activity(MyActivity2::class),
-            activity(MyActivity3::class),
-        ];
-    }
+Bei einer **Auswahl**
+
+- lässt der Server genau zwei Mitglieder zu, aus den Paaren, die er in
+  `server_capabilities.selection_member_pairs` auflistet (siehe
+  [unten](#selection-pairs)), und lehnt jede andere Form mit
+  `422 development_selection_shape_unqualified` ab;
+- zeichnet er `SelectionResolved` für das erste beendete Mitglied auf, ob
+  Erfolg oder Fehlschlag, während er die Sperre des Laufs hält. Spätere oder
+  doppelte Ergebnisse können es nicht ersetzen, und Replay verwendet den
+  aufgezeichneten Gewinner;
+- lässt er das unterlegene Mitglied weiterlaufen. Workflow-Code kann später
+  darauf warten oder einen unterlegenen Aktivitäts- oder Timer-Aufruf
+  abbrechen, was der Server als `SelectionOperationCancelled` aufzeichnet.
+
+Jedes Mitglied zählt gegen die Limits des Laufs für ausstehende Aktivitäten,
+Kinder und Timer; siehe
+[Strukturelle Grenzen](../constraints/structural-limits.md#pending-activities-children-and-timers).
+
+## Aufrufe parallel ausführen {#parallel-groups}
+
+Jedes Beispiel fragt zwei Versanddienstleister gleichzeitig nach einem
+Versandangebot und gibt das günstigere zurück.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package shipping
+
+import (
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type QuoteInput struct {
+	Carrier string
+	OrderID string
+}
+
+var Quote = dw.Activity[QuoteInput, float64]("shipping.quote")
+
+func cheapestQuote(ctx workflow.Context, orderID string) (float64, error) {
+	quotes, err := workflow.Parallel(ctx,
+		func(ctx workflow.Context) (float64, error) {
+			return workflow.CallActivity(ctx, Quote, QuoteInput{Carrier: "ups", OrderID: orderID})
+		},
+		func(ctx workflow.Context) (float64, error) {
+			return workflow.CallActivity(ctx, Quote, QuoteInput{Carrier: "dhl", OrderID: orderID})
+		},
+	)
+	if err != nil {
+		return 0, err
+	}
+	return min(quotes[0], quotes[1]), nil
 }
 ```
 
-<ConcurrencySimulator
-  activities={[
-    { name: 'MyActivity1', duration: 1500 },
-    { name: 'MyActivity2', duration: 2000 },
-    { name: 'MyActivity3', duration: 1200 },
-  ]}
-  mode="series"
-  title="Simulator für serielle Ausführung"
-/>
+Jeder Zweig macht einen dauerhaften Aufruf mit dem Zweigkontext: eine
+Aktivität, einen Kind-Workflow, einen Timer, einen Bedingungswartevorgang oder
+ein verschachteltes `workflow.Parallel`. Bedingungswartevorgänge lassen sich nur
+untereinander gruppieren. `workflow.All` tut dasselbe für vorbereitete Futures.
+Siehe [Parallele Gruppen in Go](../polyglot/go.md#parallel-groups).
 
-## Parallel {#parallel}
-
-Dieses Beispiel führt 3 Aktivitäten parallel aus, wartet auf den Abschluss
-aller Aktivitäten und sammelt deren Ergebnisse.
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\{all, activity};
-use Workflow\V2\Workflow;
+<?php
 
-class MyWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class CheapestQuoteWorkflow
 {
-    public function handle()
+    #[Workflow('shipping.cheapest-quote')]
+    public function run(WorkflowContext $context, string $orderId): float
     {
-        return all([
-            fn () => activity(MyActivity1::class),
-            fn () => activity(MyActivity2::class),
-            fn () => activity(MyActivity3::class),
+        [$ups, $dhl] = $context->all([
+            fn () => $context->activity('shipping.quote', ['ups', $orderId]),
+            fn () => $context->activity('shipping.quote', ['dhl', $orderId]),
         ]);
+
+        return min($ups, $dhl);
     }
 }
 ```
 
-<ConcurrencySimulator
-  activities={[
-    { name: 'MyActivity1', duration: 2000 },
-    { name: 'MyActivity2', duration: 1500 },
-    { name: 'MyActivity3', duration: 2500 },
-  ]}
-  mode="parallel"
-  title="Simulator für parallele Ausführung"
-/>
+Innerhalb von `all()` (Alias `parallel()`) wird der Aufruf von `activity()`,
+`childWorkflow()`, `sleep()` oder `waitCondition()` jeder Closure erfasst statt
+ausgeführt, und ein verschachteltes `all()` behält seine Form in den
+Ergebnissen. Eine Gruppe enthält höchstens 1.000 Aufrufe.
 
-Der wesentliche Unterschied zwischen serieller und paralleler Ausführung ist
-der Ort der Unterbrechung. Im seriellen Beispiel unterbricht und setzt jeder
-`activity()`-Aufruf den Workflow direkt fort. Im parallelen Beispiel beschreiben
-die Closures zuerst die gesamte Barriere. `all()` unterbricht dann einmal für
-die ganze Gruppe, sodass jedes Mitglied parallel laufen kann, bevor der
-Workflow fortgesetzt wird.
+</TabItem>
+<TabItem value="python" label="Python">
 
-### Verhalten bei Fehlern einzelner Mitglieder {#choose-what-happens-when-a-member-fails}
+```python
+from durable_workflow import workflow
 
-Standardmäßig gibt `all()` den ersten aufgezeichneten Fehler eines Mitglieds
-weiter, sobald der Workflow fortgesetzt werden kann. Die übrigen Mitglieder
-laufen weiter, bis sie abgeschlossen oder abgebrochen werden. Beim Schließen
-des Workflows gelten ihre jeweiligen Abschlussrichtlinien.
 
-Mit `failurePolicy: 'cancel_remaining'` bricht die Engine alle übrigen offenen
-Mitglieder ab, deren Richtlinie einen Abbruch zulässt, bevor der übergeordnete
-Workflow fortgesetzt wird. Er erhält den ursprünglichen Fehler. Aktivitäten
-und Kind-Workflows mit der Abbruchrichtlinie `abandon` laufen weiter.
-Mitglieder, bei denen der übergeordnete Workflow auf den Abschluss des Abbruchs
-warten muss, können dieser Gruppe nicht angehören.
+@workflow.defn(name="shipping.cheapest-quote")
+class CheapestQuote:
+    def run(self, ctx, order_id):
+        ups, dhl = yield [
+            ctx.schedule_activity("shipping.quote", ["ups", order_id]),
+            ctx.schedule_activity("shipping.quote", ["dhl", order_id]),
+        ]
+        return min(ups, dhl)
+```
 
-Mit `failurePolicy: 'settle'` wartet der Workflow auf alle Ergebnisse. Danach
-kann er für jedes Mitglied das zugehörige `ParallelOutcome` in der
-Deklarationsreihenfolge auswerten. Verschachtelte Gruppen behalten ihre Struktur.
+Geben Sie per yield eine Liste von Befehlen aus, um sie als eine Gruppe
+auszuführen; verschachtelte Listen werden zu verschachtelten Gruppen und geben
+Ergebnisse in derselben Form zurück. Siehe
+[Fan-out in Python](../polyglot/python.md#fan-out).
 
-```php
-use function Workflow\V2\{activity, all};
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-[$profile, $invoices] = all([
-    fn () => activity(LoadProfile::class, $customerId),
-    fn () => activity(LoadInvoices::class, $customerId),
-], failurePolicy: 'settle');
+```rust
+use durable_workflow::{json, ParallelOperation, ParallelResult, Value, Worker};
 
-if ($profile->succeeded()) {
-    $customer = $profile->value;
-} else {
-    $profileFailure = $profile->failure;
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("shipping.cheapest-quote", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        let quotes = ctx
+            .parallel(vec![
+                ParallelOperation::activity("shipping.quote", json!(["ups", order_id.clone()])),
+                ParallelOperation::activity("shipping.quote", json!(["dhl", order_id])),
+            ])
+            .await?;
+        let cheapest = quotes
+            .iter()
+            .filter_map(|quote| match quote {
+                ParallelResult::Activity(price) => price.as_f64(),
+                _ => None,
+            })
+            .fold(f64::INFINITY, f64::min);
+        Ok(Value::from(cheapest))
+    });
 }
 ```
 
-Die Engine zeichnet die Richtlinie in der Gruppenhistorie auf. Verwende
-dieselbe Richtlinie für alle verschachtelten Barrieren. Behalte sie bei
-Läufen bei, die bereits Mitglieder eingeplant haben.
+`ParallelOperation` hat auch die Konstruktoren `child_workflow`, `timer`,
+`condition` und `group`; `ctx.join()` ist ein Alias. Ein Fehlschlag gibt
+`Error::ParallelFailed` mit dem Pfad des fehlgeschlagenen Mitglieds und den
+abgeschlossenen Geschwistern zurück. Siehe
+[Parallele Gruppen in Rust](../polyglot/rust.md#deterministic-parallel-groups).
 
-## Auswahl des ersten Abschlusses {#first-completion-selection}
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-`select([...])` startet unabhängige Aktivitäten, untergeordnete Workflows,
-Timer, Signalwarteoperationen, Bedingungswarteoperationen oder verschachtelte
-gewöhnliche Barrieren. Es setzt fort, wenn ein Mitglied ein zulässiges Ergebnis
-oder einen typisierten Fehler festschreibt. Geben Sie Mitgliedern stabile
-Anwendungsschlüssel, wenn späterer Code sie unterscheiden oder erneut auf sie
-zugreifen muss. Mitgliedsschlüssel müssen nicht leere Zeichenfolgen oder
-nicht negative Ganzzahlen sein.
+```ts title="cheapest-quote.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-Der folgende Koordinator startet seine Frist im selben dauerhaften Schritt wie
-den Resolver. Eingabeverarbeitung und Resolver-Fortschritt können diese Frist
-nicht zurücksetzen oder verschieben:
+const quote = defineActivity<[carrier: string, orderId: string], number>('shipping.quote');
+
+export const cheapestQuote = defineWorkflow('shipping.cheapest-quote', async (ctx, orderId: string) => {
+  const [ups, dhl] = await ctx.all([ctx.activity(quote, 'ups', orderId), (m) => m.activity(quote, 'dhl', orderId)]);
+  return Math.min(ups, dhl);
+});
+```
+
+Ein Mitglied ist ein dauerhafter Aufruf im selben Bereich oder ein Zweig
+`(m) => ...`, der genau einen dauerhaften Aufruf über `m` macht. Ein Zweig, der
+einen zweiten Aufruf macht, wird mit `group_member_extra_call` abgelehnt. Siehe
+[Parallele Gruppen in TypeScript](../polyglot/typescript.md#parallel-groups).
+
+</TabItem>
+</Tabs>
+
+### Eine Fehlschlagrichtlinie wählen {#failure-policy}
+
+| SDK | `cancel_remaining` | `settle` | Worker-Einrichtung |
+| --- | --- | --- | --- |
+| Go | Nicht vorhanden | Nicht vorhanden | Keine. Gruppen wachen beim ersten Fehlschlag auf und lassen die anderen Mitglieder weiterlaufen. |
+| PHP | `$context->all($calls, failurePolicy: 'cancel_remaining')` | `$context->all($calls, failurePolicy: 'settle')`, das pro Mitglied ein `ParallelOutcome` zurückgibt | `parallelGroupPolicies: [...]` am Worker |
+| Python | `ctx.parallel(calls, on_failure="cancel_remaining")` | `ctx.parallel(calls, on_failure="settle")`, das pro Mitglied ein `ParallelOutcome` zurückgibt | `parallel_group_policies=[...]` am Worker |
+| Rust | `ctx.parallel_cancel_remaining(calls)` | `ctx.parallel_settled(calls)` | `.parallel_group_policies([...])` am Worker |
+| TypeScript | `ctx.all(members, { onFailure: 'cancel_remaining' })` | `ctx.allSettled(members)`, das `PromiseSettledResult`-Werte zurückgibt | Keine. Der Worker registriert alle drei Richtlinien. |
+
+Die fehlenden Richtlinien in Go werden in
+[sdk-go-Issue 452](https://github.com/durable-workflow/sdk-go/issues/452)
+verfolgt.
+
+## Auf den ersten Abschluss warten {#selection}
+
+Jedes Beispiel versendet eine Bestellung, gibt aber nach einer Stunde auf: Die
+Versandaktivität tritt gegen einen Timer an. Gewinnt der Timer, bricht der
+Workflow die Aktivität ab.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package shipping
+
+import (
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+var Ship = dw.Activity[string, string]("shipping.ship")
+
+func shipWithDeadline(ctx workflow.Context, orderID string) (string, error) {
+	shipment, err := workflow.PrepareActivity(Ship, orderID)
+	if err != nil {
+		return "", err
+	}
+	deadline := workflow.PrepareTimer(time.Hour)
+	selection, err := workflow.Select(ctx, shipment, deadline)
+	if err != nil {
+		return "", err
+	}
+	if selection.Index() == 1 {
+		if err := selection.CancelLosers(); err != nil {
+			return "", err
+		}
+		return "timed out", nil
+	}
+	return shipment.Get(ctx)
+}
+```
+
+`Index()` ist die Position des Gewinners. Lesen Sie das Ergebnis des Gewinners
+mit dessen eigenem `Get`. `CancelLosers()` bricht eine unterlegene Aktivität
+oder einen unterlegenen Timer ab. Siehe
+[Auswahl in Go](../polyglot/go.md#selection).
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\{activity, await, select, timer};
-use Workflow\V2\Workflow;
+<?php
 
-final class ResolveInRealTime extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class ShipWithDeadlineWorkflow
 {
-    public function handle(string $requestId): array
+    #[Workflow('shipping.ship-with-deadline')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        $selected = select([
-            'resolved' => fn () => activity(ResolveRequest::class, $requestId),
-            'manual' => fn () => await('resolution.received'),
-            'deadline' => fn () => timer('2 seconds'),
+        $selected = $context->select([
+            'shipped' => fn () => $context->activity('shipping.ship', [$orderId]),
+            'deadline' => fn () => $context->sleep(3600),
         ]);
 
         if ($selected->key === 'deadline') {
-            $selected->handles['resolved']->cancel();
+            $selected->handles['shipped']->cancel();
 
-            return ['status' => 'timed_out'];
+            return 'timed out';
         }
 
-        // The deadline is not cancelled just because another member won.
-        $selected->handles['deadline']->cancel();
-
-        return [
-            'status' => 'resolved',
-            'source' => $selected->key,
-            'value' => $selected->result(),
-        ];
+        return $selected->result();
     }
 }
 ```
 
-Das Ergebnis enthält stabilen Mitgliedsschlüssel und Index, Operationsart und
-dauerhafte Identität, Ergebnis oder typisierten Fehler, die Gewinnerreferenz
-und eine Referenz für jedes Mitglied. Auf eine Nichtgewinnerreferenz kann
-später mit `await()` gewartet werden; `cancel()` fordert ihren Abbruch an.
-Die Auswahl verwirft oder bricht Geschwister niemals implizit ab. `cancel()`
-ist eine Anfrage ohne Rückgabewert (void/unit) und meldet nie, ob der Abbruch
-gewonnen hat. Die Historie `SelectionOperationCancelled` ist für das Ergebnis
-maßgeblich. Wird der Abschluss zuerst festgeschrieben, schreibt die Laufzeit
-keinen Abbruchmarker. Replay geht erst dann über den Abbruchaufruf hinaus,
-wenn eine festgeschriebene Workflow-Aufgabengrenze, ein Folgebefehl oder ein
-endgültiges Workflow-Ereignis beweist, dass die wirkungslose Operation
-festgeschrieben wurde. Abfrage-Replay stoppt bei einem laufenden Abbruch,
-statt spekulativen Zustand danach zu zeigen. Warten auf die Referenz nach der
-festgeschriebenen wirkungslosen Operation liefert den früheren Abschluss.
+`select()` gibt ein `SelectionResult` mit dem Schlüssel des Gewinners, seinem
+Ergebnis oder Fehlschlag und einem Handle pro Mitglied zurück. Rufen Sie
+`await()` am Handle eines Unterlegenen auf, um auf ihn zu warten, oder
+`cancel()`, um ihn abzubrechen.
 
-Die Laufzeit zeichnet die erste zulässige Auflösung unter der Commit-Sperre
-des Elternlaufs auf. Kaltstart, erneutes Laden gespeicherter Historie,
-Abfrage-Replay und spätere Verliererabschlüsse verwenden deshalb den
-aufgezeichneten Gewinner wieder, statt lokale Sprach-Futures gegeneinander
-laufen zu lassen oder Historienreihenfolge neu zu deuten. Exakt doppelte
-Zustellung ist idempotent. Gleichzeitige Eingaben werden nach ihrer
-festgeschriebenen dauerhaften Historie geordnet. Eine während einer Aktivität
-eintreffende Eingabe wird in der nächsten Workflow-Aufgabe sichtbar. Eine
-späte oder doppelte Eingabe kann keinen bereits aufgezeichneten Gewinner
-ersetzen.
+</TabItem>
+<TabItem value="python" label="Python">
 
-### Verlierer beim Schließen des Laufs {#selection-losers-at-close}
+```python
+from durable_workflow import workflow
 
-Ab Workflow 2.28 bricht das Schließen eines Laufs ein noch offenes, nicht gewinnendes Mitglied in derselben Transaktion ab. Das gilt, wenn der Lauf abgeschlossen wird, fehlschlägt oder mit Continue-as-new fortgesetzt wird. Eine offene Aktivität erhält `ActivityCancelled` mit `cancellation_reason: run_closed` und ein ausstehender Timer `TimerCancelled`, beide vor dem Abschlussereignis aufgezeichnet. Nach dem Abschlussereignis wird nichts mehr angehängt, und ein verspätetes Ergebnis der abgebrochenen Aktivität wird abgelehnt. Das Replay ignoriert diese Abbrüche, weil der Workflow sie nie gesehen hat.
 
-Braucht der Workflow die Wirkung eines Verlierers, warten Sie vor der Rückgabe auf ihn. Im Service-Modus läuft eine Aktivität, die mit `cancellation_policy: abandon` geplant wurde, stattdessen weiter. Das Abschlussereignis führt sie unter `abandoned_activities` auf, und ihr Ergebnis wird nie auf dem geschlossenen Lauf aufgezeichnet. Untergeordnete Workflows folgen ihrer Parent-close-Richtlinie.
+@workflow.defn(name="shipping.ship-with-deadline")
+class ShipWithDeadline:
+    def run(self, ctx, order_id):
+        selected = yield ctx.select({
+            "shipped": ctx.schedule_activity("shipping.ship", [order_id]),
+            "deadline": ctx.start_timer(3600),
+        })
+        if selected.key == "deadline":
+            yield selected.handles["shipped"].cancel()
+            return "timed out"
+        return selected.result()
+```
 
-## Verschachtelte Barrieren {#nested-barriers}
+`yield handle.await_result()` wartet auf einen Unterlegenen, und
+`yield handle.cancel()` bricht ihn ab.
 
-Verschachtelte `all([...])`-Gruppen lassen einen Workflow-Schritt einen Baum
-dauerhafter Auffächerungs- und Zusammenführungsarbeit ausdrücken. Die Laufzeit
-plant jede Aktivität oder jeden untergeordneten Workflow als dauerhafte
-Blattsequenz ein, zeichnet den vollständigen `parallel_group_path` des Blatts
-auf und wartet, bis jede einschließende Barriere Fortschritt machen kann.
-Dann rekonstruiert sie vor der Fortsetzung des Workflow-Rumpfs die
-ursprüngliche verschachtelte Ergebnisform. Beim Replay muss ein Aktivitäts-
-oder Kindblatt eines `all([...])`-Schritts weiterhin zum aufgezeichneten
-Gruppenpfad passen. Typisierte Blatthistorie ohne Gruppenmetadaten wird als
-inkompatible ältere Vorschauhistorie behandelt, statt ihre Einordnung in die
-aktuelle Barriere zu erraten.
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-```php
-use function Workflow\V2\{all, activity};
-use Workflow\V2\Workflow;
+```rust
+use durable_workflow::{json, ParallelOperation, ParallelResult, SelectionKey, Value, Worker};
+use std::time::Duration;
 
-final class NestedWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        return all([
-            fn () => activity(BuildSummary::class),
-            fn () => all([
-                fn () => activity(BuildInvoice::class),
-                fn () => activity(BuildShipment::class),
-            ]),
-        ]);
-    }
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("shipping.ship-with-deadline", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        let selected = ctx
+            .select_keyed(vec![
+                ("shipped", ParallelOperation::activity("shipping.ship", json!([order_id]))),
+                ("deadline", ParallelOperation::timer(Duration::from_secs(3600))),
+            ])
+            .await?;
+        if selected.key == SelectionKey::Name("deadline".to_string()) {
+            if let Some(shipment) = selected.handle(&SelectionKey::Name("shipped".to_string())) {
+                shipment.cancel().await?;
+            }
+            return Ok(json!("timed out"));
+        }
+        match selected.into_result()? {
+            ParallelResult::Activity(tracking) => Ok(tracking),
+            _ => Ok(Value::Null),
+        }
+    });
 }
 ```
 
-In diesem Beispiel zeigt Waterline drei offene Blattwarteoperationen und keine
-synthetische „verschachtelte“ Warteoperation. Das erste Blatt gehört nur zur
-äußeren Barriere. Das zweite und dritte zeigen einen `parallel_group_path` mit
-zwei Einträgen, damit Betreiber sowohl die äußere Gruppe als auch die noch
-offene innere Untergruppe sehen.
+`handle.await_result()` wartet auf einen Unterlegenen, und `handle.cancel()`
+bricht ihn ab. Siehe
+[Auswahl in Rust](../polyglot/rust.md#durable-first-completion-selection).
 
-Die Größe der äußeren Gruppe zählt dauerhafte Blätter, keine verschachtelten
-Arrays. Jedes verschachtelte Blatt trägt einen `parallel_group_path` von außen
-nach innen. Jeder Pfadeintrag erhält dieselbe dauerhafte Workflow-Position.
-Die Gruppe plant alle Blätter vor der Unterbrechung ein und setzt erfolgreiche
-Werte danach anhand ihrer Eingabeposition zusammen. Worker-Neustart und Replay
-abgeschlossener Historie rekonstruieren dieselbe Gruppenidentität. Exakt
-doppelte Abschlusszustellungen werden ignoriert. Ein später Geschwisterabschluss
-kann Teildiagnosen ergänzen, ohne das bereits nach der deterministischen
-Richtlinie der eingebetteten Laufzeit ausgewählte fehlgeschlagene Mitglied zu
-ändern.
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-Die eingebettete Laufzeit löst den typisierten Blattfehler aus `all()` aus und
-erhält die dauerhaften Gruppenmetadaten der Barriere in Historie und
-Betreiberansichten.
+```ts title="ship-with-deadline.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-## Asynchroner Callback {#async-callback}
+const ship = defineActivity<[orderId: string], string>('shipping.ship');
 
-`async(...)` führt einen serialisierbaren Callback als dauerhaften
-untergeordneten Workflow mit dem Systemtyp `durable-workflow.async` aus.
-Asynchrone Callbacks verwenden denselben ausschließlich geradlinigen
-Helfervertrag wie benannte v2-Workflows. Daher unterbrechen `activity()`,
-`await()`, `timer()`, `sideEffect()` und die anderen Einzelschritthelfer direkt
-im Callback-Rumpf, ohne `yield` zu verlangen.
-
-```php
-use function Workflow\V2\{activity, async};
-use Workflow\V2\Workflow;
-
-final class CustomerWorkflow extends Workflow
-{
-    public function handle(string $customerId): array
-    {
-        $profile = async(static function () use ($customerId): array {
-            $customer = activity(LoadCustomer::class, $customerId);
-
-            return [
-                'customer' => $customer,
-                'score' => activity(ScoreCustomer::class, $customer['id']),
-            ];
-        });
-
-        return ['profile' => $profile];
-    }
-}
+export const shipWithDeadline = defineWorkflow('shipping.ship-with-deadline', async (ctx, orderId: string) => {
+  const selection = await ctx.race({ shipped: ctx.activity(ship, orderId), deadline: ctx.sleep(3_600) });
+  if (selection.key === 'deadline') {
+    await selection.cancelLosers();
+    return 'timed out';
+  }
+  return String(selection.value);
+});
 ```
 
-Der Elternlauf sieht den Callback als Kindwarteoperation. Befehlshistorie,
-Abstammung und Waterline-Details verwenden deshalb dieselbe `child_call_id`,
-Kindlauf-ID und Kind-Ergebnishistorie wie ein expliziter `child(...)`-Aufruf.
-Der Callback wird mit Laravels Unterstützung für serialisierbare Closures
-serialisiert. Halten Sie ihn deshalb anwendungs- und bereitstellungslokal.
-Verwenden Sie einen benannten Aufruf `child(SomeWorkflow::class, ...)`, wenn die
-Arbeit einen stabilen öffentlichen Workflow-Typ für dienstübergreifendes
-Routing oder langfristige Codeentwicklung benötigt. `async(...)`-Callbacks
-sind in v2 ausschließlich geradlinig. Rufen Sie Helfer wie `activity()`,
-`child()`, `await()`, `timer()` und `all([...])` direkt ohne `yield` auf.
+`ctx.race()` wird mit dem ersten beendeten Mitglied aufgelöst. `ctx.any()` wird
+mit dem ersten erfolgreichen Mitglied aufgelöst und wartet auf das andere
+Mitglied, wenn der aufgezeichnete Gewinner fehlgeschlagen ist. Beide prüfen das
+Paar gegen die Liste des Servers, bevor sie etwas senden.
 
-## Gemischte Aktivitäts- und Kindbarrieren {#mixed-activity--child-barriers}
+</TabItem>
+</Tabs>
 
-Derselbe `all()`-Helfer kann eine gemischte Gruppe aus Aktivitäten und
-untergeordneten Workflows zusammenführen. Ergebnisse kommen weiterhin in der
-ursprünglichen Array-Reihenfolge zurück. Erfolgreiche Mitglieder warten auf
-den Rest der Gruppe. Das erste fehlgeschlagene Mitglied weckt den Elternlauf
-weiterhin sofort auf.
+### Paare, die der Server annimmt {#selection-pairs}
 
-Sind beim Replay des Elternlaufs bereits mehrere Barrierenmitglieder
-erfolglos geschlossen, erhält er den Fehler mit der frühesten aufgezeichneten
-Abschlusszeit. Haben zwei Fehler dieselbe Zeit, gewinnt der niedrigere
-Barrierenblattindex. Workflow-Fortsetzung und Abfrage-Replay wählen dadurch
-dieselbe Ausnahme. Spätere Geschwisterfehler ersetzen die bereits in den
-Elternschritt geworfene Ausnahme nicht.
+Native Server 3.69.0 listet neun Paare auf, in beliebiger Reihenfolge. Eine
+Kindgruppe ist eine parallele Gruppe von Kind-Workflows, die als ein Mitglied
+verwendet wird.
 
-```php
-use function Workflow\V2\{all, activity, child};
-use Workflow\V2\Workflow;
+| Paar | Server | Go | PHP und Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| Aktivität und Timer | 3.49.0 und neuer | Ja | Ja | Ja | Ja |
+| Kind und Signal | Ja | Ja (1.11.0) | Nicht vorhanden | Ja | Ja |
+| Kind und Bedingung | Ja | Ja (1.12.0) | Ja | Ja | Ja |
+| Kindgruppe und Signal | Ja | Ja (1.12.0) | Nicht vorhanden | Ja | Nicht vorhanden |
+| Kindgruppe und Bedingung | Ja | Ja (1.12.0) | Ja | Ja | Nicht vorhanden |
+| Zwei Signale mit unterschiedlichen Namen | Ja | Ja (1.11.0) | Nicht vorhanden | Ja | Ja |
+| Kind und Timer | 3.67.0 und neuer | Ja (1.17.0) | Ja | Ja | Ja |
+| Kindgruppe und Timer | 3.67.0 und neuer | Ja (1.17.0) | Ja | Ja | Nicht vorhanden |
+| Timer und Bedingung | 3.67.0 und neuer | Ja (1.17.0) | Ja | Ja | Ja |
 
-final class OrderWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        [$charge, $shipment] = all([
-            fn () => activity(ChargeCustomer::class),
-            fn () => child(ShipOrderWorkflow::class),
-        ]);
+Die SDKs für PHP und Python haben kein Signalwarte-Mitglied; warten Sie
+stattdessen auf eine Bedingung über den Zustand des Signals. TypeScript-Mitglieder
+sind einzelne dauerhafte Aufrufe, daher kann TypeScript keine Kindgruppe
+verwenden. Go und TypeScript lehnen ein nicht aufgelistetes Paar ab, bevor
+irgendetwas startet. PHP, Python und Rust überlassen die Prüfung dem Server, der
+den Abschluss ablehnt.
 
-        return compact('charge', 'shipment');
-    }
-}
-```
+Ein unterlegenes Kind, eine unterlegene Kindgruppe oder ein unterlegenes
+Signalwarten läuft weiter: das Kind unter seiner Parent-Close-Richtlinie und das
+Signalwarten, bis ein späteres Warten auf dasselbe Signal das nächste Signal erhält. Nur
+eine unterlegene Aktivität oder ein unterlegener Timer kann über sein Handle
+abgebrochen werden.
 
-## Aktuelle Grenzen {#current-limits}
+### Unterlegene beim Schließen des Laufs {#selection-losers-at-close}
 
-Die aktuelle Nebenläufigkeitsoberfläche enthält noch nicht:
+Wenn Workflow-Code abgeschlossen wird, fehlschlägt oder mit Continue-as-new
+fortgesetzt wird, während eine unterlegene Aktivität oder ein unterlegener Timer
+noch offen ist, bricht der Server sie in derselben Transaktion vor dem
+terminalen Ereignis ab: die Aktivität mit `ActivityCancelled` und
+`cancellation_reason: run_closed`, den Timer mit `TimerCancelled`. Nach dem
+terminalen Ereignis wird nichts angehängt, ein verspätetes Ergebnis der
+abgebrochenen Aktivität wird abgelehnt, und Replay ignoriert diese Abbrüche,
+weil der Workflow sie nie gesehen hat. Wenn der Workflow die Wirkung eines
+Unterlegenen benötigt, warten Sie auf den Unterlegenen, bevor der Workflow
+zurückkehrt.
 
-- eingebaute Helfer für begrenzte Nebenläufigkeit über explizite verschachtelte `all([...])`-Gruppen hinaus.
+Eine Aktivität, die mit der Abbruchrichtlinie `abandon` geplant wurde, läuft nur
+dann weiter, wenn der Lauf nach einer Abbruchanforderung geschlossen wird;
+bei jedem anderen Schließen bricht der Server sie ebenfalls ab. Offene Kind-Workflows folgen ihrer
+[Parent-Close-Richtlinie](./child-workflows.md#parent-close-policy).
 
-## Untergeordnete Workflows parallel ausführen {#child-workflows-in-parallel}
+## Breite Auffächerung begrenzen {#bounded-fan-out}
 
-Untergeordnete Workflows können auch in einer eigenen `all([...])`-Barriere
-laufen. Dies funktioniert wie parallele Aktivitätsausführung, aber für
-untergeordnete Workflows: Der Elternworkflow fächert mehrere Kindläufe
-dauerhaft auf und setzt erst fort, wenn die gesamte Kindbarriere Fortschritt
-machen kann.
-
-```php
-use function Workflow\V2\{all, child};
-use Workflow\V2\Workflow;
-
-final class ParentWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        return all([
-            fn () => child(MyChild1::class),
-            fn () => child(MyChild2::class),
-            fn () => child(MyChild3::class),
-        ]);
-    }
-}
-```
-
-<ConcurrencySimulator
-  activities={[
-    { name: 'MyChild1', duration: 2200 },
-    { name: 'MyChild2', duration: 1800 },
-    { name: 'MyChild3', duration: 2500 },
-  ]}
-  mode="parallel"
-  title="Simulator für parallele untergeordnete Workflows"
-/>
-
-So können Sie hierarchische Parallelität in Workflows einbauen, einschließlich
-verschachtelter reiner Kindgruppen oder gemischter Kind-/Aktivitätsgruppen,
-wenn ein Elternschritt mehr als eine Zusammenführungsebene benötigt.
+Kein SDK hat eine Hilfsfunktion, die begrenzt, wie viele Aufrufe einer Gruppe
+gleichzeitig laufen. Um viele Elemente zu verarbeiten, starten Sie eine Gruppe
+von einigen Hundert Aufrufen, warten auf sie und starten dann die nächste
+Gruppe, oder verlagern Sie jeden Stapel in einen
+[Kind-Workflow](./child-workflows.md#fan-out-cost). Halten Sie jede Gruppe
+innerhalb der Limits für ausstehende Aktivitäten, Kinder und Timer, und
+verwenden Sie [Continue As New](./continue-as-new.md), wenn die Historie lang
+wird.

@@ -1,95 +1,329 @@
 ---
 sidebar_position: 8
+title: Heartbeats
+description: Informa de que un intento de actividad de larga duración sigue vivo, renueva su lease, registra el progreso y entérate de una cancelación, con las reglas de heartbeat del Durable Workflow Server y los SDK de Go, PHP, Python, Rust y TypeScript.
+tags:
+  - activities
+  - heartbeats
+  - timeouts
+keywords:
+  - heartbeat de actividad
+  - timeout de heartbeat
+  - progreso de actividad
+  - lease de actividad
 ---
 
-# Latidos {#heartbeats}
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-:::caution Biblioteca Laravel integrada
+# Heartbeats {#heartbeats}
 
-Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+Un heartbeat es una llamada que hace una actividad en curso para indicar al
+Server que su intento sigue vivo. Renueva el lease del intento, reinicia el
+timeout de heartbeat, registra un progreso opcional y devuelve si el intento
+debe detenerse. Envía heartbeats desde cualquier actividad que dure más de
+unos segundos y dale un timeout de heartbeat, para que un worker caído o
+bloqueado se detecte rápido y no al final de un timeout start-to-close largo.
 
-:::
+## Qué registra el Server {#what-the-server-records}
 
-Los latidos permiten que una actividad prolongada comunique que su intento actual sigue vivo.
+Un worker de actividades envía heartbeats con
+`POST /api/worker/activity-tasks/{task_id}/heartbeat`. El cuerpo lleva la
+barrera del intento de la reclamación (`lease_owner` y
+`activity_attempt_id`), además de `registration_token` cuando el registro del
+worker devolvió uno, y los campos de progreso opcionales que se describen
+[más abajo](#progress-snapshots). El Server rechaza cualquier otro campo con
+`422 unsupported_request_field`.
 
-`heartbeat()` actualiza la fila de `activity_attempts` reclamada en ese momento con la hora del heartbeat y el progreso más reciente, refleja el último heartbeat en la ejecución de actividad activa y renueva el lease de esa tarea de actividad. Escribe un evento de historial `ActivityHeartbeatRecorded` solo cuando el progreso cambió, como mucho una vez por intervalo de registro (ver más abajo). El detalle de la ejecución seleccionada en Waterline y las exportaciones de historial leen el último heartbeat y el progreso de la fila del intento, y reconstruyen el estado del intento, el id de tarea, el worker, el lease, la cancelación y las marcas de cierre a partir del historial tipado `ActivityStarted`, `ActivityHeartbeatRecorded`, `ActivityRetryScheduled`, `ActivityCompleted`, `ActivityFailed` y `ActivityCancelled`, con las filas de intento como respaldo para datos antiguos.
+Ante un heartbeat del intento que tiene actualmente la actividad, el Server,
+en una sola transacción:
+
+- fija la hora del último heartbeat del intento;
+- renueva el lease del intento y el lease de su tarea durante el timeout de
+  tarea de actividad, 300 segundos por defecto (`DW_ACTIVITY_TASK_TIMEOUT`).
+  Mientras la ejecución está haciendo limpieza tras una solicitud de
+  cancelación, cada renovación dura como máximo 10 segundos y nunca va más
+  allá del plazo de limpieza;
+- mueve el plazo de heartbeat a la hora en que registra el heartbeat más el
+  `heartbeat_timeout` de la actividad;
+- registra un evento `ActivityHeartbeatRecorded` con el intento, la hora del
+  heartbeat, el nuevo vencimiento del lease y el progreso;
+- responde con `can_continue: true`, `cancel_requested: false`,
+  `heartbeat_recorded: true`, `lease_expires_at` y `last_heartbeat_at`.
+
+Un heartbeat nunca mueve el plazo start-to-close ni el schedule-to-close, así
+que un intento no puede durar más por enviar heartbeats. Cada heartbeat
+aceptado añade un evento al historial de la ejecución, así que envía
+heartbeats con una cadencia fija y no en un bucle cerrado.
+
+Cuando el intento no puede continuar, el Server no registra nada y responde
+con `can_continue: false` y un `reason`. `cancel_requested` es `true` cuando la
+actividad debe detenerse por una cancelación, por ejemplo con el motivo
+`run_cancelled`, `run_terminated`, `activity_cancelled` o `task_cancelled`.
+Una ejecución cerrada, un intento cerrado o reemplazado y un lease vencido dan
+motivos como `run_closed`, `attempt_closed`, `stale_attempt` y
+`lease_expired`. Un heartbeat de un propietario de lease que ya no tiene el
+intento se rechaza con `409`, por ejemplo con `lease_owner_mismatch` o
+`stale_attempt`. Un heartbeat tardío nunca recupera un lease que ha vencido.
+
+## Enviar heartbeats {#send-heartbeats}
+
+Cada ejemplo importa una lista de fragmentos, envía un heartbeat después de
+cada fragmento con el progreso hasta ese momento y se detiene cuando el Server
+indica que el intento no puede continuar.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package imports
+
+import (
+	"context"
+
+	"go.durable-workflow.com/sdk/worker"
+)
+
+type ImportInput struct {
+	Chunks []string
+}
+
+func storeChunk(ctx context.Context, chunk string) error {
+	// Write the chunk to the destination, idempotently.
+	return nil
+}
+
+func importChunks(ctx context.Context, input ImportInput) (int, error) {
+	total := float64(len(input.Chunks))
+	for index, chunk := range input.Chunks {
+		if err := storeChunk(ctx, chunk); err != nil {
+			return 0, err
+		}
+		done := float64(index + 1)
+		if err := worker.RecordActivityHeartbeat(ctx, worker.ActivityProgress{
+			Message: "importing",
+			Current: &done,
+			Total:   &total,
+			Unit:    "chunks",
+		}); err != nil {
+			return 0, err
+		}
+	}
+	return len(input.Chunks), nil
+}
+```
+
+`worker.RecordActivityHeartbeat` espera la respuesta del Server. Cuando el
+Server cancela el intento, el contexto de la actividad termina y
+`context.Cause(ctx)` es `worker.ErrActivityCancelled`; pasa `ctx` a las
+llamadas que hace la actividad para que también se detengan. Consulta
+[Actividades en Go](../polyglot/go.md#activities).
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Activity;
+<?php
 
-final class PollRemoteJob extends Activity
+use DurableWorkflow\Attribute\Activity;
+use DurableWorkflow\Worker\ActivityContext;
+
+final class ImportActivities
 {
-    public function handle(string $jobId): array
+    #[Activity('imports.import-chunks')]
+    public function importChunks(ActivityContext $context, array $chunks): int
     {
-        do {
-            sleep(1);
+        foreach ($chunks as $index => $chunk) {
+            $this->storeChunk($chunk);
+            $context->heartbeat(['chunks_done' => $index + 1, 'chunks_total' => count($chunks)]);
+        }
 
-            $status = RemoteService::status($jobId);
+        return count($chunks);
+    }
 
-            $this->heartbeat([
-                'message' => 'Polling remote job',
-                'current' => $status['completed'] ?? null,
-                'total' => $status['total'] ?? null,
-                'unit' => 'steps',
-                'details' => [
-                    'remote_state' => $status['state'] ?? 'running',
-                ],
-            ]);
-        } while ($status['state'] === 'running');
-
-        return $status;
+    private function storeChunk(string $chunk): void
+    {
+        // Write the chunk to the destination, idempotently.
     }
 }
 ```
 
-Dentro de la actividad, `activityId()`, `attemptId()` y `attemptCount()` exponen la identidad de ejecución duradera y del intento actual para correlacionar trabajo externo. Usa `activityId()` como clave predeterminada de idempotencia remota y `attemptId()` solo si el sistema necesita distinguir intentos de la misma ejecución duradera.
+`heartbeat()` envía su array como los `details` del progreso. Lanza
+`ActivityCancelled` cuando el Server responde que el intento debe detenerse;
+deja que se propague. Consulta
+[Heartbeats de actividad en PHP](../polyglot/php.md#activity-heartbeats).
 
-Los workers políglotas pueden enviar latidos mediante el puente HTTP sin construir la clase PHP de actividad. Consulta los endpoints en el [protocolo de workers](/docs/polyglot/worker-protocol).
+</TabItem>
+<TabItem value="python" label="Python">
 
-Una llamada bloqueante puede necesitar un auxiliar dedicado a enviar heartbeats.
-Este indica que el proceso sigue vivo, no que avance. Pon un plazo finito a la
-llamada y detén el auxiliar cuando termine o pierda la autoridad. En Python,
-sigue la [receta de captura de contexto y cancelación](../polyglot/python.md#heartbeat-helper-thread).
+```python
+from durable_workflow import activity
 
-## Cadencia y confirmaciones {#heartbeat-cadence-and-receipts}
 
-Para una actividad encolada, el primer plazo de heartbeat empieza cuando el entorno de ejecución la reclama, antes de entregar la tarea y ejecutar código de usuario. Un heartbeat registrado fija el siguiente plazo en su marca de tiempo del entorno más `heartbeatTimeout`. Ni enviar la petición ni recibir su respuesta abre otra ventana completa. Consulte [Tiempo de espera de heartbeat](./timeouts.md#heartbeat-timeout).
+async def store_chunk(chunk):
+    """Write the chunk to the destination, idempotently."""
 
-Elija una cadencia con suficiente margen dentro de esa ventana y limite el trabajo entre llamadas. Con un tiempo de espera de 15 segundos, un objetivo de unos cinco segundos puede servir de punto de partida solo si la entrega, cada lote o llamada de E/S, las pausas de ejecución, la latencia de red y los reintentos de transporte caben en el presupuesto restante. Mida esos retrasos y deje margen. Es una orientación para planificar, no un intervalo seguro garantizado. Un intento vencido o reemplazado no recupera su concesión enviando un heartbeat tardío.
 
-No hay un calendario automático de heartbeats de progreso ni una garantía de agrupación en el SDK. Los heartbeats de registro del worker y las comprobaciones de propiedad no publican progreso de actividad. Cada heartbeat aceptado renueva el lease y desplaza el plazo de heartbeat. Solo se escribe un evento de historial cuando el progreso difiere del último registrado y ha pasado al menos el mayor entre el tiempo límite de heartbeat y 60 segundos desde ese evento. Un heartbeat sin progreso solo demuestra actividad y no escribe historial. El progreso retenido por el intervalo se registra una vez al cerrarse el intento. Un heartbeat por segundo durante una hora con el mismo progreso escribe un evento. Los historiales anteriores conservan los eventos por heartbeat que ya registraron.
+@activity.defn(name="imports.import-chunks")
+async def import_chunks(chunks):
+    ctx = activity.context()
+    for index, chunk in enumerate(chunks):
+        await store_chunk(chunk)
+        await ctx.heartbeat({"chunks_done": index + 1, "chunks_total": len(chunks)})
+    return len(chunks)
+```
 
-En modo embebido, `Activity::heartbeat()` devuelve `void`. El progreso inválido y los fallos de almacenamiento pueden lanzar excepciones. Un retorno normal no es un objeto de confirmación: un intento cerrado, vencido o reemplazado puede volver sin registrar otro heartbeat. En modo servicio, el tratamiento de errores difiere entre las llamadas directas al cliente y los workers supervisados. Consulte las guías de [PHP](../polyglot/php.md#activity-heartbeats), [Python](../polyglot/python.md#activity-heartbeat-requests) y [Rust](../polyglot/rust.md#activity-heartbeats).
+`heartbeat()` envía su diccionario como los `details` del progreso. Lanza
+`ActivityCancelled` ante una cancelación y `ActivityWorkerLost` cuando el
+intento ha perdido su autoridad; deja que ambos se propaguen. Una actividad
+síncrona usa `ctx.heartbeat_sync()`. Consulta
+[Peticiones de heartbeat en Python](../polyglot/python.md#activity-heartbeat-requests).
 
-## Reanudar desde un punto de control confirmado {#acknowledged-checkpoint}
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-Desde Workflow 2.43.0, una actividad V2 integrada que se ejecuta en una cola puede llamar a `$this->heartbeatCheckpoint($details)` con un array PHP compatible con JSON. Si la llamada termina correctamente, el punto de control se ha guardado para esa ejecución lógica de la actividad. Aplica la migración del paquete antes de iniciar los workers que usan esta API. Usa `heartbeat()` para mostrar el progreso al operador.
+```rust
+use durable_workflow::{json, ActivityError, Value, Worker};
 
-Lee `$this->lastHeartbeatCheckpoint()` al empezar un intento. La instantánea permanece fija durante ese intento. El punto de control ofrece `details()` y la marca de tiempo original `acknowledgedAt`. Un intento compatible sin punto de control recibe `null`. Un contexto incompatible lanza `ActivityHeartbeatResumeUnavailable`. Consulta `heartbeatResumeVersion()` para saber si el contexto admite la versión 1.
+async fn store_chunk(_chunk: &Value) -> durable_workflow::Result<()> {
+    // Write the chunk to the destination, idempotently.
+    Ok(())
+}
 
-Si un worker se detiene antes de recibir la confirmación, un intento posterior lee lo que se guardó realmente. El reintento mantiene la política y los plazos de la actividad. Para una operación externa, reutiliza una clave de idempotencia estable y verifica el recibo del proveedor antes de repetirla. El punto de control confirma la escritura en el almacenamiento del workflow. La operación externa tiene su propio límite de confirmación. Consulta [reintentos de actividades e idempotencia](../constraints/execution-guarantees.md#activity-execution-is-at-least-once).
+pub fn register(worker: &mut Worker) {
+    worker.register_activity("imports.import-chunks", |ctx, input| async move {
+        let chunks = input.get(0).and_then(Value::as_array).cloned().unwrap_or_default();
+        for (index, chunk) in chunks.iter().enumerate() {
+            store_chunk(chunk).await?;
+            let response = ctx
+                .heartbeat(json!({"chunks_done": index + 1, "chunks_total": chunks.len()}))
+                .await?;
+            if response.should_stop() {
+                return Err(ActivityError::new("ImportStopped", "the Server stopped this attempt").into());
+            }
+        }
+        Ok(json!(chunks.len()))
+    });
+}
+```
 
-Si una operación externa exige titularidad exclusiva, haz que el proveedor rechace los tokens de cercado obsoletos.
+`heartbeat()` envía su valor como los `details` del progreso y devuelve la
+respuesta del Server. `should_stop()` es verdadero cuando la respuesta tiene
+`cancel_requested` o `can_continue: false`. Consulta
+[Heartbeats de actividad en Rust](../polyglot/rust.md#activity-heartbeats).
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="import-chunks.ts"
+import { defineActivity } from '@durable-workflow/sdk/workflow';
+import { implementActivity } from '@durable-workflow/sdk/worker';
+
+export const importChunks = defineActivity<[chunks: string[]], number>('imports.import-chunks', {
+  startToCloseTimeout: 3_600,
+  heartbeatTimeout: 30,
+});
+
+async function storeChunk(chunk: string, signal: AbortSignal): Promise<void> {
+  // Write the chunk to the destination, idempotently, and stop when signal aborts.
+  signal.throwIfAborted();
+}
+
+export const importChunksActivity = implementActivity(importChunks, async (ctx, chunks) => {
+  for (const [index, chunk] of chunks.entries()) {
+    await storeChunk(chunk, ctx.signal);
+    await ctx.heartbeat({ message: 'importing', current: index + 1, total: chunks.length, unit: 'chunks' });
+    ctx.signal.throwIfAborted();
+  }
+  return chunks.length;
+});
+```
+
+Cuando el Server responde que el intento debe detenerse, `ctx.signal` se
+aborta con un motivo `ActivityStopped`. Consulta
+[Actividades en TypeScript](../polyglot/typescript.md#activities).
+
+</TabItem>
+</Tabs>
+
+## Elegir una cadencia {#heartbeat-cadence-and-receipts}
+
+El primer plazo de heartbeat empieza cuando el Server cede el intento en
+lease, antes de que el worker reciba la tarea y antes de que se ejecute el
+código de la actividad. Cada heartbeat aceptado fija el siguiente plazo en la
+hora en que el Server lo registró más `heartbeat_timeout`. Enviar la petición
+o recibir su respuesta no abre una ventana nueva, así que la latencia de la
+petición, los reintentos de transporte y las pausas del worker consumen la
+ventana. Si no llega ningún heartbeat a tiempo, el Server hace fallar el
+intento por timeout con el tipo `heartbeat` y lo reintenta según la política
+de reintentos de la actividad; consulta
+[Timeout heartbeat](./timeouts.md#heartbeat-timeout).
+
+Elige una cadencia holgadamente dentro del timeout y acota el trabajo entre
+dos heartbeats. Con un timeout de 30 segundos, un heartbeat cada 10 segundos
+puede funcionar si cada fragmento de trabajo, más la petición y sus
+reintentos, cabe en el tiempo restante. Mide esos retrasos y deja margen. No
+hay ningún heartbeat de progreso automático ni agrupación: la actividad envía
+cada heartbeat ella misma. Los heartbeats de registro del worker y los
+heartbeats de tareas de workflow no mantienen viva una actividad.
+
+Una actividad se entera de una cancelación por la respuesta a un heartbeat,
+así que una que nunca envía heartbeats se ejecuta hasta que retorna, y el
+Server rechaza entonces su resultado tardío. Una única llamada bloqueante
+necesita un helper que envíe heartbeats mientras se ejecuta; da a la llamada
+su propio plazo y detén el helper cuando la llamada retorne. Los workers de
+Python pueden seguir la
+[receta del hilo auxiliar](../polyglot/python.md#heartbeat-helper-thread).
 
 ## Instantáneas de progreso {#progress-snapshots}
 
-`Activity::heartbeat()` y `ActivityTaskBridge::heartbeat()` aceptan una instantánea opcional de progreso con límites:
+Un heartbeat puede llevar una instantánea de progreso en el nivel superior de
+su cuerpo. El Server comprueba cada campo que recibe:
 
-- `message`
-  - cadena no vacía de hasta 280 caracteres
-- `current`
-  - entero o decimal no negativo
-- `total`
-  - entero o decimal no negativo
-- `unit`
-  - cadena no vacía de hasta 64 caracteres
-- `details`
-  - mapa plano de hasta 20 entradas `key => scalar|null`, con claves que coincidan con `[A-Za-z0-9_.:-]{1,64}`
+| Campo | Tipo |
+| --- | --- |
+| `message` | Cadena |
+| `current` | Número finito |
+| `total` | Número finito |
+| `unit` | Cadena |
+| `details` | Objeto o array JSON |
 
-Usa esa carga para mostrar progreso al operador, como «Descargando fragmento» o `2 / 5 fragmentos`, no para registros extensos ni estado anidado arbitrario. El detalle de ejecución seleccionada, la entrada de latido en la cronología y la exportación lo muestran como `last_heartbeat_progress` en la actividad y el intento actual. El evento tipado original `ActivityHeartbeatRecorded` conserva la misma carga normalizada bajo `progress`.
+Cualquier otro valor se rechaza con `422 invalid_heartbeat_progress`. El
+Server almacena la instantánea en `ActivityHeartbeatRecorded` bajo
+`progress`, y Waterline y las exportaciones del historial muestran la más
+reciente para la actividad y su intento.
 
-## Seguimiento duradero de intentos {#durable-attempt-tracking}
+El `worker.ActivityProgress` del SDK de Go y las opciones de heartbeat del SDK
+de TypeScript fijan los cinco campos. Los SDK de PHP, Python y Rust envían lo
+que pasas a `heartbeat()` como `details`. Mantén las instantáneas pequeñas y
+pensadas para personas, como `2 of 5 chunks`; un heartbeat no es un flujo de
+logs.
 
-El runtime guarda una fila durable propia por cada intento de actividad, con número de intento, estado, hora de inicio, último heartbeat y progreso, vencimiento del lease y hora de cierre. También registra historial tipado del intento cuando las actividades empiezan, envían heartbeat, se reintentan, terminan, fallan o se cancelan, de modo que el detalle histórico sobrevive aunque las filas mutables de intento o tarea cambien después. Un heartbeat registrado añade un punto compacto `ActivityHeartbeatRecorded` en la línea de tiempo con el id de ejecución de actividad, el id del intento, la hora del heartbeat, el vencimiento del lease, el progreso y una instantánea de la actividad en ese momento. Si un comando cancel o terminate cierra la ejecución, el puente registra `ActivityCancelled` cuando el worker observa la detención y rechaza como obsoletos la finalización o el fallo posteriores, en lugar de convertir la cancelación en un resultado.
+## Reanudar desde el último heartbeat {#acknowledged-checkpoint}
 
-Los heartbeats son señales operativas de actividad. Envía heartbeats tan a menudo como lo exijan tus tiempos límite y tu recuperación. Los heartbeats que solo indican actividad no añaden historial, y los cambios de progreso se registran como mucho una vez por intervalo. Mantén la instantánea opcional de progreso lo bastante compacta para el diagnóstico de operadores, en lugar de tratarla como un flujo de eventos.
+Un intento reintentado puede continuar donde se detuvo el anterior. Cuando un
+worker declara la capacidad `activity_heartbeat_resume`, el Server incluye
+`last_heartbeat_details` y `last_heartbeat_at` en la reclamación de cada
+intento de reintento: los `details` del heartbeat más reciente que registró
+cualquier intento anterior de la misma actividad.
+
+| SDK | Leer el último heartbeat en un reintento |
+| --- | --- |
+| Go | No disponible |
+| PHP | `$context->lastHeartbeatCheckpoint()`, que devuelve `null` si no hay ningún heartbeat registrado |
+| Python | `ctx.last_heartbeat_checkpoint()`, que devuelve `None` si no hay ningún heartbeat registrado |
+| Rust | `ctx.last_heartbeat_checkpoint()`, que devuelve `Ok(None)` si no hay ningún heartbeat registrado |
+| TypeScript | No disponible |
+
+Un heartbeat cuya respuesta el worker nunca recibió puede haberse registrado
+o no, así que reanuda a partir de lo que dice la reclamación, no de lo que el
+intento anterior creía haber enviado. Los details del heartbeat solo registran
+el progreso propio de la actividad: una operación externa tiene su
+propio punto de confirmación, así que reutiliza una clave de idempotencia
+estable y comprueba el justificante del proveedor antes de repetirla. Cuando
+una operación externa necesite propiedad exclusiva, haz que el proveedor
+rechace los tokens de barrera obsoletos. Consulta
+[reintentos de actividades e idempotencia](../constraints/execution-guarantees.md#activity-execution-is-at-least-once).
+Las carencias de Go y TypeScript se siguen en el
+[issue 452 de sdk-go](https://github.com/durable-workflow/sdk-go/issues/452) y
+el [issue 50 de sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/50).

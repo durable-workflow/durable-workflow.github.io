@@ -654,7 +654,7 @@ let results = ctx.parallel(vec![
 
 ## 永続的な最初の完了の選択 {#durable-first-completion-selection}
 
-`WorkflowContext::select` と `select_keyed` は、アクティビティ、子ワークフロー、タイマー、シグナル、条件待機、ネストした通常のグループをまとめて開始し、ランタイムが記録した勝者から再開します。
+`WorkflowContext::select` と `select_keyed` は、アクティビティ、子ワークフロー、タイマー、シグナル、条件待機、子ワークフローのグループなど、二つのメンバーをまとめて開始し、ランタイムが記録した勝者から再開します。Native Server は `selection_member_pairs` に挙げる組み合わせだけを受け付け、それ以外の形は `development_selection_shape_unqualified` で拒否します。[選択の組み合わせ](../features/concurrency.md#selection-pairs)を参照してください。
 
 ```rust
 use durable_workflow::{json, ParallelOperation, SelectionKey};
@@ -662,7 +662,6 @@ use std::time::Duration;
 
 let selected = ctx.select_keyed(vec![
     ("resolver", ParallelOperation::activity("resolve-request", json!([request_id]))),
-    ("input", ParallelOperation::signal("resolution.received")),
     ("deadline", ParallelOperation::timer(Duration::from_secs(2))),
 ]).await?;
 

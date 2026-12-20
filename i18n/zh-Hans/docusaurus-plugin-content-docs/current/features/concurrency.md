@@ -1,283 +1,434 @@
 ---
 sidebar_position: 10
+title: 并发
+description: 在并行组中运行活动、子工作流和定时器，或让其中两个竞速并以先完成者继续执行，并介绍 Durable Workflow Server 的并行组与选择规则，以及 Go、PHP、Python、Rust 和 TypeScript SDK 的用法。
+tags:
+  - concurrency
+  - parallel
+  - selection
+keywords:
+  - 并行活动
+  - 扇出扇入
+  - 首个完成的选择
+  - 持久竞速
 ---
 
-import ConcurrencySimulator from '@site/src/components/ConcurrencySimulator';
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # 并发 {#concurrency}
 
-:::caution 嵌入式 Laravel 库
+工作流代码在单个线程上运行，但它发出的持久调用可以同时运行。
+每个 SDK 为此提供两种组合器：
 
-本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+- **并行组**同时启动多个活动、子工作流、定时器或条件等待，并在它们全部完成时
+  或出现第一个失败时恢复执行；
+- **选择**同时启动其中两个，并以先完成的那个恢复执行，另一个则继续运行，
+  直到工作流代码等待或取消它。
 
-:::
+普通的语言级并发，例如对持久调用使用 goroutine、`Promise.all` 或
+`asyncio.gather`，不是重放安全的：调用进入历史的顺序会取决于时序。
+请改用 SDK 的组合器；TypeScript SDK 会拒绝对持久调用使用 `Promise.all`。
 
-本指南介绍使用 `Workflow\V2\Workflow` 的嵌入式 Laravel 工作流并发。服务模式 Worker 请使用 [PHP SDK 指南](https://php.durable-workflow.com/build/workflows-activities/)、[Python SDK 指南](https://python.durable-workflow.com/sdk-reference/#deterministic-parallel-groups)或 [Rust SDK 参考](https://rust.durable-workflow.com/durable_workflow/struct.WorkflowContext.html#method.parallel)。
+## Server 记录什么 {#what-the-server-records}
 
-`all([...])` 在暂停前描述完整持久组。嵌入式运行时调度其中的活动和子工作流命令，并按原始嵌套输入结构返回结果。
+组合器在一次工作流任务完成中发送其全部调用，形式是普通的 `schedule_activity`、
+`start_child_workflow`、`start_timer` 和 `open_condition_wait` 命令。
+每个命令都携带组的元数据：`parallel_group_id`、`parallel_group_kind`、
+`parallel_group_base_sequence`、`parallel_group_size` 和 `parallel_group_index`；
+当组发生嵌套时，还会携带一个从最外层组到最内层组的 `parallel_group_path`。
+Server 把这些元数据记录在每个调用的事件上，因此历史、重放和 Waterline
+都能看出哪些调用属于同一组。
 
-进度取决于首个完成成员，而非整个屏障时，使用选择组。选择也是持久的：它启动每个成员，记录一个胜出者，并让其他成员继续运行，直到工作流代码等待或显式取消它们。
+对于**并行组**，Server 会：
 
-## 串行 {#series}
+- 要求新组的每个成员都在同一次完成中，当某个组的元数据不完整或不一致时，
+  以 `422 development_parallel_group_unqualified` 拒绝该完成；
+- 接纳活动、定时器、子工作流和条件成员，以及混合组和嵌套组；
+- 在每个成员都完成时唤醒工作流；当某个成员失败时，则按组的失败策略唤醒：
 
-本示例串行执行 3 个活动，等待每个活动完成后才继续下一个。
+| 失败策略 | 某个成员失败时 |
+| --- | --- |
+| 没有策略，或 `propagate` | 工作流以第一个记录下来的失败被唤醒。其他成员继续运行。 |
+| `cancel_remaining` | Server 取消仍处于打开状态的成员，然后以第一个失败唤醒工作流。取消策略为 `wait_cancellation_completed` 的成员不能加入这样的组。 |
+| `settle` | 工作流在每个成员都有结果之后才被唤醒，并按成员顺序获得每个成员的结果或失败。 |
 
-```php
-use function Workflow\V2\activity;
-use Workflow\V2\Workflow;
+显式策略记录在 `parallel_group_policy` 中，并且是组标识的一部分，因此重放会保留它。
+Server 只接受已注册该策略（`parallel_group_policies`）的 Worker 发来的策略，
+否则会拒绝该完成。
 
-class MyWorkflow extends Workflow
-{
-    public function handle()
-    {
-        return [
-            activity(MyActivity1::class),
-            activity(MyActivity2::class),
-            activity(MyActivity3::class),
-        ];
-    }
+对于**选择**，Server 会：
+
+- 只接纳恰好两个成员，且必须是它在 `server_capabilities.selection_member_pairs`
+  中列出的组合之一（参见[下文](#selection-pairs)），其他任何形态都会以
+  `422 development_selection_shape_unqualified` 拒绝；
+- 在持有运行锁期间，为第一个完成的成员（无论成功还是失败）记录 `SelectionResolved`。
+  之后到达的或重复的结果都不能替换它，重放使用已记录的胜出者；
+- 让落选成员继续运行。工作流代码可以稍后等待它，或者取消落选的活动或定时器，
+  Server 会将其记录为 `SelectionOperationCancelled`。
+
+每个成员都计入运行的待处理活动、子工作流和定时器上限；参见
+[结构限制](../constraints/structural-limits.md#pending-activities-children-and-timers)。
+
+## 并行运行调用 {#parallel-groups}
+
+每个示例都同时向两家承运商询问运费报价，并返回较便宜的那个。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package shipping
+
+import (
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type QuoteInput struct {
+	Carrier string
+	OrderID string
+}
+
+var Quote = dw.Activity[QuoteInput, float64]("shipping.quote")
+
+func cheapestQuote(ctx workflow.Context, orderID string) (float64, error) {
+	quotes, err := workflow.Parallel(ctx,
+		func(ctx workflow.Context) (float64, error) {
+			return workflow.CallActivity(ctx, Quote, QuoteInput{Carrier: "ups", OrderID: orderID})
+		},
+		func(ctx workflow.Context) (float64, error) {
+			return workflow.CallActivity(ctx, Quote, QuoteInput{Carrier: "dhl", OrderID: orderID})
+		},
+	)
+	if err != nil {
+		return 0, err
+	}
+	return min(quotes[0], quotes[1]), nil
 }
 ```
 
-<ConcurrencySimulator 
-  activities={[
-    { name: 'MyActivity1', duration: 1500 },
-    { name: 'MyActivity2', duration: 2000 },
-    { name: 'MyActivity3', duration: 1200 },
-  ]}
-  mode="series"
-  title="串行执行模拟器"
-/>
+每个分支用分支上下文发出一个持久调用：一个活动、一个子工作流、一个定时器、
+一个条件等待，或一个嵌套的 `workflow.Parallel`。条件等待只能彼此分组。
+`workflow.All` 对预先准备好的 future 做同样的事。参见
+[Go 并行组](../polyglot/go.md#parallel-groups)。
 
-## 并行 {#parallel}
-
-本示例并行执行 3 个活动，等待全部活动完成并收集结果。
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\{all, activity};
-use Workflow\V2\Workflow;
+<?php
 
-class MyWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class CheapestQuoteWorkflow
 {
-    public function handle()
+    #[Workflow('shipping.cheapest-quote')]
+    public function run(WorkflowContext $context, string $orderId): float
     {
-        return all([
-            fn () => activity(MyActivity1::class),
-            fn () => activity(MyActivity2::class),
-            fn () => activity(MyActivity3::class),
+        [$ups, $dhl] = $context->all([
+            fn () => $context->activity('shipping.quote', ['ups', $orderId]),
+            fn () => $context->activity('shipping.quote', ['dhl', $orderId]),
         ]);
+
+        return min($ups, $dhl);
     }
 }
 ```
 
-<ConcurrencySimulator 
-  activities={[
-    { name: 'MyActivity1', duration: 2000 },
-    { name: 'MyActivity2', duration: 1500 },
-    { name: 'MyActivity3', duration: 2500 },
-  ]}
-  mode="parallel"
-  title="并行执行模拟器"
-/>
+在 `all()`（别名 `parallel()`）内部，每个闭包中的 `activity()`、
+`childWorkflow()`、`sleep()` 或 `waitCondition()` 调用会被捕获而不是直接运行，
+嵌套的 `all()` 会在结果中保留其形态。一个组最多包含 1,000 个调用。
 
-串行与并行示例的主要区别在于暂停发生的位置。串行示例中，每次 `activity()` 调用直接暂停并恢复工作流。并行示例中，闭包先描述整个屏障，`all()` 再为整个组暂停一次，因此工作流恢复前，每个成员均可并行运行。
+</TabItem>
+<TabItem value="python" label="Python">
 
-### 选择成员失败时的处理方式 {#choose-what-happens-when-a-member-fails}
+```python
+from durable_workflow import workflow
 
-默认情况下，工作流一旦可以恢复，`all()` 就会抛出最先记录的成员失败。
-其余成员会继续运行，直至完成或被取消。如果工作流关闭，则按各成员的
-关闭策略处理。
 
-使用 `failurePolicy: 'cancel_remaining'` 时，引擎会先取消仍未完成且允许取消
-的成员，再恢复父工作流。父工作流收到原始失败。取消策略为 `abandon`
-的活动和子工作流会继续运行。要求父工作流等待取消完成的成员不能加入
-此类分组。
+@workflow.defn(name="shipping.cheapest-quote")
+class CheapestQuote:
+    def run(self, ctx, order_id):
+        ups, dhl = yield [
+            ctx.schedule_activity("shipping.quote", ["ups", order_id]),
+            ctx.schedule_activity("shipping.quote", ["dhl", order_id]),
+        ]
+        return min(ups, dhl)
+```
 
-使用 `failurePolicy: 'settle'` 时，工作流会等待每个成员返回结果，然后按声明
-顺序查看各成员的 `ParallelOutcome`。嵌套分组保留其原有结构。
+yield 一个命令列表即可把它们作为一个组运行；嵌套列表会成为嵌套组，
+并以相同的形态返回结果。参见
+[Python 扇出](../polyglot/python.md#fan-out)。
 
-```php
-use function Workflow\V2\{activity, all};
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-[$profile, $invoices] = all([
-    fn () => activity(LoadProfile::class, $customerId),
-    fn () => activity(LoadInvoices::class, $customerId),
-], failurePolicy: 'settle');
+```rust
+use durable_workflow::{json, ParallelOperation, ParallelResult, Value, Worker};
 
-if ($profile->succeeded()) {
-    $customer = $profile->value;
-} else {
-    $profileFailure = $profile->failure;
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("shipping.cheapest-quote", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        let quotes = ctx
+            .parallel(vec![
+                ParallelOperation::activity("shipping.quote", json!(["ups", order_id.clone()])),
+                ParallelOperation::activity("shipping.quote", json!(["dhl", order_id])),
+            ])
+            .await?;
+        let cheapest = quotes
+            .iter()
+            .filter_map(|quote| match quote {
+                ParallelResult::Activity(price) => price.as_f64(),
+                _ => None,
+            })
+            .fold(f64::INFINITY, f64::min);
+        Ok(Value::from(cheapest))
+    });
 }
 ```
 
-引擎会将策略记录在分组历史中。每层嵌套屏障都应使用同一策略，并且已经调度
-成员的运行应继续使用原来的策略。
+`ParallelOperation` 还有 `child_workflow`、`timer`、`condition` 和
+`group` 构造函数；`ctx.join()` 是别名。失败时会返回 `Error::ParallelFailed`，
+其中包含失败成员的路径以及已完成的兄弟成员。参见
+[Rust 并行组](../polyglot/rust.md#deterministic-parallel-groups)。
 
-## 首个完成的选择 {#first-completion-selection}
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-`select([...])` 启动独立活动、子工作流、定时器、信号等待、条件等待或嵌套普通屏障，并在某个成员提交符合条件的结果或类型化故障时恢复。后续代码需要区分或再次访问成员时，为成员提供稳定的应用键。成员键必须是非空字符串或非负整数。
+```ts title="cheapest-quote.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-以下协调器在与解析器相同的持久步骤启动截止计时。输入处理和解析器进度不能重置或推迟该截止时间：
+const quote = defineActivity<[carrier: string, orderId: string], number>('shipping.quote');
+
+export const cheapestQuote = defineWorkflow('shipping.cheapest-quote', async (ctx, orderId: string) => {
+  const [ups, dhl] = await ctx.all([ctx.activity(quote, 'ups', orderId), (m) => m.activity(quote, 'dhl', orderId)]);
+  return Math.min(ups, dhl);
+});
+```
+
+成员可以是在同一作用域中发出的持久调用，也可以是一个分支 `(m) => ...`，
+它通过 `m` 恰好发出一个持久调用。发出第二个调用的分支会以
+`group_member_extra_call` 被拒绝。参见
+[TypeScript 并行组](../polyglot/typescript.md#parallel-groups)。
+
+</TabItem>
+</Tabs>
+
+### 选择失败策略 {#failure-policy}
+
+| SDK | `cancel_remaining` | `settle` | Worker 设置 |
+| --- | --- | --- | --- |
+| Go | 未提供 | 未提供 | 无。组在第一个失败时唤醒，并让其他成员继续运行。 |
+| PHP | `$context->all($calls, failurePolicy: 'cancel_remaining')` | `$context->all($calls, failurePolicy: 'settle')`，为每个成员返回一个 `ParallelOutcome` | 在 Worker 上设置 `parallelGroupPolicies: [...]` |
+| Python | `ctx.parallel(calls, on_failure="cancel_remaining")` | `ctx.parallel(calls, on_failure="settle")`，为每个成员返回一个 `ParallelOutcome` | 在 Worker 上设置 `parallel_group_policies=[...]` |
+| Rust | `ctx.parallel_cancel_remaining(calls)` | `ctx.parallel_settled(calls)` | 在 Worker 上设置 `.parallel_group_policies([...])` |
+| TypeScript | `ctx.all(members, { onFailure: 'cancel_remaining' })` | `ctx.allSettled(members)`，返回 `PromiseSettledResult` 值 | 无。Worker 会注册全部三种策略。 |
+
+Go 缺少的策略在
+[sdk-go issue 452](https://github.com/durable-workflow/sdk-go/issues/452) 中跟踪。
+
+## 等待第一个完成者 {#selection}
+
+每个示例都会发货，但一小时后放弃：发货活动与一个定时器竞速。
+如果定时器胜出，工作流会取消该活动。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package shipping
+
+import (
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+var Ship = dw.Activity[string, string]("shipping.ship")
+
+func shipWithDeadline(ctx workflow.Context, orderID string) (string, error) {
+	shipment, err := workflow.PrepareActivity(Ship, orderID)
+	if err != nil {
+		return "", err
+	}
+	deadline := workflow.PrepareTimer(time.Hour)
+	selection, err := workflow.Select(ctx, shipment, deadline)
+	if err != nil {
+		return "", err
+	}
+	if selection.Index() == 1 {
+		if err := selection.CancelLosers(); err != nil {
+			return "", err
+		}
+		return "timed out", nil
+	}
+	return shipment.Get(ctx)
+}
+```
+
+`Index()` 是胜出者的位置。用胜出者自己的 `Get` 读取其结果。
+`CancelLosers()` 取消落选的活动或定时器。参见
+[Go 选择](../polyglot/go.md#selection)。
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\{activity, await, select, timer};
-use Workflow\V2\Workflow;
+<?php
 
-final class ResolveInRealTime extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class ShipWithDeadlineWorkflow
 {
-    public function handle(string $requestId): array
+    #[Workflow('shipping.ship-with-deadline')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        $selected = select([
-            'resolved' => fn () => activity(ResolveRequest::class, $requestId),
-            'manual' => fn () => await('resolution.received'),
-            'deadline' => fn () => timer('2 seconds'),
+        $selected = $context->select([
+            'shipped' => fn () => $context->activity('shipping.ship', [$orderId]),
+            'deadline' => fn () => $context->sleep(3600),
         ]);
 
         if ($selected->key === 'deadline') {
-            $selected->handles['resolved']->cancel();
+            $selected->handles['shipped']->cancel();
 
-            return ['status' => 'timed_out'];
+            return 'timed out';
         }
 
-        // The deadline is not cancelled just because another member won.
-        $selected->handles['deadline']->cancel();
-
-        return [
-            'status' => 'resolved',
-            'source' => $selected->key,
-            'value' => $selected->result(),
-        ];
+        return $selected->result();
     }
 }
 ```
 
-结果包含稳定成员键与索引、操作类型与持久标识、结果或类型化故障、胜出者句柄，以及每个成员的句柄。未胜出句柄可稍后通过 `await()` 等待，或通过 `cancel()` 取消。选择绝不隐式丢弃或取消其他成员。`cancel()` 是返回 void/unit 的请求，不报告取消是否胜出。`SelectionOperationCancelled` 历史才是结果的权威依据。如果完成先提交，运行时不写取消标记；只有已提交的工作流任务边界、后继命令或工作流终态事件证明该无操作已提交后，重放才越过取消调用。查询重放会在执行中的取消处停止，不展示其后的推测状态。无操作提交后再等待句柄，会返回先前完成的结果。
+`select()` 返回一个 `SelectionResult`，其中包含胜出者的键、它的结果或失败，
+以及每个成员的句柄。在落选成员的句柄上调用 `await()` 可以等待它，
+调用 `cancel()` 则可以取消它。
 
-运行时在持有父运行提交锁时记录首个符合条件的解决结果。冷重启、持久历史重新加载、查询重放以及后续未胜出成员的完成，都会复用已记录胜出者，不会竞争本地语言 Future 或重新解释历史顺序。完全相同的重复投递是幂等的。并发输入按已提交持久历史排序；活动运行期间到达的输入在下一工作流任务中可见，迟到或重复输入无法替换已记录的胜出者。
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import workflow
+
+
+@workflow.defn(name="shipping.ship-with-deadline")
+class ShipWithDeadline:
+    def run(self, ctx, order_id):
+        selected = yield ctx.select({
+            "shipped": ctx.schedule_activity("shipping.ship", [order_id]),
+            "deadline": ctx.start_timer(3600),
+        })
+        if selected.key == "deadline":
+            yield selected.handles["shipped"].cancel()
+            return "timed out"
+        return selected.result()
+```
+
+`yield handle.await_result()` 等待落选成员，`yield handle.cancel()` 取消它。
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, ParallelOperation, ParallelResult, SelectionKey, Value, Worker};
+use std::time::Duration;
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("shipping.ship-with-deadline", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        let selected = ctx
+            .select_keyed(vec![
+                ("shipped", ParallelOperation::activity("shipping.ship", json!([order_id]))),
+                ("deadline", ParallelOperation::timer(Duration::from_secs(3600))),
+            ])
+            .await?;
+        if selected.key == SelectionKey::Name("deadline".to_string()) {
+            if let Some(shipment) = selected.handle(&SelectionKey::Name("shipped".to_string())) {
+                shipment.cancel().await?;
+            }
+            return Ok(json!("timed out"));
+        }
+        match selected.into_result()? {
+            ParallelResult::Activity(tracking) => Ok(tracking),
+            _ => Ok(Value::Null),
+        }
+    });
+}
+```
+
+`handle.await_result()` 等待落选成员，`handle.cancel()` 取消它。
+参见 [Rust 选择](../polyglot/rust.md#durable-first-completion-selection)。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="ship-with-deadline.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const ship = defineActivity<[orderId: string], string>('shipping.ship');
+
+export const shipWithDeadline = defineWorkflow('shipping.ship-with-deadline', async (ctx, orderId: string) => {
+  const selection = await ctx.race({ shipped: ctx.activity(ship, orderId), deadline: ctx.sleep(3_600) });
+  if (selection.key === 'deadline') {
+    await selection.cancelLosers();
+    return 'timed out';
+  }
+  return String(selection.value);
+});
+```
+
+`ctx.race()` 以第一个完成的成员落定。`ctx.any()` 以第一个成功的成员落定；
+当记录下来的胜出者失败时，它会等待另一个成员。两者都会在发送任何内容之前，
+对照 Server 的列表检查该组合。
+
+</TabItem>
+</Tabs>
+
+### Server 接受的组合 {#selection-pairs}
+
+Native Server 3.69.0 列出了九种组合，成员顺序不限。子工作流组是作为一个成员使用的、
+由子工作流组成的并行组。
+
+| 组合 | Server | Go | PHP 和 Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| 活动与定时器 | 3.49.0 及更高版本 | 是 | 是 | 是 | 是 |
+| 子工作流与信号 | 是 | 是（1.11.0） | 未提供 | 是 | 是 |
+| 子工作流与条件 | 是 | 是（1.12.0） | 是 | 是 | 是 |
+| 子工作流组与信号 | 是 | 是（1.12.0） | 未提供 | 是 | 未提供 |
+| 子工作流组与条件 | 是 | 是（1.12.0） | 是 | 是 | 未提供 |
+| 两个名称不同的信号 | 是 | 是（1.11.0） | 未提供 | 是 | 是 |
+| 子工作流与定时器 | 3.67.0 及更高版本 | 是（1.17.0） | 是 | 是 | 是 |
+| 子工作流组与定时器 | 3.67.0 及更高版本 | 是（1.17.0） | 是 | 是 | 未提供 |
+| 定时器与条件 | 3.67.0 及更高版本 | 是（1.17.0） | 是 | 是 | 是 |
+
+PHP 和 Python SDK 没有信号等待成员；请改为对信号的状态进行条件等待。
+TypeScript 的成员都是单个持久调用，因此不能使用子工作流组。Go 和 TypeScript
+会在任何内容启动之前拒绝未列出的组合。PHP、Python 和 Rust 把检查交给 Server，
+由 Server 拒绝该完成。
+
+落选的子工作流、子工作流组或信号等待会继续运行：子工作流受其父关闭策略约束，
+信号等待则持续到之后对同一信号的某次等待收到下一个信号为止。只有落选的活动或定时器
+可以通过其句柄取消。
 
 ### 运行关闭时的落选成员 {#selection-losers-at-close}
 
-从 Workflow 2.28 起，如果运行在某个未胜出的成员仍处于打开状态时关闭，关闭操作会在同一事务中取消它。这适用于运行完成、失败或 continue-as-new 的情况。打开的活动会记录带有 `cancellation_reason: run_closed` 的 `ActivityCancelled`，待处理的计时器会记录 `TimerCancelled`，两者都在终止事件之前记录。终止事件之后不会再追加任何内容，已取消活动的迟到结果会被拒绝。由于工作流从未观察到这些取消，重放会忽略它们。
+当工作流代码完成、失败或以 continue-as-new 继续时，如果某个落选的活动或定时器
+仍处于打开状态，Server 会在同一个事务中、在终态事件之前取消它：活动记录
+`ActivityCancelled` 并带有 `cancellation_reason: run_closed`，定时器记录
+`TimerCancelled`。终态事件之后不会追加任何内容，被取消活动的迟到结果会被拒绝，
+而重放会忽略这些取消，因为工作流从未看到过它们。如果工作流需要某个落选成员的效果，
+请在工作流返回之前等待它。
 
-如果工作流需要某个落选成员的效果，请在返回之前等待它。在服务模式下，使用 `cancellation_policy: abandon` 调度的活动会继续运行。终止事件会在 `abandoned_activities` 中列出它，其结果永远不会记录到已关闭的运行上。子工作流遵循其父关闭策略。
+以 `abandon` 取消策略调度的活动，只有在运行于取消请求之后关闭时才会继续运行；
+运行以其他任何方式关闭时，Server 也会取消它。
+打开的子工作流遵循其[父关闭策略](./child-workflows.md#parent-close-policy)。
 
-## 嵌套屏障 {#nested-barriers}
+## 限制大规模扇出 {#bounded-fan-out}
 
-嵌套 `all([...])` 组让一个工作流步骤表达持久扇出与扇入工作树。运行时将每个活动或子工作流调度为持久叶序列，记录叶的完整 `parallel_group_path`，等待所有包围屏障可推进，然后重建原始嵌套结果结构，再恢复工作流主体。重放时，`all([...])` 步骤中的活动或子叶仍须匹配已记录组路径；缺少组元数据的类型化叶历史会被视为不兼容的旧预览版历史，不会被推测纳入当前屏障。
-
-```php
-use function Workflow\V2\{all, activity};
-use Workflow\V2\Workflow;
-
-final class NestedWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        return all([
-            fn () => activity(BuildSummary::class),
-            fn () => all([
-                fn () => activity(BuildInvoice::class),
-                fn () => activity(BuildShipment::class),
-            ]),
-        ]);
-    }
-}
-```
-
-此示例中，Waterline 展示三个未完成叶等待，而非一个合成的“嵌套”等待。首个叶只属于外层屏障，第二、第三个叶提供含两个条目的 `parallel_group_path`，使运维人员同时看到外层组和仍未完成的内层子组。
-
-外层组大小统计持久叶，而非嵌套数组。每个嵌套叶携带从外到内的 `parallel_group_path`；每个路径条目保留相同的持久工作流位置。组在暂停前调度所有叶，然后按输入位置组装成功值。Worker 重启和已完成历史的重放会重建相同组标识。完全相同的重复终态投递会被忽略，迟到的其他成员完成可补充部分诊断，但不会改变嵌入式运行时确定性策略已选定的失败成员。
-
-嵌入式运行时从 `all()` 抛出类型化叶故障，并在历史和运维视图中保留屏障的持久组元数据。
-
-## 异步回调 {#async-callback}
-
-`async(...)` 将可序列化回调作为系统类型为 `durable-workflow.async` 的持久子工作流运行。异步回调与具名 v2 工作流使用相同的纯顺序辅助函数契约，因此 `activity()`、`await()`、`timer()`、`sideEffect()` 等单步骤辅助函数直接在回调主体中暂停，无需 `yield`。
-
-```php
-use function Workflow\V2\{activity, async};
-use Workflow\V2\Workflow;
-
-final class CustomerWorkflow extends Workflow
-{
-    public function handle(string $customerId): array
-    {
-        $profile = async(static function () use ($customerId): array {
-            $customer = activity(LoadCustomer::class, $customerId);
-
-            return [
-                'customer' => $customer,
-                'score' => activity(ScoreCustomer::class, $customer['id']),
-            ];
-        });
-
-        return ['profile' => $profile];
-    }
-}
-```
-
-父运行将回调视为子等待，因此命令历史、谱系和 Waterline 详情使用与显式 `child(...)` 调用相同的 `child_call_id`、子运行 ID 和子结果历史。回调通过 Laravel 可序列化闭包支持序列化，因此应保持在本应用和本部署范围内。工作需要稳定公开工作流类型以进行跨服务路由或长期代码演进时，使用具名 `child(SomeWorkflow::class, ...)`。v2 的 `async(...)` 回调只支持顺序编写，直接调用 `activity()`、`child()`、`await()`、`timer()` 和 `all([...])`，不使用 `yield`。
-
-## 混合活动与子工作流屏障 {#mixed-activity--child-barriers}
-
-同一个 `all()` 也可对活动和子工作流的混合组进行扇入。结果仍按原始数组顺序返回，成功成员仍等待组内其他成员，而首个失败成员立即唤醒父工作流。
-
-父工作流重放时，若多个屏障成员已非成功关闭，父工作流接收记录关闭时间最早的故障。两个故障记录时间相同时，屏障叶索引较低者胜出，使工作流恢复和查询重放选中相同异常。后续其他成员的故障不会替换已经抛入父步骤的异常。
-
-```php
-use function Workflow\V2\{all, activity, child};
-use Workflow\V2\Workflow;
-
-final class OrderWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        [$charge, $shipment] = all([
-            fn () => activity(ChargeCustomer::class),
-            fn () => child(ShipOrderWorkflow::class),
-        ]);
-
-        return compact('charge', 'shipment');
-    }
-}
-```
-
-## 当前限制 {#current-limits}
-
-当前并发接口尚不包含：
-
-- 超出显式嵌套 `all([...])` 组的内置有界并发辅助功能
-
-## 并行子工作流 {#child-workflows-in-parallel}
-
-子工作流也可在自己的 `all([...])` 屏障中并行运行。行为与并行活动相同，但对象是子工作流：父工作流持久地扇出多个子运行，只有整个子屏障可以推进时才恢复。
-
-```php
-use function Workflow\V2\{all, child};
-use Workflow\V2\Workflow;
-
-final class ParentWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        return all([
-            fn () => child(MyChild1::class),
-            fn () => child(MyChild2::class),
-            fn () => child(MyChild3::class),
-        ]);
-    }
-}
-```
-
-<ConcurrencySimulator 
-  activities={[
-    { name: 'MyChild1', duration: 2200 },
-    { name: 'MyChild2', duration: 1800 },
-    { name: 'MyChild3', duration: 2500 },
-  ]}
-  mode="parallel"
-  title="并行子工作流模拟器"
-/>
-
-这使工作流易于实现层次化并行。当一个父步骤需要多层扇入时，可使用嵌套的纯子工作流组，或子工作流与活动混合组。
+没有任何 SDK 提供限制一个组中同时运行多少个调用的辅助工具。要处理大量条目，
+请启动一个包含几百个调用的组，等待它完成，再启动下一个组；或者把每一批移到一个
+[子工作流](./child-workflows.md#fan-out-cost)中。让每个组保持在待处理活动、
+子工作流和定时器上限之内，并在历史变长时使用[继续为新运行](./continue-as-new.md)。

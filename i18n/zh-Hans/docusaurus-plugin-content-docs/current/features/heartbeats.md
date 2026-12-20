@@ -1,94 +1,293 @@
 ---
 sidebar_position: 8
+title: 心跳
+description: 报告长时间运行的活动尝试仍然存活、续订其租约、记录进度并得知取消，并介绍 Durable Workflow Server 的心跳规则，以及 Go、PHP、Python、Rust 和 TypeScript SDK 的用法。
+tags:
+  - activities
+  - heartbeats
+  - timeouts
+keywords:
+  - 活动心跳
+  - 心跳超时
+  - 活动进度
+  - 活动租约
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # 心跳 {#heartbeats}
 
-:::caution 嵌入式 Laravel 库
+心跳是正在运行的活动发出的一次调用，用来告诉 Server 它的尝试仍然存活。
+心跳会续订该尝试的租约、重置心跳超时、记录可选的进度，并返回该尝试是否应当停止。
+对于任何运行时间超过几秒的活动，都请发送心跳并为其设置心跳超时，
+这样崩溃或卡住的 Worker 就能被尽快发现，而不必等到一个很长的
+start-to-close 超时结束。
 
-本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+## Server 记录什么 {#what-the-server-records}
 
-:::
+活动 Worker 通过 `POST /api/worker/activity-tasks/{task_id}/heartbeat`
+发送心跳。请求体携带领取结果中的尝试围栏（`lease_owner` 和 `activity_attempt_id`）；
+如果 Worker 注册时返回了 `registration_token`，还要携带它；此外还有[下文](#progress-snapshots)
+介绍的可选进度字段。Server 会以 `422 unsupported_request_field` 拒绝其他任何字段。
 
-心跳使长时间运行的活动能够报告当前尝试仍在运行。
+对于来自当前持有该活动的尝试的心跳，Server 会在一个事务中：
 
-`heartbeat()` 会用心跳时间和最新进度更新当前已认领的 `activity_attempts` 行，把最新心跳同步到正在运行的活动执行上，并续期该活动任务的租约。只有当进度发生变化时，它才会写入 `ActivityHeartbeatRecorded` 历史事件，并且每个记录间隔最多一次（见下文）。Waterline 所选运行详情和历史导出会从尝试行读取最新的心跳和进度，并根据类型化的 `ActivityStarted`、`ActivityHeartbeatRecorded`、`ActivityRetryScheduled`、`ActivityCompleted`、`ActivityFailed` 和 `ActivityCancelled` 历史重建尝试状态、任务 ID、Worker、租约、取消和关闭时间，较旧的数据则以尝试行作为后备。
+- 设置该尝试的最后心跳时间；
+- 按活动任务超时（默认 300 秒，`DW_ACTIVITY_TASK_TIMEOUT`）续订该尝试的租约
+  及其任务的租约。当运行正在取消请求之后执行清理时，每次续订最多持续 10 秒，
+  并且绝不会超过清理截止时间；
+- 把心跳截止时间移到记录该心跳的时间加上活动的 `heartbeat_timeout`；
+- 记录一个 `ActivityHeartbeatRecorded` 事件，其中包含尝试、心跳时间、
+  新的租约到期时间和进度；
+- 以 `can_continue: true`、`cancel_requested: false`、
+  `heartbeat_recorded: true`、`lease_expires_at` 和 `last_heartbeat_at` 作答。
+
+心跳从不移动 start-to-close 或 schedule-to-close 截止时间，因此尝试不能靠发送心跳
+运行得更久。每个被接受的心跳都会向运行的历史添加一个事件，因此请按固定节奏发送心跳，
+而不要在紧密循环中发送。
+
+当尝试不能继续时，Server 不记录任何内容，并以 `can_continue: false` 和一个
+`reason` 作答。当活动因取消而应当停止时，`cancel_requested` 为 `true`，
+例如原因为 `run_cancelled`、`run_terminated`、`activity_cancelled` 或
+`task_cancelled`。运行已关闭、尝试已关闭或被替换以及租约已过期，会给出
+`run_closed`、`attempt_closed`、`stale_attempt` 和 `lease_expired` 之类的原因。
+来自已不再持有该尝试的租约持有者的心跳会以 `409` 被拒绝，例如
+`lease_owner_mismatch` 或 `stale_attempt`。迟到的心跳绝不会夺回已过期的租约。
+
+## 发送心跳 {#send-heartbeats}
+
+每个示例都会导入一个分块列表，在每个分块之后发送带有当前进度的心跳，
+并在 Server 表示该尝试不能继续时停止。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package imports
+
+import (
+	"context"
+
+	"go.durable-workflow.com/sdk/worker"
+)
+
+type ImportInput struct {
+	Chunks []string
+}
+
+func storeChunk(ctx context.Context, chunk string) error {
+	// Write the chunk to the destination, idempotently.
+	return nil
+}
+
+func importChunks(ctx context.Context, input ImportInput) (int, error) {
+	total := float64(len(input.Chunks))
+	for index, chunk := range input.Chunks {
+		if err := storeChunk(ctx, chunk); err != nil {
+			return 0, err
+		}
+		done := float64(index + 1)
+		if err := worker.RecordActivityHeartbeat(ctx, worker.ActivityProgress{
+			Message: "importing",
+			Current: &done,
+			Total:   &total,
+			Unit:    "chunks",
+		}); err != nil {
+			return 0, err
+		}
+	}
+	return len(input.Chunks), nil
+}
+```
+
+`worker.RecordActivityHeartbeat` 会等待 Server 的应答。当 Server 取消该尝试时，
+活动的上下文会结束，且 `context.Cause(ctx)` 为 `worker.ErrActivityCancelled`；
+请把 `ctx` 传给活动发出的调用，让它们也随之停止。参见
+[Go 活动](../polyglot/go.md#activities)。
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Activity;
+<?php
 
-final class PollRemoteJob extends Activity
+use DurableWorkflow\Attribute\Activity;
+use DurableWorkflow\Worker\ActivityContext;
+
+final class ImportActivities
 {
-    public function handle(string $jobId): array
+    #[Activity('imports.import-chunks')]
+    public function importChunks(ActivityContext $context, array $chunks): int
     {
-        do {
-            sleep(1);
+        foreach ($chunks as $index => $chunk) {
+            $this->storeChunk($chunk);
+            $context->heartbeat(['chunks_done' => $index + 1, 'chunks_total' => count($chunks)]);
+        }
 
-            $status = RemoteService::status($jobId);
+        return count($chunks);
+    }
 
-            $this->heartbeat([
-                'message' => 'Polling remote job',
-                'current' => $status['completed'] ?? null,
-                'total' => $status['total'] ?? null,
-                'unit' => 'steps',
-                'details' => [
-                    'remote_state' => $status['state'] ?? 'running',
-                ],
-            ]);
-        } while ($status['state'] === 'running');
-
-        return $status;
+    private function storeChunk(string $chunk): void
+    {
+        // Write the chunk to the destination, idempotently.
     }
 }
 ```
 
-活动内部，`activityId()`、`attemptId()` 和 `attemptCount()` 提供持久执行和当前尝试标识，可用作外部工作的关联键。默认远程幂等键应使用 `activityId()`；只有需要区分同一持久活动执行的不同尝试的系统，才使用 `attemptId()`。
+`heartbeat()` 把它的数组作为进度 `details` 发送。当 Server 应答该尝试必须停止时，
+它会抛出 `ActivityCancelled`；请让该异常继续传播。参见
+[PHP 活动心跳](../polyglot/php.md#activity-heartbeats)。
 
-多语言 Worker 可通过 HTTP Worker 桥接发送心跳，无需构造 PHP 活动类。端点见 [Worker 协议](/docs/polyglot/worker-protocol)。
+</TabItem>
+<TabItem value="python" label="Python">
 
-单个阻塞调用可能需要专门的辅助线程发送心跳。这表示进程仍然存活，不代表工作有进展。
-请为调用设置独立且有限的截止时间，并在调用完成或失去执行权限时停止辅助线程。
-Python Worker 应遵循[上下文捕获与取消示例](../polyglot/python.md#heartbeat-helper-thread)。
+```python
+from durable_workflow import activity
 
-## 发送节奏与确认 {#heartbeat-cadence-and-receipts}
 
-对于排队活动，第一个心跳截止时间从运行时领取时开始，早于任务交付和用户代码执行。已记录的心跳将下一个截止时间设为其运行时时间加上 `heartbeatTimeout`。发送请求或收到响应都不会重新开始一个完整窗口。参见[心跳超时](./timeouts.md#heartbeat-timeout)。
+async def store_chunk(chunk):
+    """Write the chunk to the destination, idempotently."""
 
-发送节奏应在窗口内留足余量，并限制两次调用之间的工作量。超时为 15 秒时，可以先考虑约 5 秒的目标间隔，但前提是交付、每个批次或 I/O 调用、执行暂停、网络延迟和传输重试都能放进剩余预算。请测量这些延迟并留足余量。这是规划建议，不是安全间隔的保证。已过期或被替换的尝试不能通过迟到的心跳恢复租约。
 
-没有自动的进度心跳计划，SDK 也不保证批量发送。Worker 注册心跳和所有权状态探测不会发布活动进度。每个被接受的心跳都会续期租约并推后心跳截止时间。只有当进度与上次记录的进度不同，且距离那次事件至少已过去心跳超时与 60 秒中的较大者时，才会写入历史事件。没有进度的心跳只证明存活，不写入历史。因间隔而暂缓的进度会在尝试关闭时记录一次。在进度不变的情况下每秒心跳一次、持续一小时，只会写入一个事件。较旧的历史会保留已经记录的逐次心跳事件。
+@activity.defn(name="imports.import-chunks")
+async def import_chunks(chunks):
+    ctx = activity.context()
+    for index, chunk in enumerate(chunks):
+        await store_chunk(chunk)
+        await ctx.heartbeat({"chunks_done": index + 1, "chunks_total": len(chunks)})
+    return len(chunks)
+```
 
-嵌入式 `Activity::heartbeat()` 返回 `void`。无效进度和存储故障可能抛出异常。正常返回不是确认对象：已关闭、过期或被替换的尝试可能直接返回，而不再记录心跳。服务模式下，直接客户端调用与受监督 Worker 的错误行为不同。请参阅 [PHP](../polyglot/php.md#activity-heartbeats)、[Python](../polyglot/python.md#activity-heartbeat-requests) 和 [Rust](../polyglot/rust.md#activity-heartbeats) 指南。
+`heartbeat()` 把它的字典作为进度 `details` 发送。遇到取消时它会抛出
+`ActivityCancelled`，当尝试失去执行权限时会抛出 `ActivityWorkerLost`；
+请让两者继续传播。同步活动使用 `ctx.heartbeat_sync()`。参见
+[Python 心跳请求](../polyglot/python.md#activity-heartbeat-requests)。
 
-## 从已确认的检查点恢复 {#acknowledged-checkpoint}
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-从 Workflow 2.43.0 开始，在队列中运行的嵌入式 V2 活动可以调用 `$this->heartbeatCheckpoint($details)`，传入兼容 JSON 的 PHP 数组。调用成功返回，表示该逻辑活动执行的检查点已持久提交。启动使用此 API 的工作进程前，请先应用软件包的数据库迁移。向运维人员报告进度时，使用 `heartbeat()`。
+```rust
+use durable_workflow::{json, ActivityError, Value, Worker};
 
-每次尝试开始时，读取 `$this->lastHeartbeatCheckpoint()`。当前尝试看到的快照保持不变。检查点提供 `details()` 和原始确认时间 `acknowledgedAt`。支持检查点但尚无记录的尝试会得到 `null`。不支持的上下文会抛出 `ActivityHeartbeatResumeUnavailable`。用 `heartbeatResumeVersion()` 检查上下文是否支持第 1 版协议。
+async fn store_chunk(_chunk: &Value) -> durable_workflow::Result<()> {
+    // Write the chunk to the destination, idempotently.
+    Ok(())
+}
 
-如果工作进程在收到确认前停止，后续尝试会读取存储实际提交的状态。活动原有的重试策略和截止时间仍然适用。对于外部操作，请重用稳定的幂等键，并在重试前核对服务提供方的回执。检查点确认的是工作流存储中的写入。外部操作有独立的提交边界。参阅[活动重试与幂等性](../constraints/execution-guarantees.md#activity-execution-is-at-least-once)。
+pub fn register(worker: &mut Worker) {
+    worker.register_activity("imports.import-chunks", |ctx, input| async move {
+        let chunks = input.get(0).and_then(Value::as_array).cloned().unwrap_or_default();
+        for (index, chunk) in chunks.iter().enumerate() {
+            store_chunk(chunk).await?;
+            let response = ctx
+                .heartbeat(json!({"chunks_done": index + 1, "chunks_total": chunks.len()}))
+                .await?;
+            if response.should_stop() {
+                return Err(ActivityError::new("ImportStopped", "the Server stopped this attempt").into());
+            }
+        }
+        Ok(json!(chunks.len()))
+    });
+}
+```
 
-如果外部操作要求独占所有权，请让服务提供方拒绝过期的隔离令牌（fencing token）。
+`heartbeat()` 把它的值作为进度 `details` 发送，并返回 Server 的应答。
+当应答带有 `cancel_requested` 或 `can_continue: false` 时，`should_stop()` 为 true。参见
+[Rust 活动心跳](../polyglot/rust.md#activity-heartbeats)。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="import-chunks.ts"
+import { defineActivity } from '@durable-workflow/sdk/workflow';
+import { implementActivity } from '@durable-workflow/sdk/worker';
+
+export const importChunks = defineActivity<[chunks: string[]], number>('imports.import-chunks', {
+  startToCloseTimeout: 3_600,
+  heartbeatTimeout: 30,
+});
+
+async function storeChunk(chunk: string, signal: AbortSignal): Promise<void> {
+  // Write the chunk to the destination, idempotently, and stop when signal aborts.
+  signal.throwIfAborted();
+}
+
+export const importChunksActivity = implementActivity(importChunks, async (ctx, chunks) => {
+  for (const [index, chunk] of chunks.entries()) {
+    await storeChunk(chunk, ctx.signal);
+    await ctx.heartbeat({ message: 'importing', current: index + 1, total: chunks.length, unit: 'chunks' });
+    ctx.signal.throwIfAborted();
+  }
+  return chunks.length;
+});
+```
+
+当 Server 应答该尝试必须停止时，`ctx.signal` 会以 `ActivityStopped` 原因中止。参见
+[TypeScript 活动](../polyglot/typescript.md#activities)。
+
+</TabItem>
+</Tabs>
+
+## 选择发送节奏 {#heartbeat-cadence-and-receipts}
+
+第一个心跳截止时间从 Server 租出该尝试时开始计算，早于 Worker 收到任务，
+也早于活动代码运行。每个被接受的心跳都会把下一个截止时间设为 Server 记录它的时间
+加上 `heartbeat_timeout`。发送请求或收到响应都不会开启新的时间窗口，
+因此请求延迟、传输重试和 Worker 中的停顿都会消耗这个窗口。如果没有心跳按时到达，
+Server 会以 `heartbeat` 类型使该尝试超时，并按活动的重试策略重试它；参见
+[心跳超时](./timeouts.md#heartbeat-timeout)。
+
+请选择一个远在超时之内的节奏，并限制两次心跳之间的工作量。在 30 秒超时的情况下，
+如果每个工作分块加上请求及其重试都能放进剩余时间，每 10 秒发送一次心跳就可行。
+请测量这些延迟并留出余量。没有自动的进度心跳或批处理：每个心跳都由活动自己发送。
+Worker 注册心跳和工作流任务心跳都不能让活动保持存活。
+
+活动从心跳的应答中得知取消，因此从不发送心跳的活动会一直运行到返回，
+然后 Server 会拒绝其迟到的结果。单个阻塞调用需要一个在它运行期间发送心跳的辅助工具；
+请给该调用设置自己的截止时间，并在调用返回时停止辅助工具。Python Worker 可以参考
+[辅助线程方案](../polyglot/python.md#heartbeat-helper-thread)。
 
 ## 进度快照 {#progress-snapshots}
 
-`Activity::heartbeat()` 和 `ActivityTaskBridge::heartbeat()` 都接受可选的有界进度快照：
+心跳可以在其请求体的顶层携带一个进度快照。Server 会检查它收到的每个字段：
 
-- `message`
-  - 非空字符串，最多 280 个字符
-- `current`
-  - 非负整数或浮点数
-- `total`
-  - 非负整数或浮点数
-- `unit`
-  - 非空字符串，最多 64 个字符
-- `details`
-  - 扁平映射，最多 20 个 `key => scalar|null` 条目，键须匹配 `[A-Za-z0-9_.:-]{1,64}`
+| 字段 | 类型 |
+| --- | --- |
+| `message` | 字符串 |
+| `current` | 有限数值 |
+| `total` | 有限数值 |
+| `unit` | 字符串 |
+| `details` | JSON 对象或数组 |
 
-此载荷用于面向运维的进度信息，例如“正在下载分块”或“2 / 5 个分块”，不要用于大量日志或任意嵌套状态。Waterline 所选运行详情、时间线心跳条目和历史导出，在活动和当前尝试上将其展示为 `last_heartbeat_progress`；原始类型化 `ActivityHeartbeatRecorded` 历史事件则在 `progress` 下保存同一规范化载荷。
+其他任何值都会以 `422 invalid_heartbeat_progress` 被拒绝。Server 把快照存放在
+`ActivityHeartbeatRecorded` 的 `progress` 下，Waterline 和历史导出会显示
+该活动及其尝试的最新快照。
 
-## 持久尝试跟踪 {#durable-attempt-tracking}
+Go SDK 的 `worker.ActivityProgress` 和 TypeScript SDK 的心跳选项会设置全部五个字段。
+PHP、Python 和 Rust SDK 会把你传给 `heartbeat()` 的内容作为 `details` 发送。
+请让快照保持小巧并面向人阅读，例如 `2 of 5 chunks`；心跳不是日志流。
 
-运行时为每次活动尝试记录一行独立的持久数据，包括尝试编号、状态、开始时间、最新心跳和进度、租约到期时间以及关闭时间。它还会在活动开始、发送心跳、重试、完成、失败或取消时记录类型化的尝试历史，因此即使之后可变的尝试行或任务行发生偏差，历史尝试详情依然保留。被记录的心跳会添加一个紧凑的 `ActivityHeartbeatRecorded` 时间线点，包含活动执行 ID、活动尝试 ID、心跳时间、租约到期时间、进度以及当时的活动快照。如果 cancel 或 terminate 命令关闭了运行，桥接器会在 Worker 观察到停止时记录 `ActivityCancelled`，并把之后的完成或失败作为过期结果拒绝，而不是把取消变成结果。
+## 从上一次心跳恢复 {#acknowledged-checkpoint}
 
-心跳是运行层面的存活信号。按照超时和恢复的需要决定心跳频率。仅证明存活的心跳不会增加历史，进度变化每个间隔最多记录一次。请让可选的进度快照保持紧凑，便于运维诊断，不要把它当作事件流。
+重试的尝试可以从上一次尝试停止的地方继续。当 Worker 声明了
+`activity_heartbeat_resume` 能力时，Server 会在每次重试尝试的领取结果中包含
+`last_heartbeat_details` 和 `last_heartbeat_at`：即同一活动的任何更早尝试
+所记录的最新心跳的 `details`。
+
+| SDK | 在重试时读取上一次心跳 |
+| --- | --- |
+| Go | 未提供 |
+| PHP | `$context->lastHeartbeatCheckpoint()`，没有已记录的心跳时返回 `null` |
+| Python | `ctx.last_heartbeat_checkpoint()`，没有已记录的心跳时返回 `None` |
+| Rust | `ctx.last_heartbeat_checkpoint()`，没有已记录的心跳时返回 `Ok(None)` |
+| TypeScript | 未提供 |
+
+Worker 从未收到应答的心跳可能已被记录，也可能没有，因此请依据领取结果中的内容恢复，
+而不是依据上一次尝试自认为已发送的内容。心跳 details 只记录活动自身的进度：
+外部操作有自己的提交点，因此在重复执行之前，请复用稳定的幂等键并检查服务提供方的回执。
+如果外部操作要求独占所有权，请让服务提供方拒绝过期的隔离令牌（fencing token）。参见
+[活动重试与幂等性](../constraints/execution-guarantees.md#activity-execution-is-at-least-once)。
+Go 和 TypeScript 的缺口在
+[sdk-go issue 452](https://github.com/durable-workflow/sdk-go/issues/452) 和
+[sdk-typescript issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50) 中跟踪。

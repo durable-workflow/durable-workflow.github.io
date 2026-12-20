@@ -1293,13 +1293,15 @@ without rescheduling completed work.
 
 ### First-completion selection
 
-Use `ctx.select()` when independent work should start together but the workflow
-can make progress after one member completes:
+Use `ctx.select()` when two independent members should start together but
+the workflow can make progress after one completes. Native Server admits only
+the pairs it lists in `selection_member_pairs`, such as an activity and a
+timer or a condition and a timer, and refuses other shapes; see
+[selection pairs](../features/concurrency.md#selection-pairs):
 
 ```python
 selected = yield ctx.select({
     "resolver": ctx.schedule_activity("resolve-request", [request_id]),
-    "input": ctx.wait_condition(lambda: self.resolution is not None, key="resolution-ready"),
     "deadline": ctx.start_timer(2),
 })
 

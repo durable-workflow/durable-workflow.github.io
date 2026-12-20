@@ -260,19 +260,18 @@ oder meldet Fehler und fährt bei verfügbarem `pcntl` geordnet herunter.
 
 ### Auswahl des ersten Abschlusses {#first-completion-selection}
 
-Mit `WorkflowContext::select()` starten Sie unabhängige verzögerte Aktivitäten,
-Kind-Workflows, Timer, Bedingungswarteoperationen oder verschachtelte gewöhnliche
-Barrieren und setzen beim ersten dauerhaft festgeschriebenen Gewinner fort.
+Mit `WorkflowContext::select()` starten Sie zwei unabhängige Mitglieder, etwa
+eine Aktivität, einen Kind-Workflow, einen Timer, eine Bedingungswarteoperation
+oder eine Gruppe von Kind-Workflows, und setzen beim ersten dauerhaft
+festgeschriebenen Gewinner fort. Native Server lässt nur die Paare zu, die er in
+`selection_member_pairs` auflistet, und lehnt andere Formen ab; siehe
+[Auswahlpaare](../features/concurrency.md#selection-pairs).
 Das zurückgegebene `SelectionResult` enthält stabile Mitgliedsschlüssel und
 -identitäten sowie ein Handle je Mitglied:
 
 ```php
 $selected = $ctx->select([
     'resolver' => fn () => $ctx->activity('resolve-request', [$requestId]),
-    'input' => fn () => $ctx->waitCondition(
-        fn (): bool => $this->resolution !== null,
-        key: 'resolution-ready',
-    ),
     'deadline' => fn () => $ctx->sleep(2),
 ]);
 

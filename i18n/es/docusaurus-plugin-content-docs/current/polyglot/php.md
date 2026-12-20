@@ -257,19 +257,18 @@ envía latidos, completa o falla tareas y gestiona el apagado ordenado cuando
 
 ### Selección de la primera finalización {#first-completion-selection}
 
-Utiliza `WorkflowContext::select()` para iniciar actividades diferidas
-independientes, workflows hijos, temporizadores, esperas de condición o barreras
-ordinarias anidadas y continuar desde el primer ganador confirmado de forma
-duradera. El `SelectionResult` devuelto contiene claves e identidades estables
-y un handle por miembro:
+Utiliza `WorkflowContext::select()` para iniciar dos miembros independientes,
+como una actividad, un workflow hijo, un temporizador, una espera de condición
+o un grupo de workflows hijos, y continuar desde el primer ganador confirmado
+de forma duradera. Native Server solo admite los pares que lista en
+`selection_member_pairs` y rechaza las demás formas; consulta
+[pares de selección](../features/concurrency.md#selection-pairs).
+El `SelectionResult` devuelto contiene claves e identidades estables de los
+miembros y un handle por miembro:
 
 ```php
 $selected = $ctx->select([
     'resolver' => fn () => $ctx->activity('resolve-request', [$requestId]),
-    'input' => fn () => $ctx->waitCondition(
-        fn (): bool => $this->resolution !== null,
-        key: 'resolution-ready',
-    ),
     'deadline' => fn () => $ctx->sleep(2),
 ]);
 

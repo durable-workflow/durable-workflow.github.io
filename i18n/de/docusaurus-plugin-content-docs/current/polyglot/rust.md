@@ -875,10 +875,13 @@ ohne erneute Planung wiedergegeben. Exakte Duplikate und späte Abschlüsse
 
 ## Dauerhafte Auswahl des ersten Abschlusses {#durable-first-completion-selection}
 
-`WorkflowContext::select` und `select_keyed` starten Aktivitäten, Kind-Workflows,
-Timer, Signale, Bedingungswarteoperationen und verschachtelte gewöhnliche
-Gruppen gemeinsam und setzen beim durch die Laufzeitumgebung aufgezeichneten
-Gewinner fort:
+`WorkflowContext::select` und `select_keyed` starten zwei Mitglieder gemeinsam,
+etwa eine Aktivität, einen Kind-Workflow, einen Timer, ein Signal, eine
+Bedingungswarteoperation oder eine Gruppe von Kind-Workflows, und setzen beim
+durch die Laufzeitumgebung aufgezeichneten Gewinner fort. Native Server lässt
+nur die Paare zu, die er in `selection_member_pairs` auflistet, und lehnt andere
+Formen mit `development_selection_shape_unqualified` ab; siehe
+[Auswahlpaare](../features/concurrency.md#selection-pairs):
 
 ```rust
 use durable_workflow::{json, ParallelOperation, SelectionKey};
@@ -886,7 +889,6 @@ use std::time::Duration;
 
 let selected = ctx.select_keyed(vec![
     ("resolver", ParallelOperation::activity("resolve-request", json!([request_id]))),
-    ("input", ParallelOperation::signal("resolution.received")),
     ("deadline", ParallelOperation::timer(Duration::from_secs(2))),
 ]).await?;
 

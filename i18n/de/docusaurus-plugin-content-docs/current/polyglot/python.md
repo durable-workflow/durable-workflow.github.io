@@ -1242,13 +1242,16 @@ Historie rekonstruieren dieselbe Gruppe ohne erneute Planung erledigter Arbeit.
 
 ### Auswahl des ersten Abschlusses {#first-completion-selection}
 
-Verwenden Sie `ctx.select()`, wenn unabhängige Arbeit gemeinsam starten soll,
-der Workflow aber nach Abschluss eines Mitglieds vorankommen kann:
+Verwenden Sie `ctx.select()`, wenn zwei unabhängige Mitglieder gemeinsam starten
+sollen, der Workflow aber nach Abschluss eines davon vorankommen kann. Native
+Server lässt nur die Paare zu, die er in `selection_member_pairs` auflistet, etwa
+eine Aktivität und einen Timer oder eine Bedingung und einen Timer, und lehnt
+andere Formen ab; siehe
+[Auswahlpaare](../features/concurrency.md#selection-pairs):
 
 ```python
 selected = yield ctx.select({
     "resolver": ctx.schedule_activity("resolve-request", [request_id]),
-    "input": ctx.wait_condition(lambda: self.resolution is not None, key="resolution-ready"),
     "deadline": ctx.start_timer(2),
 })
 

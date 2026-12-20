@@ -1,161 +1,262 @@
 ---
 sidebar_position: 22
 title: Модель виконання activity
-description: Як звичайні activity у черзі, локальні activity, сесії worker та sticky execution поєднуються в Durable Workflow v2.
+description: Як Durable Workflow Server планує, передає в оренду, повторює й записує activity та як локальні activity, сесії worker і sticky execution змінюють місце виконання роботи в Go, PHP, Python, Rust і TypeScript SDK.
 tags:
   - activities
   - workers
   - execution
 keywords:
   - модель виконання activity
+  - оренда activity
   - локальні activity
   - сесії worker
   - sticky execution
-  - стійка доставка завдань
-  - activity у черзі
+  - диспетчеризація task-ів
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Модель виконання activity {#activity-execution-model}
 
-:::caution Вбудована бібліотека Laravel
+Activity — це одиниця роботи, яка може мати побічні ефекти: HTTP-виклик,
+запис у базу даних, завантаження файлу. Код workflow запитує її, Server
+зберігає її як durable task, а worker виконує її в межах оренди. Ця сторінка
+простежує шлях звичайної activity через Server, а потім описує три способи
+змінити місце виконання роботи activity: локальні activity, сесії worker і
+sticky execution.
 
-Ця сторінка описує вбудовану бібліотеку Laravel (`durable-workflow/workflow`), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+## Звичайна activity {#ordinary-activities}
 
-:::
+Звичайна activity проходить такі кроки:
 
-Підтримку worker сервісного режиму й узгодження можливостей із відмовою
-за відсутності підтримки в PHP, Python та Rust наведено в матриці
-[переносної прив’язки worker](/docs/polyglot/portable-worker-affinity).
+1. Код workflow викликає activity. Worker повертає команду
+   `schedule_activity` з типом activity, її аргументами, необов'язковою task
+   queue, тайм-аутами, політикою повторних спроб і політикою скасування.
+2. Коли Server приймає завершення workflow task, він записує
+   `ActivityScheduled` і створює activity task у названій черзі або в черзі
+   workflow.
+3. Worker, який опитує цю чергу й сумісний зі збіркою запуску, бере task.
+   Server передає спробу в оренду на тайм-аут activity task, типово 300
+   секунд, записує `ActivityStarted` і надсилає worker аргументи, політику
+   повторних спроб, дедлайни та ідентичність activity.
+4. Worker виконує код activity. [Heartbeat-и](./heartbeats.md) поновлюють
+   оренду й повідомляють про поступ.
+5. Worker завершує спробу успіхом або невдачею. Server записує
+   `ActivityCompleted` або `ActivityFailed` і дає запуску workflow task, тож
+   код workflow відновлює виконання з результатом або помилкою.
 
-Durable Workflow v2 надає явні примітиви для типових способів розміщення activity:
+Невдача, що підлягає повторній спробі, або прострочена оренда чи тайм-аут
+натомість записують `ActivityRetryScheduled`, і нова спроба вичікує свою
+затримку в task queue. `ActivityTimedOut` записує тайм-аут, що завершує
+activity, а `ActivityCancelled` — скасування. Завершення успіхом або
+невдачею від спроби, чия оренда минула або яку замінила новіша спроба,
+відхиляється, тож записується лише один результат.
 
-- звичайні activity у черзі для стійкої роботи з незалежною орендою;
-- [локальні activity](/docs/features/local-activities) для короткої роботи
-  в тому самому процесі зі збереженням історії activity;
-- [сесії worker](/docs/features/worker-sessions) для стійкої прив’язки activity
-  до worker на кількох кроках activity у черзі;
-- [sticky execution](/docs/features/sticky-execution) для прив’язки до кешу
-  відтворення workflow зі звичайним відтворенням як запасним шляхом коректності.
+Будь-який сумісний worker у черзі може виконати будь-яку спробу, тож
+повторна спроба може потрапити до іншого процесу, хоста чи збірки. Тому
+activity виконується щонайменше один раз: робіть її ідемпотентною з ключем
+за її логічним ідентифікатором виконання activity, який залишається тим самим
+між повторними спробами, або за бізнес-ключем. Див.
+[Гарантії виконання](../constraints/execution-guarantees.md#activity-execution-is-at-least-once),
+[Параметри activity](../polyglot/activity-options.md) і
+[Зіставлення й диспетчеризація завдань](../polyglot/task-matching-dispatch.md).
 
-## Звичайні activity у черзі {#ordinary-queued-activities}
+## Де виконується робота activity {#placement}
 
-`activity(...)` та `Workflow::activity(...)` — це звичайні activity у черзі.
-Вони залишаються типовим примітивом activity.
+Server пропонує три зміни звичайної моделі. Кожна з них є контрактом між
+Server і worker: worker, який її не підтримує, залишає роботу worker, що її
+підтримує, і коректність ніколи не залежить від того, чи продовжує працювати
+певний процес.
 
-1. Код workflow викликає `activity(MyActivity::class, ...)`.
-2. Завдання workflow записує `ActivityScheduled` і створює стійке завдання
-   activity на налаштованому підключенні та в налаштованій черзі.
-3. Сумісний worker отримує завдання activity за орендою.
-4. Worker виконує клас activity й повідомляє про завершення, помилку,
-   скасування, heartbeat або тайм-аут.
-5. Рушій записує результат activity в історію workflow та відновлює workflow
-   зі стійкого стану.
+| Примітив | Що змінюється | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- | --- |
+| [Локальні activity](./local-activities.md) | Activity виконується всередині workflow task, на worker, який його утримує, без activity task. | 1.10.0 і новіші, з явним увімкненням на worker | Так | Так | 3.1.0 і новіші, з явним увімкненням на worker | Так, поза областями скасування й комбінаторами |
+| [Сесії worker](./worker-sessions.md) | Послідовність звичайних activity виконується на одному worker, який утримує оренду сесії. | 1.14.0 і новіші, з явним увімкненням на worker | Так | Так | 3.2.0 і новіші, з явним увімкненням на worker | Немає |
+| [Sticky execution](./sticky-execution.md) | Worker зберігає стан replay запуску в пам'яті між workflow task-ами. | 1.13.0 і новіші, з явним увімкненням на worker | Так | Обмежений кеш, що вмикається явно | Обмежений кеш, що вмикається явно | Немає |
 
-Звичайні спроби activity можуть працювати на будь-якому сумісному worker.
-Повторна спроба може потрапити до іншого процесу, хоста або збірки. Код activity
-має бути ідемпотентним за повторної доставки, повторних спроб після спливу
-оренди та гонок пізнього завершення. Використовуйте `activity_execution_id`
-як типовий ключ ідемпотентності віддаленої роботи, а `activity_attempt_id` —
-лише коли системі-отримувачу потрібна кореляція окремих спроб.
+Див. матрицю підтримки [Переносимої спорідненості worker](../polyglot/portable-worker-affinity.md)
+щодо можливостей, які узгоджує кожен SDK.
+
+## Звичайні та локальні activity {#ordinary-and-local}
+
+Кожен приклад викликає activity `orders.price` як звичайну activity, а потім
+викликає `orders.validate` як локальну activity. Локальну activity має бути
+зареєстровано на тому самому worker, що й workflow.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct {
+	ID string
+}
+
+var (
+	Price    = dw.Activity[Order, float64]("orders.price")
+	Validate = dw.Activity[Order, bool]("orders.validate")
+)
+
+func priceOrder(ctx workflow.Context, order Order) (float64, error) {
+	price, err := workflow.CallActivity(ctx, Price, order)
+	if err != nil {
+		return 0, err
+	}
+	if _, err := workflow.CallLocalActivity(ctx, Validate, order); err != nil {
+		return 0, err
+	}
+	return price, nil
+}
+```
+
+Worker вмикає це явно через `worker.Config{LocalActivities: true}`. Див.
+[Локальні activity в Go](../polyglot/go.md#local-activities).
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\activity;
+<?php
 
-$quote = activity(FetchQuoteActivity::class, $customerId);
-$invoice = activity(CreateInvoiceActivity::class, $quote['id']);
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class PriceOrderWorkflow
+{
+    #[Workflow('orders.price-order')]
+    public function run(WorkflowContext $context, string $orderId): float
+    {
+        $price = $context->activity('orders.price', [$orderId]);
+        $context->localActivity('orders.validate', [$orderId]);
+
+        return $price;
+    }
+}
 ```
+
+`localActivity()` приймає параметри повторних спроб і тайм-аутів третім
+аргументом, але не task queue.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import workflow
+
+
+@workflow.defn(name="orders.price-order")
+class PriceOrder:
+    def run(self, ctx, order_id):
+        price = yield ctx.schedule_activity("orders.price", [order_id])
+        yield ctx.local_activity("orders.validate", [order_id])
+        return price
+```
+
+`local_activity()` приймає `retry_policy`, `start_to_close_timeout`,
+`schedule_to_close_timeout`, `heartbeat_timeout` і `cancellation_policy`.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.price-order", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        let price = ctx.activity("orders.price", json!([order_id.clone()])).await?;
+        ctx.local_activity("orders.validate", json!([order_id])).await?;
+        Ok(price)
+    });
+}
+```
+
+Worker вмикає це явно через `.local_activities(true)`.
+`local_activity_with_options()` приймає `LocalActivityOptions`.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="price-order.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const price = defineActivity<[orderId: string], number>('orders.price');
+const validate = defineActivity<[orderId: string], boolean>('orders.validate');
+
+export const priceOrder = defineWorkflow('orders.price-order', async (ctx, orderId: string) => {
+  const amount = await ctx.activity(price, orderId);
+  await ctx.localActivity(validate, orderId);
+  return amount;
+});
+```
+
+Локальна activity потребує можливості Server `local_activities` і
+виконується лише в кореневій області, поза комбінаторами. Див.
+[Локальні activity в TypeScript](../polyglot/typescript.md#local-activities).
+
+</TabItem>
+</Tabs>
 
 ## Локальні activity {#local-activities}
 
-`localActivity(...)`, `Workflow::localActivity(...)` та
-`Workflow::executeLocalActivity(...)` виконують клас activity в процесі worker
-workflow, який зараз виконує завдання workflow. Вони не створюють звичайного
-завдання activity.
+Локальна activity виконується на worker, який утримує workflow task, поки
+він його утримує. Worker надсилає результат і кожну спробу разом із
+завершенням task як команду `record_local_activity`, а Server записує ті
+самі події activity, що й для звичайної activity, з позначкою
+`execution_mode: local`. Пізніший workflow task виконує replay записаного
+результату, не виконуючи activity знову.
 
-Локальні activity також записують звичайну історію activity:
-
-- `ActivityScheduled`
-- `ActivityStarted`
-- `ActivityHeartbeatRecorded`
-- `ActivityRetryScheduled`
-- `ActivityCompleted`
-- `ActivityFailed`
-- `ActivityCancelled`
-- `ActivityTimedOut`
-
-Кожна подія локальної activity містить `execution_mode=local` та
-`local_activity=true`, а знімок виконання activity зберігає
-`activity_options.execution_mode=local`. Heartbeat activity поновлюють оренду
-завдання workflow, яке володіє локальною спробою, поки вона працює.
-
-Використовуйте локальні activity для коротких ідемпотентних побічних ефектів,
-яким потрібна семантика повторних спроб, тайм-аутів, heartbeat, скасування
-й видимості activity, але не потрібні маршрутизація черг або незалежна група
-worker activity. Контракт API, тайм-аутів, повторних спроб, зупинки, холодного
-відтворення, маршрутизації та метрик наведено в розділі
-[Локальні activity](/docs/features/local-activities).
-
-```php
-use Workflow\V2\Support\LocalActivityOptions;
-use function Workflow\V2\localActivity;
-
-$receipt = localActivity(
-    SendReceiptActivity::class,
-    new LocalActivityOptions(maxAttempts: 3, startToCloseTimeout: 10),
-    $orderId,
-);
-```
+Немає ні activity task, ні task queue, ні окремої оренди: worker поновлює
+оренду workflow task, поки activity виконується, а повторні спроби чекають,
+поки він утримує task. Якщо worker втрачає task до його завершення,
+наступний worker виконує activity знову з початку. Використовуйте локальні
+activity лише для короткої ідемпотентної роботи, як-от перевірка чи читання
+з кешу, якій не потрібні власна черга чи парк worker-ів.
 
 ## Сесії worker {#worker-sessions}
 
-Сесії worker прив’язують послідовність звичайних спроб activity у черзі до
-однієї оренди сесії worker. Використовуйте їх, коли кілька стійких кроків мають
-повторно використовувати локальні ресурси worker: пам’ять GPU, змонтовану
-файлову систему або завантажену модель.
+Сесія worker закріплює послідовність звичайних activity за одним worker для
+роботи, яка має повторно використовувати щось локальне для цього процесу,
+наприклад GPU, змонтований том чи завантажену модель. Worker бере в оренду
+іменовану сесію, поновлює її heartbeat-ами й закриває її. Server пропонує
+activity сесії лише worker, який утримує оренду сесії, і лише реєстрації, що
+підтримує `worker_sessions`.
 
-Сесія worker не робить activity локальною. Кожна activity у сесії залишається
-стійким завданням activity із власною орендою, heartbeat, тайм-аутом,
-повторними спробами й термінальною історією. Сесія додає явну прив’язку та
-правила допуску поверх звичайної маршрутизації черг.
-
-API сесій, життєвий цикл оренди, маршрутизацію, обробку помилок, поведінку
-під час зупинки й діагностику оператора наведено в розділі
-[Сесії worker](/docs/features/worker-sessions).
+Кожна activity в сесії залишається звичайною activity з власними task,
+орендою, тайм-аутами, повторними спробами й подіями. Сесія лише обмежує, який
+worker її виконує. Див. [Сесії worker](./worker-sessions.md).
 
 ## Sticky execution {#sticky-execution}
 
-Sticky execution — це оптимізація відтворення завдань workflow. Worker може
-зберігати прогрітий локальний кеш відтворення після завершення завдання workflow.
-Якщо він отримає наступне завдання цього запуску, то може повторно використати
-свій коректний кеш. Прив’язка не резервує готові завдання й не надає власнику
-кешу пріоритету під час підбору: інший сумісний worker може отримати завдання
-та відтворити його історію з холодного стану.
+Sticky execution тримає стан replay запуску «теплим» у пам'яті worker між
+workflow task-ами. Завершення workflow task може на деякий час закріпити
+запуск за цим worker. Маршрутизація не змінюється: будь-який придатний
+worker може взяти наступний task запуску, а claim повідомляє worker, чи має
+він знайти запуск у своєму кеші, чи виконати його replay з історії.
+Коректність завжди спирається на replay з історії після промаху кешу,
+перезапуску, drain чи розгортання, тож код workflow не повинен зберігати стан
+поза історією. Див. [Sticky execution](./sticky-execution.md).
 
-Sticky execution не робить прогрес workflow локальним для процесу. Коректність
-завжди забезпечує звичайне холодне відтворення зі стійкої історії після промаху
-кешу, перезапуску worker, виведення worker з обслуговування, розгортання або витіснення. Код workflow не має
-покладатися на стан у пам’яті поза історією.
+## Вибір примітиву {#choosing-a-primitive}
 
-Життєвий цикл sticky-кешу, ідентичність маршрутизації, правила запасного
-шляху, засоби керування розгортанням і метрики наведено в розділі
-[Sticky execution](/docs/features/sticky-execution).
-
-## Вибір відповідного примітива {#choosing-the-right-primitive}
-
-Використовуйте код workflow безпосередньо для детермінованого розгалуження й обчислень.
-
-Використовуйте [`sideEffect(...)`](/docs/features/side-effects) для безпечного
-для відтворення знімка недетермінованого значення, якому не потрібна семантика
-повторних спроб, тайм-аутів, heartbeat або скасування activity.
-
-Використовуйте [локальні activity](/docs/features/local-activities) для коротких
-побічних ефектів із повторними спробами в тому самому процесі, які мають
-відображатися як спроби activity, але не проходити звичайний підбір завдань.
-
-Використовуйте звичайні [activity](/docs/defining-workflows/activities) для
-віддалених викликів, повільного вводу-виводу, інтенсивних обчислень, контролю
-навантаження черг, окремих груп worker або роботи, яка має продовжуватися
-через окремо орендоване завдання activity.
-
-Використовуйте [сесії worker](/docs/features/worker-sessions), коли кільком
-крокам звичайних activity потрібна явна прив’язка до локального worker.
+- Розміщуйте детерміновані розгалуження й обчислення в коді workflow.
+- Використовуйте [side effect](./side-effects.md), щоб записати
+  недетерміноване значення, наприклад випадковий ідентифікатор, якому не
+  потрібні повторні спроби, тайм-аут чи heartbeat.
+- Використовуйте локальну activity для короткої роботи з повторними
+  спробами, яка має з'являтися в історії як activity, але не потребує
+  маршрутизації через чергу.
+- Використовуйте звичайну [activity](../defining-workflows/activities.md) для
+  віддалених викликів, повільного вводу-виводу, роботи з великим
+  навантаженням на CPU, виділених парків worker-ів або роботи, яка має
+  пережити втрату worker workflow.
+- Використовуйте сесію worker, коли кілька звичайних activity мають
+  виконуватися на тому самому worker.

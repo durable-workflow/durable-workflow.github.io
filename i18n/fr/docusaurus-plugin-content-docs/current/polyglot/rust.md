@@ -868,10 +868,13 @@ pas le résultat positionnel retenu.
 
 ## Sélection durable de la première fin {#durable-first-completion-selection}
 
-`WorkflowContext::select` et `select_keyed` démarrent ensemble activités,
-workflows enfants, temporisateurs, signaux, attentes conditionnelles et
-groupes ordinaires imbriqués, puis reprennent avec le gagnant enregistré
-par le runtime :
+`WorkflowContext::select` et `select_keyed` démarrent deux membres ensemble,
+comme une activité, un workflow enfant, un temporisateur, un signal, une
+attente conditionnelle ou un groupe de workflows enfants, puis reprennent avec
+le gagnant enregistré par le runtime. Native Server n’admet que les paires
+qu’il liste dans `selection_member_pairs` et refuse les autres formes avec
+`development_selection_shape_unqualified` ; consultez
+[les paires de sélection](../features/concurrency.md#selection-pairs) :
 
 ```rust
 use durable_workflow::{json, ParallelOperation, SelectionKey};
@@ -879,7 +882,6 @@ use std::time::Duration;
 
 let selected = ctx.select_keyed(vec![
     ("resolver", ParallelOperation::activity("resolve-request", json!([request_id]))),
-    ("input", ParallelOperation::signal("resolution.received")),
     ("deadline", ParallelOperation::timer(Duration::from_secs(2))),
 ]).await?;
 

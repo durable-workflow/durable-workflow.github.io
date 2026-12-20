@@ -1,192 +1,352 @@
 ---
 sidebar_position: 11
 title: Sagas
-description: Aktivitäten eingebetteter Laravel-Workflows mit umgekehrter Reihenfolge, paralleler Ausführung und Anwendungsfristen kompensieren.
+description: Machen Sie abgeschlossene Schritte rückgängig, wenn ein späterer Schritt fehlschlägt, mit Saga-Kompensation in den SDKs für Go, PHP, Python und Rust und einem handgeschriebenen Muster in TypeScript, und erfahren Sie, was der Durable Workflow Server dafür aufzeichnet.
+tags:
+  - sagas
+  - compensation
+  - workflows
+keywords:
+  - Saga-Muster
+  - Kompensation
+  - kompensierende Transaktionen
+  - Rollback
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Sagas {#sagas}
 
-:::caution Eingebettete Laravel-Bibliothek
+Eine Saga ist eine Geschäftstransaktion aus mehreren Schritten, von denen jeder
+eine eigene Aktivität mit eigener Wirkung in einem anderen System ist. Statt
+einer einzelnen Datenbanktransaktion registriert jeder abgeschlossene Schritt
+eine Kompensation: eine Aktivität, die ihn rückgängig macht. Wenn ein späterer
+Schritt fehlschlägt, führt der Workflow die Kompensationen der abgeschlossenen
+Schritte in umgekehrter Reihenfolge aus.
 
-Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+Eine Reisebuchung ist das übliche Beispiel: einen Flug reservieren, ein Hotel
+reservieren, die Karte belasten. Schlägt die Belastung fehl, stornieren Sie das
+Hotel und dann den Flug.
 
-:::
+## Was der Server aufzeichnet {#what-the-server-records}
 
-Dieser Leitfaden behandelt Kompensation in eingebetteten Laravel-Workflows mit `Workflow\V2\Workflow`. Für Worker im Dienstmodus verwenden Sie den [PHP-SDK-Leitfaden](https://php.durable-workflow.com/build/workflows-activities/), den [Python-SDK-Leitfaden](https://python.durable-workflow.com/sdk-reference/#saga-compensation) oder die [Rust-SDK-Referenz](https://rust.durable-workflow.com/durable_workflow/struct.Saga.html).
+Der Server hat weder einen Saga-Befehl noch ein Saga-Ereignis. Eine Saga ist
+gewöhnlicher Workflow-Code:
 
-Sagas sind ein etabliertes Entwurfsmuster für komplexe, lang laufende Vorgänge:
+- Jeder Vorwärtsschritt und jede Kompensation ist eine Aktivität, die mit ihren
+  eigenen `ActivityScheduled`-, `ActivityCompleted`- oder
+  `ActivityFailed`-Ereignissen aufgezeichnet und unter ihrer eigenen
+  Wiederholungsrichtlinie wiederholt wird;
+- die Liste der registrierten Kompensationen liegt im Speicher des Workflows.
+  Replay baut sie aus dem Workflow-Code und den aufgezeichneten
+  Aktivitätsergebnissen neu auf und verwendet die Ergebnisse bereits
+  ausgeführter Kompensationen wieder;
+- wenn der Workflow erfolgreich ist, läuft keine Kompensation, und keine wird
+  aufgezeichnet.
 
-- Eine Saga verwaltet verteilte Transaktionen durch eine Folge lokaler Transaktionen.
-- Eine lokale Transaktion ist eine Arbeitseinheit eines Saga-Teilnehmers, also einer Aktivität.
-- Jeder Saga-Vorgang kann durch eine kompensierende Aktivität rückgängig gemacht werden.
-- Workflow-Code entscheidet, wann Kompensation ausgeführt wird. Sie kann fehlschlagen und benötigt Zeit sowie funktionierende Worker.
+Kompensation läuft nur, während Workflow-Code läuft. Wie der Lauf endet,
+entscheidet, ob sie die Gelegenheit dazu bekommt:
+
+| Wie der Lauf endet | Kompensation |
+| --- | --- |
+| Eine Aktivität oder ein Kind-Workflow schlägt fehl | Workflow-Code fängt den Fehlschlag ab und kompensiert. |
+| Eine Abbruchanforderung | Workflow-Code erhält die Anforderung bei seinem nächsten dauerhaften Aufruf und kann vor der Aufräumfrist kompensieren. Aktivitäten sind Aufräumbefehle, daher nimmt der Server sie an; neue Kind-Workflows lehnt er ab. Siehe [Abbrechen und Beenden](./cancel-and-terminate.md#request-cancellation). |
+| Ein sofortiges Abbrechen oder Beenden | Der Lauf wird sofort geschlossen. Workflow-Code läuft nicht, daher wird nichts kompensiert. |
+| Ein Ausführungs- oder Lauf-Timeout des Workflows | Der Lauf wird sofort geschlossen, es sei denn, er wurde mit einem [Budget für fristgesteuertes Cleanup](./timeouts.md#timeout-cleanup) gestartet. |
+
+## Saga-Hilfsfunktionen nach SDK {#saga-helpers}
+
+| SDK | Hilfsfunktion | Reihenfolge und Fehlschläge |
+| --- | --- | --- |
+| Go | `workflow.NewSaga(workflow.SagaOptions{})`, `saga.AddCompensation(name, fn)`, `saga.Compensate(ctx, err)` | Umgekehrte Reihenfolge, eine nach der anderen. Hält beim ersten Kompensationsfehlschlag an und gibt einen `*workflow.SagaCompensationError` zurück; `SagaOptions{ContinueOnError: true}` führt die übrigen aus und meldet jeden Fehlschlag. |
+| PHP | `$context->saga()`, `$saga->addCompensation($activity, $args, $options)`, `$saga->run($forward)` oder `$saga->compensate($failure)` | Umgekehrte Reihenfolge, eine nach der anderen, innerhalb eines Abbruchschutzes. Hält beim ersten Kompensationsfehlschlag mit `SagaCompensationFailed` an. |
+| Python | `ctx.saga()`, `saga.add_compensation(activity, args, ...)`, `yield from saga.run(forward)` oder `yield from saga.compensate(failure)` | Umgekehrte Reihenfolge, eine nach der anderen, innerhalb eines Abbruchschutzes. Hält beim ersten Kompensationsfehlschlag mit `SagaCompensationFailed` an. |
+| Rust | `ctx.saga()`, `saga.add_compensation(activity, args)`, `saga.finish(outcome)` oder `saga.compensate(error)` | Umgekehrte Reihenfolge, eine nach der anderen, innerhalb eines Abbruchschutzes. Hält beim ersten Kompensationsfehlschlag mit `Error::SagaCompensationFailed` an. |
+| TypeScript | Nicht vorhanden | Schreiben Sie das Muster von Hand, wie im TypeScript-Tab unten; eine Hilfsfunktion wird in [sdk-typescript-Issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50) verfolgt. |
+
+Die Hilfsfunktionen für PHP, Python und Rust nehmen eine Kompensation als
+Aktivitätstyp mit ihren Argumenten und Optionen entgegen. Die Go-Hilfsfunktion
+nimmt eine Funktion entgegen, sodass eine Kompensation beliebiger Workflow-Code
+sein kann, etwa ein Aktivitätsaufruf oder ein Kind-Workflow. Jeder Fehlertyp,
+den die Hilfsfunktionen auslösen, behält sowohl den Fehlschlag, der die
+Kompensation ausgelöst hat, als auch den eigenen Fehlschlag der Kompensation,
+zusammen mit der Registrierungsreihenfolge der Kompensation. Keine
+Hilfsfunktion führt Kompensationen parallel aus.
+
+## Eine fehlgeschlagene Buchung kompensieren {#compensate-a-failed-booking}
+
+Jedes Beispiel reserviert einen Flug und ein Hotel und belastet die Karte. Eine
+Kompensation wird registriert, nachdem ihr Vorwärtsschritt erfolgreich war,
+sodass eine fehlgeschlagene Belastung das Hotel und dann den Flug storniert und
+der Workflow anschließend mit dem Fehlschlag der Belastung fehlschlägt.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package trips
+
+import (
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Trip struct {
+	ID string
+}
+
+var (
+	ReserveFlight = dw.Activity[Trip, string]("trip.reserve-flight")
+	CancelFlight  = dw.Activity[string, string]("trip.cancel-flight")
+	ReserveHotel  = dw.Activity[Trip, string]("trip.reserve-hotel")
+	CancelHotel   = dw.Activity[string, string]("trip.cancel-hotel")
+	ChargeCard    = dw.Activity[Trip, string]("trip.charge")
+)
+
+func bookTrip(ctx workflow.Context, trip Trip) (string, error) {
+	saga := workflow.NewSaga(workflow.SagaOptions{})
+
+	flight, err := workflow.CallActivity(ctx, ReserveFlight, trip)
+	if err != nil {
+		return "", saga.Compensate(ctx, err)
+	}
+	saga.AddCompensation("cancel-flight", func(ctx workflow.Context) error {
+		_, err := workflow.CallActivity(ctx, CancelFlight, flight)
+		return err
+	})
+
+	hotel, err := workflow.CallActivity(ctx, ReserveHotel, trip)
+	if err != nil {
+		return "", saga.Compensate(ctx, err)
+	}
+	saga.AddCompensation("cancel-hotel", func(ctx workflow.Context) error {
+		_, err := workflow.CallActivity(ctx, CancelHotel, hotel)
+		return err
+	})
+
+	if _, err := workflow.CallActivity(ctx, ChargeCard, trip); err != nil {
+		return "", saga.Compensate(ctx, err)
+	}
+	return "booked", nil
+}
+```
+
+`Compensate` gibt den auslösenden Fehlschlag zurück, wenn jede Kompensation
+erfolgreich ist, sodass der Lauf damit fehlschlägt. Um nach einer
+Abbruchanforderung zu kompensieren, übergeben Sie den
+`*workflow.CancellationError` an `Compensate`; wird sein Ergebnis zurückgegeben,
+schließt der Lauf als abgebrochen. Siehe
+[Saga-Kompensation in Go](../polyglot/go.md#saga-compensation).
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\activity;
-use Workflow\V2\Attributes\Type;
-use Workflow\V2\Workflow;
+<?php
 
-#[Type('booking-saga')]
-class BookingSagaWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\Saga;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class BookTripWorkflow
 {
-    public function handle(): array
+    #[Workflow('trip.book')]
+    public function run(WorkflowContext $context, string $tripId): string
     {
-        try {
-            $flightId = activity(BookFlightActivity::class);
-            $this->addCompensation(fn () => activity(CancelFlightActivity::class, $flightId));
+        return $context->saga()->run(function (Saga $saga) use ($context, $tripId): string {
+            $flight = $context->activity('trip.reserve-flight', [$tripId]);
+            $saga->addCompensation('trip.cancel-flight', [$flight]);
 
-            $hotelId = activity(BookHotelActivity::class);
-            $this->addCompensation(fn () => activity(CancelHotelActivity::class, $hotelId));
+            $hotel = $context->activity('trip.reserve-hotel', [$tripId]);
+            $saga->addCompensation('trip.cancel-hotel', [$hotel]);
 
-            $carId = activity(BookRentalCarActivity::class);
-            $this->addCompensation(fn () => activity(CancelRentalCarActivity::class, $carId));
+            $context->activity('trip.charge', [$tripId]);
 
-            return compact('flightId', 'hotelId', 'carId');
-        } catch (\Throwable $e) {
-            $this->compensate();
-
-            throw $e;
-        }
+            return 'booked';
+        });
     }
 }
 ```
 
-Wenn der Workflow eine Ausnahme abfängt, führt `$this->compensate()` alle registrierten Kompensationen in **umgekehrter Reihenfolge** aus. Schlägt im Beispiel `BookRentalCarActivity` fehl, storniert die Engine zuerst das Hotel und danach den Flug. Die Saga wird vom letzten Schritt aus zurückgenommen.
+`run()` kompensiert jeden Fehlschlag, den die Vorwärtsfunktion auslöst,
+einschließlich einer Abbruchanforderung, und löst ihn dann erneut aus. Rufen
+Sie `$saga->compensate($failure)` selbst auf, wenn Sie den Fehlschlag in Ihrem
+eigenen `try`-Block abfangen.
 
-Aktivitäten laufen mindestens einmal. Ein vorwärts gerichteter Aufruf kann daher wirken und aus Sicht des Workflows trotzdem fehlschlagen, etwa nach einem Timeout oder einer verlorenen Abschlussmeldung. Registrieren Sie eine idempotente Kompensation mit einer stabilen fachlichen ID als Schlüssel vor dem vorwärts gerichteten Aufruf, damit sie läuft, ob das Ergebnis dieses Schritts bekannt ist oder nicht. Die Registrierung nach erfolgreichem Aufruf ist angemessen, wenn die Kompensation das Ergebnis braucht und der Schritt vor seinem Erfolg keine externe Wirkung hat, wie im Beispiel oben. Replay rekonstruiert die Registrierungsreihenfolge und verwendet gespeicherte Aktivitätsergebnisse einschließlich abgeschlossener Kompensationen.
+</TabItem>
+<TabItem value="python" label="Python">
 
-## Kompensation bei einer Anwendungsfrist {#deadline-driven-compensation}
+```python
+from durable_workflow import workflow
 
-Bei der standardmäßigen harten Timeout-Regel gilt: Ein von der Engine durchgesetztes [Workflow-Zeitlimit](./timeouts.md#timeout-outcome-and-cleanup) schließt den Lauf, bevor Workflow-Code Kompensation ausführen kann. Ein `catch`- oder `finally`-Block ändert dies nicht. Auch die unmittelbaren Befehle `cancel()` und `terminate()` bieten kein Aufräumfenster.
 
-Die separate [experimentelle Timeout-Cleanup-Option](./timeouts.md#timeout-cleanup) kann innerhalb der ursprünglichen harten Grenze Zeit für einen durch Unterbrechung ausgelösten Kompensationshandler reservieren. Sie ist experimentell und hat noch keine Zusage zur Abwärtskompatibilität. Embedded-Queue-Worker unterstützen sie ab Workflow 2.29.0 (Embedded-Poll-Starts lehnen sie ab), der Service-Modus ab nativem Server 3.30.0 mit unterstützenden SDK-Workern. Sie macht Kompensation nicht automatisch und garantiert bei fehlenden Workern keine Wirkung, und ein Cleanup-Ergebnis `completed` [beweist nicht, dass Cleanup-Code lief](./timeouts.md#timeout-cleanup).
+@workflow.defn(name="trip.book")
+class BookTrip:
+    def run(self, ctx, trip_id):
+        def forward(saga):
+            flight = yield ctx.schedule_activity("trip.reserve-flight", [trip_id])
+            saga.add_compensation("trip.cancel-flight", [flight])
 
-Verwenden Sie eine frühere Anwendungsfrist, wenn bei Ablauf bereits erledigte Arbeit zurückgenommen werden soll. Dieser eingebettete Workflow reserviert eine Ressource und wartet danach höchstens 30 Sekunden auf ein Bestätigungssignal. Bei Ablauf wird Workflow-Code fortgesetzt, der die Reservierung vor Rückgabe des fachlichen Ergebnisses `expired` freigibt:
+            hotel = yield ctx.schedule_activity("trip.reserve-hotel", [trip_id])
+            saga.add_compensation("trip.cancel-hotel", [hotel])
 
-```php
-use function Workflow\V2\{activity, await};
-use Workflow\V2\Attributes\Signal;
-use Workflow\V2\Attributes\Type;
-use Workflow\V2\Support\ActivityOptions;
-use Workflow\V2\Workflow;
+            yield ctx.schedule_activity("trip.charge", [trip_id])
+            return "booked"
 
-#[Type('reservation-deadline')]
-#[Signal('confirm')]
-final class ReservationDeadlineWorkflow extends Workflow
-{
-    public function handle(string $orderId): array
-    {
-        $reservationId = activity(
-            ReserveResourceActivity::class,
-            new ActivityOptions(scheduleToCloseTimeout: 30),
-            $orderId,
-        );
-        $this->addCompensation(fn () => activity(
-            ReleaseResourceActivity::class,
-            new ActivityOptions(scheduleToCloseTimeout: 30),
-            $reservationId,
-        ));
+        return (yield from ctx.saga().run(forward))
+```
 
-        if (await('confirm', timeout: 30) === null) {
-            $this->compensate();
+`run()` kompensiert einen gewöhnlichen Fehlschlag oder eine Abbruchanforderung
+und löst ihn dann erneut aus. `add_compensation()` nimmt auch die `queue`, die
+`retry_policy` und die Timeouts der Aktivität entgegen.
 
-            return ['status' => 'expired'];
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("trip.book", |ctx, input| async move {
+        let trip_id = input.get(0).cloned().unwrap_or_default();
+        let mut saga = ctx.saga();
+        let outcome = async {
+            let flight = ctx.activity("trip.reserve-flight", json!([trip_id.clone()])).await?;
+            saga.add_compensation("trip.cancel-flight", json!([flight]))?;
+
+            let hotel = ctx.activity("trip.reserve-hotel", json!([trip_id.clone()])).await?;
+            saga.add_compensation("trip.cancel-hotel", json!([hotel]))?;
+
+            ctx.activity("trip.charge", json!([trip_id])).await?;
+            Ok(json!("booked"))
         }
+        .await;
 
-        return ['status' => 'confirmed'];
-    }
+        saga.finish(outcome).await
+    });
 }
 ```
 
-`ReserveResourceActivity` und `ReleaseResourceActivity` sind Aktivitäten Ihrer Anwendung. Beide müssen mit einem stabilen fachlichen Reservierungsschlüssel idempotent sein. Das Warten beginnt nach erfolgreicher Reservierung. Senden Sie `confirm` ohne Argumente, damit das erfolgreiche Ergebnis `true` ist; `null` bedeutet, dass die Wartefrist abgelaufen ist.
+`finish()` gibt ein erfolgreiches Ergebnis unverändert zurück oder kompensiert
+und gibt den Fehlschlag zurück. `add_compensation_with_options()` setzt die
+Optionen der Kompensationsaktivität.
 
-Starten Sie ihn mit einer längeren Engine-Frist als letzter Grenze:
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-```php
-use Workflow\V2\StartOptions;
-use Workflow\V2\WorkflowStub;
+```ts title="book-trip.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-$workflow = WorkflowStub::make(ReservationDeadlineWorkflow::class, 'order-123');
-$workflow->start(
-    'order-123',
-    StartOptions::rejectDuplicate()->withRunTimeout(300),
-);
+const reserveFlight = defineActivity<[tripId: string], string>('trip.reserve-flight');
+const cancelFlight = defineActivity<[flightId: string], string>('trip.cancel-flight');
+const reserveHotel = defineActivity<[tripId: string], string>('trip.reserve-hotel');
+const cancelHotel = defineActivity<[hotelId: string], string>('trip.cancel-hotel');
+const charge = defineActivity<[tripId: string], string>('trip.charge');
 
-// From an authenticated application action, before the wait expires:
-WorkflowStub::load('order-123')->signal('confirm');
-```
+export const bookTrip = defineWorkflow('trip.book', async (ctx, tripId: string) => {
+  const compensations: Array<() => PromiseLike<unknown>> = [];
+  try {
+    const flight = await ctx.activity(reserveFlight, tripId);
+    compensations.push(() => ctx.activity(cancelFlight, flight));
 
-Eine abgelaufene Wartefrist mit erfolgreicher Kompensation schließt normal mit `status: expired` in der Ausgabe ab. Der Lauf wurde nicht durch das Engine-Zeitlimit beendet. Schlägt die Freigabeaktivität fehl, gibt `compensate()` diesen Fehler weiter. Kommt die Engine-Frist zuerst, wird der Lauf geschlossen und verbleibende Kompensation kann nicht mehr ausgeführt werden. Planen Sie ausreichend Zeit für Zustellung und Wiederholungen ein und berücksichtigen Sie eine gegebenenfalls frühere Gesamtausführungsfrist.
+    const hotel = await ctx.activity(reserveHotel, tripId);
+    compensations.push(() => ctx.activity(cancelHotel, hotel));
 
-Der gesonderte kooperative Vorgang `requestCancellation()` ermöglicht vom Aufrufer gewünschtes Aufräumen während eines aktiven Laufs. Verwenden Sie seinen begrenzten Abbruchschutz für dauerhafte Aufräumarbeit unter einer Abbruchanfrage. Eine Workflow-Zeitüberschreitung löst ihn nicht automatisch aus. Siehe [Kooperativer Abbruch](../polyglot/cancellation.md).
-
-`compensate()` selbst läuft unter einem Abbruchschutz. Eine Abbruchanforderung, die während der Kompensation eintrifft, überspringt daher keine verbleibenden Kompensationen. Siehe [Geschützte Bereinigung](./cancel-and-terminate.md#protected-cleanup).
-
-## Reihenfolge der Kompensationen {#compensation-ordering}
-
-Standardmäßig werden Kompensationen **nacheinander in umgekehrter Registrierungsreihenfolge** ausgeführt. Dies ist die sicherste Voreinstellung, da spätere Schritte von früheren abhängen können.
-
-Standardmäßig stoppt `compensate()` beim ersten Kompensationsfehler und gibt ihn an den Aufrufer weiter.
-
-## Parallele Kompensation {#parallel-compensation}
-
-Verwenden Sie `setParallelCompensation(true)` für parallele Kompensation. Jede Kompensations-Closure sollte dann einen gestarteten, aber noch nicht abgewarteten Aktivitätsaufruf zurückgeben, damit die Engine die Aufrufe gleichzeitig ausführen kann:
-
-```php
-use function Workflow\V2\activity;
-
-use Workflow\V2\Attributes\Type;
-use Workflow\V2\Workflow;
-
-#[Type('parallel-saga')]
-class ParallelSagaWorkflow extends Workflow
-{
-    public function handle(): void
-    {
-        $this->setParallelCompensation(true);
-
-        try {
-            $flightId = activity(BookFlightActivity::class);
-            $this->addCompensation(fn () => activity(CancelFlightActivity::class, $flightId));
-
-            $hotelId = activity(BookHotelActivity::class);
-            $this->addCompensation(fn () => activity(CancelHotelActivity::class, $hotelId));
-
-            activity(ChargePaymentActivity::class);
-        } catch (\Throwable $e) {
-            $this->compensate();
-
-            throw $e;
-        }
+    await ctx.activity(charge, tripId);
+    return 'booked';
+  } catch (error) {
+    for (const compensate of compensations.reverse()) {
+      await compensate();
     }
-}
+    throw error;
+  }
+});
 ```
 
-Bei paralleler Kompensation geben die Closures Aktivitätsaufrufe zurück, die die Engine sammelt und über `all()` ausführt.
+Das TypeScript-SDK hat keine Saga-Hilfsfunktion, daher führt der Workflow seine
+eigene Liste und arbeitet sie in umgekehrter Reihenfolge ab, einen Aufruf nach
+dem anderen. Eine Abbruchanforderung kommt als `CancelledError` an, und die
+Kompensationen danach laufen bis zur Aufräumfrist normal; siehe
+[geschütztes Aufräumen](./cancel-and-terminate.md#protected-cleanup).
 
-## Trotz Fehler fortfahren {#continue-with-error}
+</TabItem>
+</Tabs>
 
-Wirft eine Kompensationsaktivität eine Ausnahme, werden standardmäßig die übrigen Kompensationen übersprungen und der Fehler weitergegeben. Mit `setContinueWithError(true)` führen Sie alle Kompensationen trotz einzelner Fehler aus:
+## Reihenfolge und Kompensationsfehlschläge {#compensation-ordering}
 
-```php
-$this->setContinueWithError(true);
-```
+Kompensationen laufen in umgekehrter Registrierungsreihenfolge, eine nach der
+anderen, weil ein späterer Schritt oft von einem früheren abhängt: Geben Sie die
+Sitzplatzzuweisung frei, bevor Sie den Flug stornieren, zu dem sie gehört.
 
-Bei aktivierter Option fängt und verwirft die Engine Ausnahmen jeder Kompensations-Closure und fährt mit der nächsten fort. Dies eignet sich für unabhängige Kompensationen, wenn trotz einzelner Fehler möglichst weit aufgeräumt werden soll.
+Eine Kompensation kann fehlschlagen. Ihre Aktivität wird zuerst unter ihrer
+eigenen Wiederholungsrichtlinie wiederholt; schlägt sie dann immer noch fehl,
+halten die Hilfsfunktionen für Go, PHP, Python und Rust an und lösen einen
+Kompensationsfehlschlag aus, der die fehlgeschlagene Kompensation nennt und den
+ursprünglichen Fehlschlag behält. Die übrigen, früheren Kompensationen laufen
+nicht, und der Workflow schlägt mit diesem Fehler fehl, sofern er ihn nicht
+abfängt. Die Go-Option `ContinueOnError` führt die übrigen Kompensationen aus
+und meldet jeden Fehlschlag. Geben Sie Kompensationsaktivitäten eine großzügige
+Wiederholungsrichtlinie und halten Sie sie idempotent, damit eine Wiederholung
+oder ein Replay nach einem Worker-Neustart sicher ist.
 
-### Beide Optionen kombinieren {#combining-both-flags}
+## Vorwärtsschritte mit ungewissem Ergebnis {#uncertain-forward-outcomes}
 
-`setParallelCompensation(true)` und `setContinueWithError(true)` sind kombinierbar. Dann laufen alle Kompensationen gleichzeitig über `all()`. Geworfene Fehler werden abgefangen, damit die übrigen Kompensationen abschließen können. Ohne `setContinueWithError(true)` wird ein paralleler Kompensationsfehler sofort weitergegeben und der Workflow schlägt fehl.
+Die Hilfsfunktionen registrieren eine Kompensation, nachdem ihr Vorwärtsschritt
+zurückgekehrt ist. Eine Aktivität läuft mindestens einmal, daher kann ein
+Vorwärtsschritt im anderen System wirksam werden und aus Sicht des Workflows
+trotzdem fehlschlagen, zum Beispiel wenn er nach dem Festschreiben beim Anbieter
+eine Zeitüberschreitung erreicht oder wenn sein letzter Versuch verloren ging.
+Ein solcher Schritt registriert keine Kompensation, daher macht die Saga ihn
+nicht rückgängig.
 
-```php
-$this->setParallelCompensation(true);
-$this->setContinueWithError(true);
-```
+Behandeln Sie diesen Fall an der Grenze der Aktivität:
 
-## Funktionsweise {#how-it-works}
+- Geben Sie jeder Vorwärtsaktivität einen stabilen Idempotenzschlüssel, etwa die
+  [logische Aktivitätsausführungs-ID](../constraints/execution-guarantees.md#service-activity-identity)
+  oder einen fachlichen Schlüssel, damit Wiederholungen die Wirkung nicht
+  wiederholen;
+- wenn ein Vorwärtsschritt fehlschlägt, nachdem er möglicherweise wirksam
+  geworden ist, fangen Sie den Fehlschlag ab und rufen Sie eine Aktivität auf,
+  die die Wirkung über diesen Schlüssel nachschlägt und sie rückgängig macht,
+  falls sie existiert, bevor Sie die früheren Schritte kompensieren.
 
-- `addCompensation()` registriert eine bei `compensate()` aufzurufende Funktion
-- `compensate()` durchläuft registrierte Kompensationen in umgekehrter Reihenfolge
-- Jede Kompensations-Closure ist ein normaler V2-Workflow-Schritt. Ihre Aktivitätsaufrufe erzeugen wie andere Aktivitäten dauerhafte Historienereignisse
-- Kompensationsaktivitäten sind in Waterlines Zeitleiste und im Historienexport sichtbar
-- Bei erfolgreichem Workflow werden die Closures nie aufgerufen und erzeugen keine Historie
+## Vor einer Frist kompensieren {#deadline-driven-compensation}
+
+Ein Workflow-Timeout schließt den Lauf, ohne den Workflow-Code fortzusetzen,
+daher läuft keine Saga, wenn der Server die Frist durchsetzt. Wenn eine
+fachliche Frist abgeschlossene Arbeit rückgängig machen soll, setzen Sie sie
+stattdessen im Workflow-Code durch: Warten Sie mit einem Timer oder einem
+zeitlich begrenzten [Bedingungswartevorgang](./condition-waits.md), der kürzer
+als der Workflow-Timeout ist, kompensieren Sie, wenn er abläuft, und geben Sie
+ein fachliches Ergebnis wie `expired` zurück. Belassen Sie den Workflow-Timeout
+als letzte Absicherung, mit genug Zeit für die Kompensationsaktivitäten und
+ihre Wiederholungen.
+
+Ein Lauf, der mit einem
+[Budget für fristgesteuertes Cleanup](./timeouts.md#timeout-cleanup) gestartet
+wurde, erhält stattdessen eine abbruchartige Unterbrechung, wenn seine
+Arbeitsfrist verstreicht, und kann in der verbleibenden Zeit kompensieren.
+
+## Nach dem Schließen des Laufs kompensieren {#compensation-after-the-run-closes}
+
+Eine Saga kompensiert nur innerhalb des Laufs, der sie registriert hat. Weder
+der Server noch die SDKs behalten Kompensationsverpflichtungen nach dem
+Abschluss eines Laufs. Eine spätere Anforderung, die Arbeit rückgängig zu
+machen, etwa eine Bestellung, die Tage nach dem Abschluss ihres
+Versand-Workflows storniert wird, benötigt daher einen eigenen Workflow:
+
+1. Lassen Sie den Vorwärts-Workflow zurückgeben, was eine spätere Kompensation
+   benötigt, etwa die Reservierungs- und Belastungs-IDs.
+2. Starten Sie einen kompensierenden Workflow, wenn die Anforderung eintrifft,
+   mit einer aus dem fachlichen Schlüssel abgeleiteten Workflow-ID wie
+   `refund-order-1042`, damit eine wiederholte Anforderung als Duplikat
+   abgelehnt wird, statt zweimal zu kompensieren. Siehe
+   [Workflow-IDs](../defining-workflows/workflow-id.md).
+3. Führen Sie in diesem Workflow die Kompensationsaktivitäten in umgekehrter
+   Reihenfolge aus, jede idempotent und mit der fachlichen ID als Schlüssel.
+
+Ein Abbruch, der eintreffen kann, während der Vorwärts-Workflow noch läuft, kann
+zuerst als [Abbruchanforderung](./cancel-and-terminate.md#request-cancellation)
+gesendet werden; ist der Lauf bereits geschlossen, starten Sie stattdessen den
+kompensierenden Workflow.

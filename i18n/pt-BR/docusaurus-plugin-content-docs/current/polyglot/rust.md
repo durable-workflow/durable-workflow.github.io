@@ -846,9 +846,13 @@ duplicatas exatas e conclusões tardias não alteram o resultado posicional esco
 
 ## Seleção durável da primeira conclusão {#durable-first-completion-selection}
 
-`WorkflowContext::select` e `select_keyed` iniciam atividades, workflows
-filhos, temporizadores, sinais, esperas por condição e grupos comuns aninhados
-juntos, retomando a partir do vencedor registrado pelo runtime:
+`WorkflowContext::select` e `select_keyed` iniciam dois membros juntos, como
+uma atividade, um workflow filho, um temporizador, um sinal, uma espera por
+condição ou um grupo de workflows filhos, e então retomam a partir do vencedor
+registrado pelo runtime. O Native Server admite apenas os pares que lista em
+`selection_member_pairs` e recusa outras formas com
+`development_selection_shape_unqualified`; consulte
+[pares de seleção](../features/concurrency.md#selection-pairs):
 
 ```rust
 use durable_workflow::{json, ParallelOperation, SelectionKey};
@@ -856,7 +860,6 @@ use std::time::Duration;
 
 let selected = ctx.select_keyed(vec![
     ("resolver", ParallelOperation::activity("resolve-request", json!([request_id]))),
-    ("input", ParallelOperation::signal("resolution.received")),
     ("deadline", ParallelOperation::timer(Duration::from_secs(2))),
 ]).await?;
 
