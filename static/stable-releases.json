@@ -3,7 +3,7 @@
   "schema_version": 1,
   "updated_at": "2026-12-20",
   "artifacts": {
-    "cli": "2.33.0",
+    "cli": "2.34.0",
     "helm-chart": "6.17.0",
     "sdk-go": "1.18.0",
     "sdk-php": "3.62.1",
