@@ -221,9 +221,15 @@ final class ConvertDocumentWorkflow
 `Worker::workerSession($options)` повертає дескриптор із `create()`,
 `renew()` і `close($reason)` для явних викликів життєвого циклу.
 
-PHP `Worker` не реєструє додаткових рядків можливостей, тож PHP worker може
-утримувати лише сесії без `requirements`. PHP workflow усе одно може
-вказувати вимоги для сесій, які утримують worker-и Go, Python або Rust.
+Починаючи з PHP SDK 3.63.0, PHP worker перелічує вимоги, які він може
+задовольнити, у `sessionCapabilities`, наприклад
+`new Worker($client, 'documents', sessionCapabilities: ['gpu:nvidia-l4'])`.
+Тоді він може утримувати сесії, усі `requirements` яких є в цьому списку.
+`maxConcurrentWorkerSessions` обмежує кількість сесій, які він утримує
+одночасно, і типово дорівнює 10. Раніші PHP worker-и не реєструють
+можливостей для вимог, тож утримують лише сесії без `requirements`. Мости
+Laravel і Symfony читають `worker.session_capabilities` і
+`worker.max_concurrent_worker_sessions`.
 
 </TabItem>
 <TabItem value="python" label="Python">

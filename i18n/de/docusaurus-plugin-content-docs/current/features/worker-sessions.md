@@ -226,10 +226,15 @@ Jeder PHP-Worker unterstützt Worker-Sitzungen. Ein Workflow übergibt das
 `Worker::workerSession($options)` gibt ein Handle mit `create()`,
 `renew()` und `close($reason)` für explizite Lebenszyklusaufrufe zurück.
 
-Der PHP-`Worker` registriert keine zusätzlichen Fähigkeits-Strings, sodass ein
-PHP-Worker nur Sitzungen ohne `requirements` halten kann. Ein PHP-Workflow kann
-trotzdem Anforderungen für Sitzungen nennen, die Go-, Python- oder Rust-Worker
-halten.
+Ab PHP SDK 3.63.0 listet ein PHP-Worker die Anforderungen, die er erfüllen
+kann, mit `sessionCapabilities` auf, zum Beispiel
+`new Worker($client, 'documents', sessionCapabilities: ['gpu:nvidia-l4'])`. Er
+kann dann Sitzungen halten, deren `requirements` alle in dieser Liste stehen.
+`maxConcurrentWorkerSessions` begrenzt die Sitzungen, die er gleichzeitig hält,
+und ist standardmäßig 10. Frühere PHP-Worker registrieren keine
+Anforderungsfähigkeiten und halten daher nur Sitzungen ohne `requirements`. Die
+Laravel- und Symfony-Bridges lesen `worker.session_capabilities` und
+`worker.max_concurrent_worker_sessions`.
 
 </TabItem>
 <TabItem value="python" label="Python">

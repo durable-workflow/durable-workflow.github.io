@@ -241,8 +241,14 @@ mindestens ein aktiver Worker an der Queue es unterstützt. Aktualisieren Sie
 daher jeden Worker an einer Queue, bevor Sie dort Läufe mit
 `timeout_cleanup_seconds` starten.
 
-Noch kein SDK-Client setzt `timeout_cleanup_seconds`. Senden Sie es im Body von
-`POST /api/workflows` oder in einem `start_child_workflow`-Befehl; siehe die
+Der Client des PHP-SDK setzt das Budget ab 3.63.0, mit `timeoutCleanupSeconds`
+an `startWorkflow()` und `signalWithStart()` sowie der Kind-Workflow-Option
+`timeout_cleanup_seconds`, und löst bei der `422`-Ablehnung
+`TimeoutCleanupNotSupported` aus; siehe
+[Timeout-Cleanup und das Historienbudget](../polyglot/php.md#timeout-cleanup-and-history-budget).
+Die Clients für Go, Python, Rust und TypeScript setzen es noch nicht. Senden Sie
+es von dort im Body von `POST /api/workflows` oder in einem
+`start_child_workflow`-Befehl; siehe die
 [Server-API-Referenz](../polyglot/server-api-reference.md) und
 [Kooperativer Abbruch](../polyglot/cancellation.md).
 

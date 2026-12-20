@@ -256,8 +256,15 @@ la pression et un indicateur `continue_as_new_recommended`. Ces chiffres
 décrivent tout l’historique au moment de la tâche ; lors de la relecture, une
 étape antérieure voit donc le total ultérieur. Ne les lisez qu’à un point où
 la décision ne peut pas changer à la relecture, par exemple une seule fois au
-début de l’exécution. Les SDK Go, PHP, Python et TypeScript n’exposent pas le
-budget au code de workflow.
+début de l’exécution.
+
+Le SDK PHP, à partir de 3.63.0, enregistre plutôt la lecture :
+`$context->historyBudget()` renvoie les mêmes chiffres pour la tâche courante,
+les enregistre dans l’historique comme effet de bord et renvoie la valeur
+enregistrée à chaque relecture. Une boucle peut vérifier
+`continueAsNewRecommended` à chaque itération et continuer quand même au même
+point lors de la relecture. Chaque appel enregistre un événement. Les SDK Go,
+Python et TypeScript n’exposent pas le budget au code de workflow.
 
 ## Flux de messages et enfants ouverts {#message-streams-and-children}
 

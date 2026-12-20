@@ -198,8 +198,12 @@ final class ConvertDocumentWorkflow
 `worker_session` 选项传入。`Worker::workerSession($options)` 返回一个句柄，提供
 `create()`、`renew()` 和 `close($reason)`，用于显式的生命周期调用。
 
-PHP `Worker` 不注册额外的能力字符串，因此 PHP Worker 只能持有不带 `requirements` 的会话。
-PHP 工作流仍然可以为由 Go、Python 或 Rust Worker 持有的会话指定要求。
+自 PHP SDK 3.63.0 起，PHP Worker 通过 `sessionCapabilities` 列出它能满足的要求，例如
+`new Worker($client, 'documents', sessionCapabilities: ['gpu:nvidia-l4'])`。
+之后它就可以持有 `requirements` 全部位于该列表中的会话。
+`maxConcurrentWorkerSessions` 限制它同时持有的会话数，默认为 10。更早的 PHP Worker
+不注册任何要求能力，因此只能持有不带 `requirements` 的会话。Laravel 和 Symfony
+桥接读取 `worker.session_capabilities` 和 `worker.max_concurrent_worker_sessions`。
 
 </TabItem>
 <TabItem value="python" label="Python">

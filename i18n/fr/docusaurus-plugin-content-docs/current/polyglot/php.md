@@ -376,6 +376,38 @@ l'historique et ne reconstruisent jamais le corps du workflow. Consultez la
 [sémantique d'horloge commune aux SDK](./python.md#advancing-replay-clock) pour
 la liste complète, l'état de publication et la note de mise à niveau.
 
+## Nettoyage à l’expiration et budget d’historique {#timeout-cleanup-and-history-budget}
+
+Le SDK PHP 3.63.0 et ultérieur définit au démarrage le
+[nettoyage déclenché par l’échéance](../features/timeouts.md#timeout-cleanup).
+`Client::startWorkflow()`, `signalWithStart()` et `prepareSignalWithStart()`
+acceptent `timeoutCleanupSeconds`, envoyé uniquement s’il est défini. Un
+workflow enfant accepte l’option `timeout_cleanup_seconds`, en secondes ou sous
+n’importe quelle forme de durée. Le SDK refuse une marge hors de 1 à 86 400
+secondes, ou qui n’est pas plus courte que chaque délai d’expiration défini,
+avant d’envoyer la requête. Lorsqu’aucun worker actif de la file n’annonce le
+nettoyage à l’expiration, le démarrage lève
+`DurableWorkflow\Exception\TimeoutCleanupNotSupported`. Il s’agit du
+`422 timeout_cleanup_not_supported` du Server, avec la file dans `$taskQueue`.
+Un worker PHP annonce le nettoyage à l’expiration lorsqu’il s’exécute avec
+`enableCooperativeCancellation: true`.
+
+```php
+$client->startWorkflow('orders.process', $orderId, 'orders',
+    executionTimeoutSeconds: 3600,
+    timeoutCleanupSeconds: 120,
+);
+```
+
+`WorkflowContext::historyBudget()` renvoie le
+[budget d’historique](../features/continue-as-new.md#history-budget) du Server
+pour la tâche de workflow courante : `eventCount`, `sizeBytes`, `fanOut`,
+`pressure`, `pressureDimensions` et `continueAsNewRecommended`. La première
+exécution enregistre la lecture dans l’historique comme effet de bord, et chaque
+replay renvoie la valeur enregistrée. Une boucle qui continue dans une nouvelle
+exécution sur recommandation continue donc à la même itération à chaque replay.
+Chaque appel enregistre un événement.
+
 ## Compatibilité à l’entrée et récupération {#entry-compatibility-and-recovery}
 
 **Prise en charge publiée.** Le SDK PHP 2.5.4 a introduit la protection d’entrée ci-dessous, avec le routage et la récupération dans Server 2.9.9. Ce sont les versions minimales pour ces fonctions. Installez les versions stables actuelles pour bénéficier des correctifs de sécurité.

@@ -214,9 +214,13 @@ final class ConvertDocumentWorkflow
 `Worker::workerSession($options)` は、明示的なライフサイクル呼び出しのための `create()`、
 `renew()`、`close($reason)` を持つハンドルを返します。
 
-PHP の `Worker` は追加のケイパビリティ文字列を登録しないため、PHP Worker が保持できるのは
-`requirements` のないセッションだけです。それでも PHP ワークフローは、Go、Python、Rust の Worker が
-保持するセッションに要件を指定できます。
+PHP SDK 3.63.0 から、PHP Worker は満たせる要件を `sessionCapabilities` で列挙します。たとえば
+`new Worker($client, 'documents', sessionCapabilities: ['gpu:nvidia-l4'])` です。これにより、
+`requirements` がすべてその一覧に含まれるセッションを保持できます。
+`maxConcurrentWorkerSessions` は同時に保持するセッション数の上限で、既定値は 10 です。
+それより前の PHP Worker は要件のケイパビリティを登録しないため、`requirements` のないセッション
+だけを保持します。Laravel と Symfony のブリッジは `worker.session_capabilities` と
+`worker.max_concurrent_worker_sessions` を読み取ります。
 
 </TabItem>
 <TabItem value="python" label="Python">

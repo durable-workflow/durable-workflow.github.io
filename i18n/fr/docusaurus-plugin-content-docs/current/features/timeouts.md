@@ -248,9 +248,15 @@ moins un worker actif de la file la prend en charge : mettez donc à jour
 chaque worker d’une file avant d’y démarrer des exécutions avec
 `timeout_cleanup_seconds`.
 
-Aucun client SDK ne fixe encore `timeout_cleanup_seconds`. Envoyez-le dans le
-corps de `POST /api/workflows`, ou dans une commande `start_child_workflow` ;
-consultez la [référence de l’API du Server](../polyglot/server-api-reference.md)
+Le client du SDK PHP fixe la marge à partir de 3.63.0, avec
+`timeoutCleanupSeconds` sur `startWorkflow()` et `signalWithStart()` et l’option
+enfant `timeout_cleanup_seconds`, et lève `TimeoutCleanupNotSupported` en cas de
+refus `422` ; consultez
+[Nettoyage à l’expiration et budget d’historique](../polyglot/php.md#timeout-cleanup-and-history-budget).
+Les clients Go, Python, Rust et TypeScript ne la fixent pas encore. Depuis
+ceux-ci, envoyez-la dans le corps de `POST /api/workflows`, ou dans une commande
+`start_child_workflow` ; consultez la
+[référence de l’API du Server](../polyglot/server-api-reference.md)
 et [Annulation coopérative](../polyglot/cancellation.md).
 
 ## Bail de tâche de workflow {#workflow-task-lease}

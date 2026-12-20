@@ -227,10 +227,15 @@ Todos los workers de PHP soportan sesiones de worker. Un workflow pasa el array
 `Worker::workerSession($options)` devuelve un handle con `create()`, `renew()`
 y `close($reason)` para llamadas explícitas al ciclo de vida.
 
-El `Worker` de PHP no registra cadenas de capacidad adicionales, de modo que un
-worker de PHP solo puede retener sesiones sin `requirements`. Un workflow de
-PHP puede aun así nombrar requisitos para sesiones que retienen workers de Go,
-Python o Rust.
+Desde el SDK de PHP 3.63.0, un worker de PHP enumera con `sessionCapabilities`
+los requisitos que puede satisfacer, por ejemplo
+`new Worker($client, 'documents', sessionCapabilities: ['gpu:nvidia-l4'])`.
+Entonces puede retener sesiones cuyos `requirements` estén todos en esa lista.
+`maxConcurrentWorkerSessions` limita las sesiones que retiene a la vez y su
+valor predeterminado es 10. Los workers de PHP anteriores no registran
+capacidades de requisitos, así que solo retienen sesiones sin `requirements`.
+Los bridges de Laravel y Symfony leen `worker.session_capabilities` y
+`worker.max_concurrent_worker_sessions`.
 
 </TabItem>
 <TabItem value="python" label="Python">

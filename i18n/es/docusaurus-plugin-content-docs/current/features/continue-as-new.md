@@ -257,8 +257,15 @@ presión y un indicador `continue_as_new_recommended`. Las cifras describen el
 historial completo en el momento de la tarea, de modo que, durante el replay, un
 paso anterior ve el total posterior. Léelas solo en un punto en el que la
 decisión no pueda cambiar durante el replay, por ejemplo una vez al inicio de la
-ejecución. Los SDK de Go, PHP, Python y TypeScript no exponen el presupuesto al
-código de workflow.
+ejecución.
+
+El SDK de PHP, desde 3.63.0, registra en cambio la lectura:
+`$context->historyBudget()` devuelve las mismas cifras para la tarea actual,
+las registra en el historial como un efecto secundario y devuelve el valor
+registrado en cada replay. Un bucle puede comprobar `continueAsNewRecommended`
+en cada iteración y aun así continuar en el mismo punto durante el replay. Cada
+llamada registra un evento. Los SDK de Go, Python y TypeScript no exponen el
+presupuesto al código de workflow.
 
 ## Flujos de mensajes e hijos abiertos {#message-streams-and-children}
 

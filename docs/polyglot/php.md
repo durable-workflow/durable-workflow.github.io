@@ -361,6 +361,36 @@ body. See the
 [cross-SDK clock semantics](./python.md#advancing-replay-clock) for the full
 list, release status and the upgrade note.
 
+## Timeout cleanup and the history budget {#timeout-cleanup-and-history-budget}
+
+PHP SDK 3.63.0 and later set
+[deadline-triggered cleanup](../features/timeouts.md#timeout-cleanup) at start.
+`Client::startWorkflow()`, `signalWithStart()` and `prepareSignalWithStart()`
+take `timeoutCleanupSeconds`, sent only when set. A child takes the
+`timeout_cleanup_seconds` option, in seconds or any duration form. The SDK
+refuses an allowance outside 1 to 86,400 seconds, or not shorter than each
+timeout you set, before it sends the request. When no live worker on the queue
+advertises timeout cleanup, the start throws
+`DurableWorkflow\Exception\TimeoutCleanupNotSupported`. That is the Server's
+`422 timeout_cleanup_not_supported`, with the queue in `$taskQueue`. A PHP
+worker advertises timeout cleanup when it runs with
+`enableCooperativeCancellation: true`.
+
+```php
+$client->startWorkflow('orders.process', $orderId, 'orders',
+    executionTimeoutSeconds: 3600,
+    timeoutCleanupSeconds: 120,
+);
+```
+
+`WorkflowContext::historyBudget()` returns the Server's
+[history budget](../features/continue-as-new.md#history-budget) for the current
+workflow task: `eventCount`, `sizeBytes`, `fanOut`, `pressure`,
+`pressureDimensions` and `continueAsNewRecommended`. The first execution records
+the reading in history as a side effect, and every replay returns the recorded
+value. A loop that continues as new on the recommendation therefore continues at
+the same iteration on every replay. Each call records one event.
+
 ## Entry compatibility and recovery {#entry-compatibility-and-recovery}
 
 **Released support.** PHP SDK 2.5.4 introduced the entry safeguard below, with routing and recovery support in Server 2.9.9. These are minimum feature versions; install current stable releases for security fixes.
