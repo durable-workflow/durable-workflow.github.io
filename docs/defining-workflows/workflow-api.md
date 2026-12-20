@@ -76,7 +76,7 @@ invalid (`422` with the failing fields), or the commands would exceed a
 | Receive a signal | `workflow.AwaitSignal`, `worker.RegisterSignal` | `#[Signal]` method, `$context->signals()` | `@workflow.signal` method | `ctx.wait_signal()`, `ctx.signals()` | `ctx.waitForSignal()`, `ctx.setSignalHandler()` |
 | Answer a query | `worker.RegisterQuery` | `#[Query]` method | `@workflow.query` method | `Worker::register_query` | `ctx.setQueryHandler()` |
 | Handle an update | `worker.RegisterUpdate`, `worker.RegisterUpdateValidator` | `#[Update]` and `#[UpdateValidator]` methods | `@workflow.update` and `@workflow.update_validator` methods | `Worker::register_update`, `Worker::register_update_validator` | `ctx.setUpdateHandler()` |
-| Signal another workflow | `workflow.SignalExternalWorkflow` | `$context->signalExternalWorkflow()` | `ctx.signal_external_workflow()` | `ctx.signal_external_workflow()` | Not provided |
+| Signal another workflow | `workflow.SignalExternalWorkflow` | `$context->signalExternalWorkflow()` | `ctx.signal_external_workflow()` | `ctx.signal_external_workflow()` | `ctx.signalExternalWorkflow()` |
 | Run branches together | `workflow.Parallel`, `workflow.All` | `$context->all()`, `$context->parallel()` | `ctx.parallel()` | `ctx.parallel()`, `ctx.join()` | `ctx.all()`, `ctx.allSettled()` |
 | Take the first to finish | `workflow.Select` | `$context->select()` | `ctx.select()` | `ctx.select()`, `ctx.select_keyed()` | `ctx.race()`, `ctx.any()` |
 | Record a side effect | `workflow.SideEffect` | `$context->sideEffect()` | `ctx.side_effect()` | `ctx.side_effect()` | `ctx.sideEffect()` |
@@ -86,8 +86,8 @@ invalid (`422` with the failing fields), or the commands would exceed a
 | Update the memo | Not provided | `$context->upsertMemo()` | `ctx.upsert_memo()` | `ctx.upsert_memo()` | `ctx.upsertMemo()` |
 | Update search attributes | Not provided | `$context->upsertSearchAttributes()` | `ctx.upsert_search_attributes()` | `ctx.upsert_search_attributes()` | `ctx.upsertSearchAttributes()` |
 | Continue as new | `workflow.ContinueAsNew` | `$context->continueAsNew()` | `ctx.continue_as_new()` | `ctx.continue_as_new()` | `ctx.continueAsNew()` |
-| Read the workflow and run IDs | Not provided | `$context->workflowId`, `$context->runId` | `ctx.workflow_id`, `ctx.run_id` | `ctx.workflow_identity()` | Not provided |
-| Log without duplicates on replay | `ctx.Logger()` | `$context->logger()` | `ctx.logger` | `ctx.logger()` | Not provided |
+| Read the workflow and run IDs | Not provided | `$context->workflowId`, `$context->runId` | `ctx.workflow_id`, `ctx.run_id` | `ctx.workflow_identity()` | `ctx.workflowId`, `ctx.runId` |
+| Log without duplicates on replay | `ctx.Logger()` | `$context->logger()` | `ctx.logger` | `ctx.logger()` | `ctx.logger` |
 | Compensate with a saga | `workflow.NewSaga` | `$context->saga()` | `ctx.saga()` | `ctx.saga()` | Not provided |
 
 Returning from the workflow function records `complete_workflow`, and an

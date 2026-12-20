@@ -273,13 +273,18 @@ await client.start(processOrder, {
   args: ['1042'],
   searchAttributes: { OrderStatus: 'received' },
 });
+
+const charged = await client.listWorkflows({ query: 'OrderStatus = "charged"' });
+console.log(charged.workflows.map((run) => run.workflowId));
 ```
 
-TypeScript SDK задає search attributes під час запуску й з коду workflow. Він
-не повертає списків workflow і не реєструє атрибути. Для цього
-використовуйте клієнт іншого SDK, CLI або HTTP API. Див.
+TypeScript SDK задає search attributes під час запуску й з коду workflow, а
+також фільтрує за ними списки workflow через `client.listWorkflows()` або
+`client.workflows()`. Він не реєструє атрибути. Для цього використовуйте
+клієнт іншого SDK, CLI або HTTP API. Див.
 [Побічні ефекти, версіонування та метадані](../polyglot/typescript.md#versioning)
-у посібнику з TypeScript SDK.
+і [Список workflows](../polyglot/typescript.md#list-workflows) у посібнику з
+TypeScript SDK.
 
 </TabItem>
 </Tabs>
@@ -291,7 +296,7 @@ TypeScript SDK задає search attributes під час запуску й з �
 | Реєстрація, перелік і видалення визначень | Ні | Так | Так | Ні | Ні |
 | Задавання під час запуску | Так | Так | Так | Ні | Так |
 | Upsert з коду workflow | Ні | Так | Так | Так | Так |
-| Фільтрування списків workflow | Так | Так | Так | Так | Ні |
+| Фільтрування списків workflow | Так | Так | Так | Так | Так |
 
 ## Обмеження та відмови {#limits-and-refusals}
 

@@ -267,8 +267,9 @@ await client.handle<string>('order-1042').signal(approve, 'Ada');
 ```
 
 `ctx.setSignalHandler()` は、`waitForSignal()` の待機の外で届いた、ある名前の各シグナルを
-処理します。`handle.signal()` はリクエスト ID を送信しないため、再試行した呼び出しが
-2 つ目のシグナルを記録することがあります。TypeScript SDK ガイドの
+処理します。`handle.signal()` はランダムなリクエスト ID を送信し、
+`handle.signalWithOptions()` は独自のリクエスト ID を受け取るため、同じキーで再試行しても
+シグナルは一度だけ記録されます。TypeScript SDK ガイドの
 [シグナル](../polyglot/typescript.md#signals)を参照してください。
 
 </TabItem>
@@ -281,9 +282,9 @@ await client.handle<string>('order-1042').signal(approve, 'Ada');
 | シグナルを宣言する | `worker.RegisterSignal` | `#[Signal]`、`declareSignal()` | `@workflow.signal` | `declare_workflow_signals` | `defineWorkflow` の `signals` |
 | ワークフローコードで待機する | `AwaitSignal`、`AwaitCondition` | `signals()` に対する `waitCondition()` | `wait_condition()` | `next_signal`、`wait_signal`、`wait_condition!` | `waitForSignal()`、`condition()` |
 | 状態を変更するハンドラー | `AwaitCondition` の待機向け | なし。コードが `signals()` を読み取る | `@workflow.signal` | なし。コードが `signals()` を読み取る | `setSignalHandler()` |
-| リクエスト ID を付けて送信する | はい | はい | はい | はい | いいえ |
+| リクエスト ID を付けて送信する | はい | はい | はい | はい | はい |
 | [Signal-with-start](#signal-with-start) | はい | はい | はい | はい | はい |
-| [別のワークフローにシグナルを送る](#signal-another-workflow) | はい | はい | はい | はい | いいえ |
+| [別のワークフローにシグナルを送る](#signal-another-workflow) | はい | はい | はい | はい | はい |
 
 ## 配信、クローズ、continue-as-new {#acceptance-and-closure}
 
@@ -316,10 +317,9 @@ Signal-with-start は、ワークフローを開始するか、その開いて�
 
 ## 別のワークフローにシグナルを送る {#signal-another-workflow}
 
-Go、PHP、Python、Rust のワークフローコードは、ワークフローコマンドを使って同じ名前空間の
-別のワークフローにシグナルを送れます。送信側の履歴にはリクエストとその結果が記録され、
-リプレイでシグナルが再送されることはありません。TypeScript SDK にはこのコマンドがないため、
-代わりにアクティビティからシグナルを送信してください。
+Go、PHP、Python、Rust、TypeScript のワークフローコードは、ワークフローコマンドを使って同じ
+名前空間の別のワークフローにシグナルを送れます。送信側の履歴にはリクエストとその結果が記録され、
+リプレイでシグナルが再送されることはありません。
 [別のワークフローにシグナルを送る](../polyglot/workflow-signals.md#signal-another-workflow)を
 参照してください。
 

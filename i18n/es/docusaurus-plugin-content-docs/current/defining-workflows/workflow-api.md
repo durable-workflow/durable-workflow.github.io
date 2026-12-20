@@ -77,7 +77,7 @@ superarían un [límite estructural](../constraints/structural-limits.md).
 | Recibir una señal | `workflow.AwaitSignal`, `worker.RegisterSignal` | método `#[Signal]`, `$context->signals()` | método `@workflow.signal` | `ctx.wait_signal()`, `ctx.signals()` | `ctx.waitForSignal()`, `ctx.setSignalHandler()` |
 | Responder a una consulta | `worker.RegisterQuery` | método `#[Query]` | método `@workflow.query` | `Worker::register_query` | `ctx.setQueryHandler()` |
 | Gestionar una actualización | `worker.RegisterUpdate`, `worker.RegisterUpdateValidator` | métodos `#[Update]` y `#[UpdateValidator]` | métodos `@workflow.update` y `@workflow.update_validator` | `Worker::register_update`, `Worker::register_update_validator` | `ctx.setUpdateHandler()` |
-| Enviar una señal a otro workflow | `workflow.SignalExternalWorkflow` | `$context->signalExternalWorkflow()` | `ctx.signal_external_workflow()` | `ctx.signal_external_workflow()` | No se proporciona |
+| Enviar una señal a otro workflow | `workflow.SignalExternalWorkflow` | `$context->signalExternalWorkflow()` | `ctx.signal_external_workflow()` | `ctx.signal_external_workflow()` | `ctx.signalExternalWorkflow()` |
 | Ejecutar ramas a la vez | `workflow.Parallel`, `workflow.All` | `$context->all()`, `$context->parallel()` | `ctx.parallel()` | `ctx.parallel()`, `ctx.join()` | `ctx.all()`, `ctx.allSettled()` |
 | Quedarse con la primera en terminar | `workflow.Select` | `$context->select()` | `ctx.select()` | `ctx.select()`, `ctx.select_keyed()` | `ctx.race()`, `ctx.any()` |
 | Registrar un efecto secundario | `workflow.SideEffect` | `$context->sideEffect()` | `ctx.side_effect()` | `ctx.side_effect()` | `ctx.sideEffect()` |
@@ -87,8 +87,8 @@ superarían un [límite estructural](../constraints/structural-limits.md).
 | Actualizar el memo | No se proporciona | `$context->upsertMemo()` | `ctx.upsert_memo()` | `ctx.upsert_memo()` | `ctx.upsertMemo()` |
 | Actualizar atributos de búsqueda | No se proporciona | `$context->upsertSearchAttributes()` | `ctx.upsert_search_attributes()` | `ctx.upsert_search_attributes()` | `ctx.upsertSearchAttributes()` |
 | Continuar como nuevo | `workflow.ContinueAsNew` | `$context->continueAsNew()` | `ctx.continue_as_new()` | `ctx.continue_as_new()` | `ctx.continueAsNew()` |
-| Leer los ID de workflow y de ejecución | No se proporciona | `$context->workflowId`, `$context->runId` | `ctx.workflow_id`, `ctx.run_id` | `ctx.workflow_identity()` | No se proporciona |
-| Registrar logs sin duplicados en el replay | `ctx.Logger()` | `$context->logger()` | `ctx.logger` | `ctx.logger()` | No se proporciona |
+| Leer los ID de workflow y de ejecución | No se proporciona | `$context->workflowId`, `$context->runId` | `ctx.workflow_id`, `ctx.run_id` | `ctx.workflow_identity()` | `ctx.workflowId`, `ctx.runId` |
+| Registrar logs sin duplicados en el replay | `ctx.Logger()` | `$context->logger()` | `ctx.logger` | `ctx.logger()` | `ctx.logger` |
 | Compensar con una saga | `workflow.NewSaga` | `$context->saga()` | `ctx.saga()` | `ctx.saga()` | No se proporciona |
 
 Volver de la función de workflow registra `complete_workflow`, y un fallo no

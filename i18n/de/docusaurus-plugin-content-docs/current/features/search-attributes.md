@@ -278,14 +278,19 @@ await client.start(processOrder, {
   args: ['1042'],
   searchAttributes: { OrderStatus: 'received' },
 });
+
+const charged = await client.listWorkflows({ query: 'OrderStatus = "charged"' });
+console.log(charged.workflows.map((run) => run.workflowId));
 ```
 
 
-Das TypeScript SDK setzt Suchattribute beim Start und aus dem Workflow-Code.
-Es listet keine Workflows auf und registriert keine Attribute. Verwenden Sie
-dafür den Client eines anderen SDK, die CLI oder die HTTP-API. Siehe
+Das TypeScript SDK setzt Suchattribute beim Start und aus dem Workflow-Code
+und filtert Workflow-Listen danach mit `client.listWorkflows()` oder
+`client.workflows()`. Es registriert keine Attribute. Verwenden Sie dafür den
+Client eines anderen SDK, die CLI oder die HTTP-API. Siehe
 [Seiteneffekte, Versionierung und Metadaten](../polyglot/typescript.md#versioning)
-im TypeScript-SDK-Leitfaden.
+und [Workflows auflisten](../polyglot/typescript.md#list-workflows) im
+TypeScript-SDK-Leitfaden.
 
 </TabItem>
 </Tabs>
@@ -297,7 +302,7 @@ im TypeScript-SDK-Leitfaden.
 | Definitionen registrieren, auflisten und löschen | Nein | Ja | Ja | Nein | Nein |
 | Beim Start setzen | Ja | Ja | Ja | Nein | Ja |
 | Upsert aus dem Workflow-Code | Nein | Ja | Ja | Ja | Ja |
-| Workflow-Listen filtern | Ja | Ja | Ja | Ja | Nein |
+| Workflow-Listen filtern | Ja | Ja | Ja | Ja | Ja |
 
 ## Grenzen und Ablehnungen {#limits-and-refusals}
 

@@ -19,7 +19,7 @@ description: 通过一次操作启动或复用工作流并向其发送信号，�
 | PHP SDK | 3.22.0 或更高版本：`Client::signalWithStart()` | 3.22.0 或更高版本：`WorkflowContext::signalExternalWorkflow()` |
 | Python SDK | 2.20.0 或更高版本：`Client.signal_with_start()` | 2.20.0 或更高版本：`ctx.signal_external_workflow()` |
 | Rust SDK | 4.21.0 或更高版本：`Client::signal_with_start()` | 4.21.0 或更高版本：`ctx.signal_external_workflow()` |
-| TypeScript SDK | 0.1.1 或更高版本：`client.signalWithStart()` | 不可用 |
+| TypeScript SDK | 0.1.1 或更高版本：`client.signalWithStart()` | 0.2.0 或更高版本：`ctx.signalExternalWorkflow()` |
 
 已发布的 PHP Server 2.x 不支持这两个操作。SDK 在发送前会检查所连接的 Server。针对较旧的 Server，客户端调用会返回 `Code` 为 `signal_with_start_unavailable` 的 `*client.Error`（Go）、引发 `ServerCapabilityUnavailable`（PHP）或 `RuntimeCapabilityUnsupported`（Python），或返回 `Error::SignalWithStartUnavailable`（Rust），且不发送任何内容。TypeScript 客户端会发送请求，并将 Server 的拒绝作为 `ServerError` 抛出。Worker 会在提交任何内容之前拒绝新的信号命令（PHP、Python 和 Rust 使用 `signal_external_workflow_unavailable`），因此工作流任务不会完成，运行也不会失败。
 
@@ -158,7 +158,7 @@ try {
 | `rejected` | `self_target` | 目标是发送方自身的工作流。 |
 | `rejected` | `request_id_conflict` | 该命令键已用于另一个信号。 |
 
-SDK 会在记录任何内容之前，在工作流代码中检查信号名称。名称不能为空，不能包含控制字符（小于 `0x20` 的字节或 `0x7f`），且最多 191 个字符、255 个字节。目标工作流 ID 长度为 1 到 191 个字符。被拒绝的名称会向工作流代码返回错误（Go）、引发 `InvalidSignalName`（PHP 和 Python）或返回 `Error::InvalidExternalSignal`（Rust），且不会发送命令。
+SDK 会在记录任何内容之前，在工作流代码中检查信号名称。名称不能为空，不能包含控制字符（小于 `0x20` 的字节或 `0x7f`），且最多 191 个字符、255 个字节。目标工作流 ID 长度为 1 到 191 个字符。被拒绝的名称会向工作流代码返回错误（Go）、引发 `InvalidSignalName`（PHP 和 Python）、返回 `Error::InvalidExternalSignal`（Rust）或抛出 `TypeError`（TypeScript），且不会发送命令。
 
 ```go
 func approver(ctx workflow.Context, input ApproverInput) (string, error) {
@@ -228,7 +228,22 @@ worker.register_workflow("orders.approver", |ctx, input| async move {
 });
 ```
 
-在 Go 中将运行 ID 作为第三个参数传入，或在 PHP 中添加 `runId:`、在 Python 中添加 `run_id=`、在 Rust 中添加 `.run_id(run_id)`，即可只向目标的某一个运行发送信号。启用[负载保护](./payload-protection.md)的 Go Worker 会拒绝该命令，因为 Server 只接受纯 Avro 形式的命令参数。
+```ts
+import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const approve = defineSignal<[by: string]>('approve');
+
+export const approver = defineWorkflow('orders.approver', async (ctx, orderId: string) => {
+  const result = await ctx.signalExternalWorkflow(orderId, approve, 'Ada');
+  if (!result.delivered) {
+    // target_not_found, target_closed or rejected, with a reason
+    return { skipped: result.outcome, reason: result.reason };
+  }
+  return { deliveredTo: result.targetRunId };
+});
+```
+
+在 Go 中将运行 ID 作为第三个参数传入，或在 PHP 中添加 `runId:`、在 Python 中添加 `run_id=`、在 Rust 中添加 `.run_id(run_id)`，或在 TypeScript 中以 `{ workflowId, runId }` 作为目标，即可只向目标的某一个运行发送信号。启用[负载保护](./payload-protection.md)的 Go Worker 会拒绝该命令，因为 Server 只接受纯 Avro 形式的命令参数。
 
 请单独运行该命令。它不能作为并行组或持久选择的成员。持有工作流任务的 Worker 可以向该任务命名空间内的任何工作流发送信号，而无需 HTTP 信号所需的操作员角色。不应接收其他工作流代码所发信号的工作流，请放在单独的命名空间中。
 
@@ -249,6 +264,5 @@ worker.register_workflow("orders.approver", |ctx, input| async move {
 - **从工作流代码执行 signal-with-start。** signal-with-start 没有对应的工作流命令。请从活动中调用客户端的 signal-with-start，并根据稳定的工作流数据（例如工作流 ID 和业务键）派生其请求 ID，使每次活动重试都发送相同的键，Server 只接收一次信号。
 - **另一个命名空间。** 信号仅限于命名空间内。请改用[跨命名空间服务调用](./service-operations.md)。
 - **较旧的 Server。** 在原生 Server 3.15.0 之前，工作流代码只能通过活动发送信号。同样要为该信号提供稳定的请求 ID，避免活动重试记录第二个信号。
-- **TypeScript 工作流。** TypeScript SDK 没有向另一个工作流发送信号的命令。活动可以通过 `Client` 发送信号，但 `handle.signal()` 不发送请求 ID，因此活动重试可能会将信号投递两次。请让目标工作流对该信号的处理保持幂等。
 
 活动至少运行一次，因此正是稳定的请求 ID 防止重试发送第二个信号。信号命令在历史中记录其结果，无需活动任务。

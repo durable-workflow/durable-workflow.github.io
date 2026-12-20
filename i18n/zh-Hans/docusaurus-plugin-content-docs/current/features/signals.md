@@ -260,7 +260,8 @@ await client.handle<string>('order-1042').signal(approve, 'Ada');
 ```
 
 `ctx.setSignalHandler()` 处理在 `waitForSignal()` 等待之外到达的某个名称的每个信号。
-`handle.signal()` 不发送请求 ID，因此重试的调用可能会记录第二个信号。参见
+`handle.signal()` 会发送一个随机请求 ID，`handle.signalWithOptions()` 则接受你自己的请求 ID，
+因此使用相同键的重试只会记录一次信号。参见
 TypeScript SDK 指南中的[信号](../polyglot/typescript.md#signals)。
 
 </TabItem>
@@ -273,9 +274,9 @@ TypeScript SDK 指南中的[信号](../polyglot/typescript.md#signals)。
 | 声明信号 | `worker.RegisterSignal` | `#[Signal]`、`declareSignal()` | `@workflow.signal` | `declare_workflow_signals` | `defineWorkflow` 中的 `signals` |
 | 在工作流代码中等待 | `AwaitSignal`、`AwaitCondition` | 基于 `signals()` 的 `waitCondition()` | `wait_condition()` | `next_signal`、`wait_signal`、`wait_condition!` | `waitForSignal()`、`condition()` |
 | 修改状态的处理器 | 用于 `AwaitCondition` 等待 | 否；代码读取 `signals()` | `@workflow.signal` | 否；代码读取 `signals()` | `setSignalHandler()` |
-| 带请求 ID 发送 | 是 | 是 | 是 | 是 | 否 |
+| 带请求 ID 发送 | 是 | 是 | 是 | 是 | 是 |
 | [Signal-with-start](#signal-with-start) | 是 | 是 | 是 | 是 | 是 |
-| [向另一个工作流发送信号](#signal-another-workflow) | 是 | 是 | 是 | 是 | 否 |
+| [向另一个工作流发送信号](#signal-another-workflow) | 是 | 是 | 是 | 是 | 是 |
 
 ## 投递、关闭和 continue-as-new {#acceptance-and-closure}
 
@@ -303,9 +304,8 @@ Signal-with-start 会启动工作流（或复用其打开的运行），并在�
 
 ## 向另一个工作流发送信号 {#signal-another-workflow}
 
-Go、PHP、Python 和 Rust 工作流代码可以通过工作流命令向其命名空间中的另一个工作流
-发送信号。发送方的历史会记录该请求及其结果，重放永远不会再次发送该信号。
-TypeScript SDK 没有这样的命令；请改为从活动中发送信号。参见
+Go、PHP、Python、Rust 和 TypeScript 工作流代码可以通过工作流命令向其命名空间中的另一个工作流
+发送信号。发送方的历史会记录该请求及其结果，重放永远不会再次发送该信号。参见
 [向另一个工作流发送信号](../polyglot/workflow-signals.md#signal-another-workflow)。
 
 ## 命名空间边界 {#namespace-boundary}

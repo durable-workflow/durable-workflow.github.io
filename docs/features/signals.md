@@ -273,8 +273,9 @@ await client.handle<string>('order-1042').signal(approve, 'Ada');
 ```
 
 `ctx.setSignalHandler()` handles each signal of a name that arrives outside a
-`waitForSignal()` wait. `handle.signal()` sends no request ID, so a retried
-call can record a second signal. See [Signals](../polyglot/typescript.md#signals)
+`waitForSignal()` wait. `handle.signal()` sends a random request ID, and
+`handle.signalWithOptions()` takes your own, so a retry with the same key
+records the signal once. See [Signals](../polyglot/typescript.md#signals)
 in the TypeScript SDK guide.
 
 </TabItem>
@@ -287,9 +288,9 @@ in the TypeScript SDK guide.
 | Declare a signal | `worker.RegisterSignal` | `#[Signal]`, `declareSignal()` | `@workflow.signal` | `declare_workflow_signals` | `signals` in `defineWorkflow` |
 | Wait in workflow code | `AwaitSignal`, `AwaitCondition` | `waitCondition()` over `signals()` | `wait_condition()` | `next_signal`, `wait_signal`, `wait_condition!` | `waitForSignal()`, `condition()` |
 | Handler that changes state | For `AwaitCondition` waits | No; code reads `signals()` | `@workflow.signal` | No; code reads `signals()` | `setSignalHandler()` |
-| Send with a request ID | Yes | Yes | Yes | Yes | No |
+| Send with a request ID | Yes | Yes | Yes | Yes | Yes |
 | [Signal-with-start](#signal-with-start) | Yes | Yes | Yes | Yes | Yes |
-| [Signal another workflow](#signal-another-workflow) | Yes | Yes | Yes | Yes | No |
+| [Signal another workflow](#signal-another-workflow) | Yes | Yes | Yes | Yes | Yes |
 
 ## Delivery, closure and continue-as-new {#acceptance-and-closure}
 
@@ -324,10 +325,9 @@ calls, the duplicate and closed-run policies and the refusals.
 
 ## Signal another workflow {#signal-another-workflow}
 
-Go, PHP, Python and Rust workflow code can signal another workflow in its
-namespace with a workflow command. The sender's history records the request
-and its outcome, and replay never sends the signal again. The TypeScript SDK
-has no such command; send the signal from an activity instead. See
+Go, PHP, Python, Rust and TypeScript workflow code can signal another
+workflow in its namespace with a workflow command. The sender's history records
+the request and its outcome, and replay never sends the signal again. See
 [Signal another workflow](../polyglot/workflow-signals.md#signal-another-workflow).
 
 ## Namespace boundary {#namespace-boundary}

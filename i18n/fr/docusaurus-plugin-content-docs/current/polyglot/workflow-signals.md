@@ -24,7 +24,7 @@ Le Server natif 3.15.0 ajoute deux opérations de signal :
 | PHP SDK | 3.22.0 ou ultérieur : `Client::signalWithStart()` | 3.22.0 ou ultérieur : `WorkflowContext::signalExternalWorkflow()` |
 | Python SDK | 2.20.0 ou ultérieur : `Client.signal_with_start()` | 2.20.0 ou ultérieur : `ctx.signal_external_workflow()` |
 | Rust SDK | 4.21.0 ou ultérieur : `Client::signal_with_start()` | 4.21.0 ou ultérieur : `ctx.signal_external_workflow()` |
-| TypeScript SDK | 0.1.1 ou ultérieur : `client.signalWithStart()` | Non disponible |
+| TypeScript SDK | 0.1.1 ou ultérieur : `client.signalWithStart()` | 0.2.0 ou ultérieur : `ctx.signalExternalWorkflow()` |
 
 Le PHP Server 2.x publié ne prend en charge aucune des deux opérations. Les SDK
 vérifient le Server connecté avant l’envoi. Face à un Server plus ancien, un
@@ -226,8 +226,9 @@ enregistrement. Il ne doit pas être vide, ne doit pas contenir de caractère de
 contrôle (un octet inférieur à `0x20`, ou `0x7f`) et compte au plus
 191 caractères et 255 octets. L’identifiant du workflow cible compte de 1 à
 191 caractères. Un nom refusé renvoie une erreur au code du workflow (Go),
-lève `InvalidSignalName` (PHP et Python) ou renvoie
-`Error::InvalidExternalSignal` (Rust), et aucune commande n’est envoyée.
+lève `InvalidSignalName` (PHP et Python), renvoie
+`Error::InvalidExternalSignal` (Rust) ou lève une `TypeError` (TypeScript), et
+aucune commande n’est envoyée.
 
 ```go
 func approver(ctx workflow.Context, input ApproverInput) (string, error) {
@@ -297,9 +298,25 @@ worker.register_workflow("orders.approver", |ctx, input| async move {
 });
 ```
 
+```ts
+import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const approve = defineSignal<[by: string]>('approve');
+
+export const approver = defineWorkflow('orders.approver', async (ctx, orderId: string) => {
+  const result = await ctx.signalExternalWorkflow(orderId, approve, 'Ada');
+  if (!result.delivered) {
+    // target_not_found, target_closed or rejected, with a reason
+    return { skipped: result.outcome, reason: result.reason };
+  }
+  return { deliveredTo: result.targetRunId };
+});
+```
+
 Passez un identifiant d’exécution en troisième argument en Go, ou ajoutez
-`runId:` en PHP, `run_id=` en Python ou `.run_id(run_id)` en Rust, pour ne
-signaler qu’une seule exécution de la cible. Un worker Go avec
+`runId:` en PHP, `run_id=` en Python, `.run_id(run_id)` en Rust ou
+`{ workflowId, runId }` comme cible TypeScript, pour ne signaler qu’une seule
+exécution de la cible. Un worker Go avec
 [protection des charges utiles](./payload-protection.md) refuse la commande,
 car le Server n’admet ses arguments qu’en Avro brut.
 
@@ -336,11 +353,6 @@ convient pas :
   workflow ne peut envoyer de signal que par une activité. Donnez aussi à ce
   signal un identifiant de requête stable, afin qu’une nouvelle tentative de
   l’activité n’enregistre pas un second signal.
-- **Un workflow TypeScript.** Le SDK TypeScript n’a pas de commande pour
-  signaler un autre workflow. Une activité peut envoyer le signal avec un
-  `Client`, mais `handle.signal()` n’envoie pas d’identifiant de requête : une
-  nouvelle tentative de l’activité peut donc livrer le signal deux fois. Rendez
-  idempotent le traitement de ce signal dans le workflow cible.
 
 Une activité s’exécute au moins une fois : c’est l’identifiant de requête
 stable qui empêche une nouvelle tentative d’envoyer un second signal. La

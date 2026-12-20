@@ -22,3 +22,6 @@ await client.start(processOrder, {
   args: ['1042'],
   searchAttributes: { OrderStatus: 'received' },
 });
+
+const charged = await client.listWorkflows({ query: 'OrderStatus = "charged"' });
+console.log(charged.workflows.map((run) => run.workflowId));

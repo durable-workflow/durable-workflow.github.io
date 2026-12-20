@@ -23,7 +23,7 @@ Native Server 3.15.0 додає дві операції signal:
 | PHP SDK | 3.22.0 або новіший: `Client::signalWithStart()` | 3.22.0 або новіший: `WorkflowContext::signalExternalWorkflow()` |
 | Python SDK | 2.20.0 або новіший: `Client.signal_with_start()` | 2.20.0 або новіший: `ctx.signal_external_workflow()` |
 | Rust SDK | 4.21.0 або новіший: `Client::signal_with_start()` | 4.21.0 або новіший: `ctx.signal_external_workflow()` |
-| TypeScript SDK | 0.1.1 або новіший: `client.signalWithStart()` | Недоступно |
+| TypeScript SDK | 0.1.1 або новіший: `client.signalWithStart()` | 0.2.0 або новіший: `ctx.signalExternalWorkflow()` |
 
 Опублікований PHP Server 2.x не підтримує жодної з цих операцій. SDK
 перевіряють підключений Server до надсилання. Зі старішим Server виклик клієнта
@@ -215,8 +215,9 @@ SDK перевіряють назву signal у коді workflow до того,
 Вона не може бути порожньою, не може містити керівного символу (байта менше
 `0x20` або `0x7f`) і має не більше 191 символу та 255 байтів. ID цільового
 workflow має від 1 до 191 символу. Відхилена назва повертає помилку коду
-workflow (Go), спричиняє `InvalidSignalName` (PHP і Python) або повертає
-`Error::InvalidExternalSignal` (Rust), і жодна команда не надсилається.
+workflow (Go), спричиняє `InvalidSignalName` (PHP і Python), повертає
+`Error::InvalidExternalSignal` (Rust) або кидає `TypeError` (TypeScript), і
+жодна команда не надсилається.
 
 ```go
 func approver(ctx workflow.Context, input ApproverInput) (string, error) {
@@ -286,9 +287,24 @@ worker.register_workflow("orders.approver", |ctx, input| async move {
 });
 ```
 
+```ts
+import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const approve = defineSignal<[by: string]>('approve');
+
+export const approver = defineWorkflow('orders.approver', async (ctx, orderId: string) => {
+  const result = await ctx.signalExternalWorkflow(orderId, approve, 'Ada');
+  if (!result.delivered) {
+    // target_not_found, target_closed or rejected, with a reason
+    return { skipped: result.outcome, reason: result.reason };
+  }
+  return { deliveredTo: result.targetRunId };
+});
+```
+
 Передайте ID запуску третім аргументом у Go або додайте `runId:` у PHP,
-`run_id=` у Python чи `.run_id(run_id)` у Rust, щоб надіслати signal лише
-одному запуску цілі. Worker Go із [захистом payload](./payload-protection.md)
+`run_id=` у Python, `.run_id(run_id)` у Rust чи `{ workflowId, runId }` як ціль
+у TypeScript, щоб надіслати signal лише одному запуску цілі. Worker Go із [захистом payload](./payload-protection.md)
 відхиляє цю команду, бо Server приймає її аргументи лише як звичайний Avro.
 
 Виконуйте команду окремо. Вона не може бути учасником паралельної групи чи
@@ -321,11 +337,6 @@ HTTP-signal. Розміщуйте в окремому namespace workflow, яко
 - **Старіший Server.** До native Server 3.15.0 код workflow може надсилати
   signal лише через activity. Дайте й цьому signal стабільний ідентифікатор
   запиту, щоб повторна спроба activity не записала другий signal.
-- **Workflow на TypeScript.** TypeScript SDK не має команди, щоб надіслати
-  signal іншому workflow. Activity може надіслати signal через `Client`, але
-  `handle.signal()` не надсилає ідентифікатора запиту, тож повторна спроба
-  activity може доставити signal двічі. Зробіть обробку цього signal у
-  цільовому workflow ідемпотентною.
 
 Activity виконується щонайменше один раз, тому саме стабільний ідентифікатор
 запиту не дає повторній спробі надіслати другий signal. Команда signal записує

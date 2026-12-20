@@ -74,7 +74,7 @@ keywords:
 | シグナルを受け取る | `workflow.AwaitSignal`、`worker.RegisterSignal` | `#[Signal]` メソッド、`$context->signals()` | `@workflow.signal` メソッド | `ctx.wait_signal()`、`ctx.signals()` | `ctx.waitForSignal()`、`ctx.setSignalHandler()` |
 | クエリに応答する | `worker.RegisterQuery` | `#[Query]` メソッド | `@workflow.query` メソッド | `Worker::register_query` | `ctx.setQueryHandler()` |
 | 更新を処理する | `worker.RegisterUpdate`、`worker.RegisterUpdateValidator` | `#[Update]` と `#[UpdateValidator]` のメソッド | `@workflow.update` と `@workflow.update_validator` のメソッド | `Worker::register_update`、`Worker::register_update_validator` | `ctx.setUpdateHandler()` |
-| 別のワークフローにシグナルを送る | `workflow.SignalExternalWorkflow` | `$context->signalExternalWorkflow()` | `ctx.signal_external_workflow()` | `ctx.signal_external_workflow()` | 提供されていません |
+| 別のワークフローにシグナルを送る | `workflow.SignalExternalWorkflow` | `$context->signalExternalWorkflow()` | `ctx.signal_external_workflow()` | `ctx.signal_external_workflow()` | `ctx.signalExternalWorkflow()` |
 | 分岐を並行して実行する | `workflow.Parallel`、`workflow.All` | `$context->all()`、`$context->parallel()` | `ctx.parallel()` | `ctx.parallel()`、`ctx.join()` | `ctx.all()`、`ctx.allSettled()` |
 | 最初に終わったものを採用する | `workflow.Select` | `$context->select()` | `ctx.select()` | `ctx.select()`、`ctx.select_keyed()` | `ctx.race()`、`ctx.any()` |
 | 副作用を記録する | `workflow.SideEffect` | `$context->sideEffect()` | `ctx.side_effect()` | `ctx.side_effect()` | `ctx.sideEffect()` |
@@ -84,8 +84,8 @@ keywords:
 | メモを更新する | 提供されていません | `$context->upsertMemo()` | `ctx.upsert_memo()` | `ctx.upsert_memo()` | `ctx.upsertMemo()` |
 | 検索属性を更新する | 提供されていません | `$context->upsertSearchAttributes()` | `ctx.upsert_search_attributes()` | `ctx.upsert_search_attributes()` | `ctx.upsertSearchAttributes()` |
 | Continue as new | `workflow.ContinueAsNew` | `$context->continueAsNew()` | `ctx.continue_as_new()` | `ctx.continue_as_new()` | `ctx.continueAsNew()` |
-| ワークフロー ID と実行 ID を読み取る | 提供されていません | `$context->workflowId`、`$context->runId` | `ctx.workflow_id`、`ctx.run_id` | `ctx.workflow_identity()` | 提供されていません |
-| リプレイ時に重複せずにログを出す | `ctx.Logger()` | `$context->logger()` | `ctx.logger` | `ctx.logger()` | 提供されていません |
+| ワークフロー ID と実行 ID を読み取る | 提供されていません | `$context->workflowId`、`$context->runId` | `ctx.workflow_id`、`ctx.run_id` | `ctx.workflow_identity()` | `ctx.workflowId`、`ctx.runId` |
+| リプレイ時に重複せずにログを出す | `ctx.Logger()` | `$context->logger()` | `ctx.logger` | `ctx.logger()` | `ctx.logger` |
 | saga で補償する | `workflow.NewSaga` | `$context->saga()` | `ctx.saga()` | `ctx.saga()` | 提供されていません |
 
 ワークフロー関数から戻ると `complete_workflow` が記録され、捕捉されない失敗は

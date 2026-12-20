@@ -162,7 +162,7 @@ Worker options include:
 | `buildId` | | The build ID the worker registers, for [build-ID rollouts](./worker-build-id-rollout.md). |
 | `longs` | `'number'` | `'bigint'` decodes every Avro long as a `bigint`. |
 | `externalPayloads` | off | Offloads large payloads; see [Payloads](#payloads). |
-| `logger` | | Receives the worker's `debug`, `info`, `warn` and `error` events. |
+| `logger` | | Receives the worker's `debug`, `info`, `warn` and `error` events, and workflow code's `ctx.logger` records. |
 
 The worker keeps warm runs in a bounded process-local cache, but every task
 carries the full history. It declares sticky execution and worker sessions
@@ -264,8 +264,11 @@ const description = await handle.describe();
 console.log(description.status, description.runId);
 ```
 
-`client.start()` also takes `runTimeoutSeconds`, `duplicatePolicy` (`fail` or
-`use-existing`), `businessKey`, `memo` and `searchAttributes`. `handle.result()`
+`client.start()` also takes `runTimeoutSeconds`, `duplicatePolicy`,
+`businessKey`, `memo` and `searchAttributes`. With `duplicatePolicy: 'fail'`,
+the default, a second start of an open workflow ID is refused with a
+`ServerError` whose `reason` is `instance_already_started`;
+`'use-existing'` returns the open run instead. `handle.result()`
 polls the run every 250 ms, follows continue-as-new to the current run, and
 throws `WorkflowFailedError` or `WorkflowClosedError` when the run did not
 complete. `client.handle(workflowId, runId?)` returns a handle for a run
@@ -275,6 +278,40 @@ A handle also cancels and terminates the run, and reads its history with
 `handle.history()`. `client.createSchedule()` creates a schedule and returns a
 `ScheduleHandle` that describes, updates, pauses, resumes, triggers, backfills
 and deletes it.
+
+### List workflows {#list-workflows}
+
+`client.listWorkflows()` reads one page of the namespace's runs, newest first,
+and `client.workflows()` follows every page as an async iterator:
+
+```ts title="list.ts"
+import { Client } from '@durable-workflow/sdk/client';
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+
+const page = await client.listWorkflows({
+  query: 'WorkflowType = "orders.fulfil" AND OrderStage = "packed"',
+  pageSize: 50,
+});
+for (const run of page.workflows) {
+  console.log(run.workflowId, run.runId, run.status, run.searchAttributes['OrderStage']);
+}
+console.log(page.nextPageToken); // null on the last page
+
+for await (const run of client.workflows({ workflowType: 'orders.fulfil', status: 'running' })) {
+  console.log(run.workflowId, run.startedAt);
+}
+```
+
+`query` is a [visibility query](./visibility-query-language.md) over run fields
+and registered search attributes; a plain term matches workflow IDs and
+business keys instead. `status` is `running`, `completed`, `failed`,
+`cancelled` or `terminated`, and `pageSize` is 1 to 200 (the Server's default
+is 50). Pass a page's `nextPageToken` back with the same filters to read the
+next page. Each `WorkflowSummary` has the workflow and run IDs, type, business
+key, task queue, status, start and close times and search attributes, and the
+whole Server entry in `raw`. Listing uses only `fetch`, so it runs wherever the
+client runs, Cloudflare Workers included.
 
 ## Signals {#signals}
 
@@ -319,9 +356,56 @@ console.log(receipt.startOutcome);
 ```
 
 `client.signalWithStart()` needs the Server's `signal_with_start` capability;
-see [Workflow signals](./workflow-signals.md). The TypeScript SDK has no call
-for signalling another workflow from workflow code. Send that signal from an
-activity with a `Client`.
+see [Workflow signals](./workflow-signals.md).
+
+Every signal carries a request key, random unless you pass your own with
+`handle.signalWithOptions()`. Resend the same key after an uncertain outcome
+and the Server admits the signal once and returns the original receipt with
+`retained: true`. The same key with a different signal is refused with
+`request_id_conflict`.
+
+```ts title="signal-retry.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineSignal } from '@durable-workflow/sdk/workflow';
+
+const approve = defineSignal<[approver: string]>('orders.approve');
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const receipt = await client.handle('review-42').signalWithOptions(approve, ['carol'], { requestId: 'approve-review-42' });
+console.log(receipt.requestId, receipt.retained);
+```
+
+### Signal another workflow {#signal-external}
+
+`ctx.signalExternalWorkflow(target, signal, ...args)` signals another workflow
+in the namespace from workflow code. `target` is a workflow ID, or
+`{ workflowId, runId }` to signal only that run.
+
+```ts title="escalate.ts"
+import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const escalated = defineSignal<[orderId: string, reason: string]>('support.escalated');
+
+export const escalate = defineWorkflow('orders.escalate', async (ctx, orderId: string, ticketId: string) => {
+  const sent = await ctx.signalExternalWorkflow(ticketId, escalated, orderId, 'payment declined');
+  if (!sent.delivered) {
+    // target_not_found, target_closed or rejected, with a reason.
+    ctx.logger.warn('escalation not delivered', { outcome: sent.outcome, reason: sent.reason });
+  }
+  return sent.delivered;
+});
+```
+
+The Server delivers the signal in the transaction that records it, keyed on the
+sending run and the command's sequence, so the target admits it once. The
+sender resumes on its next workflow task with an `ExternalSignalResult`. A
+target that does not exist, has closed or refuses the signal is a result
+(`delivered: false`, with `outcome` and `reason`), not an exception. Replay
+returns the recorded result and never sends the signal again. The Server must
+advertise `signal_external_workflow`. A signal can't be sent in a cancellation
+scope, while the run cleans up after its cancellation or as a `ctx.all()` or
+`ctx.race()` member, and two signals aren't awaited at once with
+`Promise.all()`. The SDK refuses those shapes before it sends anything.
 
 ## Queries {#queries}
 
@@ -570,6 +654,35 @@ capability. A scope can't open after a signal or condition wait or a local
 activity in the same task, and a child workflow inside a group can't belong to a
 scope. See [Service-mode cancellation](./cancellation.md).
 
+## Workflow identity and logging {#identity-and-logging}
+
+`ctx.workflowId` and `ctx.runId` read the run's identity. Both are the same on
+every replay, and a run started by continue-as-new keeps the workflow ID and
+has its own run ID. `ctx.logger` has `debug`, `info`, `warn` and `error`
+methods:
+
+```ts title="identity.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const bill = defineActivity<[orderId: string], string>('orders.bill');
+
+export const billing = defineWorkflow('orders.billing', async (ctx, orderId: string) => {
+  ctx.logger.info('billing order', { orderId });
+  const invoice = await ctx.activity(bill, orderId);
+  ctx.logger.info('billed', { invoice });
+  return { invoice, workflowId: ctx.workflowId, runId: ctx.runId };
+});
+```
+
+The logger writes to the worker's `logger` option and adds `workflowId`,
+`runId` and `workflowType` to each record. It drops records while the run
+replays history, so each line is written once rather than on every workflow
+task. Query handlers and update validators read the identity but log nothing.
+A workflow task that fails and is retried runs its new code again, so it can
+repeat those lines. Offline, `replay()` takes `workflowId`, `runId` and
+`logger` options, and otherwise reads the identity from the history's
+`WorkflowStarted` event.
+
 ## Side effects, versioning and metadata {#versioning}
 
 - `ctx.sideEffect(fn)` records `fn()`'s value once; replay returns the recorded
@@ -664,13 +777,13 @@ change.
 - Update handlers that await durable calls, and combinator member branches
   that make more than one durable call; see [Updates](#updates) and
   [Parallel groups and selection](#parallel-groups).
-- Signalling another workflow from workflow code, saga helpers,
+- Saga helpers,
   [message streams](../features/message-streams.md),
   [workflow streams](./workflow-streams.md),
   [service operations](./service-operations.md),
   [worker sessions](../features/worker-sessions.md),
   [sticky execution](../features/sticky-execution.md),
-  [staged patches](./staged-patches.md), workflow listing and schedule history.
+  [staged patches](./staged-patches.md) and schedule history.
 - [Redrive and repair](../failures-and-recovery.md#redrive) calls, workflow
   definition fingerprints, activity failure cause chains and an in-process test
   runner with activity fakes.

@@ -19,7 +19,7 @@ description: 1つの操作でワークフローを開始または再利用して
 | PHP SDK | 3.22.0 以降: `Client::signalWithStart()` | 3.22.0 以降: `WorkflowContext::signalExternalWorkflow()` |
 | Python SDK | 2.20.0 以降: `Client.signal_with_start()` | 2.20.0 以降: `ctx.signal_external_workflow()` |
 | Rust SDK | 4.21.0 以降: `Client::signal_with_start()` | 4.21.0 以降: `ctx.signal_external_workflow()` |
-| TypeScript SDK | 0.1.1 以降: `client.signalWithStart()` | 利用できません |
+| TypeScript SDK | 0.1.1 以降: `client.signalWithStart()` | 0.2.0 以降: `ctx.signalExternalWorkflow()` |
 
 公開済みの PHP Server 2.x はどちらの操作にも対応していません。SDK は送信前に接続先の Server を確認します。古い Server に対しては、クライアント呼び出しが `Code` が `signal_with_start_unavailable` の `*client.Error` を返すか (Go)、`ServerCapabilityUnavailable` (PHP) または `RuntimeCapabilityUnsupported` (Python) を発生させるか、`Error::SignalWithStartUnavailable` を返し (Rust)、何も送信しません。TypeScript クライアントはリクエストを送信し、Server の拒否を `ServerError` として投げます。Worker は何かを送信する前に新しいシグナルコマンドを拒否します (PHP、Python、Rust は `signal_external_workflow_unavailable` で拒否します)。そのためワークフロータスクは完了せず、実行も失敗しません。
 
@@ -158,7 +158,7 @@ try {
 | `rejected` | `self_target` | 対象が送信側自身のワークフローです。 |
 | `rejected` | `request_id_conflict` | そのコマンドキーは別のシグナルですでに使われています。 |
 
-SDK は、何かを記録する前にワークフローコード内でシグナル名を検査します。名前は空であってはならず、制御文字（`0x20` 未満のバイト、または `0x7f`）を含んではならず、最大 191 文字かつ 255 バイトです。対象のワークフロー ID は 1〜191 文字です。拒否された名前は、ワークフローコードにエラーを返すか (Go)、`InvalidSignalName` を発生させるか (PHP と Python)、`Error::InvalidExternalSignal` を返し (Rust)、コマンドは送信されません。
+SDK は、何かを記録する前にワークフローコード内でシグナル名を検査します。名前は空であってはならず、制御文字（`0x20` 未満のバイト、または `0x7f`）を含んではならず、最大 191 文字かつ 255 バイトです。対象のワークフロー ID は 1〜191 文字です。拒否された名前は、ワークフローコードにエラーを返すか (Go)、`InvalidSignalName` を発生させるか (PHP と Python)、`Error::InvalidExternalSignal` を返すか (Rust)、`TypeError` をスローし (TypeScript)、コマンドは送信されません。
 
 ```go
 func approver(ctx workflow.Context, input ApproverInput) (string, error) {
@@ -228,7 +228,22 @@ worker.register_workflow("orders.approver", |ctx, input| async move {
 });
 ```
 
-対象の1つの実行だけにシグナルを送るには、Go では第3引数に実行 ID を渡し、PHP では `runId:`、Python では `run_id=`、Rust では `.run_id(run_id)` を追加します。[ペイロード保護](./payload-protection.md)を使う Go Worker はこのコマンドを拒否します。Server はその引数をプレーンな Avro としてしか受け付けないためです。
+```ts
+import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const approve = defineSignal<[by: string]>('approve');
+
+export const approver = defineWorkflow('orders.approver', async (ctx, orderId: string) => {
+  const result = await ctx.signalExternalWorkflow(orderId, approve, 'Ada');
+  if (!result.delivered) {
+    // target_not_found, target_closed or rejected, with a reason
+    return { skipped: result.outcome, reason: result.reason };
+  }
+  return { deliveredTo: result.targetRunId };
+});
+```
+
+対象の1つの実行だけにシグナルを送るには、Go では第3引数に実行 ID を渡し、PHP では `runId:`、Python では `run_id=`、Rust では `.run_id(run_id)` を追加するか、TypeScript では対象として `{ workflowId, runId }` を渡します。[ペイロード保護](./payload-protection.md)を使う Go Worker はこのコマンドを拒否します。Server はその引数をプレーンな Avro としてしか受け付けないためです。
 
 このコマンドは単独で実行します。並列グループや永続的な選択のメンバーにはできません。ワークフロータスクを保持する Worker は、HTTP シグナルに必要なオペレーターロールなしで、そのタスクの名前空間内の任意のワークフローへシグナルを送れます。他のワークフローのコードからシグナルを受けてはならないワークフローは、別の名前空間に置いてください。
 
@@ -249,6 +264,5 @@ Native Server 3.27.0 以降と対応するワーカーを使用し、順序付�
 - **ワークフローコードからの signal-with-start。** signal-with-start のワークフローコマンドはありません。アクティビティからクライアントの signal-with-start を呼び出し、そのリクエスト ID をワークフロー ID や業務キーなどの安定したワークフローデータから導出します。これにより、アクティビティを再試行するたびに同じキーが送られ、Server はシグナルを一度だけ受理します。
 - **別の名前空間。** シグナルは名前空間内にとどまります。代わりに[名前空間をまたぐサービス呼び出し](./service-operations.md)を使います。
 - **古い Server。** ネイティブ Server 3.15.0 より前では、ワークフローコードはアクティビティ経由でしかシグナルを送れません。この場合もシグナルに安定したリクエスト ID を付け、アクティビティの再試行で2つ目のシグナルが記録されないようにします。
-- **TypeScript のワークフロー。** TypeScript SDK には、別のワークフローへシグナルを送るコマンドがありません。アクティビティから `Client` でシグナルを送れますが、`handle.signal()` はリクエスト ID を送らないため、アクティビティの再試行でシグナルが2回届くことがあります。送信先でのそのシグナルの処理を冪等にしてください。
 
 アクティビティは少なくとも1回実行されるため、再試行で2つ目のシグナルが送られるのを防ぐのは安定したリクエスト ID です。シグナルコマンドは、アクティビティタスクなしで結果を履歴に記録します。

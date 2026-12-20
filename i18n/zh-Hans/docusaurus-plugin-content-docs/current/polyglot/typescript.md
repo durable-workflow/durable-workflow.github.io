@@ -149,7 +149,7 @@ Worker 选项包括：
 | `buildId` | | Worker 注册的构建 ID，用于[构建 ID 发布](./worker-build-id-rollout.md)。 |
 | `longs` | `'number'` | `'bigint'` 会将每个 Avro long 解码为 `bigint`。 |
 | `externalPayloads` | 关闭 | 卸载大型载荷；请参阅[载荷](#payloads)。 |
-| `logger` | | 接收 Worker 的 `debug`、`info`、`warn` 和 `error` 事件。 |
+| `logger` | | 接收 Worker 的 `debug`、`info`、`warn` 和 `error` 事件，以及工作流代码的 `ctx.logger` 记录。 |
 
 Worker 将热运行保存在有界的进程本地缓存中，但每个任务都携带完整历史。它将粘性
 执行和 Worker 会话声明为不支持，因此队列上的任何 Worker 都可以处理某次运行的
@@ -243,8 +243,10 @@ const description = await handle.describe();
 console.log(description.status, description.runId);
 ```
 
-`client.start()` 还接受 `runTimeoutSeconds`、`duplicatePolicy`（`fail` 或
-`use-existing`）、`businessKey`、`memo` 和 `searchAttributes`。
+`client.start()` 还接受 `runTimeoutSeconds`、`duplicatePolicy`、
+`businessKey`、`memo` 和 `searchAttributes`。使用默认的 `duplicatePolicy: 'fail'` 时，
+对已打开的工作流 ID 再次启动会被拒绝，并抛出 `reason` 为 `instance_already_started`
+的 `ServerError`；`'use-existing'` 则返回已打开的运行。
 `handle.result()` 每 250 ms 轮询一次运行，沿 continue-as-new 跟随到当前运行，
 并在运行未完成时抛出 `WorkflowFailedError` 或 `WorkflowClosedError`。
 `client.handle(workflowId, runId?)` 返回由另一个进程启动的运行的句柄。
@@ -252,6 +254,38 @@ console.log(description.status, description.runId);
 句柄还可以取消和终止运行，并通过 `handle.history()` 读取其历史。
 `client.createSchedule()` 创建计划，并返回一个可以描述、更新、暂停、恢复、触发、
 回填和删除该计划的 `ScheduleHandle`。
+
+### 列出工作流 {#list-workflows}
+
+`client.listWorkflows()` 按从新到旧的顺序读取命名空间运行的一页，
+`client.workflows()` 则以异步迭代器的形式跟随所有分页：
+
+```ts title="list.ts"
+import { Client } from '@durable-workflow/sdk/client';
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+
+const page = await client.listWorkflows({
+  query: 'WorkflowType = "orders.fulfil" AND OrderStage = "packed"',
+  pageSize: 50,
+});
+for (const run of page.workflows) {
+  console.log(run.workflowId, run.runId, run.status, run.searchAttributes['OrderStage']);
+}
+console.log(page.nextPageToken); // null on the last page
+
+for await (const run of client.workflows({ workflowType: 'orders.fulfil', status: 'running' })) {
+  console.log(run.workflowId, run.startedAt);
+}
+```
+
+`query` 是针对运行字段和已注册搜索属性的[可见性查询](./visibility-query-language.md)；
+普通词项则匹配工作流 ID 和业务键。`status` 为 `running`、`completed`、`failed`、
+`cancelled` 或 `terminated`，`pageSize` 为 1 到 200（Server 默认值为 50）。
+使用相同的筛选条件传回某页的 `nextPageToken`，即可读取下一页。每个
+`WorkflowSummary` 包含工作流 ID 和运行 ID、类型、业务键、任务队列、状态、
+开始和关闭时间以及搜索属性，并在 `raw` 中包含完整的 Server 条目。列出操作只使用
+`fetch`，因此可在客户端能运行的任何地方运行，包括 Cloudflare Workers。
 
 ## 信号 {#signals}
 
@@ -296,8 +330,51 @@ console.log(receipt.startOutcome);
 ```
 
 `client.signalWithStart()` 需要 Server 的 `signal_with_start` 能力；请参阅
-[工作流信号](./workflow-signals.md)。TypeScript SDK 没有从工作流代码向另一个
-工作流发送信号的调用。请在活动中使用 `Client` 发送该信号。
+[工作流信号](./workflow-signals.md)。
+
+每个信号都带有一个请求键；该键是随机的，除非你通过 `handle.signalWithOptions()`
+传入自己的键。在结果不确定后重发相同的键，Server 只会接纳该信号一次，并返回带有
+`retained: true` 的原始回执。相同的键配上不同的信号会以 `request_id_conflict` 被拒绝。
+
+```ts title="signal-retry.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineSignal } from '@durable-workflow/sdk/workflow';
+
+const approve = defineSignal<[approver: string]>('orders.approve');
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const receipt = await client.handle('review-42').signalWithOptions(approve, ['carol'], { requestId: 'approve-review-42' });
+console.log(receipt.requestId, receipt.retained);
+```
+
+### 向另一个工作流发送信号 {#signal-external}
+
+`ctx.signalExternalWorkflow(target, signal, ...args)` 从工作流代码向命名空间中的
+另一个工作流发送信号。`target` 是工作流 ID，或者是 `{ workflowId, runId }`，
+以便只向该运行发送信号。
+
+```ts title="escalate.ts"
+import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const escalated = defineSignal<[orderId: string, reason: string]>('support.escalated');
+
+export const escalate = defineWorkflow('orders.escalate', async (ctx, orderId: string, ticketId: string) => {
+  const sent = await ctx.signalExternalWorkflow(ticketId, escalated, orderId, 'payment declined');
+  if (!sent.delivered) {
+    // target_not_found, target_closed or rejected, with a reason.
+    ctx.logger.warn('escalation not delivered', { outcome: sent.outcome, reason: sent.reason });
+  }
+  return sent.delivered;
+});
+```
+
+Server 在记录该信号的同一事务中投递信号，并以发送方运行和该命令的序号为键，
+因此目标只会接纳一次。发送方在其下一个工作流任务中带着 `ExternalSignalResult`
+恢复执行。目标不存在、已关闭或拒绝该信号时，返回的是结果（`delivered: false`，
+附带 `outcome` 和 `reason`），而不是异常。重放会返回已记录的结果，永远不会再次
+发送该信号。Server 必须声明 `signal_external_workflow`。信号不能在取消作用域中发送，
+不能在运行于取消后进行清理时发送，也不能作为 `ctx.all()` 或 `ctx.race()` 的成员发送；
+也不能用 `Promise.all()` 同时 await 两个信号。SDK 会在发送任何内容之前拒绝这些形态。
 
 ## 查询 {#queries}
 
@@ -533,6 +610,32 @@ export const deliver = defineWorkflow(
 不能在信号等待、条件等待或本地活动之后打开，组内的子工作流也不能属于某个作用域。
 请参阅[服务模式取消](./cancellation.md)。
 
+## 工作流标识和日志 {#identity-and-logging}
+
+`ctx.workflowId` 和 `ctx.runId` 读取运行的标识。两者在每次重放中都相同；由
+continue-as-new 启动的运行保留工作流 ID，并拥有自己的运行 ID。`ctx.logger` 具有
+`debug`、`info`、`warn` 和 `error` 方法：
+
+```ts title="identity.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const bill = defineActivity<[orderId: string], string>('orders.bill');
+
+export const billing = defineWorkflow('orders.billing', async (ctx, orderId: string) => {
+  ctx.logger.info('billing order', { orderId });
+  const invoice = await ctx.activity(bill, orderId);
+  ctx.logger.info('billed', { invoice });
+  return { invoice, workflowId: ctx.workflowId, runId: ctx.runId };
+});
+```
+
+日志记录器写入 Worker 的 `logger` 选项，并为每条记录添加 `workflowId`、
+`runId` 和 `workflowType`。运行重放历史时，它会丢弃记录，因此每行只写入一次，
+而不是在每个工作流任务中都写入。查询处理器和更新验证器可以读取标识，但不记录日志。
+失败后重试的工作流任务会再次运行其新代码，因此可能重复输出这些行。离线时，
+`replay()` 接受 `workflowId`、`runId` 和 `logger` 选项，否则从历史的
+`WorkflowStarted` 事件中读取标识。
+
 ## 副作用、版本控制和元数据 {#versioning}
 
 - `ctx.sideEffect(fn)` 只记录一次 `fn()` 的值；重放时返回记录的值而不调用 `fn`。
@@ -617,12 +720,12 @@ JSON；请参阅 [Avro JSON Worker](./avro-json-workers.md)。
 - 可安全重放的工作流时钟。请将时间作为参数传入，或使用 `ctx.sideEffect()` 记录。
 - await 持久调用的更新处理器，以及发起多个持久调用的组合器成员分支；请参阅
   [更新](#updates)和[并行组和选择](#parallel-groups)。
-- 从工作流代码向另一个工作流发送信号、Saga 辅助功能、
+- Saga 辅助功能、
   [消息流](../features/message-streams.md)、
   [工作流流](./workflow-streams.md)、[服务操作](./service-operations.md)、
   [Worker 会话](../features/worker-sessions.md)、
   [粘性执行](../features/sticky-execution.md)、
-  [分阶段补丁](./staged-patches.md)、工作流列表和计划历史。
+  [分阶段补丁](./staged-patches.md)和计划历史。
 - [redrive 和修复](../failures-and-recovery.md#redrive)调用、工作流定义指纹、
   活动失败原因链，以及带活动伪造的进程内测试运行器。
 

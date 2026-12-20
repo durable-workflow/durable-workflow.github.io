@@ -318,12 +318,12 @@ defines the stable `typescript_sdk_runtime_contract` scenarios for the
 `@durable-workflow/sdk` package installed from npm. They cover binary payloads
 in every direction with the Go, PHP, Python, and Rust SDKs, pairwise failure
 envelopes, payload decode recovery, the worker lifecycle, and cross-release
-replay against the previous release. TypeScript 0.1.2 passed every scenario.
-On Native Server 3.69.0, all 12 binary payload directions and all 20
-directions of the five-SDK pairwise failure matrix passed. On Native Server
-3.68.0, all 7 worker lifecycle cells and payload decode recovery passed, and
-the release comparison with 0.1.1 passed offline and live in both
-directions. Each scenario links its runner and the recorded evidence, and
+replay against the previous release. TypeScript 0.2.0 passed every scenario.
+On Native Server 3.70.1, all 12 binary payload directions passed. On Native
+Server 3.69.0, all 20 directions of the five-SDK pairwise failure matrix
+passed. On Native Server 3.68.0, all 7 worker lifecycle cells and payload
+decode recovery passed, and the release comparison with 0.1.2 passed offline
+and live in both directions. Each scenario links its runner and the recorded evidence, and
 names the cases TypeScript does not support.
 
 The `namespace_runtime_contract` category is a stable runtime scenario

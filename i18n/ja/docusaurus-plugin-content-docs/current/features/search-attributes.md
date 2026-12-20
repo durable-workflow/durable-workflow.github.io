@@ -262,13 +262,16 @@ await client.start(processOrder, {
   args: ['1042'],
   searchAttributes: { OrderStatus: 'received' },
 });
+
+const charged = await client.listWorkflows({ query: 'OrderStatus = "charged"' });
+console.log(charged.workflows.map((run) => run.workflowId));
 ```
 
-TypeScript SDK は、開始時とワークフローコードから検索属性を設定します。ワークフローの一覧
-表示や属性の登録は行いません。それらには別の SDK のクライアント、CLI、HTTP API を使って
-ください。TypeScript SDK ガイドの
-[副作用、バージョニング、メタデータ](../polyglot/typescript.md#versioning)を参照して
-ください。
+TypeScript SDK は、開始時とワークフローコードから検索属性を設定し、`client.listWorkflows()`
+または `client.workflows()` でそれによってワークフローの一覧を絞り込みます。属性の登録は
+行いません。それには別の SDK のクライアント、CLI、HTTP API を使ってください。TypeScript
+SDK ガイドの[副作用、バージョニング、メタデータ](../polyglot/typescript.md#versioning)と
+[ワークフローの一覧](../polyglot/typescript.md#list-workflows)を参照してください。
 
 </TabItem>
 </Tabs>
@@ -280,7 +283,7 @@ TypeScript SDK は、開始時とワークフローコードから検索属性�
 | 定義の登録、一覧表示、削除 | いいえ | はい | はい | いいえ | いいえ |
 | 開始時に設定する | はい | はい | はい | いいえ | はい |
 | ワークフローコードから upsert する | いいえ | はい | はい | はい | はい |
-| ワークフローの一覧を絞り込む | はい | はい | はい | はい | いいえ |
+| ワークフローの一覧を絞り込む | はい | はい | はい | はい | はい |
 
 ## 制限と拒否 {#limits-and-refusals}
 

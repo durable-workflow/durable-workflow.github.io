@@ -76,7 +76,7 @@ Server відхиляє все завершення й нічого з ньог�
 | Отримання signal | `workflow.AwaitSignal`, `worker.RegisterSignal` | метод `#[Signal]`, `$context->signals()` | метод `@workflow.signal` | `ctx.wait_signal()`, `ctx.signals()` | `ctx.waitForSignal()`, `ctx.setSignalHandler()` |
 | Відповідь на query | `worker.RegisterQuery` | метод `#[Query]` | метод `@workflow.query` | `Worker::register_query` | `ctx.setQueryHandler()` |
 | Обробка update | `worker.RegisterUpdate`, `worker.RegisterUpdateValidator` | методи `#[Update]` і `#[UpdateValidator]` | методи `@workflow.update` і `@workflow.update_validator` | `Worker::register_update`, `Worker::register_update_validator` | `ctx.setUpdateHandler()` |
-| Signal іншому workflow | `workflow.SignalExternalWorkflow` | `$context->signalExternalWorkflow()` | `ctx.signal_external_workflow()` | `ctx.signal_external_workflow()` | Не надається |
+| Signal іншому workflow | `workflow.SignalExternalWorkflow` | `$context->signalExternalWorkflow()` | `ctx.signal_external_workflow()` | `ctx.signal_external_workflow()` | `ctx.signalExternalWorkflow()` |
 | Паралельне виконання гілок | `workflow.Parallel`, `workflow.All` | `$context->all()`, `$context->parallel()` | `ctx.parallel()` | `ctx.parallel()`, `ctx.join()` | `ctx.all()`, `ctx.allSettled()` |
 | Перший завершений результат | `workflow.Select` | `$context->select()` | `ctx.select()` | `ctx.select()`, `ctx.select_keyed()` | `ctx.race()`, `ctx.any()` |
 | Запис side effect | `workflow.SideEffect` | `$context->sideEffect()` | `ctx.side_effect()` | `ctx.side_effect()` | `ctx.sideEffect()` |
@@ -86,8 +86,8 @@ Server відхиляє все завершення й нічого з ньог�
 | Оновлення memo | Не надається | `$context->upsertMemo()` | `ctx.upsert_memo()` | `ctx.upsert_memo()` | `ctx.upsertMemo()` |
 | Оновлення search attributes | Не надається | `$context->upsertSearchAttributes()` | `ctx.upsert_search_attributes()` | `ctx.upsert_search_attributes()` | `ctx.upsertSearchAttributes()` |
 | Continue-as-new | `workflow.ContinueAsNew` | `$context->continueAsNew()` | `ctx.continue_as_new()` | `ctx.continue_as_new()` | `ctx.continueAsNew()` |
-| Читання ідентифікаторів workflow і запуску | Не надається | `$context->workflowId`, `$context->runId` | `ctx.workflow_id`, `ctx.run_id` | `ctx.workflow_identity()` | Не надається |
-| Журналювання без дублікатів під час replay | `ctx.Logger()` | `$context->logger()` | `ctx.logger` | `ctx.logger()` | Не надається |
+| Читання ідентифікаторів workflow і запуску | Не надається | `$context->workflowId`, `$context->runId` | `ctx.workflow_id`, `ctx.run_id` | `ctx.workflow_identity()` | `ctx.workflowId`, `ctx.runId` |
+| Журналювання без дублікатів під час replay | `ctx.Logger()` | `$context->logger()` | `ctx.logger` | `ctx.logger()` | `ctx.logger` |
 | Компенсація за допомогою saga | `workflow.NewSaga` | `$context->saga()` | `ctx.saga()` | `ctx.saga()` | Не надається |
 
 Повернення з функції workflow записує `complete_workflow`, а неперехоплена
