@@ -259,13 +259,13 @@ const config = {
               {label: 'TypeScript', href: identityLinks.typescript},
             ],
           },
+          {to: '/blog', label: 'Blog', position: 'left'},
+          {type: 'localeDropdown', position: 'right'},
           {href: identityLinks.github, label: 'GitHub', position: 'right'},
           {
             to: '/docs/introduction/', label: 'Get started', position: 'right',
             className: 'button button--primary dw-nav-cta',
           },
-          {to: '/blog', label: 'Blog', position: 'left', className: 'dw-context-item'},
-          {type: 'localeDropdown', position: 'right', className: 'dw-context-item'},
         ],
       },
       footer: {

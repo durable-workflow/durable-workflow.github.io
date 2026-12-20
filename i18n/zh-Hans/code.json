@@ -284,9 +284,6 @@
   "cliInstall.stableRelease": {
     "message": "稳定发布版本"
   },
-  "identity.documentation": {
-    "message": "文档"
-  },
   "identity.durableExecution": {
     "message": "持久化执行"
   },

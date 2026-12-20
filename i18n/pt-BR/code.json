@@ -281,9 +281,6 @@
   "simulator.signalWaitReceived": {
     "message": "sinal de await() recebido"
   },
-  "identity.documentation": {
-    "message": "Documentação"
-  },
   "identity.durableExecution": {
     "message": "Execução durável"
   },

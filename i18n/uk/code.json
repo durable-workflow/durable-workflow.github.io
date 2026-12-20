@@ -613,9 +613,6 @@
   "workerAuthority.manifest": {
     "message": "маніфесті відповідності"
   },
-  "identity.documentation": {
-    "message": "Документація"
-  },
   "identity.durableExecution": {
     "message": "Надійне виконання"
   },
