@@ -61,6 +61,17 @@ $summary = WorkerProtocolVersion::describe();
 Той самий об'єкт повертається як `server_capabilities` у відповідях
 worker plane, включно з poll, heartbeat, complete та fail.
 
+Worker може не отримувати цей об'єкт у кожній відповіді. Він надсилає
+`X-Durable-Workflow-Server-Capabilities-Digest` у запитах worker plane з
+дайджестом capabilities, які він має, або `none`, поки не має жодних. Тоді
+кожна копія, яку worker уже має, повертається як рядок дайджесту: `sha256:` і
+64 шістнадцяткові цифри в нижньому регістрі. Змінені capabilities
+повертаються повністю, з членом `digest`. Запит без заголовка отримує повний
+об'єкт. Порожній poll зменшується приблизно з 19 KB до менш ніж 200 байтів.
+Правила, зокрема як розв'язати дайджест, коли запити перекриваються, наведено в
+`x-durable-workflow-server-capabilities-digest` в
+[OpenAPI worker-протоколу](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
+
 Прочитайте ці поля перед надсиланням необов'язкових полів команд:
 
 - `supported_workflow_task_commands`: типи команд, прийняті completion workflow task.

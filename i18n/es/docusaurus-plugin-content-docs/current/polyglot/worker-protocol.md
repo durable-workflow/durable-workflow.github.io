@@ -40,6 +40,8 @@ $summary = WorkerProtocolVersion::describe();
 
 El servidor independiente publica capacidades en `worker_protocol.server_capabilities` de `GET /api/cluster/info`. El mismo objeto se devuelve como `server_capabilities` en respuestas del plano de workers, incluidos sondeos, latidos, finalizaciones y fallos.
 
+Un worker puede dejar de recibir ese objeto en cada respuesta. Envía `X-Durable-Workflow-Server-Capabilities-Digest` en las solicitudes del plano de workers, con el digest de las capacidades que tiene, o `none` mientras no tenga ninguna. Cada copia que el worker ya tiene vuelve entonces como la cadena del digest: `sha256:` y 64 dígitos hexadecimales en minúsculas. Las capacidades que cambiaron vuelven completas, con un miembro `digest`. Una solicitud sin la cabecera recibe el objeto completo. Un sondeo vacío baja de unos 19 KB a menos de 200 bytes. Las reglas, incluida la forma de resolver un digest cuando las solicitudes se solapan, están en `x-durable-workflow-server-capabilities-digest` del [OpenAPI del protocolo de workers](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
+
 Lee estos campos antes de enviar campos opcionales de comandos:
 
 - `supported_workflow_task_commands`: tipos de comando aceptados al completar tareas de workflow.

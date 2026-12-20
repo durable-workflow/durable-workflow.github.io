@@ -40,6 +40,8 @@ $summary = WorkerProtocolVersion::describe();
 
 独立服务器在 `GET /api/cluster/info` 的 `worker_protocol.server_capabilities` 下发布 Worker 协议能力。同一对象还会作为 `server_capabilities` 出现在 Worker 平面响应中，包括轮询、心跳、完成和失败响应。
 
+Worker 可以不再在每个响应中接收该对象。它在 Worker 平面请求中发送 `X-Durable-Workflow-Server-Capabilities-Digest`，值为它所持有能力的摘要；尚未持有任何能力时为 `none`。此后，Worker 已持有的每个副本都以摘要字符串返回：`sha256:` 加 64 位小写十六进制数字。已变化的能力会带着 `digest` 成员完整返回。不带该请求头的请求会收到完整对象。空轮询从约 19 KB 降到 200 字节以下。相关规则（包括请求重叠时如何解析摘要）见 [Worker 协议 OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml) 中的 `x-durable-workflow-server-capabilities-digest`。
+
 发送可选命令字段前，读取以下字段：
 
 - `supported_workflow_task_commands`：工作流任务完成操作接受的命令类型。

@@ -55,6 +55,18 @@ Der eigenständige Server veröffentlicht Worker-Protokollfähigkeiten unter
 wird als `server_capabilities` in Worker-Plane-Antworten für Abfragen,
 Heartbeats, Abschluss und Fehler zurückgegeben.
 
+Ein Worker kann darauf verzichten, dieses Objekt mit jeder Antwort zu
+erhalten. Er sendet `X-Durable-Workflow-Server-Capabilities-Digest` in
+Worker-Plane-Anfragen, mit dem Digest der Fähigkeiten, die er hält, oder
+`none`, solange er keine hält. Jede Kopie, die der Worker schon hält, kommt
+dann als Digest-String zurück: `sha256:` und 64 hexadezimale Kleinbuchstaben
+und Ziffern. Geänderte Fähigkeiten kommen vollständig zurück, mit einem
+`digest`-Member. Eine Anfrage ohne den Header erhält das vollständige Objekt.
+Eine leere Abfrage schrumpft von etwa 19 KB auf unter 200 Byte. Die Regeln,
+auch zum Auflösen eines Digests bei sich überschneidenden Anfragen, stehen in
+`x-durable-workflow-server-capabilities-digest` in der
+[Worker-Protokoll-OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
+
 Lesen Sie vor dem Senden optionaler Befehlsfelder diese Angaben:
 
 - `supported_workflow_task_commands`: beim Workflow-Task-Abschluss akzeptierte Befehlstypen.
