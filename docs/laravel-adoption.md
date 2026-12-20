@@ -530,5 +530,5 @@ and [Coming from Laravel workflows (Rust)](/docs/polyglot/rust-coming-from-larav
 - [Embedded to Server migration](/docs/polyglot/embedded-to-server/): the
   Server-side runbook, including importing eligible embedded runs
 - [Moving between service-mode runtimes](/docs/polyglot/runtime-migration/)
-- [Workflow v1 documentation](/docs/1.x/installation/), for the code you are
+- [Workflow v1 documentation](https://github.com/durable-workflow/workflow/tree/1.x), for the code you are
   moving from

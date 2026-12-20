@@ -125,7 +125,7 @@ Les anciennes lignes indiquent les exigences des versions qu’elles nomment.
 Le [contrat embarqué publié](https://github.com/durable-workflow/workflow/blob/2.51.1/resources/laravel-embedded-upgrade-contract.json)
 et le `composer.json` de chaque version font autorité. La version embarquée
 actuelle a été vérifiée sur Laravel 12/PHP 8.2–8.4 et Laravel 13/PHP 8.3–8.4.
-Elle retire PHP 8.1 et Laravel 10/11. Le [guide historique v1 stable](/docs/1.x/installation/)
+Elle retire PHP 8.1 et Laravel 10/11. Le [guide historique v1 stable](https://github.com/durable-workflow/workflow/tree/1.x)
 et les [exigences propres au SDK PHP](https://php.durable-workflow.com/) restent distincts.
 
 Workflow 2.51.1 et le SDK PHP 3.51.0 relèvent les versions minimales de
@@ -194,7 +194,7 @@ Voir les notes de version de [2.25.0](https://github.com/durable-workflow/workfl
 
 Workflow 2.27 conserve les planchers de support de 2.21 et le protocole de worker embarqué `1.22`, et n'ajoute aucune migration de base de données. Changements à vérifier avant la mise à niveau :
 
-- Depuis 2.27, une application embarquée ne répare et n'exécute le travail que dans ses propres espaces de noms. Si l'application démarre, planifie ou signale des workflows dans d'autres espaces de noms que `DW_V2_NAMESPACE`, listez-les tous dans `DW_V2_NAMESPACES`. Un processus qui sert tous les espaces de noms définit `DW_V2_ALL_NAMESPACES=true`. Voir [Espaces de noms exécutés par une application](./configuration/options.md#namespace-allowlist).
+- Depuis 2.27, une application embarquée ne répare et n'exécute le travail que dans ses propres espaces de noms. Si l'application démarre, planifie ou signale des workflows dans d'autres espaces de noms que `DW_V2_NAMESPACE`, listez-les tous dans `DW_V2_NAMESPACES`. Un processus qui sert tous les espaces de noms définit `DW_V2_ALL_NAMESPACES=true`.
 - Depuis 2.27, la clôture d'un enfant coûte au parent le même travail, quel que soit le nombre de ses frères et sœurs. Voir [Coût d’un large éventail d’enfants](./features/child-workflows.md#fan-out-cost).
 
 Voir les [notes de version de 2.27.0](https://github.com/durable-workflow/workflow/releases/tag/2.27.0).
@@ -294,7 +294,7 @@ Obligatoire :
   la publication majeure
 - si possible, fournir l'ancienne et la nouvelle interface ensemble dans une
   version mineure antérieure pour permettre la migration avant la majeure
-- documenter la migration dans le [guide de migration](/docs/migration)
+- documenter la migration dans le [guide de migration](/docs/rolling-upgrades/)
   avant la publication
 
 ## Champs de diagnostic et champs garantis {#diagnostic-only-versus-guaranteed-fields}

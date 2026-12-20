@@ -84,7 +84,7 @@ Laravel ブリッジへ移すには、
 と各リリースの `composer.json` がパッケージの根拠です。現在の組み込みリリースは
 Laravel 12/PHP 8.2～8.4 と Laravel 13/PHP 8.3～8.4 で検証されています。
 PHP 8.1 と Laravel 10/11 のサポートは終了しました。
-[従来の安定版 v1 ガイド](/docs/1.x/installation/)と
+[従来の安定版 v1 ガイド](https://github.com/durable-workflow/workflow/tree/1.x)と
 [PHP SDK 独自の要件](https://php.durable-workflow.com/)は別に維持されます。
 
 Workflow 2.51.1 と PHP SDK 3.51.0 は Laravel の最低バージョンを、Laravel の
@@ -147,7 +147,7 @@ Workflow 2.25 と 2.26 は 2.21 のサポート下限と組み込みワーカー
 
 Workflow 2.27 は 2.21 のサポート下限と組み込みワーカープロトコル `1.22` を維持し、データベースマイグレーションは追加しません。アップグレード前に確認すべき変更:
 
-- 2.27 以降、組み込みアプリは自身の名前空間の作業だけを修復・実行します。アプリが `DW_V2_NAMESPACE` 以外の名前空間でワークフローを開始、スケジュール、またはシグナル送信する場合は、それらをすべて `DW_V2_NAMESPACES` に列挙してください。すべての名前空間を担当するプロセスは `DW_V2_ALL_NAMESPACES=true` を設定します。[アプリが実行する名前空間](./configuration/options.md#namespace-allowlist)を参照してください。
+- 2.27 以降、組み込みアプリは自身の名前空間の作業だけを修復・実行します。アプリが `DW_V2_NAMESPACE` 以外の名前空間でワークフローを開始、スケジュール、またはシグナル送信する場合は、それらをすべて `DW_V2_NAMESPACES` に列挙してください。すべての名前空間を担当するプロセスは `DW_V2_ALL_NAMESPACES=true` を設定します。
 - 2.27 以降、子の完了処理が親に課す作業量は兄弟の数に関係なく一定です。[大規模なファンアウトのコスト](./features/child-workflows.md#fan-out-cost)を参照してください。
 
 [2.27.0 のリリースノート](https://github.com/durable-workflow/workflow/releases/tag/2.27.0)を参照してください。
@@ -243,7 +243,7 @@ Workflow PHP パッケージは、業務ステートマシン API やネイテ�
 
 - メジャー確定の少なくとも一つ前のマイナーリリースで、リリースノートに予告する
 - 可能なら前のマイナーリリースで新旧のインターフェースを並行提供し、メジャー前に移行できるようにする
-- 公開前に[移行ガイド](/docs/migration)へ移行経路を記載する
+- 公開前に[移行ガイド](/docs/rolling-upgrades/)へ移行経路を記載する
 
 ## 診断専用フィールドと保証フィールド {#diagnostic-only-versus-guaranteed-fields}
 

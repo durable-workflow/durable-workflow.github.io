@@ -17,7 +17,7 @@ La migración es una ruta de adopción, no un traslado de base de datos sobre la
   data-payload-codec="avro"
   data-authority-manifest="https://durable-workflow.github.io/sdk-neutrality-contract.json"
   data-legacy-v1-import-drain="internal">
-  Durable Workflow 2.0 tiene un único códec público de cargas útiles: <code data-payload-codec-field="codec">avro</code>.
+  Durable Workflow tiene un único códec público de cargas útiles: <code data-payload-codec-field="codec">avro</code>.
   JSON es el transporte de documentos HTTP, no un códec de cargas duraderas. Los
   lectores v1 exclusivos de PHP son internos a la ruta de importación/finalización
   y no pueden seleccionarse para nuevas ejecuciones v2. Consulta el

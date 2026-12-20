@@ -1,43 +1,39 @@
 ---
 sidebar_position: 4
-description: Was Workflow- und Aktivitätscode tun darf.
+description: Was Workflow- und Aktivitätscode tun darf, in einer Tabelle.
 ---
 
 # Übersicht der Einschränkungen {#constraints-summary}
 
-:::caution Eingebettete Laravel-Bibliothek
-
-Die Konzepte auf dieser Seite gelten für jedes SDK. Die Beispiele verwenden die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
-
-:::
-
 | Einschränkung | Workflow-Code | Aktivitätscode |
 | --- | --- | --- |
-| Ein-/Ausgabe | Nicht erlaubt | Erlaubt |
-| Veränderliche globale Variablen | Nicht erlaubt | Erlaubt |
-| Nichtdeterministische Funktionen | Nicht erlaubt | Erlaubt |
-| `Carbon::now()` | Nicht erlaubt | Erlaubt |
-| `sleep()` | Nicht erlaubt | Erlaubt |
-| Externe Seiteneffekte | In Aktivitäten verlagern | Nur erlaubt, wenn sicher wiederholbar |
+| Netzwerk-, Datei- und Datenbank-Ein-/Ausgabe | Nicht erlaubt | Erlaubt |
+| Veränderlicher globaler oder statischer Zustand | Nicht erlaubt | Erlaubt |
+| Zufallszahlen und neue UUIDs | Nur über die Replay-sicheren Hilfsfunktionen des SDK oder einen Seiteneffekt | Erlaubt |
+| Lesen der Systemuhr | Nur über die Replay-sichere Uhr des SDK, sofern es eine hat | Erlaubt |
+| Den Thread schlafen legen oder die Event-Loop blockieren | Nicht erlaubt; verwenden Sie einen dauerhaften Timer | Erlaubt, innerhalb der Timeouts der Aktivität |
+| Threads, Goroutinen oder nicht erwartete Tasks starten | Nicht erlaubt; verwenden Sie die Parallel- und Auswahl-Hilfsfunktionen des SDK | Erlaubt |
+| Logging | Über den Replay-bewussten Logger des SDK, sofern es einen hat | Erlaubt |
+| Externe Seiteneffekte | In Aktivitäten verlagern | Erlaubt, wenn gefahrlos wiederholbar |
 
-Workflow-Code muss deterministisch sein, weil die Engine den Workflow-Zustand
-durch Replay des Verlaufs dauerhafter Schritte rekonstruiert. Sie ruft den
-Workflow-Rumpf erneut auf, nicht die Aktivitäten. Trifft der Rumpf beim Replay
-andere Entscheidungen, kann die Engine den Zustand nicht rekonstruieren und die
-Ausführung nicht korrekt fortsetzen. Der Workflow-Rumpf muss nicht idempotent
-sein. Determinismus ist die Anforderung für das Replay.
+Workflow-Code muss deterministisch sein, weil das SDK den Zustand eines
+Workflows durch erneutes Abspielen seiner Historie rekonstruiert: Es führt die
+Workflow-Funktion erneut aus, nicht ihre Aktivitäten. Macht die Funktion beim
+Replay andere dauerhafte Aufrufe, kann das SDK sie nicht der aufgezeichneten
+Historie zuordnen, und der Workflow-Task schlägt fehl. Die Workflow-Funktion
+muss nicht idempotent sein; Determinismus ist die Anforderung für Replay.
 
-Aktivitäten müssen idempotent sein, weil ihre Ausführung mindestens einmal
-erfolgt. Wiederholungen, abgelaufene Leases und erneute Zustellungen können dazu
-führen, dass derselbe Versuch mehrfach beobachtet wird. Das ist vorgesehenes
-Verhalten und kein Fehler. Machen Sie den Aktivitätsrumpf oder sein externes
-Ziel durch einen Idempotenzschlüssel, eine deterministische Zielressource oder
-eine von Natur aus idempotente Operation sicher wiederholbar. So erzeugen
-doppelte Ausführungen keine doppelten Seiteneffekte.
+Aktivitäten müssen idempotent sein, weil Aktivitäten mindestens einmal
+ausgeführt werden. Wiederholungen, abgelaufene Leases und verlorene Antworten
+können dieselbe Aktivität mehr als einmal ausführen. Das ist normales
+Verhalten, kein Fehler. Wenn Sie die Aktivität oder ihr externes Ziel gefahrlos
+wiederholbar machen, mit einem Idempotenzschlüssel, einem vom Workflow
+benannten Ziel oder einer gefahrlos wiederholbaren Operation, erzeugt ein
+zweiter Durchlauf keinen zweiten Effekt.
 
-Einen direkten Vergleich mit Beispielen, die beide Eigenschaften voneinander
-trennen, finden Sie unter
-[Idempotente und deterministische Workflows](/docs/constraints/idempotent-vs-deterministic/).
-
-Den öffentlichen v2-Vertrag hinter diesen Begriffen beschreibt
+Die Replay-sicheren Hilfsfunktionen jedes SDK beschreibt
+[Workflow-Einschränkungen](./workflow-constraints.md), Beispiele, die die beiden
+Eigenschaften trennen, finden Sie unter
+[Idempotente und deterministische Workflows](/docs/constraints/idempotent-vs-deterministic/),
+und den Vertrag hinter diesen Begriffen beschreibt
 [Ausführungsgarantien und Idempotenz](./execution-guarantees.md).

@@ -533,5 +533,5 @@ Laravel. Зберігайте вхідні дані та результати ac
 - [Міграція з вбудованого режиму на Server](/docs/polyglot/embedded-to-server/): runbook
   для боку Server, зокрема імпорт придатних вбудованих запусків
 - [Перехід між runtime сервісного режиму](/docs/polyglot/runtime-migration/)
-- [Документація Workflow v1](/docs/1.x/installation/) для коду, з якого ви
+- [Документація Workflow v1](https://github.com/durable-workflow/workflow/tree/1.x) для коду, з якого ви
   переходите

@@ -23,7 +23,7 @@ Durable Workflow は、Server の事実を安定した契約で公開するこ�
 
 | 層 | 安定した操作手段 | 契約上の期待 |
 | --- | --- | --- |
-| ドキュメント取得 | 正規の `llms.txt` と `llms-full.txt` は安定版 2.0 ドキュメントに追従します。`llms-2.0.txt` と `llms-full-2.0.txt` は同じ系列の固定エイリアスです。 | 2.0 の製品作業には正規 URL を使います。URL でアーカイブ済みの 1.x 系列を示す必要がある場合は `-1.x.txt` を、利用側がメジャーバージョンを明示した URL を必要とする場合は `-2.0.txt` を固定します。 |
+| ドキュメント取得 | `llms.txt` と `llms-full.txt` は現在のドキュメントに追従します。ドキュメントにバージョンはありません。`llms-2.0.txt` と `llms-full-2.0.txt` は既存のリンク向けに、内容が同一のエイリアスとして残ります。 | `llms.txt` と `llms-full.txt` を使います。 |
 | Server の検出 | `GET /api/cluster/info`、`dw server:info --output=json`、`dw doctor --output=json` | バージョン、プロトコルと機能のマニフェスト、認証、クライアントの互換性が名前付きフィールドになっています。 |
 | ワークフロー操作 | Server のコントロールプレーンのルート、`dw` の JSON コマンド、Go・PHP・Python・Rust・TypeScript の SDK クライアント | どのクライアントも、UI をスクレイピングせずに、ワークフロー ID、実行 ID、名前空間、タスクキュー、コマンドのステータス、名前付きの失敗フィールドを報告します。 |
 | 診断 | `dw debug workflow --output=json`、`dw workflow:history --output=json`、`dw task-queue:describe --output=json` | 停止した実行、履歴、タスクキュー、Worker、互換性の事実は機械可読で、範囲が限定されています。 |

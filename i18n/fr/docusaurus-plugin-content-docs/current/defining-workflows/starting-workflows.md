@@ -1,40 +1,271 @@
 ---
 sidebar_position: 3
 title: Démarrer des workflows
-description: Démarrez des instances de workflow de manière asynchrone avec des arguments, des métadonnées de visibilité, des clés métier et des options de démarrage.
+description: Démarrer un workflow sur le Durable Workflow Server depuis le client Go, PHP, Python, Rust ou TypeScript, avec un identifiant de workflow, une file de tâches, des arguments, une politique de doublon, un mémo, des attributs de recherche et des délais d’expiration.
 tags:
   - authoring
   - workflow-start
   - visibility
 keywords:
   - démarrer un workflow
-  - identifiant d’instance de workflow
+  - politique de doublon de workflow
   - options de démarrage durable workflow
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Démarrer des workflows {#starting-workflows}
 
-:::caution Bibliothèque Laravel embarquée
+Un client démarre un workflow en demandant au Server de créer une exécution
+d’un type de workflow enregistré dans une file de tâches. Le démarrage rend la
+main dès que le Server a enregistré l’exécution. Il n’attend pas de worker.
+N’importe quel worker qui interroge la file et enregistre le type exécute le
+workflow.
 
-Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+## Ce que le Server enregistre et refuse {#what-the-server-records-and-refuses}
 
-:::
+Un démarrage est un `POST /api/workflows` sur le
+[plan de contrôle](../polyglot/server-api-reference.md#workflow-control-plane).
+Quand il est accepté, le Server, dans une seule transaction :
 
-Pour démarrer un workflow, créez une instance, puis appelez sa méthode `start()`.
+- réserve l’identifiant de workflow dans l’espace de noms, ou en génère un
+  quand la requête n’en nomme aucun ;
+- crée la première exécution avec un nouvel identifiant d’exécution et le
+  statut `pending` ;
+- enregistre la commande de démarrage et les événements d’historique
+  `StartAccepted` et `WorkflowStarted`, avec le type, la file de tâches, les
+  arguments encodés, le mémo, les attributs de recherche et les échéances ;
+- crée la première tâche de workflow dans la file de tâches.
 
-```php
-use Workflow\V2\WorkflowStub;
+La réponse contient `workflow_id`, `run_id` et un `outcome` : `started_new`,
+ou `returned_existing_active` quand la politique de doublon a renvoyé une
+exécution déjà ouverte.
 
-$workflow = WorkflowStub::make(MyWorkflow::class);
-$workflow->start();
+Le Server refuse un démarrage et ne crée aucune exécution quand :
+
+| Refus | Statut et `reason` |
+| --- | --- |
+| L’identifiant de workflow est déjà utilisé et la [politique de doublon](#duplicate-policy) refuse le démarrage. | `409`, `instance_already_started`. Le refus est aussi enregistré comme événement `StartRejected` sur l’exécution existante. |
+| L’identifiant de workflow est réservé dans un autre espace de noms. | `409`, `workflow_id_reserved_in_namespace` |
+| Tous les workers actifs de la file de tâches sont en cours de drainage. | `409`, `task_queue_draining` |
+| Un champ est invalide, par exemple un identifiant de workflow qui enfreint les [règles d’identifiant](./workflow-id.md#user-defined-instance-ids), une politique de doublon inconnue ou une valeur d’attribut de recherche qui ne correspond pas à son type enregistré. | `422` avec les champs en erreur |
+| Le corps de la requête dépasse la limite de charge utile. | `413`, `payload_too_large` |
+
+## Politique de doublon {#duplicate-policy}
+
+`duplicate_policy` décide de ce qui se passe quand l’identifiant de workflow
+est déjà utilisé. Les deux politiques créent une exécution quand l’identifiant
+est inutilisé.
+
+| Politique | L’identifiant a une exécution ouverte | L’exécution de l’identifiant est fermée |
+| --- | --- | --- |
+| `fail` (par défaut) | Refuser le démarrage. | Refuser le démarrage. |
+| `use-existing` | Renvoyer l’exécution ouverte sans en démarrer une autre. Ses arguments d’origine restent en vigueur. | Refuser le démarrage. |
+
+Aucune politique ne rouvre une exécution fermée ni ne remplace une exécution.
+Utilisez un nouvel identifiant de workflow pour une nouvelle exécution.
+
+## Démarrer un workflow {#start-a-workflow}
+
+Chaque exemple démarre `orders.process` avec l’identifiant de workflow
+`order-1042` dans la file de tâches `orders`, puis attend le résultat.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	"context"
+	"os"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+)
+
+type Order struct {
+	ID     string
+	Amount int64
+}
+
+var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+
+func StartOrder(ctx context.Context) (string, error) {
+	sdk, err := client.New(client.Config{
+		Endpoint: os.Getenv("DURABLE_WORKFLOW_SERVER_URL"),
+		Token:    os.Getenv("DURABLE_WORKFLOW_AUTH_TOKEN"),
+	})
+	if err != nil {
+		return "", err
+	}
+	handle, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+		WorkflowID: "order-1042",
+		TaskQueue:  "orders",
+	}, Order{ID: "1042", Amount: 1999})
+	if err != nil {
+		return "", err
+	}
+	return handle.Result(ctx)
+}
 ```
 
-Une fois démarré, le workflow est exécuté de manière asynchrone par un worker de file d’attente. La méthode `start()` retourne immédiatement sans bloquer la requête en cours.
+`client.StartOptions` ne prend que `WorkflowID` et `TaskQueue`. Le client Go
+utilise toujours la politique de doublon `fail`, et ne définit ni mémo, ni
+attributs de recherche, ni délais d’expiration de workflow. Un démarrage refusé
+renvoie une `*client.Error` dont le `Code` est la `reason` du Server.
+`sdk.StartNamed` démarre un workflow par son nom avec des arguments
+positionnels. Consultez
+[Démarrer un workflow avec le client](../polyglot/go.md#client).
 
-Transmettez les arguments à la méthode `handle()` du workflow via `start()` :
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-$workflow->start($orderId);
+<?php
+
+use DurableWorkflow\Client;
+
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
+
+$handle = $client->startWorkflow(
+    workflowType: 'orders.process',
+    workflowId: 'order-1042',
+    taskQueue: 'orders',
+    input: ['1042', 1999],
+    executionTimeoutSeconds: 86400,
+    duplicatePolicy: 'use-existing',
+    memo: ['source' => 'checkout'],
+);
+
+$receipt = $handle->result(timeoutSeconds: 60);
 ```
 
-Vous pouvez joindre des libellés de visibilité, une clé métier, un mémo ou des délais d’expiration via `StartOptions`. Consultez les [options de démarrage](/docs/configuration/options#startoptions) si vous en avez besoin.
+`startWorkflow()` prend aussi `runTimeoutSeconds` et `searchAttributes`. Un
+démarrage refusé lève une `ServerException` dont la `reason` est celle du
+Server. Consultez [Démarrer et inspecter un workflow](../polyglot/php.md#start-and-inspect-a-workflow).
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+import asyncio
+import os
+
+from durable_workflow import Client
+
+
+async def main():
+    async with Client(
+        os.environ["DURABLE_WORKFLOW_SERVER_URL"],
+        token=os.environ["DURABLE_WORKFLOW_AUTH_TOKEN"],
+    ) as client:
+        handle = await client.start_workflow(
+            workflow_type="orders.process",
+            task_queue="orders",
+            workflow_id="order-1042",
+            input=["1042", 1999],
+            execution_timeout_seconds=86400,
+            duplicate_policy="use-existing",
+            memo={"source": "checkout"},
+        )
+        receipt = await handle.result(timeout=60.0)
+        print(receipt)
+
+
+asyncio.run(main())
+```
+
+`start_workflow()` prend aussi `run_timeout_seconds` et `search_attributes`.
+Un démarrage en doublon refusé lève `WorkflowAlreadyStarted`. Consultez
+[Opérations sur les workflows](../polyglot/python.md#workflow-operations).
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Client, OpenRunPolicy, WorkflowResultOptions, WorkflowStartOptions};
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = Client::builder(std::env::var("DURABLE_WORKFLOW_SERVER_URL")?)
+        .token(std::env::var("DURABLE_WORKFLOW_AUTH_TOKEN").ok())
+        .build()?;
+
+    let receipt = client
+        .start_workflow_with_duplicate_policy(
+            "orders.process",
+            "orders",
+            "order-1042",
+            WorkflowStartOptions::new().execution_timeout_seconds(86_400),
+            OpenRunPolicy::UseExisting,
+            json!(["1042", 1999]),
+        )
+        .await?;
+    let result = receipt.workflow.result(WorkflowResultOptions::default()).await?;
+    println!("{:?} {result}", receipt.outcome);
+    Ok(())
+}
+```
+
+`Client::start_workflow` démarre avec la politique `fail` par défaut du
+Server, et `start_workflow_with_options` ajoute les délais d’expiration
+d’exécution et de run. Le client Rust ne définit ni mémo ni attributs de
+recherche au démarrage. Un démarrage refusé renvoie `Error::Http` avec le
+statut `409`. Consultez
+[Démarrer avec des délais d’expiration de workflow appliqués par le serveur](../polyglot/rust.md#start-with-server-enforced-workflow-timeouts).
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="start.ts"
+import { Client } from '@durable-workflow/sdk/client';
+
+const client = new Client({
+  endpoint: process.env.DURABLE_WORKFLOW_SERVER_URL ?? 'http://localhost:8080',
+  token: process.env.DURABLE_WORKFLOW_AUTH_TOKEN,
+});
+
+const handle = await client.start('orders.process', {
+  workflowId: 'order-1042',
+  taskQueue: 'orders',
+  args: ['1042', 1999],
+  executionTimeoutSeconds: 86_400,
+  duplicatePolicy: 'use-existing',
+  memo: { source: 'checkout' },
+});
+console.log(handle.startOutcome, await handle.result());
+```
+
+`client.start()` prend une référence `defineWorkflow` ou un nom de type, ainsi
+que `runTimeoutSeconds`, `businessKey` et `searchAttributes`. Un démarrage
+refusé lève une `ServerError` dont la `reason` est celle du Server. Consultez
+[Démarrer un workflow avec le client](../polyglot/typescript.md#client).
+
+</TabItem>
+</Tabs>
+
+## Options de démarrage par SDK {#start-options-by-sdk}
+
+| Champ de démarrage | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| `workflow_id`, `task_queue`, arguments | Oui | Oui | Oui | Oui | Oui |
+| `duplicate_policy` | Non, toujours `fail` | Oui | Oui | Oui | Oui |
+| `execution_timeout_seconds`, `run_timeout_seconds` | Non | Oui | Oui | Oui | Oui |
+| `memo` | Non | Oui | Oui | Non | Oui |
+| `search_attributes` | Non | Oui | Oui | Non | Oui |
+| `business_key` | Non | Non | Non | Non | Oui |
+
+Chaque client SDK exige un identifiant de workflow. Un appelant HTTP direct
+peut l’omettre et lire l’identifiant généré dans la réponse. Consultez
+[Identifiant de workflow](./workflow-id.md) pour savoir comment le choisir,
+[Transmettre des données](./passing-data.md) pour les arguments, et
+[Délais d’expiration](../features/timeouts.md), [Mémo](../features/memo.md) et
+[Attributs de recherche](../features/search-attributes.md) pour ces champs.
+
+Pour démarrer un workflow et lui remettre un signal en une seule requête,
+utilisez signal-with-start ; consultez [Signaux](../features/signals.md).

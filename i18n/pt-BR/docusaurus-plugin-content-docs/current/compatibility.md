@@ -129,7 +129,7 @@ As linhas antigas registram os requisitos das versões nelas indicadas.
 As autoridades são o [contrato embutido publicado](https://github.com/durable-workflow/workflow/blob/2.51.1/resources/laravel-embedded-upgrade-contract.json)
 e o `composer.json` de cada versão. A versão embutida atual foi verificada com
 Laravel 12/PHP 8.2–8.4 e Laravel 13/PHP 8.3–8.4. Ela remove suporte a PHP 8.1 e
-Laravel 10/11. Isso preserva o [guia histórico do v1 estável](/docs/1.x/installation/)
+Laravel 10/11. Isso preserva o [guia histórico do v1 estável](https://github.com/durable-workflow/workflow/tree/1.x)
 e os [requisitos próprios do SDK PHP](https://php.durable-workflow.com/).
 
 Workflow 2.51.1 e o SDK PHP 3.51.0 elevam os mínimos de Laravel para 12.77.0
@@ -197,7 +197,7 @@ Veja as notas de versão do [2.25.0](https://github.com/durable-workflow/workflo
 
 O Workflow 2.27 mantém os pisos de suporte do 2.21 e o protocolo de workers embutido `1.22`, e não adiciona migração de banco de dados. Mudanças para verificar antes de atualizar:
 
-- A partir do 2.27, um app embutido repara e executa trabalho apenas em seus próprios namespaces. Se o app inicia, agenda ou sinaliza workflows em namespaces diferentes de `DW_V2_NAMESPACE`, liste todos em `DW_V2_NAMESPACES`. Um processo que atende todos os namespaces define `DW_V2_ALL_NAMESPACES=true`. Veja [Quais namespaces um app executa](./configuration/options.md#namespace-allowlist).
+- A partir do 2.27, um app embutido repara e executa trabalho apenas em seus próprios namespaces. Se o app inicia, agenda ou sinaliza workflows em namespaces diferentes de `DW_V2_NAMESPACE`, liste todos em `DW_V2_NAMESPACES`. Um processo que atende todos os namespaces define `DW_V2_ALL_NAMESPACES=true`.
 - A partir do 2.27, encerrar um filho custa ao pai o mesmo trabalho, não importa quantos irmãos ele tenha. Veja [Custo de uma ramificação ampla](./features/child-workflows.md#fan-out-cost).
 
 Veja as [notas da versão 2.27.0](https://github.com/durable-workflow/workflow/releases/tag/2.27.0).
@@ -297,7 +297,7 @@ Obrigatório:
   de antecedência ao lançamento da versão principal
 - quando viável, distribuir a nova interface junto da antiga em um release
   secundário anterior para que os chamadores migrem antes da versão principal
-- documentar o caminho de migração no [guia de migração](/docs/migration)
+- documentar o caminho de migração no [guia de migração](/docs/rolling-upgrades/)
   antes de publicar
 
 ## Campos apenas diagnósticos e campos garantidos {#diagnostic-only-versus-guaranteed-fields}

@@ -22,25 +22,14 @@ diagnosis, and repair.
 
 ## 1. Use The Right Docs Line
 
-For stable 2.0 work, use the canonical bundle. It tracks the same unversioned
-default Docs path human readers reach from the public site:
+Use the full bundle. It carries the same docs human readers reach from the
+public site; the docs are not versioned:
 
 ```text
 https://durable-workflow.com/llms-full.txt
 ```
 
-Use the version-specific 2.0 bundle when the URL itself must name the current
-major line:
-
-```text
-https://durable-workflow.com/llms-full-2.0.txt
-```
-
-Use the explicit 1.x pin only when maintaining a 1.x application:
-
-```text
-https://durable-workflow.com/llms-full-1.x.txt
-```
+`llms-full-2.0.txt` remains an identical alias for existing links.
 
 ## 2. Discover The Server {#2-discover-the-local-workflow-surface}
 

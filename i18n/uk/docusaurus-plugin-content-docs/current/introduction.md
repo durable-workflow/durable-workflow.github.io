@@ -16,10 +16,10 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 # Вступ {#introduction}
 
-Durable Workflow 2.0 зберігає стан та історію workflow поза короткочасними
+Durable Workflow зберігає стан та історію workflow поза короткочасними
 процесами застосунку. Завдяки цьому worker на Go, PHP, Python, Rust або TypeScript може
 безпечно продовжити роботу після перезапуску. Якщо ви тут уперше, почніть із
-[швидкого старту Durable Workflow 2.0](/docs/quickstart/). Він допоможе довести
+[швидкого старту](/docs/quickstart/). Він допоможе довести
 один workflow до стану `completed`, перш ніж ви перейдете до докладного
 [довідника можливостей](/docs/capabilities/).
 

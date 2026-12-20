@@ -425,10 +425,11 @@ Python SDK 2.17.2 виправляє коректні результати Avro-
 результат, зокрема `None`. Збережіть `update_id`, щоб
 [прочитати результат пізніше](https://python.durable-workflow.com/reference/client/#read-an-update-outcome).
 
-`start_workflow` приймає `workflow_type`, `task_queue`, необов'язкові
-`workflow_id`, `input`, `duplicate_policy`, `memo`, `search_attributes`,
-`business_key`, `execution_timeout_seconds`, `run_timeout_seconds`.
-Усі дані викликача отримують Avro обгортку до перетину HTTP межі.
+`start_workflow` приймає `workflow_type`, `task_queue` і обов'язковий
+`workflow_id`, а також необов'язкові `input`, `duplicate_policy`, `memo`,
+`search_attributes`, `execution_timeout_seconds`, `run_timeout_seconds`,
+`priority`, `fairness_key`, `fairness_weight` і `build_id`. Параметра
+`business_key` він не має. Усі дані викликача отримують Avro обгортку до перетину HTTP межі.
 
 Використовуйте `client.get_workflow_handle(workflow_id, run_id=None, workflow_type="")`,
 якщо скрипт уже знає ID workflow та потребує методів handle.
@@ -2359,7 +2360,7 @@ for command in outcome.commands:
   data-authority-manifest="https://durable-workflow.github.io/sdk-neutrality-contract.json"
   data-legacy-v1-import-drain="none">
   Кожен payload межі протоколу worker має тег кодека.
-  Durable Workflow 2.0 має один публічний кодек: <code data-payload-codec-field="codec">avro</code>.
+  Durable Workflow має один публічний кодек: <code data-payload-codec-field="codec">avro</code>.
   Python SDK відхиляє JSON, невідомі й нетеговані надійні payload
   замість вибору іншого декодера. Див. <a href="/docs/polyglot/avro-value-protocol/">протокол Avro Value</a>.
 </div>

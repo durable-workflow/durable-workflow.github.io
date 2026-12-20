@@ -432,9 +432,11 @@ l'accusé reste accepté et définit `wait_timed_out=True`. Seul
 `update_status="completed"` identifie un résultat terminé, y compris `None`.
 Conservez `update_id` pour [lire le résultat plus tard](https://python.durable-workflow.com/reference/client/#read-an-update-outcome).
 
-`start_workflow` accepte `workflow_type`, `task_queue`, `workflow_id` facultatif,
-`input` facultatif, `duplicate_policy`, `memo`, `search_attributes`, `business_key`,
-`execution_timeout_seconds` et `run_timeout_seconds`. Toutes les données de
+`start_workflow` prend `workflow_type`, `task_queue` et un `workflow_id`
+obligatoire, ainsi que les paramètres facultatifs `input`, `duplicate_policy`,
+`memo`, `search_attributes`, `execution_timeout_seconds`, `run_timeout_seconds`,
+`priority`, `fairness_key`, `fairness_weight` et `build_id`. Il n'a pas de
+paramètre `business_key`. Toutes les données de
 l'appelant sont enveloppées en Avro avant de traverser HTTP.
 
 Utilisez `client.get_workflow_handle(workflow_id, run_id=None, workflow_type="")`
@@ -2402,7 +2404,7 @@ entre de nombreux historiques d'une suite de tests.
   data-authority-manifest="https://durable-workflow.github.io/sdk-neutrality-contract.json"
   data-legacy-v1-import-drain="none">
   Chaque charge utile traversant la frontière du protocole worker porte une étiquette de codec.
-  Durable Workflow 2.0 a un seul codec public : <code data-payload-codec-field="codec">avro</code>.
+  Durable Workflow a un seul codec public : <code data-payload-codec-field="codec">avro</code>.
   Le SDK Python rejette les charges durables JSON, inconnues et non étiquetées
   au lieu de choisir un autre décodeur. Consultez le <a href="/docs/polyglot/avro-value-protocol/">protocole Avro Value</a>.
 </div>

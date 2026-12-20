@@ -16,7 +16,7 @@ Une exécution enfant reste une exécution de workflow normale avec ses propres 
 
 ## Frontière de l’espace de noms {#namespace-boundary}
 
-Un workflow enfant et les signaux envoyés via son handle restent dans l’espace de noms du parent. Choisir un autre type de workflow, langage ou file ne change pas cet espace. Utilisez une [opération de service](./service-operations.md) pour appeler durablement une opération publiée dans un autre espace de noms du même cluster.
+Un workflow enfant et les signaux envoyés via son handle restent dans l’espace de noms du parent. Choisir un autre type de workflow, langage ou file ne change pas cet espace. Utilisez une [opération de service](../polyglot/service-operations.md) pour appeler durablement une opération publiée dans un autre espace de noms du même cluster.
 
 ```php
 use function Workflow\V2\child;

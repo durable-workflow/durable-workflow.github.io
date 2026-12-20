@@ -1,146 +1,283 @@
 ---
 sidebar_position: 2
 title: Activity
-description: Визначайте класи activity для недетермінованих побічних ефектів, повторних спроб, маршрутизації та параметрів окремих викликів.
+description: Визначайте activity для побічних ефектів, викликайте їх із коду workflow з повторними спробами, тайм-аутами й маршрутизацією task queue та використовуйте їхню durable ідентичність для ідемпотентності.
 tags:
   - authoring
   - activities
   - retries
 keywords:
-  - клас activity Durable Workflow
+  - activity durable workflow
   - параметри activity
-  - недетерміновані побічні ефекти
+  - ідентифікатор виконання activity
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Activity {#activities}
 
-:::caution Вбудована бібліотека Laravel
+Activity — це одиниця роботи з побічними ефектами, наприклад запит до API,
+запис у базу даних або електронний лист. Activity виконуються на ваших
+worker-ах, як і workflow, але для них не виконується replay. Server планує їх,
+повторює спроби, контролює їхні дедлайни та записує їхній результат в історію
+workflow.
 
-Ця сторінка описує вбудовану бібліотеку Laravel (`durable-workflow/workflow`), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
-
+:::note Контракт durable виконання
+Звичайна activity — це task у task queue, який може забрати будь-який worker,
+що реєструє її тип. [Локальні activity](/docs/features/local-activities)
+виконують коротку activity всередині worker workflow під час workflow task і
+все одно записують історію activity. [Сесії worker](/docs/features/worker-sessions)
+утримують кілька викликів activity на одному worker. [Sticky execution](/docs/features/sticky-execution)
+— це оптимізація replay, а не контракт коректності. Точні контракти описано в
+[Моделі виконання activity](/docs/features/activity-execution-model).
 :::
 
-Activity — це одиниця роботи, яка виконує конкретне завдання чи операцію
-(наприклад, API-запит, обробку даних або надсилання електронного листа) та може
-виконуватися з workflow.
+## Що записує Server {#what-the-server-records}
 
-:::note Контракт стійкого виконання
-Звичайні activity v2 виконуються як стійкі завдання в черзі. Локальні activity —
-явний примітив для короткої роботи в тому самому процесі, який усе одно записує
-стійку історію activity. Сесії worker доступні, коли кілька стійких кроків activity
-потребують однієї оренди worker. Закріплене виконання є підтримуваною
-оптимізацією відтворення, а не контрактом коректності. Точні контракти наведено в
-[моделі виконання activity](/docs/features/activity-execution-model),
-[локальних activity](/docs/features/local-activities),
-[сесіях worker](/docs/features/worker-sessions) та
-[закріпленому виконанні](/docs/features/sticky-execution).
-:::
+Коли код workflow викликає activity, worker повертає команду
+`schedule_activity`. Потім Server:
 
-Для створення нової activity можна використати команду Artisan `make:activity`:
+- записує подію `ActivityScheduled` і створює **виконання activity** зі
+  стабільним `activity_execution_id`;
+- ставить activity task у `queue` команди або в task queue workflow, якщо
+  виклик її не вказує;
+- створює одну **спробу** з власним `activity_attempt_id` щоразу, коли worker
+  забирає task, і передає цю спробу в оренду (lease) цьому worker;
+- записує політику повторних спроб і тайм-аути разом із командою, повторює
+  невдалу спробу за цією записаною політикою та завершує невдачею спробу, чий
+  дедлайн минув;
+- один раз записує `ActivityCompleted` або `ActivityFailed` і пробуджує
+  workflow новим workflow task.
 
-```php
-php artisan make:activity MyActivity --v2
+У Native Server 3.35.0 і новіших activity, яка не задає жодного з тайм-аутів
+start-to-close, schedule-to-close і heartbeat, отримує
+[типовий дедлайн в одну годину](../polyglot/activity-options.md#default-remote-activity-deadline).
+Server відхиляє запізніле завершення від worker, чию оренду він уже передав
+іншій спробі.
+
+## Визначення та виклик activity {#define-and-call}
+
+Кожен приклад визначає `orders.charge` і викликає її з workflow у черзі
+`payments` з п'ятьма спробами, затримками між повторами 1, 2, 4 і 8 секунд та
+обмеженням 30 секунд на кожну спробу.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	"context"
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type ChargeInput struct {
+	OrderID string
+	Amount  int64
+}
+
+var Charge = dw.Activity[ChargeInput, string]("orders.charge")
+
+func charge(ctx context.Context, input ChargeInput) (string, error) {
+	worker.ActivityLogger(ctx).Info("charging", "order", input.OrderID)
+	return "receipt-" + input.OrderID, nil
+}
+
+func chargeOrder(ctx workflow.Context, input ChargeInput) (string, error) {
+	return workflow.CallActivityWithOptions(ctx, Charge, input, workflow.ActivityOptions{
+		TaskQueue:           "payments",
+		StartToCloseTimeout: 30 * time.Second,
+		RetryPolicy: &workflow.ActivityRetryPolicy{
+			MaxAttempts: 5,
+			Backoff:     []time.Duration{1 * time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second},
+		},
+	})
+}
 ```
 
-Вона визначається успадкуванням класу `Activity` та реалізацією методу `handle()`.
+Зареєструйте функцію за допомогою `worker.RegisterActivity(&registry, Charge, charge)`.
+Див. [Activity](../polyglot/go.md#activities) у посібнику з Go SDK.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Activity;
+<?php
 
-class MyActivity extends Activity
+use DurableWorkflow\Attribute\Activity;
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\ActivityContext;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class PaymentActivities
 {
-    public function handle()
+    #[Activity('orders.charge')]
+    public function charge(ActivityContext $context, string $orderId, int $amount): string
     {
-        // Perform some work...
-        return $result;
+        return "receipt-{$orderId}";
+    }
+}
+
+final class ChargeOrderWorkflow
+{
+    #[Workflow('orders.charge-order')]
+    public function run(WorkflowContext $context, string $orderId, int $amount): string
+    {
+        return $context->activity('orders.charge', [$orderId, $amount], [
+            'queue' => 'payments',
+            'start_to_close_timeout' => 30,
+            'retry_policy' => [
+                'max_attempts' => 5,
+                'backoff_seconds' => [1, 2, 4, 8],
+            ],
+        ]);
     }
 }
 ```
 
-## Контракт виконання {#execution-contract}
+Див. [Контекст повторних спроб activity і запуск-власник](../polyglot/php.md#activity-retry-context)
+у посібнику з PHP SDK.
 
-Кожен виклик `activity(...)` записує команду activity в історію workflow та
-створює стійке завдання в черзі, яке може отримати worker. Звичайні activity
-може отримати будь-який сумісний worker, а
-[сесії worker](/docs/features/worker-sessions) дозволяють закріпити послідовність
-спроб activity за однією орендою сесії worker, коли workflow явно обирає цей
-контракт.
+</TabItem>
+<TabItem value="python" label="Python">
 
-Якщо вам потрібне значення, безпечне для відтворення, без планування роботи в
-черзі, використовуйте [`sideEffect(...)`](/docs/features/side-effects). Якщо
-потрібна коротка activity в тому самому процесі з повторними спробами, тайм-аутом,
-heartbeat та історією activity, використовуйте
-[локальні activity](/docs/features/local-activities).
-Повну модель розміщення наведено в
-[моделі виконання activity](/docs/features/activity-execution-model), а поведінку
-закріпленого кешу відтворення — у
-[закріпленому виконанні](/docs/features/sticky-execution).
+```python
+from durable_workflow import ActivityRetryPolicy, activity, workflow
 
-## Ідемпотентність та стійка ідентичність {#idempotency-and-durable-identity}
 
-Activity виконується щонайменше один раз. Повторні спроби, завершення оренди й
-повторна доставка можуть призвести до повторного спостереження тієї самої
-логічної activity, тому побічний ефект або віддалений отримувач має допускати
-безпечне повторення.
+@activity.defn(name="orders.charge")
+async def charge(order_id: str, amount: int) -> str:
+    return f"receipt-{order_id}"
 
-Усередині activity використовуйте стійкі ідентифікатори середовища виконання,
-якщо потрібні кореляція чи віддалене усунення дублікатів:
 
-- `activityId()` визначає одне логічне виконання activity між повторними
-  спробами та є типовим ключем віддаленої ідемпотентності.
-- `attemptId()` визначає одну конкретну спробу цього виконання.
-- `attemptCount()` повідомляє, яка спроба зараз виконується.
-
-Віддавайте перевагу `activityId()`, якщо віддалена система має трактувати повторні
-спроби як той самий логічний запит. Використовуйте `attemptId()` лише тоді, коли
-віддаленій системі справді потрібно розрізняти окремі спроби. Якщо worker
-завершить віддалену роботу, втратить оренду та повідомить результат із
-запізненням, рушій може відхилити таке завершення, бо інший worker уже виграв
-стійку гонку. Проте віддалений побічний ефект уже міг відбутися.
-
-Дивіться [гарантії виконання та ідемпотентність](/docs/constraints/execution-guarantees),
-[heartbeat](/docs/features/heartbeats) та
-[збої й відновлення](/docs/failures-and-recovery), щоб зрозуміти операційну модель
-цих ідентифікаторів.
-
-## Перевизначення для окремого виклику {#per-call-overrides}
-
-Маршрутизація та повторні спроби за замовчуванням використовують властивості
-`$connection`, `$queue`, `$tries` і `backoff()` класу activity. Якщо окремому виклику
-потрібно їх перевизначити, наприклад спрямувати його до черги з вищим пріоритетом
-або збільшити кількість спроб, передайте екземпляр `ActivityOptions`:
-
-```php
-use function Workflow\V2\activity;
-use Workflow\V2\Support\ActivityOptions;
-
-$result = activity(
-    MyActivity::class,
-    new ActivityOptions(queue: 'high-priority', maxAttempts: 5),
-    'Taylor',
-);
+@workflow.defn(name="orders.charge-order")
+class ChargeOrderWorkflow:
+    def run(self, ctx, order_id, amount):
+        return (yield ctx.schedule_activity(
+            "orders.charge",
+            [order_id, amount],
+            queue="payments",
+            start_to_close_timeout=30,
+            retry_policy=ActivityRetryPolicy(max_attempts=5, backoff_seconds=[1, 2, 4, 8]),
+        ))
 ```
 
-Повний перелік полів, зокрема тайм-аути та heartbeat, наведено в
-[параметрах activity](/docs/configuration/options#activityoptions).
+Див. [Визначення activity](../polyglot/python.md#defining-activities) у
+посібнику з Python SDK.
 
-## Виклики локальних activity {#local-activity-calls}
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-Використовуйте `localActivity(...)`, якщо короткий ідемпотентний побічний ефект
-має виконуватися всередині поточного процесу worker workflow, але потребує
-семантики повторних спроб, тайм-ауту, heartbeat, скасування та історії activity:
+```rust
+use std::time::Duration;
 
-```php
-use Workflow\V2\Support\LocalActivityOptions;
-use function Workflow\V2\localActivity;
+use durable_workflow::{ActivityOptions, ActivityRetryPolicy, Worker};
 
-$receipt = localActivity(
-    SendReceiptActivity::class,
-    new LocalActivityOptions(maxAttempts: 3, startToCloseTimeout: 10),
-    $orderId,
-);
+pub fn register(worker: &mut Worker) {
+    worker.register_typed_activity_args(
+        "orders.charge",
+        |_ctx, (order_id, _amount): (String, u64)| async move {
+            Ok(format!("receipt-{order_id}"))
+        },
+    );
+
+    worker.register_workflow("orders.charge-order", |ctx, input| async move {
+        ctx.activity_with_options(
+            "orders.charge",
+            ActivityOptions::new()
+                .task_queue("payments")
+                .start_to_close_timeout(Duration::from_secs(30))
+                .retry_policy(
+                    ActivityRetryPolicy::new(5).backoff_intervals([1, 2, 4, 8].map(Duration::from_secs)),
+                ),
+            input,
+        )
+        .await
+    });
+}
 ```
 
-Локальні activity відхиляють `connection`, `queue`, маршрутизацію сесії worker
-та параметри schedule-to-start, оскільки не створюють звичайних завдань activity.
-Повний контракт наведено в [локальних activity](/docs/features/local-activities).
+Див. [Позиційні аргументи activity](../polyglot/rust.md#positional-activity-arguments)
+і [Затримки повторних спроб activity](../polyglot/rust.md#activity-retry-backoff) у
+посібнику з Rust SDK.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="charge.ts"
+import { implementActivity } from '@durable-workflow/sdk/worker';
+import { defineActivity, defineWorkflow, withActivityOptions } from '@durable-workflow/sdk/workflow';
+
+export const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge');
+
+export const chargeActivity = implementActivity(charge, async (_ctx, orderId, _amount) => `receipt-${orderId}`);
+
+export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, orderId: string, amount: number) => {
+  return ctx.activity(
+    withActivityOptions(charge, {
+      taskQueue: 'payments',
+      startToCloseTimeout: 30,
+      retryPolicy: { maxAttempts: 5, backoffSeconds: [1, 2, 4, 8] },
+    }),
+    orderId,
+    amount,
+  );
+});
+```
+
+Параметри також можна задати один раз на посиланні за допомогою
+`defineActivity(name, options)`. Див. [Activity](../polyglot/typescript.md#activities)
+у посібнику з TypeScript SDK.
+
+</TabItem>
+</Tabs>
+
+[Параметри activity у різних SDK](../polyglot/activity-options.md) зіставляє
+кожен параметр, його одиницю виміру та поле Server, яке він задає.
+
+## Ідемпотентність і durable ідентичність {#idempotency-and-durable-identity}
+
+Виконання activity відбувається щонайменше один раз (at-least-once). Повторна
+спроба, прострочена оренда або втрачена відповідь можуть виконати ту саму
+логічну activity більше одного разу, тож її ефект має бути безпечним для
+повторення. Кожна спроба несе ідентичність, яку призначив Server:
+
+- **Ідентифікатор виконання activity** позначає одну логічну activity в усіх
+  її повторних спробах. Використовуйте його як ключ ідемпотентності для
+  віддаленої системи.
+- **Ідентифікатор спроби** позначає одну спробу. Використовуйте його лише
+  тоді, коли віддалена система має розрізняти спроби.
+- **Номер спроби** рахує спроби, починаючи з 1.
+
+| SDK | Ідентифікатор виконання | Ідентифікатор і номер спроби | Workflow і запуск-власник |
+| --- | --- | --- | --- |
+| Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.AttemptID`, `.AttemptNumber` | лише `.RunID`; Go SDK не надає activity ідентифікатор workflow |
+| PHP | `$context->activityExecutionId` | `$context->activityAttemptId`, `$context->attemptNumber` | `$context->workflowId`, `$context->runId` |
+| Python | `activity.context().info.activity_execution_id` | `.activity_attempt_id`, `.attempt_number` | `.workflow_id`, `.run_id` |
+| Rust | `ctx.activity_execution_id()` | `ctx.activity_attempt_id`, `ctx.attempt_number` | `ctx.workflow_id()`, `ctx.run_id()` |
+| TypeScript | `ctx.info.activityExecutionId` | `ctx.info.activityAttemptId`, `ctx.info.attemptNumber` | `ctx.info.workflowId`, `ctx.info.runId` |
+
+Worker може завершити віддалену роботу, втратити оренду й повідомити про це
+із запізненням. Тоді Server відхиляє запізніле повідомлення, бо activity вже
+утримує інша спроба, але віддалений ефект при цьому міг уже відбутися. Див.
+[Гарантії виконання та ідемпотентність](/docs/constraints/execution-guarantees),
+[Heartbeat](/docs/features/heartbeats) і
+[Збої та відновлення](/docs/failures-and-recovery).
+
+## Локальні activity і side effects {#local-activities-and-side-effects}
+
+[Локальна activity](/docs/features/local-activities) виконує коротку
+ідемпотентну activity всередині worker workflow під час workflow task. Вона
+все одно записує історію activity, повторні спроби й тайм-аути, але не
+використовує task queue і тайм-аут schedule-to-start, бо activity task не
+створюється.
+
+Щоб записати безпечне для replay значення, наприклад випадковий ідентифікатор,
+без виконання activity, використовуйте натомість
+[side effect](/docs/features/side-effects).

@@ -1,6 +1,6 @@
 ---
 sidebar_position: 2
-title: Durable Workflow 2.0 クイックスタート
+title: クイックスタート
 description: ローカルの Durable Workflow Server を起動し、Go、PHP、Python、Rust、TypeScript のいずれかで最初のワークフローを完了させます。
 tags:
   - quickstart
@@ -12,7 +12,6 @@ tags:
   - TypeScript
 keywords:
   - Durable Workflow クイックスタート
-  - Durable Workflow 2.0 クイックスタート
   - Go SDK クイックスタート
   - 独立 PHP SDK クイックスタート
   - Python SDK クイックスタート
@@ -25,7 +24,7 @@ import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
 
-# Durable Workflow 2.0 クイックスタート {#durable-workflow-20-quickstart}
+# クイックスタート {#quickstart}
 
 ## 始める前に {#before-you-begin}
 

@@ -32,7 +32,7 @@ workflow e atividade.
   data-payload-codec="avro"
   data-authority-manifest="https://durable-workflow.github.io/sdk-neutrality-contract.json"
   data-legacy-v1-import-drain="internal">
-  O Durable Workflow 2.0 tem um único codec público de payload: <code data-payload-codec-field="codec">avro</code>.
+  O Durable Workflow tem um único codec público de payload: <code data-payload-codec-field="codec">avro</code>.
   JSON é o transporte de documentos HTTP, não um codec de payload durável.
   Leitores v1 exclusivos de PHP permanecem internos ao caminho de importação/drenagem
   e não podem ser selecionados para novas execuções v2. Veja o <a href="/docs/polyglot/avro-value-protocol/">protocolo Avro Value</a>.

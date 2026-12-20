@@ -1,136 +1,234 @@
 ---
 sidebar_position: 4
+title: Passing Data
+description: Pass arguments into workflows and activities and read results back, with the shared Avro payload format, its size limit and what to keep out of history.
+tags:
+  - authoring
+  - payloads
+keywords:
+  - workflow arguments
+  - activity arguments
+  - durable workflow payload
 ---
 
-# Passing Data
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-:::caution Embedded Laravel library
+# Passing Data {#passing-data}
 
-This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+Workflows and activities receive arguments and return results. Every value
+that crosses the Server, such as start arguments, activity arguments and
+results, signals, queries and updates, is a payload: the SDK encodes it, the
+Server stores it in history, and another worker, in any language, decodes it.
 
-:::
+## What the Server stores {#what-the-server-stores}
 
-You can pass data into a workflow via the `start()` method.
+- **One payload format.** A payload is a `{"codec": "avro", "blob": "..."}`
+  envelope around one value of the shared
+  [Avro Value schema](../polyglot/avro-value-protocol.md). The schema has
+  null, boolean, 64-bit integer, double, bytes, string, list and string-keyed
+  map. It keeps `7` distinct from `7.0` and text distinct from bytes in every
+  SDK. The Server refuses any other codec with `unsupported_payload_codec`.
+- **Arguments are positional.** Start arguments and activity arguments are
+  one encoded list. Each element is passed to the workflow or activity as one
+  argument, in order. A result is one value.
+- **No language objects.** Payloads never carry serialized PHP objects,
+  Python pickles, Go structs or JavaScript class instances. An SDK maps its
+  own types to the shared value kinds and back.
+- **Recorded once.** A value is written to history when it is first produced.
+  Replay reads it back from history; it never asks the producer again.
 
-```php
-use Workflow\V2\WorkflowStub;
+The Server limits the size of one payload to 2 MiB by default
+(`DW_V2_LIMIT_PAYLOAD_SIZE_BYTES`) and the size of one request to
+`DW_MAX_PAYLOAD_BYTES`. See [Payload size](../constraints/structural-limits.md#payload-size).
 
-$workflow = WorkflowStub::make(MyWorkflow::class);
-$workflow->start('world');
-```
+## Pass arguments and read the result {#pass-arguments-and-read-the-result}
 
-Arguments are passed to the workflow's `handle()` method.
+Each example passes an order ID and a customer ID to the workflow, passes
+them on to an activity, and reads the workflow's result from the client.
 
-Similarly, you can pass data into an activity via the `activity()` helper function.
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-```php
-use function Workflow\V2\activity;
-use Workflow\V2\Workflow;
+A Go workflow or activity takes one input struct, which travels as a single
+map argument keyed by its `json` tags.
 
-class MyWorkflow extends Workflow
-{
-    public function handle($name)
-    {
-        return activity(MyActivity::class, $name);
-    }
+```go
+package orders
+
+import (
+	"context"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Greet struct {
+	OrderID    string `json:"order_id"`
+	CustomerID int64  `json:"customer_id"`
+}
+
+var (
+	GreetCustomer = dw.Workflow[Greet, string]("orders.greet")
+	BuildGreeting = dw.Activity[Greet, string]("orders.build-greeting")
+)
+
+func greetCustomer(ctx workflow.Context, input Greet) (string, error) {
+	return workflow.CallActivity(ctx, BuildGreeting, input)
+}
+
+func StartGreeting(ctx context.Context, sdk *client.Client) (string, error) {
+	handle, err := client.Start(ctx, sdk, GreetCustomer, client.StartOptions{
+		WorkflowID: "greet-1042",
+		TaskQueue:  "orders",
+	}, Greet{OrderID: "1042", CustomerID: 7})
+	if err != nil {
+		return "", err
+	}
+	return handle.Result(ctx)
 }
 ```
 
-Arguments are passed to the activity's `handle()` method.
+`sdk.StartNamed(ctx, name, options, arguments...)` passes positional
+arguments to a workflow written in another SDK. See
+[Packages](../polyglot/go.md#packages) for the value mapping.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Activity;
+<?php
 
-class MyActivity extends Activity
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class GreetWorkflow
 {
-    public function handle($name)
+    #[Workflow('orders.greet')]
+    public function run(WorkflowContext $context, string $orderId, int $customerId): string
     {
-        return "Hello, {$name}!";
+        return $context->activity('orders.build-greeting', [$orderId, $customerId]);
     }
+}
+
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
+
+$handle = $client->startWorkflow(
+    workflowType: 'orders.greet',
+    workflowId: 'greet-1042',
+    taskQueue: 'orders',
+    input: ['1042', 7],
+);
+
+$greeting = $handle->result(timeoutSeconds: 30);
+```
+
+A PHP string is text. Wrap binary data with `AvroBinaryValue::fromBytes()`,
+and send an explicit empty map with `AvroMapValue::fromPairs([])`; see the
+[Avro Value protocol](../polyglot/avro-value-protocol.md#value-policy).
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Client, workflow
+
+
+@workflow.defn(name="orders.greet")
+class GreetWorkflow:
+    def run(self, ctx, order_id, customer_id):
+        return (yield ctx.schedule_activity("orders.build-greeting", [order_id, customer_id]))
+
+
+async def start_greeting(client: Client) -> str:
+    handle = await client.start_workflow(
+        workflow_type="orders.greet",
+        task_queue="orders",
+        workflow_id="greet-1042",
+        input=["1042", 7],
+    )
+    return await handle.result(timeout=30.0)
+```
+
+See [Payload Codec](../polyglot/python.md#payload-codec) for the types that
+round-trip with the other SDKs.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Client, Value, Worker, WorkflowResultOptions};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.greet", |ctx, input| async move {
+        // `input` is the argument list: ["1042", 7].
+        ctx.activity("orders.build-greeting", input).await
+    });
+}
+
+pub async fn start_greeting(client: &Client) -> durable_workflow::Result<Value> {
+    let handle = client
+        .start_workflow("orders.greet", "orders", "greet-1042", json!(["1042", 7]))
+        .await?;
+    handle.result(WorkflowResultOptions::default()).await
 }
 ```
 
-import PassingDataSimulator from '@site/src/components/PassingDataSimulator';
+A tuple passed to `ctx.activity_typed` supplies the same positions; see
+[Positional activity arguments](../polyglot/rust.md#positional-activity-arguments)
+and [Payload envelope](../polyglot/rust.md#payload-envelope).
 
-<PassingDataSimulator />
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-In general, you should only pass small amounts of data in this manner. Rather than passing large amounts of data, you should write the data to the database, cache or file system. Then pass the key or file path to the workflow and activities. The activities can then use the key or file path to read the data.
+```ts title="greet.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-When the application genuinely needs to carry large bytes through history — documents, media blobs, serialized exports — enable [External Payload Storage](../features/external-payload-storage.md) on the namespace. The runtime offloads over-threshold payloads to a configured object store and records a verifiable reference envelope in history, keeping replay integrity while staying under the [`payload_size_bytes` structural limit](../constraints/structural-limits.md#payload-size).
+const buildGreeting = defineActivity<[orderId: string, customerId: number], string>('orders.build-greeting');
 
-## Output
+export const greet = defineWorkflow('orders.greet', async (ctx, orderId: string, customerId: number) => {
+  return ctx.activity(buildGreeting, orderId, customerId);
+});
 
-Once the workflow has completed, you can retrieve the output using the `output()` method.
-
-```php
-$workflow->output();
-=> 'Hello, world!'
-```
-
-## Models
-
-V2 payloads use a portable value format, so an Eloquent model can't be a workflow or activity argument or result. Pass the model's key and load the model inside the activity that uses it.
-
-```php
-use function Workflow\V2\activity;
-use Workflow\V2\Workflow;
-
-class MyWorkflow extends Workflow
-{
-    public function handle(int $userId)
-    {
-        return activity(MyActivity::class, $userId);
-    }
+export async function startGreeting(client: Client): Promise<string> {
+  const handle = await client.start(greet, { workflowId: 'greet-1042', taskQueue: 'orders', args: ['1042', 7] });
+  return handle.result();
 }
 ```
 
-```php
-use App\Models\User;
-use Workflow\V2\Activity;
+`Date` and other class instances are refused with a `CodecError`; send a date
+as an ISO 8601 string. See [Payloads](../polyglot/typescript.md#payloads).
 
-class MyActivity extends Activity
-{
-    public function handle(int $userId)
-    {
-        $user = User::findOrFail($userId);
+</TabItem>
+</Tabs>
 
-        return "Hello, {$user->name}!";
-    }
-}
-```
+## Keep payloads small {#keep-payloads-small}
 
-Load models in activities, not in workflow code. Workflow code is replayed, and a database query can return different rows on a later replay.
+Pass small values. Rather than passing a large document, write it to a
+database, cache or object store and pass its key or path. The activity that
+needs the data reads it with that key.
 
-Passing a model to `start()` throws an `InvalidArgumentException`. Passing a model to `activity()` fails the workflow run. Both errors start with `unsupported_value_type`.
+When the application genuinely needs to carry large bytes through history,
+such as documents, media or exports, enable
+[External Payload Storage](../features/external-payload-storage.md) on the
+namespace. The SDK uploads payloads over the namespace's threshold and
+records a verifiable reference in history instead, which keeps the payload
+within the [`payload_size` structural limit](../constraints/structural-limits.md#payload-size).
 
-The same rule applies to Eloquent collections. Pass an array of keys instead. If the activity needs only a few attributes, pass just those values as an array. Workflow history keeps them, so never include credentials or other secrets.
+## Pass identifiers, not records {#pass-identifiers-not-records}
 
-In v1, workflows and activities received models through `SerializesModels`, which stored a model identifier and reloaded the model when the job ran. V2 doesn't do this.
+Pass a database record's key and load the record inside the activity that
+uses it, not in workflow code. Workflow code is replayed, and a query that
+runs again on a later replay can return different rows. An activity runs once
+per attempt and its result is recorded.
 
-## Dependency Injection
-
-In addition to passing data, you are able to type-hint dependencies on the workflow or activity `handle()` methods. The Laravel service container will automatically inject those dependencies.
-
-```php
-use Illuminate\Contracts\Foundation\Application;
-use Workflow\V2\Workflow;
-
-class MyWorkflow extends Workflow
-{
-    public function handle(Application $app)
-    {
-        if ($app->runningInConsole()) {
-            // ...
-        }
-    }
-}
-```
-
-Dependency injection does not relax workflow determinism. A workflow may
-type-hint stable services such as the Laravel application container or
-configuration readers, but injected dependencies that do work still need the
-right durable boundary. Put external I/O, database access, service calls, or
-other work that can fail or should retry in `activity(...)` or
-`localActivity(...)`. Use `sideEffect()` only for a one-time replay-safe value
-snapshot that should be frozen in history, such as a wall-clock read, generated
-randomness, or a config value captured at decision time.
+If the activity needs only a few fields, pass just those values. History keeps
+every argument and result, and operators can read them, so never pass
+credentials or other secrets. To keep business values unreadable to the
+Server, use [payload protection](../polyglot/payload-protection.md).

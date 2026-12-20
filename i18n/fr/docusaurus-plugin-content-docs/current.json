@@ -1,7 +1,4 @@
 {
-  "version.label": {
-    "message": "2.x"
-  },
   "sidebar.tutorialSidebar.category.Service Mode": {
     "message": "Mode service"
   },
@@ -27,7 +24,7 @@
     "message": "Définir des workflows"
   },
   "sidebar.tutorialSidebar.category.Defining Workflows.link.generated-index.description": {
-    "message": "Écrivez les classes de workflow et d'activité, les charges utiles, les identifiants et la gestion des états pour le runtime Laravel embarqué."
+    "message": "Définissez des workflows et des activités avec les SDK Go, PHP, Python, Rust et TypeScript, démarrez-les sur le Durable Workflow Server, transmettez des données, et lisez leurs identifiants et leur statut."
   },
   "sidebar.tutorialSidebar.category.Features": {
     "message": "Fonctionnalités"
@@ -39,7 +36,7 @@
     "message": "Contraintes"
   },
   "sidebar.tutorialSidebar.category.Constraints.link.generated-index.description": {
-    "message": "Comprenez les frontières du déterminisme des workflows et les limites structurelles du runtime Laravel embarqué."
+    "message": "Contraintes de déterminisme et d'idempotence des workflows et des activités, garanties d'exécution du Server, et limites structurelles qu'il impose à chaque exécution."
   },
   "sidebar.tutorialSidebar.category.Configuration": {
     "message": "Configuration"

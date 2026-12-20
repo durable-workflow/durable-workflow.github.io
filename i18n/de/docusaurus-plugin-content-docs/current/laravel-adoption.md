@@ -550,5 +550,5 @@ und [Umstieg von Laravel-Workflows (Rust)](/docs/polyglot/rust-coming-from-larav
   die serverseitige Betriebsanleitung, einschließlich des Imports geeigneter
   eingebetteter Läufe
 - [Workloads zwischen Laufzeiten im Dienstmodus verschieben](/docs/polyglot/runtime-migration/)
-- [Dokumentation zu Workflow v1](/docs/1.x/installation/), für den Code, von dem
+- [Dokumentation zu Workflow v1](https://github.com/durable-workflow/workflow/tree/1.x), für den Code, von dem
   Sie umsteigen

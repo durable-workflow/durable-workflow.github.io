@@ -23,7 +23,7 @@ Diese Seite definiert die Vertragsform, die Agenten, Skripte, SDKs und darauf au
 
 | Ebene | Stabiler Zugriffspunkt | Vertragserwartung |
 | --- | --- | --- |
-| Dokumentationsabruf | Kanonische `llms.txt` und `llms-full.txt` folgen der stabilen 2.0-Dokumentation. `llms-2.0.txt` und `llms-full-2.0.txt` sind gebundene Aliasse derselben Versionslinie. | Für 2.0-Produktarbeit kanonische URLs verwenden. `-1.x.txt` binden, wenn eine URL die archivierte 1.x-Linie nennen muss, oder `-2.0.txt`, wenn ein Verbraucher eine explizite Hauptversions-URL braucht. |
+| Dokumentationsabruf | `llms.txt` und `llms-full.txt` folgen der aktuellen Dokumentation. Die Dokumentation ist nicht versioniert; `llms-2.0.txt` und `llms-full-2.0.txt` bleiben identische Aliasse für bestehende Links. | `llms.txt` und `llms-full.txt` verwenden. |
 | Serverermittlung | `GET /api/cluster/info`, `dw server:info --output=json`, `dw doctor --output=json` | Version, Protokoll- und Fähigkeitsmanifeste, Authentifizierung und Client-Kompatibilität sind benannte Felder. |
 | Workflow-Operationen | Control-Plane-Routen des Servers; `dw`-JSON-Befehle; SDK-Clients für Go, PHP, Python, Rust und TypeScript | Jeder Client meldet Workflow-ID, Ausführungs-ID, Namespace, Aufgabenwarteschlange, Befehlsstatus und benannte Fehlerfelder, ohne eine Oberfläche auszulesen. |
 | Diagnose | `dw debug workflow --output=json`, `dw workflow:history --output=json`, `dw task-queue:describe --output=json` | Fakten zu hängenden Ausführungen, Verlauf, Aufgabenwarteschlangen, Workern und Kompatibilität sind maschinenlesbar und begrenzt. |

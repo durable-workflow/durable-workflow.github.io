@@ -1,104 +1,183 @@
 ---
 sidebar_position: 7
+title: 副作用
+description: 小さな非決定的な値をワークフロー履歴に一度だけ記録し、どのリプレイでも同じ値が見えるようにする方法を、Go、PHP、Python、Rust、TypeScript の SDK で説明します。
+tags:
+  - side-effects
+  - determinism
+  - history
+keywords:
+  - ワークフローの副作用
+  - 非決定的な値
+  - リプレイ安全な乱数
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # 副作用 {#side-effects}
 
-:::caution Laravel 組み込みライブラリ
+副作用は、ワークフローの中で短い非決定的なコードを実行し、その結果を履歴に記録します。
+リプレイ時、Worker はコードを再実行せずに記録済みの値を返すため、ワークフローは毎回同じ
+分岐を通ります。ランダムなトークン、ローカル設定の読み取り、実時間のスナップショットなど、
+小さなローカルの値に使います。
 
-このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+## Server が記録するもの {#what-the-server-records}
 
-:::
+Worker はコールバックを実行し、エンコードした値を `result` に持つ `record_side_effect`
+コマンドを返します。Server は、結果と実行内での副作用のシーケンスを含む
+`SideEffectRecorded` イベントを記録します。この値は、他のペイロードと同様にペイロードの
+上限に数えられます。[構造上の制限](../constraints/structural-limits.md)を参照してください。
 
-副作用は、非決定的なコードを含むクロージャです。クロージャは1回だけ実行され、結果が保存されます。ワークフローがリトライされても再実行せず、保存済み結果を返します。リプレイが非決定的なコードを再実行せず常に同じ保存値を返すため、ワークフローの決定性が保たれます。
+コールバックは、ワークフロータスクの間に Worker 上で実行されます。Server がそのタスクの完了を
+受け付けるまで、何も記録されません。それより前に Worker がクラッシュしたりタスクが失敗したり
+すると、次の試行でコールバックが再び実行され、別の値が得られることがあります。イベントが
+記録された後は、すべてのリプレイ、クエリ、更新バリデーターがそのイベントを読み取り、
+コールバックを実行することはありません。
+
+## 副作用を記録する {#record-a-side-effect}
+
+各例は、実行が最初にその地点に到達したときにデプロイのチェックアウトリージョンを一度だけ
+読み取り、それをアクティビティに渡します。後で環境が変わっても、すでにリージョンを記録した
+実行のリージョンは変わりません。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package checkout
+
+import (
+	"os"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Checkout struct {
+	OrderID string
+	Region  string
+}
+
+var Submit = dw.Activity[Checkout, string]("checkout.submit")
+
+func checkout(ctx workflow.Context, input Checkout) (string, error) {
+	region, err := workflow.SideEffect(ctx, func() (string, error) {
+		return os.Getenv("CHECKOUT_REGION"), nil
+	})
+	if err != nil {
+		return "", err
+	}
+	input.Region = region
+	return workflow.CallActivity(ctx, Submit, input)
+}
+```
+
+ランダムな値については、`workflow.RandomInt64` と `workflow.RandomUUID` が副作用を自動的に
+記録します。
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\await;
-use function Workflow\V2\sideEffect;
-use Workflow\V2\Attributes\Signal;
-use Workflow\V2\Workflow;
+<?php
 
-#[Signal('finish')]
-class MyWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class CheckoutWorkflow
 {
-    public function handle(): array
+    #[Workflow('checkout.run')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        $token = sideEffect(fn () => random_int(1000, 9999));
-        $finish = await('finish');
+        $region = $context->sideEffect(
+            static fn (): string => (string) getenv('CHECKOUT_REGION'),
+        );
 
-        return compact('token', 'finish');
+        return $context->activity('checkout.submit', [$orderId, $region]);
     }
 }
 ```
 
-後でワークフローが失敗してリトライされても、`random_int()` を呼ぶのは1回だけで、結果が保存されます。
+</TabItem>
+<TabItem value="python" label="Python">
 
-## 副作用を使う場面 {#when-to-use-side-effects}
+```python
+import os
 
-次の条件を満たす非決定的な値が必要な場合に `sideEffect()` を使います。
+from durable_workflow import workflow
 
-- 外部 I/O なしでローカルに計算する（乱数、UUID、タイムスタンプ）。
-- 記録後はリプレイを含めて変化すべきでない。
-- リトライの意味論が不要（クロージャは1回だけ実行される）。
 
-```php
-// Generate a correlation token for downstream systems.
-$correlationId = sideEffect(fn () => (string) Str::uuid());
-
-// Snapshot the current time for a business rule.
-$decidedAt = sideEffect(fn () => now()->toIso8601String());
+@workflow.defn(name="checkout.run")
+class Checkout:
+    def run(self, ctx, order_id):
+        region = yield ctx.side_effect(lambda: os.environ.get("CHECKOUT_REGION", ""))
+        return (yield ctx.schedule_activity("checkout.submit", [order_id, region]))
 ```
 
-## 代わりにアクティビティを使う場面 {#when-to-use-an-activity-instead}
+ランダムな値については、`ctx.random()`、`ctx.uuid4()`、`ctx.uuid7()` が実行からシード
+されるため、副作用は不要です。
 
-失敗する可能性がある、外部サービスと通信する、リトライやタイムアウトの意味論が必要なコードには、副作用ではなく[アクティビティ](../defining-workflows/activities.md)を使います。
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-| 場面 | 使用するもの |
-|---|---|
-| ランダムトークンを生成する | `sideEffect()` |
-| 判断時の設定値を読む | `sideEffect()` |
-| 外部 API を呼ぶ | `activity()` |
-| データベースへ書き込む | `activity()` |
-| メールや通知を送る | `activity()` |
-| 例外を投げ得る高コストの計算 | `activity()` |
+```rust
+use durable_workflow::{json, Worker};
 
-目安として、リトライしたい例外を投げる可能性があるクロージャは、アクティビティに置きます。
-
-## 仕組み {#how-it-works}
-
-- `sideEffect()` の各呼び出しは、ワークフローステップのシーケンス付きの型付き `SideEffectRecorded` 履歴イベントを追加します。
-- ワークフローとクエリのリプレイはクロージャを再実行せず、コミット済み値を再利用します。
-- Waterline は選択した実行のタイムラインで型付き履歴項目としてスナップショットを表示します。
-- 副作用は安全にリプレイできるスナップショット専用で、失敗し得る処理やリトライが必要な処理には使いません。
-
-## 避けるべきパターン {#anti-patterns}
-
-**副作用内で外部サービスを呼ばないでください。** 呼び出しが失敗してもリトライされず、ワークフローは恒久的に失敗します。
-
-```php
-// BAD: HTTP calls can fail and side effects do not retry.
-$price = sideEffect(fn () => Http::get('/api/price')->json('amount'));
-
-// GOOD: Use an activity for external calls.
-$price = activity(FetchPriceActivity::class);
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("checkout.run", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        let region: String =
+            ctx.side_effect(|| std::env::var("CHECKOUT_REGION").unwrap_or_default())?;
+        ctx.activity("checkout.submit", json!([order_id, region])).await
+    });
+}
 ```
 
-**副作用内に低速な処理やブロッキング処理を置かないでください。** クロージャはワークフロータスクのスレッドで実行されるため、長い処理はタスク全体を遅らせます。
+`ctx.uuid_v4()` は UUID を副作用として自動的に記録します。
 
-```php
-// BAD: Expensive computation blocks the workflow task.
-$hash = sideEffect(fn () => bcrypt($largePayload));
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-// GOOD: Offload heavy work to an activity.
-$hash = activity(ComputeHashActivity::class, $largePayload);
+```ts title="checkout.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const submit = defineActivity<[orderId: string, region: string], string>('checkout.submit');
+
+export const checkout = defineWorkflow('checkout.run', async (ctx, orderId: string) => {
+  const region = await ctx.sideEffect(() => process.env['CHECKOUT_REGION'] ?? '');
+  return await ctx.activity(submit, orderId, region);
+});
 ```
 
-**変更可能な外部状態に依存しないでください。** クロージャは1回だけ実行されます。時間とともに変わる値を読んだ場合、スナップショットはリプレイ時ではなく最初の実行時の値で固定されます。
+コールバックは値を同期的に返さなければなりません。
 
-```php
-// The cached value is whatever it was during the first execution.
-// If the cache changes later, this workflow still sees the old value.
-$setting = sideEffect(fn () => cache('feature.flag'));
-```
+</TabItem>
+</Tabs>
 
-これは決定性のために意図的に固定する設計です。ワークフローの存続中に更新される値が必要なら、シグナルやアクティビティを使います。
+## 代わりにアクティビティを使うべき場合 {#when-to-use-an-activity}
+
+副作用にはリトライポリシーもタイムアウトもハートビートもなく、実行中はワークフロータスクを
+保持します。失敗する可能性があるものや時間がかかるものには
+[アクティビティ](../defining-workflows/activities.md)を使ってください。
+
+| 作業 | 使うもの |
+| --- | --- |
+| ランダムなトークンや ID を生成する | 副作用、または SDK のランダムヘルパー |
+| 判断時にローカル設定を読み取る | 副作用 |
+| 外部 API を呼び出す | アクティビティ |
+| データベースに書き込む、またはメッセージを送信する | アクティビティ |
+| 時間のかかる計算や、例外を投げる可能性のある計算をする | アクティビティ |
+
+## 副作用のルール {#side-effect-rules}
+
+- **外部への書き込みをしない。** コールバックは結果が記録される前に複数回実行されることが
+  あるため、ワークフローの外部にあるものを変更してはいけません。
+- **永続呼び出しをしない。** コールバックの中でアクティビティ、タイマー、子ワークフロー、
+  待機を開始しないでください。
+- **小さな値にする。** 結果は履歴に保存され、リプレイのたびに読み取られます。
+- **意図的に固定される。** 記録された値は、その実行では決して変わりません。実行の存続期間中に
+  変化する値を追うには、シグナルかアクティビティを使ってください。
+
+[ワークフローの制約](../constraints/workflow-constraints.md)には、時刻、ランダムな値、ID の
+ための各 SDK のリプレイ安全なヘルパーがまとめられています。

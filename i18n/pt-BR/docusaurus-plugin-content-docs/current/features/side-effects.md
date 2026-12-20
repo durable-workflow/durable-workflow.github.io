@@ -1,104 +1,190 @@
 ---
 sidebar_position: 7
+title: Efeitos colaterais
+description: Registre uma única vez um pequeno valor não determinístico no histórico do workflow para que todo replay veja o mesmo valor, nos SDKs de Go, PHP, Python, Rust e TypeScript.
+tags:
+  - side-effects
+  - determinism
+  - history
+keywords:
+  - efeito colateral de workflow
+  - valor não determinístico
+  - aleatório seguro para replay
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Efeitos colaterais {#side-effects}
 
-:::caution Biblioteca integrada ao Laravel
+Um efeito colateral executa um trecho curto de código não determinístico no
+workflow e registra seu resultado no histórico. No replay, o worker devolve o
+valor registrado em vez de executar o código de novo, então o workflow segue
+o mesmo caminho todas as vezes. Use-o para pequenos valores locais: um token
+aleatório, uma leitura da configuração local ou um instantâneo do relógio de
+parede.
 
-Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+## O que o Server registra {#what-the-server-records}
 
-:::
+O worker executa o callback e devolve um comando `record_side_effect` cujo
+`result` é o valor codificado. O Server registra um evento
+`SideEffectRecorded` com o resultado e a sequência do efeito colateral na
+execução. O valor conta para os limites de payload como qualquer outro
+payload; consulte [Limites estruturais](../constraints/structural-limits.md).
 
-Um efeito colateral é uma closure que contém código não determinístico. A closure é executada apenas uma vez e o resultado é salvo. Se o workflow for repetido, ela não será executada novamente: retornará o resultado salvo. Isso torna o workflow determinístico, pois o replay sempre retorna o mesmo valor armazenado, em vez de executar novamente o código não determinístico.
+O callback roda no worker, durante uma tarefa de workflow. Até que o Server
+aceite a conclusão dessa tarefa, nada é registrado. Se o worker falhar ou a
+tarefa falhar antes disso, a próxima tentativa executa o callback de novo e
+pode obter um valor diferente. Depois que o evento é registrado, todo replay,
+consulta e validador de atualização o lê e nunca executa o callback.
+
+## Registre um efeito colateral {#record-a-side-effect}
+
+Cada exemplo lê a região de checkout do deploy uma única vez, quando a
+execução chega a esse ponto pela primeira vez, e a passa para uma atividade.
+Uma mudança posterior no ambiente não altera a região das execuções que já a
+registraram.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package checkout
+
+import (
+	"os"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Checkout struct {
+	OrderID string
+	Region  string
+}
+
+var Submit = dw.Activity[Checkout, string]("checkout.submit")
+
+func checkout(ctx workflow.Context, input Checkout) (string, error) {
+	region, err := workflow.SideEffect(ctx, func() (string, error) {
+		return os.Getenv("CHECKOUT_REGION"), nil
+	})
+	if err != nil {
+		return "", err
+	}
+	input.Region = region
+	return workflow.CallActivity(ctx, Submit, input)
+}
+```
+
+Para valores aleatórios, `workflow.RandomInt64` e `workflow.RandomUUID`
+registram um efeito colateral por você.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\await;
-use function Workflow\V2\sideEffect;
-use Workflow\V2\Attributes\Signal;
-use Workflow\V2\Workflow;
+<?php
 
-#[Signal('finish')]
-class MyWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class CheckoutWorkflow
 {
-    public function handle(): array
+    #[Workflow('checkout.run')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        $token = sideEffect(fn () => random_int(1000, 9999));
-        $finish = await('finish');
+        $region = $context->sideEffect(
+            static fn (): string => (string) getenv('CHECKOUT_REGION'),
+        );
 
-        return compact('token', 'finish');
+        return $context->activity('checkout.submit', [$orderId, $region]);
     }
 }
 ```
 
-O workflow chama `random_int()` apenas uma vez e salva o resultado, mesmo que depois falhe e seja repetido.
+</TabItem>
+<TabItem value="python" label="Python">
 
-## Quando usar efeitos colaterais {#when-to-use-side-effects}
+```python
+import os
 
-Use `sideEffect()` quando precisar de um valor não determinístico que:
+from durable_workflow import workflow
 
-- seja calculado localmente, sem E/S externa (números aleatórios, UUIDs, horários)
-- nunca deva mudar depois de registrado, mesmo entre replays
-- não precise de semântica de repetição, pois a closure é executada exatamente uma vez
 
-```php
-// Generate a correlation token for downstream systems.
-$correlationId = sideEffect(fn () => (string) Str::uuid());
-
-// Snapshot the current time for a business rule.
-$decidedAt = sideEffect(fn () => now()->toIso8601String());
+@workflow.defn(name="checkout.run")
+class Checkout:
+    def run(self, ctx, order_id):
+        region = yield ctx.side_effect(lambda: os.environ.get("CHECKOUT_REGION", ""))
+        return (yield ctx.schedule_activity("checkout.submit", [order_id, region]))
 ```
 
-## Quando usar uma atividade no lugar {#when-to-use-an-activity-instead}
+Para valores aleatórios, `ctx.random()`, `ctx.uuid4()` e `ctx.uuid7()` usam
+uma semente derivada da execução e não precisam de efeito colateral.
 
-Se o código puder falhar, comunicar-se com um serviço externo ou precisar de semântica de repetição ou tempo limite, use uma [atividade](../defining-workflows/activities.md) em vez de um efeito colateral:
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-| Cenário | Use |
-|---|---|
-| Gerar um token aleatório | `sideEffect()` |
-| Ler um valor de configuração no momento da decisão | `sideEffect()` |
-| Chamar uma API externa | `activity()` |
-| Gravar em um banco de dados | `activity()` |
-| Enviar um e-mail ou uma notificação | `activity()` |
-| Calcular um valor custoso que pode lançar uma exceção | `activity()` |
+```rust
+use durable_workflow::{json, Worker};
 
-A regra prática é: se a closure puder lançar uma exceção para a qual você desejaria repetir a operação, ela deve ficar em uma atividade.
-
-## Como funciona {#how-it-works}
-
-- cada chamada a `sideEffect()` acrescenta um evento tipado `SideEffectRecorded` ao histórico com a sequência da etapa do workflow
-- tanto o replay do workflow quanto o replay para consulta reutilizam esse valor confirmado, em vez de executar novamente a closure
-- o Waterline apresenta o instantâneo do efeito colateral como uma entrada tipada de histórico na linha do tempo da execução selecionada
-- efeitos colaterais continuam restritos a instantâneos seguros para replay, sem trabalho que possa falhar ou precise de semântica de repetição
-
-## Antipadrões {#anti-patterns}
-
-**Não chame serviços externos dentro de um efeito colateral.** Se a chamada ao serviço falhar, o efeito colateral não será repetido e o workflow falhará permanentemente:
-
-```php
-// BAD: HTTP calls can fail and side effects do not retry.
-$price = sideEffect(fn () => Http::get('/api/price')->json('amount'));
-
-// GOOD: Use an activity for external calls.
-$price = activity(FetchPriceActivity::class);
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("checkout.run", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        let region: String =
+            ctx.side_effect(|| std::env::var("CHECKOUT_REGION").unwrap_or_default())?;
+        ctx.activity("checkout.submit", json!([order_id, region])).await
+    });
+}
 ```
 
-**Não coloque operações lentas ou bloqueantes dentro de um efeito colateral.** A closure é executada na thread da tarefa do workflow. Um trabalho demorado atrasa toda a tarefa do workflow:
+`ctx.uuid_v4()` registra um UUID como efeito colateral por você.
 
-```php
-// BAD: Expensive computation blocks the workflow task.
-$hash = sideEffect(fn () => bcrypt($largePayload));
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-// GOOD: Offload heavy work to an activity.
-$hash = activity(ComputeHashActivity::class, $largePayload);
+```ts title="checkout.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const submit = defineActivity<[orderId: string, region: string], string>('checkout.submit');
+
+export const checkout = defineWorkflow('checkout.run', async (ctx, orderId: string) => {
+  const region = await ctx.sideEffect(() => process.env['CHECKOUT_REGION'] ?? '');
+  return await ctx.activity(submit, orderId, region);
+});
 ```
 
-**Não dependa de estado externo mutável.** A closure é executada exatamente uma vez. Se você ler um valor que muda com o tempo, o instantâneo fica congelado no momento da primeira execução, sem ser atualizado no replay:
+O callback precisa devolver seu valor de forma síncrona.
 
-```php
-// The cached value is whatever it was during the first execution.
-// If the cache changes later, this workflow still sees the old value.
-$setting = sideEffect(fn () => cache('feature.flag'));
-```
+</TabItem>
+</Tabs>
 
-Esse comportamento é intencional: o instantâneo fica congelado para garantir o determinismo. Se precisar de um valor que seja atualizado ao longo da vida do workflow, use um sinal ou uma atividade.
+## Quando usar uma atividade em vez disso {#when-to-use-an-activity}
+
+Um efeito colateral não tem política de retentativa, timeout nem heartbeat, e
+mantém a tarefa de workflow enquanto roda. Use uma
+[atividade](../defining-workflows/activities.md) para qualquer coisa que
+possa falhar ou que leve tempo:
+
+| Trabalho | Use |
+| --- | --- |
+| Gerar um token ou ID aleatório | Um efeito colateral ou o helper de aleatoriedade do SDK |
+| Ler a configuração local no momento da decisão | Um efeito colateral |
+| Chamar uma API externa | Uma atividade |
+| Gravar em um banco de dados ou enviar uma mensagem | Uma atividade |
+| Calcular algo lento ou que possa lançar exceção | Uma atividade |
+
+## Regras para efeitos colaterais {#side-effect-rules}
+
+- **Nenhuma escrita externa.** O callback pode rodar mais de uma vez antes de
+  seu resultado ser registrado, então não deve alterar nada fora do workflow.
+- **Nenhuma chamada durável.** Não inicie atividades, temporizadores,
+  workflows filhos nem esperas dentro do callback.
+- **Valores pequenos.** O resultado é armazenado no histórico e lido em todo
+  replay.
+- **Congelado de propósito.** O valor registrado nunca muda para aquela
+  execução. Para acompanhar um valor que muda ao longo da vida da execução,
+  use um sinal ou uma atividade.
+
+[Restrições de workflow](../constraints/workflow-constraints.md) lista os
+helpers seguros para replay de cada SDK para tempo, valores aleatórios e IDs.

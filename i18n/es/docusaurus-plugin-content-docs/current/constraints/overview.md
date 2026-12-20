@@ -1,63 +1,57 @@
 ---
 sidebar_position: 1
+description: Por qué el código de workflow debe ser determinista y el código de actividad debe ser idempotente, y qué garantiza el Durable Workflow Server a cada lado de esa frontera.
 ---
 
 # Resumen {#overview}
 
-:::caution Biblioteca Laravel integrada
+Los workflows y las actividades están a lados opuestos de la frontera durable y
+tienen restricciones distintas. El código de workflow se **reproduce con
+replay**; el código de actividad se **reintenta**. Son operaciones distintas, y
+las reglas se derivan de esa separación. Son las mismas en todos los SDK, porque
+provienen del protocolo del Server, no de un lenguaje concreto.
 
-Los conceptos de esta página se aplican a todos los SDK. Sus ejemplos usan la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+Empieza por [Workflows idempotentes frente a deterministas](/docs/constraints/idempotent-vs-deterministic/)
+para ver una comparación directa y ejemplos que muestran por qué ninguna de las
+dos propiedades implica la otra.
 
-:::
+- **El código de workflow debe ser determinista.** Cada tarea de workflow
+  entrega a un worker el historial de la ejecución, y el SDK vuelve a ejecutar
+  la función de workflow desde el principio contra ese historial. Eso ocurre en
+  otro worker, tras un reinicio, tras un despliegue y a lo largo de todo un
+  workflow de larga duración. El replay llama a la función de workflow, no a las
+  actividades, así que debe hacer las mismas llamadas durables en el mismo orden
+  cada vez que ve el mismo historial. No leas el reloj, números aleatorios,
+  cachés en vivo ni la red en el código de workflow. Usa en su lugar los helpers
+  seguros ante el replay del SDK, los
+  [efectos secundarios](../features/side-effects.md) y las actividades; consulta
+  [Restricciones de workflows](./workflow-constraints.md).
 
-Los workflows y las actividades tienen restricciones distintas. El código de
-un workflow se **reproduce a partir del historial**. El código de una actividad
-puede **volver a intentarse**. Las reglas dependen de estas dos formas de
-ejecución.
+- **El código de actividad debe ser idempotente.** La ejecución de actividades
+  es **al menos una vez**. Los reintentos, el vencimiento de leases y las
+  respuestas perdidas pueden ejecutar la misma actividad lógica más de una vez.
+  Es un comportamiento normal, no un error. El Server registra como máximo un
+  resultado por actividad, pero el cuerpo de una actividad puede empezar más de
+  una vez antes de que el Server vea el informe ganador. Usa el ID de ejecución
+  de actividad como clave de idempotencia, escribe en un destino nombrado por el
+  workflow o usa una operación que pueda repetirse sin riesgo; consulta
+  [Restricciones de actividades](./activity-constraints.md).
 
-Empieza por [Workflows idempotentes y deterministas](/docs/constraints/idempotent-vs-deterministic/)
-para ver una comparación con ejemplos que muestran por qué una propiedad no
-implica la otra.
+- **El historial registra resultados; el replay no vuelve a ejecutar efectos
+  secundarios.** El Server escribe cada paso durable, como una actividad
+  completada, un temporizador vencido, una señal recibida o un efecto secundario
+  registrado, como un evento tipado del historial. El replay lee ese historial y
+  devuelve los resultados registrados a la función de workflow; no vuelve a
+  programar actividades, temporizadores ni señales. Los eventos del historial se
+  registran exactamente una vez, incluso cuando el transporte que hay detrás
+  entregó trabajo más de una vez.
 
-- **El código del workflow debe ser determinista.** Cada vez que el workflow
-  continúa, el motor reproduce su historial para reconstruir el estado. Esto
-  ocurre también al cambiar de worker, después de un reinicio o despliegue, y
-  durante ejecuciones largas. La reproducción vuelve a ejecutar el cuerpo del
-  workflow y reutiliza los resultados registrados de las actividades. Ante el
-  mismo historial, el workflow debe tomar las mismas decisiones en el mismo
-  orden. Su cuerpo no puede consultar el reloj del sistema ni una caché que
-  pueda cambiar, generar números aleatorios o hacer llamadas de red. Usa
-  [`Workflow::now()`](../defining-workflows/workflow-api.md),
-  [`sideEffect(...)`](../features/side-effects.md), actividades y otros helpers
-  para obtener valores que deban quedar registrados de forma duradera.
+Juntos, el determinismo y la idempotencia permiten que un workflow continúe a
+través de despliegues, reinicios de workers y reintentos sin perder su posición
+y sin duplicar sus efectos externos.
 
-- **El código de las actividades debe ser idempotente.** Los intentos de una
-  actividad se ejecutan **al menos una vez**. Los reintentos, el vencimiento de
-  una lease y la entrega repetida pueden hacer que el mismo trabajo lógico se
-  ejecute más de una vez. El framework registra como máximo un resultado
-  terminal por intento en el estado duradero, pero el cuerpo de una actividad
-  puede empezar a ejecutarse varias veces antes de que el motor reciba el
-  informe que prevalece. Diseña las actividades para admitir esta repetición.
-  Usa una clave de idempotencia, un recurso de destino determinista o una
-  operación naturalmente idempotente cuando el efecto externo no deba duplicarse.
-
-- **Event sourcing conserva el historial de los pasos duraderos.** El motor
-  registra cada paso como un evento con un tipo definido, por ejemplo la
-  finalización de una actividad, el disparo de un temporizador, la recepción de una
-  señal o el valor de un side effect. Al reproducir el historial, devuelve los
-  resultados registrados al cuerpo del workflow sin volver a enviar esas
-  actividades, temporizadores o señales. Cada evento de estado duradero asociado a un
-  identificador se registra exactamente una vez en el historial, aunque el
-  transporte haya entregado el trabajo más de una vez.
-
-El determinismo y la idempotencia permiten continuar workflows a través de
-despliegues, reinicios de workers y reintentos distribuidos. El motor conserva
-la posición de la ejecución, y la aplicación evita duplicar los efectos
-externos que ha diseñado para poder repetirse de forma segura.
-
-Consulta [Garantías de ejecución e idempotencia](./execution-guarantees.md)
-para conocer el contrato público de v2 sobre reproducción, entregas repetidas,
-vencimiento de leases e historial duradero con eventos registrados exactamente
-una vez. Después, lee [Restricciones de los workflows](./workflow-constraints.md)
-para escribir código determinista y [Restricciones de las actividades](./activity-constraints.md)
-para hacer seguras las ejecuciones que pueden repetirse.
+[Garantías de ejecución e idempotencia](./execution-guarantees.md) establece el
+contrato exacto para el replay, la reentrega, el vencimiento de leases y el
+historial exactamente una vez.
+[Límites estructurales](./structural-limits.md) enumera los límites de tamaño y
+de cantidad que el Server aplica a cada ejecución.

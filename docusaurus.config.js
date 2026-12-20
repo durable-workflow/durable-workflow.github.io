@@ -86,18 +86,6 @@ const config = {
           editUrl:
             'https://github.com/durable-workflow/durable-workflow.github.io/edit/main/',
           editLocalizedFiles: true,
-          lastVersion: 'current',
-          versions: {
-            current: {
-              label: '2.x',
-              path: '',
-              banner: 'none',
-            },
-            '1.x': {
-              label: '1.x',
-              path: '1.x',
-            },
-          },
         },
         blog: {
           showReadingTime: true,
@@ -136,12 +124,14 @@ const config = {
     [
       '@docusaurus/plugin-client-redirects',
       {
+        // The docs are no longer versioned. Old /docs/2.0/ and /docs/1.x/
+        // URLs open the current page with the same slug.
         createRedirects(existingPath) {
-          if (
-            existingPath.startsWith('/docs/') &&
-            !existingPath.startsWith('/docs/1.x/')
-          ) {
-            return existingPath.replace('/docs/', '/docs/2.0/');
+          if (existingPath.startsWith('/docs/')) {
+            return [
+              existingPath.replace('/docs/', '/docs/2.0/'),
+              existingPath.replace('/docs/', '/docs/1.x/'),
+            ];
           }
 
           return undefined;
@@ -176,6 +166,16 @@ const config = {
             to: '/docs/introduction/',
           },
           {
+            from: [
+              '/docs/1.x',
+              '/docs/1.x/category/configuration',
+              '/docs/1.x/category/constraints',
+              '/docs/1.x/category/defining-workflows',
+              '/docs/1.x/category/features',
+            ],
+            to: '/docs/introduction/',
+          },
+          {
             from: '/docs/2.0/server-setup',
             to: '/docs/polyglot/server',
           },
@@ -191,6 +191,27 @@ const config = {
             from: '/docs/2.0/configuration/worker-protocol',
             to: '/docs/polyglot/worker-protocol',
           },
+          // Pages that documented only the embedded Laravel library
+          // (durable-workflow/workflow) point at their service-mode successor.
+          ...Object.entries({
+            'installation': '/docs/quickstart',
+            'migration': '/docs/laravel-adoption',
+            'configuration/options': '/docs/polyglot/server-config-reference',
+            'configuration/publishing-config': '/docs/polyglot/server-config-reference',
+            'configuration/database-connection': '/docs/polyglot/server-config-reference',
+            'configuration/customization-matrix': '/docs/polyglot/server-config-reference',
+            'configuration/ensuring-same-server': '/docs/polyglot/portable-worker-affinity',
+            'configuration/microservices': '/docs/laravel-adoption',
+            'features/events': '/docs/laravel-adoption',
+            'features/webhooks': '/docs/polyglot/server-api-reference',
+            'features/payload-protection': '/docs/polyglot/payload-protection',
+            'features/service-operations': '/docs/polyglot/service-operations',
+            'features/compensation-scopes': '/docs/features/sagas',
+            'features/business-state-machines': '/docs/laravel-adoption',
+          }).map(([page, to]) => ({
+            from: [`/docs/${page}`, `/docs/2.0/${page}`, `/docs/1.x/${page}`],
+            to,
+          })),
         ],
       },
     ],
@@ -234,10 +255,6 @@ const config = {
           {
             to: '/docs/introduction/', label: 'Get started', position: 'right',
             className: 'button button--primary dw-nav-cta',
-          },
-          {
-            type: 'docsVersionDropdown', position: 'left',
-            dropdownActiveClassDisabled: true, className: 'dw-context-item',
           },
           {to: '/blog', label: 'Blog', position: 'left', className: 'dw-context-item'},
           {type: 'localeDropdown', position: 'right', className: 'dw-context-item'},

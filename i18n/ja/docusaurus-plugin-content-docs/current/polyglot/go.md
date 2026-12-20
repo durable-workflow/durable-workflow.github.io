@@ -32,7 +32,7 @@ SDK はすべてのワークフロータスクを履歴からリプレイし、�
 - ランタイム: Worker プロトコル `1.20` を広告するセルフホストのネイティブ Server、
   または `dw server:start-dev`
 
-SDK の比較には [2.0 機能索引](/docs/capabilities/)を使ってください。このページでは、
+SDK の比較には [機能索引](/docs/capabilities/)を使ってください。このページでは、
 Go SDK が現在対応している内容だけを扱います。
 
 ## パッケージ {#packages}
@@ -54,7 +54,7 @@ Go SDK が現在対応している内容だけを扱います。
 
 | モジュール | 最新版 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.3` | テスト用に分離された開発用サーバーを起動します。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.4` | テスト用に分離された開発用サーバーを起動します。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | `payload.Codec` 用の XChaCha20-Poly1305 キーリング。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | OpenTelemetry の meter を `metrics.Recorder` に適合させ、タスクとアテンプトの span を作成します。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | リプレイに安全でないワークフローコードを検出する `workflowcheck` vet アナライザー。 |
@@ -1602,7 +1602,7 @@ Native と同じように記録されます。フェイクがない場合、フ�
 
 ## 開発用サーバーでテストする {#testing}
 
-`workflowtest` モジュール（`v1.19.3`）は、テストごとに分離された `dw` 開発用サーバーを
+`workflowtest` モジュール（`v1.19.4`）は、テストごとに分離された `dw` 開発用サーバーを
 起動します。サーバーは空いているループバックのポート、専用の SQLite データ、新しいトークンを
 使います。初回使用時に、バージョン固定の CLI 2.33.0 をダウンロードして検証します。この CLI の
 サーバーには Native Server 3.69.0 が組み込まれています。
@@ -1664,13 +1664,13 @@ Go SDK はセマンティック バージョニングに従います。v1 では
 
 ## Laravel Go との統合 {#laravel-go}
 
-[Laravel Go 統合](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.13.0)は、Laravel Go アプリケーションを Durable Workflow に接続します。Go 1.27 以降が必要です。アプリを作成し、インストーラーによる変更を確認してから適用します。
+[Laravel Go 統合](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.14.0)は、Laravel Go アプリケーションを Durable Workflow に接続します。Go 1.27 以降が必要です。アプリを作成し、インストーラーによる変更を確認してから適用します。
 
 ```sh
 laravel new --go my-app
 cd my-app
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.13.0 --dry-run
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.13.0
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.14.0 --dry-run
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.14.0
 ```
 
 インストーラーはパッケージを登録し、ワークフローとアクティビティを登録するための `durable.Register` 関数を作成します。この関数にハンドラーを追加し、[Laravel アプリケーションのデータベースを設定](https://laravel.com/go/docs/installation#databases-and-migrations)します。端末を一つ開き、ローカルの Durable Workflow Server を起動します。
@@ -1685,15 +1685,15 @@ dw server:start-dev
 laravel dev
 ```
 
-この連携機能は[すべての SDK で共通の環境変数](./sdk-environment.md)を読み取ります。Laravel はワーカーを起動し、Go ソースコードが変更されると再読み込みします。シャットダウン時にはワーカーがポーリングを停止し、処理中のタスクが完了するまで猶予を設けます。既定のタスクキューは `default` です。ローカルの認証情報、独自の起動設定、リクエストハンドラーについては、[手動セットアップ](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.13.0/integrations/laravel#manual-setup)と[承認の例](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.13.0/integrations/laravel/examples/approval)を参照してください。
+この連携機能は[すべての SDK で共通の環境変数](./sdk-environment.md)を読み取ります。Laravel はワーカーを起動し、Go ソースコードが変更されると再読み込みします。シャットダウン時にはワーカーがポーリングを停止し、処理中のタスクが完了するまで猶予を設けます。既定のタスクキューは `default` です。ローカルの認証情報、独自の起動設定、リクエストハンドラーについては、[手動セットアップ](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.14.0/integrations/laravel#manual-setup)と[承認の例](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.14.0/integrations/laravel/examples/approval)を参照してください。
 
-メールで承認を依頼するときは、署名付きシグナルリンクを使用できます。リンクを開くと確認フォームが表示されます。フォームを繰り返し送信しても、選択した実行に記録されるシグナルは 1 件です。 [署名付きシグナルリンク](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.13.0/integrations/laravel/README.md#signed-signal-links)
+メールで承認を依頼するときは、署名付きシグナルリンクを使用できます。リンクを開くと確認フォームが表示されます。フォームを繰り返し送信しても、選択した実行に記録されるシグナルは 1 件です。 [署名付きシグナルリンク](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.14.0/integrations/laravel/README.md#signed-signal-links)
 
 ## 関連資料 {#further-reading}
 
 - [Go SDK サイト](https://go.durable-workflow.com/)
 - [Go SDK のソースと README](https://github.com/durable-workflow/sdk-go)
-- [2.0 機能索引](/docs/capabilities/)
+- [機能索引](/docs/capabilities/)
 - [Worker プロトコル](./worker-protocol.md)
 - [Avro Value プロトコル](./avro-value-protocol.md)
 - [SDK の中立性](/docs/sdk-neutrality/)

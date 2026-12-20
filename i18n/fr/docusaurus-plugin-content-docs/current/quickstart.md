@@ -1,6 +1,6 @@
 ---
 sidebar_position: 2
-title: Démarrage rapide avec Durable Workflow 2.0
+title: Démarrage rapide
 description: Démarrez un Durable Workflow Server local et terminez un premier workflow en Go, PHP, Python, Rust ou TypeScript.
 tags:
   - quickstart
@@ -12,7 +12,6 @@ tags:
   - TypeScript
 keywords:
   - démarrage rapide Durable Workflow
-  - démarrage rapide Durable Workflow 2.0
   - démarrage rapide SDK Go
   - SDK PHP autonome
   - SDK Python
@@ -25,7 +24,7 @@ import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseLink';
 
-# Démarrage rapide avec Durable Workflow 2.0 {#durable-workflow-20-quickstart}
+# Démarrage rapide {#quickstart}
 
 ## Avant de commencer {#before-you-begin}
 

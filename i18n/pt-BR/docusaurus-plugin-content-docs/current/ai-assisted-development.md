@@ -22,14 +22,10 @@ Ancore o agente na documentação com estes artefatos para LLM:
 
 | Interface | URL | Uso |
 | --- | --- | --- |
-| manifesto canônico | `https://durable-workflow.com/llms.txt` | Índice estável da documentação 2.0. Acompanha o caminho padrão sem versão da documentação. |
-| pacote completo canônico | `https://durable-workflow.com/llms-full.txt` | Documentação em um único arquivo, correspondente ao manifesto canônico. |
-| manifesto v1 | `https://durable-workflow.com/llms-1.x.txt` | Arquivo 1.x fixado por versão. |
-| pacote completo v1 | `https://durable-workflow.com/llms-full-1.x.txt` | Pacote estável 1.x fixado por versão. |
-| manifesto v2 | `https://durable-workflow.com/llms-2.0.txt` | Índice 2.0 fixado por versão, equivalente ao manifesto canônico. |
-| pacote completo v2 | `https://durable-workflow.com/llms-full-2.0.txt` | Pacote 2.0 fixado por versão. |
+| manifesto | `https://durable-workflow.com/llms.txt` | Índice da documentação. |
+| pacote completo | `https://durable-workflow.com/llms-full.txt` | Documentação em um único arquivo, correspondente ao manifesto. |
 
-Os prompts padrão de agentes devem buscar `/llms.txt` ou `/llms-full.txt` para o trabalho estável com 2.0. Fixe as URLs `-1.x.txt` apenas ao manter uma aplicação 1.x.
+A documentação não tem versões. `llms-2.0.txt` e `llms-full-2.0.txt` continuam sendo aliases idênticos para links existentes. Os prompts padrão de agentes devem buscar `/llms.txt` ou `/llms-full.txt`.
 
 ## Dê um Server ao agente {#give-the-agent-a-server}
 
@@ -67,7 +63,7 @@ Quando um agente precisar explicar um workflow travado, colete primeiro estes fa
 3. eventos recentes do histórico tipado
 4. esperas, temporizadores e tarefas pendentes
 5. saúde dos workers e das filas de tarefas
-6. a versão do Server e a versão da documentação, usando `2.0` para o trabalho atual no produto
+6. a versão do Server
 
 `dw debug workflow <workflow-id> --output=json` coleta a maioria deles em uma chamada. Esse conjunto basta para diferenciar um bug do workflow de um worker indisponível, uma credencial ausente, uma queda da fila de tarefas, um cliente incompatível ou uma ação pendente de um operador.
 

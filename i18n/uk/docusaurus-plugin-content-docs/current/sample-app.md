@@ -43,4 +43,4 @@ README кожного застосунку перелічує файли, з я�
 [README каталогу apps](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md)
 описує спільний сценарій і контракт, який реалізує кожен застосунок. Щоб
 написати перший workflow в одному SDK, скористайтеся
-[швидким стартом Durable Workflow 2.0](/docs/quickstart/).
+[швидким стартом](/docs/quickstart/).

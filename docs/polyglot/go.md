@@ -36,7 +36,7 @@ typed failure.
 - Runtime: a self-hosted native Server, or `dw server:start-dev`, that
   advertises worker protocol `1.20`
 
-Use the [2.0 Capability Index](/docs/capabilities/) to compare SDKs. This page
+Use the [Capability Index](/docs/capabilities/) to compare SDKs. This page
 covers only what the Go SDK supports today.
 
 ## Packages {#packages}
@@ -58,7 +58,7 @@ modules have their own versions:
 
 | Module | Latest | Contents |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.3` | Starts an isolated development server for tests. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.4` | Starts an isolated development server for tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | An XChaCha20-Poly1305 keyring for `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapts an OpenTelemetry meter to `metrics.Recorder` and creates task and attempt spans. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | The `workflowcheck` vet analyzer for replay-unsafe workflow code. |
@@ -1778,7 +1778,7 @@ error with the history recorded so far. Give each parallel test its own `Registr
 
 ## Test with a development server {#testing}
 
-The `workflowtest` module (`v1.19.3`) starts an isolated `dw` development
+The `workflowtest` module (`v1.19.4`) starts an isolated `dw` development
 server for each test, with a free loopback port, its own SQLite data and a
 fresh token. It downloads and verifies the pinned CLI 2.33.0 on first use,
 whose server embeds Native Server 3.69.0:
@@ -1847,13 +1847,13 @@ branch.
 
 ## Laravel Go integration {#laravel-go}
 
-The [Laravel Go integration](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.13.0) connects a Laravel Go application to Durable Workflow. It requires Go 1.27 or later. Create an app, preview the installer's changes, then apply them.
+The [Laravel Go integration](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.14.0) connects a Laravel Go application to Durable Workflow. It requires Go 1.27 or later. Create an app, preview the installer's changes, then apply them.
 
 ```sh
 laravel new --go my-app
 cd my-app
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.13.0 --dry-run
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.13.0
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.14.0 --dry-run
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.14.0
 ```
 
 The installer registers the package and creates a `durable.Register` function for your workflows and activities. Add your handlers there and [configure the Laravel application database](https://laravel.com/go/docs/installation#databases-and-migrations). Start the local Durable Workflow Server in one terminal.
@@ -1868,15 +1868,15 @@ Start Laravel from the application directory in a second terminal.
 laravel dev
 ```
 
-The integration reads the [shared SDK environment variables](./sdk-environment.md). Laravel starts the worker and reloads it when Go source changes. At shutdown the worker stops polling and gives work in progress time to finish. The default task queue is `default`. For local credentials, custom bootstraps and request handlers, see the [manual setup](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.13.0/integrations/laravel#manual-setup) and the [approval example](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.13.0/integrations/laravel/examples/approval).
+The integration reads the [shared SDK environment variables](./sdk-environment.md). Laravel starts the worker and reloads it when Go source changes. At shutdown the worker stops polling and gives work in progress time to finish. The default task queue is `default`. For local credentials, custom bootstraps and request handlers, see the [manual setup](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.14.0/integrations/laravel#manual-setup) and the [approval example](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.14.0/integrations/laravel/examples/approval).
 
-Use a signed signal link for an approval sent by email. Opening the link shows a confirmation form. Repeated submissions record one signal on the selected run. [Signed signal links](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.13.0/integrations/laravel/README.md#signed-signal-links)
+Use a signed signal link for an approval sent by email. Opening the link shows a confirmation form. Repeated submissions record one signal on the selected run. [Signed signal links](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.14.0/integrations/laravel/README.md#signed-signal-links)
 
 ## Further reading
 
 - [Go SDK site](https://go.durable-workflow.com/)
 - [Go SDK source and README](https://github.com/durable-workflow/sdk-go)
-- [2.0 Capability Index](/docs/capabilities/)
+- [Capability Index](/docs/capabilities/)
 - [Worker Protocol](./worker-protocol.md)
 - [Avro Value protocol](./avro-value-protocol.md)
 - [SDK neutrality](/docs/sdk-neutrality/)

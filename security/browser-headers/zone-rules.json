@@ -3,8 +3,8 @@
   "rules": [
     {
       "ref": "docs-security-headers-v1",
-      "description": "Documentation security headers for all five hostnames (organization issue 268)",
-      "expression": "(ssl and http.host in {\"durable-workflow.com\" \"www.durable-workflow.com\" \"python.durable-workflow.com\" \"rust.durable-workflow.com\" \"php.durable-workflow.com\"})",
+      "description": "Documentation security headers for all seven hostnames (organization issue 268)",
+      "expression": "(ssl and http.host in {\"durable-workflow.com\" \"www.durable-workflow.com\" \"python.durable-workflow.com\" \"rust.durable-workflow.com\" \"php.durable-workflow.com\" \"go.durable-workflow.com\" \"typescript.durable-workflow.com\"})",
       "action": "rewrite",
       "action_parameters": {
         "headers": {
@@ -91,6 +91,36 @@
           "content-security-policy": {
             "operation": "set",
             "value": "default-src 'self'; script-src 'self' 'sha256-t8JvE6NMHfLGHH8u6U4YU35LX3uEeuM8pN5f3zihRCU=' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+          }
+        }
+      },
+      "enabled": true
+    },
+    {
+      "ref": "docs-csp-go-v1",
+      "description": "Go documentation resource policy",
+      "expression": "(ssl and http.host eq \"go.durable-workflow.com\")",
+      "action": "rewrite",
+      "action_parameters": {
+        "headers": {
+          "content-security-policy": {
+            "operation": "set",
+            "value": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+          }
+        }
+      },
+      "enabled": true
+    },
+    {
+      "ref": "docs-csp-typescript-v1",
+      "description": "TypeScript documentation resource policy",
+      "expression": "(ssl and http.host eq \"typescript.durable-workflow.com\")",
+      "action": "rewrite",
+      "action_parameters": {
+        "headers": {
+          "content-security-policy": {
+            "operation": "set",
+            "value": "default-src 'self'; script-src 'self' 'sha256-10m9WSfFWWa1qM9Z5+4hPCEFJP7DRPogeAkaBk+dSEo=' https://static.cloudflareinsights.com; style-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-4BnN2CoCoHuaP07DKaG5CuBe/bJaIWfR+T2HuHXXUUw=' 'sha256-9+DVaRr6lmSO5H40c4rtPhER7oNviJ790cPxG/UiR2s='; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
           }
         }
       },

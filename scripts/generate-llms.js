@@ -9,8 +9,6 @@ const {
 } = require('./llms-source-inventory');
 
 const FALLBACK_BRANCH = 'main';
-const V2_TAGLINE =
-  'Durable Workflow 2.0 durable execution for Go, PHP, Python, Rust, TypeScript, and AI agents.';
 
 function ensureDir(dir) {
   fs.mkdirSync(dir, { recursive: true });
@@ -182,36 +180,10 @@ function getSiteBaseUrl() {
   return new URL(baseUrl, siteUrl).toString();
 }
 
-function getDocsConfig() {
-  const preset = Array.isArray(config.presets)
-    ? config.presets.find(entry => Array.isArray(entry) && entry[0] === 'classic')
-    : null;
-  return (preset && preset[1] && preset[1].docs) || {};
-}
 
-function getLastVersion() {
-  return getDocsConfig().lastVersion || null;
-}
 
-function getCurrentVersionConfig() {
-  const versions = getDocsConfig().versions || {};
-  return versions.current || {};
-}
 
-function getV2Notice() {
-  return null;
-}
 
-// Returns the docs directory for whichever version is lastVersion in the
-// docusaurus config. This is the cutover gate: promoting lastVersion from
-// '1.x' to 'current' automatically makes canonical serve v2 docs.
-function getCanonicalDocsDir() {
-  const lastVersion = getLastVersion();
-  if (!lastVersion || lastVersion === 'current') {
-    return path.join(__dirname, '..', 'docs');
-  }
-  return path.join(__dirname, '..', 'versioned_docs', `version-${lastVersion}`);
-}
 
 function getRepoRawBaseUrl() {
   const preset = Array.isArray(config.presets)
@@ -352,7 +324,6 @@ function generateManifest(docsDir, outputPath, fullManifestUrl, options = {}) {
   const repoRawBaseUrl = getRepoRawBaseUrl();
   const siteTitle = config.title || 'Documentation';
   const siteTagline = options.tagline || config.tagline || 'Documentation index.';
-  const versionNotice = options.versionNotice || null;
   const sections = collectSections(docsDir, repoRawBaseUrl);
   const optionalSection = {
     title: 'Optional',
@@ -373,10 +344,6 @@ function generateManifest(docsDir, outputPath, fullManifestUrl, options = {}) {
     '',
   ];
 
-  if (versionNotice) {
-    header.push(`> ${versionNotice}`, '');
-  }
-
   const content = [
     ...header,
     'This file is a curated markdown index for LLMs. Use the sections below for targeted source documents, or use the optional full bundle when you want the entire documentation set in one file.',
@@ -390,67 +357,36 @@ function generateManifest(docsDir, outputPath, fullManifestUrl, options = {}) {
   fs.writeFileSync(outputPath, content, 'utf8');
 }
 
+// The docs are not versioned. /llms.txt indexes them; /llms-2.0.txt stays as
+// an identical alias because external tools link it, and the retired 1.x
+// index keeps a short pointer instead of a 404.
 function main() {
   const buildDir = path.join(__dirname, '..', 'build');
   const siteBaseUrl = getSiteBaseUrl();
-  const lastVersion = getLastVersion();
-  const v2Notice = getV2Notice();
+  const docsDir = path.join(__dirname, '..', 'docs');
 
   ensureDir(buildDir);
 
-  // Canonical /llms.txt tracks the site's `lastVersion` from docusaurus.config.js
-  // — the same version human visitors and /docs/ default to. The cutover gate is
-  // the lastVersion setting: advancing it to 'current' automatically promotes
-  // v2 to canonical without any change to this script.
-  const canonicalDocsDir = getCanonicalDocsDir();
-  if (fs.existsSync(canonicalDocsDir)) {
-    const canonicalOutputFile = path.join(buildDir, 'llms.txt');
-    const canonicalFullUrl = new URL('llms-full.txt', siteBaseUrl).toString();
-    generateManifest(canonicalDocsDir, canonicalOutputFile, canonicalFullUrl);
-    console.log(`Canonical llms.txt generated from ${lastVersion || 'current'} docs (matches lastVersion):`, canonicalOutputFile);
+  const outputFile = path.join(buildDir, 'llms.txt');
+  generateManifest(docsDir, outputFile, new URL('llms-full.txt', siteBaseUrl).toString());
+  console.log('Generated /llms.txt:', outputFile);
 
-    if (lastVersion && lastVersion !== 'current') {
-      const pinnedOutputFile = path.join(buildDir, `llms-${lastVersion}.txt`);
-      const pinnedFullUrl = new URL(`llms-full-${lastVersion}.txt`, siteBaseUrl).toString();
-      generateManifest(canonicalDocsDir, pinnedOutputFile, pinnedFullUrl);
-      console.log(`${lastVersion} pinned alias generated:`, pinnedOutputFile);
-    }
-  }
+  fs.copyFileSync(outputFile, path.join(buildDir, 'llms-2.0.txt'));
+  console.log('Alias /llms-2.0.txt -> same content as /llms.txt');
 
-  // v1.x remains a version-pinned legacy alias after canonical moves to v2.
-  const v1DocsDir = path.join(__dirname, '..', 'versioned_docs', 'version-1.x');
-  if (fs.existsSync(v1DocsDir)) {
-    const v1OutputFile = path.join(buildDir, 'llms-1.x.txt');
-    const v1FullUrl = new URL('llms-full-1.x.txt', siteBaseUrl).toString();
-    generateManifest(v1DocsDir, v1OutputFile, v1FullUrl);
-    const pinLabel = v1DocsDir === canonicalDocsDir ? '(matches canonical)' : '(pinned alias only)';
-    console.log(`v1.x llms-1.x.txt generated ${pinLabel}:`, v1OutputFile);
-  }
-
-  // Always generate the v2.0 pinned alias so version-explicit consumers can
-  // keep a stable major-line URL regardless of what canonical serves later.
-  const v2DocsDir = path.join(__dirname, '..', 'docs');
-  if (fs.existsSync(v2DocsDir)) {
-    const v2OutputFile = path.join(buildDir, 'llms-2.0.txt');
-    const matchesCanonical = v2DocsDir === canonicalDocsDir;
-    const v2FullUrl = new URL(
-      matchesCanonical ? 'llms-full.txt' : 'llms-full-2.0.txt',
-      siteBaseUrl,
-    ).toString();
-    generateManifest(
-      v2DocsDir,
-      v2OutputFile,
-      v2FullUrl,
-      matchesCanonical
-        ? {}
-        : {
-            versionNotice: v2Notice,
-            tagline: V2_TAGLINE,
-          },
-    );
-    const pinLabel = matchesCanonical ? '(matches canonical)' : '(pinned alias only)';
-    console.log(`v2.0 llms-2.0.txt generated ${pinLabel}:`, v2OutputFile);
-  }
+  fs.writeFileSync(path.join(buildDir, 'llms-1.x.txt'), [
+    '# Durable Workflow',
+    '',
+    'The versioned 1.x documentation has been removed. The site now publishes one, current set of docs.',
+    '',
+    `Use ${new URL('llms.txt', siteBaseUrl)} for the index, or ${new URL('llms-full.txt', siteBaseUrl)} for the full documentation bundle.`,
+    '',
+  ].join('\n'), 'utf8');
+  console.log('Retired /llms-1.x.txt -> pointer to /llms.txt');
 }
 
-main();
+if (require.main === module) {
+  main();
+}
+
+module.exports = { collectSections, generateManifest };

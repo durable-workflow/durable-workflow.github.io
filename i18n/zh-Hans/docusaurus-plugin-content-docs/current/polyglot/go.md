@@ -27,7 +27,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 - Go 版本：最近的两个主要版本，即 Go 1.26 和 Go 1.27
 - 运行时：公布 Worker 协议 `1.20` 的自托管原生 Server 或 `dw server:start-dev`
 
-请使用 [2.0 能力索引](/docs/capabilities/)比较各 SDK。本页仅介绍 Go SDK 目前支持的功能。
+请使用 [能力索引](/docs/capabilities/)比较各 SDK。本页仅介绍 Go SDK 目前支持的功能。
 
 ## 包 {#packages}
 
@@ -47,7 +47,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 
 | 模块 | 最新版本 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.3` | 为测试启动隔离的开发服务器。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.4` | 为测试启动隔离的开发服务器。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | 为 `payload.Codec` 提供基于 XChaCha20-Poly1305 的密钥环。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | 将 OpenTelemetry meter 适配为 `metrics.Recorder`，并创建任务和尝试 span。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | `workflowcheck` vet 分析器，用于发现不可安全重放的工作流代码。 |
@@ -1141,7 +1141,7 @@ if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
 
 ## 使用开发服务器测试 {#testing}
 
-`workflowtest` 模块（`v1.19.3`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.33.0，其服务器内嵌 Native Server 3.69.0：
+`workflowtest` 模块（`v1.19.4`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.33.0，其服务器内嵌 Native Server 3.69.0：
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -1184,13 +1184,13 @@ Go SDK 遵循语义化版本。在 v1 中，导出的标识符保持其含义，
 
 ## Laravel Go 集成 {#laravel-go}
 
-[Laravel Go 集成](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.13.0)可将 Laravel Go 应用连接到 Durable Workflow。它需要 Go 1.27 或更高版本。创建应用后，先预览安装程序的更改，再应用这些更改。
+[Laravel Go 集成](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.14.0)可将 Laravel Go 应用连接到 Durable Workflow。它需要 Go 1.27 或更高版本。创建应用后，先预览安装程序的更改，再应用这些更改。
 
 ```sh
 laravel new --go my-app
 cd my-app
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.13.0 --dry-run
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.13.0
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.14.0 --dry-run
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.14.0
 ```
 
 安装程序会注册软件包并创建 `durable.Register` 函数，用来注册工作流和活动。请在此函数中添加处理程序，并[配置 Laravel 应用的数据库](https://laravel.com/go/docs/installation#databases-and-migrations)。在一个终端中启动本地 Durable Workflow Server。
@@ -1205,15 +1205,15 @@ dw server:start-dev
 laravel dev
 ```
 
-该集成读取[所有 SDK 共用的环境变量](./sdk-environment.md)。Laravel 会启动 Worker，并在 Go 源代码更改时重新加载。关闭时，Worker 会停止轮询，并留出时间让正在执行的任务完成。默认任务队列为 `default`。有关本地凭据、自定义启动配置和请求处理程序，请参阅[手动设置](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.13.0/integrations/laravel#manual-setup)和[审批示例](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.13.0/integrations/laravel/examples/approval)。
+该集成读取[所有 SDK 共用的环境变量](./sdk-environment.md)。Laravel 会启动 Worker，并在 Go 源代码更改时重新加载。关闭时，Worker 会停止轮询，并留出时间让正在执行的任务完成。默认任务队列为 `default`。有关本地凭据、自定义启动配置和请求处理程序，请参阅[手动设置](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.14.0/integrations/laravel#manual-setup)和[审批示例](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.14.0/integrations/laravel/examples/approval)。
 
-通过电子邮件发送审批请求时，可以使用签名信号链接。打开链接会显示确认表单。重复提交表单只会在选定的运行中记录一条信号。 [签名信号链接](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.13.0/integrations/laravel/README.md#signed-signal-links)
+通过电子邮件发送审批请求时，可以使用签名信号链接。打开链接会显示确认表单。重复提交表单只会在选定的运行中记录一条信号。 [签名信号链接](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.14.0/integrations/laravel/README.md#signed-signal-links)
 
 ## 延伸阅读 {#further-reading}
 
 - [Go SDK 站点](https://go.durable-workflow.com/)
 - [Go SDK 源码与 README](https://github.com/durable-workflow/sdk-go)
-- [2.0 能力索引](/docs/capabilities/)
+- [能力索引](/docs/capabilities/)
 - [Worker 协议](./worker-protocol.md)
 - [Avro Value 协议](./avro-value-protocol.md)
 - [SDK 中立性](/docs/sdk-neutrality/)

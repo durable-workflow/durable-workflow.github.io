@@ -1,7 +1,4 @@
 {
-  "version.label": {
-    "message": "2.x"
-  },
   "sidebar.tutorialSidebar.category.Service Mode": {
     "message": "Modo de serviço"
   },
@@ -27,7 +24,7 @@
     "message": "Definição de workflows"
   },
   "sidebar.tutorialSidebar.category.Defining Workflows.link.generated-index.description": {
-    "message": "Defina workflows, atividades, dados, identificadores e estados no Laravel integrado."
+    "message": "Defina workflows e atividades com os SDKs de Go, PHP, Python, Rust e TypeScript, inicie-os no Durable Workflow Server, passe dados e leia seus IDs e status."
   },
   "sidebar.tutorialSidebar.category.Features": {
     "message": "Recursos"
@@ -39,7 +36,7 @@
     "message": "Restrições"
   },
   "sidebar.tutorialSidebar.category.Constraints.link.generated-index.description": {
-    "message": "Conheça as regras de determinismo e os limites estruturais do modo integrado."
+    "message": "Restrições de determinismo e idempotência para workflows e atividades, as garantias de execução do Server e os limites estruturais que ele impõe a cada execução."
   },
   "sidebar.tutorialSidebar.category.Configuration": {
     "message": "Configuração"

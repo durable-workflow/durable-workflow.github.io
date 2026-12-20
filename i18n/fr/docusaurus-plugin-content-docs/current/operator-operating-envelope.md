@@ -53,9 +53,9 @@ Les routes Waterline ci-dessus existent dans les deux modes. Le mode intégré l
 
 Les familles de champs et noms de contrat restent identiques quelle que soit l’interface. Un déploiement Waterline est limité à son runtime et namespace configurés ; il ne fusionne pas les runs intégrés et ceux de Server.
 
-## État daté des preuves 2.0 {#dated-20-evidence-snapshot}
+## État daté des preuves {#dated-evidence-snapshot}
 
-Cet état distingue les comportements mesurés sur des artefacts publiés des procédures prises en charge que chaque opérateur doit répéter dans son environnement. Une ligne réussie s’applique au scénario et à la topologie 2.0 décrits, sans garantie générale pour d’autres supports ou des déploiements plus grands.
+Cet état distingue les comportements mesurés sur des artefacts publiés des procédures prises en charge que chaque opérateur doit répéter dans son environnement. Une ligne réussie s’applique au scénario et à la topologie décrits, sans garantie générale pour d’autres supports ou des déploiements plus grands.
 
 Les preuves actuelles sont :
 
@@ -88,14 +88,14 @@ Il s’agit d’un bref **test de correction**, pas d’une mesure soutenue de p
 
 ### Exclusions explicites {#explicitly-out-of-scope}
 
-Les preuves 2.0 ne couvrent pas :
+Les preuves ne couvrent pas :
 
 - Partitions réseau
 - Dérive d’horloge délibérée
 - Exploitation multirégion
 - Fonctionnement à doubles autorités concurrentes
 
-Ces expériences ne sont pas des prérequis de publication 2.0. Elles sont nécessaires avant toute affirmation correspondante sur partitions, dérive d’horloge, multirégion ou doubles autorités. Le périmètre 2.0 reste la topologie publiée, son dossier de récupération et les scénarios mesurés. Les scénarios de chaos non pris en charge ne prouvent pas l’inutilisabilité des procédures monorégion documentées.
+Ces expériences ne sont pas des prérequis de publication. Elles sont nécessaires avant toute affirmation correspondante sur partitions, dérive d’horloge, multirégion ou doubles autorités. Le périmètre de publication pris en charge reste la topologie publiée, son dossier de récupération et les scénarios mesurés. Les scénarios de chaos non pris en charge ne prouvent pas l’inutilisabilité des procédures monorégion documentées.
 
 ## Topologies prises en charge {#supported-topologies}
 
@@ -404,7 +404,7 @@ Sauvegarde, restauration et récupération après sinistre font partie du contra
 4. Les vérifications : `/api/ready` ou `/waterline/api/v2/health`, `/api/cluster/info` si applicable, un enregistrement worker et un export représentatifs de l’état restauré.
 5. La réparation : projections, contrats si nécessaire, puis retour des métriques de file, compatibilité et réparation à la référence avant de déclarer la santé.
 
-Multirégion et doubles autorités restent hors du contrat 2.0. Le [guide auto-hébergé](/docs/deployment#activepassive-multi-region) conserve l’architecture actif/passif pour évaluation accompagnée, sans garantir réplication, basculement, retour, RPO ou RTO autonomes.
+Multirégion et doubles autorités restent hors du périmètre d’exploitation pris en charge. Le [guide auto-hébergé](/docs/deployment#activepassive-multi-region) conserve l’architecture actif/passif pour évaluation accompagnée, sans garantir réplication, basculement, retour, RPO ou RTO autonomes.
 
 La cadence des exercices de restauration fait aussi partie du contrat public. Répétez au minimum la procédure :
 

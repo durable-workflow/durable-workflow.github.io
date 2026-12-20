@@ -26,7 +26,7 @@ Las señales permiten activar eventos desde fuera del workflow. Sirven para reac
 
 ## Límite del espacio de nombres {#namespace-boundary}
 
-Una señal ordinaria se dirige a un workflow del espacio de nombres del cliente. El handle de un hijo también conserva su espacio original. Usa una [operación de servicio](./service-operations.md) para una operación publicada en otro espacio. Cambiar un id de workflow o una cola no concede autoridad entre espacios de nombres.
+Una señal ordinaria se dirige a un workflow del espacio de nombres del cliente. El handle de un hijo también conserva su espacio original. Usa una [operación de servicio](../polyglot/service-operations.md) para una operación publicada en otro espacio. Cambiar un id de workflow o una cola no concede autoridad entre espacios de nombres.
 
 ## Aceptación y cierre {#acceptance-and-closure}
 
@@ -175,7 +175,7 @@ final class OrderApproverWorkflow extends Workflow
   del historial.
 
 Las señales permanecen dentro del espacio de nombres. Usa una
-[operación de servicio](./service-operations.md) para llegar a otro espacio de
+[operación de servicio](../polyglot/service-operations.md) para llegar a otro espacio de
 nombres. Usa una actividad cuando necesites signal-with-start desde el código
 de un workflow, y dale un id de solicitud estable para que una actividad
 reintentada no envíe la señal dos veces.

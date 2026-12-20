@@ -19,23 +19,13 @@ Fica mais fácil para agentes operarem o Durable Workflow quando cada etapa tem 
 
 ## 1. Use a linha de documentação certa {#1-use-the-right-docs-line}
 
-Para o trabalho estável com 2.0, use o pacote canônico. Ele acompanha o mesmo caminho padrão sem versão que os leitores acessam pelo site público:
+Use o pacote completo. Ele traz a mesma documentação que os leitores acessam pelo site público; a documentação não tem versões:
 
 ```text
 https://durable-workflow.com/llms-full.txt
 ```
 
-Use o pacote específico de 2.0 quando a própria URL precisar nomear a versão principal atual:
-
-```text
-https://durable-workflow.com/llms-full-2.0.txt
-```
-
-Use a fixação explícita 1.x apenas ao manter uma aplicação 1.x:
-
-```text
-https://durable-workflow.com/llms-full-1.x.txt
-```
+`llms-full-2.0.txt` continua sendo um alias idêntico para links existentes.
 
 ## 2. Descubra o Server {#2-discover-the-local-workflow-surface}
 

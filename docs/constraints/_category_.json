@@ -3,6 +3,6 @@
   "position": 6,
   "link": {
     "type": "generated-index",
-    "description": "Determinism and idempotency constraints for workflows and activities. The examples use the embedded Laravel library (durable-workflow/workflow), which is frozen; new projects use service mode."
+    "description": "Determinism and idempotency constraints for workflows and activities, the Server's execution guarantees, and the structural limits it enforces on each run."
   }
 }

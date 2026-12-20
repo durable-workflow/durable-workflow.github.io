@@ -19,23 +19,13 @@ keywords:
 
 ## 1. 正しいドキュメント系列を使う {#1-use-the-right-docs-line}
 
-安定版 2.0 の作業では正規バンドルを使います。公開サイトから読者がたどり着くのと同じ、バージョンなしの既定ドキュメントパスに追従します。
+フルバンドルを使います。公開サイトから読者がたどり着くのと同じドキュメントを収録しており、ドキュメントにバージョンはありません。
 
 ```text
 https://durable-workflow.com/llms-full.txt
 ```
 
-URL 自体に現在のメジャー系列を明示する必要がある場合は、2.0 専用のバンドルを使います。
-
-```text
-https://durable-workflow.com/llms-full-2.0.txt
-```
-
-1.x の明示的な固定は、1.x アプリケーションを保守する場合にのみ使います。
-
-```text
-https://durable-workflow.com/llms-full-1.x.txt
-```
+`llms-full-2.0.txt` は既存のリンク向けに、内容が同一のエイリアスとして残ります。
 
 ## 2. Server を検出する {#2-discover-the-local-workflow-surface}
 

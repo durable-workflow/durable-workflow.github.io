@@ -37,7 +37,7 @@ Fehler.
 - Laufzeitumgebung: ein selbst gehosteter nativer Server oder
   `dw server:start-dev`, der das Worker-Protokoll `1.20` anbietet
 
-Verwenden Sie den [2.0-Fähigkeitsindex](/docs/capabilities/), um SDKs zu
+Verwenden Sie den [Fähigkeitsindex](/docs/capabilities/), um SDKs zu
 vergleichen. Diese Seite beschreibt nur, was das Go SDK heute unterstützt.
 
 ## Pakete {#packages}
@@ -59,7 +59,7 @@ Module haben eigene Versionen:
 
 | Modul | Neueste Version | Inhalt |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.3` | Startet für Tests einen isolierten Entwicklungsserver. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.4` | Startet für Tests einen isolierten Entwicklungsserver. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Ein XChaCha20-Poly1305-Schlüsselring für `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Passt einen OpenTelemetry-Meter an `metrics.Recorder` an und erzeugt Spans für Tasks und Versuche. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Der Vet-Analyzer `workflowcheck` für nicht Replay-sicheren Workflow-Code. |
@@ -1868,7 +1868,7 @@ Historie zurück. Geben Sie jedem parallelen Test eine eigene `Registry`.
 
 ## Mit einem Entwicklungsserver testen {#testing}
 
-Das Modul `workflowtest` (`v1.19.3`) startet für jeden Test einen isolierten
+Das Modul `workflowtest` (`v1.19.4`) startet für jeden Test einen isolierten
 `dw`-Entwicklungsserver mit einem freien Loopback-Port, eigenen SQLite-Daten
 und einem neuen Token. Beim ersten Einsatz lädt es die fest vorgegebene
 CLI 2.33.0 herunter und prüft sie; deren Server enthält Native Server 3.69.0:
@@ -1940,13 +1940,13 @@ Main-Branch des SDK verfügbar ist.
 
 ## Laravel-Go-Integration {#laravel-go}
 
-Die [Laravel-Go-Integration](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.13.0) verbindet eine Laravel-Go-Anwendung mit Durable Workflow. Sie setzt Go 1.27 oder neuer voraus. Erstelle eine Anwendung, sieh dir die Änderungen des Installers an und wende sie anschließend an.
+Die [Laravel-Go-Integration](https://github.com/durable-workflow/sdk-go/releases/tag/integrations/laravel/v0.14.0) verbindet eine Laravel-Go-Anwendung mit Durable Workflow. Sie setzt Go 1.27 oder neuer voraus. Erstelle eine Anwendung, sieh dir die Änderungen des Installers an und wende sie anschließend an.
 
 ```sh
 laravel new --go my-app
 cd my-app
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.13.0 --dry-run
-go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.13.0
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.14.0 --dry-run
+go run go.durable-workflow.com/sdk/integrations/laravel/cmd/install@v0.14.0
 ```
 
 Der Installer registriert das Paket und legt die Funktion `durable.Register` für deine Workflows und Aktivitäten an. Füge dort deine Handler hinzu und [konfiguriere die Datenbank der Laravel-Anwendung](https://laravel.com/go/docs/installation#databases-and-migrations). Starte den lokalen Durable Workflow Server in einem Terminal.
@@ -1961,15 +1961,15 @@ Starte Laravel in einem zweiten Terminal aus dem Anwendungsverzeichnis.
 laravel dev
 ```
 
-Die Integration liest die [gemeinsamen SDK-Umgebungsvariablen](./sdk-environment.md). Laravel startet den Worker und lädt ihn bei Änderungen am Go-Quellcode neu. Beim Herunterfahren beendet der Worker das Polling und gibt laufenden Aufgaben Zeit zum Abschluss. Die Standard-Task-Queue heißt `default`. Hinweise zu lokalen Anmeldedaten, eigener Bootstrap-Konfiguration und Request-Handlern findest du in der [manuellen Einrichtung](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.13.0/integrations/laravel#manual-setup) und im [Freigabebeispiel](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.13.0/integrations/laravel/examples/approval).
+Die Integration liest die [gemeinsamen SDK-Umgebungsvariablen](./sdk-environment.md). Laravel startet den Worker und lädt ihn bei Änderungen am Go-Quellcode neu. Beim Herunterfahren beendet der Worker das Polling und gibt laufenden Aufgaben Zeit zum Abschluss. Die Standard-Task-Queue heißt `default`. Hinweise zu lokalen Anmeldedaten, eigener Bootstrap-Konfiguration und Request-Handlern findest du in der [manuellen Einrichtung](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.14.0/integrations/laravel#manual-setup) und im [Freigabebeispiel](https://github.com/durable-workflow/sdk-go/tree/integrations/laravel/v0.14.0/integrations/laravel/examples/approval).
 
-Verwende für Freigabeanfragen per E-Mail einen signierten Signallink. Beim Öffnen erscheint ein Bestätigungsformular. Auch bei wiederholtem Absenden wird für den ausgewählten Lauf nur ein Signal gespeichert. [Signierte Signallinks](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.13.0/integrations/laravel/README.md#signed-signal-links)
+Verwende für Freigabeanfragen per E-Mail einen signierten Signallink. Beim Öffnen erscheint ein Bestätigungsformular. Auch bei wiederholtem Absenden wird für den ausgewählten Lauf nur ein Signal gespeichert. [Signierte Signallinks](https://github.com/durable-workflow/sdk-go/blob/integrations/laravel/v0.14.0/integrations/laravel/README.md#signed-signal-links)
 
 ## Weitere Informationen {#further-reading}
 
 - [Website des Go SDK](https://go.durable-workflow.com/)
 - [Quellcode und README des Go SDK](https://github.com/durable-workflow/sdk-go)
-- [2.0-Fähigkeitsindex](/docs/capabilities/)
+- [Fähigkeitsindex](/docs/capabilities/)
 - [Worker-Protokoll](./worker-protocol.md)
 - [Avro-Value-Protokoll](./avro-value-protocol.md)
 - [SDK-Neutralität](/docs/sdk-neutrality/)

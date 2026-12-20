@@ -1,102 +1,274 @@
 ---
 sidebar_position: 2
 title: アクティビティ
-description: 非決定的な副作用、リトライ、ルーティング、呼び出しごとのオプションを扱うアクティビティクラスを定義します。
+description: 副作用を扱うアクティビティを定義し、リトライ、タイムアウト、タスクキューのルーティングを指定してワークフローコードから呼び出し、その永続的な識別子を冪等性に使います。
 tags:
   - authoring
   - activities
   - retries
 keywords:
-  - Durable Workflow のアクティビティクラス
-  - アクティビティのオプション
-  - 非決定的な副作用
+  - 永続ワークフローのアクティビティ
+  - アクティビティオプション
+  - アクティビティ実行 ID
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # アクティビティ {#activities}
 
-:::caution Laravel 組み込みライブラリ
-
-このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
-
-:::
-
-アクティビティは、API リクエスト、データ処理、メール送信などの特定の操作を行う処理単位で、ワークフローから実行できます。
+アクティビティは、API リクエスト、データベースへの書き込み、メールの送信など、副作用を
+伴う作業の単位です。アクティビティはワークフローと同じく自分の Worker で実行されますが、
+リプレイされません。Server はアクティビティをスケジュールし、リトライし、期限を強制し、
+その結果をワークフローの履歴に記録します。
 
 :::note 永続実行の契約
-通常の v2 アクティビティは永続キュータスクとして実行されます。ローカルアクティビティは、短い処理を同じプロセスで実行しつつ永続的なアクティビティ履歴を記録する明示的なプリミティブです。複数の永続アクティビティステップで1つの Worker リースが必要なら Worker セッションを使えます。スティッキー実行はサポートされるリプレイ最適化であり、正しさの契約ではありません。正確な契約は[アクティビティの実行モデル](/docs/features/activity-execution-model)、[ローカルアクティビティ](/docs/features/local-activities)、[Worker セッション](/docs/features/worker-sessions)、[スティッキー実行](/docs/features/sticky-execution)を参照してください。
+通常のアクティビティは、タスクキュー上のタスクであり、その型を登録している Worker なら
+どれでも取得できます。[ローカルアクティビティ](/docs/features/local-activities)は、
+ワークフロータスクの間にワークフロー Worker の中で短いアクティビティを実行し、それでも
+アクティビティの履歴を記録します。[Worker セッション](/docs/features/worker-sessions)は、
+複数のアクティビティ呼び出しを一つの Worker にとどめます。[スティッキー実行](/docs/features/sticky-execution)は
+リプレイの最適化であり、正しさの契約ではありません。正確な契約については
+[アクティビティ実行モデル](/docs/features/activity-execution-model)を参照してください。
 :::
 
-`make:activity` Artisan コマンドで新しいアクティビティを作成できます。
+## Server が記録するもの {#what-the-server-records}
 
-```php
-php artisan make:activity MyActivity --v2
+ワークフローコードがアクティビティを呼び出すと、Worker は `schedule_activity` コマンドを
+返します。続いて Server は次のことを行います。
+
+- `ActivityScheduled` イベントを記録し、安定した `activity_execution_id` を持つ
+  **アクティビティ実行**を作成します。
+- アクティビティタスクを、コマンドの `queue` に置きます。呼び出しがキューを指定して
+  いない場合は、ワークフローのタスクキューに置きます。
+- Worker がタスクを取得するたびに、独自の `activity_attempt_id` を持つ**試行**を一つ
+  作成し、その試行をその Worker にリースします。
+- リトライポリシーとタイムアウトをコマンドとともに記録し、失敗した試行をその記録済みの
+  ポリシーに従ってリトライし、期限を過ぎた試行を失敗させます。
+- `ActivityCompleted` または `ActivityFailed` を一度だけ記録し、新しいワークフロータスクで
+  ワークフローを起こします。
+
+Native Server 3.35.0 以降では、start-to-close、schedule-to-close、ハートビートの
+いずれのタイムアウトも設定していないアクティビティに
+[1 時間の既定の期限](../polyglot/activity-options.md#default-remote-activity-deadline)が
+適用されます。Server は、すでに別の試行にリースを渡した Worker からの遅れた完了を
+拒否します。
+
+## アクティビティを定義して呼び出す {#define-and-call}
+
+各例では `orders.charge` を定義し、ワークフローから `payments` キュー上で呼び出します。
+試行回数は 5 回、リトライの間隔は 1、2、4、8 秒、試行ごとの制限は 30 秒です。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	"context"
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type ChargeInput struct {
+	OrderID string
+	Amount  int64
+}
+
+var Charge = dw.Activity[ChargeInput, string]("orders.charge")
+
+func charge(ctx context.Context, input ChargeInput) (string, error) {
+	worker.ActivityLogger(ctx).Info("charging", "order", input.OrderID)
+	return "receipt-" + input.OrderID, nil
+}
+
+func chargeOrder(ctx workflow.Context, input ChargeInput) (string, error) {
+	return workflow.CallActivityWithOptions(ctx, Charge, input, workflow.ActivityOptions{
+		TaskQueue:           "payments",
+		StartToCloseTimeout: 30 * time.Second,
+		RetryPolicy: &workflow.ActivityRetryPolicy{
+			MaxAttempts: 5,
+			Backoff:     []time.Duration{1 * time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second},
+		},
+	})
+}
 ```
 
-`Activity` クラスを継承し、`handle()` を実装して定義します。
+関数は `worker.RegisterActivity(&registry, Charge, charge)` で登録します。
+Go SDK ガイドの[アクティビティ](../polyglot/go.md#activities)を参照してください。
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Activity;
+<?php
 
-class MyActivity extends Activity
+use DurableWorkflow\Attribute\Activity;
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\ActivityContext;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class PaymentActivities
 {
-    public function handle()
+    #[Activity('orders.charge')]
+    public function charge(ActivityContext $context, string $orderId, int $amount): string
     {
-        // Perform some work...
-        return $result;
+        return "receipt-{$orderId}";
+    }
+}
+
+final class ChargeOrderWorkflow
+{
+    #[Workflow('orders.charge-order')]
+    public function run(WorkflowContext $context, string $orderId, int $amount): string
+    {
+        return $context->activity('orders.charge', [$orderId, $amount], [
+            'queue' => 'payments',
+            'start_to_close_timeout' => 30,
+            'retry_policy' => [
+                'max_attempts' => 5,
+                'backoff_seconds' => [1, 2, 4, 8],
+            ],
+        ]);
     }
 }
 ```
 
-## 実行契約 {#execution-contract}
+PHP SDK ガイドの[アクティビティのリトライコンテキストと所有する実行](../polyglot/php.md#activity-retry-context)を
+参照してください。
 
-`activity(...)` の呼び出しごとに履歴へアクティビティコマンドを記録し、Worker が取得する永続キュータスクを作成します。通常のアクティビティは互換性のあるどの Worker でも取得できます。[Worker セッション](/docs/features/worker-sessions)では、ワークフローが明示的にその契約を選択すると、一連のアクティビティ試行を1つのセッションリースに固定できます。
+</TabItem>
+<TabItem value="python" label="Python">
 
-キュー処理をスケジュールせずに安全にリプレイできる値が必要なら、[`sideEffect(...)`](/docs/features/side-effects) を使います。タイムアウト、ハートビート、アクティビティ履歴の意味論を持ち、短くリトライ可能な同一プロセス内の処理には[ローカルアクティビティ](/docs/features/local-activities)を使います。配置モデル全体は[アクティビティの実行モデル](/docs/features/activity-execution-model)、スティッキーリプレイキャッシュの動作は[スティッキー実行](/docs/features/sticky-execution)を参照してください。
+```python
+from durable_workflow import ActivityRetryPolicy, activity, workflow
 
-## 冪等性と永続的な識別情報 {#idempotency-and-durable-identity}
 
-アクティビティは少なくとも1回実行されます。リトライ、リース失効、再配信により同じ論理アクティビティが複数回観測されるため、副作用やリモートの対象は繰り返しても安全でなければなりません。
+@activity.defn(name="orders.charge")
+async def charge(order_id: str, amount: int) -> str:
+    return f"receipt-{order_id}"
 
-関連付けやリモートの重複排除には、アクティビティ内でランタイムの永続識別子を使います。
 
-- `activityId()` はリトライを通して1つの論理アクティビティ実行を識別し、通常のリモート冪等性キーとして使います。
-- `attemptId()` はその実行の個別の試行を識別します。
-- `attemptCount()` は現在何回目の試行かを示します。
-
-リモートシステムがリトライを同じ論理リクエストとして扱うべきなら `activityId()` を優先します。個別の試行を区別する必要がある場合のみ `attemptId()` を使います。Worker がリモート処理を終えた後にリースを失い、遅れて報告した場合、別の Worker が永続状態の競合に勝っていれば完了報告は拒否されます。それでもリモートの副作用は既に発生している可能性があります。
-
-識別子の運用モデルは[実行保証と冪等性](/docs/constraints/execution-guarantees)、[ハートビート](/docs/features/heartbeats)、[失敗と復旧](/docs/failures-and-recovery)を参照してください。
-
-## 呼び出しごとの上書き {#per-call-overrides}
-
-ルーティングとリトライは既定でクラスの `$connection`、`$queue`、`$tries`、`backoff()` を使います。1つの呼び出しを高優先度キューへ送る、試行回数を増やすなど、個別に上書きする場合は `ActivityOptions` を渡します。
-
-```php
-use function Workflow\V2\activity;
-use Workflow\V2\Support\ActivityOptions;
-
-$result = activity(
-    MyActivity::class,
-    new ActivityOptions(queue: 'high-priority', maxAttempts: 5),
-    'Taylor',
-);
+@workflow.defn(name="orders.charge-order")
+class ChargeOrderWorkflow:
+    def run(self, ctx, order_id, amount):
+        return (yield ctx.schedule_activity(
+            "orders.charge",
+            [order_id, amount],
+            queue="payments",
+            start_to_close_timeout=30,
+            retry_policy=ActivityRetryPolicy(max_attempts=5, backoff_seconds=[1, 2, 4, 8]),
+        ))
 ```
 
-タイムアウトとハートビートを含む全フィールドは[アクティビティのオプション](/docs/configuration/options#activityoptions)を参照してください。
+Python SDK ガイドの[アクティビティの定義](../polyglot/python.md#defining-activities)を
+参照してください。
 
-## ローカルアクティビティの呼び出し {#local-activity-calls}
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-短い冪等な副作用を現在のワークフロー Worker プロセス内で実行し、アクティビティのリトライ、タイムアウト、ハートビート、キャンセル、履歴の意味論が必要な場合は `localActivity(...)` を使います。
+```rust
+use std::time::Duration;
 
-```php
-use Workflow\V2\Support\LocalActivityOptions;
-use function Workflow\V2\localActivity;
+use durable_workflow::{ActivityOptions, ActivityRetryPolicy, Worker};
 
-$receipt = localActivity(
-    SendReceiptActivity::class,
-    new LocalActivityOptions(maxAttempts: 3, startToCloseTimeout: 10),
-    $orderId,
-);
+pub fn register(worker: &mut Worker) {
+    worker.register_typed_activity_args(
+        "orders.charge",
+        |_ctx, (order_id, _amount): (String, u64)| async move {
+            Ok(format!("receipt-{order_id}"))
+        },
+    );
+
+    worker.register_workflow("orders.charge-order", |ctx, input| async move {
+        ctx.activity_with_options(
+            "orders.charge",
+            ActivityOptions::new()
+                .task_queue("payments")
+                .start_to_close_timeout(Duration::from_secs(30))
+                .retry_policy(
+                    ActivityRetryPolicy::new(5).backoff_intervals([1, 2, 4, 8].map(Duration::from_secs)),
+                ),
+            input,
+        )
+        .await
+    });
+}
 ```
 
-通常のアクティビティタスクを作らないため、ローカルアクティビティは `connection`、`queue`、Worker セッションのルーティング、schedule-to-start オプションを拒否します。完全な契約は[ローカルアクティビティ](/docs/features/local-activities)を参照してください。
+Rust SDK ガイドの[位置引数によるアクティビティ引数](../polyglot/rust.md#positional-activity-arguments)と
+[アクティビティのリトライバックオフ](../polyglot/rust.md#activity-retry-backoff)を参照してください。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="charge.ts"
+import { implementActivity } from '@durable-workflow/sdk/worker';
+import { defineActivity, defineWorkflow, withActivityOptions } from '@durable-workflow/sdk/workflow';
+
+export const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge');
+
+export const chargeActivity = implementActivity(charge, async (_ctx, orderId, _amount) => `receipt-${orderId}`);
+
+export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, orderId: string, amount: number) => {
+  return ctx.activity(
+    withActivityOptions(charge, {
+      taskQueue: 'payments',
+      startToCloseTimeout: 30,
+      retryPolicy: { maxAttempts: 5, backoffSeconds: [1, 2, 4, 8] },
+    }),
+    orderId,
+    amount,
+  );
+});
+```
+
+オプションは `defineActivity(name, options)` で参照に一度だけ設定することもできます。
+TypeScript SDK ガイドの[アクティビティ](../polyglot/typescript.md#activities)を参照してください。
+
+</TabItem>
+</Tabs>
+
+[SDK ごとのアクティビティオプション](../polyglot/activity-options.md)には、すべての
+オプション、その単位、設定される Server のフィールドの対応がまとめられています。
+
+## 冪等性と永続的な識別子 {#idempotency-and-durable-identity}
+
+アクティビティの実行は at-least-once です。リトライ、リースの期限切れ、応答の消失に
+よって、同じ論理的なアクティビティが複数回実行されることがあるため、その作用は繰り返しても
+安全でなければなりません。各試行は、Server が割り当てた識別子を持っています。
+
+- **アクティビティ実行 ID** は、すべてのリトライにわたって一つの論理的なアクティビティを
+  示します。リモートシステムに対する冪等キーとして使います。
+- **試行 ID** は、一回の試行を示します。リモートシステムが試行を区別する必要がある場合に
+  だけ使います。
+- **試行番号**は、1 から始まる試行の回数です。
+
+| SDK | 実行 ID | 試行 ID と試行番号 | 所有するワークフローと実行 |
+| --- | --- | --- | --- |
+| Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.AttemptID`、`.AttemptNumber` | `.RunID` のみ。Go SDK はワークフロー ID をアクティビティに公開しません |
+| PHP | `$context->activityExecutionId` | `$context->activityAttemptId`、`$context->attemptNumber` | `$context->workflowId`、`$context->runId` |
+| Python | `activity.context().info.activity_execution_id` | `.activity_attempt_id`、`.attempt_number` | `.workflow_id`、`.run_id` |
+| Rust | `ctx.activity_execution_id()` | `ctx.activity_attempt_id`、`ctx.attempt_number` | `ctx.workflow_id()`、`ctx.run_id()` |
+| TypeScript | `ctx.info.activityExecutionId` | `ctx.info.activityAttemptId`、`ctx.info.attemptNumber` | `ctx.info.workflowId`、`ctx.info.runId` |
+
+Worker がリモートの作業を終えた後でリースを失い、遅れて報告することがあります。その場合、
+別の試行がすでにそのアクティビティを保持しているため Server は遅れた報告を拒否しますが、
+リモートでの作用はすでに起きている可能性があります。
+[実行保証と冪等性](/docs/constraints/execution-guarantees)、
+[ハートビート](/docs/features/heartbeats)、
+[障害と復旧](/docs/failures-and-recovery)を参照してください。
+
+## ローカルアクティビティと副作用 {#local-activities-and-side-effects}
+
+[ローカルアクティビティ](/docs/features/local-activities)は、ワークフロータスクの間に
+ワークフロー Worker の中で、短く冪等なアクティビティを実行します。アクティビティの履歴、
+リトライ、タイムアウトは記録されますが、アクティビティタスクが作成されないため、
+タスクキューも schedule-to-start タイムアウトも使いません。
+
+ランダムな ID など、アクティビティを実行せずにリプレイ安全な値を記録するには、代わりに
+[副作用](/docs/features/side-effects)を使います。

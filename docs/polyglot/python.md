@@ -492,10 +492,11 @@ and sets `wait_timed_out=True`. Only `update_status="completed"` identifies a
 finished result, including `None`. Keep `update_id` for
 [later outcome reads](https://python.durable-workflow.com/reference/client/#read-an-update-outcome).
 
-`start_workflow` accepts `workflow_type`, `task_queue`, optional
-`workflow_id`, optional `input`, `duplicate_policy`, `memo`,
-`search_attributes`, `business_key`, `execution_timeout_seconds`, and
-`run_timeout_seconds`. All caller payloads are Avro-enveloped before they cross
+`start_workflow` takes `workflow_type`, `task_queue` and a required
+`workflow_id`, and optional `input`, `duplicate_policy`, `memo`,
+`search_attributes`, `execution_timeout_seconds`, `run_timeout_seconds`,
+`priority`, `fairness_key`, `fairness_weight` and `build_id`. It has no
+`business_key` parameter. All caller payloads are Avro-enveloped before they cross
 the HTTP boundary.
 
 Use `client.get_workflow_handle(workflow_id, run_id=None, workflow_type="")`
@@ -2452,7 +2453,7 @@ suite can share one registration across many histories.
   data-authority-manifest="https://durable-workflow.github.io/sdk-neutrality-contract.json"
   data-legacy-v1-import-drain="none">
   Every payload that crosses the worker-protocol boundary is codec-tagged.
-  Durable Workflow 2.0 has one public payload codec: <code data-payload-codec-field="codec">avro</code>.
+  Durable Workflow has one public payload codec: <code data-payload-codec-field="codec">avro</code>.
   The Python SDK rejects JSON-tagged, unknown, and untagged durable payloads
   instead of selecting another decoder. See the <a href="/docs/polyglot/avro-value-protocol/">Avro Value protocol</a>.
 </div>

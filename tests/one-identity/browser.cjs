@@ -80,7 +80,7 @@ async function run() {
             assert.deepEqual(links.map(item=>[item.label,item.href]),[['GitHub','https://github.com/durable-workflow']]);
             assert.ok(links.every(item=>item.icons.every(display=>display==='none')));
           });
-          await page.goto(base+'/docs/installation/',{waitUntil:'networkidle'});
+          await page.goto(base+'/docs/quickstart/',{waitUntil:'networkidle'});
           await check(`${theme}/${width}: docs remain contained after scoped nav correction`,noOverflow);
           await screenshot(`docs-${theme}-${width}`);
           assert.deepEqual(errors,[]);
@@ -107,7 +107,7 @@ async function run() {
             assert.equal(await page.locator('.dw-docs-toolbar').evaluate(node=>node.inert),false);
           }
         });
-        await page.goto(base+'/docs/installation/',{waitUntil:'networkidle'});
+        await page.goto(base+'/docs/quickstart/',{waitUntil:'networkidle'});
         await check(`${theme}/${width}: docs and code stay contained`,noOverflow);
         assert.equal(await page.locator('pre').first().evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(15, 21, 19)');
         if (width !== 320) await screenshot(`docs-${theme}-${width}`);
@@ -119,12 +119,9 @@ async function run() {
           const actual = await page.evaluate(()=>navigator.clipboard.readText());
           assert.equal(actual.trim(),expected);
         });
-        await check(`${theme}/${width}: historical version navigation works`,async()=>{
-          const versions = page.locator('.dw-docs-controls .dropdown').first();
-          await versions.locator('a[role="button"]').press('Enter');
-          await versions.getByRole('link',{name:'1.x',exact:true}).click();
-          await page.waitForURL('**/docs/1.x/**');
-          await noOverflow(); assert.ok(await page.locator('main h1').innerText());
+        await check(`${theme}/${width}: docs show only the current docs, with no version selector`,async()=>{
+          assert.equal(await page.locator('.navbar a[href*="/docs/1.x/"], .navbar-sidebar a[href*="/docs/1.x/"]').count(),0);
+          assert.equal(await page.locator('.dw-docs-controls').getByRole('link',{name:/^(1|2)\.x$/}).count(),0);
         });
         assert.deepEqual(errors,[]);
         await context.close();
@@ -159,7 +156,7 @@ async function run() {
         await noOverflow(); assert.equal(await page.locator('html').getAttribute('lang'),locale === 'pt-BR' ? 'pt-BR' : locale);
         assert.notEqual(await page.locator('main h1').innerText(),'Work that keeps going.');
       });
-      await page.goto(base+'/'+locale+'/docs/installation/',{waitUntil:'networkidle'});
+      await page.goto(base+'/'+locale+'/docs/quickstart/',{waitUntil:'networkidle'});
       await check(`localized ${locale}: docs preserve local route and chrome`,noOverflow);
     }
     await context.close();

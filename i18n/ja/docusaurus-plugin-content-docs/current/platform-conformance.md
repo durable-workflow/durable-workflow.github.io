@@ -138,7 +138,7 @@ ID・基準は [`static/platform-conformance/replay-runtime-scenarios.json`](pat
 
 [Go SDK カタログ](pathname:///platform-conformance/go-sdk-runtime-scenarios.json)では、インストール済みの Go SDK を対象とする安定版の `go_sdk_runtime_contract` シナリオを定義します。PHP・Python・Rust SDK との子ワークフロー、タイマー、更新、Saga、アクティビティの回復、ペアごとの失敗エンベロープ、失敗原因の連鎖、ペイロードのデコード回復、ワーカーのライフサイクル、そして完了後とワーカーのコールド再起動後のバージョンマーカーを含むリリースをまたぐ再生を網羅します。Go v1.0.0 はすべてのシナリオに合格しました。各シナリオはランナーと記録済みの証拠にリンクしています。ランタイム間の再生は [Server #1476](https://github.com/durable-workflow/server/issues/1476) で追跡しています。
 
-[TypeScript SDK カタログ](pathname:///platform-conformance/typescript-sdk-runtime-scenarios.json)では、npm からインストールした `@durable-workflow/sdk` パッケージを対象とする安定版の `typescript_sdk_runtime_contract` シナリオを定義します。Go・PHP・Python・Rust SDK とのあらゆる方向のバイナリペイロード、ペアごとの失敗エンベロープ、ペイロードのデコード回復、ワーカーのライフサイクル、そしてリリースをまたぐ再生の最初のセットを網羅します。TypeScript 0.1.1 は Native Server 3.68.0 ですべてのシナリオに合格しました。各シナリオはランナーと記録済みの証拠にリンクし、TypeScript がサポートしないケースを示しています。
+[TypeScript SDK カタログ](pathname:///platform-conformance/typescript-sdk-runtime-scenarios.json)では、npm からインストールした `@durable-workflow/sdk` パッケージを対象とする安定版の `typescript_sdk_runtime_contract` シナリオを定義します。Go・PHP・Python・Rust SDK とのあらゆる方向のバイナリペイロード、ペアごとの失敗エンベロープ、ペイロードのデコード回復、ワーカーのライフサイクル、そして前のリリースとのリリースをまたぐ再生を網羅します。TypeScript 0.1.2 はすべてのシナリオに合格しました。Native Server 3.69.0 では、バイナリペイロードの 12 方向すべてと、5 つの SDK によるペアごとの失敗マトリクスの 20 方向すべてに合格しました。Native Server 3.68.0 では、ワーカーのライフサイクルの 7 セルすべてとペイロードのデコード回復に合格し、0.1.1 とのリリース比較はオフラインとライブの両方向で合格しました。各シナリオはランナーと記録済みの証拠にリンクし、TypeScript がサポートしないケースを示しています。
 
 `namespace_runtime_contract` は安定ランタイムカテゴリです。公開成果物で作成・更新・詳細・一覧、終了時除去と再作成、可視性・変更分離、PHP Worker キュー分離、CLI の名前空間文脈と既定範囲、SDK 選択同等性、検索属性スキーマ・値クエリ分離、スケジュール分離、Waterline・運用範囲、明示 Nexus 名前空間横断呼出、予約名拒否、製品知見の結果記録先を検証します。全必須セルを `pass`、`fail`、`unsupported`、`not_covered`、`runner_blocked` とリンク付きで記録するまで、名前空間 smoke は不適合です。`pass` だけを合格に数えます。
 
@@ -176,7 +176,7 @@ ID・基準は [`static/platform-conformance/principal-attribution-scenarios.jso
 
 `prerelease_readiness_contract` は協調 2.0 リリース候補向けの安定ランタイムカテゴリです。公開成果物と公開ユーザードキュメントだけを使い、Workflow・Waterline 個別の GO / NO-GO を記録します。中核機能、移行、公開 API 安定性、文書正確性、設定の理解しやすさ、相互互換性を検証し、Server、CLI、PHP・Python・Rust SDK、Workflow、Waterline、サンプル、文書を一つの組み合わせとして評価します。現行公開文書から、各版付き 2.0 スタンドアロン経路と別の組み込み Laravel 経路を実行し、10 分以内の観測可能な完了まで、正確なコマンド、出力、版、由来、実時間を記録します。検出だけでは、PHP、Python、Rust、Laravel 各シナリオを `pass`、`fail`、`unsupported`、`not_covered`、`runner_blocked` とするまで不適合です。成果物不足、古い文書、未記載移行手順、導入不能、API 不安定、破壊リスク、チャネル不一致は非合格セルと知見リンクを記録します。ランナーだけの証拠は不適合で、準備完了にできません。
 
-ID・基準は [`static/platform-conformance/prerelease-readiness-scenarios.json`](pathname:///platform-conformance/prerelease-readiness-scenarios.json) にあります。簡潔な [2.0 クイックスタート](/docs/quickstart/)が公開導入経路です。
+ID・基準は [`static/platform-conformance/prerelease-readiness-scenarios.json`](pathname:///platform-conformance/prerelease-readiness-scenarios.json) にあります。簡潔な [クイックスタート](/docs/quickstart/)が公開導入経路です。
 
 ## 合否ルール {#pass--fail-rules}
 

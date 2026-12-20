@@ -5,7 +5,7 @@ sidebar_label: Avro-Value-Protokoll
 
 # Avro-Value-Protokoll {#avro-value-protocol}
 
-Durable Workflow 2.0 verwendet für jede Avro-Nutzlast ein festes rekursives
+Durable Workflow verwendet für jede Avro-Nutzlast ein festes rekursives
 [`durable_workflow.protocol.Value`](/schemas/v2/durable_workflow.protocol.Value.v1.avsc)-Schema.
 Workflow-Eingaben und -Ergebnisse, Aktivitätswerte und Fehlerdetails, Signale,
 Abfragen, Updates, der Replay-Verlauf und extern gespeicherte Nutzlasten nutzen
@@ -54,7 +54,7 @@ angehängt. Veröffentlichte Zweige werden niemals umgeordnet oder wiederverwend
   Enums, Dataclasses, Pydantic- und Domänenobjekte benötigen explizite Adapter
   auf eine kanonische Wertart.
 
-Avro ist der einzige Nutzlast-Codec in Durable Workflow 2.0. HTTP-Anfragen und
+Avro ist der einzige Nutzlast-Codec in Durable Workflow. HTTP-Anfragen und
 -Antworten verwenden weiterhin JSON als Transportformat, aber jeder dauerhafte
 Wert in diesen Dokumenten nutzt dieses feste Schema und den Einzelobjektrahmen.
 Ein `json`-Codec-Tag, ein unbekannter Codec oder ein roher dauerhafter Blob ohne

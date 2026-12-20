@@ -306,7 +306,7 @@ Ces identifiants de scénarios de relecture et leurs critères sont publiés à
 
 Le [catalogue du SDK Go](pathname:///platform-conformance/go-sdk-runtime-scenarios.json) définit les scénarios stables `go_sdk_runtime_contract` pour le SDK Go installé. Ils couvrent les workflows enfants, les temporisateurs, les mises à jour, les sagas et la reprise des activités avec les SDK PHP, Python et Rust, les enveloppes d'échec entre chaque paire de SDK, les chaînes de causes d'échec, la reprise après un échec de décodage des données, le cycle de vie du worker et la relecture entre versions, y compris les marqueurs de version après la fin d'un workflow et après un redémarrage à froid du worker. Go v1.0.0 a réussi tous les scénarios. Chaque scénario renvoie à son exécuteur et aux preuves enregistrées. Les relecteurs inter-environnements sont suivis dans [Server #1476](https://github.com/durable-workflow/server/issues/1476).
 
-Le [catalogue du SDK TypeScript](pathname:///platform-conformance/typescript-sdk-runtime-scenarios.json) définit les scénarios stables `typescript_sdk_runtime_contract` pour le paquet `@durable-workflow/sdk` installé depuis npm. Ils couvrent les données binaires dans chaque direction avec les SDK Go, PHP, Python et Rust, les enveloppes d'échec entre chaque paire de SDK, la reprise après un échec de décodage des données, le cycle de vie du worker et le premier jeu de relecture entre versions. TypeScript 0.1.1 a réussi tous les scénarios sur Native Server 3.68.0. Chaque scénario renvoie à son exécuteur et aux preuves enregistrées, et nomme les cas que TypeScript ne prend pas en charge.
+Le [catalogue du SDK TypeScript](pathname:///platform-conformance/typescript-sdk-runtime-scenarios.json) définit les scénarios stables `typescript_sdk_runtime_contract` pour le paquet `@durable-workflow/sdk` installé depuis npm. Ils couvrent les données binaires dans chaque direction avec les SDK Go, PHP, Python et Rust, les enveloppes d'échec entre chaque paire de SDK, la reprise après un échec de décodage des données, le cycle de vie du worker et la relecture entre versions face à la version précédente. TypeScript 0.1.2 a réussi tous les scénarios. Sur Native Server 3.69.0, les 12 directions de données binaires et les 20 directions de la matrice d'échecs par paires des cinq SDK ont réussi. Sur Native Server 3.68.0, les 7 cellules du cycle de vie du worker et la reprise après un échec de décodage des données ont réussi, et la comparaison de versions avec 0.1.1 a réussi hors ligne et en direct dans les deux sens. Chaque scénario renvoie à son exécuteur et aux preuves enregistrées, et nomme les cas que TypeScript ne prend pas en charge.
 
 La catégorie `namespace_runtime_contract` est stable. Son résultat doit
 utiliser des artefacts publiés et couvrir création/mise à jour/description/
@@ -490,7 +490,7 @@ conformes et ne peuvent rendre la préparation de préversion réussie.
 
 Ces identifiants de scénarios de préparation et leurs critères sont publiés à
 [`static/platform-conformance/prerelease-readiness-scenarios.json`](pathname:///platform-conformance/prerelease-readiness-scenarios.json).
-Le [démarrage rapide 2.0](/docs/quickstart/) concis est le parcours public d'intégration.
+Le [démarrage rapide](/docs/quickstart/) concis est le parcours public d'intégration.
 
 ## Règles de réussite et d'échec {#pass--fail-rules}
 

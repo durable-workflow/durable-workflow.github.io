@@ -28,7 +28,7 @@ built on top of them should preserve.
 
 | Layer | Stable handle | Contract expectation |
 | --- | --- | --- |
-| Docs retrieval | Canonical `llms.txt` and `llms-full.txt` track the stable 2.0 documentation. `llms-2.0.txt` and `llms-full-2.0.txt` are pinned aliases for the same release line. | Use canonical URLs for 2.0 product work. Pin `-1.x.txt` when a URL must name the archived 1.x line, or `-2.0.txt` when a consumer requires an explicit major-version URL. |
+| Docs retrieval | `llms.txt` and `llms-full.txt` track the current documentation. The docs are not versioned; `llms-2.0.txt` and `llms-full-2.0.txt` remain identical aliases for existing links. | Use `llms.txt` and `llms-full.txt`. |
 | Server discovery | `GET /api/cluster/info`, `dw server:info --output=json`, `dw doctor --output=json` | Version, protocol and capability manifests, auth, and client compatibility are named fields. |
 | Workflow operations | Server HTTP control-plane routes; `dw` JSON commands; Go, PHP, Python, Rust, and TypeScript SDK clients | Every client reports workflow id, run id, namespace, task queue, command status, and named failure fields without scraping a UI. |
 | Diagnostics | `dw debug workflow --output=json`, `dw workflow:history --output=json`, `dw task-queue:describe --output=json` | Stuck-run, history, task-queue, worker, and compatibility facts are machine-readable and bounded. |

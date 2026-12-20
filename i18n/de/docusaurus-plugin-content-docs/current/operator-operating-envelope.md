@@ -53,9 +53,9 @@ Die obigen Waterline-Routen existieren in beiden Betriebsformen. Eingebettet wir
 
 Die folgenden Feldfamilien und Vertragsnamen bleiben unabhängig von der Oberfläche gleich. Waterline ist auf konfigurierte Laufzeit und Namespace begrenzt und mischt keine eingebetteten und serververwalteten Läufe.
 
-## Datierter 2.0-Nachweisstand {#dated-20-evidence-snapshot}
+## Datierter Nachweisstand {#dated-evidence-snapshot}
 
-Dieser Stand trennt auf veröffentlichten Artefakten gemessenes Verhalten von unterstützten Verfahren, die Betreiber selbst erproben müssen. Ein Erfolg gilt für das dokumentierte 2.0-Szenario und dessen Topologie, nicht pauschal für andere Grundlagen oder größere Bereitstellungen.
+Dieser Stand trennt auf veröffentlichten Artefakten gemessenes Verhalten von unterstützten Verfahren, die Betreiber selbst erproben müssen. Ein Erfolg gilt für das dokumentierte Szenario und dessen Topologie, nicht pauschal für andere Grundlagen oder größere Bereitstellungen.
 
 Der aktuelle Nachweisbestand ist:
 
@@ -88,14 +88,14 @@ Dies ist ein kurzer **Korrektheitstest**, kein anhaltender Produktionsbenchmark.
 
 ### Ausdrücklich ausgeschlossen {#explicitly-out-of-scope}
 
-Die 2.0-Nachweise decken Folgendes nicht ab:
+Die Nachweise decken Folgendes nicht ab:
 
 - Netzwerkpartitionen
 - Absichtliche Uhrendrift
 - Mehrregionsbetrieb
 - Split-Brain-Verhalten
 
-Diese Experimente sind keine 2.0-Releasevoraussetzungen. Sie sind vor entsprechenden Aussagen zu Partitionen, Uhrendrift, mehreren Regionen oder Split Brain erforderlich. Der 2.0-Rahmen bleibt veröffentlichte Topologie samt Wiederherstellungspaket und gemessenen Szenarien. Nicht unterstützte Chaos-Szenarien belegen nicht, dass dokumentierte Einzelregionsverfahren unbrauchbar sind.
+Diese Experimente sind keine Releasevoraussetzungen. Sie sind vor entsprechenden Aussagen zu Partitionen, Uhrendrift, mehreren Regionen oder Split Brain erforderlich. Der unterstützte Releaserahmen bleibt veröffentlichte Topologie samt Wiederherstellungspaket und gemessenen Szenarien. Nicht unterstützte Chaos-Szenarien belegen nicht, dass dokumentierte Einzelregionsverfahren unbrauchbar sind.
 
 ## Unterstützte Topologien {#supported-topologies}
 
@@ -404,7 +404,7 @@ Sicherung, Wiederherstellung und Notfallwiederanlauf gehören zum Betriebsrahmen
 4. Prüfung: `/api/ready` oder `/waterline/api/v2/health`, gegebenenfalls `/api/cluster/info`, repräsentative Worker-Registrierung und Historienexport aus wiederhergestelltem Zustand.
 5. Reparatur: Projektionen und gegebenenfalls Vertrags-Backfill; Queue-, Kompatibilitäts- und Reparaturmetriken müssen vor Gesundmeldung zum Basiswert zurückkehren.
 
-Mehrregionenbetrieb und Split Brain bleiben außerhalb des 2.0-Rahmens. Der [Selbstbetriebsleitfaden](/docs/deployment#activepassive-multi-region) enthält Aktiv/passiv nur zur betreuten Evaluierung, ohne selbstbediente Replikations-, Failover-, Failback-, RPO- oder RTO-Garantien.
+Mehrregionenbetrieb und Split Brain bleiben außerhalb des unterstützten Betriebsrahmens. Der [Selbstbetriebsleitfaden](/docs/deployment#activepassive-multi-region) enthält Aktiv/passiv nur zur betreuten Evaluierung, ohne selbstbediente Replikations-, Failover-, Failback-, RPO- oder RTO-Garantien.
 
 Auch der Rhythmus von Wiederherstellungsproben gehört zum öffentlichen Vertrag. Erproben Sie das Verfahren mindestens:
 

@@ -49,7 +49,7 @@ timers, child workflows, activity retries and timeouts, local activities, worker
 handlers, cancellation and termination, server-enforced workflow deadlines,
 typed side effects, version markers, updates, and typed terminal/replay
 failures. It does not yet claim schedule management. Use the
-[2.0 Capability Index](/docs/capabilities/) instead of assuming every SDK
+[Capability Index](/docs/capabilities/) instead of assuming every SDK
 has identical feature breadth.
 
 ## Try the Sample App

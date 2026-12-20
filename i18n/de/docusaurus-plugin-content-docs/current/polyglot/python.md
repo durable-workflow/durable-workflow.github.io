@@ -428,9 +428,11 @@ Nur `update_status="completed"` kennzeichnet ein abgeschlossenes Ergebnis,
 einschließlich `None`. Bewahren Sie `update_id` für
 [spätere Ergebnisabfragen](https://python.durable-workflow.com/reference/client/#read-an-update-outcome) auf.
 
-`start_workflow` akzeptiert `workflow_type`, `task_queue`, optional `workflow_id`,
-optional `input`, `duplicate_policy`, `memo`, `search_attributes`, `business_key`,
-`execution_timeout_seconds` und `run_timeout_seconds`. Alle Aufrufernutzlasten
+`start_workflow` nimmt `workflow_type`, `task_queue` und eine erforderliche
+`workflow_id` entgegen sowie optional `input`, `duplicate_policy`, `memo`,
+`search_attributes`, `execution_timeout_seconds`, `run_timeout_seconds`,
+`priority`, `fairness_key`, `fairness_weight` und `build_id`. Einen Parameter
+`business_key` gibt es nicht. Alle Aufrufernutzlasten
 werden vor der HTTP-Grenze in Avro-Envelopes verpackt.
 
 Verwenden Sie `client.get_workflow_handle(workflow_id, run_id=None, workflow_type="")`,
@@ -2412,7 +2414,7 @@ Ereignis `WorkflowStarted` enthält.
   data-authority-manifest="https://durable-workflow.github.io/sdk-neutrality-contract.json"
   data-legacy-v1-import-drain="none">
   Jede Nutzlast über die Worker-Protokollgrenze trägt ein Codec-Tag.
-  Durable Workflow 2.0 hat einen öffentlichen Nutzlast-Codec: <code data-payload-codec-field="codec">avro</code>.
+  Durable Workflow hat einen öffentlichen Nutzlast-Codec: <code data-payload-codec-field="codec">avro</code>.
   Das Python SDK lehnt JSON-getaggte, unbekannte und nicht getaggte dauerhafte
   Nutzlasten ab, statt einen anderen Decoder zu wählen. Siehe das <a href="/docs/polyglot/avro-value-protocol/">Avro-Value-Protokoll</a>.
 </div>

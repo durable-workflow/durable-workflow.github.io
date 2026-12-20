@@ -1,104 +1,177 @@
 ---
 sidebar_position: 7
+title: 副作用
+description: 在 Go、PHP、Python、Rust 和 TypeScript SDK 中，把一个小的非确定性值在工作流历史中记录一次，使每次重放都看到相同的值。
+tags:
+  - side-effects
+  - determinism
+  - history
+keywords:
+  - 工作流副作用
+  - 非确定性值
+  - 重放安全的随机值
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # 副作用 {#side-effects}
 
-:::caution 嵌入式 Laravel 库
+副作用在工作流中运行一小段非确定性代码，并把其结果记录到历史中。重放时，
+Worker 返回已记录的值，而不是再次运行该代码，因此工作流每次都会走同一个分支。
+它适用于小的本地值：一个随机令牌、一次本地配置读取，或一个挂钟时间快照。
 
-本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+## Server 记录什么 {#what-the-server-records}
 
-:::
+Worker 运行回调，并返回一个 `record_side_effect` 命令，其 `result` 是编码后的值。
+Server 记录一个 `SideEffectRecorded` 事件，其中包含该结果以及该副作用在运行中的序号。
+与任何其他载荷一样，该值计入载荷限制；参见
+[结构限制](../constraints/structural-limits.md)。
 
-副作用是包含非确定性代码的闭包。闭包只执行一次，结果会被保存。即使工作流重试，闭包也不会再次执行，而是返回已保存的结果。这样，重放工作流时始终返回同一存储值，无需重新执行非确定性代码，从而保持工作流的确定性。
+回调在 Worker 上、在一个工作流任务期间运行。在 Server 接受该任务的完成之前，
+不会记录任何内容。如果 Worker 在此之前崩溃或任务失败，下一次尝试会再次运行回调，
+并可能得到不同的值。一旦事件被记录，每次重放、查询和更新校验器都会读取它，
+而绝不会运行回调。
+
+## 记录副作用 {#record-a-side-effect}
+
+每个示例都会在运行首次到达该处时读取一次部署的结账区域，并把它传给一个活动。
+之后对环境的修改不会改变已经记录了该区域的运行。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package checkout
+
+import (
+	"os"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Checkout struct {
+	OrderID string
+	Region  string
+}
+
+var Submit = dw.Activity[Checkout, string]("checkout.submit")
+
+func checkout(ctx workflow.Context, input Checkout) (string, error) {
+	region, err := workflow.SideEffect(ctx, func() (string, error) {
+		return os.Getenv("CHECKOUT_REGION"), nil
+	})
+	if err != nil {
+		return "", err
+	}
+	input.Region = region
+	return workflow.CallActivity(ctx, Submit, input)
+}
+```
+
+对于随机值，`workflow.RandomInt64` 和 `workflow.RandomUUID` 会替你记录一个副作用。
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\await;
-use function Workflow\V2\sideEffect;
-use Workflow\V2\Attributes\Signal;
-use Workflow\V2\Workflow;
+<?php
 
-#[Signal('finish')]
-class MyWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class CheckoutWorkflow
 {
-    public function handle(): array
+    #[Workflow('checkout.run')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        $token = sideEffect(fn () => random_int(1000, 9999));
-        $finish = await('finish');
+        $region = $context->sideEffect(
+            static fn (): string => (string) getenv('CHECKOUT_REGION'),
+        );
 
-        return compact('token', 'finish');
+        return $context->activity('checkout.submit', [$orderId, $region]);
     }
 }
 ```
 
-工作流只调用一次 `random_int()` 并保存结果，即使之后工作流失败并重试也不例外。
+</TabItem>
+<TabItem value="python" label="Python">
 
-## 何时使用副作用 {#when-to-use-side-effects}
+```python
+import os
 
-需要满足以下条件的非确定性值时，使用 `sideEffect()`：
+from durable_workflow import workflow
 
-- 在本地计算，不涉及外部 I/O，例如随机数、UUID 或时间戳
-- 记录后就不应再改变，包括在重放期间
-- 不需要重试语义，闭包只执行一次
 
-```php
-// Generate a correlation token for downstream systems.
-$correlationId = sideEffect(fn () => (string) Str::uuid());
-
-// Snapshot the current time for a business rule.
-$decidedAt = sideEffect(fn () => now()->toIso8601String());
+@workflow.defn(name="checkout.run")
+class Checkout:
+    def run(self, ctx, order_id):
+        region = yield ctx.side_effect(lambda: os.environ.get("CHECKOUT_REGION", ""))
+        return (yield ctx.schedule_activity("checkout.submit", [order_id, region]))
 ```
 
-## 何时改用活动 {#when-to-use-an-activity-instead}
+对于随机值，`ctx.random()`、`ctx.uuid4()` 和 `ctx.uuid7()` 以运行为种子，
+不需要副作用。
 
-代码可能失败、访问外部服务或需要重试／超时语义时，应使用[活动](../defining-workflows/activities.md)，而不是副作用：
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-| 场景 | 使用 |
-|---|---|
-| 生成随机令牌 | `sideEffect()` |
-| 在决策时读取配置值 | `sideEffect()` |
-| 调用外部 API | `activity()` |
-| 写入数据库 | `activity()` |
-| 发送邮件或通知 | `activity()` |
-| 计算可能抛出异常的高成本值 | `activity()` |
+```rust
+use durable_workflow::{json, Worker};
 
-判断原则：如果闭包可能抛出你希望重试的异常，就应将它放入活动。
-
-## 工作原理 {#how-it-works}
-
-- 每次 `sideEffect()` 调用都会追加带工作流步骤序列的类型化 `SideEffectRecorded` 历史事件
-- 工作流重放和查询重放均复用已提交的值，不重新执行闭包
-- Waterline 在所选运行时间线中将副作用快照展示为类型化历史条目
-- 副作用仅用于可安全重放的快照，不用于可能失败或需要重试语义的工作
-
-## 反模式 {#anti-patterns}
-
-**不要在副作用内调用外部服务。** 服务调用失败时，副作用不会被重试，工作流将永久失败：
-
-```php
-// BAD: HTTP calls can fail and side effects do not retry.
-$price = sideEffect(fn () => Http::get('/api/price')->json('amount'));
-
-// GOOD: Use an activity for external calls.
-$price = activity(FetchPriceActivity::class);
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("checkout.run", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        let region: String =
+            ctx.side_effect(|| std::env::var("CHECKOUT_REGION").unwrap_or_default())?;
+        ctx.activity("checkout.submit", json!([order_id, region])).await
+    });
+}
 ```
 
-**不要在副作用内执行缓慢或阻塞操作。** 闭包在工作流任务线程中运行，耗时工作会延迟整个工作流任务：
+`ctx.uuid_v4()` 会替你把一个 UUID 记录为副作用。
 
-```php
-// BAD: Expensive computation blocks the workflow task.
-$hash = sideEffect(fn () => bcrypt($largePayload));
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-// GOOD: Offload heavy work to an activity.
-$hash = activity(ComputeHashActivity::class, $largePayload);
+```ts title="checkout.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const submit = defineActivity<[orderId: string, region: string], string>('checkout.submit');
+
+export const checkout = defineWorkflow('checkout.run', async (ctx, orderId: string) => {
+  const region = await ctx.sideEffect(() => process.env['CHECKOUT_REGION'] ?? '');
+  return await ctx.activity(submit, orderId, region);
+});
 ```
 
-**不要依赖可变外部状态。** 闭包只执行一次。读取随时间变化的值时，快照固定在首次执行时，而不是重放时：
+回调必须同步返回其值。
 
-```php
-// The cached value is whatever it was during the first execution.
-// If the cache changes later, this workflow still sees the old value.
-$setting = sideEffect(fn () => cache('feature.flag'));
-```
+</TabItem>
+</Tabs>
 
-这是有意的设计：快照固定以确保确定性。如果需要在工作流生命周期中持续更新的值，请使用信号或活动。
+## 何时改用活动 {#when-to-use-an-activity}
+
+副作用没有重试策略、没有超时，也没有心跳，而且它在运行期间会占用工作流任务。
+对于任何可能失败或耗时的工作，请使用[活动](../defining-workflows/activities.md)：
+
+| 工作 | 使用 |
+| --- | --- |
+| 生成随机令牌或 ID | 副作用，或 SDK 的随机辅助函数 |
+| 在决策时读取本地配置 | 副作用 |
+| 调用外部 API | 活动 |
+| 写入数据库或发送消息 | 活动 |
+| 执行缓慢或可能抛出异常的计算 | 活动 |
+
+## 副作用规则 {#side-effect-rules}
+
+- **不做外部写入。** 回调在其结果被记录之前可能运行不止一次，
+  因此它不得修改工作流之外的任何东西。
+- **不做持久调用。** 不要在回调中启动活动、定时器、子工作流或等待。
+- **值要小。** 结果存储在历史中，并在每次重放时被读取。
+- **有意冻结。** 对于该运行，已记录的值永远不会改变。要跟踪一个在运行生命周期内会变化的值，
+  请使用信号或活动。
+
+[工作流约束](../constraints/workflow-constraints.md)列出了每个 SDK
+用于时间、随机值和 ID 的重放安全辅助函数。

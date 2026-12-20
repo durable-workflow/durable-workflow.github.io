@@ -1,48 +1,83 @@
 ---
 sidebar_position: 3
+description: Warum Aktivitätscode gefahrlos wiederholbar sein muss, mit welchen Kennungen Sie externe Effekte deduplizieren und was Sie über Aktivitätsversuche nicht annehmen sollten.
 ---
 
 # Aktivitäts-Einschränkungen {#activity-constraints}
 
-:::caution Eingebettete Laravel-Bibliothek
+In Aktivitäten überschreitet ein Workflow die dauerhafte Grenze zu
+Ein-/Ausgabe und Seiteneffekten. Sie werden nicht wie Workflow-Code erneut
+abgespielt. Der Server führt sie **mindestens einmal** aus: Wiederholungen,
+abgelaufene Leases und verlorene Antworten können dieselbe logische Aktivität
+mehr als einmal ausführen.
 
-Die Konzepte auf dieser Seite gelten für jedes SDK. Die Beispiele verwenden die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+Das ist normales Verhalten, kein Fehlerpfad. Wenn eine Aktivität eine Zahlung
+anlegt, eine E-Mail sendet, in ein anderes System schreibt oder eine externe
+Ressource ändert, muss die Operation gefahrlos wiederholbar sein.
 
-:::
+## Was das in der Praxis bedeutet {#what-this-means-in-practice}
 
-Aktivitäten führen Ein- und Ausgabe sowie externe Nebenwirkungen aus. Sie werden nicht wie Workflow-Code per Replay durchlaufen. Ihre Ausführung erfolgt **mindestens einmal**. Wiederholungsversuche, abgelaufene Leases und erneute Zustellung können dieselbe logische Arbeit mehrfach ausführen.
+- Jede logische Aktivität hat eine `activity_execution_id`, die über alle ihre
+  Wiederholungen hinweg gleich bleibt.
+- Jeder Versuch erhält zusätzlich eine eigene `activity_attempt_id` und eine
+  Versuchsnummer.
+- Ein Worker kann externe Arbeit abschließen, seine Lease verlieren und
+  verspätet berichten. Der Server lehnt den verspäteten Bericht ab, weil bereits
+  ein anderer Versuch die Aktivität hält, der entfernte Effekt kann aber dennoch
+  eingetreten sein.
+- Aktivitätscode darf Ein-/Ausgabe, die Uhr, Zufall und veränderlichen
+  Prozesszustand verwenden. Workflow-Code darf das nicht. Halten Sie diese
+  Grenze klar.
 
-Das ist normales Verhalten. Wenn eine Aktivität eine Zahlung auslöst, eine E-Mail sendet, in ein anderes System schreibt oder eine externe Ressource verändert, muss eine Wiederholung sicher sein.
+## Bevorzugte Idempotenzmuster {#preferred-idempotency-patterns}
 
-## Auswirkungen in der Praxis {#what-this-means-in-practice}
+Viele externe APIs akzeptieren einen `Idempotency-Key`. Übergeben Sie die
+dauerhafte Identität der Aktivität, wenn der entfernte Dienst einen solchen
+Schlüssel unterstützt:
 
-- Der Standard-Idempotenzschlüssel für eine logische Aktivitätsausführung ist `activity_execution_id`.
-- Jeder Versuch erhält außerdem eine eigene `activity_attempt_id`.
-- Ein Worker kann eine externe Operation abschließen, seine Lease verlieren und das Ergebnis erst danach melden. Die Engine kann den verspäteten Bericht ablehnen, weil ein anderer Worker bereits das dauerhafte Ergebnis festgeschrieben hat. Die externe Nebenwirkung kann trotzdem stattgefunden haben.
-- Aktivitätscode darf Ein- und Ausgabe, die aktuelle Uhrzeit und veränderlichen Prozesszustand nutzen. Workflow-Code darf das nicht. Halten Sie diese Grenze klar ein.
+- Verwenden Sie die Aktivitätsausführungs-ID, wenn das entfernte System
+  Wiederholungen als dieselbe logische Anfrage behandeln soll.
+- Verwenden Sie die Versuchs-ID nur, wenn das entfernte System getrennte
+  Versuche derselben logischen Arbeit unterscheiden muss.
 
-## Empfohlene Idempotenzmuster {#preferred-idempotency-patterns}
+Jedes SDK stellt Aktivitätscode diese Werte bereit; siehe
+[Aktivitätsidentität in jedem SDK](./execution-guarantees.md#service-activity-identity).
 
-Viele externe APIs unterstützen einen `Idempotency-Key`. Verwenden Sie die logische Aktivitätskennung der Laufzeitumgebung, wenn der entfernte Dienst sie unterstützt.
+Weitere gute Muster:
 
-- Bevorzugen Sie `activity_execution_id`, wenn Wiederholungsversuche im Zielsystem als dieselbe logische Anfrage gelten sollen.
-- Nutzen Sie `activity_attempt_id` nur, wenn das Zielsystem einzelne Versuche unterscheiden muss.
+- Schreiben Sie auf eine externe Ressource, die vom Workflow oder durch einen
+  natürlichen Schlüssel benannt wird.
+- Verwenden Sie Upserts oder Deduplizierungstabellen, die über eine dauerhafte
+  Kennung geschlüsselt sind.
+- Machen Sie die Operation von Natur aus idempotent, sodass der zweite Aufruf
+  nichts ändert.
 
-Weitere geeignete Muster:
+Viele Operationen sind von Natur aus idempotent. Ein zweimal kodiertes Video
+ergibt dasselbe Video. Das zweimalige Löschen derselben Datei bewirkt beim
+zweiten Mal nichts.
 
-- Schreiben Sie in eine externe Ressource mit deterministischem Namen oder natürlichem Schlüssel.
-- Verwenden Sie Upserts oder Tabellen zur Duplikaterkennung mit einer dauerhaften Kennung als Schlüssel.
-- Gestalten Sie die Operation von sich aus idempotent, sodass ein zweiter Aufruf nichts mehr verändert.
+Manche Operationen sind nicht idempotent, aber ein Duplikat kann dennoch der
+sicherere Fehlerfall sein. Wenn Sie nicht feststellen können, ob eine E-Mail
+den Anbieter verlassen hat, ist eine doppelte E-Mail womöglich besser als eine
+stillschweigend verlorene Benachrichtigung. Treffen Sie diese Abwägung bewusst.
 
-Viele Operationen sind von sich aus idempotent. Wenn Sie dasselbe Video zweimal kodieren, erhalten Sie weiterhin dasselbe Video. Wenn Sie dieselbe Datei zweimal löschen, bewirkt die zweite Löschung nichts.
+## Was Sie nicht annehmen sollten {#what-not-to-assume}
 
-Bei anderen Operationen kann eine doppelte Ausführung der sicherere Fehlerfall sein. Ist unklar, ob ein E-Mail-Anbieter eine Nachricht versendet hat, kann eine doppelte Nachricht besser sein als eine stillschweigend verworfene Benachrichtigung. Treffen Sie diese Abwägung bewusst.
+- Nehmen Sie nicht an, dass eine Aktivität immer nur auf einem Worker läuft.
+- Nehmen Sie nicht an, dass eine Wiederholung bedeutet, dass der vorherige
+  externe Effekt fehlgeschlagen ist.
+- Nehmen Sie nicht an, dass ein abgelehnter verspäteter Abschluss bedeutet,
+  dass die Aktivität nie gelaufen ist.
+- Verlagern Sie keine Seiteneffekte in Workflow-Code, um Wiederholungen zu
+  vermeiden; das macht aus einem Idempotenzproblem nur einen
+  Determinismusfehler.
 
-## Annahmen, die Sie vermeiden sollten {#what-not-to-assume}
+Begrenzen Sie jeden Versuch mit einem Start-to-Close-Timeout und senden Sie bei
+langen Versuchen Heartbeats, damit der Server einen verlorenen Worker früher
+bemerkt; siehe [Aktivitätsoptionen in den SDKs](../polyglot/activity-options.md)
+und [Heartbeats](../features/heartbeats.md).
 
-- Nehmen Sie nicht an, dass ein Aktivitätsversuch nur auf einem Worker ausgeführt wird.
-- Nehmen Sie nicht an, dass ein neuer Versuch beweist, dass die vorige externe Nebenwirkung fehlgeschlagen ist.
-- Nehmen Sie nicht an, dass ein verspäteter Abschluss bedeutet, die Aktivität sei nie ausgeführt worden.
-- Verschieben Sie Nebenwirkungen nicht in Workflow-Code, um Wiederholungsversuche zu vermeiden. Daraus würde ein Determinismusfehler entstehen.
-
-Die [Ausführungsgarantien und Idempotenz](./execution-guarantees.md) beschreiben den vollständigen Vertrag. [Fehler und Wiederherstellung](../failures-and-recovery.md) erklärt das Wiederherstellungsmodell aus Sicht des Betriebs.
+Den vollständigen Vertrag beschreibt
+[Ausführungsgarantien und Idempotenz](./execution-guarantees.md); wie der
+Server wiederholt und wiederherstellt, beschreibt
+[Fehler und Wiederherstellung](../failures-and-recovery.md).

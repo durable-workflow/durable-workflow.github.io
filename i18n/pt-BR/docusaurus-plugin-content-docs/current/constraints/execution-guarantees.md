@@ -1,7 +1,7 @@
 ---
 sidebar_position: 3.5
 title: Garantias de execução e idempotência
-description: O contrato público da v2 para replay, novas tentativas, expiração de leases, reentrega e identificadores de idempotência.
+description: O que o Durable Workflow Server garante sobre replay, retentativas, expiração de lease, reentrega e histórico exactly-once, e os identificadores com os quais deduplicar efeitos externos.
 tags:
   - constraints
   - idempotency
@@ -13,165 +13,322 @@ keywords:
   - replay
   - reentrega
   - expiração de lease
-  - pelo menos uma vez
-  - exatamente uma vez
+  - at least once
+  - exactly once
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Garantias de execução e idempotência {#execution-guarantees-and-idempotency}
 
-:::caution Biblioteca integrada ao Laravel
+O Server traça uma linha rígida entre o **replay de workflow** e a
+**execução de atividades**:
 
-Os conceitos desta página valem para todos os SDKs. Os exemplos usam a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+- O código de workflow passa por replay a partir do histórico confirmado e
+  precisa ser determinístico.
+- O código de atividade executa efeitos colaterais e roda **pelo menos uma
+  vez**.
+- O histórico registra cada resultado confirmado de workflow e de atividade
+  exatamente uma vez para seu identificador durável, mesmo quando o
+  transporte entregou o trabalho mais de uma vez.
 
-:::
+Essas garantias permitem que um workflow sobreviva a reinicializações de
+workers, expiração de lease, reentrega e deploys graduais sem perder seu
+lugar.
 
-Durable Workflow v2 estabelece uma fronteira clara entre o **replay do workflow** e a **execução de atividades**:
+## Replay não é retentativa {#replay-is-not-retry}
 
-- O código do workflow passa por replay a partir do histórico confirmado e deve ser determinístico.
-- O código da atividade realiza efeitos externos e executa **pelo menos uma vez**.
-- A camada de histórico durável registra os resultados confirmados de workflows e atividades exatamente uma vez para um mesmo identificador durável, mesmo quando o transporte entrega o trabalho mais de uma vez.
+Uma tarefa de workflow reconstrói o estado da execução fazendo o replay do
+seu histórico confirmado e então decide o que fazer em seguida. O replay
+executa a função de workflow de novo, mas **não** executa atividades de
+novo, não envia sinais de novo nem repete qualquer efeito já registrado no
+histórico.
 
-Essas garantias permitem sobreviver a reinicializações de workers, expiração de leases, reentrega de filas e implantações graduais sem perder o ponto da execução.
+É por isso que o código de workflow precisa permanecer determinístico.
+Atravesse a fronteira durável com atividades,
+[efeitos colaterais](../features/side-effects.md), os helpers seguros para
+replay do SDK e os valores que sinais, atualizações e resultados de
+atividades entregam; consulte [Restrições de workflow](./workflow-constraints.md).
 
-## Replay não é uma nova tentativa {#replay-is-not-retry}
+## A execução de atividades é at-least-once {#activity-execution-is-at-least-once}
 
-As tarefas de workflow reconstroem o estado por replay do histórico confirmado e então decidem o próximo passo. O replay executa novamente o corpo do workflow, mas **não** executa novamente atividades, reenvia sinais nem repete efeitos já registrados no histórico.
+As atividades são a parte do sistema que produz efeitos colaterais, então o
+contrato é diferente:
 
-Por isso, o código de orquestração deve ser determinístico. Use recursos seguros para workflows, como [`Workflow::now()`](../defining-workflows/workflow-api.md), [`sideEffect(...)`](../features/side-effects.md), consultas, atualizações, resultados de atividades, memos e atributos de busca quando precisar atravessar a fronteira durável.
+- O Server concede o lease de cada tentativa de atividade a um worker por
+  vez, mas um lease expirado torna a atividade disponível para outro worker.
+- Um worker pode concluir o trabalho externo, perder seu lease e reportar
+  com atraso. O Server recusa esse relato atrasado, mas o efeito externo
+  pode já ter acontecido.
+- Uma retentativa cria uma nova tentativa para a mesma execução lógica de
+  atividade.
+- Uma resposta perdida pode fazer um worker executar um trabalho que o
+  Server já registrou.
 
-## Atividades executam pelo menos uma vez {#activity-execution-is-at-least-once}
+Executar uma atividade mais de uma vez é, portanto, **comportamento normal,
+não uma condição de bug**. A atividade, ou o sistema remoto que ela chama,
+precisa ser segura para repetir.
 
-Como as atividades realizam efeitos externos, seu contrato é diferente:
+Consulte [Restrições de atividade](./activity-constraints.md) para
+orientações de autoria e [Falhas e recuperação](../failures-and-recovery.md)
+para saber como o Server faz retentativas e se recupera.
 
-- Uma tentativa de atividade pode ser adquirida mais de uma vez.
-- A expiração de um lease pode provocar a reentrega a outro worker.
-- Um worker pode concluir uma operação externa, perder seu lease e enviar o resultado depois.
-- Uma nova tentativa agenda outra tentativa durável para a mesma execução lógica de atividade.
+## O que é exactly-once {#what-is-exactly-once}
 
-Observar o mesmo trabalho mais de uma vez **faz parte do contrato**. Quem desenvolve a aplicação deve tornar o corpo da atividade, ou o sistema remoto que ela chama, seguro para repetição.
+O Server **não** promete que um worker veja trabalho com efeitos colaterais
+apenas uma vez. Ele promete que o histórico confirmado é a fonte autoritativa
+e não se repete para o mesmo identificador durável:
 
-Veja [Restrições das atividades](./activity-constraints.md) para orientações de código e [Falhas e recuperação](../failures-and-recovery.md) para o comportamento de recuperação disponível ao operador.
+- A conclusão confirmada de uma tarefa de workflow é registrada uma vez. Uma
+  segunda conclusão da mesma tarefa é recusada.
+- O resultado confirmado de uma atividade é registrado uma vez. Um relato de
+  uma tentativa que não detém mais o lease é recusado.
+- O replay lê esses fatos confirmados de volta e reconstrói o estado do
+  workflow a partir deles, em vez de executar o trabalho externo de novo.
 
-## O que ocorre exatamente uma vez {#what-is-exactly-once}
+Essa divisão é o modelo mental central:
 
-Durable Workflow **não** promete que um processo de worker receba trabalho com efeitos externos apenas uma vez. Ele garante que os fatos duráveis confirmados são a fonte de verdade e não se duplicam para um mesmo identificador durável.
+- **Transporte e workers são at-least-once.**
+- **O histórico confirmado é exactly-once por identificador durável.**
 
-Na prática:
+## Expiração de lease e reentrega {#lease-expiry-and-redelivery}
 
-- Uma decisão confirmada do workflow é persistida uma vez no histórico tipado para o identificador durável de comando ou etapa que representa.
-- Um resultado terminal confirmado de uma tentativa de atividade é persistido uma vez para seu `activity_attempt_id`.
-- O replay lê esses fatos confirmados e reconstrói o estado do workflow, sem repetir o trabalho externo.
+A expiração de lease é o caminho normal de recuperação:
 
-O modelo central é:
+- Uma tarefa de workflow ou de atividade reivindicada carrega um dono do
+  lease e um horário de expiração.
+- Se o lease expira antes que o worker envie heartbeat ou conclua, a tarefa
+  fica disponível de novo.
+- Outro worker pode então reivindicar o mesmo trabalho lógico.
 
-- **Transporte e workers operam pelo menos uma vez.**
-- **O histórico durável confirmado registra os fatos exatamente uma vez por identificador durável.**
+A reentrega não significa que o Server esqueceu o que foi confirmado.
+Significa que o Server está se recuperando de uma incerteza no worker ou na
+rede.
 
-## Expiração de leases e reentrega {#lease-expiry-and-redelivery}
-
-A expiração de um lease é um caminho normal de recuperação em sistemas distribuídos:
-
-- Uma tarefa adquirida tem um proprietário de lease e um horário de expiração.
-- Se o lease expirar antes de o worker relatar progresso ou conclusão, a tarefa fica disponível para reentrega.
-- Outro worker pode adquirir o mesmo trabalho lógico.
-
-A reentrega não significa que o mecanismo esqueceu o que já foi confirmado. Ela recupera a execução diante da incerteza na camada de worker ou transporte.
-
-Ao investigar sintomas de execução duplicada, separe duas perguntas:
+Quando você vir sintomas de execução duplicada, faça duas perguntas
+separadamente:
 
 1. O efeito externo aconteceu mais de uma vez?
-2. O estado durável registrou mais de um resultado confirmado para o mesmo identificador durável?
+2. O histórico registrou mais de um resultado confirmado para o mesmo
+   identificador durável?
 
-A primeira questão exige atividades idempotentes. A segunda faz parte do contrato do mecanismo.
+Um desenho de atividade idempotente resolve a primeira. A segunda é o
+contrato do Server.
 
-## Identificadores padrão de idempotência {#default-idempotency-surfaces}
+## Superfícies de idempotência padrão {#default-idempotency-surfaces}
 
-Estes identificadores são referências estáveis para deduplicar trabalho:
+Estes identificadores são os lugares estáveis para deduplicar trabalho:
 
-| Identificador | O que identifica | Uso comum |
+| Identificador | O que ele nomeia | Uso típico |
 | --- | --- | --- |
-| `workflow_instance_id` | Uma instância pública de workflow | Tratar inícios duplicados e identificar a execução no domínio da aplicação |
-| `workflow_run_id` | Uma execução durável específica | Fixar a execução selecionada para consultas, exportação ou diagnóstico |
-| `workflow_command_id` | Um comando externo que modifica estado | Deduplicar novas tentativas de solicitações do cliente |
-| `activity_execution_id` | Uma execução lógica de atividade ao longo de novas tentativas | Chave padrão de idempotência para efeitos externos |
-| `activity_attempt_id` | Uma tentativa específica dessa atividade | Correlacionar tentativas quando o sistema remoto precisa distingui-las |
-| `schedule_id` | Uma definição de agendamento | Deduplicar operações de propriedade e identidade de disparos |
-| `idempotencyKey` do fluxo de mensagens | Um envio lógico de mensagem sujeito a novas tentativas | Evitar a ingestão duplicada quando o remetente tenta novamente |
+| `workflow_id` | Uma instância de workflow | Tratamento de inícios duplicados e identidade no nível de negócio; consulte [ID do workflow](../defining-workflows/workflow-id.md) |
+| `run_id` | Uma execução desse workflow | Selecionar uma execução para describe, histórico, exportação ou diagnóstico |
+| `request_id` de sinal e de atualização | Um comando de cliente | Repetir um sinal ou uma atualização sem entregá-lo duas vezes; consulte [chaves de comando](../polyglot/server-api-reference.md#command-keys) |
+| `activity_execution_id` | Uma atividade lógica ao longo de todas as suas retentativas | A chave de idempotência padrão para um efeito externo |
+| `activity_attempt_id` | Uma tentativa dessa atividade | Correlação quando um sistema remoto precisa distinguir as tentativas |
+| `schedule_id` | Um agendamento | Deduplicação em torno da posse e dos disparos de agendamentos |
 
-Na dúvida, use `activity_execution_id` como chave padrão de idempotência de uma operação externa. Use `activity_attempt_id` apenas quando o destino externo realmente precisar distinguir cada tentativa.
+Na dúvida, use `activity_execution_id` como chave de idempotência para uma
+operação externa. Use `activity_attempt_id` apenas quando o sistema externo
+precisar distinguir cada tentativa.
+
+### Identidade da atividade em cada SDK {#service-activity-identity}
+
+Cada SDK entrega ao código de atividade a identidade da tarefa que ele
+reivindicou. Mantenha o ID de execução ao longo das retentativas. Quando o
+Server omitiu um campo, o SDK o informa como ausente; nunca o substitua por
+um ID de tarefa, de tentativa ou de sessão. Esses valores são metadados
+públicos, não prova de um lease, e não tornam um efeito externo
+exactly-once. Os sistemas a jusante ainda precisam de APIs idempotentes,
+chaves distintas para efeitos diferentes e uma forma de reconciliar
+resultados.
+
+| SDK | ID de execução | Workflow e execução proprietários | Guia |
+| --- | --- | --- | --- |
+| Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.RunID`; o SDK de Go não expõe o ID do workflow às atividades | [Atividades](../polyglot/go.md#activities) |
+| PHP | `$context->activityExecutionId` | `$context->workflowId`, `$context->runId` | [Identidade lógica de execução da atividade](../polyglot/php.md#activity-identity) |
+| Python | `activity.context().info.activity_execution_id` | `.workflow_id`, `.run_id` | [Identidade lógica de execução da atividade](../polyglot/python.md#activity-identity) |
+| Rust | `ctx.activity_execution_id()` | `ctx.workflow_id()`, `ctx.run_id()` | [Identidade estável da atividade](../polyglot/rust.md#activity-identity) |
+| TypeScript | `ctx.info.activityExecutionId` | `ctx.info.workflowId`, `ctx.info.runId` | [Atividades](../polyglot/typescript.md#activities) |
+
+O SDK de TypeScript também fornece `ctx.info.idempotencyKey`, que permanece
+o mesmo ao longo das retentativas e é `null` para uma atividade local. Cada
+exemplo passa o ID de execução a uma API de pagamento como sua chave de
+idempotência.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package payments
+
+import (
+	"context"
+	"errors"
+
+	"go.durable-workflow.com/sdk/worker"
+)
+
+type Charge struct {
+	OrderID string
+	Amount  int64
+}
+
+type Gateway interface {
+	Charge(ctx context.Context, charge Charge, idempotencyKey string) (string, error)
+}
+
+func chargeCard(gateway Gateway) func(context.Context, Charge) (string, error) {
+	return func(ctx context.Context, charge Charge) (string, error) {
+		info, ok := worker.ActivityInfoFromContext(ctx)
+		if !ok || info.ExecutionID == "" {
+			return "", errors.New("activity execution ID is missing")
+		}
+		return gateway.Charge(ctx, charge, info.ExecutionID)
+	}
+}
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Activity;
+<?php
 
-final class ChargeCard extends Activity
+use DurableWorkflow\Attribute\Activity;
+use DurableWorkflow\Worker\ActivityContext;
+
+final class PaymentActivities
 {
-    public function handle(array $payload): string
+    public function __construct(private readonly PaymentGateway $gateway)
     {
-        return app(PaymentGateway::class)->charge(
-            $payload,
-            idempotencyKey: $this->activityId(),
-            attemptCorrelation: $this->attemptId(),
-        );
+    }
+
+    #[Activity('payments.charge')]
+    public function charge(ActivityContext $context, string $orderId, int $amount): string
+    {
+        $key = $context->activityExecutionId
+            ?? throw new \RuntimeException('activity execution ID is missing');
+
+        return $this->gateway->charge($orderId, $amount, idempotencyKey: $key);
     }
 }
 ```
 
-### Identidade de atividade no modo serviço {#service-activity-identity}
+</TabItem>
+<TabItem value="python" label="Python">
 
-Atividades PHP em modo serviço expõem `ActivityContext::activityExecutionId`, somente leitura e nullable, a partir do claim recebido, com `workflowId` e `runId` do workflow e execução proprietários. Mantenha o ID lógico de execução entre tentativas. Identidade ausente permanece `null`; um ID de tarefa, tentativa ou sessão não é fallback. O [guia de identidade PHP](../polyglot/php.md#activity-identity) vincula o exemplo de chave de serviço do SDK e define os casos ausente, sessão, prepared-local histórico, inline-local e sem Server. Esses acessores são metadados públicos, não autoridade do claim. Efeitos externos continuam exigindo idempotência no destino, chaves distintas para efeitos distintos e reconciliação de resultados.
+```python
+from durable_workflow import activity
 
-Atividades Python em modo serviço expõem o campo opcional somente leitura
-`activity.context().info.activity_execution_id`, com `workflow_id` e `run_id`
-para a instância de workflow e a execução às quais pertencem. Use o ID da
-execução lógica entre tentativas. A identidade ausente continua sendo `None`.
-Nunca a substitua por um ID de tarefa, tentativa ou sessão. O
-[guia de identidade do Python](../polyglot/python.md#activity-identity) aponta
-para o exemplo de modo serviço mantido pelo SDK e define o comportamento de
-claims antigos, sessões, atividades locais preparadas, atividades locais
-inline e contextos sem Server. Seu recibo com pacote publicado e Server
-nativo comprova apenas a identidade em tentativas comuns. O ID é metadado
-público, não autoridade do claim, e não faz um efeito externo ocorrer
-exatamente uma vez. Mantenha a idempotência do destino, chaves distintas
-para efeitos diferentes e reconciliação de resultados.
+from .gateway import gateway
 
-Para atividades Rust no modo serviço, SDK **4.9.0 ou posterior** expõe os valores originais opcionais `activity_execution_id()`, `workflow_id()` (instância) e `run_id()` por `ActivityContext`. Use o ID lógico da atividade entre retries; campos ausentes do claim continuam `None`, e um ID de tarefa ou tentativa não os substitui. A [receita do handler Rust](../polyglot/rust.md#activity-identity) deriva uma chave externa e explica os limites de Servers antigos, atividades locais e testes sem Server. A chave ainda exige uma API externa idempotente ou registro durável de efeitos; esses métodos não oferecem checkpoints retomáveis.
 
-## O que a aplicação precisa tornar idempotente {#what-developers-must-make-idempotent}
+@activity.defn(name="payments.charge")
+async def charge(order_id: str, amount: int) -> str:
+    key = activity.context().info.activity_execution_id
+    if key is None:
+        raise RuntimeError("activity execution ID is missing")
+    return await gateway.charge(order_id, amount, idempotency_key=key)
+```
 
-Você **não** precisa tornar o próprio replay idempotente. O framework reconstrói o estado a partir do histórico confirmado.
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-Você **precisa** tornar seguros para repetição os efeitos externos, como:
+```rust
+use durable_workflow::{ActivityError, Worker};
 
-- chamadas de pagamento ou cobrança
+pub fn register(worker: &mut Worker) {
+    worker.register_typed_activity_args(
+        "payments.charge",
+        |ctx, (order_id, amount): (String, u64)| async move {
+            let key = ctx.activity_execution_id().ok_or_else(|| {
+                ActivityError::new("MissingActivityIdentity", "activity execution ID is missing")
+                    .non_retryable(true)
+            })?;
+            crate::gateway::charge(&order_id, amount, key).await
+        },
+    );
+}
+```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="charge.ts"
+import { implementActivity } from '@durable-workflow/sdk/worker';
+import { defineActivity } from '@durable-workflow/sdk/workflow';
+
+declare function chargeGateway(orderId: string, amount: number, idempotencyKey: string): Promise<string>;
+
+export const charge = defineActivity<[orderId: string, amount: number], string>('payments.charge');
+
+export const chargeActivity = implementActivity(charge, async (ctx, orderId, amount) => {
+  return chargeGateway(orderId, amount, ctx.info.activityExecutionId);
+});
+```
+
+</TabItem>
+</Tabs>
+
+## O que os desenvolvedores precisam tornar idempotente {#what-developers-must-make-idempotent}
+
+Você **não** precisa tornar o replay de workflow idempotente. O SDK cuida do
+replay reconstruindo o estado a partir do histórico confirmado.
+
+Você **precisa** tornar os efeitos externos seguros para repetir,
+incluindo:
+
+- chamadas de pagamento ou de cobrança
 - e-mails, mensagens de texto e webhooks
 - gravações em outro banco de dados ou serviço
 - criação ou upload de arquivos
-- qualquer comando que crie ou modifique estado fora do histórico do workflow
+- qualquer comando que crie ou altere estado fora do histórico do workflow
 
 Abordagens comuns:
 
-- Passe uma chave de idempotência à API remota.
-- Grave em um recurso de destino determinístico, como uma chave de objeto conhecida.
-- Use um upsert ou uma transação com um identificador durável como chave.
-- Torne a ação naturalmente repetível, para que a segunda chamada não altere nada.
+- Passe uma chave de idempotência para a API remota.
+- Grave em um destino nomeado pelo workflow, como uma chave de objeto
+  conhecida.
+- Use um upsert ou uma transação com chave em um identificador durável.
+- Torne a ação naturalmente repetível, para que a segunda chamada não mude
+  nada.
 
-## Orientações para operação {#operator-guidance}
+## Orientações para operadores {#operator-guidance}
 
 Ao diagnosticar uma execução no Waterline, na CLI ou nos logs do Server:
 
-- Considere normal observar uma atividade novamente após a expiração de um lease, até que o resultado durável da tentativa indique um problema.
-- Considere relatos tardios de conclusão ou falha como uma disputa que o mecanismo resolve. Eles não provam que o efeito externo deixou de acontecer.
-- Trate o replay de uma tarefa de workflow como recuperação, e não como uma nova tentativa do workflow inteiro.
-- Investigue workers compatíveis ausentes, leases presos ou reparos repetidos como sinais operacionais. Eles não justificam repetir efeitos externos no corpo do workflow.
+- Trate uma tentativa de atividade repetida após a expiração do lease como
+  esperada, até que o resultado registrado da atividade mostre o contrário.
+- Trate uma conclusão ou falha atrasada recusada como uma corrida que o
+  Server resolveu, não como prova de que o efeito remoto nunca aconteceu.
+- Trate o replay de uma tarefa de workflow como recuperação, não como uma
+  retentativa no nível do workflow.
+- Trate a falta de workers compatíveis, leases travados ou reparos repetidos
+  como sinais operacionais a investigar, não como motivo para esperar que o
+  workflow execute efeitos colaterais de novo.
 
-A distinção essencial para a operação é entre **incerteza do transporte** e **resultado durável**. Durable Workflow expõe ambos para que você possa distingui-los.
+A distinção mais importante é entre **incerteza de transporte** e
+**resultado durável**. O Server informa os dois, para que você possa
+distingui-los.
 
 ## Guias relacionados {#related-guides}
 
-- [Visão geral](./overview.md) apresenta a divisão entre workflows e atividades.
-- [Restrições dos workflows](./workflow-constraints.md) descreve as regras de código determinístico.
-- [Restrições das atividades](./activity-constraints.md) explica a segurança de efeitos externos e as técnicas de idempotência.
-- [Falhas e recuperação](../failures-and-recovery.md) aborda novas tentativas, aplicação de timeouts e reparo.
-- [Modelo de execução de atividades](../features/activity-execution-model.md) explica atividades em fila, atividades locais, sessões de workers e execução sticky.
-- [Atividades locais](../features/local-activities.md) explica tentativas no mesmo processo, heartbeats de tarefas de workflow, novas tentativas e replay sem cache.
-- [Execução sticky](../features/sticky-execution.md) explica os caches de replay e por que o replay sem cache continua sendo a alternativa que preserva a correção.
+- [Visão geral](./overview.md) apresenta a divisão entre workflow e
+  atividade.
+- [Restrições de workflow](./workflow-constraints.md) cobre as regras de
+  autoria determinística.
+- [Restrições de atividade](./activity-constraints.md) cobre a segurança de
+  efeitos colaterais e técnicas de idempotência.
+- [Falhas e recuperação](../failures-and-recovery.md) cobre retentativas,
+  imposição de timeouts e reparo.
+- [Modelo de execução de atividades](../features/activity-execution-model.md)
+  explica como atividades enfileiradas, atividades locais, sessões de worker
+  e execução sticky se encaixam.
+- [Atividades locais](../features/local-activities.md) explica as tentativas
+  de atividades locais, os heartbeats de tarefas de workflow, as
+  retentativas e o replay a frio.
+- [Execução sticky](../features/sticky-execution.md) explica os caches de
+  replay sticky e por que o replay a frio continua sendo o fallback de
+  corretude.

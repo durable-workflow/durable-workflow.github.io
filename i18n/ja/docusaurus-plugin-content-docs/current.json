@@ -1,7 +1,4 @@
 {
-  "version.label": {
-    "message": "2.x"
-  },
   "sidebar.tutorialSidebar.category.Service Mode": {
     "message": "サービスモード"
   },
@@ -27,7 +24,7 @@
     "message": "ワークフローの定義"
   },
   "sidebar.tutorialSidebar.category.Defining Workflows.link.generated-index.description": {
-    "message": "Laravel のアプリ内ランタイムで、ワークフローとアクティビティのクラス、ペイロード、識別子、状態の処理を記述します。"
+    "message": "Go、PHP、Python、Rust、TypeScript の SDK でワークフローとアクティビティを定義し、Durable Workflow Server で開始して、データを受け渡し、その ID とステータスを読み取ります。"
   },
   "sidebar.tutorialSidebar.category.Features": {
     "message": "機能"
@@ -39,7 +36,7 @@
     "message": "制約"
   },
   "sidebar.tutorialSidebar.category.Constraints.link.generated-index.description": {
-    "message": "組み込みモードの決定性のルールと構造上の制限を確認します。"
+    "message": "ワークフローとアクティビティの決定性と冪等性の制約、Server の実行保証、そして Server が各実行に適用する構造上の制限を説明します。"
   },
   "sidebar.tutorialSidebar.category.Configuration": {
     "message": "設定"

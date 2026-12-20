@@ -107,7 +107,7 @@ The `WorkflowTaskBridge` contract defines how an external worker interacts with 
 | Verb | Description |
 |------|-------------|
 | `poll` | Find ready workflow tasks matching queue and compatibility criteria |
-| `claim` / `claimStatus` | Claim a specific task, acquiring a 5-minute lease |
+| `claim` / `claimStatus` | Claim a specific task and acquire its lease, which ends at the response's `lease_expires_at` unless `heartbeat` extends it |
 | `historyPayload` | Retrieve the full replay history for a claimed task |
 | `historyPayloadPaginated` | Retrieve history in pages for large workflows |
 | `execute` | Claim and execute a task in-process using the package executor |
@@ -233,6 +233,29 @@ worker to echo two lease-identity fields from the poll or claim response:
 Stale attempts or wrong lease owners are rejected before any command is
 applied, so an expired worker cannot commit replay commands against a
 re-claimed task.
+
+A workflow-task `complete` must carry at least one command; an empty
+`commands` array is refused with `422`. When a task has nothing new to record,
+such as the delivery turn for a signal whose handler schedules nothing or a
+turn whose open waits are all still pending, end it with `fail` and
+`failure.type: "WorkflowTaskWaitingForHistory"`:
+
+```json
+{
+  "lease_owner": "py-worker-1",
+  "workflow_task_attempt": 1,
+  "registration_token": "<registration-token>",
+  "failure": {
+    "message": "No new commands",
+    "type": "WorkflowTaskWaitingForHistory"
+  }
+}
+```
+
+Native Server answers with `outcome: "waiting_for_history"`, records the
+delivery the task carried (for a signal delivery turn, `SignalApplied`), and
+does not retry the task. The run waits for its next durable wake. Any other
+failure type retries the workflow task with the next `workflow_task_attempt`.
 
 ### Lease Registration Token
 
@@ -366,6 +389,20 @@ the required `message`.
 | `complete_workflow` | — | Mark the run as completed (optional `result`) |
 | `fail_workflow` | `message` | Mark the run as failed |
 | `continue_as_new` | — | Close the run and start a new one (optional `arguments`, `workflow_type`) |
+
+Eligible signals get a delivery turn before successful
+[closure](../features/signals.md#acceptance-and-closure). If a signal accepted
+for the run has not had its delivery turn when a completion carries a terminal
+command, Native Server defers the closure. For example, a signal received
+before the worker's first task is already in that task's history as
+`SignalReceived`, with no `SignalApplied`. The completion receipt still says
+`outcome: "completed"` and `recorded: true`, but `run_status` stays open (for
+example `"waiting"`), and `created_task_ids` names a new workflow task that
+delivers the signal, with `resume_source_kind: "workflow_signal"` and
+`workflow_signal_id` set. The terminal command is not recorded in history. The
+worker decides again on that task with the signal delivered, and sends the
+terminal command again if it still applies. Read `run_status`, not `outcome`,
+to learn whether the run closed.
 
 If a cancel or terminate command closes the run while a workflow task is
 leased, workflow-task `history`, `heartbeat`, `complete`, and `fail` calls keep
@@ -514,6 +551,27 @@ fields, allowing long-running activities to respond to cancellation requests.
 When a run-level cancel or terminate command stops a leased activity, heartbeat,
 complete, and fail responses also include `run_closed_reason` and
 `run_closed_at`.
+
+`POST /api/worker/activity-tasks/{task_id}/heartbeat` carries the attempt
+fence from the activity poll response, `lease_owner` and
+`activity_attempt_id`, plus `registration_token` when registration returned
+one. Put [progress snapshot](../features/heartbeats.md#progress-snapshots)
+fields (`message`, `current`, `total`, `unit`, `details`) at the top level of
+the body:
+
+```json
+{
+  "lease_owner": "worker-1",
+  "activity_attempt_id": "01J...",
+  "registration_token": "<registration-token>",
+  "message": "chunk 2",
+  "current": 2,
+  "total": 5
+}
+```
+
+Native Server 3.69.0 refuses a `worker_id` field or a nested `progress` object
+with `422` and `reason: "unsupported_request_field"`.
 
 ## Payload Codecs
 

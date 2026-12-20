@@ -1,110 +1,248 @@
 ---
 sidebar_position: 6
+title: ID de workflow
+description: Cómo identifica el Durable Workflow Server una instancia de workflow y cada una de sus ejecuciones, las reglas para los ID de workflow que aporta quien llama y cómo leer los ID en el código de workflows y actividades.
+tags:
+  - authoring
+  - workflow-start
+keywords:
+  - id de workflow
+  - id de ejecución
+  - id de instancia de workflow
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # ID de workflow {#workflow-id}
 
-:::caution Biblioteca Laravel integrada
+## ID de instancia e ID de ejecución {#instance-ids-and-run-ids}
 
-Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+El Server identifica un workflow con dos ID que tienen duraciones distintas:
 
-:::
+- El **ID de workflow**, también llamado ID de instancia, es el identificador
+  público estable. Quien llama lo aporta al iniciar, o el Server lo genera, y
+  nunca cambia durante la vida del workflow, ni siquiera con continue-as-new.
+- El **ID de ejecución** identifica una ejecución de ese workflow. El Server
+  asigna uno nuevo cada vez que crea una ejecución: en el primer inicio y cada
+  vez que el workflow continúa como nuevo.
 
-## IDs de instancia y de ejecución {#instance-ids-and-run-ids}
+Trata el ID de workflow como el identificador que conservan quienes llaman.
+Trata un ID de ejecución como un puntero a una ejecución, útil para inspección,
+depuración y auditoría.
 
-Un workflow duradero tiene dos identificadores con ciclos de vida distintos:
+## Ciclo de vida del ID de ejecución {#run-id-lifecycle}
 
-- El **id de instancia** (`id()`, `workflowId()`) es la referencia pública estable del workflow. Se genera al iniciarlo por primera vez, o lo proporciona quien llama, y nunca cambia durante su vida, incluidas las cadenas de continuación como nueva ejecución.
-- El **id de ejecución** (`runId()`) identifica una generación concreta de ejecución de ese workflow. Se asigna uno nuevo en cada ejecución, tanto al inicio como al continuar como nueva ejecución.
+Un mismo ID de workflow puede abarcar muchas ejecuciones a lo largo del tiempo:
 
-Usa el id de instancia como referencia pública para realizar llamadas. Usa el id de ejecución para apuntar a una generación concreta al inspeccionar, depurar o auditar; quienes llaman al plano de control a largo plazo no deben seguirlo.
+- Un inicio crea la primera ejecución y su ID de ejecución.
+- [Continue-as-new](/docs/features/continue-as-new) cierra la ejecución actual
+  con el estado `completed` y el motivo de cierre `continued`, e inicia una
+  ejecución nueva con un ID de ejecución nuevo bajo el mismo ID de workflow.
 
-```php
-use Workflow\V2\WorkflowStub;
+Las peticiones resuelven un ID de workflow a su ejecución actual. Las señales,
+consultas, actualizaciones, cancelaciones y terminaciones enviadas a un ID de
+workflow llegan a la ejecución más reciente, así que quienes llaman no
+necesitan seguir los ID de ejecución a través de continue-as-new. Las señales,
+actualizaciones, cancelaciones y terminaciones también tienen una forma dirigida
+a una ejecución, `/api/workflows/{workflowId}/runs/{runId}/...`, que el Server
+rechaza cuando esa ejecución ya no es la actual. Úsala, o los métodos de
+ejecución seleccionada de un SDK, cuando un comando no deba llegar a una
+ejecución posterior. El historial, la exportación del historial y la ruta de
+descripción aceptan un ID de ejecución explícito para inspeccionar una ejecución
+de forma aislada.
 
-$workflow = WorkflowStub::make(MyWorkflow::class);
+El ID de ejecución de un evento de historial, de una fila de listado o de una
+exportación siempre pertenece a la ejecución dueña de ese registro. No esperes
+que el ID de ejecución del historial de una ejecución anterior coincida con el
+ID de ejecución actual del workflow.
 
-$id = $workflow->id();
+## ID de instancia definidos por el usuario {#user-defined-instance-ids}
 
-$workflow->start();
+Un ID de workflow tiene entre 1 y 128 caracteres y solo usa letras y dígitos
+ASCII, `.`, `_`, `-` y `:`. No puede ser `.` ni `..`, de modo que siempre sigue
+siendo un único segmento de ruta URL. El Server rechaza cualquier otro ID con
+`422` antes de crear nada.
 
-$runId = $workflow->runId();
+Todos los clientes de SDK reciben el ID de workflow como opción de inicio
+obligatoria; consulta [Iniciar workflows](./starting-workflows.md). Quien llame
+directamente por HTTP puede omitir `workflow_id`, y entonces el Server genera
+uno y lo devuelve en la respuesta del inicio.
+
+### Elegir un ID aportado por quien llama {#choosing-a-caller-supplied-id}
+
+Elige un ID que nombre una operación de negocio. Reintentar el mismo inicio debe
+reutilizar ese ID; una operación distinta recibe un ID nuevo. Incluye un prefijo
+con el tipo de workflow y, cuando haga falta, una referencia opaca al tenant
+para evitar colisiones entre aplicaciones que comparten un Server. Por ejemplo,
+`order:tenant-7f2:01J9Z6K6Z2EPV5G0C3R8F4M9AN` combina esos prefijos con un
+identificador resistente a colisiones.
+
+Los ID de workflow son únicos en todo el Server, no por namespace: un inicio con
+un ID ya usado en otro namespace se rechaza con
+`workflow_id_reserved_in_namespace`. Un prefijo de tenant es una convención de
+nombres, no un límite de autorización; configura el
+[aislamiento por namespace](../polyglot/namespace-auth-workers.md) por separado.
+
+El ID no anula la
+[política de duplicados](./starting-workflows.md#duplicate-policy). La
+predeterminada, `fail`, rechaza un segundo inicio. `use-existing` devuelve la
+ejecución abierta sin iniciar otra ni sustituir sus argumentos. Un ID cuya
+ejecución se ha cerrado sigue reservado con ambas políticas, e iniciar un tipo
+de workflow distinto no lo libera.
+
+### Los ID son metadatos visibles {#ids-are-visible-metadata}
+
+Los ID de workflow aparecen en texto plano en Waterline, las URL, la salida de
+la CLI, los logs, las exportaciones del historial y la base de datos. La
+codificación Avro no los oculta, y la
+[protección de payloads](../polyglot/payload-protection.md) sella los valores de
+negocio, no los ID. Usa referencias opacas en lugar de direcciones de correo,
+nombres, tokens de acceso u otros datos personales o secretos. Un ID imposible
+de adivinar no sustituye a la autorización.
+
+## Leer los ID en el código de workflows y actividades {#read-the-ids}
+
+El código de workflow lee los ID de la ejecución que está ejecutando; no cambian
+durante el replay. El código de actividad lee los ID de la ejecución que la
+programó.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+El SDK de Go no expone ninguno de los dos ID al código de workflow. Una
+actividad lee el ID de la ejecución que la programó desde
+`worker.ActivityInfoFromContext`, pero no el ID de workflow. Cuando el código
+necesite el ID de workflow, pásalo en la entrada al iniciar el workflow.
+
+```go
+package orders
+
+import (
+	"context"
+
+	"go.durable-workflow.com/sdk/worker"
+)
+
+type Receipt struct {
+	OrderID string
+}
+
+func recordReceipt(ctx context.Context, input Receipt) (string, error) {
+	info, ok := worker.ActivityInfoFromContext(ctx)
+	if !ok {
+		return "", nil
+	}
+	return info.RunID + ":" + input.OrderID, nil
+}
 ```
 
-Usa el id de instancia para la referencia pública estable del workflow y el id de ejecución para inspeccionar una ejecución concreta.
-
-## Ciclo de vida del id de ejecución {#run-id-lifecycle}
-
-Un id de ejecución identifica una generación. Cada generación de workflow v2 tiene su propio id, y un id de instancia puede abarcar muchas generaciones:
-
-- Un `start()` nuevo crea la primera ejecución y su id.
-- `continueAsNew(...)` cierra la ejecución actual como `completed` / `continued` e inicia otra con un nuevo id bajo la misma instancia. Consulta [Continuar como nueva ejecución](/docs/features/continue-as-new).
-
-Como el id de ejecución pertenece a una generación, las llamadas que necesiten comportamiento duradero entre transiciones deben resolver por id de instancia:
-
-- Las señales, consultas, actualizaciones y comandos del operador siempre resuelven la ejecución duradera más reciente de la instancia. Quien llama no necesita seguir los ids al continuar como nueva ejecución.
-- Las herramientas que fijan una generación, como el detalle de ejecución de Waterline, una exportación de historial o un depurador de reproducción, aceptan un id explícito para inspeccionar esa ejecución de forma aislada.
-
-El id de ejecución aparece como `runId()` dentro de workflows y actividades, y como `workflow_run_id` / `run_id` en el historial, las proyecciones y las exportaciones. Siempre pertenece a la generación propietaria del evento o fila. No esperes que el id de eventos antiguos coincida con el id actual de la misma instancia.
-
-## IDs de instancia definidos por el usuario {#user-defined-instance-ids}
-
-Al iniciar un workflow puedes especificar su id. Debe ser una cadena segura para URL de hasta 191 caracteres que solo contenga letras, números, `.`, `_`, `-` y `:`.
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-$workflow = WorkflowStub::make(MyWorkflow::class, 'order-123');
-```
+<?php
 
-Después puedes cargar el workflow con ese id personalizado.
+use DurableWorkflow\Attribute\Activity;
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\ActivityContext;
+use DurableWorkflow\Worker\WorkflowContext;
 
-```php
-$workflow = WorkflowStub::load('order-123');
-```
-
-### Elegir un ID proporcionado por quien llama {#choosing-a-caller-supplied-id}
-
-Elige un ID que identifique de forma coherente una operación de negocio. Los
-reintentos del mismo inicio deben reutilizarlo; genera otro para una operación
-distinta. Incluye un prefijo del tipo de workflow y, si hace falta, una referencia
-opaca al cliente para evitar colisiones entre aplicaciones que comparten almacén.
-Por ejemplo, `order:tenant-7f2:01J9Z6K6Z2EPV5G0C3R8F4M9AN` combina los prefijos
-con un identificador resistente a colisiones. El prefijo de cliente es una
-convención de nombres, no un límite de autorización. Configura por separado el
-aislamiento por espacios de nombres.
-
-El ID no sustituye la [política de inicios duplicados](../configuration/options.md).
-Por defecto se rechazan. `ReturnExistingActive` puede devolver el workflow activo
-existente sin iniciar otra ejecución ni reemplazar sus argumentos originales.
-El ID de una instancia completada sigue reservado; cambiar el tipo de workflow
-no vuelve a liberarlo.
-
-### Los IDs son metadatos visibles {#ids-are-visible-metadata}
-
-Los IDs de instancia aparecen en texto plano en Waterline, URL, salida de la CLI,
-registros, exportaciones y base de datos. La codificación Avro no cifra las
-cargas útiles ni protege estos identificadores. Los paquetes publicados no
-ofrecen un hook compatible de cifrado de cargas útiles en el cliente.
-[El issue compartido #217](https://github.com/durable-workflow/.github/issues/217)
-lleva el seguimiento de esa función. Usa referencias opacas en lugar de
-correos, nombres, tokens u otros datos personales o secretos. Conserva los datos
-sensibles de negocio en campos de carga útil protegidos por la política de datos
-de tu aplicación. Un ID difícil de adivinar no sustituye la autorización.
-
-## Acceder a los IDs desde actividades y workflows {#accessing-ids-inside-activities-and-workflows}
-
-Dentro de una actividad:
-
-```php
-use Workflow\V2\Activity;
-
-class MyActivity extends Activity
+final class ReceiptWorkflow
 {
-    public function handle(): void
+    #[Workflow('orders.receipt')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        $id = $this->workflowId();
-        $runId = $this->runId();
+        return $context->activity('orders.record-receipt', [
+            $orderId,
+            $context->workflowId,
+            $context->runId,
+        ]);
+    }
+}
+
+final class ReceiptActivities
+{
+    #[Activity('orders.record-receipt')]
+    public function record(ActivityContext $context, string $orderId, string $workflowId, string $runId): string
+    {
+        // $context->workflowId and $context->runId name the run that scheduled this activity.
+        return "{$context->runId}:{$orderId}";
     }
 }
 ```
 
-Dentro de un workflow, `$this->workflowId()` devuelve el id de instancia y `$this->runId()` devuelve el id de la ejecución seleccionada que se está ejecutando.
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import activity, workflow
+
+
+@workflow.defn(name="orders.receipt")
+class ReceiptWorkflow:
+    def run(self, ctx, order_id):
+        identity = {"workflow_id": ctx.workflow_id, "run_id": ctx.run_id}
+        return (yield ctx.schedule_activity("orders.record-receipt", [order_id, identity]))
+
+
+@activity.defn(name="orders.record-receipt")
+async def record_receipt(order_id: str, identity: dict) -> str:
+    info = activity.context().info
+    return f"{info.run_id}:{order_id}"
+```
+
+Consulta [Identidad del workflow actual](../polyglot/python.md#workflow-identity).
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.receipt", |ctx, input| async move {
+        let identity = ctx.workflow_identity()?;
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        ctx.activity(
+            "orders.record-receipt",
+            json!([order_id, identity.workflow_id, identity.run_id]),
+        )
+        .await
+    });
+
+    worker.register_activity("orders.record-receipt", |ctx, arguments| async move {
+        let order_id = arguments.get(0).and_then(|value| value.as_str()).unwrap_or_default();
+        Ok(json!(format!("{}:{order_id}", ctx.run_id().unwrap_or_default())))
+    });
+}
+```
+
+`workflow_identity()` devuelve los campos opcionales `workflow_id` y `run_id`.
+En una actividad, `ctx.workflow_id()` y `ctx.run_id()` devuelven `None` cuando
+un Server más antiguo los omitió.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+El SDK de TypeScript no expone ninguno de los dos ID al código de workflow. Una
+actividad lee ambos desde `ctx.info`. Cuando el código de workflow necesite el
+ID de workflow, pásalo como argumento al iniciar el workflow.
+
+```ts title="receipt.ts"
+import { implementActivity } from '@durable-workflow/sdk/worker';
+import { defineActivity } from '@durable-workflow/sdk/workflow';
+
+export const recordReceipt = defineActivity<[orderId: string], string>('orders.record-receipt');
+
+export const recordReceiptActivity = implementActivity(recordReceipt, (ctx, orderId) => {
+  return `${ctx.info.workflowId ?? 'unknown'}/${ctx.info.runId ?? 'unknown'}:${orderId}`;
+});
+```
+
+</TabItem>
+</Tabs>
+
+Desde un cliente, un inicio devuelve un handle que contiene ambos ID, y cada SDK
+puede construir un handle para un ID de workflow existente; consulta
+[Estado del workflow](./workflow-status.md#read-a-runs-status).

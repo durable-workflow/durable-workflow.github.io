@@ -83,7 +83,7 @@ Die älteren Zeilen dokumentieren die Anforderungen ihrer benannten Versionen.
 Maßgeblich sind der [veröffentlichte eingebettete Upgrade-Vertrag](https://github.com/durable-workflow/workflow/blob/2.51.1/resources/laravel-embedded-upgrade-contract.json)
 und die jeweilige `composer.json`. Das aktuelle eingebettete Release wurde mit
 Laravel 12/PHP 8.2–8.4 und Laravel 13/PHP 8.3–8.4 geprüft. Es entfernt PHP 8.1
-und Laravel 10/11. Die [historische stabile v1-Anleitung](/docs/1.x/installation/)
+und Laravel 10/11. Die [historische stabile v1-Anleitung](https://github.com/durable-workflow/workflow/tree/1.x)
 und die [eigenen PHP-SDK-Anforderungen](https://php.durable-workflow.com/) bleiben getrennt.
 
 Workflow 2.51.1 und PHP-SDK 3.51.0 heben die Laravel-Mindestversionen auf
@@ -153,7 +153,7 @@ Siehe die Versionshinweise zu [2.25.0](https://github.com/durable-workflow/workf
 
 Workflow 2.27 behält die Mindestanforderungen von 2.21 und das eingebettete Worker-Protokoll `1.22` bei und fügt keine Datenbankmigration hinzu. Vor dem Upgrade zu prüfende Änderungen:
 
-- Ab 2.27 repariert und führt eine eingebettete App Arbeit nur in ihren eigenen Namespaces aus. Startet, plant oder signalisiert die App Workflows in anderen Namespaces als `DW_V2_NAMESPACE`, führen Sie alle in `DW_V2_NAMESPACES` auf. Ein Prozess, der jeden Namespace bedient, setzt `DW_V2_ALL_NAMESPACES=true`. Siehe [Welche Namespaces eine App ausführt](./configuration/options.md#namespace-allowlist).
+- Ab 2.27 repariert und führt eine eingebettete App Arbeit nur in ihren eigenen Namespaces aus. Startet, plant oder signalisiert die App Workflows in anderen Namespaces als `DW_V2_NAMESPACE`, führen Sie alle in `DW_V2_NAMESPACES` auf. Ein Prozess, der jeden Namespace bedient, setzt `DW_V2_ALL_NAMESPACES=true`.
 - Ab 2.27 kostet der Abschluss eines Kindes den Elternworkflow gleich viel Arbeit, egal wie viele Geschwister es gibt. Siehe [Kosten breiter Verzweigungen](./features/child-workflows.md#fan-out-cost).
 
 Siehe die [Versionshinweise zu 2.27.0](https://github.com/durable-workflow/workflow/releases/tag/2.27.0).
@@ -243,7 +243,7 @@ Erlaubt:
 Erforderlich:
 - Ankündigung in Veröffentlichungshinweisen mindestens eine Nebenversion vor der Hauptversion
 - soweit möglich, Auslieferung der neuen neben der alten Schnittstelle in einer vorhergehenden Nebenversion, damit Aufrufer vor der Hauptversion migrieren können
-- Dokumentation des Migrationswegs im [Migrationsleitfaden](/docs/migration) vor der Veröffentlichung
+- Dokumentation des Migrationswegs im [Migrationsleitfaden](/docs/rolling-upgrades/) vor der Veröffentlichung
 
 ## Ausschließlich diagnostische und garantierte Felder {#diagnostic-only-versus-guaranteed-fields}
 

@@ -1,137 +1,241 @@
 ---
 sidebar_position: 4
+title: Pasar datos
+description: Pasa argumentos a workflows y actividades y lee los resultados, con el formato de payload Avro compartido, su límite de tamaño y lo que debe quedar fuera del historial.
+tags:
+  - authoring
+  - payloads
+keywords:
+  - argumentos de workflow
+  - argumentos de actividad
+  - payload de durable workflow
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Pasar datos {#passing-data}
 
-:::caution Biblioteca Laravel integrada
+Los workflows y las actividades reciben argumentos y devuelven resultados. Cada
+valor que pasa por el Server, como los argumentos de inicio, los argumentos y
+resultados de actividades, las señales, las consultas y las actualizaciones, es
+un payload: el SDK lo codifica, el Server lo almacena en el historial y otro
+worker, en cualquier lenguaje, lo decodifica.
 
-Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+## Qué almacena el Server {#what-the-server-stores}
 
-:::
+- **Un único formato de payload.** Un payload es un sobre
+  `{"codec": "avro", "blob": "..."}` alrededor de un valor del
+  [esquema Avro Value](../polyglot/avro-value-protocol.md) compartido. El
+  esquema tiene null, booleano, entero de 64 bits, double, bytes, cadena, lista
+  y mapa con claves de cadena. Mantiene `7` distinto de `7.0` y el texto
+  distinto de los bytes en todos los SDK. El Server rechaza cualquier otro códec
+  con `unsupported_payload_codec`.
+- **Los argumentos son posicionales.** Los argumentos de inicio y los de
+  actividad son una sola lista codificada. Cada elemento se pasa al workflow o a
+  la actividad como un argumento, en orden. Un resultado es un único valor.
+- **Sin objetos del lenguaje.** Los payloads nunca llevan objetos PHP
+  serializados, pickles de Python, structs de Go ni instancias de clases de
+  JavaScript. Cada SDK traduce sus propios tipos a los tipos de valor
+  compartidos y viceversa.
+- **Se registra una vez.** Un valor se escribe en el historial cuando se
+  produce por primera vez. El replay lo vuelve a leer del historial; nunca se lo
+  pide de nuevo a quien lo produjo.
 
-Puedes pasar datos a un workflow mediante el método `start()`.
+El Server limita el tamaño de un payload a 2 MiB de forma predeterminada
+(`DW_V2_LIMIT_PAYLOAD_SIZE_BYTES`) y el tamaño de una petición a
+`DW_MAX_PAYLOAD_BYTES`. Consulta [Tamaño de payload](../constraints/structural-limits.md#payload-size).
 
-```php
-use Workflow\V2\WorkflowStub;
+## Pasar argumentos y leer el resultado {#pass-arguments-and-read-the-result}
 
-$workflow = WorkflowStub::make(MyWorkflow::class);
-$workflow->start('world');
-```
+Cada ejemplo pasa un ID de pedido y un ID de cliente al workflow, los reenvía a
+una actividad y lee el resultado del workflow desde el cliente.
 
-Los argumentos se pasan al método `handle()` del workflow.
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-Del mismo modo, puedes pasar datos a una actividad mediante la función auxiliar `activity()`.
+Un workflow o una actividad de Go recibe una estructura de entrada, que viaja
+como un único argumento de tipo mapa con las claves de sus etiquetas `json`.
 
-```php
-use function Workflow\V2\activity;
-use Workflow\V2\Workflow;
+```go
+package orders
 
-class MyWorkflow extends Workflow
-{
-    public function handle($name)
-    {
-        return activity(MyActivity::class, $name);
-    }
+import (
+	"context"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Greet struct {
+	OrderID    string `json:"order_id"`
+	CustomerID int64  `json:"customer_id"`
+}
+
+var (
+	GreetCustomer = dw.Workflow[Greet, string]("orders.greet")
+	BuildGreeting = dw.Activity[Greet, string]("orders.build-greeting")
+)
+
+func greetCustomer(ctx workflow.Context, input Greet) (string, error) {
+	return workflow.CallActivity(ctx, BuildGreeting, input)
+}
+
+func StartGreeting(ctx context.Context, sdk *client.Client) (string, error) {
+	handle, err := client.Start(ctx, sdk, GreetCustomer, client.StartOptions{
+		WorkflowID: "greet-1042",
+		TaskQueue:  "orders",
+	}, Greet{OrderID: "1042", CustomerID: 7})
+	if err != nil {
+		return "", err
+	}
+	return handle.Result(ctx)
 }
 ```
 
-Los argumentos se pasan al método `handle()` de la actividad.
+`sdk.StartNamed(ctx, name, options, arguments...)` pasa argumentos posicionales
+a un workflow escrito en otro SDK. Consulta [Paquetes](../polyglot/go.md#packages)
+para la correspondencia de valores.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Activity;
+<?php
 
-class MyActivity extends Activity
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class GreetWorkflow
 {
-    public function handle($name)
+    #[Workflow('orders.greet')]
+    public function run(WorkflowContext $context, string $orderId, int $customerId): string
     {
-        return "Hello, {$name}!";
+        return $context->activity('orders.build-greeting', [$orderId, $customerId]);
     }
+}
+
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
+
+$handle = $client->startWorkflow(
+    workflowType: 'orders.greet',
+    workflowId: 'greet-1042',
+    taskQueue: 'orders',
+    input: ['1042', 7],
+);
+
+$greeting = $handle->result(timeoutSeconds: 30);
+```
+
+Una cadena de PHP es texto. Envuelve los datos binarios con
+`AvroBinaryValue::fromBytes()` y envía un mapa vacío explícito con
+`AvroMapValue::fromPairs([])`; consulta el
+[protocolo Avro Value](../polyglot/avro-value-protocol.md#value-policy).
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Client, workflow
+
+
+@workflow.defn(name="orders.greet")
+class GreetWorkflow:
+    def run(self, ctx, order_id, customer_id):
+        return (yield ctx.schedule_activity("orders.build-greeting", [order_id, customer_id]))
+
+
+async def start_greeting(client: Client) -> str:
+    handle = await client.start_workflow(
+        workflow_type="orders.greet",
+        task_queue="orders",
+        workflow_id="greet-1042",
+        input=["1042", 7],
+    )
+    return await handle.result(timeout=30.0)
+```
+
+Consulta [Códec de payload](../polyglot/python.md#payload-codec) para los tipos
+que hacen el viaje de ida y vuelta con los demás SDK.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Client, Value, Worker, WorkflowResultOptions};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.greet", |ctx, input| async move {
+        // `input` is the argument list: ["1042", 7].
+        ctx.activity("orders.build-greeting", input).await
+    });
+}
+
+pub async fn start_greeting(client: &Client) -> durable_workflow::Result<Value> {
+    let handle = client
+        .start_workflow("orders.greet", "orders", "greet-1042", json!(["1042", 7]))
+        .await?;
+    handle.result(WorkflowResultOptions::default()).await
 }
 ```
 
-import PassingDataSimulator from '@site/src/components/PassingDataSimulator';
+Una tupla pasada a `ctx.activity_typed` aporta las mismas posiciones; consulta
+[Argumentos posicionales de actividad](../polyglot/rust.md#positional-activity-arguments)
+y [Sobre del payload](../polyglot/rust.md#payload-envelope).
 
-<PassingDataSimulator />
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-En general, pasa solo pequeñas cantidades de datos de esta forma. Para datos grandes, escríbelos en la base de datos, caché o sistema de archivos. Después pasa la clave o ruta al workflow y las actividades, que podrán usarlas para leer los datos.
+```ts title="greet.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-Cuando la aplicación necesite transportar grandes volúmenes de bytes por el historial, como documentos, blobs multimedia o exportaciones serializadas, habilita [Almacenamiento externo de cargas útiles](../features/external-payload-storage.md) en el espacio de nombres. El runtime traslada las cargas que superen el umbral a un almacén de objetos configurado y registra un sobre de referencia verificable en el historial. Así conserva la integridad de la reproducción respetando el [límite estructural `payload_size_bytes`](../constraints/structural-limits.md#payload-size).
+const buildGreeting = defineActivity<[orderId: string, customerId: number], string>('orders.build-greeting');
 
-## Resultado {#output}
+export const greet = defineWorkflow('orders.greet', async (ctx, orderId: string, customerId: number) => {
+  return ctx.activity(buildGreeting, orderId, customerId);
+});
 
-Una vez completado el workflow, puedes recuperar el resultado mediante `output()`.
-
-```php
-$workflow->output();
-=> 'Hello, world!'
-```
-
-## Modelos {#models}
-
-Las cargas útiles de V2 usan un formato de valores portable, así que un modelo Eloquent no puede ser argumento ni resultado de un workflow o una actividad. Pasa la clave del modelo y carga el modelo dentro de la actividad que lo usa.
-
-```php
-use function Workflow\V2\activity;
-use Workflow\V2\Workflow;
-
-class MyWorkflow extends Workflow
-{
-    public function handle(int $userId)
-    {
-        return activity(MyActivity::class, $userId);
-    }
+export async function startGreeting(client: Client): Promise<string> {
+  const handle = await client.start(greet, { workflowId: 'greet-1042', taskQueue: 'orders', args: ['1042', 7] });
+  return handle.result();
 }
 ```
 
-```php
-use App\Models\User;
-use Workflow\V2\Activity;
+`Date` y otras instancias de clase se rechazan con un `CodecError`; envía una
+fecha como cadena ISO 8601. Consulta [Payloads](../polyglot/typescript.md#payloads).
 
-class MyActivity extends Activity
-{
-    public function handle(int $userId)
-    {
-        $user = User::findOrFail($userId);
+</TabItem>
+</Tabs>
 
-        return "Hello, {$user->name}!";
-    }
-}
-```
+## Mantener los payloads pequeños {#keep-payloads-small}
 
-Carga los modelos en actividades, no en el código del workflow. El código del workflow se vuelve a ejecutar durante el replay, y una consulta a la base de datos puede devolver filas distintas en un replay posterior.
+Pasa valores pequeños. En lugar de pasar un documento grande, escríbelo en una
+base de datos, una caché o un almacén de objetos y pasa su clave o su ruta. La
+actividad que necesita los datos los lee con esa clave.
 
-Pasar un modelo a `start()` lanza una `InvalidArgumentException`. Pasar un modelo a `activity()` hace fallar la ejecución del workflow. Ambos mensajes de error comienzan con `unsupported_value_type`.
+Cuando la aplicación realmente necesite llevar bytes grandes a través del
+historial, como documentos, contenido multimedia o exportaciones, activa el
+[almacenamiento externo de payloads](../features/external-payload-storage.md)
+en el namespace. El SDK sube los payloads que superan el umbral del namespace y
+registra en su lugar una referencia verificable en el historial, lo que mantiene
+el payload dentro del [límite estructural `payload_size`](../constraints/structural-limits.md#payload-size).
 
-La misma regla se aplica a las colecciones de Eloquent. Pasa un array de claves en su lugar. Si la actividad solo necesita algunos atributos, pasa solo esos valores como array. El historial del workflow los conserva, así que nunca incluyas credenciales ni otros secretos.
+## Pasar identificadores, no registros {#pass-identifiers-not-records}
 
-En v1, los workflows y las actividades recibían modelos mediante `SerializesModels`, que guardaba un identificador del modelo y lo volvía a cargar al ejecutar el job. V2 no hace esto.
+Pasa la clave de un registro de base de datos y carga el registro dentro de la
+actividad que lo usa, no en el código de workflow. El código de workflow se
+reproduce con replay, y una consulta que vuelve a ejecutarse en un replay
+posterior puede devolver filas distintas. Una actividad se ejecuta una vez por
+intento y su resultado queda registrado.
 
-## Inyección de dependencias {#dependency-injection}
-
-Además de pasar datos, puedes declarar tipos de dependencias en los métodos `handle()` del workflow o actividad. El contenedor de servicios de Laravel las inyectará automáticamente.
-
-```php
-use Illuminate\Contracts\Foundation\Application;
-use Workflow\V2\Workflow;
-
-class MyWorkflow extends Workflow
-{
-    public function handle(Application $app)
-    {
-        if ($app->runningInConsole()) {
-            // ...
-        }
-    }
-}
-```
-
-La inyección de dependencias no relaja el determinismo del workflow. Puede
-declarar servicios estables, como el contenedor de Laravel o lectores de
-configuración, pero las dependencias que realizan trabajo siguen necesitando
-el límite duradero adecuado. Coloca la E/S externa, el acceso a bases de datos,
-las llamadas a servicios y cualquier trabajo que pueda fallar o deba reintentarse
-en `activity(...)` o `localActivity(...)`. Usa `sideEffect()` solo para una
-instantánea única y segura para la reproducción que deba quedar fijada en el
-historial, como una lectura del reloj, aleatoriedad generada o un valor de
-configuración capturado al decidir.
+Si la actividad solo necesita unos pocos campos, pasa solo esos valores. El
+historial guarda cada argumento y cada resultado, y los operadores pueden
+leerlos, así que nunca pases credenciales ni otros secretos. Para que los
+valores de negocio sean ilegibles para el Server, usa la
+[protección de payloads](../polyglot/payload-protection.md).

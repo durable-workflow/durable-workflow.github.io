@@ -34,4 +34,4 @@ scripts/dev list           # the apps and their ports
 scripts/dev python-django  # Server + Waterline, then the app and its worker
 ```
 
-Die README jeder Anwendung nennt die Dateien, die Sie zuerst lesen sollten. Die [README der Anwendungen](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md) beschreibt das gemeinsame Szenario und den Vertrag, den jede Anwendung implementiert. Für einen ersten Workflow mit einem SDK verwenden Sie den [Durable-Workflow-2.0-Schnellstart](/docs/quickstart/).
+Die README jeder Anwendung nennt die Dateien, die Sie zuerst lesen sollten. Die [README der Anwendungen](https://github.com/durable-workflow/sample-app/blob/main/apps/README.md) beschreibt das gemeinsame Szenario und den Vertrag, den jede Anwendung implementiert. Für einen ersten Workflow mit einem SDK verwenden Sie den [Schnellstart](/docs/quickstart/).

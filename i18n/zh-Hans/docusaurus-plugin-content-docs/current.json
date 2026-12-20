@@ -1,7 +1,4 @@
 {
-  "version.label": {
-    "message": "2.x"
-  },
   "sidebar.tutorialSidebar.category.Service Mode": {
     "message": "服务模式"
   },
@@ -27,7 +24,7 @@
     "message": "定义工作流"
   },
   "sidebar.tutorialSidebar.category.Defining Workflows.link.generated-index.description": {
-    "message": "在 Laravel 内嵌模式中定义工作流、活动、数据、标识和状态。"
+    "message": "使用 Go、PHP、Python、Rust 和 TypeScript SDK 定义工作流和活动，在 Durable Workflow Server 上启动它们、传递数据，并读取它们的 ID 和状态。"
   },
   "sidebar.tutorialSidebar.category.Features": {
     "message": "功能"
@@ -39,7 +36,7 @@
     "message": "约束"
   },
   "sidebar.tutorialSidebar.category.Constraints.link.generated-index.description": {
-    "message": "了解内嵌模式的确定性规则和结构限制。"
+    "message": "工作流和活动的确定性与幂等性约束、Server 的执行保证，以及它对每次运行强制执行的结构限制。"
   },
   "sidebar.tutorialSidebar.category.Configuration": {
     "message": "配置"

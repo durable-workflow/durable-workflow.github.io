@@ -16,7 +16,7 @@ import PythonPackageReleaseLink from '@site/src/components/PythonPackageReleaseL
 
 # はじめに {#introduction}
 
-Durable Workflow 2.0 は、短命なアプリケーションプロセスの外にワークフローの状態と履歴を保存します。Go、PHP、Python、Rust、TypeScript の Worker は、再起動後も安全に処理を再開できます。初めて使う場合は、[クイックスタート](/docs/quickstart/)で一つのワークフローを `completed` まで実行してから、詳しい[機能一覧](/docs/capabilities/)に進んでください。
+Durable Workflow は、短命なアプリケーションプロセスの外にワークフローの状態と履歴を保存します。Go、PHP、Python、Rust、TypeScript の Worker は、再起動後も安全に処理を再開できます。初めて使う場合は、[クイックスタート](/docs/quickstart/)で一つのワークフローを `completed` まで実行してから、詳しい[機能一覧](/docs/capabilities/)に進んでください。
 
 ## デプロイ方法を選ぶ {#choose-a-deployment-model}
 
