@@ -678,7 +678,9 @@ uma mudança de workflow.
   de combinadores que fazem mais de uma chamada durável; veja
   [Atualizações](#updates) e [Grupos paralelos e seleção](#parallel-groups).
 - Envio de sinais para outro workflow a partir do código de workflow,
-  auxiliares de saga, [workflow streams](./workflow-streams.md),
+  auxiliares de saga,
+  [fluxos de mensagens](../features/message-streams.md),
+  [workflow streams](./workflow-streams.md),
   [operações de serviço](./service-operations.md), sessões de worker,
   [patches escalonados](./staged-patches.md), listagem de workflows e
   histórico de agendamentos.

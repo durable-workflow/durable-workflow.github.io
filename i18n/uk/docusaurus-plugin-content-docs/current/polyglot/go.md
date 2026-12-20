@@ -1852,6 +1852,10 @@ Go SDK дотримується семантичного версіонуван�
   що має обробники update
 - доставки скасування до групи з дочірнім workflow або до вибору з
   учасником-дочірнім workflow чи signal
+- memo чи search attributes для запущеного workflow, а також їх upsert з
+  коду workflow; див. [Memo](../features/memo.md) і
+  [Search attributes](../features/search-attributes.md)
+- [потоків повідомлень](../features/message-streams.md)
 
 Кожна можливість з'являється в цьому посібнику, щойно стає доступною
 в основній гілці SDK.

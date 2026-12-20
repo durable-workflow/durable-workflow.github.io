@@ -1,216 +1,354 @@
 ---
-sidebar_position: 17
+sidebar_position: 10
+title: Attributs de recherche
+description: Enregistrer des attributs de recherche typés sur le Durable Workflow Server, les définir au démarrage ou depuis le code de workflow, et filtrer les listes de workflows par leur valeur, en Go, PHP, Python, Rust et TypeScript.
+tags:
+  - visibility
+  - search-attributes
+keywords:
+  - attributs de recherche
+  - visibilité des workflows
+  - filtrer les workflows
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Attributs de recherche {#search-attributes}
 
-:::caution Bibliothèque Laravel embarquée
+Les attributs de recherche sont des paires clé-valeur typées sur une exécution
+de workflow, que le Server indexe. Définissez-les au démarrage d’un workflow
+ou depuis le code de workflow au fil de l’exécution, puis filtrez les listes
+de workflows par leur valeur, par exemple toutes les commandes dont le statut
+est `charged`. Utilisez le [mémo](./memo.md) pour les valeurs qu’il suffit
+d’afficher, sans filtrer, et une [requête de lecture](./queries.md) pour poser
+une question à un workflow en cours.
 
-Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
-
-:::
-
-Les attributs de recherche sont des paires clé-valeur typées et indexées qu’un workflow peut insérer ou modifier à tout moment. Contrairement aux étiquettes de visibilité, définies une seule fois au démarrage, ils évoluent avec le workflow. Ils conviennent au suivi du statut, des identifiants clients ou de toute métadonnée visible par les opérateurs qui change pendant une exécution.
-
-## Insérer ou modifier les attributs de recherche {#upserting-search-attributes}
-
-`upsertSearchAttributes()` est une fonction séquentielle durable. Chaque appel enregistre un événement typé `SearchAttributesUpserted` et fusionne les nouveaux attributs dans ceux persistés de l’exécution.
-
-```php
-use Workflow\V2\Workflow;
-use function Workflow\V2\{activity, upsertSearchAttributes};
-
-final class OrderWorkflow extends Workflow
-{
-    public function handle(string $orderId, string $customer): array
-    {
-        upsertSearchAttributes([
-            'status' => 'processing',
-            'customer' => $customer,
-            'order_id' => $orderId,
-        ]);
-
-        $result = activity(ProcessOrderActivity::class, $orderId);
-
-        upsertSearchAttributes([
-            'status' => 'completed',
-            'result' => $result->outcome,
-        ]);
-
-        return $result->toArray();
-    }
-}
-```
-
-## Définir les attributs au démarrage {#setting-search-attributes-at-start-time}
-
-Les attributs peuvent aussi être définis au démarrage via `StartOptions::withSearchAttributes()`. Ils sont immédiatement enregistrés sur l’exécution et apparaissent dans les événements `StartAccepted` et `WorkflowStarted`. Les appels `upsertSearchAttributes()` suivants fusionnent leurs valeurs avec eux.
-
-```php
-use Workflow\V2\StartOptions;
-use Workflow\V2\WorkflowStub;
-
-$workflow = WorkflowStub::make(OrderWorkflow::class, 'order-42');
-$workflow->start(
-    $orderId,
-    $customer,
-    StartOptions::rejectDuplicate()->withSearchAttributes([
-        'env' => 'production',
-        'region' => 'us-east',
-        'priority' => 'high',
-    ]),
-);
-```
-
-Vous pouvez chaîner `withSearchAttributes()` avec les autres méthodes de construction de `StartOptions` :
-
-```php
-$options = StartOptions::rejectDuplicate()
-    ->withBusinessKey('order-42')
-    ->withLabels(['tenant' => 'acme'])
-    ->withMemo(['note' => 'VIP order'])
-    ->withSearchAttributes(['priority' => 'high']);
-
-$workflow->start($orderId, $customer, $options);
-```
-
-Les attributs de recherche au démarrage suivent les mêmes règles de clés et limites que `upsertSearchAttributes()`. Les valeurs null sont ignorées (non enregistrées). Un démarrage au-delà d’une limite est refusé avant toute écriture.
-
-### Plan de contrôle {#control-plane}
-
-La méthode `start()` du plan de contrôle accepte aussi des attributs de recherche :
-
-```php
-$controlPlane->start('orders.process-order', 'order-42', [
-    'arguments' => $serializedArgs,
-    'search_attributes' => ['env' => 'production', 'priority' => 'high'],
-]);
-```
-
-## Fonctionnement {#how-it-works}
-
-La fonction `upsertSearchAttributes()` accepte un tableau associatif de paires clé-valeur :
-
-- Les **clés** doivent compter de 1 à 64 caractères parmi les lettres, chiffres, `.`, `_`, `-` et `:`
-- Les **valeurs** sont une chaîne, un int, un float, un bool, une liste de chaînes ou null. Voir [Confidentialité et limites](#privacy-and-limits) pour les limites de taille
-- Passer `null` comme valeur supprime cette clé des attributs de recherche
-
-Chaque appel :
-
-1. Suspend la fibre de workflow et émet une commande `UpsertSearchAttributesCall`
-2. Fait valider et normaliser les attributs par l’exécuteur (clés triées alphabétiquement)
-3. Ajoute un événement `SearchAttributesUpserted` avec les `attributes` insérés ou modifiés et le résultat complet `merged`
-4. Met à jour la colonne `search_attributes` avec la table fusionnée
-5. Actualise la projection de résumé pour que Waterline reflète immédiatement le changement
-
-À la relecture, les événements enregistrés sont réutilisés sans réexécuter la modification, préservant le déterminisme.
+Les valeurs des attributs de recherche sont stockées et affichées en clair
+pour toute personne autorisée à lister ou à décrire les workflows de l’espace
+de noms. N’y placez ni secrets, ni jetons, ni données personnelles.
 
 ## Enregistrer des attributs {#registering-attributes}
 
-Sur le Server, vous pouvez enregistrer un attribut de recherche avec un type via `POST /api/search-attributes`. Une clé enregistrée doit ensuite porter une valeur de son type, et un démarrage ou un upsert avec un mauvais type est refusé.
+Un espace de noms tient une liste d’attributs enregistrés, chacun avec un
+type. `POST /api/search-attributes` avec un corps comme
+`{"name": "OrderStatus", "type": "keyword"}` en enregistre un, et nécessite un
+jeton admin. `GET /api/search-attributes` liste les attributs enregistrés et
+les attributs système, et `DELETE /api/search-attributes/{name}` supprime un
+enregistrement. La [commande CLI](../polyglot/cli-reference.md)
+`dw search-attribute:create` fait de même.
 
-L'enregistrement ne contraint que les clés que vous enregistrez. À partir du Server natif 3.5.0, une clé non enregistrée reste acceptée et son type est déduit, comme dans un namespace sans attribut enregistré. Enregistrer un attribut ne casse pas les workflows en cours qui font un upsert d'autres clés. PHP Server 2.x et le Server natif antérieur à 3.5.0 refusent toute clé non enregistrée dès qu'un attribut est enregistré. Sur ces versions, enregistrez donc toutes les clés utilisées par vos workflows avant d'enregistrer la première.
+| Type | Valeurs |
+| --- | --- |
+| `keyword` | Une chaîne de 255 caractères au plus, comparée dans son ensemble. |
+| `string` (ou `text`) | Une chaîne de 2 048 caractères au plus. |
+| `int` | Un nombre entier. |
+| `float` (ou `double`) | Un nombre. |
+| `bool` | `true` ou `false`. |
+| `datetime` | Un horodatage RFC 3339, stocké comme un instant UTC. |
+| `keyword_list` | Une liste de chaînes de 255 caractères au plus chacune. |
 
-Supprimer un enregistrement arrête la vérification de cette clé. Les valeurs stockées et les workflows en cours ne changent pas, et les upserts ultérieurs de la clé sont de nouveau déduits. Sur le Server natif, une requête de liste qui filtre sur une clé non enregistrée, y compris une clé dont vous avez supprimé l'enregistrement, est refusée, car la clé n'est pas définie dans le namespace.
+Le Server refuse un enregistrement quand :
 
-Pour changer le type d'un attribut, enregistrez un nouveau nom d'attribut avec le nouveau type, modifiez vos workflows pour qu'ils l'écrivent, puis filtrez sur le nouveau nom une fois les exécutions existantes à jour. Supprimer puis réenregistrer le même nom avec un autre type laisse les valeurs antérieures dans l'ancien type.
+| Refus | Statut et `reason` |
+| --- | --- |
+| Le nom ne commence pas par une lettre, utilise d’autres caractères que des lettres, des chiffres et `_`, ou dépasse 128 caractères. | `422`, avec `name` |
+| Le nom est celui d’un attribut système, comme `WorkflowType`, `WorkflowId`, `Status` ou `StartTime`, un alias de l’un d’eux, ou commence par `__`. | `409`, `name_reserved` |
+| Le nom est déjà enregistré. | `409`, `attribute_already_exists`, avec le type existant |
+| L’espace de noms a déjà `DW_MAX_SEARCH_ATTRIBUTES` attributs personnalisés (100). | `422`, `search_attribute_limit_reached` |
 
-## Comportement de fusion {#merging-behavior}
+Une clé enregistrée doit porter une valeur de son type, et un démarrage ou un
+upsert avec un type incorrect est refusé. Une clé non enregistrée est tout de
+même acceptée, et le Server en déduit le type : un booléen, un entier, un
+nombre, une liste de chaînes, ou une chaîne, qui est un `keyword` sauf si elle
+dépasse 255 caractères ou contient des espaces. Enregistrer un attribut
+n’affecte pas les workflows qui écrivent d’autres clés.
 
-Les attributs fusionnent entre plusieurs modifications dans une même exécution. Chaque modification superpose les nouvelles clés aux existantes :
+Seuls les attributs enregistrés peuvent servir dans un filtre de liste.
+Supprimer un enregistrement arrête la vérification du type de la clé et rend
+invalides les filtres qui l’utilisent ; les valeurs stockées restent. Pour
+changer le type d’un attribut, enregistrez un nouveau nom, écrivez-le depuis
+vos workflows, et filtrez dessus une fois que les exécutions ont rattrapé leur
+retard. Une valeur stockée sous l’ancien type n’est pas convertie.
 
-```php
-// First upsert
-upsertSearchAttributes(['status' => 'processing', 'customer' => 'Taylor']);
-// search_attributes = { customer: Taylor, status: processing }
+## Définir des attributs et filtrer par leur valeur {#set-attributes-and-filter-by-them}
 
-// Second upsert
-upsertSearchAttributes(['status' => 'completed', 'result' => 'success']);
-// search_attributes = { customer: Taylor, result: success, status: completed }
+Au démarrage, un client transmet les attributs de recherche avec la requête de
+démarrage. Depuis le code de workflow, une commande d’upsert définit ou
+supprime des clés ; le worker l’envoie avec les autres commandes de la tâche.
+Le Server fusionne chaque upsert dans les attributs de l’exécution et
+enregistre un événement `SearchAttributesUpserted`. Définir une clé à `null`,
+ou à une chaîne vide, la supprime. La relecture lit l’événement enregistré et
+ne renvoie rien.
+
+Chaque exemple enregistre `OrderStatus` comme `keyword`, le définit à
+`received` au démarrage quand le SDK le permet, le met à jour depuis le code
+de workflow autour d’un débit, et liste les exécutions où il vaut `charged`.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	"context"
+	"fmt"
+
+	"go.durable-workflow.com/sdk/client"
+)
+
+func ChargedOrders(ctx context.Context, sdk *client.Client) error {
+	page, err := sdk.ListWorkflows(ctx, client.ListOptions{Query: `OrderStatus = "charged"`})
+	if err != nil {
+		return err
+	}
+	for _, run := range page.Workflows {
+		fmt.Println(run.WorkflowID, run.RunID)
+	}
+	return nil
+}
 ```
 
-Pour supprimer une clé, définissez-la à `null` :
+Un client Go filtre les listes de workflows par attributs de recherche avec
+`ListOptions.Query`. Le SDK Go ne définit pas d’attributs de recherche au
+démarrage ni depuis le code de workflow, et ne les enregistre pas. Utilisez
+pour cela le client d’un autre SDK, la CLI ou l’API HTTP. Consultez
+[Pas encore pris en charge](../polyglot/go.md#not-yet-supported) dans le
+guide du SDK Go.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-upsertSearchAttributes(['temporary_flag' => null]);
+<?php
+
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class OrderWorkflow
+{
+    #[Workflow('orders.process')]
+    public function run(WorkflowContext $context, string $orderId): string
+    {
+        $context->upsertSearchAttributes(['OrderStatus' => 'charging'], ['OrderStatus' => 'keyword']);
+        $receipt = $context->activity('orders.charge', [$orderId]);
+        $context->upsertSearchAttributes(['OrderStatus' => 'charged'], ['OrderStatus' => 'keyword']);
+
+        return $receipt;
+    }
+}
+
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
+
+$client->createSearchAttribute('OrderStatus', 'keyword');
+$client->startWorkflow(
+    workflowType: 'orders.process',
+    workflowId: 'order-1042',
+    taskQueue: 'orders',
+    input: ['1042'],
+    searchAttributes: ['OrderStatus' => 'received'],
+);
+$page = $client->listWorkflows(query: "OrderStatus = 'charged'");
 ```
+
+Le second argument de `upsertSearchAttributes()` déclare le type de chaque
+valeur. `describeWorkflow()` renvoie les `searchAttributes` de l’exécution, et
+`listSearchAttributes()` et `deleteSearchAttribute()` gèrent les
+enregistrements. Consultez
+[Cycle de vie, mises à jour, planifications et visibilité](../polyglot/php.md#lifecycle-updates-schedules-and-visibility)
+dans le guide du SDK PHP.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Client, workflow
+
+
+@workflow.defn(name="orders.process")
+class OrderProcess:
+    def run(self, ctx: workflow.WorkflowContext, order_id: str):
+        yield ctx.upsert_search_attributes({"OrderStatus": "charging"})
+        receipt = yield ctx.schedule_activity("orders.charge", [order_id])
+        yield ctx.upsert_search_attributes({"OrderStatus": "charged"})
+        return receipt
+
+
+async def main(client: Client) -> None:
+    await client.create_search_attribute("OrderStatus", "keyword")
+    await client.start_workflow(
+        workflow_type="orders.process",
+        task_queue="orders",
+        workflow_id="order-1042",
+        input=["1042"],
+        search_attributes={"OrderStatus": "received"},
+    )
+    page = await client.list_workflows(query="OrderStatus = 'charged'")
+    for run in page.executions:
+        print(run.workflow_id)
+```
+
+`ctx.upsert_search_attributes()` est une commande que le code de workflow
+produit avec `yield`. `describe_workflow()` renvoie les `search_attributes` de
+l’exécution. Consultez
+[Attributs de recherche](../polyglot/python.md#search-attributes) dans le
+guide du SDK Python.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{Client, SearchAttributeUpdate, Worker, WorkflowListOptions};
+
+fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.process", |ctx, input| async move {
+        ctx.upsert_search_attributes(SearchAttributeUpdate::new().keyword("OrderStatus", "charging")?)?;
+        let receipt = ctx.activity("orders.charge", input).await?;
+        ctx.upsert_search_attributes(SearchAttributeUpdate::new().keyword("OrderStatus", "charged")?)?;
+        Ok(receipt)
+    });
+}
+
+async fn charged_orders(client: &Client) -> durable_workflow::Result<()> {
+    let page = client
+        .list_workflows(WorkflowListOptions::new().query("OrderStatus = 'charged'"))
+        .await?;
+    for run in page.workflows {
+        println!("{} {}", run.workflow_id, run.run_id);
+    }
+    Ok(())
+}
+```
+
+`SearchAttributeUpdate` définit des valeurs typées avec `keyword`, `string`,
+`int`, `float`, `bool`, `datetime` et `keyword_list`, et supprime des clés
+avec `delete`. Le SDK Rust ne définit pas d’attributs de recherche au
+démarrage et ne les enregistre pas. Consultez
+[Listes de workflows et historique](../polyglot/rust.md#workflow-lists-and-history)
+dans le guide du SDK Rust.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="search-attributes.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const charge = defineActivity<[orderId: string], string>('orders.charge');
+
+export const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  ctx.upsertSearchAttributes({ OrderStatus: 'charging' }, { OrderStatus: 'keyword' });
+  const receipt = await ctx.activity(charge, orderId);
+  ctx.upsertSearchAttributes({ OrderStatus: 'charged' }, { OrderStatus: 'keyword' });
+  return receipt;
+});
+
+const client = new Client({
+  endpoint: process.env.DURABLE_WORKFLOW_SERVER_URL ?? 'http://localhost:8080',
+  token: process.env.DURABLE_WORKFLOW_AUTH_TOKEN,
+});
+await client.start(processOrder, {
+  workflowId: 'order-1042',
+  taskQueue: 'orders',
+  args: ['1042'],
+  searchAttributes: { OrderStatus: 'received' },
+});
+```
+
+Le SDK TypeScript définit des attributs de recherche au démarrage et depuis le
+code de workflow. Il ne liste pas les workflows et n’enregistre pas
+d’attributs. Utilisez pour cela le client d’un autre SDK, la CLI ou l’API
+HTTP. Consultez
+[Effets de bord, versionnement et métadonnées](../polyglot/typescript.md#versioning)
+dans le guide du SDK TypeScript.
+
+</TabItem>
+</Tabs>
+
+## Prise en charge des attributs de recherche par SDK {#search-attribute-support-by-sdk}
+
+| Opération | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| Enregistrer, lister et supprimer des définitions | Non | Oui | Oui | Non | Non |
+| Définir au démarrage | Non | Oui | Oui | Non | Oui |
+| Upsert depuis le code de workflow | Non | Oui | Oui | Oui | Oui |
+| Filtrer les listes de workflows | Oui | Oui | Oui | Oui | Non |
+
+## Limites et refus {#limits-and-refusals}
+
+Le Server vérifie les attributs avant d’écrire quoi que ce soit :
+
+- Une exécution détient au plus 100 attributs, pour 65 536 octets au total.
+  Les chaînes sont limitées à 2 048 caractères, et les keywords et les
+  éléments de liste à 255. Consultez
+  [Taille des attributs de recherche](../constraints/structural-limits.md#search-attribute-size).
+- Les clés d’un upsert comptent de 1 à 64 caractères parmi les lettres, les
+  chiffres, `_`, `.`, `:` ou `-`, et ne sont pas un nombre. Les clés utilisées
+  par les filtres doivent aussi être des noms d’enregistrement valides :
+  utilisez donc des lettres, des chiffres et `_`, en commençant par une
+  lettre.
+- Un démarrage invalide est refusé avec `422` et les champs en erreur.
+- Un upsert invalide fait refuser par le Server la complétion de tâche de
+  workflow qui le contient, avec `422` et le champ de commande en erreur.
+  Aucune des commandes de cette tâche n’est enregistrée, et l’exécution reste
+  où elle était jusqu’à ce qu’un worker envoie une complétion valide.
+- Chaque upsert ajoute un événement `SearchAttributesUpserted` ; des upserts
+  dans une boucle font donc grossir l’historique.
 
 ## Visibilité et filtrage {#visibility-and-filtering}
 
-Les attributs apparaissent dans :
+Décrire un workflow renvoie ses `search_attributes`, et chaque upsert apparaît
+dans l’historique de l’exécution et dans son export d’historique. Pour
+filtrer, passez une requête à `GET /api/workflows?query=...`, comme
+`OrderStatus = "charged" AND StartTime >= "2026-11-14T00:00:00Z"`. Le
+[langage de requêtes de visibilité](../polyglot/visibility-query-language.md)
+liste les opérateurs pris en charge par chaque type, les règles de mise entre
+guillemets et la pagination.
 
-- les **détails d’exécution** : la table fusionnée figure à côté des étiquettes et du mémo
-- la **projection de résumé** : les attributs sont inclus dans le résumé dénormalisé pour des lectures rapides
-- les **filtres de visibilité** : les opérateurs peuvent filtrer les exécutions selon leurs valeurs dans les vues enregistrées Waterline
-- la **chronologie d’historique** : chaque `SearchAttributesUpserted` apparaît comme une entrée typée
-- l’**export d’historique** : les attributs sont inclus dans les exports JSON
+### Filtres de liste parent et enfant {#parent-child-list-filters}
 
-Le [Langage de requêtes de visibilité](../polyglot/visibility-query-language.md) décrit les comparaisons typées, les intervalles temporels, l’appartenance et les guillemets dans Server, Embedded Workflow et Waterline.
+Un workflow enfant démarre avec les attributs de recherche et le mémo de son
+parent, puis peut faire ses propres upserts ; consultez
+[Attributs de recherche et mémo](./child-workflows.md#child-metadata-inheritance).
+Un filtre sur un attribut hérité correspond au parent et à chaque enfant qui
+porte encore la valeur. Il n’existe pas de prédicat intégré limité aux racines
+ou aux enfants : `ParentWorkflowId`, `RootWorkflowId` et `IsChildWorkflow` ne
+sont pas des champs de requête, et enregistrer un attribut sous l’un de ces
+noms ne le remplit pas. Pour distinguer les parents des enfants, faites
+définir par l’enfant sa propre valeur, comme `IsChild = true`, ou lisez le
+parent de l’exécution dans sa description.
 
-### Filtres de liste parent/enfant {#parent-child-list-filters}
+## Valeurs datetime {#repair-datetime-search-attributes}
 
-Les enfants [héritent des attributs de recherche et du memo à la création](./child-workflows.md#child-metadata-inheritance), puis peuvent modifier leurs valeurs indépendamment. Filtrer un attribut hérité n’exclut pas implicitement les enfants. Pour un attribut keyword enregistré, la requête Server `customer = 'customer-42'` peut renvoyer le parent et tous les enfants conservant cette valeur. Le memo reste une métadonnée non indexée, pas un autre filtre d’attribut de recherche.
+Le Server stocke une valeur `datetime` comme un instant UTC avec une précision
+à la microseconde : `2026-10-08T12:34:56.123456+02:00` est stocké sous la
+forme `2026-10-08T10:34:56.123456Z`. Envoyez les horodatages avec un décalage
+explicite ou `Z` ; un horodatage sans décalage est lu comme UTC. Les filtres
+comparent des instants ; des valeurs écrites avec des décalages différents se
+comparent donc correctement.
 
-L’API de liste qualifiée de Server 2.11.0 **n’a pas de prédicat intégré pour les seules racines ou les seuls enfants**. `ParentWorkflowId`, `RootWorkflowId` et `IsChildWorkflow` ne sont pas des champs de relation automatiques de son langage de requête ; les vérifications publiées rejettent ces noms non enregistrés. Déclarer un attribut personnalisé de ce nom ne renseigne pas l’identité parent/enfant. Un filtre de type de workflow sélectionne un type, pas toutes les racines ou tous les enfants de types différents.
+## Continue-as-new {#continue-as-new}
 
-Examinez la filiation de l’exécution pour connaître sa relation parent/enfant réelle. Le filtrage partagé plus large reste un [travail produit](https://github.com/durable-workflow/.github/issues/224) ; cette limitation et une convention de métadonnées définie par l’utilisateur ne livrent pas cette capacité. La [vérification](https://github.com/durable-workflow/durable-workflow.github.io/issues/368#issuecomment-6362355504) conserve le résultat contenant parent et enfant ainsi que les prédicats refusés.
+Quand une exécution continue sous une nouvelle exécution, la nouvelle
+exécution démarre avec les attributs de recherche et le mémo de l’ancienne, et
+peut faire des upserts à partir de là. Une nouvelle tentative d’un workflow
+enfant les conserve aussi. Consultez [Continue-As-New](./continue-as-new.md).
 
-## Réparer les attributs de recherche datetime {#repair-datetime-search-attributes}
+## Attributs de recherche et mémo {#search-attributes-vs-memo}
 
-La commande de réparation fondée sur l’historique exige **Workflow 2.12.0 ou ultérieur réellement installé**. Vérifiez `composer.lock` et `php artisan help workflow:v2:repair-search-datetimes` dans l’application Laravel qui l’exécutera. Un checkout des sources ou une contrainte Composer ne prouve pas que la commande est installée.
+| | Attributs de recherche | Mémo |
+| --- | --- | --- |
+| Définition | Au démarrage et depuis le code de workflow | Au démarrage et depuis le code de workflow |
+| Valeurs | Scalaires typés et listes de keywords | N’importe quelle valeur de charge utile |
+| Indexé pour les filtres de liste | Oui, une fois enregistré | Non |
+| Historique | `SearchAttributesUpserted` par upsert | `MemoUpserted` par upsert |
 
-Les projections datetime stockent des instants UTC avec microsecondes : `2026-10-08T12:34:56.123456+02:00` représente `2026-10-08T10:34:56.123456Z`. Les anciens writers pouvaient enregistrer l’heure locale du décalage tout en conservant celui-ci dans l’historique typé. La mise à niveau évite de nouvelles erreurs du writer, mais n’identifie ni ne réécrit les anciennes lignes. Ne déduisez jamais le fuseau initial de l’heure stockée.
-
-Mettez d’abord à niveau tous les writers de projections et sauvegardez la base du workflow. Utilisez l’**ID exact du run**, pas celui de l’instance de workflow. Commencez par un aperçu :
-
-```sh
-php artisan workflow:v2:repair-search-datetimes RUN_ID --namespace=production --json
-php artisan workflow:v2:repair-search-datetimes RUN_ID --namespace=production --key=SubmittedAt --json
-```
-
-`--namespace=production` impose une égalité exacte ; indiquez le vrai namespace du run. Omettez-le seulement lorsque l’ID exact suffit, y compris pour les anciens namespaces null ; une valeur explicite vide est refusée. Sans `--key`, la sélection couvre les attributs datetime du run. Répétez l’option pour les clés connues, comme `--key=SubmittedAt --key=ApprovedAt`.
-
-L’aperçu est le mode par défaut. Examinez `examined`, `would_repair` et la sélection exacte run/clés avant d’appliquer explicitement cette même sélection :
-
-```sh
-php artisan workflow:v2:repair-search-datetimes RUN_ID --namespace=production --key=SubmittedAt --apply --json
-```
-
-Relisez les attributs sélectionnés et le résumé du run, puis relancez l’aperçu. Si les preuves sont inchangées et les valeurs correctes, répéter apply indique zéro réparation. Un sous-ensemble réparé ne prouve pas que les clés non sélectionnées sont correctes.
-
-Chaque clé nécessite le dernier upsert conservé et explicitement typé `SearchAttributesUpserted`, dont la séquence logique initiale de commande correspond à la projection. Historique purgé, preuves absentes/périmées, fuseau ambigu, mauvais namespace ou clés qui ne sont plus conservées comme datetime entraînent un refus. Une seule clé non démontrable refuse toute la sélection ; inspectez l’historique et sélectionnez uniquement les clés prouvées, sans deviner de décalage.
-
-La commande verrouille et valide toute la sélection avant de mettre à jour les attributs dérivés et leur résumé dans une transaction de stockage. Historique faisant autorité, commandes métier, identités run/tâche et leases restent inchangés. Les échecs JSON distinguent `refused` et `unverified` : après une erreur de stockage inattendue, inspectez les lignes avant de réessayer, car un commit incertain ne garantit pas un rollback.
-
-Cette procédure répare les attributs dérivés et leur résumé ; elle ne restaure pas l’historique purgé et ne modifie pas l’input faisant autorité. Le binding des requêtes de visibilité du Server et l’adoption dans son image exigent leur propre livraison qualifiée ; un tag Core ne prouve pas une correction HTTP. Consultez la [procédure canonique](https://github.com/durable-workflow/workflow/blob/b3bbfdb5258c68546ae38ca1fde52818e4b05d12/docs/architecture/projection-timestamp-storage.md#datetime-search-attributes).
-
-## Continuation dans une nouvelle exécution {#continue-as-new}
-
-Lors d’une continuation, les attributs courants sont automatiquement transmis à la nouvelle exécution. Celle-ci démarre avec la table fusionnée complète de la précédente et peut continuer à la modifier.
-
-## Confidentialité et limites {#privacy-and-limits}
-
-Les attributs de recherche sont des **métadonnées opérateur en texte clair**. Leurs valeurs sont visibles par toute personne ayant accès à Waterline et sont stockées sans chiffrement. N’y stockez jamais de secrets, mots de passe, jetons ou données personnelles identifiantes (PII).
-
-Contraintes :
-
-- Noms de clés : de 1 à 64 caractères parmi les lettres, chiffres, `.`, `_`, `-` et `:`. Sur Server, un attribut de recherche doit d’abord être enregistré, et les noms enregistrés commencent par une lettre et n’utilisent que des lettres, chiffres et `_` (jusqu’à 128 caractères). Utilisez cette forme pour des clés valables dans les deux modes.
-- Valeurs : chaînes jusqu’à 2 048 caractères, keywords jusqu’à 255 caractères, listes de keywords, int, float, bool et datetime.
-- Par exécution : au plus 100 attributs et 65 536 octets au total. La limite [`search_attribute_size_bytes`](../constraints/structural-limits.md#search-attribute-size) (40 KiB par défaut) peut resserrer le total, sans pouvoir l’augmenter.
-- Dépasser une limite lève `StructuralLimitExceededException`, dont `limitName` indique la limite. Un démarrage est refusé sans rien écrire, et un upsert depuis le code du workflow fait échouer l’exécution avec un échec `structural_limit`.
-- Chaque upsert ajoute un événement d’historique `SearchAttributesUpserted` ; des upserts dans une boucle font donc grossir l’historique.
-- Définir une valeur à `null` supprime cette clé
-
-## Comparaison des attributs de recherche, mémos et étiquettes de visibilité {#search-attributes-vs-memo-vs-visibility-labels}
-
-| | Attributs de recherche | Mémo | Étiquettes de visibilité |
-|---|---|---|---|
-| **Définition** | Au démarrage ou pendant l’exécution | Au démarrage ou pendant l’exécution | Au démarrage uniquement |
-| **Modifiable** | Oui, via `upsertSearchAttributes()` | Oui, via `upsertMemo()` | Non |
-| **Types de valeurs** | Scalaires et listes de chaînes | Tout type sérialisable en JSON | Scalaires uniquement |
-| **Indexé** | Oui | Non | Oui |
-| **Filtrable** | Oui | Non | Oui |
-| **Usage** | Statut dynamique, suivi de progression | Métadonnées riches, notes, contexte | Classification statique |
-| **Événements d’historique** | `SearchAttributesUpserted` par modification | `MemoUpserted` par modification | Aucun (défini au démarrage) |
-
-Pour des métadonnées structurées riches sans besoin de filtrage ni de tri, utilisez plutôt un [mémo](./memo.md).
+Pour les valeurs structurées qu’il suffit d’afficher, utilisez le
+[mémo](./memo.md). Les applications Laravel embarquées existantes passent à
+ces appels avec
+[Passer une application Laravel en mode service](/docs/laravel-adoption/).

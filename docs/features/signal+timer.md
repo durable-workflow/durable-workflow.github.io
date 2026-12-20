@@ -1,116 +1,265 @@
 ---
 sidebar_position: 5
+title: Signal + Timer
+description: Wait for a signal or a condition with a deadline on the Durable Workflow Server, and see which input wins when the signal and the timer race, in Go, PHP, Python, Rust and TypeScript.
+tags:
+  - signals
+  - timers
+  - human-in-the-loop
+keywords:
+  - signal with timeout
+  - wait with deadline
+  - approval timeout
 ---
 
-# Signal + Timer
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-:::caution Embedded Laravel library
+# Signal + Timer {#signal-timer}
 
-This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+A workflow often waits for an outside input, such as an approval, but must move
+on if it doesn't arrive in time. A timed wait ends in one of two ways: the
+input arrives first, or the deadline passes first. Workflow code gets a value
+that says which one happened, and replay always gets the same answer.
 
-:::
+## What the Server records {#what-the-server-records}
 
-`Workflow\V2` supports both `await($condition, timeout: $seconds, conditionKey: $key)` for timeout-backed condition waits and `await('signal-name', timeout: $seconds)` for timeout-backed named signal waits.
+A timed wait is one workflow command that the Server records as two linked
+facts:
 
-Use it when the workflow should continue as soon as some durable replayed state becomes true, but should also unblock after a deadline if that state never changes.
+- a wait record and an open event: `SignalWaitOpened` for a wait on a named
+  signal, or `ConditionWaitOpened` for a wait on a predicate, with the
+  condition key and the timeout in seconds;
+- a timer of kind `signal_timeout` or `condition_timeout`, with a
+  `TimerScheduled` event and a due time.
 
-Service-mode PHP workflows use the `timeout` of `WorkflowContext::waitCondition()` and `deferCondition()`. From PHP SDK 3.9.0 it accepts the same duration strings and intervals as embedded `await()`; see [PHP SDK durations](../polyglot/php.md#durations).
+The wait then resolves once:
 
-```php
-use Workflow\UpdateMethod;
-use function Workflow\V2\await;
-use Workflow\V2\Attributes\Type;
-use Workflow\V2\Workflow;
+| Result | History |
+| --- | --- |
+| The signal arrives, or the predicate becomes true, before the deadline. | `SignalApplied`, or `ConditionWaitSatisfied`. The Server cancels the timer and records `TimerCancelled`. |
+| The deadline passes first. | `TimerFired`, then `ConditionWaitTimedOut` for a condition wait. |
 
-use function Workflow\V2\minutes;
+A signal that arrives after the deadline is still accepted and recorded, as
+described in [Signals](./signals.md#what-the-server-records-and-refuses). It
+does not change the recorded result. Workflow code can read it at a later wait.
 
-#[Type('approval-with-timeout')]
-class MyWorkflow extends Workflow
-{
-    private bool $ready = false;
+Timeouts are whole seconds. A deadline survives worker restarts and Server
+restarts, because it is a durable timer row; see [Timers](./timers.md).
 
-    public function handle(): string
-    {
-        $approved = await(fn () => $this->ready, timeout: minutes(5), conditionKey: 'approval.ready');
+## Which input wins {#which-input-wins}
 
-        return $approved ? 'approved' : 'timed out';
-    }
+The Server orders inputs by their position in history, not by when a worker
+happens to evaluate them:
 
-    #[UpdateMethod]
-    public function markReady(bool $ready = true): array
-    {
-        $this->ready = $ready;
+- A signal recorded before the wait's `TimerFired` event can satisfy the wait,
+  even if the worker applies it after the timer fired.
+- A signal recorded after `TimerFired` cannot satisfy that wait.
+- When several inputs could satisfy the predicate, the first one in history
+  wins.
 
-        return ['ready' => $this->ready];
-    }
+This ordering needs Native Server 3.27.0 or later with ordered wait authoring
+enabled, and PHP SDK 3.29.0, Python SDK 2.23.1 or Rust SDK 4.24.0 or later.
+Ordered wait authoring starts disabled on a self-hosted Server. See
+[Timed condition ordering](../polyglot/workflow-signals.md#timed-condition-order)
+for the rollout runbook and the update rules.
+
+## Wait for approval for 24 hours {#wait-for-approval-for-24-hours}
+
+Each example waits up to 24 hours for an `approve` signal and returns a
+different result when the deadline passes first.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	"errors"
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct{ ID string }
+
+type Approval struct{ By string }
+
+type approvedByKey struct{}
+
+var (
+	ApproveOrder = dw.Workflow[Order, string]("orders.approval")
+	Approve      = dw.Signal[Approval]("approve")
+)
+
+func Register(registry *worker.Registry) error {
+	return errors.Join(
+		worker.RegisterWorkflow(registry, ApproveOrder, func(ctx workflow.Context, order Order) (string, error) {
+			approvedBy := new(string)
+			ctx = workflow.WithValue(ctx, approvedByKey{}, approvedBy)
+			approved, err := workflow.AwaitCondition(ctx, workflow.ConditionOptions{
+				Key: "order-approved", Revision: "v1", Timeout: 24 * time.Hour,
+			}, func() bool { return *approvedBy != "" })
+			if err != nil {
+				return "", err
+			}
+			if !approved {
+				return order.ID + " timed out", nil
+			}
+			return order.ID + " approved by " + *approvedBy, nil
+		}),
+		// The handler runs inside AwaitCondition, with the workflow's values.
+		worker.RegisterSignal(registry, ApproveOrder, Approve, func(ctx workflow.Context, input Approval) error {
+			*ctx.Value(approvedByKey{}).(*string) = input.By
+			return nil
+		}),
+	)
 }
 ```
 
-import SignalTimerSimulator from '@site/src/components/SignalTimerSimulator';
+`workflow.AwaitSignal` has no deadline. Use `workflow.AwaitCondition` with a
+`Timeout`, and let the signal handler change the state that the predicate
+reads. `AwaitCondition` returns `false` when the deadline wins. A `Timeout` is
+whole seconds. See [Signals](../polyglot/go.md#signals) in the Go SDK guide.
 
-<SignalTimerSimulator />
-
-`await()` with a `timeout:` parameter works like this:
-
-- The predicate must depend only on replayed durable inputs (activity results, update mutations, child-workflow results). Non-durable state will not wake the wait.
-- The optional condition key is a stable operator label for the wait. Replay validates the key against prior history so a redeployment cannot silently reuse the same workflow step for a different predicate.
-- If the predicate becomes true before the timer fires, `await()` returns `true`.
-- If the deadline wins first, `await()` returns `false`.
-
-Timer sugar helpers are available for readable timeout values: `seconds()`, `minutes()`, `hours()`, `days()`, `weeks()`, `months()`, `years()`.
-
-To change the predicate durably from application code, call the declared update:
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\WorkflowStub;
+<?php
 
-$workflow = WorkflowStub::load('approval-with-timeout');
+use DurableWorkflow\Attribute\Signal;
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
 
-$workflow->markReady();
-```
-
-Embedded Laravel uses the order of events in the run history. An update accepted before the wait's `TimerFired` event can satisfy the condition even if the worker applies it after the timer fires. The first state that satisfies the condition wins. Failed updates and updates accepted after `TimerFired` cannot satisfy that wait. If events share a timestamp, their positions in history determine the order. Replay uses the recorded outcome once the wait resolves.
-
-The same rule applies when a condition inside `select()` races its timeout. A named signal is eligible when its receipt precedes the wait's `TimerFired` event.
-
-For named signals, `await('name', timeout: minutes(5))` returns the signal payload when the signal arrives and `null` when the timeout wins. `null` is reserved for timeout: no-argument signals resolve to `true`, one argument resolves to that value, and multiple arguments resolve to an array. `Workflow\V2` does not use legacy `#[SignalMethod]` mutator methods to flip workflow state.
-
-For service-mode ordering, see [timed conditions on Native Server](../polyglot/workflow-signals.md#timed-condition-order).
-
-## `awaitWithTimeout()` Helper
-
-`Workflow::awaitWithTimeout($timeout, $condition, $conditionKey = null)` is a sugar wrapper for `await($condition, timeout: $timeout, conditionKey: $conditionKey)`. The argument order puts the deadline first to make the timeout intent obvious at the call site.
-
-```php
-use function Workflow\V2\{await, minutes};
-use Workflow\V2\Workflow;
-
-#[Type('approval-with-timeout')]
-class MyWorkflow extends Workflow
+final class OrderApprovalWorkflow
 {
-    private bool $ready = false;
-
-    public function handle(): string
+    #[Workflow('orders.approval')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        $approved = Workflow::awaitWithTimeout(
-            minutes(5),
-            fn () => $this->ready,
-            'approval.ready',
+        $approved = $context->waitCondition(
+            static fn (): bool => $context->signals('approve') !== [],
+            key: 'order-approved',
+            timeout: '24 hours',
         );
+        if (!$approved) {
+            return "{$orderId} timed out";
+        }
+        [$approvedBy] = $context->signals('approve')[0];
 
-        return $approved ? 'approved' : 'timed out';
+        return "{$orderId} approved by {$approvedBy}";
     }
 
-    #[UpdateMethod]
-    public function markReady(bool $ready = true): array
+    #[Signal('approve')]
+    public function approve(string $approvedBy): void
     {
-        $this->ready = $ready;
-
-        return ['ready' => $this->ready];
     }
 }
 ```
 
-Return semantics are the same as `await()` with a `timeout:` parameter: the call returns `true` when the condition wins, `false` when the deadline wins for a callable predicate, the signal payload when a named signal wins, and `null` when the deadline wins for a named signal.
+`waitCondition()` returns `false` when the deadline wins. The timeout takes
+seconds, a duration string such as `'24 hours'` or a `DateInterval`. See
+[Durations](../polyglot/php.md#durations) in the PHP SDK guide.
 
-`awaitWithTimeout()` reads "wait at most this long for a condition" rather than "wait for a condition, with a timeout option". Use whichever spelling reads more clearly at the call site — the runtime treats them identically and they record the same workflow history.
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import workflow
+
+
+@workflow.defn(name="orders.approval")
+class OrderApproval:
+    def __init__(self) -> None:
+        self.approved_by: str | None = None
+
+    @workflow.signal("approve")
+    def approve(self, approved_by: str) -> None:
+        self.approved_by = approved_by
+
+    def run(self, ctx: workflow.WorkflowContext, order_id: str):
+        approved = yield ctx.wait_condition(
+            lambda: self.approved_by is not None, key="order-approved", timeout=24 * 3600,
+        )
+        if not approved:
+            return f"{order_id} timed out"
+        return f"{order_id} approved by {self.approved_by}"
+```
+
+`ctx.wait_condition()` yields `False` when the deadline wins. The timeout is in
+seconds. See [Condition wait clock](../polyglot/python.md#condition-wait-clock)
+in the Python SDK guide.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Worker};
+use std::time::Duration;
+
+fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
+    worker.register_workflow("orders.approval", |ctx, input| async move {
+        let order_id = input[0].as_str().unwrap_or_default().to_owned();
+        let approval = ctx
+            .next_signal("approve")
+            .timeout(Duration::from_secs(24 * 3600))
+            .await?;
+        match approval {
+            Some(arguments) => Ok(json!(format!("{order_id} approved by {}", arguments[0]))),
+            None => Ok(json!(format!("{order_id} timed out"))),
+        }
+    });
+    worker.declare_workflow_signals("orders.approval", &["approve"])
+}
+```
+
+`next_signal(...).timeout(...)` returns `None` when the deadline wins. For a
+predicate, `wait_condition!(ctx, "key", timeout: ..., predicate)` returns
+`ConditionWaitResult::TimedOut`. See
+[Condition wait deadlines](../polyglot/rust.md#condition-wait-deadlines) in the
+Rust SDK guide.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="signal-timer.ts"
+import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const approve = defineSignal<[approvedBy: string]>('approve');
+
+export const orderApproval = defineWorkflow(
+  'orders.approval',
+  async (ctx, orderId: string) => {
+    const approval = await ctx.waitForSignal(approve, { timeout: 24 * 60 * 60 });
+    if (approval === null) {
+      return `${orderId} timed out`;
+    }
+    return `${orderId} approved by ${approval[0]}`;
+  },
+  { signals: [approve] },
+);
+```
+
+`ctx.waitForSignal()` with a `timeout` resolves to `null` when the deadline
+wins. `ctx.condition(key, predicate, { timeout })` resolves to `false`. Both
+timeouts are whole seconds. See [Timers](../polyglot/typescript.md#timers) in
+the TypeScript SDK guide.
+
+</TabItem>
+</Tabs>
+
+## Choose a wait {#choose-a-wait}
+
+| Wait on | Use |
+| --- | --- |
+| One named signal | Go `AwaitCondition` with a signal handler, PHP `waitCondition()` over `signals()`, Python `wait_condition()`, Rust `next_signal(...).timeout(...)`, TypeScript `waitForSignal(..., { timeout })` |
+| State that several signals or updates change | A condition wait with a timeout in each SDK; see [Condition Waits](./condition-waits.md) |
+| A signal, a timer, an activity or a child workflow, whichever finishes first | First-completion selection; see the [Capability Index](../capabilities.md) for each SDK's pairs |
+
+Give each condition wait a stable key, such as `order-approved`. Replay checks
+the key against history, so a later deployment can't reuse the same step for a
+different predicate. Change the key, or its revision, when the predicate's
+meaning changes; see [Versioning](./versioning.md).

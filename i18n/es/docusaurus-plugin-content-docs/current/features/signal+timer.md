@@ -1,116 +1,274 @@
 ---
 sidebar_position: 5
+title: Señal + temporizador
+description: Espera una señal o una condición con un plazo en el Durable Workflow Server, y descubre qué entrada gana cuando la señal y el temporizador compiten, en Go, PHP, Python, Rust y TypeScript.
+tags:
+  - signals
+  - timers
+  - human-in-the-loop
+keywords:
+  - señal con timeout
+  - espera con plazo
+  - timeout de aprobación
 ---
 
-# Señal + temporizador {#signal--timer}
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-:::caution Biblioteca Laravel integrada
+# Señal + temporizador {#signal-timer}
 
-Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+Un workflow a menudo espera una entrada externa, como una aprobación, pero debe
+seguir adelante si no llega a tiempo. Una espera con plazo termina de una de dos
+maneras: llega primero la entrada o vence primero el plazo. El código de
+workflow recibe un valor que indica cuál de las dos ocurrió, y el replay siempre
+obtiene la misma respuesta.
 
-:::
+## Qué registra el Server {#what-the-server-records}
 
-`Workflow\V2` admite `await($condition, timeout: $seconds, conditionKey: $key)` para esperas por condición con plazo y `await('signal-name', timeout: $seconds)` para esperas de señales con nombre y plazo.
+Una espera con plazo es un único comando de workflow que el Server registra
+como dos hechos vinculados:
 
-Úsalo cuando el workflow deba continuar en cuanto un estado duradero reproducido se vuelva verdadero, pero también deba desbloquearse tras un plazo si ese estado nunca cambia.
+- un registro de espera y un evento de apertura: `SignalWaitOpened` para una
+  espera de una señal con nombre, o `ConditionWaitOpened` para una espera de un
+  predicado, con la clave de condición y el timeout en segundos;
+- un temporizador de tipo `signal_timeout` o `condition_timeout`, con un evento
+  `TimerScheduled` y una hora de vencimiento.
 
-Los workflows PHP en modo servicio usan el `timeout` de `WorkflowContext::waitCondition()` y `deferCondition()`. Desde PHP SDK 3.9.0 acepta las mismas cadenas de duración e intervalos que `await()` integrado; consulta [duraciones del PHP SDK](../polyglot/php.md#durations).
+La espera se resuelve entonces una sola vez:
 
-```php
-use Workflow\UpdateMethod;
-use function Workflow\V2\await;
-use Workflow\V2\Attributes\Type;
-use Workflow\V2\Workflow;
+| Resultado | Historial |
+| --- | --- |
+| La señal llega, o el predicado pasa a ser verdadero, antes del plazo. | `SignalApplied`, o `ConditionWaitSatisfied`. El Server cancela el temporizador y registra `TimerCancelled`. |
+| El plazo vence primero. | `TimerFired`, y después `ConditionWaitTimedOut` para una espera de condición. |
 
-use function Workflow\V2\minutes;
+Una señal que llega después del plazo se sigue aceptando y registrando, como
+se describe en [Señales](./signals.md#what-the-server-records-and-refuses). No
+cambia el resultado registrado. El código de workflow puede leerla en una espera
+posterior.
 
-#[Type('approval-with-timeout')]
-class MyWorkflow extends Workflow
-{
-    private bool $ready = false;
+Los timeouts son segundos enteros. Un plazo sobrevive a los reinicios de los
+workers y del Server, porque es una fila de temporizador durable; consulta
+[Temporizadores](./timers.md).
 
-    public function handle(): string
-    {
-        $approved = await(fn () => $this->ready, timeout: minutes(5), conditionKey: 'approval.ready');
+## Qué entrada gana {#which-input-wins}
 
-        return $approved ? 'approved' : 'timed out';
-    }
+El Server ordena las entradas por su posición en el historial, no por el
+momento en que un worker las evalúa:
 
-    #[UpdateMethod]
-    public function markReady(bool $ready = true): array
-    {
-        $this->ready = $ready;
+- Una señal registrada antes del evento `TimerFired` de la espera puede
+  satisfacer la espera, aunque el worker la aplique después de que el
+  temporizador se haya disparado.
+- Una señal registrada después de `TimerFired` no puede satisfacer esa espera.
+- Cuando varias entradas podrían satisfacer el predicado, gana la primera del
+  historial.
 
-        return ['ready' => $this->ready];
-    }
+Este orden requiere Native Server 3.27.0 o posterior con la autoría de esperas
+ordenadas activada, y PHP SDK 3.29.0, Python SDK 2.23.1 o Rust SDK 4.24.0 o
+posterior. La autoría de esperas ordenadas empieza desactivada en un Server
+autoalojado. Consulta
+[Orden de las condiciones con plazo](../polyglot/workflow-signals.md#timed-condition-order)
+para el runbook de despliegue y las reglas de actualización.
+
+## Esperar una aprobación durante 24 horas {#wait-for-approval-for-24-hours}
+
+Cada ejemplo espera hasta 24 horas una señal `approve` y devuelve un resultado
+distinto cuando el plazo vence primero.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	"errors"
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct{ ID string }
+
+type Approval struct{ By string }
+
+type approvedByKey struct{}
+
+var (
+	ApproveOrder = dw.Workflow[Order, string]("orders.approval")
+	Approve      = dw.Signal[Approval]("approve")
+)
+
+func Register(registry *worker.Registry) error {
+	return errors.Join(
+		worker.RegisterWorkflow(registry, ApproveOrder, func(ctx workflow.Context, order Order) (string, error) {
+			approvedBy := new(string)
+			ctx = workflow.WithValue(ctx, approvedByKey{}, approvedBy)
+			approved, err := workflow.AwaitCondition(ctx, workflow.ConditionOptions{
+				Key: "order-approved", Revision: "v1", Timeout: 24 * time.Hour,
+			}, func() bool { return *approvedBy != "" })
+			if err != nil {
+				return "", err
+			}
+			if !approved {
+				return order.ID + " timed out", nil
+			}
+			return order.ID + " approved by " + *approvedBy, nil
+		}),
+		// The handler runs inside AwaitCondition, with the workflow's values.
+		worker.RegisterSignal(registry, ApproveOrder, Approve, func(ctx workflow.Context, input Approval) error {
+			*ctx.Value(approvedByKey{}).(*string) = input.By
+			return nil
+		}),
+	)
 }
 ```
 
-import SignalTimerSimulator from '@site/src/components/SignalTimerSimulator';
+`workflow.AwaitSignal` no tiene plazo. Usa `workflow.AwaitCondition` con un
+`Timeout`, y deja que el manejador de señal cambie el estado que lee el predicado.
+`AwaitCondition` devuelve `false` cuando gana el plazo. Un `Timeout` se expresa
+en segundos enteros. Consulta [Señales](../polyglot/go.md#signals) en la guía
+del SDK de Go.
 
-<SignalTimerSimulator />
-
-`await()` con un parámetro `timeout:` funciona así:
-
-- El predicado solo debe depender de entradas duraderas reproducidas (resultados de actividades, mutaciones de actualizaciones y resultados de hijos). El estado no duradero no despierta la espera.
-- La clave opcional de condición es una etiqueta estable para el operador. La reproducción la valida frente al historial previo para que otro despliegue no reutilice silenciosamente el mismo paso con otro predicado.
-- Si el predicado se cumple antes de dispararse el temporizador, `await()` devuelve `true`.
-- Si vence primero el plazo, devuelve `false`.
-
-Hay funciones auxiliares para expresar tiempos de espera legibles: `seconds()`, `minutes()`, `hours()`, `days()`, `weeks()`, `months()` y `years()`.
-
-Para cambiar el predicado de forma duradera desde la aplicación, llama a la actualización declarada:
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\WorkflowStub;
+<?php
 
-$workflow = WorkflowStub::load('approval-with-timeout');
+use DurableWorkflow\Attribute\Signal;
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
 
-$workflow->markReady();
-```
-
-El modo integrado de Laravel usa el orden de los eventos en el historial de la ejecución. Una actualización aceptada antes del evento `TimerFired` de la espera puede cumplir la condición aunque el worker la aplique después de que se dispare el temporizador. Prevalece el primer estado que cumple la condición. Las actualizaciones fallidas y las aceptadas después de `TimerFired` no pueden cumplir esa condición. Si los eventos comparten una marca de tiempo, su posición en el historial determina el orden. Una vez resuelta la espera, la reproducción usa el resultado registrado.
-
-La misma regla se aplica cuando una condición de `select()` compite con su plazo. Una señal con nombre puede resolver la espera si su recepción precede al evento `TimerFired` correspondiente.
-
-Para señales con nombre, `await('name', timeout: minutes(5))` devuelve la carga de la señal al llegar y `null` si vence el plazo. `null` se reserva para el vencimiento: una señal sin argumentos produce `true`, con un argumento produce ese valor y con varios produce un array. `Workflow\V2` no usa los métodos mutadores heredados `#[SignalMethod]` para cambiar el estado.
-
-Para el orden en modo servicio, consulta [condiciones con plazo en Native Server](../polyglot/workflow-signals.md#timed-condition-order).
-
-## Función auxiliar `awaitWithTimeout()` {#awaitwithtimeout-helper}
-
-`Workflow::awaitWithTimeout($timeout, $condition, $conditionKey = null)` abrevia `await($condition, timeout: $timeout, conditionKey: $conditionKey)`. Coloca el plazo primero para que su intención sea visible en la llamada.
-
-```php
-use function Workflow\V2\{await, minutes};
-use Workflow\V2\Workflow;
-
-#[Type('approval-with-timeout')]
-class MyWorkflow extends Workflow
+final class OrderApprovalWorkflow
 {
-    private bool $ready = false;
-
-    public function handle(): string
+    #[Workflow('orders.approval')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        $approved = Workflow::awaitWithTimeout(
-            minutes(5),
-            fn () => $this->ready,
-            'approval.ready',
+        $approved = $context->waitCondition(
+            static fn (): bool => $context->signals('approve') !== [],
+            key: 'order-approved',
+            timeout: '24 hours',
         );
+        if (!$approved) {
+            return "{$orderId} timed out";
+        }
+        [$approvedBy] = $context->signals('approve')[0];
 
-        return $approved ? 'approved' : 'timed out';
+        return "{$orderId} approved by {$approvedBy}";
     }
 
-    #[UpdateMethod]
-    public function markReady(bool $ready = true): array
+    #[Signal('approve')]
+    public function approve(string $approvedBy): void
     {
-        $this->ready = $ready;
-
-        return ['ready' => $this->ready];
     }
 }
 ```
 
-El retorno es el mismo que en `await()` con `timeout:`: `true` si gana la condición, `false` si gana el plazo para un predicado callable, la carga si gana una señal con nombre y `null` si vence el plazo de esa señal.
+`waitCondition()` devuelve `false` cuando gana el plazo. El timeout acepta
+segundos, una cadena de duración como `'24 hours'` o un `DateInterval`.
+Consulta [Duraciones](../polyglot/php.md#durations) en la guía del SDK de PHP.
 
-`awaitWithTimeout()` se lee como «esperar como máximo este tiempo por una condición», frente a «esperar una condición con una opción de tiempo de espera». Elige la forma más clara en cada llamada: el runtime las trata igual y registran el mismo historial.
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import workflow
+
+
+@workflow.defn(name="orders.approval")
+class OrderApproval:
+    def __init__(self) -> None:
+        self.approved_by: str | None = None
+
+    @workflow.signal("approve")
+    def approve(self, approved_by: str) -> None:
+        self.approved_by = approved_by
+
+    def run(self, ctx: workflow.WorkflowContext, order_id: str):
+        approved = yield ctx.wait_condition(
+            lambda: self.approved_by is not None, key="order-approved", timeout=24 * 3600,
+        )
+        if not approved:
+            return f"{order_id} timed out"
+        return f"{order_id} approved by {self.approved_by}"
+```
+
+`ctx.wait_condition()` produce `False` cuando gana el plazo. El timeout se
+expresa en segundos. Consulta
+[Reloj de las esperas de condición](../polyglot/python.md#condition-wait-clock)
+en la guía del SDK de Python.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Worker};
+use std::time::Duration;
+
+fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
+    worker.register_workflow("orders.approval", |ctx, input| async move {
+        let order_id = input[0].as_str().unwrap_or_default().to_owned();
+        let approval = ctx
+            .next_signal("approve")
+            .timeout(Duration::from_secs(24 * 3600))
+            .await?;
+        match approval {
+            Some(arguments) => Ok(json!(format!("{order_id} approved by {}", arguments[0]))),
+            None => Ok(json!(format!("{order_id} timed out"))),
+        }
+    });
+    worker.declare_workflow_signals("orders.approval", &["approve"])
+}
+```
+
+`next_signal(...).timeout(...)` devuelve `None` cuando gana el plazo. Para un
+predicado, `wait_condition!(ctx, "key", timeout: ..., predicate)` devuelve
+`ConditionWaitResult::TimedOut`. Consulta
+[Plazos de las esperas de condición](../polyglot/rust.md#condition-wait-deadlines)
+en la guía del SDK de Rust.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="signal-timer.ts"
+import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const approve = defineSignal<[approvedBy: string]>('approve');
+
+export const orderApproval = defineWorkflow(
+  'orders.approval',
+  async (ctx, orderId: string) => {
+    const approval = await ctx.waitForSignal(approve, { timeout: 24 * 60 * 60 });
+    if (approval === null) {
+      return `${orderId} timed out`;
+    }
+    return `${orderId} approved by ${approval[0]}`;
+  },
+  { signals: [approve] },
+);
+```
+
+`ctx.waitForSignal()` con un `timeout` se resuelve en `null` cuando gana el
+plazo. `ctx.condition(key, predicate, { timeout })` se resuelve en `false`.
+Ambos timeouts se expresan en segundos enteros. Consulta
+[Temporizadores](../polyglot/typescript.md#timers) en la guía del SDK de
+TypeScript.
+
+</TabItem>
+</Tabs>
+
+## Elegir una espera {#choose-a-wait}
+
+| Qué se espera | Qué usar |
+| --- | --- |
+| Una señal con nombre | En Go, `AwaitCondition` con un manejador de señal; en PHP, `waitCondition()` sobre `signals()`; en Python, `wait_condition()`; en Rust, `next_signal(...).timeout(...)`; en TypeScript, `waitForSignal(..., { timeout })` |
+| Un estado que cambian varias señales o actualizaciones | Una espera de condición con timeout en cada SDK; consulta [Esperas de condición](./condition-waits.md) |
+| Una señal, un temporizador, una actividad o un workflow hijo, lo que termine primero | Selección de la primera finalización; consulta el [Índice de capacidades](../capabilities.md) para los pares de cada SDK |
+
+Da a cada espera de condición una clave estable, como `order-approved`. El
+replay comprueba la clave contra el historial, así que un despliegue posterior
+no puede reutilizar el mismo paso para un predicado distinto. Cambia la clave, o
+su revisión, cuando cambie el significado del predicado; consulta
+[Versionado](./versioning.md).

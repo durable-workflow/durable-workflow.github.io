@@ -1,216 +1,310 @@
 ---
-sidebar_position: 17
+sidebar_position: 10
+title: 搜索属性
+description: 在 Durable Workflow Server 上注册带类型的搜索属性，在启动时或从工作流代码中设置它们，并在 Go、PHP、Python、Rust 和 TypeScript 中按搜索属性筛选工作流列表。
+tags:
+  - visibility
+  - search-attributes
+keywords:
+  - 搜索属性
+  - 工作流可见性
+  - 筛选工作流
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # 搜索属性 {#search-attributes}
 
-:::caution 嵌入式 Laravel 库
+搜索属性是工作流运行上由 Server 建立索引的带类型键值对。你可以在启动工作流时设置它们，
+也可以在运行推进过程中从工作流代码中设置，然后按它们筛选工作流列表，例如所有状态为 `charged`
+的订单。对于只需展示、无需筛选的值，请使用 [memo](./memo.md)；要向正在运行的工作流提出问题，
+请使用[查询](./queries.md)。
 
-本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
-
-:::
-
-搜索属性是带类型、已索引的键值对，工作流可在执行期间随时插入或更新。可见性标签只在启动时设置一次，而搜索属性可随工作流推进更新，适合跟踪工作流状态、客户标识，或其他在运行生命周期内变化的运维可见元数据。
-
-## 插入或更新搜索属性 {#upserting-search-attributes}
-
-`upsertSearchAttributes()` 是可按顺序编写的持久辅助函数。每次调用记录类型化 `SearchAttributesUpserted` 历史事件，并将新属性合并到运行持久化的搜索属性中。
-
-```php
-use Workflow\V2\Workflow;
-use function Workflow\V2\{activity, upsertSearchAttributes};
-
-final class OrderWorkflow extends Workflow
-{
-    public function handle(string $orderId, string $customer): array
-    {
-        upsertSearchAttributes([
-            'status' => 'processing',
-            'customer' => $customer,
-            'order_id' => $orderId,
-        ]);
-
-        $result = activity(ProcessOrderActivity::class, $orderId);
-
-        upsertSearchAttributes([
-            'status' => 'completed',
-            'result' => $result->outcome,
-        ]);
-
-        return $result->toArray();
-    }
-}
-```
-
-## 启动时设置搜索属性 {#setting-search-attributes-at-start-time}
-
-也可在启动工作流时通过 `StartOptions::withSearchAttributes()` 设置搜索属性。启动时属性立即记录到运行，并出现在 `StartAccepted` 和 `WorkflowStarted` 历史事件中。后续 `upsertSearchAttributes()` 调用在此基础上合并。
-
-```php
-use Workflow\V2\StartOptions;
-use Workflow\V2\WorkflowStub;
-
-$workflow = WorkflowStub::make(OrderWorkflow::class, 'order-42');
-$workflow->start(
-    $orderId,
-    $customer,
-    StartOptions::rejectDuplicate()->withSearchAttributes([
-        'env' => 'production',
-        'region' => 'us-east',
-        'priority' => 'high',
-    ]),
-);
-```
-
-可将 `withSearchAttributes()` 与其他 `StartOptions` 构建方法链式调用：
-
-```php
-$options = StartOptions::rejectDuplicate()
-    ->withBusinessKey('order-42')
-    ->withLabels(['tenant' => 'acme'])
-    ->withMemo(['note' => 'VIP order'])
-    ->withSearchAttributes(['priority' => 'high']);
-
-$workflow->start($orderId, $customer, $options);
-```
-
-启动时的搜索属性遵循与 `upsertSearchAttributes()` 相同的键规则和限制。null 值会被丢弃（不持久化）。超出限制的启动会在写入任何内容之前被拒绝。
-
-### 控制平面 {#control-plane}
-
-控制平面 `start()` 方法也接受搜索属性：
-
-```php
-$controlPlane->start('orders.process-order', 'order-42', [
-    'arguments' => $serializedArgs,
-    'search_attributes' => ['env' => 'production', 'priority' => 'high'],
-]);
-```
-
-## 工作原理 {#how-it-works}
-
-`upsertSearchAttributes()` 接受键值对关联数组：
-
-- **键**必须是由字母、数字、`.`、`_`、`-` 和 `:` 组成的 1-64 个字符
-- **值**为 string、int、float、bool、字符串列表或 null。大小限制参见[隐私与限制](#privacy-and-limits)
-- 将值设为 `null` 会从搜索属性中删除该键
-
-每次调用：
-
-1. 暂停工作流 Fiber，交出 `UpsertSearchAttributesCall` 命令
-2. 执行器校验并规范化属性，键按字母顺序排序
-3. 追加 `SearchAttributesUpserted` 历史事件，包含插入或更新的 `attributes` 及完整 `merged` 结果
-4. 用合并映射更新运行的 `search_attributes` 列
-5. 刷新运行摘要投影，使 Waterline 立即反映变更
-
-重放时复用已记录搜索属性事件，不重新执行插入或更新，以保持确定性。
+搜索属性的值以纯文本形式存储和显示，任何能够在该命名空间中列出或 describe 工作流的人都能看到。
+不要在其中放入机密、令牌或个人数据。
 
 ## 注册属性 {#registering-attributes}
 
-在 Server 上，你可以通过 `POST /api/search-attributes` 为搜索属性注册一个类型。此后，已注册的键必须携带该类型的值，类型错误的启动或 upsert 会被拒绝。
+命名空间维护一份已注册属性的列表，每个属性都有一个类型。使用
+`POST /api/search-attributes` 并附带诸如 `{"name": "OrderStatus", "type": "keyword"}`
+的请求体即可注册一个属性，这需要管理员令牌。`GET /api/search-attributes`
+列出已注册的属性和系统属性，`DELETE /api/search-attributes/{name}` 删除一项注册。
+`dw search-attribute:create` [CLI 命令](../polyglot/cli-reference.md)的作用相同。
 
-注册只约束你注册的键。从原生 Server 3.5.0 起，未注册的键仍会被接受，其类型会被推断，与没有注册属性的 namespace 相同。注册一个属性不会破坏正在运行、upsert 其他键的工作流。PHP Server 2.x 和 3.5.0 之前的原生 Server 在注册任何属性后都会拒绝所有未注册的键，因此在这些版本上，请先注册工作流使用的所有键，再注册第一个属性。
+| 类型 | 值 |
+| --- | --- |
+| `keyword` | 最多 255 个字符的字符串，作为整体进行比较。 |
+| `string`（或 `text`） | 最多 2,048 个字符的字符串。 |
+| `int` | 整数。 |
+| `float`（或 `double`） | 数字。 |
+| `bool` | `true` 或 `false`。 |
+| `datetime` | RFC 3339 时间戳，以 UTC 时刻存储。 |
+| `keyword_list` | 字符串列表，每个字符串最多 255 个字符。 |
 
-删除注册后将不再校验该键。已存储的值和正在运行的工作流不会改变，之后对该键的 upsert 会重新推断类型。在原生 Server 上，按未注册的键（包括已删除注册的键）过滤的列表查询会被拒绝，因为该键未在 namespace 中定义。
+在以下情况下，Server 会拒绝注册：
 
-要更改属性的类型，请用新类型注册一个新的属性名，更新工作流以写入该名称，并在现有运行跟上后按新名称过滤。删除同一名称后再以不同类型重新注册，之前的值仍保留旧类型。
+| 拒绝原因 | 状态码和 `reason` |
+| --- | --- |
+| 名称不以字母开头、使用了字母、数字和 `_` 以外的字符，或长于 128 个字符。 | `422`，并附带 `name` |
+| 名称是系统属性（例如 `WorkflowType`、`WorkflowId`、`Status` 或 `StartTime`）或其别名，或者以 `__` 开头。 | `409`，`name_reserved` |
+| 该名称已被注册。 | `409`，`attribute_already_exists`，并附带现有类型 |
+| 命名空间已有 `DW_MAX_SEARCH_ATTRIBUTES` 个自定义属性（100）。 | `422`，`search_attribute_limit_reached` |
 
-## 合并行为 {#merging-behavior}
+已注册的键必须携带其类型的值，类型错误的启动或 upsert 会被拒绝。未注册的键仍会被接受，
+Server 会推断其类型：布尔值、整数、数字、字符串列表或字符串；字符串为 `keyword`，
+除非它长于 255 个字符或包含空白字符。注册某个属性不会影响写入其他键的工作流。
 
-同一运行中多次插入或更新的搜索属性会合并。每次调用在已有键之上覆盖新键：
+只有已注册的属性才能用于列表筛选。删除一项注册会停止检查该键的类型，并使基于它的筛选失效；
+已存储的值会保留。要更改属性的类型，请注册一个新名称，从你的工作流中写入它，
+并在运行都跟上之后再按它筛选。以旧类型存储的值不会被转换。
+
+## 设置属性并按其筛选 {#set-attributes-and-filter-by-them}
+
+在启动时，客户端随启动请求传递搜索属性。在工作流代码中，upsert 命令用于设置或删除键；
+Worker 会把它与任务的其他命令一起发送。Server 会把每次 upsert 合并到运行的属性中，
+并记录一个 `SearchAttributesUpserted` 事件。把某个键设置为 `null` 或空字符串会删除它。
+重放会读取已记录的事件，不会再次发送任何内容。
+
+每个示例都把 `OrderStatus` 注册为 `keyword`，在 SDK 支持的情况下于启动时把它设置为
+`received`，在扣款前后从工作流代码中更新它，并列出该属性为 `charged` 的运行。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	"context"
+	"fmt"
+
+	"go.durable-workflow.com/sdk/client"
+)
+
+func ChargedOrders(ctx context.Context, sdk *client.Client) error {
+	page, err := sdk.ListWorkflows(ctx, client.ListOptions{Query: `OrderStatus = "charged"`})
+	if err != nil {
+		return err
+	}
+	for _, run := range page.Workflows {
+		fmt.Println(run.WorkflowID, run.RunID)
+	}
+	return nil
+}
+```
+
+Go 客户端通过 `ListOptions.Query` 按搜索属性筛选工作流列表。Go SDK
+不会在启动时或从工作流代码中设置搜索属性，也不会注册它们。这些操作请使用其他 SDK 的客户端、
+CLI 或 HTTP API。参见 Go SDK 指南中的[尚不支持的功能](../polyglot/go.md#not-yet-supported)。
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-// First upsert
-upsertSearchAttributes(['status' => 'processing', 'customer' => 'Taylor']);
-// search_attributes = { customer: Taylor, status: processing }
+<?php
 
-// Second upsert
-upsertSearchAttributes(['status' => 'completed', 'result' => 'success']);
-// search_attributes = { customer: Taylor, result: success, status: completed }
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class OrderWorkflow
+{
+    #[Workflow('orders.process')]
+    public function run(WorkflowContext $context, string $orderId): string
+    {
+        $context->upsertSearchAttributes(['OrderStatus' => 'charging'], ['OrderStatus' => 'keyword']);
+        $receipt = $context->activity('orders.charge', [$orderId]);
+        $context->upsertSearchAttributes(['OrderStatus' => 'charged'], ['OrderStatus' => 'keyword']);
+
+        return $receipt;
+    }
+}
+
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
+
+$client->createSearchAttribute('OrderStatus', 'keyword');
+$client->startWorkflow(
+    workflowType: 'orders.process',
+    workflowId: 'order-1042',
+    taskQueue: 'orders',
+    input: ['1042'],
+    searchAttributes: ['OrderStatus' => 'received'],
+);
+$page = $client->listWorkflows(query: "OrderStatus = 'charged'");
 ```
 
-要删除键，将其设为 `null`：
+`upsertSearchAttributes()` 的第二个参数声明每个值的类型。`describeWorkflow()`
+返回运行的 `searchAttributes`，`listSearchAttributes()` 和 `deleteSearchAttribute()`
+用于管理注册。参见 PHP SDK 指南中的
+[生命周期、更新、计划与可见性](../polyglot/php.md#lifecycle-updates-schedules-and-visibility)。
 
-```php
-upsertSearchAttributes(['temporary_flag' => null]);
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Client, workflow
+
+
+@workflow.defn(name="orders.process")
+class OrderProcess:
+    def run(self, ctx: workflow.WorkflowContext, order_id: str):
+        yield ctx.upsert_search_attributes({"OrderStatus": "charging"})
+        receipt = yield ctx.schedule_activity("orders.charge", [order_id])
+        yield ctx.upsert_search_attributes({"OrderStatus": "charged"})
+        return receipt
+
+
+async def main(client: Client) -> None:
+    await client.create_search_attribute("OrderStatus", "keyword")
+    await client.start_workflow(
+        workflow_type="orders.process",
+        task_queue="orders",
+        workflow_id="order-1042",
+        input=["1042"],
+        search_attributes={"OrderStatus": "received"},
+    )
+    page = await client.list_workflows(query="OrderStatus = 'charged'")
+    for run in page.executions:
+        print(run.workflow_id)
 ```
 
-## 可见性与过滤 {#visibility-and-filtering}
+`ctx.upsert_search_attributes()` 是工作流代码 yield 的一个命令。`describe_workflow()`
+返回运行的 `search_attributes`。参见 Python SDK 指南中的
+[搜索属性](../polyglot/python.md#search-attributes)。
 
-搜索属性出现在：
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-- **运行详情视图**：合并搜索属性映射与标签、memo 一起显示
-- **运行摘要投影**：搜索属性包含在反规范化摘要中，便于快速读取
-- **可见性过滤器**：运维人员可在 Waterline 保存视图中按搜索属性值过滤工作流运行
-- **历史时间线**：每个 `SearchAttributesUpserted` 事件作为类型化条目展示
-- **历史导出**：JSON 历史导出包含搜索属性
+```rust
+use durable_workflow::{Client, SearchAttributeUpdate, Worker, WorkflowListOptions};
 
-[可见性查询语言](../polyglot/visibility-query-language.md)介绍了 Server、嵌入式 Workflow 和 Waterline 中的带类型比较、时间范围、成员关系和引号用法。
+fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.process", |ctx, input| async move {
+        ctx.upsert_search_attributes(SearchAttributeUpdate::new().keyword("OrderStatus", "charging")?)?;
+        let receipt = ctx.activity("orders.charge", input).await?;
+        ctx.upsert_search_attributes(SearchAttributeUpdate::new().keyword("OrderStatus", "charged")?)?;
+        Ok(receipt)
+    });
+}
 
-### 父子运行列表筛选 {#parent-child-list-filters}
-
-子运行[在创建时继承搜索属性和 memo](./child-workflows.md#child-metadata-inheritance)，随后可以独立更新自己的值。按继承属性筛选不会自动排除子运行。对于已注册的 keyword 属性，Server 查询 `customer = 'customer-42'` 可能返回父运行及所有仍保留该值的子运行。Memo 仍是未索引的元数据，不是另一种搜索属性筛选条件。
-
-经过验证的 Server 2.11.0 列表 API **没有内置的仅根运行或仅子运行谓词**。`ParentWorkflowId`、`RootWorkflowId`、`IsChildWorkflow` 不是其查询语言中的自动关系字段；已发布版本的检查会拒绝这些未注册名称。注册同名自定义属性也不会自动填入父子身份。工作流类型筛选选择的是某个类型，而不是跨类型的所有根运行或子运行。
-
-需要实际父子关系时，请检查运行的谱系。更广泛的共享可见性筛选仍属于[产品工作](https://github.com/durable-workflow/.github/issues/224)；说明此限制或采用用户自定义元数据约定并不等于交付该能力。[验证记录](https://github.com/durable-workflow/durable-workflow.github.io/issues/368#issuecomment-6362355504)保留了同时返回父子运行的结果和被拒绝的谓词。
-
-## 修复 datetime 搜索属性 {#repair-datetime-search-attributes}
-
-基于历史的修复命令要求**实际安装 Workflow 2.12.0 或更新版本**。请在将执行命令的 Laravel 应用中检查 `composer.lock` 和 `php artisan help workflow:v2:repair-search-datetimes`。源码 checkout 或 Composer 约束本身不能证明已安装该命令。
-
-datetime 投影以微秒精度保存 UTC 时刻：`2026-10-08T12:34:56.123456+02:00` 表示 `2026-10-08T10:34:56.123456Z`。旧 writer 可能保存偏移量对应的本地时间，同时在有类型历史中保留偏移量。升级可以阻止新的 writer 错误，但不会识别或重写旧行。不要从已存储的本地时间猜测原始时区。
-
-先升级所有投影 writer，并备份工作流数据库。使用**精确的 run ID**，而不是工作流实例 ID。先预览：
-
-```sh
-php artisan workflow:v2:repair-search-datetimes RUN_ID --namespace=production --json
-php artisan workflow:v2:repair-search-datetimes RUN_ID --namespace=production --key=SubmittedAt --json
+async fn charged_orders(client: &Client) -> durable_workflow::Result<()> {
+    let page = client
+        .list_workflows(WorkflowListOptions::new().query("OrderStatus = 'charged'"))
+        .await?;
+    for run in page.workflows {
+        println!("{} {}", run.workflow_id, run.run_id);
+    }
+    Ok(())
+}
 ```
 
-`--namespace=production` 是精确相等检查，应使用 run 的实际命名空间。仅当精确 run ID 已足够时才省略，包括旧的 null 命名空间；显式空命名空间会被拒绝。不传 `--key` 时选择该 run 的 datetime 属性。可重复选项选择已知键，例如 `--key=SubmittedAt --key=ApprovedAt`。
+`SearchAttributeUpdate` 通过 `keyword`、`string`、`int`、`float`、`bool`、
+`datetime` 和 `keyword_list` 设置带类型的值，并通过 `delete` 删除键。Rust SDK
+不会在启动时设置搜索属性，也不会注册它们。参见 Rust SDK 指南中的
+[工作流列表与完整运行历史](../polyglot/rust.md#workflow-lists-and-history)。
 
-默认为预览。检查 `examined`、`would_repair` 和精确的 run/键选择后，再显式应用同一选择：
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-```sh
-php artisan workflow:v2:repair-search-datetimes RUN_ID --namespace=production --key=SubmittedAt --apply --json
+```ts title="search-attributes.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const charge = defineActivity<[orderId: string], string>('orders.charge');
+
+export const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  ctx.upsertSearchAttributes({ OrderStatus: 'charging' }, { OrderStatus: 'keyword' });
+  const receipt = await ctx.activity(charge, orderId);
+  ctx.upsertSearchAttributes({ OrderStatus: 'charged' }, { OrderStatus: 'keyword' });
+  return receipt;
+});
+
+const client = new Client({
+  endpoint: process.env.DURABLE_WORKFLOW_SERVER_URL ?? 'http://localhost:8080',
+  token: process.env.DURABLE_WORKFLOW_AUTH_TOKEN,
+});
+await client.start(processOrder, {
+  workflowId: 'order-1042',
+  taskQueue: 'orders',
+  args: ['1042'],
+  searchAttributes: { OrderStatus: 'received' },
+});
 ```
 
-重新读取所选属性和 run summary，再次预览。证据未变且值已正确时，重复 apply 会报告零修复。修复一个子集并不能证明未选键也正确。
+TypeScript SDK 在启动时和从工作流代码中设置搜索属性。它不列出工作流，也不注册属性。
+这些操作请使用其他 SDK 的客户端、CLI 或 HTTP API。参见 TypeScript SDK 指南中的
+[副作用、版本控制和元数据](../polyglot/typescript.md#versioning)。
 
-每个键都需要最新保留的、显式有类型的 `SearchAttributesUpserted` 证据，其原始逻辑命令序号必须与投影一致。历史已清理、证据缺失或过期、时区不明确、命名空间错误、键不再作为 datetime 属性保留时，操作会被拒绝。任一键无法证明就拒绝整个选择；应检查历史并只选择可证明的键，不要猜测偏移量。
+</TabItem>
+</Tabs>
 
-命令先锁定并验证整个选择，再在一个存储事务中更新派生属性及其 summary。权威历史、业务命令、run/task 标识和 lease 均不改变。JSON 失败区分 `refused` 与 `unverified`：出现意外存储错误后，应先检查行再重试，因为结果不确定的 commit 不保证已 rollback。
+## 各 SDK 的搜索属性支持 {#search-attribute-support-by-sdk}
 
-此命令修复派生搜索属性及其 summary，不恢复已清理历史，也不改变权威 input。Server 独立的可见性查询绑定路径和镜像采用都需要各自经过验证的交付；Core tag 本身不能证明 HTTP 已修复。请参阅[规范恢复流程](https://github.com/durable-workflow/workflow/blob/b3bbfdb5258c68546ae38ca1fde52818e4b05d12/docs/architecture/projection-timestamp-storage.md#datetime-search-attributes)。
+| 操作 | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| 注册、列出和删除定义 | 否 | 是 | 是 | 否 | 否 |
+| 在启动时设置 | 否 | 是 | 是 | 否 | 是 |
+| 从工作流代码中 upsert | 否 | 是 | 是 | 是 | 是 |
+| 筛选工作流列表 | 是 | 是 | 是 | 是 | 否 |
+
+## 限制与拒绝 {#limits-and-refusals}
+
+Server 会在写入任何内容之前检查属性：
+
+- 一次运行最多持有 100 个属性，总计 65,536 字节。字符串限制为 2,048 个字符，
+  keyword 和列表成员限制为 255 个字符。参见
+  [搜索属性大小](../constraints/structural-limits.md#search-attribute-size)。
+- upsert 中的键为由字母、数字、`_`、`.`、`:` 或 `-` 组成的 1 到 64 个字符，
+  并且不能是数字。筛选所用的键还必须是有效的注册名称，因此请使用字母、数字和 `_`，
+  并以字母开头。
+- 无效的启动会以 `422` 被拒绝，并附带出错的字段。
+- 无效的 upsert 会使 Server 拒绝携带它的那次工作流任务完成，并以 `422` 返回出错的命令字段。
+  该任务的所有命令都不会被记录，运行会停留在原处，直到 Worker 发送一个有效的完成。
+- 每次 upsert 都会添加一个 `SearchAttributesUpserted` 事件，因此在循环中 upsert
+  会让历史增长。
+
+## 可见性与筛选 {#visibility-and-filtering}
+
+describe 一个工作流会返回其 `search_attributes`，每次 upsert 都会出现在运行的历史和
+历史导出中。要进行筛选，请向 `GET /api/workflows?query=...` 传入一个查询，例如
+`OrderStatus = "charged" AND StartTime >= "2026-11-14T00:00:00Z"`。
+[可见性查询语言](../polyglot/visibility-query-language.md)列出了每种类型支持的运算符、
+引号规则和分页。
+
+### 父工作流与子工作流的列表筛选 {#parent-child-list-filters}
+
+子工作流启动时带有父工作流的搜索属性和 memo，之后可以 upsert 自己的值；参见
+[搜索属性与 memo](./child-workflows.md#child-metadata-inheritance)。
+基于继承属性的筛选会匹配父工作流以及仍携带该值的每个子工作流。没有内置的只匹配根工作流
+或只匹配子工作流的谓词：`ParentWorkflowId`、`RootWorkflowId` 和 `IsChildWorkflow`
+都不是查询字段，用这样的名称注册属性也不会自动填充它。要区分父工作流和子工作流，
+请让子工作流 upsert 自己的值（例如 `IsChild = true`），或者从运行的描述中读取其父工作流。
+
+## 日期时间值 {#repair-datetime-search-attributes}
+
+Server 把 `datetime` 值存储为精确到微秒的 UTC 时刻：
+`2026-10-08T12:34:56.123456+02:00` 会被存储为 `2026-10-08T10:34:56.123456Z`。
+发送时间戳时请带上显式的偏移量或 `Z`；不带偏移量的时间戳会被当作 UTC 读取。
+筛选比较的是时刻，因此以不同偏移量写入的值也能正确比较。
 
 ## 继续为新运行 {#continue-as-new}
 
-工作流继续为新运行时，当前搜索属性自动继承到新运行。新运行从上一运行的完整合并属性映射开始，可继续插入或更新。
+当运行 continue-as-new 时，新运行会带着旧运行的搜索属性和 memo 启动，并可以在此基础上
+upsert。子工作流的重试也会保留它们。参见[继续为新运行](./continue-as-new.md)。
 
-## 隐私与限制 {#privacy-and-limits}
+## 搜索属性与 memo {#search-attributes-vs-memo}
 
-搜索属性是**明文运维元数据**，任何有 Waterline 访问权限的人都可查看其值，且存储时不加密。绝不要在搜索属性中存储秘密、密码、令牌或个人身份信息（PII）。
+| | 搜索属性 | Memo |
+| --- | --- | --- |
+| 设置 | 在启动时和从工作流代码中 | 在启动时和从工作流代码中 |
+| 值 | 带类型的标量和 keyword 列表 | 任何负载值 |
+| 为列表筛选建立索引 | 是，在已注册时 | 否 |
+| 历史 | 每次 upsert 一个 `SearchAttributesUpserted` | 每次 upsert 一个 `MemoUpserted` |
 
-约束：
-
-- 键名：由字母、数字、`.`、`_`、`-` 和 `:` 组成的 1-64 个字符。在 Server 上，搜索属性必须先注册，注册名以字母开头，只使用字母、数字和 `_`（最多 128 个字符）。需要在两种模式下通用的键请使用这种形式。
-- 值：最多 2,048 个字符的字符串、最多 255 个字符的 keyword、keyword 列表、int、float、bool 和 datetime。
-- 每个运行：最多 100 个属性，总计 65,536 字节。[`search_attribute_size_bytes`](../constraints/structural-limits.md#search-attribute-size) 限制（默认 40 KiB）可以收紧总量，但不能提高。
-- 超出限制会抛出 `StructuralLimitExceededException`，其 `limitName` 指明是哪项限制。启动会在不写入任何内容的情况下被拒绝，而工作流代码中的 upsert 会使运行以 `structural_limit` 失败结束。
-- 每次 upsert 都会追加一个 `SearchAttributesUpserted` 历史事件，因此在循环中 upsert 会使历史增长。
-- 将值设为 `null` 会删除该键
-
-## 搜索属性、memo 与可见性标签对比 {#search-attributes-vs-memo-vs-visibility-labels}
-
-| | 搜索属性 | memo | 可见性标签 |
-|---|---|---|---|
-| **设置时机** | 启动时或执行期间任意时刻 | 启动时或执行期间任意时刻 | 仅启动时 |
-| **可变** | 是，通过 `upsertSearchAttributes()` | 是，通过 `upsertMemo()` | 否 |
-| **值类型** | 标量和字符串列表 | 任何可 JSON 序列化类型 | 仅标量 |
-| **索引** | 是 | 否 | 是 |
-| **可过滤** | 是 | 否 | 是 |
-| **用途** | 动态状态、进度跟踪 | 丰富元数据、备注、上下文 | 静态分类 |
-| **历史事件** | 每次插入或更新记录 `SearchAttributesUpserted` | 每次插入或更新记录 `MemoUpserted` | 无，启动时设置 |
-
-丰富结构化元数据如果不需要过滤或排序，请改用 [memo](./memo.md)。
+对于只需展示的结构化值，请使用 [memo](./memo.md)。
+现有的嵌入式 Laravel 应用可以按照
+[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)改用这些调用。

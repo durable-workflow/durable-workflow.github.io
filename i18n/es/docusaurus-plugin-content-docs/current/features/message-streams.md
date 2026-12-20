@@ -1,5 +1,7 @@
 ---
 sidebar_position: 18
+title: Flujos de mensajes
+description: Añade mensajes ordenados y deduplicados a un workflow en el Durable Workflow Server y recíbelos por lotes desde el código de workflow de PHP, Python y Rust, a través de reinicios de workers y de continue-as-new.
 tags:
   - message-streams
   - workflows
@@ -8,189 +10,260 @@ tags:
 keywords:
   - flujos de mensajes
   - bandeja de entrada de workflow
-  - bandeja de salida de workflow
-  - MessageStream
+  - mensajes ordenados de workflow
   - mensajes repetidos de workflow
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Flujos de mensajes {#message-streams}
 
-:::caution Biblioteca Laravel integrada
+Un flujo de mensajes es una bandeja de entrada ordenada y con nombre en un
+workflow. Un productor añade mensajes, cada uno con su propio ID de mensaje, y
+el código de workflow los recibe en orden, por lotes. El Server asigna las
+posiciones, descarta los duplicados y guarda la posición del workflow en el
+flujo, incluso cuando el workflow continúa como nuevo. Usa un flujo para una
+serie repetida de entradas, como los turnos de un chat, los eventos de otro
+sistema o las respuestas de una persona. Usa una [señal](./signals.md) para un
+único evento y una [actualización](./updates.md) cuando el emisor necesita un
+resultado.
 
-Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+Los flujos de mensajes llevan entradas a un workflow. Para publicar la salida de
+un workflow hacia sus lectores, usa los
+[flujos de salida de workflows](../polyglot/workflow-streams.md).
 
-:::
+## Qué registra y qué rechaza el Server {#what-the-server-records-and-refuses}
 
-Los flujos de mensajes son la API de autoría v2 para mensajes repetidos: bucles de entrada humana, respuestas de asistentes, notificaciones entre workflows y otros mensajes ordenados que deban sobrevivir a la reproducción y a la continuación como nueva ejecución.
+Un mensaje se añade con
+`POST /api/workflows/{workflowId}/message-streams/{streamName}/messages`. El
+cuerpo lleva un `message_id` y los argumentos del mensaje como `input`. El
+flujo pertenece al ID de workflow, no a una ejecución concreta.
 
-Esta página describe la API embebida Laravel de entrada/salida. Los [Workflow Streams](/docs/polyglot/workflow-streams/) de Server reutilizan términos como flujo, desplazamiento, cantidad pendiente, ciclo de vida y error cuando coinciden sus semánticas, pero solo son de salida. No añaden mensajería entrante ni transferencia de cursor entre ejecuciones al modo servicio.
+Cuando el Server acepta un mensaje:
 
-Usa la fachada de primera clase al escribir workflows:
+- le asigna la siguiente posición del flujo, empezando por 1;
+- lo registra como una entrega a la ejecución actual del workflow, en la misma
+  transacción, y despierta la ejecución;
+- responde `202` con `outcome: "accepted"`, la `position` y el
+  `cursor_position` del flujo.
 
-- `$this->inbox('stream-key')`
-- `$this->outbox('stream-key')`
-- `$this->messages('stream-key')`
-- `Workflow\V2\MessageStream`
+El Server guarda el cursor: la posición más alta que el workflow ha consumido.
+Cuando el código de workflow recibe un lote, la siguiente finalización del
+worker avanza el cursor y el Server registra un evento `MessageCursorAdvanced`.
+Las posiciones, los mensajes pendientes, el cursor y una espera abierta son
+filas de la base de datos, así que sobreviven al reemplazo de workers y a los
+reinicios del Server.
 
-No escribas directamente filas `workflow_messages` ni de cursor desde el workflow de la aplicación. La fachada es el contrato estable; los servicios de nivel inferior existen para integrar paquete y runtime.
+Los mensajes añadidos con un `message_id` que ya está en el flujo no se vuelven
+a entregar:
 
-:::warning Flujos de mensajes anteriores a Workflow 2.20.3
+| Mensaje añadido | Resultado |
+| --- | --- |
+| Mismo `message_id`, mismo payload | `200`, `outcome: "duplicate"`, la posición original. No se vuelve a entregar nada. |
+| Mismo `message_id`, payload distinto | `409`, `reason: "message_identity_conflict"`, la posición original. |
 
-El código del workflow se reproduce en cada tarea de workflow posterior y en cada consulta. En
-las versiones de Workflow hasta la 2.20.0 inclusive, `outbox()->sendReference()` escribe un nuevo
-mensaje saliente y entrante en cada reproducción, e `inbox()->receive()` y
-`receiveOne()` pueden devolver un mensaje distinto, o ninguno, en la reproducción
-([workflow#1010](https://github.com/durable-workflow/workflow/issues/1010)).
-Workflow 2.20.1 registra los envíos y las recepciones para la reproducción e
-impide que las consultas escriban o consuman mensajes. Las recepciones vacías
-y los flujos conservados entre pasos necesitan las correcciones adicionales
-de reproducción de 2.20.3 que se describen a continuación.
+El Server rechaza un mensaje cuando:
 
-- Las filas que las versiones anteriores duplicaron no se eliminan. Da a cada envío
-  lógico un `idempotencyKey` estable, como `reply:{turn}`, y deduplica por
-  `idempotency_key` al consumir un flujo que escribió una versión anterior.
-  Los mensajes que una versión anterior consumió en el paso equivocado siguen
-  consumidos.
-- Las señales, las actualizaciones y todos los flujos comparten un cursor de
-  mensajes. Hasta 2.20.2 inclusive, una señal, una actualización o una recepción
-  en otro flujo puede moverlo más allá de los mensajes pendientes y ocultarlos
-  ([workflow#1011](https://github.com/durable-workflow/workflow/issues/1011)).
-  Para ese caso de orden de señales en esas versiones, envía la señal antes
-  del mensaje y recibe solo después de que una señal o condición indique que
-  hay un mensaje.
+| Rechazo | Estado y `reason` |
+| --- | --- |
+| No existe ningún workflow con ese ID en el namespace. | `404`, `instance_not_found` |
+| La ejecución actual del workflow se ha cerrado. | `409`, `run_not_active` |
+| El nombre del flujo no tiene de 1 a 128 caracteres de `A-Z`, `a-z`, `0-9`, `.`, `_`, `:` o `-`. | `422`, con `stream_name` |
+| Falta el `message_id`, o no tiene de 1 a 191 caracteres del mismo conjunto. | `422`, con `message_id` |
+| La ejecución ya tiene `pending_signal_count` señales sin aplicar, mensajes incluidos, o el mensaje supera `payload_size`. | `409`, `message_stream_not_supported`, con `detail: "structural_limit_exceeded"`; consulta los [límites estructurales](../constraints/structural-limits.md#pending-signals-and-updates) |
 
-:::
+Los mensajes viajan como señales con el nombre reservado
+`__durable_workflow_message_stream`, así que el límite de señales pendientes los
+cuenta y un cliente no puede enviar ese nombre como una señal ordinaria. El
+código de workflow no declara los flujos.
 
-## Actualizaciones de flujos y reversión {#stream-upgrades}
+`GET /api/workflows/{workflowId}/message-streams` lista los flujos del
+workflow, y `.../message-streams/{streamName}` muestra uno. Cada entrada lleva
+`last_position`, `cursor_position`, `pending_count`, la espera abierta si la
+hay, los recuentos de mensajes duplicados y mal formados, y el resultado y el ID
+de mensaje del último mensaje añadido. Los diagnósticos nunca incluyen
+payloads.
 
-En Workflow 2.20.3, el cursor compartido ya no oculta mensajes pendientes a
-`receive()`, `receiveOne()`, `peek()`, `pendingCount()` ni `hasPending()`. Las
-recepciones mantienen el orden de secuencia y su límite de lote. Tras
-actualizar, un bucle de recepción puede devolver primero mensajes pendientes
-antiguos que el cursor compartido ocultaba y después los más recientes.
+## Añadir y recibir mensajes {#append-and-receive-messages}
 
-Una recepción reproducida devuelve lo que consumió su paso original. Si la
-llamada original no encontró nada, la reproducción tampoco devuelve nada.
-Un manejador de actualización que se ejecuta por primera vez sigue pudiendo
-recibir. Un flujo conservado en una propiedad ahora registra las recepciones
-en el paso actual del workflow, en lugar del paso en que se abrió el flujo.
-Las recepciones que versiones anteriores registraron en el paso de apertura
-siguen reproduciéndose.
+Cada ejemplo recibe hasta diez mensajes del flujo `order-events` y añade un
+mensaje con el ID `order-event:77`.
 
-Antes de revertir una aplicación integrada a una versión anterior a 2.20.3,
-aplica el [control de reproducción](../testing.md#replay-before-deployment)
-con historiales escritos por el paquete más reciente. Las versiones
-anteriores buscan las recepciones de un flujo conservado en el paso de
-apertura y pueden reproducir esas ejecuciones de otra manera. La reversión
-también restaura los errores del cursor compartido, la reproducción de
-recepciones vacías y la precisión del procesamiento de tareas fake. Consulta las
-[notas de compatibilidad de la etiqueta](https://github.com/durable-workflow/workflow/blob/2.20.3/CHANGELOG.md#2203---2026-11-04).
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-La limitación de consultas en
-[workflow#1024](https://github.com/durable-workflow/workflow/issues/1024)
-permanece: una consulta puede no devolver un mensaje que recibió un manejador
-de actualización porque reproduce el manejador en el paso equivocado. La
-consulta no cambia filas de mensajes. La reproducción del propio workflow y
-su salida completada siguen devolviendo lo que recibió el manejador.
+El SDK de Go no proporciona flujos de mensajes. Un workflow de Go recibe las
+entradas repetidas como señales; consulta [Señales](../polyglot/go.md#signals)
+en la guía del SDK de Go. Un programa de Go puede, aun así, añadir mensajes a
+un flujo que lee un workflow de PHP, Python o Rust, con una petición HTTP a la
+ruta para añadir mensajes descrita arriba.
 
-## Recibir mensajes {#receiving-messages}
-
-Usa `peek()` para inspeccionar mensajes pendientes sin avanzar el cursor duradero. Usa `receive()` o `receiveOne()` cuando estés listo para consumirlos y registrar el avance en el historial.
-
-```php
-use Workflow\V2\Workflow;
-
-final class ApprovalInboxWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        $pending = $this->inbox('approval.requests')->peek(limit: 10);
-
-        if ($pending->isEmpty()) {
-            return ['status' => 'waiting'];
-        }
-
-        $message = $this->inbox('approval.requests')->receiveOne();
-
-        return [
-            'status' => 'received',
-            'payload_reference' => $message?->payload_reference,
-            'correlation_id' => $message?->correlation_id,
-        ];
-    }
-}
-```
-
-`peek()` es de solo lectura. `receive()` y `receiveOne()` marcan mensajes consumidos y avanzan el cursor de la ejecución actual. Ese avance es un hecho histórico que permite a la reproducción, las exportaciones de Waterline y el traspaso a una nueva ejecución determinar qué mensajes ya se consumieron.
-
-## Enviar referencias {#sending-references}
-
-Usa `outbox(...)->sendReference(...)` para publicar un mensaje saliente ordenado. La tabla guarda metadatos de enrutamiento y una referencia a la carga útil; el contenido grande o propiedad de la aplicación permanece en su almacén de cargas.
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Workflow;
+<?php
 
-final class AssistantReplyWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker\MessageStreamMessage;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class OrderInboxWorkflow
 {
-    public function handle(string $targetWorkflowId, string $replyReference): array
+    #[Workflow('orders.message-inbox')]
+    public function run(WorkflowContext $context): array
     {
-        $message = $this->outbox('ai.assistant')->sendReference(
-            targetInstanceId: $targetWorkflowId,
-            payloadReference: $replyReference,
-            correlationId: $this->workflowId(),
-            metadata: ['kind' => 'assistant_reply'],
+        // Waits for at least one message, then returns up to ten in position order.
+        $messages = $context->messageStream('order-events')->receive(maxItems: 10);
+
+        return array_map(
+            static fn (MessageStreamMessage $message): array => [
+                'message_id' => $message->messageId,
+                'position' => $message->position,
+            ],
+            $messages,
         );
-
-        return [
-            'status' => 'sent',
-            'stream' => $message->stream_key,
-            'sequence' => $message->sequence,
-        ];
     }
+}
+
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
+
+$receipt = $client->appendMessageStream(
+    'order-1042',
+    'order-events',
+    'order-event:77',
+    [['sku' => 'sku-1', 'quantity' => 2]],
+);
+```
+
+`receiveOne()` devuelve un único mensaje. Cada `MessageStreamMessage` tiene el
+`messageId`, la `position` y los `arguments`. El método `appendMessage()` de un
+handle de workflow añade mensajes al workflow al que se dirige. Consulta
+[Flujos de mensajes](https://php.durable-workflow.com/build/message-streams/)
+en la documentación del SDK de PHP.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Client, workflow
+
+
+@workflow.defn(name="orders.message-inbox")
+class OrderInbox:
+    def run(self, ctx: workflow.WorkflowContext):
+        # Waits for at least one message, then returns up to ten in position order.
+        messages = yield from ctx.message_stream("order-events").receive(10)
+        return [{"message_id": m.message_id, "position": m.position} for m in messages]
+
+
+async def append(client: Client) -> None:
+    receipt = await client.append_message_stream(
+        "order-1042", "order-events", "order-event:77", args=[{"sku": "sku-1", "quantity": 2}],
+    )
+    print(receipt["outcome"], receipt["position"])
+```
+
+`receive()` es un generador, así que el código de workflow lo llama con
+`yield from`. Cada `MessageStreamMessage` tiene el `message_id`, la `position`
+y los `arguments`. El método `append_message()` de un handle de workflow añade
+mensajes al workflow al que se dirige.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Client, Worker};
+
+fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.message-inbox", |ctx, _input| async move {
+        let stream = ctx.message_stream("order-events")?;
+        // Waits for at least one message, then returns up to ten in position order.
+        let messages = stream.receive(10).await?;
+        let received: Vec<_> = messages
+            .iter()
+            .map(|message| json!({"message_id": message.message_id, "position": message.position}))
+            .collect();
+        Ok(json!(received))
+    });
+}
+
+async fn append(client: &Client) -> durable_workflow::Result<()> {
+    let receipt = client
+        .append_message_stream("order-1042", "order-events", "order-event:77", json!([{"sku": "sku-1", "quantity": 2}]))
+        .await?;
+    println!("{} {}", receipt["outcome"], receipt["position"]);
+    Ok(())
 }
 ```
 
-Esto mantiene pequeño el historial y permite validar el almacén por separado del orden duradero de mensajes.
+`ctx.message_stream()` comprueba el nombre del flujo, y `receive(max_items)`
+espera el primer mensaje. Cada mensaje tiene el `message_id`, la `position` y
+los argumentos. Consulta
+[`MessageStream`](https://docs.rs/durable-workflow/6.6.0/durable_workflow/struct.MessageStream.html)
+en la referencia del SDK de Rust.
 
-## Continuar como nueva ejecución {#continue-as-new}
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-Los flujos se centran en la instancia. Al continuar como nueva ejecución, los mensajes entrantes pendientes pasan a la sucesora, el cursor avanza con ella y los mensajes consumidos siguen vinculados a la original como evidencia histórica. Workflow 2.20.1 y versiones anteriores solo trasladaban el cursor: los mensajes aún pendientes cuando la ejecución continuaba como nueva permanecían en la ejecución cerrada y la sucesora nunca los recibía ([workflow#1018](https://github.com/durable-workflow/workflow/issues/1018), corregido en 2.20.2). En esas versiones, recibe los mensajes pendientes antes de llamar a `continueAsNew()`, o envía como [señal](./signals.md) la entrada que deba sobrevivir al traspaso: las señales aceptadas que la ejecución aún no haya aplicado pasan a la sucesora.
+El SDK de TypeScript no proporciona flujos de mensajes. Un workflow de
+TypeScript recibe las entradas repetidas como señales; consulta
+[Señales](../polyglot/typescript.md#signals) y
+[Lo que el SDK no proporciona](../polyglot/typescript.md#not-provided) en la
+guía del SDK de TypeScript.
 
-Un workflow prolongado puede desprenderse del historial conservando la misma ruta pública de mensajes:
+</TabItem>
+</Tabs>
 
-```php
-use function Workflow\V2\continueAsNew;
-use Workflow\V2\Workflow;
+## Recibir por lotes {#receive-in-batches}
 
-final class HumanInputLoopWorkflow extends Workflow
-{
-    public function handle(int $iteration = 0): array
-    {
-        $message = $this->inbox('human.replies')->receiveOne();
+Una recepción pide entre 1 y 100 mensajes:
 
-        if ($message === null) {
-            return ['status' => 'waiting', 'iteration' => $iteration];
-        }
+- Cuando hay mensajes pendientes, los devuelve de inmediato, hasta el máximo,
+  en orden de posición.
+- Cuando no hay ninguno pendiente, el worker registra una espera y el workflow
+  duerme hasta que el siguiente mensaje añadido lo despierta. Entonces devuelve
+  lo que ha llegado.
+- Cada mensaje se devuelve una sola vez. El replay devuelve los mismos lotes a
+  partir del historial, así que un worker de reemplazo ve los mismos mensajes en
+  los mismos pasos.
 
-        if ($this->shouldContinueAsNew()) {
-            return continueAsNew($iteration + 1);
-        }
+Los mensajes que llegan mientras el workflow ejecuta una actividad quedan
+pendientes para la siguiente recepción. Elige un tamaño de lote que mantenga
+pequeños el historial y los payloads de cada tarea de workflow.
 
-        return [
-            'status' => 'processed',
-            'iteration' => $iteration,
-            'payload_reference' => $message->payload_reference,
-        ];
-    }
-}
-```
+## Continue-as-new {#continue-as-new}
 
-Quien llama sigue usando el id de instancia sin conocer qué ejecución posee el cursor actual.
+El flujo pertenece al ID de workflow, así que los productores siguen añadiendo
+mensajes a la misma ruta de una ejecución a otra. Cuando una ejecución continúa
+como nueva, el Server registra un punto de control del cursor, sin payloads,
+para cada flujo que consumió la ejecución, y entrega a la nueva ejecución los
+mensajes que la ejecución no había consumido, en orden de posición. Los
+mensajes consumidos se quedan en el historial de la ejecución anterior. La
+primera recepción de la nueva ejecución devuelve el siguiente mensaje sin
+consumir. Consulta [Continue-As-New](./continue-as-new.md).
 
-## Reglas de autoría {#authoring-rules}
+## Cambiar el código de los flujos con seguridad {#stream-upgrades}
 
-- Usa claves semánticas como `ai.assistant`, `human.replies` o `approval.requests`; forman parte del contrato público.
-- Usa `peek()` para inspección y `receive()` / `receiveOne()` para consumo duradero.
-- Usa `sendReference()` para mensajes salientes; guarda las cargas grandes en el almacén de la aplicación y pasa referencias.
-- Mantén el código de aplicación en `Workflow::inbox()`, `Workflow::outbox()` y `MessageStream`; no dependas de `MessageService`, `WorkflowMessage` ni escrituras de cursor como patrón de autoría.
-- Usa [Señales](./signals.md) para eventos externos puntuales y [Actualizaciones](./updates.md) para cambios de estado con solicitud/respuesta. Usa flujos de mensajes para mensajes repetidos y ordenados que necesiten semántica de cursor.
+El nombre de un flujo forma parte del contrato del workflow con sus productores:
+
+- Mantén el nombre de un flujo mientras lo lean ejecuciones abiertas. Los
+  mensajes añadidos con un nombre nuevo esperan en un flujo que el código
+  antiguo nunca lee.
+- Mantén la forma del mensaje legible para todas las ejecuciones abiertas.
+  Añade campos opcionales a un argumento de tipo mapa en lugar de cambiar los
+  argumentos posicionales, como con los
+  [payloads de señal](./signals.md#evolve-a-signal-payload).
+- Una recepción es un paso de workflow registrado. Añadir, quitar o mover una
+  recepción cambia el replay de las ejecuciones abiertas, así que protege ese
+  cambio con [Versionado](./versioning.md).
+- Prueba el cambio contra historiales registrados por el código antiguo antes
+  de desplegar; consulta [Pruebas](../testing.md).
+
+Las aplicaciones Laravel integradas existentes pasan a estas llamadas con
+[Mover una aplicación Laravel al modo de servicio](/docs/laravel-adoption/).

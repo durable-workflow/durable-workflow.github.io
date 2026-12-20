@@ -1,134 +1,328 @@
 ---
 sidebar_position: 2
+title: Queries
+description: Read a workflow's state on the Durable Workflow Server without changing it, with query handlers in Go, PHP, Python, Rust and TypeScript and the Server's routing, timeout and refusal rules.
+tags:
+  - queries
+  - visibility
+keywords:
+  - workflow query
+  - query handler
+  - read workflow state
 ---
 
-import QuerySimulator from '@site/src/components/QuerySimulator';
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-# Queries
+# Queries {#queries}
 
-:::caution Embedded Laravel library
+A query asks a workflow run a named question and returns the answer. It
+doesn't change the run and adds nothing to its history. Use a query to show a
+run's progress, such as the stage of an order. Use a [signal](./signals.md) or
+an [update](./updates.md) to change the run, and
+[search attributes](./search-attributes.md) to find runs by a value.
 
-This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+## What the Server does with a query {#what-the-server-does-with-a-query}
 
-:::
+A query is `POST /api/workflows/{workflowId}/query/{queryName}` on the
+[control plane](../polyglot/server-api-reference.md#workflow-commands). It
+addresses the current run. The run-targeted form,
+`/api/workflows/{workflowId}/runs/{runId}/query/{queryName}`, addresses any
+retained run, including one that has closed or that continued as new.
 
-Queries allow you to retrieve information about the current state of a workflow without affecting its execution. This is useful for monitoring and debugging purposes.
+The Server doesn't run workflow code itself. It:
 
-## Replay-Safe Query Methods
+1. checks the name and arguments against the query contract recorded in the
+   run's `WorkflowStarted` event;
+2. places a short-lived query task on the run's task queue;
+3. waits for a worker that advertises query support and can run that workflow
+   type to replay the run's history and call the handler;
+4. returns the handler's result as `result`, with the `workflow_id`, `run_id`
+   and `query_name`.
 
-Queries replay committed history for the current selected run and then invoke the annotated method on the hydrated workflow object. They do not apply accepted-but-not-yet-applied signal or update commands implicitly.
+A query reads history that the Server has already committed. A signal or update
+that the Server accepted but the worker hasn't applied yet is not part of the
+answer. Nothing is written to the run, so a query never appears in history and
+never wakes the workflow.
 
-```php
-use Workflow\QueryMethod;
-use Workflow\V2\Workflow;
-use function Workflow\V2\await;
+The Server refuses or fails a query when:
 
-final class ApprovalWorkflow extends Workflow
-{
-    private string $stage = 'booting';
+| Refusal | Status and `reason` |
+| --- | --- |
+| No workflow, or no such run, exists in the namespace. | `404`, `instance_not_found` |
+| The run declares queries, and not this one. | `404`, `rejected_unknown_query` |
+| The arguments don't match the query's declared parameters. | `422`, `invalid_query_arguments`, with `validation_errors` |
+| History retention pruned the run's history. | `409`, `query_history_unavailable` |
+| No live worker for the run's task queue supports queries for this workflow. | `409`, `query_worker_unavailable` or `query_worker_incompatible` |
+| The namespace already has 16 pending or running query tasks. | `429`, `query_task_queue_full`; see [task queue admission](../polyglot/task-queue-admission.md) |
+| No worker claimed the task, or the worker didn't answer, before the query timeout. | `504`, `query_task_not_claimed`, `query_worker_execution_timeout` or `query_worker_timeout` |
+| The handler threw or returned an error. | `409`, the worker's failure reason, `query_rejected` by default, with its message |
 
-    public function handle(): void
-    {
-        $this->stage = 'waiting-for-approval';
+The query timeout is `DW_QUERY_TASK_TIMEOUT` seconds. It defaults to the
+worker poll timeout. While no compatible worker is available, the Server keeps
+retrying until the timeout before it answers `query_worker_unavailable`. See
+[Worker protocol and query transport](../polyglot/server-config-reference.md#worker-protocol-and-query-transport).
 
-        await('approved-by');
+## Answer a query {#answer-a-query}
 
-        $this->stage = 'approved';
-    }
+Each example answers a `current-stage` query on the `orders.approval`
+workflow and calls it from a client.
 
-    #[QueryMethod('current-stage')]
-    public function currentStage(): string
-    {
-        return $this->stage;
-    }
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-    #[QueryMethod('starts-with')]
-    public function startsWith(string $prefix): bool
-    {
-        return str_starts_with($this->stage, $prefix);
-    }
+```go
+package orders
+
+import (
+	"context"
+	"errors"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct{ ID string }
+
+type Approval struct{ By string }
+
+type Stage struct{ Name string }
+
+type stageKey struct{}
+
+var (
+	ApproveOrder = dw.Workflow[Order, string]("orders.approval")
+	Approve      = dw.Signal[Approval]("approve")
+	CurrentStage = dw.Query[dw.Unit, Stage]("current-stage")
+)
+
+func Register(registry *worker.Registry) error {
+	return errors.Join(
+		worker.RegisterWorkflow(registry, ApproveOrder, func(ctx workflow.Context, order Order) (string, error) {
+			stage := &Stage{Name: "waiting-for-approval"}
+			ctx = workflow.WithValue(ctx, stageKey{}, stage)
+			approval, err := workflow.AwaitSignal(ctx, Approve)
+			if err != nil {
+				return "", err
+			}
+			stage.Name = "approved"
+			return approval.By, nil
+		}),
+		worker.RegisterSignal(registry, ApproveOrder, Approve, func(workflow.Context, Approval) error { return nil }),
+		worker.RegisterQuery(registry, ApproveOrder, CurrentStage, func(ctx workflow.ReadOnlyContext, _ dw.Unit) (Stage, error) {
+			stage, ok := ctx.Value(stageKey{}).(*Stage)
+			if !ok {
+				return Stage{Name: "starting"}, nil
+			}
+			return *stage, nil
+		}),
+	)
+}
+
+func ReadStage(ctx context.Context, sdk *client.Client) (Stage, error) {
+	handle, err := client.SelectWorkflow[string](ctx, sdk, "order-1042")
+	if err != nil {
+		return Stage{}, err
+	}
+	return client.Query(ctx, handle, CurrentStage, dw.Unit{})
 }
 ```
 
-Address the current run through the public instance id:
+The handler gets a `workflow.ReadOnlyContext` with the values that the replayed
+workflow put on its context. It can't call activities or wait. See
+[Queries](../polyglot/go.md#queries) in the Go SDK guide.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\WorkflowStub;
+<?php
 
-$workflow = WorkflowStub::load('order-123');
+use DurableWorkflow\Attribute\Query;
+use DurableWorkflow\Attribute\Signal;
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker\QueryContext;
+use DurableWorkflow\Worker\WorkflowContext;
 
-$workflow->currentStage(); // "waiting-for-approval"
-$workflow->query('starts-with', 'waiting'); // true
-$workflow->queryWithArguments('starts-with', ['prefix' => 'waiting']); // true
-```
-
-When you want to pin one historical or selected run explicitly, query through `loadRun($runId)` instead:
-
-```php
-$selectedRun = WorkflowStub::loadRun($runId);
-
-$selectedRun->currentStage();
-```
-
-Query behavior:
-
-- Queries are replay-safe: they observe committed history only and do not mutate workflow state.
-- Arguments are forwarded to the annotated method. Declare a stable public name with `#[QueryMethod('public-name')]` so the callable survives PHP method renames.
-- `load($instanceId)` queries the newest durable run for that instance; `loadRun($runId)` targets one specific run (useful for pre–continue-as-new queries).
-- Accepted-but-not-yet-applied signals and updates are visible in command history but do not count as applied state until the worker records `SignalApplied` / `UpdateApplied`.
-
-To define a query method on a workflow, use the `QueryMethod` annotation. The optional string argument lets you freeze a public durable query name that survives PHP method renames:
-
-```php
-use Workflow\QueryMethod;
-use Workflow\V2\Workflow;
-
-final class MyWorkflow extends Workflow
+final class OrderApprovalWorkflow
 {
-    private bool $ready = false;
-
-    #[QueryMethod('is-ready')]
-    public function getReady(): bool
+    #[Workflow('orders.approval')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        return $this->ready;
+        $context->waitCondition(
+            static fn (): bool => $context->signals('approve') !== [],
+            key: 'order-approved',
+        );
+
+        return $context->signals('approve')[0][0];
     }
+
+    #[Signal('approve')]
+    public function approve(string $approvedBy): void
+    {
+    }
+
+    // Reads the run's committed history and returns the answer.
+    #[Query('current-stage')]
+    public function currentStage(QueryContext $context): string
+    {
+        foreach ($context->events('SignalReceived') as $event) {
+            if (($event['payload']['signal_name'] ?? null) === 'approve') {
+                return 'approved';
+            }
+        }
+
+        return 'waiting-for-approval';
+    }
+}
+
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
+
+$stage = $client->queryWorkflow('order-1042', 'current-stage');
+```
+
+A `#[Query]` method runs on a new instance of the class, not on the state of
+the replayed workflow. It gets a `QueryContext` with the run's ID and committed
+history, and computes its answer from them. `Worker::registerQuery()` adds a
+query handler without an attribute. See
+[Query results with binary values](../polyglot/php.md#query-binary-results) in
+the PHP SDK guide.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Client, workflow
+
+
+@workflow.defn(name="orders.approval")
+class OrderApproval:
+    def __init__(self) -> None:
+        self.stage = "waiting-for-approval"
+        self.approved_by: str | None = None
+
+    @workflow.signal("approve")
+    def approve(self, approved_by: str) -> None:
+        self.approved_by = approved_by
+        self.stage = "approved"
+
+    # Runs against state rebuilt by replaying the run's history.
+    @workflow.query("current-stage")
+    def current_stage(self) -> str:
+        return self.stage
+
+    def run(self, ctx: workflow.WorkflowContext, order_id: str):
+        yield ctx.wait_condition(lambda: self.approved_by is not None, key="order-approved")
+        return self.approved_by
+
+
+async def read_stage(client: Client) -> str:
+    receipt = await client.query_workflow("order-1042", "current-stage")
+    return receipt["result"]
+```
+
+A `@workflow.query` method runs on the workflow instance after the worker
+replays the run, so it reads the same attributes as workflow code. It must not
+change them. See
+[Signals, Queries, and Updates](../polyglot/python.md#signals-queries-and-updates)
+in the Python SDK guide.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Client, QueryContext, Worker};
+
+fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
+    worker.register_workflow("orders.approval", |ctx, _input| async move {
+        let approval = ctx.next_signal("approve").await?;
+        Ok(approval[0].clone())
+    });
+    worker.declare_workflow_signals("orders.approval", &["approve"])?;
+    // Runs against the run's replayed history and returns the answer.
+    worker.register_query("orders.approval", "current-stage", |ctx: QueryContext, _args| async move {
+        let stage = if ctx.signals("approve").is_empty() { "waiting-for-approval" } else { "approved" };
+        Ok(json!(stage))
+    });
+    Ok(())
+}
+
+async fn read_stage(client: &Client) -> durable_workflow::Result<()> {
+    let stage = client.query_workflow("order-1042", "current-stage", json!([])).await?;
+    println!("{stage}");
+    Ok(())
 }
 ```
 
-To query a workflow, call the method on the workflow instance. The query method will return the data from the workflow.
+A `register_query` handler gets a `QueryContext` with the run's input, its
+committed signals and its history. `register_replayed_query` instead replays the
+workflow into a state value that the handler reads. See
+[Workflow lists and history](../polyglot/rust.md#workflow-lists-and-history)
+in the Rust SDK guide.
 
-```php
-use Workflow\V2\WorkflowStub;
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-$workflow = WorkflowStub::load('order-123');
+```ts title="queries.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineQuery, defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-$ready = $workflow->getReady();
-$sameReady = $workflow->query('is-ready');
+export const approve = defineSignal<[approvedBy: string]>('approve');
+export const currentStage = defineQuery<[], string>('current-stage');
+
+export const orderApproval = defineWorkflow(
+  'orders.approval',
+  async (ctx, orderId: string) => {
+    let stage = 'waiting-for-approval';
+    ctx.setQueryHandler(currentStage, () => stage);
+    const [approvedBy] = await ctx.waitForSignal(approve);
+    stage = 'approved';
+    return approvedBy;
+  },
+  { signals: [approve], queries: [currentStage] },
+);
+
+const client = new Client({
+  endpoint: process.env.DURABLE_WORKFLOW_SERVER_URL ?? 'http://localhost:8080',
+  token: process.env.DURABLE_WORKFLOW_AUTH_TOKEN,
+});
+const stage = await client.handle<string>('order-1042').query(currentStage);
 ```
 
-Use `queryWithArguments()` when your caller already has one positional list or a named parameter map:
+The handler reads the replayed workflow's variables and returns its answer
+synchronously. It must not change state. A failed handler throws
+`WorkflowQueryFailedError` in the client. See
+[Queries](../polyglot/typescript.md#queries) in the TypeScript SDK guide.
 
-```php
-use Workflow\V2\WorkflowStub;
+</TabItem>
+</Tabs>
 
-$workflow = WorkflowStub::load('order-123');
+## Query support by SDK {#query-support-by-sdk}
 
-$workflow->queryWithArguments('starts-with', [
-    'prefix' => 'wait',
-]);
-```
+| Operation | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| Handler reads replayed workflow state | Yes, through context values | No; it reads committed history | Yes | With `register_replayed_query` | Yes |
+| Handler reads committed history | No | `QueryContext` | No | `QueryContext` | No |
+| Query a specific run | `client.SelectRun` | `runId` argument | No; the current run only | `query_workflow_run` | No; the current run only |
 
-Waterline uses the selected-run query contract surface. The dashboard exposes `declared_query_targets[*]` alongside signals and updates, but only shows query execution when `can_query = true`. The selected-run or current-run query operator posts JSON `arguments` to `/waterline/api/instances/{instanceId}/queries/{query}` or `/waterline/api/instances/{instanceId}/runs/{runId}/queries/{query}`. Query execution still requires a loadable workflow definition because the selected run must be replayed before the query method can run; when durable query targets exist but that definition is unavailable, selected-run detail reports `can_query = false` with `query_blocked_reason = workflow_definition_unavailable`, and query POSTs return HTTP `409 Conflict` with `blocked_reason = workflow_definition_unavailable`. If the run only has an incomplete snapshot and the current build can no longer finish backfilling it, detail reports `declared_contract_source = unavailable`; surviving query targets remain visible as diagnostic metadata, but named query arguments still reject with `422` until a compatible build persists the missing contract.
+## Write a query handler {#write-a-query-handler}
 
-The public webhook bridge exposes that same replay-safe query surface outside Waterline:
+- Keep the handler fast and free of side effects. It runs on a worker, during
+  a short-lived task, possibly many times.
+- A handler can't start activities, timers or other durable operations, and
+  nothing it does is recorded.
+- Return only what the caller needs. The answer travels in the
+  [payload envelope](../polyglot/avro-value-protocol.md) like other values.
+- Declare the query. When the run declares any query, the Server refuses names
+  it doesn't declare. A run keeps the declarations it started with, so a query
+  that a new worker adds is not available on runs that started earlier.
 
-```text
-POST /webhooks/instances/{instanceId}/queries/{query}
-POST /webhooks/instances/{instanceId}/runs/{runId}/queries/{query}
-```
-
-Those webhook routes accept the same JSON `arguments` field as Waterline, return a typed JSON `result` on success, and use the same error shape for invalid arguments (`422` with `validation_errors`) and replay blocks (`409` with `blocked_reason`). When the current workflow definition is still loadable, callers may address the query by either its durable `#[QueryMethod('public-name')]` target or the underlying PHP method name; successful HTTP responses normalize `query_name` back to the durable public target so external callers do not harden on method-renaming details.
-
-<QuerySimulator />
-
-**Important:** Querying a workflow does not advance its execution, unlike signals.
+A query reads the run through a worker. To filter or list many runs, record the
+value as a [search attribute](./search-attributes.md) instead, and use
+[Workflow Status](../defining-workflows/workflow-status.md) for a run's status.

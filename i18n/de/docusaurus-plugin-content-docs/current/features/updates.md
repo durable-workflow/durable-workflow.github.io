@@ -1,313 +1,501 @@
 ---
 sidebar_position: 3
+title: Updates
+description: Senden Sie einem laufenden Workflow auf dem Durable Workflow Server ein Update und erhalten Sie sein Ergebnis, mit Update-Handlern und Validatoren in Go, PHP, Python, Rust und TypeScript sowie den Regeln des Servers für Annahme und Ablehnung.
+tags:
+  - commands
+  - updates
+keywords:
+  - Workflow-Update
+  - Update-Validator
+  - Request-Response-Workflow
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Updates {#updates}
 
-:::caution Eingebettete Laravel-Bibliothek
+Ein Update stellt einem laufenden Workflow eine benannte Eingabe zu und gibt
+ein Ergebnis zurück. Der Server zeichnet das Update auf, ein Worker wendet es
+auf den Lauf an, und der Aufrufer kann auf das Ergebnis des Handlers warten
+oder es später lesen. Verwenden Sie ein Update, wenn der Aufrufer wissen muss,
+dass der Workflow die Eingabe angenommen und angewendet hat, etwa beim
+Hinzufügen eines Artikels zu einer offenen Bestellung. Verwenden Sie ein
+[Signal](./signals.md), wenn eine Empfangsbestätigung genügt, und eine
+[Abfrage](./queries.md), um Zustand zu lesen, ohne ihn zu ändern.
 
-Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+## Was der Server aufzeichnet und ablehnt {#what-the-server-records-and-refuses}
 
-:::
+Ein Update ist `POST /api/workflows/{workflowId}/update/{updateName}` auf der
+[Control Plane](../polyglot/server-api-reference.md#workflow-commands). Es
+richtet sich an den aktuellen Lauf. Die laufbezogene Form,
+`/api/workflows/{workflowId}/runs/{runId}/update/{updateName}`, wird nur
+angenommen, solange dieser Lauf der aktuelle ist. Der Anfragetext enthält:
 
-Updates ermöglichen es, Informationen über den aktuellen Workflow-Zustand
-abzurufen und ihn gleichzeitig zu verändern. Sie verbinden im Wesentlichen
-eine Abfrage und ein Signal in einer Operation.
+| Feld | Bedeutung |
+| --- | --- |
+| `input` | Die Argumente des Updates. |
+| `request_id` | Der [Befehlsschlüssel](#recover-after-an-uncertain-response). Erforderlich, wenn das Update einen Validator hat. |
+| `wait_for` | `accepted` (Standard) antwortet, sobald das Update aufgezeichnet ist. `completed` wartet zusätzlich auf das Ergebnis des Handlers. |
+| `wait_timeout_seconds` | Wie lange ein Warten mit `completed` dauert, 1 bis 60 Sekunden. Der Standard ist `DW_V2_UPDATE_WAIT_COMPLETION_TIMEOUT_SECONDS`, 10 Sekunden. |
 
-## Explizite Update-Befehle {#explicit-update-commands}
+Ein Update durchläuft diese Phasen, die jeweils in der Historie des Laufs
+aufgezeichnet werden:
 
-Jedes angenommene Update:
+1. **Angenommen.** Der Server zeichnet in einer Transaktion den Update-Befehl,
+   einen Update-Datensatz mit dem Status `accepted` und ein
+   `UpdateAccepted`-Ereignis auf. Die Antwort enthält die `update_id`.
+2. **Angewendet.** Der Worker führt den Handler beim nächsten Task des
+   Workflows aus und zeichnet `UpdateApplied` auf.
+3. **Abgeschlossen oder fehlgeschlagen.** Der Worker zeichnet
+   `UpdateCompleted` mit dem Ergebnis des Handlers oder dessen Fehlschlag auf.
+   Ein fehlgeschlagener Handler lässt nur das Update fehlschlagen; der Lauf
+   bleibt offen.
 
-- ist ein Anfrage-Antwort-Aufruf an einen laufenden Workflow. `attemptUpdate*()` wartet auf den Handler-Abschluss. `submitUpdate*()` kehrt nach dauerhafter Befehlsannahme zurück und bietet mit `inspectUpdate($updateId)` spätere Statusabfragen;
-- verwendet den deklarierten dauerhaften Updatenamen in Befehlshistorie und Webhook-Routing. `#[UpdateMethod('mark-approved')]` hält den öffentlichen aufrufbaren Namen über PHP-Methodenumbenennungen hinweg stabil;
-- wird für historische oder bereits geschlossene Läufe abgelehnt, statt still den aktuellen Lauf zu verändern;
-- lehnt nicht deklarierte Methodennamen als `rejected_unknown_update` und vertragswidrige Argumente als `rejected_invalid_arguments` (mit maschinenlesbaren `validation_errors`) vor Ausführung des Handlers ab.
-- lehnt eine Anfrage, die Ihr [Update-Validator](#validate-updates-before-acceptance) ablehnt, vor der Annahme als `update_validator_rejected` ab.
+Die Antwort enthält `update_status` mit `accepted`, `completed`, `failed` oder
+`rejected`. Ein abgeschlossenes Update antwortet mit `200` und `result`. Ein
+angenommenes Update oder ein Warten mit `completed`, das in einen Timeout
+gelaufen ist, antwortet mit `202`; lesen Sie das Ergebnis später mit
+`GET /api/workflows/{workflowId}/updates/{updateId}`, das dieselben
+Abfrageparameter `wait_for` und `wait_timeout_seconds` entgegennimmt. Ein
+fehlgeschlagenes Update antwortet mit `422` und der Fehlermeldung.
 
-Wie Abfragen spielen Updates zuerst festgeschriebene Historie erneut ab.
-Anders als Abfragen dürfen sie Replay-sicheren Workflow-Zustand ändern und
-einen Wert zurückgeben.
+Der Server lehnt ein Update ab, wenn:
 
-Deklarieren Sie eine Update-Methode am Workflow mit `UpdateMethod`.
-Das optionale Zeichenfolgenargument legt einen dauerhaften öffentlichen Namen
-fest, der PHP-Methodenumbenennungen übersteht:
+| Ablehnung | Status, `reason` und `outcome` |
+| --- | --- |
+| Im Namespace kein Workflow mit dieser ID existiert. | `404`, `instance_not_found` |
+| Die Anfrage einen Lauf nennt, der nicht mehr der aktuelle ist. | `409`, `historical_run_command_rejected` |
+| Der aktuelle Lauf geschlossen ist. | `409`, `run_not_active`, `rejected_not_active` |
+| Der aufgezeichnete Vertrag des Laufs den Update-Namen nicht deklariert. | `404`, `unknown_update`, `rejected_unknown_update` |
+| Die Argumente nicht zu den deklarierten Parametern des Updates passen. | `422`, `invalid_update_arguments`, `rejected_invalid_arguments`, mit `validation_errors` |
+| Der Lauf bereits `pending_update_count` angenommene Updates hält oder die Argumente größer als `payload_size` sind. | `409`, `structural_limit_exceeded`; siehe [strukturelle Grenzen](../constraints/structural-limits.md#pending-signals-and-updates) |
+| Der Validator des Updates es abgelehnt hat. | `422`, `update_validator_rejected`, `rejected_invalid_arguments`; siehe [Validatoren](#validate-updates-before-acceptance) |
+| Das Update einen Validator hat und die Anfrage keine `request_id` enthält. | `422`, `update_validation_request_id_required` |
+| Die `request_id` bereits einen anderen Befehl bezeichnet. | `409`, `request_id_conflict` |
 
-```php
-use Workflow\UpdateMethod;
-use Workflow\V2\Workflow;
+Ein abgelehntes Update erhält den Status `rejected` und ein
+`UpdateRejected`-Ereignis. Ein Replay ignoriert dieses Ereignis, der Handler
+läuft nie, und der Workflow wird nicht geweckt.
 
-final class MyWorkflow extends Workflow
-{
-    private bool $ready = false;
+Ein Update, das angenommen wird, während der Workflow-Task läuft, der den Lauf
+abschließt, erhält wie ein Signal eine Zustellungsrunde, bevor der Lauf
+schließt. Sein Handler läuft, und der Aufrufer erhält das Ergebnis. Updates,
+die angenommen, aber noch nicht angewendet sind, wenn ein Lauf fehlschlägt,
+abgebrochen oder beendet wird, werden als fehlgeschlagen geschlossen. Wird ein
+Lauf als neuer Lauf fortgesetzt, gehen seine angenommenen Updates, die der
+Worker noch nicht angewendet hat, in Befehlsreihenfolge auf den neuen Lauf
+über.
 
-    #[UpdateMethod('mark-ready')]
-    public function updateReady(bool $ready): bool
-    {
-        $this->ready = $ready;
+## Ein Update behandeln und senden {#handle-and-send-an-update}
 
-        return $this->ready;
-    }
+Jedes Beispiel fügt einer offenen Bestellung über ein Update `add-note`
+Notizen hinzu. Der Validator lehnt eine leere Notiz ab, bevor der Server sie
+annimmt, und der Client sendet das Update mit einer Request-ID und wartet auf
+das Ergebnis.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	"context"
+	"errors"
+	"strings"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct{ ID string }
+
+type Note struct{ Text string }
+
+type notesKey struct{}
+
+var (
+	CollectOrder = dw.Workflow[Order, []string]("orders.collect")
+	AddNote      = dw.Update[Note, int]("add-note")
+	CloseOrder   = dw.Signal[dw.Unit]("close")
+)
+
+func Register(registry *worker.Registry) error {
+	return errors.Join(
+		worker.RegisterWorkflow(registry, CollectOrder, func(ctx workflow.Context, order Order) ([]string, error) {
+			notes := &[]string{}
+			ctx = workflow.WithValue(ctx, notesKey{}, notes)
+			if _, err := workflow.AwaitSignal(ctx, CloseOrder); err != nil {
+				return nil, err
+			}
+			return *notes, nil
+		}),
+		worker.RegisterSignal(registry, CollectOrder, CloseOrder, func(workflow.Context, dw.Unit) error { return nil }),
+		// Runs at the workflow's durable wait and returns the update's result.
+		worker.RegisterUpdate(registry, CollectOrder, AddNote, func(ctx workflow.Context, note Note) (int, error) {
+			notes := ctx.Value(notesKey{}).(*[]string)
+			*notes = append(*notes, note.Text)
+			return len(*notes), nil
+		}),
+		// Runs before the Server accepts the update. An error refuses it.
+		worker.RegisterUpdateValidator(registry, CollectOrder, AddNote, func(_ workflow.ReadOnlyContext, note Note) error {
+			if strings.TrimSpace(note.Text) == "" {
+				return errors.New("note text is required")
+			}
+			return nil
+		}),
+	)
+}
+
+func AddGiftNote(ctx context.Context, sdk *client.Client) (int, error) {
+	handle, err := client.SelectWorkflow[[]string](ctx, sdk, "order-1042")
+	if err != nil {
+		return 0, err
+	}
+	update, err := client.StartUpdate(ctx, handle, AddNote, Note{Text: "gift wrap"},
+		client.UpdateOptions{RequestID: "order-1042-gift-note"})
+	if err != nil {
+		return 0, err
+	}
+	return update.Result(ctx)
 }
 ```
 
-Rufen Sie die Update-Methode für den reinen Rückgabewert direkt auf:
+
+Der Update-Handler erhält die Kontextwerte des Workflows und kann sie ändern,
+aber keine dauerhaften Operationen starten. `client.StartUpdate` kehrt zurück,
+sobald das Update angenommen ist, und `Result` wartet auf das Ergebnis. Siehe
+[Updates](../polyglot/go.md#updates) im Go-SDK-Leitfaden.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\WorkflowStub;
+<?php
 
-$workflow = WorkflowStub::load('order-123');
+use DurableWorkflow\Attribute\Signal;
+use DurableWorkflow\Attribute\Update;
+use DurableWorkflow\Attribute\UpdateValidator;
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker\QueryContext;
+use DurableWorkflow\Worker\WorkflowContext;
 
-$ready = $workflow->updateReady(true);
-```
-
-Dieser direkte PHP-Aufruf verwendet weiterhin den Methodennamen. Das dauerhafte
-Befehlsziel bleibt `mark-ready`.
-
-Verwenden Sie `attemptUpdate()`, wenn Sie auch das dauerhafte Befehlsergebnis
-benötigen. Übergeben Sie dort den dauerhaften Updatenamen:
-
-```php
-use Workflow\V2\WorkflowStub;
-
-$workflow = WorkflowStub::load('order-123');
-
-$result = $workflow->attemptUpdate('mark-ready', true);
-
-$result->accepted();        // true
-$result->completed();       // true when the update body ran successfully
-$result->updateStatus();    // "accepted", "completed", "failed", or "rejected"
-$result->updateId();        // Durable update lifecycle id
-$result->result();          // Raw update return value when completed
-$result->failureMessage();  // Failure message when the update body threw
-```
-
-`attemptUpdate()` zeichnet zuerst das angenommene Update auf und wartet dann,
-bis der Workflow-Worker es anwendet und seinen Lebenszyklus schließt. Die
-Wartezeit wird durch `workflows.v2.update_wait.completion_timeout_seconds`
-begrenzt. Hat der Worker das Update bei Ablauf des Budgets nicht geschlossen,
-gibt `attemptUpdate()` den angenommenen Lebenszyklus mit
-`waitTimedOut() === true` und `updateStatus() === 'accepted'` zurück.
-
-Verwenden Sie `withUpdateWaitTimeout()`, wenn ein Aufruf ein anderes
-Abschlussbudget benötigt:
-
-```php
-use Workflow\V2\WorkflowStub;
-
-$workflow = WorkflowStub::load('order-123')
-    ->withUpdateWaitTimeout(5);
-
-$result = $workflow->attemptUpdate('mark-ready', true);
-```
-
-Verwenden Sie `attemptUpdateWithArguments()`, wenn bereits eine positionale
-Liste oder eine Zuordnung benannter Parameter vorliegt:
-
-```php
-$result = $workflow->attemptUpdateWithArguments('mark-ready', [
-    'ready' => true,
-]);
-```
-
-Benannte Zuordnungen werden gegen den dauerhaft gespeicherten
-Update-Vertrag validiert und vor Annahme in Deklarationsreihenfolge normalisiert.
-
-Verwenden Sie `submitUpdate()` oder `submitUpdateWithArguments()`, wenn der
-Aufrufer nur dauerhafte Annahme benötigt und die spätere Anwendung durch den
-Workflow-Worker akzeptiert:
-
-```php
-$accepted = $workflow->submitUpdate('mark-ready', true);
-
-$accepted->accepted();     // true
-$accepted->completed();    // false
-$accepted->updateStatus(); // "accepted"
-$accepted->result();       // null until the worker records UpdateCompleted
-```
-
-Verwenden Sie `inspectUpdate()`, wenn bereits eine `update_id` vorliegt und Sie
-den gespeicherten Lebenszyklus später ohne erneutes Warten lesen möchten:
-
-```php
-$latest = $workflow->inspectUpdate($accepted->updateId());
-
-$latest->updateStatus(); // "accepted"
-$latest->closedAt();     // null until the lifecycle closes
-```
-
-`inspectUpdate()` wartet nicht auf Workflow-Ausführung. Es lädt den
-gespeicherten dauerhaften Lebenszyklus neu und gibt das aktuelle
-`UpdateResult` zurück.
-
-## Updates vor der Annahme validieren {#validate-updates-before-acceptance}
-
-Ohne Validator wird ein Update, das gegen eine Geschäftsregel verstößt, zuerst angenommen und schlägt dann fehl. Es wird als fehlgeschlagenes Update aufgezeichnet, und der Aufrufer kann eine fehlerhafte Anfrage nicht von einer fehlgeschlagenen Operation unterscheiden. Deklarieren Sie einen Validator, um die Anfrage vor der Annahme abzulehnen. Validatoren erfordern Workflow 2.42.0 oder neuer.
-
-```php
-use Workflow\UpdateMethod;
-use Workflow\UpdateValidator;
-use Workflow\V2\Workflow;
-
-final class CartWorkflow extends Workflow
+final class OrderNotesWorkflow
 {
-    private array $items = [];
-
-    #[UpdateMethod('add-item')]
-    public function addItem(string $item): array
+    #[Workflow('orders.collect')]
+    public function run(WorkflowContext $context, string $orderId): array
     {
-        $this->items[] = $item;
+        $context->waitCondition(
+            static fn (): bool => $context->signals('close') !== [],
+            key: 'order-closed',
+        );
 
-        return $this->items;
+        // Workflow code reads each accepted update's arguments from history.
+        return array_map(static fn (array $arguments): string => $arguments[0], $context->updates('add-note'));
     }
 
-    #[UpdateValidator('add-item')]
-    public function validateAddItem(string $item): void
+    #[Signal('close')]
+    public function close(): void
     {
-        if (count($this->items) >= 10) {
-            throw new \RuntimeException('The cart is full.');
+    }
+
+    // Runs once for a newly accepted update and returns its result.
+    #[Update('add-note')]
+    public function addNote(QueryContext $context, string $text): array
+    {
+        return ['note' => trim($text)];
+    }
+
+    // Runs before the Server accepts the update. Throwing refuses it.
+    #[UpdateValidator('add-note')]
+    public function validateAddNote(QueryContext $context, string $text): void
+    {
+        if (trim($text) === '') {
+            throw new \InvalidArgumentException('Note text is required.');
         }
     }
 }
+
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
+
+$result = $client->updateWorkflow(
+    'order-1042',
+    'add-note',
+    ['gift wrap'],
+    requestId: 'order-1042-gift-note',
+);
 ```
 
-`#[UpdateValidator]` benennt das Update über seinen dauerhaften Namen oder, wenn das Update keinen Alias hat, über seinen Methodennamen. Der Validator erhält dieselben Argumente wie das Update. Bevor das Update angenommen wird, rekonstruiert die Engine den Zustand des Laufs aus seinem Verlauf und ruft nur den Validator auf:
 
-- Kehrt er normal zurück, wird das Update wie gewohnt angenommen und angewendet.
-- Wirft er eine Exception oder gibt `false` zurück, wird das Update mit dem Grund `update_validator_rejected` und dem Ergebnis `rejected_invalid_arguments` abgelehnt. `rejectedByValidator()` ist dann wahr, `rejectionMessage()` liefert die Exception-Meldung, und `validationErrors()` liefert die Fehler einer Laravel-`ValidationException`. `update()` wirft eine `LogicException`, die den Grund und die Meldung des Validators enthält.
-- Ein abgelehntes Update wird nie angenommen, sein Handler läuft nie, und der Workflow wird nicht geweckt. Wie jede andere Ablehnung wird es nur als Audit-Ereignis `UpdateRejected` aufgezeichnet, das der Replay ignoriert.
+Der `#[Update]`-Handler berechnet das Ergebnis des Updates aus einem
+`QueryContext`. Der Workflow-Code sieht die Argumente jedes angenommenen
+Updates über `$context->updates()`. `updateWorkflow()` wartet standardmäßig auf
+den Abschluss, und `updateOutcome()` liest ein gespeichertes Update später.
+Siehe [Update-Validatoren](../polyglot/php.md#update-validators) und
+[Ein akzeptiertes Update später lesen](../polyglot/php.md#read-an-update-outcome)
+im PHP-SDK-Leitfaden.
 
-Validatoren sind schreibgeschützt. Sie können den wiederhergestellten Workflow-Zustand lesen, aber jeder dauerhafte Aufruf (eine Aktivität, ein Timer, ein Child-Workflow, ein Signal, ein Side Effect, `await`, `getVersion()`, `patched()`, Continue-as-New oder ein Upsert von Memo oder Suchattributen) wirft `UpdateValidatorCommandException` und lehnt das Update ab. Änderungen, die ein Validator am wiederhergestellten Zustand vornimmt, werden verworfen. Ein Generator-Validator wird abgelehnt, weil sein Rumpf nie ausgeführt wird.
+</TabItem>
+<TabItem value="python" label="Python">
 
-Validatoren werden nicht im Verlauf aufgezeichnet und laufen nie während eines Replays, daher beeinflussen sie den Determinismus nicht. Sie sehen den Zustand aus dem persistierten Verlauf: Ein Update, das angenommen, aber noch nicht angewendet wurde, ist für sie nicht sichtbar. Replay und Validator laufen, während die Annahme des Updates die Sperren des Laufs hält; halten Sie Validatoren deshalb schnell.
+```python
+from durable_workflow import Client, workflow
 
-Kann der Zustand nicht wiederhergestellt werden oder trifft der Validator auf einen Datenbankfehler, wird `UpdateValidationFailedException` geworfen, und nichts wird aufgezeichnet. Webhook-Routen für Updates beantworten das mit einem wiederholbaren `503` und `update_validation_failed`. Wiederholen Sie die Anfrage mit derselben Request-ID.
 
-Eine Wiederholung eines abgelehnten Updates mit demselben Schlüssel liefert die gespeicherte Ablehnung, ohne den Validator erneut auszuführen.
+@workflow.defn(name="orders.collect")
+class OrderNotes:
+    def __init__(self) -> None:
+        self.notes: list[str] = []
+        self.closed = False
 
-Worker-Interceptors umschließen die Update-Validierung über `executeUpdateValidation()`. Sie sehen die Entscheidung des Validators, können sie aber nicht ändern.
+    @workflow.signal("close")
+    def close(self) -> None:
+        self.closed = True
 
-## Nach einer ungewissen Antwort wiederherstellen {#recover-after-an-uncertain-response}
+    # Changes the replayed state and returns the update's result.
+    @workflow.update("add-note")
+    def add_note(self, text: str) -> int:
+        self.notes.append(text.strip())
+        return len(self.notes)
 
-Dauerhafte Annahme, Handler-Abschluss und ein externer Geschäftseffekt sind
-getrennte Tatsachen. Nach einem Aufrufer-Timeout kann ein angenommenes Update
-weiterlaufen. Eine verlorene Antwort kann ein bereits festgeschriebenes
-Ergebnis verbergen. Die spätere Ablehnung eines neuen Updates klärt das
-ursprüngliche Ergebnis nicht.
+    # Runs before the Server accepts the update. Raising refuses it.
+    @add_note.validator
+    def validate_add_note(self, text: str) -> None:
+        if not text.strip():
+            raise ValueError("note text is required")
 
-Hat Ihre Anwendung eine Update-ID gespeichert, untersuchen Sie diesen
-aufbewahrten Lebenszyklus, statt ein weiteres Update einzureichen. Bewahren
-Sie die ursprüngliche Lauf-ID auf, damit Continue-as-new die Untersuchung nicht
-umleitet:
+    def run(self, ctx: workflow.WorkflowContext, order_id: str):
+        yield ctx.wait_condition(lambda: self.closed, key="order-closed")
+        return self.notes
 
-```php
-use Workflow\V2\WorkflowStub;
 
-$latest = WorkflowStub::loadRun($savedRunId, $savedNamespace)->inspectUpdate($savedUpdateId);
-
-$latest->updateStatus();
-$latest->result(); // Available when that retained update completed.
+async def add_gift_note(client: Client) -> int:
+    receipt = await client.update_workflow(
+        "order-1042",
+        "add-note",
+        args=["gift wrap"],
+        wait_for="completed",
+        request_id="order-1042-gift-note",
+    )
+    return receipt["result"]
 ```
 
-Die gespeicherten IDs stammen aus der ursprünglichen Operation. Die Untersuchung
-liest den aufbewahrten Datensatz und kann auch nach Abschluss oder
-Historischwerden dieses Laufs funktionieren. Fehlende oder bereinigte Nachweise
-lassen das Ergebnis ungeklärt. Sie erlauben nicht das Wiederholen eines
-Geschäftseffekts. Bewahren Sie einen anwendungseigenen Operationsdatensatz zum
-Abgleich auf, falls ursprüngliche Antwort und erzeugte Update-ID verloren gingen.
 
-### Anfrage-IDs und aufbewahrte Belege {#request-ids-and-retained-receipts}
+Die `@workflow.update`-Methode ändert wie eine Signal-Methode den Zustand der
+Workflow-Instanz und gibt das Ergebnis zurück. `update_workflow()` wartet nur
+auf die Annahme, sofern Sie nicht `wait_for="completed"` übergeben. Siehe
+[Signale, Abfragen und Updates](../polyglot/python.md#signals-queries-and-updates)
+im Python-SDK-Leitfaden.
 
-Speichern Sie Namespace, Instanz-ID, ursprüngliche Lauf-ID, Update-ID,
-Operationsnamen und beabsichtigte Wirkung in Ihrem Anwendungsdatensatz. Ein
-Annahmebeleg beweist dauerhafte Annahme. Ein abgeschlossener Lebenszyklus
-liefert das aufgezeichnete Handler-Ergebnis. Keiner beweist, dass eine separate
-Zahlung, E-Mail oder Datenbankschreiboperation genau einmal stattfand.
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-Eingebettete Laravel-Update-Webhooks lesen den Aufruferschlüssel aus
-`X-Request-Id`. Erhalten Sie diesen Header beim Weiterleiten durch Proxys.
-HTTP-Updates des eigenständigen Servers lesen den Schlüssel dagegen nur aus
-`request_id` im JSON-Body; ihr Header `X-Request-Id` dient der Korrelation.
-Ohne Body-Schlüssel hat das Update keinen Deduplizierungsschlüssel, auch wenn
-mehrere Anfragen denselben Header verwenden.
+```rust
+use durable_workflow::{json, wait_condition, Client, QueryContext, UpdateRejection, Value, Worker};
 
-Ein Befehlsschlüssel identifiziert ein Update auf einer Workflow-Instanz, über
-alle ihre Läufe hinweg. Ab Workflow 2.18.0 hängen Sie ihn mit `withRequestId()`
-an. Senden Sie nach einer verlorenen Antwort dasselbe Update mit demselben
-Schlüssel erneut:
+fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
+    worker.register_workflow("orders.collect", |ctx, _input| async move {
+        let closed = ctx.clone();
+        wait_condition!(ctx, "order-closed", move || Ok(!closed.signals("close")?.is_empty())).await?;
+        // Workflow code reads each accepted update's arguments from history.
+        let notes: Vec<Value> = ctx.updates("add-note")?.into_iter().map(|arguments| arguments[0].clone()).collect();
+        Ok(json!(notes))
+    });
+    worker.declare_workflow_signals("orders.collect", &["close"])?;
+    // Runs once for a newly accepted update and returns its result.
+    worker.register_update("orders.collect", "add-note", |_ctx: QueryContext, args| async move {
+        Ok(json!({"note": args[0]}))
+    });
+    // Runs before the Server accepts the update. A rejection refuses it.
+    worker.register_update_validator("orders.collect", "add-note", |_ctx: QueryContext, args: Value| {
+        if args[0].as_str().is_none_or(|text| text.trim().is_empty()) {
+            return Err(UpdateRejection::new("note text is required").with_validation_error("text", "is required"));
+        }
+        Ok(())
+    });
+    Ok(())
+}
 
-```php
-use Workflow\V2\WorkflowStub;
-
-$result = WorkflowStub::load('order-123')
-    ->withRequestId('mark-ready-order-123')
-    ->attemptUpdate('mark-ready', true);
-
-$result->retained();          // True when this call returned an earlier admission
-$result->intentVerified();    // False only for a legacy receipt
-$result->requestIdConflict(); // True when the key already names a different update
-$result->updateId();          // The original update on every matching retry
+async fn add_gift_note(client: &Client) -> durable_workflow::Result<()> {
+    let result = client
+        .update_workflow("order-1042", "add-note", ["gift wrap"], Some("order-1042-gift-note"))
+        .await?;
+    println!("{result}");
+    Ok(())
+}
 ```
 
-- Eine Wiederholung mit demselben Schlüssel, Updatenamen, denselben typisierten
-  Argumenten und demselben expliziten Laufziel gibt den ursprünglichen Beleg
-  einschließlich seiner Update-ID zurück und zeichnet nichts auf. Nach Abschluss
-  oder Continue-as-new liefert die Wiederholung weiterhin das ursprüngliche
-  Update. Sie nimmt kein neues Update in einem Nachfolgelauf an.
-- Derselbe Schlüssel mit anderem Updatenamen, anderen Argumenten oder anderem
-  Laufziel wird als `rejected_request_id_conflict` abgelehnt. `conflict()` nennt
-  den aufbewahrten Befehl und die abweichenden Teile. Nichts wird aufgezeichnet,
-  und der Schlüssel behält seinen ursprünglichen Beleg.
-- Ein Beleg, der angenommen wurde, bevor Workflow die Befehlsabsicht
-  aufzeichnete, wird mit `retained()` true und `intentVerified()` false
-  zurückgelesen. Das ist die ursprüngliche Annahme, kein Nachweis, dass die
-  Argumente dieser Wiederholung mit ihr übereinstimmen.
-- Schlüssel umfassen 1 bis 255 Unicode-Zeichen und werden exakt verglichen. Ein
-  ungültiger Schlüssel löst vor der Annahme `InvalidCommandRequestIdException`
-  aus.
 
-Verwenden Sie einen Schlüssel für eine logische Operation und ändern Sie nie
-deren Argumente. Verwenden Sie für eine neue Operation einen neuen Schlüssel,
-auch nachdem Sie bestätigt haben, dass ein Update mit Schlüssel abgelehnt wurde.
-Releases vor Workflow 2.18.0 und nativem Server 3.9.0 vergleichen die Absicht
-nicht: Dort liefert ein Schlüssel, der mit anderen Argumenten oder für einen
-anderen Updatenamen wiederverwendet wird, den Beleg des ersten Updates.
+Der Update-Handler berechnet das Ergebnis aus einem `QueryContext`, und der
+Workflow-Code liest angenommene Updates mit `ctx.updates()`.
+`update_workflow()` wartet auf den Abschluss; `update_workflow_receipt()` gibt
+die Bestätigung mit der `update_id` zurück. Siehe
+[Workflow-Updates](../polyglot/rust.md#workflow-updates) und
+[Update-Validatoren](../polyglot/rust.md#update-validators) im
+Rust-SDK-Leitfaden.
 
-Clients im Service-Modus senden den Schlüssel als `request_id` im Body. Native
-Server 3.9.2 und neuer wenden dieselben Regeln an und ergänzen für einige
-Legacy-Schlüssel eine Ablehnung `request_id_ambiguous`. Den HTTP-Vertrag und die
-Aufrufe für Go, PHP, Python, Rust, TypeScript und die CLI beschreibt
-[Befehlsschlüssel für Signale und Updates](/docs/polyglot/server-api-reference#command-keys).
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-Die Wiederherstellung von Belegen hängt von aufbewahrten Befehls-, Update- und
-Historiendatensätzen ab. Wenn die Aufbewahrung die Details eines Laufs bereinigt,
-verschwinden auch seine Schlüssel, und eine spätere Anfrage unter diesem
-Schlüssel wird als neuer Befehl angenommen. Es wird hier keine
-anwendungsunabhängige Deduplizierungsdauer versprochen. Prüfen Sie die
-[Historienaufbewahrung](../configuration/pruning-workflows.md) und bewahren Sie
-Ihr Geschäftsbuch für die von Ihrer Anwendung benötigte Dauer auf. Fehlende
-Nachweise bedeuten weiterhin ein unbekanntes Ergebnis.
+```ts title="updates.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineSignal, defineUpdate, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-### Den Geschäftseffekt schützen {#protect-the-business-effect}
+export const addNote = defineUpdate<[text: string], number>('add-note');
+export const closeOrder = defineSignal<[]>('close');
 
-Für eine Operation wie das Belasten einer Rechnung:
+export const collectOrder = defineWorkflow(
+  'orders.collect',
+  async (ctx, orderId: string) => {
+    const notes: string[] = [];
+    ctx.setUpdateHandler(
+      addNote,
+      (text) => {
+        notes.push(text.trim());
+        return notes.length;
+      },
+      {
+        // Runs before the Server accepts the update. Throwing refuses it.
+        validator: (text) => {
+          if (text.trim() === '') {
+            throw new Error('note text is required');
+          }
+        },
+      },
+    );
+    await ctx.waitForSignal(closeOrder);
+    return notes;
+  },
+  { signals: [closeOrder], updates: [addNote], updateValidators: [addNote] },
+);
 
-1. Speichern Sie vor dem Senden einen Anwendungs-Operationsschlüssel wie `tenant-1:charge:invoice-123` und seine unveränderliche Absicht. Verwenden Sie diesen Schlüssel bei der Wiederherstellung erneut.
-2. Verwenden Sie in der ausführenden Aktivität eine eindeutige Datenbankbedingung für Mandant und Operationsschlüssel. Prüfen Sie die gespeicherte Absicht atomar, wenden Sie den lokalen Datenbankeffekt an und speichern Sie sein Ergebnis in einer Transaktion. Geben Sie bei einem Duplikat mit gleicher Absicht das gespeicherte Ergebnis zurück. Lehnen Sie eine andere Absicht ab.
-3. Verwenden Sie bei externen Anbietern deren unterstützten Idempotenzvertrag oder eine Outbox mit Abgleichprozess. Eine Transaktion in Ihrer Datenbank kann einen separaten Anbieteraufruf nicht atomar machen.
-4. Gleichen Sie nach einer ungewissen Antwort Operationsdatensatz, ursprünglichen Update-Lebenszyklus und Anbieternachweise ab. Dokumentieren Sie vor einer weiteren Aktion, ob der Effekt aussteht, festgeschrieben, fehlgeschlagen oder weiter unbekannt ist.
+const client = new Client({
+  endpoint: process.env.DURABLE_WORKFLOW_SERVER_URL ?? 'http://localhost:8080',
+  token: process.env.DURABLE_WORKFLOW_AUTH_TOKEN,
+});
+const noteCount = await client
+  .handle<string[]>('order-1042')
+  .update(addNote, ['gift wrap'], { requestId: 'order-1042-gift-note' });
+```
 
-Eine Abfrage mit anschließendem Befehl lässt ein Rennen offen. Ein doppeltes
-Signal kann eine weitere Aktivität auslösen, auch wenn das ursprüngliche
-angenommen wurde. Die Anwendungssicherung muss wiederholte Zustellung
-vertragen. Das geprüfte Beispiel führt zwei Aktivitäten für denselben
-Schlüssel aus, schreibt aber nur einen lokalen Datenbankeffekt fest. Es
-belegt keine Genau-einmal-Ausführung für beliebige externe Systeme.
 
-Update-Regeln:
+Der Handler ändert die Variablen des Workflows und gibt das Ergebnis zurück.
+Er kann asynchron sein, darf aber keinen dauerhaften Aufruf erwarten.
+`handle.update()` wartet auf den Abschluss und sendet eine zufällige
+Request-ID, wenn Sie keine übergeben. Siehe
+[Updates](../polyglot/typescript.md#updates) im TypeScript-SDK-Leitfaden.
 
-- `load($instanceId)` aktualisiert den neuesten dauerhaften Lauf dieser Instanz, auch nach Continue-as-new.
-- Neue Updates über `loadRun($runId)` werden mit `rejected_not_current` abgelehnt, sobald der ausgewählte Lauf historisch ist. Die Untersuchung aufbewahrter Belege ist davon getrennt.
-- Neue Updates gegen geschlossene Läufe werden mit `rejected_not_active` abgelehnt. Das Wiedergeben aufbewahrter schlüsselbezogener Belege ist davon getrennt.
-- Ein Update, das angenommen wird, während die Workflow-Aufgabe läuft, die den Lauf abschließt, erhält wie ein Signal vor dem Schließen des Laufs einen Zustellungsdurchgang. Sein Handler läuft, und der Aufrufer erhält das Ergebnis. Updates, die noch ausstehen, wenn ein Lauf fehlschlägt, abgebrochen oder beendet wird, werden mit einem expliziten Fehler geschlossen.
-- Fehlgeschlagene Update-Rümpfe schließen den Workflow-Lauf nicht. Sie werden als Update-bezogene Fehler aufgezeichnet und lassen den Lauf für die nächste Replay-Aufgabe offen.
-- Abfragen spielen abgeschlossene Updates erneut ab. Abgelehnte oder fehlgeschlagene Updates bleiben ausschließlich nicht erneut abspielbare Befehls- und Historienfakten.
+</TabItem>
+</Tabs>
+
+## Updates vor der Annahme validieren {#validate-updates-before-acceptance}
+
+Ohne Validator wird ein Update, das gegen eine Geschäftsregel verstößt,
+angenommen, und anschließend schlägt sein Handler fehl. Der Aufrufer kann eine
+fehlerhafte Anfrage nicht von einer fehlgeschlagenen Operation unterscheiden.
+Ein Validator lehnt die Anfrage ab, bevor der Server sie aufzeichnet.
+
+Wenn der Vertrag eines Laufs einen Validator für das Update deklariert, nimmt
+der Server das Update nicht direkt an. Er:
+
+1. prüft die deklarierten Argumente und verlangt eine `request_id`;
+2. stellt einen Update-Validierungs-Task in die Task-Queue des Laufs, und der
+   Aufrufer wartet bis zu `DW_UPDATE_VALIDATION_TIMEOUT` Sekunden (Standard
+   10);
+3. lässt einen Worker, der Validierung ankündigt, den Lauf erneut abspielen
+   und nur den Validator aufrufen;
+4. nimmt das Update an, wenn der Validator es billigt, oder zeichnet die
+   Ablehnung auf.
+
+Ein Validator liest den aus der festgeschriebenen Historie wiederhergestellten
+Zustand. Ein Update, das angenommen, aber noch nicht angewendet ist, ist für
+ihn nicht sichtbar. Er kann keine dauerhaften Operationen starten, und
+Änderungen, die er am Workflow-Zustand vornimmt, werden verworfen. Validatoren
+werden nicht in der Historie aufgezeichnet und laufen nie während eines
+Replays, daher beeinflussen sie den Determinismus nicht.
+
+Trifft keine Validierungsantwort ein, wird nichts angenommen:
+
+| Problem | Status und `reason` |
+| --- | --- |
+| Kein aktiver Worker kann das Update validieren. | `409`, `update_validator_worker_unavailable`, `update_validation_capability_unsupported` oder `update_validator_worker_incompatible` |
+| Kein Worker hat den Task rechtzeitig übernommen, oder der Worker hat nicht rechtzeitig geantwortet. | `504`, `update_validation_task_not_claimed` oder `update_validation_execution_timeout` |
+| Der Validator ist aus einem anderen Grund als einer Ablehnung fehlgeschlagen. | `409`, `update_validation_failed` |
+
+Wiederholen Sie diese Anfragen mit derselben Request-ID. Eine Wiederholung
+eines abgelehnten Updates mit Schlüssel gibt die aufgezeichnete Ablehnung
+zurück, ohne den Validator erneut auszuführen.
+
+| SDK | Validator |
+| --- | --- |
+| Go | `worker.RegisterUpdateValidator` |
+| PHP | `#[UpdateValidator]` oder `Worker::registerUpdateValidator()`, ab 3.32.0 |
+| Python | `.validator` am Update-Handler, etwa `@add_note.validator`, oder `@workflow.update_validator` |
+| Rust | `register_update_validator`, ab 4.25.0 |
+| TypeScript | `validator` in `setUpdateHandler()`, aufgeführt in `updateValidators` |
+
+## Nach einer unsicheren Antwort wiederherstellen {#recover-after-an-uncertain-response}
+
+Die Annahme, das Ergebnis des Handlers und eine externe fachliche Wirkung sind
+getrennte Fakten. Ein Timeout beim Aufrufer kann ein angenommenes Update
+weiterlaufen lassen, und eine verlorene Antwort kann ein bereits
+aufgezeichnetes Ergebnis verbergen. Eine spätere Ablehnung eines neuen Updates
+sagt Ihnen nichts über das Ergebnis des ursprünglichen.
+
+Wählen Sie eine Request-ID pro logischem Update, etwa `order-1042-gift-note`,
+und speichern Sie sie vor dem Senden zusammen mit der Workflow-ID, der
+ursprünglichen Lauf-ID und dem Update-Namen. Senden Sie nach einer verlorenen
+Antwort dasselbe Update erneut mit demselben Schlüssel:
+
+- Der Server gibt die ursprüngliche Bestätigung einschließlich ihrer
+  `update_id` mit `retained: true` zurück und zeichnet nichts auf. Nachdem der
+  Lauf geschlossen oder als neuer Lauf fortgesetzt wurde, gibt die
+  Wiederholung weiterhin das ursprüngliche Update zurück; sie nimmt im neuen
+  Lauf kein neues an.
+- Derselbe Schlüssel mit einem anderen Update-Namen, anderen Argumenten oder
+  einem anderen Ziellauf wird mit `409` und `request_id_conflict` abgelehnt.
+  Es wird nichts aufgezeichnet.
+- Schlüssel umfassen 1 bis 255 Unicode-Zeichen und werden exakt verglichen.
+  Ein Update ohne Schlüssel ist immer ein neues Update.
+
+Wenn Sie die `update_id` gespeichert haben, lesen Sie das Ergebnis mit
+`GET /api/workflows/{workflowId}/runs/{runId}/updates/{updateId}`, statt
+erneut zu senden. Jedes SDK hat dafür einen Aufruf; siehe
+[Befehlsschlüssel für Signale und Updates](../polyglot/server-api-reference.md#command-keys).
+Das Ergebnis bleibt lesbar, solange die Details des Laufs aufbewahrt werden.
+Nachdem die [Historienaufbewahrung](../configuration/pruning-workflows.md) sie
+bereinigt hat, ist der Schlüssel vergessen, und dieselbe Request-ID nimmt ein
+neues Update an. Fehlende Belege lassen das Ergebnis offen; sie bedeuten
+nicht, dass die Wirkung nicht eingetreten ist.
+
+### Die fachliche Wirkung schützen {#protect-the-business-effect}
+
+Eine Request-ID lässt das Update einmal zu. Sie sorgt nicht dafür, dass eine
+externe Wirkung, etwa eine Zahlung, nur einmal eintritt:
+
+1. Speichern Sie einen Operationsschlüssel der Anwendung, etwa
+   `tenant-1:charge:invoice-123`, und seine Absicht, bevor Sie das Update
+   senden. Verwenden Sie den Schlüssel bei der Wiederherstellung erneut.
+2. Verwenden Sie in der Aktivität, die die Wirkung ausführt, eine
+   Eindeutigkeitsbedingung auf diesem Schlüssel, und speichern Sie das
+   Ergebnis der Wirkung in derselben Transaktion. Geben Sie für ein Duplikat
+   mit derselben Absicht das gespeicherte Ergebnis zurück, und lehnen Sie eine
+   abweichende Absicht ab.
+3. Verwenden Sie bei einem externen Anbieter dessen Idempotenzschlüssel oder
+   eine Outbox mit Abgleich.
+4. Gleichen Sie nach einer unsicheren Antwort Ihren Operationsdatensatz, das
+   Ergebnis des Updates und die Aufzeichnungen des Anbieters ab, bevor Sie
+   erneut handeln.
+
+Siehe [Idempotent und deterministisch](../constraints/idempotent-vs-deterministic.md).
+Bestehende eingebettete Laravel-Anwendungen wechseln mit
+[Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/)
+zu diesen Aufrufen.

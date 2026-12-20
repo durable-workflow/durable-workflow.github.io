@@ -1899,6 +1899,11 @@ La versión 1.17.0 todavía no ofrece:
   condición en un workflow que tiene manejadores de actualizaciones
 - entrega de cancelación a un grupo que contiene un workflow hijo, o a una
   selección con un hijo o una señal
+- un memo o atributos de búsqueda en un workflow iniciado, o upserts de
+  cualquiera de ellos desde el código de workflow; consulta
+  [Memo](../features/memo.md) y
+  [Atributos de búsqueda](../features/search-attributes.md)
+- [flujos de mensajes](../features/message-streams.md)
 
 Cada funcionalidad se incorpora a esta guía cuando está disponible en la rama
 principal del SDK.

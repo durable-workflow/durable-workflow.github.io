@@ -1,160 +1,235 @@
 ---
-sidebar_position: 18
+sidebar_position: 11
+title: メモ
+description: Durable Workflow Server でインデックスされない値のメモをワークフローの実行に付け、開始時やワークフローコードから設定して読み取る方法を、Go、PHP、Python、Rust、TypeScript で説明します。
+tags:
+  - visibility
+  - memo
+keywords:
+  - ワークフローのメモ
+  - ワークフローのメタデータ
+  - メモの upsert
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # メモ {#memo}
 
-:::caution Laravel 組み込みライブラリ
+メモは、ワークフローの実行に付く値のマップです。Server はそれを保存し、ワークフローを
+describe したときに返しますが、インデックスは作成しません。注文の出どころや現在の段階のように、
+人やツールが読む文脈情報にはメモを使ってください。ワークフローの一覧の絞り込みに使う値には
+[検索属性](./search-attributes.md)を使ってください。
 
-このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+メモの値は、検索属性と同じく、名前空間内のワークフローを describe できる人なら誰でも参照
+できます。シークレットやトークンを入れないでください。また、ワークフローの判断をメモの値に
+基づかせないでください。そうしたデータは入力として渡すか、アクティビティで読み取って
+ください。
 
-:::
+## Server が記録するものと拒否するもの {#what-the-server-records-and-refuses}
 
-メモは実行中にいつでも読み取り・更新できる、索引のないキーと値のメタデータです。索引がありフィルター可能な[検索属性](./search-attributes.md)とは異なり、詳細や履歴エクスポートに表示する豊富な構造化メタデータ向けです。契約上、全実行を横断するフィルターや並べ替えには含みません。
+クライアントは、開始リクエストとともにメモを渡せます。ワークフローコードは upsert コマンドで
+メモを変更し、Worker はそれをタスクの他のコマンドとともに送信します。Server は各 upsert を
+実行のメモにマージします。
 
-## メモの upsert {#upserting-memos}
+- 値を持つキーは、そのキーを設定します。
+- `null` を持つキーは、そのキーを削除します。
+- upsert が指定していないキーは、そのまま残ります。
 
-`upsertMemo()` は永続的な逐次ヘルパーです。呼び出しごとに型付き `MemoUpserted` を記録し、新しい項目を実行の保存済みメモに結合します。
+各 upsert は、変更したエントリを含む `MemoUpserted` イベントを記録します。リプレイは記録された
+イベントを読み取り、何も再送しません。ワークフローを describe すると、マージされたマップが
+`memo` として返ります。メモの値には、入れ子のマップやリストを含め、任意のペイロード値を
+使えます。
+
+Server は、何かを書き込む前に、その書き込みの後で実行に残るメモを確認します。
+
+| ルール | 拒否 |
+| --- | --- |
+| キーは、英字、数字、`_`、`.`、`:`、`-` からなる 1～64 文字で、`42` のような数値であってはいけません。このルールはトップレベルのキーに適用されます。 | `422`、`workflow_memo_validation_failed` |
+| キーは最大 100 個、各値はエンコード後で最大 10,240 バイト、合計で 65,536 バイトまで。 | `422`、`workflow_memo_validation_failed` |
+| エンコードされたマップが、Server の `memo_size` の制限を超えない。 | `422`、`structural_limit_exceeded`、`limit_kind: "memo_size"` |
+
+拒否された開始は何も書き込みません。拒否された upsert があると、Server はそれを含む
+ワークフロータスクの完了を拒否するため、そのタスクのコマンドは一つも記録されず、Worker が
+有効な完了を送信するまで、実行はその場にとどまります。
+[メモのサイズ](../constraints/structural-limits.md#memo-size)を参照してください。
+
+実行が continue-as-new すると、新しい実行は古い実行のメモを持って開始します。子ワークフローは
+親のメモと検索属性を持って開始し、子の再試行でもそれらは保持されます。
+[検索属性とメモ](./child-workflows.md#child-metadata-inheritance)を参照してください。
+
+## メモを設定して読み取る {#set-and-read-a-memo}
+
+各例では、SDK が対応していれば `source` メモを付けて `orders.process` を開始し、課金の前後で
+ワークフローコードからメモを変更して、それを読み取ります。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+Go SDK は、開始時にもワークフローコードからもメモを設定せず、ワークフローの describe の結果にも
+メモは含まれません。`client.ScheduleOptions.Memo` を指定して作成したスケジュールは、開始する
+各実行にそのメモをコピーします。別の SDK、`dw workflow:start --memo` を使った
+[CLI](../polyglot/cli-reference.md)、または HTTP API を使ってください。Go SDK ガイドの
+[まだサポートされていないもの](../polyglot/go.md#not-yet-supported)を参照してください。
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Workflow;
-use function Workflow\V2\{activity, upsertMemo};
+<?php
 
-final class OrderWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class OrderWorkflow
 {
-    public function handle(string $orderId, string $customer): array
+    #[Workflow('orders.process')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        upsertMemo([
-            'customer_name' => $customer,
-            'order_id' => $orderId,
-            'status' => 'processing',
-            'line_items' => [
-                ['sku' => 'WIDGET-1', 'qty' => 2],
-                ['sku' => 'GADGET-3', 'qty' => 1],
-            ],
-        ]);
+        $context->upsertMemo(['stage' => 'charging', 'lines' => [['sku' => 'sku-1', 'quantity' => 2]]]);
+        $receipt = $context->activity('orders.charge', [$orderId]);
+        // A null value removes the key; other keys stay as they are.
+        $context->upsertMemo(['stage' => 'charged', 'lines' => null]);
 
-        $result = activity(ProcessOrderActivity::class, $orderId);
-
-        upsertMemo([
-            'status' => 'completed',
-            'result_summary' => $result->outcome,
-        ]);
-
-        return $result->toArray();
+        return $receipt;
     }
+}
+
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
+
+$client->startWorkflow(
+    workflowType: 'orders.process',
+    workflowId: 'order-1042',
+    taskQueue: 'orders',
+    input: ['1042'],
+    memo: ['source' => 'checkout'],
+);
+$memo = $client->describeWorkflow('order-1042')->memo;
+```
+
+`describeWorkflow()` はマージされたメモを返します。PHP SDK ガイドの
+[ライフサイクル、更新、スケジュール、可視性](../polyglot/php.md#lifecycle-updates-schedules-and-visibility)を
+参照してください。
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Client, workflow
+
+
+@workflow.defn(name="orders.process")
+class OrderProcess:
+    def run(self, ctx: workflow.WorkflowContext, order_id: str):
+        yield ctx.upsert_memo({"stage": "charging", "lines": [{"sku": "sku-1", "quantity": 2}]})
+        receipt = yield ctx.schedule_activity("orders.charge", [order_id])
+        # A None value removes the key; other keys stay as they are.
+        yield ctx.upsert_memo({"stage": "charged", "lines": None})
+        return receipt
+
+
+async def main(client: Client) -> None:
+    await client.start_workflow(
+        workflow_type="orders.process",
+        task_queue="orders",
+        workflow_id="order-1042",
+        input=["1042"],
+        memo={"source": "checkout"},
+    )
+    description = await client.describe_workflow("order-1042")
+    print(description.memo)
+```
+
+`ctx.upsert_memo()` は、ワークフローコードが yield するコマンドです。その他のワークフロー
+コマンドについては、Python SDK ガイドの
+[シグナル、クエリ、更新](../polyglot/python.md#signals-queries-and-updates)を参照して
+ください。
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Client, Worker};
+
+fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.process", |ctx, input| async move {
+        ctx.upsert_memo(json!({"stage": "charging", "lines": [{"sku": "sku-1", "quantity": 2}]}))?;
+        let receipt = ctx.activity("orders.charge", input).await?;
+        // A null value removes the key; other keys stay as they are.
+        ctx.upsert_memo(json!({"stage": "charged", "lines": null}))?;
+        Ok(receipt)
+    });
+}
+
+async fn read_memo(client: &Client) -> durable_workflow::Result<()> {
+    let description = client.describe_workflow("order-1042").await?;
+    println!("{:?}", description.raw.get("memo"));
+    Ok(())
 }
 ```
 
-開始時に `StartOptions` でも設定できます。
+Rust SDK は開始時にメモを設定しません。ワークフローの describe の結果は、その生のフィールドに
+メモを含みます。Rust SDK ガイドの
+[ワークフローの一覧と実行の完全な履歴](../polyglot/rust.md#workflow-lists-and-history)を
+参照してください。
 
-```php
-use Workflow\V2\StartOptions;
-use Workflow\V2\WorkflowStub;
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-$workflow = WorkflowStub::make(OrderWorkflow::class, 'order-123');
-$workflow->start(
-    'ORD-456',
-    'Taylor',
-    StartOptions::rejectDuplicate()->withMemo([
-        'source' => 'api',
-        'priority' => 'high',
-    ]),
-);
+```ts title="memo.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const charge = defineActivity<[orderId: string], string>('orders.charge');
+
+export const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  ctx.upsertMemo({ stage: 'charging', lines: [{ sku: 'sku-1', quantity: 2 }] });
+  const receipt = await ctx.activity(charge, orderId);
+  // A null value removes the key; other keys stay as they are.
+  ctx.upsertMemo({ stage: 'charged', lines: null });
+  return receipt;
+});
+
+const client = new Client({
+  endpoint: process.env.DURABLE_WORKFLOW_SERVER_URL ?? 'http://localhost:8080',
+  token: process.env.DURABLE_WORKFLOW_AUTH_TOKEN,
+});
+const handle = await client.start(processOrder, {
+  workflowId: 'order-1042',
+  taskQueue: 'orders',
+  args: ['1042'],
+  memo: { source: 'checkout' },
+});
+console.log((await handle.describe()).raw['memo']);
 ```
 
-## 仕組み {#how-it-works}
+ワークフローの describe の結果は、その生のフィールドにメモを含みます。TypeScript SDK ガイドの
+[副作用、バージョニング、メタデータ](../polyglot/typescript.md#versioning)を参照して
+ください。
 
-`upsertMemo()` はキーと値の連想配列を受け取ります。
+</TabItem>
+</Tabs>
 
-- **キー**は英字、数字、`.`、`_`、`-`、`:` からなる1〜64文字で、`42` のような整数にはできません
-- **値**はスカラー、null、配列、入れ子オブジェクトなど、JSON シリアライズ可能なデータです。
-- 値に `null` を渡すとキーを削除します。
+## SDK ごとのメモのサポート {#memo-support-by-sdk}
 
-呼び出しごとに次を行います。
+| 操作 | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| 開始時に設定する | いいえ | はい | はい | いいえ | はい |
+| ワークフローコードから upsert する | いいえ | はい | はい | はい | はい |
+| describe の結果から読み取る | いいえ | `memo` | `memo` | 生のフィールド | 生のフィールド |
 
-1. ワークフロー Fiber を中断し、`UpsertMemoCall` コマンドを返します。
-2. 実行器が項目を検証・正規化します（キーをアルファベット順に整列）。
-3. upsert する `entries` と完全な結合結果 `merged` を持つ `MemoUpserted` を追加します。
-4. 実行の `memo` 列を結合済みマップで更新します。
+## メモと検索属性 {#memo-vs-search-attributes}
 
-リプレイは upsert を再実行せず記録済みイベントを再利用し、決定性を保ちます。
+| | メモ | 検索属性 |
+| --- | --- | --- |
+| 値 | 入れ子のマップを含む任意のペイロード値 | 型付きのスカラー値とキーワードのリスト |
+| 一覧フィルター用のインデックス | なし | あり（登録されている場合） |
+| 制限 | キー 100 個、値あたり 10,240 バイト、合計 65,536 バイト | 属性 100 個、合計 65,536 バイト |
+| 履歴 | upsert ごとに `MemoUpserted` | upsert ごとに `SearchAttributesUpserted` |
 
-## 結合の動作 {#merging-behavior}
-
-同じ実行で複数回 upsert するとメモを結合します。新しいキーは既存マップに重ねられます。
-
-```php
-// First upsert
-upsertMemo(['status' => 'processing', 'customer' => 'Taylor']);
-// memo = { customer: Taylor, status: processing }
-
-// Second upsert
-upsertMemo(['status' => 'completed', 'result' => 'success']);
-// memo = { customer: Taylor, result: success, status: completed }
-```
-
-削除するキーには `null` を指定します。
-
-```php
-upsertMemo(['temporary_note' => null]);
-```
-
-## 可視化 {#visibility}
-
-メモは次に表示されます。
-
-- **実行詳細**: Waterline の詳細ページに結合済みメモ全体を表示。
-- **履歴タイムライン**: 各 `MemoUpserted` を型付き項目として表示。
-- **履歴エクスポート**: JSON 履歴に含む。
-- **Describe**: コントロールプレーンの `describe` 応答に現在のメモを含む。
-
-メモは実行サマリー投影に**含まれず**、フィルター、並べ替え、保存済みビューには**使えません**。索引付きでフィルター可能なメタデータには[検索属性](./search-attributes.md)を使います。
-
-## 新しい実行への継続 {#continue-as-new}
-
-continue-as-new 時、現在のメモは自動で引き継がれます。新しい実行は前の結合済みマップ全体で開始し、引き続き upsert できます。
-
-## 入れ子構造 {#nested-structures}
-
-スカラーに限定される検索属性と異なり、メモは入れ子の JSON 構造をサポートします。
-
-```php
-upsertMemo([
-    'order' => [
-        'id' => 'ORD-456',
-        'items' => [
-            ['sku' => 'WIDGET-1', 'qty' => 2],
-            ['sku' => 'GADGET-3', 'qty' => 1],
-        ],
-    ],
-    'metadata' => [
-        'source' => 'api',
-        'version' => 2,
-    ],
-]);
-```
-
-キーの規則はメモの最上位のキーに適用されます。入れ子の値はメモ値のサイズ上限に含まれます。
-
-## 制約 {#constraints}
-
-- キー名: 英字、数字、`.`、`_`、`-`、`:` からなる1〜64文字で、`42` のような整数は不可。規則は最上位のキーに適用されます。
-- サイズ: 各値はエンコード後最大10,240バイト、最大100キー、実行ごとに合計65,536バイト。[`memo_size_bytes`](../constraints/structural-limits.md#memo-size) の上限（既定 64 KiB）は合計を厳しくできますが、引き上げることはできません。
-- 上限を超えると `StructuralLimitExceededException` が発生し、その `limitName` がどの上限かを示します。開始は何も書き込まずに拒否され、ワークフローコードからの upsert は実行を `structural_limit` の失敗として終了させます。
-- upsert のたびに `MemoUpserted` 履歴イベントが追加されるため、ループ内の upsert は履歴を増やします。
-- 値: JSON シリアライズ可能な型（スカラー、null、配列、入れ子オブジェクト）。
-- `null` でキーを削除。
-- メモは結果整合のメタデータでありリプレイの正ではありません。値に基づいてワークフローを分岐させないでください。
-
-## メモ、検索属性、可視化ラベルの比較 {#memo-vs-search-attributes-vs-visibility-labels}
-
-| | メモ | 検索属性 | 可視化ラベル |
-|---|---|---|---|
-| **設定時期** | 開始時または実行中 | 実行中の任意の時点 | 開始時のみ |
-| **変更可能** | はい、`upsertMemo()` | はい、`upsertSearchAttributes()` | いいえ |
-| **値の型** | JSON シリアライズ可能なもの | スカラーと文字列のリスト | スカラーのみ |
-| **索引** | なし | あり | あり |
-| **フィルター** | 不可 | 可 | 可 |
-| **用途** | 豊富なメタデータ、注記、コンテキスト | 動的な状態、進捗追跡 | 静的な分類 |
-| **履歴イベント** | upsert ごとに `MemoUpserted` | upsert ごとに `SearchAttributesUpserted` | なし（開始時に設定） |
+upsert のたびに履歴イベントが加わるため、ループの中で upsert すると履歴が増えます。upsert は
+反復のたびではなく、値が変わったときに行ってください。

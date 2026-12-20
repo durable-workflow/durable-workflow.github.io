@@ -1,160 +1,248 @@
 ---
-sidebar_position: 18
+sidebar_position: 11
+title: Mémo
+description: Joindre à une exécution de workflow un mémo de valeurs non indexées sur le Durable Workflow Server, le définir au démarrage ou depuis le code de workflow, et le relire, en Go, PHP, Python, Rust et TypeScript.
+tags:
+  - visibility
+  - memo
+keywords:
+  - mémo de workflow
+  - métadonnées de workflow
+  - upsert de mémo
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Mémo {#memo}
 
-:::caution Bibliothèque Laravel embarquée
+Un mémo est une map de valeurs jointe à une exécution de workflow. Le Server
+le stocke et le renvoie quand vous décrivez le workflow, mais ne l’indexe pas.
+Utilisez un mémo pour le contexte que lisent les personnes et les outils, comme
+la provenance d’une commande ou son étape en cours. Utilisez des
+[attributs de recherche](./search-attributes.md) pour les valeurs qui servent
+à filtrer les listes de workflows.
 
-Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+Les valeurs du mémo sont visibles par toute personne autorisée à décrire les
+workflows de l’espace de noms, comme les attributs de recherche. N’y placez ni
+secrets ni jetons. Ne fondez pas non plus les décisions du workflow sur les
+valeurs du mémo ; transmettez ces données en entrée ou lisez-les dans une
+activité.
 
-:::
+## Ce que le Server enregistre et refuse {#what-the-server-records-and-refuses}
 
-Les mémos sont des métadonnées clé-valeur non indexées qu’un workflow peut lire et mettre à jour à tout moment. Contrairement aux [attributs de recherche](./search-attributes.md), indexés et filtrables, ils sont conçus pour des métadonnées structurées plus riches, affichées dans les détails et exports d’historique mais exclues par contrat du filtrage et du tri à l’échelle du parc.
+Un client peut transmettre un mémo avec la requête de démarrage. Le code de
+workflow le modifie avec une commande d’upsert, que le worker envoie avec les
+autres commandes de la tâche. Le Server fusionne chaque upsert dans le mémo de
+l’exécution :
 
-## Insérer ou mettre à jour les mémos {#upserting-memos}
+- Une clé avec une valeur définit cette clé.
+- Une clé avec `null` la supprime.
+- Les clés que l’upsert ne nomme pas restent inchangées.
 
-`upsertMemo()` est une fonction séquentielle durable. Chaque appel enregistre un événement typé `MemoUpserted` et fusionne les nouvelles entrées dans le mémo persisté de l’exécution.
+Chaque upsert enregistre un événement `MemoUpserted` avec les entrées qu’il a
+modifiées. La relecture lit l’événement enregistré et ne renvoie rien. Décrire
+le workflow renvoie la map fusionnée dans `memo`. Une valeur de mémo peut être
+n’importe quelle valeur de charge utile, y compris des maps et des listes
+imbriquées.
+
+Le Server vérifie le mémo que l’écriture laisserait sur l’exécution avant
+d’écrire quoi que ce soit :
+
+| Règle | Refus |
+| --- | --- |
+| Les clés comptent de 1 à 64 caractères parmi les lettres, les chiffres, `_`, `.`, `:` ou `-`, et ne sont pas un nombre comme `42`. La règle s’applique aux clés de premier niveau. | `422`, `workflow_memo_validation_failed` |
+| Au plus 100 clés, chaque valeur d’au plus 10 240 octets une fois encodée, et 65 536 octets au total. | `422`, `workflow_memo_validation_failed` |
+| La map encodée ne dépasse pas la limite `memo_size` du Server. | `422`, `structural_limit_exceeded`, `limit_kind: "memo_size"` |
+
+Un démarrage refusé n’écrit rien. Un upsert refusé fait refuser par le Server
+la complétion de tâche de workflow qui le contient ; aucune des commandes de
+cette tâche n’est donc enregistrée, et l’exécution reste où elle était jusqu’à
+ce qu’un worker envoie une complétion valide. Consultez
+[Taille du mémo](../constraints/structural-limits.md#memo-size).
+
+Quand une exécution continue sous une nouvelle exécution, la nouvelle
+exécution démarre avec le mémo de l’ancienne. Un workflow enfant démarre avec
+le mémo et les attributs de recherche de son parent, et une nouvelle tentative
+d’un enfant les conserve. Consultez
+[Attributs de recherche et mémo](./child-workflows.md#child-metadata-inheritance).
+
+## Définir et lire un mémo {#set-and-read-a-memo}
+
+Chaque exemple démarre `orders.process` avec un mémo `source` quand le SDK le
+permet, modifie le mémo depuis le code de workflow autour d’un débit, et le
+relit.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+Le SDK Go ne définit pas de mémo au démarrage ni depuis le code de workflow,
+et sa description de workflow n’inclut pas le mémo. Une planification créée
+avec `client.ScheduleOptions.Memo` copie son mémo sur chaque exécution qu’elle
+démarre. Utilisez un autre SDK, la [CLI](../polyglot/cli-reference.md) avec
+`dw workflow:start --memo`, ou l’API HTTP. Consultez
+[Pas encore pris en charge](../polyglot/go.md#not-yet-supported) dans le
+guide du SDK Go.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Workflow;
-use function Workflow\V2\{activity, upsertMemo};
+<?php
 
-final class OrderWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class OrderWorkflow
 {
-    public function handle(string $orderId, string $customer): array
+    #[Workflow('orders.process')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        upsertMemo([
-            'customer_name' => $customer,
-            'order_id' => $orderId,
-            'status' => 'processing',
-            'line_items' => [
-                ['sku' => 'WIDGET-1', 'qty' => 2],
-                ['sku' => 'GADGET-3', 'qty' => 1],
-            ],
-        ]);
+        $context->upsertMemo(['stage' => 'charging', 'lines' => [['sku' => 'sku-1', 'quantity' => 2]]]);
+        $receipt = $context->activity('orders.charge', [$orderId]);
+        // A null value removes the key; other keys stay as they are.
+        $context->upsertMemo(['stage' => 'charged', 'lines' => null]);
 
-        $result = activity(ProcessOrderActivity::class, $orderId);
-
-        upsertMemo([
-            'status' => 'completed',
-            'result_summary' => $result->outcome,
-        ]);
-
-        return $result->toArray();
+        return $receipt;
     }
+}
+
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
+
+$client->startWorkflow(
+    workflowType: 'orders.process',
+    workflowId: 'order-1042',
+    taskQueue: 'orders',
+    input: ['1042'],
+    memo: ['source' => 'checkout'],
+);
+$memo = $client->describeWorkflow('order-1042')->memo;
+```
+
+`describeWorkflow()` renvoie le mémo fusionné. Consultez
+[Cycle de vie, mises à jour, planifications et visibilité](../polyglot/php.md#lifecycle-updates-schedules-and-visibility)
+dans le guide du SDK PHP.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Client, workflow
+
+
+@workflow.defn(name="orders.process")
+class OrderProcess:
+    def run(self, ctx: workflow.WorkflowContext, order_id: str):
+        yield ctx.upsert_memo({"stage": "charging", "lines": [{"sku": "sku-1", "quantity": 2}]})
+        receipt = yield ctx.schedule_activity("orders.charge", [order_id])
+        # A None value removes the key; other keys stay as they are.
+        yield ctx.upsert_memo({"stage": "charged", "lines": None})
+        return receipt
+
+
+async def main(client: Client) -> None:
+    await client.start_workflow(
+        workflow_type="orders.process",
+        task_queue="orders",
+        workflow_id="order-1042",
+        input=["1042"],
+        memo={"source": "checkout"},
+    )
+    description = await client.describe_workflow("order-1042")
+    print(description.memo)
+```
+
+`ctx.upsert_memo()` est une commande que le code de workflow produit avec
+`yield`. Consultez
+[Signaux, requêtes de lecture et mises à jour](../polyglot/python.md#signals-queries-and-updates)
+dans le guide du SDK Python pour les autres commandes de workflow.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Client, Worker};
+
+fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.process", |ctx, input| async move {
+        ctx.upsert_memo(json!({"stage": "charging", "lines": [{"sku": "sku-1", "quantity": 2}]}))?;
+        let receipt = ctx.activity("orders.charge", input).await?;
+        // A null value removes the key; other keys stay as they are.
+        ctx.upsert_memo(json!({"stage": "charged", "lines": null}))?;
+        Ok(receipt)
+    });
+}
+
+async fn read_memo(client: &Client) -> durable_workflow::Result<()> {
+    let description = client.describe_workflow("order-1042").await?;
+    println!("{:?}", description.raw.get("memo"));
+    Ok(())
 }
 ```
 
-Les mémos peuvent aussi être définis au démarrage via `StartOptions` :
+Le SDK Rust ne définit pas de mémo au démarrage. La description du workflow
+porte le mémo dans ses champs bruts. Consultez
+[Listes de workflows et historique](../polyglot/rust.md#workflow-lists-and-history)
+dans le guide du SDK Rust.
 
-```php
-use Workflow\V2\StartOptions;
-use Workflow\V2\WorkflowStub;
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-$workflow = WorkflowStub::make(OrderWorkflow::class, 'order-123');
-$workflow->start(
-    'ORD-456',
-    'Taylor',
-    StartOptions::rejectDuplicate()->withMemo([
-        'source' => 'api',
-        'priority' => 'high',
-    ]),
-);
+```ts title="memo.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const charge = defineActivity<[orderId: string], string>('orders.charge');
+
+export const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  ctx.upsertMemo({ stage: 'charging', lines: [{ sku: 'sku-1', quantity: 2 }] });
+  const receipt = await ctx.activity(charge, orderId);
+  // A null value removes the key; other keys stay as they are.
+  ctx.upsertMemo({ stage: 'charged', lines: null });
+  return receipt;
+});
+
+const client = new Client({
+  endpoint: process.env.DURABLE_WORKFLOW_SERVER_URL ?? 'http://localhost:8080',
+  token: process.env.DURABLE_WORKFLOW_AUTH_TOKEN,
+});
+const handle = await client.start(processOrder, {
+  workflowId: 'order-1042',
+  taskQueue: 'orders',
+  args: ['1042'],
+  memo: { source: 'checkout' },
+});
+console.log((await handle.describe()).raw['memo']);
 ```
 
-## Fonctionnement {#how-it-works}
+La description du workflow porte le mémo dans ses champs bruts. Consultez
+[Effets de bord, versionnement et métadonnées](../polyglot/typescript.md#versioning)
+dans le guide du SDK TypeScript.
 
-La fonction `upsertMemo()` accepte un tableau associatif de paires clé-valeur :
+</TabItem>
+</Tabs>
 
-- Les **clés** doivent compter de 1 à 64 caractères parmi les lettres, chiffres, `.`, `_`, `-` et `:`, et ne peuvent pas être un entier comme `42`
-- Les **valeurs** peuvent être toutes données sérialisables en JSON : scalaires, null, tableaux ou objets imbriqués
-- Passer `null` comme valeur supprime la clé du mémo
+## Prise en charge du mémo par SDK {#memo-support-by-sdk}
 
-Chaque appel :
+| Opération | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| Définir au démarrage | Non | Oui | Oui | Non | Oui |
+| Upsert depuis le code de workflow | Non | Oui | Oui | Oui | Oui |
+| Lire depuis la description | Non | `memo` | `memo` | Champs bruts | Champs bruts |
 
-1. Suspend la fibre de workflow et émet une commande `UpsertMemoCall`
-2. Fait valider et normaliser les entrées par l’exécuteur (clés triées alphabétiquement)
-3. Ajoute un événement `MemoUpserted` avec les `entries` insérées ou modifiées et le résultat complet `merged`
-4. Met à jour la colonne `memo` de l’exécution avec la table fusionnée
+## Mémo et attributs de recherche {#memo-vs-search-attributes}
 
-À la relecture, les événements de mémo enregistrés sont réutilisés sans réexécuter la modification, préservant le déterminisme.
+| | Mémo | Attributs de recherche |
+| --- | --- | --- |
+| Valeurs | N’importe quelle valeur de charge utile, y compris des maps imbriquées | Scalaires typés et listes de keywords |
+| Indexé pour les filtres de liste | Non | Oui, une fois enregistré |
+| Limites | 100 clés, 10 240 octets par valeur, 65 536 octets au total | 100 attributs, 65 536 octets au total |
+| Historique | `MemoUpserted` par upsert | `SearchAttributesUpserted` par upsert |
 
-## Comportement de fusion {#merging-behavior}
-
-Les mémos fusionnent entre plusieurs modifications dans une même exécution. Chaque modification superpose les nouvelles clés aux existantes :
-
-```php
-// First upsert
-upsertMemo(['status' => 'processing', 'customer' => 'Taylor']);
-// memo = { customer: Taylor, status: processing }
-
-// Second upsert
-upsertMemo(['status' => 'completed', 'result' => 'success']);
-// memo = { customer: Taylor, result: success, status: completed }
-```
-
-Pour supprimer une clé, définissez-la à `null` :
-
-```php
-upsertMemo(['temporary_note' => null]);
-```
-
-## Visibilité {#visibility}
-
-Les mémos apparaissent dans :
-
-- les **détails d’exécution** : le mémo fusionné complet figure dans la page de détail Waterline
-- la **chronologie d’historique** : chaque `MemoUpserted` apparaît comme une entrée typée
-- l’**export d’historique** : les mémos sont inclus dans les exports JSON
-- la **description** : la réponse `describe` du plan de contrôle inclut le mémo courant
-
-Les mémos ne sont **pas** inclus dans les projections de résumé et ne sont **pas** disponibles pour le filtrage, le tri ou les vues enregistrées. Utilisez les [attributs de recherche](./search-attributes.md) pour des métadonnées indexées et filtrables.
-
-## Continuation dans une nouvelle exécution {#continue-as-new}
-
-Lors d’une continuation, le mémo courant est automatiquement transmis à la nouvelle exécution. Celle-ci démarre avec le mémo fusionné complet de la précédente et peut continuer à le modifier.
-
-## Structures imbriquées {#nested-structures}
-
-Contrairement aux attributs de recherche, limités aux scalaires, les mémos prennent en charge les structures JSON imbriquées :
-
-```php
-upsertMemo([
-    'order' => [
-        'id' => 'ORD-456',
-        'items' => [
-            ['sku' => 'WIDGET-1', 'qty' => 2],
-            ['sku' => 'GADGET-3', 'qty' => 1],
-        ],
-    ],
-    'metadata' => [
-        'source' => 'api',
-        'version' => 2,
-    ],
-]);
-```
-
-La règle des clés s’applique aux clés de premier niveau du memo. Les valeurs imbriquées comptent dans la limite de taille d’une valeur de memo.
-
-## Contraintes {#constraints}
-
-- Noms de clés : de 1 à 64 caractères parmi les lettres, chiffres, `.`, `_`, `-` et `:`, et pas un entier comme `42`. La règle s’applique aux clés de premier niveau.
-- Taille : chaque valeur jusqu’à 10 240 octets une fois encodée, au plus 100 clés et 65 536 octets au total par exécution. La limite [`memo_size_bytes`](../constraints/structural-limits.md#memo-size) (64 KiB par défaut) peut resserrer le total, sans pouvoir l’augmenter.
-- Dépasser une limite lève `StructuralLimitExceededException`, dont `limitName` indique la limite. Un démarrage est refusé sans rien écrire, et un upsert depuis le code du workflow fait échouer l’exécution avec un échec `structural_limit`.
-- Chaque upsert ajoute un événement d’historique `MemoUpserted` ; des upserts dans une boucle font donc grossir l’historique.
-- Valeurs : tout type sérialisable en JSON (scalaires, null, tableaux, objets imbriqués)
-- Définir une valeur à `null` supprime la clé
-- Les mémos sont des métadonnées à cohérence éventuelle, pas une autorité de relecture. Ne branchez pas la logique du workflow selon leurs valeurs
-
-## Comparaison des mémos, attributs de recherche et étiquettes de visibilité {#memo-vs-search-attributes-vs-visibility-labels}
-
-| | Mémo | Attributs de recherche | Étiquettes de visibilité |
-|---|---|---|---|
-| **Définition** | Au démarrage ou pendant l’exécution | Pendant l’exécution | Au démarrage uniquement |
-| **Modifiable** | Oui, via `upsertMemo()` | Oui, via `upsertSearchAttributes()` | Non |
-| **Types de valeurs** | Tout type sérialisable en JSON | Scalaires et listes de chaînes | Scalaires uniquement |
-| **Indexé** | Non | Oui | Oui |
-| **Filtrable** | Non | Oui | Oui |
-| **Usage** | Métadonnées riches, notes, contexte | Statut dynamique, suivi de progression | Classification statique |
-| **Événements d’historique** | `MemoUpserted` par modification | `SearchAttributesUpserted` par modification | Aucun (défini au démarrage) |
+Chaque upsert ajoute un événement d’historique ; des upserts dans une boucle
+font donc grossir l’historique. Faites un upsert quand une valeur change, pas
+à chaque itération.

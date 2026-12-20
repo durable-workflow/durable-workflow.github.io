@@ -1,235 +1,488 @@
 ---
 sidebar_position: 3
+title: Actualizaciones
+description: Envía una actualización a un workflow en ejecución en el Durable Workflow Server y obtén su resultado, con manejadores y validadores de actualización en Go, PHP, Python, Rust y TypeScript y las reglas de aceptación y rechazo del Server.
+tags:
+  - commands
+  - updates
+keywords:
+  - actualización de workflow
+  - validador de actualizaciones
+  - workflow de petición y respuesta
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Actualizaciones {#updates}
 
-:::caution Biblioteca Laravel integrada
+Una actualización envía una entrada con nombre a un workflow en ejecución y
+devuelve un resultado. El Server registra la actualización, un worker la aplica
+a la ejecución y quien llama puede esperar el resultado del manejador o leerlo más
+tarde. Usa una actualización cuando quien llama necesita saber que el workflow
+aceptó y aplicó la entrada, como al añadir un artículo a un pedido abierto. Usa
+una [señal](./signals.md) cuando basta con un recibo, y una
+[consulta](./queries.md) para leer el estado sin cambiarlo.
 
-Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+## Qué registra y qué rechaza el Server {#what-the-server-records-and-refuses}
 
-:::
+Una actualización es `POST /api/workflows/{workflowId}/update/{updateName}` en
+el [plano de control](../polyglot/server-api-reference.md#workflow-commands). Se
+dirige a la ejecución actual. La forma dirigida a una ejecución,
+`/api/workflows/{workflowId}/runs/{runId}/update/{updateName}`, solo se admite
+mientras esa ejecución sea la actual. El cuerpo lleva:
 
-Las actualizaciones permiten recuperar información del estado actual de un workflow y modificarlo al mismo tiempo. Combinan, en esencia, una consulta y una señal.
+| Campo | Significado |
+| --- | --- |
+| `input` | Los argumentos de la actualización. |
+| `request_id` | La [clave de comando](#recover-after-an-uncertain-response). Obligatoria cuando la actualización tiene un validador. |
+| `wait_for` | `accepted` (el valor predeterminado) responde en cuanto se registra la actualización. `completed` espera además el resultado del manejador. |
+| `wait_timeout_seconds` | Cuánto dura una espera `completed`, de 1 a 60 segundos. El valor predeterminado es `DW_V2_UPDATE_WAIT_COMPLETION_TIMEOUT_SECONDS`, 10 segundos. |
 
-## Comandos explícitos de actualización {#explicit-update-commands}
+Una actualización pasa por estas etapas, cada una registrada en el historial de
+la ejecución:
 
-Cada actualización aceptada:
+1. **Aceptada.** El Server registra el comando de actualización, un registro de
+   actualización con el estado `accepted` y un evento `UpdateAccepted`, en una
+   sola transacción. La respuesta lleva el `update_id`.
+2. **Aplicada.** El worker ejecuta el manejador en la siguiente tarea del
+   workflow y registra `UpdateApplied`.
+3. **Completada o fallida.** El worker registra `UpdateCompleted` con el
+   resultado del manejador, o el fallo del manejador. Un manejador que falla solo hace
+   fallar la actualización; la ejecución sigue abierta.
 
-- Es una llamada de solicitud/respuesta a un workflow activo. `attemptUpdate*()` espera a que termine el manejador; `submitUpdate*()` retorna al aceptar duraderamente el comando y permite consultar después con `inspectUpdate($updateId)`.
-- Usa el nombre duradero declarado en el historial y en las rutas webhook. `#[UpdateMethod('mark-approved')]` mantiene estable el nombre público aunque cambie el método PHP.
-- Se rechaza para ejecuciones históricas o cerradas, sin modificar silenciosamente la actual.
-- Rechaza nombres no declarados con `rejected_unknown_update` y argumentos contrarios al contrato con `rejected_invalid_arguments` y `validation_errors` legibles por máquinas antes de ejecutar el manejador.
-- Rechaza como `update_validator_rejected`, antes de aceptarla, una solicitud que tu [validador de actualización](#validate-updates-before-acceptance) rechaza.
+La respuesta lleva `update_status` `accepted`, `completed`, `failed` o
+`rejected`. Una actualización completada responde `200` con `result`. Una
+actualización aceptada, o una espera `completed` que agotó su timeout, responde
+`202`; lee el resultado más tarde con
+`GET /api/workflows/{workflowId}/updates/{updateId}`, que acepta los mismos
+parámetros de consulta `wait_for` y `wait_timeout_seconds`. Una actualización
+fallida responde `422` con el mensaje del fallo.
 
-Como las consultas, primero reproduce historial confirmado. A diferencia de ellas, puede modificar estado seguro para la reproducción y devolver un valor.
+El Server rechaza una actualización cuando:
 
-Define el método con `UpdateMethod`. Su argumento de cadena opcional fija un nombre público duradero que sobrevive a los cambios de nombre PHP:
+| Rechazo | Estado, `reason` y `outcome` |
+| --- | --- |
+| No existe ningún workflow con ese ID en el namespace. | `404`, `instance_not_found` |
+| La petición nombra una ejecución que ya no es la actual. | `409`, `historical_run_command_rejected` |
+| La ejecución actual se ha cerrado. | `409`, `run_not_active`, `rejected_not_active` |
+| El contrato registrado de la ejecución no declara el nombre de la actualización. | `404`, `unknown_update`, `rejected_unknown_update` |
+| Los argumentos no coinciden con los parámetros declarados de la actualización. | `422`, `invalid_update_arguments`, `rejected_invalid_arguments`, con `validation_errors` |
+| La ejecución ya tiene `pending_update_count` actualizaciones aceptadas, o los argumentos superan `payload_size`. | `409`, `structural_limit_exceeded`; consulta los [límites estructurales](../constraints/structural-limits.md#pending-signals-and-updates) |
+| El validador de la actualización la rechazó. | `422`, `update_validator_rejected`, `rejected_invalid_arguments`; consulta los [validadores](#validate-updates-before-acceptance) |
+| La actualización tiene un validador y la petición no lleva `request_id`. | `422`, `update_validation_request_id_required` |
+| El `request_id` ya nombra otro comando. | `409`, `request_id_conflict` |
 
-```php
-use Workflow\UpdateMethod;
-use Workflow\V2\Workflow;
+Una actualización rechazada recibe el estado `rejected` y un evento
+`UpdateRejected`. El replay ignora ese evento, el manejador nunca se ejecuta y el
+workflow no se despierta.
 
-final class MyWorkflow extends Workflow
-{
-    private bool $ready = false;
+Una actualización aceptada mientras se ejecuta la tarea de workflow que
+completa la ejecución recibe un turno de entrega antes de que la ejecución se
+cierre, igual que una señal. Su manejador se ejecuta y quien llama recibe su
+resultado. Las actualizaciones aceptadas pero aún sin aplicar cuando una
+ejecución falla, se cancela o se termina se cierran como fallidas. Cuando una
+ejecución continúa como nueva, sus actualizaciones aceptadas que el worker no ha
+aplicado pasan a la nueva ejecución en el orden de los comandos.
 
-    #[UpdateMethod('mark-ready')]
-    public function updateReady(bool $ready): bool
-    {
-        $this->ready = $ready;
+## Gestionar y enviar una actualización {#handle-and-send-an-update}
 
-        return $this->ready;
-    }
+Cada ejemplo añade notas a un pedido abierto mediante una actualización
+`add-note`. El validador rechaza una nota vacía antes de que el Server la
+acepte, y el cliente envía la actualización con un ID de petición y espera el
+resultado.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	"context"
+	"errors"
+	"strings"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct{ ID string }
+
+type Note struct{ Text string }
+
+type notesKey struct{}
+
+var (
+	CollectOrder = dw.Workflow[Order, []string]("orders.collect")
+	AddNote      = dw.Update[Note, int]("add-note")
+	CloseOrder   = dw.Signal[dw.Unit]("close")
+)
+
+func Register(registry *worker.Registry) error {
+	return errors.Join(
+		worker.RegisterWorkflow(registry, CollectOrder, func(ctx workflow.Context, order Order) ([]string, error) {
+			notes := &[]string{}
+			ctx = workflow.WithValue(ctx, notesKey{}, notes)
+			if _, err := workflow.AwaitSignal(ctx, CloseOrder); err != nil {
+				return nil, err
+			}
+			return *notes, nil
+		}),
+		worker.RegisterSignal(registry, CollectOrder, CloseOrder, func(workflow.Context, dw.Unit) error { return nil }),
+		// Runs at the workflow's durable wait and returns the update's result.
+		worker.RegisterUpdate(registry, CollectOrder, AddNote, func(ctx workflow.Context, note Note) (int, error) {
+			notes := ctx.Value(notesKey{}).(*[]string)
+			*notes = append(*notes, note.Text)
+			return len(*notes), nil
+		}),
+		// Runs before the Server accepts the update. An error refuses it.
+		worker.RegisterUpdateValidator(registry, CollectOrder, AddNote, func(_ workflow.ReadOnlyContext, note Note) error {
+			if strings.TrimSpace(note.Text) == "" {
+				return errors.New("note text is required")
+			}
+			return nil
+		}),
+	)
+}
+
+func AddGiftNote(ctx context.Context, sdk *client.Client) (int, error) {
+	handle, err := client.SelectWorkflow[[]string](ctx, sdk, "order-1042")
+	if err != nil {
+		return 0, err
+	}
+	update, err := client.StartUpdate(ctx, handle, AddNote, Note{Text: "gift wrap"},
+		client.UpdateOptions{RequestID: "order-1042-gift-note"})
+	if err != nil {
+		return 0, err
+	}
+	return update.Result(ctx)
 }
 ```
 
-Llama directamente al método para obtener el valor de retorno sin envoltorio:
+El manejador de actualización recibe los valores de contexto del workflow y puede
+cambiarlos, pero no puede iniciar operaciones durables. `client.StartUpdate`
+retorna en cuanto se acepta la actualización, y `Result` espera el resultado.
+Consulta [Actualizaciones](../polyglot/go.md#updates) en la guía del SDK de Go.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\WorkflowStub;
+<?php
 
-$workflow = WorkflowStub::load('order-123');
+use DurableWorkflow\Attribute\Signal;
+use DurableWorkflow\Attribute\Update;
+use DurableWorkflow\Attribute\UpdateValidator;
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker\QueryContext;
+use DurableWorkflow\Worker\WorkflowContext;
 
-$ready = $workflow->updateReady(true);
-```
-
-Esa llamada PHP directa sigue usando el nombre del método. El destino del comando duradero continúa siendo `mark-ready`.
-
-Usa `attemptUpdate()` si también necesitas el resultado del comando duradero. Pasa ahí el nombre duradero:
-
-```php
-use Workflow\V2\WorkflowStub;
-
-$workflow = WorkflowStub::load('order-123');
-
-$result = $workflow->attemptUpdate('mark-ready', true);
-
-$result->accepted();        // true
-$result->completed();       // true when the update body ran successfully
-$result->updateStatus();    // "accepted", "completed", "failed", or "rejected"
-$result->updateId();        // Durable update lifecycle id
-$result->result();          // Raw update return value when completed
-$result->failureMessage();  // Failure message when the update body threw
-```
-
-`attemptUpdate()` registra primero la aceptación y después espera a que el worker aplique la actualización y cierre su ciclo de vida. La espera se limita mediante `workflows.v2.update_wait.completion_timeout_seconds`. Si el worker no lo ha cerrado al agotarse el presupuesto, devuelve el ciclo aceptado con `waitTimedOut() === true` y `updateStatus() === 'accepted'`.
-
-Usa `withUpdateWaitTimeout()` si una llamada necesita otro presupuesto de finalización:
-
-```php
-use Workflow\V2\WorkflowStub;
-
-$workflow = WorkflowStub::load('order-123')
-    ->withUpdateWaitTimeout(5);
-
-$result = $workflow->attemptUpdate('mark-ready', true);
-```
-
-Usa `attemptUpdateWithArguments()` si ya tienes una lista posicional o mapa de parámetros con nombre:
-
-```php
-$result = $workflow->attemptUpdateWithArguments('mark-ready', [
-    'ready' => true,
-]);
-```
-
-Los mapas con nombre se validan con la instantánea duradera del contrato y se normalizan al orden de declaración antes de aceptarlos.
-
-Usa `submitUpdate()` o `submitUpdateWithArguments()` si solo necesitas aceptación duradera y permites que el worker la aplique después:
-
-```php
-$accepted = $workflow->submitUpdate('mark-ready', true);
-
-$accepted->accepted();     // true
-$accepted->completed();    // false
-$accepted->updateStatus(); // "accepted"
-$accepted->result();       // null until the worker records UpdateCompleted
-```
-
-Usa `inspectUpdate()` si ya tienes un `update_id` y quieres leer más tarde el ciclo almacenado sin volver a esperar:
-
-```php
-$latest = $workflow->inspectUpdate($accepted->updateId());
-
-$latest->updateStatus(); // "accepted"
-$latest->closedAt();     // null until the lifecycle closes
-```
-
-`inspectUpdate()` no espera a la ejecución. Recarga el ciclo duradero y devuelve el `UpdateResult` actual.
-
-## Validar actualizaciones antes de aceptarlas {#validate-updates-before-acceptance}
-
-Sin un validador, una actualización que incumple una regla de negocio se acepta y después falla. Queda registrada como una actualización fallida, y quien llama no puede distinguir una solicitud incorrecta de una operación fallida. Declara un validador para rechazar la solicitud antes de que se acepte. Los validadores requieren Workflow 2.42.0 o posterior.
-
-```php
-use Workflow\UpdateMethod;
-use Workflow\UpdateValidator;
-use Workflow\V2\Workflow;
-
-final class CartWorkflow extends Workflow
+final class OrderNotesWorkflow
 {
-    private array $items = [];
-
-    #[UpdateMethod('add-item')]
-    public function addItem(string $item): array
+    #[Workflow('orders.collect')]
+    public function run(WorkflowContext $context, string $orderId): array
     {
-        $this->items[] = $item;
+        $context->waitCondition(
+            static fn (): bool => $context->signals('close') !== [],
+            key: 'order-closed',
+        );
 
-        return $this->items;
+        // Workflow code reads each accepted update's arguments from history.
+        return array_map(static fn (array $arguments): string => $arguments[0], $context->updates('add-note'));
     }
 
-    #[UpdateValidator('add-item')]
-    public function validateAddItem(string $item): void
+    #[Signal('close')]
+    public function close(): void
     {
-        if (count($this->items) >= 10) {
-            throw new \RuntimeException('The cart is full.');
+    }
+
+    // Runs once for a newly accepted update and returns its result.
+    #[Update('add-note')]
+    public function addNote(QueryContext $context, string $text): array
+    {
+        return ['note' => trim($text)];
+    }
+
+    // Runs before the Server accepts the update. Throwing refuses it.
+    #[UpdateValidator('add-note')]
+    public function validateAddNote(QueryContext $context, string $text): void
+    {
+        if (trim($text) === '') {
+            throw new \InvalidArgumentException('Note text is required.');
         }
     }
 }
+
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
+
+$result = $client->updateWorkflow(
+    'order-1042',
+    'add-note',
+    ['gift wrap'],
+    requestId: 'order-1042-gift-note',
+);
 ```
 
-`#[UpdateValidator]` identifica la actualización por su nombre durable, o por el nombre de su método cuando la actualización no tiene alias. El validador recibe los mismos argumentos que la actualización. Antes de aceptar la actualización, el motor reconstruye el estado de la ejecución a partir de su historial y llama solo al validador:
+El manejador `#[Update]` calcula el resultado de la actualización a partir de un
+`QueryContext`. El código de workflow ve los argumentos de cada actualización
+aceptada mediante `$context->updates()`. `updateWorkflow()` espera la
+finalización de forma predeterminada, y `updateOutcome()` lee más tarde una
+actualización guardada. Consulta
+[Validadores de actualizaciones](../polyglot/php.md#update-validators) y
+[Leer más tarde una actualización aceptada](../polyglot/php.md#read-an-update-outcome)
+en la guía del SDK de PHP.
 
-- Si retorna con normalidad, la actualización se acepta y se aplica como de costumbre.
-- Si lanza una excepción o devuelve `false`, la actualización se rechaza con el motivo `update_validator_rejected` y el resultado `rejected_invalid_arguments`. `rejectedByValidator()` es verdadero, `rejectionMessage()` devuelve el mensaje de la excepción y `validationErrors()` devuelve los errores de una `ValidationException` de Laravel. `update()` lanza una `LogicException` que incluye el motivo y el mensaje del validador.
-- Una actualización rechazada nunca se acepta, su handler nunca se ejecuta y el workflow no se despierta. Como cualquier otro rechazo, solo se registra como un evento de auditoría `UpdateRejected`, que la reproducción ignora.
+</TabItem>
+<TabItem value="python" label="Python">
 
-Los validadores son de solo lectura. Pueden leer el estado reconstruido del workflow, pero cualquier llamada durable (una actividad, un temporizador, un workflow hijo, una señal, un side effect, `await`, `getVersion()`, `patched()`, continue-as-new o un upsert de memo o de atributos de búsqueda) lanza `UpdateValidatorCommandException` y rechaza la actualización. Los cambios que un validador hace en el estado reconstruido se descartan. Un validador generador se rechaza, porque su cuerpo nunca se ejecuta.
+```python
+from durable_workflow import Client, workflow
 
-Los validadores no se registran en el historial y nunca se ejecutan durante la reproducción, así que no afectan al determinismo. Ven el estado del historial confirmado: una actualización aceptada pero aún no aplicada no es visible para ellos. La reproducción y el validador se ejecutan mientras la admisión de la actualización mantiene los bloqueos de la ejecución, así que mantén los validadores rápidos.
 
-Si el estado no puede reconstruirse, o el validador encuentra un error de base de datos, se lanza `UpdateValidationFailedException` y no se registra nada. Las rutas de webhook de actualización responden con un `503` reintentable y `update_validation_failed`. Reintenta con el mismo ID de solicitud.
+@workflow.defn(name="orders.collect")
+class OrderNotes:
+    def __init__(self) -> None:
+        self.notes: list[str] = []
+        self.closed = False
 
-Un reintento con clave de una actualización rechazada devuelve el rechazo conservado sin volver a ejecutar el validador.
+    @workflow.signal("close")
+    def close(self) -> None:
+        self.closed = True
 
-Los interceptores del worker envuelven la validación de actualizaciones mediante `executeUpdateValidation()`. Ven la decisión del validador, pero no pueden cambiarla.
+    # Changes the replayed state and returns the update's result.
+    @workflow.update("add-note")
+    def add_note(self, text: str) -> int:
+        self.notes.append(text.strip())
+        return len(self.notes)
+
+    # Runs before the Server accepts the update. Raising refuses it.
+    @add_note.validator
+    def validate_add_note(self, text: str) -> None:
+        if not text.strip():
+            raise ValueError("note text is required")
+
+    def run(self, ctx: workflow.WorkflowContext, order_id: str):
+        yield ctx.wait_condition(lambda: self.closed, key="order-closed")
+        return self.notes
+
+
+async def add_gift_note(client: Client) -> int:
+    receipt = await client.update_workflow(
+        "order-1042",
+        "add-note",
+        args=["gift wrap"],
+        wait_for="completed",
+        request_id="order-1042-gift-note",
+    )
+    return receipt["result"]
+```
+
+El método `@workflow.update` cambia el estado de la instancia del workflow,
+igual que un método de señal, y devuelve el resultado. `update_workflow()` solo
+espera la aceptación salvo que pases `wait_for="completed"`. Consulta
+[Señales, consultas y actualizaciones](../polyglot/python.md#signals-queries-and-updates)
+en la guía del SDK de Python.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, wait_condition, Client, QueryContext, UpdateRejection, Value, Worker};
+
+fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
+    worker.register_workflow("orders.collect", |ctx, _input| async move {
+        let closed = ctx.clone();
+        wait_condition!(ctx, "order-closed", move || Ok(!closed.signals("close")?.is_empty())).await?;
+        // Workflow code reads each accepted update's arguments from history.
+        let notes: Vec<Value> = ctx.updates("add-note")?.into_iter().map(|arguments| arguments[0].clone()).collect();
+        Ok(json!(notes))
+    });
+    worker.declare_workflow_signals("orders.collect", &["close"])?;
+    // Runs once for a newly accepted update and returns its result.
+    worker.register_update("orders.collect", "add-note", |_ctx: QueryContext, args| async move {
+        Ok(json!({"note": args[0]}))
+    });
+    // Runs before the Server accepts the update. A rejection refuses it.
+    worker.register_update_validator("orders.collect", "add-note", |_ctx: QueryContext, args: Value| {
+        if args[0].as_str().is_none_or(|text| text.trim().is_empty()) {
+            return Err(UpdateRejection::new("note text is required").with_validation_error("text", "is required"));
+        }
+        Ok(())
+    });
+    Ok(())
+}
+
+async fn add_gift_note(client: &Client) -> durable_workflow::Result<()> {
+    let result = client
+        .update_workflow("order-1042", "add-note", ["gift wrap"], Some("order-1042-gift-note"))
+        .await?;
+    println!("{result}");
+    Ok(())
+}
+```
+
+El manejador de actualización calcula el resultado a partir de un `QueryContext`,
+y el código de workflow lee las actualizaciones aceptadas con `ctx.updates()`.
+`update_workflow()` espera la finalización; `update_workflow_receipt()` devuelve
+el recibo con el `update_id`. Consulta
+[Actualizaciones de workflow](../polyglot/rust.md#workflow-updates) y
+[Validadores de actualizaciones](../polyglot/rust.md#update-validators) en la
+guía del SDK de Rust.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="updates.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineSignal, defineUpdate, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const addNote = defineUpdate<[text: string], number>('add-note');
+export const closeOrder = defineSignal<[]>('close');
+
+export const collectOrder = defineWorkflow(
+  'orders.collect',
+  async (ctx, orderId: string) => {
+    const notes: string[] = [];
+    ctx.setUpdateHandler(
+      addNote,
+      (text) => {
+        notes.push(text.trim());
+        return notes.length;
+      },
+      {
+        // Runs before the Server accepts the update. Throwing refuses it.
+        validator: (text) => {
+          if (text.trim() === '') {
+            throw new Error('note text is required');
+          }
+        },
+      },
+    );
+    await ctx.waitForSignal(closeOrder);
+    return notes;
+  },
+  { signals: [closeOrder], updates: [addNote], updateValidators: [addNote] },
+);
+
+const client = new Client({
+  endpoint: process.env.DURABLE_WORKFLOW_SERVER_URL ?? 'http://localhost:8080',
+  token: process.env.DURABLE_WORKFLOW_AUTH_TOKEN,
+});
+const noteCount = await client
+  .handle<string[]>('order-1042')
+  .update(addNote, ['gift wrap'], { requestId: 'order-1042-gift-note' });
+```
+
+El manejador cambia las variables del workflow y devuelve el resultado. Puede ser
+asíncrono, pero no puede esperar una llamada durable. `handle.update()` espera
+la finalización y envía un ID de petición aleatorio cuando no pasas ninguno.
+Consulta [Actualizaciones](../polyglot/typescript.md#updates) en la guía del SDK
+de TypeScript.
+
+</TabItem>
+</Tabs>
+
+## Validar actualizaciones antes de aceptarlas {#validate-updates-before-acceptance}
+
+Sin un validador, una actualización que incumple una regla de negocio se acepta
+y después su manejador falla. Quien llama no puede distinguir una petición
+incorrecta de una operación fallida. Un validador rechaza la petición antes de
+que el Server la registre.
+
+Cuando el contrato de una ejecución declara un validador para la actualización,
+el Server no admite la actualización directamente. El Server:
+
+1. comprueba los argumentos declarados y exige un `request_id`;
+2. coloca una tarea de validación de actualización en la cola de tareas de la
+   ejecución, y quien llama espera hasta `DW_UPDATE_VALIDATION_TIMEOUT` segundos
+   (10 de forma predeterminada);
+3. deja que un worker que anuncie validación reproduzca la ejecución y llame
+   solo al validador;
+4. admite la actualización si el validador la aprueba, o registra el rechazo.
+
+Un validador lee el estado reconstruido a partir del historial confirmado. Una
+actualización aceptada pero aún no aplicada no es visible para él. No puede
+iniciar operaciones durables, y los cambios que haga en el estado del workflow
+se descartan. Los validadores no se registran en el historial y nunca se
+ejecutan durante el replay, así que no afectan al determinismo.
+
+Cuando no llega ninguna respuesta de validación, no se admite nada:
+
+| Problema | Estado y `reason` |
+| --- | --- |
+| Ningún worker activo puede validar la actualización. | `409`, `update_validator_worker_unavailable`, `update_validation_capability_unsupported` o `update_validator_worker_incompatible` |
+| Ningún worker reclamó la tarea, o el worker no respondió, a tiempo. | `504`, `update_validation_task_not_claimed` o `update_validation_execution_timeout` |
+| El validador falló por un motivo distinto de un rechazo. | `409`, `update_validation_failed` |
+
+Reintenta estos casos con el mismo ID de petición. Un reintento con clave de una
+actualización rechazada devuelve el rechazo registrado sin volver a ejecutar el
+validador.
+
+| SDK | Validador |
+| --- | --- |
+| Go | `worker.RegisterUpdateValidator` |
+| PHP | `#[UpdateValidator]` o `Worker::registerUpdateValidator()`, desde 3.32.0 |
+| Python | `.validator` en el manejador de actualización, como `@add_note.validator`, o `@workflow.update_validator` |
+| Rust | `register_update_validator`, desde 4.25.0 |
+| TypeScript | `validator` en `setUpdateHandler()`, incluido en `updateValidators` |
 
 ## Recuperarse tras una respuesta incierta {#recover-after-an-uncertain-response}
 
-La admisión duradera, la finalización del manejador y un efecto de negocio externo son hechos separados. El plazo de quien llama puede vencer mientras una actualización aceptada sigue ejecutándose, y una respuesta perdida puede ocultar un resultado ya confirmado. Un rechazo posterior a enviar otra actualización no aclara el resultado original.
+La aceptación, el resultado del manejador y un efecto de negocio externo son
+hechos distintos. Un timeout de quien llama puede dejar una actualización
+aceptada todavía en curso, y una respuesta perdida puede ocultar un resultado
+que ya se registró. Un rechazo posterior de una actualización nueva no te dice
+el resultado de la original.
 
-Si tu aplicación guardó el ID de actualización, inspecciona ese ciclo conservado en lugar de enviar otra. Conserva el ID de ejecución original para que una continuación como nueva ejecución no redirija la investigación:
+Elige un ID de petición por actualización lógica, como `order-1042-gift-note`,
+y guárdalo con el ID de workflow, el ID de la ejecución original y el nombre de
+la actualización antes de enviar. Tras una respuesta perdida, vuelve a enviar la
+misma actualización con la misma clave:
 
-```php
-use Workflow\V2\WorkflowStub;
+- El Server devuelve el recibo original, incluido su `update_id`, con
+  `retained: true`, y no registra nada. Después de que la ejecución se haya
+  cerrado o haya continuado como nueva, el reintento sigue devolviendo la
+  actualización original; no admite una nueva en la nueva ejecución.
+- La misma clave con otro nombre de actualización, otros argumentos u otra
+  ejecución de destino se rechaza con `409` y `request_id_conflict`. No se
+  registra nada.
+- Las claves tienen de 1 a 255 caracteres Unicode y se comparan de forma exacta.
+  Una actualización sin clave siempre es una actualización nueva.
 
-$latest = WorkflowStub::loadRun($savedRunId, $savedNamespace)->inspectUpdate($savedUpdateId);
-
-$latest->updateStatus();
-$latest->result(); // Available when that retained update completed.
-```
-
-Los IDs guardados proceden de la operación original. La inspección lee el registro conservado y puede funcionar después de que la ejecución se cierre o sea histórica. Si la evidencia falta o se ha depurado, el resultado sigue sin resolver; no autoriza a repetir un efecto. Conserva un registro de operación en la aplicación para conciliar cuando se pierdan la respuesta y el ID generado.
-
-### IDs de solicitud y recibos conservados {#request-ids-and-retained-receipts}
-
-Guarda en la aplicación el espacio de nombres, ID de instancia, ID de ejecución original, ID de actualización, nombre de operación e intención. Un recibo aceptado prueba la admisión duradera. Un ciclo completado aporta el resultado registrado del manejador. Ninguno prueba que un pago, correo o escritura independiente haya ocurrido exactamente una vez.
-
-Los webhooks de actualización de Laravel embebido toman la clave del llamador de `X-Request-Id`. Conserva esa cabecera al pasar por proxies. Las actualizaciones HTTP del Server independiente toman la clave solo del campo `request_id` del cuerpo JSON; su cabecera `X-Request-Id` es contexto de correlación. Sin la clave del cuerpo, la actualización no tiene clave de deduplicación, aunque varias peticiones compartan la cabecera.
-
-Una clave de comando identifica una actualización en una instancia de workflow, en todas sus ejecuciones. Con Workflow 2.18.0 o posterior, adjúntala con `withRequestId()`. Tras perder una respuesta, vuelve a enviar la misma actualización con la misma clave:
-
-```php
-use Workflow\V2\WorkflowStub;
-
-$result = WorkflowStub::load('order-123')
-    ->withRequestId('mark-ready-order-123')
-    ->attemptUpdate('mark-ready', true);
-
-$result->retained();          // True when this call returned an earlier admission
-$result->intentVerified();    // False only for a legacy receipt
-$result->requestIdConflict(); // True when the key already names a different update
-$result->updateId();          // The original update on every matching retry
-```
-
-- Un reintento con la misma clave, nombre de actualización, argumentos tipados y ejecución de destino explícita devuelve el recibo original, incluido su ID de actualización, y no registra nada. Después del cierre o de continuar como nueva ejecución, el reintento sigue devolviendo la actualización original. No admite una actualización nueva en una ejecución sucesora.
-- La misma clave con otro nombre de actualización, otros argumentos u otra ejecución de destino se rechaza como `rejected_request_id_conflict`. `conflict()` identifica el comando conservado y las partes que difieren. No se registra nada y la clave mantiene su recibo original.
-- Un recibo admitido antes de que Workflow registrara la intención del comando se lee con `retained()` verdadero e `intentVerified()` falso. Es la admisión original, no una prueba de que los argumentos de este reintento coincidan con ella.
-- Las claves tienen de 1 a 255 caracteres Unicode y se comparan exactamente. Una clave no válida lanza `InvalidCommandRequestIdException` antes de la admisión.
-
-Usa una clave por operación lógica y nunca cambies sus argumentos. Usa una clave nueva para una operación nueva, también después de confirmar que se rechazó una actualización con clave. Las versiones anteriores a Workflow 2.18.0 y al Server nativo 3.9.0 no comparan la intención: en ellas, una clave reutilizada con otros argumentos u otro nombre de actualización devuelve el recibo de la primera actualización.
-
-Los clientes en modo servicio envían la clave como `request_id` en el cuerpo. El Server nativo 3.9.2 y posteriores aplican las mismas reglas y añaden un rechazo `request_id_ambiguous` para algunas claves heredadas. Consulta [claves de comando de señales y actualizaciones](/docs/polyglot/server-api-reference#command-keys) para el contrato HTTP y las llamadas de Go, PHP, Python, Rust, TypeScript y la CLI.
-
-La recuperación depende de conservar comandos, actualizaciones e historial. Cuando la retención depura los detalles de una ejecución, sus claves desaparecen con ellos, y una solicitud posterior con esa clave se admite como un comando nuevo. Aquí no se promete una duración de deduplicación independiente de la aplicación. Revisa la [retención del historial](../configuration/pruning-workflows.md) y conserva el registro de negocio durante el tiempo que exija tu aplicación. La falta de evidencia sigue siendo un resultado desconocido.
+Si guardaste el `update_id`, lee el resultado con
+`GET /api/workflows/{workflowId}/runs/{runId}/updates/{updateId}` en lugar de
+volver a enviar. Cada SDK tiene una llamada para ello; consulta las
+[claves de comando de señales y actualizaciones](../polyglot/server-api-reference.md#command-keys).
+El resultado sigue siendo legible mientras se conserven los detalles de la
+ejecución. Cuando la [retención del historial](../configuration/pruning-workflows.md)
+los poda, la clave se olvida y el mismo ID de petición admite una actualización
+nueva. La falta de pruebas deja el resultado desconocido; no significa que el
+efecto no se haya producido.
 
 ### Proteger el efecto de negocio {#protect-the-business-effect}
 
-Para una operación como cobrar una factura:
+Un ID de petición admite la actualización una sola vez. No hace que un efecto
+externo, como un pago, ocurra una sola vez:
 
-1. Guarda antes de enviar el comando una clave de operación, como `tenant-1:charge:invoice-123`, y su intención inmutable. Reutilízala al recuperar.
-2. En la actividad que aplica el efecto, usa una restricción única de base de datos sobre cliente y clave. Comprueba atómicamente la intención, aplica el efecto local y guarda el resultado en una transacción. Devuelve el resultado guardado para un duplicado de igual intención; rechaza otra intención.
-3. Con un proveedor externo, usa su contrato de idempotencia o un proceso de bandeja de salida y conciliación. Una transacción local no puede hacer atómica una llamada independiente al proveedor.
-4. Tras una respuesta incierta, concilia el registro de operación, el ciclo original y la evidencia del proveedor. Registra si el efecto está pendiente, confirmado, fallido o aún desconocido antes de decidir otra acción.
+1. Guarda una clave de operación de la aplicación, como
+   `tenant-1:charge:invoice-123`, y su intención antes de enviar la
+   actualización. Reutiliza la clave durante la recuperación.
+2. En la actividad que aplica el efecto, usa una restricción única sobre esa
+   clave y guarda el resultado del efecto en la misma transacción. Devuelve el
+   resultado guardado para un duplicado con la misma intención, y rechaza una
+   intención distinta.
+3. Para un proveedor externo, usa su clave de idempotencia o un outbox con
+   conciliación.
+4. Tras una respuesta incierta, concilia tu registro de operación, el resultado
+   de la actualización y los registros del proveedor antes de volver a actuar.
 
-Una consulta seguida de un comando deja una carrera. Una señal duplicada puede activar otra actividad aunque la original fuera admitida. La protección de la aplicación debe tolerar entregas repetidas. El ejemplo cualificado ejecuta dos actividades para una clave, pero confirma un solo efecto local de base de datos. No demuestra ejecución exactamente una vez en sistemas externos arbitrarios.
-
-Reglas de actualización:
-
-- `load($instanceId)` actualiza la ejecución duradera más reciente, incluso tras continuar como nueva ejecución.
-- Las actualizaciones nuevas mediante `loadRun($runId)` se rechazan con `rejected_not_current` si la seleccionada ya es histórica. Inspeccionar recibos conservados es distinto.
-- Las actualizaciones nuevas a ejecuciones cerradas se rechazan con `rejected_not_active`. Repetir un recibo conservado con clave es distinto.
-- Una actualización aceptada mientras se ejecuta la tarea de workflow que completa la ejecución recibe un turno de entrega antes de que la ejecución se cierre, igual que una señal. Su manejador se ejecuta y quien la llamó recibe su resultado. Las actualizaciones todavía pendientes cuando una ejecución falla, se cancela o se termina se cierran con un fallo explícito.
-- Los manejadores fallidos no cierran el workflow; se registran como fallos de actualización y dejan la ejecución abierta para la siguiente tarea de reproducción.
-- Las consultas reproducen las actualizaciones completadas. Las rechazadas o fallidas permanecen solo como hechos de comandos e historial no reproducibles.
+Consulta [Idempotente frente a determinista](../constraints/idempotent-vs-deterministic.md).
+Las aplicaciones Laravel integradas existentes pasan a estas llamadas con
+[Mover una aplicación Laravel al modo de servicio](/docs/laravel-adoption/).

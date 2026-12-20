@@ -719,9 +719,9 @@ registra aceptación ni despacha el manejador hasta validar. Los workers con
 validadores rechazan registrarse salvo que el descubrimiento anuncie el contrato
 síncrono previo a aceptación. Rechazo, workers ausentes o incompatibles, pérdida
 de worker, vencimiento y finalizaciones duplicadas u obsoletas bloqueadas siguen
-siendo resultados tipados explícitos. PHP y Rust no ofrecen actualmente API de
-creación de validadores y anuncian esa ausencia en sus contratos, sin afirmar
-paridad de validación.
+siendo resultados tipados explícitos. Los workers de Go, PHP, Rust y
+TypeScript también crean validadores; consulta
+[Validar actualizaciones antes de aceptarlas](../features/updates.md#validate-updates-before-acceptance).
 
 ### Fallos de entrada y reproducción de actualizaciones {#update-input-and-replay-failures}
 

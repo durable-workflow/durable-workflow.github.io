@@ -695,7 +695,8 @@ avant de déployer une modification de workflow.
   [Mises à jour](#updates) et
   [Groupes parallèles et sélection](#parallel-groups).
 - Le signalement d’un autre workflow depuis le code de workflow, les aides
-  saga, les [flux de workflow](./workflow-streams.md), les
+  saga, les [flux de messages](../features/message-streams.md), les
+  [flux de workflow](./workflow-streams.md), les
   [opérations de service](./service-operations.md), les sessions de worker,
   les [patchs échelonnés](./staged-patches.md), la liste des workflows et
   l’historique des planifications.

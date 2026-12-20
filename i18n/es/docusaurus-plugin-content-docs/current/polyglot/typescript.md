@@ -686,7 +686,8 @@ un cambio de workflow.
   miembros de combinadores que hacen más de una llamada duradera; consulta
   [Actualizaciones](#updates) y [Grupos paralelos y selección](#parallel-groups).
 - Enviar señales a otro workflow desde el código de workflow, utilidades de
-  saga, [workflow streams](./workflow-streams.md),
+  saga, [flujos de mensajes](../features/message-streams.md),
+  [workflow streams](./workflow-streams.md),
   [operaciones de servicio](./service-operations.md), sesiones de worker,
   [parches escalonados](./staged-patches.md), listado de workflows e historial
   de programaciones.

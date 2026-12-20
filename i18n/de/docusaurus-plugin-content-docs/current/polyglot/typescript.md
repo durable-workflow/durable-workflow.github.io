@@ -694,6 +694,7 @@ exportierte Historien aus, bevor Sie eine Workflow-Änderung ausrollen.
   Kombinatoren, die mehr als einen dauerhaften Aufruf ausführen; siehe
   [Updates](#updates) und [Parallele Gruppen und Auswahl](#parallel-groups).
 - Das Signalisieren eines anderen Workflows aus Workflow-Code, Saga-Hilfen,
+  [Nachrichtenströme](../features/message-streams.md),
   [Workflow-Streams](./workflow-streams.md),
   [Service-Operationen](./service-operations.md), Worker-Sessions,
   [gestaffelte Patches](./staged-patches.md), das Auflisten von Workflows und

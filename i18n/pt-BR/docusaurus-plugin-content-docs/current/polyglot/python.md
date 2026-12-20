@@ -734,8 +734,9 @@ validação ter sucesso. Workers com validadores recusam o registro a menos
 que a descoberta anuncie o contrato síncrono de pré-aceitação; rejeição,
 workers ausentes ou incompatíveis, perda de worker, timeout e conclusão
 duplicada ou antiga isolada por fencing continuam sendo resultados tipados
-explícitos. PHP e Rust atualmente não expõem APIs de autoria de validadores
-e anunciam essa ausência nos contratos de workflow em vez de declarar paridade de validadores.
+explícitos. Workers Go, PHP, Rust e TypeScript também criam validadores;
+consulte
+[Valide atualizações antes da aceitação](../features/updates.md#validate-updates-before-acceptance).
 
 ### Falhas de entrada e replay de atualizações {#update-input-and-replay-failures}
 

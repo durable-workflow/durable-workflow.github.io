@@ -1,5 +1,7 @@
 ---
 sidebar_position: 18
+title: Потоки повідомлень
+description: Додавайте впорядковані повідомлення без дублікатів до workflow на Durable Workflow Server і отримуйте їх пакетами в коді workflow на PHP, Python і Rust — і після перезапусків worker, і після continue-as-new.
 tags:
   - message-streams
   - workflows
@@ -7,229 +9,255 @@ tags:
   - AI
 keywords:
   - потоки повідомлень
-  - вхідний потік Workflow
-  - вихідний потік Workflow
-  - MessageStream
+  - вхідна скринька workflow
+  - впорядковані повідомлення workflow
   - повторювані повідомлення workflow
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Потоки повідомлень {#message-streams}
 
-:::caution Вбудована бібліотека Laravel
+Потік повідомлень — це іменована впорядкована вхідна скринька workflow.
+Виробник (producer) додає повідомлення, кожне з власним ідентифікатором
+повідомлення, а код workflow отримує їх по порядку, пакетами. Server призначає
+позиції, відкидає дублікати й зберігає місце workflow у потоці, навіть коли
+workflow продовжується як новий. Використовуйте потік для повторюваної серії
+вхідних даних, як-от реплік у чаті, подій з іншої системи чи відповідей
+людини. Використовуйте [signal](./signals.md) для одиничної події та
+[update](./updates.md), коли відправникові потрібен результат.
 
-Ця сторінка описує вбудовану бібліотеку Laravel (`durable-workflow/workflow`), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+Потоки повідомлень передають вхідні дані у workflow. Щоб публікувати вихідні
+дані з workflow для читачів, використовуйте
+[Потоки workflow](../polyglot/workflow-streams.md).
 
-:::
+## Що Server записує та відхиляє {#what-the-server-records-and-refuses}
 
-Потоки повідомлень — це API v2 для повторюваних повідомлень workflow:
-циклів введення користувачем, відповідей асистента, сповіщень між workflow
-та інших упорядкованих повідомлень, які мають зберігатися після replay
-і continue-as-new.
+Повідомлення додається через
+`POST /api/workflows/{workflowId}/message-streams/{streamName}/messages`. Тіло
+запиту містить `message_id` і аргументи повідомлення як `input`. Потік належить
+ідентифікатору workflow, а не одному запуску.
 
-Ця сторінка описує вбудований Laravel API inbox/outbox. Серверні
-[Workflow Streams](/docs/polyglot/workflow-streams/) використовують ті самі
-поняття потоку, зміщення, кількості елементів, що чекають на обробку, життєвого циклу
-й помилок там, де їхня семантика збігається, але працюють лише на вихід.
-Вони не додають вхідних повідомлень workflow або перенесення курсора
-continue-as-new до сервісного режиму.
+Коли Server приймає повідомлення, він:
 
-Автори workflow мають використовувати повноцінний фасад:
+- призначає йому наступну позицію в потоці, починаючи з 1;
+- у тій самій транзакції записує його як доставку поточному запуску workflow
+  і будить запуск;
+- відповідає `202` з `outcome: "accepted"`, `position` і `cursor_position`
+  потоку.
 
-- `$this->inbox('stream-key')`
-- `$this->outbox('stream-key')`
-- `$this->messages('stream-key')`
-- `Workflow\V2\MessageStream`
+Server зберігає курсор: найвищу позицію, яку спожив workflow. Коли код
+workflow отримує пакет, наступне завершення від worker просуває курсор, а
+Server записує подію `MessageCursorAdvanced`. Позиції, незавершені
+повідомлення, курсор і відкрите очікування — це рядки бази даних, тож вони
+переживають заміну worker і перезапуски Server.
 
-Не записуйте рядки `workflow_messages` або курсорів безпосередньо з коду
-workflow застосунку. Фасад є стабільним контрактом. Сервіси повідомлень нижчого
-рівня призначені для інтеграції пакета та runtime.
+Додавання з `message_id`, який уже є в потоці, повторно не доставляються:
 
-:::warning Потоки повідомлень до Workflow 2.20.3
+| Додавання | Результат |
+| --- | --- |
+| Той самий `message_id`, той самий payload | `200`, `outcome: "duplicate"`, початкова позиція. Нічого не доставляється повторно. |
+| Той самий `message_id`, інший payload | `409`, `reason: "message_identity_conflict"`, початкова позиція. |
 
-Код workflow відтворюється під час кожного наступного завдання workflow і кожного
-query. У релізах Workflow до 2.20.0 включно `outbox()->sendReference()` записує
-нове вихідне та вхідне повідомлення під час кожного відтворення, а
-`inbox()->receive()` та `receiveOne()` під час відтворення можуть повернути інше
-повідомлення або жодного
-([workflow#1010](https://github.com/durable-workflow/workflow/issues/1010)).
-Workflow 2.20.1 записує надсилання й отримання для відтворення та не дозволяє
-query записувати чи споживати повідомлення. Порожні отримання й потоки, збережені
-між кроками, потребують додаткових виправлень відтворення у 2.20.3, описаних нижче.
+Server відхиляє додавання, коли:
 
-- Рядки, які продублювали попередні релізи, не видаляються. Задайте кожному
-  логічному надсиланню сталий `idempotencyKey`, наприклад `reply:{turn}`, і
-  усувайте дублікати за `idempotency_key` під час споживання потоку, який записав
-  попередній реліз. Повідомлення, які попередній реліз спожив не на тому кроці,
-  залишаються спожитими.
-- Signals, updates і всі потоки використовують один спільний курсор
-  повідомлень. До 2.20.2 включно signal, update або отримання з іншого потоку
-  можуть пересунути його за повідомлення, що чекають на обробку, і приховати їх
-  ([workflow#1011](https://github.com/durable-workflow/workflow/issues/1011)).
-  Для цього випадку з порядком signal у тих версіях надсилайте signal перед
-  повідомленням і отримуйте лише після того, як signal або умова вказує, що
-  повідомлення є.
+| Відмова | Статус і `reason` |
+| --- | --- |
+| У namespace немає workflow з таким ідентифікатором. | `404`, `instance_not_found` |
+| Поточний запуск workflow закрито. | `409`, `run_not_active` |
+| Назва потоку не складається з 1–128 символів із набору `A-Z`, `a-z`, `0-9`, `.`, `_`, `:` або `-`. | `422`, з `stream_name` |
+| `message_id` відсутній або не складається з 1–191 символу з того самого набору. | `422`, з `message_id` |
+| Запуск уже утримує `pending_signal_count` незастосованих signal-ів, включно з повідомленнями, або повідомлення більше за `payload_size`. | `409`, `message_stream_not_supported`, з `detail: "structural_limit_exceeded"`; див. [структурні обмеження](../constraints/structural-limits.md#pending-signals-and-updates) |
 
-:::
+Повідомлення передаються як signal-и із зарезервованою назвою
+`__durable_workflow_message_stream`, тож обмеження незавершених signal-ів їх
+ураховує, а клієнт не може надіслати цю назву як звичайний signal. Код
+workflow не оголошує потоків.
 
-## Оновлення потоків і відкочування {#stream-upgrades}
+`GET /api/workflows/{workflowId}/message-streams` повертає список потоків
+workflow, а `.../message-streams/{streamName}` показує один потік. Кожен запис
+містить `last_position`, `cursor_position`, `pending_count`, відкрите
+очікування, якщо воно є, кількість дубльованих і некоректних додавань, а також
+результат і ідентифікатор повідомлення останнього додавання. Діагностика
+ніколи не містить payload.
 
-У Workflow 2.20.3 спільний курсор більше не приховує повідомлення, що чекають
-на обробку, від `receive()`, `receiveOne()`, `peek()`, `pendingCount()` або
-`hasPending()`. Отримання зберігають порядок номерів і обмеження розміру пакета.
-Після оновлення цикл отримання може спершу повернути старіші повідомлення, які
-раніше приховував спільний курсор, а вже потім новіші.
+## Додавання та отримання повідомлень {#append-and-receive-messages}
 
-Відтворене отримання повертає те, що спожив початковий крок. Якщо початковий
-виклик нічого не знайшов, відтворення знову нічого не повертає. Обробник update,
-що виконується вперше, і далі може отримувати повідомлення. Потік, збережений
-у властивості, тепер записує отримання на поточному кроці workflow, а не на
-кроці відкриття потоку. Отримання, які попередні релізи записали на кроці
-відкриття, і далі відтворюються.
+Кожен приклад отримує до десяти повідомлень із потоку `order-events` і додає
+одне повідомлення з ідентифікатором `order-event:77`.
 
-Перед відкочуванням вбудованого застосунку до версії нижче 2.20.3 виконайте
-[перевірку відтворення](../testing.md#replay-before-deployment) на історіях,
-записаних новішим пакетом. Попередні версії шукають отримання збереженого потоку
-на кроці відкриття та можуть інакше відтворювати такі запуски. Відкочування
-також повертає помилки спільного курсора, відтворення порожніх отримань і
-точності виконання завдань fake. Див.
-[примітки щодо сумісності для тегу](https://github.com/durable-workflow/workflow/blob/2.20.3/CHANGELOG.md#2203---2026-11-04).
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-Обмеження query у
-[workflow#1024](https://github.com/durable-workflow/workflow/issues/1024)
-залишається: query може нічого не повернути для повідомлення, яке отримав
-обробник update, бо відтворює обробник не на тому кроці. Query не змінює рядків
-повідомлень. Власне відтворення workflow та результат завершеного запуску й
-далі повертають те, що отримав обробник.
+Go SDK не надає потоків повідомлень. Workflow на Go отримує повторювані вхідні
+дані як signal-и; див. [Signal-и](../polyglot/go.md#signals) у посібнику з Go
+SDK. Програма на Go однаково може додавати повідомлення в потік, який читає
+workflow на PHP, Python чи Rust, HTTP-запитом до наведеного вище маршруту
+додавання.
 
-## Отримання повідомлень {#receiving-messages}
-
-Використовуйте `peek()`, коли workflow має перевірити вхідні повідомлення,
-що чекають на обробку, без переміщення стійкого курсора. Використовуйте `receive()` або
-`receiveOne()`, коли workflow готовий спожити повідомлення й записати
-переміщення курсора в історію.
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Workflow;
+<?php
 
-final class ApprovalInboxWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker\MessageStreamMessage;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class OrderInboxWorkflow
 {
-    public function handle(): array
+    #[Workflow('orders.message-inbox')]
+    public function run(WorkflowContext $context): array
     {
-        $pending = $this->inbox('approval.requests')->peek(limit: 10);
+        // Waits for at least one message, then returns up to ten in position order.
+        $messages = $context->messageStream('order-events')->receive(maxItems: 10);
 
-        if ($pending->isEmpty()) {
-            return ['status' => 'waiting'];
-        }
-
-        $message = $this->inbox('approval.requests')->receiveOne();
-
-        return [
-            'status' => 'received',
-            'payload_reference' => $message?->payload_reference,
-            'correlation_id' => $message?->correlation_id,
-        ];
-    }
-}
-```
-
-`peek()` лише читає дані. `receive()` та `receiveOne()` позначають повідомлення
-спожитими й переміщують стійкий курсор повідомлень поточного запуску.
-Переміщення курсора є фактом історії, тому replay, експорт Waterline і передача
-continue-as-new можуть визначити, які вхідні повідомлення вже спожито.
-
-## Надсилання посилань {#sending-references}
-
-Використовуйте `outbox(...)->sendReference(...)`, коли workflow має
-опублікувати впорядковане вихідне повідомлення. Таблиця повідомлень зберігає
-метадані маршрутизації та посилання на дані. Великий вміст або вміст, який
-належить застосунку, залишається в його сховищі даних.
-
-```php
-use Workflow\V2\Workflow;
-
-final class AssistantReplyWorkflow extends Workflow
-{
-    public function handle(string $targetWorkflowId, string $replyReference): array
-    {
-        $message = $this->outbox('ai.assistant')->sendReference(
-            targetInstanceId: $targetWorkflowId,
-            payloadReference: $replyReference,
-            correlationId: $this->workflowId(),
-            metadata: ['kind' => 'assistant_reply'],
+        return array_map(
+            static fn (MessageStreamMessage $message): array => [
+                'message_id' => $message->messageId,
+                'position' => $message->position,
+            ],
+            $messages,
         );
-
-        return [
-            'status' => 'sent',
-            'stream' => $message->stream_key,
-            'sequence' => $message->sequence,
-        ];
     }
+}
+
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
+
+$receipt = $client->appendMessageStream(
+    'order-1042',
+    'order-events',
+    'order-event:77',
+    [['sku' => 'sku-1', 'quantity' => 2]],
+);
+```
+
+`receiveOne()` повертає одне повідомлення. Кожне `MessageStreamMessage` має
+`messageId`, `position` і `arguments`. `appendMessage()` дескриптора workflow
+додає повідомлення до workflow, якому адресований дескриптор. Див.
+[Потоки повідомлень](https://php.durable-workflow.com/build/message-streams/)
+у документації PHP SDK.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Client, workflow
+
+
+@workflow.defn(name="orders.message-inbox")
+class OrderInbox:
+    def run(self, ctx: workflow.WorkflowContext):
+        # Waits for at least one message, then returns up to ten in position order.
+        messages = yield from ctx.message_stream("order-events").receive(10)
+        return [{"message_id": m.message_id, "position": m.position} for m in messages]
+
+
+async def append(client: Client) -> None:
+    receipt = await client.append_message_stream(
+        "order-1042", "order-events", "order-event:77", args=[{"sku": "sku-1", "quantity": 2}],
+    )
+    print(receipt["outcome"], receipt["position"])
+```
+
+`receive()` — це генератор, тож код workflow викликає його через `yield from`.
+Кожне `MessageStreamMessage` має `message_id`, `position` і `arguments`.
+`append_message()` дескриптора workflow додає повідомлення до workflow, якому
+адресований дескриптор.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Client, Worker};
+
+fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.message-inbox", |ctx, _input| async move {
+        let stream = ctx.message_stream("order-events")?;
+        // Waits for at least one message, then returns up to ten in position order.
+        let messages = stream.receive(10).await?;
+        let received: Vec<_> = messages
+            .iter()
+            .map(|message| json!({"message_id": message.message_id, "position": message.position}))
+            .collect();
+        Ok(json!(received))
+    });
+}
+
+async fn append(client: &Client) -> durable_workflow::Result<()> {
+    let receipt = client
+        .append_message_stream("order-1042", "order-events", "order-event:77", json!([{"sku": "sku-1", "quantity": 2}]))
+        .await?;
+    println!("{} {}", receipt["outcome"], receipt["position"]);
+    Ok(())
 }
 ```
 
-Це зберігає малий розмір історії workflow й дає споживачам змогу перевіряти
-сховище даних окремо від стійкого порядку повідомлень.
+`ctx.message_stream()` перевіряє назву потоку, а `receive(max_items)` чекає на
+перше повідомлення. Кожне повідомлення має `message_id`, `position` і
+аргументи. Див.
+[`MessageStream`](https://docs.rs/durable-workflow/6.6.0/durable_workflow/struct.MessageStream.html)
+у довіднику Rust SDK.
 
-## Continue-As-New {#continue-as-new}
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-Потоки повідомлень насамперед належать екземпляру. Під час continue-as-new
-вхідні повідомлення, які ще чекають на обробку, переходять до продовженого
-запуску, позиція курсора переноситься, а спожиті повідомлення залишаються
-прив’язаними до початкового запуску як історичні свідчення. Workflow 2.20.1 і
-раніші версії переносили лише курсор: повідомлення, які ще чекали на обробку в
-момент continue-as-new, залишалися в закритому запуску, і продовжений запуск
-ніколи їх не отримував
-([workflow#1018](https://github.com/durable-workflow/workflow/issues/1018),
-виправлено в 2.20.2). У цих випусках отримайте повідомлення, що чекають на
-обробку, перед викликом `continueAsNew()` або надсилайте вхідні дані, які мають
-пережити передачу, як [сигнал](./signals.md): прийняті сигнали, які запуск ще
-не застосував, переходять до продовженого запуску.
+TypeScript SDK не надає потоків повідомлень. Workflow на TypeScript отримує
+повторювані вхідні дані як signal-и; див.
+[Signal-и](../polyglot/typescript.md#signals) і
+[Чого SDK не надає](../polyglot/typescript.md#not-provided) у посібнику з
+TypeScript SDK.
 
-Тому тривалий workflow може звільнятися від історії, зберігаючи той самий
-публічний маршрут повідомлень:
+</TabItem>
+</Tabs>
 
-```php
-use function Workflow\V2\continueAsNew;
-use Workflow\V2\Workflow;
+## Отримання пакетами {#receive-in-batches}
 
-final class HumanInputLoopWorkflow extends Workflow
-{
-    public function handle(int $iteration = 0): array
-    {
-        $message = $this->inbox('human.replies')->receiveOne();
+Отримання запитує від 1 до 100 повідомлень:
 
-        if ($message === null) {
-            return ['status' => 'waiting', 'iteration' => $iteration];
-        }
+- Коли є незавершені повідомлення, воно одразу повертає їх, до максимуму, у
+  порядку позицій.
+- Коли незавершених повідомлень немає, worker записує очікування, і workflow
+  спить, доки його не розбудить наступне додавання. Тоді воно повертає те, що
+  надійшло.
+- Кожне повідомлення повертається один раз. Replay повертає ті самі пакети з
+  історії, тож worker на заміну бачить ті самі повідомлення на тих самих
+  кроках.
 
-        if ($this->shouldContinueAsNew()) {
-            return continueAsNew($iteration + 1);
-        }
+Повідомлення, що надходять, поки workflow виконує activity, залишаються
+незавершеними до наступного отримання. Обирайте розмір пакета, за якого
+історія й payload кожного workflow task залишаються невеликими.
 
-        return [
-            'status' => 'processed',
-            'iteration' => $iteration,
-            'payload_reference' => $message->payload_reference,
-        ];
-    }
-}
-```
+## Continue-as-new {#continue-as-new}
 
-Ініціатор продовжує адресувати ID екземпляра workflow. Йому не потрібно знати,
-який запуск зараз володіє курсором потоку.
+Потік належить ідентифікатору workflow, тож виробники продовжують додавати
+повідомлення за тим самим маршрутом у всіх запусках. Коли запуск продовжується
+як новий, Server записує контрольну точку курсора, без payload, для кожного
+потоку, який споживав запуск, і доставляє новому запуску повідомлення, яких
+запуск не спожив, у порядку позицій. Спожиті повідомлення залишаються в
+історії старого запуску. Перше отримання в новому запуску повертає наступне
+неспожите повідомлення. Див. [Continue-As-New](./continue-as-new.md).
 
-## Правила написання коду {#authoring-rules}
+## Безпечна зміна коду потоків {#stream-upgrades}
 
-- Використовуйте змістовні ключі потоків, наприклад `ai.assistant`,
-  `human.replies` або `approval.requests`, як частину публічного контракту workflow.
-- Використовуйте `peek()` для перевірки, а `receive()` / `receiveOne()` —
-  для стійкого споживання.
-- Використовуйте `sendReference()` для вихідних повідомлень. Зберігайте великі
-  дані в сховищі застосунку й передавайте посилання.
-- Код застосунку має використовувати `Workflow::inbox()`, `Workflow::outbox()`
-  та `MessageStream`, а не залежати від `MessageService`, `WorkflowMessage`
-  або прямого запису рядків курсора.
-- Для одноразових зовнішніх подій використовуйте [Signal](./signals.md).
-  Для зміни стану з поверненням результату — [Update](./updates.md). Обирайте
-  потоки повідомлень, коли повторюваним упорядкованим повідомленням потрібна
-  семантика курсора.
+Назва потоку є частиною контракту workflow з його виробниками:
+
+- Зберігайте назву потоку, доки її читають відкриті запуски. Повідомлення,
+  додані під новою назвою, чекають у потоці, який старий код ніколи не читає.
+- Зберігайте форму повідомлень читабельною для кожного відкритого запуску.
+  Додавайте необов'язкові поля до аргументу-мапи замість зміни позиційних
+  аргументів, як і для [payload signal](./signals.md#evolve-a-signal-payload).
+- Отримання — це записаний крок workflow. Додавання, видалення чи переміщення
+  отримання змінює replay для відкритих запусків, тож захищайте таку зміну за
+  допомогою [Версіонування](./versioning.md).
+- Перед розгортанням протестуйте зміну на історіях, записаних старим кодом;
+  див. [Тестування](../testing.md).
+
+Наявні вбудовані застосунки Laravel переходять на ці виклики за допомогою
+[Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).

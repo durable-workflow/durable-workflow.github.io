@@ -799,9 +799,9 @@ only the validator. The server records no accepted update and dispatches no
 update handler until that validation succeeds. Validator-bearing workers refuse
 to register unless discovery advertises the synchronous pre-accept contract;
 rejection, missing or incompatible workers, worker loss, timeout, and fenced
-duplicate or stale completion remain explicit typed outcomes. PHP and Rust do
-not currently expose update-validator authoring APIs and advertise that absence
-in their workflow contracts rather than claiming validator parity.
+duplicate or stale completion remain explicit typed outcomes. Go, PHP, Rust and
+TypeScript workers author validators too; see
+[Validate updates before acceptance](../features/updates.md#validate-updates-before-acceptance).
 
 ### Update input and replay failures {#update-input-and-replay-failures}
 

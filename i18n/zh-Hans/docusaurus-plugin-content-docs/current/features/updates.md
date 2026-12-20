@@ -1,235 +1,436 @@
 ---
 sidebar_position: 3
+title: 更新
+description: 向 Durable Workflow Server 上正在运行的工作流发送更新并获取其结果，涵盖 Go、PHP、Python、Rust 和 TypeScript 中的更新处理器和验证器，以及 Server 的接受和拒绝规则。
+tags:
+  - commands
+  - updates
+keywords:
+  - 工作流更新
+  - 更新验证器
+  - 请求-响应式工作流
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # 更新 {#updates}
 
-:::caution 嵌入式 Laravel 库
+更新向正在运行的工作流发送一个具名输入并返回结果。Server 记录该更新，Worker
+把它应用到运行上，调用方可以等待处理器的结果，也可以稍后再读取。当调用方需要知道工作流
+已经接受并应用了该输入时（例如向一个打开的订单添加商品），请使用更新。如果有回执就够了，
+请使用[信号](./signals.md)；要在不改变状态的情况下读取状态，请使用[查询](./queries.md)。
 
-本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+## Server 记录和拒绝什么 {#what-the-server-records-and-refuses}
 
-:::
+更新是[控制平面](../polyglot/server-api-reference.md#workflow-commands)上的
+`POST /api/workflows/{workflowId}/update/{updateName}`。它指向当前运行。
+指定运行的形式 `/api/workflows/{workflowId}/runs/{runId}/update/{updateName}`
+只在该运行仍是当前运行时才会被接纳。请求体包含：
 
-更新允许在获取工作流当前状态信息的同时修改工作流状态，相当于将查询与信号结合为一个操作。
+| 字段 | 含义 |
+| --- | --- |
+| `input` | 更新的参数。 |
+| `request_id` | [命令键](#recover-after-an-uncertain-response)。当更新有验证器时为必填。 |
+| `wait_for` | `accepted`（默认）在更新被记录后即应答。`completed` 还会等待处理器的结果。 |
+| `wait_timeout_seconds` | `completed` 等待持续的时间，为 1 到 60 秒。默认值为 `DW_V2_UPDATE_WAIT_COMPLETION_TIMEOUT_SECONDS`，即 10 秒。 |
 
-## 显式更新命令 {#explicit-update-commands}
+更新会经历以下阶段，每个阶段都记录在运行的历史中：
 
-每个被接受的更新：
+1. **已接受。** Server 在同一个事务中记录更新命令、一条状态为 `accepted` 的更新记录
+   和一个 `UpdateAccepted` 事件。响应中包含 `update_id`。
+2. **已应用。** Worker 在工作流的下一个任务中运行处理器，并记录 `UpdateApplied`。
+3. **已完成或已失败。** Worker 记录带有处理器结果的 `UpdateCompleted`，或者记录处理器的失败。
+   处理器失败只会让该更新失败；运行保持打开状态。
 
-- 是面向运行中工作流的请求／响应调用。`attemptUpdate*()` 等待处理器完成；`submitUpdate*()` 在命令被持久接受后立即返回，之后可通过 `inspectUpdate($updateId)` 轮询。
-- 在命令历史和 Webhook 路由中使用声明的持久更新名称。`#[UpdateMethod('mark-approved')]` 使公开可调用名称在 PHP 方法重命名后仍保持稳定。
-- 拒绝针对历史运行或已关闭运行的请求，不会悄然修改当前运行。
-- 在处理器运行前，将未声明方法名以 `rejected_unknown_update` 拒绝，将不符合契约的参数以 `rejected_invalid_arguments` 拒绝，并提供机器可读的 `validation_errors`。
-- 在接受之前，把被你的[更新验证器](#validate-updates-before-acceptance)拒绝的请求作为 `update_validator_rejected` 拒绝。
+响应中的 `update_status` 为 `accepted`、`completed`、`failed` 或 `rejected`。
+已完成的更新以 `200` 应答并附带 `result`。已接受的更新，或者超时的 `completed` 等待，
+以 `202` 应答；之后可以用 `GET /api/workflows/{workflowId}/updates/{updateId}`
+读取结果，它接受同样的 `wait_for` 和 `wait_timeout_seconds` 查询参数。
+已失败的更新以 `422` 应答并附带失败消息。
 
-更新与查询一样，先重放已提交历史。与查询不同，更新允许修改可安全重放的工作流状态，并返回一个值。
+在以下情况下，Server 会拒绝更新：
 
-使用 `UpdateMethod` 特性定义工作流更新方法。可选字符串参数可固定公开的持久名称，使其不受 PHP 方法重命名影响：
+| 拒绝原因 | 状态码、`reason` 和 `outcome` |
+| --- | --- |
+| 命名空间中不存在该 ID 的工作流。 | `404`，`instance_not_found` |
+| 请求指定的运行已不再是当前运行。 | `409`，`historical_run_command_rejected` |
+| 当前运行已关闭。 | `409`，`run_not_active`，`rejected_not_active` |
+| 运行记录的契约没有声明该更新名。 | `404`，`unknown_update`，`rejected_unknown_update` |
+| 参数与更新声明的参数不匹配。 | `422`，`invalid_update_arguments`，`rejected_invalid_arguments`，并附带 `validation_errors` |
+| 运行已持有 `pending_update_count` 个已接受的更新，或参数大于 `payload_size`。 | `409`，`structural_limit_exceeded`；参见[结构限制](../constraints/structural-limits.md#pending-signals-and-updates) |
+| 更新的验证器拒绝了它。 | `422`，`update_validator_rejected`，`rejected_invalid_arguments`；参见[验证器](#validate-updates-before-acceptance) |
+| 更新有验证器，而请求没有 `request_id`。 | `422`，`update_validation_request_id_required` |
+| 该 `request_id` 已对应另一个命令。 | `409`，`request_id_conflict` |
 
-```php
-use Workflow\UpdateMethod;
-use Workflow\V2\Workflow;
+被拒绝的更新会获得状态 `rejected` 和一个 `UpdateRejected` 事件。重放会忽略该事件，
+处理器永远不会运行，工作流也不会被唤醒。
 
-final class MyWorkflow extends Workflow
-{
-    private bool $ready = false;
+在完成运行的那个工作流任务正在运行时被接受的更新，会像信号一样，在运行关闭之前获得一次投递机会。
+它的处理器会运行，调用方会得到结果。当运行失败、被取消或被终止时，仍处于已接受但未应用状态的更新
+会以失败关闭。当运行 continue-as-new 时，Worker 尚未应用的已接受更新会按命令顺序移到新运行。
 
-    #[UpdateMethod('mark-ready')]
-    public function updateReady(bool $ready): bool
-    {
-        $this->ready = $ready;
+## 处理和发送更新 {#handle-and-send-an-update}
 
-        return $this->ready;
-    }
+每个示例都通过 `add-note` 更新向一个打开的订单添加备注。验证器会在 Server
+接受之前拒绝空备注，客户端带请求 ID 发送更新并等待结果。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	"context"
+	"errors"
+	"strings"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct{ ID string }
+
+type Note struct{ Text string }
+
+type notesKey struct{}
+
+var (
+	CollectOrder = dw.Workflow[Order, []string]("orders.collect")
+	AddNote      = dw.Update[Note, int]("add-note")
+	CloseOrder   = dw.Signal[dw.Unit]("close")
+)
+
+func Register(registry *worker.Registry) error {
+	return errors.Join(
+		worker.RegisterWorkflow(registry, CollectOrder, func(ctx workflow.Context, order Order) ([]string, error) {
+			notes := &[]string{}
+			ctx = workflow.WithValue(ctx, notesKey{}, notes)
+			if _, err := workflow.AwaitSignal(ctx, CloseOrder); err != nil {
+				return nil, err
+			}
+			return *notes, nil
+		}),
+		worker.RegisterSignal(registry, CollectOrder, CloseOrder, func(workflow.Context, dw.Unit) error { return nil }),
+		// Runs at the workflow's durable wait and returns the update's result.
+		worker.RegisterUpdate(registry, CollectOrder, AddNote, func(ctx workflow.Context, note Note) (int, error) {
+			notes := ctx.Value(notesKey{}).(*[]string)
+			*notes = append(*notes, note.Text)
+			return len(*notes), nil
+		}),
+		// Runs before the Server accepts the update. An error refuses it.
+		worker.RegisterUpdateValidator(registry, CollectOrder, AddNote, func(_ workflow.ReadOnlyContext, note Note) error {
+			if strings.TrimSpace(note.Text) == "" {
+				return errors.New("note text is required")
+			}
+			return nil
+		}),
+	)
+}
+
+func AddGiftNote(ctx context.Context, sdk *client.Client) (int, error) {
+	handle, err := client.SelectWorkflow[[]string](ctx, sdk, "order-1042")
+	if err != nil {
+		return 0, err
+	}
+	update, err := client.StartUpdate(ctx, handle, AddNote, Note{Text: "gift wrap"},
+		client.UpdateOptions{RequestID: "order-1042-gift-note"})
+	if err != nil {
+		return 0, err
+	}
+	return update.Result(ctx)
 }
 ```
 
-需要原始返回值时，直接调用更新方法：
+更新处理器会得到工作流的上下文值并可以修改它们，但不能启动持久操作。
+`client.StartUpdate` 在更新被接受后即返回，`Result` 则等待结果。参见 Go SDK 指南中的
+[更新](../polyglot/go.md#updates)。
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\WorkflowStub;
+<?php
 
-$workflow = WorkflowStub::load('order-123');
+use DurableWorkflow\Attribute\Signal;
+use DurableWorkflow\Attribute\Update;
+use DurableWorkflow\Attribute\UpdateValidator;
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker\QueryContext;
+use DurableWorkflow\Worker\WorkflowContext;
 
-$ready = $workflow->updateReady(true);
-```
-
-直接 PHP 调用仍使用方法名，持久命令目标仍是 `mark-ready`。
-
-还需要持久命令结果时，使用 `attemptUpdate()`，并传入持久更新名称：
-
-```php
-use Workflow\V2\WorkflowStub;
-
-$workflow = WorkflowStub::load('order-123');
-
-$result = $workflow->attemptUpdate('mark-ready', true);
-
-$result->accepted();        // true
-$result->completed();       // true when the update body ran successfully
-$result->updateStatus();    // "accepted", "completed", "failed", or "rejected"
-$result->updateId();        // Durable update lifecycle id
-$result->result();          // Raw update return value when completed
-$result->failureMessage();  // Failure message when the update body threw
-```
-
-`attemptUpdate()` 先记录已接受的更新，再等待工作流 Worker 应用它并关闭更新生命周期后返回。等待受 `workflows.v2.update_wait.completion_timeout_seconds` 的时间限制；预算耗尽时 Worker 若尚未关闭更新，`attemptUpdate()` 返回已接受的生命周期，且 `waitTimedOut() === true`、`updateStatus() === 'accepted'`。
-
-单次调用需要不同的完成时间预算时，使用 `withUpdateWaitTimeout()`：
-
-```php
-use Workflow\V2\WorkflowStub;
-
-$workflow = WorkflowStub::load('order-123')
-    ->withUpdateWaitTimeout(5);
-
-$result = $workflow->attemptUpdate('mark-ready', true);
-```
-
-调用方已有位置参数列表或具名参数映射时，使用 `attemptUpdateWithArguments()`：
-
-```php
-$result = $workflow->attemptUpdateWithArguments('mark-ready', [
-    'ready' => true,
-]);
-```
-
-具名映射根据持久快照中的更新契约校验，并在接受前规范化为声明顺序。
-
-调用方只需要持久接受，并允许工作流 Worker 稍后应用更新时，使用 `submitUpdate()` 或 `submitUpdateWithArguments()`：
-
-```php
-$accepted = $workflow->submitUpdate('mark-ready', true);
-
-$accepted->accepted();     // true
-$accepted->completed();    // false
-$accepted->updateStatus(); // "accepted"
-$accepted->result();       // null until the worker records UpdateCompleted
-```
-
-已有 `update_id`，希望稍后读取已存储的生命周期而不再次等待时，使用 `inspectUpdate()`：
-
-```php
-$latest = $workflow->inspectUpdate($accepted->updateId());
-
-$latest->updateStatus(); // "accepted"
-$latest->closedAt();     // null until the lifecycle closes
-```
-
-`inspectUpdate()` 不等待工作流执行。它重新加载已存储的持久生命周期，并返回当前 `UpdateResult`。
-
-## 在接受之前验证更新 {#validate-updates-before-acceptance}
-
-如果没有验证器，违反业务规则的更新会先被接受，然后才失败。它会被记录为失败的更新，调用方无法区分错误的请求和失败的操作。声明一个验证器，即可在接受之前拒绝该请求。验证器需要 Workflow 2.42.0 或更高版本。
-
-```php
-use Workflow\UpdateMethod;
-use Workflow\UpdateValidator;
-use Workflow\V2\Workflow;
-
-final class CartWorkflow extends Workflow
+final class OrderNotesWorkflow
 {
-    private array $items = [];
-
-    #[UpdateMethod('add-item')]
-    public function addItem(string $item): array
+    #[Workflow('orders.collect')]
+    public function run(WorkflowContext $context, string $orderId): array
     {
-        $this->items[] = $item;
+        $context->waitCondition(
+            static fn (): bool => $context->signals('close') !== [],
+            key: 'order-closed',
+        );
 
-        return $this->items;
+        // Workflow code reads each accepted update's arguments from history.
+        return array_map(static fn (array $arguments): string => $arguments[0], $context->updates('add-note'));
     }
 
-    #[UpdateValidator('add-item')]
-    public function validateAddItem(string $item): void
+    #[Signal('close')]
+    public function close(): void
     {
-        if (count($this->items) >= 10) {
-            throw new \RuntimeException('The cart is full.');
+    }
+
+    // Runs once for a newly accepted update and returns its result.
+    #[Update('add-note')]
+    public function addNote(QueryContext $context, string $text): array
+    {
+        return ['note' => trim($text)];
+    }
+
+    // Runs before the Server accepts the update. Throwing refuses it.
+    #[UpdateValidator('add-note')]
+    public function validateAddNote(QueryContext $context, string $text): void
+    {
+        if (trim($text) === '') {
+            throw new \InvalidArgumentException('Note text is required.');
         }
     }
 }
+
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
+
+$result = $client->updateWorkflow(
+    'order-1042',
+    'add-note',
+    ['gift wrap'],
+    requestId: 'order-1042-gift-note',
+);
 ```
 
-`#[UpdateValidator]` 通过持久名称指定更新；如果更新没有别名，则使用其方法名。验证器接收与更新相同的参数。在接受更新之前，引擎会从历史中重建运行的状态，并且只调用验证器：
+`#[Update]` 处理器根据 `QueryContext` 计算更新的结果。工作流代码通过
+`$context->updates()` 看到每个已接受更新的参数。`updateWorkflow()` 默认等待完成，
+`updateOutcome()` 则可以稍后读取已保存的更新。参见 PHP SDK 指南中的
+[更新验证器](../polyglot/php.md#update-validators)和
+[稍后读取已接受的更新](../polyglot/php.md#read-an-update-outcome)。
 
-- 正常返回时，更新会照常被接受并应用。
-- 抛出异常或返回 `false` 时，更新会以原因 `update_validator_rejected` 和结果 `rejected_invalid_arguments` 被拒绝。`rejectedByValidator()` 为 true，`rejectionMessage()` 返回异常消息，`validationErrors()` 返回 Laravel `ValidationException` 的错误。`update()` 会抛出包含原因和验证器消息的 `LogicException`。
-- 被拒绝的更新永远不会被接受，其处理程序永远不会运行，工作流也不会被唤醒。与其他拒绝一样，它只被记录为审计事件 `UpdateRejected`，重放会忽略该事件。
+</TabItem>
+<TabItem value="python" label="Python">
 
-验证器是只读的。它们可以读取重建后的工作流状态，但任何持久调用（活动、定时器、子工作流、信号、side effect、`await`、`getVersion()`、`patched()`、continue-as-new，或 memo、搜索属性的 upsert）都会抛出 `UpdateValidatorCommandException` 并拒绝更新。验证器对重建状态所做的修改会被丢弃。生成器形式的验证器会被拒绝，因为它的函数体永远不会执行。
+```python
+from durable_workflow import Client, workflow
 
-验证器不会记录到历史中，也不会在重放时运行，因此不影响确定性。它们看到的是已提交历史中的状态：已接受但尚未应用的更新对它们不可见。重放和验证器会在更新准入持有运行锁期间执行，因此请让验证器保持快速。
 
-如果无法重建状态，或验证器遇到数据库错误，会抛出 `UpdateValidationFailedException`，并且不会记录任何内容。更新的 webhook 路由会以可重试的 `503` 和 `update_validation_failed` 响应。请使用同一个请求 ID 重试。
+@workflow.defn(name="orders.collect")
+class OrderNotes:
+    def __init__(self) -> None:
+        self.notes: list[str] = []
+        self.closed = False
 
-对被拒绝的更新使用相同键重试时，会返回保留的拒绝结果，而不会再次运行验证器。
+    @workflow.signal("close")
+    def close(self) -> None:
+        self.closed = True
 
-Worker 拦截器通过 `executeUpdateValidation()` 包裹更新验证。它们能看到验证器的决定，但无法更改。
+    # Changes the replayed state and returns the update's result.
+    @workflow.update("add-note")
+    def add_note(self, text: str) -> int:
+        self.notes.append(text.strip())
+        return len(self.notes)
 
-## 响应不确定后的恢复 {#recover-after-an-uncertain-response}
+    # Runs before the Server accepts the update. Raising refuses it.
+    @add_note.validator
+    def validate_add_note(self, text: str) -> None:
+        if not text.strip():
+            raise ValueError("note text is required")
 
-持久接收、处理器完成和外部业务效果是独立的事实。调用方超时后，已接受的更新可能仍在运行；响应丢失也可能掩盖已经提交的结果。之后重新提交更新被拒绝，并不能确定原操作的结果。
+    def run(self, ctx: workflow.WorkflowContext, order_id: str):
+        yield ctx.wait_condition(lambda: self.closed, key="order-closed")
+        return self.notes
 
-应用已保存更新 ID 时，应检查保留的生命周期，而不是再次提交更新。保留原始运行 ID，避免 continue-as-new 转换使调查指向别的运行：
 
-```php
-use Workflow\V2\WorkflowStub;
-
-$latest = WorkflowStub::loadRun($savedRunId, $savedNamespace)->inspectUpdate($savedUpdateId);
-
-$latest->updateStatus();
-$latest->result(); // Available when that retained update completed.
+async def add_gift_note(client: Client) -> int:
+    receipt = await client.update_workflow(
+        "order-1042",
+        "add-note",
+        args=["gift wrap"],
+        wait_for="completed",
+        request_id="order-1042-gift-note",
+    )
+    return receipt["result"]
 ```
 
-保存的 ID 来自原操作。检查会读取保留的记录，在该运行关闭或成为历史后仍可能有效。证据缺失或已被清理意味着结果仍未确定，并不代表可以重复业务效果。原始响应和生成的更新 ID 丢失时，应保留应用自行管理的操作记录以便对账。
+`@workflow.update` 方法像信号方法一样修改工作流实例的状态，并返回结果。
+除非传入 `wait_for="completed"`，否则 `update_workflow()` 只等待接受。参见
+Python SDK 指南中的[信号、查询与更新](../polyglot/python.md#signals-queries-and-updates)。
 
-### 请求 ID 与保留的回执 {#request-ids-and-retained-receipts}
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-在应用记录中保存命名空间、实例 ID、原始运行 ID、更新 ID、操作名称和意图。已接受回执证明持久接收；已完成生命周期提供处理器记录的结果。两者都不能证明独立的支付、邮件或数据库写入恰好发生一次。
+```rust
+use durable_workflow::{json, wait_condition, Client, QueryContext, UpdateRejection, Value, Worker};
 
-嵌入式 Laravel 更新 webhook 从 `X-Request-Id` 读取调用方键。经过代理时应保留该请求头。独立 Server 的 HTTP 更新只使用 JSON 请求体中的 `request_id` 作为键，`X-Request-Id` 请求头仅用于关联追踪。省略请求体中的键时，即使多次请求使用相同请求头，更新也没有去重键。
+fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
+    worker.register_workflow("orders.collect", |ctx, _input| async move {
+        let closed = ctx.clone();
+        wait_condition!(ctx, "order-closed", move || Ok(!closed.signals("close")?.is_empty())).await?;
+        // Workflow code reads each accepted update's arguments from history.
+        let notes: Vec<Value> = ctx.updates("add-note")?.into_iter().map(|arguments| arguments[0].clone()).collect();
+        Ok(json!(notes))
+    });
+    worker.declare_workflow_signals("orders.collect", &["close"])?;
+    // Runs once for a newly accepted update and returns its result.
+    worker.register_update("orders.collect", "add-note", |_ctx: QueryContext, args| async move {
+        Ok(json!({"note": args[0]}))
+    });
+    // Runs before the Server accepts the update. A rejection refuses it.
+    worker.register_update_validator("orders.collect", "add-note", |_ctx: QueryContext, args: Value| {
+        if args[0].as_str().is_none_or(|text| text.trim().is_empty()) {
+            return Err(UpdateRejection::new("note text is required").with_validation_error("text", "is required"));
+        }
+        Ok(())
+    });
+    Ok(())
+}
 
-命令键在一个工作流实例的所有运行范围内标识该实例上的一个更新。在 Workflow 2.18.0 或更高版本中，使用 `withRequestId()` 附加该键。响应丢失后，使用相同的键再次发送同一更新：
-
-```php
-use Workflow\V2\WorkflowStub;
-
-$result = WorkflowStub::load('order-123')
-    ->withRequestId('mark-ready-order-123')
-    ->attemptUpdate('mark-ready', true);
-
-$result->retained();          // True when this call returned an earlier admission
-$result->intentVerified();    // False only for a legacy receipt
-$result->requestIdConflict(); // True when the key already names a different update
-$result->updateId();          // The original update on every matching retry
+async fn add_gift_note(client: &Client) -> durable_workflow::Result<()> {
+    let result = client
+        .update_workflow("order-1042", "add-note", ["gift wrap"], Some("order-1042-gift-note"))
+        .await?;
+    println!("{result}");
+    Ok(())
+}
 ```
 
-- 使用相同键、更新名称、类型化参数和显式运行目标的重试会返回原始回执（包括其更新 ID），且不记录任何内容。在运行关闭或 continue-as-new 之后，重试仍返回原始更新，不会在后继运行中接收新的更新。
-- 相同键配合不同的更新名称、参数或运行目标会被拒绝，结果为 `rejected_request_id_conflict`。`conflict()` 会指出保留的命令以及不同的部分。不会记录任何内容，该键仍保留其原始回执。
-- 在 Workflow 记录命令意图之前接收的回执，读回时 `retained()` 为 true、`intentVerified()` 为 false。它是原始接收记录，不能证明本次重试的参数与之匹配。
-- 键的长度为 1 到 255 个 Unicode 字符，按原样精确比较。无效的键会在接收前抛出 `InvalidCommandRequestIdException`。
+更新处理器根据 `QueryContext` 计算结果，工作流代码通过 `ctx.updates()` 读取已接受的更新。
+`update_workflow()` 等待完成；`update_workflow_receipt()` 返回带有 `update_id` 的回执。
+参见 Rust SDK 指南中的[工作流更新](../polyglot/rust.md#workflow-updates)和
+[更新验证器](../polyglot/rust.md#update-validators)。
 
-一个键只用于一个逻辑操作，且绝不要更改其参数。新操作请使用新键，包括在确认某个带键更新已被拒绝之后。Workflow 2.18.0 和原生 Server 3.9.0 之前的版本不比较意图：在这些版本中，以不同参数或其他更新名称复用的键会返回第一个更新的回执。
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-服务模式客户端将该键作为请求体中的 `request_id` 发送。原生 Server 3.9.2 及更高版本应用相同的规则，并针对部分旧版键增加 `request_id_ambiguous` 拒绝。HTTP 契约以及 Go、PHP、Python、Rust、TypeScript 和 CLI 调用方式见[信号与更新命令键](/docs/polyglot/server-api-reference#command-keys)。
+```ts title="updates.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineSignal, defineUpdate, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-回执恢复依赖保留的命令、更新和历史记录。当保留策略清理某个运行的详细信息时，其中的键也随之移除，之后使用该键的请求会作为新命令被接收。本页不承诺独立于应用的去重有效期。请审查[历史保留](../configuration/pruning-workflows.md)，并按应用要求保留业务账本。缺失证据意味着结果仍未知。
+export const addNote = defineUpdate<[text: string], number>('add-note');
+export const closeOrder = defineSignal<[]>('close');
+
+export const collectOrder = defineWorkflow(
+  'orders.collect',
+  async (ctx, orderId: string) => {
+    const notes: string[] = [];
+    ctx.setUpdateHandler(
+      addNote,
+      (text) => {
+        notes.push(text.trim());
+        return notes.length;
+      },
+      {
+        // Runs before the Server accepts the update. Throwing refuses it.
+        validator: (text) => {
+          if (text.trim() === '') {
+            throw new Error('note text is required');
+          }
+        },
+      },
+    );
+    await ctx.waitForSignal(closeOrder);
+    return notes;
+  },
+  { signals: [closeOrder], updates: [addNote], updateValidators: [addNote] },
+);
+
+const client = new Client({
+  endpoint: process.env.DURABLE_WORKFLOW_SERVER_URL ?? 'http://localhost:8080',
+  token: process.env.DURABLE_WORKFLOW_AUTH_TOKEN,
+});
+const noteCount = await client
+  .handle<string[]>('order-1042')
+  .update(addNote, ['gift wrap'], { requestId: 'order-1042-gift-note' });
+```
+
+处理器修改工作流的变量并返回结果。它可以是异步的，但不能 await 持久调用。
+`handle.update()` 会等待完成，并且在你没有传入请求 ID 时发送一个随机的请求 ID。参见
+TypeScript SDK 指南中的[更新](../polyglot/typescript.md#updates)。
+
+</TabItem>
+</Tabs>
+
+## 在接受之前验证更新 {#validate-updates-before-acceptance}
+
+如果没有验证器，违反业务规则的更新会被接受，然后其处理器失败。调用方无法区分错误的请求
+和失败的操作。验证器会在 Server 记录请求之前拒绝它。
+
+当运行的契约为该更新声明了验证器时，Server 不会直接接纳该更新。它会：
+
+1. 检查声明的参数，并要求提供 `request_id`；
+2. 在运行的任务队列上放置一个更新验证任务，调用方最多等待
+   `DW_UPDATE_VALIDATION_TIMEOUT` 秒（默认 10 秒）；
+3. 让一个声明支持验证的 Worker 重放运行，并只调用验证器；
+4. 如果验证器批准，则接纳该更新，否则记录拒绝。
+
+验证器读取的是根据已提交历史重建的状态。已接受但尚未应用的更新对它不可见。
+它不能启动持久操作，它对工作流状态所做的修改会被丢弃。验证器不会记录在历史中，
+也永远不会在重放期间运行，因此不会影响确定性。
+
+当没有收到验证结果时，不会接纳任何内容：
+
+| 问题 | 状态码和 `reason` |
+| --- | --- |
+| 没有能够验证该更新的存活 Worker。 | `409`，`update_validator_worker_unavailable`、`update_validation_capability_unsupported` 或 `update_validator_worker_incompatible` |
+| 没有 Worker 及时领取该任务，或 Worker 没有及时应答。 | `504`，`update_validation_task_not_claimed` 或 `update_validation_execution_timeout` |
+| 验证器因拒绝以外的原因失败。 | `409`，`update_validation_failed` |
+
+请使用相同的请求 ID 重试这些情况。对已被拒绝的更新进行带键重试，会返回已记录的拒绝，
+而不会再次运行验证器。
+
+| SDK | 验证器 |
+| --- | --- |
+| Go | `worker.RegisterUpdateValidator` |
+| PHP | `#[UpdateValidator]` 或 `Worker::registerUpdateValidator()`，自 3.32.0 起 |
+| Python | 更新处理器上的 `.validator`（例如 `@add_note.validator`），或 `@workflow.update_validator` |
+| Rust | `register_update_validator`，自 4.25.0 起 |
+| TypeScript | `setUpdateHandler()` 中的 `validator`，并在 `updateValidators` 中列出 |
+
+## 响应不确定之后的恢复 {#recover-after-an-uncertain-response}
+
+接受、处理器的结果和外部业务效果是相互独立的事实。调用方超时可能让一个已接受的更新
+仍在运行，响应丢失则可能掩盖一个已经记录的结果。之后对新更新的拒绝并不能告诉你原来那个更新的结果。
+
+为每个逻辑更新选择一个请求 ID，例如 `order-1042-gift-note`，并在发送之前把它
+与工作流 ID、原始运行 ID 和更新名一起保存。响应丢失后，用相同的键再次发送同一个更新：
+
+- Server 会返回原来的回执（包括其 `update_id`），并带有 `retained: true`，
+  且不记录任何内容。在运行已关闭或已 continue-as-new 之后，重试仍会返回原来的更新；
+  它不会在新运行中接纳新的更新。
+- 相同的键搭配不同的更新名、参数或运行目标会以 `409` 和 `request_id_conflict` 被拒绝。
+  不会记录任何内容。
+- 键为 1 到 255 个 Unicode 字符，按精确值比较。不带键的更新始终是一个新更新。
+
+如果你保存了 `update_id`，请用
+`GET /api/workflows/{workflowId}/runs/{runId}/updates/{updateId}` 读取结果，
+而不是再次发送。每个 SDK 都有相应的调用；参见
+[信号和更新的命令键](../polyglot/server-api-reference.md#command-keys)。
+只要运行的详细信息仍被保留，结果就可以读取。在
+[历史保留](../configuration/pruning-workflows.md)清除这些信息之后，该键会被遗忘，
+同一个请求 ID 会接纳一个新的更新。缺少证据时结果是未知的；这并不意味着效果没有发生。
 
 ### 保护业务效果 {#protect-the-business-effect}
 
-对于发票扣款之类的操作：
+请求 ID 只让更新被接纳一次。它并不能让外部效果（例如一笔付款）只发生一次：
 
-1. 发送命令前，持久化应用操作键，例如 `tenant-1:charge:invoice-123`，以及不可变的操作意图。恢复期间复用该键。
-2. 在应用效果的活动中，对租户和操作键设置数据库唯一约束。在同一事务中原子地检查已存意图、应用本地数据库效果并存储结果。相同意图的重复请求返回已存结果；不同意图则拒绝。
-3. 对外部服务商，使用其支持的幂等契约，或使用发件箱及对账流程。你的数据库事务不能使独立的服务商调用具有原子性。
-4. 响应不确定后，对照操作记录、原始更新生命周期和服务商证据进行核对。决定下一步之前，记录效果是待处理、已提交、失败还是仍未知。
+1. 在发送更新之前，保存一个应用操作键（例如 `tenant-1:charge:invoice-123`）及其意图。
+   在恢复期间复用该键。
+2. 在应用该效果的活动中，对该键使用唯一约束，并在同一个事务中保存效果的结果。
+   对于意图相同的重复请求，返回已保存的结果；对于意图不同的请求，予以拒绝。
+3. 对于外部提供方，请使用其幂等键，或者使用带对账的 outbox。
+4. 在响应不确定之后，先核对你的操作记录、更新的结果和提供方的记录，再采取行动。
 
-先查询再发命令仍存在竞争。即使原信号已被接收，重复信号也可能触发另一个活动。应用防护必须容忍重复投递。已验证的示例为同一键执行两个活动，但只提交一次本地数据库效果。这不代表任意外部系统都能恰好执行一次。
-
-更新规则：
-
-- `load($instanceId)` 更新该实例最新的持久运行，包括 continue-as-new 之后。
-- 所选运行成为历史后，通过 `loadRun($runId)` 发起的新更新会以 `rejected_not_current` 拒绝。保留回执检查是独立操作。
-- 针对已关闭运行的新更新会以 `rejected_not_active` 拒绝。重放保留的带键回执是独立操作。
-- 在完成运行的工作流任务执行期间被接受的更新，会像信号一样在运行关闭前获得一次投递机会。其处理器会执行，调用方会收到结果。运行失败、被取消或被终止时仍未处理的更新，会以明确的失败关闭。
-- 更新主体失败不会关闭工作流运行；故障记录在更新范围内，运行保持打开以等待下一次重放任务。
-- 查询会重放已完成的更新，而被拒绝或失败的更新仅保留为不可重放的命令和历史事实。
+参见[幂等性与确定性](../constraints/idempotent-vs-deterministic.md)。
+现有的嵌入式 Laravel 应用可以按照
+[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)改用这些调用。
