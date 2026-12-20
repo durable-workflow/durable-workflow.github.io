@@ -412,9 +412,9 @@ reprise stable copié de la charge utile durable de la tâche :
 
 | Champ | Signification |
 |------|---------|
-| `workflow_wait_kind` | Attente appliquée par la tâche : `update`, `signal`, `child`, `condition`, `timer`, ou `null` pour les tâches ordinaires de relecture/démarrage |
+| `workflow_wait_kind` | Attente appliquée par la tâche : `update`, `signal`, `activity`, `child`, `condition`, `timer`, ou `null` pour les tâches ordinaires de relecture/démarrage |
 | `open_wait_id` | Identité stable d'attente comme `update:{id}` ou `signal-application:{id}` |
-| `resume_source_kind` / `resume_source_id` | Source durable ayant réveillé la tâche, comme `workflow_update`, `workflow_signal`, `timer` ou `child_workflow_run` |
+| `resume_source_kind` / `resume_source_id` | Source durable ayant réveillé la tâche, comme `workflow_update`, `workflow_signal`, `activity_execution`, `timer` ou `child_workflow_run` |
 | `workflow_update_id` | Identifiant de mise à jour acceptée lorsque la tâche applique une mise à jour |
 | `workflow_signal_id` | Identifiant de signal accepté lorsque la tâche applique un signal |
 | `signal_name` / `signal_wait_id` | Cible du signal et identité stable d'attente lorsque la tâche applique un signal ou une attente de signal avec temporisateur |
@@ -437,6 +437,8 @@ avec temporisateur fixent `signal_wait_id` avec le `timer_id` déclenché. Les
 reprises sur expiration de condition fixent `workflow_wait_kind: "condition"`,
 `condition_wait_id` et, pour les attentes à clé, `condition_key` et
 `condition_definition_fingerprint`.
+
+Les reprises d'activité fixent `workflow_wait_kind: "activity"`, `open_wait_id: "activity:{activity_execution_id}"`, `resume_source_kind: "activity_execution"`, `resume_source_id` et `activity_execution_id` sur l'exécution d'activité, `activity_attempt_id` et `activity_type`, ainsi que `workflow_sequence` et `workflow_event_type` (`ActivityCompleted`, `ActivityFailed` ou `ActivityTimedOut`).
 
 ## Tâches de requête de lecture {#query-tasks}
 

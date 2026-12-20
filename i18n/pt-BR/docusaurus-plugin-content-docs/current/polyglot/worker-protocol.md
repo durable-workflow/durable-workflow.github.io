@@ -399,9 +399,9 @@ do payload durável da tarefa:
 
 | Campo | Significado |
 |------|---------|
-| `workflow_wait_kind` | Espera aplicada pela tarefa: `update`, `signal`, `child`, `condition`, `timer` ou `null` para tarefas comuns de replay/início |
+| `workflow_wait_kind` | Espera aplicada pela tarefa: `update`, `signal`, `activity`, `child`, `condition`, `timer` ou `null` para tarefas comuns de replay/início |
 | `open_wait_id` | Identidade estável da espera, como `update:{id}` ou `signal-application:{id}` |
-| `resume_source_kind` / `resume_source_id` | Origem durável que despertou a tarefa, como `workflow_update`, `workflow_signal`, `timer` ou `child_workflow_run` |
+| `resume_source_kind` / `resume_source_id` | Origem durável que despertou a tarefa, como `workflow_update`, `workflow_signal`, `activity_execution`, `timer` ou `child_workflow_run` |
 | `workflow_update_id` | ID da atualização aceita quando a tarefa aplica uma atualização |
 | `workflow_signal_id` | ID do sinal aceito quando a tarefa aplica um sinal |
 | `signal_name` / `signal_wait_id` | Destino do sinal e identidade estável da espera quando a tarefa aplica um sinal ou espera por sinal com temporizador |
@@ -424,6 +424,8 @@ temporizador definem `signal_wait_id` com o `timer_id` disparado. Retomadas de
 timeout de condição definem `workflow_wait_kind: "condition"`,
 `condition_wait_id` e, para esperas com chave, `condition_key` e
 `condition_definition_fingerprint`.
+
+Retomadas de atividade definem `workflow_wait_kind: "activity"`, `open_wait_id: "activity:{activity_execution_id}"`, `resume_source_kind: "activity_execution"`, `resume_source_id` e `activity_execution_id` com a execução da atividade, `activity_attempt_id` e `activity_type`, além de `workflow_sequence` e `workflow_event_type` (`ActivityCompleted`, `ActivityFailed` ou `ActivityTimedOut`).
 
 ## Tarefas de consulta {#query-tasks}
 

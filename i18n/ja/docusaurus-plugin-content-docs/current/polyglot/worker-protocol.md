@@ -305,9 +305,9 @@ Native Server 3.50.0 以降、すべてのワーカーは既定でこれを送�
 
 | フィールド | 意味 |
 |------|---------|
-| `workflow_wait_kind` | このタスクが適用する待機。`update`、`signal`、`child`、`condition`、`timer`、通常のリプレイ・開始では `null` |
+| `workflow_wait_kind` | このタスクが適用する待機。`update`、`signal`、`activity`、`child`、`condition`、`timer`、通常のリプレイ・開始では `null` |
 | `open_wait_id` | `update:{id}`、`signal-application:{id}` など安定した待機 ID |
-| `resume_source_kind` / `resume_source_id` | タスクを起こした永続ソース。`workflow_update`、`workflow_signal`、`timer`、`child_workflow_run` など |
+| `resume_source_kind` / `resume_source_id` | タスクを起こした永続ソース。`workflow_update`、`workflow_signal`、`activity_execution`、`timer`、`child_workflow_run` など |
 | `workflow_update_id` | 更新を適用するタスクの受理済み更新 ID |
 | `workflow_signal_id` | シグナルを適用するタスクの受理済みシグナル ID |
 | `signal_name` / `signal_wait_id` | シグナルまたはタイマー付きシグナル待機を適用するタスクの、シグナル対象と安定した待機 ID |
@@ -319,6 +319,8 @@ Native Server 3.50.0 以降、すべてのワーカーは既定でこれを送�
 | `workflow_sequence` / `workflow_event_type` | イベントに基づくアクティビティ、子、タイマー解決タスクの履歴シーケンスとイベント型 |
 
 非該当フィールドは `null` です。SDK Worker がリース中タスクを受理済み更新、シグナル、アクティビティ結果、子の解決、タイマー付き待機と関連付ける際は、履歴走査よりこれらを優先するべきです。単純タイマーの再開は `workflow_wait_kind: "timer"`、`open_wait_id: "timer:{timer_id}"`、`resume_source_kind: "timer"`、`timer_id` を設定します。シグナルの再開は `workflow_wait_kind: "signal"` と `signal_name` を設定し、受理済みシグナル適用タスクは `workflow_signal_id` も、タイマー付きシグナル待機は `signal_wait_id` と発火する `timer_id` を設定します。条件タイムアウトの再開は `workflow_wait_kind: "condition"`、`condition_wait_id`、キー付きなら `condition_key` と `condition_definition_fingerprint` を設定します。
+
+アクティビティの再開は `workflow_wait_kind: "activity"`、`open_wait_id: "activity:{activity_execution_id}"`、`resume_source_kind: "activity_execution"`、アクティビティ実行を指す `resume_source_id` と `activity_execution_id`、`activity_attempt_id`、`activity_type`、さらに `workflow_sequence` と `workflow_event_type`（`ActivityCompleted`、`ActivityFailed`、`ActivityTimedOut`）を設定します。
 
 ## クエリタスク {#query-tasks}
 

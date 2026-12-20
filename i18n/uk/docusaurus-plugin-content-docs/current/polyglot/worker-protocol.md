@@ -409,9 +409,9 @@ Poll-відповіді workflow task містять сталий контекс
 
 | Поле | Значення |
 |------|---------|
-| `workflow_wait_kind` | Очікування цього task: `update`, `signal`, `child`, `condition`, `timer` чи `null` для звичайного replay/start |
+| `workflow_wait_kind` | Очікування цього task: `update`, `signal`, `activity`, `child`, `condition`, `timer` чи `null` для звичайного replay/start |
 | `open_wait_id` | Стала ідентичність очікування, наприклад `update:{id}` чи `signal-application:{id}` |
-| `resume_source_kind` / `resume_source_id` | Durable-джерело wake task, наприклад `workflow_update`, `workflow_signal`, `timer` чи `child_workflow_run` |
+| `resume_source_kind` / `resume_source_id` | Durable-джерело wake task, наприклад `workflow_update`, `workflow_signal`, `activity_execution`, `timer` чи `child_workflow_run` |
 | `workflow_update_id` | ID прийнятого update, який застосовує task |
 | `workflow_signal_id` | ID прийнятого signal, який застосовує task |
 | `signal_name` / `signal_wait_id` | Ціль signal та стала ідентичність очікування, коли task застосовує signal чи timer-backed очікування signal |
@@ -433,6 +433,8 @@ Tasks застосування прийнятого signal також задаю
 Condition-timeout resume задає `workflow_wait_kind: "condition"`,
 `condition_wait_id` і для keyed waits — `condition_key`
 та `condition_definition_fingerprint`.
+
+Activity resume задає `workflow_wait_kind: "activity"`, `open_wait_id: "activity:{activity_execution_id}"`, `resume_source_kind: "activity_execution"`, `resume_source_id` і `activity_execution_id` — виконання activity, `activity_attempt_id` та `activity_type`, а також `workflow_sequence` і `workflow_event_type` (`ActivityCompleted`, `ActivityFailed` чи `ActivityTimedOut`).
 
 ## Завдання query {#query-tasks}
 
