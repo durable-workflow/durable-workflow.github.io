@@ -305,9 +305,9 @@ driver = external_storage_driver_from_policy(
 | `await client.set_namespace_external_storage(name, driver=..., enabled=True, threshold_bytes=None, config=None)` | `NamespaceDescription` | 策略未通过 Server 验证时抛出 `InvalidArgument`，以及认证/Server 错误。 |
 | `await client.test_external_storage(driver=None, small_payload_bytes=None, large_payload_bytes=None)` | `StorageTestResult` | 绑定策略缺少必填字段时抛出 `InvalidArgument`，以及认证/Server 错误。 |
 
-`set_namespace_external_storage` 对应 `dw namespace:set-storage-driver`。第一个位置参数是命名空间 `name`，与 `describe_namespace`、`create_namespace` 和 `update_namespace` 一致。已弃用的 `namespace=` 别名发出 `DeprecationWarning`；新代码应使用位置参数 `name`。Server 只接受 `driver="local"`，并且只保留 `config` 中的目录 URI，形式为 `{"uri": "file:///..."}`。返回的 `NamespaceDescription` 反映 Server 实际持久化的策略，包括调用方未提供值时 Server 回退使用的阈值。
+`set_namespace_external_storage` 对应 `dw namespace:set-storage-driver`。第一个位置参数是命名空间 `name`，与 `describe_namespace`、`create_namespace` 和 `update_namespace` 一致。已弃用的 `namespace=` 别名发出 `DeprecationWarning`；新代码应使用位置参数 `name`。Server 只接受 `driver="local"`，并且只保留 `config` 中的目录 URI，形式为 `{"uri": "file:///..."}`。客户端按原样发送 `driver` 和 `config`，Server 会以 `422 development_external_storage_driver_unqualified` 拒绝任何其他驱动，并抛出为 `InvalidArgument`。返回的 `NamespaceDescription` 反映 Server 实际持久化的策略，包括调用方未提供值时 Server 回退使用的阈值。
 
-`test_external_storage` 对应 `dw storage:test`。Server 通过绑定的外部存储驱动往返测试小型和大型负载，返回 `StorageTestResult`，其中每个负载的 `StoragePayloadTestResult` 记录提供 `wrote`、`read`、`verified`、`latency_ms` 和 `bytes` 字段。
+`test_external_storage` 对应 `dw storage:test`。Server 通过绑定的外部存储驱动往返测试小型和大型负载，返回 `StorageTestResult`，其中每个负载的 `StoragePayloadTestResult` 记录提供 `status`、`bytes`、`sha256` 和 `reference_identity_sha256` 字段。`local` 以外的 `driver` 会以 `422 storage_driver_unavailable` 被拒绝，并抛出为 `InvalidArgument`。
 
 `NamespaceDescription` 携带[外部负载存储](#external-payload-storage)中说明的 `external_payload_storage` 策略。普通客户端自动使用发现的运行时传输。直接辅助函数需要应用拥有提供商访问权；取得策略描述不会让提供商封装变成有效 Server 请求。
 
@@ -1028,6 +1028,8 @@ result = yield ctx.start_child_workflow(
 ```
 
 `execution_timeout_seconds` 限制跨重试和继续为新运行的逻辑子工作流执行。`run_timeout_seconds` 限制每次子运行尝试。子运行失败后应用重试退避；无效子启动命令是协议错误，不作为子尝试重试。
+
+传入 `workflow_id="order-42-shipment"`，可为子工作流指定该 ID，而不使用 Server 分配的 ID。该 ID 由 1 到 128 个 ASCII 字母、数字或 `._:-` 组成，且不能是 `.` 或 `..`；其他任何值都会抛出 `ValueError`。Server 必须声明 `child_workflow_explicit_id`；否则 Worker 会在提交任何内容之前以 `child_workflow_explicit_id_unavailable` 使工作流任务失败。已在命名空间中指代某个工作流的 ID 会以 `409 child_workflow_id_unavailable` 被拒绝。重放会以 `child_workflow_id_changed` 拒绝已更改的 ID。参见[子工作流](../features/child-workflows.md#child-options)。
 
 ### 继续为新运行 {#continue-as-new}
 

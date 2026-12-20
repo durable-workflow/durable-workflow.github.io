@@ -198,7 +198,8 @@ async fn read_memo(client: &Client) -> durable_workflow::Result<()> {
 }
 ```
 
-Rust SDK は開始時にメモを設定しません。ワークフローの describe の結果は、その生のフィールドに
+`WorkflowStartOptions::memo(key, value)` は、`start_workflow_with_options` または signal-with-start を
+通じて、開始時にメモのエントリを設定します。ワークフローの describe の結果は、その生のフィールドに
 メモを含みます。Rust SDK ガイドの
 [ワークフローの一覧と実行の完全な履歴](../polyglot/rust.md#workflow-lists-and-history)を
 参照してください。
@@ -244,7 +245,7 @@ console.log((await handle.describe()).raw['memo']);
 
 | 操作 | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| 開始時に設定する | はい | はい | はい | いいえ | はい |
+| 開始時に設定する | はい | はい | はい | はい | はい |
 | ワークフローコードから upsert する | いいえ | はい | はい | はい | はい |
 | describe の結果から読み取る | いいえ | `memo` | `memo` | 生のフィールド | 生のフィールド |
 

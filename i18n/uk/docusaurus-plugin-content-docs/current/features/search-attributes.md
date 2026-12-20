@@ -242,8 +242,9 @@ async fn charged_orders(client: &Client) -> durable_workflow::Result<()> {
 
 `SearchAttributeUpdate` задає типізовані значення через `keyword`, `string`,
 `int`, `float`, `bool`, `datetime` і `keyword_list` та видаляє ключі через
-`delete`. Rust SDK не задає search attributes під час запуску й не реєструє
-їх. Див.
+`delete`. `WorkflowStartOptions::search_attributes(update)` задає їх під час
+запуску, де `delete` відхиляється ще до надсилання будь-чого. Rust SDK не
+реєструє їх. Див.
 [Списки workflow та повна історія запуску](../polyglot/rust.md#workflow-lists-and-history)
 у посібнику з Rust SDK.
 
@@ -294,7 +295,7 @@ TypeScript SDK.
 | Операція | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
 | Реєстрація, перелік і видалення визначень | Ні | Так | Так | Ні | Ні |
-| Задавання під час запуску | Так | Так | Так | Ні | Так |
+| Задавання під час запуску | Так | Так | Так | Так | Так |
 | Upsert з коду workflow | Ні | Так | Так | Так | Так |
 | Фільтрування списків workflow | Так | Так | Так | Так | Так |
 

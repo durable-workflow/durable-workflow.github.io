@@ -313,8 +313,9 @@ activity. `GET /api/system/repair` показує політику та пото
 | CLI | `dw workflow:repair <workflow-id>` |
 | PHP SDK | `Client::repairWorkflow($workflowId, $runId)` |
 | Python SDK | `await client.repair_workflow(workflow_id)`, для поточного запуску |
+| Rust SDK | `client.repair_workflow(workflow_id)` для поточного запуску, `client.repair_workflow_run(workflow_id, run_id)` для вибраного запуску |
 
-Go, Rust і TypeScript SDK не мають виклику repair; використовуйте CLI або
+Go і TypeScript SDK не мають виклику repair; використовуйте CLI або
 HTTP-маршрут.
 
 ## Відмова входу та відновлення в сервісному режимі {#service-entry-recovery}

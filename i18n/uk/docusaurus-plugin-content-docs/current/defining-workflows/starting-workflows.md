@@ -188,7 +188,9 @@ asyncio.run(main())
 <TabItem value="rust" label="Rust">
 
 ```rust
-use durable_workflow::{json, Client, OpenRunPolicy, WorkflowResultOptions, WorkflowStartOptions};
+use durable_workflow::{
+    json, Client, OpenRunPolicy, SearchAttributeUpdate, WorkflowResultOptions, WorkflowStartOptions,
+};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -201,7 +203,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             "orders.process",
             "orders",
             "order-1042",
-            WorkflowStartOptions::new().execution_timeout_seconds(86_400),
+            WorkflowStartOptions::new()
+                .execution_timeout_seconds(86_400)
+                .memo("source", "checkout")
+                .search_attributes(SearchAttributeUpdate::new().keyword("CustomerTier", "gold")?),
             OpenRunPolicy::UseExisting,
             json!(["1042", 1999]),
         )
@@ -213,9 +218,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 `Client::start_workflow` запускає з типовою політикою Server `fail`, а
-`start_workflow_with_options` додає тайм-аути виконання та запуску. Клієнт
-Rust не задає memo чи search attributes під час запуску. Відхилений запуск
-повертає `Error::Http` зі статусом `409`. Див.
+`start_workflow_with_options` додає тайм-аути виконання та запуску, memo
+і search attributes. Видалення search attribute відхиляється ще до надсилання
+запуску. Відхилений запуск повертає `Error::Http` зі статусом `409`. Див.
 [Запуск із тайм-аутами workflow, які контролює Server](../polyglot/rust.md#start-with-server-enforced-workflow-timeouts).
 
 </TabItem>
@@ -255,8 +260,8 @@ console.log(handle.startOutcome, await handle.result());
 | `workflow_id`, `task_queue`, аргументи | Так | Так | Так | Так | Так |
 | `duplicate_policy` | Так | Так | Так | Так | Так |
 | `execution_timeout_seconds`, `run_timeout_seconds` | Так | Так | Так | Так | Так |
-| `memo` | Так | Так | Так | Ні | Так |
-| `search_attributes` | Так | Так | Так | Ні | Так |
+| `memo` | Так | Так | Так | Так | Так |
+| `search_attributes` | Так | Так | Так | Так | Так |
 | `business_key` | Ні | Ні | Ні | Ні | Так |
 
 Клієнт кожного SDK вимагає ідентифікатор workflow. Прямий HTTP-клієнт може

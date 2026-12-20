@@ -189,7 +189,8 @@ async fn read_memo(client: &Client) -> durable_workflow::Result<()> {
 }
 ```
 
-Rust SDK 不会在启动时设置 memo。工作流描述在其原始字段中携带 memo。参见
+`WorkflowStartOptions::memo(key, value)` 通过 `start_workflow_with_options` 或 signal-with-start
+在启动时设置一个 memo 条目。工作流描述在其原始字段中携带 memo。参见
 Rust SDK 指南中的[工作流列表与完整运行历史](../polyglot/rust.md#workflow-lists-and-history)。
 
 </TabItem>
@@ -232,7 +233,7 @@ console.log((await handle.describe()).raw['memo']);
 
 | 操作 | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| 在启动时设置 | 是 | 是 | 是 | 否 | 是 |
+| 在启动时设置 | 是 | 是 | 是 | 是 | 是 |
 | 从工作流代码中 upsert | 否 | 是 | 是 | 是 | 是 |
 | 从描述中读取 | 否 | `memo` | `memo` | 原始字段 | 原始字段 |
 

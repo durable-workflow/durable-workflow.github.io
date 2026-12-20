@@ -192,7 +192,9 @@ Un démarrage en doublon refusé lève `WorkflowAlreadyStarted`. Consultez
 <TabItem value="rust" label="Rust">
 
 ```rust
-use durable_workflow::{json, Client, OpenRunPolicy, WorkflowResultOptions, WorkflowStartOptions};
+use durable_workflow::{
+    json, Client, OpenRunPolicy, SearchAttributeUpdate, WorkflowResultOptions, WorkflowStartOptions,
+};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -205,7 +207,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             "orders.process",
             "orders",
             "order-1042",
-            WorkflowStartOptions::new().execution_timeout_seconds(86_400),
+            WorkflowStartOptions::new()
+                .execution_timeout_seconds(86_400)
+                .memo("source", "checkout")
+                .search_attributes(SearchAttributeUpdate::new().keyword("CustomerTier", "gold")?),
             OpenRunPolicy::UseExisting,
             json!(["1042", 1999]),
         )
@@ -218,9 +223,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 `Client::start_workflow` démarre avec la politique `fail` par défaut du
 Server, et `start_workflow_with_options` ajoute les délais d’expiration
-d’exécution et de run. Le client Rust ne définit ni mémo ni attributs de
-recherche au démarrage. Un démarrage refusé renvoie `Error::Http` avec le
-statut `409`. Consultez
+d’exécution et de run, le mémo et les attributs de recherche. Une
+suppression d’attribut de recherche est refusée avant l’envoi du démarrage.
+Un démarrage refusé renvoie `Error::Http` avec le statut `409`. Consultez
 [Démarrer avec des délais d’expiration de workflow appliqués par le serveur](../polyglot/rust.md#start-with-server-enforced-workflow-timeouts).
 
 </TabItem>
@@ -260,8 +265,8 @@ refusé lève une `ServerError` dont la `reason` est celle du Server. Consultez
 | `workflow_id`, `task_queue`, arguments | Oui | Oui | Oui | Oui | Oui |
 | `duplicate_policy` | Oui | Oui | Oui | Oui | Oui |
 | `execution_timeout_seconds`, `run_timeout_seconds` | Oui | Oui | Oui | Oui | Oui |
-| `memo` | Oui | Oui | Oui | Non | Oui |
-| `search_attributes` | Oui | Oui | Oui | Non | Oui |
+| `memo` | Oui | Oui | Oui | Oui | Oui |
+| `search_attributes` | Oui | Oui | Oui | Oui | Oui |
 | `business_key` | Non | Non | Non | Non | Oui |
 
 Chaque client SDK exige un identifiant de workflow. Un appelant HTTP direct

@@ -833,6 +833,16 @@ async fn start(client: &Client) -> Result<()> {
 
 `Client::start_workflow` lässt beide Timeouts offen. Gib eine Frist in ganzen Sekunden an oder verwende `0`, um die Einstellung zurückzusetzen. Sind beide Timeouts gesetzt, darf das Lauf-Timeout das Ausführungs-Timeout nicht überschreiten. Das SDK lässt nicht gesetzte Timeouts in der Anfrage weg. Der Server wendet die Richtlinie des Namespace an. Ohne passende Grenze bleibt das jeweilige Timeout unbeschränkt. Siehe [Timeouts](/docs/features/timeouts) für Fristen und das Verhalten bei Continue-as-new.
 
+`WorkflowStartOptions` setzt außerdem das Memo des neuen Laufs mit
+`.memo(key, value)` und seine Suchattribute mit `.search_attributes(update)`,
+aus einem typisierten `SearchAttributeUpdate`. Beides wird nur gesendet, wenn
+es einen Eintrag enthält, sodass eine Beschreibung oder eine Visibility-Abfrage
+sie bereits vor dem ersten Workflow-Task des Laufs sieht.
+`Client::signal_with_start` nimmt sie in `SignalWithStartOptions.start`
+entgegen. Das Löschen eines Suchattributs hat beim Start keine Bedeutung und
+wird abgelehnt, bevor etwas gesendet wird. Ein Start, der einen bestehenden
+offenen Lauf zurückgibt, behält dessen Memo und Suchattribute.
+
 Dies sind Workflow-Richtlinien, keine HTTP- oder Ergebnisabfrage-Timeouts.
 Insbesondere beendet `WorkflowResultOptions::timeout` nur das lokale Warten
 in `result()`. Es schließt oder bricht den Workflow-Lauf nicht ab und ändert ihn
@@ -1111,7 +1121,7 @@ Activity-Timeout-Simulation, **neue Select-Rennen**, Signale, Kinder, Services, 
 
 Der verwaltete Worker kündigt `workflow_entry_arguments_validation` automatisch an. Ein qualifizierter Server behält die fehlgeschlagene Aufgabe als für Replay blockiert bei und lässt den ursprünglichen Lauf nichtterminal. Ältere Laufzeiten können die Aufgabe stattdessen wiederholen; das SDK allein belegt daher nicht den vollständigen Wiederherstellungsvertrag.
 
-Prüfen Sie das Original mit `Client::describe_workflow_run(workflow_id, run_id)` und den Aufgabengrund über den Debug-Endpunkt des ausgewählten Laufs. Stellen Sie kompatible Eingabedekodierung und kompatiblen Code wieder her, bevor Sie die laufbezogene HTTP-Reparaturroute aus dem [Wiederherstellungsverfahren](../failures-and-recovery.md#service-entry-recovery) verwenden. Dieses Crate hat keine Komfortmethode `repair_workflow`. Bewahren Sie ursprüngliche Eingabe, Historie, Namespace, Warteschlange, Build und Fristen. Versionieren Sie dauerhafte Befehlsänderungen innerhalb eines kompatiblen Handlers und qualifizieren Sie kaltes Replay. Siehe [Routing nach Definition](./worker-compatibility-routing.md#definition-fingerprint-evolution).
+Prüfen Sie das Original mit `Client::describe_workflow_run(workflow_id, run_id)` und den Aufgabengrund über den Debug-Endpunkt des ausgewählten Laufs. Stellen Sie kompatible Eingabedekodierung und kompatiblen Code wieder her, bevor Sie im [Wiederherstellungsverfahren](../failures-and-recovery.md#service-entry-recovery) `Client::repair_workflow_run(workflow_id, run_id)` aufrufen. Der Aufruf gibt `repair_dispatched` oder `repair_not_needed` zurück und lehnt einen Lauf, der nicht mehr der aktuelle ist, mit `historical_run_command_rejected` ab. Bewahren Sie ursprüngliche Eingabe, Historie, Namespace, Warteschlange, Build und Fristen. Versionieren Sie dauerhafte Befehlsänderungen innerhalb eines kompatiblen Handlers und qualifizieren Sie kaltes Replay. Siehe [Routing nach Definition](./worker-compatibility-routing.md#definition-fingerprint-evolution).
 
 ## Abbrechen, terminieren und terminale Ergebnisse behandeln {#cancel-terminate-and-handle-terminal-outcomes}
 

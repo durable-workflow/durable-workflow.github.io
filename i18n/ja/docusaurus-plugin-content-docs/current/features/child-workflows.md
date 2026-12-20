@@ -66,6 +66,11 @@ import TabItem from '@theme/TabItem';
   （`422 cancellation_cleanup_command_not_available`。
   [キャンセルと強制終了](./cancel-and-terminate.md#request-cancellation)を参照）。
 
+Server は明示的な ID を `ChildWorkflowScheduled` イベントの `requested_child_id` として記録します。
+Python と Rust の SDK はリプレイ時にこれをコードの ID と比較するため、履歴にすでに記録されている子の
+ID を追加、削除、変更すると `child_workflow_id_changed` で失敗します。このような変更は
+[バージョンチェック](./versioning.md)で保護してください。
+
 ### 名前空間の境界 {#namespace-boundary}
 
 子は常に親の名前空間で実行されます。別のワークフロー型、言語、タスクキューを選んでも、
@@ -149,6 +154,7 @@ class FulfilOrder:
         return (yield ctx.start_child_workflow(
             "shipping.parcel",
             [order_id],
+            workflow_id=f"parcel-{order_id}",
             task_queue="shipping",
             parent_close_policy="terminate",
         ))
@@ -156,7 +162,9 @@ class FulfilOrder:
 
 `start_child_workflow` は `cancellation_policy`、`retry_policy`
 （`ChildWorkflowRetryPolicy`）、`execution_timeout_seconds`、`run_timeout_seconds`、
-`result_type` も受け取ります。子のワークフロー ID は受け取らず、Server が割り当てます。
+`result_type` も受け取ります。`workflow_id` を指定しない場合は、Server が子の ID を割り当てます。
+無効な ID は何かが送信される前に `ValueError` を送出し、`child_workflow_explicit_id` を
+公開していない Server では、ワークフロータスクが `child_workflow_explicit_id_unavailable` で失敗します。
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -166,11 +174,13 @@ use durable_workflow::{json, ChildWorkflowOptions, ParentClosePolicy, Worker};
 
 pub fn register(worker: &mut Worker) {
     worker.register_workflow("orders.fulfil", |ctx, input| async move {
-        let order_id = input.get(0).cloned().unwrap_or_default();
+        let order_id = input[0].as_str().unwrap_or_default().to_string();
         let parcel = ctx
             .start_child_workflow(
                 "shipping.parcel",
-                ChildWorkflowOptions::new("shipping").parent_close_policy(ParentClosePolicy::Terminate),
+                ChildWorkflowOptions::new("shipping")
+                    .workflow_id(format!("parcel-{order_id}"))
+                    .parent_close_policy(ParentClosePolicy::Terminate),
                 json!([order_id]),
             )
             .await?;
@@ -180,8 +190,11 @@ pub fn register(worker: &mut Worker) {
 ```
 
 `ChildWorkflowOptions` では `cancellation_policy`、`retry_policy`、
-`execution_timeout_seconds`、`run_timeout_seconds` も設定できます。結果には子のワークフロー
-ID と実行 ID が含まれます。子のワークフロー ID のオプションはなく、Server が割り当てます。
+`execution_timeout_seconds`、`run_timeout_seconds` も設定できます。`workflow_id` を指定しない場合は、
+Server が子の ID を割り当てます。結果には子のワークフロー ID と実行 ID が含まれます。無効な ID は
+何かが送信される前に `Error::InvalidChildWorkflowOptions` を返し、`child_workflow_explicit_id` を
+公開していない Server では `Error::ChildWorkflowExplicitIdUnavailable` を返し、ワークフロータスクが
+失敗します。
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -211,7 +224,7 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 
 | オプション | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| 子のワークフロー ID | 提供されていません | `workflow_id` | 提供されていません | 提供されていません | `workflowId` |
+| 子のワークフロー ID | 提供されていません | `workflow_id` | `workflow_id` | `.workflow_id()` | `workflowId` |
 | タスクキュー | 提供されていません（親のキュー） | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
 | 親クローズポリシー | `ParentClosePolicy` | `parent_close_policy` | `parent_close_policy` | `.parent_close_policy()` | `parentClosePolicy` |
 | キャンセルポリシー | `CancellationPolicy` | `cancellation_policy` | `cancellation_policy` | `.cancellation_policy()` | `cancellationPolicy` |
@@ -220,9 +233,6 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 
 不足している機能は各 SDK のリポジトリで追跡されています。Go のオプションは
 [sdk-go issue 452](https://github.com/durable-workflow/sdk-go/issues/452)、子の
-ワークフロー ID は
-[sdk-python issue 600](https://github.com/durable-workflow/sdk-python/issues/600) と
-[sdk-rust issue 610](https://github.com/durable-workflow/sdk-rust/issues/610)、子の
 リトライポリシーは
 [sdk-typescript issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50) です。
 

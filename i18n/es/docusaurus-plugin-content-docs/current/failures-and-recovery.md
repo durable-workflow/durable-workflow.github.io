@@ -317,9 +317,10 @@ inmediato.
 | CLI | `dw workflow:repair <workflow-id>` |
 | PHP SDK | `Client::repairWorkflow($workflowId, $runId)` |
 | Python SDK | `await client.repair_workflow(workflow_id)`, para el run actual |
+| Rust SDK | `client.repair_workflow(workflow_id)` para el run actual, `client.repair_workflow_run(workflow_id, run_id)` para un run seleccionado |
 
-Los SDK de Go, Rust y TypeScript no tienen ninguna llamada de repair; usa la
-CLI o la ruta HTTP.
+Los SDK de Go y TypeScript no tienen ninguna llamada de repair; usa la CLI o la
+ruta HTTP.
 
 ## Rechazo de entrada en modo servicio y recuperación {#service-entry-recovery}
 

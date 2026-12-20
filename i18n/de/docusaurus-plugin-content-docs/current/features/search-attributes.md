@@ -247,8 +247,9 @@ async fn charged_orders(client: &Client) -> durable_workflow::Result<()> {
 
 `SearchAttributeUpdate` setzt typisierte Werte mit `keyword`, `string`, `int`,
 `float`, `bool`, `datetime` und `keyword_list` und entfernt Schlüssel mit
-`delete`. Das Rust SDK setzt Suchattribute nicht beim Start und registriert
-sie nicht. Siehe
+`delete`. `WorkflowStartOptions::search_attributes(update)` setzt sie beim
+Start, wobei ein `delete` abgelehnt wird, bevor etwas gesendet wird. Das Rust
+SDK registriert sie nicht. Siehe
 [Workflow-Listen und vollständiger Laufverlauf](../polyglot/rust.md#workflow-lists-and-history)
 im Rust-SDK-Leitfaden.
 
@@ -300,7 +301,7 @@ TypeScript-SDK-Leitfaden.
 | Operation | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
 | Definitionen registrieren, auflisten und löschen | Nein | Ja | Ja | Nein | Nein |
-| Beim Start setzen | Ja | Ja | Ja | Nein | Ja |
+| Beim Start setzen | Ja | Ja | Ja | Ja | Ja |
 | Upsert aus dem Workflow-Code | Nein | Ja | Ja | Ja | Ja |
 | Workflow-Listen filtern | Ja | Ja | Ja | Ja | Ja |
 

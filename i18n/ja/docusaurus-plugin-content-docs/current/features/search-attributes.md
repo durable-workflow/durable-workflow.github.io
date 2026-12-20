@@ -231,8 +231,9 @@ async fn charged_orders(client: &Client) -> durable_workflow::Result<()> {
 ```
 
 `SearchAttributeUpdate` は、`keyword`、`string`、`int`、`float`、`bool`、`datetime`、
-`keyword_list` で型付きの値を設定し、`delete` でキーを削除します。Rust SDK は、開始時に検索
-属性を設定せず、登録もしません。Rust SDK ガイドの
+`keyword_list` で型付きの値を設定し、`delete` でキーを削除します。
+`WorkflowStartOptions::search_attributes(update)` は開始時に検索属性を設定し、開始時の `delete` は
+何かが送信される前に拒否されます。Rust SDK は検索属性を登録しません。Rust SDK ガイドの
 [ワークフローの一覧と実行の完全な履歴](../polyglot/rust.md#workflow-lists-and-history)を
 参照してください。
 
@@ -281,7 +282,7 @@ SDK ガイドの[副作用、バージョニング、メタデータ](../polyglo
 | 操作 | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
 | 定義の登録、一覧表示、削除 | いいえ | はい | はい | いいえ | いいえ |
-| 開始時に設定する | はい | はい | はい | いいえ | はい |
+| 開始時に設定する | はい | はい | はい | はい | はい |
 | ワークフローコードから upsert する | いいえ | はい | はい | はい | はい |
 | ワークフローの一覧を絞り込む | はい | はい | はい | はい | はい |
 

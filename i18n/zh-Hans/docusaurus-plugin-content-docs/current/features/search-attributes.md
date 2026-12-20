@@ -220,8 +220,9 @@ async fn charged_orders(client: &Client) -> durable_workflow::Result<()> {
 ```
 
 `SearchAttributeUpdate` 通过 `keyword`、`string`、`int`、`float`、`bool`、
-`datetime` 和 `keyword_list` 设置带类型的值，并通过 `delete` 删除键。Rust SDK
-不会在启动时设置搜索属性，也不会注册它们。参见 Rust SDK 指南中的
+`datetime` 和 `keyword_list` 设置带类型的值，并通过 `delete` 删除键。
+`WorkflowStartOptions::search_attributes(update)` 在启动时设置它们，此时 `delete`
+会在发送任何内容之前被拒绝。Rust SDK 不会注册它们。参见 Rust SDK 指南中的
 [工作流列表与完整运行历史](../polyglot/rust.md#workflow-lists-and-history)。
 
 </TabItem>
@@ -269,7 +270,7 @@ TypeScript SDK 在启动时和从工作流代码中设置搜索属性，并通�
 | 操作 | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
 | 注册、列出和删除定义 | 否 | 是 | 是 | 否 | 否 |
-| 在启动时设置 | 是 | 是 | 是 | 否 | 是 |
+| 在启动时设置 | 是 | 是 | 是 | 是 | 是 |
 | 从工作流代码中 upsert | 否 | 是 | 是 | 是 | 是 |
 | 筛选工作流列表 | 是 | 是 | 是 | 是 | 是 |
 

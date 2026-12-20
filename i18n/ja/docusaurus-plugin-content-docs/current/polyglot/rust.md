@@ -627,6 +627,8 @@ async fn start(client: &Client) -> Result<()> {
 
 `Client::start_workflow` は両方のタイムアウトを未設定のままにします。期限は整数の秒で指定し、`0` を渡すとその設定を解除できます。両方を設定する場合、個別実行のタイムアウトは実行全体のタイムアウト以下にします。SDK は未設定のタイムアウトをリクエストから省略します。サーバーは名前空間のポリシーを適用し、適用される上限がなければ期限はありません。期限と continue-as-new の詳細は[タイムアウト](/docs/features/timeouts)を参照してください。
 
+`WorkflowStartOptions` は、`.memo(key, value)` で新しい実行のメモを、`.search_attributes(update)` で型付きの `SearchAttributeUpdate` から検索属性も設定します。それぞれエントリがある場合にだけ送信されるため、describe や可視性クエリは実行の最初のワークフロータスクより前にそれらを確認できます。`Client::signal_with_start` は `SignalWithStartOptions.start` でそれらを受け取ります。検索属性の削除は開始時には意味がなく、何かが送信される前に拒否されます。既存の開いている実行を返す開始では、その実行のメモと検索属性が維持されます。
+
 これらはワークフローポリシーであり、HTTP や結果ポーリングのタイムアウトではありません。特に `WorkflowResultOptions::timeout` は、ローカルの `result()` 呼び出しの待機を止めるだけです。ワークフロー実行を閉じたりキャンセルしたり変更したりしません。呼び出し元は返された ID を検査し、再び待機できます。`WorkflowStartOptions` で設定した実行全体または個別実行の期限は永続的な Server 状態で、期限切れになると Server は終了結果 `timed_out` で実行を閉じます。
 
 ## 決定的な並列グループ {#deterministic-parallel-groups}
@@ -852,7 +854,7 @@ Ok(())
 
 管理対象 Worker は `workflow_entry_arguments_validation` を自動的に通知します。検証済みの Server は失敗したタスクをリプレイブロック状態で保持し、元の実行を非終端のままにします。古いランタイムはタスクを再試行する場合があるため、SDK だけでは復旧契約全体は成立しません。
 
-`Client::describe_workflow_run(workflow_id, run_id)` で元の実行を、実行指定のデバッグエンドポイントでタスク理由を調べます。互換性のある入力デコードとコードを復元してから、[復旧手順](../failures-and-recovery.md#service-entry-recovery)の実行指定 HTTP 修復ルートを使ってください。この crate には `repair_workflow` の便利メソッドはありません。元の入力、履歴、名前空間、キュー、ビルド、期限を維持し、互換ハンドラー内で永続コマンドの変更をバージョン分岐して、コールドリプレイを検証します。[定義ルーティング](./worker-compatibility-routing.md#definition-fingerprint-evolution)も参照してください。
+`Client::describe_workflow_run(workflow_id, run_id)` で元の実行を、実行指定のデバッグエンドポイントでタスク理由を調べます。互換性のある入力デコードとコードを復元してから、[復旧手順](../failures-and-recovery.md#service-entry-recovery)で `Client::repair_workflow_run(workflow_id, run_id)` を呼び出してください。これは `repair_dispatched` または `repair_not_needed` を返し、現在の実行でなくなった実行を `historical_run_command_rejected` で拒否します。元の入力、履歴、名前空間、キュー、ビルド、期限を維持し、互換ハンドラー内で永続コマンドの変更をバージョン分岐して、コールドリプレイを検証します。[定義ルーティング](./worker-compatibility-routing.md#definition-fingerprint-evolution)も参照してください。
 
 ## キャンセル、終了、終了結果の処理 {#cancel-terminate-and-handle-terminal-outcomes}
 

@@ -308,9 +308,9 @@ driver = external_storage_driver_from_policy(
 | `await client.set_namespace_external_storage(name, driver=..., enabled=True, threshold_bytes=None, config=None)` | `NamespaceDescription` | Server のポリシー検証に失敗すると `InvalidArgument`、認証・Server エラー。 |
 | `await client.test_external_storage(driver=None, small_payload_bytes=None, large_payload_bytes=None)` | `StorageTestResult` | 対象ポリシーの必須フィールド不足で `InvalidArgument`、認証・Server エラー。 |
 
-`set_namespace_external_storage` は `dw namespace:set-storage-driver` に対応します。最初の位置引数は名前空間の `name` で、`describe_namespace`、`create_namespace`、`update_namespace` と一致します。非推奨の別名 `namespace=` は `DeprecationWarning` を出します。新しいコードでは位置引数 `name` を使うべきです。Server は `driver="local"` だけを受け付け、`config` からはディレクトリ URI だけを `{"uri": "file:///..."}` として保持します。返される `NamespaceDescription` は、呼び出し元が値を指定しなかったときのしきい値を含め、Server が実際に永続化したポリシーを反映します。
+`set_namespace_external_storage` は `dw namespace:set-storage-driver` に対応します。最初の位置引数は名前空間の `name` で、`describe_namespace`、`create_namespace`、`update_namespace` と一致します。非推奨の別名 `namespace=` は `DeprecationWarning` を出します。新しいコードでは位置引数 `name` を使うべきです。Server は `driver="local"` だけを受け付け、`config` からはディレクトリ URI だけを `{"uri": "file:///..."}` として保持します。クライアントは `driver` と `config` を指定どおりに送信し、Server はそれ以外のドライバーを `422 development_external_storage_driver_unqualified` で拒否します。これは `InvalidArgument` として送出されます。返される `NamespaceDescription` は、呼び出し元が値を指定しなかったときのしきい値を含め、Server が実際に永続化したポリシーを反映します。
 
-`test_external_storage` は `dw storage:test` に対応します。Server は対象の外部ストレージドライバーに小・大のペイロードを書いて読み戻し、`StorageTestResult` を返します。各ペイロードの `StoragePayloadTestResult` レコードに `wrote`、`read`、`verified`、`latency_ms`、`bytes` を公開します。
+`test_external_storage` は `dw storage:test` に対応します。Server は対象の外部ストレージドライバーに小・大のペイロードを書いて読み戻し、`StorageTestResult` を返します。各ペイロードの `StoragePayloadTestResult` レコードに `status`、`bytes`、`sha256`、`reference_identity_sha256` のフィールドを公開します。`local` 以外の `driver` は `422 storage_driver_unavailable` で拒否され、`InvalidArgument` として送出されます。
 
 `NamespaceDescription` は[外部ペイロードストレージ](#external-payload-storage)で説明した `external_payload_storage` ポリシーを持ちます。通常のクライアントは検出したランタイム転送を自動で使います。直接ヘルパーにはアプリケーション所有のプロバイダーアクセスが必要です。ポリシーの説明を取得しても、プロバイダーエンベロープが有効な Server リクエストにはなりません。
 
@@ -1088,6 +1088,8 @@ result = yield ctx.start_child_workflow(
 ```
 
 `execution_timeout_seconds` は再試行と continue-as-new 実行を含む論理的な子ワークフロー実行全体を制限します。`run_timeout_seconds` は子の各実行試行を制限します。子の実行が失敗すると再試行バックオフを適用します。不正な子開始コマンドはプロトコルエラーであり、子の試行として再試行しません。
+
+`workflow_id="order-42-shipment"` を渡すと、Server が割り当てる ID ではなく、その ID を子に付けます。ID は ASCII の英字、数字、`._:-` からなる 1 から 128 文字で、`.` や `..` は使えません。それ以外の値は `ValueError` を送出します。Server は `child_workflow_explicit_id` を公開している必要があります。公開していない場合、Worker は何も送信する前にワークフロータスクを `child_workflow_explicit_id_unavailable` で失敗させます。名前空間内のワークフローがすでに使っている ID は `409 child_workflow_id_unavailable` で拒否されます。リプレイは変更された ID を `child_workflow_id_changed` で拒否します。[子ワークフロー](../features/child-workflows.md#child-options)を参照してください。
 
 ### Continue-as-New {#continue-as-new}
 

@@ -202,8 +202,9 @@ async fn read_memo(client: &Client) -> durable_workflow::Result<()> {
 }
 ```
 
-Rust SDK не задає memo під час запуску. Опис workflow містить memo у своїх
-сирих (raw) полях. Див.
+`WorkflowStartOptions::memo(key, value)` задає запис memo під час запуску
+через `start_workflow_with_options` або signal-with-start. Опис workflow
+містить memo у своїх сирих (raw) полях. Див.
 [Списки workflow та повна історія запуску](../polyglot/rust.md#workflow-lists-and-history)
 у посібнику з Rust SDK.
 
@@ -248,7 +249,7 @@ console.log((await handle.describe()).raw['memo']);
 
 | Операція | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| Задавання під час запуску | Так | Так | Так | Ні | Так |
+| Задавання під час запуску | Так | Так | Так | Так | Так |
 | Upsert з коду workflow | Ні | Так | Так | Так | Так |
 | Читання з опису | Ні | `memo` | `memo` | Сирі поля | Сирі поля |
 
