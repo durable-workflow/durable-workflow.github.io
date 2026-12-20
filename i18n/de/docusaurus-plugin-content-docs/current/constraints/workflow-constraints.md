@@ -1,93 +1,139 @@
 ---
 sidebar_position: 2
+description: Die Determinismusregeln für Workflow-Code in den SDKs für Go, PHP, Python, Rust und TypeScript, die Replay-sicheren Hilfsfunktionen, die Uhren, Zufall und Ein-/Ausgabe ersetzen, und Replay-bewusstes Logging.
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Workflow-Einschränkungen {#workflow-constraints}
 
-:::caution Eingebettete Laravel-Bibliothek
+Jeder Workflow-Task übergibt einem Worker die Historie des Laufs, und das SDK
+führt die Workflow-Funktion von Anfang an erneut aus und gleicht jeden
+dauerhaften Aufruf, den sie macht, mit den aufgezeichneten Ereignissen ab. Die
+Workflow-Funktion muss bei derselben Historie jedes Mal dieselben dauerhaften
+Aufrufe in derselben Reihenfolge ausführen. Tut sie das nicht, kann das SDK die
+Historie nicht abgleichen, der Workflow-Task schlägt fehl, und der Server
+zeichnet den Fehlschlag auf und wiederholt den Task, statt neue Befehle
+aufzuzeichnen.
 
-Die Konzepte auf dieser Seite gelten für jedes SDK. Die Beispiele verwenden die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+Workflow-Code darf daher von nichts abhängen, was sich zwischen Durchläufen
+derselben Historie ändern kann:
 
-:::
+- **Die Uhr.** Verwenden Sie die Replay-sichere Uhr des SDK, sofern es eine
+  hat, übergeben Sie die Zeit als Argument oder zeichnen Sie sie mit einem
+  [Seiteneffekt](../features/side-effects.md) auf. Warten Sie mit dauerhaften
+  Timern, niemals durch Schlafenlegen des Threads.
+- **Zufall und neue IDs.** Verwenden Sie die Replay-sicheren Hilfsfunktionen
+  des SDK oder einen Seiteneffekt.
+- **Ein-/Ausgabe und Live-Zustand.** Netzwerkaufrufe, Dateien, Datenbanken,
+  Caches, Umgebungsvariablen, der aktuelle Benutzer und veränderlicher globaler
+  Zustand gehören in Aktivitäten. Übergeben Sie die Werte, die der Workflow
+  benötigt, als Argumente oder lesen Sie sie in einer Aktivität.
+- **Nebenläufigkeit.** Führen Sie dauerhafte Aufrufe nur über die Parallel- und
+  Auswahl-Hilfsfunktionen des SDK nebenläufig aus. Threads, Goroutinen und
+  gewöhnliche Promise-Wettläufe enden in einer Reihenfolge, die vom Timing
+  abhängt.
+- **Ungeordnete Iteration.** Sortieren Sie die Schlüssel einer Map, bevor Sie
+  daraus Arbeit planen.
+- **Codeänderungen.** Wer die dauerhaften Aufrufe eines laufenden Workflows
+  ändert, benötigt einen [Versionsmarker](../features/versioning.md).
 
-Eine Workflow-Klasse darf nicht von externen Zuständen oder Diensten abhängen, die sich ändern können. Das betrifft die aktuelle Uhrzeit, den angemeldeten Nutzer, externe Netzwerkressourcen und jede andere veränderliche Zustandsquelle.
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-Beispiele für Operationen, die nicht in den Workflow-Code gehören:
+| Statt | Verwenden Sie |
+| --- | --- |
+| `time.Now()` | `ctx.Now()` |
+| `time.Sleep`, `time.After` | `workflow.Sleep` |
+| `math/rand`, eine neue UUID | `workflow.RandomInt64`, `workflow.RandomUUID`, `workflow.SideEffect` |
+| Goroutinen, Channels, `select` | `workflow.Parallel`, `workflow.All`, `workflow.Select` |
+| Iteration über eine Map, um Arbeit zu planen | Sortierte Schlüssel |
 
-- Verwenden Sie nicht `Carbon::now()` für die aktuelle Uhrzeit. Jeder Aufruf kann ein anderes Ergebnis liefern. Nutzen Sie `Workflow\V2\Workflow::now()` oder die Hilfsfunktion `Workflow\V2\now()`. Beide liefern eine für Replay geeignete Workflow-Zeit.
-- Verwenden Sie nicht `Auth::user()`. Das Ergebnis hängt vom gerade angemeldeten Nutzer ab. Übergeben Sie den Nutzer beim Start als Workflow-Eingabe.
-- Führen Sie keine Netzwerkaufrufe zu externen Ressourcen aus. Verfügbarkeit und Laufzeit können schwanken. Übergeben Sie benötigte Daten beim Start oder lesen Sie sie in einer Aktivität.
-- Verwenden Sie keine Zufallszahlengeneratoren oder andere Zufallsquellen außerhalb eines Side Effects. Jeder Aufruf kann ein anderes Ergebnis liefern. Übergeben Sie benötigte Zufallswerte als Eingabe.
+Der [Analyzer `workflowcheck`](../polyglot/go.md#workflowcheck) findet
+Uhrzeitabfragen, Zufallswerte, Map-Iteration, Goroutinen, Channels und übliche
+Ein-/Ausgabe in Workflow-Funktionen.
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+| Statt | Verwenden Sie |
+| --- | --- |
+| `time()`, `new DateTimeImmutable()` | `$context->replayNow()` |
+| `sleep()`, `usleep()` | `$context->sleep()` |
+| `random_int()`, `uniqid()` | `$context->sideEffect()` |
+| Direkte HTTP-, Datenbank- oder Cache-Aufrufe | `$context->activity()` |
+| Nebenläufige dauerhafte Aufrufe | `$context->all()`, `$context->select()` |
+
+`replayNow()` wirft `ReplayClockUnavailable`, wo das SDK die Zeit nicht
+nachweisen kann; siehe [Replay-sichere Workflow-Zeit](../polyglot/php.md#replay-safe-workflow-time).
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+| Statt | Verwenden Sie |
+| --- | --- |
+| `datetime.now()`, `time.time()` | `ctx.replay_now()`; `ctx.now()` ist die feste Startzeit des Laufs |
+| `time.sleep()`, `asyncio.sleep()` | `yield ctx.start_timer()` |
+| `random.random()`, `uuid.uuid4()` | `ctx.random()`, `ctx.uuid4()`, `ctx.uuid7()` |
+| Direkte HTTP-, Datei- oder Datenbankaufrufe | `yield ctx.schedule_activity()` |
+| Threads oder Tasks | `ctx.parallel()`, `ctx.select()` oder das Ausgeben einer Liste von Befehlen per `yield` |
+
+Siehe [Determinismusregeln](../polyglot/python.md#determinism-rules).
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+| Statt | Verwenden Sie |
+| --- | --- |
+| `SystemTime::now()` | `ctx.replay_now()` |
+| `tokio::time::sleep` | `ctx.sleep()`, `ctx.start_timer()` |
+| `thread_rng`, eine neue UUID | `ctx.uuid_v4()`, `ctx.side_effect()` |
+| `tokio::select!`, `tokio::spawn` | `ctx.select()`, `ctx.parallel()` |
+| Iteration über eine `HashMap`, um Arbeit zu planen | Eine `BTreeMap` oder sortierte Schlüssel |
+
+Siehe [Determinismusregeln für Rust](../polyglot/rust.md#rust-determinism-rules).
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+| Statt | Verwenden Sie |
+| --- | --- |
+| `Date.now()`, `new Date()` | Nicht vorhanden: Das TypeScript-SDK hat keine Replay-sichere Uhr. Übergeben Sie die Zeit oder zeichnen Sie sie mit `ctx.sideEffect()` auf. |
+| `setTimeout` | `ctx.sleep()`, `ctx.condition()` |
+| `Math.random()`, `crypto.randomUUID()` | `ctx.sideEffect()` |
+| `Promise.all()`, `Promise.race()` über dauerhafte Aufrufe | `ctx.all()`, `ctx.race()`, `ctx.any()`, `ctx.allSettled()` |
+
+Der Worker lehnt einen Task, der über `Promise.all()` oder `Promise.race()` auf
+zwei oder mehr dauerhafte Aufrufe wartet, mit `ungrouped_concurrent_await` ab.
+Workflow-Code läuft ohne Sandbox; siehe [Workflows und Aktivitäten definieren](../polyglot/typescript.md#define).
+
+</TabItem>
+</Tabs>
+
+[Replay-Tests](../testing.md) gegen aufgezeichnete Historien finden, was diese
+Regeln und Werkzeuge übersehen.
 
 ## Logging aus Workflow-Code {#workflow-logging}
 
-Die Engine spielt einen Workflow bei jedem Aufwachen aus seinem Verlauf erneut ab, daher wird ein gewöhnlicher Log-Aufruf im Workflow-Code für jeden abgeschlossenen Schritt erneut geschrieben. Ein Workflow mit 50 Schritten protokolliert seine erste Zeile 50-mal. Verwenden Sie stattdessen den replay-bewussten Logger. Er schreibt nur, wenn der Code zum ersten Mal ausgeführt wird. Die Logger für eingebettete Workflows, das PHP SDK und Rust ergänzen jede Zeile zusätzlich um die Identität des Laufs:
+Das SDK spielt einen Workflow bei jedem Workflow-Task aus seiner Historie
+erneut ab, daher schreibt ein gewöhnlicher Log-Aufruf im Workflow-Code bei jedem
+Task erneut. Ein Workflow mit 50 Schritten loggt seine erste Zeile 50-mal.
+Verwenden Sie stattdessen den Replay-bewussten Logger des SDK. Er schreibt nur,
+wenn der Code zum ersten Mal ausgeführt wird.
 
-- Eingebettete Workflows (Workflow 2.42.0 oder neuer): `$this->logger()` liefert einen PSR-3-Logger, der über den Laravel-Logger oder über den übergebenen Kanal schreibt, etwa `$this->logger('workflow')`. Jede Zeile enthält `workflow_instance_id`, `workflow_run_id`, `workflow_type` und `namespace`. `$this->replayState()` liefert `Workflow\V2\Enums\WorkflowReplayState` (`Replaying`, `Executing` oder `Unavailable`), und `$this->isReplaying()` ist die boolesche Form.
-- PHP SDK: `$context->logger()` schreibt über den PSR-3-Logger des `Worker`. Siehe den [PHP-SDK-Leitfaden](../polyglot/php.md#workflow-logging).
-- Python SDK: `ctx.logger`, der während eines Replays schweigt, aber keine Identität des Laufs ergänzt.
-- Rust SDK: `ctx.logger()`. Siehe den [Workflow-Logger des Rust SDK 4.17](../polyglot/rust.md#workflow-logging).
-
-```php
-use function Workflow\V2\activity;
-use Workflow\V2\Workflow;
-
-final class ShipOrderWorkflow extends Workflow
-{
-    public function handle(string $orderId): string
-    {
-        $this->logger()->info('Shipping started', ['order_id' => $orderId]);
-        $label = activity(PrintLabelActivity::class, $orderId);
-        $this->logger()->info('Label printed', ['label' => $label]);
-
-        return $label;
-    }
-}
-```
-
-Abfragen und Update-Validatoren protokollieren nie, weil sie immer ein Replay sind.
-
-In eingebetteten Workflows werden die Zeilen geschrieben, nachdem die Datenbanktransaktion des Workflow-Tasks committet wurde; ein Task, der zurückgerollt wird, schreibt also nichts. Code, der auf einem ausstehenden `select()`-Handle wartet, ohne einen Schritt aufzuzeichnen, protokolliert einmal, und zwar in dem Task, der über das Warten hinauskommt. Zeilen aus einem live ausgeführten Update-Handler werden geschrieben, wenn das Update angewendet wird. Im PHP SDK werden die Zeilen geschrieben, nachdem der Server den Workflow-Task angenommen hat; siehe den [PHP-SDK-Leitfaden](../polyglot/php.md#workflow-logging).
-
-Logging ist eine Prozessbeobachtung. Halten Sie dauerhafte Workflow-Befehle unabhängig von Replay-Zustandsbeobachtungen und der Log-Zustellung. Ein replay-bewusster Logger ist kein Exactly-once-Outbox: Stirbt ein eingebetteter Worker oder ein Worker des PHP SDK zwischen dem Commit bzw. der Annahme und dem Schreiben, gehen diese Zeilen verloren, und der Rust-Logger kann eine Meldung aus einem nicht committeten Versuch nach einem Absturz oder Retry wiederholen. Halten Sie Host-Handler begrenzt und nicht blockierend, damit Logging den Worker nicht aufhält. Legen Sie dauerhafte Geschäftseffekte stattdessen in die passende Aktivität oder aufgezeichnete Workflow-Operation.
-
-## Prüfungen beim Anwendungsstart {#boot-time-guardrails}
-
-Für unter `workflows.v2.types.workflows` registrierte Workflow-Klassen prüft das Paket beim Start offensichtliche Replay-unsichere Aufrufe wie `Carbon::now()`, `Auth::user()`, `DB::`, `Http::` und `random_int()`. Die Einstellung `workflows.v2.guardrails.boot` bestimmt die Behandlung:
-
-| Modus | Verhalten |
+| SDK | Replay-bewusster Logger |
 | --- | --- |
-| `warn` (Standard) | Pro Fund wird eine Warnung protokolliert. Der Anwendungsstart wird nicht blockiert. |
-| `silent` | Die Startprüfung wird vollständig übersprungen. |
-| `throw` | Beim ersten Fund wird eine `LogicException` ausgelöst. Geeignet für CI. |
+| Go | `ctx.Logger()` gibt den `*slog.Logger` des Workers mit der Lauf- und Task-Identität zurück und verwirft Einträge während des Replays. Siehe [Metriken und Logging](../polyglot/go.md#metrics). |
+| PHP | `$context->logger()` schreibt über den PSR-3-Logger des Workers mit der Identität des Laufs, nachdem der Server den Workflow-Task angenommen hat. Siehe [Replay-bewusstes Workflow-Logging](../polyglot/php.md#workflow-logging). |
+| Python | `ctx.logger` ist während des Replays stumm und fügt keine Laufidentität hinzu. Siehe [Replay-bewusstes Logging](../polyglot/python.md#replay-aware-logging). |
+| Rust | `ctx.logger()` schreibt mit der Identität des Laufs in den `tracing`-Subscriber der Anwendung. Siehe [Replay-bewusstes Workflow-Logging](../polyglot/rust.md#workflow-logging). |
+| TypeScript | Nicht vorhanden. Loggen Sie aus Aktivitäten oder loggen Sie nur, was gefahrlos wiederholt werden kann. |
 
-```php
-// config/workflows.php
-'v2' => [
-    'guardrails' => [
-        'boot' => env('DW_V2_GUARDRAILS_BOOT', 'warn'),
-    ],
-],
-```
-
-Setzen Sie in CI `DW_V2_GUARDRAILS_BOOT=throw`, um Builds mit neuen Replay-unsicheren Aufrufen abzulehnen. In Produktion verhindert `warn`, dass eine bislang unentdeckte Stelle eine Bereitstellung blockiert.
-
-### Was die Prüfung erkennt {#scan-coverage}
-
-Die Prüfung ist lexikalisch. Sie liest nur die Workflow-Klasse, ihre Elternklassen und Traits und meldet:
-
-- Zugriffe auf die aktuelle Zeit: `time()`, `date()`, `microtime()`, `hrtime()`, `today()`, statische Aufrufe wie `Carbon::now()` sowie `new DateTime()`, `new DateTimeImmutable()`, `new Carbon()` oder `new CarbonImmutable()` ohne Argument oder mit einer relativen Zeit wie `'now'` oder `'+1 day'`. Ein festes Datum wird nicht gemeldet.
-- Zufall: `random_int()`, `random_bytes()`, `rand()`, `mt_rand()`, `uniqid()`, `shuffle()`, `array_rand()`, `str_shuffle()` und Helfer wie `Str::uuid()`.
-- externer Zustand: `DB::`, `Cache::`, `Http::`, `Auth::`, `auth()` und `request()`.
-
-Aufrufe über Hilfs- oder Service-Klassen, Werte, die vom Prozesszustand abhängen, etwa statische Eigenschaften oder die Reihenfolge ungeordneter Daten, und alles, was erst zur Laufzeit entschieden wird, erkennt sie nicht. Eine Prüfung ohne Befund beweist keinen Determinismus. Führen Sie die [Replay-Prüfung](../testing.md) gegen aufgezeichnete Verläufe aus, um den Rest zu finden.
-
-Im Umfang der ersten Veröffentlichung ist die Startprüfung die einzige blockierende Schutzprüfung für den Workflow-Modus. Beim Beanspruchen einer Workflow-Aufgabe führt die Laufzeitumgebung keine zusätzliche Determinismusdiagnose aus. Diese Entscheidung für 2.0 erlaubt es, lokal registrierte PHP-Workflows vor der Bereitstellung zu prüfen. Waterline zeigt abweichende Definitionsfingerprints bei lang laufenden Workflows, ohne zusätzliche Bereitstellungsfehler durch Aufgaben verschiedener Builds zu erzeugen.
-
-Auch Läufe ohne Fingerprint folgen einer vorsichtigen Regel. Erreicht ein Lauf einen neuen `getVersion()`-Zweig und stammt seine `WorkflowStarted`-Historie aus der Zeit vor dem Fingerprint-Snapshot, bleibt der Lauf auf `WorkflowStub::DEFAULT_VERSION`. Die aktuelle Definition wird nicht automatisch als sicher angenommen. Siehe [Versionierung](../features/versioning.md).
-
-### Änderungen an Kommentaren und Formatierung {#comment-only-edits}
-
-Standardmäßig erfasst ein Definitions-Fingerprint die unveränderten Quellzeilen. Das reine Bearbeiten von Kommentaren, Docblocks oder Leerraum in einer Workflow-Klasse, ihren Traits oder übergeordneten Workflow-Klassen oder innerhalb einer `await()`-Bedingungs-Closure gilt daher für laufende Läufe als Definitionsänderung: Ein fehlender `getVersion()`- oder `patched()`-Marker ergibt `WorkflowStub::DEFAULT_VERSION`, und eine geänderte Bedingungs-Closure lässt das Replay fehlschlagen.
-
-Ab 2.34 können Worker stattdessen Fingerprints der PHP-Code-Tokens ohne Kommentare und Leerraum aufzeichnen (Präfix `sha256-tokens:`), die solche Änderungen nicht beeinflussen. Aktivieren Sie das mit `DW_DEFINITION_FINGERPRINT_VERSION=v2`, sobald alle Worker auf 2.34 oder neuer aktualisiert sind, denn ein älterer Worker behandelt einen solchen Lauf als geändert. Jeder Lauf behält die Fingerprint-Version, die er aufgezeichnet hat: Läufe, die vor der Umstellung gestartet wurden, bleiben empfindlich für Kommentaränderungen, und ein Zurückschalten auf `v1` ist sicher.
+Logging ist eine Prozessbeobachtung, kein dauerhafter Effekt. Halten Sie
+Workflow-Entscheidungen unabhängig vom Replay-Zustand und von der
+Log-Zustellung. Ein Replay-bewusster Logger ist keine Exactly-once-Outbox: Ein
+Worker, der zwischen der Annahme des Tasks durch den Server und dem
+Schreibvorgang abstürzt, verliert diese Zeilen, und der Rust-Logger kann eine
+Nachricht aus einem Versuch wiederholen, der nie festgeschrieben wurde. Legen
+Sie dauerhafte Geschäftseffekte hinter eine Aktivität.

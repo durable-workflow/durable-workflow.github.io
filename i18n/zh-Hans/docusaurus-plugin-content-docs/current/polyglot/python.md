@@ -41,6 +41,8 @@ Python SDK 2.5.0 为粘性执行增加可选的有界历史缓存。请使用 Se
 ## 要求 {#requirements}
 
 - Python 3.10 或更高版本
+- Docker（用于本快速入门中的本地 Server），或一个现有的
+  [自托管 Server](/docs/polyglot/server)
 
 ## 安装 {#installation}
 
@@ -352,7 +354,7 @@ Python SDK 2.17.2 修复了包含字节的有效 Avro 查询结果。`result_env
 
 `update_workflow` 默认为 `wait_for="accepted"`。其回执可能包含 `update_status="accepted"` 和 `result=None`。使用 `wait_for="completed"` 时，`wait_timeout_seconds` 限制等待时间。等待到期后，回执仍为已接受，并设置 `wait_timed_out=True`。只有 `update_status="completed"` 才表示结果已完成，包括 `None`。请保留 `update_id`，以便[稍后读取结果](https://python.durable-workflow.com/reference/client/#read-an-update-outcome)。
 
-`start_workflow` 接受 `workflow_type`、`task_queue`、可选 `workflow_id`、可选 `input`、`duplicate_policy`、`memo`、`search_attributes`、`business_key`、`execution_timeout_seconds` 和 `run_timeout_seconds`。所有调用方负载在越过 HTTP 边界前都进行 Avro 封装。
+`start_workflow` 接受 `workflow_type`、`task_queue` 和必需的 `workflow_id`，以及可选的 `input`、`duplicate_policy`、`memo`、`search_attributes`、`execution_timeout_seconds`、`run_timeout_seconds`、`priority`、`fairness_key`、`fairness_weight` 和 `build_id`。它没有 `business_key` 参数。所有调用方负载在越过 HTTP 边界前都进行 Avro 封装。
 
 脚本已知工作流 ID 且需要句柄风格方法时，使用 `client.get_workflow_handle(workflow_id, run_id=None, workflow_type="")`。
 

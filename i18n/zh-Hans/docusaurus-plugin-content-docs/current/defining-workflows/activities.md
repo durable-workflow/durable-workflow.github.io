@@ -1,102 +1,263 @@
 ---
 sidebar_position: 2
 title: 活动
-description: 定义活动类，处理非确定性副作用、重试、路由和逐调用选项。
+description: 定义处理副作用的活动，在工作流代码中以重试、超时和任务队列路由调用它们，并利用其持久标识实现幂等。
 tags:
   - authoring
   - activities
   - retries
 keywords:
-  - 持久工作流活动类
+  - 持久工作流活动
   - 活动选项
-  - 非确定性副作用
+  - 活动执行 ID
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # 活动 {#activities}
 
-:::caution 嵌入式 Laravel 库
-
-本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
-
-:::
-
-活动是执行特定任务或操作的工作单元，例如发起 API 请求、处理数据或发送邮件，可由工作流执行。
+活动是带有副作用的工作单元，例如一次 API 请求、一次数据库写入或一封邮件。
+活动和工作流一样在你的 Worker 上运行，但它们不会被重放。Server 负责调度活动、
+重试活动、强制执行其截止时间，并把结果记录在工作流的历史中。
 
 :::note 持久执行契约
-普通 v2 活动作为持久队列任务运行。本地活动是显式的同进程原语，适用于短时活动工作，仍会记录持久活动历史。多个持久活动步骤需要同一 Worker 租约时，可使用 Worker 会话。粘性执行是受支持的重放优化，不是正确性契约。准确契约见[活动执行模型](/docs/features/activity-execution-model)、[本地活动](/docs/features/local-activities)、[Worker 会话](/docs/features/worker-sessions)和[粘性执行](/docs/features/sticky-execution)。
+普通活动是任务队列上的一个任务，任何注册了其类型的 Worker 都可以领取。
+[本地活动](/docs/features/local-activities)在工作流任务期间于工作流 Worker
+内部运行短时活动，并且仍会记录活动历史。[Worker 会话](/docs/features/worker-sessions)
+让多个活动调用保持在同一个 Worker 上。[粘性执行](/docs/features/sticky-execution)
+是一种重放优化，而不是正确性契约。准确契约参见
+[活动执行模型](/docs/features/activity-execution-model)。
 :::
 
-可使用 Artisan 命令 `make:activity` 创建新活动：
+## Server 记录什么 {#what-the-server-records}
 
-```php
-php artisan make:activity MyActivity --v2
+当工作流代码调用活动时，Worker 会返回一个 `schedule_activity` 命令。
+随后 Server 会：
+
+- 记录一个 `ActivityScheduled` 事件，并创建一个带有稳定
+  `activity_execution_id` 的**活动执行**；
+- 把活动任务放到命令的 `queue` 上；如果调用没有指定队列，则放到工作流的任务队列上；
+- 每当有 Worker 领取该任务时，创建一个带有自己 `activity_attempt_id` 的**尝试**，
+  并把该尝试租给这个 Worker；
+- 随命令记录重试策略和超时，按所记录的策略重试失败的尝试，
+  并让超过截止时间的尝试失败；
+- 只记录一次 `ActivityCompleted` 或 `ActivityFailed`，并用一个新的工作流任务唤醒工作流。
+
+在 Native Server 3.35.0 及更高版本中，如果活动既没有设置 start-to-close、
+schedule-to-close，也没有设置心跳超时，就会获得
+[一小时的默认截止时间](../polyglot/activity-options.md#default-remote-activity-deadline)。
+如果 Server 已把某个 Worker 的租约交给另一个尝试，它会拒绝该 Worker 的迟到完成。
+
+## 定义并调用活动 {#define-and-call}
+
+每个示例都定义了 `orders.charge`，并在工作流中于 `payments` 队列上调用它：
+最多尝试五次，重试间隔为 1、2、4 和 8 秒，每次尝试限时 30 秒。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	"context"
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type ChargeInput struct {
+	OrderID string
+	Amount  int64
+}
+
+var Charge = dw.Activity[ChargeInput, string]("orders.charge")
+
+func charge(ctx context.Context, input ChargeInput) (string, error) {
+	worker.ActivityLogger(ctx).Info("charging", "order", input.OrderID)
+	return "receipt-" + input.OrderID, nil
+}
+
+func chargeOrder(ctx workflow.Context, input ChargeInput) (string, error) {
+	return workflow.CallActivityWithOptions(ctx, Charge, input, workflow.ActivityOptions{
+		TaskQueue:           "payments",
+		StartToCloseTimeout: 30 * time.Second,
+		RetryPolicy: &workflow.ActivityRetryPolicy{
+			MaxAttempts: 5,
+			Backoff:     []time.Duration{1 * time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second},
+		},
+	})
+}
 ```
 
-继承 `Activity` 类并实现 `handle()` 方法来定义活动。
+用 `worker.RegisterActivity(&registry, Charge, charge)` 注册该函数。
+参见 Go SDK 指南中的[活动](../polyglot/go.md#activities)。
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Activity;
+<?php
 
-class MyActivity extends Activity
+use DurableWorkflow\Attribute\Activity;
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\ActivityContext;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class PaymentActivities
 {
-    public function handle()
+    #[Activity('orders.charge')]
+    public function charge(ActivityContext $context, string $orderId, int $amount): string
     {
-        // Perform some work...
-        return $result;
+        return "receipt-{$orderId}";
+    }
+}
+
+final class ChargeOrderWorkflow
+{
+    #[Workflow('orders.charge-order')]
+    public function run(WorkflowContext $context, string $orderId, int $amount): string
+    {
+        return $context->activity('orders.charge', [$orderId, $amount], [
+            'queue' => 'payments',
+            'start_to_close_timeout' => 30,
+            'retry_policy' => [
+                'max_attempts' => 5,
+                'backoff_seconds' => [1, 2, 4, 8],
+            ],
+        ]);
     }
 }
 ```
 
-## 执行契约 {#execution-contract}
+参见 PHP SDK 指南中的[活动重试上下文与所属运行](../polyglot/php.md#activity-retry-context)。
 
-每次 `activity(...)` 调用都会在工作流历史中记录活动命令，并创建供 Worker 认领的持久队列任务。普通活动可由任何兼容 Worker 认领；工作流显式选择 [Worker 会话](/docs/features/worker-sessions)契约时，可将一系列活动尝试固定到同一 Worker 会话租约。
+</TabItem>
+<TabItem value="python" label="Python">
 
-如果只需要可安全重放的值，无需调度队列工作，请使用 [`sideEffect(...)`](/docs/features/side-effects)。如果需要短时、可重试且具有超时、心跳和活动历史语义的同进程活动，请使用[本地活动](/docs/features/local-activities)。完整的放置模型见[活动执行模型](/docs/features/activity-execution-model)，粘性重放缓存行为见[粘性执行](/docs/features/sticky-execution)。
+```python
+from durable_workflow import ActivityRetryPolicy, activity, workflow
 
-## 幂等性与持久标识 {#idempotency-and-durable-identity}
 
-活动执行遵循至少一次语义。重试、租约过期和重新投递可能使同一逻辑活动被观察多次，因此副作用或远程目标必须可安全重复执行。
+@activity.defn(name="orders.charge")
+async def charge(order_id: str, amount: int) -> str:
+    return f"receipt-{order_id}"
 
-活动内部需要关联标识或远程去重时，请使用运行时的持久标识：
 
-- `activityId()` 标识跨重试的同一次逻辑活动执行，是默认的远程幂等键。
-- `attemptId()` 标识该执行的一次具体尝试。
-- `attemptCount()` 表示当前正在运行第几次尝试。
-
-远程系统应将重试视为同一逻辑请求时，优先使用 `activityId()`。只有远程系统确实需要区分不同尝试时，才使用 `attemptId()`。如果 Worker 完成远程工作、丢失租约后迟报结果，引擎可能因为其他 Worker 已提交胜出的持久结果而拒绝迟到的完成报告，但远程副作用可能已经发生。
-
-这些标识背后的运维模型见[执行保证与幂等性](/docs/constraints/execution-guarantees)、[心跳](/docs/features/heartbeats)和[故障与恢复](/docs/failures-and-recovery)。
-
-## 逐调用覆盖 {#per-call-overrides}
-
-路由和重试默认使用活动类自身的 `$connection`、`$queue`、`$tries` 和 `backoff()` 设置。单次调用需要覆盖这些设置时，例如将一次调用路由到高优先级队列或增加重试次数，请传入 `ActivityOptions` 实例：
-
-```php
-use function Workflow\V2\activity;
-use Workflow\V2\Support\ActivityOptions;
-
-$result = activity(
-    MyActivity::class,
-    new ActivityOptions(queue: 'high-priority', maxAttempts: 5),
-    'Taylor',
-);
+@workflow.defn(name="orders.charge-order")
+class ChargeOrderWorkflow:
+    def run(self, ctx, order_id, amount):
+        return (yield ctx.schedule_activity(
+            "orders.charge",
+            [order_id, amount],
+            queue="payments",
+            start_to_close_timeout=30,
+            retry_policy=ActivityRetryPolicy(max_attempts=5, backoff_seconds=[1, 2, 4, 8]),
+        ))
 ```
 
-包含超时和心跳在内的完整字段列表见[活动选项](/docs/polyglot/activity-options/)。
+参见 Python SDK 指南中的[定义活动](../polyglot/python.md#defining-activities)。
 
-## 本地活动调用 {#local-activity-calls}
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-短时幂等副作用需要在当前工作流 Worker 进程内运行，同时仍需活动重试、超时、心跳、取消和历史语义时，使用 `localActivity(...)`：
+```rust
+use std::time::Duration;
 
-```php
-use Workflow\V2\Support\LocalActivityOptions;
-use function Workflow\V2\localActivity;
+use durable_workflow::{ActivityOptions, ActivityRetryPolicy, Worker};
 
-$receipt = localActivity(
-    SendReceiptActivity::class,
-    new LocalActivityOptions(maxAttempts: 3, startToCloseTimeout: 10),
-    $orderId,
-);
+pub fn register(worker: &mut Worker) {
+    worker.register_typed_activity_args(
+        "orders.charge",
+        |_ctx, (order_id, _amount): (String, u64)| async move {
+            Ok(format!("receipt-{order_id}"))
+        },
+    );
+
+    worker.register_workflow("orders.charge-order", |ctx, input| async move {
+        ctx.activity_with_options(
+            "orders.charge",
+            ActivityOptions::new()
+                .task_queue("payments")
+                .start_to_close_timeout(Duration::from_secs(30))
+                .retry_policy(
+                    ActivityRetryPolicy::new(5).backoff_intervals([1, 2, 4, 8].map(Duration::from_secs)),
+                ),
+            input,
+        )
+        .await
+    });
+}
 ```
 
-本地活动不创建普通活动任务，因此会拒绝 `connection`、`queue`、Worker 会话路由和 schedule-to-start 选项。完整契约见[本地活动](/docs/features/local-activities)。
+参见 Rust SDK 指南中的[位置活动实参](../polyglot/rust.md#positional-activity-arguments)
+和[活动重试退避](../polyglot/rust.md#activity-retry-backoff)。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="charge.ts"
+import { implementActivity } from '@durable-workflow/sdk/worker';
+import { defineActivity, defineWorkflow, withActivityOptions } from '@durable-workflow/sdk/workflow';
+
+export const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge');
+
+export const chargeActivity = implementActivity(charge, async (_ctx, orderId, _amount) => `receipt-${orderId}`);
+
+export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, orderId: string, amount: number) => {
+  return ctx.activity(
+    withActivityOptions(charge, {
+      taskQueue: 'payments',
+      startToCloseTimeout: 30,
+      retryPolicy: { maxAttempts: 5, backoffSeconds: [1, 2, 4, 8] },
+    }),
+    orderId,
+    amount,
+  );
+});
+```
+
+也可以用 `defineActivity(name, options)` 在引用上一次性设置选项。
+参见 TypeScript SDK 指南中的[活动](../polyglot/typescript.md#activities)。
+
+</TabItem>
+</Tabs>
+
+[各 SDK 的活动选项](../polyglot/activity-options.md)列出了每个选项、其单位以及它所设置的 Server 字段。
+
+## 幂等与持久标识 {#idempotency-and-durable-identity}
+
+活动执行是至少一次的。一次重试、一个过期的租约或一个丢失的响应，
+都可能让同一个逻辑活动运行不止一次，因此它的效果必须可以安全地重复。
+每次尝试都携带 Server 分配的标识：
+
+- **活动执行 ID** 指代一个逻辑活动及其所有重试。把它用作远程系统的幂等键。
+- **尝试 ID** 指代一次尝试。只有在远程系统必须区分各次尝试时才使用它。
+- **尝试序号**为尝试计数，从 1 开始。
+
+| SDK | 执行 ID | 尝试 ID 和序号 | 所属工作流和运行 |
+| --- | --- | --- | --- |
+| Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.AttemptID`, `.AttemptNumber` | 仅 `.RunID`；Go SDK 不向活动暴露工作流 ID |
+| PHP | `$context->activityExecutionId` | `$context->activityAttemptId`, `$context->attemptNumber` | `$context->workflowId`, `$context->runId` |
+| Python | `activity.context().info.activity_execution_id` | `.activity_attempt_id`, `.attempt_number` | `.workflow_id`, `.run_id` |
+| Rust | `ctx.activity_execution_id()` | `ctx.activity_attempt_id`, `ctx.attempt_number` | `ctx.workflow_id()`, `ctx.run_id()` |
+| TypeScript | `ctx.info.activityExecutionId` | `ctx.info.activityAttemptId`, `ctx.info.attemptNumber` | `ctx.info.workflowId`, `ctx.info.runId` |
+
+Worker 可能完成了远程工作，却丢失了租约，然后迟到地上报结果。
+此时 Server 会拒绝这次迟到的上报，因为另一个尝试已经持有该活动，
+但远程效果可能仍然已经发生。参见
+[执行保证与幂等](/docs/constraints/execution-guarantees)、
+[心跳](/docs/features/heartbeats)和
+[故障与恢复](/docs/failures-and-recovery)。
+
+## 本地活动与副作用 {#local-activities-and-side-effects}
+
+[本地活动](/docs/features/local-activities)在工作流任务期间于工作流 Worker
+内部运行一个短时、幂等的活动。它仍会记录活动历史、重试和超时，
+但由于不会创建活动任务，它不使用任务队列，也没有 schedule-to-start 超时。
+
+如果要在不运行活动的情况下记录一个重放安全的值（例如随机 ID），请改用
+[副作用](/docs/features/side-effects)。

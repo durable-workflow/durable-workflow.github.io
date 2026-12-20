@@ -1,111 +1,218 @@
 ---
 sidebar_position: 10
+description: How the Durable Workflow Server, task queues and workers run a workflow, record its history and replay it, from start to completion.
 ---
 
-# How It Works
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import ThemedImage from '@site/src/components/ThemedImage';
 
-:::caution Embedded Laravel library
+# How It Works {#how-it-works}
 
-This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+The Durable Workflow Server stores every workflow's history and hands work to
+workers through task queues. Workers are your processes, written with the Go,
+PHP, Python, Rust or TypeScript SDK. They poll the Server over HTTP, run
+workflow and activity code, and report the results. The Server never runs your
+code; your workers never write to the Server's database.
 
-:::
+## The Server {#the-server}
 
-Durable Workflow uses Laravel's queued jobs and event-sourced persistence to create durable coroutines. Workflows suspend through Fiber-backed helper calls for a durable replay contract.
+The Server owns the durable state of every workflow:
 
-## Runtime
+- **History.** Each run has an ordered, append-only list of typed events, such
+  as `WorkflowStarted`, `ActivityScheduled`, `ActivityCompleted`,
+  `TimerFired`, `SignalReceived` and `WorkflowCompleted`. The Server stores it
+  in its SQLite, PostgreSQL or MySQL database.
+- **Tasks.** A workflow task asks a worker to decide what a run does next. An
+  activity task asks a worker to run one activity attempt. Each task belongs to
+  a task queue, and the Server leases it to one worker at a time.
+- **Timers and deadlines.** The Server fires durable timers and enforces
+  activity, run and execution timeouts itself, so they hold even when no
+  worker is running.
+- **Validation.** The Server checks every start, signal, update and
+  workflow-task completion before recording it, and refuses work that would
+  break a [structural limit](./constraints/structural-limits.md).
 
-A workflow is a class whose `handle()` method calls straight-line helpers such as `activity()`, `await()`, `timer()`, `sideEffect()`, `child()`, and `all([...])`. Each helper call suspends the workflow until the corresponding durable step completes, then resumes from where it left off with the recorded result.
+## Workers and task queues {#workers-and-task-queues}
 
-Every step produces a durable history event. The engine replays that history whenever the workflow wakes up, rebuilding state from the event stream before running the next unexecuted step. That replay is what lets a workflow survive worker restarts, deployments, and machine failures without losing its place.
+A worker registers the workflow and activity types it can run and long-polls
+one task queue. When a task is ready, the Server leases it to one polling
+worker:
 
-`WorkflowStub::make()` reserves a public workflow instance id. Starting the workflow creates the first run and the first workflow task. Each run has its own run id; operations such as `signal()`, `cancel()`, and `terminate()` target the current instance run.
+- For a **workflow task**, the worker receives the run's history, runs the
+  workflow function against it, and completes the task with a list of
+  commands, such as `schedule_activity`, `start_timer` or `complete_workflow`.
+  The Server records the commands as history events in one transaction and
+  creates the tasks they need.
+- For an **activity task**, the worker runs the activity and completes the
+  task with its result or failure. The Server records the outcome and creates
+  a workflow task so the workflow can continue.
 
-## Event Sourcing
+A worker heartbeats long tasks. If its lease expires, the Server makes the
+task available to another worker. See the
+[Worker Protocol](./polyglot/worker-protocol.md) for the wire contract.
 
-Event sourcing builds up the current state from a sequence of saved events rather than saving the state directly. This has several benefits: it provides a complete history of the execution events, and it can be used to resume a workflow if the worker crashes.
+## Replay {#replay}
 
-## Coroutines
+A workflow is not a long-running process. Between tasks, no worker holds it in
+memory. Each workflow task replays the run from its history: the SDK runs the
+workflow function from the start, and each durable call that history already
+answers returns its recorded result immediately. When the function reaches a
+call that history has not answered, the SDK sends it to the Server as a new
+command, and the workflow task ends.
 
-Coroutines are functions whose execution can be suspended and resumed. Durable suspension points are expressed as straight-line Fiber-backed helper calls such as `activity()`, `await()`, `timer()`, and `sideEffect()`.
+Replay is what lets a workflow survive worker restarts, deployments and
+machine failures without losing its place. It is also why workflow code must
+be [deterministic](./constraints/workflow-constraints.md): replay must make the
+same calls in the same order. A worker can keep a run's state in memory
+between tasks as an optimization, called
+[sticky execution](./features/sticky-execution.md), but a cold replay always
+gives the same result.
 
-User workflow code lives in `handle()`, which is an ordinary method that calls those helpers directly. The runtime first checks whether the step already completed durably. If so, the cached result is replayed from history instead of running the step a second time. Otherwise, the runtime queues the next activity, timer, or child work and suspends until that durable step completes or fails.
+## Example {#example}
 
-## Activities
+This workflow reserves stock, then charges the customer.
 
-By calling multiple activities, a workflow can orchestrate the results between each of them. The execution of the workflow and the durable steps it schedules are interleaved: the workflow reaches an activity call, suspends until that activity completes, and then continues execution from where it left off.
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-If a workflow worker crashes, committed events are replayed to rebuild the current state. This allows the workflow to pick up where it left off, with the same inputs and outputs as before, ensuring determinism. An unhandled workflow failure makes the run terminal; replay does not retry a failed run.
+```go
+package orders
 
-Ordinary activities are durable queued work in v2. Explicit
-[local activities](./features/local-activities.md) run short activity work in
-the workflow worker process while preserving durable history and retry semantics.
-Ordinary activities can run on any compatible worker, and
-[worker sessions](./features/worker-sessions.md) add an explicit lease when a
-sequence of activity steps needs the same worker-local resource. If you need a
-replay-safe one-shot value without queueing an activity, use
-[`sideEffect(...)`](./features/side-effects.md). For the full contract, see
-[Activity Execution Model](./features/activity-execution-model.md).
+import (
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
 
-## Execution Guarantees
+type Order struct {
+	ID     string
+	Amount int64
+}
 
-Workflow code and activity code have different repeat-execution semantics:
+var (
+	ProcessOrder = dw.Workflow[Order, string]("orders.process")
+	Reserve      = dw.Activity[Order, string]("orders.reserve")
+	Charge       = dw.Activity[Order, string]("orders.charge")
+)
 
-- **Workflow code is replayed.** Re-delivering a workflow task rebuilds state from durable history and re-runs deterministic authoring code. Replay does not re-run external side effects.
-- **Activities are at-least-once queued work.** A logical activity may be retried, redelivered after lease expiry, or re-observed after worker loss. Duplicate delivery is a normal distributed-systems condition, not a bug by itself.
-- **Activity identity is durable.** `activity_execution_id` identifies one logical activity execution across retries and redelivery, while `activity_attempt_id` identifies an individual try. Use `activity_execution_id` as the default remote idempotency key; use `activity_attempt_id` only when a downstream system needs per-attempt correlation.
+func processOrder(ctx workflow.Context, order Order) (string, error) {
+	if _, err := workflow.CallActivity(ctx, Reserve, order); err != nil {
+		return "", err
+	}
+	return workflow.CallActivity(ctx, Charge, order)
+}
+```
 
-See [Execution Guarantees and Idempotency](./constraints/execution-guarantees.md),
-[Activity Execution Model](./features/activity-execution-model.md), and
-[Failures and Recovery](./failures-and-recovery.md) for the full v2 contract.
-
-## Queues
-
-Queued jobs are background processes that run at a later time. Laravel supports queues via Amazon SQS, Redis, or a relational database. Workflows and activities are both queued jobs, but they behave a little differently. A workflow is dispatched multiple times during normal operation: it runs, dispatches one or more activities, and then exits until the activities complete. An activity is an at-least-once queued task: the common case is one successful attempt, but retry, lease expiry, or worker loss can cause the same logical activity execution to be delivered more than once.
-
-## Example
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Workflow;
-use function Workflow\V2\{activity, all};
+<?php
 
-class MyWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class OrderWorkflow
 {
-    public function handle(): array
+    #[Workflow('orders.process')]
+    public function run(WorkflowContext $context, string $orderId, int $amount): string
     {
-        return [
-            activity(TestActivity::class),
-            activity(TestOtherActivity::class),
-            all([
-                fn () => activity(TestParallelActivity::class),
-                fn () => activity(TestParallelOtherActivity::class),
-            ]),
-        ];
+        $context->activity('orders.reserve', [$orderId]);
+
+        return $context->activity('orders.charge', [$orderId, $amount]);
     }
 }
 ```
 
-## Sequence Diagram
+</TabItem>
+<TabItem value="python" label="Python">
 
-This sequence diagram shows how a workflow progresses through a series of activities, both serial and parallel.
+```python
+from durable_workflow import workflow
 
-import ThemedImage from '@site/src/components/ThemedImage';
+
+@workflow.defn(name="orders.process")
+class OrderWorkflow:
+    def run(self, ctx, order_id, amount):
+        yield ctx.schedule_activity("orders.reserve", [order_id])
+        return (yield ctx.schedule_activity("orders.charge", [order_id, amount]))
+```
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.process", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        ctx.activity("orders.reserve", json!([order_id])).await?;
+        ctx.activity("orders.charge", input).await
+    });
+}
+```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="process-order.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const reserve = defineActivity<[orderId: string], string>('orders.reserve');
+const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge');
+
+export const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string, amount: number) => {
+  await ctx.activity(reserve, orderId);
+  return ctx.activity(charge, orderId, amount);
+});
+```
+
+</TabItem>
+</Tabs>
+
+## Sequence {#sequence}
 
 <ThemedImage
-  lightSrc="https://mermaid.ink/img/pako:eNqdkkFrg0AQhf_KMmcTdGOi7iFg2muph4JQvCw6SaTrrl3XtGnIf--qmFakhXZPO2_e9waGuUCuCgQGDb62KHO8L_lB8yqTxL6aa1PmZc2lISnhDUmVftkL9TZvx137CRsT56Y8leY8t-xGy6M5ov7Zl3ijMeGaC4HiFy-dhM6BAUkX223MSGMsOijxwkopI7mqaoEGv5yDrrEW_EzwhNI032N2k5jdf2MSb5LTS_QmDWLizdJ7mf5tKDhw0GUBzOgWHahQV7wr4dJhGdjFVZgBs98C97wVJoNMXi1mV_ysVDWSWrWHI7A9F42t2rrgZryXmwVlgfpOtdIAo14fAewC78BWkbek_ioMgsgLvE0Yrh04dyYrRxENos3GX0V-GFwd-Oinuks_9N1wTV1KLeJS1yJYlEbph-Fq--O9fgJv_eFJ?type=png"
-  darkSrc="https://mermaid.ink/img/pako:eNqdkkFrg0AQhf-KzNmE7Gp0dw8B015LPRSE4mXRSSJR165r2jTkv3ejmDZICu2edr557w0Mc4JM5QgCWnzrsM7wsZBbLau0duxrpDZFVjSyNk7iyNZJlN5vSvU-bUeX9gu2JspMcSjMcSpZj5Jns0N9XxeTURhLLcsSy1-09CZ0ahgsyWy1ioTTGmsdSDSzKBFOpqqmRIPfyoFrbEp5dPCAtWl_xqxvYtb_jYnJTU6P6BUNMCaT9B7Tvw0FF7a6yEEY3aELFepKXko4XWwp2MVVmIKw31zqfQppfbYeu99XparRplW33YHYyLK1Vdfk0ozHcqUa6xz1g-pqAyLwWB8C4gQfIDxO5tT3WBhyEpKAsaULRxCUWMw5DXkQ-B73WXh24bOfu5j7zF-wJSWLgFPuUxa4gHlhlH4ajra_3fMXT1fgqg?type=png"
-  lightLink="https://mermaid.live/edit#pako:eNqdkkFrg0AQhf_KMmcTdGOi7iFg2muph4JQvCw6SaTrrl3XtGnIf--qmFakhXZPO2_e9waGuUCuCgQGDb62KHO8L_lB8yqTxL6aa1PmZc2lISnhDUmVftkL9TZvx137CRsT56Y8leY8t-xGy6M5ov7Zl3ijMeGaC4HiFy-dhM6BAUkX223MSGMsOijxwkopI7mqaoEGv5yDrrEW_EzwhNI032N2k5jdf2MSb5LTS_QmDWLizdJ7mf5tKDhw0GUBzOgWHahQV7wr4dJhGdjFVZgBs98C97wVJoNMXi1mV_ysVDWSWrWHI7A9F42t2rrgZryXmwVlgfpOtdIAo14fAewC78BWkbek_ioMgsgLvE0Yrh04dyYrRxENos3GX0V-GFwd-Oinuks_9N1wTV1KLeJS1yJYlEbph-Fq--O9fgJv_eFJ"
-  darkLink="https://mermaid.live/edit#pako:eNqdkkFrg0AQhf-KzNmE7Gp0dw8B015LPRSE4mXRSSJR165r2jTkv3ejmDZICu2edr557w0Mc4JM5QgCWnzrsM7wsZBbLau0duxrpDZFVjSyNk7iyNZJlN5vSvU-bUeX9gu2JspMcSjMcSpZj5Jns0N9XxeTURhLLcsSy1-09CZ0ahgsyWy1ioTTGmsdSDSzKBFOpqqmRIPfyoFrbEp5dPCAtWl_xqxvYtb_jYnJTU6P6BUNMCaT9B7Tvw0FF7a6yEEY3aELFepKXko4XWwp2MVVmIKw31zqfQppfbYeu99XparRplW33YHYyLK1Vdfk0ozHcqUa6xz1g-pqAyLwWB8C4gQfIDxO5tT3WBhyEpKAsaULRxCUWMw5DXkQ-B73WXh24bOfu5j7zF-wJSWLgFPuUxa4gHlhlH4ajra_3fMXT1fgqg"
-  alt="Workflow Sequence Diagram"
+  lightSrc="https://mermaid.ink/img/pako:eNqtk8FugzAMhl_FyrndA3CYhNh5Fw5ckKoscUvUkDDHaVdVffclpVRlTJM2jQuR_f32bwfOQnmNogAR8D2iU_hi5I5k3zpIzyCJjTKDdAwVyACVNeh4maxzskY6IC2TTU42nvZb649wTIfvqDJTpWJzMHyaUdX6-bkuIHCiwZNGCk8DeYUhjEC9TkRVXEW5x8boFVB06T0CzVhh8NbeIWAZ9g_6prhG4Gi4g84E9nSaqZXvB4uMyYnqUEeLGznZvbkiDHkHo6x8aHoHvzQti5-kU8fRUyKi5T8OtI2JnE316lNhny4MEkg4WJnceeAOweEHg44k3yyCktb-dg-qk7RbruF6KXNmdS_3b4MtbE6nzVSwdWIFokfqpdH54z9nZSvS7D22KdAKjVuZty1ad8mwjOzrk1MpyRSTbREHLXn6XW7hyydtwRxk?type=png"
+  darkSrc="https://mermaid.ink/img/pako:eNqtk8FugzAMhl_FyrndA3CYhNh5Fw5ckKoscUvUkDAnaVdVffc5pVRlTJM2jQuR_f32bwfOQnmNogAR8D2hU_hi5I5k3zrgZ5AUjTKDdBEqkAEqa9DFZbLOyRrpgLRMNjnZeNpvrT_CkQ_fUWWmShXNwcTTjKrWz891ASEyDZ40UngayCsMYQTqNRNVcRXlHhujV0DJ8XsEmrHC4K29QxBl2D_om-IagaOJHXQmRE-nmVr5frAYkZ2oDnWyuJGT3ZsrwpB3MMrKh6Z38EvTsvhJOnUcPTGRbPzjQNvE5GyqV8-FPV8YMEg4WMnuPMQOweFHBJ1IvlkEJa397R5UJ2m3XMP1UubM6l7u3wZb2JxOm6lg68QKRI_US6Pzx3_Oylbw7D22HGiFlrRvResumZQp-vrkFGciJfYs0qBlnP6VW_jyCQ5BGyE?type=png"
+  lightLink="https://mermaid.live/edit#pako:eNqtk8FugzAMhl_FyrndA3CYhNh5Fw5ckKoscUvUkDDHaVdVffclpVRlTJM2jQuR_f32bwfOQnmNogAR8D2iU_hi5I5k3zpIzyCJjTKDdAwVyACVNeh4maxzskY6IC2TTU42nvZb649wTIfvqDJTpWJzMHyaUdX6-bkuIHCiwZNGCk8DeYUhjEC9TkRVXEW5x8boFVB06T0CzVhh8NbeIWAZ9g_6prhG4Gi4g84E9nSaqZXvB4uMyYnqUEeLGznZvbkiDHkHo6x8aHoHvzQti5-kU8fRUyKi5T8OtI2JnE316lNhny4MEkg4WJnceeAOweEHg44k3yyCktb-dg-qk7RbruF6KXNmdS_3b4MtbE6nzVSwdWIFokfqpdH54z9nZSvS7D22KdAKjVuZty1ad8mwjOzrk1MpyRSTbREHLXn6XW7hyydtwRxk"
+  darkLink="https://mermaid.live/edit#pako:eNqtk8FugzAMhl_FyrndA3CYhNh5Fw5ckKoscUvUkDAnaVdVffc5pVRlTJM2jQuR_f32bwfOQnmNogAR8D2hU_hi5I5k3zrgZ5AUjTKDdBEqkAEqa9DFZbLOyRrpgLRMNjnZeNpvrT_CkQ_fUWWmShXNwcTTjKrWz891ASEyDZ40UngayCsMYQTqNRNVcRXlHhujV0DJ8XsEmrHC4K29QxBl2D_om-IagaOJHXQmRE-nmVr5frAYkZ2oDnWyuJGT3ZsrwpB3MMrKh6Z38EvTsvhJOnUcPTGRbPzjQNvE5GyqV8-FPV8YMEg4WMnuPMQOweFHBJ1IvlkEJa397R5UJ2m3XMP1UubM6l7u3wZb2JxOm6lg68QKRI_US6Pzx3_Oylbw7D22HGiFlrRvResumZQp-vrkFGciJfYs0qBlnP6VW_jyCQ5BGyE"
+  alt="Sequence diagram: a client starts orders.process; the workflow worker polls a workflow task and schedules orders.reserve; an activity worker runs it; the workflow worker replays the history and schedules orders.charge; after it completes, the workflow worker replays again and completes the workflow."
 />
 
-1. The workflow starts by getting dispatched as a queued job.
-2. The first activity, `TestActivity`, is then dispatched as a queued job. The workflow job then exits. Once `TestActivity` has completed, it saves the result to the database and returns control to the workflow by dispatching it again.
-3. At this point, the workflow enters the event sourcing replay loop. This is where it goes back to the database and looks at the event stream to rebuild the current state. This is necessary because the workflow is not a long running process. The workflow exits while any activities are running and then is dispatched again after completion.
-4. Once the event stream has been replayed, the workflow continues to the next activity, `TestOtherActivity`, and starts it by dispatching it as a queued job. Again, once `TestOtherActivity` has completed, it saves the result to the database and returns control to the workflow by dispatching it as a queued job.
-5. The workflow then enters the event sourcing replay loop again, rebuilding the current state from the event stream.
-6. Next, the workflow starts two parallel activities, `TestParallelActivity` and `TestParallelOtherActivity`. Both activities are dispatched. Once they have completed, they save the results to the database and return control to the workflow.
-7. Finally, the workflow enters the event sourcing replay loop one last time to rebuild the current state from the event stream. This completes the execution of the workflow.
+1. A client starts `orders.process`. The Server records `WorkflowStarted`,
+   creates the first workflow task and returns the workflow ID and run ID.
+2. A workflow worker polls the task queue and receives the task with the
+   run's history. The workflow function reaches `orders.reserve`, which
+   history has not answered, so the worker completes the task with a
+   `schedule_activity` command. The Server records `ActivityScheduled` and
+   creates an activity task.
+3. An activity worker polls, runs `orders.reserve` and completes the task. The
+   Server records `ActivityCompleted` and creates a workflow task.
+4. A workflow worker receives the task with the full history and replays the
+   function from the start. `orders.reserve` returns its recorded result
+   without running again, and the function reaches `orders.charge`. The worker
+   schedules it, and an activity worker runs it as before.
+5. The last workflow task replays both recorded results, the function
+   returns, and the worker completes the task with `complete_workflow`. The
+   Server records `WorkflowCompleted` and the run closes.
 
-## Determinism
+The same worker process can poll for both workflow and activity tasks; the
+diagram shows them separately because the Server may hand each task to a
+different worker.
 
-Because history is replayed on every wake-up, workflow code must produce the same commands given the same history. Read [Constraints](./constraints/overview.md) for the authoring rules and the helpers Durable Workflow exposes (`Workflow::now()` on `Workflow\V2\Workflow`, `sideEffect()`, `getVersion()`, and similar) for situations where code would otherwise be non-deterministic.
+## Execution guarantees {#execution-guarantees}
+
+- **Workflow code is replayed.** Delivering a workflow task again rebuilds
+  state from history and runs the deterministic workflow code again. Replay
+  doesn't repeat external effects.
+- **Activities run at least once.** A retry, an expired lease or a lost
+  response can run the same logical activity more than once.
+- **Activity identity is durable.** `activity_execution_id` names one logical
+  activity across retries, and `activity_attempt_id` names one try. Use
+  `activity_execution_id` as the default idempotency key for remote systems.
+
+See [Execution Guarantees and Idempotency](./constraints/execution-guarantees.md),
+the [Activity Execution Model](./features/activity-execution-model.md) and
+[Failures and Recovery](./failures-and-recovery.md) for the full contract.

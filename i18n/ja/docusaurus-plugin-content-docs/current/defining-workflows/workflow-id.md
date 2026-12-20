@@ -1,91 +1,233 @@
 ---
 sidebar_position: 6
+title: ワークフロー ID
+description: Durable Workflow Server がワークフローインスタンスとその各実行をどのように識別するか、呼び出し元が指定するワークフロー ID のルール、ワークフローとアクティビティのコードで ID を読み取る方法を説明します。
+tags:
+  - authoring
+  - workflow-start
+keywords:
+  - ワークフロー ID
+  - 実行 ID
+  - ワークフローインスタンス ID
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # ワークフロー ID {#workflow-id}
 
-:::caution Laravel 組み込みライブラリ
-
-このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
-
-:::
-
 ## インスタンス ID と実行 ID {#instance-ids-and-run-ids}
 
-永続ワークフローには、ライフサイクルが異なる2つの識別子があります。
+Server は、存続期間の異なる二つの ID でワークフローを識別します。
 
-- **インスタンス ID**（`id()`、`workflowId()`）は安定した公開ハンドルです。最初の開始時に生成されるか、呼び出し元が指定します。continue-as-new の連鎖を含め、ワークフローの存続中は変わりません。
-- **実行 ID**（`runId()`）は1つの実行世代を識別します。初回開始時と continue-as-new 時など、新しい実行を作成するたびに割り当てられます。
+- **ワークフロー ID** は、インスタンス ID とも呼ばれ、安定した公開ハンドルです。開始時に
+  呼び出し元が指定するか、Server が生成します。continue-as-new をまたぐ場合も含め、
+  ワークフローの存続期間を通じて変わりません。
+- **実行 ID** は、そのワークフローの一つの実行を識別します。Server は実行を作成するたびに、
+  つまり最初の開始時と、ワークフローが continue-as-new するたびに、新しい実行 ID を割り当てます。
 
-インスタンス ID は外部から呼び出す公開ハンドルとして扱います。実行 ID は調査、デバッグ、監査で特定世代を参照するためのもので、長期間使うコントロールプレーンの呼び出し元が追跡すべきものではありません。
-
-```php
-use Workflow\V2\WorkflowStub;
-
-$workflow = WorkflowStub::make(MyWorkflow::class);
-
-$id = $workflow->id();
-
-$workflow->start();
-
-$runId = $workflow->runId();
-```
-
-安定した公開ハンドルが必要ならインスタンス ID を、特定の実行を調べるなら実行 ID を使います。
+ワークフロー ID は、呼び出し元が保持するハンドルとして扱います。実行 ID は一つの実行を
+指すポインターとして扱い、調査、デバッグ、監査に使います。
 
 ## 実行 ID のライフサイクル {#run-id-lifecycle}
 
-実行 ID は実行世代の識別子です。v2 ワークフローの各世代が固有の ID を持ち、1つのインスタンス ID が時間とともに多数の世代をまたぐことができます。
+一つのワークフロー ID が、時間とともに多くの実行にまたがることがあります。
 
-- 新しい `start()` は最初の実行と実行 ID を作成します。
-- `continueAsNew(...)` は現在の実行を `completed` / `continued` で閉じ、同じインスタンス ID の下で新しい実行 ID の実行を開始します。[新しい実行への継続](/docs/features/continue-as-new)を参照してください。
+- 開始によって、最初の実行とその実行 ID が作成されます。
+- [Continue-as-new](/docs/features/continue-as-new) は、現在の実行をステータス
+  `completed`、終了理由 `continued` で閉じ、同じワークフロー ID のもとで新しい実行 ID を
+  持つ新しい実行を開始します。
 
-実行 ID は1世代に属するため、世代をまたいで永続的に操作する呼び出し元はインスタンス ID で解決します。
+リクエストは、ワークフロー ID を現在の実行に解決します。ワークフロー ID に送られた
+シグナル、クエリ、更新、キャンセル、終了は最新の実行に届くため、呼び出し元は
+continue-as-new をまたいで実行 ID を追跡する必要がありません。シグナル、更新、キャンセル、
+終了には、実行を指定する形式 `/api/workflows/{workflowId}/runs/{runId}/...` もあり、
+その実行がもう現在の実行でない場合、Server はこれを拒否します。コマンドが後の実行に
+届いてはならない場合は、この形式か、SDK の選択した実行に対するメソッドを使います。履歴、
+履歴のエクスポート、describe ルートは、一つの実行だけを調べるために明示的な実行 ID を
+受け付けます。
 
-- シグナル、クエリ、更新、運用コマンドは常にインスタンスの最新の永続実行を解決します。continue-as-new をまたいで呼び出し元が実行 ID を追跡する必要はありません。
-- Waterline の実行詳細、履歴エクスポート、リプレイデバッガーなど、特定の世代を固定する詳細調査ツールは、1つの実行を独立して調べるため明示的な実行 ID を受け付けます。
-
-実行 ID はコード内では `runId()`、履歴・投影・エクスポートでは `workflow_run_id` / `run_id` として現れます。常にそのイベントや行が属する世代の ID です。古い履歴の実行 ID が、同じインスタンスの現在の実行 ID と一致するとは限りません。
+履歴イベント、一覧の行、エクスポートに含まれる実行 ID は、常にそのレコードを所有する実行の
+ものです。古い実行の履歴にある実行 ID が、ワークフローの現在の実行 ID と一致すると
+期待しないでください。
 
 ## ユーザー定義のインスタンス ID {#user-defined-instance-ids}
 
-開始時には任意で ID を指定できます。ユーザー定義 ID は、英字、数字、`.`、`_`、`-`、`:` のみを使う191文字以内の URL 安全な文字列でなければなりません。
+ワークフロー ID は 1〜128 文字で、ASCII の英字、数字、`.`、`_`、`-`、`:` だけを使います。
+`.` や `..` にはできないため、常に URL のパスセグメント一つに収まります。Server はそれ以外の
+ID を、何かを作成する前に `422` で拒否します。
 
-```php
-$workflow = WorkflowStub::make(MyWorkflow::class, 'order-123');
+どの SDK のクライアントも、ワークフロー ID を必須の開始オプションとして受け取ります。
+[ワークフローの開始](./starting-workflows.md)を参照してください。HTTP を直接呼び出す場合は
+`workflow_id` を省略でき、その場合 Server が ID を生成して開始のレスポンスで返します。
+
+### 呼び出し元が指定する ID の選び方 {#choosing-a-caller-supplied-id}
+
+一つの業務操作を示す ID を選びます。同じ開始をリトライするときはその ID を再利用し、別の
+操作には新しい ID を使います。Server を共有するアプリケーション間の衝突を避けるため、
+ワークフロー型の接頭辞と、必要に応じて不透明なテナント参照を含めます。たとえば
+`order:tenant-7f2:01J9Z6K6Z2EPV5G0C3R8F4M9AN` は、それらの接頭辞と衝突しにくい識別子を
+組み合わせたものです。
+
+ワークフロー ID は名前空間ごとではなく、Server 全体で一意です。別の名前空間ですでに使われて
+いる ID での開始は、`workflow_id_reserved_in_namespace` で拒否されます。テナントの接頭辞は
+命名規則であり、認可の境界ではありません。
+[名前空間の分離](../polyglot/namespace-auth-workers.md)は別途設定してください。
+
+ID が[重複ポリシー](./starting-workflows.md#duplicate-policy)より優先されることは
+ありません。既定の `fail` は二度目の開始を拒否します。`use-existing` は、別の実行を開始したり
+引数を置き換えたりせずに、開いている実行を返します。実行が閉じた ID はどちらのポリシーでも
+予約されたままで、別のワークフロー型を開始しても解放されません。
+
+### ID は見えるメタデータ {#ids-are-visible-metadata}
+
+ワークフロー ID は、Waterline、URL、CLI の出力、ログ、履歴のエクスポート、データベースに
+平文で現れます。Avro エンコーディングはそれを隠さず、
+[ペイロード保護](../polyglot/payload-protection.md)が封印するのは業務上の値であって ID では
+ありません。メールアドレス、氏名、アクセストークンなどの個人情報や秘密のデータではなく、
+不透明な参照を使ってください。推測できない ID は認可の代わりにはなりません。
+
+## ワークフローとアクティビティのコードで ID を読み取る {#read-the-ids}
+
+ワークフローコードは、自分が実行している実行の ID を読み取ります。これらはリプレイ中も
+変わりません。アクティビティのコードは、それをスケジュールした実行の ID を読み取ります。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+Go SDK は、どちらの ID もワークフローコードに公開しません。アクティビティは、それを
+スケジュールした実行の実行 ID を `worker.ActivityInfoFromContext` から読み取れますが、
+ワークフロー ID は読み取れません。コードでワークフロー ID が必要な場合は、ワークフローを開始するときに
+入力で渡します。
+
+```go
+package orders
+
+import (
+	"context"
+
+	"go.durable-workflow.com/sdk/worker"
+)
+
+type Receipt struct {
+	OrderID string
+}
+
+func recordReceipt(ctx context.Context, input Receipt) (string, error) {
+	info, ok := worker.ActivityInfoFromContext(ctx)
+	if !ok {
+		return "", nil
+	}
+	return info.RunID + ":" + input.OrderID, nil
+}
 ```
 
-後でワークフローを参照するときは独自 ID で読み込めます。
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-$workflow = WorkflowStub::load('order-123');
-```
+<?php
 
-### 呼び出し元が指定する ID の選択 {#choosing-a-caller-supplied-id}
+use DurableWorkflow\Attribute\Activity;
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\ActivityContext;
+use DurableWorkflow\Worker\WorkflowContext;
 
-1つのビジネス操作を一貫して識別する ID を選びます。同じ開始のリトライでは同じ ID を使い、別の操作には新しい ID を生成します。ストアを共有するアプリ間の衝突を防ぐため、ワークフロー型の接頭辞と、必要なら不透明なテナント参照を含めます。たとえば `order:tenant-7f2:01J9Z6K6Z2EPV5G0C3R8F4M9AN` は接頭辞と衝突耐性のある識別子を組み合わせています。テナント接頭辞は命名規約であり、認可の境界ではありません。名前空間の分離は別途設定します。
-
-ID は重複開始ポリシーを上書きしません。既定では重複開始を拒否します。`ReturnExistingActive` は別の実行を開始したり元の引数を置換したりせずに、既存のアクティブなワークフローを返せます。完了したインスタンスの ID は予約されたままで、型を変えても再利用できません。
-
-### ID は可視のメタデータ {#ids-are-visible-metadata}
-
-インスタンス ID は Waterline、URL、CLI 出力、ログ、履歴エクスポート、データベースに平文で現れます。Avro エンコードはペイロードを暗号化せず、これらの識別子も保護しません。リリース済みのパッケージには、サポート対象のクライアント側ペイロード暗号化フックはありません。[共通 issue #217](https://github.com/durable-workflow/.github/issues/217)でこの機能を追跡しています。メールアドレス、氏名、アクセストークンなどの個人情報や秘密の代わりに不透明な参照を使ってください。機密のビジネス情報は、アプリのデータ処理方針で保護するペイロードフィールドに保存します。推測困難な ID は認可の代わりにはなりません。
-
-## アクティビティとワークフロー内での ID の参照 {#accessing-ids-inside-activities-and-workflows}
-
-アクティビティ内:
-
-```php
-use Workflow\V2\Activity;
-
-class MyActivity extends Activity
+final class ReceiptWorkflow
 {
-    public function handle(): void
+    #[Workflow('orders.receipt')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        $id = $this->workflowId();
-        $runId = $this->runId();
+        return $context->activity('orders.record-receipt', [
+            $orderId,
+            $context->workflowId,
+            $context->runId,
+        ]);
+    }
+}
+
+final class ReceiptActivities
+{
+    #[Activity('orders.record-receipt')]
+    public function record(ActivityContext $context, string $orderId, string $workflowId, string $runId): string
+    {
+        // $context->workflowId and $context->runId name the run that scheduled this activity.
+        return "{$context->runId}:{$orderId}";
     }
 }
 ```
 
-ワークフロー内では、`$this->workflowId()` はインスタンス ID を、`$this->runId()` は現在実行中の選択された実行 ID を返します。
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import activity, workflow
+
+
+@workflow.defn(name="orders.receipt")
+class ReceiptWorkflow:
+    def run(self, ctx, order_id):
+        identity = {"workflow_id": ctx.workflow_id, "run_id": ctx.run_id}
+        return (yield ctx.schedule_activity("orders.record-receipt", [order_id, identity]))
+
+
+@activity.defn(name="orders.record-receipt")
+async def record_receipt(order_id: str, identity: dict) -> str:
+    info = activity.context().info
+    return f"{info.run_id}:{order_id}"
+```
+
+[現在のワークフローの識別情報](../polyglot/python.md#workflow-identity)を参照してください。
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.receipt", |ctx, input| async move {
+        let identity = ctx.workflow_identity()?;
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        ctx.activity(
+            "orders.record-receipt",
+            json!([order_id, identity.workflow_id, identity.run_id]),
+        )
+        .await
+    });
+
+    worker.register_activity("orders.record-receipt", |ctx, arguments| async move {
+        let order_id = arguments.get(0).and_then(|value| value.as_str()).unwrap_or_default();
+        Ok(json!(format!("{}:{order_id}", ctx.run_id().unwrap_or_default())))
+    });
+}
+```
+
+`workflow_identity()` は、省略可能な `workflow_id` と `run_id` のフィールドを返します。
+アクティビティでは、古い Server がそれらを省略した場合、`ctx.workflow_id()` と
+`ctx.run_id()` は `None` を返します。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+TypeScript SDK は、どちらの ID もワークフローコードに公開しません。アクティビティは両方を
+`ctx.info` から読み取ります。ワークフローコードでワークフロー ID が必要な場合は、ワークフローを
+開始するときに引数として渡します。
+
+```ts title="receipt.ts"
+import { implementActivity } from '@durable-workflow/sdk/worker';
+import { defineActivity } from '@durable-workflow/sdk/workflow';
+
+export const recordReceipt = defineActivity<[orderId: string], string>('orders.record-receipt');
+
+export const recordReceiptActivity = implementActivity(recordReceipt, (ctx, orderId) => {
+  return `${ctx.info.workflowId ?? 'unknown'}/${ctx.info.runId ?? 'unknown'}:${orderId}`;
+});
+```
+
+</TabItem>
+</Tabs>
+
+クライアントからの開始は両方の ID を保持するハンドルを返し、どの SDK でも既存の
+ワークフロー ID に対するハンドルを作成できます。
+[ワークフローのステータス](./workflow-status.md#read-a-runs-status)を参照してください。

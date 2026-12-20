@@ -1,30 +1,52 @@
 ---
 sidebar_position: 1
+description: Why workflow code must be deterministic and activity code must be idempotent, and what the Durable Workflow Server guarantees on each side of that boundary.
 ---
 
-# Overview
+# Overview {#overview}
 
-:::caution Embedded Laravel library
+Workflows and activities sit on opposite sides of the durable boundary, and
+carry different constraints. Workflow code is **replayed**; activity code is
+**retried**. Those are different operations, and the rules follow from that
+split. They are the same in every SDK, because they come from the Server's
+protocol, not from any one language.
 
-The concepts on this page apply to every SDK. Its examples use the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+Start with [Idempotent vs. Deterministic Workflows](/docs/constraints/idempotent-vs-deterministic/)
+for a direct comparison and examples that show why neither property implies
+the other.
 
-:::
+- **Workflow code must be deterministic.** Each workflow task gives a worker
+  the run's history, and the SDK runs the workflow function again from the
+  start against it. That happens on another worker, after a restart, after a
+  deployment and throughout a long-running workflow. Replay calls the
+  workflow function, not activities, so it must make the same durable calls in
+  the same order every time it sees the same history. Don't read the clock,
+  random numbers, live caches or the network in workflow code. Use the SDK's
+  replay-safe helpers, [side effects](../features/side-effects.md) and
+  activities instead; see [Workflow Constraints](./workflow-constraints.md).
 
-Workflows and activities live on opposite sides of the durable boundary and carry different constraints. Workflow code is **replayed**; activity code is **retried**. Those are not the same operation, and the rules flow from that split.
+- **Activity code must be idempotent.** Activity execution is
+  **at-least-once**. Retries, lease expiry and lost responses can all run the
+  same logical activity more than once. That is normal behavior, not an error.
+  The Server records at most one outcome for each activity, but an activity
+  body can start more than once before the Server sees the winning report.
+  Use the activity execution ID as an idempotency key, write to a target named
+  by the workflow, or use an operation that is safe to repeat; see
+  [Activity Constraints](./activity-constraints.md).
 
-Start with [Idempotent vs. Deterministic Workflows](/docs/constraints/idempotent-vs-deterministic/) for a direct comparison and concrete examples showing why neither property implies the other.
+- **History records results; replay doesn't run side effects again.** The
+  Server writes each durable step, such as a completed activity, a fired
+  timer, a received signal or a recorded side effect, as a typed history
+  event. Replay reads that history and hands the recorded results back to the
+  workflow function; it does not schedule activities, timers or signals again.
+  History events are recorded exactly once, even when the transport behind
+  them delivered work more than once.
 
-- **Workflow authoring code must be deterministic.** The engine replays history to rebuild a workflow's state whenever it resumes — on another worker, after a restart, after a deployment, or during a long-running execution. Replay re-invokes the workflow body, not activities, so the workflow must produce the same decisions in the same order every time it sees the same history. Wall-clock reads, live cache reads, random numbers, network calls, and other sources of change are prohibited inside the workflow body; use [`Workflow::now()`](../defining-workflows/workflow-api.md), [`sideEffect(...)`](../features/side-effects.md), activities, and similar helpers to cross the durable boundary.
+Together, determinism and idempotency let a workflow continue across
+deployments, worker restarts and retries without losing its place and
+without duplicating its external effects.
 
-- **Activity code must be idempotent.** Activity attempts are **at-least-once**. Retries, lease expiry, and redelivery can all cause the same logical work to be observed more than once, and that is first-class behavior — not a bug condition. The framework records at most one terminal outcome per attempt at the durable state layer, but an activity body may start executing more than once before the engine sees the winning report. Treat repeat observation as normal and use an idempotency key, a deterministic target resource, or a naturally idempotent operation when the external side effect must not duplicate.
-
-- **Event sourcing persists history, not rerun side effects.** The engine writes each durable step — activity completion, timer fired, signal received, side effect recorded — as a typed history event. Replay reads that history and hands cached results back to the workflow body; it does not re-dispatch activities, timers, or signals. Durable state events for a given identifier are exactly-once at the history layer even when the transport behind them delivered work more than once.
-
-Together, determinism and idempotency let the engine resume workflows that span deployments, worker restarts, and distributed retries without losing place and without duplicating external side effects the application has already made safe to repeat.
-
-See [Execution Guarantees and Idempotency](./execution-guarantees.md) for the
-public v2 contract around replay, redelivery, lease expiry, and exactly-once
-durable history. Then use [Workflow Constraints](./workflow-constraints.md)
-for the specific authoring rules that keep replay deterministic, and
-[Activity Constraints](./activity-constraints.md) for the idempotency guidance
-that keeps at-least-once activity execution safe.
+[Execution Guarantees and Idempotency](./execution-guarantees.md) states the
+exact contract for replay, redelivery, lease expiry and exactly-once history.
+[Structural Limits](./structural-limits.md) lists the size and count limits
+the Server enforces on each run.

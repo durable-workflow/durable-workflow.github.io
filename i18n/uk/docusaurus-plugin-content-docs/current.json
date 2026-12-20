@@ -32,7 +32,7 @@
     "description": "The label for category 'Defining Workflows' in sidebar 'tutorialSidebar'"
   },
   "sidebar.tutorialSidebar.category.Defining Workflows.link.generated-index.description": {
-    "message": "Створюйте класи workflow й activity, дані, ідентифікатори та обробку станів для середовища виконання всередині застосунку Laravel.",
+    "message": "Визначайте workflow та activity за допомогою Go, PHP, Python, Rust і TypeScript SDK, запускайте їх на Durable Workflow Server, передавайте дані й читайте їхні ідентифікатори та статус.",
     "description": "The generated-index page description for category 'Defining Workflows' in sidebar 'tutorialSidebar'"
   },
   "sidebar.tutorialSidebar.category.Features": {
@@ -48,7 +48,7 @@
     "description": "The label for category 'Constraints' in sidebar 'tutorialSidebar'"
   },
   "sidebar.tutorialSidebar.category.Constraints.link.generated-index.description": {
-    "message": "Дізнайтеся про межі детермінованого виконання workflow та структурні обмеження середовища виконання всередині застосунку Laravel.",
+    "message": "Обмеження детермінованості та ідемпотентності для workflow та activity, гарантії виконання Server і структурні обмеження, які він застосовує до кожного запуску.",
     "description": "The generated-index page description for category 'Constraints' in sidebar 'tutorialSidebar'"
   },
   "sidebar.tutorialSidebar.category.Configuration": {

@@ -432,9 +432,11 @@ l'accusé reste accepté et définit `wait_timed_out=True`. Seul
 `update_status="completed"` identifie un résultat terminé, y compris `None`.
 Conservez `update_id` pour [lire le résultat plus tard](https://python.durable-workflow.com/reference/client/#read-an-update-outcome).
 
-`start_workflow` accepte `workflow_type`, `task_queue`, `workflow_id` facultatif,
-`input` facultatif, `duplicate_policy`, `memo`, `search_attributes`, `business_key`,
-`execution_timeout_seconds` et `run_timeout_seconds`. Toutes les données de
+`start_workflow` prend `workflow_type`, `task_queue` et un `workflow_id`
+obligatoire, ainsi que les paramètres facultatifs `input`, `duplicate_policy`,
+`memo`, `search_attributes`, `execution_timeout_seconds`, `run_timeout_seconds`,
+`priority`, `fairness_key`, `fairness_weight` et `build_id`. Il n'a pas de
+paramètre `business_key`. Toutes les données de
 l'appelant sont enveloppées en Avro avant de traverser HTTP.
 
 Utilisez `client.get_workflow_handle(workflow_id, run_id=None, workflow_type="")`

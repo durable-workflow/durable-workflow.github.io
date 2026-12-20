@@ -1,7 +1,7 @@
 ---
 sidebar_position: 3.5
 title: 执行保证与幂等性
-description: v2 关于重放、重试、租约过期、重新投递和默认幂等标识的公开契约。
+description: Durable Workflow Server 对重放、重试、租约过期、重新投递和恰好一次历史所做的保证，以及用于对外部效果去重的标识符。
 tags:
   - constraints
   - idempotency
@@ -17,156 +17,271 @@ keywords:
   - 恰好一次
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # 执行保证与幂等性 {#execution-guarantees-and-idempotency}
 
-:::caution 嵌入式 Laravel 库
+Server 在**工作流重放**和**活动执行**之间划出了一条明确的界线：
 
-本页的概念适用于所有 SDK。示例使用嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+- 工作流代码从已提交的历史重放，必须是确定性的。
+- 活动代码执行副作用，并且**至少运行一次**。
+- 即使传输层不止一次地投递了工作，历史也会为每个已提交的工作流和活动结果，
+  按其持久标识恰好记录一次。
 
-:::
-
-Durable Workflow v2 为**工作流重放**和**活动执行**规定不同的语义：
-
-- 工作流代码从已提交的历史重放，必须保持确定性。
-- 活动代码执行副作用，遵循**至少一次**语义。
-- 即使传输层多次投递工作，持久历史层也只为同一持久标识记录一次已提交的工作流或活动结果。
-
-这些保证让引擎能够在 Worker 重启、租约过期、队列重新投递和滚动部署后，保留运行进度。
+这些保证让工作流能够在 Worker 重启、租约过期、重新投递和滚动部署后存活下来，
+而不会丢失进度。
 
 ## 重放不是重试 {#replay-is-not-retry}
 
-工作流任务通过重放已提交的历史重建状态，再决定下一步。重放会重新调用工作流方法，但**不会**重新执行活动、再次发送信号，或重复已经记录在历史中的副作用。
+工作流任务通过重放运行已提交的历史来重建运行的状态，然后决定下一步做什么。
+重放会再次运行工作流函数，但**不会**再次运行活动、再次发送信号，
+也不会重复任何已经记录在历史中的效果。
 
-因此，工作流代码必须保持确定性。需要跨越持久边界时，使用工作流安全的工具，例如 [`Workflow::now()`](../defining-workflows/workflow-api.md)、[`sideEffect(...)`](../features/side-effects.md)、查询、更新、活动结果、memo 和搜索属性。
+这正是工作流代码必须保持确定性的原因。请通过活动、[副作用](../features/side-effects.md)、
+SDK 的重放安全辅助函数，以及信号、更新和活动结果所传递的值来跨越持久边界；
+参见[工作流约束](./workflow-constraints.md)。
 
-## 活动执行遵循至少一次语义 {#activity-execution-is-at-least-once}
+## 活动执行是至少一次的 {#activity-execution-is-at-least-once}
 
-活动负责执行副作用，其契约如下：
+活动是系统中产生副作用的部分，因此契约有所不同：
 
-- 一次活动尝试可能被多次认领。
-- 租约过期可能导致任务被重新投递给另一个 Worker。
-- Worker 可能完成外部操作后丢失租约，随后才提交报告。
-- 重试会为同一逻辑活动执行安排新的持久尝试。
+- Server 每次只把一个活动尝试租给一个 Worker，但租约过期后，
+  该活动就可以被另一个 Worker 领取。
+- Worker 可能完成了外部工作，却丢失了租约，然后迟到地上报。
+  Server 会拒绝这次迟到的上报，但外部效果可能已经发生。
+- 一次重试会为同一个逻辑活动执行创建一个新的尝试。
+- 一个丢失的响应可能让 Worker 运行 Server 已经记录过的工作。
 
-重复观察是系统预期的行为。应用作者必须让活动方法或它调用的远程系统能够安全重复执行。
+因此，活动运行不止一次是**正常行为，而不是故障状况**。
+活动或它调用的远程系统必须可以安全地重复。
 
-编写规则见[活动约束](./activity-constraints.md)，面向运维的恢复行为见[故障与恢复](../failures-and-recovery.md)。
+编写指南参见[活动约束](./activity-constraints.md)，Server 如何重试和恢复参见
+[故障与恢复](../failures-and-recovery.md)。
 
-## 哪些操作保证恰好一次 {#what-is-exactly-once}
+## 什么是恰好一次 {#what-is-exactly-once}
 
-Durable Workflow 不保证 Worker 进程只看到一次有副作用的工作。它保证已提交的持久事实具有权威性，同一持久标识不会产生重复记录。
+Server **不**保证 Worker 只看到一次有副作用的工作。它保证的是：
+已提交的历史具有权威性，并且对同一个持久标识不会重复：
 
-具体而言：
+- 已提交的工作流任务完成只记录一次。同一任务的第二次完成会被拒绝。
+- 活动已提交的结果只记录一次。来自已不再持有租约的尝试的上报会被拒绝。
+- 重放会读回这些已提交的事实，并据此重建工作流状态，而不是再次运行外部工作。
 
-- 已提交的工作流决策，在类型化历史中按相应持久命令或步骤 ID 保存一次。
-- 一次活动尝试已提交的终态结果，按 `activity_attempt_id` 保存一次。
-- 重放读取这些已提交的事实来重建工作流状态，不重新执行外部操作。
+这种划分就是核心的心智模型：
 
-可以用以下两条理解整个模型：
-
-- **传输与 Worker 遵循至少一次语义。**
-- **已提交的持久历史对同一持久标识保证恰好一次。**
+- **传输和 Worker 是至少一次的。**
+- **已提交的历史对每个持久标识是恰好一次的。**
 
 ## 租约过期与重新投递 {#lease-expiry-and-redelivery}
 
-租约过期是分布式系统正常的恢复路径：
+租约过期是正常的恢复路径：
 
-- 已认领的任务包含租约持有者和过期时间。
-- 如果 Worker 报告进度或完成前租约已过期，任务就可以被重新投递。
-- 另一个 Worker 随后可以认领同一逻辑工作。
+- 已领取的工作流任务或活动任务带有租约持有者和过期时间。
+- 如果租约在 Worker 发送心跳或完成之前过期，该任务会再次变为可用。
+- 随后，另一个 Worker 可能领取同一个逻辑工作。
 
-重新投递表示引擎正在从 Worker 或传输层的不确定状态中恢复。已提交的事实仍然有效。
+重新投递并不意味着 Server 忘记了已提交的内容。它意味着 Server
+正在从 Worker 或网络的不确定状态中恢复。
 
-遇到重复执行的迹象时，分别检查两个问题：
+当你看到重复执行的迹象时，请分别回答两个问题：
 
-1. 外部副作用是否发生了多次？
-2. 同一持久标识是否记录了多个已提交结果？
+1. 外部效果是否发生了不止一次？
+2. 历史是否为同一个持久标识记录了不止一个已提交的结果？
 
-第一个问题需要通过幂等活动设计解决。第二个问题由引擎的契约保证。
+幂等的活动设计解决第一个问题。第二个问题由 Server 的契约保证。
 
 ## 默认幂等标识 {#default-idempotency-surfaces}
 
-以下标识提供稳定的去重依据：
+以下标识符是对工作进行去重的稳定位置：
 
-| 标识 | 标识的对象 | 常见用途 |
+| 标识符 | 它指代什么 | 典型用途 |
 | --- | --- | --- |
-| `workflow_instance_id` | 一个公开的工作流实例 | 处理重复启动，以及业务层的工作流标识 |
-| `workflow_run_id` | 一次具体的持久运行 | 为查询、导出或诊断固定所选运行 |
-| `workflow_command_id` | 一个修改状态的外部命令 | 客户端重试请求时去重 |
-| `activity_execution_id` | 跨重试的同一逻辑活动执行 | 外部副作用的默认远程幂等键 |
-| `activity_attempt_id` | 该活动的一次具体尝试 | 远程系统必须区分尝试时的关联标识 |
-| `schedule_id` | 一项调度定义 | 调度归属和触发标识去重 |
-| 消息流 `idempotencyKey` | 重试发送的同一逻辑消息 | 发送方重试时避免重复接收消息 |
+| `workflow_id` | 一个工作流实例 | 处理重复启动和业务层面的标识；参见[工作流 ID](../defining-workflows/workflow-id.md) |
+| `run_id` | 该工作流的一次运行 | 选择某一次运行用于 describe、历史、导出或诊断 |
+| 信号和更新的 `request_id` | 一个客户端命令 | 重试信号或更新而不会投递两次；参见[命令键](../polyglot/server-api-reference.md#command-keys) |
+| `activity_execution_id` | 一个逻辑活动及其所有重试 | 外部效果的默认幂等键 |
+| `activity_attempt_id` | 该活动的一次尝试 | 当远程系统必须区分各次尝试时用于关联 |
+| `schedule_id` | 一个调度 | 围绕调度所有权和触发进行去重 |
 
-默认使用 `activity_execution_id` 作为外部操作的幂等键。只有外部目标确实需要区分每次重试时，才使用 `activity_attempt_id`。
+拿不准时，请把 `activity_execution_id` 用作外部操作的幂等键。
+只有当外部系统必须区分每一次尝试时，才使用 `activity_attempt_id`。
+
+### 各 SDK 中的活动标识 {#service-activity-identity}
+
+每个 SDK 都会把活动代码所领取任务中的标识交给它。请跨重试保持使用执行 ID。
+当 Server 省略了某个字段时，SDK 会将其报告为缺失；绝不要用任务 ID、尝试 ID
+或会话 ID 替代。这些值是公开的元数据，而不是租约的证明，
+它们也不会让外部效果变成恰好一次。下游系统仍然需要幂等的 API、
+为不同效果使用不同的键，以及一种核对结果的方式。
+
+| SDK | 执行 ID | 所属工作流和运行 | 指南 |
+| --- | --- | --- | --- |
+| Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.RunID`；Go SDK 不向活动暴露工作流 ID | [活动](../polyglot/go.md#activities) |
+| PHP | `$context->activityExecutionId` | `$context->workflowId`, `$context->runId` | [逻辑活动执行标识](../polyglot/php.md#activity-identity) |
+| Python | `activity.context().info.activity_execution_id` | `.workflow_id`, `.run_id` | [逻辑活动执行标识](../polyglot/python.md#activity-identity) |
+| Rust | `ctx.activity_execution_id()` | `ctx.workflow_id()`, `ctx.run_id()` | [稳定的活动标识](../polyglot/rust.md#activity-identity) |
+| TypeScript | `ctx.info.activityExecutionId` | `ctx.info.workflowId`, `ctx.info.runId` | [活动](../polyglot/typescript.md#activities) |
+
+TypeScript SDK 还提供 `ctx.info.idempotencyKey`，它在各次重试之间保持不变，
+对于本地活动则为 `null`。每个示例都把执行 ID 作为幂等键传给支付 API。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package payments
+
+import (
+	"context"
+	"errors"
+
+	"go.durable-workflow.com/sdk/worker"
+)
+
+type Charge struct {
+	OrderID string
+	Amount  int64
+}
+
+type Gateway interface {
+	Charge(ctx context.Context, charge Charge, idempotencyKey string) (string, error)
+}
+
+func chargeCard(gateway Gateway) func(context.Context, Charge) (string, error) {
+	return func(ctx context.Context, charge Charge) (string, error) {
+		info, ok := worker.ActivityInfoFromContext(ctx)
+		if !ok || info.ExecutionID == "" {
+			return "", errors.New("activity execution ID is missing")
+		}
+		return gateway.Charge(ctx, charge, info.ExecutionID)
+	}
+}
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Activity;
+<?php
 
-final class ChargeCard extends Activity
+use DurableWorkflow\Attribute\Activity;
+use DurableWorkflow\Worker\ActivityContext;
+
+final class PaymentActivities
 {
-    public function handle(array $payload): string
+    public function __construct(private readonly PaymentGateway $gateway)
     {
-        return app(PaymentGateway::class)->charge(
-            $payload,
-            idempotencyKey: $this->activityId(),
-            attemptCorrelation: $this->attemptId(),
-        );
+    }
+
+    #[Activity('payments.charge')]
+    public function charge(ActivityContext $context, string $orderId, int $amount): string
+    {
+        $key = $context->activityExecutionId
+            ?? throw new \RuntimeException('activity execution ID is missing');
+
+        return $this->gateway->charge($orderId, $amount, idempotencyKey: $key);
     }
 }
 ```
 
-### 服务模式活动标识 {#service-activity-identity}
+</TabItem>
+<TabItem value="python" label="Python">
 
-PHP 服务模式活动提供来自收到的领取的只读可空 `ActivityContext::activityExecutionId`，以及所属工作流和运行的 `workflowId`、`runId`。请在重试间保持逻辑执行 ID。缺失的标识保持 `null`；任务、尝试或会话 ID 不能作为回退。[PHP 标识指南](../polyglot/php.md#activity-identity)链接 SDK 服务键示例，并定义缺失、会话、历史 prepared-local、inline-local 和 Server-free 情况。这些访问器是公开元数据，不是领取权限。外部副作用仍需要目标系统的幂等性、不同副作用的不同键和结果核对。
+```python
+from durable_workflow import activity
 
-Python 服务模式活动提供只读的可选字段
-`activity.context().info.activity_execution_id`，以及所属工作流实例和运行的 `workflow_id`
-和 `run_id`。请在重试之间使用逻辑执行 ID。身份缺失时仍为 `None`，绝不能替换为任务、
-尝试或会话 ID。[Python 身份指南](../polyglot/python.md#activity-identity)链接到 SDK
-维护的服务模式示例，并定义旧 claim、会话、预备本地活动、内联本地活动及不使用 Server
-时的行为。其中已发布包与原生 Server 的回执仅证明普通重试的身份。ID 是公开元数据，
-不是 claim 权限，也不会使外部副作用恰好发生一次。请保留下游幂等性、不同副作用使用
-不同键，以及结果对账。
+from .gateway import gateway
 
-Rust 服务模式活动可通过 SDK **4.9.0 或更新版本**的 `ActivityContext` 取得原始可选值 `activity_execution_id()`、`workflow_id()`（实例）和 `run_id()`。跨重试使用逻辑活动 ID；claim 缺失字段保持为 `None`，不能用每次尝试的 task/attempt ID 代替。[Rust 处理函数示例](../polyglot/rust.md#activity-identity)生成外部键，并解释旧 Server、本地活动及无 Server 测试的边界。键仍需要支持幂等性的外部 API 或持久化副作用账本；这些方法不提供可恢复检查点。
 
-## 开发者需要保证哪些操作幂等 {#what-developers-must-make-idempotent}
+@activity.defn(name="payments.charge")
+async def charge(order_id: str, amount: int) -> str:
+    key = activity.context().info.activity_execution_id
+    if key is None:
+        raise RuntimeError("activity execution ID is missing")
+    return await gateway.charge(order_id, amount, idempotency_key=key)
+```
 
-你无需让工作流重放本身具有幂等性。框架通过已提交历史重建状态，负责处理重放。
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-应用需要让外部副作用能够安全重复执行，包括：
+```rust
+use durable_workflow::{ActivityError, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_typed_activity_args(
+        "payments.charge",
+        |ctx, (order_id, amount): (String, u64)| async move {
+            let key = ctx.activity_execution_id().ok_or_else(|| {
+                ActivityError::new("MissingActivityIdentity", "activity execution ID is missing")
+                    .non_retryable(true)
+            })?;
+            crate::gateway::charge(&order_id, amount, key).await
+        },
+    );
+}
+```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="charge.ts"
+import { implementActivity } from '@durable-workflow/sdk/worker';
+import { defineActivity } from '@durable-workflow/sdk/workflow';
+
+declare function chargeGateway(orderId: string, amount: number, idempotencyKey: string): Promise<string>;
+
+export const charge = defineActivity<[orderId: string, amount: number], string>('payments.charge');
+
+export const chargeActivity = implementActivity(charge, async (ctx, orderId, amount) => {
+  return chargeGateway(orderId, amount, ctx.info.activityExecutionId);
+});
+```
+
+</TabItem>
+</Tabs>
+
+## 开发者必须让哪些操作幂等 {#what-developers-must-make-idempotent}
+
+你**不**需要让工作流重放幂等。SDK 通过从已提交的历史重建状态来处理重放。
+
+你**确实**需要让外部效果可以安全重复，包括：
 
 - 支付或计费调用
-- 邮件、短信和 Webhook
-- 写入其他数据库或服务
+- 邮件、短信和 webhook
+- 对另一个数据库或服务的写入
 - 文件创建或上传
-- 任何在工作流历史之外创建或修改状态的命令
+- 任何在工作流历史之外创建或更改状态的命令
 
 常见做法：
 
 - 向远程 API 传入幂等键。
-- 写入确定的目标资源，例如已知的对象键。
+- 写入由工作流命名的目标，例如一个已知的对象键。
 - 使用以持久标识为键的 upsert 或事务。
-- 使操作本身可重复执行，第二次调用不产生新的效果。
+- 让操作天然可重复，使第二次调用不会改变任何东西。
 
-## 运维指导 {#operator-guidance}
+## 运维指南 {#operator-guidance}
 
-在 Waterline、CLI 或 Server 日志中诊断运行时：
+在 Waterline、CLI 或 Server 日志中诊断某次运行时：
 
-- 租约过期后重复观察活动是预期情况，应查看持久尝试结果确认实际状态。
-- 迟到的完成或失败报告是引擎需要解决的竞争，不能据此判断外部副作用没有发生。
-- 工作流任务重放是恢复机制，不是工作流层面的重试。
-- 缺少兼容 Worker、租约停滞或反复修复都是需要调查的运维信号，不能据此认定工作流应重新执行外部副作用。
+- 将租约过期后重复出现的活动尝试视为预期行为，除非记录下来的活动结果表明情况并非如此。
+- 将被拒绝的迟到完成或失败视为 Server 已解决的竞争，而不是远程效果从未发生的证据。
+- 将工作流任务重放视为恢复，而不是工作流层面的重试。
+- 将缺少兼容 Worker、租约卡住或反复修复视为需要调查的运维信号，
+  而不是期待工作流再次执行副作用的理由。
 
-运维人员需要区分**传输层的不确定性**与**持久结果**。Durable Workflow 展示这两类信息，帮助你作出判断。
+最重要的区别在于**传输层的不确定性**与**持久结果**之间。Server 会同时报告两者，
+因此你可以把它们区分开来。
 
 ## 相关指南 {#related-guides}
 
-- [约束概览](./overview.md)介绍工作流与活动的职责划分。
-- [工作流约束](./workflow-constraints.md)介绍确定性编写规则。
-- [活动约束](./activity-constraints.md)介绍副作用安全和幂等技术。
-- [故障与恢复](../failures-and-recovery.md)介绍重试、超时执行和修复。
-- [活动执行模型](../features/activity-execution-model.md)说明队列活动、本地活动、Worker 会话和粘性执行如何协作。
-- [本地活动](../features/local-activities.md)介绍同进程活动尝试、工作流任务心跳、重试和冷重放。
-- [粘性执行](../features/sticky-execution.md)介绍重放缓存，以及冷重放为何始终是正确性的后备路径。
+- [概述](./overview.md)介绍了工作流与活动的划分。
+- [工作流约束](./workflow-constraints.md)涵盖确定性编写规则。
+- [活动约束](./activity-constraints.md)涵盖副作用安全和幂等技术。
+- [故障与恢复](../failures-and-recovery.md)涵盖重试、超时强制执行和修复。
+- [活动执行模型](../features/activity-execution-model.md)解释了排队活动、本地活动、
+  Worker 会话和粘性执行如何协同工作。
+- [本地活动](../features/local-activities.md)解释了本地活动尝试、工作流任务心跳、
+  重试和冷重放。
+- [粘性执行](../features/sticky-execution.md)解释了粘性重放缓存，
+  以及为什么冷重放仍然是保证正确性的后备方案。

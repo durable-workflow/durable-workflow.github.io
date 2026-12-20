@@ -1,7 +1,7 @@
 ---
 sidebar_position: 3.5
 title: 実行保証と冪等性
-description: リプレイ、リトライ、リース期限切れ、再配信、既定の冪等識別子に関する公開 v2 契約。
+description: リプレイ、リトライ、リースの期限切れ、再配信、厳密に一度だけの履歴について Durable Workflow Server が何を保証するかと、外部への作用の重複排除に使う識別子を説明します。
 tags:
   - constraints
   - idempotency
@@ -12,164 +12,289 @@ keywords:
   - 冪等性
   - リプレイ
   - 再配信
-  - リース期限切れ
-  - 少なくとも一回
-  - 識別子ごとに一回
+  - リースの期限切れ
+  - at least once
+  - exactly once
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # 実行保証と冪等性 {#execution-guarantees-and-idempotency}
 
-:::caution Laravel 組み込みライブラリ
+Server は、**ワークフローのリプレイ**と**アクティビティの実行**のあいだに明確な線を引いています。
 
-このページの概念はすべての SDK に当てはまります。例では Laravel 組み込みライブラリ（`durable-workflow/workflow`）を使っています。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+- ワークフローコードはコミット済みの履歴からリプレイされ、決定的でなければなりません。
+- アクティビティコードは副作用を実行し、**少なくとも一度（at least once）**実行されます。
+- トランスポートが作業を複数回配信した場合でも、履歴は、コミットされたワークフローと
+  アクティビティの各結果を、その永続的な識別子について厳密に一度だけ記録します。
 
-:::
+これらの保証によって、ワークフローは Worker の再起動、リースの期限切れ、再配信、
+ローリングデプロイを経ても現在位置を失わずに存続できます。
 
-Durable Workflow v2 では、**ワークフローのリプレイ**と**アクティビティの実行**に異なる保証があります。
+## リプレイはリトライではない {#replay-is-not-retry}
 
-- ワークフローコードは確定済み履歴からリプレイされ、決定性が必要です。
-- アクティビティコードは副作用を実行し、**少なくとも一回**の意味に従います。
-- 伝送層が作業を複数回配信しても、永続履歴層は、同じ永続識別子の確定したワークフローやアクティビティの結果を一回だけ記録します。
+ワークフロータスクは、コミット済みの履歴をリプレイして実行の状態を再構築し、次に何をするかを
+決めます。リプレイはワークフロー関数を再び実行しますが、アクティビティを再実行したり、
+シグナルを再送したり、履歴にすでに記録された作用を繰り返したりは**しません**。
 
-これらの保証により、Worker の再起動、リース期限切れ、キューの再配信、ローリングデプロイをまたいでも、実行の進行状況を失いません。
+そのため、ワークフローコードは決定的であり続ける必要があります。永続境界を越えるには、
+アクティビティ、[副作用](../features/side-effects.md)、SDK のリプレイ安全なヘルパー、
+そしてシグナル、更新、アクティビティの結果が届ける値を使います。
+[ワークフローの制約](./workflow-constraints.md)を参照してください。
 
-## リプレイとリトライ {#replay-is-not-retry}
+## アクティビティの実行は at-least-once {#activity-execution-is-at-least-once}
 
-ワークフロータスクは、確定済み履歴をリプレイして状態を再構築し、次の処理を決めます。ワークフロー本体を再び呼び出しますが、履歴に記録済みのアクティビティ、シグナル送信、副作用は繰り返しません。
+アクティビティはシステムの中で副作用を担う部分なので、契約が異なります。
 
-そのため、ワークフローコードは決定的である必要があります。永続境界を越えるときは、[`Workflow::now()`](../defining-workflows/workflow-api.md)、[`sideEffect(...)`](../features/side-effects.md)、クエリ、更新、アクティビティ結果、メモ、検索属性など、ワークフローに安全な機能を使ってください。
+- Server は各アクティビティの試行を一度に一つの Worker にリースしますが、リースが期限切れに
+  なると、そのアクティビティは別の Worker から利用できるようになります。
+- Worker が外部の作業を終えた後でリースを失い、遅れて報告することがあります。Server はその
+  遅れた報告を拒否しますが、外部への作用はすでに起きているかもしれません。
+- リトライは、同じ論理的なアクティビティ実行に対して新しい試行を作成します。
+- 応答が失われると、Server がすでに記録した作業を Worker が実行することがあります。
 
-## アクティビティは少なくとも一回実行される {#activity-execution-is-at-least-once}
+したがって、アクティビティが複数回実行されるのは**通常の動作であり、バグの状態ではありません**。
+アクティビティ、またはそれが呼び出すリモートシステムは、繰り返しても安全でなければなりません。
 
-副作用を扱うアクティビティには、次の契約があります。
+作成のガイダンスについては[アクティビティの制約](./activity-constraints.md)を、Server が
+どのようにリトライして復旧するかについては[障害と復旧](../failures-and-recovery.md)を
+参照してください。
 
-- 一回のアクティビティ試行が複数回取得されることがあります。
-- リース期限切れにより、別の Worker に再配信されることがあります。
-- Worker は外部処理を完了し、リースを失ってから遅れて報告することがあります。
-- リトライは、同じ論理アクティビティの新しい永続試行をスケジュールします。
+## 厳密に一度だけであるもの {#what-is-exactly-once}
 
-同じ処理を複数回観測することは、正常な動作です。アプリ作者は、アクティビティ本体や呼び出す外部システムを安全に繰り返せるよう設計してください。
+Server は、副作用を伴う作業を Worker が一度しか見ないことは約束**しません**。約束するのは、
+コミット済みの履歴が正であり、同じ永続的な識別子について繰り返されないことです。
 
-作成時のルールは[アクティビティの制約](./activity-constraints.md)、運用時の復旧は[障害と復旧](../failures-and-recovery.md)を参照してください。
+- コミットされたワークフロータスクの完了は一度だけ記録されます。同じタスクの二度目の完了は
+  拒否されます。
+- アクティビティのコミットされた結果は一度だけ記録されます。もうリースを保持していない
+  試行からの報告は拒否されます。
+- リプレイは、それらのコミット済みの事実を読み戻し、外部の作業を再実行する代わりに、そこから
+  ワークフローの状態を再構築します。
 
-## 何が一回だけ保証されるのか {#what-is-exactly-once}
+この区別が、中心となるメンタルモデルです。
 
-Durable Workflow は、Worker プロセスが副作用を伴う作業を一回だけ受け取るとは保証しません。確定した永続記録は権威ある状態となり、同じ永続識別子に対して重複しないことを保証します。
+- **トランスポートと Worker は at-least-once です。**
+- **コミット済みの履歴は、永続的な識別子ごとに exactly once です。**
 
-具体的には、次の意味です。
+## リースの期限切れと再配信 {#lease-expiry-and-redelivery}
 
-- 確定したワークフロー判断を、対応する永続コマンド ID またはステップ ID ごとに、型付き履歴へ一回保存します。
-- 一回のアクティビティ試行の確定した終端結果を、`activity_attempt_id` ごとに一回保存します。
-- リプレイはこれらの確定済み記録を読み取り、ワークフロー状態を再構築します。外部処理を再実行しません。
+リースの期限切れは、通常の復旧経路です。
 
-基本となる考え方は次の二つです。
+- 取得されたワークフローまたはアクティビティのタスクは、リースの所有者と有効期限を持ちます。
+- Worker がハートビートを送るか完了する前にリースが期限切れになると、タスクは再び利用可能に
+  なります。
+- その後、別の Worker が同じ論理的な作業を取得することがあります。
 
-- **伝送と Worker は、少なくとも一回の意味に従います。**
-- **確定した永続履歴は、同じ永続識別子ごとに一回だけ記録されます。**
+再配信は、Server がコミット済みの内容を忘れたという意味ではありません。Worker やネットワークの
+不確実性から Server が復旧しているという意味です。
 
-## リース期限切れと再配信 {#lease-expiry-and-redelivery}
+重複実行の兆候が見られたら、次の二つの問いを分けて考えます。
 
-リース期限切れは、分散システムの正常な復旧経路です。
+1. 外部への作用は複数回起きたか。
+2. 同じ永続的な識別子について、履歴が複数のコミット済みの結果を記録したか。
 
-- 取得したタスクには、リース所有者と有効期限があります。
-- Worker が進捗や完了を報告する前に期限が切れると、再配信可能になります。
-- 別の Worker が同じ論理作業を取得することがあります。
+一つ目は、冪等なアクティビティ設計で解決します。二つ目は、Server の契約です。
 
-再配信は、Worker や伝送層の不確実な状態から復旧していることを示します。確定済みの記録は保持されています。
+## 既定の冪等性の手がかり {#default-idempotency-surfaces}
 
-重複実行の兆候があれば、二つの問題を分けて調べてください。
+次の識別子が、作業の重複を排除するための安定した手がかりです。
 
-1. 外部副作用が複数回起きたか。
-2. 同じ永続識別子に対し、確定した結果が複数記録されたか。
-
-一つ目はアクティビティの冪等設計で解決します。二つ目はエンジンの契約で保証します。
-
-## 既定の冪等識別子 {#default-idempotency-surfaces}
-
-次の識別子は、安定した重複排除の基準になります。
-
-| 識別子 | 対象 | 主な用途 |
+| 識別子 | 示すもの | 典型的な用途 |
 | --- | --- | --- |
-| `workflow_instance_id` | 一つの公開ワークフローインスタンス | 重複開始の処理と業務上の識別 |
-| `workflow_run_id` | 一つの具体的な永続実行 | クエリ、エクスポート、診断の対象実行を固定 |
-| `workflow_command_id` | 状態を変更する一つの外部コマンド | クライアントのリクエスト再試行を重複排除 |
-| `activity_execution_id` | リトライをまたぐ一つの論理アクティビティ | 外部副作用の既定の冪等キー |
-| `activity_attempt_id` | アクティビティの具体的な一試行 | 外部システムが試行を区別するときの関連付け |
-| `schedule_id` | 一つのスケジュール定義 | スケジュールの所有やトリガー識別の重複排除 |
-| メッセージストリームの `idempotencyKey` | 再試行される一つの論理メッセージ送信 | 送信者のリトライによる重複受信を防ぐ |
+| `workflow_id` | 一つのワークフローインスタンス | 重複した開始の処理と業務レベルの識別。[ワークフロー ID](../defining-workflows/workflow-id.md)を参照 |
+| `run_id` | そのワークフローの一つの実行 | describe、履歴、エクスポート、診断のために一つの実行を選ぶ |
+| シグナルと更新の `request_id` | 一つのクライアントコマンド | シグナルや更新を二重に配信せずにリトライする。[コマンドキー](../polyglot/server-api-reference.md#command-keys)を参照 |
+| `activity_execution_id` | すべてのリトライにわたる一つの論理的なアクティビティ | 外部への作用に対する既定の冪等キー |
+| `activity_attempt_id` | そのアクティビティの一回の試行 | リモートシステムが試行を区別する必要がある場合の相関付け |
+| `schedule_id` | 一つのスケジュール | スケジュールの所有とトリガーにまつわる重複排除 |
 
-外部操作の冪等キーには、通常 `activity_execution_id` を使います。外部システムが各リトライを区別する必要がある場合だけ、`activity_attempt_id` を使ってください。
+迷ったら、外部操作の冪等キーには `activity_execution_id` を使ってください。
+`activity_attempt_id` は、外部システムがすべての試行を区別する必要がある場合にだけ使います。
+
+### 各 SDK でのアクティビティの識別情報 {#service-activity-identity}
+
+各 SDK は、取得したタスクの識別情報をアクティビティのコードに渡します。実行 ID はリトライを
+またいで保持してください。Server がフィールドを省略した場合、SDK はそれを欠落として報告します。
+タスク ID、試行 ID、セッション ID で代用しないでください。これらの値は公開のメタデータであって
+リースの証明ではなく、外部への作用を厳密に一度だけにするものでもありません。下流のシステムには
+引き続き、冪等な API、異なる作用ごとに異なるキー、そして結果を突き合わせる手段が必要です。
+
+| SDK | 実行 ID | 所有するワークフローと実行 | ガイド |
+| --- | --- | --- | --- |
+| Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.RunID`。Go SDK はワークフロー ID をアクティビティに公開しません | [アクティビティ](../polyglot/go.md#activities) |
+| PHP | `$context->activityExecutionId` | `$context->workflowId`、`$context->runId` | [論理的なアクティビティ実行の識別情報](../polyglot/php.md#activity-identity) |
+| Python | `activity.context().info.activity_execution_id` | `.workflow_id`、`.run_id` | [論理的なアクティビティ実行の識別情報](../polyglot/python.md#activity-identity) |
+| Rust | `ctx.activity_execution_id()` | `ctx.workflow_id()`、`ctx.run_id()` | [安定したアクティビティの識別情報](../polyglot/rust.md#activity-identity) |
+| TypeScript | `ctx.info.activityExecutionId` | `ctx.info.workflowId`、`ctx.info.runId` | [アクティビティ](../polyglot/typescript.md#activities) |
+
+TypeScript SDK は `ctx.info.idempotencyKey` も提供します。これはリトライをまたいで同じであり、
+ローカルアクティビティでは `null` です。各例では、実行 ID を冪等キーとして決済 API に渡します。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package payments
+
+import (
+	"context"
+	"errors"
+
+	"go.durable-workflow.com/sdk/worker"
+)
+
+type Charge struct {
+	OrderID string
+	Amount  int64
+}
+
+type Gateway interface {
+	Charge(ctx context.Context, charge Charge, idempotencyKey string) (string, error)
+}
+
+func chargeCard(gateway Gateway) func(context.Context, Charge) (string, error) {
+	return func(ctx context.Context, charge Charge) (string, error) {
+		info, ok := worker.ActivityInfoFromContext(ctx)
+		if !ok || info.ExecutionID == "" {
+			return "", errors.New("activity execution ID is missing")
+		}
+		return gateway.Charge(ctx, charge, info.ExecutionID)
+	}
+}
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Activity;
+<?php
 
-final class ChargeCard extends Activity
+use DurableWorkflow\Attribute\Activity;
+use DurableWorkflow\Worker\ActivityContext;
+
+final class PaymentActivities
 {
-    public function handle(array $payload): string
+    public function __construct(private readonly PaymentGateway $gateway)
     {
-        return app(PaymentGateway::class)->charge(
-            $payload,
-            idempotencyKey: $this->activityId(),
-            attemptCorrelation: $this->attemptId(),
-        );
+    }
+
+    #[Activity('payments.charge')]
+    public function charge(ActivityContext $context, string $orderId, int $amount): string
+    {
+        $key = $context->activityExecutionId
+            ?? throw new \RuntimeException('activity execution ID is missing');
+
+        return $this->gateway->charge($orderId, $amount, idempotencyKey: $key);
     }
 }
 ```
 
-### サービスモードのアクティビティ識別子 {#service-activity-identity}
+</TabItem>
+<TabItem value="python" label="Python">
 
-PHP サービスモードのアクティビティは、受信 claim の読み取り専用で nullable な `ActivityContext::activityExecutionId` と、所有ワークフローと実行の `workflowId`、`runId` を公開します。リトライを通じて論理実行 ID を保ってください。ID がなければ `null` のままで、タスク、試行、セッションの ID は代わりになりません。[PHP ID ガイド](../polyglot/php.md#activity-identity)は SDK のサービスキー例にリンクし、ID 不在、セッション、過去の prepared-local、inline-local、Server-free の場合を定義します。アクセサーは公開メタデータであり、claim の権限ではありません。外部効果には引き続き宛先での冪等性、効果ごとに異なるキー、結果の照合が必要です。
+```python
+from durable_workflow import activity
 
-Python のサービスモードのアクティビティは、読み取り専用の省略可能な
-`activity.context().info.activity_execution_id` と、所属するワークフローインスタンス
-および実行を示す `workflow_id` と `run_id` を公開します。再試行をまたいで論理実行
-ID を使ってください。ID がない場合は `None` のままです。タスク、試行、セッションの
-ID で代用してはいけません。[Python の ID ガイド](../polyglot/python.md#activity-identity)
-は SDK が管理するサービスモードの例にリンクし、古い claim、セッション、準備済み
-ローカル、インラインのローカル、Server を使わない場合の動作を定義します。そこで
-示す公開パッケージとネイティブ Server のレシートが証明するのは、通常の再試行の
-ID だけです。ID は公開メタデータであり claim の権限ではなく、外部への副作用を
-厳密に 1 回にするものでもありません。外部サービスの冪等性、異なる副作用ごとの
-別々のキー、結果の照合を維持してください。
+from .gateway import gateway
 
-Rust のサービスモードでは、SDK **4.9.0 以降**の `ActivityContext` から、元の任意フィールド `activity_execution_id()`、`workflow_id()`（インスタンス）、`run_id()` を取得できます。再試行をまたぐ論理アクティビティ ID を使ってください。claim の欠落フィールドは `None` のままで、試行ごとの task/attempt ID は代用になりません。[Rust ハンドラーの例](../polyglot/rust.md#activity-identity)では外部キーを作り、旧 Server、local activity、Server を使わないテストの制限を説明しています。キーには依然として冪等な外部 API または永続的な副作用台帳が必要です。これらのメソッドは再開可能な checkpoint を提供しません。
 
-## 開発者が冪等にする処理 {#what-developers-must-make-idempotent}
+@activity.defn(name="payments.charge")
+async def charge(order_id: str, amount: int) -> str:
+    key = activity.context().info.activity_execution_id
+    if key is None:
+        raise RuntimeError("activity execution ID is missing")
+    return await gateway.charge(order_id, amount, idempotency_key=key)
+```
 
-ワークフローのリプレイ自体を冪等にする必要はありません。フレームワークが確定済み履歴から状態を再構築して処理します。
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-アプリでは、外部副作用を安全に繰り返せるようにする必要があります。
+```rust
+use durable_workflow::{ActivityError, Worker};
 
-- 支払いや課金の呼び出し
+pub fn register(worker: &mut Worker) {
+    worker.register_typed_activity_args(
+        "payments.charge",
+        |ctx, (order_id, amount): (String, u64)| async move {
+            let key = ctx.activity_execution_id().ok_or_else(|| {
+                ActivityError::new("MissingActivityIdentity", "activity execution ID is missing")
+                    .non_retryable(true)
+            })?;
+            crate::gateway::charge(&order_id, amount, key).await
+        },
+    );
+}
+```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="charge.ts"
+import { implementActivity } from '@durable-workflow/sdk/worker';
+import { defineActivity } from '@durable-workflow/sdk/workflow';
+
+declare function chargeGateway(orderId: string, amount: number, idempotencyKey: string): Promise<string>;
+
+export const charge = defineActivity<[orderId: string, amount: number], string>('payments.charge');
+
+export const chargeActivity = implementActivity(charge, async (ctx, orderId, amount) => {
+  return chargeGateway(orderId, amount, ctx.info.activityExecutionId);
+});
+```
+
+</TabItem>
+</Tabs>
+
+## 開発者が冪等にしなければならないもの {#what-developers-must-make-idempotent}
+
+ワークフローのリプレイを冪等にする必要は**ありません**。SDK は、コミット済みの履歴から状態を
+再構築することでリプレイを処理します。
+
+外部への作用は、繰り返しても安全にする**必要があります**。たとえば次のものです。
+
+- 決済や請求の呼び出し
 - メール、SMS、Webhook
 - 別のデータベースやサービスへの書き込み
 - ファイルの作成やアップロード
-- ワークフロー履歴の外で状態を作成、変更するコマンド
+- ワークフローの履歴の外で状態を作成または変更するあらゆるコマンド
 
-一般的な方法は次のとおりです。
+よく使われる方法:
 
 - リモート API に冪等キーを渡す。
-- 既知のオブジェクトキーなど、決定的な対象リソースに書く。
-- 永続識別子をキーにした upsert やトランザクションを使う。
-- 二回目の呼び出しが何も変更しない、自然に繰り返せる操作にする。
+- 既知のオブジェクトキーなど、ワークフローが名前を決めた対象に書き込む。
+- 永続的な識別子をキーとする upsert やトランザクションを使う。
+- 二度目の呼び出しで何も変わらないように、操作を本来繰り返し可能なものにする。
 
-## 運用時の判断 {#operator-guidance}
+## オペレーター向けのガイダンス {#operator-guidance}
 
-Waterline、CLI、Server ログで実行を診断するときは、次を確認します。
+Waterline、CLI、Server のログで実行を診断するときは、次のように考えます。
 
-- リース期限切れ後のアクティビティ重複観測は正常です。永続試行の結果で実際の状態を判断してください。
-- 遅れた完了や失敗の報告は、エンジンが解決する競合です。外部副作用が起きなかった証拠にはなりません。
-- ワークフロータスクのリプレイは、復旧のための処理です。ワークフロー全体のリトライではありません。
-- 互換 Worker の不足、停滞したリース、反復する修復は、調査が必要な運用上の兆候です。副作用を再実行してよい根拠にはなりません。
+- リースの期限切れ後にアクティビティの試行が繰り返されるのは、記録されたアクティビティの結果が
+  そうでないことを示すまでは、想定どおりの動作として扱います。
+- 遅れた完了や失敗が拒否されたことは、Server が解決した競合として扱い、リモートでの作用が
+  起きなかった証拠とは見なしません。
+- ワークフロータスクのリプレイは、ワークフローレベルのリトライではなく、復旧として扱います。
+- 互換性のある Worker の不在、滞留したリース、繰り返される修復は、調査すべき運用上の兆候として
+  扱い、ワークフローが副作用を再実行すると期待する理由とは見なしません。
 
-運用者は、**伝送層の不確実性**と**永続結果**を区別する必要があります。Durable Workflow は両方を表示し、判断できるようにします。
+最も重要なのは、**トランスポートの不確実性**と**永続的な結果**の区別です。Server は両方を
+報告するため、それらを見分けられます。
 
 ## 関連ガイド {#related-guides}
 
-- [概要](./overview.md)は、ワークフローとアクティビティの責任を説明します。
-- [ワークフローの制約](./workflow-constraints.md)は、決定的なコードのルールを扱います。
-- [アクティビティの制約](./activity-constraints.md)は、副作用の安全性と冪等性を扱います。
-- [障害と復旧](../failures-and-recovery.md)は、リトライ、タイムアウト、修復を説明します。
-- [アクティビティ実行モデル](../features/activity-execution-model.md)は、キュー作業、ローカルアクティビティ、Worker セッション、スティッキー実行の関係を説明します。
-- [ローカルアクティビティ](../features/local-activities.md)は、同一プロセスの試行、ワークフロータスクのハートビート、リトライ、コールドリプレイを扱います。
-- [スティッキー実行](../features/sticky-execution.md)は、リプレイキャッシュと、コールドリプレイが正しさのフォールバックになる理由を説明します。
+- [概要](./overview.md)では、ワークフローとアクティビティの区別を紹介しています。
+- [ワークフローの制約](./workflow-constraints.md)では、決定的なコードを書くためのルールを
+  説明しています。
+- [アクティビティの制約](./activity-constraints.md)では、副作用の安全性と冪等性の手法を
+  説明しています。
+- [障害と復旧](../failures-and-recovery.md)では、リトライ、タイムアウトの強制、修復を
+  説明しています。
+- [アクティビティ実行モデル](../features/activity-execution-model.md)では、キューに入る
+  アクティビティ、ローカルアクティビティ、Worker セッション、スティッキー実行がどのように
+  組み合わさるかを説明しています。
+- [ローカルアクティビティ](../features/local-activities.md)では、ローカルアクティビティの試行、
+  ワークフロータスクのハートビート、リトライ、コールドリプレイを説明しています。
+- [スティッキー実行](../features/sticky-execution.md)では、スティッキーなリプレイキャッシュと、
+  コールドリプレイが正しさのためのフォールバックであり続ける理由を説明しています。

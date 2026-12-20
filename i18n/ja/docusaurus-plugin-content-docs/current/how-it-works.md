@@ -1,103 +1,209 @@
 ---
 sidebar_position: 10
-title: 仕組み
-description: Laravel キュー、イベントソーシング、アクティビティ、決定的なリプレイによる永続実行の仕組み。
+description: Durable Workflow Server、タスクキュー、Worker がどのようにワークフローを実行し、その履歴を記録してリプレイするかを、開始から完了まで説明します。
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import ThemedImage from '@site/src/components/ThemedImage';
 
 # 仕組み {#how-it-works}
 
-:::caution Laravel 組み込みライブラリ
+Durable Workflow Server は、すべてのワークフローの履歴を保存し、タスクキューを通じて Worker に
+作業を渡します。Worker は、Go、PHP、Python、Rust、TypeScript の SDK で書かれた、あなたの
+プロセスです。Worker は HTTP で Server をポーリングし、ワークフローとアクティビティのコードを
+実行し、その結果を報告します。Server があなたのコードを実行することはなく、Worker が Server の
+データベースに書き込むこともありません。
 
-このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+## Server {#the-server}
 
-:::
+Server は、すべてのワークフローの永続的な状態を所有します。
 
-Durable Workflow は、Laravel のキュージョブとイベントソーシングによる永続化で、永続コルーチンを実現します。ワークフローは Fiber ベースのヘルパー呼び出しで停止し、永続履歴に従ってリプレイされます。
+- **履歴。** 各実行には、`WorkflowStarted`、`ActivityScheduled`、`ActivityCompleted`、
+  `TimerFired`、`SignalReceived`、`WorkflowCompleted` といった型付きイベントの、順序付きで
+  追記のみのリストがあります。Server はこれを SQLite、PostgreSQL、MySQL のデータベースに
+  保存します。
+- **タスク。** ワークフロータスクは、実行が次に何をするかを決めるよう Worker に依頼します。
+  アクティビティタスクは、アクティビティの試行を一つ実行するよう Worker に依頼します。各タスクは
+  一つのタスクキューに属し、Server はそれを一度に一つの Worker にリースします。
+- **タイマーと期限。** Server は永続タイマーを自ら発火させ、アクティビティ、ラン、実行の
+  タイムアウトを自ら強制するため、Worker が一つも動いていなくてもそれらは守られます。
+- **検証。** Server は、すべての開始、シグナル、更新、ワークフロータスクの完了を記録する前に
+  確認し、[構造上の制限](./constraints/structural-limits.md)に反する作業を拒否します。
 
-## ランタイム {#runtime}
+## Worker とタスクキュー {#workers-and-task-queues}
 
-ワークフローは、`handle()` メソッドで `activity()`、`await()`、`timer()`、`sideEffect()`、`child()`、`all([...])` などを直接呼び出すクラスです。各呼び出しは、対応する永続ステップが完了するまでワークフローを停止し、記録された結果を使って再開します。
+Worker は、自分が実行できるワークフローとアクティビティの型を登録し、一つのタスクキューを
+ロングポーリングします。タスクの準備ができると、Server はそれをポーリングしている Worker の
+一つにリースします。
 
-各ステップは永続履歴イベントを生成します。エンジンはワークフローが起きるたびに履歴をリプレイし、イベント列から状態を再構築して、次の未実行ステップへ進みます。このため、Worker の再起動、デプロイ、マシン障害をまたいでも進行状況を失いません。
+- **ワークフロータスク**の場合、Worker は実行の履歴を受け取り、それに対してワークフロー関数を
+  実行し、`schedule_activity`、`start_timer`、`complete_workflow` などのコマンドのリストで
+  タスクを完了します。Server はそのコマンドを一つのトランザクションで履歴イベントとして記録し、
+  必要なタスクを作成します。
+- **アクティビティタスク**の場合、Worker はアクティビティを実行し、その結果または失敗でタスクを
+  完了します。Server は結果を記録し、ワークフローが続行できるようにワークフロータスクを作成します。
 
-`WorkflowStub::make()` は、公開ワークフローインスタンス ID を予約します。開始時に最初の実行とワークフロータスクを作成します。各実行には独自の run ID があります。`signal()`、`cancel()`、`terminate()` などは、インスタンスの現在の実行を対象にします。
+Worker は長いタスクの間ハートビートを送ります。リースが期限切れになると、Server はそのタスクを
+別の Worker が利用できるようにします。ワイヤー上の契約については
+[Worker プロトコル](./polyglot/worker-protocol.md)を参照してください。
 
-## イベントソーシング {#event-sourcing}
+## リプレイ {#replay}
 
-イベントソーシングは、保存されたイベント列から現在の状態を再構築します。実行イベントの完全な履歴を保持し、Worker がクラッシュした場合もワークフローの再開に使えます。
+ワークフローは長時間実行されるプロセスではありません。タスクとタスクの間、どの Worker も
+ワークフローをメモリに保持していません。各ワークフロータスクは、実行を履歴からリプレイします。
+SDK はワークフロー関数を先頭から実行し、履歴がすでに答えている永続呼び出しは、記録済みの結果を
+すぐに返します。履歴がまだ答えていない呼び出しに関数が到達すると、SDK はそれを新しいコマンドとして
+Server に送り、ワークフロータスクは終了します。
 
-## コルーチン {#coroutines}
-
-コルーチンは、停止して再開できる関数です。永続的な停止点を、`activity()`、`await()`、`timer()`、`sideEffect()` などの Fiber ベースの呼び出しで表します。
-
-ユーザーコードは通常の `handle()` メソッドにあり、これらを直接呼び出します。ランタイムは、ステップがすでに永続的に完了したか確認します。完了済みなら履歴の結果を返します。未完了なら次のアクティビティ、タイマー、子ワークフローの作業をキューに入れ、そのステップの完了または失敗まで停止します。
-
-## アクティビティ {#activities}
-
-ワークフローは複数のアクティビティを呼び出し、結果を組み合わせます。アクティビティ呼び出しに到達すると停止し、完了後に続行します。
-
-ワークフロー Worker がクラッシュした場合、確定済みイベントをリプレイして現在の状態を再構築します。同じ入力と出力を使って続行し、決定性を保ちます。未処理のワークフロー失敗は、その実行を終端状態にします。リプレイは失敗済みの実行をリトライしません。
-
-v2 の通常のアクティビティは、永続的なキュー作業です。明示的な[ローカルアクティビティ](./features/local-activities.md)は、永続履歴とリトライの意味を保ちながら、ワークフロー Worker のプロセス内で短い処理を実行します。通常のアクティビティは任意の互換 Worker で実行できます。同じ Worker のローカルリソースが必要な複数ステップには、[Worker セッション](./features/worker-sessions.md)の明示的なリースを使います。アクティビティをキューに入れず、一回だけ記録するリプレイに安全な値が必要なら、[`sideEffect(...)`](./features/side-effects.md)を使います。全体の契約は[アクティビティ実行モデル](./features/activity-execution-model.md)を参照してください。
-
-## 実行保証 {#execution-guarantees}
-
-ワークフローとアクティビティでは、繰り返し実行の意味が異なります。
-
-- **ワークフローコードはリプレイされます。** ワークフロータスクの再配信は、永続履歴から状態を再構築し、決定的なコードを再び実行します。記録済みの外部副作用は繰り返しません。
-- **アクティビティは少なくとも一回のキュー作業です。** リトライ、リース期限切れ、Worker の喪失により、同じ論理アクティビティが再配信または再び観測されることがあります。重複配信は分散システムの正常な動作です。
-- **アクティビティ識別子は永続的です。** `activity_execution_id` はリトライや再配信をまたぐ論理的なアクティビティを、`activity_attempt_id` は個別の試行を識別します。外部の冪等キーには前者を使い、下流システムが試行を区別する必要がある場合だけ後者を使います。
-
-公開 v2 契約は、[実行保証と冪等性](./constraints/execution-guarantees.md)、[アクティビティ実行モデル](./features/activity-execution-model.md)、[障害と復旧](./failures-and-recovery.md)を参照してください。
-
-## キュー {#queues}
-
-キュージョブは、後でバックグラウンド実行する処理です。Laravel は Amazon SQS、Redis、リレーショナルデータベースのキューに対応します。ワークフローとアクティビティはどちらもキュージョブですが、動作が異なります。ワークフローは通常、複数回ディスパッチされます。実行してアクティビティを派遣し、いったん終了して、アクティビティの完了後に再び実行されます。アクティビティは少なくとも一回のタスクです。一般的には一回の試行で成功しますが、リトライ、リース期限切れ、Worker の喪失で、同じ論理アクティビティが複数回配信されることがあります。
+リプレイがあるからこそ、ワークフローは Worker の再起動、デプロイ、マシンの障害を経ても現在位置を
+失わずに存続できます。また、ワークフローコードが[決定的](./constraints/workflow-constraints.md)で
+なければならない理由もここにあります。リプレイは同じ呼び出しを同じ順序で行わなければなりません。
+Worker は最適化として、タスクの間に実行の状態をメモリに保持できます。これを
+[スティッキー実行](./features/sticky-execution.md)と呼びますが、コールドリプレイでも常に同じ
+結果が得られます。
 
 ## 例 {#example}
 
-```php
-use Workflow\V2\Workflow;
-use function Workflow\V2\{activity, all};
+このワークフローは在庫を確保し、その後で顧客に課金します。
 
-class MyWorkflow extends Workflow
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct {
+	ID     string
+	Amount int64
+}
+
+var (
+	ProcessOrder = dw.Workflow[Order, string]("orders.process")
+	Reserve      = dw.Activity[Order, string]("orders.reserve")
+	Charge       = dw.Activity[Order, string]("orders.charge")
+)
+
+func processOrder(ctx workflow.Context, order Order) (string, error) {
+	if _, err := workflow.CallActivity(ctx, Reserve, order); err != nil {
+		return "", err
+	}
+	return workflow.CallActivity(ctx, Charge, order)
+}
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class OrderWorkflow
 {
-    public function handle(): array
+    #[Workflow('orders.process')]
+    public function run(WorkflowContext $context, string $orderId, int $amount): string
     {
-        return [
-            activity(TestActivity::class),
-            activity(TestOtherActivity::class),
-            all([
-                fn () => activity(TestParallelActivity::class),
-                fn () => activity(TestParallelOtherActivity::class),
-            ]),
-        ];
+        $context->activity('orders.reserve', [$orderId]);
+
+        return $context->activity('orders.charge', [$orderId, $amount]);
     }
 }
 ```
 
-## シーケンス図 {#sequence-diagram}
+</TabItem>
+<TabItem value="python" label="Python">
 
-直列と並列のアクティビティを通じて、ワークフローがどのように進むかを示します。
+```python
+from durable_workflow import workflow
 
-import ThemedImage from '@site/src/components/ThemedImage';
+
+@workflow.defn(name="orders.process")
+class OrderWorkflow:
+    def run(self, ctx, order_id, amount):
+        yield ctx.schedule_activity("orders.reserve", [order_id])
+        return (yield ctx.schedule_activity("orders.charge", [order_id, amount]))
+```
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.process", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        ctx.activity("orders.reserve", json!([order_id])).await?;
+        ctx.activity("orders.charge", input).await
+    });
+}
+```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="process-order.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const reserve = defineActivity<[orderId: string], string>('orders.reserve');
+const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge');
+
+export const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string, amount: number) => {
+  await ctx.activity(reserve, orderId);
+  return ctx.activity(charge, orderId, amount);
+});
+```
+
+</TabItem>
+</Tabs>
+
+## シーケンス {#sequence}
 
 <ThemedImage
-  lightSrc="https://mermaid.ink/img/pako:eNqdkkFrg0AQhf_KMmcTdGOi7iFg2muph4JQvCw6SaTrrl3XtGnIf--qmFakhXZPO2_e9waGuUCuCgQGDb62KHO8L_lB8yqTxL6aa1PmZc2lISnhDUmVftkL9TZvx137CRsT56Y8leY8t-xGy6M5ov7Zl3ijMeGaC4HiFy-dhM6BAUkX223MSGMsOijxwkopI7mqaoEGv5yDrrEW_EzwhNI032N2k5jdf2MSb5LTS_QmDWLizdJ7mf5tKDhw0GUBzOgWHahQV7wr4dJhGdjFVZgBs98C97wVJoNMXi1mV_ysVDWSWrWHI7A9F42t2rrgZryXmwVlgfpOtdIAo14fAewC78BWkbek_ioMgsgLvE0Yrh04dyYrRxENos3GX0V-GFwd-Oinuks_9N1wTV1KLeJS1yJYlEbph-Fq--O9fgJv_eFJ?type=png"
-  darkSrc="https://mermaid.ink/img/pako:eNqdkkFrg0AQhf-KzNmE7Gp0dw8B015LPRSE4mXRSSJR165r2jTkv3ejmDZICu2edr557w0Mc4JM5QgCWnzrsM7wsZBbLau0duxrpDZFVjSyNk7iyNZJlN5vSvU-bUeX9gu2JspMcSjMcSpZj5Jns0N9XxeTURhLLcsSy1-09CZ0ahgsyWy1ioTTGmsdSDSzKBFOpqqmRIPfyoFrbEp5dPCAtWl_xqxvYtb_jYnJTU6P6BUNMCaT9B7Tvw0FF7a6yEEY3aELFepKXko4XWwp2MVVmIKw31zqfQppfbYeu99XparRplW33YHYyLK1Vdfk0ozHcqUa6xz1g-pqAyLwWB8C4gQfIDxO5tT3WBhyEpKAsaULRxCUWMw5DXkQ-B73WXh24bOfu5j7zF-wJSWLgFPuUxa4gHlhlH4ajra_3fMXT1fgqg?type=png"
-  lightLink="https://mermaid.live/edit#pako:eNqdkkFrg0AQhf_KMmcTdGOi7iFg2muph4JQvCw6SaTrrl3XtGnIf--qmFakhXZPO2_e9waGuUCuCgQGDb62KHO8L_lB8yqTxL6aa1PmZc2lISnhDUmVftkL9TZvx137CRsT56Y8leY8t-xGy6M5ov7Zl3ijMeGaC4HiFy-dhM6BAUkX223MSGMsOijxwkopI7mqaoEGv5yDrrEW_EzwhNI032N2k5jdf2MSb5LTS_QmDWLizdJ7mf5tKDhw0GUBzOgWHahQV7wr4dJhGdjFVZgBs98C97wVJoNMXi1mV_ysVDWSWrWHI7A9F42t2rrgZryXmwVlgfpOtdIAo14fAewC78BWkbek_ioMgsgLvE0Yrh04dyYrRxENos3GX0V-GFwd-Oinuks_9N1wTV1KLeJS1yJYlEbph-Fq--O9fgJv_eFJ"
-  darkLink="https://mermaid.live/edit#pako:eNqdkkFrg0AQhf-KzNmE7Gp0dw8B015LPRSE4mXRSSJR165r2jTkv3ejmDZICu2edr557w0Mc4JM5QgCWnzrsM7wsZBbLau0duxrpDZFVjSyNk7iyNZJlN5vSvU-bUeX9gu2JspMcSjMcSpZj5Jns0N9XxeTURhLLcsSy1-09CZ0ahgsyWy1ioTTGmsdSDSzKBFOpqqmRIPfyoFrbEp5dPCAtWl_xqxvYtb_jYnJTU6P6BUNMCaT9B7Tvw0FF7a6yEEY3aELFepKXko4XWwp2MVVmIKw31zqfQppfbYeu99XparRplW33YHYyLK1Vdfk0ozHcqUa6xz1g-pqAyLwWB8C4gQfIDxO5tT3WBhyEpKAsaULRxCUWMw5DXkQ-B73WXh24bOfu5j7zF-wJSWLgFPuUxa4gHlhlH4ajra_3fMXT1fgqg"
-  alt="ワークフローの実行シーケンス図"
+  lightSrc="https://mermaid.ink/img/pako:eNqtk8FugzAMhl_FyrndA3CYhNh5Fw5ckKoscUvUkDDHaVdVffclpVRlTJM2jQuR_f32bwfOQnmNogAR8D2iU_hi5I5k3zpIzyCJjTKDdAwVyACVNeh4maxzskY6IC2TTU42nvZb649wTIfvqDJTpWJzMHyaUdX6-bkuIHCiwZNGCk8DeYUhjEC9TkRVXEW5x8boFVB06T0CzVhh8NbeIWAZ9g_6prhG4Gi4g84E9nSaqZXvB4uMyYnqUEeLGznZvbkiDHkHo6x8aHoHvzQti5-kU8fRUyKi5T8OtI2JnE316lNhny4MEkg4WJnceeAOweEHg44k3yyCktb-dg-qk7RbruF6KXNmdS_3b4MtbE6nzVSwdWIFokfqpdH54z9nZSvS7D22KdAKjVuZty1ad8mwjOzrk1MpyRSTbREHLXn6XW7hyydtwRxk?type=png"
+  darkSrc="https://mermaid.ink/img/pako:eNqtk8FugzAMhl_FyrndA3CYhNh5Fw5ckKoscUvUkDAnaVdVffc5pVRlTJM2jQuR_f32bwfOQnmNogAR8D2hU_hi5I5k3zrgZ5AUjTKDdBEqkAEqa9DFZbLOyRrpgLRMNjnZeNpvrT_CkQ_fUWWmShXNwcTTjKrWz891ASEyDZ40UngayCsMYQTqNRNVcRXlHhujV0DJ8XsEmrHC4K29QxBl2D_om-IagaOJHXQmRE-nmVr5frAYkZ2oDnWyuJGT3ZsrwpB3MMrKh6Z38EvTsvhJOnUcPTGRbPzjQNvE5GyqV8-FPV8YMEg4WMnuPMQOweFHBJ1IvlkEJa397R5UJ2m3XMP1UubM6l7u3wZb2JxOm6lg68QKRI_US6Pzx3_Oylbw7D22HGiFlrRvResumZQp-vrkFGciJfYs0qBlnP6VW_jyCQ5BGyE?type=png"
+  lightLink="https://mermaid.live/edit#pako:eNqtk8FugzAMhl_FyrndA3CYhNh5Fw5ckKoscUvUkDDHaVdVffclpVRlTJM2jQuR_f32bwfOQnmNogAR8D2iU_hi5I5k3zpIzyCJjTKDdAwVyACVNeh4maxzskY6IC2TTU42nvZb649wTIfvqDJTpWJzMHyaUdX6-bkuIHCiwZNGCk8DeYUhjEC9TkRVXEW5x8boFVB06T0CzVhh8NbeIWAZ9g_6prhG4Gi4g84E9nSaqZXvB4uMyYnqUEeLGznZvbkiDHkHo6x8aHoHvzQti5-kU8fRUyKi5T8OtI2JnE316lNhny4MEkg4WJnceeAOweEHg44k3yyCktb-dg-qk7RbruF6KXNmdS_3b4MtbE6nzVSwdWIFokfqpdH54z9nZSvS7D22KdAKjVuZty1ad8mwjOzrk1MpyRSTbREHLXn6XW7hyydtwRxk"
+  darkLink="https://mermaid.live/edit#pako:eNqtk8FugzAMhl_FyrndA3CYhNh5Fw5ckKoscUvUkDAnaVdVffc5pVRlTJM2jQuR_f32bwfOQnmNogAR8D2hU_hi5I5k3zrgZ5AUjTKDdBEqkAEqa9DFZbLOyRrpgLRMNjnZeNpvrT_CkQ_fUWWmShXNwcTTjKrWz891ASEyDZ40UngayCsMYQTqNRNVcRXlHhujV0DJ8XsEmrHC4K29QxBl2D_om-IagaOJHXQmRE-nmVr5frAYkZ2oDnWyuJGT3ZsrwpB3MMrKh6Z38EvTsvhJOnUcPTGRbPzjQNvE5GyqV8-FPV8YMEg4WMnuPMQOweFHBJ1IvlkEJa397R5UJ2m3XMP1UubM6l7u3wZb2JxOm6lg68QKRI_US6Pzx3_Oylbw7D22HGiFlrRvResumZQp-vrkFGciJfYs0qBlnP6VW_jyCQ5BGyE"
+  alt="シーケンス図: クライアントが orders.process を開始します。ワークフロー Worker がワークフロータスクをポーリングし、orders.reserve をスケジュールします。アクティビティ Worker がそれを実行します。ワークフロー Worker が履歴をリプレイし、orders.charge をスケジュールします。それが完了すると、ワークフロー Worker が再びリプレイし、ワークフローを完了します。"
 />
 
-1. ワークフローをキュージョブとしてディスパッチします。
-2. 最初のアクティビティ `TestActivity` をディスパッチし、ワークフロージョブを終了します。アクティビティが結果をデータベースに保存し、ワークフローを再びディスパッチします。
-3. ワークフローはイベントソーシングのリプレイループに入り、データベースのイベント列から状態を再構築します。ワークフローは常駐プロセスではなく、アクティビティ実行中は終了し、完了後に再びディスパッチされます。
-4. リプレイ後、次の `TestOtherActivity` をディスパッチします。アクティビティが完了すると結果を保存し、ワークフローを再びディスパッチします。
-5. 再び履歴をリプレイして状態を再構築します。
-6. `TestParallelActivity` と `TestParallelOtherActivity` を並列にディスパッチします。両方が結果を保存し、ワークフローへ制御を戻します。
-7. 最後に履歴をリプレイして状態を再構築し、ワークフローを完了します。
+1. クライアントが `orders.process` を開始します。Server は `WorkflowStarted` を記録し、最初の
+   ワークフロータスクを作成して、ワークフロー ID と実行 ID を返します。
+2. ワークフロー Worker がタスクキューをポーリングし、実行の履歴とともにタスクを受け取ります。
+   ワークフロー関数は、履歴がまだ答えていない `orders.reserve` に到達するため、Worker は
+   `schedule_activity` コマンドでタスクを完了します。Server は `ActivityScheduled` を記録し、
+   アクティビティタスクを作成します。
+3. アクティビティ Worker がポーリングし、`orders.reserve` を実行してタスクを完了します。Server は
+   `ActivityCompleted` を記録し、ワークフロータスクを作成します。
+4. ワークフロー Worker が完全な履歴とともにタスクを受け取り、関数を先頭からリプレイします。
+   `orders.reserve` は再実行されずに記録済みの結果を返し、関数は `orders.charge` に到達します。
+   Worker はそれをスケジュールし、前と同じようにアクティビティ Worker が実行します。
+5. 最後のワークフロータスクは記録済みの二つの結果をリプレイし、関数が戻ると、Worker は
+   `complete_workflow` でタスクを完了します。Server は `WorkflowCompleted` を記録し、実行が
+   閉じます。
 
-## 決定性 {#determinism}
+同じ Worker プロセスがワークフロータスクとアクティビティタスクの両方をポーリングすることも
+できます。図でそれらを分けて示しているのは、Server が各タスクを別々の Worker に渡すことがある
+ためです。
 
-起きるたびに履歴をリプレイするため、同じ履歴から同じコマンドを生成する必要があります。[制約](./constraints/overview.md)で、コードのルールと、`Workflow\V2\Workflow` の `Workflow::now()`、`sideEffect()`、`getVersion()` など、非決定的になりうる処理を安全に扱う機能を確認してください。
+## 実行保証 {#execution-guarantees}
+
+- **ワークフローコードはリプレイされます。** ワークフロータスクが再び配信されると、履歴から状態が
+  再構築され、決定的なワークフローコードが再び実行されます。リプレイは外部への作用を繰り返しません。
+- **アクティビティは少なくとも一度実行されます。** リトライ、リースの期限切れ、応答の消失によって、
+  同じ論理的なアクティビティが複数回実行されることがあります。
+- **アクティビティの識別情報は永続的です。** `activity_execution_id` はリトライをまたいで一つの
+  論理的なアクティビティを示し、`activity_attempt_id` は一回の試行を示します。リモートシステムに
+  対する既定の冪等キーには `activity_execution_id` を使います。
+
+完全な契約については、[実行保証と冪等性](./constraints/execution-guarantees.md)、
+[アクティビティ実行モデル](./features/activity-execution-model.md)、
+[障害と復旧](./failures-and-recovery.md)を参照してください。

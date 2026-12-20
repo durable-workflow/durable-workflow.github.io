@@ -1,103 +1,230 @@
 ---
 sidebar_position: 10
-title: Fonctionnement
-description: Comprendre l’exécution durable, la relecture de l’historique et les activités en file dans Laravel.
+description: Comment le Durable Workflow Server, les files de tâches et les workers exécutent un workflow, enregistrent son historique et le rejouent, du démarrage jusqu’à la fin.
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import ThemedImage from '@site/src/components/ThemedImage';
 
 # Fonctionnement {#how-it-works}
 
-:::caution Bibliothèque Laravel embarquée
+Le Durable Workflow Server stocke l’historique de chaque workflow et remet le
+travail aux workers via des files de tâches. Les workers sont vos processus,
+écrits avec le SDK Go, PHP, Python, Rust ou TypeScript. Ils interrogent le
+Server en HTTP, exécutent le code de workflow et d’activité, et rapportent les
+résultats. Le Server n’exécute jamais votre code ; vos workers n’écrivent
+jamais dans la base de données du Server.
 
-Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+## Le Server {#the-server}
 
-:::
+Le Server détient l’état durable de chaque workflow :
 
-Durable Workflow utilise les jobs en file de Laravel et la persistance par événements pour créer des coroutines durables. Les workflows se suspendent à travers des appels fondés sur les Fibers, avec un contrat de relecture durable.
+- **L’historique.** Chaque exécution possède une liste ordonnée d’événements
+  typés, en ajout seul, comme `WorkflowStarted`, `ActivityScheduled`,
+  `ActivityCompleted`, `TimerFired`, `SignalReceived` et `WorkflowCompleted`.
+  Le Server la stocke dans sa base de données SQLite, PostgreSQL ou MySQL.
+- **Les tâches.** Une tâche de workflow demande à un worker de décider de ce
+  que fait ensuite une exécution. Une tâche d’activité demande à un worker
+  d’exécuter une tentative d’activité. Chaque tâche appartient à une file de
+  tâches, et le Server en accorde le bail à un seul worker à la fois.
+- **Les temporisateurs et les échéances.** Le Server déclenche lui-même les
+  temporisateurs durables et fait respecter les délais d’expiration des
+  activités, des runs et des exécutions ; ils tiennent donc même quand aucun
+  worker ne tourne.
+- **La validation.** Le Server vérifie chaque démarrage, signal, mise à jour
+  et complétion de tâche de workflow avant de l’enregistrer, et refuse le
+  travail qui enfreindrait une [limite structurelle](./constraints/structural-limits.md).
 
-## Runtime {#runtime}
+## Workers et files de tâches {#workers-and-task-queues}
 
-Un workflow est une classe dont la méthode `handle()` appelle directement des fonctions comme `activity()`, `await()`, `timer()`, `sideEffect()`, `child()` et `all([...])`. Chaque appel suspend le workflow jusqu’à la fin de l’étape durable correspondante. Il reprend ensuite avec le résultat enregistré.
+Un worker enregistre les types de workflow et d’activité qu’il peut exécuter
+et interroge une file de tâches en long polling. Quand une tâche est prête, le
+Server en accorde le bail à un worker en attente :
 
-Chaque étape produit un événement d’historique durable. À chaque réveil du workflow, le moteur relit l’historique et reconstruit son état avant d’exécuter la prochaine étape non effectuée. Cette relecture permet de reprendre après un redémarrage de worker, un déploiement ou une panne de machine sans perdre sa progression.
+- Pour une **tâche de workflow**, le worker reçoit l’historique de
+  l’exécution, exécute la fonction de workflow sur cet historique, et termine
+  la tâche avec une liste de commandes, comme `schedule_activity`,
+  `start_timer` ou `complete_workflow`. Le Server enregistre les commandes sous
+  forme d’événements d’historique en une seule transaction et crée les tâches
+  dont elles ont besoin.
+- Pour une **tâche d’activité**, le worker exécute l’activité et termine la
+  tâche avec son résultat ou son échec. Le Server enregistre le résultat et
+  crée une tâche de workflow pour que le workflow puisse continuer.
 
-`WorkflowStub::make()` réserve un identifiant public d’instance. Le démarrage crée la première exécution et la première tâche de workflow. Chaque exécution possède son propre run ID. Les opérations `signal()`, `cancel()` et `terminate()` ciblent l’exécution courante de l’instance.
+Un worker envoie des heartbeats pendant les tâches longues. Si son bail
+expire, le Server rend la tâche disponible pour un autre worker. Consultez le
+[protocole des workers](./polyglot/worker-protocol.md) pour le contrat réseau.
 
-## Event sourcing {#event-sourcing}
+## Relecture {#replay}
 
-L’event sourcing reconstruit l’état courant à partir d’une suite d’événements enregistrés. Il fournit un historique complet des événements d’exécution et permet de reprendre un workflow après l’arrêt brutal d’un worker.
+Un workflow n’est pas un processus de longue durée. Entre deux tâches, aucun
+worker ne le garde en mémoire. Chaque tâche de workflow rejoue l’exécution à
+partir de son historique : le SDK exécute la fonction de workflow depuis le
+début, et chaque appel durable auquel l’historique a déjà répondu renvoie
+immédiatement son résultat enregistré. Quand la fonction atteint un appel
+auquel l’historique n’a pas répondu, le SDK l’envoie au Server comme nouvelle
+commande, et la tâche de workflow se termine.
 
-## Coroutines {#coroutines}
-
-Une coroutine est une fonction dont l’exécution peut être suspendue puis reprise. Les points de suspension durables sont des appels directs fondés sur les Fibers, comme `activity()`, `await()`, `timer()` et `sideEffect()`.
-
-Le code utilisateur se trouve dans `handle()`, une méthode ordinaire qui appelle ces fonctions directement. Le runtime vérifie d’abord si l’étape est déjà terminée de façon durable. Si c’est le cas, il retourne le résultat enregistré dans l’historique. Sinon, il met en file l’activité, le temporisateur ou le travail du workflow enfant, puis suspend l’exécution jusqu’à la réussite ou à l’échec de l’étape.
-
-## Activités {#activities}
-
-Un workflow appelle plusieurs activités et orchestre leurs résultats. Lorsqu’il atteint un appel d’activité, il se suspend jusqu’à sa fin, puis poursuit son exécution.
-
-Si un worker de workflow s’arrête brutalement, la relecture des événements validés reconstruit l’état courant. Le workflow reprend avec les mêmes entrées et sorties et conserve son déterminisme. Une erreur de workflow non gérée rend l’exécution terminale. La relecture ne réessaie pas une exécution déjà échouée.
-
-En v2, les activités ordinaires sont du travail durable en file. Les [activités locales](./features/local-activities.md) explicites exécutent un travail court dans le processus du worker de workflow, tout en conservant l’historique durable et les règles de nouvelle tentative. Une activité ordinaire peut être exécutée par n’importe quel worker compatible. Les [sessions de worker](./features/worker-sessions.md) ajoutent un bail explicite lorsqu’une suite d’activités doit utiliser la même ressource locale au worker. Pour enregistrer une valeur une seule fois, compatible avec la relecture et sans mettre d’activité en file, utilisez [`sideEffect(...)`](./features/side-effects.md). Le [modèle d’exécution des activités](./features/activity-execution-model.md) décrit le contrat complet.
-
-## Garanties d’exécution {#execution-guarantees}
-
-La répétition du code a une signification différente pour les workflows et les activités :
-
-- **Le code d’un workflow est relu.** La redistribution d’une tâche reconstruit l’état depuis l’historique durable et réexécute le code déterministe. Elle ne répète pas les effets externes déjà enregistrés.
-- **Les activités sont du travail en file exécuté au moins une fois.** Une activité logique peut être réessayée, redistribuée après expiration du bail ou observée à nouveau après la perte d’un worker. Une livraison en double est normale dans un système distribué.
-- **L’identité d’une activité est durable.** `activity_execution_id` identifie une activité logique à travers les nouvelles tentatives et la redistribution. `activity_attempt_id` identifie une tentative particulière. Utilisez le premier comme clé d’idempotence distante par défaut. Utilisez le second seulement si le système distant doit distinguer les tentatives.
-
-Consultez les [garanties d’exécution et l’idempotence](./constraints/execution-guarantees.md), le [modèle d’exécution des activités](./features/activity-execution-model.md) et les [échecs et la reprise](./failures-and-recovery.md) pour le contrat v2 complet.
-
-## Files {#queues}
-
-Les jobs en file s’exécutent plus tard en arrière-plan. Laravel prend en charge les files Amazon SQS, Redis et celles fondées sur une base relationnelle. Workflows et activités sont tous deux des jobs en file, avec des comportements différents. Un workflow est distribué plusieurs fois en fonctionnement normal : il exécute son code, distribue une ou plusieurs activités, puis se termine en attendant leur résultat. Une activité est une tâche exécutée au moins une fois. Elle réussit généralement dès la première tentative, mais une nouvelle tentative, l’expiration du bail ou la perte du worker peut faire redistribuer la même activité logique.
+C’est la relecture qui permet à un workflow de survivre aux redémarrages de
+workers, aux déploiements et aux pannes de machine sans perdre sa progression.
+C’est aussi pourquoi le code de workflow doit être
+[déterministe](./constraints/workflow-constraints.md) : la relecture doit
+effectuer les mêmes appels dans le même ordre. Un worker peut conserver l’état
+d’une exécution en mémoire entre deux tâches à titre d’optimisation, ce qu’on
+appelle l’[exécution persistante](./features/sticky-execution.md), mais une
+relecture à froid donne toujours le même résultat.
 
 ## Exemple {#example}
 
-```php
-use Workflow\V2\Workflow;
-use function Workflow\V2\{activity, all};
+Ce workflow réserve le stock, puis débite le client.
 
-class MyWorkflow extends Workflow
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct {
+	ID     string
+	Amount int64
+}
+
+var (
+	ProcessOrder = dw.Workflow[Order, string]("orders.process")
+	Reserve      = dw.Activity[Order, string]("orders.reserve")
+	Charge       = dw.Activity[Order, string]("orders.charge")
+)
+
+func processOrder(ctx workflow.Context, order Order) (string, error) {
+	if _, err := workflow.CallActivity(ctx, Reserve, order); err != nil {
+		return "", err
+	}
+	return workflow.CallActivity(ctx, Charge, order)
+}
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class OrderWorkflow
 {
-    public function handle(): array
+    #[Workflow('orders.process')]
+    public function run(WorkflowContext $context, string $orderId, int $amount): string
     {
-        return [
-            activity(TestActivity::class),
-            activity(TestOtherActivity::class),
-            all([
-                fn () => activity(TestParallelActivity::class),
-                fn () => activity(TestParallelOtherActivity::class),
-            ]),
-        ];
+        $context->activity('orders.reserve', [$orderId]);
+
+        return $context->activity('orders.charge', [$orderId, $amount]);
     }
 }
 ```
 
-## Diagramme de séquence {#sequence-diagram}
+</TabItem>
+<TabItem value="python" label="Python">
 
-Le diagramme montre la progression du workflow à travers des activités en série et en parallèle.
+```python
+from durable_workflow import workflow
 
-import ThemedImage from '@site/src/components/ThemedImage';
+
+@workflow.defn(name="orders.process")
+class OrderWorkflow:
+    def run(self, ctx, order_id, amount):
+        yield ctx.schedule_activity("orders.reserve", [order_id])
+        return (yield ctx.schedule_activity("orders.charge", [order_id, amount]))
+```
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.process", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        ctx.activity("orders.reserve", json!([order_id])).await?;
+        ctx.activity("orders.charge", input).await
+    });
+}
+```
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="process-order.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const reserve = defineActivity<[orderId: string], string>('orders.reserve');
+const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge');
+
+export const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string, amount: number) => {
+  await ctx.activity(reserve, orderId);
+  return ctx.activity(charge, orderId, amount);
+});
+```
+
+</TabItem>
+</Tabs>
+
+## Séquence {#sequence}
 
 <ThemedImage
-  lightSrc="https://mermaid.ink/img/pako:eNqdkkFrg0AQhf_KMmcTdGOi7iFg2muph4JQvCw6SaTrrl3XtGnIf--qmFakhXZPO2_e9waGuUCuCgQGDb62KHO8L_lB8yqTxL6aa1PmZc2lISnhDUmVftkL9TZvx137CRsT56Y8leY8t-xGy6M5ov7Zl3ijMeGaC4HiFy-dhM6BAUkX223MSGMsOijxwkopI7mqaoEGv5yDrrEW_EzwhNI032N2k5jdf2MSb5LTS_QmDWLizdJ7mf5tKDhw0GUBzOgWHahQV7wr4dJhGdjFVZgBs98C97wVJoNMXi1mV_ysVDWSWrWHI7A9F42t2rrgZryXmwVlgfpOtdIAo14fAewC78BWkbek_ioMgsgLvE0Yrh04dyYrRxENos3GX0V-GFwd-Oinuks_9N1wTV1KLeJS1yJYlEbph-Fq--O9fgJv_eFJ?type=png"
-  darkSrc="https://mermaid.ink/img/pako:eNqdkkFrg0AQhf-KzNmE7Gp0dw8B015LPRSE4mXRSSJR165r2jTkv3ejmDZICu2edr557w0Mc4JM5QgCWnzrsM7wsZBbLau0duxrpDZFVjSyNk7iyNZJlN5vSvU-bUeX9gu2JspMcSjMcSpZj5Jns0N9XxeTURhLLcsSy1-09CZ0ahgsyWy1ioTTGmsdSDSzKBFOpqqmRIPfyoFrbEp5dPCAtWl_xqxvYtb_jYnJTU6P6BUNMCaT9B7Tvw0FF7a6yEEY3aELFepKXko4XWwp2MVVmIKw31zqfQppfbYeu99XparRplW33YHYyLK1Vdfk0ozHcqUa6xz1g-pqAyLwWB8C4gQfIDxO5tT3WBhyEpKAsaULRxCUWMw5DXkQ-B73WXh24bOfu5j7zF-wJSWLgFPuUxa4gHlhlH4ajra_3fMXT1fgqg?type=png"
-  lightLink="https://mermaid.live/edit#pako:eNqdkkFrg0AQhf_KMmcTdGOi7iFg2muph4JQvCw6SaTrrl3XtGnIf--qmFakhXZPO2_e9waGuUCuCgQGDb62KHO8L_lB8yqTxL6aa1PmZc2lISnhDUmVftkL9TZvx137CRsT56Y8leY8t-xGy6M5ov7Zl3ijMeGaC4HiFy-dhM6BAUkX223MSGMsOijxwkopI7mqaoEGv5yDrrEW_EzwhNI032N2k5jdf2MSb5LTS_QmDWLizdJ7mf5tKDhw0GUBzOgWHahQV7wr4dJhGdjFVZgBs98C97wVJoNMXi1mV_ysVDWSWrWHI7A9F42t2rrgZryXmwVlgfpOtdIAo14fAewC78BWkbek_ioMgsgLvE0Yrh04dyYrRxENos3GX0V-GFwd-Oinuks_9N1wTV1KLeJS1yJYlEbph-Fq--O9fgJv_eFJ"
-  darkLink="https://mermaid.live/edit#pako:eNqdkkFrg0AQhf-KzNmE7Gp0dw8B015LPRSE4mXRSSJR165r2jTkv3ejmDZICu2edr557w0Mc4JM5QgCWnzrsM7wsZBbLau0duxrpDZFVjSyNk7iyNZJlN5vSvU-bUeX9gu2JspMcSjMcSpZj5Jns0N9XxeTURhLLcsSy1-09CZ0ahgsyWy1ioTTGmsdSDSzKBFOpqqmRIPfyoFrbEp5dPCAtWl_xqxvYtb_jYnJTU6P6BUNMCaT9B7Tvw0FF7a6yEEY3aELFepKXko4XWwp2MVVmIKw31zqfQppfbYeu99XparRplW33YHYyLK1Vdfk0ozHcqUa6xz1g-pqAyLwWB8C4gQfIDxO5tT3WBhyEpKAsaULRxCUWMw5DXkQ-B73WXh24bOfu5j7zF-wJSWLgFPuUxa4gHlhlH4ajra_3fMXT1fgqg"
-  alt="Diagramme de séquence d’un workflow"
+  lightSrc="https://mermaid.ink/img/pako:eNqtk8FugzAMhl_FyrndA3CYhNh5Fw5ckKoscUvUkDDHaVdVffclpVRlTJM2jQuR_f32bwfOQnmNogAR8D2iU_hi5I5k3zpIzyCJjTKDdAwVyACVNeh4maxzskY6IC2TTU42nvZb649wTIfvqDJTpWJzMHyaUdX6-bkuIHCiwZNGCk8DeYUhjEC9TkRVXEW5x8boFVB06T0CzVhh8NbeIWAZ9g_6prhG4Gi4g84E9nSaqZXvB4uMyYnqUEeLGznZvbkiDHkHo6x8aHoHvzQti5-kU8fRUyKi5T8OtI2JnE316lNhny4MEkg4WJnceeAOweEHg44k3yyCktb-dg-qk7RbruF6KXNmdS_3b4MtbE6nzVSwdWIFokfqpdH54z9nZSvS7D22KdAKjVuZty1ad8mwjOzrk1MpyRSTbREHLXn6XW7hyydtwRxk?type=png"
+  darkSrc="https://mermaid.ink/img/pako:eNqtk8FugzAMhl_FyrndA3CYhNh5Fw5ckKoscUvUkDAnaVdVffc5pVRlTJM2jQuR_f32bwfOQnmNogAR8D2hU_hi5I5k3zrgZ5AUjTKDdBEqkAEqa9DFZbLOyRrpgLRMNjnZeNpvrT_CkQ_fUWWmShXNwcTTjKrWz891ASEyDZ40UngayCsMYQTqNRNVcRXlHhujV0DJ8XsEmrHC4K29QxBl2D_om-IagaOJHXQmRE-nmVr5frAYkZ2oDnWyuJGT3ZsrwpB3MMrKh6Z38EvTsvhJOnUcPTGRbPzjQNvE5GyqV8-FPV8YMEg4WMnuPMQOweFHBJ1IvlkEJa397R5UJ2m3XMP1UubM6l7u3wZb2JxOm6lg68QKRI_US6Pzx3_Oylbw7D22HGiFlrRvResumZQp-vrkFGciJfYs0qBlnP6VW_jyCQ5BGyE?type=png"
+  lightLink="https://mermaid.live/edit#pako:eNqtk8FugzAMhl_FyrndA3CYhNh5Fw5ckKoscUvUkDDHaVdVffclpVRlTJM2jQuR_f32bwfOQnmNogAR8D2iU_hi5I5k3zpIzyCJjTKDdAwVyACVNeh4maxzskY6IC2TTU42nvZb649wTIfvqDJTpWJzMHyaUdX6-bkuIHCiwZNGCk8DeYUhjEC9TkRVXEW5x8boFVB06T0CzVhh8NbeIWAZ9g_6prhG4Gi4g84E9nSaqZXvB4uMyYnqUEeLGznZvbkiDHkHo6x8aHoHvzQti5-kU8fRUyKi5T8OtI2JnE316lNhny4MEkg4WJnceeAOweEHg44k3yyCktb-dg-qk7RbruF6KXNmdS_3b4MtbE6nzVSwdWIFokfqpdH54z9nZSvS7D22KdAKjVuZty1ad8mwjOzrk1MpyRSTbREHLXn6XW7hyydtwRxk"
+  darkLink="https://mermaid.live/edit#pako:eNqtk8FugzAMhl_FyrndA3CYhNh5Fw5ckKoscUvUkDAnaVdVffc5pVRlTJM2jQuR_f32bwfOQnmNogAR8D2hU_hi5I5k3zrgZ5AUjTKDdBEqkAEqa9DFZbLOyRrpgLRMNjnZeNpvrT_CkQ_fUWWmShXNwcTTjKrWz891ASEyDZ40UngayCsMYQTqNRNVcRXlHhujV0DJ8XsEmrHC4K29QxBl2D_om-IagaOJHXQmRE-nmVr5frAYkZ2oDnWyuJGT3ZsrwpB3MMrKh6Z38EvTsvhJOnUcPTGRbPzjQNvE5GyqV8-FPV8YMEg4WMnuPMQOweFHBJ1IvlkEJa397R5UJ2m3XMP1UubM6l7u3wZb2JxOm6lg68QKRI_US6Pzx3_Oylbw7D22HGiFlrRvResumZQp-vrkFGciJfYs0qBlnP6VW_jyCQ5BGyE"
+  alt="Diagramme de séquence : un client démarre orders.process ; le worker de workflow récupère une tâche de workflow et planifie orders.reserve ; un worker d’activité l’exécute ; le worker de workflow rejoue l’historique et planifie orders.charge ; une fois celle-ci terminée, le worker de workflow rejoue de nouveau et termine le workflow."
 />
 
-1. Le workflow est distribué comme un job en file.
-2. La première activité, `TestActivity`, est distribuée, puis le job de workflow se termine. L’activité enregistre son résultat en base et redistribue le workflow.
-3. Le workflow relit la suite d’événements en base pour reconstruire son état. Il n’est pas un processus permanent : il se termine pendant l’exécution des activités et est redistribué après leur fin.
-4. Après la relecture, il distribue `TestOtherActivity`. Cette activité enregistre son résultat et redistribue le workflow.
-5. Le workflow relit de nouveau l’historique pour reconstruire son état.
-6. Il distribue `TestParallelActivity` et `TestParallelOtherActivity` en parallèle. Les deux activités enregistrent leur résultat et rendent la main au workflow.
-7. Une dernière relecture reconstruit l’état et termine l’exécution du workflow.
+1. Un client démarre `orders.process`. Le Server enregistre `WorkflowStarted`,
+   crée la première tâche de workflow et renvoie l’identifiant de workflow et
+   l’identifiant d’exécution.
+2. Un worker de workflow interroge la file de tâches et reçoit la tâche avec
+   l’historique de l’exécution. La fonction de workflow atteint
+   `orders.reserve`, auquel l’historique n’a pas répondu ; le worker termine
+   donc la tâche avec une commande `schedule_activity`. Le Server enregistre
+   `ActivityScheduled` et crée une tâche d’activité.
+3. Un worker d’activité interroge la file, exécute `orders.reserve` et termine
+   la tâche. Le Server enregistre `ActivityCompleted` et crée une tâche de
+   workflow.
+4. Un worker de workflow reçoit la tâche avec l’historique complet et rejoue la
+   fonction depuis le début. `orders.reserve` renvoie son résultat enregistré
+   sans s’exécuter de nouveau, et la fonction atteint `orders.charge`. Le
+   worker la planifie, et un worker d’activité l’exécute comme précédemment.
+5. La dernière tâche de workflow rejoue les deux résultats enregistrés, la
+   fonction se termine, et le worker termine la tâche avec
+   `complete_workflow`. Le Server enregistre `WorkflowCompleted` et
+   l’exécution se ferme.
 
-## Déterminisme {#determinism}
+Le même processus worker peut interroger à la fois les tâches de workflow et
+les tâches d’activité ; le diagramme les montre séparément parce que le Server
+peut remettre chaque tâche à un worker différent.
 
-L’historique est relu à chaque réveil. Avec le même historique, le workflow doit produire les mêmes commandes. Les [contraintes](./constraints/overview.md) expliquent les règles et les fonctions disponibles, dont `Workflow::now()` sur `Workflow\V2\Workflow`, `sideEffect()` et `getVersion()`, pour traiter les sources de non-déterminisme.
+## Garanties d’exécution {#execution-guarantees}
+
+- **Le code de workflow est rejoué.** Livrer de nouveau une tâche de workflow
+  reconstruit l’état à partir de l’historique et exécute de nouveau le code de
+  workflow déterministe. La relecture ne répète pas les effets externes.
+- **Les activités s’exécutent au moins une fois.** Une relance, un bail expiré
+  ou une réponse perdue peut exécuter plusieurs fois la même activité
+  logique.
+- **L’identité des activités est durable.** `activity_execution_id` désigne
+  une activité logique à travers ses relances, et `activity_attempt_id`
+  désigne un essai. Utilisez `activity_execution_id` comme clé d’idempotence
+  par défaut pour les systèmes distants.
+
+Consultez [Garanties d’exécution et idempotence](./constraints/execution-guarantees.md),
+le [modèle d’exécution des activités](./features/activity-execution-model.md)
+et [Défaillances et reprise](./failures-and-recovery.md) pour le contrat
+complet.

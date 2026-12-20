@@ -1,136 +1,279 @@
 ---
 sidebar_position: 2
 title: Activities
-description: Define activity classes for non-deterministic side effects, retries, routing, and per-call options.
+description: Define activities for side effects, call them from workflow code with retries, timeouts and task-queue routing, and use their durable identity for idempotency.
 tags:
   - authoring
   - activities
   - retries
 keywords:
-  - durable workflow activity class
+  - durable workflow activity
   - activity options
-  - non deterministic side effects
+  - activity execution id
 ---
 
-# Activities
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-:::caution Embedded Laravel library
+# Activities {#activities}
 
-This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+An activity is a unit of work with side effects, such as an API request, a
+database write or an email. Activities run on your workers, like workflows,
+but they are not replayed. The Server schedules them, retries them, enforces
+their deadlines and records their outcome in the workflow's history.
 
+:::note Durable execution contract
+An ordinary activity is a task on a task queue that any worker registering
+its type can claim. [Local activities](/docs/features/local-activities) run a
+short activity inside the workflow worker during the workflow task and still
+record activity history. [Worker sessions](/docs/features/worker-sessions)
+keep several activity calls on one worker. [Sticky execution](/docs/features/sticky-execution)
+is a replay optimization, not a correctness contract. See the
+[Activity Execution Model](/docs/features/activity-execution-model) for the
+exact contracts.
 :::
 
-An activity is a unit of work that performs a specific task or operation (e.g. making an API request, processing data, sending an email) and can be executed by a workflow.
+## What the Server records {#what-the-server-records}
 
-:::note Durable Execution Contract
-Ordinary v2 activities run as durable queued tasks. Local activities are an
-explicit same-process primitive for short activity work that still records
-durable activity history. Worker sessions are available when multiple durable
-activity steps need one worker lease, and sticky execution is a supported
-replay optimization, not a correctness contract. See [Activity Execution Model](/docs/features/activity-execution-model),
-[Local Activities](/docs/features/local-activities), [Worker Sessions](/docs/features/worker-sessions),
-and [Sticky Execution](/docs/features/sticky-execution) for the exact
-contracts.
-:::
+When workflow code calls an activity, the worker returns a
+`schedule_activity` command. The Server then:
 
-You may use the `make:activity` artisan command to create a new activity:
+- records an `ActivityScheduled` event and creates an **activity execution**
+  with a stable `activity_execution_id`;
+- puts an activity task on the command's `queue`, or on the workflow's task
+  queue when the call names none;
+- creates one **attempt**, with its own `activity_attempt_id`, each time a
+  worker claims the task, and leases the attempt to that worker;
+- records the retry policy and timeouts with the command, retries a failed
+  attempt by that recorded policy, and fails an attempt whose deadline
+  passes;
+- records `ActivityCompleted` or `ActivityFailed` once, and wakes the workflow
+  with a new workflow task.
 
-```php
-php artisan make:activity MyActivity --v2
+On Native Server 3.35.0 and later, an activity that sets none of the
+start-to-close, schedule-to-close and heartbeat timeouts gets a
+[one-hour default deadline](../polyglot/activity-options.md#default-remote-activity-deadline).
+The Server refuses a late completion from a worker whose lease it has
+already given to another attempt.
+
+## Define and call an activity {#define-and-call}
+
+Each example defines `orders.charge` and calls it from a workflow on the
+`payments` queue, with five attempts, retry delays of 1, 2, 4 and 8 seconds,
+and a 30-second limit for each attempt.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	"context"
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type ChargeInput struct {
+	OrderID string
+	Amount  int64
+}
+
+var Charge = dw.Activity[ChargeInput, string]("orders.charge")
+
+func charge(ctx context.Context, input ChargeInput) (string, error) {
+	worker.ActivityLogger(ctx).Info("charging", "order", input.OrderID)
+	return "receipt-" + input.OrderID, nil
+}
+
+func chargeOrder(ctx workflow.Context, input ChargeInput) (string, error) {
+	return workflow.CallActivityWithOptions(ctx, Charge, input, workflow.ActivityOptions{
+		TaskQueue:           "payments",
+		StartToCloseTimeout: 30 * time.Second,
+		RetryPolicy: &workflow.ActivityRetryPolicy{
+			MaxAttempts: 5,
+			Backoff:     []time.Duration{1 * time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second},
+		},
+	})
+}
 ```
 
-It is defined by extending the `Activity` class and implementing the `handle()` method.
+Register the function with `worker.RegisterActivity(&registry, Charge, charge)`.
+See [Activities](../polyglot/go.md#activities) in the Go SDK guide.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Activity;
+<?php
 
-class MyActivity extends Activity
+use DurableWorkflow\Attribute\Activity;
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\ActivityContext;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class PaymentActivities
 {
-    public function handle()
+    #[Activity('orders.charge')]
+    public function charge(ActivityContext $context, string $orderId, int $amount): string
     {
-        // Perform some work...
-        return $result;
+        return "receipt-{$orderId}";
+    }
+}
+
+final class ChargeOrderWorkflow
+{
+    #[Workflow('orders.charge-order')]
+    public function run(WorkflowContext $context, string $orderId, int $amount): string
+    {
+        return $context->activity('orders.charge', [$orderId, $amount], [
+            'queue' => 'payments',
+            'start_to_close_timeout' => 30,
+            'retry_policy' => [
+                'max_attempts' => 5,
+                'backoff_seconds' => [1, 2, 4, 8],
+            ],
+        ]);
     }
 }
 ```
 
-## Execution Contract
+See [Activity retry context and owning run](../polyglot/php.md#activity-retry-context)
+in the PHP SDK guide.
 
-Every `activity(...)` call records an activity command on workflow history and
-creates a durable queued task for a worker to claim. Ordinary activities may
-be claimed by any compatible worker, while [worker sessions](/docs/features/worker-sessions)
-can pin a sequence of activity attempts to one worker-session lease when the
-workflow explicitly opts into that contract.
+</TabItem>
+<TabItem value="python" label="Python">
 
-If you need a replay-safe value without scheduling queued work, use
-[`sideEffect(...)`](/docs/features/side-effects) instead. If you need a
-short retryable same-process activity with timeout, heartbeat, and activity
-history semantics, use [Local Activities](/docs/features/local-activities).
-For the full placement model, see [Activity Execution Model](/docs/features/activity-execution-model).
-For sticky replay-cache behavior, see
-[Sticky Execution](/docs/features/sticky-execution).
+```python
+from durable_workflow import ActivityRetryPolicy, activity, workflow
 
-## Idempotency and Durable Identity
 
-Activity execution is at-least-once. Retries, lease expiry, and redelivery can
-cause the same logical activity to be observed more than once, so the side
-effect or remote target must be safe to repeat.
+@activity.defn(name="orders.charge")
+async def charge(order_id: str, amount: int) -> str:
+    return f"receipt-{order_id}"
 
-Inside the activity, use the runtime's durable identifiers when you need
-correlation or remote dedupe:
 
-- `activityId()` identifies one logical activity execution across retries and
-  is the default remote idempotency key.
-- `attemptId()` identifies one concrete try of that execution.
-- `attemptCount()` tells you which try is currently running.
-
-Prefer `activityId()` when the remote system should treat retries as the same
-logical request. Reach for `attemptId()` only when the remote system truly
-needs to distinguish separate tries. If a worker finishes remote work, loses
-its lease, and reports late, the engine may reject that late completion because
-another worker already won the durable race, but the remote side effect may
-still have happened.
-
-See [Execution Guarantees and Idempotency](/docs/constraints/execution-guarantees),
-[Heartbeats](/docs/features/heartbeats), and
-[Failures and Recovery](/docs/failures-and-recovery) for the operational
-model behind those identifiers.
-
-## Per-Call Overrides
-
-Routing and retries default to the activity class's own `$connection`, `$queue`, `$tries`, and `backoff()` properties. When a single call needs to override those — for example, routing one call to a higher-priority queue or giving it more retry attempts — pass an `ActivityOptions` instance:
-
-```php
-use function Workflow\V2\activity;
-use Workflow\V2\Support\ActivityOptions;
-
-$result = activity(
-    MyActivity::class,
-    new ActivityOptions(queue: 'high-priority', maxAttempts: 5),
-    'Taylor',
-);
+@workflow.defn(name="orders.charge-order")
+class ChargeOrderWorkflow:
+    def run(self, ctx, order_id, amount):
+        return (yield ctx.schedule_activity(
+            "orders.charge",
+            [order_id, amount],
+            queue="payments",
+            start_to_close_timeout=30,
+            retry_policy=ActivityRetryPolicy(max_attempts=5, backoff_seconds=[1, 2, 4, 8]),
+        ))
 ```
 
-See [Activity options](/docs/polyglot/activity-options/) for the full list of fields, including timeouts and heartbeats.
+See [Defining Activities](../polyglot/python.md#defining-activities) in the
+Python SDK guide.
 
-## Local Activity Calls
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-Use `localActivity(...)` when a short idempotent side effect should run inside
-the current workflow worker process but still needs activity retry, timeout,
-heartbeat, cancellation, and history semantics:
+```rust
+use std::time::Duration;
 
-```php
-use Workflow\V2\Support\LocalActivityOptions;
-use function Workflow\V2\localActivity;
+use durable_workflow::{ActivityOptions, ActivityRetryPolicy, Worker};
 
-$receipt = localActivity(
-    SendReceiptActivity::class,
-    new LocalActivityOptions(maxAttempts: 3, startToCloseTimeout: 10),
-    $orderId,
-);
+pub fn register(worker: &mut Worker) {
+    worker.register_typed_activity_args(
+        "orders.charge",
+        |_ctx, (order_id, _amount): (String, u64)| async move {
+            Ok(format!("receipt-{order_id}"))
+        },
+    );
+
+    worker.register_workflow("orders.charge-order", |ctx, input| async move {
+        ctx.activity_with_options(
+            "orders.charge",
+            ActivityOptions::new()
+                .task_queue("payments")
+                .start_to_close_timeout(Duration::from_secs(30))
+                .retry_policy(
+                    ActivityRetryPolicy::new(5).backoff_intervals([1, 2, 4, 8].map(Duration::from_secs)),
+                ),
+            input,
+        )
+        .await
+    });
+}
 ```
 
-Local activities reject `connection`, `queue`, worker-session routing, and
-schedule-to-start options because they do not create ordinary activity tasks.
-See [Local Activities](/docs/features/local-activities) for the complete
-contract.
+See [Positional activity arguments](../polyglot/rust.md#positional-activity-arguments)
+and [Activity retry backoff](../polyglot/rust.md#activity-retry-backoff) in the
+Rust SDK guide.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="charge.ts"
+import { implementActivity } from '@durable-workflow/sdk/worker';
+import { defineActivity, defineWorkflow, withActivityOptions } from '@durable-workflow/sdk/workflow';
+
+export const charge = defineActivity<[orderId: string, amount: number], string>('orders.charge');
+
+export const chargeActivity = implementActivity(charge, async (_ctx, orderId, _amount) => `receipt-${orderId}`);
+
+export const chargeOrder = defineWorkflow('orders.charge-order', async (ctx, orderId: string, amount: number) => {
+  return ctx.activity(
+    withActivityOptions(charge, {
+      taskQueue: 'payments',
+      startToCloseTimeout: 30,
+      retryPolicy: { maxAttempts: 5, backoffSeconds: [1, 2, 4, 8] },
+    }),
+    orderId,
+    amount,
+  );
+});
+```
+
+Options can also be set once on the reference with
+`defineActivity(name, options)`. See [Activities](../polyglot/typescript.md#activities)
+in the TypeScript SDK guide.
+
+</TabItem>
+</Tabs>
+
+[Activity options across SDKs](../polyglot/activity-options.md) maps every
+option, its unit and the Server field it sets.
+
+## Idempotency and durable identity {#idempotency-and-durable-identity}
+
+Activity execution is at-least-once. A retry, an expired lease or a lost
+response can run the same logical activity more than once, so its effect must
+be safe to repeat. Each attempt carries the identity the Server assigned:
+
+- The **activity execution ID** names one logical activity across all its
+  retries. Use it as the idempotency key for a remote system.
+- The **attempt ID** names one try. Use it only when the remote system must
+  tell tries apart.
+- The **attempt number** counts tries, starting at 1.
+
+| SDK | Execution ID | Attempt ID and number | Owning workflow and run |
+| --- | --- | --- | --- |
+| Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.AttemptID`, `.AttemptNumber` | `.RunID` only; the Go SDK does not expose the workflow ID to activities |
+| PHP | `$context->activityExecutionId` | `$context->activityAttemptId`, `$context->attemptNumber` | `$context->workflowId`, `$context->runId` |
+| Python | `activity.context().info.activity_execution_id` | `.activity_attempt_id`, `.attempt_number` | `.workflow_id`, `.run_id` |
+| Rust | `ctx.activity_execution_id()` | `ctx.activity_attempt_id`, `ctx.attempt_number` | `ctx.workflow_id()`, `ctx.run_id()` |
+| TypeScript | `ctx.info.activityExecutionId` | `ctx.info.activityAttemptId`, `ctx.info.attemptNumber` | `ctx.info.workflowId`, `ctx.info.runId` |
+
+A worker can finish the remote work, lose its lease and report late. The
+Server then refuses the late report because another attempt already holds the
+activity, but the remote effect may still have happened. See
+[Execution Guarantees and Idempotency](/docs/constraints/execution-guarantees),
+[Heartbeats](/docs/features/heartbeats) and
+[Failures and Recovery](/docs/failures-and-recovery).
+
+## Local activities and side effects {#local-activities-and-side-effects}
+
+A [local activity](/docs/features/local-activities) runs a short, idempotent
+activity inside the workflow worker during the workflow task. It still
+records activity history, retries and timeouts, but it takes no task queue
+and no schedule-to-start timeout, because no activity task is created.
+
+To record a replay-safe value without running an activity, such as a random
+ID, use a [side effect](/docs/features/side-effects) instead.
