@@ -43,10 +43,12 @@ ação para que as execuções iniciadas avancem.
 
 Um segundo agendamento com o mesmo ID no namespace é recusado com
 `409 schedule_already_exists`, e um ID desconhecido devolve
-`404 schedule_not_found`. O Native Server recusa `search_attributes` não
-vazios na criação e na atualização com
-`422 schedule_search_attributes_unavailable`; use o memo ou defina os
-atributos de busca a partir do código de workflow.
+`404 schedule_not_found`. Os `search_attributes` são validados contra os atributos de busca registrados
+no namespace, como no início de um workflow, e copiados para cada execução que
+o agendamento inicia. Uma atualização com `search_attributes` os substitui para
+as execuções seguintes, e um valor vazio os remove. Uma `query` da lista de
+agendamentos pode filtrar por eles. O Native Server anterior ao 3.71.0 recusa
+`search_attributes` não vazios com `422 schedule_search_attributes_unavailable`.
 
 Cada mudança de ciclo de vida é registrada no próprio fluxo de auditoria do
 agendamento, e cada execução que um agendamento inicia registra um evento

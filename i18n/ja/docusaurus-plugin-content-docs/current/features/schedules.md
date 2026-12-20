@@ -38,9 +38,10 @@ import TabItem from '@theme/TabItem';
   すべての実行にコピーされる `memo`、最大 1,000 文字の `note`、`paused`。
 
 名前空間内で同じ ID を持つ二つ目のスケジュールは `409 schedule_already_exists` で拒否され、
-不明な ID は `404 schedule_not_found` を返します。Native Server は、作成時と更新時に空でない
-`search_attributes` を `422 schedule_search_attributes_unavailable` で拒否します。代わりに
-メモを使うか、ワークフローコードから検索属性を設定してください。
+不明な ID は `404 schedule_not_found` を返します。`search_attributes` は、ワークフロー開始時と同じく名前空間に登録された検索属性に照らして検証され、
+スケジュールが開始するすべての実行にコピーされます。`search_attributes` を含む更新は以降の実行の値を置き換え、
+空の値は削除します。スケジュール一覧の `query` でこれらを絞り込めます。3.71.0 より前の Native Server は、
+空でない `search_attributes` を `422 schedule_search_attributes_unavailable` で拒否します。
 
 すべてのライフサイクルの変更はスケジュール自身の監査ストリームに記録され、スケジュールが
 開始するすべての実行は `ScheduleTriggered` イベントを記録します。[履歴](#history-event-types)を

@@ -41,9 +41,12 @@ for the started runs to make progress.
 
 A second schedule with the same ID in the namespace is refused with
 `409 schedule_already_exists`, and an unknown ID returns
-`404 schedule_not_found`. Native Server refuses non-empty `search_attributes`
-on create and update with `422 schedule_search_attributes_unavailable`; use the
-memo, or set search attributes from workflow code.
+`404 schedule_not_found`. `search_attributes` are checked against the namespace's registered search
+attributes, as a workflow start's are, and copied onto every run the schedule
+starts. An update with `search_attributes` replaces them for later runs, and
+an empty value clears them. A schedule list `query` can filter on them. Native
+Server before 3.71.0 refuses non-empty `search_attributes` with
+`422 schedule_search_attributes_unavailable`.
 
 Every lifecycle change is recorded on the schedule's own audit stream, and
 every run a schedule starts records a `ScheduleTriggered` event; see

@@ -44,10 +44,12 @@ die gestarteten Läufe vorankommen.
 
 Ein zweiter Zeitplan mit derselben ID im Namespace wird mit
 `409 schedule_already_exists` abgelehnt, und eine unbekannte ID gibt
-`404 schedule_not_found` zurück. Native Server lehnt nicht leere
-`search_attributes` beim Erstellen und Aktualisieren mit
-`422 schedule_search_attributes_unavailable` ab; verwenden Sie das Memo oder
-setzen Sie Suchattribute aus Workflow-Code.
+`404 schedule_not_found` zurück. `search_attributes` werden wie beim Start eines Workflows gegen die im
+Namespace registrierten Suchattribute geprüft und auf jeden Lauf kopiert, den
+der Zeitplan startet. Ein Update mit `search_attributes` ersetzt sie für
+spätere Läufe, ein leerer Wert entfernt sie. Eine `query` der Zeitplanliste kann
+nach ihnen filtern. Native Server vor 3.71.0 lehnt nicht leere
+`search_attributes` mit `422 schedule_search_attributes_unavailable` ab.
 
 Jede Lebenszyklusänderung wird im eigenen Auditstrom des Zeitplans
 aufgezeichnet, und jeder Lauf, den ein Zeitplan startet, zeichnet ein
