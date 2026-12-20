@@ -45,8 +45,8 @@ Das stabile Rust SDK unterstützt dauerhafte Timer, Kind-Workflows,
 Aktivitätswiederholungen und -Timeouts, lokale Aktivitäten, Worker-Sitzungen,
 Sticky-Ausführung, Signale, Abfrage-Handler mit Replay, Abbruch und Terminierung,
 serverseitig erzwungene Workflow-Fristen, typisierte Seiteneffekte,
-Versionsmarker, Updates und typisierte Terminal-/Replay-Fehler. Es beansprucht
-noch keine Zeitplanverwaltung. Verwenden Sie den
+Versionsmarker, Updates, Zeitpläne (ab 6.8.0) und typisierte
+Terminal-/Replay-Fehler. Verwenden Sie den
 [Fähigkeitsindex](/docs/capabilities/), statt identischen Funktionsumfang
 aller SDKs anzunehmen.
 
@@ -964,8 +964,10 @@ Die gemeinsame dauerhafte Semantik beschreiben [Seiteneffekte](/docs/features/si
 und [Versionierung](/docs/features/versioning/).
 Bevor Sie `min_supported` erhöhen oder einen `patched()`-Zweig entfernen,
 ermitteln Sie mit der [Versionsnutzungsprüfung](/docs/features/versioning/#check-version-usage)
-die offenen Läufe, die noch davon abhängen. Vom Rust-SDK aufgezeichnete Marker
-werden genauso klassifiziert wie Marker anderer SDKs.
+die offenen Läufe, die noch davon abhängen; ab 6.8.0 liest
+`Client::workflow_version_usage(VersionUsageOptions::new(workflow_type, change_id, min_version))`
+sie, eine Seite pro Aufruf. Vom Rust-SDK aufgezeichnete Marker werden genauso
+klassifiziert wie Marker anderer SDKs.
 
 ## Replay-bewusstes Workflow-Logging {#workflow-logging}
 

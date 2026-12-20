@@ -795,7 +795,47 @@ Der an `run` übergebene `WorkflowContext` bietet deterministische Operationen:
 
 Bevor Sie `min` in `ctx.get_version(...)` erhöhen oder einen alten Zweig
 entfernen, ermitteln Sie mit der [Versionsnutzungsprüfung](/docs/features/versioning/#check-version-usage)
-die offenen Läufe, die noch davon abhängen.
+die offenen Läufe, die noch davon abhängen. Ab 2.56.0 liest
+`await client.workflow_version_usage(workflow_type, change_id, min_version)`
+sie und gibt eine `WorkflowVersionUsagePage` zurück; übergeben Sie deren
+`next_cursor` als `cursor=` für die nächste Seite.
+
+### Timeout-Cleanup und das Historienbudget {#timeout-cleanup-and-history-budget}
+
+Python SDK 2.56.0 und neuer setzt beim Start ein
+[fristgesteuertes Cleanup](../features/timeouts.md#timeout-cleanup).
+`Client.start_workflow()`, `signal_with_start()` und
+`prepare_signal_with_start()` nehmen `timeout_cleanup_seconds` entgegen, das nur
+gesendet wird, wenn es gesetzt ist, und `ctx.start_child_workflow()` nimmt es
+für einen Kind-Workflow entgegen. Das SDK löst `ValueError` für ein Budget
+außerhalb von 1 bis 86.400 Sekunden oder eines, das nicht kürzer als jeder
+gesetzte Timeout ist, aus, bevor es die Anfrage sendet. Wenn kein aktiver Worker
+an der Queue Timeout-Cleanup meldet, löst der Start
+`TimeoutCleanupNotSupported` aus. Das ist die Ablehnung
+`422 timeout_cleanup_not_supported` des Servers, mit der Queue in `task_queue`.
+Ein Python-Worker meldet Timeout-Cleanup, wenn er mit
+`capabilities=["cooperative_cancellation"]` läuft.
+
+```python
+handle = await client.start_workflow(
+    workflow_type="orders.process",
+    task_queue="orders",
+    workflow_id=f"order-{order_id}",
+    input=[order_id],
+    execution_timeout_seconds=3600,
+    timeout_cleanup_seconds=120,
+)
+```
+
+`budget = yield ctx.history_budget()` gibt das
+[Historienbudget](../features/continue-as-new.md#history-budget) des Servers für
+den aktuellen Workflow-Task als `HistoryBudget` zurück: `event_count`,
+`size_bytes`, `fan_out`, `pressure`, `pressure_dimensions` und
+`continue_as_new_recommended`. Die erste Ausführung zeichnet den gelesenen Wert
+als Seiteneffekt in der Historie auf, und jedes Replay gibt den aufgezeichneten
+Wert zurück. Eine Schleife, die auf die Empfehlung hin als neuer Lauf fortsetzt,
+setzt daher bei jedem Replay in derselben Iteration fort. Jeder Aufruf zeichnet
+ein Ereignis auf.
 
 ### Kompatibilität am Einstieg und Wiederherstellung {#entry-compatibility-and-recovery}
 

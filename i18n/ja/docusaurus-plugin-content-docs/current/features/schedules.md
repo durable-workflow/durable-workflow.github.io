@@ -1,7 +1,7 @@
 ---
 sidebar_position: 20
 title: スケジュール
-description: Durable Workflow Server が保存して発火させる cron または間隔のスケジュールでワークフローの実行を開始する方法を、重複実行ポリシー、ジッター、バックフィル、スケジュールの起点とともに、Go、PHP、Python、TypeScript の SDK と dw CLI で説明します。
+description: Durable Workflow Server が保存して発火させる cron または間隔のスケジュールでワークフローの実行を開始する方法を、重複実行ポリシー、ジッター、バックフィル、スケジュールの起点とともに、Go、PHP、Python、Rust、TypeScript の SDK と dw CLI で説明します。
 tags:
   - schedules
   - cron
@@ -153,16 +153,29 @@ async def create_nightly_report(client: Client) -> None:
 </TabItem>
 <TabItem value="rust" label="Rust">
 
-Rust SDK にはスケジュールのクライアントがありません。スケジュールの作成と管理には、`dw` CLI、
-別の SDK、または Server API を使います。[Rust SDK](https://rust.durable-workflow.com/) を
-参照してください。それでも Rust の Worker は、スケジュールされたワークフローを実行し、その
-[スケジュールの起点](#reading-the-occurrence)を読み取れます。
+Rust SDK 6.8.0 から、`Client::create_schedule` はスケジュールを作成し、`ScheduleHandle` を
+返します。このハンドルでスケジュールの説明、更新、一時停止、再開、トリガー、バックフィル、
+履歴の読み取り、削除を行えます。`Client::schedule_handle` は既存のスケジュールを指定し、
+`Client::list_schedules` はスケジュールをページ単位で一覧します。
+[Rust SDK](https://rust.durable-workflow.com/) を参照してください。
 
-```bash
-dw schedule:create --schedule-id=nightly-report \
-  --workflow-type=reports.daily --task-queue=reports \
-  --cron="0 2 * * *" --timezone=America/New_York \
-  --overlap-policy=skip --jitter=300
+```rust
+use durable_workflow::{
+    Client, ScheduleAction, ScheduleOptions, ScheduleOverlapPolicy, ScheduleSpec,
+};
+
+let schedule = client
+    .create_schedule(
+        ScheduleOptions::new(
+            ScheduleSpec::new().cron("0 2 * * *").timezone("America/New_York"),
+            ScheduleAction::new("reports.daily", serde_json::json!([]))?
+                .task_queue("reports"),
+        )
+        .schedule_id("nightly-report")
+        .overlap_policy(ScheduleOverlapPolicy::Skip)
+        .jitter_seconds(300),
+    )
+    .await?;
 ```
 
 </TabItem>

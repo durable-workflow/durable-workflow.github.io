@@ -208,12 +208,18 @@ Python SDK 2.24.0 及更高版本，以及 Rust SDK 4.25.0 及更高版本。Go 
 Worker 不声明它。接纳检查只确认队列上至少有一个存活的 Worker 支持它，
 因此在某个队列上启动带有 `timeout_cleanup_seconds` 的运行之前，请先升级该队列上的所有 Worker。
 
-PHP SDK 客户端自 3.63.0 起设置该清理时限：在 `startWorkflow()` 和
-`signalWithStart()` 上使用 `timeoutCleanupSeconds`，子工作流使用
-`timeout_cleanup_seconds` 选项，并在收到 `422` 拒绝时抛出
-`TimeoutCleanupNotSupported`；参见
+有三种 SDK 客户端可以在启动、signal-with-start 和子工作流启动时设置该清理时限。
+每种客户端都会在发送之前检查上述规则，并在收到 `422` 拒绝时抛出一个类型化错误：
+
+| SDK | 启动和 signal-with-start | 子工作流 | `422` 拒绝 |
+| --- | --- | --- | --- |
+| PHP 3.63.0 及更高版本 | 在 `startWorkflow()` 和 `signalWithStart()` 上使用 `timeoutCleanupSeconds` | 子工作流选项 `timeout_cleanup_seconds` | `TimeoutCleanupNotSupported` |
+| Python 2.56.0 及更高版本 | 在 `start_workflow()`、`signal_with_start()` 和 `prepare_signal_with_start()` 上使用 `timeout_cleanup_seconds=` | `ctx.start_child_workflow(..., timeout_cleanup_seconds=...)` | `TimeoutCleanupNotSupported`，带有 `task_queue` |
+| Rust 6.8.0 及更高版本 | `WorkflowStartOptions::timeout_cleanup_seconds` | `ChildWorkflowOptions::timeout_cleanup_seconds` | `Error::TimeoutCleanupNotSupported`，带有任务队列 |
+
+PHP 的用法参见
 [超时清理与历史预算](../polyglot/php.md#timeout-cleanup-and-history-budget)。
-Go、Python、Rust 和 TypeScript 客户端还不设置它。使用这些客户端时，请在
+Go 和 TypeScript 客户端不设置该清理时限。使用这些客户端时，请在
 `POST /api/workflows` 的请求体中，或在 `start_child_workflow` 命令上发送它；参见
 [Server API 参考](../polyglot/server-api-reference.md)和
 [协作式取消](../polyglot/cancellation.md)。

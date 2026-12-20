@@ -1,7 +1,7 @@
 ---
 sidebar_position: 20
 title: Schedules
-description: Start workflow runs on a cron or interval schedule that the Durable Workflow Server stores and fires, with overlap policies, jitter, backfill and the schedule origin, from the Go, PHP, Python and TypeScript SDKs and the dw CLI.
+description: Start workflow runs on a cron or interval schedule that the Durable Workflow Server stores and fires, with overlap policies, jitter, backfill and the schedule origin, from the Go, PHP, Python, Rust and TypeScript SDKs and the dw CLI.
 tags:
   - schedules
   - cron
@@ -159,16 +159,29 @@ schedule.
 </TabItem>
 <TabItem value="rust" label="Rust">
 
-The Rust SDK has no schedule client. Create and manage schedules with the
-`dw` CLI, another SDK or the Server API; see the
-[Rust SDK](https://rust.durable-workflow.com/). A Rust worker can still run
-the scheduled workflow and read its [schedule origin](#reading-the-occurrence).
+From Rust SDK 6.8.0, `Client::create_schedule` creates a schedule and returns
+a `ScheduleHandle`, which describes, updates, pauses, resumes, triggers,
+backfills, reads the history of and deletes it. `Client::schedule_handle`
+addresses an existing schedule and `Client::list_schedules` pages through
+them; see the [Rust SDK](https://rust.durable-workflow.com/).
 
-```bash
-dw schedule:create --schedule-id=nightly-report \
-  --workflow-type=reports.daily --task-queue=reports \
-  --cron="0 2 * * *" --timezone=America/New_York \
-  --overlap-policy=skip --jitter=300
+```rust
+use durable_workflow::{
+    Client, ScheduleAction, ScheduleOptions, ScheduleOverlapPolicy, ScheduleSpec,
+};
+
+let schedule = client
+    .create_schedule(
+        ScheduleOptions::new(
+            ScheduleSpec::new().cron("0 2 * * *").timezone("America/New_York"),
+            ScheduleAction::new("reports.daily", serde_json::json!([]))?
+                .task_queue("reports"),
+        )
+        .schedule_id("nightly-report")
+        .overlap_policy(ScheduleOverlapPolicy::Skip)
+        .jitter_seconds(300),
+    )
+    .await?;
 ```
 
 </TabItem>

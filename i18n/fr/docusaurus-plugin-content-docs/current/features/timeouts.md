@@ -248,13 +248,19 @@ moins un worker actif de la file la prend en charge : mettez donc à jour
 chaque worker d’une file avant d’y démarrer des exécutions avec
 `timeout_cleanup_seconds`.
 
-Le client du SDK PHP fixe la marge à partir de 3.63.0, avec
-`timeoutCleanupSeconds` sur `startWorkflow()` et `signalWithStart()` et l’option
-enfant `timeout_cleanup_seconds`, et lève `TimeoutCleanupNotSupported` en cas de
-refus `422` ; consultez
-[Nettoyage à l’expiration et budget d’historique](../polyglot/php.md#timeout-cleanup-and-history-budget).
-Les clients Go, Python, Rust et TypeScript ne la fixent pas encore. Depuis
-ceux-ci, envoyez-la dans le corps de `POST /api/workflows`, ou dans une commande
+Trois clients SDK fixent la marge sur un démarrage, un signal-with-start et
+un démarrage d’enfant. Chacun vérifie les règles ci-dessus avant l’envoi et
+lève une erreur typée en cas de refus `422` :
+
+| SDK | Démarrage et signal-with-start | Enfant | Refus `422` |
+| --- | --- | --- | --- |
+| PHP 3.63.0 et versions ultérieures | `timeoutCleanupSeconds` sur `startWorkflow()` et `signalWithStart()` | l’option enfant `timeout_cleanup_seconds` | `TimeoutCleanupNotSupported` |
+| Python 2.56.0 et versions ultérieures | `timeout_cleanup_seconds=` sur `start_workflow()`, `signal_with_start()` et `prepare_signal_with_start()` | `ctx.start_child_workflow(..., timeout_cleanup_seconds=...)` | `TimeoutCleanupNotSupported`, avec `task_queue` |
+| Rust 6.8.0 et versions ultérieures | `WorkflowStartOptions::timeout_cleanup_seconds` | `ChildWorkflowOptions::timeout_cleanup_seconds` | `Error::TimeoutCleanupNotSupported`, avec la file de tâches |
+
+Consultez [Nettoyage à l’expiration et budget d’historique](../polyglot/php.md#timeout-cleanup-and-history-budget)
+pour PHP. Les clients Go et TypeScript ne fixent pas la marge. Depuis ceux-ci,
+envoyez-la dans le corps de `POST /api/workflows`, ou dans une commande
 `start_child_workflow` ; consultez la
 [référence de l’API du Server](../polyglot/server-api-reference.md)
 et [Annulation coopérative](../polyglot/cancellation.md).

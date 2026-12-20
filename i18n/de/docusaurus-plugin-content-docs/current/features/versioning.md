@@ -266,7 +266,9 @@ nachdem Sie etwas geändert haben.
 | Server-API | `GET /api/workflow-version-usage` auf Server 3.12.0 oder neuer, der `capabilities.workflow_version_usage` ankündigt. |
 | Go | `c.WorkflowVersionUsage(ctx, client.VersionUsageOptions{WorkflowType: "orders.process", ChangeID: "orders.fraud-check", MinVersion: 1})` |
 | PHP | `$client->workflowVersionUsage('orders.process', 'orders.fraud-check', 1)` |
-| Python, Rust, TypeScript | Keine Client-Methode; verwenden Sie die CLI oder die Server-API. |
+| Python | `await client.workflow_version_usage("orders.process", "orders.fraud-check", 1)`, ab 2.56.0 |
+| Rust | `client.workflow_version_usage(VersionUsageOptions::new("orders.process", "orders.fraud-check", 1)).await?`, ab 6.8.0 |
+| TypeScript | Keine Client-Methode; verwenden Sie die CLI oder die Server-API. |
 
 Ein älterer Server meldet die Prüfung als nicht verfügbar; er gibt nie ein
 leeres Ergebnis zurück. Die Prüfung ist eine Live-Beobachtung, keine

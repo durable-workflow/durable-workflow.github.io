@@ -795,7 +795,46 @@ Le `WorkflowContext` transmis à `run` fournit des opérations déterministes :
 
 Avant d’augmenter `min` dans `ctx.get_version(...)` ou de supprimer une ancienne branche,
 utilisez la [vérification de l’utilisation des versions](/docs/features/versioning/#check-version-usage)
-pour identifier les exécutions ouvertes qui en dépendent encore.
+pour identifier les exécutions ouvertes qui en dépendent encore. À partir de 2.56.0,
+`await client.workflow_version_usage(workflow_type, change_id, min_version)`
+la lit et renvoie une `WorkflowVersionUsagePage` ; passez son `next_cursor`
+comme `cursor=` pour obtenir la page suivante.
+
+### Nettoyage à l’expiration et budget d’historique {#timeout-cleanup-and-history-budget}
+
+Le SDK Python 2.56.0 et ultérieur définit au démarrage le
+[nettoyage déclenché par l’échéance](../features/timeouts.md#timeout-cleanup).
+`Client.start_workflow()`, `signal_with_start()` et
+`prepare_signal_with_start()` acceptent `timeout_cleanup_seconds`, envoyé
+uniquement s’il est défini, et `ctx.start_child_workflow()` l’accepte pour un
+enfant. Le SDK lève `ValueError` pour une marge hors de 1 à 86 400 secondes, ou
+qui n’est pas plus courte que chaque délai d’expiration défini, avant
+d’envoyer la requête. Lorsqu’aucun worker actif de la file n’annonce le
+nettoyage à l’expiration, le démarrage lève `TimeoutCleanupNotSupported`, le
+`422 timeout_cleanup_not_supported` du Server, avec la file dans `task_queue`.
+Un worker Python annonce le nettoyage à l’expiration lorsqu’il s’exécute avec
+`capabilities=["cooperative_cancellation"]`.
+
+```python
+handle = await client.start_workflow(
+    workflow_type="orders.process",
+    task_queue="orders",
+    workflow_id=f"order-{order_id}",
+    input=[order_id],
+    execution_timeout_seconds=3600,
+    timeout_cleanup_seconds=120,
+)
+```
+
+`budget = yield ctx.history_budget()` renvoie le
+[budget d’historique](../features/continue-as-new.md#history-budget) du Server
+pour la tâche de workflow courante sous forme de `HistoryBudget` :
+`event_count`, `size_bytes`, `fan_out`, `pressure`, `pressure_dimensions` et
+`continue_as_new_recommended`. La première exécution enregistre la lecture dans
+l’historique comme effet de bord, et chaque replay renvoie la valeur
+enregistrée. Une boucle qui continue dans une nouvelle exécution sur
+recommandation continue donc à la même itération à chaque replay. Chaque appel
+enregistre un événement.
 
 ### Compatibilité à l’entrée et récupération {#entry-compatibility-and-recovery}
 

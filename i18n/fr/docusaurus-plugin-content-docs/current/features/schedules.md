@@ -1,7 +1,7 @@
 ---
 sidebar_position: 20
 title: Planifications
-description: Démarrer des exécutions de workflow selon une planification cron ou par intervalle que le Durable Workflow Server stocke et déclenche, avec politiques de chevauchement, décalage aléatoire, rattrapage et origine de planification, depuis les SDK Go, PHP, Python et TypeScript et la CLI dw.
+description: Démarrer des exécutions de workflow selon une planification cron ou par intervalle que le Durable Workflow Server stocke et déclenche, avec politiques de chevauchement, décalage aléatoire, rattrapage et origine de planification, depuis les SDK Go, PHP, Python, Rust et TypeScript et la CLI dw.
 tags:
   - schedules
   - cron
@@ -166,17 +166,30 @@ planification existante.
 </TabItem>
 <TabItem value="rust" label="Rust">
 
-Le SDK Rust n’a pas de client de planification. Créez et gérez les
-planifications avec la CLI `dw`, un autre SDK ou l’API du Server ; consultez
-le [SDK Rust](https://rust.durable-workflow.com/). Un worker Rust peut tout
-de même exécuter le workflow planifié et lire son
-[origine de planification](#reading-the-occurrence).
+À partir du SDK Rust 6.8.0, `Client::create_schedule` crée une planification
+et renvoie un `ScheduleHandle`, qui la décrit, la met à jour, la suspend, la
+reprend, la déclenche, la rattrape, lit son historique et la supprime.
+`Client::schedule_handle` cible une planification existante et
+`Client::list_schedules` les parcourt page par page ; consultez le
+[SDK Rust](https://rust.durable-workflow.com/).
 
-```bash
-dw schedule:create --schedule-id=nightly-report \
-  --workflow-type=reports.daily --task-queue=reports \
-  --cron="0 2 * * *" --timezone=America/New_York \
-  --overlap-policy=skip --jitter=300
+```rust
+use durable_workflow::{
+    Client, ScheduleAction, ScheduleOptions, ScheduleOverlapPolicy, ScheduleSpec,
+};
+
+let schedule = client
+    .create_schedule(
+        ScheduleOptions::new(
+            ScheduleSpec::new().cron("0 2 * * *").timezone("America/New_York"),
+            ScheduleAction::new("reports.daily", serde_json::json!([]))?
+                .task_queue("reports"),
+        )
+        .schedule_id("nightly-report")
+        .overlap_policy(ScheduleOverlapPolicy::Skip)
+        .jitter_seconds(300),
+    )
+    .await?;
 ```
 
 </TabItem>

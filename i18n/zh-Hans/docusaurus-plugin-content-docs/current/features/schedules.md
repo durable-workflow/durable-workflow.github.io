@@ -1,7 +1,7 @@
 ---
 sidebar_position: 20
 title: 调度
-description: 借助 Go、PHP、Python 和 TypeScript SDK 以及 dw CLI，按 Durable Workflow Server 存储并触发的 cron 或间隔调度启动工作流运行，并使用重叠策略、抖动、回填和调度来源。
+description: 借助 Go、PHP、Python、Rust 和 TypeScript SDK 以及 dw CLI，按 Durable Workflow Server 存储并触发的 cron 或间隔调度启动工作流运行，并使用重叠策略、抖动、回填和调度来源。
 tags:
   - schedules
   - cron
@@ -153,15 +153,28 @@ async def create_nightly_report(client: Client) -> None:
 </TabItem>
 <TabItem value="rust" label="Rust">
 
-Rust SDK 没有调度客户端。请使用 `dw` CLI、其他 SDK 或 Server API
-创建和管理调度；参见 [Rust SDK](https://rust.durable-workflow.com/)。
-Rust Worker 仍然可以运行被调度的工作流，并读取其[调度来源](#reading-the-occurrence)。
+自 Rust SDK 6.8.0 起，`Client::create_schedule` 创建一个调度并返回
+`ScheduleHandle`，用于对其进行描述、更新、暂停、恢复、触发、回填、读取历史
+和删除。`Client::schedule_handle` 指向一个已有调度，`Client::list_schedules`
+分页列出调度；参见 [Rust SDK](https://rust.durable-workflow.com/)。
 
-```bash
-dw schedule:create --schedule-id=nightly-report \
-  --workflow-type=reports.daily --task-queue=reports \
-  --cron="0 2 * * *" --timezone=America/New_York \
-  --overlap-policy=skip --jitter=300
+```rust
+use durable_workflow::{
+    Client, ScheduleAction, ScheduleOptions, ScheduleOverlapPolicy, ScheduleSpec,
+};
+
+let schedule = client
+    .create_schedule(
+        ScheduleOptions::new(
+            ScheduleSpec::new().cron("0 2 * * *").timezone("America/New_York"),
+            ScheduleAction::new("reports.daily", serde_json::json!([]))?
+                .task_queue("reports"),
+        )
+        .schedule_id("nightly-report")
+        .overlap_policy(ScheduleOverlapPolicy::Skip)
+        .jitter_seconds(300),
+    )
+    .await?;
 ```
 
 </TabItem>

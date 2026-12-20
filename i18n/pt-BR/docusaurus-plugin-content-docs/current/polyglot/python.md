@@ -795,7 +795,45 @@ O `WorkflowContext` passado a `run` fornece operações determinísticas:
 
 Antes de aumentar `min` em `ctx.get_version(...)` ou remover uma ramificação
 legada, use a [verificação de uso de versões](/docs/features/versioning/#check-version-usage) para
-encontrar as execuções abertas que ainda dependem dela.
+encontrar as execuções abertas que ainda dependem dela. A partir da 2.56.0,
+`await client.workflow_version_usage(workflow_type, change_id, min_version)`
+faz essa leitura e retorna um `WorkflowVersionUsagePage`; passe o seu
+`next_cursor` como `cursor=` para obter a próxima página.
+
+### Limpeza de tempo limite e orçamento de histórico {#timeout-cleanup-and-history-budget}
+
+O SDK Python 2.56.0 e posteriores definem a
+[limpeza acionada pelo prazo](../features/timeouts.md#timeout-cleanup) no início.
+`Client.start_workflow()`, `signal_with_start()` e
+`prepare_signal_with_start()` aceitam `timeout_cleanup_seconds`, enviado apenas
+quando definido, e `ctx.start_child_workflow()` o aceita para um filho. O SDK
+lança `ValueError` para uma reserva fora do intervalo de 1 a 86.400 segundos, ou
+que não seja menor que cada tempo limite definido, antes de enviar a
+requisição. Quando nenhum worker ativo na fila anuncia a limpeza de tempo
+limite, o início lança `TimeoutCleanupNotSupported`, o
+`422 timeout_cleanup_not_supported` do Server, com a fila em `task_queue`. Um
+worker Python anuncia a limpeza de tempo limite quando é executado com
+`capabilities=["cooperative_cancellation"]`.
+
+```python
+handle = await client.start_workflow(
+    workflow_type="orders.process",
+    task_queue="orders",
+    workflow_id=f"order-{order_id}",
+    input=[order_id],
+    execution_timeout_seconds=3600,
+    timeout_cleanup_seconds=120,
+)
+```
+
+`budget = yield ctx.history_budget()` retorna o
+[orçamento de histórico](../features/continue-as-new.md#history-budget) do Server
+para a tarefa de workflow atual como um `HistoryBudget`: `event_count`,
+`size_bytes`, `fan_out`, `pressure`, `pressure_dimensions` e
+`continue_as_new_recommended`. A primeira execução registra a leitura no
+histórico como um efeito colateral, e cada replay retorna o valor registrado.
+Portanto, um loop que continua como novo seguindo a recomendação continua na
+mesma iteração em todo replay. Cada chamada registra um evento.
 
 ### Compatibilidade de entrada e recuperação {#entry-compatibility-and-recovery}
 

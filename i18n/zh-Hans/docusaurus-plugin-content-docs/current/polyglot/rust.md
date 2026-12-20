@@ -27,7 +27,7 @@ Rust SDK 4.12.0 还提供 [`RawRequest`](https://rust.durable-workflow.com/durab
 供需要调用 Server 路由并检查响应的准确字节、标头和状态码的工具使用。
 raw 请求只尝试一次。应用代码请使用类型化的客户端方法。
 
-稳定版 Rust SDK 支持持久定时器、子工作流、活动重试和超时、本地活动、Worker 会话、粘性执行、信号、经重放的查询处理器、取消和终止、Server 强制执行的工作流截止时间、类型化副作用、版本标记、更新，以及类型化终态/重放失败。它尚未声明支持计划管理。请使用 [能力索引](/docs/capabilities/)，不要假定每个 SDK 的功能覆盖范围完全一致。
+稳定版 Rust SDK 支持持久定时器、子工作流、活动重试和超时、本地活动、Worker 会话、粘性执行、信号、经重放的查询处理器、取消和终止、Server 强制执行的工作流截止时间、类型化副作用、版本标记、更新、计划（自 6.8.0 起），以及类型化终态/重放失败。请使用 [能力索引](/docs/capabilities/)，不要假定每个 SDK 的功能覆盖范围完全一致。
 
 ## 试用 Sample App {#try-the-sample-app}
 
@@ -690,7 +690,7 @@ saga.finish(outcome).await
 
 Rust SDK 使用 `WorkflowContext::side_effect` 记录小型非确定性值，并使用 `WorkflowContext::uuid_v4` 派生确定性 UUIDv4 值。冷重放解码已记录值，不再次调用回调；标记顺序变化、缺失、重复或编解码器不兼容时返回类型化 `Error::NonDeterministicReplay`。
 
-使用 `WorkflowContext::get_version(change_id, min_supported, max_supported)`，在发布期间保持新旧工作流分支重放兼容。新运行记录 `max_supported`；现有运行复用持久标记。`patched(change_id)` 提供布尔形式的发布控制；旧分支排空后，`deprecate_patch(change_id)` 保留标记。共享持久语义见[副作用](/docs/features/side-effects/)和[版本管理](/docs/features/versioning/)。提高 `min_supported` 或删除 `patched()` 分支之前，使用[版本使用检查](/docs/features/versioning/#check-version-usage)找出仍依赖它的未关闭运行。Rust SDK 记录的标记与其他 SDK 的标记按相同方式分类。
+使用 `WorkflowContext::get_version(change_id, min_supported, max_supported)`，在发布期间保持新旧工作流分支重放兼容。新运行记录 `max_supported`；现有运行复用持久标记。`patched(change_id)` 提供布尔形式的发布控制；旧分支排空后，`deprecate_patch(change_id)` 保留标记。共享持久语义见[副作用](/docs/features/side-effects/)和[版本管理](/docs/features/versioning/)。提高 `min_supported` 或删除 `patched()` 分支之前，使用[版本使用检查](/docs/features/versioning/#check-version-usage)找出仍依赖它的未关闭运行；自 6.8.0 起，`Client::workflow_version_usage(VersionUsageOptions::new(workflow_type, change_id, min_version))` 可以读取该信息，每次调用读取一页。Rust SDK 记录的标记与其他 SDK 的标记按相同方式分类。
 
 ## 感知重放的 workflow 日志 {#workflow-logging}
 

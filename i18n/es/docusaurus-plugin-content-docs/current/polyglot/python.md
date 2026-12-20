@@ -779,7 +779,43 @@ Los helpers locales síncronos no pueden esperar. `workflow.query_state()` recha
 | `ctx.uuid4()` | UUID determinista |
 | `ctx.logger` | Logger silencioso durante la reproducción |
 
-Antes de aumentar `min` en `ctx.get_version(...)` o eliminar una rama heredada, usa la [comprobación de uso de versiones](/docs/features/versioning/#check-version-usage) para localizar las ejecuciones abiertas que aún dependen de ella.
+Antes de aumentar `min` en `ctx.get_version(...)` o eliminar una rama heredada, usa la [comprobación de uso de versiones](/docs/features/versioning/#check-version-usage) para localizar las ejecuciones abiertas que aún dependen de ella. Desde 2.56.0, `await client.workflow_version_usage(workflow_type, change_id, min_version)` la lee y devuelve un `WorkflowVersionUsagePage`; pasa su `next_cursor` como `cursor=` para la página siguiente.
+
+### Limpieza por timeout y el presupuesto de historial {#timeout-cleanup-and-history-budget}
+
+Python SDK 2.56.0 y posteriores fijan la
+[limpieza activada por plazo](../features/timeouts.md#timeout-cleanup) al iniciar.
+`Client.start_workflow()`, `signal_with_start()` y
+`prepare_signal_with_start()` aceptan `timeout_cleanup_seconds`, que solo se
+envía cuando está establecido, y `ctx.start_child_workflow()` lo acepta para un
+workflow hijo. El SDK lanza `ValueError` para un margen fuera del intervalo de 1
+a 86.400 segundos, o que no sea más corto que cada timeout que establezcas,
+antes de enviar la solicitud. Cuando ningún worker activo de la cola anuncia la
+limpieza por timeout, el inicio lanza `TimeoutCleanupNotSupported`, el
+`422 timeout_cleanup_not_supported` del Server, con la cola en `task_queue`. Un
+worker de Python anuncia la limpieza por timeout cuando se ejecuta con
+`capabilities=["cooperative_cancellation"]`.
+
+```python
+handle = await client.start_workflow(
+    workflow_type="orders.process",
+    task_queue="orders",
+    workflow_id=f"order-{order_id}",
+    input=[order_id],
+    execution_timeout_seconds=3600,
+    timeout_cleanup_seconds=120,
+)
+```
+
+`budget = yield ctx.history_budget()` devuelve el
+[presupuesto de historial](../features/continue-as-new.md#history-budget) del
+Server para la tarea de workflow actual como un `HistoryBudget`: `event_count`,
+`size_bytes`, `fan_out`, `pressure`, `pressure_dimensions` y
+`continue_as_new_recommended`. La primera ejecución registra la lectura en el
+historial como un efecto secundario, y cada replay devuelve el valor
+registrado, de modo que un bucle que continúa como nueva ejecución según la
+recomendación continúa en la misma iteración en cada replay. Cada llamada
+registra un evento.
 
 ### Compatibilidad de entrada y recuperación {#entry-compatibility-and-recovery}
 

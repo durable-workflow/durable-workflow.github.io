@@ -237,13 +237,20 @@ PHP SDK 3.32.0 і новіші, Python SDK 2.24.0 і новіші та Rust SDK 
 черзі, тож оновіть кожен worker у черзі, перш ніж запускати там запуски з
 `timeout_cleanup_seconds`.
 
-Клієнт PHP SDK задає цей запас часу починаючи з 3.63.0: через
-`timeoutCleanupSeconds` у `startWorkflow()` і `signalWithStart()` та через
-параметр дочірнього workflow `timeout_cleanup_seconds`, а на відмову `422`
-викидає `TimeoutCleanupNotSupported`; див.
+Три клієнти SDK задають цей запас часу під час старту, signal-with-start і
+старту дочірнього workflow. Кожен із них перевіряє наведені вище правила перед
+надсиланням і на відмову `422` викидає типізовану помилку:
+
+| SDK | Старт і signal-with-start | Дочірній workflow | Відмова `422` |
+| --- | --- | --- | --- |
+| PHP 3.63.0 і новіші | `timeoutCleanupSeconds` у `startWorkflow()` і `signalWithStart()` | параметр дочірнього workflow `timeout_cleanup_seconds` | `TimeoutCleanupNotSupported` |
+| Python 2.56.0 і новіші | `timeout_cleanup_seconds=` у `start_workflow()`, `signal_with_start()` і `prepare_signal_with_start()` | `ctx.start_child_workflow(..., timeout_cleanup_seconds=...)` | `TimeoutCleanupNotSupported` з `task_queue` |
+| Rust 6.8.0 і новіші | `WorkflowStartOptions::timeout_cleanup_seconds` | `ChildWorkflowOptions::timeout_cleanup_seconds` | `Error::TimeoutCleanupNotSupported` з чергою завдань |
+
+Для PHP див.
 [Очищення за тайм-аутом і бюджет історії](../polyglot/php.md#timeout-cleanup-and-history-budget).
-Клієнти Go, Python, Rust і TypeScript поки його не задають. З них надсилайте
-його в тілі `POST /api/workflows` або в команді `start_child_workflow`; див.
+Клієнти Go і TypeScript не задають цей запас часу. З них надсилайте його в
+тілі `POST /api/workflows` або в команді `start_child_workflow`; див.
 [Довідник API Server](../polyglot/server-api-reference.md) і
 [Cooperative Cancellation](../polyglot/cancellation.md).
 

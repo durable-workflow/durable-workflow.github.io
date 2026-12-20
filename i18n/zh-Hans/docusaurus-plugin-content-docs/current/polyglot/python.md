@@ -627,7 +627,24 @@ Python Worker 通过向 Server 返回查询任务结果来完成 Server 路由�
 | `ctx.uuid4()` | 确定性 UUID |
 | `ctx.logger` | 重放期间保持静默的日志器 |
 
-提高 `ctx.get_version(...)` 中的 `min` 或删除旧分支之前，使用[版本使用检查](/docs/features/versioning/#check-version-usage)找出仍依赖它的未关闭运行。
+提高 `ctx.get_version(...)` 中的 `min` 或删除旧分支之前，使用[版本使用检查](/docs/features/versioning/#check-version-usage)找出仍依赖它的未关闭运行。自 2.56.0 起，`await client.workflow_version_usage(workflow_type, change_id, min_version)` 读取该信息并返回 `WorkflowVersionUsagePage`；把其 `next_cursor` 作为 `cursor=` 传入即可读取下一页。
+
+### 超时清理与历史预算 {#timeout-cleanup-and-history-budget}
+
+Python SDK 2.56.0 及更高版本可在启动时设置[截止时间触发的清理](../features/timeouts.md#timeout-cleanup)。`Client.start_workflow()`、`signal_with_start()` 和 `prepare_signal_with_start()` 接受 `timeout_cleanup_seconds`，仅在设置时才发送；`ctx.start_child_workflow()` 也接受该参数，用于子工作流。如果清理时限不在 1 到 86,400 秒之间，或者没有短于你设置的每个超时，SDK 会在发送请求之前抛出 `ValueError`。当队列上没有存活的 Worker 声明超时清理能力时，启动会抛出 `TimeoutCleanupNotSupported`，即 Server 的 `422 timeout_cleanup_not_supported`，队列位于 `task_queue` 中。Python Worker 在以 `capabilities=["cooperative_cancellation"]` 运行时会声明超时清理能力。
+
+```python
+handle = await client.start_workflow(
+    workflow_type="orders.process",
+    task_queue="orders",
+    workflow_id=f"order-{order_id}",
+    input=[order_id],
+    execution_timeout_seconds=3600,
+    timeout_cleanup_seconds=120,
+)
+```
+
+`budget = yield ctx.history_budget()` 以 `HistoryBudget` 返回 Server 针对当前工作流任务给出的[历史预算](../features/continue-as-new.md#history-budget)：`event_count`、`size_bytes`、`fan_out`、`pressure`、`pressure_dimensions` 和 `continue_as_new_recommended`。首次执行会把读取到的值作为副作用记录到历史中，之后每次重放都返回记录的值，因此根据该建议继续为新运行的循环，在每次重放时都会在同一次迭代继续。每次调用会记录一个事件。
 
 ### 入口兼容性与恢复 {#entry-compatibility-and-recovery}
 

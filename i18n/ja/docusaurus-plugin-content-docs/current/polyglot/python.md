@@ -632,7 +632,24 @@ Server がルーティングするクエリでは、Worker は元のクエリ期
 | `ctx.uuid4()` | 決定的な UUID |
 | `ctx.logger` | リプレイ中は出力しないロガー |
 
-`ctx.get_version(...)` の `min` を上げる前、または旧分岐を削除する前に、[バージョン使用状況チェック](/docs/features/versioning/#check-version-usage)でまだそれに依存している未完了実行を見つけてください。
+`ctx.get_version(...)` の `min` を上げる前、または旧分岐を削除する前に、[バージョン使用状況チェック](/docs/features/versioning/#check-version-usage)でまだそれに依存している未完了実行を見つけてください。2.56.0 から、`await client.workflow_version_usage(workflow_type, change_id, min_version)` がこれを読み取り、`WorkflowVersionUsagePage` を返します。次のページを取得するには、その `next_cursor` を `cursor=` に渡します。
+
+### タイムアウト時のクリーンアップと履歴の使用量上限 {#timeout-cleanup-and-history-budget}
+
+Python SDK 2.56.0 以降は、開始時に[期限をきっかけとするクリーンアップ](../features/timeouts.md#timeout-cleanup)を設定します。`Client.start_workflow()`、`signal_with_start()`、`prepare_signal_with_start()` は `timeout_cleanup_seconds` を受け取り、指定したときだけ送信します。`ctx.start_child_workflow()` は子に対してこれを受け取ります。猶予が 1 から 86,400 秒の範囲外の場合、または設定した各タイムアウトより短くない場合、SDK はリクエストを送信する前に `ValueError` を送出します。キュー上の稼働中の Worker がタイムアウト時のクリーンアップを広告していない場合、開始は `TimeoutCleanupNotSupported`（Server の `422 timeout_cleanup_not_supported`）を送出し、キューは `task_queue` に入ります。Python の Worker は、`capabilities=["cooperative_cancellation"]` で実行するとタイムアウト時のクリーンアップを広告します。
+
+```python
+handle = await client.start_workflow(
+    workflow_type="orders.process",
+    task_queue="orders",
+    workflow_id=f"order-{order_id}",
+    input=[order_id],
+    execution_timeout_seconds=3600,
+    timeout_cleanup_seconds=120,
+)
+```
+
+`budget = yield ctx.history_budget()` は、現在のワークフロータスクに対する Server の[履歴の使用量上限](../features/continue-as-new.md#history-budget)を `HistoryBudget` として返します。フィールドは `event_count`、`size_bytes`、`fan_out`、`pressure`、`pressure_dimensions`、`continue_as_new_recommended` です。最初の実行は読み取り値をサイドエフェクトとして履歴に記録し、すべてのリプレイは記録済みの値を返します。そのため、推奨に従って新しい実行へ継続するループは、どのリプレイでも同じ反復で継続します。呼び出しごとにイベントが一つ記録されます。
 
 ### エントリの互換性と復旧 {#entry-compatibility-and-recovery}
 

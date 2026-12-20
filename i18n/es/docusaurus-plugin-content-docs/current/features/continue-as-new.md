@@ -259,13 +259,21 @@ paso anterior ve el total posterior. Léelas solo en un punto en el que la
 decisión no pueda cambiar durante el replay, por ejemplo una vez al inicio de la
 ejecución.
 
-El SDK de PHP, desde 3.63.0, registra en cambio la lectura:
-`$context->historyBudget()` devuelve las mismas cifras para la tarea actual,
-las registra en el historial como un efecto secundario y devuelve el valor
-registrado en cada replay. Un bucle puede comprobar `continueAsNewRecommended`
-en cada iteración y aun así continuar en el mismo punto durante el replay. Cada
-llamada registra un evento. Los SDK de Go, Python y TypeScript no exponen el
-presupuesto al código de workflow.
+El SDK de PHP desde 3.63.0 y el SDK de Python desde 2.56.0 registran en cambio
+la lectura. Cada uno devuelve las mismas cifras para la tarea actual, las
+registra en el historial como un efecto secundario
+`durable-workflow.history-budget` y devuelve el valor registrado en cada
+replay. Un bucle puede comprobar la recomendación en cada iteración y aun así
+continuar en el mismo punto durante el replay. Cada llamada registra un evento,
+y un replay que encuentra un efecto secundario distinto donde se registró una
+lectura falla como no determinista.
+
+| SDK | Leer el presupuesto | Continuar cuando |
+| --- | --- | --- |
+| PHP | `$context->historyBudget()` | `continueAsNewRecommended` |
+| Python | `budget = yield ctx.history_budget()` | `budget.continue_as_new_recommended` |
+
+Los SDK de Go y TypeScript no exponen el presupuesto al código de workflow.
 
 ## Flujos de mensajes e hijos abiertos {#message-streams-and-children}
 

@@ -230,11 +230,18 @@ Rust SDK 还会把 Server 针对当前工作流任务给出的数据暴露出来
 因此在重放时，较早的步骤会看到后来的总量。请只在决策不会因重放而改变的位置
 读取它们，例如在运行开始时读取一次。
 
-PHP SDK 自 3.63.0 起改为记录读取到的值：
-`$context->historyBudget()` 返回当前任务的相同数据，把它们作为副作用记录到
-历史中，并在每次重放时返回记录的值。循环可以在每次迭代时检查
-`continueAsNewRecommended`，并在重放时仍然在同一位置继续为新运行。每次调用
-会记录一个事件。Go、Python 和 TypeScript SDK 不会把预算暴露给工作流代码。
+PHP SDK 自 3.63.0 起和 Python SDK 自 2.56.0 起改为记录读取到的值。
+二者都返回当前任务的相同数据，把它们作为 `durable-workflow.history-budget`
+副作用记录到历史中，并在每次重放时返回记录的值。循环可以在每次迭代时检查
+该建议，并在重放时仍然在同一位置继续为新运行。每次调用会记录一个事件；
+如果重放时在记录读取值的位置发现了不同的副作用，则会以非确定性错误失败。
+
+| SDK | 读取预算 | 何时继续 |
+| --- | --- | --- |
+| PHP | `$context->historyBudget()` | `continueAsNewRecommended` |
+| Python | `budget = yield ctx.history_budget()` | `budget.continue_as_new_recommended` |
+
+Go 和 TypeScript SDK 不会把预算暴露给工作流代码。
 
 ## 消息流与未关闭的子工作流 {#message-streams-and-children}
 
