@@ -212,6 +212,7 @@ In Waterline, open the affected run and use its timeline to identify the last re
 | `repair_attention` | The run needs repair attention. Inspect the missing or failed work and follow the repair procedure above. |
 | `workflow_replay_blocked` | A workflow task cannot replay its history. Restore compatible workflow code, then repair the selected run. |
 | `no_compatible_worker` | The task requires a compatibility marker absent from active workers on its queue. Restore a compatible worker for the reported marker. |
+| `no_update_capable_worker` | A ready task carries an accepted update, but no live worker for the run's type on its queue can take it. `update_fleet_reason` says what they lack: `update_capability_missing` (none lists `workflow_updates`), `protected_update_capability_missing` (none accepts protected update arguments), or `update_not_declared` (none declares the update's name). Start a worker that registers the update handler. Server 3.71.0 and later report it. |
 | `workflow_build_draining` | The workflow task requires a drained build. Resume the build if it should receive work and ensure a compatible worker is polling. |
 | `no_eligible_workflow_worker` | The workflow task has no active worker for its build and type. Start a matching worker and confirm registration and polling. |
 | `workflow_definition_routing_blocked` | The ready task has no eligible workflow definition route. Check the run's routing requirements and the definitions advertised by workers on its queue. |
