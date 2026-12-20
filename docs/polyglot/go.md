@@ -58,7 +58,7 @@ modules have their own versions:
 
 | Module | Latest | Contents |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.9` | Starts an isolated development server for tests. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.10` | Starts an isolated development server for tests. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | An XChaCha20-Poly1305 keyring for `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Adapts an OpenTelemetry meter to `metrics.Recorder` and creates task and attempt spans. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | The `workflowcheck` vet analyzer for replay-unsafe workflow code. |
@@ -168,7 +168,7 @@ struct. Durable operations are functions in the `workflow` package:
 | `workflow.CallActivity(ctx, ref, input)` | Schedules a remote activity and waits for its typed result. |
 | `workflow.CallActivityWithOptions(ctx, ref, input, options)` | Sets the activity queue, deadlines, retry policy and cancellation policy for this call. |
 | `workflow.CallChildWorkflow(ctx, ref, input)` | Starts a child on the parent's queue and waits for its typed result. |
-| `workflow.CallChildWorkflowWithOptions(ctx, ref, input, options)` | Starts a child with a cancellation policy. See [Cancellation](#cancellation). |
+| `workflow.CallChildWorkflowWithOptions(ctx, ref, input, options)` | Starts a child with a workflow ID, task queue, retry policy, timeouts, and cancellation and parent-close policies. See [Child workflow options](#child-options) and [Cancellation](#cancellation). |
 | `workflow.CallServiceOperation(ctx, ref, input, options)` | Calls a service operation, usually one in another namespace, and waits for its typed result. See [Service operations](#service-operations). |
 | `workflow.Sleep(ctx, duration)` | Waits on a durable timer. The duration is a positive whole number of seconds. |
 | `workflow.AwaitSignal(ctx, ref)` | Waits for the next input of a signal. |
@@ -177,7 +177,12 @@ struct. Durable operations are functions in the `workflow` package:
 | `workflow.RandomInt64(ctx)`, `workflow.RandomUUID(ctx)` | Records a random `int64` or a lowercase version 4 UUID as a side effect. |
 | `workflow.Patched(ctx, changeID)` | Replays a recorded patch decision. Staged activation requires a Native Server that negotiates protocol 1.24. |
 | `workflow.DeprecatePatch(ctx, changeID)` | Keeps the version marker at a patch site after the legacy branch is removed. |
+| `workflow.GetVersion(ctx, changeID, minSupported, maxSupported)` | Returns the version of a change point: `maxSupported` the first time a run reaches it, the recorded version on replay, and `workflow.DefaultVersion` for a run that passed it before the marker existed. See [Ranged versions](../features/versioning.md#get-version). |
 | `workflow.ContinueAsNew(ctx, input)` | Closes the run and starts a fresh run of the same workflow on the same queue. |
+| `workflow.ContinueAsNewWithOptions(ctx, options, input)` | Continues as another workflow type, on another task queue, or on the queue's promoted build. See [Continue As New](../features/continue-as-new.md). |
+| `workflow.GetHistoryBudget(ctx)` | Records the Server's history budget for the run as a side effect, so a loop can continue as new when the Server recommends it. See [History budget](../features/continue-as-new.md#history-budget). |
+| `workflow.UpsertMemo(ctx, entries)`, `workflow.UpsertSearchAttributes(ctx, updates...)` | Merge entries into the run's memo or search attributes. See [Memo and search attributes](#memo-and-search-attributes). |
+| `workflow.ReceiveMessages(ctx, ref, maxItems)`, `workflow.ReceiveMessage(ctx, ref)` | Wait for the next messages on an inbound message stream. See [Message streams](#message-streams). |
 | `workflow.Parallel`, `workflow.All`, `workflow.Select` | Run a group of durable waits together. See [Parallel groups and futures](#parallel-groups) and [First-completion selection](#selection). |
 | `workflow.AppendStream`, `workflow.CloseStream`, `workflow.FailStream` | Emit to the run's named output streams. See [Workflow streams](#workflow-streams). |
 | `ctx.Now()` | Returns the replayed workflow time. |
@@ -251,6 +256,79 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 }
 ```
 
+### Child workflow options {#child-options}
+
+`workflow.ChildWorkflowOptions` sets the child's workflow ID, task queue,
+retries and timeouts, as well as its cancellation and parent-close policies:
+
+```go
+receipt, err := workflow.CallChildWorkflowWithOptions(ctx, ChargeOrder, order,
+	workflow.ChildWorkflowOptions{
+		WorkflowID:       "charge-" + order.ID,
+		TaskQueue:        "payments",
+		RetryPolicy:      &workflow.ChildWorkflowRetryPolicy{MaxAttempts: 3, Backoff: []time.Duration{10 * time.Second}},
+		ExecutionTimeout: time.Hour,
+		RunTimeout:       10 * time.Minute,
+		TimeoutCleanup:   time.Minute,
+	})
+```
+
+- `WorkflowID` replaces the Server-assigned ID. It needs a Server that
+  advertises `child_workflow_explicit_id`; otherwise the workflow task fails
+  with `child_workflow_explicit_id_unavailable` before anything is sent. An ID
+  that another workflow in the namespace holds, open or closed, makes the
+  Server refuse the completion with `child_workflow_id_unavailable`, and the
+  retried task meets the same conflict, so use IDs that are unique to the
+  call.
+- `TaskQueue` runs the child on another queue. Empty uses the parent's queue.
+- `RetryPolicy` starts a new run of the child after a failed run, up to
+  `MaxAttempts` runs, waiting the `Backoff` durations between runs. The parent
+  sees only the last run's outcome.
+- `ExecutionTimeout` bounds the child across retries and continue-as-new
+  runs, and `RunTimeout` bounds each run. A child that times out fails the
+  parent's call with a `*dw.ChildWorkflowError`.
+- `TimeoutCleanup` reserves cleanup time before the child's hard timeout, as
+  `client.StartOptions.TimeoutCleanup` does for a start. It needs a timeout
+  and a Server that advertises `timeout_cleanup`; otherwise the workflow task
+  fails with `timeout_cleanup_unavailable`.
+
+The options apply to `workflow.PrepareChildWorkflowWithOptions` too, and so
+to children in `workflow.Parallel`, `workflow.All` and `workflow.Select`. See
+[Child Workflows](../features/child-workflows.md#child-options).
+
+### Memo and search attributes {#memo-and-search-attributes}
+
+Workflow code changes its run's memo with `workflow.UpsertMemo` and its search
+attributes with `workflow.UpsertSearchAttributes`:
+
+```go
+if err := workflow.UpsertMemo(ctx, map[string]any{"stage": "shipped", "draft": nil}); err != nil {
+	return "", err
+}
+if err := workflow.UpsertSearchAttributes(ctx,
+	workflow.SearchAttributeKeyword("Stage", "shipped"),
+	workflow.SearchAttributeDatetime("ShippedAt", ctx.Now()),
+	workflow.RemoveSearchAttribute("Attempts"),
+); err != nil {
+	return "", err
+}
+```
+
+Each upsert merges into what the run already has. A `nil` memo value and
+`workflow.RemoveSearchAttribute` remove a key. Each search attribute names its
+type with its constructor: `SearchAttributeString`, `SearchAttributeKeyword`,
+`SearchAttributeKeywordList`, `SearchAttributeInt`, `SearchAttributeFloat`,
+`SearchAttributeBool` or `SearchAttributeDatetime`. An upsert doesn't wait: it
+joins the workflow task's completion and is recorded as `MemoUpserted` or
+`SearchAttributesUpserted`. Replay compares each upsert with the recorded one
+and fails with `memo_update_mismatch`, `search_attribute_value_mismatch` or
+`search_attribute_type_mismatch` when they differ. The worker registers
+`memo_upserts` and `typed_search_attributes` where the Server advertises them
+(Native 3.71.0); without them an upsert fails the workflow task. Releases
+before v1.20.0 can't replay a history with these events. See
+[Memo](../features/memo.md) and
+[Search Attributes](../features/search-attributes.md).
+
 ## Parallel groups and futures {#parallel-groups}
 
 `workflow.Parallel` runs branches in authored order up to their durable waits,
@@ -275,7 +353,8 @@ condition waits can't share a group with them. A nested group's waits join the
 enclosing group, and its results return to the branch that called it. Activity
 retries stay inside the group. The first recorded terminal activity or child
 failure, a `*dw.ActivityError` or `*dw.ChildWorkflowError`, returns at once
-without resuming the other branches.
+without resuming the other branches, unless the group names another
+[failure policy](#parallel-failure-policies).
 
 A `*workflow.Future[T]` is a durable operation prepared in the current
 workflow execution:
@@ -318,6 +397,40 @@ used in a workflow that has update handlers. When a group of activities or
 timers receives [cooperative cancellation](#cancellation), it returns the
 `*workflow.CancellationError`. A group of condition waits, or a group that
 holds a child workflow, can't receive cancellation.
+
+### Failure policies {#parallel-failure-policies}
+
+`workflow.ParallelWithOptions` and `workflow.AllWithOptions` take a
+`workflow.ParallelOptions` with a `FailurePolicy`, and
+`workflow.ParallelSettled` and `workflow.AllSettled` wait for every member:
+
+```go
+_, err := workflow.ParallelWithOptions(ctx,
+	workflow.ParallelOptions{FailurePolicy: workflow.ParallelCancelRemaining},
+	reserveStock, chargeCard, holdTimer)
+
+outcomes, err := workflow.ParallelSettled(ctx, quoteUPS, quoteDHL, quoteFedEx)
+for _, outcome := range outcomes {
+	if outcome.Err == nil {
+		best = min(best, outcome.Value)
+	}
+}
+```
+
+| Policy | When a member fails |
+| --- | --- |
+| None, or `workflow.ParallelPropagate` | The group returns the first recorded failure at once. The other members keep running. |
+| `workflow.ParallelCancelRemaining` | The Server cancels the group's open activities and timers, then the group returns the first failure. Grouped children take no cancellation policy, so they keep running. |
+| `workflow.ParallelSettle` | The group waits until every member has an outcome, and returns each member's result or error as a `workflow.ParallelOutcome`. |
+
+An explicit policy is recorded with the group, and replay checks it, so
+`ParallelPropagate` is recorded where a group without a policy isn't. The
+worker registers each policy the Server advertises in
+`parallel_group_policies`; a policy the worker didn't register fails the
+workflow task with `parallel_group_policy_unavailable` before anything is
+sent. A nested `workflow.Parallel` call takes the outermost group's policy
+and can't name its own, and groups of condition waits take none. See
+[Choose a failure policy](../features/concurrency.md#failure-policy).
 
 ## First-completion selection {#selection}
 
@@ -432,6 +545,14 @@ func chargeCard(ctx context.Context, input ChargeInput) (string, error) {
   sender, for example outside an activity callback, and
   `worker.ErrActivityHeartbeatTooLarge` when the progress exceeds the
   advertised payload limit.
+- **Resume from the last heartbeat.** `worker.LastActivityHeartbeat(ctx)`
+  returns a `*worker.ActivityHeartbeatCheckpoint` with the `Details` and
+  `RecordedAt` of the last heartbeat with details that an earlier attempt
+  recorded, or nil on a first attempt. The worker declares
+  `activity_heartbeat_resume` where the Server advertises it. Elsewhere, such
+  as in a local activity, the call returns
+  `worker.ErrActivityHeartbeatResumeUnavailable`. See
+  [Resume from the last heartbeat](../features/heartbeats.md#acknowledged-checkpoint).
 - **Cancellation and deadlines.** The activity context ends when the attempt
   stops. `context.Cause(ctx)` tells you why: `worker.ErrActivityCancelled`
   when the Server cancels the attempt, `worker.ErrActivityWorkerLost` when
@@ -794,6 +915,12 @@ if handle.StartOutcome == client.StartOutcomeReturnedExistingActive {
   [list filter](#list-workflows) can find it. The Server refuses invalid
   values with `validation_failed`. See
   [Search Attributes](../features/search-attributes.md).
+- `TimeoutCleanup` reserves the last part of a timeout for the workflow to
+  clean up, in whole seconds from 1 to 86,400 and shorter than each timeout
+  that is set. The Server needs an execution or run timeout to reserve it
+  from. Without a Server that advertises `timeout_cleanup`, the start returns
+  a `*client.Error` whose `Code` is `timeout_cleanup_unavailable`. See
+  [Deadline-triggered cleanup](../features/timeouts.md#timeout-cleanup).
 
 `Handle.StartOutcome` is `client.StartOutcomeStartedNew` for a new run, or
 `client.StartOutcomeReturnedExistingActive` for an open run that `use-existing`
@@ -836,6 +963,8 @@ binds IDs you already have without a request.
 (`ClosedReasonCompleted`, `ClosedReasonContinued`, `ClosedReasonFailed`,
 `ClosedReasonTimedOut`, `ClosedReasonCancelled`, `ClosedReasonTerminated`).
 A newer Server can report a value that this release does not name.
+`description.Memo()` and `description.SearchAttributes()` return the run's
+current memo and search attributes, including upserts from workflow code.
 
 ### List workflows {#list-workflows}
 
@@ -900,6 +1029,29 @@ request ID returns its existing successor. Other refusals are a
 | `run_not_failed` | The run did not fail. |
 | `service_redrive_history_not_qualified` | The run applied a signal or update, or completed a child workflow, before it failed. |
 | `unrecorded_failure_boundary` | The run failed on a worker older than 1.5.0, which recorded no failed step. |
+
+### Repair a run {#repair}
+
+`handle.Repair` asks the Server to recover the selected open run when its
+progress depends on a task that is missing, overdue, held by an expired lease
+or blocked on replay. Use it after you deploy a fixed worker for a run whose
+workflow task failed replay:
+
+```go
+receipt, err := handle.Repair(ctx)
+if err != nil {
+	return err
+}
+if receipt.Outcome == client.RepairNotNeeded {
+	// The run already had the task it needed.
+}
+```
+
+The receipt has the `CommandID` and an `Outcome` of `client.RepairDispatched`
+or `client.RepairNotNeeded`. A run that already closed is refused with a
+`*client.Error` whose `Code` is `run_not_active`, and a run that is no longer
+current with `historical_run_command_rejected`. See
+[Repair](../failures-and-recovery.md#repair).
 
 ### Schedules {#schedules}
 
@@ -1360,17 +1512,26 @@ with `worker.ReplayExport`. `workflowtest` v1.6.0 and later run Native
 [cancellation scopes](/docs/polyglot/cancellation#cancellation-scopes) for the
 behaviour shared by every SDK.
 
-To stop a run at once without cleanup, terminate it:
+To stop a run at once without cleanup, cancel or terminate it:
 
 ```go
-receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplicate order"})
+receipt, err := handle.Cancel(ctx, client.CancelOptions{Reason: "customer withdrew the order"})
+// or: receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplicate order"})
 ```
 
-The run closes with status `terminated`, and `receipt.CommandID` identifies
-the Server's command. The reason is optional, up to 1000 characters. A run
-that already closed is refused with a `*client.Error` whose `Code` is
-`run_not_active`, and a run that is no longer current with
-`historical_run_command_rejected`.
+`Cancel` closes the run with status `cancelled` and `Terminate` with status
+`terminated`. Neither runs workflow cleanup code. `receipt.CommandID`
+identifies the Server's command. The reason is optional, up to 1000
+characters. A run that already closed is refused with a `*client.Error` whose
+`Code` is `run_not_active`, and a run that is no longer current with
+`historical_run_command_rejected`. See
+[Cancel and Terminate](../features/cancel-and-terminate.md).
+
+When a run started with `client.StartOptions.TimeoutCleanup` reaches its work
+deadline, its wait returns a `*workflow.CancellationError` whose `Cause` is
+`workflow.CancellationTimeout`; other cancellations report
+`workflow.CancellationRequested`. See
+[Deadline-triggered cleanup](../features/timeouts.md#timeout-cleanup).
 
 ## Workflow streams {#workflow-streams}
 
@@ -1432,6 +1593,37 @@ reports that the stream ended and the read reached its end. A handle can also
 external producer: give its items stable idempotency keys so a retried append
 keeps their first offsets. An item's `PayloadReference` is an external
 reference that the SDK passes through without opening.
+
+## Message streams {#message-streams}
+
+A message stream is an ordered inbox on a workflow instance. Producers append
+with `client.AppendMessage`, and workflow code receives with
+`workflow.ReceiveMessages` or `workflow.ReceiveMessage`. A typed
+`dw.MessageStream` reference names the stream and its input type for both
+sides:
+
+```go
+var OrderEvents = dw.MessageStream[OrderEvent]("order-events")
+
+// Producer: the message ID is the producer's key for the message.
+appended, err := client.AppendMessage(ctx, handle, OrderEvents, "order-event:77", OrderEvent{SKU: "sku-1"})
+
+// Workflow code: wait for the first message, then take up to 10.
+messages, err := workflow.ReceiveMessages(ctx, OrderEvents, 10)
+```
+
+Each `workflow.Message` has the `StreamName`, `MessageID`, `Position` and
+typed `Input`. A receive waits until the stream has a message the workflow
+hasn't received, then returns up to the batch size, from 1 to 100, in
+position order. `client.MessageAppend` has the `RunID`, `Position`,
+`CursorPosition` and a `Duplicate` flag for a repeated message ID with the
+same input. Continue-as-new keeps each stream's position and the messages
+the run didn't receive. Receiving needs a Server that advertises
+`message_streams` (Native 3.71.0 and later); without it, or on a worker with
+a payload `Protector`, a receive fails the workflow task with
+`message_streams_unavailable`. A client with a `Protector` refuses appends,
+because the Server delivers message input to workflow code unprotected. See
+[Message Streams](../features/message-streams.md).
 
 ## Saga compensation {#saga-compensation}
 
@@ -1847,7 +2039,7 @@ error with the history recorded so far. Give each parallel test its own `Registr
 
 ## Test with a development server {#testing}
 
-The `workflowtest` module (`v1.19.9`) starts an isolated `dw` development
+The `workflowtest` module (`v1.19.10`) starts an isolated `dw` development
 server for each test, with a free loopback port, its own SQLite data and a
 fresh token. It downloads and verifies the pinned CLI 2.36.0 on first use,
 whose server embeds Native Server 3.71.0:
@@ -1858,7 +2050,9 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 ```
 
 `server.ExportHistory(ctx, workflowID, runID)` captures a run as a history
-export for `worker.ReplayExport`.
+export for `worker.ReplayExport`. `server.Restart(t)` stops the server and
+starts it again in place, with the same address and data, so a test can check
+that a run survives a Server restart.
 
 ## Check workflow code with workflowcheck {#workflowcheck}
 
@@ -1902,7 +2096,7 @@ lists every change since v0.33.
 
 ## Not yet supported {#not-yet-supported}
 
-Version 1.19.0 does not provide:
+Version 1.20.0 does not provide:
 
 - first-completion selection over more than two futures, or over pairs other
   than those `workflow.Select` lists
@@ -1910,10 +2104,8 @@ Version 1.19.0 does not provide:
   a workflow that has update handlers
 - cancellation delivery to a group that holds a child workflow, or to a
   selection with a child or signal member
-- upserts of a memo or search attributes from workflow code, reading a run's
-  memo, or registering search attributes; see [Memo](../features/memo.md) and
+- registering search attributes; see
   [Search Attributes](../features/search-attributes.md)
-- [message streams](../features/message-streams.md)
 
 Each feature reaches this guide when it is available on the SDK's main
 branch.

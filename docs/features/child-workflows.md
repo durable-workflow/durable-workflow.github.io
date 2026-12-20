@@ -109,16 +109,22 @@ var ShipParcel = dw.Workflow[Order, string]("shipping.parcel")
 
 func fulfilOrder(ctx workflow.Context, order Order) (string, error) {
 	return workflow.CallChildWorkflowWithOptions(ctx, ShipParcel, order, workflow.ChildWorkflowOptions{
+		WorkflowID:        "parcel-" + order.ID,
+		TaskQueue:         "shipping",
 		ParentClosePolicy: workflow.ParentCloseTerminate,
 	})
 }
 ```
 
-The Go SDK starts a child on the parent's task queue with an ID the Server
-assigns, and sets only its parent-close and cancellation policies. It
-doesn't set a child workflow ID, task queue, retry policy or timeouts.
-`workflow.CallChildWorkflow` starts a child with the default policies. See
-[Go SDK cancellation](../polyglot/go.md#cancellation).
+`workflow.ChildWorkflowOptions` also takes `CancellationPolicy`,
+`RetryPolicy` (a `*workflow.ChildWorkflowRetryPolicy`), `ExecutionTimeout`,
+`RunTimeout` and `TimeoutCleanup`. Without `WorkflowID`, the Server assigns
+the child's ID, and without `TaskQueue` the child runs on the parent's queue.
+The call returns an error for an invalid ID before anything is sent, and a
+Server that doesn't advertise `child_workflow_explicit_id` fails the workflow
+task with `child_workflow_explicit_id_unavailable`. `workflow.CallChildWorkflow` starts
+a child with the default options. See
+[Child workflow options](../polyglot/go.md#child-options) in the Go SDK guide.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -235,17 +241,16 @@ take `cancellationPolicy`, `executionTimeoutSeconds` and
 
 | Option | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| Child workflow ID | Not provided | `workflow_id` | `workflow_id` | `.workflow_id()` | `workflowId` |
-| Task queue | Not provided (parent's queue) | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
+| Child workflow ID | `WorkflowID` | `workflow_id` | `workflow_id` | `.workflow_id()` | `workflowId` |
+| Task queue | `TaskQueue` | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
 | Parent-close policy | `ParentClosePolicy` | `parent_close_policy` | `parent_close_policy` | `.parent_close_policy()` | `parentClosePolicy` |
 | Cancellation policy | `CancellationPolicy` | `cancellation_policy` | `cancellation_policy` | `.cancellation_policy()` | `cancellationPolicy` |
-| Retry policy | Not provided | `retry_policy` | `retry_policy` | `.retry_policy()` | Not provided |
-| Execution and run timeouts | Not provided | `execution_timeout_seconds`, `run_timeout_seconds` | `execution_timeout_seconds`, `run_timeout_seconds` | `.execution_timeout_seconds()`, `.run_timeout_seconds()` | `executionTimeoutSeconds`, `runTimeoutSeconds` |
+| Retry policy | `RetryPolicy` | `retry_policy` | `retry_policy` | `.retry_policy()` | Not provided |
+| Execution and run timeouts | `ExecutionTimeout`, `RunTimeout` | `execution_timeout_seconds`, `run_timeout_seconds` | `execution_timeout_seconds`, `run_timeout_seconds` | `.execution_timeout_seconds()`, `.run_timeout_seconds()` | `executionTimeoutSeconds`, `runTimeoutSeconds` |
 
-The gaps are tracked in the SDK repositories: the Go options in
-[sdk-go issue 452](https://github.com/durable-workflow/sdk-go/issues/452), and
-a child retry policy in
+A TypeScript child retry policy is tracked in
 [sdk-typescript issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50).
+Go durations are `time.Duration` values of whole seconds.
 
 ### When the child fails {#child-failures}
 

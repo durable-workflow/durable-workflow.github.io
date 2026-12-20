@@ -235,14 +235,17 @@ second call is refused with `group_member_extra_call`. See
 
 | SDK | `cancel_remaining` | `settle` | Worker setup |
 | --- | --- | --- | --- |
-| Go | Not provided | Not provided | None. Groups wake at the first failure and leave the other members running. |
+| Go | `workflow.ParallelWithOptions(ctx, workflow.ParallelOptions{FailurePolicy: workflow.ParallelCancelRemaining}, branches...)` | `workflow.ParallelSettled(ctx, branches...)`, which returns a `workflow.ParallelOutcome` per member | None. The worker registers each policy the Server advertises. |
 | PHP | `$context->all($calls, failurePolicy: 'cancel_remaining')` | `$context->all($calls, failurePolicy: 'settle')`, which returns a `ParallelOutcome` per member | `parallelGroupPolicies: [...]` on the worker |
 | Python | `ctx.parallel(calls, on_failure="cancel_remaining")` | `ctx.parallel(calls, on_failure="settle")`, which returns a `ParallelOutcome` per member | `parallel_group_policies=[...]` on the worker |
 | Rust | `ctx.parallel_cancel_remaining(calls)` | `ctx.parallel_settled(calls)` | `.parallel_group_policies([...])` on the worker |
 | TypeScript | `ctx.all(members, { onFailure: 'cancel_remaining' })` | `ctx.allSettled(members)`, which returns `PromiseSettledResult` values | None. The worker registers all three policies. |
 
-Go's missing policies are tracked in
-[sdk-go issue 452](https://github.com/durable-workflow/sdk-go/issues/452).
+Go's `workflow.AllWithOptions` and `workflow.AllSettled` take the same
+policies for prepared futures. A Go group without a policy, or with
+`workflow.ParallelPropagate`, returns the first failure and leaves the other
+members running. See
+[Go failure policies](../polyglot/go.md#parallel-failure-policies).
 
 ## Wait for the first to finish {#selection}
 

@@ -1,7 +1,7 @@
 ---
 sidebar_position: 18
 title: Message Streams
-description: Append ordered, deduplicated messages to a workflow on the Durable Workflow Server and receive them in batches from PHP, Python and Rust workflow code, across worker restarts and continue-as-new.
+description: Append ordered, deduplicated messages to a workflow on the Durable Workflow Server and receive them in batches from Go, PHP, Python and Rust workflow code, across worker restarts and continue-as-new.
 tags:
   - message-streams
   - workflows
@@ -87,10 +87,64 @@ appends one message with the ID `order-event:77`.
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-The Go SDK doesn't provide message streams. A Go workflow receives repeated
-input as signals; see [Signals](../polyglot/go.md#signals) in the Go SDK
-guide. A Go program can still append to a stream that a PHP, Python or Rust
-workflow reads, with an HTTP request to the append route above.
+```go
+package orders
+
+import (
+	"context"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type OrderEvent struct {
+	SKU      string `json:"sku"`
+	Quantity int    `json:"quantity"`
+}
+
+type Received struct {
+	MessageID string `json:"message_id"`
+	Position  int64  `json:"position"`
+}
+
+var OrderEvents = dw.MessageStream[OrderEvent]("order-events")
+
+var OrderInbox = dw.Workflow[dw.Unit, []Received]("orders.message-inbox")
+
+func orderInbox(ctx workflow.Context, _ dw.Unit) ([]Received, error) {
+	// Waits for at least one message, then returns up to ten in position order.
+	messages, err := workflow.ReceiveMessages(ctx, OrderEvents, 10)
+	if err != nil {
+		return nil, err
+	}
+	received := make([]Received, 0, len(messages))
+	for _, message := range messages {
+		received = append(received, Received{MessageID: message.MessageID, Position: message.Position})
+	}
+	return received, nil
+}
+
+func appendEvent(ctx context.Context, sdk *client.Client) error {
+	handle, err := client.SelectWorkflow[[]Received](ctx, sdk, "order-1042")
+	if err != nil {
+		return err
+	}
+	appended, err := client.AppendMessage(ctx, handle, OrderEvents, "order-event:77", OrderEvent{SKU: "sku-1", Quantity: 2})
+	if err != nil {
+		return err
+	}
+	_ = appended.Position // appended.Duplicate is true for a repeated message ID
+	return nil
+}
+```
+
+`workflow.ReceiveMessage` returns a single message. Each `workflow.Message`
+has the `MessageID`, the `Position` and the typed `Input`. A receive needs a
+Server that advertises `message_streams` and a worker without a payload
+`Protector`; otherwise it fails the workflow task with
+`message_streams_unavailable`. See
+[Message streams](../polyglot/go.md#message-streams) in the Go SDK guide.
 
 </TabItem>
 <TabItem value="php" label="PHP">

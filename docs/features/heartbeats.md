@@ -302,7 +302,7 @@ same activity recorded.
 
 | SDK | Read the last heartbeat on a retry |
 | --- | --- |
-| Go | Not provided |
+| Go | `worker.LastActivityHeartbeat(ctx)`, which returns nil without a recorded heartbeat, and `worker.ErrActivityHeartbeatResumeUnavailable` where the claim can't carry one, such as in a local activity |
 | PHP | `$context->lastHeartbeatCheckpoint()`, which returns `null` without a recorded heartbeat |
 | Python | `ctx.last_heartbeat_checkpoint()`, which returns `None` without a recorded heartbeat |
 | Rust | `ctx.last_heartbeat_checkpoint()`, which returns `Ok(None)` without a recorded heartbeat |
@@ -316,6 +316,5 @@ idempotency key and check the provider's receipt before repeating it. When
 an external operation needs exclusive ownership, have the provider reject
 stale fencing tokens. See
 [activity retries and idempotency](../constraints/execution-guarantees.md#activity-execution-is-at-least-once).
-The Go and TypeScript gaps are tracked in
-[sdk-go issue 452](https://github.com/durable-workflow/sdk-go/issues/452) and
+The TypeScript gap is tracked in
 [sdk-typescript issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50).

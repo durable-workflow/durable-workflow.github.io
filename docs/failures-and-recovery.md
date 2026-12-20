@@ -305,12 +305,12 @@ closes runs whose deadline passed and enforces activity deadlines.
 | Surface | Call |
 | --- | --- |
 | CLI | `dw workflow:repair <workflow-id>` |
+| Go SDK | `handle.Repair(ctx)` for the run the handle selects, returning a `client.RepairReceipt` whose `Outcome` is `client.RepairDispatched` or `client.RepairNotNeeded` |
 | PHP SDK | `Client::repairWorkflow($workflowId, $runId)` |
 | Python SDK | `await client.repair_workflow(workflow_id)`, for the current run |
 | Rust SDK | `client.repair_workflow(workflow_id)` for the current run, `client.repair_workflow_run(workflow_id, run_id)` for a selected run |
 
-The Go and TypeScript SDKs have no repair call; use the CLI or the HTTP
-route.
+The TypeScript SDK has no repair call; use the CLI or the HTTP route.
 
 ## Service entry refusal and recovery {#service-entry-recovery}
 
