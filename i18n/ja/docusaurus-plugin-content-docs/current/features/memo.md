@@ -71,32 +71,62 @@ package orders
 
 import (
 	"context"
+	"fmt"
 
 	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/workflow"
 )
 
 type Order struct {
 	ID string
 }
 
-var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+var (
+	ProcessOrder = dw.Workflow[Order, string]("orders.process")
+	Charge       = dw.Activity[Order, string]("orders.charge")
+)
+
+func processOrder(ctx workflow.Context, order Order) (string, error) {
+	lines := []map[string]any{{"sku": "sku-1", "quantity": 2}}
+	if err := workflow.UpsertMemo(ctx, map[string]any{"stage": "charging", "lines": lines}); err != nil {
+		return "", err
+	}
+	receipt, err := workflow.CallActivity(ctx, Charge, order)
+	if err != nil {
+		return "", err
+	}
+	// A nil value removes the key; other keys stay as they are.
+	if err := workflow.UpsertMemo(ctx, map[string]any{"stage": "charged", "lines": nil}); err != nil {
+		return "", err
+	}
+	return receipt, nil
+}
 
 func StartOrder(ctx context.Context, sdk *client.Client) error {
-	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+	handle, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
 		WorkflowID: "order-1042",
 		TaskQueue:  "orders",
 		Memo:       map[string]any{"source": "checkout"},
 	}, Order{ID: "1042"})
-	return err
+	if err != nil {
+		return err
+	}
+	description, err := handle.Describe(ctx)
+	if err != nil {
+		return err
+	}
+	fmt.Println(description.Memo())
+	return nil
 }
 ```
 
 `client.StartOptions.Memo` は開始時にメモを設定し、`client.ScheduleOptions.Memo` を指定して作成した
-スケジュールは、開始する各実行にそのメモをコピーします。Go SDK はワークフローコードからメモを
-upsert せず、ワークフローの describe の結果にもメモは含まれません。メモは別の SDK、
-[CLI](../polyglot/cli-reference.md)、または HTTP API で読み取ってください。Go SDK ガイドの
-[開始オプション](../polyglot/go.md#start-options)を参照してください。
+スケジュールは、開始する各実行にそのメモをコピーします。
+`workflow.UpsertMemo` はワークフロータスクの完了に含まれ、コードが異なるメモを upsert すると
+リプレイは `memo_update_mismatch` で失敗します。`description.Memo()` はマージされたメモを
+返します。Go SDK ガイドの
+[メモと検索属性](../polyglot/go.md#memo-and-search-attributes)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -246,8 +276,8 @@ console.log((await handle.describe()).raw['memo']);
 | 操作 | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
 | 開始時に設定する | はい | はい | はい | はい | はい |
-| ワークフローコードから upsert する | いいえ | はい | はい | はい | はい |
-| describe の結果から読み取る | いいえ | `memo` | `memo` | 生のフィールド | 生のフィールド |
+| ワークフローコードから upsert する | はい | はい | はい | はい | はい |
+| describe の結果から読み取る | `Memo()` | `memo` | `memo` | 生のフィールド | 生のフィールド |
 
 ## メモと検索属性 {#memo-vs-search-attributes}
 

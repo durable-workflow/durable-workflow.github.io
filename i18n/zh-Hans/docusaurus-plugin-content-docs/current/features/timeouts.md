@@ -203,23 +203,46 @@ Server 不会先恢复工作流代码。当 Server 强制执行截止时间时�
 代码可能在没有收到中断的情况下返回。请让补偿保持幂等，
 并在工作截止时间之后可能返回的每条路径上执行它。
 
-启用协作式取消时，Worker 会声明 `timeout_cleanup`：PHP SDK 3.32.0 及更高版本、
-Python SDK 2.24.0 及更高版本，以及 Rust SDK 4.25.0 及更高版本。Go 和 TypeScript
+启用协作式取消时，Worker 会声明 `timeout_cleanup`：Go SDK 1.20.0 及更高版本、PHP SDK 3.32.0 及更高版本、
+Python SDK 2.24.0 及更高版本，以及 Rust SDK 4.25.0 及更高版本。TypeScript
 Worker 不声明它。接纳检查只确认队列上至少有一个存活的 Worker 支持它，
 因此在某个队列上启动带有 `timeout_cleanup_seconds` 的运行之前，请先升级该队列上的所有 Worker。
 
-有三种 SDK 客户端可以在启动、signal-with-start 和子工作流启动时设置该清理时限。
-每种客户端都会在发送之前检查上述规则，并在收到 `422` 拒绝时抛出一个类型化错误：
+有四种 SDK 客户端可以在启动、signal-with-start 和子工作流启动时设置该清理时限。
+每种客户端都会在发送之前检查该清理时限，并以各自的错误报告 `422` 拒绝：
 
 | SDK | 启动和 signal-with-start | 子工作流 | `422` 拒绝 |
 | --- | --- | --- | --- |
+| Go 1.20.0 及更高版本 | 在 `client.Start`、`StartNamed` 和 `client.SignalWithStart` 上使用 `client.StartOptions.TimeoutCleanup` | `workflow.ChildWorkflowOptions.TimeoutCleanup` | `Code` 为 `timeout_cleanup_not_supported` 的 `*client.Error` |
 | PHP 3.63.0 及更高版本 | 在 `startWorkflow()` 和 `signalWithStart()` 上使用 `timeoutCleanupSeconds` | 子工作流选项 `timeout_cleanup_seconds` | `TimeoutCleanupNotSupported` |
 | Python 2.56.0 及更高版本 | 在 `start_workflow()`、`signal_with_start()` 和 `prepare_signal_with_start()` 上使用 `timeout_cleanup_seconds=` | `ctx.start_child_workflow(..., timeout_cleanup_seconds=...)` | `TimeoutCleanupNotSupported`，带有 `task_queue` |
 | Rust 6.8.0 及更高版本 | `WorkflowStartOptions::timeout_cleanup_seconds` | `ChildWorkflowOptions::timeout_cleanup_seconds` | `Error::TimeoutCleanupNotSupported`，带有任务队列 |
 
+在 Go 中，工作流的等待会返回一个 `*workflow.CancellationError`，其 `Cause` 为
+`workflow.CancellationTimeout`：
+
+```go
+_, err := sdk.StartNamed(ctx, "orders.await-payment", client.StartOptions{
+	WorkflowID:     "order-42",
+	TaskQueue:      "orders",
+	RunTimeout:     time.Hour,
+	TimeoutCleanup: 5 * time.Minute,
+}, "order-42")
+
+// In the workflow:
+err := workflow.Sleep(ctx, 24*time.Hour)
+var cancelled *workflow.CancellationError
+if errors.As(err, &cancelled) && cancelled.Cause == workflow.CancellationTimeout {
+	_, _ = workflow.CallActivity(ctx, ReleaseHold, orderID)
+	return "", err
+}
+```
+
+当 Server 没有声明 `timeout_cleanup` 时，Go 客户端还会以 `timeout_cleanup_unavailable`
+拒绝该清理时限；参见 Go SDK 指南中的[启动选项](../polyglot/go.md#start-options)。
 PHP 的用法参见
 [超时清理与历史预算](../polyglot/php.md#timeout-cleanup-and-history-budget)。
-Go 和 TypeScript 客户端不设置该清理时限。使用这些客户端时，请在
+TypeScript 客户端不设置该清理时限。使用 TypeScript 客户端时，请在
 `POST /api/workflows` 的请求体中，或在 `start_child_workflow` 命令上发送它；参见
 [Server API 参考](../polyglot/server-api-reference.md)和
 [协作式取消](../polyglot/cancellation.md)。

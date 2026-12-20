@@ -80,20 +80,20 @@ import (
 	"go.durable-workflow.com/sdk/client"
 )
 
-func terminateOrder(ctx context.Context, c *client.Client) error {
+func stopOrder(ctx context.Context, c *client.Client) error {
 	handle, err := client.SelectWorkflow[any](ctx, c, "order-42")
 	if err != nil {
 		return err
 	}
-	_, err = handle.Terminate(ctx, client.TerminationOptions{Reason: "Duplicate order"})
+	_, err = handle.Cancel(ctx, client.CancelOptions{Reason: "Customer withdrew the order"})
+	// or: _, err = handle.Terminate(ctx, client.TerminationOptions{Reason: "Duplicate order"})
 	return err
 }
 ```
 
-Go クライアントは、選択した実行を強制終了でき、`handle.RequestCancellation` で
-キャンセルを要求できますが、即時のキャンセルはありません。その場合は `/cancel` ルートか
-`dw` CLI を使います。`client.SelectRun` は既知の実行 ID を結び付けるため、そのコマンドは
-実行を指定したものになります。
+Go のハンドルは一つの実行を選択するため、`Cancel` と `Terminate` は実行を指定したものになります。
+`client.SelectWorkflow` は現在の実行を解決し、`client.SelectRun` は既知の実行 ID を
+結び付けます。どちらもコマンドの `CommandID` を含むレシートを返します。
 
 </TabItem>
 <TabItem value="php" label="PHP">

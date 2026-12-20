@@ -101,16 +101,22 @@ var ShipParcel = dw.Workflow[Order, string]("shipping.parcel")
 
 func fulfilOrder(ctx workflow.Context, order Order) (string, error) {
 	return workflow.CallChildWorkflowWithOptions(ctx, ShipParcel, order, workflow.ChildWorkflowOptions{
+		WorkflowID:        "parcel-" + order.ID,
+		TaskQueue:         "shipping",
 		ParentClosePolicy: workflow.ParentCloseTerminate,
 	})
 }
 ```
 
-Go SDK は、親のタスクキュー上で Server が割り当てる ID を使って子を開始し、設定するのは
-親クローズポリシーとキャンセルポリシーだけです。子のワークフロー ID、タスクキュー、
-リトライポリシー、タイムアウトは設定しません。`workflow.CallChildWorkflow` は既定の
-ポリシーで子を開始します。[Go SDK のキャンセル](../polyglot/go.md#cancellation)を
-参照してください。
+`workflow.ChildWorkflowOptions` は `CancellationPolicy`、
+`RetryPolicy`（`*workflow.ChildWorkflowRetryPolicy`）、`ExecutionTimeout`、
+`RunTimeout`、`TimeoutCleanup` も受け取ります。`WorkflowID` を指定しない場合は Server が
+子の ID を割り当て、`TaskQueue` を指定しない場合は子は親のキューで実行されます。
+無効な ID に対しては、何かを送信する前に呼び出しがエラーを返します。また、
+`child_workflow_explicit_id` を公開していない Server は、ワークフロータスクを
+`child_workflow_explicit_id_unavailable` で失敗させます。`workflow.CallChildWorkflow` は
+既定のオプションで子を開始します。Go SDK ガイドの
+[子ワークフローのオプション](../polyglot/go.md#child-options)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -224,17 +230,16 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 
 | オプション | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| 子のワークフロー ID | 提供されていません | `workflow_id` | `workflow_id` | `.workflow_id()` | `workflowId` |
-| タスクキュー | 提供されていません（親のキュー） | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
+| 子のワークフロー ID | `WorkflowID` | `workflow_id` | `workflow_id` | `.workflow_id()` | `workflowId` |
+| タスクキュー | `TaskQueue` | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
 | 親クローズポリシー | `ParentClosePolicy` | `parent_close_policy` | `parent_close_policy` | `.parent_close_policy()` | `parentClosePolicy` |
 | キャンセルポリシー | `CancellationPolicy` | `cancellation_policy` | `cancellation_policy` | `.cancellation_policy()` | `cancellationPolicy` |
-| リトライポリシー | 提供されていません | `retry_policy` | `retry_policy` | `.retry_policy()` | 提供されていません |
-| 実行タイムアウトとランタイムアウト | 提供されていません | `execution_timeout_seconds`、`run_timeout_seconds` | `execution_timeout_seconds`、`run_timeout_seconds` | `.execution_timeout_seconds()`、`.run_timeout_seconds()` | `executionTimeoutSeconds`、`runTimeoutSeconds` |
+| リトライポリシー | `RetryPolicy` | `retry_policy` | `retry_policy` | `.retry_policy()` | 提供されていません |
+| 実行タイムアウトとランタイムアウト | `ExecutionTimeout`、`RunTimeout` | `execution_timeout_seconds`、`run_timeout_seconds` | `execution_timeout_seconds`、`run_timeout_seconds` | `.execution_timeout_seconds()`、`.run_timeout_seconds()` | `executionTimeoutSeconds`、`runTimeoutSeconds` |
 
-不足している機能は各 SDK のリポジトリで追跡されています。Go のオプションは
-[sdk-go issue 452](https://github.com/durable-workflow/sdk-go/issues/452)、子の
-リトライポリシーは
-[sdk-typescript issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50) です。
+TypeScript の子のリトライポリシーは
+[sdk-typescript issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50) で追跡されています。
+Go の期間は秒単位の整数値の `time.Duration` です。
 
 ### 子が失敗した場合 {#child-failures}
 

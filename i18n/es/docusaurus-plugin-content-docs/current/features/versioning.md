@@ -179,7 +179,7 @@ ejecuciones sin marcador obtienen `-1`.
 
 | SDK | Llamada |
 | --- | --- |
-| Go | No disponible; usa un ID de cambio de `workflow.Patched` por cada cambio. |
+| Go | `version, err := workflow.GetVersion(ctx, "orders.pricing", workflow.DefaultVersion, 2)` |
 | PHP | `$version = $context->getVersion('orders.pricing', -1, 2);` |
 | Python | `version = yield ctx.get_version("orders.pricing", -1, 2)` |
 | Rust | `let version = ctx.get_version("orders.pricing", -1, 2)?;` |

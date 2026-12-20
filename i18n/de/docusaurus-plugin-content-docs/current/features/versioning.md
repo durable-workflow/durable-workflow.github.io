@@ -179,7 +179,7 @@ Marker erhalten `-1`.
 
 | SDK | Aufruf |
 | --- | --- |
-| Go | Nicht verfügbar; verwenden Sie pro Änderung eine eigene `workflow.Patched`-Änderungs-ID. |
+| Go | `version, err := workflow.GetVersion(ctx, "orders.pricing", workflow.DefaultVersion, 2)` |
 | PHP | `$version = $context->getVersion('orders.pricing', -1, 2);` |
 | Python | `version = yield ctx.get_version("orders.pricing", -1, 2)` |
 | Rust | `let version = ctx.get_version("orders.pricing", -1, 2)?;` |

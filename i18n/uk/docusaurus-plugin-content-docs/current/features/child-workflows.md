@@ -117,17 +117,24 @@ var ShipParcel = dw.Workflow[Order, string]("shipping.parcel")
 
 func fulfilOrder(ctx workflow.Context, order Order) (string, error) {
 	return workflow.CallChildWorkflowWithOptions(ctx, ShipParcel, order, workflow.ChildWorkflowOptions{
+		WorkflowID:        "parcel-" + order.ID,
+		TaskQueue:         "shipping",
 		ParentClosePolicy: workflow.ParentCloseTerminate,
 	})
 }
 ```
 
-Go SDK стартує дочірній workflow у task queue батьківського workflow з
-ідентифікатором, який призначає Server, і задає лише його політики закриття
-батьківського workflow та скасування. Він не задає ідентифікатор дочірнього
-workflow, task queue, політику повторних спроб чи тайм-аути.
-`workflow.CallChildWorkflow` стартує дочірній workflow з типовими
-політиками. Див. [Скасування в Go SDK](../polyglot/go.md#cancellation).
+`workflow.ChildWorkflowOptions` також приймає `CancellationPolicy`,
+`RetryPolicy` (`*workflow.ChildWorkflowRetryPolicy`), `ExecutionTimeout`,
+`RunTimeout` і `TimeoutCleanup`. Без `WorkflowID` ідентифікатор дочірнього
+workflow призначає Server, а без `TaskQueue` дочірній workflow виконується в
+черзі батьківського. Для недійсного ідентифікатора виклик повертає помилку ще
+до будь-якого надсилання, а Server, який не оголошує
+`child_workflow_explicit_id`, завершує workflow task невдачею з
+`child_workflow_explicit_id_unavailable`. `workflow.CallChildWorkflow` стартує
+дочірній workflow з типовими параметрами. Див.
+[Параметри дочірніх workflow](../polyglot/go.md#child-options) у посібнику з
+Go SDK.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -247,17 +254,16 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 
 | Параметр | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| Ідентифікатор дочірнього workflow | Немає | `workflow_id` | `workflow_id` | `.workflow_id()` | `workflowId` |
-| Task queue | Немає (черга батьківського workflow) | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
+| Ідентифікатор дочірнього workflow | `WorkflowID` | `workflow_id` | `workflow_id` | `.workflow_id()` | `workflowId` |
+| Task queue | `TaskQueue` | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
 | Політика закриття батьківського workflow | `ParentClosePolicy` | `parent_close_policy` | `parent_close_policy` | `.parent_close_policy()` | `parentClosePolicy` |
 | Політика скасування | `CancellationPolicy` | `cancellation_policy` | `cancellation_policy` | `.cancellation_policy()` | `cancellationPolicy` |
-| Політика повторних спроб | Немає | `retry_policy` | `retry_policy` | `.retry_policy()` | Немає |
-| Тайм-аути виконання й запуску | Немає | `execution_timeout_seconds`, `run_timeout_seconds` | `execution_timeout_seconds`, `run_timeout_seconds` | `.execution_timeout_seconds()`, `.run_timeout_seconds()` | `executionTimeoutSeconds`, `runTimeoutSeconds` |
+| Політика повторних спроб | `RetryPolicy` | `retry_policy` | `retry_policy` | `.retry_policy()` | Немає |
+| Тайм-аути виконання й запуску | `ExecutionTimeout`, `RunTimeout` | `execution_timeout_seconds`, `run_timeout_seconds` | `execution_timeout_seconds`, `run_timeout_seconds` | `.execution_timeout_seconds()`, `.run_timeout_seconds()` | `executionTimeoutSeconds`, `runTimeoutSeconds` |
 
-Прогалини відстежуються в репозиторіях SDK: параметри Go — в
-[issue 452 у sdk-go](https://github.com/durable-workflow/sdk-go/issues/452),
-а політика повторних спроб дочірнього workflow — в
+Політика повторних спроб дочірнього workflow у TypeScript відстежується в
 [issue 50 у sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/50).
+Тривалості в Go — це значення `time.Duration` у цілих секундах.
 
 ### Коли дочірній workflow завершується невдачею {#child-failures}
 

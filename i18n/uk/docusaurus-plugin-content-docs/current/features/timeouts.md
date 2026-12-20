@@ -231,26 +231,50 @@ durable timer або очікування з тайм-аутом у коді wor
 повернути значення після робочого дедлайну.
 
 Worker-и оголошують `timeout_cleanup`, коли ввімкнено кооперативне скасування:
-PHP SDK 3.32.0 і новіші, Python SDK 2.24.0 і новіші та Rust SDK 4.25.0 і
-новіші. Worker-и Go і TypeScript її не оголошують. Під час прийняття старту
+Go SDK 1.20.0 і новіші, PHP SDK 3.32.0 і новіші, Python SDK 2.24.0 і новіші
+та Rust SDK 4.25.0 і новіші. Worker-и TypeScript її не оголошують. Під час прийняття старту
 перевіряється лише те, що її підтримує щонайменше один живий worker у
 черзі, тож оновіть кожен worker у черзі, перш ніж запускати там запуски з
 `timeout_cleanup_seconds`.
 
-Три клієнти SDK задають цей запас часу під час старту, signal-with-start і
-старту дочірнього workflow. Кожен із них перевіряє наведені вище правила перед
-надсиланням і на відмову `422` викидає типізовану помилку:
+Чотири клієнти SDK задають цей запас часу під час старту, signal-with-start і
+старту дочірнього workflow. Кожен із них перевіряє запас часу перед
+надсиланням і повідомляє про відмову `422` власною помилкою:
 
 | SDK | Старт і signal-with-start | Дочірній workflow | Відмова `422` |
 | --- | --- | --- | --- |
+| Go 1.20.0 і новіші | `client.StartOptions.TimeoutCleanup` у `client.Start`, `StartNamed` і `client.SignalWithStart` | `workflow.ChildWorkflowOptions.TimeoutCleanup` | `*client.Error`, чий `Code` — `timeout_cleanup_not_supported` |
 | PHP 3.63.0 і новіші | `timeoutCleanupSeconds` у `startWorkflow()` і `signalWithStart()` | параметр дочірнього workflow `timeout_cleanup_seconds` | `TimeoutCleanupNotSupported` |
 | Python 2.56.0 і новіші | `timeout_cleanup_seconds=` у `start_workflow()`, `signal_with_start()` і `prepare_signal_with_start()` | `ctx.start_child_workflow(..., timeout_cleanup_seconds=...)` | `TimeoutCleanupNotSupported` з `task_queue` |
 | Rust 6.8.0 і новіші | `WorkflowStartOptions::timeout_cleanup_seconds` | `ChildWorkflowOptions::timeout_cleanup_seconds` | `Error::TimeoutCleanupNotSupported` з чергою завдань |
 
+У Go очікування workflow повертає `*workflow.CancellationError`, чий `Cause` —
+`workflow.CancellationTimeout`:
+
+```go
+_, err := sdk.StartNamed(ctx, "orders.await-payment", client.StartOptions{
+	WorkflowID:     "order-42",
+	TaskQueue:      "orders",
+	RunTimeout:     time.Hour,
+	TimeoutCleanup: 5 * time.Minute,
+}, "order-42")
+
+// In the workflow:
+err := workflow.Sleep(ctx, 24*time.Hour)
+var cancelled *workflow.CancellationError
+if errors.As(err, &cancelled) && cancelled.Cause == workflow.CancellationTimeout {
+	_, _ = workflow.CallActivity(ctx, ReleaseHold, orderID)
+	return "", err
+}
+```
+
+Клієнт Go також відхиляє цей запас часу з `timeout_cleanup_unavailable`, коли
+Server не оголошує `timeout_cleanup`; див.
+[Параметри запуску](../polyglot/go.md#start-options) у посібнику з Go SDK.
 Для PHP див.
 [Очищення за тайм-аутом і бюджет історії](../polyglot/php.md#timeout-cleanup-and-history-budget).
-Клієнти Go і TypeScript не задають цей запас часу. З них надсилайте його в
-тілі `POST /api/workflows` або в команді `start_child_workflow`; див.
+Клієнт TypeScript не задає цей запас часу. З нього надсилайте його в тілі
+`POST /api/workflows` або в команді `start_child_workflow`; див.
 [Довідник API Server](../polyglot/server-api-reference.md) і
 [Cooperative Cancellation](../polyglot/cancellation.md).
 

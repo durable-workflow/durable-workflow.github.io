@@ -74,33 +74,63 @@ package orders
 
 import (
 	"context"
+	"fmt"
 
 	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/workflow"
 )
 
 type Order struct {
 	ID string
 }
 
-var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+var (
+	ProcessOrder = dw.Workflow[Order, string]("orders.process")
+	Charge       = dw.Activity[Order, string]("orders.charge")
+)
+
+func processOrder(ctx workflow.Context, order Order) (string, error) {
+	lines := []map[string]any{{"sku": "sku-1", "quantity": 2}}
+	if err := workflow.UpsertMemo(ctx, map[string]any{"stage": "charging", "lines": lines}); err != nil {
+		return "", err
+	}
+	receipt, err := workflow.CallActivity(ctx, Charge, order)
+	if err != nil {
+		return "", err
+	}
+	// A nil value removes the key; other keys stay as they are.
+	if err := workflow.UpsertMemo(ctx, map[string]any{"stage": "charged", "lines": nil}); err != nil {
+		return "", err
+	}
+	return receipt, nil
+}
 
 func StartOrder(ctx context.Context, sdk *client.Client) error {
-	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+	handle, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
 		WorkflowID: "order-1042",
 		TaskQueue:  "orders",
 		Memo:       map[string]any{"source": "checkout"},
 	}, Order{ID: "1042"})
-	return err
+	if err != nil {
+		return err
+	}
+	description, err := handle.Describe(ctx)
+	if err != nil {
+		return err
+	}
+	fmt.Println(description.Memo())
+	return nil
 }
 ```
 
 `client.StartOptions.Memo` задає memo під час запуску, а розклад, створений із
 `client.ScheduleOptions.Memo`, копіює свій memo в кожен запуск, який він
-стартує. Go SDK не виконує upsert memo з коду workflow, а його опис workflow
-не містить memo. Читайте його за допомогою іншого SDK,
-[CLI](../polyglot/cli-reference.md) або HTTP API. Див.
-[Параметри запуску](../polyglot/go.md#start-options) у посібнику з Go SDK.
+стартує. `workflow.UpsertMemo` входить до завершення workflow task, а replay
+завершується невдачею з `memo_update_mismatch`, коли код виконує upsert іншого
+memo. `description.Memo()` повертає об’єднаний memo. Див.
+[Memo і search attributes](../polyglot/go.md#memo-and-search-attributes) у
+посібнику з Go SDK.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -250,8 +280,8 @@ console.log((await handle.describe()).raw['memo']);
 | Операція | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
 | Задавання під час запуску | Так | Так | Так | Так | Так |
-| Upsert з коду workflow | Ні | Так | Так | Так | Так |
-| Читання з опису | Ні | `memo` | `memo` | Сирі поля | Сирі поля |
+| Upsert з коду workflow | Так | Так | Так | Так | Так |
+| Читання з опису | `Memo()` | `memo` | `memo` | Сирі поля | Сирі поля |
 
 ## Memo і search attributes {#memo-vs-search-attributes}
 

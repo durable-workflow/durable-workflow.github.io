@@ -309,7 +309,7 @@ cualquier intento anterior de la misma actividad.
 
 | SDK | Leer el último heartbeat en un reintento |
 | --- | --- |
-| Go | No disponible |
+| Go | `worker.LastActivityHeartbeat(ctx)`, que devuelve nil sin un heartbeat registrado, y `worker.ErrActivityHeartbeatResumeUnavailable` cuando el claim no puede transportar uno, como en una actividad local |
 | PHP | `$context->lastHeartbeatCheckpoint()`, que devuelve `null` si no hay ningún heartbeat registrado |
 | Python | `ctx.last_heartbeat_checkpoint()`, que devuelve `None` si no hay ningún heartbeat registrado |
 | Rust | `ctx.last_heartbeat_checkpoint()`, que devuelve `Ok(None)` si no hay ningún heartbeat registrado |
@@ -324,6 +324,5 @@ estable y comprueba el justificante del proveedor antes de repetirla. Cuando
 una operación externa necesite propiedad exclusiva, haz que el proveedor
 rechace los tokens de barrera obsoletos. Consulta
 [reintentos de actividades e idempotencia](../constraints/execution-guarantees.md#activity-execution-is-at-least-once).
-Las carencias de Go y TypeScript se siguen en el
-[issue 452 de sdk-go](https://github.com/durable-workflow/sdk-go/issues/452) y
-el [issue 50 de sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/50).
+La carencia de TypeScript se sigue en el
+[issue 50 de sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/50).

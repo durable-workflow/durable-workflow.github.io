@@ -178,7 +178,7 @@ marcador recebem `-1`.
 
 | SDK | Chamada |
 | --- | --- |
-| Go | Não disponível; use um ID de mudança de `workflow.Patched` por mudança. |
+| Go | `version, err := workflow.GetVersion(ctx, "orders.pricing", workflow.DefaultVersion, 2)` |
 | PHP | `$version = $context->getVersion('orders.pricing', -1, 2);` |
 | Python | `version = yield ctx.get_version("orders.pricing", -1, 2)` |
 | Rust | `let version = ctx.get_version("orders.pricing", -1, 2)?;` |

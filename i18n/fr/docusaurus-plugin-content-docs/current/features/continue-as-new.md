@@ -101,8 +101,10 @@ func syncFeed(ctx workflow.Context, feed Feed) (string, error) {
 }
 ```
 
-Renvoyez l’erreur de `workflow.ContinueAsNew`. Le SDK Go continue le même
-type de workflow sur la même file et ne peut pas sélectionner de build cible.
+Renvoyez l’erreur de `workflow.ContinueAsNew`. Pour changer le type, la file
+ou le build de l’exécution suivante, renvoyez `workflow.ContinueAsNewWithOptions`
+avec un `workflow.ContinueAsNewOptions{WorkflowType, TaskQueue, TargetBuild}`.
+Les champs vides conservent le type et la file de l’exécution courante.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -223,7 +225,7 @@ historique. Le worker et le Server doivent négocier la capacité
 
 | SDK | Cibler le build promu |
 | --- | --- |
-| Go | Non disponible. |
+| Go | `return "", workflow.ContinueAsNewWithOptions(ctx, workflow.ContinueAsNewOptions{TargetBuild: workflow.ContinueAsNewTargetBuildPromoted}, feed)` |
 | PHP | `$context->continueAsNew([$cursor], targetBuild: ContinueAsNewTargetBuild::Promoted)` |
 | Python | `return ctx.continue_as_new(cursor, target_build="promoted")` |
 | Rust | `ctx.continue_as_new_with_target(ContinueAsNewOptions::new(), ContinueAsNewTarget::Promoted, json!([cursor]))` |
@@ -258,22 +260,43 @@ décrivent tout l’historique au moment de la tâche ; lors de la relecture, un
 la décision ne peut pas changer à la relecture, par exemple une seule fois au
 début de l’exécution.
 
-Le SDK PHP à partir de 3.63.0 et le SDK Python à partir de 2.56.0
-enregistrent plutôt la lecture. Chacun renvoie les mêmes chiffres pour la
-tâche courante, les enregistre dans l’historique comme effet de bord
-`durable-workflow.history-budget` et renvoie la valeur enregistrée à chaque
-relecture. Une boucle peut vérifier la recommandation à chaque itération et
-continuer quand même au même point lors de la relecture. Chaque appel
-enregistre un événement, et une relecture qui trouve un effet de bord
+Le SDK Go à partir de 1.20.0, le SDK PHP à partir de 3.63.0 et le SDK Python à
+partir de 2.56.0 enregistrent plutôt la lecture. Chacun renvoie les mêmes
+chiffres pour la tâche courante, les enregistre dans l’historique comme effet
+de bord `durable-workflow.history-budget` et renvoie la valeur enregistrée à
+chaque relecture. Une boucle peut vérifier la recommandation à chaque
+itération et continuer quand même au même point lors de la relecture. Chaque
+appel enregistre un événement, et une relecture qui trouve un effet de bord
 différent à l’endroit où une lecture a été enregistrée échoue pour cause de
 non-déterminisme.
 
 | SDK | Lire le budget | Continuer quand |
 | --- | --- | --- |
+| Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.ContinueAsNewRecommended` |
 | PHP | `$context->historyBudget()` | `continueAsNewRecommended` |
 | Python | `budget = yield ctx.history_budget()` | `budget.continue_as_new_recommended` |
 
-Les SDK Go et TypeScript n’exposent pas le budget au code de workflow.
+En Go :
+
+```go
+budget, err := workflow.GetHistoryBudget(ctx)
+if err != nil {
+	return "", err
+}
+if budget.ContinueAsNewRecommended {
+	return "", workflow.ContinueAsNew(ctx, feed)
+}
+```
+
+Le `workflow.HistoryBudget` contient l’`EventCount`, la `SizeBytes` et le
+`FanOut` de l’historique au début de la tâche de workflow, sa `Pressure`
+(`workflow.HistoryBudgetOK`, `workflow.HistoryBudgetApproaching` ou
+`workflow.HistoryBudgetContinueAsNew`), les `PressureDimensions` qui la
+justifient et `ContinueAsNewRecommended`. Un effet de bord enregistré qui
+n’est pas une lecture fait échouer la relecture Go avec
+`history_budget_record_mismatch`.
+
+Le SDK TypeScript n’expose pas le budget au code de workflow.
 
 ## Flux de messages et enfants ouverts {#message-streams-and-children}
 

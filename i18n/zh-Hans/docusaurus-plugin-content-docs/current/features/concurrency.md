@@ -220,14 +220,16 @@ export const cheapestQuote = defineWorkflow('shipping.cheapest-quote', async (ct
 
 | SDK | `cancel_remaining` | `settle` | Worker 设置 |
 | --- | --- | --- | --- |
-| Go | 未提供 | 未提供 | 无。组在第一个失败时唤醒，并让其他成员继续运行。 |
+| Go | `workflow.ParallelWithOptions(ctx, workflow.ParallelOptions{FailurePolicy: workflow.ParallelCancelRemaining}, branches...)` | `workflow.ParallelSettled(ctx, branches...)`，为每个成员返回一个 `workflow.ParallelOutcome` | 无。Worker 会注册 Server 声明的每种策略。 |
 | PHP | `$context->all($calls, failurePolicy: 'cancel_remaining')` | `$context->all($calls, failurePolicy: 'settle')`，为每个成员返回一个 `ParallelOutcome` | 在 Worker 上设置 `parallelGroupPolicies: [...]` |
 | Python | `ctx.parallel(calls, on_failure="cancel_remaining")` | `ctx.parallel(calls, on_failure="settle")`，为每个成员返回一个 `ParallelOutcome` | 在 Worker 上设置 `parallel_group_policies=[...]` |
 | Rust | `ctx.parallel_cancel_remaining(calls)` | `ctx.parallel_settled(calls)` | 在 Worker 上设置 `.parallel_group_policies([...])` |
 | TypeScript | `ctx.all(members, { onFailure: 'cancel_remaining' })` | `ctx.allSettled(members)`，返回 `PromiseSettledResult` 值 | 无。Worker 会注册全部三种策略。 |
 
-Go 缺少的策略在
-[sdk-go issue 452](https://github.com/durable-workflow/sdk-go/issues/452) 中跟踪。
+Go 的 `workflow.AllWithOptions` 和 `workflow.AllSettled` 为预先准备的 future 接受相同的
+策略。没有策略或使用 `workflow.ParallelPropagate` 的 Go 组会返回第一个失败，
+并让其他成员继续运行。参见
+[Go 失败策略](../polyglot/go.md#parallel-failure-policies)。
 
 ## 等待第一个完成者 {#selection}
 

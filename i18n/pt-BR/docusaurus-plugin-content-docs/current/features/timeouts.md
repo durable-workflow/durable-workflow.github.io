@@ -234,25 +234,49 @@ compensação idempotente e execute-a em todo caminho que possa retornar depois
 do prazo do trabalho.
 
 Os workers anunciam `timeout_cleanup` quando o cancelamento cooperativo está
-habilitado: SDK de PHP 3.32.0 e posteriores, SDK de Python 2.24.0 e
-posteriores e SDK de Rust 4.25.0 e posteriores. Workers de Go e TypeScript não
-o anunciam. A admissão verifica apenas se pelo menos um worker ativo na fila
+habilitado: SDK de Go 1.20.0 e posteriores, SDK de PHP 3.32.0 e posteriores,
+SDK de Python 2.24.0 e posteriores e SDK de Rust 4.25.0 e posteriores. Workers
+de TypeScript não o anunciam. A admissão verifica apenas se pelo menos um worker ativo na fila
 o suporta, então atualize todos os workers de uma fila antes de iniciar ali
 execuções com `timeout_cleanup_seconds`.
 
-Três clientes de SDK definem a reserva em um início, em um
-signal-with-start e no início de um filho. Cada um verifica as regras acima
-antes de enviar e lança um erro tipado para a recusa `422`:
+Quatro clientes de SDK definem a reserva em um início, em um
+signal-with-start e no início de um filho. Cada um verifica a reserva antes
+de enviar e relata a recusa `422` com o seu próprio erro:
 
 | SDK | Início e signal-with-start | Filho | Recusa `422` |
 | --- | --- | --- | --- |
+| Go 1.20.0 e posteriores | `client.StartOptions.TimeoutCleanup` em `client.Start`, `StartNamed` e `client.SignalWithStart` | `workflow.ChildWorkflowOptions.TimeoutCleanup` | `*client.Error` cujo `Code` é `timeout_cleanup_not_supported` |
 | PHP 3.63.0 e posteriores | `timeoutCleanupSeconds` em `startWorkflow()` e `signalWithStart()` | a opção de filho `timeout_cleanup_seconds` | `TimeoutCleanupNotSupported` |
 | Python 2.56.0 e posteriores | `timeout_cleanup_seconds=` em `start_workflow()`, `signal_with_start()` e `prepare_signal_with_start()` | `ctx.start_child_workflow(..., timeout_cleanup_seconds=...)` | `TimeoutCleanupNotSupported`, com `task_queue` |
 | Rust 6.8.0 e posteriores | `WorkflowStartOptions::timeout_cleanup_seconds` | `ChildWorkflowOptions::timeout_cleanup_seconds` | `Error::TimeoutCleanupNotSupported`, com a fila de tarefas |
 
+Em Go, a espera do workflow devolve um `*workflow.CancellationError` cujo
+`Cause` é `workflow.CancellationTimeout`:
+
+```go
+_, err := sdk.StartNamed(ctx, "orders.await-payment", client.StartOptions{
+	WorkflowID:     "order-42",
+	TaskQueue:      "orders",
+	RunTimeout:     time.Hour,
+	TimeoutCleanup: 5 * time.Minute,
+}, "order-42")
+
+// In the workflow:
+err := workflow.Sleep(ctx, 24*time.Hour)
+var cancelled *workflow.CancellationError
+if errors.As(err, &cancelled) && cancelled.Cause == workflow.CancellationTimeout {
+	_, _ = workflow.CallActivity(ctx, ReleaseHold, orderID)
+	return "", err
+}
+```
+
+O cliente de Go também recusa a reserva com `timeout_cleanup_unavailable`
+quando o Server não anuncia `timeout_cleanup`; consulte
+[Opções de início](../polyglot/go.md#start-options) no guia do SDK de Go.
 Consulte [Limpeza de tempo limite e orçamento de histórico](../polyglot/php.md#timeout-cleanup-and-history-budget)
-para PHP. Os clientes de Go e TypeScript não definem a reserva. A partir
-deles, envie-a no corpo de `POST /api/workflows` ou em um comando
+para PHP. O cliente de TypeScript não define a reserva. A partir dele, envie-a
+no corpo de `POST /api/workflows` ou em um comando
 `start_child_workflow`;
 consulte a [referência da API do Server](../polyglot/server-api-reference.md)
 e [Cancelamento cooperativo](../polyglot/cancellation.md).

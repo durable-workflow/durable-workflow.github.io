@@ -89,8 +89,10 @@ func syncFeed(ctx workflow.Context, feed Feed) (string, error) {
 }
 ```
 
-`workflow.ContinueAsNew` のエラーを返します。Go SDK は同じワークフロー型のまま同じキューで
-継続し、対象のビルドを選択できません。
+`workflow.ContinueAsNew` のエラーを返します。次の実行の型、キュー、ビルドを変更するには、
+`workflow.ContinueAsNewOptions{WorkflowType, TaskQueue, TargetBuild}` を指定した
+`workflow.ContinueAsNewWithOptions` を返します。空のフィールドは現在の実行の型とキューを
+引き継ぎます。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -207,7 +209,7 @@ export const syncFeed = defineWorkflow('feeds.sync', async (ctx, start: string =
 
 | SDK | 昇格したビルドを対象にする |
 | --- | --- |
-| Go | 利用できません。 |
+| Go | `return "", workflow.ContinueAsNewWithOptions(ctx, workflow.ContinueAsNewOptions{TargetBuild: workflow.ContinueAsNewTargetBuildPromoted}, feed)` |
 | PHP | `$context->continueAsNew([$cursor], targetBuild: ContinueAsNewTargetBuild::Promoted)` |
 | Python | `return ctx.continue_as_new(cursor, target_build="promoted")` |
 | Rust | `ctx.continue_as_new_with_target(ContinueAsNewOptions::new(), ContinueAsNewTarget::Promoted, json!([cursor]))` |
@@ -237,18 +239,37 @@ Rust SDK は、現在のワークフロータスクに対する Server の数値
 後の合計が見えます。実行の開始時に一度だけ読み取るなど、リプレイで判断が変わりえない時点でのみ
 読み取ってください。
 
-PHP SDK は 3.63.0 から、Python SDK は 2.56.0 から、代わりに読み取り値を記録します。
-どちらも現在のタスクについて同じ数値を返し、それを `durable-workflow.history-budget`
+Go SDK は 1.20.0 から、PHP SDK は 3.63.0 から、Python SDK は 2.56.0 から、代わりに読み取り値を
+記録します。いずれも現在のタスクについて同じ数値を返し、それを `durable-workflow.history-budget`
 サイドエフェクトとして履歴に記録し、すべてのリプレイで記録済みの値を返します。ループは反復ごとに
 推奨を確認しても、リプレイ時に同じ時点で継続できます。呼び出しごとにイベントが一つ記録され、
 読み取り値が記録された位置で別のサイドエフェクトを見つけたリプレイは非決定的として失敗します。
 
 | SDK | 使用量上限の読み取り | 継続する条件 |
 | --- | --- | --- |
+| Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.ContinueAsNewRecommended` |
 | PHP | `$context->historyBudget()` | `continueAsNewRecommended` |
 | Python | `budget = yield ctx.history_budget()` | `budget.continue_as_new_recommended` |
 
-Go と TypeScript の SDK は、使用量上限をワークフローコードに公開していません。
+Go の場合:
+
+```go
+budget, err := workflow.GetHistoryBudget(ctx)
+if err != nil {
+	return "", err
+}
+if budget.ContinueAsNewRecommended {
+	return "", workflow.ContinueAsNew(ctx, feed)
+}
+```
+
+`workflow.HistoryBudget` には、ワークフロータスクの開始時点での履歴の `EventCount`、`SizeBytes`、
+`FanOut`、その `Pressure`（`workflow.HistoryBudgetOK`、`workflow.HistoryBudgetApproaching`、
+`workflow.HistoryBudgetContinueAsNew` のいずれか）、その根拠となる `PressureDimensions`、
+`ContinueAsNewRecommended` が含まれます。読み取り値ではない記録済みのサイドエフェクトがあると、
+Go のリプレイは `history_budget_record_mismatch` で失敗します。
+
+TypeScript SDK は、使用量上限をワークフローコードに公開していません。
 
 ## メッセージストリームと未完了の子 {#message-streams-and-children}
 

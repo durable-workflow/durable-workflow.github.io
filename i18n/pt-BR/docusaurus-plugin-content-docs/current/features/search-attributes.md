@@ -96,13 +96,31 @@ import (
 
 	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/workflow"
 )
 
 type Order struct {
 	ID string
 }
 
-var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+var (
+	ProcessOrder = dw.Workflow[Order, string]("orders.process")
+	Charge       = dw.Activity[Order, string]("orders.charge")
+)
+
+func processOrder(ctx workflow.Context, order Order) (string, error) {
+	if err := workflow.UpsertSearchAttributes(ctx, workflow.SearchAttributeKeyword("OrderStatus", "charging")); err != nil {
+		return "", err
+	}
+	receipt, err := workflow.CallActivity(ctx, Charge, order)
+	if err != nil {
+		return "", err
+	}
+	if err := workflow.UpsertSearchAttributes(ctx, workflow.SearchAttributeKeyword("OrderStatus", "charged")); err != nil {
+		return "", err
+	}
+	return receipt, nil
+}
 
 func StartOrder(ctx context.Context, sdk *client.Client) error {
 	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
@@ -127,10 +145,14 @@ func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 
 Um cliente de Go define atributos de busca no início com
 `client.StartOptions.SearchAttributes` e filtra listas de workflows por eles
-com `ListOptions.Query`. O SDK de Go não faz upsert de atributos de busca a
-partir do código de workflow e não os registra. Use o cliente de outro SDK, a
-CLI ou a API HTTP para registrar `OrderStatus`. Consulte
-[Opções de início](../polyglot/go.md#start-options) no guia do SDK de Go.
+com `ListOptions.Query`. No código de workflow, `workflow.UpsertSearchAttributes`
+aceita construtores tipados como `workflow.SearchAttributeKeyword` e
+`workflow.SearchAttributeDatetime`, e `workflow.RemoveSearchAttribute` remove
+uma chave. `description.SearchAttributes()` devolve os atributos atuais da
+execução. O SDK de Go não registra atributos de busca; use o cliente de outro
+SDK, a CLI ou a API HTTP para registrar `OrderStatus`. Consulte
+[Memo e atributos de busca](../polyglot/go.md#memo-and-search-attributes) no
+guia do SDK de Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -296,7 +318,7 @@ de TypeScript.
 | --- | --- | --- | --- | --- | --- |
 | Registrar, listar e excluir definições | Não | Sim | Sim | Não | Não |
 | Definir no início | Sim | Sim | Sim | Sim | Sim |
-| Fazer upsert a partir do código de workflow | Não | Sim | Sim | Sim | Sim |
+| Fazer upsert a partir do código de workflow | Sim | Sim | Sim | Sim | Sim |
 | Filtrar listas de workflows | Sim | Sim | Sim | Sim | Sim |
 
 ## Limites e recusas {#limits-and-refusals}

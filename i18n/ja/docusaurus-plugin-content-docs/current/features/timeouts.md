@@ -217,23 +217,47 @@ catch ブロック、`finally` ブロック、Saga の補償処理は実行さ�
 ワークフローがブロックしていた待機がすでに解決済みだった場合、コードは割り込みを受け取らずに
 戻ることがあります。補償処理は冪等にし、作業期限の後に戻りうるすべての経路で実行してください。
 
-Worker は、協調キャンセルが有効なときに `timeout_cleanup` を広告します。対象は PHP SDK 3.32.0
-以降、Python SDK 2.24.0 以降、Rust SDK 4.25.0 以降です。Go と TypeScript の Worker はこれを
-広告しません。受け付け時の確認は、キュー上の稼働中の Worker のうち少なくとも一つが対応している
+Worker は、協調キャンセルが有効なときに `timeout_cleanup` を広告します。対象は Go SDK 1.20.0
+以降、PHP SDK 3.32.0 以降、Python SDK 2.24.0 以降、Rust SDK 4.25.0 以降です。TypeScript の
+Worker はこれを広告しません。受け付け時の確認は、キュー上の稼働中の Worker のうち少なくとも一つが対応している
 ことだけなので、`timeout_cleanup_seconds` を指定したランをキューで開始する前に、そのキューの
 すべての Worker をアップグレードしてください。
 
-三つの SDK クライアントが、開始、シグナル付き開始、子の開始でこの猶予を設定します。いずれも
-送信前に上記の規則を確認し、`422` の拒否に対して型付きのエラーを送出します。
+四つの SDK クライアントが、開始、シグナル付き開始、子の開始でこの猶予を設定します。いずれも
+送信前に猶予を確認し、`422` の拒否をそれぞれ独自のエラーで報告します。
 
 | SDK | 開始とシグナル付き開始 | 子 | `422` の拒否 |
 | --- | --- | --- | --- |
+| Go 1.20.0 以降 | `client.Start`、`StartNamed`、`client.SignalWithStart` の `client.StartOptions.TimeoutCleanup` | `workflow.ChildWorkflowOptions.TimeoutCleanup` | `Code` が `timeout_cleanup_not_supported` である `*client.Error` |
 | PHP 3.63.0 以降 | `startWorkflow()` と `signalWithStart()` の `timeoutCleanupSeconds` | 子の `timeout_cleanup_seconds` オプション | `TimeoutCleanupNotSupported` |
 | Python 2.56.0 以降 | `start_workflow()`、`signal_with_start()`、`prepare_signal_with_start()` の `timeout_cleanup_seconds=` | `ctx.start_child_workflow(..., timeout_cleanup_seconds=...)` | `TimeoutCleanupNotSupported`（`task_queue` 付き） |
 | Rust 6.8.0 以降 | `WorkflowStartOptions::timeout_cleanup_seconds` | `ChildWorkflowOptions::timeout_cleanup_seconds` | `Error::TimeoutCleanupNotSupported`（タスクキュー付き） |
 
+Go では、ワークフローの待機は、`Cause` が `workflow.CancellationTimeout` である
+`*workflow.CancellationError` を返します。
+
+```go
+_, err := sdk.StartNamed(ctx, "orders.await-payment", client.StartOptions{
+	WorkflowID:     "order-42",
+	TaskQueue:      "orders",
+	RunTimeout:     time.Hour,
+	TimeoutCleanup: 5 * time.Minute,
+}, "order-42")
+
+// In the workflow:
+err := workflow.Sleep(ctx, 24*time.Hour)
+var cancelled *workflow.CancellationError
+if errors.As(err, &cancelled) && cancelled.Cause == workflow.CancellationTimeout {
+	_, _ = workflow.CallActivity(ctx, ReleaseHold, orderID)
+	return "", err
+}
+```
+
+Server が `timeout_cleanup` を広告していない場合、Go クライアントはこの猶予を
+`timeout_cleanup_unavailable` でも拒否します。Go SDK ガイドの
+[開始オプション](../polyglot/go.md#start-options)を参照してください。
 PHP については[タイムアウト時のクリーンアップと履歴の使用量上限](../polyglot/php.md#timeout-cleanup-and-history-budget)を参照してください。
-Go と TypeScript のクライアントはこの猶予を設定しません。これらからは、`POST /api/workflows` の
+TypeScript のクライアントはこの猶予を設定しません。TypeScript からは、`POST /api/workflows` の
 本文で送るか、`start_child_workflow` コマンドで送ってください。
 [Server API リファレンス](../polyglot/server-api-reference.md)と
 [協調キャンセル](../polyglot/cancellation.md)を参照してください。

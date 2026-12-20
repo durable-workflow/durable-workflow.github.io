@@ -113,17 +113,23 @@ var ShipParcel = dw.Workflow[Order, string]("shipping.parcel")
 
 func fulfilOrder(ctx workflow.Context, order Order) (string, error) {
 	return workflow.CallChildWorkflowWithOptions(ctx, ShipParcel, order, workflow.ChildWorkflowOptions{
+		WorkflowID:        "parcel-" + order.ID,
+		TaskQueue:         "shipping",
 		ParentClosePolicy: workflow.ParentCloseTerminate,
 	})
 }
 ```
 
-El SDK de Go inicia un hijo en la cola de tareas del padre con un ID que asigna
-el Server, y solo fija sus políticas de cierre del padre y de cancelación. No
-fija un ID de workflow hijo, una cola de tareas, una política de reintentos ni
-timeouts. `workflow.CallChildWorkflow` inicia un hijo con las políticas
-predeterminadas. Consulta
-[Cancelación en el SDK de Go](../polyglot/go.md#cancellation).
+`workflow.ChildWorkflowOptions` también acepta `CancellationPolicy`,
+`RetryPolicy` (un `*workflow.ChildWorkflowRetryPolicy`), `ExecutionTimeout`,
+`RunTimeout` y `TimeoutCleanup`. Sin `WorkflowID`, el Server asigna el ID del
+hijo, y sin `TaskQueue` el hijo se ejecuta en la cola del padre. La llamada
+devuelve un error ante un ID no válido antes de enviar nada, y un Server que no
+anuncia `child_workflow_explicit_id` hace fallar la tarea de workflow con
+`child_workflow_explicit_id_unavailable`. `workflow.CallChildWorkflow` inicia
+un hijo con las opciones predeterminadas. Consulta
+[Opciones de workflows hijos](../polyglot/go.md#child-options) en la guía del
+SDK de Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -242,17 +248,16 @@ opciones también admiten `cancellationPolicy`, `executionTimeoutSeconds` y
 
 | Opción | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| ID de workflow hijo | No disponible | `workflow_id` | `workflow_id` | `.workflow_id()` | `workflowId` |
-| Cola de tareas | No disponible (cola del padre) | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
+| ID de workflow hijo | `WorkflowID` | `workflow_id` | `workflow_id` | `.workflow_id()` | `workflowId` |
+| Cola de tareas | `TaskQueue` | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
 | Política de cierre del padre | `ParentClosePolicy` | `parent_close_policy` | `parent_close_policy` | `.parent_close_policy()` | `parentClosePolicy` |
 | Política de cancelación | `CancellationPolicy` | `cancellation_policy` | `cancellation_policy` | `.cancellation_policy()` | `cancellationPolicy` |
-| Política de reintentos | No disponible | `retry_policy` | `retry_policy` | `.retry_policy()` | No disponible |
-| Timeouts de ejecución y de run | No disponible | `execution_timeout_seconds`, `run_timeout_seconds` | `execution_timeout_seconds`, `run_timeout_seconds` | `.execution_timeout_seconds()`, `.run_timeout_seconds()` | `executionTimeoutSeconds`, `runTimeoutSeconds` |
+| Política de reintentos | `RetryPolicy` | `retry_policy` | `retry_policy` | `.retry_policy()` | No disponible |
+| Timeouts de ejecución y de run | `ExecutionTimeout`, `RunTimeout` | `execution_timeout_seconds`, `run_timeout_seconds` | `execution_timeout_seconds`, `run_timeout_seconds` | `.execution_timeout_seconds()`, `.run_timeout_seconds()` | `executionTimeoutSeconds`, `runTimeoutSeconds` |
 
-Las carencias se siguen en los repositorios de los SDK: las opciones de Go en
-el [issue 452 de sdk-go](https://github.com/durable-workflow/sdk-go/issues/452),
-y una política de reintentos del hijo en el
+Una política de reintentos del hijo en TypeScript se sigue en el
 [issue 50 de sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/50).
+Las duraciones de Go son valores `time.Duration` de segundos enteros.
 
 ### Cuando el hijo falla {#child-failures}
 

@@ -225,14 +225,17 @@ export const cheapestQuote = defineWorkflow('shipping.cheapest-quote', async (ct
 
 | SDK | `cancel_remaining` | `settle` | Worker の設定 |
 | --- | --- | --- | --- |
-| Go | 提供されていません | 提供されていません | 不要です。グループは最初の失敗で起こされ、他のメンバーは実行を続けたままになります。 |
+| Go | `workflow.ParallelWithOptions(ctx, workflow.ParallelOptions{FailurePolicy: workflow.ParallelCancelRemaining}, branches...)` | `workflow.ParallelSettled(ctx, branches...)`。メンバーごとに `workflow.ParallelOutcome` を返します | 不要です。Worker は Server が公開する各ポリシーを登録します。 |
 | PHP | `$context->all($calls, failurePolicy: 'cancel_remaining')` | `$context->all($calls, failurePolicy: 'settle')`。メンバーごとに `ParallelOutcome` を返します | Worker の `parallelGroupPolicies: [...]` |
 | Python | `ctx.parallel(calls, on_failure="cancel_remaining")` | `ctx.parallel(calls, on_failure="settle")`。メンバーごとに `ParallelOutcome` を返します | Worker の `parallel_group_policies=[...]` |
 | Rust | `ctx.parallel_cancel_remaining(calls)` | `ctx.parallel_settled(calls)` | Worker の `.parallel_group_policies([...])` |
 | TypeScript | `ctx.all(members, { onFailure: 'cancel_remaining' })` | `ctx.allSettled(members)`。`PromiseSettledResult` の値を返します | 不要です。Worker は三つのポリシーをすべて登録します。 |
 
-Go で不足しているポリシーは
-[sdk-go issue 452](https://github.com/durable-workflow/sdk-go/issues/452) で追跡されています。
+Go の `workflow.AllWithOptions` と `workflow.AllSettled` は、準備済みの Future に対して同じ
+ポリシーを受け取ります。ポリシーを指定しない Go のグループ、または
+`workflow.ParallelPropagate` を指定したグループは、最初の失敗を返し、他のメンバーは
+実行を続けたままになります。[Go の失敗ポリシー](../polyglot/go.md#parallel-failure-policies)を
+参照してください。
 
 ## 最初に終わったものを待つ {#selection}
 

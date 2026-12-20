@@ -175,7 +175,7 @@ export const processOrder = defineWorkflow('orders.process', async (ctx, orderId
 
 | SDK | Виклик |
 | --- | --- |
-| Go | Недоступно; використовуйте окремий ідентифікатор зміни `workflow.Patched` для кожної зміни. |
+| Go | `version, err := workflow.GetVersion(ctx, "orders.pricing", workflow.DefaultVersion, 2)` |
 | PHP | `$version = $context->getVersion('orders.pricing', -1, 2);` |
 | Python | `version = yield ctx.get_version("orders.pricing", -1, 2)` |
 | Rust | `let version = ctx.get_version("orders.pricing", -1, 2)?;` |

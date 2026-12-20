@@ -258,11 +258,12 @@ Server 的维护流程也会每分钟运行一次修复：它会再次派发逾�
 | 入口 | 调用 |
 | --- | --- |
 | CLI | `dw workflow:repair <workflow-id>` |
+| Go SDK | `handle.Repair(ctx)` 针对句柄选定的运行，返回 `client.RepairReceipt`，其 `Outcome` 为 `client.RepairDispatched` 或 `client.RepairNotNeeded` |
 | PHP SDK | `Client::repairWorkflow($workflowId, $runId)` |
 | Python SDK | `await client.repair_workflow(workflow_id)`，针对当前运行 |
 | Rust SDK | `client.repair_workflow(workflow_id)` 针对当前运行，`client.repair_workflow_run(workflow_id, run_id)` 针对选定的运行 |
 
-Go 和 TypeScript SDK 没有修复调用；请使用 CLI 或 HTTP 路由。
+TypeScript SDK 没有修复调用；请使用 CLI 或 HTTP 路由。
 
 ## 服务入口拒绝与恢复 {#service-entry-recovery}
 

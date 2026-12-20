@@ -1,7 +1,7 @@
 ---
 sidebar_position: 18
 title: Flux de messages
-description: Ajouter des messages ordonnés et dédupliqués à un workflow sur le Durable Workflow Server et les recevoir par lots dans le code de workflow PHP, Python et Rust, à travers les redémarrages de workers et continue-as-new.
+description: Ajouter des messages ordonnés et dédupliqués à un workflow sur le Durable Workflow Server et les recevoir par lots dans le code de workflow Go, PHP, Python et Rust, à travers les redémarrages de workers et continue-as-new.
 tags:
   - message-streams
   - workflows
@@ -94,11 +94,64 @@ message d’identifiant `order-event:77`.
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-Le SDK Go ne fournit pas de flux de messages. Un workflow Go reçoit les
-entrées répétées sous forme de signaux ; consultez
-[Signaux](../polyglot/go.md#signals) dans le guide du SDK Go. Un programme Go
-peut tout de même ajouter des messages à un flux que lit un workflow PHP,
-Python ou Rust, avec une requête HTTP vers la route d’ajout ci-dessus.
+```go
+package orders
+
+import (
+	"context"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type OrderEvent struct {
+	SKU      string `json:"sku"`
+	Quantity int    `json:"quantity"`
+}
+
+type Received struct {
+	MessageID string `json:"message_id"`
+	Position  int64  `json:"position"`
+}
+
+var OrderEvents = dw.MessageStream[OrderEvent]("order-events")
+
+var OrderInbox = dw.Workflow[dw.Unit, []Received]("orders.message-inbox")
+
+func orderInbox(ctx workflow.Context, _ dw.Unit) ([]Received, error) {
+	// Waits for at least one message, then returns up to ten in position order.
+	messages, err := workflow.ReceiveMessages(ctx, OrderEvents, 10)
+	if err != nil {
+		return nil, err
+	}
+	received := make([]Received, 0, len(messages))
+	for _, message := range messages {
+		received = append(received, Received{MessageID: message.MessageID, Position: message.Position})
+	}
+	return received, nil
+}
+
+func appendEvent(ctx context.Context, sdk *client.Client) error {
+	handle, err := client.SelectWorkflow[[]Received](ctx, sdk, "order-1042")
+	if err != nil {
+		return err
+	}
+	appended, err := client.AppendMessage(ctx, handle, OrderEvents, "order-event:77", OrderEvent{SKU: "sku-1", Quantity: 2})
+	if err != nil {
+		return err
+	}
+	_ = appended.Position // appended.Duplicate is true for a repeated message ID
+	return nil
+}
+```
+
+`workflow.ReceiveMessage` renvoie un seul message. Chaque `workflow.Message`
+contient le `MessageID`, la `Position` et l’`Input` typé. Une réception exige
+un Server qui annonce `message_streams` et un worker sans `Protector` de charge
+utile ; sinon, elle fait échouer la tâche de workflow avec
+`message_streams_unavailable`. Consultez
+[Flux de messages](../polyglot/go.md#message-streams) dans le guide du SDK Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

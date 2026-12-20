@@ -1,7 +1,7 @@
 ---
 sidebar_position: 18
 title: Потоки повідомлень
-description: Додавайте впорядковані повідомлення без дублікатів до workflow на Durable Workflow Server і отримуйте їх пакетами в коді workflow на PHP, Python і Rust — і після перезапусків worker, і після continue-as-new.
+description: Додавайте впорядковані повідомлення без дублікатів до workflow на Durable Workflow Server і отримуйте їх пакетами в коді workflow на Go, PHP, Python і Rust — і після перезапусків worker, і після continue-as-new.
 tags:
   - message-streams
   - workflows
@@ -90,11 +90,64 @@ workflow, а `.../message-streams/{streamName}` показує один поті
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-Go SDK не надає потоків повідомлень. Workflow на Go отримує повторювані вхідні
-дані як signal-и; див. [Signal-и](../polyglot/go.md#signals) у посібнику з Go
-SDK. Програма на Go однаково може додавати повідомлення в потік, який читає
-workflow на PHP, Python чи Rust, HTTP-запитом до наведеного вище маршруту
-додавання.
+```go
+package orders
+
+import (
+	"context"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type OrderEvent struct {
+	SKU      string `json:"sku"`
+	Quantity int    `json:"quantity"`
+}
+
+type Received struct {
+	MessageID string `json:"message_id"`
+	Position  int64  `json:"position"`
+}
+
+var OrderEvents = dw.MessageStream[OrderEvent]("order-events")
+
+var OrderInbox = dw.Workflow[dw.Unit, []Received]("orders.message-inbox")
+
+func orderInbox(ctx workflow.Context, _ dw.Unit) ([]Received, error) {
+	// Waits for at least one message, then returns up to ten in position order.
+	messages, err := workflow.ReceiveMessages(ctx, OrderEvents, 10)
+	if err != nil {
+		return nil, err
+	}
+	received := make([]Received, 0, len(messages))
+	for _, message := range messages {
+		received = append(received, Received{MessageID: message.MessageID, Position: message.Position})
+	}
+	return received, nil
+}
+
+func appendEvent(ctx context.Context, sdk *client.Client) error {
+	handle, err := client.SelectWorkflow[[]Received](ctx, sdk, "order-1042")
+	if err != nil {
+		return err
+	}
+	appended, err := client.AppendMessage(ctx, handle, OrderEvents, "order-event:77", OrderEvent{SKU: "sku-1", Quantity: 2})
+	if err != nil {
+		return err
+	}
+	_ = appended.Position // appended.Duplicate is true for a repeated message ID
+	return nil
+}
+```
+
+`workflow.ReceiveMessage` повертає одне повідомлення. Кожне `workflow.Message`
+містить `MessageID`, `Position` і типізований `Input`. Для отримання потрібен
+Server, який оголошує `message_streams`, і worker без payload-`Protector`;
+інакше воно завершує workflow task невдачею з `message_streams_unavailable`.
+Див. [Потоки повідомлень](../polyglot/go.md#message-streams) у посібнику з Go
+SDK.
 
 </TabItem>
 <TabItem value="php" label="PHP">

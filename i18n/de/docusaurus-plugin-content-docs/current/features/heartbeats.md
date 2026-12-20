@@ -313,7 +313,7 @@ früherer Versuch derselben Aktivität aufgezeichnet hat.
 
 | SDK | Den letzten Heartbeat bei einer Wiederholung lesen |
 | --- | --- |
-| Go | Nicht vorhanden |
+| Go | `worker.LastActivityHeartbeat(ctx)`, das ohne aufgezeichneten Heartbeat nil zurückgibt, und `worker.ErrActivityHeartbeatResumeUnavailable`, wo der Claim keinen mitführen kann, etwa in einer lokalen Aktivität |
 | PHP | `$context->lastHeartbeatCheckpoint()`, das ohne aufgezeichneten Heartbeat `null` zurückgibt |
 | Python | `ctx.last_heartbeat_checkpoint()`, das ohne aufgezeichneten Heartbeat `None` zurückgibt |
 | Rust | `ctx.last_heartbeat_checkpoint()`, das ohne aufgezeichneten Heartbeat `Ok(None)` zurückgibt |
@@ -328,7 +328,6 @@ Idempotenzschlüssel wieder und prüfen Sie den Beleg des Anbieters, bevor Sie s
 wiederholen. Wenn eine externe Operation exklusiven Besitz benötigt, lassen Sie
 den Anbieter veraltete Fencing-Token ablehnen. Siehe
 [Wiederholungen von Aktivitäten und Idempotenz](../constraints/execution-guarantees.md#activity-execution-is-at-least-once).
-Die Lücken in Go und TypeScript werden in
-[sdk-go-Issue 452](https://github.com/durable-workflow/sdk-go/issues/452) und
+Die Lücke in TypeScript wird in
 [sdk-typescript-Issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50)
 verfolgt.

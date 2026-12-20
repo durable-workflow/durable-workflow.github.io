@@ -1,7 +1,7 @@
 ---
 sidebar_position: 18
 title: メッセージストリーム
-description: Durable Workflow Server でワークフローに順序付きで重複排除されたメッセージを追加し、Worker の再起動や continue-as-new をまたいで、PHP、Python、Rust のワークフローコードでバッチとして受信します。
+description: Durable Workflow Server でワークフローに順序付きで重複排除されたメッセージを追加し、Worker の再起動や continue-as-new をまたいで、Go、PHP、Python、Rust のワークフローコードでバッチとして受信します。
 tags:
   - message-streams
   - workflows
@@ -84,10 +84,63 @@ Server はカーソル、つまりワークフローが消費した最大の位�
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-Go SDK はメッセージストリームを提供していません。Go のワークフローは、繰り返し届く入力を
-シグナルとして受信します。Go SDK ガイドの[シグナル](../polyglot/go.md#signals)を参照して
-ください。それでも Go のプログラムは、上記の追加ルートへの HTTP リクエストによって、PHP、
-Python、Rust のワークフローが読み取るストリームにメッセージを追加できます。
+```go
+package orders
+
+import (
+	"context"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type OrderEvent struct {
+	SKU      string `json:"sku"`
+	Quantity int    `json:"quantity"`
+}
+
+type Received struct {
+	MessageID string `json:"message_id"`
+	Position  int64  `json:"position"`
+}
+
+var OrderEvents = dw.MessageStream[OrderEvent]("order-events")
+
+var OrderInbox = dw.Workflow[dw.Unit, []Received]("orders.message-inbox")
+
+func orderInbox(ctx workflow.Context, _ dw.Unit) ([]Received, error) {
+	// Waits for at least one message, then returns up to ten in position order.
+	messages, err := workflow.ReceiveMessages(ctx, OrderEvents, 10)
+	if err != nil {
+		return nil, err
+	}
+	received := make([]Received, 0, len(messages))
+	for _, message := range messages {
+		received = append(received, Received{MessageID: message.MessageID, Position: message.Position})
+	}
+	return received, nil
+}
+
+func appendEvent(ctx context.Context, sdk *client.Client) error {
+	handle, err := client.SelectWorkflow[[]Received](ctx, sdk, "order-1042")
+	if err != nil {
+		return err
+	}
+	appended, err := client.AppendMessage(ctx, handle, OrderEvents, "order-event:77", OrderEvent{SKU: "sku-1", Quantity: 2})
+	if err != nil {
+		return err
+	}
+	_ = appended.Position // appended.Duplicate is true for a repeated message ID
+	return nil
+}
+```
+
+`workflow.ReceiveMessage` は一つのメッセージを返します。各 `workflow.Message` には
+`MessageID`、`Position`、型付きの `Input` があります。受信には、`message_streams` を公開する
+Server と、ペイロードの `Protector` を持たない Worker が必要です。そうでない場合、受信は
+ワークフロータスクを `message_streams_unavailable` で失敗させます。Go SDK ガイドの
+[メッセージストリーム](../polyglot/go.md#message-streams)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">

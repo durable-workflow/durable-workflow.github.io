@@ -98,15 +98,21 @@ var ShipParcel = dw.Workflow[Order, string]("shipping.parcel")
 
 func fulfilOrder(ctx workflow.Context, order Order) (string, error) {
 	return workflow.CallChildWorkflowWithOptions(ctx, ShipParcel, order, workflow.ChildWorkflowOptions{
+		WorkflowID:        "parcel-" + order.ID,
+		TaskQueue:         "shipping",
 		ParentClosePolicy: workflow.ParentCloseTerminate,
 	})
 }
 ```
 
-Go SDK 在父工作流的任务队列上以 Server 分配的 ID 启动子工作流，
-并且只设置其父关闭策略和取消策略。它不设置子工作流 ID、任务队列、
-重试策略或超时。`workflow.CallChildWorkflow` 以默认策略启动子工作流。参见
-[Go SDK 取消](../polyglot/go.md#cancellation)。
+`workflow.ChildWorkflowOptions` 还接受 `CancellationPolicy`、
+`RetryPolicy`（一个 `*workflow.ChildWorkflowRetryPolicy`）、`ExecutionTimeout`、
+`RunTimeout` 和 `TimeoutCleanup`。未设置 `WorkflowID` 时，由 Server 分配子工作流的 ID；
+未设置 `TaskQueue` 时，子工作流在父工作流的队列上运行。
+对于无效的 ID，该调用会在发送任何内容之前返回错误；如果 Server 没有声明
+`child_workflow_explicit_id`，工作流任务会以 `child_workflow_explicit_id_unavailable` 失败。
+`workflow.CallChildWorkflow` 以默认选项启动子工作流。参见 Go SDK 指南中的
+[子工作流选项](../polyglot/go.md#child-options)。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -221,17 +227,16 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 
 | 选项 | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| 子工作流 ID | 未提供 | `workflow_id` | `workflow_id` | `.workflow_id()` | `workflowId` |
-| 任务队列 | 未提供（父工作流的队列） | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
+| 子工作流 ID | `WorkflowID` | `workflow_id` | `workflow_id` | `.workflow_id()` | `workflowId` |
+| 任务队列 | `TaskQueue` | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
 | 父关闭策略 | `ParentClosePolicy` | `parent_close_policy` | `parent_close_policy` | `.parent_close_policy()` | `parentClosePolicy` |
 | 取消策略 | `CancellationPolicy` | `cancellation_policy` | `cancellation_policy` | `.cancellation_policy()` | `cancellationPolicy` |
-| 重试策略 | 未提供 | `retry_policy` | `retry_policy` | `.retry_policy()` | 未提供 |
-| 执行超时和运行超时 | 未提供 | `execution_timeout_seconds`, `run_timeout_seconds` | `execution_timeout_seconds`, `run_timeout_seconds` | `.execution_timeout_seconds()`, `.run_timeout_seconds()` | `executionTimeoutSeconds`, `runTimeoutSeconds` |
+| 重试策略 | `RetryPolicy` | `retry_policy` | `retry_policy` | `.retry_policy()` | 未提供 |
+| 执行超时和运行超时 | `ExecutionTimeout`, `RunTimeout` | `execution_timeout_seconds`, `run_timeout_seconds` | `execution_timeout_seconds`, `run_timeout_seconds` | `.execution_timeout_seconds()`, `.run_timeout_seconds()` | `executionTimeoutSeconds`, `runTimeoutSeconds` |
 
-这些缺口在各 SDK 仓库中跟踪：Go 的选项见
-[sdk-go issue 452](https://github.com/durable-workflow/sdk-go/issues/452)，
-子工作流重试策略见
-[sdk-typescript issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50)。
+TypeScript 子工作流重试策略在
+[sdk-typescript issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50) 中跟踪。
+Go 的时长是以整秒计的 `time.Duration` 值。
 
 ### 子工作流失败时 {#child-failures}
 

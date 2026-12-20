@@ -54,7 +54,7 @@ Go SDK が現在対応している内容だけを扱います。
 
 | モジュール | 最新版 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.9` | テスト用に分離された開発用サーバーを起動します。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.10` | テスト用に分離された開発用サーバーを起動します。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | `payload.Codec` 用の XChaCha20-Poly1305 キーリング。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | OpenTelemetry の meter を `metrics.Recorder` に適合させ、タスクとアテンプトの span を作成します。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | リプレイに安全でないワークフローコードを検出する `workflowcheck` vet アナライザー。 |
@@ -162,7 +162,7 @@ type Note struct {
 | `workflow.CallActivity(ctx, ref, input)` | リモートアクティビティをスケジュールし、その型付きの結果を待ちます。 |
 | `workflow.CallActivityWithOptions(ctx, ref, input, options)` | このアクティビティ呼び出しのキュー、期限、再試行ポリシー、キャンセルポリシーを指定します。 |
 | `workflow.CallChildWorkflow(ctx, ref, input)` | 親ワークフローと同じキューで子ワークフローを開始し、型付きの結果を待ちます。 |
-| `workflow.CallChildWorkflowWithOptions(ctx, ref, input, options)` | キャンセルポリシーを指定して子ワークフローを開始します。[キャンセル](#cancellation)を参照してください。 |
+| `workflow.CallChildWorkflowWithOptions(ctx, ref, input, options)` | ワークフロー ID、タスクキュー、リトライポリシー、タイムアウト、キャンセルポリシーと親クローズポリシーを指定して子ワークフローを開始します。[子ワークフローのオプション](#child-options)と[キャンセル](#cancellation)を参照してください。 |
 | `workflow.CallServiceOperation(ctx, ref, input, options)` | サービス操作（通常は別の名前空間のもの）を呼び出し、その型付きの結果を待ちます。[サービス操作](#service-operations)を参照してください。 |
 | `workflow.Sleep(ctx, duration)` | 永続タイマーで待機します。期間は正の整数の秒数です。 |
 | `workflow.AwaitSignal(ctx, ref)` | シグナルの次の入力を待ちます。 |
@@ -171,7 +171,12 @@ type Note struct {
 | `workflow.RandomInt64(ctx)`, `workflow.RandomUUID(ctx)` | ランダムな `int64` または小文字のバージョン 4 UUID を副作用として記録します。 |
 | `workflow.Patched(ctx, changeID)` | 記録済みのパッチの判断をリプレイします。段階的に有効化するには、プロトコル 1.24 をネゴシエートできる Native Server が必要です。 |
 | `workflow.DeprecatePatch(ctx, changeID)` | 旧来の分岐を削除した後も、パッチ箇所のバージョンマーカーを維持します。 |
+| `workflow.GetVersion(ctx, changeID, minSupported, maxSupported)` | 変更箇所のバージョンを返します。実行が初めてその箇所に到達したときは `maxSupported`、リプレイ時は記録済みのバージョン、マーカーが存在する前にその箇所を通過した実行では `workflow.DefaultVersion` です。[範囲指定のバージョン](../features/versioning.md#get-version)を参照してください。 |
 | `workflow.ContinueAsNew(ctx, input)` | 実行を閉じ、同じキューで同じワークフローの新しい実行を開始します。 |
+| `workflow.ContinueAsNewWithOptions(ctx, options, input)` | 別のワークフロー型として、別のタスクキューで、またはキューの昇格したビルドで継続します。[新しい実行への継続](../features/continue-as-new.md)を参照してください。 |
+| `workflow.GetHistoryBudget(ctx)` | 実行に対する Server の履歴の使用量上限をサイドエフェクトとして記録します。これにより、ループは Server が推奨したときに continue-as-new できます。[履歴の使用量上限](../features/continue-as-new.md#history-budget)を参照してください。 |
+| `workflow.UpsertMemo(ctx, entries)`, `workflow.UpsertSearchAttributes(ctx, updates...)` | 実行のメモまたは検索属性にエントリをマージします。[メモと検索属性](#memo-and-search-attributes)を参照してください。 |
+| `workflow.ReceiveMessages(ctx, ref, maxItems)`, `workflow.ReceiveMessage(ctx, ref)` | 受信メッセージストリームで次のメッセージを待ちます。[メッセージストリーム](#message-streams)を参照してください。 |
 | `workflow.Parallel`, `workflow.All`, `workflow.Select` | 永続的な待機のグループをまとめて実行します。[並列グループと Future](#parallel-groups)と[最初の完了の選択](#selection)を参照してください。 |
 | `workflow.AppendStream`, `workflow.CloseStream`, `workflow.FailStream` | 実行の名前付き出力ストリームに出力します。[ワークフローストリーム](#workflow-streams)を参照してください。 |
 | `ctx.Now()` | リプレイされたワークフロー時刻を返します。 |
@@ -242,6 +247,71 @@ func applyApproval(ctx workflow.Context, input Approval) error {
 }
 ```
 
+### 子ワークフローのオプション {#child-options}
+
+`workflow.ChildWorkflowOptions` は、子のワークフロー ID、タスクキュー、リトライ、タイムアウトに加えて、
+キャンセルポリシーと親クローズポリシーを設定します。
+
+```go
+receipt, err := workflow.CallChildWorkflowWithOptions(ctx, ChargeOrder, order,
+	workflow.ChildWorkflowOptions{
+		WorkflowID:       "charge-" + order.ID,
+		TaskQueue:        "payments",
+		RetryPolicy:      &workflow.ChildWorkflowRetryPolicy{MaxAttempts: 3, Backoff: []time.Duration{10 * time.Second}},
+		ExecutionTimeout: time.Hour,
+		RunTimeout:       10 * time.Minute,
+		TimeoutCleanup:   time.Minute,
+	})
+```
+
+- `WorkflowID` は Server が割り当てる ID を置き換えます。`child_workflow_explicit_id` を広告する
+  Server が必要で、そうでない場合は何かを送信する前にワークフロータスクが
+  `child_workflow_explicit_id_unavailable` で失敗します。名前空間内の別のワークフローが保持している ID
+  （開いているか閉じているかを問いません）を使うと、Server は完了を `child_workflow_id_unavailable` で
+  拒否し、再試行されたタスクも同じ競合に当たるため、呼び出しごとに一意な ID を使ってください。
+- `TaskQueue` は子を別のキューで実行します。空の場合は親のキューを使います。
+- `RetryPolicy` は、実行が失敗した後に子の新しい実行を開始します。最大 `MaxAttempts` 回の実行まで、
+  実行の間に `Backoff` の期間だけ待ちます。親が見るのは最後の実行の結果だけです。
+- `ExecutionTimeout` はリトライと continue-as-new の実行をまたいで子を制限し、`RunTimeout` は各実行を
+  制限します。タイムアウトした子は、親の呼び出しを `*dw.ChildWorkflowError` で失敗させます。
+- `TimeoutCleanup` は、開始時の `client.StartOptions.TimeoutCleanup` と同様に、子のハードタイムアウトの
+  前にクリーンアップの時間を確保します。タイムアウトと、`timeout_cleanup` を広告する Server が必要で、
+  そうでない場合はワークフロータスクが `timeout_cleanup_unavailable` で失敗します。
+
+これらのオプションは `workflow.PrepareChildWorkflowWithOptions` にも適用されるため、`workflow.Parallel`、
+`workflow.All`、`workflow.Select` 内の子にも適用されます。
+[子ワークフロー](../features/child-workflows.md#child-options)を参照してください。
+
+### メモと検索属性 {#memo-and-search-attributes}
+
+ワークフローコードは、`workflow.UpsertMemo` で実行のメモを、`workflow.UpsertSearchAttributes` で
+検索属性を変更します。
+
+```go
+if err := workflow.UpsertMemo(ctx, map[string]any{"stage": "shipped", "draft": nil}); err != nil {
+	return "", err
+}
+if err := workflow.UpsertSearchAttributes(ctx,
+	workflow.SearchAttributeKeyword("Stage", "shipped"),
+	workflow.SearchAttributeDatetime("ShippedAt", ctx.Now()),
+	workflow.RemoveSearchAttribute("Attempts"),
+); err != nil {
+	return "", err
+}
+```
+
+各 upsert は、実行がすでに持っている内容にマージされます。`nil` のメモの値と
+`workflow.RemoveSearchAttribute` はキーを削除します。各検索属性は、そのコンストラクターで型を示します。
+コンストラクターは `SearchAttributeString`、`SearchAttributeKeyword`、`SearchAttributeKeywordList`、
+`SearchAttributeInt`、`SearchAttributeFloat`、`SearchAttributeBool`、`SearchAttributeDatetime` です。
+upsert は待機しません。ワークフロータスクの完了に含まれ、`MemoUpserted` または
+`SearchAttributesUpserted` として記録されます。リプレイは各 upsert を記録済みのものと比較し、異なる場合は
+`memo_update_mismatch`、`search_attribute_value_mismatch`、`search_attribute_type_mismatch` の
+いずれかで失敗します。Worker は、Server が広告している場合（Native 3.71.0）に `memo_upserts` と
+`typed_search_attributes` を登録します。これらがない場合、upsert はワークフロータスクを失敗させます。
+v1.20.0 より前のリリースは、これらのイベントを含む履歴をリプレイできません。
+[メモ](../features/memo.md)と[検索属性](../features/search-attributes.md)を参照してください。
+
 ## 並列グループと Future {#parallel-groups}
 
 `workflow.Parallel` は、各分岐を記述した順に永続的な待機まで実行し、すべての待機が完了するまで待ってから
@@ -263,7 +333,8 @@ results, err := workflow.Parallel(ctx,
 子ワークフロー、タイマーを混在させられますが、条件待機はそれらと同じグループに入れられません。ネストしたグループの
 待機は外側のグループに加わり、その結果はそれを呼び出した分岐に返ります。アクティビティの再試行はグループ内に
 とどまります。最初に記録された、アクティビティまたは子の最終的な失敗（`*dw.ActivityError` または
-`*dw.ChildWorkflowError`）は、他の分岐を再開せずに直ちに返ります。
+`*dw.ChildWorkflowError`）は、グループが別の[失敗ポリシー](#parallel-failure-policies)を指定していない限り、
+他の分岐を再開せずに直ちに返ります。
 
 `*workflow.Future[T]` は、現在のワークフロー実行で準備された永続的な操作です。
 
@@ -300,6 +371,38 @@ charges, err := workflow.All(ctx, first, second)
 更新ハンドラーを持つワークフローでは引き続き使えません。アクティビティまたはタイマーのグループが
 [協調キャンセル](#cancellation)を受け取ると、`*workflow.CancellationError` を返します。
 条件待機のグループ、または子ワークフローを含むグループは、キャンセルを受け取れません。
+
+### 失敗ポリシー {#parallel-failure-policies}
+
+`workflow.ParallelWithOptions` と `workflow.AllWithOptions` は `FailurePolicy` を持つ
+`workflow.ParallelOptions` を受け取り、`workflow.ParallelSettled` と `workflow.AllSettled` はすべての
+メンバーを待ちます。
+
+```go
+_, err := workflow.ParallelWithOptions(ctx,
+	workflow.ParallelOptions{FailurePolicy: workflow.ParallelCancelRemaining},
+	reserveStock, chargeCard, holdTimer)
+
+outcomes, err := workflow.ParallelSettled(ctx, quoteUPS, quoteDHL, quoteFedEx)
+for _, outcome := range outcomes {
+	if outcome.Err == nil {
+		best = min(best, outcome.Value)
+	}
+}
+```
+
+| ポリシー | メンバーが失敗したとき |
+| --- | --- |
+| なし、または `workflow.ParallelPropagate` | グループは最初に記録された失敗を直ちに返します。他のメンバーは実行を続けます。 |
+| `workflow.ParallelCancelRemaining` | Server がグループの開いているアクティビティとタイマーをキャンセルし、その後グループは最初の失敗を返します。グループ内の子はキャンセルポリシーを受け取らないため、実行を続けます。 |
+| `workflow.ParallelSettle` | グループはすべてのメンバーに結果が出るまで待ち、各メンバーの結果またはエラーを `workflow.ParallelOutcome` として返します。 |
+
+明示的なポリシーはグループとともに記録され、リプレイで確認されます。そのため、ポリシーのないグループは
+記録されませんが、`ParallelPropagate` は記録されます。Worker は、Server が `parallel_group_policies` で
+広告する各ポリシーを登録します。Worker が登録していないポリシーは、何かを送信する前にワークフロータスクを
+`parallel_group_policy_unavailable` で失敗させます。ネストした `workflow.Parallel` の呼び出しは最も外側の
+グループのポリシーを使い、独自のポリシーを指定できません。条件待機のグループはポリシーを受け取りません。
+[失敗ポリシーを選ぶ](../features/concurrency.md#failure-policy)を参照してください。
 
 ## 最初の完了の選択 {#selection}
 
@@ -403,6 +506,12 @@ func chargeCard(ctx context.Context, input ChargeInput) (string, error) {
   ハートビートの送信元がない場合（アクティビティのコールバックの外など）は
   `worker.ErrActivityHeartbeatUnavailable` を、進捗が広告されたペイロード上限を超える場合は
   `worker.ErrActivityHeartbeatTooLarge` を返します。
+- **最後のハートビートから再開する。** `worker.LastActivityHeartbeat(ctx)` は、以前の試行が記録した
+  details 付きの最後のハートビートの `Details` と `RecordedAt` を持つ
+  `*worker.ActivityHeartbeatCheckpoint` を返し、最初の試行では nil を返します。Worker は、Server が
+  広告している場合に `activity_heartbeat_resume` を宣言します。それ以外の場合（ローカルアクティビティ
+  など）、この呼び出しは `worker.ErrActivityHeartbeatResumeUnavailable` を返します。
+  [最後のハートビートから再開する](../features/heartbeats.md#acknowledged-checkpoint)を参照してください。
 - **キャンセルと期限。** 試行が止まると、アクティビティのコンテキストは終了します。理由は
   `context.Cause(ctx)` でわかります。Server が試行をキャンセルした場合は
   `worker.ErrActivityCancelled`、Server が Worker の claim を拒否した場合は
@@ -731,6 +840,11 @@ if handle.StartOutcome == client.StartOutcomeReturnedExistingActive {
 - `SearchAttributes` は、実行とともにインデックスされる `map[string]any` で、
   [一覧フィルター](#list-workflows)で実行を見つけられます。Server は無効な値を `validation_failed` で
   拒否します。[検索属性](../features/search-attributes.md)を参照してください。
+- `TimeoutCleanup` は、タイムアウトの最後の部分をワークフローのクリーンアップ用に確保します。1～86,400 の
+  秒単位の整数で、設定した各タイムアウトより短くする必要があります。Server がこの時間を確保するには、
+  実行タイムアウトまたは実行単位のタイムアウトが必要です。`timeout_cleanup` を広告する Server がない場合、
+  開始は `Code` が `timeout_cleanup_unavailable` の `*client.Error` を返します。
+  [期限をきっかけとするクリーンアップ](../features/timeouts.md#timeout-cleanup)を参照してください。
 
 `Handle.StartOutcome` は、新しい実行では `client.StartOutcomeStartedNew`、`use-existing` が返した
 開いている実行では `client.StartOutcomeReturnedExistingActive` です。`SelectRun` または
@@ -769,6 +883,8 @@ continue-as-new を追跡するには `SelectWorkflow` をもう一度呼び出�
 `ClosedReason` は `dw.ClosedReason`（`ClosedReasonCompleted`、`ClosedReasonContinued`、
 `ClosedReasonFailed`、`ClosedReasonTimedOut`、`ClosedReasonCancelled`、`ClosedReasonTerminated`）です。
 新しい Server は、このリリースで名前が定義されていない値を報告することがあります。
+`description.Memo()` と `description.SearchAttributes()` は、ワークフローコードからの upsert を含む、
+実行の現在のメモと検索属性を返します。
 
 ### ワークフローの一覧 {#list-workflows}
 
@@ -827,6 +943,28 @@ Server はワークフロー定義をリビジョンで比較するため、`wor
 | `run_not_failed` | 実行が失敗していません。 |
 | `service_redrive_history_not_qualified` | 実行が失敗する前に、シグナルや更新を適用したか、子ワークフローを完了しました。 |
 | `unrecorded_failure_boundary` | 実行が 1.5.0 より古い Worker で失敗したため、失敗したステップが記録されていません。 |
+
+### 実行を修復する {#repair}
+
+`handle.Repair` は、選択した開いている実行の進行が、失われたタスク、期限切れのタスク、期限切れのリースが
+保持しているタスク、またはリプレイでブロックされたタスクに依存している場合に、その実行を復旧するよう
+Server に依頼します。ワークフロータスクのリプレイが失敗した実行に対して、修正した Worker をデプロイした後に
+使います。
+
+```go
+receipt, err := handle.Repair(ctx)
+if err != nil {
+	return err
+}
+if receipt.Outcome == client.RepairNotNeeded {
+	// The run already had the task it needed.
+}
+```
+
+レシートには `CommandID` と、`client.RepairDispatched` または `client.RepairNotNeeded` の `Outcome` が
+含まれます。すでに閉じた実行は `Code` が `run_not_active` の `*client.Error` で拒否され、現在の実行では
+なくなった実行は `historical_run_command_rejected` で拒否されます。
+[修復](../failures-and-recovery.md#repair)を参照してください。
 
 ### スケジュール {#schedules}
 
@@ -1232,15 +1370,23 @@ if errors.As(err, &cancelled) && cancelled.ScopeID != "" {
 リプレイできます。`workflowtest` v1.6.0 以降は Native 3.58.0 を実行するため、スコープも実行できます。すべての SDK に共通する動作は
 [キャンセルスコープ](/docs/polyglot/cancellation#cancellation-scopes)を参照してください。
 
-クリーンアップなしで実行を直ちに止めるには、実行を終了します。
+クリーンアップなしで実行を直ちに止めるには、実行をキャンセルするか終了します。
 
 ```go
-receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplicate order"})
+receipt, err := handle.Cancel(ctx, client.CancelOptions{Reason: "customer withdrew the order"})
+// or: receipt, err := handle.Terminate(ctx, client.TerminationOptions{Reason: "duplicate order"})
 ```
 
-実行はステータス `terminated` で閉じ、`receipt.CommandID` は Server のコマンドを識別します。
+`Cancel` は実行をステータス `cancelled` で、`Terminate` はステータス `terminated` で閉じます。どちらも
+ワークフローのクリーンアップコードは実行しません。`receipt.CommandID` は Server のコマンドを識別します。
 理由は省略可能で、最大 1000 文字です。すでに閉じた実行は `Code` が `run_not_active` の
 `*client.Error` で拒否され、現在の実行ではなくなった実行は `historical_run_command_rejected` で拒否されます。
+[キャンセルと強制終了](../features/cancel-and-terminate.md)を参照してください。
+
+`client.StartOptions.TimeoutCleanup` を指定して開始した実行が作業期限に達すると、その待機は `Cause` が
+`workflow.CancellationTimeout` の `*workflow.CancellationError` を返します。その他のキャンセルは
+`workflow.CancellationRequested` を報告します。
+[期限をきっかけとするクリーンアップ](../features/timeouts.md#timeout-cleanup)を参照してください。
 
 ## ワークフローストリーム {#workflow-streams}
 
@@ -1297,6 +1443,32 @@ offset = page.NextOffset // store it once the page's effects are durable
 行えます。クライアントからの追加は外部の生成側なので、項目には安定した冪等性キーを指定してください。
 そうすれば、再試行された追加でも最初のオフセットが保たれます。項目の `PayloadReference` は外部参照で、
 SDK は開かずにそのまま渡します。
+
+## メッセージストリーム {#message-streams}
+
+メッセージストリームは、ワークフローインスタンス上の順序付きの受信箱です。生成側は `client.AppendMessage`
+で追加し、ワークフローコードは `workflow.ReceiveMessages` または `workflow.ReceiveMessage` で受信します。
+型付きの `dw.MessageStream` 参照は、両側に対してストリームとその入力型を示します。
+
+```go
+var OrderEvents = dw.MessageStream[OrderEvent]("order-events")
+
+// Producer: the message ID is the producer's key for the message.
+appended, err := client.AppendMessage(ctx, handle, OrderEvents, "order-event:77", OrderEvent{SKU: "sku-1"})
+
+// Workflow code: wait for the first message, then take up to 10.
+messages, err := workflow.ReceiveMessages(ctx, OrderEvents, 10)
+```
+
+各 `workflow.Message` には `StreamName`、`MessageID`、`Position`、型付きの `Input` があります。受信は、
+ワークフローがまだ受信していないメッセージがストリームに届くまで待ち、その後バッチサイズ（1～100）まで
+の件数を位置順に返します。`client.MessageAppend` には `RunID`、`Position`、`CursorPosition` と、同じ
+入力で繰り返されたメッセージ ID を示す `Duplicate` フラグがあります。continue-as-new は、各ストリームの
+位置と、実行が受信しなかったメッセージを引き継ぎます。受信には `message_streams` を広告する Server
+（Native 3.71.0 以降）が必要です。それがない場合、またはペイロードの `Protector` を持つ Worker では、受信は
+ワークフロータスクを `message_streams_unavailable` で失敗させます。Server はメッセージの入力を保護せずに
+ワークフローコードへ渡すため、`Protector` を持つクライアントは追加を拒否します。
+[メッセージストリーム](../features/message-streams.md)を参照してください。
 
 ## Saga 補償 {#saga-compensation}
 
@@ -1661,7 +1833,7 @@ Native と同じように記録されます。フェイクがない場合、フ�
 
 ## 開発用サーバーでテストする {#testing}
 
-`workflowtest` モジュール（`v1.19.9`）は、テストごとに分離された `dw` 開発用サーバーを
+`workflowtest` モジュール（`v1.19.10`）は、テストごとに分離された `dw` 開発用サーバーを
 起動します。サーバーは空いているループバックのポート、専用の SQLite データ、新しいトークンを
 使います。初回使用時に、バージョン固定の CLI 2.36.0 をダウンロードして検証します。この CLI の
 サーバーには Native Server 3.71.0 が組み込まれています。
@@ -1672,7 +1844,8 @@ cfg := client.Config{Endpoint: server.Endpoint(), Token: server.Token()}
 ```
 
 `server.ExportHistory(ctx, workflowID, runID)` は、`worker.ReplayExport` 用の履歴
-エクスポートとして実行を取得します。
+エクスポートとして実行を取得します。`server.Restart(t)` はサーバーを停止し、同じアドレスとデータのまま
+その場で再び起動するため、テストで実行が Server の再起動を乗り越えることを確認できます。
 
 ## workflowcheck でワークフローコードを検査する {#workflowcheck}
 
@@ -1712,15 +1885,13 @@ Go SDK はセマンティック バージョニングに従います。v1 では
 
 ## 未対応の機能 {#not-yet-supported}
 
-バージョン 1.19.0 では、次の機能を提供していません。
+バージョン 1.20.0 では、次の機能を提供していません。
 
 - 三つ以上の Future に対する最初に完了したものの選択、または `workflow.Select` が挙げる組み合わせ以外の
   ペアに対する選択
 - 他の種類と同じグループに入れた条件待機、または更新ハンドラーを持つワークフローでの条件待機のグループ
 - 子ワークフローを含むグループ、または子もしくはシグナルのメンバーを含む選択へのキャンセル配信
-- ワークフローコードからのメモや検索属性の upsert、実行のメモの読み取り、または検索属性の登録。
-  [メモ](../features/memo.md)と[検索属性](../features/search-attributes.md)を参照してください
-- [メッセージストリーム](../features/message-streams.md)
+- 検索属性の登録。[検索属性](../features/search-attributes.md)を参照してください
 
 各機能は、SDK の main ブランチで利用できるようになった時点でこのガイドに追加されます。
 

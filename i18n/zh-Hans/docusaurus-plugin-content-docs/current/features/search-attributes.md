@@ -81,13 +81,31 @@ import (
 
 	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/workflow"
 )
 
 type Order struct {
 	ID string
 }
 
-var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+var (
+	ProcessOrder = dw.Workflow[Order, string]("orders.process")
+	Charge       = dw.Activity[Order, string]("orders.charge")
+)
+
+func processOrder(ctx workflow.Context, order Order) (string, error) {
+	if err := workflow.UpsertSearchAttributes(ctx, workflow.SearchAttributeKeyword("OrderStatus", "charging")); err != nil {
+		return "", err
+	}
+	receipt, err := workflow.CallActivity(ctx, Charge, order)
+	if err != nil {
+		return "", err
+	}
+	if err := workflow.UpsertSearchAttributes(ctx, workflow.SearchAttributeKeyword("OrderStatus", "charged")); err != nil {
+		return "", err
+	}
+	return receipt, nil
+}
 
 func StartOrder(ctx context.Context, sdk *client.Client) error {
 	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
@@ -111,9 +129,11 @@ func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 ```
 
 Go 客户端通过 `client.StartOptions.SearchAttributes` 在启动时设置搜索属性，并通过
-`ListOptions.Query` 按搜索属性筛选工作流列表。Go SDK 不会从工作流代码中 upsert 搜索属性，
-也不会注册它们。请使用其他 SDK 的客户端、CLI 或 HTTP API 注册 `OrderStatus`。参见
-Go SDK 指南中的[启动选项](../polyglot/go.md#start-options)。
+`ListOptions.Query` 按搜索属性筛选工作流列表。在工作流代码中，`workflow.UpsertSearchAttributes` 接受
+`workflow.SearchAttributeKeyword` 和 `workflow.SearchAttributeDatetime` 等类型化构造函数，
+`workflow.RemoveSearchAttribute` 用于移除一个键。`description.SearchAttributes()` 返回该运行的当前
+搜索属性。Go SDK 不注册搜索属性；请使用其他 SDK 的客户端、CLI 或 HTTP API 注册 `OrderStatus`。参见
+Go SDK 指南中的[Memo 与搜索属性](../polyglot/go.md#memo-and-search-attributes)。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -271,7 +291,7 @@ TypeScript SDK 在启动时和从工作流代码中设置搜索属性，并通�
 | --- | --- | --- | --- | --- | --- |
 | 注册、列出和删除定义 | 否 | 是 | 是 | 否 | 否 |
 | 在启动时设置 | 是 | 是 | 是 | 是 | 是 |
-| 从工作流代码中 upsert | 否 | 是 | 是 | 是 | 是 |
+| 从工作流代码中 upsert | 是 | 是 | 是 | 是 | 是 |
 | 筛选工作流列表 | 是 | 是 | 是 | 是 | 是 |
 
 ## 限制与拒绝 {#limits-and-refusals}

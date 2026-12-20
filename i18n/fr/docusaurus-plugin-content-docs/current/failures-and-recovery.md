@@ -324,12 +324,13 @@ l’échéance est dépassée et fait respecter les échéances des activités.
 | Interface | Appel |
 | --- | --- |
 | CLI | `dw workflow:repair <workflow-id>` |
+| SDK Go | `handle.Repair(ctx)` pour l’exécution que le handle sélectionne, qui renvoie un `client.RepairReceipt` dont l’`Outcome` vaut `client.RepairDispatched` ou `client.RepairNotNeeded` |
 | SDK PHP | `Client::repairWorkflow($workflowId, $runId)` |
 | SDK Python | `await client.repair_workflow(workflow_id)`, pour l’exécution courante |
 | SDK Rust | `client.repair_workflow(workflow_id)` pour l’exécution courante, `client.repair_workflow_run(workflow_id, run_id)` pour une exécution choisie |
 
-Les SDK Go et TypeScript n’ont pas d’appel de réparation ; utilisez la CLI ou
-la route HTTP.
+Le SDK TypeScript n’a pas d’appel de réparation ; utilisez la CLI ou la route
+HTTP.
 
 ## Refus à l’entrée en mode service et reprise {#service-entry-recovery}
 

@@ -311,12 +311,12 @@ activity. `GET /api/system/repair` показує політику та пото
 | Інтерфейс | Виклик |
 | --- | --- |
 | CLI | `dw workflow:repair <workflow-id>` |
+| Go SDK | `handle.Repair(ctx)` для запуску, який вибирає handle; повертає `client.RepairReceipt`, чий `Outcome` — `client.RepairDispatched` або `client.RepairNotNeeded` |
 | PHP SDK | `Client::repairWorkflow($workflowId, $runId)` |
 | Python SDK | `await client.repair_workflow(workflow_id)`, для поточного запуску |
 | Rust SDK | `client.repair_workflow(workflow_id)` для поточного запуску, `client.repair_workflow_run(workflow_id, run_id)` для вибраного запуску |
 
-Go і TypeScript SDK не мають виклику repair; використовуйте CLI або
-HTTP-маршрут.
+TypeScript SDK не має виклику repair; використовуйте CLI або HTTP-маршрут.
 
 ## Відмова входу та відновлення в сервісному режимі {#service-entry-recovery}
 

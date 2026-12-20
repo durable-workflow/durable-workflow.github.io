@@ -240,15 +240,17 @@ einen zweiten Aufruf macht, wird mit `group_member_extra_call` abgelehnt. Siehe
 
 | SDK | `cancel_remaining` | `settle` | Worker-Einrichtung |
 | --- | --- | --- | --- |
-| Go | Nicht vorhanden | Nicht vorhanden | Keine. Gruppen wachen beim ersten Fehlschlag auf und lassen die anderen Mitglieder weiterlaufen. |
+| Go | `workflow.ParallelWithOptions(ctx, workflow.ParallelOptions{FailurePolicy: workflow.ParallelCancelRemaining}, branches...)` | `workflow.ParallelSettled(ctx, branches...)`, das pro Mitglied ein `workflow.ParallelOutcome` zurückgibt | Keine. Der Worker registriert jede Richtlinie, die der Server ankündigt. |
 | PHP | `$context->all($calls, failurePolicy: 'cancel_remaining')` | `$context->all($calls, failurePolicy: 'settle')`, das pro Mitglied ein `ParallelOutcome` zurückgibt | `parallelGroupPolicies: [...]` am Worker |
 | Python | `ctx.parallel(calls, on_failure="cancel_remaining")` | `ctx.parallel(calls, on_failure="settle")`, das pro Mitglied ein `ParallelOutcome` zurückgibt | `parallel_group_policies=[...]` am Worker |
 | Rust | `ctx.parallel_cancel_remaining(calls)` | `ctx.parallel_settled(calls)` | `.parallel_group_policies([...])` am Worker |
 | TypeScript | `ctx.all(members, { onFailure: 'cancel_remaining' })` | `ctx.allSettled(members)`, das `PromiseSettledResult`-Werte zurückgibt | Keine. Der Worker registriert alle drei Richtlinien. |
 
-Die fehlenden Richtlinien in Go werden in
-[sdk-go-Issue 452](https://github.com/durable-workflow/sdk-go/issues/452)
-verfolgt.
+`workflow.AllWithOptions` und `workflow.AllSettled` in Go nehmen dieselben
+Richtlinien für vorbereitete Futures. Eine Go-Gruppe ohne Richtlinie oder mit
+`workflow.ParallelPropagate` gibt den ersten Fehlschlag zurück und lässt die
+anderen Mitglieder weiterlaufen. Siehe
+[Fehlschlagrichtlinien in Go](../polyglot/go.md#parallel-failure-policies).
 
 ## Auf den ersten Abschluss warten {#selection}
 
