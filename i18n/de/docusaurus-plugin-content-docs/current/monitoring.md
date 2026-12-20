@@ -16,7 +16,7 @@ keywords:
 
 # Überwachung {#monitoring}
 
-[Waterline](https://github.com/durable-workflow/waterline) ist die Operatoroberfläche und API für den Workflow-Zustand.
+[Waterline](#built-in-waterline) ist die Operatoroberfläche und API für den Workflow-Zustand.
 
 Waterline gibt es in drei Formen:
 

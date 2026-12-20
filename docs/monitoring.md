@@ -16,7 +16,7 @@ keywords:
 
 # Monitoring
 
-[Waterline](https://github.com/durable-workflow/waterline) is the operator UI
+[Waterline](#built-in-waterline) is the operator UI
 and API for workflow state.
 
 Waterline comes in three forms:
