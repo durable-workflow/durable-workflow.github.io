@@ -62,6 +62,18 @@ Le serveur autonome publie les capacités du protocole worker sous
 objet est repris sous `server_capabilities` dans les réponses du plan worker,
 y compris celles d'interrogation, de heartbeat, de finalisation et d'échec.
 
+Un worker peut cesser de recevoir cet objet dans chaque réponse. Il envoie
+`X-Durable-Workflow-Server-Capabilities-Digest` dans les requêtes du plan
+worker, avec le digest des capacités qu'il détient, ou `none` tant qu'il n'en
+détient aucune. Chaque copie que le worker détient déjà revient alors sous la
+forme de la chaîne du digest : `sha256:` suivi de 64 chiffres hexadécimaux en
+minuscules. Des capacités modifiées reviennent en entier, avec un membre
+`digest`. Une requête sans l'en-tête reçoit l'objet complet. Une interrogation
+vide passe d'environ 19 Ko à moins de 200 octets. Les règles, y compris la
+résolution d'un digest quand des requêtes se chevauchent, sont dans
+`x-durable-workflow-server-capabilities-digest` de
+l'[OpenAPI du protocole worker](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
+
 Lisez ces champs avant d'envoyer des champs de commande facultatifs :
 
 - `supported_workflow_task_commands` : types de commandes acceptés par la

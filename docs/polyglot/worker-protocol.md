@@ -55,6 +55,17 @@ The standalone server publishes worker-protocol capabilities under
 object is echoed as `server_capabilities` on worker-plane responses, including
 poll, heartbeat, complete, and fail responses.
 
+A worker can stop receiving that object on every answer. It sends
+`X-Durable-Workflow-Server-Capabilities-Digest` on worker-plane requests, with
+the digest of the capabilities it holds, or `none` before it holds any. Each
+copy the worker already holds then comes back as the digest string: `sha256:`
+and 64 lowercase hex digits. Capabilities that changed come back in full, with
+a `digest` member. A request without the header gets the full object. An empty
+poll falls from about 19 KB to under 200 bytes. The rules, including how to
+resolve a digest when requests overlap, are
+`x-durable-workflow-server-capabilities-digest` in the
+[worker protocol OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
+
 Read these fields before sending optional command fields:
 
 - `supported_workflow_task_commands`: command types accepted by workflow-task completion.
