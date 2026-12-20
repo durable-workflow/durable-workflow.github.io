@@ -66,11 +66,37 @@ Server は、何かを書き込む前に、その書き込みの後で実行に�
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-Go SDK は、開始時にもワークフローコードからもメモを設定せず、ワークフローの describe の結果にも
-メモは含まれません。`client.ScheduleOptions.Memo` を指定して作成したスケジュールは、開始する
-各実行にそのメモをコピーします。別の SDK、`dw workflow:start --memo` を使った
-[CLI](../polyglot/cli-reference.md)、または HTTP API を使ってください。Go SDK ガイドの
-[まだサポートされていないもの](../polyglot/go.md#not-yet-supported)を参照してください。
+```go
+package orders
+
+import (
+	"context"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+)
+
+type Order struct {
+	ID string
+}
+
+var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+
+func StartOrder(ctx context.Context, sdk *client.Client) error {
+	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+		WorkflowID: "order-1042",
+		TaskQueue:  "orders",
+		Memo:       map[string]any{"source": "checkout"},
+	}, Order{ID: "1042"})
+	return err
+}
+```
+
+`client.StartOptions.Memo` は開始時にメモを設定し、`client.ScheduleOptions.Memo` を指定して作成した
+スケジュールは、開始する各実行にそのメモをコピーします。Go SDK はワークフローコードからメモを
+upsert せず、ワークフローの describe の結果にもメモは含まれません。メモは別の SDK、
+[CLI](../polyglot/cli-reference.md)、または HTTP API で読み取ってください。Go SDK ガイドの
+[開始オプション](../polyglot/go.md#start-options)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -218,7 +244,7 @@ console.log((await handle.describe()).raw['memo']);
 
 | 操作 | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| 開始時に設定する | いいえ | はい | はい | いいえ | はい |
+| 開始時に設定する | はい | はい | はい | いいえ | はい |
 | ワークフローコードから upsert する | いいえ | はい | はい | はい | はい |
 | describe の結果から読み取る | いいえ | `memo` | `memo` | 生のフィールド | 生のフィールド |
 

@@ -47,7 +47,7 @@ Go SDK 用 Go 编写工作流、活动和 Worker，与其他 SDK 基于相同的
 
 | 模块 | 最新版本 | 内容 |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.7` | 为测试启动隔离的开发服务器。 |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.8` | 为测试启动隔离的开发服务器。 |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | 为 `payload.Codec` 提供基于 XChaCha20-Poly1305 的密钥环。 |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | 将 OpenTelemetry meter 适配为 `metrics.Recorder`，并创建任务和尝试 span。 |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | `workflowcheck` vet 分析器，用于发现不可安全重放的工作流代码。 |
@@ -151,8 +151,12 @@ type Note struct {
 | `workflow.AppendStream`、`workflow.CloseStream`、`workflow.FailStream` | 向运行的具名输出流输出。请参阅[工作流输出流](#workflow-streams)。 |
 | `ctx.Now()` | 返回重放的工作流时间。 |
 | `ctx.Logger()` | 返回带有运行和任务标识的 Worker `*slog.Logger`。重放历史期间，它会丢弃日志记录。 |
+| `ctx.WorkflowID()` | 返回工作流实例的 ID。该实例的每次运行（包括每个 continue-as-new 后继运行）都具有相同的工作流 ID。 |
+| `ctx.RunID()` | 返回正在执行的运行的 ID。continue-as-new 后继运行会获得新的运行 ID。 |
 | `workflow.WithValue(ctx, key, value)` | 附加一个工作流作用域的值，供信号、更新和查询处理器读取。 |
-| `ctx.ReadOnly()` | 返回一个具有相同时钟和值的 `workflow.ReadOnlyContext`。 |
+| `ctx.ReadOnly()` | 返回一个具有相同时钟、值、工作流 ID 和运行 ID 的 `workflow.ReadOnlyContext`。 |
+
+`ctx.WorkflowID()` 和 `ctx.RunID()` 来自 Server 为该运行下发的任务，因此该运行的每次重放都会看到相同的值。查询和更新处理器从 `workflow.ReadOnlyContext` 上的同名方法读取它们。在工作流执行之外（例如在单元测试构建的上下文中），两者均为空。
 
 ```go
 package orders
@@ -317,7 +321,7 @@ func chargeCard(ctx context.Context, input ChargeInput) (string, error) {
 
 - **心跳。** `worker.RecordActivityHeartbeat` 报告进度，并在 Server 公布支持租约续期时续期任务租约。该次尝试的执行截止时间保持不变。如果上下文没有心跳发送器（例如在活动回调之外），它返回 `worker.ErrActivityHeartbeatUnavailable`；如果进度超过公布的负载上限，则返回 `worker.ErrActivityHeartbeatTooLarge`。
 - **取消和截止时间。** 尝试停止时，活动上下文随之结束。`context.Cause(ctx)` 会说明原因：Server 取消该尝试时为 `worker.ErrActivityCancelled`，Server 拒绝 Worker 的认领时为 `worker.ErrActivityWorkerLost`，Worker 停止时为 `worker.ErrWorkerShutdown`，超时则为带有超时 `Kind` 的 `*worker.ActivityTimeoutError`。
-- **尝试标识。** `worker.ActivityInfoFromContext(ctx)` 返回当前尝试的 `TaskID`、`ExecutionID`（各次重试共享）、`AttemptID`、`AttemptNumber`、`RunID` 和 `WorkerID`。`worker.ActivityLogger(ctx)` 返回带有该标识的 logger。
+- **尝试标识。** `worker.ActivityInfoFromContext(ctx)` 返回当前尝试的 `TaskID`、`ExecutionID`（各次重试共享）、`AttemptID`、`AttemptNumber`、`WorkflowID`、`RunID` 和 `WorkerID`，远程活动和本地活动均适用。`WorkflowID` 和 `RunID` 指明调度该活动的工作流和运行；当 Server 省略工作流 ID 时，`WorkflowID` 为空。例如，`info.WorkflowID + "/" + info.ExecutionID` 可作为外部系统的键，且在每次重试时保持不变。`worker.ActivityLogger(ctx)` 返回带有该标识的 logger。
 - **进度。** `worker.ActivityProgress` 包含可选的 `Message`、`Current`、`Total`、`Unit`，以及一个 JSON 对象或数组形式的 `Details`。零值会记录一次不带进度的心跳。
 
 使用 `workflow.CallActivityWithOptions` 或 `workflow.PrepareActivityWithOptions` 为单次调用设置路由、期限和重试：
@@ -520,6 +524,39 @@ result, err := handle.Result(ctx)
 
 若要按名称启动工作流（例如由其他 SDK 注册的工作流），请使用 `sdk.StartNamed(ctx, name, options, arguments...)`，它返回 `*client.Handle[any]`。
 
+### 启动选项 {#start-options}
+
+`client.StartOptions` 还为其启动的运行设置重复策略、工作流超时、memo 和搜索属性。每个字段仅在设置时才会发送，因此其他字段采用 Server 的默认值：
+
+```go
+handle, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+	WorkflowID:       "order-1042",
+	TaskQueue:        "orders",
+	DuplicatePolicy:  client.DuplicatePolicyUseExisting,
+	ExecutionTimeout: 24 * time.Hour,
+	RunTimeout:       time.Hour,
+	Memo:             map[string]any{"source": "checkout"},
+	SearchAttributes: map[string]any{"Region": "eu"},
+}, OrderInput{OrderID: "1042"})
+if err != nil {
+	return err
+}
+if handle.StartOutcome == client.StartOutcomeReturnedExistingActive {
+	// order-1042 already had an open run, and the handle selects it.
+}
+```
+
+- `DuplicatePolicy` 决定工作流 ID 已有运行时会发生什么。`client.DuplicatePolicyFail`（`fail`）是该字段未设置时 Server 的默认值，它会以 `Code` 为 `instance_already_started`（HTTP 409）的 `*client.Error` 拒绝启动。`client.DuplicatePolicyUseExisting`（`use-existing`）则返回打开的运行，该运行保留其输入、超时、memo 和搜索属性。无论使用哪种策略，其运行已关闭的工作流 ID 都会被拒绝。请参阅[重复策略](../defining-workflows/starting-workflows.md#duplicate-policy)。
+- `ExecutionTimeout` 限定整个工作流执行的时长，涵盖包括 continue-as-new 后继运行在内的每次运行。`RunTimeout` 限定单次运行的时长。两者都是以整秒为单位的 `time.Duration`，取值为 1 到 3,153,600,000 秒。请参阅[超时](../features/timeouts.md#workflow-timeouts)。
+- `Memo` 是随运行记录但不建索引的 `map[string]any`。Server 会以 `workflow_memo_validation_failed` 拒绝无效的 memo。请参阅 [Memo](../features/memo.md)。
+- `SearchAttributes` 是随运行建立索引的 `map[string]any`，因此[列表筛选](#list-workflows)可以找到该运行。Server 会以 `validation_failed` 拒绝无效的值。请参阅[搜索属性](../features/search-attributes.md)。
+
+对于新运行，`Handle.StartOutcome` 为 `client.StartOutcomeStartedNew`；对于 `use-existing` 返回的打开运行，则为 `client.StartOutcomeReturnedExistingActive`。在来自 `SelectRun` 或 `SelectWorkflow` 的句柄上，它为空。
+
+当 Native Server 拒绝重复启动时，它会在打开的运行上记录一个 `StartRejected` 事件。自 v1.19.0 起，重放会跳过该事件，因此运行会继续进行。
+
+### 选择运行 {#select-a-run}
+
 若要访问并非由当前进程启动的运行，请选择该运行：
 
 ```go
@@ -670,7 +707,7 @@ handle, receipt, err := client.SignalWithStart(ctx, sdk, ProcessOrder,
 	OrderInput{OrderID: "1042"}, Approve, Approval{Approved: true})
 ```
 
-`receipt.StartOutcome` 为 `client.StartOutcomeStartedNew` 或 `client.StartOutcomeReturnedExistingActive`，句柄选择收到该信号的运行。`OpenRunPolicy: client.OpenRunFail` 会以 `instance_already_started` 拒绝打开的运行。已关闭的运行会以 `run_not_active` 被拒绝，除非 `ClosedRunPolicy` 为 `client.ClosedRunStartNew`，此时会启动一个新运行，并在 `receipt.ClosedRunID` 中报告已关闭的运行。设置 `RequestID` 可使重试变得安全：使用相同键的重试会返回原始回执，并设置 `Retained`。它需要公布 `signal_with_start` 的 Server。请参阅 [Signal-with-start 与工作流信号](./workflow-signals.md)。
+`receipt.StartOutcome` 为 `client.StartOutcomeStartedNew` 或 `client.StartOutcomeReturnedExistingActive`，句柄选择收到该信号的运行。嵌入的 `StartOptions` 接受与 `client.Start` 相同的[启动选项](#start-options)。超时、memo 和搜索属性仅应用于本次调用启动的运行；被复用的运行保留其自身的设置。已设置的 `StartOptions.DuplicatePolicy` 会填充空的 `OpenRunPolicy`，两者都设置时必须一致。`OpenRunPolicy: client.OpenRunFail` 会以 `instance_already_started` 拒绝打开的运行。已关闭的运行会以 `run_not_active` 被拒绝，除非 `ClosedRunPolicy` 为 `client.ClosedRunStartNew`，此时会启动一个新运行，并在 `receipt.ClosedRunID` 中报告已关闭的运行。设置 `RequestID` 可使重试变得安全：使用相同键的重试会返回原始回执，并设置 `Retained`。它需要公布 `signal_with_start` 的 Server。请参阅 [Signal-with-start 与工作流信号](./workflow-signals.md)。
 
 ### 向另一个工作流发送信号 {#signal-another-workflow}
 
@@ -1141,7 +1178,7 @@ if err := worker.ReplayExport(t.Context(), &registry, run.History); err != nil {
 
 ## 使用开发服务器测试 {#testing}
 
-`workflowtest` 模块（`v1.19.7`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.35.1，其服务器内嵌 Native Server 3.70.1：
+`workflowtest` 模块（`v1.19.8`）为每个测试启动一个隔离的 `dw` 开发服务器，使用空闲的回环端口、独立的 SQLite 数据和新生成的令牌。它在首次使用时下载并校验固定版本的 CLI 2.35.1，其服务器内嵌 Native Server 3.70.1：
 
 ```go
 server := workflowtest.StartDevServer(t)
@@ -1174,12 +1211,12 @@ Go SDK 遵循语义化版本。在 v1 中，导出的标识符保持其含义，
 
 ## 尚不支持的功能 {#not-yet-supported}
 
-1.17.0 版本尚未提供：
+1.19.0 版本未提供：
 
 - 对两个以上 future 的首个完成选择，或对 `workflow.Select` 所列组合之外的配对的选择
 - 与其他种类同组的条件等待，或在带有更新处理器的工作流中使用条件等待组
 - 向包含子工作流的组，或包含子工作流或信号成员的选择传递取消
-- 已启动工作流上的 memo 或搜索属性，或从工作流代码中 upsert 二者之一；参见
+- 从工作流代码中 upsert memo 或搜索属性、读取运行的 memo，或注册搜索属性；参见
   [Memo](../features/memo.md) 和[搜索属性](../features/search-attributes.md)
 - [消息流](../features/message-streams.md)
 

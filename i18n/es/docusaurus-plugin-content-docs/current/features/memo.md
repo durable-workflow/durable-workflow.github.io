@@ -72,12 +72,38 @@ vuelve a leerlo.
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-El SDK de Go no fija un memo al iniciar ni desde el código de workflow, y su
-descripción de workflow no incluye el memo. Una programación creada con
-`client.ScheduleOptions.Memo` copia su memo en cada ejecución que inicia. Usa
-otro SDK, la [CLI](../polyglot/cli-reference.md) con
-`dw workflow:start --memo`, o la API HTTP. Consulta
-[Todavía no admitido](../polyglot/go.md#not-yet-supported) en la guía del SDK de
+```go
+package orders
+
+import (
+	"context"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+)
+
+type Order struct {
+	ID string
+}
+
+var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+
+func StartOrder(ctx context.Context, sdk *client.Client) error {
+	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+		WorkflowID: "order-1042",
+		TaskQueue:  "orders",
+		Memo:       map[string]any{"source": "checkout"},
+	}, Order{ID: "1042"})
+	return err
+}
+```
+
+`client.StartOptions.Memo` fija el memo al iniciar, y una programación creada
+con `client.ScheduleOptions.Memo` copia su memo en cada ejecución que inicia.
+El SDK de Go no hace upsert de un memo desde el código de workflow, y su
+descripción de workflow no incluye el memo. Léelo con otro SDK, la
+[CLI](../polyglot/cli-reference.md) o la API HTTP. Consulta
+[Opciones de inicio](../polyglot/go.md#start-options) en la guía del SDK de
 Go.
 
 </TabItem>
@@ -226,7 +252,7 @@ en la guía del SDK de TypeScript.
 
 | Operación | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| Fijar al iniciar | No | Sí | Sí | No | Sí |
+| Fijar al iniciar | Sí | Sí | Sí | No | Sí |
 | Upsert desde el código de workflow | No | Sí | Sí | Sí | Sí |
 | Leer de la descripción | No | `memo` | `memo` | Campos sin procesar | Campos sin procesar |
 

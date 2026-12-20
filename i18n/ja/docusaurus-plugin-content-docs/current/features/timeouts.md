@@ -57,11 +57,30 @@ Server は各タイムアウトとして 1 から 3,153,600,000 秒までを受�
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-Go クライアントはワークフローのタイムアウトを設定しません。`client.StartOptions` には実行
-タイムアウトもランタイムアウトもありません。名前空間の最大値を設定するか、`ScheduleAction` で
-`ExecutionTimeout` と `RunTimeout` を設定したスケジュールからワークフローを開始してください。
-[スケジュール](./schedules.md)を参照してください。この不足は
-[sdk-go issue 448](https://github.com/durable-workflow/sdk-go/issues/448) で追跡されています。
+```go
+package orders
+
+import (
+	"context"
+	"time"
+
+	"go.durable-workflow.com/sdk/client"
+)
+
+func StartAwaitPayment(ctx context.Context, sdk *client.Client) error {
+	_, err := sdk.StartNamed(ctx, "orders.await-payment", client.StartOptions{
+		WorkflowID:       "order-42",
+		TaskQueue:        "orders",
+		ExecutionTimeout: 24 * time.Hour,
+		RunTimeout:       time.Hour,
+	}, "order-42")
+	return err
+}
+```
+
+各タイムアウトは秒単位の整数の `time.Duration` で、ゼロの場合は未設定のままになります。スケジュールの
+`ScheduleAction` は、開始する実行の `ExecutionTimeout` と `RunTimeout` を設定します。
+[スケジュール](./schedules.md)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">

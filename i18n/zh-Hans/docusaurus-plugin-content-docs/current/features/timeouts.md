@@ -50,10 +50,29 @@ Server 接受 1 到 3,153,600,000 秒之间的超时值，其他任何值都会�
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-Go 客户端不设置工作流超时：`client.StartOptions` 没有执行超时或运行超时。
-请设置命名空间上限，或者从一个其 `ScheduleAction` 设置了 `ExecutionTimeout` 和
-`RunTimeout` 的调度启动该工作流；参见[调度](./schedules.md)。这一缺口在
-[sdk-go issue 448](https://github.com/durable-workflow/sdk-go/issues/448) 中跟踪。
+```go
+package orders
+
+import (
+	"context"
+	"time"
+
+	"go.durable-workflow.com/sdk/client"
+)
+
+func StartAwaitPayment(ctx context.Context, sdk *client.Client) error {
+	_, err := sdk.StartNamed(ctx, "orders.await-payment", client.StartOptions{
+		WorkflowID:       "order-42",
+		TaskQueue:        "orders",
+		ExecutionTimeout: 24 * time.Hour,
+		RunTimeout:       time.Hour,
+	}, "order-42")
+	return err
+}
+```
+
+每个超时都是以整秒为单位的 `time.Duration`；零值表示不设置。调度的 `ScheduleAction`
+会为它启动的运行设置 `ExecutionTimeout` 和 `RunTimeout`；参见[调度](./schedules.md)。
 
 </TabItem>
 <TabItem value="php" label="PHP">

@@ -59,7 +59,7 @@ Module haben eigene Versionen:
 
 | Modul | Neueste Version | Inhalt |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.7` | Startet für Tests einen isolierten Entwicklungsserver. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.8` | Startet für Tests einen isolierten Entwicklungsserver. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Ein XChaCha20-Poly1305-Schlüsselring für `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Passt einen OpenTelemetry-Meter an `metrics.Recorder` an und erzeugt Spans für Tasks und Versuche. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Der Vet-Analyzer `workflowcheck` für nicht Replay-sicheren Workflow-Code. |
@@ -189,8 +189,16 @@ Eingabe-Struct entgegennimmt. Dauerhafte Operationen sind Funktionen im Paket
 | `workflow.AppendStream`, `workflow.CloseStream`, `workflow.FailStream` | Geben Ausgaben in die benannten Ausgabestreams der Ausführung aus. Siehe [Workflow-Streams](#workflow-streams). |
 | `ctx.Now()` | Gibt die beim Replay reproduzierte Workflow-Zeit zurück. |
 | `ctx.Logger()` | Gibt den `*slog.Logger` des Workers mit der Identität von Ausführung und Task zurück. Er verwirft Einträge, während die Historie wiedergegeben wird. |
+| `ctx.WorkflowID()` | Gibt die ID der Workflow-Instanz zurück. Jede Ausführung der Instanz, einschließlich jeder Nachfolgerin per Continue-as-new, hat dieselbe Workflow-ID. |
+| `ctx.RunID()` | Gibt die ID der laufenden Ausführung zurück. Eine Nachfolgerin per Continue-as-new erhält eine neue Lauf-ID. |
 | `workflow.WithValue(ctx, key, value)` | Hängt einen workflowbezogenen Wert an, den Signal-, Update- und Abfrage-Handler lesen können. |
-| `ctx.ReadOnly()` | Gibt einen `workflow.ReadOnlyContext` mit derselben Uhr und denselben Werten zurück. |
+| `ctx.ReadOnly()` | Gibt einen `workflow.ReadOnlyContext` mit derselben Uhr, denselben Werten, derselben Workflow-ID und derselben Lauf-ID zurück. |
+
+`ctx.WorkflowID()` und `ctx.RunID()` stammen aus dem Task des Servers für die
+Ausführung, sodass jedes Replay der Ausführung dieselben Werte sieht. Abfrage-
+und Update-Handler lesen sie über dieselben Methoden an
+`workflow.ReadOnlyContext`. Außerhalb einer Workflow-Ausführung sind beide
+leer, etwa in einem Kontext, den ein Unit-Test erstellt.
 
 ```go
 package orders
@@ -459,7 +467,12 @@ func chargeCard(ctx context.Context, input ChargeInput) (string, error) {
   Timeout-Art in `Kind`.
 - **Versuchsidentität.** `worker.ActivityInfoFromContext(ctx)` gibt `TaskID`,
   `ExecutionID` (über Wiederholungen hinweg gleich), `AttemptID`,
-  `AttemptNumber`, `RunID` und `WorkerID` des aktuellen Versuchs zurück.
+  `AttemptNumber`, `WorkflowID`, `RunID` und `WorkerID` des aktuellen Versuchs
+  zurück, für entfernte und lokale Aktivitäten. `WorkflowID` und `RunID` nennen
+  den Workflow und die Ausführung, die die Aktivität eingeplant haben;
+  `WorkflowID` ist leer, wenn der Server sie weglässt. So ist etwa
+  `info.WorkflowID + "/" + info.ExecutionID` ein Schlüssel für ein externes
+  System, der bei jeder Wiederholung gleich bleibt.
   `worker.ActivityLogger(ctx)` gibt einen Logger mit dieser Identität zurück.
 - **Fortschritt.** `worker.ActivityProgress` hat die optionalen Felder
   `Message`, `Current`, `Total`, `Unit` und ein JSON-Objekt oder -Array
@@ -783,6 +796,64 @@ Um einen Workflow über seinen Namen zu starten, etwa einen von einem anderen
 SDK registrierten, verwenden Sie
 `sdk.StartNamed(ctx, name, options, arguments...)`. Die Methode gibt ein `*client.Handle[any]` zurück.
 
+### Startoptionen {#start-options}
+
+`client.StartOptions` setzt außerdem die Duplikatrichtlinie, die
+Workflow-Timeouts, ein Memo und Suchattribute für die Ausführung, die es
+startet. Jedes Feld wird nur gesendet, wenn es gesetzt ist, sodass für die
+übrigen die Standardwerte des Servers gelten:
+
+```go
+handle, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+	WorkflowID:       "order-1042",
+	TaskQueue:        "orders",
+	DuplicatePolicy:  client.DuplicatePolicyUseExisting,
+	ExecutionTimeout: 24 * time.Hour,
+	RunTimeout:       time.Hour,
+	Memo:             map[string]any{"source": "checkout"},
+	SearchAttributes: map[string]any{"Region": "eu"},
+}, OrderInput{OrderID: "1042"})
+if err != nil {
+	return err
+}
+if handle.StartOutcome == client.StartOutcomeReturnedExistingActive {
+	// order-1042 already had an open run, and the handle selects it.
+}
+```
+
+- `DuplicatePolicy` legt fest, was geschieht, wenn die Workflow-ID bereits
+  eine Ausführung hat. `client.DuplicatePolicyFail` (`fail`), der Standard des
+  Servers, wenn das Feld nicht gesetzt ist, lehnt den Start mit einem
+  `*client.Error` ab, dessen `Code` `instance_already_started` ist (HTTP 409).
+  `client.DuplicatePolicyUseExisting` (`use-existing`) gibt stattdessen die
+  offene Ausführung zurück, die ihre Eingabe, Timeouts, ihr Memo und ihre
+  Suchattribute behält. Eine Workflow-ID, deren Ausführung beendet ist, wird
+  unter beiden Richtlinien abgelehnt. Siehe
+  [Duplikatrichtlinie](../defining-workflows/starting-workflows.md#duplicate-policy).
+- `ExecutionTimeout` begrenzt die gesamte Workflow-Ausführung über alle
+  Ausführungen hinweg, einschließlich der Nachfolgerinnen per Continue-as-new.
+  `RunTimeout` begrenzt die Ausführung. Jeder Wert ist eine `time.Duration` in
+  ganzen Sekunden, von 1 bis 3.153.600.000 Sekunden. Siehe
+  [Timeouts](../features/timeouts.md#workflow-timeouts).
+- `Memo` ist eine `map[string]any`, die mit der Ausführung aufgezeichnet, aber
+  nicht indiziert wird. Der Server lehnt ein ungültiges Memo mit
+  `workflow_memo_validation_failed` ab. Siehe [Memo](../features/memo.md).
+- `SearchAttributes` ist eine `map[string]any`, die mit der Ausführung
+  indiziert wird, sodass ein [Listenfilter](#list-workflows) sie finden kann.
+  Der Server lehnt ungültige Werte mit `validation_failed` ab. Siehe
+  [Suchattribute](../features/search-attributes.md).
+
+`Handle.StartOutcome` ist `client.StartOutcomeStartedNew` für eine neue
+Ausführung oder `client.StartOutcomeReturnedExistingActive` für eine offene
+Ausführung, die `use-existing` zurückgegeben hat. Bei einem Handle aus
+`SelectRun` oder `SelectWorkflow` ist es leer.
+
+Wenn Native Server einen doppelten Start ablehnt, zeichnet er an der offenen
+Ausführung ein `StartRejected`-Ereignis auf. Ab v1.19.0 überspringt das Replay
+dieses Ereignis, sodass die Ausführung weiterläuft.
+
+### Eine Ausführung auswählen {#select-a-run}
+
 Um eine Ausführung anzusprechen, die Sie nicht in diesem Prozess gestartet
 haben, wählen Sie sie aus:
 
@@ -1028,8 +1099,13 @@ handle, receipt, err := client.SignalWithStart(ctx, sdk, ProcessOrder,
 
 `receipt.StartOutcome` ist `client.StartOutcomeStartedNew` oder
 `client.StartOutcomeReturnedExistingActive`, und das Handle wählt die
-Ausführung aus, die das Signal empfangen hat. `OpenRunPolicy: client.OpenRunFail`
-lehnt eine offene Ausführung mit `instance_already_started` ab. Eine beendete
+Ausführung aus, die das Signal empfangen hat. Die eingebetteten `StartOptions`
+nehmen dieselben [Startoptionen](#start-options) wie `client.Start` entgegen.
+Die Timeouts, das Memo und die Suchattribute gelten nur für eine Ausführung,
+die dieser Aufruf startet; eine wiederverwendete Ausführung behält ihre
+eigenen. Eine gesetzte `StartOptions.DuplicatePolicy` füllt eine leere
+`OpenRunPolicy`, und beide müssen übereinstimmen, wenn beide gesetzt sind.
+`OpenRunPolicy: client.OpenRunFail` lehnt eine offene Ausführung mit `instance_already_started` ab. Eine beendete
 Ausführung wird mit `run_not_active` abgelehnt, es sei denn, `ClosedRunPolicy`
 ist `client.ClosedRunStartNew`. Dann startet eine neue Ausführung, und
 `receipt.ClosedRunID` nennt die beendete. Setzen Sie `RequestID`, damit
@@ -1868,7 +1944,7 @@ Historie zurück. Geben Sie jedem parallelen Test eine eigene `Registry`.
 
 ## Mit einem Entwicklungsserver testen {#testing}
 
-Das Modul `workflowtest` (`v1.19.7`) startet für jeden Test einen isolierten
+Das Modul `workflowtest` (`v1.19.8`) startet für jeden Test einen isolierten
 `dw`-Entwicklungsserver mit einem freien Loopback-Port, eigenen SQLite-Daten
 und einem neuen Token. Beim ersten Einsatz lädt es die fest vorgegebene
 CLI 2.35.1 herunter und prüft sie; deren Server enthält Native Server 3.70.1:
@@ -1926,7 +2002,7 @@ listet jede Änderung seit v0.33 auf.
 
 ## Noch nicht unterstützt {#not-yet-supported}
 
-Version 1.17.0 bietet noch nicht:
+Version 1.19.0 bietet nicht:
 
 - die Auswahl des ersten Abschlusses über mehr als zwei Futures oder über
   andere Paare, als `workflow.Select` aufführt
@@ -1934,8 +2010,8 @@ Version 1.17.0 bietet noch nicht:
   Bedingungswartestellen in einem Workflow mit Update-Handlern
 - Abbruchzustellung an eine Gruppe mit einem Kind-Workflow oder an eine
   Auswahl mit einem Kind- oder Signal-Mitglied
-- ein Memo oder Suchattribute an einem gestarteten Workflow sowie deren Upserts
-  aus Workflow-Code; siehe [Memo](../features/memo.md) und
+- Upserts eines Memos oder von Suchattributen aus Workflow-Code, das Lesen des
+  Memos einer Ausführung oder das Registrieren von Suchattributen; siehe [Memo](../features/memo.md) und
   [Suchattribute](../features/search-attributes.md)
 - [Nachrichtenströme](../features/message-streams.md)
 

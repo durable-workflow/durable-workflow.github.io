@@ -117,7 +117,7 @@ Server **不**保证 Worker 只看到一次有副作用的工作。它保证的�
 
 | SDK | 执行 ID | 所属工作流和运行 | 指南 |
 | --- | --- | --- | --- |
-| Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.RunID`；Go SDK 不向活动暴露工作流 ID | [活动](../polyglot/go.md#activities) |
+| Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.WorkflowID`, `.RunID` | [活动](../polyglot/go.md#activities) |
 | PHP | `$context->activityExecutionId` | `$context->workflowId`, `$context->runId` | [逻辑活动执行标识](../polyglot/php.md#activity-identity) |
 | Python | `activity.context().info.activity_execution_id` | `.workflow_id`, `.run_id` | [逻辑活动执行标识](../polyglot/python.md#activity-identity) |
 | Rust | `ctx.activity_execution_id()` | `ctx.workflow_id()`, `ctx.run_id()` | [稳定的活动标识](../polyglot/rust.md#activity-identity) |

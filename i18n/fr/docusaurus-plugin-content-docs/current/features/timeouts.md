@@ -65,12 +65,31 @@ global de 24 heures et un délai d’expiration d’exécution d’une heure.
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-Le client Go ne fixe pas de délais d’expiration de workflow :
-`client.StartOptions` n’a ni délai global ni délai d’exécution. Fixez un
-maximum d’espace de noms, ou démarrez le workflow depuis une planification
-dont la `ScheduleAction` fixe `ExecutionTimeout` et `RunTimeout` ; consultez
-[Planifications](./schedules.md). Ce manque est suivi dans
-[l’issue 448 de sdk-go](https://github.com/durable-workflow/sdk-go/issues/448).
+```go
+package orders
+
+import (
+	"context"
+	"time"
+
+	"go.durable-workflow.com/sdk/client"
+)
+
+func StartAwaitPayment(ctx context.Context, sdk *client.Client) error {
+	_, err := sdk.StartNamed(ctx, "orders.await-payment", client.StartOptions{
+		WorkflowID:       "order-42",
+		TaskQueue:        "orders",
+		ExecutionTimeout: 24 * time.Hour,
+		RunTimeout:       time.Hour,
+	}, "order-42")
+	return err
+}
+```
+
+Chaque délai d’expiration est un `time.Duration` en secondes entières ; zéro
+le laisse non défini. La `ScheduleAction` d’une planification fixe
+`ExecutionTimeout` et `RunTimeout` pour les exécutions qu’elle démarre ;
+consultez [Planifications](./schedules.md).
 
 </TabItem>
 <TabItem value="php" label="PHP">

@@ -73,13 +73,38 @@ wieder aus.
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-Das Go SDK setzt ein Memo weder beim Start noch aus dem Workflow-Code, und
-seine Workflow-Beschreibung enthält das Memo nicht. Ein Zeitplan, der mit
+```go
+package orders
+
+import (
+	"context"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+)
+
+type Order struct {
+	ID string
+}
+
+var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+
+func StartOrder(ctx context.Context, sdk *client.Client) error {
+	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+		WorkflowID: "order-1042",
+		TaskQueue:  "orders",
+		Memo:       map[string]any{"source": "checkout"},
+	}, Order{ID: "1042"})
+	return err
+}
+```
+
+`client.StartOptions.Memo` setzt das Memo beim Start, und ein Zeitplan, der mit
 `client.ScheduleOptions.Memo` angelegt wurde, kopiert sein Memo in jeden Lauf,
-den er startet. Verwenden Sie ein anderes SDK, die
-[CLI](../polyglot/cli-reference.md) mit `dw workflow:start --memo` oder die
-HTTP-API. Siehe [Noch nicht unterstützt](../polyglot/go.md#not-yet-supported)
-im Go-SDK-Leitfaden.
+den er startet. Das Go-SDK führt keinen Memo-Upsert aus dem Workflow-Code aus,
+und seine Workflow-Beschreibung enthält das Memo nicht. Lesen Sie es mit einem
+anderen SDK, der [CLI](../polyglot/cli-reference.md) oder der HTTP-API. Siehe
+[Startoptionen](../polyglot/go.md#start-options) im Go-SDK-Leitfaden.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -231,7 +256,7 @@ im TypeScript-SDK-Leitfaden.
 
 | Operation | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| Beim Start setzen | Nein | Ja | Ja | Nein | Ja |
+| Beim Start setzen | Ja | Ja | Ja | Nein | Ja |
 | Upsert aus dem Workflow-Code | Nein | Ja | Ja | Ja | Ja |
 | Aus der Beschreibung lesen | Nein | `memo` | `memo` | Rohfelder | Rohfelder |
 

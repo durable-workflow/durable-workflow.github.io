@@ -76,6 +76,7 @@ package orders
 import (
 	"context"
 	"os"
+	"time"
 
 	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
@@ -97,8 +98,11 @@ func StartOrder(ctx context.Context) (string, error) {
 		return "", err
 	}
 	handle, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
-		WorkflowID: "order-1042",
-		TaskQueue:  "orders",
+		WorkflowID:       "order-1042",
+		TaskQueue:        "orders",
+		ExecutionTimeout: 24 * time.Hour,
+		DuplicatePolicy:  client.DuplicatePolicyUseExisting,
+		Memo:             map[string]any{"source": "checkout"},
 	}, Order{ID: "1042", Amount: 1999})
 	if err != nil {
 		return "", err
@@ -107,11 +111,11 @@ func StartOrder(ctx context.Context) (string, error) {
 }
 ```
 
-`client.StartOptions` が受け取るのは `WorkflowID` と `TaskQueue` だけです。Go クライアントは
-常に `fail` 重複ポリシーを使い、メモ、検索属性、ワークフローのタイムアウトは設定しません。
+`client.StartOptions` は `RunTimeout` と `SearchAttributes` も受け取り、
+`handle.StartOutcome` は、開始が実行を作成したのか、開いている実行を返したのかを報告します。
 拒否された開始は、`Code` が Server の `reason` である `*client.Error` を返します。
 `sdk.StartNamed` は、名前と位置引数でワークフローを開始します。
-[クライアントでワークフローを開始する](../polyglot/go.md#client)を参照してください。
+Go SDK ガイドの[開始オプション](../polyglot/go.md#start-options)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -249,10 +253,10 @@ console.log(handle.startOutcome, await handle.result());
 | 開始フィールド | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
 | `workflow_id`、`task_queue`、引数 | あり | あり | あり | あり | あり |
-| `duplicate_policy` | なし（常に `fail`） | あり | あり | あり | あり |
-| `execution_timeout_seconds`、`run_timeout_seconds` | なし | あり | あり | あり | あり |
-| `memo` | なし | あり | あり | なし | あり |
-| `search_attributes` | なし | あり | あり | なし | あり |
+| `duplicate_policy` | あり | あり | あり | あり | あり |
+| `execution_timeout_seconds`、`run_timeout_seconds` | あり | あり | あり | あり | あり |
+| `memo` | あり | あり | あり | なし | あり |
+| `search_attributes` | あり | あり | あり | なし | あり |
 | `business_key` | なし | なし | なし | なし | あり |
 
 どの SDK のクライアントでもワークフロー ID は必須です。HTTP を直接呼び出す場合は省略でき、

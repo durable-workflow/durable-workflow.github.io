@@ -69,12 +69,38 @@ Server об'єднує кожен upsert з memo запуску:
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-Go SDK не задає memo під час запуску чи з коду workflow, а його опис workflow
-не містить memo. Розклад, створений із `client.ScheduleOptions.Memo`, копіює
-свій memo в кожен запуск, який він стартує. Використовуйте інший SDK,
-[CLI](../polyglot/cli-reference.md) з `dw workflow:start --memo` або HTTP API.
-Див. [Ще не підтримується](../polyglot/go.md#not-yet-supported) у посібнику з
-Go SDK.
+```go
+package orders
+
+import (
+	"context"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+)
+
+type Order struct {
+	ID string
+}
+
+var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+
+func StartOrder(ctx context.Context, sdk *client.Client) error {
+	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+		WorkflowID: "order-1042",
+		TaskQueue:  "orders",
+		Memo:       map[string]any{"source": "checkout"},
+	}, Order{ID: "1042"})
+	return err
+}
+```
+
+`client.StartOptions.Memo` задає memo під час запуску, а розклад, створений із
+`client.ScheduleOptions.Memo`, копіює свій memo в кожен запуск, який він
+стартує. Go SDK не виконує upsert memo з коду workflow, а його опис workflow
+не містить memo. Читайте його за допомогою іншого SDK,
+[CLI](../polyglot/cli-reference.md) або HTTP API. Див.
+[Параметри запуску](../polyglot/go.md#start-options) у посібнику з Go SDK.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -222,7 +248,7 @@ console.log((await handle.describe()).raw['memo']);
 
 | Операція | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| Задавання під час запуску | Ні | Так | Так | Ні | Так |
+| Задавання під час запуску | Так | Так | Так | Ні | Так |
 | Upsert з коду workflow | Ні | Так | Так | Так | Так |
 | Читання з опису | Ні | `memo` | `memo` | Сирі поля | Сирі поля |
 

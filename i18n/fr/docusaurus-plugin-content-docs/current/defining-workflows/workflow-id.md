@@ -119,23 +119,35 @@ identifiants de l’exécution qui l’a planifiée.
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-Le SDK Go n’expose aucun des deux identifiants au code de workflow. Une
-activité lit l’identifiant de l’exécution qui l’a planifiée depuis
-`worker.ActivityInfoFromContext`, mais pas l’identifiant de workflow.
-Quand le code a besoin de l’identifiant de workflow, transmettez-le dans
-l’entrée au démarrage du workflow.
-
 ```go
 package orders
 
 import (
 	"context"
 
+	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
 )
 
+type Order struct {
+	ID string
+}
+
 type Receipt struct {
-	OrderID string
+	OrderID    string
+	WorkflowID string
+	RunID      string
+}
+
+var RecordReceipt = dw.Activity[Receipt, string]("orders.record-receipt")
+
+func receiptWorkflow(ctx workflow.Context, input Order) (string, error) {
+	return workflow.CallActivity(ctx, RecordReceipt, Receipt{
+		OrderID:    input.ID,
+		WorkflowID: ctx.WorkflowID(),
+		RunID:      ctx.RunID(),
+	})
 }
 
 func recordReceipt(ctx context.Context, input Receipt) (string, error) {
@@ -143,9 +155,17 @@ func recordReceipt(ctx context.Context, input Receipt) (string, error) {
 	if !ok {
 		return "", nil
 	}
+	// info.WorkflowID and info.RunID name the run that scheduled this activity.
 	return info.RunID + ":" + input.OrderID, nil
 }
 ```
+
+Le code de workflow lit `ctx.WorkflowID()` et `ctx.RunID()`, et les
+gestionnaires de requête de lecture et de mise à jour lisent les mêmes
+méthodes sur `workflow.ReadOnlyContext`. Une activité lit `WorkflowID` et `RunID` depuis
+`worker.ActivityInfoFromContext` ; `WorkflowID` est vide quand le Server
+l’omet. Consultez [Workflows](../polyglot/go.md#workflows) dans le guide du
+SDK Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">

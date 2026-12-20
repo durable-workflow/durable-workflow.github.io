@@ -71,13 +71,38 @@ cobrança e o lê de volta.
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-O SDK de Go não define um memo no início nem a partir do código de workflow,
-e a descrição de workflow que ele devolve não inclui o memo. Um agendamento
-criado com `client.ScheduleOptions.Memo` copia seu memo para cada execução
-que inicia. Use outro SDK, a [CLI](../polyglot/cli-reference.md) com
-`dw workflow:start --memo`, ou a API HTTP. Consulte
-[Ainda não suportado](../polyglot/go.md#not-yet-supported) no guia do SDK de
-Go.
+```go
+package orders
+
+import (
+	"context"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+)
+
+type Order struct {
+	ID string
+}
+
+var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+
+func StartOrder(ctx context.Context, sdk *client.Client) error {
+	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+		WorkflowID: "order-1042",
+		TaskQueue:  "orders",
+		Memo:       map[string]any{"source": "checkout"},
+	}, Order{ID: "1042"})
+	return err
+}
+```
+
+`client.StartOptions.Memo` define o memo no início, e um agendamento criado
+com `client.ScheduleOptions.Memo` copia seu memo para cada execução que
+inicia. O SDK de Go não faz upsert de um memo a partir do código de workflow,
+e a descrição de workflow que ele devolve não inclui o memo. Leia-o com outro
+SDK, a [CLI](../polyglot/cli-reference.md) ou a API HTTP. Consulte
+[Opções de início](../polyglot/go.md#start-options) no guia do SDK de Go.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -225,7 +250,7 @@ no guia do SDK de TypeScript.
 
 | Operação | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| Definir no início | Não | Sim | Sim | Não | Sim |
+| Definir no início | Sim | Sim | Sim | Não | Sim |
 | Fazer upsert a partir do código de workflow | Não | Sim | Sim | Sim | Sim |
 | Ler na descrição | Não | `memo` | `memo` | Campos brutos | Campos brutos |
 

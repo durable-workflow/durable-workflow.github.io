@@ -58,7 +58,7 @@ Go SDK дає змогу писати workflows, activities і workers мово�
 
 | Модуль | Остання версія | Вміст |
 | --- | --- | --- |
-| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.7` | Запускає ізольований сервер розробки для тестів. |
+| `go.durable-workflow.com/sdk/workflowtest` | `v1.19.8` | Запускає ізольований сервер розробки для тестів. |
 | `go.durable-workflow.com/sdk/payloadcrypto` | `v0.3.0` | Keyring XChaCha20-Poly1305 для `payload.Codec`. |
 | `go.durable-workflow.com/sdk/otel` | `v0.4.0` | Адаптує meter OpenTelemetry до `metrics.Recorder` і створює spans завдань і спроб. |
 | `go.durable-workflow.com/sdk/analyzer` | `v0.2.0` | Аналізатор vet `workflowcheck` для небезпечного для replay коду workflow. |
@@ -186,8 +186,15 @@ Durable-операції — це функції пакета `workflow`:
 | `workflow.AppendStream`, `workflow.CloseStream`, `workflow.FailStream` | Створюють елементи в іменованих вихідних потоках run. Див. [Потоки workflow](#workflow-streams). |
 | `ctx.Now()` | Повертає відтворений час workflow. |
 | `ctx.Logger()` | Повертає `*slog.Logger` worker з ідентичністю run і завдання. Під час replay історії він відкидає записи. |
+| `ctx.WorkflowID()` | Повертає ідентифікатор екземпляра workflow. Кожен run екземпляра, зокрема кожен наступник continue-as-new, має той самий ідентифікатор workflow. |
+| `ctx.RunID()` | Повертає ідентифікатор run, що виконується. Наступник continue-as-new отримує новий ідентифікатор run. |
 | `workflow.WithValue(ctx, key, value)` | Додає значення в межах workflow, яке можуть читати обробники signal, update та query. |
-| `ctx.ReadOnly()` | Повертає `workflow.ReadOnlyContext` з тим самим годинником і значеннями. |
+| `ctx.ReadOnly()` | Повертає `workflow.ReadOnlyContext` з тим самим годинником, значеннями, ідентифікатором workflow та ідентифікатором run. |
+
+`ctx.WorkflowID()` і `ctx.RunID()` надходять із завдання Server для run, тому
+кожен replay run бачить ті самі значення. Обробники query та update читають їх
+тими самими методами на `workflow.ReadOnlyContext`. Обидва порожні поза
+виконанням workflow, наприклад у контексті, створеному модульним тестом.
 
 ```go
 package orders
@@ -448,8 +455,12 @@ func chargeCard(ctx context.Context, input ChargeInput) (string, error) {
   `*worker.ActivityTimeoutError` із видом тайм-ауту в `Kind`.
 - **Ідентичність спроби.** `worker.ActivityInfoFromContext(ctx)` повертає
   `TaskID`, `ExecutionID` (спільний для повторних спроб), `AttemptID`,
-  `AttemptNumber`, `RunID` і `WorkerID` поточної спроби.
-  `worker.ActivityLogger(ctx)` повертає logger із цією ідентичністю.
+  `AttemptNumber`, `WorkflowID`, `RunID` і `WorkerID` поточної спроби, для
+  віддалених і локальних activity. `WorkflowID` і `RunID` називають workflow і
+  run, які запланували activity; `WorkflowID` порожній, коли Server його не
+  передає. Наприклад, `info.WorkflowID + "/" + info.ExecutionID` — це ключ
+  для зовнішньої системи, який залишається тим самим під час кожної повторної
+  спроби. `worker.ActivityLogger(ctx)` повертає logger із цією ідентичністю.
 - **Прогрес.** `worker.ActivityProgress` має необов'язкові `Message`,
   `Current`, `Total`, `Unit` і `Details` — об'єкт або масив JSON. Нульове
   значення записує heartbeat без прогресу.
@@ -757,6 +768,62 @@ result, err := handle.Result(ctx)
 використовуйте `sdk.StartNamed(ctx, name, options, arguments...)`, що
 повертає `*client.Handle[any]`.
 
+### Параметри запуску {#start-options}
+
+`client.StartOptions` також задає політику дублікатів, тайм-аути workflow,
+memo і search attributes для run, який він запускає. Кожне поле надсилається
+лише тоді, коли його задано, тож для решти застосовуються типові значення
+Server:
+
+```go
+handle, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+	WorkflowID:       "order-1042",
+	TaskQueue:        "orders",
+	DuplicatePolicy:  client.DuplicatePolicyUseExisting,
+	ExecutionTimeout: 24 * time.Hour,
+	RunTimeout:       time.Hour,
+	Memo:             map[string]any{"source": "checkout"},
+	SearchAttributes: map[string]any{"Region": "eu"},
+}, OrderInput{OrderID: "1042"})
+if err != nil {
+	return err
+}
+if handle.StartOutcome == client.StartOutcomeReturnedExistingActive {
+	// order-1042 already had an open run, and the handle selects it.
+}
+```
+
+- `DuplicatePolicy` визначає, що відбувається, коли ідентифікатор workflow
+  уже має run. `client.DuplicatePolicyFail` (`fail`), типове значення Server,
+  коли поле не задано, відхиляє запуск із `*client.Error`, чий `Code` —
+  `instance_already_started` (HTTP 409). `client.DuplicatePolicyUseExisting`
+  (`use-existing`) натомість повертає відкритий run, який зберігає свої вхідні
+  дані, тайм-аути, memo і search attributes. Ідентифікатор workflow, чий run
+  закрито, відхиляється за будь-якої політики. Див.
+  [Політика дублікатів](../defining-workflows/starting-workflows.md#duplicate-policy).
+- `ExecutionTimeout` обмежує все виконання workflow, на всіх run, зокрема на
+  наступниках continue-as-new. `RunTimeout` обмежує run. Кожен із них — це
+  `time.Duration` у цілих секундах, від 1 до 3 153 600 000 секунд. Див.
+  [Тайм-аути](../features/timeouts.md#workflow-timeouts).
+- `Memo` — це `map[string]any`, що записується разом із run, але не
+  індексується. Server відхиляє недійсний memo з
+  `workflow_memo_validation_failed`. Див. [Memo](../features/memo.md).
+- `SearchAttributes` — це `map[string]any`, що індексується разом із run, тож
+  [фільтр списку](#list-workflows) може його знайти. Server відхиляє недійсні
+  значення з `validation_failed`. Див.
+  [Search attributes](../features/search-attributes.md).
+
+`Handle.StartOutcome` дорівнює `client.StartOutcomeStartedNew` для нового run
+або `client.StartOutcomeReturnedExistingActive` для відкритого run, який
+повернула `use-existing`. Він порожній для handle з `SelectRun` або
+`SelectWorkflow`.
+
+Коли Native Server відхиляє дубльований запуск, він записує подію
+`StartRejected` у відкритий run. Починаючи з v1.19.0, replay пропускає цю
+подію, тож run продовжується.
+
+### Вибір run {#select-a-run}
+
 Щоб звернутися до run, який ви запустили не в цьому процесі, виберіть його:
 
 ```go
@@ -991,7 +1058,12 @@ handle, receipt, err := client.SignalWithStart(ctx, sdk, ProcessOrder,
 
 `receipt.StartOutcome` дорівнює `client.StartOutcomeStartedNew` або
 `client.StartOutcomeReturnedExistingActive`, а handle вибирає run, який
-отримав signal. `OpenRunPolicy: client.OpenRunFail` відхиляє відкритий run
+отримав signal. Вбудовані `StartOptions` приймають ті самі
+[параметри запуску](#start-options), що й `client.Start`. Тайм-аути, memo і
+search attributes застосовуються лише до run, який запускає цей виклик;
+повторно використаний run зберігає власні. Задана
+`StartOptions.DuplicatePolicy` заповнює порожню `OpenRunPolicy`, і якщо задано
+обидві, вони мають збігатися. `OpenRunPolicy: client.OpenRunFail` відхиляє відкритий run
 з `instance_already_started`. Закритий run відхиляється з `run_not_active`,
 якщо `ClosedRunPolicy` не дорівнює `client.ClosedRunStartNew`: тоді
 запускається новий run, а закритий указується в `receipt.ClosedRunID`.
@@ -1787,7 +1859,7 @@ timers. Фейк локальної activity виконується один р�
 
 ## Тестування із сервером розробки {#testing}
 
-Модуль `workflowtest` (`v1.19.7`) запускає для кожного тесту ізольований
+Модуль `workflowtest` (`v1.19.8`) запускає для кожного тесту ізольований
 сервер розробки `dw` з вільним loopback-портом, власними даними SQLite
 і новим токеном. Під час першого використання він завантажує й перевіряє
 зафіксований CLI 2.35.1, сервер якого містить Native Server 3.70.1:
@@ -1844,7 +1916,7 @@ Go SDK дотримується семантичного версіонуван�
 
 ## Ще не підтримується {#not-yet-supported}
 
-Версія 1.17.0 поки не надає:
+Версія 1.19.0 не надає:
 
 - вибору першого завершення понад два futures або для пар, інших, ніж
   перелічені для `workflow.Select`
@@ -1852,8 +1924,8 @@ Go SDK дотримується семантичного версіонуван�
   що має обробники update
 - доставки скасування до групи з дочірнім workflow або до вибору з
   учасником-дочірнім workflow чи signal
-- memo чи search attributes для запущеного workflow, а також їх upsert з
-  коду workflow; див. [Memo](../features/memo.md) і
+- upsert memo чи search attributes з коду workflow, читання memo run або
+  реєстрації search attributes; див. [Memo](../features/memo.md) і
   [Search attributes](../features/search-attributes.md)
 - [потоків повідомлень](../features/message-streams.md)
 

@@ -111,22 +111,35 @@ Replays gleich. Aktivitätscode liest die IDs des Laufs, der ihn geplant hat.
 <Tabs groupId="sdk-language">
 <TabItem value="go" label="Go" default>
 
-Das Go-SDK stellt Workflow-Code keine der beiden IDs bereit. Eine Aktivität
-liest die Lauf-ID des Laufs, der sie geplant hat, aus
-`worker.ActivityInfoFromContext`, nicht aber die Workflow-ID. Wenn Code die
-Workflow-ID benötigt, übergeben Sie sie beim Start des Workflows in der Eingabe.
-
 ```go
 package orders
 
 import (
 	"context"
 
+	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
 )
 
+type Order struct {
+	ID string
+}
+
 type Receipt struct {
-	OrderID string
+	OrderID    string
+	WorkflowID string
+	RunID      string
+}
+
+var RecordReceipt = dw.Activity[Receipt, string]("orders.record-receipt")
+
+func receiptWorkflow(ctx workflow.Context, input Order) (string, error) {
+	return workflow.CallActivity(ctx, RecordReceipt, Receipt{
+		OrderID:    input.ID,
+		WorkflowID: ctx.WorkflowID(),
+		RunID:      ctx.RunID(),
+	})
 }
 
 func recordReceipt(ctx context.Context, input Receipt) (string, error) {
@@ -134,9 +147,16 @@ func recordReceipt(ctx context.Context, input Receipt) (string, error) {
 	if !ok {
 		return "", nil
 	}
+	// info.WorkflowID and info.RunID name the run that scheduled this activity.
 	return info.RunID + ":" + input.OrderID, nil
 }
 ```
+
+Workflow-Code liest `ctx.WorkflowID()` und `ctx.RunID()`, und Abfrage- und
+Update-Handler lesen dieselben Methoden an `workflow.ReadOnlyContext`. Eine
+Aktivität liest `WorkflowID` und `RunID` aus `worker.ActivityInfoFromContext`;
+`WorkflowID` ist leer, wenn der Server sie weglässt. Siehe
+[Workflows](../polyglot/go.md#workflows) im Go-SDK-Leitfaden.
 
 </TabItem>
 <TabItem value="php" label="PHP">

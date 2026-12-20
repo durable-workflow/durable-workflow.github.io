@@ -140,7 +140,7 @@ Server **не** обіцяє, що worker побачить роботу з по�
 
 | SDK | Ідентифікатор виконання | Workflow і запуск-власник | Посібник |
 | --- | --- | --- | --- |
-| Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.RunID`; Go SDK не надає activity ідентифікатор workflow | [Activity](../polyglot/go.md#activities) |
+| Go | `worker.ActivityInfoFromContext(ctx)` `.ExecutionID` | `.WorkflowID`, `.RunID` | [Activity](../polyglot/go.md#activities) |
 | PHP | `$context->activityExecutionId` | `$context->workflowId`, `$context->runId` | [Ідентичність логічного виконання activity](../polyglot/php.md#activity-identity) |
 | Python | `activity.context().info.activity_execution_id` | `.workflow_id`, `.run_id` | [Ідентичність логічного виконання activity](../polyglot/python.md#activity-identity) |
 | Rust | `ctx.activity_execution_id()` | `ctx.workflow_id()`, `ctx.run_id()` | [Стабільна ідентичність activity](../polyglot/rust.md#activity-identity) |

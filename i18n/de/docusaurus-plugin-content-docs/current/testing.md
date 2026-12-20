@@ -240,7 +240,7 @@ Servers, Signale, Updates, Kind-Workflows, Worker-Sitzungen, externen
 Payload-Speicher und Historienexport.
 
 In Go startet das Modul `workflowtest`
-(`go.durable-workflow.com/sdk/workflowtest` v1.19.7) diesen Server für jeden
+(`go.durable-workflow.com/sdk/workflowtest` v1.19.8) diesen Server für jeden
 Test. Es lädt beim ersten Gebrauch die festgelegte CLI 2.35.1 herunter und
 verifiziert sie, deren Server Native Server 3.70.1 ist, und gibt jedem Test
 einen freien Loopback-Port, ein eigenes Datenverzeichnis und ein frisches

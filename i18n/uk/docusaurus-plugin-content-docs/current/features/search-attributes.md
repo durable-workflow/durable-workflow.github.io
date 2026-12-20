@@ -95,8 +95,24 @@ import (
 	"context"
 	"fmt"
 
+	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
 )
+
+type Order struct {
+	ID string
+}
+
+var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+
+func StartOrder(ctx context.Context, sdk *client.Client) error {
+	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+		WorkflowID:       "order-1042",
+		TaskQueue:        "orders",
+		SearchAttributes: map[string]any{"OrderStatus": "received"},
+	}, Order{ID: "1042"})
+	return err
+}
 
 func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 	page, err := sdk.ListWorkflows(ctx, client.ListOptions{Query: `OrderStatus = "charged"`})
@@ -110,12 +126,12 @@ func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 }
 ```
 
-Клієнт Go фільтрує списки workflow за search attributes за допомогою
-`ListOptions.Query`. Go SDK не задає search attributes під час запуску чи з
-коду workflow і не реєструє їх. Для цього використовуйте клієнт іншого SDK,
-CLI або HTTP API. Див.
-[Ще не підтримується](../polyglot/go.md#not-yet-supported) у посібнику з Go
-SDK.
+Клієнт Go задає search attributes під час запуску за допомогою
+`client.StartOptions.SearchAttributes` і фільтрує за ними списки workflow за
+допомогою `ListOptions.Query`. Go SDK не виконує upsert search attributes з
+коду workflow і не реєструє їх. Щоб зареєструвати `OrderStatus`,
+використовуйте клієнт іншого SDK, CLI або HTTP API. Див.
+[Параметри запуску](../polyglot/go.md#start-options) у посібнику з Go SDK.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -273,7 +289,7 @@ TypeScript SDK задає search attributes під час запуску й з �
 | Операція | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
 | Реєстрація, перелік і видалення визначень | Ні | Так | Так | Ні | Ні |
-| Задавання під час запуску | Ні | Так | Так | Ні | Так |
+| Задавання під час запуску | Так | Так | Так | Ні | Так |
 | Upsert з коду workflow | Ні | Так | Так | Так | Так |
 | Фільтрування списків workflow | Так | Так | Так | Так | Ні |
 

@@ -96,8 +96,24 @@ import (
 	"context"
 	"fmt"
 
+	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
 )
+
+type Order struct {
+	ID string
+}
+
+var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+
+func StartOrder(ctx context.Context, sdk *client.Client) error {
+	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+		WorkflowID:       "order-1042",
+		TaskQueue:        "orders",
+		SearchAttributes: map[string]any{"OrderStatus": "received"},
+	}, Order{ID: "1042"})
+	return err
+}
 
 func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 	page, err := sdk.ListWorkflows(ctx, client.ListOptions{Query: `OrderStatus = "charged"`})
@@ -112,12 +128,12 @@ func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 ```
 
 
-Ein Go-Client filtert Workflow-Listen mit `ListOptions.Query` nach
-Suchattributen. Das Go SDK setzt Suchattribute weder beim Start noch aus dem
-Workflow-Code und registriert sie nicht. Verwenden Sie dafür den Client eines
-anderen SDK, die CLI oder die HTTP-API. Siehe
-[Noch nicht unterstützt](../polyglot/go.md#not-yet-supported) im
-Go-SDK-Leitfaden.
+Ein Go-Client setzt Suchattribute beim Start mit
+`client.StartOptions.SearchAttributes` und filtert Workflow-Listen mit
+`ListOptions.Query` danach. Das Go SDK führt keinen Upsert von Suchattributen
+aus dem Workflow-Code aus und registriert sie nicht. Verwenden Sie den Client
+eines anderen SDK, die CLI oder die HTTP-API, um `OrderStatus` zu registrieren.
+Siehe [Startoptionen](../polyglot/go.md#start-options) im Go-SDK-Leitfaden.
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -279,7 +295,7 @@ im TypeScript-SDK-Leitfaden.
 | Operation | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
 | Definitionen registrieren, auflisten und löschen | Nein | Ja | Ja | Nein | Nein |
-| Beim Start setzen | Nein | Ja | Ja | Nein | Ja |
+| Beim Start setzen | Ja | Ja | Ja | Nein | Ja |
 | Upsert aus dem Workflow-Code | Nein | Ja | Ja | Ja | Ja |
 | Workflow-Listen filtern | Ja | Ja | Ja | Ja | Nein |
 

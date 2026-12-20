@@ -79,8 +79,24 @@ import (
 	"context"
 	"fmt"
 
+	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
 )
+
+type Order struct {
+	ID string
+}
+
+var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+
+func StartOrder(ctx context.Context, sdk *client.Client) error {
+	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+		WorkflowID:       "order-1042",
+		TaskQueue:        "orders",
+		SearchAttributes: map[string]any{"OrderStatus": "received"},
+	}, Order{ID: "1042"})
+	return err
+}
 
 func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 	page, err := sdk.ListWorkflows(ctx, client.ListOptions{Query: `OrderStatus = "charged"`})
@@ -94,9 +110,10 @@ func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 }
 ```
 
-Go 客户端通过 `ListOptions.Query` 按搜索属性筛选工作流列表。Go SDK
-不会在启动时或从工作流代码中设置搜索属性，也不会注册它们。这些操作请使用其他 SDK 的客户端、
-CLI 或 HTTP API。参见 Go SDK 指南中的[尚不支持的功能](../polyglot/go.md#not-yet-supported)。
+Go 客户端通过 `client.StartOptions.SearchAttributes` 在启动时设置搜索属性，并通过
+`ListOptions.Query` 按搜索属性筛选工作流列表。Go SDK 不会从工作流代码中 upsert 搜索属性，
+也不会注册它们。请使用其他 SDK 的客户端、CLI 或 HTTP API 注册 `OrderStatus`。参见
+Go SDK 指南中的[启动选项](../polyglot/go.md#start-options)。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -247,7 +264,7 @@ TypeScript SDK 在启动时和从工作流代码中设置搜索属性。它不�
 | 操作 | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
 | 注册、列出和删除定义 | 否 | 是 | 是 | 否 | 否 |
-| 在启动时设置 | 否 | 是 | 是 | 否 | 是 |
+| 在启动时设置 | 是 | 是 | 是 | 否 | 是 |
 | 从工作流代码中 upsert | 否 | 是 | 是 | 是 | 是 |
 | 筛选工作流列表 | 是 | 是 | 是 | 是 | 否 |
 

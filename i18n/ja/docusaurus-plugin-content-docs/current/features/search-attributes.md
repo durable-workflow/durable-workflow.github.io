@@ -88,8 +88,24 @@ import (
 	"context"
 	"fmt"
 
+	dw "go.durable-workflow.com/sdk"
 	"go.durable-workflow.com/sdk/client"
 )
+
+type Order struct {
+	ID string
+}
+
+var ProcessOrder = dw.Workflow[Order, string]("orders.process")
+
+func StartOrder(ctx context.Context, sdk *client.Client) error {
+	_, err := client.Start(ctx, sdk, ProcessOrder, client.StartOptions{
+		WorkflowID:       "order-1042",
+		TaskQueue:        "orders",
+		SearchAttributes: map[string]any{"OrderStatus": "received"},
+	}, Order{ID: "1042"})
+	return err
+}
 
 func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 	page, err := sdk.ListWorkflows(ctx, client.ListOptions{Query: `OrderStatus = "charged"`})
@@ -103,10 +119,11 @@ func ChargedOrders(ctx context.Context, sdk *client.Client) error {
 }
 ```
 
-Go クライアントは、`ListOptions.Query` を使って検索属性でワークフローの一覧を絞り込みます。
-Go SDK は、開始時にもワークフローコードからも検索属性を設定せず、登録もしません。それらには
-別の SDK のクライアント、CLI、HTTP API を使ってください。Go SDK ガイドの
-[まだサポートされていないもの](../polyglot/go.md#not-yet-supported)を参照してください。
+Go クライアントは、`client.StartOptions.SearchAttributes` で開始時に検索属性を設定し、
+`ListOptions.Query` を使ってそれらでワークフローの一覧を絞り込みます。Go SDK はワークフローコードから
+検索属性を upsert せず、登録もしません。`OrderStatus` の登録には、別の SDK のクライアント、CLI、
+HTTP API を使ってください。Go SDK ガイドの
+[開始オプション](../polyglot/go.md#start-options)を参照してください。
 
 </TabItem>
 <TabItem value="php" label="PHP">
@@ -261,7 +278,7 @@ TypeScript SDK は、開始時とワークフローコードから検索属性�
 | 操作 | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
 | 定義の登録、一覧表示、削除 | いいえ | はい | はい | いいえ | いいえ |
-| 開始時に設定する | いいえ | はい | はい | いいえ | はい |
+| 開始時に設定する | はい | はい | はい | いいえ | はい |
 | ワークフローコードから upsert する | いいえ | はい | はい | はい | はい |
 | ワークフローの一覧を絞り込む | はい | はい | はい | はい | いいえ |
 
