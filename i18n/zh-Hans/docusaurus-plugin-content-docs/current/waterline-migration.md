@@ -21,7 +21,7 @@ keywords:
 | 发行形式 | 状态 | 支持 |
 | --- | --- | --- |
 | 内置于 Server 的 Waterline（3.52.1 及更高版本） | 当前形式 | 随每个 Server 发布受支持。 |
-| `durableworkflow/waterline` 服务镜像（最后发布 2.25.9） | 自 Server 3.52.1 起**弃用**，于 2026-12-11 公告。 | 安全修复持续到 **2027-06-30**。此日期之后不再受支持。 |
+| `durableworkflow/waterline` 服务镜像（最后发布 2.25.11） | 自 Server 3.52.1 起**弃用**，于 2026-12-11 公告。 | 安全修复持续到 **2027-06-30**。此日期之后不再受支持。 |
 | `durable-workflow/waterline` Composer 软件包 2.x（嵌入式 Laravel） | 已冻结 | 受支持。安全修复继续提供。不再添加新功能，也不会为现有用户移除任何功能。 |
 
 只有服务镜像被弃用。如果你在 Laravel 应用中安装 Composer 软件包，则无需执行本指南中的任何步骤：该软件包会像现在一样继续工作。这也包括该软件包在 Laravel 中托管的服务适配器（在你自己的 Laravel 应用中设置 `WATERLINE_BACKEND=service`），准备就绪时，你可以用同样的方式将其迁移到内置 UI。
@@ -58,7 +58,7 @@ keywords:
 ```yaml
 services:
   waterline:
-    image: durableworkflow/waterline:2.25.9
+    image: durableworkflow/waterline:2.25.11
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"
@@ -118,7 +118,7 @@ spec:
     spec:
       containers:
         - name: waterline
-          image: durableworkflow/waterline:2.25.9
+          image: durableworkflow/waterline:2.25.11
           ports:
             - containerPort: 8080
           env:

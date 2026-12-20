@@ -24,7 +24,7 @@ servicio de Waterline a la interfaz incorporada.
 | Distribución | Estado | Soporte |
 | --- | --- | --- |
 | Waterline incorporado en Server (3.52.1 y posteriores) | Actual | Mantenido con cada versión de Server. |
-| Imagen de servicio `durableworkflow/waterline` (última versión 2.25.9) | **Obsoleta** desde Server 3.52.1. Anunciado el 2026-12-11. | Correcciones de seguridad hasta el **2027-06-30**. Sin soporte después de esa fecha. |
+| Imagen de servicio `durableworkflow/waterline` (última versión 2.25.11) | **Obsoleta** desde Server 3.52.1. Anunciado el 2026-12-11. | Correcciones de seguridad hasta el **2027-06-30**. Sin soporte después de esa fecha. |
 | Paquete Composer `durable-workflow/waterline` 2.x (Laravel integrado) | Congelado | Mantenido. Siguen las correcciones de seguridad. No hay funciones nuevas y no se elimina nada para los usuarios existentes. |
 
 Solo la imagen de servicio está obsoleta. Si instalas el paquete Composer en
@@ -111,7 +111,7 @@ de la imagen:
 ```yaml
 services:
   waterline:
-    image: durableworkflow/waterline:2.25.9
+    image: durableworkflow/waterline:2.25.11
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"
@@ -175,7 +175,7 @@ spec:
     spec:
       containers:
         - name: waterline
-          image: durableworkflow/waterline:2.25.9
+          image: durableworkflow/waterline:2.25.11
           ports:
             - containerPort: 8080
           env:
