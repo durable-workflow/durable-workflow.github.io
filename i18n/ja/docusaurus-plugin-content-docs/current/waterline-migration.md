@@ -21,7 +21,7 @@ Server 3.52.1 から、Server は運用 UI の Waterline を自身のポート�
 | 配布形態 | 状態 | サポート |
 | --- | --- | --- |
 | Server に組み込まれた Waterline（3.52.1 以降） | 現行 | Server の各リリースとともにサポートされます。 |
-| `durableworkflow/waterline` サービスイメージ（最終リリース 2.25.9） | Server 3.52.1 で**非推奨**。2026-12-11 に告知。 | セキュリティ修正は **2027-06-30** まで提供されます。その日以降はサポート対象外です。 |
+| `durableworkflow/waterline` サービスイメージ（最終リリース 2.25.11） | Server 3.52.1 で**非推奨**。2026-12-11 に告知。 | セキュリティ修正は **2027-06-30** まで提供されます。その日以降はサポート対象外です。 |
 | `durable-workflow/waterline` Composer パッケージ 2.x（組み込み Laravel） | 凍結 | サポートされます。セキュリティ修正は継続します。新機能はなく、既存ユーザー向けの機能も削除されません。 |
 
 非推奨になったのはサービスイメージだけです。Laravel アプリケーションに Composer パッケージをインストールしている場合、このガイドの作業は不要で、パッケージは現在と同じように動き続けます。パッケージの Laravel ホスト型サービスアダプター（自分の Laravel アプリケーション内での `WATERLINE_BACKEND=service`）も同様で、準備ができたら同じ方法で組み込み UI へ移行できます。
@@ -58,7 +58,7 @@ Server 3.52.1 から、Server は運用 UI の Waterline を自身のポート�
 ```yaml
 services:
   waterline:
-    image: durableworkflow/waterline:2.25.9
+    image: durableworkflow/waterline:2.25.11
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"
@@ -118,7 +118,7 @@ spec:
     spec:
       containers:
         - name: waterline
-          image: durableworkflow/waterline:2.25.9
+          image: durableworkflow/waterline:2.25.11
           ports:
             - containerPort: 8080
           env:
