@@ -43,9 +43,13 @@ acción para que las ejecuciones iniciadas avancen.
 
 Una segunda programación con el mismo ID en el namespace se rechaza con
 `409 schedule_already_exists`, y un ID desconocido devuelve
-`404 schedule_not_found`. Native Server rechaza `search_attributes` no vacíos al
-crear y actualizar con `422 schedule_search_attributes_unavailable`; usa el
-memo o establece los atributos de búsqueda desde el código de workflow.
+`404 schedule_not_found`. Los `search_attributes` se validan contra los atributos de búsqueda
+registrados en el namespace, igual que al iniciar un workflow, y se copian en
+cada ejecución que inicia la programación. Una actualización con
+`search_attributes` los reemplaza para las ejecuciones posteriores, y un valor
+vacío los elimina. Una `query` de la lista de programaciones puede filtrar por
+ellos. Native Server anterior a 3.71.0 rechaza `search_attributes` no vacíos con
+`422 schedule_search_attributes_unavailable`.
 
 Cada cambio del ciclo de vida se registra en el flujo de auditoría propio de la
 programación, y cada ejecución que inicia una programación registra un evento

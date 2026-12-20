@@ -44,10 +44,13 @@ de l’action pour que les exécutions démarrées progressent.
 
 Une seconde planification avec le même identifiant dans le namespace est
 refusée avec `409 schedule_already_exists`, et un identifiant inconnu renvoie
-`404 schedule_not_found`. Native Server refuse des `search_attributes` non
-vides à la création et à la modification avec
-`422 schedule_search_attributes_unavailable` ; utilisez le mémo, ou définissez
-les attributs de recherche depuis le code de workflow.
+`404 schedule_not_found`. Les `search_attributes` sont vérifiés par rapport aux attributs de recherche
+enregistrés dans le namespace, comme au démarrage d'un workflow, et copiés sur
+chaque exécution que la planification démarre. Une modification avec
+`search_attributes` les remplace pour les exécutions suivantes, et une valeur
+vide les efface. Une `query` de la liste des planifications peut filtrer sur
+eux. Native Server avant 3.71.0 refuse des `search_attributes` non vides avec
+`422 schedule_search_attributes_unavailable`.
 
 Chaque changement de cycle de vie est enregistré dans le flux d’audit propre
 à la planification, et chaque exécution démarrée par une planification

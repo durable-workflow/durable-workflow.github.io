@@ -41,9 +41,12 @@ import TabItem from '@theme/TabItem';
 
 Другий розклад із тим самим ідентифікатором у просторі імен відхиляється з
 `409 schedule_already_exists`, а невідомий ідентифікатор повертає
-`404 schedule_not_found`. Native Server відхиляє непорожні `search_attributes`
-під час створення та оновлення з `422 schedule_search_attributes_unavailable`;
-використовуйте memo або задавайте search attributes з коду workflow.
+`404 schedule_not_found`. `search_attributes` перевіряються за пошуковими атрибутами, зареєстрованими в
+просторі імен, як під час запуску workflow, і копіюються в кожен запуск, який
+стартує розклад. Оновлення з `search_attributes` замінює їх для наступних
+запусків, а порожнє значення їх очищає. `query` списку розкладів може
+фільтрувати за ними. Native Server до 3.71.0 відхиляє непорожні
+`search_attributes` з `422 schedule_search_attributes_unavailable`.
 
 Кожна зміна життєвого циклу записується у власний потік аудиту розкладу, а
 кожен запуск, який починає розклад, записує подію `ScheduleTriggered`; див.

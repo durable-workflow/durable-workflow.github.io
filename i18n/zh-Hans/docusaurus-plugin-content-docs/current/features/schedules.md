@@ -39,9 +39,10 @@ Worker 或 cron 守护进程保持运行，不过必须有 Worker 轮询该动�
   以及 `paused`。
 
 在同一命名空间中以相同 ID 创建第二个调度会以 `409 schedule_already_exists`
-被拒绝，未知 ID 则返回 `404 schedule_not_found`。Native Server 在创建和更新时
-会以 `422 schedule_search_attributes_unavailable` 拒绝非空的
-`search_attributes`；请使用 memo，或在工作流代码中设置搜索属性。
+被拒绝，未知 ID 则返回 `404 schedule_not_found`。`search_attributes` 会像工作流启动时一样，按命名空间中注册的搜索属性进行校验，
+并复制到该调度启动的每个运行上。带有 `search_attributes` 的更新会替换之后运行的值，
+空值则清除它们。调度列表的 `query` 可以按它们过滤。3.71.0 之前的 Native Server
+会以 `422 schedule_search_attributes_unavailable` 拒绝非空的 `search_attributes`。
 
 每次生命周期变更都会记录在调度自己的审计流中，调度启动的每个运行都会记录一个
 `ScheduleTriggered` 事件；参见[历史](#history-event-types)。
