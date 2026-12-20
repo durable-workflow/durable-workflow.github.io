@@ -24,7 +24,7 @@ Der native Server 3.15.0 ergänzt zwei Signaloperationen:
 | PHP SDK | 3.22.0 oder neuer: `Client::signalWithStart()` | 3.22.0 oder neuer: `WorkflowContext::signalExternalWorkflow()` |
 | Python SDK | 2.20.0 oder neuer: `Client.signal_with_start()` | 2.20.0 oder neuer: `ctx.signal_external_workflow()` |
 | Rust SDK | 4.21.0 oder neuer: `Client::signal_with_start()` | 4.21.0 oder neuer: `ctx.signal_external_workflow()` |
-| TypeScript SDK | 0.1.1 oder neuer: `client.signalWithStart()` | Nicht verfügbar |
+| TypeScript SDK | 0.1.1 oder neuer: `client.signalWithStart()` | 0.2.0 oder neuer: `ctx.signalExternalWorkflow()` |
 
 Der veröffentlichte PHP-Server 2.x unterstützt keine der beiden Operationen.
 Die SDKs prüfen den verbundenen Server vor dem Senden. Gegenüber einem älteren
@@ -227,8 +227,8 @@ wird. Er darf nicht leer sein, kein Steuerzeichen enthalten (ein Byte unter
 `0x20` oder `0x7f`) und höchstens 191 Zeichen und 255 Bytes lang sein. Die
 Ziel-Workflow-ID hat 1 bis 191 Zeichen. Ein abgelehnter Name gibt einen
 Fehler an den Workflow-Code zurück (Go), löst `InvalidSignalName` aus (PHP und
-Python) oder gibt `Error::InvalidExternalSignal` zurück (Rust), und es wird
-kein Befehl gesendet.
+Python), gibt `Error::InvalidExternalSignal` zurück (Rust) oder wirft einen
+`TypeError` (TypeScript), und es wird kein Befehl gesendet.
 
 ```go
 func approver(ctx workflow.Context, input ApproverInput) (string, error) {
@@ -298,9 +298,25 @@ worker.register_workflow("orders.approver", |ctx, input| async move {
 });
 ```
 
-Übergeben Sie in Go eine Lauf-ID als drittes Argument, oder fügen Sie in PHP
-`runId:`, in Python `run_id=` oder in Rust `.run_id(run_id)` hinzu, um nur
-einen Lauf des Ziels zu signalisieren. Ein Go-Worker mit
+```ts
+import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const approve = defineSignal<[by: string]>('approve');
+
+export const approver = defineWorkflow('orders.approver', async (ctx, orderId: string) => {
+  const result = await ctx.signalExternalWorkflow(orderId, approve, 'Ada');
+  if (!result.delivered) {
+    // target_not_found, target_closed or rejected, with a reason
+    return { skipped: result.outcome, reason: result.reason };
+  }
+  return { deliveredTo: result.targetRunId };
+});
+```
+
+Übergeben Sie in Go eine Lauf-ID als drittes Argument, fügen Sie in PHP
+`runId:`, in Python `run_id=` oder in Rust `.run_id(run_id)` hinzu, oder
+übergeben Sie in TypeScript `{ workflowId, runId }` als Ziel, um nur einen
+Lauf des Ziels zu signalisieren. Ein Go-Worker mit
 [Nutzlastschutz](./payload-protection.md) lehnt den Befehl ab, weil der Server
 seine Argumente nur als einfaches Avro annimmt.
 
@@ -338,11 +354,6 @@ nicht passt:
   über eine Aktivität signalisieren. Geben Sie auch diesem Signal eine stabile
   Anfrage-ID, damit eine Wiederholung der Aktivität kein zweites Signal
   aufzeichnet.
-- **Ein TypeScript-Workflow.** Das TypeScript SDK hat keinen Befehl, um einen
-  anderen Workflow zu signalisieren. Eine Aktivität kann mit einem `Client`
-  signalisieren, aber `handle.signal()` sendet keine Anfrage-ID, sodass eine
-  wiederholte Aktivität das Signal zweimal zustellen kann. Gestalten Sie die
-  Verarbeitung dieses Signals im Ziel-Workflow idempotent.
 
 Eine Aktivität wird mindestens einmal ausgeführt. Die stabile Anfrage-ID
 verhindert deshalb, dass eine Wiederholung ein zweites Signal sendet. Der

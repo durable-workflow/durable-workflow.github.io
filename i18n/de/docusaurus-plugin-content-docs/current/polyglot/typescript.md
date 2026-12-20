@@ -167,7 +167,7 @@ Zu den Worker-Optionen gehören:
 | `buildId` | | Die Build-ID, die der Worker registriert, für [Build-ID-Rollouts](./worker-build-id-rollout.md). |
 | `longs` | `'number'` | `'bigint'` dekodiert jeden Avro-Long als `bigint`. |
 | `externalPayloads` | aus | Lagert große Payloads aus; siehe [Payloads](#payloads). |
-| `logger` | | Empfängt die Ereignisse `debug`, `info`, `warn` und `error` des Workers. |
+| `logger` | | Empfängt die Ereignisse `debug`, `info`, `warn` und `error` des Workers sowie die `ctx.logger`-Einträge des Workflow-Codes. |
 
 Der Worker hält warme Runs in einem begrenzten prozesslokalen Cache, aber jeder
 Task enthält die vollständige Historie. Er deklariert Sticky Execution und
@@ -273,9 +273,11 @@ const description = await handle.describe();
 console.log(description.status, description.runId);
 ```
 
-`client.start()` akzeptiert außerdem `runTimeoutSeconds`, `duplicatePolicy`
-(`fail` oder `use-existing`), `businessKey`, `memo` und `searchAttributes`.
-`handle.result()` fragt den Run alle 250 ms ab, folgt Continue-as-new bis zum
+`client.start()` akzeptiert außerdem `runTimeoutSeconds`, `duplicatePolicy`,
+`businessKey`, `memo` und `searchAttributes`. Mit `duplicatePolicy: 'fail'`,
+dem Standard, wird ein zweiter Start einer offenen Workflow-ID mit einem
+`ServerError` abgelehnt, dessen `reason` `instance_already_started` ist;
+`'use-existing'` gibt stattdessen den offenen Run zurück. `handle.result()` fragt den Run alle 250 ms ab, folgt Continue-as-new bis zum
 aktuellen Run und wirft `WorkflowFailedError` oder `WorkflowClosedError`, wenn
 der Run nicht abgeschlossen wurde. `client.handle(workflowId, runId?)` gibt ein
 Handle für einen Run zurück, den ein anderer Prozess gestartet hat.
@@ -284,6 +286,42 @@ Ein Handle bricht den Run außerdem ab, terminiert ihn und liest seine Historie
 mit `handle.history()`. `client.createSchedule()` legt einen Zeitplan an und
 gibt ein `ScheduleHandle` zurück, das ihn beschreibt, aktualisiert, pausiert,
 fortsetzt, auslöst, nachholt und löscht.
+
+### Workflows auflisten {#list-workflows}
+
+`client.listWorkflows()` liest eine Seite der Runs des Namespace, die neuesten
+zuerst, und `client.workflows()` folgt als asynchroner Iterator allen Seiten:
+
+```ts title="list.ts"
+import { Client } from '@durable-workflow/sdk/client';
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+
+const page = await client.listWorkflows({
+  query: 'WorkflowType = "orders.fulfil" AND OrderStage = "packed"',
+  pageSize: 50,
+});
+for (const run of page.workflows) {
+  console.log(run.workflowId, run.runId, run.status, run.searchAttributes['OrderStage']);
+}
+console.log(page.nextPageToken); // null on the last page
+
+for await (const run of client.workflows({ workflowType: 'orders.fulfil', status: 'running' })) {
+  console.log(run.workflowId, run.startedAt);
+}
+```
+
+`query` ist eine [Visibility-Abfrage](./visibility-query-language.md) über
+Run-Felder und registrierte Suchattribute; ein einfacher Begriff passt
+stattdessen auf Workflow-IDs und Business Keys. `status` ist `running`,
+`completed`, `failed`, `cancelled` oder `terminated`, und `pageSize` liegt
+zwischen 1 und 200 (der Standard des Servers ist 50). Übergeben Sie das
+`nextPageToken` einer Seite mit denselben Filtern zurück, um die nächste Seite
+zu lesen. Jede `WorkflowSummary` enthält die Workflow- und Run-ID, den Typ, den
+Business Key, die Task Queue, den Status, Start- und Abschlusszeit und die
+Suchattribute sowie den vollständigen Servereintrag in `raw`. Das Auflisten
+verwendet nur `fetch` und läuft daher überall, wo der Client läuft,
+einschließlich Cloudflare Workers.
 
 ## Signale {#signals}
 
@@ -329,9 +367,59 @@ console.log(receipt.startOutcome);
 ```
 
 `client.signalWithStart()` braucht die Server-Fähigkeit `signal_with_start`;
-siehe [Workflow-Signale](./workflow-signals.md). Das TypeScript SDK hat keinen
-Aufruf, um aus Workflow-Code einen anderen Workflow zu signalisieren. Senden
-Sie dieses Signal aus einer Aktivität mit einem `Client`.
+siehe [Workflow-Signale](./workflow-signals.md).
+
+Jedes Signal trägt einen Anfrageschlüssel, der zufällig ist, sofern Sie nicht
+mit `handle.signalWithOptions()` Ihren eigenen übergeben. Senden Sie nach einem
+unsicheren Ausgang denselben Schlüssel erneut, nimmt der Server das Signal nur
+einmal an und gibt die ursprüngliche Quittung mit `retained: true` zurück.
+Derselbe Schlüssel mit einem anderen Signal wird mit `request_id_conflict`
+abgelehnt.
+
+```ts title="signal-retry.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineSignal } from '@durable-workflow/sdk/workflow';
+
+const approve = defineSignal<[approver: string]>('orders.approve');
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const receipt = await client.handle('review-42').signalWithOptions(approve, ['carol'], { requestId: 'approve-review-42' });
+console.log(receipt.requestId, receipt.retained);
+```
+
+### Einem anderen Workflow ein Signal senden {#signal-external}
+
+`ctx.signalExternalWorkflow(target, signal, ...args)` sendet aus Workflow-Code
+einem anderen Workflow im Namespace ein Signal. `target` ist eine Workflow-ID
+oder `{ workflowId, runId }`, um nur diesen Run zu signalisieren.
+
+```ts title="escalate.ts"
+import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const escalated = defineSignal<[orderId: string, reason: string]>('support.escalated');
+
+export const escalate = defineWorkflow('orders.escalate', async (ctx, orderId: string, ticketId: string) => {
+  const sent = await ctx.signalExternalWorkflow(ticketId, escalated, orderId, 'payment declined');
+  if (!sent.delivered) {
+    // target_not_found, target_closed or rejected, with a reason.
+    ctx.logger.warn('escalation not delivered', { outcome: sent.outcome, reason: sent.reason });
+  }
+  return sent.delivered;
+});
+```
+
+Der Server stellt das Signal in der Transaktion zu, die es aufzeichnet, mit
+dem sendenden Run und der Sequenz des Befehls als Schlüssel, sodass das Ziel
+es nur einmal annimmt. Der Sender setzt bei seinem nächsten Workflow-Task
+mit einem `ExternalSignalResult` fort. Ein Ziel, das nicht existiert,
+abgeschlossen ist oder das Signal ablehnt, ist ein Ergebnis
+(`delivered: false`, mit `outcome` und `reason`), keine Ausnahme. Beim Replay
+wird das aufgezeichnete Ergebnis zurückgegeben und das Signal nie erneut
+gesendet. Der Server muss `signal_external_workflow` ankündigen. Ein Signal
+kann nicht in einem Abbruch-Scope gesendet werden, nicht während der Run nach
+seinem Abbruch aufräumt und nicht als Mitglied von `ctx.all()` oder
+`ctx.race()`, und zwei Signale werden nicht gleichzeitig mit `Promise.all()`
+erwartet. Das SDK lehnt diese Formen ab, bevor es etwas sendet.
 
 ## Abfragen {#queries}
 
@@ -592,6 +680,36 @@ Bedingungswarten oder einer lokalen Aktivität im selben Task geöffnet werden,
 und ein Child-Workflow innerhalb einer Gruppe kann nicht zu einem Scope gehören.
 Siehe [Abbruch im Service-Modus](./cancellation.md).
 
+## Workflow-Identität und Logging {#identity-and-logging}
+
+`ctx.workflowId` und `ctx.runId` lesen die Identität des Runs. Beide sind bei
+jedem Replay gleich, und ein durch Continue-as-new gestarteter Run behält die
+Workflow-ID und hat eine eigene Run-ID. `ctx.logger` hat die Methoden `debug`,
+`info`, `warn` und `error`:
+
+```ts title="identity.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const bill = defineActivity<[orderId: string], string>('orders.bill');
+
+export const billing = defineWorkflow('orders.billing', async (ctx, orderId: string) => {
+  ctx.logger.info('billing order', { orderId });
+  const invoice = await ctx.activity(bill, orderId);
+  ctx.logger.info('billed', { invoice });
+  return { invoice, workflowId: ctx.workflowId, runId: ctx.runId };
+});
+```
+
+Der Logger schreibt in die Worker-Option `logger` und fügt jedem Eintrag
+`workflowId`, `runId` und `workflowType` hinzu. Er verwirft Einträge, während
+der Run die Historie wiedergibt, sodass jede Zeile einmal geschrieben wird und
+nicht bei jedem Workflow-Task. Abfrage-Handler und Update-Validatoren lesen die
+Identität, loggen aber nichts. Ein Workflow-Task, der fehlschlägt und
+wiederholt wird, führt seinen neuen Code erneut aus und kann diese Zeilen daher
+wiederholen. Offline akzeptiert `replay()` die Optionen `workflowId`, `runId`
+und `logger` und liest die Identität andernfalls aus dem Ereignis
+`WorkflowStarted` der Historie.
+
 ## Seiteneffekte, Versionierung und Metadaten {#versioning}
 
 - `ctx.sideEffect(fn)` zeichnet den Wert von `fn()` einmal auf; beim Replay
@@ -693,14 +811,13 @@ exportierte Historien aus, bevor Sie eine Workflow-Änderung ausrollen.
 - Update-Handler, die auf dauerhafte Aufrufe warten, und Mitgliedszweige von
   Kombinatoren, die mehr als einen dauerhaften Aufruf ausführen; siehe
   [Updates](#updates) und [Parallele Gruppen und Auswahl](#parallel-groups).
-- Das Signalisieren eines anderen Workflows aus Workflow-Code, Saga-Hilfen,
+- Saga-Hilfen,
   [Nachrichtenströme](../features/message-streams.md),
   [Workflow-Streams](./workflow-streams.md),
   [Service-Operationen](./service-operations.md),
   [Worker-Sitzungen](../features/worker-sessions.md),
   [Sticky Execution](../features/sticky-execution.md),
-  [gestaffelte Patches](./staged-patches.md), das Auflisten von Workflows und
-  die Zeitplanhistorie.
+  [gestaffelte Patches](./staged-patches.md) und die Zeitplanhistorie.
 - Aufrufe für [Redrive und Repair](../failures-and-recovery.md#redrive),
   Fingerabdrücke von Workflow-Definitionen, Ursachenketten von
   Aktivitätsfehlern und ein Test-Runner im Prozess mit gefälschten Aktivitäten.

@@ -277,8 +277,9 @@ await client.handle<string>('order-1042').signal(approve, 'Ada');
 ```
 
 `ctx.setSignalHandler()` trata cada sinal de um nome que chega fora de uma
-espera de `waitForSignal()`. `handle.signal()` não envia ID de requisição,
-então uma chamada repetida pode registrar um segundo sinal. Consulte
+espera de `waitForSignal()`. `handle.signal()` envia um ID de requisição
+aleatório, e `handle.signalWithOptions()` aceita o seu próprio, então uma nova
+tentativa com a mesma chave registra o sinal uma única vez. Consulte
 [Sinais](../polyglot/typescript.md#signals) no guia do SDK de TypeScript.
 
 </TabItem>
@@ -291,9 +292,9 @@ então uma chamada repetida pode registrar um segundo sinal. Consulte
 | Declarar um sinal | `worker.RegisterSignal` | `#[Signal]`, `declareSignal()` | `@workflow.signal` | `declare_workflow_signals` | `signals` em `defineWorkflow` |
 | Esperar no código de workflow | `AwaitSignal`, `AwaitCondition` | `waitCondition()` sobre `signals()` | `wait_condition()` | `next_signal`, `wait_signal`, `wait_condition!` | `waitForSignal()`, `condition()` |
 | Handler que altera o estado | Para esperas de `AwaitCondition` | Não; o código lê `signals()` | `@workflow.signal` | Não; o código lê `signals()` | `setSignalHandler()` |
-| Enviar com um ID de requisição | Sim | Sim | Sim | Sim | Não |
+| Enviar com um ID de requisição | Sim | Sim | Sim | Sim | Sim |
 | [Signal-with-start](#signal-with-start) | Sim | Sim | Sim | Sim | Sim |
-| [Sinalizar outro workflow](#signal-another-workflow) | Sim | Sim | Sim | Sim | Não |
+| [Sinalizar outro workflow](#signal-another-workflow) | Sim | Sim | Sim | Sim | Sim |
 
 ## Entrega, fechamento e continue-as-new {#acceptance-and-closure}
 
@@ -332,11 +333,10 @@ recusas.
 
 ## Sinalize outro workflow {#signal-another-workflow}
 
-O código de workflow em Go, PHP, Python e Rust pode sinalizar outro workflow
-do seu namespace com um comando de workflow. O histórico de quem envia
-registra a requisição e seu resultado, e o replay nunca envia o sinal de novo.
-O SDK de TypeScript não tem esse comando; envie o sinal a partir de uma
-atividade. Consulte
+O código de workflow em Go, PHP, Python, Rust e TypeScript pode sinalizar
+outro workflow do seu namespace com um comando de workflow. O histórico de
+quem envia registra a requisição e seu resultado, e o replay nunca envia o
+sinal de novo. Consulte
 [Sinalize outro workflow](../polyglot/workflow-signals.md#signal-another-workflow).
 
 ## Fronteira de namespace {#namespace-boundary}

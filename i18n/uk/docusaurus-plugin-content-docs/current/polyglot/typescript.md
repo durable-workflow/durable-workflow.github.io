@@ -164,7 +164,7 @@ Worker, якому Server відповідає `401`, `403` або
 | `buildId` | | Build ID, який реєструє worker, для [розгортань за build ID](./worker-build-id-rollout.md). |
 | `longs` | `'number'` | `'bigint'` декодує кожен Avro long як `bigint`. |
 | `externalPayloads` | вимкнено | Виносить великі payloads назовні; див. [Payloads](#payloads). |
-| `logger` | | Отримує події worker `debug`, `info`, `warn` і `error`. |
+| `logger` | | Отримує події worker `debug`, `info`, `warn` і `error`, а також записи `ctx.logger` з коду workflow. |
 
 Worker зберігає теплі runs в обмеженому локальному кеші процесу, але кожен task
 несе повну історію. Він оголошує sticky execution і worker sessions
@@ -264,9 +264,11 @@ const description = await handle.describe();
 console.log(description.status, description.runId);
 ```
 
-`client.start()` також приймає `runTimeoutSeconds`, `duplicatePolicy` (`fail`
-або `use-existing`), `businessKey`, `memo` і `searchAttributes`.
-`handle.result()` опитує run кожні 250 мс, переходить за continue-as-new до
+`client.start()` також приймає `runTimeoutSeconds`, `duplicatePolicy`,
+`businessKey`, `memo` і `searchAttributes`. З `duplicatePolicy: 'fail'`, що є
+типовим значенням, повторний старт відкритого ID workflow відхиляється з
+`ServerError`, у якого `reason` дорівнює `instance_already_started`;
+`'use-existing'` натомість повертає відкритий run. `handle.result()` опитує run кожні 250 мс, переходить за continue-as-new до
 поточного run і викидає `WorkflowFailedError` або `WorkflowClosedError`, якщо
 run не завершився успішно. `client.handle(workflowId, runId?)` повертає handle
 для run, який запустив інший процес.
@@ -275,6 +277,41 @@ Handle також скасовує й завершує (terminate) run і чит
 `handle.history()`. `client.createSchedule()` створює розклад і повертає
 `ScheduleHandle`, який описує, оновлює, призупиняє, відновлює, запускає,
 дозаповнює (backfill) і видаляє його.
+
+### Список workflows {#list-workflows}
+
+`client.listWorkflows()` читає одну сторінку run у namespace, починаючи з
+найновіших, а `client.workflows()` обходить усі сторінки як асинхронний
+ітератор:
+
+```ts title="list.ts"
+import { Client } from '@durable-workflow/sdk/client';
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+
+const page = await client.listWorkflows({
+  query: 'WorkflowType = "orders.fulfil" AND OrderStage = "packed"',
+  pageSize: 50,
+});
+for (const run of page.workflows) {
+  console.log(run.workflowId, run.runId, run.status, run.searchAttributes['OrderStage']);
+}
+console.log(page.nextPageToken); // null on the last page
+
+for await (const run of client.workflows({ workflowType: 'orders.fulfil', status: 'running' })) {
+  console.log(run.workflowId, run.startedAt);
+}
+```
+
+`query` — це [visibility-запит](./visibility-query-language.md) до полів run і
+зареєстрованих search attributes; простий термін натомість шукає збіги з ID
+workflow і бізнес-ключами. `status` дорівнює `running`, `completed`, `failed`,
+`cancelled` або `terminated`, а `pageSize` — від 1 до 200 (типове значення
+Server — 50). Передайте `nextPageToken` сторінки назад із тими самими
+фільтрами, щоб прочитати наступну сторінку. Кожен `WorkflowSummary` має ID
+workflow і run, тип, бізнес-ключ, чергу завдань, статус, час старту й закриття
+та search attributes, а також повний запис Server у `raw`. Перелік використовує
+лише `fetch`, тож працює всюди, де працює клієнт, зокрема в Cloudflare Workers.
 
 ## Signals {#signals}
 
@@ -319,9 +356,57 @@ console.log(receipt.startOutcome);
 ```
 
 `client.signalWithStart()` потребує можливості Server `signal_with_start`;
-див. [Signals workflow](./workflow-signals.md). TypeScript SDK не має виклику
-для надсилання signal іншому workflow з коду workflow. Надсилайте такий signal
-з activity через `Client`.
+див. [Signals workflow](./workflow-signals.md).
+
+Кожен signal має ключ запиту: випадковий, якщо ви не передасте власний через
+`handle.signalWithOptions()`. Надішліть той самий ключ повторно після
+невизначеного результату, і Server прийме signal один раз та поверне початкову
+квитанцію з `retained: true`. Той самий ключ з іншим signal відхиляється з
+`request_id_conflict`.
+
+```ts title="signal-retry.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineSignal } from '@durable-workflow/sdk/workflow';
+
+const approve = defineSignal<[approver: string]>('orders.approve');
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const receipt = await client.handle('review-42').signalWithOptions(approve, ['carol'], { requestId: 'approve-review-42' });
+console.log(receipt.requestId, receipt.retained);
+```
+
+### Signal іншому workflow {#signal-external}
+
+`ctx.signalExternalWorkflow(target, signal, ...args)` надсилає signal іншому
+workflow у namespace з коду workflow. `target` — це ID workflow або
+`{ workflowId, runId }`, щоб надіслати signal лише цьому run.
+
+```ts title="escalate.ts"
+import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const escalated = defineSignal<[orderId: string, reason: string]>('support.escalated');
+
+export const escalate = defineWorkflow('orders.escalate', async (ctx, orderId: string, ticketId: string) => {
+  const sent = await ctx.signalExternalWorkflow(ticketId, escalated, orderId, 'payment declined');
+  if (!sent.delivered) {
+    // target_not_found, target_closed or rejected, with a reason.
+    ctx.logger.warn('escalation not delivered', { outcome: sent.outcome, reason: sent.reason });
+  }
+  return sent.delivered;
+});
+```
+
+Server доставляє signal у тій самій транзакції, що його записує, з ключем за
+run-відправником і порядковим номером команди, тож ціль приймає його один раз.
+Відправник продовжує роботу на своєму наступному workflow task з
+`ExternalSignalResult`. Ціль, якої не існує, яка закрилася або відхиляє
+signal, дає результат (`delivered: false` з `outcome` і `reason`), а не
+виняток. Replay повертає записаний результат і ніколи не надсилає signal
+повторно. Server має оголошувати `signal_external_workflow`. Signal не можна
+надіслати в області скасування, поки run виконує очищення після свого
+скасування, або як учасника `ctx.all()` чи `ctx.race()`, а два signals не
+очікуються одночасно через `Promise.all()`. SDK відхиляє такі форми до того, як
+щось надіслати.
 
 ## Queries {#queries}
 
@@ -575,6 +660,35 @@ export const deliver = defineWorkflow(
 усередині групи не може належати до області. Див.
 [Скасування в сервісному режимі](./cancellation.md).
 
+## Ідентичність workflow і журналювання {#identity-and-logging}
+
+`ctx.workflowId` і `ctx.runId` читають ідентичність run. Обидва однакові під
+час кожного replay, а run, запущений через continue-as-new, зберігає ID
+workflow і має власний ID run. `ctx.logger` має методи `debug`, `info`, `warn`
+і `error`:
+
+```ts title="identity.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const bill = defineActivity<[orderId: string], string>('orders.bill');
+
+export const billing = defineWorkflow('orders.billing', async (ctx, orderId: string) => {
+  ctx.logger.info('billing order', { orderId });
+  const invoice = await ctx.activity(bill, orderId);
+  ctx.logger.info('billed', { invoice });
+  return { invoice, workflowId: ctx.workflowId, runId: ctx.runId };
+});
+```
+
+Журнал пише в параметр worker `logger` і додає до кожного запису `workflowId`,
+`runId` і `workflowType`. Він відкидає записи, поки run відтворює історію через
+replay, тож кожен рядок записується один раз, а не під час кожного workflow
+task. Обробники queries і валідатори updates читають ідентичність, але нічого
+не журналюють. Workflow task, який завершився невдачею й повторюється, знову
+виконує свій новий код, тож може повторити ці рядки. Офлайн `replay()` приймає
+параметри `workflowId`, `runId` і `logger`, а інакше читає ідентичність з
+події `WorkflowStarted` в історії.
+
 ## Побічні ефекти, версіонування та метадані {#versioning}
 
 - `ctx.sideEffect(fn)` один раз записує значення `fn()`; replay повертає
@@ -671,14 +785,13 @@ workflow.
 - Обробників updates, що очікують durable-викликів, і гілок учасників
   комбінаторів, що роблять більше одного durable-виклику; див.
   [Updates](#updates) і [Паралельні групи та вибір](#parallel-groups).
-- Надсилання signal іншому workflow з коду workflow, допоміжних засобів saga,
+- Допоміжних засобів saga,
   [потоків повідомлень](../features/message-streams.md),
   [workflow streams](./workflow-streams.md),
   [сервісних операцій](./service-operations.md),
   [сесій worker](../features/worker-sessions.md),
   [sticky execution](../features/sticky-execution.md),
-  [поетапних patches](./staged-patches.md), переліку workflows та історії
-  розкладів.
+  [поетапних patches](./staged-patches.md) та історії розкладів.
 - Викликів [redrive і repair](../failures-and-recovery.md#redrive), відбитків
   визначень workflow, ланцюжків причин невдач activity і засобу виконання
   тестів у процесі з фіктивними activity.

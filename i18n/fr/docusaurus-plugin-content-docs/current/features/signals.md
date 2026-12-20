@@ -280,8 +280,9 @@ await client.handle<string>('order-1042').signal(approve, 'Ada');
 ```
 
 `ctx.setSignalHandler()` traite chaque signal d’un nom qui arrive en dehors
-d’une attente `waitForSignal()`. `handle.signal()` n’envoie pas d’identifiant
-de requête ; un appel réessayé peut donc enregistrer un second signal.
+d’une attente `waitForSignal()`. `handle.signal()` envoie un identifiant de
+requête aléatoire, et `handle.signalWithOptions()` accepte le vôtre ; une
+nouvelle tentative avec la même clé n’enregistre donc le signal qu’une fois.
 Consultez [Signaux](../polyglot/typescript.md#signals) dans le guide du SDK
 TypeScript.
 
@@ -295,9 +296,9 @@ TypeScript.
 | Déclarer un signal | `worker.RegisterSignal` | `#[Signal]`, `declareSignal()` | `@workflow.signal` | `declare_workflow_signals` | `signals` dans `defineWorkflow` |
 | Attendre dans le code de workflow | `AwaitSignal`, `AwaitCondition` | `waitCondition()` sur `signals()` | `wait_condition()` | `next_signal`, `wait_signal`, `wait_condition!` | `waitForSignal()`, `condition()` |
 | Gestionnaire qui modifie l’état | Pour les attentes `AwaitCondition` | Non ; le code lit `signals()` | `@workflow.signal` | Non ; le code lit `signals()` | `setSignalHandler()` |
-| Envoyer avec un identifiant de requête | Oui | Oui | Oui | Oui | Non |
+| Envoyer avec un identifiant de requête | Oui | Oui | Oui | Oui | Oui |
 | [Signal-with-start](#signal-with-start) | Oui | Oui | Oui | Oui | Oui |
-| [Signaler un autre workflow](#signal-another-workflow) | Oui | Oui | Oui | Oui | Non |
+| [Signaler un autre workflow](#signal-another-workflow) | Oui | Oui | Oui | Oui | Oui |
 
 ## Remise, fermeture et continue-as-new {#acceptance-and-closure}
 
@@ -337,11 +338,10 @@ appels, les politiques de doublon et d’exécution fermée, et les refus.
 
 ## Signaler un autre workflow {#signal-another-workflow}
 
-Le code de workflow Go, PHP, Python et Rust peut signaler un autre workflow de
-son espace de noms avec une commande de workflow. L’historique de l’émetteur
-enregistre la demande et son issue, et la relecture n’envoie jamais le signal
-une seconde fois. Le SDK TypeScript n’a pas cette commande ; envoyez plutôt le
-signal depuis une activité. Consultez
+Le code de workflow Go, PHP, Python, Rust et TypeScript peut signaler un autre
+workflow de son espace de noms avec une commande de workflow. L’historique de
+l’émetteur enregistre la demande et son issue, et la relecture n’envoie jamais
+le signal une seconde fois. Consultez
 [Signaler un autre workflow](../polyglot/workflow-signals.md#signal-another-workflow).
 
 ## Frontière de l’espace de noms {#namespace-boundary}

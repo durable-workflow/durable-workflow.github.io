@@ -273,13 +273,18 @@ await client.start(processOrder, {
   args: ['1042'],
   searchAttributes: { OrderStatus: 'received' },
 });
+
+const charged = await client.listWorkflows({ query: 'OrderStatus = "charged"' });
+console.log(charged.workflows.map((run) => run.workflowId));
 ```
 
 El SDK de TypeScript fija atributos de búsqueda al iniciar y desde el código de
-workflow. No lista workflows ni registra atributos. Para eso usa el cliente de
-otro SDK, la CLI o la API HTTP. Consulta
+workflow, y filtra por ellos los listados de workflows con `client.listWorkflows()`
+o `client.workflows()`. No registra atributos. Para eso usa el cliente de otro
+SDK, la CLI o la API HTTP. Consulta
 [Efectos secundarios, versionado y metadatos](../polyglot/typescript.md#versioning)
-en la guía del SDK de TypeScript.
+y [Listar workflows](../polyglot/typescript.md#list-workflows) en la guía del
+SDK de TypeScript.
 
 </TabItem>
 </Tabs>
@@ -291,7 +296,7 @@ en la guía del SDK de TypeScript.
 | Registrar, listar y eliminar definiciones | No | Sí | Sí | No | No |
 | Fijar al iniciar | Sí | Sí | Sí | No | Sí |
 | Upsert desde el código de workflow | No | Sí | Sí | Sí | Sí |
-| Filtrar listados de workflows | Sí | Sí | Sí | Sí | No |
+| Filtrar listados de workflows | Sí | Sí | Sí | Sí | Sí |
 
 ## Límites y rechazos {#limits-and-refusals}
 

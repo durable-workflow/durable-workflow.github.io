@@ -286,9 +286,10 @@ await client.handle<string>('order-1042').signal(approve, 'Ada');
 
 
 `ctx.setSignalHandler()` behandelt jedes Signal eines Namens, das außerhalb
-einer `waitForSignal()`-Wartezeit eintrifft. `handle.signal()` sendet keine
-Request-ID, daher kann ein wiederholter Aufruf ein zweites Signal aufzeichnen.
-Siehe [Signale](../polyglot/typescript.md#signals) im TypeScript-SDK-Leitfaden.
+einer `waitForSignal()`-Wartezeit eintrifft. `handle.signal()` sendet eine
+zufällige Request-ID, und `handle.signalWithOptions()` nimmt Ihre eigene an,
+sodass eine Wiederholung mit demselben Schlüssel das Signal nur einmal
+aufzeichnet. Siehe [Signale](../polyglot/typescript.md#signals) im TypeScript-SDK-Leitfaden.
 
 </TabItem>
 </Tabs>
@@ -300,9 +301,9 @@ Siehe [Signale](../polyglot/typescript.md#signals) im TypeScript-SDK-Leitfaden.
 | Ein Signal deklarieren | `worker.RegisterSignal` | `#[Signal]`, `declareSignal()` | `@workflow.signal` | `declare_workflow_signals` | `signals` in `defineWorkflow` |
 | Im Workflow-Code warten | `AwaitSignal`, `AwaitCondition` | `waitCondition()` über `signals()` | `wait_condition()` | `next_signal`, `wait_signal`, `wait_condition!` | `waitForSignal()`, `condition()` |
 | Handler, der den Zustand ändert | Für `AwaitCondition`-Wartezeiten | Nein; der Code liest `signals()` | `@workflow.signal` | Nein; der Code liest `signals()` | `setSignalHandler()` |
-| Mit Request-ID senden | Ja | Ja | Ja | Ja | Nein |
+| Mit Request-ID senden | Ja | Ja | Ja | Ja | Ja |
 | [Signal-with-Start](#signal-with-start) | Ja | Ja | Ja | Ja | Ja |
-| [Einem anderen Workflow ein Signal senden](#signal-another-workflow) | Ja | Ja | Ja | Ja | Nein |
+| [Einem anderen Workflow ein Signal senden](#signal-another-workflow) | Ja | Ja | Ja | Ja | Ja |
 
 ## Zustellung, Schließen und Continue-as-new {#acceptance-and-closure}
 
@@ -344,11 +345,10 @@ Duplikate und geschlossene Läufe sowie die Ablehnungen beschreibt
 
 ## Einem anderen Workflow ein Signal senden {#signal-another-workflow}
 
-Workflow-Code in Go, PHP, Python und Rust kann mit einem Workflow-Befehl einem
-anderen Workflow in seinem Namespace ein Signal senden. Die Historie des
-Senders zeichnet die Anfrage und ihr Ergebnis auf, und ein Replay sendet das
-Signal nie erneut. Das TypeScript SDK hat keinen solchen Befehl; senden Sie das
-Signal stattdessen aus einer Aktivität. Siehe
+Workflow-Code in Go, PHP, Python, Rust und TypeScript kann mit einem
+Workflow-Befehl einem anderen Workflow in seinem Namespace ein Signal senden.
+Die Historie des Senders zeichnet die Anfrage und ihr Ergebnis auf, und ein
+Replay sendet das Signal nie erneut. Siehe
 [Einem anderen Workflow ein Signal senden](../polyglot/workflow-signals.md#signal-another-workflow).
 
 ## Namespace-Grenze {#namespace-boundary}

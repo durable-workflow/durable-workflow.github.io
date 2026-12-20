@@ -275,8 +275,9 @@ await client.handle<string>('order-1042').signal(approve, 'Ada');
 ```
 
 `ctx.setSignalHandler()` обробляє кожен signal з певною назвою, що надходить
-поза очікуванням `waitForSignal()`. `handle.signal()` не надсилає
-ідентифікатора запиту, тож повторений виклик може записати другий signal. Див.
+поза очікуванням `waitForSignal()`. `handle.signal()` надсилає випадковий
+ідентифікатор запиту, а `handle.signalWithOptions()` приймає ваш власний, тож
+повторна спроба з тим самим ключем записує signal один раз. Див.
 [Signal-и](../polyglot/typescript.md#signals) у посібнику з TypeScript SDK.
 
 </TabItem>
@@ -289,9 +290,9 @@ await client.handle<string>('order-1042').signal(approve, 'Ada');
 | Оголошення signal | `worker.RegisterSignal` | `#[Signal]`, `declareSignal()` | `@workflow.signal` | `declare_workflow_signals` | `signals` у `defineWorkflow` |
 | Очікування в коді workflow | `AwaitSignal`, `AwaitCondition` | `waitCondition()` над `signals()` | `wait_condition()` | `next_signal`, `wait_signal`, `wait_condition!` | `waitForSignal()`, `condition()` |
 | Обробник, що змінює стан | Для очікувань `AwaitCondition` | Ні; код читає `signals()` | `@workflow.signal` | Ні; код читає `signals()` | `setSignalHandler()` |
-| Надсилання з ідентифікатором запиту | Так | Так | Так | Так | Ні |
+| Надсилання з ідентифікатором запиту | Так | Так | Так | Так | Так |
 | [Signal-with-start](#signal-with-start) | Так | Так | Так | Так | Так |
-| [Signal іншому workflow](#signal-another-workflow) | Так | Так | Так | Так | Ні |
+| [Signal іншому workflow](#signal-another-workflow) | Так | Так | Так | Так | Так |
 
 ## Доставка, закриття та continue-as-new {#acceptance-and-closure}
 
@@ -329,11 +330,10 @@ Signal-with-start запускає workflow або повторно викори
 
 ## Signal іншому workflow {#signal-another-workflow}
 
-Код workflow на Go, PHP, Python і Rust може надіслати signal іншому workflow у
-своєму namespace за допомогою команди workflow. Історія відправника записує
-запит і його результат, а replay ніколи не надсилає signal повторно.
-TypeScript SDK не має такої команди; натомість надсилайте signal з activity.
-Див. [Signal іншому workflow](../polyglot/workflow-signals.md#signal-another-workflow).
+Код workflow на Go, PHP, Python, Rust і TypeScript може надіслати signal
+іншому workflow у своєму namespace за допомогою команди workflow. Історія
+відправника записує запит і його результат, а replay ніколи не надсилає signal
+повторно. Див. [Signal іншому workflow](../polyglot/workflow-signals.md#signal-another-workflow).
 
 ## Межа namespace {#namespace-boundary}
 

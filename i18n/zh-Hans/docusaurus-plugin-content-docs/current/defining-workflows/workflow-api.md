@@ -70,7 +70,7 @@ Server 在一个事务中校验并记录整个命令列表。每个命令的字�
 | 接收信号 | `workflow.AwaitSignal`, `worker.RegisterSignal` | `#[Signal]` 方法、`$context->signals()` | `@workflow.signal` 方法 | `ctx.wait_signal()`, `ctx.signals()` | `ctx.waitForSignal()`, `ctx.setSignalHandler()` |
 | 应答查询 | `worker.RegisterQuery` | `#[Query]` 方法 | `@workflow.query` 方法 | `Worker::register_query` | `ctx.setQueryHandler()` |
 | 处理更新 | `worker.RegisterUpdate`, `worker.RegisterUpdateValidator` | `#[Update]` 和 `#[UpdateValidator]` 方法 | `@workflow.update` 和 `@workflow.update_validator` 方法 | `Worker::register_update`, `Worker::register_update_validator` | `ctx.setUpdateHandler()` |
-| 向另一个工作流发送信号 | `workflow.SignalExternalWorkflow` | `$context->signalExternalWorkflow()` | `ctx.signal_external_workflow()` | `ctx.signal_external_workflow()` | 未提供 |
+| 向另一个工作流发送信号 | `workflow.SignalExternalWorkflow` | `$context->signalExternalWorkflow()` | `ctx.signal_external_workflow()` | `ctx.signal_external_workflow()` | `ctx.signalExternalWorkflow()` |
 | 同时运行多个分支 | `workflow.Parallel`, `workflow.All` | `$context->all()`, `$context->parallel()` | `ctx.parallel()` | `ctx.parallel()`, `ctx.join()` | `ctx.all()`, `ctx.allSettled()` |
 | 取最先完成的一个 | `workflow.Select` | `$context->select()` | `ctx.select()` | `ctx.select()`, `ctx.select_keyed()` | `ctx.race()`, `ctx.any()` |
 | 记录副作用 | `workflow.SideEffect` | `$context->sideEffect()` | `ctx.side_effect()` | `ctx.side_effect()` | `ctx.sideEffect()` |
@@ -80,8 +80,8 @@ Server 在一个事务中校验并记录整个命令列表。每个命令的字�
 | 更新 memo | 未提供 | `$context->upsertMemo()` | `ctx.upsert_memo()` | `ctx.upsert_memo()` | `ctx.upsertMemo()` |
 | 更新搜索属性 | 未提供 | `$context->upsertSearchAttributes()` | `ctx.upsert_search_attributes()` | `ctx.upsert_search_attributes()` | `ctx.upsertSearchAttributes()` |
 | 继续为新运行 | `workflow.ContinueAsNew` | `$context->continueAsNew()` | `ctx.continue_as_new()` | `ctx.continue_as_new()` | `ctx.continueAsNew()` |
-| 读取工作流 ID 和运行 ID | 未提供 | `$context->workflowId`, `$context->runId` | `ctx.workflow_id`, `ctx.run_id` | `ctx.workflow_identity()` | 未提供 |
-| 记录日志且重放时不重复 | `ctx.Logger()` | `$context->logger()` | `ctx.logger` | `ctx.logger()` | 未提供 |
+| 读取工作流 ID 和运行 ID | 未提供 | `$context->workflowId`, `$context->runId` | `ctx.workflow_id`, `ctx.run_id` | `ctx.workflow_identity()` | `ctx.workflowId`, `ctx.runId` |
+| 记录日志且重放时不重复 | `ctx.Logger()` | `$context->logger()` | `ctx.logger` | `ctx.logger()` | `ctx.logger` |
 | 用 saga 进行补偿 | `workflow.NewSaga` | `$context->saga()` | `ctx.saga()` | `ctx.saga()` | 未提供 |
 
 从工作流函数返回会记录 `complete_workflow`，未捕获的失败会记录 `fail_workflow`。

@@ -161,7 +161,7 @@ Server が `401`、`403`、`unsupported_protocol_version` を返した Worker �
 | `buildId` | | Worker が登録するビルド ID。[ビルド ID ロールアウト](./worker-build-id-rollout.md)用です。 |
 | `longs` | `'number'` | `'bigint'` はすべての Avro long を `bigint` としてデコードします。 |
 | `externalPayloads` | オフ | 大きなペイロードをオフロードします。[ペイロード](#payloads)を参照してください。 |
-| `logger` | | Worker の `debug`、`info`、`warn`、`error` イベントを受け取ります。 |
+| `logger` | | Worker の `debug`、`info`、`warn`、`error` イベントと、ワークフローコードの `ctx.logger` のレコードを受け取ります。 |
 
 Worker はウォームな実行を上限付きのプロセスローカルキャッシュに保持しますが、
 各タスクは完全な履歴を運びます。スティッキー実行と Worker セッションは
@@ -264,9 +264,11 @@ const description = await handle.describe();
 console.log(description.status, description.runId);
 ```
 
-`client.start()` は `runTimeoutSeconds`、`duplicatePolicy`（`fail` または
-`use-existing`）、`businessKey`、`memo`、`searchAttributes` も受け取ります。
-`handle.result()` は実行を 250 ms ごとにポーリングし、continue-as-new を
+`client.start()` は `runTimeoutSeconds`、`duplicatePolicy`、`businessKey`、
+`memo`、`searchAttributes` も受け取ります。既定の `duplicatePolicy: 'fail'` では、
+開いているワークフロー ID を再度開始すると、`reason` が `instance_already_started`
+の `ServerError` で拒否されます。`'use-existing'` は代わりに開いている実行を
+返します。`handle.result()` は実行を 250 ms ごとにポーリングし、continue-as-new を
 たどって現在の実行まで進み、実行が完了しなかった場合は `WorkflowFailedError`
 または `WorkflowClosedError` をスローします。`client.handle(workflowId, runId?)`
 は、別のプロセスが開始した実行のハンドルを返します。
@@ -274,6 +276,40 @@ console.log(description.status, description.runId);
 ハンドルは実行のキャンセルと終了も行い、`handle.history()` で履歴を読みます。
 `client.createSchedule()` はスケジュールを作成し、その説明、更新、一時停止、
 再開、トリガー、バックフィル、削除を行う `ScheduleHandle` を返します。
+
+### ワークフローの一覧 {#list-workflows}
+
+`client.listWorkflows()` は名前空間の実行を新しい順に 1 ページ読み取り、
+`client.workflows()` は非同期イテレーターとしてすべてのページをたどります。
+
+```ts title="list.ts"
+import { Client } from '@durable-workflow/sdk/client';
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+
+const page = await client.listWorkflows({
+  query: 'WorkflowType = "orders.fulfil" AND OrderStage = "packed"',
+  pageSize: 50,
+});
+for (const run of page.workflows) {
+  console.log(run.workflowId, run.runId, run.status, run.searchAttributes['OrderStage']);
+}
+console.log(page.nextPageToken); // null on the last page
+
+for await (const run of client.workflows({ workflowType: 'orders.fulfil', status: 'running' })) {
+  console.log(run.workflowId, run.startedAt);
+}
+```
+
+`query` は実行のフィールドと登録済みの検索属性に対する
+[可視性クエリ](./visibility-query-language.md)です。単純な語句は、代わりに
+ワークフロー ID と業務キーに一致します。`status` は `running`、`completed`、
+`failed`、`cancelled`、`terminated` のいずれかで、`pageSize` は 1〜200 です
+（Server の既定は 50）。次のページを読むには、ページの `nextPageToken` を同じ
+フィルターとともに渡します。各 `WorkflowSummary` には、ワークフロー ID と実行 ID、
+型、業務キー、タスクキュー、状態、開始時刻と終了時刻、検索属性に加えて、
+`raw` に Server のエントリー全体が含まれます。一覧は `fetch` だけを使うため、
+Cloudflare Workers を含め、クライアントが動作する場所ならどこでも動作します。
 
 ## シグナル {#signals}
 
@@ -318,9 +354,55 @@ console.log(receipt.startOutcome);
 ```
 
 `client.signalWithStart()` には Server の `signal_with_start` 機能が必要です。
-[ワークフローシグナル](./workflow-signals.md)を参照してください。TypeScript SDK
-には、ワークフローコードから別のワークフローにシグナルを送る呼び出しは
-ありません。そのシグナルは `Client` を使うアクティビティから送ってください。
+[ワークフローシグナル](./workflow-signals.md)を参照してください。
+
+すべてのシグナルはリクエストキーを持ちます。`handle.signalWithOptions()` で独自の
+キーを渡さなければランダムです。結果が不確かなときに同じキーを再送すると、
+Server はシグナルを一度だけ受け付け、`retained: true` を付けて元の受領記録を
+返します。同じキーで異なるシグナルを送ると `request_id_conflict` で拒否されます。
+
+```ts title="signal-retry.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineSignal } from '@durable-workflow/sdk/workflow';
+
+const approve = defineSignal<[approver: string]>('orders.approve');
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const receipt = await client.handle('review-42').signalWithOptions(approve, ['carol'], { requestId: 'approve-review-42' });
+console.log(receipt.requestId, receipt.retained);
+```
+
+### 別のワークフローにシグナルを送る {#signal-external}
+
+`ctx.signalExternalWorkflow(target, signal, ...args)` は、ワークフローコードから
+名前空間内の別のワークフローにシグナルを送ります。`target` はワークフロー ID、
+またはその実行だけにシグナルを送る場合は `{ workflowId, runId }` です。
+
+```ts title="escalate.ts"
+import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const escalated = defineSignal<[orderId: string, reason: string]>('support.escalated');
+
+export const escalate = defineWorkflow('orders.escalate', async (ctx, orderId: string, ticketId: string) => {
+  const sent = await ctx.signalExternalWorkflow(ticketId, escalated, orderId, 'payment declined');
+  if (!sent.delivered) {
+    // target_not_found, target_closed or rejected, with a reason.
+    ctx.logger.warn('escalation not delivered', { outcome: sent.outcome, reason: sent.reason });
+  }
+  return sent.delivered;
+});
+```
+
+Server はシグナルを記録するトランザクション内で、送信側の実行とコマンドの
+シーケンスをキーとして配信するため、対象はそれを一度だけ受け付けます。送信側は
+次のワークフロータスクで `ExternalSignalResult` を受け取って再開します。対象が
+存在しない、終了している、またはシグナルを拒否する場合は、例外ではなく結果
+（`outcome` と `reason` を伴う `delivered: false`）になります。リプレイは記録された
+結果を返し、シグナルを再送することはありません。Server は
+`signal_external_workflow` を通知している必要があります。キャンセルスコープ内、
+キャンセル後に実行がクリーンアップしている間、または `ctx.all()` や `ctx.race()`
+のメンバーとしてはシグナルを送れず、`Promise.all()` で二つのシグナルを同時に
+await することもできません。SDK はこれらの形を、何かを送信する前に拒否します。
 
 ## クエリ {#queries}
 
@@ -571,6 +653,35 @@ export const deliver = defineWorkflow(
 スコープを開くことはできず、グループ内の子ワークフローはスコープに属せません。
 [サービスモードのキャンセル](./cancellation.md)を参照してください。
 
+## ワークフローの ID とログ {#identity-and-logging}
+
+`ctx.workflowId` と `ctx.runId` は実行の ID を読み取ります。どちらもリプレイの
+たびに同じで、continue-as-new で開始した実行はワークフロー ID を引き継ぎ、独自の
+実行 ID を持ちます。`ctx.logger` には `debug`、`info`、`warn`、`error` メソッドが
+あります。
+
+```ts title="identity.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const bill = defineActivity<[orderId: string], string>('orders.bill');
+
+export const billing = defineWorkflow('orders.billing', async (ctx, orderId: string) => {
+  ctx.logger.info('billing order', { orderId });
+  const invoice = await ctx.activity(bill, orderId);
+  ctx.logger.info('billed', { invoice });
+  return { invoice, workflowId: ctx.workflowId, runId: ctx.runId };
+});
+```
+
+ロガーは Worker の `logger` オプションに書き込み、各レコードに `workflowId`、
+`runId`、`workflowType` を追加します。実行が履歴をリプレイしている間はレコードを
+破棄するため、各行はワークフロータスクごとではなく一度だけ書き込まれます。
+クエリハンドラーと更新バリデーターは ID を読み取りますが、ログは出力しません。
+失敗して再試行されたワークフロータスクは新しいコードを再び実行するため、それらの
+行を繰り返すことがあります。オフラインでは、`replay()` が `workflowId`、`runId`、
+`logger` オプションを受け取り、指定しない場合は履歴の `WorkflowStarted` イベントから
+ID を読み取ります。
+
 ## 副作用、バージョン管理、メタデータ {#versioning}
 
 - `ctx.sideEffect(fn)` は `fn()` の値を一度だけ記録します。リプレイは `fn` を
@@ -667,13 +778,13 @@ Server も Worker もなしで、記録された履歴イベントに対して�
 - 永続呼び出しを await する更新ハンドラーと、複数の永続呼び出しを行う
   コンビネーターのメンバーブランチ。[更新](#updates)と
   [並列グループと選択](#parallel-groups)を参照してください。
-- ワークフローコードから別のワークフローへのシグナル送信、Saga ヘルパー、
+- Saga ヘルパー、
   [メッセージストリーム](../features/message-streams.md)、
   [ワークフローストリーム](./workflow-streams.md)、
   [サービス操作](./service-operations.md)、
   [Worker セッション](../features/worker-sessions.md)、
   [スティッキー実行](../features/sticky-execution.md)、
-  [段階的パッチ](./staged-patches.md)、ワークフロー一覧、スケジュール履歴。
+  [段階的パッチ](./staged-patches.md)、スケジュール履歴。
 - [redrive と修復](../failures-and-recovery.md#redrive)の呼び出し、ワークフロー
   定義のフィンガープリント、アクティビティの失敗の原因チェーン、アクティビティの
   フェイクを使うプロセス内のテスト実行環境。
