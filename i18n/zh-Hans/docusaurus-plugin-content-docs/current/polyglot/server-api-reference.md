@@ -349,7 +349,34 @@ Server 也提供协作式 `request-cancellation` 路由。有时限清理契约�
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/redrive` | 对所选的失败运行执行 redrive：启动一个复用其已完成步骤的后继运行。已经 redrive 过的运行会返回现有的后继运行，已用于另一次 redrive 的 `request_id` 会被拒绝。拒绝时返回 `reason`。参见 [对失败的运行执行 redrive](../failures-and-recovery.md#redrive)。 |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/archive` | 仅在选定运行为当前运行且已关闭时归档。 |
 
-命令通过 Avro 负载封装传递业务值，官方 SDK 自动完成编码。直接 HTTP 客户端必须使用官方 Avro 编码器的 `{codec, blob}` 封装，或下述运行时外部引用。外围 HTTP 文档是 JSON，但原始业务 JSON 不是另一种负载编解码格式。
+### 信号、查询与更新请求体 {#command-request-bodies}
+
+信号、查询和更新路由接受一个 JSON 对象。原生 Server 读取以下成员，并忽略其他成员：
+
+| 成员 | 信号 | 查询 | 更新 | 值 |
+| --- | --- | --- | --- | --- |
+| `input` | 是 | 是 | 是 | 参数，见下文。缺失、`null` 或为空表示没有参数。 |
+| `request_id` | 是 | 否 | 是 | [命令键](#command-keys)：最多 255 个字符的字符串。以 `dw-bridge:` 开头（不区分大小写）的键会以 `422` 拒绝。 |
+| `wait_for` | 否 | 否 | 是 | `accepted` 或 `completed`。 |
+| `wait_timeout_seconds` | 否 | 否 | 是 | 1 到 60 的整数：调用等待 `wait_for` 的时长。 |
+| `dry_run` | 是 | 否 | 否 | `true` 会以 `501` 和 `reason: "signal_dry_run_unavailable"` 拒绝，且不记录任何内容。 |
+
+`input` 采用以下形式之一：
+
+- **位置参数组成的 JSON 列表。** Server 将每个元素编码为 Avro 值：JSON 整数为 `long`，带小数部分的数字为 `double`，数组为列表，对象为字符串键映射。纯 JSON 无法表示字节。
+- **不是封装的 JSON 对象。** 其成员值按文档顺序作为位置参数。
+- **Avro 封装** `{"codec": "avro", "blob": "<base64>"}`，其 Value 为参数列表。用于字节，或你自行编码的值。
+- **Avro JSON 封装** `{"codec": "avro-json", "value": …}`，用于 `GET /api/cluster/info` 公布了 Avro JSON 入口成员的路由。参见 [Avro JSON 与仅限严格 JSON 的 Worker](./avro-json-workers.md)。
+- **运行时外部负载引用**（见下文），用于超过命名空间外部负载阈值的参数。
+
+```json
+{
+  "input": ["Ada"],
+  "request_id": "approve-order-1042"
+}
+```
+
+更新还会以 `422` 拒绝旧的 `wait_policy` 成员。外围 HTTP 文档是 JSON，但 Server 将每个参数存储为 Avro 值。`arguments` 和 `idempotency_key` 不是这些请求体的成员；Server 会忽略它们。
 
 ### 信号与更新命令键 {#command-keys}
 

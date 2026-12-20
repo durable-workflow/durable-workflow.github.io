@@ -302,6 +302,16 @@ Server зберігає прийнятий signal, доки код workflow йо
 обробнику. Signal-и одного запуску доставляються в тому порядку, в якому
 Server їх прийняв.
 
+### Коли signal запускає workflow task {#when-a-signal-starts-a-workflow-task}
+
+Signal отримує власний workflow task лише тоді, коли запуск не має готового
+чи виконуваного workflow task і signal може просунути запуск уперед: запуск
+чекає в очікуванні умови, тайм-аут якого ще не спрацював, чекає саме на цей
+signal за назвою або оголошує цей signal у своєму контракті workflow. Інакше
+signal чекає наступного task запуску, наприклад того, що йде за результатом
+activity. Точні правила й поля resume цього task зовнішні worker-и знайдуть у
+розділі [Коли signal створює workflow task](../polyglot/worker-protocol.md#signal-delivery-tasks).
+
 Запуск не закривається після завершення, поки отриманий ним signal ще не мав
 своєї черги на доставку. Server тримає запуск відкритим і дає worker новий
 task із цим signal, а код workflow ухвалює рішення знову. Signal, який

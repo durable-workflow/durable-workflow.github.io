@@ -500,7 +500,48 @@ historiques ou les mauvaises exécutions :
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/redrive` | Faire un redrive de l’exécution échouée sélectionnée : démarre un successeur qui réutilise ses étapes terminées. Une exécution qui a déjà fait l’objet d’un redrive renvoie son successeur existant, et un `request_id` déjà utilisé pour un autre redrive est refusé. Un refus renvoie `reason`. Voir [Faire un redrive d’une exécution échouée](../failures-and-recovery.md#redrive). |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/archive` | Archiver uniquement l'exécution sélectionnée actuelle et fermée. |
 
-Les commandes transportent les valeurs métier dans des enveloppes Avro. Les SDK officiels les encodent automatiquement. Un client HTTP direct doit utiliser l’enveloppe `{codec, blob}` de l’encodeur Avro officiel ou la référence du runtime ci-dessous. Le document HTTP extérieur reste JSON ; le JSON métier brut n’est pas un autre codec de charge utile.
+### Corps des requêtes de signal, de requête et de mise à jour {#command-request-bodies}
+
+Les routes de signal, de requête et de mise à jour prennent un seul objet
+JSON. Le Server natif lit ces membres et ignore tous les autres :
+
+| Membre | Signal | Requête | Mise à jour | Valeur |
+| --- | --- | --- | --- | --- |
+| `input` | oui | oui | oui | Les arguments, décrits ci-dessous. Absent, `null` ou vide signifie aucun argument. |
+| `request_id` | oui | non | oui | La [clé de commande](#command-keys) : une chaîne de 255 caractères au plus. Une clé qui commence par `dw-bridge:`, quelle que soit la casse, est refusée avec `422`. |
+| `wait_for` | non | non | oui | `accepted` ou `completed`. |
+| `wait_timeout_seconds` | non | non | oui | Un entier de 1 à 60 : la durée pendant laquelle l’appel attend `wait_for`. |
+| `dry_run` | oui | non | non | `true` est refusé avec `501` et `reason: "signal_dry_run_unavailable"`, et rien n’est enregistré. |
+
+`input` prend l’une de ces formes :
+
+- **Une liste JSON d’arguments positionnels.** Le Server encode chaque élément
+  comme une valeur Avro : un entier JSON devient un `long`, un nombre avec une
+  partie décimale un `double`, un tableau une liste et un objet une table à
+  clés de type chaîne. Le JSON simple ne peut pas exprimer des octets.
+- **Un objet JSON qui n’est pas une enveloppe.** Les valeurs de ses membres
+  sont les arguments positionnels, dans l’ordre du document.
+- **Une enveloppe Avro**, `{"codec": "avro", "blob": "<base64>"}`, dont la
+  valeur est la liste des arguments. Utilisez-la pour des octets ou pour des
+  valeurs que vous avez encodées vous-même.
+- **Une enveloppe Avro JSON**, `{"codec": "avro-json", "value": …}`, sur les
+  routes dont `GET /api/cluster/info` annonce le membre d’entrée Avro JSON.
+  Consultez [Avro JSON et workers strictement JSON](./avro-json-workers.md).
+- **Une référence de charge utile externe du runtime**, décrite ci-dessous,
+  pour les arguments qui dépassent le seuil de charge utile externe de
+  l’espace de noms.
+
+```json
+{
+  "input": ["Ada"],
+  "request_id": "approve-order-1042"
+}
+```
+
+Une mise à jour refuse aussi l’ancien membre `wait_policy` avec `422`. Le
+document HTTP extérieur reste JSON, mais le Server stocke chaque argument
+comme une valeur Avro. `arguments` et `idempotency_key` ne sont pas des
+membres de ces corps ; le Server les ignore.
 
 ### Clés de commande des signaux et des mises à jour {#command-keys}
 

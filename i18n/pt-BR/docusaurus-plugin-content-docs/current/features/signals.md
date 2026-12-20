@@ -304,6 +304,17 @@ ou um workflow filho permanece pendente, e o SDK o entrega à próxima espera ou
 handler de sinal. Os sinais de uma execução são entregues na ordem em que o
 Server os aceitou.
 
+### Quando um sinal inicia uma tarefa de workflow {#when-a-signal-starts-a-workflow-task}
+
+Um sinal ganha uma tarefa de workflow própria somente quando a execução não
+tem nenhuma tarefa de workflow pronta ou em andamento e o sinal pode fazer a
+execução avançar: a execução está em uma espera de condição cujo timeout ainda
+não disparou, espera esse sinal pelo nome ou declara esse sinal no seu
+contrato de workflow. Caso contrário, o sinal aguarda a próxima tarefa da
+execução, por exemplo a que vem depois do resultado de uma atividade. Workers
+externos encontram as regras exatas, e os campos de retomada da tarefa, em
+[Quando um sinal cria uma tarefa de workflow](../polyglot/worker-protocol.md#signal-delivery-tasks).
+
 Uma execução não é fechada por uma conclusão enquanto um sinal que ela recebeu
 ainda não teve sua vez de entrega. O Server mantém a execução aberta e dá ao
 worker uma nova tarefa com esse sinal, e o código de workflow decide de novo.

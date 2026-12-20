@@ -137,6 +137,8 @@ $original = HistoryPayloadCompression::decompress($compressed);
 |-----------|---------|-----|-----|
 | `timeout_seconds` | 30 | 1 | 60 |
 
+Native Server 接受 0 到 60 的 `timeout_seconds`。`0` 会立即返回。不带该参数时，它等待 `DW_WORKER_POLL_TIMEOUT` 秒，默认 30 秒。
+
 行为如下：
 
 - 等待期间任务就绪时，立即返回任务。
@@ -268,20 +270,32 @@ Native Server 以 `outcome: "waiting_for_history"` 应答，记录该任务携�
 
 ### 命令类型 {#command-types}
 
-完成工作流任务时，外部 Worker 提交一组类型化命令。每次完成操作最多允许一个终态命令。
+完成工作流任务时，外部 Worker 提交一组类型化命令。每次完成操作最多允许一个终态命令，Server 在其他命令之后应用它。[工作流任务命令参考](./workflow-task-commands.md)说明每个命令的字段、拒绝情形及其记录的历史。
 
-**非终态命令**可以为零个或多个，按顺序处理：
+| 类型 | 终态 | 必填字段 | 描述 |
+|------|----------|-----------------|-------------|
+| `schedule_activity` | 否 | `activity_type`, `arguments` | 调度活动任务 |
+| `start_timer` | 否 | `delay_seconds` | 调度持久定时器 |
+| `start_child_workflow` | 否 | `workflow_type`, `arguments` | 启动子工作流运行 |
+| `open_signal_wait` | 否 | `signal_name` | 作为选择成员等待具名信号 |
+| `open_condition_wait` | 否 | 无 | 等待条件，可选超时 |
+| `resolve_condition_wait` | 否 | `condition_wait_id`, `satisfied` | 记录条件等待的结果 |
+| `cancel_selection_operation` | 否 | 全部字段 | 取消选择中落败的成员 |
+| `complete_update` | 否 | `update_id`, `result` | 应用并完成已接受的更新 |
+| `fail_update` | 否 | `update_id`, `message` | 将已接受的更新置为失败 |
+| `record_side_effect` | 否 | `result` | 记录确定性的副作用结果 |
+| `record_version_marker` | 否 | `change_id`, `version`, `min_supported`, `max_supported` | 记录版本决策 |
+| `record_local_activity` | 否 | `activity_type`, `outcome`, `attempts` | 报告本地活动及其各次尝试 |
+| `upsert_search_attributes` | 否 | `attributes` | 在运行上插入或更新索引元数据 |
+| `upsert_memo` | 否 | `entries` | 插入或更新非索引备注条目 |
+| `signal_external_workflow` | 否 | `workflow_id`, `signal_name`, `arguments` | 向另一个工作流发送信号 |
+| `request_scope_cancellation` | 否 | `scope_id` | 取消一个取消作用域 |
+| `start_service_operation` | 否 | `endpoint_name`, `service_name`, `operation_name`, `request_payload` | 调用服务操作 |
+| `complete_workflow` | 是 | `result` | 完成运行 |
+| `fail_workflow` | 是 | `message` | 将运行置为失败 |
+| `continue_as_new` | 是 | 无 | 关闭运行并启动下一次运行（可选 `arguments`、`workflow_type`） |
 
-| 类型 | 必填字段 | 描述 |
-|------|----------------|-------------|
-| `schedule_activity` | `activity_type` | 调度待执行的活动任务 |
-| `start_timer` | `delay_seconds` | 调度持久定时器 |
-| `start_child_workflow` | `workflow_type` | 启动子工作流实例 |
-| `complete_update` | `update_id` | 将已接受的更新标记为已应用且已完成 |
-| `fail_update` | `update_id`, `message` | 将已接受的更新标记为失败 |
-| `record_side_effect` | `result` | 记录确定性的副作用结果 |
-| `record_version_marker` | `change_id`, `version`, `min_supported`, `max_supported` | 记录版本决策 |
-| `upsert_search_attributes` | `attributes` | 在工作流运行上插入或更新索引元数据 |
+Server 在 `server_capabilities.supported_workflow_task_commands` 中列出它接受的命令。并行组和选择由成员命令上的字段描述；参见[并行组](./workflow-task-commands.md#parallel-groups)。
 
 `schedule_activity` 接受可选的 `queue`、`retry_policy`、`start_to_close_timeout`、`schedule_to_start_timeout`、`schedule_to_close_timeout` 和 `heartbeat_timeout` 字段。`retry_policy` 使用 `max_attempts`、`backoff_seconds` 和 `non_retryable_error_types`。
 
@@ -291,17 +305,23 @@ Native Server 以 `outcome: "waiting_for_history"` 应答，记录该任务携�
 
 `start_child_workflow` 接受可选的 `parent_close_policy`、`retry_policy`、`execution_timeout_seconds` 和 `run_timeout_seconds` 字段。`parent_close_policy` 为 `abandon`、`request_cancel`、`request_cancellation` 或 `terminate` 之一。`request_cancel` 立即关闭子工作流；`request_cancellation` 携带原始取消标识和截止时间请求协作式清理，参见[协作式取消](/docs/polyglot/cancellation)。子工作流重试策略使用与活动相同的 `max_attempts`、`backoff_seconds` 和 `non_retryable_error_types` 对象结构。重试退避在子运行失败后应用；无效子工作流启动命令属于协议错误，不消耗子工作流重试次数。
 
-`complete_update` 在 Worker 应用更新处理器后，关闭 `update_id` 指定的已接受更新。它接受可选的 `result` 负载，使用与工作流完成结果相同的 `{codec, blob}` 封装。`fail_update` 将已接受更新关闭为失败，除必填 `message` 外，还接受可选的 `exception_class`、`exception_type` 和 `non_retryable` 字段。
+`complete_update` 在 Worker 应用更新处理器后，关闭 `update_id` 指定的已接受更新。它的 `result` 使用与工作流完成结果相同的 `{codec, blob}` 封装。`fail_update` 将已接受更新关闭为失败，除必填 `message` 外，还接受可选的 `exception_class`、`exception_type` 和 `non_retryable` 字段。
 
-**终态命令**最多一个：
+符合条件的信号会在成功[关闭](../features/signals.md#acceptance-and-closure)前获得一次投递轮次。如果完成请求携带终止命令时，已为该运行接受的信号尚未获得投递轮次，Native Server 会推迟关闭。例如，在 worker 的第一个任务之前收到的信号，已作为没有 `SignalApplied` 的 `SignalReceived` 出现在该任务的历史中。完成回执仍返回 `outcome: "completed"` 和 `recorded: true`，但 `run_status` 保持打开（例如 `"waiting"`），`created_task_ids` 指向一个投递该信号的新工作流任务，该任务设置了 `resume_source_kind: "workflow_signal"` 和 `workflow_signal_id`。终止命令不会记录到历史中。worker 在信号已投递的该任务上重新决策，如果终止命令仍然适用，就再次发送。要了解运行是否已关闭，请读取 `run_status`，而不是 `outcome`。`complete_workflow` 和 `continue_as_new` 会以这种方式推迟；`fail_workflow` 不会。
 
-| 类型 | 必填字段 | 描述 |
-|------|----------------|-------------|
-| `complete_workflow` | — | 将运行标记为完成，可选 `result` |
-| `fail_workflow` | `message` | 将运行标记为失败 |
-| `continue_as_new` | — | 关闭运行并启动新运行，可选 `arguments`、`workflow_type` |
+### 信号何时创建工作流任务 {#signal-delivery-tasks}
 
-符合条件的信号会在成功[关闭](../features/signals.md#acceptance-and-closure)前获得一次投递轮次。如果完成请求携带终止命令时，已为该运行接受的信号尚未获得投递轮次，Native Server 会推迟关闭。例如，在 worker 的第一个任务之前收到的信号，已作为没有 `SignalApplied` 的 `SignalReceived` 出现在该任务的历史中。完成回执仍返回 `outcome: "completed"` 和 `recorded: true`，但 `run_status` 保持打开（例如 `"waiting"`），`created_task_ids` 指向一个投递该信号的新工作流任务，该任务设置了 `resume_source_kind: "workflow_signal"` 和 `workflow_signal_id`。终止命令不会记录到历史中。worker 在信号已投递的该任务上重新决策，如果终止命令仍然适用，就再次发送。要了解运行是否已关闭，请读取 `run_status`，而不是 `outcome`。
+Native Server 会立即将每个已接受的信号记录为 `SignalReceived`。只有当运行没有就绪或已租用的工作流任务，并且该信号能推进运行时，它才会创建一个投递该信号的工作流任务。如果已有就绪或已租用的工作流任务，信号会等待该任务结束，Server 届时再检查一次。仅用于评估更新且尚未被认领的任务，可以被投递任务替换。
+
+满足以下任一条件时，收到的信号可以推进运行：
+
+1. 运行有一个超时尚未触发的打开的条件等待。此时任何信号都符合条件，以便 Worker 可以重新评估条件。
+2. 运行有一个针对该信号名称的打开的信号等待（来自 [`open_signal_wait`](./workflow-task-commands.md#open_signal_wait)），或者有一个为该信号保留的信号等待。
+3. 运行的契约声明了该信号名称。契约是运行 `WorkflowStarted` 事件上的 `declared_signals`，取自该工作流类型的 Worker 注册中的 `workflow_command_contracts`。在任何 Worker 注册契约之前启动的运行，采用 Server 接受其完成的第一个 Worker 的契约。声明查询或更新而不附带处理器契约，不影响哪些信号被声明。
+
+不满足上述任何条件的信号保持已接收状态，并在运行的下一个工作流任务上应用，无论该任务由什么创建。信号一次投递一个，最早收到的最先投递。已接受的更新会先投递，除非在它之前收到的某个信号仍未应用。
+
+投递任务携带 `workflow_wait_kind: "signal"`、`open_wait_id: "signal-application:{signal_id}"`、`resume_source_kind: "workflow_signal"`、设置为该信号 ID 的 `resume_source_id` 和 `workflow_signal_id`、`signal_name`、`workflow_command_id`，以及在信号解析某个等待时的 `signal_wait_id`。它的完成会记录 `SignalApplied`（信号满足条件等待时记录 `ConditionWaitSatisfied`）。此后，Worker 历史中的 `SignalReceived` 事件会携带迟到的 [`workflow_sequence`](./history-events.md#late-workflow-sequence) 成员。各事件的负载见[历史事件参考](./history-events.md#signals)。
 
 工作流任务持有租约期间，如果取消或终止命令关闭了运行，工作流任务的 `history`、`heartbeat`、`complete` 和 `fail` 调用仍保留 Worker 协议封装，但以 `reason: "run_closed"` 拒绝。响应还包含 `can_continue: false`、`cancel_requested: true`，以及 `run_cancelled` 或 `run_terminated` 等具体 `stop_reason`，使 Worker 能区分取消观察与一般租约错误。同一响应还包含持久运行记录中的 `run_closed_reason` 和 `run_closed_at`，便于 Worker 记录导致已租用任务停止的确切关闭状态。
 
@@ -399,7 +419,7 @@ Native Server 以 `outcome: "waiting_for_history"` 应答，记录该任务携�
 }
 ```
 
-工作流类型没有匹配的查询处理器时，使用 `reason: "rejected_unknown_query"`，控制平面调用方收到 `404`。其他 Worker 侧查询失败应使用 `reason: "query_rejected"`，并返回 `409`。没有活动 Worker 可以接受查询时，控制平面返回 `query_worker_unavailable`；配置的超时内未收到结果时，返回 `query_worker_timeout`。
+工作流类型没有匹配的查询处理器时，使用 `reason: "rejected_unknown_query"`，控制平面调用方收到 `404`。当运行的契约声明了查询（`WorkflowStarted` 上的 `declared_queries`）时，Native Server 会自行以 `404` 和 `reason: "rejected_unknown_query"` 回应未声明的查询名称，且不创建查询任务。与已声明查询契约不匹配的参数会以 `422` 和 `reason: "invalid_query_arguments"` 拒绝。当运行未声明任何查询时，每个查询都会交给 Worker，由 Worker 决定。其他 Worker 侧查询失败应使用 `reason: "query_rejected"`，并返回 `409`。没有活动 Worker 可以接受查询时，控制平面返回 `query_worker_unavailable`；配置的超时内未收到结果时，返回 `query_worker_timeout`。
 
 ## 活动任务桥接 {#activity-task-bridge}
 
@@ -430,6 +450,23 @@ Native Server 以 `outcome: "waiting_for_history"` 应答，记录该任务携�
 ```
 
 Native Server 3.69.0 会以 `422` 和 `reason: "unsupported_request_field"` 拒绝 `worker_id` 字段或嵌套的 `progress` 对象。
+
+`POST /api/worker/activity-tasks/{task_id}/fail` 携带相同的栅栏，并将失败信息放在 `failure` 对象中。Native Server 只读取 `failure`；顶层的 `message`、`exception_type` 或 `non_retryable` 成员会被忽略。
+
+```json
+{
+  "lease_owner": "worker-1",
+  "activity_attempt_id": "01J...",
+  "registration_token": "<registration-token>",
+  "failure": {
+    "message": "card declined",
+    "type": "CardDeclined",
+    "non_retryable": true
+  }
+}
+```
+
+`failure.message` 为必填。可选成员包括 `type`、`class`、`code`（整数）、`stack_trace`、`non_retryable`、`retryable`、`kind`、`timeout_type`（`schedule_to_start`、`start_to_close`、`schedule_to_close`、`heartbeat` 或 `deadline_exceeded`）、`cancelled`、`malformed_output`、`details`（`{codec, blob}` 封装）、`diagnostics` 和 `runtime_diagnostics`。除非 `non_retryable` 为 `true`，或其 `type` 或 `class` 在策略的 `non_retryable_error_types` 中，否则失败会按活动的重试策略重试。
 
 ## 负载编解码器 {#payload-codecs}
 

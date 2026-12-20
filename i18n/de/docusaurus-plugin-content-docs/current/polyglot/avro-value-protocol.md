@@ -25,7 +25,13 @@ Das Feld `blob` enthält die Standardbytes eines einzelnen Avro-Objekts in Base6
 C3 01 || 8-byte little-endian CRC-64-AVRO fingerprint || Avro datum
 ```
 
-Schema v1 hat den Fingerabdruck `e2a33dff55802237`. SDKs liefern das unveränderliche
+Schema v1 hat den Fingerabdruck `e2a33dff55802237`. Diese Hex-Zeichenfolge
+gibt die acht Bytes des Fingerabdrucks in der Reihenfolge wieder, in der sie im
+Rahmen stehen, daher beginnt jeder v1-Rahmen mit den Bytes
+`c3 01 e2 a3 3d ff 55 80 22 37`. Als 64-Bit-Zahl gelesen ist der CRC-64-AVRO
+der Parsing Canonical Form des Schemas `0x37228055ff3da3e2`; der Rahmen schreibt
+ihn mit dem niedrigstwertigen Byte zuerst. Vergleichen Sie die acht Bytes, nicht
+eine daraus formatierte Zahl. SDKs liefern das unveränderliche
 Schema für jeden unterstützten Fingerabdruck mit, wählen das Writer-Schema aus
 dem Rahmen und gleichen es mit dem aktuellen Reader ab. Ein unbekannter
 Fingerabdruck oder ein inkompatibler neuer Zweig schlägt mit
@@ -45,6 +51,8 @@ angehängt. Veröffentlichte Zweige werden niemals umgeordnet oder wiederverwend
 
 - Map-Schlüssel müssen Zeichenfolgen sein. SDKs lehnen andere Schlüssel ab,
   statt sie in Zeichenfolgen umzuwandeln.
+- Eine Map enthält jeden Schlüssel nur einmal. Unter [Map-Schlüssel](#map-keys)
+  steht, wie Decoder einen wiederholten Schlüssel behandeln.
 - Ganzzahlen müssen in den vorzeichenbehafteten 64-Bit-Bereich von Avro `long` passen.
 - Double-Werte müssen endlich sein. NaN und Unendlichkeiten werden abgelehnt.
 - Python `bytes` und Rust `AvroValue::Bytes` wählen Avro `bytes`. PHP-Aufrufer
@@ -60,6 +68,22 @@ Wert in diesen Dokumenten nutzt dieses feste Schema und den Einzelobjektrahmen.
 Ein `json`-Codec-Tag, ein unbekannter Codec oder ein roher dauerhafter Blob ohne
 Tag wird mit `unsupported_payload_codec` strikt abgelehnt. Runtimes konvertieren
 nicht zwischen Codecs und raten nicht.
+
+### Map-Schlüssel {#map-keys}
+
+Ein Encoder schreibt einen Schlüssel nie zweimal in dieselbe Map. Decoder
+akzeptieren Map-Einträge in beliebiger Reihenfolge auf der Leitung.
+
+Eine binäre Avro-Map, die einen Schlüssel wiederholt, wird trotzdem dekodiert.
+Die dekodierte Map behält den letzten Wert des Schlüssels, so wie es jeder
+SDK-Decoder und Native Server tun. Die
+[Codec-Differenzialprüfung](https://github.com/durable-workflow/.github/blob/main/conformance/codec-differential/README.md)
+vergleicht dekodierte Maps schlüsselweise nach dieser Regel. Avro JSON ist
+strenger: Eine JSON-Map, die einen Schlüssel wiederholt, auch über ein Escape
+wie `"x"` für `"x"`, wird mit `duplicate_map_key` abgelehnt (der Vektor
+`duplicate-map-key`). Auch das Erstellen einer Map mit einem wiederholten
+Schlüssel, zum Beispiel mit PHP `AvroMapValue::fromPairs()`, wird mit
+`duplicate_map_key` abgelehnt.
 
 Eine leere Liste, eine leere Map und null haben unterschiedliche Avro-Kodierungen. PHP sendet ein gewöhnliches leeres Array (`[]`) als Liste. Ein Decoder mit deklariertem Map-Ziel darf diese leere Liste als leere Map lesen. Rust unterstützt dies auch in typisierten Feldern. Nichtleere Listen schlagen bei Map-Zielen weiterhin fehl, und untypisierte Lesevorgänge behalten die ursprüngliche Wertart bei.
 

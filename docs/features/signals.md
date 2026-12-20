@@ -299,6 +299,16 @@ arrives while the workflow waits for an activity, a timer or a child workflow
 stays pending, and the SDK hands it to the next signal wait or handler. Signals
 of one run are delivered in the order the Server accepted them.
 
+### When a signal starts a workflow task {#when-a-signal-starts-a-workflow-task}
+
+A signal gets its own workflow task only when the run has no workflow task
+ready or running and the signal can move the run forward: the run waits in a
+condition wait whose timeout has not fired, waits for that signal by name, or
+declares that signal in its workflow contract. Otherwise the signal waits for
+the run's next task, for example the one that follows an activity result.
+External workers find the exact rules, and the task's resume fields, in
+[When a signal creates a workflow task](../polyglot/worker-protocol.md#signal-delivery-tasks).
+
 A run doesn't close on a completion while a signal it received has not had a
 delivery turn. The Server keeps the run open and gives the worker a new task
 with that signal, and workflow code decides again. A signal still unapplied

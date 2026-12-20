@@ -308,6 +308,18 @@ temporisateur ou un workflow enfant reste en attente, et le SDK le remet à la
 prochaine attente de signal ou au prochain gestionnaire. Les signaux d’une
 exécution sont remis dans l’ordre où le Server les a acceptés.
 
+### Quand un signal démarre une tâche de workflow {#when-a-signal-starts-a-workflow-task}
+
+Un signal obtient sa propre tâche de workflow seulement quand l’exécution n’a
+aucune tâche de workflow prête ou en cours et que le signal peut faire avancer
+l’exécution : l’exécution est dans une attente de condition dont le délai
+d’expiration n’est pas écoulé, attend ce signal par son nom, ou déclare ce
+signal dans son contrat de workflow. Sinon, le signal attend la prochaine
+tâche de l’exécution, par exemple celle qui suit un résultat d’activité. Les
+workers externes trouvent les règles exactes, ainsi que les champs de reprise
+de la tâche, dans
+[Quand un signal crée une tâche de workflow](../polyglot/worker-protocol.md#signal-delivery-tasks).
+
 Une exécution ne se ferme pas sur une complétion tant qu’un signal qu’elle a
 reçu n’a pas eu son tour de remise. Le Server garde l’exécution ouverte et
 donne au worker une nouvelle tâche contenant ce signal, et le code de workflow

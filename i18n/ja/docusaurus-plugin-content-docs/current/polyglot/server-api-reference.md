@@ -350,7 +350,34 @@ Server は協調的な `request-cancellation` ルートも提供します。時�
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/redrive` | 選択した失敗済みの実行を redrive します。完了したステップを再利用する後継実行を開始します。すでに redrive された実行は既存の後継実行を返し、別の redrive ですでに使われた `request_id` は拒否されます。拒否された場合は `reason` を返します。[失敗した実行を redrive する](../failures-and-recovery.md#redrive) を参照してください。 |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/archive` | 選択実行が現在かつ閉じている場合だけアーカイブ。 |
 
-コマンドは業務値を Avro ペイロードエンベロープで運びます。公式 SDK が自動でエンコードします。直接 HTTP クライアントは、公式 Avro エンコーダーの `{codec, blob}` エンベロープか、以下のランタイム外部参照を使ってください。外側の HTTP 文書は JSON ですが、生の業務 JSON は別のペイロードコーデックとして使えません。
+### シグナル、クエリ、更新のリクエスト本文 {#command-request-bodies}
+
+シグナル、クエリ、更新のルートは1つの JSON オブジェクトを受け取ります。Native Server は次のメンバーを読み、それ以外は無視します。
+
+| メンバー | シグナル | クエリ | 更新 | 値 |
+| --- | --- | --- | --- | --- |
+| `input` | はい | はい | はい | 引数。下記を参照。なし、`null`、空のいずれも引数なしを意味する。 |
+| `request_id` | はい | いいえ | はい | [コマンドキー](#command-keys)。最大255文字の文字列。大文字小文字を問わず `dw-bridge:` で始まるキーは `422` で拒否される。 |
+| `wait_for` | いいえ | いいえ | はい | `accepted` または `completed`。 |
+| `wait_timeout_seconds` | いいえ | いいえ | はい | 1〜60 の整数。呼び出しが `wait_for` を待つ時間。 |
+| `dry_run` | はい | いいえ | いいえ | `true` は `501` と `reason: "signal_dry_run_unavailable"` で拒否され、何も記録されない。 |
+
+`input` は次のいずれかの形式を取ります。
+
+- **位置引数の JSON リスト。** Server は各要素を Avro 値にエンコードします。JSON の整数は `long`、小数部を持つ数値は `double`、配列はリスト、オブジェクトは文字列キーのマップになります。通常の JSON ではバイト列を表現できません。
+- **エンベロープではない JSON オブジェクト。** そのメンバーの値が、ドキュメント内の順序で位置引数になります。
+- **Avro エンベロープ** `{"codec": "avro", "blob": "<base64>"}`。その Value は引数のリストです。バイト列や自分でエンコードした値に使います。
+- **Avro JSON エンベロープ** `{"codec": "avro-json", "value": …}`。`GET /api/cluster/info` が Avro JSON 受信メンバーを通知しているルートで使えます。[Avro JSON Worker と JSON 専用の strict Worker](./avro-json-workers.md)を参照してください。
+- **ランタイム外部ペイロード参照**（下記）。名前空間の外部ペイロードしきい値を超える引数に使います。
+
+```json
+{
+  "input": ["Ada"],
+  "request_id": "approve-order-1042"
+}
+```
+
+更新は古い `wait_policy` メンバーも `422` で拒否します。外側の HTTP 文書は JSON ですが、Server はすべての引数を Avro 値として保存します。`arguments` と `idempotency_key` はこれらの本文のメンバーではなく、Server は無視します。
 
 ### シグナルと更新のコマンドキー {#command-keys}
 

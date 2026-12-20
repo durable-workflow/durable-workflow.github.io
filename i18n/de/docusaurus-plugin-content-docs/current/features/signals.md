@@ -314,6 +314,18 @@ einen Timer oder einen Kind-Workflow wartet, bleibt ausstehend, und das SDK
 Signale eines Laufs werden in der Reihenfolge zugestellt, in der der Server sie
 angenommen hat.
 
+### Wann ein Signal einen Workflow-Task startet {#when-a-signal-starts-a-workflow-task}
+
+Ein Signal erhält nur dann einen eigenen Workflow-Task, wenn der Lauf keinen
+bereiten oder laufenden Workflow-Task hat und das Signal den Lauf voranbringen
+kann: Der Lauf wartet in einer Bedingungswarteoperation, deren Timeout noch
+nicht ausgelöst hat, er wartet namentlich auf dieses Signal, oder er deklariert
+dieses Signal in seinem Workflow-Vertrag. Andernfalls wartet das Signal auf den
+nächsten Task des Laufs, zum Beispiel auf den, der auf ein Aktivitätsergebnis
+folgt. Externe Worker finden die genauen Regeln und die Fortsetzungsfelder des
+Tasks unter
+[Wann ein Signal einen Workflow-Task erzeugt](../polyglot/worker-protocol.md#signal-delivery-tasks).
+
 Ein Lauf wird durch einen Abschluss nicht geschlossen, solange ein von ihm
 empfangenes Signal noch keine Zustellungsrunde hatte. Der Server hält den Lauf
 offen und gibt dem Worker einen neuen Task mit diesem Signal, und der

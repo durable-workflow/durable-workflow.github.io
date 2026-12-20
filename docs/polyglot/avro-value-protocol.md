@@ -25,7 +25,12 @@ The `blob` field is base64 around standard Avro single-object bytes:
 C3 01 || 8-byte little-endian CRC-64-AVRO fingerprint || Avro datum
 ```
 
-Schema v1 has fingerprint `e2a33dff55802237`. SDKs bundle the immutable schema
+Schema v1 has fingerprint `e2a33dff55802237`. That hex string is the eight
+fingerprint bytes in the order they appear in the frame, so every v1 frame
+starts with the bytes `c3 01 e2 a3 3d ff 55 80 22 37`. Read as a 64-bit number,
+the CRC-64-AVRO of the schema's Parsing Canonical Form is `0x37228055ff3da3e2`;
+the frame writes it least significant byte first. Compare the eight bytes, not
+a number formatted from them. SDKs bundle the immutable schema
 for each supported fingerprint, select the writer schema from the frame, and
 resolve it against the current reader. An unknown fingerprint or incompatible
 new branch fails as `unsupported_payload_schema`; decoders do not guess or
@@ -45,6 +50,8 @@ union. Released branches are never reordered or reused.
 
 - Map keys must be strings. SDKs reject other keys instead of stringifying
   them.
+- A map holds each key once. See [Map keys](#map-keys) for how decoders treat
+  a repeated key.
 - Integers must fit the signed 64-bit Avro `long` range.
 - Doubles must be finite; NaN and infinities are rejected.
 - Python `bytes` and Rust `AvroValue::Bytes` select Avro `bytes`. PHP callers
@@ -59,6 +66,20 @@ documents remain JSON transport, but every durable value inside those
 documents uses this fixed schema and single-object frame. A `json` codec tag,
 an unknown codec, or an untagged raw durable blob fails closed with
 `unsupported_payload_codec`; runtimes never transcode or guess.
+
+### Map keys {#map-keys}
+
+An encoder never writes a key twice in one map. Decoders accept map entries
+in any wire order.
+
+A binary Avro map that repeats a key still decodes. The decoded map keeps the
+key's last value, as every SDK decoder and Native Server do. The
+[codec differential check](https://github.com/durable-workflow/.github/blob/main/conformance/codec-differential/README.md)
+compares decoded maps by key under that rule. Avro JSON is stricter: a JSON map that
+repeats a key, even through an escape such as `"\u0078"` for `"x"`, is refused
+with `duplicate_map_key` (the `duplicate-map-key` vector). Building a map with
+a repeated key, for example with PHP `AvroMapValue::fromPairs()`, is refused
+with `duplicate_map_key` too.
 
 An empty list, an empty map and null have distinct Avro encodings. PHP sends
 an ordinary empty array (`[]`) as a list. A declared map decoder may accept
