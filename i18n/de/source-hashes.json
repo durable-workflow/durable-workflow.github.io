@@ -64,7 +64,7 @@
   "polyglot/deployment-modes.md": "9098d8382096d040494aa8acfda6102e5342e7062425d4ea1fd0131776840b16",
   "polyglot/embedded-to-server.md": "b2a0bd575f3e7c7b99e3663523f0c9fbe672ad465399d6de1f67ab1d40891ead",
   "polyglot/external-execution.md": "678cb80255a432517cce63f7fa62ed49f9d37f616c3eec86645bb37d2fc14689",
-  "polyglot/go.md": "8cb814abd3ae60a9e9f7909ccda73c77220b51b0a8a891f30689cc5a0ee4cf6c",
+  "polyglot/go.md": "0a4e7436181b23459fbc075b5634b7cb86719cd636a25ab400598b2077e2b73a",
   "polyglot/history-events.md": "ca9a623cd6e8ea95e5eb253800bc02a925f4a626229b4c1cdff21e5cfa7afa91",
   "polyglot/invocable-carrier.md": "b748fc6ea7c61aa12ffa4ddd483f7d0586f3380cd1827f2094f15b32b693a630",
   "polyglot/invocable-php-handler.md": "6bb6c38d8d0a45f4e693a542c3fd8fd8b03a187972e76e797907ffacc932a4bb",
@@ -103,7 +103,7 @@
   "sdk-neutrality.md": "abd210744cec9c23e8d3e183a1c6c56371599684fe1a58bfdd31168d7acb5b71",
   "sponsors.md": "e85e14375743ca8fa50e3a48f894b160e28272573aa88480064f74010ebee98a",
   "support.md": "5617e1389c5ae43e36345387d72ffc205cab707390f4c2c7cbbeb5b7214bd0bd",
-  "testing.md": "e39c37df991296735ed5016934116691d43e5077f36619335422973759c9b93a",
+  "testing.md": "ecc261448a68cc6933e81b65ccf6bc17b5ea5cbac7bdbf0adec7ccae7e8c8cdd",
   "waterline-migration.md": "6e96c7bc9bd80d0a49fb1a100666ca722d599314688d39891415a421694d1f9a",
   "waterline-operator-api.md": "2d548bfce958c830f90d7c76b897474d7ef7e52be77bd298a40f7a459147021b",
   "polyglot/typescript.md": "245a241a6d7c23bcd080ccea96ae24881595d9945bc9ed8df9130c0923de4c4b"
