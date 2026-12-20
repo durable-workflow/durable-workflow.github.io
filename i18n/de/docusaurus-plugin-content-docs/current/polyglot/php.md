@@ -374,6 +374,38 @@ Historien-Snapshots und bauen den Workflow-Körper nie neu auf. Die vollständig
 Liste, den Release-Status und den Upgrade-Hinweis finden Sie in der
 [SDK-übergreifenden Uhrsemantik](./python.md#advancing-replay-clock).
 
+## Timeout-Cleanup und das Historienbudget {#timeout-cleanup-and-history-budget}
+
+PHP SDK 3.63.0 und neuer setzt beim Start ein
+[fristgesteuertes Cleanup](../features/timeouts.md#timeout-cleanup).
+`Client::startWorkflow()`, `signalWithStart()` und `prepareSignalWithStart()`
+nehmen `timeoutCleanupSeconds` entgegen, das nur gesendet wird, wenn es gesetzt
+ist. Ein Kind-Workflow nimmt die Option `timeout_cleanup_seconds` entgegen, in
+Sekunden oder in jeder Dauerform. Das SDK lehnt ein Budget außerhalb von 1 bis
+86.400 Sekunden oder eines, das nicht kürzer als jeder gesetzte Timeout ist, ab,
+bevor es die Anfrage sendet. Wenn kein aktiver Worker an der Queue
+Timeout-Cleanup meldet, wirft der Start
+`DurableWorkflow\Exception\TimeoutCleanupNotSupported`. Das ist die Ablehnung
+`422 timeout_cleanup_not_supported` des Servers, mit der Queue in `$taskQueue`.
+Ein PHP-Worker meldet Timeout-Cleanup, wenn er mit
+`enableCooperativeCancellation: true` läuft.
+
+```php
+$client->startWorkflow('orders.process', $orderId, 'orders',
+    executionTimeoutSeconds: 3600,
+    timeoutCleanupSeconds: 120,
+);
+```
+
+`WorkflowContext::historyBudget()` gibt das
+[Historienbudget](../features/continue-as-new.md#history-budget) des Servers für
+den aktuellen Workflow-Task zurück: `eventCount`, `sizeBytes`, `fanOut`,
+`pressure`, `pressureDimensions` und `continueAsNewRecommended`. Die erste
+Ausführung zeichnet den gelesenen Wert als Seiteneffekt in der Historie auf, und
+jedes Replay gibt den aufgezeichneten Wert zurück. Eine Schleife, die auf die
+Empfehlung hin als neuer Lauf fortsetzt, setzt daher bei jedem Replay in
+derselben Iteration fort. Jeder Aufruf zeichnet ein Ereignis auf.
+
 ## Kompatibilität am Einstieg und Wiederherstellung {#entry-compatibility-and-recovery}
 
 **Veröffentlichte Unterstützung.** PHP SDK 2.5.4 hat den nachfolgenden Einstiegsschutz eingeführt, ergänzt durch Routing und Wiederherstellung in Server 2.9.9. Dies sind die Mindestversionen für diese Funktionen. Installieren Sie aktuelle stabile Versionen, um Sicherheitskorrekturen zu erhalten.

@@ -240,8 +240,14 @@ o anunciam. A admissão verifica apenas se pelo menos um worker ativo na fila
 o suporta, então atualize todos os workers de uma fila antes de iniciar ali
 execuções com `timeout_cleanup_seconds`.
 
-Nenhum cliente de SDK define `timeout_cleanup_seconds` ainda. Envie-o no
-corpo de `POST /api/workflows` ou em um comando `start_child_workflow`;
+O cliente do SDK de PHP define a reserva a partir da 3.63.0, com
+`timeoutCleanupSeconds` em `startWorkflow()` e `signalWithStart()` e a opção
+de filho `timeout_cleanup_seconds`, e lança `TimeoutCleanupNotSupported`
+para a recusa `422`; consulte
+[Limpeza de tempo limite e orçamento de histórico](../polyglot/php.md#timeout-cleanup-and-history-budget).
+Os clientes de Go, Python, Rust e TypeScript ainda não a definem. A partir
+deles, envie-a no corpo de `POST /api/workflows` ou em um comando
+`start_child_workflow`;
 consulte a [referência da API do Server](../polyglot/server-api-reference.md)
 e [Cancelamento cooperativo](../polyglot/cancellation.md).
 

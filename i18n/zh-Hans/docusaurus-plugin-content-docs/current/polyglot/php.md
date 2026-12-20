@@ -252,6 +252,33 @@ Carbon 3 上转换出的整秒数可能与 Carbon 2 不同。在使用 Carbon 3 
 [内联步骤之后的时钟读取不可移植](./python.md#inline-step-clock-reads)。查询处理器和更新处理器读取历史快照，从不重建工作流主体。完整列表、发布
 状态以及升级说明，请参见[跨 SDK 的时钟语义](./python.md#advancing-replay-clock)。
 
+## 超时清理与历史预算 {#timeout-cleanup-and-history-budget}
+
+PHP SDK 3.63.0 及更高版本在启动时设置
+[截止时间触发的清理](../features/timeouts.md#timeout-cleanup)。
+`Client::startWorkflow()`、`signalWithStart()` 和 `prepareSignalWithStart()`
+接受 `timeoutCleanupSeconds`，仅在设置时才发送。子工作流接受
+`timeout_cleanup_seconds` 选项，可以用秒数或任意时长形式表示。如果清理时限超出
+1 到 86,400 秒的范围，或者不短于你设置的每个超时，SDK 会在发送请求之前拒绝它。
+当队列上没有任何存活的 Worker 声明超时清理时，启动会抛出
+`DurableWorkflow\Exception\TimeoutCleanupNotSupported`。这对应 Server 的
+`422 timeout_cleanup_not_supported`，队列位于 `$taskQueue` 中。PHP Worker 在以
+`enableCooperativeCancellation: true` 运行时声明超时清理。
+
+```php
+$client->startWorkflow('orders.process', $orderId, 'orders',
+    executionTimeoutSeconds: 3600,
+    timeoutCleanupSeconds: 120,
+);
+```
+
+`WorkflowContext::historyBudget()` 返回 Server 针对当前工作流任务的
+[历史预算](../features/continue-as-new.md#history-budget)：`eventCount`、
+`sizeBytes`、`fanOut`、`pressure`、`pressureDimensions` 和
+`continueAsNewRecommended`。首次执行会把读取到的值作为副作用记录到历史中，
+之后每次重放都返回记录的值。因此，根据建议继续为新运行的循环在每次重放时
+都会在同一次迭代处继续。每次调用会记录一个事件。
+
 ## 入口兼容性与恢复 {#entry-compatibility-and-recovery}
 
 **已发布支持。** PHP SDK 2.5.4 引入了下述入口保护，Server 2.9.9 提供了配套的路由和恢复支持。这些是相应功能的最低支持版本；请安装当前稳定版本以获取安全修复。

@@ -270,6 +270,34 @@ SDK が時刻を証明できない場合は
 リリース状況、アップグレードの注意点は
 [SDK 共通の時計セマンティクス](./python.md#advancing-replay-clock)を参照してください。
 
+## タイムアウト時のクリーンアップと履歴の使用量上限 {#timeout-cleanup-and-history-budget}
+
+PHP SDK 3.63.0 以降は、開始時に
+[期限によるクリーンアップ](../features/timeouts.md#timeout-cleanup)を設定します。
+`Client::startWorkflow()`、`signalWithStart()`、`prepareSignalWithStart()` は
+`timeoutCleanupSeconds` を受け取り、設定した場合だけ送信します。子は
+`timeout_cleanup_seconds` オプションを秒数または任意の期間形式で受け取ります。SDK は、
+1 から 86,400 秒の範囲外の猶予や、設定した各タイムアウトより短くない猶予を、リクエストを
+送る前に拒否します。キュー上の稼働中の Worker がタイムアウト時のクリーンアップを広告して
+いない場合、開始は `DurableWorkflow\Exception\TimeoutCleanupNotSupported` を送出します。
+これは Server の `422 timeout_cleanup_not_supported` に対応し、キューは `$taskQueue` に
+入ります。PHP Worker は `enableCooperativeCancellation: true` で実行するときに
+タイムアウト時のクリーンアップを広告します。
+
+```php
+$client->startWorkflow('orders.process', $orderId, 'orders',
+    executionTimeoutSeconds: 3600,
+    timeoutCleanupSeconds: 120,
+);
+```
+
+`WorkflowContext::historyBudget()` は、現在のワークフロータスクに対する Server の
+[履歴の使用量上限](../features/continue-as-new.md#history-budget)を返します。
+`eventCount`、`sizeBytes`、`fanOut`、`pressure`、`pressureDimensions`、
+`continueAsNewRecommended` です。最初の実行は読み取り値をサイドエフェクトとして履歴に記録し、
+すべてのリプレイは記録済みの値を返します。そのため、推奨に従って continue-as-new するループは、
+どのリプレイでも同じ反復で継続します。呼び出しごとにイベントが一つ記録されます。
+
 ## エントリの互換性と復旧 {#entry-compatibility-and-recovery}
 
 **公開済みのサポートです。** PHP SDK 2.5.4 で以下のエントリ保護が導入され、Server 2.9.9 でルーティングと復旧がサポートされました。これらは機能の最小対応バージョンです。セキュリティ修正を含む最新の安定版をインストールしてください。

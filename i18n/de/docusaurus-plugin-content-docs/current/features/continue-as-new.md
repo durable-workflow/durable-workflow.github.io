@@ -258,7 +258,14 @@ Größe, den Druck und ein Flag `continue_as_new_recommended` zurück. Die Werte
 beschreiben die gesamte Historie zum Zeitpunkt des Tasks, sodass beim Replay
 ein früherer Schritt die spätere Gesamtsumme sieht. Lesen Sie sie nur an einer
 Stelle, an der sich die Entscheidung beim Replay nicht ändern kann, etwa
-einmal zu Beginn des Laufs. Die SDKs für Go, PHP, Python und TypeScript
+einmal zu Beginn des Laufs.
+
+Das PHP-SDK zeichnet den gelesenen Wert ab 3.63.0 stattdessen auf:
+`$context->historyBudget()` gibt dieselben Werte für den aktuellen Task zurück,
+zeichnet sie als Seiteneffekt in der Historie auf und gibt bei jedem Replay den
+aufgezeichneten Wert zurück. Eine Schleife kann `continueAsNewRecommended` in
+jeder Iteration prüfen und setzt beim Replay trotzdem an derselben Stelle fort.
+Jeder Aufruf zeichnet ein Ereignis auf. Die SDKs für Go, Python und TypeScript
 stellen das Budget dem Workflow-Code nicht bereit.
 
 ## Nachrichtenströme und offene Kinder {#message-streams-and-children}

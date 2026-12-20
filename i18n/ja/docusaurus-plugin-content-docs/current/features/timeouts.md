@@ -223,7 +223,11 @@ Worker は、協調キャンセルが有効なときに `timeout_cleanup` を広
 ことだけなので、`timeout_cleanup_seconds` を指定したランをキューで開始する前に、そのキューの
 すべての Worker をアップグレードしてください。
 
-`timeout_cleanup_seconds` を設定する SDK クライアントはまだありません。`POST /api/workflows` の
+PHP SDK のクライアントは 3.63.0 から、`startWorkflow()` と `signalWithStart()` の
+`timeoutCleanupSeconds`、および子の `timeout_cleanup_seconds` オプションでこの猶予を設定し、
+`422` の拒否に対して `TimeoutCleanupNotSupported` を送出します。
+[タイムアウト時のクリーンアップと履歴の使用量上限](../polyglot/php.md#timeout-cleanup-and-history-budget)を参照してください。
+Go、Python、Rust、TypeScript のクライアントはまだ設定しません。これらからは、`POST /api/workflows` の
 本文で送るか、`start_child_workflow` コマンドで送ってください。
 [Server API リファレンス](../polyglot/server-api-reference.md)と
 [協調キャンセル](../polyglot/cancellation.md)を参照してください。

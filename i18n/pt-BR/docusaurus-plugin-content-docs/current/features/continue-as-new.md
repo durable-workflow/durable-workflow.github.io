@@ -254,8 +254,15 @@ atual: `ctx.history_budget()` devolve a contagem de eventos, o tamanho, a
 pressão e um indicador `continue_as_new_recommended`. Os números descrevem o
 histórico inteiro no momento da tarefa, então, no replay, um passo anterior
 vê o total posterior. Leia-os apenas em um ponto em que a decisão não possa
-mudar no replay, por exemplo uma vez no início da execução. Os SDKs de Go,
-PHP, Python e TypeScript não expõem o orçamento ao código de workflow.
+mudar no replay, por exemplo uma vez no início da execução.
+
+O SDK de PHP, a partir da 3.63.0, registra a leitura em vez disso:
+`$context->historyBudget()` devolve os mesmos números para a tarefa atual,
+registra-os no histórico como um efeito colateral e devolve o valor registrado
+em cada replay. Um loop pode verificar `continueAsNewRecommended` a cada
+iteração e ainda assim continuar no mesmo ponto no replay. Cada chamada
+registra um evento. Os SDKs de Go, Python e TypeScript não expõem o orçamento
+ao código de workflow.
 
 ## Fluxos de mensagens e filhos abertos {#message-streams-and-children}
 

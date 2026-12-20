@@ -370,6 +370,36 @@ corpo do workflow. Veja a
 [semântica de relógio entre SDKs](./python.md#advancing-replay-clock) para a
 lista completa, o status de lançamento e a nota de atualização.
 
+## Limpeza de tempo limite e orçamento de histórico {#timeout-cleanup-and-history-budget}
+
+O SDK PHP 3.63.0 e posteriores definem a
+[limpeza acionada pelo prazo](../features/timeouts.md#timeout-cleanup) no início.
+`Client::startWorkflow()`, `signalWithStart()` e `prepareSignalWithStart()`
+aceitam `timeoutCleanupSeconds`, enviado apenas quando definido. Um filho aceita a
+opção `timeout_cleanup_seconds`, em segundos ou em qualquer formato de duração. O SDK
+recusa uma reserva fora do intervalo de 1 a 86.400 segundos, ou que não seja menor que
+cada tempo limite definido, antes de enviar a requisição. Quando nenhum worker ativo na
+fila anuncia a limpeza de tempo limite, o início lança
+`DurableWorkflow\Exception\TimeoutCleanupNotSupported`. Esse é o
+`422 timeout_cleanup_not_supported` do Server, com a fila em `$taskQueue`. Um worker
+PHP anuncia a limpeza de tempo limite quando é executado com
+`enableCooperativeCancellation: true`.
+
+```php
+$client->startWorkflow('orders.process', $orderId, 'orders',
+    executionTimeoutSeconds: 3600,
+    timeoutCleanupSeconds: 120,
+);
+```
+
+`WorkflowContext::historyBudget()` retorna o
+[orçamento de histórico](../features/continue-as-new.md#history-budget) do Server para a
+tarefa de workflow atual: `eventCount`, `sizeBytes`, `fanOut`, `pressure`,
+`pressureDimensions` e `continueAsNewRecommended`. A primeira execução registra a
+leitura no histórico como um efeito colateral, e cada replay retorna o valor registrado.
+Portanto, um loop que continua como novo seguindo a recomendação continua na mesma
+iteração em todo replay. Cada chamada registra um evento.
+
 ## Compatibilidade de entrada e recuperação {#entry-compatibility-and-recovery}
 
 **Suporte publicado.** O SDK PHP 2.5.4 introduziu a proteção de entrada abaixo, com roteamento e recuperação no Server 2.9.9. Essas são as versões mínimas para esses recursos; instale as versões estáveis atuais para receber correções de segurança.

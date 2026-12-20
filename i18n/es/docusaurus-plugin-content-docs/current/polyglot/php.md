@@ -372,6 +372,37 @@ reconstruyen el cuerpo del workflow. Consulta la
 [semántica del reloj entre SDK](./python.md#advancing-replay-clock) para ver la
 lista completa, el estado de publicación y la nota de actualización.
 
+## Limpieza por timeout y el presupuesto de historial {#timeout-cleanup-and-history-budget}
+
+PHP SDK 3.63.0 y posteriores fijan al iniciar la
+[limpieza activada por plazo](../features/timeouts.md#timeout-cleanup).
+`Client::startWorkflow()`, `signalWithStart()` y `prepareSignalWithStart()`
+aceptan `timeoutCleanupSeconds`, que solo se envía cuando se fija. Un workflow
+hijo acepta la opción `timeout_cleanup_seconds`, en segundos o en cualquier
+forma de duración. El SDK rechaza un margen fuera de 1 a 86.400 segundos, o que
+no sea más corto que cada timeout fijado, antes de enviar la solicitud. Cuando
+ningún worker activo de la cola anuncia la limpieza por timeout, el inicio
+lanza `DurableWorkflow\Exception\TimeoutCleanupNotSupported`. Es el
+`422 timeout_cleanup_not_supported` del Server, con la cola en `$taskQueue`.
+Un worker de PHP anuncia la limpieza por timeout cuando se ejecuta con
+`enableCooperativeCancellation: true`.
+
+```php
+$client->startWorkflow('orders.process', $orderId, 'orders',
+    executionTimeoutSeconds: 3600,
+    timeoutCleanupSeconds: 120,
+);
+```
+
+`WorkflowContext::historyBudget()` devuelve el
+[presupuesto de historial](../features/continue-as-new.md#history-budget) del
+Server para la tarea de workflow actual: `eventCount`, `sizeBytes`, `fanOut`,
+`pressure`, `pressureDimensions` y `continueAsNewRecommended`. La primera
+ejecución registra la lectura en el historial como un efecto secundario, y cada
+replay devuelve el valor registrado. Por eso, un bucle que continúa como nueva
+ejecución según la recomendación continúa en la misma iteración en cada replay.
+Cada llamada registra un evento.
+
 ## Compatibilidad de entrada y recuperación {#entry-compatibility-and-recovery}
 
 **Soporte publicado.** El SDK PHP 2.5.4 incorporó la protección de entrada descrita a continuación, con enrutamiento y recuperación en Server 2.9.9. Son las versiones mínimas para estas funciones; instale las versiones estables actuales para recibir correcciones de seguridad.

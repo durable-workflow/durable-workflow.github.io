@@ -236,9 +236,15 @@ La admisión solo comprueba que al menos un worker activo de la cola la admita,
 así que actualiza todos los workers de una cola antes de iniciar en ella runs
 con `timeout_cleanup_seconds`.
 
-Ningún cliente de SDK fija todavía `timeout_cleanup_seconds`. Envíalo en el
-cuerpo de `POST /api/workflows` o en un comando `start_child_workflow`;
-consulta la [referencia de la API del Server](../polyglot/server-api-reference.md)
+El cliente del SDK de PHP fija el margen desde 3.63.0, con
+`timeoutCleanupSeconds` en `startWorkflow()` y `signalWithStart()` y la opción
+de workflow hijo `timeout_cleanup_seconds`, y lanza `TimeoutCleanupNotSupported`
+ante el rechazo `422`; consulta
+[Limpieza por timeout y el presupuesto de historial](../polyglot/php.md#timeout-cleanup-and-history-budget).
+Los clientes de Go, Python, Rust y TypeScript todavía no lo fijan. Desde ellos,
+envíalo en el cuerpo de `POST /api/workflows` o en un comando
+`start_child_workflow`; consulta la
+[referencia de la API del Server](../polyglot/server-api-reference.md)
 y [Cancelación cooperativa](../polyglot/cancellation.md).
 
 ## Lease de la tarea de workflow {#workflow-task-lease}

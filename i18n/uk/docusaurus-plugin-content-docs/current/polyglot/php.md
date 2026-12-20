@@ -366,6 +366,36 @@ Core не визначить для них збережений час. Чита
 випуску та примітку щодо оновлення див. у
 [семантиці годинника для всіх SDK](./python.md#advancing-replay-clock).
 
+## Очищення за тайм-аутом і бюджет історії {#timeout-cleanup-and-history-budget}
+
+PHP SDK 3.63.0 і новіші задають
+[очищення за дедлайном](../features/timeouts.md#timeout-cleanup) під час старту.
+`Client::startWorkflow()`, `signalWithStart()` і `prepareSignalWithStart()`
+приймають `timeoutCleanupSeconds`, який надсилається лише тоді, коли його задано.
+Дочірній workflow приймає параметр `timeout_cleanup_seconds` у секундах або в
+будь-якій формі тривалості. SDK відхиляє запас часу поза межами від 1 до 86,400
+секунд або не коротший за кожен заданий вами тайм-аут ще до надсилання запиту.
+Коли жоден живий worker у черзі не оголошує очищення за тайм-аутом, старт
+викидає `DurableWorkflow\Exception\TimeoutCleanupNotSupported`. Це відповідь
+Server `422 timeout_cleanup_not_supported`, а черга міститься в `$taskQueue`.
+PHP worker оголошує очищення за тайм-аутом, коли працює з
+`enableCooperativeCancellation: true`.
+
+```php
+$client->startWorkflow('orders.process', $orderId, 'orders',
+    executionTimeoutSeconds: 3600,
+    timeoutCleanupSeconds: 120,
+);
+```
+
+`WorkflowContext::historyBudget()` повертає
+[бюджет історії](../features/continue-as-new.md#history-budget) Server для
+поточного workflow task: `eventCount`, `sizeBytes`, `fanOut`, `pressure`,
+`pressureDimensions` і `continueAsNewRecommended`. Перше виконання записує
+зчитане значення в історію як side effect, а кожен replay повертає записане
+значення. Тому цикл, який продовжується як новий за рекомендацією, на кожному
+replay продовжується на тій самій ітерації. Кожен виклик записує одну подію.
+
 ## Сумісність входу та відновлення {#entry-compatibility-and-recovery}
 
 **Підтримка в опублікованих випусках.** SDK PHP 2.5.4 запровадив наведений нижче захист входу, а Server 2.9.9 додав маршрутизацію та відновлення. Це мінімальні версії для цих можливостей. Установлюйте поточні стабільні випуски, щоб отримувати виправлення безпеки.

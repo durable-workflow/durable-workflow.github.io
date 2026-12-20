@@ -237,8 +237,13 @@ PHP SDK 3.32.0 і новіші, Python SDK 2.24.0 і новіші та Rust SDK 
 черзі, тож оновіть кожен worker у черзі, перш ніж запускати там запуски з
 `timeout_cleanup_seconds`.
 
-Жоден клієнт SDK поки не задає `timeout_cleanup_seconds`. Надсилайте його в
-тілі `POST /api/workflows` або в команді `start_child_workflow`; див.
+Клієнт PHP SDK задає цей запас часу починаючи з 3.63.0: через
+`timeoutCleanupSeconds` у `startWorkflow()` і `signalWithStart()` та через
+параметр дочірнього workflow `timeout_cleanup_seconds`, а на відмову `422`
+викидає `TimeoutCleanupNotSupported`; див.
+[Очищення за тайм-аутом і бюджет історії](../polyglot/php.md#timeout-cleanup-and-history-budget).
+Клієнти Go, Python, Rust і TypeScript поки його не задають. З них надсилайте
+його в тілі `POST /api/workflows` або в команді `start_child_workflow`; див.
 [Довідник API Server](../polyglot/server-api-reference.md) і
 [Cooperative Cancellation](../polyglot/cancellation.md).
 

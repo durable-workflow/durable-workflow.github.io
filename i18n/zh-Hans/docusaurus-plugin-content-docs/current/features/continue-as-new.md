@@ -228,8 +228,13 @@ Rust SDK 还会把 Server 针对当前工作流任务给出的数据暴露出来
 `ctx.history_budget()` 返回事件数、大小、压力以及一个
 `continue_as_new_recommended` 标志。这些数据描述的是任务发生时的整个历史，
 因此在重放时，较早的步骤会看到后来的总量。请只在决策不会因重放而改变的位置
-读取它们，例如在运行开始时读取一次。Go、PHP、Python 和 TypeScript SDK
-不会把预算暴露给工作流代码。
+读取它们，例如在运行开始时读取一次。
+
+PHP SDK 自 3.63.0 起改为记录读取到的值：
+`$context->historyBudget()` 返回当前任务的相同数据，把它们作为副作用记录到
+历史中，并在每次重放时返回记录的值。循环可以在每次迭代时检查
+`continueAsNewRecommended`，并在重放时仍然在同一位置继续为新运行。每次调用
+会记录一个事件。Go、Python 和 TypeScript SDK 不会把预算暴露给工作流代码。
 
 ## 消息流与未关闭的子工作流 {#message-streams-and-children}
 
