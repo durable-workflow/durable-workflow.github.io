@@ -1,5 +1,7 @@
 ---
 sidebar_position: 14
+title: Als neuer Lauf fortsetzen
+description: Schließen Sie einen langlaufenden Workflow-Lauf und starten Sie einen neuen Lauf desselben Workflows mit neuen Argumenten; was der Durable Workflow Server übernimmt und wie Sie das Historienbudget im Blick behalten, in den SDKs für Go, PHP, Python, Rust und TypeScript.
 tags:
   - continue-as-new
   - history
@@ -7,220 +9,263 @@ tags:
   - workflows
 keywords:
   - als neuer Lauf fortsetzen
-  - Wachstum der Workflow-Historie
-  - Laufübergabe
-  - Übergabe von Nachrichtenströmen
+  - langlaufender Workflow
+  - Größe der Workflow-Historie
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Als neuer Lauf fortsetzen {#continue-as-new}
 
-:::caution Eingebettete Laravel-Bibliothek
+Jede Aktivität, jeder Timer, jedes Signal und jedes Update fügt der Historie
+eines Laufs Ereignisse hinzu, und ein Worker spielt bei jedem Workflow-Task die
+gesamte Historie erneut ab. Ein Workflow, der wochenlang in einer Schleife
+läuft oder einen unbegrenzten Strom von Nachrichten verarbeitet, sollte seinen
+Lauf daher von Zeit zu Zeit beenden und in einem neuen Lauf mit frischer
+Historie fortfahren. Continue-as-new erledigt das in einem atomaren Schritt:
+Die Workflow-ID bleibt gleich, der aktuelle Lauf wird geschlossen, und ein
+neuer Lauf startet mit den Argumenten, die Sie übergeben.
 
-Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+## Was der Server aufzeichnet {#what-the-server-records}
 
-:::
+Der Worker gibt einen `continue_as_new`-Befehl als letzten Befehl eines
+Workflow-Tasks zurück. Der Server lehnt ihn mit
+`409 continue_as_new_run_not_current` ab, wenn der Lauf nicht mehr der
+aktuelle Lauf des Workflows ist. Andernfalls tut er in einer Transaktion
+Folgendes:
 
-Das Muster **Continue As New** ermöglicht einem laufenden Workflow, sich selbst
-mit neuen Argumenten neu zu starten. Dies ist nützlich, um:
+- Er schließt den aktuellen Lauf mit dem Status `completed` und dem
+  Schließungsgrund `continued` und zeichnet `WorkflowContinuedAsNew` mit der
+  ID des neuen Laufs auf.
+- Er startet den nächsten Lauf mit der nächsten Laufnummer und zeichnet
+  `WorkflowStarted` mit `continued_from_run_id` auf. Der Befehl kann einen
+  anderen Workflow-Typ oder eine andere Task-Queue nennen; ohne Angabe behält
+  der neue Lauf beides bei. Ohne Argumente verwendet der neue Lauf die
+  Argumente seines Vorgängers erneut.
+- Er übernimmt Memo und Suchattribute, einschließlich der während des Laufs
+  vorgenommenen Upserts, den Geschäftsschlüssel, die Sichtbarkeitslabels, die
+  Ausführungsfrist und, bei einem von einem Zeitplan gestarteten Lauf, den
+  Auslösedatensatz des Zeitplans. Die Lauffrist beginnt erneut bei
+  `run_timeout_seconds`.
+- Er verschiebt Signale, die eingetroffen, aber noch nicht angewendet sind,
+  und Updates, die angenommen, aber noch nicht angewendet sind, in der
+  Reihenfolge ihres Eingangs in den neuen Lauf. Die Cursor von
+  [Nachrichtenströmen](./message-streams.md) wandern ebenfalls mit, sodass der
+  neue Lauf weiß, welche Nachrichten bereits verbraucht wurden.
+- Er übergibt offene Kind-Workflows an den neuen Lauf, der sie beaufsichtigt;
+  siehe
+  [Continue-as-new und offene Kinder](./child-workflows.md#continue-as-new-and-open-children).
+- Er bricht die offenen Aktivitäten und ausstehenden Timer des schließenden
+  Laufs ab und schließt Updates, die dieser angewendet, aber nie abgeschlossen
+  hat.
 
-* unbegrenztes Wachstum der Workflow-Historie zu verhindern;
-* iterative Schleifen oder rekursive Workflows zu modellieren;
-* langlebige Workflows unter Erhalt der Kontinuität in kleinere, handhabbare Läufe aufzuteilen.
+Jeder Lauf behält seine eigene Historie. `GET /api/workflows/{workflowId}`
+folgt dem aktuellen Lauf, und Lauflisten zeigen die gesamte Kette.
 
-## `continueAsNew` verwenden {#using-continueasnew}
+## Continue-as-new verwenden {#using-continue-as-new}
 
-Rufen Sie zum Neustarten eines Workflows die Hilfsfunktion
-`continueAsNew(...)` innerhalb seiner Methode `handle()` auf.
-`continueAsNew()` ist ein vollwertiger Laufübergang.
+Jedes Beispiel synchronisiert einen Feed Seite für Seite. Nach 100 Seiten setzt
+es mit dem aktuellen Cursor als neuer Lauf fort, sodass die Historie keines
+Laufs über einige hundert Ereignisse hinauswächst.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package feeds
+
+import (
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Feed struct {
+	Cursor string
+}
+
+var FetchPage = dw.Activity[Feed, Feed]("feeds.fetch-page")
+
+func syncFeed(ctx workflow.Context, feed Feed) (string, error) {
+	for range 100 {
+		next, err := workflow.CallActivity(ctx, FetchPage, feed)
+		if err != nil {
+			return "", err
+		}
+		if next.Cursor == "" {
+			return "done", nil
+		}
+		feed = next
+	}
+	return "", workflow.ContinueAsNew(ctx, feed)
+}
+```
+
+Geben Sie den Fehler von `workflow.ContinueAsNew` zurück. Das Go-SDK setzt mit
+demselben Workflow-Typ in derselben Queue fort und kann keinen Ziel-Build
+auswählen.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\activity;
-use function Workflow\V2\continueAsNew;
-use Workflow\V2\Workflow;
+<?php
 
-class CounterWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class SyncFeedWorkflow
 {
-    public function handle(int $count = 0, int $max = 3)
+    #[Workflow('feeds.sync')]
+    public function run(WorkflowContext $context, string $cursor = ''): string
     {
-        $result = activity(CountActivity::class, $count);
+        for ($page = 0; $page < 100; $page++) {
+            $cursor = $context->activity('feeds.fetch-page', [$cursor]);
 
-        if ($count >= $max) {
-            return [
-                'count' => $result,
-                'workflow_id' => $this->workflowId(),
-                'run_id' => $this->runId(),
-            ];
+            if ($cursor === '') {
+                return 'done';
+            }
         }
 
-        return continueAsNew($count + 1, $max);
+        $context->continueAsNew([$cursor]);
     }
 }
 ```
 
-In diesem Beispiel:
+`continueAsNew()` kehrt nie zurück. Seine benannten Argumente `workflowType`,
+`taskQueue` und `targetBuild` überschreiben Typ, Queue und Build des nächsten
+Laufs.
 
-* führt der Workflow in jeder Iteration eine Aktivität aus;
-* setzt er sich mit erhöhten Argumenten als neuer Lauf fort, solange die maximale Anzahl noch nicht erreicht ist;
-* wird das Endergebnis erst nach Abschluss der Schleife zurückgegeben.
+</TabItem>
+<TabItem value="python" label="Python">
 
-Wenn ein Workflow sich als neuer Lauf fortsetzt:
+```python
+from durable_workflow import workflow
 
-- bleibt die Instanz-ID über die Kette hinweg stabil; `WorkflowStub::runId()` wechselt zum neuesten Lauf;
-- schließt der fortgesetzte Lauf als `completed` / `continued` und der nächste Lauf startet sofort mit einer neuen Lauf-ID;
-- lösen instanzbezogene Signale, Abfragen, Updates und Betreiberbefehle den neuesten dauerhaften Lauf auf. Explizit laufbezogene Befehle bleiben an ihren ausgewählten Lauf gebunden.
 
-Core 2.7.0 und kompatible Server erhalten empfangene instanzbezogene Signale,
-deren Handler der Befehlsvertrag des Laufs deklariert und die der alte Lauf
-noch nicht angewendet hat. Sie werden zusammen mit ausstehenden angenommenen
-Updates in der ursprünglichen Befehlsreihenfolge übertragen. Signal- und
-Befehls-IDs, Argumentbytes und Empfangszeiten bleiben unverändert. Ein bereits
-angewendetes Signal wird dem Nachfolger nicht erneut zugestellt. Übergeben Sie
-den vom nächsten Lauf benötigten Geschäftszustand als Argumente an
-`continueAsNew()`. Beliebiger lokaler Zustand wird nicht automatisch kopiert.
+@workflow.defn(name="feeds.sync")
+class SyncFeed:
+    def run(self, ctx, cursor=""):
+        for _ in range(100):
+            cursor = yield ctx.schedule_activity("feeds.fetch-page", [cursor])
+            if cursor == "":
+                return "done"
+        return ctx.continue_as_new(cursor)
+```
 
-Ein laufbezogenes Signal wird niemals auf ein anderes Ziel umgebogen. Kann es
-vor dem Schließen seines Laufs nicht angewendet werden, erhält es das explizite
-Ablehnungsergebnis aus [Signalannahme und Abschluss](./signals.md#acceptance-and-closure).
-Fehlende Legacy-Deklarationen erlauben keine Übergabe. Diese Signale werden
-auf dem Vorgänger explizit abgeschlossen.
+Geben Sie den Befehl mit return oder yield aus. Die Schlüsselwortargumente
+`workflow_type`, `task_queue` und `target_build` überschreiben Typ, Queue und
+Build des nächsten Laufs.
 
-Langlebige Schleifen können so ihre Historie abwerfen, ohne bei jedem
-Laufwechsel eine neue öffentliche Workflow-ID zu erfinden.
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-Ab Workflow 2.28 werden Aktivitäten und Timer, auf die der schließende Lauf nie gewartet hat, bei Continue-as-new abgebrochen; untergeordnete Workflows werden stattdessen an den fortgesetzten Lauf übergeben. Siehe [Verlierer beim Schließen des Laufs](./concurrency.md#selection-losers-at-close).
+```rust
+use durable_workflow::{json, Value, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("feeds.sync", |ctx, input| async move {
+        let mut cursor = input.get(0).and_then(Value::as_str).unwrap_or("").to_owned();
+        for _ in 0..100 {
+            let next = ctx.activity("feeds.fetch-page", json!([cursor])).await?;
+            cursor = next.as_str().unwrap_or("").to_owned();
+            if cursor.is_empty() {
+                return Ok(json!("done"));
+            }
+        }
+        ctx.continue_as_new(json!([cursor]))
+    });
+}
+```
+
+Geben Sie das Ergebnis von `ctx.continue_as_new()` zurück. Verwenden Sie
+`continue_as_new_with_options()`, um Typ oder Queue zu ändern, und
+`continue_as_new_with_target()`, um den Build auszuwählen.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="sync-feed.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const fetchPage = defineActivity<[cursor: string], string>('feeds.fetch-page');
+
+export const syncFeed = defineWorkflow('feeds.sync', async (ctx, start: string = '') => {
+  let cursor = start;
+  for (let page = 0; page < 100; page++) {
+    cursor = await ctx.activity(fetchPage, cursor);
+    if (cursor === '') {
+      return 'done';
+    }
+  }
+  return ctx.continueAsNew([cursor]);
+});
+```
+
+Das zweite Argument nimmt `workflowType` und `taskQueue` entgegen. Das
+TypeScript-SDK kann keinen Ziel-Build auswählen.
+
+</TabItem>
+</Tabs>
+
+Übergeben Sie dem nächsten Lauf alles, was er benötigt, als Argumente: Ein
+fortgesetzter Lauf startet mit leerer Historie und ohne lokalen Zustand.
+Halten Sie die Argumente klein; umfangreicher Zustand gehört in Ihren eigenen
+Speicher, mit seinem Schlüssel in den Argumenten.
 
 ## Auf einem promoteten Build fortsetzen {#continue-on-a-promoted-build}
 
-Verwenden Sie `continueAsNewWithTarget('promoted', ...)`, wenn der nächste Lauf auf dem promoteten Build starten kann. Dieser Lauf beginnt mit einer neuen Historie. Übergeben Sie den benötigten Zustand als Argumente und stellen Sie sicher, dass Codec und Workflow-Signatur des promoteten Builds diese Argumente verarbeiten können. Mit `continueAsNew()` übernimmt der nächste Lauf den Kompatibilitätsmarker des aktuellen Laufs.
+Ein fortgesetzter Lauf behält standardmäßig die Build-Bindung seines
+Vorgängers. An einer Continue-as-new-Grenze kann ein Workflow verlangen, auf
+den Build zu wechseln, der für seinen Namespace, seine Queue und seinen Typ
+promotet ist, sodass eine langlebige Kette neuen Code übernimmt, ohne alte
+Historie darauf erneut abzuspielen. Worker und Server müssen die Fähigkeit
+`continue_as_new_target_build` über Worker-Protokoll 1.21 aushandeln.
 
-```php
-use function Workflow\V2\continueAsNewWithTarget;
+| SDK | Den promoteten Build adressieren |
+| --- | --- |
+| Go | Nicht verfügbar. |
+| PHP | `$context->continueAsNew([$cursor], targetBuild: ContinueAsNewTargetBuild::Promoted)` |
+| Python | `return ctx.continue_as_new(cursor, target_build="promoted")` |
+| Rust | `ctx.continue_as_new_with_target(ContinueAsNewOptions::new(), ContinueAsNewTarget::Promoted, json!([cursor]))` |
+| TypeScript | Nicht verfügbar. |
 
-return continueAsNewWithTarget('promoted', $nextState);
-```
-
-Aktualisieren Sie das Paket und führen Sie die Migrationen aus. Setzen Sie `DW_V2_CONTINUE_AS_NEW_TARGET_BUILD=true` und tragen Sie den gewählten Marker in `DW_V2_PROMOTED_COMPATIBILITY` auf allen eingebetteten Workern ein, einschließlich der Worker, die noch Läufe des alten Builds bearbeiten. Konfigurieren Sie die Namespaces, die jeder Worker bedient, und deklarieren Sie den Workflow-Typ in `workflows.v2.types.workflows`. Ein Laravel-Queue-Worker auf dem promoteten Build muss einen aktuellen Heartbeat für genau diesen Namespace, diese Queue und diesen Workflow-Typ haben.
-
-Steht kein geeigneter Worker bereit, bleibt der bestehende Lauf offen und es wird kein Nachfolger angelegt. Der Worker erfasst `promoted_build_unavailable` und wiederholt den Versuch gemäß der Richtlinie der ursprünglichen Workflow-Aufgabe. Waterline zeigt die aktuelle Ablehnung und den Zeitpunkt eines geplanten Wiederholungsversuchs an. Nach erfolgreicher Übernahme zeigen die Historien beider Läufe und die Laufverknüpfung in Waterline die aufgezeichneten Marker des Quell- und Ziel-Builds.
+Der promotete Build muss die übergebenen Argumente akzeptieren. Wenn kein
+promoteter Build den Typ bedient, lehnt der Server den Befehl ab, der aktuelle
+Lauf bleibt offen, und der Worker meldet `promoted_build_unavailable` über den
+Wiederholungspfad des Workflow-Tasks. Siehe
+[Eine Kette bei ihrer nächsten Fortsetzung verschieben](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-continuation).
 
 ## Historienbudget {#history-budget}
 
-Workflow-Code kann über expliziten Laufzeitkontext seine aktuelle
-Historienlänge und ein Empfehlungssignal für Continue-as-new abfragen.
-Langlebige Schleifen können so bewusst übergeben, bevor sie an kostspielige
-Historienbudgetgrenzen stoßen.
+Der Server begrenzt die Historie eines Laufs nicht, aber große Historien
+machen das Laden und erneute Abspielen jedes Workflow-Tasks langsamer. Die
+Laufdetails melden `history_event_count`, `history_size_bytes`,
+`history_fan_out` und `history_budget_pressure`. Der Druck wird bei 8.000
+Ereignissen, 4 MiB Historie oder einem Fan-out von 160 zu `approaching`, und
+Continue-as-new wird bei 10.000 Ereignissen, 5 MiB oder einem Fan-out von 200
+empfohlen, je nachdem, was zuerst eintritt. Waterline markiert Läufe unter
+Druck.
 
-In Workflow 2.26 und später verwenden Sie `shouldContinueAsNewAtStep()` und
-`historyBudgetAtStep()`. Sie zählen nur die Historie, die vor dem aktuellen
-Workflow-Schritt aufgezeichnet wurde, sodass dieselbe Zeile bei jedem Replay
-dieselbe Antwort liefert. Eine Schleife, die das Budget in jeder Iteration
-prüft, wird einmal mit Continue-as-new fortgesetzt, und zwar in der ersten
-Iteration, die die Schwelle überschreitet.
+Der portable Weg, unter dem Budget zu bleiben, ist der aus den Beispielen:
+Zählen Sie Iterationen im Workflow-Code und setzen Sie nach einer festen
+Anzahl fort, die so gewählt ist, dass ein Lauf deutlich unter den Schwellen
+bleibt.
 
-Die älteren Methoden lesen die gesamte aktuelle Historie. In einer Schleife kann
-eine frühere Iteration beim Replay eine spätere Gesamtzahl sehen und einen
-anderen Zweig nehmen als beim ersten Mal. Sie bleiben unverändert, damit Läufe,
-die bereits mit ihnen entschieden haben, weiterhin abgespielt werden.
+Das Rust-SDK stellt zusätzlich die Werte des Servers für den aktuellen
+Workflow-Task bereit: `ctx.history_budget()` gibt die Ereignisanzahl, die
+Größe, den Druck und ein Flag `continue_as_new_recommended` zurück. Die Werte
+beschreiben die gesamte Historie zum Zeitpunkt des Tasks, sodass beim Replay
+ein früherer Schritt die spätere Gesamtsumme sieht. Lesen Sie sie nur an einer
+Stelle, an der sich die Entscheidung beim Replay nicht ändern kann, etwa
+einmal zu Beginn des Laufs. Die SDKs für Go, PHP, Python und TypeScript
+stellen das Budget dem Workflow-Code nicht bereit.
 
-```php
-use function Workflow\V2\activity;
-use function Workflow\V2\continueAsNew;
-use Workflow\V2\Workflow;
+## Nachrichtenströme und offene Kinder {#message-streams-and-children}
 
-class PollingWorkflow extends Workflow
-{
-    public function handle(int $iteration = 0)
-    {
-        $result = activity(PollActivity::class);
-
-        if ($this->shouldContinueAsNew()) {
-            return continueAsNew($iteration + 1);
-        }
-
-        return ['result' => $result, 'iteration' => $iteration];
-    }
-}
-```
-
-### Verfügbare Methoden {#available-methods}
-
-| Methode | Rückgabetyp | Beschreibung |
-| --- | --- | --- |
-| `$this->historyLength()` | `int` | Anzahl der Historienereignisse im aktuellen Lauf |
-| `$this->historySize()` | `int` | Gesamtgröße der Historienereignisse in Bytes |
-| `$this->shouldContinueAsNew()` | `bool` | `true`, wenn der Lauf das konfigurierte Ereignisanzahl- oder Byte-Größenbudget überschreitet |
-| `$this->historyBudgetAtStep()` | `array` | Das Budget zum aktuellen Schritt: `history_event_count`, `history_size_bytes`, `history_fan_out`, `continue_as_new_recommended`, `pressure`, `pressure_dimensions` und `observation` (`step_prefix.v1`). Workflow 2.26 und später. |
-| `$this->shouldContinueAsNewAtStep()` | `bool` | `continue_as_new_recommended` aus `historyBudgetAtStep()`. Verwenden Sie es in Schleifen. Workflow 2.26 und später. |
-
-### Konfiguration {#configuration}
-
-Die Empfehlungsschwellen für Continue-as-new sind konfigurierbar:
-
-```php
-// config/workflows.php
-'v2' => [
-    'history_budget' => [
-        'continue_as_new_event_threshold' => 10000,
-        'continue_as_new_size_bytes_threshold' => 5242880, // 5 MB
-    ],
-],
-```
-
-`shouldContinueAsNew()` und `shouldContinueAsNewAtStep()` geben `true` zurück, wenn eine der Schwellen
-überschritten wird. Laufzusammenfassungen führen auch `history_event_count`,
-`history_size_bytes` und `continue_as_new_recommended`, damit Waterline
-langlebige Läufe in Flottenansichten kennzeichnen kann.
-
-## Metadaten übernehmen {#metadata-carry-forward}
-
-Bei Continue-as-new erbt der neue Lauf automatisch die Metadaten des vorherigen:
-
-| Metadaten | Übernahmeverhalten |
-| --- | --- |
-| Suchattribute | Die vollständig zusammengeführte Zuordnung wird übernommen, einschließlich Upserts während des Laufs |
-| Memo | Die vollständig zusammengeführte Zuordnung wird übernommen, einschließlich Upserts während des Laufs |
-| Sichtbarkeitslabels | Unverändert übernommen, einmalig beim Start gesetzt |
-| Geschäftsschlüssel | Unverändert übernommen |
-| Kompatibilitätsmarker | Wird standardmäßig übernommen. Bei [Fortsetzung auf einem promoteten Build](#continue-on-a-promoted-build) wird der Marker des Nachfolgelaufs bei Annahme des Übergangs bestimmt. |
-| Nachrichten-Cursor-Position | Übernommen, damit der neue Lauf weiß, welche eingehenden Nachrichten über [Nachrichtenströme](./message-streams.md) bereits verbraucht wurden |
-
-Der neue Lauf startet mit den geerbten Metadaten und kann Suchattribute und
-Memo von dort weiter aktualisieren. Ein langlebiger Polling-Workflow kann so
-Metadaten über Generationen hinweg ansammeln, ohne beim Abwerfen der Historie
-Zustand zu verlieren.
-
-```php
-use function Workflow\V2\{activity, continueAsNew, upsertMemo, upsertSearchAttributes};
-use Workflow\V2\Workflow;
-
-class PollingWorkflow extends Workflow
-{
-    public function handle(int $iteration = 0)
-    {
-        $result = activity(PollActivity::class);
-
-        upsertSearchAttributes(['iteration' => (string) $iteration, 'status' => 'polling']);
-        upsertMemo(['last_result' => $result, 'iteration' => $iteration]);
-
-        if ($this->shouldContinueAsNew()) {
-            // The new run inherits all search attributes and memo
-            return continueAsNew($iteration + 1);
-        }
-
-        return ['result' => $result, 'iteration' => $iteration];
-    }
-}
-```
-
-Ein Elternworkflow, der mit Continue-as-new fortgesetzt wird, während von ihm
-gestartete Child-Workflows noch offen sind, übergibt diese an den fortgesetzten
-Lauf. Siehe [Continue-as-new und offene Kinder](./child-workflows.md#continue-as-new-and-open-children).
-
-Für langlebige Schleifen mit menschlichen Eingaben oder Assistenten bevorzugen
-Sie die vollwertige Fassade `$this->inbox()` / `$this->outbox()` für
-[Nachrichtenströme](./message-streams.md). Ausstehende Stromnachrichten und die
-Cursor-Position gehen auf den fortgesetzten Lauf über, während verbrauchte
-Nachrichten als Historiennachweis auf dem ursprünglichen Lauf bleiben. Workflow
-2.20.1 und früher ließen ausstehende Stromnachrichten auf dem geschlossenen Lauf
-([workflow#1018](https://github.com/durable-workflow/workflow/issues/1018),
-behoben in 2.20.2); siehe [Nachrichtenströme](./message-streams.md#continue-as-new).
+Für langlebige Assistenten- oder Benutzereingabeschleifen bewahrt ein
+[Nachrichtenstrom](./message-streams.md) nicht verbrauchte Nachrichten über
+Continue-as-new hinweg: Sie wandern mit dem Cursor in den neuen Lauf, und
+verbrauchte Nachrichten bleiben als Historie auf dem geschlossenen Lauf.
+Offene Kind-Workflows laufen unter dem neuen Lauf weiter, und der letzte Lauf
+der Kette wendet ihre Parent-Close-Richtlinie an.

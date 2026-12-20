@@ -1,864 +1,425 @@
 ---
 sidebar_position: 20
+title: Zeitpläne
+description: Starten Sie Workflow-Läufe nach einem Cron- oder Intervall-Zeitplan, den der Durable Workflow Server speichert und auslöst, mit Überschneidungsrichtlinien, Jitter, Nachholen und dem Zeitplanursprung, aus den SDKs für Go, PHP, Python und TypeScript und der dw-CLI.
+tags:
+  - schedules
+  - cron
+  - workflows
+keywords:
+  - Workflow-Zeitplan
+  - Cron-Workflow
+  - Zeitplan nachholen
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Zeitpläne {#schedules}
 
-:::caution Eingebettete Laravel-Bibliothek
+Ein Zeitplan startet einen Workflow-Lauf nach einem wiederkehrenden Takt. Er
+ist ein benanntes, dauerhaftes Objekt in einem Namespace: Der Server speichert
+ihn, berechnet, wann er als Nächstes fällig ist, und startet jeden Lauf
+selbst. Kein Worker und kein Cron-Daemon muss laufen, damit ein Zeitplan
+auslöst, allerdings muss ein Worker die Task-Queue der Aktion abfragen, damit
+die gestarteten Läufe vorankommen.
 
-Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+## Was der Server aufzeichnet {#what-the-server-records}
 
-:::
+`POST /api/schedules` erstellt einen Zeitplan aus:
 
-Zeitpläne starten Workflow-Läufe regelmäßig anhand von Cron-Ausdrücken.
-Jeder Zeitplan ist eine benannte dauerhafte Entität, die die Engine bei jedem
-Tick auswertet, um über das Auslösen eines neuen Laufs zu entscheiden.
+- einer **Spezifikation**: einem oder mehreren `cron_expressions`, einem oder
+  mehreren `intervals` oder beidem, dazu einer IANA-`timezone` für
+  Cron-Ausdrücke. Eine Spezifikation ohne beides wird mit
+  `422 invalid_schedule_spec` abgelehnt, ein ungültiger Cron-Ausdruck mit
+  `422 invalid_cron_expression`;
+- einer **Aktion**: dem zu startenden `workflow_type`, seiner `task_queue`,
+  seinem `input` und optionalen `execution_timeout_seconds` und
+  `run_timeout_seconds` (mindestens 1) für jeden Lauf, den sie startet;
+- optionalen Einstellungen: einer `schedule_id` mit bis zu 128 Zeichen (der
+  Server erzeugt eine, wenn Sie sie weglassen), einer `overlap_policy`
+  (standardmäßig `skip`), `jitter_seconds` von 0 bis 3.600, `max_runs`, einem
+  `memo`, das auf jeden gestarteten Lauf kopiert wird, einer `note` mit bis zu
+  1.000 Zeichen und `paused`.
+
+Ein zweiter Zeitplan mit derselben ID im Namespace wird mit
+`409 schedule_already_exists` abgelehnt, und eine unbekannte ID gibt
+`404 schedule_not_found` zurück. Native Server lehnt nicht leere
+`search_attributes` beim Erstellen und Aktualisieren mit
+`422 schedule_search_attributes_unavailable` ab; verwenden Sie das Memo oder
+setzen Sie Suchattribute aus Workflow-Code.
+
+Jede Lebenszyklusänderung wird im eigenen Auditstrom des Zeitplans
+aufgezeichnet, und jeder Lauf, den ein Zeitplan startet, zeichnet ein
+`ScheduleTriggered`-Ereignis auf; siehe [Historie](#history-event-types).
 
 ## Einen Zeitplan erstellen {#creating-a-schedule}
 
-Definieren Sie mit `ScheduleManager::create()` einen benannten Zeitplan:
+Jedes Beispiel erstellt `nightly-report`, der `reports.daily` in der Queue
+`reports` um 02:00 Uhr New Yorker Zeit startet, eine Nacht überspringt, wenn
+der vorherige Lauf noch offen ist, und den Start über fünf Minuten streut.
 
-```php
-use Workflow\V2\Enums\ScheduleOverlapPolicy;
-use Workflow\V2\Support\ScheduleManager;
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-$schedule = ScheduleManager::create(
-    scheduleId: 'daily-invoice-sync',
-    workflowClass: InvoiceSyncWorkflow::class,
-    cronExpression: '0 2 * * *',
-    arguments: ['nightly'],
-    timezone: 'America/New_York',
-    overlapPolicy: ScheduleOverlapPolicy::Skip,
-    labels: ['team' => 'billing'],
-    memo: ['origin' => 'scheduled'],
-    searchAttributes: ['tenant_id' => '42'],
-    notes: 'Runs every night at 2 AM ET.',
-    executionTimeoutSeconds: 120,
-    runTimeoutSeconds: 60,
-);
+```go
+package reports
+
+import (
+	"context"
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+)
+
+type Report struct {
+	Kind string
+}
+
+var DailyReport = dw.Workflow[Report, string]("reports.daily")
+
+func createNightlyReport(ctx context.Context, c *client.Client) error {
+	action, err := client.ScheduleWorkflow(DailyReport, "reports", Report{Kind: "nightly"})
+	if err != nil {
+		return err
+	}
+	_, err = c.CreateSchedule(ctx, client.ScheduleOptions{
+		ID: "nightly-report",
+		Spec: client.ScheduleSpec{
+			CronExpressions: []string{"0 2 * * *"},
+			Timezone:        "America/New_York",
+		},
+		Action:        action,
+		OverlapPolicy: client.ScheduleOverlapSkip,
+		Jitter:        5 * time.Minute,
+	})
+	return err
+}
 ```
 
-`scheduleId` ist eine eindeutige, vom Benutzer gewählte Zeitplankennung.
-Ein Lauf, der für ein Zeitplanvorkommen gestartet wird, erhält eine
-deterministische Workflow-Instanz-ID aus Namespace, Zeitplan-ID und
-Vorkommenszeit. Siehe [Lauf-IDs](#run-ids).
+`c.Schedule(id)` gibt ein Handle für einen bestehenden Zeitplan zurück, mit
+`Describe`, `Update`, `Pause`, `Resume`, `Trigger`, `Backfill`, `History` und
+`Delete`.
 
-### Parameter {#parameters}
-
-| Parameter | Typ | Standard | Beschreibung |
-|---|---|---|---|
-| `scheduleId` | `string` | erforderlich | Eindeutige Kennung des Zeitplans |
-| `workflowClass` | `string` | erforderlich | Zu startende Workflow-Klasse |
-| `cronExpression` | `string` | erforderlich | Standard-Cron-Ausdruck mit 5 Feldern |
-| `arguments` | `array` | `[]` | Argumente für die Workflow-Methode `handle()` |
-| `timezone` | `string` | `'UTC'` | Zeitzone zur Auswertung des Cron-Ausdrucks |
-| `overlapPolicy` | `ScheduleOverlapPolicy` | `Skip` | Verhalten, wenn der vorherige Lauf noch aktiv ist |
-| `labels` | `array` | `[]` | Sichtbarkeitslabels für jeden ausgelösten Lauf |
-| `memo` | `array` | `[]` | Memo-Felder für jeden ausgelösten Lauf |
-| `searchAttributes` | `array` | `[]` | Suchattribute für jeden ausgelösten Lauf |
-| `jitterSeconds` | `int` | `0` | Maximale zufällige Verzögerung jeder Auslösezeit in Sekunden zur Vermeidung gleichzeitiger Lastspitzen |
-| `maxRuns` | `int\|null` | `null` | Maximale Laufzahl vor automatischem Löschen des Zeitplans |
-| `connection` | `string\|null` | `null` | Queue-Verbindung für ausgelöste Läufe; überschreibt den Standard der Workflow-Klasse |
-| `queue` | `string\|null` | `null` | Queue-Name für ausgelöste Läufe; überschreibt den Standard der Workflow-Klasse |
-| `notes` | `string\|null` | `null` | Freie Betreibernotizen |
-| `namespace` | `string\|null` | `null` | Namespace des Zeitplans; standardmäßig das konfigurierte `workflows.v2.namespace` oder `'default'` |
-| `executionTimeoutSeconds` | `int\|null` | `null` | Timeout jeder logischen Workflow-Ausführung über Wiederholungen und Continue-as-new hinweg |
-| `runTimeoutSeconds` | `int\|null` | `null` | Timeout jedes einzelnen Laufs, bei Continue-as-new zurückgesetzt |
-
-### Zeitzonen und Sommerzeit {#time-zones-and-daylight-saving-time}
-
-Cron-Ausdrücke wählen lokale Uhrzeiten in der `timezone` des Zeitplans aus.
-Bei einer Zeitumstellung gelten folgende Regeln:
-
-- Wählt das Stundenfeld weniger als alle 24 Stunden aus, wird eine doppelt
-  vorkommende lokale Uhrzeit nur beim ersten Vorkommen ausgelöst. In New York
-  läuft `30 1 * * *` am Tag der Rückstellung um 01:30 EDT.
-- Eine bei der Vorstellung übersprungene Uhrzeit wird einmal um die Länge
-  der Zeitlücke verschoben. In New York läuft `30 2 * * *` an diesem Tag um
-  03:30 Uhr.
-- Ein Stundenfeld, das alle 24 Stunden auswählt, etwa `*`, `*/1` oder `0-23`,
-  behält während der wiederholten Stunde den tatsächlichen Zeitabstand bei.
-  Beispielsweise läuft `*/15 * * * *` in New York auch während beider
-  Durchläufe der wiederholten Stunde alle 15 tatsächlich vergangenen Minuten.
-
-Mit `timezone: 'UTC'` vermeiden Sie lokale Zeitumstellungen. Verwenden Sie
-eine Intervallspezifikation, wenn ein fester Zeitabstand wichtiger ist als
-die lokale Uhrzeit.
-
-### Workflow-Timeouts {#workflow-timeouts}
-
-Der Ausführungs-Timeout umfasst eine logische Ausführung über Wiederholungen
-und Continue-as-new hinweg. Der Lauf-Timeout begrenzt einen einzelnen Lauf und
-wird bei Continue-as-new zurückgesetzt. Ein Lauf kann das verbleibende
-Ausführungsbudget nicht überschreiten. Jedes geplante Vorkommnis startet ein
-neues Ausführungsbudget ab dem tatsächlichen Workflow-Start, nicht ab seiner
-geplanten Auslösezeit.
-
-Beide Optionen akzeptieren positive ganze Sekunden oder `null`. Fehlende oder
-auf `null` gesetzte Optionen lassen die jeweilige Grenze ungesetzt. Manuelle
-Auslösung, automatische Ticks, gepufferte Starts und Nachholvorgänge wenden die
-gespeicherten Grenzen über den Standard-PHP-Starter an.
-
-Setzen Sie die Grenzen bei `createFromSpec()` in die Aktion:
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-$schedule = ScheduleManager::createFromSpec(
-    scheduleId: 'hourly-invoice-sync',
-    spec: ['intervals' => [['every' => 'PT1H']]],
-    action: [
-        'workflow_class' => InvoiceSyncWorkflow::class,
-        'input' => ['hourly'],
-        'execution_timeout_seconds' => 120,
-        'run_timeout_seconds' => 60,
-    ],
-);
-```
+<?php
 
-Erstellung und Aktionsänderungen validieren PHP-Workflow-Timeouts mit denselben
-`StartOptions`-Regeln wie direkte Starts. Ein eigener Starter ist nicht nötig.
+use DurableWorkflow\Client;
+use DurableWorkflow\Model\ScheduleAction;
+use DurableWorkflow\Model\ScheduleSpec;
 
-Ändern Sie Grenzen für künftige Starts durch Aktualisieren der Aktion:
-
-```php
-$schedule = ScheduleManager::update($schedule, action: [
-    ...$schedule->action,
-    'execution_timeout_seconds' => 240,
-    'run_timeout_seconds' => 90,
-]);
-```
-
-Die Aktion wird ersetzt. Erhalten Sie deshalb wie gezeigt Workflow-Klasse und
-Eingabe. Bereits gestartete Läufe behalten ihre ursprünglichen Fristen.
-Setzen Sie ein Timeout-Feld auf `null`, um diese Grenze für spätere Starts zu
-entfernen.
-
-## Erweiterte Zeitplanung {#advanced-scheduling}
-
-Die folgenden Abschnitte behandeln Funktionen für Fälle, in denen ein einfacher
-Cron-Zeitplan nicht genügt: feste Intervalle, gemischte Cron-/Intervallspezifikationen
-und Überschneidungsrichtlinien. Überspringen Sie sie, sofern Sie diese nicht
-benötigen.
-
-### Intervallbasierte Zeitpläne {#interval-based-schedules}
-
-Neben Cron-Ausdrücken unterstützen Zeitpläne intervallbasierte Auslösung mit
-ISO-8601-Dauersyntax. Verwenden Sie `ScheduleManager::createFromSpec()` für
-volle Kontrolle über die Spezifikation:
-
-```php
-use Workflow\V2\Support\ScheduleManager;
-
-$schedule = ScheduleManager::createFromSpec(
-    scheduleId: 'health-check-30m',
-    spec: [
-        'intervals' => [
-            ['every' => 'PT30M'],
-        ],
-    ],
-    action: [
-        'workflow_type' => 'health-check',
-        'workflow_class' => HealthCheckWorkflow::class,
-        'input' => ['region' => 'us-east-1'],
-    ],
-);
-```
-
-### Felder der Intervallspezifikation {#interval-spec-fields}
-
-| Feld | Typ | Beschreibung |
-|---|---|---|
-| `every` | `string` | ISO-8601-Dauer, z. B. `PT30M` für 30 Minuten, `PT1H` für 1 Stunde, `P1D` für 1 Tag |
-| `offset` | `string\|null` | Phasenversatz als ISO-8601-Dauer; verschiebt den Ausrichtungspunkt des Intervalls |
-
-Der Parameter offset steuert, an welcher Stelle des Intervallzyklus ausgelöst
-wird. Ein stündliches Intervall mit 5 Minuten Versatz löst etwa bei `:05`,
-`:05+1h` usw. aus:
-
-```php
-$schedule = ScheduleManager::createFromSpec(
-    scheduleId: 'offset-hourly',
-    spec: [
-        'intervals' => [
-            ['every' => 'PT1H', 'offset' => 'PT5M'],
-        ],
-    ],
-    action: [
-        'workflow_type' => 'sync-workflow',
-        'workflow_class' => SyncWorkflow::class,
-        'input' => [],
-    ],
-);
-```
-
-### Gemischte Cron- und Intervallspezifikationen {#mixed-cron-and-interval-specs}
-
-Ein Zeitplan kann Cron-Ausdrücke und Intervalle kombinieren. Die Engine wertet
-alle Spezifikationen aus und verwendet die früheste kommende Auslösezeit:
-
-```php
-$schedule = ScheduleManager::createFromSpec(
-    scheduleId: 'mixed-schedule',
-    spec: [
-        'cron_expressions' => ['0 12 * * *'],  // noon daily
-        'intervals' => [['every' => 'PT6H']],  // every 6 hours
-        'timezone' => 'America/Chicago',
-    ],
-    action: [
-        'workflow_type' => 'report-workflow',
-        'workflow_class' => ReportWorkflow::class,
-        'input' => [],
-    ],
-);
-```
-
-`createFromSpec` akzeptiert dieselben Lebenszyklusparameter wie `create()`
-(`overlapPolicy`, `jitterSeconds`, `maxRuns`, `connection`, `queue`,
-`namespace` usw.) als separate benannte Argumente.
-
-## Überschneidungsrichtlinien {#overlap-policies}
-
-Löst ein Zeitplan aus, während der vorherige Lauf noch aktiv ist, steuert die
-Überschneidungsrichtlinie das Verhalten:
-
-| Richtlinie | Verhalten |
-|---|---|
-| `Skip` | Keinen neuen Lauf starten (Standard) |
-| `BufferOne` | Eine ausstehende Auslösung puffern; weitere überspringen, bis der Puffer abgearbeitet ist. Beim nächsten `tick()` nach Abschluss des aktiven Laufs wird die gepufferte Auslösung automatisch gestartet. |
-| `BufferAll` | Alle ausstehenden Auslösungen ohne Obergrenze puffern; jede wird nacheinander nach Abschluss vorheriger Läufe abgearbeitet. |
-| `AllowAll` | Den neuen Lauf unabhängig vom Zustand des vorherigen starten |
-| `CancelOther` | Den vorherigen Lauf abbrechen und dann den neuen starten |
-| `TerminateOther` | Den vorherigen Lauf beenden und dann den neuen starten |
-
-## Zeitpläne verwalten {#managing-schedules}
-
-### Pausieren und fortsetzen {#pause-and-resume}
-
-```php
-ScheduleManager::pause($schedule);
-
-// The schedule will not trigger while paused.
-
-ScheduleManager::resume($schedule);
-// next_fire_at is recalculated from now.
-```
-
-### Aktualisieren {#update}
-
-```php
-ScheduleManager::update(
-    $schedule,
-    cronExpression: '30 3 * * *',
-    timezone: 'America/Chicago',
-    overlapPolicy: ScheduleOverlapPolicy::AllowAll,
-    notes: 'Moved to 3:30 AM CT.',
-);
-```
-
-Nur eine Änderung der Spezifikation (Cron-Ausdrücke, Intervalle oder Zeitzone) oder des Jitters berechnet `next_fire_at` neu. Andere Änderungen behalten den Wert bei und können daher keine fällige Auslösung überspringen. Das Ereignis `ScheduleUpdated` führt in `changed_fields` nur die Felder auf, deren gespeicherter Wert sich geändert hat.
-
-Eine Aktualisierung, die nichts ändert, zeichnet kein Ereignis auf und behält `next_fire_at` einschließlich des Jitters bei. Bei einem frisch geladenen Zeitplan liefert `wasChanged()` auf dem zurückgegebenen Modell `false`.
-
-Eine Änderung der Aktion (Workflow-Typ, Argumente, Queue-Routing oder Timeouts) verwirft Auslösungen, die unter `BufferOne` oder `BufferAll` gepuffert wurden, weil sie für die alte Aktion erfasst wurden. Jede verworfene Auslösung wird als Ereignis `ScheduleTriggerSkipped` mit dem Grund `action_changed` und ihrer `occurrence_time` aufgezeichnet.
-
-### Löschen {#delete}
-
-```php
-ScheduleManager::delete($schedule);
-```
-
-Das Löschen erfolgt logisch: Die Zeile bleibt mit Status `deleted` und
-Zeitstempel `deleted_at` bestehen. Ein gelöschter Zeitplan kann nicht pausiert,
-fortgesetzt, aktualisiert oder ausgelöst werden. Die ID bleibt belegt. Siehe [Aus Konfiguration anwenden](#apply-from-configuration).
-
-### Aus Konfiguration anwenden {#apply-from-configuration}
-
-Deploy-Werkzeuge können bei jedem Deployment dieselben Zeitplandefinitionen anwenden. Legen Sie jeden Zeitplan an und aktualisieren Sie ihn, wenn seine ID bereits belegt ist:
-
-```php
-use Workflow\V2\Exceptions\ScheduleAlreadyExistsException;
-use Workflow\V2\Support\ScheduleManager;
-
-try {
-    ScheduleManager::create(
-        scheduleId: 'daily-invoice-sync',
-        workflowClass: InvoiceSyncWorkflow::class,
-        cronExpression: '0 2 * * *',
-        timezone: 'America/New_York',
-    );
-} catch (ScheduleAlreadyExistsException $e) {
-    if ($e->existingStatus === 'deleted') {
-        throw $e; // The id belonged to a deleted schedule. Pick a new id.
-    }
-
-    ScheduleManager::update(
-        ScheduleManager::findByScheduleId($e->scheduleId, $e->namespace),
-        cronExpression: '0 2 * * *',
-        timezone: 'America/New_York',
+function createNightlyReport(Client $client): void
+{
+    $client->createSchedule(
+        spec: new ScheduleSpec(
+            cronExpressions: ['0 2 * * *'],
+            timezone: 'America/New_York',
+        ),
+        action: new ScheduleAction(
+            workflowType: 'reports.daily',
+            taskQueue: 'reports',
+            input: ['nightly'],
+        ),
+        scheduleId: 'nightly-report',
+        overlapPolicy: 'skip',
+        jitterSeconds: 300,
     );
 }
 ```
 
-Das erneute Anwenden einer unveränderten Definition zeichnet nichts auf, daher kann dies bei jedem Deployment laufen.
+`createSchedule()` gibt ein `ScheduleHandle` zurück;
+`$client->scheduleHandle($id)` gibt eines für einen bestehenden Zeitplan
+zurück.
 
-Zeitplan-IDs sind nicht wiederverwendbar. Ein gelöschter Zeitplan, auch einer, der nach Erreichen von `max_runs` gelöscht wurde, behält seine ID. Das Anlegen eines Zeitplans mit dieser ID löst `ScheduleAlreadyExistsException` mit `existingStatus` `deleted` aus. Verwenden Sie stattdessen eine neue ID.
+</TabItem>
+<TabItem value="python" label="Python">
 
-Der native Server wendet dieselbe ID-Regel an: Das Anlegen eines Zeitplans mit einer belegten ID liefert `409 schedule_already_exists`. Seit dem nativen Server 3.6.0 ist das erneute Anwenden eines unveränderten Zeitplans ebenfalls wirkungslos: Es wird kein Ereignis `ScheduleUpdated` aufgezeichnet, und `next_fire_at` bleibt erhalten. Das Ergebnis der Antwort ist weiterhin `updated`. Native Server-Versionen vor 3.6.0 zeichnen bei jeder Aktualisierung `ScheduleUpdated` auf und berechnen `next_fire_at` neu, auch wenn sich nichts geändert hat.
+```python
+from durable_workflow import Client, ScheduleAction, ScheduleSpec
 
-### Beschreiben {#describe}
 
-```php
-$description = ScheduleManager::describe($schedule);
-
-$description->scheduleId;      // 'daily-invoice-sync'
-$description->namespace;       // 'default'
-$description->status;          // ScheduleStatus::Active
-$description->spec;            // ['cron_expressions' => ['0 2 * * *'], 'timezone' => 'America/New_York']
-$description->overlapPolicy;   // ScheduleOverlapPolicy::Skip
-$description->firesCount;      // 47
-$description->nextFireAt;      // DateTimeInterface|null
-$description->lastFiredAt;     // DateTimeInterface|null
-$description->latestInstanceId; // 'schedule:daily-invoice-sync:...'
-$description->jitterSeconds;   // 0
-$description->note;            // 'Runs every night at 2 AM ET.'
-$description->toArray();       // full array representation
+async def create_nightly_report(client: Client) -> None:
+    await client.create_schedule(
+        schedule_id="nightly-report",
+        spec=ScheduleSpec(cron_expressions=["0 2 * * *"], timezone="America/New_York"),
+        action=ScheduleAction(
+            workflow_type="reports.daily",
+            task_queue="reports",
+            input=["nightly"],
+        ),
+        overlap_policy="skip",
+        jitter_seconds=300,
+    )
 ```
 
-### Anhand der Zeitplan-ID suchen {#find-by-schedule-id}
+`client.get_schedule_handle(schedule_id)` gibt ein Handle für einen
+bestehenden Zeitplan zurück.
 
-```php
-$schedule = ScheduleManager::findByScheduleId('daily-invoice-sync');
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+Das Rust-SDK hat keinen Zeitplan-Client. Erstellen und verwalten Sie Zeitpläne
+mit der `dw`-CLI, einem anderen SDK oder der Server-API; siehe das
+[Rust-SDK](https://rust.durable-workflow.com/). Ein Rust-Worker kann den
+geplanten Workflow trotzdem ausführen und seinen
+[Zeitplanursprung](#reading-the-occurrence) lesen.
+
+```bash
+dw schedule:create --schedule-id=nightly-report \
+  --workflow-type=reports.daily --task-queue=reports \
+  --cron="0 2 * * *" --timezone=America/New_York \
+  --overlap-policy=skip --jitter=300
 ```
 
-## Zeitpläne auslösen {#triggering-schedules}
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-### Manuelle Auslösung {#manual-trigger}
+```ts title="create-nightly-report.ts"
+import { Client } from '@durable-workflow/sdk/client';
 
-```php
-$instanceId = ScheduleManager::trigger($schedule);
+export async function createNightlyReport(client: Client): Promise<void> {
+  await client.createSchedule({
+    scheduleId: 'nightly-report',
+    spec: { cronExpressions: ['0 2 * * *'], timezone: 'America/New_York' },
+    action: { workflow: 'reports.daily', taskQueue: 'reports', args: ['nightly'] },
+    overlapPolicy: 'skip',
+    jitterSeconds: 300,
+  });
+}
 ```
 
-Dies wertet die Überschneidungsrichtlinie sofort aus und startet, sofern
-zulässig, einen neuen Workflow-Lauf. Zurückgegeben wird die Instanz-ID des
-gestarteten Workflows oder `null`, wenn die Auslösung übersprungen wurde.
+`client.scheduleHandle(id)` gibt ein Handle für einen bestehenden Zeitplan
+zurück. Der TypeScript-Client liest die Audithistorie eines Zeitplans nicht.
 
-### Tick (alle fälligen Zeitpläne auswerten) {#tick-evaluate-all-due-schedules}
+</TabItem>
+</Tabs>
 
-```php
-$results = ScheduleManager::tick();
+Die `dw`-CLI verwaltet dieselben Zeitpläne mit `dw schedule:create`, `list`,
+`describe`, `update`, `pause`, `resume`, `trigger`, `backfill` und `delete`;
+siehe die [CLI-Referenz](../polyglot/cli-reference.md).
 
-// Returns rows with schedule_id, instance_id, outcome, occurrence_time,
-// last_fired_at, and next_fire_at when those fields apply.
-```
+## Spezifikationen {#specs}
 
-`tick()` löst fällige Zeitpläne aus, also aktive Zeitpläne mit vergangenem
-`next_fire_at`. Jeder Aufruf startet höchstens `$limit` davon
-(`tick(int $limit = 100)`), die ältesten zuerst und reihum (Round-Robin) auf die
-Namespaces verteilt. Fällige Zeitpläne jenseits des Limits bleiben für den
-nächsten Aufruf fällig. Das Feld `occurrence_time` ist die vom Scheduler
-beobachtete fällige Auslösezeit. Nach jeder Auslösung wird `next_fire_at` anhand
-der aktuellen Uhrzeit auf das nächste Cron- oder Intervallvorkommnis gesetzt.
+### Cron-Ausdrücke und Zeitzonen {#time-zones-and-daylight-saving-time}
+
+Cron-Ausdrücke wählen lokale Uhrzeiten in der `timezone` des Zeitplans aus.
+Für Zeitumstellungen gelten diese Regeln:
+
+- Wenn das Stundenfeld bestimmte Stunden auswählt, löst eine lokale Uhrzeit,
+  die sich beim Zurückstellen der Uhr wiederholt, einmal aus, bei ihrem ersten
+  Vorkommen. In New York löst `30 1 * * *` an diesem Tag um 01:30 EDT aus.
+- Eine lokale Uhrzeit, die beim Vorstellen der Uhr übersprungen wird, löst
+  einmal aus, verschoben um die Größe der Lücke. New York `30 2 * * *` löst an
+  diesem Tag um 03:30 aus.
+- Ein Stundenfeld, das jede Stunde auswählt, etwa `*`, `*/1`, `0-23` oder
+  `@hourly`, behält während der wiederholten Stunde das Verhalten nach
+  verstrichener Zeit bei, sodass `*/15 * * * *` weiterhin alle 15 echten
+  Minuten auslöst.
+
+Verwenden Sie `UTC`, um lokale Zeitumstellungen zu vermeiden, oder ein
+Intervall, wenn eine feste verstrichene Dauer wichtiger ist als die lokale
+Uhrzeit.
+
+### Intervalle {#interval-based-schedules}
+
+Ein Intervall löst nach jeder festen Dauer aus, ausgerichtet an der
+Unix-Epoche plus einem optionalen Versatz. Der Server speichert beides als
+ISO-8601-Dauern, etwa `PT30M` oder `P1D`. Ein stündliches Intervall mit einem
+Versatz von fünf Minuten löst jede Stunde um `:05` aus.
+
+| SDK | Intervall |
+| --- | --- |
+| Go | `client.ScheduleInterval{Every: time.Hour, Offset: 5 * time.Minute}` |
+| PHP | `['every' => 'PT1H', 'offset' => 'PT5M']` |
+| Python | `{"every": "PT1H", "offset": "PT5M"}` |
+| TypeScript | `{ everySeconds: 3600, offsetSeconds: 300 }` |
+| CLI | `--interval=PT1H` |
+
+Eine Spezifikation mit mehreren Cron-Ausdrücken und Intervallen löst zum
+frühesten kommenden Zeitpunkt über alle hinweg aus.
+
+## Überschneidungsrichtlinien {#overlap-policies}
+
+Wenn ein Zeitplan auslöst, während der zuletzt von ihm gestartete Lauf noch
+offen ist, entscheidet die Überschneidungsrichtlinie, was geschieht:
+
+| Richtlinie | Verhalten |
+| --- | --- |
+| `skip` | Keinen Lauf starten; das Überspringen aufzeichnen. Der Standard. |
+| `buffer_one` | Einen Start zurückhalten, bis der offene Lauf geschlossen wird; weitere Auslösungen werden als `buffer_full` übersprungen. |
+| `buffer_all` | Jeden Start zurückhalten und sie nacheinander ausführen, sobald jeweils ein Lauf geschlossen wird. |
+| `cancel_other` | Den offenen Lauf abbrechen, dann den neuen starten. |
+| `terminate_other` | Den offenen Lauf beenden, dann den neuen starten. |
+| `allow_all` | Den neuen Lauf in jedem Fall starten. |
+
+`cancel_other` und `terminate_other` schließen den offenen Lauf sofort mit der
+Begründung „Schedule overlap: cancel_other policy applied.“ (bzw.
+`terminate_other`); siehe [Abbrechen und Beenden](./cancel-and-terminate.md).
+Der Go-Client benennt die Richtlinien `client.ScheduleOverlapSkip`,
+`ScheduleOverlapBufferOne` und so weiter; die anderen Clients nehmen die
+Strings entgegen.
+
+## Einen Zeitplan verwalten {#managing-schedules}
+
+| Operation | Route | Wirkung |
+| --- | --- | --- |
+| Beschreiben | `GET /api/schedules/{id}` | Spezifikation, Aktion, Richtlinien, Status, nächste Auslösezeit, letzte Aktionen und Zähler. |
+| Auflisten | `GET /api/schedules` | Filtert nach `status`, `workflow_type` und `query`, standardmäßig 50 pro Seite, höchstens 200. |
+| Aktualisieren | `PUT /api/schedules/{id}` | Ersetzt die gesendeten Felder. Bereits gestartete Läufe behalten ihre Einstellungen. |
+| Pausieren | `POST /api/schedules/{id}/pause` | Beendet das Auslösen, mit optionaler Notiz. |
+| Fortsetzen | `POST /api/schedules/{id}/resume` | Berechnet die nächste Auslösezeit ab jetzt. Während der Pause verpasste Auslösungen laufen nicht; holen Sie sie bei Bedarf nach. |
+| Auslösen | `POST /api/schedules/{id}/trigger` | Löst jetzt einmal aus, mit optionaler Überschneidungsrichtlinie für diese Auslösung. |
+| Nachholen | `POST /api/schedules/{id}/backfill` | Löst jedes Vorkommen zwischen einer Start- und einer Endzeit aus. |
+| Historie | `GET /api/schedules/{id}/history` | Der Auditstrom des Zeitplans. |
+| Löschen | `DELETE /api/schedules/{id}` | Hält den Zeitplan an. Von ihm gestartete Läufe laufen weiter. |
+
+## Wenn ein Zeitplan auslöst {#triggering-schedules}
 
 ### Richtlinie für verpasste Auslösungen {#missed-fire-policy}
 
-Die laufende Zeitplanauswertung verwendet die Semantik **einmal auslösen, dann
-normal fortsetzen**. Ist der Scheduler über eine oder mehrere reguläre
-Auslösezeiten hinweg ausgefallen, startet der erste Tick nach Wiederherstellung
-einen Workflow für das überfällige `next_fire_at`. Er zeichnet diese fällige
-Zeit als `occurrence_time` auf und setzt `next_fire_at` anhand der aktuellen
-Uhrzeit weiter. Weitere reguläre Vorkommnisse während des Ausfalls werden von
-der laufenden Auswertung übersprungen.
-
-Dieselbe Regel gilt, wenn der Scheduler zwar läuft, aber nicht hinterherkommt.
-Ein Zeitplan, der beim Eintreffen seiner nächsten regulären Zeit noch auf einen
-Durchlauf wartet, löst einmal aus und überspringt die dazwischenliegenden
-Vorkommnisse. Siehe [Durchlaufgröße und Lastspitzen](#pass-size-and-bursts).
-
-Verwenden Sie `backfill()`, wenn jedes verpasste Vorkommnis laufen muss.
-Nachholen zählt das angeforderte Zeitfenster explizit auf und zeichnet jedes
-Vorkommnis separat auf.
-
-### Artisan-Befehl {#artisan-command}
-
-Führen Sie einen einzelnen Tick von der Befehlszeile aus:
-
-```bash
-php artisan workflow:v2:schedule-tick
-php artisan workflow:v2:schedule-tick --json
-php artisan workflow:v2:schedule-tick --limit=500
-```
-
-Rufen Sie diesen Befehl über Laravels Aufgabenplanung auf, um Zeitpläne
-kontinuierlich auszuwerten:
-
-```php
-// app/Console/Kernel.php
-$schedule->command('workflow:v2:schedule-tick')->everyMinute();
-```
+Das reguläre Auslösen folgt dem Prinzip **einmal auslösen, dann fortsetzen**.
+War der Server über eine oder mehrere Auslösezeiten hinweg ausgefallen oder
+kam er nicht hinterher, startet der nächste Durchlauf einen Lauf für die
+überfällige Zeit, zeichnet diese Zeit als seine `occurrence_time` auf und
+berechnet die nächste Auslösezeit anhand der aktuellen Uhr. Vorkommen
+dazwischen werden übersprungen. Verwenden Sie [Nachholen](#backfill), wenn
+jedes verpasste Vorkommen laufen muss.
 
 ### Durchlaufgröße und Lastspitzen {#pass-size-and-bursts}
 
-Jeder Durchlauf von `workflow:v2:schedule-tick` startet höchstens `limit` fällige
-Zeitpläne und arbeitet unabhängig davon höchstens `limit` gepufferte Aktionen ab.
-`limit` stammt aus der Option `--limit`, andernfalls aus
-`workflows.v2.schedules.tick_limit` (`DW_V2_SCHEDULE_TICK_LIMIT`), und beträgt
-standardmäßig 100. Ein Wert, der keine positive ganze Zahl ist, lässt den Befehl
-fehlschlagen, ohne einen Zeitplan auszuwerten; er wird nie durch eine andere
-Größe ersetzt. Einstellung und Option erfordern Workflow 2.16.0 oder neuer.
-
-Beide Stapel werden reihum (Round-Robin) auf die Namespaces verteilt, die
-ältesten zuerst, sodass ein ausgelasteter Namespace keinen anderen aufhalten
-kann. Fällige Zeitpläne jenseits von `limit` bleiben fällig und werden vom
-nächsten Durchlauf übernommen. Werden `N` Zeitpläne gleichzeitig fällig, ist
-nichts Älteres fällig und gelingt jeder Start, lösen alle innerhalb von
-`ceil(N / limit)` Durchläufen aus. Mit dem minütlichen Aufruf oben startet der
-letzte bis zu `ceil(N / limit) - 1` Minuten nach dem ersten. Setzen Sie `limit`
-auf mindestens die größte erwartete Lastspitze.
-
-Die Schranke verlängert sich, wenn:
-
-- ein Start fehlschlägt: Das Vorkommnis bleibt fällig und wird in späteren
-  Durchläufen erneut versucht, sodass ein dauerhaft fehlschlagender Zeitplan
-  weiterhin einen Platz belegt, solange er der älteste ist;
-- früher fällig gewordene Zeitpläne oder weitere Zeitpläne, die fällig werden,
-  bevor die Lastspitze abgearbeitet ist, zuerst ausgewählt werden;
-- Ticks verspätet laufen oder ausfallen.
-
-Bei anhaltender Überlastung löst ein Zeitplan, der über seine nächste reguläre
-Zeit hinaus wartet, einmal aus und überspringt die dazwischenliegenden
-Vorkommnisse, wie unter
-[Richtlinie für verpasste Auslösungen](#missed-fire-policy) beschrieben.
-Verwenden Sie `backfill()`, wenn diese Vorkommnisse laufen müssen.
-
-Richten Sie Alarme auf die Betreibermetriken `schedules.missed`,
-`schedules.oldest_overdue_at` und `schedules.max_overdue_ms` sowie auf Anstiege
-von `schedules.failures_total` ein.
-
-:::note Upgrade einer App, die ihre Konfiguration vor 2.16.0 veröffentlicht hat
-
-Laravel führt die Konfiguration eines Pakets Schlüssel für Schlüssel auf oberster
-Ebene mit einer veröffentlichten Konfigurationsdatei zusammen. Eine App, die
-`config/workflows.php` vor 2.16.0 veröffentlicht hat, behält ihr eigenes
-`v2`-Array, daher wird `DW_V2_SCHEDULE_TICK_LIMIT` nicht gelesen: Der Befehl
-verwendet 100 und akzeptiert weiterhin `--limit`. Um die Einstellung zu nutzen,
-veröffentlichen Sie die Konfigurationsdatei erneut oder ergänzen Sie diesen
-Eintrag im `v2`-Array Ihrer veröffentlichten Datei:
-
-```php
-'schedules' => [
-    'tick_limit' => env('DW_V2_SCHEDULE_TICK_LIMIT', 100),
-],
-```
-
-:::
-
-### Nativer Server {#native-server}
-
-Der native Server 3.x wertet Zeitpläne selbst aus, daher gibt es keinen Befehl,
-der ausgeführt oder eingeplant werden muss. Jeder Server-Prozess betreibt eine
-Wartungsschleife: Er wartet 250 ms, arbeitet dann bis zu 100 gepufferte Aktionen
-ab und startet bis zu 100 fällige Zeitpläne, sortiert nach `next_fire_at`, und
-wartet anschließend erneut. Die Stapelgröße ist fest; es gibt keine Einstellung
-dafür. Zeitplandurchläufe werden über Server-Knoten hinweg serialisiert, sodass
-zusätzliche Knoten den Durchsatz nicht erhöhen. Eine Lastspitze von `N` fälligen
-Zeitplänen löst innerhalb von `ceil(N / 100)` Durchläufen aus, in
-Fälligkeitsreihenfolge.
+Jeder Server-Prozess führt eine Wartungsschleife aus: Er wartet 250 ms, dann
+arbeitet er bis zu 100 gepufferte Starts ab und startet bis zu 100 fällige
+Zeitpläne, den ältesten `next_fire_at` zuerst. Die Stapelgröße ist fest.
+Zeitplandurchläufe werden über Server-Knoten hinweg serialisiert, sodass
+zusätzliche Knoten den Durchsatz nicht erhöhen. Eine Spitze von `N`
+gleichzeitig fälligen Zeitplänen löst innerhalb von `ceil(N / 100)`
+Durchläufen in Fälligkeitsreihenfolge aus.
 
 Ein Start, den der Server ablehnt, wird als Fehlschlag aufgezeichnet, und der
-Zeitplan geht zu seinem nächsten Vorkommnis über, sodass ein fehlschlagender
-Zeitplan seinen Platz nicht behält. Ein Zeitplan, dessen Spezifikation nicht
-ausgewertet werden kann, bleibt fällig und wird in jedem Durchlauf erneut
-versucht. Der Befehl `schedule:evaluate --limit` des eingefrorenen PHP-Servers
-gilt nicht für den nativen Server.
+Zeitplan geht zu seinem nächsten Vorkommen über. Ein Zeitplan, dessen
+Spezifikation sich nicht auswerten lässt, bleibt fällig und wird bei jedem
+Durchlauf erneut versucht. Richten Sie Alarme auf die Operator-Metriken
+`schedules.missed`, `schedules.oldest_overdue_at` und
+`schedules.max_overdue_ms` sowie auf Anstiege von `schedules.failures_total`
+ein.
 
-## Maximale Laufzahl {#max-runs}
+### Jitter {#jitter}
 
-Ist `maxRuns` gesetzt, führt der Zeitplan `remaining_actions` mit. Nach der
-letzten erlaubten Auslösung wird er automatisch logisch gelöscht.
+Zeitpläne mit demselben Cron-Ausdruck lösen alle im selben Moment aus. Setzen
+Sie `jitter_seconds`, um jede Auslösung um einen zufälligen Betrag zwischen 0
+und dieser Anzahl Sekunden zu verzögern. Die Verzögerung wird jedes Mal neu
+gezogen, wenn die nächste Auslösezeit berechnet wird: nach einer Auslösung,
+einem Fortsetzen oder einer Aktualisierung. Nachholen ignoriert den Jitter und
+verwendet die exakten Vorkommenszeiten.
 
-```php
-$schedule = ScheduleManager::create(
-    scheduleId: 'one-shot-retry',
-    workflowClass: RetryWorkflow::class,
-    cronExpression: '*/5 * * * *',
-    maxRuns: 3,
-);
+### Maximale Laufzahl {#max-runs}
 
-// After 3 triggers, the schedule status becomes 'deleted'.
-```
+Mit `max_runs` zählt der Zeitplan seine verbleibenden Starts herunter. Nach
+dem letzten löscht der Server den Zeitplan und zeichnet `ScheduleDeleted` mit
+dem Grund `max_runs_exhausted` auf.
+
+### Übersprungene Auslösungen {#skip-tracking}
+
+Eine Auslösung, die keinen Lauf startet, zeichnet `ScheduleTriggerSkipped` mit
+einem Grund auf: `overlap_policy_skip`, `buffer_full`,
+`status_not_triggerable` (der Zeitplan ist pausiert oder gelöscht),
+`remaining_actions_exhausted` oder `already_fired_occurrence` (der Lauf für
+dieses Vorkommen wurde bereits gestartet). Die Beschreibung zeigt die Anzahl
+der übersprungenen Auslösungen und den letzten Grund.
 
 ## Nachholen {#backfill}
 
-Nachholen startet Workflows für verpasste vergangene Cron-Vorkommnisse, etwa
-nach einer Pause, einem Bereitstellungsausfall oder verspäteter Erstellung:
+Nachholen startet einen Lauf für jedes Vorkommen der Spezifikation in einem
+vergangenen Zeitfenster, etwa nach einer Pause, einem Ausfall oder einer
+verspäteten Erstellung. Jedes Vorkommen verwendet seine exakte Zeit ohne
+Jitter. Die Überschneidungsrichtlinie gilt für jedes Vorkommen, mit der
+Ausnahme, dass `buffer_one` und `buffer_all` wie `allow_all` wirken, weil ein
+Nachholvorgang jedes Vorkommen starten statt einreihen soll. Sie können eine
+Richtlinie für den gesamten Nachholvorgang übergeben. Ein Zeitfenster mit mehr
+als 10.000 Vorkommen wird mit `422 backfill_range_too_large` abgelehnt, und
+ein Nachholvorgang endet, wenn `max_runs` aufgebraucht ist.
 
-```php
-$results = ScheduleManager::backfill(
-    $schedule,
-    from: new DateTimeImmutable('2026-04-10 00:00:00'),
-    to: new DateTimeImmutable('2026-04-14 00:00:00'),
-);
-
-// Returns: [['schedule_id' => '...', 'instance_id' => '...|null', 'cron_time' => '...'], ...]
-```
-
-Jedes verpasste Cron-Vorkommnis wird der Reihe nach ausgelöst. Die
-Überschneidungsrichtlinie gilt für jedes Vorkommnis mit einer Ausnahme:
-**Pufferrichtlinien (`BufferOne`, `BufferAll`) werden beim Nachholen als
-`AllowAll` behandelt**. Puffern steuert den Echtzeitfluss und ist für
-Nachholvorgänge bedeutungslos. Nachholen soll jedes verpasste Vorkommnis
-starten, statt es in einen nie geleerten Puffer zu stellen. Sie können die
-Richtlinie auch explizit überschreiben:
-
-```php
-$results = ScheduleManager::backfill(
-    $schedule,
-    from: new DateTimeImmutable('2026-04-10 00:00:00'),
-    to: new DateTimeImmutable('2026-04-14 00:00:00'),
-    overlapPolicyOverride: ScheduleOverlapPolicy::AllowAll,
-);
-```
-
-Nachholen berücksichtigt `maxRuns`. Sind die verbleibenden Aktionen während
-des Vorgangs ausgeschöpft, stoppt er und der Zeitplan wird automatisch gelöscht.
+| SDK | Nachholen |
+| --- | --- |
+| Go | `handle.Backfill(ctx, start, end, client.ScheduleOverlapAllowAll)` |
+| PHP | `$handle->backfill('2026-11-01T00:00:00Z', '2026-11-04T00:00:00Z')` |
+| Python | `await handle.backfill(start_time="2026-11-01T00:00:00Z", end_time="2026-11-04T00:00:00Z")` |
+| TypeScript | `await handle.backfill(start, end)` mit `Date`-Werten |
+| CLI | `dw schedule:backfill nightly-report --start-time=... --end-time=...` |
 
 ## Lauf-IDs {#run-ids}
 
-Ein Lauf, der für ein Zeitplanvorkommen gestartet wird, ob durch eine geplante
-Auslösung, durch Nachholen oder aus einer gepufferten Aktion, erhält eine
-deterministische Workflow-Instanz-ID:
+Ein Lauf, der für ein Vorkommen gestartet wird, durch eine reguläre
+Auslösung, einen Nachholvorgang oder einen gepufferten Start, erhält eine
+deterministische Workflow-ID:
 
 ```text
 schedule.ns:{namespace hash}:{schedule ID length}:{schedule ID}:backfill:{occurrence}
 ```
 
 - `{namespace hash}` sind die ersten 32 Hex-Zeichen des SHA-256 des
-  Namespace des Zeitplans.
+  Namespace.
 - `{schedule ID length}` ist die Länge der Zeitplan-ID in Bytes.
-- `{occurrence}` ist die Vorkommenszeit in Unix-Sekunden. Das Suffix lautet bei
-  jedem Vorkommen `backfill`, nicht nur beim Nachholen.
+- `{occurrence}` ist die Vorkommenszeit in Unix-Sekunden. Das Suffix lautet
+  bei jedem Vorkommen `backfill`, nicht nur beim Nachholen.
 - Wäre die gesamte ID länger als 191 Zeichen oder enthält die Zeitplan-ID ein
   Zeichen außerhalb von `[A-Za-z0-9._:-]`, wird der Teil
-  `{schedule ID length}:{schedule ID}` durch
-  `h:{SHA-256 der Zeitplan-ID}` (64 Hex-Zeichen) ersetzt.
+  `{schedule ID length}:{schedule ID}` zu
+  `h:{SHA-256 of the schedule ID}`.
 
-Beispiel: Der Zeitplan `nightly` im Namespace `default` startet für die
+Zum Beispiel startet der Zeitplan `nightly` im Namespace `default` bei einer
 Auslösung am 18.11.2026 um 09:00 UTC
 `schedule.ns:37a8eec1ce19687d132fe29051dca629:7:nightly:backfill:1794992400`.
-
-Der Namespace ist Teil der ID, daher starten Zeitpläne mit derselben ID in
-verschiedenen Namespaces getrennte Instanzen. Ein Vorkommen, dessen Lauf bereits
-gestartet wurde, wird nicht erneut gestartet; die wiederholte Auslösung wird
-übersprungen und als `already_fired_occurrence` erfasst.
-
-Wo das Format gilt:
-
-- **Eingebettetes Workflow 2.15.15 und neuer.** Ein manuelles `trigger()` hat
-  kein Vorkommen, daher endet seine ID statt mit `backfill:{occurrence}` mit der
-  Auslösezeit in Unix-Millisekunden. Läufe, die frühere Releases gestartet haben,
-  behalten ihre IDs der Form `schedule:{scheduleId}:{suffix}`.
-- **Nativer Server 3.13.0 und neuer.** Manuelle Auslösungen haben kein Vorkommen
-  und behalten vom Server erzeugte IDs. Läufe, die frühere Server-Releases
-  gestartet haben, behalten ihre erzeugten IDs.
-
-## Das Vorkommen im Workflow-Code lesen {#reading-the-occurrence-in-workflow-code}
-
-Ein Zeitplan übergibt jedem Lauf dieselben Argumente, auch nachgeholten Läufen.
-Um zu erfahren, für welches Vorkommen ein Lauf steht, rufen Sie im Workflow
-`$this->scheduleOrigin()` auf. Die Methode gibt ein
-`Workflow\V2\Support\ScheduleOrigin` zurück, oder `null` für einen Lauf, den
-kein Zeitplan gestartet hat. Sie ist ab eingebettetem Workflow
-2.30.0 verfügbar.
-
-- `scheduleId` ist die Kennung des Zeitplans.
-- `occurrenceTime` ist die vom Scheduler ausgewertete Zeit als
-  `DateTimeImmutable`. Bei einem Tick ist es die Auslösezeit mit Jitter. Beim
-  Nachholen ist es das aufgezählte vergangene Vorkommen. Bei einem manuellen
-  `trigger()`, der kein Vorkommen hat, ist es `null`.
-- `triggerNumber` gibt an, die wievielte Auslösung des Zeitplans dies war,
-  beginnend bei 1.
-
-Der Wert stammt aus dem Historienereignis `ScheduleTriggered` des Laufs selbst,
-das mit dem Start des Laufs festgeschrieben wird. Er ist ab dem ersten
-Workflow-Task verfügbar und bei jedem Replay gleich. Er ist weder die Startzeit
-des Laufs noch `Workflow::now()` und verschiebt sich daher nicht durch Jitter,
-Verzögerungen des Schedulers oder gepufferte Starts.
-
-Ein täglicher Bericht, der den Tag vor seinem Vorkommen verarbeitet:
-
-```php
-use Workflow\V2\Workflow;
-
-final class DailyReportWorkflow extends Workflow
-{
-    public function handle(): mixed
-    {
-        $windowEnd = $this->scheduleOrigin()?->occurrenceTime
-            ?? throw new LogicException('Start this workflow from a schedule.');
-        $windowStart = $windowEnd->modify('-1 day');
-
-        return Workflow::activity(
-            BuildReport::class,
-            $windowStart->format(DATE_ATOM),
-            $windowEnd->format(DATE_ATOM),
-        );
-    }
-}
-```
-
-Mit dem Cron `0 0 * * *` und Jitter erfasst ein Tick, der am 2026-11-18 um
-00:00:12 UTC auslöst, den Zeitraum 2026-11-17T00:00:12 bis 2026-11-18T00:00:12.
-Ein Nachholvorgang für die Mitternachtsvorkommen am 1., 2. und 3. November
-startet drei Läufe, deren Zeitfenster an diesen Mitternachtszeitpunkten enden,
-obwohl alle drei jetzt starten.
-
-Welche Läufe den Ursprung behalten:
-
-- **Continue-as-new.** Der Nachfolger gehört zur selben geplanten Ausführung. Er
-  zeichnet direkt nach seinem Start das `ScheduleTriggered` seines Vorgängers
-  auf und liest denselben Ursprung. Der native Server tut dies seit 3.5.0.
-- **Wiederholungen und Redrive.** Aktivitätswiederholungen finden innerhalb des
-  Laufs statt und sehen daher denselben Ursprung. Ein von einem Zeitplan
-  gestarteter Lauf wird nie als neuer Lauf wiederholt, und ein Redrive eines
-  fehlgeschlagenen, von einem Zeitplan gestarteten Laufs wird mit
-  `unsupported_history` abgelehnt. Kein wiederholter Lauf kann den Ursprung
-  verlieren.
-- **Spätere Auslösungen.** Jede Auslösung, ob Tick oder Nachholen, startet einen
-  eigenen Lauf mit eigenem Ursprung.
-
-Läufe, die gestartet wurden, bevor es diese API gab, haben das Ereignis bereits
-und lesen daher ebenfalls ihren Ursprung. Historien ohne das Ereignis liefern
-`null`.
-
-Worker im Service-Modus lesen denselben Wert aus ihrem Workflow-Kontext.
-Verwenden Sie sie mit nativem Server 3.13.0 oder neuer, der das von ihnen
-gelesene `ScheduleTriggered`-Ereignis aufzeichnet.
-
-- PHP-SDK 3.13.0 und neuer: `WorkflowContext::scheduleOrigin()`.
-- Python-SDK 2.19.0 und neuer: `ctx.schedule_origin`.
-- Rust-SDK 4.19.0 und neuer: `ctx.schedule_origin()`.
-
-## Queue-Routing {#queue-routing}
-
-Ist `connection` oder `queue` am Zeitplan gesetzt, werden ausgelöste Workflows
-an diese Verbindung und Queue statt an den Standard der Workflow-Klasse
-gesendet:
-
-```php
-$schedule = ScheduleManager::create(
-    scheduleId: 'priority-sync',
-    workflowClass: InvoiceSyncWorkflow::class,
-    cronExpression: '0 * * * *',
-    connection: 'redis',
-    queue: 'high-priority',
-);
-
-// Every triggered run dispatches to redis/high-priority,
-// regardless of InvoiceSyncWorkflow's default routing.
-```
-
-Die Routing-Priorität lautet: Zeitplanfelder → Workflow-Klassenstandards →
-globale Queue-Konfiguration.
-
-## Zufällige Zeitstreuung {#jitter}
-
-Haben mehrere Zeitpläne denselben Cron-Ausdruck, lösen sie alle zum exakt
-gleichen Zeitpunkt aus und erzeugen eine Lastspitze. `jitterSeconds` verteilt
-Auslösungen über ein zufälliges Zeitfenster und glättet so die Last.
-
-```php
-$schedule = ScheduleManager::create(
-    scheduleId: 'hourly-report',
-    workflowClass: ReportWorkflow::class,
-    cronExpression: '0 * * * *',
-    jitterSeconds: 300, // fire within 0–300 seconds after the top of the hour
-);
-```
-
-Ist `jitterSeconds` gesetzt, wird jedes berechnete `next_fire_at` um einen
-Zufallswert zwischen 0 und einschließlich `jitterSeconds` verschoben. Bei jeder
-Berechnung der nächsten Auslösezeit wird neu gewürfelt: nach Auslösung,
-Fortsetzung oder Aktualisierung.
-
-Die Zeitstreuung gilt nur für die in der Datenbank gespeicherte Auslösezeit der
-Tick-Auswertung. Die Nachholaufzählung verwendet immer kanonische Cron-Zeiten
-ohne Streuung, damit nachgeholte Vorkommnisse exakt auf Cron-Grenzen liegen.
-
-`jitterSeconds = 0` (Standard) deaktiviert die Streuung vollständig.
-Auslösezeiten entsprechen dann exakt dem Cron-Ausdruck.
-
-## Historienereignistypen {#history-event-types}
-
-Zeitplan-Lebenszyklusereignisse werden in zwei getrennten Ereignisströmen
-aufgezeichnet:
-
-- **Workflow-Laufabstammung.** Löst ein Zeitplan einen Workflow aus, wird dessen Historie (`workflow_history_events`) ein Ereignis `ScheduleTriggered` angefügt. So erhält der Lauf eine überprüfbare Verknüpfung zu seinem auslösenden Zeitplan.
-- **Zeitplan-Auditstrom.** Jeder Lebenszyklusübergang wird im Auditprotokoll des jeweiligen Zeitplans (`workflow_schedule_history_events`) unter monoton steigendem `sequence` aufgezeichnet. Der Auditstrom ist maßgeblich dafür, was mit dem Zeitplan geschah. Die Laufhistorie ist maßgeblich dafür, warum dieser Lauf gestartet wurde.
-
-Beide Ströme verwenden dasselbe Enum `HistoryEventType` und dieselbe
-Payload-Schlüsselregistrierung `HistoryEventPayloadContract`. Ereignisnamen
-und Payload-Formen bleiben dadurch stromübergreifend synchron.
-
-### Laufabstammungsereignis (am gestarteten Workflow-Lauf) {#run-lineage-event-on-the-started-workflow-run}
-
-`ScheduleTriggered` wird der Historie des ausgelösten Workflow-Laufs mit
-folgenden Payload-Schlüsseln angefügt:
-
-- `schedule_id`: die für Benutzer sichtbare Zeitplankennung.
-- `schedule_ulid`: der interne ULID-Primärschlüssel des Zeitplans.
-- `cron_expression`, `timezone`, `overlap_policy`: primärer Cron-Ausdruck, IANA-Zeitzone und aktive Überschneidungsrichtlinie zum Auslösezeitpunkt.
-- `trigger_number`: Nummer dieser Auslösung, beginnend bei 1.
-- `occurrence_time`: die vom Scheduler ausgewertete Auslösezeit. Tick-Auslösungen zeichnen das fällige `next_fire_at` auf; Nachholauslösungen das aufgezählte Nachholvorkommnis. Bei aktivierter Streuung enthält der Tick-Wert die im Zeitplan gespeicherte gestreute Auslösezeit.
-
-### Zeitplan-Auditstrom (am Zeitplan selbst) {#schedule-audit-stream-on-the-schedule-itself}
-
-Jeder Lebenszyklusübergang wird im eigenen Auditstrom des Zeitplans
-aufgezeichnet. Sequenzen beginnen bei `1` für `ScheduleCreated` und steigen
-pro Zeitplan monoton.
-
-| Ereignis | Aufzeichnungszeitpunkt | Payload-Schlüssel |
-| --- | --- | --- |
-| `ScheduleCreated` | Zeitplan wurde erstellt | `spec`, `action`, `overlap_policy`, `next_fire_at`, `command_context` |
-| `SchedulePaused` | Zeitplan wurde pausiert | `reason`, `paused_at`, `command_context` |
-| `ScheduleResumed` | Zeitplan wurde fortgesetzt | `next_fire_at`, `command_context` |
-| `ScheduleUpdated` | Cron, Zeitzone, Spezifikation, Aktion oder Richtlinie wurde geändert | `changed_fields`, `spec`, `action`, `overlap_policy`, `next_fire_at`, `command_context` |
-| `ScheduleTriggered` | Ein Workflow-Lauf wurde aus dem Zeitplan gestartet | `workflow_instance_id`, `workflow_run_id`, `outcome`, `effective_overlap_policy`, `trigger_number`, `occurrence_time`, `command_context` |
-| `ScheduleTriggerSkipped` | Auslösung wurde wegen Überschneidungsrichtlinie, nicht auslösbarem Status oder ausgeschöpfter Aktionen übersprungen | `reason`, `skipped_trigger_count`, `last_skipped_at`, `occurrence_time`, `command_context` |
-| `ScheduleDeleted` | Zeitplan wurde durch explizites Löschen oder Ausschöpfen von `max_runs` logisch gelöscht (`reason: max_runs_exhausted`) | `reason`, `deleted_at`, `command_context` |
-
-`command_context` enthält die von `ScheduleManager` aufgezeichneten Attribute
-für Principal, Anfrage-ID, Quelle und Begründung, wenn der Aufrufer einen
-`CommandContext` übergibt. Er ist optional. Ereignisse ohne Kontext lassen den
-Schlüssel weg, statt einen leeren Wert zu schreiben.
-
-### Stabilität des Payload-Vertrags {#payload-contract-stability}
-
-Die Payload-Schlüssel beider obigen Tabellen sind in
-`Workflow\V2\Support\HistoryEventPayloadContract` deklariert, werden bei jedem
-Schreibzugriff geprüft und durch Tests im Workflow-Paket festgelegt. Ein neuer
-Schlüssel in einem Zeitplanereignis ändert das Übertragungsformat und folgt den
-Regeln für Historienereignisänderungen im
-[Versionskompatibilitätsvertrag](../compatibility.md).
-
-### Aufbewahrung {#retention}
-
-In eingebetteten Laravel-Anwendungen behält Workflow ab Version 2.29.0 standardmäßig bis zu 1.000
-Audit-Snapshots pro Zeitplan. Das erste Ereignis, gewöhnlich `ScheduleCreated`, und die neuesten
-Ereignisse behalten ihre ursprünglichen Sequenznummern. Für eine andere Obergrenze setzen Sie
-`DW_V2_SCHEDULE_AUDIT_HISTORY_LIMIT` oder `workflows.v2.schedules.audit_history_limit` auf eine
-ganze Zahl ab 2.
-
-Beim Anhängen eines Auditereignisses werden bis zu 100 alte Snapshots entfernt. Um den Verlauf eines
-bestehenden Zeitplans manuell zu kürzen, wiederholen Sie diesen Befehl, bis `retained_events` den
-Wert von `configured_limit` erreicht oder unterschreitet.
-
-```sh
-php artisan workflow:v2:schedule-audit-prune --namespace=orders --schedule=daily-invoices
-```
-
-Wenn Sie einen Zeitplan über die API löschen, wird `ScheduleDeleted` aufgezeichnet. Der aufbewahrte
-Auditverlauf und die Ausführungsbelege bleiben erhalten. Sobald der Zeitplandatensatz physisch
-gelöscht ist, können Sie seine verwaisten Einträge im betreffenden Namespace entfernen.
-
-```sh
-php artisan workflow:v2:schedule-audit-prune --namespace=orders --limit=500
-```
-
-Das Limit gilt für Auditereignisse und Ausführungsbelege zusammen. Wiederholen Sie den Befehl, bis
-sowohl `audit_events_deleted` als auch `occurrences_deleted` den Wert 0 haben. Für Altdaten mit
-SQL-`NULL` als Namespace verwenden Sie `--null-namespace` anstelle von `--namespace`.
-
-Führen Sie vor dem Aktivieren der Obergrenze die Migration für Zeitplanvorkommen aus und stoppen Sie
-ältere Scheduler und Prozesse, die Zeitpläne schreiben. Setzen Sie bei einer schrittweisen
-Aktualisierung `workflows.v2.schedules.audit_history_limit` auf PHP-`null`, bis diese Prozesse
-beendet sind. Beim Kürzen des Verlaufs bleiben Ausführungsbelege erhalten und verhindern doppelte
-Starts. [Anleitung zur
-Aktualisierung](https://github.com/durable-workflow/workflow/releases/tag/2.29.0)
-
-### Sichtbarkeit {#visibility}
-
-Der Auditstrom ist über jede Betreiberoberfläche zugänglich:
-
-- **Im Prozess (Eloquent).** `WorkflowSchedule::historyEvents()` (aufgelöst über `ConfiguredV2Models::query(
-  'schedule_history_event_model', ...)`) liefert den Strom eines Zeitplans innerhalb der Hostanwendung.
-- **Waterline-HTTP.** `GET /waterline/api/v2/schedules/{scheduleId}/history` liefert den Strom mit `limit` (1–500, Standard 100) und Cursor-Paginierung über `after_sequence`. Die Antwort ist auf Waterlines Namespace beschränkt. Mehrmandantenbereitstellungen sehen dadurch nur Auditzeilen ihres Mandanten.
-- **Waterline-Oberfläche.** Die Aktion **Historie** in jeder Zeile des Zeitplanregisters öffnet ein Dialogfenster mit dem Strom dieses Zeitplans. Ereignisse zeigen Sequenz, aufgezeichneten Zeitstempel, Ereignistyp, verknüpfte Workflow-Instanz- und Lauf-IDs sowie formatierten Payload. **Mehr laden** rückt den Cursor in Stapeln zu 100 weiter.
-- **HTTP des eigenständigen Servers.** `GET /api/schedules/{scheduleId}/history` liefert denselben Strom mit demselben Paginierungsvertrag und denselben `X-Namespace`-Regeln. Die Historie bleibt nach logischem Löschen eines Zeitplans verfügbar, da Betreiber die Auditspur zur Rekonstruktion entfernter Zeitpläne benötigen.
-- **CLI.** `dw schedule:history <schedule-id>` gibt den Strom als Tabelle (`Seq`, `Event`, `Recorded At`, `Workflow Refs`) mit dem Hinweis **More events available** aus, wenn `has_more` wahr ist. `--limit` und `--after-sequence` werden an den Server-Endpunkt weitergereicht. `--all` durchläuft alle verbleibenden Ereignisse. `--output=json` / `--output=jsonl` erzeugen strukturierte Ausgabe. `jsonl` lässt den Cursor-Umschlag weg, sodass jede Zeile ein eigenständiges Ereignis ist.
-- **Python-SDK.** `Client.get_schedule_history(schedule_id, *, limit=None,
-  after_sequence=None)` liefert eine einzelne `ScheduleHistoryPage`. `Client.iter_schedule_history(schedule_id, *, limit=None, after_sequence=None)` ist ein `AsyncIterator[ScheduleHistoryEvent]`, der mit denselben Schlüsselwortargumenten durch den gesamten Strom blättert. `ScheduleHandle` bietet passende Komfortmethoden `.history(...)` und `.iter_history(...)`. `limit` wird serverseitig auf 1 bis 500 begrenzt (Standard 100). `after_sequence` ist ein nicht negativer Cursor aus `next_cursor` der vorherigen Seite.
-
-Alle diese Oberflächen lesen dieselbe Tabelle
-`workflow_schedule_history_events`. Der Vertrag unter
-[Stabilität des Payload-Vertrags](#payload-contract-stability) gilt unabhängig
-von der gewählten Oberfläche.
-
-### Migrationsverhalten für ältere Zeitpläne {#migration-behavior-for-pre-audit-schedules}
-
-Der Zeitplan-Auditstrom wurde zusammen mit der Tabelle
-`workflow_schedule_history_events` eingeführt. Zuvor erstellte Zeitpläne
-erhalten kein rückwirkendes `ScheduleCreated`. `ScheduleManager` zeichnet
-Auditereignisse nur bei tatsächlichen Lebenszyklusübergängen auf. Die Migration
-erzeugt kein nachgetragenes Ereignis für bestehende Zeitpläne.
-
-Für Betreiber bedeutet das:
-
-- Der Strom eines bestehenden Zeitplans bleibt bis zum nächsten Lebenszyklusübergang leer. Pausieren, Fortsetzen, Aktualisieren, Auslösen, Überspringen einer Auslösung oder Löschen fügt ab dann normal Ereignisse an.
-- Sequenznummern beginnen weiterhin bei `1` und steigen pro Zeitplan monoton. Ist das erste aufgezeichnete Ereignis eines bestehenden Zeitplans `SchedulePaused`, hat diese Zeile `sequence = 1`. Das Fehlen eines vorherigen `ScheduleCreated` ist erwartet.
-- `ScheduleTriggered` und `ScheduleTriggerSkipped` werden bei jeder Tick-Auswertung des Zeitplans geschrieben. Jeder nach der Migration im Cron-Takt auslösende Zeitplan sammelt deshalb ohne Betreibereingriff Auditzeilen.
-- Zur Aufnahme eines Zeitplans in den Auditstrom ist keine Aktion nötig. Er ist immer aktiv und hat nur bis zum ersten Ereignis nach der Migration keine Zeilen.
-
-## Übersprungene Auslösungen nachverfolgen {#skip-tracking}
-
-Wird eine Auslösung wegen Überschneidungsrichtlinie, nicht auslösbarem Status
-oder ausgeschöpfter Aktionen übersprungen, führt der Zeitplan dies mit:
-
-- `last_skip_reason`: Grund der letzten übersprungenen Auslösung, etwa `overlap_policy_skip`, `status_not_triggerable`, `remaining_actions_exhausted`.
-- `last_skipped_at`: Zeitpunkt des Überspringens.
-- `skipped_trigger_count`: Gesamtzahl übersprungener Auslösungen.
-
-Diese Felder sind in `ScheduleManager::describe()` und der
-Waterline-Zeitplandetail-API enthalten.
-
-## Namespace-Beschränkung {#namespace-scoping}
-
-Zeitpläne gehören zu einem Namespace. Wird `namespace` an `create()` oder
-`createFromSpec()` übergeben, ist der Zeitplan auf diesen Namespace beschränkt.
-Andernfalls erbt er das konfigurierte `workflows.v2.namespace`, standardmäßig
-`'default'`.
-
-Zeitplan-IDs sind innerhalb eines Namespace eindeutig. Dieselbe `scheduleId`
-kann in verschiedenen Namespaces konfliktfrei existieren.
-
-Der Standard-PHP-Zeitplanstarter übergibt den gespeicherten Namespace an
-Workflow-Instanz, Lauf und dauerhafte Aufgaben. Eine spätere Änderung des
-Anwendungs-Standard-Namespace verschiebt die Ausführungen eines vorhandenen
-Zeitplans nicht. Verwenden Sie Workflow 2.4.2 oder neuer für diese
-Namespace-Weitergabe.
-
-```php
-$schedule = ScheduleManager::create(
-    scheduleId: 'daily-sync',
-    workflowClass: SyncWorkflow::class,
-    cronExpression: '0 2 * * *',
-    namespace: 'billing',
-);
-
-// Find by schedule ID within a namespace:
-$found = ScheduleManager::findByScheduleId('daily-sync', namespace: 'billing');
-```
-
-Ist Waterline mit einem Namespace (`waterline.namespace`) konfiguriert,
-beschränken sich Zeitplanlisten- und Detailendpunkte automatisch darauf.
-Mehrmandantenbereitstellungen zeigen dadurch nur Zeitpläne des Betreiber-Namespace.
-
-## Datenbank {#database}
-
-Die Zeitplantabelle (`workflow_schedules`) wird durch Migration
-`2026_04_14_000157` erstellt. Die Modellklasse ist über
-`workflows.v2.schedule_model` konfigurierbar.
-
-Wenn Ihre Bereitstellung Paket- und Anwendungsmigrationen zusammen ausführt,
-erkennt Migration 157 eine bereits vorhandene Tabelle `workflow_schedules`
-und behandelt sie entsprechend: Entspricht sie bereits dem Paketschema,
-bleibt sie unverändert. Wurde sie von einer früheren Übergangsmigration mit
-anderem Schema erstellt, wird sie ersetzt.
+Da die ID aus dem Vorkommen abgeleitet ist, startet dasselbe Vorkommen nie
+zweimal. Eine manuelle Auslösung hat kein Vorkommen und erhält eine erzeugte
+ID.
+
+## Das Vorkommen im Workflow-Code lesen {#reading-the-occurrence}
+
+Ein Zeitplan übergibt jedem Lauf dieselbe Eingabe. Um zu erfahren, für welches
+Vorkommen ein Lauf steht, lesen Sie im Workflow-Code den Zeitplanursprung. Er
+stammt aus dem eigenen `ScheduleTriggered`-Ereignis des Laufs, ist daher bei
+jedem Replay gleich und verschiebt sich nicht durch Jitter,
+Server-Verzögerungen oder gepufferte Starts. Seine Vorkommenszeit ist bei einer
+manuellen Auslösung leer, und der Ursprung ist bei einem Lauf leer, den kein
+Zeitplan gestartet hat.
+
+| SDK | Zeitplanursprung |
+| --- | --- |
+| Go | `origin, ok := workflow.ScheduleOriginOf(ctx)`, mit `ScheduleID`, `OccurrenceTime` und `TriggerNumber` |
+| PHP | `$context->scheduleOrigin()` gibt einen `ScheduleOrigin` mit `scheduleId`, `occurrenceTime` und `triggerNumber` oder `null` zurück |
+| Python | `ctx.schedule_origin` hat `schedule_id`, `occurrence_time` und `trigger_number` oder ist `None` |
+| Rust | `ctx.schedule_origin()?` gibt `Option<ScheduleOrigin>` mit `schedule_id`, `occurrence_time` und `trigger_number` zurück |
+| TypeScript | Nicht verfügbar. Übergeben Sie das Zeitfenster in der Eingabe des Zeitplans oder lesen Sie `ScheduleTriggered` über den Client aus der Historie des Laufs. |
+
+Ein täglicher Bericht kann zum Beispiel die 24 Stunden vor seiner
+Vorkommenszeit abdecken, sodass ein Nachholvorgang über drei vergangene
+Mitternächte drei verschiedene Berichte erstellt, obwohl alle drei Läufe jetzt
+starten. Ein Lauf, der als neuer Lauf fortgesetzt wird, behält seinen
+Ursprung: Der Server kopiert das `ScheduleTriggered`-Ereignis in den neuen
+Lauf.
+
+## Historie {#history-event-types}
+
+Der Lauf, den ein Zeitplan startet, zeichnet `ScheduleTriggered` mit
+`schedule_id`, `overlap_policy`, `trigger_number`, `cron_expression`,
+`timezone` und `occurrence_time` auf.
+
+Der Auditstrom des Zeitplans, den Sie über die History-Route lesen, zeichnet
+jede Lebenszyklusänderung mit einer Sequenznummer auf, die bei 1 beginnt:
+
+| Ereignis | Wann |
+| --- | --- |
+| `ScheduleCreated` | Der Zeitplan wurde erstellt. |
+| `SchedulePaused`, `ScheduleResumed` | Er wurde pausiert oder fortgesetzt. |
+| `ScheduleUpdated` | Seine Spezifikation, Aktion oder Richtlinien haben sich geändert. |
+| `ScheduleTriggered` | Er hat einen Lauf gestartet. |
+| `ScheduleTriggerSkipped` | Eine Auslösung hat keinen Lauf gestartet. |
+| `ScheduleDeleted` | Er wurde gelöscht oder hat `max_runs` aufgebraucht. |
+
+Zeitpläne gehören zu einem Namespace: Dieselbe Zeitplan-ID in zwei Namespaces
+benennt zwei Zeitpläne, und ihre Läufe erhalten unterschiedliche IDs.

@@ -1,5 +1,7 @@
 ---
 sidebar_position: 14
+title: 新しい実行への継続
+description: 長時間実行されるワークフローの実行を閉じ、同じワークフローの新しい実行を新しい引数で開始する方法、Durable Workflow Server が引き継ぐもの、履歴の使用量上限を監視する方法を、Go、PHP、Python、Rust、TypeScript の SDK で説明します。
 tags:
   - continue-as-new
   - history
@@ -7,179 +9,238 @@ tags:
   - workflows
 keywords:
   - 新しい実行への継続
-  - ワークフロー履歴の増大
-  - 実行の引き継ぎ
-  - メッセージストリームの引き継ぎ
+  - 長時間実行ワークフロー
+  - ワークフロー履歴のサイズ
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # 新しい実行への継続 {#continue-as-new}
 
-:::caution Laravel 組み込みライブラリ
+アクティビティ、タイマー、シグナル、更新はいずれも実行の履歴にイベントを追加し、Worker は
+ワークフロータスクのたびに履歴全体をリプレイします。そのため、何週間もループするワークフローや、
+際限のないメッセージのストリームを処理するワークフローは、ときどき実行を終え、新しい履歴を持つ
+新しい実行で続行するべきです。Continue-as-new はこれを一つのアトミックな手順で行います。
+ワークフロー ID は同じままで、現在の実行が閉じ、渡した引数で新しい実行が始まります。
 
-このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+## Server が記録するもの {#what-the-server-records}
 
-:::
+Worker は、ワークフロータスクの最後のコマンドとして `continue_as_new` コマンドを返します。
+その実行がもうワークフローの現在の実行でない場合、Server はそれを
+`409 continue_as_new_run_not_current` で拒否します。それ以外の場合、Server は一つの
+トランザクションで次のことを行います。
 
-**Continue As New** は、実行中のワークフローが新しい引数で自身を再開するパターンです。次の場合に役立ちます。
+- 現在の実行をステータス `completed`、クローズ理由 `continued` で閉じ、新しい実行の ID を
+  含む `WorkflowContinuedAsNew` を記録します。
+- 次の実行番号で次の実行を開始し、`continued_from_run_id` を含む `WorkflowStarted` を
+  記録します。コマンドは別のワークフロー型やタスクキューを指定できます。指定しない場合、
+  新しい実行は両方を引き継ぎます。引数を指定しない場合、新しい実行は前の実行の引数を
+  再利用します。
+- メモと検索属性（実行中に行った upsert を含む）、ビジネスキー、可視性ラベル、実行全体の
+  期限を引き継ぎ、スケジュールが開始した実行の場合はスケジュールのトリガー記録も引き継ぎます。
+  ランの期限は `run_timeout_seconds` から改めて始まります。
+- 到着したがまだ適用されていないシグナルと、受理されたがまだ適用されていない更新を、受信順に
+  新しい実行へ移します。[メッセージストリーム](./message-streams.md)のカーソルも移るため、
+  新しい実行はどのメッセージが消費済みかを把握できます。
+- 未完了の子ワークフローを新しい実行に引き渡し、新しい実行がそれらを監督します。
+  [Continue-as-new と未完了の子](./child-workflows.md#continue-as-new-and-open-children)を
+  参照してください。
+- 閉じる実行の未完了のアクティビティと保留中のタイマーをキャンセルし、適用したものの
+  完了しなかった更新を閉じます。
 
-* 履歴が際限なく増えることを防ぐ。
-* 反復ループや再帰的なワークフローを表す。
-* 連続性を保ちつつ、長期のワークフローを小さく管理しやすい実行に分ける。
+各実行はそれぞれ独自の履歴を持ちます。`GET /api/workflows/{workflowId}` は現在の実行を
+たどり、実行の一覧にはチェーン全体が表示されます。
 
-## `continueAsNew` の使用 {#using-continueasnew}
+## 新しい実行へ継続する {#using-continue-as-new}
 
-`handle()` 内から `continueAsNew(...)` を呼びます。`continueAsNew()` は正式な実行間の遷移です。
+各例では、フィードを 1 ページずつ同期します。100 ページ後に現在のカーソルを渡して新しい実行へ
+継続するため、どの実行の履歴も数百イベントを超えて大きくなりません。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package feeds
+
+import (
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Feed struct {
+	Cursor string
+}
+
+var FetchPage = dw.Activity[Feed, Feed]("feeds.fetch-page")
+
+func syncFeed(ctx workflow.Context, feed Feed) (string, error) {
+	for range 100 {
+		next, err := workflow.CallActivity(ctx, FetchPage, feed)
+		if err != nil {
+			return "", err
+		}
+		if next.Cursor == "" {
+			return "done", nil
+		}
+		feed = next
+	}
+	return "", workflow.ContinueAsNew(ctx, feed)
+}
+```
+
+`workflow.ContinueAsNew` のエラーを返します。Go SDK は同じワークフロー型のまま同じキューで
+継続し、対象のビルドを選択できません。
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\activity;
-use function Workflow\V2\continueAsNew;
-use Workflow\V2\Workflow;
+<?php
 
-class CounterWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class SyncFeedWorkflow
 {
-    public function handle(int $count = 0, int $max = 3)
+    #[Workflow('feeds.sync')]
+    public function run(WorkflowContext $context, string $cursor = ''): string
     {
-        $result = activity(CountActivity::class, $count);
+        for ($page = 0; $page < 100; $page++) {
+            $cursor = $context->activity('feeds.fetch-page', [$cursor]);
 
-        if ($count >= $max) {
-            return [
-                'count' => $result,
-                'workflow_id' => $this->workflowId(),
-                'run_id' => $this->runId(),
-            ];
+            if ($cursor === '') {
+                return 'done';
+            }
         }
 
-        return continueAsNew($count + 1, $max);
+        $context->continueAsNew([$cursor]);
     }
 }
 ```
 
-この例では次のように動作します。
+`continueAsNew()` から戻ることはありません。名前付き引数 `workflowType`、`taskQueue`、
+`targetBuild` は、次の実行の型、キュー、ビルドを上書きします。
 
-* 各反復でアクティビティを実行します。
-* 最大回数に達していなければ、増やした引数で新しい実行に継続します。
-* ループが終わったときだけ最終結果を返します。
+</TabItem>
+<TabItem value="python" label="Python">
 
-新しい実行に継続するとき:
+```python
+from durable_workflow import workflow
 
-- インスタンス ID は連鎖全体で維持され、`WorkflowStub::runId()` は最新の実行へ進みます。
-- 旧実行は `completed` / `continued` で閉じ、新しい実行 ID で次の実行が直ちに始まります。
-- インスタンス宛てのシグナル、クエリ、更新、運用コマンドは最新の永続実行を解決します。明示的に実行を対象とするコマンドは選択した実行に固定されます。
 
-Core 2.7.0 と互換 Server は、実行のコマンド契約にハンドラーが宣言され、旧実行で未適用のインスタンス宛て受信シグナルを保ちます。保留中の受理済み更新とともに元のコマンド順で転送します。シグナルとコマンドの ID、引数バイト列、受信時刻は変わりません。適用済みシグナルは後続に再配信しません。次の実行に必要な業務状態は `continueAsNew()` に渡す引数に含めてください。任意のローカル状態は自動ではコピーしません。
+@workflow.defn(name="feeds.sync")
+class SyncFeed:
+    def run(self, ctx, cursor=""):
+        for _ in range(100):
+            cursor = yield ctx.schedule_activity("feeds.fetch-page", [cursor])
+            if cursor == "":
+                return "done"
+        return ctx.continue_as_new(cursor)
+```
 
-実行宛てシグナルの対象は変更しません。終了前に適用できなければ、[シグナルの受理と終了](./signals.md#acceptance-and-closure)の明示的な拒否状態になります。旧宣言が欠落していても引き継ぎは許可されず、前の実行で明示的に終了します。
+コマンドを return または yield します。キーワード引数 `workflow_type`、`task_queue`、
+`target_build` は、次の実行の型、キュー、ビルドを上書きします。
 
-長期ループは、実行が進むたびに公開 ID を作り直さずに履歴を減らせます。
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-Workflow 2.28 以降、閉じる実行が待たなかったアクティビティとタイマーは continue-as-new の時点でキャンセルされます。子ワークフローは代わりに継続後の実行に引き渡されます。[実行が閉じるときの敗者](./concurrency.md#selection-losers-at-close)を参照してください。
+```rust
+use durable_workflow::{json, Value, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("feeds.sync", |ctx, input| async move {
+        let mut cursor = input.get(0).and_then(Value::as_str).unwrap_or("").to_owned();
+        for _ in 0..100 {
+            let next = ctx.activity("feeds.fetch-page", json!([cursor])).await?;
+            cursor = next.as_str().unwrap_or("").to_owned();
+            if cursor.is_empty() {
+                return Ok(json!("done"));
+            }
+        }
+        ctx.continue_as_new(json!([cursor]))
+    });
+}
+```
+
+`ctx.continue_as_new()` の結果を返します。型やキューを変更するには
+`continue_as_new_with_options()` を、ビルドを選択するには `continue_as_new_with_target()`
+を使います。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="sync-feed.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const fetchPage = defineActivity<[cursor: string], string>('feeds.fetch-page');
+
+export const syncFeed = defineWorkflow('feeds.sync', async (ctx, start: string = '') => {
+  let cursor = start;
+  for (let page = 0; page < 100; page++) {
+    cursor = await ctx.activity(fetchPage, cursor);
+    if (cursor === '') {
+      return 'done';
+    }
+  }
+  return ctx.continueAsNew([cursor]);
+});
+```
+
+第 2 引数には `workflowType` と `taskQueue` を指定できます。TypeScript SDK は対象のビルドを
+選択できません。
+
+</TabItem>
+</Tabs>
+
+次の実行に必要なものはすべて引数として渡します。継続した実行は、空の履歴とローカル状態なしで
+始まります。引数は小さく保ちます。大きな状態は自分のストレージに置き、そのキーを引数に
+含めます。
 
 ## 昇格したビルドで続行する {#continue-on-a-promoted-build}
 
-次の実行を昇格したビルドで開始できるタイミングで、`continueAsNewWithTarget('promoted', ...)` を呼び出します。次の実行では新しい履歴が始まります。必要な状態を引数として渡し、昇格したビルドのワークフローのシグネチャとペイロードコーデックで処理できることを確認してください。現在の実行の互換性マーカーを引き継ぐには `continueAsNew()` を使います。
+継続した実行は、既定では前の実行のビルドの固定を引き継ぎます。Continue-as-new の境界で、
+ワークフローは自分の名前空間、キュー、型に対して昇格しているビルドへの移動を求めることが
+できます。これにより、長く続くチェーンが古い履歴を新しいコードでリプレイすることなく新しい
+コードを取り込めます。Worker と Server は、Worker プロトコル 1.21 で
+`continue_as_new_target_build` 機能をネゴシエートしている必要があります。
 
-```php
-use function Workflow\V2\continueAsNewWithTarget;
+| SDK | 昇格したビルドを対象にする |
+| --- | --- |
+| Go | 利用できません。 |
+| PHP | `$context->continueAsNew([$cursor], targetBuild: ContinueAsNewTargetBuild::Promoted)` |
+| Python | `return ctx.continue_as_new(cursor, target_build="promoted")` |
+| Rust | `ctx.continue_as_new_with_target(ContinueAsNewOptions::new(), ContinueAsNewTarget::Promoted, json!([cursor]))` |
+| TypeScript | 利用できません。 |
 
-return continueAsNewWithTarget('promoted', $nextState);
-```
-
-パッケージを更新してマイグレーションを実行した後、すべての組み込みモードの Worker で `DW_V2_CONTINUE_AS_NEW_TARGET_BUILD=true` を設定し、`DW_V2_PROMOTED_COMPATIBILITY` に選んだマーカーを指定します。旧ビルドの実行を処理中の Worker にも設定してください。各 Worker が担当する名前空間を設定し、`workflows.v2.types.workflows` にワークフロー型を宣言します。昇格したビルドの Laravel キュー Worker は、対象の名前空間、キュー、ワークフロー型に一致する有効なハートビートを送っている必要があります。
-
-条件を満たす Worker がいない場合、現在の実行は開いたままで、後続の実行は作成されません。Worker は `promoted_build_unavailable` を記録し、元のワークフロータスクのポリシーに従って再試行します。Waterline には現在の拒否と、予定されている場合は次の再試行時刻が表示されます。切り替えが確定すると、両方の実行履歴と Waterline の実行のつながりに、移行元と移行先のマーカーが表示されます。
+昇格したビルドは、渡した引数を受け付ける必要があります。その型を提供する昇格したビルドがない
+場合、Server はコマンドを拒否し、現在の実行は開いたままとなり、Worker はワークフロータスクの
+リトライ経路を通じて `promoted_build_unavailable` を報告します。
+[次の継続でチェーンを移動する](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-continuation)を
+参照してください。
 
 ## 履歴の使用量上限 {#history-budget}
 
-ワークフローコードは明示的なランタイムコンテキストから現在の履歴長と継続推奨フラグを参照できます。長期ループが履歴の使用量上限に達する前に、計画的に引き継げます。
+Server は実行の履歴に上限を設けませんが、履歴が大きいと、すべてのワークフロータスクの読み込みと
+リプレイが遅くなります。実行の詳細は `history_event_count`、`history_size_bytes`、
+`history_fan_out`、`history_budget_pressure` を報告します。逼迫度は、8,000 イベント、
+4 MiB の履歴、160 のファンアウトのいずれかで `approaching` になり、10,000 イベント、5 MiB、
+200 のファンアウトのうち最初に達したもので continue-as-new が推奨されます。Waterline は
+逼迫している実行に印を付けます。
 
-Workflow 2.26 以降では、`shouldContinueAsNewAtStep()` と `historyBudgetAtStep()` を使ってください。これらは現在のワークフローステップより前に記録された履歴だけを数えるため、同じ行はどのリプレイでも同じ結果を返します。反復ごとに使用量上限を確認するループは、しきい値を超えた最初の反復で 1 回だけ continue-as-new します。
+使用量上限を下回り続けるための移植性のある方法は、例で示した方法です。ワークフローコードで
+反復回数を数え、一つの実行がしきい値を十分に下回るように選んだ一定回数の後で継続します。
 
-従来のメソッドは現在の履歴全体を読み取ります。ループ内では、前の反復がリプレイ時にそれより後の合計値を見て、最初とは異なる分岐を取ることがあります。従来のメソッドは変更されていないため、すでにそれらで判断した実行は引き続きリプレイされます。
+Rust SDK は、現在のワークフロータスクに対する Server の数値も公開しています。
+`ctx.history_budget()` は、イベント数、サイズ、逼迫度、`continue_as_new_recommended`
+フラグを返します。これらの数値はタスク時点の履歴全体を表すため、リプレイ時には前のステップでも
+後の合計が見えます。実行の開始時に一度だけ読み取るなど、リプレイで判断が変わりえない時点でのみ
+読み取ってください。Go、PHP、Python、TypeScript の SDK は、使用量上限をワークフローコードに
+公開していません。
 
-```php
-use function Workflow\V2\activity;
-use function Workflow\V2\continueAsNew;
-use Workflow\V2\Workflow;
+## メッセージストリームと未完了の子 {#message-streams-and-children}
 
-class PollingWorkflow extends Workflow
-{
-    public function handle(int $iteration = 0)
-    {
-        $result = activity(PollActivity::class);
-
-        if ($this->shouldContinueAsNew()) {
-            return continueAsNew($iteration + 1);
-        }
-
-        return ['result' => $result, 'iteration' => $iteration];
-    }
-}
-```
-
-### 利用可能なメソッド {#available-methods}
-
-| メソッド | 戻り型 | 説明 |
-| --- | --- | --- |
-| `$this->historyLength()` | `int` | 現在の実行の履歴イベント数 |
-| `$this->historySize()` | `int` | 履歴イベントの総バイト数 |
-| `$this->shouldContinueAsNew()` | `bool` | 設定した件数またはバイト数の上限を超えると `true` |
-| `$this->historyBudgetAtStep()` | `array` | 現在のステップ時点の使用量: `history_event_count`、`history_size_bytes`、`history_fan_out`、`continue_as_new_recommended`、`pressure`、`pressure_dimensions`、`observation`（`step_prefix.v1`）。Workflow 2.26 以降。 |
-| `$this->shouldContinueAsNewAtStep()` | `bool` | `historyBudgetAtStep()` の `continue_as_new_recommended`。ループではこれを使います。Workflow 2.26 以降。 |
-
-### 設定 {#configuration}
-
-新しい実行への継続を推奨するしきい値は設定できます。
-
-```php
-// config/workflows.php
-'v2' => [
-    'history_budget' => [
-        'continue_as_new_event_threshold' => 10000,
-        'continue_as_new_size_bytes_threshold' => 5242880, // 5 MB
-    ],
-],
-```
-
-いずれかのしきい値を超えると `shouldContinueAsNew()` と `shouldContinueAsNewAtStep()` は `true` を返します。実行サマリーも `history_event_count`、`history_size_bytes`、`continue_as_new_recommended` を追跡し、Waterline が一覧で長期実行を示せます。
-
-## メタデータの引き継ぎ {#metadata-carry-forward}
-
-新しい実行は前の実行のメタデータを自動継承します。
-
-| メタデータ | 引き継ぎ動作 |
-| --- | --- |
-| 検索属性 | 実行中の upsert を含む結合済みマップ全体 |
-| メモ | 実行中の upsert を含む結合済みマップ全体 |
-| 可視化ラベル | そのまま（開始時に1度設定） |
-| ビジネスキー | そのまま |
-| 互換性マーカー | 既定で引き継ぎます。[昇格したビルドで続行する](#continue-on-a-promoted-build)場合は、切り替えを受理するときに後続の実行のマーカーを決定します。 |
-| メッセージカーソル位置 | [メッセージストリーム](./message-streams.md)で消費済みの受信メッセージを把握できるよう引き継ぐ |
-
-新しい実行は継承したメタデータから開始し、検索属性とメモの upsert を続けられます。長期のポーリングワークフローも、履歴を減らす際に状態を失わず世代をまたいでメタデータを蓄積できます。
-
-```php
-use function Workflow\V2\{activity, continueAsNew, upsertMemo, upsertSearchAttributes};
-use Workflow\V2\Workflow;
-
-class PollingWorkflow extends Workflow
-{
-    public function handle(int $iteration = 0)
-    {
-        $result = activity(PollActivity::class);
-
-        upsertSearchAttributes(['iteration' => (string) $iteration, 'status' => 'polling']);
-        upsertMemo(['last_result' => $result, 'iteration' => $iteration]);
-
-        if ($this->shouldContinueAsNew()) {
-            // The new run inherits all search attributes and memo
-            return continueAsNew($iteration + 1);
-        }
-
-        return ['result' => $result, 'iteration' => $iteration];
-    }
-}
-```
-
-自身が起動した子ワークフローがまだ開いている間に continue-as-new した親は、それらの子を継続先の実行に引き渡します。[Continue-as-new と開いている子](./child-workflows.md#continue-as-new-and-open-children)を参照してください。
-
-人の入力やアシスタントの長期ループには、正式な `$this->inbox()` / `$this->outbox()` の[メッセージストリーム](./message-streams.md)ファサードを優先します。保留中のストリームメッセージとカーソル位置は新しい実行に移り、消費済みメッセージは証拠として元の実行の履歴に残ります。Workflow 2.20.1 以前は、保留中のストリームメッセージを終了した実行に残していました（[workflow#1018](https://github.com/durable-workflow/workflow/issues/1018)、2.20.2 で修正）。[メッセージストリーム](./message-streams.md#continue-as-new)を参照してください。
+長く続くアシスタントや人間の入力のループでは、[メッセージストリーム](./message-streams.md)が
+continue-as-new をまたいで未消費のメッセージを保持します。未消費のメッセージはカーソルとともに
+新しい実行へ移り、消費済みのメッセージは閉じた実行に履歴として残ります。未完了の子は新しい
+実行の下で実行を続け、チェーンの最後の実行がそれらの親クローズポリシーを適用します。

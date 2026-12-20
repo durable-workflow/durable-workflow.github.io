@@ -1,129 +1,213 @@
 ---
 sidebar_position: 4
-title: Timer
-description: Використовуйте стійкі timer та детермінований час workflow без залежності від реального часу процесу.
+title: Timer-и
+description: Призупиняйте workflow на durable timer, який Durable Workflow Server записує й запускає, у Go, PHP, Python, Rust і TypeScript SDK, та читайте безпечний для replay час workflow.
 tags:
   - timers
   - deterministic-time
   - waits
 keywords:
-  - стійкі timer
+  - durable timer-и
   - детермінований час
-  - час workflow
+  - sleep у workflow
 ---
 
-import TimerSimulator from '@site/src/components/TimerSimulator';
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-# Timer {#timers}
+# Timer-и {#timers}
 
-:::caution Вбудована бібліотека Laravel
+Durable timer призупиняє workflow на певний проміжок часу. Дедлайн зберігає
+Server, тож очікування переживає перезапуски worker, перезапуски Server і
+розгортання, а жоден worker не утримує task, поки воно триває. Використовуйте
+timer для затримок, нагадувань, інтервалів опитування та дедлайнів.
 
-Ця сторінка описує вбудовану бібліотеку Laravel (`durable-workflow/workflow`), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+## Що записує Server {#what-the-server-records}
 
-:::
+Коли код workflow запускає timer, worker повертає команду `start_timer` з
+полем `delay_seconds`. Потім Server:
 
-Фреймворк дозволяє призупинити виконання workflow та продовжити його пізніше.
-Це стійкі timer: вони переживають перезапуски й збої та залишаються узгодженими
-із семантикою відтворення workflow. Це корисно для затримок, логіки повторних
-спроб чи тайм-аутів.
+- вимагає, щоб `delay_seconds` було невід'ємним цілим числом, а інакше
+  відхиляє все завершення workflow task;
+- записує подію `TimerScheduled` з ідентифікатором timer, його порядковим
+  номером у запуску, затримкою та дедлайном `fire_at`, який він обчислює за
+  власним годинником під час запису команди;
+- щойно `fire_at` минає, записує `TimerFired` і дає запуску новий workflow
+  task, тож workflow продовжує роботу після timer;
+- записує `TimerCancelled` для timer, який ще очікує, коли запуск скасовано,
+  припинено, він перевищив тайм-аут або продовжується як новий
+  (continue-as-new).
 
-Для використання timer викличте `timer($duration)` усередині workflow:
+Нульова затримка настає одразу. Timer, строк якого настав, стає придатним до
+спрацювання; наскільки швидко виконається наступний workflow task, вирішують
+доступність worker-ів і черга роботи. Тому timer гарантує, що workflow не
+відновиться раніше, але не те, що він відновиться в точно визначену мить.
+
+Timer-и враховуються в межах ліміту очікуваних timer-ів запуску, типово 2 000;
+див. [Структурні обмеження](../constraints/structural-limits.md#pending-activities-children-and-timers).
+Під час replay worker зіставляє кожен timer із записаними для нього подіями.
+Код, який змінює затримку timer або видаляє його, ламає replay запусків, що
+вже записали цей timer, тому ховайте такі зміни за
+[маркером версії](./versioning.md).
+
+## Запуск timer {#start-a-timer}
+
+Кожен приклад чекає 24 години, а потім викликає activity `reminders.send`.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package reminders
+
+import (
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Reminder struct {
+	UserID string
+}
+
+var SendReminder = dw.Activity[Reminder, string]("reminders.send")
+
+func remindLater(ctx workflow.Context, input Reminder) (string, error) {
+	if err := workflow.Sleep(ctx, 24*time.Hour); err != nil {
+		return "", err
+	}
+	return workflow.CallActivity(ctx, SendReminder, input)
+}
+```
+
+`workflow.Sleep` приймає додатну тривалість у цілих секундах. Одразу
+повертайте його помилку: SDK використовує її, щоб призупинити workflow на
+timer.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\timer;
-use Workflow\V2\Workflow;
+<?php
 
-class MyWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class RemindLaterWorkflow
 {
-    public function handle(): string
+    #[Workflow('reminders.remind-later')]
+    public function run(WorkflowContext $context, string $userId): string
     {
-        timer(30);
+        $context->sleep('24 hours');
 
-        return 'The workflow waited 30 seconds.';
+        return $context->activity('reminders.send', [$userId]);
     }
 }
 ```
 
-<TimerSimulator />
+`sleep()` приймає секунди як `int` або `float`, рядок на кшталт
+`'30 minutes'` або `DateInterval`. Див. [Тривалості в PHP SDK](../polyglot/php.md#durations).
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import workflow
+
+
+@workflow.defn(name="reminders.remind-later")
+class RemindLater:
+    def run(self, ctx, user_id):
+        yield ctx.sleep(24 * 60 * 60)
+        return (yield ctx.schedule_activity("reminders.send", [user_id]))
+```
+
+`ctx.start_timer(seconds)` приймає цілі секунди; `ctx.sleep(seconds)` також
+приймає число з рухомою комою.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Worker};
+use std::time::Duration;
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("reminders.remind-later", |ctx, input| async move {
+        let user_id = input.get(0).cloned().unwrap_or_default();
+        ctx.sleep(Duration::from_secs(24 * 60 * 60)).await?;
+        ctx.activity("reminders.send", json!([user_id])).await
+    });
+}
+```
+
+`ctx.start_timer(duration)` — це той самий виклик під іншою назвою.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="remind-later.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const sendReminder = defineActivity<[userId: string], string>('reminders.send');
+
+export const remindLater = defineWorkflow('reminders.remind-later', async (ctx, userId: string) => {
+  await ctx.sleep(24 * 60 * 60);
+  return await ctx.activity(sendReminder, userId);
+});
+```
+
+`ctx.sleep(seconds)` приймає ціле невід'ємне число секунд.
+
+</TabItem>
+</Tabs>
 
 ## Роздільність затримок {#delay-resolution}
 
-Затримки стійких timer задаються в цілих секундах. Передавайте ціле число секунд,
-наприклад `timer(1)`. Якщо використовується рядок інтервалу PHP або `CarbonInterval`,
-додатна тривалість із часткою секунди округлюється вгору до наступної цілої секунди.
-Отже, 100 мс перетворюються на одну секунду. `timer(0)` і далі спрацьовує в поточному завданні.
+Server зберігає затримки в цілих секундах. Кожен SDK перетворює свій тип
+тривалості перед надсиланням команди:
 
-PHP workflow у сервісному режимі використовують `WorkflowContext::sleep()` і `deferTimer()`.
-Починаючи з PHP SDK 3.9.0, вони приймають ті самі рядки та інтервали з тим самим
-округленням; див. [тривалості PHP SDK](../polyglot/php.md#durations).
+| SDK | Допустима затримка | Перетворення |
+| --- | --- | --- |
+| Go | `time.Duration` | Має бути додатним цілим числом секунд. |
+| PHP | `int`, `float`, рядок тривалості, `DateInterval` | Округлюється вгору до наступної цілої секунди, тож `0.1` стає `1`. |
+| Python | `start_timer(int)`, `sleep(float)` | `sleep()` округлює вгору до наступної цілої секунди. |
+| Rust | `std::time::Duration` | Округлюється вгору до наступної цілої секунди. |
+| TypeScript | `number` | Має бути цілим невід'ємним числом секунд. |
 
-Настання строку лише дозволяє обробити timer. Затримка черги та навантаження worker
-можуть відкласти виконання, тому ця роздільність не гарантує точного моменту
-відновлення й не зменшує точність записаних часових міток. Дивіться
-[тестування](../testing.md#keeping-delay-tests-fast), щоб уникнути реального очікування.
+Еквівалентні тривалості записують однакову історію, тож у PHP `'30 minutes'`
+і `1800` проходять replay як той самий timer. Тести, які не повинні чекати
+реальний час, можуть використовувати тестові інструменти SDK; див.
+[Тестування](../testing.md).
 
-Поведінка timer:
+Щоб чекати на signal або умову з дедлайном, поєднайте timer з очікуванням;
+див. [Signal + Timer](./signal+timer.md) і
+[Очікування умов](./condition-waits.md). Щоб влаштувати перегони timer з
+activity або дочірнім workflow, див. [Конкурентне виконання](./concurrency.md).
 
-- кожен `timer()` створює стійкий рядок timer та типізовані події історії
-  `TimerScheduled`, `TimerFired` і, після заміщення, `TimerCancelled`
-- відкладені timer виконуються через окреме завдання timer до відновлення
-  завдання workflow
-- `timer(0)` спрацьовує безпосередньо під час завдання workflow та не створює
-  завдання timer
-- шляхи відтворення й query вважають типізовану історію `TimerScheduled`,
-  `TimerFired` та `TimerCancelled` авторитетним джерелом життєвого циклу timer.
-  Тому звичайні timer залишаються заблокованими до надходження зафіксованої
-  події спрацювання, а деталі обраного запуску можуть відновити з історії
-  відкриті, спрацьовані чи скасовані очікування timer
-- Waterline показує очікування timer у деталях запуску та даних панелі
-- команди `cancel()` і `terminate()` на рівні рушія стійко заміщують відкриті
-  очікування timer. Запізнілі завдання timer нічого не змінюють і не відкривають
-  запуск повторно
+## Читання часу workflow {#reading-deterministic-time}
 
-Timer будь-якої тривалості працюють із кожним драйвером черг Laravel, включно
-з Amazon SQS. Рушій автоматично ділить довгі затримки на частини відповідно до
-межі драйвера для одного повідомлення.
+Код workflow не повинен читати системний годинник, бо replay через кілька
+годин побачив би інший час і міг би піти іншою гілкою. Використовуйте
+безпечний для replay годинник SDK, який повертає ті самі значення під час
+кожного replay:
 
-`sideEffect()` доступний для знімків, безпечних для відтворення, наприклад
-випадковості чи одноразових вхідних даних розгалуження.
+| SDK | Безпечний для replay годинник |
+| --- | --- |
+| Go | `ctx.Now()` повертає час workflow, відтворений під час replay. |
+| PHP | `$context->replayNow()` повертає час старту запуску, а потім записаний час кожного використаного durable кроку. |
+| Python | `ctx.replay_now()` просувається так само, як у PHP; `ctx.now()` залишається на часі старту запуску. |
+| Rust | `ctx.replay_now()` просувається так само, як у PHP. |
+| TypeScript | Не надається. Передайте час як аргумент або запишіть його один раз за допомогою `ctx.sideEffect()`. |
 
-## Читання детермінованого часу {#reading-deterministic-time}
+Повторні читання між двома durable кроками повертають те саме значення, тож
+цикл, який порівнює час workflow з дедлайном, завершується. Там, де годинники
+PHP, Python і Rust не можуть довести час, наприклад одразу після side effect,
+вони видають помилку замість того, щоб вгадувати; див.
+[Безпечний для replay час workflow](../polyglot/rust.md#replay-safe-workflow-time).
 
-У тілі workflow для поточного часу використовуйте `Workflow::now()` або
-`Workflow\V2\now()` замість допоміжної функції Laravel `now()` чи `Carbon::now()`:
-
-```php
-use function Workflow\V2\activity;
-use function Workflow\V2\now;
-use Workflow\V2\Workflow;
-
-class DurationAwareWorkflow extends Workflow
-{
-    public function handle(string $name): array
-    {
-        $startedAt = Workflow::now();
-        $greeting = activity(GreetingActivity::class, $name);
-        $finishedAt = Workflow::now();
-
-        return [
-            'greeting' => $greeting,
-            'took_ms' => $finishedAt->getTimestampMs() - $startedAt->getTimestampMs(),
-        ];
-    }
-}
-```
-
-`Workflow::now()` просувається, коли виконавець відтворює події історії. Він
-повертає `recorded_at` останнього завершення activity, спрацювання timer,
-отримання signal, розв’язання умови чи завершення дочірнього workflow, яке
-спожило відтворення. До споживання будь-якої події він повертає `started_at`
-запуску. Поза Fiber workflow, наприклад в activity чи методі query, що делегує
-допоміжній функції поза workflow, він використовує реальний час `now()`.
-
-Використання `Workflow::now()` зберігає детермінованість workflow: два
-відтворення тієї самої історії повертають ті самі значення часу, навіть якщо
-між ними реальний час просунувся.
-
-Повторні читання між стійкими кроками повертають те саме значення. Тож цикл із крайнім терміном довкола стійкого таймера завершується, а різниця між читаннями після двох стійких кроків дорівнює їхньому записаному часу, що минув. Вбудований крок, як-от `sideEffect()`, також переводить `Workflow::now()` на свій записаний час; годинники SDK у сервісному режимі повідомляють, що таке читання недоступне, тож перед перенесенням такого коду перегляньте [відмінності годинників SDK](../polyglot/python.md#clock-differences-across-sdks).
-
-Не використовуйте час workflow для впорядкування створених подій: кілька подій можуть мати те саме значення. Упорядковуйте їх за [зміщенням Workflow Stream](../polyglot/workflow-streams.md), [послідовністю вихідної скриньки](./message-streams.md) або локальним лічильником workflow.
+Не використовуйте час workflow для впорядкування подій: кілька подій можуть
+мати однаковий час. Упорядковуйте їх за зсувом у
+[потоці workflow](../polyglot/workflow-streams.md) або за лічильником,
+локальним для workflow.

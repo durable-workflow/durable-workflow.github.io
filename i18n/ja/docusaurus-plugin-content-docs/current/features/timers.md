@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
 title: タイマー
-description: プロセスの実時計に依存せず、永続タイマーと決定的なワークフロー時刻を使います。
+description: Durable Workflow Server が記録して発火させる永続タイマーでワークフローを一時停止する方法と、リプレイしても安全なワークフロー時刻の読み取り方を、Go、PHP、Python、Rust、TypeScript の SDK で説明します。
 tags:
   - timers
   - deterministic-time
@@ -9,98 +9,200 @@ tags:
 keywords:
   - 永続タイマー
   - 決定的な時刻
-  - ワークフローの現在時刻
+  - ワークフローのスリープ
 ---
 
-import TimerSimulator from '@site/src/components/TimerSimulator';
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # タイマー {#timers}
 
-:::caution Laravel 組み込みライブラリ
+永続タイマーは、ワークフローを一定時間一時停止します。期限は Server が保持するため、
+待機は Worker の再起動、Server の再起動、デプロイを経ても存続し、待機中にタスクを保持する
+Worker はありません。遅延、リマインダー、ポーリング間隔、期限にはタイマーを使います。
 
-このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+## Server が記録するもの {#what-the-server-records}
 
-:::
+ワークフローコードがタイマーを開始すると、Worker は `delay_seconds` フィールドを持つ
+`start_timer` コマンドを返します。Server は次のことを行います。
 
-ワークフローの実行を中断し、後で再開できます。永続タイマーは再起動や障害を越えて存続し、ワークフローのリプレイの意味論とも整合します。遅延、リトライ処理、タイムアウトの実装に使えます。
+- `delay_seconds` が負でない整数であることを要求し、そうでなければワークフロータスクの完了
+  全体を拒否します。
+- タイマーの ID、実行内でのそのシーケンス、遅延、`fire_at` 期限を含む `TimerScheduled`
+  イベントを記録します。この期限は、Server がコマンドを記録する時点で自分の時計から
+  計算します。
+- `fire_at` を過ぎると `TimerFired` を記録し、実行に新しいワークフロータスクを与えるため、
+  ワークフローはタイマーの後から再開します。
+- 実行がキャンセル、強制終了、タイムアウト、または continue-as-new したときにまだ保留中の
+  タイマーについて、`TimerCancelled` を記録します。
 
-タイマーを使うには、ワークフロー内で `timer($duration)` を呼びます。
+遅延がゼロのタイマーは即座に期限を迎えます。期限を迎えたタイマーは発火できる状態になりますが、
+次のワークフロータスクがどれだけ早く実行されるかは Worker の空き状況とバックログで決まります。
+つまりタイマーが保証するのは、ワークフローが早く再開しないことであり、正確な時刻に再開する
+ことではありません。
+
+タイマーは実行の保留中タイマーの上限（既定で 2,000）に数えられます。
+[構造上の制限](../constraints/structural-limits.md#pending-activities-children-and-timers)を
+参照してください。リプレイ時、Worker は各タイマーを記録済みのイベントと照合します。
+タイマーの遅延を変更したりタイマーを削除したりするコードは、そのタイマーをすでに記録した
+実行のリプレイを失敗させるため、そうした変更は[バージョンマーカー](./versioning.md)の
+後ろに置いてください。
+
+## タイマーを開始する {#start-a-timer}
+
+各例は 24 時間待ってから `reminders.send` アクティビティを呼び出します。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package reminders
+
+import (
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Reminder struct {
+	UserID string
+}
+
+var SendReminder = dw.Activity[Reminder, string]("reminders.send")
+
+func remindLater(ctx workflow.Context, input Reminder) (string, error) {
+	if err := workflow.Sleep(ctx, 24*time.Hour); err != nil {
+		return "", err
+	}
+	return workflow.CallActivity(ctx, SendReminder, input)
+}
+```
+
+`workflow.Sleep` は、整数秒の正の期間を受け取ります。そのエラーはすぐに返してください。
+SDK はそのエラーを使って、ワークフローをタイマーの位置で中断します。
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\timer;
-use Workflow\V2\Workflow;
+<?php
 
-class MyWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class RemindLaterWorkflow
 {
-    public function handle(): string
+    #[Workflow('reminders.remind-later')]
+    public function run(WorkflowContext $context, string $userId): string
     {
-        timer(30);
+        $context->sleep('24 hours');
 
-        return 'The workflow waited 30 seconds.';
+        return $context->activity('reminders.send', [$userId]);
     }
 }
 ```
 
-<TimerSimulator />
+`sleep()` は、`int` または `float` の秒数、`'30 minutes'` のような文字列、または
+`DateInterval` を受け取ります。[PHP SDK の期間指定](../polyglot/php.md#durations)を
+参照してください。
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import workflow
+
+
+@workflow.defn(name="reminders.remind-later")
+class RemindLater:
+    def run(self, ctx, user_id):
+        yield ctx.sleep(24 * 60 * 60)
+        return (yield ctx.schedule_activity("reminders.send", [user_id]))
+```
+
+`ctx.start_timer(seconds)` は整数秒を受け取ります。`ctx.sleep(seconds)` は float も
+受け付けます。
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Worker};
+use std::time::Duration;
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("reminders.remind-later", |ctx, input| async move {
+        let user_id = input.get(0).cloned().unwrap_or_default();
+        ctx.sleep(Duration::from_secs(24 * 60 * 60)).await?;
+        ctx.activity("reminders.send", json!([user_id])).await
+    });
+}
+```
+
+`ctx.start_timer(duration)` は、名前が異なるだけで同じ呼び出しです。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="remind-later.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const sendReminder = defineActivity<[userId: string], string>('reminders.send');
+
+export const remindLater = defineWorkflow('reminders.remind-later', async (ctx, userId: string) => {
+  await ctx.sleep(24 * 60 * 60);
+  return await ctx.activity(sendReminder, userId);
+});
+```
+
+`ctx.sleep(seconds)` は、負でない整数の秒数を受け取ります。
+
+</TabItem>
+</Tabs>
 
 ## 遅延の分解能 {#delay-resolution}
 
-永続タイマーの遅延は整数秒で表されます。`timer(1)` のように整数秒を渡してください。
-PHP の間隔文字列または `CarbonInterval` を使う場合、正の秒未満の端数は次の整数秒に
-切り上げられます。そのため 100 ms は 1 秒になります。`timer(0)` は引き続き現在の
-タスク内で発火します。
+Server は遅延を整数秒で保存します。各 SDK は、コマンドを送信する前に自分の期間型を
+変換します。
 
-サービスモードの PHP ワークフローでは `WorkflowContext::sleep()` と `deferTimer()` を使います。
-PHP SDK 3.9.0 以降、これらは同じ文字列と間隔を受け付け、同じ規則で切り上げます。
-[PHP SDK の期間指定](../polyglot/php.md#durations)を参照してください。
+| SDK | 受け付ける遅延 | 変換 |
+| --- | --- | --- |
+| Go | `time.Duration` | 正の整数秒でなければなりません。 |
+| PHP | `int`、`float`、期間文字列、`DateInterval` | 次の整数秒に切り上げられるため、`0.1` は `1` になります。 |
+| Python | `start_timer(int)`、`sleep(float)` | `sleep()` は次の整数秒に切り上げます。 |
+| Rust | `std::time::Duration` | 次の整数秒に切り上げられます。 |
+| TypeScript | `number` | 負でない整数の秒数でなければなりません。 |
 
-期限に達するとタイマーを処理できるようになります。キューの遅延や Worker の負荷により
-処理が遅れる場合があるため、この分解能は正確な再開時刻を保証しません。記録される
-タイムスタンプの精度を下げるものでもありません。実時間の待機を避ける方法は
-[テスト](../testing.md#keeping-delay-tests-fast)を参照してください。
+同じ長さの期間は同一の履歴を記録するため、PHP では `'30 minutes'` と `1800` は同じタイマー
+としてリプレイされます。実時間を待ってはならないテストでは、SDK のテストツールを使えます。
+[テスト](../testing.md)を参照してください。
 
-タイマーの動作:
+期限付きでシグナルや条件を待つには、タイマーと待機を組み合わせます。
+[シグナル + タイマー](./signal+timer.md)と[条件待機](./condition-waits.md)を参照してください。
+タイマーをアクティビティや子ワークフローと競わせるには、[並行処理](./concurrency.md)を
+参照してください。
 
-- `timer()` の呼び出しごとに永続タイマー行と、型付きの `TimerScheduled`、`TimerFired`、および無効化時の `TimerCancelled` 履歴イベントを作成します。
-- 遅延タイマーは専用のタイマータスクを経て、ワークフロータスクを再開します。
-- `timer(0)` はワークフロータスク内で即時に発火し、タイマータスクを作成しません。
-- リプレイとクエリは型付きの `TimerScheduled`、`TimerFired`、`TimerCancelled` 履歴をライフサイクルの正とします。そのため純粋なタイマーはコミット済み発火イベントが到着するまで待機し、選択した実行の詳細は履歴から未解決、発火済み、キャンセル済みのタイマー待機を再構築できます。
-- Waterline は実行詳細とダッシュボードのペイロードにタイマー待機を表示します。
-- エンジンレベルの `cancel()` と `terminate()` は未解決のタイマー待機を永続的に無効化し、遅れて届くタイマージョブは実行を再開せず何もしません。
+## ワークフロー時刻を読み取る {#reading-deterministic-time}
 
-任意の長さのタイマーを Amazon SQS を含むすべての Laravel キュードライバーで使えます。エンジンはメッセージ単位の制限を超える長い遅延を透過的に分割します。
+ワークフローコードはシステムの時計を読んではいけません。数時間後のリプレイでは別の時刻が
+見え、別の分岐を通る可能性があるためです。SDK のリプレイ安全な時計を使ってください。
+この時計は、どのリプレイでも同じ値を返します。
 
-乱数や1回限りの分岐入力など、安全にリプレイできるスナップショットには `sideEffect()` を使えます。
+| SDK | リプレイ安全な時計 |
+| --- | --- |
+| Go | `ctx.Now()` はリプレイされたワークフロー時刻を返します。 |
+| PHP | `$context->replayNow()` は実行の開始時刻を返し、その後は消費した各永続ステップの記録済み時刻を返します。 |
+| Python | `ctx.replay_now()` は PHP と同じように進みます。`ctx.now()` は実行の開始時刻のままです。 |
+| Rust | `ctx.replay_now()` は PHP と同じように進みます。 |
+| TypeScript | 提供されていません。時刻を引数として渡すか、`ctx.sideEffect()` で一度だけ記録してください。 |
 
-## 決定的な時刻の読み取り {#reading-deterministic-time}
+二つの永続ステップの間で繰り返し読み取ると同じ値が返るため、ワークフロー時刻を期限と
+比較するループは終了します。副作用の直後など、PHP、Python、Rust の時計が時刻を証明できない
+場合は、推測せずにエラーを送出します。
+[リプレイ安全なワークフロー時刻](../polyglot/rust.md#replay-safe-workflow-time)を参照して
+ください。
 
-ワークフロー本体で現在時刻が必要なときは、Laravel の `now()` や `Carbon::now()` の代わりに `Workflow::now()`（または `Workflow\V2\now()`）を使います。
-
-```php
-use function Workflow\V2\activity;
-use function Workflow\V2\now;
-use Workflow\V2\Workflow;
-
-class DurationAwareWorkflow extends Workflow
-{
-    public function handle(string $name): array
-    {
-        $startedAt = Workflow::now();
-        $greeting = activity(GreetingActivity::class, $name);
-        $finishedAt = Workflow::now();
-
-        return [
-            'greeting' => $greeting,
-            'took_ms' => $finishedAt->getTimestampMs() - $startedAt->getTimestampMs(),
-        ];
-    }
-}
-```
-
-`Workflow::now()` は実行器による履歴イベントのリプレイに合わせて進みます。リプレイが消費した最後のアクティビティ完了、タイマー発火、シグナル受信、条件解決、子ワークフロー完了の `recorded_at` を返します。まだイベントを消費していない場合は実行の `started_at` を返します。ワークフロー Fiber の外側（アクティビティ内や、ワークフロー外のヘルパーを呼ぶクエリメソッドなど）では、実時計の `now()` にフォールバックします。
-
-`Workflow::now()` を使うと、実時計が進んでも、同じ履歴の2回のリプレイで同じ時刻値が得られ、ワークフローの決定性を保てます。
-
-永続ステップの間で繰り返し読み取っても同じ値が返ります。そのため、永続タイマーを囲む期限ループは終了し、2 つの永続ステップの後に読み取った値の差は、その間の記録上の経過時間になります。`sideEffect()` などのインラインステップも `Workflow::now()` をその記録時刻に進めます。サービスモードの SDK の時計はこの読み取りを利用不可として報告するため、このようなコードを移植する前に [SDK 間の時計の違い](../polyglot/python.md#clock-differences-across-sdks) を確認してください。
-
-発行するイベントの順序付けにワークフロー時刻を使わないでください。複数のイベントが同じ値を持つことがあります。[Workflow Stream のオフセット](../polyglot/workflow-streams.md)、[送信ボックスのシーケンス](./message-streams.md)、またはワークフローローカルのカウンターで順序付けてください。
+ワークフロー時刻をイベントの順序付けに使わないでください。複数のイベントが同じ時刻を持つ
+ことがあります。イベントは[ワークフローストリーム](../polyglot/workflow-streams.md)の
+オフセットか、ワークフロー内のカウンターで順序付けてください。

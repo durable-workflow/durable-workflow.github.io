@@ -1,5 +1,7 @@
 ---
 sidebar_position: 14
+title: 继续为新运行
+description: 在 Go、PHP、Python、Rust 和 TypeScript SDK 中关闭一个长时间运行的工作流运行，并用新参数启动同一工作流的全新运行；了解 Durable Workflow Server 会延续哪些内容，以及如何关注历史预算。
 tags:
   - continue-as-new
   - history
@@ -7,179 +9,231 @@ tags:
   - workflows
 keywords:
   - 继续为新运行
-  - 工作流历史增长
-  - 运行交接
-  - 消息流交接
+  - 长时间运行的工作流
+  - 工作流历史大小
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # 继续为新运行 {#continue-as-new}
 
-:::caution 嵌入式 Laravel 库
+每个活动、定时器、信号和更新都会向运行的历史中添加事件，而 Worker
+在每个工作流任务上都会重放整个历史。因此，一个循环数周的工作流，
+或处理无界消息流的工作流，应该不时结束当前运行，并在一个拥有全新历史的
+新运行中继续。继续为新运行（continue-as-new）在一个原子步骤中完成这件事：
+工作流 ID 保持不变，当前运行关闭，一个新运行以你传入的参数启动。
 
-本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+## Server 记录什么 {#what-the-server-records}
 
-:::
+Worker 把 `continue_as_new` 命令作为一个工作流任务的最后一个命令返回。
+如果该运行已不再是工作流的当前运行，Server 会以
+`409 continue_as_new_run_not_current` 拒绝它。否则，它会在一个事务中：
 
-**继续为新运行（Continue As New）**模式允许正在运行的工作流用新参数重新启动自身。适用于：
+- 以状态 `completed` 和关闭原因 `continued` 关闭当前运行，并记录带有新运行
+  ID 的 `WorkflowContinuedAsNew`；
+- 以下一个运行编号启动下一个运行，并记录带有 `continued_from_run_id` 的
+  `WorkflowStarted`。该命令可以指定另一个工作流类型或任务队列；如果没有指定，
+  新运行沿用两者。如果没有参数，新运行会复用前一个运行的参数；
+- 延续 memo 和搜索属性（包括运行期间做出的 upsert）、业务键、可见性标签、
+  执行截止时间，以及对于由调度启动的运行，该调度的触发记录。
+  运行截止时间会从 `run_timeout_seconds` 重新开始计算；
+- 把已到达但尚未应用的信号，以及已接受但尚未应用的更新，按接收顺序转移到
+  新运行。[消息流](./message-streams.md)的游标也会转移，
+  因此新运行知道哪些消息已被消费；
+- 把未关闭的子工作流交给新运行，由它来监管；参见
+  [继续为新运行与未关闭的子工作流](./child-workflows.md#continue-as-new-and-open-children)；
+- 取消正在关闭的运行中未完成的活动和待触发的定时器，并关闭它已应用但从未完成的更新。
 
-* 防止工作流历史无限增长。
-* 建模迭代循环或递归工作流。
-* 将长时间运行的工作流拆分为更小、易管理的执行，同时保留连续性。
+每个运行都保有自己的历史。`GET /api/workflows/{workflowId}` 跟随当前运行，
+运行列表则显示整条链。
 
-## 使用 `continueAsNew` {#using-continueasnew}
+## 继续为新运行 {#using-continue-as-new}
 
-在工作流的 `handle()` 方法中调用 `continueAsNew(...)` 辅助函数，即可继续为新运行。`continueAsNew()` 是正式的运行转换。
+每个示例都一次同步一页 feed。处理 100 页之后，它会携带当前游标继续为新运行，
+因此任何一个运行的历史都不会超过几百个事件。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package feeds
+
+import (
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Feed struct {
+	Cursor string
+}
+
+var FetchPage = dw.Activity[Feed, Feed]("feeds.fetch-page")
+
+func syncFeed(ctx workflow.Context, feed Feed) (string, error) {
+	for range 100 {
+		next, err := workflow.CallActivity(ctx, FetchPage, feed)
+		if err != nil {
+			return "", err
+		}
+		if next.Cursor == "" {
+			return "done", nil
+		}
+		feed = next
+	}
+	return "", workflow.ContinueAsNew(ctx, feed)
+}
+```
+
+返回 `workflow.ContinueAsNew` 给出的错误。Go SDK 在同一个队列上继续同一个
+工作流类型，并且无法选择目标构建。
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\activity;
-use function Workflow\V2\continueAsNew;
-use Workflow\V2\Workflow;
+<?php
 
-class CounterWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class SyncFeedWorkflow
 {
-    public function handle(int $count = 0, int $max = 3)
+    #[Workflow('feeds.sync')]
+    public function run(WorkflowContext $context, string $cursor = ''): string
     {
-        $result = activity(CountActivity::class, $count);
+        for ($page = 0; $page < 100; $page++) {
+            $cursor = $context->activity('feeds.fetch-page', [$cursor]);
 
-        if ($count >= $max) {
-            return [
-                'count' => $result,
-                'workflow_id' => $this->workflowId(),
-                'run_id' => $this->runId(),
-            ];
+            if ($cursor === '') {
+                return 'done';
+            }
         }
 
-        return continueAsNew($count + 1, $max);
+        $context->continueAsNew([$cursor]);
     }
 }
 ```
 
-此示例中：
+`continueAsNew()` 从不返回。它的命名参数 `workflowType`、`taskQueue` 和
+`targetBuild` 会覆盖下一个运行的类型、队列和构建。
 
-* 工作流每轮执行一个活动。
-* 尚未达到最大次数时，使用递增后的参数继续为新运行。
-* 只有循环完成时才返回最终结果。
+</TabItem>
+<TabItem value="python" label="Python">
 
-工作流继续为新运行时：
+```python
+from durable_workflow import workflow
 
-- 实例 ID 在整个链中保持稳定；`WorkflowStub::runId()` 推进到最新运行。
-- 原运行以 `completed` / `continued` 关闭，下一运行立即以全新运行 ID 启动。
-- 实例范围的信号、查询、更新和运维命令解析到最新持久运行。显式指定运行的命令仍绑定所选运行。
 
-Core 2.7.0 和兼容 Server 会保留已收到、由运行命令契约声明处理器、且旧运行尚未应用的实例范围信号。它们与待处理的已接受更新按原始命令顺序转移。信号和命令 ID、参数字节及接收时间保持不变。已应用的信号不会再次投递给后继运行。下一运行需要的业务状态应放入传给 `continueAsNew()` 的参数，任意本地状态不会自动复制。
+@workflow.defn(name="feeds.sync")
+class SyncFeed:
+    def run(self, ctx, cursor=""):
+        for _ in range(100):
+            cursor = yield ctx.schedule_activity("feeds.fetch-page", [cursor])
+            if cursor == "":
+                return "done"
+        return ctx.continue_as_new(cursor)
+```
 
-指定运行的信号绝不重新定向。如果在目标运行关闭前无法应用，会获得[信号接受与关闭](./signals.md#acceptance-and-closure)中说明的显式拒绝结果。缺少旧版声明并不允许交接；这些信号会在前一运行上显式关闭。
+返回或 yield 该命令。关键字参数 `workflow_type`、`task_queue` 和
+`target_build` 会覆盖下一个运行的类型、队列和构建。
 
-长期运行的循环可以释放历史，无需在每次运行推进时创建新的公开工作流 ID。
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-从 Workflow 2.28 起，正在关闭的运行从未等待的活动和计时器会在 continue-as-new 时被取消；子工作流则会移交给继续后的运行。参见[运行关闭时的落选成员](./concurrency.md#selection-losers-at-close)。
+```rust
+use durable_workflow::{json, Value, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("feeds.sync", |ctx, input| async move {
+        let mut cursor = input.get(0).and_then(Value::as_str).unwrap_or("").to_owned();
+        for _ in 0..100 {
+            let next = ctx.activity("feeds.fetch-page", json!([cursor])).await?;
+            cursor = next.as_str().unwrap_or("").to_owned();
+            if cursor.is_empty() {
+                return Ok(json!("done"));
+            }
+        }
+        ctx.continue_as_new(json!([cursor]))
+    });
+}
+```
+
+返回 `ctx.continue_as_new()` 的结果。使用 `continue_as_new_with_options()`
+更改类型或队列，使用 `continue_as_new_with_target()` 选择构建。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="sync-feed.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const fetchPage = defineActivity<[cursor: string], string>('feeds.fetch-page');
+
+export const syncFeed = defineWorkflow('feeds.sync', async (ctx, start: string = '') => {
+  let cursor = start;
+  for (let page = 0; page < 100; page++) {
+    cursor = await ctx.activity(fetchPage, cursor);
+    if (cursor === '') {
+      return 'done';
+    }
+  }
+  return ctx.continueAsNew([cursor]);
+});
+```
+
+第二个参数接受 `workflowType` 和 `taskQueue`。TypeScript SDK
+无法选择目标构建。
+
+</TabItem>
+</Tabs>
+
+请把下一个运行所需的一切都作为参数传给它：继续后的运行以空历史启动，
+没有任何本地状态。请保持参数精简；大型状态应放在你自己的存储中，
+参数里只放它的键。
 
 ## 在已提升的构建上继续 {#continue-on-a-promoted-build}
 
-当下一次运行可以在已提升的构建上启动时，调用 `continueAsNewWithTarget('promoted', ...)`。后续运行会开始记录新的历史。请通过参数传递所需状态，确保已提升的构建能用其数据编解码器解码这些参数，且参数符合该构建的工作流签名。调用 `continueAsNew()` 可保留当前运行的兼容性标记。
+默认情况下，继续后的运行沿用前一个运行的构建固定。在继续为新运行的边界处，
+工作流可以请求迁移到其命名空间、队列和类型上已提升的构建，
+这样长期存在的链就能用上新代码，而无需在新代码上重放旧历史。
+Worker 和 Server 必须在 Worker 协议 1.21 上协商
+`continue_as_new_target_build` 能力。
 
-```php
-use function Workflow\V2\continueAsNewWithTarget;
+| SDK | 以已提升的构建为目标 |
+| --- | --- |
+| Go | 不可用。 |
+| PHP | `$context->continueAsNew([$cursor], targetBuild: ContinueAsNewTargetBuild::Promoted)` |
+| Python | `return ctx.continue_as_new(cursor, target_build="promoted")` |
+| Rust | `ctx.continue_as_new_with_target(ContinueAsNewOptions::new(), ContinueAsNewTarget::Promoted, json!([cursor]))` |
+| TypeScript | 不可用。 |
 
-return continueAsNewWithTarget('promoted', $nextState);
-```
-
-升级软件包并执行迁移后，在全部嵌入式 Worker 上设置 `DW_V2_CONTINUE_AS_NEW_TARGET_BUILD=true`，并将 `DW_V2_PROMOTED_COMPATIBILITY` 设为选定的标记。仍在处理旧构建运行的 Worker 也需要这些设置。配置各 Worker 服务的命名空间，并在 `workflows.v2.types.workflows` 中声明工作流类型。已提升构建上的 Laravel 队列 Worker 必须针对同一命名空间、队列和工作流类型提供有效的近期心跳。
-
-如果没有符合条件的 Worker，当前运行仍保持开放，且不会创建后续运行。Worker 记录 `promoted_build_unavailable`，并按原工作流任务的策略重试。Waterline 显示当前拒绝及已安排的重试时间。转换成功后，两次运行的历史及 Waterline 中的运行关系均显示记录的来源和目标标记。
+已提升的构建必须能接受你传入的参数。如果没有已提升的构建服务该类型，
+Server 会拒绝该命令，当前运行保持打开，Worker 会通过工作流任务的重试路径
+报告 `promoted_build_unavailable`。参见
+[在下一次继续时迁移链](../polyglot/worker-build-id-rollout.md#move-a-chain-at-its-next-continuation)。
 
 ## 历史预算 {#history-budget}
 
-工作流代码可通过显式运行时上下文读取当前历史长度和继续为新运行的建议标记，让长期循环在触及历史预算边界之前主动交接。
+Server 不限制运行历史的大小，但大型历史会让每个工作流任务的加载和重放都变慢。
+运行详情会报告 `history_event_count`、`history_size_bytes`、`history_fan_out`
+和 `history_budget_pressure`。当达到 8,000 个事件、4 MiB 历史或 160 的扇出时，
+压力变为 `approaching`；当达到 10,000 个事件、5 MiB 或 200 的扇出时
+（以先到者为准），建议继续为新运行。Waterline 会标记处于压力下的运行。
 
-在 Workflow 2.26 及更高版本中，请使用 `shouldContinueAsNewAtStep()` 和 `historyBudgetAtStep()`。它们只统计当前工作流步骤之前记录的历史，因此同一行代码在每次重放时都返回相同的结果。在每次迭代中检查预算的循环，只会在第一次超过阈值的迭代处继续为新运行一次。
+保持在预算之内的可移植方式就是示例中的做法：在工作流代码中统计迭代次数，
+并在达到固定次数后继续为新运行，这个次数应保证单个运行远低于阈值。
 
-旧方法读取的是整个当前历史。在循环中，较早的迭代在重放时可能看到较晚的总量，从而走上与第一次不同的分支。这些方法没有变化，因此已经用它们做出决定的运行仍可继续重放。
+Rust SDK 还会把 Server 针对当前工作流任务给出的数据暴露出来：
+`ctx.history_budget()` 返回事件数、大小、压力以及一个
+`continue_as_new_recommended` 标志。这些数据描述的是任务发生时的整个历史，
+因此在重放时，较早的步骤会看到后来的总量。请只在决策不会因重放而改变的位置
+读取它们，例如在运行开始时读取一次。Go、PHP、Python 和 TypeScript SDK
+不会把预算暴露给工作流代码。
 
-```php
-use function Workflow\V2\activity;
-use function Workflow\V2\continueAsNew;
-use Workflow\V2\Workflow;
+## 消息流与未关闭的子工作流 {#message-streams-and-children}
 
-class PollingWorkflow extends Workflow
-{
-    public function handle(int $iteration = 0)
-    {
-        $result = activity(PollActivity::class);
-
-        if ($this->shouldContinueAsNew()) {
-            return continueAsNew($iteration + 1);
-        }
-
-        return ['result' => $result, 'iteration' => $iteration];
-    }
-}
-```
-
-### 可用方法 {#available-methods}
-
-| 方法 | 返回类型 | 说明 |
-| --- | --- | --- |
-| `$this->historyLength()` | `int` | 当前运行的历史事件数 |
-| `$this->historySize()` | `int` | 历史事件的总字节数 |
-| `$this->shouldContinueAsNew()` | `bool` | 运行超过配置的事件数量或字节大小预算时为 `true` |
-| `$this->historyBudgetAtStep()` | `array` | 截至当前步骤的预算：`history_event_count`、`history_size_bytes`、`history_fan_out`、`continue_as_new_recommended`、`pressure`、`pressure_dimensions` 和 `observation`（`step_prefix.v1`）。Workflow 2.26 及更高版本。 |
-| `$this->shouldContinueAsNewAtStep()` | `bool` | 来自 `historyBudgetAtStep()` 的 `continue_as_new_recommended`。请在循环中使用。Workflow 2.26 及更高版本。 |
-
-### 配置 {#configuration}
-
-可配置继续为新运行的建议阈值：
-
-```php
-// config/workflows.php
-'v2' => [
-    'history_budget' => [
-        'continue_as_new_event_threshold' => 10000,
-        'continue_as_new_size_bytes_threshold' => 5242880, // 5 MB
-    ],
-],
-```
-
-任一阈值被超过时，`shouldContinueAsNew()` 和 `shouldContinueAsNewAtStep()` 返回 `true`。运行摘要也跟踪 `history_event_count`、`history_size_bytes` 和 `continue_as_new_recommended`，便于 Waterline 在集群视图中标记长期运行。
-
-## 元数据继承 {#metadata-carry-forward}
-
-工作流继续为新运行时，新运行自动继承上一运行的元数据：
-
-| 元数据 | 继承行为 |
-| --- | --- |
-| 搜索属性 | 继承完整合并映射，包括运行中插入或更新的内容 |
-| memo | 继承完整合并映射，包括运行中插入或更新的内容 |
-| 可见性标签 | 原样继承，启动时仅设置一次 |
-| 业务键 | 原样继承 |
-| 兼容性标记 | 默认继承。[在已提升的构建上继续](#continue-on-a-promoted-build)时，在接受转换的同时确定后续运行的标记。 |
-| 消息游标位置 | 继承，使新运行知道通过[消息流](./message-streams.md)消费过哪些入站消息 |
-
-新运行以继承的元数据开始，并可继续插入或更新搜索属性和 memo。因此，长期轮询工作流可跨执行代累积元数据，而不会在释放历史时丢失状态。
-
-```php
-use function Workflow\V2\{activity, continueAsNew, upsertMemo, upsertSearchAttributes};
-use Workflow\V2\Workflow;
-
-class PollingWorkflow extends Workflow
-{
-    public function handle(int $iteration = 0)
-    {
-        $result = activity(PollActivity::class);
-
-        upsertSearchAttributes(['iteration' => (string) $iteration, 'status' => 'polling']);
-        upsertMemo(['last_result' => $result, 'iteration' => $iteration]);
-
-        if ($this->shouldContinueAsNew()) {
-            // The new run inherits all search attributes and memo
-            return continueAsNew($iteration + 1);
-        }
-
-        return ['result' => $result, 'iteration' => $iteration];
-    }
-}
-```
-
-父工作流在其启动的子工作流仍未关闭时继续为新运行，会把这些子工作流交给继续运行。参见[继续为新运行与未关闭的子工作流](./child-workflows.md#continue-as-new-and-open-children)。
-
-长期运行的人类输入或助手循环，优先使用正式的 `$this->inbox()` / `$this->outbox()` [消息流](./message-streams.md)门面。待处理的流消息和游标位置会转移到新运行，已消费消息留在原运行，作为历史证据。Workflow 2.20.1 及之前的版本会把待处理的流消息留在已关闭的运行上（[workflow#1018](https://github.com/durable-workflow/workflow/issues/1018)，已在 2.20.2 中修复）；参见[消息流](./message-streams.md#continue-as-new)。
+对于长期存在的助手或人工输入循环，[消息流](./message-streams.md)会在
+继续为新运行时保留未消费的消息：它们随游标转移到新运行，
+已消费的消息则作为历史留在已关闭的运行上。未关闭的子工作流会在新运行下
+继续运行，并由链的最后一个运行应用它们的父关闭策略。
