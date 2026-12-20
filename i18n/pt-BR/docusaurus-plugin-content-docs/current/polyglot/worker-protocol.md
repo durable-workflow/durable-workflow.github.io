@@ -59,6 +59,17 @@ O servidor independente publica capacidades do protocolo em
 objeto é repetido como `server_capabilities` nas respostas do plano de workers,
 incluindo poll, heartbeat, conclusão e falha.
 
+Um worker pode deixar de receber esse objeto em toda resposta. Ele envia
+`X-Durable-Workflow-Server-Capabilities-Digest` nas requisições do plano de
+workers, com o digest das capacidades que mantém, ou `none` enquanto não
+mantém nenhuma. Cada cópia que o worker já mantém volta então como a string do
+digest: `sha256:` e 64 dígitos hexadecimais minúsculos. Capacidades que mudaram
+voltam completas, com um membro `digest`. Uma requisição sem o cabeçalho recebe
+o objeto completo. Um poll vazio cai de cerca de 19 KB para menos de 200 bytes.
+As regras, incluindo como resolver um digest quando requisições se sobrepõem,
+estão em `x-durable-workflow-server-capabilities-digest` no
+[OpenAPI do protocolo de workers](/platform-protocol-specs/worker-protocol-api.openapi.yaml).
+
 Leia estes campos antes de enviar campos opcionais de comando:
 
 - `supported_workflow_task_commands`: tipos aceitos pela conclusão de tarefas de workflow.

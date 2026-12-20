@@ -40,6 +40,8 @@ $summary = WorkerProtocolVersion::describe();
 
 スタンドアロン Server は `GET /api/cluster/info` の `worker_protocol.server_capabilities` に Worker プロトコル機能を公開します。同じオブジェクトが、ポーリング、ハートビート、完了、失敗を含む Worker プレーンのレスポンスで `server_capabilities` として返されます。
 
+Worker は、このオブジェクトをすべてのレスポンスで受け取らずに済ませられます。Worker プレーンのリクエストで `X-Durable-Workflow-Server-Capabilities-Digest` を送り、保持している機能のダイジェスト、またはまだ何も保持していなければ `none` を指定します。すると、Worker がすでに保持しているコピーはダイジェスト文字列（`sha256:` と小文字 16 進数 64 桁）として返されます。変更された機能は `digest` メンバー付きの完全なオブジェクトとして返されます。ヘッダーのないリクエストは完全なオブジェクトを受け取ります。空のポーリングは約 19 KB から 200 バイト未満に減ります。リクエストが重なったときのダイジェストの解決方法を含むルールは、[Worker プロトコル OpenAPI](/platform-protocol-specs/worker-protocol-api.openapi.yaml) の `x-durable-workflow-server-capabilities-digest` にあります。
+
 任意のコマンドフィールドを送る前に次を読みます。
 
 - `supported_workflow_task_commands`: ワークフロータスク完了が受け入れるコマンド型。
