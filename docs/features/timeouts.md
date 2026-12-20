@@ -159,8 +159,9 @@ transaction:
   `failed` with closed reason `timed_out`, and appends a terminal
   `WorkflowTimedOut` event whose `timeout_kind` is `execution_timeout` or
   `run_timeout`;
-- it applies the parent-close policy of each open child, and resolves the
-  run's parent if it is a child.
+- it applies the parent-close policy of each open child and, if the run is
+  itself a child, records the outcome in its parent, so the parent's wait on
+  it ends.
 
 The Server doesn't resume workflow code first. Catch blocks, `finally`
 blocks and saga compensations in the workflow don't run when the Server
@@ -195,8 +196,8 @@ of the existing timeout and never adds time after it:
 - The run still closes as `failed` with closed reason `timed_out` and a
   terminal `WorkflowTimedOut`. The `timeout_cleanup` object on that event,
   and `run.timeout_cleanup` in describe, record the cleanup outcome:
-  `completed`, `failed`, `expired` or `preempted` (an immediate cancel or
-  terminate, or the hard deadline, cut it short).
+  `completed`, `failed`, `expired` (the timeout itself passed before cleanup
+  finished) or `preempted` (an immediate cancel or terminate cut it short).
 
 `completed` means workflow code returned or rethrew the interruption before
 the cleanup deadline. It doesn't prove that cleanup code ran: if the wait the
@@ -207,8 +208,8 @@ path that can return after the work deadline.
 Workers advertise `timeout_cleanup` when cooperative cancellation is enabled:
 PHP SDK 3.32.0 and later, Python SDK 2.24.0 and later, and Rust SDK 4.25.0 and
 later. Go and TypeScript workers don't advertise it. Admission checks only
-that one live worker on the queue supports it, so upgrade every worker on a
-queue before you start opted-in runs there.
+that at least one live worker on the queue supports it, so upgrade every
+worker on a queue before you start runs there with `timeout_cleanup_seconds`.
 
 No SDK client sets `timeout_cleanup_seconds` yet. Send it in the body of
 `POST /api/workflows`, or on a `start_child_workflow` command; see the
@@ -223,7 +224,7 @@ a signal holds no workflow task. The Server leases each workflow task to one
 worker for `DW_WORKFLOW_TASK_TIMEOUT` seconds, 60 by default; see the
 [Server configuration reference](../polyglot/server-config-reference.md).
 
-### Heartbeats and execution {#workflow-task-heartbeats}
+### Workflow-task heartbeats {#workflow-task-heartbeats}
 
 A worker renews a long workflow task with
 `POST /api/worker/workflow-tasks/{task_id}/heartbeat`. The Server checks the

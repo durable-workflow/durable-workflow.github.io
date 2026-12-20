@@ -1,326 +1,435 @@
 ---
 sidebar_position: 19
+title: Тайм-аути
+description: Тайм-аути виконання та запуску workflow, очищення за дедлайном, оренда workflow task і тайм-аути activity в тому вигляді, як Durable Workflow Server їх записує та контролює, з прикладами для Go, PHP, Python, Rust і TypeScript SDK.
+tags:
+  - timeouts
+  - deadlines
+  - activities
+keywords:
+  - тайм-аут виконання workflow
+  - тайм-аут запуску workflow
+  - тайм-аут activity
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Тайм-аути {#timeouts}
 
-:::caution Вбудована бібліотека Laravel
+Server контролює три види дедлайнів:
 
-Ця сторінка описує вбудовану бібліотеку Laravel (`durable-workflow/workflow`), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+- **Тайм-аути workflow** обмежують, як довго може тривати workflow: усе
+  виконання або кожен запуск.
+- **Оренда workflow task** обмежує, як довго один worker може утримувати
+  один workflow task.
+- **Тайм-аути activity** обмежують, як довго activity може чекати,
+  виконуватися або обходитися без heartbeat.
 
-:::
+Кожен дедлайн є durable станом Server. Він діє й після завершення процесу,
+який його задав, і жоден SDK чи worker не контролює його замість Server.
 
-Тайм-аути рівня workflow обмежують допустиму тривалість його виконання. Є два рівні обмеження:
+## Тайм-аути workflow {#workflow-timeouts}
 
-- **Тайм-аут виконання** — обмежує загальний календарний час усіх запусків екземпляра workflow, включно з переходами continue-as-new. Кінцевий термін обчислюється один раз під час старту й переноситься без змін.
-- **Тайм-аут запуску** — обмежує окремий запуск. Кінцевий термін перераховується на початку кожного нового запуску, зокрема після continue-as-new.
+Старт може задати два необов'язкові тайм-аути в цілих секундах:
 
-Обидва тайм-аути необов’язкові й можуть застосовуватися разом.
+- **`execution_timeout_seconds`** обмежує весь workflow, охоплюючи всі
+  запуски. Server обчислює дедлайн виконання один раз, під час старту, і
+  кожен запуск, що продовжується як новий (continue-as-new), зберігає його.
+- **`run_timeout_seconds`** обмежує один запуск. Server обчислює новий
+  дедлайн запуску щоразу, коли починається запуск, зокрема після
+  continue-as-new.
 
-## Налаштування {#configuration}
+Server приймає кожен тайм-аут від 1 до 3 153 600 000 секунд і відхиляє будь-яке
+інше значення з `422`. Без тайм-ауту запуск не має дедлайну цього виду, якщо
+простір імен не задає `max_workflow_execution_timeout_seconds` або
+`max_workflow_run_timeout_seconds`. Максимум простору імен підставляється
+замість пропущеного тайм-ауту й обрізає більший, і тоді відповідь на старт і
+подія `WorkflowStarted` містять `workflow_timeout_limits` із запитаним,
+максимальним і фактичним значеннями. Пізніша зміна простору імен не пересуває
+наявних дедлайнів. Describe показує тайм-аути й обидва дедлайни. Дочірні
+workflow приймають ті самі два тайм-аути у своїх параметрах старту, де
+тайм-аут запуску не може перевищувати тайм-аут виконання.
 
-Тайм-аути налаштовуються через `StartOptions` під час запуску workflow:
+### Задання тайм-аутів workflow під час старту {#set-workflow-timeouts}
 
-```php
-use Workflow\V2\StartOptions;
-use Workflow\V2\WorkflowStub;
+Кожен приклад запускає `orders.await-payment` з 24-годинним тайм-аутом
+виконання та одногодинним тайм-аутом запуску.
 
-$workflow = WorkflowStub::make(MyWorkflow::class, 'order-123');
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-$workflow->start(
-    $orderId,
-    StartOptions::rejectDuplicate()
-        ->withExecutionTimeout(7200)   // 2 hours across all runs
-        ->withRunTimeout(3600),        // 1 hour per run
-);
-```
+Клієнт Go не задає тайм-аути workflow: `client.StartOptions` не має тайм-ауту
+виконання чи запуску. Задайте максимум простору імен або запускайте workflow
+з розкладу, чия `ScheduleAction` задає `ExecutionTimeout` і `RunTimeout`; див.
+[Розклади](./schedules.md). Цю прогалину відстежує
+[issue 448 у sdk-go](https://github.com/durable-workflow/sdk-go/issues/448).
 
-### Тайм-аут виконання {#execution-timeout}
-
-Тайм-аут виконання охоплює весь екземпляр workflow. Якщо workflow використовує continue-as-new, кінцевий термін залишається однаковим для всіх запусків у ланцюжку.
-
-```php
-StartOptions::rejectDuplicate()->withExecutionTimeout(86400); // 24 hours
-```
-
-Значення тайм-ауту зберігається в моделі `WorkflowInstance`, а обчислений кінцевий термін фіксується в кожному `WorkflowRun`.
-
-### Тайм-аут запуску {#run-timeout}
-
-Тайм-аут запуску діє на один запуск. Після continue-as-new новий запуск отримує новий кінцевий термін: поточний час плюс налаштований тайм-аут запуску.
-
-```php
-StartOptions::rejectDuplicate()->withRunTimeout(1800); // 30 minutes per run
-```
-
-### Перевірка значень {#validation}
-
-Значення тайм-ауту має становити щонайменше 1 секунду. Нульове або від’ємне значення спричиняє `LogicException`:
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-// Throws LogicException: "Workflow v2 execution timeout must be at least 1 second."
-StartOptions::rejectDuplicate()->withExecutionTimeout(0);
-```
+<?php
 
-### Площина керування {#control-plane}
+use DurableWorkflow\Client;
 
-Тайм-аути також можна задати під час запуску workflow через площину керування:
-
-```php
-$controlPlane->start('my-app.order-workflow', 'order-123', [
-    'execution_timeout_seconds' => 7200,
-    'run_timeout_seconds' => 3600,
-]);
-```
-
-Відповідь `describe` містить поля тайм-аутів і кінцевих термінів:
-
-```php
-$description = $controlPlane->describe('order-123');
-
-$description['execution_timeout_seconds']; // 7200
-$description['run']['run_timeout_seconds']; // 3600
-$description['run']['execution_deadline_at']; // ISO 8601 timestamp
-$description['run']['run_deadline_at'];       // ISO 8601 timestamp
-```
-
-### Waterline {#waterline}
-
-Якщо тайм-аути налаштовано, детальний перегляд запуску у Waterline показує їхню тривалість та обчислені кінцеві терміни.
-
-### Історія {#history}
-
-Дані події історії `WorkflowStarted` містять поля тайм-аутів і кінцевих термінів, якщо їх налаштовано:
-
-```json
+function startAwaitPayment(Client $client): void
 {
-    "execution_timeout_seconds": 7200,
-    "run_timeout_seconds": 3600,
-    "execution_deadline_at": "2026-04-12T14:00:00+00:00",
-    "run_deadline_at": "2026-04-12T13:00:00+00:00"
+    $client->startWorkflow(
+        workflowType: 'orders.await-payment',
+        workflowId: 'order-42',
+        taskQueue: 'orders',
+        input: ['order-42'],
+        executionTimeoutSeconds: 86_400,
+        runTimeoutSeconds: 3_600,
+    );
 }
 ```
 
-### Continue-as-new {#continue-as-new}
+</TabItem>
+<TabItem value="python" label="Python">
 
-Під час continue-as-new:
+```python
+from durable_workflow import Client
 
-- **Кінцевий термін виконання** переноситься з попереднього запуску без змін.
-- Значення **тайм-ауту запуску** переноситься, але **кінцевий термін запуску** перераховується від поточного часу.
 
-Отже, тайм-аут виконання завжди відлічується від початкового старту, а кожен новий запуск отримує власне нове часове вікно.
+async def start_await_payment(client: Client) -> None:
+    await client.start_workflow(
+        workflow_type="orders.await-payment",
+        task_queue="orders",
+        workflow_id="order-42",
+        input=["order-42"],
+        execution_timeout_seconds=86_400,
+        run_timeout_seconds=3_600,
+    )
+```
 
-## Застосування тайм-аутів {#enforcement}
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-Тайм-аути рівня workflow перевіряються у двох місцях:
+```rust
+use durable_workflow::{json, Client, Result, WorkflowStartOptions};
 
-1. **На початку завдання workflow** — кожне завдання workflow перевіряє `deadlineExpired()` перед виконанням workflow. Якщо кінцевий термін минув, запуск одразу завершується через тайм-аут.
-2. **Через TaskWatchdog** — watchdog шукає незавершені запуски, у яких минув кінцевий термін виконання або запуску, але немає відкритого завдання workflow. Для такого запуску він створює й відправляє завдання workflow про прострочений термін. Тайм-аут застосовується під час наступного виконання завдання.
+pub async fn start_await_payment(client: &Client) -> Result<()> {
+    client
+        .start_workflow_with_options(
+            "orders.await-payment",
+            "orders",
+            "order-42",
+            WorkflowStartOptions::new()
+                .execution_timeout_seconds(86_400)
+                .run_timeout_seconds(3_600),
+            json!(["order-42"]),
+        )
+        .await?;
+    Ok(())
+}
+```
 
-Коли спрацьовує тайм-аут, рушій:
+Передайте `0`, щоб залишити тайм-аут незаданим. Локальний
+`WorkflowResultOptions::timeout` лише припиняє очікування на боці того, хто
+викликає; він не змінює запуск.
 
-- Скасовує всі відкриті завдання (activity, timer, workflow), крім поточного
-- Скасовує всі відкриті виконання activity, записуючи події історії `ActivityCancelled`
-- Скасовує всі очікувані timer, записуючи події історії `TimerCancelled`
-- Записує `WorkflowFailure` із `failure_category = timeout` та `WorkflowTimeoutException`
-- Записує термінальну подію історії `WorkflowTimedOut`, де `timeout_kind` має значення `execution_timeout` або `run_timeout`
-- Застосовує політику закриття батьківського workflow до всіх відкритих дочірніх workflow
-- Сповіщає батьківські workflow, якщо це був дочірній запуск
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-Запис помилки містить клас винятку `Workflow\V2\Exceptions\WorkflowTimeoutException`, а також `timeout_kind` і часову мітку кінцевого терміну для програмної перевірки.
+```ts title="start-await-payment.ts"
+import { Client } from '@durable-workflow/sdk/client';
 
-### Результат тайм-ауту й очищення {#timeout-outcome-and-cleanup}
+export async function startAwaitPayment(client: Client): Promise<void> {
+  await client.start('orders.await-payment', {
+    workflowId: 'order-42',
+    taskQueue: 'orders',
+    args: ['order-42'],
+    executionTimeoutSeconds: 86_400,
+    runTimeoutSeconds: 3_600,
+  });
+}
+```
 
-За типової політики жорсткого тайм-ауту: Кінцевий термін workflow закриває запуск зі станом `failed` та
-`closed_reason = timed_out`. Термінальна подія історії — `WorkflowTimedOut`.
-Рушій записує `WorkflowTimeoutException` у дані помилки. Він **не** передає цей
-виняток у тіло workflow й не відновлює його код для очищення. Блоки `catch` і
-`finally` та зареєстровані компенсації saga не виконуються, коли рушій застосовує
-цей кінцевий термін.
+</TabItem>
+</Tabs>
 
-Скасування стійкого виконання activity не скасовує зовнішній побічний ефект і
-не доводить, що її callback зупинився. Використовуйте ідемпотентні операції та
-звіряння стану на рівні застосунку для ефектів, які вже могли відбутися.
+### Що відбувається, коли минає дедлайн {#timeout-outcome-and-cleanup}
 
-Якщо після прикладного кінцевого терміну потрібне очищення, використовуйте
-коротший стійкий timer або очікування з тайм-аутом, щоб код workflow міг виконати
-[компенсацію перед закриттям](./sagas.md#deadline-driven-compensation).
-Залишайте час на повторні спроби activity, планування worker і очищення до
-кінцевого терміну запуску або виконання. Тайм-аут рушія залишається останнім
-обмеженням. Через затримку worker цей термін може настати раніше, ніж
-завершиться компенсація.
+Коли минає дедлайн виконання або запуску, Server закриває запуск в одній
+транзакції:
 
-Негайні команди `cancel()` і `terminate()` також закривають запуск без вікна
-для очищення кодом workflow. Окрема операція `requestCancellation()` може
-передати обмежене очищення сумісному worker, поки запуск ще активний.
-Тайм-аут workflow не перетворюється на такий запит автоматично, а cancellation
-shield не подовжує кінцевий термін виконання чи запуску. Дивіться
-[Скасування та припинення](./cancel-and-terminate.md) і
+- скасовує відкриті workflow task-и запуску, відкриті activity (з
+  `ActivityCancelled`) і очікувані timer-и (з `TimerCancelled`);
+- записує невдачу з категорією `timeout`, встановлює статус запуску `failed`
+  із причиною закриття `timed_out` і додає термінальну подію
+  `WorkflowTimedOut`, чий `timeout_kind` має значення `execution_timeout` або
+  `run_timeout`;
+- застосовує політику закриття батьківського workflow до кожного відкритого
+  дочірнього, а якщо запуск сам є дочірнім, записує результат у його
+  батьківський workflow, тож очікування батьківського workflow на нього
+  завершується.
+
+Server не відновлює спершу код workflow. Блоки catch, блоки `finally` і
+компенсації saga у workflow не виконуються, коли Server застосовує дедлайн.
+Скасування виконання activity не скасовує ефекту, який вона вже спричинила,
+тож тримайте activity ідемпотентними.
+
+Коли очищення має відбутися до бізнес-дедлайну, використовуйте коротший
+durable timer або очікування з тайм-аутом у коді workflow, виконайте там
+очищення, а тайм-аут workflow залиште останнім запобіжником; див.
+[Saga](./sagas.md). Залиште до запобіжника час на повторні спроби activity і
+планування worker. Клієнти бачать запуск, що перевищив тайм-аут, як невдалий
+результат; Rust, наприклад, повертає `Error::WorkflowTimedOut` з причиною
+`execution_timeout` або `run_timeout`.
+
+## Очищення за дедлайном {#timeout-cleanup}
+
+Натомість запуск може зарезервувати останню частину свого тайм-ауту для
+очищення, якщо стартує з `timeout_cleanup_seconds` (від 1 до 86 400). Цей
+резерв береться з наявного тайм-ауту й ніколи не додає часу після нього:
+
+- Старт потребує тайм-ауту виконання або запуску, а резерв має бути меншим за
+  кожен заданий тайм-аут. З `execution_timeout_seconds: 70` і
+  `timeout_cleanup_seconds: 10` робота отримує 60 секунд, а очищення —
+  останні 10.
+- Server приймає старт, лише коли живий worker у task queue оголошує
+  можливість `timeout_cleanup`. Інакше він відхиляє старт з
+  `422 timeout_cleanup_not_supported` і нічого не записує.
+- Коли worker помічає робочий дедлайн, Server записує
+  `WorkflowTimeoutCleanupStarted`, і workflow отримує переривання
+  кооперативного скасування свого SDK з причиною `timeout` на наступному
+  нерозв'язаному durable очікуванні. Тоді код workflow може виконати
+  компенсацію всередині cancellation shield.
+- Запуск усе одно закривається як `failed` з причиною закриття `timed_out` і
+  термінальною подією `WorkflowTimedOut`. Об'єкт `timeout_cleanup` у цій події
+  та `run.timeout_cleanup` у describe записують результат очищення:
+  `completed`, `failed`, `expired` (сам тайм-аут минув раніше, ніж
+  завершилося очищення) або `preempted` (його перервали негайне скасування чи
+  припинення).
+
+`completed` означає, що код workflow повернув значення або повторно кинув
+переривання до дедлайну очищення. Це не доводить, що код очищення
+виконався: якщо очікування, на якому був заблокований workflow, уже
+розв'язалося, код може повернути значення, не отримавши переривання. Робіть
+компенсацію ідемпотентною й виконуйте її на кожному шляху, який може
+повернути значення після робочого дедлайну.
+
+Worker-и оголошують `timeout_cleanup`, коли ввімкнено кооперативне скасування:
+PHP SDK 3.32.0 і новіші, Python SDK 2.24.0 і новіші та Rust SDK 4.25.0 і
+новіші. Worker-и Go і TypeScript її не оголошують. Під час прийняття старту
+перевіряється лише те, що її підтримує щонайменше один живий worker у
+черзі, тож оновіть кожен worker у черзі, перш ніж запускати там запуски з
+`timeout_cleanup_seconds`.
+
+Жоден клієнт SDK поки не задає `timeout_cleanup_seconds`. Надсилайте його в
+тілі `POST /api/workflows` або в команді `start_child_workflow`; див.
+[Довідник API Server](../polyglot/server-api-reference.md) і
 [Cooperative Cancellation](../polyglot/cancellation.md).
 
-## Експериментальне очищення за кінцевим терміном {#timeout-cleanup}
+## Оренда workflow task {#workflow-task-lease}
 
-**Експериментально.** Вбудовані воркери черги підтримують цю опцію з Workflow 2.29.0; вбудовані запуски в режимі poll її відхиляють. Режим сервісу підтримує її з нативного Server 3.30.0 із сумісними воркерами, як описано нижче. Опція є поверхнею `experimental` за [рівнями стабільності](../compatibility.md#stability-levels) і поки не має гарантії зворотної сумісності. Запуски без цієї опції зберігають описаний вище типовий жорсткий тайм-аут.
+Workflow task — це один хід worker: worker виконує replay історії й повертає
+команди. Це не весь workflow, і очікування на timer, activity або signal не
+утримує жодного workflow task. Server передає кожен workflow task в оренду
+одному worker на `DW_WORKFLOW_TASK_TIMEOUT` секунд, типово 60; див.
+[Довідник конфігурації Server](../polyglot/server-config-reference.md).
 
-Перед увімкненням у вбудованому режимі установіть Workflow 2.29.0 або новішу версію, виконайте міграції застосунку та розгорніть сумісні вбудовані воркери черги. Нова міграція додає `workflow_runs.timeout_cleanup_work_deadline_at`; вона не вмикає опцію для наявних запусків. Не вмикайте її до завершення міграції.
+### Heartbeat-и workflow task {#workflow-task-heartbeats}
 
-```bash
-php artisan migrate
-```
+Worker поновлює довгий workflow task за допомогою
+`POST /api/worker/workflow-tasks/{task_id}/heartbeat`. Перед поновленням
+Server перевіряє task, спробу та власника оренди, і поновлення ніколи не
+пересуває дедлайн запуску, виконання чи activity. Heartbeat-и реєстрації
+worker підтримують реєстрацію worker актуальною, але не поновлюють оренду
+task-ів, а heartbeat activity повідомляє лише про поступ activity. Тримайте
+код workflow коротким: виносьте повільне введення-виведення та обчислення в
+activity.
 
-Під час старту зарезервуйте скінченну частину наявного жорсткого тайм-ауту:
+### Закінчення оренди {#workflow-task-lease-expiry}
 
-```php
-use Workflow\V2\StartOptions;
-use Workflow\V2\WorkflowStub;
-
-WorkflowStub::make(MyWorkflow::class, 'order-123')->start(
-    $orderId,
-    StartOptions::rejectDuplicate()
-        ->withExecutionTimeout(70)
-        ->withTimeoutCleanup(10),
-);
-```
-
-Викликайте `withTimeoutCleanup()` після `withExecutionTimeout()` або `withRunTimeout()`; виклик до них кидає виняток, бо жорсткий тайм-аут ще не задано. `timeoutCleanupSeconds:` — альтернатива конструктора. Резерв має бути 1–86400 секунд, потребує тайм-ауту виконання або запуску й мусить бути меншим за кожний налаштований жорсткий тайм-аут. `null` зберігає типову політику.
-
-У прикладі звичайна робота має 60 секунд, а очищення може використати останні 10 усередині початкової жорсткої межі 70 секунд. Резерв ніколи не додає часу після цієї межі. Якщо діють обидва жорсткі терміни, очищення обмежує раніший. Пізнє виявлення, повтори, заміна воркера та поновлення lease не пересувають терміни. Continue-as-new і redrive зберігають прийнятий резерв та початкові годинники виконання; кожний запуск виводить власні годинники.
-
-Коли воркер помічає робочий термін, запуск один раз переходить до очищення та записує `WorkflowTimeoutCleanupStarted`. Якщо жоден воркер не помітить його до жорсткого терміну, ця подія не записується, а результат `expired` не має `started_at`. На наступному нерозв’язаному довговічному очікуванні сумісний код отримує `WorkflowTimeoutCleanupRequested`, підтип `WorkflowCancellationRequestedException` із `cause: timeout`. Обробіть переривання для зареєстрованих компенсацій saga чи захищеного очищення; `compensate()` використовує свій щит скасування. Щит не подовжує жорстку межу. Дивіться [Sagas](./sagas.md#deadline-driven-compensation).
-
-Очищення має окремий `timeout_cleanup.outcome`:
-
-| Результат | Значення |
-|---|---|
-| `completed` | Код workflow повернувся або повторно кинув переривання тайм-ауту до кінцевого терміну очищення. Це не доводить, що код очищення виконався. Повернене значення не стає бізнес-результатом. |
-| `failed` | Очищення кинуло інший виняток; `failure_id` посилається на збій очищення. |
-| `expired` | Жорстка межа настала до завершення, зокрема якщо жоден воркер не міг виконати очищення. |
-| `preempted` | Негайний `cancel()` або `terminate()` чи жорсткий термін, раніший за кінцевий термін очищення, перервав очищення; результат, що випередив його, залишається термінальним. |
-
-`completed` не доводить, що код очищення виконався, як у вбудованому режимі, так і в режимі сервісу. Переривання доставляється на наступному довговічному очікуванні (активність, таймер, дочірній workflow, сигнал, умова або вибір), результату якого ще не було в історії, коли почалося очищення, і ніколи — у side effect чи всередині `cancellationShield()`. Якщо очікування, на якому заблокований workflow, уже було розв’язане, наприклад таймер спрацював або активність завершилася, код workflow може повернутися, не отримавши переривання, і результат усе одно буде `completed`. Тоді історія показує `WorkflowTimeoutCleanupStarted` без подальшого `CooperativeCancellationDelivered`. Робіть компенсацію, яка має виконуватися завжди, ідемпотентною і запускайте її на кожному шляху, що може повернутися після робочого терміну, наприклад порівнюючи час workflow з терміном, з яким запуск було допущено, а не лише в обробнику переривання.
-
-Завершене, невдале чи прострочене очищення все одно має бізнес-статус `failed`, `closed_reason = timed_out` і `WorkflowTimedOut`. Успішна компенсація не перетворює тайм-аут на успішний workflow. Якщо очищення завершується раніше, запуск закривається одразу, але повідомлення про тайм-аут усе одно вказує час початкового жорсткого терміну.
-
-Читайте результат очищення з історії. Payload `timeout_cleanup` у термінальній події `WorkflowTimedOut`, `WorkflowTerminated` або `WorkflowCancelled`, який також є у виводі `php artisan workflow:v2:history-export`, є авторитетним записом. Починаючи з Workflow 2.40.0, а також у нативному Server 3.30.0 і новіших, describe повідомляє записаний стан у `run.timeout_cleanup`, а деталі запуску та обмежене спостереження запуску, яке читає Waterline, повідомляють його як `timeout_cleanup` верхнього рівня. Поки очищення відкрите, поле показує `outcome: running` з `cause: timeout`, вид тайм-ауту, час виявлення та робочий і кінцевий терміни очищення. Після закриття воно показує термінальний результат, для `failed` — з `failure_id`. Якщо очищення не записано, поле відсутнє. Спискові подання поки не показують стан очищення, тож відкривайте деталі запуску.
-
-Недоступні чи затримані воркери не гарантують зовнішнього ефекту очищення; робіть компенсації ідемпотентними та звіряйте невизначені ефекти в застосунку.
-
-У вбудованому режимі bridge-воркери не можуть отримати запуск, що увімкнув опцію; claim повертає `timeout_cleanup_not_supported`, не забираючи lease.
-
-**Режим сервісу.** Нативний Server 3.30.0 і новіші приймають `timeout_cleanup_seconds` у сервісних запусках і командах `start_child_workflow` з тими самими обмеженнями, що й для вбудованого резерву, та оголошують `timeout_cleanup: {supported: true, version: 1}`. Server допускає запуск з опцією, лише коли активний воркер у черзі завдань оголошує цю можливість. Інакше він відповідає `422 timeout_cleanup_not_supported`, нічого не записує і ніколи не переходить на простий жорсткий тайм-аут. Воркери з увімкненим кооперативним скасуванням оголошують можливість починаючи з PHP SDK 3.31.0 (3.32.0 для суворішого правила маркера нижче), Python SDK 2.24.0 і Rust SDK 4.25.0. Код workflow отримує переривання кооперативного скасування свого SDK з `cause: timeout`. Див. [Cooperative Cancellation](../polyglot/cancellation.md).
-
-Для авторів SDK: сервісний воркер повідомляє неперехоплене або повторно кинуте переривання очищення через `fail_workflow.failure.interruption: "timeout_cleanup"`, і лише для переривання, яке він доставив для кореневого запиту тайм-ауту запуску (без батьківського запиту та без scope). Усе інше, зокрема переривання, створене застосунком або обгорнуте, записує `failed`. Server приймає маркер лише поки активний запит тайм-ауту, що належить рушію, і лише від claim, який узгодив `timeout_cleanup`. Workflow 2.42.0 формулює це правило в [портативному контракті](https://github.com/durable-workflow/workflow/blob/main/docs/architecture/timeout-cleanup.md).
-
-**Змішані черги.** Admission перевіряє лише те, що принаймні один активний воркер у черзі завдань оголошує `timeout_cleanup`; будь-який воркер черги може отримати хід очищення. Server відхиляє маркер від воркера, який не оголосив можливість, тож переривання, що там вийшло назовні, записується як `failed` або `expired`. Але такий воркер може взагалі не доставити переривання: якщо його код workflow повертає значення, запуск записує очищення як `completed`, хоча жодного очищення не було. Перш ніж запускати workflow з опцією в черзі, оновіть усі її воркери до сумісного SDK з увімкненим кооперативним скасуванням.
-
-## Lease для workflow task {#workflow-task-lease}
-
-Workflow task — це один цикл роботи worker, який відтворює зафіксовану історію та створює довговічні команди. Це не весь workflow. Очікування довговічного timer, activity у черзі або signal не утримує одну workflow task протягом усього очікування. Пізніша task відновлює запуск.
-
-| Розгортання | Типово, секунд | Налаштування |
-| --- | --- | --- |
-| Вбудований Laravel | `300` | `DW_V2_WORKFLOW_TASK_LEASE_SECONDS` |
-| Server | `60` | `DW_WORKFLOW_TASK_TIMEOUT` |
-
-Вбудоване налаштування відповідає `workflows.v2.workflow_task_lease_seconds`. Під час старту Server відображає власне налаштування на цей ключ пакета, тому на Server використовуйте налаштування Server. Це конфігурація runtime, а не параметр `StartOptions` чи таймаут activity для окремого запуску. Дивіться [довідник конфігурації Server](../polyglot/server-config-reference.md#worker-protocol-and-query-transport).
-
-### Heartbeat і виконання {#workflow-task-heartbeats}
-
-Worker у сервісному режимі використовують heartbeat task, щоб поновити володіння поточною workflow task. Server перевіряє task, спробу та власника lease. Підтверджене поновлення використовує чинну тривалість lease з урахуванням застосовних меж очищення під час скасування. Воно не змінює початкових дедлайнів запуску й усього виконання або таймаутів activity. Heartbeat реєстрації підтримує її актуальність. Застаріла реєстрація може позбавити повноважень на поточну task на Server ще до спливу її lease. Такий heartbeat не поновлює lease цієї task. Heartbeat activity у черзі повідомляє її прогрес і не замінює поновлення workflow task.
-
-Синхронний код вбудованого workflow не може періодично поновлювати lease, поки він заблокований. Код workflow має бути детермінованим і коротким. Тривалу роботу з введенням-виведенням або CPU виконуйте в activity. Lease не є жорстким обмеженням часу процесу чи CPU.
-
-Вбудовані локальні activity утримують workflow task, у якій виконуються. Їхній `$this->heartbeat()` також може поновлювати її lease, доки початкова спроба activity і володіння workflow task залишаються чинними.
-
-### Завершення lease {#workflow-task-lease-expiry}
-
-Незавершене володіння зі спливлим lease стає придатним для відновлення. Matching/watchdog або repair очищає прострочене володіння й повторно надсилає роботу, щоб сумісний worker відтворив зафіксовану історію. Для цього потрібні активні процеси відновлення, доступна база даних і придатний worker. Сплив lease не завершує старий процес і не гарантує миттєвої повторної доставки. На Server прострочене або замінене володіння не може надсилати нові команди. Відхилене поновлення слід трактувати як втрату повноважень.
-
-Repair не відкриває закритий запуск, не надає додаткових бізнес-спроб і не скидає початкові дедлайни. Натомість `startToCloseTimeout` обмежує одну спробу activity відповідно до записаної політики повторень. Таймаути запуску й усього виконання обмежують життя workflow. Поновлення або replay workflow task їх не подовжує.
+Коли оренда закінчується раніше, ніж worker завершить task, прохід
+відновлення Server знімає захоплення task і пропонує його знову, тож інший
+worker може виконати replay історії й продовжити. Завершення від старого
+worker відхиляється, щойно його захоплення зникає. Закінчення оренди не
+зупиняє старий процес, не відкриває знову закритий запуск, не додає
+бізнесових повторних спроб і не скидає дедлайн.
 
 ## Тайм-аути activity {#activity-timeouts}
 
-Для віддалених активностей на Native Server див. [типовий строк спроби й параметр простору імен](../polyglot/activity-options.md#default-remote-activity-deadline).
+Кожна команда `schedule_activity` може містити чотири тайм-аути в цілих
+секундах, не менше 1. Server записує їх разом з activity і сам їх
+контролює:
 
-Тайм-аути activity обмежують допустиму тривалість окремих виконань activity. Є чотири типи тайм-аутів:
+| Тайм-аут | Що обмежує | Після закінчення |
+| --- | --- | --- |
+| Schedule-to-start | Час від планування або від моменту, коли повторна спроба стає доступною, до захоплення спроби worker-ом. | Повторна спроба, поки спроби залишаються. |
+| Start-to-close | Одна спроба, від захоплення до результату. Кожна спроба отримує новий дедлайн. | Повторна спроба, поки спроби залишаються. |
+| Schedule-to-close | Уся activity в усіх спробах. Задається один раз і ніколи не скидається. | Завжди термінальний, навіть якщо спроби залишилися. |
+| Heartbeat | Найдовший проміжок між heartbeat-ами від спроби, що виконується. | Повторна спроба, поки спроби залишаються. |
 
-- **Schedule-to-start** — обмежує час від планування до першого отримання завдання worker. Діє, поки activity має стан `Pending`.
-- **Start-to-close** — обмежує час від отримання activity worker до її завершення. Починається заново для кожної повторної спроби.
-- **Schedule-to-close** — обмежує загальний календарний час від планування до завершення для всіх повторних спроб. Цей тайм-аут завжди термінальний: повторна спроба не допоможе, оскільки загальний кінцевий термін уже минув.
-- **Heartbeat** — обмежує час між heartbeat. Для тривалих activity, які викликають `$this->heartbeat()`, рушій вимагає heartbeat протягом налаштованого інтервалу. Інакше activity вважається такою, що не відповідає.
+В одному виклику тайм-аут heartbeat не може перевищувати тайм-аут
+start-to-close, а ні тайм-аут start-to-close, ні тайм-аут schedule-to-start не
+можуть перевищувати тайм-аут schedule-to-close; інакше Server відхиляє
+завершення. У Native Server 3.35.0 і новіших activity, яка не задає жодного з
+тайм-аутів start-to-close, schedule-to-close і heartbeat, отримує
+[типовий дедлайн в одну годину](../polyglot/activity-options.md#default-remote-activity-deadline).
 
-Усі тайм-аути необов’язкові й можуть застосовуватися разом. Налаштовуйте їх через `ActivityOptions` під час виклику activity:
-
-```php
-use function Workflow\V2\activity;
-use Workflow\V2\Support\ActivityOptions;
-
-$result = activity(
-    LongRunningActivity::class,
-    new ActivityOptions(
-        scheduleToStartTimeout: 30,     // must be claimed within 30s
-        startToCloseTimeout: 300,       // each attempt has 5 minutes
-        scheduleToCloseTimeout: 600,    // total 10 minutes across all retries
-        heartbeatTimeout: 15,           // heartbeat well before this 15-second window expires
-        maxAttempts: 3,
-    ),
-    $input,
-);
-```
-
-У сервісному режимі PHP SDK 3.9.0 і новіші приймають для тайм-аутів activity, а також для тайм-аутів виконання й запуску дочірнього workflow, крім секунд, рядок на кшталт `'5 minutes'` або `DateInterval` чи `CarbonInterval`. Ці тайм-аути мають становити щонайменше одну секунду. Див. [тривалості PHP SDK](../polyglot/php.md#durations).
-
-У сервісному режимі закриття спроби activity не зупиняє примусово прикладний код SDK. Python SDK 2.9.0 повідомляє відмову під час наступного heartbeat; код без heartbeat може працювати до повернення, а фізичний слот потоку зайнятий до завершення. Див. [відмови heartbeat і завершення callback у Python](../polyglot/python.md#heartbeat-refusals-and-callback-exit).
+Коли минає дедлайн, Server закриває спробу. Він планує повторну спробу за
+записаною політикою повторних спроб activity або записує термінальну подію
+`ActivityTimedOut` з `timeout_kind`, що має значення `schedule_to_start`,
+`start_to_close`, `schedule_to_close` або `heartbeat`, записує невдачу з
+категорією `timeout` і пробуджує workflow. Закриття спроби не зупиняє код
+activity: worker дізнається про нього на наступному heartbeat, а код, який
+ніколи не надсилає heartbeat, виконується, доки не поверне результат.
 
 ### Тайм-аут schedule-to-start {#schedule-to-start-timeout}
 
-Кінцевий термін обчислюється під час планування activity. Якщо до цього терміну жоден worker не отримає activity, `TaskWatchdog` застосовує тайм-аут. Якщо повторні спроби ще доступні, нове завдання activity планується із зафіксованою затримкою, а кінцевий термін schedule-to-start перераховується від моменту доступності повторної спроби. Кожна спроба отримує нове часове вікно. Якщо `scheduleToStartTimeout` не налаштовано, під час повторної спроби кінцевий термін очищається. Коли всі спроби вичерпано, записується термінальна подія історії `ActivityTimedOut` і workflow пробуджується.
+Використовуйте його, щоб помітити, що жоден worker не обслуговує чергу
+activity. Повторна спроба отримує нове вікно schedule-to-start, відлічене від
+моменту, коли повторна спроба стає доступною.
 
 ### Тайм-аут start-to-close {#start-to-close-timeout}
 
-Кінцевий термін обчислюється, коли worker отримує завдання activity. Кожна повторна спроба отримує новий кінцевий термін start-to-close. Якщо activity не завершиться вчасно, поточна спроба закривається. За наявності повторних спроб виконання повертається до стану `Pending` з новим кінцевим терміном schedule-to-start, якщо його налаштовано. Це запобігає негайному повторному тайм-ауту завдання. Якщо всі спроби вичерпано, записується термінальний тайм-аут.
+Задайте його трохи більшим за найдовший час, який має тривати одна спроба.
+Тоді повільна спроба завершується невдачею й повторюється, а не утримує
+activity нескінченно.
 
 ### Тайм-аут schedule-to-close {#schedule-to-close-timeout}
 
-Кінцевий термін обчислюється один раз під час планування й ніколи не починається заново. Коли він спливає, activity одразу завершується термінальною помилкою, навіть якщо повторні спроби ще доступні, адже загальний допустимий календарний час минув. Це обмежує загальну вартість нестабільної activity, яка інакше могла б повторюватися нескінченно в межах тайм-аутів окремих спроб.
+Використовуйте його, щоб обмежити загальну вартість нестабільної activity
+незалежно від її політики повторних спроб.
 
 ### Тайм-аут heartbeat {#heartbeat-timeout}
 
-Для activity у черзі перший кінцевий термін починається, коли runtime отримує її завдання, ще до доставлення завдання та виконання користувацького коду. Кожен прийнятий heartbeat встановлює термін як свій записаний runtime час плюс налаштований тайм-аут. Він не додає часу до попереднього терміну й не відкриває нового вікна, коли клієнт отримує відповідь. Залишайте запас для доставлення, обмеженого обсягу роботи, пауз виконання, затримки запитів і транспортних повторів. Надсилайте heartbeat задовго до завершення вікна. Прострочена або замінена спроба не відновлює повноваження пізнім heartbeat. Якщо повторні спроби залишилися, планується нова з поновленим терміном schedule-to-start, якщо його налаштовано. Інакше записується термінальний тайм-аут.
+Перший дедлайн heartbeat починається, коли Server передає спробу в оренду.
+Кожен прийнятий heartbeat встановлює наступний дедлайн як час, коли Server
+його записує, плюс тайм-аут; він не додається до попереднього дедлайну.
+Надсилайте heartbeat-и із запасом у межах вікна, щоб урахувати доставку,
+паузи й затримку запитів. Heartbeat від спроби, яка вже прострочена або
+замінена, відхиляється й не повертає оренду. Див. [Heartbeat](./heartbeats.md).
 
-Зсув дедлайну не додає історії. Heartbeat записує подію `ActivityHeartbeatRecorded` лише тоді, коли його прогрес змінився, і не частіше одного разу за інтервал запису, тож heartbeat можна надсилати так часто, як потребує цей тайм-аут. Див. [Heartbeats](./heartbeats.md).
+### Задання тайм-аутів activity {#set-activity-timeouts}
+
+Кожен приклад викликає `reports.build` з усіма чотирма тайм-аутами та трьома
+спробами.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package reports
+
+import (
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Report struct {
+	ID string
+}
+
+var BuildReport = dw.Activity[Report, string]("reports.build")
+
+func buildReport(ctx workflow.Context, input Report) (string, error) {
+	return workflow.CallActivityWithOptions(ctx, BuildReport, input, workflow.ActivityOptions{
+		ScheduleToStartTimeout: 30 * time.Second,
+		StartToCloseTimeout:    5 * time.Minute,
+		ScheduleToCloseTimeout: 10 * time.Minute,
+		HeartbeatTimeout:       15 * time.Second,
+		RetryPolicy:            &workflow.ActivityRetryPolicy{MaxAttempts: 3},
+	})
+}
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Activity;
+<?php
 
-class LongRunningActivity extends Activity
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class BuildReportWorkflow
 {
-    public function handle($input)
+    #[Workflow('reports.build-report')]
+    public function run(WorkflowContext $context, string $reportId): string
     {
-        foreach ($items as $item) {
-            $this->heartbeat(['processed' => $count]);
-            // ... process item ...
-        }
+        return $context->activity('reports.build', [$reportId], [
+            'schedule_to_start_timeout' => 30,
+            'start_to_close_timeout' => '5 minutes',
+            'schedule_to_close_timeout' => '10 minutes',
+            'heartbeat_timeout' => 15,
+            'retry_policy' => ['max_attempts' => 3],
+        ]);
     }
 }
 ```
 
-### Застосування тайм-аутів {#enforcement-1}
+</TabItem>
+<TabItem value="python" label="Python">
 
-`TaskWatchdog` застосовує тайм-аути activity під час кожного проходу циклу worker. Він шукає виконання з простроченими значеннями у стовпцях кінцевих термінів і передає їх `ActivityTimeoutEnforcer`. Кожне застосування записує:
+```python
+from durable_workflow import ActivityRetryPolicy, workflow
 
-- Термінальну подію історії `ActivityTimedOut`, де `timeout_kind` має значення `schedule_to_start`, `start_to_close`, `schedule_to_close` або `heartbeat`
-- Запис `WorkflowFailure` із `failure_category = timeout` та `propagation_kind = timeout`
-- Завдання відновлення workflow, яке пробуджує батьківський workflow, щоб він міг отримати помилку
 
-У детальному перегляді activity Waterline показує політику повторних спроб із усіма налаштованими типами тайм-аутів. Хронологія показує тип тайм-ауту в повідомленні події про тайм-аут activity.
+@workflow.defn(name="reports.build-report")
+class BuildReport:
+    def run(self, ctx, report_id):
+        return (yield ctx.schedule_activity(
+            "reports.build",
+            [report_id],
+            schedule_to_start_timeout=30,
+            start_to_close_timeout=300,
+            schedule_to_close_timeout=600,
+            heartbeat_timeout=15,
+            retry_policy=ActivityRetryPolicy(max_attempts=3),
+        ))
+```
 
-### Що ще не реалізовано {#what-is-not-yet-covered}
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-Наведені нижче можливості заплановано, але ще не реалізовано:
+```rust
+use durable_workflow::{json, ActivityOptions, ActivityRetryPolicy, Worker};
+use std::time::Duration;
 
-- Політики повторних спроб на рівні workflow
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("reports.build-report", |ctx, input| async move {
+        let report_id = input.get(0).cloned().unwrap_or_default();
+        let options = ActivityOptions::new()
+            .schedule_to_start_timeout(Duration::from_secs(30))
+            .start_to_close_timeout(Duration::from_secs(300))
+            .schedule_to_close_timeout(Duration::from_secs(600))
+            .heartbeat_timeout(Duration::from_secs(15))
+            .retry_policy(ActivityRetryPolicy::new(3));
+        ctx.activity_with_options("reports.build", options, json!([report_id])).await
+    });
+}
+```
 
-### Структурні обмеження {#structural-limits}
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-Рушій застосовує типізовані помилки структурних обмежень для розміру даних, кількості очікуваних паралельних операцій і максимального розміру метаданих. Повний контракт обмежень, налаштування та класифікацію помилок наведено в розділі [Структурні обмеження](../constraints/structural-limits.md).
+```ts title="build-report.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const build = defineActivity<[reportId: string], string>('reports.build', {
+  scheduleToStartTimeout: 30,
+  startToCloseTimeout: 300,
+  scheduleToCloseTimeout: 600,
+  heartbeatTimeout: 15,
+  retryPolicy: { maxAttempts: 3 },
+});
+
+export const buildReport = defineWorkflow('reports.build-report', async (ctx, reportId: string) => {
+  return await ctx.activity(build, reportId);
+});
+```
+
+</TabItem>
+</Tabs>
+
+[Параметри activity у різних SDK](../polyglot/activity-options.md) зіставляє
+кожен параметр, його одиниці виміру та поле Server. Обмеження на payload,
+історію та незавершену роботу — це окремий контракт; див.
+[Структурні обмеження](../constraints/structural-limits.md).

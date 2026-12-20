@@ -1,785 +1,421 @@
 ---
 sidebar_position: 20
+title: Agendamentos
+description: Inicie execuções de workflow com um agendamento cron ou por intervalo que o Durable Workflow Server armazena e dispara, com políticas de sobreposição, jitter, preenchimento retroativo e a origem do agendamento, a partir dos SDKs de Go, PHP, Python e TypeScript e da CLI dw.
+tags:
+  - schedules
+  - cron
+  - workflows
+keywords:
+  - agendamento de workflow
+  - workflow cron
+  - preenchimento retroativo de agendamento
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Agendamentos {#schedules}
 
-:::caution Biblioteca integrada ao Laravel
+Um agendamento inicia uma execução de workflow segundo um calendário
+recorrente. Ele é um objeto durável e nomeado em um namespace: o Server o
+armazena, calcula quando ele vence novamente e inicia cada execução por
+conta própria. Nenhum worker ou daemon cron precisa ficar no ar para que um
+agendamento dispare, embora um worker precise consultar a fila de tarefas da
+ação para que as execuções iniciadas avancem.
 
-Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+## O que o Server registra {#what-the-server-records}
 
-:::
+`POST /api/schedules` cria um agendamento a partir de:
 
-Agendamentos permitem iniciar execuções de workflow de forma recorrente usando expressões cron. Cada agendamento é uma entidade durável nomeada que o mecanismo avalia a cada tick para determinar se uma nova execução deve ser disparada.
+- uma **especificação**: uma ou mais `cron_expressions`, um ou mais
+  `intervals`, ou ambos, mais um `timezone` IANA para as expressões cron. Uma
+  especificação sem nenhum dos dois é recusada com
+  `422 invalid_schedule_spec`, e uma expressão cron inválida com
+  `422 invalid_cron_expression`;
+- uma **ação**: o `workflow_type` a iniciar, sua `task_queue`, seu `input` e,
+  opcionalmente, `execution_timeout_seconds` e `run_timeout_seconds` (no
+  mínimo 1) para cada execução que ela iniciar;
+- configurações opcionais: um `schedule_id` de até 128 caracteres (o Server
+  gera um se você o omitir), uma `overlap_policy` (`skip` por padrão),
+  `jitter_seconds` de 0 a 3.600, `max_runs`, um `memo` copiado para cada
+  execução iniciada, uma `note` de até 1.000 caracteres e `paused`.
 
-## Criação de um agendamento {#creating-a-schedule}
+Um segundo agendamento com o mesmo ID no namespace é recusado com
+`409 schedule_already_exists`, e um ID desconhecido devolve
+`404 schedule_not_found`. O Native Server recusa `search_attributes` não
+vazios na criação e na atualização com
+`422 schedule_search_attributes_unavailable`; use o memo ou defina os
+atributos de busca a partir do código de workflow.
 
-Use `ScheduleManager::create()` para definir um agendamento nomeado:
+Cada mudança de ciclo de vida é registrada no próprio fluxo de auditoria do
+agendamento, e cada execução que um agendamento inicia registra um evento
+`ScheduleTriggered`; consulte [Histórico](#history-event-types).
 
-```php
-use Workflow\V2\Enums\ScheduleOverlapPolicy;
-use Workflow\V2\Support\ScheduleManager;
+## Crie um agendamento {#creating-a-schedule}
 
-$schedule = ScheduleManager::create(
-    scheduleId: 'daily-invoice-sync',
-    workflowClass: InvoiceSyncWorkflow::class,
-    cronExpression: '0 2 * * *',
-    arguments: ['nightly'],
-    timezone: 'America/New_York',
-    overlapPolicy: ScheduleOverlapPolicy::Skip,
-    labels: ['team' => 'billing'],
-    memo: ['origin' => 'scheduled'],
-    searchAttributes: ['tenant_id' => '42'],
-    notes: 'Runs every night at 2 AM ET.',
-    executionTimeoutSeconds: 120,
-    runTimeoutSeconds: 60,
-);
+Cada exemplo cria `nightly-report`, que inicia `reports.daily` na fila
+`reports` às 02:00 no horário de Nova York, pula uma noite se a execução
+anterior ainda estiver aberta e distribui o início ao longo de cinco minutos.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package reports
+
+import (
+	"context"
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+)
+
+type Report struct {
+	Kind string
+}
+
+var DailyReport = dw.Workflow[Report, string]("reports.daily")
+
+func createNightlyReport(ctx context.Context, c *client.Client) error {
+	action, err := client.ScheduleWorkflow(DailyReport, "reports", Report{Kind: "nightly"})
+	if err != nil {
+		return err
+	}
+	_, err = c.CreateSchedule(ctx, client.ScheduleOptions{
+		ID: "nightly-report",
+		Spec: client.ScheduleSpec{
+			CronExpressions: []string{"0 2 * * *"},
+			Timezone:        "America/New_York",
+		},
+		Action:        action,
+		OverlapPolicy: client.ScheduleOverlapSkip,
+		Jitter:        5 * time.Minute,
+	})
+	return err
+}
 ```
 
-O `scheduleId` é um identificador único escolhido pelo usuário para o agendamento. Uma execução iniciada para uma ocorrência do agendamento recebe um ID determinístico de instância de workflow derivado do namespace, do ID do agendamento e do horário da ocorrência. Veja [IDs de execução](#run-ids).
+`c.Schedule(id)` devolve um handle para um agendamento existente, com
+`Describe`, `Update`, `Pause`, `Resume`, `Trigger`, `Backfill`, `History` e
+`Delete`.
 
-### Parâmetros {#parameters}
-
-| Parâmetro | Tipo | Padrão | Descrição |
-|---|---|---|---|
-| `scheduleId` | `string` | obrigatório | Identificador único do agendamento |
-| `workflowClass` | `string` | obrigatório | A classe de workflow a iniciar |
-| `cronExpression` | `string` | obrigatório | Expressão cron padrão (5 campos) |
-| `arguments` | `array` | `[]` | Argumentos passados ao método `handle()` do workflow |
-| `timezone` | `string` | `'UTC'` | Fuso horário para avaliar a expressão cron |
-| `overlapPolicy` | `ScheduleOverlapPolicy` | `Skip` | O que fazer quando a execução anterior ainda está ativa |
-| `labels` | `array` | `[]` | Rótulos de visibilidade aplicados a cada execução disparada |
-| `memo` | `array` | `[]` | Campos de memo aplicados a cada execução disparada |
-| `searchAttributes` | `array` | `[]` | Atributos de busca aplicados a cada execução disparada |
-| `jitterSeconds` | `int` | `0` | Atraso aleatório máximo em segundos adicionado a cada horário de disparo (mitigação de picos simultâneos) |
-| `maxRuns` | `int\|null` | `null` | Número máximo de execuções antes da exclusão automática do agendamento |
-| `connection` | `string\|null` | `null` | Conexão de fila para execuções disparadas (sobrescreve o padrão da classe de workflow) |
-| `queue` | `string\|null` | `null` | Nome da fila para execuções disparadas (sobrescreve o padrão da classe de workflow) |
-| `notes` | `string\|null` | `null` | Notas livres do operador |
-| `namespace` | `string\|null` | `null` | Namespace do agendamento (usa o `workflows.v2.namespace` configurado ou `'default'` como padrão) |
-| `executionTimeoutSeconds` | `int\|null` | `null` | Tempo limite de cada execução lógica de workflow, incluindo repetições e continue-as-new |
-| `runTimeoutSeconds` | `int\|null` | `null` | Tempo limite de cada execução individual, reiniciado em continue-as-new |
-
-### Fusos horários e horário de verão {#time-zones-and-daylight-saving-time}
-
-As expressões cron selecionam horários locais no fuso `timezone` do
-agendamento. As mudanças de horário seguem estas regras:
-
-- Quando o campo de horas seleciona menos de 24 horas, um horário local
-  repetido dispara uma única vez, na primeira ocorrência. Em Nova York,
-  `30 1 * * *` dispara à 01:30 EDT no dia em que os relógios são atrasados.
-- Um horário local pulado ao adiantar os relógios dispara uma vez, deslocado
-  pela duração do salto. Em Nova York, `30 2 * * *` dispara às 03:30 nesse dia.
-- Um campo que seleciona todas as 24 horas, incluindo `*`, `*/1` e `0-23`,
-  mantém os intervalos de tempo real durante a hora repetida. Por exemplo,
-  `*/15 * * * *` continua disparando a cada 15 minutos reais durante as duas
-  ocorrências da hora repetida em Nova York.
-
-Use `timezone: 'UTC'` para evitar mudanças do horário local. Use uma
-especificação de intervalo quando uma duração fixa entre as execuções for
-mais importante do que o horário local.
-
-### Tempos limite do workflow {#workflow-timeouts}
-
-O tempo limite de execução lógica abrange repetições e continue-as-new. O
-tempo limite de execução individual limita uma única execução e reinicia em
-continue-as-new. Uma execução individual não pode exceder o prazo restante da
-execução lógica. Cada ocorrência agendada inicia um novo prazo de execução
-lógica, medido a partir do início real do workflow, e não do horário de disparo agendado.
-
-Ambas as opções aceitam segundos inteiros positivos ou `null`. Opções omitidas
-ou `null` deixam o limite correspondente sem definição. Disparos manuais,
-ticks automáticos, inícios em buffer e preenchimentos retroativos aplicam os
-limites armazenados pelo iniciador PHP padrão.
-
-Em `createFromSpec()`, coloque os limites na ação:
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-$schedule = ScheduleManager::createFromSpec(
-    scheduleId: 'hourly-invoice-sync',
-    spec: ['intervals' => [['every' => 'PT1H']]],
-    action: [
-        'workflow_class' => InvoiceSyncWorkflow::class,
-        'input' => ['hourly'],
-        'execution_timeout_seconds' => 120,
-        'run_timeout_seconds' => 60,
-    ],
-);
-```
+<?php
 
-A criação e as atualizações de ação validam os tempos limite de workflows PHP
-com as mesmas regras de `StartOptions` usadas em inícios diretos. Não é
-necessário um iniciador personalizado.
+use DurableWorkflow\Client;
+use DurableWorkflow\Model\ScheduleAction;
+use DurableWorkflow\Model\ScheduleSpec;
 
-Altere os limites de inícios futuros atualizando a ação:
-
-```php
-$schedule = ScheduleManager::update($schedule, action: [
-    ...$schedule->action,
-    'execution_timeout_seconds' => 240,
-    'run_timeout_seconds' => 90,
-]);
-```
-
-A ação é substituída, portanto preserve sua classe de workflow e entrada
-como mostrado. Execuções já iniciadas mantêm seus prazos originais. Defina um
-campo de tempo limite como `null` para remover esse limite dos próximos inícios.
-
-## Agendamento avançado {#advanced-scheduling}
-
-As seções abaixo abordam recursos usados quando o padrão cron básico não basta: disparos em intervalo fixo, combinação de especificações cron e de intervalo e políticas de sobreposição. Avance se não precisar desses recursos.
-
-### Agendamentos por intervalo {#interval-based-schedules}
-
-Além de expressões cron, agendamentos oferecem disparos por intervalo usando a sintaxe de duração ISO 8601. Use `ScheduleManager::createFromSpec()` para ter controle completo sobre a especificação do agendamento:
-
-```php
-use Workflow\V2\Support\ScheduleManager;
-
-$schedule = ScheduleManager::createFromSpec(
-    scheduleId: 'health-check-30m',
-    spec: [
-        'intervals' => [
-            ['every' => 'PT30M'],
-        ],
-    ],
-    action: [
-        'workflow_type' => 'health-check',
-        'workflow_class' => HealthCheckWorkflow::class,
-        'input' => ['region' => 'us-east-1'],
-    ],
-);
-```
-
-### Campos da especificação de intervalo {#interval-spec-fields}
-
-| Campo | Tipo | Descrição |
-|---|---|---|
-| `every` | `string` | Duração ISO 8601 (por exemplo, `PT30M` para 30 minutos, `PT1H` para 1 hora, `P1D` para 1 dia) |
-| `offset` | `string\|null` | Deslocamento de fase como duração ISO 8601, que altera o ponto de alinhamento do intervalo |
-
-O parâmetro offset controla em que ponto do ciclo do intervalo o agendamento dispara. Por exemplo, um intervalo de uma hora com deslocamento de 5 minutos dispara em `:05`, `:05+1h` etc.:
-
-```php
-$schedule = ScheduleManager::createFromSpec(
-    scheduleId: 'offset-hourly',
-    spec: [
-        'intervals' => [
-            ['every' => 'PT1H', 'offset' => 'PT5M'],
-        ],
-    ],
-    action: [
-        'workflow_type' => 'sync-workflow',
-        'workflow_class' => SyncWorkflow::class,
-        'input' => [],
-    ],
-);
-```
-
-### Especificações mistas de cron e intervalo {#mixed-cron-and-interval-specs}
-
-Um único agendamento pode combinar expressões cron e intervalos. O mecanismo avalia todas as especificações e usa o horário de disparo futuro mais próximo:
-
-```php
-$schedule = ScheduleManager::createFromSpec(
-    scheduleId: 'mixed-schedule',
-    spec: [
-        'cron_expressions' => ['0 12 * * *'],  // noon daily
-        'intervals' => [['every' => 'PT6H']],  // every 6 hours
-        'timezone' => 'America/Chicago',
-    ],
-    action: [
-        'workflow_type' => 'report-workflow',
-        'workflow_class' => ReportWorkflow::class,
-        'input' => [],
-    ],
-);
-```
-
-O método `createFromSpec` aceita todos os mesmos parâmetros de ciclo de vida de `create()` (`overlapPolicy`, `jitterSeconds`, `maxRuns`, `connection`, `queue`, `namespace` etc.) como argumentos nomeados separados.
-
-## Políticas de sobreposição {#overlap-policies}
-
-Quando um agendamento dispara e a execução anterior ainda está ativa, a política de sobreposição controla o comportamento:
-
-| Política | Comportamento |
-|---|---|
-| `Skip` | Não iniciar uma nova execução (padrão) |
-| `BufferOne` | Manter um disparo pendente em buffer; ignorar os seguintes até esvaziá-lo. No próximo `tick()` após a conclusão da execução ativa, o disparo em buffer ocorre automaticamente. |
-| `BufferAll` | Manter todos os disparos pendentes em buffer, sem limite; cada disparo é processado sequencialmente conforme as execuções anteriores concluem. |
-| `AllowAll` | Iniciar a nova execução independentemente do estado da anterior |
-| `CancelOther` | Cancelar a execução anterior e iniciar a nova |
-| `TerminateOther` | Terminar a execução anterior e iniciar a nova |
-
-## Gerenciamento de agendamentos {#managing-schedules}
-
-### Pausar e retomar {#pause-and-resume}
-
-```php
-ScheduleManager::pause($schedule);
-
-// The schedule will not trigger while paused.
-
-ScheduleManager::resume($schedule);
-// next_fire_at is recalculated from now.
-```
-
-### Atualizar {#update}
-
-```php
-ScheduleManager::update(
-    $schedule,
-    cronExpression: '30 3 * * *',
-    timezone: 'America/Chicago',
-    overlapPolicy: ScheduleOverlapPolicy::AllowAll,
-    notes: 'Moved to 3:30 AM CT.',
-);
-```
-
-Somente uma mudança na especificação (expressões cron, intervalos ou fuso horário) ou no jitter recalcula `next_fire_at`. As demais atualizações o mantêm, então não podem pular um disparo pendente. O evento `ScheduleUpdated` lista em `changed_fields` apenas os campos cujo valor armazenado mudou.
-
-Uma atualização que não muda nada não registra evento e mantém `next_fire_at`, incluindo o jitter. Em um agendamento recém-carregado, `wasChanged()` no modelo retornado é `false`.
-
-Mudar a ação (tipo de workflow, argumentos, roteamento de fila ou timeouts) descarta os disparos em buffer sob `BufferOne` ou `BufferAll`, porque foram capturados para a ação antiga. Cada disparo descartado é registrado como um evento `ScheduleTriggerSkipped` com o motivo `action_changed` e seu `occurrence_time`.
-
-### Excluir {#delete}
-
-```php
-ScheduleManager::delete($schedule);
-```
-
-A exclusão é lógica: a linha permanece com status `deleted` e horário `deleted_at`. Um agendamento excluído não pode ser pausado, retomado, atualizado nem disparado. O id continua ocupado. Veja [Aplicar a partir da configuração](#apply-from-configuration).
-
-### Aplicar a partir da configuração {#apply-from-configuration}
-
-Ferramentas de deploy podem aplicar as mesmas definições de agendamento a cada deploy. Crie cada agendamento e atualize-o quando o id já estiver ocupado:
-
-```php
-use Workflow\V2\Exceptions\ScheduleAlreadyExistsException;
-use Workflow\V2\Support\ScheduleManager;
-
-try {
-    ScheduleManager::create(
-        scheduleId: 'daily-invoice-sync',
-        workflowClass: InvoiceSyncWorkflow::class,
-        cronExpression: '0 2 * * *',
-        timezone: 'America/New_York',
-    );
-} catch (ScheduleAlreadyExistsException $e) {
-    if ($e->existingStatus === 'deleted') {
-        throw $e; // The id belonged to a deleted schedule. Pick a new id.
-    }
-
-    ScheduleManager::update(
-        ScheduleManager::findByScheduleId($e->scheduleId, $e->namespace),
-        cronExpression: '0 2 * * *',
-        timezone: 'America/New_York',
+function createNightlyReport(Client $client): void
+{
+    $client->createSchedule(
+        spec: new ScheduleSpec(
+            cronExpressions: ['0 2 * * *'],
+            timezone: 'America/New_York',
+        ),
+        action: new ScheduleAction(
+            workflowType: 'reports.daily',
+            taskQueue: 'reports',
+            input: ['nightly'],
+        ),
+        scheduleId: 'nightly-report',
+        overlapPolicy: 'skip',
+        jitterSeconds: 300,
     );
 }
 ```
 
-Reaplicar uma definição sem mudanças não registra nada, então é seguro executar isso a cada deploy.
+`createSchedule()` devolve um `ScheduleHandle`; `$client->scheduleHandle($id)`
+devolve um para um agendamento existente.
 
-Ids de agendamento não podem ser reutilizados. Um agendamento excluído, inclusive um excluído ao esgotar `max_runs`, mantém seu id. Criar um agendamento com esse id lança `ScheduleAlreadyExistsException` com `existingStatus` `deleted`. Use um id novo.
+</TabItem>
+<TabItem value="python" label="Python">
 
-O Server nativo aplica a mesma regra de ids: criar um agendamento com um id ocupado retorna `409 schedule_already_exists`. A partir do Server nativo 3.6.0, reaplicar um agendamento sem mudanças também não faz nada: não registra nenhum evento `ScheduleUpdated` e mantém `next_fire_at`. O resultado da resposta continua sendo `updated`. Versões do Server nativo anteriores à 3.6.0 registram `ScheduleUpdated` e recalculam `next_fire_at` a cada atualização, mesmo sem mudanças.
+```python
+from durable_workflow import Client, ScheduleAction, ScheduleSpec
 
-### Descrever {#describe}
 
-```php
-$description = ScheduleManager::describe($schedule);
-
-$description->scheduleId;      // 'daily-invoice-sync'
-$description->namespace;       // 'default'
-$description->status;          // ScheduleStatus::Active
-$description->spec;            // ['cron_expressions' => ['0 2 * * *'], 'timezone' => 'America/New_York']
-$description->overlapPolicy;   // ScheduleOverlapPolicy::Skip
-$description->firesCount;      // 47
-$description->nextFireAt;      // DateTimeInterface|null
-$description->lastFiredAt;     // DateTimeInterface|null
-$description->latestInstanceId; // 'schedule:daily-invoice-sync:...'
-$description->jitterSeconds;   // 0
-$description->note;            // 'Runs every night at 2 AM ET.'
-$description->toArray();       // full array representation
+async def create_nightly_report(client: Client) -> None:
+    await client.create_schedule(
+        schedule_id="nightly-report",
+        spec=ScheduleSpec(cron_expressions=["0 2 * * *"], timezone="America/New_York"),
+        action=ScheduleAction(
+            workflow_type="reports.daily",
+            task_queue="reports",
+            input=["nightly"],
+        ),
+        overlap_policy="skip",
+        jitter_seconds=300,
+    )
 ```
 
-### Buscar pelo ID do agendamento {#find-by-schedule-id}
+`client.get_schedule_handle(schedule_id)` devolve um handle para um
+agendamento existente.
 
-```php
-$schedule = ScheduleManager::findByScheduleId('daily-invoice-sync');
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+O SDK de Rust não tem cliente de agendamentos. Crie e gerencie agendamentos
+com a CLI `dw`, outro SDK ou a API do Server; consulte o
+[SDK de Rust](https://rust.durable-workflow.com/). Um worker de Rust ainda
+pode executar o workflow agendado e ler a sua
+[origem de agendamento](#reading-the-occurrence).
+
+```bash
+dw schedule:create --schedule-id=nightly-report \
+  --workflow-type=reports.daily --task-queue=reports \
+  --cron="0 2 * * *" --timezone=America/New_York \
+  --overlap-policy=skip --jitter=300
 ```
 
-## Disparo de agendamentos {#triggering-schedules}
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-### Disparo manual {#manual-trigger}
+```ts title="create-nightly-report.ts"
+import { Client } from '@durable-workflow/sdk/client';
 
-```php
-$instanceId = ScheduleManager::trigger($schedule);
+export async function createNightlyReport(client: Client): Promise<void> {
+  await client.createSchedule({
+    scheduleId: 'nightly-report',
+    spec: { cronExpressions: ['0 2 * * *'], timezone: 'America/New_York' },
+    action: { workflow: 'reports.daily', taskQueue: 'reports', args: ['nightly'] },
+    overlapPolicy: 'skip',
+    jitterSeconds: 300,
+  });
+}
 ```
 
-Isso avalia imediatamente a política de sobreposição e, se permitido, inicia uma nova execução de workflow. Retorna o ID da instância do workflow iniciado ou `null` se o disparo foi ignorado.
+`client.scheduleHandle(id)` devolve um handle para um agendamento existente.
+O cliente de TypeScript não lê o histórico de auditoria de um agendamento.
 
-### Tick (avaliar todos os agendamentos vencidos) {#tick-evaluate-all-due-schedules}
+</TabItem>
+</Tabs>
 
-```php
-$results = ScheduleManager::tick();
+A CLI `dw` gerencia os mesmos agendamentos com `dw schedule:create`, `list`,
+`describe`, `update`, `pause`, `resume`, `trigger`, `backfill` e `delete`;
+consulte a [referência da CLI](../polyglot/cli-reference.md).
 
-// Returns rows with schedule_id, instance_id, outcome, occurrence_time,
-// last_fired_at, and next_fire_at when those fields apply.
-```
+## Especificações {#specs}
 
-`tick()` dispara os agendamentos vencidos, isto é, os agendamentos ativos cujo `next_fire_at` está no passado. Cada chamada inicia no máximo `$limit` deles (`tick(int $limit = 100)`), começando pelos mais antigos e repartidos em round-robin entre namespaces. Agendamentos vencidos além do limite continuam vencidos para a próxima chamada. O campo `occurrence_time` é o horário de disparo vencido observado pelo agendador. Após cada disparo, `next_fire_at` avança a partir da hora atual para a próxima ocorrência cron ou de intervalo.
+### Expressões cron e fusos horários {#time-zones-and-daylight-saving-time}
+
+As expressões cron selecionam horários locais no `timezone` do agendamento.
+As mudanças de relógio seguem estas regras:
+
+- Quando o campo de hora seleciona horas específicas, um horário local que
+  se repete quando os relógios são atrasados dispara uma vez, na sua primeira
+  ocorrência. Em Nova York, `30 1 * * *` dispara às 01:30 EDT nesse dia.
+- Um horário local pulado quando os relógios são adiantados dispara uma vez,
+  deslocado pelo tamanho do intervalo pulado. Em Nova York, `30 2 * * *`
+  dispara às 03:30 nesse dia.
+- Um campo de hora que seleciona todas as horas, como `*`, `*/1`, `0-23` ou
+  `@hourly`, mantém o comportamento por tempo decorrido durante a hora
+  repetida, então `*/15 * * * *` continua disparando a cada 15 minutos reais.
+
+Use `UTC` para evitar mudanças do relógio local, ou um intervalo quando uma
+duração decorrida fixa importa mais do que o horário local.
+
+### Intervalos {#interval-based-schedules}
+
+Um intervalo dispara a cada duração fixa, alinhado à época Unix mais um
+deslocamento opcional. O Server armazena ambos como durações ISO 8601, como
+`PT30M` ou `P1D`. Um intervalo de uma hora com um deslocamento de cinco
+minutos dispara aos `:05` de cada hora.
+
+| SDK | Intervalo |
+| --- | --- |
+| Go | `client.ScheduleInterval{Every: time.Hour, Offset: 5 * time.Minute}` |
+| PHP | `['every' => 'PT1H', 'offset' => 'PT5M']` |
+| Python | `{"every": "PT1H", "offset": "PT5M"}` |
+| TypeScript | `{ everySeconds: 3600, offsetSeconds: 300 }` |
+| CLI | `--interval=PT1H` |
+
+Uma especificação que contém várias expressões cron e intervalos dispara no
+horário futuro mais próximo entre todos eles.
+
+## Políticas de sobreposição {#overlap-policies}
+
+Quando um agendamento dispara enquanto a última execução que ele iniciou
+ainda está aberta, a política de sobreposição decide o que acontece:
+
+| Política | Comportamento |
+| --- | --- |
+| `skip` | Não inicia uma execução; registra o disparo ignorado. É o padrão. |
+| `buffer_one` | Retém um início até a execução aberta ser encerrada; os disparos seguintes são ignorados como `buffer_full`. |
+| `buffer_all` | Retém todos os inícios e os executa um após o outro, à medida que cada execução é encerrada. |
+| `cancel_other` | Cancela a execução aberta e depois inicia a nova. |
+| `terminate_other` | Termina a execução aberta e depois inicia a nova. |
+| `allow_all` | Inicia a nova execução em qualquer caso. |
+
+`cancel_other` e `terminate_other` encerram a execução aberta imediatamente
+com o motivo "Schedule overlap: cancel_other policy applied." (ou
+`terminate_other`); consulte [Cancelar e terminar](./cancel-and-terminate.md).
+O cliente de Go nomeia as políticas `client.ScheduleOverlapSkip`,
+`ScheduleOverlapBufferOne` e assim por diante; os outros clientes recebem as
+strings.
+
+## Gerencie um agendamento {#managing-schedules}
+
+| Operação | Rota | Efeito |
+| --- | --- | --- |
+| Descrever | `GET /api/schedules/{id}` | Especificação, ação, políticas, status, próximo horário de disparo, ações recentes e contadores. |
+| Listar | `GET /api/schedules` | Filtra por `status`, `workflow_type` e `query`, 50 por página por padrão, no máximo 200. |
+| Atualizar | `PUT /api/schedules/{id}` | Substitui os campos que você enviar. As execuções já iniciadas mantêm suas configurações. |
+| Pausar | `POST /api/schedules/{id}/pause` | Para de disparar, com uma nota opcional. |
+| Retomar | `POST /api/schedules/{id}/resume` | Calcula o próximo horário de disparo a partir de agora. Os disparos perdidos durante a pausa não são executados; faça o preenchimento retroativo deles se necessário. |
+| Disparar | `POST /api/schedules/{id}/trigger` | Dispara uma vez agora, com uma política de sobreposição opcional para esse disparo. |
+| Preencher retroativamente | `POST /api/schedules/{id}/backfill` | Dispara cada ocorrência entre um horário de início e um de fim. |
+| Histórico | `GET /api/schedules/{id}/history` | O fluxo de auditoria do agendamento. |
+| Excluir | `DELETE /api/schedules/{id}` | Interrompe o agendamento. As execuções que ele iniciou continuam em execução. |
+
+## Quando um agendamento dispara {#triggering-schedules}
 
 ### Política para disparos perdidos {#missed-fire-policy}
 
-A avaliação ao vivo dos agendamentos usa a semântica **disparar uma vez e retomar**. Se o agendador ficar indisponível durante um ou mais horários nominais de disparo, o primeiro tick após a recuperação inicia um workflow para o `next_fire_at` vencido, registra esse horário como `occurrence_time` e então avança `next_fire_at` a partir da hora atual. Ocorrências nominais adicionais que passaram durante a indisponibilidade são ignoradas pela avaliação ao vivo.
-
-A mesma regra se aplica quando o agendador está em execução, mas não consegue acompanhar a demanda. Um agendamento que ainda aguarda uma passagem quando chega seu próximo horário nominal dispara uma vez e ignora as ocorrências intermediárias. Consulte [Tamanho da passagem e rajadas](#pass-size-and-bursts).
-
-Use `backfill()` quando todas as ocorrências perdidas precisarem executar. O preenchimento retroativo enumera explicitamente a janela solicitada e registra cada ocorrência separadamente.
-
-### Comando Artisan {#artisan-command}
-
-Execute um único tick pela linha de comando:
-
-```bash
-php artisan workflow:v2:schedule-tick
-php artisan workflow:v2:schedule-tick --json
-php artisan workflow:v2:schedule-tick --limit=500
-```
-
-Para avaliar agendamentos continuamente, chame esse comando pelo agendador de tarefas do Laravel:
-
-```php
-// app/Console/Kernel.php
-$schedule->command('workflow:v2:schedule-tick')->everyMinute();
-```
+O disparo ao vivo usa **disparar uma vez e depois retomar**. Se o Server
+esteve fora do ar, ou não conseguiu acompanhar, durante um ou mais horários
+de disparo, a próxima passagem inicia uma execução para o horário atrasado,
+registra esse horário como seu `occurrence_time` e calcula o próximo horário
+de disparo a partir do relógio atual. As ocorrências intermediárias são
+puladas. Use o [preenchimento retroativo](#backfill) quando todas as
+ocorrências perdidas precisarem ser executadas.
 
 ### Tamanho da passagem e rajadas {#pass-size-and-bursts}
 
-Cada passagem de `workflow:v2:schedule-tick` inicia no máximo `limit`
-agendamentos vencidos e, separadamente, esvazia no máximo `limit` ações em
-buffer. `limit` vem da opção `--limit`; na falta dela, de
-`workflows.v2.schedules.tick_limit` (`DW_V2_SCHEDULE_TICK_LIMIT`); o padrão é
-100. Um valor que não seja um inteiro positivo faz o comando falhar sem avaliar
-nenhum agendamento; ele nunca é substituído por outro tamanho. A configuração e
-a opção exigem Workflow 2.16.0 ou posterior.
+Cada processo do Server executa um loop de manutenção: ele espera 250 ms,
+depois esvazia até 100 inícios em buffer e inicia até 100 agendamentos
+vencidos, primeiro os de `next_fire_at` mais antigo. O tamanho do lote é
+fixo. As passagens de agendamento são serializadas entre os nós do Server,
+então adicionar nós não aumenta a vazão. Uma rajada de `N` agendamentos
+vencidos ao mesmo tempo dispara em até `ceil(N / 100)` passagens, na ordem de
+vencimento.
 
-Os dois lotes são repartidos em round-robin entre namespaces, começando pelos
-mais antigos, de modo que um namespace muito ativo não atrasa os demais.
-Agendamentos vencidos além de `limit` continuam vencidos e são processados na
-próxima passagem. Quando `N` agendamentos vencem juntos, não há nenhum vencido
-mais antigo e todos os inícios têm sucesso, todos eles disparam em até
-`ceil(N / limit)` passagens. Com a receita de execução a cada minuto, o último
-inicia até `ceil(N / limit) - 1` minutos após o primeiro. Defina `limit` com um
-valor igual ou maior que a maior rajada esperada.
+Um início que o Server recusa é registrado como falha, e o agendamento passa
+para a próxima ocorrência. Um agendamento cuja especificação não pode ser
+avaliada continua vencido e é tentado novamente a cada passagem. Configure
+alertas para as métricas de operador `schedules.missed`,
+`schedules.oldest_overdue_at` e `schedules.max_overdue_ms`, e para aumentos
+em `schedules.failures_total`.
 
-O limite de tempo é maior quando:
+### Jitter {#jitter}
 
-- um início falha: a ocorrência continua vencida e é tentada novamente nas
-  passagens seguintes, de modo que um agendamento que continua falhando segue
-  ocupando uma vaga enquanto for o mais antigo;
-- agendamentos que venceram antes, ou outros agendamentos que vencem antes de a
-  rajada ser concluída, são selecionados primeiro;
-- ticks são executados com atraso ou deixam de ser executados.
+Agendamentos que compartilham uma expressão cron disparam todos no mesmo
+instante. Defina `jitter_seconds` para atrasar cada disparo por uma
+quantidade aleatória de 0 até esse número de segundos. O atraso é sorteado
+novamente sempre que o próximo horário de disparo é calculado: após um
+disparo, uma retomada ou uma atualização. O preenchimento retroativo ignora
+o jitter e usa os horários exatos das ocorrências.
 
-Sob sobrecarga contínua, um agendamento que espera além do seu próximo horário
-nominal dispara uma vez e ignora as ocorrências intermediárias, conforme descrito
-em [Política para disparos perdidos](#missed-fire-policy). Use `backfill()` se
-essas ocorrências precisarem executar.
+### Máximo de execuções {#max-runs}
 
-Configure alertas para as métricas de operador `schedules.missed`,
-`schedules.oldest_overdue_at` e `schedules.max_overdue_ms`, e para aumentos em
-`schedules.failures_total`.
+Com `max_runs`, o agendamento faz a contagem regressiva dos inícios
+restantes. Após o último, o Server exclui o agendamento e registra
+`ScheduleDeleted` com o motivo `max_runs_exhausted`.
 
-:::note Atualização de uma aplicação que publicou sua configuração antes da 2.16.0
+### Disparos ignorados {#skip-tracking}
 
-O Laravel mescla a configuração de um pacote a um arquivo de configuração
-publicado uma chave de nível superior por vez. Uma aplicação que publicou
-`config/workflows.php` antes da 2.16.0 mantém seu próprio array `v2`, portanto
-`DW_V2_SCHEDULE_TICK_LIMIT` não é lido: o comando usa 100 e continua aceitando
-`--limit`. Para usar a configuração, publique novamente o arquivo de
-configuração ou adicione esta entrada ao array `v2` do arquivo publicado:
-
-```php
-'schedules' => [
-    'tick_limit' => env('DW_V2_SCHEDULE_TICK_LIMIT', 100),
-],
-```
-
-:::
-
-### Server nativo {#native-server}
-
-O Server nativo 3.x avalia os agendamentos por conta própria, portanto não há
-comando para executar nem agendar. Cada processo do Server executa um loop de
-manutenção: aguarda 250 ms, depois esvazia até 100 ações em buffer e inicia até
-100 agendamentos vencidos, ordenados por `next_fire_at`, e então aguarda
-novamente. O tamanho do lote é fixo; não há configuração para ele. As passagens
-de agendamento são serializadas entre os nós do Server, portanto adicionar nós
-não aumenta a vazão. Uma rajada de `N` agendamentos vencidos dispara em até
-`ceil(N / 100)` passagens, na ordem de vencimento.
-
-Um início recusado pelo Server é registrado como falha, e o agendamento passa
-para sua próxima ocorrência, de modo que um agendamento com falha não mantém
-sua vaga. Um agendamento cuja especificação não pode ser avaliada continua
-vencido e é tentado novamente a cada passagem. O comando
-`schedule:evaluate --limit` do Server PHP congelado não se aplica ao Server
-nativo.
-
-## Máximo de execuções {#max-runs}
-
-Quando `maxRuns` é definido, o agendamento acompanha `remaining_actions`. Após o último disparo permitido, ele é excluído logicamente de forma automática.
-
-```php
-$schedule = ScheduleManager::create(
-    scheduleId: 'one-shot-retry',
-    workflowClass: RetryWorkflow::class,
-    cronExpression: '*/5 * * * *',
-    maxRuns: 3,
-);
-
-// After 3 triggers, the schedule status becomes 'deleted'.
-```
+Um disparo que não inicia nenhuma execução registra `ScheduleTriggerSkipped`
+com um motivo: `overlap_policy_skip`, `buffer_full`,
+`status_not_triggerable` (o agendamento está pausado ou excluído),
+`remaining_actions_exhausted` ou `already_fired_occurrence` (a execução
+dessa ocorrência já foi iniciada). A descrição mostra a contagem de disparos
+ignorados e o último motivo.
 
 ## Preenchimento retroativo {#backfill}
 
-O preenchimento retroativo dispara workflows para ocorrências cron passadas que foram perdidas, por exemplo após uma pausa no agendamento, uma indisponibilidade na implantação ou uma criação tardia:
+O preenchimento retroativo inicia uma execução para cada ocorrência da
+especificação em uma janela passada, por exemplo após uma pausa, uma
+indisponibilidade ou uma criação tardia. Cada ocorrência usa seu horário
+exato, sem jitter. A política de sobreposição vale para cada ocorrência,
+exceto que `buffer_one` e `buffer_all` atuam como `allow_all`, porque um
+preenchimento retroativo deve iniciar cada ocorrência em vez de colocá-la em
+fila. Você pode passar uma política para todo o preenchimento retroativo.
+Uma janela com mais de 10.000 ocorrências é recusada com
+`422 backfill_range_too_large`, e um preenchimento retroativo para quando
+`max_runs` se esgota.
 
-```php
-$results = ScheduleManager::backfill(
-    $schedule,
-    from: new DateTimeImmutable('2026-04-10 00:00:00'),
-    to: new DateTimeImmutable('2026-04-14 00:00:00'),
-);
-
-// Returns: [['schedule_id' => '...', 'instance_id' => '...|null', 'cron_time' => '...'], ...]
-```
-
-Cada ocorrência cron perdida é disparada sequencialmente. A política de sobreposição do agendamento vale para cada ocorrência, com uma exceção: **políticas de buffer (`BufferOne`, `BufferAll`) são tratadas como `AllowAll` durante o preenchimento retroativo**. O buffer é um mecanismo de controle de fluxo em tempo real que não se aplica a operações de recuperação de atrasos. O preenchimento retroativo deve iniciar cada ocorrência perdida, em vez de colocá-las em um buffer que nunca será esvaziado. Você também pode sobrescrever a política explicitamente:
-
-```php
-$results = ScheduleManager::backfill(
-    $schedule,
-    from: new DateTimeImmutable('2026-04-10 00:00:00'),
-    to: new DateTimeImmutable('2026-04-14 00:00:00'),
-    overlapPolicyOverride: ScheduleOverlapPolicy::AllowAll,
-);
-```
-
-O preenchimento retroativo respeita `maxRuns`. Se as ações restantes do agendamento se esgotarem durante a operação, ela para e o agendamento é excluído automaticamente.
+| SDK | Preenchimento retroativo |
+| --- | --- |
+| Go | `handle.Backfill(ctx, start, end, client.ScheduleOverlapAllowAll)` |
+| PHP | `$handle->backfill('2026-11-01T00:00:00Z', '2026-11-04T00:00:00Z')` |
+| Python | `await handle.backfill(start_time="2026-11-01T00:00:00Z", end_time="2026-11-04T00:00:00Z")` |
+| TypeScript | `await handle.backfill(start, end)` com valores `Date` |
+| CLI | `dw schedule:backfill nightly-report --start-time=... --end-time=...` |
 
 ## IDs de execução {#run-ids}
 
-Uma execução iniciada para uma ocorrência do agendamento, seja um disparo agendado, um preenchimento retroativo ou uma ação em buffer, recebe um ID determinístico de instância de workflow:
+Uma execução iniciada para uma ocorrência, por um disparo ao vivo, um
+preenchimento retroativo ou um início em buffer, recebe um ID de workflow
+determinístico:
 
 ```text
 schedule.ns:{namespace hash}:{schedule ID length}:{schedule ID}:backfill:{occurrence}
 ```
 
-- `{namespace hash}` são os primeiros 32 caracteres hexadecimais do SHA-256 do namespace do agendamento.
-- `{schedule ID length}` é o comprimento do ID do agendamento em bytes.
-- `{occurrence}` é o horário da ocorrência em segundos Unix. O sufixo é `backfill` em todas as ocorrências, não só nos preenchimentos retroativos.
-- Se o ID completo passar de 191 caracteres, ou se o ID do agendamento contiver um caractere fora de `[A-Za-z0-9._:-]`, a parte `{schedule ID length}:{schedule ID}` é substituída por `h:{SHA-256 do ID do agendamento}` (64 caracteres hexadecimais).
-
-Por exemplo, o agendamento `nightly` no namespace `default` disparado em 2026-11-18 às 09:00 UTC inicia `schedule.ns:37a8eec1ce19687d132fe29051dca629:7:nightly:backfill:1794992400`.
-
-O namespace faz parte do ID, então agendamentos com o mesmo ID em namespaces diferentes iniciam instâncias separadas. Uma ocorrência cuja execução já foi iniciada não é iniciada de novo: o disparo repetido é ignorado e registrado como `already_fired_occurrence`.
-
-Onde o formato se aplica:
-
-- **Workflow embutido 2.15.15 e posteriores.** Um `trigger()` manual não tem ocorrência, então seu ID termina com o horário do disparo em milissegundos Unix em vez de `backfill:{occurrence}`. Execuções iniciadas por versões anteriores mantêm seus IDs `schedule:{scheduleId}:{suffix}`.
-- **Server nativo 3.13.0 e posteriores.** Disparos manuais não têm ocorrência e mantêm IDs gerados pelo servidor. Execuções iniciadas por versões anteriores do Server mantêm seus IDs gerados.
-
-## Leitura da ocorrência no código do workflow {#reading-the-occurrence-in-workflow-code}
-
-Um agendamento passa os mesmos argumentos a todas as execuções, inclusive as de preenchimento retroativo. Para saber qual ocorrência uma execução representa, chame `$this->scheduleOrigin()` no workflow. O método retorna um `Workflow\V2\Support\ScheduleOrigin`, ou `null` para uma execução que nenhum agendamento iniciou. Ele está disponível a partir do Workflow embutido 2.30.0.
-
-- `scheduleId` é o identificador do agendamento.
-- `occurrenceTime` é o horário avaliado pelo agendador, como `DateTimeImmutable`. Em um tick, é o horário de disparo com jitter. Em um preenchimento retroativo, é a ocorrência passada enumerada. É `null` em um `trigger()` manual, que não tem ocorrência.
-- `triggerNumber` indica qual disparo do agendamento foi este, começando em 1.
-
-O valor vem do próprio evento de histórico `ScheduleTriggered` da execução, gravado junto com o início da execução. Ele está disponível na primeira tarefa de workflow e é o mesmo em todo replay. Não é o horário de início da execução nem `Workflow::now()`, então não se desloca com o jitter, atrasos do agendador ou inícios em buffer.
-
-Um relatório diário que processa o dia anterior à sua ocorrência:
-
-```php
-use Workflow\V2\Workflow;
-
-final class DailyReportWorkflow extends Workflow
-{
-    public function handle(): mixed
-    {
-        $windowEnd = $this->scheduleOrigin()?->occurrenceTime
-            ?? throw new LogicException('Start this workflow from a schedule.');
-        $windowStart = $windowEnd->modify('-1 day');
-
-        return Workflow::activity(
-            BuildReport::class,
-            $windowStart->format(DATE_ATOM),
-            $windowEnd->format(DATE_ATOM),
-        );
-    }
-}
-```
-
-Com o cron `0 0 * * *` e jitter, um tick que dispara às 00:00:12 UTC de 2026-11-18 cobre de 2026-11-17T00:00:12 a 2026-11-18T00:00:12. Um preenchimento retroativo que abrange as ocorrências da meia-noite de 1º, 2 e 3 de novembro inicia três execuções cujas janelas terminam nessas meias-noites, embora as três comecem agora.
-
-Quais execuções mantêm a origem:
-
-- **Continue-as-new.** A sucessora pertence à mesma execução agendada. Ela registra o `ScheduleTriggered` da antecessora logo após o próprio início e lê a mesma origem. O Server nativo faz isso desde a 3.5.0.
-- **Repetições e redrive.** As repetições de atividade acontecem dentro da execução, então veem a mesma origem. Uma execução iniciada por agendamento nunca é repetida como uma nova execução, e o redrive de uma execução com falha iniciada por agendamento é recusado com `unsupported_history`. Nenhuma execução repetida pode perder a origem.
-- **Disparos posteriores.** Cada disparo, seja tick ou preenchimento retroativo, inicia sua própria execução com sua própria origem.
-
-Execuções iniciadas antes de esta API existir já têm o evento, então também leem sua origem. Históricos sem o evento leem `null`.
-
-Workers em modo de serviço leem o mesmo valor do seu contexto de workflow. Use-os com o Server nativo 3.13.0 ou posterior, que registra o evento `ScheduleTriggered` que eles leem.
-
-- SDK de PHP 3.13.0 e posteriores: `WorkflowContext::scheduleOrigin()`.
-- SDK de Python 2.19.0 e posteriores: `ctx.schedule_origin`.
-- SDK de Rust 4.19.0 e posteriores: `ctx.schedule_origin()`.
-
-## Roteamento por fila {#queue-routing}
-
-Quando `connection` ou `queue` é definido em um agendamento, os workflows disparados são encaminhados a essa conexão e fila, em vez do padrão da classe de workflow:
-
-```php
-$schedule = ScheduleManager::create(
-    scheduleId: 'priority-sync',
-    workflowClass: InvoiceSyncWorkflow::class,
-    cronExpression: '0 * * * *',
-    connection: 'redis',
-    queue: 'high-priority',
-);
-
-// Every triggered run dispatches to redis/high-priority,
-// regardless of InvoiceSyncWorkflow's default routing.
-```
-
-A precedência de roteamento é: campos do agendamento → padrões da classe de workflow → configuração global de fila.
-
-## Variação aleatória de horário {#jitter}
-
-Quando vários agendamentos compartilham a mesma expressão cron, todos disparam no mesmo instante, criando um pico simultâneo de carga. O parâmetro `jitterSeconds` espalha os disparos por uma janela aleatória para suavizar a carga.
-
-```php
-$schedule = ScheduleManager::create(
-    scheduleId: 'hourly-report',
-    workflowClass: ReportWorkflow::class,
-    cronExpression: '0 * * * *',
-    jitterSeconds: 300, // fire within 0–300 seconds after the top of the hour
-);
-```
-
-Quando `jitterSeconds` é definido, cada `next_fire_at` calculado recebe um deslocamento aleatório entre 0 e `jitterSeconds`, inclusive. A variação é sorteada novamente a cada cálculo do próximo disparo, após um disparo, retomada ou atualização.
-
-A variação só se aplica ao horário de disparo da avaliação por tick armazenado no banco. A enumeração do preenchimento retroativo sempre usa horários cron canônicos, sem variação, para que as ocorrências recuperadas coincidam com os horários cron exatos.
-
-Definir `jitterSeconds` como `0`, o padrão, desabilita totalmente a variação: os horários de disparo correspondem exatamente ao cron.
-
-## Tipos de evento de histórico {#history-event-types}
-
-Eventos de ciclo de vida de agendamentos são registrados em dois fluxos separados:
-
-- **Linhagem da execução de workflow.** Quando um agendamento dispara um
-  workflow, um evento `ScheduleTriggered` é acrescentado ao histórico da
-  execução iniciada (`workflow_history_events`). Isso dá à execução um
-  vínculo verificável com o agendamento que a iniciou.
-- **Fluxo de auditoria do agendamento.** Cada transição de ciclo de vida do
-  agendamento é registrada no log de auditoria por agendamento
-  (`workflow_schedule_history_events`), com um campo `sequence` que aumenta
-  monotonicamente. O fluxo de auditoria é a fonte de verdade sobre “o que
-  aconteceu com este agendamento”; o histórico da execução é a fonte de
-  verdade sobre “por que esta execução foi iniciada”.
-
-Ambos os fluxos usam o mesmo enum `HistoryEventType` e o mesmo registro de
-chaves de payload `HistoryEventPayloadContract`, mantendo sincronizados os
-nomes dos eventos e os formatos de payload entre os fluxos.
-
-### Evento de linhagem da execução (na execução de workflow iniciada) {#run-lineage-event-on-the-started-workflow-run}
-
-`ScheduleTriggered` é acrescentado ao histórico da execução de workflow
-disparada com as seguintes chaves de payload:
-
-- `schedule_id`: identificador do agendamento visível ao usuário.
-- `schedule_ulid`: chave primária ULID interna do agendamento.
-- `cron_expression`, `timezone`, `overlap_policy`: expressão cron principal,
-  fuso horário IANA e política de sobreposição ativos no momento do disparo.
-- `trigger_number`: número desse disparo, contado a partir de 1.
-- `occurrence_time`: horário de disparo avaliado pelo agendador. Disparos por
-  tick registram o `next_fire_at` vencido; disparos retroativos registram a
-  ocorrência enumerada. Com a variação aleatória habilitada, o valor de
-  disparos por tick inclui o horário com variação armazenado no agendamento.
-
-### Fluxo de auditoria do agendamento (no próprio agendamento) {#schedule-audit-stream-on-the-schedule-itself}
-
-Cada transição de ciclo de vida é registrada no fluxo de auditoria do próprio
-agendamento. As sequências começam em `1` para `ScheduleCreated` e aumentam
-monotonicamente por agendamento.
-
-| Evento | Quando é registrado | Chaves de payload |
-| --- | --- | --- |
-| `ScheduleCreated` | O agendamento foi criado | `spec`, `action`, `overlap_policy`, `next_fire_at`, `command_context` |
-| `SchedulePaused` | O agendamento foi pausado | `reason`, `paused_at`, `command_context` |
-| `ScheduleResumed` | O agendamento foi retomado | `next_fire_at`, `command_context` |
-| `ScheduleUpdated` | O cron, fuso horário, especificação, ação ou política do agendamento foi alterado | `changed_fields`, `spec`, `action`, `overlap_policy`, `next_fire_at`, `command_context` |
-| `ScheduleTriggered` | Uma execução de workflow foi iniciada pelo agendamento | `workflow_instance_id`, `workflow_run_id`, `outcome`, `effective_overlap_policy`, `trigger_number`, `occurrence_time`, `command_context` |
-| `ScheduleTriggerSkipped` | Um disparo foi ignorado pela política de sobreposição, por status que não permite disparo ou por ações esgotadas | `reason`, `skipped_trigger_count`, `last_skipped_at`, `occurrence_time`, `command_context` |
-| `ScheduleDeleted` | O agendamento foi excluído logicamente, por chamada explícita de exclusão ou por esgotar `max_runs` (`reason: max_runs_exhausted`) | `reason`, `deleted_at`, `command_context` |
-
-`command_context` contém os atributos de principal, ID de requisição, origem
-e motivo registrados por `ScheduleManager` quando o chamador passa um
-`CommandContext`. Ele é opcional: eventos registrados sem contexto omitem a
-chave, em vez de gravar um valor em branco.
-
-### Estabilidade do contrato de payload {#payload-contract-stability}
-
-As chaves de payload das duas tabelas acima são declaradas em
-`Workflow\V2\Support\HistoryEventPayloadContract`, verificadas em cada gravação
-e fixadas por cobertura de testes no pacote de workflow. Adicionar uma chave
-a qualquer evento de agendamento é uma mudança no formato de transmissão e
-segue as regras de alteração de eventos de histórico do
-[contrato de compatibilidade de versões](../compatibility.md).
-
-### Retenção {#retention}
-
-No Laravel embarcado, o Workflow a partir da versão 2.29.0 mantém por padrão até 1.000 instantâneos
-de auditoria por agendamento. O primeiro evento, normalmente `ScheduleCreated`, e os mais recentes
-mantêm seus números de sequência originais. Defina `DW_V2_SCHEDULE_AUDIT_HISTORY_LIMIT` ou
-`workflows.v2.schedules.audit_history_limit` como um inteiro maior ou igual a 2 para alterar o
-limite.
-
-Cada novo evento de auditoria remove até 100 instantâneos antigos. Para reduzir manualmente o
-histórico de um agendamento existente, repita o comando a seguir até `retained_events` ficar menor
-ou igual a `configured_limit`.
-
-```sh
-php artisan workflow:v2:schedule-audit-prune --namespace=orders --schedule=daily-invoices
-```
-
-A exclusão de um agendamento pela API registra `ScheduleDeleted` e preserva o histórico de auditoria
-retido e os registros de disparo. Após excluir fisicamente a linha do agendamento, limpe seus
-registros órfãos no espaço de nomes exato.
-
-```sh
-php artisan workflow:v2:schedule-audit-prune --namespace=orders --limit=500
-```
-
-O limite da limpeza se aplica à soma dos eventos de auditoria e dos registros de disparo. Repita o
-comando até `audit_events_deleted` e `occurrences_deleted` chegarem a zero. Use `--null-namespace`
-no lugar de `--namespace` para linhas antigas cujo espaço de nomes seja `NULL` no SQL.
-
-Antes de ativar o limite, execute a migração de ocorrências de agendamento e encerre os agendadores
-antigos e os processos que gravam agendamentos. Em uma atualização por etapas, defina
-`workflows.v2.schedules.audit_history_limit` como `null` do PHP até que esses processos parem. Os
-registros de disparo permanecem após a remoção de instantâneos e continuam evitando inícios
-duplicados. [Instruções de
-atualização](https://github.com/durable-workflow/workflow/releases/tag/2.29.0)
-
-### Visibilidade {#visibility}
-
-O fluxo de auditoria é exposto por todas as interfaces do operador:
-
-- **No processo (Eloquent).** `WorkflowSchedule::historyEvents()`
-  (resolvido por `ConfiguredV2Models::query(
-  'schedule_history_event_model', ...)`) retorna o fluxo de um agendamento
-  a partir da aplicação host.
-- **HTTP do Waterline.** `GET /waterline/api/v2/schedules/{scheduleId}/history`
-  retorna o fluxo com paginação por cursor usando `limit` (1–500, padrão 100)
-  e `after_sequence`. A resposta é restrita ao namespace do Waterline, para
-  que implantações com vários tenants só vejam as linhas de auditoria do seu tenant.
-- **Interface do Waterline.** A ação **Histórico** em cada linha do registro de
-  agendamentos abre uma janela modal com o fluxo desse agendamento. Eventos
-  são exibidos com sequência, horário registrado, tipo, IDs vinculados de
-  instância e execução de workflow e payload formatado. O controle
-  **Carregar mais** avança o cursor em lotes de 100.
-- **HTTP do servidor independente.** `GET /api/schedules/{scheduleId}/history`
-  no servidor independente retorna o mesmo fluxo com o mesmo contrato de
-  paginação e as mesmas regras de escopo `X-Namespace`. O histórico permanece
-  disponível após a exclusão lógica, pois a trilha de auditoria permite ao
-  operador reconstruir um agendamento removido.
-- **CLI.** `dw schedule:history <schedule-id>` imprime o fluxo em uma tabela
-  (`Seq`, `Event`, `Recorded At`, `Workflow Refs`), com uma indicação
-  **More events available** quando `has_more` é true. `--limit` e
-  `--after-sequence` são encaminhados ao endpoint do servidor, `--all`
-  pagina todos os eventos restantes e `--output=json` / `--output=jsonl`
-  emitem saída estruturada. `jsonl` remove o envelope de cursor para que
-  cada linha seja um evento autossuficiente.
-- **SDK Python.** `Client.get_schedule_history(schedule_id, *, limit=None,
-  after_sequence=None)` retorna uma única `ScheduleHistoryPage`, e
-  `Client.iter_schedule_history(schedule_id, *, limit=None, after_sequence=None)`
-  é um `AsyncIterator[ScheduleHistoryEvent]` que pagina o fluxo completo com
-  os mesmos argumentos nomeados. `ScheduleHandle` expõe os métodos de
-  conveniência correspondentes `.history(...)` e `.iter_history(...)`.
-  `limit` é restringido pelo servidor entre 1 e 500 (padrão 100), e
-  `after_sequence` é um cursor não negativo obtido do `next_cursor` da página anterior.
-
-Todas essas interfaces leem a mesma tabela `workflow_schedule_history_events`.
-O contrato de chaves de payload em
-[Estabilidade do contrato de payload](#payload-contract-stability) vale
-independentemente da interface usada pelo operador.
-
-### Comportamento da migração para agendamentos anteriores à auditoria {#migration-behavior-for-pre-audit-schedules}
-
-O fluxo de auditoria de agendamentos foi introduzido com a tabela
-`workflow_schedule_history_events`. Agendamentos criados antes dessa migração
-não recebem um evento retroativo `ScheduleCreated`. `ScheduleManager`
-registra eventos de auditoria apenas conforme ocorrem transições de ciclo de
-vida, e a migração não sintetiza um evento retroativo para agendamentos existentes.
-
-O que isso significa para operadores:
-
-- O fluxo de um agendamento preexistente fica vazio até sua próxima transição
-  de ciclo de vida. Pausar, retomar, atualizar, disparar, ignorar um disparo
-  ou excluir o agendamento acrescenta eventos normalmente a partir daí.
-- Os números de sequência ainda começam em `1` e aumentam monotonicamente
-  por agendamento. Um agendamento preexistente cujo primeiro evento registrado
-  é `SchedulePaused` terá `sequence = 1` nessa linha. A ausência de um
-  `ScheduleCreated` anterior é esperada.
-- Eventos `ScheduleTriggered` e `ScheduleTriggerSkipped` são gravados sempre
-  que um tick avalia o agendamento. Assim, qualquer agendamento que dispare
-  em cadência cron após a migração acumulará linhas de auditoria sem intervenção do operador.
-- Nenhuma ação do operador é necessária para incluir um agendamento no fluxo
-  de auditoria. O fluxo está sempre habilitado; só não tem linhas até a
-  gravação do primeiro evento após a migração.
-
-## Rastreamento de disparos ignorados {#skip-tracking}
-
-Quando um disparo é ignorado pela política de sobreposição, por status que não permite disparo ou por ações esgotadas, o agendamento registra:
-
-- `last_skip_reason`: por que o disparo mais recente foi ignorado (por exemplo, `overlap_policy_skip`, `status_not_triggerable`, `remaining_actions_exhausted`)
-- `last_skipped_at`: quando o disparo foi ignorado
-- `skipped_trigger_count`: número acumulado de disparos ignorados
-
-Esses campos são incluídos em `ScheduleManager::describe()` e na API de detalhes de agendamento do Waterline.
-
-## Escopo de namespace {#namespace-scoping}
-
-Agendamentos pertencem a um namespace. Quando `namespace` é passado a `create()` ou `createFromSpec()`, o agendamento fica restrito a ele. Quando omitido, herda o `workflows.v2.namespace` configurado, cujo padrão é `'default'`.
-
-IDs de agendamento são únicos dentro de um namespace. O mesmo `scheduleId` pode existir em namespaces diferentes sem conflito.
-
-O iniciador PHP padrão de agendamentos passa o namespace armazenado do
-agendamento à instância de workflow, à execução e às tarefas duráveis. Uma
-mudança posterior no namespace padrão da aplicação não move as execuções de
-um agendamento existente. Use Workflow 2.4.2 ou posterior para essa propagação de namespace.
-
-```php
-$schedule = ScheduleManager::create(
-    scheduleId: 'daily-sync',
-    workflowClass: SyncWorkflow::class,
-    cronExpression: '0 2 * * *',
-    namespace: 'billing',
-);
-
-// Find by schedule ID within a namespace:
-$found = ScheduleManager::findByScheduleId('daily-sync', namespace: 'billing');
-```
-
-Quando o Waterline é configurado com um namespace (`waterline.namespace`), os endpoints de lista e detalhes de agendamentos ficam automaticamente restritos a ele. Isso garante que implantações com vários tenants mostrem apenas agendamentos pertencentes ao namespace do operador.
-
-## Banco de dados {#database}
-
-A tabela de agendamentos (`workflow_schedules`) é criada pela migração `2026_04_14_000157`. A classe do modelo é configurável por `workflows.v2.schedule_model`.
-
-Se sua implantação executa migrações do pacote junto com migrações da aplicação, a migração 157 detecta uma tabela `workflow_schedules` preexistente e a trata adequadamente: se a tabela já corresponde ao schema do pacote, é mantida como está; se foi criada por uma migração de compatibilidade anterior com outro schema, é substituída.
+- `{namespace hash}` são os primeiros 32 caracteres hexadecimais do SHA-256
+  do namespace.
+- `{schedule ID length}` é o comprimento em bytes do ID do agendamento.
+- `{occurrence}` é o horário da ocorrência em segundos Unix. O sufixo é
+  `backfill` para todas as ocorrências, não apenas para os preenchimentos
+  retroativos.
+- Se o ID inteiro passar de 191 caracteres, ou se o ID do agendamento tiver
+  um caractere fora de `[A-Za-z0-9._:-]`, a parte
+  `{schedule ID length}:{schedule ID}` passa a ser
+  `h:{SHA-256 of the schedule ID}`.
+
+Por exemplo, o agendamento `nightly` no namespace `default`, disparando em
+2026-11-18 09:00 UTC, inicia
+`schedule.ns:37a8eec1ce19687d132fe29051dca629:7:nightly:backfill:1794992400`.
+Como o ID é derivado da ocorrência, a mesma ocorrência nunca inicia duas
+vezes. Um disparo manual não tem ocorrência e recebe um ID gerado.
+
+## Leia a ocorrência no código de workflow {#reading-the-occurrence}
+
+Um agendamento passa a mesma entrada para todas as execuções. Para saber a
+qual ocorrência uma execução corresponde, leia a origem do agendamento no
+código de workflow. Ela vem do próprio evento `ScheduleTriggered` da
+execução, então é a mesma em cada replay e não varia com o jitter, com
+atrasos do Server ou com inícios em buffer. O horário da ocorrência fica
+vazio para um disparo manual, e a origem fica vazia para uma execução que
+nenhum agendamento iniciou.
+
+| SDK | Origem do agendamento |
+| --- | --- |
+| Go | `origin, ok := workflow.ScheduleOriginOf(ctx)`, com `ScheduleID`, `OccurrenceTime` e `TriggerNumber` |
+| PHP | `$context->scheduleOrigin()` devolve um `ScheduleOrigin` com `scheduleId`, `occurrenceTime` e `triggerNumber`, ou `null` |
+| Python | `ctx.schedule_origin` tem `schedule_id`, `occurrence_time` e `trigger_number`, ou é `None` |
+| Rust | `ctx.schedule_origin()?` devolve `Option<ScheduleOrigin>` com `schedule_id`, `occurrence_time` e `trigger_number` |
+| TypeScript | Não disponível. Passe a janela na entrada do agendamento ou leia `ScheduleTriggered` do histórico da execução por meio do cliente. |
+
+Por exemplo, um relatório diário pode cobrir as 24 horas anteriores ao
+horário da sua ocorrência, de modo que um preenchimento retroativo de três
+meias-noites passadas gera três relatórios diferentes, mesmo que as três
+execuções comecem agora. Uma execução que continua como novo mantém sua
+origem: o Server copia o evento `ScheduleTriggered` para a nova execução.
+
+## Histórico {#history-event-types}
+
+A execução que um agendamento inicia registra `ScheduleTriggered` com
+`schedule_id`, `overlap_policy`, `trigger_number`, `cron_expression`,
+`timezone` e `occurrence_time`.
+
+O fluxo de auditoria do agendamento, lido com a rota de histórico, registra
+cada mudança de ciclo de vida com um número de sequência que começa em 1:
+
+| Evento | Quando |
+| --- | --- |
+| `ScheduleCreated` | O agendamento foi criado. |
+| `SchedulePaused`, `ScheduleResumed` | Ele foi pausado ou retomado. |
+| `ScheduleUpdated` | Sua especificação, ação ou políticas mudaram. |
+| `ScheduleTriggered` | Ele iniciou uma execução. |
+| `ScheduleTriggerSkipped` | Um disparo não iniciou nenhuma execução. |
+| `ScheduleDeleted` | Ele foi excluído ou esgotou `max_runs`. |
+
+Os agendamentos pertencem a um namespace: o mesmo ID de agendamento em dois
+namespaces nomeia dois agendamentos, e as execuções deles recebem IDs
+diferentes.

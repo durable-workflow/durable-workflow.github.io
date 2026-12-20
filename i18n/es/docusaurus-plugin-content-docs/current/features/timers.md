@@ -1,108 +1,215 @@
 ---
 sidebar_position: 4
 title: Temporizadores
-description: Usa temporizadores duraderos y tiempo determinista del workflow sin depender del reloj real del proceso.
+description: Pausa un workflow con un temporizador durable que el Durable Workflow Server registra y dispara, en los SDK de Go, PHP, Python, Rust y TypeScript, y lee el tiempo del workflow de forma segura ante el replay.
 tags:
   - timers
   - deterministic-time
   - waits
 keywords:
-  - temporizadores duraderos
+  - temporizadores durables
   - tiempo determinista
-  - workflow now
+  - sleep de workflow
 ---
 
-import TimerSimulator from '@site/src/components/TimerSimulator';
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Temporizadores {#timers}
 
-:::caution Biblioteca Laravel integrada
+Un temporizador durable pausa un workflow durante un tiempo determinado. El
+Server guarda el plazo, de modo que la espera sobrevive a reinicios de workers,
+reinicios del Server y despliegues, y ningún worker retiene una tarea mientras
+espera. Usa un temporizador para demoras, recordatorios, intervalos de sondeo y
+plazos.
 
-Esta página documenta la biblioteca Laravel integrada (`durable-workflow/workflow`), que está congelada: recibe correcciones de seguridad, pero no funciones nuevas. Los proyectos nuevos usan el modo servicio; consulta [Llevar una aplicación Laravel al modo servicio](/docs/laravel-adoption/).
+## Qué registra el Server {#what-the-server-records}
 
-:::
+Cuando el código de workflow inicia un temporizador, el worker devuelve un
+comando `start_timer` con un campo `delay_seconds`. Después, el Server:
 
-El framework permite suspender un workflow y reanudarlo más tarde. Los temporizadores son duraderos: sobreviven a reinicios y fallos y conservan la coherencia con la reproducción del workflow. Sirven para implementar demoras, reintentos y tiempos de espera.
+- exige que `delay_seconds` sea un número entero no negativo y, si no lo es,
+  rechaza la finalización de la tarea de workflow completa;
+- registra un evento `TimerScheduled` con el ID del temporizador, su secuencia
+  en la ejecución, la demora y el plazo `fire_at`, que calcula con su propio
+  reloj en el momento de registrar el comando;
+- cuando pasa `fire_at`, registra `TimerFired` y da a la ejecución una nueva
+  tarea de workflow, de modo que el workflow se reanuda después del
+  temporizador;
+- registra `TimerCancelled` para un temporizador que sigue pendiente cuando la
+  ejecución se cancela, se termina, agota su timeout o continúa como nueva.
 
-Para usarlos, llama a `timer($duration)` dentro del workflow:
+Una demora de cero vence de inmediato. Un temporizador vencido pasa a poder
+dispararse; la disponibilidad de workers y el trabajo acumulado deciden cuándo
+se ejecuta la siguiente tarea de workflow, así que un temporizador garantiza que
+el workflow no se reanuda antes de tiempo, no que se reanuda en un instante
+exacto.
+
+Los temporizadores cuentan para el límite de temporizadores pendientes de la
+ejecución, 2.000 por defecto; consulta
+[Límites estructurales](../constraints/structural-limits.md#pending-activities-children-and-timers).
+Durante el replay, el worker compara cada temporizador con sus eventos
+registrados. El código que cambia la demora de un temporizador o lo elimina hace
+fallar el replay de las ejecuciones que ya lo registraron, así que coloca esos
+cambios detrás de un [marcador de versión](./versioning.md).
+
+## Iniciar un temporizador {#start-a-timer}
+
+Cada ejemplo espera 24 horas y después llama a la actividad `reminders.send`.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package reminders
+
+import (
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Reminder struct {
+	UserID string
+}
+
+var SendReminder = dw.Activity[Reminder, string]("reminders.send")
+
+func remindLater(ctx workflow.Context, input Reminder) (string, error) {
+	if err := workflow.Sleep(ctx, 24*time.Hour); err != nil {
+		return "", err
+	}
+	return workflow.CallActivity(ctx, SendReminder, input)
+}
+```
+
+`workflow.Sleep` acepta una duración positiva de segundos enteros. Devuelve su
+error de inmediato: el SDK lo usa para suspender el workflow en el temporizador.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\timer;
-use Workflow\V2\Workflow;
+<?php
 
-class MyWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class RemindLaterWorkflow
 {
-    public function handle(): string
+    #[Workflow('reminders.remind-later')]
+    public function run(WorkflowContext $context, string $userId): string
     {
-        timer(30);
+        $context->sleep('24 hours');
 
-        return 'The workflow waited 30 seconds.';
+        return $context->activity('reminders.send', [$userId]);
     }
 }
 ```
 
-<TimerSimulator />
+`sleep()` acepta segundos como `int` o `float`, una cadena como
+`'30 minutes'` o un `DateInterval`. Consulta [duraciones del SDK de PHP](../polyglot/php.md#durations).
 
-## Resolución de los retrasos {#delay-resolution}
+</TabItem>
+<TabItem value="python" label="Python">
 
-Los retrasos de los temporizadores duraderos se expresan en segundos enteros.
-Pase segundos enteros, como `timer(1)`. Al usar una cadena de intervalo de PHP
-o `CarbonInterval`, una duración positiva con fracciones de segundo se redondea
-hacia arriba al siguiente segundo entero. Por tanto, 100 ms se convierten en un
-segundo. `timer(0)` sigue resolviéndose dentro de la tarea actual.
+```python
+from durable_workflow import workflow
 
-Los workflows PHP en modo servicio usan `WorkflowContext::sleep()` y `deferTimer()`.
-Desde PHP SDK 3.9.0 aceptan las mismas cadenas e intervalos con el mismo
-redondeo; consulte [duraciones del PHP SDK](../polyglot/php.md#durations).
 
-Que un temporizador venza permite procesarlo. La latencia de la cola y la carga
-de los workers pueden retrasar su ejecución, por lo que esta resolución no
-garantiza un instante exacto de reanudación ni reduce la precisión de las marcas
-de tiempo almacenadas. Consulte las [pruebas](../testing.md#keeping-delay-tests-fast)
-para evitar esperas reales.
+@workflow.defn(name="reminders.remind-later")
+class RemindLater:
+    def run(self, ctx, user_id):
+        yield ctx.sleep(24 * 60 * 60)
+        return (yield ctx.schedule_activity("reminders.send", [user_id]))
+```
 
-Comportamiento de los temporizadores:
+`ctx.start_timer(seconds)` acepta segundos enteros; `ctx.sleep(seconds)` también
+acepta un float.
 
-- cada llamada `timer()` crea una fila duradera y eventos tipados `TimerScheduled`, `TimerFired` y, al quedar sustituido, `TimerCancelled`;
-- los temporizadores diferidos usan una tarea dedicada antes de reanudar la tarea de workflow;
-- `timer(0)` se dispara dentro de la tarea de workflow y no crea una tarea de temporizador;
-- la reproducción y las consultas consideran el historial tipado `TimerScheduled`, `TimerFired` y `TimerCancelled` la autoridad sobre su ciclo de vida. Los temporizadores puros siguen bloqueados hasta que llega el evento de disparo confirmado, y el detalle de ejecución seleccionada reconstruye desde el historial las esperas abiertas, disparadas o canceladas;
-- Waterline muestra las esperas en el detalle de ejecución y las cargas del panel;
-- los comandos `cancel()` y `terminate()` del motor sustituyen de forma duradera las esperas abiertas. Los trabajos tardíos de temporizador no hacen nada y no reabren la ejecución.
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-Los temporizadores de cualquier duración funcionan con todos los controladores de colas de Laravel, incluido Amazon SQS. El motor divide automáticamente las esperas largas según el límite por mensaje del controlador.
+```rust
+use durable_workflow::{json, Worker};
+use std::time::Duration;
 
-`sideEffect()` permite capturar instantáneas seguras para la reproducción, como aleatoriedad o entradas de una bifurcación que solo se leen una vez.
-
-## Leer tiempo determinista {#reading-deterministic-time}
-
-Dentro del workflow, usa `Workflow::now()` (o `Workflow\V2\now()`) en lugar del helper `now()` de Laravel o `Carbon::now()` para obtener la hora actual:
-
-```php
-use function Workflow\V2\activity;
-use function Workflow\V2\now;
-use Workflow\V2\Workflow;
-
-class DurationAwareWorkflow extends Workflow
-{
-    public function handle(string $name): array
-    {
-        $startedAt = Workflow::now();
-        $greeting = activity(GreetingActivity::class, $name);
-        $finishedAt = Workflow::now();
-
-        return [
-            'greeting' => $greeting,
-            'took_ms' => $finishedAt->getTimestampMs() - $startedAt->getTimestampMs(),
-        ];
-    }
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("reminders.remind-later", |ctx, input| async move {
+        let user_id = input.get(0).cloned().unwrap_or_default();
+        ctx.sleep(Duration::from_secs(24 * 60 * 60)).await?;
+        ctx.activity("reminders.send", json!([user_id])).await
+    });
 }
 ```
 
-`Workflow::now()` avanza al reproducir eventos: devuelve el `recorded_at` de la última finalización de actividad, disparo de temporizador, recepción de señal, resolución de condición o finalización de hijo que haya consumido la reproducción. Antes de consumir eventos devuelve el `started_at` de la ejecución. Fuera de una fibra de workflow (por ejemplo, en una actividad o un método de consulta que delega en un helper ajeno al workflow), recurre al `now()` del reloj real.
+`ctx.start_timer(duration)` es la misma llamada con otro nombre.
 
-Usar `Workflow::now()` conserva el determinismo: dos reproducciones del mismo historial producen los mismos valores de tiempo aunque el reloj real haya avanzado.
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-Las lecturas repetidas entre pasos duraderos devuelven el mismo valor. Por eso un bucle con plazo alrededor de un temporizador duradero termina, y la diferencia entre las lecturas tras dos pasos duraderos es el tiempo transcurrido registrado entre ellos. Un paso en línea como `sideEffect()` también mueve `Workflow::now()` a su hora registrada; los relojes de los SDK en modo servicio informan esa lectura como no disponible, así que consulta las [diferencias entre los relojes de los SDK](../polyglot/python.md#clock-differences-across-sdks) antes de portar ese código.
+```ts title="remind-later.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-No uses la hora del workflow para ordenar los eventos emitidos: varios eventos pueden llevar el mismo valor. Ordénalos por [offset de Workflow Stream](../polyglot/workflow-streams.md), [secuencia del outbox](./message-streams.md) o un contador local al workflow.
+const sendReminder = defineActivity<[userId: string], string>('reminders.send');
+
+export const remindLater = defineWorkflow('reminders.remind-later', async (ctx, userId: string) => {
+  await ctx.sleep(24 * 60 * 60);
+  return await ctx.activity(sendReminder, userId);
+});
+```
+
+`ctx.sleep(seconds)` acepta un número entero no negativo de segundos.
+
+</TabItem>
+</Tabs>
+
+## Resolución de las demoras {#delay-resolution}
+
+El Server almacena las demoras en segundos enteros. Cada SDK convierte su tipo
+de duración antes de enviar el comando:
+
+| SDK | Demora aceptada | Conversión |
+| --- | --- | --- |
+| Go | `time.Duration` | Debe ser un número entero positivo de segundos. |
+| PHP | `int`, `float`, cadena de duración, `DateInterval` | Se redondea hacia arriba al siguiente segundo entero, así que `0.1` se convierte en `1`. |
+| Python | `start_timer(int)`, `sleep(float)` | `sleep()` redondea hacia arriba al siguiente segundo entero. |
+| Rust | `std::time::Duration` | Se redondea hacia arriba al siguiente segundo entero. |
+| TypeScript | `number` | Debe ser un número entero no negativo de segundos. |
+
+Las duraciones equivalentes registran un historial idéntico, así que en PHP
+`'30 minutes'` y `1800` se reproducen como el mismo temporizador. Las pruebas que
+no deben esperar en tiempo real pueden usar las herramientas de prueba del SDK;
+consulta [Pruebas](../testing.md).
+
+Para esperar una señal o una condición con un plazo, combina un temporizador con
+la espera; consulta [Señal + temporizador](./signal+timer.md) y
+[Esperas por condición](./condition-waits.md). Para hacer competir un
+temporizador con una actividad o un workflow hijo, consulta
+[Concurrencia](./concurrency.md).
+
+## Leer el tiempo del workflow {#reading-deterministic-time}
+
+El código de workflow no debe leer el reloj del sistema, porque un replay horas
+después vería otra hora y podría tomar otra rama. Usa el reloj seguro ante el
+replay del SDK, que devuelve los mismos valores en cada replay:
+
+| SDK | Reloj seguro ante el replay |
+| --- | --- |
+| Go | `ctx.Now()` devuelve el tiempo reproducido del workflow. |
+| PHP | `$context->replayNow()` devuelve el inicio de la ejecución y después la hora registrada de cada paso durable consumido. |
+| Python | `ctx.replay_now()` avanza como el de PHP; `ctx.now()` se queda en la hora de inicio de la ejecución. |
+| Rust | `ctx.replay_now()` avanza como el de PHP. |
+| TypeScript | No disponible. Pasa la hora como argumento o regístrala una vez con `ctx.sideEffect()`. |
+
+Las lecturas repetidas entre dos pasos durables devuelven el mismo valor, así
+que un bucle que compara el tiempo del workflow con un plazo termina. Cuando los
+relojes de PHP, Python y Rust no pueden garantizar una hora, como justo después
+de un efecto secundario, lanzan un error en lugar de adivinar; consulta
+[Tiempo de workflow seguro ante el replay](../polyglot/rust.md#replay-safe-workflow-time).
+
+No uses el tiempo del workflow para ordenar eventos: varios eventos pueden tener
+la misma hora. Ordénalos por el offset del
+[stream del workflow](../polyglot/workflow-streams.md) o por un contador local
+del workflow.

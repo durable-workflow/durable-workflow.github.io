@@ -1,258 +1,396 @@
 ---
 sidebar_position: 16
+title: Скасування та примусове завершення
+description: Закрийте запуск workflow як скасований або примусово завершений чи спершу запросіть кооперативне очищення, з правилами Durable Workflow Server, клієнтами та кодом workflow Go, PHP, Python, Rust і TypeScript SDK.
+tags:
+  - cancellation
+  - termination
+  - workflows
+keywords:
+  - скасувати workflow
+  - примусово завершити workflow
+  - кооперативне скасування
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Скасування та примусове завершення {#cancel-and-terminate}
 
-:::caution Вбудована бібліотека Laravel
+Server пропонує три способи зупинити запущений workflow:
 
-Ця сторінка описує вбудовану бібліотеку Laravel (`durable-workflow/workflow`), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+- **Cancel** одразу закриває запуск зі статусом `cancelled`.
+- **Terminate** одразу закриває запуск зі статусом `terminated`.
+- **Запит на скасування** залишає запуск відкритим і дає коду workflow змогу
+  виконати очищення, перш ніж запуск закриється як `cancelled`, у межах
+  дедлайну очищення.
 
-:::
+Cancel і terminate ніколи не відновлюють виконання коду workflow: жоден блок
+catch, блок `finally` чи компенсація не виконується. Використовуйте запит на
+скасування, коли workflow має спершу відкотити виконану роботу.
 
-Цей посібник описує вбудований Laravel API `Workflow\V2\WorkflowStub`.
-Для клієнтів і worker у сервісному режимі використовуйте
-[посібник PHP SDK](https://php.durable-workflow.com/),
-[довідник скасування Python](https://python.durable-workflow.com/reference/errors/#durable_workflow.errors.ActivityCancelled) або
-[API життєвого циклу Rust](https://rust.durable-workflow.com/durable_workflow/struct.Client.html#method.cancel_workflow).
+## Що записує Server {#what-the-server-records}
 
-Cancel і terminate — це повноцінні стійкі команди, які закривають активний workflow. Обидві записуються в історію команд, створюють типізовані події історії та відображаються у Waterline.
+Cancel і terminate — це durable команди на
+`POST /api/workflows/{workflowId}/cancel` і `.../terminate`, які діють на
+поточний запуск workflow. Необов'язкова причина `reason` завдовжки не більше
+1 000 символів зберігається разом із командою та подіями історії. Коли Server
+приймає команду, він закриває запуск в одній транзакції:
 
-У поточному вбудованому API обидві команди закривають запуск негайно.
-**Cancel** записує результат `cancelled`, а **terminate** — `terminated`.
-Жодна не планує очищення всередині закритого workflow. Вбудований Laravel
-також надає `requestCancellation()` для кооперативного очищення з обмеженим
-часом. Server і SDK для PHP, Python, Rust та TypeScript підтримують окремий
-кооперативний запит із worker, які його вмикають. Контракт можливостей, кінцевих
-термінів, очищення й відновлення наведено в розділі
-[Кооперативне скасування](/docs/polyglot/cancellation).
+1. Записує команду й подію `CancelRequested` або `TerminateRequested` з
+   причиною.
+2. Скасовує відкриті workflow task-и запуску, його відкриті activity (з
+   `ActivityCancelled`) і його очікувані timer-и (з `TimerCancelled`).
+3. Записує невдачу з категорією `cancelled` або `terminated`, задає статус і
+   причину закриття запуску як `cancelled` або `terminated` і додає кінцеву
+   подію `WorkflowCancelled` або `WorkflowTerminated` з ідентифікатором
+   невдачі та причиною.
+4. Закриває очікувані update, застосовує parent-close policy кожного
+   відкритого дочірнього workflow і повідомляє батьківському запуску результат
+   через `ChildRunCancelled` або `ChildRunTerminated`.
 
-## Cancel {#cancel}
+Скасування виконання activity не відкочує того, що activity вже зробила в
+іншій системі. Worker activity дізнається про нього під час свого наступного
+heartbeat.
 
-Cancel негайно переводить запуск у стан `cancelled` і записує стійку історію.
+### Коли Server відмовляє {#when-the-server-refuses}
 
-```php
-use Workflow\V2\WorkflowStub;
+| Випадок | Відповідь |
+| --- | --- |
+| У просторі імен немає workflow з таким ідентифікатором | `404` з причиною `instance_not_found` |
+| Поточний запуск уже закрито | `409` з `outcome: rejected_not_active` і `rejection_reason: run_not_active`; відмова все одно записується як команда |
+| Команда для конкретного запуску називає запуск, який уже не є поточним | `409` з причиною `historical_run_command_rejected` |
+| Причина довша за 1 000 символів | `422` з причиною `invalid_cancellation_reason` |
 
-$workflow = WorkflowStub::load('order-123');
+### Адресування одного запуску {#run-targeted-commands}
 
-$result = $workflow->cancel();
+`POST /api/workflows/{workflowId}/runs/{runId}/cancel` і `.../terminate`
+діють лише тоді, коли `runId` досі є поточним запуском. Використовуйте їх,
+коли запуск міг продовжитися як новий (continue-as-new) після того, як ви
+прочитали його ідентифікатор, щоб команда ніколи випадково не потрапила до
+новішого запуску.
 
-$result->accepted();   // true
-$result->outcome();    // "cancelled"
-$result->commandId();  // Durable command id
-$result->reason();     // null (no reason provided)
-```
+## Скасування або примусове завершення запуску {#cancel-or-terminate}
 
-### Cancel із причиною {#cancel-with-reason}
+Кожен приклад закриває поточний запуск `order-42` із причиною.
 
-Можна надати структуровану причину, щоб розрізняти скасування користувачем, політикою та оператором у журналі аудиту, історії команд і Waterline.
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-```php
-$result = $workflow->cancel('Customer requested cancellation');
+```go
+package orders
 
-$result->reason(); // "Customer requested cancellation"
-```
+import (
+	"context"
 
-Причина зберігається в стійкому записі команди та типізованих подіях історії `CancelRequested` і `WorkflowCancelled`, тому залишається доступною під час відтворення, експорту та автономного аналізу.
+	"go.durable-workflow.com/sdk/client"
+)
 
-### Дія cancel {#what-cancel-does}
-
-Коли команду cancel прийнято, рушій закриває всі відкриті виконання activity й очікувані timer, переводить запуск у стан `cancelled` та відновлює батьківський workflow, який очікує на скасований дочірній, щоб той міг отримати результат.
-
-### Коли cancel відхиляється {#cancel-is-rejected-when}
-
-- Екземпляр ще не розпочався: `rejection_reason = instance_not_started`
-- Поточний запуск уже закрито: `rejection_reason = run_not_active`
-- Cancel для вибраного запуску адресує історичний, а не поточний запуск: `rejection_reason = selected_run_not_current`
-
-## Terminate {#terminate}
-
-Terminate негайно закриває активний workflow без планування подальшого коду workflow. Як і cancel, він не надає часового вікна очищення. Використовуйте його, коли потрібен окремий результат `terminated`.
-
-```php
-$result = $workflow->terminate();
-
-$result->accepted();   // true
-$result->outcome();    // "terminated"
-```
-
-### Terminate із причиною {#terminate-with-reason}
-
-```php
-$result = $workflow->terminate('Operator emergency shutdown');
-
-$result->reason(); // "Operator emergency shutdown"
-```
-
-### Дія terminate {#what-terminate-does}
-
-Terminate виконує ті самі транзакційні кроки, що й cancel, але:
-
-- Натомість записує події історії `TerminateRequested` та `WorkflowTerminated`.
-- Створює запис `WorkflowFailure` із `failure_category = terminated` та `propagation_kind = terminated`.
-- Задає `closed_reason = terminated` для запуску.
-- Не планує подальше виконання коду workflow.
-
-### Коли terminate відхиляється {#terminate-is-rejected-when}
-
-Діють ті самі умови відхилення, що й для cancel.
-
-## Команди для вибраного запуску {#run-targeted-commands}
-
-Cancel і terminate можуть адресувати конкретний запуск замість поточного запуску екземпляра.
-
-```php
-$selectedRun = WorkflowStub::loadRun($runId);
-$result = $selectedRun->attemptCancel('Draining old run');
-
-$result->targetScope(); // "run"
-```
-
-Команди для вибраного запуску відхиляються з `selected_run_not_current`, якщо адресований запуск уже не є поточним запуском екземпляра. Відповідь містить `requested_run_id` (адресований запуск) та `resolved_run_id` (поточний запуск, який слід використовувати далі).
-
-## API без винятків {#non-throwing-api}
-
-Використовуйте `attemptCancel()` та `attemptTerminate()` для обробки відхилення без винятків:
-
-```php
-$result = $workflow->attemptCancel('Duplicate order');
-
-if ($result->rejected()) {
-    $result->rejectionReason(); // e.g. "run_not_active"
+func terminateOrder(ctx context.Context, c *client.Client) error {
+	handle, err := client.SelectWorkflow[any](ctx, c, "order-42")
+	if err != nil {
+		return err
+	}
+	_, err = handle.Terminate(ctx, client.TerminationOptions{Reason: "Duplicate order"})
+	return err
 }
 ```
 
-`cancel()` та `terminate()` спричиняють `LogicException` у разі відхилення.
+Клієнт Go примусово завершує вибраний запуск і запитує скасування за
+допомогою `handle.RequestCancellation`, але не має негайного cancel. Для цього
+використовуйте маршрут `/cancel` або CLI `dw`. `client.SelectRun` прив'язує
+відомий ідентифікатор запуску, тож його команди адресують конкретний запуск.
 
-## Webhook {#webhooks}
+</TabItem>
+<TabItem value="php" label="PHP">
 
-Cancel і terminate доступні через маршрути webhook:
+```php
+<?php
 
-```text
-POST /webhooks/instances/{workflowId}/cancel
-POST /webhooks/instances/{workflowId}/terminate
-POST /webhooks/instances/{workflowId}/runs/{runId}/cancel
-POST /webhooks/instances/{workflowId}/runs/{runId}/terminate
-```
+use DurableWorkflow\Client;
 
-Передайте причину в тілі запиту:
-
-```json
+function stopOrder(Client $client): void
 {
-  "reason": "Operator: duplicate order"
+    $handle = $client->workflowHandle('order-42');
+
+    $handle->cancel('Customer withdrew the order');
+    // or: $handle->terminate('Duplicate order');
 }
 ```
 
-Відповідь містить результат команди, публічний ID екземпляра та причину:
+Передайте ідентифікатор запуску другим аргументом `workflowHandle()` і
+викличте `cancelSelectedRun()` або `terminateSelectedRun()`, щоб адресувати
+цей запуск.
 
-```json
-{
-  "outcome": "cancelled",
-  "workflow_id": "order-123",
-  "run_id": "01J10000000000000000000021",
-  "reason": "Operator: duplicate order",
-  "command_id": "01J40000000000000000000021",
-  "command_status": "accepted"
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Client
+
+
+async def stop_order(client: Client) -> None:
+    handle = client.get_workflow_handle("order-42")
+    await handle.cancel(reason="Customer withdrew the order")
+    # or: await handle.terminate(reason="Duplicate order")
+```
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{Client, Result, WorkflowCommandOptions};
+
+pub async fn stop_order(client: &Client) -> Result<()> {
+    client
+        .cancel_workflow(
+            "order-42",
+            WorkflowCommandOptions::new().reason("Customer withdrew the order"),
+        )
+        .await?;
+    // or: client.terminate_workflow("order-42", WorkflowCommandOptions::new().reason("Duplicate order"))
+    Ok(())
 }
 ```
+
+`cancel_workflow_run` і `terminate_workflow_run` адресують один запуск.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="stop-order.ts"
+import { Client } from '@durable-workflow/sdk/client';
+
+export async function stopOrder(client: Client): Promise<void> {
+  const handle = client.handle('order-42');
+  await handle.cancel('Customer withdrew the order');
+  // or: await handle.terminate('Duplicate order');
+}
+```
+
+Передайте ідентифікатор запуску другим аргументом `client.handle()`, щоб
+адресувати цей запуск.
+
+</TabItem>
+</Tabs>
+
+CLI має ті самі команди: `dw workflow:cancel` і `dw workflow:terminate`.
+
+## Запит на скасування з очищенням {#request-cancellation}
+
+`POST /api/workflows/{workflowId}/runs/{runId}/request-cancellation` просить
+запуск виконати очищення й зупинитися. Тіло запиту приймає `reason` і
+`cleanup_timeout_seconds` від 1 до 3 600, типово 600. Перший запит повертає
+`202`; повторний повертає `200` з початковим ідентифікатором запиту й
+дедлайном і не подовжує його.
+
+Запуск залишається відкритим. Server доставляє запит коду workflow під час
+його наступного durable очікування і до закриття запуску приймає лише команди
+очищення: activity, timer-и, локальні activity, side effects, а також
+завершення workflow успіхом або невдачею. Що б код workflow потім не зробив —
+повернув значення, повторно викинув помилку чи завершився невдачею, — запуск
+закривається як `cancelled`. Якщо дедлайн очищення мине раніше, Server сам
+закриває запуск як `cancelled`. Пізніший cancel або terminate усе одно
+закриває його негайно.
+
+Worker-и, які виконують workflow, мають підтримувати кооперативне скасування:
+Go, PHP, Python, Rust і TypeScript SDK його підтримують, причому worker-и PHP,
+Python і Rust вмикають його явно. Див. [Кооперативне скасування](../polyglot/cancellation.md)
+щодо можливості, політик для дочірніх workflow і activity та областей
+скасування.
+
+| SDK | Запит із клієнта |
+| --- | --- |
+| Go | `handle.RequestCancellation(ctx, client.CancellationOptions{Reason: "...", CleanupTimeout: 30 * time.Second})` |
+| PHP | `$client->workflowHandle($id)->requestCancellation('...', 30)` |
+| Python | `await client.get_workflow_handle(id).request_cancellation(reason="...", cleanup_timeout_seconds=30)` |
+| Rust | `client.request_workflow_cancellation(id, CooperativeCancellationOptions::new().reason("...").cleanup_timeout_seconds(30))` |
+| TypeScript | `await client.handle(id).requestCancellation('...', { cleanupTimeoutSeconds: 30 })` |
 
 ## Захищене очищення після запиту на скасування {#protected-cleanup}
 
-`requestCancellation()` залишає запуск активним. Код workflow отримує запит під час наступного довговічного виклику як `Workflow\V2\Exceptions\WorkflowCancellationRequestedException`. Як і `WorkflowCancelledException`, він розширює `\Error`, тому `catch (\Exception $e)` його не перехоплює. Перехоплюйте його за назвою або використовуйте `finally`.
+Код workflow отримує запит як помилку в durable виклику, на який він чекає.
+Перехопіть її, виконайте очищення, а потім викиньте її повторно. Кожен приклад
+звільняє зарезервований товар, коли доставку скасовано.
 
-Виконуйте очищення, якому потрібні довговічні виклики, усередині `cancellationShield()`. Усередині щита activity, timer і дочірні workflow виконуються звичайно й не отримують запит повторно:
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package shipping
+
+import (
+	"errors"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct {
+	ID string
+}
+
+var (
+	ShipOrder    = dw.Activity[Order, string]("orders.ship")
+	ReleaseStock = dw.Activity[Order, string]("inventory.release")
+)
+
+func shipOrder(ctx workflow.Context, order Order) (string, error) {
+	result, err := workflow.CallActivity(ctx, ShipOrder, order)
+	var cancelled *workflow.CancellationError
+	if errors.As(err, &cancelled) {
+		if _, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order); cleanupErr != nil {
+			return "", cleanupErr
+		}
+		return "", err
+	}
+	return result, err
+}
+```
+
+`*workflow.CancellationError` містить ідентифікатор запиту, причину та
+дедлайн очищення. Durable виклики після неї виконуються звичайно до настання
+дедлайну.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\{activity, cancellationShield};
-use Workflow\V2\Exceptions\WorkflowCancellationRequestedException;
-use Workflow\V2\Workflow;
+<?php
 
-final class ShipOrderWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Exception\WorkflowCancelled;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class ShipOrderWorkflow
 {
-    public function handle(string $orderId): string
+    #[Workflow('orders.ship-order')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        $reservationId = activity(ReserveStockActivity::class, $orderId);
-
         try {
-            activity(ShipOrderActivity::class, $orderId);
-        } catch (WorkflowCancellationRequestedException $request) {
-            cancellationShield(fn () => activity(ReleaseStockActivity::class, $reservationId));
+            return $context->activity('orders.ship', [$orderId]);
+        } catch (WorkflowCancelled $request) {
+            $context->cancellationShield(
+                static fn () => $context->activity('inventory.release', [$orderId]),
+            );
 
             throw $request;
         }
-
-        return 'shipped';
     }
 }
 ```
 
-Повторне викидання запиту або звичайне повернення закриває запуск як `cancelled`. Щит не подовжує дедлайн очищення, заданий `requestCancellation()`, а примусова зупинка й тайм-аути запуску та виконання так само закривають запуск. `compensate()` у saga автоматично виконується під щитом. Див. [Sagas](./sagas.md). SDK для режиму сервісу мають такий самий щит. Див. [Кооперативне скасування](/docs/polyglot/cancellation) і сайт кожного SDK.
+Усередині `cancellationShield()` durable виклики виконуються, а не отримують
+запит повторно. Worker має вмикати кооперативне скасування.
 
-## Скасування не є помилкою для випадкового перехоплення {#cancellation-is-not-an-error-you-catch-by-accident}
+</TabItem>
+<TabItem value="python" label="Python">
 
-Скасування — це явний результат життєвого циклу, а не неочікувана помилка
-застосунку. У вбудованому пакеті
-`Workflow\V2\Exceptions\WorkflowCancelledException` успадковує `\Error`,
-а не `\Exception`. Блок `catch (\Exception $e)` його не перехопить,
-а `catch (\Throwable $t)` — перехопить.
+```python
+from durable_workflow import workflow
+from durable_workflow.errors import WorkflowCancelled
 
-Під час читання результату скасованого workflow перехоплюйте виняток за
-назвою, якщо потрібно відрізнити скасування від інших помилок. Перехоплення
-винятку результату не відкриває скасований запуск знову й не планує очищення
-всередині нього.
 
-## Waterline {#waterline}
-
-Waterline надає cancel і terminate як дії оператора в детальному перегляді вибраного запуску. Дані деталей містять прапорці `can_cancel` та `can_terminate`, визначені стійким станом.
-
-Перегляд історії команд показує кожну команду cancel або terminate з причиною, ідентичністю ініціатора та результатом. Поле `commands[*].reason` містить причину, надану оператором або кодом виклику, якщо її було задано.
-
-## Відповідність станів {#status-mapping}
-
-Запуски `cancelled` та `terminated` потрапляють до категорії стану `failed` для маршрутизації списків. Поля `status` та `closed_reason` розрізняють їх:
-
-| Стан | Категорія стану | Причина закриття |
-| --- | --- | --- |
-| `cancelled` | `failed` | `cancelled` |
-| `terminated` | `failed` | `terminated` |
-
-## Типізована історія {#typed-history}
-
-Скасований запуск створює таку послідовність історії:
-
-```
-StartAccepted
-WorkflowStarted
-... (workflow progress) ...
-CancelRequested       <- reason field present when supplied
-TimerCancelled        <- for each open timer
-ActivityCancelled     <- for each open activity
-WorkflowCancelled     <- failure_id, failure_category, reason when supplied
+@workflow.defn(name="orders.ship-order")
+class ShipOrder:
+    def run(self, ctx, order_id):
+        try:
+            return (yield ctx.schedule_activity("orders.ship", [order_id]))
+        except WorkflowCancelled:
+            with ctx.cancellation_shield():
+                yield ctx.schedule_activity("inventory.release", [order_id])
+            raise
 ```
 
-Примусово завершений запуск створює:
+`WorkflowCancelled` походить від `BaseException`, тому `except Exception` не
+перехоплює його випадково.
 
-```
-StartAccepted
-WorkflowStarted
-... (workflow progress) ...
-TerminateRequested    <- reason field present when supplied
-TimerCancelled        <- for each open timer
-ActivityCancelled     <- for each open activity
-WorkflowTerminated    <- failure_id, failure_category, reason when supplied
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Error, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.ship-order", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        match ctx.activity("orders.ship", json!([order_id.clone()])).await {
+            Err(Error::WorkflowCancellationRequested(request)) => {
+                let _shield = ctx.cancellation_shield()?;
+                ctx.activity("inventory.release", json!([order_id])).await?;
+                Err(Error::WorkflowCancellationRequested(request))
+            }
+            other => other,
+        }
+    });
+}
 ```
 
-## Порівняння cancel і terminate {#cancel-vs-terminate}
+Тримайте guard щита живим на час викликів очищення. Worker має бути зібраний
+із `.cooperative_cancellation(true)`.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="ship-order.ts"
+import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const ship = defineActivity<[orderId: string], string>('orders.ship');
+const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
+
+export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
+  try {
+    return await ctx.activity(ship, orderId);
+  } catch (error) {
+    if (error instanceof CancelledError) {
+      await ctx.activity(releaseStock, orderId);
+    }
+    throw error;
+  }
+});
+```
+
+Скасування запуску надходить як `CancelledError`, чий `scopeId` дорівнює
+`'root'`, і водночас спрацьовує abort для `ctx.signal`.
+
+</TabItem>
+</Tabs>
+
+Дедлайн очищення діє і всередині щита, а terminate і тайм-аути workflow
+так само закривають запуск. Див. [Sagas](./sagas.md) щодо компенсації та
+[Тайм-аути](./timeouts.md#timeout-cleanup) щодо очищення, яке запускає
+дедлайн.
+
+## Статус та історія {#status-and-history}
+
+Обидва результати вважаються невдачами у фільтрах списків; відрізняють їх
+необроблений статус і причина закриття:
 
 | | Cancel | Terminate |
 | --- | --- | --- |
-| Планується подальший код workflow | Ні | Ні |
-| Відкриті activity скасовуються | Так | Так |
-| Відкриті timer скасовуються | Так | Так |
-| Метадані причини | Так | Так |
-| Стійка історія команд | Так | Так |
-| Батьківський workflow отримує дочірній результат | Так | Так |
-| Записується помилка | Так (`cancelled`) | Так (`terminated`) |
-| Категорія стану | `failed` | `failed` |
-| Причина закриття | `cancelled` | `terminated` |
+| Статус і причина закриття запуску | `cancelled` | `terminated` |
+| Категорія статусу | `failed` | `failed` |
+| Категорія невдачі | `cancelled` | `terminated` |
+| Код workflow виконується спершу | Ні | Ні |
+| Відкриті activity і timer-и | Скасовуються | Скасовуються |
+| Історія | `CancelRequested`, потім `WorkflowCancelled` | `TerminateRequested`, потім `WorkflowTerminated` |
+| Батьківський workflow бачить | `ChildRunCancelled` | `ChildRunTerminated` |
+
+Історія скасованого запуску виглядає так:
+
+```text
+WorkflowStarted
+... workflow progress ...
+CancelRequested       reason, when supplied
+ActivityCancelled     one per open activity
+TimerCancelled        one per pending timer
+WorkflowCancelled     failure_id, failure_category, closed_reason, reason
+```
+
+Waterline пропонує cancel і terminate на сторінці деталей запуску й показує
+кожну команду з її причиною та результатом. Читання результату скасованого або
+примусово завершеного запуску викидає помилку скасування або примусового
+завершення відповідного SDK; запуск при цьому знову не відкривається.
+
+Якщо ви запускаєте workflow за допомогою вбудованої бібліотеки Laravel, див.
+[Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).

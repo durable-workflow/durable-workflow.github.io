@@ -1,240 +1,373 @@
 ---
 sidebar_position: 16
+title: 取消与终止
+description: 依据 Durable Workflow Server 的规则，借助 Go、PHP、Python、Rust 和 TypeScript SDK 的客户端与工作流代码，把工作流运行关闭为已取消或已终止，或先请求协作式清理。
+tags:
+  - cancellation
+  - termination
+  - workflows
+keywords:
+  - 取消工作流
+  - 终止工作流
+  - 协作式取消
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # 取消与终止 {#cancel-and-terminate}
 
-:::caution 嵌入式 Laravel 库
+Server 提供三种停止运行中工作流的方式：
 
-本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+- **取消**会立即以状态 `cancelled` 关闭运行。
+- **终止**会立即以状态 `terminated` 关闭运行。
+- **请求取消**会让运行保持打开，让工作流代码在清理截止时间内先执行清理，
+  然后运行才以 `cancelled` 关闭。
 
-:::
+取消和终止从不恢复执行工作流代码：不会运行任何 catch 块、`finally`
+块或补偿。如果工作流必须先撤销已做的工作，请使用取消请求。
 
-本指南介绍嵌入式 Laravel 的 `Workflow\V2\WorkflowStub` API。服务模式客户端和 Worker 请使用 [PHP SDK 指南](https://php.durable-workflow.com/)、[Python 取消参考](https://python.durable-workflow.com/reference/errors/#durable_workflow.errors.ActivityCancelled)或 [Rust 生命周期 API](https://rust.durable-workflow.com/durable_workflow/struct.Client.html#method.cancel_workflow)。
+## Server 记录什么 {#what-the-server-records}
 
-取消和终止是关闭运行中工作流的正式持久命令。二者都记录在命令历史中，产生类型化历史事件，并在 Waterline 展示。
+取消和终止是位于 `POST /api/workflows/{workflowId}/cancel` 和 `.../terminate`
+上的持久命令，作用于工作流的当前运行。可选的 `reason` 最多 1,000 个字符，
+会与命令和历史事件一起保存。Server 接受命令后，会在一个事务中关闭运行：
 
-当前嵌入式 API 中，两个命令都立即关闭运行。**取消**记录 `cancelled` 结果，**终止**记录 `terminated` 结果。两者都不会在已关闭工作流内调度清理。嵌入式 Laravel 另提供 `requestCancellation()`，用于有时限的协作清理。Server 和 PHP、Python、Rust、TypeScript SDK 支持此独立协作请求，但 Worker 必须启用该能力。能力、截止时间、清理和恢复契约见[协作取消](/docs/polyglot/cancellation)。
+1. 记录该命令，以及一个带有原因的 `CancelRequested` 或 `TerminateRequested`
+   事件。
+2. 取消该运行未完成的工作流任务、未完成的活动（记录 `ActivityCancelled`）
+   和待触发的定时器（记录 `TimerCancelled`）。
+3. 记录一个类别为 `cancelled` 或 `terminated` 的失败，把运行的状态和关闭原因
+   设为 `cancelled` 或 `terminated`，并追加一个带有失败 ID 和原因的终止事件
+   `WorkflowCancelled` 或 `WorkflowTerminated`。
+4. 关闭待处理的更新，对每个未关闭的子工作流应用其父关闭策略，并以
+   `ChildRunCancelled` 或 `ChildRunTerminated` 通知该运行的父工作流。
 
-## 取消 {#cancel}
+取消一个活动的执行并不会撤销该活动已经在其他系统中做过的事情。
+该活动的 Worker 会在下一次心跳时得知取消。
 
-取消会立即将运行转为 `cancelled`，并记录持久历史。
+### Server 何时拒绝 {#when-the-server-refuses}
 
-```php
-use Workflow\V2\WorkflowStub;
+| 情形 | 响应 |
+| --- | --- |
+| 命名空间中没有该 ID 的工作流 | `404`，原因为 `instance_not_found` |
+| 当前运行已经关闭 | `409`，带有 `outcome: rejected_not_active` 和 `rejection_reason: run_not_active`；该拒绝仍会作为命令被记录 |
+| 指定运行的命令所指的运行已不再是当前运行 | `409`，原因为 `historical_run_command_rejected` |
+| 原因超过 1,000 个字符 | `422`，原因为 `invalid_cancellation_reason` |
 
-$workflow = WorkflowStub::load('order-123');
+### 指定某一个运行 {#run-targeted-commands}
 
-$result = $workflow->cancel();
+`POST /api/workflows/{workflowId}/runs/{runId}/cancel` 和 `.../terminate`
+只在 `runId` 仍是当前运行时才生效。如果在你读取运行 ID 之后，该运行可能已经
+continue-as-new，请使用它们，这样命令就绝不会意外作用到更新的运行上。
 
-$result->accepted();   // true
-$result->outcome();    // "cancelled"
-$result->commandId();  // Durable command id
-$result->reason();     // null (no reason provided)
-```
+## 取消或终止运行 {#cancel-or-terminate}
 
-### 取消并附带原因 {#cancel-with-reason}
+每个示例都会带着原因关闭 `order-42` 的当前运行。
 
-可提供结构化原因，在审计记录、命令历史和 Waterline 中区分用户、策略或运维人员触发的取消。
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-```php
-$result = $workflow->cancel('Customer requested cancellation');
+```go
+package orders
 
-$result->reason(); // "Customer requested cancellation"
-```
+import (
+	"context"
 
-原因持久化在持久命令记录及 `CancelRequested`、`WorkflowCancelled` 类型化历史事件中，因此在重放、导出和离线分析时仍保留。
+	"go.durable-workflow.com/sdk/client"
+)
 
-### 取消执行的操作 {#what-cancel-does}
-
-取消命令被接受后，引擎关闭所有未完成活动执行和待触发定时器，将运行转为 `cancelled`，并恢复等待该已取消子工作流的父工作流，使其观察到结果。
-
-### 取消被拒绝的情形 {#cancel-is-rejected-when}
-
-- 实例尚未启动：`rejection_reason = instance_not_started`
-- 当前运行已关闭：`rejection_reason = run_not_active`
-- 指定运行的取消命令指向历史（非当前）运行：`rejection_reason = selected_run_not_current`
-
-## 终止 {#terminate}
-
-终止会立即关闭运行中的工作流，不再调度后续工作流代码。与取消一样，它不提供清理窗口；需要明确的 `terminated` 结果时使用。
-
-```php
-$result = $workflow->terminate();
-
-$result->accepted();   // true
-$result->outcome();    // "terminated"
-```
-
-### 终止并附带原因 {#terminate-with-reason}
-
-```php
-$result = $workflow->terminate('Operator emergency shutdown');
-
-$result->reason(); // "Operator emergency shutdown"
-```
-
-### 终止执行的操作 {#what-terminate-does}
-
-终止遵循与取消相同的事务步骤，但：
-
-- 改为记录 `TerminateRequested` 和 `WorkflowTerminated` 历史事件。
-- 创建 `WorkflowFailure` 行，包含 `failure_category = terminated` 和 `propagation_kind = terminated`。
-- 将运行的 `closed_reason = terminated`。
-- 不调度任何后续工作流代码执行。
-
-### 终止被拒绝的情形 {#terminate-is-rejected-when}
-
-拒绝条件与取消相同。
-
-## 指定运行的命令 {#run-targeted-commands}
-
-取消和终止都可以指向某个具体运行，而不是实例的当前运行。
-
-```php
-$selectedRun = WorkflowStub::loadRun($runId);
-$result = $selectedRun->attemptCancel('Draining old run');
-
-$result->targetScope(); // "run"
-```
-
-目标运行不再是实例的当前运行时，指定运行的命令以 `selected_run_not_current` 拒绝。响应包含 `requested_run_id`（调用方指定的运行）和 `resolved_run_id`（下一步应使用的当前运行）。
-
-## 不抛异常的 API {#non-throwing-api}
-
-希望不通过异常处理拒绝结果时，使用 `attemptCancel()` 和 `attemptTerminate()`：
-
-```php
-$result = $workflow->attemptCancel('Duplicate order');
-
-if ($result->rejected()) {
-    $result->rejectionReason(); // e.g. "run_not_active"
+func terminateOrder(ctx context.Context, c *client.Client) error {
+	handle, err := client.SelectWorkflow[any](ctx, c, "order-42")
+	if err != nil {
+		return err
+	}
+	_, err = handle.Terminate(ctx, client.TerminationOptions{Reason: "Duplicate order"})
+	return err
 }
 ```
 
-`cancel()` 和 `terminate()` 被拒绝时会抛出 `LogicException`。
+Go 客户端可以终止所选运行，并用 `handle.RequestCancellation` 请求取消，
+但没有立即取消。如需立即取消，请使用 `/cancel` 路由或 `dw` CLI。
+`client.SelectRun` 绑定一个已知的运行 ID，因此它的命令都是指定运行的命令。
 
-## Webhook {#webhooks}
+</TabItem>
+<TabItem value="php" label="PHP">
 
-取消和终止可通过 Webhook 路由调用：
+```php
+<?php
 
-```text
-POST /webhooks/instances/{workflowId}/cancel
-POST /webhooks/instances/{workflowId}/terminate
-POST /webhooks/instances/{workflowId}/runs/{runId}/cancel
-POST /webhooks/instances/{workflowId}/runs/{runId}/terminate
-```
+use DurableWorkflow\Client;
 
-在请求体中传入原因：
-
-```json
+function stopOrder(Client $client): void
 {
-  "reason": "Operator: duplicate order"
+    $handle = $client->workflowHandle('order-42');
+
+    $handle->cancel('Customer withdrew the order');
+    // or: $handle->terminate('Duplicate order');
 }
 ```
 
-响应包含命令结果、公开实例 ID 和原因：
+把运行 ID 作为 `workflowHandle()` 的第二个参数传入，并调用
+`cancelSelectedRun()` 或 `terminateSelectedRun()`，即可指定该运行。
 
-```json
-{
-  "outcome": "cancelled",
-  "workflow_id": "order-123",
-  "run_id": "01J10000000000000000000021",
-  "reason": "Operator: duplicate order",
-  "command_id": "01J40000000000000000000021",
-  "command_status": "accepted"
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Client
+
+
+async def stop_order(client: Client) -> None:
+    handle = client.get_workflow_handle("order-42")
+    await handle.cancel(reason="Customer withdrew the order")
+    # or: await handle.terminate(reason="Duplicate order")
+```
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{Client, Result, WorkflowCommandOptions};
+
+pub async fn stop_order(client: &Client) -> Result<()> {
+    client
+        .cancel_workflow(
+            "order-42",
+            WorkflowCommandOptions::new().reason("Customer withdrew the order"),
+        )
+        .await?;
+    // or: client.terminate_workflow("order-42", WorkflowCommandOptions::new().reason("Duplicate order"))
+    Ok(())
 }
 ```
+
+`cancel_workflow_run` 和 `terminate_workflow_run` 指定某一个运行。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="stop-order.ts"
+import { Client } from '@durable-workflow/sdk/client';
+
+export async function stopOrder(client: Client): Promise<void> {
+  const handle = client.handle('order-42');
+  await handle.cancel('Customer withdrew the order');
+  // or: await handle.terminate('Duplicate order');
+}
+```
+
+把运行 ID 作为 `client.handle()` 的第二个参数传入，即可指定该运行。
+
+</TabItem>
+</Tabs>
+
+CLI 也有相同的命令：`dw workflow:cancel` 和 `dw workflow:terminate`。
+
+## 请求取消并执行清理 {#request-cancellation}
+
+`POST /api/workflows/{workflowId}/runs/{runId}/request-cancellation` 请求
+运行执行清理并停止。请求体接受一个 `reason`，以及一个取值为 1 到 3,600、
+默认 600 的 `cleanup_timeout_seconds`。第一次请求返回 `202`；重复请求返回
+`200`，带有原来的请求 ID 和截止时间，并且不会延长截止时间。
+
+运行保持打开。Server 会在工作流代码的下一次持久等待时把请求交给它，
+在运行关闭之前只接受清理命令：活动、定时器、本地活动、副作用，以及完成
+或失败工作流。无论工作流代码随后是返回、重新抛出还是失败，运行都会以
+`cancelled` 关闭。如果清理截止时间先到，Server 会自行把它关闭为
+`cancelled`。之后的取消或终止仍会立即关闭它。
+
+运行该工作流的 Worker 必须支持协作式取消：Go、PHP、Python、Rust 和
+TypeScript SDK 都支持，其中 PHP、Python 和 Rust 的 Worker 需要显式启用。
+能力、子工作流和活动策略以及取消作用域，参见[协作式取消](../polyglot/cancellation.md)。
+
+| SDK | 从客户端发起请求 |
+| --- | --- |
+| Go | `handle.RequestCancellation(ctx, client.CancellationOptions{Reason: "...", CleanupTimeout: 30 * time.Second})` |
+| PHP | `$client->workflowHandle($id)->requestCancellation('...', 30)` |
+| Python | `await client.get_workflow_handle(id).request_cancellation(reason="...", cleanup_timeout_seconds=30)` |
+| Rust | `client.request_workflow_cancellation(id, CooperativeCancellationOptions::new().reason("...").cleanup_timeout_seconds(30))` |
+| TypeScript | `await client.handle(id).requestCancellation('...', { cleanupTimeoutSeconds: 30 })` |
 
 ## 取消请求后的受保护清理 {#protected-cleanup}
 
-`requestCancellation()` 会让运行保持活动状态。工作流代码会在下一次持久调用时以 `Workflow\V2\Exceptions\WorkflowCancellationRequestedException` 的形式收到该请求。它与 `WorkflowCancelledException` 一样继承自 `\Error`，因此 `catch (\Exception $e)` 捕获不到它。请按名称捕获它，或使用 `finally`。
+工作流代码会在它正在等待的持久调用处以错误的形式收到该请求。捕获它，
+执行清理，然后重新抛出它。每个示例都会在发货被取消时释放已预留的库存。
 
-需要持久调用的清理应在 `cancellationShield()` 中执行。在保护范围内，活动、定时器和子工作流会正常运行，而不会再次收到该请求：
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package shipping
+
+import (
+	"errors"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct {
+	ID string
+}
+
+var (
+	ShipOrder    = dw.Activity[Order, string]("orders.ship")
+	ReleaseStock = dw.Activity[Order, string]("inventory.release")
+)
+
+func shipOrder(ctx workflow.Context, order Order) (string, error) {
+	result, err := workflow.CallActivity(ctx, ShipOrder, order)
+	var cancelled *workflow.CancellationError
+	if errors.As(err, &cancelled) {
+		if _, cleanupErr := workflow.CallActivity(ctx, ReleaseStock, order); cleanupErr != nil {
+			return "", cleanupErr
+		}
+		return "", err
+	}
+	return result, err
+}
+```
+
+`*workflow.CancellationError` 携带请求 ID、原因和清理截止时间。
+在它之后的持久调用会正常运行，直到截止时间。
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\{activity, cancellationShield};
-use Workflow\V2\Exceptions\WorkflowCancellationRequestedException;
-use Workflow\V2\Workflow;
+<?php
 
-final class ShipOrderWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Exception\WorkflowCancelled;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class ShipOrderWorkflow
 {
-    public function handle(string $orderId): string
+    #[Workflow('orders.ship-order')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        $reservationId = activity(ReserveStockActivity::class, $orderId);
-
         try {
-            activity(ShipOrderActivity::class, $orderId);
-        } catch (WorkflowCancellationRequestedException $request) {
-            cancellationShield(fn () => activity(ReleaseStockActivity::class, $reservationId));
+            return $context->activity('orders.ship', [$orderId]);
+        } catch (WorkflowCancelled $request) {
+            $context->cancellationShield(
+                static fn () => $context->activity('inventory.release', [$orderId]),
+            );
 
             throw $request;
         }
-
-        return 'shipped';
     }
 }
 ```
 
-重新抛出该请求或正常返回，都会以 `cancelled` 关闭运行。保护范围不会延长 `requestCancellation()` 设置的清理期限，终止以及运行和执行超时仍会关闭运行。Saga 的 `compensate()` 会自动在保护范围内运行。参见 [Sagas](./sagas.md)。服务模式 SDK 也有相同的保护。参见 [协作式取消](/docs/polyglot/cancellation) 和各 SDK 站点。
+在 `cancellationShield()` 内部，持久调用会正常运行，而不会再次收到该请求。
+Worker 必须启用协作式取消。
 
-## 取消是显式的生命周期结果 {#cancellation-is-not-an-error-you-catch-by-accident}
+</TabItem>
+<TabItem value="python" label="Python">
 
-取消是显式生命周期结果，不是意外应用错误。嵌入式包的 `Workflow\V2\Exceptions\WorkflowCancelledException` 继承 `\Error`，而非 `\Exception`。`catch (\Exception $e)` 无法捕获它，`catch (\Throwable $t)` 可以。
+```python
+from durable_workflow import workflow
+from durable_workflow.errors import WorkflowCancelled
 
-读取已取消工作流的结果时，如需区分取消与其他故障，请按名称捕获该异常。在结果端捕获异常不会重新打开已取消的运行，也不会在其中调度清理。
 
-## Waterline {#waterline}
-
-Waterline 在所选运行详情中提供取消和终止运维操作。详情载荷包含由持久状态决定的 `can_cancel` 和 `can_terminate` 标志。
-
-命令历史视图显示每条取消或终止命令的原因、调用方身份和结果。提供原因时，`commands[*].reason` 携带运维人员或调用方给出的原因。
-
-## 状态映射 {#status-mapping}
-
-`cancelled` 和 `terminated` 运行在列表路由中均归入 `failed` 状态分类，通过原始 `status` 和 `closed_reason` 区分：
-
-| 状态 | 状态分类 | 关闭原因 |
-| --- | --- | --- |
-| `cancelled` | `failed` | `cancelled` |
-| `terminated` | `failed` | `terminated` |
-
-## 类型化历史 {#typed-history}
-
-已取消的运行产生以下历史序列：
-
-```
-StartAccepted
-WorkflowStarted
-... (workflow progress) ...
-CancelRequested       <- reason field present when supplied
-TimerCancelled        <- for each open timer
-ActivityCancelled     <- for each open activity
-WorkflowCancelled     <- failure_id, failure_category, reason when supplied
+@workflow.defn(name="orders.ship-order")
+class ShipOrder:
+    def run(self, ctx, order_id):
+        try:
+            return (yield ctx.schedule_activity("orders.ship", [order_id]))
+        except WorkflowCancelled:
+            with ctx.cancellation_shield():
+                yield ctx.schedule_activity("inventory.release", [order_id])
+            raise
 ```
 
-已终止的运行产生：
+`WorkflowCancelled` 派生自 `BaseException`，因此 `except Exception`
+不会意外捕获它。
 
-```
-StartAccepted
-WorkflowStarted
-... (workflow progress) ...
-TerminateRequested    <- reason field present when supplied
-TimerCancelled        <- for each open timer
-ActivityCancelled     <- for each open activity
-WorkflowTerminated    <- failure_id, failure_category, reason when supplied
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Error, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.ship-order", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        match ctx.activity("orders.ship", json!([order_id.clone()])).await {
+            Err(Error::WorkflowCancellationRequested(request)) => {
+                let _shield = ctx.cancellation_shield()?;
+                ctx.activity("inventory.release", json!([order_id])).await?;
+                Err(Error::WorkflowCancellationRequested(request))
+            }
+            other => other,
+        }
+    });
+}
 ```
 
-## 取消与终止对比 {#cancel-vs-terminate}
+在执行清理调用期间，请保持保护守卫存活。Worker 必须以
+`.cooperative_cancellation(true)` 构建。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="ship-order.ts"
+import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const ship = defineActivity<[orderId: string], string>('orders.ship');
+const releaseStock = defineActivity<[orderId: string], string>('inventory.release');
+
+export const shipOrder = defineWorkflow('orders.ship-order', async (ctx, orderId: string) => {
+  try {
+    return await ctx.activity(ship, orderId);
+  } catch (error) {
+    if (error instanceof CancelledError) {
+      await ctx.activity(releaseStock, orderId);
+    }
+    throw error;
+  }
+});
+```
+
+运行取消会以一个 `scopeId` 为 `'root'` 的 `CancelledError` 的形式到达，
+同时 `ctx.signal` 也会中止。
+
+</TabItem>
+</Tabs>
+
+清理截止时间在保护范围内依然有效，终止和工作流超时也仍会关闭运行。
+补偿参见 [Sagas](./sagas.md)，由截止时间触发的清理参见
+[超时](./timeouts.md#timeout-cleanup)。
+
+## 状态与历史 {#status-and-history}
+
+在列表筛选中，两种结果都计为失败；原始状态和关闭原因可以区分它们：
 
 | | 取消 | 终止 |
 | --- | --- | --- |
-| 调度后续工作流代码 | 否 | 否 |
-| 取消未完成活动 | 是 | 是 |
-| 取消未完成定时器 | 是 | 是 |
-| 原因元数据 | 是 | 是 |
-| 持久命令历史 | 是 | 是 |
-| 父工作流收到子工作流结果 | 是 | 是 |
-| 记录故障行 | 是（`cancelled`） | 是（`terminated`） |
+| 运行状态和关闭原因 | `cancelled` | `terminated` |
 | 状态分类 | `failed` | `failed` |
-| 关闭原因 | `cancelled` | `terminated` |
+| 失败类别 | `cancelled` | `terminated` |
+| 先运行工作流代码 | 否 | 否 |
+| 未完成的活动和定时器 | 被取消 | 被取消 |
+| 历史 | `CancelRequested`，然后是 `WorkflowCancelled` | `TerminateRequested`，然后是 `WorkflowTerminated` |
+| 父工作流看到 | `ChildRunCancelled` | `ChildRunTerminated` |
+
+已取消运行的历史如下所示：
+
+```text
+WorkflowStarted
+... workflow progress ...
+CancelRequested       reason, when supplied
+ActivityCancelled     one per open activity
+TimerCancelled        one per pending timer
+WorkflowCancelled     failure_id, failure_category, closed_reason, reason
+```
+
+Waterline 在运行详情页提供取消和终止操作，并显示每条命令及其原因和结果。
+读取已取消或已终止运行的结果时，会抛出 SDK 的已取消或已终止错误；
+这不会重新打开该运行。
+
+如果你使用嵌入式 Laravel 库运行工作流，请参见
+[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
