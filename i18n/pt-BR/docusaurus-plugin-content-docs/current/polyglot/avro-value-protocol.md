@@ -26,8 +26,13 @@ O campo `blob` contém em base64 os bytes padrão de objeto único Avro:
 C3 01 || 8-byte little-endian CRC-64-AVRO fingerprint || Avro datum
 ```
 
-O schema v1 tem o fingerprint `e2a33dff55802237`. Os SDKs incluem o schema
-imutável para cada fingerprint compatível, selecionam o schema do escritor a
+O schema v1 tem o fingerprint `e2a33dff55802237`. Essa string hexadecimal
+corresponde aos oito bytes do fingerprint na ordem em que aparecem no frame, então todo
+frame v1 começa com os bytes `c3 01 e2 a3 3d ff 55 80 22 37`. Lido como um
+número de 64 bits, o CRC-64-AVRO da Parsing Canonical Form do schema é
+`0x37228055ff3da3e2`; o frame o grava a partir do byte menos significativo.
+Compare os oito bytes, e não um número formatado a partir deles. Os SDKs
+incluem o schema imutável para cada fingerprint compatível, selecionam o schema do escritor a
 partir do frame e o resolvem em relação ao leitor atual. Um fingerprint
 desconhecido ou uma nova variante incompatível falha com
 `unsupported_payload_schema`; os decodificadores não fazem suposições nem
@@ -49,6 +54,8 @@ reutilizadas.
 
 - As chaves dos mapas devem ser strings. Os SDKs rejeitam outras chaves em vez
   de convertê-las em strings.
+- Um mapa contém cada chave uma única vez. Veja [Chaves de mapa](#map-keys)
+  para saber como os decodificadores tratam uma chave repetida.
 - Inteiros devem caber no intervalo de `long` Avro de 64 bits com sinal.
 - Doubles devem ser finitos; NaN e infinitos são rejeitados.
 - `bytes` do Python e `AvroValue::Bytes` do Rust selecionam `bytes` Avro. Em PHP,
@@ -64,6 +71,22 @@ durável nesses documentos usa este schema fixo e o frame de objeto único. Uma
 tag de codec `json`, um codec desconhecido ou um blob durável bruto sem tag é
 rejeitado com `unsupported_payload_codec`; os runtimes nunca transcodificam
 nem tentam adivinhar.
+
+### Chaves de mapa {#map-keys}
+
+Um codificador nunca grava a mesma chave duas vezes em um mapa. Os
+decodificadores aceitam as entradas de um mapa em qualquer ordem de
+transmissão.
+
+Um mapa Avro binário que repete uma chave ainda é decodificado. O mapa
+decodificado mantém o último valor da chave, como fazem todos os
+decodificadores dos SDKs e o Native Server. A
+[verificação diferencial de codecs](https://github.com/durable-workflow/.github/blob/main/conformance/codec-differential/README.md)
+compara os mapas decodificados por chave segundo essa regra. O Avro JSON é mais
+rígido: um mapa JSON que repete uma chave, mesmo por meio de um escape como
+`"\u0078"` para `"x"`, é recusado com `duplicate_map_key` (o vetor
+`duplicate-map-key`). Montar um mapa com uma chave repetida, por exemplo com
+`AvroMapValue::fromPairs()` do PHP, também é recusado com `duplicate_map_key`.
 
 Uma lista vazia, um mapa vazio e null têm codificações Avro distintas. O PHP envia um array vazio comum (`[]`) como lista. Um decodificador cujo destino declarado é um mapa pode ler essa lista vazia como um mapa vazio. O Rust faz isso até em campos tipados. Listas não vazias continuam falhando para destinos do tipo mapa, e leituras sem tipo mantêm a categoria original do valor.
 

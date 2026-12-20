@@ -210,6 +210,9 @@ retornar imediatamente um resultado vazio.
 |-----------|---------|-----|-----|
 | `timeout_seconds` | 30 | 1 | 60 |
 
+O Native Server aceita `timeout_seconds` de 0 a 60. `0` retorna na hora. Sem
+o parâmetro, ele espera `DW_WORKER_POLL_TIMEOUT` segundos, 30 por padrão.
+
 Comportamento:
 
 - Se uma tarefa ficar pronta durante a espera, ela retorna imediatamente.
@@ -356,21 +359,39 @@ Use o Native Server 3.50.1 ou posterior com workers Rust em namespaces nomeados,
 
 ### Tipos de comando {#command-types}
 
-Ao concluir uma tarefa, o worker externo envia uma lista de comandos tipados.
-No máximo um comando terminal é permitido por conclusão.
+Ao concluir uma tarefa de workflow, o worker externo envia uma lista de
+comandos tipados. No máximo um comando terminal é permitido por conclusão, e o
+Server o aplica depois dos demais. A
+[referência de comandos de tarefas de workflow](./workflow-task-commands.md)
+descreve os campos, as recusas e o histórico que cada comando registra.
 
-**Comandos não terminais** (zero ou mais, processados em ordem):
+| Tipo | Terminal | Campos obrigatórios | Descrição |
+|------|----------|-----------------|-------------|
+| `schedule_activity` | não | `activity_type`, `arguments` | Agenda uma tarefa de atividade |
+| `start_timer` | não | `delay_seconds` | Agenda um temporizador durável |
+| `start_child_workflow` | não | `workflow_type`, `arguments` | Inicia uma execução de workflow filho |
+| `open_signal_wait` | não | `signal_name` | Espera por um sinal nomeado, como membro de uma seleção |
+| `open_condition_wait` | não | nenhum | Espera por uma condição, opcionalmente com timeout |
+| `resolve_condition_wait` | não | `condition_wait_id`, `satisfied` | Registra o resultado de uma espera de condição |
+| `cancel_selection_operation` | não | todos os campos | Cancela o membro perdedor de uma seleção |
+| `complete_update` | não | `update_id`, `result` | Aplica e conclui uma atualização aceita |
+| `fail_update` | não | `update_id`, `message` | Falha uma atualização aceita |
+| `record_side_effect` | não | `result` | Registra um resultado determinístico de efeito colateral |
+| `record_version_marker` | não | `change_id`, `version`, `min_supported`, `max_supported` | Registra uma decisão de versionamento |
+| `record_local_activity` | não | `activity_type`, `outcome`, `attempts` | Informa uma atividade local e suas tentativas |
+| `upsert_search_attributes` | não | `attributes` | Insere ou atualiza metadados indexados na execução |
+| `upsert_memo` | não | `entries` | Insere ou atualiza entradas de memo não indexadas |
+| `signal_external_workflow` | não | `workflow_id`, `signal_name`, `arguments` | Envia um sinal a outro workflow |
+| `request_scope_cancellation` | não | `scope_id` | Cancela um escopo de cancelamento |
+| `start_service_operation` | não | `endpoint_name`, `service_name`, `operation_name`, `request_payload` | Chama uma operação de serviço |
+| `complete_workflow` | sim | `result` | Conclui a execução |
+| `fail_workflow` | sim | `message` | Falha a execução |
+| `continue_as_new` | sim | nenhum | Fecha a execução e inicia a próxima (`arguments`, `workflow_type` opcionais) |
 
-| Tipo | Campos obrigatórios | Descrição |
-|------|----------------|-------------|
-| `schedule_activity` | `activity_type` | Agenda uma tarefa de atividade para execução |
-| `start_timer` | `delay_seconds` | Agenda um temporizador durável |
-| `start_child_workflow` | `workflow_type` | Inicia uma instância de workflow filho |
-| `complete_update` | `update_id` | Marca uma atualização aceita como aplicada e concluída |
-| `fail_update` | `update_id`, `message` | Marca uma atualização aceita como falha |
-| `record_side_effect` | `result` | Registra um resultado determinístico de efeito colateral |
-| `record_version_marker` | `change_id`, `version`, `min_supported`, `max_supported` | Registra uma decisão de versionamento |
-| `upsert_search_attributes` | `attributes` | Insere ou atualiza metadados indexados na execução |
+O Server lista os comandos que aceita em
+`server_capabilities.supported_workflow_task_commands`. Grupos paralelos e
+seleções são descritos por campos nos comandos membros; veja
+[Grupos paralelos](./workflow-task-commands.md#parallel-groups).
 
 `schedule_activity` aceita campos opcionais `queue`, `retry_policy`,
 `start_to_close_timeout`, `schedule_to_start_timeout`,
@@ -393,20 +414,57 @@ aplica após uma execução filha falhar; comandos de início inválidos são er
 de protocolo e não consomem tentativas do filho.
 
 `complete_update` fecha a atualização aceita nomeada por `update_id` depois
-de o worker aplicar seu handler. Aceita `result` opcional no mesmo envelope
+de o worker aplicar seu handler. Seu `result` usa o mesmo envelope
 `{codec, blob}` de resultados de conclusão de workflow. `fail_update` fecha
 a atualização aceita como falha e aceita `exception_class`, `exception_type`
 e `non_retryable` opcionais além de `message` obrigatório.
 
-**Comandos terminais** (no máximo um):
+Sinais elegíveis recebem uma rodada de entrega antes do [encerramento](../features/signals.md#acceptance-and-closure) bem-sucedido. Se um sinal aceito para a execução ainda não teve sua rodada de entrega quando uma conclusão traz um comando terminal, o Native Server adia o encerramento. Por exemplo, um sinal recebido antes da primeira tarefa do worker já está no histórico dessa tarefa como `SignalReceived`, sem `SignalApplied`. O recibo de conclusão ainda informa `outcome: "completed"` e `recorded: true`, mas `run_status` continua aberto (por exemplo, `"waiting"`) e `created_task_ids` nomeia uma nova tarefa de workflow que entrega o sinal, com `resume_source_kind: "workflow_signal"` e `workflow_signal_id` definido. O comando terminal não é registrado no histórico. O worker decide de novo nessa tarefa com o sinal entregue e envia o comando terminal outra vez se ele ainda se aplicar. Leia `run_status`, e não `outcome`, para saber se a execução foi encerrada. `complete_workflow` e `continue_as_new` são adiados dessa forma; `fail_workflow` não.
 
-| Tipo | Campos obrigatórios | Descrição |
-|------|----------------|-------------|
-| `complete_workflow` | — | Marca a execução como concluída (`result` opcional) |
-| `fail_workflow` | `message` | Marca a execução como falha |
-| `continue_as_new` | — | Fecha a execução e inicia outra (`arguments`, `workflow_type` opcionais) |
+### Quando um sinal cria uma tarefa de workflow {#signal-delivery-tasks}
 
-Sinais elegíveis recebem uma rodada de entrega antes do [encerramento](../features/signals.md#acceptance-and-closure) bem-sucedido. Se um sinal aceito para a execução ainda não teve sua rodada de entrega quando uma conclusão traz um comando terminal, o Native Server adia o encerramento. Por exemplo, um sinal recebido antes da primeira tarefa do worker já está no histórico dessa tarefa como `SignalReceived`, sem `SignalApplied`. O recibo de conclusão ainda informa `outcome: "completed"` e `recorded: true`, mas `run_status` continua aberto (por exemplo, `"waiting"`) e `created_task_ids` nomeia uma nova tarefa de workflow que entrega o sinal, com `resume_source_kind: "workflow_signal"` e `workflow_signal_id` definido. O comando terminal não é registrado no histórico. O worker decide de novo nessa tarefa com o sinal entregue e envia o comando terminal outra vez se ele ainda se aplicar. Leia `run_status`, e não `outcome`, para saber se a execução foi encerrada.
+O Native Server registra todo sinal aceito como `SignalReceived` na hora. Ele
+cria uma tarefa de workflow para entregar o sinal somente quando a execução não
+tem nenhuma tarefa de workflow pronta ou sob lease e o sinal pode fazer a
+execução avançar. Quando uma tarefa de workflow já está pronta ou sob lease, o
+sinal espera essa tarefa terminar, e o Server verifica de novo nesse momento.
+Uma tarefa não reivindicada que apenas avalia uma atualização pode ser
+substituída pela tarefa de entrega.
+
+Um sinal recebido pode fazer a execução avançar quando qualquer uma destas
+condições vale:
+
+1. A execução tem uma espera de condição aberta cujo timeout ainda não
+   disparou. Qualquer sinal então se qualifica, para que o worker possa
+   avaliar a condição de novo.
+2. A execução tem uma espera de sinal aberta para esse nome de sinal, vinda de
+   [`open_signal_wait`](./workflow-task-commands.md#open_signal_wait), ou uma
+   espera de sinal reservada para esse sinal.
+3. O contrato da execução declara o nome do sinal. O contrato é
+   `declared_signals` no evento `WorkflowStarted` da execução, tirado de
+   `workflow_command_contracts` no registro do worker para o tipo de workflow.
+   Uma execução iniciada antes de qualquer worker registrar um contrato adota o
+   contrato do primeiro worker cuja conclusão o Server aceitar. Declarar
+   consultas ou atualizações sem contratos de handler não afeta quais sinais
+   estão declarados.
+
+Um sinal que não atende a nenhuma dessas condições continua recebido e é
+aplicado na próxima tarefa de workflow da execução, seja qual for a origem
+dela. Os sinais são entregues um de cada vez, o recebido primeiro antes. Uma
+atualização aceita é entregue primeiro, a menos que um sinal recebido antes
+dela ainda não tenha sido aplicado.
+
+A tarefa de entrega traz `workflow_wait_kind: "signal"`,
+`open_wait_id: "signal-application:{signal_id}"`,
+`resume_source_kind: "workflow_signal"`, `resume_source_id` e
+`workflow_signal_id` definidos com o ID do sinal, `signal_name`,
+`workflow_command_id` e, quando o sinal resolve uma espera, `signal_wait_id`.
+Sua conclusão registra `SignalApplied` (ou `ConditionWaitSatisfied` quando o
+sinal satisfaz uma espera de condição). A partir daí, o evento `SignalReceived`
+no histórico do worker traz o membro tardio
+[`workflow_sequence`](./history-events.md#late-workflow-sequence). Veja a
+[referência de eventos de histórico](./history-events.md#signals) para o
+payload de cada evento.
 
 Se um comando de cancelamento ou terminação fechar a execução enquanto uma
 tarefa de workflow está sob lease, chamadas `history`, `heartbeat`, `complete`
@@ -533,7 +591,13 @@ Requisição de falha:
 ```
 
 Use `reason: "rejected_unknown_query"` quando o tipo de workflow não tiver
-handler correspondente; o chamador recebe `404`. Outras falhas de consulta
+handler correspondente; o chamador recebe `404`. Quando o contrato da
+execução declara consultas (`declared_queries` em `WorkflowStarted`), o Native
+Server responde ele mesmo a um nome de consulta não declarado com `404` e
+`reason: "rejected_unknown_query"`, e não cria tarefa de consulta. Argumentos
+que não correspondem ao contrato de consulta declarado são recusados com `422`
+e `reason: "invalid_query_arguments"`. Quando a execução não declara
+consultas, toda consulta vai para um worker, que decide. Outras falhas de consulta
 no worker devem usar `reason: "query_rejected"` e retornar `409`. Sem worker
 ativo que aceite a consulta, o plano de controle retorna
 `query_worker_unavailable`; sem resultado antes do timeout configurado,
@@ -571,6 +635,32 @@ heartbeat, conclusão e falha também incluem `run_closed_reason` e `run_closed_
 ```
 
 O Native Server 3.69.0 recusa um campo `worker_id` ou um objeto `progress` aninhado com `422` e `reason: "unsupported_request_field"`.
+
+`POST /api/worker/activity-tasks/{task_id}/fail` leva a mesma barreira e coloca
+a falha em um objeto `failure`. O Native Server lê apenas `failure`; membros
+`message`, `exception_type` ou `non_retryable` no nível superior são ignorados.
+
+```json
+{
+  "lease_owner": "worker-1",
+  "activity_attempt_id": "01J...",
+  "registration_token": "<registration-token>",
+  "failure": {
+    "message": "card declined",
+    "type": "CardDeclined",
+    "non_retryable": true
+  }
+}
+```
+
+`failure.message` é obrigatório. Os membros opcionais são `type`, `class`,
+`code` (inteiro), `stack_trace`, `non_retryable`, `retryable`, `kind`,
+`timeout_type` (`schedule_to_start`, `start_to_close`, `schedule_to_close`,
+`heartbeat` ou `deadline_exceeded`), `cancelled`, `malformed_output`,
+`details` (um envelope `{codec, blob}`), `diagnostics` e
+`runtime_diagnostics`. Uma falha recebe novas tentativas conforme a política de
+novas tentativas da atividade, a menos que `non_retryable` seja `true` ou que
+seu `type` ou `class` esteja em `non_retryable_error_types` da política.
 
 ## Codecs de payload {#payload-codecs}
 

@@ -213,6 +213,9 @@ $original = HistoryPayloadCompression::decompress($compressed);
 |-----------|---------|-----|-----|
 | `timeout_seconds` | 30 | 1 | 60 |
 
+Native Server приймає `timeout_seconds` від 0 до 60. `0` повертає відповідь одразу.
+Без цього параметра Server чекає `DW_WORKER_POLL_TIMEOUT` секунд, за замовчуванням 30.
+
 Поведінка:
 
 - Якщо task стає готовим під час очікування, він повертається негайно.
@@ -361,22 +364,39 @@ Endpoints і тіла запитів:
 
 ### Типи команд {#command-types}
 
-Під час completion workflow task зовнішній worker подає список
+Під час completion workflow task зовнішній воркер подає список
 типізованих команд. Один completion може мати не більше однієї
-термінальної команди.
+термінальної команди, і Server застосовує її після решти команд.
+[Довідник команд workflow task](./workflow-task-commands.md) описує
+поля кожної команди, її відмови та історію, яку вона записує.
 
-**Нетермінальні команди**, нуль чи більше, обробляються за порядком:
+| Тип | Термінальна | Обов'язкові поля | Опис |
+|------|----------|-----------------|-------------|
+| `schedule_activity` | ні | `activity_type`, `arguments` | Планування activity task |
+| `start_timer` | ні | `delay_seconds` | Планування durable timer |
+| `start_child_workflow` | ні | `workflow_type`, `arguments` | Запуск child workflow run |
+| `open_signal_wait` | ні | `signal_name` | Очікування іменованого сигналу як учасника selection |
+| `open_condition_wait` | ні | немає | Очікування condition, за потреби з тайм-аутом |
+| `resolve_condition_wait` | ні | `condition_wait_id`, `satisfied` | Запис результату очікування condition |
+| `cancel_selection_operation` | ні | усі поля | Скасування учасника selection, що програв |
+| `complete_update` | ні | `update_id`, `result` | Застосування та завершення прийнятого update |
+| `fail_update` | ні | `update_id`, `message` | Позначення прийнятого update невдалим |
+| `record_side_effect` | ні | `result` | Запис детермінованого результату side effect |
+| `record_version_marker` | ні | `change_id`, `version`, `min_supported`, `max_supported` | Запис рішення версіювання |
+| `record_local_activity` | ні | `activity_type`, `outcome`, `attempts` | Звіт про local activity та її спроби |
+| `upsert_search_attributes` | ні | `attributes` | Upsert індексованих metadata run |
+| `upsert_memo` | ні | `entries` | Upsert неіндексованих записів memo |
+| `signal_external_workflow` | ні | `workflow_id`, `signal_name`, `arguments` | Надсилання сигналу іншому workflow |
+| `request_scope_cancellation` | ні | `scope_id` | Скасування cancellation scope |
+| `start_service_operation` | ні | `endpoint_name`, `service_name`, `operation_name`, `request_payload` | Виклик service operation |
+| `complete_workflow` | так | `result` | Завершення run |
+| `fail_workflow` | так | `message` | Позначення run невдалим |
+| `continue_as_new` | так | немає | Закриття run та запуск наступного, необов'язкові `arguments`, `workflow_type` |
 
-| Тип | Обов'язкові поля | Опис |
-|------|----------------|-------------|
-| `schedule_activity` | `activity_type` | Планування activity task для виконання |
-| `start_timer` | `delay_seconds` | Планування durable timer |
-| `start_child_workflow` | `workflow_type` | Запуск екземпляра child workflow |
-| `complete_update` | `update_id` | Позначення прийнятого update застосованим і завершеним |
-| `fail_update` | `update_id`, `message` | Позначення прийнятого update невдалим |
-| `record_side_effect` | `result` | Запис детермінованого результату side effect |
-| `record_version_marker` | `change_id`, `version`, `min_supported`, `max_supported` | Запис рішення версіювання |
-| `upsert_search_attributes` | `attributes` | Upsert індексованих metadata run workflow |
+Server перелічує команди, які він приймає, у
+`server_capabilities.supported_workflow_task_commands`. Паралельні групи та
+selections описуються полями команд-учасників; дивіться
+[Паралельні групи](./workflow-task-commands.md#parallel-groups).
 
 `schedule_activity` приймає необов'язкові `queue`, `retry_policy`,
 `start_to_close_timeout`, `schedule_to_start_timeout`,
@@ -401,21 +421,54 @@ Retry backoff діє після невдалого child run. Некоректн
 є помилками протоколу та не витрачають child retry attempts.
 
 `complete_update` закриває прийнятий update з `update_id` після застосування
-update handler worker. Він приймає необов'язковий payload `result`
-у тій самій оболонці `{codec, blob}`, що й результати completion workflow.
+update handler воркером. Його `result` використовує ту саму оболонку
+`{codec, blob}`, що й результати completion workflow.
 `fail_update` закриває прийнятий update як невдалий і приймає
 необов'язкові `exception_class`, `exception_type` та `non_retryable`
 разом з обов'язковим `message`.
 
-**Термінальні команди**, не більше однієї:
+Придатні сигнали отримують хід доставки перед успішним [закриттям](../features/signals.md#acceptance-and-closure). Якщо прийнятий для run сигнал ще не мав свого ходу доставки, коли завершення містить термінальну команду, Native Server відкладає закриття. Наприклад, сигнал, отриманий до першого task воркера, уже є в історії цього task як `SignalReceived` без `SignalApplied`. Квитанція завершення все одно містить `outcome: "completed"` і `recorded: true`, але `run_status` лишається відкритим (наприклад, `"waiting"`), а `created_task_ids` називає новий workflow task, який доставляє сигнал, з `resume_source_kind: "workflow_signal"` і заданим `workflow_signal_id`. Термінальна команда не записується в історію. Воркер ухвалює рішення знову на цьому task із доставленим сигналом і повторно надсилає термінальну команду, якщо вона досі актуальна. Щоб дізнатися, чи закрився run, читайте `run_status`, а не `outcome`. Так відкладаються `complete_workflow` і `continue_as_new`; `fail_workflow` — ні.
 
-| Тип | Обов'язкові поля | Опис |
-|------|----------------|-------------|
-| `complete_workflow` | — | Позначення run завершеним, необов'язковий `result` |
-| `fail_workflow` | `message` | Позначення run невдалим |
-| `continue_as_new` | — | Закриття run та початок нового, необов'язкові `arguments`, `workflow_type` |
+### Коли сигнал створює workflow task {#signal-delivery-tasks}
 
-Придатні сигнали отримують хід доставки перед успішним [закриттям](../features/signals.md#acceptance-and-closure). Якщо прийнятий для run сигнал ще не мав свого ходу доставки, коли завершення містить термінальну команду, Native Server відкладає закриття. Наприклад, сигнал, отриманий до першого task воркера, уже є в історії цього task як `SignalReceived` без `SignalApplied`. Квитанція завершення все одно містить `outcome: "completed"` і `recorded: true`, але `run_status` лишається відкритим (наприклад, `"waiting"`), а `created_task_ids` називає новий workflow task, який доставляє сигнал, з `resume_source_kind: "workflow_signal"` і заданим `workflow_signal_id`. Термінальна команда не записується в історію. Воркер ухвалює рішення знову на цьому task із доставленим сигналом і повторно надсилає термінальну команду, якщо вона досі актуальна. Щоб дізнатися, чи закрився run, читайте `run_status`, а не `outcome`.
+Native Server одразу записує кожен прийнятий сигнал як `SignalReceived`.
+Workflow task для доставки сигналу він створює лише тоді, коли run не має
+готового чи leased workflow task і сигнал може просунути run. Якщо workflow
+task уже готовий чи leased, сигнал чекає завершення цього task, і тоді
+Server перевіряє знову. Task без claim, який лише обчислює update,
+може бути замінений task доставки.
+
+Отриманий сигнал може просунути run, якщо виконується будь-яка з умов:
+
+1. Run має відкрите очікування condition, тайм-аут якого ще не спрацював.
+   Тоді підходить будь-який сигнал, щоб воркер міг знову обчислити condition.
+2. Run має відкрите очікування сигналу з цим іменем, створене
+   [`open_signal_wait`](./workflow-task-commands.md#open_signal_wait), або
+   очікування сигналу, утримане для цього сигналу.
+3. Контракт run оголошує ім'я сигналу. Контракт — це `declared_signals`
+   у події `WorkflowStarted` цього run, узяте з `workflow_command_contracts`
+   у реєстрації воркера для типу workflow. Run, що стартував до того, як
+   будь-який воркер зареєстрував контракт, отримує контракт першого воркера,
+   чий completion прийме Server. Оголошення queries чи updates без контрактів
+   handlers не впливає на те, які сигнали оголошено.
+
+Сигнал, що не відповідає жодній з цих умов, лишається отриманим і
+застосовується на наступному workflow task цього run, хоч би що його
+створило. Сигнали доставляються по одному, від найраніше отриманого.
+Прийнятий update доставляється першим, якщо тільки отриманий перед ним
+сигнал ще не застосовано.
+
+Task доставки містить `workflow_wait_kind: "signal"`,
+`open_wait_id: "signal-application:{signal_id}"`,
+`resume_source_kind: "workflow_signal"`, `resume_source_id` і
+`workflow_signal_id`, що дорівнюють ID сигналу, `signal_name`,
+`workflow_command_id` і, коли сигнал розв'язує очікування,
+`signal_wait_id`. Його completion записує `SignalApplied` (або
+`ConditionWaitSatisfied`, коли сигнал задовольняє очікування condition).
+Відтоді подія `SignalReceived` в історії воркера містить пізній член
+[`workflow_sequence`](./history-events.md#late-workflow-sequence).
+Payload кожної події описано в
+[довіднику подій історії](./history-events.md#signals).
 
 Якщо cancel чи terminate закриває run під час lease workflow task,
 виклики task `history`, `heartbeat`, `complete` і `fail` зберігають
@@ -544,7 +597,12 @@ Poll-відповідь:
 
 Використовуйте `reason: "rejected_unknown_query"`, якщо тип workflow
 не має відповідного query handler. Ініціатор площини керування отримує `404`.
-Інші query failures worker мають використовувати `reason: "query_rejected"`
+Коли контракт run оголошує queries (`declared_queries` у `WorkflowStarted`),
+Native Server сам відповідає на неоголошене ім'я query кодом `404` і
+`reason: "rejected_unknown_query"` та не створює query task. Аргументи,
+що не відповідають оголошеному контракту query, відхиляються з `422` і
+`reason: "invalid_query_arguments"`. Коли run не оголошує queries, кожен
+query надходить до воркера, який і вирішує. Інші query failures worker мають використовувати `reason: "query_rejected"`
 і повертати `409`. За відсутності активного worker, який може прийняти query,
 площина керування повертає `query_worker_unavailable`.
 Без результату до налаштованого timeout вона повертає `query_worker_timeout`.
@@ -583,6 +641,33 @@ Poll-відповідь:
 ```
 
 Native Server 3.69.0 відхиляє поле `worker_id` або вкладений об'єкт `progress` з `422` і `reason: "unsupported_request_field"`.
+
+`POST /api/worker/activity-tasks/{task_id}/fail` передає те саме обмеження
+й розміщує failure в об'єкті `failure`. Native Server читає лише `failure`;
+члени верхнього рівня `message`, `exception_type` чи `non_retryable`
+ігноруються.
+
+```json
+{
+  "lease_owner": "worker-1",
+  "activity_attempt_id": "01J...",
+  "registration_token": "<registration-token>",
+  "failure": {
+    "message": "card declined",
+    "type": "CardDeclined",
+    "non_retryable": true
+  }
+}
+```
+
+`failure.message` обов'язковий. Необов'язкові члени: `type`, `class`,
+`code` (ціле число), `stack_trace`, `non_retryable`, `retryable`, `kind`,
+`timeout_type` (`schedule_to_start`, `start_to_close`, `schedule_to_close`,
+`heartbeat` або `deadline_exceeded`), `cancelled`, `malformed_output`,
+`details` (оболонка `{codec, blob}`), `diagnostics` і
+`runtime_diagnostics`. Failure повторюється за retry policy activity,
+якщо тільки `non_retryable` не дорівнює `true` або його `type` чи `class`
+не входить до `non_retryable_error_types` цієї політики.
 
 ## Кодеки даних {#payload-codecs}
 

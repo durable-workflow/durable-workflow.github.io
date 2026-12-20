@@ -26,7 +26,13 @@ El campo `blob` contiene los bytes estándar del formato de objeto único de Avr
 C3 01 || 8-byte little-endian CRC-64-AVRO fingerprint || Avro datum
 ```
 
-El esquema v1 tiene la huella `e2a33dff55802237`. Los SDK incluyen el esquema
+El esquema v1 tiene la huella `e2a33dff55802237`. Esa cadena hexadecimal son
+los ocho bytes de la huella en el orden en que aparecen en la trama, así que
+toda trama v1 empieza con los bytes `c3 01 e2 a3 3d ff 55 80 22 37`. Leído como
+número de 64 bits, el CRC-64-AVRO de la Parsing Canonical Form del esquema es
+`0x37228055ff3da3e2`; la trama lo escribe empezando por el byte menos
+significativo. Compara los ocho bytes, no un número formateado a partir de
+ellos. Los SDK incluyen el esquema
 inmutable de cada huella admitida, seleccionan el esquema del escritor a partir
 de la trama y lo resuelven frente al lector actual. Una huella desconocida o una
 nueva rama incompatible produce `unsupported_payload_schema`; los decodificadores
@@ -47,6 +53,8 @@ añadidas al final de la unión. Las ramas publicadas nunca se reordenan ni reut
 
 - Las claves de los mapas deben ser cadenas. Los SDK rechazan otras claves en
   lugar de convertirlas en cadenas.
+- Un mapa contiene cada clave una sola vez. Consulta [Claves de mapa](#map-keys)
+  para saber cómo tratan los decodificadores una clave repetida.
 - Los enteros deben caber en el intervalo del tipo Avro `long` de 64 bits con signo.
 - Los doubles deben ser finitos; se rechazan NaN y los infinitos.
 - `bytes` de Python y `AvroValue::Bytes` de Rust seleccionan `bytes` de Avro. En
@@ -62,6 +70,22 @@ valor duradero que contienen utiliza este esquema fijo y la trama de objeto
 único. Una etiqueta de códec `json`, un códec desconocido o un blob duradero sin
 etiquetar se rechazan con `unsupported_payload_codec`; los runtimes nunca
 transcodifican ni hacen suposiciones.
+
+### Claves de mapa {#map-keys}
+
+Un codificador nunca escribe una clave dos veces en un mismo mapa. Los
+decodificadores aceptan las entradas de un mapa en cualquier orden de
+transmisión.
+
+Un mapa Avro binario que repite una clave se sigue decodificando. El mapa
+decodificado conserva el último valor de la clave, como hacen todos los
+decodificadores de los SDK y Native Server. La
+[comprobación diferencial de códecs](https://github.com/durable-workflow/.github/blob/main/conformance/codec-differential/README.md)
+compara los mapas decodificados por clave según esa regla. Avro JSON es más
+estricto: un mapa JSON que repite una clave, incluso mediante un escape como
+`"\u0078"` para `"x"`, se rechaza con `duplicate_map_key` (el vector
+`duplicate-map-key`). Construir un mapa con una clave repetida, por ejemplo con
+`AvroMapValue::fromPairs()` de PHP, también se rechaza con `duplicate_map_key`.
 
 Una lista vacía, un mapa vacío y null tienen codificaciones Avro distintas. PHP envía un array vacío normal (`[]`) como lista. Un decodificador cuyo tipo de destino es un mapa puede leer esa lista vacía como un mapa vacío. Rust también lo admite en campos tipados. Las listas no vacías siguen fallando para destinos de tipo mapa y las lecturas sin tipo conservan la clase de valor original.
 

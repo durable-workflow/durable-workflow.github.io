@@ -98,6 +98,8 @@ const sidebars = {
         'polyglot/invocable-carrier',
         'polyglot/invocable-php-handler',
         'polyglot/worker-protocol',
+        'polyglot/workflow-task-commands',
+        'polyglot/history-events',
         'polyglot/avro-value-protocol',
         'polyglot/avro-json-workers',
         'polyglot/prerelease-history-migration',

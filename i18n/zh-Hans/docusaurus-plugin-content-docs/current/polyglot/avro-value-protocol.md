@@ -17,7 +17,7 @@ Value 联合类型为 null、布尔值、有符号 64 位整数、有限双精�
 C3 01 || 8-byte little-endian CRC-64-AVRO fingerprint || Avro datum
 ```
 
-schema v1 的指纹为 `e2a33dff55802237`。SDK 内置各个受支持指纹对应的不可变 schema，根据帧选择写入方 schema，并与当前读取方 schema 进行解析匹配。未知指纹或不兼容的新分支会以 `unsupported_payload_schema` 失败；解码器不会猜测，也不会回退到 JSON。
+schema v1 的指纹为 `e2a33dff55802237`。该十六进制字符串是 8 个指纹字节按其在帧中出现的顺序排列的结果，因此每个 v1 帧都以字节 `c3 01 e2 a3 3d ff 55 80 22 37` 开头。作为 64 位数读取时，schema 解析规范形式（Parsing Canonical Form）的 CRC-64-AVRO 为 `0x37228055ff3da3e2`；帧按最低有效字节在前的顺序写入它。请比较这 8 个字节，而不是比较由它们格式化出的数字。SDK 内置各个受支持指纹对应的不可变 schema，根据帧选择写入方 schema，并与当前读取方 schema 进行解析匹配。未知指纹或不兼容的新分支会以 `unsupported_payload_schema` 失败；解码器不会猜测，也不会回退到 JSON。
 
 一个帧只包含一个数据。`blob` 是带填充、不含空白字符的规范 base64，帧在数据结束处结束。解码器会以 `invalid_payload_framing` 拒绝多余的字节、被截断的数据以及任何其他 base64 写法，且绝不返回已读取的部分。否则，例如长度前缀过短的字符串会被无错误地解码成更短的字符串。
 
@@ -26,12 +26,19 @@ schema v1 的指纹为 `e2a33dff55802237`。SDK 内置各个受支持指纹对�
 ## 值策略 {#value-policy}
 
 - 映射键必须为字符串。SDK 拒绝其他键，不会将其转换为字符串。
+- 一个映射中每个键只出现一次。解码器如何处理重复键，见[映射键](#map-keys)。
 - 整数必须在 Avro `long` 的有符号 64 位范围内。
 - 双精度浮点数必须有限；NaN 和无穷大均被拒绝。
 - Python `bytes` 和 Rust `AvroValue::Bytes` 选择 Avro `bytes`。PHP 调用方使用 `AvroBinaryValue::fromBytes()`，因为仅凭 PHP 字符串无法声明内容是文本还是二进制。
 - 十进制数、任意精度整数、日期时间、UUID、枚举、dataclass、Pydantic 对象和领域对象，需要通过显式适配器转换为规范的值种类。
 
 Avro 是 Durable Workflow 唯一的负载编解码器。HTTP 请求和响应文档仍以 JSON 传输，但其中的每个持久值都使用该固定 schema 和单对象帧。`json` 编解码器标签、未知编解码器或未标记的原始持久 blob，都会以 `unsupported_payload_codec` 拒绝处理。运行时绝不转码或猜测。
+
+### 映射键 {#map-keys}
+
+编码器绝不会在同一个映射中写入同一个键两次。解码器接受任意线上顺序的映射条目。
+
+重复某个键的二进制 Avro 映射仍可解码。解码后的映射保留该键的最后一个值，所有 SDK 解码器和 Native Server 都是如此。[编解码器差分检查](https://github.com/durable-workflow/.github/blob/main/conformance/codec-differential/README.md)按此规则逐键比较解码后的映射。Avro JSON 更严格：重复某个键的 JSON 映射（即使是通过转义写法重复，例如用 `"x"` 表示 `"x"`）会以 `duplicate_map_key` 拒绝（对应 `duplicate-map-key` 测试向量）。构建带重复键的映射（例如使用 PHP `AvroMapValue::fromPairs()`）同样会以 `duplicate_map_key` 拒绝。
 
 空列表、空映射和 null 具有各自独立的 Avro 编码。PHP 会将普通空数组（`[]`）作为列表发送。如果声明的解码目标是映射，解码器可以将该空列表读为空映射。Rust 在类型化字段中也支持这种转换。非空列表仍不能解码到映射类型，非类型化读取会保留原有值类别。
 

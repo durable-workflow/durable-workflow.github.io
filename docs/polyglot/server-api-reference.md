@@ -496,10 +496,47 @@ Run-targeted command routes reject historical or wrong-run targets explicitly:
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/redrive` | Redrive the selected failed run: start a successor that reuses its completed steps. A run that was already redriven returns its existing successor, and a `request_id` already used for another redrive is refused. A refusal returns `reason`. See [Redrive a failed run](../failures-and-recovery.md#redrive). |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/archive` | Archive only if the selected run is current and closed. |
 
-Commands carry business values in Avro payload envelopes. First-party SDKs
-encode them for you. A direct HTTP caller must use the official Avro encoder's
-`{codec, blob}` envelope or the runtime external reference below. The surrounding
-HTTP document is JSON; raw business JSON is not an alternative payload codec.
+### Signal, query and update request bodies {#command-request-bodies}
+
+The signal, query and update routes take one JSON object. Native Server reads
+these members and ignores any other:
+
+| Member | Signal | Query | Update | Value |
+| --- | --- | --- | --- | --- |
+| `input` | yes | yes | yes | The arguments, described below. Absent, `null` or empty means no arguments. |
+| `request_id` | yes | no | yes | The [command key](#command-keys): a string of up to 255 characters. A key that starts with `dw-bridge:`, in any case, is refused with `422`. |
+| `wait_for` | no | no | yes | `accepted` or `completed`. |
+| `wait_timeout_seconds` | no | no | yes | An integer from 1 to 60: how long the call waits for `wait_for`. |
+| `dry_run` | yes | no | no | `true` is refused with `501` and `reason: "signal_dry_run_unavailable"`, and nothing is recorded. |
+
+`input` takes one of these forms:
+
+- **A JSON list of positional arguments.** The Server encodes each element as
+  an Avro value: a JSON integer is a `long`, a number with a fraction is a
+  `double`, an array is a list and an object is a string-keyed map. Plain JSON
+  cannot express bytes.
+- **A JSON object that is not an envelope.** Its member values are the
+  positional arguments, in document order.
+- **An Avro envelope**, `{"codec": "avro", "blob": "<base64>"}`, whose Value
+  is the list of arguments. Use it for bytes or for values you encoded
+  yourself.
+- **An Avro JSON envelope**, `{"codec": "avro-json", "value": …}`, on the
+  routes whose Avro JSON ingress member `GET /api/cluster/info` advertises. See
+  [Avro JSON and strict JSON-only workers](./avro-json-workers.md).
+- **A runtime external payload reference**, described below, for arguments
+  above the namespace's external payload threshold.
+
+```json
+{
+  "input": ["Ada"],
+  "request_id": "approve-order-1042"
+}
+```
+
+An update also refuses the old `wait_policy` member with `422`. The surrounding
+HTTP document is JSON, but the Server stores every argument as an Avro value.
+`arguments` and `idempotency_key` are not members of these bodies; the Server
+ignores them.
 
 ### Signal and update command keys {#command-keys}
 
