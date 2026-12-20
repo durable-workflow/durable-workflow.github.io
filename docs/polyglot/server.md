@@ -300,7 +300,7 @@ WORKFLOW_PACKAGE_SOURCE=       # custom Git remote (optional)
 
 ### Retention
 
-The PHP Server uses namespace retention to select closed run history for
+The Server uses namespace retention to select closed run history for
 cleanup. The default bounded duration is configured with:
 
 ```bash
@@ -457,8 +457,8 @@ means that limit was reached. This read does not delete history.
 
 The update is not a cleanup preview or a grace period: ordinary worker
 heartbeats can already trigger a small throttled retention pass after the
-policy changes. Scheduled `history:prune` and explicit system passes can also
-process eligible runs. Back up and review **before** shortening the policy.
+policy changes. The Server's maintenance loop, which runs every minute, and
+explicit system passes can also process eligible runs. Back up and review **before** shortening the policy.
 
 #### Cleanup and protections {#retention-cleanup-and-protections}
 
@@ -468,7 +468,7 @@ the current policy, up to its limit. Inspect the response's `pruned`, `skipped`,
 
 :::warning Explicit run IDs bypass the age scan
 
-In the PHP Server, supplying `run_ids` directly targets those closed runs,
+Supplying `run_ids` directly targets those closed runs,
 including runs younger than the current bounded retention window. It is not
 an intersection with the expired-run list. Review each target as a destructive
 operation; omit `run_ids` for ordinary age-based cleanup.
@@ -503,8 +503,7 @@ history rather than trusting its `history_complete` flag; the known
 false-complete case remains open in [Workflow #856](https://github.com/durable-workflow/workflow/issues/856).
 
 Pruning removes history, related details and eligible external payloads. A
-later policy extension cannot recover them. For a different runtime,
-verify its retention behavior before applying this PHP Server procedure.
+later policy extension cannot recover them.
 
 ### Namespaces
 

@@ -91,16 +91,7 @@ to enable tracing, add the log tap, run the schema migrations and configure
 bounded exports. Review its span diagram and runtime/SDK capability matrix
 before rollout.
 
-In the application’s `config/workflows.php`, map an application-owned environment flag to the existing tracing configuration:
-
-```php
-'tracing' => [
-    'enabled' => (bool) env('DW_TRACING_ENABLED', false),
-    'baggage_allowlist' => [],
-],
-```
-
-This example starts with no baggage. Install the optional API and configure your provider, log tap, migrations and bounded exporter as described in the linked guide, then restart workers.
+To trace the same runs on the Server instead, move the application to service mode with [Move a Laravel app to service mode](./laravel-adoption.md), then follow [Service-mode tracing](#service-mode-tracing).
 
 ### Service-mode tracing
 
@@ -108,11 +99,9 @@ Configure the application's provider, sampling, propagators and bounded exporter
 
 | Runtime | Propagation boundary |
 | --- | --- |
-| Embedded Laravel | The application's optional Core integration persists context across its queue workers. |
-| PHP Server | The [Server trace-context guide](https://github.com/durable-workflow/server/blob/2.10.0/docs/observability-context.md) requires an application image with the optional API, enabled flag and actual nullable schema. |
+| Server | With [`DW_OBSERVABILITY_CONTEXT_ENABLED=true`](./polyglot/server-config-reference.md#native-server-3x), the Server accepts a caller's W3C `traceparent` on workflow start, signal, update and cancellation, and delivers it on workflow and activity polls that opt in. It advertises `observability_context` in the worker capabilities of `GET /api/cluster/info`. It keeps no `tracestate` or baggage, and it doesn't advertise the capability when authentication is off. |
 | Go SDK | Opt-in task/attempt spans through the `otel` module's tracing interceptor (`v0.4.0`). The client forwards an explicitly supplied W3C trace parent (`tracecontext.WithTraceParent`), activity and workflow logs carry the run's trace IDs, and the experimental `worker.Config.StartWorkflowTrace` hook passes each workflow claim's trace context to the application's tracer. |
 | PHP, Python and Rust SDKs | Opt-in task/attempt spans and scoped log correlation. Durable caller propagation requires the exact advertised Server capability. Missing or malformed capability uses independent task traces. |
-| Native Rust Server | This PHP tracing release does not qualify native carrier support or catalog conversion. |
 
 Trace IDs, durable run/activity/attempt IDs and application request IDs remain distinct. Baggage is allowlisted and empty by default; links carry no baggage. Providers and exporters remain application-owned. Abrupt termination can lose telemetry, and replay does not promise exactly-once export. Use durable history for business outcomes.
 

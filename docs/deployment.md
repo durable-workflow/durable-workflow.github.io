@@ -1,14 +1,14 @@
 ---
 sidebar_position: 13
 title: Self-Hosting Deployments
-description: Choose a supported Durable Workflow v2 self-hosting path and the artifact to start from.
+description: Choose a supported Durable Workflow self-hosting path and the artifact to start from.
 ---
 
 # Self-Hosting Deployments
 
 Keep existing runs at their source while new starts move.
 
-Durable Workflow v2 supports several self-hosted shapes. Pick the smallest path
+Durable Workflow supports several self-hosted shapes. Pick the smallest path
 that matches the environment you operate, then keep the image, database, cache,
 auth, readiness, and upgrade contract explicit.
 
