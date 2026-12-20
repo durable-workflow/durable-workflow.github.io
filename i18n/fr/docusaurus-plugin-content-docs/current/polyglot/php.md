@@ -263,19 +263,18 @@ termine ou fait échouer les tâches et gère l’arrêt propre si `pcntl` est d
 
 ### Sélection de la première fin {#first-completion-selection}
 
-Utilisez `WorkflowContext::select()` pour démarrer des activités différées,
-workflows enfants, temporisateurs, attentes conditionnelles ou barrières
-ordinaires imbriquées indépendantes, puis reprendre au premier gagnant validé
-durablement. Le `SelectionResult` retourné contient des clés et identités
-stables ainsi qu’un handle par membre :
+Utilisez `WorkflowContext::select()` pour démarrer deux membres indépendants,
+comme une activité, un workflow enfant, un temporisateur, une attente
+conditionnelle ou un groupe de workflows enfants, puis reprendre au premier
+gagnant validé durablement. Native Server n’admet que les paires qu’il liste
+dans `selection_member_pairs` et refuse les autres formes ; consultez
+[les paires de sélection](../features/concurrency.md#selection-pairs). Le
+`SelectionResult` retourné contient des clés et identités stables ainsi qu’un
+handle par membre :
 
 ```php
 $selected = $ctx->select([
     'resolver' => fn () => $ctx->activity('resolve-request', [$requestId]),
-    'input' => fn () => $ctx->waitCondition(
-        fn (): bool => $this->resolution !== null,
-        key: 'resolution-ready',
-    ),
     'deadline' => fn () => $ctx->sleep(2),
 ]);
 

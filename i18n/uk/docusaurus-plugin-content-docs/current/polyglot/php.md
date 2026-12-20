@@ -259,19 +259,18 @@ SDK точно зберігає отриманий непорожній рядо
 
 ### Вибір першого завершення {#first-completion-selection}
 
-Використовуйте `WorkflowContext::select()`, щоб почати незалежні відкладені
-activities, дочірні workflows, timers, очікування умов або вкладені звичайні
-бар'єри та продовжити з першим переможцем, durable-результат якого вже зафіксовано.
+Використовуйте `WorkflowContext::select()`, щоб почати двох незалежних
+учасників, як-от activity, дочірній workflow, timer, очікування умови або
+групу дочірніх workflows, і продовжити з першим переможцем, durable-результат
+якого вже зафіксовано. Native Server допускає лише пари, які він перелічує в
+`selection_member_pairs`, і відхиляє інші форми; див.
+[пари вибору](../features/concurrency.md#selection-pairs).
 Повернений `SelectionResult` містить сталі ключі й ідентифікатори учасників
 та по одному handle для кожного:
 
 ```php
 $selected = $ctx->select([
     'resolver' => fn () => $ctx->activity('resolve-request', [$requestId]),
-    'input' => fn () => $ctx->waitCondition(
-        fn (): bool => $this->resolution !== null,
-        key: 'resolution-ready',
-    ),
     'deadline' => fn () => $ctx->sleep(2),
 ]);
 

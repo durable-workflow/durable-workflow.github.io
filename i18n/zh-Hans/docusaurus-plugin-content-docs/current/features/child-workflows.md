@@ -1,272 +1,321 @@
 ---
 sidebar_position: 9
+title: 子工作流
+description: 从工作流代码启动子工作流并等待其结果，并介绍 Durable Workflow Server 关于子工作流标识、父关闭策略和取消策略的规则，以及 Go、PHP、Python、Rust 和 TypeScript SDK 的用法。
+tags:
+  - child-workflows
+  - workflows
+  - composition
+keywords:
+  - 子工作流
+  - 父关闭策略
+  - 子工作流取消策略
+  - 工作流组合
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # 子工作流 {#child-workflows}
 
-:::caution 嵌入式 Laravel 库
+子工作流是另一个工作流从自己的代码中启动的工作流运行。子工作流有自己的
+工作流 ID、运行 ID、历史和重试策略，并且可以运行在另一个任务队列上、
+用另一种语言编写。父工作流像等待活动一样等待子工作流的结果，
+Server 则保存这两个运行之间的关联。
 
-本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+当你需要把一个长流程拆分成各自拥有历史的若干部分、在用另一种语言编写的
+Worker 中运行某个步骤，或者扇出一个单份历史容纳不下的工作量时，请使用子工作流。
 
-:::
+## Server 记录什么 {#what-the-server-records}
 
-当前 `Workflow\V2` 通过顺序编写的 `child()` 调用，以及 `all([...])` 扇入屏障支持持久子工作流。屏障可以仅包含子工作流、混合活动，或嵌套在更大的 `all([...])` 组中。父工作流因此可持久地调度一个或多个子工作流并等待其结果，无需让父进程持续存活。
+工作流代码用一个 `start_child_workflow` 命令启动子工作流。该命令指定子工作流的
+`workflow_type` 并携带其 `arguments`，还可以附加 `workflow_id`、`queue`、
+`parent_close_policy`、`cancellation_policy`、`retry_policy`、
+`execution_timeout_seconds` 和 `run_timeout_seconds`。接受该命令时，Server 会：
 
-子运行仍是普通工作流运行，有自己的工作流实例 ID 和运行 ID。它之所以成为子工作流，是因为存在回到父运行的持久链接，以及由父工作流为此次调用发出的稳定 `child_call_id`。
+- 在父工作流的命名空间中创建子工作流的工作流实例和第一个运行，放在指定的队列上；
+  如果没有指定队列，则放在父工作流的队列上。固定到某个 Worker 构建的运行，
+  其子工作流会保留该固定；
+- 把父工作流当前的 memo 和搜索属性复制给子工作流（参见[下文](#child-metadata-inheritance)）；
+- 在父工作流的历史中记录 `ChildWorkflowScheduled` 和 `ChildRunStarted`，
+  并带有一个子调用 ID。即使子工作流重试或以 continue-as-new 继续，
+  这次调用的子调用 ID 也保持不变；
+- 记录子工作流的 `WorkflowStarted`（其中指明父运行），并给子工作流创建第一个工作流任务。
 
-## 命名空间边界 {#namespace-boundary}
+子运行关闭时，Server 会在父工作流的历史中记录 `ChildRunCompleted`、
+`ChildRunFailed`、`ChildRunCancelled` 或 `ChildRunTerminated`，并给父工作流
+创建一个工作流任务，于是父工作流对子工作流的等待随之返回。如果子工作流以
+continue-as-new 继续，父工作流会跟随到其最新的运行。失败的子运行会按其
+`retry_policy` 以同一个子调用重新启动，直到尝试次数用尽或失败不可重试。
+`execution_timeout_seconds` 限制整个子工作流执行，跨越所有重试和 continue-as-new
+运行；`run_timeout_seconds` 限制每次运行；运行超时不能超过执行超时。
+命名空间的最大工作流超时同样适用于子工作流。
 
-子工作流及通过其句柄发送的信号仍属于父工作流的命名空间。选择不同的工作流类型、语言或队列不会改变该命名空间。要持久调用同一集群中其他命名空间发布的操作，请使用[服务操作](../polyglot/service-operations.md)。
+在以下情况下，Server 会拒绝整个工作流任务完成，并且不记录其中的任何内容：
+
+- 请求的 `workflow_id` 不是最多 128 个字符的 URL 安全字符串，或者命名空间中
+  已有另一个工作流在使用它（`409 child_workflow_id_unavailable`）。
+  没有 `workflow_id` 时，由 Server 分配一个；
+- 某个策略、超时或重试退避无效；
+- 该运行已达到其待处理子工作流上限，默认为 1,000（参见
+  [结构限制](../constraints/structural-limits.md#pending-activities-children-and-timers)）；
+- 该运行正在取消请求之后执行清理，此时只接受清理命令
+  （`422 cancellation_cleanup_command_not_available`；参见
+  [取消与终止](./cancel-and-terminate.md#request-cancellation)）。
+
+### 命名空间边界 {#namespace-boundary}
+
+子工作流始终运行在父工作流的命名空间中。选择另一种工作流类型、语言或任务队列
+都不会改变这一点。要持久调用同一集群中另一个命名空间发布的操作，请使用
+[服务操作](../polyglot/service-operations.md)。
+
+## 启动子工作流 {#start-a-child-workflow}
+
+每个示例都在 `shipping` 任务队列上启动一个 `shipping.parcel` 子工作流，
+在父工作流先关闭时终止它，并返回子工作流的结果。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct {
+	ID string
+}
+
+var ShipParcel = dw.Workflow[Order, string]("shipping.parcel")
+
+func fulfilOrder(ctx workflow.Context, order Order) (string, error) {
+	return workflow.CallChildWorkflowWithOptions(ctx, ShipParcel, order, workflow.ChildWorkflowOptions{
+		ParentClosePolicy: workflow.ParentCloseTerminate,
+	})
+}
+```
+
+Go SDK 在父工作流的任务队列上以 Server 分配的 ID 启动子工作流，
+并且只设置其父关闭策略和取消策略。它不设置子工作流 ID、任务队列、
+重试策略或超时。`workflow.CallChildWorkflow` 以默认策略启动子工作流。参见
+[Go SDK 取消](../polyglot/go.md#cancellation)。
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\child;
-use Workflow\V2\Workflow;
+<?php
 
-final class ParentWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\ParentClosePolicy;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class FulfilOrderWorkflow
 {
-    public function handle(string $name): array
+    #[Workflow('orders.fulfil')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        $child = child(ChildWorkflow::class, $name);
-
-        return [
-            'parent_workflow_id' => $this->workflowId(),
-            'parent_run_id' => $this->runId(),
-            'child' => $child,
-        ];
+        return $context->childWorkflow('shipping.parcel', [$orderId], [
+            'workflow_id' => "parcel-{$orderId}",
+            'queue' => 'shipping',
+            'parent_close_policy' => ParentClosePolicy::Terminate,
+        ]);
     }
 }
 ```
+
+这些选项还接受 `cancellation_policy`、`retry_policy`、
+`execution_timeout_seconds` 和 `run_timeout_seconds`。
+`$context->startChildWorkflow()` 接受相同的选项，并在启动提交后立即返回一个
+`ChildWorkflowHandle`，因此父工作流可以在调用 `$handle->await()`
+之前向子工作流发送信号或做其他工作。
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import workflow
+
+
+@workflow.defn(name="orders.fulfil")
+class FulfilOrder:
+    def run(self, ctx, order_id):
+        return (yield ctx.start_child_workflow(
+            "shipping.parcel",
+            [order_id],
+            task_queue="shipping",
+            parent_close_policy="terminate",
+        ))
+```
+
+`start_child_workflow` 还接受 `cancellation_policy`、`retry_policy`（一个
+`ChildWorkflowRetryPolicy`）、`execution_timeout_seconds`、
+`run_timeout_seconds` 和 `result_type`。它不接受子工作流 ID，由 Server 分配一个。
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, ChildWorkflowOptions, ParentClosePolicy, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.fulfil", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        let parcel = ctx
+            .start_child_workflow(
+                "shipping.parcel",
+                ChildWorkflowOptions::new("shipping").parent_close_policy(ParentClosePolicy::Terminate),
+                json!([order_id]),
+            )
+            .await?;
+        Ok(parcel.result)
+    });
+}
+```
+
+`ChildWorkflowOptions` 还可以设置 `cancellation_policy`、`retry_policy`、
+`execution_timeout_seconds` 和 `run_timeout_seconds`。结果携带子工作流的
+工作流 ID 和运行 ID。没有用于子工作流 ID 的选项，由 Server 分配一个。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="fulfil-order.ts"
+import { defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: string) => {
+  return await ctx.child<[string], string>('shipping.parcel', {
+    args: [orderId],
+    workflowId: `parcel-${orderId}`,
+    taskQueue: 'shipping',
+    parentClosePolicy: 'terminate',
+  });
+});
+```
+
+`ctx.child()` 接受一个工作流定义或一个线上名称。这些选项还接受
+`cancellationPolicy`、`executionTimeoutSeconds` 和
+`runTimeoutSeconds`，但不接受重试策略。参见
+[TypeScript 子工作流](../polyglot/typescript.md#child-workflows)。
+
+</TabItem>
+</Tabs>
+
+### 各 SDK 的子工作流选项 {#child-options}
+
+| 选项 | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| 子工作流 ID | 未提供 | `workflow_id` | 未提供 | 未提供 | `workflowId` |
+| 任务队列 | 未提供（父工作流的队列） | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
+| 父关闭策略 | `ParentClosePolicy` | `parent_close_policy` | `parent_close_policy` | `.parent_close_policy()` | `parentClosePolicy` |
+| 取消策略 | `CancellationPolicy` | `cancellation_policy` | `cancellation_policy` | `.cancellation_policy()` | `cancellationPolicy` |
+| 重试策略 | 未提供 | `retry_policy` | `retry_policy` | `.retry_policy()` | 未提供 |
+| 执行超时和运行超时 | 未提供 | `execution_timeout_seconds`, `run_timeout_seconds` | `execution_timeout_seconds`, `run_timeout_seconds` | `.execution_timeout_seconds()`, `.run_timeout_seconds()` | `executionTimeoutSeconds`, `runTimeoutSeconds` |
+
+这些缺口在各 SDK 仓库中跟踪：Go 的选项见
+[sdk-go issue 452](https://github.com/durable-workflow/sdk-go/issues/452)，子工作流 ID 见
+[sdk-python issue 600](https://github.com/durable-workflow/sdk-python/issues/600)
+和 [sdk-rust issue 610](https://github.com/durable-workflow/sdk-rust/issues/610)，
+子工作流重试策略见
+[sdk-typescript issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50)。
+
+### 子工作流失败时 {#child-failures}
+
+子工作流失败、被取消或被终止时，父工作流的等待会抛出一个错误，
+父工作流可以像处理活动失败一样捕获并处理它：
+
+| SDK | 错误 |
+| --- | --- |
+| Go | `*dw.ChildWorkflowError` |
+| PHP | `DurableWorkflow\Exception\ChildWorkflowFailed` |
+| Python | `ChildWorkflowFailed`，及其子类 `ChildWorkflowCancelled` 和 `ChildWorkflowTerminated` |
+| Rust | `Error::ChildWorkflowFailed` |
+| TypeScript | `ChildWorkflowFailure` |
+
+该错误携带子工作流的失败类型和消息，因此父工作流可以区分用另一种语言编写的
+子工作流抛出的 `ApplicationFailure` 和一次取消。
 
 ## 搜索属性与 memo {#child-metadata-inheritance}
 
-新的子运行会复制父运行当前的搜索属性和 memo。这是创建子运行时的快照，而不是实时关联。子运行可以更新继承的键或添加自己的键；父运行后续的更新不会改变子运行，子运行的更新也不会改变父运行。未改动的复制搜索属性带有 `inherited_from_parent` 标记。
+新的子运行启动时，会带有父工作流当前搜索属性和 memo 的副本。这是子工作流
+启动时拍下的快照，而不是实时关联：
 
-例如，子运行最初会继承 `customer=customer-42` 和父运行 memo 中的备注。修改子运行的阶段或备注不会改变父运行的值。因此，只要双方仍保留该客户值，按客户筛选就可能同时匹配父与子；参见[父子运行列表筛选](./search-attributes.md#parent-child-list-filters)。
+- 子工作流可以更新复制来的键或添加自己的键，父工作流的值不会改变；
+- 父工作流之后的更新不会传到子工作流；
+- 子工作流从未更新过的复制搜索属性，会一直标记为继承自父工作流。
 
-[已发布构件的验证](https://github.com/durable-workflow/durable-workflow.github.io/issues/368#issuecomment-6362355504)确认了嵌入式 Workflow 2.10.1，以及 Python SDK 2.9.0 / Server 2.11.0 服务模式中的快照和独立更新行为。这些是针对明确版本的元数据检查，不会更改当前选择的安装组合。
+因此，对复制值的筛选（例如 `customer=customer-42`）在父子双方都保留该值时，
+会同时匹配父工作流和子工作流；参见
+[父子运行列表筛选](./search-attributes.md#parent-child-list-filters)。
 
-## 当前行为 {#current-behavior}
+## 父关闭策略 {#parent-close-policy}
 
-- 通过 `use function Workflow\V2\child;` 导入辅助函数，并调用 `child(ChildWorkflow::class, ...)`。调用暂停父工作流，创建持久子运行，并在子工作流关闭时返回其结果。
-- 子工作流失败会在父工作流中抛出异常；成功则返回输出。取消和终止以不同异常类型呈现。
-- `$this->child()` 返回最近的子工作流句柄；`$this->children()` 按工作流步骤顺序返回所有子句柄。句柄提供 `id()`、`runId()`、`callId()`，以及 `signal()`、`signalWithArguments()` 等信号辅助方法。
-- 子工作流使用 `continueAsNew()` 时，父工作流透明地跟随最新运行：`runId()` 推进，`id()` 保持稳定。
-- `all()` 可将 `fn () => child(...)` 和 `fn () => activity(...)` 闭包组合为一个屏障。首个子工作流失败会唤醒父工作流；成功路径则等待每个分支关闭后再恢复。
+子工作流的父关闭策略决定：当父运行在子工作流仍处于打开状态时关闭，
+子工作流会怎样。该策略按每次子调用设置，并随调用一起记录。
 
-## 并行子工作流屏障 {#parallel-child-barrier}
+| 策略 | 打开的子工作流会怎样 |
+| --- | --- |
+| `abandon` | 什么也不发生，子工作流继续独立运行。这是默认值。 |
+| `request_cancellation` | 子工作流收到一个协作式取消请求，可以执行清理。如果父工作流是以这种方式被取消的，该请求会沿用父工作流自己的取消请求，包括其根 ID 和清理截止时间。否则，Server 会在父工作流中记录 `ParentCloseCancellationRequested`，并给子工作流从父工作流关闭起 600 秒的时间。 |
+| `request_cancel` | 子工作流被立即取消，并以 `cancelled` 关闭。其工作流代码不会执行清理。 |
+| `terminate` | 子工作流被立即终止。 |
 
-希望父工作流的一个步骤同时等待多个子工作流时，通过 `use function Workflow\V2\all;` 和 `use function Workflow\V2\child;` 导入辅助函数。
+只要父运行关闭，无论是完成、失败、超时、被取消还是被终止，Server 都会应用该策略。
+已经关闭的子工作流会被跳过。对于它所处理的每个子工作流，Server 都会在父工作流的历史中
+记录 `ParentClosePolicyApplied`；如果子工作流拒绝了该命令，则记录
+`ParentClosePolicyFailed`。执行失败不会改变父工作流的关闭方式。
 
-```php
-use function Workflow\V2\all;
-use function Workflow\V2\child;
-use Workflow\V2\Workflow;
+`request_cancellation` 要求子工作流的 Worker 支持协作式取消；参见
+[协作式取消](../polyglot/cancellation.md)。对于无论父工作流如何都必须完成工作的
+子工作流（例如发送通知），请使用 `abandon`；对于只对其父工作流有用的子工作流，
+请使用 `request_cancellation` 或 `terminate`。
 
-final class ParentWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        $children = all([
-            fn () => child(FirstChildWorkflow::class),
-            fn () => child(SecondChildWorkflow::class),
-        ]);
+### continue-as-new 与打开的子工作流 {#continue-as-new-and-open-children}
 
-        return $children;
-    }
-}
-```
+以 continue-as-new 继续不会关闭工作流，因此不会应用父关闭策略。相反，
+如果一个运行在其监管的子工作流仍处于打开状态时以 continue-as-new 继续，
+它会在同一个事务中把这些子工作流交给新运行：
 
-所有并行成员都是子工作流时，这种纯子工作流形式仍很实用：
+- 每个子工作流保留其关联、子调用、截止时间和父关闭策略；
+- 当该运行链的最后一个运行关闭时，它会应用每个子工作流的策略，并在自己的历史中记录
+  `ParentClosePolicyApplied` 或 `ParentClosePolicyFailed`。之前已关闭的运行
+  不会添加任何内容；
+- 交接过来的子工作流如果失败，只要链中有运行在监管它，就仍会按其记录的重试策略重试；
+- 新运行没有这些子工作流的句柄，它们的结果也不会传到新运行。请把下一个运行
+  需要的任何内容放在其 continue-as-new 实参中传递。
 
-- 将整个子工作流组作为一个父步骤等待
-- 返回结果保留原始数组顺序
-- 按相同的最早关闭时间、最低索引优先规则，选择非成功子工作流的关闭结果，并将其以异常抛回父工作流主体
+参见[继续为新运行](./continue-as-new.md#message-streams-and-children)。
 
-需要在同一扇入步骤中组合子工作流和活动时，使用一个混合 `all([...])` 屏障。子工作流等待和活动等待共享 `parallel_group_id`，Waterline 将共享屏障标记为 `parallel_group_kind = mixed`。混合或纯子工作流子组嵌套在更大的 `all([...])` 内时，最内层组仍决定 `parallel_group_id`，而 `parallel_group_path` 保留完整的从外到内路径。
+## 取消策略 {#child-cancellation-policy}
+
+子工作流的取消策略决定：当父工作流正在等待子工作流时，父工作流被协作式取消，
+或者包含该子工作流的取消作用域被取消，子工作流会怎样：
+
+| 策略 | 会发生什么 |
+| --- | --- |
+| `abandon` | 子工作流继续运行，父工作流的等待立即返回取消。这是默认值。 |
+| `try_cancel` | Server 以同一个根请求和清理截止时间请求子工作流取消，父工作流的等待立即返回取消。 |
+| `wait_cancellation_completed` | Server 请求子工作流取消，并且只在子工作流关闭之后才把取消交付给父工作流。 |
+
+除 `abandon` 之外的策略，以及 `request_cancellation` 父关闭策略，都要求
+Worker 已协商协作式取消。参见[协作式取消](../polyglot/cancellation.md)和
+[取消作用域](../polyglot/cancellation.md#cancellation-scopes)。
+
+## 并行运行子工作流 {#parallel-children}
+
+每个 SDK 都可以把多个子工作流，或子工作流与活动，作为一个并行组启动并等待它们全部完成，
+也可以让一个子工作流与定时器、信号或条件竞速。参见[并发](./concurrency.md)。
 
 ### 大规模扇出的开销 {#fan-out-cost}
 
-每次子工作流关闭时，都会锁定父运行，同时记录子工作流的结果、检查组屏障并更新父工作流的投影。从 Workflow 2.27 起，这部分工作不再随兄弟子工作流的数量增长：一次关闭不会读取其他任何子工作流的历史，只执行固定数量的查询。同一父工作流的子工作流关闭仍会轮流获取父工作流的锁，并且在某次关闭持有该锁期间，父工作流无法执行自己的工作流任务。
+每次子工作流关闭都会记录在父工作流的历史中，并以一个工作流任务唤醒父工作流；
+Server 会把同一父工作流的各个子工作流的关闭逐个应用到父运行上。因此，扇出数百个子工作流
+会让父工作流重放很长的历史、运行许多短小的工作流任务，并且会逼近默认的
+1,000 个待处理子工作流上限。对于这种规模的扇出，请拆分工作：
 
-在 2.27 之前，每次关闭还会重新读取每个兄弟子工作流的历史和运行，因此关闭大规模扇出的全部子工作流所需的工作量随子工作流数量的平方增长。
-
-当扇出达到数百个子工作流，或接近默认的 1,000 个待处理子工作流上限（`pending_child_count`，参见[结构限制](../constraints/structural-limits.md)）时，请拆分工作：
-
-- **分批：** 启动一组子工作流，用 `all([...])` 等待它完成，然后再启动下一组。
-- **树形：** 让每个子工作流启动自己的子工作流，使任何一个父工作流同时监管的子工作流不超过几百个。
-
-## 标识契约 {#identity-contract}
-
-- `child()->id()` 和 Waterline `target_name` 指向子工作流实例 ID，在该实例的整个运行链中保持稳定。
-- `child_call_id` 指向父工作流发出的调用本身，即使子工作流之后使用 `continueAsNew()` 也保持稳定。
-- `resume_source_id`、`child_workflow_run_id` 和所选运行路由指向该调用链中的某次具体子运行。
-
-## 子工作流句柄 {#child-handles}
-
-父工作流持久地到达子工作流步骤后，可通过 `ChildWorkflowHandle` 检查此次调用。
-
-```php
-use Workflow\UpdateMethod;
-use function Workflow\V2\child;
-use Workflow\V2\Workflow;
-
-final class ParentWorkflow extends Workflow
-{
-    public function handle()
-    {
-        return child(ApprovalWorkflow::class);
-    }
-
-    #[UpdateMethod('approve-child')]
-    public function approveChild(string $approvedBy): void
-    {
-        $this->child()?->signal('approved-by', $approvedBy);
-    }
-}
-```
-
-- `$this->child()` 返回最近可见的子句柄，或 `null`。
-- `$this->children()` 按工作流步骤顺序返回所有可见句柄。
-- 在 `all([fn () => child(...)])` 屏障中，这些句柄与屏障内子调用的步骤顺序相同，`$this->child()` 返回最后一个可见句柄。
-- 句柄的 `runId()` 跟随该子调用链中父工作流最近记录的 `ChildRunStarted`。因此，父工作流等待使用 `continueAsNew()` 的子工作流时，仍可看到最新子运行 ID，同时保留原始 `callId()`。
-
-## 句柄可用性 {#handle-availability}
-
-子句柄由历史支持，不是推测结果：
-
-- 父工作流尚未持久地到达子步骤前，`$this->child()` 返回 `null`，`$this->children()` 返回空列表。
-- 父工作流为该步骤记录子调度或子启动历史后，句柄才对查询、更新和后续工作流重放可见。
-- 查询重放不会从已记录更新中派发子信号，只恢复已提交历史所表达的内存状态。
-
-## Waterline 可见性 {#waterline-visibility}
-
-父工作流等待子工作流时，Waterline 将其展示为子工作流等待，而非独立任务类型。这意味着：
-
-- 父运行摘要报告 `wait_kind = child` 和 `liveness_state = waiting_for_child`
-- `waits` 包含 `kind = child`、稳定的 `child_call_id`、`target_name` 中的子工作流实例 ID，以及 `resume_source_id` 中的子运行 ID
-- 同时存在多个未完成子等待时，详情还提供 `open_wait_count`
-- 同一个纯子工作流或混合 `all([...])` 屏障创建的子等待共享 `parallel_group_id`，并提供 `parallel_group_kind`、`parallel_group_base_sequence`、`parallel_group_size` 和 `parallel_group_index`
-- 嵌套子等待还提供 `parallel_group_path`，按最外层到最内层屏障排序
-- `timeline` 包含 `ChildWorkflowScheduled`、`ChildRunStarted`、`ChildRunCompleted` 和 `ChildRunFailed` 等类型化子事件，使用同一个稳定 `child_call_id`
-- 未完成子等待和谱系现在优先使用父工作流的类型化 `ChildWorkflowScheduled` / `ChildRunStarted` 历史，每个稳定 `child_call_id` 仅保留一个逻辑子条目，并跟随父工作流最近记录的子运行，即使复制的 `workflow_links` 行消失，或子实例的可变 `current_run_id` 在历史提交后偏移也如此
-- 父工作流记录类型化子解决事件后，所选运行详情会继续根据父历史将该子等待视为已解决，即使可变子运行行后来发生偏移；子终态历史或旧链接数据可补充谱系和诊断，但不能替代重放所需而缺失的父级类型化子步骤历史
-- 类型化子解决事件存在后，所选运行谱系和历史导出也从父历史保留子工作流类型、类、运行序号、状态分类和关闭原因，不会重新读取可变子运行行以获取这些已解决子字段
-- 若存在终态子行或链接，但父工作流没有该子步骤的类型化 `ChildWorkflowScheduled`、`ChildRunStarted`、`ChildRunCompleted`、`ChildRunFailed`、`ChildRunCancelled` 或 `ChildRunTerminated` 历史，Worker 和查询重放以 `history_shape_mismatch` 阻塞，并记录事件 `no typed history`；Waterline 将所选子等待标记为 `status = unsupported`，提供 `history_authority = unsupported_terminal_without_history` 和 `history_unsupported_reason = terminal_child_link_without_typed_parent_history`，并在可用时从阻塞任务或谱系回退数据展示子标识
-- 子解决事件记录后，若父恢复工作流任务行丢失，所选运行详情仍显示 `repair_needed`，提供带 `workflow_wait_kind = child`、`child_call_id` 和 `child_workflow_run_id` 的合成缺失工作流任务；手动 `repair()`、`workflow:v2:repair-pass` 或 Worker 循环修复会根据类型化父历史重建同一个子解决任务
-- 谱系数组在 continue-as-new 链接旁展示持久父子关系，子工作流条目也携带相同 `child_call_id`
-
-## 父级关闭策略 {#parent-close-policy}
-
-父工作流关闭时，无论是完成、失败、超时、取消还是终止，每个未完成子工作流都按其**父级关闭策略**处理。策略按子调用设置，控制父运行退出时该子工作流的行为。
-
-| 策略 | 值 | 行为 |
-|---|---|---|
-| 放弃管理 | `abandon` | 子工作流继续独立运行。此为默认值。 |
-| 请求协作取消 | `request_cancellation` | 子工作流收到协作清理请求，保留父级原始取消谱系和截止时间。 |
-| 请求取消 | `request_cancel` | 父级关闭时向子工作流发送取消命令。 |
-| 终止 | `terminate` | 父级关闭时向子工作流发送终止命令。 |
-
-### 默认策略 {#default-policy}
-
-未传入 `ChildWorkflowOptions` 的 `child()` 调用始终使用 `ParentClosePolicy::Abandon`。源码兼容辅助函数 `Workflow\V2\child()`、`Workflow\V2\Workflow::child()` 和 `Workflow\V2\Workflow::executeChildWorkflow()`，在第一个参数不是 `ChildWorkflowOptions` 时均构造默认选项，将 `parentClosePolicy` 设置为 `ParentClosePolicy::Abandon`。`all([...])` 屏障内省略选项参数的每个 `child()` 闭包也使用该默认值。传入显式 `ChildWorkflowOptions` 可覆盖默认值，如下所示。
-
-### 设置策略 {#setting-the-policy}
-
-将 `ChildWorkflowOptions` 作为第一个参数传给 `child()`：
-
-```php
-use function Workflow\V2\child;
-use Workflow\V2\Enums\ParentClosePolicy;
-use Workflow\V2\Support\ChildWorkflowOptions;
-use Workflow\V2\Workflow;
-
-final class ParentWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        $options = new ChildWorkflowOptions(
-            parentClosePolicy: ParentClosePolicy::RequestCancel,
-        );
-
-        return child(ChildWorkflow::class, $options, 'argument1');
-    }
-}
-```
-
-同一模式也适用于 `all()` 内并行屏障的闭包：
-
-```php
-use function Workflow\V2\all;
-use function Workflow\V2\child;
-use Workflow\V2\Enums\ParentClosePolicy;
-use Workflow\V2\Support\ChildWorkflowOptions;
-
-$cancelOptions = new ChildWorkflowOptions(
-    parentClosePolicy: ParentClosePolicy::RequestCancel,
-);
-
-$results = all([
-    fn () => child(FirstChild::class, $cancelOptions),
-    fn () => child(SecondChild::class, $cancelOptions, 'arg'),
-]);
-```
-
-### 工作原理 {#how-it-works}
-
-- 策略记录在 `workflow_links` 行（`parent_close_policy`）和 `ChildWorkflowScheduled` 历史事件载荷中。
-- 父运行因任意原因关闭时，引擎查询策略不是 abandon 的未完成子链接，并向每个未完成子工作流发送相应命令：请求协作取消、取消或终止。
-- 执行策略时子工作流若已关闭，则不执行任何操作，静默跳过命令。
-- 策略以尽力而为方式执行：子命令被拒绝（例如子工作流已终态）不影响父级关闭。执行成功时在父运行记录 `ParentClosePolicyApplied` 历史事件；失败时改为记录 `ParentClosePolicyFailed`，使运维人员能区分成功执行与静默失败。
-- continue-as-new **不会**触发父级关闭策略，因为工作流实例仍在新运行中保持活动。自 Workflow 2.26 起，改由链中的最终运行应用该策略。参见[继续为新运行与未关闭的子工作流](#continue-as-new-and-open-children)。
-
-### 父级结果矩阵 {#parent-disposition-matrix}
-
-父级关闭策略在每种父级终态结果上触发，对仍存活或已交接至继续运行的运行不生效。凡是将父级标记为终态的结果，引擎行为都相同：对策略不是 abandon 且仍未关闭的子链接应用策略。
-
-| 父级结果 | 执行策略？ | 说明 |
-|---|---|---|
-| 已完成 | 是 | 记录 `WorkflowCompleted` 后触发。顺序 `child()` 调用始终等待子工作流，因此自然完成时通常没有未完成子工作流，但仍调用执行器作为安全检查。 |
-| 失败 | 是 | 任意终态工作流任务故障记录 `WorkflowFailed` 后触发。 |
-| 超时 | 是 | 运行超时或执行超时关闭记录 `WorkflowTimedOut` 后触发。 |
-| 已取消 | 是 | 已接受的 `CancelRequested` 命令关闭父运行后触发。 |
-| 已终止 | 是 | 已接受的 `TerminateRequested` 命令关闭父运行后触发。 |
-| 继续为新运行 | 否 | 工作流实例在新运行中保持活动。自 Workflow 2.26 起，继续运行接管对未关闭子工作流的监管，并由链中的最终运行应用它们的策略。 |
-| 重置 | 目前不适用 | v2 运行时未提供独立重置命令或重置终态结果。未来关闭或替换父运行的重置或修复操作，必须明确子所有权是否转移；旧运行若成为终态，必须在停止持有未完成子工作流前应用父级关闭策略。 |
-
-### 继续为新运行与未关闭的子工作流 {#continue-as-new-and-open-children}
-
-在 Workflow 2.26 及更高版本中，父工作流在其启动的子工作流仍未关闭时继续为新运行，会在同一事务中把这些子工作流交给继续运行。嵌入式运行和服务模式运行的行为相同：
-
-- 每个未关闭的子工作流会在 `workflow_child_supervisions` 表中获得一行，该表由 2.26 迁移创建。已关闭的子工作流不会被交接。
-- 子链接、子调用、序号、截止时间和父级关闭策略保持启动运行记录时的状态。当继续运行再次继续为新运行时，会再次交接这些子工作流。
-- 当链中的最终运行完成、失败、超时、被取消或被终止时，它会对每个子工作流应用其策略，并在自身历史中记录 `ParentClosePolicyApplied` 或 `ParentClosePolicyFailed`。`abandon` 仍为 `abandon`。已关闭的较早运行不会获得新的历史。
-- 继续运行没有这些子工作流的句柄，它们的结果也不会传递给继续运行。下一个运行需要的任何内容，请通过 `continueAsNew()` 的参数传递。
-- 被交接的子工作流失败时，只要链中仍有运行在监管它，就会按启动运行记录的重试策略重试，并保持相同的子调用标识和尝试次数。重试运行的 `WorkflowStarted` 将启动运行列为其父运行，链中的最终运行会对重试运行应用父级关闭策略。尝试次数耗尽、失败不可重试或链已关闭时，失败即为最终结果。
-
-在 2.26 之前，这些子工作流会在链关闭后继续运行，其策略从未被应用；父工作流继续为新运行之后失败的子工作流也不会被重试。参见 [2.26.0 发布说明](https://github.com/durable-workflow/workflow/releases/tag/2.26.0)。
-
-### 各策略的使用场景 {#when-to-use-each-policy}
-
-**放弃管理（Abandon）**是默认策略，适用于子工作流代表独立工作，无论父级结果如何都应完成的情况，例如通知工作流或必须完成的清理任务。
-
-**请求协作取消（Request Cancellation）**使用 `ParentClosePolicy::RequestCancellation` 进行协作清理。它保留已有父级取消请求的根标识和不可变截止时间。如果父级关闭时没有此请求，策略会从父级记录的关闭时间起设置一个共享的 600 秒清理预算。重复执行不会延长时间。服务模式 Worker 能力和清理契约见[协作取消](/docs/polyglot/cancellation)。
-
-**请求取消（Request Cancel）**在父级关闭时应用子工作流的终态 `cancel()` 命令。尽管策略名称带有“请求”，它不会投递独立的协作 `requestCancellation()` 请求。该策略关闭子运行后，子工作流无法再执行工作流代码清理或补偿。请在关闭父级前完成所需补偿，或使用 **Abandon** 执行独立清理工作。
-
-**终止（Terminate）**适用于子工作流必须立即停止的情况。子工作流纯粹辅助父级，父级关闭后没有独立价值时，使用此策略。
-
-### Waterline 可见性 {#waterline-visibility-1}
-
-Waterline 在以下位置展示 `parent_close_policy`：
-
-- 父运行谱系视图中的子链接条目
-- `ChildWorkflowScheduled` 时间线条目载荷
-- 策略执行时子工作流的 `CancelRequested` 或 `TerminateRequested` 历史事件，原因中会说明父级关闭
-
-## 当前限制 {#current-limitations}
-
-当前接口不包含：
-
-- 超出目前 `all([fn () => child(...)])`、`all([fn () => activity(...)])` 和混合 `all([fn () => child(...), fn () => activity(...)])` 屏障的内置有界并发辅助功能
-
-也就是说，已到达的子步骤支持持久子句柄，但尚未提供超出当前 `child(...)` 和 `all([...])` 接口的更高级启动句柄或有界并发 API。
+- **分批：** 启动一组子工作流，等待这一组完成，然后再启动下一组。
+- **树形：** 让每个子工作流启动自己的子工作流，使任何一个父工作流同时监管的
+  子工作流不超过几百个。

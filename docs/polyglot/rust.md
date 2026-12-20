@@ -863,9 +863,12 @@ chosen positional outcome.
 
 ## Durable first-completion selection
 
-`WorkflowContext::select` and `select_keyed` start activities, child workflows,
-timers, signals, condition waits, and nested ordinary groups together, then
-resume from the winner recorded by the runtime:
+`WorkflowContext::select` and `select_keyed` start two members together, such
+as an activity, a child workflow, a timer, a signal, a condition wait or a
+group of child workflows, then resume from the winner recorded by the runtime.
+Native Server admits only the pairs it lists in `selection_member_pairs` and
+refuses other shapes with `development_selection_shape_unqualified`; see
+[selection pairs](../features/concurrency.md#selection-pairs):
 
 ```rust
 use durable_workflow::{json, ParallelOperation, SelectionKey};
@@ -873,7 +876,6 @@ use std::time::Duration;
 
 let selected = ctx.select_keyed(vec![
     ("resolver", ParallelOperation::activity("resolve-request", json!([request_id]))),
-    ("input", ParallelOperation::signal("resolution.received")),
     ("deadline", ParallelOperation::timer(Duration::from_secs(2))),
 ]).await?;
 

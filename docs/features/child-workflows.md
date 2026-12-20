@@ -1,275 +1,352 @@
 ---
 sidebar_position: 9
+title: Child Workflows
+description: Start a child workflow from workflow code and wait for its result, with the Durable Workflow Server's rules for child identity, parent-close and cancellation policies, and the Go, PHP, Python, Rust and TypeScript SDKs.
+tags:
+  - child-workflows
+  - workflows
+  - composition
+keywords:
+  - child workflow
+  - parent-close policy
+  - child cancellation policy
+  - workflow composition
 ---
 
-# Child Workflows
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-:::caution Embedded Laravel library
+# Child Workflows {#child-workflows}
 
-This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+A child workflow is a workflow run that another workflow starts from its own
+code. The child has its own workflow ID, run ID, history and retry policy,
+and it can run on another task queue and in another language. The parent
+waits for the child's result as it waits for an activity, and the Server
+keeps the link between the two runs.
 
-:::
+Use a child workflow to split a long process into parts with their own
+history, to run a step in a worker written in another language, or to fan
+out work that is too large for one history.
 
-The current `Workflow\V2` slice supports durable child workflows through straight-line `child()` calls and through `all([...])` fan-in barriers that can be child-only, mixed with activities, or nested inside larger `all([...])` groups. Together, these give a parent workflow a durable way to schedule one or more sub-workflows and wait for their outcomes without keeping the parent process alive.
+## What the Server records {#what-the-server-records}
 
-A child run is still a normal workflow run with its own workflow instance id and run id. What makes it a child is the durable linkage back to the parent run plus one stable parent-issued `child_call_id` for that invocation.
+Workflow code starts a child with a `start_child_workflow` command. It names
+the child's `workflow_type` and carries its `arguments`, and it can add a
+`workflow_id`, a `queue`, a `parent_close_policy`, a `cancellation_policy`, a
+`retry_policy`, an `execution_timeout_seconds` and a `run_timeout_seconds`.
+When it accepts the command, the Server:
 
-## Namespace boundary {#namespace-boundary}
+- creates the child's workflow instance and first run in the parent's
+  namespace, on the named queue or, without one, on the parent's queue. A
+  child of a run pinned to a worker build keeps that pin;
+- copies the parent's current memo and search attributes to the child (see
+  [below](#child-metadata-inheritance));
+- records `ChildWorkflowScheduled` and `ChildRunStarted` in the parent's
+  history, with a child call ID that stays the same for this call even if the
+  child retries or continues as new;
+- records the child's `WorkflowStarted` naming the parent run, and gives the
+  child its first workflow task.
 
-A child and signals sent through its handle stay in the parent's namespace.
-Selecting another workflow type, language or queue does not change that
-namespace. Use a [service operation](../polyglot/service-operations.md) for a durable
-call to an operation published in another namespace of the same cluster.
+When the child run closes, the Server records `ChildRunCompleted`,
+`ChildRunFailed`, `ChildRunCancelled` or `ChildRunTerminated` in the parent's
+history and gives the parent a workflow task, so the parent's wait on the
+child returns. If the child continues as new, the parent follows it to its
+latest run. A child run that fails is started again under its
+`retry_policy`, with the same child call, until its attempts are spent or the
+failure is non-retryable. `execution_timeout_seconds` caps the whole child
+execution across retries and continue-as-new runs, and `run_timeout_seconds`
+caps each run; the run timeout can't exceed the execution timeout. A
+namespace's maximum workflow timeouts apply to children too.
+
+The Server refuses the whole workflow task completion, and records nothing
+from it, when:
+
+- the requested `workflow_id` isn't a URL-safe string of at most 128
+  characters, or another workflow in the namespace already uses it
+  (`409 child_workflow_id_unavailable`). Without a `workflow_id`, the Server
+  assigns one;
+- a policy, timeout or retry backoff is invalid;
+- the run already holds its pending-children limit, 1,000 by default (see
+  [Structural Limits](../constraints/structural-limits.md#pending-activities-children-and-timers));
+- the run is cleaning up after a cancellation request, when only cleanup
+  commands are accepted (`422 cancellation_cleanup_command_not_available`;
+  see [Cancel and Terminate](./cancel-and-terminate.md#request-cancellation)).
+
+### Namespace boundary {#namespace-boundary}
+
+A child always runs in its parent's namespace. Choosing another workflow
+type, language or task queue doesn't change that. For a durable call to an
+operation published in another namespace of the same cluster, use a
+[service operation](../polyglot/service-operations.md).
+
+## Start a child workflow {#start-a-child-workflow}
+
+Each example starts a `shipping.parcel` child on the `shipping` task queue,
+terminates it if the parent closes first, and returns the child's result.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct {
+	ID string
+}
+
+var ShipParcel = dw.Workflow[Order, string]("shipping.parcel")
+
+func fulfilOrder(ctx workflow.Context, order Order) (string, error) {
+	return workflow.CallChildWorkflowWithOptions(ctx, ShipParcel, order, workflow.ChildWorkflowOptions{
+		ParentClosePolicy: workflow.ParentCloseTerminate,
+	})
+}
+```
+
+The Go SDK starts a child on the parent's task queue with an ID the Server
+assigns, and sets only its parent-close and cancellation policies. It
+doesn't set a child workflow ID, task queue, retry policy or timeouts.
+`workflow.CallChildWorkflow` starts a child with the default policies. See
+[Go SDK cancellation](../polyglot/go.md#cancellation).
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\child;
-use Workflow\V2\Workflow;
+<?php
 
-final class ParentWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\ParentClosePolicy;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class FulfilOrderWorkflow
 {
-    public function handle(string $name): array
+    #[Workflow('orders.fulfil')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        $child = child(ChildWorkflow::class, $name);
-
-        return [
-            'parent_workflow_id' => $this->workflowId(),
-            'parent_run_id' => $this->runId(),
-            'child' => $child,
-        ];
+        return $context->childWorkflow('shipping.parcel', [$orderId], [
+            'workflow_id' => "parcel-{$orderId}",
+            'queue' => 'shipping',
+            'parent_close_policy' => ParentClosePolicy::Terminate,
+        ]);
     }
 }
 ```
+
+The options also take `cancellation_policy`, `retry_policy`,
+`execution_timeout_seconds` and `run_timeout_seconds`.
+`$context->startChildWorkflow()` takes the same options and returns a
+`ChildWorkflowHandle` as soon as the start commits, so the parent can signal
+the child or do other work before it calls `$handle->await()`.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import workflow
+
+
+@workflow.defn(name="orders.fulfil")
+class FulfilOrder:
+    def run(self, ctx, order_id):
+        return (yield ctx.start_child_workflow(
+            "shipping.parcel",
+            [order_id],
+            task_queue="shipping",
+            parent_close_policy="terminate",
+        ))
+```
+
+`start_child_workflow` also takes `cancellation_policy`, `retry_policy` (a
+`ChildWorkflowRetryPolicy`), `execution_timeout_seconds`,
+`run_timeout_seconds` and `result_type`. It doesn't take a child workflow
+ID; the Server assigns one.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, ChildWorkflowOptions, ParentClosePolicy, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.fulfil", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        let parcel = ctx
+            .start_child_workflow(
+                "shipping.parcel",
+                ChildWorkflowOptions::new("shipping").parent_close_policy(ParentClosePolicy::Terminate),
+                json!([order_id]),
+            )
+            .await?;
+        Ok(parcel.result)
+    });
+}
+```
+
+`ChildWorkflowOptions` also sets `cancellation_policy`, `retry_policy`,
+`execution_timeout_seconds` and `run_timeout_seconds`. The result carries the
+child's workflow and run IDs. There is no option for a child workflow ID; the
+Server assigns one.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="fulfil-order.ts"
+import { defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: string) => {
+  return await ctx.child<[string], string>('shipping.parcel', {
+    args: [orderId],
+    workflowId: `parcel-${orderId}`,
+    taskQueue: 'shipping',
+    parentClosePolicy: 'terminate',
+  });
+});
+```
+
+`ctx.child()` takes a workflow definition or a wire name. The options also
+take `cancellationPolicy`, `executionTimeoutSeconds` and
+`runTimeoutSeconds`, but no retry policy. See
+[TypeScript child workflows](../polyglot/typescript.md#child-workflows).
+
+</TabItem>
+</Tabs>
+
+### Child options by SDK {#child-options}
+
+| Option | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| Child workflow ID | Not provided | `workflow_id` | Not provided | Not provided | `workflowId` |
+| Task queue | Not provided (parent's queue) | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
+| Parent-close policy | `ParentClosePolicy` | `parent_close_policy` | `parent_close_policy` | `.parent_close_policy()` | `parentClosePolicy` |
+| Cancellation policy | `CancellationPolicy` | `cancellation_policy` | `cancellation_policy` | `.cancellation_policy()` | `cancellationPolicy` |
+| Retry policy | Not provided | `retry_policy` | `retry_policy` | `.retry_policy()` | Not provided |
+| Execution and run timeouts | Not provided | `execution_timeout_seconds`, `run_timeout_seconds` | `execution_timeout_seconds`, `run_timeout_seconds` | `.execution_timeout_seconds()`, `.run_timeout_seconds()` | `executionTimeoutSeconds`, `runTimeoutSeconds` |
+
+The gaps are tracked in the SDK repositories: the Go options in
+[sdk-go issue 452](https://github.com/durable-workflow/sdk-go/issues/452), a
+child workflow ID in
+[sdk-python issue 600](https://github.com/durable-workflow/sdk-python/issues/600)
+and [sdk-rust issue 610](https://github.com/durable-workflow/sdk-rust/issues/610),
+and a child retry policy in
+[sdk-typescript issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50).
+
+### When the child fails {#child-failures}
+
+A child that fails, is cancelled or is terminated makes the parent's wait
+raise an error, which the parent can catch and handle like an activity
+failure:
+
+| SDK | Error |
+| --- | --- |
+| Go | `*dw.ChildWorkflowError` |
+| PHP | `DurableWorkflow\Exception\ChildWorkflowFailed` |
+| Python | `ChildWorkflowFailed`, with the subclasses `ChildWorkflowCancelled` and `ChildWorkflowTerminated` |
+| Rust | `Error::ChildWorkflowFailed` |
+| TypeScript | `ChildWorkflowFailure` |
+
+The error carries the child's failure type and message, so a parent can tell
+an `ApplicationFailure` thrown by a child in another language from a
+cancellation.
 
 ## Search attributes and memo {#child-metadata-inheritance}
 
-A new child run starts with copies of its parent's current search attributes and memo. This is a snapshot at child creation, not a live link. The child can upsert inherited keys or add its own; later parent upserts do not change the child, and child upserts do not change the parent. Untouched copied search attributes are marked `inherited_from_parent`.
+A new child run starts with copies of its parent's current search attributes
+and memo. This is a snapshot taken when the child starts, not a live link:
 
-For example, a child initially inherits `customer=customer-42` and the parent's memo note. Changing the child's stage or note leaves the parent's values intact. A customer filter can therefore match both parent and child while both retain that customer value; see [parent/child list filters](./search-attributes.md#parent-child-list-filters).
+- the child can upsert copied keys or add its own, and the parent's values
+  don't change;
+- later upserts in the parent don't reach the child;
+- a copied search attribute that the child never upserts stays marked as
+  inherited from the parent.
 
-The [published-artifact checks](https://github.com/durable-workflow/durable-workflow.github.io/issues/368#issuecomment-6362355504) verify the snapshot and independent upserts in embedded Workflow 2.10.1 and in service mode with Python SDK 2.9.0 / Server 2.11.0. These are named metadata checks, not a change to the selected installation tuple.
+A filter on a copied value, such as `customer=customer-42`, therefore matches
+both the parent and the child while both keep that value; see
+[parent/child list filters](./search-attributes.md#parent-child-list-filters).
 
-## Current Behavior
+## Parent-close policy {#parent-close-policy}
 
-- Import the helper with `use function Workflow\V2\child;` and call `child(ChildWorkflow::class, ...)`. The call suspends the parent, creates a durable child run, and returns the child's result when the child closes.
-- A failed child throws an exception in the parent; a successful child returns its output. Cancellation and termination surface as distinct exception types.
-- `$this->child()` returns the most recent child handle; `$this->children()` returns every child handle in workflow-step order. Handles expose `id()`, `runId()`, `callId()`, and signal helpers such as `signal()` and `signalWithArguments()`.
-- If a child uses `continueAsNew()`, the parent transparently follows the newest run — `runId()` moves forward while `id()` stays stable.
-- `all()` can combine `fn () => child(...)` and `fn () => activity(...)` closures into one barrier; the parent wakes on the first child failure but waits for every successful branch to close before resuming.
+A child's parent-close policy decides what happens to the child when its
+parent run closes while the child is still open. The policy is set per child
+call and recorded with it.
 
-## Parallel Child Barrier
+| Policy | What happens to an open child |
+| --- | --- |
+| `abandon` | Nothing. The child keeps running on its own. This is the default. |
+| `request_cancellation` | The child receives a cooperative cancellation request and can clean up. The request uses the parent's own cancellation request, with its root ID and cleanup deadline, if the parent was cancelled that way. Otherwise the Server records `ParentCloseCancellationRequested` in the parent and gives the child 600 seconds from the parent's close. |
+| `request_cancel` | The child is cancelled at once and closes as `cancelled`. Its workflow code doesn't run cleanup. |
+| `terminate` | The child is terminated at once. |
 
-Import the helpers with `use function Workflow\V2\all;` and `use function Workflow\V2\child;` when you want one parent step to wait on several child workflows together.
+The Server applies the policy whenever the parent run closes: when it
+completes, fails, times out, is cancelled or is terminated. A child that has
+already closed is skipped. For each child it acts on, the Server records
+`ParentClosePolicyApplied` in the parent's history, or
+`ParentClosePolicyFailed` if the child refused the command. A failed
+enforcement doesn't change how the parent closed.
 
-```php
-use function Workflow\V2\all;
-use function Workflow\V2\child;
-use Workflow\V2\Workflow;
-
-final class ParentWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        $children = all([
-            fn () => child(FirstChildWorkflow::class),
-            fn () => child(SecondChildWorkflow::class),
-        ]);
-
-        return $children;
-    }
-}
-```
-
-That child-only form is still useful when every parallel member is a child workflow:
-
-- it waits for the whole child group as one parent step
-- it preserves the original array order in the returned results
-- it throws the selected non-successful child closure back into the parent workflow body using the same earliest-close-time, lowest-index tie break
-
-If you need to combine child workflows with activities in the same fan-in step, use one mixed `all([...])` barrier instead. The child waits and activity waits share the same `parallel_group_id`, and Waterline labels that shared barrier as `parallel_group_kind = mixed`. If one mixed or child-only subgroup sits inside a larger `all([...])`, the innermost group still drives `parallel_group_id` while `parallel_group_path` preserves the full outer-to-inner path.
-
-### Cost of wide fan-out {#fan-out-cost}
-
-Each child close locks the parent run while it records the child's outcome, checks the group barrier and updates the parent's projections. In Workflow 2.27 and later, that work doesn't grow with the number of siblings: a close reads no other child's history and runs a fixed number of queries. Closes of one parent's children still take turns on the parent's lock, and the parent can't run its own workflow task while a close holds it.
-
-Before 2.27, each close also re-read every sibling's history and run, so closing all children of a wide fan-out cost work that grew with the square of the number of children.
-
-For fan-outs in the hundreds, or close to the default limit of 1,000 pending children (`pending_child_count`, see [Structural limits](../constraints/structural-limits.md)), split the work:
-
-- **Batches:** start a group of children, wait for it with `all([...])`, then start the next group.
-- **A tree:** let each child start its own children, so no single parent supervises more than a few hundred at once.
-
-## Identity Contract
-
-- `child()->id()` and Waterline `target_name` refer to the child workflow instance id, which stays stable across that child instance's run chain.
-- `child_call_id` refers to the parent-issued invocation itself, which stays stable even if the child later uses `continueAsNew()`.
-- `resume_source_id`, `child_workflow_run_id`, and selected-run routes refer to one concrete child run in that invocation chain.
-
-## Child Handles
-
-Once the parent has durably reached a child step, the workflow can inspect that invocation through a `ChildWorkflowHandle`.
-
-```php
-use Workflow\UpdateMethod;
-use function Workflow\V2\child;
-use Workflow\V2\Workflow;
-
-final class ParentWorkflow extends Workflow
-{
-    public function handle()
-    {
-        return child(ApprovalWorkflow::class);
-    }
-
-    #[UpdateMethod('approve-child')]
-    public function approveChild(string $approvedBy): void
-    {
-        $this->child()?->signal('approved-by', $approvedBy);
-    }
-}
-```
-
-- `$this->child()` returns the latest visible child handle or `null`.
-- `$this->children()` returns every visible handle in workflow-step order.
-- During `all([fn () => child(...)])` barriers, those handles appear in the same step order as the child calls inside the barrier, and `$this->child()` returns the last visible one.
-- A handle's `runId()` follows the newest parent-recorded `ChildRunStarted` in that child invocation chain, so a parent waiting on a child that used `continueAsNew()` still sees the latest child run id without losing the original `callId()`.
-
-## Handle Availability
-
-Child handles are history-backed, not speculative:
-
-- Before the parent has durably reached a child step, `$this->child()` returns `null` and `$this->children()` returns an empty list.
-- Once the parent has recorded child scheduling or child-start history for that step, the handle becomes visible to queries, updates, and later workflow replay.
-- Query replay never dispatches child signals from recorded updates; it only restores the in-memory state implied by committed history.
-
-## Waterline Visibility
-
-When the parent is blocked on a child, Waterline shows it as a child wait rather than as a separate task type. That means:
-
-- the parent run summary reports `wait_kind = child` and `liveness_state = waiting_for_child`
-- `waits` includes `kind = child`, the stable `child_call_id`, the child workflow instance id in `target_name`, and the child run id in `resume_source_id`
-- when several child waits are open at once, detail also exposes `open_wait_count`
-- child waits created by one child-only or mixed `all([...])` barrier share `parallel_group_id` and expose `parallel_group_kind`, `parallel_group_base_sequence`, `parallel_group_size`, and `parallel_group_index`
-- nested child waits also expose `parallel_group_path`, ordered from the outermost enclosing barrier to the innermost one
-- `timeline` includes typed child events such as `ChildWorkflowScheduled`, `ChildRunStarted`, `ChildRunCompleted`, and `ChildRunFailed`, with the same stable `child_call_id`
-- open child waits and lineage now prefer the parent's typed `ChildWorkflowScheduled` / `ChildRunStarted` history, keep one logical child entry per stable `child_call_id`, and follow the newest parent-recorded child run even if copied `workflow_links` rows disappear or the child instance's mutable `current_run_id` drifts after history has already been committed
-- once the parent has recorded a typed child-resolution event, selected-run detail keeps that child wait resolved from parent history even if the mutable child run row later drifts; child terminal history or legacy link data can enrich lineage and diagnostics, but cannot replace missing parent typed child step history for replay
-- once that typed child-resolution event exists, selected-run lineage and history export also keep the child workflow type, class, run number, status bucket, and closed reason from parent history instead of re-reading the mutable child run row for those resolved-child fields
-- if a terminal child row or link exists but the parent has no typed `ChildWorkflowScheduled`, `ChildRunStarted`, `ChildRunCompleted`, `ChildRunFailed`, `ChildRunCancelled`, or `ChildRunTerminated` history for that child step, worker and query replay block with `history_shape_mismatch` and recorded events `no typed history`; Waterline marks the selected child wait `status = unsupported`, exposes `history_authority = unsupported_terminal_without_history` and `history_unsupported_reason = terminal_child_link_without_typed_parent_history`, and surfaces child identity from the blocked task or lineage fallback when available
-- if that parent resume workflow task row is lost after the child-resolution event, selected-run detail stays `repair_needed`, exposes a synthetic missing workflow task with `workflow_wait_kind = child`, `child_call_id`, and `child_workflow_run_id`, and manual `repair()`, `workflow:v2:repair-pass`, or worker-loop repair recreates the same child-resolution task from typed parent history
-- lineage arrays expose the durable parent/child relationship alongside continue-as-new links, and child-workflow entries now carry the same `child_call_id`
-
-## Parent-Close Policy
-
-When a parent workflow closes — whether by completing, failing, timing out, being cancelled, or being terminated — each open child workflow is affected according to its **parent-close policy**. The policy is set per child call and controls what happens to that child when the parent run exits.
-
-| Policy | Value | Behavior |
-|---|---|---|
-| Abandon | `abandon` | The child continues running independently. This is the default. |
-| Request Cancellation | `request_cancellation` | The child receives a cooperative cleanup request with the parent's original cancellation lineage and deadline. |
-| Request Cancel | `request_cancel` | A cancel command is sent to the child when the parent closes. |
-| Terminate | `terminate` | A terminate command is sent to the child when the parent closes. |
-
-### Default policy
-
-A `child()` call that does not pass a `ChildWorkflowOptions` always runs under `ParentClosePolicy::Abandon`. The source-compatible helpers — `Workflow\V2\child()`, `Workflow\V2\Workflow::child()`, and `Workflow\V2\Workflow::executeChildWorkflow()` — all construct the default options when the first argument is not a `ChildWorkflowOptions`, which sets `parentClosePolicy` to `ParentClosePolicy::Abandon`. The same default applies to every `child()` closure inside an `all([...])` barrier that omits an options argument. Override the default by passing an explicit `ChildWorkflowOptions` as shown below.
-
-### Setting the policy
-
-Pass a `ChildWorkflowOptions` as the first argument to `child()`:
-
-```php
-use function Workflow\V2\child;
-use Workflow\V2\Enums\ParentClosePolicy;
-use Workflow\V2\Support\ChildWorkflowOptions;
-use Workflow\V2\Workflow;
-
-final class ParentWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        $options = new ChildWorkflowOptions(
-            parentClosePolicy: ParentClosePolicy::RequestCancel,
-        );
-
-        return child(ChildWorkflow::class, $options, 'argument1');
-    }
-}
-```
-
-The same pattern works with closures inside `all()` for parallel barriers:
-
-```php
-use function Workflow\V2\all;
-use function Workflow\V2\child;
-use Workflow\V2\Enums\ParentClosePolicy;
-use Workflow\V2\Support\ChildWorkflowOptions;
-
-$cancelOptions = new ChildWorkflowOptions(
-    parentClosePolicy: ParentClosePolicy::RequestCancel,
-);
-
-$results = all([
-    fn () => child(FirstChild::class, $cancelOptions),
-    fn () => child(SecondChild::class, $cancelOptions, 'arg'),
-]);
-```
-
-### How it works
-
-- The policy is recorded on the `workflow_links` row (`parent_close_policy`) and in the `ChildWorkflowScheduled` history event payload.
-- When the parent run closes for any reason, the engine queries open child links with a non-abandon policy and sends the appropriate command (request cancellation, cancel, or terminate) to each open child.
-- If the child has already closed by the time the policy is enforced, no action is taken — the command is silently skipped.
-- Policy enforcement is best-effort: if a child command is rejected (e.g. the child is already terminal), the parent's closure is not affected. When enforcement succeeds, a `ParentClosePolicyApplied` history event is recorded on the parent run. When enforcement fails, a `ParentClosePolicyFailed` history event is recorded instead, so operators can distinguish successful enforcement from silent failures.
-- Continue-as-new does **not** trigger parent-close policy, because the workflow instance remains active under a new run. From Workflow 2.26, the chain's final run applies it instead. See [Continue-as-new and open children](#continue-as-new-and-open-children).
-
-### Parent disposition matrix
-
-Parent-close policy fires on every terminal parent disposition, and stays inert for runs that are still live or handed off to a continued run. The engine's behavior is the same for every disposition that marks the parent terminal — the policy is applied to any non-abandon, still-open child link.
-
-| Parent disposition | Policy enforced? | Notes |
-|---|---|---|
-| Completed | Yes | Fires after `WorkflowCompleted` is recorded. A straight-line `child()` call always waits for the child, so a natural completion normally has no open children; the enforcer is still called as a safety pass. |
-| Failed | Yes | Fires after `WorkflowFailed` is recorded for any terminal workflow-task failure. |
-| Timed out | Yes | Fires after `WorkflowTimedOut` is recorded for run-timeout and execution-timeout closures. |
-| Cancelled | Yes | Fires after the accepted `CancelRequested` command closes the parent run. |
-| Terminated | Yes | Fires after the accepted `TerminateRequested` command closes the parent run. |
-| Continue-as-new | No | The workflow instance stays active under the new run. From Workflow 2.26, the continued run takes over supervising the open children, and the chain's final run applies their policy. |
-| Reset | Not currently applicable | The v2 runtime does not expose a standalone reset command or reset terminal disposition. A future reset or repair operation that closes or replaces a parent run must define whether child ownership transfers; if the old run becomes terminal, it must apply parent-close policy before it stops owning open children. |
+`request_cancellation` needs workers that support cooperative cancellation
+for the child; see [Cooperative Cancellation](../polyglot/cancellation.md).
+Use `abandon` for a child whose work must finish whatever happens to the
+parent, such as a notification, and `request_cancellation` or `terminate` for
+a child that is only useful to its parent.
 
 ### Continue-as-new and open children {#continue-as-new-and-open-children}
 
-In Workflow 2.26 and later, a parent that continues as new while children it started are still open hands them to the continued run, in the same transaction. Embedded and service-mode runs behave the same:
+Continuing as new doesn't close the workflow, so it doesn't apply
+parent-close policies. Instead, a run that continues as new while children
+it supervises are still open hands them to the new run, in the same
+transaction:
 
-- Each open child gets a row in the `workflow_child_supervisions` table, which the 2.26 migration creates. A child that has already closed is not handed on.
-- The child link, child call, sequence, deadlines and parent-close policy stay as the starting run recorded them. When the continued run continues as new again, it hands the children on again.
-- When the chain's final run completes, fails, times out, is cancelled or is terminated, it applies each child's policy and records `ParentClosePolicyApplied` or `ParentClosePolicyFailed` in its own history. `abandon` stays `abandon`. The closed earlier run gets no new history.
-- The continued run has no handle on these children, and their results are not delivered to it. Pass anything the next run needs in the arguments to `continueAsNew()`.
-- A handed-on child that fails is retried under the retry policy the starting run recorded, with the same child call identity and attempt count, while a run of the chain still supervises it. The retry run's `WorkflowStarted` names the starting run as its parent, and the chain's final run applies the parent-close policy to the retry run. The failure is final once the attempts are spent, the failure is non-retryable, or the chain has closed.
+- each child keeps its link, child call, deadlines and parent-close policy;
+- when the chain's final run closes, it applies each child's policy and
+  records `ParentClosePolicyApplied` or `ParentClosePolicyFailed` in its own
+  history. Nothing is added to the earlier, closed runs;
+- a handed-over child that fails is still retried under its recorded retry
+  policy while a run of the chain supervises it;
+- the new run has no handle on these children, and their results don't
+  reach it. Pass anything the next run needs in its continue-as-new
+  arguments.
 
-Before 2.26, these children kept running after the chain closed and their policy was never applied, and a child that failed after its parent continued as new was not retried. See the [2.26.0 release notes](https://github.com/durable-workflow/workflow/releases/tag/2.26.0).
+See [Continue As New](./continue-as-new.md#message-streams-and-children).
 
-### When to use each policy
+## Cancellation policy {#child-cancellation-policy}
 
-**Abandon** (default) is correct when children represent independent work that should complete regardless of the parent's fate — for example, a notification workflow or a cleanup task that must finish.
+A child's cancellation policy decides what happens to the child when the
+parent is cancelled cooperatively, or when a cancellation scope that holds
+the child is cancelled, while the parent waits on the child:
 
-**Request Cancellation** uses `ParentClosePolicy::RequestCancellation` for cooperative cleanup. It preserves an existing parent cancellation request's root identity and immutable deadline. If the parent closes without such a request, the policy records one shared cleanup budget of 600 seconds from the parent's recorded closure time. Repeated enforcement does not grant more time. See [Cooperative Cancellation](/docs/polyglot/cancellation) for the service-mode worker capability and cleanup contract.
+| Policy | What happens |
+| --- | --- |
+| `abandon` | The child keeps running, and the parent's wait returns the cancellation at once. This is the default. |
+| `try_cancel` | The Server asks the child to cancel, under the same root request and cleanup deadline, and the parent's wait returns the cancellation at once. |
+| `wait_cancellation_completed` | The Server asks the child to cancel and delivers the cancellation to the parent only after the child has closed. |
 
-**Request Cancel** applies the child's terminal `cancel()` command when the parent closes. Despite the policy name, it does not deliver the separate cooperative `requestCancellation()` request. The child cannot run workflow-code cleanup or compensation after this policy closes its run. Complete any required compensation before closing the parent, or use **Abandon** for independent cleanup work.
+Policies other than `abandon`, and the `request_cancellation` parent-close
+policy, need workers that negotiated cooperative cancellation. See
+[Cooperative Cancellation](../polyglot/cancellation.md) and
+[cancellation scopes](../polyglot/cancellation.md#cancellation-scopes).
 
-**Terminate** is correct when children must stop immediately. Use this for children that are purely auxiliary to the parent and have no independent value after the parent closes.
+## Run children in parallel {#parallel-children}
 
-### Waterline visibility
+Every SDK can start several children, or children and activities, as one
+parallel group and wait for all of them, and race a child against a timer, a
+signal or a condition. See [Concurrency](./concurrency.md).
 
-Waterline shows the `parent_close_policy` in:
+### Cost of wide fan-out {#fan-out-cost}
 
-- the child link entry on the parent run's lineage view
-- the `ChildWorkflowScheduled` timeline entry payload
-- the child's `CancelRequested` or `TerminateRequested` history event when policy enforcement fires, with a reason that names the parent closure
+Each child close is recorded in the parent's history and wakes the parent
+with a workflow task, and the Server applies the closes of one parent's
+children to the parent run one at a time. A fan-out of hundreds of children therefore makes the parent
+replay a long history and run many short workflow tasks, and it approaches
+the default limit of 1,000 pending children. For fan-outs of that size, split
+the work:
 
-## Current Limitations
-
-The current surface does not include:
-
-- built-in bounded-concurrency helpers beyond the current `all([fn () => child(...)])`, `all([fn () => activity(...)])`, and mixed `all([fn () => child(...), fn () => activity(...)])` barriers
-
-In other words, durable child handles are supported for already-reached child steps, but it does not yet include higher-level launch-handle or bounded-concurrency APIs beyond today's `child(...)` and `all([...])` surface.
+- **Batches:** start a group of children, wait for the group, then start the
+  next group.
+- **A tree:** let each child start its own children, so no single parent
+  supervises more than a few hundred at once.

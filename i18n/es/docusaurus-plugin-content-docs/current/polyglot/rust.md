@@ -754,7 +754,13 @@ Cada hoja contiene la identidad estable compartida del grupo y su ruta completa 
 
 ## Selección duradera de la primera finalización {#durable-first-completion-selection}
 
-`WorkflowContext::select` y `select_keyed` inician conjuntamente actividades, workflows hijos, temporizadores, señales, esperas de condición y grupos ordinarios anidados, y continúan desde el ganador registrado por el runtime:
+`WorkflowContext::select` y `select_keyed` inician conjuntamente dos miembros,
+como una actividad, un workflow hijo, un temporizador, una señal, una espera de
+condición o un grupo de workflows hijos, y continúan desde el ganador
+registrado por el runtime. Native Server solo admite los pares que lista en
+`selection_member_pairs` y rechaza las demás formas con
+`development_selection_shape_unqualified`; consulta
+[pares de selección](../features/concurrency.md#selection-pairs):
 
 ```rust
 use durable_workflow::{json, ParallelOperation, SelectionKey};
@@ -762,7 +768,6 @@ use std::time::Duration;
 
 let selected = ctx.select_keyed(vec![
     ("resolver", ParallelOperation::activity("resolve-request", json!([request_id]))),
-    ("input", ParallelOperation::signal("resolution.received")),
     ("deadline", ParallelOperation::timer(Duration::from_secs(2))),
 ]).await?;
 

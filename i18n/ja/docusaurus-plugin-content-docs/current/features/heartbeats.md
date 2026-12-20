@@ -1,95 +1,306 @@
 ---
 sidebar_position: 8
+title: ハートビート
+description: 長時間実行されるアクティビティの試行が生きていることを報告し、そのリースを更新し、進捗を記録し、キャンセルを知る方法を、Durable Workflow Server のハートビートのルールと、Go、PHP、Python、Rust、TypeScript の SDK で説明します。
+tags:
+  - activities
+  - heartbeats
+  - timeouts
+keywords:
+  - アクティビティのハートビート
+  - ハートビートタイムアウト
+  - アクティビティの進捗
+  - アクティビティのリース
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # ハートビート {#heartbeats}
 
-:::caution Laravel 組み込みライブラリ
+ハートビートは、実行中のアクティビティが、自分の試行がまだ生きていることを Server に伝えるために
+行う呼び出しです。ハートビートは試行のリースを更新し、ハートビートタイムアウトをリセットし、任意の
+進捗を記録し、試行を停止すべきかどうかを返します。数秒より長く実行されるアクティビティからは
+ハートビートを送り、そのアクティビティにハートビートタイムアウトを設定してください。そうすれば、
+クラッシュした Worker や停止した Worker に、長い start-to-close タイムアウトの終わりではなく、
+すぐに気づけます。
 
-このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+## Server が記録するもの {#what-the-server-records}
 
-:::
+アクティビティの Worker は `POST /api/worker/activity-tasks/{task_id}/heartbeat` でハートビートを
+送ります。本文には、取得時に得た試行のフェンス（`lease_owner` と `activity_attempt_id`）、
+Worker の登録で返された場合は `registration_token`、そして[後述](#progress-snapshots)する任意の
+進捗フィールドを指定します。Server はそれ以外のフィールドを `422 unsupported_request_field` で
+拒否します。
 
-ハートビートにより、長時間実行されるアクティビティは現在の試行がまだ動作中であると報告できます。
+現在アクティビティを保持している試行からのハートビートについて、Server は一つのトランザクションで
+次のことを行います。
 
-`heartbeat()` は、現在取得中の `activity_attempts` 行をハートビート時刻と最新の進捗で更新し、最新のハートビートを実行中のアクティビティ実行に反映して、そのアクティビティタスクのリースを更新します。`ActivityHeartbeatRecorded` 履歴イベントを書き込むのは進捗が変わったときだけで、記録間隔ごとに最大 1 回です（後述）。Waterline の選択実行の詳細と履歴エクスポートは、最新のハートビートと進捗を試行行から読み取り、試行の状態、タスク ID、Worker、リース、キャンセル、終了時刻を型付きの `ActivityStarted`、`ActivityHeartbeatRecorded`、`ActivityRetryScheduled`、`ActivityCompleted`、`ActivityFailed`、`ActivityCancelled` 履歴から再構成します。古いデータでは試行行をフォールバックとして使います。
+- 試行の最後のハートビート時刻を設定します。
+- 試行のリースとそのタスクのリースを、アクティビティタスクのタイムアウト（既定は 300 秒、
+  `DW_ACTIVITY_TASK_TIMEOUT`）の分だけ更新します。実行がキャンセル要求の後のクリーンアップ中で
+  ある間は、各更新は最大 10 秒で、クリーンアップの期限を超えることはありません。
+- ハートビートの期限を、ハートビートを記録した時刻にアクティビティの `heartbeat_timeout` を加えた
+  時刻に移します。
+- 試行、ハートビート時刻、新しいリースの期限、進捗を含む `ActivityHeartbeatRecorded` イベントを
+  記録します。
+- `can_continue: true`、`cancel_requested: false`、`heartbeat_recorded: true`、
+  `lease_expires_at`、`last_heartbeat_at` で応答します。
+
+ハートビートが start-to-close や schedule-to-close の期限を動かすことはないため、ハートビートに
+よって試行を長く実行することはできません。受け付けられたハートビートはどれも実行の履歴にイベントを
+追加するため、タイトなループではなく、一定の間隔でハートビートを送ってください。
+
+試行を続行できない場合、Server は何も記録せず、`can_continue: false` と `reason` で応答します。
+キャンセルによってアクティビティを停止すべき場合、`cancel_requested` は `true` になり、理由は
+たとえば `run_cancelled`、`run_terminated`、`activity_cancelled`、`task_cancelled` です。閉じた
+実行、閉じた試行や置き換えられた試行、期限切れのリースでは、`run_closed`、`attempt_closed`、
+`stale_attempt`、`lease_expired` などの理由になります。もう試行を保持していないリース所有者からの
+ハートビートは、`lease_owner_mismatch` や `stale_attempt` などの `409` で拒否されます。遅れて届いた
+ハートビートが、期限切れになったリースを取り戻すことはありません。
+
+## ハートビートを送る {#send-heartbeats}
+
+各例では、チャンクのリストをインポートし、各チャンクの後にそれまでの進捗とともにハートビートを
+送り、試行を続行できないと Server が答えたら停止します。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package imports
+
+import (
+	"context"
+
+	"go.durable-workflow.com/sdk/worker"
+)
+
+type ImportInput struct {
+	Chunks []string
+}
+
+func storeChunk(ctx context.Context, chunk string) error {
+	// Write the chunk to the destination, idempotently.
+	return nil
+}
+
+func importChunks(ctx context.Context, input ImportInput) (int, error) {
+	total := float64(len(input.Chunks))
+	for index, chunk := range input.Chunks {
+		if err := storeChunk(ctx, chunk); err != nil {
+			return 0, err
+		}
+		done := float64(index + 1)
+		if err := worker.RecordActivityHeartbeat(ctx, worker.ActivityProgress{
+			Message: "importing",
+			Current: &done,
+			Total:   &total,
+			Unit:    "chunks",
+		}); err != nil {
+			return 0, err
+		}
+	}
+	return len(input.Chunks), nil
+}
+```
+
+`worker.RecordActivityHeartbeat` は Server の応答を待ちます。Server が試行をキャンセルすると、
+アクティビティのコンテキストが終了し、`context.Cause(ctx)` は `worker.ErrActivityCancelled` に
+なります。アクティビティが行う呼び出しにも `ctx` を渡し、それらも停止するようにしてください。
+[Go のアクティビティ](../polyglot/go.md#activities)を参照してください。
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Activity;
+<?php
 
-final class PollRemoteJob extends Activity
+use DurableWorkflow\Attribute\Activity;
+use DurableWorkflow\Worker\ActivityContext;
+
+final class ImportActivities
 {
-    public function handle(string $jobId): array
+    #[Activity('imports.import-chunks')]
+    public function importChunks(ActivityContext $context, array $chunks): int
     {
-        do {
-            sleep(1);
+        foreach ($chunks as $index => $chunk) {
+            $this->storeChunk($chunk);
+            $context->heartbeat(['chunks_done' => $index + 1, 'chunks_total' => count($chunks)]);
+        }
 
-            $status = RemoteService::status($jobId);
+        return count($chunks);
+    }
 
-            $this->heartbeat([
-                'message' => 'Polling remote job',
-                'current' => $status['completed'] ?? null,
-                'total' => $status['total'] ?? null,
-                'unit' => 'steps',
-                'details' => [
-                    'remote_state' => $status['state'] ?? 'running',
-                ],
-            ]);
-        } while ($status['state'] === 'running');
-
-        return $status;
+    private function storeChunk(string $chunk): void
+    {
+        // Write the chunk to the destination, idempotently.
     }
 }
 ```
 
-アクティビティ内では、`activityId()`、`attemptId()`、`attemptCount()` から永続実行と現在の試行の識別情報を取得でき、外部処理との関連付けに使えます。リモートの冪等性キーには通常 `activityId()` を使い、同じ永続アクティビティ実行の個々の試行を区別する必要があるシステムにのみ `attemptId()` を使ってください。
+`heartbeat()` は、渡された配列を進捗の `details` として送ります。試行を停止しなければならないと
+Server が答えると `ActivityCancelled` をスローするので、そのまま伝播させてください。
+[PHP のアクティビティのハートビート](../polyglot/php.md#activity-heartbeats)を参照してください。
 
-多言語 Worker は PHP のアクティビティクラスを構築せずに HTTP Worker ブリッジでハートビートを送信できます。エンドポイントは [Worker プロトコル](/docs/polyglot/worker-protocol)を参照してください。
+</TabItem>
+<TabItem value="python" label="Python">
 
-単一のブロッキング呼び出しには、ハートビート用の補助処理が必要な場合があります。
-これは進捗ではなく生存の通知です。呼び出し自体に有限の期限を設定し、
-完了時や実行権限を失った時は補助処理を停止してください。
-Python では[コンテキストの取得とキャンセルの実装例](../polyglot/python.md#heartbeat-helper-thread)に従ってください。
+```python
+from durable_workflow import activity
 
-## 送信間隔と確認 {#heartbeat-cadence-and-receipts}
 
-キューに入ったアクティビティでは、最初のハートビート期限はランタイムの取得時点から始まり、タスクの配信やユーザーコードの実行より前です。記録されたハートビートは、ランタイムの時刻に `heartbeatTimeout` を加えて次の期限を設定します。リクエストの送信時や応答の受信時に、期間が最初から始まるわけではありません。[ハートビートのタイムアウト](./timeouts.md#heartbeat-timeout)を参照してください。
+async def store_chunk(chunk):
+    """Write the chunk to the destination, idempotently."""
 
-期間に十分な余裕を残して送信間隔を選び、呼び出し間の処理量に上限を設けてください。15 秒のタイムアウトなら約 5 秒を目安にできますが、配信、各バッチや I/O 呼び出し、実行の中断、ネットワーク遅延、通信の再試行が残り時間に収まる場合だけです。これらの遅延を測定し、余裕を確保します。これは計画の指針であり、安全な間隔の保証ではありません。期限切れまたは置換済みの試行は、遅いハートビートでリースを回復できません。
 
-進捗ハートビートの自動スケジュールや SDK によるバッチ送信の保証はありません。Worker 登録のハートビートと所有状態の確認は、アクティビティの進捗を公開しません。受理されたハートビートはすべてリースを更新し、ハートビート期限を延ばします。履歴イベントが書き込まれるのは、進捗が前回記録した進捗と異なり、かつそのイベントからハートビートタイムアウトと 60 秒のうち長いほうの時間が経過している場合だけです。進捗のないハートビートは生存を示すだけで、履歴は書き込みません。間隔のために保留された進捗は、試行の終了時に 1 回記録されます。進捗が変わらないまま 1 時間毎秒ハートビートしても、書き込まれるイベントは 1 件です。古い履歴は、すでに記録したハートビートごとのイベントをそのまま保持します。
+@activity.defn(name="imports.import-chunks")
+async def import_chunks(chunks):
+    ctx = activity.context()
+    for index, chunk in enumerate(chunks):
+        await store_chunk(chunk)
+        await ctx.heartbeat({"chunks_done": index + 1, "chunks_total": len(chunks)})
+    return len(chunks)
+```
 
-埋め込みの `Activity::heartbeat()` は `void` を返します。無効な進捗やストレージ障害は例外になり得ます。正常に戻っても確認オブジェクトを返すわけではありません。終了、期限切れ、置換済みの試行では、新しいハートビートを記録せずに戻る場合があります。サービスモードでは、クライアントの直接呼び出しと監督下の Worker でエラー動作が異なります。[PHP](../polyglot/php.md#activity-heartbeats)、[Python](../polyglot/python.md#activity-heartbeat-requests)、[Rust](../polyglot/rust.md#activity-heartbeats) のガイドを参照してください。
+`heartbeat()` は、渡された辞書を進捗の `details` として送ります。キャンセルの場合は
+`ActivityCancelled` を、試行が権限を失った場合は `ActivityWorkerLost` を送出するので、どちらも
+そのまま伝播させてください。同期のアクティビティは `ctx.heartbeat_sync()` を使います。
+[Python のハートビートリクエスト](../polyglot/python.md#activity-heartbeat-requests)を参照して
+ください。
 
-## 確認済みチェックポイントから再開する {#acknowledged-checkpoint}
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-Workflow 2.43.0 以降では、キューで実行する組み込み V2 アクティビティが、JSON 互換の PHP 配列を渡して `$this->heartbeatCheckpoint($details)` を呼び出せます。正常に戻ると、論理アクティビティ実行のチェックポイントが永続ストレージにコミットされたことが確認できます。この API を使うワーカーを起動する前に、パッケージのマイグレーションを適用してください。運用者向けの進捗報告には `heartbeat()` を使います。
+```rust
+use durable_workflow::{json, ActivityError, Value, Worker};
 
-試行の開始時に `$this->lastHeartbeatCheckpoint()` を読み取ります。このスナップショットは試行中に変化しません。チェックポイントから `details()` と元の確認時刻 `acknowledgedAt` を取得できます。対応する試行にチェックポイントがなければ `null` が返ります。未対応のコンテキストでは `ActivityHeartbeatResumeUnavailable` が発生します。バージョン 1 への対応は `heartbeatResumeVersion()` で確認します。
+async fn store_chunk(_chunk: &Value) -> durable_workflow::Result<()> {
+    // Write the chunk to the destination, idempotently.
+    Ok(())
+}
 
-ワーカーが応答を受け取る前に停止すると、後続の試行はストレージに実際にコミットされた状態を読み取ります。既存の再試行ポリシーと期限は引き続き適用されます。外部操作を繰り返す前に、安定した冪等性キーを再利用し、サービス提供元の処理結果を照合してください。チェックポイントが確認するのはワークフローのストレージへの書き込みです。外部操作は別に確定します。[アクティビティの再試行と冪等性](../constraints/execution-guarantees.md#activity-execution-is-at-least-once)を参照してください。
+pub fn register(worker: &mut Worker) {
+    worker.register_activity("imports.import-chunks", |ctx, input| async move {
+        let chunks = input.get(0).and_then(Value::as_array).cloned().unwrap_or_default();
+        for (index, chunk) in chunks.iter().enumerate() {
+            store_chunk(chunk).await?;
+            let response = ctx
+                .heartbeat(json!({"chunks_done": index + 1, "chunks_total": chunks.len()}))
+                .await?;
+            if response.should_stop() {
+                return Err(ActivityError::new("ImportStopped", "the Server stopped this attempt").into());
+            }
+        }
+        Ok(json!(chunks.len()))
+    });
+}
+```
 
-外部操作に排他的な実行権限が必要な場合は、サービス提供元で古いフェンシングトークンを拒否してください。
+`heartbeat()` は、渡された値を進捗の `details` として送り、Server の応答を返します。応答に
+`cancel_requested` または `can_continue: false` が含まれる場合、`should_stop()` は true になります。
+[Rust のアクティビティのハートビート](../polyglot/rust.md#activity-heartbeats)を参照してください。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="import-chunks.ts"
+import { defineActivity } from '@durable-workflow/sdk/workflow';
+import { implementActivity } from '@durable-workflow/sdk/worker';
+
+export const importChunks = defineActivity<[chunks: string[]], number>('imports.import-chunks', {
+  startToCloseTimeout: 3_600,
+  heartbeatTimeout: 30,
+});
+
+async function storeChunk(chunk: string, signal: AbortSignal): Promise<void> {
+  // Write the chunk to the destination, idempotently, and stop when signal aborts.
+  signal.throwIfAborted();
+}
+
+export const importChunksActivity = implementActivity(importChunks, async (ctx, chunks) => {
+  for (const [index, chunk] of chunks.entries()) {
+    await storeChunk(chunk, ctx.signal);
+    await ctx.heartbeat({ message: 'importing', current: index + 1, total: chunks.length, unit: 'chunks' });
+    ctx.signal.throwIfAborted();
+  }
+  return chunks.length;
+});
+```
+
+試行を停止しなければならないと Server が答えると、`ctx.signal` は `ActivityStopped` の理由で中断
+されます。[TypeScript のアクティビティ](../polyglot/typescript.md#activities)を参照してください。
+
+</TabItem>
+</Tabs>
+
+## 送信間隔を選ぶ {#heartbeat-cadence-and-receipts}
+
+最初のハートビートの期限は、Server が試行をリースした時点から、つまり Worker がタスクを受け取る
+前、アクティビティのコードが実行される前から始まります。受け付けられた各ハートビートは、Server が
+それを記録した時刻に `heartbeat_timeout` を加えた時刻を次の期限に設定します。リクエストの送信や
+応答の受信で新しい期間が始まるわけではないため、リクエストのレイテンシー、通信のリトライ、Worker
+の一時停止はすべて、その期間を消費します。期限までにハートビートが届かなければ、Server は試行を
+種類 `heartbeat` でタイムアウトさせ、アクティビティのリトライポリシーに従ってリトライします。
+[ハートビートタイムアウト](./timeouts.md#heartbeat-timeout)を参照してください。
+
+タイムアウトに十分な余裕を残して送信間隔を選び、二つのハートビートの間の作業量に上限を設けて
+ください。タイムアウトが 30 秒なら、作業の各チャンクにリクエストとそのリトライを加えたものが残り
+時間に収まる場合に、10 秒ごとのハートビートが成り立ちます。これらの遅延を測定し、余裕を残して
+ください。進捗のハートビートを自動で送る仕組みやバッチ送信はなく、アクティビティが各ハートビートを
+自分で送ります。Worker 登録のハートビートとワークフロータスクのハートビートは、アクティビティを
+生かし続けません。
+
+アクティビティはキャンセルをハートビートの応答から知るため、一度もハートビートを送らない
+アクティビティは戻るまで実行を続け、その後 Server はその遅れた結果を拒否します。単一のブロッキング
+呼び出しには、その実行中にハートビートを送る補助処理が必要です。呼び出しには独自の期限を設け、
+呼び出しが戻ったら補助処理を停止してください。Python の Worker は
+[補助スレッドの手順](../polyglot/python.md#heartbeat-helper-thread)に従えます。
 
 ## 進捗スナップショット {#progress-snapshots}
 
-`Activity::heartbeat()` と `ActivityTaskBridge::heartbeat()` はどちらも、サイズ制限のある任意の進捗スナップショットを受け付けます。
+ハートビートは、本文の最上位に進捗スナップショットを含めることができます。Server は受け取った各
+フィールドを確認します。
 
-- `message`
-  - 280文字以内の空でない文字列
-- `current`
-  - 非負の整数または浮動小数点数
-- `total`
-  - 非負の整数または浮動小数点数
-- `unit`
-  - 64文字以内の空でない文字列
-- `details`
-  - キーが `[A-Za-z0-9_.:-]{1,64}` に一致する、最大20項目の `key => scalar|null` のフラットなマップ
+| フィールド | 型 |
+| --- | --- |
+| `message` | 文字列 |
+| `current` | 有限の数値 |
+| `total` | 有限の数値 |
+| `unit` | 文字列 |
+| `details` | JSON オブジェクトまたは配列 |
 
-このペイロードは `"Downloading chunk"` や `2 / 5 chunks` といった運用者向け進捗に使い、大量のログや任意の入れ子状態には使わないでください。Waterline の選択実行詳細、タイムラインのハートビート項目、履歴エクスポートは、アクティビティと現在の試行の `last_heartbeat_progress` として表示します。生の型付き `ActivityHeartbeatRecorded` 履歴イベントは、同じ正規化済みペイロードを `progress` に保持します。
+それ以外の値は `422 invalid_heartbeat_progress` で拒否されます。Server はスナップショットを
+`ActivityHeartbeatRecorded` の `progress` に保存し、Waterline と履歴のエクスポートは、アクティビティと
+その試行について最新のスナップショットを表示します。
 
-## 永続的な試行追跡 {#durable-attempt-tracking}
+Go SDK の `worker.ActivityProgress` と TypeScript SDK のハートビートオプションは、五つのフィールドを
+すべて設定します。PHP、Python、Rust の SDK は、`heartbeat()` に渡したものを `details` として送り
+ます。スナップショットは `2 of 5 chunks` のように小さく、人が読むためのものにしてください。
+ハートビートはログのストリームではありません。
 
-ランタイムは、アクティビティの試行ごとに独立した永続行を 1 つ記録します。試行番号、状態、開始時刻、最新のハートビートと進捗、リース期限、終了時刻を含みます。また、アクティビティの開始、ハートビート、リトライ、完了、失敗、キャンセルのたびに型付きの試行履歴を記録するため、可変の試行行やタスク行が後でずれても、過去の試行の詳細は残ります。記録されたハートビートは、アクティビティ実行 ID、試行 ID、ハートビート時刻、リース期限、進捗、イベント時点のアクティビティスナップショットを含む、コンパクトな `ActivityHeartbeatRecorded` のタイムライン項目を追加します。cancel または terminate コマンドが実行を終了した場合、ブリッジは Worker が停止を検知した時点で `ActivityCancelled` を記録し、その後の完了や失敗を古いものとして拒否します。キャンセルが結果に変わることはありません。
+## 最後のハートビートから再開する {#acknowledged-checkpoint}
 
-ハートビートは運用上の生存シグナルです。タイムアウトと復旧に必要な頻度でハートビートしてください。生存を示すだけのハートビートは履歴を増やさず、進捗の変化は間隔ごとに最大 1 回記録されます。任意の進捗スナップショットは、イベントストリームとして扱わず、運用担当者の診断に足りる程度にコンパクトにしてください。
+リトライされた試行は、前の試行が止まったところから続行できます。Worker が
+`activity_heartbeat_resume` ケイパビリティを宣言すると、Server はすべてのリトライ試行の取得結果に
+`last_heartbeat_details` と `last_heartbeat_at` を含めます。これは、同じアクティビティのそれより前の
+いずれかの試行が記録した、最新のハートビートの `details` です。
+
+| SDK | リトライ時に最後のハートビートを読み取る |
+| --- | --- |
+| Go | 提供されていません |
+| PHP | `$context->lastHeartbeatCheckpoint()`。記録されたハートビートがなければ `null` を返します |
+| Python | `ctx.last_heartbeat_checkpoint()`。記録されたハートビートがなければ `None` を返します |
+| Rust | `ctx.last_heartbeat_checkpoint()`。記録されたハートビートがなければ `Ok(None)` を返します |
+| TypeScript | 提供されていません |
+
+Worker が応答を受け取らなかったハートビートは、記録された可能性もそうでない可能性もあるため、前の
+試行が送ったと考えていた内容ではなく、取得結果が示す内容から再開してください。ハートビートの
+details が記録するのはアクティビティ自身の進捗だけです。外部の操作には独自のコミットポイントが
+あるため、それを繰り返す前に安定した冪等キーを再利用し、プロバイダーの処理結果を確認してください。
+外部の操作に排他的な所有権が必要な場合は、古いフェンシングトークンをプロバイダーに拒否させて
+ください。[アクティビティのリトライと冪等性](../constraints/execution-guarantees.md#activity-execution-is-at-least-once)を
+参照してください。Go と TypeScript で不足している機能は
+[sdk-go issue 452](https://github.com/durable-workflow/sdk-go/issues/452) と
+[sdk-typescript issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50) で追跡されて
+います。

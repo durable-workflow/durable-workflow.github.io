@@ -1203,13 +1203,15 @@ Worker видає одну звичайну команду на надійний
 
 ### Вибір першого завершення {#first-completion-selection}
 
-Використовуйте `ctx.select()`, коли незалежна робота має почати разом,
-але workflow може просуватися після завершення одного члена:
+Використовуйте `ctx.select()`, коли два незалежні члени мають почати разом,
+але workflow може просуватися після завершення одного з них. Native Server
+допускає лише пари, які він перелічує в `selection_member_pairs`, як-от
+activity і timer або умова й timer, і відхиляє інші форми; див.
+[пари вибору](../features/concurrency.md#selection-pairs):
 
 ```python
 selected = yield ctx.select({
     "resolver": ctx.schedule_activity("resolve-request", [request_id]),
-    "input": ctx.wait_condition(lambda: self.resolution is not None, key="resolution-ready"),
     "deadline": ctx.start_timer(2),
 })
 

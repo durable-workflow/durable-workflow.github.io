@@ -852,9 +852,13 @@ replay без повторного планування. Точні дублік
 
 ## Стійкий вибір першого завершення {#durable-first-completion-selection}
 
-`WorkflowContext::select` та `select_keyed` одночасно починають activities,
-дочірні workflows, timers, signals, очікування умов і вкладені звичайні
-групи, а потім продовжують із переможцем, записаним runtime:
+`WorkflowContext::select` та `select_keyed` одночасно починають двох
+учасників, як-от activity, дочірній workflow, timer, signal, очікування умови
+або групу дочірніх workflows, а потім продовжують із переможцем, записаним
+runtime. Native Server допускає лише пари, які він перелічує в
+`selection_member_pairs`, і відхиляє інші форми з
+`development_selection_shape_unqualified`; див.
+[пари вибору](../features/concurrency.md#selection-pairs):
 
 ```rust
 use durable_workflow::{json, ParallelOperation, SelectionKey};
@@ -862,7 +866,6 @@ use std::time::Duration;
 
 let selected = ctx.select_keyed(vec![
     ("resolver", ParallelOperation::activity("resolve-request", json!([request_id]))),
-    ("input", ParallelOperation::signal("resolution.received")),
     ("deadline", ParallelOperation::timer(Duration::from_secs(2))),
 ]).await?;
 

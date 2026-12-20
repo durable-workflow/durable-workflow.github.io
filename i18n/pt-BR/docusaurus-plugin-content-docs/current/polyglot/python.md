@@ -1224,13 +1224,15 @@ totalmente concluído reconstroem o mesmo grupo sem reagendar trabalho concluíd
 
 ### Seleção da primeira conclusão {#first-completion-selection}
 
-Use `ctx.select()` quando trabalho independente deva iniciar junto, mas o
-workflow possa avançar após a conclusão de um membro:
+Use `ctx.select()` quando dois membros independentes devam iniciar juntos, mas
+o workflow possa avançar após a conclusão de um deles. O Native Server admite
+apenas os pares que lista em `selection_member_pairs`, como uma atividade e um
+temporizador ou uma condição e um temporizador, e recusa outras formas;
+consulte [pares de seleção](../features/concurrency.md#selection-pairs):
 
 ```python
 selected = yield ctx.select({
     "resolver": ctx.schedule_activity("resolve-request", [request_id]),
-    "input": ctx.wait_condition(lambda: self.resolution is not None, key="resolution-ready"),
     "deadline": ctx.start_timer(2),
 })
 

@@ -180,15 +180,11 @@ SDK 原样保留收到的非空字符串。省略、null、空字符串或非字
 
 ### 首次完成选择 {#first-completion-selection}
 
-使用 `WorkflowContext::select()` 启动独立的延迟活动、子工作流、定时器、条件等待或嵌套的普通屏障，并在首个持久化提交的胜出项处恢复。返回的 `SelectionResult` 包含稳定的成员键和标识，以及每个成员的一个句柄：
+使用 `WorkflowContext::select()` 启动两个独立的成员，例如活动、子工作流、定时器、条件等待或一组子工作流，并在首个持久化提交的胜出项处恢复。Native Server 只接纳它在 `selection_member_pairs` 中列出的组合，并拒绝其他形态；参见[选择组合](../features/concurrency.md#selection-pairs)。返回的 `SelectionResult` 包含稳定的成员键和标识，以及每个成员的一个句柄：
 
 ```php
 $selected = $ctx->select([
     'resolver' => fn () => $ctx->activity('resolve-request', [$requestId]),
-    'input' => fn () => $ctx->waitCondition(
-        fn (): bool => $this->resolution !== null,
-        key: 'resolution-ready',
-    ),
     'deadline' => fn () => $ctx->sleep(2),
 ]);
 

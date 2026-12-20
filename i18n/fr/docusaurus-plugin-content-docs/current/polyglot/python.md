@@ -1234,13 +1234,16 @@ le travail terminé.
 
 ### Sélection du premier achèvement {#first-completion-selection}
 
-Utilisez `ctx.select()` si des opérations indépendantes doivent démarrer
-ensemble mais que le workflow peut avancer après un seul achèvement :
+Utilisez `ctx.select()` si deux membres indépendants doivent démarrer
+ensemble mais que le workflow peut avancer après l’achèvement de l’un d’eux.
+Native Server n’admet que les paires qu’il liste dans `selection_member_pairs`,
+comme une activité et un temporisateur ou une condition et un temporisateur,
+et refuse les autres formes ; consultez
+[les paires de sélection](../features/concurrency.md#selection-pairs) :
 
 ```python
 selected = yield ctx.select({
     "resolver": ctx.schedule_activity("resolve-request", [request_id]),
-    "input": ctx.wait_condition(lambda: self.resolution is not None, key="resolution-ready"),
     "deadline": ctx.start_timer(2),
 })
 

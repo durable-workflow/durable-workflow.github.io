@@ -1,272 +1,373 @@
 ---
 sidebar_position: 9
+title: Дочірні workflow
+description: Запускайте дочірній workflow з коду workflow й чекайте на його результат, з правилами Durable Workflow Server щодо ідентичності дочірнього workflow, політик закриття батьківського workflow і скасування, а також Go, PHP, Python, Rust і TypeScript SDK.
+tags:
+  - child-workflows
+  - workflows
+  - composition
+keywords:
+  - дочірній workflow
+  - політика закриття батьківського workflow
+  - політика скасування дочірнього workflow
+  - композиція workflow
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Дочірні workflow {#child-workflows}
 
-:::caution Вбудована бібліотека Laravel
+Дочірній workflow — це запуск workflow, який інший workflow стартує зі свого
+коду. Дочірній workflow має власні ідентифікатор workflow, ідентифікатор
+запуску, історію й політику повторних спроб, і він може виконуватися в іншій
+task queue та іншою мовою. Батьківський workflow чекає на результат
+дочірнього так само, як на activity, а Server зберігає зв'язок між двома
+запусками.
 
-Ця сторінка описує вбудовану бібліотеку Laravel (`durable-workflow/workflow`), яку заморожено: вона отримує виправлення безпеки, але не нові функції. Нові проєкти використовують сервісний режим; див. [Перенесення застосунку Laravel у сервісний режим](/docs/laravel-adoption/).
+Використовуйте дочірній workflow, щоб розділити довгий процес на частини з
+власною історією, виконати крок у worker, написаному іншою мовою, або
+розподілити (fan-out) роботу, завелику для однієї історії.
 
-:::
+## Що записує Server {#what-the-server-records}
 
-Поточний `Workflow\V2` підтримує стійкі дочірні workflow через послідовні виклики `child()` та бар’єри збирання результатів `all([...])`. Вони можуть містити лише дочірні workflow, поєднувати їх з activity або бути вкладеними в більші групи `all([...])`. Це дає батьківському workflow стійкий спосіб запланувати один чи кілька підпроцесів workflow та дочекатися їхніх результатів без необхідності тримати батьківський процес запущеним.
+Код workflow стартує дочірній workflow командою `start_child_workflow`. Вона
+називає `workflow_type` дочірнього workflow і несе його `arguments`, а також
+може додати `workflow_id`, `queue`, `parent_close_policy`,
+`cancellation_policy`, `retry_policy`, `execution_timeout_seconds` і
+`run_timeout_seconds`. Коли Server приймає команду, він:
 
-Дочірній запуск залишається звичайним запуском workflow із власними ID екземпляра workflow та запуску. Дочірнім його роблять стійкий зв’язок із батьківським запуском та один стабільний `child_call_id`, виданий батьківським workflow для цього виклику.
+- створює екземпляр дочірнього workflow і його перший запуск у просторі імен
+  батьківського workflow, у названій черзі або, якщо її не названо, у черзі
+  батьківського workflow. Дочірній workflow запуску, закріпленого за збіркою
+  worker, зберігає це закріплення;
+- копіює поточні memo і search attributes батьківського workflow до
+  дочірнього (див. [нижче](#child-metadata-inheritance));
+- записує `ChildWorkflowScheduled` і `ChildRunStarted` в історію
+  батьківського workflow з ідентифікатором дочірнього виклику, який
+  залишається тим самим для цього виклику, навіть якщо дочірній workflow
+  повторює спробу або продовжується як новий;
+- записує `WorkflowStarted` дочірнього workflow, що називає батьківський
+  запуск, і дає дочірньому workflow його перший workflow task.
 
-## Межа namespace {#namespace-boundary}
+Коли дочірній запуск закривається, Server записує `ChildRunCompleted`,
+`ChildRunFailed`, `ChildRunCancelled` або `ChildRunTerminated` в історію
+батьківського workflow і дає батьківському workflow workflow task, тож
+очікування батьківського workflow на дочірній повертається. Якщо дочірній
+workflow продовжується як новий, батьківський workflow стежить за ним до
+його останнього запуску. Дочірній запуск, що завершився невдачею, стартує
+знову згідно з його `retry_policy`, з тим самим дочірнім викликом, доки не
+вичерпано спроби або невдача не є такою, що не підлягає повторній спробі.
+`execution_timeout_seconds` обмежує все виконання дочірнього workflow,
+охоплюючи повторні спроби й запуски continue-as-new, а `run_timeout_seconds`
+обмежує кожен запуск; тайм-аут запуску не може перевищувати тайм-аут
+виконання. Максимальні тайм-аути workflow простору імен діють і для дочірніх
+workflow.
 
-Дочірній workflow і signal, надіслані через його handle, залишаються в namespace батьківського workflow. Вибір іншого типу workflow, мови чи черги не змінює namespace. Для довговічного виклику операції іншого namespace того самого кластера використовуйте [сервісну операцію](../polyglot/service-operations.md).
+Server відхиляє все завершення workflow task і нічого з нього не записує,
+коли:
+
+- запитаний `workflow_id` не є URL-безпечним рядком завдовжки не більше 128
+  символів або інший workflow у просторі імен уже використовує його
+  (`409 child_workflow_id_unavailable`). Без `workflow_id` Server призначає
+  ідентифікатор сам;
+- політика, тайм-аут або затримка повторної спроби недійсні;
+- запуск уже досяг свого ліміту очікуваних дочірніх workflow, типово 1 000
+  (див. [Структурні обмеження](../constraints/structural-limits.md#pending-activities-children-and-timers));
+- запуск виконує очищення після запиту на скасування, коли приймаються лише
+  команди очищення (`422 cancellation_cleanup_command_not_available`; див.
+  [Скасування та примусове завершення](./cancel-and-terminate.md#request-cancellation)).
+
+### Межа простору імен {#namespace-boundary}
+
+Дочірній workflow завжди виконується в просторі імен свого батьківського
+workflow. Вибір іншого типу workflow, мови чи task queue цього не змінює. Для
+durable виклику операції, опублікованої в іншому просторі імен того самого
+кластера, використовуйте [сервісну операцію](../polyglot/service-operations.md).
+
+## Старт дочірнього workflow {#start-a-child-workflow}
+
+Кожен приклад стартує дочірній workflow `shipping.parcel` у task queue
+`shipping`, примусово завершує його, якщо батьківський workflow закриється
+першим, і повертає результат дочірнього workflow.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct {
+	ID string
+}
+
+var ShipParcel = dw.Workflow[Order, string]("shipping.parcel")
+
+func fulfilOrder(ctx workflow.Context, order Order) (string, error) {
+	return workflow.CallChildWorkflowWithOptions(ctx, ShipParcel, order, workflow.ChildWorkflowOptions{
+		ParentClosePolicy: workflow.ParentCloseTerminate,
+	})
+}
+```
+
+Go SDK стартує дочірній workflow у task queue батьківського workflow з
+ідентифікатором, який призначає Server, і задає лише його політики закриття
+батьківського workflow та скасування. Він не задає ідентифікатор дочірнього
+workflow, task queue, політику повторних спроб чи тайм-аути.
+`workflow.CallChildWorkflow` стартує дочірній workflow з типовими
+політиками. Див. [Скасування в Go SDK](../polyglot/go.md#cancellation).
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\child;
-use Workflow\V2\Workflow;
+<?php
 
-final class ParentWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\ParentClosePolicy;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class FulfilOrderWorkflow
 {
-    public function handle(string $name): array
+    #[Workflow('orders.fulfil')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        $child = child(ChildWorkflow::class, $name);
-
-        return [
-            'parent_workflow_id' => $this->workflowId(),
-            'parent_run_id' => $this->runId(),
-            'child' => $child,
-        ];
+        return $context->childWorkflow('shipping.parcel', [$orderId], [
+            'workflow_id' => "parcel-{$orderId}",
+            'queue' => 'shipping',
+            'parent_close_policy' => ParentClosePolicy::Terminate,
+        ]);
     }
 }
 ```
+
+Параметри також приймають `cancellation_policy`, `retry_policy`,
+`execution_timeout_seconds` і `run_timeout_seconds`.
+`$context->startChildWorkflow()` приймає ті самі параметри й повертає
+`ChildWorkflowHandle`, щойно старт зафіксовано, тож батьківський workflow
+може надіслати signal дочірньому або виконати іншу роботу, перш ніж викличе
+`$handle->await()`.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import workflow
+
+
+@workflow.defn(name="orders.fulfil")
+class FulfilOrder:
+    def run(self, ctx, order_id):
+        return (yield ctx.start_child_workflow(
+            "shipping.parcel",
+            [order_id],
+            task_queue="shipping",
+            parent_close_policy="terminate",
+        ))
+```
+
+`start_child_workflow` також приймає `cancellation_policy`, `retry_policy`
+(`ChildWorkflowRetryPolicy`), `execution_timeout_seconds`,
+`run_timeout_seconds` і `result_type`. Він не приймає ідентифікатор
+дочірнього workflow; Server призначає його сам.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, ChildWorkflowOptions, ParentClosePolicy, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.fulfil", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        let parcel = ctx
+            .start_child_workflow(
+                "shipping.parcel",
+                ChildWorkflowOptions::new("shipping").parent_close_policy(ParentClosePolicy::Terminate),
+                json!([order_id]),
+            )
+            .await?;
+        Ok(parcel.result)
+    });
+}
+```
+
+`ChildWorkflowOptions` також задає `cancellation_policy`, `retry_policy`,
+`execution_timeout_seconds` і `run_timeout_seconds`. Результат містить
+ідентифікатори workflow і запуску дочірнього workflow. Параметра для
+ідентифікатора дочірнього workflow немає; Server призначає його сам.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="fulfil-order.ts"
+import { defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: string) => {
+  return await ctx.child<[string], string>('shipping.parcel', {
+    args: [orderId],
+    workflowId: `parcel-${orderId}`,
+    taskQueue: 'shipping',
+    parentClosePolicy: 'terminate',
+  });
+});
+```
+
+`ctx.child()` приймає визначення workflow або wire-назву. Параметри також
+приймають `cancellationPolicy`, `executionTimeoutSeconds` і
+`runTimeoutSeconds`, але не політику повторних спроб. Див.
+[Дочірні workflow у TypeScript](../polyglot/typescript.md#child-workflows).
+
+</TabItem>
+</Tabs>
+
+### Параметри дочірнього workflow за SDK {#child-options}
+
+| Параметр | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| Ідентифікатор дочірнього workflow | Немає | `workflow_id` | Немає | Немає | `workflowId` |
+| Task queue | Немає (черга батьківського workflow) | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
+| Політика закриття батьківського workflow | `ParentClosePolicy` | `parent_close_policy` | `parent_close_policy` | `.parent_close_policy()` | `parentClosePolicy` |
+| Політика скасування | `CancellationPolicy` | `cancellation_policy` | `cancellation_policy` | `.cancellation_policy()` | `cancellationPolicy` |
+| Політика повторних спроб | Немає | `retry_policy` | `retry_policy` | `.retry_policy()` | Немає |
+| Тайм-аути виконання й запуску | Немає | `execution_timeout_seconds`, `run_timeout_seconds` | `execution_timeout_seconds`, `run_timeout_seconds` | `.execution_timeout_seconds()`, `.run_timeout_seconds()` | `executionTimeoutSeconds`, `runTimeoutSeconds` |
+
+Прогалини відстежуються в репозиторіях SDK: параметри Go — в
+[issue 452 у sdk-go](https://github.com/durable-workflow/sdk-go/issues/452),
+ідентифікатор дочірнього workflow — в
+[issue 600 у sdk-python](https://github.com/durable-workflow/sdk-python/issues/600)
+і [issue 610 у sdk-rust](https://github.com/durable-workflow/sdk-rust/issues/610),
+а політика повторних спроб дочірнього workflow — в
+[issue 50 у sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/50).
+
+### Коли дочірній workflow завершується невдачею {#child-failures}
+
+Якщо дочірній workflow завершується невдачею, скасовується або примусово
+завершується, очікування батьківського workflow викидає помилку, яку
+батьківський workflow може перехопити й обробити, як невдачу activity:
+
+| SDK | Помилка |
+| --- | --- |
+| Go | `*dw.ChildWorkflowError` |
+| PHP | `DurableWorkflow\Exception\ChildWorkflowFailed` |
+| Python | `ChildWorkflowFailed` з підкласами `ChildWorkflowCancelled` і `ChildWorkflowTerminated` |
+| Rust | `Error::ChildWorkflowFailed` |
+| TypeScript | `ChildWorkflowFailure` |
+
+Помилка містить тип і повідомлення невдачі дочірнього workflow, тож
+батьківський workflow може відрізнити `ApplicationFailure`, викинутий
+дочірнім workflow іншою мовою, від скасування.
 
 ## Search attributes і memo {#child-metadata-inheritance}
 
-Новий дочірній запуск починається з копій поточних search attributes і memo батька. Це знімок у момент створення дитини, а не живий зв’язок. Дитина може оновлювати успадковані ключі або додавати власні; пізніші оновлення батька не змінюють дитину, а оновлення дитини — батька. Незмінені скопійовані search attributes позначені `inherited_from_parent`.
+Новий дочірній запуск починається з копій поточних search attributes і memo
+батьківського workflow. Це знімок, зроблений під час старту дочірнього
+workflow, а не живий зв'язок:
 
-Наприклад, дитина спочатку успадковує `customer=customer-42` і memo-нотатку батька. Зміна етапу чи нотатки дитини не змінює значення батька. Тому фільтр за клієнтом може знайти обох, доки вони зберігають це значення; див. [фільтри списку батьків/дітей](./search-attributes.md#parent-child-list-filters).
+- дочірній workflow може оновлювати (upsert) скопійовані ключі або додавати
+  власні, і значення батьківського workflow не змінюються;
+- пізніші upsert у батьківському workflow не доходять до дочірнього;
+- скопійований search attribute, який дочірній workflow ніколи не оновлює,
+  залишається позначеним як успадкований від батьківського workflow.
 
-[Перевірки опублікованих артефактів](https://github.com/durable-workflow/durable-workflow.github.io/issues/368#issuecomment-6362355504) підтверджують знімок і незалежні оновлення в embedded Workflow 2.10.1 та сервісному режимі з Python SDK 2.9.0 / Server 2.11.0. Це перевірки метаданих конкретних версій, а не зміна вибраної комбінації встановлення.
-
-## Поточна поведінка {#current-behavior}
-
-- Імпортуйте функцію через `use function Workflow\V2\child;` і викличте `child(ChildWorkflow::class, ...)`. Виклик призупиняє батьківський workflow, створює стійкий дочірній запуск і повертає його результат після закриття.
-- Помилка дочірнього workflow спричиняє виняток у батьківському, а успішний дочірній workflow повертає результат. Скасування й примусове завершення представлені різними типами винятків.
-- `$this->child()` повертає найновіший дескриптор дочірнього workflow, а `$this->children()` — усі дескриптори в порядку кроків workflow. Дескриптори надають `id()`, `runId()`, `callId()` та допоміжні методи signal, зокрема `signal()` і `signalWithArguments()`.
-- Якщо дочірній workflow використовує `continueAsNew()`, батьківський автоматично слідує за найновішим запуском: `runId()` змінюється, а `id()` залишається сталим.
-- `all()` може поєднувати замикання `fn () => child(...)` та `fn () => activity(...)` в одному бар’єрі. Батьківський workflow пробуджується за першої помилки дочірнього workflow, але перед продовженням успішного виконання очікує на закриття всіх успішних гілок.
-
-## Бар’єр паралельних дочірніх workflow {#parallel-child-barrier}
-
-Імпортуйте функції через `use function Workflow\V2\all;` та `use function Workflow\V2\child;`, щоб один батьківський крок очікував одразу на кілька дочірніх workflow.
-
-```php
-use function Workflow\V2\all;
-use function Workflow\V2\child;
-use Workflow\V2\Workflow;
-
-final class ParentWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        $children = all([
-            fn () => child(FirstChildWorkflow::class),
-            fn () => child(SecondChildWorkflow::class),
-        ]);
-
-        return $children;
-    }
-}
-```
-
-Така форма лише з дочірніми workflow корисна, коли всі паралельні учасники є дочірніми workflow:
-
-- очікує на всю дочірню групу як на один батьківський крок
-- зберігає початковий порядок масиву в повернених результатах
-- передає вибраний неуспішний результат дочірнього workflow до тіла батьківського, обираючи найраніший час закриття, а за однакового часу — найменший індекс
-
-Щоб поєднати дочірні workflow й activity в одному кроці збирання результатів, використовуйте змішаний бар’єр `all([...])`. Очікування дочірніх workflow та activity мають спільний `parallel_group_id`, а Waterline позначає цей бар’єр як `parallel_group_kind = mixed`. Якщо змішана або суто дочірня підгрупа вкладена в більшу `all([...])`, `parallel_group_id` визначає найвнутрішнішу групу, а `parallel_group_path` зберігає повний шлях від зовнішньої до внутрішньої.
-
-### Вартість широкого розгалуження {#fan-out-cost}
-
-Кожне закриття дочірнього workflow блокує батьківський запуск, поки записує результат дочірнього workflow, перевіряє бар’єр групи й оновлює проєкції батьківського workflow. Починаючи з Workflow 2.27, ця робота більше не зростає з кількістю сусідніх дочірніх workflow: закриття не читає історію жодного іншого дочірнього workflow і виконує фіксовану кількість запитів. Закриття дочірніх workflow одного батька й далі по черзі отримують блокування батька, і батьківський workflow не може виконати власне завдання workflow, поки закриття утримує це блокування.
-
-До 2.27 кожне закриття також повторно читало історію та запуск кожного сусіднього дочірнього workflow, тож закриття всіх дочірніх workflow широкого розгалуження коштувало роботи, що зростала пропорційно квадрату їхньої кількості.
-
-Для розгалужень на сотні дочірніх workflow або близьких до типового ліміту в 1000 очікуваних дочірніх workflow (`pending_child_count`, див. [Структурні обмеження](../constraints/structural-limits.md)) розділіть роботу:
-
-- **Пакети:** запустіть групу дочірніх workflow, дочекайтеся її через `all([...])`, а потім запустіть наступну групу.
-- **Дерево:** нехай кожен дочірній workflow запускає власні дочірні workflow, щоб жоден батько не наглядав одночасно більше ніж за кількома сотнями.
-
-## Контракт ідентичності {#identity-contract}
-
-- `child()->id()` та `target_name` у Waterline позначають ID екземпляра дочірнього workflow, який залишається сталим у всьому ланцюжку його запусків.
-- `child_call_id` позначає сам виклик, виданий батьківським workflow, і залишається сталим, навіть якщо дочірній workflow згодом використовує `continueAsNew()`.
-- `resume_source_id`, `child_workflow_run_id` та маршрути вибраного запуску позначають один конкретний дочірній запуск у ланцюжку цього виклику.
-
-## Дескриптори дочірніх workflow {#child-handles}
-
-Коли батьківський workflow стійко досягнув дочірнього кроку, він може перевірити цей виклик через `ChildWorkflowHandle`.
-
-```php
-use Workflow\UpdateMethod;
-use function Workflow\V2\child;
-use Workflow\V2\Workflow;
-
-final class ParentWorkflow extends Workflow
-{
-    public function handle()
-    {
-        return child(ApprovalWorkflow::class);
-    }
-
-    #[UpdateMethod('approve-child')]
-    public function approveChild(string $approvedBy): void
-    {
-        $this->child()?->signal('approved-by', $approvedBy);
-    }
-}
-```
-
-- `$this->child()` повертає найновіший видимий дескриптор дочірнього workflow або `null`.
-- `$this->children()` повертає всі видимі дескриптори в порядку кроків workflow.
-- У бар’єрах `all([fn () => child(...)])` дескриптори з’являються в тому самому порядку кроків, що й дочірні виклики всередині бар’єра, а `$this->child()` повертає останній видимий дескриптор.
-- `runId()` дескриптора слідує за найновішою `ChildRunStarted`, записаною батьківським workflow у ланцюжку дочірнього виклику. Тому батьківський workflow, який очікує на дочірній після `continueAsNew()`, бачить найновіший ID дочірнього запуску, не втрачаючи початкового `callId()`.
-
-## Доступність дескрипторів {#handle-availability}
-
-Дескриптори дочірніх workflow спираються на історію, а не на припущення:
-
-- Поки батьківський workflow стійко не досягнув дочірнього кроку, `$this->child()` повертає `null`, а `$this->children()` — порожній список.
-- Після запису батьківським workflow історії планування або початку дочірнього workflow для цього кроку дескриптор стає видимим для query, update та подальшого відтворення workflow.
-- Відтворення query ніколи не відправляє signal дочірнім workflow із записаних update. Воно лише відновлює стан у пам’яті, визначений зафіксованою історією.
-
-## Видимість у Waterline {#waterline-visibility}
-
-Коли батьківський workflow очікує на дочірній, Waterline показує це як дочірнє очікування, а не окремий тип завдання. Це означає:
-
-- стисле представлення батьківського запуску містить `wait_kind = child` та `liveness_state = waiting_for_child`
-- `waits` містить `kind = child`, стабільний `child_call_id`, ID екземпляра дочірнього workflow у `target_name` та ID дочірнього запуску в `resume_source_id`
-- якщо одночасно відкрито кілька дочірніх очікувань, деталі також містять `open_wait_count`
-- дочірні очікування одного суто дочірнього або змішаного бар’єра `all([...])` мають спільний `parallel_group_id` та містять `parallel_group_kind`, `parallel_group_base_sequence`, `parallel_group_size` і `parallel_group_index`
-- вкладені дочірні очікування також містять `parallel_group_path`, упорядкований від найзовнішнішого охоплюючого бар’єра до найвнутрішнішого
-- `timeline` містить типізовані дочірні події, зокрема `ChildWorkflowScheduled`, `ChildRunStarted`, `ChildRunCompleted` та `ChildRunFailed`, із тим самим стабільним `child_call_id`
-- відкриті дочірні очікування й походження запусків насамперед використовують типізовану історію батьківського workflow `ChildWorkflowScheduled` / `ChildRunStarted`, зберігають один логічний дочірній запис на стабільний `child_call_id` і слідують за найновішим дочірнім запуском, записаним батьківським workflow. Це зберігається, навіть якщо скопійовані записи `workflow_links` зникають або змінюваний `current_run_id` дочірнього екземпляра відхиляється після фіксації історії
-- після запису типізованої події результату дочірнього workflow деталі вибраного запуску визначають завершене дочірнє очікування з батьківської історії, навіть якщо змінюваний запис дочірнього запуску згодом відхиляється. Термінальна історія дочірнього workflow або старі дані зв’язків можуть доповнювати походження й діагностику, але не замінюють відсутню типізовану історію дочірнього кроку в батьківському workflow для replay
-- за наявності типізованої події результату дочірнього workflow походження вибраного запуску й експорт історії також беруть тип, клас, номер запуску, категорію стану та причину закриття дочірнього workflow з батьківської історії, не перечитуючи змінюваний запис дочірнього запуску для цих полів
-- якщо є термінальний дочірній запис або зв’язок, але батьківський workflow не має типізованої історії `ChildWorkflowScheduled`, `ChildRunStarted`, `ChildRunCompleted`, `ChildRunFailed`, `ChildRunCancelled` чи `ChildRunTerminated` для цього кроку, replay worker і query блокується з `history_shape_mismatch` та записаними подіями `no typed history`. Waterline позначає вибране дочірнє очікування як `status = unsupported`, показує `history_authority = unsupported_terminal_without_history` та `history_unsupported_reason = terminal_child_link_without_typed_parent_history`, а за наявності даних визначає ідентичність дочірнього workflow із заблокованого завдання або запасних даних походження
-- якщо після події результату дочірнього workflow втрачено запис завдання відновлення батьківського workflow, деталі вибраного запуску залишаються в стані `repair_needed` і показують синтетичне відсутнє завдання workflow з `workflow_wait_kind = child`, `child_call_id` та `child_workflow_run_id`. Ручний `repair()`, `workflow:v2:repair-pass` або відновлення в циклі worker створюють те саме завдання результату дочірнього workflow з типізованої батьківської історії
-- масиви походження показують стійкі зв’язки батьківських і дочірніх workflow поруч зі зв’язками continue-as-new, а записи дочірніх workflow містять той самий `child_call_id`
+Тому фільтр за скопійованим значенням, наприклад `customer=customer-42`,
+відповідає і батьківському, і дочірньому workflow, доки обидва зберігають це
+значення; див.
+[фільтри списків для батьківських і дочірніх workflow](./search-attributes.md#parent-child-list-filters).
 
 ## Політика закриття батьківського workflow {#parent-close-policy}
 
-Коли батьківський workflow закривається через завершення, помилку, тайм-аут, скасування або примусове завершення, кожен відкритий дочірній workflow підпорядковується своїй **політиці закриття батьківського workflow**. Політика задається для кожного дочірнього виклику й визначає, що станеться з ним після завершення батьківського запуску.
+Політика закриття батьківського workflow (parent-close policy) визначає, що
+відбувається з дочірнім workflow, коли його батьківський запуск закривається,
+поки дочірній ще відкритий. Політика задається для кожного дочірнього виклику
+й записується разом із ним.
 
-| Політика | Значення | Поведінка |
-|---|---|---|
-| Залишити незалежним (Abandon) | `abandon` | Дочірній workflow продовжує працювати незалежно. Це типова політика. |
-| Запросити кооперативне скасування (Request Cancellation) | `request_cancellation` | Дочірній workflow отримує кооперативний запит очищення з початковим походженням скасування та кінцевим терміном батьківського workflow. |
-| Скасувати командою (Request Cancel) | `request_cancel` | Під час закриття батьківського workflow дочірньому надсилається команда cancel. |
-| Примусово завершити (Terminate) | `terminate` | Під час закриття батьківського workflow дочірньому надсилається команда terminate. |
+| Політика | Що відбувається з відкритим дочірнім workflow |
+| --- | --- |
+| `abandon` | Нічого. Дочірній workflow продовжує виконуватися самостійно. Це типова політика. |
+| `request_cancellation` | Дочірній workflow отримує запит на кооперативне скасування й може виконати очищення. Запит використовує власний запит на скасування батьківського workflow з його кореневим ідентифікатором і дедлайном очищення, якщо батьківський workflow було скасовано саме так. Інакше Server записує `ParentCloseCancellationRequested` у батьківському workflow і дає дочірньому 600 секунд від закриття батьківського. |
+| `request_cancel` | Дочірній workflow негайно скасовується й закривається як `cancelled`. Його код workflow не виконує очищення. |
+| `terminate` | Дочірній workflow негайно примусово завершується. |
 
-### Типова політика {#default-policy}
+Server застосовує політику щоразу, коли батьківський запуск закривається:
+коли він завершується успішно, завершується невдачею, перевищує тайм-аут,
+скасовується або примусово завершується. Дочірній workflow, який уже
+закрився, пропускається. Для кожного дочірнього workflow, на який він діє,
+Server записує `ParentClosePolicyApplied` в історію батьківського workflow
+або `ParentClosePolicyFailed`, якщо дочірній workflow відхилив команду.
+Невдале застосування не змінює того, як закрився батьківський workflow.
 
-Виклик `child()` без `ChildWorkflowOptions` завжди використовує `ParentClosePolicy::Abandon`. Сумісні на рівні вихідного коду функції `Workflow\V2\child()`, `Workflow\V2\Workflow::child()` та `Workflow\V2\Workflow::executeChildWorkflow()` створюють типові параметри, якщо перший аргумент не є `ChildWorkflowOptions`, і задають `parentClosePolicy` як `ParentClosePolicy::Abandon`. Те саме діє для кожного замикання `child()` у бар’єрі `all([...])`, де пропущено аргумент параметрів. Щоб змінити типову політику, передайте явний `ChildWorkflowOptions`, як показано нижче.
-
-### Задання політики {#setting-the-policy}
-
-Передайте `ChildWorkflowOptions` першим аргументом `child()`:
-
-```php
-use function Workflow\V2\child;
-use Workflow\V2\Enums\ParentClosePolicy;
-use Workflow\V2\Support\ChildWorkflowOptions;
-use Workflow\V2\Workflow;
-
-final class ParentWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        $options = new ChildWorkflowOptions(
-            parentClosePolicy: ParentClosePolicy::RequestCancel,
-        );
-
-        return child(ChildWorkflow::class, $options, 'argument1');
-    }
-}
-```
-
-Той самий підхід працює із замиканнями всередині `all()` для паралельних бар’єрів:
-
-```php
-use function Workflow\V2\all;
-use function Workflow\V2\child;
-use Workflow\V2\Enums\ParentClosePolicy;
-use Workflow\V2\Support\ChildWorkflowOptions;
-
-$cancelOptions = new ChildWorkflowOptions(
-    parentClosePolicy: ParentClosePolicy::RequestCancel,
-);
-
-$results = all([
-    fn () => child(FirstChild::class, $cancelOptions),
-    fn () => child(SecondChild::class, $cancelOptions, 'arg'),
-]);
-```
-
-### Як це працює {#how-it-works}
-
-- Політика записується в запис `workflow_links` (`parent_close_policy`) та дані події історії `ChildWorkflowScheduled`.
-- Коли батьківський запуск закривається з будь-якої причини, рушій знаходить відкриті дочірні зв’язки з політикою, відмінною від abandon, і надсилає відповідну команду (request cancellation, cancel або terminate) кожному відкритому дочірньому workflow.
-- Якщо на момент застосування політики дочірній workflow уже закрито, команда пропускається без додаткової дії.
-- Політика застосовується за можливості: відхилення дочірньої команди, наприклад через уже термінальний стан дочірнього workflow, не впливає на закриття батьківського. Успішне застосування записує подію історії `ParentClosePolicyApplied` у батьківський запуск. У разі помилки натомість записується `ParentClosePolicyFailed`, щоб оператори могли відрізнити успішне застосування від непомітного збою.
-- Continue-as-new **не** запускає політику закриття батьківського workflow, оскільки його екземпляр залишається активним у новому запуску. Починаючи з Workflow 2.26, натомість її застосовує останній запуск ланцюжка. Див. [Continue-as-new і відкриті дочірні workflow](#continue-as-new-and-open-children).
-
-### Матриця результатів батьківського workflow {#parent-disposition-matrix}
-
-Політика закриття батьківського workflow діє для кожного термінального результату батьківського запуску й не діє для активних запусків або переходів до продовженого запуску. Поведінка рушія однакова для всіх результатів, що роблять батьківський workflow термінальним: політика застосовується до кожного ще відкритого дочірнього зв’язку з політикою, відмінною від abandon.
-
-| Результат батьківського workflow | Політика застосовується? | Примітки |
-|---|---|---|
-| Успішне завершення | Так | Після запису `WorkflowCompleted`. Послідовний виклик `child()` завжди очікує на дочірній workflow, тому природне завершення зазвичай не має відкритих дочірніх workflow. Перевірка політики все одно виконується для надійності. |
-| Помилка | Так | Після запису `WorkflowFailed` для будь-якої термінальної помилки завдання workflow. |
-| Сплив тайм-ауту | Так | Після запису `WorkflowTimedOut` через тайм-аут запуску або виконання. |
-| Скасування | Так | Після того, як прийнята команда `CancelRequested` закриває батьківський запуск. |
-| Примусове завершення | Так | Після того, як прийнята команда `TerminateRequested` закриває батьківський запуск. |
-| Продовження як новий запуск | Ні | Екземпляр workflow залишається активним у новому запуску. Починаючи з Workflow 2.26, продовжений запуск перебирає нагляд за відкритими дочірніми workflow, а останній запуск ланцюжка застосовує їхню політику. |
-| Скидання | Наразі не застосовується | Середовище виконання v2 не надає окремої команди reset або термінального результату reset. Майбутня операція reset чи repair, яка закриває або замінює батьківський запуск, має визначити, чи передається володіння дочірніми workflow. Якщо старий запуск стає термінальним, він має застосувати політику закриття перед припиненням володіння відкритими дочірніми workflow. |
+`request_cancellation` потребує worker-ів, які підтримують кооперативне
+скасування для дочірнього workflow; див.
+[Кооперативне скасування](../polyglot/cancellation.md). Використовуйте
+`abandon` для дочірнього workflow, чия робота має завершитися, що б не
+сталося з батьківським, наприклад для сповіщення, а `request_cancellation`
+або `terminate` — для дочірнього workflow, корисного лише своєму
+батьківському.
 
 ### Continue-as-new і відкриті дочірні workflow {#continue-as-new-and-open-children}
 
-У Workflow 2.26 і новіших батьківський workflow, який продовжується як новий запуск, поки запущені ним дочірні workflow ще відкриті, передає їх продовженому запуску в тій самій транзакції. Вбудовані запуски й запуски в сервісному режимі поводяться однаково:
+Продовження як нового (continue-as-new) не закриває workflow, тому не
+застосовує політики закриття батьківського workflow. Натомість запуск, який
+продовжується як новий, поки дочірні workflow під його наглядом ще відкриті,
+передає їх новому запуску в тій самій транзакції:
 
-- Кожен відкритий дочірній workflow отримує рядок у таблиці `workflow_child_supervisions`, яку створює міграція 2.26. Дочірній workflow, що вже закрився, не передається.
-- Дочірній зв’язок, дочірній виклик, послідовність, дедлайни й політика закриття батьківського workflow лишаються такими, як їх записав початковий запуск. Коли продовжений запуск знову продовжується як новий, він знову передає дочірні workflow.
-- Коли останній запуск ланцюжка успішно завершується, завершується помилкою, вичерпує тайм-аут, скасовується або примусово завершується, він застосовує політику кожного дочірнього workflow і записує `ParentClosePolicyApplied` або `ParentClosePolicyFailed` у власну історію. `abandon` лишається `abandon`. Закритий попередній запуск не отримує нової історії.
-- Продовжений запуск не має дескрипторів цих дочірніх workflow, і їхні результати йому не доставляються. Передайте все, що потрібно наступному запуску, в аргументах `continueAsNew()`.
-- Переданий дочірній workflow, що завершився помилкою, повторюється згідно з політикою повторних спроб, яку записав початковий запуск, з тією самою ідентичністю дочірнього виклику та лічильником спроб, поки за ним ще наглядає якийсь запуск ланцюжка. `WorkflowStarted` повторного запуску вказує початковий запуск як батьківський, а останній запуск ланцюжка застосовує політику закриття батьківського workflow до повторного запуску. Помилка стає остаточною, коли спроби вичерпано, помилка не допускає повторення або ланцюжок закрито.
+- кожен дочірній workflow зберігає свій зв'язок, дочірній виклик, дедлайни
+  та політику закриття батьківського workflow;
+- коли останній запуск ланцюжка закривається, він застосовує політику
+  кожного дочірнього workflow і записує `ParentClosePolicyApplied` або
+  `ParentClosePolicyFailed` у власну історію. До попередніх, закритих
+  запусків нічого не додається;
+- переданий дочірній workflow, що завершився невдачею, усе одно повторює
+  спроби згідно з записаною політикою повторних спроб, доки запуск ланцюжка
+  наглядає за ним;
+- новий запуск не має handle цих дочірніх workflow, і їхні результати до
+  нього не доходять. Передавайте все, що потрібно наступному запуску, в його
+  аргументах continue-as-new.
 
-До 2.26 такі дочірні workflow продовжували виконуватися після закриття ланцюжка, їхня політика ніколи не застосовувалася, а дочірній workflow, що завершився помилкою після continue-as-new батьківського, не повторювався. Див. [примітки до випуску 2.26.0](https://github.com/durable-workflow/workflow/releases/tag/2.26.0).
+Див. [Continue As New](./continue-as-new.md#message-streams-and-children).
 
-### Коли використовувати кожну політику {#when-to-use-each-policy}
+## Політика скасування {#child-cancellation-policy}
 
-**Abandon** (типова політика) підходить, коли дочірні workflow представляють незалежну роботу, яка має завершитися незалежно від долі батьківського workflow, наприклад workflow сповіщень або обов’язкове завдання очищення.
+Політика скасування дочірнього workflow визначає, що відбувається з
+дочірнім workflow, коли батьківський workflow скасовують кооперативно або
+коли скасовують область скасування, що містить дочірній workflow, поки
+батьківський чекає на дочірній:
 
-**Request Cancellation** використовує `ParentClosePolicy::RequestCancellation` для кооперативного очищення. Вона зберігає кореневу ідентичність та незмінний кінцевий термін наявного запиту скасування батьківського workflow. Якщо батьківський workflow закривається без такого запиту, політика записує один спільний бюджет очищення у 600 секунд від записаного часу його закриття. Повторне застосування не додає часу. Контракт очищення й вимоги до можливостей worker у сервісному режимі наведено в розділі [Кооперативне скасування](/docs/polyglot/cancellation).
+| Політика | Що відбувається |
+| --- | --- |
+| `abandon` | Дочірній workflow продовжує виконуватися, а очікування батьківського workflow негайно повертає скасування. Це типова політика. |
+| `try_cancel` | Server просить дочірній workflow скасуватися з тим самим кореневим запитом і дедлайном очищення, а очікування батьківського workflow негайно повертає скасування. |
+| `wait_cancellation_completed` | Server просить дочірній workflow скасуватися й доставляє скасування батьківському workflow лише після того, як дочірній закрився. |
 
-**Request Cancel** застосовує термінальну команду `cancel()` дочірнього workflow під час закриття батьківського. Попри назву політики, вона не доставляє окремий кооперативний запит `requestCancellation()`. Після закриття запуску цією політикою дочірній workflow не може виконати очищення або компенсацію в коді workflow. Завершіть потрібну компенсацію перед закриттям батьківського workflow або використовуйте **Abandon** для незалежного очищення.
+Політики, відмінні від `abandon`, і політика закриття батьківського workflow
+`request_cancellation` потребують worker-ів, які узгодили кооперативне
+скасування. Див. [Кооперативне скасування](../polyglot/cancellation.md) і
+[області скасування](../polyglot/cancellation.md#cancellation-scopes).
 
-**Terminate** підходить, коли дочірні workflow мають зупинитися негайно. Використовуйте її для суто допоміжних дочірніх workflow, які не мають самостійної цінності після закриття батьківського.
+## Паралельне виконання дочірніх workflow {#parallel-children}
 
-### Видимість у Waterline {#waterline-visibility-1}
+Кожен SDK може стартувати кілька дочірніх workflow або дочірні workflow та
+activity як одну паралельну групу й чекати на всіх, а також змагати дочірній
+workflow із timer, signal або умовою. Див. [Конкурентність](./concurrency.md).
 
-Waterline показує `parent_close_policy` у таких місцях:
+### Вартість широкого розгалуження {#fan-out-cost}
 
-- запис дочірнього зв’язку в перегляді походження батьківського запуску
-- дані запису хронології `ChildWorkflowScheduled`
-- подія історії дочірнього workflow `CancelRequested` або `TerminateRequested` під час застосування політики з причиною, яка вказує на закриття батьківського
+Кожне закриття дочірнього workflow записується в історію батьківського й
+будить батьківський workflow через workflow task, а Server застосовує закриття
+дочірніх workflow одного батьківського до батьківського запуску по одному.
+Тому розгалуження на сотні дочірніх workflow змушує батьківський workflow
+виконувати replay довгої історії та багато коротких workflow task-ів, і воно
+наближається до типового ліміту в 1 000 очікуваних дочірніх workflow. Для
+розгалужень такого розміру розділіть роботу:
 
-## Поточні обмеження {#current-limitations}
-
-Поточний API не містить:
-
-- вбудованих засобів обмеження конкурентності, окрім поточних бар’єрів `all([fn () => child(...)])`, `all([fn () => activity(...)])` та змішаних `all([fn () => child(...), fn () => activity(...)])`
-
-Отже, стійкі дескриптори дочірніх workflow підтримуються для вже досягнутих дочірніх кроків. API вищого рівня для запуску з дескриптором або обмеженої конкурентності понад поточні `child(...)` та `all([...])` ще немає.
+- **Пакети:** стартуйте групу дочірніх workflow, дочекайтеся групи, а потім
+  стартуйте наступну.
+- **Дерево:** дозвольте кожному дочірньому workflow стартувати власні
+  дочірні, щоб жоден батьківський workflow не наглядав одночасно більше ніж
+  за кількома сотнями.

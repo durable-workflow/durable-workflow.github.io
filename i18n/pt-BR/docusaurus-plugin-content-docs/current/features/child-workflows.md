@@ -1,272 +1,364 @@
 ---
 sidebar_position: 9
+title: Workflows filhos
+description: Inicie um workflow filho a partir do código de workflow e espere seu resultado, com as regras do Durable Workflow Server para a identidade do filho, as políticas de encerramento do pai e de cancelamento, e os SDKs de Go, PHP, Python, Rust e TypeScript.
+tags:
+  - child-workflows
+  - workflows
+  - composition
+keywords:
+  - workflow filho
+  - política de encerramento do pai
+  - política de cancelamento do filho
+  - composição de workflows
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Workflows filhos {#child-workflows}
 
-:::caution Biblioteca integrada ao Laravel
+Um workflow filho é uma execução de workflow que outro workflow inicia a
+partir do seu próprio código. O filho tem seu próprio ID de workflow, ID de
+execução, histórico e política de retentativa, e pode rodar em outra fila de
+tarefas e em outra linguagem. O pai espera o resultado do filho como espera
+uma atividade, e o Server mantém o vínculo entre as duas execuções.
 
-Esta página documenta a biblioteca integrada ao Laravel (`durable-workflow/workflow`), que está congelada: recebe correções de segurança, mas nenhum recurso novo. Projetos novos usam o modo de serviço; consulte [Migre uma aplicação Laravel para o modo de serviço](/docs/laravel-adoption/).
+Use um workflow filho para dividir um processo longo em partes com histórico
+próprio, para executar uma etapa em um worker escrito em outra linguagem ou
+para distribuir um trabalho grande demais para um único histórico.
 
-:::
+## O que o Server registra {#what-the-server-records}
 
-A implementação atual de `Workflow\V2` oferece workflows filhos duráveis por chamadas sequenciais a `child()` e por barreiras de convergência `all([...])`, que podem conter apenas filhos, misturá-los com atividades ou ficar aninhadas em grupos `all([...])` maiores. Juntas, essas opções dão a um workflow pai uma forma durável de agendar um ou mais subworkflows e esperar seus resultados sem manter vivo o processo do pai.
+O código de workflow inicia um filho com um comando `start_child_workflow`.
+Ele nomeia o `workflow_type` do filho e carrega seus `arguments`, e pode
+acrescentar um `workflow_id`, uma `queue`, uma `parent_close_policy`, uma
+`cancellation_policy`, uma `retry_policy`, um `execution_timeout_seconds` e um
+`run_timeout_seconds`. Quando aceita o comando, o Server:
 
-Uma execução filha continua sendo uma execução normal de workflow, com seu próprio ID de instância e ID de execução. O que a torna filha é o vínculo durável com a execução pai e um `child_call_id` estável emitido pelo pai para essa invocação.
+- cria a instância de workflow do filho e sua primeira execução no namespace
+  do pai, na fila indicada ou, sem uma, na fila do pai. Um filho de uma
+  execução fixada em um build de worker mantém essa fixação;
+- copia o memo e os atributos de busca atuais do pai para o filho (consulte
+  [abaixo](#child-metadata-inheritance));
+- registra `ChildWorkflowScheduled` e `ChildRunStarted` no histórico do pai,
+  com um ID de chamada de filho que permanece o mesmo para essa chamada mesmo
+  que o filho faça retentativas ou continue como novo;
+- registra o `WorkflowStarted` do filho, que nomeia a execução pai, e dá ao
+  filho sua primeira tarefa de workflow.
 
-## Fronteira do namespace {#namespace-boundary}
+Quando a execução filha é encerrada, o Server registra `ChildRunCompleted`,
+`ChildRunFailed`, `ChildRunCancelled` ou `ChildRunTerminated` no histórico do
+pai e dá ao pai uma tarefa de workflow, para que a espera do pai pelo filho
+retorne. Se o filho continuar como novo, o pai o acompanha até a execução
+mais recente. Uma execução filha que falha é iniciada de novo segundo sua
+`retry_policy`, com a mesma chamada de filho, até que suas tentativas se
+esgotem ou a falha não admita retentativa. `execution_timeout_seconds` limita
+a execução completa do filho, ao longo das retentativas e das execuções de
+continue-as-new, e `run_timeout_seconds` limita cada execução; o timeout de
+cada execução não pode exceder o timeout da execução completa. Os timeouts
+máximos de workflow de um namespace também valem para os filhos.
 
-Um workflow filho e os sinais enviados por seu handle permanecem no namespace do pai. Escolher outro tipo de workflow, linguagem ou fila não altera esse namespace. Use uma [operação de serviço](../polyglot/service-operations.md) para chamar de forma durável uma operação publicada em outro namespace do mesmo cluster.
+O Server recusa a conclusão inteira da tarefa de workflow, e não registra
+nada dela, quando:
+
+- o `workflow_id` solicitado não é uma string segura para URL de no máximo
+  128 caracteres, ou outro workflow do namespace já o usa
+  (`409 child_workflow_id_unavailable`). Sem um `workflow_id`, o Server
+  atribui um;
+- uma política, um timeout ou um backoff de retentativa é inválido;
+- a execução já atingiu seu limite de filhos pendentes, 1.000 por padrão
+  (consulte [Limites estruturais](../constraints/structural-limits.md#pending-activities-children-and-timers));
+- a execução está fazendo a limpeza após uma solicitação de cancelamento,
+  quando só são aceitos comandos de limpeza
+  (`422 cancellation_cleanup_command_not_available`; consulte
+  [Cancelar e terminar](./cancel-and-terminate.md#request-cancellation)).
+
+### Fronteira do namespace {#namespace-boundary}
+
+Um filho sempre roda no namespace do pai. Escolher outro tipo de workflow,
+linguagem ou fila de tarefas não altera isso. Para uma chamada durável a uma
+operação publicada em outro namespace do mesmo cluster, use uma
+[operação de serviço](../polyglot/service-operations.md).
+
+## Inicie um workflow filho {#start-a-child-workflow}
+
+Cada exemplo inicia um filho `shipping.parcel` na fila de tarefas
+`shipping`, termina-o se o pai for encerrado antes e devolve o resultado do
+filho.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct {
+	ID string
+}
+
+var ShipParcel = dw.Workflow[Order, string]("shipping.parcel")
+
+func fulfilOrder(ctx workflow.Context, order Order) (string, error) {
+	return workflow.CallChildWorkflowWithOptions(ctx, ShipParcel, order, workflow.ChildWorkflowOptions{
+		ParentClosePolicy: workflow.ParentCloseTerminate,
+	})
+}
+```
+
+O SDK de Go inicia um filho na fila de tarefas do pai, com um ID atribuído
+pelo Server, e define apenas suas políticas de encerramento do pai e de
+cancelamento. Ele não define ID de workflow filho, fila de tarefas, política
+de retentativa nem timeouts. `workflow.CallChildWorkflow` inicia um filho com
+as políticas padrão. Consulte
+[Cancelamento no SDK de Go](../polyglot/go.md#cancellation).
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use function Workflow\V2\child;
-use Workflow\V2\Workflow;
+<?php
 
-final class ParentWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\ParentClosePolicy;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class FulfilOrderWorkflow
 {
-    public function handle(string $name): array
+    #[Workflow('orders.fulfil')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        $child = child(ChildWorkflow::class, $name);
-
-        return [
-            'parent_workflow_id' => $this->workflowId(),
-            'parent_run_id' => $this->runId(),
-            'child' => $child,
-        ];
+        return $context->childWorkflow('shipping.parcel', [$orderId], [
+            'workflow_id' => "parcel-{$orderId}",
+            'queue' => 'shipping',
+            'parent_close_policy' => ParentClosePolicy::Terminate,
+        ]);
     }
 }
 ```
+
+As opções também aceitam `cancellation_policy`, `retry_policy`,
+`execution_timeout_seconds` e `run_timeout_seconds`.
+`$context->startChildWorkflow()` aceita as mesmas opções e devolve um
+`ChildWorkflowHandle` assim que o início é confirmado, para que o pai possa
+sinalizar o filho ou fazer outro trabalho antes de chamar `$handle->await()`.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import workflow
+
+
+@workflow.defn(name="orders.fulfil")
+class FulfilOrder:
+    def run(self, ctx, order_id):
+        return (yield ctx.start_child_workflow(
+            "shipping.parcel",
+            [order_id],
+            task_queue="shipping",
+            parent_close_policy="terminate",
+        ))
+```
+
+`start_child_workflow` também aceita `cancellation_policy`, `retry_policy`
+(uma `ChildWorkflowRetryPolicy`), `execution_timeout_seconds`,
+`run_timeout_seconds` e `result_type`. Ele não aceita um ID de workflow
+filho; o Server atribui um.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, ChildWorkflowOptions, ParentClosePolicy, Worker};
+
+pub fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.fulfil", |ctx, input| async move {
+        let order_id = input.get(0).cloned().unwrap_or_default();
+        let parcel = ctx
+            .start_child_workflow(
+                "shipping.parcel",
+                ChildWorkflowOptions::new("shipping").parent_close_policy(ParentClosePolicy::Terminate),
+                json!([order_id]),
+            )
+            .await?;
+        Ok(parcel.result)
+    });
+}
+```
+
+`ChildWorkflowOptions` também define `cancellation_policy`, `retry_policy`,
+`execution_timeout_seconds` e `run_timeout_seconds`. O resultado carrega os
+IDs de workflow e de execução do filho. Não há opção para um ID de workflow
+filho; o Server atribui um.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="fulfil-order.ts"
+import { defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: string) => {
+  return await ctx.child<[string], string>('shipping.parcel', {
+    args: [orderId],
+    workflowId: `parcel-${orderId}`,
+    taskQueue: 'shipping',
+    parentClosePolicy: 'terminate',
+  });
+});
+```
+
+`ctx.child()` aceita uma definição de workflow ou um nome no wire. As opções
+também aceitam `cancellationPolicy`, `executionTimeoutSeconds` e
+`runTimeoutSeconds`, mas nenhuma política de retentativa. Consulte
+[Workflows filhos em TypeScript](../polyglot/typescript.md#child-workflows).
+
+</TabItem>
+</Tabs>
+
+### Opções de filho por SDK {#child-options}
+
+| Opção | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| ID do workflow filho | Não disponível | `workflow_id` | Não disponível | Não disponível | `workflowId` |
+| Fila de tarefas | Não disponível (fila do pai) | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
+| Política de encerramento do pai | `ParentClosePolicy` | `parent_close_policy` | `parent_close_policy` | `.parent_close_policy()` | `parentClosePolicy` |
+| Política de cancelamento | `CancellationPolicy` | `cancellation_policy` | `cancellation_policy` | `.cancellation_policy()` | `cancellationPolicy` |
+| Política de retentativa | Não disponível | `retry_policy` | `retry_policy` | `.retry_policy()` | Não disponível |
+| Timeouts de execução completa e de cada execução | Não disponível | `execution_timeout_seconds`, `run_timeout_seconds` | `execution_timeout_seconds`, `run_timeout_seconds` | `.execution_timeout_seconds()`, `.run_timeout_seconds()` | `executionTimeoutSeconds`, `runTimeoutSeconds` |
+
+As lacunas são acompanhadas nos repositórios dos SDKs: as opções de Go na
+[issue 452 do sdk-go](https://github.com/durable-workflow/sdk-go/issues/452), um
+ID de workflow filho na
+[issue 600 do sdk-python](https://github.com/durable-workflow/sdk-python/issues/600)
+e na [issue 610 do sdk-rust](https://github.com/durable-workflow/sdk-rust/issues/610),
+e uma política de retentativa de filho na
+[issue 50 do sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/50).
+
+### Quando o filho falha {#child-failures}
+
+Um filho que falha, é cancelado ou é terminado faz a espera do pai lançar um
+erro, que o pai pode capturar e tratar como uma falha de atividade:
+
+| SDK | Erro |
+| --- | --- |
+| Go | `*dw.ChildWorkflowError` |
+| PHP | `DurableWorkflow\Exception\ChildWorkflowFailed` |
+| Python | `ChildWorkflowFailed`, com as subclasses `ChildWorkflowCancelled` e `ChildWorkflowTerminated` |
+| Rust | `Error::ChildWorkflowFailed` |
+| TypeScript | `ChildWorkflowFailure` |
+
+O erro carrega o tipo e a mensagem da falha do filho, para que um pai consiga
+distinguir uma `ApplicationFailure` lançada por um filho em outra linguagem de
+um cancelamento.
 
 ## Atributos de busca e memo {#child-metadata-inheritance}
 
-Uma nova execução filha começa com cópias dos atributos de busca e do memo atuais do pai. É um snapshot na criação da filha, não um vínculo ativo. A filha pode atualizar chaves herdadas ou adicionar as próprias; atualizações posteriores do pai não mudam a filha e vice-versa. Atributos copiados sem alteração recebem a marca `inherited_from_parent`.
+Uma nova execução filha começa com cópias dos atributos de busca e do memo
+atuais do pai. Isso é um snapshot tirado quando o filho inicia, não um
+vínculo ativo:
 
-Por exemplo, a filha herda inicialmente `customer=customer-42` e a nota de memo do pai. Alterar seu estágio ou nota mantém intactos os valores do pai. Assim, um filtro por cliente pode encontrar ambos enquanto conservarem esse valor; consulte os [filtros de lista de pais/filhos](./search-attributes.md#parent-child-list-filters).
+- o filho pode atualizar as chaves copiadas ou acrescentar as próprias, e os
+  valores do pai não mudam;
+- atualizações posteriores no pai não chegam ao filho;
+- um atributo de busca copiado que o filho nunca atualiza continua marcado
+  como herdado do pai.
 
-As [verificações de artefatos publicados](https://github.com/durable-workflow/durable-workflow.github.io/issues/368#issuecomment-6362355504) comprovam o snapshot e as atualizações independentes em Workflow 2.10.1 embutido e no modo serviço com Python SDK 2.9.0 / Server 2.11.0. São verificações de metadados de versões identificadas, não uma alteração da combinação de instalação selecionada.
-
-## Comportamento atual {#current-behavior}
-
-- Importe o helper com `use function Workflow\V2\child;` e chame `child(ChildWorkflow::class, ...)`. A chamada suspende o pai, cria uma execução filha durável e retorna o resultado dela quando é encerrada.
-- Um filho que falha lança uma exceção no pai; um filho bem-sucedido retorna sua saída. Cancelamento e término aparecem como tipos distintos de exceção.
-- `$this->child()` retorna o handle de filho mais recente; `$this->children()` retorna todos os handles na ordem das etapas do workflow. Handles expõem `id()`, `runId()`, `callId()` e helpers de sinal, como `signal()` e `signalWithArguments()`.
-- Se um filho usar `continueAsNew()`, o pai acompanha a execução mais recente de forma transparente: `runId()` avança enquanto `id()` permanece estável.
-- `all()` pode combinar closures `fn () => child(...)` e `fn () => activity(...)` em uma barreira. O pai desperta na primeira falha de filho, mas espera todas as ramificações bem-sucedidas encerrarem antes de retomar.
-
-## Barreira de filhos paralelos {#parallel-child-barrier}
-
-Importe os helpers com `use function Workflow\V2\all;` e `use function Workflow\V2\child;` quando quiser que uma etapa do pai espere vários workflows filhos em conjunto.
-
-```php
-use function Workflow\V2\all;
-use function Workflow\V2\child;
-use Workflow\V2\Workflow;
-
-final class ParentWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        $children = all([
-            fn () => child(FirstChildWorkflow::class),
-            fn () => child(SecondChildWorkflow::class),
-        ]);
-
-        return $children;
-    }
-}
-```
-
-Essa forma contendo apenas filhos continua útil quando cada membro paralelo é um workflow filho:
-
-- espera o grupo inteiro de filhos como uma etapa do pai
-- preserva a ordem original do array nos resultados retornados
-- propaga ao corpo do workflow pai o encerramento malsucedido selecionado de um filho, usando o mesmo desempate por horário de encerramento mais antigo e menor índice
-
-Se precisar combinar workflows filhos e atividades na mesma etapa de convergência, use uma barreira mista `all([...])`. As esperas por filhos e por atividades compartilham o mesmo `parallel_group_id`, e o Waterline identifica essa barreira compartilhada como `parallel_group_kind = mixed`. Se um subgrupo misto ou apenas de filhos estiver dentro de um `all([...])` maior, o grupo mais interno ainda determina `parallel_group_id`, enquanto `parallel_group_path` preserva o caminho completo do grupo externo ao interno.
-
-### Custo de uma ramificação ampla {#fan-out-cost}
-
-Cada encerramento de um filho bloqueia a execução pai enquanto registra o resultado do filho, verifica a barreira do grupo e atualiza as projeções do pai. A partir do Workflow 2.27, esse trabalho não cresce mais com o número de irmãos: um encerramento não lê o histórico de nenhum outro filho e executa um número fixo de consultas. Os encerramentos dos filhos de um mesmo pai continuam se revezando no bloqueio do pai, e o pai não pode executar sua própria tarefa de workflow enquanto um encerramento o mantém.
-
-Antes da 2.27, cada encerramento também relia o histórico e a execução de cada irmão, então encerrar todos os filhos de uma ramificação ampla custava um trabalho que crescia com o quadrado do número de filhos.
-
-Para ramificações com centenas de filhos, ou próximas do limite padrão de 1.000 filhos pendentes (`pending_child_count`, veja [Limites estruturais](../constraints/structural-limits.md)), divida o trabalho:
-
-- **Lotes:** inicie um grupo de filhos, aguarde-o com `all([...])` e então inicie o próximo grupo.
-- **Uma árvore:** deixe cada filho iniciar seus próprios filhos, para que nenhum pai supervisione mais do que algumas centenas ao mesmo tempo.
-
-## Contrato de identidade {#identity-contract}
-
-- `child()->id()` e o `target_name` do Waterline referem-se ao ID da instância do workflow filho, estável ao longo da cadeia de execuções dessa instância.
-- `child_call_id` refere-se à própria invocação emitida pelo pai, que permanece estável mesmo se o filho usar `continueAsNew()` depois.
-- `resume_source_id`, `child_workflow_run_id` e rotas de execução selecionada referem-se a uma execução filha concreta nessa cadeia de invocação.
-
-## Handles de filhos {#child-handles}
-
-Depois que o pai alcança uma etapa de filho de forma durável, o workflow pode inspecionar essa invocação por um `ChildWorkflowHandle`.
-
-```php
-use Workflow\UpdateMethod;
-use function Workflow\V2\child;
-use Workflow\V2\Workflow;
-
-final class ParentWorkflow extends Workflow
-{
-    public function handle()
-    {
-        return child(ApprovalWorkflow::class);
-    }
-
-    #[UpdateMethod('approve-child')]
-    public function approveChild(string $approvedBy): void
-    {
-        $this->child()?->signal('approved-by', $approvedBy);
-    }
-}
-```
-
-- `$this->child()` retorna o handle de filho visível mais recente ou `null`.
-- `$this->children()` retorna todos os handles visíveis na ordem das etapas do workflow.
-- Durante barreiras `all([fn () => child(...)])`, esses handles aparecem na mesma ordem das chamadas de filhos dentro da barreira, e `$this->child()` retorna o último visível.
-- O `runId()` de um handle acompanha o `ChildRunStarted` mais recente registrado pelo pai nessa cadeia de invocação. Assim, um pai esperando um filho que usou `continueAsNew()` ainda vê o ID mais recente da execução filha, sem perder o `callId()` original.
-
-## Disponibilidade dos handles {#handle-availability}
-
-Handles de filhos são respaldados pelo histórico, sem especulação:
-
-- Antes de o pai alcançar uma etapa de filho de forma durável, `$this->child()` retorna `null` e `$this->children()` retorna uma lista vazia.
-- Depois que o pai registra no histórico o agendamento ou início do filho nessa etapa, o handle fica visível para consultas, atualizações e replays posteriores do workflow.
-- O replay para consulta nunca envia sinais a filhos a partir de atualizações registradas. Apenas restaura o estado em memória derivado do histórico confirmado.
-
-## Visibilidade no Waterline {#waterline-visibility}
-
-Quando o pai está bloqueado em um filho, o Waterline apresenta uma espera por filho, em vez de um tipo separado de tarefa. Isso significa:
-
-- o resumo da execução pai informa `wait_kind = child` e `liveness_state = waiting_for_child`
-- `waits` inclui `kind = child`, o `child_call_id` estável, o ID da instância do workflow filho em `target_name` e o ID da execução filha em `resume_source_id`
-- quando várias esperas por filhos estão abertas ao mesmo tempo, os detalhes também expõem `open_wait_count`
-- esperas por filhos criadas por uma barreira `all([...])` mista ou apenas de filhos compartilham `parallel_group_id` e expõem `parallel_group_kind`, `parallel_group_base_sequence`, `parallel_group_size` e `parallel_group_index`
-- esperas aninhadas por filhos também expõem `parallel_group_path`, ordenado da barreira envolvente mais externa à mais interna
-- `timeline` inclui eventos tipados de filhos, como `ChildWorkflowScheduled`, `ChildRunStarted`, `ChildRunCompleted` e `ChildRunFailed`, com o mesmo `child_call_id` estável
-- esperas abertas por filhos e a linhagem agora priorizam o histórico tipado `ChildWorkflowScheduled` / `ChildRunStarted` do pai, mantêm uma entrada lógica de filho por `child_call_id` estável e acompanham a execução filha mais recente registrada pelo pai, mesmo que linhas copiadas de `workflow_links` desapareçam ou o `current_run_id` mutável da instância filha divirja após a confirmação do histórico
-- depois que o pai registra um evento tipado de resolução do filho, os detalhes da execução selecionada mantêm essa espera resolvida com base no histórico do pai, mesmo se a linha mutável da execução filha divergir depois. O histórico terminal do filho ou dados legados de vínculos podem enriquecer a linhagem e o diagnóstico, mas não substituem histórico tipado ausente da etapa de filho no pai para replay
-- quando esse evento tipado de resolução existe, a linhagem da execução selecionada e a exportação de histórico também mantêm tipo e classe do workflow filho, número da execução, grupo de status e motivo do encerramento a partir do histórico do pai, sem reler a linha mutável da execução filha para esses campos do filho resolvido
-- se houver uma linha terminal de filho ou um vínculo, mas o pai não tiver histórico tipado `ChildWorkflowScheduled`, `ChildRunStarted`, `ChildRunCompleted`, `ChildRunFailed`, `ChildRunCancelled` ou `ChildRunTerminated` para essa etapa, o replay do worker e de consulta bloqueia com `history_shape_mismatch` e eventos registrados `no typed history`. O Waterline marca a espera selecionada como `status = unsupported`, expõe `history_authority = unsupported_terminal_without_history` e `history_unsupported_reason = terminal_child_link_without_typed_parent_history`, e apresenta a identidade do filho pela tarefa bloqueada ou pela linhagem alternativa, quando disponível
-- se a linha da tarefa de workflow que retoma o pai for perdida após o evento de resolução do filho, os detalhes da execução selecionada continuam em `repair_needed` e expõem uma tarefa de workflow ausente sintética com `workflow_wait_kind = child`, `child_call_id` e `child_workflow_run_id`. O `repair()` manual, `workflow:v2:repair-pass` ou o reparo do loop de workers recria a mesma tarefa de resolução do filho a partir do histórico tipado do pai
-- arrays de linhagem expõem a relação durável entre pai e filho junto com vínculos continue-as-new, e entradas de workflows filhos agora contêm o mesmo `child_call_id`
+Um filtro sobre um valor copiado, como `customer=customer-42`, portanto
+encontra tanto o pai quanto o filho enquanto ambos mantiverem esse valor;
+consulte os
+[filtros de lista de pais e filhos](./search-attributes.md#parent-child-list-filters).
 
 ## Política de encerramento do pai {#parent-close-policy}
 
-Quando um workflow pai encerra, seja por conclusão, falha, tempo limite, cancelamento ou término, cada workflow filho aberto é afetado conforme sua **política de encerramento do pai**. A política é definida por chamada de filho e controla o que acontece com ele quando a execução pai termina.
+A política de encerramento do pai de um filho decide o que acontece com o
+filho quando a execução pai é encerrada enquanto o filho ainda está aberto.
+A política é definida por chamada de filho e registrada com ela.
 
-| Política | Valor | Comportamento |
-|---|---|---|
-| Abandonar | `abandon` | O filho continua executando de forma independente. É o padrão. |
-| Solicitar cancelamento cooperativo | `request_cancellation` | O filho recebe uma solicitação de limpeza cooperativa com a linhagem e o prazo originais do cancelamento do pai. |
-| Solicitar cancelamento imediato | `request_cancel` | Um comando de cancelamento é enviado ao filho quando o pai encerra. |
-| Terminar | `terminate` | Um comando de término é enviado ao filho quando o pai encerra. |
+| Política | O que acontece com um filho aberto |
+| --- | --- |
+| `abandon` | Nada. O filho continua rodando por conta própria. Este é o padrão. |
+| `request_cancellation` | O filho recebe uma solicitação de cancelamento cooperativo e pode fazer a limpeza. A solicitação usa a própria solicitação de cancelamento do pai, com seu ID raiz e seu prazo de limpeza, se o pai foi cancelado dessa forma. Caso contrário, o Server registra `ParentCloseCancellationRequested` no pai e dá ao filho 600 segundos a partir do encerramento do pai. |
+| `request_cancel` | O filho é cancelado imediatamente e é encerrado como `cancelled`. Seu código de workflow não executa limpeza. |
+| `terminate` | O filho é terminado imediatamente. |
 
-### Política padrão {#default-policy}
+O Server aplica a política sempre que a execução pai é encerrada: quando ela
+é concluída, falha, atinge o timeout, é cancelada ou é terminada. Um filho
+que já foi encerrado é ignorado. Para cada filho sobre o qual atua, o Server
+registra `ParentClosePolicyApplied` no histórico do pai, ou
+`ParentClosePolicyFailed` se o filho recusou o comando. Uma aplicação que
+falha não altera a forma como o pai foi encerrado.
 
-Uma chamada `child()` sem `ChildWorkflowOptions` sempre executa sob `ParentClosePolicy::Abandon`. Os helpers compatíveis em código-fonte, `Workflow\V2\child()`, `Workflow\V2\Workflow::child()` e `Workflow\V2\Workflow::executeChildWorkflow()`, constroem as opções padrão quando o primeiro argumento não é um `ChildWorkflowOptions`, definindo `parentClosePolicy` como `ParentClosePolicy::Abandon`. O mesmo padrão vale para toda closure `child()` dentro de uma barreira `all([...])` que omita o argumento de opções. Sobrescreva o padrão passando um `ChildWorkflowOptions` explícito, como mostrado abaixo.
+`request_cancellation` precisa de workers que suportem cancelamento
+cooperativo para o filho; consulte
+[Cancelamento cooperativo](../polyglot/cancellation.md). Use `abandon` para um
+filho cujo trabalho precisa terminar aconteça o que acontecer com o pai, como
+uma notificação, e `request_cancellation` ou `terminate` para um filho que só
+é útil para o seu pai.
 
-### Definição da política {#setting-the-policy}
+### Continue-as-new e filhos abertos {#continue-as-new-and-open-children}
 
-Passe um `ChildWorkflowOptions` como primeiro argumento de `child()`:
+Continuar como novo não encerra o workflow, então não aplica políticas de
+encerramento do pai. Em vez disso, uma execução que continua como nova
+enquanto os filhos que supervisiona ainda estão abertos os entrega à nova
+execução, na mesma transação:
 
-```php
-use function Workflow\V2\child;
-use Workflow\V2\Enums\ParentClosePolicy;
-use Workflow\V2\Support\ChildWorkflowOptions;
-use Workflow\V2\Workflow;
+- cada filho mantém seu vínculo, sua chamada de filho, seus prazos e sua
+  política de encerramento do pai;
+- quando a última execução da cadeia é encerrada, ela aplica a política de
+  cada filho e registra `ParentClosePolicyApplied` ou
+  `ParentClosePolicyFailed` no seu próprio histórico. Nada é acrescentado às
+  execuções anteriores, já encerradas;
+- um filho entregue que falha ainda passa por retentativas segundo sua
+  política de retentativa registrada enquanto uma execução da cadeia o
+  supervisiona;
+- a nova execução não tem handle para esses filhos, e os resultados deles não
+  chegam a ela. Passe tudo de que a próxima execução precisa nos argumentos
+  do continue-as-new.
 
-final class ParentWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        $options = new ChildWorkflowOptions(
-            parentClosePolicy: ParentClosePolicy::RequestCancel,
-        );
+Consulte [Continue As New](./continue-as-new.md#message-streams-and-children).
 
-        return child(ChildWorkflow::class, $options, 'argument1');
-    }
-}
-```
+## Política de cancelamento {#child-cancellation-policy}
 
-O mesmo padrão funciona com closures dentro de `all()` para barreiras paralelas:
+A política de cancelamento de um filho decide o que acontece com o filho
+quando o pai é cancelado de forma cooperativa, ou quando um escopo de
+cancelamento que contém o filho é cancelado, enquanto o pai espera pelo
+filho:
 
-```php
-use function Workflow\V2\all;
-use function Workflow\V2\child;
-use Workflow\V2\Enums\ParentClosePolicy;
-use Workflow\V2\Support\ChildWorkflowOptions;
+| Política | O que acontece |
+| --- | --- |
+| `abandon` | O filho continua rodando, e a espera do pai devolve o cancelamento imediatamente. Este é o padrão. |
+| `try_cancel` | O Server pede ao filho que cancele, sob a mesma solicitação raiz e o mesmo prazo de limpeza, e a espera do pai devolve o cancelamento imediatamente. |
+| `wait_cancellation_completed` | O Server pede ao filho que cancele e entrega o cancelamento ao pai somente depois que o filho foi encerrado. |
 
-$cancelOptions = new ChildWorkflowOptions(
-    parentClosePolicy: ParentClosePolicy::RequestCancel,
-);
+As políticas diferentes de `abandon`, e a política de encerramento do pai
+`request_cancellation`, precisam de workers que tenham negociado o
+cancelamento cooperativo. Consulte
+[Cancelamento cooperativo](../polyglot/cancellation.md) e
+[escopos de cancelamento](../polyglot/cancellation.md#cancellation-scopes).
 
-$results = all([
-    fn () => child(FirstChild::class, $cancelOptions),
-    fn () => child(SecondChild::class, $cancelOptions, 'arg'),
-]);
-```
+## Execute filhos em paralelo {#parallel-children}
 
-### Como funciona {#how-it-works}
+Todo SDK consegue iniciar vários filhos, ou filhos e atividades, como um
+grupo paralelo e esperar por todos eles, e também colocar um filho para
+competir com um temporizador, um sinal ou uma condição. Consulte
+[Concorrência](./concurrency.md).
 
-- A política é registrada na linha de `workflow_links` (`parent_close_policy`) e no payload do evento de histórico `ChildWorkflowScheduled`.
-- Quando a execução pai encerra por qualquer motivo, o mecanismo consulta vínculos abertos de filhos com uma política diferente de abandonar e envia o comando adequado (solicitar cancelamento cooperativo, cancelar ou terminar) a cada filho aberto.
-- Se o filho já tiver encerrado quando a política for aplicada, nenhuma ação ocorre: o comando é ignorado silenciosamente.
-- A aplicação da política é de melhor esforço: se um comando do filho for rejeitado, por exemplo porque ele já está terminal, o encerramento do pai não é afetado. Quando a aplicação tem sucesso, um evento `ParentClosePolicyApplied` é registrado no histórico da execução pai. Quando falha, registra-se `ParentClosePolicyFailed`, permitindo aos operadores distinguir a aplicação bem-sucedida de falhas silenciosas.
-- Continue-as-new **não** aciona a política de encerramento do pai, pois a instância de workflow permanece ativa sob uma nova execução. A partir do Workflow 2.26, a execução final da cadeia a aplica no lugar. Veja [Continuar como novo e filhos abertos](#continue-as-new-and-open-children).
+### Custo de uma ramificação ampla {#fan-out-cost}
 
-### Matriz de resultados do pai {#parent-disposition-matrix}
+Cada encerramento de um filho é registrado no histórico do pai e acorda o pai
+com uma tarefa de workflow, e o Server aplica os encerramentos dos filhos de um mesmo
+pai à execução pai um de cada vez. Uma ramificação com centenas de filhos, portanto,
+faz o pai fazer o replay de um histórico longo e executar muitas tarefas de
+workflow curtas, e se aproxima do limite padrão de 1.000 filhos pendentes.
+Para ramificações desse tamanho, divida o trabalho:
 
-A política de encerramento do pai é acionada para todo resultado terminal do pai e permanece inativa para execuções ainda ativas ou transferidas para uma nova execução. O comportamento do mecanismo é o mesmo para todo resultado que torna o pai terminal: a política é aplicada a qualquer vínculo de filho ainda aberto cuja política não seja abandonar.
-
-| Resultado do pai | Política aplicada? | Observações |
-|---|---|---|
-| Concluído | Sim | Aciona após o registro de `WorkflowCompleted`. Uma chamada sequencial `child()` sempre espera o filho, por isso uma conclusão natural normalmente não tem filhos abertos. O aplicador ainda é chamado como verificação de segurança. |
-| Falhou | Sim | Aciona após o registro de `WorkflowFailed` para qualquer falha terminal de tarefa de workflow. |
-| Tempo limite excedido | Sim | Aciona após o registro de `WorkflowTimedOut` em encerramentos por tempo limite de execução ou da cadeia de execuções. |
-| Cancelado | Sim | Aciona depois que o comando aceito `CancelRequested` encerra a execução pai. |
-| Terminado | Sim | Aciona depois que o comando aceito `TerminateRequested` encerra a execução pai. |
-| Continue-as-new | Não | A instância de workflow permanece ativa sob a nova execução. A partir do Workflow 2.26, a nova execução assume a supervisão dos filhos abertos, e a execução final da cadeia aplica a política deles. |
-| Reset | Não se aplica atualmente | O runtime v2 não expõe um comando independente de reset nem um resultado terminal de reset. Uma futura operação de reset ou reparo que encerre ou substitua uma execução pai deve definir se a titularidade dos filhos é transferida. Se a execução antiga se tornar terminal, deve aplicar a política de encerramento do pai antes de deixar de deter os filhos abertos. |
-
-### Continuar como novo e filhos abertos {#continue-as-new-and-open-children}
-
-No Workflow 2.26 e posteriores, um pai que continua como novo enquanto filhos que ele iniciou ainda estão abertos os transfere para a nova execução, na mesma transação. Execuções embutidas e no modo de serviço se comportam da mesma forma:
-
-- Cada filho aberto recebe uma linha na tabela `workflow_child_supervisions`, que a migração do 2.26 cria. Um filho que já foi encerrado não é transferido.
-- O vínculo do filho, a chamada do filho, a sequência, os prazos e a política de encerramento do pai permanecem como a execução inicial os registrou. Quando a nova execução continua como nova de novo, ela transfere os filhos de novo.
-- Quando a execução final da cadeia é concluída, falha, excede o tempo limite, é cancelada ou é terminada, ela aplica a política de cada filho e registra `ParentClosePolicyApplied` ou `ParentClosePolicyFailed` no próprio histórico. `abandon` continua `abandon`. A execução anterior já encerrada não recebe histórico novo.
-- A nova execução não tem referência para esses filhos, e os resultados deles não são entregues a ela. Passe tudo o que a próxima execução precisa nos argumentos de `continueAsNew()`.
-- Um filho transferido que falha recebe novas tentativas sob a política de novas tentativas que a execução inicial registrou, com a mesma identidade de chamada de filho e a mesma contagem de tentativas, enquanto uma execução da cadeia ainda o supervisiona. O `WorkflowStarted` da execução de nova tentativa indica a execução inicial como pai, e a execução final da cadeia aplica a política de encerramento do pai à execução de nova tentativa. A falha é definitiva quando as tentativas se esgotam, quando a falha não permite nova tentativa ou quando a cadeia já foi encerrada.
-
-Antes do 2.26, esses filhos continuavam executando depois que a cadeia era encerrada e a política deles nunca era aplicada, e um filho que falhava depois que o pai continuava como novo não recebia novas tentativas. Veja as [notas de versão do 2.26.0](https://github.com/durable-workflow/workflow/releases/tag/2.26.0).
-
-### Quando usar cada política {#when-to-use-each-policy}
-
-**Abandonar** (padrão) é adequado quando filhos representam trabalho independente que deve concluir independentemente do destino do pai, como um workflow de notificação ou uma tarefa de limpeza que precisa terminar.
-
-**Solicitar cancelamento cooperativo** usa `ParentClosePolicy::RequestCancellation` para limpeza cooperativa. Preserva a identidade raiz e o prazo imutável de uma solicitação de cancelamento existente do pai. Se o pai encerrar sem essa solicitação, a política registra um prazo compartilhado de limpeza de 600 segundos a partir do horário registrado de encerramento do pai. Aplicações repetidas não concedem mais tempo. Consulte [Cancelamento cooperativo](/docs/polyglot/cancellation) para conhecer a capacidade do worker no modo de serviço e o contrato de limpeza.
-
-**Solicitar cancelamento imediato** aplica o comando terminal `cancel()` ao filho quando o pai encerra. Apesar do nome da política, ela não entrega a solicitação cooperativa separada `requestCancellation()`. O filho não pode executar limpeza ou compensação em código de workflow depois que essa política encerra sua execução. Conclua qualquer compensação necessária antes de encerrar o pai ou use **Abandonar** para trabalho de limpeza independente.
-
-**Terminar** é adequado quando filhos precisam parar imediatamente. Use para filhos que sejam apenas auxiliares do pai e não tenham valor independente após seu encerramento.
-
-### Visibilidade no Waterline {#waterline-visibility-1}
-
-O Waterline mostra `parent_close_policy` em:
-
-- a entrada do vínculo de filho na visão de linhagem da execução pai
-- o payload da entrada `ChildWorkflowScheduled` na linha do tempo
-- o evento de histórico `CancelRequested` ou `TerminateRequested` do filho quando a aplicação da política é acionada, com um motivo que identifica o encerramento do pai
-
-## Limitações atuais {#current-limitations}
-
-A interface atual não inclui:
-
-- helpers integrados de concorrência limitada além das barreiras atuais `all([fn () => child(...)])`, `all([fn () => activity(...)])` e mistas `all([fn () => child(...), fn () => activity(...)])`
-
-Em outras palavras, há suporte a handles duráveis de filhos para etapas já alcançadas, mas ainda não há APIs de nível superior para iniciar e obter handles ou limitar a concorrência além de `child(...)` e `all([...])` atuais.
+- **Lotes:** inicie um grupo de filhos, espere o grupo e então inicie o
+  próximo grupo.
+- **Uma árvore:** deixe cada filho iniciar seus próprios filhos, para que
+  nenhum pai supervisione mais do que algumas centenas ao mesmo tempo.
