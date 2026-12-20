@@ -498,7 +498,7 @@ JSON 输出是 Server 原始响应，不重命名字段：
 
 外部负载存储命令调用 Server 命名空间存储 API。Server 只使用 `local` 驱动存储外部负载，存放在 `--uri` 以 `file://` URI 指定的文件系统目录中。未指定 `--uri` 时，Server 使用其工作目录下的 `storage/app/external-payloads/<namespace>`。在多节点部署中，请在每个 Server 进程的相同路径上挂载同一个共享目录。用 `--disable` 保留策略记录，同时阻止新的外移。
 
-CLI 仍接受驱动名 `s3`、`gcs` 和 `azure`，以及 `--disk`、`--bucket`、`--prefix`、`--region`、`--endpoint` 和 `--auth-profile` 选项。Server 会以 `422 development_external_storage_driver_unqualified` 拒绝指定其他驱动的策略，对 `local` 策略只保留 `--uri`，并且当 `storage:test --driver` 指定的驱动不是该命名空间所用的驱动时，返回 `storage_driver_unavailable`。
+`dw` 只接受 `local` 作为 `namespace:set-storage-driver` 和 `storage:test --driver` 的驱动。从 CLI 2.35.0 起，它会以 `driver must be one of: local.` 拒绝任何其他驱动（包括 `s3`、`gcs` 和 `azure`），并拒绝为 `--disk`、`--bucket`、`--prefix`、`--region`、`--endpoint` 或 `--auth-profile` 指定的值。两种拒绝都以退出码 1 结束，且不发送任何请求。更早的 CLI 版本会发送这些请求：Server 会以 `422 development_external_storage_driver_unqualified` 拒绝指定其他驱动的策略，对 `local` 策略只保留 `--uri`，并且当 `storage:test --driver` 指定的驱动不是该命名空间所用的驱动时，返回 `storage_driver_unavailable`。
 
 示例：
 

@@ -737,11 +737,15 @@ trabalho. Em uma implantação com vários nós, monte um único diretório
 compartilhado no mesmo caminho em todos os processos do Server. Use
 `--disable` para manter o registro da política impedindo novas transferências.
 
-A CLI ainda aceita os nomes de driver `s3`, `gcs` e `azure` e as opções
-`--disk`, `--bucket`, `--prefix`, `--region`, `--endpoint` e
-`--auth-profile`. O Server recusa uma política que indique outro driver com
-`422 development_external_storage_driver_unqualified`, mantém apenas
-`--uri` de uma política `local` e responde a `storage:test --driver` com
+`dw` aceita apenas `local` como driver de `namespace:set-storage-driver` e
+`storage:test --driver`. A partir da CLI 2.35.0, recusa qualquer outro driver,
+incluindo `s3`, `gcs` e `azure`, com `driver must be one of: local.`, e recusa
+um valor para `--disk`, `--bucket`, `--prefix`, `--region`, `--endpoint` ou
+`--auth-profile`. As duas recusas terminam com código de saída 1 e não enviam
+nenhuma requisição. Versões anteriores da CLI as enviavam: o Server recusa uma
+política que indique outro driver com
+`422 development_external_storage_driver_unqualified`, mantém apenas `--uri` de
+uma política `local` e responde a `storage:test --driver` com
 `storage_driver_unavailable` para qualquer driver que não seja o do namespace.
 
 Exemplos:

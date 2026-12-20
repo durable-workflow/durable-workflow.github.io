@@ -758,12 +758,16 @@ mehreren Knoten ein gemeinsames Verzeichnis unter demselben Pfad in jeden
 Server-Prozess ein. `--disable` erhält den Richtliniendatensatz und
 verhindert neue Auslagerungen.
 
-Die CLI akzeptiert weiterhin die Treibernamen `s3`, `gcs` und `azure` sowie die
-Optionen `--disk`, `--bucket`, `--prefix`, `--region`, `--endpoint` und
-`--auth-profile`. Der Server lehnt eine Richtlinie, die einen anderen Treiber
-nennt, mit `422 development_external_storage_driver_unqualified` ab, übernimmt
-aus einer `local`-Richtlinie nur `--uri` und beantwortet `storage:test --driver`
-für jeden Treiber außer dem des Namespace mit `storage_driver_unavailable`.
+`dw` akzeptiert für `namespace:set-storage-driver` und `storage:test --driver`
+nur den Treiber `local`. Ab CLI 2.35.0 lehnt es jeden anderen Treiber,
+einschließlich `s3`, `gcs` und `azure`, mit `driver must be one of: local.` ab
+und lehnt einen Wert für `--disk`, `--bucket`, `--prefix`, `--region`,
+`--endpoint` oder `--auth-profile` ab. Beide Ablehnungen enden mit Exit-Code 1
+und senden keine Anfrage. Frühere CLI-Versionen haben sie gesendet: Der Server
+lehnt eine Richtlinie, die einen anderen Treiber nennt, mit
+`422 development_external_storage_driver_unqualified` ab, übernimmt aus einer
+`local`-Richtlinie nur `--uri` und beantwortet `storage:test --driver` für jeden
+Treiber außer dem des Namespace mit `storage_driver_unavailable`.
 
 Beispiele:
 
