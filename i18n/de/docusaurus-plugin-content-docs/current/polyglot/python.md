@@ -734,9 +734,9 @@ auf und startet keinen Update-Handler. Worker mit Validatoren verweigern die
 Registrierung, sofern die Erkennung nicht den synchronen Vertrag vor Annahme
 meldet. Ablehnung, fehlende oder inkompatible Worker, Worker-Verlust, Timeout
 und gesperrte doppelte oder veraltete Abschlüsse bleiben explizite typisierte
-Ergebnisse. PHP und Rust bieten derzeit keine APIs zur Update-Validator-Implementierung
-und melden diese Abwesenheit in ihren Workflow-Verträgen, statt
-Validator-Parität zu beanspruchen.
+Ergebnisse. Auch Go-, PHP-, Rust- und TypeScript-Worker implementieren
+Validatoren; siehe
+[Updates vor der Annahme validieren](../features/updates.md#validate-updates-before-acceptance).
 
 ### Fehler bei Update-Eingaben und beim Replay {#update-input-and-replay-failures}
 

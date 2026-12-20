@@ -1,7 +1,7 @@
 ---
 sidebar_position: 1
 title: 信号
-description: 向运行中的工作流发送类型化外部命令，理解信号校验、路由和等待。
+description: 向 Durable Workflow Server 上正在运行的工作流发送信号，并在 Go、PHP、Python、Rust 和 TypeScript 工作流代码中声明、等待和处理信号。
 tags:
   - commands
   - signals
@@ -9,291 +9,367 @@ tags:
 keywords:
   - 工作流信号
   - 信号命令
-  - 人工参与工作流
+  - 人工参与的工作流
 ---
 
-import SignalSimulator from '@site/src/components/SignalSimulator';
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # 信号 {#signals}
 
-:::caution 嵌入式 Laravel 库
+信号向正在运行的工作流投递一个具名输入。只要 Server 记录了该信号，调用方就会得到应答；
+它不会等待工作流代码对信号作出处理。信号适用于外部事件，例如一次审批、一个被取消的订单
+或一个已完成的外部作业。如果调用方需要结果，请使用[更新](./updates.md)；
+如果需要一系列重复且有序的输入，请使用[消息流](./message-streams.md)。
 
-本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+## Server 记录和拒绝什么 {#what-the-server-records-and-refuses}
 
-:::
+信号是[控制平面](../polyglot/server-api-reference.md#workflow-commands)上的
+`POST /api/workflows/{workflowId}/signal/{signalName}`。它指向该工作流的当前运行。
+指定运行的形式 `/api/workflows/{workflowId}/runs/{runId}/signal/{signalName}`
+只在该运行仍是当前运行时才会被接纳。
 
-信号允许从工作流外部触发工作流中的事件，适用于响应外部事件、允许*人工参与*干预，或通知外部任务完成。需要重复有序输入及持久游标推进时，请使用[消息流](./message-streams.md)。
+Server 接受信号时，会在同一个事务中记录：
 
-## 命名空间边界 {#namespace-boundary}
+- 一个信号命令，包含其参数、命令序号和经过认证的主体；
+- 一条状态为 `received` 的信号记录；
+- 运行历史中的一个 `SignalReceived` 事件。
 
-普通信号以客户端命名空间中的工作流为目标。子工作流句柄也保留原命名空间。对于另一个命名空间发布的操作，请使用[服务操作](../polyglot/service-operations.md)。更改工作流 id 或队列并不授予跨命名空间权限。
+响应中包含 `outcome: "signal_received"` 和 `command_id`。这确认了该信号已经持久化，
+但并不确认工作流代码已经处理了它。
 
-## 接受与关闭 {#acceptance-and-closure}
+在以下情况下，Server 会拒绝信号：
 
-`signal_received` 确认持久接受，不确认工作流代码已处理信号。业务操作需要确认时，请检查信号保留的状态和历史。
+| 拒绝原因 | 状态码和 `reason` |
+| --- | --- |
+| 命名空间中不存在该 ID 的工作流。 | `404`，`instance_not_found` |
+| 请求指定的运行已不再是当前运行。 | `409`，`historical_run_command_rejected` |
+| 当前运行已关闭。 | `409`，`run_not_active` |
+| 运行记录的契约没有声明该信号名。 | `404`，`unknown_signal` |
+| 参数与信号声明的参数不匹配。 | `422`，`invalid_signal_arguments`，并附带 `validation_errors` |
+| 运行已持有 `pending_signal_count` 个未应用的信号，或参数大于 `payload_size`。 | `409`，`structural_limit_exceeded`；参见[结构限制](../constraints/structural-limits.md#pending-signals-and-updates) |
+| 名称为 `__durable_workflow_message_stream`，该名称由[消息流](./message-streams.md)传输使用。 | `422`，`runtime_reserved_signal` |
+| 名称为空、长于 255 字节或包含控制字符。 | `422`，并附带出错的字段 |
+| 该 `request_id` 已对应另一个命令。 | `409`，`request_id_conflict`；参见[命令键](#retry-with-the-same-command-key) |
 
-使用 Core 2.7.0 或兼容 Server 时，远程工作流任务期间接受的符合条件信号，会在成功关闭前获得一次投递执行机会。发送给实例且由其命令契约声明的已接收信号，会跨[继续为新运行](./continue-as-new.md)保留原始标识、参数和顺序。发送给具体运行的信号绝不会移动到其他运行。
+被拒绝的信号不会添加任何历史事件。运行已关闭、未知信号和参数无效这几类拒绝
+会作为被拒绝的命令保留下来，其 `outcome` 分别为 `rejected_not_active`、
+`rejected_unknown_signal` 或 `rejected_invalid_arguments`。超出限制的拒绝
+会作为原因为 `structural_limit_exceeded` 的被拒绝命令保留下来。
 
-没有持久信号声明的运行，不会从 Worker 后续注册中获得声明。如果运行时无法确定能够投递，已接受信号将以下述显式拒绝结果关闭。
+Worker 在注册时声明每种工作流类型的信号名。Server 会把这份契约记录在运行的
+`WorkflowStarted` 事件中，因此运行会保留它启动时的声明。在任何 Worker 声明契约之前
+就已启动的运行会接纳所有信号名。
 
-运行关闭前未应用的信号，其状态变为 `rejected`，包含 `run_closed_before_signal_applied`、关闭时间戳和 `SignalRejected` 历史事件。这包括正常完成时未使用的缓冲信号，以及失败、取消或超时前无法应用的信号。先前的接受回执仍然有效。调用方需要保留的处理结果，而非仅接受确认时，请使用[更新](./updates.md)。
+## 声明、等待和发送信号 {#declare-wait-for-and-send-a-signal}
 
-将写入方升级至 Core 2.7.0 前，请排空并升级所有嵌入式或直接访问数据库的读取方，包括读取同一数据库的 Waterline。旧读取方无法解码 `SignalRejected`；不要让其继续访问新写入方，也不要在该事件写入后回滚读取方。
+每个示例都在 `orders.approval` 工作流上声明一个 `approve` 信号，在工作流代码中等待它，
+并从客户端带请求 ID 发送它。
 
-## 具名信号等待 {#named-signal-waits}
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-工作流直接调用 `await('signal-name')`。下一个同名已接受信号命令恢复运行，并向暂停的工作流返回确定性值。
+```go
+package orders
 
-```php
-use Workflow\V2\Attributes\Signal;
-use Workflow\V2\Attributes\Type;
-use Workflow\V2\Workflow;
-use function Workflow\V2\await;
+import (
+	"context"
 
-#[Type('order-approval')]
-#[Signal('approved-by', [
-    ['name' => 'approvedBy', 'type' => 'string'],
-])]
-final class OrderApprovalWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        $approvedBy = await('approved-by');
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
 
-        return [
-            'approved_by' => $approvedBy,
-            'workflow_id' => $this->workflowId(),
-            'run_id' => $this->runId(),
-        ];
-    }
+type Order struct{ ID string }
+
+type Approval struct{ By string }
+
+var (
+	ApproveOrder = dw.Workflow[Order, string]("orders.approval")
+	Approve      = dw.Signal[Approval]("approve")
+)
+
+func Register(registry *worker.Registry) error {
+	err := worker.RegisterWorkflow(registry, ApproveOrder, func(ctx workflow.Context, order Order) (string, error) {
+		approval, err := workflow.AwaitSignal(ctx, Approve)
+		if err != nil {
+			return "", err
+		}
+		return order.ID + " approved by " + approval.By, nil
+	})
+	if err != nil {
+		return err
+	}
+	// Declares the signal, so the Server admits it for this workflow type.
+	return worker.RegisterSignal(registry, ApproveOrder, Approve, func(workflow.Context, Approval) error { return nil })
+}
+
+func SendApproval(ctx context.Context, sdk *client.Client) (client.SignalReceipt, error) {
+	handle, err := client.SelectWorkflow[string](ctx, sdk, "order-1042")
+	if err != nil {
+		return client.SignalReceipt{}, err
+	}
+	return client.SignalWithRequestID(ctx, handle, Approve, Approval{By: "Ada"}, "approve-order-1042")
 }
 ```
 
-从 PHP 通过公开实例 ID 触发信号：
+`workflow.AwaitSignal` 返回该信号的下一个输入，包括之前已经到达的输入。
+信号的输入是一个结构体。`client.Signal` 不带请求 ID 发送信号，
+`client.PrepareSignal` 则保存一个带键的信号，以便另一个进程重试它。参见 Go SDK 指南中的
+[信号](../polyglot/go.md#signals)。
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\WorkflowStub;
+<?php
 
-$workflow = WorkflowStub::load('order-123');
+use DurableWorkflow\Attribute\Signal;
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker\WorkflowContext;
 
-$result = $workflow->attemptSignalWithArguments('approved-by', [
-    'approvedBy' => 'Taylor',
-]);
-
-$result->accepted();    // true
-$result->outcome();     // "signal_received"
-$result->commandId();   // Durable signal-command id
-$result->instanceId();  // "order-123"
-```
-
-信号行为：
-
-- 预先通过可重复的 `#[Signal('signal-name')]` 类特性声明每个外部信号名，可选地包含有序参数契约。
-- 信号命令指向公开工作流实例 ID，而非运行 ID，因此 continue-as-new 链保留同一公开信号路由。
-- 有参数契约时，接收阶段将无效载荷以 `rejected_invalid_arguments` 拒绝，并提供机器可读的 `validation_errors`。
-- 无契约时，`await('name')` 在无参数时返回 `true`，一个参数时返回该值，多个参数时返回完整参数数组。
-- 未知信号名以 `rejected_unknown_signal` 拒绝；针对已关闭或未启动实例的信号分别以 `rejected_not_active` 或 `rejected_not_started` 拒绝。
-
-## 在一次操作中启动并发送信号 {#signal-with-start}
-
-`signalWithStart()` 在一个事务中启动工作流或复用其打开的运行，并在该运行上记录信号。分开调用 `start()` 和 `signal()` 会留下间隙，运行可能在此期间关闭，信号随之被拒绝：
-
-```php
-use Workflow\V2\StartOptions;
-use Workflow\V2\WorkflowStub;
-
-$result = WorkflowStub::make(OrderApprovalWorkflow::class, 'order-123')
-    ->signalWithStart('approved-by', ['approvedBy' => 'Taylor'], StartOptions::returnExistingActive());
-
-$result->startOutcome(); // "started_new" or "returned_existing_active"
-```
-
-当前运行已关闭时，嵌入式 signal-with-start 会在其之后启动新运行，已关闭的运行保留其结果。服务模式客户端使用 Server 的 signal-with-start，它需要原生 Server 3.15.0 或更高版本，并且除非调用方要求新运行，否则会拒绝已关闭的运行。Go、PHP、Python、Rust 和 TypeScript SDK 的调用方式见 [signal-with-start](/docs/polyglot/workflow-signals#signal-with-start)。
-
-## 向另一个工作流发送信号 {#signal-another-workflow}
-
-:::note 实验性
-面向嵌入式工作流的持久 signal-external 首次发布于 Workflow 2.35.0。其 API 为实验性。
-:::
-
-工作流代码可以通过 `signalExternalWorkflow()` 向其命名空间内的另一个工作流发送信号。此工作流只记录一次请求，然后等待。该记录提交后，运行时在目标上接收该信号，并将结果记录到此工作流的历史中；遇到数据库冲突时会重试，而不会使任一工作流失败。重放返回已记录的结果，不会再次发送：
-
-```php
-use Workflow\V2\Attributes\Type;
-use Workflow\V2\Workflow;
-use function Workflow\V2\signalExternalWorkflow;
-
-#[Type('order-approver')]
-final class OrderApproverWorkflow extends Workflow
+final class OrderApprovalWorkflow
 {
-    public function handle(string $orderId): array
+    #[Workflow('orders.approval')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        $result = signalExternalWorkflow($orderId, 'approved-by', ['Taylor']);
+        $context->waitCondition(
+            static fn (): bool => $context->signals('approve') !== [],
+            key: 'order-approved',
+        );
+        [$approvedBy] = $context->signals('approve')[0];
 
-        if (! $result->delivered()) {
-            // target_not_found, target_closed or rejected, with a reason
-            return ['skipped' => $result->outcome->value, 'reason' => $result->reason];
-        }
+        return "{$orderId} approved by {$approvedBy}";
+    }
 
-        return ['delivered_to' => $result->targetRunId];
+    // Declares the signal and its argument for the Server. It is never called.
+    #[Signal('approve')]
+    public function approve(string $approvedBy): void
+    {
     }
 }
-```
 
-- 目标不存在、已关闭或拒绝时，返回 `ExternalSignalResult`，而不是抛出异常。结果和原因与 Server 一致，列于[服务模式指南](/docs/polyglot/workflow-signals#signal-another-workflow)。
-- 将运行 ID 作为第四个参数传入，即可只向该运行发送信号。子工作流句柄具有 `signalDurably()`，例如 `$this->lastChild()->signalDurably('approved-by', 'Taylor')`。句柄的 `signal()` 仍在父工作流历史之外直接发送，并可能在父工作流重放时再次发送。
-- 在目标上，它是归属于发送方运行的普通信号，键为 `workflow-signal:<sender run id>:<sequence>`。应用不能使用该请求 ID 前缀。
-- 信号名称遵循 Server 的规则（不能为空、不含控制字符、最多 191 个字符和 255 个字节）。被拒绝的名称会在记录任何内容之前，在工作流代码中抛出 `InvalidExternalSignalException`。
-- 在已记录的步骤上更改目标、运行、信号名称或参数，会作为历史形状不匹配而阻止重放。
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
 
-信号仅限于命名空间内。要访问另一个命名空间，请使用[服务操作](../polyglot/service-operations.md)。需要从工作流代码执行 signal-with-start 时，请使用活动，并为其提供稳定的请求 ID，避免重试的活动发送两次信号。
-
-## 兼容地演进信号载荷 {#evolve-a-signal-payload}
-
-需要兼容扩展的应用载荷应使用一个已声明的映射参数。本例添加可选的信息性 `note` 时仍保留 `schema_version: 1`。旧发送方省略该字段，新读取方使用 `null`。旧读取方可以忽略它，而不会改变审批决定。需要影响授权或业务行为的变更，不应放在会被忽略的字段中。
-
-```php
-use Workflow\V2\Attributes\Signal;
-use Workflow\V2\Attributes\Type;
-use Workflow\V2\Workflow;
-use function Workflow\V2\await;
-
-#[Type('map-approval')]
-#[Signal('reviewed', [
-    ['name' => 'payload', 'type' => 'array', 'allows_null' => false],
-])]
-final class MapApprovalWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        $payload = await('reviewed');
-        if (! is_array($payload) || array_is_list($payload)
-            || ($payload['schema_version'] ?? null) !== 1) {
-            return ['status' => 'rejected_payload', 'reason' => 'unsupported_shape_or_version'];
-        }
-        if (! in_array($payload['decision'] ?? null, ['approved', 'rejected'], true)) {
-            return ['status' => 'rejected_payload', 'reason' => 'invalid_decision'];
-        }
-        $note = $payload['note'] ?? null;
-        if ($note !== null && ! is_string($note)) {
-            return ['status' => 'rejected_payload', 'reason' => 'invalid_note'];
-        }
-
-        return ['status' => 'processed', 'decision' => $payload['decision'], 'note' => $note];
-    }
-}
-```
-
-两种发送方都使用同一个已声明的 `payload` 参数：
-
-```php
-use Workflow\V2\WorkflowStub;
-
-$oldPayload = ['schema_version' => 1, 'decision' => 'approved'];
-$newPayload = [...$oldPayload, 'note' => 'review λ'];
-
-$receipt = WorkflowStub::load('review-123')->attemptSignalWithArguments(
-    'reviewed',
-    ['payload' => $newPayload], // An old sender passes $oldPayload here.
+$receipt = $client->signalWorkflow(
+    'order-1042',
+    'approve',
+    ['Ada'],
+    requestId: 'approve-order-1042',
 );
 ```
 
-声明检查的是外层参数。用标量替代 `payload` 会在准入时被拒绝。`array` 类型既不验证嵌套字段，也不区分 PHP 列表和字符串键映射。工作流会在执行业务操作之前检查这些应用规则。因此，不支持的版本或无效的 `note` 可能先被持久接受，随后产生 `rejected_payload` 工作流结果。这个结果与 `signal_received` 回执不同。
+`#[Signal]` 方法声明信号的名称和参数。工作流代码通过 `$context->signals()`
+按到达顺序读取运行已应用的信号的参数。`Worker::declareSignal()` 为通过
+`registerWorkflow()` 注册的工作流声明信号。参见 PHP SDK 指南中的
+[生命周期、更新、计划与可见性](../polyglot/php.md#lifecycle-updates-schedules-and-visibility)。
 
-保持必填字段及其含义稳定。明确字段缺失与显式 `null` 是否含义相同，本例中的 `note` 将二者视为相同。保留读取已记录旧值的解码器。不兼容的结构或语义变更需要新的应用版本和明确的兼容计划，而不只是再增加一个可选字段。
+</TabItem>
+<TabItem value="python" label="Python">
 
-运行会保留启动时记录的信号声明和默认值。修改当前处理器的签名或默认值不会重写这个契约。添加一个顶层信号参数，与在现有映射中添加键并不相同。不要假定旧运行会接受该参数或采用新的默认值。新运行可以记录新的声明，旧运行则保留原声明。
+```python
+from durable_workflow import Client, workflow
 
-这种应用格式独立于固定的 [Avro Value 传输模式](/docs/polyglot/avro-value-protocol)。服务模式下的 PHP、Python 和 Rust 客户端通过各自 SDK 编码所支持的映射、列表及标量值。PHP 领域对象、Python dataclass 或 Rust struct 需要相应的显式值适配器。应用版本字段不是模式注册中心。服务模式 API 请参阅 [SDK 参考](/docs/sdk-neutrality)。
 
-载荷兼容也不意味着修改后的工作流定义有权领取现有运行。请保持所需的兼容 worker 或 build 可用。Server 2.9.7 的源代码指纹限制单独跟踪于 [Server #518](https://github.com/durable-workflow/server/issues/518)。本配方不会绕过该限制，也不承诺当前处理器会替换旧运行的代码。在运行时所支持的路由契约内进行可安全重放的代码变更，请使用[工作流版本控制](./versioning.md)。
+@workflow.defn(name="orders.approval")
+class OrderApproval:
+    def __init__(self) -> None:
+        self.approved_by: str | None = None
 
-相同的已记录值边界也适用于活动参数和结果：重试与重放可能读取旧结构。请让相应适配器继续兼容这些值，而不是重写历史或依赖当前模型的默认值。
+    @workflow.signal("approve")
+    def approve(self, approved_by: str) -> None:
+        self.approved_by = approved_by
 
-## 响应不确定之后 {#after-an-uncertain-response}
+    def run(self, ctx: workflow.WorkflowContext, order_id: str):
+        yield ctx.wait_condition(lambda: self.approved_by is not None, key="order-approved")
+        return f"{order_id} approved by {self.approved_by}"
 
-超时或响应丢失可能发生在信号已被持久接收之后。后续的运行已关闭或未找到响应描述的是后一次请求，无法证明原信号是否被应用。发送前检查状态也会留下窗口，工作流可能在此期间关闭或继续为新运行。
 
-调查不确定投递时，保留原始命名空间、工作流标识、信号名称、参数和应用操作键。不要仅因为重试被拒绝就启动替代工作流。
+async def send_approval(client: Client) -> None:
+    receipt = await client.signal_workflow(
+        "order-1042", "approve", args=["Ada"], request_id="approve-order-1042",
+    )
+    print(receipt["outcome"])
+```
 
-### 使用相同的命令键重试 {#retry-with-the-same-command-key}
+`@workflow.signal` 方法在每次重放时按历史顺序运行，并修改工作流的内存状态。
+它必须是同步的，并且不能调度持久工作。`handle.signal()` 从工作流句柄发送同样的请求。
+参见 Python SDK 指南中的
+[信号、查询与更新](../polyglot/python.md#signals-queries-and-updates)。
 
-命令键让重试本身变得安全。为每个逻辑信号选择一个键，例如 `approve-order-123`，并在发送前将它保存到操作记录中。在 Workflow 2.18.0 或更高版本中，使用 `withRequestId()` 附加该键。响应丢失后，使用相同的键、名称、参数和目标再次发送同一信号：
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-```php
-use Workflow\V2\WorkflowStub;
+```rust
+use durable_workflow::{json, Client, Worker};
 
-$result = WorkflowStub::load('order-123')
-    ->withRequestId('approve-order-123')
-    ->attemptSignalWithArguments('approved-by', ['approvedBy' => 'Taylor']);
+fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
+    worker.register_workflow("orders.approval", |ctx, input| async move {
+        let order_id = input[0].as_str().unwrap_or_default().to_owned();
+        // Returns the next "approve" signal, including one sent before this call.
+        let approval = ctx.next_signal("approve").await?;
+        let approved_by = approval[0].as_str().unwrap_or_default().to_owned();
+        Ok(json!(format!("{order_id} approved by {approved_by}")))
+    });
+    // Declares the signal, so the Server admits it for this workflow type.
+    worker.declare_workflow_signals("orders.approval", &["approve"])
+}
 
-if ($result->requestIdConflict()) {
-    // The key already names a different signal. Nothing was recorded.
-    $retainedCommandId = $result->conflict()['retained_command_id'];
-} elseif ($result->retained() && ! $result->intentVerified()) {
-    // A legacy receipt: the original admission, not proof that this retry matches it.
-} else {
-    $result->commandId(); // The same signal command on every matching retry.
+async fn send_approval(client: &Client) -> durable_workflow::Result<()> {
+    let receipt = client
+        .signal_workflow_with_request_id("order-1042", "approve", ["Ada"], "approve-order-1042")
+        .await?;
+    println!("{}", receipt["outcome"]);
+    Ok(())
 }
 ```
 
-- 使用相同键、信号名称、类型化参数和显式运行目标的重试会返回原始回执，且不记录任何内容，`retained()` 为 true。只要原始命令仍被保留，即使运行已关闭或已继续为新运行，这一点同样有效。
-- 相同键配合不同的名称、参数或运行目标会被拒绝：`requestIdConflict()` 为 true，`outcome()` 为 `rejected_request_id_conflict`。`conflict()` 会指出保留的命令以及不同的部分。不会记录任何内容，该键仍保留其原始回执。发送原始输入即可读取该回执；新输入请使用新键。
-- 在 Workflow 记录命令意图之前接收的回执，读回时 `retained()` 为 true、`intentVerified()` 为 false。它是原始接收记录，不能证明本次重试的参数与之匹配。在将其视为你的信号之前，请检查其中的标识。
-- 键的长度为 1 到 255 个 Unicode 字符，按原样精确比较，不做大小写折叠或规范化。空键、超长键或无效 UTF-8 键会在接收前抛出 `InvalidCommandRequestIdException`。不带键发送的信号始终是一个新信号。
+`ctx.next_signal()` 按到达顺序把某个名称的每个信号各返回一次。
+`ctx.wait_signal()` 只等待在等待开始之后发送的信号，`ctx.signals()`
+则为 `wait_condition!` 谓词返回某个名称的所有信号。参见 Rust SDK 指南中的
+[按到达顺序读取信号](../polyglot/rust.md#next-signal)。
 
-升级之前，先应用 Workflow 的 `intent_digest` 迁移，然后排空并同时升级所有嵌入式数据库写入方。旧版本不比较意图：在那些版本中，重复的信号键会记录第二个信号。
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-服务模式客户端将该键作为请求体中的 `request_id` 发送。原生 Server 3.9.2 及更高版本应用相同的规则，并针对部分旧版键增加 `request_id_ambiguous` 拒绝。HTTP 契约以及 Go、PHP、Python、Rust、TypeScript 和 CLI 调用方式见[信号与更新命令键](/docs/polyglot/server-api-reference#command-keys)。
+```ts title="signals.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-命令键只保证信号被接收一次，并不能让该信号触发的活动恰好执行一次。保留更新检查和应用自行管理的对账见[不确定命令的恢复](./updates.md#recover-after-an-uncertain-response)。
+export const approve = defineSignal<[approvedBy: string]>('approve');
+
+export const orderApproval = defineWorkflow(
+  'orders.approval',
+  async (ctx, orderId: string) => {
+    const [approvedBy] = await ctx.waitForSignal(approve);
+    return `${orderId} approved by ${approvedBy}`;
+  },
+  { signals: [approve] },
+);
+
+const client = new Client({
+  endpoint: process.env.DURABLE_WORKFLOW_SERVER_URL ?? 'http://localhost:8080',
+  token: process.env.DURABLE_WORKFLOW_AUTH_TOKEN,
+});
+await client.handle<string>('order-1042').signal(approve, 'Ada');
+```
+
+`ctx.setSignalHandler()` 处理在 `waitForSignal()` 等待之外到达的某个名称的每个信号。
+`handle.signal()` 不发送请求 ID，因此重试的调用可能会记录第二个信号。参见
+TypeScript SDK 指南中的[信号](../polyglot/typescript.md#signals)。
+
+</TabItem>
+</Tabs>
+
+## 各 SDK 的信号支持 {#signal-support-by-sdk}
+
+| 操作 | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| 声明信号 | `worker.RegisterSignal` | `#[Signal]`、`declareSignal()` | `@workflow.signal` | `declare_workflow_signals` | `defineWorkflow` 中的 `signals` |
+| 在工作流代码中等待 | `AwaitSignal`、`AwaitCondition` | 基于 `signals()` 的 `waitCondition()` | `wait_condition()` | `next_signal`、`wait_signal`、`wait_condition!` | `waitForSignal()`、`condition()` |
+| 修改状态的处理器 | 用于 `AwaitCondition` 等待 | 否；代码读取 `signals()` | `@workflow.signal` | 否；代码读取 `signals()` | `setSignalHandler()` |
+| 带请求 ID 发送 | 是 | 是 | 是 | 是 | 否 |
+| [Signal-with-start](#signal-with-start) | 是 | 是 | 是 | 是 | 是 |
+| [向另一个工作流发送信号](#signal-another-workflow) | 是 | 是 | 是 | 是 | 否 |
+
+## 投递、关闭和 continue-as-new {#acceptance-and-closure}
+
+Server 会一直保存已接受的信号，直到工作流代码取走它。工作流在等待活动、定时器或子工作流时
+到达的信号会保持待处理状态，SDK 会把它交给下一次信号等待或处理器。
+同一次运行的信号按 Server 接受它们的顺序投递。
+
+只要运行收到的某个信号还没有轮到投递，运行就不会因一次完成而关闭。Server 会保持运行打开，
+给 Worker 一个带有该信号的新任务，由工作流代码重新决定。运行关闭时（例如在失败、取消或超时之后）
+仍未应用的信号会获得状态 `rejected`、原因 `run_closed_before_signal_applied`
+和一个 `SignalRejected` 历史事件。之前的 `signal_received` 回执仍然有效。
+如果调用方需要知道工作流已经应用了该输入，请使用[更新](./updates.md)。
+
+当运行 continue-as-new 时，它已收到但尚未应用的信号如果是发送给工作流 ID 的，
+并且新运行声明了这些信号，就会连同参数按原有顺序移到新运行。发送给特定运行 ID 的信号
+会留在那次运行上。参见[继续为新运行](./continue-as-new.md)。
+
+## 在一次操作中启动并发送信号 {#signal-with-start}
+
+Signal-with-start 会启动工作流（或复用其打开的运行），并在同一个 Server 事务中把信号
+记录到该运行上。先单独启动再发送信号，中间会留下空隙，运行可能在此期间关闭，信号随之被拒绝。
+它需要 Native Server 3.15.0 或更高版本。Go、PHP、Python、Rust 和 TypeScript
+客户端都提供它；相关调用、重复策略和已关闭运行策略以及拒绝情况，参见
+[Signal-with-start](../polyglot/workflow-signals.md#signal-with-start)。
+
+## 向另一个工作流发送信号 {#signal-another-workflow}
+
+Go、PHP、Python 和 Rust 工作流代码可以通过工作流命令向其命名空间中的另一个工作流
+发送信号。发送方的历史会记录该请求及其结果，重放永远不会再次发送该信号。
+TypeScript SDK 没有这样的命令；请改为从活动中发送信号。参见
+[向另一个工作流发送信号](../polyglot/workflow-signals.md#signal-another-workflow)。
+
+## 命名空间边界 {#namespace-boundary}
+
+信号指向客户端所在命名空间中的工作流。更改工作流 ID 或任务队列都无法到达另一个命名空间。
+对于发布在另一个命名空间中的工作，请使用[服务操作](../polyglot/service-operations.md)。
+
+## 演进信号负载 {#evolve-a-signal-payload}
+
+信号参数会记录在历史中，重放时会用当前的工作流代码再次读取它们。
+请让代码能够读取打开的运行已记录的每一种形态：
+
+- 当负载会增长时，发送单个映射参数，并添加一个诸如 `schema_version` 的字段。
+  较新的发送方可以添加可选键，较旧的读取方会忽略它。不要把会被忽略的键用于任何改变授权
+  或业务行为的事情。
+- 保持必填字段及其含义稳定。确定缺失的键和显式的 null 是否表示同一含义。
+- Server 只检查声明的参数：它们的数量和外层类型。它不验证映射内部的字段。
+  这些字段由工作流代码检查，工作流代码可以返回或记录自己的拒绝。
+- 运行会保留其启动时记录的信号声明。Worker 声明一个新的顶层参数，并不会改变打开的运行
+  所接纳的内容。请改为在现有映射中添加键，或者为这次变更使用新的信号名。
+
+参数使用共享的 [Avro Value 信封](../polyglot/avro-value-protocol.md)，
+因此 PHP 客户端发送的映射在 Go、Python、Rust 或 TypeScript 工作流中读起来完全相同。
+应用程序的版本字段并不是 schema 注册表。关于工作流代码本身的变更，参见
+[版本管理](./versioning.md)。
+
+## 响应不确定之后 {#after-an-uncertain-response}
+
+超时或响应丢失可能发生在 Server 已接受信号之后。之后收到的 `run_not_active`
+或 `instance_not_found` 应答描述的是后来的请求，而不是原来的请求。
+在发送前检查状态同样会留下空隙，运行可能在此期间关闭或 continue-as-new。
+
+排查期间，请保留原来的工作流 ID、信号名、参数和请求 ID。不要仅仅因为一次重试被拒绝
+就启动一个替代工作流。
+
+### 使用相同的命令键重试 {#retry-with-the-same-command-key}
+
+请求 ID 让重试本身变得安全。为每个逻辑信号选择一个键，例如 `approve-order-1042`，
+并在发送之前把它和你的操作记录一起保存。响应丢失后，用相同的键、名称、参数和目标
+再次发送同一个信号：
+
+- Server 会返回原来的回执，并带有 `retained: true`，且不记录任何内容。
+  只要原命令仍被保留，即使运行已经关闭或 continue-as-new，这也同样有效。
+- 相同的键搭配不同的名称、参数或运行目标会以 `409` 和 `request_id_conflict` 被拒绝。
+  不会记录任何内容。
+- 键为 1 到 255 个 Unicode 字符，按精确值比较。不带键的信号始终是一个新信号。
+
+完整契约和各 SDK 的调用，参见
+[信号和更新的命令键](../polyglot/server-api-reference.md#command-keys)。
+请求 ID 只让信号被接纳一次。它并不让该信号触发的活动只运行一次；
+请为这些活动提供它们自己的[幂等性](../constraints/idempotent-vs-deterministic.md)。
 
 ## 发送方身份与授权 {#sender-identity-and-authorization}
 
-`approvedBy` 是应用数据。示例中的字符串 `Taylor` 不证明发送者经过身份验证。`#[Signal]` 契约校验信号名称和参数；Laravel 应用必须在接收信号前验证调用方身份并授权该操作。
+信号路由需要 `operator` 或 `admin` 凭据。Server 会在信号命令上记录经过认证的主体，
+与参数分开保存。诸如 `approvedBy` 的参数是应用数据，不能证明是谁发送了信号。
+请在可信网关转发信号之前，在网关中执行你的业务规则（例如谁可以审批订单），
+并从该网关经过认证的用户推导出操作者字段。参见
+[信号授权与归属](../polyglot/namespace-auth-workers.md#signal-authorization-and-attribution)。
 
-例如，审批端点可使用已验证用户和订单策略。此应用定义一个存有 `workflow_instance_id`、`workflow_namespace` 字段的 `Order` 模型，并注册检查用户是否有权访问该订单的 `approve` 策略。端点不从请求体接收操作者或工作流路由值：
+## 相关页面 {#related-pages}
 
-```php
-use App\Models\Order;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Route;
-use Workflow\V2\CommandContext;
-use Workflow\V2\WorkflowStub;
-
-Route::post('/orders/{order}/approve', function (Request $request, Order $order) {
-    $user = $request->user();
-    Gate::forUser($user)->authorize('approve', $order);
-
-    $actorId = (string) $user->getAuthIdentifier();
-    $context = CommandContext::phpApi()->withPrincipal('user', $actorId);
-
-    $result = WorkflowStub::load(
-        $order->workflow_instance_id,
-        $order->workflow_namespace,
-    )->withCommandContext($context)->attemptSignalWithArguments('approved-by', [
-        'approvedBy' => $actorId,
-    ]);
-
-    return response()->json([
-        'accepted' => $result->accepted(),
-        'outcome' => $result->outcome(),
-        'command_id' => $result->commandId(),
-    ], $result->accepted() ? 202 : 409);
-})->middleware('auth');
-```
-
-策略检查发生在加载或发送信号之前。所有审批入口，包括可发送该信号的 Webhook 或管理端点，都必须应用同一应用策略。工作流内部，`await('approved-by')` 接收记录的参数，不返回已验证发送方对象，也不再次执行权限检查。
-
-命令审计身份与该参数独立。`withCommandContext()` 将上下文记录到 `commandId()` 标识的 `WorkflowCommand` 上。其 `context.principal` 及 `principalType()`、`principalId()`、`principalLabel()` 访问器支持宿主侧审计检查；关联历史和运维视图可展示已记录的命令归属。缺少归属记录不能证明发送方身份。
-
-`CommandContext::withPrincipal()` 记录可信宿主代码提供的内容，不验证用户身份或授权信号。不要让调用方控制该上下文，也不要在确定性工作流重放中访问实时 HTTP 会话或查询数据库中的当前权限。
-
-服务模式 SDK 调用使用 Server 的 HTTP 授权边界，而非此嵌入式路由。凭据、可信网关和审计身份见[信号授权与归属](/docs/polyglot/namespace-auth-workers#signal-authorization-and-attribution)。
-
-<SignalSimulator />
-
-**注意：** `await()` 只能在工作流中使用，不能在活动中使用。
-
-等待持久状态上的谓词变为真时，参阅[条件等待](./condition-waits.md)。带超时的 `await` 见[信号与定时器](./signal+timer.md)。重复收件箱／发件箱流程见[消息流](./message-streams.md)。
+- [信号 + 定时器](./signal+timer.md)在有截止时间的情况下等待信号。
+- [条件等待](./condition-waits.md)等待一个基于工作流状态的谓词。
+- [防抖与合并修订](./debouncing.md)处理成批涌入的信号。
+- 现有的嵌入式 Laravel 应用可以按照
+  [将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)改用这些调用。

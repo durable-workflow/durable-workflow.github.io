@@ -668,6 +668,7 @@ Server も Worker もなしで、記録された履歴イベントに対して�
   コンビネーターのメンバーブランチ。[更新](#updates)と
   [並列グループと選択](#parallel-groups)を参照してください。
 - ワークフローコードから別のワークフローへのシグナル送信、Saga ヘルパー、
+  [メッセージストリーム](../features/message-streams.md)、
   [ワークフローストリーム](./workflow-streams.md)、
   [サービス操作](./service-operations.md)、Worker セッション、
   [段階的パッチ](./staged-patches.md)、ワークフロー一覧、スケジュール履歴。

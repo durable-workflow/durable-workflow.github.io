@@ -1,7 +1,7 @@
 ---
 sidebar_position: 1
 title: シグナル
-description: 実行中のワークフローに型付き外部コマンドを送り、検証、ルーティング、待機を理解します。
+description: Durable Workflow Server で実行中のワークフローにシグナルを送信し、Go、PHP、Python、Rust、TypeScript のワークフローコードでシグナルを宣言、待機、処理します。
 tags:
   - commands
   - signals
@@ -9,291 +9,392 @@ tags:
 keywords:
   - ワークフローのシグナル
   - シグナルコマンド
-  - 人が介入するワークフロー
+  - 人間が介在するワークフロー
 ---
 
-import SignalSimulator from '@site/src/components/SignalSimulator';
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # シグナル {#signals}
 
-:::caution Laravel 組み込みライブラリ
+シグナルは、名前付きの入力を実行中のワークフローに届けます。呼び出し元は、Server が
+シグナルを記録した時点ですぐに応答を受け取ります。ワークフローコードがシグナルに対応するのを
+待つことはありません。承認、注文のキャンセル、外部ジョブの完了といった外部イベントには
+シグナルを使ってください。呼び出し元が結果を必要とする場合は[更新](./updates.md)を、
+繰り返し届く順序付きの一連の入力には[メッセージストリーム](./message-streams.md)を
+使ってください。
 
-このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+## Server が記録するものと拒否するもの {#what-the-server-records-and-refuses}
 
-:::
+シグナルは、[コントロールプレーン](../polyglot/server-api-reference.md#workflow-commands)の
+`POST /api/workflows/{workflowId}/signal/{signalName}` です。宛先はワークフローの現在の
+実行です。実行を指定する形式の
+`/api/workflows/{workflowId}/runs/{runId}/signal/{signalName}` は、その実行が現在の実行で
+ある間だけ受け付けられます。
 
-シグナルはワークフローの外からイベントを起こします。外部イベントへの応答、人が介入する処理、外部タスクの完了通知などに使えます。永続カーソルを進めながら順序付き入力を繰り返し受ける場合は[メッセージストリーム](./message-streams.md)を使います。
+Server はシグナルを受け付けると、一つのトランザクションで次のものを記録します。
 
-## 名前空間の境界 {#namespace-boundary}
+- 引数、コマンドシーケンス、認証済みプリンシパルを含むシグナルコマンド
+- ステータスが `received` のシグナルレコード
+- 実行の履歴の `SignalReceived` イベント
 
-通常のシグナルはクライアントの名前空間にあるワークフローを対象とします。子のハンドルも元の名前空間を保持します。別の名前空間で公開された操作には[サービス操作](../polyglot/service-operations.md)を使ってください。ワークフロー id やキューの変更で名前空間間の権限を得ることはできません。
+レスポンスには `outcome: "signal_received"` と `command_id` が含まれます。これはシグナルが
+永続化されたことを確認するものです。ワークフローコードがシグナルを処理したことを確認する
+ものではありません。
 
-## 受理と終了 {#acceptance-and-closure}
+次の場合、Server はシグナルを拒否します。
 
-`signal_received` は永続的な受理を示し、コードが処理済みであることは示しません。業務操作の確認が必要なら、保持された状態と履歴を調べてください。
+| 拒否 | ステータスと `reason` |
+| --- | --- |
+| その ID のワークフローが名前空間に存在しない。 | `404`、`instance_not_found` |
+| リクエストが、もう現在の実行ではない実行を指定している。 | `409`、`historical_run_command_rejected` |
+| 現在の実行が閉じている。 | `409`、`run_not_active` |
+| 実行に記録された契約がそのシグナル名を宣言していない。 | `404`、`unknown_signal` |
+| 引数がシグナルの宣言されたパラメーターと一致しない。 | `422`、`invalid_signal_arguments` と `validation_errors` |
+| 実行がすでに `pending_signal_count` 個の未適用シグナルを保持している、または引数が `payload_size` より大きい。 | `409`、`structural_limit_exceeded`。[構造上の制限](../constraints/structural-limits.md#pending-signals-and-updates)を参照 |
+| 名前が、[メッセージストリーム](./message-streams.md)のトランスポートが使う `__durable_workflow_message_stream` である。 | `422`、`runtime_reserved_signal` |
+| 名前が空である、255 バイトより長い、または制御文字を含む。 | `422` と、不正なフィールド |
+| `request_id` がすでに別のコマンドを指している。 | `409`、`request_id_conflict`。[コマンドキー](#retry-with-the-same-command-key)を参照 |
 
-Core 2.7.0 または互換 Server では、リモートワークフロータスク中に受理した対象シグナルに、成功終了前の配信ターンを与えます。インスタンス宛てでコマンド契約に宣言された受信済みシグナルは、元の識別情報、引数、順序を維持して[新しい実行への継続](./continue-as-new.md)をまたぎます。特定の実行宛てのシグナルは別の実行へ移りません。
+拒否されたシグナルは履歴イベントを追加しません。閉じた実行、未知のシグナル、不正な引数
+による拒否は、`outcome` が `rejected_not_active`、`rejected_unknown_signal`、
+`rejected_invalid_arguments` のいずれかの拒否されたコマンドとして保持されます。制限による
+拒否は、理由が `structural_limit_exceeded` の拒否されたコマンドとして保持されます。
 
-永続的なシグナル宣言のない実行に、後の Worker 登録で宣言が追加されることはありません。配信を確立できなければ、受理済みシグナルは以下の明示的な拒否状態で終了します。
+Worker は登録時に、各ワークフロー型のシグナル名を宣言します。Server はその契約を実行の
+`WorkflowStarted` イベントに記録するため、実行は開始時の宣言を保持し続けます。どの Worker も
+契約を宣言する前に開始した実行は、すべてのシグナル名を受け付けます。
 
-シグナルの適用前に実行が閉じると、状態は `rejected` となり、`run_closed_before_signal_applied`、終了時刻、`SignalRejected` 履歴イベントを記録します。通常完了時に未使用のバッファー済みシグナルや、失敗、キャンセル、タイムアウト前に適用できないシグナルも含みます。先の受理確認は有効なままです。受理だけでなく保持された処理結果が必要なら[更新](./updates.md)を使います。
+## シグナルを宣言、待機、送信する {#declare-wait-for-and-send-a-signal}
 
-書き込み側を Core 2.7.0 へ上げる前に、同じデータベースを読む Waterline を含む、埋め込みおよび直接データベースを読む全リーダーの処理を完了させて更新してください。古いリーダーは `SignalRejected` をデコードできません。新しいライターに対して稼働させたり、イベント保存後にリーダーを戻したりしないでください。
+各例では、`orders.approval` ワークフローで `approve` シグナルを宣言し、ワークフローコードで
+それを待ち、クライアントからリクエスト ID を付けて送信します。
 
-## 名前付きシグナルの待機 {#named-signal-waits}
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-ワークフローは `await('signal-name')` を直接呼びます。同名の次の受理済みコマンドが実行を再開し、中断中のワークフローへ決定的な値を返します。
+```go
+package orders
 
-```php
-use Workflow\V2\Attributes\Signal;
-use Workflow\V2\Attributes\Type;
-use Workflow\V2\Workflow;
-use function Workflow\V2\await;
+import (
+	"context"
 
-#[Type('order-approval')]
-#[Signal('approved-by', [
-    ['name' => 'approvedBy', 'type' => 'string'],
-])]
-final class OrderApprovalWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        $approvedBy = await('approved-by');
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
 
-        return [
-            'approved_by' => $approvedBy,
-            'workflow_id' => $this->workflowId(),
-            'run_id' => $this->runId(),
-        ];
-    }
+type Order struct{ ID string }
+
+type Approval struct{ By string }
+
+var (
+	ApproveOrder = dw.Workflow[Order, string]("orders.approval")
+	Approve      = dw.Signal[Approval]("approve")
+)
+
+func Register(registry *worker.Registry) error {
+	err := worker.RegisterWorkflow(registry, ApproveOrder, func(ctx workflow.Context, order Order) (string, error) {
+		approval, err := workflow.AwaitSignal(ctx, Approve)
+		if err != nil {
+			return "", err
+		}
+		return order.ID + " approved by " + approval.By, nil
+	})
+	if err != nil {
+		return err
+	}
+	// Declares the signal, so the Server admits it for this workflow type.
+	return worker.RegisterSignal(registry, ApproveOrder, Approve, func(workflow.Context, Approval) error { return nil })
+}
+
+func SendApproval(ctx context.Context, sdk *client.Client) (client.SignalReceipt, error) {
+	handle, err := client.SelectWorkflow[string](ctx, sdk, "order-1042")
+	if err != nil {
+		return client.SignalReceipt{}, err
+	}
+	return client.SignalWithRequestID(ctx, handle, Approve, Approval{By: "Ada"}, "approve-order-1042")
 }
 ```
 
-PHP からは公開インスタンス ID を指定してシグナルを送ります。
+`workflow.AwaitSignal` は、先に届いていたものも含めて、そのシグナルの次の入力を返します。
+シグナルの入力は構造体です。`client.Signal` はリクエスト ID なしでシグナルを送信し、
+`client.PrepareSignal` はキー付きのシグナルを保存して、別のプロセスが再試行できるように
+します。Go SDK ガイドの[シグナル](../polyglot/go.md#signals)を参照してください。
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\WorkflowStub;
+<?php
 
-$workflow = WorkflowStub::load('order-123');
+use DurableWorkflow\Attribute\Signal;
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker\WorkflowContext;
 
-$result = $workflow->attemptSignalWithArguments('approved-by', [
-    'approvedBy' => 'Taylor',
-]);
-
-$result->accepted();    // true
-$result->outcome();     // "signal_received"
-$result->commandId();   // Durable signal-command id
-$result->instanceId();  // "order-123"
-```
-
-シグナルの動作:
-
-- 繰り返し指定できるクラス属性 `#[Signal('signal-name')]` で、外部シグナル名を事前に宣言します。順序付きパラメーター契約も指定できます。
-- 宛先は実行 ID ではなく公開インスタンス ID です。continue-as-new の連鎖でも同じ公開ルートを保ちます。
-- パラメーター契約がある場合、不正なペイロードは機械可読な `validation_errors` 付きの `rejected_invalid_arguments` で拒否します。
-- 契約がなければ `await('name')` は引数なしで `true`、1引数でその値、複数なら全引数の配列を返します。
-- 未知の名前は `rejected_unknown_signal`、終了済みや未開始のインスタンスへの送信は `rejected_not_active` または `rejected_not_started` で拒否します。
-
-## 1つの操作で開始とシグナル送信を行う {#signal-with-start}
-
-`signalWithStart()` は、ワークフローを開始するか開いている実行を再利用し、その実行にシグナルを記録する処理を1つのトランザクションで行います。`start()` の後に `signal()` を別々に呼ぶと、その間に実行が閉じてシグナルが拒否される隙間が生じます。
-
-```php
-use Workflow\V2\StartOptions;
-use Workflow\V2\WorkflowStub;
-
-$result = WorkflowStub::make(OrderApprovalWorkflow::class, 'order-123')
-    ->signalWithStart('approved-by', ['approvedBy' => 'Taylor'], StartOptions::returnExistingActive());
-
-$result->startOutcome(); // "started_new" or "returned_existing_active"
-```
-
-現在の実行が閉じている場合、組み込みの signal-with-start はその後に新しい実行を開始し、閉じた実行は結果を維持します。サービスモードのクライアントは Server の signal-with-start を使います。これにはネイティブ Server 3.15.0 以降が必要で、呼び出し元が新しい実行を求めない限り、閉じた実行への送信は拒否されます。Go、PHP、Python、Rust、TypeScript SDK の呼び出しは [signal-with-start](/docs/polyglot/workflow-signals#signal-with-start) を参照してください。
-
-## 別のワークフローへシグナルを送る {#signal-another-workflow}
-
-:::note 実験的
-組み込みワークフロー向けの永続的な signal-external は Workflow 2.35.0 で初めてリリースされました。API は実験的です。
-:::
-
-ワークフローコードは `signalExternalWorkflow()` で、同じ名前空間内の別のワークフローへシグナルを送れます。このワークフローはリクエストを一度だけ記録して待機します。その記録がコミットされた後、ランタイムが対象でシグナルを受理し、結果をこのワークフローの履歴に記録します。データベースの競合は、どちらのワークフローも失敗させずに再試行します。リプレイは再送せずに記録済みの結果を返します。
-
-```php
-use Workflow\V2\Attributes\Type;
-use Workflow\V2\Workflow;
-use function Workflow\V2\signalExternalWorkflow;
-
-#[Type('order-approver')]
-final class OrderApproverWorkflow extends Workflow
+final class OrderApprovalWorkflow
 {
-    public function handle(string $orderId): array
+    #[Workflow('orders.approval')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        $result = signalExternalWorkflow($orderId, 'approved-by', ['Taylor']);
+        $context->waitCondition(
+            static fn (): bool => $context->signals('approve') !== [],
+            key: 'order-approved',
+        );
+        [$approvedBy] = $context->signals('approve')[0];
 
-        if (! $result->delivered()) {
-            // target_not_found, target_closed or rejected, with a reason
-            return ['skipped' => $result->outcome->value, 'reason' => $result->reason];
-        }
+        return "{$orderId} approved by {$approvedBy}";
+    }
 
-        return ['delivered_to' => $result->targetRunId];
+    // Declares the signal and its argument for the Server. It is never called.
+    #[Signal('approve')]
+    public function approve(string $approvedBy): void
+    {
     }
 }
-```
 
-- 対象が存在しない、閉じている、または拒否した場合は、例外ではなく `ExternalSignalResult` が返されます。結果と理由は Server と同じで、[サービスモードのガイド](/docs/polyglot/workflow-signals#signal-another-workflow)に一覧があります。
-- 4番目の引数に実行 ID を渡すと、その実行だけにシグナルを送ります。子のハンドルには `signalDurably()` があります。たとえば `$this->lastChild()->signalDurably('approved-by', 'Taylor')` です。ハンドルの `signal()` は従来どおり親の履歴の外で直接送信するため、親のリプレイ時に再送されることがあります。
-- 対象側では、送信元の実行に帰属する通常のシグナルで、キーは `workflow-signal:<sender run id>:<sequence>` です。アプリケーションはこのリクエスト ID 接頭辞を使えません。
-- シグナル名は Server の規則に従います（空でない、制御文字を含まない、最大 191 文字かつ 255 バイト）。拒否された名前は、何かが記録される前にワークフローコード内で `InvalidExternalSignalException` をスローします。
-- 記録済みのステップで対象、実行、シグナル名、引数のいずれかを変更すると、履歴の形状不一致としてリプレイがブロックされます。
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
 
-シグナルは名前空間内にとどまります。別の名前空間に届けるには[サービス操作](../polyglot/service-operations.md)を使います。ワークフローコードから signal-with-start が必要な場合はアクティビティを使い、再試行されたアクティビティが二重にシグナルを送らないよう、安定したリクエスト ID を付けてください。
-
-## シグナルペイロードの互換性を保って拡張する {#evolve-a-signal-payload}
-
-互換性のある追加が必要なアプリケーションペイロードには、宣言済みのマップ引数を1つ使用します。この例では、任意の参考情報 `note` を追加しても `schema_version: 1` を維持します。古い送信側はこのフィールドを省略し、新しい読み取り側は `null` を使用します。古い読み取り側は、承認判断を変えずにこれを無視できます。認可や業務上の動作を変える必要がある変更には、無視されるフィールドを使用しないでください。
-
-```php
-use Workflow\V2\Attributes\Signal;
-use Workflow\V2\Attributes\Type;
-use Workflow\V2\Workflow;
-use function Workflow\V2\await;
-
-#[Type('map-approval')]
-#[Signal('reviewed', [
-    ['name' => 'payload', 'type' => 'array', 'allows_null' => false],
-])]
-final class MapApprovalWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        $payload = await('reviewed');
-        if (! is_array($payload) || array_is_list($payload)
-            || ($payload['schema_version'] ?? null) !== 1) {
-            return ['status' => 'rejected_payload', 'reason' => 'unsupported_shape_or_version'];
-        }
-        if (! in_array($payload['decision'] ?? null, ['approved', 'rejected'], true)) {
-            return ['status' => 'rejected_payload', 'reason' => 'invalid_decision'];
-        }
-        $note = $payload['note'] ?? null;
-        if ($note !== null && ! is_string($note)) {
-            return ['status' => 'rejected_payload', 'reason' => 'invalid_note'];
-        }
-
-        return ['status' => 'processed', 'decision' => $payload['decision'], 'note' => $note];
-    }
-}
-```
-
-どちらの送信側も、同じ宣言済みパラメーター `payload` を使用します。
-
-```php
-use Workflow\V2\WorkflowStub;
-
-$oldPayload = ['schema_version' => 1, 'decision' => 'approved'];
-$newPayload = [...$oldPayload, 'note' => 'review λ'];
-
-$receipt = WorkflowStub::load('review-123')->attemptSignalWithArguments(
-    'reviewed',
-    ['payload' => $newPayload], // An old sender passes $oldPayload here.
+$receipt = $client->signalWorkflow(
+    'order-1042',
+    'approve',
+    ['Ada'],
+    requestId: 'approve-order-1042',
 );
 ```
 
-宣言が検証するのは外側の引数です。`payload` の代わりにスカラーを渡すと、受け付け時に拒否されます。`array` 型は、入れ子のフィールドを検証せず、PHPのリストと文字列キーのマップも区別しません。ワークフローは業務処理の前に、これらのアプリケーション規則を検証します。そのため、未対応のバージョンや不正な `note` が永続的に受け付けられた後で、ワークフロー結果が `rejected_payload` になる場合があります。この結果は、受領確認 `signal_received` とは別です。
+`#[Signal]` メソッドは、シグナルの名前とパラメーターを宣言します。ワークフローコードは、
+実行が適用したシグナルの引数を `$context->signals()` で到着順に読み取ります。
+`Worker::declareSignal()` は、`registerWorkflow()` で登録したワークフローのシグナルを
+宣言します。PHP SDK ガイドの
+[ライフサイクル、更新、スケジュール、可視性](../polyglot/php.md#lifecycle-updates-schedules-and-visibility)を
+参照してください。
 
-必須フィールドとその意味を維持してください。フィールドの欠落と明示的な `null` が同じ意味かどうかを定義します。この例の `note` では同じ意味です。記録済みの古い値を読むデコーダーを残してください。互換性のない構造や意味への変更には、任意フィールドを追加するだけでなく、新しいアプリケーションバージョンと明確な互換性計画が必要です。
+</TabItem>
+<TabItem value="python" label="Python">
 
-runは、開始時に記録したシグナル宣言とデフォルト値を維持します。現在のハンドラーのシグネチャやデフォルト値を変更しても、その契約は書き換わりません。トップレベルのシグナル引数を追加することと、既存マップ内にキーを追加することは異なります。古いrunが新しい引数を受け付けたり、新しいデフォルト値を採用したりするとは限りません。新しいrunは新しい宣言を記録でき、古いrunは元の宣言を維持します。
+```python
+from durable_workflow import Client, workflow
 
-このアプリケーション形式は、固定の[Avro Valueワイヤースキーマ](/docs/polyglot/avro-value-protocol)とは別です。サービスモードのPHP、Python、Rustクライアントは、それぞれのSDKで対応するマップ、リスト、スカラー値をエンコードします。PHPのドメインオブジェクト、Pythonのdataclass、Rustのstructには、対応する明示的な値アダプターが必要です。アプリケーションのバージョンフィールドはスキーマレジストリーではありません。サービスモードAPIは[SDKリファレンス](/docs/sdk-neutrality)を参照してください。
 
-ペイロードに互換性があっても、変更したワークフロー定義が既存runを取得する権限は得られません。必要な互換workerやbuildを利用可能な状態に保ってください。Server 2.9.7のソースフィンガープリント制約は、別途[Server #518](https://github.com/durable-workflow/server/issues/518)で管理しています。このレシピは制約を回避せず、現在のハンドラーが古いrunのコードを置き換えるとも保証しません。ランタイムが対応するルーティング契約の範囲内でリプレイに安全なコード変更を行うには、[ワークフローのバージョニング](./versioning.md)を使用してください。
+@workflow.defn(name="orders.approval")
+class OrderApproval:
+    def __init__(self) -> None:
+        self.approved_by: str | None = None
 
-記録済み値に関する同じ境界は、アクティビティの引数と結果にも適用されます。リトライやリプレイでは、古い構造の値を読むことがあります。履歴を書き換えたり、現在のモデルのデフォルト値に依存したりせず、その値との互換性をアダプターで維持してください。
+    @workflow.signal("approve")
+    def approve(self, approved_by: str) -> None:
+        self.approved_by = approved_by
 
-## 応答が不確かな場合 {#after-an-uncertain-response}
+    def run(self, ctx: workflow.WorkflowContext, order_id: str):
+        yield ctx.wait_condition(lambda: self.approved_by is not None, key="order-approved")
+        return f"{order_id} approved by {self.approved_by}"
 
-永続的に受理された後でも、タイムアウトや応答喪失は起こります。後の終了済み・未検出の応答は後のリクエストを表すだけで、元のシグナルが適用されたかは分かりません。送信前の状態確認でも、その後に終了や continue-as-new が起こり得る隙間は残ります。
 
-配信が不確かな場合、元の名前空間、ワークフロー識別情報、シグナル名、引数、アプリの操作キーを保持して調べます。リトライを拒否されたという理由だけで代替ワークフローを開始しないでください。
+async def send_approval(client: Client) -> None:
+    receipt = await client.signal_workflow(
+        "order-1042", "approve", args=["Ada"], request_id="approve-order-1042",
+    )
+    print(receipt["outcome"])
+```
 
-### 同じコマンドキーで再試行する {#retry-with-the-same-command-key}
+`@workflow.signal` メソッドは、リプレイのたびに履歴の順序で実行され、ワークフローの
+メモリ上の状態を変更します。同期的でなければならず、永続的な作業をスケジュールしては
+いけません。`handle.signal()` は、ワークフローハンドルから同じリクエストを送信します。
+Python SDK ガイドの[シグナル、クエリ、更新](../polyglot/python.md#signals-queries-and-updates)を
+参照してください。
 
-コマンドキーを使うと、再試行そのものが安全になります。`approve-order-123` のように論理的なシグナルごとに1つのキーを選び、送信前に操作記録とともに保存します。Workflow 2.18.0 以降では、`withRequestId()` でキーを付けます。応答を失った後は、同じキー、名前、引数、対象で同じシグナルを再送します。
+</TabItem>
+<TabItem value="rust" label="Rust">
 
-```php
-use Workflow\V2\WorkflowStub;
+```rust
+use durable_workflow::{json, Client, Worker};
 
-$result = WorkflowStub::load('order-123')
-    ->withRequestId('approve-order-123')
-    ->attemptSignalWithArguments('approved-by', ['approvedBy' => 'Taylor']);
+fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
+    worker.register_workflow("orders.approval", |ctx, input| async move {
+        let order_id = input[0].as_str().unwrap_or_default().to_owned();
+        // Returns the next "approve" signal, including one sent before this call.
+        let approval = ctx.next_signal("approve").await?;
+        let approved_by = approval[0].as_str().unwrap_or_default().to_owned();
+        Ok(json!(format!("{order_id} approved by {approved_by}")))
+    });
+    // Declares the signal, so the Server admits it for this workflow type.
+    worker.declare_workflow_signals("orders.approval", &["approve"])
+}
 
-if ($result->requestIdConflict()) {
-    // The key already names a different signal. Nothing was recorded.
-    $retainedCommandId = $result->conflict()['retained_command_id'];
-} elseif ($result->retained() && ! $result->intentVerified()) {
-    // A legacy receipt: the original admission, not proof that this retry matches it.
-} else {
-    $result->commandId(); // The same signal command on every matching retry.
+async fn send_approval(client: &Client) -> durable_workflow::Result<()> {
+    let receipt = client
+        .signal_workflow_with_request_id("order-1042", "approve", ["Ada"], "approve-order-1042")
+        .await?;
+    println!("{}", receipt["outcome"]);
+    Ok(())
 }
 ```
 
-- 同じキー、シグナル名、型付き引数、明示的な実行対象での再試行は、元の受領記録を返し、何も記録しません。`retained()` は true です。元のコマンドが保持されている限り、実行が終了した後や continue-as-new した後でも同様に動作します。
-- 同じキーで名前、引数、実行対象のいずれかが異なる場合は拒否されます。`requestIdConflict()` が true になり、`outcome()` は `rejected_request_id_conflict` です。`conflict()` は保持されたコマンドと異なる部分を示します。何も記録されず、キーは元の受領記録を保持し続けます。その受領記録を読むには元の入力を送り、新しい入力には新しいキーを使ってください。
-- Workflow がコマンドの意図を記録する前に受理された受領記録は、`retained()` が true、`intentVerified()` が false として読み戻されます。これは元の受理であり、この再試行の引数が一致する証明ではありません。自分のシグナルとして扱う前に、その識別情報を確認してください。
-- キーは 1〜255 文字の Unicode 文字列で、大文字小文字の同一視や正規化を行わずに完全一致で比較されます。空、長すぎる、または不正な UTF-8 のキーは、受理前に `InvalidCommandRequestIdException` をスローします。キーなしで送ったシグナルは常に新しいシグナルです。
+`ctx.next_signal()` は、ある名前の各シグナルを到着順に一度ずつ返します。
+`ctx.wait_signal()` は待機を開始した後に送信されたシグナルだけを待ち、`ctx.signals()` は
+`wait_condition!` の述語のために、ある名前のすべてのシグナルを返します。Rust SDK ガイドの
+[シグナルを到着順に読み取る](../polyglot/rust.md#next-signal)を参照してください。
 
-アップグレード前に Workflow の `intent_digest` マイグレーションを適用し、埋め込みデータベースに書き込むすべてのプロセスを停止してまとめてアップグレードしてください。古いリリースは意図を比較しないため、同じシグナルキーを繰り返すと2つ目のシグナルが記録されます。
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-サービスモードのクライアントは、キーを本文の `request_id` として送ります。Native Server 3.9.2 以降は同じ規則を適用し、一部のレガシーキーに対して `request_id_ambiguous` による拒否を追加します。HTTP 契約と Go、PHP、Python、Rust、TypeScript、CLI の呼び出しは、[シグナルと更新のコマンドキー](/docs/polyglot/server-api-reference#command-keys)を参照してください。
+```ts title="signals.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-コマンドキーはシグナルを一度だけ受理させます。シグナルがきっかけとなるアクティビティを厳密に1回だけ実行させるものではありません。保持された更新の調査とアプリ側の照合は、[不確かなコマンドからの復旧](./updates.md#recover-after-an-uncertain-response)を参照してください。
+export const approve = defineSignal<[approvedBy: string]>('approve');
+
+export const orderApproval = defineWorkflow(
+  'orders.approval',
+  async (ctx, orderId: string) => {
+    const [approvedBy] = await ctx.waitForSignal(approve);
+    return `${orderId} approved by ${approvedBy}`;
+  },
+  { signals: [approve] },
+);
+
+const client = new Client({
+  endpoint: process.env.DURABLE_WORKFLOW_SERVER_URL ?? 'http://localhost:8080',
+  token: process.env.DURABLE_WORKFLOW_AUTH_TOKEN,
+});
+await client.handle<string>('order-1042').signal(approve, 'Ada');
+```
+
+`ctx.setSignalHandler()` は、`waitForSignal()` の待機の外で届いた、ある名前の各シグナルを
+処理します。`handle.signal()` はリクエスト ID を送信しないため、再試行した呼び出しが
+2 つ目のシグナルを記録することがあります。TypeScript SDK ガイドの
+[シグナル](../polyglot/typescript.md#signals)を参照してください。
+
+</TabItem>
+</Tabs>
+
+## SDK ごとのシグナルのサポート {#signal-support-by-sdk}
+
+| 操作 | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| シグナルを宣言する | `worker.RegisterSignal` | `#[Signal]`、`declareSignal()` | `@workflow.signal` | `declare_workflow_signals` | `defineWorkflow` の `signals` |
+| ワークフローコードで待機する | `AwaitSignal`、`AwaitCondition` | `signals()` に対する `waitCondition()` | `wait_condition()` | `next_signal`、`wait_signal`、`wait_condition!` | `waitForSignal()`、`condition()` |
+| 状態を変更するハンドラー | `AwaitCondition` の待機向け | なし。コードが `signals()` を読み取る | `@workflow.signal` | なし。コードが `signals()` を読み取る | `setSignalHandler()` |
+| リクエスト ID を付けて送信する | はい | はい | はい | はい | いいえ |
+| [Signal-with-start](#signal-with-start) | はい | はい | はい | はい | はい |
+| [別のワークフローにシグナルを送る](#signal-another-workflow) | はい | はい | はい | はい | いいえ |
+
+## 配信、クローズ、continue-as-new {#acceptance-and-closure}
+
+Server は、受け付けたシグナルをワークフローコードが受け取るまで保持します。ワークフローが
+アクティビティ、タイマー、子ワークフローを待っている間に届いたシグナルは保留状態のまま残り、
+SDK はそれを次のシグナル待機またはハンドラーに渡します。一つの実行のシグナルは、Server が
+受け付けた順に配信されます。
+
+受信したシグナルにまだ配信の機会が回っていない間は、実行は完了によって閉じません。Server は
+実行を開いたままにし、そのシグナルを含む新しいタスクを Worker に渡して、ワークフローコードが
+改めて判断します。失敗、キャンセル、タイムアウトの後など、実行が閉じた時点でまだ適用されて
+いないシグナルは、ステータス `rejected`、理由 `run_closed_before_signal_applied` となり、
+`SignalRejected` 履歴イベントが記録されます。先に返された `signal_received` の受領は
+有効なままです。ワークフローが入力を適用したことを呼び出し元が知る必要がある場合は、
+[更新](./updates.md)を使ってください。
+
+実行が continue-as-new すると、受信済みで未適用のシグナルは、ワークフロー ID 宛てに送信され、
+かつ実行がそれを宣言していれば、引数とともに元の順序のまま新しい実行に移ります。特定の
+実行 ID 宛てに送信されたシグナルは、その実行にとどまります。
+[新しい実行への継続](./continue-as-new.md)を参照してください。
+
+## 開始とシグナルを一つの操作で行う {#signal-with-start}
+
+Signal-with-start は、ワークフローを開始するか、その開いている実行を再利用し、その実行に
+シグナルを記録するまでを一つの Server トランザクションで行います。開始の後にシグナルを
+別に送ると、その間に実行が閉じてシグナルが拒否される隙間が生じます。Native Server 3.15.0
+以降が必要です。Go、PHP、Python、Rust、TypeScript のクライアントが提供しています。呼び出し方、
+重複時と実行が閉じている場合のポリシー、拒否については
+[Signal-with-start](../polyglot/workflow-signals.md#signal-with-start)を参照してください。
+
+## 別のワークフローにシグナルを送る {#signal-another-workflow}
+
+Go、PHP、Python、Rust のワークフローコードは、ワークフローコマンドを使って同じ名前空間の
+別のワークフローにシグナルを送れます。送信側の履歴にはリクエストとその結果が記録され、
+リプレイでシグナルが再送されることはありません。TypeScript SDK にはこのコマンドがないため、
+代わりにアクティビティからシグナルを送信してください。
+[別のワークフローにシグナルを送る](../polyglot/workflow-signals.md#signal-another-workflow)を
+参照してください。
+
+## 名前空間の境界 {#namespace-boundary}
+
+シグナルの宛先は、クライアントの名前空間内のワークフローです。ワークフロー ID やタスクキューを
+変えても、別の名前空間には届きません。別の名前空間で公開されている作業には
+[サービス操作](../polyglot/service-operations.md)を使ってください。
+
+## シグナルのペイロードを進化させる {#evolve-a-signal-payload}
+
+シグナルの引数は履歴に記録され、リプレイでは現在のワークフローコードがそれを再び読み取ります。
+開いている実行が記録したすべての形をコードが読み取れるようにしておいてください。
+
+- ペイロードが増える見込みがある場合は、マップの引数を一つ送り、`schema_version` のような
+  フィールドを加えてください。新しい送信側は省略可能なキーを追加でき、古い読み取り側は
+  それを無視します。無視されるキーを、認可やビジネス上の動作を変えるものには使わないで
+  ください。
+- 必須フィールドとその意味は安定させてください。キーがない場合と明示的な null が同じ意味かを
+  決めておいてください。
+- Server が確認するのは、宣言されたパラメーターの数と外側の型だけです。マップ内のフィールドは
+  検証しません。それらはワークフローコードが確認し、独自の拒否を返すか記録できます。
+- 実行は、開始時に記録されたシグナル宣言を保持します。Worker が新しいトップレベルの
+  パラメーターを宣言しても、開いている実行が受け付けるものは変わりません。代わりに既存の
+  マップの中にキーを追加するか、変更に新しいシグナル名を付けてください。
+
+引数は共通の [Avro Value エンベロープ](../polyglot/avro-value-protocol.md)を使うため、PHP
+クライアントが送ったマップは、Go、Python、Rust、TypeScript のワークフローでも同じように
+読み取れます。アプリケーションのバージョンフィールドはスキーマレジストリではありません。
+ワークフローコード自体の変更については[バージョニング](./versioning.md)を参照してください。
+
+## 応答が不確かな場合 {#after-an-uncertain-response}
+
+タイムアウトや応答の消失は、Server がシグナルを受け付けた後に起こることがあります。後から
+返る `run_not_active` や `instance_not_found` の応答は、元のリクエストではなく後のリクエストに
+ついてのものです。送信前にステータスを確認しても、その間に実行が閉じたり continue-as-new
+したりする隙間が残ります。
+
+調査の間は、元のワークフロー ID、シグナル名、引数、リクエスト ID を保持しておいてください。
+再試行が拒否されたというだけで、代わりのワークフローを開始しないでください。
+
+### 同じコマンドキーで再試行する {#retry-with-the-same-command-key}
+
+リクエスト ID があれば、再試行そのものが安全になります。`approve-order-1042` のように、
+論理的なシグナルごとに一つのキーを選び、送信前に操作の記録とともに保存してください。応答が
+失われた後は、同じキー、名前、引数、宛先で同じシグナルを再送します。
+
+- Server は元の受領を `retained: true` とともに返し、何も記録しません。これは、元の
+  コマンドが保持されている限り、実行が閉じた後や continue-as-new した後でも機能します。
+- 同じキーで名前、引数、宛先の実行が異なる場合は、`409` と `request_id_conflict` で
+  拒否されます。何も記録されません。
+- キーは 1～255 文字の Unicode 文字列で、完全一致で比較されます。キーのないシグナルは常に
+  新しいシグナルです。
+
+完全な契約と各 SDK の呼び出しについては
+[シグナルと更新のコマンドキー](../polyglot/server-api-reference.md#command-keys)を参照して
+ください。リクエスト ID はシグナルを一度だけ受け付けさせます。シグナルによって起動される
+アクティビティを一度だけ実行させるものではありません。それらには独自の
+[冪等性](../constraints/idempotent-vs-deterministic.md)を持たせてください。
 
 ## 送信者の識別と認可 {#sender-identity-and-authorization}
 
-`approvedBy` はアプリのデータです。例の `Taylor` は認証済み送信者の証明ではありません。`#[Signal]` は名前と引数を検証するもので、Laravel アプリは受理前に呼び出し元を認証し、操作を認可する必要があります。
+シグナルのルートには `operator` または `admin` の認証情報が必要です。Server は認証済みの
+プリンシパルを、引数とは別にシグナルコマンドに記録します。`approvedBy` のような引数は
+アプリケーションのデータであり、誰がシグナルを送ったかの証明にはなりません。誰が注文を
+承認できるかといったビジネスルールは、シグナルを転送する前の信頼できるゲートウェイで適用し、
+操作者を表すフィールドはそのゲートウェイの認証済みユーザーから導き出してください。
+[シグナルの認可と帰属](../polyglot/namespace-auth-workers.md#signal-authorization-and-attribution)を
+参照してください。
 
-たとえば承認エンドポイントでは認証済みユーザーと注文ポリシーを使えます。このアプリは `workflow_instance_id`、`workflow_namespace` を保存する `Order` モデルを定義し、その注文へのアクセスを検査する `approve` ポリシーを登録します。実行者やルーティング値はリクエスト本文から受け取りません。
+## 関連ページ {#related-pages}
 
-```php
-use App\Models\Order;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Route;
-use Workflow\V2\CommandContext;
-use Workflow\V2\WorkflowStub;
-
-Route::post('/orders/{order}/approve', function (Request $request, Order $order) {
-    $user = $request->user();
-    Gate::forUser($user)->authorize('approve', $order);
-
-    $actorId = (string) $user->getAuthIdentifier();
-    $context = CommandContext::phpApi()->withPrincipal('user', $actorId);
-
-    $result = WorkflowStub::load(
-        $order->workflow_instance_id,
-        $order->workflow_namespace,
-    )->withCommandContext($context)->attemptSignalWithArguments('approved-by', [
-        'approvedBy' => $actorId,
-    ]);
-
-    return response()->json([
-        'accepted' => $result->accepted(),
-        'outcome' => $result->outcome(),
-        'command_id' => $result->commandId(),
-    ], $result->accepted() ? 202 : 409);
-})->middleware('auth');
-```
-
-ポリシーはワークフローの読み込みやシグナル送信前に検査します。Webhook や管理エンドポイントを含め、このシグナルを送る全承認経路で同じポリシーを強制してください。ワークフロー内の `await('approved-by')` は記録済み引数を受け取るだけで、認証済み送信者オブジェクトを返したり、権限を再確認したりしません。
-
-コマンドの監査用識別情報はその引数とは別です。`withCommandContext()` は `commandId()` で識別する `WorkflowCommand` にコンテキストを記録します。`context.principal` と `principalType()`、`principalId()`、`principalLabel()` はホスト側の監査調査を支援し、関連履歴と運用画面で記録したコマンドの帰属を表示できます。帰属情報がなければ送信者を特定したことにはなりません。
-
-`CommandContext::withPrincipal()` は信頼するホストコードが渡した情報を記録するだけで、ユーザーの認証やシグナルの認可はしません。呼び出し元が制御する入力から切り離し、決定的なリプレイ内ではライブ HTTP セッションや現在の権限のデータベース参照を使わないでください。
-
-サービスモード SDK はこの埋め込みルートではなく Server の HTTP 認可境界を使います。資格情報、信頼するゲートウェイ、監査識別情報は[シグナルの認可と帰属](/docs/polyglot/namespace-auth-workers#signal-authorization-and-attribution)を参照してください。
-
-<SignalSimulator />
-
-**重要:** `await()` はワークフロー内でのみ使い、アクティビティ内では使わないでください。
-
-永続状態の述語が true になるまで待つ場合は[条件待機](./condition-waits.md)、タイムアウト付き `await` は[シグナル + タイマー](./signal+timer.md)、繰り返す inbox/outbox の流れは[メッセージストリーム](./message-streams.md)を参照してください。
+- [シグナル + タイマー](./signal+timer.md)は、期限付きでシグナルを待ちます。
+- [条件待機](./condition-waits.md)は、ワークフローの状態に対する述語を待ちます。
+- [リビジョンのデバウンスと集約](./debouncing.md)は、シグナルの集中を処理します。
+- 既存の組み込み型 Laravel アプリケーションは、
+  [Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってこれらの
+  呼び出しに移行します。

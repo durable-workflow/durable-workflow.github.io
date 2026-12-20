@@ -1,160 +1,223 @@
 ---
-sidebar_position: 18
+sidebar_position: 11
+title: Memo
+description: 在 Durable Workflow Server 上为工作流运行附加一个由不建索引的值组成的 memo，在启动时或从工作流代码中设置它，并在 Go、PHP、Python、Rust 和 TypeScript 中读回它。
+tags:
+  - visibility
+  - memo
+keywords:
+  - 工作流 memo
+  - 工作流元数据
+  - upsert memo
 ---
 
-# memo {#memo}
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-:::caution 嵌入式 Laravel 库
+# Memo {#memo}
 
-本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+memo 是附加在工作流运行上的一个值映射。Server 会存储它，并在你 describe 工作流时返回它，
+但不会为它建立索引。memo 适用于供人员和工具读取的上下文，例如订单的来源或它当前所处的阶段。
+对于需要按其筛选工作流列表的值，请使用[搜索属性](./search-attributes.md)。
 
-:::
+与搜索属性一样，任何能够在该命名空间中 describe 工作流的人都能看到 memo 的值。
+不要在其中放入机密或令牌。也不要根据 memo 的值做出工作流决策；请把这类数据作为输入传递，
+或者在活动中读取它。
 
-memo 是未索引的键值元数据，工作流可在执行期间随时读取和更新。与已索引、可过滤的[搜索属性](./search-attributes.md)不同，memo 适合更丰富的结构化元数据，在详情视图和历史导出中展示，但按契约不参与集群范围的过滤与排序。
+## Server 记录和拒绝什么 {#what-the-server-records-and-refuses}
 
-## 插入或更新 memo {#upserting-memos}
+客户端可以随启动请求传递 memo。工作流代码通过 upsert 命令修改它，Worker
+会把该命令与任务的其他命令一起发送。Server 会把每次 upsert 合并到运行的 memo 中：
 
-`upsertMemo()` 是可按顺序编写的持久辅助函数。每次调用记录类型化 `MemoUpserted` 历史事件，并将新条目合并到运行持久化的 memo 中。
+- 带有值的键会设置该键。
+- 值为 `null` 的键会被删除。
+- upsert 未提及的键保持不变。
+
+每次 upsert 都会记录一个 `MemoUpserted` 事件，其中包含它修改的条目。重放会读取已记录的事件，
+不会再次发送任何内容。describe 工作流会以 `memo` 返回合并后的映射。memo 的值可以是任何负载值，
+包括嵌套的映射和列表。
+
+Server 会在写入任何内容之前，检查这次写入将在运行上留下的 memo：
+
+| 规则 | 拒绝 |
+| --- | --- |
+| 键为由字母、数字、`_`、`.`、`:` 或 `-` 组成的 1 到 64 个字符，并且不能是诸如 `42` 这样的数字。该规则适用于顶层键。 | `422`，`workflow_memo_validation_failed` |
+| 最多 100 个键，每个值编码后最多 10,240 字节，总计 65,536 字节。 | `422`，`workflow_memo_validation_failed` |
+| 编码后的映射不大于 Server 的 `memo_size` 限制。 | `422`，`structural_limit_exceeded`，`limit_kind: "memo_size"` |
+
+被拒绝的启动不会写入任何内容。被拒绝的 upsert 会使 Server 拒绝携带它的那次工作流任务完成，
+因此该任务的所有命令都不会被记录，运行会停留在原处，直到 Worker 发送一个有效的完成。
+参见 [Memo 大小](../constraints/structural-limits.md#memo-size)。
+
+当运行 continue-as-new 时，新运行会带着旧运行的 memo 启动。子工作流启动时带有父工作流的
+memo 和搜索属性，子工作流的重试也会保留它们。参见
+[搜索属性与 memo](./child-workflows.md#child-metadata-inheritance)。
+
+## 设置和读取 memo {#set-and-read-a-memo}
+
+每个示例都在 SDK 支持的情况下以一个 `source` memo 启动 `orders.process`，
+在扣款前后从工作流代码中修改 memo，并读回它。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+Go SDK 不会在启动时或从工作流代码中设置 memo，它的工作流描述也不包含 memo。
+使用 `client.ScheduleOptions.Memo` 创建的计划会把其 memo 复制到它启动的每次运行。
+请使用其他 SDK、带 `dw workflow:start --memo` 的 [CLI](../polyglot/cli-reference.md)
+或 HTTP API。参见 Go SDK 指南中的[尚不支持的功能](../polyglot/go.md#not-yet-supported)。
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Workflow;
-use function Workflow\V2\{activity, upsertMemo};
+<?php
 
-final class OrderWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class OrderWorkflow
 {
-    public function handle(string $orderId, string $customer): array
+    #[Workflow('orders.process')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        upsertMemo([
-            'customer_name' => $customer,
-            'order_id' => $orderId,
-            'status' => 'processing',
-            'line_items' => [
-                ['sku' => 'WIDGET-1', 'qty' => 2],
-                ['sku' => 'GADGET-3', 'qty' => 1],
-            ],
-        ]);
+        $context->upsertMemo(['stage' => 'charging', 'lines' => [['sku' => 'sku-1', 'quantity' => 2]]]);
+        $receipt = $context->activity('orders.charge', [$orderId]);
+        // A null value removes the key; other keys stay as they are.
+        $context->upsertMemo(['stage' => 'charged', 'lines' => null]);
 
-        $result = activity(ProcessOrderActivity::class, $orderId);
-
-        upsertMemo([
-            'status' => 'completed',
-            'result_summary' => $result->outcome,
-        ]);
-
-        return $result->toArray();
+        return $receipt;
     }
+}
+
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
+
+$client->startWorkflow(
+    workflowType: 'orders.process',
+    workflowId: 'order-1042',
+    taskQueue: 'orders',
+    input: ['1042'],
+    memo: ['source' => 'checkout'],
+);
+$memo = $client->describeWorkflow('order-1042')->memo;
+```
+
+`describeWorkflow()` 返回合并后的 memo。参见 PHP SDK 指南中的
+[生命周期、更新、计划与可见性](../polyglot/php.md#lifecycle-updates-schedules-and-visibility)。
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Client, workflow
+
+
+@workflow.defn(name="orders.process")
+class OrderProcess:
+    def run(self, ctx: workflow.WorkflowContext, order_id: str):
+        yield ctx.upsert_memo({"stage": "charging", "lines": [{"sku": "sku-1", "quantity": 2}]})
+        receipt = yield ctx.schedule_activity("orders.charge", [order_id])
+        # A None value removes the key; other keys stay as they are.
+        yield ctx.upsert_memo({"stage": "charged", "lines": None})
+        return receipt
+
+
+async def main(client: Client) -> None:
+    await client.start_workflow(
+        workflow_type="orders.process",
+        task_queue="orders",
+        workflow_id="order-1042",
+        input=["1042"],
+        memo={"source": "checkout"},
+    )
+    description = await client.describe_workflow("order-1042")
+    print(description.memo)
+```
+
+`ctx.upsert_memo()` 是工作流代码 yield 的一个命令。其他工作流命令参见 Python SDK 指南中的
+[信号、查询与更新](../polyglot/python.md#signals-queries-and-updates)。
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Client, Worker};
+
+fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.process", |ctx, input| async move {
+        ctx.upsert_memo(json!({"stage": "charging", "lines": [{"sku": "sku-1", "quantity": 2}]}))?;
+        let receipt = ctx.activity("orders.charge", input).await?;
+        // A null value removes the key; other keys stay as they are.
+        ctx.upsert_memo(json!({"stage": "charged", "lines": null}))?;
+        Ok(receipt)
+    });
+}
+
+async fn read_memo(client: &Client) -> durable_workflow::Result<()> {
+    let description = client.describe_workflow("order-1042").await?;
+    println!("{:?}", description.raw.get("memo"));
+    Ok(())
 }
 ```
 
-也可在启动时通过 `StartOptions` 设置 memo：
+Rust SDK 不会在启动时设置 memo。工作流描述在其原始字段中携带 memo。参见
+Rust SDK 指南中的[工作流列表与完整运行历史](../polyglot/rust.md#workflow-lists-and-history)。
 
-```php
-use Workflow\V2\StartOptions;
-use Workflow\V2\WorkflowStub;
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-$workflow = WorkflowStub::make(OrderWorkflow::class, 'order-123');
-$workflow->start(
-    'ORD-456',
-    'Taylor',
-    StartOptions::rejectDuplicate()->withMemo([
-        'source' => 'api',
-        'priority' => 'high',
-    ]),
-);
+```ts title="memo.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const charge = defineActivity<[orderId: string], string>('orders.charge');
+
+export const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  ctx.upsertMemo({ stage: 'charging', lines: [{ sku: 'sku-1', quantity: 2 }] });
+  const receipt = await ctx.activity(charge, orderId);
+  // A null value removes the key; other keys stay as they are.
+  ctx.upsertMemo({ stage: 'charged', lines: null });
+  return receipt;
+});
+
+const client = new Client({
+  endpoint: process.env.DURABLE_WORKFLOW_SERVER_URL ?? 'http://localhost:8080',
+  token: process.env.DURABLE_WORKFLOW_AUTH_TOKEN,
+});
+const handle = await client.start(processOrder, {
+  workflowId: 'order-1042',
+  taskQueue: 'orders',
+  args: ['1042'],
+  memo: { source: 'checkout' },
+});
+console.log((await handle.describe()).raw['memo']);
 ```
 
-## 工作原理 {#how-it-works}
+工作流描述在其原始字段中携带 memo。参见 TypeScript SDK 指南中的
+[副作用、版本控制和元数据](../polyglot/typescript.md#versioning)。
 
-`upsertMemo()` 接受键值对关联数组：
+</TabItem>
+</Tabs>
 
-- **键**必须是由字母、数字、`.`、`_`、`-` 和 `:` 组成的 1-64 个字符，且不能是 `42` 这样的整数
-- **值**可以是任何可 JSON 序列化的数据：标量、null、数组或嵌套对象
-- 将值设为 `null` 会从 memo 删除该键
+## 各 SDK 的 memo 支持 {#memo-support-by-sdk}
 
-每次调用：
+| 操作 | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| 在启动时设置 | 否 | 是 | 是 | 否 | 是 |
+| 从工作流代码中 upsert | 否 | 是 | 是 | 是 | 是 |
+| 从描述中读取 | 否 | `memo` | `memo` | 原始字段 | 原始字段 |
 
-1. 暂停工作流 Fiber，交出 `UpsertMemoCall` 命令
-2. 执行器校验并规范化条目，键按字母顺序排序
-3. 追加 `MemoUpserted` 历史事件，包含插入或更新的 `entries` 及完整 `merged` 结果
-4. 用合并映射更新运行的 `memo` 列
+## Memo 与搜索属性 {#memo-vs-search-attributes}
 
-重放时复用已记录的 memo 事件，不重新执行插入或更新，以保持确定性。
+| | Memo | 搜索属性 |
+| --- | --- | --- |
+| 值 | 任何负载值，包括嵌套映射 | 带类型的标量和 keyword 列表 |
+| 为列表筛选建立索引 | 否 | 是，在已注册时 |
+| 限制 | 100 个键，每个值 10,240 字节，总计 65,536 字节 | 100 个属性，总计 65,536 字节 |
+| 历史 | 每次 upsert 一个 `MemoUpserted` | 每次 upsert 一个 `SearchAttributesUpserted` |
 
-## 合并行为 {#merging-behavior}
-
-同一运行中多次插入或更新的 memo 会合并。每次调用在已有键之上覆盖新键：
-
-```php
-// First upsert
-upsertMemo(['status' => 'processing', 'customer' => 'Taylor']);
-// memo = { customer: Taylor, status: processing }
-
-// Second upsert
-upsertMemo(['status' => 'completed', 'result' => 'success']);
-// memo = { customer: Taylor, result: success, status: completed }
-```
-
-要删除键，将其设为 `null`：
-
-```php
-upsertMemo(['temporary_note' => null]);
-```
-
-## 可见性 {#visibility}
-
-memo 出现在：
-
-- **运行详情视图**：Waterline 工作流详情页显示完整合并 memo
-- **历史时间线**：每个 `MemoUpserted` 事件作为类型化条目展示
-- **历史导出**：JSON 历史导出包含 memo
-- **Describe**：控制平面 `describe` 响应包含当前 memo
-
-memo **不**包含在运行摘要投影中，**不**支持过滤、排序或保存视图。需要已索引、可过滤元数据时，请使用[搜索属性](./search-attributes.md)。
-
-## 继续为新运行 {#continue-as-new}
-
-工作流继续为新运行时，当前 memo 自动继承到新运行。新运行从上一运行的完整合并 memo 开始，可继续插入或更新。
-
-## 嵌套结构 {#nested-structures}
-
-搜索属性只允许标量值，而 memo 支持嵌套 JSON 结构：
-
-```php
-upsertMemo([
-    'order' => [
-        'id' => 'ORD-456',
-        'items' => [
-            ['sku' => 'WIDGET-1', 'qty' => 2],
-            ['sku' => 'GADGET-3', 'qty' => 1],
-        ],
-    ],
-    'metadata' => [
-        'source' => 'api',
-        'version' => 2,
-    ],
-]);
-```
-
-键规则适用于 memo 的顶层键。嵌套的值计入 memo 值的大小限制。
-
-## 约束 {#constraints}
-
-- 键名：由字母、数字、`.`、`_`、`-` 和 `:` 组成的 1-64 个字符，不能是 `42` 这样的整数。该规则适用于顶层键。
-- 大小：每个值编码后最多 10,240 字节，最多 100 个键，每个运行总计 65,536 字节。[`memo_size_bytes`](../constraints/structural-limits.md#memo-size) 限制（默认 64 KiB）可以收紧总量，但不能提高。
-- 超出限制会抛出 `StructuralLimitExceededException`，其 `limitName` 指明是哪项限制。启动会在不写入任何内容的情况下被拒绝，而工作流代码中的 upsert 会使运行以 `structural_limit` 失败结束。
-- 每次 upsert 都会追加一个 `MemoUpserted` 历史事件，因此在循环中 upsert 会使历史增长。
-- 值：任何可 JSON 序列化类型，包括标量、null、数组和嵌套对象
-- 将值设为 `null` 会删除该键
-- memo 是最终一致的元数据，不是重放的权威依据，不要根据 memo 值进行工作流逻辑分支
-
-## memo、搜索属性与可见性标签对比 {#memo-vs-search-attributes-vs-visibility-labels}
-
-| | memo | 搜索属性 | 可见性标签 |
-|---|---|---|---|
-| **设置时机** | 启动时或执行期间任意时刻 | 执行期间任意时刻 | 仅启动时 |
-| **可变** | 是，通过 `upsertMemo()` | 是，通过 `upsertSearchAttributes()` | 否 |
-| **值类型** | 任何可 JSON 序列化类型 | 标量和字符串列表 | 仅标量 |
-| **索引** | 否 | 是 | 是 |
-| **可过滤** | 否 | 是 | 是 |
-| **用途** | 丰富元数据、备注、上下文 | 动态状态、进度跟踪 | 静态分类 |
-| **历史事件** | 每次插入或更新记录 `MemoUpserted` | 每次插入或更新记录 `SearchAttributesUpserted` | 无，启动时设置 |
+每次 upsert 都会添加一个历史事件，因此在循环中 upsert 会让历史增长。请在值发生变化时 upsert，
+而不是在每次迭代时都 upsert。

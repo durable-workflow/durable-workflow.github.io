@@ -573,7 +573,8 @@ class ApprovalWorkflow:
             raise ValueError("approved must be boolean")
 ```
 
-Python Worker 通过向 Server 返回查询任务结果来完成 Server 路由的查询。对于声明的更新验证器，Worker 改为接收专用验证任务，重放权威工作流状态，并仅调用验证器。验证成功之前，Server 不会记录已接受更新，也不会派发更新处理器。除非发现结果公布同步接受前契约，否则带验证器的 Worker 拒绝注册；拒绝、缺失或不兼容 Worker、Worker 丢失、超时，以及被隔离的重复或过时完成，仍是明确的类型化结果。PHP 和 Rust 当前不提供更新验证器编写 API，会在其工作流契约中公布这一缺失，而不是声称验证器对等。
+Python Worker 通过向 Server 返回查询任务结果来完成 Server 路由的查询。对于声明的更新验证器，Worker 改为接收专用验证任务，重放权威工作流状态，并仅调用验证器。验证成功之前，Server 不会记录已接受更新，也不会派发更新处理器。除非发现结果公布同步接受前契约，否则带验证器的 Worker 拒绝注册；拒绝、缺失或不兼容 Worker、Worker 丢失、超时，以及被隔离的重复或过时完成，仍是明确的类型化结果。Go、PHP、Rust 和 TypeScript Worker 同样可以编写验证器；参见
+[在接受之前验证更新](../features/updates.md#validate-updates-before-acceptance)。
 
 ### 更新输入和重放失败 {#update-input-and-replay-failures}
 

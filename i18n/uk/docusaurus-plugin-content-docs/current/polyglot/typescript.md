@@ -672,6 +672,7 @@ workflow.
   комбінаторів, що роблять більше одного durable-виклику; див.
   [Updates](#updates) і [Паралельні групи та вибір](#parallel-groups).
 - Надсилання signal іншому workflow з коду workflow, допоміжних засобів saga,
+  [потоків повідомлень](../features/message-streams.md),
   [workflow streams](./workflow-streams.md),
   [сервісних операцій](./service-operations.md), worker sessions,
   [поетапних patches](./staged-patches.md), переліку workflows та історії

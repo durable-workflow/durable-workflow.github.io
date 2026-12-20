@@ -1179,6 +1179,9 @@ Go SDK 遵循语义化版本。在 v1 中，导出的标识符保持其含义，
 - 对两个以上 future 的首个完成选择，或对 `workflow.Select` 所列组合之外的配对的选择
 - 与其他种类同组的条件等待，或在带有更新处理器的工作流中使用条件等待组
 - 向包含子工作流的组，或包含子工作流或信号成员的选择传递取消
+- 已启动工作流上的 memo 或搜索属性，或从工作流代码中 upsert 二者之一；参见
+  [Memo](../features/memo.md) 和[搜索属性](../features/search-attributes.md)
+- [消息流](../features/message-streams.md)
 
 每项功能在 SDK 的 main 分支上可用后，都会加入本指南。
 

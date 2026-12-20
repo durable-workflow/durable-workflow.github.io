@@ -1934,6 +1934,10 @@ Version 1.17.0 bietet noch nicht:
   Bedingungswartestellen in einem Workflow mit Update-Handlern
 - Abbruchzustellung an eine Gruppe mit einem Kind-Workflow oder an eine
   Auswahl mit einem Kind- oder Signal-Mitglied
+- ein Memo oder Suchattribute an einem gestarteten Workflow sowie deren Upserts
+  aus Workflow-Code; siehe [Memo](../features/memo.md) und
+  [Suchattribute](../features/search-attributes.md)
+- [Nachrichtenströme](../features/message-streams.md)
 
 Jede dieser Funktionen wird in diesem Leitfaden beschrieben, sobald sie auf dem
 Main-Branch des SDK verfügbar ist.

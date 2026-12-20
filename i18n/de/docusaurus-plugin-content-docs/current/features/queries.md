@@ -1,171 +1,344 @@
 ---
 sidebar_position: 2
+title: Abfragen
+description: Lesen Sie den Zustand eines Workflows auf dem Durable Workflow Server, ohne ihn zu ändern, mit Abfrage-Handlern in Go, PHP, Python, Rust und TypeScript sowie den Regeln des Servers für Routing, Timeouts und Ablehnungen.
+tags:
+  - queries
+  - visibility
+keywords:
+  - Workflow-Abfrage
+  - Abfrage-Handler
+  - Workflow-Zustand lesen
 ---
 
-import QuerySimulator from '@site/src/components/QuerySimulator';
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Abfragen {#queries}
 
-:::caution Eingebettete Laravel-Bibliothek
+Eine Abfrage stellt einem Workflow-Lauf eine benannte Frage und gibt die
+Antwort zurück. Sie ändert den Lauf nicht und fügt seiner Historie nichts
+hinzu. Verwenden Sie eine Abfrage, um den Fortschritt eines Laufs anzuzeigen,
+etwa die Phase einer Bestellung. Verwenden Sie ein [Signal](./signals.md) oder
+ein [Update](./updates.md), um den Lauf zu ändern, und
+[Suchattribute](./search-attributes.md), um Läufe anhand eines Werts zu finden.
 
-Diese Seite beschreibt die eingebettete Laravel-Bibliothek (`durable-workflow/workflow`). Sie ist eingefroren: Sie erhält Sicherheitskorrekturen, aber keine neuen Funktionen. Neue Projekte verwenden den Dienstmodus; siehe [Eine Laravel-Anwendung in den Dienstmodus überführen](/docs/laravel-adoption/).
+## Was der Server mit einer Abfrage macht {#what-the-server-does-with-a-query}
 
-:::
+Eine Abfrage ist `POST /api/workflows/{workflowId}/query/{queryName}` auf der
+[Control Plane](../polyglot/server-api-reference.md#workflow-commands). Sie
+richtet sich an den aktuellen Lauf. Die laufbezogene Form,
+`/api/workflows/{workflowId}/runs/{runId}/query/{queryName}`, richtet sich an
+jeden aufbewahrten Lauf, auch an einen, der geschlossen ist oder als neuer
+Lauf fortgesetzt wurde.
 
-Mit Abfragen können Sie Informationen über den aktuellen Workflow-Zustand
-abrufen, ohne die Ausführung zu beeinflussen. Das hilft bei Überwachung und
-Fehlersuche.
+Der Server führt selbst keinen Workflow-Code aus. Er:
 
-## Replay-sichere Abfragemethoden {#replay-safe-query-methods}
+1. prüft Name und Argumente gegen den Abfragevertrag, der im
+   `WorkflowStarted`-Ereignis des Laufs aufgezeichnet ist;
+2. stellt einen kurzlebigen Abfrage-Task in die Task-Queue des Laufs;
+3. wartet darauf, dass ein Worker, der Abfrageunterstützung ankündigt und
+   diesen Workflow-Typ ausführen kann, die Historie des Laufs erneut abspielt
+   und den Handler aufruft;
+4. gibt das Ergebnis des Handlers als `result` zurück, zusammen mit
+   `workflow_id`, `run_id` und `query_name`.
 
-Abfragen spielen festgeschriebene Historie des aktuell ausgewählten Laufs
-erneut ab und rufen dann die annotierte Methode am wiederhergestellten
-Workflow-Objekt auf. Sie wenden angenommene, aber noch nicht angewendete Signal-
-oder Update-Befehle nicht implizit an.
+Eine Abfrage liest Historie, die der Server bereits festgeschrieben hat. Ein
+Signal oder Update, das der Server angenommen, der Worker aber noch nicht
+angewendet hat, ist nicht Teil der Antwort. In den Lauf wird nichts
+geschrieben, daher erscheint eine Abfrage nie in der Historie und weckt den
+Workflow nie auf.
 
-```php
-use Workflow\QueryMethod;
-use Workflow\V2\Workflow;
-use function Workflow\V2\await;
+Der Server lehnt eine Abfrage ab oder lässt sie fehlschlagen, wenn:
 
-final class ApprovalWorkflow extends Workflow
-{
-    private string $stage = 'booting';
+| Ablehnung | Status und `reason` |
+| --- | --- |
+| Im Namespace kein solcher Workflow oder kein solcher Lauf existiert. | `404`, `instance_not_found` |
+| Der Lauf Abfragen deklariert, diese aber nicht. | `404`, `rejected_unknown_query` |
+| Die Argumente nicht zu den deklarierten Parametern der Abfrage passen. | `422`, `invalid_query_arguments`, mit `validation_errors` |
+| Die Historienaufbewahrung die Historie des Laufs bereinigt hat. | `409`, `query_history_unavailable` |
+| Kein aktiver Worker der Task-Queue des Laufs Abfragen für diesen Workflow unterstützt. | `409`, `query_worker_unavailable` oder `query_worker_incompatible` |
+| Der Namespace bereits 16 ausstehende oder laufende Abfrage-Tasks hat. | `429`, `query_task_queue_full`; siehe [Task-Warteschlangenzulassung](../polyglot/task-queue-admission.md) |
+| Vor dem Abfrage-Timeout kein Worker den Task übernommen oder der Worker nicht geantwortet hat. | `504`, `query_task_not_claimed`, `query_worker_execution_timeout` oder `query_worker_timeout` |
+| Der Handler eine Ausnahme geworfen oder einen Fehler zurückgegeben hat. | `409`, der Fehlergrund des Workers, standardmäßig `query_rejected`, mit seiner Meldung |
 
-    public function handle(): void
-    {
-        $this->stage = 'waiting-for-approval';
+Das Abfrage-Timeout beträgt `DW_QUERY_TASK_TIMEOUT` Sekunden. Standardmäßig
+entspricht es dem Poll-Timeout der Worker. Solange kein kompatibler Worker
+verfügbar ist, versucht der Server es bis zum Timeout erneut, bevor er mit
+`query_worker_unavailable` antwortet. Siehe
+[Worker-Protokoll und Abfragetransport](../polyglot/server-config-reference.md#worker-protocol-and-query-transport).
 
-        await('approved-by');
+## Eine Abfrage beantworten {#answer-a-query}
 
-        $this->stage = 'approved';
-    }
+Jedes Beispiel beantwortet eine Abfrage `current-stage` am Workflow
+`orders.approval` und ruft sie von einem Client aus auf.
 
-    #[QueryMethod('current-stage')]
-    public function currentStage(): string
-    {
-        return $this->stage;
-    }
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-    #[QueryMethod('starts-with')]
-    public function startsWith(string $prefix): bool
-    {
-        return str_starts_with($this->stage, $prefix);
-    }
+```go
+package orders
+
+import (
+	"context"
+	"errors"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct{ ID string }
+
+type Approval struct{ By string }
+
+type Stage struct{ Name string }
+
+type stageKey struct{}
+
+var (
+	ApproveOrder = dw.Workflow[Order, string]("orders.approval")
+	Approve      = dw.Signal[Approval]("approve")
+	CurrentStage = dw.Query[dw.Unit, Stage]("current-stage")
+)
+
+func Register(registry *worker.Registry) error {
+	return errors.Join(
+		worker.RegisterWorkflow(registry, ApproveOrder, func(ctx workflow.Context, order Order) (string, error) {
+			stage := &Stage{Name: "waiting-for-approval"}
+			ctx = workflow.WithValue(ctx, stageKey{}, stage)
+			approval, err := workflow.AwaitSignal(ctx, Approve)
+			if err != nil {
+				return "", err
+			}
+			stage.Name = "approved"
+			return approval.By, nil
+		}),
+		worker.RegisterSignal(registry, ApproveOrder, Approve, func(workflow.Context, Approval) error { return nil }),
+		worker.RegisterQuery(registry, ApproveOrder, CurrentStage, func(ctx workflow.ReadOnlyContext, _ dw.Unit) (Stage, error) {
+			stage, ok := ctx.Value(stageKey{}).(*Stage)
+			if !ok {
+				return Stage{Name: "starting"}, nil
+			}
+			return *stage, nil
+		}),
+	)
+}
+
+func ReadStage(ctx context.Context, sdk *client.Client) (Stage, error) {
+	handle, err := client.SelectWorkflow[string](ctx, sdk, "order-1042")
+	if err != nil {
+		return Stage{}, err
+	}
+	return client.Query(ctx, handle, CurrentStage, dw.Unit{})
 }
 ```
 
-Adressieren Sie den aktuellen Lauf über die öffentliche Instanz-ID:
+
+Der Handler erhält einen `workflow.ReadOnlyContext` mit den Werten, die der
+erneut abgespielte Workflow in seinen Kontext gelegt hat. Er kann keine
+Aktivitäten aufrufen und nicht warten. Siehe
+[Abfragen](../polyglot/go.md#queries) im Go-SDK-Leitfaden.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\WorkflowStub;
+<?php
 
-$workflow = WorkflowStub::load('order-123');
+use DurableWorkflow\Attribute\Query;
+use DurableWorkflow\Attribute\Signal;
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker\QueryContext;
+use DurableWorkflow\Worker\WorkflowContext;
 
-$workflow->currentStage(); // "waiting-for-approval"
-$workflow->query('starts-with', 'waiting'); // true
-$workflow->queryWithArguments('starts-with', ['prefix' => 'waiting']); // true
-```
-
-Wenn Sie einen historischen oder ausgewählten Lauf explizit festlegen möchten,
-fragen Sie stattdessen über `loadRun($runId)` ab:
-
-```php
-$selectedRun = WorkflowStub::loadRun($runId);
-
-$selectedRun->currentStage();
-```
-
-Abfrageverhalten:
-
-- Abfragen sind Replay-sicher: Sie beobachten nur festgeschriebene Historie und verändern keinen Workflow-Zustand.
-- Argumente werden an die annotierte Methode weitergereicht. Deklarieren Sie mit `#[QueryMethod('public-name')]` einen stabilen öffentlichen Namen, damit der Aufruf PHP-Methodenumbenennungen übersteht.
-- `load($instanceId)` fragt den neuesten dauerhaften Lauf der Instanz ab. `loadRun($runId)` adressiert einen bestimmten Lauf, etwa für Abfragen vor Continue-as-new.
-- Angenommene, aber noch nicht angewendete Signale und Updates sind in der Befehlshistorie sichtbar. Sie zählen erst zum angewendeten Zustand, wenn der Worker `SignalApplied` / `UpdateApplied` aufzeichnet.
-
-Deklarieren Sie eine Workflow-Abfragemethode mit der Annotation `QueryMethod`.
-Das optionale Zeichenfolgenargument legt einen dauerhaften öffentlichen
-Abfragenamen fest, der PHP-Methodenumbenennungen übersteht:
-
-```php
-use Workflow\QueryMethod;
-use Workflow\V2\Workflow;
-
-final class MyWorkflow extends Workflow
+final class OrderApprovalWorkflow
 {
-    private bool $ready = false;
-
-    #[QueryMethod('is-ready')]
-    public function getReady(): bool
+    #[Workflow('orders.approval')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        return $this->ready;
+        $context->waitCondition(
+            static fn (): bool => $context->signals('approve') !== [],
+            key: 'order-approved',
+        );
+
+        return $context->signals('approve')[0][0];
     }
+
+    #[Signal('approve')]
+    public function approve(string $approvedBy): void
+    {
+    }
+
+    // Reads the run's committed history and returns the answer.
+    #[Query('current-stage')]
+    public function currentStage(QueryContext $context): string
+    {
+        foreach ($context->events('SignalReceived') as $event) {
+            if (($event['payload']['signal_name'] ?? null) === 'approve') {
+                return 'approved';
+            }
+        }
+
+        return 'waiting-for-approval';
+    }
+}
+
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
+
+$stage = $client->queryWorkflow('order-1042', 'current-stage');
+```
+
+
+Eine `#[Query]`-Methode läuft auf einer neuen Instanz der Klasse, nicht auf dem
+Zustand des erneut abgespielten Workflows. Sie erhält einen `QueryContext` mit
+der ID des Laufs und seiner festgeschriebenen Historie und berechnet ihre
+Antwort daraus. `Worker::registerQuery()` fügt einen Abfrage-Handler ohne
+Attribut hinzu. Siehe
+[Query-Ergebnisse mit Binärwerten](../polyglot/php.md#query-binary-results) im
+PHP-SDK-Leitfaden.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Client, workflow
+
+
+@workflow.defn(name="orders.approval")
+class OrderApproval:
+    def __init__(self) -> None:
+        self.stage = "waiting-for-approval"
+        self.approved_by: str | None = None
+
+    @workflow.signal("approve")
+    def approve(self, approved_by: str) -> None:
+        self.approved_by = approved_by
+        self.stage = "approved"
+
+    # Runs against state rebuilt by replaying the run's history.
+    @workflow.query("current-stage")
+    def current_stage(self) -> str:
+        return self.stage
+
+    def run(self, ctx: workflow.WorkflowContext, order_id: str):
+        yield ctx.wait_condition(lambda: self.approved_by is not None, key="order-approved")
+        return self.approved_by
+
+
+async def read_stage(client: Client) -> str:
+    receipt = await client.query_workflow("order-1042", "current-stage")
+    return receipt["result"]
+```
+
+
+Eine `@workflow.query`-Methode läuft auf der Workflow-Instanz, nachdem der
+Worker den Lauf erneut abgespielt hat, und liest daher dieselben Attribute wie
+der Workflow-Code. Sie darf sie nicht ändern. Siehe
+[Signale, Abfragen und Updates](../polyglot/python.md#signals-queries-and-updates)
+im Python-SDK-Leitfaden.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Client, QueryContext, Worker};
+
+fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
+    worker.register_workflow("orders.approval", |ctx, _input| async move {
+        let approval = ctx.next_signal("approve").await?;
+        Ok(approval[0].clone())
+    });
+    worker.declare_workflow_signals("orders.approval", &["approve"])?;
+    // Runs against the run's replayed history and returns the answer.
+    worker.register_query("orders.approval", "current-stage", |ctx: QueryContext, _args| async move {
+        let stage = if ctx.signals("approve").is_empty() { "waiting-for-approval" } else { "approved" };
+        Ok(json!(stage))
+    });
+    Ok(())
+}
+
+async fn read_stage(client: &Client) -> durable_workflow::Result<()> {
+    let stage = client.query_workflow("order-1042", "current-stage", json!([])).await?;
+    println!("{stage}");
+    Ok(())
 }
 ```
 
-Rufen Sie zum Abfragen die Methode an der Workflow-Instanz auf. Sie gibt die
-Daten aus dem Workflow zurück.
 
-```php
-use Workflow\V2\WorkflowStub;
+Ein `register_query`-Handler erhält einen `QueryContext` mit der Eingabe des
+Laufs, seinen festgeschriebenen Signalen und seiner Historie.
+`register_replayed_query` spielt den Workflow stattdessen in einen Zustandswert
+ab, den der Handler liest. Siehe
+[Workflow-Listen und vollständiger Laufverlauf](../polyglot/rust.md#workflow-lists-and-history)
+im Rust-SDK-Leitfaden.
 
-$workflow = WorkflowStub::load('order-123');
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-$ready = $workflow->getReady();
-$sameReady = $workflow->query('is-ready');
+```ts title="queries.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineQuery, defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const approve = defineSignal<[approvedBy: string]>('approve');
+export const currentStage = defineQuery<[], string>('current-stage');
+
+export const orderApproval = defineWorkflow(
+  'orders.approval',
+  async (ctx, orderId: string) => {
+    let stage = 'waiting-for-approval';
+    ctx.setQueryHandler(currentStage, () => stage);
+    const [approvedBy] = await ctx.waitForSignal(approve);
+    stage = 'approved';
+    return approvedBy;
+  },
+  { signals: [approve], queries: [currentStage] },
+);
+
+const client = new Client({
+  endpoint: process.env.DURABLE_WORKFLOW_SERVER_URL ?? 'http://localhost:8080',
+  token: process.env.DURABLE_WORKFLOW_AUTH_TOKEN,
+});
+const stage = await client.handle<string>('order-1042').query(currentStage);
 ```
 
-Verwenden Sie `queryWithArguments()`, wenn Ihr Aufrufer bereits eine positionale
-Liste oder eine Zuordnung benannter Parameter hat:
 
-```php
-use Workflow\V2\WorkflowStub;
+Der Handler liest die Variablen des erneut abgespielten Workflows und gibt
+seine Antwort synchron zurück. Er darf keinen Zustand ändern. Ein
+fehlgeschlagener Handler wirft im Client `WorkflowQueryFailedError`. Siehe
+[Abfragen](../polyglot/typescript.md#queries) im TypeScript-SDK-Leitfaden.
 
-$workflow = WorkflowStub::load('order-123');
+</TabItem>
+</Tabs>
 
-$workflow->queryWithArguments('starts-with', [
-    'prefix' => 'wait',
-]);
-```
+## Abfrageunterstützung nach SDK {#query-support-by-sdk}
 
-Waterline verwendet die Abfragevertragsoberfläche des ausgewählten Laufs.
-Das Dashboard zeigt `declared_query_targets[*]` neben Signalen und Updates,
-ermöglicht die Abfrageausführung aber nur bei `can_query = true`. Die
-Betreiberabfrage für den ausgewählten oder aktuellen Lauf sendet JSON-
-`arguments` per POST an
-`/waterline/api/instances/{instanceId}/queries/{query}` oder
-`/waterline/api/instances/{instanceId}/runs/{runId}/queries/{query}`.
-Die Ausführung erfordert weiterhin eine ladbare Workflow-Definition, weil der
-ausgewählte Lauf vor Aufruf der Abfragemethode erneut abgespielt werden muss.
-Existieren dauerhafte Abfrageziele, aber die Definition ist nicht verfügbar,
-melden die Laufdetails `can_query = false` mit
-`query_blocked_reason = workflow_definition_unavailable`. Abfrage-POSTs geben
-HTTP `409 Conflict` mit `blocked_reason = workflow_definition_unavailable`
-zurück. Hat der Lauf nur einen unvollständigen Snapshot, den der aktuelle Build
-nicht mehr vervollständigen kann, melden die Details
-`declared_contract_source = unavailable`. Erhaltene Abfrageziele bleiben als
-Diagnosemetadaten sichtbar, benannte Abfrageargumente werden aber weiterhin mit
-`422` abgelehnt, bis ein kompatibler Build den fehlenden Vertrag speichert.
+| Operation | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| Handler liest den Zustand des erneut abgespielten Workflows | Ja, über Kontextwerte | Nein; er liest die festgeschriebene Historie | Ja | Mit `register_replayed_query` | Ja |
+| Handler liest die festgeschriebene Historie | Nein | `QueryContext` | Nein | `QueryContext` | Nein |
+| Einen bestimmten Lauf abfragen | `client.SelectRun` | Argument `runId` | Nein; nur den aktuellen Lauf | `query_workflow_run` | Nein; nur den aktuellen Lauf |
 
-Die öffentliche Webhook-Brücke stellt dieselbe Replay-sichere
-Abfrageoberfläche außerhalb von Waterline bereit:
+## Einen Abfrage-Handler schreiben {#write-a-query-handler}
 
-```text
-POST /webhooks/instances/{instanceId}/queries/{query}
-POST /webhooks/instances/{instanceId}/runs/{runId}/queries/{query}
-```
+- Halten Sie den Handler schnell und frei von Seiteneffekten. Er läuft auf
+  einem Worker, während eines kurzlebigen Tasks, möglicherweise viele Male.
+- Ein Handler kann keine Aktivitäten, Timer oder anderen dauerhaften
+  Operationen starten, und nichts, was er tut, wird aufgezeichnet.
+- Geben Sie nur zurück, was der Aufrufer braucht. Die Antwort wird wie andere
+  Werte in der [Payload-Hülle](../polyglot/avro-value-protocol.md)
+  übertragen.
+- Deklarieren Sie die Abfrage. Sobald der Lauf irgendeine Abfrage deklariert,
+  lehnt der Server Namen ab, die er nicht deklariert. Ein Lauf behält die
+  Deklarationen, mit denen er gestartet ist, daher ist eine Abfrage, die ein
+  neuer Worker hinzufügt, auf früher gestarteten Läufen nicht verfügbar.
 
-Diese Webhook-Routen akzeptieren dasselbe JSON-Feld `arguments` wie Waterline,
-geben bei Erfolg ein typisiertes JSON-`result` zurück und verwenden dieselbe
-Fehlerform für ungültige Argumente (`422` mit `validation_errors`) und
-Replay-Blockaden (`409` mit `blocked_reason`). Solange die aktuelle
-Workflow-Definition ladbar ist, können Aufrufer die Abfrage entweder über ihr
-dauerhaftes Ziel `#[QueryMethod('public-name')]` oder den zugrunde liegenden
-PHP-Methodennamen adressieren. Erfolgreiche HTTP-Antworten normalisieren
-`query_name` zurück auf das dauerhafte öffentliche Ziel, damit externe Aufrufer
-sich nicht auf Details der Methodenumbenennung festlegen.
-
-<QuerySimulator />
-
-**Wichtig:** Anders als Signale bringt eine Abfrage die Workflow-Ausführung
-nicht voran.
+Eine Abfrage liest den Lauf über einen Worker. Um viele Läufe zu filtern oder
+aufzulisten, zeichnen Sie den Wert stattdessen als
+[Suchattribut](./search-attributes.md) auf, und verwenden Sie für den Status
+eines Laufs [Workflow-Status](../defining-workflows/workflow-status.md).

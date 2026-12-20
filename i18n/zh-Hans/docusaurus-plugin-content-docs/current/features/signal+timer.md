@@ -1,116 +1,251 @@
 ---
 sidebar_position: 5
+title: 信号 + 定时器
+description: 在 Durable Workflow Server 上带截止时间地等待信号或条件，并了解在 Go、PHP、Python、Rust 和 TypeScript 中信号与定时器竞争时哪个输入胜出。
+tags:
+  - signals
+  - timers
+  - human-in-the-loop
+keywords:
+  - 带超时的信号
+  - 带截止时间的等待
+  - 审批超时
 ---
 
-# 信号与定时器 {#signal--timer}
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-:::caution 嵌入式 Laravel 库
+# 信号 + 定时器 {#signal-timer}
 
-本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+工作流经常要等待外部输入（例如一次审批），但如果输入没有按时到达，就必须继续往下执行。
+限时等待以两种方式之一结束：输入先到达，或截止时间先到。工作流代码会得到一个说明
+发生了哪一种情况的值，并且重放时总是得到相同的答案。
 
-:::
+## Server 记录什么 {#what-the-server-records}
 
-`Workflow\V2` 支持以 `await($condition, timeout: $seconds, conditionKey: $key)` 进行带超时的条件等待，也支持以 `await('signal-name', timeout: $seconds)` 进行带超时的具名信号等待。
+限时等待是一个工作流命令，Server 会把它记录为两个相互关联的事实：
 
-当工作流应在某个持久重放状态变为真后立即继续，但即使状态一直不变也应在截止时间后解除阻塞时，使用此功能。
+- 一条等待记录和一个打开事件：等待具名信号时为 `SignalWaitOpened`，
+  等待谓词时为 `ConditionWaitOpened`，其中包含条件键和以秒为单位的超时；
+- 一个类型为 `signal_timeout` 或 `condition_timeout` 的定时器，
+  带有一个 `TimerScheduled` 事件和到期时间。
 
-服务模式下的 PHP 工作流使用 `WorkflowContext::waitCondition()` 和 `deferCondition()` 的 `timeout`。从 PHP SDK 3.9.0 起，它接受与嵌入式 `await()` 相同的时长字符串和间隔；参见 [PHP SDK 时长](../polyglot/php.md#durations)。
+之后，该等待只会解决一次：
 
-```php
-use Workflow\UpdateMethod;
-use function Workflow\V2\await;
-use Workflow\V2\Attributes\Type;
-use Workflow\V2\Workflow;
+| 结果 | 历史 |
+| --- | --- |
+| 信号在截止时间之前到达，或谓词在截止时间之前变为 true。 | `SignalApplied` 或 `ConditionWaitSatisfied`。Server 取消定时器并记录 `TimerCancelled`。 |
+| 截止时间先到。 | `TimerFired`；对于条件等待，随后是 `ConditionWaitTimedOut`。 |
 
-use function Workflow\V2\minutes;
+截止时间之后到达的信号仍会按照[信号](./signals.md#what-the-server-records-and-refuses)
+中所述被接受和记录。它不会改变已记录的结果。工作流代码可以在之后的等待中读取它。
 
-#[Type('approval-with-timeout')]
-class MyWorkflow extends Workflow
-{
-    private bool $ready = false;
+超时以整秒为单位。截止时间是一条持久的定时器行，因此能够在 Worker 重启和 Server
+重启后保留；参见[定时器](./timers.md)。
 
-    public function handle(): string
-    {
-        $approved = await(fn () => $this->ready, timeout: minutes(5), conditionKey: 'approval.ready');
+## 哪个输入胜出 {#which-input-wins}
 
-        return $approved ? 'approved' : 'timed out';
-    }
+Server 按照输入在历史中的位置对它们排序，而不是按照 Worker 碰巧评估它们的时间：
 
-    #[UpdateMethod]
-    public function markReady(bool $ready = true): array
-    {
-        $this->ready = $ready;
+- 在该等待的 `TimerFired` 事件之前记录的信号可以满足该等待，即使 Worker
+  是在定时器触发之后才应用它的。
+- 在 `TimerFired` 之后记录的信号不能满足该等待。
+- 当有多个输入都能满足谓词时，历史中的第一个胜出。
 
-        return ['ready' => $this->ready];
-    }
+这种排序需要启用了有序等待编写的 Native Server 3.27.0 或更高版本，以及
+PHP SDK 3.29.0、Python SDK 2.23.1 或 Rust SDK 4.24.0 或更高版本。
+在自托管的 Server 上，有序等待编写默认处于关闭状态。上线操作手册和更新规则参见
+[限时条件的排序](../polyglot/workflow-signals.md#timed-condition-order)。
+
+## 等待审批 24 小时 {#wait-for-approval-for-24-hours}
+
+每个示例最多等待 24 小时以接收 `approve` 信号，并在截止时间先到时返回不同的结果。
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	"errors"
+	"time"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct{ ID string }
+
+type Approval struct{ By string }
+
+type approvedByKey struct{}
+
+var (
+	ApproveOrder = dw.Workflow[Order, string]("orders.approval")
+	Approve      = dw.Signal[Approval]("approve")
+)
+
+func Register(registry *worker.Registry) error {
+	return errors.Join(
+		worker.RegisterWorkflow(registry, ApproveOrder, func(ctx workflow.Context, order Order) (string, error) {
+			approvedBy := new(string)
+			ctx = workflow.WithValue(ctx, approvedByKey{}, approvedBy)
+			approved, err := workflow.AwaitCondition(ctx, workflow.ConditionOptions{
+				Key: "order-approved", Revision: "v1", Timeout: 24 * time.Hour,
+			}, func() bool { return *approvedBy != "" })
+			if err != nil {
+				return "", err
+			}
+			if !approved {
+				return order.ID + " timed out", nil
+			}
+			return order.ID + " approved by " + *approvedBy, nil
+		}),
+		// The handler runs inside AwaitCondition, with the workflow's values.
+		worker.RegisterSignal(registry, ApproveOrder, Approve, func(ctx workflow.Context, input Approval) error {
+			*ctx.Value(approvedByKey{}).(*string) = input.By
+			return nil
+		}),
+	)
 }
 ```
 
-import SignalTimerSimulator from '@site/src/components/SignalTimerSimulator';
+`workflow.AwaitSignal` 没有截止时间。请使用带 `Timeout` 的 `workflow.AwaitCondition`，
+并让信号处理器修改谓词读取的状态。截止时间胜出时，`AwaitCondition` 返回 `false`。
+`Timeout` 以整秒为单位。参见 Go SDK 指南中的[信号](../polyglot/go.md#signals)。
 
-<SignalTimerSimulator />
-
-带 `timeout:` 参数的 `await()` 行为如下：
-
-- 谓词只能依赖重放的持久输入，如活动结果、更新修改或子工作流结果。非持久状态不会唤醒等待。
-- 可选条件键是稳定的等待运维标签。重放根据先前历史校验该键，防止重新部署悄然将同一工作流步骤用于不同谓词。
-- 谓词在定时器触发前变为真时，`await()` 返回 `true`。
-- 截止时间先到达时，`await()` 返回 `false`。
-
-可使用定时器简写辅助函数表达易读的超时值：`seconds()`、`minutes()`、`hours()`、`days()`、`weeks()`、`months()`、`years()`。
-
-要从应用代码持久地改变谓词，请调用声明的更新：
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\WorkflowStub;
+<?php
 
-$workflow = WorkflowStub::load('approval-with-timeout');
+use DurableWorkflow\Attribute\Signal;
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Worker\WorkflowContext;
 
-$workflow->markReady();
-```
-
-嵌入式 Laravel 模式按运行历史中的事件顺序判定。在该等待对应的 `TimerFired` 事件之前接受的更新，即使在定时器触发后才由 Worker 应用，也可以使条件成立。以第一个满足条件的状态为准。失败的更新以及在 `TimerFired` 之后接受的更新都不能使这次等待的条件成立。事件时间戳相同时，按它们在历史中的位置判定先后。等待结束后，重放使用已记录的结果。
-
-`select()` 内的条件与其超时之间也适用同一规则。具名信号在对应的 `TimerFired` 事件之前收到时，可以结束等待。
-
-对于具名信号，`await('name', timeout: minutes(5))` 在信号到达时返回信号载荷，超时先发生时返回 `null`。`null` 专用于超时：无参数信号解析为 `true`，一个参数解析为该值，多个参数解析为数组。`Workflow\V2` 不使用旧版 `#[SignalMethod]` 状态修改方法来更改工作流状态。
-
-有关服务模式中的顺序，请参阅[Native Server 上带超时的条件等待](../polyglot/workflow-signals.md#timed-condition-order)。
-
-## `awaitWithTimeout()` 辅助函数 {#awaitwithtimeout-helper}
-
-`Workflow::awaitWithTimeout($timeout, $condition, $conditionKey = null)` 是 `await($condition, timeout: $timeout, conditionKey: $conditionKey)` 的简写封装。参数顺序将截止时间放在前面，使调用处的超时意图清晰可见。
-
-```php
-use function Workflow\V2\{await, minutes};
-use Workflow\V2\Workflow;
-
-#[Type('approval-with-timeout')]
-class MyWorkflow extends Workflow
+final class OrderApprovalWorkflow
 {
-    private bool $ready = false;
-
-    public function handle(): string
+    #[Workflow('orders.approval')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        $approved = Workflow::awaitWithTimeout(
-            minutes(5),
-            fn () => $this->ready,
-            'approval.ready',
+        $approved = $context->waitCondition(
+            static fn (): bool => $context->signals('approve') !== [],
+            key: 'order-approved',
+            timeout: '24 hours',
         );
+        if (!$approved) {
+            return "{$orderId} timed out";
+        }
+        [$approvedBy] = $context->signals('approve')[0];
 
-        return $approved ? 'approved' : 'timed out';
+        return "{$orderId} approved by {$approvedBy}";
     }
 
-    #[UpdateMethod]
-    public function markReady(bool $ready = true): array
+    #[Signal('approve')]
+    public function approve(string $approvedBy): void
     {
-        $this->ready = $ready;
-
-        return ['ready' => $this->ready];
     }
 }
 ```
 
-返回语义与带 `timeout:` 参数的 `await()` 相同：可调用谓词的条件先满足时返回 `true`，截止时间先到达时返回 `false`；具名信号先到达时返回信号载荷，截止时间先到达时返回 `null`。
+截止时间胜出时，`waitCondition()` 返回 `false`。超时可以是秒数、诸如 `'24 hours'`
+的时长字符串或 `DateInterval`。参见 PHP SDK 指南中的[时长](../polyglot/php.md#durations)。
 
-`awaitWithTimeout()` 表达“最多等待这么久直到条件满足”，而非“等待条件并附带超时选项”。选择调用处更清晰的形式即可，运行时同等处理二者，记录的工作流历史也相同。
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import workflow
+
+
+@workflow.defn(name="orders.approval")
+class OrderApproval:
+    def __init__(self) -> None:
+        self.approved_by: str | None = None
+
+    @workflow.signal("approve")
+    def approve(self, approved_by: str) -> None:
+        self.approved_by = approved_by
+
+    def run(self, ctx: workflow.WorkflowContext, order_id: str):
+        approved = yield ctx.wait_condition(
+            lambda: self.approved_by is not None, key="order-approved", timeout=24 * 3600,
+        )
+        if not approved:
+            return f"{order_id} timed out"
+        return f"{order_id} approved by {self.approved_by}"
+```
+
+截止时间胜出时，`ctx.wait_condition()` 产出 `False`。超时以秒为单位。参见
+Python SDK 指南中的[条件等待时钟](../polyglot/python.md#condition-wait-clock)。
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Worker};
+use std::time::Duration;
+
+fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
+    worker.register_workflow("orders.approval", |ctx, input| async move {
+        let order_id = input[0].as_str().unwrap_or_default().to_owned();
+        let approval = ctx
+            .next_signal("approve")
+            .timeout(Duration::from_secs(24 * 3600))
+            .await?;
+        match approval {
+            Some(arguments) => Ok(json!(format!("{order_id} approved by {}", arguments[0]))),
+            None => Ok(json!(format!("{order_id} timed out"))),
+        }
+    });
+    worker.declare_workflow_signals("orders.approval", &["approve"])
+}
+```
+
+截止时间胜出时，`next_signal(...).timeout(...)` 返回 `None`。对于谓词，
+`wait_condition!(ctx, "key", timeout: ..., predicate)` 返回
+`ConditionWaitResult::TimedOut`。参见 Rust SDK 指南中的
+[条件等待截止时间](../polyglot/rust.md#condition-wait-deadlines)。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="signal-timer.ts"
+import { defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const approve = defineSignal<[approvedBy: string]>('approve');
+
+export const orderApproval = defineWorkflow(
+  'orders.approval',
+  async (ctx, orderId: string) => {
+    const approval = await ctx.waitForSignal(approve, { timeout: 24 * 60 * 60 });
+    if (approval === null) {
+      return `${orderId} timed out`;
+    }
+    return `${orderId} approved by ${approval[0]}`;
+  },
+  { signals: [approve] },
+);
+```
+
+截止时间胜出时，带 `timeout` 的 `ctx.waitForSignal()` 解析为 `null`，
+`ctx.condition(key, predicate, { timeout })` 解析为 `false`。两者的超时都以整秒为单位。
+参见 TypeScript SDK 指南中的[定时器](../polyglot/typescript.md#timers)。
+
+</TabItem>
+</Tabs>
+
+## 选择一种等待 {#choose-a-wait}
+
+| 等待对象 | 使用 |
+| --- | --- |
+| 一个具名信号 | Go 带信号处理器的 `AwaitCondition`、PHP 基于 `signals()` 的 `waitCondition()`、Python `wait_condition()`、Rust `next_signal(...).timeout(...)`、TypeScript `waitForSignal(..., { timeout })` |
+| 由多个信号或更新修改的状态 | 各 SDK 中带超时的条件等待；参见[条件等待](./condition-waits.md) |
+| 信号、定时器、活动或子工作流中最先完成的一个 | 首个完成选择；各 SDK 支持的组合参见[能力索引](../capabilities.md) |
+
+为每个条件等待指定一个稳定的键，例如 `order-approved`。重放会把该键与历史对照检查，
+因此之后的部署无法把同一个步骤复用于不同的谓词。当谓词的含义改变时，请更改键或其修订版本；
+参见[版本管理](./versioning.md)。

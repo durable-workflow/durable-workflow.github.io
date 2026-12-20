@@ -1,5 +1,7 @@
 ---
 sidebar_position: 18
+title: メッセージストリーム
+description: Durable Workflow Server でワークフローに順序付きで重複排除されたメッセージを追加し、Worker の再起動や continue-as-new をまたいで、PHP、Python、Rust のワークフローコードでバッチとして受信します。
 tags:
   - message-streams
   - workflows
@@ -7,175 +9,242 @@ tags:
   - AI
 keywords:
   - メッセージストリーム
-  - ワークフローの inbox
-  - ワークフローの outbox
-  - MessageStream
-  - 繰り返し送るワークフローメッセージ
+  - ワークフローの受信箱
+  - 順序付きのワークフローメッセージ
+  - 繰り返し届くワークフローメッセージ
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # メッセージストリーム {#message-streams}
 
-:::caution Laravel 組み込みライブラリ
+メッセージストリームは、ワークフロー上の名前付きで順序付きの受信箱です。プロデューサーは
+それぞれ固有のメッセージ ID を持つメッセージを追加し、ワークフローコードはそれらを順番に、
+バッチとして受信します。Server は位置を割り当て、重複を取り除き、ワークフローが
+continue-as-new した場合でも、ストリーム内でのワークフローの読み取り位置を保持します。
+チャットのやり取り、別のシステムからのイベント、人間からの返信のように、繰り返し届く一連の
+入力にはストリームを使ってください。単一のイベントには[シグナル](./signals.md)を、送信側が
+結果を必要とする場合は[更新](./updates.md)を使ってください。
 
-このページでは Laravel 組み込みライブラリ（`durable-workflow/workflow`）について説明します。このライブラリは凍結されており、セキュリティ修正は提供されますが、新機能は追加されません。新しいプロジェクトではサービスモードを使います。[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)を参照してください。
+メッセージストリームは、ワークフローへの入力を運びます。ワークフローからの出力を読み手に
+公開するには、[ワークフローストリーム](../polyglot/workflow-streams.md)を使ってください。
 
-:::
+## Server が記録するものと拒否するもの {#what-the-server-records-and-refuses}
 
-メッセージストリームは、人の入力ループ、アシスタントの応答、ワークフロー間通知など、リプレイと continue-as-new を越えて保持する順序付きメッセージを繰り返し扱う v2 の記述 API です。
+メッセージは
+`POST /api/workflows/{workflowId}/message-streams/{streamName}/messages` で追加します。
+ボディには `message_id` と、`input` としてメッセージの引数を含めます。ストリームは
+一つの実行ではなく、ワークフロー ID に属します。
 
-このページは埋め込み Laravel の inbox/outbox API を説明します。Server が所有する[ワークフローストリーム](/docs/polyglot/workflow-streams/)も意味が一致する箇所ではストリーム、オフセット、保留数、ライフサイクル、エラーという名前を使いますが、出力専用です。サービスモードに受信メッセージや continue-as-new のカーソル転送を追加するものではありません。
+Server はメッセージを受け付けると、次のことを行います。
 
-ワークフローでは正式なファサードを使います。
+- 1 から始まる、ストリームの次の位置をメッセージに与えます。
+- 同じトランザクションで、それをワークフローの現在の実行への配信として記録し、実行を
+  起こします。
+- `202` と、`outcome: "accepted"`、`position`、ストリームの `cursor_position` で応答します。
 
-- `$this->inbox('stream-key')`
-- `$this->outbox('stream-key')`
-- `$this->messages('stream-key')`
-- `Workflow\V2\MessageStream`
+Server はカーソル、つまりワークフローが消費した最大の位置を保持します。ワークフローコードが
+バッチを受信すると、Worker の次の完了でカーソルが進み、Server は `MessageCursorAdvanced`
+イベントを記録します。位置、保留中のメッセージ、カーソル、開いている待機はデータベースの行
+なので、Worker の入れ替えや Server の再起動の後も残ります。
 
-ワークフローコードから `workflow_messages` やカーソルの行を直接書き込まないでください。安定した契約はファサードです。下位のメッセージサービスはパッケージ・ランタイム統合用です。
+ストリーム内にすでにある `message_id` での追加は、再び配信されません。
 
-:::warning Workflow 2.20.3 より前のメッセージストリーム
+| 追加 | 結果 |
+| --- | --- |
+| 同じ `message_id`、同じペイロード | `200`、`outcome: "duplicate"`、元の位置。再び配信されるものはありません。 |
+| 同じ `message_id`、異なるペイロード | `409`、`reason: "message_identity_conflict"`、元の位置。 |
 
-ワークフローコードは、後続のワークフロータスクのたびに、またクエリのたびにリプレイされます。Workflow 2.20.0 までのリリースでは、`outbox()->sendReference()` はリプレイのたびに送信メッセージと受信メッセージを新たに書き込み、`inbox()->receive()` と `receiveOne()` はリプレイ時に別のメッセージを返したり、何も返さなかったりすることがあります（[workflow#1010](https://github.com/durable-workflow/workflow/issues/1010)）。Workflow 2.20.1 は送信と受信をリプレイ用に記録し、クエリによるメッセージの
-書き込みや消費を防ぎます。空の受信と、ステップをまたいで保持したストリームには、
-以下で説明する 2.20.3 の追加のリプレイ修正が必要です。
+次の場合、Server は追加を拒否します。
 
-- 以前のリリースで重複した行は削除されません。論理的な送信ごとに `reply:{turn}` のような安定した `idempotencyKey` を与え、以前のリリースが書き込んだストリームを消費するときは `idempotency_key` で重複を除いてください。以前のリリースが誤ったステップで消費したメッセージは、消費済みのままです。
-- シグナル、更新、すべてのストリームは一つのメッセージカーソルを共有します。
-  2.20.2 以前では、シグナル、更新、別のストリームでの受信によってカーソルが
-  保留中のメッセージより先へ進み、それらを隠すことがあります
-  （[workflow#1011](https://github.com/durable-workflow/workflow/issues/1011)）。
-  これらのバージョンでのシグナル順序の問題には、メッセージより先にシグナルを
-  送り、シグナルや条件がメッセージの存在を示した後でのみ受信してください。
+| 拒否 | ステータスと `reason` |
+| --- | --- |
+| その ID のワークフローが名前空間に存在しない。 | `404`、`instance_not_found` |
+| ワークフローの現在の実行が閉じている。 | `409`、`run_not_active` |
+| ストリーム名が、`A-Z`、`a-z`、`0-9`、`.`、`_`、`:`、`-` からなる 1～128 文字ではない。 | `422` と `stream_name` |
+| `message_id` がない、または同じ文字の集合からなる 1～191 文字ではない。 | `422` と `message_id` |
+| 実行がすでにメッセージを含めて `pending_signal_count` 個の未適用シグナルを保持している、またはメッセージが `payload_size` より大きい。 | `409`、`message_stream_not_supported` と `detail: "structural_limit_exceeded"`。[構造上の制限](../constraints/structural-limits.md#pending-signals-and-updates)を参照 |
 
-:::
+メッセージは予約名 `__durable_workflow_message_stream` を持つシグナルとして運ばれるため、
+保留中のシグナルの制限にはメッセージも数えられ、クライアントはその名前を通常のシグナルとして
+送信できません。ワークフローコードはストリームを宣言しません。
 
-## ストリームのアップグレードとロールバック {#stream-upgrades}
+`GET /api/workflows/{workflowId}/message-streams` はワークフローのストリームを一覧表示し、
+`.../message-streams/{streamName}` は一つのストリームを表示します。各エントリには
+`last_position`、`cursor_position`、`pending_count`、開いている待機があればその待機、重複した
+追加と不正な追加の件数、最後の追加の結果とメッセージ ID が含まれます。診断情報には
+ペイロードは含まれません。
 
-Workflow 2.20.3 では、共有カーソルが `receive()`、`receiveOne()`、`peek()`、
-`pendingCount()`、`hasPending()` から保留メッセージを隠すことはなくなりました。
-受信は引き続き連番順とバッチの上限に従います。アップグレード後、受信ループは、
-共有カーソルが以前隠していた古い保留メッセージを、新しいメッセージより先に
-返すことがあります。
+## メッセージを追加して受信する {#append-and-receive-messages}
 
-リプレイ中の受信は、元のステップが消費した内容を返します。元の呼び出しが何も
-見つけなかった場合、リプレイでも何も返しません。初めて実行される更新ハンドラーは
-引き続き受信できます。プロパティに保持したストリームは、ストリームを開いた
-ステップではなく、現在のワークフローステップで受信を記録するようになりました。
-以前のリリースでストリームを開いたステップに記録された受信も、引き続き
-リプレイできます。
+各例では、`order-events` ストリームから最大 10 件のメッセージを受信し、ID が
+`order-event:77` のメッセージを一つ追加します。
 
-埋め込みアプリケーションを 2.20.3 より前のバージョンに戻す前に、新しいパッケージが
-書き込んだ履歴で[リプレイテストの基準](../testing.md#replay-before-deployment)を
-満たしてください。以前のバージョンは保持したストリームの受信を開いたステップで
-検索するため、その実行のリプレイ結果が変わる可能性があります。ロールバックすると、
-共有カーソル、空の受信のリプレイ、fake タスク処理の精度の不具合も再発します。
-[タグの互換性に関する注記](https://github.com/durable-workflow/workflow/blob/2.20.3/CHANGELOG.md#2203---2026-11-04)を参照してください。
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-[workflow#1024](https://github.com/durable-workflow/workflow/issues/1024) のクエリ制限は
-残っています。クエリはハンドラーを誤ったステップでリプレイするため、更新ハンドラーが
-受信したメッセージに対して何も返さない場合があります。クエリはメッセージ行を
-変更しません。ワークフロー自身のリプレイと完了時の出力は、引き続きハンドラーが
-受信した内容を返します。
+Go SDK はメッセージストリームを提供していません。Go のワークフローは、繰り返し届く入力を
+シグナルとして受信します。Go SDK ガイドの[シグナル](../polyglot/go.md#signals)を参照して
+ください。それでも Go のプログラムは、上記の追加ルートへの HTTP リクエストによって、PHP、
+Python、Rust のワークフローが読み取るストリームにメッセージを追加できます。
 
-## メッセージの受信 {#receiving-messages}
-
-永続カーソルを進めずに保留中の受信メッセージを調べるには `peek()` を使います。消費してカーソルの前進を履歴に記録する準備ができたら `receive()` または `receiveOne()` を使います。
-
-```php
-use Workflow\V2\Workflow;
-
-final class ApprovalInboxWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        $pending = $this->inbox('approval.requests')->peek(limit: 10);
-
-        if ($pending->isEmpty()) {
-            return ['status' => 'waiting'];
-        }
-
-        $message = $this->inbox('approval.requests')->receiveOne();
-
-        return [
-            'status' => 'received',
-            'payload_reference' => $message?->payload_reference,
-            'correlation_id' => $message?->correlation_id,
-        ];
-    }
-}
-```
-
-`peek()` は読み取り専用です。`receive()` と `receiveOne()` は消費済みとし、現在の実行の永続カーソルを進めます。この前進は履歴上の事実なので、リプレイ、Waterline のエクスポート、continue-as-new の引き継ぎが消費済み入力を把握できます。
-
-## 参照の送信 {#sending-references}
-
-順序付きの送信メッセージを公開するには `outbox(...)->sendReference(...)` を使います。メッセージテーブルはルーティングメタデータとペイロード参照を保存し、大きな内容やアプリ所有の内容はアプリのペイロードストアに保持します。
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Workflow;
+<?php
 
-final class AssistantReplyWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker\MessageStreamMessage;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class OrderInboxWorkflow
 {
-    public function handle(string $targetWorkflowId, string $replyReference): array
+    #[Workflow('orders.message-inbox')]
+    public function run(WorkflowContext $context): array
     {
-        $message = $this->outbox('ai.assistant')->sendReference(
-            targetInstanceId: $targetWorkflowId,
-            payloadReference: $replyReference,
-            correlationId: $this->workflowId(),
-            metadata: ['kind' => 'assistant_reply'],
+        // Waits for at least one message, then returns up to ten in position order.
+        $messages = $context->messageStream('order-events')->receive(maxItems: 10);
+
+        return array_map(
+            static fn (MessageStreamMessage $message): array => [
+                'message_id' => $message->messageId,
+                'position' => $message->position,
+            ],
+            $messages,
         );
-
-        return [
-            'status' => 'sent',
-            'stream' => $message->stream_key,
-            'sequence' => $message->sequence,
-        ];
     }
+}
+
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
+
+$receipt = $client->appendMessageStream(
+    'order-1042',
+    'order-events',
+    'order-event:77',
+    [['sku' => 'sku-1', 'quantity' => 2]],
+);
+```
+
+`receiveOne()` は単一のメッセージを返します。各 `MessageStreamMessage` には `messageId`、
+`position`、`arguments` があります。ワークフローハンドルの `appendMessage()` は、そのハンドルが
+指すワークフローにメッセージを追加します。PHP SDK ドキュメントの
+[Message streams](https://php.durable-workflow.com/build/message-streams/)を参照して
+ください。
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Client, workflow
+
+
+@workflow.defn(name="orders.message-inbox")
+class OrderInbox:
+    def run(self, ctx: workflow.WorkflowContext):
+        # Waits for at least one message, then returns up to ten in position order.
+        messages = yield from ctx.message_stream("order-events").receive(10)
+        return [{"message_id": m.message_id, "position": m.position} for m in messages]
+
+
+async def append(client: Client) -> None:
+    receipt = await client.append_message_stream(
+        "order-1042", "order-events", "order-event:77", args=[{"sku": "sku-1", "quantity": 2}],
+    )
+    print(receipt["outcome"], receipt["position"])
+```
+
+`receive()` はジェネレーターなので、ワークフローコードは `yield from` で呼び出します。各
+`MessageStreamMessage` には `message_id`、`position`、`arguments` があります。
+ワークフローハンドルの `append_message()` は、そのハンドルが指すワークフローにメッセージを
+追加します。
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Client, Worker};
+
+fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.message-inbox", |ctx, _input| async move {
+        let stream = ctx.message_stream("order-events")?;
+        // Waits for at least one message, then returns up to ten in position order.
+        let messages = stream.receive(10).await?;
+        let received: Vec<_> = messages
+            .iter()
+            .map(|message| json!({"message_id": message.message_id, "position": message.position}))
+            .collect();
+        Ok(json!(received))
+    });
+}
+
+async fn append(client: &Client) -> durable_workflow::Result<()> {
+    let receipt = client
+        .append_message_stream("order-1042", "order-events", "order-event:77", json!([{"sku": "sku-1", "quantity": 2}]))
+        .await?;
+    println!("{} {}", receipt["outcome"], receipt["position"]);
+    Ok(())
 }
 ```
 
-履歴を小さく保ち、永続メッセージの順序とは別にペイロードストアを検証できます。
+`ctx.message_stream()` はストリーム名を確認し、`receive(max_items)` は最初のメッセージを
+待ちます。各メッセージには `message_id`、`position`、引数があります。Rust SDK リファレンスの
+[`MessageStream`](https://docs.rs/durable-workflow/6.6.0/durable_workflow/struct.MessageStream.html)を
+参照してください。
 
-## 新しい実行への継続 {#continue-as-new}
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-メッセージストリームはインスタンスを中心とします。continue-as-new 時、保留中の受信メッセージは次の実行に移り、カーソル位置は引き継がれ、消費済みメッセージは履歴の証拠として元の実行に残ります。Workflow 2.20.1 以前はカーソルだけを移していました。continue-as-new の時点で保留中だったメッセージは終了した実行に残り、次の実行には届きませんでした（[workflow#1018](https://github.com/durable-workflow/workflow/issues/1018)、2.20.2 で修正）。これらのリリースでは、`continueAsNew()` を呼ぶ前に保留中のメッセージを受信するか、引き継ぎ後も残す必要がある入力を[シグナル](./signals.md)として送信してください。実行がまだ適用していない受理済みシグナルは次の実行に移ります。
+TypeScript SDK はメッセージストリームを提供していません。TypeScript のワークフローは、
+繰り返し届く入力をシグナルとして受信します。TypeScript SDK ガイドの
+[シグナル](../polyglot/typescript.md#signals)と
+[SDK が提供しないもの](../polyglot/typescript.md#not-provided)を参照してください。
 
-そのため長期ワークフローは、公開メッセージルートを維持して履歴を減らせます。
+</TabItem>
+</Tabs>
 
-```php
-use function Workflow\V2\continueAsNew;
-use Workflow\V2\Workflow;
+## バッチで受信する {#receive-in-batches}
 
-final class HumanInputLoopWorkflow extends Workflow
-{
-    public function handle(int $iteration = 0): array
-    {
-        $message = $this->inbox('human.replies')->receiveOne();
+一回の受信では、1～100 件のメッセージを要求します。
 
-        if ($message === null) {
-            return ['status' => 'waiting', 'iteration' => $iteration];
-        }
+- 保留中のメッセージがある場合は、最大件数まで位置の順に直ちに返します。
+- 保留中のメッセージがない場合は、Worker が待機を記録し、ワークフローは次の追加で起こされる
+  まで休止します。その後、届いたものを返します。
+- 各メッセージは一度だけ返されます。リプレイは履歴から同じバッチを返すため、代わりの Worker
+  も同じステップで同じメッセージを見ます。
 
-        if ($this->shouldContinueAsNew()) {
-            return continueAsNew($iteration + 1);
-        }
+ワークフローがアクティビティを実行している間に届いたメッセージは、次の受信まで保留状態のまま
+残ります。各ワークフロータスクの履歴とペイロードが小さく保たれるバッチサイズを選んで
+ください。
 
-        return [
-            'status' => 'processed',
-            'iteration' => $iteration,
-            'payload_reference' => $message->payload_reference,
-        ];
-    }
-}
-```
+## Continue-as-new {#continue-as-new}
 
-呼び出し元は同じインスタンス ID を使い、どの実行が現在カーソルを所有しているか知る必要はありません。
+ストリームはワークフロー ID に属するため、プロデューサーは実行をまたいで同じルートに追加し
+続けます。実行が continue-as-new すると、Server はその実行が消費した各ストリームについて、
+ペイロードを含まないカーソルのチェックポイントを記録し、実行が消費していなかったメッセージを
+位置の順に新しい実行へ配信します。消費済みのメッセージは古い実行の履歴に残ります。新しい
+実行の最初の受信は、次の未消費のメッセージを返します。
+[新しい実行への継続](./continue-as-new.md)を参照してください。
 
-## 記述ルール {#authoring-rules}
+## ストリームのコードを安全に変更する {#stream-upgrades}
 
-- `ai.assistant`、`human.replies`、`approval.requests` など意味を表すキーを使い、公開契約の一部として扱います。
-- 調査には `peek()`、永続的な消費には `receive()` / `receiveOne()` を使います。
-- 送信には `sendReference()` を使い、大きなペイロードはアプリのストアに保存して参照を渡します。
-- アプリコードは `Workflow::inbox()`、`Workflow::outbox()`、`MessageStream` を使い、`MessageService`、`WorkflowMessage`、カーソル行への書き込みに依存する記述を避けます。
-- 単発の外部イベントには[シグナル](./signals.md)、要求・応答の状態変更には[更新](./updates.md)、順序付きメッセージの繰り返しとカーソルにはメッセージストリームを使います。
+ストリーム名は、ワークフローとそのプロデューサーとの間の契約の一部です。
+
+- 開いている実行がストリームを読み取っている間は、その名前を維持してください。新しい名前で
+  追加されたメッセージは、古いコードが決して読み取らないストリームで待ち続けます。
+- メッセージの形は、開いているすべての実行が読み取れるように保ってください。
+  [シグナルのペイロード](./signals.md#evolve-a-signal-payload)と同じく、位置引数を変更する
+  代わりに、マップ引数に省略可能なフィールドを追加してください。
+- 受信は記録されるワークフローのステップです。受信の追加、削除、移動は開いている実行の
+  リプレイを変えるため、その変更は[バージョニング](./versioning.md)で切り替えてください。
+- デプロイの前に、古いコードが記録した履歴に対して変更をテストしてください。
+  [テスト](../testing.md)を参照してください。
+
+既存の組み込み型 Laravel アプリケーションは、
+[Laravel アプリをサービスモードへ移行する](/docs/laravel-adoption/)に従ってこれらの呼び出しに
+移行します。

@@ -1,5 +1,7 @@
 ---
 sidebar_position: 18
+title: 消息流
+description: 在 Durable Workflow Server 上向工作流追加有序且去重的消息，并在 PHP、Python 和 Rust 工作流代码中分批接收它们，跨越 Worker 重启和 continue-as-new。
 tags:
   - message-streams
   - workflows
@@ -8,167 +10,224 @@ tags:
 keywords:
   - 消息流
   - 工作流收件箱
-  - 工作流发件箱
-  - MessageStream
-  - 重复工作流消息
+  - 有序的工作流消息
+  - 重复的工作流消息
 ---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # 消息流 {#message-streams}
 
-:::caution 嵌入式 Laravel 库
+消息流是工作流上一个具名的有序收件箱。生产方追加消息，每条消息都有自己的消息 ID，
+工作流代码按顺序分批接收这些消息。Server 负责分配位置、丢弃重复消息，并记住工作流在流中的位置，
+即使工作流 continue-as-new 也是如此。流适用于一系列重复的输入，例如聊天轮次、
+来自其他系统的事件或人工的回复。单个事件请使用[信号](./signals.md)；
+发送方需要结果时请使用[更新](./updates.md)。
 
-本页介绍嵌入式 Laravel 库（`durable-workflow/workflow`），该库已冻结：只获得安全修复，不再增加新功能。新项目请使用服务模式，参见[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)。
+消息流把输入带入工作流。要把工作流的输出发布给读取方，请使用
+[工作流输出流](../polyglot/workflow-streams.md)。
 
-:::
+## Server 记录和拒绝什么 {#what-the-server-records-and-refuses}
 
-消息流是 v2 编写重复工作流消息的接口，适用于人工输入循环、助手回复、工作流之间的通知，以及其他必须在重放和 continue-as-new 后保留的有序消息。
+消息通过
+`POST /api/workflows/{workflowId}/message-streams/{streamName}/messages`
+追加。请求体包含一个 `message_id`，并以 `input` 携带消息的参数。
+流属于工作流 ID，而不属于某一次运行。
 
-本页介绍嵌入式 Laravel 的收件箱／发件箱 API。由 Server 管理的[工作流输出流](/docs/polyglot/workflow-streams/)在语义相符时复用流、偏移量、待处理数量、生命周期和错误等名称，但仅用于输出。它们不会为服务模式增加入站工作流消息或 continue-as-new 游标转移。
+Server 接受消息时，会：
 
-工作流作者应使用正式门面：
+- 赋予它流中的下一个位置，从 1 开始；
+- 在同一个事务中，把它记录为对工作流当前运行的一次投递，并唤醒该运行；
+- 以 `202` 应答，并附带 `outcome: "accepted"`、`position` 和流的 `cursor_position`。
 
-- `$this->inbox('stream-key')`
-- `$this->outbox('stream-key')`
-- `$this->messages('stream-key')`
-- `Workflow\V2\MessageStream`
+Server 保存游标：即工作流已消费的最高位置。当工作流代码接收一批消息时，
+Worker 的下一次完成会推进游标，Server 会记录一个 `MessageCursorAdvanced` 事件。
+位置、待处理消息、游标和打开的等待都是数据库行，因此能够在 Worker 替换和 Server 重启后保留。
 
-不要从应用工作流代码直接写入 `workflow_messages` 行或游标行。门面才是稳定契约；底层消息服务用于包／运行时集成。
+追加的 `message_id` 如果已存在于流中，就不会被再次投递：
 
-:::warning Workflow 2.20.3 之前的消息流
+| 追加 | 结果 |
+| --- | --- |
+| 相同的 `message_id`，相同的负载 | `200`，`outcome: "duplicate"`，以及原来的位置。不会再次投递任何内容。 |
+| 相同的 `message_id`，不同的负载 | `409`，`reason: "message_identity_conflict"`，以及原来的位置。 |
 
-工作流代码会在之后的每个工作流任务和每次查询时重放。在 Workflow 2.20.0 及更早的版本中，`outbox()->sendReference()` 每次重放都会写入新的出站消息和入站消息，而 `inbox()->receive()` 和 `receiveOne()` 在重放时可能返回不同的消息或不返回消息（[workflow#1010](https://github.com/durable-workflow/workflow/issues/1010)）。Workflow 2.20.1 会记录发送和接收以供重放，并阻止查询写入或消费消息。
-空接收和跨步骤保留的流还需要下文介绍的 2.20.3 重放修复。
+在以下情况下，Server 会拒绝追加：
 
-- 早期版本重复写入的行不会被删除。请为每次逻辑发送提供稳定的 `idempotencyKey`，例如 `reply:{turn}`，并在消费由早期版本写入的流时按 `idempotency_key` 去重。早期版本在错误步骤下消费的消息仍保持已消费状态。
-- 信号、更新和所有流共享同一个消息游标。在 2.20.2 及更早版本中，信号、
-  更新或另一条流上的接收可能将游标移到待处理消息之后，从而隐藏这些消息
-  （[workflow#1011](https://github.com/durable-workflow/workflow/issues/1011)）。
-  对于这些版本中的信号顺序问题，请在消息之前发送信号，并且只在信号或条件
-  表明有消息时才接收。
+| 拒绝原因 | 状态码和 `reason` |
+| --- | --- |
+| 命名空间中不存在该 ID 的工作流。 | `404`，`instance_not_found` |
+| 工作流的当前运行已关闭。 | `409`，`run_not_active` |
+| 流名称不是由 `A-Z`、`a-z`、`0-9`、`.`、`_`、`:` 或 `-` 组成的 1 到 128 个字符。 | `422`，并附带 `stream_name` |
+| 缺少 `message_id`，或者它不是由同一字符集组成的 1 到 191 个字符。 | `422`，并附带 `message_id` |
+| 运行已持有 `pending_signal_count` 个未应用的信号（包括消息），或消息大于 `payload_size`。 | `409`，`message_stream_not_supported`，并附带 `detail: "structural_limit_exceeded"`；参见[结构限制](../constraints/structural-limits.md#pending-signals-and-updates) |
 
-:::
+消息以保留名称 `__durable_workflow_message_stream` 作为信号传输，因此待处理信号限制
+会把它们计算在内，客户端也不能把该名称作为普通信号发送。工作流代码无需声明流。
 
-## 流升级与回退 {#stream-upgrades}
+`GET /api/workflows/{workflowId}/message-streams` 列出工作流的流，
+`.../message-streams/{streamName}` 则显示其中一个。每个条目都包含
+`last_position`、`cursor_position`、`pending_count`、任何打开的等待、重复追加和
+格式错误追加的次数，以及最后一次追加的结果和消息 ID。诊断信息从不包含负载。
 
-在 Workflow 2.20.3 中，共享游标不再对 `receive()`、`receiveOne()`、`peek()`、
-`pendingCount()` 或 `hasPending()` 隐藏待处理消息。接收仍遵守序号顺序和
-批次大小限制。升级后，接收循环可能先返回以前被共享游标隐藏的较早待处理
-消息，再返回较新的消息。
+## 追加和接收消息 {#append-and-receive-messages}
 
-重放的接收返回原始步骤消费的内容。如果原始调用没有找到消息，重放时仍然
-不返回消息。首次执行的更新处理器仍可以接收消息。保存在属性中的流现在按
-当前工作流步骤记录接收，而不是按打开流时的步骤记录。旧版本按打开步骤
-记录的接收仍可重放。
+每个示例都从 `order-events` 流中接收最多十条消息，并追加一条 ID 为 `order-event:77`
+的消息。
 
-在将嵌入式应用回退到 2.20.3 之前的版本前，请使用新包写入的历史通过
-[重放测试门槛](../testing.md#replay-before-deployment)。旧版本按打开步骤
-查找保留流的接收，可能以不同方式重放这些运行。回退还会恢复共享游标、
-空接收重放和 fake 任务处理精度问题。参阅
-[该标签的兼容性说明](https://github.com/durable-workflow/workflow/blob/2.20.3/CHANGELOG.md#2203---2026-11-04)。
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-[workflow#1024](https://github.com/durable-workflow/workflow/issues/1024)
-中的查询限制仍然存在：查询可能不返回更新处理器已接收的消息，因为它在
-错误的步骤重放处理器。查询不会更改消息行。工作流自身的重放和完成后的
-输出仍会返回处理器接收的内容。
+Go SDK 不提供消息流。Go 工作流以信号的形式接收重复输入；参见 Go SDK 指南中的
+[信号](../polyglot/go.md#signals)。Go 程序仍然可以通过向上述追加路由发送 HTTP 请求，
+向由 PHP、Python 或 Rust 工作流读取的流追加消息。
 
-## 接收消息 {#receiving-messages}
-
-工作流只需检查待处理入站消息，不推进持久游标时，使用 `peek()`。准备消费消息并在历史中记录游标推进时，使用 `receive()` 或 `receiveOne()`。
-
-```php
-use Workflow\V2\Workflow;
-
-final class ApprovalInboxWorkflow extends Workflow
-{
-    public function handle(): array
-    {
-        $pending = $this->inbox('approval.requests')->peek(limit: 10);
-
-        if ($pending->isEmpty()) {
-            return ['status' => 'waiting'];
-        }
-
-        $message = $this->inbox('approval.requests')->receiveOne();
-
-        return [
-            'status' => 'received',
-            'payload_reference' => $message?->payload_reference,
-            'correlation_id' => $message?->correlation_id,
-        ];
-    }
-}
-```
-
-`peek()` 是只读操作。`receive()` 和 `receiveOne()` 将消息标记为已消费，并推进当前运行的持久消息游标。游标推进是历史事实，因此重放、Waterline 导出和 continue-as-new 交接都能确定哪些入站消息已消费。
-
-## 发送引用 {#sending-references}
-
-工作流需要发布有序出站消息时，使用 `outbox(...)->sendReference(...)`。消息表保存路由元数据和载荷引用；大型或由应用管理的内容保留在应用载荷存储中。
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Workflow;
+<?php
 
-final class AssistantReplyWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker\MessageStreamMessage;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class OrderInboxWorkflow
 {
-    public function handle(string $targetWorkflowId, string $replyReference): array
+    #[Workflow('orders.message-inbox')]
+    public function run(WorkflowContext $context): array
     {
-        $message = $this->outbox('ai.assistant')->sendReference(
-            targetInstanceId: $targetWorkflowId,
-            payloadReference: $replyReference,
-            correlationId: $this->workflowId(),
-            metadata: ['kind' => 'assistant_reply'],
+        // Waits for at least one message, then returns up to ten in position order.
+        $messages = $context->messageStream('order-events')->receive(maxItems: 10);
+
+        return array_map(
+            static fn (MessageStreamMessage $message): array => [
+                'message_id' => $message->messageId,
+                'position' => $message->position,
+            ],
+            $messages,
         );
-
-        return [
-            'status' => 'sent',
-            'stream' => $message->stream_key,
-            'sequence' => $message->sequence,
-        ];
     }
+}
+
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
+
+$receipt = $client->appendMessageStream(
+    'order-1042',
+    'order-events',
+    'order-event:77',
+    [['sku' => 'sku-1', 'quantity' => 2]],
+);
+```
+
+`receiveOne()` 返回单条消息。每个 `MessageStreamMessage` 都包含 `messageId`、
+`position` 和 `arguments`。工作流句柄的 `appendMessage()` 向它所指向的工作流追加消息。
+参见 PHP SDK 文档中的
+[消息流](https://php.durable-workflow.com/build/message-streams/)。
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Client, workflow
+
+
+@workflow.defn(name="orders.message-inbox")
+class OrderInbox:
+    def run(self, ctx: workflow.WorkflowContext):
+        # Waits for at least one message, then returns up to ten in position order.
+        messages = yield from ctx.message_stream("order-events").receive(10)
+        return [{"message_id": m.message_id, "position": m.position} for m in messages]
+
+
+async def append(client: Client) -> None:
+    receipt = await client.append_message_stream(
+        "order-1042", "order-events", "order-event:77", args=[{"sku": "sku-1", "quantity": 2}],
+    )
+    print(receipt["outcome"], receipt["position"])
+```
+
+`receive()` 是一个生成器，因此工作流代码用 `yield from` 调用它。每个
+`MessageStreamMessage` 都包含 `message_id`、`position` 和 `arguments`。
+工作流句柄的 `append_message()` 向它所指向的工作流追加消息。
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Client, Worker};
+
+fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.message-inbox", |ctx, _input| async move {
+        let stream = ctx.message_stream("order-events")?;
+        // Waits for at least one message, then returns up to ten in position order.
+        let messages = stream.receive(10).await?;
+        let received: Vec<_> = messages
+            .iter()
+            .map(|message| json!({"message_id": message.message_id, "position": message.position}))
+            .collect();
+        Ok(json!(received))
+    });
+}
+
+async fn append(client: &Client) -> durable_workflow::Result<()> {
+    let receipt = client
+        .append_message_stream("order-1042", "order-events", "order-event:77", json!([{"sku": "sku-1", "quantity": 2}]))
+        .await?;
+    println!("{} {}", receipt["outcome"], receipt["position"]);
+    Ok(())
 }
 ```
 
-这样可保持工作流历史紧凑，消费者也可将载荷存储校验与持久消息顺序分开处理。
+`ctx.message_stream()` 检查流名称，`receive(max_items)` 等待第一条消息。
+每条消息都包含 `message_id`、`position` 和参数。参见 Rust SDK 参考中的
+[`MessageStream`](https://docs.rs/durable-workflow/6.6.0/durable_workflow/struct.MessageStream.html)。
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+TypeScript SDK 不提供消息流。TypeScript 工作流以信号的形式接收重复输入；参见
+TypeScript SDK 指南中的[信号](../polyglot/typescript.md#signals)和
+[SDK 不提供的内容](../polyglot/typescript.md#not-provided)。
+
+</TabItem>
+</Tabs>
+
+## 分批接收 {#receive-in-batches}
+
+一次接收请求 1 到 100 条消息：
+
+- 当有待处理的消息时，它会立即按位置顺序返回这些消息，最多不超过上限。
+- 当没有待处理的消息时，Worker 会记录一次等待，工作流会休眠，直到下一次追加将其唤醒。
+  然后它返回已经到达的消息。
+- 每条消息只返回一次。重放会从历史中返回相同的批次，因此替换后的 Worker
+  会在相同的步骤看到相同的消息。
+
+工作流运行活动期间到达的消息会保持待处理状态，留给下一次接收。请选择一个能让每个
+工作流任务的历史和负载保持较小的批次大小。
 
 ## 继续为新运行 {#continue-as-new}
 
-消息流以实例为中心。工作流继续为新运行时，待处理的入站消息会转移到新运行，游标位置随之延续，已消费消息仍附着在原运行上，作为历史证据。Workflow 2.20.1 及之前的版本只转移游标：继续为新运行时仍待处理的消息会留在已关闭的运行上，新运行永远收不到这些消息（[workflow#1018](https://github.com/durable-workflow/workflow/issues/1018)，已在 2.20.2 中修复）。在这些版本中，请在调用 `continueAsNew()` 之前接收待处理消息，或将必须在交接后保留的输入作为[信号](./signals.md)发送：运行尚未应用的已接受信号会转移到新运行。
+流属于工作流 ID，因此生产方在不同运行之间一直向同一个路由追加消息。当运行
+continue-as-new 时，Server 会为该运行消费过的每个流记录一个游标检查点（不含负载），
+并把该运行尚未消费的消息按位置顺序投递给新运行。已消费的消息保留在旧运行的历史中。
+新运行的第一次接收会返回下一条尚未消费的消息。参见[继续为新运行](./continue-as-new.md)。
 
-因此，长期运行的工作流可以释放历史，同时保留同一公开消息路由：
+## 安全地修改流代码 {#stream-upgrades}
 
-```php
-use function Workflow\V2\continueAsNew;
-use Workflow\V2\Workflow;
+流名称是工作流与其生产方之间契约的一部分：
 
-final class HumanInputLoopWorkflow extends Workflow
-{
-    public function handle(int $iteration = 0): array
-    {
-        $message = $this->inbox('human.replies')->receiveOne();
+- 在打开的运行读取某个流期间，保持该流的名称不变。以新名称追加的消息会等待在一个
+  旧代码永远不会读取的流中。
+- 让消息形态对每个打开的运行都保持可读。与[信号负载](./signals.md#evolve-a-signal-payload)
+  一样，请在映射参数中添加可选字段，而不是更改位置参数。
+- 接收是一个被记录的工作流步骤。添加、删除或移动接收都会改变打开的运行的重放，
+  因此请用[版本管理](./versioning.md)对这类变更加以控制。
+- 部署之前，请用旧代码记录的历史测试该变更；参见[测试](../testing.md)。
 
-        if ($message === null) {
-            return ['status' => 'waiting', 'iteration' => $iteration];
-        }
-
-        if ($this->shouldContinueAsNew()) {
-            return continueAsNew($iteration + 1);
-        }
-
-        return [
-            'status' => 'processed',
-            'iteration' => $iteration,
-            'payload_reference' => $message->payload_reference,
-        ];
-    }
-}
-```
-
-调用方继续通过工作流实例 ID 访问，无需知道当前哪个运行持有流游标。
-
-## 编写规则 {#authoring-rules}
-
-- 使用 `ai.assistant`、`human.replies` 或 `approval.requests` 等具有语义的流键，将其视为工作流公开契约的一部分。
-- 检查使用 `peek()`，持久消费使用 `receive()` / `receiveOne()`。
-- 出站消息使用 `sendReference()`；大型载荷存入应用载荷存储，并传递引用。
-- 应用代码使用 `Workflow::inbox()`、`Workflow::outbox()` 和 `MessageStream`，不要将 `MessageService`、`WorkflowMessage` 或直接写游标行作为编写模式。
-- 一次性外部事件使用[信号](./signals.md)。请求／返回式状态变更使用[更新](./updates.md)。重复有序消息需要游标语义时，使用消息流。
+现有的嵌入式 Laravel 应用可以按照
+[将 Laravel 应用迁移到服务模式](/docs/laravel-adoption/)改用这些调用。

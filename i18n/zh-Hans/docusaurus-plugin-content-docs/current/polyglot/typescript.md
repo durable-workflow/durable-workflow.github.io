@@ -618,6 +618,7 @@ JSON；请参阅 [Avro JSON Worker](./avro-json-workers.md)。
 - await 持久调用的更新处理器，以及发起多个持久调用的组合器成员分支；请参阅
   [更新](#updates)和[并行组和选择](#parallel-groups)。
 - 从工作流代码向另一个工作流发送信号、Saga 辅助功能、
+  [消息流](../features/message-streams.md)、
   [工作流流](./workflow-streams.md)、[服务操作](./service-operations.md)、
   Worker 会话、[分阶段补丁](./staged-patches.md)、工作流列表和计划历史。
 

@@ -1,134 +1,347 @@
 ---
 sidebar_position: 2
+title: Requêtes de lecture
+description: Lire l’état d’un workflow sur le Durable Workflow Server sans le modifier, avec des gestionnaires de requête de lecture en Go, PHP, Python, Rust et TypeScript, et les règles de routage, de délai d’expiration et de refus du Server.
+tags:
+  - queries
+  - visibility
+keywords:
+  - requête de lecture de workflow
+  - gestionnaire de requête de lecture
+  - lire l’état d’un workflow
 ---
 
-import QuerySimulator from '@site/src/components/QuerySimulator';
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Requêtes de lecture {#queries}
 
-:::caution Bibliothèque Laravel embarquée
+Une requête de lecture pose une question nommée à une exécution de workflow et
+renvoie la réponse. Elle ne modifie pas l’exécution et n’ajoute rien à son
+historique. Utilisez une requête de lecture pour afficher la progression d’une
+exécution, comme l’étape d’une commande. Utilisez un [signal](./signals.md) ou
+une [mise à jour](./updates.md) pour modifier l’exécution, et des
+[attributs de recherche](./search-attributes.md) pour trouver des exécutions
+par une valeur.
 
-Cette page documente la bibliothèque Laravel embarquée (`durable-workflow/workflow`), qui est figée : elle reçoit les correctifs de sécurité, mais plus aucune nouvelle fonctionnalité. Les nouveaux projets utilisent le mode service ; consultez [Passer une application Laravel en mode service](/docs/laravel-adoption/).
+## Ce que le Server fait d’une requête de lecture {#what-the-server-does-with-a-query}
 
-:::
+Une requête de lecture est un
+`POST /api/workflows/{workflowId}/query/{queryName}` sur le
+[plan de contrôle](../polyglot/server-api-reference.md#workflow-commands). Elle
+s’adresse à l’exécution en cours. La forme qui cible une exécution,
+`/api/workflows/{workflowId}/runs/{runId}/query/{queryName}`, s’adresse à
+toute exécution conservée, y compris une exécution fermée ou qui a continué
+sous une nouvelle exécution.
 
-Les requêtes de lecture permettent d’obtenir des informations sur l’état courant d’un workflow sans affecter son exécution. Elles servent à la supervision et au débogage.
+Le Server n’exécute pas lui-même le code de workflow. Il :
 
-## Méthodes de requête de lecture sûres à relire {#replay-safe-query-methods}
+1. vérifie le nom et les arguments par rapport au contrat de requêtes de
+   lecture enregistré dans l’événement `WorkflowStarted` de l’exécution ;
+2. place une tâche de requête de lecture de courte durée dans la file de
+   tâches de l’exécution ;
+3. attend qu’un worker qui annonce la prise en charge des requêtes de lecture
+   et peut exécuter ce type de workflow rejoue l’historique de l’exécution et
+   appelle le gestionnaire ;
+4. renvoie le résultat du gestionnaire dans `result`, avec `workflow_id`,
+   `run_id` et `query_name`.
 
-Les requêtes de lecture relisent l’historique validé de l’exécution sélectionnée, puis invoquent la méthode annotée sur l’objet workflow réhydraté. Elles n’appliquent pas implicitement les commandes de signal ou de mise à jour acceptées mais pas encore appliquées.
+Une requête de lecture lit l’historique que le Server a déjà validé. Un signal
+ou une mise à jour que le Server a accepté mais que le worker n’a pas encore
+appliqué ne fait pas partie de la réponse. Rien n’est écrit sur l’exécution ;
+une requête de lecture n’apparaît donc jamais dans l’historique et ne réveille
+jamais le workflow.
 
-```php
-use Workflow\QueryMethod;
-use Workflow\V2\Workflow;
-use function Workflow\V2\await;
+Le Server refuse une requête de lecture ou la fait échouer quand :
 
-final class ApprovalWorkflow extends Workflow
-{
-    private string $stage = 'booting';
+| Refus | Statut et `reason` |
+| --- | --- |
+| Aucun workflow, ou aucune exécution de ce type, n’existe dans l’espace de noms. | `404`, `instance_not_found` |
+| L’exécution déclare des requêtes de lecture, mais pas celle-ci. | `404`, `rejected_unknown_query` |
+| Les arguments ne correspondent pas aux paramètres déclarés de la requête de lecture. | `422`, `invalid_query_arguments`, avec `validation_errors` |
+| La rétention de l’historique a purgé l’historique de l’exécution. | `409`, `query_history_unavailable` |
+| Aucun worker actif de la file de tâches de l’exécution ne prend en charge les requêtes de lecture pour ce workflow. | `409`, `query_worker_unavailable` ou `query_worker_incompatible` |
+| L’espace de noms a déjà 16 tâches de requête de lecture en attente ou en cours. | `429`, `query_task_queue_full` ; consultez l’[admission des files de tâches](../polyglot/task-queue-admission.md) |
+| Aucun worker n’a réclamé la tâche, ou le worker n’a pas répondu, avant le délai d’expiration de la requête de lecture. | `504`, `query_task_not_claimed`, `query_worker_execution_timeout` ou `query_worker_timeout` |
+| Le gestionnaire a levé ou renvoyé une erreur. | `409`, la raison d’échec du worker, `query_rejected` par défaut, avec son message |
 
-    public function handle(): void
-    {
-        $this->stage = 'waiting-for-approval';
+Le délai d’expiration d’une requête de lecture est de `DW_QUERY_TASK_TIMEOUT`
+secondes. Par défaut, il vaut le délai d’interrogation des workers. Tant
+qu’aucun worker compatible n’est disponible, le Server continue de réessayer
+jusqu’au délai d’expiration avant de répondre `query_worker_unavailable`.
+Consultez
+[Protocole des workers et transport des requêtes de lecture](../polyglot/server-config-reference.md#worker-protocol-and-query-transport).
 
-        await('approved-by');
+## Répondre à une requête de lecture {#answer-a-query}
 
-        $this->stage = 'approved';
-    }
+Chaque exemple répond à une requête de lecture `current-stage` sur le workflow
+`orders.approval` et l’appelle depuis un client.
 
-    #[QueryMethod('current-stage')]
-    public function currentStage(): string
-    {
-        return $this->stage;
-    }
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-    #[QueryMethod('starts-with')]
-    public function startsWith(string $prefix): bool
-    {
-        return str_starts_with($this->stage, $prefix);
-    }
+```go
+package orders
+
+import (
+	"context"
+	"errors"
+
+	dw "go.durable-workflow.com/sdk"
+	"go.durable-workflow.com/sdk/client"
+	"go.durable-workflow.com/sdk/worker"
+	"go.durable-workflow.com/sdk/workflow"
+)
+
+type Order struct{ ID string }
+
+type Approval struct{ By string }
+
+type Stage struct{ Name string }
+
+type stageKey struct{}
+
+var (
+	ApproveOrder = dw.Workflow[Order, string]("orders.approval")
+	Approve      = dw.Signal[Approval]("approve")
+	CurrentStage = dw.Query[dw.Unit, Stage]("current-stage")
+)
+
+func Register(registry *worker.Registry) error {
+	return errors.Join(
+		worker.RegisterWorkflow(registry, ApproveOrder, func(ctx workflow.Context, order Order) (string, error) {
+			stage := &Stage{Name: "waiting-for-approval"}
+			ctx = workflow.WithValue(ctx, stageKey{}, stage)
+			approval, err := workflow.AwaitSignal(ctx, Approve)
+			if err != nil {
+				return "", err
+			}
+			stage.Name = "approved"
+			return approval.By, nil
+		}),
+		worker.RegisterSignal(registry, ApproveOrder, Approve, func(workflow.Context, Approval) error { return nil }),
+		worker.RegisterQuery(registry, ApproveOrder, CurrentStage, func(ctx workflow.ReadOnlyContext, _ dw.Unit) (Stage, error) {
+			stage, ok := ctx.Value(stageKey{}).(*Stage)
+			if !ok {
+				return Stage{Name: "starting"}, nil
+			}
+			return *stage, nil
+		}),
+	)
+}
+
+func ReadStage(ctx context.Context, sdk *client.Client) (Stage, error) {
+	handle, err := client.SelectWorkflow[string](ctx, sdk, "order-1042")
+	if err != nil {
+		return Stage{}, err
+	}
+	return client.Query(ctx, handle, CurrentStage, dw.Unit{})
 }
 ```
 
-Ciblez l’exécution courante via l’identifiant public d’instance :
+Le gestionnaire reçoit un `workflow.ReadOnlyContext` contenant les valeurs que
+le workflow rejoué a placées dans son contexte. Il ne peut ni appeler
+d’activités ni attendre. Consultez
+[Requêtes de lecture](../polyglot/go.md#queries) dans le guide du SDK Go.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\WorkflowStub;
+<?php
 
-$workflow = WorkflowStub::load('order-123');
+use DurableWorkflow\Attribute\Query;
+use DurableWorkflow\Attribute\Signal;
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker\QueryContext;
+use DurableWorkflow\Worker\WorkflowContext;
 
-$workflow->currentStage(); // "waiting-for-approval"
-$workflow->query('starts-with', 'waiting'); // true
-$workflow->queryWithArguments('starts-with', ['prefix' => 'waiting']); // true
-```
-
-Pour cibler explicitement une exécution historique ou sélectionnée, interrogez-la plutôt via `loadRun($runId)` :
-
-```php
-$selectedRun = WorkflowStub::loadRun($runId);
-
-$selectedRun->currentStage();
-```
-
-Comportement des requêtes de lecture :
-
-- Elles sont sûres à relire : elles observent uniquement l’historique validé et ne modifient pas l’état du workflow.
-- Les arguments sont transmis à la méthode annotée. Déclarez un nom public stable avec `#[QueryMethod('public-name')]` pour que l’appel reste valide après un renommage de méthode PHP.
-- `load($instanceId)` interroge la dernière exécution durable de l’instance. `loadRun($runId)` cible une exécution précise, utile avant une continuation dans une nouvelle exécution.
-- Les signaux et mises à jour acceptés mais non encore appliqués sont visibles dans l’historique des commandes. Ils ne font partie de l’état appliqué qu’après l’enregistrement de `SignalApplied` / `UpdateApplied` par le worker.
-
-Pour définir une méthode de requête de lecture sur un workflow, utilisez l’annotation `QueryMethod`. L’argument chaîne facultatif permet de fixer un nom public durable qui survit aux renommages de méthodes PHP :
-
-```php
-use Workflow\QueryMethod;
-use Workflow\V2\Workflow;
-
-final class MyWorkflow extends Workflow
+final class OrderApprovalWorkflow
 {
-    private bool $ready = false;
-
-    #[QueryMethod('is-ready')]
-    public function getReady(): bool
+    #[Workflow('orders.approval')]
+    public function run(WorkflowContext $context, string $orderId): string
     {
-        return $this->ready;
+        $context->waitCondition(
+            static fn (): bool => $context->signals('approve') !== [],
+            key: 'order-approved',
+        );
+
+        return $context->signals('approve')[0][0];
     }
+
+    #[Signal('approve')]
+    public function approve(string $approvedBy): void
+    {
+    }
+
+    // Reads the run's committed history and returns the answer.
+    #[Query('current-stage')]
+    public function currentStage(QueryContext $context): string
+    {
+        foreach ($context->events('SignalReceived') as $event) {
+            if (($event['payload']['signal_name'] ?? null) === 'approve') {
+                return 'approved';
+            }
+        }
+
+        return 'waiting-for-approval';
+    }
+}
+
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
+
+$stage = $client->queryWorkflow('order-1042', 'current-stage');
+```
+
+Une méthode `#[Query]` s’exécute sur une nouvelle instance de la classe, et non
+sur l’état du workflow rejoué. Elle reçoit un `QueryContext` contenant
+l’identifiant de l’exécution et son historique validé, et calcule sa réponse à
+partir de ceux-ci. `Worker::registerQuery()` ajoute un gestionnaire de requête
+de lecture sans attribut. Consultez
+[Résultats de requête avec des valeurs binaires](../polyglot/php.md#query-binary-results)
+dans le guide du SDK PHP.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Client, workflow
+
+
+@workflow.defn(name="orders.approval")
+class OrderApproval:
+    def __init__(self) -> None:
+        self.stage = "waiting-for-approval"
+        self.approved_by: str | None = None
+
+    @workflow.signal("approve")
+    def approve(self, approved_by: str) -> None:
+        self.approved_by = approved_by
+        self.stage = "approved"
+
+    # Runs against state rebuilt by replaying the run's history.
+    @workflow.query("current-stage")
+    def current_stage(self) -> str:
+        return self.stage
+
+    def run(self, ctx: workflow.WorkflowContext, order_id: str):
+        yield ctx.wait_condition(lambda: self.approved_by is not None, key="order-approved")
+        return self.approved_by
+
+
+async def read_stage(client: Client) -> str:
+    receipt = await client.query_workflow("order-1042", "current-stage")
+    return receipt["result"]
+```
+
+Une méthode `@workflow.query` s’exécute sur l’instance du workflow après que le
+worker a rejoué l’exécution ; elle lit donc les mêmes attributs que le code de
+workflow. Elle ne doit pas les modifier. Consultez
+[Signaux, requêtes de lecture et mises à jour](../polyglot/python.md#signals-queries-and-updates)
+dans le guide du SDK Python.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Client, QueryContext, Worker};
+
+fn register(worker: &mut Worker) -> durable_workflow::Result<()> {
+    worker.register_workflow("orders.approval", |ctx, _input| async move {
+        let approval = ctx.next_signal("approve").await?;
+        Ok(approval[0].clone())
+    });
+    worker.declare_workflow_signals("orders.approval", &["approve"])?;
+    // Runs against the run's replayed history and returns the answer.
+    worker.register_query("orders.approval", "current-stage", |ctx: QueryContext, _args| async move {
+        let stage = if ctx.signals("approve").is_empty() { "waiting-for-approval" } else { "approved" };
+        Ok(json!(stage))
+    });
+    Ok(())
+}
+
+async fn read_stage(client: &Client) -> durable_workflow::Result<()> {
+    let stage = client.query_workflow("order-1042", "current-stage", json!([])).await?;
+    println!("{stage}");
+    Ok(())
 }
 ```
 
-Pour interroger un workflow, appelez la méthode sur son instance. La méthode de requête de lecture renvoie les données du workflow.
+Un gestionnaire `register_query` reçoit un `QueryContext` contenant l’entrée
+de l’exécution, ses signaux validés et son historique.
+`register_replayed_query` rejoue plutôt le workflow dans une valeur d’état que
+lit le gestionnaire. Consultez
+[Listes de workflows et historique](../polyglot/rust.md#workflow-lists-and-history)
+dans le guide du SDK Rust.
 
-```php
-use Workflow\V2\WorkflowStub;
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-$workflow = WorkflowStub::load('order-123');
+```ts title="queries.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineQuery, defineSignal, defineWorkflow } from '@durable-workflow/sdk/workflow';
 
-$ready = $workflow->getReady();
-$sameReady = $workflow->query('is-ready');
+export const approve = defineSignal<[approvedBy: string]>('approve');
+export const currentStage = defineQuery<[], string>('current-stage');
+
+export const orderApproval = defineWorkflow(
+  'orders.approval',
+  async (ctx, orderId: string) => {
+    let stage = 'waiting-for-approval';
+    ctx.setQueryHandler(currentStage, () => stage);
+    const [approvedBy] = await ctx.waitForSignal(approve);
+    stage = 'approved';
+    return approvedBy;
+  },
+  { signals: [approve], queries: [currentStage] },
+);
+
+const client = new Client({
+  endpoint: process.env.DURABLE_WORKFLOW_SERVER_URL ?? 'http://localhost:8080',
+  token: process.env.DURABLE_WORKFLOW_AUTH_TOKEN,
+});
+const stage = await client.handle<string>('order-1042').query(currentStage);
 ```
 
-Utilisez `queryWithArguments()` si l’appelant dispose déjà d’une liste positionnelle ou d’une table de paramètres nommés :
+Le gestionnaire lit les variables du workflow rejoué et renvoie sa réponse de
+façon synchrone. Il ne doit pas modifier l’état. Un gestionnaire en échec lève
+`WorkflowQueryFailedError` dans le client. Consultez
+[Requêtes de lecture](../polyglot/typescript.md#queries) dans le guide du SDK
+TypeScript.
 
-```php
-use Workflow\V2\WorkflowStub;
+</TabItem>
+</Tabs>
 
-$workflow = WorkflowStub::load('order-123');
+## Prise en charge des requêtes de lecture par SDK {#query-support-by-sdk}
 
-$workflow->queryWithArguments('starts-with', [
-    'prefix' => 'wait',
-]);
-```
+| Opération | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| Le gestionnaire lit l’état du workflow rejoué | Oui, via les valeurs du contexte | Non ; il lit l’historique validé | Oui | Avec `register_replayed_query` | Oui |
+| Le gestionnaire lit l’historique validé | Non | `QueryContext` | Non | `QueryContext` | Non |
+| Interroger une exécution précise | `client.SelectRun` | argument `runId` | Non ; l’exécution en cours uniquement | `query_workflow_run` | Non ; l’exécution en cours uniquement |
 
-Waterline utilise le contrat des requêtes de lecture de l’exécution sélectionnée. Le tableau de bord expose `declared_query_targets[*]` à côté des signaux et mises à jour, mais n’affiche l’exécution des requêtes que si `can_query = true`. La commande de requête sur l’exécution sélectionnée ou courante envoie les `arguments` JSON à `/waterline/api/instances/{instanceId}/queries/{query}` ou `/waterline/api/instances/{instanceId}/runs/{runId}/queries/{query}`. La définition du workflow doit toujours être chargeable, car l’exécution sélectionnée doit être relue avant l’appel de la méthode. Si des cibles durables existent mais que la définition est indisponible, les détails indiquent `can_query = false` avec `query_blocked_reason = workflow_definition_unavailable`, et les POST de requête renvoient HTTP `409 Conflict` avec `blocked_reason = workflow_definition_unavailable`. Si l’exécution ne dispose que d’un instantané incomplet que la version courante ne peut plus compléter, les détails indiquent `declared_contract_source = unavailable`. Les cibles restantes restent visibles comme métadonnées de diagnostic, mais les arguments nommés sont rejetés avec `422` jusqu’à ce qu’une version compatible persiste le contrat manquant.
+## Écrire un gestionnaire de requête de lecture {#write-a-query-handler}
 
-La passerelle webhook publique expose ces mêmes requêtes de lecture sûres à relire hors de Waterline :
+- Gardez le gestionnaire rapide et sans effet de bord. Il s’exécute sur un
+  worker, pendant une tâche de courte durée, éventuellement de nombreuses
+  fois.
+- Un gestionnaire ne peut démarrer ni activités, ni temporisateurs, ni autres
+  opérations durables, et rien de ce qu’il fait n’est enregistré.
+- Ne renvoyez que ce dont l’appelant a besoin. La réponse circule dans
+  l’[enveloppe de charge utile](../polyglot/avro-value-protocol.md) comme les
+  autres valeurs.
+- Déclarez la requête de lecture. Quand l’exécution déclare au moins une
+  requête de lecture, le Server refuse les noms qu’elle ne déclare pas. Une
+  exécution garde les déclarations avec lesquelles elle a démarré ; une
+  requête de lecture ajoutée par un nouveau worker n’est donc pas disponible
+  sur les exécutions démarrées plus tôt.
 
-```text
-POST /webhooks/instances/{instanceId}/queries/{query}
-POST /webhooks/instances/{instanceId}/runs/{runId}/queries/{query}
-```
-
-Ces routes acceptent le même champ JSON `arguments` que Waterline, renvoient un `result` JSON typé en cas de succès et utilisent le même format d’erreur pour les arguments invalides (`422` avec `validation_errors`) et les blocages de relecture (`409` avec `blocked_reason`). Lorsque la définition courante du workflow reste chargeable, les appelants peuvent cibler la requête par sa cible durable `#[QueryMethod('public-name')]` ou par le nom de méthode PHP sous-jacent. Les réponses HTTP réussies normalisent `query_name` vers la cible publique durable pour éviter que les appelants externes dépendent des détails de renommage des méthodes.
-
-<QuerySimulator />
-
-**Important :** Une requête de lecture ne fait pas avancer l’exécution du workflow, contrairement aux signaux.
+Une requête de lecture lit l’exécution par l’intermédiaire d’un worker. Pour
+filtrer ou lister de nombreuses exécutions, enregistrez plutôt la valeur comme
+[attribut de recherche](./search-attributes.md), et utilisez
+[Statut du workflow](../defining-workflows/workflow-status.md) pour le statut
+d’une exécution.

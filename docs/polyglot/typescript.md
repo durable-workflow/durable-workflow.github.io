@@ -665,6 +665,7 @@ change.
   that make more than one durable call; see [Updates](#updates) and
   [Parallel groups and selection](#parallel-groups).
 - Signalling another workflow from workflow code, saga helpers,
+  [message streams](../features/message-streams.md),
   [workflow streams](./workflow-streams.md),
   [service operations](./service-operations.md), worker sessions,
   [staged patches](./staged-patches.md), workflow listing and schedule history.

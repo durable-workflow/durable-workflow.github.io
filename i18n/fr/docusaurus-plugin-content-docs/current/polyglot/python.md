@@ -733,9 +733,9 @@ gestionnaire avant réussite de la validation. Les workers avec validateurs
 refusent l'enregistrement si la découverte n'annonce pas le contrat synchrone
 de préacceptation. Rejet, worker absent ou incompatible, perte worker, délai
 dépassé et achèvement dupliqué ou périmé rejeté par la protection de bail
-restent des résultats typés explicites. PHP et Rust n'exposent actuellement
-pas d'API d'écriture de validateurs et annoncent cette absence dans leurs
-contrats au lieu de revendiquer la parité.
+restent des résultats typés explicites. Les workers Go, PHP, Rust et
+TypeScript écrivent aussi des validateurs ; consultez
+[Valider les mises à jour avant l’acceptation](../features/updates.md#validate-updates-before-acceptance).
 
 ### Échecs d’entrée et de relecture des mises à jour {#update-input-and-replay-failures}
 

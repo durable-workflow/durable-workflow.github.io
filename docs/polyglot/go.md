@@ -1841,6 +1841,10 @@ Version 1.17.0 does not yet provide:
   a workflow that has update handlers
 - cancellation delivery to a group that holds a child workflow, or to a
   selection with a child or signal member
+- a memo or search attributes on a started workflow, or upserts of either from
+  workflow code; see [Memo](../features/memo.md) and
+  [Search Attributes](../features/search-attributes.md)
+- [message streams](../features/message-streams.md)
 
 Each feature reaches this guide when it is available on the SDK's main
 branch.

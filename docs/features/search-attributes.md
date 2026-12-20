@@ -1,216 +1,339 @@
 ---
-sidebar_position: 17
+sidebar_position: 10
+title: Search Attributes
+description: Register typed search attributes on the Durable Workflow Server, set them at start or from workflow code, and filter workflow lists by them, in Go, PHP, Python, Rust and TypeScript.
+tags:
+  - visibility
+  - search-attributes
+keywords:
+  - search attributes
+  - workflow visibility
+  - filter workflows
 ---
 
-# Search Attributes
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-:::caution Embedded Laravel library
+# Search Attributes {#search-attributes}
 
-This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+Search attributes are typed key-value pairs on a workflow run that the Server
+indexes. Set them when you start a workflow or from workflow code as the run
+progresses, then filter workflow lists by them, such as every order whose
+status is `charged`. Use [memo](./memo.md) for values that only need to be
+shown, not filtered, and a [query](./queries.md) to ask a running workflow a
+question.
 
-:::
-
-Search attributes are typed, indexed key-value pairs that a workflow can upsert at any point during execution. Unlike visibility labels (which are set once at start time), search attributes can be updated as the workflow progresses, making them ideal for tracking workflow status, customer identifiers, or any operator-visible metadata that changes over the lifetime of a run.
-
-## Upserting Search Attributes
-
-`upsertSearchAttributes()` is a durable straight-line helper. Each call records a typed `SearchAttributesUpserted` history event and merges the new attributes into the run's persisted search attributes.
-
-```php
-use Workflow\V2\Workflow;
-use function Workflow\V2\{activity, upsertSearchAttributes};
-
-final class OrderWorkflow extends Workflow
-{
-    public function handle(string $orderId, string $customer): array
-    {
-        upsertSearchAttributes([
-            'status' => 'processing',
-            'customer' => $customer,
-            'order_id' => $orderId,
-        ]);
-
-        $result = activity(ProcessOrderActivity::class, $orderId);
-
-        upsertSearchAttributes([
-            'status' => 'completed',
-            'result' => $result->outcome,
-        ]);
-
-        return $result->toArray();
-    }
-}
-```
-
-## Setting Search Attributes at Start Time
-
-Search attributes can also be set when starting a workflow via `StartOptions::withSearchAttributes()`. Start-time attributes are recorded on the run immediately and appear in the `StartAccepted` and `WorkflowStarted` history events. Any subsequent `upsertSearchAttributes()` calls merge on top of them.
-
-```php
-use Workflow\V2\StartOptions;
-use Workflow\V2\WorkflowStub;
-
-$workflow = WorkflowStub::make(OrderWorkflow::class, 'order-42');
-$workflow->start(
-    $orderId,
-    $customer,
-    StartOptions::rejectDuplicate()->withSearchAttributes([
-        'env' => 'production',
-        'region' => 'us-east',
-        'priority' => 'high',
-    ]),
-);
-```
-
-You can chain `withSearchAttributes()` with other `StartOptions` builders:
-
-```php
-$options = StartOptions::rejectDuplicate()
-    ->withBusinessKey('order-42')
-    ->withLabels(['tenant' => 'acme'])
-    ->withMemo(['note' => 'VIP order'])
-    ->withSearchAttributes(['priority' => 'high']);
-
-$workflow->start($orderId, $customer, $options);
-```
-
-Start-time search attributes follow the same key rules and limits as `upsertSearchAttributes()`. Null values are dropped (not persisted). A start over a limit is refused before anything is written.
-
-### Control plane
-
-The control plane `start()` method also accepts search attributes:
-
-```php
-$controlPlane->start('orders.process-order', 'order-42', [
-    'arguments' => $serializedArgs,
-    'search_attributes' => ['env' => 'production', 'priority' => 'high'],
-]);
-```
-
-## How It Works
-
-The `upsertSearchAttributes()` function accepts an associative array of key-value pairs:
-
-- **Keys** must be 1-64 characters from letters, digits, `.`, `_`, `-` and `:`
-- **Values** are a string, int, float, bool, list of strings, or null. See [Privacy and Limits](#privacy-and-limits) for size limits
-- Passing `null` as a value removes that key from the search attributes
-
-Each call:
-
-1. Suspends the workflow fiber and yields an `UpsertSearchAttributesCall` command
-2. The executor validates and normalizes the attributes (keys are sorted alphabetically)
-3. A `SearchAttributesUpserted` history event is appended with the upserted `attributes` and the full `merged` result
-4. The run's `search_attributes` column is updated with the merged map
-5. The run summary projection is refreshed so Waterline reflects the change immediately
-
-On replay, recorded search attribute events are reused without re-executing the upsert, preserving determinism.
+Search attribute values are stored and shown as plain text to anyone who can
+list or describe workflows in the namespace. Don't put secrets, tokens or
+personal data in them.
 
 ## Registering attributes {#registering-attributes}
 
-On the Server you can register a search attribute with a type through `POST /api/search-attributes`. A registered key must then carry a value of its type, and a start or upsert with the wrong type is refused.
+A namespace keeps a list of registered attributes, each with a type.
+`POST /api/search-attributes` with a body such as
+`{"name": "OrderStatus", "type": "keyword"}` registers one, and needs an admin
+token. `GET /api/search-attributes` lists the registered and system attributes,
+and `DELETE /api/search-attributes/{name}` removes a registration. The
+`dw search-attribute:create` [CLI command](../polyglot/cli-reference.md) does
+the same.
 
-Registration only constrains the keys you register. From native Server 3.5.0, a key that is not registered is still accepted and its type is inferred, as in a namespace with no registered attributes. Registering one attribute does not break running workflows that upsert other keys. PHP Server 2.x and native Server before 3.5.0 refuse every unregistered key once any attribute is registered, so register all the keys your workflows use before registering the first one there.
+| Type | Values |
+| --- | --- |
+| `keyword` | A string up to 255 characters, compared as a whole. |
+| `string` (or `text`) | A string up to 2,048 characters. |
+| `int` | A whole number. |
+| `float` (or `double`) | A number. |
+| `bool` | `true` or `false`. |
+| `datetime` | An RFC 3339 timestamp, stored as a UTC instant. |
+| `keyword_list` | A list of strings, each up to 255 characters. |
 
-Deleting a registration stops checking that key. Stored values and running workflows are not changed, and later upserts of the key are inferred again. On native Server, a list query that filters on a key that is not registered, including one whose registration you deleted, is refused because the key is not defined in the namespace.
+The Server refuses a registration when:
 
-To change an attribute's type, register a new attribute name with the new type, update your workflows to write it, and filter on the new name once existing runs have caught up. Deleting and re-registering the same name with a different type leaves earlier values in the old type.
+| Refusal | Status and `reason` |
+| --- | --- |
+| The name doesn't start with a letter, uses characters other than letters, digits and `_`, or is longer than 128 characters. | `422`, with `name` |
+| The name is a system attribute, such as `WorkflowType`, `WorkflowId`, `Status` or `StartTime`, an alias of one, or starts with `__`. | `409`, `name_reserved` |
+| The name is already registered. | `409`, `attribute_already_exists`, with the existing type |
+| The namespace already has `DW_MAX_SEARCH_ATTRIBUTES` custom attributes (100). | `422`, `search_attribute_limit_reached` |
 
-## Merging Behavior
+A registered key must carry a value of its type, and a start or an upsert with
+the wrong type is refused. A key that isn't registered is still accepted, and
+the Server infers its type: a boolean, an integer, a number, a list of strings,
+or a string, which is a `keyword` unless it is longer than 255 characters or
+contains whitespace. Registering one attribute doesn't affect workflows that
+write other keys.
 
-Search attributes merge across multiple upserts within the same run. Each upsert overlays new keys on top of existing ones:
+Only registered attributes can be used in a list filter. Deleting a
+registration stops checking the key's type and makes filters on it invalid;
+stored values stay. To change an attribute's type, register a new name, write
+it from your workflows, and filter on it once runs have caught up. A value
+stored under the old type isn't converted.
 
-```php
-// First upsert
-upsertSearchAttributes(['status' => 'processing', 'customer' => 'Taylor']);
-// search_attributes = { customer: Taylor, status: processing }
+## Set attributes and filter by them {#set-attributes-and-filter-by-them}
 
-// Second upsert
-upsertSearchAttributes(['status' => 'completed', 'result' => 'success']);
-// search_attributes = { customer: Taylor, result: success, status: completed }
+At start, a client passes search attributes with the start request. From
+workflow code, an upsert command sets or removes keys; the worker sends it with
+the task's other commands. The Server merges each upsert into the run's
+attributes and records a `SearchAttributesUpserted` event. Setting a key to
+`null`, or to an empty string, removes it. Replay reads the recorded event and
+sends nothing again.
+
+Each example registers `OrderStatus` as a `keyword`, sets it to `received` at
+start where the SDK can, updates it from workflow code around a charge, and
+lists the runs where it is `charged`.
+
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
+
+```go
+package orders
+
+import (
+	"context"
+	"fmt"
+
+	"go.durable-workflow.com/sdk/client"
+)
+
+func ChargedOrders(ctx context.Context, sdk *client.Client) error {
+	page, err := sdk.ListWorkflows(ctx, client.ListOptions{Query: `OrderStatus = "charged"`})
+	if err != nil {
+		return err
+	}
+	for _, run := range page.Workflows {
+		fmt.Println(run.WorkflowID, run.RunID)
+	}
+	return nil
+}
 ```
 
-To remove a key, set it to `null`:
+A Go client filters workflow lists by search attributes with
+`ListOptions.Query`. The Go SDK doesn't set search attributes at start or from
+workflow code, and doesn't register them. Use another SDK's client, the CLI or
+the HTTP API for those. See
+[Not yet supported](../polyglot/go.md#not-yet-supported) in the Go SDK guide.
+
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-upsertSearchAttributes(['temporary_flag' => null]);
+<?php
+
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class OrderWorkflow
+{
+    #[Workflow('orders.process')]
+    public function run(WorkflowContext $context, string $orderId): string
+    {
+        $context->upsertSearchAttributes(['OrderStatus' => 'charging'], ['OrderStatus' => 'keyword']);
+        $receipt = $context->activity('orders.charge', [$orderId]);
+        $context->upsertSearchAttributes(['OrderStatus' => 'charged'], ['OrderStatus' => 'keyword']);
+
+        return $receipt;
+    }
+}
+
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
+
+$client->createSearchAttribute('OrderStatus', 'keyword');
+$client->startWorkflow(
+    workflowType: 'orders.process',
+    workflowId: 'order-1042',
+    taskQueue: 'orders',
+    input: ['1042'],
+    searchAttributes: ['OrderStatus' => 'received'],
+);
+$page = $client->listWorkflows(query: "OrderStatus = 'charged'");
 ```
 
-## Visibility and Filtering
+The second argument of `upsertSearchAttributes()` declares each value's type.
+`describeWorkflow()` returns the run's `searchAttributes`, and
+`listSearchAttributes()` and `deleteSearchAttribute()` manage registrations.
+See
+[Lifecycle, updates, schedules, and visibility](../polyglot/php.md#lifecycle-updates-schedules-and-visibility)
+in the PHP SDK guide.
 
-Search attributes appear in:
+</TabItem>
+<TabItem value="python" label="Python">
 
-- **Run detail view** — the merged search attributes map is displayed alongside labels and memo
-- **Run summary projection** — search attributes are included in the denormalized summary for fast reads
-- **Visibility filters** — operators can filter workflow runs by search attribute values in Waterline saved views
-- **History timeline** — each `SearchAttributesUpserted` event appears as a typed entry in the run timeline
-- **History export** — search attributes are included in JSON history exports
+```python
+from durable_workflow import Client, workflow
 
-Use the [Visibility Query Language](../polyglot/visibility-query-language.md) for typed comparisons, time ranges, membership, and quoting in Server, Embedded Workflow, and Waterline.
+
+@workflow.defn(name="orders.process")
+class OrderProcess:
+    def run(self, ctx: workflow.WorkflowContext, order_id: str):
+        yield ctx.upsert_search_attributes({"OrderStatus": "charging"})
+        receipt = yield ctx.schedule_activity("orders.charge", [order_id])
+        yield ctx.upsert_search_attributes({"OrderStatus": "charged"})
+        return receipt
+
+
+async def main(client: Client) -> None:
+    await client.create_search_attribute("OrderStatus", "keyword")
+    await client.start_workflow(
+        workflow_type="orders.process",
+        task_queue="orders",
+        workflow_id="order-1042",
+        input=["1042"],
+        search_attributes={"OrderStatus": "received"},
+    )
+    page = await client.list_workflows(query="OrderStatus = 'charged'")
+    for run in page.executions:
+        print(run.workflow_id)
+```
+
+`ctx.upsert_search_attributes()` is a command that workflow code yields.
+`describe_workflow()` returns the run's `search_attributes`. See
+[Search attributes](../polyglot/python.md#search-attributes) in the Python SDK
+guide.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{Client, SearchAttributeUpdate, Worker, WorkflowListOptions};
+
+fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.process", |ctx, input| async move {
+        ctx.upsert_search_attributes(SearchAttributeUpdate::new().keyword("OrderStatus", "charging")?)?;
+        let receipt = ctx.activity("orders.charge", input).await?;
+        ctx.upsert_search_attributes(SearchAttributeUpdate::new().keyword("OrderStatus", "charged")?)?;
+        Ok(receipt)
+    });
+}
+
+async fn charged_orders(client: &Client) -> durable_workflow::Result<()> {
+    let page = client
+        .list_workflows(WorkflowListOptions::new().query("OrderStatus = 'charged'"))
+        .await?;
+    for run in page.workflows {
+        println!("{} {}", run.workflow_id, run.run_id);
+    }
+    Ok(())
+}
+```
+
+`SearchAttributeUpdate` sets typed values with `keyword`, `string`, `int`,
+`float`, `bool`, `datetime` and `keyword_list`, and removes keys with
+`delete`. The Rust SDK doesn't set search attributes at start or register
+them. See [Workflow lists and history](../polyglot/rust.md#workflow-lists-and-history)
+in the Rust SDK guide.
+
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
+
+```ts title="search-attributes.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const charge = defineActivity<[orderId: string], string>('orders.charge');
+
+export const processOrder = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  ctx.upsertSearchAttributes({ OrderStatus: 'charging' }, { OrderStatus: 'keyword' });
+  const receipt = await ctx.activity(charge, orderId);
+  ctx.upsertSearchAttributes({ OrderStatus: 'charged' }, { OrderStatus: 'keyword' });
+  return receipt;
+});
+
+const client = new Client({
+  endpoint: process.env.DURABLE_WORKFLOW_SERVER_URL ?? 'http://localhost:8080',
+  token: process.env.DURABLE_WORKFLOW_AUTH_TOKEN,
+});
+await client.start(processOrder, {
+  workflowId: 'order-1042',
+  taskQueue: 'orders',
+  args: ['1042'],
+  searchAttributes: { OrderStatus: 'received' },
+});
+```
+
+The TypeScript SDK sets search attributes at start and from workflow code. It
+doesn't list workflows or register attributes. Use another SDK's client, the
+CLI or the HTTP API for those. See
+[Side effects, versioning and metadata](../polyglot/typescript.md#versioning)
+in the TypeScript SDK guide.
+
+</TabItem>
+</Tabs>
+
+## Search attribute support by SDK {#search-attribute-support-by-sdk}
+
+| Operation | Go | PHP | Python | Rust | TypeScript |
+| --- | --- | --- | --- | --- | --- |
+| Register, list and delete definitions | No | Yes | Yes | No | No |
+| Set at start | No | Yes | Yes | No | Yes |
+| Upsert from workflow code | No | Yes | Yes | Yes | Yes |
+| Filter workflow lists | Yes | Yes | Yes | Yes | No |
+
+## Limits and refusals {#limits-and-refusals}
+
+The Server checks attributes before it writes anything:
+
+- A run holds at most 100 attributes and 65,536 bytes of them in total.
+  Strings are limited to 2,048 characters, and keywords and list members to
+  255. See [Search attribute size](../constraints/structural-limits.md#search-attribute-size).
+- Keys in an upsert are 1 to 64 characters of letters, digits, `_`, `.`, `:`
+  or `-`, and not a number. Keys that filters use must also be valid
+  registration names, so use letters, digits and `_`, starting with a letter.
+- An invalid start is refused with `422` and the failing fields.
+- An invalid upsert makes the Server refuse the workflow task completion that
+  carries it, with `422` and the failing command field. None of that task's
+  commands are recorded, and the run stays where it was until a worker sends a
+  valid completion.
+- Each upsert adds a `SearchAttributesUpserted` event, so upserting in a loop
+  grows history.
+
+## Visibility and filtering {#visibility-and-filtering}
+
+Describing a workflow returns its `search_attributes`, and each upsert appears
+in the run's history and history export. To filter, pass a query to
+`GET /api/workflows?query=...`, such as
+`OrderStatus = "charged" AND StartTime >= "2026-11-14T00:00:00Z"`. The
+[Visibility Query Language](../polyglot/visibility-query-language.md) lists the
+operators each type supports, quoting rules and pagination.
 
 ### Parent and child list filters {#parent-child-list-filters}
 
-Children [inherit search attributes and memo at creation](./child-workflows.md#child-metadata-inheritance), then can upsert their own values independently. Filtering an inherited attribute does not implicitly exclude children. For a registered keyword attribute, the Server query `customer = 'customer-42'` can return the parent and every child still carrying that value. Memo remains unindexed metadata; it is not another search-attribute filter.
+A child workflow starts with its parent's search attributes and memo, then can
+upsert its own; see
+[Search attributes and memo](./child-workflows.md#child-metadata-inheritance).
+A filter on an inherited attribute matches the parent and every child that
+still carries the value. There is no built-in roots-only or children-only
+predicate: `ParentWorkflowId`, `RootWorkflowId` and `IsChildWorkflow` aren't
+query fields, and registering an attribute with such a name doesn't fill it
+in. To tell parents from children, have the child upsert its own value, such
+as `IsChild = true`, or read the run's parent from its description.
 
-The qualified Server 2.11.0 list API has **no built-in roots-only or children-only predicate**. `ParentWorkflowId`, `RootWorkflowId` and `IsChildWorkflow` are not automatic relationship fields in its query language; the published checks reject those unregistered names. Registering a custom attribute with such a name does not populate parent/child identity. A workflow-type filter selects a type, not every root or child across types.
+## Datetime values {#repair-datetime-search-attributes}
 
-Inspect the run's lineage when you need its actual parent/child relationship. Broader shared visibility filtering remains [product work](https://github.com/durable-workflow/.github/issues/224); this limitation and a user-authored metadata convention do not deliver that capability. The [verification receipt](https://github.com/durable-workflow/durable-workflow.github.io/issues/368#issuecomment-6362355504) preserves the observed parent-and-child result and rejected predicates.
+The Server stores a `datetime` value as a UTC instant with microsecond
+precision: `2026-10-08T12:34:56.123456+02:00` is stored as
+`2026-10-08T10:34:56.123456Z`. Send timestamps with an explicit offset or `Z`;
+a timestamp without one is read as UTC. Filters compare instants, so values
+written with different offsets compare correctly.
 
-## Repairing datetime search attributes {#repair-datetime-search-attributes}
+## Continue-as-new {#continue-as-new}
 
-The history-backed repair command requires an actually installed **Workflow 2.12.0 or newer**. Check `composer.lock` and `php artisan help workflow:v2:repair-search-datetimes` in the Laravel application that will run it. A source checkout or Composer constraint alone does not establish the installed command.
+When a run continues as new, the new run starts with the old run's search
+attributes and memo, and can upsert from there. A retry of a child workflow
+also keeps them. See [Continue-As-New](./continue-as-new.md).
 
-Datetime projections store UTC instants with microsecond precision: `2026-10-08T12:34:56.123456+02:00` is `2026-10-08T10:34:56.123456Z`. Earlier writers could persist the offset’s local wall time while retaining its offset in typed history. Upgrading prevents new writer errors but does not identify or rewrite old rows. Never infer an original timezone from the stored wall time.
+## Search attributes and memo {#search-attributes-vs-memo}
 
-Upgrade every projection writer and back up the workflow database first. Use the exact **run ID**, not a workflow instance ID. Start with a preview:
+| | Search attributes | Memo |
+| --- | --- | --- |
+| Set | At start and from workflow code | At start and from workflow code |
+| Values | Typed scalars and keyword lists | Any payload value |
+| Indexed for list filters | Yes, when registered | No |
+| History | `SearchAttributesUpserted` per upsert | `MemoUpserted` per upsert |
 
-```sh
-php artisan workflow:v2:repair-search-datetimes RUN_ID --namespace=production --json
-php artisan workflow:v2:repair-search-datetimes RUN_ID --namespace=production --key=SubmittedAt --json
-```
-
-`--namespace=production` is an exact equality guard; use the run’s actual namespace. Omit it only when the exact run ID is sufficient, including legacy null namespaces; an empty explicit namespace is refused. Without `--key`, the selection covers that run’s datetime attributes. Repeat the option for known keys, such as `--key=SubmittedAt --key=ApprovedAt`.
-
-Preview is the default. Review `examined`, `would_repair` and the exact run/key selection before explicitly applying the same selection:
-
-```sh
-php artisan workflow:v2:repair-search-datetimes RUN_ID --namespace=production --key=SubmittedAt --apply --json
-```
-
-Read the selected attributes and run summary back, then preview again. With unchanged evidence and already-correct values, a repeat apply reports zero repairs. A repaired subset does not establish that unselected keys are correct.
-
-Repair requires the latest retained, explicitly typed `SearchAttributesUpserted` evidence for each key, with its original logical command sequence matching the projection. Pruned history, missing/stale evidence, timezone-ambiguous values, wrong namespace and selected keys no longer retained as datetime attributes refuse the operation. One unprovable key refuses the entire selection; inspect the history and select only proven keys instead of guessing an offset.
-
-The command locks and validates the complete selection before updating derived attributes and their summary in one storage transaction. Authoritative history, business commands, run/task identities and leases remain unchanged. JSON failures distinguish `refused` from `unverified`: after an unexpected storage error, inspect the rows before retrying because an uncertain commit is not a guaranteed rollback.
-
-This repairs derived search attributes and their summary; it does not restore pruned history or change authoritative input. The separate Server visibility-query binding path and Server image adoption require their own qualified delivery; a Core package tag does not establish an HTTP fix. See the [canonical recovery procedure](https://github.com/durable-workflow/workflow/blob/b3bbfdb5258c68546ae38ca1fde52818e4b05d12/docs/architecture/projection-timestamp-storage.md#datetime-search-attributes).
-
-## Continue-as-New
-
-When a workflow continues as new, the current search attributes are carried forward to the new run automatically. The new run starts with the full merged attribute map from the previous run and can continue upserting from there.
-
-## Privacy and Limits
-
-Search attributes are **plain-text operator metadata** — their values are visible to anyone with Waterline access and are stored unencrypted. Never store secrets, passwords, tokens, or personally identifiable information (PII) in search attributes.
-
-Constraints:
-
-- Key names: 1-64 characters from letters, digits, `.`, `_`, `-` and `:`. On Server a search attribute must be registered first, and registered names start with a letter and use only letters, digits and `_` (up to 128 characters). Use that form for keys that work in both modes.
-- Values: strings up to 2,048 characters, keywords up to 255 characters, lists of keywords, ints, floats, bools and datetimes.
-- Per run: at most 100 attributes and 65,536 bytes in total. The [`search_attribute_size_bytes`](../constraints/structural-limits.md#search-attribute-size) limit (default 40 KiB) can tighten the total but not raise it.
-- Going over a limit raises `StructuralLimitExceededException`, whose `limitName` says which limit. A start is refused without writing anything, and an upsert from workflow code fails the run as a `structural_limit` failure.
-- Each upsert appends a `SearchAttributesUpserted` history event, so upserting in a loop grows the run's history.
-- Setting a value to `null` removes that key
-
-## Search Attributes vs. Memo vs. Visibility Labels
-
-| | Search Attributes | Memo | Visibility Labels |
-|---|---|---|---|
-| **Set when** | Start time or any time during execution | Start time or any time during execution | Start time only |
-| **Mutable** | Yes, via `upsertSearchAttributes()` | Yes, via `upsertMemo()` | No |
-| **Value types** | Scalars and lists of strings | Any JSON-serializable | Scalar only |
-| **Indexed** | Yes | No | Yes |
-| **Filterable** | Yes | No | Yes |
-| **Use case** | Dynamic status, progress tracking | Rich metadata, notes, context | Static classification |
-| **History events** | `SearchAttributesUpserted` per upsert | `MemoUpserted` per upsert | None (set on start) |
-
-For rich, structured metadata that does not need to be filtered or sorted, use [memo](./memo.md) instead.
+For structured values that only need to be shown, use [memo](./memo.md).
+Existing embedded Laravel applications move to these calls with
+[Move a Laravel app to service mode](/docs/laravel-adoption/).

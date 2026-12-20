@@ -1931,6 +1931,10 @@ La version 1.17.0 ne fournit pas encore :
   jour
 - la remise de l’annulation à un groupe qui contient un workflow enfant, ou à
   une sélection avec un membre enfant ou signal
+- un mémo ou des attributs de recherche sur un workflow démarré, ou leurs
+  upserts depuis le code de workflow ; consultez [Mémo](../features/memo.md) et
+  [Attributs de recherche](../features/search-attributes.md)
+- les [flux de messages](../features/message-streams.md)
 
 Chaque fonctionnalité est ajoutée à ce guide lorsqu’elle est disponible sur la
 branche principale du SDK.

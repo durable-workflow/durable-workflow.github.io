@@ -1,5 +1,7 @@
 ---
 sidebar_position: 18
+title: Message Streams
+description: Append ordered, deduplicated messages to a workflow on the Durable Workflow Server and receive them in batches from PHP, Python and Rust workflow code, across worker restarts and continue-as-new.
 tags:
   - message-streams
   - workflows
@@ -7,221 +9,248 @@ tags:
   - AI
 keywords:
   - message streams
-  - Workflow inbox
-  - Workflow outbox
-  - MessageStream
+  - workflow inbox
+  - ordered workflow messages
   - repeated workflow messages
 ---
 
-# Message Streams
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-:::caution Embedded Laravel library
+# Message Streams {#message-streams}
 
-This page documents the embedded Laravel library (`durable-workflow/workflow`), which is frozen: it gets security fixes but no new features. New projects use service mode; see [Move a Laravel app to service mode](/docs/laravel-adoption/).
+A message stream is a named, ordered inbox on a workflow. A producer appends
+messages, each with its own message ID, and workflow code receives them in
+order, in batches. The Server assigns positions, drops duplicates and keeps
+the workflow's place in the stream, even when the workflow continues as new.
+Use a stream for a repeated series of inputs, such as chat turns, events from
+another system or replies from a human. Use a [signal](./signals.md) for a
+single event and an [update](./updates.md) when the sender needs a result.
 
-:::
+Message streams carry input into a workflow. To publish output from a workflow
+to readers, use [Workflow Streams](../polyglot/workflow-streams.md).
 
-Message streams are the v2 authoring surface for repeated workflow messages:
-human input loops, assistant replies, workflow-to-workflow notifications, and
-other ordered messages that must survive replay and continue-as-new.
+## What the Server records and refuses {#what-the-server-records-and-refuses}
 
-This page describes the embedded Laravel inbox/outbox API. Server-owned
-[Workflow Streams](/docs/polyglot/workflow-streams/) reuse names such as
-stream, offset, pending count, lifecycle, and error where their semantics
-match, but they are output-only. They do not add inbound workflow messaging or
-continue-as-new cursor transfer to service mode.
+A message is appended with
+`POST /api/workflows/{workflowId}/message-streams/{streamName}/messages`. The
+body has a `message_id` and the message's arguments as `input`. The stream
+belongs to the workflow ID, not to one run.
 
-Workflow authors should use the first-class facade:
+When the Server accepts a message, it:
 
-- `$this->inbox('stream-key')`
-- `$this->outbox('stream-key')`
-- `$this->messages('stream-key')`
-- `Workflow\V2\MessageStream`
+- gives it the stream's next position, starting at 1;
+- records it as a delivery to the workflow's current run, in the same
+  transaction, and wakes the run;
+- answers `202` with `outcome: "accepted"`, the `position` and the stream's
+  `cursor_position`.
 
-Do not write `workflow_messages` rows or cursor rows directly from application
-workflow code. The facade is the stable contract; lower-level message services
-exist for package/runtime integration.
+The Server keeps the cursor: the highest position the workflow has consumed.
+When workflow code receives a batch, the worker's next completion advances the
+cursor and the Server records a `MessageCursorAdvanced` event. Positions,
+pending messages, the cursor and an open wait are database rows, so they
+survive worker replacement and Server restarts.
 
-:::warning Message streams before Workflow 2.20.3
+Appends with a `message_id` already in the stream are not delivered again:
 
-Workflow code replays on every later workflow task and on every query. In
-Workflow releases through 2.20.0, `outbox()->sendReference()` writes a new
-outbound and inbound message on each replay, and `inbox()->receive()` and
-`receiveOne()` can return a different message, or none, on replay
-([workflow#1010](https://github.com/durable-workflow/workflow/issues/1010)).
-Workflow 2.20.1 records sends and receives for replay and prevents queries
-from writing or consuming messages. Empty receives and streams kept across
-steps need the additional replay fixes in 2.20.3, described below.
+| Append | Result |
+| --- | --- |
+| Same `message_id`, same payload | `200`, `outcome: "duplicate"`, the original position. Nothing is delivered again. |
+| Same `message_id`, different payload | `409`, `reason: "message_identity_conflict"`, the original position. |
 
-- Rows that earlier releases duplicated are not removed. Give each logical
-  send a stable `idempotencyKey`, such as `reply:{turn}`, and deduplicate by
-  `idempotency_key` when consuming a stream that an earlier release wrote.
-  Messages that an earlier release consumed under the wrong step stay
-  consumed.
-- Signals, updates and all streams share one message cursor. Through 2.20.2,
-  a signal, update or receive on another stream can move it past pending
-  messages and hide them
-  ([workflow#1011](https://github.com/durable-workflow/workflow/issues/1011)).
-  For the signal-ordering case on those releases, send the signal before the
-  message and receive only after a signal or condition says a message is there.
+The Server refuses an append when:
 
-:::
+| Refusal | Status and `reason` |
+| --- | --- |
+| No workflow with that ID exists in the namespace. | `404`, `instance_not_found` |
+| The workflow's current run has closed. | `409`, `run_not_active` |
+| The stream name isn't 1 to 128 characters of `A-Z`, `a-z`, `0-9`, `.`, `_`, `:` or `-`. | `422`, with `stream_name` |
+| The `message_id` is missing, or isn't 1 to 191 characters from the same set. | `422`, with `message_id` |
+| The run already holds `pending_signal_count` unapplied signals, messages included, or the message is larger than `payload_size`. | `409`, `message_stream_not_supported`, with `detail: "structural_limit_exceeded"`; see [structural limits](../constraints/structural-limits.md#pending-signals-and-updates) |
 
-## Stream upgrades and rollback {#stream-upgrades}
+Messages travel as signals with the reserved name
+`__durable_workflow_message_stream`, so the pending-signal limit counts them
+and a client can't send that name as an ordinary signal. Workflow code doesn't
+declare streams.
 
-In Workflow 2.20.3, the shared cursor no longer hides pending messages from
-`receive()`, `receiveOne()`, `peek()`, `pendingCount()` or `hasPending()`.
-Receives keep sequence order and their batch limit. After upgrading, a receive
-loop can return older pending messages that the shared cursor previously hid,
-before newer messages.
+`GET /api/workflows/{workflowId}/message-streams` lists the workflow's
+streams, and `.../message-streams/{streamName}` shows one. Each entry has
+`last_position`, `cursor_position`, `pending_count`, any open wait, the
+duplicate and malformed append counts, and the last append's outcome and
+message ID. Diagnostics never include payloads.
 
-A replayed receive returns what its original step consumed. If the original
-call found nothing, replay returns nothing again. An update handler running
-for the first time can still receive. A stream kept in a property now records
-receives at the current workflow step, rather than the step where the stream
-was opened. Receives that earlier releases recorded at the opening step still
-replay.
+## Append and receive messages {#append-and-receive-messages}
 
-Before rolling an embedded application back below 2.20.3, follow the
-[replay testing gate](../testing.md#replay-before-deployment) with histories
-written by the newer package. Earlier versions look up kept-stream receives
-at the opening step and can replay those runs differently. Rollback also
-restores the shared-cursor, empty-receive replay and fake task-drain precision
-bugs. See the [tagged compatibility notes](https://github.com/durable-workflow/workflow/blob/2.20.3/CHANGELOG.md#2203---2026-11-04).
+Each example receives up to ten messages from the `order-events` stream and
+appends one message with the ID `order-event:77`.
 
-The query limitation in
-[workflow#1024](https://github.com/durable-workflow/workflow/issues/1024)
-remains: a query can return nothing for a message an update handler received
-because it replays the handler at the wrong step. The query changes no message
-rows. The workflow's own replay and completed output still return what the
-handler received.
+<Tabs groupId="sdk-language">
+<TabItem value="go" label="Go" default>
 
-## Receiving Messages
+The Go SDK doesn't provide message streams. A Go workflow receives repeated
+input as signals; see [Signals](../polyglot/go.md#signals) in the Go SDK
+guide. A Go program can still append to a stream that a PHP, Python or Rust
+workflow reads, with an HTTP request to the append route above.
 
-Use `peek()` when a workflow needs to inspect pending inbound messages without
-advancing its durable cursor. Use `receive()` or `receiveOne()` when the
-workflow is ready to consume messages and record cursor advancement in history.
+</TabItem>
+<TabItem value="php" label="PHP">
 
 ```php
-use Workflow\V2\Workflow;
+<?php
 
-final class ApprovalInboxWorkflow extends Workflow
+use DurableWorkflow\Attribute\Workflow;
+use DurableWorkflow\Client;
+use DurableWorkflow\Worker\MessageStreamMessage;
+use DurableWorkflow\Worker\WorkflowContext;
+
+final class OrderInboxWorkflow
 {
-    public function handle(): array
+    #[Workflow('orders.message-inbox')]
+    public function run(WorkflowContext $context): array
     {
-        $pending = $this->inbox('approval.requests')->peek(limit: 10);
+        // Waits for at least one message, then returns up to ten in position order.
+        $messages = $context->messageStream('order-events')->receive(maxItems: 10);
 
-        if ($pending->isEmpty()) {
-            return ['status' => 'waiting'];
-        }
-
-        $message = $this->inbox('approval.requests')->receiveOne();
-
-        return [
-            'status' => 'received',
-            'payload_reference' => $message?->payload_reference,
-            'correlation_id' => $message?->correlation_id,
-        ];
-    }
-}
-```
-
-`peek()` is read-only. `receive()` and `receiveOne()` mark messages consumed and
-advance the durable message cursor for the current run. Cursor advancement is a
-history fact, so replay, Waterline exports, and continue-as-new handoff can all
-reason about which inbound messages were already consumed.
-
-## Sending References
-
-Use `outbox(...)->sendReference(...)` when a workflow needs to publish an
-ordered outbound message. The message table stores routing metadata and a
-payload reference; large or application-owned content stays in the app's
-payload store.
-
-```php
-use Workflow\V2\Workflow;
-
-final class AssistantReplyWorkflow extends Workflow
-{
-    public function handle(string $targetWorkflowId, string $replyReference): array
-    {
-        $message = $this->outbox('ai.assistant')->sendReference(
-            targetInstanceId: $targetWorkflowId,
-            payloadReference: $replyReference,
-            correlationId: $this->workflowId(),
-            metadata: ['kind' => 'assistant_reply'],
+        return array_map(
+            static fn (MessageStreamMessage $message): array => [
+                'message_id' => $message->messageId,
+                'position' => $message->position,
+            ],
+            $messages,
         );
-
-        return [
-            'status' => 'sent',
-            'stream' => $message->stream_key,
-            'sequence' => $message->sequence,
-        ];
     }
+}
+
+$client = new Client(
+    baseUri: getenv('DURABLE_WORKFLOW_SERVER_URL'),
+    token: getenv('DURABLE_WORKFLOW_AUTH_TOKEN'),
+);
+
+$receipt = $client->appendMessageStream(
+    'order-1042',
+    'order-events',
+    'order-event:77',
+    [['sku' => 'sku-1', 'quantity' => 2]],
+);
+```
+
+`receiveOne()` returns a single message. Each `MessageStreamMessage` has the
+`messageId`, the `position` and the `arguments`. A workflow handle's
+`appendMessage()` appends to the workflow it addresses. See
+[Message streams](https://php.durable-workflow.com/build/message-streams/) in
+the PHP SDK documentation.
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+from durable_workflow import Client, workflow
+
+
+@workflow.defn(name="orders.message-inbox")
+class OrderInbox:
+    def run(self, ctx: workflow.WorkflowContext):
+        # Waits for at least one message, then returns up to ten in position order.
+        messages = yield from ctx.message_stream("order-events").receive(10)
+        return [{"message_id": m.message_id, "position": m.position} for m in messages]
+
+
+async def append(client: Client) -> None:
+    receipt = await client.append_message_stream(
+        "order-1042", "order-events", "order-event:77", args=[{"sku": "sku-1", "quantity": 2}],
+    )
+    print(receipt["outcome"], receipt["position"])
+```
+
+`receive()` is a generator, so workflow code calls it with `yield from`. Each
+`MessageStreamMessage` has the `message_id`, the `position` and the
+`arguments`. A workflow handle's `append_message()` appends to the workflow it
+addresses.
+
+</TabItem>
+<TabItem value="rust" label="Rust">
+
+```rust
+use durable_workflow::{json, Client, Worker};
+
+fn register(worker: &mut Worker) {
+    worker.register_workflow("orders.message-inbox", |ctx, _input| async move {
+        let stream = ctx.message_stream("order-events")?;
+        // Waits for at least one message, then returns up to ten in position order.
+        let messages = stream.receive(10).await?;
+        let received: Vec<_> = messages
+            .iter()
+            .map(|message| json!({"message_id": message.message_id, "position": message.position}))
+            .collect();
+        Ok(json!(received))
+    });
+}
+
+async fn append(client: &Client) -> durable_workflow::Result<()> {
+    let receipt = client
+        .append_message_stream("order-1042", "order-events", "order-event:77", json!([{"sku": "sku-1", "quantity": 2}]))
+        .await?;
+    println!("{} {}", receipt["outcome"], receipt["position"]);
+    Ok(())
 }
 ```
 
-This keeps the workflow history small and lets consumers validate the payload
-store separately from durable message ordering.
+`ctx.message_stream()` checks the stream name, and `receive(max_items)` waits
+for the first message. Each message has the `message_id`, the `position` and
+the arguments. See
+[`MessageStream`](https://docs.rs/durable-workflow/6.6.0/durable_workflow/struct.MessageStream.html)
+in the Rust SDK reference.
 
-## Continue-As-New
+</TabItem>
+<TabItem value="typescript" label="TypeScript">
 
-Message streams are instance-first. When a workflow continues as new, pending
-inbound messages move to the continued run, the cursor position carries
-forward, and consumed messages remain attached to the original run as
-historical evidence. Workflow 2.20.1 and earlier moved only the cursor:
-messages still pending when the run continued as new stayed on the closed run,
-and the continued run never received them
-([workflow#1018](https://github.com/durable-workflow/workflow/issues/1018),
-fixed in 2.20.2). On those releases, receive pending messages before you call
-`continueAsNew()`, or send input that must survive the handoff as a
-[signal](./signals.md): accepted signals that the run has not applied move to
-the continued run.
+The TypeScript SDK doesn't provide message streams. A TypeScript workflow
+receives repeated input as signals; see
+[Signals](../polyglot/typescript.md#signals) and
+[What the SDK does not provide](../polyglot/typescript.md#not-provided) in the
+TypeScript SDK guide.
 
-That means a long-lived workflow can shed history and keep the same public
-message route:
+</TabItem>
+</Tabs>
 
-```php
-use function Workflow\V2\continueAsNew;
-use Workflow\V2\Workflow;
+## Receive in batches {#receive-in-batches}
 
-final class HumanInputLoopWorkflow extends Workflow
-{
-    public function handle(int $iteration = 0): array
-    {
-        $message = $this->inbox('human.replies')->receiveOne();
+A receive asks for between 1 and 100 messages:
 
-        if ($message === null) {
-            return ['status' => 'waiting', 'iteration' => $iteration];
-        }
+- When messages are pending, it returns them at once, up to the maximum, in
+  position order.
+- When none are pending, the worker records a wait and the workflow sleeps
+  until the next append wakes it. Then it returns what has arrived.
+- Each message is returned once. Replay returns the same batches from
+  history, so a replacement worker sees the same messages at the same steps.
 
-        if ($this->shouldContinueAsNew()) {
-            return continueAsNew($iteration + 1);
-        }
+Messages that arrive while the workflow runs an activity stay pending for the
+next receive. Choose a batch size that keeps each workflow task's history and
+payloads small.
 
-        return [
-            'status' => 'processed',
-            'iteration' => $iteration,
-            'payload_reference' => $message->payload_reference,
-        ];
-    }
-}
-```
+## Continue-as-new {#continue-as-new}
 
-The caller keeps addressing the workflow instance id. It does not need to know
-which run currently owns the stream cursor.
+The stream belongs to the workflow ID, so producers keep appending to the same
+route across runs. When a run continues as new, the Server records a cursor
+checkpoint, without payloads, for each stream the run consumed, and delivers
+the messages the run hadn't consumed to the new run, in position order. Consumed
+messages stay in the old run's history. The new run's first receive returns
+the next unconsumed message. See [Continue-As-New](./continue-as-new.md).
 
-## Authoring Rules
+## Change stream code safely {#stream-upgrades}
 
-- Use semantic stream keys such as `ai.assistant`, `human.replies`, or
-  `approval.requests`; treat them as part of the workflow's public contract.
-- Use `peek()` for inspection and `receive()` / `receiveOne()` for durable
-  consumption.
-- Use `sendReference()` for outbound messages; store large payloads in an
-  application payload store and pass a reference.
-- Keep application code on `Workflow::inbox()`, `Workflow::outbox()`, and
-  `MessageStream`; do not depend on `MessageService`, `WorkflowMessage`, or
-  cursor-row writes as the authoring pattern.
-- For one-shot external events, use [Signals](./signals.md). For request/return
-  state changes, use [Updates](./updates.md). Use message streams when repeated
-  ordered messages need cursor semantics.
+A stream name is part of the workflow's contract with its producers:
+
+- Keep a stream's name while open runs read it. Messages appended under a new
+  name wait in a stream that the old code never reads.
+- Keep the message shape readable by every open run. Add optional fields to a
+  map argument instead of changing positional arguments, as with
+  [signal payloads](./signals.md#evolve-a-signal-payload).
+- A receive is a recorded workflow step. Adding, removing or moving a receive
+  changes replay for open runs, so gate that change with
+  [Versioning](./versioning.md).
+- Test the change against histories recorded by the old code before you deploy;
+  see [Testing](../testing.md).
+
+Existing embedded Laravel applications move to these calls with
+[Move a Laravel app to service mode](/docs/laravel-adoption/).
