@@ -137,6 +137,8 @@ $original = HistoryPayloadCompression::decompress($compressed);
 |-----------|---------|-----|-----|
 | `timeout_seconds` | 30 | 1 | 60 |
 
+Native Server は `timeout_seconds` を 0〜60 で受け入れます。`0` は直ちに返ります。パラメーターを省略すると `DW_WORKER_POLL_TIMEOUT` 秒（既定は30）待機します。
+
 動作:
 
 - 待機中にタスクが実行可能になると直ちに返す。
@@ -268,20 +270,32 @@ Native Server 3.50.0 以降、すべてのワーカーは既定でこれを送�
 
 ### コマンド型 {#command-types}
 
-ワークフロータスクの完了時、外部 Worker は型付きコマンドリストを送ります。完了1回につき終了コマンドは最大1つです。
+ワークフロータスクの完了時、外部 Worker は型付きコマンドリストを送ります。完了1回につき終了コマンドは最大1つで、Server はほかのコマンドの後にそれを適用します。各コマンドのフィールド、拒否、記録される履歴は[ワークフロータスクコマンドリファレンス](./workflow-task-commands.md)で説明しています。
 
-**非終了コマンド**（0個以上、順番に処理）:
+| 型 | 終了 | 必須フィールド | 説明 |
+|------|----------|-----------------|-------------|
+| `schedule_activity` | いいえ | `activity_type`, `arguments` | アクティビティタスクをスケジュール |
+| `start_timer` | いいえ | `delay_seconds` | 永続タイマーをスケジュール |
+| `start_child_workflow` | いいえ | `workflow_type`, `arguments` | 子ワークフロー実行を開始 |
+| `open_signal_wait` | いいえ | `signal_name` | 名前付きシグナルを選択メンバーとして待機 |
+| `open_condition_wait` | いいえ | なし | 条件を待機（任意でタイムアウト付き） |
+| `resolve_condition_wait` | いいえ | `condition_wait_id`, `satisfied` | 条件待機の結果を記録 |
+| `cancel_selection_operation` | いいえ | すべてのフィールド | 選択で負けたメンバーをキャンセル |
+| `complete_update` | いいえ | `update_id`, `result` | 受理済み更新を適用・完了する |
+| `fail_update` | いいえ | `update_id`, `message` | 受理済み更新を失敗にする |
+| `record_side_effect` | いいえ | `result` | 決定的な副作用結果を記録 |
+| `record_version_marker` | いいえ | `change_id`, `version`, `min_supported`, `max_supported` | バージョニング判断を記録 |
+| `record_local_activity` | いいえ | `activity_type`, `outcome`, `attempts` | ローカルアクティビティとその試行を報告 |
+| `upsert_search_attributes` | いいえ | `attributes` | 実行のインデックス付きメタデータを upsert |
+| `upsert_memo` | いいえ | `entries` | インデックスなしのメモエントリを upsert |
+| `signal_external_workflow` | いいえ | `workflow_id`, `signal_name`, `arguments` | 別のワークフローにシグナルを送る |
+| `request_scope_cancellation` | いいえ | `scope_id` | キャンセルスコープをキャンセル |
+| `start_service_operation` | いいえ | `endpoint_name`, `service_name`, `operation_name`, `request_payload` | サービス操作を呼び出す |
+| `complete_workflow` | はい | `result` | 実行を完了にする |
+| `fail_workflow` | はい | `message` | 実行を失敗にする |
+| `continue_as_new` | はい | なし | 実行を閉じ次の実行を開始する（任意の `arguments`、`workflow_type`） |
 
-| 型 | 必須フィールド | 説明 |
-|------|----------------|-------------|
-| `schedule_activity` | `activity_type` | アクティビティタスクを実行用にスケジュール |
-| `start_timer` | `delay_seconds` | 永続タイマーをスケジュール |
-| `start_child_workflow` | `workflow_type` | 子ワークフローインスタンスを開始 |
-| `complete_update` | `update_id` | 受理済み更新を適用・完了済みにする |
-| `fail_update` | `update_id`, `message` | 受理済み更新を失敗にする |
-| `record_side_effect` | `result` | 決定的な副作用結果を記録 |
-| `record_version_marker` | `change_id`, `version`, `min_supported`, `max_supported` | バージョニング判断を記録 |
-| `upsert_search_attributes` | `attributes` | ワークフロー実行のインデックス付きメタデータを upsert |
+Server は受け入れるコマンドを `server_capabilities.supported_workflow_task_commands` に列挙します。並列グループと選択はメンバーコマンドのフィールドで記述します。[並列グループ](./workflow-task-commands.md#parallel-groups)を参照してください。
 
 `schedule_activity` は任意の `queue`、`retry_policy`、`start_to_close_timeout`、`schedule_to_start_timeout`、`schedule_to_close_timeout`、`heartbeat_timeout` を受け入れます。`retry_policy` は `max_attempts`、`backoff_seconds`、`non_retryable_error_types` を使います。
 
@@ -291,17 +305,23 @@ Native Server 3.50.0 以降、すべてのワーカーは既定でこれを送�
 
 `start_child_workflow` は任意の `parent_close_policy`、`retry_policy`、`execution_timeout_seconds`、`run_timeout_seconds` を受け入れます。`parent_close_policy` は `abandon`、`request_cancel`、`request_cancellation`、`terminate` のいずれかです。`request_cancel` は子を即時に閉じ、`request_cancellation` は元のキャンセル ID と期限で協調クリーンアップを要求します。[協調キャンセル](/docs/polyglot/cancellation)を参照してください。子の再試行ポリシーは、アクティビティと同じ `max_attempts`、`backoff_seconds`、`non_retryable_error_types` の構造です。子の実行失敗後に再試行バックオフを適用します。不正な子開始コマンドはプロトコルエラーであり、子の再試行回数を消費しません。
 
-`complete_update` は Worker のハンドラー適用後、`update_id` の受理済み更新を閉じます。ワークフロー完了結果と同じ `{codec, blob}` エンベロープの任意の `result` を受け入れます。`fail_update` は受理済み更新を失敗として閉じ、必須の `message` に加え、任意の `exception_class`、`exception_type`、`non_retryable` を受け入れます。
+`complete_update` は Worker のハンドラー適用後、`update_id` の受理済み更新を閉じます。その `result` はワークフロー完了結果と同じ `{codec, blob}` エンベロープを使います。`fail_update` は受理済み更新を失敗として閉じ、必須の `message` に加え、任意の `exception_class`、`exception_type`、`non_retryable` を受け入れます。
 
-**終了コマンド**（最大1つ）:
+対象シグナルは成功[終了](../features/signals.md#acceptance-and-closure)前に配信ターンを得ます。実行に受理されたシグナルがまだ配信ターンを得ていない時点で完了が終端コマンドを含む場合、Native Server は終了を延期します。たとえば Worker の最初のタスクより前に受信したシグナルは、そのタスクの履歴に `SignalApplied` のない `SignalReceived` としてすでに含まれています。完了の受領応答は `outcome: "completed"` と `recorded: true` のままですが、`run_status` は開いたまま（たとえば `"waiting"`）で、`created_task_ids` はシグナルを配信する新しいワークフロータスクを示し、そのタスクには `resume_source_kind: "workflow_signal"` と `workflow_signal_id` が設定されます。終端コマンドは履歴に記録されません。Worker はシグナルが配信されたそのタスクで改めて判断し、終端コマンドがまだ該当すれば再送します。実行が閉じたかどうかは `outcome` ではなく `run_status` で判断してください。`complete_workflow` と `continue_as_new` はこのように延期されますが、`fail_workflow` は延期されません。
 
-| 型 | 必須フィールド | 説明 |
-|------|----------------|-------------|
-| `complete_workflow` | — | 実行を完了にする（任意の `result`） |
-| `fail_workflow` | `message` | 実行を失敗にする |
-| `continue_as_new` | — | 実行を閉じ新しい実行を開始する（任意の `arguments`、`workflow_type`） |
+### シグナルがワークフロータスクを作成するとき {#signal-delivery-tasks}
 
-対象シグナルは成功[終了](../features/signals.md#acceptance-and-closure)前に配信ターンを得ます。実行に受理されたシグナルがまだ配信ターンを得ていない時点で完了が終端コマンドを含む場合、Native Server は終了を延期します。たとえば Worker の最初のタスクより前に受信したシグナルは、そのタスクの履歴に `SignalApplied` のない `SignalReceived` としてすでに含まれています。完了の受領応答は `outcome: "completed"` と `recorded: true` のままですが、`run_status` は開いたまま（たとえば `"waiting"`）で、`created_task_ids` はシグナルを配信する新しいワークフロータスクを示し、そのタスクには `resume_source_kind: "workflow_signal"` と `workflow_signal_id` が設定されます。終端コマンドは履歴に記録されません。Worker はシグナルが配信されたそのタスクで改めて判断し、終端コマンドがまだ該当すれば再送します。実行が閉じたかどうかは `outcome` ではなく `run_status` で判断してください。
+Native Server は受理したすべてのシグナルを直ちに `SignalReceived` として記録します。シグナルを配信するワークフロータスクを作成するのは、実行に準備済みまたはリース中のワークフロータスクがなく、かつそのシグナルが実行を進められる場合だけです。ワークフロータスクがすでに準備済みまたはリース中なら、シグナルはそのタスクの終了を待ち、Server はその時点で改めて確認します。更新の評価だけを行う未クレームのタスクは、配信タスクに置き換えられることがあります。
+
+受信したシグナルは、次のいずれかが成り立つとき実行を進められます。
+
+1. 実行に、タイムアウトがまだ発火していない開いた条件待機がある。この場合はどのシグナルも該当し、Worker は条件を改めて評価できます。
+2. 実行に、そのシグナル名に対する [`open_signal_wait`](./workflow-task-commands.md#open_signal_wait) による開いたシグナル待機、またはそのシグナルのために保持されているシグナル待機がある。
+3. 実行の契約がそのシグナル名を宣言している。契約は実行の `WorkflowStarted` イベントにある `declared_signals` で、ワークフロー型の Worker 登録にある `workflow_command_contracts` から取られます。どの Worker も契約を登録する前に開始した実行は、Server が最初に完了を受理した Worker の契約を引き継ぎます。ハンドラー契約なしでクエリや更新を宣言しても、宣言されるシグナルには影響しません。
+
+いずれにも当てはまらないシグナルは受信済みのまま残り、何がそれを作成したかにかかわらず、実行の次のワークフロータスクで適用されます。シグナルは受信の早いものから1つずつ配信されます。受理済み更新は、それより前に受信したシグナルが未適用で残っていない限り、先に配信されます。
+
+配信タスクは `workflow_wait_kind: "signal"`、`open_wait_id: "signal-application:{signal_id}"`、`resume_source_kind: "workflow_signal"`、シグナルの ID を設定した `resume_source_id` と `workflow_signal_id`、`signal_name`、`workflow_command_id`、さらにシグナルが待機を解決する場合は `signal_wait_id` を持ちます。その完了は `SignalApplied`（シグナルが条件待機を満たす場合は `ConditionWaitSatisfied`）を記録します。それ以降、Worker 履歴の `SignalReceived` イベントは後付けの [`workflow_sequence`](./history-events.md#late-workflow-sequence) メンバーを持ちます。各イベントのペイロードは[履歴イベントリファレンス](./history-events.md#signals)を参照してください。
 
 ワークフロータスクのリース中にキャンセルや終了が実行を閉じると、`history`、`heartbeat`、`complete`、`fail` は Worker プロトコルエンベロープを保ちながら `reason: "run_closed"` で拒否します。レスポンスには `can_continue: false`、`cancel_requested: true`、`run_cancelled` や `run_terminated` など具体的な `stop_reason` も含み、汎用リースエラーとキャンセル観測を区別できます。同じレスポンスは永続実行レコードの `run_closed_reason` と `run_closed_at` を含み、リース中タスクを停止した正確な終了状態をログに残せます。
 
@@ -399,7 +419,7 @@ Native Server 3.50.0 以降、すべてのワーカーは既定でこれを送�
 }
 ```
 
-ワークフロー型に一致するハンドラーがなければ `reason: "rejected_unknown_query"` を使い、コントロールプレーンの呼び出し元は `404` を受け取ります。ほかの Worker 側クエリ失敗は `reason: "query_rejected"` を使い `409` を返すべきです。受け入れられる有効な Worker がなければ `query_worker_unavailable`、設定した時間までに結果が届かなければ `query_worker_timeout` を返します。
+ワークフロー型に一致するハンドラーがなければ `reason: "rejected_unknown_query"` を使い、コントロールプレーンの呼び出し元は `404` を受け取ります。実行の契約がクエリを宣言している場合（`WorkflowStarted` の `declared_queries`）、Native Server は宣言されていないクエリ名に自ら `404` と `reason: "rejected_unknown_query"` で応答し、クエリタスクを作成しません。宣言されたクエリ契約に合わない引数は `422` と `reason: "invalid_query_arguments"` で拒否されます。実行がクエリを宣言していない場合は、すべてのクエリが Worker に渡され、Worker が判断します。ほかの Worker 側クエリ失敗は `reason: "query_rejected"` を使い `409` を返すべきです。受け入れられる有効な Worker がなければ `query_worker_unavailable`、設定した時間までに結果が届かなければ `query_worker_timeout` を返します。
 
 ## アクティビティタスクブリッジ {#activity-task-bridge}
 
@@ -430,6 +450,23 @@ Native Server 3.50.0 以降、すべてのワーカーは既定でこれを送�
 ```
 
 Native Server 3.69.0 は、`worker_id` フィールドや入れ子の `progress` オブジェクトを `422` と `reason: "unsupported_request_field"` で拒否します。
+
+`POST /api/worker/activity-tasks/{task_id}/fail` も同じフェンスを送り、失敗内容を `failure` オブジェクトに入れます。Native Server は `failure` だけを読み、最上位の `message`、`exception_type`、`non_retryable` メンバーは無視します。
+
+```json
+{
+  "lease_owner": "worker-1",
+  "activity_attempt_id": "01J...",
+  "registration_token": "<registration-token>",
+  "failure": {
+    "message": "card declined",
+    "type": "CardDeclined",
+    "non_retryable": true
+  }
+}
+```
+
+`failure.message` は必須です。任意のメンバーは `type`、`class`、`code`（整数）、`stack_trace`、`non_retryable`、`retryable`、`kind`、`timeout_type`（`schedule_to_start`、`start_to_close`、`schedule_to_close`、`heartbeat`、`deadline_exceeded`）、`cancelled`、`malformed_output`、`details`（`{codec, blob}` エンベロープ）、`diagnostics`、`runtime_diagnostics` です。`non_retryable` が `true` であるか、`type` または `class` がポリシーの `non_retryable_error_types` に含まれる場合を除き、失敗はアクティビティの再試行ポリシーに従って再試行されます。
 
 ## ペイロードコーデック {#payload-codecs}
 

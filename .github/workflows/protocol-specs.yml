@@ -33,6 +33,16 @@ jobs:
           sparse-checkout: resources
           sparse-checkout-cone-mode: true
 
+      - name: Check out the Native Server runtime source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
+        with:
+          repository: durable-workflow/server
+          ref: main
+          path: .server-authority
+          persist-credentials: false
+          sparse-checkout: src/runtime
+          sparse-checkout-cone-mode: true
+
       - name: Install dependencies without lifecycle scripts
         run: npm ci --ignore-scripts
 
@@ -53,3 +63,9 @@ jobs:
 
       - name: Test rendered protocol catalog associations
         run: node scripts/check-platform-protocol-page.test.js
+
+      - name: Test protocol reference check
+        run: node scripts/check-protocol-references.test.js
+
+      - name: Check protocol references cover Native Server main
+        run: node scripts/check-protocol-references.js .server-authority

@@ -483,7 +483,47 @@ Laufbezogene Befehlsrouten lehnen historische oder falsche Laufziele explizit ab
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/redrive` | Den ausgewählten fehlgeschlagenen Lauf per Redrive fortsetzen: Ein Nachfolger startet und verwendet die abgeschlossenen Schritte wieder. Ein bereits per Redrive fortgesetzter Lauf gibt seinen vorhandenen Nachfolger zurück, und eine bereits für einen anderen Redrive verwendete `request_id` wird abgelehnt. Eine Ablehnung liefert `reason`. Siehe [Einen fehlgeschlagenen Lauf per Redrive fortsetzen](../failures-and-recovery.md#redrive). |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/archive` | Nur archivieren, wenn der gewählte Lauf aktuell und geschlossen ist. |
 
-Befehle übertragen Geschäftswerte in Avro-Envelopes. Die offiziellen SDKs codieren sie automatisch. Direkte HTTP-Clients müssen den `{codec, blob}`-Envelope des offiziellen Avro-Encoders oder die unten beschriebene Runtime-Referenz verwenden. Das äußere HTTP-Dokument ist JSON; uncodiertes Geschäfts-JSON ist kein alternativer Nutzlast-Codec.
+### Anfrage-Bodys für Signale, Abfragen und Updates {#command-request-bodies}
+
+Die Routen für Signale, Abfragen und Updates nehmen ein JSON-Objekt entgegen.
+Native Server liest diese Member und ignoriert alle anderen:
+
+| Member | Signal | Abfrage | Update | Wert |
+| --- | --- | --- | --- | --- |
+| `input` | ja | ja | ja | Die Argumente, unten beschrieben. Fehlend, `null` oder leer bedeutet keine Argumente. |
+| `request_id` | ja | nein | ja | Der [Befehlsschlüssel](#command-keys): eine Zeichenfolge mit bis zu 255 Zeichen. Ein Schlüssel, der mit `dw-bridge:` beginnt, in beliebiger Schreibweise, wird mit `422` abgelehnt. |
+| `wait_for` | nein | nein | ja | `accepted` oder `completed`. |
+| `wait_timeout_seconds` | nein | nein | ja | Eine Ganzzahl von 1 bis 60: wie lange der Aufruf auf `wait_for` wartet. |
+| `dry_run` | ja | nein | nein | `true` wird mit `501` und `reason: "signal_dry_run_unavailable"` abgelehnt, und nichts wird aufgezeichnet. |
+
+`input` hat eine dieser Formen:
+
+- **Eine JSON-Liste positionaler Argumente.** Der Server kodiert jedes Element
+  als Avro-Wert: Eine JSON-Ganzzahl wird ein `long`, eine Zahl mit
+  Nachkommastellen ein `double`, ein Array eine Liste und ein Objekt eine Map
+  mit Zeichenfolgeschlüsseln. Reines JSON kann keine Bytes ausdrücken.
+- **Ein JSON-Objekt, das keine Envelope ist.** Seine Member-Werte sind die
+  positionalen Argumente, in Dokumentreihenfolge.
+- **Eine Avro-Envelope**, `{"codec": "avro", "blob": "<base64>"}`, deren Value
+  die Liste der Argumente ist. Verwenden Sie sie für Bytes oder für Werte, die
+  Sie selbst kodiert haben.
+- **Eine Avro-JSON-Envelope**, `{"codec": "avro-json", "value": …}`, auf den
+  Routen, deren Avro-JSON-Eingangsmember `GET /api/cluster/info` meldet. Siehe
+  [Avro-JSON- und strikte reine JSON-Worker](./avro-json-workers.md).
+- **Eine externe Runtime-Nutzlastreferenz**, unten beschrieben, für Argumente
+  oberhalb der Schwelle für externe Nutzlasten des Namespace.
+
+```json
+{
+  "input": ["Ada"],
+  "request_id": "approve-order-1042"
+}
+```
+
+Ein Update lehnt außerdem das alte Member `wait_policy` mit `422` ab. Das äußere
+HTTP-Dokument ist JSON, aber der Server speichert jedes Argument als Avro-Wert.
+`arguments` und `idempotency_key` sind keine Member dieser Bodys; der Server
+ignoriert sie.
 
 ### Befehlsschlüssel für Signale und Updates {#command-keys}
 

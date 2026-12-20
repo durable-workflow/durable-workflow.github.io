@@ -479,7 +479,47 @@ Rotas por execução rejeitam explicitamente destinos históricos ou incorretos:
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/redrive` | Fazer redrive da execução com falha selecionada: inicia um sucessor que reutiliza os passos concluídos. Uma execução que já passou por redrive retorna o sucessor existente, e um `request_id` já usado em outro redrive é recusado. Uma recusa retorna `reason`. Veja [Fazer redrive de uma execução com falha](../failures-and-recovery.md#redrive). |
 | `POST` | `/api/workflows/{workflowId}/runs/{runId}/archive` | Arquiva somente se a execução for atual e fechada. |
 
-Os comandos levam valores de negócio em envelopes Avro. Os SDKs oficiais os codificam automaticamente. Um cliente HTTP direto deve usar o envelope `{codec, blob}` do codificador Avro oficial ou a referência do runtime abaixo. O documento HTTP externo é JSON; JSON de negócio sem codificação não é um codec alternativo.
+### Corpos das requisições de sinal, consulta e atualização {#command-request-bodies}
+
+As rotas de sinal, consulta e atualização recebem um único objeto JSON. O
+Server nativo lê estes membros e ignora qualquer outro:
+
+| Membro | Sinal | Consulta | Atualização | Valor |
+| --- | --- | --- | --- | --- |
+| `input` | sim | sim | sim | Os argumentos, descritos abaixo. Ausente, `null` ou vazio significa nenhum argumento. |
+| `request_id` | sim | não | sim | A [chave de comando](#command-keys): uma string de até 255 caracteres. Uma chave que começa com `dw-bridge:`, com qualquer combinação de maiúsculas e minúsculas, é recusada com `422`. |
+| `wait_for` | não | não | sim | `accepted` ou `completed`. |
+| `wait_timeout_seconds` | não | não | sim | Um inteiro de 1 a 60: quanto tempo a chamada espera por `wait_for`. |
+| `dry_run` | sim | não | não | `true` é recusado com `501` e `reason: "signal_dry_run_unavailable"`, e nada é registrado. |
+
+`input` aceita uma destas formas:
+
+- **Uma lista JSON de argumentos posicionais.** O Server codifica cada
+  elemento como um valor Avro: um inteiro JSON é um `long`, um número com
+  parte fracionária é um `double`, um array é uma lista e um objeto é um mapa
+  com chaves string. JSON puro não consegue expressar bytes.
+- **Um objeto JSON que não é um envelope.** Os valores de seus membros são os
+  argumentos posicionais, na ordem do documento.
+- **Um envelope Avro**, `{"codec": "avro", "blob": "<base64>"}`, cujo Value é a
+  lista de argumentos. Use-o para bytes ou para valores que você mesmo
+  codificou.
+- **Um envelope Avro JSON**, `{"codec": "avro-json", "value": …}`, nas rotas
+  cujo membro de entrada Avro JSON é anunciado por `GET /api/cluster/info`.
+  Veja [Workers com Avro JSON e workers estritos somente JSON](./avro-json-workers.md).
+- **Uma referência de payload externo do runtime**, descrita abaixo, para
+  argumentos acima do limite de payload externo do namespace.
+
+```json
+{
+  "input": ["Ada"],
+  "request_id": "approve-order-1042"
+}
+```
+
+Uma atualização também recusa o antigo membro `wait_policy` com `422`. O
+documento HTTP externo é JSON, mas o Server armazena cada argumento como um
+valor Avro. `arguments` e `idempotency_key` não são membros desses corpos; o
+Server os ignora.
 
 ### Chaves de comando de sinais e atualizações {#command-keys}
 

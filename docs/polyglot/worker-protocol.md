@@ -190,6 +190,10 @@ Both `poll` verbs support an optional long-poll mode. When the caller includes a
 |-----------|---------|-----|-----|
 | `timeout_seconds` | 30 | 1 | 60 |
 
+Native Server accepts `timeout_seconds` from 0 to 60. `0` returns at once.
+Without the parameter it waits `DW_WORKER_POLL_TIMEOUT` seconds, 30 by
+default.
+
 Behavior:
 
 - If a task becomes ready during the wait, it is returned immediately.
@@ -355,20 +359,39 @@ Example fail request:
 
 ### Command Types
 
-When completing a workflow task, the external worker submits a list of typed commands. At most one terminal command is allowed per completion.
+When completing a workflow task, the external worker submits a list of typed
+commands. At most one terminal command is allowed per completion, and the
+Server applies it after the others. The
+[workflow task command reference](./workflow-task-commands.md) describes
+every command's fields, refusals and the history it records.
 
-**Non-terminal commands** (zero or more, processed in order):
+| Type | Terminal | Required fields | Description |
+|------|----------|-----------------|-------------|
+| `schedule_activity` | no | `activity_type`, `arguments` | Schedule an activity task |
+| `start_timer` | no | `delay_seconds` | Schedule a durable timer |
+| `start_child_workflow` | no | `workflow_type`, `arguments` | Start a child workflow run |
+| `open_signal_wait` | no | `signal_name` | Wait for a named signal, as a selection member |
+| `open_condition_wait` | no | none | Wait for a condition, optionally with a timeout |
+| `resolve_condition_wait` | no | `condition_wait_id`, `satisfied` | Record a condition wait's outcome |
+| `cancel_selection_operation` | no | every field | Cancel the losing member of a selection |
+| `complete_update` | no | `update_id`, `result` | Apply and complete an accepted update |
+| `fail_update` | no | `update_id`, `message` | Fail an accepted update |
+| `record_side_effect` | no | `result` | Record a deterministic side-effect result |
+| `record_version_marker` | no | `change_id`, `version`, `min_supported`, `max_supported` | Record a versioning decision |
+| `record_local_activity` | no | `activity_type`, `outcome`, `attempts` | Report a local activity and its attempts |
+| `upsert_search_attributes` | no | `attributes` | Upsert indexed metadata on the run |
+| `upsert_memo` | no | `entries` | Upsert non-indexed memo entries |
+| `signal_external_workflow` | no | `workflow_id`, `signal_name`, `arguments` | Signal another workflow |
+| `request_scope_cancellation` | no | `scope_id` | Cancel a cancellation scope |
+| `start_service_operation` | no | `endpoint_name`, `service_name`, `operation_name`, `request_payload` | Call a service operation |
+| `complete_workflow` | yes | `result` | Complete the run |
+| `fail_workflow` | yes | `message` | Fail the run |
+| `continue_as_new` | yes | none | Close the run and start the next one (optional `arguments`, `workflow_type`) |
 
-| Type | Required Fields | Description |
-|------|----------------|-------------|
-| `schedule_activity` | `activity_type` | Schedule an activity task for execution |
-| `start_timer` | `delay_seconds` | Schedule a durable timer |
-| `start_child_workflow` | `workflow_type` | Start a child workflow instance |
-| `complete_update` | `update_id` | Mark an accepted update as applied and completed |
-| `fail_update` | `update_id`, `message` | Mark an accepted update as failed |
-| `record_side_effect` | `result` | Record a deterministic side-effect result |
-| `record_version_marker` | `change_id`, `version`, `min_supported`, `max_supported` | Record a versioning decision |
-| `upsert_search_attributes` | `attributes` | Upsert indexed metadata on the workflow run |
+The Server lists the commands it accepts in
+`server_capabilities.supported_workflow_task_commands`. Parallel groups and
+selections are described by fields on the member commands; see
+[Parallel groups](./workflow-task-commands.md#parallel-groups).
 
 `schedule_activity` accepts optional `queue`, `retry_policy`, `start_to_close_timeout`,
 `schedule_to_start_timeout`, `schedule_to_close_timeout`, and
@@ -398,19 +421,10 @@ after a child run fails; invalid child start commands are protocol errors and
 do not consume child retry attempts.
 
 `complete_update` closes the accepted update named by `update_id` after the
-worker applies the update handler. It accepts an optional `result` payload
-using the same `{codec, blob}` envelope as workflow completion results.
-`fail_update` closes the accepted update as failed and accepts optional
-`exception_class`, `exception_type`, and `non_retryable` fields in addition to
-the required `message`.
-
-**Terminal commands** (at most one):
-
-| Type | Required Fields | Description |
-|------|----------------|-------------|
-| `complete_workflow` | — | Mark the run as completed (optional `result`) |
-| `fail_workflow` | `message` | Mark the run as failed |
-| `continue_as_new` | — | Close the run and start a new one (optional `arguments`, `workflow_type`) |
+worker applies the update handler. Its `result` uses the same `{codec, blob}`
+envelope as workflow completion results. `fail_update` closes the accepted
+update as failed and accepts optional `exception_class`, `exception_type`, and
+`non_retryable` fields in addition to the required `message`.
 
 Eligible signals get a delivery turn before successful
 [closure](../features/signals.md#acceptance-and-closure). If a signal accepted
@@ -424,7 +438,49 @@ delivers the signal, with `resume_source_kind: "workflow_signal"` and
 `workflow_signal_id` set. The terminal command is not recorded in history. The
 worker decides again on that task with the signal delivered, and sends the
 terminal command again if it still applies. Read `run_status`, not `outcome`,
-to learn whether the run closed.
+to learn whether the run closed. `complete_workflow` and `continue_as_new` are
+deferred this way; `fail_workflow` is not.
+
+### When a signal creates a workflow task {#signal-delivery-tasks}
+
+Native Server records every accepted signal as `SignalReceived` at once. It
+creates a workflow task to deliver the signal only when the run has no ready
+or leased workflow task and the signal can advance the run. When a workflow
+task is already ready or leased, the signal waits for that task to finish,
+and the Server checks again then. An unclaimed task that only evaluates an
+update can be replaced by the delivery task.
+
+A received signal can advance the run when any of these holds:
+
+1. The run has an open condition wait whose timeout has not fired. Any
+   signal then qualifies, so the worker can evaluate the condition again.
+2. The run has an open signal wait for that signal name, from
+   [`open_signal_wait`](./workflow-task-commands.md#open_signal_wait), or a
+   signal wait that is held for that signal.
+3. The run's contract declares the signal name. The contract is
+   `declared_signals` on the run's `WorkflowStarted` event, taken from
+   `workflow_command_contracts` in the worker registration for the workflow
+   type. A run that started before any worker registered a contract takes
+   the contract of the first worker whose completion the Server accepts.
+   Declaring queries or updates without handler contracts does not affect
+   which signals are declared.
+
+A signal that meets none of these stays received and is applied on the
+run's next workflow task, whatever creates it. Signals are delivered one at
+a time, earliest received first. An accepted update is delivered first
+unless a signal received before it is still unapplied.
+
+The delivery task carries `workflow_wait_kind: "signal"`,
+`open_wait_id: "signal-application:{signal_id}"`,
+`resume_source_kind: "workflow_signal"`, `resume_source_id` and
+`workflow_signal_id` set to the signal's ID, `signal_name`,
+`workflow_command_id` and, when the signal resolves a wait,
+`signal_wait_id`. Its completion records `SignalApplied` (or
+`ConditionWaitSatisfied` when the signal satisfies a condition wait). From
+then on, the `SignalReceived` event in worker history carries the late
+[`workflow_sequence`](./history-events.md#late-workflow-sequence) member.
+See the [history event reference](./history-events.md#signals) for each
+event's payload.
 
 If a cancel or terminate command closes the run while a workflow task is
 leased, workflow-task `history`, `heartbeat`, `complete`, and `fail` calls keep
@@ -551,7 +607,13 @@ Fail request:
 ```
 
 Use `reason: "rejected_unknown_query"` when the workflow type has no matching
-query handler; the control-plane caller receives `404`. Other worker-side
+query handler; the control-plane caller receives `404`. When the run's contract
+declares queries (`declared_queries` on `WorkflowStarted`), Native Server
+answers an undeclared query name itself with `404` and
+`reason: "rejected_unknown_query"`, and creates no query task. Arguments that
+do not match the declared query contract are refused with `422` and
+`reason: "invalid_query_arguments"`. When the run declares no queries, every
+query goes to a worker, which decides. Other worker-side
 query failures should use `reason: "query_rejected"` and return `409`.
 If no active worker can accept the query, the control plane returns
 `query_worker_unavailable`; if no result arrives before the configured timeout,
@@ -596,6 +658,32 @@ the body:
 
 Native Server 3.69.0 refuses a `worker_id` field or a nested `progress` object
 with `422` and `reason: "unsupported_request_field"`.
+
+`POST /api/worker/activity-tasks/{task_id}/fail` carries the same fence and
+puts the failure in a `failure` object. Native Server reads only `failure`;
+top-level `message`, `exception_type` or `non_retryable` members are ignored.
+
+```json
+{
+  "lease_owner": "worker-1",
+  "activity_attempt_id": "01J...",
+  "registration_token": "<registration-token>",
+  "failure": {
+    "message": "card declined",
+    "type": "CardDeclined",
+    "non_retryable": true
+  }
+}
+```
+
+`failure.message` is required. The optional members are `type`, `class`,
+`code` (integer), `stack_trace`, `non_retryable`, `retryable`, `kind`,
+`timeout_type` (`schedule_to_start`, `start_to_close`, `schedule_to_close`,
+`heartbeat` or `deadline_exceeded`), `cancelled`, `malformed_output`,
+`details` (a `{codec, blob}` envelope), `diagnostics` and
+`runtime_diagnostics`. A failure is retried under the activity's retry policy
+unless `non_retryable` is `true` or its `type` or `class` is in the policy's
+`non_retryable_error_types`.
 
 ## Payload Codecs
 

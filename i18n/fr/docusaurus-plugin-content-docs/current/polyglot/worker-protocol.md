@@ -222,6 +222,10 @@ correspondante soit prête, plutôt que de renvoyer immédiatement un résultat 
 |-----------|---------|-----|-----|
 | `timeout_seconds` | 30 | 1 | 60 |
 
+Native Server accepte `timeout_seconds` de 0 à 60. `0` répond immédiatement.
+Sans ce paramètre, il attend `DW_WORKER_POLL_TIMEOUT` secondes, 30 par
+défaut.
+
 Comportement :
 
 - Une tâche devenant prête pendant l'attente est renvoyée immédiatement.
@@ -369,20 +373,39 @@ Utilisez Native Server 3.50.1 ou une version ultérieure avec des workers Rust d
 ### Types de commandes {#command-types}
 
 Pour terminer une tâche de workflow, le worker externe soumet une liste de
-commandes typées. Au plus une commande terminale est autorisée par finalisation.
+commandes typées. Au plus une commande terminale est autorisée par
+finalisation, et le Server l'applique après les autres. La
+[référence des commandes de tâche de workflow](./workflow-task-commands.md)
+décrit les champs de chaque commande, ses refus et l'historique qu'elle
+enregistre.
 
-**Commandes non terminales** (zéro ou plus, traitées dans l'ordre) :
+| Type | Terminale | Champs obligatoires | Description |
+|------|----------|-----------------|-------------|
+| `schedule_activity` | non | `activity_type`, `arguments` | Planifier une tâche d'activité |
+| `start_timer` | non | `delay_seconds` | Planifier un temporisateur durable |
+| `start_child_workflow` | non | `workflow_type`, `arguments` | Démarrer une exécution de workflow enfant |
+| `open_signal_wait` | non | `signal_name` | Attendre un signal nommé, comme membre d'une sélection |
+| `open_condition_wait` | non | aucun | Attendre une condition, éventuellement avec un délai d'expiration |
+| `resolve_condition_wait` | non | `condition_wait_id`, `satisfied` | Enregistrer l'issue d'une attente de condition |
+| `cancel_selection_operation` | non | tous les champs | Annuler le membre perdant d'une sélection |
+| `complete_update` | non | `update_id`, `result` | Appliquer et terminer une mise à jour acceptée |
+| `fail_update` | non | `update_id`, `message` | Faire échouer une mise à jour acceptée |
+| `record_side_effect` | non | `result` | Enregistrer un résultat déterministe d'effet de bord |
+| `record_version_marker` | non | `change_id`, `version`, `min_supported`, `max_supported` | Enregistrer une décision de versionnement |
+| `record_local_activity` | non | `activity_type`, `outcome`, `attempts` | Signaler une activité locale et ses tentatives |
+| `upsert_search_attributes` | non | `attributes` | Insérer ou mettre à jour des métadonnées indexées de l'exécution |
+| `upsert_memo` | non | `entries` | Insérer ou mettre à jour des entrées de mémo non indexées |
+| `signal_external_workflow` | non | `workflow_id`, `signal_name`, `arguments` | Envoyer un signal à un autre workflow |
+| `request_scope_cancellation` | non | `scope_id` | Annuler une portée d'annulation |
+| `start_service_operation` | non | `endpoint_name`, `service_name`, `operation_name`, `request_payload` | Appeler une opération de service |
+| `complete_workflow` | oui | `result` | Terminer l'exécution |
+| `fail_workflow` | oui | `message` | Faire échouer l'exécution |
+| `continue_as_new` | oui | aucun | Fermer l'exécution et démarrer la suivante (`arguments`, `workflow_type` facultatifs) |
 
-| Type | Champs obligatoires | Description |
-|------|----------------|-------------|
-| `schedule_activity` | `activity_type` | Planifier l'exécution d'une tâche d'activité |
-| `start_timer` | `delay_seconds` | Planifier un temporisateur durable |
-| `start_child_workflow` | `workflow_type` | Démarrer une instance de workflow enfant |
-| `complete_update` | `update_id` | Marquer une mise à jour acceptée comme appliquée et terminée |
-| `fail_update` | `update_id`, `message` | Marquer une mise à jour acceptée comme échouée |
-| `record_side_effect` | `result` | Enregistrer un résultat déterministe d'effet de bord |
-| `record_version_marker` | `change_id`, `version`, `min_supported`, `max_supported` | Enregistrer une décision de versionnement |
-| `upsert_search_attributes` | `attributes` | Insérer ou mettre à jour des métadonnées indexées de l'exécution |
+Le Server liste les commandes qu'il accepte dans
+`server_capabilities.supported_workflow_task_commands`. Les groupes parallèles
+et les sélections sont décrits par des champs des commandes membres ; voir
+[Groupes parallèles](./workflow-task-commands.md#parallel-groups).
 
 `schedule_activity` accepte les champs facultatifs `queue`, `retry_policy`,
 `start_to_close_timeout`, `schedule_to_start_timeout`,
@@ -406,21 +429,59 @@ commandes invalides de démarrage d'enfant sont des erreurs de protocole et ne
 consomment pas de tentative enfant.
 
 `complete_update` ferme la mise à jour acceptée nommée par `update_id` après
-application de son gestionnaire par le worker. Elle accepte un `result`
-facultatif utilisant la même enveloppe `{codec, blob}` que les résultats de
-workflow. `fail_update` ferme la mise à jour acceptée en échec et accepte les
-champs facultatifs `exception_class`, `exception_type` et `non_retryable`,
-en plus du `message` obligatoire.
+application de son gestionnaire par le worker. Son `result` utilise la même
+enveloppe `{codec, blob}` que les résultats de workflow. `fail_update` ferme
+la mise à jour acceptée en échec et accepte les champs facultatifs
+`exception_class`, `exception_type` et `non_retryable`, en plus du `message`
+obligatoire.
 
-**Commandes terminales** (au plus une) :
+Les signaux éligibles bénéficient d'un tour de livraison avant la [clôture](../features/signals.md#acceptance-and-closure) réussie. Si un signal accepté pour l'exécution n'a pas encore eu son tour de livraison quand une finalisation porte une commande terminale, Native Server diffère la clôture. Par exemple, un signal reçu avant la première tâche du worker figure déjà dans l'historique de cette tâche comme `SignalReceived`, sans `SignalApplied`. Le reçu de finalisation indique toujours `outcome: "completed"` et `recorded: true`, mais `run_status` reste ouvert (par exemple `"waiting"`) et `created_task_ids` nomme une nouvelle tâche de workflow qui livre le signal, avec `resume_source_kind: "workflow_signal"` et `workflow_signal_id` renseigné. La commande terminale n'est pas enregistrée dans l'historique. Le worker décide à nouveau sur cette tâche, le signal livré, et renvoie la commande terminale si elle s'applique encore. Lisez `run_status`, et non `outcome`, pour savoir si l'exécution s'est fermée. `complete_workflow` et `continue_as_new` sont différés de cette façon ; `fail_workflow` ne l'est pas.
 
-| Type | Champs obligatoires | Description |
-|------|----------------|-------------|
-| `complete_workflow` | — | Marquer l'exécution terminée (`result` facultatif) |
-| `fail_workflow` | `message` | Marquer l'exécution échouée |
-| `continue_as_new` | — | Fermer l'exécution et en démarrer une nouvelle (`arguments`, `workflow_type` facultatifs) |
+### Quand un signal crée une tâche de workflow {#signal-delivery-tasks}
 
-Les signaux éligibles bénéficient d'un tour de livraison avant la [clôture](../features/signals.md#acceptance-and-closure) réussie. Si un signal accepté pour l'exécution n'a pas encore eu son tour de livraison quand une finalisation porte une commande terminale, Native Server diffère la clôture. Par exemple, un signal reçu avant la première tâche du worker figure déjà dans l'historique de cette tâche comme `SignalReceived`, sans `SignalApplied`. Le reçu de finalisation indique toujours `outcome: "completed"` et `recorded: true`, mais `run_status` reste ouvert (par exemple `"waiting"`) et `created_task_ids` nomme une nouvelle tâche de workflow qui livre le signal, avec `resume_source_kind: "workflow_signal"` et `workflow_signal_id` renseigné. La commande terminale n'est pas enregistrée dans l'historique. Le worker décide à nouveau sur cette tâche, le signal livré, et renvoie la commande terminale si elle s'applique encore. Lisez `run_status`, et non `outcome`, pour savoir si l'exécution s'est fermée.
+Native Server enregistre immédiatement chaque signal accepté comme
+`SignalReceived`. Il crée une tâche de workflow pour livrer le signal
+seulement quand l'exécution n'a aucune tâche de workflow prête ou sous bail et
+que le signal peut faire avancer l'exécution. Quand une tâche de workflow est
+déjà prête ou sous bail, le signal attend la fin de cette tâche, et le Server
+vérifie de nouveau à ce moment-là. Une tâche non réclamée qui évalue
+seulement une mise à jour peut être remplacée par la tâche de livraison.
+
+Un signal reçu peut faire avancer l'exécution quand l'une de ces conditions
+est remplie :
+
+1. L'exécution a une attente de condition ouverte dont le délai d'expiration
+   n'est pas écoulé. N'importe quel signal convient alors, afin que le worker
+   puisse évaluer de nouveau la condition.
+2. L'exécution a une attente de signal ouverte pour ce nom de signal, issue de
+   [`open_signal_wait`](./workflow-task-commands.md#open_signal_wait), ou une
+   attente de signal retenue pour ce signal.
+3. Le contrat de l'exécution déclare le nom du signal. Le contrat est
+   `declared_signals` sur l'événement `WorkflowStarted` de l'exécution, tiré
+   de `workflow_command_contracts` dans l'enregistrement du worker pour le
+   type de workflow. Une exécution démarrée avant qu'un worker ait enregistré
+   un contrat prend le contrat du premier worker dont le Server accepte la
+   finalisation. Déclarer des requêtes ou des mises à jour sans contrats de
+   gestionnaire ne change pas les signaux déclarés.
+
+Un signal qui ne remplit aucune de ces conditions reste reçu et est appliqué
+sur la prochaine tâche de workflow de l'exécution, quelle que soit son
+origine. Les signaux sont livrés un par un, le plus ancien reçu en premier.
+Une mise à jour acceptée est livrée en premier, sauf si un signal reçu avant
+elle n'est pas encore appliqué.
+
+La tâche de livraison porte `workflow_wait_kind: "signal"`,
+`open_wait_id: "signal-application:{signal_id}"`,
+`resume_source_kind: "workflow_signal"`, `resume_source_id` et
+`workflow_signal_id` renseignés avec l'identifiant du signal, `signal_name`,
+`workflow_command_id` et, quand le signal résout une attente,
+`signal_wait_id`. Sa finalisation enregistre `SignalApplied` (ou
+`ConditionWaitSatisfied` quand le signal satisfait une attente de condition).
+À partir de là, l'événement `SignalReceived` de l'historique du worker porte
+le membre tardif
+[`workflow_sequence`](./history-events.md#late-workflow-sequence).
+Consultez la [référence des événements d'historique](./history-events.md#signals)
+pour la charge utile de chaque événement.
 
 Si une commande d'annulation ou de terminaison ferme l'exécution pendant le
 bail d'une tâche de workflow, les appels `history`, `heartbeat`, `complete`
@@ -551,7 +612,14 @@ Requête d'échec :
 ```
 
 Utilisez `reason: "rejected_unknown_query"` si le type de workflow n'a aucun
-gestionnaire de requête correspondant ; l'appelant reçoit `404`. Les autres
+gestionnaire de requête correspondant ; l'appelant reçoit `404`. Quand le
+contrat de l'exécution déclare des requêtes (`declared_queries` sur
+`WorkflowStarted`), Native Server répond lui-même `404` avec
+`reason: "rejected_unknown_query"` à un nom de requête non déclaré, et ne crée
+aucune tâche de requête. Les arguments qui ne correspondent pas au contrat de
+requête déclaré sont refusés avec `422` et
+`reason: "invalid_query_arguments"`. Quand l'exécution ne déclare aucune
+requête, chaque requête est confiée à un worker, qui décide. Les autres
 échecs de requête côté worker devraient utiliser `reason: "query_rejected"`
 et renvoyer `409`. Sans worker actif acceptant la requête, le plan de contrôle
 renvoie `query_worker_unavailable` ; sans résultat avant le délai configuré,
@@ -591,6 +659,33 @@ d'échec incluent aussi `run_closed_reason` et `run_closed_at`.
 ```
 
 Native Server 3.69.0 refuse un champ `worker_id` ou un objet `progress` imbriqué avec `422` et `reason: "unsupported_request_field"`.
+
+`POST /api/worker/activity-tasks/{task_id}/fail` porte la même barrière et
+place l'échec dans un objet `failure`. Native Server lit uniquement
+`failure` ; les membres `message`, `exception_type` ou `non_retryable` de
+niveau supérieur sont ignorés.
+
+```json
+{
+  "lease_owner": "worker-1",
+  "activity_attempt_id": "01J...",
+  "registration_token": "<registration-token>",
+  "failure": {
+    "message": "card declined",
+    "type": "CardDeclined",
+    "non_retryable": true
+  }
+}
+```
+
+`failure.message` est obligatoire. Les membres facultatifs sont `type`,
+`class`, `code` (entier), `stack_trace`, `non_retryable`, `retryable`, `kind`,
+`timeout_type` (`schedule_to_start`, `start_to_close`, `schedule_to_close`,
+`heartbeat` ou `deadline_exceeded`), `cancelled`, `malformed_output`,
+`details` (une enveloppe `{codec, blob}`), `diagnostics` et
+`runtime_diagnostics`. Un échec est réessayé selon la politique de nouvelle
+tentative de l'activité, sauf si `non_retryable` vaut `true` ou si son `type`
+ou sa `class` figure dans les `non_retryable_error_types` de la politique.
 
 ## Codecs des charges utiles {#payload-codecs}
 
