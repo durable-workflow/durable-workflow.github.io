@@ -878,7 +878,44 @@ The `WorkflowContext` passed to `run` provides deterministic operations:
 
 Before raising `min` in `ctx.get_version(...)` or removing a legacy branch, use
 the [version-usage check](/docs/features/versioning/#check-version-usage) to
-find open runs that still depend on it.
+find open runs that still depend on it. From 2.56.0,
+`await client.workflow_version_usage(workflow_type, change_id, min_version)`
+reads it and returns a `WorkflowVersionUsagePage`; pass its `next_cursor` as
+`cursor=` for the next page.
+
+### Timeout cleanup and the history budget {#timeout-cleanup-and-history-budget}
+
+Python SDK 2.56.0 and later set
+[deadline-triggered cleanup](../features/timeouts.md#timeout-cleanup) at start.
+`Client.start_workflow()`, `signal_with_start()` and
+`prepare_signal_with_start()` take `timeout_cleanup_seconds`, sent only when
+set, and `ctx.start_child_workflow()` takes it for a child. The SDK raises
+`ValueError` for an allowance outside 1 to 86,400 seconds, or one not shorter
+than each timeout you set, before it sends the request. When no live worker on
+the queue advertises timeout cleanup, the start raises
+`TimeoutCleanupNotSupported`, the Server's `422 timeout_cleanup_not_supported`,
+with the queue in `task_queue`. A Python worker advertises timeout cleanup when
+it runs with `capabilities=["cooperative_cancellation"]`.
+
+```python
+handle = await client.start_workflow(
+    workflow_type="orders.process",
+    task_queue="orders",
+    workflow_id=f"order-{order_id}",
+    input=[order_id],
+    execution_timeout_seconds=3600,
+    timeout_cleanup_seconds=120,
+)
+```
+
+`budget = yield ctx.history_budget()` returns the Server's
+[history budget](../features/continue-as-new.md#history-budget) for the current
+workflow task as a `HistoryBudget`: `event_count`, `size_bytes`, `fan_out`,
+`pressure`, `pressure_dimensions` and `continue_as_new_recommended`. The first
+execution records the reading in history as a side effect, and every replay
+returns the recorded value, so a loop that continues as new on the
+recommendation continues at the same iteration on every replay. Each call
+records one event.
 
 ### Entry compatibility and recovery {#entry-compatibility-and-recovery}
 

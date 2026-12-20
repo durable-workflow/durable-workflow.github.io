@@ -1,7 +1,7 @@
 ---
 sidebar_position: 20
 title: Agendamentos
-description: Inicie execuções de workflow com um agendamento cron ou por intervalo que o Durable Workflow Server armazena e dispara, com políticas de sobreposição, jitter, preenchimento retroativo e a origem do agendamento, a partir dos SDKs de Go, PHP, Python e TypeScript e da CLI dw.
+description: Inicie execuções de workflow com um agendamento cron ou por intervalo que o Durable Workflow Server armazena e dispara, com políticas de sobreposição, jitter, preenchimento retroativo e a origem do agendamento, a partir dos SDKs de Go, PHP, Python, Rust e TypeScript e da CLI dw.
 tags:
   - schedules
   - cron
@@ -162,17 +162,30 @@ agendamento existente.
 </TabItem>
 <TabItem value="rust" label="Rust">
 
-O SDK de Rust não tem cliente de agendamentos. Crie e gerencie agendamentos
-com a CLI `dw`, outro SDK ou a API do Server; consulte o
-[SDK de Rust](https://rust.durable-workflow.com/). Um worker de Rust ainda
-pode executar o workflow agendado e ler a sua
-[origem de agendamento](#reading-the-occurrence).
+A partir do SDK de Rust 6.8.0, `Client::create_schedule` cria um agendamento
+e devolve um `ScheduleHandle`, que o descreve, atualiza, pausa, retoma,
+dispara, preenche retroativamente, lê o seu histórico e o exclui.
+`Client::schedule_handle` endereça um agendamento existente e
+`Client::list_schedules` percorre os agendamentos página por página; consulte
+o [SDK de Rust](https://rust.durable-workflow.com/).
 
-```bash
-dw schedule:create --schedule-id=nightly-report \
-  --workflow-type=reports.daily --task-queue=reports \
-  --cron="0 2 * * *" --timezone=America/New_York \
-  --overlap-policy=skip --jitter=300
+```rust
+use durable_workflow::{
+    Client, ScheduleAction, ScheduleOptions, ScheduleOverlapPolicy, ScheduleSpec,
+};
+
+let schedule = client
+    .create_schedule(
+        ScheduleOptions::new(
+            ScheduleSpec::new().cron("0 2 * * *").timezone("America/New_York"),
+            ScheduleAction::new("reports.daily", serde_json::json!([]))?
+                .task_queue("reports"),
+        )
+        .schedule_id("nightly-report")
+        .overlap_policy(ScheduleOverlapPolicy::Skip)
+        .jitter_seconds(300),
+    )
+    .await?;
 ```
 
 </TabItem>

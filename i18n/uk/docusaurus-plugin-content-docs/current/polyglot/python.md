@@ -780,7 +780,45 @@ TypeScript також підтримують написання валідато
 
 Перш ніж підвищити `min` у `ctx.get_version(...)` або видалити стару гілку,
 скористайтеся [перевіркою використання версій](/docs/features/versioning/#check-version-usage),
-щоб знайти відкриті запуски, які досі від неї залежать.
+щоб знайти відкриті запуски, які досі від неї залежать. Починаючи з 2.56.0,
+`await client.workflow_version_usage(workflow_type, change_id, min_version)`
+читає її та повертає `WorkflowVersionUsagePage`; щоб отримати наступну
+сторінку, передайте його `next_cursor` як `cursor=`.
+
+### Очищення за тайм-аутом і бюджет історії {#timeout-cleanup-and-history-budget}
+
+Python SDK 2.56.0 і новіші задають
+[очищення за дедлайном](../features/timeouts.md#timeout-cleanup) під час старту.
+`Client.start_workflow()`, `signal_with_start()` і
+`prepare_signal_with_start()` приймають `timeout_cleanup_seconds`, який
+надсилається лише тоді, коли його задано, а `ctx.start_child_workflow()`
+приймає його для дочірнього workflow. SDK викидає `ValueError` для запасу часу
+поза межами від 1 до 86,400 секунд або не коротшого за кожен заданий вами
+тайм-аут ще до надсилання запиту. Коли жоден живий worker у черзі не оголошує
+очищення за тайм-аутом, старт викидає `TimeoutCleanupNotSupported`. Це
+відповідь Server `422 timeout_cleanup_not_supported`, а черга міститься в
+`task_queue`. Python worker оголошує очищення за тайм-аутом, коли працює з
+`capabilities=["cooperative_cancellation"]`.
+
+```python
+handle = await client.start_workflow(
+    workflow_type="orders.process",
+    task_queue="orders",
+    workflow_id=f"order-{order_id}",
+    input=[order_id],
+    execution_timeout_seconds=3600,
+    timeout_cleanup_seconds=120,
+)
+```
+
+`budget = yield ctx.history_budget()` повертає
+[бюджет історії](../features/continue-as-new.md#history-budget) Server для
+поточного workflow task як `HistoryBudget`: `event_count`, `size_bytes`,
+`fan_out`, `pressure`, `pressure_dimensions` і `continue_as_new_recommended`.
+Перше виконання записує зчитане значення в історію як side effect, а кожен
+replay повертає записане значення. Тому цикл, який продовжується як новий за
+рекомендацією, на кожному replay продовжується на тій самій ітерації. Кожен
+виклик записує одну подію.
 
 ### Сумісність входу та відновлення {#entry-compatibility-and-recovery}
 

@@ -236,12 +236,19 @@ La admisión solo comprueba que al menos un worker activo de la cola la admita,
 así que actualiza todos los workers de una cola antes de iniciar en ella runs
 con `timeout_cleanup_seconds`.
 
-El cliente del SDK de PHP fija el margen desde 3.63.0, con
-`timeoutCleanupSeconds` en `startWorkflow()` y `signalWithStart()` y la opción
-de workflow hijo `timeout_cleanup_seconds`, y lanza `TimeoutCleanupNotSupported`
-ante el rechazo `422`; consulta
-[Limpieza por timeout y el presupuesto de historial](../polyglot/php.md#timeout-cleanup-and-history-budget).
-Los clientes de Go, Python, Rust y TypeScript todavía no lo fijan. Desde ellos,
+Tres clientes de SDK fijan el margen en un inicio, un signal-with-start y un
+inicio de workflow hijo. Cada uno comprueba las reglas anteriores antes de
+enviar y lanza un error con tipo ante el rechazo `422`:
+
+| SDK | Inicio y signal-with-start | Hijo | Rechazo `422` |
+| --- | --- | --- | --- |
+| PHP 3.63.0 y posteriores | `timeoutCleanupSeconds` en `startWorkflow()` y `signalWithStart()` | la opción de workflow hijo `timeout_cleanup_seconds` | `TimeoutCleanupNotSupported` |
+| Python 2.56.0 y posteriores | `timeout_cleanup_seconds=` en `start_workflow()`, `signal_with_start()` y `prepare_signal_with_start()` | `ctx.start_child_workflow(..., timeout_cleanup_seconds=...)` | `TimeoutCleanupNotSupported`, con `task_queue` |
+| Rust 6.8.0 y posteriores | `WorkflowStartOptions::timeout_cleanup_seconds` | `ChildWorkflowOptions::timeout_cleanup_seconds` | `Error::TimeoutCleanupNotSupported`, con la cola de tareas |
+
+Consulta
+[Limpieza por timeout y el presupuesto de historial](../polyglot/php.md#timeout-cleanup-and-history-budget)
+para PHP. Los clientes de Go y TypeScript no fijan el margen. Desde ellos,
 envíalo en el cuerpo de `POST /api/workflows` o en un comando
 `start_child_workflow`; consulta la
 [referencia de la API del Server](../polyglot/server-api-reference.md)

@@ -47,9 +47,9 @@ Le SDK Rust stable prend en charge les temporisateurs durables, workflows
 enfants, nouvelles tentatives et délais d’activité, activités locales, sessions
 de worker, exécution sticky, signaux, gestionnaires de requête de lecture par
 relecture, annulation et arrêt forcé, échéances de workflow appliquées par le
-serveur, effets de bord typés, marqueurs de version, mises à jour et échecs
-terminaux ou de relecture typés. Il ne revendique pas encore la gestion des
-planifications. Consultez l’[index des capacités](/docs/capabilities/)
+serveur, effets de bord typés, marqueurs de version, mises à jour,
+planifications (à partir de 6.8.0) et échecs terminaux ou de relecture typés.
+Consultez l’[index des capacités](/docs/capabilities/)
 pour connaître l’étendue exacte de chaque SDK.
 
 ## Essayer l’application d’exemple {#try-the-sample-app}
@@ -959,8 +959,10 @@ le marqueur après la fin des anciennes branches. Les [effets de bord](/docs/fea
 et la [gestion des versions](/docs/features/versioning/) décrivent ces règles communes.
 Avant d’augmenter `min_supported` ou de supprimer une branche `patched()`,
 utilisez la [vérification de l’utilisation des versions](/docs/features/versioning/#check-version-usage)
-pour identifier les exécutions ouvertes qui en dépendent encore. Les marqueurs
-enregistrés par le SDK Rust sont classés de la même façon que ceux des autres SDK.
+pour identifier les exécutions ouvertes qui en dépendent encore ; à partir de 6.8.0,
+`Client::workflow_version_usage(VersionUsageOptions::new(workflow_type, change_id, min_version))`
+la lit, une page par appel. Les marqueurs enregistrés par le SDK Rust sont
+classés de la même façon que ceux des autres SDK.
 
 ## Journalisation de workflow consciente du replay {#workflow-logging}
 

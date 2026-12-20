@@ -257,7 +257,9 @@ workflow, одного ідентифікатора зміни та мініма
 | Server API | `GET /api/workflow-version-usage` на Server 3.12.0 або новішому, який оголошує `capabilities.workflow_version_usage`. |
 | Go | `c.WorkflowVersionUsage(ctx, client.VersionUsageOptions{WorkflowType: "orders.process", ChangeID: "orders.fraud-check", MinVersion: 1})` |
 | PHP | `$client->workflowVersionUsage('orders.process', 'orders.fraud-check', 1)` |
-| Python, Rust, TypeScript | Методу клієнта немає; використовуйте CLI або Server API. |
+| Python | `await client.workflow_version_usage("orders.process", "orders.fraud-check", 1)`, починаючи з 2.56.0 |
+| Rust | `client.workflow_version_usage(VersionUsageOptions::new("orders.process", "orders.fraud-check", 1)).await?`, починаючи з 6.8.0 |
+| TypeScript | Методу клієнта немає; використовуйте CLI або Server API. |
 
 Старіший Server повідомляє, що перевірка недоступна; він ніколи не повертає
 порожній результат. Перевірка — це спостереження в реальному часі, а не

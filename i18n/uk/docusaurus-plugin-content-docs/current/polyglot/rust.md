@@ -42,8 +42,8 @@ Rust SDK 4.12.0 також надає [`RawRequest`](https://rust.durable-workfl
 Стабільний Rust SDK підтримує durable timers, дочірні workflows, retries
 і timeouts activity, local activities, worker sessions, sticky execution, signals,
 query handlers з replay, cancellation і termination, серверні deadlines
-workflow, типізовані side effects, маркери версій, updates та типізовані
-термінальні помилки й помилки replay. Керування schedules поки не заявлено.
+workflow, типізовані side effects, маркери версій, updates, schedules (з 6.8.0)
+та типізовані термінальні помилки й помилки replay.
 Використовуйте [каталог можливостей](/docs/capabilities/),
 а не припускайте однаковий набір можливостей у кожному SDK.
 
@@ -940,8 +940,10 @@ Rust SDK записує невеликі недетерміновані знач
 [side effects](/docs/features/side-effects/) та [версіюванні](/docs/features/versioning/).
 Перш ніж підвищити `min_supported` або видалити гілку `patched()`,
 скористайтеся [перевіркою використання версій](/docs/features/versioning/#check-version-usage),
-щоб знайти відкриті запуски, які досі від неї залежать. Маркери, записані
-Rust SDK, класифікуються так само, як маркери з інших SDK.
+щоб знайти відкриті запуски, які досі від неї залежать; починаючи з 6.8.0,
+`Client::workflow_version_usage(VersionUsageOptions::new(workflow_type, change_id, min_version))`
+читає її, по одній сторінці за виклик. Маркери, записані Rust SDK,
+класифікуються так само, як маркери з інших SDK.
 
 ## Журналювання workflow з урахуванням replay {#workflow-logging}
 

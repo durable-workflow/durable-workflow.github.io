@@ -44,8 +44,8 @@ O SDK Rust estável suporta temporizadores duráveis, workflows filhos, novas
 tentativas e timeouts de atividades, atividades locais, sessões de worker,
 execução sticky, sinais, handlers de consulta com replay, cancelamento e
 terminação, prazos de workflow aplicados pelo servidor, efeitos colaterais
-tipados, marcadores de versão, atualizações e falhas tipadas de término/replay.
-Ele ainda não declara suporte a gerenciamento de agendamentos. Use o
+tipados, marcadores de versão, atualizações, agendamentos (a partir da 6.8.0)
+e falhas tipadas de término/replay. Use o
 [Índice de capacidades](/docs/capabilities/) em vez de presumir que todos
 os SDKs têm a mesma abrangência de recursos.
 
@@ -933,7 +933,9 @@ drenado. Veja [Efeitos colaterais](/docs/features/side-effects/) e
 [Versionamento](/docs/features/versioning/) para a semântica durável compartilhada.
 Antes de aumentar `min_supported` ou remover um ramo `patched()`, use a
 [verificação de uso de versões](/docs/features/versioning/#check-version-usage) para encontrar
-as execuções abertas que ainda dependem dele. Marcadores registrados pelo SDK Rust
+as execuções abertas que ainda dependem dele; a partir da 6.8.0,
+`Client::workflow_version_usage(VersionUsageOptions::new(workflow_type, change_id, min_version))`
+faz essa leitura, uma página por chamada. Marcadores registrados pelo SDK Rust
 são classificados da mesma forma que marcadores de outros SDKs.
 
 ## Logging de workflow consciente de replay {#workflow-logging}

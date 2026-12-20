@@ -1,7 +1,7 @@
 ---
 sidebar_position: 20
 title: Розклади
-description: Запускайте workflow за розкладом cron або інтервалу, який зберігає й запускає Durable Workflow Server, з політиками перекриття, jitter, backfill і походженням із розкладу, з Go, PHP, Python і TypeScript SDK та CLI dw.
+description: Запускайте workflow за розкладом cron або інтервалу, який зберігає й запускає Durable Workflow Server, з політиками перекриття, jitter, backfill і походженням із розкладу, з Go, PHP, Python, Rust і TypeScript SDK та CLI dw.
 tags:
   - schedules
   - cron
@@ -158,17 +158,30 @@ async def create_nightly_report(client: Client) -> None:
 </TabItem>
 <TabItem value="rust" label="Rust">
 
-Rust SDK не має клієнта розкладів. Створюйте розклади й керуйте ними за
-допомогою CLI `dw`, іншого SDK або Server API; див.
-[Rust SDK](https://rust.durable-workflow.com/). Worker на Rust усе одно може
-виконувати запланований workflow і читати його
-[походження з розкладу](#reading-the-occurrence).
+Починаючи з Rust SDK 6.8.0, `Client::create_schedule` створює розклад і
+повертає `ScheduleHandle`, який описує, оновлює, призупиняє, відновлює,
+запускає, виконує backfill, читає історію та видаляє його.
+`Client::schedule_handle` звертається до наявного розкладу, а
+`Client::list_schedules` посторінково перебирає розклади; див.
+[Rust SDK](https://rust.durable-workflow.com/).
 
-```bash
-dw schedule:create --schedule-id=nightly-report \
-  --workflow-type=reports.daily --task-queue=reports \
-  --cron="0 2 * * *" --timezone=America/New_York \
-  --overlap-policy=skip --jitter=300
+```rust
+use durable_workflow::{
+    Client, ScheduleAction, ScheduleOptions, ScheduleOverlapPolicy, ScheduleSpec,
+};
+
+let schedule = client
+    .create_schedule(
+        ScheduleOptions::new(
+            ScheduleSpec::new().cron("0 2 * * *").timezone("America/New_York"),
+            ScheduleAction::new("reports.daily", serde_json::json!([]))?
+                .task_queue("reports"),
+        )
+        .schedule_id("nightly-report")
+        .overlap_policy(ScheduleOverlapPolicy::Skip)
+        .jitter_seconds(300),
+    )
+    .await?;
 ```
 
 </TabItem>

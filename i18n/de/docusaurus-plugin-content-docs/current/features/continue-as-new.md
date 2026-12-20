@@ -260,13 +260,22 @@ ein früherer Schritt die spätere Gesamtsumme sieht. Lesen Sie sie nur an einer
 Stelle, an der sich die Entscheidung beim Replay nicht ändern kann, etwa
 einmal zu Beginn des Laufs.
 
-Das PHP-SDK zeichnet den gelesenen Wert ab 3.63.0 stattdessen auf:
-`$context->historyBudget()` gibt dieselben Werte für den aktuellen Task zurück,
-zeichnet sie als Seiteneffekt in der Historie auf und gibt bei jedem Replay den
-aufgezeichneten Wert zurück. Eine Schleife kann `continueAsNewRecommended` in
-jeder Iteration prüfen und setzt beim Replay trotzdem an derselben Stelle fort.
-Jeder Aufruf zeichnet ein Ereignis auf. Die SDKs für Go, Python und TypeScript
-stellen das Budget dem Workflow-Code nicht bereit.
+Das PHP-SDK ab 3.63.0 und das Python-SDK ab 2.56.0 zeichnen den gelesenen Wert
+stattdessen auf. Beide geben dieselben Werte für den aktuellen Task zurück,
+zeichnen sie als Seiteneffekt `durable-workflow.history-budget` in der Historie
+auf und geben bei jedem Replay den aufgezeichneten Wert zurück. Eine Schleife
+kann die Empfehlung in jeder Iteration prüfen und setzt beim Replay trotzdem an
+derselben Stelle fort. Jeder Aufruf zeichnet ein Ereignis auf, und ein Replay,
+das dort, wo ein gelesener Wert aufgezeichnet wurde, einen anderen Seiteneffekt
+findet, schlägt als nichtdeterministisch fehl.
+
+| SDK | Budget lesen | Fortsetzen, wenn |
+| --- | --- | --- |
+| PHP | `$context->historyBudget()` | `continueAsNewRecommended` |
+| Python | `budget = yield ctx.history_budget()` | `budget.continue_as_new_recommended` |
+
+Die SDKs für Go und TypeScript stellen das Budget dem Workflow-Code nicht
+bereit.
 
 ## Nachrichtenströme und offene Kinder {#message-streams-and-children}
 

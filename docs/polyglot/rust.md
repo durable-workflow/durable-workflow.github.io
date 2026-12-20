@@ -47,8 +47,8 @@ methods for application code.
 The stable Rust SDK supports durable
 timers, child workflows, activity retries and timeouts, local activities, worker sessions, sticky execution, signals, replayed query
 handlers, cancellation and termination, server-enforced workflow deadlines,
-typed side effects, version markers, updates, and typed terminal/replay
-failures. It does not yet claim schedule management. Use the
+typed side effects, version markers, updates, schedules (from 6.8.0), and
+typed terminal/replay failures. Use the
 [Capability Index](/docs/capabilities/) instead of assuming every SDK
 has identical feature breadth.
 
@@ -948,8 +948,10 @@ drained. See [Side Effects](/docs/features/side-effects/) and
 [Versioning](/docs/features/versioning/) for the shared durable semantics.
 Before raising `min_supported` or removing a `patched()` branch, use the
 [version-usage check](/docs/features/versioning/#check-version-usage) to find
-open runs that still depend on it. Markers recorded by the Rust SDK are
-classified the same way as markers from other SDKs.
+open runs that still depend on it; from 6.8.0,
+`Client::workflow_version_usage(VersionUsageOptions::new(workflow_type, change_id, min_version))`
+reads it, one page per call. Markers recorded by the Rust SDK are classified
+the same way as markers from other SDKs.
 
 ## Replay-aware workflow logging {#workflow-logging}
 

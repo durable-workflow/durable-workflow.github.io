@@ -258,13 +258,22 @@ décrivent tout l’historique au moment de la tâche ; lors de la relecture, un
 la décision ne peut pas changer à la relecture, par exemple une seule fois au
 début de l’exécution.
 
-Le SDK PHP, à partir de 3.63.0, enregistre plutôt la lecture :
-`$context->historyBudget()` renvoie les mêmes chiffres pour la tâche courante,
-les enregistre dans l’historique comme effet de bord et renvoie la valeur
-enregistrée à chaque relecture. Une boucle peut vérifier
-`continueAsNewRecommended` à chaque itération et continuer quand même au même
-point lors de la relecture. Chaque appel enregistre un événement. Les SDK Go,
-Python et TypeScript n’exposent pas le budget au code de workflow.
+Le SDK PHP à partir de 3.63.0 et le SDK Python à partir de 2.56.0
+enregistrent plutôt la lecture. Chacun renvoie les mêmes chiffres pour la
+tâche courante, les enregistre dans l’historique comme effet de bord
+`durable-workflow.history-budget` et renvoie la valeur enregistrée à chaque
+relecture. Une boucle peut vérifier la recommandation à chaque itération et
+continuer quand même au même point lors de la relecture. Chaque appel
+enregistre un événement, et une relecture qui trouve un effet de bord
+différent à l’endroit où une lecture a été enregistrée échoue pour cause de
+non-déterminisme.
+
+| SDK | Lire le budget | Continuer quand |
+| --- | --- | --- |
+| PHP | `$context->historyBudget()` | `continueAsNewRecommended` |
+| Python | `budget = yield ctx.history_budget()` | `budget.continue_as_new_recommended` |
+
+Les SDK Go et TypeScript n’exposent pas le budget au code de workflow.
 
 ## Flux de messages et enfants ouverts {#message-streams-and-children}
 

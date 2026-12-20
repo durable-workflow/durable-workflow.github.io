@@ -263,7 +263,9 @@ qualquer coisa.
 | API do Server | `GET /api/workflow-version-usage` no Server 3.12.0 ou posterior, que anuncia `capabilities.workflow_version_usage`. |
 | Go | `c.WorkflowVersionUsage(ctx, client.VersionUsageOptions{WorkflowType: "orders.process", ChangeID: "orders.fraud-check", MinVersion: 1})` |
 | PHP | `$client->workflowVersionUsage('orders.process', 'orders.fraud-check', 1)` |
-| Python, Rust, TypeScript | Nenhum método de cliente; use a CLI ou a API do Server. |
+| Python | `await client.workflow_version_usage("orders.process", "orders.fraud-check", 1)`, a partir da 2.56.0 |
+| Rust | `client.workflow_version_usage(VersionUsageOptions::new("orders.process", "orders.fraud-check", 1)).await?`, a partir da 6.8.0 |
+| TypeScript | Nenhum método de cliente; use a CLI ou a API do Server. |
 
 Um Server mais antigo informa que a verificação está indisponível; ele nunca
 devolve um resultado vazio. A verificação é uma observação ao vivo, não uma

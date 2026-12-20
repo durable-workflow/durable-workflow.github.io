@@ -240,12 +240,18 @@ o anunciam. A admissão verifica apenas se pelo menos um worker ativo na fila
 o suporta, então atualize todos os workers de uma fila antes de iniciar ali
 execuções com `timeout_cleanup_seconds`.
 
-O cliente do SDK de PHP define a reserva a partir da 3.63.0, com
-`timeoutCleanupSeconds` em `startWorkflow()` e `signalWithStart()` e a opção
-de filho `timeout_cleanup_seconds`, e lança `TimeoutCleanupNotSupported`
-para a recusa `422`; consulte
-[Limpeza de tempo limite e orçamento de histórico](../polyglot/php.md#timeout-cleanup-and-history-budget).
-Os clientes de Go, Python, Rust e TypeScript ainda não a definem. A partir
+Três clientes de SDK definem a reserva em um início, em um
+signal-with-start e no início de um filho. Cada um verifica as regras acima
+antes de enviar e lança um erro tipado para a recusa `422`:
+
+| SDK | Início e signal-with-start | Filho | Recusa `422` |
+| --- | --- | --- | --- |
+| PHP 3.63.0 e posteriores | `timeoutCleanupSeconds` em `startWorkflow()` e `signalWithStart()` | a opção de filho `timeout_cleanup_seconds` | `TimeoutCleanupNotSupported` |
+| Python 2.56.0 e posteriores | `timeout_cleanup_seconds=` em `start_workflow()`, `signal_with_start()` e `prepare_signal_with_start()` | `ctx.start_child_workflow(..., timeout_cleanup_seconds=...)` | `TimeoutCleanupNotSupported`, com `task_queue` |
+| Rust 6.8.0 e posteriores | `WorkflowStartOptions::timeout_cleanup_seconds` | `ChildWorkflowOptions::timeout_cleanup_seconds` | `Error::TimeoutCleanupNotSupported`, com a fila de tarefas |
+
+Consulte [Limpeza de tempo limite e orçamento de histórico](../polyglot/php.md#timeout-cleanup-and-history-budget)
+para PHP. Os clientes de Go e TypeScript não definem a reserva. A partir
 deles, envie-a no corpo de `POST /api/workflows` ou em um comando
 `start_child_workflow`;
 consulte a [referência da API do Server](../polyglot/server-api-reference.md)

@@ -230,13 +230,19 @@ later. Go and TypeScript workers don't advertise it. Admission checks only
 that at least one live worker on the queue supports it, so upgrade every
 worker on a queue before you start runs there with `timeout_cleanup_seconds`.
 
-The PHP SDK client sets the allowance from 3.63.0, with
-`timeoutCleanupSeconds` on `startWorkflow()` and `signalWithStart()` and the
-`timeout_cleanup_seconds` child option, and raises `TimeoutCleanupNotSupported`
-for the `422` refusal; see
-[Timeout cleanup and the history budget](../polyglot/php.md#timeout-cleanup-and-history-budget).
-The Go, Python, Rust and TypeScript clients don't set it yet. From those, send
-it in the body of `POST /api/workflows`, or on a `start_child_workflow`
+Three SDK clients set the allowance on a start, a signal-with-start and a
+child start. Each one checks the rules above before sending and raises a typed
+error for the `422` refusal:
+
+| SDK | Start and signal-with-start | Child | `422` refusal |
+| --- | --- | --- | --- |
+| PHP 3.63.0 and later | `timeoutCleanupSeconds` on `startWorkflow()` and `signalWithStart()` | the `timeout_cleanup_seconds` child option | `TimeoutCleanupNotSupported` |
+| Python 2.56.0 and later | `timeout_cleanup_seconds=` on `start_workflow()`, `signal_with_start()` and `prepare_signal_with_start()` | `ctx.start_child_workflow(..., timeout_cleanup_seconds=...)` | `TimeoutCleanupNotSupported`, with `task_queue` |
+| Rust 6.8.0 and later | `WorkflowStartOptions::timeout_cleanup_seconds` | `ChildWorkflowOptions::timeout_cleanup_seconds` | `Error::TimeoutCleanupNotSupported`, with the task queue |
+
+See [Timeout cleanup and the history budget](../polyglot/php.md#timeout-cleanup-and-history-budget)
+for PHP. The Go and TypeScript clients don't set the allowance. From those,
+send it in the body of `POST /api/workflows`, or on a `start_child_workflow`
 command; see the [Server API reference](../polyglot/server-api-reference.md)
 and [Cooperative Cancellation](../polyglot/cancellation.md).
 

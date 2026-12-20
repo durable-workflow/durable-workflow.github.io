@@ -241,13 +241,20 @@ mindestens ein aktiver Worker an der Queue es unterstützt. Aktualisieren Sie
 daher jeden Worker an einer Queue, bevor Sie dort Läufe mit
 `timeout_cleanup_seconds` starten.
 
-Der Client des PHP-SDK setzt das Budget ab 3.63.0, mit `timeoutCleanupSeconds`
-an `startWorkflow()` und `signalWithStart()` sowie der Kind-Workflow-Option
-`timeout_cleanup_seconds`, und löst bei der `422`-Ablehnung
-`TimeoutCleanupNotSupported` aus; siehe
+Drei SDK-Clients setzen das Budget bei einem Start, einem Signal-with-Start und
+einem Kind-Start. Jeder prüft vor dem Senden die obigen Regeln und löst bei der
+`422`-Ablehnung einen typisierten Fehler aus:
+
+| SDK | Start und Signal-with-Start | Kind-Workflow | `422`-Ablehnung |
+| --- | --- | --- | --- |
+| PHP 3.63.0 und neuer | `timeoutCleanupSeconds` an `startWorkflow()` und `signalWithStart()` | die Kind-Workflow-Option `timeout_cleanup_seconds` | `TimeoutCleanupNotSupported` |
+| Python 2.56.0 und neuer | `timeout_cleanup_seconds=` an `start_workflow()`, `signal_with_start()` und `prepare_signal_with_start()` | `ctx.start_child_workflow(..., timeout_cleanup_seconds=...)` | `TimeoutCleanupNotSupported`, mit `task_queue` |
+| Rust 6.8.0 und neuer | `WorkflowStartOptions::timeout_cleanup_seconds` | `ChildWorkflowOptions::timeout_cleanup_seconds` | `Error::TimeoutCleanupNotSupported`, mit der Task-Queue |
+
+Für PHP siehe
 [Timeout-Cleanup und das Historienbudget](../polyglot/php.md#timeout-cleanup-and-history-budget).
-Die Clients für Go, Python, Rust und TypeScript setzen es noch nicht. Senden Sie
-es von dort im Body von `POST /api/workflows` oder in einem
+Die Clients für Go und TypeScript setzen das Budget nicht. Senden Sie es von
+dort im Body von `POST /api/workflows` oder in einem
 `start_child_workflow`-Befehl; siehe die
 [Server-API-Referenz](../polyglot/server-api-reference.md) und
 [Kooperativer Abbruch](../polyglot/cancellation.md).

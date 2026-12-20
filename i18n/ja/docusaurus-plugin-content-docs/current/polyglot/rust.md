@@ -29,7 +29,7 @@ Rust SDK 4.12.0 は、Server のルートを呼び出し、正確なレスポン
 raw リクエストは一度だけ試行します。アプリケーションコードには型付きの
 クライアントメソッドを使ってください。
 
-安定版 Rust SDK は、永続タイマー、子ワークフロー、アクティビティの再試行とタイムアウト、ローカルアクティビティ、Worker セッション、スティッキー実行、シグナル、リプレイされるクエリハンドラー、キャンセルと終了、Server が強制するワークフロー期限、型付き副作用、バージョンマーカー、更新、型付きの終了・リプレイ失敗に対応します。スケジュール管理の提供はまだ表明していません。全 SDK が同じ機能範囲を持つと想定せず、[機能インデックス](/docs/capabilities/)を使ってください。
+安定版 Rust SDK は、永続タイマー、子ワークフロー、アクティビティの再試行とタイムアウト、ローカルアクティビティ、Worker セッション、スティッキー実行、シグナル、リプレイされるクエリハンドラー、キャンセルと終了、Server が強制するワークフロー期限、型付き副作用、バージョンマーカー、更新、スケジュール（6.8.0 から）、型付きの終了・リプレイ失敗に対応します。全 SDK が同じ機能範囲を持つと想定せず、[機能インデックス](/docs/capabilities/)を使ってください。
 
 ## Sample App を試す {#try-the-sample-app}
 
@@ -702,7 +702,7 @@ saga.finish(outcome).await
 
 Rust SDK は `WorkflowContext::side_effect` で小さな非決定的値を記録し、`WorkflowContext::uuid_v4` で決定的な UUIDv4 値を導出します。コールドリプレイはコールバックを再呼び出しせず、記録した値をデコードします。マーカーの順序変更、欠落、重複、コーデック非互換は型付き `Error::NonDeterministicReplay` を返します。
 
-ロールアウト中に古いワークフロー分岐と新しい分岐のリプレイ互換性を保つには `WorkflowContext::get_version(change_id, min_supported, max_supported)` を使います。新しい実行は `max_supported` を記録し、既存の実行は永続マーカーを再利用します。`patched(change_id)` は真偽値形式のロールアウトを提供し、`deprecate_patch(change_id)` は古い分岐の処理完了後もマーカーを維持します。共有の永続的意味は[副作用](/docs/features/side-effects/)と[バージョニング](/docs/features/versioning/)を参照してください。`min_supported` を上げる前、または `patched()` 分岐を削除する前に、[バージョン使用状況チェック](/docs/features/versioning/#check-version-usage)でまだそれに依存している未完了実行を見つけてください。Rust SDK が記録したマーカーは、他の SDK のマーカーと同じ方法で分類されます。
+ロールアウト中に古いワークフロー分岐と新しい分岐のリプレイ互換性を保つには `WorkflowContext::get_version(change_id, min_supported, max_supported)` を使います。新しい実行は `max_supported` を記録し、既存の実行は永続マーカーを再利用します。`patched(change_id)` は真偽値形式のロールアウトを提供し、`deprecate_patch(change_id)` は古い分岐の処理完了後もマーカーを維持します。共有の永続的意味は[副作用](/docs/features/side-effects/)と[バージョニング](/docs/features/versioning/)を参照してください。`min_supported` を上げる前、または `patched()` 分岐を削除する前に、[バージョン使用状況チェック](/docs/features/versioning/#check-version-usage)でまだそれに依存している未完了実行を見つけてください。6.8.0 から、`Client::workflow_version_usage(VersionUsageOptions::new(workflow_type, change_id, min_version))` がこれを 1 回の呼び出しにつき 1 ページずつ読み取ります。Rust SDK が記録したマーカーは、他の SDK のマーカーと同じ方法で分類されます。
 
 ## リプレイを認識するワークフローロギング {#workflow-logging}
 

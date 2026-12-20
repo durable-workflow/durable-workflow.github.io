@@ -223,11 +223,17 @@ Worker は、協調キャンセルが有効なときに `timeout_cleanup` を広
 ことだけなので、`timeout_cleanup_seconds` を指定したランをキューで開始する前に、そのキューの
 すべての Worker をアップグレードしてください。
 
-PHP SDK のクライアントは 3.63.0 から、`startWorkflow()` と `signalWithStart()` の
-`timeoutCleanupSeconds`、および子の `timeout_cleanup_seconds` オプションでこの猶予を設定し、
-`422` の拒否に対して `TimeoutCleanupNotSupported` を送出します。
-[タイムアウト時のクリーンアップと履歴の使用量上限](../polyglot/php.md#timeout-cleanup-and-history-budget)を参照してください。
-Go、Python、Rust、TypeScript のクライアントはまだ設定しません。これらからは、`POST /api/workflows` の
+三つの SDK クライアントが、開始、シグナル付き開始、子の開始でこの猶予を設定します。いずれも
+送信前に上記の規則を確認し、`422` の拒否に対して型付きのエラーを送出します。
+
+| SDK | 開始とシグナル付き開始 | 子 | `422` の拒否 |
+| --- | --- | --- | --- |
+| PHP 3.63.0 以降 | `startWorkflow()` と `signalWithStart()` の `timeoutCleanupSeconds` | 子の `timeout_cleanup_seconds` オプション | `TimeoutCleanupNotSupported` |
+| Python 2.56.0 以降 | `start_workflow()`、`signal_with_start()`、`prepare_signal_with_start()` の `timeout_cleanup_seconds=` | `ctx.start_child_workflow(..., timeout_cleanup_seconds=...)` | `TimeoutCleanupNotSupported`（`task_queue` 付き） |
+| Rust 6.8.0 以降 | `WorkflowStartOptions::timeout_cleanup_seconds` | `ChildWorkflowOptions::timeout_cleanup_seconds` | `Error::TimeoutCleanupNotSupported`（タスクキュー付き） |
+
+PHP については[タイムアウト時のクリーンアップと履歴の使用量上限](../polyglot/php.md#timeout-cleanup-and-history-budget)を参照してください。
+Go と TypeScript のクライアントはこの猶予を設定しません。これらからは、`POST /api/workflows` の
 本文で送るか、`start_child_workflow` コマンドで送ってください。
 [Server API リファレンス](../polyglot/server-api-reference.md)と
 [協調キャンセル](../polyglot/cancellation.md)を参照してください。

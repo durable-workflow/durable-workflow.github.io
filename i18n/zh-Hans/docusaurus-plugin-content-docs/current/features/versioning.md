@@ -234,7 +234,9 @@ export const processOrder = defineWorkflow('orders.process', async (ctx, orderId
 | Server API | Server 3.12.0 或更高版本上的 `GET /api/workflow-version-usage`，该版本会公布 `capabilities.workflow_version_usage`。 |
 | Go | `c.WorkflowVersionUsage(ctx, client.VersionUsageOptions{WorkflowType: "orders.process", ChangeID: "orders.fraud-check", MinVersion: 1})` |
 | PHP | `$client->workflowVersionUsage('orders.process', 'orders.fraud-check', 1)` |
-| Python、Rust、TypeScript | 没有客户端方法；请使用 CLI 或 Server API。 |
+| Python | `await client.workflow_version_usage("orders.process", "orders.fraud-check", 1)`，自 2.56.0 起 |
+| Rust | `client.workflow_version_usage(VersionUsageOptions::new("orders.process", "orders.fraud-check", 1)).await?`，自 6.8.0 起 |
+| TypeScript | 没有客户端方法；请使用 CLI 或 Server API。 |
 
 较旧的 Server 会报告该检查不可用；它绝不会返回空结果。
 该检查是一次实时观察，而不是部署屏障。
