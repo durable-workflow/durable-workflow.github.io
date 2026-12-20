@@ -201,8 +201,9 @@ async fn read_memo(client: &Client) -> durable_workflow::Result<()> {
 }
 ```
 
-The Rust SDK doesn't set a memo at start. The workflow description carries the
-memo in its raw fields. See
+`WorkflowStartOptions::memo(key, value)` sets a memo entry at start, through
+`start_workflow_with_options` or signal-with-start. The workflow description
+carries the memo in its raw fields. See
 [Workflow lists and history](../polyglot/rust.md#workflow-lists-and-history)
 in the Rust SDK guide.
 
@@ -247,7 +248,7 @@ in the TypeScript SDK guide.
 
 | Operation | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| Set at start | Yes | Yes | Yes | No | Yes |
+| Set at start | Yes | Yes | Yes | Yes | Yes |
 | Upsert from workflow code | No | Yes | Yes | Yes | Yes |
 | Read from the description | No | `memo` | `memo` | Raw fields | Raw fields |
 

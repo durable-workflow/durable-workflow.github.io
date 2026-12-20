@@ -239,8 +239,9 @@ async fn charged_orders(client: &Client) -> durable_workflow::Result<()> {
 
 `SearchAttributeUpdate` sets typed values with `keyword`, `string`, `int`,
 `float`, `bool`, `datetime` and `keyword_list`, and removes keys with
-`delete`. The Rust SDK doesn't set search attributes at start or register
-them. See [Workflow lists and history](../polyglot/rust.md#workflow-lists-and-history)
+`delete`. `WorkflowStartOptions::search_attributes(update)` sets them at
+start, where a `delete` is refused before anything is sent. The Rust SDK
+doesn't register them. See [Workflow lists and history](../polyglot/rust.md#workflow-lists-and-history)
 in the Rust SDK guide.
 
 </TabItem>
@@ -290,7 +291,7 @@ TypeScript SDK guide.
 | Operation | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
 | Register, list and delete definitions | No | Yes | Yes | No | No |
-| Set at start | Yes | Yes | Yes | No | Yes |
+| Set at start | Yes | Yes | Yes | Yes | Yes |
 | Upsert from workflow code | No | Yes | Yes | Yes | Yes |
 | Filter workflow lists | Yes | Yes | Yes | Yes | Yes |
 

@@ -72,6 +72,12 @@ from it, when:
   commands are accepted (`422 cancellation_cleanup_command_not_available`;
   see [Cancel and Terminate](./cancel-and-terminate.md#request-cancellation)).
 
+The Server records an explicit ID as `requested_child_id` on the
+`ChildWorkflowScheduled` event. The Python and Rust SDKs compare it with the
+code's ID on replay, so adding, removing or changing the ID of a child that
+history already records fails with `child_workflow_id_changed`. Guard such a
+change with a [version check](./versioning.md).
+
 ### Namespace boundary {#namespace-boundary}
 
 A child always runs in its parent's namespace. Choosing another workflow
@@ -157,6 +163,7 @@ class FulfilOrder:
         return (yield ctx.start_child_workflow(
             "shipping.parcel",
             [order_id],
+            workflow_id=f"parcel-{order_id}",
             task_queue="shipping",
             parent_close_policy="terminate",
         ))
@@ -164,8 +171,10 @@ class FulfilOrder:
 
 `start_child_workflow` also takes `cancellation_policy`, `retry_policy` (a
 `ChildWorkflowRetryPolicy`), `execution_timeout_seconds`,
-`run_timeout_seconds` and `result_type`. It doesn't take a child workflow
-ID; the Server assigns one.
+`run_timeout_seconds` and `result_type`. Without `workflow_id`, the Server
+assigns the child's ID. An invalid ID raises `ValueError` before anything is
+sent, and a Server that doesn't advertise `child_workflow_explicit_id` fails
+the workflow task with `child_workflow_explicit_id_unavailable`.
 
 </TabItem>
 <TabItem value="rust" label="Rust">
@@ -175,11 +184,13 @@ use durable_workflow::{json, ChildWorkflowOptions, ParentClosePolicy, Worker};
 
 pub fn register(worker: &mut Worker) {
     worker.register_workflow("orders.fulfil", |ctx, input| async move {
-        let order_id = input.get(0).cloned().unwrap_or_default();
+        let order_id = input[0].as_str().unwrap_or_default().to_string();
         let parcel = ctx
             .start_child_workflow(
                 "shipping.parcel",
-                ChildWorkflowOptions::new("shipping").parent_close_policy(ParentClosePolicy::Terminate),
+                ChildWorkflowOptions::new("shipping")
+                    .workflow_id(format!("parcel-{order_id}"))
+                    .parent_close_policy(ParentClosePolicy::Terminate),
                 json!([order_id]),
             )
             .await?;
@@ -189,9 +200,12 @@ pub fn register(worker: &mut Worker) {
 ```
 
 `ChildWorkflowOptions` also sets `cancellation_policy`, `retry_policy`,
-`execution_timeout_seconds` and `run_timeout_seconds`. The result carries the
-child's workflow and run IDs. There is no option for a child workflow ID; the
-Server assigns one.
+`execution_timeout_seconds` and `run_timeout_seconds`. Without `workflow_id`,
+the Server assigns the child's ID. The result carries the child's workflow and
+run IDs. An invalid ID returns `Error::InvalidChildWorkflowOptions` before
+anything is sent, and a Server that doesn't advertise
+`child_workflow_explicit_id` returns
+`Error::ChildWorkflowExplicitIdUnavailable`, which fails the workflow task.
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
@@ -221,7 +235,7 @@ take `cancellationPolicy`, `executionTimeoutSeconds` and
 
 | Option | Go | PHP | Python | Rust | TypeScript |
 | --- | --- | --- | --- | --- | --- |
-| Child workflow ID | Not provided | `workflow_id` | Not provided | Not provided | `workflowId` |
+| Child workflow ID | Not provided | `workflow_id` | `workflow_id` | `.workflow_id()` | `workflowId` |
 | Task queue | Not provided (parent's queue) | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
 | Parent-close policy | `ParentClosePolicy` | `parent_close_policy` | `parent_close_policy` | `.parent_close_policy()` | `parentClosePolicy` |
 | Cancellation policy | `CancellationPolicy` | `cancellation_policy` | `cancellation_policy` | `.cancellation_policy()` | `cancellationPolicy` |
@@ -229,11 +243,8 @@ take `cancellationPolicy`, `executionTimeoutSeconds` and
 | Execution and run timeouts | Not provided | `execution_timeout_seconds`, `run_timeout_seconds` | `execution_timeout_seconds`, `run_timeout_seconds` | `.execution_timeout_seconds()`, `.run_timeout_seconds()` | `executionTimeoutSeconds`, `runTimeoutSeconds` |
 
 The gaps are tracked in the SDK repositories: the Go options in
-[sdk-go issue 452](https://github.com/durable-workflow/sdk-go/issues/452), a
-child workflow ID in
-[sdk-python issue 600](https://github.com/durable-workflow/sdk-python/issues/600)
-and [sdk-rust issue 610](https://github.com/durable-workflow/sdk-rust/issues/610),
-and a child retry policy in
+[sdk-go issue 452](https://github.com/durable-workflow/sdk-go/issues/452), and
+a child retry policy in
 [sdk-typescript issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50).
 
 ### When the child fails {#child-failures}

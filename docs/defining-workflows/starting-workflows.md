@@ -188,7 +188,9 @@ A refused duplicate start raises `WorkflowAlreadyStarted`. See
 <TabItem value="rust" label="Rust">
 
 ```rust
-use durable_workflow::{json, Client, OpenRunPolicy, WorkflowResultOptions, WorkflowStartOptions};
+use durable_workflow::{
+    json, Client, OpenRunPolicy, SearchAttributeUpdate, WorkflowResultOptions, WorkflowStartOptions,
+};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -201,7 +203,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             "orders.process",
             "orders",
             "order-1042",
-            WorkflowStartOptions::new().execution_timeout_seconds(86_400),
+            WorkflowStartOptions::new()
+                .execution_timeout_seconds(86_400)
+                .memo("source", "checkout")
+                .search_attributes(SearchAttributeUpdate::new().keyword("CustomerTier", "gold")?),
             OpenRunPolicy::UseExisting,
             json!(["1042", 1999]),
         )
@@ -213,9 +218,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 `Client::start_workflow` starts with the Server's default `fail` policy, and
-`start_workflow_with_options` adds the execution and run timeouts. The Rust
-client does not set a memo or search attributes at start. A refused start
-returns `Error::Http` with status `409`. See
+`start_workflow_with_options` adds the execution and run timeouts, the memo
+and search attributes. A search-attribute delete is refused before the start
+is sent. A refused start returns `Error::Http` with status `409`. See
 [Start with server-enforced workflow timeouts](../polyglot/rust.md#start-with-server-enforced-workflow-timeouts).
 
 </TabItem>
@@ -255,8 +260,8 @@ throws a `ServerError` whose `reason` is the Server's reason. See
 | `workflow_id`, `task_queue`, arguments | Yes | Yes | Yes | Yes | Yes |
 | `duplicate_policy` | Yes | Yes | Yes | Yes | Yes |
 | `execution_timeout_seconds`, `run_timeout_seconds` | Yes | Yes | Yes | Yes | Yes |
-| `memo` | Yes | Yes | Yes | No | Yes |
-| `search_attributes` | Yes | Yes | Yes | No | Yes |
+| `memo` | Yes | Yes | Yes | Yes | Yes |
+| `search_attributes` | Yes | Yes | Yes | Yes | Yes |
 | `business_key` | No | No | No | No | Yes |
 
 Every SDK client requires a workflow ID. A direct HTTP caller can omit it and
