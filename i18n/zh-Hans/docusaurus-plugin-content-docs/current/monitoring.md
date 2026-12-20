@@ -159,6 +159,7 @@ Server 在 `GET /api/system/metrics` 的 `metrics.dw_workflow_task_consecutive_f
 | `repair_attention` | 运行需要修复。检查缺失或失败的任务并按上面的步骤修复。 |
 | `workflow_replay_blocked` | 工作流任务无法重放其历史。恢复兼容的代码，再修复所选运行。 |
 | `no_compatible_worker` | 任务需要一个队列中的活跃 Worker 均未公布的兼容性标记。恢复公布该标记的 Worker。 |
+| `no_update_capable_worker` | 一个就绪任务携带已接受的更新，但其队列上服务该运行类型的活跃 Worker 都无法接收它。`update_fleet_reason` 说明缺少什么：`update_capability_missing`（没有 Worker 公布 `workflow_updates`）、`protected_update_capability_missing`（没有 Worker 接受受保护的更新参数）或 `update_not_declared`（没有 Worker 声明该更新的名称）。启动一个注册了该更新处理器的 Worker。Server 3.71.0 及更高版本会报告它。 |
 | `workflow_build_draining` | 工作流任务需要一个已停止派发的构建。需要处理任务时恢复该构建，并确认兼容的 Worker 正在轮询。 |
 | `no_eligible_workflow_worker` | 没有活跃 Worker 支持工作流任务的构建和类型。启动匹配的 Worker，确认注册和轮询。 |
 | `workflow_definition_routing_blocked` | 就绪任务没有符合条件的工作流定义路由。检查运行的路由要求和该队列的 Worker 公布的定义。 |

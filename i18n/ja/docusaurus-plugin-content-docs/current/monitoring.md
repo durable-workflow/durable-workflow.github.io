@@ -161,6 +161,7 @@ Waterline で対象の実行を開き、タイムラインで最後に記録さ�
 | `repair_attention` | 実行に修復が必要です。欠落した処理や失敗した処理を確認し、上記の修復手順に従います。 |
 | `workflow_replay_blocked` | ワークフロータスクが履歴をリプレイできません。互換性のあるコードを復元して対象の実行を修復します。 |
 | `no_compatible_worker` | キューのアクティブな Worker が示していない互換性マーカーが必要です。そのマーカーに対応する Worker を復旧します。 |
+| `no_update_capable_worker` | 準備済みタスクが受理済みの更新を運んでいますが、そのキューで実行の型を扱うアクティブな Worker のどれも受け取れません。`update_fleet_reason` が不足しているものを示します。`update_capability_missing`（どれも `workflow_updates` を示していない）、`protected_update_capability_missing`（どれも保護された更新引数を受け付けない）、`update_not_declared`（どれも更新の名前を宣言していない）です。更新ハンドラーを登録する Worker を起動します。Server 3.71.0 以降が報告します。 |
 | `workflow_build_draining` | タスクに割り当て停止中のビルドが必要です。処理を受け付ける場合はビルドを再開し、互換 Worker のポーリングを確認します。 |
 | `no_eligible_workflow_worker` | タスクのビルドと型に対応するアクティブな Worker がありません。対応する Worker を起動して登録とポーリングを確認します。 |
 | `workflow_definition_routing_blocked` | 準備済みタスクに適格なワークフロー定義の経路がありません。実行のルーティング要件とキュー上の Worker が公開する定義を確認します。 |
