@@ -47,7 +47,7 @@ Python SDK 将异步控制平面客户端与确定性工作流及活动 Worker �
 
 ### TypeScript SDK {#typescript-sdk}
 
-TypeScript SDK 的 `Client` 可启动工作流、以普通方式或通过 signal-with-start 发送信号、查询和更新工作流、描述运行、读取其结果和历史、取消或请求取消、终止，以及管理调度。其 `Worker` 以重放的 `async` 函数运行工作流，并支持活动、本地活动、查询、更新和更新验证器。客户端也可在 Cloudflare Workers 和浏览器中运行。它不包括工作流列表、调度审计历史和命名空间管理。参见 [TypeScript SDK 指南](./typescript.md)和生成的 [TypeScript API 参考](https://typescript.durable-workflow.com/)。
+TypeScript SDK 的 `Client` 可启动工作流、列出工作流、以普通方式或通过 signal-with-start 发送信号、向其消息流追加消息、查询和更新工作流、描述运行、读取其结果和历史、取消或请求取消、终止、对运行执行 redrive 和修复，以及管理调度。其 `Worker` 以重放的 `async` 函数运行工作流，并支持活动、本地活动、查询、更新和更新验证器。客户端也可在 Cloudflare Workers 和浏览器中运行。它不包括调度审计历史和命名空间管理。参见 [TypeScript SDK 指南](./typescript.md)和生成的 [TypeScript API 参考](https://typescript.durable-workflow.com/)。
 
 ## 共享契约证据 {#shared-contract-evidence}
 

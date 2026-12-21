@@ -243,8 +243,11 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 ```
 
 `ctx.child()` accepte une définition de workflow ou un nom sur le réseau. Les
-options acceptent aussi `cancellationPolicy`, `executionTimeoutSeconds` et
-`runTimeoutSeconds`, mais aucune politique de relance. Consultez
+options acceptent aussi `cancellationPolicy`, `retryPolicy`,
+`executionTimeoutSeconds`, `runTimeoutSeconds` et `timeoutCleanupSeconds`.
+Un enfant doté d’une `retryPolicy` exige la capacité
+`child_workflow_retry_policy` du Server, et sans elle le SDK le refuse avant
+d’envoyer quoi que ce soit. Consultez
 [les workflows enfants en TypeScript](../polyglot/typescript.md#child-workflows).
 
 </TabItem>
@@ -258,11 +261,9 @@ options acceptent aussi `cancellationPolicy`, `executionTimeoutSeconds` et
 | File de tâches | `TaskQueue` | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
 | Politique de clôture du parent | `ParentClosePolicy` | `parent_close_policy` | `parent_close_policy` | `.parent_close_policy()` | `parentClosePolicy` |
 | Politique d’annulation | `CancellationPolicy` | `cancellation_policy` | `cancellation_policy` | `.cancellation_policy()` | `cancellationPolicy` |
-| Politique de relance | `RetryPolicy` | `retry_policy` | `retry_policy` | `.retry_policy()` | Non fournie |
+| Politique de relance | `RetryPolicy` | `retry_policy` | `retry_policy` | `.retry_policy()` | `retryPolicy` |
 | Délais d’expiration global et d’exécution | `ExecutionTimeout`, `RunTimeout` | `execution_timeout_seconds`, `run_timeout_seconds` | `execution_timeout_seconds`, `run_timeout_seconds` | `.execution_timeout_seconds()`, `.run_timeout_seconds()` | `executionTimeoutSeconds`, `runTimeoutSeconds` |
 
-Une politique de relance des enfants en TypeScript est suivie dans
-[l’issue 50 de sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/50).
 Les durées Go sont des valeurs `time.Duration` en secondes entières.
 
 ### Quand l’enfant échoue {#child-failures}

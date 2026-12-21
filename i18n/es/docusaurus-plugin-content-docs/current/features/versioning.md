@@ -207,7 +207,7 @@ propia llamada cuando ninguna ejecución abierta tenga ese marcador.
 | PHP | `$context->deprecatePatch('orders.fraud-check');` |
 | Python | `yield ctx.deprecate_patch("orders.fraud-check")` |
 | Rust | `ctx.deprecate_patch("orders.fraud-check")?;` |
-| TypeScript | No disponible. Conserva la llamada a `patched()` y la rama heredada hasta que ninguna ejecución abierta tenga el marcador. |
+| TypeScript | `await ctx.deprecatePatch('orders.fraud-check');` |
 
 ## Parches escalonados para despliegues graduales {#staged-patches}
 

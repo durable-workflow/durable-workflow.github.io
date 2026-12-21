@@ -213,8 +213,10 @@ The TypeScript SDK does not support staged patches. It registers with worker
 protocol `1.20` and declares no supported patch IDs, so while a TypeScript
 workflow worker serves the queue, activation is refused with
 `staged_workflow_patch_unready`. Branch a TypeScript workflow with an ordinary
-`ctx.patched()` call instead; see
-[Side effects, versioning and metadata](./typescript.md#versioning).
+`ctx.patched()` call instead, and retire it with `ctx.deprecatePatch()`; see
+[Side effects, versioning and metadata](./typescript.md#versioning). Staged
+patches are tracked in
+[sdk-typescript issue 73](https://github.com/durable-workflow/sdk-typescript/issues/73).
 
 </TabItem>
 </Tabs>
@@ -380,8 +382,10 @@ worker.register_workflow("orders.process", |ctx, input| async move {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-The TypeScript SDK has no `deprecatePatch()`, because it does not support
-staged patches.
+The TypeScript SDK does not support staged patches. Its
+`ctx.deprecatePatch(changeId)` retires an ordinary `ctx.patched()` call in the
+same way; see
+[Remove the legacy branch](../features/versioning.md#deprecate-patch).
 
 </TabItem>
 </Tabs>

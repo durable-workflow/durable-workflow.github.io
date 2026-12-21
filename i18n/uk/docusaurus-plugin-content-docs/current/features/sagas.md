@@ -1,7 +1,7 @@
 ---
 sidebar_position: 11
 title: Saga
-description: Скасовуйте виконані кроки, коли пізніший крок завершується невдачею, за допомогою компенсації saga в Go, PHP, Python і Rust SDK та шаблону, написаного вручну, у TypeScript, а також дізнайтеся, що для цього записує Durable Workflow Server.
+description: Скасовуйте виконані кроки, коли пізніший крок завершується невдачею, за допомогою компенсації saga в Go, PHP, Python, Rust і TypeScript SDK, а також дізнайтеся, що для цього записує Durable Workflow Server.
 tags:
   - sagas
   - compensation
@@ -61,12 +61,13 @@ workflow:
 | PHP | `$context->saga()`, `$saga->addCompensation($activity, $args, $options)`, `$saga->run($forward)` або `$saga->compensate($failure)` | Зворотний порядок, по одній за раз, усередині щита скасування. Зупиняється на першій невдачі компенсації з `SagaCompensationFailed`. |
 | Python | `ctx.saga()`, `saga.add_compensation(activity, args, ...)`, `yield from saga.run(forward)` або `yield from saga.compensate(failure)` | Зворотний порядок, по одній за раз, усередині щита скасування. Зупиняється на першій невдачі компенсації з `SagaCompensationFailed`. |
 | Rust | `ctx.saga()`, `saga.add_compensation(activity, args)`, `saga.finish(outcome)` або `saga.compensate(error)` | Зворотний порядок, по одній за раз, усередині щита скасування. Зупиняється на першій невдачі компенсації з `Error::SagaCompensationFailed`. |
-| TypeScript | Немає | Напишіть шаблон вручну, як у вкладці TypeScript нижче; помічник відстежується в [issue 50 у sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/50). |
+| TypeScript | `ctx.saga()`, `saga.addCompensation(activity, ...args)` або `saga.addCompensation(name, fn)`, `saga.run(forward)` або `saga.compensate(failure)` | Зворотний порядок, по одній за раз, усередині щита скасування. Зупиняється на першій невдачі компенсації з `SagaCompensationFailed`. |
 
 Помічники PHP, Python і Rust приймають компенсацію як тип activity з її
 аргументами та параметрами. Помічник Go приймає функцію, тож компенсацією
 може бути будь-який код workflow, наприклад виклик activity або дочірній
-workflow. Кожен тип невдачі, який викидають помічники, зберігає і невдачу, що
+workflow. Помічник TypeScript приймає або посилання на activity з її
+аргументами, або іменовану функцію. Кожен тип невдачі, який викидають помічники, зберігає і невдачу, що
 запустила компенсацію, і власну невдачу компенсації разом із порядком
 реєстрації компенсації. Жоден помічник не виконує компенсації паралельно.
 
@@ -240,30 +241,26 @@ const cancelHotel = defineActivity<[hotelId: string], string>('trip.cancel-hotel
 const charge = defineActivity<[tripId: string], string>('trip.charge');
 
 export const bookTrip = defineWorkflow('trip.book', async (ctx, tripId: string) => {
-  const compensations: Array<() => PromiseLike<unknown>> = [];
-  try {
+  return await ctx.saga().run(async (saga) => {
     const flight = await ctx.activity(reserveFlight, tripId);
-    compensations.push(() => ctx.activity(cancelFlight, flight));
+    saga.addCompensation(cancelFlight, flight);
 
     const hotel = await ctx.activity(reserveHotel, tripId);
-    compensations.push(() => ctx.activity(cancelHotel, hotel));
+    saga.addCompensation(cancelHotel, hotel);
 
     await ctx.activity(charge, tripId);
     return 'booked';
-  } catch (error) {
-    for (const compensate of compensations.reverse()) {
-      await compensate();
-    }
-    throw error;
-  }
+  });
 });
 ```
 
-TypeScript SDK не має помічника saga, тож workflow веде власний список і
-виконує його у зворотному порядку, по одному виклику за раз. Запит на
-скасування надходить як `CancelledError`, а компенсації після нього
-виконуються звичайно до дедлайну очищення; див.
-[захищене очищення](./cancel-and-terminate.md#protected-cleanup).
+`run()` виконує компенсації для будь-якої невдачі, яку викидає пряма функція,
+зокрема для `CancelledError` від запиту на скасування, а потім повторно
+викидає її. Викликайте `saga.compensate(failure)` самі, коли перехоплюєте
+невдачу у власному блоці `try`. `addCompensation(name, fn)` реєструє функцію,
+яка отримує контекст workflow і робить власні durable-виклики, наприклад
+дочірній workflow. Див. [Saga](../polyglot/typescript.md#sagas) у посібнику з
+TypeScript SDK.
 
 </TabItem>
 </Tabs>
@@ -276,7 +273,7 @@ TypeScript SDK не має помічника saga, тож workflow веде в�
 
 Компенсація може завершитися невдачею. Її activity спершу повторює спроби
 згідно з власною політикою повторних спроб; якщо невдача лишається, помічники
-Go, PHP, Python і Rust зупиняються й викидають невдачу компенсації, яка
+Go, PHP, Python, Rust і TypeScript зупиняються й викидають невдачу компенсації, яка
 називає невдалу компенсацію та зберігає початкову невдачу. Решта, попередні
 компенсації не виконуються, і workflow завершується невдачею з цією
 помилкою, якщо не перехопить її. Параметр Go `ContinueOnError` виконує решту

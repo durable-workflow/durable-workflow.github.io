@@ -47,7 +47,7 @@ Python SDK は非同期のコントロールプレーンクライアントと、
 
 ### TypeScript SDK {#typescript-sdk}
 
-TypeScript SDK の `Client` は、ワークフローを開始し、signal-with-start の有無にかかわらずシグナルを送り、クエリと更新を行い、実行の説明を取得し、結果と履歴を読み取り、キャンセルまたはキャンセル要求を行い、強制終了し、スケジュールを管理します。`Worker` は、ワークフローをリプレイされる `async` 関数として実行し、アクティビティ、ローカルアクティビティ、クエリ、更新、更新バリデーターを扱います。クライアントは Cloudflare Workers やブラウザーでも動作します。ワークフローの一覧、スケジュールの監査履歴、名前空間管理は含まれません。[TypeScript SDK ガイド](./typescript.md)と、生成された [TypeScript API リファレンス](https://typescript.durable-workflow.com/)を参照してください。
+TypeScript SDK の `Client` は、ワークフローを開始し、一覧を取得し、signal-with-start の有無にかかわらずシグナルを送り、メッセージストリームに追加し、クエリと更新を行い、実行の説明を取得し、結果と履歴を読み取り、キャンセルまたはキャンセル要求を行い、強制終了し、実行を redrive・修復し、スケジュールを管理します。`Worker` は、ワークフローをリプレイされる `async` 関数として実行し、アクティビティ、ローカルアクティビティ、クエリ、更新、更新バリデーターを扱います。クライアントは Cloudflare Workers やブラウザーでも動作します。スケジュールの監査履歴と名前空間管理は含まれません。[TypeScript SDK ガイド](./typescript.md)と、生成された [TypeScript API リファレンス](https://typescript.durable-workflow.com/)を参照してください。
 
 ## 共通契約の根拠 {#shared-contract-evidence}
 

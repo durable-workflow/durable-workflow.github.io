@@ -262,8 +262,7 @@ Server 的维护流程也会每分钟运行一次修复：它会再次派发逾�
 | PHP SDK | `Client::repairWorkflow($workflowId, $runId)` |
 | Python SDK | `await client.repair_workflow(workflow_id)`，针对当前运行 |
 | Rust SDK | `client.repair_workflow(workflow_id)` 针对当前运行，`client.repair_workflow_run(workflow_id, run_id)` 针对选定的运行 |
-
-TypeScript SDK 没有修复调用；请使用 CLI 或 HTTP 路由。
+| TypeScript SDK | `handle.repair()` 针对句柄选定的运行，句柄没有运行 ID 时针对当前运行，返回 `RepairReceipt`，其 `outcome` 为 `repair_dispatched` 或 `repair_not_needed` |
 
 ## 服务入口拒绝与恢复 {#service-entry-recovery}
 
@@ -393,9 +392,19 @@ pub async fn redrive(client: &Client, workflow_id: &str, failed_run_id: &str) ->
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK 不提供 redrive。它的 Worker 不报告工作流定义指纹，因此 Server 会以
-`workflow_definition_unavailable_or_changed` 拒绝对它们启动的运行执行 redrive。参见 TypeScript SDK
-指南中的 [SDK 不提供的内容](./polyglot/typescript.md#not-provided)。
+```ts title="redrive.ts"
+import type { Client } from '@durable-workflow/sdk/client';
+
+export async function redrive(client: Client, workflowId: string, failedRunId: string): Promise<string> {
+  const receipt = await client.handle(workflowId, failedRunId).redrive({ requestId: 'incident-42' });
+  return receipt.runId;
+}
+```
+
+Server 按修订版本比较定义，因此该运行必须由使用 `defineWorkflow(name, run, { revision })`
+定义的工作流启动，并且其队列上的 Worker 必须仍注册该修订版本。未带修订版本定义的工作流仍然可以运行，
+但 Server 会拒绝对其执行 redrive。参见 TypeScript SDK 指南中的
+[Redrive 与修复](./polyglot/typescript.md#redrive-and-repair)。
 
 </TabItem>
 </Tabs>

@@ -323,8 +323,7 @@ imediatamente.
 | SDK de PHP | `Client::repairWorkflow($workflowId, $runId)` |
 | SDK de Python | `await client.repair_workflow(workflow_id)`, para a execução atual |
 | SDK de Rust | `client.repair_workflow(workflow_id)` para a execução atual, `client.repair_workflow_run(workflow_id, run_id)` para uma execução selecionada |
-
-O SDK de TypeScript não tem chamada de reparo; use a CLI ou a rota HTTP.
+| SDK de TypeScript | `handle.repair()` para a execução que o handle seleciona, ou a execução atual quando o handle não tem ID de execução, retornando um `RepairReceipt` cujo `outcome` é `repair_dispatched` ou `repair_not_needed` |
 
 ## Recusa de entrada no serviço e recuperação {#service-entry-recovery}
 
@@ -488,11 +487,21 @@ redrive dele.
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-O SDK de TypeScript não oferece redrive. Seus workers não informam nenhuma
-impressão digital de definição de workflow, então o Server se recusa a fazer
-o redrive das execuções que eles iniciaram, com
-`workflow_definition_unavailable_or_changed`. Consulte
-[O que o SDK não oferece](./polyglot/typescript.md#not-provided) no guia do
+```ts title="redrive.ts"
+import type { Client } from '@durable-workflow/sdk/client';
+
+export async function redrive(client: Client, workflowId: string, failedRunId: string): Promise<string> {
+  const receipt = await client.handle(workflowId, failedRunId).redrive({ requestId: 'incident-42' });
+  return receipt.runId;
+}
+```
+
+O Server compara as definições pela revisão, então a execução precisa ter
+começado a partir de um workflow definido com
+`defineWorkflow(name, run, { revision })`, e os workers da sua fila ainda
+precisam registrar essa revisão. Um workflow definido sem revisão continua
+rodando, mas o Server se recusa a fazer o redrive dele. Consulte
+[Redrive e reparo](./polyglot/typescript.md#redrive-and-repair) no guia do
 SDK de TypeScript.
 
 </TabItem>

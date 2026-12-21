@@ -217,4 +217,4 @@ filters by status, type, time and search attributes.
 | PHP | `Client::listWorkflows()` for one page, `Client::iterateWorkflows()` for every page; see [Workflow list and history pages](../polyglot/php.md#workflow-list-and-history-pages) |
 | Python | `client.list_workflows()` for one page, `client.iter_workflows()` for every page; see [Workflow list and history pages](../polyglot/python.md#workflow-list-and-history-pages) |
 | Rust | `Client::list_workflows` for one page, `Client::iter_workflows` for every page; see [Workflow lists and complete run history](../polyglot/rust.md#workflow-lists-and-history) |
-| TypeScript | Not provided; use the HTTP route or another SDK. See [What the SDK does not provide](../polyglot/typescript.md#not-provided). |
+| TypeScript | `client.listWorkflows()` for one page, `client.workflows()` for every page; see [List workflows](../polyglot/typescript.md#list-workflows) |

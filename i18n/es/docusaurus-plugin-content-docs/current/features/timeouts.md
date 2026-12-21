@@ -232,11 +232,12 @@ después del plazo de trabajo.
 Los workers anuncian `timeout_cleanup` cuando la cancelación cooperativa está
 habilitada: Go SDK 1.20.0 y posteriores, PHP SDK 3.32.0 y posteriores, Python
 SDK 2.24.0 y posteriores, y Rust SDK 4.25.0 y posteriores. Los workers de
-TypeScript no la anuncian. La admisión solo comprueba que al menos un worker
+TypeScript SDK 0.3.0 y posteriores que ejecutan workflows la anuncian sin
+necesidad de habilitarla. La admisión solo comprueba que al menos un worker
 activo de la cola la admita, así que actualiza todos los workers de una cola
 antes de iniciar en ella runs con `timeout_cleanup_seconds`.
 
-Cuatro clientes de SDK fijan el margen en un inicio, un signal-with-start y un
+Los cinco SDK fijan el margen en un inicio, un signal-with-start y un
 inicio de workflow hijo. Cada uno comprueba el margen antes de enviar e informa
 del rechazo `422` con su propio error:
 
@@ -246,6 +247,7 @@ del rechazo `422` con su propio error:
 | PHP 3.63.0 y posteriores | `timeoutCleanupSeconds` en `startWorkflow()` y `signalWithStart()` | la opción de workflow hijo `timeout_cleanup_seconds` | `TimeoutCleanupNotSupported` |
 | Python 2.56.0 y posteriores | `timeout_cleanup_seconds=` en `start_workflow()`, `signal_with_start()` y `prepare_signal_with_start()` | `ctx.start_child_workflow(..., timeout_cleanup_seconds=...)` | `TimeoutCleanupNotSupported`, con `task_queue` |
 | Rust 6.8.0 y posteriores | `WorkflowStartOptions::timeout_cleanup_seconds` | `ChildWorkflowOptions::timeout_cleanup_seconds` | `Error::TimeoutCleanupNotSupported`, con la cola de tareas |
+| TypeScript 0.3.0 y posteriores | `timeoutCleanupSeconds` en `client.start()` y `client.signalWithStart()` | la opción `timeoutCleanupSeconds` de `ctx.child()` | `TimeoutCleanupNotSupportedError`, con `taskQueue` |
 
 En Go, la espera del workflow devuelve un `*workflow.CancellationError` cuyo
 `Cause` es `workflow.CancellationTimeout`:
@@ -272,11 +274,10 @@ cuando el Server no anuncia `timeout_cleanup`; consulta
 [Opciones de inicio](../polyglot/go.md#start-options) en la guía del SDK de Go.
 Consulta
 [Limpieza por timeout y el presupuesto de historial](../polyglot/php.md#timeout-cleanup-and-history-budget)
-para PHP. El cliente de TypeScript no fija el margen. Desde él, envíalo en el
-cuerpo de `POST /api/workflows` o en un comando `start_child_workflow`;
-consulta la
-[referencia de la API del Server](../polyglot/server-api-reference.md)
-y [Cancelación cooperativa](../polyglot/cancellation.md).
+para PHP. En TypeScript, la espera del workflow se rechaza con un `CancelledError`
+cuyo `cancellationCause` es `'timeout'`; consulta
+[Limpieza por timeout](../polyglot/typescript.md#timeout-cleanup) en la guía del
+SDK de TypeScript.
 
 ## Lease de la tarea de workflow {#workflow-task-lease}
 

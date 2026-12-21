@@ -1,7 +1,7 @@
 ---
 sidebar_position: 11
 title: Saga
-description: 後のステップが失敗したときに完了済みのステップを取り消す方法を、Go、PHP、Python、Rust の SDK の Saga 補償処理と TypeScript で手書きするパターン、そしてそのために Durable Workflow Server が記録するものとともに説明します。
+description: 後のステップが失敗したときに完了済みのステップを取り消す方法を、Go、PHP、Python、Rust、TypeScript の SDK の Saga 補償処理、そしてそのために Durable Workflow Server が記録するものとともに説明します。
 tags:
   - sagas
   - compensation
@@ -55,11 +55,12 @@ Server には Saga のコマンドも Saga のイベントもありません。S
 | PHP | `$context->saga()`、`$saga->addCompensation($activity, $args, $options)`、`$saga->run($forward)` または `$saga->compensate($failure)` | キャンセルシールドの中で、逆順に一つずつ実行します。最初の補償処理の失敗で `SagaCompensationFailed` とともに停止します。 |
 | Python | `ctx.saga()`、`saga.add_compensation(activity, args, ...)`、`yield from saga.run(forward)` または `yield from saga.compensate(failure)` | キャンセルシールドの中で、逆順に一つずつ実行します。最初の補償処理の失敗で `SagaCompensationFailed` とともに停止します。 |
 | Rust | `ctx.saga()`、`saga.add_compensation(activity, args)`、`saga.finish(outcome)` または `saga.compensate(error)` | キャンセルシールドの中で、逆順に一つずつ実行します。最初の補償処理の失敗で `Error::SagaCompensationFailed` とともに停止します。 |
-| TypeScript | 提供されていません | 下の TypeScript タブのように、パターンを手で書きます。ヘルパーは [sdk-typescript issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50) で追跡されています。 |
+| TypeScript | `ctx.saga()`、`saga.addCompensation(activity, ...args)` または `saga.addCompensation(name, fn)`、`saga.run(forward)` または `saga.compensate(failure)` | キャンセルシールドの中で、逆順に一つずつ実行します。最初の補償処理の失敗で `SagaCompensationFailed` とともに停止します。 |
 
 PHP、Python、Rust のヘルパーは、補償処理を、引数とオプションを伴うアクティビティ型として受け取ります。
 Go のヘルパーは関数を受け取るため、補償処理はアクティビティ呼び出しや子ワークフローなど、任意の
-ワークフローコードにできます。ヘルパーが発生させるどの失敗の型も、補償処理を開始させた失敗と
+ワークフローコードにできます。TypeScript のヘルパーは、引数を伴うアクティビティ参照か、名前付きの関数の
+どちらかを受け取ります。ヘルパーが発生させるどの失敗の型も、補償処理を開始させた失敗と
 補償処理自身の失敗の両方を、補償処理の登録順とともに保持します。補償処理を並列に実行するヘルパーは
 ありません。
 
@@ -228,29 +229,24 @@ const cancelHotel = defineActivity<[hotelId: string], string>('trip.cancel-hotel
 const charge = defineActivity<[tripId: string], string>('trip.charge');
 
 export const bookTrip = defineWorkflow('trip.book', async (ctx, tripId: string) => {
-  const compensations: Array<() => PromiseLike<unknown>> = [];
-  try {
+  return await ctx.saga().run(async (saga) => {
     const flight = await ctx.activity(reserveFlight, tripId);
-    compensations.push(() => ctx.activity(cancelFlight, flight));
+    saga.addCompensation(cancelFlight, flight);
 
     const hotel = await ctx.activity(reserveHotel, tripId);
-    compensations.push(() => ctx.activity(cancelHotel, hotel));
+    saga.addCompensation(cancelHotel, hotel);
 
     await ctx.activity(charge, tripId);
     return 'booked';
-  } catch (error) {
-    for (const compensate of compensations.reverse()) {
-      await compensate();
-    }
-    throw error;
-  }
+  });
 });
 ```
 
-TypeScript SDK には Saga ヘルパーがないため、ワークフローは自分でリストを保持し、それを逆順に、
-一度に一つの呼び出しずつ実行します。キャンセル要求は `CancelledError` として届き、その後の
-補償処理はクリーンアップの期限まで通常どおり実行されます。
-[保護されたクリーンアップ](./cancel-and-terminate.md#protected-cleanup)を参照してください。
+`run()` は、キャンセル要求による `CancelledError` を含め、前進処理の関数がスローしたあらゆる失敗を
+補償してから、それを再スローします。自分の `try` ブロックで失敗を捕捉した場合は、
+`saga.compensate(failure)` を自分で呼び出します。`addCompensation(name, fn)` は、ワークフロー
+コンテキストを受け取り、子ワークフローなどの永続的な呼び出しを自ら行う関数を登録します。
+TypeScript SDK ガイドの [Saga](../polyglot/typescript.md#sagas) を参照してください。
 
 </TabItem>
 </Tabs>
@@ -261,7 +257,7 @@ TypeScript SDK には Saga ヘルパーがないため、ワークフローは�
 ためです。たとえば、座席の割り当ては、それが属するフライトをキャンセルする前に解放します。
 
 補償処理は失敗することがあります。そのアクティビティはまず独自のリトライポリシーに従ってリトライ
-されます。それでも失敗した場合、Go、PHP、Python、Rust のヘルパーは停止し、失敗した補償処理を示し、
+されます。それでも失敗した場合、Go、PHP、Python、Rust、TypeScript のヘルパーは停止し、失敗した補償処理を示し、
 元の失敗を保持する補償処理の失敗を発生させます。残りの、それより前の補償処理は実行されず、
 ワークフローはそのエラーを捕捉しない限り、そのエラーで失敗します。Go の `ContinueOnError`
 オプションは残りの補償処理を実行し、すべての失敗を報告します。補償処理のアクティビティには余裕の

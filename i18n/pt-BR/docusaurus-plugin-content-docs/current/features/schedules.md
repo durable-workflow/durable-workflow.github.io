@@ -405,7 +405,7 @@ nenhum agendamento iniciou.
 | PHP | `$context->scheduleOrigin()` devolve um `ScheduleOrigin` com `scheduleId`, `occurrenceTime` e `triggerNumber`, ou `null` |
 | Python | `ctx.schedule_origin` tem `schedule_id`, `occurrence_time` e `trigger_number`, ou é `None` |
 | Rust | `ctx.schedule_origin()?` devolve `Option<ScheduleOrigin>` com `schedule_id`, `occurrence_time` e `trigger_number` |
-| TypeScript | Não disponível. Passe a janela na entrada do agendamento ou leia `ScheduleTriggered` do histórico da execução por meio do cliente. |
+| TypeScript | `ctx.scheduleOrigin()` devolve um `ScheduleOrigin` com `scheduleId`, `occurrenceTime` e `triggerNumber`, ou `null` |
 
 Por exemplo, um relatório diário pode cobrir as 24 horas anteriores ao
 horário da sua ocorrência, de modo que um preenchimento retroativo de três

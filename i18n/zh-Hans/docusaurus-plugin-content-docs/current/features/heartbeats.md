@@ -281,12 +281,10 @@ PHP、Python 和 Rust SDK 会把你传给 `heartbeat()` 的内容作为 `details
 | PHP | `$context->lastHeartbeatCheckpoint()`，没有已记录的心跳时返回 `null` |
 | Python | `ctx.last_heartbeat_checkpoint()`，没有已记录的心跳时返回 `None` |
 | Rust | `ctx.last_heartbeat_checkpoint()`，没有已记录的心跳时返回 `Ok(None)` |
-| TypeScript | 未提供 |
+| TypeScript | `ctx.lastHeartbeatCheckpoint()`，没有已记录的心跳时返回 `null`；在认领无法携带心跳的情况下（例如在本地活动中）抛出 `ActivityHeartbeatResumeUnavailable` |
 
 Worker 从未收到应答的心跳可能已被记录，也可能没有，因此请依据领取结果中的内容恢复，
 而不是依据上一次尝试自认为已发送的内容。心跳 details 只记录活动自身的进度：
 外部操作有自己的提交点，因此在重复执行之前，请复用稳定的幂等键并检查服务提供方的回执。
 如果外部操作要求独占所有权，请让服务提供方拒绝过期的隔离令牌（fencing token）。参见
 [活动重试与幂等性](../constraints/execution-guarantees.md#activity-execution-is-at-least-once)。
-TypeScript 的缺口在
-[sdk-typescript issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50) 中跟踪。

@@ -184,7 +184,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK は段階的パッチをサポートしていません。Worker プロトコル `1.20` で登録し、サポートするパッチ ID を宣言しないため、TypeScript のワークフロー Worker がそのキューを処理している間は、有効化が `staged_workflow_patch_unready` で拒否されます。TypeScript のワークフローでは、代わりに通常の `ctx.patched()` 呼び出しで分岐してください。[副作用、バージョン管理、メタデータ](./typescript.md#versioning)を参照してください。
+TypeScript SDK は段階的パッチをサポートしていません。Worker プロトコル `1.20` で登録し、サポートするパッチ ID を宣言しないため、TypeScript のワークフロー Worker がそのキューを処理している間は、有効化が `staged_workflow_patch_unready` で拒否されます。TypeScript のワークフローでは、代わりに通常の `ctx.patched()` 呼び出しで分岐し、`ctx.deprecatePatch()` で廃止してください。[副作用、バージョン管理、メタデータ](./typescript.md#versioning)を参照してください。段階的パッチは [sdk-typescript issue 73](https://github.com/durable-workflow/sdk-typescript/issues/73) で追跡されています。
 
 </TabItem>
 </Tabs>
@@ -314,7 +314,7 @@ worker.register_workflow("orders.process", |ctx, input| async move {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK は段階的パッチをサポートしていないため、`deprecatePatch()` はありません。
+TypeScript SDK は段階的パッチをサポートしていません。その `ctx.deprecatePatch(changeId)` は、通常の `ctx.patched()` 呼び出しを同じ方法で廃止します。[旧分岐を削除する](../features/versioning.md#deprecate-patch)を参照してください。
 
 </TabItem>
 </Tabs>

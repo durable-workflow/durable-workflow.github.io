@@ -409,7 +409,7 @@ Zeitplan gestartet hat.
 | PHP | `$context->scheduleOrigin()` gibt einen `ScheduleOrigin` mit `scheduleId`, `occurrenceTime` und `triggerNumber` oder `null` zurück |
 | Python | `ctx.schedule_origin` hat `schedule_id`, `occurrence_time` und `trigger_number` oder ist `None` |
 | Rust | `ctx.schedule_origin()?` gibt `Option<ScheduleOrigin>` mit `schedule_id`, `occurrence_time` und `trigger_number` zurück |
-| TypeScript | Nicht verfügbar. Übergeben Sie das Zeitfenster in der Eingabe des Zeitplans oder lesen Sie `ScheduleTriggered` über den Client aus der Historie des Laufs. |
+| TypeScript | `ctx.scheduleOrigin()` gibt einen `ScheduleOrigin` mit `scheduleId`, `occurrenceTime` und `triggerNumber` oder `null` zurück |
 
 Ein täglicher Bericht kann zum Beispiel die 24 Stunden vor seiner
 Vorkommenszeit abdecken, sodass ein Nachholvorgang über drei vergangene

@@ -1,7 +1,7 @@
 ---
 sidebar_position: 11
 title: Sagas
-description: Machen Sie abgeschlossene Schritte rückgängig, wenn ein späterer Schritt fehlschlägt, mit Saga-Kompensation in den SDKs für Go, PHP, Python und Rust und einem handgeschriebenen Muster in TypeScript, und erfahren Sie, was der Durable Workflow Server dafür aufzeichnet.
+description: Machen Sie abgeschlossene Schritte rückgängig, wenn ein späterer Schritt fehlschlägt, mit Saga-Kompensation in den SDKs für Go, PHP, Python, Rust und TypeScript, und erfahren Sie, was der Durable Workflow Server dafür aufzeichnet.
 tags:
   - sagas
   - compensation
@@ -63,12 +63,14 @@ entscheidet, ob sie die Gelegenheit dazu bekommt:
 | PHP | `$context->saga()`, `$saga->addCompensation($activity, $args, $options)`, `$saga->run($forward)` oder `$saga->compensate($failure)` | Umgekehrte Reihenfolge, eine nach der anderen, innerhalb eines Abbruchschutzes. Hält beim ersten Kompensationsfehlschlag mit `SagaCompensationFailed` an. |
 | Python | `ctx.saga()`, `saga.add_compensation(activity, args, ...)`, `yield from saga.run(forward)` oder `yield from saga.compensate(failure)` | Umgekehrte Reihenfolge, eine nach der anderen, innerhalb eines Abbruchschutzes. Hält beim ersten Kompensationsfehlschlag mit `SagaCompensationFailed` an. |
 | Rust | `ctx.saga()`, `saga.add_compensation(activity, args)`, `saga.finish(outcome)` oder `saga.compensate(error)` | Umgekehrte Reihenfolge, eine nach der anderen, innerhalb eines Abbruchschutzes. Hält beim ersten Kompensationsfehlschlag mit `Error::SagaCompensationFailed` an. |
-| TypeScript | Nicht vorhanden | Schreiben Sie das Muster von Hand, wie im TypeScript-Tab unten; eine Hilfsfunktion wird in [sdk-typescript-Issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50) verfolgt. |
+| TypeScript | `ctx.saga()`, `saga.addCompensation(activity, ...args)` oder `saga.addCompensation(name, fn)`, `saga.run(forward)` oder `saga.compensate(failure)` | Umgekehrte Reihenfolge, eine nach der anderen, innerhalb eines Abbruchschutzes. Hält beim ersten Kompensationsfehlschlag mit `SagaCompensationFailed` an. |
 
 Die Hilfsfunktionen für PHP, Python und Rust nehmen eine Kompensation als
 Aktivitätstyp mit ihren Argumenten und Optionen entgegen. Die Go-Hilfsfunktion
 nimmt eine Funktion entgegen, sodass eine Kompensation beliebiger Workflow-Code
-sein kann, etwa ein Aktivitätsaufruf oder ein Kind-Workflow. Jeder Fehlertyp,
+sein kann, etwa ein Aktivitätsaufruf oder ein Kind-Workflow. Die
+TypeScript-Hilfsfunktion nimmt entweder eine Aktivitätsreferenz mit ihren
+Argumenten oder eine benannte Funktion entgegen. Jeder Fehlertyp,
 den die Hilfsfunktionen auslösen, behält sowohl den Fehlschlag, der die
 Kompensation ausgelöst hat, als auch den eigenen Fehlschlag der Kompensation,
 zusammen mit der Registrierungsreihenfolge der Kompensation. Keine
@@ -245,30 +247,26 @@ const cancelHotel = defineActivity<[hotelId: string], string>('trip.cancel-hotel
 const charge = defineActivity<[tripId: string], string>('trip.charge');
 
 export const bookTrip = defineWorkflow('trip.book', async (ctx, tripId: string) => {
-  const compensations: Array<() => PromiseLike<unknown>> = [];
-  try {
+  return await ctx.saga().run(async (saga) => {
     const flight = await ctx.activity(reserveFlight, tripId);
-    compensations.push(() => ctx.activity(cancelFlight, flight));
+    saga.addCompensation(cancelFlight, flight);
 
     const hotel = await ctx.activity(reserveHotel, tripId);
-    compensations.push(() => ctx.activity(cancelHotel, hotel));
+    saga.addCompensation(cancelHotel, hotel);
 
     await ctx.activity(charge, tripId);
     return 'booked';
-  } catch (error) {
-    for (const compensate of compensations.reverse()) {
-      await compensate();
-    }
-    throw error;
-  }
+  });
 });
 ```
 
-Das TypeScript-SDK hat keine Saga-Hilfsfunktion, daher führt der Workflow seine
-eigene Liste und arbeitet sie in umgekehrter Reihenfolge ab, einen Aufruf nach
-dem anderen. Eine Abbruchanforderung kommt als `CancelledError` an, und die
-Kompensationen danach laufen bis zur Aufräumfrist normal; siehe
-[geschütztes Aufräumen](./cancel-and-terminate.md#protected-cleanup).
+`run()` kompensiert jeden Fehlschlag, den die Vorwärtsfunktion wirft,
+einschließlich eines `CancelledError` aus einer Abbruchanforderung, und wirft
+ihn dann erneut. Rufen Sie `saga.compensate(failure)` selbst auf, wenn Sie den
+Fehlschlag in Ihrem eigenen `try`-Block abfangen. `addCompensation(name, fn)`
+registriert eine Funktion, die den Workflow-Kontext erhält und ihre eigenen
+dauerhaften Aufrufe ausführt, etwa einen Kind-Workflow. Siehe
+[Sagas](../polyglot/typescript.md#sagas) im TypeScript-SDK-Leitfaden.
 
 </TabItem>
 </Tabs>
@@ -281,7 +279,7 @@ Sitzplatzzuweisung frei, bevor Sie den Flug stornieren, zu dem sie gehört.
 
 Eine Kompensation kann fehlschlagen. Ihre Aktivität wird zuerst unter ihrer
 eigenen Wiederholungsrichtlinie wiederholt; schlägt sie dann immer noch fehl,
-halten die Hilfsfunktionen für Go, PHP, Python und Rust an und lösen einen
+halten die Hilfsfunktionen für Go, PHP, Python, Rust und TypeScript an und lösen einen
 Kompensationsfehlschlag aus, der die fehlgeschlagene Kompensation nennt und den
 ursprünglichen Fehlschlag behält. Die übrigen, früheren Kompensationen laufen
 nicht, und der Workflow schlägt mit diesem Fehler fehl, sofern er ihn nicht

@@ -402,7 +402,7 @@ para una ejecución que no inició ninguna programación.
 | PHP | `$context->scheduleOrigin()` devuelve un `ScheduleOrigin` con `scheduleId`, `occurrenceTime` y `triggerNumber`, o `null` |
 | Python | `ctx.schedule_origin` tiene `schedule_id`, `occurrence_time` y `trigger_number`, o es `None` |
 | Rust | `ctx.schedule_origin()?` devuelve `Option<ScheduleOrigin>` con `schedule_id`, `occurrence_time` y `trigger_number` |
-| TypeScript | No disponible. Pasa la ventana en la entrada de la programación, o lee `ScheduleTriggered` del historial de la ejecución a través del cliente. |
+| TypeScript | `ctx.scheduleOrigin()` devuelve un `ScheduleOrigin` con `scheduleId`, `occurrenceTime` y `triggerNumber`, o `null` |
 
 Por ejemplo, un informe diario puede cubrir las 24 horas anteriores a su hora de
 ocurrencia, de modo que una recuperación de tres medianoches pasadas genera

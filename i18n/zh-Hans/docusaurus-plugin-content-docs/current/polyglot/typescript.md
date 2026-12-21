@@ -60,7 +60,8 @@ SDK 的每个部分都有自己的入口点：
 | `@durable-workflow/sdk` | 以上全部，外加载荷编解码器和 `ApplicationFailure` |
 
 SDK 使用 Worker 协议 `1.20` 和控制平面版本 `2`，因此需要一个声明 Worker 协议
-`1.20` 或更新版本的 Server。[Platform Conformance Suite](/docs/platform-conformance/)
+`1.20` 或更新版本的 Server。Worker 只在携带
+[continue-as-new 目标构建](#continue-as-new)的请求上发送 `1.21`。[Platform Conformance Suite](/docs/platform-conformance/)
 记录了每个版本经过认证所用的 Server，[版本兼容性](/docs/compatibility/)列出了
 受支持的版本。
 
@@ -166,6 +167,8 @@ Worker 将热运行保存在有界的进程本地缓存中，但每个任务都�
   时中止。请将它传给 `fetch` 和其他可取消的调用。
 - `ctx.heartbeat(progress)` 记录进度（`message`、`current`、`total`、`unit`、
   `details`），并防止心跳超时到期。
+- `ctx.lastHeartbeatCheckpoint()` 返回较早的尝试记录的最后一次心跳详细信息，以便
+  重试从中恢复；在第一次尝试时，以及在较早尝试未记录详细信息的重试中，返回 `null`。
 
 抛出 `ApplicationFailure` 可以报告可移植的失败类型、不可重试标志和详细信息。
 其他 SDK 会看到相同的类型和消息。
@@ -195,6 +198,35 @@ export const reserveActivity = implementActivity(reserve, async (ctx, sku, quant
   return reservationId;
 });
 ```
+
+当 Server 声明 `activity_heartbeat_resume` 时（Native 3.71.0 及更高版本），Worker
+会声明该能力，随后 Server 会在每次重试的认领中携带检查点。检查点具有 `details()`
+（返回一个新副本）和 `acknowledgedAt`（Server 记录该心跳的时间）。如果认领不携带
+检查点信息（本地活动中始终如此），`lastHeartbeatCheckpoint()` 会抛出
+`ActivityHeartbeatResumeUnavailable`。
+
+```ts title="resume.ts"
+import { defineActivity } from '@durable-workflow/sdk/workflow';
+import { implementActivity } from '@durable-workflow/sdk/worker';
+
+export const importRows = defineActivity<[rows: string[]], number>('imports.import-rows', {
+  startToCloseTimeout: 3_600,
+  heartbeatTimeout: 30,
+  retryPolicy: { maxAttempts: 5 },
+});
+
+export const importRowsActivity = implementActivity(importRows, async (ctx, rows) => {
+  const details = ctx.lastHeartbeatCheckpoint()?.details();
+  const start = details !== undefined && !Array.isArray(details) && typeof details['next'] === 'number' ? details['next'] : 0;
+  for (let index = start; index < rows.length; index++) {
+    // Write rows[index] idempotently, then record the next row to import.
+    await ctx.heartbeat({ current: index + 1, total: rows.length, details: { next: index + 1 } });
+  }
+  return rows.length;
+});
+```
+
+参见[从上一次心跳恢复](../features/heartbeats.md#acknowledged-checkpoint)。
 
 活动选项均为整数秒。可以通过 `defineActivity(name, options)` 在引用上设置，
 也可以通过 `withActivityOptions(reference, options)` 为单次调用设置：
@@ -243,15 +275,17 @@ const description = await handle.describe();
 console.log(description.status, description.runId);
 ```
 
-`client.start()` 还接受 `runTimeoutSeconds`、`duplicatePolicy`、
-`businessKey`、`memo` 和 `searchAttributes`。使用默认的 `duplicatePolicy: 'fail'` 时，
+`client.start()` 还接受 `runTimeoutSeconds`、`timeoutCleanupSeconds`（参见
+[超时清理](#timeout-cleanup)）、`duplicatePolicy`、`businessKey`、`memo`
+和 `searchAttributes`。使用默认的 `duplicatePolicy: 'fail'` 时，
 对已打开的工作流 ID 再次启动会被拒绝，并抛出 `reason` 为 `instance_already_started`
 的 `ServerError`；`'use-existing'` 则返回已打开的运行。
 `handle.result()` 每 250 ms 轮询一次运行，沿 continue-as-new 跟随到当前运行，
 并在运行未完成时抛出 `WorkflowFailedError` 或 `WorkflowClosedError`。
 `client.handle(workflowId, runId?)` 返回由另一个进程启动的运行的句柄。
 
-句柄还可以取消和终止运行，并通过 `handle.history()` 读取其历史。
+句柄还可以取消和终止运行，通过 `handle.history()` 读取其历史，向其
+[消息流](#message-streams)追加消息，并对其执行 [redrive 和修复](#redrive-and-repair)。
 `client.createSchedule()` 创建计划，并返回一个可以描述、更新、暂停、恢复、触发、
 回填和删除该计划的 `ScheduleHandle`。
 
@@ -286,6 +320,91 @@ for await (const run of client.workflows({ workflowType: 'orders.fulfil', status
 `WorkflowSummary` 包含工作流 ID 和运行 ID、类型、业务键、任务队列、状态、
 开始和关闭时间以及搜索属性，并在 `raw` 中包含完整的 Server 条目。列出操作只使用
 `fetch`，因此可在客户端能运行的任何地方运行，包括 Cloudflare Workers。
+
+### 超时清理 {#timeout-cleanup}
+
+`client.start()`、`client.signalWithStart()` 和 `ctx.child()` 上的
+`timeoutCleanupSeconds`（1 到 86,400）会把运行的执行超时或运行超时的末尾保留给
+清理。到达工作截止时间时，工作流正在 await 的调用会以 `cancellationCause` 为
+`'timeout'` 的 `CancelledError` 拒绝。工作流可以执行清理，例如运行其
+[saga](#sagas) 补偿，随后运行以超时关闭。
+
+```ts title="timeout-cleanup.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const releaseHold = defineActivity<[orderId: string], void>('orders.release-hold');
+
+export const awaitPayment = defineWorkflow('orders.await-payment', async (ctx, orderId: string) => {
+  try {
+    await ctx.sleep(86_400);
+    return 'expired';
+  } catch (error) {
+    if (error instanceof CancelledError && error.cancellationCause === 'timeout') {
+      await ctx.activity(releaseHold, orderId);
+    }
+    throw error;
+  }
+});
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+await client.start(awaitPayment, {
+  workflowId: 'order-42',
+  taskQueue: 'orders',
+  args: ['order-42'],
+  runTimeoutSeconds: 3_600,
+  timeoutCleanupSeconds: 300,
+});
+```
+
+该清理时限需要 `executionTimeoutSeconds` 或 `runTimeoutSeconds`，且每个都要比该
+清理时限长，客户端会在发送前检查这一点。只有当任务队列上有存活的 Worker 声明超时
+清理时，Server 才会接纳该启动；每个运行工作流的 TypeScript Worker 都会声明它。
+否则启动会抛出带有 `taskQueue` 的 `TimeoutCleanupNotSupportedError`，并且不会
+启动任何内容。参见[超时清理](../features/timeouts.md#timeout-cleanup)。
+
+### Redrive 与修复 {#redrive-and-repair}
+
+`handle.redrive({ requestId })` 在一个新运行中继续失败的运行，新运行复用失败前
+各步骤的结果；`handle.repair()` 恢复工作流任务丢失或被阻塞的打开运行。Redrive
+需要一个指向失败运行的句柄，并且该运行必须由使用 `revision` 定义的工作流启动：
+
+```ts title="redrive.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const charge = defineActivity<[orderId: string], string>('orders.charge');
+
+export const checkout = defineWorkflow(
+  'orders.checkout',
+  async (ctx, orderId: string) => ctx.activity(charge, orderId),
+  { revision: 'v2' },
+);
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+
+const redriven = await client.handle('order-45', 'run-id-of-the-failed-run').redrive({ requestId: 'incident-42' });
+console.log(redriven.runId, redriven.resumeStepSequence);
+
+const repaired = await client.handle('order-46').repair();
+console.log(repaired.outcome); // 'repair_dispatched' or 'repair_not_needed'
+```
+
+修订版本由 1 到 128 个 ASCII 字母、数字、点、下划线或连字符组成，以字母或数字
+开头。Worker 将其注册为工作流定义指纹 `revision:v1:<revision>`，这与 Go Worker
+为同一修订版本注册的指纹相同。Native 会在其启动的每个运行上记录该指纹，并在
+redrive 之前进行比较。当代码以兼容方式变更（例如重构或重新构建）时，请保留修订
+版本；当代码会以不同方式重放现有历史时，请更改它。未带修订版本定义的工作流不注册
+指纹，Server 会以 `workflow_definition_unavailable_or_changed` 拒绝对其运行执行
+redrive。
+
+`RedriveReceipt` 包含 `sourceRunId`、`runId`、`resumeStepSequence`、`taskId`
+以及指向新运行的 `handle`；对已经 redrive 过的运行再次 redrive 会返回它的新运行。
+`handle.repair()` 修复句柄选定的运行，句柄没有运行 ID 时修复当前运行，其
+`RepairReceipt` 包含 `runId`、`commandId`、`outcome` 以及 Server 的
+`definitionRouting`。拒绝以带有 Server 原因的 `ServerError` 表示。两种请求都
+不会重试。参见[对失败的运行执行 redrive](../failures-and-recovery.md#redrive)和
+[修复](../failures-and-recovery.md#repair)。
 
 ## 信号 {#signals}
 
@@ -375,6 +494,41 @@ Server 在记录该信号的同一事务中投递信号，并以发送方运行�
 发送该信号。Server 必须声明 `signal_external_workflow`。信号不能在取消作用域中发送，
 不能在运行于取消后进行清理时发送，也不能作为 `ctx.all()` 或 `ctx.race()` 的成员发送；
 也不能用 `Promise.all()` 同时 await 两个信号。SDK 会在发送任何内容之前拒绝这些形态。
+
+## 消息流 {#message-streams}
+
+消息流是工作流上一个有序且去重的收件箱。生产者使用
+`handle.appendMessage(stream, messageId, ...args)` 追加消息，工作流代码使用
+`ctx.messageStream(stream).receive(maxItems)` 或 `.receiveOne()` 读取消息。
+
+```ts title="message-streams.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const assistant = defineWorkflow('support.assistant', async (ctx, ticketId: string) => {
+  const turns = ctx.messageStream('chat-turns');
+  const transcript: unknown[] = [];
+  while (transcript.length < 20) {
+    // Waits for the next message, then returns up to five in position order.
+    for (const message of await turns.receive(5)) {
+      transcript.push(message.args[0]);
+    }
+  }
+  return { ticketId, transcript };
+});
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const receipt = await client.handle('ticket-9').appendMessage('chat-turns', 'turn-1', { text: 'Where is my order?' });
+console.log(receipt.position, receipt.duplicate);
+```
+
+Server 为每条消息分配该流的下一个位置，并丢弃重复的消息 ID：以相同参数追加相同
+ID 会返回原始位置并带有 `duplicate: true`，且不投递任何内容；以不同参数追加则会
+得到 reason 为 `message_identity_conflict` 的 `ServerError`。接收操作按位置顺序
+返回每条消息一次，跨越重放、被替换的 Worker 和 continue-as-new。它需要单独
+await，不能作为 `ctx.all()` 或 `ctx.race()` 的成员。流名称由 1 到 128 个、消息
+ID 由 1 到 191 个字母、数字、`.`、`_`、`:` 或 `-` 组成，会在发送前检查，参数
+始终内联发送。参见[消息流](../features/message-streams.md)。
 
 ## 查询 {#queries}
 
@@ -517,13 +671,51 @@ export const track = defineWorkflow('shipping.track', async (ctx, trackingId: st
 ```
 
 子工作流选项包括 `args`、`workflowId`、`taskQueue`、`parentClosePolicy`、
-`cancellationPolicy`、`executionTimeoutSeconds` 和 `runTimeoutSeconds`。Server
-会拒绝命名空间中其他工作流已经使用过的子工作流 ID
+`cancellationPolicy`、`executionTimeoutSeconds`、`runTimeoutSeconds`、
+`retryPolicy` 和 `timeoutCleanupSeconds`（参见[超时清理](#timeout-cleanup)）。
+Server 会拒绝命名空间中其他工作流已经使用过的子工作流 ID
 （`child_workflow_id_unavailable`）。请根据该运行独有的内容派生 ID，或者省略它，
 由 Server 分配。
 
-`ctx.continueAsNew(args, { workflowType, taskQueue })` 关闭当前运行，并以相同的
-工作流 ID 启动另一个运行。客户端的 `handle.result()` 会沿着链跟随到最后一个运行。
+`retryPolicy` 接受 `maxAttempts`、`backoffSeconds` 和 `nonRetryableErrorTypes`，
+其检查方式与活动的重试策略相同。每次可重试的失败之后，Server 会以相同的子工作流
+ID 启动一个新运行，父工作流只看到最后一个运行的结果或失败。带有策略的新子工作流
+需要 Server 的 `child_workflow_retry_policy` 能力；没有该能力时，SDK 会在发送
+任何内容之前拒绝它。
+
+### 继续为新运行 {#continue-as-new}
+
+`ctx.continueAsNew(args, { workflowType, taskQueue, targetBuild })` 关闭当前运行，
+并以相同的工作流 ID 启动一个全新的运行。客户端的 `handle.result()` 会沿着链跟随到
+最后一个运行。`targetBuild: 'promoted'` 会在任务队列的已提升构建上启动下一个运行，
+而 Server 的默认值 `'inherited'` 会保留本运行的构建。当队列没有已提升的构建时，
+Worker 会以 `promoted_build_unavailable` 使工作流任务失败，Server 稍后会重试它。
+参见[在已提升的构建上继续](../features/continue-as-new.md#continue-on-a-promoted-build)。
+
+`ctx.historyBudget()` 读取 Server 为该运行提供的事件数、大小、扇出和压力，并将
+读取结果记录为副作用，因此按 Server 建议继续为新运行的循环在重放时会做出相同的
+决定：
+
+```ts title="history-budget.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const processBatch = defineActivity<[cursor: string], string>('feeds.process-batch');
+
+export const drain = defineWorkflow('feeds.drain', async (ctx, start: string) => {
+  let cursor = start;
+  while (cursor !== '') {
+    cursor = await ctx.activity(processBatch, cursor);
+    const budget = await ctx.historyBudget();
+    if (budget.continueAsNewRecommended) {
+      return ctx.continueAsNew([cursor], { targetBuild: 'promoted' });
+    }
+  }
+  return 'drained';
+});
+```
+
+每次调用记录一次读取。参见
+[历史预算](../features/continue-as-new.md#history-budget)。
 
 ## 并行组和选择 {#parallel-groups}
 
@@ -610,6 +802,42 @@ export const deliver = defineWorkflow(
 不能在信号等待、条件等待或本地活动之后打开，组内的子工作流也不能属于某个作用域。
 请参阅[服务模式取消](./cancellation.md)。
 
+## Saga {#sagas}
+
+`ctx.saga()` 返回一个 `Saga`。在每个正向步骤成功之后，使用
+`addCompensation(activity, ...args)` 或 `addCompensation(name, fn)` 注册一个补偿，
+其中 `fn` 接收工作流上下文并发起自己的持久调用。`saga.run(forward)` 以该 saga
+运行 `forward`，并在其抛出异常时执行补偿并重新抛出；`saga.compensate(failure)`
+对你自己捕获的失败执行相同操作。
+
+```ts title="sagas.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const reserve = defineActivity<[orderId: string], string>('inventory.reserve');
+const release = defineActivity<[reservationId: string], void>('inventory.release');
+const charge = defineActivity<[orderId: string], string>('payments.charge');
+const refund = defineActivity<[chargeId: string], void>('payments.refund');
+const ship = defineActivity<[orderId: string], string>('shipping.ship');
+
+export const placeOrder = defineWorkflow('orders.place', async (ctx, orderId: string) => {
+  return await ctx.saga().run(async (saga) => {
+    const reservationId = await ctx.activity(reserve, orderId);
+    saga.addCompensation(release, reservationId);
+
+    const chargeId = await ctx.activity(charge, orderId);
+    saga.addCompensation(refund, chargeId);
+
+    return await ctx.activity(ship, orderId);
+  });
+});
+```
+
+补偿按注册的相反顺序逐个运行，在根作用域中执行并暂缓运行的取消，因此已取消的运行
+或作用域仍会执行补偿。第一个失败的补偿会以 `SagaCompensationFailed` 停止其余补偿，
+其中包含 `initiatingFailure`、`compensationFailure`，以及该补偿的名称、活动类型和
+注册顺序。saga 存在于工作流内存中，自身不记录任何内容；重放会重建它。参见
+[Saga](../features/sagas.md)。
+
 ## 工作流标识和日志 {#identity-and-logging}
 
 `ctx.workflowId` 和 `ctx.runId` 读取运行的标识。两者在每次重放中都相同；由
@@ -644,6 +872,13 @@ export const billing = defineWorkflow('orders.billing', async (ctx, orderId: str
   对于在此之前记录的运行，返回 `false`。`ctx.getVersion(changeId, min, max)` 是
   带范围的形式，对于没有标记而记录的运行返回 `DEFAULT_VERSION`（`-1`）。请参阅
   [版本控制](../features/versioning.md)。
+- 当不再有未关闭的运行采用旧分支并且你删除了它之后，`ctx.deprecatePatch(changeId)`
+  在同一位置替换 `ctx.patched(changeId)`。新运行会记录相同的标记，已记录该标记的
+  运行仍能重放。它不返回决策。
+- `ctx.scheduleOrigin()` 返回启动该运行的计划触发（`scheduleId`、`occurrenceTime`
+  和 `triggerNumber`），从其记录的 `ScheduleTriggered` 事件中读取；如果运行不是由
+  计划启动的，则返回 `null`。参见
+  [在工作流代码中读取时点](../features/schedules.md#reading-the-occurrence)。
 - `ctx.upsertMemo(entries)` 和 `ctx.upsertSearchAttributes(attributes, types)`
   会更改运行的备忘录和类型化搜索属性。
 
@@ -661,8 +896,24 @@ export const price = defineWorkflow('orders.process', async (ctx, orderId: strin
 });
 ```
 
-SDK 没有 `deprecatePatch()`，也不声明受支持的补丁 ID，而
-[分阶段补丁](./staged-patches.md)需要这些内容以及 Worker 协议 `1.24`。
+当不再有未关闭的运行采用旧分支时，删除旧分支并保留变更点：
+
+```ts title="deprecate-patch.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const priceV2 = defineActivity<[orderId: string], number>('orders.price-v2');
+
+export const price = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  const quoteId = await ctx.sideEffect(() => crypto.randomUUID());
+  await ctx.deprecatePatch('pricing-v2');
+  const total = await ctx.activity(priceV2, orderId);
+  ctx.upsertSearchAttributes({ OrderTotal: total }, { OrderTotal: 'float' });
+  return { quoteId, total };
+});
+```
+
+SDK 不声明受支持的补丁 ID，而[分阶段补丁](./staged-patches.md)需要这些 ID 以及
+Worker 协议 `1.24`。
 
 ## 载荷 {#payloads}
 
@@ -698,11 +949,14 @@ JSON；请参阅 [Avro JSON Worker](./avro-json-workers.md)。
 | `ApplicationFailure` | 活动和工作流 | 带有可移植 `type`、`nonRetryable` 标志和 `details` 的失败。 |
 | `ActivityFailure` | 工作流代码 | 活动在重试后失败。`failureType`、`nonRetryable`、`details` 和 `timeoutKind` 描述了该失败。 |
 | `ChildWorkflowFailure` | 工作流代码 | 子工作流失败、被取消或被终止。 |
-| `CancelledError` | 工作流代码 | 作用域或运行在正在 await 的调用处被取消。 |
+| `CancelledError` | 工作流代码 | 作用域或运行在正在 await 的调用处被取消。当运行的[超时清理](#timeout-cleanup)开始时，`cancellationCause` 为 `'timeout'`。 |
+| `SagaCompensationFailed` | 工作流代码 | 某个 [saga](#sagas) 补偿失败。 |
+| `ActivityHeartbeatResumeUnavailable` | 活动 | 该尝试的认领不携带心跳检查点信息。 |
 | `WorkflowFailedError` | 客户端 | 运行失败。 |
 | `WorkflowClosedError` | 客户端 | 运行被取消、被终止或超时。 |
 | `WorkflowQueryFailedError` | 客户端 | 查询没有处理器，或其处理器抛出了异常。 |
 | `WorkflowUpdateFailedError` | 客户端 | 更新失败或被拒绝。 |
+| `TimeoutCleanupNotSupportedError` | 客户端 | 任务队列上没有存活的 Worker 声明超时清理，因此启动被拒绝。 |
 | `ServerError`、`TransportError` | 客户端和 Worker | Server 拒绝了请求，或者请求无法发送或读取。 |
 
 抛出异常的工作流会使其运行失败。协议无法表达的形态（例如未分组的并发 await）则会
@@ -720,14 +974,18 @@ JSON；请参阅 [Avro JSON Worker](./avro-json-workers.md)。
 - 可安全重放的工作流时钟。请将时间作为参数传入，或使用 `ctx.sideEffect()` 记录。
 - await 持久调用的更新处理器，以及发起多个持久调用的组合器成员分支；请参阅
   [更新](#updates)和[并行组和选择](#parallel-groups)。
-- Saga 辅助功能、
-  [消息流](../features/message-streams.md)、
-  [工作流流](./workflow-streams.md)、[服务操作](./service-operations.md)、
+- [工作流流](./workflow-streams.md)、[服务操作](./service-operations.md)、
   [Worker 会话](../features/worker-sessions.md)、
   [粘性执行](../features/sticky-execution.md)、
-  [分阶段补丁](./staged-patches.md)和计划历史。
-- [redrive 和修复](../failures-and-recovery.md#redrive)调用、工作流定义指纹、
-  活动失败原因链，以及带活动伪造的进程内测试运行器。
+  [分阶段补丁](./staged-patches.md)和计划审计历史。Worker 会话和粘性执行在
+  [sdk-typescript issue 52](https://github.com/durable-workflow/sdk-typescript/issues/52)
+  中跟踪，分阶段补丁在
+  [sdk-typescript issue 73](https://github.com/durable-workflow/sdk-typescript/issues/73)
+  中跟踪。
+- 按工作流 ID 进行的客户端级 redrive 和修复调用；请改为通过[句柄](#redrive-and-repair)
+  执行 redrive 和修复。
+- [版本使用情况](../features/versioning.md#check-version-usage)客户端方法、活动失败
+  原因链，以及带活动伪造的进程内测试运行器。
 
 [能力索引](/docs/capabilities/)比较了各 SDK 的支持情况。
 

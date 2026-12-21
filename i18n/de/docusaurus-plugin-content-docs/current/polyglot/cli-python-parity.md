@@ -81,7 +81,7 @@ Das veröffentlichte Rust SDK bietet Control-Plane-Operationen und den Lebenszyk
 
 ### TypeScript SDK {#typescript-sdk}
 
-Der `Client` des TypeScript SDK startet Workflows, sendet ihnen Signale mit oder ohne Signal-with-Start, fragt sie ab und aktualisiert sie, beschreibt einen Lauf, liest sein Ergebnis und seinen Verlauf, bricht ab oder fordert einen Abbruch an, terminiert und verwaltet Zeitpläne. Sein `Worker` führt Workflows als wiedergegebene `async`-Funktionen aus, mit Aktivitäten, lokalen Aktivitäten, Abfragen, Updates und Update-Validatoren. Der Client läuft außerdem auf Cloudflare Workers und im Browser. Auflisten von Workflows, Audit-Verlauf von Zeitplänen und Namespace-Verwaltung gehören nicht dazu. Siehe den [TypeScript-SDK-Leitfaden](./typescript.md) und die generierte [TypeScript-API-Referenz](https://typescript.durable-workflow.com/).
+Der `Client` des TypeScript SDK startet Workflows, listet sie auf, sendet ihnen Signale mit oder ohne Signal-with-Start, hängt Nachrichten an ihre Nachrichtenströme an, fragt sie ab und aktualisiert sie, beschreibt einen Lauf, liest sein Ergebnis und seinen Verlauf, bricht ab oder fordert einen Abbruch an, terminiert, setzt Läufe per Redrive fort und repariert sie und verwaltet Zeitpläne. Sein `Worker` führt Workflows als wiedergegebene `async`-Funktionen aus, mit Aktivitäten, lokalen Aktivitäten, Abfragen, Updates und Update-Validatoren. Der Client läuft außerdem auf Cloudflare Workers und im Browser. Audit-Verlauf von Zeitplänen und Namespace-Verwaltung gehören nicht dazu. Siehe den [TypeScript-SDK-Leitfaden](./typescript.md) und die generierte [TypeScript-API-Referenz](https://typescript.durable-workflow.com/).
 
 ## Nachweise für den gemeinsamen Vertrag {#shared-contract-evidence}
 

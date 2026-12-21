@@ -328,9 +328,7 @@ l’échéance est dépassée et fait respecter les échéances des activités.
 | SDK PHP | `Client::repairWorkflow($workflowId, $runId)` |
 | SDK Python | `await client.repair_workflow(workflow_id)`, pour l’exécution courante |
 | SDK Rust | `client.repair_workflow(workflow_id)` pour l’exécution courante, `client.repair_workflow_run(workflow_id, run_id)` pour une exécution choisie |
-
-Le SDK TypeScript n’a pas d’appel de réparation ; utilisez la CLI ou la route
-HTTP.
+| SDK TypeScript | `handle.repair()` pour l’exécution que le handle sélectionne, ou pour l’exécution courante quand le handle n’a pas d’identifiant d’exécution, qui renvoie un `RepairReceipt` dont l’`outcome` vaut `repair_dispatched` ou `repair_not_needed` |
 
 ## Refus à l’entrée en mode service et reprise {#service-entry-recovery}
 
@@ -496,11 +494,21 @@ faire un redrive.
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-Le SDK TypeScript ne fournit pas le redrive. Ses workers ne signalent aucune
-empreinte de définition de workflow ; le Server refuse donc le redrive des
-exécutions qu’ils ont démarrées avec
-`workflow_definition_unavailable_or_changed`. Consultez
-[Ce que le SDK ne fournit pas](./polyglot/typescript.md#not-provided) dans le
+```ts title="redrive.ts"
+import type { Client } from '@durable-workflow/sdk/client';
+
+export async function redrive(client: Client, workflowId: string, failedRunId: string): Promise<string> {
+  const receipt = await client.handle(workflowId, failedRunId).redrive({ requestId: 'incident-42' });
+  return receipt.runId;
+}
+```
+
+Le Server compare les définitions par révision : l’exécution doit donc avoir
+démarré à partir d’un workflow défini avec
+`defineWorkflow(name, run, { revision })`, et les workers de sa file doivent
+encore enregistrer cette révision. Un workflow défini sans révision s’exécute
+quand même, mais le Server refuse d’en faire un redrive. Consultez
+[Redrive et réparation](./polyglot/typescript.md#redrive-and-repair) dans le
 guide du SDK TypeScript.
 
 </TabItem>

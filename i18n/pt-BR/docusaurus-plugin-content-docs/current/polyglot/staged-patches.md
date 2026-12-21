@@ -217,8 +217,11 @@ O SDK TypeScript não oferece suporte a patches preparados. Ele se registra
 com o protocolo de worker `1.20` e não declara IDs de patch compatíveis, então,
 enquanto um worker de workflows TypeScript atender a fila, a ativação é
 recusada com `staged_workflow_patch_unready`. Ramifique um workflow TypeScript
-com uma chamada comum de `ctx.patched()`; consulte
+com uma chamada comum de `ctx.patched()` e aposente-a com
+`ctx.deprecatePatch()`; consulte
 [Efeitos colaterais, versionamento e metadados](./typescript.md#versioning).
+Os patches preparados são acompanhados na
+[issue 73 do sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/73).
 
 </TabItem>
 </Tabs>
@@ -391,8 +394,10 @@ worker.register_workflow("orders.process", |ctx, input| async move {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-O SDK TypeScript não tem `deprecatePatch()`, porque não oferece suporte a
-patches preparados.
+O SDK TypeScript não oferece suporte a patches preparados. O seu
+`ctx.deprecatePatch(changeId)` aposenta uma chamada comum de `ctx.patched()`
+da mesma forma; consulte
+[Remova a ramificação legada](../features/versioning.md#deprecate-patch).
 
 </TabItem>
 </Tabs>

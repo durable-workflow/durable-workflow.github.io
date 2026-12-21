@@ -243,8 +243,10 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 ```
 
 `ctx.child()` приймає визначення workflow або wire-назву. Параметри також
-приймають `cancellationPolicy`, `executionTimeoutSeconds` і
-`runTimeoutSeconds`, але не політику повторних спроб. Див.
+приймають `cancellationPolicy`, `retryPolicy`, `executionTimeoutSeconds`,
+`runTimeoutSeconds` і `timeoutCleanupSeconds`. Дочірньому workflow з
+`retryPolicy` потрібна можливість Server `child_workflow_retry_policy`, і без
+неї SDK відхиляє його ще до того, як щось надіслати. Див.
 [Дочірні workflow у TypeScript](../polyglot/typescript.md#child-workflows).
 
 </TabItem>
@@ -258,11 +260,9 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 | Task queue | `TaskQueue` | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
 | Політика закриття батьківського workflow | `ParentClosePolicy` | `parent_close_policy` | `parent_close_policy` | `.parent_close_policy()` | `parentClosePolicy` |
 | Політика скасування | `CancellationPolicy` | `cancellation_policy` | `cancellation_policy` | `.cancellation_policy()` | `cancellationPolicy` |
-| Політика повторних спроб | `RetryPolicy` | `retry_policy` | `retry_policy` | `.retry_policy()` | Немає |
+| Політика повторних спроб | `RetryPolicy` | `retry_policy` | `retry_policy` | `.retry_policy()` | `retryPolicy` |
 | Тайм-аути виконання й запуску | `ExecutionTimeout`, `RunTimeout` | `execution_timeout_seconds`, `run_timeout_seconds` | `execution_timeout_seconds`, `run_timeout_seconds` | `.execution_timeout_seconds()`, `.run_timeout_seconds()` | `executionTimeoutSeconds`, `runTimeoutSeconds` |
 
-Політика повторних спроб дочірнього workflow у TypeScript відстежується в
-[issue 50 у sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/50).
 Тривалості в Go — це значення `time.Duration` у цілих секундах.
 
 ### Коли дочірній workflow завершується невдачею {#child-failures}

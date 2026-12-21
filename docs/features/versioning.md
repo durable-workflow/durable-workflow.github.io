@@ -200,7 +200,7 @@ call itself once no open run has that marker.
 | PHP | `$context->deprecatePatch('orders.fraud-check');` |
 | Python | `yield ctx.deprecate_patch("orders.fraud-check")` |
 | Rust | `ctx.deprecate_patch("orders.fraud-check")?;` |
-| TypeScript | Not available. Keep the `patched()` call and the legacy branch until no open run has the marker. |
+| TypeScript | `await ctx.deprecatePatch('orders.fraud-check');` |
 
 ## Staged patches for rolling deploys {#staged-patches}
 

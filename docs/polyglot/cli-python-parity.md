@@ -78,13 +78,14 @@ The published Rust SDK exposes control-plane and selected-run lifecycle, signals
 
 ### TypeScript SDK
 
-The TypeScript SDK's `Client` starts workflows, signals them with or without
-signal-with-start, queries and updates them, describes a run, reads its result
-and history, cancels or requests cancellation, terminates, and manages
+The TypeScript SDK's `Client` starts workflows, lists them, signals them with
+or without signal-with-start, appends to their message streams, queries and
+updates them, describes a run, reads its result and history, cancels or
+requests cancellation, terminates, redrives and repairs runs, and manages
 schedules. Its `Worker` runs workflows as replayed `async` functions, with
 activities, local activities, queries, updates, and update validators. The
-client also runs on Cloudflare Workers and in browsers. Workflow listing,
-schedule audit history, and namespace administration are not part of it. See
+client also runs on Cloudflare Workers and in browsers. Schedule audit history
+and namespace administration are not part of it. See
 the [TypeScript SDK guide](./typescript.md) and the generated
 [TypeScript API reference](https://typescript.durable-workflow.com/).
 

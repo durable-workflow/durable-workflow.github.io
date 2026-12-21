@@ -218,8 +218,10 @@ TypeScript SDK не підтримує поетапні патчі. Він ре�
 worker `1.20` і не оголошує підтримуваних ідентифікаторів патчів, тому, доки
 workflow worker на TypeScript обслуговує чергу, активацію відхиляють із
 `staged_workflow_patch_unready`. Розгалужуйте workflow на TypeScript звичайним
-викликом `ctx.patched()`; див.
-[Побічні ефекти, версіонування та метадані](./typescript.md#versioning).
+викликом `ctx.patched()` і виводьте його з ужитку через `ctx.deprecatePatch()`;
+див. [Побічні ефекти, версіонування та метадані](./typescript.md#versioning).
+Поетапні патчі відстежуються в
+[issue 73 у sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/73).
 
 </TabItem>
 </Tabs>
@@ -389,7 +391,10 @@ worker.register_workflow("orders.process", |ctx, input| async move {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK не має `deprecatePatch()`, бо не підтримує поетапні патчі.
+TypeScript SDK не підтримує поетапні патчі. Його
+`ctx.deprecatePatch(changeId)` так само виводить з ужитку звичайний виклик
+`ctx.patched()`; див.
+[Видалення старої гілки](../features/versioning.md#deprecate-patch).
 
 </TabItem>
 </Tabs>

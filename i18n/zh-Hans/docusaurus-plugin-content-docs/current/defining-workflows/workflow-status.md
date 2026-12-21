@@ -210,4 +210,4 @@ export async function observe(client: Client): Promise<unknown> {
 | PHP | `Client::listWorkflows()` 获取一页，`Client::iterateWorkflows()` 获取所有页；参见[工作流列表和历史分页](../polyglot/php.md#workflow-list-and-history-pages) |
 | Python | `client.list_workflows()` 获取一页，`client.iter_workflows()` 获取所有页；参见[工作流列表和历史分页](../polyglot/python.md#workflow-list-and-history-pages) |
 | Rust | `Client::list_workflows` 获取一页，`Client::iter_workflows` 获取所有页；参见[工作流列表和完整运行历史](../polyglot/rust.md#workflow-lists-and-history) |
-| TypeScript | 未提供；请使用 HTTP 路由或其他 SDK。参见[SDK 未提供的功能](../polyglot/typescript.md#not-provided)。 |
+| TypeScript | `client.listWorkflows()` 获取一页，`client.workflows()` 获取所有页；参见[列出工作流](../polyglot/typescript.md#list-workflows) |

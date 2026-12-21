@@ -208,7 +208,7 @@ Aufruf selbst, sobald kein offener Lauf diesen Marker mehr hat.
 | PHP | `$context->deprecatePatch('orders.fraud-check');` |
 | Python | `yield ctx.deprecate_patch("orders.fraud-check")` |
 | Rust | `ctx.deprecate_patch("orders.fraud-check")?;` |
-| TypeScript | Nicht verfügbar. Behalten Sie den `patched()`-Aufruf und den alten Zweig, bis kein offener Lauf mehr den Marker hat. |
+| TypeScript | `await ctx.deprecatePatch('orders.fraud-check');` |
 
 ## Gestufte Patches für schrittweise Bereitstellungen {#staged-patches}
 

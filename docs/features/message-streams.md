@@ -1,7 +1,7 @@
 ---
 sidebar_position: 18
 title: Message Streams
-description: Append ordered, deduplicated messages to a workflow on the Durable Workflow Server and receive them in batches from Go, PHP, Python and Rust workflow code, across worker restarts and continue-as-new.
+description: Append ordered, deduplicated messages to a workflow on the Durable Workflow Server and receive them in batches from Go, PHP, Python, Rust and TypeScript workflow code, across worker restarts and continue-as-new.
 tags:
   - message-streams
   - workflows
@@ -258,10 +258,29 @@ in the Rust SDK reference.
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-The TypeScript SDK doesn't provide message streams. A TypeScript workflow
-receives repeated input as signals; see
-[Signals](../polyglot/typescript.md#signals) and
-[What the SDK does not provide](../polyglot/typescript.md#not-provided) in the
+```ts title="message-inbox.ts"
+import type { Client } from '@durable-workflow/sdk/client';
+import { defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const orderInbox = defineWorkflow('orders.message-inbox', async (ctx) => {
+  // Waits for at least one message, then returns up to ten in position order.
+  const messages = await ctx.messageStream('order-events').receive(10);
+  return messages.map((message) => ({ messageId: message.messageId, position: message.position }));
+});
+
+export async function append(client: Client): Promise<void> {
+  const receipt = await client.handle('order-1042').appendMessage('order-events', 'order-event:77', { sku: 'sku-1', quantity: 2 });
+  console.log(receipt.outcome, receipt.position); // receipt.duplicate is true for a repeated message ID
+}
+```
+
+`ctx.messageStream()` checks the stream name, `receive(maxItems)` waits for
+the first message, and `receiveOne()` returns a single message. Each
+`MessageStreamMessage` has the `messageId`, the `position` and the `args`. A
+receive is awaited on its own: it can't be a member of `ctx.all()` or
+`ctx.race()`. `handle.appendMessage(stream, messageId, ...args)` returns a
+`MessageAppendReceipt` with the `outcome`, `position` and `cursorPosition`.
+See [Message streams](../polyglot/typescript.md#message-streams) in the
 TypeScript SDK guide.
 
 </TabItem>

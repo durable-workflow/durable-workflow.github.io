@@ -327,9 +327,7 @@ einen Durchlauf aus.
 | PHP SDK | `Client::repairWorkflow($workflowId, $runId)` |
 | Python SDK | `await client.repair_workflow(workflow_id)`, für den aktuellen Lauf |
 | Rust SDK | `client.repair_workflow(workflow_id)` für den aktuellen Lauf, `client.repair_workflow_run(workflow_id, run_id)` für einen ausgewählten Lauf |
-
-Das TypeScript-SDK hat keinen Repair-Aufruf; verwenden Sie die CLI oder die
-HTTP-Route.
+| TypeScript SDK | `handle.repair()` für den Lauf, den das Handle auswählt, oder für den aktuellen Lauf, wenn das Handle keine Lauf-ID hat; gibt eine `RepairReceipt` zurück, deren `outcome` `repair_dispatched` oder `repair_not_needed` ist |
 
 ## Ablehnung am Einstieg im Servicemodus und Wiederherstellung {#service-entry-recovery}
 
@@ -495,11 +493,21 @@ ein Redrive dafür ab.
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-Das TypeScript-SDK bietet kein Redrive. Seine Worker melden keinen
-Fingerabdruck der Workflow-Definition, sodass der Server ein Redrive von
-Läufen, die sie gestartet haben, mit
-`workflow_definition_unavailable_or_changed` ablehnt. Siehe
-[Was das SDK nicht bietet](./polyglot/typescript.md#not-provided) im
+```ts title="redrive.ts"
+import type { Client } from '@durable-workflow/sdk/client';
+
+export async function redrive(client: Client, workflowId: string, failedRunId: string): Promise<string> {
+  const receipt = await client.handle(workflowId, failedRunId).redrive({ requestId: 'incident-42' });
+  return receipt.runId;
+}
+```
+
+Der Server vergleicht Definitionen anhand der Revision. Der Lauf muss daher
+von einem Workflow gestartet worden sein, der mit
+`defineWorkflow(name, run, { revision })` definiert ist, und die Worker in
+seiner Queue müssen diese Revision weiterhin registrieren. Ein ohne Revision
+definierter Workflow läuft weiterhin, aber der Server lehnt ein Redrive dafür
+ab. Siehe [Redrive und Repair](./polyglot/typescript.md#redrive-and-repair) im
 TypeScript-SDK-Leitfaden.
 
 </TabItem>

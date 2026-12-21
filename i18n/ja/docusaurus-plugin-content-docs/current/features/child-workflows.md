@@ -219,8 +219,9 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 ```
 
 `ctx.child()` は、ワークフロー定義またはワイヤー上の名前を受け取ります。オプションには
-`cancellationPolicy`、`executionTimeoutSeconds`、`runTimeoutSeconds` も指定できますが、
-リトライポリシーはありません。
+`cancellationPolicy`、`retryPolicy`、`executionTimeoutSeconds`、`runTimeoutSeconds`、
+`timeoutCleanupSeconds` も指定できます。`retryPolicy` を指定した子には Server の
+`child_workflow_retry_policy` ケイパビリティが必要で、それがない場合 SDK は何も送信する前に拒否します。
 [TypeScript の子ワークフロー](../polyglot/typescript.md#child-workflows)を参照してください。
 
 </TabItem>
@@ -234,11 +235,9 @@ export const fulfilOrder = defineWorkflow('orders.fulfil', async (ctx, orderId: 
 | タスクキュー | `TaskQueue` | `queue` | `task_queue` | `ChildWorkflowOptions::new(queue)` | `taskQueue` |
 | 親クローズポリシー | `ParentClosePolicy` | `parent_close_policy` | `parent_close_policy` | `.parent_close_policy()` | `parentClosePolicy` |
 | キャンセルポリシー | `CancellationPolicy` | `cancellation_policy` | `cancellation_policy` | `.cancellation_policy()` | `cancellationPolicy` |
-| リトライポリシー | `RetryPolicy` | `retry_policy` | `retry_policy` | `.retry_policy()` | 提供されていません |
+| リトライポリシー | `RetryPolicy` | `retry_policy` | `retry_policy` | `.retry_policy()` | `retryPolicy` |
 | 実行タイムアウトとランタイムアウト | `ExecutionTimeout`、`RunTimeout` | `execution_timeout_seconds`、`run_timeout_seconds` | `execution_timeout_seconds`、`run_timeout_seconds` | `.execution_timeout_seconds()`、`.run_timeout_seconds()` | `executionTimeoutSeconds`、`runTimeoutSeconds` |
 
-TypeScript の子のリトライポリシーは
-[sdk-typescript issue 50](https://github.com/durable-workflow/sdk-typescript/issues/50) で追跡されています。
 Go の期間は秒単位の整数値の `time.Duration` です。
 
 ### 子が失敗した場合 {#child-failures}

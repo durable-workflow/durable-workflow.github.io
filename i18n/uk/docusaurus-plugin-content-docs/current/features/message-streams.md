@@ -1,7 +1,7 @@
 ---
 sidebar_position: 18
 title: Потоки повідомлень
-description: Додавайте впорядковані повідомлення без дублікатів до workflow на Durable Workflow Server і отримуйте їх пакетами в коді workflow на Go, PHP, Python і Rust — і після перезапусків worker, і після continue-as-new.
+description: Додавайте впорядковані повідомлення без дублікатів до workflow на Durable Workflow Server і отримуйте їх пакетами в коді workflow на Go, PHP, Python, Rust і TypeScript — і після перезапусків worker, і після continue-as-new.
 tags:
   - message-streams
   - workflows
@@ -261,10 +261,29 @@ async fn append(client: &Client) -> durable_workflow::Result<()> {
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-TypeScript SDK не надає потоків повідомлень. Workflow на TypeScript отримує
-повторювані вхідні дані як signal-и; див.
-[Signal-и](../polyglot/typescript.md#signals) і
-[Чого SDK не надає](../polyglot/typescript.md#not-provided) у посібнику з
+```ts title="message-inbox.ts"
+import type { Client } from '@durable-workflow/sdk/client';
+import { defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const orderInbox = defineWorkflow('orders.message-inbox', async (ctx) => {
+  // Waits for at least one message, then returns up to ten in position order.
+  const messages = await ctx.messageStream('order-events').receive(10);
+  return messages.map((message) => ({ messageId: message.messageId, position: message.position }));
+});
+
+export async function append(client: Client): Promise<void> {
+  const receipt = await client.handle('order-1042').appendMessage('order-events', 'order-event:77', { sku: 'sku-1', quantity: 2 });
+  console.log(receipt.outcome, receipt.position); // receipt.duplicate is true for a repeated message ID
+}
+```
+
+`ctx.messageStream()` перевіряє ім'я потоку, `receive(maxItems)` чекає на
+перше повідомлення, а `receiveOne()` повертає одне повідомлення. Кожне
+`MessageStreamMessage` має `messageId`, `position` і `args`. Отримання
+очікують окремо: воно не може бути учасником `ctx.all()` чи `ctx.race()`.
+`handle.appendMessage(stream, messageId, ...args)` повертає
+`MessageAppendReceipt` з `outcome`, `position` і `cursorPosition`. Див.
+[Потоки повідомлень](../polyglot/typescript.md#message-streams) у посібнику з
 TypeScript SDK.
 
 </TabItem>

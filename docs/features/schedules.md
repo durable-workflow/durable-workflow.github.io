@@ -386,7 +386,7 @@ schedule started.
 | PHP | `$context->scheduleOrigin()` returns a `ScheduleOrigin` with `scheduleId`, `occurrenceTime` and `triggerNumber`, or `null` |
 | Python | `ctx.schedule_origin` has `schedule_id`, `occurrence_time` and `trigger_number`, or is `None` |
 | Rust | `ctx.schedule_origin()?` returns `Option<ScheduleOrigin>` with `schedule_id`, `occurrence_time` and `trigger_number` |
-| TypeScript | Not available. Pass the window in the schedule's input, or read `ScheduleTriggered` from the run's history through the client. |
+| TypeScript | `ctx.scheduleOrigin()` returns a `ScheduleOrigin` with `scheduleId`, `occurrenceTime` and `triggerNumber`, or `null` |
 
 For example, a daily report can cover the 24 hours before its occurrence
 time, so a backfill of three past midnights builds three different reports

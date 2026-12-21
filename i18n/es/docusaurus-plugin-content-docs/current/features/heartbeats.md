@@ -313,7 +313,7 @@ cualquier intento anterior de la misma actividad.
 | PHP | `$context->lastHeartbeatCheckpoint()`, que devuelve `null` si no hay ningún heartbeat registrado |
 | Python | `ctx.last_heartbeat_checkpoint()`, que devuelve `None` si no hay ningún heartbeat registrado |
 | Rust | `ctx.last_heartbeat_checkpoint()`, que devuelve `Ok(None)` si no hay ningún heartbeat registrado |
-| TypeScript | No disponible |
+| TypeScript | `ctx.lastHeartbeatCheckpoint()`, que devuelve `null` si no hay ningún heartbeat registrado y lanza `ActivityHeartbeatResumeUnavailable` cuando el claim no puede transportar uno, como en una actividad local |
 
 Un heartbeat cuya respuesta el worker nunca recibió puede haberse registrado
 o no, así que reanuda a partir de lo que dice la reclamación, no de lo que el
@@ -324,5 +324,3 @@ estable y comprueba el justificante del proveedor antes de repetirla. Cuando
 una operación externa necesite propiedad exclusiva, haz que el proveedor
 rechace los tokens de barrera obsoletos. Consulta
 [reintentos de actividades e idempotencia](../constraints/execution-guarantees.md#activity-execution-is-at-least-once).
-La carencia de TypeScript se sigue en el
-[issue 50 de sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/50).

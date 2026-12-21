@@ -63,7 +63,8 @@ SDK の各部分には独自のエントリポイントがあります。
 | `@durable-workflow/sdk` | 上記すべてに加え、ペイロードコーデックと `ApplicationFailure` |
 
 SDK は Worker プロトコル `1.20` とコントロールプレーンバージョン `2` を話すため、
-Worker プロトコル `1.20` 以降を通知する Server が必要です。
+Worker プロトコル `1.20` 以降を通知する Server が必要です。Worker が `1.21` を送るのは、
+[continue-as-new の対象ビルド](#continue-as-new)を伴うリクエストだけです。
 [Platform Conformance Suite](/docs/platform-conformance/) には各リリースが
 認定された Server が記録されており、
 [バージョン互換性](/docs/compatibility/) にはサポート対象のバージョンが
@@ -181,6 +182,9 @@ Worker はウォームな実行を上限付きのプロセスローカルキャ�
   キャンセル可能な呼び出しに渡してください。
 - `ctx.heartbeat(progress)` は進捗（`message`、`current`、`total`、`unit`、
   `details`）を記録し、ハートビートタイムアウトが切れないようにします。
+- `ctx.lastHeartbeatCheckpoint()` は、以前の試行が記録した最後のハートビートの
+  詳細を返すため、リトライはそこから再開できます。最初の試行と、以前の試行が
+  詳細を記録しなかったリトライでは `null` を返します。
 
 移植可能な失敗の型、再試行不可フラグ、詳細を報告するには
 `ApplicationFailure` をスローします。他の SDK からも同じ型とメッセージが
@@ -211,6 +215,36 @@ export const reserveActivity = implementActivity(reserve, async (ctx, sku, quant
   return reservationId;
 });
 ```
+
+Worker は、Server が `activity_heartbeat_resume` を通知する場合（Native 3.71.0 以降）に
+それを宣言し、Server はその後、すべてのリトライの取得結果にチェックポイントを含めます。
+チェックポイントには、新しいコピーを返す `details()` と、Server がハートビートを記録した
+時刻である `acknowledgedAt` があります。取得結果にチェックポイントの情報が含まれない場合
+（ローカルアクティビティでは常にそうです）、`lastHeartbeatCheckpoint()` は
+`ActivityHeartbeatResumeUnavailable` をスローします。
+
+```ts title="resume.ts"
+import { defineActivity } from '@durable-workflow/sdk/workflow';
+import { implementActivity } from '@durable-workflow/sdk/worker';
+
+export const importRows = defineActivity<[rows: string[]], number>('imports.import-rows', {
+  startToCloseTimeout: 3_600,
+  heartbeatTimeout: 30,
+  retryPolicy: { maxAttempts: 5 },
+});
+
+export const importRowsActivity = implementActivity(importRows, async (ctx, rows) => {
+  const details = ctx.lastHeartbeatCheckpoint()?.details();
+  const start = details !== undefined && !Array.isArray(details) && typeof details['next'] === 'number' ? details['next'] : 0;
+  for (let index = start; index < rows.length; index++) {
+    // Write rows[index] idempotently, then record the next row to import.
+    await ctx.heartbeat({ current: index + 1, total: rows.length, details: { next: index + 1 } });
+  }
+  return rows.length;
+});
+```
+
+[最後のハートビートから再開する](../features/heartbeats.md#acknowledged-checkpoint)を参照してください。
 
 アクティビティオプションは整数の秒数です。参照に対しては
 `defineActivity(name, options)` で、一回の呼び出しに対しては
@@ -264,7 +298,8 @@ const description = await handle.describe();
 console.log(description.status, description.runId);
 ```
 
-`client.start()` は `runTimeoutSeconds`、`duplicatePolicy`、`businessKey`、
+`client.start()` は `runTimeoutSeconds`、`timeoutCleanupSeconds`
+（[タイムアウト時のクリーンアップ](#timeout-cleanup)を参照）、`duplicatePolicy`、`businessKey`、
 `memo`、`searchAttributes` も受け取ります。既定の `duplicatePolicy: 'fail'` では、
 開いているワークフロー ID を再度開始すると、`reason` が `instance_already_started`
 の `ServerError` で拒否されます。`'use-existing'` は代わりに開いている実行を
@@ -273,7 +308,8 @@ console.log(description.status, description.runId);
 または `WorkflowClosedError` をスローします。`client.handle(workflowId, runId?)`
 は、別のプロセスが開始した実行のハンドルを返します。
 
-ハンドルは実行のキャンセルと終了も行い、`handle.history()` で履歴を読みます。
+ハンドルは実行のキャンセルと終了も行い、`handle.history()` で履歴を読み、その
+[メッセージストリーム](#message-streams)に追加し、実行を [redrive・修復](#redrive-and-repair)します。
 `client.createSchedule()` はスケジュールを作成し、その説明、更新、一時停止、
 再開、トリガー、バックフィル、削除を行う `ScheduleHandle` を返します。
 
@@ -310,6 +346,96 @@ for await (const run of client.workflows({ workflowType: 'orders.fulfil', status
 型、業務キー、タスクキュー、状態、開始時刻と終了時刻、検索属性に加えて、
 `raw` に Server のエントリー全体が含まれます。一覧は `fetch` だけを使うため、
 Cloudflare Workers を含め、クライアントが動作する場所ならどこでも動作します。
+
+### タイムアウト時のクリーンアップ {#timeout-cleanup}
+
+`client.start()`、`client.signalWithStart()`、`ctx.child()` の `timeoutCleanupSeconds`
+（1〜86,400）は、実行の実行タイムアウトまたは実行単位のタイムアウトの終わりの部分を
+クリーンアップ用に確保します。作業期限になると、ワークフローが await している呼び出しが、
+`cancellationCause` が `'timeout'` である `CancelledError` で reject されます。ワークフローは
+たとえば [Saga](#sagas) の補償を実行するなどしてクリーンアップでき、その後、実行は
+タイムアウトとして閉じます。
+
+```ts title="timeout-cleanup.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const releaseHold = defineActivity<[orderId: string], void>('orders.release-hold');
+
+export const awaitPayment = defineWorkflow('orders.await-payment', async (ctx, orderId: string) => {
+  try {
+    await ctx.sleep(86_400);
+    return 'expired';
+  } catch (error) {
+    if (error instanceof CancelledError && error.cancellationCause === 'timeout') {
+      await ctx.activity(releaseHold, orderId);
+    }
+    throw error;
+  }
+});
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+await client.start(awaitPayment, {
+  workflowId: 'order-42',
+  taskQueue: 'orders',
+  args: ['order-42'],
+  runTimeoutSeconds: 3_600,
+  timeoutCleanupSeconds: 300,
+});
+```
+
+この猶予には `executionTimeoutSeconds` または `runTimeoutSeconds` が必要で、どちらも猶予より
+長くなければならず、クライアントは送信前にこれを確認します。Server が開始を受け付けるのは、
+タスクキュー上の稼働中の Worker がタイムアウト時のクリーンアップを通知している場合だけです。
+ワークフローを実行する TypeScript Worker はすべて通知します。そうでない場合、開始は
+`taskQueue` 付きの `TimeoutCleanupNotSupportedError` をスローし、何も開始されません。
+[期限によるクリーンアップ](../features/timeouts.md#timeout-cleanup)を参照してください。
+
+### redrive と修復 {#redrive-and-repair}
+
+`handle.redrive({ requestId })` は、失敗した実行を、失敗前のステップの結果を再利用する新しい
+実行で続行し、`handle.repair()` は、ワークフロータスクが失われたりブロックされたりした
+開いている実行を復旧します。redrive には失敗した実行のハンドルが必要で、その実行は
+`revision` を指定して定義したワークフローから開始されている必要があります。
+
+```ts title="redrive.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const charge = defineActivity<[orderId: string], string>('orders.charge');
+
+export const checkout = defineWorkflow(
+  'orders.checkout',
+  async (ctx, orderId: string) => ctx.activity(charge, orderId),
+  { revision: 'v2' },
+);
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+
+const redriven = await client.handle('order-45', 'run-id-of-the-failed-run').redrive({ requestId: 'incident-42' });
+console.log(redriven.runId, redriven.resumeStepSequence);
+
+const repaired = await client.handle('order-46').repair();
+console.log(repaired.outcome); // 'repair_dispatched' or 'repair_not_needed'
+```
+
+リビジョンは 1〜128 文字の ASCII の英字、数字、ドット、アンダースコア、ハイフンで、英字か
+数字で始まります。Worker はそれをワークフロー定義のフィンガープリント
+`revision:v1:<revision>` として登録します。これは、同じリビジョンに対して Go の Worker が
+登録するフィンガープリントと同じです。Native は開始する各実行にフィンガープリントを記録し、
+redrive の前にそれを比較します。リファクタリングや再ビルドのようにコードの変更に互換性が
+ある場合はリビジョンを保ち、既存の履歴を異なる形でリプレイすることになる場合は変更して
+ください。リビジョンなしで定義したワークフローはフィンガープリントを登録せず、Server は
+その実行の redrive を `workflow_definition_unavailable_or_changed` で拒否します。
+
+`RedriveReceipt` には `sourceRunId`、`runId`、`resumeStepSequence`、`taskId` と、新しい
+実行の `handle` があります。すでに redrive された実行を redrive すると、その新しい実行が
+返されます。`handle.repair()` は、ハンドルが選択した実行、またはハンドルに実行 ID がない
+場合は現在の実行を修復し、その `RepairReceipt` には `runId`、`commandId`、`outcome` と
+Server の `definitionRouting` があります。拒否は Server の理由を伴う `ServerError` です。
+どちらのリクエストもリトライされません。
+[失敗したランを redrive する](../failures-and-recovery.md#redrive)と
+[修復](../failures-and-recovery.md#repair)を参照してください。
 
 ## シグナル {#signals}
 
@@ -403,6 +529,42 @@ Server はシグナルを記録するトランザクション内で、送信側�
 キャンセル後に実行がクリーンアップしている間、または `ctx.all()` や `ctx.race()`
 のメンバーとしてはシグナルを送れず、`Promise.all()` で二つのシグナルを同時に
 await することもできません。SDK はこれらの形を、何かを送信する前に拒否します。
+
+## メッセージストリーム {#message-streams}
+
+メッセージストリームは、ワークフロー上の順序付きで重複排除された受信箱です。プロデューサーは
+`handle.appendMessage(stream, messageId, ...args)` で追加し、ワークフローコードは
+`ctx.messageStream(stream).receive(maxItems)` または `.receiveOne()` で読み取ります。
+
+```ts title="message-streams.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const assistant = defineWorkflow('support.assistant', async (ctx, ticketId: string) => {
+  const turns = ctx.messageStream('chat-turns');
+  const transcript: unknown[] = [];
+  while (transcript.length < 20) {
+    // Waits for the next message, then returns up to five in position order.
+    for (const message of await turns.receive(5)) {
+      transcript.push(message.args[0]);
+    }
+  }
+  return { ticketId, transcript };
+});
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const receipt = await client.handle('ticket-9').appendMessage('chat-turns', 'turn-1', { text: 'Where is my order?' });
+console.log(receipt.position, receipt.duplicate);
+```
+
+Server は各メッセージにストリームの次の位置を割り当て、重複したメッセージ ID を破棄します。
+同じ ID を同じ引数で追加すると、元の位置と `duplicate: true` が返され、何も配信されません。
+異なる引数で追加すると、reason が `message_identity_conflict` の `ServerError` になります。
+受信は、リプレイ、Worker の置き換え、continue-as-new をまたいで、各メッセージを位置の順に
+一度だけ返します。受信は単独で await し、`ctx.all()` や `ctx.race()` のメンバーにはできません。
+ストリーム名は 1〜128 文字、メッセージ ID は 1〜191 文字の英字、数字、`.`、`_`、`:`、`-` で、
+送信前に確認されます。引数は常にインラインで送られます。
+[メッセージストリーム](../features/message-streams.md)を参照してください。
 
 ## クエリ {#queries}
 
@@ -550,14 +712,52 @@ export const track = defineWorkflow('shipping.track', async (ctx, trackingId: st
 ```
 
 子のオプションは `args`、`workflowId`、`taskQueue`、`parentClosePolicy`、
-`cancellationPolicy`、`executionTimeoutSeconds`、`runTimeoutSeconds` です。
+`cancellationPolicy`、`executionTimeoutSeconds`、`runTimeoutSeconds`、
+`retryPolicy`、`timeoutCleanupSeconds`（[タイムアウト時のクリーンアップ](#timeout-cleanup)を参照）です。
 Server は、名前空間内の別のワークフローがすでに使った子ワークフロー ID を
 拒否します（`child_workflow_id_unavailable`）。実行に固有のものから ID を
 導出するか、省略して Server に割り当てさせてください。
 
-`ctx.continueAsNew(args, { workflowType, taskQueue })` は実行を閉じ、同じ
+`retryPolicy` は `maxAttempts`、`backoffSeconds`、`nonRetryableErrorTypes` を取り、
+アクティビティのリトライポリシーと同じように確認されます。リトライ可能な失敗のたびに、Server は
+同じ子ワークフロー ID で新しい実行を開始し、親には最後の実行の結果または失敗だけが見えます。
+ポリシーを持つ新しい子には Server の `child_workflow_retry_policy` ケイパビリティが必要で、
+それがない場合 SDK は何も送信する前に拒否します。
+
+### 新しい実行への継続 {#continue-as-new}
+
+`ctx.continueAsNew(args, { workflowType, taskQueue, targetBuild })` は実行を閉じ、同じ
 ワークフロー ID で別の実行を開始します。クライアントの `handle.result()` は
-チェーンを最後の実行までたどります。
+チェーンを最後の実行までたどります。`targetBuild: 'promoted'` は次の実行をタスクキューの
+昇格したビルドで開始し、Server の既定である `'inherited'` はこの実行のビルドを保ちます。
+キューに昇格したビルドがない場合、Worker はワークフロータスクを `promoted_build_unavailable`
+で失敗させ、Server は後でそれをリトライします。
+[昇格したビルドで続行する](../features/continue-as-new.md#continue-on-a-promoted-build)を参照してください。
+
+`ctx.historyBudget()` は、実行に関する Server のイベント数、サイズ、ファンアウト、負荷を読み取り、
+その読み取り値をサイドエフェクトとして記録します。そのため、Server の推奨に従って継続する
+ループは、リプレイ時にも同じ判断をします。
+
+```ts title="history-budget.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const processBatch = defineActivity<[cursor: string], string>('feeds.process-batch');
+
+export const drain = defineWorkflow('feeds.drain', async (ctx, start: string) => {
+  let cursor = start;
+  while (cursor !== '') {
+    cursor = await ctx.activity(processBatch, cursor);
+    const budget = await ctx.historyBudget();
+    if (budget.continueAsNewRecommended) {
+      return ctx.continueAsNew([cursor], { targetBuild: 'promoted' });
+    }
+  }
+  return 'drained';
+});
+```
+
+呼び出しごとに読み取り値が一つ記録されます。
+[履歴の使用量上限](../features/continue-as-new.md#history-budget)を参照してください。
 
 ## 並列グループと選択 {#parallel-groups}
 
@@ -653,6 +853,43 @@ export const deliver = defineWorkflow(
 スコープを開くことはできず、グループ内の子ワークフローはスコープに属せません。
 [サービスモードのキャンセル](./cancellation.md)を参照してください。
 
+## Saga {#sagas}
+
+`ctx.saga()` は `Saga` を返します。前進処理の各ステップが成功した後に、
+`addCompensation(activity, ...args)` または `addCompensation(name, fn)` で補償を登録します。
+`fn` はワークフローコンテキストを受け取り、自ら永続的な呼び出しを行います。
+`saga.run(forward)` は saga を渡して `forward` を実行し、それがスローしたときは補償してから
+再スローします。`saga.compensate(failure)` は、自分で捕捉した失敗に対して同じことを行います。
+
+```ts title="sagas.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const reserve = defineActivity<[orderId: string], string>('inventory.reserve');
+const release = defineActivity<[reservationId: string], void>('inventory.release');
+const charge = defineActivity<[orderId: string], string>('payments.charge');
+const refund = defineActivity<[chargeId: string], void>('payments.refund');
+const ship = defineActivity<[orderId: string], string>('shipping.ship');
+
+export const placeOrder = defineWorkflow('orders.place', async (ctx, orderId: string) => {
+  return await ctx.saga().run(async (saga) => {
+    const reservationId = await ctx.activity(reserve, orderId);
+    saga.addCompensation(release, reservationId);
+
+    const chargeId = await ctx.activity(charge, orderId);
+    saga.addCompensation(refund, chargeId);
+
+    return await ctx.activity(ship, orderId);
+  });
+});
+```
+
+補償は登録の逆順に一つずつ、実行のキャンセルを保留したルートスコープで実行されるため、
+キャンセルされた実行やスコープでも補償が行われます。最初に失敗した補償は残りを停止させ、
+`SagaCompensationFailed` を発生させます。これは `initiatingFailure`、`compensationFailure`、
+補償の名前、アクティビティ型、登録順を保持します。saga はワークフローのメモリー上にあり、
+それ自体は何も記録しません。リプレイがそれを再構築します。[Saga](../features/sagas.md)を
+参照してください。
+
 ## ワークフローの ID とログ {#identity-and-logging}
 
 `ctx.workflowId` と `ctx.runId` は実行の ID を読み取ります。どちらもリプレイの
@@ -692,6 +929,13 @@ ID を読み取ります。
   `ctx.getVersion(changeId, min, max)` は範囲を指定する形式で、マーカーなしで
   記録された実行には `DEFAULT_VERSION`（`-1`）を返します。
   [バージョン管理](../features/versioning.md)を参照してください。
+- `ctx.deprecatePatch(changeId)` は、旧分岐を通る未完了の実行がなくなり、旧分岐を
+  削除するときに、同じ位置で `ctx.patched(changeId)` を置き換えます。新しい実行は
+  同じマーカーを記録し、それを記録した実行も引き続きリプレイできます。判断は返しません。
+- `ctx.scheduleOrigin()` は、実行を開始したスケジュールの発火（`scheduleId`、
+  `occurrenceTime`、`triggerNumber`）を記録済みの `ScheduleTriggered` イベントから
+  読み取って返し、スケジュールが開始したのでなければ `null` を返します。
+  [ワークフローコードで発生回を読み取る](../features/schedules.md#reading-the-occurrence)を参照してください。
 - `ctx.upsertMemo(entries)` と `ctx.upsertSearchAttributes(attributes, types)` は、
   実行のメモと型付き検索属性を変更します。
 
@@ -709,8 +953,23 @@ export const price = defineWorkflow('orders.process', async (ctx, orderId: strin
 });
 ```
 
-SDK には `deprecatePatch()` がなく、サポートするパッチ ID も宣言しません。
-これらは Worker プロトコル `1.24` とともに
+旧分岐を通る未完了の実行がなくなったら、旧分岐を削除し、変更点は残します。
+
+```ts title="deprecate-patch.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const priceV2 = defineActivity<[orderId: string], number>('orders.price-v2');
+
+export const price = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  const quoteId = await ctx.sideEffect(() => crypto.randomUUID());
+  await ctx.deprecatePatch('pricing-v2');
+  const total = await ctx.activity(priceV2, orderId);
+  ctx.upsertSearchAttributes({ OrderTotal: total }, { OrderTotal: 'float' });
+  return { quoteId, total };
+});
+```
+
+SDK はサポートするパッチ ID を宣言しません。これは Worker プロトコル `1.24` とともに
 [段階的パッチ](./staged-patches.md)が必要とするものです。
 
 ## ペイロード {#payloads}
@@ -752,11 +1011,14 @@ console.log(decodePayload(blob, { longs: 'bigint' })); // { id: 42n, ratio: 7, t
 | `ApplicationFailure` | アクティビティとワークフロー | 移植可能な `type`、`nonRetryable` フラグ、`details` を持つ失敗。 |
 | `ActivityFailure` | ワークフローコード | アクティビティが再試行の後に失敗しました。`failureType`、`nonRetryable`、`details`、`timeoutKind` が内容を示します。 |
 | `ChildWorkflowFailure` | ワークフローコード | 子ワークフローが失敗、キャンセル、または終了しました。 |
-| `CancelledError` | ワークフローコード | await している呼び出しでスコープまたは実行がキャンセルされました。 |
+| `CancelledError` | ワークフローコード | await している呼び出しでスコープまたは実行がキャンセルされました。実行の[タイムアウト時のクリーンアップ](#timeout-cleanup)が始まった場合、`cancellationCause` は `'timeout'` です。 |
+| `SagaCompensationFailed` | ワークフローコード | [Saga](#sagas) の補償が失敗しました。 |
+| `ActivityHeartbeatResumeUnavailable` | アクティビティ | 試行の取得結果にハートビートのチェックポイントの情報が含まれていません。 |
 | `WorkflowFailedError` | クライアント | 実行が失敗しました。 |
 | `WorkflowClosedError` | クライアント | 実行がキャンセル、終了、またはタイムアウトしました。 |
 | `WorkflowQueryFailedError` | クライアント | クエリにハンドラーがないか、ハンドラーがスローしました。 |
 | `WorkflowUpdateFailedError` | クライアント | 更新が失敗したか拒否されました。 |
+| `TimeoutCleanupNotSupportedError` | クライアント | タスクキュー上の稼働中の Worker がタイムアウト時のクリーンアップを通知していないため、開始が拒否されました。 |
 | `ServerError`、`TransportError` | クライアントと Worker | Server がリクエストを拒否したか、リクエストを送信または読み取れませんでした。 |
 
 スローしたワークフローはその実行を失敗させます。グループ化されていない並行
@@ -778,15 +1040,20 @@ Server も Worker もなしで、記録された履歴イベントに対して�
 - 永続呼び出しを await する更新ハンドラーと、複数の永続呼び出しを行う
   コンビネーターのメンバーブランチ。[更新](#updates)と
   [並列グループと選択](#parallel-groups)を参照してください。
-- Saga ヘルパー、
-  [メッセージストリーム](../features/message-streams.md)、
-  [ワークフローストリーム](./workflow-streams.md)、
+- [ワークフローストリーム](./workflow-streams.md)、
   [サービス操作](./service-operations.md)、
   [Worker セッション](../features/worker-sessions.md)、
   [スティッキー実行](../features/sticky-execution.md)、
-  [段階的パッチ](./staged-patches.md)、スケジュール履歴。
-- [redrive と修復](../failures-and-recovery.md#redrive)の呼び出し、ワークフロー
-  定義のフィンガープリント、アクティビティの失敗の原因チェーン、アクティビティの
+  [段階的パッチ](./staged-patches.md)、スケジュールの監査履歴。Worker セッションと
+  スティッキー実行は
+  [sdk-typescript issue 52](https://github.com/durable-workflow/sdk-typescript/issues/52) で、
+  段階的パッチは
+  [sdk-typescript issue 73](https://github.com/durable-workflow/sdk-typescript/issues/73) で
+  追跡されています。
+- ワークフロー ID によるクライアントレベルの redrive と修復の呼び出し。代わりに
+  [ハンドル](#redrive-and-repair)を通じて redrive と修復を行ってください。
+- [バージョンの使用状況](../features/versioning.md#check-version-usage)を取得する
+  クライアントメソッド、アクティビティの失敗の原因チェーン、アクティビティの
   フェイクを使うプロセス内のテスト実行環境。
 
 [機能インデックス](/docs/capabilities/)では各 SDK の対応状況を比較しています。

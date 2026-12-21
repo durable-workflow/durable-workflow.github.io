@@ -65,7 +65,8 @@ Cada parte do SDK tem seu próprio ponto de entrada:
 
 O SDK fala o protocolo de worker `1.20` e a versão `2` do plano de controle,
 então precisa de um Server que anuncie o protocolo de worker `1.20` ou mais
-recente. A [Platform Conformance Suite](/docs/platform-conformance/) registra o
+recente. Um worker envia `1.21` apenas nas requisições que levam um
+[build de destino de continue-as-new](#continue-as-new). A [Platform Conformance Suite](/docs/platform-conformance/) registra o
 Server com o qual cada versão é qualificada, e a
 [Compatibilidade de versões](/docs/compatibility/) lista as versões
 suportadas.
@@ -184,6 +185,10 @@ atividade:
   esgota. Passe-o para `fetch` e outras chamadas canceláveis.
 - `ctx.heartbeat(progress)` registra o progresso (`message`, `current`,
   `total`, `unit`, `details`) e evita que um timeout de heartbeat expire.
+- `ctx.lastHeartbeatCheckpoint()` retorna os últimos detalhes de heartbeat que
+  uma tentativa anterior registrou, para que uma nova tentativa possa retomar a
+  partir deles, ou `null` em uma primeira tentativa e em uma nova tentativa
+  cujas tentativas anteriores não registraram detalhes.
 
 Lance `ApplicationFailure` para informar um tipo de falha portável, uma flag de
 não repetível e detalhes. Os outros SDKs veem o mesmo tipo e a mesma mensagem.
@@ -213,6 +218,37 @@ export const reserveActivity = implementActivity(reserve, async (ctx, sku, quant
   return reservationId;
 });
 ```
+
+O worker declara `activity_heartbeat_resume` quando o Server o anuncia
+(Native 3.71.0 e posteriores), e o Server então leva o checkpoint na
+reivindicação de cada nova tentativa. O checkpoint tem `details()`, que
+retorna uma cópia nova, e `acknowledgedAt`, o horário em que o Server
+registrou o heartbeat. Quando a reivindicação não traz nenhuma informação de
+checkpoint, o que sempre acontece em uma atividade local,
+`lastHeartbeatCheckpoint()` lança `ActivityHeartbeatResumeUnavailable`.
+
+```ts title="resume.ts"
+import { defineActivity } from '@durable-workflow/sdk/workflow';
+import { implementActivity } from '@durable-workflow/sdk/worker';
+
+export const importRows = defineActivity<[rows: string[]], number>('imports.import-rows', {
+  startToCloseTimeout: 3_600,
+  heartbeatTimeout: 30,
+  retryPolicy: { maxAttempts: 5 },
+});
+
+export const importRowsActivity = implementActivity(importRows, async (ctx, rows) => {
+  const details = ctx.lastHeartbeatCheckpoint()?.details();
+  const start = details !== undefined && !Array.isArray(details) && typeof details['next'] === 'number' ? details['next'] : 0;
+  for (let index = start; index < rows.length; index++) {
+    // Write rows[index] idempotently, then record the next row to import.
+    await ctx.heartbeat({ current: index + 1, total: rows.length, details: { next: index + 1 } });
+  }
+  return rows.length;
+});
+```
+
+Veja [Retome a partir do último heartbeat](../features/heartbeats.md#acknowledged-checkpoint).
 
 As opções de atividade são em segundos inteiros. Defina-as na referência com
 `defineActivity(name, options)` ou para uma chamada com
@@ -266,7 +302,8 @@ const description = await handle.describe();
 console.log(description.status, description.runId);
 ```
 
-`client.start()` também aceita `runTimeoutSeconds`, `duplicatePolicy`,
+`client.start()` também aceita `runTimeoutSeconds`, `timeoutCleanupSeconds`
+(veja [Limpeza acionada pelo prazo](#timeout-cleanup)), `duplicatePolicy`,
 `businessKey`, `memo` e `searchAttributes`. Com `duplicatePolicy: 'fail'`, o
 padrão, um segundo início de um ID de workflow aberto é recusado com um
 `ServerError` cujo `reason` é `instance_already_started`; `'use-existing'`
@@ -275,10 +312,12 @@ até a execução atual e lança `WorkflowFailedError` ou `WorkflowClosedError`
 quando a execução não foi concluída. `client.handle(workflowId, runId?)`
 retorna um handle para uma execução que outro processo iniciou.
 
-Um handle também cancela e encerra a execução, e lê seu histórico com
-`handle.history()`. `client.createSchedule()` cria um agendamento e retorna um
-`ScheduleHandle` que o descreve, atualiza, pausa, retoma, dispara, preenche
-retroativamente e exclui.
+Um handle também cancela e encerra a execução, lê seu histórico com
+`handle.history()`, acrescenta mensagens aos seus
+[fluxos de mensagens](#message-streams) e faz o
+[redrive e o reparo](#redrive-and-repair) dela. `client.createSchedule()` cria
+um agendamento e retorna um `ScheduleHandle` que o descreve, atualiza, pausa,
+retoma, dispara, preenche retroativamente e exclui.
 
 ### Listar workflows {#list-workflows}
 
@@ -316,6 +355,103 @@ tarefas, o status, os horários de início e de encerramento e os atributos de
 busca, além da entrada completa do Server em `raw`. A listagem usa apenas
 `fetch`, então roda onde quer que o cliente rode, inclusive no Cloudflare
 Workers.
+
+### Limpeza acionada pelo prazo {#timeout-cleanup}
+
+`timeoutCleanupSeconds` (de 1 a 86.400) em `client.start()`,
+`client.signalWithStart()` e `ctx.child()` reserva o fim do timeout de
+execução do workflow ou de cada execução para a limpeza. No prazo do
+trabalho, a chamada que o workflow está aguardando rejeita com um
+`CancelledError` cujo `cancellationCause` é `'timeout'`. O workflow pode fazer
+a limpeza, por exemplo executar as compensações da sua [saga](#sagas), e a
+execução então fecha por timeout.
+
+```ts title="timeout-cleanup.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { CancelledError, defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const releaseHold = defineActivity<[orderId: string], void>('orders.release-hold');
+
+export const awaitPayment = defineWorkflow('orders.await-payment', async (ctx, orderId: string) => {
+  try {
+    await ctx.sleep(86_400);
+    return 'expired';
+  } catch (error) {
+    if (error instanceof CancelledError && error.cancellationCause === 'timeout') {
+      await ctx.activity(releaseHold, orderId);
+    }
+    throw error;
+  }
+});
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+await client.start(awaitPayment, {
+  workflowId: 'order-42',
+  taskQueue: 'orders',
+  args: ['order-42'],
+  runTimeoutSeconds: 3_600,
+  timeoutCleanupSeconds: 300,
+});
+```
+
+A reserva precisa de `executionTimeoutSeconds` ou `runTimeoutSeconds`, cada um
+maior que a reserva, e o cliente a verifica antes de enviar. O Server só
+admite o início quando um worker ativo na fila de tarefas anuncia a limpeza
+acionada pelo prazo, o que todo worker TypeScript que executa workflows faz;
+caso contrário, o início lança `TimeoutCleanupNotSupportedError`, com o
+`taskQueue`, e nada é iniciado. Veja
+[Limpeza acionada pelo prazo](../features/timeouts.md#timeout-cleanup).
+
+### Redrive e reparo {#redrive-and-repair}
+
+`handle.redrive({ requestId })` continua uma execução com falha em uma nova
+execução que reutiliza os resultados dos passos anteriores à falha, e
+`handle.repair()` recupera uma execução aberta cuja tarefa de workflow foi
+perdida ou ficou bloqueada. O redrive precisa de um handle para a execução com
+falha, e a execução precisa ter começado a partir de um workflow definido com
+uma `revision`:
+
+```ts title="redrive.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const charge = defineActivity<[orderId: string], string>('orders.charge');
+
+export const checkout = defineWorkflow(
+  'orders.checkout',
+  async (ctx, orderId: string) => ctx.activity(charge, orderId),
+  { revision: 'v2' },
+);
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+
+const redriven = await client.handle('order-45', 'run-id-of-the-failed-run').redrive({ requestId: 'incident-42' });
+console.log(redriven.runId, redriven.resumeStepSequence);
+
+const repaired = await client.handle('order-46').repair();
+console.log(repaired.outcome); // 'repair_dispatched' or 'repair_not_needed'
+```
+
+Uma revisão tem de 1 a 128 letras ASCII, dígitos, pontos, sublinhados ou
+hifens, começando com uma letra ou um dígito. O worker a registra como a
+impressão digital de definição de workflow `revision:v1:<revision>`, a mesma
+que um worker Go registra para a mesma revisão. O Native registra a impressão
+digital em cada execução que inicia e a compara antes de um redrive. Mantenha
+a revisão quando o código mudar de forma compatível, como em uma refatoração
+ou um novo build, e altere-a quando o código passar a reproduzir os
+históricos existentes de outra forma. Um workflow definido sem revisão não
+registra impressão digital, e o Server se recusa a fazer o redrive das suas
+execuções com `workflow_definition_unavailable_or_changed`.
+
+O `RedriveReceipt` tem `sourceRunId`, `runId`, `resumeStepSequence`, `taskId`
+e um `handle` para a nova execução; fazer o redrive de uma execução que já
+passou por redrive retorna a nova execução dela. `handle.repair()` repara a
+execução que o handle seleciona, ou a execução atual quando o handle não tem
+ID de execução, e o seu `RepairReceipt` tem `runId`, `commandId`, `outcome` e
+o `definitionRouting` do Server. As recusas são um `ServerError` com o motivo
+do Server. Nenhuma das duas requisições é repetida. Veja
+[Redrive de uma execução com falha](../failures-and-recovery.md#redrive) e
+[Reparo](../failures-and-recovery.md#repair).
 
 ## Sinais {#signals}
 
@@ -411,6 +547,45 @@ ser enviado em um escopo de cancelamento, enquanto a execução faz a limpeza
 após o seu cancelamento ou como membro de `ctx.all()` ou `ctx.race()`, e dois
 sinais não são aguardados ao mesmo tempo com `Promise.all()`. O SDK recusa
 essas formas antes de enviar qualquer coisa.
+
+## Fluxos de mensagens {#message-streams}
+
+Um fluxo de mensagens é uma caixa de entrada ordenada e sem duplicatas em um
+workflow. Um produtor acrescenta mensagens com
+`handle.appendMessage(stream, messageId, ...args)`, e o código de workflow lê
+com `ctx.messageStream(stream).receive(maxItems)` ou `.receiveOne()`.
+
+```ts title="message-streams.ts"
+import { Client } from '@durable-workflow/sdk/client';
+import { defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+export const assistant = defineWorkflow('support.assistant', async (ctx, ticketId: string) => {
+  const turns = ctx.messageStream('chat-turns');
+  const transcript: unknown[] = [];
+  while (transcript.length < 20) {
+    // Waits for the next message, then returns up to five in position order.
+    for (const message of await turns.receive(5)) {
+      transcript.push(message.args[0]);
+    }
+  }
+  return { ticketId, transcript };
+});
+
+const client = new Client({ endpoint: 'http://localhost:8080', token: process.env.DW_OPERATOR_TOKEN });
+const receipt = await client.handle('ticket-9').appendMessage('chat-turns', 'turn-1', { text: 'Where is my order?' });
+console.log(receipt.position, receipt.duplicate);
+```
+
+O Server dá a cada mensagem a próxima posição do fluxo e descarta um ID de
+mensagem repetido: acrescentar o mesmo ID com os mesmos argumentos retorna a
+posição original com `duplicate: true` e não entrega nada, e com outros
+argumentos é um `ServerError` com o motivo `message_identity_conflict`. Uma
+chamada de recebimento retorna cada mensagem uma vez, na ordem das posições,
+através de replay, de um worker substituído e de continue-as-new. Ela é
+aguardada sozinha, não como membro de `ctx.all()` ou `ctx.race()`. Nomes de
+fluxo têm de 1 a 128 e IDs de mensagem de 1 a 191 letras, dígitos, `.`, `_`,
+`:` ou `-`, verificados antes do envio, e os argumentos são sempre enviados
+inline. Veja [Fluxos de mensagens](../features/message-streams.md).
 
 ## Consultas {#queries}
 
@@ -562,14 +737,57 @@ export const track = defineWorkflow('shipping.track', async (ctx, trackingId: st
 ```
 
 As opções do filho são `args`, `workflowId`, `taskQueue`, `parentClosePolicy`,
-`cancellationPolicy`, `executionTimeoutSeconds` e `runTimeoutSeconds`. O Server
-recusa um ID de workflow filho que outro workflow do namespace já usou
+`cancellationPolicy`, `executionTimeoutSeconds`, `runTimeoutSeconds`,
+`retryPolicy` e `timeoutCleanupSeconds` (veja
+[Limpeza acionada pelo prazo](#timeout-cleanup)). O Server recusa um ID de
+workflow filho que outro workflow do namespace já usou
 (`child_workflow_id_unavailable`). Derive-o de algo único da execução, ou
 omita-o e o Server atribui um.
 
-`ctx.continueAsNew(args, { workflowType, taskQueue })` fecha a execução e
-inicia outra limpa com o mesmo ID de workflow. O `handle.result()` do cliente
-segue a cadeia até a última execução.
+`retryPolicy` aceita `maxAttempts`, `backoffSeconds` e
+`nonRetryableErrorTypes`, verificados como na política de novas tentativas de
+uma atividade. Depois de cada falha repetível, o Server inicia uma nova
+execução com o mesmo ID de workflow filho, e o pai vê apenas o resultado ou a
+falha da última execução. Um novo filho com uma política precisa da
+capacidade `child_workflow_retry_policy` do Server, e, sem ela, o SDK o recusa
+antes de enviar qualquer coisa.
+
+### Continue-as-new {#continue-as-new}
+
+`ctx.continueAsNew(args, { workflowType, taskQueue, targetBuild })` fecha a
+execução e inicia outra limpa com o mesmo ID de workflow. O `handle.result()`
+do cliente segue a cadeia até a última execução. `targetBuild: 'promoted'`
+inicia a próxima execução no build promovido da fila de tarefas, e
+`'inherited'`, o padrão do Server, mantém o build desta execução. Quando a
+fila não tem build promovido, o worker faz falhar a tarefa de workflow com
+`promoted_build_unavailable`, e o Server a tenta de novo mais tarde. Veja
+[Continuar em um build promovido](../features/continue-as-new.md#continue-on-a-promoted-build).
+
+`ctx.historyBudget()` lê a contagem de eventos, o tamanho, o fan-out e a
+pressão do Server para a execução e registra a leitura como um efeito
+colateral, então um loop que continua seguindo a recomendação do Server
+decide da mesma forma no replay:
+
+```ts title="history-budget.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const processBatch = defineActivity<[cursor: string], string>('feeds.process-batch');
+
+export const drain = defineWorkflow('feeds.drain', async (ctx, start: string) => {
+  let cursor = start;
+  while (cursor !== '') {
+    cursor = await ctx.activity(processBatch, cursor);
+    const budget = await ctx.historyBudget();
+    if (budget.continueAsNewRecommended) {
+      return ctx.continueAsNew([cursor], { targetBuild: 'promoted' });
+    }
+  }
+  return 'drained';
+});
+```
+
+Cada chamada registra uma leitura. Veja
+[Orçamento de histórico](../features/continue-as-new.md#history-budget).
 
 ## Grupos paralelos e seleção {#parallel-groups}
 
@@ -665,6 +883,46 @@ espera de sinal ou de condição, ou de uma atividade local, na mesma tarefa, e
 um workflow filho dentro de um grupo não pode pertencer a um escopo. Veja
 [Cancelamento no modo de serviço](./cancellation.md).
 
+## Sagas {#sagas}
+
+`ctx.saga()` retorna uma `Saga`. Registre uma compensação depois que cada
+passo de avanço tiver sucesso, com `addCompensation(activity, ...args)` ou
+`addCompensation(name, fn)`, em que `fn` recebe o contexto do workflow e faz
+as suas próprias chamadas duráveis. `saga.run(forward)` executa `forward` com
+a saga e, quando `forward` lança uma exceção, compensa e a relança;
+`saga.compensate(failure)` faz o mesmo para uma falha que você mesmo
+capturou.
+
+```ts title="sagas.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const reserve = defineActivity<[orderId: string], string>('inventory.reserve');
+const release = defineActivity<[reservationId: string], void>('inventory.release');
+const charge = defineActivity<[orderId: string], string>('payments.charge');
+const refund = defineActivity<[chargeId: string], void>('payments.refund');
+const ship = defineActivity<[orderId: string], string>('shipping.ship');
+
+export const placeOrder = defineWorkflow('orders.place', async (ctx, orderId: string) => {
+  return await ctx.saga().run(async (saga) => {
+    const reservationId = await ctx.activity(reserve, orderId);
+    saga.addCompensation(release, reservationId);
+
+    const chargeId = await ctx.activity(charge, orderId);
+    saga.addCompensation(refund, chargeId);
+
+    return await ctx.activity(ship, orderId);
+  });
+});
+```
+
+As compensações rodam na ordem inversa de registro, uma de cada vez, no
+escopo raiz com o cancelamento da execução retido, então uma execução ou um
+escopo cancelado ainda compensa. A primeira compensação que falha interrompe
+as demais com um `SagaCompensationFailed`, que guarda a `initiatingFailure`,
+a `compensationFailure` e o nome, o tipo de atividade e a ordem de registro
+da compensação. A saga vive na memória do workflow e não registra nada por
+conta própria; o replay a reconstrói. Veja [Sagas](../features/sagas.md).
+
 ## Identidade e logs do workflow {#identity-and-logging}
 
 `ctx.workflowId` e `ctx.runId` leem a identidade da execução. Os dois são os
@@ -704,6 +962,15 @@ e, caso contrário, lê a identidade do evento `WorkflowStarted` do histórico.
   dele. `ctx.getVersion(changeId, min, max)` é a forma com intervalo, e retorna
   `DEFAULT_VERSION` (`-1`) para execuções gravadas sem marcador. Veja
   [Versionamento](../features/versioning.md).
+- `ctx.deprecatePatch(changeId)` substitui `ctx.patched(changeId)` no mesmo
+  lugar quando nenhuma execução aberta segue mais a ramificação legada e você
+  a exclui. Uma nova execução registra o mesmo marcador, e as execuções que o
+  registraram continuam fazendo replay. Não retorna nenhuma decisão.
+- `ctx.scheduleOrigin()` retorna o disparo do agendamento que iniciou a
+  execução (`scheduleId`, `occurrenceTime` e `triggerNumber`), lido do seu
+  evento `ScheduleTriggered` registrado, ou `null` quando nenhum agendamento a
+  iniciou. Veja
+  [Leia a ocorrência no código de workflow](../features/schedules.md#reading-the-occurrence).
 - `ctx.upsertMemo(entries)` e `ctx.upsertSearchAttributes(attributes, types)`
   alteram o memo e os atributos de pesquisa tipados da execução.
 
@@ -721,9 +988,26 @@ export const price = defineWorkflow('orders.process', async (ctx, orderId: strin
 });
 ```
 
-O SDK não tem `deprecatePatch()` e não declara os IDs de patch suportados, de
-que os [patches escalonados](./staged-patches.md) precisam com o protocolo de
-worker `1.24`.
+Quando nenhuma execução aberta seguir mais a ramificação legada, exclua-a e
+mantenha o ponto de mudança:
+
+```ts title="deprecate-patch.ts"
+import { defineActivity, defineWorkflow } from '@durable-workflow/sdk/workflow';
+
+const priceV2 = defineActivity<[orderId: string], number>('orders.price-v2');
+
+export const price = defineWorkflow('orders.process', async (ctx, orderId: string) => {
+  const quoteId = await ctx.sideEffect(() => crypto.randomUUID());
+  await ctx.deprecatePatch('pricing-v2');
+  const total = await ctx.activity(priceV2, orderId);
+  ctx.upsertSearchAttributes({ OrderTotal: total }, { OrderTotal: 'float' });
+  return { quoteId, total };
+});
+```
+
+O SDK não declara os IDs de patch suportados, de que os
+[patches escalonados](./staged-patches.md) precisam com o protocolo de worker
+`1.24`.
 
 ## Payloads {#payloads}
 
@@ -765,11 +1049,14 @@ Server o anuncia; veja [Workers Avro JSON](./avro-json-workers.md).
 | `ApplicationFailure` | Atividades e workflows | Uma falha com `type` portável, flag `nonRetryable` e `details`. |
 | `ActivityFailure` | Código de workflow | Uma atividade falhou depois das novas tentativas. `failureType`, `nonRetryable`, `details` e `timeoutKind` a descrevem. |
 | `ChildWorkflowFailure` | Código de workflow | Um workflow filho falhou, foi cancelado ou foi encerrado. |
-| `CancelledError` | Código de workflow | Um escopo ou a execução foi cancelado na chamada aguardada. |
+| `CancelledError` | Código de workflow | Um escopo ou a execução foi cancelado na chamada aguardada. `cancellationCause` é `'timeout'` quando a [limpeza acionada pelo prazo](#timeout-cleanup) da execução começou. |
+| `SagaCompensationFailed` | Código de workflow | Uma compensação de [saga](#sagas) falhou. |
+| `ActivityHeartbeatResumeUnavailable` | Atividades | A reivindicação da tentativa não traz nenhuma informação de checkpoint de heartbeat. |
 | `WorkflowFailedError` | Cliente | A execução falhou. |
 | `WorkflowClosedError` | Cliente | A execução foi cancelada, encerrada ou atingiu o timeout. |
 | `WorkflowQueryFailedError` | Cliente | A consulta não tinha handler ou o handler lançou uma exceção. |
 | `WorkflowUpdateFailedError` | Cliente | A atualização falhou ou foi rejeitada. |
+| `TimeoutCleanupNotSupportedError` | Cliente | Nenhum worker ativo na fila de tarefas anuncia a limpeza acionada pelo prazo, então o início foi recusado. |
 | `ServerError`, `TransportError` | Cliente e worker | O Server recusou uma requisição, ou ela não pôde ser enviada ou lida. |
 
 Um workflow que lança uma exceção faz a execução falhar. Uma forma que o
@@ -793,17 +1080,20 @@ uma mudança de workflow.
 - Handlers de atualização que aguardam chamadas duráveis, e ramos de membros
   de combinadores que fazem mais de uma chamada durável; veja
   [Atualizações](#updates) e [Grupos paralelos e seleção](#parallel-groups).
-- Auxiliares de saga,
-  [fluxos de mensagens](../features/message-streams.md),
-  [workflow streams](./workflow-streams.md),
+- [Workflow streams](./workflow-streams.md),
   [operações de serviço](./service-operations.md),
   [sessões de worker](../features/worker-sessions.md),
   [execução sticky](../features/sticky-execution.md),
-  [patches escalonados](./staged-patches.md) e histórico de agendamentos.
-- Chamadas de [redrive e reparo](../failures-and-recovery.md#redrive),
-  impressões digitais de definição de workflow, cadeias de causas de falhas
-  de atividade e um executor de testes no próprio processo com atividades
-  falsas.
+  [patches escalonados](./staged-patches.md) e histórico de auditoria de
+  agendamentos. Sessões de worker e execução sticky são acompanhadas na
+  [issue 52 do sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/52),
+  e os patches escalonados na
+  [issue 73 do sdk-typescript](https://github.com/durable-workflow/sdk-typescript/issues/73).
+- Chamadas de redrive e reparo no nível do cliente por ID de workflow; faça o
+  redrive e o reparo por meio de um [handle](#redrive-and-repair).
+- Um método de cliente de [uso de versões](../features/versioning.md#check-version-usage),
+  cadeias de causas de falhas de atividade e um executor de testes no próprio
+  processo com atividades falsas.
 
 O [Índice de capacidades](/docs/capabilities/) compara o suporte de cada SDK.
 

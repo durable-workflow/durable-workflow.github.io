@@ -207,7 +207,7 @@ quando nenhuma execução aberta tiver esse marcador.
 | PHP | `$context->deprecatePatch('orders.fraud-check');` |
 | Python | `yield ctx.deprecate_patch("orders.fraud-check")` |
 | Rust | `ctx.deprecate_patch("orders.fraud-check")?;` |
-| TypeScript | Não disponível. Mantenha a chamada `patched()` e a ramificação legada até que nenhuma execução aberta tenha o marcador. |
+| TypeScript | `await ctx.deprecatePatch('orders.fraud-check');` |
 
 ## Patches preparados para implantações graduais {#staged-patches}
 

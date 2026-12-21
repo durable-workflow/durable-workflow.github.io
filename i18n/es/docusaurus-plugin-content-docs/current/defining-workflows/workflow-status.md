@@ -219,4 +219,4 @@ filtra por estado, tipo, tiempo y atributos de búsqueda.
 | PHP | `Client::listWorkflows()` para una página, `Client::iterateWorkflows()` para todas las páginas; consulta [Páginas de listado de workflows y de historial](../polyglot/php.md#workflow-list-and-history-pages) |
 | Python | `client.list_workflows()` para una página, `client.iter_workflows()` para todas las páginas; consulta [Páginas de listado de workflows y de historial](../polyglot/python.md#workflow-list-and-history-pages) |
 | Rust | `Client::list_workflows` para una página, `Client::iter_workflows` para todas las páginas; consulta [Listados de workflows e historial completo de ejecuciones](../polyglot/rust.md#workflow-lists-and-history) |
-| TypeScript | No se proporciona; usa la ruta HTTP u otro SDK. Consulta [Lo que el SDK no proporciona](../polyglot/typescript.md#not-provided). |
+| TypeScript | `client.listWorkflows()` para una página, `client.workflows()` para todas las páginas; consulta [Listar workflows](../polyglot/typescript.md#list-workflows) |

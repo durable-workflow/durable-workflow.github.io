@@ -189,8 +189,7 @@ export const syncFeed = defineWorkflow('feeds.sync', async (ctx, start: string =
 });
 ```
 
-第 2 引数には `workflowType` と `taskQueue` を指定できます。TypeScript SDK は対象のビルドを
-選択できません。
+第 2 引数には `workflowType`、`taskQueue`、`targetBuild` を指定できます。
 
 </TabItem>
 </Tabs>
@@ -213,7 +212,7 @@ export const syncFeed = defineWorkflow('feeds.sync', async (ctx, start: string =
 | PHP | `$context->continueAsNew([$cursor], targetBuild: ContinueAsNewTargetBuild::Promoted)` |
 | Python | `return ctx.continue_as_new(cursor, target_build="promoted")` |
 | Rust | `ctx.continue_as_new_with_target(ContinueAsNewOptions::new(), ContinueAsNewTarget::Promoted, json!([cursor]))` |
-| TypeScript | 利用できません。 |
+| TypeScript | `return ctx.continueAsNew([cursor], { targetBuild: 'promoted' });` |
 
 昇格したビルドは、渡した引数を受け付ける必要があります。その型を提供する昇格したビルドがない
 場合、Server はコマンドを拒否し、現在の実行は開いたままとなり、Worker はワークフロータスクの
@@ -239,8 +238,8 @@ Rust SDK は、現在のワークフロータスクに対する Server の数値
 後の合計が見えます。実行の開始時に一度だけ読み取るなど、リプレイで判断が変わりえない時点でのみ
 読み取ってください。
 
-Go SDK は 1.20.0 から、PHP SDK は 3.63.0 から、Python SDK は 2.56.0 から、代わりに読み取り値を
-記録します。いずれも現在のタスクについて同じ数値を返し、それを `durable-workflow.history-budget`
+Go SDK は 1.20.0 から、PHP SDK は 3.63.0 から、Python SDK は 2.56.0 から、TypeScript SDK は 0.3.0 から、
+代わりに読み取り値を記録します。いずれも現在のタスクについて同じ数値を返し、それを `durable-workflow.history-budget`
 サイドエフェクトとして履歴に記録し、すべてのリプレイで記録済みの値を返します。ループは反復ごとに
 推奨を確認しても、リプレイ時に同じ時点で継続できます。呼び出しごとにイベントが一つ記録され、
 読み取り値が記録された位置で別のサイドエフェクトを見つけたリプレイは非決定的として失敗します。
@@ -250,6 +249,7 @@ Go SDK は 1.20.0 から、PHP SDK は 3.63.0 から、Python SDK は 2.56.0 か
 | Go | `budget, err := workflow.GetHistoryBudget(ctx)` | `budget.ContinueAsNewRecommended` |
 | PHP | `$context->historyBudget()` | `continueAsNewRecommended` |
 | Python | `budget = yield ctx.history_budget()` | `budget.continue_as_new_recommended` |
+| TypeScript | `const budget = await ctx.historyBudget();` | `budget.continueAsNewRecommended` |
 
 Go の場合:
 
@@ -269,7 +269,10 @@ if budget.ContinueAsNewRecommended {
 `ContinueAsNewRecommended` が含まれます。読み取り値ではない記録済みのサイドエフェクトがあると、
 Go のリプレイは `history_budget_record_mismatch` で失敗します。
 
-TypeScript SDK は、使用量上限をワークフローコードに公開していません。
+TypeScript の `HistoryBudget` にも同じ数値があります。`eventCount`、`sizeBytes`、`fanOut`、
+`pressure`（`'ok'`、`'approaching'`、`'continue_as_new_recommended'` のいずれか）、
+`pressureDimensions`、`continueAsNewRecommended` です。その位置にある記録済みのサイドエフェクトが
+使用量上限の読み取り値でない場合、リプレイは非決定的として失敗します。
 
 ## メッセージストリームと未完了の子 {#message-streams-and-children}
 
